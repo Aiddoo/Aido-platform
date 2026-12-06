@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Aido 운영 배포(Blue-Green): migrate → 쉬는 슬롯에 새 API → healthy 확인 → Nginx 전환 → 옛 슬롯 종료.
 # 호출: deploy.yml이 서버 checkout을 DEPLOY_SHA로 reset한 뒤 실행한다. 수동: DEPLOY_SHA=<sha> bash scripts/deploy.sh
-# 롤백: 이전 SHA를 FORCE_DEPLOY=1로 다시 배포한다(이미지가 서버에 남아 있으면 토큰 없이 된다). 스키마는 되돌리지 않는다.
+# 롤백: 이전 SHA를 FORCE_DEPLOY=1로 다시 배포한다(이미지가 서버에 남아 있으면 토큰 없이 된다). 스키마는 되돌리지 않는다(pg-boss 예외는 apps/api/docs/deployment.md).
 # 이 디렉터리에서 git clean을 하지 않는다(apps/api/.env가 지워진다). set -x를 쓰지 않는다(env가 로그에 남는다).
 set -Eeuo pipefail
 

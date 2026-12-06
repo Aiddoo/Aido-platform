@@ -40,6 +40,9 @@ GRANT USAGE ON SCHEMA public, pgboss TO aido_app;
 SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I.%I TO aido_app', schemaname, tablename)
 FROM pg_tables
 WHERE schemaname IN ('public', 'pgboss') AND tableowner = current_user \gexec
+-- bam에 쌓인 SQL은 migrate: true인 pg-boss가 실행하므로 런타임 역할은 읽기만 한다(pg-boss runtime roles, GHSA-hv8m-hv26-jwwv)
+SELECT 'REVOKE INSERT, UPDATE, DELETE ON TABLE pgboss.bam FROM aido_app'
+WHERE to_regclass('pgboss.bam') IS NOT NULL \gexec
 SELECT format('GRANT USAGE, SELECT, UPDATE ON SEQUENCE %I.%I TO aido_app', schemaname, sequencename)
 FROM pg_sequences
 WHERE schemaname IN ('public', 'pgboss') AND sequenceowner = current_user \gexec

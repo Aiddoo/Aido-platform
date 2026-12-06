@@ -296,10 +296,10 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
    * DB 시계와 startAfter 차이에도 흔들리지 않는다. 끝난 작업 행이 남는 것까지 운영과 같다.
    */
   async function runQueuedJob(idempotencyKey: string, times = 1): Promise<void> {
-    const job = await boss.getJobById<unknown>(
-      TODO_REMINDER_QUEUE,
-      deterministicJobId(TODO_REMINDER_QUEUE, idempotencyKey),
-    );
+    const [job] = await boss.findJobs<unknown>(TODO_REMINDER_QUEUE, {
+      id: deterministicJobId(TODO_REMINDER_QUEUE, idempotencyKey),
+      limit: 1,
+    });
     if (job?.state !== "created") {
       throw new Error(`대기 중인 작업이 없다: ${idempotencyKey}`);
     }
