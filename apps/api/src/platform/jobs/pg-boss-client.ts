@@ -5,6 +5,7 @@ import {
   PgBoss,
   type ConstructorOptions,
   type Db,
+  type FindJobsOptions,
   type InsertOptions,
   type JobInsert,
   type JobWithMetadata,
@@ -57,7 +58,7 @@ export interface PgBossClient {
   schedule(name: string, cron: string, data: object, options: ScheduleOptions): Promise<void>;
   unschedule(name: string, key?: string): Promise<void>;
   deleteJob(name: string, ids: string[], options?: { db?: Db }): Promise<unknown>;
-  getJobById(name: string, id: string, options?: { db?: Db }): Promise<JobWithMetadata | null>;
+  findJobs(name: string, options: FindJobsOptions): Promise<JobWithMetadata[]>;
   work(
     name: string,
     options: WorkOptions & { includeMetadata: true },
@@ -144,12 +145,8 @@ export class LazyPgBossClient implements PgBossClient {
     return (await this.#ensureStarted()).deleteJob(name, ids, options);
   }
 
-  async getJobById(
-    name: string,
-    id: string,
-    options?: { db?: Db },
-  ): Promise<JobWithMetadata | null> {
-    return (await this.#ensureStarted()).getJobById(name, id, options);
+  async findJobs(name: string, options: FindJobsOptions): Promise<JobWithMetadata[]> {
+    return (await this.#ensureStarted()).findJobs(name, options);
   }
 
   async work(

@@ -1,5 +1,6 @@
 import type {
   Db,
+  FindJobsOptions,
   InsertOptions,
   JobInsert,
   JobWithMetadata,
@@ -174,12 +175,8 @@ class FakePgBossClient implements PgBossClient {
     return { jobs: ids, requested: ids.length, affected: ids.length };
   }
 
-  async getJobById(
-    name: string,
-    id: string,
-    _options?: { db?: Db },
-  ): Promise<JobWithMetadata<object> | null> {
-    return this.storedJobs.find((stored) => stored.name === name && stored.id === id) ?? null;
+  async findJobs(name: string, options: FindJobsOptions): Promise<JobWithMetadata<object>[]> {
+    return this.storedJobs.filter((stored) => stored.name === name && stored.id === options.id);
   }
 
   async work(
