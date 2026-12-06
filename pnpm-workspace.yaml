@@ -97,7 +97,7 @@ catalog:
   'es-toolkit': '1.53.2'
   'expo-server-sdk': '8.0.0'
   'google-auth-library': '11.3.4'
-  'ioredis': '6.0.0'
+  'ioredis': '6.1.1'
   'jose': '6.3.0'
   'knip': '6.52.0'
   'lru-cache': '11.5.4'
