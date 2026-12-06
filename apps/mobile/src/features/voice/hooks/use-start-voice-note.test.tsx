@@ -1,6 +1,9 @@
 import { PLAN_CATALOG } from '@aido/api/vocabulary';
 import '@src/shared/i18n/init';
-import { createEntitlementSnapshot } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import {
+  createEntitlementSnapshot,
+  ENTITLEMENT_NOW,
+} from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
 import { createConsent } from '@src/features/identity/consent/__tests__/consent.fixtures';
@@ -101,7 +104,7 @@ async function renderStart({
 
 describe('useStartVoiceNote', () => {
   // 화면을 떠난 뒤 오는 응답·동의 결과가 토스트를 띄워도 타이머가 테스트 밖에 남지 않게 한다
-  setupFakeTimersPerTest({ advanceTimers: true });
+  setupFakeTimersPerTest({ now: ENTITLEMENT_NOW, advanceTimers: true });
 
   beforeEach(() => {
     jest.mocked(router.push).mockClear();

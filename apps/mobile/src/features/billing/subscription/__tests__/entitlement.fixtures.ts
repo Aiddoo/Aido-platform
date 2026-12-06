@@ -19,6 +19,8 @@ import { match } from 'ts-pattern';
 import { toEntitlementSnapshot } from '../apis/entitlement.mapper';
 import { type EntitlementSnapshot } from '../domains/entitlement.model';
 
+/** 아래 초기화 시각이 아직 오지 않은 11월 5일 12:00 KST. 지금 시각으로 한도를 판정하는 화면·훅 테스트는 시계를 여기 맞춘다 */
+export const ENTITLEMENT_NOW = new Date('2026-11-05T03:00:00.000Z');
 /** 다음 달 1일 00:00 KST */
 export const MONTHLY_RESETS_AT = '2026-11-30T15:00:00.000Z';
 /** 다음 날 00:00 KST */
