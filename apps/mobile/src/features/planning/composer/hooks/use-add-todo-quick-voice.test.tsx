@@ -1,7 +1,10 @@
 import { ErrorCode } from '@aido/api/errors';
 import { AI_DATA_SHARING_CONSENT, PLAN_CATALOG } from '@aido/api/vocabulary';
 import { fail, ok } from '@src/core/errors/result';
-import { createEntitlementSnapshot } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import {
+  createEntitlementSnapshot,
+  ENTITLEMENT_NOW,
+} from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import '@src/shared/i18n/init';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createCoachmarkRecords } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
@@ -232,7 +235,7 @@ describe('useAddTodoQuickVoice', () => {
   });
 
   // 동의를 미룬 뒤 뜨는 토스트 타이머가 테스트 밖에 남지 않게 한다
-  setupFakeTimersPerTest({ advanceTimers: true });
+  setupFakeTimersPerTest({ now: ENTITLEMENT_NOW, advanceTimers: true });
 
   it('말이 끝나면 글자를 계획 API로 보내고 같은 시트의 고르는 단계로 넘어간다', async () => {
     // Given

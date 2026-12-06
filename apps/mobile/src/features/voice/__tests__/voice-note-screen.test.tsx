@@ -1,6 +1,9 @@
 import { fail, ok } from '@src/core/errors/result';
 import '@src/shared/i18n/init';
-import { createEntitlementSnapshot } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import {
+  createEntitlementSnapshot,
+  ENTITLEMENT_NOW,
+} from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createAllSeenCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
 import { createPreference } from '@src/features/identity/preference/__tests__/preference.fixtures';
@@ -167,7 +170,7 @@ const planDraftWithThreeTodos = createPlanReviewDraft(
 describe('VoiceNoteRoute', () => {
   describe('말로 메모 화면', () => {
     // 화면을 떠난 뒤 오는 응답·동의 결과가 토스트를 띄워도 타이머가 테스트 밖에 남지 않게 한다
-    setupFakeTimersPerTest({ advanceTimers: true });
+    setupFakeTimersPerTest({ now: ENTITLEMENT_NOW, advanceTimers: true });
 
     it('정리 전에는 들은 글자와 정리하기, 쓰게 될 횟수를 보여 준다', async () => {
       // Given
