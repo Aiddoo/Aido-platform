@@ -1,5 +1,5 @@
 // 설치된 Chrome을 DevTools 프로토콜로 띄워 HTML을 정확한 픽셀 크기로 캡처한다.
-// Node 24 내장 WebSocket만 쓰므로 Playwright 같은 의존성이 필요 없다.
+// Node 내장 WebSocket만 쓰므로 Playwright 같은 의존성이 필요 없다.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';

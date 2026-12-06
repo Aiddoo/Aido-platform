@@ -67,7 +67,7 @@ services:
 
   valkey:
     profiles: [valkey]
-    image: valkey/valkey:9.2.0-alpine
+    image: valkey/valkey:9.2.1-alpine
     ports:
       - '6379:6379'
     healthcheck:
