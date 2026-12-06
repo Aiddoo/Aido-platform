@@ -1,12 +1,2 @@
 Improvements
-- Double taps now send one request.
-- Shorter, clearer wording.
-- Calendar import shows a summary before you start.
-
-Bug fixes
-- Fixed the app closing when opening Weather.
-- Fixed Complete on a notification running later when tapped offline.
-- Fixed reminder times being off when the time zone was unknown.
-- Fixed voice notes mixing audio and “Keep talking” not working.
-- Fixed screens not closing or the wrong one closing after a save.
-- Fixed a few display glitches.
+- Updated app components for better stability and security.
