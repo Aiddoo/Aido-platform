@@ -34,7 +34,7 @@ import { createStackLayoutRoute, renderAppRoute } from '@src/testing/render-rout
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { onlineManager, type QueryClient, useQuery } from '@tanstack/react-query';
 import * as ExpoLinking from 'expo-linking';
-import { Tabs } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import { act, screen, waitFor } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';

@@ -37,9 +37,7 @@ const createKeyboardState = (isVisible: boolean): IKeyboardState => ({
 function OverlayStateWrapper({ children }: PropsWithChildren) {
   return (
     <StaticDIProvider container={di}>
-      <OverlayStateContext.Provider value={{ hasActiveOverlay: false }}>
-        {children}
-      </OverlayStateContext.Provider>
+      <OverlayStateContext value={{ hasActiveOverlay: false }}>{children}</OverlayStateContext>
     </StaticDIProvider>
   );
 }

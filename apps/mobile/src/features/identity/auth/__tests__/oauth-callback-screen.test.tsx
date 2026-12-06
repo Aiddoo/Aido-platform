@@ -15,7 +15,8 @@ import {
 } from '@src/testing/core';
 import { renderAppRoute } from '@src/testing/render-route-hook';
 import * as ExpoLinking from 'expo-linking';
-import { Stack, Tabs } from 'expo-router';
+import { Stack } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { useEffect } from 'react';
 import { Pressable, Text } from 'react-native';

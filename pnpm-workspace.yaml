@@ -15,28 +15,45 @@ blockExoticSubdeps: true
 catalogMode: prefer
 catalogPrune: true
 
-allowBuilds:
-  '@nestjs/core': true
-  '@swc/core': true
-  argon2: true
-  esbuild: true
-  '@sentry/cli': true
-  '@firebase/util': false
-  '@parcel/watcher': false
-  '@scarf/scarf': false
-  cpu-features: false
-  lefthook: false
-  msgpackr-extract: false
-  protobufjs: false
-  ssh2: false
-  unrs-resolver: false
-  workerd: false
+permissions:
+  '@nestjs/core':
+    build: true
+  '@swc/core':
+    build: true
+  argon2:
+    build: true
+  esbuild:
+    build: true
+  '@sentry/cli':
+    build: true
+  '@firebase/util':
+    build: false
+  '@parcel/watcher':
+    build: false
+  '@scarf/scarf':
+    build: false
+  cpu-features:
+    build: false
+  lefthook:
+    build: false
+  protobufjs:
+    build: false
+  ssh2:
+    build: false
+  unrs-resolver:
+    build: false
+  ai:
+    skills: false
+  drizzle-kit:
+    skills: false
 
 overrides:
   # @firebase/firestore 4.17이 고친 버전 밖인 ~1.9.0을 요구한다. firestore가 1.13.6 이상을 받으면 지운다.
   '@grpc/grpc-js@<1.13.6': ^1.13.6
   # @nestjs/terminus의 선택 peer인 Prisma client가 autoInstallPeers로 설치되지 않게 막는다.
   '@nestjs/terminus@12.2.0>@prisma/client': '-'
+  # @nestjs/cli 12.0.15가 GHSA-3924-r96c-gp9w 범위의 11.0.9를 정확히 고정한다. Nest CLI가 11.0.10 이상을 받으면 지운다.
+  'minimatch@>=11.0.0 <11.0.10': ^11.0.10
 
 packageExtensions:
   '@expo/image-utils@0.8.17':
@@ -47,29 +64,29 @@ packageExtensions:
       '@expo/config-plugins': ~58.0.9
 
 catalog:
-  '@ai-sdk/anthropic': '4.0.107'
-  '@ai-sdk/google': '4.0.124'
-  '@ai-sdk/openai': '4.0.122'
+  '@ai-sdk/anthropic': '4.0.115'
+  '@ai-sdk/google': '4.0.133'
+  '@ai-sdk/openai': '4.0.130'
   '@ls-lint/ls-lint': '2.3.2'
   '@photostructure/tz-lookup': '11.8.0'
   '@react-native-kakao/core': '3.2.0'
   '@react-native-kakao/share': '3.2.0'
-  '@sentry/nestjs': '11.17.0'
+  '@sentry/nestjs': '11.23.0'
   '@swc/cli': '0.8.2'
-  '@swc/core': '1.16.22'
-  '@tanstack/query-async-storage-persister': '5.108.4'
-  '@tanstack/react-query': '5.108.4'
-  '@tanstack/react-query-persist-client': '5.108.4'
+  '@swc/core': '1.16.30'
+  '@tanstack/query-async-storage-persister': '5.108.6'
+  '@tanstack/react-query': '5.108.6'
+  '@tanstack/react-query-persist-client': '5.108.6'
   '@testcontainers/postgresql': '12.2.2'
-  '@turbo/gen': '2.11.13'
+  '@turbo/gen': '2.11.14'
   '@types/d3-shape': '3.2.0'
   '@types/ms': '2.1.0'
   '@types/ngeohash': '0.6.8'
   '@types/node': '26.6.11'
   '@types/pg': '8.23.1'
   '@types/supertest': '7.2.1'
-  '@vitest/coverage-v8': '5.1.1'
-  'ai': '7.0.179'
+  '@vitest/coverage-v8': '5.1.2'
+  'ai': '7.1.1'
   'argon2': '0.45.2'
   'bowser': '2.15.1'
   'cockatiel': '4.0.0'
@@ -80,19 +97,19 @@ catalog:
   'es-toolkit': '1.53.2'
   'expo-server-sdk': '8.0.0'
   'google-auth-library': '11.3.4'
-  'ioredis': '6.0.0'
-  'jose': '6.2.18'
-  'knip': '6.48.0'
-  'lru-cache': '11.5.3'
+  'ioredis': '6.1.1'
+  'jose': '6.3.0'
+  'knip': '6.52.0'
+  'lru-cache': '11.5.4'
   'ms': '2.1.3'
   'ngeohash': '0.6.4'
-  'oxfmt': '0.80.0'
-  'oxlint': '1.95.0'
+  'oxfmt': '0.81.0'
+  'oxlint': '1.96.0'
   'pg': '8.23.1'
-  'pg-boss': '12.38.2'
+  'pg-boss': '12.41.0'
   'pino': '10.4.0'
   'pino-pretty': '13.2.0'
-  'react-email': '6.11.16'
+  'react-email': '6.11.19'
   'react-native-reorderable-list': '0.18.3'
   'react-native-reserved-regions': '0.2.0'
   'reflect-metadata': '0.2.2'
@@ -104,16 +121,16 @@ catalog:
   'ts-pattern': '5.9.2'
   'typescript': '6.0.3'
   'unplugin-swc': '2.0.0'
-  'vite': '8.3.8'
-  'vitest': '5.1.1'
+  'vite': '8.4.1'
+  'vitest': '5.1.2'
   'zod': '4.6.7'
 
 catalogs:
   expo58:
     '@expo/material-symbols': '0.1.1'
-    '@expo/metro-runtime': '~58.0.17'
-    '@expo/ui': '~58.0.29'
-    '@lodev09/react-native-true-sheet': '4.1.2'
+    '@expo/metro-runtime': '~58.0.18'
+    '@expo/ui': '~58.1.0'
+    '@lodev09/react-native-true-sheet': '4.2.0'
     '@react-native-community/datetimepicker': '9.2.1'
     '@react-native/jest-preset': '0.88.1'
     '@sentry/react-native': '~8.28.1'
@@ -121,48 +138,48 @@ catalogs:
     '@shopify/react-native-skia': '2.14.0'
     '@types/jest': '30.0.0'
     '@types/react': '19.3.3'
-    'babel-preset-expo': '~58.0.26'
-    'expo': '58.0.26'
+    'babel-preset-expo': '~58.0.28'
+    'expo': '58.1.1'
     'expo-apple-authentication': '~58.0.3'
     'expo-application': '~58.1.2'
     'expo-asset': '~58.0.21'
     'expo-audio': '~58.0.12'
-    'expo-auth-session': '~58.0.19'
+    'expo-auth-session': '~58.0.20'
     'expo-blur': '~58.0.6'
     'expo-build-properties': '~58.0.12'
     'expo-calendar': '~58.0.8'
     'expo-clipboard': '~58.0.4'
     'expo-constants': '~58.0.16'
-    'expo-crypto': '~58.0.8'
-    'expo-dev-client': '~58.0.21'
+    'expo-crypto': '~58.0.9'
+    'expo-dev-client': '~58.0.22'
     'expo-device': '~58.0.5'
-    'expo-file-system': '~58.0.14'
+    'expo-file-system': '~58.0.16'
     'expo-font': '~58.0.12'
-    'expo-glass-effect': '~58.0.5'
+    'expo-glass-effect': '~58.0.6'
     'expo-haptics': '~58.0.8'
-    'expo-image': '~58.0.18'
+    'expo-image': '~58.0.19'
     'expo-keep-awake': '~58.0.4'
     'expo-linking': '~58.0.17'
     'expo-localization': '~58.0.5'
-    'expo-location': '~58.0.22'
-    'expo-network': '~58.0.5'
-    'expo-notifications': '~58.1.9'
-    'expo-router': '~58.0.32'
+    'expo-location': '~58.0.24'
+    'expo-network': '~58.0.6'
+    'expo-notifications': '~58.1.11'
+    'expo-router': '~58.0.34'
     'expo-screen-orientation': '~58.0.4'
     'expo-secure-store': '~58.0.3'
-    'expo-sharing': '~58.0.23'
-    'expo-splash-screen': '~58.0.14'
+    'expo-sharing': '~58.0.24'
+    'expo-splash-screen': '~58.0.15'
     'expo-store-review': '~58.0.3'
     'expo-system-ui': '~58.0.7'
-    'expo-updates': '~58.0.22'
+    'expo-updates': '~58.0.23'
     'expo-web-browser': '~58.1.0'
-    'expo-widgets': '~58.0.29'
+    'expo-widgets': '~58.0.31'
     'heroui-native': '1.1.1'
     'jest': '30.5.2'
-    'jest-expo': '~58.0.15'
+    'jest-expo': '~58.0.16'
     'react': '19.3.0'
     'react-native': '0.88.1'
-    'react-native-android-widget': '0.26.0'
+    'react-native-android-widget': '0.26.1'
     'react-native-gesture-handler': '~3.3.0'
     'react-native-keyboard-controller': '1.22.7'
     'react-native-reanimated': '4.7.1'
@@ -173,7 +190,7 @@ catalogs:
     'react-native-worklets': '0.13.0'
     'uniwind': '1.14.0'
   drizzle1:
-    '@nestjs-cls/transactional-adapter-drizzle-orm': '2.0.2'
+    '@nestjs-cls/transactional-adapter-drizzle-orm': '2.0.4'
     'drizzle-kit': '1.0.0-rc.6'
     'drizzle-orm': '1.0.0-rc.6'
   react19:
@@ -181,35 +198,41 @@ catalogs:
     'react': '19.3.0'
     'react-dom': '19.3.0'
   nest12:
-    '@nestjs-cls/transactional': '4.0.2'
+    '@nestjs-cls/transactional': '4.0.4'
     '@nestjs/cli': '12.0.15'
-    '@nestjs/common': '12.6.0'
+    '@nestjs/common': '12.6.3'
     '@nestjs/config': '12.1.1'
-    '@nestjs/core': '12.6.0'
+    '@nestjs/core': '12.6.3'
     '@nestjs/drizzle': '0.0.2'
     '@nestjs/event-emitter': '12.0.3'
-    '@nestjs/http-client': '0.0.3'
-    '@nestjs/i18n': '0.0.3'
+    '@nestjs/http-client': '1.0.0'
+    '@nestjs/i18n': '1.0.0'
     '@nestjs/jwt': '12.0.5'
-    '@nestjs/mail': '0.0.2'
-    '@nestjs/platform-node': '12.6.0'
-    '@nestjs/schematics': '12.0.16'
-    '@nestjs/swagger': '12.1.2'
+    '@nestjs/mail': '1.0.0'
+    '@nestjs/platform-node': '12.6.3'
+    '@nestjs/schematics': '12.0.17'
+    '@nestjs/swagger': '12.1.3'
     '@nestjs/terminus': '12.2.0'
-    '@nestjs/testing': '12.6.0'
+    '@nestjs/testing': '12.6.3'
     '@nestjs/throttler': '6.8.0'
-    'nestjs-cls': '7.0.2'
+    'nestjs-cls': '7.1.0'
     'nestjs-pino': '5.3.2'
 
 patchedDependencies:
   '@sentry/react-native@8.28.1': patches/@sentry__react-native@8.28.1.patch
-  expo-widgets@58.0.29: patches/expo-widgets@58.0.29.patch
+  expo-widgets@58.0.31: patches/expo-widgets@58.0.31.patch
 auditConfig:
   # 빌드 도구에만 있는 권고라 위험을 수용한다. 상위 패키지가 고친 버전을 받으면 지운다.
   # - GHSA-g3hv-75wg-m249(minimatch <11.0.1): @expo/fingerprint가 기본 optimizationLevel 1로 써서 해당 없다고
   #   Expo가 밝혔다(@expo/fingerprint build/Options.js). 9·10에 백포트가 없고 11은 glob 13과 맞지 않는다.
   # - GHSA-3g3m-2fjr-6pw4(glob <=14.0.1): 13.0.7 백포트를 받아 쓴다. 권고 범위가 갱신되지 않아
   #   계속 잡히고, 남은 glob 10은 AbortSignal을 쓰지 않는 개발 도구다.
+  # - GHSA-c6wh-w8c3-cv3g·GHSA-qxr8-q827-836c(glob <=14.0.5의 ignore 패턴), GHSA-c859-jr93-m5j4
+  #   (minimatch <=11.0.7의 escape): 고친 버전이 glob 14.0.6·minimatch 11.0.8뿐이고 7·9·10·13에 백포트가
+  #   없다. Expo config plugin·Jest·remark·testcontainers가 빌드·테스트 때 저장소 경로에만 쓴다.
   ignoreGhsas:
     - GHSA-g3hv-75wg-m249
     - GHSA-3g3m-2fjr-6pw4
+    - GHSA-c6wh-w8c3-cv3g
+    - GHSA-qxr8-q827-836c
+    - GHSA-c859-jr93-m5j4

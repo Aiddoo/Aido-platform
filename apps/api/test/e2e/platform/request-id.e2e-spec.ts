@@ -60,6 +60,20 @@ describe("요청 ID E2E", () => {
     expect(response.headers["x-request-id"]).toBe(APP_REQUEST_ID);
   });
 
+  it.each([
+    ["없는 경로의 404", "/v1/no-such-route", 404],
+    ["버전 없는 상태 확인", "/health", 200],
+  ])("%s 응답에도 같은 요청 ID를 돌려준다", async (_name, path, status) => {
+    // When
+    const response = await request(testContext.app.getHttpServer())
+      .get(path)
+      .set("X-Request-Id", APP_REQUEST_ID)
+      .expect(status);
+
+    // Then
+    expect(response.headers["x-request-id"]).toBe(APP_REQUEST_ID);
+  });
+
   it("CORS가 X-Request-Id 요청 헤더를 받고 응답 헤더를 브라우저에 노출한다", async () => {
     // When
     const preflight = await request(testContext.app.getHttpServer())

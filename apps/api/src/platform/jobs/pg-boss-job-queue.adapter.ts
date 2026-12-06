@@ -142,11 +142,11 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
     idempotencyKey: string,
   ): Promise<TPayload | null> {
     await this.#ensure(queue);
-    const job = await this.#boss.getJobById(
-      queue.name,
-      deterministicJobId(queue.name, idempotencyKey),
-      { db: transactionJobDatabase(this.#transactionHost.tx) },
-    );
+    const [job] = await this.#boss.findJobs(queue.name, {
+      id: deterministicJobId(queue.name, idempotencyKey),
+      limit: 1,
+      db: transactionJobDatabase(this.#transactionHost.tx),
+    });
     if (job == null) {
       return null;
     }

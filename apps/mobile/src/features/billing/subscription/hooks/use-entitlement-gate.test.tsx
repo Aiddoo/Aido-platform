@@ -17,6 +17,7 @@ import {
   getTrackedEvents,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
+import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
@@ -25,6 +26,7 @@ import {
   createEntitlementSnapshotDto,
   createFeatureQuotaDto,
   createLimitApiError,
+  ENTITLEMENT_NOW,
 } from '../__tests__/entitlement.fixtures';
 import { type EntitlementSnapshot, EntitlementPolicy } from '../domains/entitlement.model';
 import { ENTITLEMENT_QUERY_KEYS } from '../queries/entitlement-query-keys';
@@ -95,6 +97,8 @@ async function renderGate(snapshot: EntitlementSnapshot, { error }: { error?: un
 }
 
 describe('useEntitlementGate', () => {
+  setupFakeTimersPerTest({ now: ENTITLEMENT_NOW, advanceTimers: true });
+
   it.each([
     ['FREE', true],
     ['PREMIUM', false],

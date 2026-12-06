@@ -55,11 +55,8 @@ updates:
       - dependency-name: 'drizzle-orm'
       - dependency-name: 'drizzle-kit'
       - dependency-name: '@nestjs-cls/transactional-adapter-drizzle-orm'
-      # minor마다 pg-boss DB 스키마 버전이 바뀔 수 있다. Blue-Green 겹침과 옛 이미지 롤백 때 이전 버전이
-      # 새 스키마에서 도는지 릴리스 노트로 확인한 뒤 catalog로 직접 올린다.
-      # 12.39.0은 스키마 46→47이고, migrate: false인 12.38.2는 시작할 때 버전이 정확히 같지 않으면
-      # "pg-boss database requires migrations"를 던진다. 이전 SHA 재배포가 job 큐를 시작하지 못하므로
-      # pg-boss 스키마 롤백 절차를 정한 뒤 올린다.
+      # minor마다 pg-boss DB 스키마 버전이 바뀔 수 있다. 이전 SHA로 되돌리려면 `pg-boss rollback`이
+      # 필요하므로(apps/api/docs/deployment.md#롤백의-범위) 릴리스 노트를 읽고 catalog로 직접 올린다.
       - dependency-name: 'pg-boss'
       # ── Expo SDK 58 관리(bundledNativeModules 핀) — `npx expo install --fix`가 소유.
       #    수동/dependabot bump 시 expo-doctor·install --check 정합이 깨진다. SDK 업그레이드 때 일괄 갱신.
@@ -88,13 +85,22 @@ updates:
       - dependency-name: 'react-native-view-shot'
       - dependency-name: '@sentry/react-native'
       # ── 메이저 차단 (toolchain/계약 제약 — 사유 해소 시 항목 제거)
-      # typescript 7: @nestjs/cli 12.0.15는 typescript ~6.0.2, @nestjs/swagger 12.1.2는 ^5.5.0 || ^6.0.0,
-      # @nestjs/schematics 12.0.16은 ^6.0.0을 요구한다. 7은 고전 JS API가 없어(exports["."]가 lib/version.cjs뿐)
+      # typescript 7: @nestjs/cli 12.0.15는 typescript ~6.0.2, @nestjs/swagger 12.1.3은 ^5.5.0 || ^6.0.0,
+      # @nestjs/schematics 12.0.17은 ^6.0.0을 요구한다. 7은 고전 JS API가 없어(exports["."]가 lib/version.cjs뿐)
       # nest build 타입 검사·slice-shape.spec.ts·모바일 feature-graph.cjs가 깨진다.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
       # Firebase 27은 iOS dynamic frameworks + SPM, Kotlin 2.4를 요구해 Expo config 플러그인만으로 맞출 수 없다.
       - dependency-name: '@react-native-firebase/*'
+        update-types: ['version-update:semver-major']
+      # react-native-purchases 12는 CocoaPods 지원을 빼고 SPM만 받는다. 앱은 CocoaPods(useFrameworks static)라 11.x에 둔다.
+      - dependency-name: 'react-native-purchases'
+        update-types: ['version-update:semver-major']
+      # tailwind-variants 4: heroui-native 1.1.1이 peer ^3.2.2를 요구한다.
+      - dependency-name: 'tailwind-variants'
+        update-types: ['version-update:semver-major']
+      # @babel/runtime 8: Expo SDK 58·babel-preset-expo가 Babel 7 helper를 넣는다.
+      - dependency-name: '@babel/runtime'
         update-types: ['version-update:semver-major']
       # @types/node: 프로덕션 런타임 Node 26 라인의 타입 surface 유지
       - dependency-name: '@types/node'

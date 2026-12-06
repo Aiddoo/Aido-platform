@@ -25,5 +25,7 @@ export function buildCommandRedisOptions(settings: RedisTimeoutSettings): RedisO
     connectTimeout: settings.connectTimeoutMs,
     enableReadyCheck: true,
     connectionName: "aido-command",
+    // 6.1 기본 "auto"는 연결마다 CLIENT MAINT_NOTIFICATIONS를 보내는데 Valkey가 거부한다
+    maintNotifications: "disabled",
   };
 }

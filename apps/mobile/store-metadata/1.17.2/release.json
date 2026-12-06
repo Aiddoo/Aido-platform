@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "releaseVersion": "1.17.2",
+  "patchNotes": {
+    "appStore": {
+      "ko": ["앱을 이루는 구성 요소를 최신 버전으로 바꿔 안정성과 보안을 높였어요."],
+      "en": [
+        "Updated the components the app is built on to their latest versions for better stability and security."
+      ],
+      "en-GB": [
+        "Updated the components the app is built on to their latest versions for better stability and security."
+      ]
+    },
+    "googlePlay": {
+      "ko": ["앱 구성 요소를 최신으로 바꿔 안정성과 보안을 높였어요."],
+      "en": ["Updated app components for better stability and security."]
+    }
+  }
+}

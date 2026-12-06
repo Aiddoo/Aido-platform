@@ -14,6 +14,7 @@
         "app/**/*.{ts,tsx}",
         "scripts/**/*.{mjs,cjs}",
         "plugins/**/*.js",
+        "global.css",
       ],
       // TanStack Register 모듈 보강 파일이다. 보강과 컴파일 검사용 타입(AppQueryMetaGuard 등)은 import하는 곳 없이 쓰인다
       "ignore": ["src/shared/constants/query-meta.ts"],

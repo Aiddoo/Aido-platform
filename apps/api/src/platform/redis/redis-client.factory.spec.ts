@@ -20,6 +20,14 @@ describe("redis-client.factory — Redis 클라이언트 옵션 팩토리", () =
       expect(options.connectionName).toBe("aido-command");
     });
 
+    it("Valkey가 모르는 유지보수 알림 등록 명령을 보내지 않는다", () => {
+      // When
+      const options = buildCommandRedisOptions(baseSettings);
+
+      // Then
+      expect(options.maintNotifications).toBe("disabled");
+    });
+
     it("설정된 타임아웃 값을 그대로 반영한다", () => {
       // Given
       const settings: RedisTimeoutSettings = {

@@ -10,7 +10,8 @@ import { QueryErrorActions } from '@src/shared/ui';
 import { useSheetRoute } from '@src/shared/ui/bottom-sheet/use-sheet-route';
 import { stubWindowDimensions } from '@src/testing/core';
 import { renderAppRoute } from '@src/testing/render-route-hook';
-import { router, Stack, Tabs } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Pressable, Text } from 'react-native';
 

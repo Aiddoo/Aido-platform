@@ -1,12 +1,13 @@
-import type { DefaultError, EnsureQueryDataOptions, QueryClient } from '@tanstack/react-query';
+import type { DefaultError, QueryClient, QueryExecuteOptions } from '@tanstack/react-query';
 
 import type { PushPermission } from '../domains/push-permission.model';
 import { PUSH_PERMISSION_QUERY_KEYS } from './push-permission-query-keys';
 
 /** 조회 함수가 DI 서비스를 써서 `useGetPushPermissionQueryOptions`가 만든다 */
-type PushPermissionQueryOptions = EnsureQueryDataOptions<
+type PushPermissionQueryOptions = QueryExecuteOptions<
   PushPermission,
   DefaultError,
+  PushPermission,
   PushPermission,
   ReturnType<typeof PUSH_PERMISSION_QUERY_KEYS.current>
 >;

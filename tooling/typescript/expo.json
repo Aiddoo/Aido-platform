@@ -3,7 +3,7 @@
   "extends": "./base.json",
   "compilerOptions": {
     "target": "ESNext",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": ["ES2023", "DOM"],
     "jsx": "react-jsx",
     "noEmit": true
   }

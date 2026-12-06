@@ -6,6 +6,7 @@ import { fail, ok } from '@src/core/errors/result';
 import {
   createEntitlementSnapshot,
   createLimitApiError,
+  ENTITLEMENT_NOW,
 } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { type EntitlementSnapshot } from '@src/features/billing/subscription/domains/entitlement.model';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
@@ -33,6 +34,7 @@ import {
   getTrackedEvents,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
+import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { noop } from 'es-toolkit';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
@@ -1081,6 +1083,28 @@ describe('MemoDetailRoute', () => {
   });
 
   describe('AI로 할 일 나누기', () => {
+    // 한도 판정만 fixture 시각으로 옮긴다. 이 화면의 초안·저장 흐름은 진짜 타이머에 기대므로 타이머는 가짜로 바꾸지 않는다
+    setupFakeTimersPerTest({
+      now: ENTITLEMENT_NOW,
+      advanceTimers: true,
+      doNotFake: [
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+    });
+
     async function renderForAiParse({
       consent,
       entitlements = createEntitlementSnapshot(),

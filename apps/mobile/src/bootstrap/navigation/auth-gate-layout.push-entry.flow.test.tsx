@@ -27,7 +27,8 @@ import { createStackLayoutRoute, renderAppRoute } from '@src/testing/render-rout
 import { userEvent } from '@testing-library/react-native';
 import { noop } from 'es-toolkit';
 import * as ExpoLinking from 'expo-linking';
-import { router, Stack, Tabs, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import { act, screen, waitFor } from 'expo-router/testing-library';
 import * as SplashScreen from 'expo-splash-screen';
 import { type ComponentType, useCallback } from 'react';

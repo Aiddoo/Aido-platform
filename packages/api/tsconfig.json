@@ -4,8 +4,6 @@
   "compilerOptions": {
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "resolvePackageJsonExports": true,
-    "resolvePackageJsonImports": true,
     "outDir": "./dist",
     "types": ["vitest/globals"]
   },

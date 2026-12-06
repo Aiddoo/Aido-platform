@@ -91,6 +91,8 @@ const PURCHASE_STORE = {
   PADDLE: 'OTHER',
   TEST_STORE: 'OTHER',
   GALAXY: 'OTHER',
+  ROKU: 'OTHER',
+  PAYPAL: 'OTHER',
   UNKNOWN_STORE: 'OTHER',
 } as const satisfies Record<Store, PurchaseStore>;
 
