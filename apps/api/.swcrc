@@ -4,8 +4,7 @@
   "jsc": {
     "parser": {
       "syntax": "typescript",
-      "decorators": true,
-      "dynamicImport": true
+      "decorators": true
     },
     "transform": {
       "legacyDecorator": true,
@@ -14,10 +13,7 @@
         "runtime": "automatic"
       }
     },
-    "target": "es2022",
-    "experimental": {
-      "keepImportAttributes": true
-    }
+    "target": "es2024"
   },
   "module": {
     "type": "es6"

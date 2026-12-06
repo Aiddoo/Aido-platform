@@ -22,7 +22,7 @@ export default defineConfig({
       jsc: {
         parser: { syntax: "typescript", decorators: true },
         transform: { legacyDecorator: true, decoratorMetadata: true },
-        target: "es2022",
+        target: "es2024",
       },
       module: { type: "es6" },
     }),
