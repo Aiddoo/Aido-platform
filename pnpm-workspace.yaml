@@ -52,6 +52,8 @@ overrides:
   '@grpc/grpc-js@<1.13.6': ^1.13.6
   # @nestjs/terminus의 선택 peer인 Prisma client가 autoInstallPeers로 설치되지 않게 막는다.
   '@nestjs/terminus@12.2.0>@prisma/client': '-'
+  # @nestjs/cli 12.0.15가 GHSA-3924-r96c-gp9w 범위의 11.0.9를 정확히 고정한다. Nest CLI가 11.0.10 이상을 받으면 지운다.
+  'minimatch@>=11.0.0 <11.0.10': ^11.0.10
 
 packageExtensions:
   '@expo/image-utils@0.8.17':
@@ -225,6 +227,12 @@ auditConfig:
   #   Expo가 밝혔다(@expo/fingerprint build/Options.js). 9·10에 백포트가 없고 11은 glob 13과 맞지 않는다.
   # - GHSA-3g3m-2fjr-6pw4(glob <=14.0.1): 13.0.7 백포트를 받아 쓴다. 권고 범위가 갱신되지 않아
   #   계속 잡히고, 남은 glob 10은 AbortSignal을 쓰지 않는 개발 도구다.
+  # - GHSA-c6wh-w8c3-cv3g·GHSA-qxr8-q827-836c(glob <=14.0.5의 ignore 패턴), GHSA-c859-jr93-m5j4
+  #   (minimatch <=11.0.7의 escape): 고친 버전이 glob 14.0.6·minimatch 11.0.8뿐이고 7·9·10·13에 백포트가
+  #   없다. Expo config plugin·Jest·remark·testcontainers가 빌드·테스트 때 저장소 경로에만 쓴다.
   ignoreGhsas:
     - GHSA-g3hv-75wg-m249
     - GHSA-3g3m-2fjr-6pw4
+    - GHSA-c6wh-w8c3-cv3g
+    - GHSA-qxr8-q827-836c
+    - GHSA-c859-jr93-m5j4
