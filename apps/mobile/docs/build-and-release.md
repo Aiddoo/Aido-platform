@@ -91,7 +91,7 @@ pnpm update:production --message "메시지"
 
 - EAS CLI는 `eas.json`의 `cli.version` 이상이다. `npm install -g eas-cli` 뒤 `eas --version`으로 PATH에서 실행되는 버전을 확인한다(Node 버전 관리 도구와 Homebrew의 전역 위치가 다르면 이전 CLI가 실행된다).
 - iOS 로컬 빌드 도구: `brew install fastlane cocoapods`, `xcode-select -p`·`fastlane --version`·`pod --version`으로 확인한다.
-- 로컬 빌드는 `eas.json`의 `node` 버전으로 돌린다. 저장소 기본 Node(`.nvmrc`)가 아니다. 빌드 셸에서 그 버전으로 바꾼 뒤 `node --version`으로 확인한다.
+- 로컬 빌드는 `eas.json`의 `node` 버전으로 돌린다. 이 값은 `.nvmrc`와 같게 맞춘다. 빌드 셸에서 `node --version`으로 확인한다.
 - 로컬 빌드는 `eas.json`의 Node/Fastlane/CocoaPods 도구 버전을 설치하지 않고 EAS 환경 변수도 자동 제공하지 않는다. 필요한 값은 기존 `GOOGLE_SERVICES_JSON`·`GOOGLE_SERVICES_INFO_PLIST` 복원 경로로 공급한다([Expo 로컬 빌드](https://docs.expo.dev/build-reference/local-builds/)).
 - 실기기 Release 검증용 설치 파일(production API·Firebase·Sentry 설정, iOS는 등록된 기기용 Ad Hoc, Android는 APK)은 `eas build --local --platform <ios|android> --profile production-device`다. 스토어 제출 파일과 구분한다.
 

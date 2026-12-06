@@ -11,7 +11,7 @@ const REDIS_PORT = 6379;
 
 describe.each([
   { name: "Redis", image: "redis:7.4-alpine" },
-  { name: "Valkey", image: "valkey/valkey:8-alpine" },
+  { name: "Valkey", image: "valkey/valkey:9.2.1-alpine" },
 ])("RedisPushRateLimiterAdapter — batch 발송 한도 정책 ($name 컨테이너)", ({ image }) => {
   let container: StartedTestContainer;
   let redis: Redis;

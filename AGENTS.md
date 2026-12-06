@@ -13,7 +13,7 @@ Turborepo + pnpm 모노레포. AI 할 일 관리 서비스의 API 서버와 모�
 
 ## 스택
 
-Node 26(EAS 모바일 빌드 24) · NestJS 12 ESM · Drizzle ORM 1.0 RC · PostgreSQL 16 · pg-boss 12 · Expo SDK 58 · React Native 0.88 · React 19 · TypeScript 6 · Zod 4 · Oxlint·Oxfmt · Turbo 2 · pnpm 12. 정확한 버전은 `pnpm-workspace.yaml` catalog와 `.nvmrc`가 정본이다. 상세: [README](README.md).
+Node 26 · NestJS 12 ESM · Drizzle ORM 1.0 RC · PostgreSQL 16 · pg-boss 12 · Expo SDK 58 · React Native 0.88 · React 19 · TypeScript 6 · Zod 4 · Oxlint·Oxfmt · Turbo 2 · pnpm 12. 정확한 버전은 `pnpm-workspace.yaml` catalog와 `.nvmrc`가 정본이다. 상세: [README](README.md).
 
 ## 모노레포
 

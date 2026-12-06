@@ -16,7 +16,7 @@ pnpm --filter @aido/mobile test:node
 옵션: `--captures <캡처 루트>`(기본 `~/Desktop/Aido-Screens-<앱 버전>`), `--only <scenes|screenshots|세트 id|대상 id|세트/대상>`(쉼표로 여러 개),
 `--locales ko,en`. 결과 폴더에 `index.html`(스토리보드 + 갤러리, 360px 썸네일)과 `manifest.json`을 써요.
 
-필요한 것: Google Chrome(또는 `CHROME_PATH`), Node 24. 브라우저 자동화는 Node 내장 WebSocket으로 DevTools
+필요한 것: Google Chrome(또는 `CHROME_PATH`), Node(`.nvmrc`). 브라우저 자동화는 Node 내장 WebSocket으로 DevTools
 프로토콜을 직접 써서 Playwright 같은 의존성이 없어요. 같은 Chrome이면 같은 입력에서 같은 PNG가 나와요.
 
 ## 캡처 연결
