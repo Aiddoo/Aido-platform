@@ -1,5 +1,6 @@
 import { renderAppRoute } from '@src/testing/render-route-hook';
-import { router, Stack, Tabs } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import { act } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
