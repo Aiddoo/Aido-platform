@@ -1,6 +1,6 @@
 # 1.17.2
 
-**상태: 준비 중.** 2026-12-06의 의존성·런타임 최신화 stack(`stack/1.18.0/*`)을 담는다. 새 기능 없이 의존성·보안만 바뀌어 패치 버전으로 낸다. 앱 네이티브 의존성이 바뀌어 fingerprint가 달라지므로 1.17.1 바이너리에 EAS Update로 내지 않고 1.17.2 스토어 빌드로 낸다. 서버는 `main`에 합치면 배포된다.
+**상태: 출시.** Google Play와 App Store 공개를 2026-12-07에 확인했다. 두 플랫폼의 `AppRelease`를 1.17.2로 올렸고 같은 날 언어별 패치 알림을 보냈다. 서버는 2026-12-06에 `main`에 합쳐 배포했다(`546001f98`). 2026-12-06의 의존성·런타임 최신화 stack(`stack/1.18.0/*`)을 담는다. 새 기능 없이 의존성·보안만 바뀌어 패치 버전으로 낸다. 앱 네이티브 의존성이 바뀌어 fingerprint가 달라지므로 1.17.1 바이너리에 EAS Update로 내지 않고 1.17.2 스토어 빌드로 낸다.
 
 | 내용      | 문서                                                                                                                                   |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -25,4 +25,4 @@ HTTP 응답 모양은 그대로다(OpenAPI 계약 테스트 스냅샷 변경 없
 
 - pg-boss job schema가 46에서 48로 오른다(nullable 칸 추가). 배포 중 옛 API(12.38.2, schema 46)는 48에서도 계속 돌지만 재시작하면 job 큐를 시작하지 못한다. migrate 뒤 배포가 실패하면 곧바로 수정 배포하거나 schema를 46으로 내린다.
 - 이 배포 이전 SHA로 되돌릴 때는 `TARGET=46`으로 [롤백의 범위](../../../apps/api/docs/deployment.md#롤백의-범위) 명령을 돌린다. 로컬에서 46→48→47→46과 12.38.2의 send·fetch·complete를 확인했다.
-- 런타임 역할 `aido_app`의 `pgboss.bam` 쓰기 권한을 거둔다([app-role.sql](../../../scripts/ops/db/app-role.sql), [GHSA-hv8m-hv26-jwwv](https://github.com/timgit/pg-boss/security/advisories/GHSA-hv8m-hv26-jwwv)). 배포가 돌리지 않으므로 배포 뒤 소유자 계정으로 app-role.sql을 다시 실행하고 `SELECT has_table_privilege('aido_app', 'pgboss.bam', 'INSERT');`가 `f`인지 확인한다.
+- 런타임 역할 `aido_app`의 `pgboss.bam` 쓰기 권한 회수([app-role.sql](../../../scripts/ops/db/app-role.sql), [GHSA-hv8m-hv26-jwwv](https://github.com/timgit/pg-boss/security/advisories/GHSA-hv8m-hv26-jwwv))는 운영에 적용하지 않았다. 배포가 돌리지 않는 단계라 적용할 때는 소유자 계정으로 app-role.sql을 다시 실행하고 `SELECT has_table_privilege('aido_app', 'pgboss.bam', 'INSERT');`가 `f`인지 확인한다.
