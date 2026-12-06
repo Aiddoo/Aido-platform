@@ -12,7 +12,7 @@
 ## 엔지니어링 변경
 
 - **런타임**: Node 26.14.0. 서버 이미지(`node:26.14.0-alpine3.25`)·CI·EAS 빌드가 같은 Node를 쓴다. EAS 빌드는 24에서 올렸다.
-- **도구**: pnpm 12.26.0(빌드·에이전트 스킬 허용을 `permissions` 하나로 옮겼다), turbo 2.11.14, oxlint 1.96.0, oxfmt 0.81.0, knip 6.52.0, lefthook 2.3.1, commitlint 21.3.0, commitizen 6.0.0.
+- **도구**: pnpm 12.27.0(빌드·에이전트 스킬 허용을 `permissions` 하나로 옮겼다. 12.26.0이 묶은 tar 7.5.24의 HIGH 권고 19건을 tar 8.1.0으로 피한다), turbo 2.11.14, oxlint 1.96.0, oxfmt 0.81.0, knip 6.52.0, lefthook 2.3.1, commitlint 21.3.0, commitizen 6.0.0.
 - **서버**: NestJS 12.6.3, `@nestjs/http-client`·`@nestjs/i18n`·`@nestjs/mail` 1.0.0, nestjs-cls 7.1.0, AI SDK 7.1.1, ioredis 6.1.1(유지보수 알림 등록을 끈다), pg-boss 12.41.0, `@sentry/nestjs` 11.23.0.
 - **앱**: Expo SDK 58.1 권장 버전 19개(`expo` 58.1.1·`jest-expo`·`babel-preset-expo` 포함), RevenueCat 11.1.1, TrueSheet 4.2.0, TanStack Query 5.108.6, expo-speech-recognition 58.2.0. expo-widgets 패치를 58.0.31에 맞춰 다시 만들었다. expo-notifications 58.1.11은 iOS `Notification.date`를 밀리초로 바꿨지만 앱은 이 값을 읽지 않는다.
 - **보안**: `pnpm audit` 21건(치명 2·높음 13, 이미 무시하던 2건 제외)을 0건으로 줄였다. 고친 버전이 다음 메이저뿐인 빌드·테스트 도구 권고 3건은 사유를 적어 무시 목록에 더했다.
