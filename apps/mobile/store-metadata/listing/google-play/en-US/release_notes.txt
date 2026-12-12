@@ -1,2 +1,2 @@
 Improvements
-- Updated app components for better stability and security.
+- Improved app stability and security.
