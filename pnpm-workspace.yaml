@@ -13,6 +13,7 @@ trustPolicyIgnoreAfter: 43200
 blockExoticSubdeps: true
 
 catalogMode: prefer
+# Turbo 2.11.14가 catalog.entries를 읽으면 prune에서 workspace를 찾지 못한다.
 catalogPrune: true
 
 permissions:
@@ -224,7 +225,7 @@ catalogs:
 patchedDependencies:
   '@sentry/react-native@8.28.1': patches/@sentry__react-native@8.28.1.patch
   expo-widgets@58.0.31: patches/expo-widgets@58.0.31.patch
-auditConfig:
+audit:
   # 빌드 도구에만 있는 권고라 위험을 수용한다. 상위 패키지가 고친 버전을 받으면 지운다.
   # - GHSA-g3hv-75wg-m249(minimatch <11.0.1): @expo/fingerprint가 기본 optimizationLevel 1로 써서 해당 없다고
   #   Expo가 밝혔다(@expo/fingerprint build/Options.js). 9·10에 백포트가 없고 11은 glob 13과 맞지 않는다.
@@ -233,7 +234,7 @@ auditConfig:
   # - GHSA-c6wh-w8c3-cv3g·GHSA-qxr8-q827-836c(glob <=14.0.5의 ignore 패턴), GHSA-c859-jr93-m5j4
   #   (minimatch <=11.0.7의 escape): 고친 버전이 glob 14.0.6·minimatch 11.0.8뿐이고 7·9·10·13에 백포트가
   #   없다. Expo config plugin·Jest·remark·testcontainers가 빌드·테스트 때 저장소 경로에만 쓴다.
-  ignoreGhsas:
+  ignore:
     - GHSA-g3hv-75wg-m249
     - GHSA-3g3m-2fjr-6pw4
     - GHSA-c6wh-w8c3-cv3g
