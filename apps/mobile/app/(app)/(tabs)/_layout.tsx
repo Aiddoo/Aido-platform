@@ -1,4 +1,5 @@
 import { useHaptics } from '@src/bootstrap/providers/di-context';
+import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
 import { NATIVE_TAB_ICON_SOURCES } from '@src/shared/ui';
@@ -12,6 +13,7 @@ export const unstable_settings = {
 };
 
 export default function TabsLayout() {
+  const { isDesktop } = useAppWindow();
   const haptics = useHaptics();
   const activeColor = useResolvedColor('text-main');
   const backgroundStyle = useResolveClassNames('bg-white');
@@ -30,8 +32,8 @@ export default function TabsLayout() {
       iconColor={{ default: inactiveColor, selected: activeColor }}
       backgroundColor={backgroundStyle.backgroundColor}
       minimizeBehavior="never"
-      // 펼친 화면·iPad에서 탭 바와 사이드바를 시스템이 고른다(iOS 27+)
-      preferredPlacement="automatic"
+      // Mac은 한 열을 유지하므로 시스템 사이드바가 열리며 본문이 밀리지 않게 한다.
+      sidebarAdaptable={!isDesktop}
     >
       <NativeTabs.Trigger name="(todos)" listeners={{ tabPress: handleTabPress }}>
         <NativeTabs.Trigger.Label>{t('tabs.todo')}</NativeTabs.Trigger.Label>
