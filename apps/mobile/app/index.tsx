@@ -3,11 +3,16 @@ import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status
 import { usePushNotificationEntry } from '@src/features/notification/hooks/use-push-notification-entry';
 import { useOpenPendingInvite } from '@src/features/social/invite/hooks/use-open-pending-invite';
 import { useIsRestoring } from '@tanstack/react-query';
-import { Redirect } from 'expo-router';
+import { Redirect, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
 
 export default function IndexScreen() {
+  // 가드가 index를 먼저 그릴 때는 이전 경로가 아직 활성 상태라 Redirect와 초대 훅이 focus를 놓친다.
+  return usePathname() === '/' ? <EntryRedirect /> : null;
+}
+
+function EntryRedirect() {
   const status = useAuthStatus();
   const isRestoring = useIsRestoring();
   const entry = usePushNotificationEntry();
