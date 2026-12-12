@@ -48,6 +48,9 @@ permissions:
     skills: false
 
 overrides:
+  # SVG 처리 도구가 css-what 6을 요구한다. 두 경로 모두 보안 수정판 8.1 이상을 받으면 지운다.
+  'css-select@5>css-what': 8.1.0
+  'svgo@3>css-what': 8.1.0
   # @firebase/firestore 4.17이 고친 버전 밖인 ~1.9.0을 요구한다. firestore가 1.13.6 이상을 받으면 지운다.
   '@grpc/grpc-js@<1.13.6': ^1.13.6
   # @nestjs/terminus의 선택 peer인 Prisma client가 autoInstallPeers로 설치되지 않게 막는다.
