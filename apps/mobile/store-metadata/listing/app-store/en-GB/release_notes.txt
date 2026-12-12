@@ -1,2 +1,5 @@
 Improvements
-- Updated the components the app is built on to their latest versions for better stability and security.
+- Improved app stability and security.
+
+Bug fixes
+- Fixed an issue on Mac where opening the sidebar pushed your to-do list to the side.

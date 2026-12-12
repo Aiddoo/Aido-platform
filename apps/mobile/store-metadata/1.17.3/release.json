@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "releaseVersion": "1.17.3",
+  "patchNotes": {
+    "appStore": {
+      "ko": [
+        "앱의 안정성과 보안을 개선했어요.",
+        "Mac에서 사이드바가 열리며 할 일 목록이 옆으로 밀리던 문제를 고쳤어요."
+      ],
+      "en": [
+        "Improved app stability and security.",
+        "Fixed an issue on Mac where opening the sidebar pushed your to-do list to the side."
+      ],
+      "en-GB": [
+        "Improved app stability and security.",
+        "Fixed an issue on Mac where opening the sidebar pushed your to-do list to the side."
+      ]
+    },
+    "googlePlay": {
+      "ko": ["앱의 안정성과 보안을 개선했어요."],
+      "en": ["Improved app stability and security."]
+    }
+  }
+}
