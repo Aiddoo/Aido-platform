@@ -331,7 +331,7 @@
     "minutes": "{{minutes}} min before",
     "previous": "{{time}} the day before",
     "add": "Add reminder",
-    "duplicate": "You already have a reminder at this time.",
+    "duplicate": "This time is already selected.",
     "summary": "Reminders, {{times}}",
     "range": "Choose a time from {{from}} to {{to}}.",
     "relative": "Task at {{time}} · Up to {{count}} reminders",

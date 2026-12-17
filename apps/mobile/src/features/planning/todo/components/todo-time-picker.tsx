@@ -213,11 +213,15 @@ export function TodoTimePicker({
                 <ArrowRightIcon width={16} height={16} colorClassName="text-gray-5" />
               </HStack>
             </PressableFeedback>
-            {hasPastReminder && (
-              <Text size="b4" shade={6} className="px-2">
-                {t('reminders.pastHint')}
-              </Text>
-            )}
+            <Text
+              size="b4"
+              shade={6}
+              className="px-2"
+              aria-hidden={!hasPastReminder}
+              style={{ opacity: hasPastReminder ? 1 : 0 }}
+            >
+              {t('reminders.pastHint')}
+            </Text>
           </>
         )}
       </VStack>
@@ -342,6 +346,21 @@ function ReminderSettings({
   };
   const formatOffset = (minutes: number) =>
     minutes === MINUTES_PER_HOUR ? t('reminders.hour') : t('reminders.minutes', { minutes });
+  const getReminderHint = () => {
+    if (hasDuplicate) {
+      return t('reminders.duplicate');
+    }
+    if (!canEdit) {
+      return t('reminders.noTime');
+    }
+    if (isOutOfRange) {
+      return t('reminders.range', {
+        from: formatReminder(maxMinutes),
+        to: formatReminder(MIN_MINUTES),
+      });
+    }
+    return t('reminders.relative', { time: scheduledLabel, count: MAX_COUNT });
+  };
   const save = () => {
     if (!isInvalid) {
       onConfirm(draft == null ? draft : [...draft].sort((a, b) => b - a));
@@ -361,8 +380,14 @@ function ReminderSettings({
         }
       >
         <VStack gap={8}>
-          <Text size="b3" shade={6} className="px-2">
-            {t('reminders.relative', { time: scheduledLabel, count: MAX_COUNT })}
+          <Text
+            size="b3"
+            tone={isInvalid ? 'danger' : 'neutral'}
+            shade={6}
+            className="px-2 tabular-nums"
+            accessibilityLiveRegion="polite"
+          >
+            {getReminderHint()}
           </Text>
           <VStack className="rounded-xl bg-gray-1 px-3 dark:bg-gray-2">
             {selected.map((minutes, index) => {
@@ -384,10 +409,15 @@ function ReminderSettings({
                     className="min-h-12 flex-1 justify-center py-2"
                   >
                     <HStack gap={8} align="center" className="flex-wrap">
-                      <Text size="b2" weight="semibold" tone={active ? 'brand' : 'neutral'}>
+                      <Text
+                        size="b2"
+                        weight="semibold"
+                        tone={active ? 'brand' : 'neutral'}
+                        className="tabular-nums"
+                      >
                         {label}
                       </Text>
-                      <Text size="b3" shade={6}>
+                      <Text size="b3" shade={6} className="tabular-nums">
                         {before}
                       </Text>
                       {editable && !active && (
@@ -426,21 +456,6 @@ function ReminderSettings({
               </PressableFeedback>
             )}
           </VStack>
-          {!canEdit && (
-            <Text size="b3" shade={6} className="px-2">
-              {t('reminders.noTime')}
-            </Text>
-          )}
-          {isInvalid && (
-            <Text size="b3" tone="danger" accessibilityLiveRegion="polite">
-              {hasDuplicate
-                ? t('reminders.duplicate')
-                : t('reminders.range', {
-                    from: formatReminder(maxMinutes),
-                    to: formatReminder(MIN_MINUTES),
-                  })}
-            </Text>
-          )}
           {IS_IOS && canEdit && editingIndex != null && activeMinutes != null && (
             <Box className="items-center">
               <TimeSpinner

@@ -15,6 +15,7 @@ import {
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { noop } from 'es-toolkit';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import {
   Directions,
@@ -166,28 +167,51 @@ function PriorityDemo({ summary = false }: { summary?: boolean }) {
   return (
     <WhatsNewStep.Stage>
       <VStack gap={16} className="flex-1 justify-center" pointerEvents="none">
-        <DemoTask label={t('v1_18_0.demo.task')} priority={frame >= 1 ? 'HIGH' : 'NONE'} />
+        <DemoTask label={t('v1_18_0.demo.task')} priority="HIGH" selected={frame >= 1} />
         {summary ? (
           <Text size="b3" shade={6}>
             {t('v1_18_0.demo.preview')}
           </Text>
         ) : (
-          <DemoTask label={t('v1_18_0.demo.other')} priority={frame >= 2 ? 'LOW' : 'NONE'} />
+          <DemoTask label={t('v1_18_0.demo.other')} priority="LOW" selected={frame >= 2} />
         )}
       </VStack>
     </WhatsNewStep.Stage>
   );
 }
 
-function DemoTask({ label, priority }: { label: string; priority: TodoPriority }) {
+function DemoReveal({ visible, children }: { visible: boolean; children: ReactNode }) {
+  return (
+    <Animated.View
+      key={visible ? 'shown' : 'hidden'}
+      entering={visible ? SHOW_SELECTION : undefined}
+      aria-hidden={!visible}
+      style={{ opacity: visible ? 1 : 0 }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+function DemoTask({
+  label,
+  priority,
+  selected,
+}: {
+  label: string;
+  priority: Exclude<TodoPriority, 'NONE'>;
+  selected: boolean;
+}) {
   return (
     <HStack gap={8} align="center">
-      <TodoRow.Checkbox priority={priority} isSelected={false} onSelectedChange={noop} />
-      {priority !== 'NONE' && (
-        <Animated.View entering={SHOW_SELECTION}>
-          <TodoRow.Priority priority={priority} />
-        </Animated.View>
-      )}
+      <TodoRow.Checkbox
+        priority={selected ? priority : 'NONE'}
+        isSelected={false}
+        onSelectedChange={noop}
+      />
+      <DemoReveal visible={selected}>
+        <TodoRow.Priority priority={priority} />
+      </DemoReveal>
       <Text className="flex-1" numberOfLines={2} size="b3" weight="medium">
         {label}
       </Text>
@@ -219,13 +243,11 @@ function ReminderDemo() {
             </Box>
           ))}
         </VStack>
-        {frame >= 2 && (
-          <Animated.View entering={SHOW_SELECTION}>
-            <Text size="b3" shade={6}>
-              {t('v1_18_0.demo.preview')}
-            </Text>
-          </Animated.View>
-        )}
+        <DemoReveal visible={frame >= 2}>
+          <Text size="b3" shade={6}>
+            {t('v1_18_0.demo.preview')}
+          </Text>
+        </DemoReveal>
       </VStack>
     </WhatsNewStep.Stage>
   );
