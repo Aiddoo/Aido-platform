@@ -17,6 +17,8 @@ export function toTodoSeriesResponse(series: TodoSeriesReadModel): TodoSeriesRes
     id: series.id,
     title: series.title,
     categoryId: series.categoryId,
+    priority: series.priority,
+    reminderMinutes: series.reminderMinutes,
     visibility: series.visibility,
     scheduledTime: series.scheduledLocalTime,
     timezone: series.timezone,

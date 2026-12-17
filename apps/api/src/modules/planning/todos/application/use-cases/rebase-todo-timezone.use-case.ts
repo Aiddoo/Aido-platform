@@ -142,7 +142,12 @@ export class RebaseTodoTimezoneUseCase {
     // 행과 함께 커밋한다. 실패하면 행도 그대로라 재시도가 같은 행을 다시 본다.
     await todoReminder.cancelReminders(reminders.map(({ todoId }) => todoId));
     await todoReminder.scheduleReminders(
-      reminders.map(({ todoId, scheduledTime }) => ({ todoId, scheduledTime, userId: ownerId })),
+      reminders.map(({ todoId, scheduledTime, reminderMinutes }) => ({
+        todoId,
+        scheduledTime,
+        userId: ownerId,
+        reminderMinutes,
+      })),
     );
     return {
       superseded: false,
@@ -189,6 +194,7 @@ function rebaseInstant(candidate: RebaseCandidate, timezone: string) {
       todoId,
       scheduledTime: next,
       previousTime: scheduledTime,
+      reminderMinutes: candidate.reminderMinutes,
       completed,
     },
   ];

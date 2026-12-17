@@ -70,6 +70,8 @@ export class StartSeriesFromTodoUseCase {
       userId: todo.userId,
       categoryId: todo.categoryId.value,
       title: todo.title,
+      priority: todo.priority,
+      reminderMinutes: todo.reminderMinutes,
       visibility: todo.visibility,
       scheduledLocalTime,
       timezone,
@@ -100,7 +102,12 @@ export class StartSeriesFromTodoUseCase {
     await this.#dependencies.todoReminder.cancelReminders([todo.id]);
     if (firstTime != null && !todo.isCompleted()) {
       await this.#dependencies.todoReminder.scheduleReminders([
-        { todoId: todo.id, scheduledTime: firstTime, userId: todo.userId },
+        {
+          todoId: todo.id,
+          scheduledTime: firstTime,
+          userId: todo.userId,
+          reminderMinutes: todo.reminderMinutes,
+        },
       ]);
     }
     const occurrences = await materializer.execute({ series, drafts: following });

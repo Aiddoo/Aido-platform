@@ -10,7 +10,7 @@ import { TodoSeriesOwnerDormancyPort } from "#api/modules/notification/reminders
 import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder.queue";
 import { DeleteTodoCategoryUseCase } from "#api/modules/planning/todo-categories/application/use-cases/delete-todo-category.use-case";
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/domain/todo-category-id.vo";
-import type { UpdateFollowingTodosInput } from "#api/modules/planning/todo-series/application/use-cases/apply-following-todos-update.use-case";
+import type { UpdateFollowingTodosInput } from "#api/modules/planning/todo-series/application/following-todos-update.mapper";
 import { MaterializeDueTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/materialize-due-todo-series.use-case";
 import { UpdateFollowingTodosUseCase } from "#api/modules/planning/todo-series/application/use-cases/update-following-todos.use-case";
 import { TodoLockKeys } from "#api/modules/planning/todos/application/todos.lock-keys";

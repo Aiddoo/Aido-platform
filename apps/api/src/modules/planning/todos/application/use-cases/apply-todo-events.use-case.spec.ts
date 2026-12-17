@@ -34,28 +34,48 @@ describe("ApplyTodoEventsUseCase — 트랜잭션 안 리마인더·이벤트", 
   it.each([
     {
       label: "시각 있는 생성은 예약한다",
-      event: new TodoCreatedEvent(1, "user-1", TEN_AM),
+      event: new TodoCreatedEvent({
+        todoId: 1,
+        userId: "user-1",
+        scheduledTime: TEN_AM,
+        reminderMinutes: null,
+      }),
       scheduled: [1],
       cancelled: [],
       eventName: "planning.todo.created",
     },
     {
       label: "종일 생성은 예약하지 않는다",
-      event: new TodoCreatedEvent(1, "user-1", null),
+      event: new TodoCreatedEvent({
+        todoId: 1,
+        userId: "user-1",
+        scheduledTime: null,
+        reminderMinutes: null,
+      }),
       scheduled: [],
       cancelled: [],
       eventName: "planning.todo.created",
     },
     {
       label: "새 시각으로 옮기면 다시 예약한다",
-      event: new TodoRescheduledEvent(1, "user-1", TEN_AM),
+      event: new TodoRescheduledEvent({
+        todoId: 1,
+        userId: "user-1",
+        scheduledTime: TEN_AM,
+        reminderMinutes: null,
+      }),
       scheduled: [1],
       cancelled: [],
       eventName: "planning.todo.rescheduled",
     },
     {
       label: "시각을 지우면 예약을 취소한다",
-      event: new TodoRescheduledEvent(1, "user-1", null),
+      event: new TodoRescheduledEvent({
+        todoId: 1,
+        userId: "user-1",
+        scheduledTime: null,
+        reminderMinutes: null,
+      }),
       scheduled: [],
       cancelled: [1],
       eventName: "planning.todo.rescheduled",
@@ -140,11 +160,31 @@ describe("ApplyTodoEventsUseCase — 트랜잭션 안 리마인더·이벤트", 
 
     // When
     await useCase.execute([
-      new TodoCreatedEvent(1, "user-1", TEN_AM),
-      new TodoCreatedEvent(2, "user-1", null),
-      new TodoCreatedEvent(3, "user-1", TEN_AM),
+      new TodoCreatedEvent({
+        todoId: 1,
+        userId: "user-1",
+        scheduledTime: TEN_AM,
+        reminderMinutes: null,
+      }),
+      new TodoCreatedEvent({
+        todoId: 2,
+        userId: "user-1",
+        scheduledTime: null,
+        reminderMinutes: null,
+      }),
+      new TodoCreatedEvent({
+        todoId: 3,
+        userId: "user-1",
+        scheduledTime: TEN_AM,
+        reminderMinutes: null,
+      }),
       new TodoDeletedEvent(1, "user-1"),
-      new TodoCreatedEvent(4, "user-1", TEN_AM),
+      new TodoCreatedEvent({
+        todoId: 4,
+        userId: "user-1",
+        scheduledTime: TEN_AM,
+        reminderMinutes: null,
+      }),
     ]);
 
     // Then

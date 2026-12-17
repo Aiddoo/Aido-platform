@@ -1,4 +1,4 @@
-import type { TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -17,6 +17,8 @@ export interface TodoOccurrencePlan extends TodoOccurrenceDraft {
 export interface TodoOccurrencePatch {
   readonly title?: string;
   readonly categoryId?: TodoCategoryId;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly visibility?: TodoVisibility;
 }
 

@@ -84,11 +84,12 @@ export class ApplyTodoEventsUseCase {
         await reminderScheduler.cancelReminders([TodoId.reconstitute(event.todoId)]);
         return;
       }
-      await reminderScheduler.scheduleReminder(
-        TodoId.reconstitute(event.todoId),
-        event.scheduledTime,
-        UserId.reconstitute(event.userId),
-      );
+      await reminderScheduler.scheduleReminder({
+        todoId: TodoId.reconstitute(event.todoId),
+        scheduledTime: event.scheduledTime,
+        userId: UserId.reconstitute(event.userId),
+        reminderMinutes: event.reminderMinutes,
+      });
       return;
     }
     const cancels =
@@ -109,6 +110,7 @@ function toCreatedReminders(event: TodoCreatedEvent): TodoReminderSchedule[] {
     {
       todoId: TodoId.reconstitute(event.todoId),
       scheduledTime: event.scheduledTime,
+      reminderMinutes: event.reminderMinutes,
       userId: UserId.reconstitute(event.userId),
     },
   ];

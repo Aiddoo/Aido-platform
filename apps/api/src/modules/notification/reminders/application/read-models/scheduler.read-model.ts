@@ -132,6 +132,8 @@ export interface WeatherFallbackUserReadModel {
 
 /** 리마인더 발송 대상 투두 (미완료 확인 결과) */
 export interface ActiveTodoReadModel {
+  readonly userId?: string;
+  readonly reminderMinutes?: readonly number[] | null;
   readonly id: number;
   readonly title: string;
   /** 반복 회차면 규칙 ID, 단일 할 일이면 null */

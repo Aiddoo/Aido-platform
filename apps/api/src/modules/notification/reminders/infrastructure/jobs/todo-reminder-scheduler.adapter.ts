@@ -3,7 +3,6 @@ import { Injectable } from "@nestjs/common";
 import type { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { type EnqueueManyJob, JobQueuePort } from "#api/shared/application/ports/job-queue.port";
-import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import {
   type ReminderSchedule,
@@ -29,25 +28,26 @@ export class TodoReminderSchedulerAdapter extends TodoReminderSchedulerPort {
     this.#clock = clock;
   }
 
-  async scheduleReminder(
-    todoId: TodoId,
-    scheduledTime: Temporal.Instant,
-    userId: UserId,
-  ): Promise<void> {
-    await this.cancelReminders([todoId]);
-    await this.scheduleReminders([{ todoId, scheduledTime, userId }]);
+  async scheduleReminder(reminder: ReminderSchedule): Promise<void> {
+    await this.cancelReminders([reminder.todoId]);
+    await this.scheduleReminders([reminder]);
   }
 
   async scheduleReminders(reminders: readonly ReminderSchedule[]): Promise<void> {
     const now = this.#clock.now();
-    const jobs = reminders.flatMap(({ todoId, scheduledTime, userId }) =>
-      planReminderJobs(scheduledTime.epochMilliseconds, now.epochMilliseconds).map(
+    const jobs = reminders.flatMap(({ todoId, scheduledTime, userId, reminderMinutes }) =>
+      planReminderJobs(scheduledTime.epochMilliseconds, now.epochMilliseconds, reminderMinutes).map(
         (job): EnqueueManyJob<TodoReminderRuntimeJob> => ({
           payload: {
             name: TODO_REMINDER_JOB_NAME,
-            data: { todoId: todoId.value, userId: userId.value, stageLabel: job.label },
+            data: {
+              todoId: todoId.value,
+              userId: userId.value,
+              stageLabel: job.label,
+              scheduledAtMs: scheduledTime.epochMilliseconds,
+            },
           },
-          idempotencyKey: todoReminderJobKey(todoId.value, job.label),
+          idempotencyKey: todoReminderJobKey(todoId.value, job.slot),
           startAfter: now.add({ milliseconds: job.delay }),
         }),
       ),

@@ -15,6 +15,7 @@ const reminderJobDataSchema = z.object({
   todoId: z.number(),
   userId: z.string(),
   stageLabel: z.string(),
+  scheduledAtMs: z.int().optional(),
 });
 
 const snoozedReminderJobDataSchema = z.object({

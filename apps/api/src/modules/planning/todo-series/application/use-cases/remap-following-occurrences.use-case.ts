@@ -87,7 +87,12 @@ export class RemapFollowingOccurrencesUseCase {
       });
       movedTodoIds.push(pivotTodoId);
       if (scheduledTime != null) {
-        reminders.push({ todoId: pivotId, scheduledTime, userId: target.userId });
+        reminders.push({
+          todoId: pivotId,
+          scheduledTime,
+          userId: target.userId,
+          reminderMinutes: target.reminderMinutes,
+        });
       }
     }
 

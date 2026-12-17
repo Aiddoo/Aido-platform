@@ -1,4 +1,4 @@
-import type { TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import type { RepeatSpec } from "../../../todo-series/domain/repeat-rule.vo.js";
 
@@ -44,6 +44,8 @@ export interface FriendTodoReadModel {
 
 /** 주인이 보는 할 일. 반복 회차면 규칙과 원래 회차 날짜를 함께 담는다. */
 export interface TodoReadModel extends FriendTodoReadModel {
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly repeat: RepeatSpec | null;
   readonly occurrenceDate: string | null;
 }

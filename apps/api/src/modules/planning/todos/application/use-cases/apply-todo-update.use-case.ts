@@ -1,4 +1,4 @@
-import type { TodoUpdateScope, TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoUpdateScope, TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import {
   TodoCategoryLockKeys,
@@ -23,6 +23,8 @@ export interface UpdateTodoData {
   readonly endDate?: Temporal.PlainDate | null;
   readonly scheduledTime?: string | null;
   readonly isAllDay?: boolean;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly visibility?: TodoVisibility;
   readonly completed?: boolean;
 }

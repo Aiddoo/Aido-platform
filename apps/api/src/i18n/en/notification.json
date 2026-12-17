@@ -1,5 +1,8 @@
 {
   "scheduler": {
+    "TODO_REMINDER_CUSTOM": {
+      "v1": { "title": "Starts in {minutes} min", "body": "{todoTitle}" }
+    },
     "TODO_REMINDER_60MIN": {
       "v1": { "title": "Coming up in 1 hour ⏰", "body": "“{todoTitle}” is on deck" },
       "v2": { "title": "One-hour heads-up", "body": "Time to get ready for “{todoTitle}”" },

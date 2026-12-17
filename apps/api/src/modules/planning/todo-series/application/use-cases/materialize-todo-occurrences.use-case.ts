@@ -38,7 +38,16 @@ export class MaterializeTodoOccurrencesUseCase {
     const created = await this.#insert(series, drafts);
     await this.#dependencies.todoReminder.scheduleReminders(
       created.flatMap(({ todoId, scheduledTime }) =>
-        scheduledTime == null ? [] : [{ todoId, scheduledTime, userId: series.userId }],
+        scheduledTime == null
+          ? []
+          : [
+              {
+                todoId,
+                scheduledTime,
+                userId: series.userId,
+                reminderMinutes: series.reminderMinutes,
+              },
+            ],
       ),
     );
     await this.#dependencies.applyTodoEvents.execute(series.pullDomainEvents());

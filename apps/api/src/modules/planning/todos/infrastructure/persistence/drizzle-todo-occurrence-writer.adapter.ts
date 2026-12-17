@@ -94,6 +94,8 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
         seriesId: todo.seriesId,
         occurrenceDate: todo.occurrenceDate,
         startDate: todo.startDate,
+        reminderMinutes: todo.reminderMinutes,
+        scheduledTime: todo.scheduledTime,
         completed: todo.completed,
       })
       .from(todo)
@@ -112,6 +114,8 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
       seriesId: requireRecord(row.seriesId),
       occurrenceDate: requireRecord(row.occurrenceDate).toString(),
       startDate: row.startDate.toString(),
+      reminderMinutes: row.reminderMinutes,
+      scheduledTime: row.scheduledTime,
       completed: row.completed,
     }));
   }
@@ -122,7 +126,13 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
     patch: TodoOccurrencePatch,
   ): Promise<number> {
     const values = omitBy(
-      { title: patch.title, categoryId: patch.categoryId?.value, visibility: patch.visibility },
+      {
+        title: patch.title,
+        categoryId: patch.categoryId?.value,
+        priority: patch.priority,
+        reminderMinutes: patch.reminderMinutes,
+        visibility: patch.visibility,
+      },
       isUndefined,
     );
     if (isEmptyObject(values)) {

@@ -1472,12 +1472,37 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                 "type": "string",
               },
+              "priority": {
+                "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+                "enum": [
+                  "NONE",
+                  "HIGH",
+                  "MEDIUM",
+                  "LOW",
+                ],
+                "type": "string",
+              },
               "recurrenceGroupId": {
                 "description": "반복 생성 그룹 ID (null이면 단일 생성)",
                 "type": [
                   "string",
                   "null",
                 ],
+              },
+              "reminderMinutes": {
+                "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+                "example": [
+                  30,
+                  5,
+                ],
+                "items": {
+                  "maximum": 120,
+                  "minimum": 1,
+                  "type": "integer",
+                },
+                "maxItems": 2,
+                "nullable": true,
+                "type": "array",
               },
               "repeat": {
                 "description": "소유자에게만 주는 반복 규칙 (단일 할 일·규칙이 없는 옛 묶음은 null, 끝난 규칙도 그대로 준다. 구버전 서버 응답에는 키가 없다)",
@@ -2859,12 +2884,37 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
               "type": "string",
             },
+            "priority": {
+              "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+              "enum": [
+                "NONE",
+                "HIGH",
+                "MEDIUM",
+                "LOW",
+              ],
+              "type": "string",
+            },
             "recurrenceGroupId": {
               "description": "반복 생성 그룹 ID (null이면 단일 생성)",
               "type": [
                 "string",
                 "null",
               ],
+            },
+            "reminderMinutes": {
+              "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+              "example": [
+                30,
+                5,
+              ],
+              "items": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "maxItems": 2,
+              "nullable": true,
+              "type": "array",
             },
             "repeat": {
               "description": "소유자에게만 주는 반복 규칙 (단일 할 일·규칙이 없는 옛 묶음은 null, 끝난 규칙도 그대로 준다. 구버전 서버 응답에는 키가 없다)",
@@ -3833,12 +3883,37 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                 "type": "string",
               },
+              "priority": {
+                "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+                "enum": [
+                  "NONE",
+                  "HIGH",
+                  "MEDIUM",
+                  "LOW",
+                ],
+                "type": "string",
+              },
               "recurrenceGroupId": {
                 "description": "반복 생성 그룹 ID (null이면 단일 생성)",
                 "type": [
                   "string",
                   "null",
                 ],
+              },
+              "reminderMinutes": {
+                "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+                "example": [
+                  30,
+                  5,
+                ],
+                "items": {
+                  "maximum": 120,
+                  "minimum": 1,
+                  "type": "integer",
+                },
+                "maxItems": 2,
+                "nullable": true,
+                "type": "array",
               },
               "repeat": {
                 "description": "소유자에게만 주는 반복 규칙 (단일 할 일·규칙이 없는 옛 묶음은 null, 끝난 규칙도 그대로 준다. 구버전 서버 응답에는 키가 없다)",
@@ -4618,6 +4693,31 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "description": "종일 일정 여부 (기본값: true)",
           "type": "boolean",
         },
+        "priority": {
+          "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+          "enum": [
+            "NONE",
+            "HIGH",
+            "MEDIUM",
+            "LOW",
+          ],
+          "type": "string",
+        },
+        "reminderMinutes": {
+          "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+          "example": [
+            30,
+            5,
+          ],
+          "items": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer",
+          },
+          "maxItems": 2,
+          "nullable": true,
+          "type": "array",
+        },
         "scheduledTime": {
           "description": "예정 시간 (HH:mm, 선택)",
           "nullable": true,
@@ -4860,12 +4960,37 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                 "type": "string",
               },
+              "priority": {
+                "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+                "enum": [
+                  "NONE",
+                  "HIGH",
+                  "MEDIUM",
+                  "LOW",
+                ],
+                "type": "string",
+              },
               "recurrenceGroupId": {
                 "description": "반복 생성 그룹 ID (null이면 단일 생성)",
                 "type": [
                   "string",
                   "null",
                 ],
+              },
+              "reminderMinutes": {
+                "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+                "example": [
+                  30,
+                  5,
+                ],
+                "items": {
+                  "maximum": 120,
+                  "minimum": 1,
+                  "type": "integer",
+                },
+                "maxItems": 2,
+                "nullable": true,
+                "type": "array",
               },
               "repeat": {
                 "description": "소유자에게만 주는 반복 규칙 (단일 할 일·규칙이 없는 옛 묶음은 null, 끝난 규칙도 그대로 준다. 구버전 서버 응답에는 키가 없다)",
@@ -5446,6 +5571,31 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "maxItems": 20,
           "type": "array",
         },
+        "priority": {
+          "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+          "enum": [
+            "NONE",
+            "HIGH",
+            "MEDIUM",
+            "LOW",
+          ],
+          "type": "string",
+        },
+        "reminderMinutes": {
+          "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+          "example": [
+            30,
+            5,
+          ],
+          "items": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer",
+          },
+          "maxItems": 2,
+          "nullable": true,
+          "type": "array",
+        },
         "repeat": {
           "description": "반복 규칙 (선택). 있으면 endDate는 비워야 하고 startDate부터 회차를 만든다",
           "oneOf": [
@@ -5876,6 +6026,31 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "nullable": true,
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
               "type": "string",
+            },
+            "priority": {
+              "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+              "enum": [
+                "NONE",
+                "HIGH",
+                "MEDIUM",
+                "LOW",
+              ],
+              "type": "string",
+            },
+            "reminderMinutes": {
+              "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+              "example": [
+                30,
+                5,
+              ],
+              "items": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "maxItems": 2,
+              "nullable": true,
+              "type": "array",
             },
             "repeat": {
               "description": "반복 규칙",
@@ -6400,12 +6575,37 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
               "type": "string",
             },
+            "priority": {
+              "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+              "enum": [
+                "NONE",
+                "HIGH",
+                "MEDIUM",
+                "LOW",
+              ],
+              "type": "string",
+            },
             "recurrenceGroupId": {
               "description": "반복 생성 그룹 ID (null이면 단일 생성)",
               "type": [
                 "string",
                 "null",
               ],
+            },
+            "reminderMinutes": {
+              "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+              "example": [
+                30,
+                5,
+              ],
+              "items": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "maxItems": 2,
+              "nullable": true,
+              "type": "array",
             },
             "repeat": {
               "description": "소유자에게만 주는 반복 규칙 (단일 할 일·규칙이 없는 옛 묶음은 null, 끝난 규칙도 그대로 준다. 구버전 서버 응답에는 키가 없다)",
@@ -16151,12 +16351,37 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
               "type": "string",
             },
+            "priority": {
+              "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+              "enum": [
+                "NONE",
+                "HIGH",
+                "MEDIUM",
+                "LOW",
+              ],
+              "type": "string",
+            },
             "recurrenceGroupId": {
               "description": "반복 생성 그룹 ID (null이면 단일 생성)",
               "type": [
                 "string",
                 "null",
               ],
+            },
+            "reminderMinutes": {
+              "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+              "example": [
+                30,
+                5,
+              ],
+              "items": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "maxItems": 2,
+              "nullable": true,
+              "type": "array",
             },
             "repeat": {
               "description": "소유자에게만 주는 반복 규칙 (단일 할 일·규칙이 없는 옛 묶음은 null, 끝난 규칙도 그대로 준다. 구버전 서버 응답에는 키가 없다)",
@@ -22189,12 +22414,37 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                 "type": "string",
               },
+              "priority": {
+                "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+                "enum": [
+                  "NONE",
+                  "HIGH",
+                  "MEDIUM",
+                  "LOW",
+                ],
+                "type": "string",
+              },
               "recurrenceGroupId": {
                 "description": "반복 생성 그룹 ID (null이면 단일 생성)",
                 "type": [
                   "string",
                   "null",
                 ],
+              },
+              "reminderMinutes": {
+                "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+                "example": [
+                  30,
+                  5,
+                ],
+                "items": {
+                  "maximum": 120,
+                  "minimum": 1,
+                  "type": "integer",
+                },
+                "maxItems": 2,
+                "nullable": true,
+                "type": "array",
               },
               "repeat": {
                 "description": "소유자에게만 주는 반복 규칙 (단일 할 일·규칙이 없는 옛 묶음은 null, 끝난 규칙도 그대로 준다. 구버전 서버 응답에는 키가 없다)",
@@ -22836,12 +23086,37 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
           "type": "string",
         },
+        "priority": {
+          "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+          "enum": [
+            "NONE",
+            "HIGH",
+            "MEDIUM",
+            "LOW",
+          ],
+          "type": "string",
+        },
         "recurrenceGroupId": {
           "description": "반복 생성 그룹 ID (null이면 단일 생성)",
           "type": [
             "string",
             "null",
           ],
+        },
+        "reminderMinutes": {
+          "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+          "example": [
+            30,
+            5,
+          ],
+          "items": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer",
+          },
+          "maxItems": 2,
+          "nullable": true,
+          "type": "array",
         },
         "repeat": {
           "description": "소유자에게만 주는 반복 규칙 (단일 할 일·규칙이 없는 옛 묶음은 null, 끝난 규칙도 그대로 준다. 구버전 서버 응답에는 키가 없다)",
@@ -23264,6 +23539,31 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "nullable": true,
           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
           "type": "string",
+        },
+        "priority": {
+          "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+          "enum": [
+            "NONE",
+            "HIGH",
+            "MEDIUM",
+            "LOW",
+          ],
+          "type": "string",
+        },
+        "reminderMinutes": {
+          "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+          "example": [
+            30,
+            5,
+          ],
+          "items": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer",
+          },
+          "maxItems": 2,
+          "nullable": true,
+          "type": "array",
         },
         "repeat": {
           "description": "반복 규칙",
@@ -24399,6 +24699,31 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "description": "종일 일정 여부 (선택)",
           "type": "boolean",
         },
+        "priority": {
+          "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+          "enum": [
+            "NONE",
+            "HIGH",
+            "MEDIUM",
+            "LOW",
+          ],
+          "type": "string",
+        },
+        "reminderMinutes": {
+          "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+          "example": [
+            30,
+            5,
+          ],
+          "items": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer",
+          },
+          "maxItems": 2,
+          "nullable": true,
+          "type": "array",
+        },
         "repeat": {
           "description": "반복 규칙 (선택). 생략은 변경 없음, null은 이 회차 뒤로 끝내기, 값은 단일 할 일을 반복으로 전환하거나 scope=THIS_AND_FOLLOWING과 함께 규칙 변경",
           "nullable": true,
@@ -24952,12 +25277,37 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
               "type": "string",
             },
+            "priority": {
+              "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+              "enum": [
+                "NONE",
+                "HIGH",
+                "MEDIUM",
+                "LOW",
+              ],
+              "type": "string",
+            },
             "recurrenceGroupId": {
               "description": "반복 생성 그룹 ID (null이면 단일 생성)",
               "type": [
                 "string",
                 "null",
               ],
+            },
+            "reminderMinutes": {
+              "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+              "example": [
+                30,
+                5,
+              ],
+              "items": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "maxItems": 2,
+              "nullable": true,
+              "type": "array",
             },
             "repeat": {
               "description": "소유자에게만 주는 반복 규칙 (단일 할 일·규칙이 없는 옛 묶음은 null, 끝난 규칙도 그대로 준다. 구버전 서버 응답에는 키가 없다)",
@@ -25331,6 +25681,21 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "isAllDay": {
           "description": "종일 일정 여부 (true: 종일, false: 시간 지정, 기본값: false)",
           "type": "boolean",
+        },
+        "reminderMinutes": {
+          "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+          "example": [
+            30,
+            5,
+          ],
+          "items": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer",
+          },
+          "maxItems": 2,
+          "nullable": true,
+          "type": "array",
         },
         "scheduledTime": {
           "description": "예정 시간 (HH:mm 24시간 형식, 종일 일정은 null, 예: 15:30)",
@@ -60261,6 +60626,8 @@ TODO_0801: Todo를 찾을 수 없습니다.",
 - \`endDate\`: 종료 날짜 (YYYY-MM-DD)
 - \`scheduledTime\`: 예정 시간 (HH:mm, 24시간 형식). 어디서든 그 시각입니다. 순간은 \`X-Timezone\`(없으면 저장된 사용자 시간대)으로 만듭니다.
 - \`isAllDay\`: 종일 여부 (기본값: true)
+- \`priority\`: 개인 우선순위 (NONE/HIGH/MEDIUM/LOW)
+- \`reminderMinutes\`: 시작 전 분 단위 알림 (1~120, 최대 2개). null은 기본, []는 끄기
 - \`visibility\`: 공개 범위 (PUBLIC/PRIVATE, 기본값: PUBLIC)
 - \`items\`: 하위 항목 배열 (선택, 최대 20개). 투두와 함께 체크리스트를 일괄 생성합니다.
 - \`repeat\`: 반복 규칙 (선택). 있으면 \`endDate\`는 비워야 하고, 앞으로 90일 치 회차를 만듭니다. 응답의 \`todo\`는 첫 회차, \`series\`는 규칙입니다. 체크리스트는 회차마다 복사합니다.
@@ -62238,7 +62605,7 @@ TODO_0841: 반복 할 일을 찾을 수 없습니다.",
     "patch": {
       "description": "할 일의 정보를 부분 수정합니다.
 
-**수정 가능 필드**: title, categoryId, startDate, endDate, scheduledTime, isAllDay, visibility, completed
+**수정 가능 필드**: title, categoryId, startDate, endDate, scheduledTime, isAllDay, priority, reminderMinutes, visibility, completed
 
 **반복 할 일**
 - \`scope\`: 생략하거나 \`THIS_ONLY\`면 이 회차만 고칩니다. 옮겨도 원래 회차 날짜는 그대로라 다시 만들어지지 않습니다.

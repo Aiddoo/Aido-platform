@@ -3,7 +3,6 @@ import {
   type TodoReminderSchedule,
 } from "#api/modules/planning/todos/application/ports/todo-reminder-scheduler.port";
 import type { TodoId } from "#api/modules/planning/todos/domain/todo-id.vo";
-import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 interface RecordedReminder {
   readonly todoId: number;
@@ -17,11 +16,7 @@ export class RecordingTodoReminderScheduler extends TodoReminderSchedulerPort {
   readonly cancelled: number[] = [];
   // 예약 큐에 보낸 묶음마다 할 일 id. 일괄 예약이 문장 수를 줄이는지 본다
   readonly scheduleBatches: number[][] = [];
-  async scheduleReminder(
-    todoId: TodoId,
-    scheduledTime: Temporal.Instant,
-    userId: UserId,
-  ): Promise<void> {
+  async scheduleReminder({ todoId, scheduledTime, userId }: TodoReminderSchedule): Promise<void> {
     this.scheduleBatches.push([todoId.value]);
     this.scheduled.push({ todoId: todoId.value, scheduledTime, userId: userId.value });
   }

@@ -25,6 +25,8 @@ export function createPlanningTodoRecordFixture(
     scheduledLocalTime: null,
     scheduledTime: null,
     isAllDay: true,
+    priority: "NONE",
+    reminderMinutes: null,
     visibility: "PUBLIC",
     seriesId: null,
     occurrenceDate: null,

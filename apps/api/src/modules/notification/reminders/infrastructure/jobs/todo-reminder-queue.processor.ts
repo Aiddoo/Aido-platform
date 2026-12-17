@@ -27,7 +27,6 @@ import { TodoSeriesOwnerDormancyPort } from "../../application/ports/todo-series
 import type { ActiveTodoReadModel } from "../../application/read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../../application/reminders.log-events.js";
 import {
-  resolveReminderStage,
   toSnoozedTodoReminderNotification,
   toTodoReminderNotification,
   toTodoSeriesPausedNotification,
@@ -38,6 +37,7 @@ import {
   reminderLateSkipReason,
 } from "../../domain/reminder-plan.domain-service.js";
 import { snoozedReminderLateSkipReason } from "../../domain/reminder-snooze.domain-service.js";
+import { Reminder } from "../../domain/reminder.aggregate.js";
 import { todoSeriesPausedJobKey } from "./reminder-job-keys.constants.js";
 import { ReminderJobLogEvent } from "./reminder-job.log-events.js";
 import {
@@ -178,14 +178,14 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
 
   async #prepareReminder(
     jobId: string,
-    { todoId, userId, stageLabel }: ReminderJobData,
+    { todoId, userId, stageLabel, scheduledAtMs }: ReminderJobData,
     context: ReminderBatchContext,
   ): Promise<ReminderDraft | null> {
-    const stage = resolveReminderStage(stageLabel);
+    const stage = stageLabel;
     this.#logger.debug({ event: NotificationJobLogEvent.JOB_STARTED, todoId, userId, stage });
 
     const todo = context.todos.get(todoId);
-    if (!todo) {
+    if (todo?.scheduledAt == null || (todo.userId != null && todo.userId !== userId)) {
       this.#logger.debug({
         event: NotificationJobLogEvent.JOB_SKIPPED,
         todoId,
@@ -195,9 +195,13 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
       return null;
     }
 
-    // 작업에는 울릴 시각이 없어 할 일의 지금 시각에서 단계 리드 타임을 뺀다. 시각을 바꾸면 작업도 다시 등록된다
+    const scheduledMs = todo.scheduledAt.epochMilliseconds;
+    const reminder = Reminder.reconstitute(scheduledMs, stageLabel);
     if (
-      todo.scheduledAt != null &&
+      reminder == null ||
+      !reminder.isSelected(todo.reminderMinutes) ||
+      (scheduledAtMs != null && scheduledAtMs !== scheduledMs) ||
+      reminder.fireAtMs > this.#clock.now().epochMilliseconds ||
       this.#skipIfLate(todo.scheduledAt, { todoId, userId, stageLabel })
     ) {
       return null;
@@ -352,7 +356,7 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
     this.#lateSkips.execute({
       todoId,
       userId,
-      stage: resolveReminderStage(stageLabel),
+      stage: stageLabel,
       reason,
       fireAt: reminderFireAt(scheduledAt, stageLabel),
       now,

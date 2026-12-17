@@ -32,6 +32,8 @@ export function openReminderTodos(todoIds: readonly TodoId[]) {
     .select({
       id: todo.id,
       title: todo.title,
+      userId: todo.userId,
+      reminderMinutes: todo.reminderMinutes,
       seriesId: todo.seriesId,
       startDate: todo.startDate,
       scheduledLocalTime: todo.scheduledLocalTime,

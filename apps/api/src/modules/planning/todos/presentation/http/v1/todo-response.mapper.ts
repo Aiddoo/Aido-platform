@@ -52,6 +52,8 @@ export function toFriendTodoResponse(todo: FriendTodoReadModel): FriendTodo {
 export function toTodoResponse(todo: TodoReadModel): Todo {
   return {
     ...toFriendTodoResponse(todo),
+    priority: todo.priority,
+    reminderMinutes: todo.reminderMinutes,
     repeat: todo.repeat == null ? null : toTodoRepeat(todo.repeat),
     occurrenceDate: todo.occurrenceDate,
   };

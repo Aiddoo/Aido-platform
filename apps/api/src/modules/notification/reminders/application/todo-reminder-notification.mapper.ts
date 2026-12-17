@@ -29,11 +29,6 @@ interface TodoReminderRecipient {
   readonly locale: SupportedLocale;
 }
 
-/** 알 수 없는 단계 문자열은 가장 이른 단계 문구로 보낸다. */
-export function resolveReminderStage(stage: string): "60min" | "10min" {
-  return stage === "10min" ? stage : "60min";
-}
-
 export function toTodoReminderNotification(
   input: TodoReminderRecipient & {
     readonly todo: ActiveTodoReadModel;
@@ -43,7 +38,7 @@ export function toTodoReminderNotification(
   const { todo, todoId, userId, stageLabel } = input;
   const message = createTodoReminderNotificationMessage({
     todoTitle: todo.title,
-    stage: resolveReminderStage(stageLabel),
+    stage: stageLabel,
     locale: input.locale,
     variantContext: {
       campaignKey: `${SCHEDULER_CAMPAIGN_KEY.TODO_REMINDER}.${stageLabel}`,

@@ -6,6 +6,7 @@ import type { TodoItemId } from "../../domain/todo-item-id.vo.js";
 import type { Todo } from "../../domain/todo.aggregate.js";
 
 export interface RebaseCandidate {
+  readonly reminderMinutes?: readonly number[] | null;
   readonly todoId: TodoId;
   readonly startDate: Temporal.PlainDate;
   readonly scheduledLocalTime: string;

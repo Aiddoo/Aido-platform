@@ -1,0 +1,182 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ea602c9e-065a-4391-911e-d6d91aaa6940",
+  "prevIds": [
+    "8a5aa122-0794-4dba-803f-ecf6a365a470"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "TodoPriority"
+      ],
+      "writes": [
+        "s|enum|public.TodoPriority",
+        "n|enum|public.TodoPriority",
+        "e|enum|public.TodoPriority",
+        "n|type|public.TodoPriority"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "Todo",
+        "priority"
+      ],
+      "writes": [
+        "s|col|public.Todo.priority",
+        "n|col|public.Todo.priority",
+        "e|col|public.Todo.priority"
+      ],
+      "reads": [
+        "n|tbl|public.Todo",
+        "n|sch|public",
+        "n|enum|public.TodoPriority"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "Todo",
+        "reminderMinutes"
+      ],
+      "writes": [
+        "s|col|public.Todo.reminderMinutes",
+        "n|col|public.Todo.reminderMinutes",
+        "e|col|public.Todo.reminderMinutes"
+      ],
+      "reads": [
+        "n|tbl|public.Todo",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "TodoSeries",
+        "priority"
+      ],
+      "writes": [
+        "s|col|public.TodoSeries.priority",
+        "n|col|public.TodoSeries.priority",
+        "e|col|public.TodoSeries.priority"
+      ],
+      "reads": [
+        "n|tbl|public.TodoSeries",
+        "n|sch|public",
+        "n|enum|public.TodoPriority"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "TodoSeries",
+        "reminderMinutes"
+      ],
+      "writes": [
+        "s|col|public.TodoSeries.reminderMinutes",
+        "n|col|public.TodoSeries.reminderMinutes",
+        "e|col|public.TodoSeries.reminderMinutes"
+      ],
+      "reads": [
+        "n|tbl|public.TodoSeries",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "TodoPriority",
+        "values": [
+          "NONE",
+          "HIGH",
+          "MEDIUM",
+          "LOW"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Todo",
+        "name": "priority",
+        "type": "TodoPriority",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'NONE'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Todo",
+        "name": "reminderMinutes",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "TodoSeries",
+        "name": "priority",
+        "type": "TodoPriority",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'NONE'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "TodoSeries",
+        "name": "reminderMinutes",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

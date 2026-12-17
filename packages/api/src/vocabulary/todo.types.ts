@@ -1,3 +1,6 @@
+export const TODO_PRIORITIES = ["NONE", "HIGH", "MEDIUM", "LOW"] as const;
+export type TodoPriority = (typeof TODO_PRIORITIES)[number];
+
 export const TODO_VISIBILITIES = ["PUBLIC", "PRIVATE"] as const;
 export type TodoVisibility = (typeof TODO_VISIBILITIES)[number];
 

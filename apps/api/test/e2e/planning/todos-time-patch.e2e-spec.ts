@@ -57,6 +57,19 @@ describe("할 일 부분 수정의 로컬 시간 계약", () => {
       .set("X-Timezone", timezone)
       .send(body);
   }
+  it.each([
+    { reminderMinutes: [0] },
+    { reminderMinutes: [121] },
+    { reminderMinutes: [10, 10] },
+    { reminderMinutes: [1, 5, 10] },
+    { priority: "P0" },
+  ])("유효하지 않은 개인 설정 %j은 거절한다", async (invalid) => {
+    // When
+    const response = await patch(invalid);
+    // Then
+    expect(response.status).toBe(400);
+  });
+
   async function savedSchedule() {
     return context.testDatabase.getClient().query.todo.findFirst({
       where: { id: todoId },
