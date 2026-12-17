@@ -61,6 +61,7 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
 
   beforeAll(async () => {
     client = await database.start();
+    await database.cleanup();
     const connectionString = database.getConnectionUri();
     const migrator = new PgBoss({ connectionString, schema: SCHEMA, migrate: true });
     await migrator.start();
