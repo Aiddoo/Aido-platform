@@ -4,14 +4,20 @@ Entity·VO·Aggregate·도메인 서비스·도메인 오류를 만들거나 바
 
 ## 원칙
 
-- 모든 slice는 Entity·Aggregate 클래스와 VO로 상태를 표현한다. Aggregate는 두 종류다.
-  - 저장 Aggregate: `create`·`reconstitute`·`toPrimitives()`와 저장소 `save(aggregate)`.
-  - 생성만 하는 Aggregate: 저장하지 않고 계산·외부 결과(LLM 초안, 날씨 보고, 메일 메시지, 일일 완료 현황)를 검증해 만든다. `create`·`toPrimitives()`만 있고 저장소가 없다.
+- 새 업무 slice는 하나의 일관성 경계를 소유한다. 그 경계의 상태와 행동은 `AggregateRoot`를 상속한 클래스 하나로 모델링한다. 같은 트랜잭션에서 함께 지켜야 하는 조건과 독립적으로 바뀌는 상태를 먼저 구분한다.
+- 새로 만들거나 복원하는 경로에 맞춰 아래 메서드를 둔다. `toPrimitives()`는 값을 꺼내는 인스턴스 메서드다. 사용하지 않는 팩토리를 추가하지 않는다.
+
+| 수명주기                                       | 메서드                                       | 코드에서 확인할 곳                                                                                                                                                                                                                 |
+| ---------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 직접 만들고 저장값을 복원                      | `create` · `reconstitute` · `toPrimitives()` | [Memo](../../src/modules/notes/memos/domain/memo.aggregate.ts), [WeatherReport](../../src/modules/weather/weather-reports/domain/weather-report.aggregate.ts)                                                                      |
+| 생성한 값을 전달하거나 묶음으로 저장           | `create` · `toPrimitives()`                  | [EmailMessage](../../src/modules/notification/email-messages/domain/email-message.aggregate.ts), [PushDispatch](../../src/modules/notification/push-dispatches/domain/push-dispatch.aggregate.ts)                                  |
+| 외부 설정이나 집합 연산으로 만들어진 행을 복원 | `reconstitute` · `toPrimitives()`            | [FeatureDiscoveryCampaign](../../src/modules/app-config/feature-discovery-campaigns/domain/feature-discovery-campaign.aggregate.ts), [Notification](../../src/modules/notification/notifications/domain/notification.aggregate.ts) |
+
 - 읽기만 하는 slice는 두지 않는다. 조회는 데이터를 소유한 slice의 UseCase와 Read Model이다. 여러 Context를 모으는 조회는 각 Context `-queries` 포트를 조합한다.
-- 예외는 일정 정책 slice 하나다(notification `reminders`). 다른 Context의 데이터를 시각에 맞춰 알림 초안으로 바꿀 뿐이고, "이미 보냈다"는 판단은 알림 행(`NotificationHistoryReaderPort`)으로 하므로 가진 상태가 없어 Aggregate를 두지 않는다(아키텍처 테스트 `DOCUMENTED_EXCEPTIONS`).
+- 현재 Root가 없는 유일한 slice는 `notification/reminders`다. 다른 Context의 데이터를 시각에 맞춰 알림 초안으로 바꿀 뿐이고, "이미 보냈다"는 판단은 알림 행(`NotificationHistoryReaderPort`)으로 하므로 별도 상태를 소유하지 않는다. 독립된 상태를 갖게 되면 같은 변경에서 Root를 추가하고 [구조 검사](../../test/architecture/slice-shape.spec.ts)의 해당 예외를 지운다.
 - slice가 쓰는 테이블의 행 타입마다 Entity 클래스가 하나 있다. Root는 `*.aggregate.ts`(`AggregateRoot` 상속), Root를 거쳐서만 바뀌는 하위는 `*.entity.ts`다. slice 하나는 Aggregate Root 하나이고, 수명주기가 따로인 Root가 둘이면 slice를 나눈다. slice 폴더는 Root 이름의 kebab 복수형이고, `<context>/shared/domain`에는 두 slice 이상이 쓰는 VO·도메인 서비스만 두고 Aggregate를 두지 않는다.
 - 작업 원장(push outbox·발송 기록·receipt, 알림 보존, 결제 안내 기록처럼 많은 행을 한 번에 넘기는 상태)도 행 Entity 클래스를 둔다. 수백 행을 한 문장으로 바꿔야 하는 경로만 저장소에 업무 이름의 묶음 메서드(`claimAvailable`·`expireUnreceipted`)를 허용하고, 한 행을 바꾸는 경로는 Entity 행동 → `save`다. 원장 Entity는 실제로 지나는 경로의 팩토리만 둔다. 알림(`Notification`)은 단건·묶음 발행이 같은 중복 방지 인덱스로 거르는 insert(`createNotification`·`createManyNotificationsAndReturn`)로 만들고 읽음 전이만 `reconstitute` → `markRead` → `save`다. 푸시 발송(`PushDispatch`)은 `create` → `nextIds`·`saveAll`(insert)로 만들고 그 뒤 claim·마무리·lease는 단계 저장소의 묶음 메서드라 복원하지 않는다.
-- 저장 Aggregate 모양(`create`·`reconstitute`·`toPrimitives()`)에서 벗어나도 되는 것은 이름으로 정한 셋뿐이다. 알림(`Notification`)과 env의 기능 소개 캠페인(`FeatureDiscoveryCampaign`, 운영 env에서 복원만 하고 서버가 만들지 않는다)은 `create` 없이 `reconstitute`만 두고, 푸시 발송(`PushDispatch`)은 `create`만 두고 복원하지 않는다. `reconstitute`가 있는데 `create`·`toPrimitives()`가 없는 Aggregate는 아키텍처 테스트(`slice-shape.spec.ts`의 `DOCUMENTED_EXCEPTIONS`)가 막는다. 새 원장도 이 목록에 이유와 함께 더하기 전에는 세 팩토리를 다 둔다.
+- [구조 검사](../../test/architecture/slice-shape.spec.ts)는 Root 개수와 이름, 복원하는 Root의 생성·값 추출 메서드를 검사한다. 복원만 하는 두 클래스는 `DOCUMENTED_EXCEPTIONS`에 근거를 둔다. 새 위반을 예외 목록에 추가하지 않는다.
 - 베이스 클래스는 `shared/domain/model`의 `ValueObject<TValue>`, `EntityId<TValue>`, `Entity<TId, TProps>`, `AggregateRoot<TId, TProps, TEvent>`다. VO는 `ValueObject`를 상속하고 const 객체로 VO를 흉내 내지 않는다. 다른 베이스 클래스를 만들지 않는다.
 - `ValueObject.equals`는 생성자와 값을 비교한다. Temporal 값은 자체 `equals`로 비교한다(es-toolkit `isEqual`은 같은 시각의 다른 Temporal 객체를 다르다고 본다).
 - `AggregateRoot`는 `raise(event)`로 이벤트를 쌓고 `pullDomainEvents()`로 꺼낸다. 이벤트를 내지 않는 Aggregate도 상속한다(일관성 우선).
@@ -19,11 +25,11 @@ Entity·VO·Aggregate·도메인 서비스·도메인 오류를 만들거나 바
 
 ## 팩토리는 세 이름뿐
 
-| 이름           | 뜻                                                                        |
-| -------------- | ------------------------------------------------------------------------- |
-| `create`       | 새 상태. 생성 규칙을 검증하고 이벤트를 낸다. 생성만 하는 Aggregate도 이것 |
-| `generate`     | 앱이 만드는 식별자(`TodoSeriesId.generate()`)                             |
-| `reconstitute` | 신뢰한 저장값 복원. 검증·이벤트가 없다. 한도가 줄어도 옛 데이터를 읽는다  |
+| 이름           | 뜻                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------ |
+| `create`       | 새 상태. 생성 규칙을 검증하고 필요한 이벤트를 낸다                                   |
+| `generate`     | 앱이 만드는 식별자(`TodoSeriesId.generate()`)                                        |
+| `reconstitute` | 검증을 마친 저장값을 복원한다. 현재 생성 한도를 다시 적용하거나 이벤트를 내지 않는다 |
 
 - `planCreation`·`of`·`from` 같은 다른 이름을 쓰지 않는다. Aggregate의 static은 `create`·`reconstitute`뿐이고, 생성자를 열지 않고(베이스의 `protected constructor`), Props는 같은 파일의 `interface <Aggregate>Props`다(Oxlint `aido/aggregate-shape`).
 - DB 시퀀스 id(`serial`)는 Repository `nextId()`로 먼저 받는다(IDDD `nextIdentity()`). 그래서 `create`와 `reconstitute`가 같은 완전한 타입을 돌려주고 id 없는 저장 Aggregate가 없다. 묶음은 `nextIds(count)` 한 쿼리다.
