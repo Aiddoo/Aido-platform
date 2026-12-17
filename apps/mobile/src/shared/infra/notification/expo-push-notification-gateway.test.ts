@@ -4,6 +4,7 @@ import { TimeoutError } from 'es-toolkit';
 import { PermissionStatus } from 'expo';
 import * as Notifications from 'expo-notifications';
 
+import * as DeviceInfo from '../device/device-info';
 import {
   createExpoPushNotificationGateway,
   PUSH_TOKEN_ISSUE_TIMEOUT_MS,
@@ -253,6 +254,21 @@ describe('createExpoPushNotificationGateway', () => {
 
     // Then
     expect(order).toEqual(['channel', 'request']);
+  });
+
+  it.each([
+    { device: '시뮬레이터', physical: false, sandbox: true },
+    { device: '실기기', physical: true, sandbox: undefined },
+  ])('iOS $device 토큰 발급 시 APNs 환경을 구분한다', async ({ physical, sandbox }) => {
+    // Given
+    jest.replaceProperty(DeviceInfo, 'IS_PHYSICAL_DEVICE', physical);
+    getExpoPushTokenAsync.mockResolvedValue({ type: 'expo', data: 'ExponentPushToken[abc]' });
+
+    // When
+    await gateway.getToken();
+
+    // Then
+    expect(getExpoPushTokenAsync.mock.calls[0]?.[0]?.development).toBe(sandbox);
   });
 
   it('채널을 만들지 못해도 토큰은 받고 실패를 기록한다', async () => {

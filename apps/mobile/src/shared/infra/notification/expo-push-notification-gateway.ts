@@ -14,6 +14,7 @@ import { withTimeout } from 'es-toolkit';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 
+import { IS_PHYSICAL_DEVICE } from '../device/device-info';
 import { toOsPermission } from '../permission/to-os-permission';
 import { PUSH_NOTIFICATION_LOG_EVENT } from './push-notification-log-events';
 
@@ -118,8 +119,14 @@ export function createExpoPushNotificationGateway(logger: AppLogger): PushNotifi
       // 인자 없는 SDK는 OTA 매니페스트의 easConfig를 먼저 본다. 앱 설정의 EAS 프로젝트를 먼저 쓰려고 직접 찾는다
       const projectId =
         Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+      // 시뮬레이터는 프로비저닝 프로파일이 없어 Expo가 APNs 환경을 자동으로 판별할 수 없다.
+      const isIosSimulator = process.env.EXPO_OS === 'ios' && !IS_PHYSICAL_DEVICE;
       const token = await withTimeout(
-        () => Notifications.getExpoPushTokenAsync({ projectId }),
+        () =>
+          Notifications.getExpoPushTokenAsync({
+            projectId,
+            development: isIosSimulator ? true : undefined,
+          }),
         PUSH_TOKEN_ISSUE_TIMEOUT_MS,
       );
       return token.data;
