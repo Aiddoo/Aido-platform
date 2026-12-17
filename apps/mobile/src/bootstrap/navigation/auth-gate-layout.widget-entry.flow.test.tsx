@@ -95,7 +95,7 @@ async function setup({ status, url }: { status: AuthStatus; url: string }) {
     // NativeTabs는 Jest에서 그려지지 않아 같은 탭 라우터를 쓰는 JS Tabs로 대신한다
     '(app)/(tabs)/_layout': {
       default: () => (
-        <Tabs screenOptions={{ headerShown: false, lazy: false }}>
+        <Tabs backBehavior="initialRoute" screenOptions={{ headerShown: false, lazy: false }}>
           <Tabs.Screen name="(todos)" />
           <Tabs.Screen name="(me)" />
         </Tabs>
@@ -175,9 +175,12 @@ describe('AuthGateLayout', () => {
       await waitFor(() => expect(route.getSearchParams()).toEqual(params));
       expect(rootStack()).toHaveLength(1);
       expect(rootStack()[0]).toMatch(/^\(app\)\[\(tabs\)/);
+      expect(router.canGoBack()).toBe(pathname !== '/feed');
 
       // When
-      await act(() => router.back());
+      if (pathname !== '/feed') {
+        await act(() => router.back());
+      }
 
       // Then
       expect(route.getPathname()).toBe('/feed');

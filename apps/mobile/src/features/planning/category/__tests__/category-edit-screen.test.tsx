@@ -1,6 +1,5 @@
 import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
-import { layoutSheetRoute } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import {
   createAnalyticsStub,
   createHttpClientStub,
@@ -9,6 +8,7 @@ import {
   setupFakeTimersPerTest,
   getTrackedEvents,
 } from '@src/testing/core';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';

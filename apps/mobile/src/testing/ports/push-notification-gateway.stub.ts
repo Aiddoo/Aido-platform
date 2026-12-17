@@ -70,8 +70,8 @@ export function createPushNotificationGatewayStub(
     clearLastResponse: mockMethod<PushNotificationGateway['clearLastResponse']>(() => {
       lastResponse = null;
     }),
-    setCategory: mockMethod<PushNotificationGateway['setCategory']>(
-      async (_category: PushNotificationCategory) => {},
+    setCategories: mockMethod<PushNotificationGateway['setCategories']>(
+      async (_categories: readonly PushNotificationCategory[]) => {},
     ),
     setBadgeCount: mockMethod<PushNotificationGateway['setBadgeCount']>(
       async (_count: number) => {},

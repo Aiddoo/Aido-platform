@@ -494,8 +494,11 @@ describe('CoachmarkPopover', () => {
       // Given
       const { isSeen, analytics } = await renderOpenCoachmark();
       // 말풍선은 자기 크기를 잰 뒤에야 누름을 받는다
-      await fireEvent(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT), 'layout', {
-        nativeEvent: { layout: { x: 16, y: 120, width: 300, height: 80 } },
+      await fireEvent.layout(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT), {
+        x: 16,
+        y: 120,
+        width: 300,
+        height: 80,
       });
 
       // When

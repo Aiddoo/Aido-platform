@@ -14,6 +14,7 @@ import {
   ReadableContent,
   SettingsListGroup,
   SettingsScreenLayout,
+  AUTOMATIC_SCROLL_EDGES,
   StyledSafeAreaView,
   Text,
   TextSkeleton,
@@ -52,7 +53,7 @@ export function VoiceStorageUsage() {
         // 화면이 아래 safe area를 빼지 않아 iOS가 탭 막대·홈 인디케이터만큼 끝을 띄우고 행은 유리 밑으로 스크롤된다
         contentInsetAdjustmentBehavior="automatic"
         ListHeaderComponent={
-          <StyledSafeAreaView edges={['left', 'right']}>
+          <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
             <ReadableContent className="px-4 pt-5 pb-3">
               <SettingsListGroup label={t('voiceStorage.totalLabel')}>
                 <SettingsListGroup.Custom gap={4}>
@@ -73,7 +74,7 @@ export function VoiceStorageUsage() {
           </StyledSafeAreaView>
         }
         ListEmptyComponent={
-          <StyledSafeAreaView edges={['left', 'right']}>
+          <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
             <ReadableContent className="px-4">
               <SettingsListGroup.Empty
                 icon={<MemoIllustration size="block" />}
@@ -85,7 +86,7 @@ export function VoiceStorageUsage() {
           </StyledSafeAreaView>
         }
         renderItem={({ item: { note, bytes }, index }) => (
-          <StyledSafeAreaView edges={['left', 'right']}>
+          <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
             <ReadableContent className="px-4">
               <SettingsListGroup.Segment
                 label={t('voiceStorage.listLabel')}
@@ -120,7 +121,7 @@ export function VoiceStorageUsage() {
         )}
         ListFooterComponent={
           usage.notes.length > 0 ? (
-            <StyledSafeAreaView edges={['left', 'right']}>
+            <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
               <ReadableContent className="px-4 pt-3 pb-4">
                 <RemoveRecordingButton onRemoved={refreshUsage} />
               </ReadableContent>

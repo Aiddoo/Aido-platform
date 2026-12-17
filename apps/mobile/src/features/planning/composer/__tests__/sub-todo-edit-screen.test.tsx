@@ -4,7 +4,6 @@ import {
   createParentTodo,
   createSubTodo,
 } from '@src/features/planning/todo/__tests__/sub-todo.fixtures';
-import { layoutSheetRoute } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import type { TodoListResult } from '@src/features/planning/todo/domains/todo-list.model';
 import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
 import {
@@ -15,6 +14,7 @@ import {
   createTestQueryClient,
 } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';

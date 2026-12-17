@@ -16,7 +16,6 @@ describe('useSingleTap', () => {
     // Given
     const onTap = jest.fn();
     const { result } = await renderHook(() => useSingleTap(onTap));
-    jest.setSystemTime(1_000);
 
     // When
     // 같은 프레임에 세 번 들어온 탭
@@ -34,9 +33,8 @@ describe('useSingleTap', () => {
     const { result } = await renderHook(() => useSingleTap(onTap));
 
     // When
-    jest.setSystemTime(1_000);
     result.current();
-    jest.setSystemTime(1_000 + AFTER_GUARD_MS);
+    await jest.advanceTimersByTimeAsync(AFTER_GUARD_MS);
     result.current();
 
     // Then
@@ -70,7 +68,6 @@ describe('useSingleTap', () => {
       dismiss: useSingleTap(dismiss),
       navigate: useSingleTap(navigate),
     }));
-    jest.setSystemTime(1_000);
 
     // When
     result.current.dismiss();

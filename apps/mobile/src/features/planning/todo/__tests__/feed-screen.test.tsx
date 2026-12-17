@@ -56,7 +56,6 @@ import {
 import {
   countGetRequests,
   createTodoServer,
-  findHostsWithProp,
   createTodoSummaryDto,
   getShownTexts,
   MEETING,
@@ -1273,7 +1272,7 @@ describe('FeedScreen', () => {
     }
 
     function getFeedScroll() {
-      const [feedScroll] = findHostsWithProp('refreshControl');
+      const [feedScroll] = screen.container.queryAll(({ props }) => props.refreshControl != null);
       if (feedScroll == null) {
         throw new Error('피드 스크롤이 없습니다');
       }
@@ -1465,7 +1464,7 @@ describe('FeedScreen', () => {
       // Given
       const { httpClient } = await renderFeed();
       await screen.findByText('운동');
-      const [feedScroll] = findHostsWithProp('refreshControl');
+      const [feedScroll] = screen.container.queryAll(({ props }) => props.refreshControl != null);
       if (feedScroll == null) {
         throw new Error('피드 스크롤이 없습니다');
       }

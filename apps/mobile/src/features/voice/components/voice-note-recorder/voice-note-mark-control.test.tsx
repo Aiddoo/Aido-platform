@@ -18,8 +18,11 @@ const accountId = createCurrentUserDto().userId;
 
 /** 말풍선은 자리를 잰 뒤에야 터치를 받는다. 테스트에는 레이아웃이 없어 직접 알린다 */
 async function layoutHint() {
-  await fireEvent(screen.getByTestId('hint-popover'), 'layout', {
-    nativeEvent: { layout: { x: 16, y: 300, width: 300, height: 120 } },
+  await fireEvent.layout(screen.getByTestId('hint-popover'), {
+    x: 16,
+    y: 300,
+    width: 300,
+    height: 120,
   });
 }
 

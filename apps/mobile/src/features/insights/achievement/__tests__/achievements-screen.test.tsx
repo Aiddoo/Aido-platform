@@ -10,7 +10,6 @@ import {
 } from '@aido/api/contracts/weekly-achievement/v1';
 import { ok } from '@src/core/errors/result';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
-import { findHostsWithProp } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import {
   createAnalyticsStub,
   createHttpClientStub,
@@ -186,7 +185,7 @@ describe('AchievementsScreen', () => {
     await screen.findByText('2026년 12월 4주차');
 
     // When
-    const [list] = findHostsWithProp('onEndReached');
+    const [list] = screen.container.queryAll(({ props }) => props.onEndReached != null);
     await act(async () => list?.props.onEndReached());
 
     // Then

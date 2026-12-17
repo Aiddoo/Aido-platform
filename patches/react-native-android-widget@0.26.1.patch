@@ -1,0 +1,17 @@
+diff --git a/android/src/main/java/com/reactnativeandroidwidget/RNWidgetConfigurationActivity.java b/android/src/main/java/com/reactnativeandroidwidget/RNWidgetConfigurationActivity.java
+--- a/android/src/main/java/com/reactnativeandroidwidget/RNWidgetConfigurationActivity.java
++++ b/android/src/main/java/com/reactnativeandroidwidget/RNWidgetConfigurationActivity.java
+@@ -8,5 +8,4 @@
+ import com.facebook.react.ReactActivityDelegate;
+ import com.facebook.react.bridge.Arguments;
+-import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint;
+ import com.facebook.react.defaults.DefaultReactActivityDelegate;
+ 
+@@ -49,6 +48,5 @@
+         return new DefaultReactActivityDelegate(
+             this,
+-            getMainComponentName(),
+-            DefaultNewArchitectureEntryPoint.getFabricEnabled()) {
++            getMainComponentName()) {
+ 
+             @Override

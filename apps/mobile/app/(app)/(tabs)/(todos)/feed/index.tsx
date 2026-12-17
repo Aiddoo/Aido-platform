@@ -61,6 +61,7 @@ import {
   type QueryErrorFallbackProps,
   SafeAreaScrollView,
   Spacing,
+  AUTOMATIC_SCROLL_EDGES,
   StyledSafeAreaView,
   TintedRefreshControl,
 } from '@src/shared/ui';
@@ -201,7 +202,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
       onMomentumScrollEnd={() => setIsScrolling(false)}
       refreshControl={<TintedRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
     >
-      <StyledSafeAreaView edges={['left', 'right']}>
+      <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
         <AddTodoRequestEntry />
         <MyCalendar repeatHorizonHint={<RepeatHorizonHint shouldShowHint={shouldShowHint} />} />
 

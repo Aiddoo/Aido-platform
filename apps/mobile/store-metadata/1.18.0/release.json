@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "releaseVersion": "1.18.0",
+  "patchNotes": {
+    "appStore": {
+      "ko": [
+        "깃발로 할 일의 우선순위를 표시하고, 체크박스 색으로 한눈에 구분해 보세요.",
+        "할 일마다 알림을 끄거나, 시작 1~120분 전 원하는 시각에 최대 두 번 받을 수 있어요.",
+        "접거나 펼칠 때 화면이 바뀌는 기기에서 레이아웃을 개선했어요."
+      ],
+      "en": [
+        "Mark priorities with flags and spot them by checkbox color.",
+        "Turn reminders off or choose up to two reminders per task, 1 to 120 minutes before it starts.",
+        "Improved layouts on foldable devices."
+      ],
+      "en-GB": [
+        "Mark priorities with flags and spot them by checkbox color.",
+        "Turn reminders off or choose up to two reminders per task, 1 to 120 minutes before it starts.",
+        "Improved layouts on foldable devices."
+      ]
+    },
+    "googlePlay": {
+      "ko": [
+        "깃발로 할 일의 우선순위를 표시하고, 체크박스 색으로 한눈에 구분해 보세요.",
+        "할 일마다 알림을 끄거나, 시작 1~120분 전 원하는 시각에 최대 두 번 받을 수 있어요.",
+        "접거나 펼칠 때 화면이 바뀌는 기기에서 레이아웃을 개선했어요."
+      ],
+      "en": [
+        "Mark priorities with flags and spot them by checkbox color.",
+        "Turn reminders off or choose up to two reminders per task, 1 to 120 minutes before it starts.",
+        "Improved layouts on foldable devices."
+      ]
+    }
+  }
+}

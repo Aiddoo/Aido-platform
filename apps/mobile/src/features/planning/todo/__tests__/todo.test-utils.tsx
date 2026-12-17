@@ -13,7 +13,7 @@ import { createTodoCategoryListDto } from '@src/features/planning/category/__tes
 import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
 import { createHttpClientStub, respondByPath } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { screen } from '@testing-library/react-native';
 
 import { createTodoDto, createTodoListResponseDto } from './todo.fixtures';
 
@@ -110,35 +110,6 @@ export function getShownTexts(): string[] {
     visit(screen.root);
   }
   return texts;
-}
-
-/** 네이티브 목록·새로고침처럼 누를 수 없는 부품은 그 prop을 가진 host로 찾는다 */
-export function findHostsWithProp(propName: string): HostNode[] {
-  const found: HostNode[] = [];
-  const visit = (node: HostNode) => {
-    if (node.props[propName] != null) {
-      found.push(node);
-    }
-    for (const child of node.children) {
-      if (typeof child !== 'string') {
-        visit(child);
-      }
-    }
-  };
-  if (screen.root != null) {
-    visit(screen.root);
-  }
-  return found;
-}
-
-/** 시트 route는 모달이 크기를 받은 뒤 내용을 그린다. 그린 직후 화면 크기를 알려 준다 */
-export async function layoutSheetRoute() {
-  const [layoutHost] = findHostsWithProp('onLayout');
-  if (layoutHost != null) {
-    await fireEvent(layoutHost, 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
-    });
-  }
 }
 
 /** 보낸 GET을 path마다 센다 */

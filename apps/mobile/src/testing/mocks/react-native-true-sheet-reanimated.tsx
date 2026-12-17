@@ -126,6 +126,13 @@ function getTopSheet() {
   return sheet;
 }
 
+/** 네이티브 닫힘 애니메이션이 끝나기 전까지 화면에 남은 시트를 재현한다 */
+export function delayTopSheetDismissal() {
+  const sheet = getTopSheet();
+  jest.spyOn(sheet, 'dismiss').mockResolvedValueOnce(undefined);
+  return () => sheet.dismiss();
+}
+
 /** 맨 위 시트를 사용자가 끌어 내려 닫기 시작한 순간(onWillDismiss)까지만 흉내 낸다 */
 export function startDismissingTopSheet() {
   getTopSheet().startDismissByUser();

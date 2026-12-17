@@ -10,6 +10,10 @@ import {
   respondByPath,
   getTrackedEvents,
 } from '@src/testing/core';
+import {
+  delayTopSheetDismissal,
+  dismissTopSheetByUser,
+} from '@src/testing/mocks/react-native-true-sheet-reanimated';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -339,6 +343,43 @@ describe('SignUpScreen', () => {
         marketingPushAgreed: true,
       });
       expect(viewedSteps().at(-1)).toEqual({ step: 'verification' });
+    });
+
+    it('약관 시트가 닫혀야 인증 화면으로 넘어간다', async () => {
+      // Given
+      httpClient.post.mockResolvedValue(ok(createRegisterDto()));
+      await renderSignUp(httpClient);
+      await openTermsSheet();
+      await agreeAll();
+      const finishDismissal = delayTopSheetDismissal();
+
+      // When
+      await fireEvent.press(screen.getByRole('button', { name: START }));
+
+      // Then
+      await waitFor(() => expect(screen.getByRole('button', { name: START })).toBeDisabled());
+      expect(screen.queryByText(CODE_SENT_TO)).toBeNull();
+      await act(finishDismissal);
+      expect(await screen.findByText(CODE_SENT_TO)).toBeTruthy();
+    });
+
+    it('가입 응답을 기다리다 약관을 먼저 내려도 성공하면 인증 단계로 간다', async () => {
+      // Given
+      const pending = createPendingResponse(ok(createRegisterDto()));
+      httpClient.post.mockReturnValue(pending.response);
+      await renderSignUp(httpClient);
+      await openTermsSheet();
+      await agreeAll();
+
+      // When
+      await fireEvent.press(screen.getByRole('button', { name: START }));
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalled());
+      await act(async () => dismissTopSheetByUser());
+      pending.settle();
+
+      // Then
+      expect(await screen.findByText(CODE_SENT_TO)).toBeTruthy();
+      expect(httpClient.post).toHaveBeenCalledTimes(1);
     });
 
     it('가입은 됐지만 인증 메일을 보내지 못했으면 다시 보내기를 안내하고 인증 단계로 간다', async () => {

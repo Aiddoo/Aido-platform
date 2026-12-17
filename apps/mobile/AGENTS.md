@@ -1,6 +1,6 @@
 # Aido Mobile
 
-Expo SDK 58 · React Native 0.88 · React 19(Compiler) · Expo Router · TanStack Query 5 · Zod 4 · react-hook-form · heroui-native · Uniwind. 앱·서버 공통 규칙은 [루트 AGENTS.md](../../AGENTS.md)가 원본이고, 이 파일은 앱의 입구다. 상세는 아래 문서에 있고 작업에 맞는 문서만 읽는다.
+Expo SDK 59 베타 · React Native 0.89 · React 19(Compiler) · Expo Router · TanStack Query 5 · Zod 4 · react-hook-form · heroui-native · Uniwind. 앱·서버 공통 규칙은 [루트 AGENTS.md](../../AGENTS.md)가 원본이고, 이 파일은 앱의 입구다. 상세는 아래 문서에 있고 작업에 맞는 문서만 읽는다.
 
 ## 명령
 

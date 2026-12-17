@@ -25,9 +25,10 @@ import {
   createTestDi,
 } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
-import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -38,27 +39,12 @@ import {
 import { TODO_CATEGORY_QUERY_KEYS } from '../queries/todo-category-query-keys';
 import { CategoryCreateBottomSheet } from './category-create-bottom-sheet';
 
-type HostNode = ReturnType<typeof screen.getByTestId>;
-
 const ACCOUNT_ID = 'account-1';
 const NAME_PLACEHOLDER = '카테고리 이름을 입력해주세요';
 const LIMIT_TITLE = '카테고리를 더 만들 수 없어요';
 const FULL_SNAPSHOT = createEntitlementSnapshot({
   used: { TODO_CATEGORY: PLAN_CATALOG.TODO_CATEGORY.free },
 });
-
-function findLayoutHost(node: HostNode): HostNode | null {
-  if ('onLayout' in node.props) {
-    return node;
-  }
-  for (const child of node.children) {
-    const found = typeof child === 'string' ? null : findLayoutHost(child);
-    if (found != null) {
-      return found;
-    }
-  }
-  return null;
-}
 
 const LIMIT_REACHED = fail(
   createLimitApiError(
@@ -127,12 +113,7 @@ async function renderLinkedCreateSheet({
       withLocalDate: true,
     },
   );
-  const layoutHost = findLayoutHost(screen.getByTestId('sheet-route'));
-  if (layoutHost != null) {
-    await fireEvent(layoutHost, 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
-    });
-  }
+  await layoutSheetRoute(screen.getByTestId('sheet-route'));
 
   return { httpClient };
 }

@@ -36,7 +36,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { Stack, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Controller,
   FormState,
@@ -111,6 +111,8 @@ export default function SignUpScreen() {
   });
   const signUp = useMutation(useRegisterMutationOptions());
 
+  const terms = useTermsSheet();
+
   const isUserInfoStep = stepper.step === 'name' || stepper.step === 'email';
 
   const submitSignUp = form.handleSubmit(async ({ termsAgreed, privacyAgreed, ...values }) => {
@@ -119,7 +121,7 @@ export default function SignUpScreen() {
       return;
     }
     await signUp.mutateAsync(toRegisterRequest({ ...values, termsAgreed, privacyAgreed }));
-    stepper.history.replace('verification', { email: values.email });
+    terms.closeThen(() => stepper.history.replace('verification', { email: values.email }));
   });
 
   // 단계 버튼이 앞 칸을 이미 막았다. 그 사이 값이 바뀌었으면 틀린 칸의 단계로 돌아간다
@@ -127,7 +129,7 @@ export default function SignUpScreen() {
     await form.trigger(FIELD_STEPS);
     const invalidStep = FIELD_STEPS.find((step) => form.getFieldState(step).invalid);
     if (invalidStep != null) {
-      stepper.history.backTo(invalidStep);
+      terms.closeThen(() => stepper.history.backTo(invalidStep));
       return;
     }
     // 실패 안내는 mutation이 한다. 시트를 열어 둬 바로 다시 누를 수 있다
@@ -151,6 +153,7 @@ export default function SignUpScreen() {
       form={form}
       step={step}
       onNext={() => stepper.history.push('passwordConfirm')}
+      terms={terms}
       onSubmit={handleSignUpPress}
     />
   );
@@ -298,23 +301,58 @@ function UserInfoStep({ form, step, onNext }: UserInfoStepProps) {
   );
 }
 
+interface TermsSheet {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  closeThen: (next: () => void) => void;
+}
+
+function useTermsSheet(): TermsSheet {
+  const [isTermsOpen, setIsTermsOpen] = useState(false);
+  const termsSheet = useRef<{ afterClose?: () => void } | null>(null);
+
+  const handleTermsOpenChange = (open: boolean) => {
+    if (open) {
+      termsSheet.current = {};
+      setIsTermsOpen(true);
+      return;
+    }
+    const sheet = termsSheet.current;
+    termsSheet.current = null;
+    setIsTermsOpen(false);
+    sheet?.afterClose?.();
+  };
+
+  // iOS에서 열린 네이티브 시트를 언마운트하면 빈 시트가 다음 단계를 가린다.
+  const closeTermsThen = (next: () => void) => {
+    const sheet = termsSheet.current;
+    if (sheet == null) {
+      // 가입 응답보다 먼저 끌어 닫은 경우
+      next();
+      return;
+    }
+    sheet.afterClose = next;
+    setIsTermsOpen(false);
+  };
+
+  return { isOpen: isTermsOpen, onOpenChange: handleTermsOpenChange, closeThen: closeTermsThen };
+}
+
 interface PasswordStepProps {
   form: SignUpForm;
   /** 비밀번호 단계 다음 확인 단계는 비밀번호 칸 위에 확인 칸을 더한다 */
   step: PasswordStepName;
   onNext: () => void;
-  /** 약관에 동의하고 시작을 누르면 가입을 보낸다 */
+  terms: TermsSheet;
   onSubmit: () => void;
 }
 
-function PasswordStep({ form, step, onNext, onSubmit }: PasswordStepProps) {
+function PasswordStep({ form, step, onNext, terms, onSubmit }: PasswordStepProps) {
   const dismissKeyboard = useDismissKeyboard();
   const { t } = useTranslation('auth');
   const { control } = form;
   const formState = useFormState({ control, name: ['password', 'passwordConfirm'] });
   const passwordValue = useWatch({ control, name: 'password' });
-
-  const [isTermsOpen, setIsTermsOpen] = useState(false);
 
   useFocusOnStepBack({ step, firstStep: 'password', focus: () => form.setFocus('password') });
 
@@ -337,7 +375,7 @@ function PasswordStep({ form, step, onNext, onSubmit }: PasswordStepProps) {
       .with('password', onNext)
       .with('passwordConfirm', () => {
         dismissKeyboard();
-        setIsTermsOpen(true);
+        terms.onOpenChange(true);
       })
       .exhaustive();
   };
@@ -352,7 +390,7 @@ function PasswordStep({ form, step, onNext, onSubmit }: PasswordStepProps) {
               color="dark"
               onPress={openNextStepOrTerms}
               isDisabled={!isNextEnabled}
-              enabled={!isTermsOpen}
+              enabled={!terms.isOpen}
             >
               {t('signUp.next')}
             </KeyboardAdaptiveButton>
@@ -435,8 +473,8 @@ function PasswordStep({ form, step, onNext, onSubmit }: PasswordStepProps) {
             control={control}
             render={({ isValid, isSubmitting }) => (
               <TermsAgreementBottomSheet
-                isOpen={isTermsOpen}
-                onOpenChange={setIsTermsOpen}
+                isOpen={terms.isOpen}
+                onOpenChange={terms.onOpenChange}
                 value={{ termsAgreed, privacyAgreed, isMarketingAgreed }}
                 onChange={(value) => {
                   form.setValue('termsAgreed', value.termsAgreed, AGREEMENT_SET_VALUE_OPTIONS);
@@ -447,7 +485,7 @@ function PasswordStep({ form, step, onNext, onSubmit }: PasswordStepProps) {
                     AGREEMENT_SET_VALUE_OPTIONS,
                   );
                 }}
-                isSubmitDisabled={!isValid}
+                isSubmitDisabled={!isValid || !terms.isOpen}
                 isSubmitting={isSubmitting}
                 onSubmit={onSubmit}
               />

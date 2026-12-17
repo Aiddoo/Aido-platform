@@ -86,7 +86,7 @@ export class LazyPgBossClient implements PgBossClient {
   #client?: PgBossClient;
   #starting?: Promise<PgBossClient>;
   readonly #listeners = new Set<PgBossListener>();
-  #stopped = false;
+  #shutdown?: Promise<void>;
   readonly #load: PgBossClientLoader;
 
   constructor(load: PgBossClientLoader) {
@@ -97,13 +97,9 @@ export class LazyPgBossClient implements PgBossClient {
     return this.#ensureStarted();
   }
 
-  async stop(options?: StopOptions): Promise<void> {
-    // 종료 뒤 늦게 도착한 enqueue가 새 pg-boss(풀·타이머)를 띄워 프로세스 종료를 막지 않게 한다
-    this.#stopped = true;
-    const client = this.#starting ? await this.#starting : this.#client;
-    await client?.stop(options);
-    this.#client = undefined;
-    this.#starting = undefined;
+  stop(options?: StopOptions): Promise<void> {
+    this.#shutdown ??= this.#close(options);
+    return this.#shutdown;
   }
 
   on(event: "error", listener: (error: Error) => void): unknown;
@@ -173,11 +169,23 @@ export class LazyPgBossClient implements PgBossClient {
     return (await this.#ensureStarted()).getDb();
   }
 
+  async #close(options?: StopOptions): Promise<void> {
+    try {
+      const client = this.#client ?? (await this.#starting);
+      await client?.stop(options);
+    } finally {
+      this.#client = undefined;
+      this.#starting = undefined;
+      this.#listeners.clear();
+    }
+  }
+
   async #ensureStarted(): Promise<PgBossClient> {
     if (this.#client) {
       return this.#client;
     }
-    if (this.#stopped && !this.#starting) {
+    // 종료 중인 worker는 기존 연결로 후속 작업을 등록할 수 있지만 새 풀은 열지 않는다.
+    if (this.#shutdown && !this.#starting) {
       throw new Error("pg-boss client is stopped");
     }
 

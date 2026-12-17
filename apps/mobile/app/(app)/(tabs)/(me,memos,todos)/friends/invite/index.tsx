@@ -23,6 +23,7 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   ReadableContent,
+  AUTOMATIC_SCROLL_EDGES,
   StyledSafeAreaView,
   SurfaceCard,
   Text,
@@ -56,7 +57,7 @@ export default function MyInviteScreen() {
           <TintedRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
         }
       >
-        <StyledSafeAreaView edges={['left', 'right']}>
+        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
           <ReadableContent px={16} pt={8} pb={32}>
             <VStack gap={20}>
               <Box className="min-h-[168px] overflow-hidden rounded-3xl bg-highlight px-5 pt-5.5 pb-5">

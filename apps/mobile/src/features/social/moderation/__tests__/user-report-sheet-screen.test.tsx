@@ -1,10 +1,7 @@
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
 import { fail, ok } from '@src/core/errors/result';
-import {
-  countGetRequests,
-  layoutSheetRoute,
-} from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { NetworkError } from '@src/shared/errors/infra-error';
 import {
   createAnalyticsStub,
@@ -16,6 +13,7 @@ import {
   createTestDi,
   getTrackedEvents,
 } from '@src/testing/core';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { pressTwiceInSameFrame } from '@src/testing/press';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';

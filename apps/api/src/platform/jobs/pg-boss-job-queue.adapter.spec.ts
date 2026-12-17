@@ -700,6 +700,36 @@ describe("LazyPgBossClient — backend 비선택 시 무초기화", () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
+  it("종료가 겹쳐도 시작 중이던 클라이언트를 한 번만 닫는다", async () => {
+    // Given
+    const boss = new FakePgBossClient();
+    const client = new LazyPgBossClient(() => boss);
+    const starting = client.start();
+
+    // When
+    await Promise.all([starting, client.stop({ close: true }), client.stop({ close: true })]);
+
+    // Then
+    expect(boss.stopCalls).toEqual([{ close: true }]);
+  });
+
+  it("종료가 실패해도 늦게 온 요청에 닫던 클라이언트를 넘기지 않는다", async () => {
+    // Given
+    const boss = new FakePgBossClient();
+    const failure = new Error("shutdown failed");
+    vi.spyOn(boss, "stop").mockRejectedValue(failure);
+    const client = new LazyPgBossClient(() => boss);
+    await client.start();
+
+    // When
+    await expect(client.stop()).rejects.toBe(failure);
+    const lateSend = client.send(QUEUE, {}, {});
+
+    // Then
+    await expect(lateSend).rejects.toThrow("pg-boss client is stopped");
+    expect(boss.sendCalls).toHaveLength(0);
+  });
+
   it("시작 실패 시 열린 자원을 닫고 다음 요청에서 새 인스턴스로 재시도한다", async () => {
     // Given
     const first = new FakePgBossClient();

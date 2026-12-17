@@ -144,7 +144,7 @@ function toTitleFingerprint(title: string | null): string {
   return (title ?? '').normalize('NFC').trim().replaceAll(/\s+/gu, ' ');
 }
 
-// iOS 네이티브는 "cancelled", Android는 "canceled"로 준다(expo-calendar 58.0.8)
+// iOS 네이티브는 "cancelled", Android는 "canceled"로 준다
 function isCanceledStatus(status: string | null): boolean {
   return status === 'canceled' || status === 'cancelled';
 }

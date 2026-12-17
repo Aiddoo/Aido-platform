@@ -1,7 +1,6 @@
 import '@src/shared/i18n/init';
 import { NUDGE_LIMITS } from '@aido/api/vocabulary';
 import { fail, ok } from '@src/core/errors/result';
-import { layoutSheetRoute } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { NetworkError } from '@src/shared/errors/infra-error';
 import {
   createAnalyticsStub,
@@ -12,6 +11,7 @@ import {
   createTestDi,
   getTrackedEvents,
 } from '@src/testing/core';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { pressTwiceInSameFrame } from '@src/testing/press';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';

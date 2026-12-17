@@ -1,5 +1,6 @@
-Improvements
-- Improved app stability and security.
+New
+- Mark priorities with flags and spot them by checkbox color.
+- Turn reminders off or choose up to two reminders per task, 1 to 120 minutes before it starts.
 
-Bug fixes
-- Fixed an issue on Mac where opening the sidebar pushed your to-do list to the side.
+Improvements
+- Improved layouts on foldable devices.

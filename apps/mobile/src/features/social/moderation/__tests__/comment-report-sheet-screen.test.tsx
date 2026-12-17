@@ -5,10 +5,7 @@ import {
   createTodoCommentThread,
 } from '@src/features/engagement/comment/__tests__/todo-comment.fixtures';
 import { TODO_COMMENT_QUERY_KEYS } from '@src/features/engagement/comment/queries/todo-comment-query-keys';
-import {
-  countGetRequests,
-  layoutSheetRoute,
-} from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import {
   createAnalyticsStub,
   createHttpClientStub,
@@ -17,6 +14,7 @@ import {
   createTestQueryClient,
   getTrackedEvents,
 } from '@src/testing/core';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Redirect, router } from 'expo-router';

@@ -55,10 +55,10 @@ updates:
       - dependency-name: 'drizzle-orm'
       - dependency-name: 'drizzle-kit'
       - dependency-name: '@nestjs-cls/transactional-adapter-drizzle-orm'
-      # minor마다 pg-boss DB 스키마 버전이 바뀔 수 있다. 이전 SHA로 되돌리려면 `pg-boss rollback`이
-      # 필요하므로(apps/api/docs/deployment.md#롤백의-범위) 릴리스 노트를 읽고 catalog로 직접 올린다.
+      # minor마다 pg-boss DB 스키마와 롤백 호환성이 바뀔 수 있다.
+      # 릴리스 노트와 apps/api/docs/deployment.md의 롤백 범위를 확인하고 catalog로 직접 올린다.
       - dependency-name: 'pg-boss'
-      # ── Expo SDK 58 관리(bundledNativeModules 핀) — `npx expo install --fix`가 소유.
+      # ── Expo SDK 59 관리(bundledNativeModules 핀) — `npx expo install --fix`가 소유.
       #    수동/dependabot bump 시 expo-doctor·install --check 정합이 깨진다. SDK 업그레이드 때 일괄 갱신.
       - dependency-name: 'expo'
       - dependency-name: 'expo-*'
@@ -69,6 +69,7 @@ updates:
       - dependency-name: 'react-dom'
       - dependency-name: 'react-server-dom-webpack'
       - dependency-name: '@react-native/jest-preset'
+      - dependency-name: '@react-native/metro-config'
       - dependency-name: '@react-native-community/datetimepicker'
       - dependency-name: '@shopify/flash-list'
       - dependency-name: '@types/react'
@@ -96,10 +97,7 @@ updates:
       # react-native-purchases 12는 CocoaPods 지원을 빼고 SPM만 받는다. 앱은 CocoaPods(useFrameworks static)라 11.x에 둔다.
       - dependency-name: 'react-native-purchases'
         update-types: ['version-update:semver-major']
-      # tailwind-variants 4: heroui-native 1.1.1이 peer ^3.2.2를 요구한다.
-      - dependency-name: 'tailwind-variants'
-        update-types: ['version-update:semver-major']
-      # @babel/runtime 8: Expo SDK 58·babel-preset-expo가 Babel 7 helper를 넣는다.
+      # @babel/runtime 8: Expo SDK 59·babel-preset-expo가 Babel 7 helper를 넣는다.
       - dependency-name: '@babel/runtime'
         update-types: ['version-update:semver-major']
       # @types/node: 프로덕션 런타임 Node 26 라인의 타입 surface 유지

@@ -1,6 +1,6 @@
 # @aido/mobile
 
-메모가 할 일이 되고, 친구와 함께 끝내는 투두. Expo SDK 58 기반 React Native
+메모가 할 일이 되고, 친구와 함께 끝내는 투두. Expo SDK 59 베타 기반 React Native
 모바일 앱입니다.
 
 ## 목차
@@ -15,14 +15,14 @@
 
 ## 기술 스택
 
-| 분류       | 기술                           |
-| ---------- | ------------------------------ |
-| Framework  | Expo SDK 58, React Native 0.88 |
-| Routing    | Expo Router                    |
-| State      | TanStack Query v5              |
-| HTTP       | Ky                             |
-| Validation | Zod 4.6                        |
-| UI         | HeroUI Native, Uniwind         |
+| 분류       | 기술                                |
+| ---------- | ----------------------------------- |
+| Framework  | Expo SDK 59 베타, React Native 0.89 |
+| Routing    | Expo Router                         |
+| State      | TanStack Query v5                   |
+| HTTP       | Ky                                  |
+| Validation | Zod 4.6                             |
+| UI         | HeroUI Native, Uniwind              |
 
 ## 개발 환경
 

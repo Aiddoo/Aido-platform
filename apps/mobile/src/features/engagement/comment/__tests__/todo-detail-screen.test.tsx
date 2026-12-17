@@ -1,7 +1,7 @@
 import { nudgeThanksPreviewResponseSchema } from '@aido/api/contracts/nudge/v1';
 import { ErrorCode, HttpStatus } from '@aido/api/errors';
-import '@src/shared/i18n/init';
 import { fail, ok } from '@src/core/errors/result';
+import '@src/shared/i18n/init';
 import type { HttpClient } from '@src/core/ports/http-client';
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
@@ -30,6 +30,7 @@ import {
   setupViewMeasurePerTest,
 } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
+import { layoutOpenMenu } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { onlineManager } from '@tanstack/react-query';
@@ -108,27 +109,6 @@ const FRIEND_DETAILS = {
   permissions: { canEdit: false, canComment: true, canNudge: false, canThank: false },
 };
 
-type HostNode = ReturnType<typeof screen.getByTestId>;
-
-/** 키보드 부품은 공식 mock에서 View·ScrollView라 타입이 아니라 키보드 props로 찾는다 */
-function findHostsWithProp(propName: string, value?: unknown) {
-  const found: HostNode[] = [];
-  const visit = (node: HostNode) => {
-    if (propName in node.props && (value == null || node.props[propName] === value)) {
-      found.push(node);
-    }
-    for (const child of node.children) {
-      if (typeof child !== 'string') {
-        visit(child);
-      }
-    }
-  };
-  if (screen.root != null) {
-    visit(screen.root);
-  }
-  return found;
-}
-
 interface RenderTodoDetailOptions {
   /** 상세 응답 덮어쓰기. 함수면 받을 때마다 지금 서버 상태로 답한다 */
   details?: Record<string, unknown> | (() => Record<string, unknown>);
@@ -203,9 +183,13 @@ describe('TodoDetailRoute', () => {
       await renderTodoDetail();
 
       // When
-      const [gestureArea] = findHostsWithProp('textInputNativeID');
-      const stickyViews = findHostsWithProp('offset');
-      const chatScrolls = findHostsWithProp('keyboardLiftBehavior');
+      const [gestureArea] = screen.container.queryAll(
+        ({ props }) => props.textInputNativeID != null,
+      );
+      const stickyViews = screen.container.queryAll(({ props }) => props.offset != null);
+      const chatScrolls = screen.container.queryAll(
+        ({ props }) => props.keyboardLiftBehavior != null,
+      );
       const threads = screen.getByTestId('todo-comment-threads');
       const composer = screen.getByTestId('todo-comment-composer');
 
@@ -227,7 +211,9 @@ describe('TodoDetailRoute', () => {
 
       // When
       const input = screen.getByTestId('todo-comment-input-0');
-      const composerScrolls = findHostsWithProp('keyboardShouldPersistTaps', 'always');
+      const composerScrolls = screen.container.queryAll(
+        ({ props }) => props.keyboardShouldPersistTaps === 'always',
+      );
 
       // Then
       expect(input.props.nativeID).toBe(TODO_COMMENT_INPUT_NATIVE_ID);
@@ -653,9 +639,7 @@ describe('TodoDetailRoute', () => {
       await fireEvent.press(screen.getByRole('button', { name: '댓글 정렬 기준, 최신순' }));
       // 메뉴 항목은 그려진 자리를 재야 눌린다
       const popularItem = await screen.findByRole('menuitem', { name: '인기순' });
-      await fireEvent(popularItem, 'layout', {
-        nativeEvent: { layout: { x: 0, y: 240, width: 200, height: 44 } },
-      });
+      await layoutOpenMenu({ x: 0, y: 240, width: 200, height: 44 });
       await fireEvent.press(popularItem);
 
       // Then
@@ -898,9 +882,7 @@ describe('TodoDetailRoute', () => {
       httpClient.delete.mockReturnValueOnce(removal.promise);
       await fireEvent.press(screen.getByTestId(`todo-comment-more-${COMMENT_ID}`));
       const deleteItem = await screen.findByTestId('todo-comment-delete');
-      await fireEvent(deleteItem, 'layout', {
-        nativeEvent: { layout: { x: 0, y: 240, width: 200, height: 160 } },
-      });
+      await layoutOpenMenu({ x: 0, y: 240, width: 200, height: 160 });
       await fireEvent.press(deleteItem);
       await screen.findByText('댓글을 삭제할까요?');
       const confirm = screen.getAllByRole('button', { name: '삭제' }).at(-1);

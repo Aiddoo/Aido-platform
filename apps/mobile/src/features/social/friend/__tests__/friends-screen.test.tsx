@@ -4,10 +4,7 @@ import type { ApiError } from '@src/core/errors/api-error';
 import { ok, type Result } from '@src/core/errors/result';
 import type { RequestConfig } from '@src/core/ports/http-client';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
-import {
-  countGetRequests,
-  findHostsWithProp,
-} from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { NetworkError } from '@src/shared/errors/infra-error';
 import {
   createAnalyticsStub,
@@ -119,12 +116,12 @@ async function renderFriends({
 
 /** 가상 목록은 잰 높이와 스크롤 위치로 끝을 판단한다. 목록 높이만큼 내용이 있고 끝까지 내렸다고 알린다 */
 async function scrollToListEnd() {
-  const [scroll] = findHostsWithProp('refreshControl');
+  const [scroll] = screen.container.queryAll(({ props }) => props.refreshControl != null);
   if (scroll == null) {
     throw new Error('친구 목록 스크롤이 없습니다');
   }
   const size = { width: 390, height: 600 };
-  await fireEvent(scroll, 'layout', { nativeEvent: { layout: { x: 0, y: 0, ...size } } });
+  await fireEvent.layout(scroll, size);
   await fireEvent(scroll, 'contentSizeChange', size.width, size.height);
   await fireEvent.scroll(scroll, {
     nativeEvent: {

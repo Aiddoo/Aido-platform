@@ -189,7 +189,10 @@ export { useStackBackToolbar } from './stack-header/use-stack-back-toolbar';
 export { useStackScreenOptions } from './stack-header/use-stack-screen-options';
 export { StampPress } from './stamp-press/stamp-press';
 export { Steps } from './steps/steps';
-export { StyledSafeAreaView } from './styled-safe-area-view/styled-safe-area-view';
+export {
+  AUTOMATIC_SCROLL_EDGES,
+  StyledSafeAreaView,
+} from './styled-safe-area-view/styled-safe-area-view';
 export { SurfaceCard } from './surface-card/surface-card';
 export { LineTabTrigger, SegmentTabTrigger } from './tab-trigger/tab-trigger';
 export { TextArea } from './text-area/text-area';

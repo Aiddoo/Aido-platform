@@ -10,6 +10,7 @@ import {
   createTestDi,
   setupViewMeasurePerTest,
 } from '@src/testing/core';
+import { layoutOpenMenu } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -215,9 +216,7 @@ describe('TodoDetailRoute 댓글 묶음', () => {
       await fireEvent.press(screen.getByRole('button', { name: '댓글 정렬 기준, 최신순' }));
       // 메뉴 항목은 그려진 자리를 재야 눌린다
       const popularItem = await screen.findByRole('menuitem', { name: '인기순' });
-      await fireEvent(popularItem, 'layout', {
-        nativeEvent: { layout: { x: 0, y: 240, width: 200, height: 44 } },
-      });
+      await layoutOpenMenu({ x: 0, y: 240, width: 200, height: 44 });
       await fireEvent.press(popularItem);
 
       // Then
