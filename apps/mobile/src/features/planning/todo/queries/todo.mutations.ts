@@ -25,6 +25,7 @@ import { createTodoDateSpan, TodoSchedulePolicy } from '../domains/todo-schedule
 import { isTodoSeriesFailure } from '../domains/todo-series.error';
 import { isCategoryTodoLimitError } from '../domains/todo.error';
 import type { TodoFieldChanges } from '../domains/todo.model';
+import { toTodoPreferenceMetrics } from '../schemas/todo-analytics-payload.schema';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
 import type {
   TodoCategoryMove,
@@ -349,7 +350,14 @@ export function useUpdateTodoScheduleMutationOptions() {
       return unwrap(result);
     },
     onMutate: ({ todoId }) => ({ before: findCachedTodo(queryClient, { todoId }) }),
-    onSuccess: (_saved, { changedField, scope }) => {
+    onSuccess: (saved, { changedField, scope, input, todoId }) => {
+      if ('reminderMinutes' in input) {
+        trackEvent('todo_edited', {
+          todo_id: todoId,
+          field: 'reminderMinutes',
+          ...toTodoPreferenceMetrics(saved),
+        });
+      }
       toast.success(
         changedField === 'time' ? t('todo:toast.timeChanged') : t('todo:toast.dateChanged'),
       );
@@ -455,6 +463,7 @@ export function useCreateTodoMutationOptions() {
       emitTodoCreated();
       toast.success(t('todo:toast.todoAdded'));
       trackEvent('todo_created', {
+        ...toTodoPreferenceMetrics(values),
         source: 'manual',
         creation_entry: 'manual',
         is_recurring: false,
@@ -524,11 +533,13 @@ export function useUpdateTodoMutationOptions() {
       return unwrap(result);
     },
     onMutate: ({ todoId }) => ({ before: findCachedTodo(queryClient, { todoId }) }),
-    onSuccess: (_saved, variables) => {
+    onSuccess: (saved, variables) => {
       toast.success(t('todo:toast.todoUpdated'));
       trackEvent('todo_edited', {
         todo_id: variables.todoId,
         field: toTodoEditedFields(variables.fields, variables.options),
+        ...(('priority' in variables.fields || 'reminderMinutes' in variables.fields) &&
+          toTodoPreferenceMetrics(saved)),
       });
       if (variables.options?.scope != null) {
         trackEvent('todo_series_edited', { scope: variables.options.scope });

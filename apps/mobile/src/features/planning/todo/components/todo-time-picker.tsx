@@ -38,7 +38,6 @@ import { Tabs, PressableFeedback, Skeleton } from 'heroui-native';
 import { useState } from 'react';
 
 import { DEFAULT_TODO_TIME } from '../constants/todo-default-time.constants';
-import type { TodoSchedule } from '../domains/todo-schedule.model';
 import {
   findReminderMinutes,
   getMaxReminderMinutes,
@@ -55,9 +54,9 @@ export interface TodoTimeValue {
 }
 
 interface TodoTimePickerProps {
-  isRecurring?: boolean;
+  isRecurring: boolean;
   initialView?: 'time' | 'reminders';
-  value: TodoTimeValue & { startDate: DateKey; repeat?: TodoSchedule['repeat'] };
+  value: TodoTimeValue & { startDate: DateKey };
   onChange: (value: TodoTimeValue) => void;
   onCancel: () => void;
   isConfirmDisabled?: boolean;
@@ -66,7 +65,7 @@ interface TodoTimePickerProps {
 export function TodoTimePicker({
   initialView = 'time',
   value,
-  isRecurring = value.repeat != null,
+  isRecurring,
   onChange,
   onCancel,
   isConfirmDisabled = false,
@@ -284,12 +283,14 @@ function ReminderSettings({
   const { timezone } = useDateFormatContext();
   const [draft, setDraft] = useState(value);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [error, setError] = useState<'range' | 'duplicate' | null>(null);
+  const [isOutOfRange, setIsOutOfRange] = useState(false);
   const selected: readonly number[] = draft ?? DEFAULT_TODO_REMINDER_MINUTES;
   const activeMinutes = editingIndex == null ? undefined : selected[editingIndex];
   const { MAX_COUNT, MIN_MINUTES } = TODO_REMINDER_LIMITS;
   const availableMinutes = findAvailableReminderMinutes(selected, maxMinutes);
   const canEdit = maxMinutes >= MIN_MINUTES;
+  const hasDuplicate = new Set(selected).size !== selected.length;
+  const isInvalid = hasDuplicate || (canEdit && isOutOfRange);
   const { height } = useAppWindow();
   const first = fromEpochMs(startsAtMs - maxMinutes * MINUTE_MS);
   const last = fromEpochMs(startsAtMs - MIN_MINUTES * MINUTE_MS);
@@ -302,21 +303,17 @@ function ReminderSettings({
   const replaceReminders = (minutes: number[] | null) => {
     setDraft(minutes);
     setEditingIndex(null);
-    setError(null);
+    setIsOutOfRange(false);
   };
   const updateReminder = (index: number, minutes: number | null) => {
     if (minutes == null || minutes > maxMinutes) {
-      setError('range');
-      return;
-    }
-    if (selected.some((other, i) => i !== index && minutes === other)) {
-      setError('duplicate');
+      setIsOutOfRange(true);
       return;
     }
     const next = [...selected];
     next[index] = minutes;
     setDraft(next);
-    setError(null);
+    setIsOutOfRange(false);
   };
   const editReminder = async (index: number) => {
     const current = selected[index];
@@ -330,7 +327,7 @@ function ReminderSettings({
     if (initialMinutes == null) {
       return;
     }
-    setError(null);
+    setIsOutOfRange(false);
     if (IS_IOS) {
       setEditingIndex(index === editingIndex ? null : index);
       if (editingIndex !== index && (current == null || current > maxMinutes)) {
@@ -346,7 +343,7 @@ function ReminderSettings({
   const formatOffset = (minutes: number) =>
     minutes === MINUTES_PER_HOUR ? t('reminders.hour') : t('reminders.minutes', { minutes });
   const save = () => {
-    if (error == null || !canEdit) {
+    if (!isInvalid) {
       onConfirm(draft == null ? draft : [...draft].sort((a, b) => b - a));
     }
   };
@@ -359,7 +356,7 @@ function ReminderSettings({
             title={t('reminders.title')}
             onCancel={onCancel}
             onConfirm={save}
-            isConfirmDisabled={canEdit && error != null}
+            isConfirmDisabled={isInvalid}
           />
         }
       >
@@ -434,9 +431,9 @@ function ReminderSettings({
               {t('reminders.noTime')}
             </Text>
           )}
-          {canEdit && error != null && (
+          {isInvalid && (
             <Text size="b3" tone="danger" accessibilityLiveRegion="polite">
-              {error === 'duplicate'
+              {hasDuplicate
                 ? t('reminders.duplicate')
                 : t('reminders.range', {
                     from: formatReminder(maxMinutes),

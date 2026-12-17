@@ -184,6 +184,7 @@ function TimeAndReminderChips({ value, onChange, sheetOptions }: ChipProps<TodoT
           <Suspense fallback={<TodoTimePicker.Loading />}>
             <TodoTimePicker
               initialView={initialView}
+              isRecurring={value.repeat != null}
               value={value}
               onChange={close}
               onCancel={() => close()}

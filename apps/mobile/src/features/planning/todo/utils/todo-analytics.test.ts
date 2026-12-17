@@ -10,6 +10,15 @@ describe('toTodoEditedFields', () => {
     expect(edited).toBe('title,categoryId,isAllDay');
   });
 
+  it('우선순위와 알림은 고친 칸의 이름만 남긴다', () => {
+    // Given
+    const fields = { reminderMinutes: [25], priority: 'HIGH' as const };
+    // When
+    const edited = toTodoEditedFields(fields);
+    // Then
+    expect(edited).toBe('priority,reminderMinutes');
+  });
+
   it('칸 하나만 고치면 그 칸 이름이다', () => {
     // When
     const edited = toTodoEditedFields({ categoryId: 3 });

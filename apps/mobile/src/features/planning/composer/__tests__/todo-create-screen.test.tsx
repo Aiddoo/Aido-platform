@@ -142,7 +142,7 @@ describe('TodoCreateSheetScreen', () => {
 
   it('알림 칩에서 한 건을 지워도 할 일 시각은 유지하고 남은 알림만 전송한다', async () => {
     // Given
-    const { httpClient } = await renderCreateRoute();
+    const { httpClient, analytics } = await renderCreateRoute();
     await typeTitle('간식 준비');
     await openPicker('종일');
     await press('시간 지정');
@@ -162,6 +162,19 @@ describe('TodoCreateSheetScreen', () => {
       isAllDay: false,
       reminderMinutes: [10],
     });
+    expect(getTrackedEvents(analytics, 'todo_created')).toEqual([
+      {
+        source: 'manual',
+        creation_entry: 'manual',
+        is_recurring: false,
+        has_scheduled_time: true,
+        is_all_day: false,
+        visibility: 'PUBLIC',
+        priority: 'NONE',
+        reminder_mode: 'custom',
+        reminder_count: 1,
+      },
+    ]);
   });
 
   it('반복을 매일 계속으로 고르면 반복 규칙을 실어 보낸다', async () => {

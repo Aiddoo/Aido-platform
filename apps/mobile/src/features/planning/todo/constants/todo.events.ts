@@ -6,13 +6,14 @@ import type {
 } from '@aido/api/vocabulary';
 import type { AnalyticsSource } from '@src/shared/analytics/event-vocabulary';
 
+import type { TodoPreferenceMetrics } from '../schemas/todo-analytics-payload.schema';
 import type { TodoEditedFields } from '../utils/todo-analytics';
 
 type TodoCreationEntry = 'manual' | 'recurring';
 
 declare module '@src/shared/analytics/event-map' {
   interface AppEventMap {
-    todo_created: {
+    todo_created: Partial<TodoPreferenceMetrics> & {
       source: AnalyticsSource<'manual'>;
       creation_entry: TodoCreationEntry;
       is_recurring: boolean;
@@ -24,7 +25,7 @@ declare module '@src/shared/analytics/event-map' {
     };
     todo_completed: { todo_id: number; is_completed: boolean };
     todo_deleted: { todo_id: number };
-    todo_edited: { todo_id: number; field?: TodoEditedFields };
+    todo_edited: { todo_id: number; field?: TodoEditedFields } & Partial<TodoPreferenceMetrics>;
     todo_series_edited: { scope: TodoEditScope };
     todo_series_deleted: { scope: TodoEditScope };
     todo_series_stopped: undefined;

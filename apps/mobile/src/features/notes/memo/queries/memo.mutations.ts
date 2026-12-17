@@ -12,6 +12,7 @@ import { isAiDataSharingConsentRequiredError } from '@src/features/identity/cons
 import { markAiDataSharingConsentRequired } from '@src/features/identity/consent/queries/consent-cache';
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
 import { settleTodoBatchWrite } from '@src/features/planning/todo/queries/todo-cache';
+import { toTodoPreferenceMetrics } from '@src/features/planning/todo/schemas/todo-analytics-payload.schema';
 import type { TodoFormValues } from '@src/features/planning/todo/schemas/todo-form.schema';
 import { PlanRequestPolicy } from '@src/features/voice/domains/plan-request.model';
 import { createPlanReviewDraft } from '@src/features/voice/domains/plan-review-draft.model';
@@ -315,10 +316,13 @@ export function useConvertMemoToTodosMutationOptions() {
     networkMode: 'always',
     mutationFn: async ({ memoId, values }: { memoId: number; values: TodoFormValues }) =>
       unwrap(await memoApi.convertToTodos(memoId, values)),
-    onSuccess: (_result, { memoId }) => {
+    onSuccess: (_result, { memoId, values }) => {
       emitTodoCreated();
       toast.success(t('memo:toasts.convertedOne'));
-      trackEvent('memo_converted_to_todo', { memo_id: memoId });
+      trackEvent('memo_converted_to_todo', {
+        memo_id: memoId,
+        ...toTodoPreferenceMetrics(values),
+      });
     },
     // 이미 할 일로 바꾼 메모도 서버는 없는 메모로 답한다. 시트를 연 쪽이 메모를 떠난다
     onError: (error, { memoId }) => forgetUnavailableMemo(error, { memoId }),
