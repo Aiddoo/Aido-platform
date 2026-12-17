@@ -18,6 +18,8 @@ export const TODO_COMPOSER_CHIP_FIELDS = [
   'isAllDay',
   'repeat',
   'visibility',
+  'priority',
+  'reminderMinutes',
   'categoryId',
 ] as const;
 
@@ -30,7 +32,8 @@ export function TodoComposerChips({ value, onChange, ...props }: TodoComposerChi
   const handleChange = (next: TodoScheduleChipsValue) => {
     onChange(next);
     if (
-      TodoSchedulePolicy.hasTimeChanged(next, value) &&
+      (TodoSchedulePolicy.hasTimeChanged(next, value) || value.reminderMinutes?.length === 0) &&
+      next.reminderMinutes?.length !== 0 &&
       TodoSchedulePolicy.findScheduledTime(next) != null
     ) {
       askPushPermission();
@@ -40,7 +43,11 @@ export function TodoComposerChips({ value, onChange, ...props }: TodoComposerChi
   return (
     <VStack gap={8}>
       <TodoScheduleChips {...props} value={value} onChange={handleChange} />
-      <TodoTimePushNotice isTimed={TodoSchedulePolicy.findScheduledTime(value) != null} />
+      <TodoTimePushNotice
+        isTimed={
+          value.reminderMinutes?.length !== 0 && TodoSchedulePolicy.findScheduledTime(value) != null
+        }
+      />
     </VStack>
   );
 }
@@ -56,6 +63,8 @@ export function setTodoComposerChipFields(
   setValue('scheduledTime', next.scheduledTime, options);
   setValue('isAllDay', next.isAllDay, options);
   setValue('repeat', next.repeat, options);
+  setValue('priority', next.priority, options);
+  setValue('reminderMinutes', next.reminderMinutes, options);
   setValue('visibility', next.visibility, options);
   setValue('categoryId', next.categoryId, options);
 }

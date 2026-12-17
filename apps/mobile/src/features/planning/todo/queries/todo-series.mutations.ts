@@ -16,6 +16,7 @@ import {
   shouldRefreshTodos,
 } from '../domains/todo-series.error';
 import { isRecurringCategoryTodoLimitError, isRecurringTodoRejection } from '../domains/todo.error';
+import { toTodoPreferenceMetrics } from '../schemas/todo-analytics-payload.schema';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
 import { invalidateTodos, settleTodoSeriesWrite } from './todo-cache';
 import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
@@ -111,6 +112,7 @@ export function useCreateRecurringTodoMutationOptions() {
       emitTodoCreated();
       toast.success(t('todo:toast.recurringAdded'));
       trackEvent('todo_created', {
+        ...toTodoPreferenceMetrics(values),
         source: 'manual',
         creation_entry: 'recurring',
         is_recurring: true,

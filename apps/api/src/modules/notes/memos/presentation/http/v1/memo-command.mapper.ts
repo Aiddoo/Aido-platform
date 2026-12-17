@@ -11,6 +11,8 @@ export function toConvertedTodoDraft(dto: ConvertMemoToTodoDto): ConvertMemoToTo
     endDate: dto.endDate == null ? undefined : Temporal.PlainDate.from(dto.endDate),
     scheduledTime: dto.scheduledTime,
     isAllDay: dto.isAllDay,
+    priority: dto.priority,
+    reminderMinutes: dto.reminderMinutes,
     visibility: dto.visibility,
     items: dto.items,
   };
@@ -26,6 +28,8 @@ export function toConvertedTodoDrafts(
     endDate: todo.endDate == null ? undefined : Temporal.PlainDate.from(todo.endDate),
     scheduledTime: todo.scheduledTime,
     isAllDay: todo.isAllDay,
+    priority: todo.priority,
+    reminderMinutes: todo.reminderMinutes,
     visibility: todo.visibility,
     // 출시 앱(1.14.x까지)은 isRecurring + recurrence(요일 + 종료일)만 보낸다.
     repeat:

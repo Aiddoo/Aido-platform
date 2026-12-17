@@ -1,7 +1,9 @@
+import type { TodoPriority } from '@aido/api/vocabulary';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   BellOffIcon,
+  FlagFilledIcon,
   Box,
   HStack,
   ICON_COUNT_BUTTON_ICON_SIZE,
@@ -19,6 +21,7 @@ import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
 
 import type { TodoRepeat } from '../domains/todo-repeat.model';
+import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
 import {
   formatRepeatCadence,
   formatRepeatRuleLabel,
@@ -119,17 +122,45 @@ export function TodoRow({
   );
 }
 
+interface RowCheckboxProps extends ComponentProps<typeof Checkbox> {
+  priority?: TodoPriority;
+}
+
+TodoRow.Priority = function Priority({
+  priority,
+  isCompleted = false,
+}: {
+  priority: TodoPriority;
+  isCompleted?: boolean;
+}) {
+  const { t } = useTranslation('todo');
+  if (priority === 'NONE') {
+    return null;
+  }
+  const style = TODO_PRIORITY_STYLE[priority];
+  const color = isCompleted ? 'text-gray-5' : style.foreground;
+  return (
+    <HStack gap={2} align="center" accessible accessibilityLabel={t(`priority.${priority}`)}>
+      <FlagFilledIcon width={12} height={12} colorClassName={color} />
+      <Text size="e2" weight="semibold" className={color}>
+        {style.code}
+      </Text>
+    </HStack>
+  );
+};
+
 TodoRow.Checkbox = function RowCheckbox({
+  priority = 'NONE',
   isSelected,
   onSelectedChange,
   isDisabled,
   className,
   ...props
-}: ComponentProps<typeof Checkbox>) {
+}: RowCheckboxProps) {
   return (
     <Checkbox
       {...props}
-      className={className}
+      className={cn(!isSelected && TODO_PRIORITY_STYLE[priority].checkbox, className)}
       isSelected={isSelected}
       onSelectedChange={onSelectedChange}
       isDisabled={isDisabled || onSelectedChange == null}

@@ -62,6 +62,43 @@ describe('TodoTimeSheetRoute', () => {
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
   });
 
+  it('미리 알림만 끄면 기존 할 일 시각을 그대로 저장한다', async () => {
+    // Given
+    const { httpClient } = await renderTodoTime();
+    httpClient.patch.mockResolvedValue(
+      ok({ message: '저장', todo: { ...WORKOUT, reminderMinutes: [] } }),
+    );
+    // When
+    await fireEvent.press(screen.getByLabelText(/^미리 알림,/));
+    await fireEvent.press(screen.getByText('알림 모두 끄기'));
+    await fireEvent.press(screen.getByText('확인'));
+    expect(screen.getByText('알림 끔')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('확인'));
+    // Then
+    await waitFor(() =>
+      expect(httpClient.patch).toHaveBeenCalledWith('v1/todos/1/schedule', {
+        startDate: TODAY,
+        endDate: null,
+        scheduledTime: '18:00',
+        isAllDay: false,
+        reminderMinutes: [],
+      }),
+    );
+  });
+
+  it('알림 편집을 닫으면 변경을 버리고 할 일 시간으로 돌아간다', async () => {
+    // Given
+    const { httpClient } = await renderTodoTime();
+    await fireEvent.press(screen.getByLabelText(/^미리 알림,/));
+    await fireEvent.press(screen.getByText('알림 모두 끄기'));
+    // When
+    await fireEvent.press(screen.getByLabelText('닫기'));
+    await fireEvent.press(screen.getByText('확인'));
+    // Then
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    expect(httpClient.patch).not.toHaveBeenCalled();
+  });
+
   it('시각을 바꾸지 않고 확인하면 요청 없이 닫는다', async () => {
     // Given
     const { httpClient } = await renderTodoTime();

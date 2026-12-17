@@ -321,12 +321,12 @@ const COMPONENT_OR_HOOK_IMPORTER = /^src\/(?:features|shared)\/.+\/(?:components
 const ALLOWED_LOCAL_ONLY_FILES = {
   'src/features/app-config/whats-new/components/calendar-import-demo.tsx':
     '1.17.0 소개(release-1-17-0-steps)만 쓴다. 캘린더 가져오기의 실제 부품을 예시 값으로 움직이는 장면 묶음이고, 소개를 지울 때 함께 지운다(docs/whats-new-release.md)',
-  'src/features/app-config/whats-new/components/report-demo.tsx':
-    '1.16.0 소개(release-1-16-0-steps)만 쓴다. 리포트의 실제 차트·머리말·코치 카드를 예시 값으로 그리는 장면 묶음이고, 소개를 지울 때 함께 지운다(docs/whats-new-release.md)',
-  'src/features/app-config/whats-new/components/suggestion-demo.tsx':
-    '1.16.0 소개(release-1-16-0-steps)만 쓴다. AI 제안의 실제 줄·상태 카드를 예시 값으로 그리는 장면 묶음이고, 소개를 지울 때 함께 지운다(docs/whats-new-release.md)',
   'src/features/weather/components/weather-scene-canvas/':
     '하늘 장면(weather-scene-canvas)과 그 레이어(구름·비·눈·번개·밤하늘 등)다. 레이어마다 셰이더·입자·경로 수명을 스스로 갖는 완결된 Skia 그리기 부품이고 Canvas 안에서 도는 코드라, 장면 파일에 합치면 3,000줄이 넘는다',
+  'src/features/insights/report/components/completion-hour-chart.tsx':
+    '활동 리포트의 시간별 차트다. 차트의 좌표와 터치 처리를 본문 레이아웃과 분리한다',
+  'src/features/insights/report/components/this-week-record-chart.tsx':
+    '리포트 목록의 주간 기록 차트다. 목록과 독립된 차트의 요일별 표시 규칙을 한곳에 둔다',
   'src/features/insights/report/components/completion-trend-line.tsx':
     '리포트 목록의 최근 카드만 쓴다. 주별 완료율을 받은 값만으로 그리는 스스로 완결된 Skia 추세선 차트(경로 수명·밀기·접근성 조절)라 목록 파일에 합치면 900줄이 넘는다',
   'src/features/weather/components/weather-dial.tsx':

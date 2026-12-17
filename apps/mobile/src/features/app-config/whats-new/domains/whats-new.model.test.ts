@@ -1,7 +1,7 @@
 import { toInstant } from '@src/shared/date/instant';
 import { createDateKey } from '@src/testing/date-key';
 
-import { RELEASE_1_17_0, RELEASES } from '../constants/releases.constants';
+import { RELEASE_1_18_0, RELEASES } from '../constants/releases.constants';
 import type { WhatsNewCampaignConfig } from './whats-new-campaign.model';
 import type { Release } from './whats-new.model';
 import { shouldShowReentry, WhatsNewPolicy } from './whats-new.model';
@@ -10,8 +10,8 @@ const createEnabledConfig = (
   overrides: Partial<Extract<WhatsNewCampaignConfig, { enabled: true }>> = {},
 ): Extract<WhatsNewCampaignConfig, { enabled: true }> => ({
   enabled: true,
-  campaignId: RELEASE_1_17_0.campaignId,
-  minAppVersion: '1.17.0',
+  campaignId: RELEASE_1_18_0.campaignId,
+  minAppVersion: '1.18.0',
   autoOpen: true,
   ...overrides,
 });
@@ -20,14 +20,14 @@ describe('WhatsNewPolicy', () => {
   describe('shouldAutoOpen', () => {
     const eligibleContext = {
       config: createEnabledConfig(),
-      appVersion: '1.17.0',
+      appVersion: '1.18.0',
       hasSeen: false,
     };
 
     // 가입 시점은 받지 않는다. 출시 뒤에 가입한 새 계정도 이 조건이면 한 번 본다
     it('켜진 캠페인의 출시를 지원 버전과 같은 앱에서 처음 보면 연다', () => {
       // When
-      const result = WhatsNewPolicy.shouldAutoOpen(RELEASE_1_17_0, eligibleContext);
+      const result = WhatsNewPolicy.shouldAutoOpen(RELEASE_1_18_0, eligibleContext);
 
       // Then
       expect(result).toBe(true);
@@ -46,7 +46,7 @@ describe('WhatsNewPolicy', () => {
       ['자동 열기 비활성', { config: createEnabledConfig({ autoOpen: false }) }],
     ])('%s이면 열지 않는다', (_label, overrides) => {
       // When
-      const result = WhatsNewPolicy.shouldAutoOpen(RELEASE_1_17_0, {
+      const result = WhatsNewPolicy.shouldAutoOpen(RELEASE_1_18_0, {
         ...eligibleContext,
         ...overrides,
       });

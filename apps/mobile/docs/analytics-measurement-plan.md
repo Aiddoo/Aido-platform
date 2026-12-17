@@ -115,6 +115,12 @@ Measurement Protocol(서버 → GA)은 도입하지 않는다. 위 신호는 SQL
 | `badge_opened_from_notification`                                           | 제거(`push_notification_opened{type=WEEKLY_ACHIEVEMENT}`과 같은 뜻)                      |
 | `memo_converted_to_todos`                                                  | 대시보드를 `voice_plan_applied{source=memo}`로 옮긴 뒤 제거                              |
 | `subscription_started`                                                     | 결제 UI 단계로만 본다. 매출은 RC `purchase`, 자동 `in_app_purchase`는 키 이벤트에서 해제 |
-| `todo_edited.field`(폼 순서 콤마 조합 127가지와 `repeat`, 가장 긴 값 68자) | 다중 필드면 `multiple` 버킷 또는 첫 필드만                                               |
+| `todo_edited.field`(폼 순서 콤마 조합 511가지와 `repeat`, 가장 긴 값 93자) | 다중 필드면 `multiple` 버킷 또는 첫 필드만                                               |
 | `local_day_changed`                                                        | Sentry breadcrumb로만 이동 검토                                                          |
 | `voice_plan_failed`의 `consent-required`                                   | 동의 안내로 빠져 보내지 않는다(동의 이탈은 `ai_consent_prompt_dismissed`)                |
+
+## 우선순위와 미리 알림
+
+일반·반복 생성은 `todo_created`, 메모 전환은 `memo_converted_to_todo`에 한 번 남긴다. 수정은 두 설정 중 하나를 바꾼 `todo_edited`만 집계한다. 생성·전환·수정은 서버 저장 성공 시점이 기준이다. 취소와 실패, 시각 휠 이동은 집계하지 않는다.
+
+[설정 지표 스키마](../src/features/planning/todo/schemas/todo-analytics-payload.schema.ts)에서 `priority`, `reminder_mode`(종일·기본·끔·맞춤), `reminder_count`만 추출한다. 알림 수는 설정 개수다. 실제 발송이나 수신으로 해석하지 않는다. 제목·본문·날짜·시각·분 간격을 보내지 않는다.

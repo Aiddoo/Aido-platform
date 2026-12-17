@@ -10,6 +10,8 @@ const TODO_EDITED_FIELD_ORDER = [
   'scheduledTime',
   'isAllDay',
   'visibility',
+  'priority',
+  'reminderMinutes',
 ] as const satisfies readonly (keyof TodoFieldChanges)[];
 
 type TodoEditedField = (typeof TODO_EDITED_FIELD_ORDER)[number];

@@ -177,9 +177,29 @@ function MemoConvertForm({
       <Watch
         control={form.control}
         name={TODO_COMPOSER_CHIP_FIELDS}
-        render={([startDate, endDate, scheduledTime, isAllDay, repeat, visibility, categoryId]) => (
+        render={([
+          startDate,
+          endDate,
+          scheduledTime,
+          isAllDay,
+          repeat,
+          visibility,
+          priority,
+          reminderMinutes,
+          categoryId,
+        ]) => (
           <TodoComposerChips
-            value={{ startDate, endDate, scheduledTime, isAllDay, repeat, visibility, categoryId }}
+            value={{
+              startDate,
+              endDate,
+              scheduledTime,
+              isAllDay,
+              repeat,
+              visibility,
+              priority,
+              reminderMinutes,
+              categoryId,
+            }}
             onChange={(next) => setTodoComposerChipFields(form.setValue, next)}
             onPickerCloseStart={focusTitle}
           />

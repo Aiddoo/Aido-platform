@@ -19,7 +19,7 @@ export function LineTabTrigger({ children, numberOfLines, ...props }: TextTabTri
   return (
     <Tabs.Trigger {...props} className="py-3">
       {({ isSelected }) => (
-        <Tabs.Label numberOfLines={numberOfLines}>
+        <Tabs.Label allowFontScaling={false} numberOfLines={numberOfLines}>
           <Text size="b3" className={cn(isSelected ? 'font-semibold text-main' : 'text-gray-5')}>
             {children}
           </Text>
@@ -38,7 +38,7 @@ export function SegmentTabTrigger({
   return (
     <Tabs.Trigger {...props}>
       {({ isSelected }) => (
-        <Tabs.Label numberOfLines={numberOfLines}>
+        <Tabs.Label allowFontScaling={false} numberOfLines={numberOfLines}>
           <Text size={size} weight={isSelected ? 'bold' : 'medium'} shade={isSelected ? 8 : 6}>
             {children}
           </Text>

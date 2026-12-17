@@ -1,5 +1,10 @@
 import { timeOfDaySchema } from '@aido/api/common';
-import { TODO_EDIT_SCOPES, TODO_LIMITS } from '@aido/api/vocabulary';
+import {
+  TODO_EDIT_SCOPES,
+  TODO_LIMITS,
+  TODO_PRIORITIES,
+  TODO_REMINDER_LIMITS,
+} from '@aido/api/vocabulary';
 import { todoCategorySchema } from '@src/features/planning/category/domains/todo-category.model';
 import { addDaysToDateKey, dateKeySchema, type DateKey } from '@src/shared/date/date-key';
 import { instantSchema } from '@src/shared/date/instant';
@@ -20,11 +25,19 @@ import {
 } from './todo-schedule.model';
 import { isPrivateVisibility, todoVisibilitySchema } from './todo-visibility.model';
 
+const todoPreferenceFields = {
+  priority: z.enum(TODO_PRIORITIES).optional(),
+  reminderMinutes: z
+    .array(z.int().min(TODO_REMINDER_LIMITS.MIN_MINUTES).max(TODO_REMINDER_LIMITS.MAX_MINUTES))
+    .max(TODO_REMINDER_LIMITS.MAX_COUNT)
+    .nullish(),
+};
 export const todoSchema = z.object({
   id: z.int(),
   title: z.string(),
   completed: z.boolean(),
   isAllDay: z.boolean(),
+  ...todoPreferenceFields,
   visibility: todoVisibilitySchema,
   recurrenceGroupId: z.string().nullable(),
   commentCount: z.int().nonnegative(),
@@ -44,6 +57,7 @@ export type Todo = z.infer<typeof todoSchema>;
 /** 할 일 고치기에서 바꿀 수 있는 칸. 작성·수정 폼 값에서 반복을 뺀 모양이다 */
 export const todoEditableFieldsSchema = todoScheduleSchema.omit({ repeat: true }).extend({
   title: todoSchema.shape.title,
+  ...todoPreferenceFields,
   visibility: todoVisibilitySchema,
   categoryId: todoSchema.shape.category.shape.id,
 });

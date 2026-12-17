@@ -181,6 +181,7 @@ TodoList.Item = function Item({
       params: { todoId: todo.id, subTodoId: subTodo.id, date },
     });
 
+  const priority = todo.priority ?? 'NONE';
   const handleCompletedToggle = () =>
     toggleTodo.mutate({
       todoId: todo.id,
@@ -214,6 +215,7 @@ TodoList.Item = function Item({
       left={
         <TodoRow.Checkbox
           testID={`todo-checkbox-${todo.id}`}
+          priority={priority}
           accessibilityLabel={todo.title}
           isSelected={todo.completed}
           onSelectedChange={isOptimistic ? undefined : handleCompletedToggle}
@@ -223,9 +225,12 @@ TodoList.Item = function Item({
       top={
         <TodoRow.TitleLine
           label={
-            <TodoRow.Label isCompleted={todo.completed} className="flex-1">
-              {todo.title}
-            </TodoRow.Label>
+            <HStack className="flex-1" align="center" gap={6}>
+              <TodoRow.Priority priority={priority} isCompleted={todo.completed} />
+              <TodoRow.Label isCompleted={todo.completed} className="flex-1">
+                {todo.title}
+              </TodoRow.Label>
+            </HStack>
           }
           isPrivate={TodoPolicy.isPrivateTodo(todo)}
         />
@@ -236,7 +241,7 @@ TodoList.Item = function Item({
             repeat={todo.repeat}
             isRepeating={TodoPolicy.isRecurringTodo(todo)}
             timeLabel={formattedTime}
-            isReminderOff={isReminderOff && !todo.completed}
+            isReminderOff={(isReminderOff || todo.reminderMinutes?.length === 0) && !todo.completed}
           />
         ) : undefined
       }

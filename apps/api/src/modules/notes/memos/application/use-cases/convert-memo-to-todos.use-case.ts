@@ -36,6 +36,8 @@ export interface ConvertMemoToTodosCommand {
     | "endDate"
     | "scheduledTime"
     | "isAllDay"
+    | "priority"
+    | "reminderMinutes"
     | "visibility"
     | "items"
     | "repeat"
