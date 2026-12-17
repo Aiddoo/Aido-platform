@@ -1,3 +1,8 @@
+/**
+ * @jest-environment <rootDir>/jest.time-zone-environment.cjs
+ * @time-zone Asia/Seoul
+ */
+
 import { ErrorCode } from '@aido/api/errors';
 import '@src/shared/i18n/init';
 import type { ApiError } from '@src/core/errors/api-error';
@@ -13,10 +18,6 @@ import {
   getTrackedEvents,
   setupFakeTimersPerTest,
 } from '@src/testing/core';
-/**
- * @jest-environment <rootDir>/jest.time-zone-environment.cjs
- * @time-zone Asia/Seoul
- */
 import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';

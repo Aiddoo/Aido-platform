@@ -1,3 +1,8 @@
+/**
+ * @jest-environment <rootDir>/jest.time-zone-environment.cjs
+ * @time-zone Asia/Seoul
+ */
+
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import '@src/shared/i18n/init';
 import { ok } from '@src/shared/errors';
@@ -10,10 +15,6 @@ import {
   createTestDi,
   getTrackedEvents,
 } from '@src/testing/core';
-/**
- * @jest-environment <rootDir>/jest.time-zone-environment.cjs
- * @time-zone Asia/Seoul
- */
 import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
