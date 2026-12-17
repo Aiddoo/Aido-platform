@@ -1,3 +1,8 @@
+/**
+ * @jest-environment <rootDir>/jest.time-zone-environment.cjs
+ * @time-zone Asia/Seoul
+ */
+
 import type { Todo as TodoDto } from '@aido/api/contracts/todo/v1';
 import '@src/shared/i18n/init';
 import type { WeatherReportResponse } from '@aido/api/contracts/weather/v2';
@@ -8,10 +13,6 @@ import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.tes
 import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
 import { fail, ok } from '@src/shared/errors';
 import { createAnalyticsStub, createTestDi, getTrackedEvents } from '@src/testing/core';
-/**
- * @jest-environment <rootDir>/jest.time-zone-environment.cjs
- * @time-zone Asia/Seoul
- */
 import { layoutSheetRoute } from '@src/testing/layout';
 import { renderAppRoute } from '@src/testing/render-route-hook';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
