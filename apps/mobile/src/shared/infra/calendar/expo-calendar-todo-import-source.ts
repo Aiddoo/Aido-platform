@@ -8,7 +8,7 @@ import type {
 import { toInstant } from '@src/shared/date/instant';
 import { instantToDate } from '@src/shared/date/native-date';
 import { compact } from 'es-toolkit';
-import * as Calendar from 'expo-calendar';
+import { Calendar, CalendarEvent, EntityTypes } from 'expo-calendar';
 import { CryptoDigestAlgorithm, CryptoEncoding, digestStringAsync } from 'expo-crypto';
 import { PermissionsAndroid } from 'react-native';
 
@@ -50,7 +50,7 @@ async function requestAndroidPermission(): Promise<OsPermission> {
   };
 }
 
-function getAccountKind(calendar: Calendar.ExpoCalendar) {
+function getAccountKind(calendar: Calendar) {
   if (process.env.EXPO_OS === 'android') {
     return getAndroidAccountKind({
       // Android는 계정 이름이 없는 캘린더의 source를 비워 준다
@@ -66,11 +66,11 @@ function getAccountKind(calendar: Calendar.ExpoCalendar) {
 }
 
 // Android는 캘린더 앱에서 숨긴 캘린더의 일정을 돌려주지 않는다(Instances VISIBLE = 1)
-function isReadable(calendar: Calendar.ExpoCalendar): boolean {
+function isReadable(calendar: Calendar): boolean {
   return calendar.isVisible !== false;
 }
 
-function toCalendarEventFields(event: Calendar.ExpoCalendarEvent): CalendarEventFields {
+function toCalendarEventFields(event: CalendarEvent): CalendarEventFields {
   return {
     id: event.id,
     calendarId: event.calendarId,
@@ -87,7 +87,7 @@ export function createExpoCalendarTodoImportSource(logger: AppLogger): TodoImpor
   let calendarIdsByCollectionKey = new Map<string, string>();
 
   async function listCollections() {
-    const calendars = await Calendar.getCalendars(Calendar.EntityTypes.EVENT);
+    const calendars = await Calendar.getAll(EntityTypes.EVENT);
     const entries = await Promise.all(
       calendars.filter(isReadable).map(async (calendar) => {
         const record: ImportCollectionRecord = {
@@ -126,7 +126,7 @@ export function createExpoCalendarTodoImportSource(logger: AppLogger): TodoImpor
     const collectionKeysByCalendarId = new Map(
       calendars.map(({ collectionKey, calendarId }) => [calendarId, collectionKey]),
     );
-    const events = await Calendar.listEvents(
+    const events = await CalendarEvent.list(
       calendars.map(({ calendarId }) => calendarId),
       instantToDate(toInstant(startsAt)),
       instantToDate(toInstant(endsAt)),
@@ -153,13 +153,13 @@ export function createExpoCalendarTodoImportSource(logger: AppLogger): TodoImpor
       if (process.env.EXPO_OS === 'android') {
         return readAndroidPermission();
       }
-      return toOsPermission(await Calendar.getCalendarPermissions());
+      return toOsPermission(await Calendar.getPermissions());
     },
     requestPermission: async () => {
       if (process.env.EXPO_OS === 'android') {
         return requestAndroidPermission();
       }
-      return toOsPermission(await Calendar.requestCalendarPermissions());
+      return toOsPermission(await Calendar.requestPermissions());
     },
     listCollections,
     previewEvents: async (input) => {

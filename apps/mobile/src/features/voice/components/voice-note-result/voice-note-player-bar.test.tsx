@@ -45,9 +45,7 @@ async function renderBar(player: VoiceNotePlayer) {
     <VoiceNotePlayerBar player={player} levels={LEVELS} flagIndexes={[1]} isRecordingAvailable />,
   );
   // 칸 계산은 화면 폭을 받은 뒤에 한다
-  await fireEvent(screen.getByLabelText('재생 위치'), 'layout', {
-    nativeEvent: { layout: { width: 200, height: 32 } },
-  });
+  await fireEvent.layout(screen.getByLabelText('재생 위치'), { width: 200, height: 32 });
   return view;
 }
 

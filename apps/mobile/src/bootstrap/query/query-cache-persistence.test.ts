@@ -207,7 +207,7 @@ describe('createQueryPersistOptions', () => {
     return { client, storage, countCacheWrites, options, unsubscribe };
   };
 
-  it('영속하지 않는 조회를 3초마다 1분 폴링하는 동안 영속 캐시는 12번만 쓴다(기본 1초면 40번)', async () => {
+  it('영속하지 않는 조회를 3초마다 1분 폴링하는 동안 영속 캐시는 12번만 쓴다', async () => {
     // Given
     const { client, countCacheWrites, unsubscribe } = subscribeCountingStorage();
 
@@ -220,11 +220,56 @@ describe('createQueryPersistOptions', () => {
       });
       await jest.advanceTimersByTimeAsync(3 * SECOND_MS);
     }
-    await jest.runAllTimersAsync();
 
     // Then
     expect(countCacheWrites()).toBe(12);
     unsubscribe();
+  });
+
+  it('저장이 밀린 채 주인이 바뀌면 새 사용자의 캐시로 쓰지 않는다', async () => {
+    // Given
+    const { client, storage, unsubscribe } = subscribeCountingStorage();
+    client.setQueryData(['opted'], { version: 1 });
+    client.setQueryData(['opted'], { version: 2 });
+
+    // When
+    storage.setOwner('user-2');
+    await jest.advanceTimersByTimeAsync(5 * SECOND_MS);
+
+    // Then
+    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+    unsubscribe();
+  });
+
+  it('저장이 밀린 채 로그아웃했다가 같은 사용자가 돌아와도 이전 캐시를 쓰지 않는다', async () => {
+    // Given
+    const { client, storage, options, unsubscribe } = subscribeCountingStorage();
+    client.setQueryData(['opted'], { version: 1 });
+    client.setQueryData(['opted'], { version: 2 });
+
+    // When
+    storage.clear();
+    storage.setOwner('user-1');
+    options.flush();
+    await jest.advanceTimersByTimeAsync(0);
+
+    // Then
+    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+    unsubscribe();
+  });
+
+  it('구독을 끝내고 저장을 취소하면 예약한 쓰기가 실행되지 않는다', async () => {
+    // Given
+    const { client, countCacheWrites, options, unsubscribe } = subscribeCountingStorage();
+    client.setQueryData(['opted'], { version: 1 });
+
+    // When
+    unsubscribe();
+    options.cancel();
+    await jest.advanceTimersByTimeAsync(5 * SECOND_MS);
+
+    // Then
+    expect(countCacheWrites()).toBe(0);
   });
 
   it('앱이 뒤로 갈 때 flush하면 미뤄 둔 마지막 상태를 기다리지 않고 쓴다', async () => {

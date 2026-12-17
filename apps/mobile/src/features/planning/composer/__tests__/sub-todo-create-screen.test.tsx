@@ -1,7 +1,6 @@
 import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
 import { createParentTodo } from '@src/features/planning/todo/__tests__/sub-todo.fixtures';
-import { layoutSheetRoute } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
 import {
   createHttpClientStub,
@@ -12,6 +11,7 @@ import {
   setupFakeTimersPerTest,
 } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';

@@ -1,13 +1,13 @@
 import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
-import { layoutSheetRoute } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import {
   createHttpClientStub,
   createRouteParamsFake,
   createTestDi,
   respondByPath,
 } from '@src/testing/core';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';

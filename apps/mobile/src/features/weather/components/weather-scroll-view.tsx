@@ -2,7 +2,7 @@ import { Canvas, LinearGradient, Mask, Rect, vec } from '@shopify/react-native-s
 import { useDeviceTraits } from '@src/bootstrap/providers/di-context';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
-import { Box, StyledSafeAreaView } from '@src/shared/ui';
+import { AUTOMATIC_SCROLL_EDGES, Box, StyledSafeAreaView } from '@src/shared/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { type PropsWithChildren } from 'react';
@@ -59,7 +59,7 @@ export function WeatherScrollView({ children, bottomInset = 0 }: WeatherScrollVi
           />
         }
       >
-        <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
+        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES} className="flex-1">
           {children}
         </StyledSafeAreaView>
       </ScrollView>

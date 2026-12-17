@@ -1,15 +1,12 @@
 import { ErrorCode, HttpStatus } from '@aido/api/errors';
-import '@src/shared/i18n/init';
 import { type ApiError } from '@src/core/errors/api-error';
+import '@src/shared/i18n/init';
 import { fail, ok, type Result } from '@src/core/errors/result';
 import type { RequestConfig } from '@src/core/ports/http-client';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
-import {
-  countGetRequests,
-  findHostsWithProp,
-} from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { ServerError } from '@src/shared/errors/infra-error';
 import {
   createAnalyticsStub,
@@ -23,6 +20,7 @@ import {
   setupViewMeasurePerTest,
   stubWindowDimensions,
 } from '@src/testing/core';
+import { layoutOpenMenu } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import type { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -125,7 +123,7 @@ async function openCardDeleteDialog() {
 }
 
 function getMemoList() {
-  const [list] = findHostsWithProp('refreshControl');
+  const [list] = screen.container.queryAll(({ props }) => props.refreshControl != null);
   if (list == null) {
     throw new Error('메모 목록이 없습니다');
   }
@@ -462,11 +460,12 @@ describe('MemoScreen', () => {
           await fireEvent.press(screen.getByTestId('memo-more'));
         });
         // 펼친 메뉴는 자기 크기를 잰 뒤에야 누를 수 있다
-        for (const menuContent of findHostsWithProp('aria-modal')) {
-          await fireEvent(menuContent, 'layout', {
-            nativeEvent: { layout: { x: 640, y: 100, width: 220, height: 160 } },
-          });
-        }
+        await layoutOpenMenu({
+          x: 640,
+          y: 100,
+          width: 220,
+          height: 160,
+        });
         await act(async () => {
           // 다이얼로그의 답을 기다려 끝나지 않는 동작이라 기다리지 않는다
           fireEvent.press(await screen.findByText('삭제')).catch(() => undefined);
@@ -543,7 +542,7 @@ describe('MemoScreen', () => {
 
   describe('열 수', () => {
     function getColumnCount() {
-      const [list] = findHostsWithProp('numColumns');
+      const [list] = screen.container.queryAll(({ props }) => props.numColumns != null);
       return list?.props.numColumns;
     }
 

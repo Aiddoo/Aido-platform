@@ -21,6 +21,7 @@ import {
   deliverQueryNotifications,
   createVoiceNoteStorageFake,
 } from '@src/testing/core';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { startDismissingTopSheet } from '@src/testing/mocks/react-native-true-sheet-reanimated';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
@@ -31,21 +32,6 @@ import { View } from 'react-native';
 import { TodoCreateBottomSheet } from './todo-create-bottom-sheet';
 
 const PLACEHOLDER = '무엇을 하고 싶나요?';
-
-type HostNode = ReturnType<typeof screen.getByTestId>;
-
-function findLayoutHost(node: HostNode): HostNode | null {
-  if ('onLayout' in node.props) {
-    return node;
-  }
-  for (const child of node.children) {
-    const found = typeof child === 'string' ? null : findLayoutHost(child);
-    if (found != null) {
-      return found;
-    }
-  }
-  return null;
-}
 
 async function renderCreateSheet(
   routeParams: Record<string, string> = {},
@@ -95,11 +81,8 @@ async function renderCreateSheet(
       },
     }),
   });
-  const layoutHost = isSheetRoute ? findLayoutHost(screen.getByTestId('sheet-route')) : null;
-  if (layoutHost != null) {
-    await fireEvent(layoutHost, 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
-    });
+  if (isSheetRoute) {
+    await layoutSheetRoute(screen.getByTestId('sheet-route'));
   }
 
   return { httpClient, speechRecognizer, errorReporter, queryClient };

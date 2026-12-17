@@ -1,2 +1,6 @@
+New
+- Mark priorities with flags and spot them by checkbox color.
+- Turn reminders off or choose up to two reminders per task, 1 to 120 minutes before it starts.
+
 Improvements
-- Improved app stability and security.
+- Improved layouts on foldable devices.

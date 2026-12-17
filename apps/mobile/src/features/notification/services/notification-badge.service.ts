@@ -19,7 +19,7 @@ export class NotificationBadgeService {
     this.#logger = logger;
   }
 
-  /** 읽지 않은 수는 알림함 조회 캐시 하나에서 받는다. 일부 Android 런처는 배지 호출을 거부해 경고로만 남긴다 */
+  /** 배지 갱신에 실패해도 알림함의 안 읽은 수는 바꾸지 않는다 */
   syncBadge = async ({
     authStatus,
     unreadCount,

@@ -4,9 +4,7 @@ export const NOTIFICATION_LOG_EVENT = {
   RESPONSE_OPEN_FAILED: 'notification.response.open-failed',
   PUSH_PAYLOAD_DROPPED: 'notification.push.parse-dropped',
   FOREGROUND_RECEIVED: 'notification.foreground.received',
-  MARKETING_CATEGORY_REGISTRATION_FAILED: 'notification.marketing-category-registration.failed',
-  TODO_REMINDER_CATEGORY_REGISTRATION_FAILED:
-    'notification.todo-reminder-category-registration.failed',
+  CATEGORY_REGISTRATION_FAILED: 'notification.category-registration.failed',
   REMINDER_ACTION_FAILED: 'notification.reminder-action.failed',
   ACTION_NOTIFICATION_DISMISS_FAILED: 'notification.action-notification-dismiss.failed',
   REMINDER_SNOOZE_TIME_SKIPPED: 'notification.reminder-snooze-time.skipped',

@@ -1,9 +1,5 @@
-/**
- * @jest-environment <rootDir>/jest.time-zone-environment.cjs
- * @time-zone Asia/Seoul
- */
-import '@src/shared/i18n/init';
 import { SECOND_MS } from '@src/shared/constants/time-units';
+import '@src/shared/i18n/init';
 import { ok } from '@src/shared/errors';
 import { ThemeProvider } from '@src/shared/providers/theme-provider';
 import { SheetRouteScreen } from '@src/shared/ui';
@@ -14,6 +10,11 @@ import {
   createTestDi,
   getTrackedEvents,
 } from '@src/testing/core';
+/**
+ * @jest-environment <rootDir>/jest.time-zone-environment.cjs
+ * @time-zone Asia/Seoul
+ */
+import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -37,21 +38,6 @@ setupFakeTimersPerTest({ now: WEATHER_NOW });
 
 /** 서울 16:30 산책이 16~18시 비와 겹친다 */
 const WALK = createTodayTodoDto({ id: 7, title: '산책', localTime: '16:30' });
-
-type HostNode = ReturnType<typeof screen.getByTestId>;
-
-function findLayoutHost(node: HostNode): HostNode | null {
-  if ('onLayout' in node.props) {
-    return node;
-  }
-  for (const child of node.children) {
-    const found = typeof child === 'string' ? null : findLayoutHost(child);
-    if (found != null) {
-      return found;
-    }
-  }
-  return null;
-}
 
 /** router가 가짜라 닫아도 시트가 내려가지 않는다. 닫히는 애니메이션 동안의 화면이다 */
 async function renderClosingSheet() {
@@ -83,12 +69,7 @@ async function renderClosingSheet() {
     </ThemeProvider>,
     { di: createTestDi({ ports: { httpClient, analytics } }), withLocalDate: true },
   );
-  const layoutHost = findLayoutHost(screen.getByTestId('sheet-route'));
-  if (layoutHost != null) {
-    await fireEvent(layoutHost, 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
-    });
-  }
+  await layoutSheetRoute(screen.getByTestId('sheet-route'));
   return { httpClient, analytics };
 }
 

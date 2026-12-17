@@ -25,12 +25,10 @@ jest.mock('expo-notifications', () => ({
   addPushTokenListener: jest.fn(),
   addNotificationReceivedListener: jest.fn(),
   addNotificationResponseReceivedListener: jest.fn(),
-  addNotificationResponseClearedListener: jest.fn(),
   getLastNotificationResponse: jest.fn(),
-  clearLastNotificationResponse: jest.fn(),
-  setNotificationCategoryAsync: jest.fn(),
+  setNotificationCategoriesAsync: jest.fn(),
+  setBadgeCountAsync: jest.fn(),
   setNotificationHandler: jest.fn(),
-  dismissNotificationAsync: jest.fn(),
 }));
 
 const getPermissionsAsync = jest.mocked(Notifications.getPermissionsAsync);
@@ -39,7 +37,6 @@ const getExpoPushTokenAsync = jest.mocked(Notifications.getExpoPushTokenAsync);
 const requestPermissionsAsync = jest.mocked(Notifications.requestPermissionsAsync);
 const setNotificationChannelAsync = jest.mocked(Notifications.setNotificationChannelAsync);
 const setNotificationHandler = jest.mocked(Notifications.setNotificationHandler);
-const setNotificationCategoryAsync = jest.mocked(Notifications.setNotificationCategoryAsync);
 
 describe('createExpoPushNotificationGateway', () => {
   const gateway = createExpoPushNotificationGateway(createAppLoggerStub());
@@ -82,7 +79,7 @@ describe('createExpoPushNotificationGateway', () => {
     });
   });
 
-  it('기기 토큰이 같은 값으로 다시 오면 알리지 않고, 해제하면 구독을 지운다', () => {
+  it('기기 토큰이 바뀌면 값은 감추고 변경만 알리며 해제할 때 구독을 지운다', () => {
     // Given
     const remove = jest.fn();
     let emit: Parameters<typeof Notifications.addPushTokenListener>[0] = () => {};
@@ -95,12 +92,10 @@ describe('createExpoPushNotificationGateway', () => {
 
     // When
     emit({ type: 'ios', data: 'device-token-a' });
-    emit({ type: 'ios', data: 'device-token-a' });
-    emit({ type: 'ios', data: 'device-token-b' });
     unsubscribe();
 
     // Then
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener.mock.calls).toEqual([[]]);
     expect(remove).toHaveBeenCalledTimes(1);
   });
 
@@ -189,98 +184,53 @@ describe('createExpoPushNotificationGateway', () => {
     });
   });
 
-  it('마지막 응답 지우기는 SDK에 그대로 넘긴다', () => {
-    // When
-    gateway.clearLastResponse();
-
-    // Then
-    expect(Notifications.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
-  });
-
-  it('카테고리는 버튼 제목과 옵션을 SDK 모양으로 바꿔 등록한다', async () => {
+  it('전체 카테고리의 제목과 옵션을 바꿔 한 번에 교체한다', async () => {
     // Given
-    jest.mocked(Notifications.setNotificationCategoryAsync).mockResolvedValue({
-      identifier: 'MARKETING',
-      actions: [],
-      options: undefined,
-    });
+    const categories = [
+      {
+        identifier: 'MARKETING',
+        actions: [{ identifier: 'OPT_OUT', title: '수신 거부', opensAppToForeground: true }],
+      },
+      {
+        identifier: 'TODO_REMINDER',
+        actions: [{ identifier: 'complete', title: '완료', opensAppToForeground: false }],
+      },
+    ];
 
     // When
-    await gateway.setCategory({
-      identifier: 'MARKETING',
-      actions: [{ identifier: 'OPT_OUT', title: '수신 거부', opensAppToForeground: true }],
-    });
+    await gateway.setCategories(categories);
 
     // Then
-    expect(Notifications.setNotificationCategoryAsync).toHaveBeenCalledWith('MARKETING', [
-      { identifier: 'OPT_OUT', buttonTitle: '수신 거부', options: { opensAppToForeground: true } },
+    expect(Notifications.setNotificationCategoriesAsync).toHaveBeenCalledTimes(1);
+    expect(Notifications.setNotificationCategoriesAsync).toHaveBeenCalledWith([
+      {
+        identifier: 'MARKETING',
+        actions: [
+          {
+            identifier: 'OPT_OUT',
+            buttonTitle: '수신 거부',
+            options: { opensAppToForeground: true },
+          },
+        ],
+      },
+      {
+        identifier: 'TODO_REMINDER',
+        actions: [
+          { identifier: 'complete', buttonTitle: '완료', options: { opensAppToForeground: false } },
+        ],
+      },
     ]);
   });
 
-  describe('카테고리 등록 순서', () => {
-    setupFakeTimersPerTest();
-
-    it('카테고리를 한꺼번에 등록해도 앞 등록이 끝난 뒤 다음을 보내 iOS에서 둘 다 남는다', async () => {
-      // Given
-      const isolatedGateway = createExpoPushNotificationGateway(createAppLoggerStub());
-      // iOS CategoryManager처럼 처음 읽은 목록에 자기 것만 더해 쓰는 OS 목록
-      let registered: string[] = [];
-      const nativeCalls = new Map<string, () => void>();
-      setNotificationCategoryAsync.mockImplementation((identifier) => {
-        const snapshot = registered;
-        return new Promise((resolve) => {
-          nativeCalls.set(identifier, () => {
-            registered = [...snapshot, identifier];
-            resolve({ identifier, actions: [], options: undefined });
-          });
-        });
-      });
-
-      // When
-      const marketing = isolatedGateway.setCategory({ identifier: 'MARKETING', actions: [] });
-      const reminder = isolatedGateway.setCategory({ identifier: 'TODO_REMINDER', actions: [] });
-      await jest.advanceTimersByTimeAsync(0);
-      const startedBeforeFirstResolved = [...nativeCalls.keys()];
-      nativeCalls.get('MARKETING')?.();
-      await marketing;
-      await jest.advanceTimersByTimeAsync(0);
-      nativeCalls.get('TODO_REMINDER')?.();
-      await reminder;
-
-      // Then
-      expect(startedBeforeFirstResolved).toEqual(['MARKETING']);
-      expect(setNotificationCategoryAsync.mock.calls.map(([identifier]) => identifier)).toEqual([
-        'MARKETING',
-        'TODO_REMINDER',
-      ]);
-      expect(registered).toEqual(['MARKETING', 'TODO_REMINDER']);
-    });
-  });
-
-  it('앞 카테고리 등록이 실패해도 다음 등록은 이어서 보낸다', async () => {
-    // Given
-    const isolatedGateway = createExpoPushNotificationGateway(createAppLoggerStub());
-    setNotificationCategoryAsync
-      .mockRejectedValueOnce(new Error('category unavailable'))
-      .mockResolvedValueOnce({ identifier: 'TODO_REMINDER', actions: [], options: undefined });
-
+  it('iOS는 안 읽은 수와 0을 모두 아이콘 배지에 반영한다', async () => {
     // When
-    const marketing = isolatedGateway.setCategory({ identifier: 'MARKETING', actions: [] });
-    const reminder = isolatedGateway.setCategory({ identifier: 'TODO_REMINDER', actions: [] });
+    await gateway.setBadgeCount(3);
+    await gateway.setBadgeCount(0);
 
     // Then
-    await expect(marketing).rejects.toThrow('category unavailable');
-    await expect(reminder).resolves.toBeUndefined();
-    expect(setNotificationCategoryAsync).toHaveBeenCalledTimes(2);
+    expect(jest.mocked(Notifications.setBadgeCountAsync).mock.calls).toEqual([[3], [0]]);
   });
 
-  it('알림 하나 지우기는 응답 identifier를 SDK에 넘긴다', async () => {
-    // When
-    await gateway.dismissNotification('req-4');
-
-    // Then
-    expect(Notifications.dismissNotificationAsync).toHaveBeenCalledWith('req-4');
-  });
   it('권한 창을 띄우기 전에 알림 채널을 먼저 만든다', async () => {
     // Given
     const order: string[] = [];
@@ -340,6 +290,7 @@ function createSdkResponse({
           title: null,
           subtitle: null,
           body: null,
+          image: null,
           data: { notificationId: 1 },
           categoryIdentifier: null,
           sound: null,

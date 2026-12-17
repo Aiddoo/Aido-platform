@@ -62,9 +62,7 @@ async function layoutPager(width: number) {
   if (pagerBox == null) {
     throw new Error('달력 쪽 목록을 감싼 칸을 찾지 못했어요');
   }
-  await fireEvent(pagerBox, 'layout', {
-    nativeEvent: { layout: { x: 0, y: 0, width, height: PAGER_HEIGHT_PT } },
-  });
+  await fireEvent.layout(pagerBox, { width, height: PAGER_HEIGHT_PT });
 }
 
 /** 네이티브는 넘기지 않아도 뷰가 창에서 떨어질 때·멈춘 scrollTo 끝에 지금 위치로 스크롤 끝을 보낸다 */

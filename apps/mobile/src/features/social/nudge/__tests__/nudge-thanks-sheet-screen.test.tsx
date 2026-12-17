@@ -1,7 +1,6 @@
 import '@src/shared/i18n/init';
 import type { ApiError } from '@src/core/errors/api-error';
 import { fail, ok, type Result } from '@src/core/errors/result';
-import { layoutSheetRoute } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import {
   createAnalyticsStub,
   createApiError,
@@ -10,6 +9,7 @@ import {
   createTestDi,
   getTrackedEvents,
 } from '@src/testing/core';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { pressTwiceInSameFrame } from '@src/testing/press';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';

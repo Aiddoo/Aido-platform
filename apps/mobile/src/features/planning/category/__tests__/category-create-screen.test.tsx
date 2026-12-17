@@ -5,7 +5,6 @@ import { createEntitlementSnapshot } from '@src/features/billing/subscription/__
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
-import { layoutSheetRoute } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import {
   createAnalyticsStub,
   createHttpClientStub,
@@ -14,6 +13,7 @@ import {
   setupFakeTimersPerTest,
   getTrackedEvents,
 } from '@src/testing/core';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 

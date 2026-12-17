@@ -1,9 +1,5 @@
-/**
- * @jest-environment <rootDir>/jest.time-zone-environment.cjs
- * @time-zone Asia/Seoul
- */
-import '@src/shared/i18n/init';
 import type { Todo as TodoDto } from '@aido/api/contracts/todo/v1';
+import '@src/shared/i18n/init';
 import type { WeatherReportResponse } from '@aido/api/contracts/weather/v2';
 import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import type { HttpClient } from '@src/core/ports/http-client';
@@ -12,6 +8,11 @@ import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.tes
 import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
 import { fail, ok } from '@src/shared/errors';
 import { createAnalyticsStub, createTestDi, getTrackedEvents } from '@src/testing/core';
+/**
+ * @jest-environment <rootDir>/jest.time-zone-environment.cjs
+ * @time-zone Asia/Seoul
+ */
+import { layoutSheetRoute } from '@src/testing/layout';
 import { renderAppRoute } from '@src/testing/render-route-hook';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -70,21 +71,6 @@ function createRainyReportDto(overrides: Partial<WeatherReportResponse> = {}) {
   });
 }
 
-type HostNode = ReturnType<typeof screen.getByTestId>;
-
-function findLayoutHost(node: HostNode): HostNode | null {
-  if ('onLayout' in node.props) {
-    return node;
-  }
-  for (const child of node.children) {
-    const found = typeof child === 'string' ? null : findLayoutHost(child);
-    if (found != null) {
-      return found;
-    }
-  }
-  return null;
-}
-
 interface OpenSheetOptions {
   /** 알림·브리핑이 여는 옮기기 링크의 query */
   link: string;
@@ -118,11 +104,8 @@ async function openSheet({
   );
   // 틀린 링크는 시트 route를 그리지 않고 떠난다
   const sheetRoute = screen.queryByTestId('sheet-route');
-  const layoutHost = sheetRoute == null ? null : findLayoutHost(sheetRoute);
-  if (layoutHost != null) {
-    await fireEvent(layoutHost, 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
-    });
+  if (sheetRoute != null) {
+    await layoutSheetRoute(sheetRoute);
   }
   return { httpClient, analytics, route };
 }

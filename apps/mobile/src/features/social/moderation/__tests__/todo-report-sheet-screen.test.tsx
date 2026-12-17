@@ -1,10 +1,7 @@
 import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
 import { createTodoDetails } from '@src/features/planning/todo/__tests__/todo.fixtures';
-import {
-  countGetRequests,
-  layoutSheetRoute,
-} from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
 import {
   createAnalyticsStub,
@@ -14,6 +11,7 @@ import {
   createTestQueryClient,
   getTrackedEvents,
 } from '@src/testing/core';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';

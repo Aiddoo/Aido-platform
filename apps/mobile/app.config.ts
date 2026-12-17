@@ -29,7 +29,6 @@ interface EnvironmentConfig {
 
 const PROJECT_SLUG = 'aido';
 const OWNER = 'aido-team';
-const VERSION = version;
 
 const APP_NAME = 'Aido';
 const BUNDLE_IDENTIFIER = 'com.aido.mobile';
@@ -202,7 +201,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: envConfig.name,
     slug: PROJECT_SLUG,
     owner: OWNER,
-    version: VERSION,
+    version,
     scheme: envConfig.scheme,
     // 최상위 orientation은 Android MainActivity까지 세로로 묶어 펼친 폴더블·태블릿이 레터박스가 된다. iPhone 세로는 ios.infoPlist가, Android 휴대폰 세로는 앱이 실행 중에(useOrientationLock) 정한다
 
@@ -412,7 +411,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             image: SPLASH,
             resizeMode: 'contain',
             backgroundColor: BRAND_COLOR,
-            // SDK 57: 플러그인 기본은 100pt 로고 모드 — 기존 전체 화면 스플래시 유지
+            // 플러그인 기본 100pt 로고 대신 전체 화면 스플래시를 유지한다
             enableFullScreenImage_legacy: true,
           },
           android: {
@@ -579,7 +578,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       reactCompiler: true,
     },
 
-    // EAS Updates
     ...(EAS_PROJECT_ID && {
       updates: {
         url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
@@ -589,7 +587,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       policy: 'fingerprint',
     },
 
-    // Extra (Constants.expoConfig.extra)
     extra: {
       ...config.extra,
       env,

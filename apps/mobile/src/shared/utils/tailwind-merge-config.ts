@@ -1,4 +1,4 @@
-import type { ConfigExtension } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
 
 /** text-* 접두사를 쓰는 커스텀 유틸리티가 색상 클래스와 충돌하지 않도록 따로 묶는다. */
 const customClassGroups = {
@@ -30,10 +30,8 @@ const customClassGroups = {
   ],
 } as const;
 
-export type CustomClassGroupIds = keyof typeof customClassGroups;
-
-export const TAILWIND_MERGE_CONFIG = {
+export const mergeClasses = extendTailwindMerge<keyof typeof customClassGroups>({
   extend: {
     classGroups: customClassGroups,
   },
-} satisfies ConfigExtension<CustomClassGroupIds, string>;
+});

@@ -106,7 +106,8 @@ delivery fence·receipt·남는 전달 한계는 [푸시 발송](push-delivery.m
 
 Blue-Green 이전 커밋으로는 되돌리지 않는다. 그 커밋의 배포 스크립트는 슬롯과 upstream 파일을 몰라 성공으로 끝나도 Nginx가 넘어가지 않으므로 deploy workflow가 그런 SHA를 거절한다.
 
-pg-boss job schema를 올린 릴리스 이전 SHA로 되돌릴 때는 job schema도 그 SHA의 버전으로 먼저 내린다. 옛 pg-boss는 더 높은 schema에서 `start()`가 "requires migrations"로 실패하고, 옛 migrate는 아무것도 하지 않은 채 성공한다. 목표 버전은 그 릴리스 문서에 있다. 아래 명령은 배포 잠금을 쥔 채 지금 배포된 SHA(`last_deployed_sha`)의 migrate 이미지로 schema를 한 단계씩 내리고 곧바로 옛 SHA를 배포한다. 그사이 살아 있는 API는 job 등록이 실패할 수 있다. 중간에 멈추면 같은 명령을 다시 돌려 남은 단계부터 잇는다. schema를 올린 배포가 migrate 뒤에 실패해도 살아 있는 옛 API는 계속 돌지만(pg-boss migration은 칸 추가뿐이다) 재시작되면 job 큐를 시작하지 못한다. 곧바로 수정 배포하거나, `IMAGE_TAG`에 실패한 배포의 SHA를 넣어 이 명령으로 schema를 내린다(`last_deployed_sha`는 아직 옛 SHA다).
+- **pg-boss 12.41.0으로 복귀** — job schema 49를 그대로 둔다. 12.42.2는 48에 그룹 작업 조회 인덱스를 추가하며, 12.41.0부터는 `migrate: false`인 API도 더 높은 schema에서 시작한다. 일회용 PostgreSQL 16에서 48 → 49로 올린 뒤 12.41.0·12.42.2로 각각 시작해 기존 작업을 읽고, 49 → 48 롤백도 확인했다([pg-boss 릴리스](https://github.com/timgit/pg-boss/releases/tag/12.42.0)).
+- **pg-boss 12.41.0 미만으로 복귀** — 더 높은 schema에서 시작하면 `requires migrations`로 실패한다. 목표 SHA의 job schema를 릴리스 문서에서 확인해 아래 명령으로 먼저 내린다. 배포 잠금을 쥔 채 지금 배포된 SHA(`last_deployed_sha`)의 migrate 이미지로 한 단계씩 내리고 곧바로 옛 SHA를 배포한다. 그사이 살아 있는 API는 job 등록이 실패할 수 있다. 중간에 멈추면 같은 명령을 다시 돌려 남은 단계부터 잇는다. schema를 올린 배포가 migrate 뒤에 실패했으면 `IMAGE_TAG`에 실패한 배포의 SHA를 넣는다(`last_deployed_sha`는 아직 옛 SHA다).
 
 ```sh
 OLD_SHA=<옛 SHA> TARGET=<옛 SHA의 job schema>; cd ~/apps/Aido-platform && ( flock -n 9 || exit 1

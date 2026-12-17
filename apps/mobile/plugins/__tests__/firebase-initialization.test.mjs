@@ -5,7 +5,7 @@ import test from 'node:test';
 const require = createRequire(import.meta.url);
 const { configureFirebaseAppDelegate } = require('../withFirebaseInitialization.js');
 
-// SDK 58 starts React Native in SceneDelegate, so RNFirebase's old factory.startReactNative anchor is absent.
+// Expo starts React Native in SceneDelegate, so RNFirebase's old factory.startReactNative anchor is absent.
 const delegate = `internal import Expo
 import React
 import ReactAppDependencyProvider
@@ -23,7 +23,7 @@ class AppDelegate: ExpoAppDelegate, ExpoReactNativeFactoryProvider {
 }
 `;
 
-test('SDK 58 configures Firebase before creating React Native, exactly once across repeated prebuilds', () => {
+test('The scene-based AppDelegate configures Firebase before creating React Native, exactly once across repeated prebuilds', () => {
   const result = configureFirebaseAppDelegate(delegate);
   assert.ok(result.includes('import FirebaseCore'));
   assert.ok(result.indexOf('FirebaseApp.configure()') < result.indexOf('let delegate'));

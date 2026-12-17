@@ -22,40 +22,35 @@ export function useRegisterNotificationCategories() {
 
   useEffect(() => {
     gateway
-      .setCategory({
-        identifier: MARKETING_PUSH_CATEGORY_ID,
-        actions: [
-          {
-            identifier: marketingOptOutActionSchema.value,
-            title: t('actions.marketingOptOut'),
-            opensAppToForeground: true,
-          },
-        ],
-      })
-      .catch((error) =>
-        logger.warn(NOTIFICATION_LOG_EVENT.MARKETING_CATEGORY_REGISTRATION_FAILED, {
-          error: getErrorMessage(error),
-        }),
-      );
-    // 1단계는 두 버튼 모두 앱을 열어 로그인·할 일 화면을 거친다
-    gateway
-      .setCategory({
-        identifier: TODO_REMINDER_PUSH_CATEGORY_ID,
-        actions: [
-          {
-            identifier: todoReminderActionSchema.enum.complete,
-            title: t('actions.todoReminderComplete'),
-            opensAppToForeground: true,
-          },
-          {
-            identifier: todoReminderActionSchema.enum.snooze,
-            title: t('actions.todoReminderSnooze', { minutes: TODO_REMINDER_SNOOZE_MINUTES }),
-            opensAppToForeground: true,
-          },
-        ],
-      })
-      .catch((error) =>
-        logger.warn(NOTIFICATION_LOG_EVENT.TODO_REMINDER_CATEGORY_REGISTRATION_FAILED, {
+      .setCategories([
+        {
+          identifier: MARKETING_PUSH_CATEGORY_ID,
+          actions: [
+            {
+              identifier: marketingOptOutActionSchema.value,
+              title: t('actions.marketingOptOut'),
+              opensAppToForeground: true,
+            },
+          ],
+        },
+        {
+          identifier: TODO_REMINDER_PUSH_CATEGORY_ID,
+          actions: [
+            {
+              identifier: todoReminderActionSchema.enum.complete,
+              title: t('actions.todoReminderComplete'),
+              opensAppToForeground: true,
+            },
+            {
+              identifier: todoReminderActionSchema.enum.snooze,
+              title: t('actions.todoReminderSnooze', { minutes: TODO_REMINDER_SNOOZE_MINUTES }),
+              opensAppToForeground: true,
+            },
+          ],
+        },
+      ])
+      .catch((error: unknown) =>
+        logger.warn(NOTIFICATION_LOG_EVENT.CATEGORY_REGISTRATION_FAILED, {
           error: getErrorMessage(error),
         }),
       );

@@ -7,6 +7,7 @@ import {
   QueryErrorBoundary,
   ReadableContent,
   Spacing,
+  AUTOMATIC_SCROLL_EDGES,
   StyledSafeAreaView,
 } from '@src/shared/ui';
 import { Suspense } from 'react';
@@ -24,7 +25,7 @@ export default function InviteCardScreen() {
           contentContainerClassName="grow"
           contentInsetAdjustmentBehavior="automatic"
         >
-          <StyledSafeAreaView edges={['left', 'right']} className="grow">
+          <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES} className="grow">
             <ReadableContent className="grow px-6 pt-1 pb-6">
               <Suspense fallback={<InvitePreview.Loading />}>
                 <InvitePreview />

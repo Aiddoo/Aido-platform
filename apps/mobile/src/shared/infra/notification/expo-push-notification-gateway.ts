@@ -10,7 +10,7 @@ import type {
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { getErrorMessage } from '@src/shared/errors';
 import { t } from '@src/shared/i18n';
-import { Mutex, withTimeout } from 'es-toolkit';
+import { withTimeout } from 'es-toolkit';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 
@@ -53,7 +53,7 @@ function toPushNotificationResponse(
   };
 }
 
-// 앱 아이콘 배지는 안 읽은 수 조회 하나가 맞추므로 알림의 badge 값을 쓰지 않는다
+// iOS 앱 아이콘 배지는 안 읽은 수 조회 하나가 맞추므로 알림의 badge 값을 쓰지 않는다
 const FOREGROUND_BEHAVIOR = {
   banner: {
     shouldShowBanner: true,
@@ -91,8 +91,6 @@ async function ensureChannel(logger: AppLogger): Promise<void> {
 
 /** 첫 알림을 놓치지 않게 앱이 그려지기 전인 여기서 표시 판단을 SDK에 건다. 정하기 전과 판단이 실패하면 배너다 */
 export function createExpoPushNotificationGateway(logger: AppLogger): PushNotificationGateway {
-  // expo-notifications 58 iOS CategoryManager(actor)는 첫 등록이 기존 목록을 기다리는 사이 다음 등록을 받아(재진입) 둘 다 같은 목록에 자기 것만 더해 쓴다. 겹치면 나중 것만 남는다
-  const categoryLock = new Mutex();
   let decideForegroundPresentation: (
     notification: ReceivedPushNotification,
   ) => ForegroundPushPresentation = presentAsBanner;
@@ -127,15 +125,7 @@ export function createExpoPushNotificationGateway(logger: AppLogger): PushNotifi
       return token.data;
     },
     subscribeToken: (listener) => {
-      // getExpoPushTokenAsync도 같은 이벤트를 다시 보내므로 값이 바뀔 때만 알린다(보고 → 발급 → 이벤트 무한 루프 방지)
-      let lastDeviceToken: unknown;
-      const subscription = Notifications.addPushTokenListener(({ data }) => {
-        if (data === lastDeviceToken) {
-          return;
-        }
-        lastDeviceToken = data;
-        listener();
-      });
+      const subscription = Notifications.addPushTokenListener(() => listener());
       return () => subscription.remove();
     },
     subscribeReceived: (listener) => {
@@ -155,23 +145,22 @@ export function createExpoPushNotificationGateway(logger: AppLogger): PushNotifi
       return response == null ? null : toPushNotificationResponse(response);
     },
     clearLastResponse: () => Notifications.clearLastNotificationResponse(),
-    setCategory: async ({ identifier, actions }) => {
-      await categoryLock.acquire();
-      try {
-        await Notifications.setNotificationCategoryAsync(
+    setCategories: (categories) =>
+      Notifications.setNotificationCategoriesAsync(
+        categories.map(({ identifier, actions }) => ({
           identifier,
-          actions.map(({ identifier: actionIdentifier, title, opensAppToForeground }) => ({
-            identifier: actionIdentifier,
+          actions: actions.map(({ identifier, title, opensAppToForeground }) => ({
+            identifier,
             buttonTitle: title,
             options: { opensAppToForeground },
           })),
-        );
-      } finally {
-        categoryLock.release();
-      }
-    },
+        })),
+      ),
     setBadgeCount: async (count) => {
-      await Notifications.setBadgeCountAsync(count);
+      // Android에서 0을 보내면 알림 센터의 모든 알림이 지워진다.
+      if (process.env.EXPO_OS === 'ios') {
+        await Notifications.setBadgeCountAsync(count);
+      }
     },
     dismissDelivered: async () => {
       await Notifications.dismissAllNotificationsAsync();

@@ -20,6 +20,7 @@ import {
   KeyboardAdaptiveButton,
   ReadableContent,
   Spacing,
+  AUTOMATIC_SCROLL_EDGES,
   StyledSafeAreaView,
   Text,
 } from '@src/shared/ui';
@@ -91,7 +92,7 @@ export default function InviteCodeEntryScreen() {
           />
         }
       >
-        <StyledSafeAreaView edges={['left', 'right']}>
+        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
           <ReadableContent px={24} pt={20}>
             <H3>{t('codeEntry.headline')}</H3>
 

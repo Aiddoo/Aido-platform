@@ -1,8 +1,12 @@
 import '@src/shared/i18n/init';
 import { i18n } from '@src/shared/i18n';
-import { createPushNotificationGatewayStub, createTestDi } from '@src/testing/core';
+import {
+  createAppLoggerStub,
+  createPushNotificationGatewayStub,
+  createTestDi,
+} from '@src/testing/core';
 import { renderScreenHook } from '@src/testing/render';
-import { act } from '@testing-library/react-native';
+import { act, waitFor } from '@testing-library/react-native';
 
 import { useRegisterNotificationCategories } from './use-register-notification-categories';
 
@@ -22,8 +26,18 @@ describe('useRegisterNotificationCategories', () => {
     });
 
     // Then
-    expect(gateway.setCategory.mock.calls.map(([category]) => category)).toEqual([
-      expect.objectContaining({ identifier: 'MARKETING' }),
+    expect(gateway.setCategories).toHaveBeenCalledTimes(1);
+    expect(gateway.setCategories).toHaveBeenCalledWith([
+      {
+        identifier: 'MARKETING',
+        actions: [
+          {
+            identifier: 'MARKETING_OPT_OUT',
+            title: '광고성 푸시 그만 받기',
+            opensAppToForeground: true,
+          },
+        ],
+      },
       {
         identifier: 'TODO_REMINDER',
         actions: [
@@ -48,17 +62,40 @@ describe('useRegisterNotificationCategories', () => {
     });
 
     // Then
-    const reminderTitles = gateway.setCategory.mock.calls
-      .filter(([category]) => category.identifier === 'TODO_REMINDER')
-      .map(([category]) => category.actions.map(({ title }) => title));
-    const marketingTitles = gateway.setCategory.mock.calls
-      .filter(([category]) => category.identifier === 'MARKETING')
-      .map(([category]) => category.actions[0]?.title);
-    expect(reminderTitles).toEqual([
-      ['완료', '10분 뒤 다시'],
-      ['Done', 'Remind in 10 min'],
+    const titles = gateway.setCategories.mock.calls.map(([categories]) =>
+      categories.flatMap(({ actions }) => actions.map(({ title }) => title)),
+    );
+    expect(titles).toEqual([
+      ['광고성 푸시 그만 받기', '완료', '10분 뒤 다시'],
+      ['Turn off promotional notifications', 'Done', 'Remind in 10 min'],
     ]);
-    expect(marketingTitles).toHaveLength(2);
-    expect(marketingTitles[0]).not.toBe(marketingTitles[1]);
+  });
+
+  it('등록이 실패해도 다음 언어 변경 때 모든 버튼을 다시 등록한다', async () => {
+    // Given
+    await i18n.changeLanguage('ko');
+    const logger = createAppLoggerStub();
+    const gateway = createPushNotificationGatewayStub();
+    gateway.setCategories.mockRejectedValueOnce(new Error('registration failed'));
+    await renderScreenHook(() => useRegisterNotificationCategories(), {
+      di: createTestDi({ ports: { logger, pushNotification: gateway } }),
+    });
+    await waitFor(() =>
+      expect(logger.warn).toHaveBeenCalledWith('notification.category-registration.failed', {
+        error: 'registration failed',
+      }),
+    );
+
+    // When
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    // Then
+    expect(gateway.setCategories).toHaveBeenCalledTimes(2);
+    expect(gateway.setCategories).toHaveBeenLastCalledWith([
+      expect.objectContaining({ identifier: 'MARKETING' }),
+      expect.objectContaining({ identifier: 'TODO_REMINDER' }),
+    ]);
   });
 });

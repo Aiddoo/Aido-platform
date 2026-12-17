@@ -327,15 +327,7 @@ MemoEditor.StackToolbar = function StackToolbar({
       </Stack.Toolbar>
 
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button
-          icon={pin.isPinned ? MEMO_TOOLBAR_ICON.pinned : MEMO_TOOLBAR_ICON.pin}
-          accessibilityLabel={pinLabel}
-          tintColor={pin.isPinned ? pinnedTint : undefined}
-          disabled={pin.isDisabled}
-          onPress={pin.toggle}
-        >
-          {pinLabel}
-        </Stack.Toolbar.Button>
+        {/* 접은 Duo에서 키보드가 열리면 iOS가 첫 동작만 남기고 나머지는 더 보기로 옮긴다. */}
         <Stack.Toolbar.Button
           hidden={!isEditing}
           icon={MEMO_TOOLBAR_ICON.save}
@@ -346,6 +338,15 @@ MemoEditor.StackToolbar = function StackToolbar({
           onPress={onSave}
         >
           {t('common:actions.save')}
+        </Stack.Toolbar.Button>
+        <Stack.Toolbar.Button
+          icon={pin.isPinned ? MEMO_TOOLBAR_ICON.pinned : MEMO_TOOLBAR_ICON.pin}
+          accessibilityLabel={pinLabel}
+          tintColor={pin.isPinned ? pinnedTint : undefined}
+          disabled={pin.isDisabled}
+          onPress={pin.toggle}
+        >
+          {pinLabel}
         </Stack.Toolbar.Button>
         <Stack.Toolbar.Menu icon={STACK_MORE_ICON} accessibilityLabel={t('memo:detail.more')}>
           <Stack.Toolbar.MenuAction

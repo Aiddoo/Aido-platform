@@ -39,7 +39,11 @@ function toAudioPartPlaylist(playlist: AudioPlaylist): AudioPartPlaylist {
       return () => subscription.remove();
     },
     prepareForPlayback: () =>
-      setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }),
+      setAudioModeAsync(
+        process.env.EXPO_OS === 'android'
+          ? { interruptionMode: 'doNotMix' }
+          : { playsInSilentMode: true, allowsRecording: false },
+      ),
   };
 }
 

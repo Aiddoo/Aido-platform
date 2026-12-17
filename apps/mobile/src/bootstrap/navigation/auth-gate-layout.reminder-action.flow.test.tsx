@@ -150,7 +150,7 @@ async function setup({
     // NativeTabs는 Jest에서 그려지지 않아 같은 탭 라우터를 쓰는 JS Tabs로 대신한다
     '(app)/(tabs)/_layout': {
       default: () => (
-        <Tabs screenOptions={{ headerShown: false }}>
+        <Tabs backBehavior="initialRoute" screenOptions={{ headerShown: false }}>
           <Tabs.Screen name="(todos)" />
         </Tabs>
       ),

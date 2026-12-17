@@ -2,7 +2,6 @@ import type { EnumerableSyncStorage } from '@src/core/ports/sync-storage';
 import { QUERY_CACHE_MAX_AGE_MS } from '@src/shared/constants/query-persistence';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { logger } from '@src/shared/infra/logger/global-logger';
-import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import {
   defaultShouldDehydrateQuery,
   partialMatchKey,
@@ -11,7 +10,6 @@ import {
 } from '@tanstack/react-query';
 import type {
   PersistedClient,
-  Persister,
   PersistQueryClientOptions,
 } from '@tanstack/react-query-persist-client';
 import { noop, throttle, uniq } from 'es-toolkit';
@@ -26,14 +24,17 @@ const QUERY_CACHE_OWNER_KEY = 'aido.query-cache.owner';
 /** 영속 쿼리의 키나 클라이언트 모델의 모양이 바뀌면 올려 이전 캐시를 버린다 */
 const QUERY_CACHE_SCHEMA_VERSION = 7;
 
-/** 영속하지 않는 조회의 이벤트(3초 폴링)에도 영속 조회 전체를 다시 쓴다. 기본 1초면 폴링 1분에 40번, 5초면 12번이다 */
+// 영속하지 않는 조회도 저장을 유발해 3초 폴링 중에는 분당 12번으로 묶는다.
 const QUERY_CACHE_PERSIST_THROTTLE_MS = 5 * SECOND_MS;
 
 /** persister가 쓰는 저장소. 캐시는 주인(사용자 id)별 키에 두고, 주인이 없으면 읽지도 쓰지도 않는다 */
 export interface QueryCacheStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
-  removeItem(key: string): void;
+  scheduleSave(client: PersistedClient): void;
+  flush(): void;
+  cancel(): void;
+  removeClient(): void;
   /** 로그인한 사용자를 캐시 주인으로 정한다. 주인이 바뀌면 이전 주인의 캐시를 지운다 */
   setOwner(userId: string): void;
   /** 캐시와 주인을 모두 지운다. 로그아웃·세션 만료 때 부른다 */
@@ -47,7 +48,10 @@ type QueryCacheInstance = Pick<EnumerableSyncStorage, 'get' | 'set' | 'remove' |
 export const disabledQueryCacheStorage: QueryCacheStorage = {
   getItem: () => null,
   setItem: noop,
-  removeItem: noop,
+  scheduleSave: noop,
+  flush: noop,
+  cancel: noop,
+  removeClient: noop,
   setOwner: noop,
   clear: noop,
 };
@@ -58,19 +62,46 @@ export function createQueryCacheStorage(storage: QueryCacheInstance): QueryCache
     return ownerId == null ? null : `${key}:${encodeURIComponent(ownerId)}`;
   };
 
+  const setItem = (key: string, value: string) => {
+    const owned = ownedKey(key);
+    if (owned != null) {
+      storage.set(owned, value);
+    }
+  };
+
+  // 직렬화와 동기 쓰기를 한 번에 끝내야 그 사이에 캐시 주인이 바뀌지 않는다.
+  const scheduleSave = throttle(
+    (client: PersistedClient) => {
+      try {
+        setItem(QUERY_CACHE_STORAGE_KEY, JSON.stringify(client));
+      } catch {
+        // 기기 저장에 실패해도 메모리 캐시는 유효하고 다음 조회 때 다시 쓴다.
+      }
+    },
+    QUERY_CACHE_PERSIST_THROTTLE_MS,
+    { edges: ['trailing'] },
+  );
+
+  const clear = () => {
+    scheduleSave.cancel();
+    storage.clear();
+  };
+
   return {
     getItem: (key) => {
       const owned = ownedKey(key);
       return owned == null ? null : (storage.get(owned) ?? null);
     },
-    setItem: (key, value) => {
-      const owned = ownedKey(key);
-      if (owned != null) {
-        storage.set(owned, value);
-      }
+    setItem,
+    scheduleSave,
+    flush: () => {
+      scheduleSave.flush();
+      scheduleSave.cancel();
     },
-    removeItem: (key) => {
-      const owned = ownedKey(key);
+    cancel: scheduleSave.cancel,
+    removeClient: () => {
+      scheduleSave.cancel();
+      const owned = ownedKey(QUERY_CACHE_STORAGE_KEY);
       if (owned != null) {
         storage.remove(owned);
       }
@@ -80,10 +111,10 @@ export function createQueryCacheStorage(storage: QueryCacheInstance): QueryCache
         return;
       }
       // 키 하나만 지우면 이전 주인의 다른 키가 파일에 남는다
-      storage.clear();
+      clear();
       storage.set(QUERY_CACHE_OWNER_KEY, userId);
     },
-    clear: () => storage.clear(),
+    clear,
   };
 }
 
@@ -156,18 +187,10 @@ export function createQueryCacheBuster({
   return `${QUERY_CACHE_SCHEMA_VERSION}:${appVersion}:${language}`;
 }
 
-/** 저장을 미루되 앱이 뒤로 갈 때 바로 쓸 수 있게 한다. 라이브러리 throttle에는 미룬 저장을 당겨 쓰는 길이 없다 */
-function throttlePersister(persister: Persister): { persister: Persister; flush: () => void } {
-  const persistClient = throttle((client: PersistedClient) => {
-    // 저장 실패는 캐시를 한 번 못 남길 뿐이고 다음 캐시 이벤트가 다시 쓴다
-    Promise.resolve(persister.persistClient(client)).catch(noop);
-  }, QUERY_CACHE_PERSIST_THROTTLE_MS);
-  return { persister: { ...persister, persistClient }, flush: () => persistClient.flush() };
-}
-
 interface QueryPersistOptions extends Omit<PersistQueryClientOptions, 'queryClient'> {
   /** 미뤄 둔 저장을 바로 쓴다. 앱이 뒤로 갈 때 부른다 */
   flush: () => void;
+  cancel: () => void;
 }
 
 export function createQueryPersistOptions({
@@ -179,18 +202,17 @@ export function createQueryPersistOptions({
   buster: string;
   schemas: readonly PersistedQuerySchema[];
 }): QueryPersistOptions {
-  const { persister, flush } = throttlePersister(
-    createAsyncStoragePersister({
-      storage,
-      key: QUERY_CACHE_STORAGE_KEY,
-      deserialize: (text) => keepValidPersistedQueries(JSON.parse(text), schemas),
-      // 미루기는 throttlePersister가 한다
-      throttleTime: 0,
-    }),
-  );
   return {
-    persister,
-    flush,
+    persister: {
+      persistClient: storage.scheduleSave,
+      restoreClient: () => {
+        const text = storage.getItem(QUERY_CACHE_STORAGE_KEY);
+        return text == null ? undefined : keepValidPersistedQueries(JSON.parse(text), schemas);
+      },
+      removeClient: storage.removeClient,
+    },
+    flush: storage.flush,
+    cancel: storage.cancel,
     maxAge: QUERY_CACHE_MAX_AGE_MS,
     buster,
     dehydrateOptions: {

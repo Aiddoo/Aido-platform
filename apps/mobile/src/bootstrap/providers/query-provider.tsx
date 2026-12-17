@@ -60,11 +60,15 @@ export function QueryProvider({
     if (persistOptions == null) {
       return;
     }
-    return appLifecycle.subscribe((state) => {
+    const unsubscribe = appLifecycle.subscribe((state) => {
       if (state === 'background') {
         persistOptions.flush();
       }
     });
+    return () => {
+      unsubscribe();
+      persistOptions.cancel();
+    };
   }, [appLifecycle, persistOptions]);
 
   // 서버가 Accept-Language로 만든 값(날씨·알림·AI 결과)은 키에 언어가 없어, 언어가 바뀌면 한 번 모두 다시 받는다

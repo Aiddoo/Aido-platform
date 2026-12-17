@@ -1,4 +1,5 @@
 import '@src/shared/i18n/init';
+import { layoutSheetRoute } from '@src/testing/layout';
 import { startDismissingTopSheet } from '@src/testing/mocks/react-native-true-sheet-reanimated';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
@@ -14,21 +15,6 @@ import { BottomSheet } from './bottom-sheet';
 import { SheetRouteScreen } from './sheet-route-screen';
 import { useSheetRoute } from './use-sheet-route';
 
-type HostNode = ReturnType<typeof screen.getByTestId>;
-
-function findLayoutHost(node: HostNode): HostNode | null {
-  if ('onLayout' in node.props) {
-    return node;
-  }
-  for (const child of node.children) {
-    const found = typeof child === 'string' ? null : findLayoutHost(child);
-    if (found != null) {
-      return found;
-    }
-  }
-  return null;
-}
-
 /** 시트 route 모달처럼 그린다. 모달은 크기를 받은 뒤 내용을 그린다 */
 async function renderSheetRoute(route: ReactElement) {
   await renderScreen(
@@ -36,12 +22,7 @@ async function renderSheetRoute(route: ReactElement) {
       <SheetRouteScreen>{route}</SheetRouteScreen>
     </View>,
   );
-  const layoutHost = findLayoutHost(screen.getByTestId('sheet-route'));
-  if (layoutHost != null) {
-    await fireEvent(layoutHost, 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
-    });
-  }
+  await layoutSheetRoute(screen.getByTestId('sheet-route'));
 }
 
 /** 시트 route의 시트. 안에서 토스트를 띄우고 폼 피커 같은 overlay 시트를 연다 */

@@ -14,10 +14,6 @@ function LayoutProbe({ onRender }: { onRender: (size: LayoutSize | null) => void
   return <Box testID="probe" onLayout={handleLayout} />;
 }
 
-function layoutEvent(width: number, height: number) {
-  return { nativeEvent: { layout: { x: 0, y: 0, width, height } } };
-}
-
 describe('useLayoutSize', () => {
   it('재기 전에는 null이라 0 크기와 구별된다', async () => {
     // Given
@@ -25,7 +21,7 @@ describe('useLayoutSize', () => {
     await render(<LayoutProbe onRender={(size) => renders.push(size)} />);
 
     // When
-    await fireEvent(screen.getByTestId('probe'), 'layout', layoutEvent(0, 0));
+    await fireEvent.layout(screen.getByTestId('probe'), { width: 0, height: 0 });
 
     // Then
     expect(renders[0]).toBeNull();
@@ -36,11 +32,11 @@ describe('useLayoutSize', () => {
     // Given
     const renders: (LayoutSize | null)[] = [];
     await render(<LayoutProbe onRender={(size) => renders.push(size)} />);
-    await fireEvent(screen.getByTestId('probe'), 'layout', layoutEvent(320, 48));
+    await fireEvent.layout(screen.getByTestId('probe'), { width: 320, height: 48 });
     const measured = renders.at(-1);
 
     // When
-    await fireEvent(screen.getByTestId('probe'), 'layout', layoutEvent(320, 48));
+    await fireEvent.layout(screen.getByTestId('probe'), { width: 320, height: 48 });
 
     // Then
     expect(measured).toEqual({ width: 320, height: 48 });

@@ -2,7 +2,7 @@ const fs = require('node:fs/promises');
 const { IOSConfig, withDangerousMod } = require('expo/config-plugins');
 
 /**
- * RNFirebase 26.4's plugin does not recognize Expo SDK 58's scene-based AppDelegate.
+ * RNFirebase 26.4's plugin does not recognize Expo's scene-based AppDelegate.
  * Configure the default native Firebase app before constructing the React Native factory.
  * Fail prebuild if the template changes instead of silently shipping without Firebase.
  */
@@ -42,7 +42,7 @@ const withFirebaseInitialization = (config) =>
     async (config) => {
       const delegate = IOSConfig.Paths.getAppDelegate(config.modRequest.projectRoot);
       if (delegate.language !== 'swift') {
-        throw new Error('[withFirebaseInitialization] Expected Expo SDK 58 Swift AppDelegate.');
+        throw new Error('[withFirebaseInitialization] Expected Expo Swift AppDelegate.');
       }
       await fs.writeFile(delegate.path, configureFirebaseAppDelegate(delegate.contents));
       return config;

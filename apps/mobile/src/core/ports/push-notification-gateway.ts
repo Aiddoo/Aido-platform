@@ -49,8 +49,9 @@ export interface PushNotificationGateway {
   getLastResponse(): PushNotificationResponse | null;
   /** 처리한 마지막 응답을 지운다. 지원하지 않는 환경에서는 throw할 수 있다 */
   clearLastResponse(): void;
-  /** 알림 버튼을 등록한다. 여러 번 불러도 앞 등록이 끝난 뒤 차례로 등록한다 */
-  setCategory(category: PushNotificationCategory): Promise<void>;
+  /** 지원하는 알림 버튼 목록 전체를 한 번에 교체한다 */
+  setCategories(categories: readonly PushNotificationCategory[]): Promise<void>;
+  /** iOS 아이콘의 안 읽은 수를 맞춘다. Android는 알림 센터의 활성 알림을 따른다 */
   setBadgeCount(count: number): Promise<void>;
   /** OS 알림 센터에 도착해 남은 알림을 모두 지운다. 배지는 안 읽은 수를 따르므로 건드리지 않는다 */
   dismissDelivered(): Promise<void>;

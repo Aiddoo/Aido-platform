@@ -1,16 +1,11 @@
 # 홈 화면 위젯
 
-iOS는 Expo SDK 58의 `expo-widgets`(`createWidget` + props + `updateTimeline`), Android는 `react-native-android-widget`의 공식 Expo config plugin과 HeadlessJS API를 쓴다. 앱에서 Kotlin·Swift source나 dependency patch를 만들지 않는다. 두 플랫폼은 `WidgetSnapshot` v2(오늘·내일 day), mapper, Policy, `WidgetSyncService`, `WidgetBridge`를 공유한다. 코드는 `src/features/device/widget/`에 있다.
+iOS는 `expo-widgets`(`createWidget` + props + `updateTimeline`), Android는 `react-native-android-widget`의 공식 Expo config plugin과 HeadlessJS API를 쓴다. 앱에서 Kotlin·Swift source나 dependency patch를 만들지 않는다. 두 플랫폼은 `WidgetSnapshot` v2(오늘·내일 day), mapper, Policy, `WidgetSyncService`, `WidgetBridge`를 공유한다. 코드는 `src/features/device/widget/`에 있다.
 
 ## 플랫폼 선택
 
 - **iOS**는 Expo 권장 방식이다. 위젯 렌더러는 공식 SwiftUI primitive로 그리고, 앱이 만든 props를 `updateTimeline`(지금: 오늘 → 다음 자정: 내일 → 그다음 자정: stale)에 넣는다. 위젯은 네트워크·인증 저장소에 접근하지 않는다.
-- **Android는 `expo-widgets`로 옮기지 않는다**(SDK 58 기준).
-  - timeline이 없어 주기 갱신과 자정 전환 예약이 없다.
-  - 위젯을 탭해 앱을 여는 방법을 찾지 못했다.
-  - AppWidget provider class 이름이 바뀌면 사용자가 홈 화면에 둔 위젯이 사라진다. 기존 이름을 유지해야 한다.
-  - 쓸 수 있는 부품이 제한적이라 지금 카드 구성을 그리기 어렵다.
-- 그래서 기존 provider 이름을 유지하는 `react-native-android-widget`을 쓰고 `app.config.ts`의 `expo-widgets`에 `enableAndroid: false`를 명시한다.
+- **Android**는 `react-native-android-widget`의 기존 AppWidget provider를 유지한다. 클래스 이름이 바뀌면 사용자가 홈 화면에 둔 위젯이 사라지므로 `app.config.ts`의 `expo-widgets`에 `enableAndroid: false`를 명시한다.
 - iOS Info.plist에 `AppGroupIdentifier`를 더하지 않는다. MMKV 기본 저장소가 옮겨져 기존 데이터를 잃는다.
 
 ## 구조
@@ -127,4 +122,4 @@ pnpm lint && pnpm format:check && pnpm typecheck
 
 ## 공식 근거
 
-[Expo 플랫폼 파일](https://docs.expo.dev/router/advanced/platform-specific-modules/) · [Expo Widgets](https://docs.expo.dev/versions/v58.0.0/sdk/widgets/) · [Expo Linking](https://docs.expo.dev/versions/v58.0.0/sdk/linking/) · [Android widget Expo 등록](https://saleksovski.github.io/react-native-android-widget/docs/tutorial/register-widget-expo) · [custom click 처리](https://saleksovski.github.io/react-native-android-widget/docs/handling-clicks) · [렌더 제한](https://saleksovski.github.io/react-native-android-widget/docs/limitations) · [Android background Activity launch](https://developer.android.com/guide/components/activities/secure-bal)
+[Expo 플랫폼 파일](https://docs.expo.dev/router/advanced/platform-specific-modules/) · [Expo Widgets](https://docs.expo.dev/versions/v59.0.0/sdk/widgets/) · [Expo Linking](https://docs.expo.dev/versions/v59.0.0/sdk/linking/) · [Android widget Expo 등록](https://saleksovski.github.io/react-native-android-widget/docs/tutorial/register-widget-expo) · [custom click 처리](https://saleksovski.github.io/react-native-android-widget/docs/handling-clicks) · [렌더 제한](https://saleksovski.github.io/react-native-android-widget/docs/limitations) · [Android background Activity launch](https://developer.android.com/guide/components/activities/secure-bal)
