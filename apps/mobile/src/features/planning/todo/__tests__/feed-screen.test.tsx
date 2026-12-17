@@ -1,7 +1,7 @@
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
 import { fail, ok } from '@src/core/errors/result';
-import { RELEASE_1_17_0 } from '@src/features/app-config/whats-new/constants/releases.constants';
+import { RELEASE_1_18_0 } from '@src/features/app-config/whats-new/constants/releases.constants';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { createCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
 import type { CoachmarkKind } from '@src/features/device/coachmark/domains/coachmark.model';
@@ -81,7 +81,7 @@ const ME_ID = createCurrentUserDto().userId;
 const BEYOND_REPEAT_HORIZON = createDateKey('2027-06-02');
 const CAMPAIGN_CONFIG = {
   enabled: true,
-  campaignId: RELEASE_1_17_0.campaignId,
+  campaignId: RELEASE_1_18_0.campaignId,
   minAppVersion: '1.15.0',
   launchedAt: '2026-11-01T00:00:00.000Z',
   autoOpen: true,
@@ -1219,7 +1219,7 @@ describe('FeedScreen', () => {
       await waitFor(() =>
         expect(router.push).toHaveBeenCalledWith({
           pathname: '/whats-new',
-          params: { releaseId: RELEASE_1_17_0.id, source: 'auto' },
+          params: { releaseId: RELEASE_1_18_0.id, source: 'auto' },
         }),
       );
       expect(await screen.findByText('새로운 기능을 만나보세요')).toBeOnTheScreen();

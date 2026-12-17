@@ -16,12 +16,12 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import WhatsNewReleasesScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/whats-new/releases';
-import { RELEASE_1_15_0, RELEASE_1_16_0, RELEASE_1_17_0 } from '../constants/releases.constants';
+import { RELEASE_1_15_0, RELEASE_1_17_0, RELEASE_1_18_0 } from '../constants/releases.constants';
 
 const ACCOUNT_ID = 'user-1';
 const CAMPAIGN_CONFIG = {
   enabled: true,
-  campaignId: RELEASE_1_17_0.campaignId,
+  campaignId: RELEASE_1_18_0.campaignId,
   minAppVersion: '1.15.0',
   launchedAt: '2026-11-10T00:00:00.000Z',
   autoOpen: true,
@@ -45,7 +45,7 @@ async function renderReleases({ hasSeenCampaign = false } = {}) {
   });
   if (hasSeenCampaign) {
     di.whatsNewRepository.claimSeen(
-      { userId: ACCOUNT_ID, campaignId: RELEASE_1_17_0.campaignId },
+      { userId: ACCOUNT_ID, campaignId: RELEASE_1_18_0.campaignId },
       toInstant('2026-11-24T00:00:00.000Z'),
     );
   }
@@ -64,12 +64,12 @@ describe('WhatsNewReleasesScreen', () => {
     await renderReleases();
 
     // When
-    await fireEvent.press(screen.getByTestId(`whats-new-release-${RELEASE_1_16_0.id}`));
+    await fireEvent.press(screen.getByTestId(`whats-new-release-${RELEASE_1_17_0.id}`));
 
     // Then
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/whats-new',
-      params: { releaseId: RELEASE_1_16_0.id, source: 'mypage' },
+      params: { releaseId: RELEASE_1_17_0.id, source: 'mypage' },
     });
   });
 
@@ -94,7 +94,7 @@ describe('WhatsNewReleasesScreen', () => {
     // Then
     await waitFor(() => expect(jsonFetcher.get).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByLabelText(/캘린더 일정, 아이두로 쉽게 옮겨보세요.*아직 보지 않음$/),
+      await screen.findByLabelText(/중요한 일은 눈에 띄게, 알림은 원하는 때에.*아직 보지 않음$/),
     ).toBeOnTheScreen();
     expect(screen.getAllByText('새 기능')).toHaveLength(1);
   });

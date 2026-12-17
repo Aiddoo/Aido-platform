@@ -125,7 +125,7 @@ describe('TodoCreateSheetScreen', () => {
     await openPicker('오늘');
     await press('내일');
     await openPicker('종일');
-    await press('시간 선택');
+    await press('시간 지정');
     await press('확인');
     await save();
 
@@ -138,6 +138,30 @@ describe('TodoCreateSheetScreen', () => {
       isAllDay: false,
     });
     expect(pushNotification.requestPermission).toHaveBeenCalledTimes(1);
+  });
+
+  it('알림 칩에서 한 건을 지워도 할 일 시각은 유지하고 남은 알림만 전송한다', async () => {
+    // Given
+    const { httpClient } = await renderCreateRoute();
+    await typeTitle('간식 준비');
+    await openPicker('종일');
+    await press('시간 지정');
+    await press('확인');
+
+    // When
+    await openPicker('알림 2개');
+    await userEvent.press(await screen.findByLabelText(/8:00.*알림 삭제$/));
+    await press('확인');
+    expect(await screen.findByText('알림 1개')).toBeOnTheScreen();
+    await save();
+
+    // Then
+    await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+    expect(httpClient.post.mock.calls[0]?.[1]).toMatchObject({
+      scheduledTime: '09:00',
+      isAllDay: false,
+      reminderMinutes: [10],
+    });
   });
 
   it('반복을 매일 계속으로 고르면 반복 규칙을 실어 보낸다', async () => {

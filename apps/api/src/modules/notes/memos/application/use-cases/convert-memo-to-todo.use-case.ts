@@ -25,7 +25,15 @@ export interface ConvertMemoToTodoCommand {
   readonly timezone: string | undefined;
   readonly todo: Pick<
     CreateTodoData,
-    "categoryId" | "startDate" | "endDate" | "scheduledTime" | "isAllDay" | "visibility" | "items"
+    | "categoryId"
+    | "startDate"
+    | "endDate"
+    | "scheduledTime"
+    | "isAllDay"
+    | "priority"
+    | "reminderMinutes"
+    | "visibility"
+    | "items"
   >;
 }
 

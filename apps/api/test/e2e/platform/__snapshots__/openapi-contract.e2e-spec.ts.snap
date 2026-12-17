@@ -2631,6 +2631,31 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "maxItems": 20,
           "type": "array",
         },
+        "priority": {
+          "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+          "enum": [
+            "NONE",
+            "HIGH",
+            "MEDIUM",
+            "LOW",
+          ],
+          "type": "string",
+        },
+        "reminderMinutes": {
+          "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+          "example": [
+            30,
+            5,
+          ],
+          "items": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer",
+          },
+          "maxItems": 2,
+          "nullable": true,
+          "type": "array",
+        },
         "scheduledTime": {
           "description": "예정 시간 (HH:mm, 24시간 형식, 선택)",
           "pattern": "^\\d{2}:\\d{2}$",
@@ -3324,6 +3349,16 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "maxItems": 20,
                 "type": "array",
               },
+              "priority": {
+                "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+                "enum": [
+                  "NONE",
+                  "HIGH",
+                  "MEDIUM",
+                  "LOW",
+                ],
+                "type": "string",
+              },
               "recurrence": {
                 "description": "반복 설정 (비반복 일정은 생략)",
                 "properties": {
@@ -3355,6 +3390,21 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "endDate",
                 ],
                 "type": "object",
+              },
+              "reminderMinutes": {
+                "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+                "example": [
+                  30,
+                  5,
+                ],
+                "items": {
+                  "maximum": 120,
+                  "minimum": 1,
+                  "type": "integer",
+                },
+                "maxItems": 2,
+                "nullable": true,
+                "type": "array",
               },
               "repeat": {
                 "description": "반복 규칙 (선택). 있으면 isRecurring·recurrence보다 우선한다",

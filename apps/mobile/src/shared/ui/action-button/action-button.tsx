@@ -10,7 +10,7 @@ import { getTouchTargetInset } from '../touch-target/touch-target';
 const ICON_SIZE = 16;
 const ICON_FONT_SCALE_RATIO = 0.3;
 
-/** 칩 높이(h-8). 가로는 글자 폭이라 44를 넘고 옆 칩과 겹치지 않게 위아래만 넓힌다 */
+/** 칩 최소 높이(min-h-8). 가로는 글자 폭이라 44를 넘고 옆 칩과 겹치지 않게 위아래만 넓힌다 */
 const CHIP_HEIGHT_PT = 32;
 const HIT_SLOP = {
   top: getTouchTargetInset(CHIP_HEIGHT_PT),
@@ -37,7 +37,7 @@ export function ActionButton({
       accessibilityLabel={label}
       hitSlop={hitSlop}
       className={cn(
-        'h-8 flex-row items-center gap-1.5 rounded-full border px-3',
+        'min-h-8 flex-row items-center gap-1.5 rounded-full border px-3 py-1',
         isActive ? 'border-main/30 bg-main/10' : 'border-gray-3',
         className,
       )}

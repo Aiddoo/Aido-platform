@@ -382,6 +382,8 @@ function TodoCreateForm({
                 isAllDay,
                 repeat,
                 visibility,
+                priority,
+                reminderMinutes,
                 categoryId,
               ]) => (
                 <TodoComposerChips
@@ -392,6 +394,8 @@ function TodoCreateForm({
                     isAllDay,
                     repeat,
                     visibility,
+                    priority,
+                    reminderMinutes,
                     categoryId,
                   }}
                   onChange={(next) => setTodoComposerChipFields(form.setValue, next)}

@@ -6,6 +6,7 @@ import { reorderPositionSchema } from "../../todo-category/v1/todo-category.comm
 import {
   dayOfWeekSchema,
   todoRepeatSchema,
+  todoPreferenceFields,
   todoVisibilitySchema,
 } from "../../todo/v1/todo.common.js";
 
@@ -85,6 +86,7 @@ export const convertMemoToTodoSchema = z.object({
     .optional()
     .meta({ description: "예정 시간 (HH:mm, 24시간 형식, 선택)" }),
   isAllDay: z.boolean().default(true).meta({ description: "종일 여부 (기본값: true)" }),
+  ...todoPreferenceFields,
   visibility: todoVisibilitySchema
     .default("PUBLIC")
     .meta({ description: "공개 범위 (PUBLIC/PRIVATE, 기본값: PUBLIC)" }),
@@ -132,6 +134,7 @@ const convertMemoSingleTodoSchema = z.object({
     .optional()
     .meta({ description: "예정 시간 (HH:mm, 24시간 형식, 선택)" }),
   isAllDay: z.boolean().default(true).meta({ description: "종일 여부 (기본값: true)" }),
+  ...todoPreferenceFields,
   visibility: todoVisibilitySchema
     .default("PUBLIC")
     .meta({ description: "공개 범위 (PUBLIC/PRIVATE, 기본값: PUBLIC)" }),

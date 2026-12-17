@@ -88,7 +88,7 @@ describe('TodoActionsSheetRoute', () => {
     // When
     await fireEvent.press(screen.getByText('내일 하기'));
     await fireEvent.press(screen.getByTestId('todo-action-delete'));
-    await fireEvent.press(screen.getByText('시간 변경'));
+    await fireEvent.press(screen.getByText('시간 및 알림'));
 
     // Then
     expect(httpClient.patch).toHaveBeenCalledTimes(1);
@@ -140,7 +140,7 @@ describe('TodoActionsSheetRoute', () => {
   it.each([
     ['수정하기', '/todo/[todoId]/edit'],
     ['날짜 변경', '/todo/[todoId]/date'],
-    ['시간 변경', '/todo/[todoId]/time'],
+    ['시간 및 알림', '/todo/[todoId]/time'],
     ['카테고리 변경', '/todo/[todoId]/category'],
   ])('%s를 누르면 같은 할 일·날짜의 시트(%s)로 바꾼다', async (label, pathname) => {
     // Given

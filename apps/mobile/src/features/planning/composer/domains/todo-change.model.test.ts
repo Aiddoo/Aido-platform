@@ -14,6 +14,18 @@ const SAVED = createTodoFormValues({
 });
 
 describe('createTodoChange', () => {
+  it('구버전 초안을 편집할 때 초기값은 생략하고 끄기와 복원은 구분한다', () => {
+    // Given
+    const disabled = { ...SAVED, reminderMinutes: [] };
+    // When
+    const initial = createTodoChange({ ...SAVED, priority: 'NONE', reminderMinutes: null }, SAVED);
+    const off = createTodoChange(disabled, SAVED);
+    const restored = createTodoChange({ ...disabled, reminderMinutes: null }, disabled);
+    // Then
+    expect(initial.fields).toEqual({});
+    expect(off.fields).toEqual({ reminderMinutes: [] });
+    expect(restored.fields).toEqual({ reminderMinutes: null });
+  });
   it.each([
     { name: '바뀐 게 없으면 보낼 것이 없다', edited: {}, expected: { fields: {} } },
     {

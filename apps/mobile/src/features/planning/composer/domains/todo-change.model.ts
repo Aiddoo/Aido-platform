@@ -4,6 +4,7 @@ import {
 } from '@src/features/planning/todo/domains/todo-repeat.model';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import { todoEditableFieldsSchema } from '@src/features/planning/todo/domains/todo.model';
+import { isEqual } from 'es-toolkit';
 import { z } from 'zod';
 
 // 수정 폼의 값. 저장된 할 일의 값과 고친 값을 같은 모양으로 비교한다
@@ -34,6 +35,12 @@ export function createTodoChange(edited: TodoEditValues, saved: TodoEditValues):
       ...(TodoSchedulePolicy.hasTimeChanged(edited, saved) && {
         scheduledTime: TodoSchedulePolicy.findScheduledTime(edited),
         isAllDay: edited.isAllDay,
+      }),
+      ...((edited.priority ?? 'NONE') !== (saved.priority ?? 'NONE') && {
+        priority: edited.priority ?? 'NONE',
+      }),
+      ...(!isEqual(edited.reminderMinutes ?? null, saved.reminderMinutes ?? null) && {
+        reminderMinutes: edited.reminderMinutes ?? null,
       }),
       ...(edited.visibility !== saved.visibility && { visibility: edited.visibility }),
     },

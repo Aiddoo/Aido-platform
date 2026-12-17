@@ -1,6 +1,7 @@
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { RouteBottomSheet } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
+import { isEqual } from 'es-toolkit';
 import type { ComponentProps } from 'react';
 
 import type { TodoUpdateScope } from '../domains/todo-repeat.model';
@@ -22,7 +23,12 @@ interface TodoTimeBottomSheetProps extends Omit<
 
 export function TodoTimeBottomSheet({ onTimeScheduled, ...props }: TodoTimeBottomSheetProps) {
   return (
-    <RouteBottomSheet {...props} fallbackHref="/feed" loading={<TodoTimeBottomSheet.Loading />}>
+    <RouteBottomSheet
+      {...props}
+      hasFixedHeader
+      fallbackHref="/feed"
+      loading={<TodoTimeBottomSheet.Loading />}
+    >
       {(sheet) => (
         <TodoTimeBottomSheet.TimeForm
           onClose={() => sheet.close()}
@@ -55,11 +61,23 @@ TodoTimeBottomSheet.TimeForm = function TimeForm({
   return (
     <TodoScopeStep step={scopeSelector}>
       <TodoTimePicker
-        value={{ scheduledTime: localTime, isAllDay: todo.isAllDay }}
+        isRecurring={TodoPolicy.hasRepeatRule(todo)}
+        value={{
+          startDate: todo.startDate,
+          scheduledTime: localTime,
+          isAllDay: todo.isAllDay,
+          reminderMinutes: todo.reminderMinutes,
+        }}
         onCancel={onClose}
         isConfirmDisabled={updateSchedule.isPending}
-        onChange={async ({ scheduledTime, isAllDay }) => {
-          if (!TodoPolicy.hasTimeChanged(todo, { isAllDay, scheduledTime }, timezone)) {
+        onChange={async ({ scheduledTime, isAllDay, reminderMinutes }) => {
+          const remindersChanged = !isEqual(todo.reminderMinutes ?? null, reminderMinutes ?? null);
+          const timeChanged = TodoPolicy.hasTimeChanged(
+            todo,
+            { isAllDay, scheduledTime },
+            timezone,
+          );
+          if (!remindersChanged && !timeChanged) {
             onClose();
 
             return;
@@ -73,15 +91,18 @@ TodoTimeBottomSheet.TimeForm = function TimeForm({
                 input: {
                   startDate: todo.startDate,
                   endDate: todo.endDate,
-                  scheduledTime: findScheduledTime(isAllDay, scheduledTime),
-                  isAllDay,
+                  ...((timeChanged || scope !== 'THIS_AND_FOLLOWING') && {
+                    scheduledTime: findScheduledTime(isAllDay, scheduledTime),
+                    isAllDay,
+                  }),
+                  ...(remindersChanged && { reminderMinutes }),
                 },
               },
               // 실패하면 시트를 남겨 고른 시간으로 다시 저장할 수 있게 한다
               {
                 onSuccess: () => {
                   onClose();
-                  if (!isAllDay) {
+                  if (!isAllDay && reminderMinutes?.length !== 0) {
                     onTimeScheduled?.();
                   }
                 },

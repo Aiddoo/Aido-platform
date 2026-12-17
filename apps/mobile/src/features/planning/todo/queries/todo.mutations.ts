@@ -428,6 +428,8 @@ export function useCreateTodoMutationOptions() {
         localTime: TodoSchedulePolicy.findScheduledTime(values),
         scheduledAt: null,
         isAllDay: values.isAllDay,
+        priority: values.priority,
+        reminderMinutes: values.reminderMinutes,
         visibility: values.visibility,
         recurrenceGroupId: null,
         repeat: null,

@@ -43,6 +43,8 @@ export function toTodo(dto: TodoDto): Todo {
     localTime: dto.scheduledLocalTime ?? null,
     scheduledAt: toNullableInstant(dto.scheduledTime),
     isAllDay: dto.isAllDay,
+    priority: dto.priority,
+    reminderMinutes: dto.reminderMinutes,
     visibility: dto.visibility,
     recurrenceGroupId: dto.recurrenceGroupId,
     // 친구 할 일에는 키가 없다
@@ -157,6 +159,8 @@ export function toCreateTodoRequest(values: TodoFormValues): CreateTodoInput {
     ...(values.endDate != null && { endDate: values.endDate }),
     ...(scheduledTime != null && { scheduledTime }),
     isAllDay: values.isAllDay,
+    priority: values.priority,
+    reminderMinutes: values.reminderMinutes,
     visibility: values.visibility,
     ...(values.repeat != null && { repeat: toRepeatDto(values.repeat) }),
   };
@@ -171,6 +175,8 @@ export function toTodoFormValues(todo: Todo, timezone: string): TodoFormValues {
     endDate: todo.endDate,
     scheduledTime: TodoPolicy.findLocalTime(todo, timezone),
     isAllDay: todo.isAllDay,
+    priority: todo.priority,
+    reminderMinutes: todo.reminderMinutes,
     visibility: todo.visibility,
     repeat: todo.repeat,
   };

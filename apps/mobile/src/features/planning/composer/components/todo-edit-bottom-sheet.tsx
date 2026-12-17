@@ -239,6 +239,8 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
             isAllDay,
             repeat,
             visibility,
+            priority,
+            reminderMinutes,
             categoryId,
           ]) => (
             <TodoComposerChips
@@ -249,6 +251,8 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
                 isAllDay,
                 repeat,
                 visibility,
+                priority,
+                reminderMinutes,
                 categoryId,
               }}
               onChange={(next) => setTodoComposerChipFields(form.setValue, next)}

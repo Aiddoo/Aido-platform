@@ -17,8 +17,14 @@ export function toTodoSeries(dto: TodoSeriesResponse): TodoSeries {
 export function toFollowingScheduleRequest({
   scheduledTime,
   isAllDay,
+  reminderMinutes,
 }: TodoScheduleChange): UpdateTodoInput {
-  return { scheduledTime, isAllDay, scope: 'THIS_AND_FOLLOWING' } satisfies UpdateTodoInput;
+  return {
+    scheduledTime,
+    isAllDay,
+    reminderMinutes,
+    scope: 'THIS_AND_FOLLOWING',
+  } satisfies UpdateTodoInput;
 }
 
 /** `/category`는 범위를 받지 않는다. 이후 회차까지 옮길 때는 PATCH로 보낸다 */
