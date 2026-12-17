@@ -95,6 +95,8 @@ export class TodoController {
 - \`endDate\`: 종료 날짜 (YYYY-MM-DD)
 - \`scheduledTime\`: 예정 시간 (HH:mm, 24시간 형식). 어디서든 그 시각입니다. 순간은 \`X-Timezone\`(없으면 저장된 사용자 시간대)으로 만듭니다.
 - \`isAllDay\`: 종일 여부 (기본값: true)
+- \`priority\`: 개인 우선순위 (NONE/HIGH/MEDIUM/LOW)
+- \`reminderMinutes\`: 시작 전 분 단위 알림 (1~120, 최대 2개). null은 기본, []는 끄기
 - \`visibility\`: 공개 범위 (PUBLIC/PRIVATE, 기본값: PUBLIC)
 - \`items\`: 하위 항목 배열 (선택, 최대 ${TODO_ITEM_LIMITS.MAX_PER_TODO}개). 투두와 함께 체크리스트를 일괄 생성합니다.
 - \`repeat\`: 반복 규칙 (선택). 있으면 \`endDate\`는 비워야 하고, 앞으로 ${TODO_SERIES_LIMITS.VISIBLE_AHEAD_DAYS}일 치 회차를 만듭니다. 응답의 \`todo\`는 첫 회차, \`series\`는 규칙입니다. 체크리스트는 회차마다 복사합니다.
@@ -149,6 +151,8 @@ export class TodoController {
       scheduledTime: dto.scheduledTime,
       timezone,
       isAllDay: dto.isAllDay,
+      priority: dto.priority,
+      reminderMinutes: dto.reminderMinutes,
       visibility: dto.visibility,
       items: dto.items,
       repeat: dto.repeat,
@@ -215,6 +219,8 @@ export class TodoController {
         scheduledTime: dto.scheduledTime,
         timezone,
         isAllDay: dto.isAllDay,
+        priority: dto.priority,
+        reminderMinutes: dto.reminderMinutes,
         visibility: dto.visibility,
         repeat: {
           frequency: "WEEKLY",
@@ -252,7 +258,7 @@ export class TodoController {
     operationId: "updateTodo",
     description: `할 일의 정보를 부분 수정합니다.
 
-**수정 가능 필드**: title, categoryId, startDate, endDate, scheduledTime, isAllDay, visibility, completed
+**수정 가능 필드**: title, categoryId, startDate, endDate, scheduledTime, isAllDay, priority, reminderMinutes, visibility, completed
 
 **반복 할 일**
 - \`scope\`: 생략하거나 \`THIS_ONLY\`면 이 회차만 고칩니다. 옮겨도 원래 회차 날짜는 그대로라 다시 만들어지지 않습니다.
@@ -299,6 +305,8 @@ export class TodoController {
           .exhaustive(),
         scheduledTime: dto.scheduledTime,
         isAllDay: dto.isAllDay,
+        priority: dto.priority,
+        reminderMinutes: dto.reminderMinutes,
         visibility: dto.visibility,
         completed: dto.completed,
       },

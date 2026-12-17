@@ -47,6 +47,8 @@ export function toFriendTodoReadModel(row: TodoWithCategory): FriendTodoReadMode
 export function toTodoReadModel(row: TodoWithSeries): TodoReadModel {
   return {
     ...toFriendTodoReadModel(row),
+    priority: row.priority,
+    reminderMinutes: row.reminderMinutes,
     repeat: row.series == null ? null : toRepeatRule(row.series).toSpec(),
     occurrenceDate: row.occurrenceDate?.toString() ?? null,
   };

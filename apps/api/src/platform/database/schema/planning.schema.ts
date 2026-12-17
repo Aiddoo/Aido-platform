@@ -31,6 +31,7 @@ import {
   todoImportStatus,
   todoImportTimeMode,
   todoRepeatFrequency,
+  todoPriority,
   todoVisibility,
 } from "./enums.schema.js";
 import { user } from "./identity.schema.js";
@@ -62,6 +63,8 @@ export const todo = pgTable(
     userId: text().notNull(),
     viewCount: integer().default(0).notNull(),
     visibility: todoVisibility().default("PUBLIC").notNull(),
+    priority: todoPriority().default("NONE").notNull(),
+    reminderMinutes: smallint().array(),
   },
   (table) => [
     foreignKey({
@@ -200,6 +203,8 @@ export const todoSeries = pgTable(
     updatedAt: instant().notNull(),
     userId: text().notNull(),
     visibility: todoVisibility().default("PUBLIC").notNull(),
+    priority: todoPriority().default("NONE").notNull(),
+    reminderMinutes: smallint().array(),
   },
   (table) => [
     foreignKey({

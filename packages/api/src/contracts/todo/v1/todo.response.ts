@@ -14,7 +14,7 @@ import {
 } from "../../../vocabulary/todo.constants.js";
 import { todoCategorySummarySchema } from "../../todo-category/v1/todo-category.response.js";
 import { todoSeriesResponseSchema } from "./todo-series.response.js";
-import { todoRepeatSchema, todoVisibilitySchema } from "./todo.common.js";
+import { todoPreferenceFields, todoRepeatSchema, todoVisibilitySchema } from "./todo.common.js";
 
 export const todoItemResponseSchema = z.object({
   id: z.int().meta({ description: "하위 항목 고유 ID" }),
@@ -88,6 +88,7 @@ export const todoSchema = z
         "사용자가 고른 벽시계 시각 (HH:mm). 어디서든 이 시각으로 보여 준다. 종일 일정은 null, 구버전 서버 응답에는 키가 없다",
     }),
     isAllDay: z.boolean().meta({ description: "종일 일정 여부" }),
+    ...todoPreferenceFields,
     visibility: todoVisibilitySchema.meta({
       description: "공개 범위 (PUBLIC | FRIENDS | PRIVATE)",
     }),
@@ -126,7 +127,7 @@ export const todoSchema = z
 export type Todo = z.infer<typeof todoSchema>;
 
 export const friendTodoSchema = todoSchema
-  .omit({ repeat: true, occurrenceDate: true })
+  .omit({ repeat: true, occurrenceDate: true, priority: true, reminderMinutes: true })
   .meta({ example: todoExample });
 
 export type FriendTodo = z.infer<typeof friendTodoSchema>;

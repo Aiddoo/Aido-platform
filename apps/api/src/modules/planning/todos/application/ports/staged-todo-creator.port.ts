@@ -1,4 +1,4 @@
-import type { TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type {
@@ -24,6 +24,8 @@ export interface CreateTodoData {
   /** 요청의 시간대. 없거나 잘못되면 저장된 사용자 시간대로 해석한다. */
   readonly timezone: string | undefined;
   readonly isAllDay?: boolean;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly visibility?: TodoVisibility;
   readonly items?: readonly { title: string }[];
   readonly repeat?: RepeatSpec | null;

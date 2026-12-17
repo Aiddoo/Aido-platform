@@ -87,6 +87,54 @@ describe("할 일 응답의 반복 정보 E2E", () => {
     return createTodoResponseSchema.parse(response.body.data);
   }
 
+  it("구버전 제목 변경은 개인 설정을 보존하고 알림 끄기와 기본값 복원을 구분한다", async () => {
+    // Given
+    const created = await post({
+      title: "약속",
+      categoryId,
+      startDate: dateAfter(1),
+      scheduledTime: "00:05",
+      isAllDay: false,
+      priority: "HIGH",
+      reminderMinutes: [5, 47],
+    }).expect(201);
+    const { todo } = createTodoResponseSchema.parse(created.body.data);
+    // When
+    const renamed = await patch(todo.id, { title: "약속 변경" }).expect(200);
+    const disabled = await patch(todo.id, { reminderMinutes: [] }).expect(200);
+    const restored = await patch(todo.id, { reminderMinutes: null, priority: "NONE" }).expect(200);
+    // Then
+    expect(releasedTodoSchema.parse(renamed.body.data.todo).title).toBe("약속 변경");
+    expect(renamed.body.data.todo).toMatchObject({ priority: "HIGH", reminderMinutes: [47, 5] });
+    expect(disabled.body.data.todo).toMatchObject({ priority: "HIGH", reminderMinutes: [] });
+    expect(restored.body.data.todo).toMatchObject({ priority: "NONE", reminderMinutes: null });
+  });
+
+  it("개별 회차의 우선순위를 보존하며 이후 알림만 변경한다", async () => {
+    // Given
+    const created = await post({
+      title: "매일",
+      categoryId,
+      startDate: dateAfter(1),
+      priority: "LOW",
+      reminderMinutes: [30],
+      scheduledTime: "15:00",
+      isAllDay: false,
+      repeat: { frequency: "DAILY", end: { type: "COUNT", count: 3 } },
+    }).expect(201);
+    const { todo } = createTodoResponseSchema.parse(created.body.data);
+    await patch(todo.id, { priority: "HIGH" }).expect(200);
+    // When
+    await patch(todo.id, { scope: "THIS_AND_FOLLOWING", reminderMinutes: [15, 5] }).expect(200);
+    const items = await list();
+    // Then
+    expect(items).toHaveLength(3);
+    for (const item of items) {
+      expect(item.priority).toBe(item.id === todo.id ? "HIGH" : "LOW");
+      expect(item.reminderMinutes).toEqual([15, 5]);
+    }
+  });
+
   it("단일 할 일은 repeat와 occurrenceDate가 null이다", async () => {
     // Given
     const created = await post({ title: "단일", categoryId, startDate: dateAfter(1) }).expect(201);
@@ -216,6 +264,8 @@ describe("할 일 응답의 반복 정보 E2E", () => {
       .set("X-Timezone", "Asia/Seoul")
       .send({
         title: "친구가 보는 반복",
+        priority: "HIGH",
+        reminderMinutes: [45, 5],
         categoryId: ownerCategoryId,
         startDate: dateAfter(1),
         repeat: { frequency: "DAILY", end: { type: "NEVER" } },
@@ -230,6 +280,8 @@ describe("할 일 응답의 반복 정보 E2E", () => {
     const { items } = friendTodoListResponseSchema.parse(response.body.data);
     expect(items.length).toBeGreaterThan(0);
     for (const item of response.body.data.items) {
+      expect(item).not.toHaveProperty("priority");
+      expect(item).not.toHaveProperty("reminderMinutes");
       expect(item).not.toHaveProperty("repeat");
       expect(item).not.toHaveProperty("occurrenceDate");
       expect(item.recurrenceGroupId).toEqual(expect.any(String));

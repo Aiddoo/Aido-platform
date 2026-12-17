@@ -166,6 +166,16 @@ const todoWeatherFacts = z.object({
 });
 
 export const SCHEDULER_COPY = {
+  TODO_REMINDER_CUSTOM: defineNotificationCopy({
+    key: "scheduler.TODO_REMINDER_CUSTOM",
+    variants: (catalog) => catalog.scheduler.TODO_REMINDER_CUSTOM,
+    facts: z.object({ todoTitle: z.string(), minutes: z.string() }),
+    render: (variant, facts, context) =>
+      context.copy(variant, {
+        todoTitle: context.preview(facts.todoTitle),
+        minutes: facts.minutes,
+      }),
+  }),
   TODO_REMINDER_60MIN: defineNotificationCopy({
     key: "scheduler.TODO_REMINDER_60MIN",
     variants: (catalog) => catalog.scheduler.TODO_REMINDER_60MIN,

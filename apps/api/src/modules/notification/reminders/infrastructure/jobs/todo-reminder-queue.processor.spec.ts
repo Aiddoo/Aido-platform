@@ -89,6 +89,7 @@ const makeJob = (data: Partial<ReminderJobData> = {}): TodoReminderRuntimeJob =>
   data: {
     todoId: data.todoId ?? 1,
     userId: data.userId ?? USER_ID,
+    scheduledAtMs: data.scheduledAtMs,
     stageLabel: data.stageLabel ?? "60min",
   },
 });
@@ -136,7 +137,10 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
 
     it("소유자가 휴면이면 보내지 않고 내용 없이 로그 키로 남긴다", async () => {
       // Given
-      reader.todos.set(1, activeTodo({ seriesId: "series-1" }));
+      reader.todos.set(
+        1,
+        activeTodo({ seriesId: "series-1", scheduledAt: NOW.add({ minutes: 10 }) }),
+      );
       seriesOwnerDormancy.dormantSince = "2026-08-01";
       const log = logSpy();
       // When
@@ -160,6 +164,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       logSpy();
       // When
       await processor.process(makeJob({ stageLabel: "60min" }));
+      clock.advanceBy({ minutes: 50 });
       await processor.process(makeJob({ stageLabel: "10min" }));
       // Then
       expect(jobQueue.jobsIn(TODO_REMINDER_QUEUE)).toEqual([
@@ -348,18 +353,39 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       });
     });
 
-    it("시각이 없는 할 일은 늦음을 판단하지 않고 보낸다", async () => {
+    it("종일로 바꾼 뒤 이미 꺼낸 작업은 보내지 않는다", async () => {
       // Given
       reader.todos.set(1, activeTodo({ scheduledAt: null }));
       clock.advanceBy({ hours: 3 });
       // When
       await processor.process(makeJob());
       // Then
-      expect(publisher.published).toHaveLength(1);
+      expect(publisher.published).toEqual([]);
     });
   });
 
   describe("투두 유효성 검증", () => {
+    it("알림 해제·시간 변경 전 작업을 거르고 현재 맞춤 단계만 보낸다", async () => {
+      // Given
+      const scheduledAt = NOW.add({ minutes: 17 });
+      reader.todos.set(1, activeTodo({ scheduledAt, reminderMinutes: [17] }));
+      // When
+      await processor.process(makeJob({ stageLabel: "60min" }));
+      await processor.process(
+        makeJob({ stageLabel: "17min", scheduledAtMs: NOW.epochMilliseconds }),
+      );
+      await processor.process(
+        makeJob({ stageLabel: "17min", scheduledAtMs: scheduledAt.epochMilliseconds }),
+      );
+      reader.todos.set(1, activeTodo({ scheduledAt, reminderMinutes: [] }));
+      await processor.process(makeJob({ stageLabel: "17min" }));
+      // Then
+      expect(publisher.published).toHaveLength(1);
+      expect(publisher.published[0]?.data).toMatchObject({
+        title: expect.stringContaining("17"),
+        metadata: { stage: "17min" },
+      });
+    });
     it("투두가 완료·삭제되었으면 알림을 발송하지 않는다", async () => {
       // Given
       reader.todos.clear();

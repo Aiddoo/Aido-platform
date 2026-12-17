@@ -110,6 +110,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
   let rebase: RebaseTodoTimezoneUseCase;
   let updateSchedule: UpdateTodoScheduleUseCase;
   let processor: TodoReminderQueueProcessor;
+  let processingTime = nowInstant();
   let userId: string;
   let categoryId: number;
   let today: string;
@@ -228,7 +229,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
       batchPublisher,
       new StubNotificationRecipientLocaleReader(),
       jobQueue,
-      new DateClock(),
+      { now: () => processingTime },
       new RecordReminderLateSkipUseCase({
         logger: new Logger(RecordReminderLateSkipUseCase.name),
         alert: { raise: () => undefined },
@@ -283,11 +284,11 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
       })
       .returning();
     const id = row?.id ?? 0;
-    await reminderAdapter.scheduleReminder(
-      TodoId.reconstitute(id),
+    await reminderAdapter.scheduleReminder({
+      todoId: TodoId.reconstitute(id),
       scheduledTime,
-      UserId.reconstitute(userId),
-    );
+      userId: UserId.reconstitute(userId),
+    });
     return id;
   }
 
@@ -303,6 +304,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
     if (job?.state !== "created") {
       throw new Error(`대기 중인 작업이 없다: ${idempotencyKey}`);
     }
+    processingTime = Temporal.Instant.fromEpochMilliseconds(job.startAfter.getTime());
     for (let attempt = 0; attempt < times; attempt++) {
       await processor.process(todoReminderJobSchema.parse(job.data));
     }
@@ -645,6 +647,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
   it("같은 작업을 다시 처리하거나 동시에 처리해도 알림과 푸시는 하나다", async () => {
     // Given
     const id = await seedTodo(0, "10:00");
+    processingTime = wallClockInstant(dayKey(0), "09:00", SEOUL);
     const job = {
       name: "send-reminder",
       data: { todoId: id, userId, stageLabel: "60min" },

@@ -1,9 +1,10 @@
-import type { TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 import { pick } from "es-toolkit";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
 
+import { TodoReminderMinutes } from "../../shared/domain/todo-reminder-minutes.vo.js";
 import { TodoTitle } from "../../shared/domain/todo-title.vo.js";
 import { TodoCategoryId } from "../../todo-categories/domain/todo-category-id.vo.js";
 import { TodoOccurrencesChangedEvent } from "../../todo-series/domain/todo-occurrences-changed.event.js";
@@ -20,13 +21,15 @@ import {
   isSameInstant,
   isSameTodoDetails,
   patchTodoDetails,
+  type TodoDetails,
   type TodoDetailsPatch,
+  type SeriesAttachment,
 } from "./todo-details-patch.domain-service.js";
 import { TodoId } from "./todo-id.vo.js";
 import type { TodoItemId } from "./todo-item-id.vo.js";
 import { TodoItem, type TodoItemChange, type TodoItemPrimitives } from "./todo-item.entity.js";
 import { TodoRescheduledEvent } from "./todo-rescheduled.event.js";
-import { TODO_SCHEDULE_FIELDS, TodoSchedule } from "./todo-schedule.vo.js";
+import { TODO_SCHEDULE_FIELDS, TodoSchedule, type TodoScheduleProps } from "./todo-schedule.vo.js";
 import { TodoToggledEvent } from "./todo-toggled.event.js";
 import { TodoUpdatedEvent } from "./todo-updated.event.js";
 import { TodoVisibilityChangedEvent } from "./todo-visibility-changed.event.js";
@@ -41,7 +44,7 @@ export type TodoEvent =
   | TodoCategoryChangedEvent
   | TodoOccurrencesChangedEvent;
 
-export interface TodoPrimitives {
+export interface TodoPrimitives extends TodoScheduleProps {
   readonly id: number;
   readonly userId: string;
   readonly categoryId: number;
@@ -49,11 +52,8 @@ export interface TodoPrimitives {
   readonly sortOrder: number;
   readonly completed: boolean;
   readonly completedAt: Temporal.Instant | null;
-  readonly startDate: Temporal.PlainDate;
-  readonly endDate: Temporal.PlainDate | null;
-  readonly scheduledLocalTime: string | null;
-  readonly scheduledTime: Temporal.Instant | null;
-  readonly isAllDay: boolean;
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: number[] | null;
   readonly visibility: TodoVisibility;
   readonly seriesId: string | null;
   readonly occurrenceDate: Temporal.PlainDate | null;
@@ -62,15 +62,11 @@ export interface TodoPrimitives {
   readonly updatedAt: Temporal.Instant;
 }
 
-interface TodoProps {
+interface TodoProps extends TodoDetails {
   readonly userId: UserId;
-  categoryId: TodoCategoryId;
-  title: TodoTitle;
   sortOrder: number;
   completed: boolean;
   completedAt: Temporal.Instant | null;
-  schedule: TodoSchedule;
-  visibility: TodoVisibility;
   seriesId: TodoSeriesId | null;
   occurrenceDate: Temporal.PlainDate | null;
   items: TodoItem[];
@@ -78,21 +74,13 @@ interface TodoProps {
   updatedAt: Temporal.Instant;
 }
 
-interface CreateTodoParams {
+interface CreateTodoParams extends Pick<
+  TodoProps,
+  "userId" | "categoryId" | "title" | "schedule" | "visibility" | "sortOrder"
+> {
   readonly id: TodoId;
-  readonly userId: UserId;
-  readonly categoryId: TodoCategoryId;
-  readonly title: TodoTitle;
-  readonly schedule: TodoSchedule;
-  readonly visibility: TodoVisibility;
-  readonly sortOrder: number;
-  readonly now: Temporal.Instant;
-}
-
-interface SeriesAttachment {
-  readonly seriesId: TodoSeriesId;
-  readonly occurrenceDate: Temporal.PlainDate;
-  readonly schedule: TodoSchedule;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly now: Temporal.Instant;
 }
 
@@ -107,6 +95,8 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
       completed: false,
       completedAt: null,
       schedule: params.schedule,
+      priority: params.priority ?? "NONE",
+      reminders: TodoReminderMinutes.create(params.reminderMinutes ?? null),
       visibility: params.visibility,
       seriesId: null,
       occurrenceDate: null,
@@ -114,9 +104,7 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
       createdAt: params.now,
       updatedAt: params.now,
     });
-    todo.raise(
-      new TodoCreatedEvent(params.id.value, params.userId.value, params.schedule.scheduledTime),
-    );
+    todo.raise(new TodoCreatedEvent(todo.#reminderSnapshot(false)));
     return todo;
   }
 
@@ -129,6 +117,8 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
       completed: primitives.completed,
       completedAt: primitives.completedAt,
       schedule: TodoSchedule.reconstitute(pick(primitives, TODO_SCHEDULE_FIELDS)),
+      priority: primitives.priority,
+      reminders: TodoReminderMinutes.reconstitute(primitives.reminderMinutes),
       visibility: primitives.visibility,
       seriesId: primitives.seriesId == null ? null : TodoSeriesId.reconstitute(primitives.seriesId),
       occurrenceDate: primitives.occurrenceDate,
@@ -139,7 +129,6 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
   }
 
   #deleted = false;
-
   #itemsChanged = false;
 
   get userId(): UserId {
@@ -164,6 +153,13 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
 
   get schedule(): TodoSchedule {
     return this.props.schedule;
+  }
+
+  get priority(): TodoPriority {
+    return this.props.priority;
+  }
+  get reminderMinutes(): number[] | null {
+    return this.props.reminders.toPrimitives();
   }
 
   get visibility(): TodoVisibility {
@@ -205,9 +201,8 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
     if (!this.#setCompleted(false, timezone, now)) {
       return false;
     }
-    const { scheduledTime } = this.props.schedule;
-    if (scheduledTime != null) {
-      this.raise(new TodoRescheduledEvent(this.id.value, this.props.userId.value, scheduledTime));
+    if (this.props.schedule.scheduledTime != null) {
+      this.#raiseRescheduled(false);
     }
     return true;
   }
@@ -225,6 +220,7 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
   // 검증을 모두 통과한 뒤에만 바꾼다. 완료 칸은 complete·reopen을 거쳐 전용 완료 경로와 같은 사실을 낸다
   updateDetails(patch: TodoDetailsPatch, timezone: string, now: Temporal.Instant): boolean {
     const next = patchTodoDetails(this.props, patch, timezone);
+    const remindersChanged = !this.props.reminders.equals(next.reminders);
     const previousScheduledTime = this.props.schedule.scheduledTime;
     const detailsChanged = !isSameTodoDetails(this.props, next);
     Object.assign(this.props, next);
@@ -236,7 +232,7 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
       this.raise(new TodoUpdatedEvent(this.id.value, this.props.userId.value, completedAfter));
       const { scheduledTime } = this.props.schedule;
       // 되돌리기는 reopen이 새 시각으로 다시 잡는다. 시각만 바꾼 PATCH도 옛 시각의 예약이 남지 않게 한다
-      if (!reopens && !isSameInstant(scheduledTime, previousScheduledTime)) {
+      if (!reopens && (remindersChanged || !isSameInstant(scheduledTime, previousScheduledTime))) {
         this.#raiseRescheduled(completedAfter);
       }
     }
@@ -247,10 +243,16 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
     return detailsChanged || completionChanged;
   }
 
-  reschedule(schedule: TodoSchedule, now: Temporal.Instant): boolean {
-    if (schedule.equals(this.props.schedule)) {
+  reschedule(
+    schedule: TodoSchedule,
+    now: Temporal.Instant,
+    reminderMinutes?: number[] | null,
+  ): boolean {
+    const reminders = this.props.reminders.patch(reminderMinutes);
+    if (schedule.equals(this.props.schedule) && reminders.equals(this.props.reminders)) {
       return false;
     }
+    this.props.reminders = reminders;
     this.props.schedule = schedule;
     this.props.updatedAt = now;
     this.#raiseRescheduled(this.props.completed);
@@ -356,21 +358,17 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
   }
 
   toPrimitives(): TodoPrimitives {
+    const { schedule, reminders, ...details } = this.props;
     return {
+      ...details,
+      ...schedule.toPrimitives(),
       id: this.id.value,
       userId: this.props.userId.value,
       categoryId: this.props.categoryId.value,
       title: this.props.title.value,
-      sortOrder: this.props.sortOrder,
-      completed: this.props.completed,
-      completedAt: this.props.completedAt,
-      ...this.props.schedule.toPrimitives(),
-      visibility: this.props.visibility,
+      reminderMinutes: reminders.toPrimitives(),
       seriesId: this.props.seriesId?.value ?? null,
-      occurrenceDate: this.props.occurrenceDate,
       items: this.props.items.map((item) => item.toPrimitives()),
-      createdAt: this.props.createdAt,
-      updatedAt: this.props.updatedAt,
     };
   }
 
@@ -388,7 +386,15 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
 
   // 끝낸 할 일은 울릴 알림이 없어 순간 없이 낸다. 리마인더는 지우고 다른 Context에는 일정이 바뀐 사실만 간다
   #raiseRescheduled(completed: boolean): void {
-    const scheduledTime = completed ? null : this.props.schedule.scheduledTime;
-    this.raise(new TodoRescheduledEvent(this.id.value, this.props.userId.value, scheduledTime));
+    this.raise(new TodoRescheduledEvent(this.#reminderSnapshot(completed)));
+  }
+
+  #reminderSnapshot(completed: boolean) {
+    return {
+      todoId: this.id.value,
+      userId: this.userId.value,
+      scheduledTime: completed ? null : this.schedule.scheduledTime,
+      reminderMinutes: this.reminderMinutes,
+    };
   }
 }

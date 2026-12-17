@@ -51,6 +51,7 @@ const at = "2026-07-16T03:30:00.000Z";
 /** 템플릿별 최대 대표 사실. 분기마다 한 벌씩 둔다. 없는 템플릿은 사실이 없는 고정 문구다. */
 const REPRESENTATIVE_FACTS: Readonly<Record<string, readonly NotificationCopyFacts[]>> = {
   "scheduler.TODO_REMINDER_60MIN": [{ todoTitle }],
+  "scheduler.TODO_REMINDER_CUSTOM": [{ todoTitle, minutes: "120" }],
   "scheduler.TODO_REMINDER_10MIN": [{ todoTitle }],
   "scheduler.TODO_REMINDER_SNOOZED": [{ todoTitle }],
   "scheduler.TODO_REMINDER_SNOOZED_BEFORE_START": [{ todoTitle }],

@@ -22,6 +22,7 @@ import {
   TODO_IMPORT_STATUSES,
   TODO_IMPORT_TIME_MODES,
   TODO_REPEAT_FREQUENCIES,
+  TODO_PRIORITIES,
   TODO_VISIBILITIES,
   USER_REPORT_REASONS,
   USER_REPORT_STATUSES,
@@ -89,6 +90,7 @@ export const subscriptionEnvironment = pgEnum("SubscriptionEnvironment", SUBSCRI
 export const subscriptionStatus = pgEnum("SubscriptionStatus", SUBSCRIPTION_STATUS);
 export const suggestionStatus = pgEnum("SuggestionStatus", AI_SUGGESTION_STATUSES);
 export const timeFormat = pgEnum("TimeFormat", TIME_FORMATS);
+export const todoPriority = pgEnum("TodoPriority", TODO_PRIORITIES);
 export const todoVisibility = pgEnum("TodoVisibility", TODO_VISIBILITIES);
 export const todoRepeatFrequency = pgEnum("TodoRepeatFrequency", TODO_REPEAT_FREQUENCIES);
 export const todoImportSource = pgEnum("TodoImportSource", TODO_IMPORT_SOURCES);

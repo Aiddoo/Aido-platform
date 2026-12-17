@@ -6,7 +6,7 @@ import {
   nullableDateSchema,
   timeOfDaySchema,
 } from "../../../common/datetime.js";
-import { todoRepeatSchema, todoVisibilitySchema } from "./todo.common.js";
+import { todoPreferenceFields, todoRepeatSchema, todoVisibilitySchema } from "./todo.common.js";
 
 export const todoSeriesResponseSchema = z
   .object({
@@ -15,6 +15,7 @@ export const todoSeriesResponseSchema = z
       .meta({ description: "반복 할 일 ID (할 일 응답의 recurrenceGroupId와 같은 값)" }),
     title: z.string().meta({ description: "새 회차에 쓸 제목" }),
     categoryId: z.int().meta({ description: "새 회차에 쓸 카테고리 ID" }),
+    ...todoPreferenceFields,
     visibility: todoVisibilitySchema.meta({ description: "새 회차에 쓸 공개 범위" }),
     scheduledTime: timeOfDaySchema
       .nullable()

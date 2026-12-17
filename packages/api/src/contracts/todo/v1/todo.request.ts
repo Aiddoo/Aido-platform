@@ -11,6 +11,7 @@ import { reorderPositionSchema } from "../../todo-category/v1/todo-category.comm
 import {
   dayOfWeekSchema,
   todoEditScopeSchema,
+  todoPreferenceFields,
   todoRepeatSchema,
   todoUpdateScopeSchema,
   todoVisibilitySchema,
@@ -38,6 +39,7 @@ export const createTodoSchema = z
       .nullish()
       .meta({ description: "예정 시간 (HH:mm 24시간 형식, 예: 15:30, 종일 일정은 null)" }),
     isAllDay: z.boolean().default(true).meta({ description: "종일 일정 여부 (기본값: true)" }),
+    ...todoPreferenceFields,
     visibility: todoVisibilitySchema
       .default("PUBLIC")
       .meta({ description: "공개 범위 (PUBLIC: 전체 공개, PRIVATE: 비공개, 기본값: PUBLIC)" }),
@@ -101,6 +103,7 @@ export const updateTodoSchema = z
       .nullish()
       .meta({ description: "예정 시간 (선택, HH:mm, 종일 일정은 null)" }),
     isAllDay: z.boolean().optional().meta({ description: "종일 일정 여부 (선택)" }),
+    ...todoPreferenceFields,
     visibility: todoVisibilitySchema
       .optional()
       .meta({ description: "공개 범위 (선택, PUBLIC: 전체 공개, PRIVATE: 비공개)" }),
@@ -229,6 +232,7 @@ export const changeTodoCategorySchema = z.object({
 
 export const updateTodoScheduleSchema = z
   .object({
+    reminderMinutes: todoPreferenceFields.reminderMinutes,
     startDate: z.iso
       .date("유효한 날짜 형식이 아닙니다")
       .meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2025-01-15)" }),
@@ -302,6 +306,7 @@ export const createRecurringTodoSchema = z
       .meta({ description: "반복할 요일 (MON/TUE/WED/THU/FRI/SAT/SUN)" }),
     scheduledTime: timeOfDaySchema.nullish().meta({ description: "예정 시간 (HH:mm, 선택)" }),
     isAllDay: z.boolean().default(true).meta({ description: "종일 일정 여부 (기본값: true)" }),
+    ...todoPreferenceFields,
     visibility: todoVisibilitySchema
       .default("PUBLIC")
       .meta({ description: "공개 범위 (PUBLIC/PRIVATE, 기본값: PUBLIC)" }),

@@ -3,14 +3,34 @@ import { z } from "zod";
 import { dateSchema } from "../../../common/datetime.js";
 import {
   TODO_REPEAT_MONTH_DAY_MAX,
+  TODO_REMINDER_LIMITS,
   TODO_SERIES_LIMITS,
 } from "../../../vocabulary/todo.constants.js";
 import {
   DAYS_OF_WEEK,
   TODO_EDIT_SCOPES,
   TODO_UPDATE_SCOPES,
+  TODO_PRIORITIES,
   TODO_VISIBILITIES,
 } from "../../../vocabulary/todo.types.js";
+
+export const todoPreferenceFields = {
+  priority: z
+    .enum(TODO_PRIORITIES)
+    .optional()
+    .meta({ description: "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)" }),
+  reminderMinutes: z
+    .array(z.int().min(TODO_REMINDER_LIMITS.MIN_MINUTES).max(TODO_REMINDER_LIMITS.MAX_MINUTES))
+    .max(TODO_REMINDER_LIMITS.MAX_COUNT)
+    .refine((minutes) => new Set(minutes).size === minutes.length, {
+      error: "같은 알림 시간은 한 번만 선택할 수 있습니다",
+    })
+    .nullish()
+    .meta({
+      description: "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+      example: [30, 5],
+    }),
+};
 export const todoVisibilitySchema = z.enum(TODO_VISIBILITIES);
 export const dayOfWeekSchema = z.enum(DAYS_OF_WEEK);
 

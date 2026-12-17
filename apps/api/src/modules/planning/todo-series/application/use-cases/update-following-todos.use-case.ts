@@ -5,10 +5,8 @@ import type { TodoReadRepositoryPort } from "../../../todos/application/ports/to
 import type { TodoReadModel } from "../../../todos/application/read-models/todo.read-model.js";
 import { todoNotFound } from "../../../todos/application/todos.errors.js";
 import { TodoId } from "../../../todos/domain/todo-id.vo.js";
-import type {
-  ApplyFollowingTodosUpdateUseCase,
-  UpdateFollowingTodosInput,
-} from "./apply-following-todos-update.use-case.js";
+import type { UpdateFollowingTodosInput } from "../following-todos-update.mapper.js";
+import type { ApplyFollowingTodosUpdateUseCase } from "./apply-following-todos-update.use-case.js";
 import type { PublishFollowingTodosUpdateUseCase } from "./publish-following-todos-update.use-case.js";
 
 interface UpdateFollowingTodosDependencies {

@@ -90,7 +90,12 @@ describe("할 일 완료 상태 전이", () => {
     });
     expect(result).toMatchObject({ scheduledLocalTime: "10:00" });
     expect(fixture.completionEffects.events).toContainEqual(
-      new TodoRescheduledEvent(1, fixture.userId, instant),
+      new TodoRescheduledEvent({
+        todoId: 1,
+        userId: fixture.userId,
+        scheduledTime: instant,
+        reminderMinutes: null,
+      }),
     );
   });
 

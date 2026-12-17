@@ -30,6 +30,10 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
   ],
   "SCHEDULER_TEMPLATES": [
     [
+      "TODO_REMINDER_CUSTOM",
+      1,
+    ],
+    [
       "TODO_REMINDER_60MIN",
       3,
     ],

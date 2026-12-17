@@ -1,5 +1,5 @@
-import { TODO_LIMITS, TODO_SERIES_LIMITS, type TodoVisibility } from "@aido/api/vocabulary";
-import { isEqual, uniq, uniqBy } from "es-toolkit";
+import { TODO_LIMITS, TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
+import { uniq, uniqBy } from "es-toolkit";
 
 import {
   TodoCategoryLockKeys,
@@ -12,7 +12,6 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { resolveScheduledInstant } from "../../../shared/domain/todo-calendar.domain-service.js";
 import type { CategoryOwnershipPort } from "../../../todos/application/ports/category-ownership.port.js";
 import type {
-  TodoOccurrencePatch,
   TodoOccurrenceTime,
   TodoOccurrenceWriterPort,
 } from "../../../todos/application/ports/todo-occurrence-writer.port.js";
@@ -26,14 +25,18 @@ import { TodoLockKeys } from "../../../todos/application/todos.lock-keys.js";
 import type { ApplyTodoEventsUseCase } from "../../../todos/application/use-cases/apply-todo-events.use-case.js";
 import { TodoId } from "../../../todos/domain/todo-id.vo.js";
 import type { Todo } from "../../../todos/domain/todo.aggregate.js";
-import { RepeatRule, type RepeatSpec } from "../../domain/repeat-rule.vo.js";
 import {
   changesToMatch,
-  type TodoSeriesChanges,
   type TodoSeriesDetailChanges,
 } from "../../domain/series-changes.domain-service.js";
 import { TodoSeriesId } from "../../domain/todo-series-id.vo.js";
 import type { TodoSeries } from "../../domain/todo-series.aggregate.js";
+import {
+  type FollowingEdit,
+  type UpdateFollowingTodosInput,
+  toFollowingEdit,
+  toOccurrencePatch,
+} from "../following-todos-update.mapper.js";
 import type { TodoSeriesRepositoryPort } from "../ports/todo-series.repository.port.js";
 import {
   todoNotRepeating,
@@ -43,34 +46,12 @@ import {
 import type { MaterializeTodoOccurrencesUseCase } from "./materialize-todo-occurrences.use-case.js";
 import type { RemapFollowingOccurrencesUseCase } from "./remap-following-occurrences.use-case.js";
 
-export interface UpdateFollowingTodosInput {
-  readonly id: number;
-  readonly userId: string;
-  /** 요청의 기기 시간대. 시간을 고칠 때만 그 시각의 시간대로 규칙에 저장한다. */
-  readonly timezone: string;
-  readonly title?: string;
-  readonly categoryId?: number;
-  readonly visibility?: TodoVisibility;
-  /** HH:mm. null은 시간 지우기, 생략은 유지다. */
-  readonly scheduledTime?: string | null;
-  readonly isAllDay?: boolean;
-  readonly repeat?: RepeatSpec;
-  readonly checklist?: readonly { readonly title: string }[];
-}
-
 /** UoW 안에서 저장을 끝낸 결과. responseTodoId는 기준 회차가 다른 행으로 바뀌었을 때 그 행이다. */
 export interface AppliedFollowingEdit {
   readonly source: TodoSeries;
   readonly target: TodoSeries;
   readonly isSplit: boolean;
   readonly responseTodoId: number;
-}
-
-interface FollowingEdit {
-  /** 규칙이 바뀔 때만 새 규칙이다 */
-  readonly changedRule: RepeatRule | null;
-  readonly checklistChanged: boolean;
-  readonly details: TodoSeriesDetailChanges;
 }
 
 // 지운 회차와 시각이 바뀐 회차의 예약을 지우고 새 시각으로 다시 잡는다. 행과 함께 커밋한다
@@ -185,14 +166,9 @@ export class ApplyFollowingTodosUpdateUseCase {
     plan.patchedCount += await this.#dependencies.occurrenceWriter.updateFollowingOccurrences(
       target.id,
       pivot.toString(),
-      toOccurrencePatch(input),
+      toOccurrencePatch(edit.details),
     );
-    const { scheduledLocalTime } = edit.details;
-    // oxlint-disable-next-line aido/no-strict-nullish -- null은 시간 지우기, undefined는 시간을 건드리지 않은 수정이다
-    if (scheduledLocalTime !== undefined) {
-      addRescheduled(plan, await this.#rescheduleRows(target, pivot, scheduledLocalTime));
-    }
-
+    await this.#refreshReminders(plan, target, { pivot, changes: edit.details });
     await this.#saveSegments(segmentEdit, target, split);
     await this.#commitReminders(plan);
     // 규칙 값과 같은 수정도 따로 고친 회차를 덮어쓰면 행이 바뀌어 기준 회차가 알린다
@@ -247,7 +223,9 @@ export class ApplyFollowingTodosUpdateUseCase {
     await todoReminder.cancelReminders(
       uniq(plan.cancelledTodoIds).map((todoId) => TodoId.reconstitute(todoId)),
     );
-    await todoReminder.scheduleReminders(uniqBy(plan.reminders, ({ todoId }) => todoId.value));
+    await todoReminder.scheduleReminders(
+      uniqBy(plan.reminders.toReversed(), ({ todoId }) => todoId.value),
+    );
   }
 
   /** 뒤 구간의 규칙 값과 이미 있는 미완료 회차를 함께 고친다. 시각을 다시 계산했으면 예약도 다시 잡는다. */
@@ -263,9 +241,33 @@ export class ApplyFollowingTodosUpdateUseCase {
       pivot.toString(),
       toOccurrencePatch(changes),
     );
-    // oxlint-disable-next-line aido/no-strict-nullish -- null은 시간 지우기, undefined는 시간을 건드리지 않은 수정이다
-    if (changes.scheduledLocalTime !== undefined) {
+    await this.#refreshReminders(plan, segment, change);
+  }
+
+  async #refreshReminders(
+    plan: ReminderPlan,
+    segment: TodoSeries,
+    { pivot, changes }: { pivot: Temporal.PlainDate; changes: TodoSeriesDetailChanges },
+  ): Promise<void> {
+    if (typeof changes.scheduledLocalTime !== "undefined") {
       addRescheduled(plan, await this.#rescheduleRows(segment, pivot, changes.scheduledLocalTime));
+    } else if (typeof changes.reminderMinutes !== "undefined") {
+      const occurrences = await this.#dependencies.occurrenceWriter.listOccurrencesFrom(
+        [segment.id],
+        pivot.toString(),
+      );
+      for (const occurrence of occurrences) {
+        if (!occurrence.completed && occurrence.scheduledTime != null) {
+          const todoId = TodoId.reconstitute(occurrence.todoId);
+          plan.cancelledTodoIds.push(occurrence.todoId);
+          plan.reminders.push({
+            todoId,
+            scheduledTime: occurrence.scheduledTime,
+            userId: segment.userId,
+            reminderMinutes: occurrence.reminderMinutes,
+          });
+        }
+      }
     }
   }
 
@@ -282,6 +284,7 @@ export class ApplyFollowingTodosUpdateUseCase {
       .map((row) => ({
         todoId: TodoId.reconstitute(row.todoId),
         scheduledLocalTime: localTime,
+        reminderMinutes: row.reminderMinutes,
         scheduledTime: resolveScheduledInstant(row.startDate, localTime, target.timezone),
       }));
     await occurrenceWriter.updateOccurrenceTimes(times);
@@ -326,24 +329,8 @@ export class ApplyFollowingTodosUpdateUseCase {
 }
 
 interface RescheduledOccurrence extends TodoOccurrenceTime {
+  readonly reminderMinutes?: number[] | null;
   readonly userId: UserId;
-}
-
-function toFollowingEdit(input: UpdateFollowingTodosInput, series: TodoSeries): FollowingEdit {
-  const rule = input.repeat == null ? null : RepeatRule.create(input.repeat);
-  const scheduledLocalTime = resolveLocalTime(input);
-  return {
-    changedRule: rule == null || rule.equals(series.rule) ? null : rule,
-    checklistChanged:
-      input.checklist != null && !isEqual(input.checklist, series.checklistTemplate),
-    details: {
-      title: input.title,
-      categoryId: input.categoryId,
-      visibility: input.visibility,
-      scheduledLocalTime,
-      timezone: scheduledLocalTime == null ? undefined : input.timezone,
-    },
-  };
 }
 
 // 체크리스트는 새로 만드는 회차에만 복사하므로 규칙이 그대로면 나눌 이유가 없다.
@@ -373,27 +360,8 @@ function reshapeSeries(segmentEdit: SegmentEdit): { target: TodoSeries; split: b
 function addRescheduled(plan: ReminderPlan, rescheduled: readonly RescheduledOccurrence[]): void {
   plan.cancelledTodoIds.push(...rescheduled.map(({ todoId }) => todoId.value));
   plan.reminders.push(
-    ...rescheduled.flatMap(({ todoId, scheduledTime, userId }) =>
-      scheduledTime == null ? [] : [{ todoId, scheduledTime, userId }],
+    ...rescheduled.flatMap(({ todoId, scheduledTime, userId, reminderMinutes }) =>
+      scheduledTime == null ? [] : [{ todoId, scheduledTime, userId, reminderMinutes }],
     ),
   );
-}
-
-function toOccurrencePatch(
-  changes: Pick<TodoSeriesChanges, "title" | "categoryId" | "visibility">,
-): TodoOccurrencePatch {
-  return {
-    title: changes.title,
-    categoryId:
-      changes.categoryId == null ? undefined : TodoCategoryId.reconstitute(changes.categoryId),
-    visibility: changes.visibility,
-  };
-}
-
-function resolveLocalTime(input: UpdateFollowingTodosInput): string | null | undefined {
-  // oxlint-disable-next-line aido/no-strict-nullish -- 생략은 유지, null은 시간 지우기다
-  if (input.scheduledTime !== undefined) {
-    return input.scheduledTime;
-  }
-  return input.isAllDay === true ? null : undefined;
 }

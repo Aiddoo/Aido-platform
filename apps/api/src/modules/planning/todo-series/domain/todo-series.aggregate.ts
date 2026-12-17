@@ -1,16 +1,19 @@
-import type { TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
+import { TodoReminderMinutes } from "../../shared/domain/todo-reminder-minutes.vo.js";
 import { TodoTitle } from "../../shared/domain/todo-title.vo.js";
 import { ChecklistTemplate, type ChecklistTemplateItem } from "./checklist-template.vo.js";
 import { occurrenceHorizon } from "./occurrence-horizon.domain-service.js";
 import { RepeatRule, type RepeatRuleProps } from "./repeat-rule.vo.js";
-import type {
-  TodoSeriesChanges,
-  TodoSeriesDetailChanges,
+import {
+  patchSeriesDetails,
+  type SeriesDetailState,
+  type TodoSeriesChanges,
+  type TodoSeriesDetailChanges,
 } from "./series-changes.domain-service.js";
 import {
   draftOccurrence,
@@ -31,6 +34,8 @@ export interface TodoSeriesPrimitives {
   readonly userId: string;
   readonly categoryId: number;
   readonly title: string;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly visibility: TodoVisibility;
   readonly scheduledLocalTime: string | null;
   readonly timezone: string;
@@ -43,14 +48,9 @@ export interface TodoSeriesPrimitives {
   readonly updatedAt: Temporal.Instant;
 }
 
-interface TodoSeriesProps {
+interface TodoSeriesProps extends SeriesDetailState {
   readonly originSeriesId: TodoSeriesId;
   readonly userId: UserId;
-  categoryId: number;
-  title: TodoTitle;
-  visibility: TodoVisibility;
-  scheduledLocalTime: string | null;
-  timezone: string;
   rule: RepeatRule;
   readonly startDate: Temporal.PlainDate;
   checklistTemplate: ChecklistTemplate;
@@ -60,18 +60,21 @@ interface TodoSeriesProps {
   readonly updatedAt: Temporal.Instant;
 }
 
-interface CreateTodoSeriesParams {
+interface CreateTodoSeriesParams extends Pick<
+  TodoSeriesProps,
+  | "userId"
+  | "categoryId"
+  | "title"
+  | "visibility"
+  | "scheduledLocalTime"
+  | "timezone"
+  | "rule"
+  | "startDate"
+> {
   readonly id: TodoSeriesId;
-  /** 분할로 이어지는 규칙만 넘긴다. 없으면 이 규칙이 원본이다. */
   readonly originSeriesId?: TodoSeriesId;
-  readonly userId: UserId;
-  readonly categoryId: number;
-  readonly title: TodoTitle;
-  readonly visibility: TodoVisibility;
-  readonly scheduledLocalTime: string | null;
-  readonly timezone: string;
-  readonly rule: RepeatRule;
-  readonly startDate: Temporal.PlainDate;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly checklistTemplate: readonly ChecklistTemplateItem[];
   readonly now: Temporal.Instant;
 }
@@ -88,6 +91,8 @@ export class TodoSeries extends AggregateRoot<TodoSeriesId, TodoSeriesProps, Tod
       userId: params.userId,
       categoryId: params.categoryId,
       title: params.title,
+      priority: params.priority ?? "NONE",
+      reminders: TodoReminderMinutes.create(params.reminderMinutes ?? null),
       visibility: params.visibility,
       scheduledLocalTime: params.scheduledLocalTime,
       timezone: params.timezone,
@@ -107,6 +112,8 @@ export class TodoSeries extends AggregateRoot<TodoSeriesId, TodoSeriesProps, Tod
       userId: UserId.reconstitute(primitives.userId),
       categoryId: primitives.categoryId,
       title: TodoTitle.reconstitute(primitives.title),
+      priority: primitives.priority ?? "NONE",
+      reminders: TodoReminderMinutes.reconstitute(primitives.reminderMinutes ?? null),
       visibility: primitives.visibility,
       scheduledLocalTime: primitives.scheduledLocalTime,
       timezone: primitives.timezone,
@@ -138,6 +145,13 @@ export class TodoSeries extends AggregateRoot<TodoSeriesId, TodoSeriesProps, Tod
 
   get title(): TodoTitle {
     return this.props.title;
+  }
+
+  get priority(): TodoPriority {
+    return this.props.priority;
+  }
+  get reminderMinutes(): number[] | null {
+    return this.props.reminders.toPrimitives();
   }
 
   get visibility(): TodoVisibility {
@@ -273,6 +287,8 @@ export class TodoSeries extends AggregateRoot<TodoSeriesId, TodoSeriesProps, Tod
       userId: this.props.userId,
       categoryId: changes.categoryId ?? categoryId,
       title: changes.title == null ? title : TodoTitle.create(changes.title),
+      priority: changes.priority ?? this.priority,
+      reminderMinutes: this.props.reminders.patch(changes.reminderMinutes).toPrimitives(),
       visibility: changes.visibility ?? visibility,
       scheduledLocalTime:
         // oxlint-disable-next-line aido/no-strict-nullish -- null은 시간 지우기, undefined는 유지다
@@ -289,35 +305,13 @@ export class TodoSeries extends AggregateRoot<TodoSeriesId, TodoSeriesProps, Tod
 
   /** 규칙은 그대로 두고 제목·카테고리·공개·시간(과 그 시간대)만 바꾼다. 바뀐 게 있으면 true다. */
   applyDetails(changes: TodoSeriesDetailChanges): boolean {
-    let changed = false;
-    if (changes.title != null && changes.title !== this.props.title.value) {
-      this.props.title = TodoTitle.create(changes.title);
-      changed = true;
+    const next = patchSeriesDetails(this.props, changes);
+    if (next == null) {
+      return false;
     }
-    if (changes.categoryId != null && changes.categoryId !== this.props.categoryId) {
-      this.props.categoryId = changes.categoryId;
-      changed = true;
-    }
-    if (changes.visibility != null && changes.visibility !== this.props.visibility) {
-      this.props.visibility = changes.visibility;
-      changed = true;
-    }
-    if (
-      // oxlint-disable-next-line aido/no-strict-nullish -- null은 시간 지우기, undefined는 유지다
-      changes.scheduledLocalTime !== undefined &&
-      changes.scheduledLocalTime !== this.props.scheduledLocalTime
-    ) {
-      this.props.scheduledLocalTime = changes.scheduledLocalTime;
-      changed = true;
-    }
-    if (changes.timezone != null && changes.timezone !== this.props.timezone) {
-      this.props.timezone = changes.timezone;
-      changed = true;
-    }
-    if (changed) {
-      this.#raiseOccurrencesChanged();
-    }
-    return changed;
+    Object.assign(this.props, next);
+    this.#raiseOccurrencesChanged();
+    return true;
   }
 
   /** 시작일은 그대로 두고 규칙만 바꿔 처음부터 다시 센다. 이미 만든 날짜는 저장 때 건너뛴다. */
@@ -374,8 +368,10 @@ export class TodoSeries extends AggregateRoot<TodoSeriesId, TodoSeriesProps, Tod
   }
 
   toPrimitives(): TodoSeriesPrimitives {
+    const { reminders: _reminders, ...properties } = this.props;
     return {
-      ...this.props,
+      ...properties,
+      reminderMinutes: this.reminderMinutes,
       id: this.id.value,
       originSeriesId: this.props.originSeriesId.value,
       userId: this.props.userId.value,

@@ -260,6 +260,7 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
         startDate: todo.startDate,
         scheduledLocalTime: todo.scheduledLocalTime,
         scheduledTime: todo.scheduledTime,
+        reminderMinutes: todo.reminderMinutes,
         completed: todo.completed,
       })
       .from(todo)

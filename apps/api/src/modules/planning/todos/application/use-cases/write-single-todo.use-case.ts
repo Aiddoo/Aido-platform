@@ -1,4 +1,4 @@
-import { TODO_LIMITS, type TodoVisibility } from "@aido/api/vocabulary";
+import { TODO_LIMITS, type TodoPriority, type TodoVisibility } from "@aido/api/vocabulary";
 
 import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -20,6 +20,8 @@ export interface SingleTodoSpec {
   readonly categoryId: TodoCategoryId;
   readonly title: TodoTitle;
   readonly schedule: TodoSchedule;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly visibility: TodoVisibility;
 }
 
@@ -35,6 +37,8 @@ export function toSingleTodoSpec(input: ResolvedCreateTodoData): SingleTodoSpec 
       isAllDay: input.isAllDay ?? true,
       timezone: input.timezone,
     }),
+    priority: input.priority,
+    reminderMinutes: input.reminderMinutes,
     visibility: input.visibility ?? "PUBLIC",
   };
 }
@@ -83,6 +87,8 @@ export class WriteSingleTodoUseCase {
       categoryId: spec.categoryId,
       title: spec.title,
       schedule: spec.schedule,
+      priority: spec.priority,
+      reminderMinutes: spec.reminderMinutes,
       visibility: spec.visibility,
       sortOrder: sortOrderAfterLast(maxSortOrder),
       now: this.#dependencies.clock.now(),

@@ -58,6 +58,8 @@ export class WriteTodoSeriesUseCase {
       userId,
       categoryId: categoryId.value,
       title,
+      priority: input.priority,
+      reminderMinutes: input.reminderMinutes,
       visibility: input.visibility ?? "PUBLIC",
       scheduledLocalTime: input.scheduledTime ?? null,
       timezone: input.timezone,

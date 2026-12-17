@@ -33,12 +33,6 @@ interface SliceShapeViolation {
 // 이유를 적은 예외. 순환을 푸는 층에서 남길지 정하고, 이유가 사라지면 지운다
 const DOCUMENTED_EXCEPTIONS: readonly (SliceShapeViolation & { readonly reason: string })[] = [
   {
-    rule: "slice마다 Aggregate Root가 하나다",
-    path: "notification/reminders",
-    reason:
-      "일정 정책 slice다. 이미 보냈는지는 알림 행으로 판단해 가진 상태가 없다(domain-modeling.md)",
-  },
-  {
     rule: "slice의 Module·providers·public은 slice 루트의 <context>-<slice> 이름 셋뿐이다",
     path: "notification/notifications/notification-notifications-jobs.public.ts",
     reason:

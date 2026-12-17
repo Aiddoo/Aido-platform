@@ -1,5 +1,8 @@
 {
   "scheduler": {
+    "TODO_REMINDER_CUSTOM": {
+      "v1": { "title": "{minutes}분 뒤 시작이에요", "body": "{todoTitle}" }
+    },
     "TODO_REMINDER_60MIN": {
       "v1": { "title": "1시간 뒤에 할 일이 있어요 ⏰", "body": "‘{todoTitle}’ 미리 챙겨둘까요?" },
       "v2": { "title": "한 시간 남았어요", "body": "‘{todoTitle}’ 준비할 시간은 충분해요" },

@@ -1,54 +1,47 @@
-import { HOUR_MS, MINUTE_MS } from "#api/shared/domain/time/time-units";
+import { DEFAULT_TODO_REMINDER_MINUTES } from "@aido/api/vocabulary";
 
+import { MINUTE_MS } from "#api/shared/domain/time/time-units";
+
+import { invalidReminderStage } from "../../shared/domain/todo-reminder-stage.constants.js";
 import { REMINDER_LATE_SKIP_REASON } from "./notification-schedule.domain-service.js";
+import { Reminder } from "./reminder.aggregate.js";
 
-/**
- * 투두 리마인더 다단계 스케줄 정책 (순수 도메인).
- *
- * 마감 시각(scheduledTime) 기준으로 어떤 단계의 지연 잡을 언제 예약할지 계획한다.
- * 실제 큐 등록은 인프라 어댑터가 이 계획을 실행만 한다.
- */
+// 발송 단계와 별개로 기존 두 예약 키를 재사용해 변경 전 설정을 조회하지 않고 취소한다.
+export const REMINDER_STAGES = DEFAULT_TODO_REMINDER_MINUTES.map((minutes) => ({
+  leadTimeMs: minutes * MINUTE_MS,
+  label: `${minutes}min`,
+}));
 
-export interface ReminderStage {
-  readonly leadTimeMs: number;
-  readonly label: string;
-}
-
-/** 리마인더 단계 (큰 leadTime부터 정렬) */
-export const REMINDER_STAGES: readonly ReminderStage[] = [
-  { leadTimeMs: HOUR_MS, label: "60min" },
-  { leadTimeMs: 10 * MINUTE_MS, label: "10min" },
-] as const;
-
-/** 최대 리드 타임 (복구/크론 범위 계산용) */
-const REMINDER_MAX_LEAD_TIME_MS = REMINDER_STAGES[0]?.leadTimeMs ?? HOUR_MS;
-
-/** 예약할 단일 리마인더 잡 (label + 지연 ms) */
 export interface PlannedReminderJob {
   readonly label: string;
+  readonly slot: string;
   readonly delay: number;
 }
 
-/**
- * 마감 시각과 현재 시각으로 예약할 리마인더 잡 목록을 계획한다.
- *
- * 리드 타임을 빼도 여전히 미래인 단계만 지연 잡으로 계획한다. 이미 지난 단계는 건너뛴다.
- * 바로 보내면 정시 직전에 시간을 고칠 때마다, 시간대를 건널 때마다 알림이 쏟아진다.
- */
-export function planReminderJobs(scheduledMs: number, nowMs: number): PlannedReminderJob[] {
-  return REMINDER_STAGES.flatMap(({ label, leadTimeMs }) => {
-    const delay = scheduledMs - leadTimeMs - nowMs;
-    return delay > 0 ? [{ label, delay }] : [];
+export function planReminderJobs(
+  scheduledMs: number,
+  nowMs: number,
+  reminderMinutes?: readonly number[] | null,
+): PlannedReminderJob[] {
+  return (reminderMinutes ?? DEFAULT_TODO_REMINDER_MINUTES).flatMap((minutes, index) => {
+    const reminder = Reminder.create(scheduledMs, minutes);
+    const delay = reminder.fireAtMs - nowMs;
+    const slot = REMINDER_STAGES[index];
+    return delay > 0 && slot != null
+      ? [{ label: reminder.stageLabel, slot: slot.label, delay }]
+      : [];
   });
 }
 
-/** 단계가 울려야 했던 시각. 알 수 없는 단계는 문구와 같이 가장 이른 단계로 본다 */
 export function reminderFireAt(
   scheduledAt: Temporal.Instant,
   stageLabel: string,
 ): Temporal.Instant {
-  const stage = REMINDER_STAGES.find(({ label }) => label === stageLabel) ?? REMINDER_STAGES[0];
-  return scheduledAt.subtract({ milliseconds: stage?.leadTimeMs ?? REMINDER_MAX_LEAD_TIME_MS });
+  const reminder = Reminder.reconstitute(scheduledAt.epochMilliseconds, stageLabel);
+  if (reminder == null) {
+    throw invalidReminderStage();
+  }
+  return Temporal.Instant.fromEpochMilliseconds(reminder.fireAtMs);
 }
 
 // 할 일이 시작된 뒤에는 "N분 뒤 시작" 문구가 틀리므로 늦음 한도 안이어도 보내지 않는다

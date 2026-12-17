@@ -1,4 +1,4 @@
-import type { TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -10,6 +10,8 @@ export interface TodoOccurrenceDraft {
   readonly userId: string;
   readonly categoryId: number;
   readonly title: string;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly visibility: TodoVisibility;
   readonly startDate: Temporal.PlainDate;
   readonly endDate: null;
@@ -24,6 +26,8 @@ export interface OccurrenceSource {
   readonly userId: UserId;
   readonly categoryId: number;
   readonly title: TodoTitle;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly visibility: TodoVisibility;
   readonly scheduledLocalTime: string | null;
   readonly timezone: string;
@@ -39,6 +43,8 @@ export function draftOccurrence(
     userId: userId.value,
     categoryId,
     title: title.value,
+    priority: source.priority,
+    reminderMinutes: source.reminderMinutes,
     visibility,
     startDate: date,
     endDate: null,

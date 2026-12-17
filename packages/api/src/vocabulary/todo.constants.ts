@@ -1,3 +1,6 @@
+export const TODO_REMINDER_LIMITS = { MIN_MINUTES: 1, MAX_MINUTES: 120, MAX_COUNT: 2 } as const;
+export const DEFAULT_TODO_REMINDER_MINUTES = [60, 10] as const;
+
 export const TODO_LIMITS = {
   TITLE_MAX_LENGTH: 200, // 할 일 제목 최대 길이
   MAX_PER_CATEGORY: 300, // 카테고리당 최대 활성 투두 (모든 구독 동일)

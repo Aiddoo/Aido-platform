@@ -6,6 +6,10 @@ import {
 } from "@aido/api/vocabulary";
 import { match } from "ts-pattern";
 
+import {
+  reminderLeadMinutes,
+  invalidReminderStage,
+} from "../../domain/todo-reminder-stage.constants.js";
 import type {
   NotificationMessage,
   NotificationVariantContext,
@@ -24,7 +28,7 @@ interface LocalizedVariantInput {
 
 export interface TodoReminderNotificationInput extends LocalizedVariantInput {
   readonly todoTitle: string;
-  readonly stage: "60min" | "10min";
+  readonly stage: string;
 }
 
 export interface MorningReminderNotificationInput extends LocalizedVariantInput {
@@ -63,6 +67,17 @@ export function createTodoReminderNotificationMessage({
   locale,
   variantContext,
 }: TodoReminderNotificationInput): NotificationMessage {
+  if (stage !== "10min" && stage !== "60min") {
+    const minutes = reminderLeadMinutes(stage);
+    if (minutes == null) {
+      throw invalidReminderStage();
+    }
+    return renderNotificationTemplate(SCHEDULER_COPY.TODO_REMINDER_CUSTOM, {
+      facts: { todoTitle, minutes: String(minutes) },
+      locale,
+      variantContext,
+    });
+  }
   return renderNotificationTemplate(
     stage === "10min" ? SCHEDULER_COPY.TODO_REMINDER_10MIN : SCHEDULER_COPY.TODO_REMINDER_60MIN,
     { facts: { todoTitle }, locale, variantContext },

@@ -199,6 +199,7 @@ export class TodoFieldController {
         startDate: Temporal.PlainDate.from(dto.startDate),
         endDate: dto.endDate == null ? null : Temporal.PlainDate.from(dto.endDate),
         scheduledTime: dto.scheduledTime ?? null,
+        reminderMinutes: dto.reminderMinutes,
         isAllDay: dto.isAllDay ?? true,
       },
       timezone,

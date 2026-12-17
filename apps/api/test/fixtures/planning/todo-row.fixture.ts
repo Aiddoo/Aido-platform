@@ -31,6 +31,8 @@ export function createTodoRowFixture(overrides: Partial<Todo> = {}): Todo {
     scheduledTime: overrides.scheduledTime ?? null,
     isAllDay: overrides.isAllDay ?? true,
     sortOrder: overrides.sortOrder ?? sequence,
+    priority: overrides.priority ?? "NONE",
+    reminderMinutes: overrides.reminderMinutes ?? null,
     visibility: overrides.visibility ?? "PRIVATE",
     seriesId: overrides.seriesId ?? null,
     occurrenceDate: overrides.occurrenceDate ?? null,

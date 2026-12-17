@@ -67,6 +67,17 @@ function stableContract(value: unknown, parentKey?: string): unknown {
 
   const children = new Map<string, unknown>(Object.entries(value));
   const isJsonSchemaPropertiesMap = parentKey === "properties";
+  // 출시 앱의 할 일 파서는 두 선택 필드를 버린다. required와 기존 속성은 원본 지문으로 비교한다.
+  if (
+    isJsonSchemaPropertiesMap &&
+    children.has("scheduledTime") &&
+    (children.has("isAllDay") || children.has("visibility"))
+  ) {
+    if (children.has("visibility")) {
+      children.delete("priority");
+    }
+    children.delete("reminderMinutes");
+  }
   return Object.fromEntries(
     [...children.keys()]
       .filter((key) => isJsonSchemaPropertiesMap || !DOCUMENTATION_ONLY_FIELDS.has(key))

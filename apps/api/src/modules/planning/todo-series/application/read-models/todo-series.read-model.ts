@@ -1,4 +1,4 @@
-import type { TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import { toIsoString } from "#api/shared/domain/time/instant";
 
@@ -10,6 +10,8 @@ export interface TodoSeriesReadModel {
   readonly id: string;
   readonly title: string;
   readonly categoryId: number;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly visibility: TodoVisibility;
   readonly scheduledLocalTime: string | null;
   readonly timezone: string;
@@ -27,6 +29,8 @@ export function toTodoSeriesReadModel(series: TodoSeries): TodoSeriesReadModel {
     id: series.id.value,
     title: series.title.value,
     categoryId: series.categoryId,
+    priority: series.priority,
+    reminderMinutes: series.reminderMinutes,
     visibility: series.visibility,
     scheduledLocalTime: series.scheduledLocalTime,
     timezone: series.timezone,

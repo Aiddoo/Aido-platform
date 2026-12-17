@@ -116,6 +116,8 @@ export class EditTodoUseCase {
       timezone,
       title: data.title,
       categoryId: data.categoryId,
+      priority: data.priority,
+      reminderMinutes: data.reminderMinutes,
       visibility: data.visibility,
       scheduledTime: data.scheduledTime,
       isAllDay: data.isAllDay,

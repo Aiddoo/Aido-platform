@@ -24,6 +24,7 @@ export interface UpdateTodoScheduleInput {
     readonly endDate: Temporal.PlainDate | null;
     /** HH:mm. null이면 종일이다. */
     readonly scheduledTime: string | null;
+    readonly reminderMinutes?: number[] | null;
     readonly isAllDay: boolean;
   };
   /** 요청의 시간대. 없거나 잘못되면 저장된 사용자 시간대로 해석한다. */
@@ -71,6 +72,7 @@ export class UpdateTodoScheduleUseCase {
           timezone,
         }),
         this.#dependencies.clock.now(),
+        schedule.reminderMinutes,
       );
       if (!rescheduled) {
         return;

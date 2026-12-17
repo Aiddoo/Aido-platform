@@ -1,13 +1,19 @@
 export class TodoCreatedEvent {
   readonly eventName = "todo.created";
-
   readonly todoId: number;
   readonly userId: string;
   readonly scheduledTime: Temporal.Instant | null;
+  readonly reminderMinutes: readonly number[] | null;
 
-  constructor(todoId: number, userId: string, scheduledTime: Temporal.Instant | null) {
-    this.todoId = todoId;
-    this.userId = userId;
-    this.scheduledTime = scheduledTime;
+  constructor(input: {
+    todoId: number;
+    userId: string;
+    scheduledTime: Temporal.Instant | null;
+    reminderMinutes: readonly number[] | null;
+  }) {
+    this.todoId = input.todoId;
+    this.userId = input.userId;
+    this.scheduledTime = input.scheduledTime;
+    this.reminderMinutes = input.reminderMinutes;
   }
 }
