@@ -50,25 +50,23 @@ export class DrizzleInviteRedemptionReader implements InviteRedemptionReaderPort
     const ownRedemptionId = await this.#findOwnRedemptionId(inviterId);
     const inviterGrants = this.#inviterGrants(inviterId, ownRedemptionId);
     // 전체·적용 합계는 (종류, 상태)로, 상한 기간 합계는 기간 조건을 건 종류별로 한 번씩 묶는다
-    const [byStatus, inWindow] = await Promise.all([
-      this.#db
-        .select({
-          rewardType: rewardGrant.rewardType,
-          status: rewardGrant.status,
-          quantity: sum(rewardGrant.quantity).mapWith(Number),
-        })
-        .from(rewardGrant)
-        .where(inviterGrants)
-        .groupBy(rewardGrant.rewardType, rewardGrant.status),
-      this.#db
-        .select({
-          rewardType: rewardGrant.rewardType,
-          quantity: sum(rewardGrant.quantity).mapWith(Number),
-        })
-        .from(rewardGrant)
-        .where(and(inviterGrants, gt(rewardGrant.createdAt, windowStart)))
-        .groupBy(rewardGrant.rewardType),
-    ]);
+    const byStatus = await this.#db
+      .select({
+        rewardType: rewardGrant.rewardType,
+        status: rewardGrant.status,
+        quantity: sum(rewardGrant.quantity).mapWith(Number),
+      })
+      .from(rewardGrant)
+      .where(inviterGrants)
+      .groupBy(rewardGrant.rewardType, rewardGrant.status);
+    const inWindow = await this.#db
+      .select({
+        rewardType: rewardGrant.rewardType,
+        quantity: sum(rewardGrant.quantity).mapWith(Number),
+      })
+      .from(rewardGrant)
+      .where(and(inviterGrants, gt(rewardGrant.createdAt, windowStart)))
+      .groupBy(rewardGrant.rewardType);
 
     return Object.values(REWARD_TYPE).flatMap((rewardType) => {
       const rows = byStatus.filter((row) => row.rewardType === rewardType);

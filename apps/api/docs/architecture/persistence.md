@@ -27,7 +27,7 @@ Repository·Reader·스키마·마이그레이션·DB 오류 번역을 바꿀 �
 - 구현은 `TransactionHost<DrizzleTransactionalAdapter>`를 받아 `transactionHost.tx`만 쓴다. 중첩은 `SavepointRunnerPort`(savepoint)다.
 - 조회는 RQB v2(`tx.query.<table>.findFirst`·`findMany`)나 query builder, 변경은 `insert/update/delete … returning()`, 충돌은 `onConflictDoUpdate`/`onConflictDoNothing`이다.
 - 조건은 ORM 연산자(`eq`·`and`·`inArray`), 개수는 `$count`, 존재는 `exists`다. 여러 행 upsert는 한 문장(``set: { col: sql`excluded.col` }``)이다.
-- 항목 수에 비례해 쿼리를 퍼뜨리지 않는다. N번 조회는 `inArray` 한 번 + `keyBy`/`groupBy`다. `Promise.all`은 트랜잭션 밖의 독립 읽기에만 쓴다.
+- 항목 수에 비례해 쿼리를 퍼뜨리지 않는다. N번 조회는 `inArray` 한 번 + `keyBy`/`groupBy`다. `Promise.all`은 트랜잭션 밖의 독립 읽기에만 쓴다. Repository·Reader는 호출한 쪽의 트랜잭션 안에서도 불리므로 `transactionHost.tx`로 쿼리를 차례로 보낸다. 한 커넥션에 동시에 보내면 pg가 경고하고 pg@9부터는 실패하며, 통합·E2E 테스트는 `--throw-deprecation`으로 이를 실패로 잡는다.
 - 행 타입은 `$inferSelect`/`$inferInsert`로 유도한다. ORM 타입은 infrastructure 밖으로 나가지 않는다.
 - Reader 사례: 댓글은 조회 묶음마다 Reader 하나다. [DrizzleTodoCommentThreadReader](../../src/modules/engagement/todo-comments/infrastructure/persistence/drizzle-todo-comment-thread.reader.ts)는 묶음 머리를 root keyset으로 읽고 대표 답글·참여자를 LATERAL로 붙이며, 대화·답글·접근 확인은 각자 Reader가 같은 응답 칸 매퍼(`todo-comment-read-model.mapper.ts`)를 쓴다. 좋아요 여부는 `todo-comment-likes` slice의 Reader가 page 단위로 읽는다(viewer 상태·cursor 문맥이 있어 공유 캐시를 쓰지 않는다).
 - 다른 Context의 테이블은 읽지도 쓰지도 않는다. 필요한 projection은 소유 Context가 public 조회 포트로 열고 그 Context의 Reader가 SQL을 가진다([아키텍처](structure.md#의존-규칙과-강제)).

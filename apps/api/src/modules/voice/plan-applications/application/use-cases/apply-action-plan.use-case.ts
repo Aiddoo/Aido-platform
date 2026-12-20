@@ -195,10 +195,8 @@ export class ApplyActionPlanUseCase {
     const { todoReader, memoWriter } = this.#dependencies;
     const { memoId } = application;
 
-    const [todos, memo] = await Promise.all([
-      todoReader.listByIds(application.userId, application.todoIds),
-      memoId == null ? null : memoWriter.findById(memoId, application.userId),
-    ]);
+    const todos = await todoReader.listByIds(application.userId, application.todoIds);
+    const memo = memoId == null ? null : await memoWriter.findById(memoId, application.userId);
     return { todos, memo };
   }
 }

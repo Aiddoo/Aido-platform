@@ -363,10 +363,8 @@ export class DrizzleNudgeReader implements NudgeReaderPort {
   }
 
   async #toNudgeReadModels(rows: readonly NudgeRow[]): Promise<NudgeReadModel[]> {
-    const [users, todos] = await Promise.all([
-      this.#findUsers(rows.flatMap((row) => [row.senderId, row.receiverId])),
-      this.#findTodos(rows.map((row) => row.todoId)),
-    ]);
+    const users = await this.#findUsers(rows.flatMap((row) => [row.senderId, row.receiverId]));
+    const todos = await this.#findTodos(rows.map((row) => row.todoId));
     // 사람·할 일은 FK로 지워지면 콕도 함께 지워진다. 그 사이에 사라진 행은 목록에서 뺀다
     return rows.flatMap((row) => {
       const sender = users[row.senderId];

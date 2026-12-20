@@ -80,13 +80,11 @@ export class DrizzleTodoStatsReader extends TodoStatsReaderPort {
     const day = (value: Date) => localDateIn(instantFromDate(value), timezone);
     const current = { userId, start: day(startDate), end: day(endDate) };
     const previous = { userId, start: day(prevStartDate), end: day(prevEndDate) };
-    const [daily, prev, category, categories, completed] = await Promise.all([
-      selectDailyCounts(db, current),
-      selectPreviousCounts(db, previous),
-      selectCategoryCounts(db, current),
-      selectCategories(db, userId),
-      selectCompletedTodos(db, current),
-    ]);
+    const daily = await selectDailyCounts(db, current);
+    const prev = await selectPreviousCounts(db, previous);
+    const category = await selectCategoryCounts(db, current);
+    const categories = await selectCategories(db, userId);
+    const completed = await selectCompletedTodos(db, current);
 
     // 리포트 집계는 아직 UTC 자정 Date와 Date 순간으로 계산한다
     return toAggregationInputs(
