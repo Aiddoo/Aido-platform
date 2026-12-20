@@ -11,6 +11,8 @@ const setupFiles = ["./test/setup/vitest.setup"];
 const databaseProject = {
   globalSetup: "./test/setup/global-setup",
   setupFiles: ["./test/setup-env", ...setupFiles],
+  // 트랜잭션 커넥션에 쿼리를 동시에 보내면 pg가 deprecation으로 알리고 pg@9부터 실패하므로 지금 실패로 잡는다
+  execArgv: ["--throw-deprecation"],
   fileParallelism: true,
   maxWorkers: resolveTestDatabaseWorkerCount(),
   sequence: { shuffle: true },

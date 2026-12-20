@@ -199,12 +199,17 @@ export class RedeemInviteUseCase {
     const { invite, identity, claims, now } = request;
     const inviteeId = UserId.reconstitute(identity.userId);
     // 친구 수가 많아도 두 사람 쌍만 확인한다
-    const [areAlreadyFriends, blockRelation, previous, hasClaimedReward] = await Promise.all([
-      this.#dependencies.mutualFriendReader.isCurrentMutualFriend(inviteeId, invite.inviterId),
-      this.#dependencies.blockReader.getRelation(inviteeId, invite.inviterId),
-      this.#dependencies.inviteRedemptionRepository.findByInviteeIdForUpdate(inviteeId),
-      this.#dependencies.rewardClaimRepository.existsAnyOf(claims),
-    ]);
+    const areAlreadyFriends = await this.#dependencies.mutualFriendReader.isCurrentMutualFriend(
+      inviteeId,
+      invite.inviterId,
+    );
+    const blockRelation = await this.#dependencies.blockReader.getRelation(
+      inviteeId,
+      invite.inviterId,
+    );
+    const previous =
+      await this.#dependencies.inviteRedemptionRepository.findByInviteeIdForUpdate(inviteeId);
+    const hasClaimedReward = await this.#dependencies.rewardClaimRepository.existsAnyOf(claims);
     const decision = decideInviteRedemption({
       invite,
       inviteeId,

@@ -274,11 +274,11 @@ describe("Engagement 댓글 실제 PostgreSQL 회귀", () => {
   });
 
   async function notificationTableCounts(source: Pick<typeof client, "$count">) {
-    return Promise.all([
-      source.$count(notification),
-      source.$count(pushDispatch),
-      source.$count(pushDispatchOutbox),
-    ]);
+    return [
+      await source.$count(notification),
+      await source.$count(pushDispatch),
+      await source.$count(pushDispatchOutbox),
+    ];
   }
 
   it("알림 완료 표시가 외래 키 오류로 실패하면 알림과 outbox와 커밋 후 작업을 취소하고 원래 좋아요는 보존한다", async () => {

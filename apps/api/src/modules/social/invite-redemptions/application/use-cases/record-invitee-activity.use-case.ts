@@ -190,10 +190,11 @@ export class RecordInviteeActivityUseCase {
     } = this.#dependencies;
     // 같은 초대한 사람의 상한을 여러 초대받은 사람이 동시에 읽지 않도록 잠근다
     await mutationLock.acquire([InviteRedemptionLockKeys.rewardLedger(inviterId)]);
-    const [rewardTotals, summary] = await Promise.all([
-      inviteRedemptionReader.summarizeInviterRewards(inviterId, rewardCapWindowStart(occurredAt)),
-      inviteRedemptionReader.summarizeByInviterId(inviterId),
-    ]);
+    const rewardTotals = await inviteRedemptionReader.summarizeInviterRewards(
+      inviterId,
+      rewardCapWindowStart(occurredAt),
+    );
+    const summary = await inviteRedemptionReader.summarizeByInviterId(inviterId);
 
     // 상한에 닿아도 사용 시작은 인정하고 지급할 보상만 줄인다. 같은 기기·신원 재사용으로 초대받은
     // 사람 보상을 막은 수락은 초대한 사람 보상도 계획하지 않는다
