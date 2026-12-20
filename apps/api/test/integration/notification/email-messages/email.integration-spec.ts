@@ -34,7 +34,7 @@ const FIXTURE_EMAIL_CONFIG = notificationEmailMessagesConfig.parse({
   EMAIL_FROM: "noreply@integration-test.com",
   EMAIL_FROM_NAME: "Integration Test",
 });
-const recipient = "private@example.com";
+const recipient = "private@integration-test.com";
 const code = "987654";
 const expiryMinutes = 15;
 const success = createResendResponseFixture("send.success.json");

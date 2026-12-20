@@ -169,7 +169,7 @@ describe("NestMailEmailSenderAdapter — ResendTransport 원문 fixture", () => 
     expect(http.requests).toHaveLength(0);
   });
 
-  it("모르는 오류 이름은 거절로 보고 로그에 오류 이름·수신자·원문을 남기지 않는다", async () => {
+  it("모르는 오류 이름은 거절로 보고 로그에 HTTP 상태만 남기고 오류 이름·수신자·원문은 남기지 않는다", async () => {
     // Given
     const secret = `${EMAIL_MESSAGE_FIXTURE_RECIPIENT}:${EMAIL_MESSAGE_FIXTURE_CODE}:synthetic-private-key`;
     givenResponses([
@@ -189,6 +189,7 @@ describe("NestMailEmailSenderAdapter — ResendTransport 원문 fixture", () => 
       event: EmailLogEvent.DELIVERY_FAILED,
       reason: "rejected",
       retryable: false,
+      statusCode: 422,
     });
     expect(JSON.stringify(vi.mocked(Logger.prototype.error).mock.calls)).not.toContain(secret);
   });

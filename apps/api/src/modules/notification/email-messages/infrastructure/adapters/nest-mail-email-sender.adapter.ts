@@ -94,15 +94,7 @@ export class NestMailEmailSenderAdapter
       return { status: "failed", reason: "not_configured", retryable: false };
     }
 
-    const outcome = await this.#attempt(message);
-    if (outcome.status === "failed") {
-      this.#logger.error({
-        event: EmailLogEvent.DELIVERY_FAILED,
-        reason: outcome.reason,
-        retryable: outcome.retryable,
-      });
-    }
-    return outcome;
+    return this.#attempt(message);
   }
 
   async #attempt(message: EmailMessage): Promise<EmailDeliveryOutcome> {
@@ -112,6 +104,7 @@ export class NestMailEmailSenderAdapter
       if (!(error instanceof OutboundRejectedError || error instanceof OutboundTimeoutError)) {
         this.#logger.error({ event: EmailLogEvent.DELIVERY_FAILED, errorType: toErrorType(error) });
       }
+      this.#logFailure(UNAVAILABLE);
       return UNAVAILABLE;
     }
   }
@@ -136,9 +129,21 @@ export class NestMailEmailSenderAdapter
       };
     } catch (error) {
       if (error instanceof MailError) {
-        return toFailedOutcome(error);
+        const outcome = toFailedOutcome(error);
+        this.#logFailure(outcome, error.code);
+        return outcome;
       }
       throw error;
     }
+  }
+
+  // 공급자 오류 이름은 원문을 그대로 담을 수 있어 남기지 않고, SMTP 응답·HTTP 상태 숫자만 남긴다
+  #logFailure(outcome: FailedOutcome, statusCode?: number): void {
+    this.#logger.error({
+      event: EmailLogEvent.DELIVERY_FAILED,
+      reason: outcome.reason,
+      retryable: outcome.retryable,
+      ...(statusCode != null && { statusCode }),
+    });
   }
 }

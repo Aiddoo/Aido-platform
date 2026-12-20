@@ -49,6 +49,7 @@ import {
   StubSessionPushDeviceReleaser,
   StubTokenIssuer,
 } from "#test/doubles/identity/stub-auth-session";
+import { StubStoreReviewAccount } from "#test/doubles/identity/stub-store-review-account";
 import { FakeEmailSender } from "#test/doubles/notification/fake-email-sender";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
@@ -179,6 +180,7 @@ export function createAuthCredentialFixture(
     quotaLedger: new StubCurrentUserQuotaLedger(),
     cheerUsageReader: new StubDailySendUsage(),
     nudgeUsageReader: new StubDailySendUsage(),
+    storeReviewAccount: new StubStoreReviewAccount(),
   };
 }
 

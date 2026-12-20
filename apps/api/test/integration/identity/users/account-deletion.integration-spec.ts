@@ -11,6 +11,7 @@ import { EntitlementCacheAdapter } from "#api/modules/access/feature-grants/infr
 import { LinkedAccountsRepositoryPort } from "#api/modules/identity/linked-accounts/application/ports/linked-accounts.repository.port";
 import { PasswordHasherPort } from "#api/modules/identity/linked-accounts/application/ports/password-hasher.port";
 import { PasswordResetCooldownPort } from "#api/modules/identity/linked-accounts/application/ports/password-reset-cooldown.port";
+import { StoreReviewAccountPort } from "#api/modules/identity/linked-accounts/application/ports/store-review-account.port";
 import { RequestPasswordResetUseCase } from "#api/modules/identity/linked-accounts/application/use-cases/request-password-reset.use-case";
 import { Argon2PasswordHasherAdapter } from "#api/modules/identity/linked-accounts/infrastructure/adapters/argon2-password-hasher.adapter";
 import { PasswordResetCooldownAdapter } from "#api/modules/identity/linked-accounts/infrastructure/adapters/password-reset-cooldown.adapter";
@@ -65,6 +66,7 @@ import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { DomainException } from "#api/shared/domain/exceptions/domain.exception";
+import { StubStoreReviewAccount } from "#test/doubles/identity/stub-store-review-account";
 import { FakeEmailSender } from "#test/doubles/notification/fake-email-sender";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { NoCacheStore } from "#test/doubles/platform/no-cache-store";
@@ -200,6 +202,7 @@ describe("회원 탈퇴 통합 테스트 (실제 DB)", () => {
         { provide: SessionCachePort, useClass: SessionCacheAdapter },
         { provide: UserProfileInvalidatorPort, useClass: UserProfileCacheAdapter },
         { provide: PasswordResetCooldownPort, useClass: PasswordResetCooldownAdapter },
+        { provide: StoreReviewAccountPort, useValue: new StubStoreReviewAccount() },
         { provide: VerificationEmailCapPort, useClass: VerificationEmailCapAdapter },
         { provide: EntitlementCacheInvalidatorPort, useClass: EntitlementCacheAdapter },
         {

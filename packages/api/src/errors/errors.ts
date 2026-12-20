@@ -126,6 +126,7 @@ export const ErrorCode = {
   USER_0613: "USER_0613",
   USER_0614: "USER_0614",
   USER_0615: "USER_0615",
+  USER_0616: "USER_0616",
 
   // 세션 (SESSION_0700-0749)
   SESSION_0701: "SESSION_0701",
@@ -770,6 +771,12 @@ export const Errors: Record<ErrorCodeType, ErrorDefinition> = {
     message: "탈퇴한 계정이 복구되었습니다.",
     description: "유예 기간(30일) 내 재로그인으로 계정이 자동 복구되었습니다.",
     httpStatus: HttpStatus.OK,
+  },
+  [ErrorCode.USER_0616]: {
+    code: "USER_0616",
+    message: "심사용 계정은 이 작업을 할 수 없습니다.",
+    description: "앱 심사용 계정은 비밀번호 변경·설정과 회원 탈퇴를 막아 심사 로그인을 지킵니다.",
+    httpStatus: HttpStatus.FORBIDDEN,
   },
 
   // 세션 (SESSION_0700-0749)

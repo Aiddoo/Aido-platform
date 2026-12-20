@@ -195,4 +195,22 @@ describe("ChangePassword — 현재 기기를 유지하는 비밀번호 변경",
     expect(fixture.sessionRepository.stored("other-device")?.revokedAt).toBeNull();
     expect(fixture.securityLogRepository.entries).toEqual([]);
   });
+
+  it("심사용 계정은 현재 비밀번호가 맞아도 바꾸지 않는다", async () => {
+    // Given
+    const fixture = createAuthCredentialFixture();
+    fixture.storeReviewAccount.userIds.add(fixture.user.id);
+    const useCase = new ChangePasswordUseCase(fixture);
+
+    // When
+    const pending = useCase.execute({
+      userId: fixture.user.id,
+      currentPassword: AUTH_CREDENTIAL_PASSWORD,
+      newPassword,
+    });
+
+    // Then
+    await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0616 });
+    expect(fixture.securityLogRepository.entries).toEqual([]);
+  });
 });

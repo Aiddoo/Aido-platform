@@ -39,7 +39,7 @@ const FIXTURE_EMAIL_CONFIG = notificationEmailMessagesConfig.parse({
   EMAIL_FROM_NAME: "Integration Test",
 });
 const SCHEMA = "pgboss";
-const recipient = "private@example.com";
+const recipient = "private@integration-test.com";
 const reportOf = (reportId: string) => ({
   reportId,
   reporterId: "u1",

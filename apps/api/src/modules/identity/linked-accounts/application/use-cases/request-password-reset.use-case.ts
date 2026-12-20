@@ -20,6 +20,7 @@ import { verificationResendCooldown } from "../../../verifications/application/v
 import { resendCooldownRemainingSeconds } from "../../../verifications/domain/verification.domain-service.js";
 import { LinkedAccountsLogEvent } from "../linked-accounts.log-events.js";
 import type { PasswordResetCooldownPort } from "../ports/password-reset-cooldown.port.js";
+import type { StoreReviewAccountPort } from "../ports/store-review-account.port.js";
 
 const RESET_REQUEST_MESSAGE = "등록된 이메일인 경우 비밀번호 재설정 코드가 발송됩니다.";
 
@@ -31,6 +32,7 @@ export interface RequestPasswordResetCommand {
 }
 
 interface RequestPasswordResetDependencies {
+  readonly storeReviewAccount: Pick<StoreReviewAccountPort, "isStoreReviewAccount">;
   readonly userRepository: Pick<UserRepositoryPort, "findByEmail">;
   readonly reserveVerificationEmailCap: Pick<ReserveVerificationEmailCapUseCase, "execute">;
   readonly issueVerificationCode: Pick<IssueVerificationCodeUseCase, "execute">;
@@ -68,6 +70,14 @@ export class RequestPasswordResetUseCase {
     await this.#dependencies.resetCooldown.start(email, now);
 
     const user = await this.#dependencies.userRepository.findByEmail(email);
+
+    // 심사 계정도 가입 여부를 드러내지 않도록 같은 응답을 주고 메일만 보내지 않는다
+    if (user != null && this.#dependencies.storeReviewAccount.isStoreReviewAccount(user.id)) {
+      this.#dependencies.logger.debug({
+        event: LinkedAccountsLogEvent.PASSWORD_RESET_REQUEST_SKIPPED,
+      });
+      return { message: RESET_REQUEST_MESSAGE };
+    }
 
     if (user != null && user.deletedAt == null) {
       const issued = await this.#issueUnlessCoolingDown(user.id.value);

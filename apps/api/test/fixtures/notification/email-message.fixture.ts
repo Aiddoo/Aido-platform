@@ -4,7 +4,7 @@ import {
   EmailMessage,
 } from "#api/modules/notification/email-messages/domain/email-message.aggregate";
 
-export const EMAIL_MESSAGE_FIXTURE_RECIPIENT = "private@example.com";
+export const EMAIL_MESSAGE_FIXTURE_RECIPIENT = "private@fixture-mail.com";
 export const EMAIL_MESSAGE_FIXTURE_CODE = "987654";
 
 export function createEmailMessageFixture(

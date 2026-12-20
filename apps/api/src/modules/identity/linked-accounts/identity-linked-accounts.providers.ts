@@ -1,4 +1,5 @@
-import type { Provider } from "@nestjs/common";
+import type { FactoryProvider, Provider } from "@nestjs/common";
+import type { ConfigType } from "@nestjs/config";
 
 import { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
@@ -20,6 +21,7 @@ import { LinkedAccountsRepositoryPort } from "./application/ports/linked-account
 import { OAuthIdentityProviderRegistryPort } from "./application/ports/oauth-identity-provider.port.js";
 import { PasswordHasherPort } from "./application/ports/password-hasher.port.js";
 import { PasswordResetCooldownPort } from "./application/ports/password-reset-cooldown.port.js";
+import { StoreReviewAccountPort } from "./application/ports/store-review-account.port.js";
 import { ChangePasswordUseCase } from "./application/use-cases/change-password.use-case.js";
 import { LinkOAuthAccountUseCase } from "./application/use-cases/link-oauth-account.use-case.js";
 import { LinkOAuthIdentityUseCase } from "./application/use-cases/link-oauth-identity.use-case.js";
@@ -29,6 +31,7 @@ import { RequestPasswordSetupCodeUseCase } from "./application/use-cases/request
 import { ResetPasswordUseCase } from "./application/use-cases/reset-password.use-case.js";
 import { SetPasswordUseCase } from "./application/use-cases/set-password.use-case.js";
 import { UnlinkOAuthAccountUseCase } from "./application/use-cases/unlink-oauth-account.use-case.js";
+import { identityStoreReviewConfig } from "./identity-store-review.config.js";
 import { AppleOAuthIdentityAdapter } from "./infrastructure/adapters/apple-oauth-identity.adapter.js";
 import { Argon2PasswordHasherAdapter } from "./infrastructure/adapters/argon2-password-hasher.adapter.js";
 import { GoogleOAuthIdentityAdapter } from "./infrastructure/adapters/google-oauth-identity.adapter.js";
@@ -66,7 +69,16 @@ export const unlinkOAuthAccountProvider = provideUseCase(UnlinkOAuthAccountUseCa
   logger: loggerFor(UnlinkOAuthAccountUseCase),
 });
 
+const storeReviewAccountProvider: FactoryProvider<StoreReviewAccountPort> = {
+  provide: StoreReviewAccountPort,
+  inject: [identityStoreReviewConfig.KEY],
+  useFactory: (config: ConfigType<typeof identityStoreReviewConfig>): StoreReviewAccountPort => ({
+    isStoreReviewAccount: (userId) => config.accountIds.has(userId.value),
+  }),
+};
+
 export const changePasswordProvider = provideUseCase(ChangePasswordUseCase, {
+  storeReviewAccount: StoreReviewAccountPort,
   pushDevices: SessionPushDeviceReleaserPort,
   userRepository: UserRepositoryPort,
   userMutationLock: UserMutationLockPort,
@@ -81,6 +93,7 @@ export const changePasswordProvider = provideUseCase(ChangePasswordUseCase, {
 });
 
 export const requestPasswordResetProvider = provideUseCase(RequestPasswordResetUseCase, {
+  storeReviewAccount: StoreReviewAccountPort,
   userRepository: UserRepositoryPort,
   reserveVerificationEmailCap: ReserveVerificationEmailCapUseCase,
   issueVerificationCode: IssueVerificationCodeUseCase,
@@ -132,6 +145,7 @@ export const IDENTITY_LINKED_ACCOUNTS_PROVIDERS = [
   { provide: LinkedAccountsRepositoryPort, useClass: DrizzleLinkedAccountsRepository },
   { provide: PasswordHasherPort, useClass: Argon2PasswordHasherAdapter },
   { provide: PasswordResetCooldownPort, useClass: PasswordResetCooldownAdapter },
+  storeReviewAccountProvider,
   AppleOAuthIdentityAdapter,
   GoogleOAuthIdentityAdapter,
   KakaoOAuthIdentityAdapter,

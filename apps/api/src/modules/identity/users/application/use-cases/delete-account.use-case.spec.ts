@@ -16,6 +16,7 @@ import {
   StubAccountPasswordVerifier,
 } from "#test/doubles/identity/stub-account-lifecycle";
 import { StubSessionPushDeviceReleaser } from "#test/doubles/identity/stub-auth-session";
+import { StubStoreReviewAccount } from "#test/doubles/identity/stub-store-review-account";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
@@ -76,7 +77,9 @@ describe("DeleteAccount — 계정 탈퇴와 모든 기기의 접근 종료", ()
     const passwordService = new StubAccountPasswordVerifier();
     const pushDevices = new StubSessionPushDeviceReleaser();
     const logger = new SilentLogger();
+    const storeReviewAccount = new StubStoreReviewAccount();
     const useCase = new DeleteAccountUseCase({
+      storeReviewAccount,
       clock: new FixedClock(AUTH_FIXTURE_NOW),
       pushDevices,
       userRepository,
@@ -98,6 +101,7 @@ describe("DeleteAccount — 계정 탈퇴와 모든 기기의 접근 종료", ()
       passwordService,
       pushDevices,
       logger,
+      storeReviewAccount,
     };
   }
 
@@ -255,6 +259,21 @@ describe("DeleteAccount — 계정 탈퇴와 모든 기기의 접근 종료", ()
     await expect(pending).rejects.toMatchObject({ errorCode });
     expect(fixture.sessionRepository.revocationReasons.size).toBe(0);
     expect(fixture.cacheService.userIds.has(userId)).toBe(true);
+    expect(fixture.securityLogRepository.entries).toEqual([]);
+  });
+
+  it("심사용 계정은 비밀번호가 맞아도 탈퇴하지 않는다", async () => {
+    // Given
+    const fixture = given();
+    fixture.storeReviewAccount.userIds.add(userId);
+
+    // When
+    const pending = fixture.useCase.execute({ userId, password });
+
+    // Then
+    await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0616 });
+    expect(fixture.userRepository.stored(userId)?.deletedAt).toBeNull();
+    expect(fixture.sessionRepository.revocationReasons.size).toBe(0);
     expect(fixture.securityLogRepository.entries).toEqual([]);
   });
 

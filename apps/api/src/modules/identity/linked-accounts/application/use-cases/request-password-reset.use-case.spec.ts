@@ -52,6 +52,22 @@ describe("RequestPasswordReset — 계정 존재를 노출하지 않는 재설�
     ]);
   });
 
+  it("심사용 계정은 크롤러가 반복 요청해도 코드를 보내지 않고 같은 응답을 준다", async () => {
+    // Given
+    const fixture = createAuthCredentialFixture();
+    fixture.storeReviewAccount.userIds.add(fixture.user.id);
+    const useCase = new RequestPasswordResetUseCase(fixture);
+
+    // When
+    const result = await useCase.execute({ email: fixture.user.email, emailLocale: "ko" });
+
+    // Then
+    expect(result).toEqual({ message: "등록된 이메일인 경우 비밀번호 재설정 코드가 발송됩니다." });
+    expect(fixture.emailSender.getSentEmail(fixture.user.email)).toBeUndefined();
+    expect(fixture.verificationRepository.all).toEqual([]);
+    expect(fixture.securityLogRepository.entries).toEqual([]);
+  });
+
   it.each(["존재하지 않는", "탈퇴한"] as const)(
     "%s 사용자에게는 발송 없이 동일한 응답을 반환한다",
     async (state) => {

@@ -30,3 +30,7 @@ export function userTagCollided(cause: unknown): ApplicationException {
 export function userTagGenerationFailed(attempts: number): ApplicationException {
   return new ApplicationException(ErrorCode.USER_0611, { attempts });
 }
+
+export function storeReviewAccountLocked(userId: string): ApplicationException {
+  return new ApplicationException(ErrorCode.USER_0616, { userId });
+}

@@ -21,6 +21,7 @@ import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port"
 
 import { LinkedAccountsRepositoryPort } from "../linked-accounts/application/ports/linked-accounts.repository.port.js";
 import { PasswordHasherPort } from "../linked-accounts/application/ports/password-hasher.port.js";
+import { StoreReviewAccountPort } from "../linked-accounts/application/ports/store-review-account.port.js";
 import { OAuthStateRepositoryPort } from "../oauth-states/application/ports/oauth-state.repository.port.js";
 import { LoginAttemptRepositoryPort } from "../sessions/application/ports/login-attempt.repository.port.js";
 import { SessionCachePort } from "../sessions/application/ports/session-cache.port.js";
@@ -151,6 +152,7 @@ const updateProfileProvider = provideUseCase(UpdateProfileUseCase, {
 });
 
 export const deleteAccountProvider = provideUseCase(DeleteAccountUseCase, {
+  storeReviewAccount: StoreReviewAccountPort,
   pushDevices: SessionPushDeviceReleaserPort,
   userRepository: UserRepositoryPort,
   accountRepository: LinkedAccountsRepositoryPort,

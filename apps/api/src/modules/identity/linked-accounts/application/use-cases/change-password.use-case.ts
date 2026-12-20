@@ -1,7 +1,10 @@
 import { REVOKE_REASON } from "#api/modules/identity/sessions/domain/sessions.constants";
 import type { RequestMetadata } from "#api/modules/identity/shared/domain/request-metadata.constants";
 import { REQUEST_ORIGIN_DEFAULTS } from "#api/modules/identity/shared/domain/request-metadata.constants";
-import { accountDeleted } from "#api/modules/identity/users/application/users.errors";
+import {
+  accountDeleted,
+  storeReviewAccountLocked,
+} from "#api/modules/identity/users/application/users.errors";
 import { SECURITY_EVENT } from "#api/modules/identity/users/domain/users.constants";
 import type { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
@@ -20,6 +23,7 @@ import { socialAccountPasswordUnchangeable } from "../../domain/linked-accounts.
 import { LinkedAccountsLogEvent } from "../linked-accounts.log-events.js";
 import type { LinkedAccountsRepositoryPort } from "../ports/linked-accounts.repository.port.js";
 import type { PasswordHasherPort } from "../ports/password-hasher.port.js";
+import type { StoreReviewAccountPort } from "../ports/store-review-account.port.js";
 
 export interface ChangePasswordCommand {
   readonly userId: string;
@@ -30,6 +34,7 @@ export interface ChangePasswordCommand {
 }
 
 interface ChangePasswordDependencies {
+  readonly storeReviewAccount: Pick<StoreReviewAccountPort, "isStoreReviewAccount">;
   readonly userRepository: Pick<UserRepositoryPort, "findById">;
   readonly userMutationLock: Pick<UserMutationLockPort, "lockById">;
   readonly accountRepository: Pick<LinkedAccountsRepositoryPort, "findByUserId" | "save">;
@@ -55,6 +60,10 @@ export class ChangePasswordUseCase {
     const userId = UserId.reconstitute(input.userId);
     const ip = metadata?.ip ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_IP;
     const userAgent = metadata?.userAgent ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_USER_AGENT;
+
+    if (this.#dependencies.storeReviewAccount.isStoreReviewAccount(userId)) {
+      throw storeReviewAccountLocked(input.userId);
+    }
 
     const user = await this.#dependencies.userRepository.findById(userId);
     if (user == null) {
