@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { HttpClient, InjectHttpClient } from "@nestjs/http-client";
-import { round } from "es-toolkit";
+import { isPlainObject, round } from "es-toolkit";
 import { z } from "zod";
 
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
@@ -147,9 +147,13 @@ export class WeatherKitReportAdapter implements WeatherReportProviderPort {
     try {
       const requestedAt = this.#clock.now();
       const dataSets = await this.#availableDataSets(cell, request);
-      const weather = await this.#fetchWeather(cell, request, { dataSets, requestedAt });
+      const { weather, respondedDataSets } = await this.#fetchWeather(cell, request, {
+        dataSets,
+        requestedAt,
+      });
       const received = receivedDataSets(weather);
-      const dropped = dataSets.filter((dataSet) => !received.includes(dataSet));
+      // 응답에 없는 dataset은 Apple이 보내지 않은 것이라 넘어가고, 받은 dataset을 형태가 깨져 버린 경우만 경고한다
+      const dropped = respondedDataSets.filter((dataSet) => !received.includes(dataSet));
       if (dropped.length > 0) {
         this.#logger.warn({
           event: WeatherKitLogEvent.DATASET_DROPPED,
@@ -207,7 +211,10 @@ export class WeatherKitReportAdapter implements WeatherReportProviderPort {
       dataSets,
       requestedAt,
     }: { readonly dataSets: readonly WeatherKitDataSet[]; readonly requestedAt: Temporal.Instant },
-  ): Promise<WeatherKitWeather> {
+  ): Promise<{
+    readonly weather: WeatherKitWeather;
+    readonly respondedDataSets: readonly WeatherKitDataSet[];
+  }> {
     const hourlyStart = Temporal.Instant.fromEpochMilliseconds(
       Math.floor(requestedAt.epochMilliseconds / MS_PER_HOUR) * MS_PER_HOUR,
     );
@@ -245,11 +252,15 @@ export class WeatherKitReportAdapter implements WeatherReportProviderPort {
       throw new WeatherKitRequestError(reason, outcome.statusCode);
     }
 
-    const parsed = weatherKitWeatherSchema.safeParse(outcome.body);
+    const { body } = outcome;
+    const parsed = weatherKitWeatherSchema.safeParse(body);
     if (!parsed.success) {
       throw new WeatherKitRequestError("invalid_structure", 200);
     }
-    return parsed.data;
+    const respondedDataSets = dataSets.filter(
+      (dataSet) => isPlainObject(body) && body[dataSet] != null,
+    );
+    return { weather: parsed.data, respondedDataSets };
   }
 
   /**
