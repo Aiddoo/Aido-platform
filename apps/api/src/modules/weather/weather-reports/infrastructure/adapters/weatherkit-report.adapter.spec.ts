@@ -313,7 +313,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     expect(logged).not.toContain("37.5665");
   });
 
-  it("요청한 dataset이 빠지거나 형태가 깨져 버려지면 이름만 경고로 남긴다", async () => {
+  it("받은 dataset이 형태가 깨져 버려지면 이름만 경고하고, 응답에 없는 dataset은 경고하지 않는다", async () => {
     // Given
     const body = {
       ...createNewYorkStormWeatherKitReportFixture(),
@@ -331,7 +331,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     expect(warnSpy).toHaveBeenCalledWith({
       event: "weather.weatherkit.dataset.dropped",
       cellKey: cell.key,
-      dataSets: ["forecastNextHour", "weatherAlerts"],
+      dataSets: ["forecastNextHour"],
     });
     expect(JSON.stringify(warnSpy.mock.calls)).not.toContain("broken");
   });
