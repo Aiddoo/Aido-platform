@@ -2,6 +2,7 @@ import type { ApplicationLoggerPort } from "#api/shared/application/ports/applic
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 
 import type { EmailMessage } from "../../domain/email-message.aggregate.js";
+import { isReservedEmailRecipient } from "../../domain/email-recipient.domain-service.js";
 import { EmailMessageAlerts } from "../email-messages.alerts.js";
 import { emailDeliveryRetryable } from "../email-messages.errors.js";
 import { EmailMessageLogEvent } from "../email-messages.log-events.js";
@@ -35,8 +36,19 @@ export class DeliverEmailUseCase {
 
   async execute(input: DeliverEmailInput): Promise<void> {
     const { deliveryId, message, isFinalAttempt } = input;
-    const outcome = await this.#dependencies.sender.send(message);
     const fields = { kind: message.kind, deliveryId };
+
+    if (isReservedEmailRecipient(message.to)) {
+      await this.#dependencies.budget.release();
+      this.#dependencies.logger.log({
+        event: EmailMessageLogEvent.DELIVERY_SKIPPED,
+        ...fields,
+        reason: "reserved_recipient",
+      });
+      return;
+    }
+
+    const outcome = await this.#dependencies.sender.send(message);
 
     if (outcome.status === "sent") {
       this.#dependencies.logger.log({ event: EmailMessageLogEvent.DELIVERY_SENT, ...fields });

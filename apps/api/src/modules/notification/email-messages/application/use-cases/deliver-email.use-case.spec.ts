@@ -135,4 +135,21 @@ describe("DeliverEmailUseCase", () => {
       expect(alert.alerts).toEqual([]);
     },
   );
+
+  it("받을 수 없는 예약 도메인 주소는 공급자에 보내지 않고 예산만 돌려주며 경보도 올리지 않는다", async () => {
+    // Given
+    const { useCase, sender, budget, alert } = setup({
+      status: "sent",
+      providerMessageId: ProviderMessageId.reconstitute("id"),
+    });
+    const reservedMessage = createEmailMessageFixture({ to: "test@example.com" });
+
+    // When
+    await useCase.execute({ deliveryId: "d1", message: reservedMessage, isFinalAttempt: false });
+
+    // Then
+    expect(sender.sent).toBe(0);
+    expect(budget.releases).toBe(1);
+    expect(alert.alerts).toEqual([]);
+  });
 });

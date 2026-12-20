@@ -25,6 +25,7 @@ import { validateProductionReadiness } from "./production-readiness.js";
 import { type PushConfig, pushSchema } from "./push.schema.js";
 import { type RetentionConfig, retentionSchema } from "./retention.schema.js";
 import { type SecurityConfig, securitySchema } from "./security.schema.js";
+import { type StoreReviewConfig, storeReviewSchema } from "./store-review.schema.js";
 import { type WebhookConfig, webhookSchema } from "./webhook.schema.js";
 
 export const envSchema = z
@@ -46,6 +47,7 @@ export const envSchema = z
     ...webhookSchema.shape,
     ...featureDiscoverySchema.shape,
     ...inviteSchema.shape,
+    ...storeReviewSchema.shape,
   })
   .check(validateFeatureDiscoveryConfig)
   .check(validateInviteConfig)
@@ -69,7 +71,8 @@ export type EnvConfig = AppConfig &
   AiSuggestionConfig &
   WebhookConfig &
   FeatureDiscoveryConfig &
-  InviteConfig;
+  InviteConfig &
+  StoreReviewConfig;
 
 /** 시작 검증. 스키마 위에 운영에서 위험한 조합을 거부하는 규칙을 더한다. */
 const startupEnvSchema = envSchema.check(validateProductionReadiness);

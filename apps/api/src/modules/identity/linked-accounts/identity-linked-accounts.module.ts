@@ -10,9 +10,11 @@ import { IdentityVerificationsModule } from "../verifications/identity-verificat
 import { LinkedAccountsRepositoryPort } from "./application/ports/linked-accounts.repository.port.js";
 import { OAuthIdentityProviderRegistryPort } from "./application/ports/oauth-identity-provider.port.js";
 import { PasswordHasherPort } from "./application/ports/password-hasher.port.js";
+import { StoreReviewAccountPort } from "./application/ports/store-review-account.port.js";
 import { LinkOAuthIdentityUseCase } from "./application/use-cases/link-oauth-identity.use-case.js";
 import { identityLinkedAccountsConfig } from "./identity-linked-accounts.config.js";
 import { IDENTITY_LINKED_ACCOUNTS_PROVIDERS } from "./identity-linked-accounts.providers.js";
+import { identityStoreReviewConfig } from "./identity-store-review.config.js";
 import { OAUTH_PROVIDER_TIMEOUT_MS } from "./infrastructure/adapters/oauth-outbound.policy.js";
 import { LinkedAccountController } from "./presentation/http/v1/linked-account.controller.js";
 import { PasswordController } from "./presentation/http/v1/password.controller.js";
@@ -22,6 +24,7 @@ import { SocialAccountLinkController } from "./presentation/http/v1/social-accou
 @Module({
   imports: [
     ConfigModule.forFeature(identityLinkedAccountsConfig),
+    ConfigModule.forFeature(identityStoreReviewConfig),
     HttpClientModule.register({
       name: "oauth",
       retry: false,
@@ -38,6 +41,7 @@ import { SocialAccountLinkController } from "./presentation/http/v1/social-accou
   exports: [
     LinkedAccountsRepositoryPort,
     PasswordHasherPort,
+    StoreReviewAccountPort,
     OAuthIdentityProviderRegistryPort,
     LinkOAuthIdentityUseCase,
   ],

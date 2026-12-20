@@ -68,6 +68,7 @@
   "USER_0613": "Social sign-in accounts can't change their password",
   "USER_0614": "A password is already set",
   "USER_0615": "Your deleted account has been restored",
+  "USER_0616": "This action isn't available for the app review account",
   "SESSION_0701": "Your session is invalid. Please sign in again.",
   "SESSION_0702": "Your session has expired. Please sign in again.",
   "SESSION_0703": "Your session has ended. Please sign in again.",

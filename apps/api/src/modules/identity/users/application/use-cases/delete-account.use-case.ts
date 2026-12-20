@@ -11,6 +11,7 @@ import { toIsoString } from "#api/shared/domain/time/instant";
 
 import type { LinkedAccountsRepositoryPort } from "../../../linked-accounts/application/ports/linked-accounts.repository.port.js";
 import type { PasswordHasherPort } from "../../../linked-accounts/application/ports/password-hasher.port.js";
+import type { StoreReviewAccountPort } from "../../../linked-accounts/application/ports/store-review-account.port.js";
 import type { SessionCachePort } from "../../../sessions/application/ports/session-cache.port.js";
 import type { SessionRepositoryPort } from "../../../sessions/application/ports/session.repository.port.js";
 import type { RequestMetadata } from "../../../shared/domain/request-metadata.constants.js";
@@ -19,8 +20,13 @@ import type { SecurityLogRepositoryPort } from "../ports/security-log.repository
 import type { UserProfileInvalidatorPort } from "../ports/user-profile-invalidator.port.js";
 import type { UserRepositoryPort } from "../ports/user.repository.port.js";
 import type { AccountDeletionReadModel } from "../read-models/user-account.read-model.js";
-import { accountDeleted } from "../users.errors.js";
-import { deletionPasswordRequired, invalidCredentials, userNotFound } from "../users.errors.js";
+import {
+  accountDeleted,
+  deletionPasswordRequired,
+  invalidCredentials,
+  storeReviewAccountLocked,
+  userNotFound,
+} from "../users.errors.js";
 import { UserLogEvent } from "../users.log-events.js";
 
 export interface DeleteAccountCommand {
@@ -31,6 +37,7 @@ export interface DeleteAccountCommand {
 }
 
 interface DeleteAccountDependencies {
+  readonly storeReviewAccount: Pick<StoreReviewAccountPort, "isStoreReviewAccount">;
   readonly userRepository: Pick<UserRepositoryPort, "findById" | "save">;
   readonly accountRepository: Pick<LinkedAccountsRepositoryPort, "findByUserId">;
   readonly sessionRepository: Pick<SessionRepositoryPort, "revokeAllByUserId">;
@@ -53,6 +60,9 @@ export class DeleteAccountUseCase {
 
   async execute(input: DeleteAccountCommand): Promise<AccountDeletionReadModel> {
     const userId = UserId.reconstitute(input.userId);
+    if (this.#dependencies.storeReviewAccount.isStoreReviewAccount(userId)) {
+      throw storeReviewAccountLocked(input.userId);
+    }
     const user = await this.#dependencies.userRepository.findById(userId);
     if (user == null) {
       throw userNotFound(input.userId);

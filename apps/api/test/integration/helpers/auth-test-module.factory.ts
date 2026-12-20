@@ -9,6 +9,7 @@ import { LinkedAccountsRepositoryPort } from "#api/modules/identity/linked-accou
 import { OAuthIdentityProviderRegistryPort } from "#api/modules/identity/linked-accounts/application/ports/oauth-identity-provider.port";
 import { PasswordHasherPort } from "#api/modules/identity/linked-accounts/application/ports/password-hasher.port";
 import { PasswordResetCooldownPort } from "#api/modules/identity/linked-accounts/application/ports/password-reset-cooldown.port";
+import { StoreReviewAccountPort } from "#api/modules/identity/linked-accounts/application/ports/store-review-account.port";
 import { Argon2PasswordHasherAdapter } from "#api/modules/identity/linked-accounts/infrastructure/adapters/argon2-password-hasher.adapter";
 import { PasswordResetCooldownAdapter } from "#api/modules/identity/linked-accounts/infrastructure/adapters/password-reset-cooldown.adapter";
 import { DrizzleLinkedAccountsRepository } from "#api/modules/identity/linked-accounts/infrastructure/persistence/drizzle-linked-accounts.repository";
@@ -52,6 +53,7 @@ import { DRIZZLE } from "#api/platform/database/database.client";
 import { EncryptionService } from "#api/platform/encryption/encryption.service";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import { StubStoreReviewAccount } from "#test/doubles/identity/stub-store-review-account";
 import type { FakeEmailSender } from "#test/doubles/notification/fake-email-sender";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { NoCacheStore } from "#test/doubles/platform/no-cache-store";
@@ -200,6 +202,7 @@ export async function createAuthTestModule(
       { provide: SessionCachePort, useClass: SessionCacheAdapter },
       { provide: UserProfileInvalidatorPort, useClass: UserProfileCacheAdapter },
       { provide: PasswordResetCooldownPort, useClass: PasswordResetCooldownAdapter },
+      { provide: StoreReviewAccountPort, useValue: new StubStoreReviewAccount() },
       { provide: VerificationEmailCapPort, useClass: VerificationEmailCapAdapter },
       { provide: EntitlementCacheInvalidatorPort, useClass: EntitlementCacheAdapter },
       {
