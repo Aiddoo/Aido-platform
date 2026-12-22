@@ -18,7 +18,11 @@ import { INVITED_FRIEND_SUMMARY_LIMIT } from '../constants/invite.constants';
 import type { InviteCode } from '../domains/invite-code.model';
 import type { RedemptionResult } from '../domains/invite-redemption.model';
 import { isInviteDisabledError } from '../domains/invite.error';
-import { InvitedFriendPolicy, type InvitedFriendPage } from '../domains/invited-friend.model';
+import {
+  type InvitedFriendPage,
+  orderByJoinedAtDesc,
+  orderByWaitingFirst,
+} from '../domains/invited-friend.model';
 import { invalidateInviteAvailability } from './invite-cache';
 import { INVITE_QUERY_KEYS } from './invite-query-keys';
 
@@ -111,10 +115,7 @@ function selectInvitedFriendSummary(
   const totalCount = selectInvitedFriendTotalCount(invitedFriendPages);
   const invitedFriends = orderBy(
     selectPageItems(invitedFriendPages),
-    [
-      (friend) => InvitedFriendPolicy.orderByWaitingFirst(friend),
-      (friend) => InvitedFriendPolicy.orderByJoinedAtDesc(friend),
-    ],
+    [orderByWaitingFirst, orderByJoinedAtDesc],
     ['asc', 'asc'],
   );
 

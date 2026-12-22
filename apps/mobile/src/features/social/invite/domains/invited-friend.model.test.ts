@@ -2,72 +2,69 @@ import { toInstant } from '@src/shared/date/instant';
 import { orderBy } from 'es-toolkit';
 
 import { createInvitedFriend } from '../__tests__/invite.fixtures';
-import { InvitedFriendPolicy } from './invited-friend.model';
+import {
+  InvitedFriendPolicy,
+  orderByJoinedAtDesc,
+  orderByWaitingFirst,
+} from './invited-friend.model';
+
+describe('orderByJoinedAtDesc', () => {
+  it('나중에 가입한 친구가 앞에 오도록 정렬 값을 반환한다', () => {
+    // Given
+    const earlier = createInvitedFriend({
+      userId: 'earlier',
+      joinedAt: toInstant('2026-11-01T00:00:00Z'),
+    });
+    const later = createInvitedFriend({
+      userId: 'later',
+      joinedAt: toInstant('2026-11-03T00:00:00Z'),
+    });
+
+    // When
+    const result = orderBy([earlier, later], [orderByJoinedAtDesc], ['asc']);
+
+    // Then
+    expect(result.map((friend) => friend.userId)).toEqual(['later', 'earlier']);
+  });
+});
+
+describe('orderByWaitingFirst', () => {
+  it('기다리는 친구가 먼저, 같은 상태끼리는 최근 가입 순으로 정렬 값을 반환한다', () => {
+    // Given
+    const rewardedLater = createInvitedFriend({
+      userId: 'rewarded-later',
+      status: 'REWARDED',
+      joinedAt: toInstant('2026-11-05T00:00:00Z'),
+    });
+    const waitingEarlier = createInvitedFriend({
+      userId: 'waiting-earlier',
+      status: 'JOINED',
+      joinedAt: toInstant('2026-11-01T00:00:00Z'),
+    });
+    const waitingLater = createInvitedFriend({
+      userId: 'waiting-later',
+      status: 'JOINED',
+      joinedAt: toInstant('2026-11-03T00:00:00Z'),
+    });
+
+    // When
+    const result = orderBy(
+      [rewardedLater, waitingEarlier, waitingLater],
+      [orderByWaitingFirst, orderByJoinedAtDesc],
+      ['asc', 'asc'],
+    );
+
+    // Then
+    // JOINED(0) → 그 외(1), 같은 값이면 -joinedAt 오름차순
+    expect(result.map((friend) => friend.userId)).toEqual([
+      'waiting-later',
+      'waiting-earlier',
+      'rewarded-later',
+    ]);
+  });
+});
 
 describe('InvitedFriendPolicy', () => {
-  describe('orderByJoinedAtDesc', () => {
-    it('나중에 가입한 친구가 앞에 오도록 정렬 값을 반환한다', () => {
-      // Given
-      const earlier = createInvitedFriend({
-        userId: 'earlier',
-        joinedAt: toInstant('2026-11-01T00:00:00Z'),
-      });
-      const later = createInvitedFriend({
-        userId: 'later',
-        joinedAt: toInstant('2026-11-03T00:00:00Z'),
-      });
-
-      // When
-      const result = orderBy(
-        [earlier, later],
-        [(friend) => InvitedFriendPolicy.orderByJoinedAtDesc(friend)],
-        ['asc'],
-      );
-
-      // Then
-      expect(result.map((friend) => friend.userId)).toEqual(['later', 'earlier']);
-    });
-  });
-
-  describe('orderByWaitingFirst', () => {
-    it('기다리는 친구가 먼저, 같은 상태끼리는 최근 가입 순으로 정렬 값을 반환한다', () => {
-      // Given
-      const rewardedLater = createInvitedFriend({
-        userId: 'rewarded-later',
-        status: 'REWARDED',
-        joinedAt: toInstant('2026-11-05T00:00:00Z'),
-      });
-      const waitingEarlier = createInvitedFriend({
-        userId: 'waiting-earlier',
-        status: 'JOINED',
-        joinedAt: toInstant('2026-11-01T00:00:00Z'),
-      });
-      const waitingLater = createInvitedFriend({
-        userId: 'waiting-later',
-        status: 'JOINED',
-        joinedAt: toInstant('2026-11-03T00:00:00Z'),
-      });
-
-      // When
-      const result = orderBy(
-        [rewardedLater, waitingEarlier, waitingLater],
-        [
-          (friend) => InvitedFriendPolicy.orderByWaitingFirst(friend),
-          (friend) => InvitedFriendPolicy.orderByJoinedAtDesc(friend),
-        ],
-        ['asc', 'asc'],
-      );
-
-      // Then
-      // JOINED(0) → 그 외(1), 같은 값이면 -joinedAt 오름차순
-      expect(result.map((friend) => friend.userId)).toEqual([
-        'waiting-later',
-        'waiting-earlier',
-        'rewarded-later',
-      ]);
-    });
-  });
-
   describe('getActiveDaysLeft', () => {
     it('사용 시작까지 남은 날을 규칙 값으로 계산해 반환한다', () => {
       // Given
