@@ -1,0 +1,146 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "22e31091-eebd-4708-9cef-5fc80797893c",
+  "prevIds": [
+    "ea602c9e-065a-4391-911e-d6d91aaa6940"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "BroadcastDeliveryReceipt"
+      ],
+      "writes": [
+        "s|tbl|public.BroadcastDeliveryReceipt",
+        "n|tbl|public.BroadcastDeliveryReceipt",
+        "e|tbl|public.BroadcastDeliveryReceipt",
+        "n|rel|public.BroadcastDeliveryReceipt",
+        "n|type|public.BroadcastDeliveryReceipt",
+        "n|rel|public.BroadcastDeliveryReceipt_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "BroadcastDeliveryReceipt"
+      ],
+      "writes": [
+        "s|fk|public.BroadcastDeliveryReceipt.BroadcastDeliveryReceipt_campaignId_fkey",
+        "n|fk|public.BroadcastDeliveryReceipt.BroadcastDeliveryReceipt_campaignId_fkey",
+        "e|fk|public.BroadcastDeliveryReceipt.BroadcastDeliveryReceipt_campaignId_fkey",
+        "n|con|public.BroadcastDeliveryReceipt.BroadcastDeliveryReceipt_campaignId_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.BroadcastDeliveryReceipt",
+        "n|sch|public",
+        "n|tbl|public.BroadcastCampaign",
+        "n|sch|public",
+        "n|col|public.BroadcastDeliveryReceipt.campaignId",
+        "n|col|public.BroadcastCampaign.id",
+        "e|uniqueness|public.BroadcastCampaign.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "BroadcastDeliveryReceipt",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "BroadcastDeliveryReceipt",
+        "name": "campaignId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "BroadcastDeliveryReceipt",
+        "name": "deliveredAt",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "BroadcastDeliveryReceipt",
+        "name": "groupKey",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "BroadcastDeliveryReceipt",
+        "name": "BroadcastDeliveryReceipt_campaignId_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "campaignId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "BroadcastCampaign",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "BroadcastDeliveryReceipt",
+        "name": "BroadcastDeliveryReceipt_pkey",
+        "columns": [
+          "campaignId",
+          "groupKey"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

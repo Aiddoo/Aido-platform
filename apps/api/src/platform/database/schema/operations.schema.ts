@@ -7,10 +7,12 @@ import type {
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  foreignKey,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   unique,
   uuid,
@@ -64,5 +66,29 @@ export const broadcastCampaign = pgTable(
   (table) => [
     unique("BroadcastCampaign_requestId_key").on(table.requestId),
     index("BroadcastCampaign_status_createdAt_idx").on(table.status, table.createdAt),
+  ],
+);
+
+/** 수신자 현지 시각 묶음마다 한 번만 남는 발송 원장. 알림과 같은 트랜잭션에 써서 작업 재시도가 다시 보내지 않는다 */
+export const broadcastDeliveryReceipt = pgTable(
+  "BroadcastDeliveryReceipt",
+  {
+    campaignId: text().notNull(),
+    deliveredAt: instant().notNull(),
+    // 묶음의 첫 사용자 ID. 분배는 사용자를 캠페인마다 한 번만 지나가 묶음끼리 겹치지 않는다
+    groupKey: text().notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.campaignId, table.groupKey],
+      name: "BroadcastDeliveryReceipt_pkey",
+    }),
+    foreignKey({
+      columns: [table.campaignId],
+      foreignColumns: [broadcastCampaign.id],
+      name: "BroadcastDeliveryReceipt_campaignId_fkey",
+    })
+      .onUpdate("cascade")
+      .onDelete("cascade"),
   ],
 );

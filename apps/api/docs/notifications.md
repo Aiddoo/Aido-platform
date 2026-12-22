@@ -25,7 +25,7 @@ Nest 공식 큐 문서의 BullMQ는 Redis가 필요해 쓰지 않는다. pg-boss
 
 - `BroadcastCampaign` Aggregate의 `contentFor(locale)`가 언어별 문구를 고른다. 없는 언어는 기본 `title`·`body`다.
 - fan-out 페이지는 수신자를 언어별로 묶어 렌더링을 한 번만 한다.
-- `RECIPIENT_LOCAL_TIME`은 수신자 저장 시간대의 그 시각을 `startAfter`로 둔다. 이미 지난 시각이면 다음 날이고, 날짜가 오래전이면 수신자의 오늘부터 다음 그 시각이다. 분배 페이지는 알림을 바로 만들지 않고 같은 시각의 사용자끼리 묶어 `operations.broadcast-delivery.v1` 작업(`startAfter`, 마케팅 priority 0)을 같은 transaction에 등록하며, 그 시각에 작업이 알림과 발송 outbox를 만든다.
+- `RECIPIENT_LOCAL_TIME`은 수신자 저장 시간대의 그 시각을 `startAfter`로 둔다. 이미 지난 시각이면 다음 날이고, 날짜가 오래전이면 수신자의 오늘부터 다음 그 시각이다. 분배 페이지는 알림을 바로 만들지 않고 같은 시각의 사용자끼리 묶어 `operations.broadcast-delivery.v1` 작업(`startAfter`, 마케팅 priority 0)을 같은 transaction에 등록하며, 그 시각에 작업이 알림과 발송 outbox를 만든다. 작업은 같은 transaction에서 `(campaignId, 묶음의 첫 사용자 ID)`를 `BroadcastDeliveryReceipt`에 먼저 넣고 이미 있으면 끝내, 커밋 뒤 재시도돼도 다시 보내지 않는다. 키는 payload에 이미 있는 값에서 얻는다. payload schema가 `strictObject`라 칸을 더하면 배포가 겹칠 때 옛 worker가 작업을 거절하기 때문이다.
 - 같은 `requestId` 재요청은 같은 캠페인이다(중복 발송 없음).
 
 ## 관리자 공지 링크와 앱 버전

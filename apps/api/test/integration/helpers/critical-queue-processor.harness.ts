@@ -58,6 +58,7 @@ import { UserNotificationSettingsPort } from "#api/modules/notification/shared/a
 import { AdminBroadcastNotifierPort } from "#api/modules/operations/broadcast-campaigns/application/ports/admin-broadcast-notifier.port";
 import { AdminUserDirectoryReaderPort } from "#api/modules/operations/broadcast-campaigns/application/ports/admin-user-directory.reader.port";
 import { BroadcastCampaignRepositoryPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-campaign.repository.port";
+import { BroadcastDeliveryReceiptRepositoryPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-delivery-receipt.repository.port";
 import { BroadcastJobEnqueuerPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-job-enqueuer.port";
 import { BroadcastRecipientReaderPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-recipient.reader.port";
 import { CreateBroadcastCampaignUseCase } from "#api/modules/operations/broadcast-campaigns/application/use-cases/create-broadcast-campaign.use-case";
@@ -72,6 +73,7 @@ import { BroadcastDeliveryProcessor } from "#api/modules/operations/broadcast-ca
 import { BroadcastFanOutProcessor } from "#api/modules/operations/broadcast-campaigns/infrastructure/jobs/broadcast-fan-out.processor";
 import { DrizzleAdminUserDirectoryReader } from "#api/modules/operations/broadcast-campaigns/infrastructure/persistence/drizzle-admin-user-directory.reader";
 import { DrizzleBroadcastCampaignRepository } from "#api/modules/operations/broadcast-campaigns/infrastructure/persistence/drizzle-broadcast-campaign.repository";
+import { DrizzleBroadcastDeliveryReceiptRepository } from "#api/modules/operations/broadcast-campaigns/infrastructure/persistence/drizzle-broadcast-delivery-receipt.repository";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { ClsUnitOfWork } from "#api/platform/database/cls-unit-of-work";
@@ -322,6 +324,10 @@ function broadcastProviders(): Provider[] {
   return [
     { provide: OperationalAlertPort, useValue: new RecordingOperationalAlert() },
     { provide: BroadcastCampaignRepositoryPort, useClass: DrizzleBroadcastCampaignRepository },
+    {
+      provide: BroadcastDeliveryReceiptRepositoryPort,
+      useClass: DrizzleBroadcastDeliveryReceiptRepository,
+    },
     { provide: BroadcastJobEnqueuerPort, useClass: BroadcastJobEnqueuerAdapter },
     { provide: AdminUserDirectoryReaderPort, useClass: DrizzleAdminUserDirectoryReader },
     { provide: AdminBroadcastNotifierPort, useClass: NotificationAdminBroadcastNotifierAdapter },
@@ -348,7 +354,9 @@ function broadcastProviders(): Provider[] {
       unitOfWork: UnitOfWorkPort,
       campaignRepository: BroadcastCampaignRepositoryPort,
       recipientReader: BroadcastRecipientReaderPort,
+      deliveryReceiptRepository: BroadcastDeliveryReceiptRepositoryPort,
       notifier: AdminBroadcastNotifierPort,
+      clock: ClockPort,
       logger: loggerFor(DeliverBroadcastGroupUseCase),
     }),
     provideUseCase(FailBroadcastCampaignUseCase, {
