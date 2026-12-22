@@ -2658,7 +2658,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         },
         "scheduledTime": {
           "description": "예정 시간 (HH:mm, 24시간 형식, 선택)",
-          "pattern": "^\\d{2}:\\d{2}$",
+          "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$",
           "type": "string",
         },
         "startDate": {
@@ -3691,7 +3691,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               },
               "scheduledTime": {
                 "description": "예정 시간 (HH:mm, 24시간 형식, 선택)",
-                "pattern": "^\\d{2}:\\d{2}$",
+                "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$",
                 "type": "string",
               },
               "startDate": {
