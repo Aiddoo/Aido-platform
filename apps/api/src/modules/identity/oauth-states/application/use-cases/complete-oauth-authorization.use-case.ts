@@ -57,7 +57,8 @@ export class CompleteOAuthAuthorizationUseCase {
       state,
       this.#dependencies.clock.now(),
     );
-    if (authorization == null) {
+    // 다른 공급자의 callback으로 끝내면 그 공급자의 id가 시작한 공급자의 계정으로 연결된다
+    if (authorization == null || authorization.provider !== provider) {
       this.#dependencies.logger.warn({ event: OAuthStateLogEvent.OAUTH_STATE_REJECTED });
       throw invalidCredentials();
     }

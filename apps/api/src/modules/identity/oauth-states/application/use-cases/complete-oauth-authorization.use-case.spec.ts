@@ -139,6 +139,25 @@ describe("CompleteOAuthAuthorization — 코드 교환부터 실제 로그인까
     },
   );
 
+  it("시작한 공급자와 다른 공급자의 callback은 공급자 요청 전에 거부한다", async () => {
+    // Given
+    const fixture = given("KAKAO", {
+      provider: "GOOGLE",
+      mode: "link",
+      initiatingUserId: "actor-user",
+    });
+    // When
+    const pending = fixture.useCase.execute({
+      provider: "KAKAO",
+      code: "code",
+      state: fixture.state.state,
+    });
+    // Then
+    await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0602 });
+    expect(fixture.identityProvider.exchanges).toEqual([]);
+    expect(fixture.storedState()?.progress).toEqual({ kind: "pending" });
+  });
+
   it("공급자 교환 실패를 그대로 반환하고 결과 코드를 저장하지 않는다", async () => {
     // Given
     const fixture = given();
