@@ -8,9 +8,9 @@ import { useSearchQuery } from '@src/shared/hooks/use-search-query';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  Input,
   QueryErrorBoundary,
   ReadableContent,
+  SearchField,
   Spacing,
   StyledSafeAreaView,
 } from '@src/shared/ui';
@@ -123,17 +123,11 @@ function TodoSearchField({ value, onChange, onSubmit }: TodoSearchFieldProps) {
 
   // 탭은 앱을 켤 때 모두 그려져 자동 포커스를 주면 할 일 탭에서 키보드가 열린다
   return (
-    <Input
+    <SearchField
       value={value}
       onChange={onChange}
-      onSubmitEditing={() => onSubmit(value)}
+      onSubmit={onSubmit}
       placeholder={t('placeholder')}
-      size="medium"
-      renderErrorMessage={false}
-      autoCapitalize="none"
-      returnKeyType="search"
-      clearButtonMode="while-editing"
-      accessibilityRole="search"
       testID="todo-search-field"
     />
   );

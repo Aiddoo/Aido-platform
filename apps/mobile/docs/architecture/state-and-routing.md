@@ -197,4 +197,4 @@ app/(app)/(tabs)/
 
 ### 검색
 
-- 입력칸은 `Stack.SearchBar`다. iPad·Mac은 UISearchController를 띄우면 UIKit이 앱을 죽여(Apple 포럼 841090) 목록 위 `Input`을 쓴다(`shared/constants/search-bar.ts`). 할 일 검색은 Android도 `Input`이다. 헤더 검색창이 돋보기로 접혀 첫 화면에 입력칸이 보이지 않아서다. 화면은 입력칸만 고르고 목록·오류 경계는 같다. 입력 반영은 es-toolkit `debounce`로 늦추고 debounce 훅을 만들지 않는다.
+- 입력칸은 `Stack.SearchBar`다. iPad·Mac은 UISearchController를 띄우면 UIKit이 앱을 죽여(Apple 포럼 841090) 목록 위 `SearchField`를 쓴다(`shared/constants/search-bar.ts`). 할 일 검색은 Android도 `SearchField`다. 헤더 검색창이 돋보기로 접혀 첫 화면에 입력칸이 보이지 않아서다. 화면은 입력칸만 고르고 목록·오류 경계는 같다. 검색어와 늦춘 검색어는 `useSearchQuery`(`shared/hooks`) 하나로 갖고 화면에서 `debounce`를 따로 쓰지 않는다.

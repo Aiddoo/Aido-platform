@@ -10,7 +10,8 @@
     "done": "Done",
     "edit": "Edit",
     "retry": "Try again",
-    "goBack": "Go back"
+    "goBack": "Go back",
+    "clearSearch": "Clear search"
   },
   "daysOfWeek": {
     "MON": "Mon",

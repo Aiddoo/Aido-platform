@@ -181,6 +181,7 @@ export {
 export { SafeAreaScrollView } from './safe-area-scroll-view/safe-area-scroll-view';
 export { ScallopedContainer } from './scalloped-container/scalloped-container';
 export { ScrollFade } from './scroll-fade/scroll-fade';
+export { SearchField } from './search-field/search-field';
 export { SettingsListGroup, SettingsScreenLayout } from './settings-list-group/settings-list-group';
 export { Spacing } from './spacing/spacing';
 export { STACK_BACK_ICON } from './stack-header/stack-back-icon';

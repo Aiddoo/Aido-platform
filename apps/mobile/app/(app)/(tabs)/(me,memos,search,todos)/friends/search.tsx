@@ -4,7 +4,7 @@ import { CAN_USE_HEADER_SEARCH_BAR } from '@src/shared/constants/search-bar';
 import { useOnOpenTransitionEnd } from '@src/shared/hooks/use-on-open-transition-end';
 import { useSearchQuery } from '@src/shared/hooks/use-search-query';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, Input, QueryErrorBoundary, Spacing } from '@src/shared/ui';
+import { Box, QueryErrorBoundary, SearchField, Spacing } from '@src/shared/ui';
 import { Stack } from 'expo-router';
 import { useRef } from 'react';
 import type { SearchBarCommands } from 'react-native-screens';
@@ -86,18 +86,11 @@ function FriendSearchField({
   const { t } = useTranslation('friend');
 
   return (
-    <Input
+    <SearchField
       value={value}
       onChange={onChange}
       placeholder={t('search.placeholder')}
-      size="medium"
-      renderErrorMessage={false}
       autoFocus
-      autoCapitalize="none"
-      returnKeyType="search"
-      // 헤더 검색창처럼 글자를 한 번에 지우는 버튼을 둔다
-      clearButtonMode="while-editing"
-      accessibilityRole="search"
     />
   );
 }

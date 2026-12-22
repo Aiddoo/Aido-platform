@@ -21,7 +21,7 @@ import {
   Button,
   H4,
   HStack,
-  Input,
+  SearchField,
   KeyboardBottomSheet,
   LockIcon,
   PlusIcon,
@@ -335,15 +335,10 @@ CategoryTargetSheet.Choices = function Choices({ categories, current, onChoose }
   return (
     <VStack gap={8}>
       {SEARCH_THRESHOLD_COUNT < categories.length && (
-        <Input
+        <SearchField
           value={query}
           onChange={setQuery}
           placeholder={t('categories.sheet.searchPlaceholder')}
-          size="medium"
-          renderErrorMessage={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          clearButtonMode="while-editing"
         />
       )}
       <Text size="b3" weight="semibold" shade={8} accessibilityRole="header">
