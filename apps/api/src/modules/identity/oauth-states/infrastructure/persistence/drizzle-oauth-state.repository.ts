@@ -4,11 +4,7 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 
-import {
-  type OAuthLinkingData,
-  type OAuthLoginExchangeData,
-  OAuthStateRepositoryPort,
-} from "#api/modules/identity/oauth-states/application/ports/oauth-state.repository.port";
+import { OAuthStateRepositoryPort } from "#api/modules/identity/oauth-states/application/ports/oauth-state.repository.port";
 import { OAuthStateId } from "#api/modules/identity/oauth-states/domain/oauth-state-id.vo";
 import type { OAuthState } from "#api/modules/identity/oauth-states/domain/oauth-state.aggregate";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
@@ -16,7 +12,7 @@ import { oAuthState } from "#api/platform/database/schema/index";
 import { nextSequenceValue } from "#api/platform/database/sequence";
 import { EncryptionService } from "#api/platform/encryption/encryption.service";
 
-import { toOAuthState, toOAuthStateRow } from "./oauth-state-row.mapper.js";
+import { toOAuthState, toOAuthStateRow, toProgressColumns } from "./oauth-state-row.mapper.js";
 
 type OAuthStateRow = typeof oAuthState.$inferSelect;
 
@@ -55,54 +51,30 @@ export class DrizzleOAuthStateRepository extends OAuthStateRepositoryPort {
     return row == null ? null : this.#toOAuthState(row);
   }
 
-  async saveExchangeData(oauthStateId: OAuthStateId, data: OAuthLoginExchangeData): Promise<void> {
-    await this.#db
-      .update(oAuthState)
-      .set({
-        exchangeCode: data.exchangeCode,
-        accessToken: this.#encryptionService.encrypt(data.accessToken),
-        refreshToken: this.#encryptionService.encrypt(data.refreshToken),
-        userId: data.userId.value,
-        userName: data.userName,
-        profileImage: data.profileImage,
-        accountRestored: data.accountRestored,
-        isNewUser: data.isNewUser,
-      })
-      .where(eq(oAuthState.id, oauthStateId.value));
-  }
-
-  async saveLinkingData(oauthStateId: OAuthStateId, data: OAuthLinkingData): Promise<void> {
-    await this.#db
-      .update(oAuthState)
-      .set({
-        exchangeCode: data.exchangeCode,
-        provider: data.provider,
-        // 연결 교환은 공급자 계정 id를 userId 칸에 저장해 왔다
-        userId: data.providerAccountId.value,
-      })
-      .where(eq(oAuthState.id, oauthStateId.value));
-  }
-
-  // 교환 시각·코드·만료를 조건에 두어 같은 코드의 동시 교환 중 하나만 성공한다
   async save(state: OAuthState): Promise<boolean> {
     if (!state.isPersisted()) {
-      await this.#db.insert(oAuthState).values(toOAuthStateRow(state));
+      await this.#db.insert(oAuthState).values(this.#encryptTokens(toOAuthStateRow(state)));
       state.markPersisted();
       return true;
     }
-    const { exchangedAt, exchangeCode } = state.toPrimitives();
-    if (exchangedAt == null || exchangeCode == null) {
+    const { progress } = state.toPrimitives();
+    if (progress.kind === "pending") {
       return false;
     }
     const saved = await this.#db
       .update(oAuthState)
-      .set({ exchangedAt, accessToken: null, refreshToken: null })
+      .set(this.#encryptTokens(toProgressColumns(progress)))
       .where(
         and(
           eq(oAuthState.id, state.id.value),
-          eq(oAuthState.exchangeCode, exchangeCode),
           isNull(oAuthState.exchangedAt),
-          gt(oAuthState.expiresAt, exchangedAt),
+          // 교환 코드·만료를 조건에 두어 같은 코드의 동시 교환 중 하나만 성공한다
+          ...(progress.kind === "exchanged"
+            ? [
+                eq(oAuthState.exchangeCode, progress.exchangeCode),
+                gt(oAuthState.expiresAt, progress.exchangedAt),
+              ]
+            : []),
         ),
       )
       .returning({ id: oAuthState.id });
@@ -128,6 +100,20 @@ export class DrizzleOAuthStateRepository extends OAuthStateRepositoryPort {
 
   get #db() {
     return this.#transactionHost.tx;
+  }
+
+  #encryptTokens<TRow extends { accessToken?: string | null; refreshToken?: string | null }>(
+    row: TRow,
+  ): TRow {
+    const { accessToken, refreshToken } = row;
+    if (accessToken == null || refreshToken == null) {
+      return row;
+    }
+    return {
+      ...row,
+      accessToken: this.#encryptionService.encrypt(accessToken),
+      refreshToken: this.#encryptionService.encrypt(refreshToken),
+    };
   }
 
   // 저장한 토큰은 암호문이라 복원 전에 푼다

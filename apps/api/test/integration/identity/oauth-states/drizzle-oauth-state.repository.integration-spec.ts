@@ -2,8 +2,8 @@ import { OAuthState } from "#api/modules/identity/oauth-states/domain/oauth-stat
 import { DrizzleOAuthStateRepository } from "#api/modules/identity/oauth-states/infrastructure/persistence/drizzle-oauth-state.repository";
 import { oAuthState } from "#api/platform/database/schema/index";
 import { EncryptionService } from "#api/platform/encryption/encryption.service";
-import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { describeOAuthStateRepositoryContract } from "#test/contracts/identity/oauth-state-repository.contract";
+import { createOAuthLoginResultFixture } from "#test/fixtures/identity/auth-credential.fixture";
 import { AUTH_FIXTURE_NOW } from "#test/fixtures/identity/session.fixture";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
@@ -58,13 +58,14 @@ describe("DrizzleOAuthStateRepository (실제 PostgreSQL)", () => {
     }
 
     // When
-    await repository.saveExchangeData(created.id, {
-      exchangeCode: "exchange-code",
-      accessToken: "plain-access",
-      refreshToken: "plain-refresh",
-      userId: UserId.reconstitute("user-id"),
-      isNewUser: false,
-    });
+    created.completeLogin(
+      "exchange-code",
+      createOAuthLoginResultFixture({
+        accessToken: "plain-access",
+        refreshToken: "plain-refresh",
+      }),
+    );
+    await repository.save(created);
     const [row] = await client.select().from(oAuthState);
 
     // Then

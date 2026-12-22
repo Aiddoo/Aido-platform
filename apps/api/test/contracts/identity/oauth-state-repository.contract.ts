@@ -3,14 +3,13 @@ import type { OAuthStateRepositoryPort } from "#api/modules/identity/oauth-state
 import { OAuthState } from "#api/modules/identity/oauth-states/domain/oauth-state.aggregate";
 import { OAUTH_STATE_EXPIRY_MINUTES } from "#api/modules/identity/oauth-states/domain/oauth-states.constants";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
-import {
-  AUTH_FIXTURE_NOW,
-  AUTH_FIXTURE_OTHER_USER_ID,
-  AUTH_FIXTURE_USER_ID,
-} from "#test/fixtures/identity/session.fixture";
+import { createOAuthLoginResultFixture } from "#test/fixtures/identity/auth-credential.fixture";
+import { AUTH_FIXTURE_NOW, AUTH_FIXTURE_USER_ID } from "#test/fixtures/identity/session.fixture";
 
 const EXPIRES_AT = AUTH_FIXTURE_NOW.add({ minutes: 10 });
 const CODE_CHALLENGE = "c".repeat(43);
+const LOGIN_RESULT = createOAuthLoginResultFixture({ userName: "아이도", isNewUser: true });
+const UNCHALLENGED_EXCHANGE = { codeVerifier: null, now: AUTH_FIXTURE_NOW };
 let stateSequence = 0;
 
 type NewOAuthStateParams = Omit<Parameters<typeof OAuthState.create>[0], "id" | "now">;
@@ -58,15 +57,8 @@ async function saveLoginExchange(
   state: OAuthState,
 ): Promise<string> {
   const exchangeCode = repository.generateExchangeCode();
-  await repository.saveExchangeData(state.id, {
-    exchangeCode,
-    accessToken: "access-token",
-    refreshToken: "refresh-token",
-    userId: UserId.reconstitute(AUTH_FIXTURE_USER_ID),
-    userName: "아이도",
-    accountRestored: false,
-    isNewUser: true,
-  });
+  state.completeLogin(exchangeCode, LOGIN_RESULT);
+  await repository.save(state);
   return exchangeCode;
 }
 
@@ -106,9 +98,8 @@ export function describeOAuthStateRepositoryContract(
         mode: "link",
         initiatingUserId: AUTH_FIXTURE_USER_ID,
         codeChallenge: CODE_CHALLENGE,
-        exchangeCode: null,
         expiresAt: EXPIRES_AT,
-        exchangedAt: null,
+        progress: { kind: "pending" },
       });
       expect(atExpiry).toBeNull();
     });
@@ -134,15 +125,10 @@ export function describeOAuthStateRepositoryContract(
       const found = await repository.findByExchangeCode(exchangeCode, AUTH_FIXTURE_NOW);
 
       // Then
-      expect(found?.loginExchange()).toEqual({
-        accessToken: "access-token",
-        refreshToken: "refresh-token",
-        userId: AUTH_FIXTURE_USER_ID,
-      });
-      expect(found?.toPrimitives()).toMatchObject({
-        userName: "아이도",
-        accountRestored: false,
-        isNewUser: true,
+      expect(found?.toPrimitives().progress).toEqual({
+        kind: "loginReady",
+        exchangeCode,
+        login: LOGIN_RESULT,
       });
     });
 
@@ -153,8 +139,8 @@ export function describeOAuthStateRepositoryContract(
       const exchangeCode = await saveLoginExchange(repository, created);
       const first = await findByCode(repository, exchangeCode);
       const stale = await findByCode(repository, exchangeCode);
-      first.consume(AUTH_FIXTURE_NOW);
-      stale.consume(AUTH_FIXTURE_NOW);
+      first.exchange(UNCHALLENGED_EXCHANGE);
+      stale.exchange(UNCHALLENGED_EXCHANGE);
 
       // When
       const firstSaved = await repository.save(first);
@@ -168,83 +154,69 @@ export function describeOAuthStateRepositoryContract(
         staleSaved: false,
         byCode: null,
       });
-      expect(byState?.toPrimitives()).toMatchObject({
-        accessToken: null,
-        refreshToken: null,
+      expect(byState?.toPrimitives().progress).toEqual({
+        kind: "exchanged",
+        exchangeCode,
         exchangedAt: AUTH_FIXTURE_NOW,
       });
     });
 
-    it("교환하지 않은 state와 만료 시각부터의 교환은 저장하지 않는다", async () => {
+    it("콜백이 다시 와 코드가 바뀌면 앞 코드로 읽은 교환은 저장하지 않는다", async () => {
       // Given
       const repository = await createRepository();
       const created = await createState(repository);
-      const exchangeCode = await saveLoginExchange(repository, created);
-      const untouched = await findByCode(repository, exchangeCode);
-      const late = await findByCode(repository, exchangeCode);
+      const replacedCode = await saveLoginExchange(repository, created);
+      const stale = await findByCode(repository, replacedCode);
+      stale.exchange(UNCHALLENGED_EXCHANGE);
+      const currentCode = await saveLoginExchange(repository, created);
 
       // When
-      const consumedAtExpiry = late.consume(EXPIRES_AT);
-      const savedUntouched = await repository.save(untouched);
+      const staleSaved = await repository.save(stale);
 
       // Then
-      expect({ consumedAtExpiry, savedUntouched }).toEqual({
-        consumedAtExpiry: false,
-        savedUntouched: false,
-      });
+      const current = await findByCode(repository, currentCode);
+      expect(staleSaved).toBe(false);
+      expect(current.toPrimitives().progress.kind).toBe("loginReady");
+      expect(await repository.findByExchangeCode(replacedCode, AUTH_FIXTURE_NOW)).toBeNull();
     });
 
-    it("연결 교환은 공급자 계정 id를 남기고 시작한 사용자만 교환할 수 있다", async () => {
+    it("이미 교환한 행에는 늦게 끝난 콜백 결과를 쓰지 않는다", async () => {
       // Given
       const repository = await createRepository();
-      const created = await createState(repository, {
-        mode: "link",
-        initiatingUserId: UserId.reconstitute(AUTH_FIXTURE_USER_ID),
-      });
+      const created = await createState(repository);
+      const lateCallback = await repository.findByState(created.state, AUTH_FIXTURE_NOW);
+      const exchangeCode = await saveLoginExchange(repository, created);
+      const exchanged = await findByCode(repository, exchangeCode);
+      exchanged.exchange(UNCHALLENGED_EXCHANGE);
+      await repository.save(exchanged);
+      lateCallback?.completeLogin("late-code", LOGIN_RESULT);
+
+      // When
+      const saved = lateCallback == null ? null : await repository.save(lateCallback);
+
+      // Then
+      const stored = await repository.findByState(created.state, AUTH_FIXTURE_NOW);
+      expect(saved).toBe(false);
+      expect(stored?.toPrimitives().progress).toMatchObject({ kind: "exchanged", exchangeCode });
+    });
+
+    it("연결 교환은 공급자 계정 id를 남긴다", async () => {
+      // Given
+      const repository = await createRepository();
+      const created = await createState(repository, { mode: "link" });
       const exchangeCode = repository.generateExchangeCode();
-      await repository.saveLinkingData(created.id, {
-        exchangeCode,
-        provider: "NAVER",
-        providerAccountId: ProviderAccountId.reconstitute("naver-account"),
-      });
+      created.completeLink(exchangeCode, ProviderAccountId.reconstitute("google-account"));
+      await repository.save(created);
 
       // When
       const found = await findByCode(repository, exchangeCode);
-      const byOther = found.canLinkFor(AUTH_FIXTURE_OTHER_USER_ID);
-      const byOwner = found.canLinkFor(AUTH_FIXTURE_USER_ID);
-      found.consume(AUTH_FIXTURE_NOW);
-      const saved = await repository.save(found);
 
       // Then
-      expect(found.provider).toBe("NAVER");
-      expect(found.linkedProviderAccountId()).toBe("naver-account");
-      expect({ byOther, byOwner, saved }).toEqual({ byOther: false, byOwner: true, saved: true });
-    });
-
-    it("시작 사용자가 없는 옛 연결 state는 누구의 연결이든 받고 로그인 state는 연결로 받지 않는다", async () => {
-      // Given
-      const repository = await createRepository();
-      const legacyLink = await createState(repository, { mode: "link" });
-      const login = await createState(repository, { mode: "login" });
-      const legacyCode = repository.generateExchangeCode();
-      const loginCode = repository.generateExchangeCode();
-      const linking = {
-        provider: "GOOGLE",
-        providerAccountId: ProviderAccountId.reconstitute("google-account"),
-      } as const;
-      await repository.saveLinkingData(legacyLink.id, { ...linking, exchangeCode: legacyCode });
-      await repository.saveLinkingData(login.id, { ...linking, exchangeCode: loginCode });
-
-      // When
-      const legacy = (await findByCode(repository, legacyCode)).canLinkFor(
-        AUTH_FIXTURE_OTHER_USER_ID,
-      );
-      const loginAsLink = (await findByCode(repository, loginCode)).canLinkFor(
-        AUTH_FIXTURE_USER_ID,
-      );
-
-      // Then
-      expect({ legacy, loginAsLink }).toEqual({ legacy: true, loginAsLink: false });
+      expect(found.toPrimitives().progress).toEqual({
+        kind: "linkReady",
+        exchangeCode,
+        providerAccountId: "google-account",
+      });
     });
 
     it("교환 코드는 만들 때마다 다르다", async () => {

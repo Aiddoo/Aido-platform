@@ -23,11 +23,11 @@ import { session as sessionTable, user as userTable } from "#api/platform/databa
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
 import { ApplicationException } from "#api/shared/application/application.exception";
 import { DomainException } from "#api/shared/domain/exceptions/domain.exception";
-import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { FakeOAuthProviderRegistry } from "#test/doubles/identity/fake-oauth-provider-registry";
 import { FakeOAuthTokenVerifier } from "#test/doubles/identity/fake-oauth-token-verifier";
 import { FakeEmailSender } from "#test/doubles/notification/fake-email-sender";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { createOAuthLoginResultFixture } from "#test/fixtures/identity/auth-credential.fixture";
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
@@ -754,13 +754,15 @@ describe("OAuth UseCase 통합 테스트 (실제 PostgreSQL)", () => {
       const oauthState = await createState(state, "GOOGLE", "aido://auth/callback");
 
       const exchangeCode = oauthStateRepository.generateExchangeCode();
-      await oauthStateRepository.saveExchangeData(oauthState.id, {
+      oauthState.completeLogin(
         exchangeCode,
-        ...loginResult.tokens,
-        userId: UserId.reconstitute(loginResult.userId),
-        userName: loginResult.name ?? undefined,
-        isNewUser: loginResult.isNewUser,
-      });
+        createOAuthLoginResultFixture({
+          ...loginResult.tokens,
+          userId: loginResult.userId,
+          isNewUser: loginResult.isNewUser,
+        }),
+      );
+      await oauthStateRepository.save(oauthState);
 
       expect(exchangeCode).toBeDefined();
 
@@ -800,12 +802,15 @@ describe("OAuth UseCase 통합 테스트 (실제 PostgreSQL)", () => {
       const oauthState = await createState("reuse-state", "GOOGLE", "aido://auth/callback");
 
       const exchangeCode = oauthStateRepository.generateExchangeCode();
-      await oauthStateRepository.saveExchangeData(oauthState.id, {
+      oauthState.completeLogin(
         exchangeCode,
-        ...loginResult.tokens,
-        userId: UserId.reconstitute(loginResult.userId),
-        isNewUser: loginResult.isNewUser,
-      });
+        createOAuthLoginResultFixture({
+          ...loginResult.tokens,
+          userId: loginResult.userId,
+          isNewUser: loginResult.isNewUser,
+        }),
+      );
+      await oauthStateRepository.save(oauthState);
 
       await exchangeOAuthCode.execute({ code: exchangeCode });
 

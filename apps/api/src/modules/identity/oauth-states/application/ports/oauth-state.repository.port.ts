@@ -1,26 +1,5 @@
-import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
-
-import type { AccountProvider } from "../../../linked-accounts/domain/linked-accounts.constants.js";
-import type { ProviderAccountId } from "../../../linked-accounts/domain/provider-account-id.vo.js";
 import type { OAuthStateId } from "../../domain/oauth-state-id.vo.js";
 import type { OAuthState } from "../../domain/oauth-state.aggregate.js";
-
-export interface OAuthLoginExchangeData {
-  readonly exchangeCode: string;
-  readonly accessToken: string;
-  readonly refreshToken: string;
-  readonly userId: UserId;
-  readonly userName?: string;
-  readonly profileImage?: string;
-  readonly accountRestored?: boolean;
-  readonly isNewUser: boolean;
-}
-
-export interface OAuthLinkingData {
-  readonly exchangeCode: string;
-  readonly provider: AccountProvider;
-  readonly providerAccountId: ProviderAccountId;
-}
 
 export abstract class OAuthStateRepositoryPort {
   abstract nextId(): Promise<OAuthStateId>;
@@ -31,14 +10,9 @@ export abstract class OAuthStateRepositoryPort {
     exchangeCode: string,
     now: Temporal.Instant,
   ): Promise<OAuthState | null>;
-  abstract saveExchangeData(
-    oauthStateId: OAuthStateId,
-    data: OAuthLoginExchangeData,
-  ): Promise<void>;
-  abstract saveLinkingData(oauthStateId: OAuthStateId, data: OAuthLinkingData): Promise<void>;
   /**
-   * 새 state는 넣는다. 읽은 state는 교환(consume)만 저장하고, 교환하지 않았거나 그 사이 다른 요청이
-   * 교환했거나 만료·코드가 바뀌었으면 false다
+   * 새 state는 넣고, 읽은 state는 콜백 결과나 교환만 쓴다. 쓸 전이가 없거나, 이미 교환한 행이거나,
+   * 교환인데 그 사이 만료·코드가 바뀌었으면 false다
    */
   abstract save(state: OAuthState): Promise<boolean>;
   abstract generateExchangeCode(): string;

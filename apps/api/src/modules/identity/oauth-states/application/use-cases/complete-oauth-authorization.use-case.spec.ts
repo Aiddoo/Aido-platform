@@ -18,11 +18,16 @@ describe("CompleteOAuthAuthorization — 코드 교환부터 실제 로그인까
     const state = createOAuthStateFixture({ provider, ...overrides });
     const oauthStateRepository = new InMemoryOAuthStateRepository([state]);
     const loginWithOAuthToken = new LoginWithOAuthTokenUseCase(fixture);
+    const storedState = () => oauthStateRepository.all.find(({ id }) => id === state.id.value);
     return {
       ...fixture,
       oauthStateRepository,
       state,
-      storedState: () => oauthStateRepository.all.find(({ id }) => id === state.id.value),
+      storedState,
+      storedLogin: () => {
+        const progress = storedState()?.progress;
+        return progress?.kind === "loginReady" ? progress.login : null;
+      },
       useCase: new CompleteOAuthAuthorizationUseCase({
         ...fixture,
         oauthStateRepository,
@@ -57,18 +62,22 @@ describe("CompleteOAuthAuthorization — 코드 교환부터 실제 로그인까
       expect(fixture.loginAttemptRepository.attempts).toMatchObject([
         { success: true, provider, ipAddress: metadata.ip, userAgent: metadata.userAgent },
       ]);
-      const stored = fixture.storedState();
-      expect(stored).toMatchObject({
+      expect(fixture.storedState()?.progress).toEqual({
+        kind: "loginReady",
         exchangeCode: result.exchangeCode,
-        userId: result.userId,
-        userName: result.name,
-        profileImage: result.profileImage,
-        isNewUser: true,
+        login: {
+          accessToken: expect.stringMatching(/.+/),
+          refreshToken: expect.any(String),
+          userId: result.userId,
+          userName: result.name ?? null,
+          profileImage: result.profileImage ?? null,
+          accountRestored: null,
+          isNewUser: true,
+        },
       });
       expect(fixture.sessionRepository.all[0]?.refreshTokenHash).toBe(
-        `digest:${stored?.refreshToken}`,
+        `digest:${fixture.storedLogin()?.refreshToken}`,
       );
-      expect(stored?.accessToken).toBeTruthy();
       expect(result.redirectUri).toBe(fixture.state.redirectUri);
       expect(JSON.stringify(fixture.logger.messages)).not.toContain("authorization-secret");
     },
@@ -91,11 +100,12 @@ describe("CompleteOAuthAuthorization — 코드 교환부터 실제 로그인까
     expect(fixture.identityProvider.exchanges).toHaveLength(1);
     expect(fixture.identityProvider.verifications).toHaveLength(1);
     expect(fixture.storedState()).toMatchObject({
-      exchangeCode: result.exchangeCode,
-      userId: fixture.identityProvider.profile.id,
       initiatingUserId: "actor-user",
-      accessToken: null,
-      refreshToken: null,
+      progress: {
+        kind: "linkReady",
+        exchangeCode: result.exchangeCode,
+        providerAccountId: result.userId,
+      },
     });
     expect(result).toEqual({
       exchangeCode: result.exchangeCode,
@@ -143,7 +153,7 @@ describe("CompleteOAuthAuthorization — 코드 교환부터 실제 로그인까
     // Then
     await expect(pending).rejects.toBe(providerError);
     expect(fixture.identityProvider.verifications).toEqual([]);
-    expect(fixture.storedState()?.exchangeCode).toBeNull();
+    expect(fixture.storedState()?.progress).toEqual({ kind: "pending" });
     expect(fixture.sessionRepository.all).toEqual([]);
   });
 
@@ -160,7 +170,26 @@ describe("CompleteOAuthAuthorization — 코드 교환부터 실제 로그인까
     // Then
     await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0602 });
     expect(fixture.identityProvider.verifications).toEqual([]);
-    expect(fixture.storedState()?.exchangeCode).toBeNull();
+    expect(fixture.storedState()?.progress).toEqual({ kind: "pending" });
+  });
+
+  it("이미 교환한 state에 콜백이 다시 오면 응답은 그대로 주고 교환한 행은 되살리지 않는다", async () => {
+    // Given
+    const progress = {
+      kind: "exchanged",
+      exchangeCode: "used-code",
+      exchangedAt: AUTH_CREDENTIAL_NOW,
+    } as const;
+    const fixture = given("GOOGLE", { mode: "link", progress });
+    // When
+    const result = await fixture.useCase.execute({
+      provider: "GOOGLE",
+      code: "code",
+      state: fixture.state.state,
+    });
+    // Then
+    expect(result.exchangeCode).not.toBe("used-code");
+    expect(fixture.storedState()?.progress).toEqual(progress);
   });
 
   it("저장된 복귀 URI가 비어 있으면 기본 앱 주소로 응답한다", async () => {
@@ -188,6 +217,6 @@ describe("CompleteOAuthAuthorization — 코드 교환부터 실제 로그인까
     });
     // Then
     expect(fixture.adminEventNotifier.notifications).toEqual([]);
-    expect(fixture.storedState()?.isNewUser).toBe(true);
+    expect(fixture.storedLogin()?.isNewUser).toBe(true);
   });
 });

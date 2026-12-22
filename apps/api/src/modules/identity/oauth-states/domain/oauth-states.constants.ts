@@ -1,6 +1,5 @@
 import type { OAUTH_MODES } from "@aido/api/vocabulary";
 
-export const OAUTH_STATE_VALIDITIES = ["valid", "expired", "exchanged"] as const;
 export type OAuthMode = (typeof OAUTH_MODES)[number];
 
 /** 웹 OAuth가 앱으로 돌아가는 기본 딥링크. 출시 앱이 등록한 scheme이라 바꾸지 않는다 */
