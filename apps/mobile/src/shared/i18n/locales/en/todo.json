@@ -178,7 +178,8 @@
     "more": "More options",
     "complete": "Mark as done",
     "uncomplete": "Mark as not done",
-    "stopRepeat": "Stop repeating"
+    "stopRepeat": "Stop repeating",
+    "duplicate": "Make another"
   },
   "list": {
     "loadError": "Couldn't load your to-dos",

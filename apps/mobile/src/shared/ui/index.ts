@@ -66,6 +66,7 @@ export {
   ClockDuoIcon,
   TodayDuoIcon,
   TomorrowDuoIcon,
+  DuplicateDuoIcon,
   FlagDuoIcon,
   ChecklistDuoIcon,
   RepeatDuoIcon,

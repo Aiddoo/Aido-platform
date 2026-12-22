@@ -61,4 +61,38 @@ describe('TodoActionsBottomSheet', () => {
     expect(getTodoCount()).toBe(1);
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('하나 더 만들기를 누르면 같은 내용을 채운 작성 창으로 바꿔 연다', async () => {
+    // Given
+    const todo = createParentTodo();
+    const queryClient = createTestQueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } },
+    });
+    queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date: todo.startDate }), {
+      todos: [todo],
+      hasNext: false,
+      nextCursor: null,
+    });
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ todoId: String(todo.id), date: todo.startDate });
+    const onClose = jest.fn();
+    await renderScreen(
+      <TodoActionsBottomSheet.ActionList summary={() => null} onClose={onClose} />,
+      {
+        withLocalDate: true,
+        withOverlay: true,
+        di: createTestDi({ ports: { httpClient: createHttpClientStub(), queryClient } }),
+      },
+    );
+
+    // When
+    await fireEvent.press(screen.getByTestId('todo-action-duplicate'));
+
+    // Then
+    expect(onClose).toHaveBeenCalledWith({
+      type: 'replace',
+      href: { pathname: '/todo/new', params: { copyTodoId: todo.id, date: todo.startDate } },
+    });
+  });
 });

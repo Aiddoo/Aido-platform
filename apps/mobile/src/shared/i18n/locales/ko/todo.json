@@ -172,7 +172,8 @@
     "more": "더 보기",
     "complete": "완료하기",
     "uncomplete": "완료 취소",
-    "stopRepeat": "반복 끝내기"
+    "stopRepeat": "반복 끝내기",
+    "duplicate": "하나 더 만들기"
   },
   "list": {
     "loadError": "할 일을 불러오지 못했어요",
