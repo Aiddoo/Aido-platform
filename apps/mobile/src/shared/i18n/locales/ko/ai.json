@@ -52,11 +52,12 @@
       "freeDescription": "프리미엄으로 매주·매월 AI 리포트를 받아보세요",
       "subscribeCta": "구독하고 리포트 받기",
       "arrivalToday": "오늘 첫 번째 {{type}} 리포트가 도착해요",
-      "arrivalInDays": "{{count}}일 뒤에 첫 번째 {{type}} 리포트가 도착해요"
+      "arrivalInDays": "{{count}}일 뒤에 첫 번째 {{type}} 리포트가 도착해요",
+      "loadMore": "지난 리포트 더 보기"
     },
     "unavailable": {
-      "title": "리포트를 찾을 수 없어요",
-      "description": "삭제됐거나 더는 볼 수 없는 리포트예요",
+      "title": "지금은 볼 수 없는 리포트예요",
+      "description": "삭제됐거나 내 계정의 리포트가 아니에요",
       "backToList": "리포트 목록으로"
     },
     "thisWeek": {
@@ -103,6 +104,13 @@
           "morning": "다음 달에는 업무 하나를 아침에 가장 먼저 끝내보세요."
         }
       }
+    },
+    "loadFailed": {
+      "report": "리포트를 불러오지 못했어요",
+      "more": "지난 리포트를 더 불러오지 못했어요",
+      "status": "다음 리포트 날짜를 불러오지 못했어요",
+      "trend": "최근 달성률을 불러오지 못했어요",
+      "thisWeek": "이번 주 기록을 불러오지 못했어요"
     }
   },
   "updateHint": {

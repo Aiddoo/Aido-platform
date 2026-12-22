@@ -1,3 +1,4 @@
+import { PremiumRequired } from '@src/features/billing/subscription/components/premium-required';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { useTrack, useTrackView } from '@src/shared/analytics';
@@ -17,6 +18,7 @@ import {
   type QueryErrorFallbackProps,
   Result,
   ScallopedContainer,
+  SearchIllustration,
   Text,
   TextSkeleton,
   VStack,
@@ -31,7 +33,7 @@ import { useState } from 'react';
 import { match, P } from 'ts-pattern';
 
 import type { ReportChart } from '../constants/report.events';
-import { isReportUnavailableError } from '../domains/report.error';
+import { isReportPremiumRequiredError, isReportUnavailableError } from '../domains/report.error';
 import {
   type AiReport,
   type DailyCompletion,
@@ -45,6 +47,7 @@ import { formatReportPeriodLabel } from '../utils/report-period.view-model';
 import { CompletionHourChart } from './completion-hour-chart';
 import { CompletionRateHeadline } from './completion-rate-headline';
 import { DailyCompletionChart } from './daily-completion-chart';
+import { DailyValueLine } from './daily-value-line';
 import { ReportTypeChip } from './report-type-chip';
 
 const LOADING_STAT_COUNT = 3;
@@ -183,10 +186,7 @@ ActivityReport.DailyCompletions = function DailyCompletions({
 
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
-  const valueLine = formatDailyValueLine(
-    selectedIndex == null ? null : (dailyCompletions[selectedIndex] ?? null),
-    dateFormatContext,
-  );
+  const valueLine = formatDailyValueLine(dailyCompletions, selectedIndex, dateFormatContext);
 
   const handleSelectedIndexChange = (index: number) => {
     if (selectedIndex == null) {
@@ -207,12 +207,10 @@ ActivityReport.DailyCompletions = function DailyCompletions({
           selectedIndex={selectedIndex}
           onSelectedIndexChange={handleSelectedIndexChange}
           accessibilityLabel={t('report.detail.dailyCompletions')}
-          accessibilityValue={{ text: valueLine }}
+          accessibilityValue={{ text: valueLine ?? undefined }}
           testID="report-daily-chart"
         />
-        <Text size="b4" shade={7} className="tabular-nums">
-          {valueLine}
-        </Text>
+        <DailyValueLine>{valueLine}</DailyValueLine>
       </VStack>
     </VStack>
   );
@@ -373,18 +371,22 @@ ActivityReport.Loading = function Loading() {
   );
 };
 
-/** 지워졌거나 볼 수 없는 리포트는 목록으로 보내고, 그 밖의 실패는 다시 시도를 준다. 예전 알림·딥링크가 지운 리포트를 열 때 보인다 */
+/** 구독이 끝났으면 프리미엄을 안내하고, 지워졌거나 볼 수 없는 리포트는 목록으로 보내고, 그 밖의 실패는 다시 시도를 준다. 예전 알림·딥링크가 지운 리포트를 열 때 보인다 */
 ActivityReport.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
   const router = useRouter();
   const { t } = useTranslation('ai');
 
+  if (isReportPremiumRequiredError(error)) {
+    return <PremiumRequired feature="AI_REPORT" surface="report_detail" />;
+  }
   if (!isReportUnavailableError(error)) {
-    return <QueryErrorFallback reset={reset} />;
+    return <QueryErrorFallback title={t('report.loadFailed.report')} reset={reset} />;
   }
 
   return (
     <Result
       testID="report-unavailable"
+      icon={<SearchIllustration />}
       title={t('report.unavailable.title')}
       description={t('report.unavailable.description')}
       button={
@@ -452,14 +454,18 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
       </Text>
       {items.map((item) => (
         <VStack key={item.name} gap={4}>
-          <HStack justify="between" align="center">
-            <HStack align="center" gap={6}>
-              <Box className="h-3 w-3 rounded-full" style={{ backgroundColor: item.color }} />
-              <Text size="b4" shade={8}>
+          <HStack justify="between" align="center" gap={12}>
+            {/* 이름만 줄여 개수·달성률은 늘 다 보인다 */}
+            <HStack align="center" gap={6} className="shrink">
+              <Box
+                className="h-3 w-3 shrink-0 rounded-full"
+                style={{ backgroundColor: item.color }}
+              />
+              <Text size="b4" shade={8} numberOfLines={1} className="shrink">
                 {item.name}
               </Text>
             </HStack>
-            <Text size="b4" shade={6}>
+            <Text size="b4" shade={6} className="shrink-0 tabular-nums">
               {item.completed}/{item.total} ({formatPercent(item.rate, locale)})
             </Text>
           </HStack>

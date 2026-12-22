@@ -3,8 +3,9 @@
  * @time-zone Asia/Seoul
  */
 import '@src/shared/i18n/init';
-import { AI_REPORT_PAGE_SIZE } from '@aido/api/vocabulary';
-import { ok } from '@src/core/errors/result';
+import { ErrorCode } from '@aido/api/errors';
+import { fail, ok } from '@src/core/errors/result';
+import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import {
   createWeeklyAchievementDto,
   createWeeklyAchievementListDto,
@@ -13,16 +14,18 @@ import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.tes
 import { ServerError } from '@src/shared/errors';
 import {
   createAnalyticsStub,
+  createApiError,
   createRouteParamsFake,
   createTestDi,
   getTrackedEvents,
   setupFakeTimersPerTest,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import ReportsScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/reports/index';
+import { createReportListDto, createReportStatusDto } from './report.fixtures';
 import {
   createReportHttpClient,
   getRequestParams,
@@ -71,7 +74,7 @@ describe('ReportsScreen', () => {
         'v1/weekly-achievements': 1,
       });
       expect(getRequestParams(httpClient, 'v1/ai/reports')).toEqual([
-        { type: 'WEEKLY', limit: AI_REPORT_PAGE_SIZE.DEFAULT },
+        { type: 'WEEKLY', cursor: undefined, limit: undefined },
       ]);
       expect(getRequestParams(httpClient, 'v1/weekly-achievements')).toEqual([
         { year: 2026, cursor: undefined, size: undefined },
@@ -90,8 +93,8 @@ describe('ReportsScreen', () => {
       expect(await screen.findByText('10월 1일 ~ 10월 31일')).toBeOnTheScreen();
       expect(screen.queryByText('15%p 올랐어요')).not.toBeOnTheScreen();
       expect(getRequestParams(httpClient, 'v1/ai/reports')).toEqual([
-        { type: 'WEEKLY', limit: AI_REPORT_PAGE_SIZE.DEFAULT },
-        { type: 'MONTHLY', limit: AI_REPORT_PAGE_SIZE.DEFAULT },
+        { type: 'WEEKLY', cursor: undefined, limit: undefined },
+        { type: 'MONTHLY', cursor: undefined, limit: undefined },
       ]);
     });
 
@@ -174,10 +177,151 @@ describe('ReportsScreen', () => {
 
       // Then
       expect(screen.getByText('5일 뒤에 첫 번째 주간 리포트가 도착해요')).toBeOnTheScreen();
+      expect(screen.queryByText('막대를 누르면 그날 기록이 보여요')).not.toBeOnTheScreen();
       expect(screen.getByText('11월 24일 · 할 일이 없었어요')).toBeOnTheScreen();
       expect(getTrackedEvents(analytics, 'ai_report_chart_tapped')).toEqual([
         { chart: 'this_week_record' },
       ]);
+    });
+
+    it('이어 받을 리포트가 남아 있으면 더 보기로 다음 쪽을 붙이고, 끝까지 받으면 더 보기를 감춘다', async () => {
+      // Given
+      const pastReport = { ...WEEKLY_REPORT, id: 10, period: 46 };
+      const oldReport = { ...WEEKLY_REPORT, id: 9, period: 45 };
+      const { httpClient } = await renderReports({
+        httpClient: createReportHttpClient({
+          reports: {
+            WEEKLY: async (config) =>
+              ok(
+                config?.params?.cursor === pastReport.id
+                  ? createReportListDto([oldReport])
+                  : createReportListDto([WEEKLY_REPORT, pastReport], { nextCursor: pastReport.id }),
+              ),
+          },
+        }),
+      });
+      const more = await screen.findByRole('button', { name: '지난 리포트 더 보기' });
+
+      // When
+      await act(async () => fireEvent.press(more));
+
+      // Then
+      await waitFor(() =>
+        expect(screen.getAllByRole('button', { name: '자세히 보기' })).toHaveLength(3),
+      );
+      expect(screen.queryByTestId('report-list-more')).not.toBeOnTheScreen();
+      expect(getRequestParams(httpClient, 'v1/ai/reports').map((params) => params?.cursor)).toEqual(
+        [undefined, pastReport.id],
+      );
+    });
+
+    it('더 보기가 실패하면 받은 리포트는 남기고 다시 시도로 이어 받는다', async () => {
+      // Given
+      const pastReport = { ...WEEKLY_REPORT, id: 10, period: 46 };
+      let isServerDown = true;
+      await renderReports({
+        httpClient: createReportHttpClient({
+          reports: {
+            WEEKLY: async (config) => {
+              if (config?.params?.cursor == null) {
+                return ok(createReportListDto([WEEKLY_REPORT, pastReport], { nextCursor: 10 }));
+              }
+              if (isServerDown) {
+                throw new ServerError(500);
+              }
+              return ok(createReportListDto([{ ...WEEKLY_REPORT, id: 9, period: 45 }]));
+            },
+          },
+        }),
+      });
+      const more = await screen.findByTestId('report-list-more');
+      await act(async () => fireEvent.press(more));
+      await screen.findByText('지난 리포트를 더 불러오지 못했어요');
+
+      // When
+      isServerDown = false;
+      await act(async () => fireEvent.press(screen.getByTestId('report-list-more')));
+
+      // Then
+      await waitFor(() =>
+        expect(screen.getAllByRole('button', { name: '자세히 보기' })).toHaveLength(3),
+      );
+    });
+
+    it('서버가 모두 실패하면 오류와 다시 시도를 하나씩만 보이고, 누르면 상태 줄·목록·추세를 모두 다시 받는다', async () => {
+      // Given
+      let isServerDown = true;
+      const respond = (value: unknown) => async () => {
+        if (isServerDown) {
+          throw new ServerError(500);
+        }
+        return ok(value);
+      };
+      await renderReports({
+        httpClient: createReportHttpClient({
+          reports: { WEEKLY: respond(createReportListDto([WEEKLY_REPORT])) },
+          get: {
+            'v1/ai/reports/status': respond({ status: createReportStatusDto() }),
+            'v1/weekly-achievements': respond(
+              createWeeklyAchievementListDto({ items: [createWeeklyAchievementDto()] }),
+            ),
+          },
+        }),
+      });
+      await screen.findByText('리포트를 불러오지 못했어요');
+      const retries = screen.getAllByRole('button', { name: '다시 시도' });
+
+      // When
+      isServerDown = false;
+      await act(async () => fireEvent.press(screen.getByTestId('query-error-retry')));
+
+      // Then
+      expect(retries).toHaveLength(1);
+      expect(await screen.findByText('15%p 올랐어요')).toBeOnTheScreen();
+      expect(await screen.findByText('다음 리포트 D-5 · 월 오전 6:00')).toBeOnTheScreen();
+      expect(await screen.findByRole('adjustable', { name: /최근 1주 달성률/ })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeOnTheScreen();
+    });
+
+    it.each([
+      ['상태 줄', 'v1/ai/reports/status', '다음 리포트 날짜를 불러오지 못했어요'],
+      ['추세', 'v1/weekly-achievements', '최근 달성률을 불러오지 못했어요'],
+    ])('%s만 실패하면 그 자리에서만 알리고 목록은 보인다', async (_part, path, message) => {
+      // When
+      await renderReports({
+        httpClient: createReportHttpClient({
+          get: { [path]: async () => Promise.reject(new ServerError(500)) },
+        }),
+      });
+
+      // Then
+      expect(await screen.findByText(message)).toBeOnTheScreen();
+      expect(await screen.findByText('15%p 올랐어요')).toBeOnTheScreen();
+      expect(screen.getAllByRole('button', { name: '다시 시도' })).toHaveLength(1);
+    });
+
+    it('구독이 끝난 줄 모르고 물었다 막히면 권한을 다시 받아 무료 화면으로 바꾼다', async () => {
+      // Given
+      let tier: 'PREMIUM' | 'FREE' = 'PREMIUM';
+      const deny = async () => {
+        tier = 'FREE';
+        return fail(createApiError(ErrorCode.AI_1308));
+      };
+
+      // When
+      await renderReports({
+        httpClient: createReportHttpClient({
+          reports: { WEEKLY: deny },
+          get: {
+            'v1/ai/reports/status': deny,
+            'v1/entitlements': async () => ok(createEntitlementSnapshotDto({ tier })),
+          },
+        }),
+      });
+
+      // Then
+      expect(await screen.findByTestId('report-free-subscribe')).toBeOnTheScreen();
+      expect(screen.queryByText('리포트를 불러오지 못했어요')).not.toBeOnTheScreen();
     });
 
     it('목록을 받지 못하면 다시 시도를 보이고 누르면 다시 받아 리포트를 보인다', async () => {
@@ -189,7 +333,7 @@ describe('ReportsScreen', () => {
             if (isServerDown) {
               throw new ServerError(500);
             }
-            return { ok: true, value: { reports: [WEEKLY_REPORT] } };
+            return ok(createReportListDto([WEEKLY_REPORT]));
           },
         },
       });

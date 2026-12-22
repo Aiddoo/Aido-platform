@@ -10,7 +10,7 @@ import { createWeeklyAchievementListDto } from '@src/features/insights/achieveme
 import { createTodoServer } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { createHttpClientStub } from '@src/testing/core';
 
-import { createAiReportDto, createReportStatusDto } from './report.fixtures';
+import { createAiReportDto, createReportListDto, createReportStatusDto } from './report.fixtures';
 
 /** 서울 수요일 11월 25일 12:00. 이번 주는 11월 23일(월)~29일(일)이다 */
 export const REPORT_NOW = new Date('2026-11-25T03:00:00.000Z');
@@ -37,7 +37,9 @@ export const MONTHLY_REPORT = createAiReportDto({
   aiContentSource: 'TEMPLATE',
 });
 
-type GetResponse = Result<unknown, ApiError> | (() => Promise<Result<unknown, ApiError>>);
+type GetResponse =
+  | Result<unknown, ApiError>
+  | ((config?: RequestConfig) => Promise<Result<unknown, ApiError>>);
 
 interface ReportServerOptions {
   tier?: AccessTier;
@@ -82,9 +84,9 @@ export function createReportHttpClient({
     }
     const response = config?.params?.type === 'MONTHLY' ? MONTHLY : WEEKLY;
     if (isReportList(response)) {
-      return ok({ reports: response });
+      return ok(createReportListDto(response));
     }
-    return typeof response === 'function' ? response() : response;
+    return typeof response === 'function' ? response(config) : response;
   });
   return httpClient;
 }

@@ -1,12 +1,13 @@
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { Text, VStack } from '@src/shared/ui';
+import { VStack } from '@src/shared/ui';
 import { useState } from 'react';
 
 import { formatDailyValueLine } from '../utils/report-chart.view-model';
 import { type CompletionsByDate, getWeeklyRecordDays } from '../utils/weekly-record.view-model';
 import { DailyCompletionChart } from './daily-completion-chart';
+import { DailyValueLine } from './daily-value-line';
 
 interface ThisWeekRecordChartProps {
   completionsByDate: CompletionsByDate;
@@ -28,10 +29,7 @@ export function ThisWeekRecordChart({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const days = getWeeklyRecordDays(completionsByDate, todayKey);
-  const valueLine = formatDailyValueLine(
-    selectedIndex == null ? null : (days[selectedIndex] ?? null),
-    dateFormatContext,
-  );
+  const valueLine = formatDailyValueLine(days, selectedIndex, dateFormatContext);
 
   const handleSelectedIndexChange = (index: number) => {
     if (selectedIndex == null) {
@@ -48,11 +46,9 @@ export function ThisWeekRecordChart({
         selectedIndex={selectedIndex}
         onSelectedIndexChange={handleSelectedIndexChange}
         accessibilityLabel={accessibilityLabel}
-        accessibilityValue={{ text: valueLine }}
+        accessibilityValue={{ text: valueLine ?? undefined }}
       />
-      <Text size="b4" shade={7} className="tabular-nums">
-        {valueLine}
-      </Text>
+      <DailyValueLine>{valueLine}</DailyValueLine>
     </VStack>
   );
 }
