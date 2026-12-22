@@ -40,7 +40,7 @@ describe("SweepTimezoneRemindersUseCase 통합 테스트 (Mock 포트)", () => {
     execute: vi.fn().mockResolvedValue({ sent: 0 }),
   };
   const mockEveningReminder = {
-    execute: vi.fn().mockResolvedValue({ sent: 0, recipients: [] }),
+    execute: vi.fn().mockResolvedValue({ sent: 0 }),
   };
   const mockOnboarding = { execute: vi.fn().mockResolvedValue({ sent: 0 }) };
   const mockWeeklyReport = {
@@ -168,15 +168,15 @@ describe("SweepTimezoneRemindersUseCase 통합 테스트 (Mock 포트)", () => {
       // Given
       // UTC 2026-03-16 09:00 = KST 2026-03-16 (월) 18:00
       vi.setSystemTime(new Date("2026-03-16T09:00:00Z"));
-      mockEveningReminder.execute.mockResolvedValue({
-        sent: 5,
-        recipients: [
+      mockEveningReminder.execute.mockImplementationOnce(async (_context, onPageSent) => {
+        onPageSent([
           { userId: TEST_CUID.USER_1, timezone: "Asia/Seoul" },
           { userId: TEST_CUID.USER_2, timezone: "Asia/Seoul" },
           { userId: TEST_CUID.USER_3, timezone: "Asia/Seoul" },
           { userId: TEST_CUID.USER_4, timezone: "Asia/Seoul" },
           { userId: TEST_CUID.USER_5, timezone: "Asia/Seoul" },
-        ],
+        ]);
+        return { sent: 5 };
       });
 
       // When
@@ -189,6 +189,7 @@ describe("SweepTimezoneRemindersUseCase 통합 테스트 (Mock 포트)", () => {
           localHour: 18,
           localMinute: 0,
         }),
+        expect.any(Function),
       );
       expect(mockEnqueuer.enqueueSocialDigest).toHaveBeenCalledWith({
         timezone: "Asia/Seoul",
