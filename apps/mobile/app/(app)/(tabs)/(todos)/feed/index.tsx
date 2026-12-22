@@ -181,6 +181,8 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
 
   // 말풍선은 열 때 잰 자리에 머물러 피드가 움직이는 동안 AI 제안 입구 안내를 내렸다가 멈춘 자리에서 다시 잰다
   const [isScrolling, setIsScrolling] = useState(false);
+  // 할 일을 지우거나 카드가 접히면 스크롤 없이도 입구가 옮겨 간다
+  const [suggestionEntryTop, setSuggestionEntryTop] = useState<number>();
 
   const whatsNew = useFirstFeedGuides();
   const [isRefreshing, handleRefresh] = useRefresh(() => {
@@ -245,10 +247,17 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
           </Suspense>
         </QueryErrorBoundary>
 
-        <Box className="px-4">
+        <Box
+          className="px-4"
+          testID="feed-suggestion-entry"
+          onLayout={(event) => setSuggestionEntryTop(event.nativeEvent.layout.y)}
+        >
           <QueryErrorBoundary fallback={SuggestionEntry.Error}>
             <Suspense fallback={<SuggestionEntry.Loading />}>
-              <SuggestionEntry shouldShowHint={shouldShowSuggestionHint && !isScrolling} />
+              <SuggestionEntry
+                shouldShowHint={shouldShowSuggestionHint && !isScrolling}
+                hintDismissKey={suggestionEntryTop?.toString()}
+              />
             </Suspense>
           </QueryErrorBoundary>
         </Box>

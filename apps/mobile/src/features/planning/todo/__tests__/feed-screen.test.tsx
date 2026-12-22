@@ -1353,6 +1353,28 @@ describe('FeedScreen', () => {
       expect(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT)).toBeOnTheScreen();
     });
 
+    it('위의 할 일이 지워져 입구가 옮겨 가면 AI 안내를 내렸다가 새 자리에서 다시 띄운다', async () => {
+      // Given
+      const { records } = await renderFeedWithCoachmarks({
+        guard: 'closed',
+        seen: ['friend-strip'],
+      });
+      const moveEntryTo = (y: number) =>
+        fireEvent(screen.getByTestId('feed-suggestion-entry'), 'layout', {
+          nativeEvent: { layout: { x: 0, y, width: 402, height: 56 } },
+        });
+      await moveEntryTo(600);
+      await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
+
+      // When
+      await moveEntryTo(520);
+
+      // Then
+      await waitFor(() => expect(screen.queryByTestId('hint-popover')).toBeNull());
+      expect(records.hasSeen({ accountId: ME_ID, kind: 'ai-feature-update' })).toBe(false);
+      expect(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT)).toBeOnTheScreen();
+    });
+
     it('반복을 미리 만드는 기간을 넘긴 날을 보면 안내 줄을 두고, 진행 중인 반복이 있으면 설명을 스스로 띄운다', async () => {
       // When
       const { httpClient, getShownCoachmarks } = await renderFeedWithCoachmarks({

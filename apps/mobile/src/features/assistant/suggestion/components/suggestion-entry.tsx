@@ -30,9 +30,11 @@ import {
 interface SuggestionEntryProps {
   /** 먼저 뜰 자동 화면(알림 화면·새로운 기능)이 남았거나 피드가 움직이는 중이면 false라 AI 개편 안내를 미룬다 */
   shouldShowHint?: boolean;
+  /** 입구가 놓인 자리. 바뀌면 안내를 닫고 새 자리에서 다시 잰다 */
+  hintDismissKey?: string;
 }
 
-export function SuggestionEntry({ shouldShowHint = true }: SuggestionEntryProps) {
+export function SuggestionEntry({ shouldShowHint = true, hintDismissKey }: SuggestionEntryProps) {
   const { t } = useTranslation(['todo', 'ai']);
   const router = useRouter();
   const push = useSingleTap(router.push);
@@ -47,6 +49,7 @@ export function SuggestionEntry({ shouldShowHint = true }: SuggestionEntryProps)
       <AiUpdateCoachmark
         description={t('ai:updateHint.freeDescription')}
         shouldShowHint={shouldShowHint}
+        dismissKey={hintDismissKey}
       >
         <InfoCard
           label={t('todo:feed.suggestionFree')}
@@ -65,6 +68,7 @@ export function SuggestionEntry({ shouldShowHint = true }: SuggestionEntryProps)
           period: formatDayCountLabel(AI_SUGGESTION_LIMITS.ANALYSIS_PERIOD_DAYS, dateFormatContext),
         })}
         shouldShowHint={shouldShowHint}
+        dismissKey={hintDismissKey}
       >
         <SuggestionEntry.Contents />
       </AiUpdateCoachmark>
@@ -140,11 +144,17 @@ interface AiUpdateCoachmarkProps {
   /** 무료와 프리미엄(체험·유예·관리자 포함)은 쓸 수 있는 것이 달라 입구가 고른 문구를 받는다 */
   description: string;
   shouldShowHint: boolean;
+  dismissKey?: string;
   children: ReactNode;
 }
 
 /** 1.16.0 AI 제안·리포트 개편을 계정마다 한 번 알린다. 피드 맨 아래라 입구가 다 보일 때만 연다 */
-function AiUpdateCoachmark({ description, shouldShowHint, children }: AiUpdateCoachmarkProps) {
+function AiUpdateCoachmark({
+  description,
+  shouldShowHint,
+  dismissKey,
+  children,
+}: AiUpdateCoachmarkProps) {
   const { t } = useTranslation('ai');
   const targetRef = useRef<ComponentRef<typeof View>>(null);
 
@@ -158,6 +168,7 @@ function AiUpdateCoachmark({ description, shouldShowHint, children }: AiUpdateCo
         placement="top"
         align="center"
         shouldAutoOpen={shouldShowHint}
+        dismissKey={dismissKey}
         onScreenTargetRef={targetRef}
         isPassThrough
       >
