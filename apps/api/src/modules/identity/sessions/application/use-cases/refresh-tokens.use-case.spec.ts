@@ -259,7 +259,7 @@ describe("RefreshTokens — 세션 연장과 Refresh Token 재사용 방어", ()
   it("이전 토큰의 grace 재시도가 끝나면 같은 옛 토큰을 다시 사용할 수 없다", async () => {
     // Given
     const fixture = given();
-    const input = { refreshToken, verifiedPayload };
+    const input = { refreshToken, verifiedPayload: { ...verifiedPayload, tokenVersion: 1 } };
     await fixture.useCase.execute(input);
     await fixture.useCase.execute(input);
 
@@ -329,6 +329,75 @@ describe("RefreshTokens — 세션 연장과 Refresh Token 재사용 방어", ()
     expect(fixture.alert.alerts).toEqual([
       { ...SessionAlerts.REFRESH_TOKEN_REUSED, details: { revokedCount: 2 } },
     ]);
+  });
+
+  it("두 세대 전 토큰이 grace 뒤에 다시 오면 응답 코드는 그대로 두고 패밀리를 폐기한다", async () => {
+    // Given
+    const fixture = given([
+      sessionWith({
+        refreshTokenHash: "digest:current-token",
+        previousTokenHash: "digest:previous-token",
+        tokenVersion: 3,
+        lastUsedAt: AUTH_FIXTURE_NOW.subtract({ milliseconds: 10_001 }),
+      }),
+    ]);
+
+    // When
+    const pending = fixture.useCase.execute({
+      refreshToken,
+      verifiedPayload: { ...verifiedPayload, tokenVersion: 1 },
+    });
+
+    // Then
+    await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.SESSION_0701 });
+    expect(fixture.sessionRepository.revocationReasons).toEqual(
+      new Map([[sessionId, REVOKE_REASON.TOKEN_REUSE_DETECTED]]),
+    );
+    expect(fixture.cacheService.sessionIds.size).toBe(0);
+    expect(fixture.pushDevices.releasedSessionIds).toEqual([sessionId]);
+    expect(fixture.securityLogRepository.entries).toEqual([
+      expect.objectContaining({ event: SECURITY_EVENT.SUSPICIOUS_ACTIVITY }),
+    ]);
+    expect(fixture.alert.alerts).toEqual([
+      { ...SessionAlerts.REFRESH_TOKEN_REUSED, details: { revokedCount: 1 } },
+    ]);
+  });
+
+  it.each([
+    { scenario: "버전 claim이 없는 옛 토큰", tokenVersion: undefined, overrides: {} },
+    {
+      scenario: "grace 안에 되풀이한 두 세대 전 토큰",
+      tokenVersion: 1,
+      overrides: { lastUsedAt: AUTH_FIXTURE_NOW.subtract({ milliseconds: 10_000 }) },
+    },
+    {
+      scenario: "이미 폐기한 세션의 두 세대 전 토큰",
+      tokenVersion: 1,
+      overrides: { revokedAt: AUTH_FIXTURE_NOW },
+    },
+  ])("$scenario은 폐기·경보 없이 거부한다", async ({ tokenVersion, overrides }) => {
+    // Given
+    const fixture = given([
+      sessionWith({
+        refreshTokenHash: "digest:current-token",
+        previousTokenHash: "digest:previous-token",
+        tokenVersion: 3,
+        lastUsedAt: AUTH_FIXTURE_NOW.subtract({ hours: 1 }),
+        ...overrides,
+      }),
+    ]);
+
+    // When
+    const pending = fixture.useCase.execute({
+      refreshToken,
+      verifiedPayload: { ...verifiedPayload, tokenVersion },
+    });
+
+    // Then
+    await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.SESSION_0701 });
+    expect(fixture.sessionRepository.revocationReasons.size).toBe(0);
+    expect(fixture.securityLogRepository.entries).toEqual([]);
+    expect(fixture.alert.alerts).toEqual([]);
   });
 
   it.each([

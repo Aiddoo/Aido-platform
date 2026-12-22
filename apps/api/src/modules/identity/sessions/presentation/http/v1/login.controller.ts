@@ -291,6 +291,7 @@ IP당 분당 20회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
         email: payload.email,
         sessionId: payload.sessionId,
         role: payload.role,
+        tokenVersion: payload.tokenVersion,
       },
       metadata: toRequestMetadata(source),
     });

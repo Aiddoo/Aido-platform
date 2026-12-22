@@ -328,6 +328,36 @@ describe("인증 E2E", () => {
       expect(response.body.data).toHaveProperty("refreshToken");
     });
 
+    it("두 세대 전 refresh 토큰이 다시 오면 SESSION_0701로 거절하고 지금 토큰의 세션도 끊는다", async () => {
+      // Given
+      const email = "stale-refresh@example.com";
+      const { userId } = await testContext.helpers.createVerifiedUser(email, loginPassword);
+      const login = await testContext.helpers.loginUser(email, loginPassword);
+      const refresh = (token: string) =>
+        request(testContext.app.getHttpServer())
+          .post("/v1/auth/refresh")
+          .set("Authorization", `Bearer ${token}`);
+      const second = await refresh(login.refreshToken).expect(200);
+      const third = await refresh(second.body.data.refreshToken).expect(200);
+      await testContext.testDatabase
+        .getClient()
+        .update(sessionTable)
+        .set({
+          lastUsedAt: Temporal.Now.instant().subtract({
+            milliseconds: REFRESH_TOKEN_REUSE_GRACE_MS * 2,
+          }),
+        })
+        .where(eq(sessionTable.userId, userId));
+
+      // When
+      const stale = await refresh(login.refreshToken);
+      const current = await refresh(third.body.data.refreshToken);
+
+      // Then
+      expect([stale.status, stale.body.error.code]).toEqual([401, ErrorCode.SESSION_0701]);
+      expect([current.status, current.body.error.code]).toEqual([401, ErrorCode.SESSION_0703]);
+    });
+
     it("POST /auth/logout - 로그아웃", async () => {
       // Given
       await testContext.helpers.createVerifiedUser("logout-test@example.com", loginPassword);

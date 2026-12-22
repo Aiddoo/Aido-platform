@@ -15,6 +15,7 @@ const refreshTokenClaimsSchema = z.looseObject({
   role: userRoleSchema,
   type: z.literal("refresh"),
   sessionId: z.string().min(1),
+  tokenVersion: z.number().optional(),
 });
 
 /** 토큰 갱신 엔드포인트 전용. refresh 토큰을 검증하고 원본 토큰을 함께 `req.user`에 둔다. */
@@ -53,6 +54,7 @@ export class JwtRefreshGuard implements CanActivate {
       email: claims.data.email,
       sessionId: claims.data.sessionId,
       role: claims.data.role,
+      tokenVersion: claims.data.tokenVersion,
       // 회전 대상 hash는 헤더 원문에서 계산해 왔다(Passport 시절과 같은 문자열)
       refreshToken: authorization.replace("Bearer ", "").trim(),
     };
