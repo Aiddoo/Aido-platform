@@ -6,7 +6,7 @@ import {
   isWithinQuietHours,
   nextQuietHoursStart,
   PUSH_QUIET_HOURS_WINDOW,
-} from "./quiet-hours.domain-service.js";
+} from "../../shared/domain/quiet-hours.domain-service.js";
 
 const PUSH_DELIVERY_PRIORITIES = ["normal", "high"] as const;
 

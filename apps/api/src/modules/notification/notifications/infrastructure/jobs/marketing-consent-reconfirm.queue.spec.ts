@@ -3,7 +3,7 @@ import { Timezone } from "#api/shared/domain/time/timezone.vo";
 import {
   isWithinQuietHours,
   PUSH_QUIET_HOURS_WINDOW,
-} from "../../../push-dispatches/domain/quiet-hours.domain-service.js";
+} from "../../../shared/domain/quiet-hours.domain-service.js";
 import { MARKETING_CONSENT_RECONFIRM_QUEUE } from "./marketing-consent-reconfirm.queue.js";
 
 const TIMEZONES = [

@@ -1,4 +1,10 @@
 import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
+import { Timezone } from "#api/shared/domain/time/timezone.vo";
+
+import {
+  isWithinQuietHours,
+  PUSH_QUIET_HOURS_WINDOW,
+} from "../../shared/domain/quiet-hours.domain-service.js";
 
 export interface RetentionPushEligibilityInput {
   readonly pushEnabled: boolean;
@@ -18,14 +24,10 @@ export function retentionPushSkipReason(input: RetentionPushEligibilityInput): s
   if (input.activeTokenCount === 0) {
     return "NO_ACTIVE_TOKEN";
   }
-  const hour = localHour(input.now, input.timezone);
-  if (hour < 8 || hour >= 21) {
-    return "MARKETING_QUIET_HOURS";
-  }
-  return null;
-}
-
-function localHour(instant: Temporal.Instant, timezone: string): number {
-  // 마케팅 quiet-hours는 지역 기준 — 미상(UTC) 유저는 KST로 폴백해 판정
-  return instant.toZonedDateTimeISO(resolveDeliveryTimezone(timezone)).hour;
+  const isQuiet = isWithinQuietHours({
+    instant: input.now,
+    timezone: Timezone.reconstitute(resolveDeliveryTimezone(input.timezone)),
+    window: PUSH_QUIET_HOURS_WINDOW,
+  });
+  return isQuiet ? "MARKETING_QUIET_HOURS" : null;
 }
