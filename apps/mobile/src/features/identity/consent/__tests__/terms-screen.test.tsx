@@ -12,7 +12,7 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 
-import TermsSettingsScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/settings/terms';
+import TermsSettingsScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/settings/terms';
 import { createConsentDto } from './consent.fixtures';
 
 const AI_DATA_SHARING_PATH = 'v1/auth/consent/ai-data-sharing';

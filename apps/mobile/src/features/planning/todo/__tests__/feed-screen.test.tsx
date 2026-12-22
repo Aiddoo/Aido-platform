@@ -513,6 +513,30 @@ describe('FeedScreen', () => {
     });
   });
 
+  describe('검색', () => {
+    it('위의 돋보기를 연달아 눌러도 검색 화면을 한 번 연다', async () => {
+      // Given
+      await renderFeed();
+
+      // When
+      await pressTwiceInSameFrame(screen.getByRole('button', { name: '할 일 검색' }));
+
+      // Then
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(router.push).toHaveBeenCalledWith('/search');
+    });
+
+    it('친구 피드에는 내 할 일만 찾는 돋보기를 두지 않는다', async () => {
+      // Given
+      // When
+      await renderFeed({ params: { friendId: FRIEND_ID }, server: { get: FRIEND_SERVER } });
+
+      // Then
+      expect(await screen.findByText('친구 독서')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: '할 일 검색' })).toBeNull();
+    });
+  });
+
   describe('다른 화면이 보낸 할 일 추가 요청', () => {
     it('요청을 받으면 기본 카테고리로 추가 시트를 열고 요청을 지운다', async () => {
       // When

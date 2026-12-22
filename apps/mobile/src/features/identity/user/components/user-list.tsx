@@ -1,10 +1,10 @@
 import {
-  HStack,
   ListRow,
   type ListRowProps,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
+  ScreenCenter,
 } from '@src/shared/ui';
 import { range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
@@ -94,13 +94,17 @@ UserList.Loading = function Loading({
 };
 
 UserList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback reset={reset} />;
+  return (
+    <ScreenCenter>
+      <QueryErrorFallback reset={reset} />
+    </ScreenCenter>
+  );
 };
 
 UserList.Empty = function Empty(props: ComponentProps<typeof Result>) {
   return (
-    <HStack flex={1} justify="center" align="center">
+    <ScreenCenter>
       <Result {...props} />
-    </HStack>
+    </ScreenCenter>
   );
 };

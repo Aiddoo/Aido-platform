@@ -19,9 +19,11 @@ import {
   VStack,
   SurfaceCard,
   LabelChip,
-  QueryErrorActions,
   type QueryErrorFallbackProps,
   useConfirmDialog,
+  ScreenCenter,
+  MemoIllustration,
+  QueryErrorFallback,
 } from '@src/shared/ui';
 import { range } from 'es-toolkit';
 import { Link, useRouter } from 'expo-router';
@@ -89,8 +91,12 @@ VoiceNoteDraftList.All = function All() {
           <VoiceNoteDraftList.Item note={item} />
         </Box>
       )}
-      ListEmptyComponent={<Result title={t('drafts.empty')} className="py-10" />}
-      contentContainerStyle={styles.allContent}
+      ListEmptyComponent={
+        <ScreenCenter>
+          <Result icon={<MemoIllustration />} title={t('drafts.empty')} />
+        </ScreenCenter>
+      }
+      contentContainerStyle={notes.length === 0 ? { flexGrow: 1 } : styles.allContent}
       contentInsetAdjustmentBehavior="automatic"
     />
   );
@@ -188,9 +194,9 @@ VoiceNoteDraftList.Error = function ErrorFallback({ reset }: QueryErrorFallbackP
   const { t } = useTranslation('voiceNote');
 
   return (
-    <VStack flex={1} p={24} justify="center">
-      <Result title={t('drafts.loadFailed')} button={<QueryErrorActions onRetry={reset} />} />
-    </VStack>
+    <ScreenCenter>
+      <QueryErrorFallback title={t('drafts.loadFailed')} reset={reset} />
+    </ScreenCenter>
   );
 };
 

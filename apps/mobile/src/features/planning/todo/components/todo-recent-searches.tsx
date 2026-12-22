@@ -1,4 +1,5 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
@@ -12,10 +13,16 @@ import {
   Text,
   TextButton,
   VStack,
+  ScreenCenter,
+  useConfirmDialog,
 } from '@src/shared/ui';
 import { ScrollView } from 'react-native';
 
-import { TODO_SEARCH_SCROLL_PROPS } from '../constants/todo-search.constants';
+import {
+  TODO_SEARCH_CONTENT_STYLE,
+  TODO_SEARCH_EMPTY_CONTENT_STYLE,
+  TODO_SEARCH_SCROLL_PROPS,
+} from '../constants/todo-search.constants';
 import { useTodoSearchHistory } from '../hooks/use-todo-search-history';
 
 const TERM_ICON_SIZE = 18;
@@ -28,50 +35,77 @@ interface TodoRecentSearchesProps {
 /** 검색어를 넣기 전 화면. 무엇을 찾을 수 있는지 알려 주고 이 계정의 최근 검색어를 보인다 */
 export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
   const { t } = useTranslation('todoSearch');
-  const { terms, removeTerm, clearTerms } = useTodoSearchHistory();
+  const { terms, removeTerm } = useTodoSearchHistory();
 
   if (terms.length === 0) {
     return (
-      <ScrollView className="flex-1" {...TODO_SEARCH_SCROLL_PROPS}>
-        <Result
-          icon={<SearchIllustration />}
-          title={t('guide.title')}
-          description={t('guide.description')}
-        />
+      <ScrollView
+        className="flex-1"
+        {...TODO_SEARCH_SCROLL_PROPS}
+        contentContainerStyle={TODO_SEARCH_EMPTY_CONTENT_STYLE}
+      >
+        <ScreenCenter>
+          <Result
+            icon={<SearchIllustration />}
+            title={t('guide.title')}
+            description={t('guide.description')}
+          />
+        </ScreenCenter>
       </ScrollView>
     );
   }
 
   return (
-    <ScrollView className="flex-1" {...TODO_SEARCH_SCROLL_PROPS}>
-      <VStack gap={12}>
-        <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
-          {t('guide.description')}
-        </Text>
+    <ScrollView
+      className="flex-1"
+      {...TODO_SEARCH_SCROLL_PROPS}
+      contentContainerStyle={TODO_SEARCH_CONTENT_STYLE}
+    >
+      <VStack>
+        <HStack justify="between" align="center" gap={12} className="min-h-11">
+          <Text size="b4" weight="semibold" accessibilityRole="header" className="shrink">
+            {t('recent.title')}
+          </Text>
+          {/* 하나뿐이면 그 줄의 지우기와 같은 일이라 두지 않는다 */}
+          {terms.length > 1 && <TodoRecentSearches.RemoveAll />}
+        </HStack>
 
-        <VStack>
-          <HStack justify="between" align="center" gap={12}>
-            <Text size="b4" weight="semibold" accessibilityRole="header" className="shrink">
-              {t('recent.title')}
-            </Text>
-            <TextButton size="small" onPress={clearTerms}>
-              {t('recent.removeAll')}
-            </TextButton>
-          </HStack>
-
-          {terms.map((term) => (
-            <TodoRecentSearches.Item
-              key={term}
-              term={term}
-              onSelect={() => onTermSelect(term)}
-              onRemove={() => removeTerm(term)}
-            />
-          ))}
-        </VStack>
+        {terms.map((term) => (
+          <TodoRecentSearches.Item
+            key={term}
+            term={term}
+            onSelect={() => onTermSelect(term)}
+            onRemove={() => removeTerm(term)}
+          />
+        ))}
       </VStack>
     </ScrollView>
   );
 }
+
+TodoRecentSearches.RemoveAll = function RemoveAll() {
+  const { t } = useTranslation(['todoSearch', 'common']);
+  const confirmDialog = useConfirmDialog();
+  const { clearTerms } = useTodoSearchHistory();
+
+  const handleRemoveAll = async () => {
+    const isConfirmed = await confirmDialog.openAsync({
+      title: t('todoSearch:recent.removeAllTitle'),
+      confirmLabel: t('common:actions.delete'),
+      confirmColor: 'danger',
+      cancelLabel: t('common:actions.cancel'),
+    });
+    if (isConfirmed) {
+      clearTerms();
+    }
+  };
+
+  return (
+    <TextButton size="small" onPress={useSingleTap(handleRemoveAll)}>
+      {t('todoSearch:recent.removeAll')}
+    </TextButton>
+  );
+};
 
 interface TodoRecentSearchesItemProps {
   term: string;
@@ -113,6 +147,8 @@ TodoRecentSearches.Item = function Item({ term, onSelect, onRemove }: TodoRecent
           />
         }
         onPress={onRemove}
+        // 눌리는 44칸의 빈 오른쪽을 밀어 아이콘을 "모두 삭제" 글자 끝에 맞춘다
+        className="-mr-3.5"
       />
     </HStack>
   );

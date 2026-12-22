@@ -15,7 +15,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import TodoSearchScreen from '../../../../../app/(app)/(tabs)/(search)/search';
+import TodoSearchScreen from '../../../../../app/(app)/(tabs)/(todos)/search';
 import { createTodoDto } from './todo.fixtures';
 import { countGetRequests, createTodoServer, TODAY, TODAY_NOON } from './todo.test-utils';
 
@@ -143,6 +143,32 @@ describe('TodoSearchScreen', () => {
 
     // Then
     expect(screen.getByText('할 일을 제목으로 찾아보세요')).toBeOnTheScreen();
+  });
+
+  it('최근 검색어가 둘 이상일 때만 모두 삭제를 두고, 확인한 뒤에 지운다', async () => {
+    // Given
+    await renderSearch();
+    await typeQuery('장보기');
+    await submitQuery();
+    await typeQuery('');
+    expect(screen.queryByRole('button', { name: '모두 삭제' })).toBeNull();
+    await typeQuery('운동');
+    await submitQuery();
+    await typeQuery('');
+
+    // When
+    await fireEvent.press(screen.getByRole('button', { name: '모두 삭제' }));
+
+    // Then
+    expect(await screen.findByText('최근 검색어를 모두 삭제할까요?')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '장보기' })).toBeOnTheScreen();
+
+    // When
+    await fireEvent.press(screen.getByRole('button', { name: '삭제' }));
+
+    // Then
+    expect(await screen.findByText('할 일을 제목으로 찾아보세요')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '장보기' })).toBeNull();
   });
 
   it('결과를 누르면 상세를 열고 검색어 없이 결과 수만 남긴다', async () => {

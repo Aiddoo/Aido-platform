@@ -18,7 +18,7 @@ import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Redirect, router } from 'expo-router';
 
-import ReportDetailRoute from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/reports/[reportId]';
+import ReportDetailRoute from '../../../../../app/(app)/(tabs)/(me,memos,todos)/reports/[reportId]';
 import {
   createReportHttpClient,
   MONTHLY_REPORT,

@@ -13,7 +13,7 @@ import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import NotificationSettingsScreen from '../../../../app/(app)/(tabs)/(me,memos,search,todos)/settings/notifications/index';
+import NotificationSettingsScreen from '../../../../app/(app)/(tabs)/(me,memos,todos)/settings/notifications/index';
 
 const PREFERENCE_PATH = 'v1/auth/preference';
 const TIME_FORMAT_SWITCH = /^24시간제/;

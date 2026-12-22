@@ -13,7 +13,7 @@
 | 05-server-todo-search-batch | `GET /v1/todos/search`, `POST /v1/todos/batch`                                 |
 | 06-app-domain-policy        | Policy에서 화면 판단을 빼고 업무 규칙만 남긴다. 동작은 그대로                  |
 | 07-app-icons-toast          | 아이콘 한 벌, 토스트, analytics 값 만들기 한 곳                                |
-| 08-app-search-undo          | 검색 탭, 되돌리기, 화면 정리                                                   |
+| 08-app-search-undo          | 할 일 검색, 되돌리기, 화면 정리                                                |
 | 09-app-composer             | 작성 창, 하위 할 일, 하나 더 만들기, 글로 쓴 날짜, 이어 쓰기, 여러 줄 붙여넣기 |
 | 10-whats-new                | 1.19.0 새 기능 소개·코치마크, 출시 문서                                        |
 | 11-cleanup                  | 안 쓰는 코드·테스트·문서 정리, 웹 소셜 로그인 PKCE                             |

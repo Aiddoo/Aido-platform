@@ -20,7 +20,7 @@ import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Redirect } from 'expo-router';
 
-import AchievementDetailRoute from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/achievements/[year]/[week]';
+import AchievementDetailRoute from '../../../../../app/(app)/(tabs)/(me,memos,todos)/achievements/[year]/[week]';
 import { createWeeklyAchievementDto } from './achievement.fixtures';
 
 // 서울 2026-11-25 수요일 12:00

@@ -188,6 +188,8 @@ export {
 } from './route-bottom-sheet/route-bottom-sheet';
 export { SafeAreaScrollView } from './safe-area-scroll-view/safe-area-scroll-view';
 export { ScallopedContainer } from './scalloped-container/scalloped-container';
+export { ScreenCenter } from './screen-center/screen-center';
+export { ScreenSearchInput } from './screen-search-input/screen-search-input';
 export { ScrollFade } from './scroll-fade/scroll-fade';
 export { SearchField } from './search-field/search-field';
 export { SettingsListGroup, SettingsScreenLayout } from './settings-list-group/settings-list-group';
