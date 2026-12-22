@@ -160,7 +160,7 @@ export function TodoCommentItem({
   isLast = false,
 }: TodoCommentItemProps) {
   const rowRef = useRef<ComponentRef<typeof View>>(null);
-  const displayState = TodoCommentPolicy.getDisplayState(comment);
+  const status = TodoCommentPolicy.getStatus(comment);
   const isReply = TodoCommentPolicy.isReply(comment);
 
   return (
@@ -173,11 +173,11 @@ export function TodoCommentItem({
           <TodoCommentAuthorAvatar
             author={comment.author}
             size={isReply ? 'sm' : 'md'}
-            className={cn(displayState !== 'active' && 'opacity-40')}
+            className={cn(status !== 'active' && 'opacity-40')}
           />
           {/* oxlint-disable-next-line aido/spacing-scale -- 작성자 줄과 본문 사이는 글줄 간격이라 규격 단계 사이 3px을 쓴다 */}
           <VStack gap={3} flex={1} className="min-w-0">
-            {match(displayState)
+            {match(status)
               .with('active', () => <ActiveComment comment={comment} rowRef={rowRef} />)
               .with('deleted', 'blockedAuthor', (state) => <Placeholder state={state} />)
               .exhaustive()}

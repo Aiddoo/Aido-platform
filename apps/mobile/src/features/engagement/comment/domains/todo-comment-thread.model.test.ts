@@ -142,65 +142,22 @@ describe('TodoCommentThreadPolicy', () => {
     });
   });
 
-  describe('hasRepliesToShow', () => {
+  describe('hasReplies', () => {
     it.each([
       { totalCount: 0, expected: false },
       { totalCount: 1, expected: true },
       { totalCount: 12, expected: true },
-    ])(
-      '답글이 모두 $totalCount개면 답글 보기를 보여 주는지는 $expected다',
-      ({ totalCount, expected }) => {
-        // Given
-        const thread = createTodoCommentThread({
-          comment: createTodoComment({ replyCount: totalCount }),
-        });
-
-        // When
-        const result = TodoCommentThreadPolicy.hasRepliesToShow(thread);
-
-        // Then
-        expect(result).toBe(expected);
-      },
-    );
-  });
-
-  describe('getCollapsedHiddenReplyCount', () => {
-    it('대표 답글이 있으면 서버가 센 숨은 답글 수를 반환한다', () => {
-      // Given
-      // 답글 4개 중 대표 1개를 보여 3개가 숨는다
-      const thread = createTodoCommentThread({ comment: createTodoComment({ replyCount: 4 }) });
-
-      // When
-      const result = TodoCommentThreadPolicy.getCollapsedHiddenReplyCount(thread);
-
-      // Then
-      expect(result).toBe(3);
-    });
-
-    it('대표 답글이 없으면 답글 전체가 숨은 수다', () => {
+    ])('답글이 모두 $totalCount개면 답글이 있는지는 $expected다', ({ totalCount, expected }) => {
       // Given
       const thread = createTodoCommentThread({
-        comment: createTodoComment({ replyCount: 2 }),
-        previewReply: null,
+        comment: createTodoComment({ replyCount: totalCount }),
       });
 
       // When
-      const result = TodoCommentThreadPolicy.getCollapsedHiddenReplyCount(thread);
+      const result = TodoCommentThreadPolicy.hasReplies(thread);
 
       // Then
-      expect(result).toBe(2);
-    });
-
-    it('대표 답글 하나뿐이면 숨은 답글이 없다', () => {
-      // Given
-      // 답글 1개 - 대표 1개 = 0
-      const thread = createTodoCommentThread({ comment: createTodoComment({ replyCount: 1 }) });
-
-      // When
-      const result = TodoCommentThreadPolicy.getCollapsedHiddenReplyCount(thread);
-
-      // Then
-      expect(result).toBe(0);
+      expect(result).toBe(expected);
     });
   });
 

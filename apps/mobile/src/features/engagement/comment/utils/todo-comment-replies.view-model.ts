@@ -27,6 +27,13 @@ export function expandThread(
   return { isExpanded: true, source };
 }
 
+/** 접힌 묶음은 대표 답글 하나를 보이므로, 대표 답글이 없으면 답글 전체가 숨은 수다 */
+export function getCollapsedHiddenReplyCount(thread: TodoCommentThread): number {
+  return thread.previewReply == null
+    ? thread.replySummary.totalCount
+    : thread.replySummary.hiddenCount;
+}
+
 /** 답글을 올려 앱이 펼친 묶음은 사용자가 숨기기를 누를 이유가 없어 줄을 그리지 않는다 */
 export function getReplyFooter(
   thread: TodoCommentThread,
