@@ -188,11 +188,11 @@ export class UserPreference extends AggregateRoot<UserPreferenceId, UserPreferen
 
   // 그날 할 일을 모두 끝냈다. 이미 센 날이거나 연속 완료를 세지 않는 옛 사용자면 false다
   recordAllTodosCompleted(today: Temporal.PlainDate): boolean {
-    const plan = this.props.streak?.planCompletion(today);
-    if (plan == null) {
+    const next = this.props.streak?.planCompletion(today);
+    if (next == null) {
       return false;
     }
-    this.props.streak = Streak.reconstitute(plan.nextState);
+    this.props.streak = Streak.reconstitute(next);
     return true;
   }
 

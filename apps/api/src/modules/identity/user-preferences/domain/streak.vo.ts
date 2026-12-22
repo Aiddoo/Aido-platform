@@ -1,17 +1,15 @@
 import { ValueObject } from "#api/shared/domain/model/value-object";
 
+import {
+  isStreakCountedThrough,
+  streakAfterAllCompleted,
+} from "./effective-streak.domain-service.js";
+
 /** 스트릭 지속 상태(영속 대상) */
 export interface StreakState {
   currentStreak: number;
   longestStreak: number;
   lastCompletedDate: Temporal.PlainDate | null;
-}
-
-/** 전체 완료 반영 계획 */
-export interface StreakCompletionPlan {
-  nextState: StreakState;
-  /** 3일 연속 마일스톤 도달 여부 */
-  reachedStreak3: boolean;
 }
 
 /**
@@ -33,10 +31,6 @@ export class Streak extends ValueObject<StreakState> {
     return this.value.currentStreak;
   }
 
-  get longestStreak(): number {
-    return this.value.longestStreak;
-  }
-
   get lastCompletedDate(): Temporal.PlainDate | null {
     return this.value.lastCompletedDate;
   }
@@ -46,31 +40,16 @@ export class Streak extends ValueObject<StreakState> {
     return this.value.lastCompletedDate?.equals(today) ?? false;
   }
 
-  // 서쪽으로 이동해 요청 시간대의 오늘이 마지막 완료일보다 앞서면 이미 센 날로 본다. 완료일을 뒤로 돌리지 않는다
-  isCountedThrough(today: Temporal.PlainDate): boolean {
-    const last = this.value.lastCompletedDate;
-    return last != null && Temporal.PlainDate.compare(last, today) >= 0;
-  }
-
   /** 오늘 전체 완료 → 스트릭 증가 계획. 이미 센 날이면 null(무변경) */
-  planCompletion(today: Temporal.PlainDate): StreakCompletionPlan | null {
-    if (this.isCountedThrough(today)) {
+  planCompletion(today: Temporal.PlainDate): StreakState | null {
+    if (isStreakCountedThrough(this.value.lastCompletedDate, today)) {
       return null;
     }
-
-    const yesterday = today.subtract({ days: 1 });
-    const isConsecutive = this.value.lastCompletedDate?.equals(yesterday) ?? false;
-
-    const newStreak = isConsecutive ? this.value.currentStreak + 1 : 1;
-    const newLongest = Math.max(this.value.longestStreak, newStreak);
-
+    const currentStreak = streakAfterAllCompleted(this.value, today);
     return {
-      nextState: {
-        currentStreak: newStreak,
-        longestStreak: newLongest,
-        lastCompletedDate: today,
-      },
-      reachedStreak3: newStreak === 3,
+      currentStreak,
+      longestStreak: Math.max(this.value.longestStreak, currentStreak),
+      lastCompletedDate: today,
     };
   }
 
