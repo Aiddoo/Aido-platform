@@ -15,9 +15,12 @@ export interface ToastLayerEntry<TRender> {
 /** 토스트를 그리는 면 하나(앱 루트, 열린 시트 route) */
 export interface ToastLayer<TRender> {
   show: (entry: ToastLayerEntry<TRender>) => void;
+  hide: (id: string) => void;
 }
 
 interface ShownToast<TRender> {
+  /** 띄운 번호. 면을 옮겨 id가 바뀌어도 같다 */
+  handle: number;
   layer: ToastLayer<TRender>;
   render: TRender;
   expiresAtMs: number;
@@ -25,8 +28,8 @@ interface ShownToast<TRender> {
 }
 
 export interface ToastLayers<TRender> {
-  /** 닫히는 중이 아닌 가장 위 면에 띄운다 */
-  show: (render: TRender, duration: number) => void;
+  /** 닫히는 중이 아닌 가장 위 면에 띄운다. 돌려준 함수는 다른 면으로 옮겨졌어도 그 토스트를 닫고, 이미 닫혔으면 아무 일도 하지 않는다 */
+  show: (render: TRender, duration: number) => () => void;
   /** 앱 루트 면은 isBase로 맨 아래에 둔다. 시트 route가 앱과 함께 마운트되면 루트보다 먼저 쌓이기 때문이다 */
   add: (layer: ToastLayer<TRender>, options?: { isBase?: boolean }) => () => void;
   /** 닫히기 시작할 때 토스트를 아래 면으로 옮긴다. 걷힐 때까지 기다리면 아래 면에 다시 떠 두 번 뜬 것처럼 보인다 */
@@ -39,15 +42,22 @@ export function createToastLayers<TRender>({ now }: { now: () => Instant }): Toa
   const closingLayers = new Set<ToastLayer<TRender>>();
   const shown = new Map<string, ShownToast<TRender>>();
   let sequence = 0;
+  let handleSequence = 0;
 
   function findTopLayer() {
     return layers.findLast((layer) => !closingLayers.has(layer));
   }
 
-  function showOn(layer: ToastLayer<TRender>, render: TRender, duration: number, isMoved: boolean) {
+  function showOn(
+    layer: ToastLayer<TRender>,
+    { handle, render }: Pick<ShownToast<TRender>, 'handle' | 'render'>,
+    duration: number,
+    isMoved: boolean,
+  ) {
     sequence += 1;
     const id = `app-toast-${sequence}`;
     shown.set(id, {
+      handle,
       layer,
       render,
       expiresAtMs: toEpochMs(now()) + duration,
@@ -75,17 +85,27 @@ export function createToastLayers<TRender>({ now }: { now: () => Instant }): Toa
       shown.delete(id);
       const remaining = toast.expiresAtMs - toEpochMs(now());
       if (target != null && remaining > 0) {
-        showOn(target, toast.render, remaining, toast.isPresented);
+        showOn(target, toast, remaining, toast.isPresented);
       }
     }
   }
 
   return {
     show: (render, duration) => {
+      handleSequence += 1;
+      const handle = handleSequence;
       const top = findTopLayer();
       if (top != null) {
-        showOn(top, render, duration, false);
+        showOn(top, { handle, render }, duration, false);
       }
+      return () => {
+        for (const [id, toast] of Array.from(shown)) {
+          if (toast.handle === handle) {
+            shown.delete(id);
+            toast.layer.hide(id);
+          }
+        }
+      };
     },
     add: (layer, { isBase = false } = {}) => {
       if (isBase) {

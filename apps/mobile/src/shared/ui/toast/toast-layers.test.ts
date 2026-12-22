@@ -4,9 +4,13 @@ import { createToastLayers, type ToastLayer, type ToastLayerEntry } from './toas
 
 function createRecordingLayer() {
   const entries: ToastLayerEntry<string>[] = [];
-  const layer: ToastLayer<string> = { show: (entry) => entries.push(entry) };
+  const hiddenIds: string[] = [];
+  const layer: ToastLayer<string> = {
+    show: (entry) => entries.push(entry),
+    hide: (id) => hiddenIds.push(id),
+  };
 
-  return { layer, entries };
+  return { layer, entries, hiddenIds };
 }
 
 describe('createToastLayers', () => {
@@ -24,6 +28,26 @@ describe('createToastLayers', () => {
     // Then
     expect(sheet.entries.map((entry) => entry.render)).toEqual(['저장하지 못했어요']);
     expect(root.entries).toEqual([]);
+  });
+
+  it('돌려준 함수는 다른 면으로 옮겨진 토스트도 닫고, 닫은 뒤에는 아무 일도 하지 않는다', () => {
+    // Given
+    const layers = createToastLayers<string>({ now: () => fromEpochMs(0) });
+    const root = createRecordingLayer();
+    const sheet = createRecordingLayer();
+    layers.add(root.layer, { isBase: true });
+    const removeSheet = layers.add(sheet.layer);
+    const hide = layers.show('할 일을 삭제했어요', 6000);
+    removeSheet();
+
+    // When
+    hide();
+    hide();
+
+    // Then
+    expect(root.entries).toHaveLength(1);
+    expect(root.hiddenIds).toEqual([root.entries[0]?.id]);
+    expect(sheet.hiddenIds).toEqual([]);
   });
 
   it('시트가 닫히면 아직 보이는 토스트를 남은 시간만큼 움직임 없이 아래 면으로 옮긴다', () => {

@@ -13,6 +13,8 @@ const toast = useAppToast();
 toast.success(t('profile.tagCopied'), { description: t('profile.tagCopiedDescription') });
 ```
 
+띄운 함수는 닫는 함수를 돌려줍니다. 뜻이 끝난 토스트를 시간이 남아도 닫을 때 부릅니다(이어서 지워 개수가 바뀐 삭제 토스트). 다른 면으로 옮겨졌어도 닫고, 이미 닫혔으면 아무 일도 하지 않습니다.
+
 ## Props (`AppToast`)
 
 | Prop          | 타입                                              | 기본값      | 설명                                           |
@@ -29,7 +31,7 @@ toast.success(t('profile.tagCopied'), { description: t('profile.tagCopiedDescrip
 
 ## 표시 시간
 
-`getToastDurationMs`가 글 양으로 정합니다. 호출부는 시간을 정하지 않습니다.
+`getToastDurationMs`가 글 양으로 정합니다. 호출부는 시간을 정하지 않습니다. 버튼을 누를 수 있는 동안 기다려야 하는 일은 `useActionToastDurationMs()`로 같은 시간을 받습니다.
 
 | 토스트    | 시간 | 스크린리더가 켜져 있을 때 |
 | --------- | ---- | ------------------------- |
