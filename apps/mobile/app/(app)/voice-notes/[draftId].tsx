@@ -9,8 +9,16 @@ import { useVoiceNoteDraftId } from '@src/features/voice/hooks/use-voice-note-pa
 import { voiceNoteParamsSchema } from '@src/features/voice/schemas/voice-note-params.schema';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
 import { useRouteParamsOrRedirect } from '@src/shared/hooks/use-route-params-or-redirect';
+import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { QueryErrorBoundary, Result, StyledSafeAreaView, VStack } from '@src/shared/ui';
+import { dismissToTab } from '@src/shared/navigation/open-entry-href';
+import {
+  MemoIllustration,
+  QueryErrorBoundary,
+  Result,
+  StyledSafeAreaView,
+  VStack,
+} from '@src/shared/ui';
 import { Stack } from 'expo-router';
 import { Suspense } from 'react';
 import { match } from 'ts-pattern';
@@ -85,11 +93,18 @@ VoiceNoteScreen.Loading = function Loading() {
 
 VoiceNoteScreen.NotFound = function NotFound() {
   const { t } = useTranslation('voiceNote');
+  const leaveToMemos = useSingleTap(() => dismissToTab('/memo'));
 
   return (
     <>
       <Stack.Screen options={{ title: '' }} />
-      <Result title={t('result.notFound')} testID="voice-note-not-found" />
+      <Result
+        icon={<MemoIllustration />}
+        title={t('result.notFound')}
+        description={t('result.notFoundDescription')}
+        button={<Result.Button onPress={leaveToMemos}>{t('result.goToMemos')}</Result.Button>}
+        testID="voice-note-not-found"
+      />
     </>
   );
 };

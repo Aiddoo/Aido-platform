@@ -38,7 +38,7 @@ export function useOpenPushSettingsMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'notification',
-        fallbackKey: 'notification:permission.toasts.settingsOpenFailed',
+        fallbackKey: 'common:permissions.settingsOpenFailed',
       },
     },
   });

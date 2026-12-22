@@ -5,7 +5,7 @@
     "requestSent": "친구 요청을 보냈어요",
     "requestAccepted": "친구 요청을 수락했어요",
     "requestRejected": "친구 요청을 거절했어요",
-    "requestFailed": "친구 요청에 실패했어요"
+    "requestFailed": "친구 요청을 보내지 못했어요"
   },
   "deleteDialog": {
     "title": "{{name}}님을 친구에서 삭제할까요?",

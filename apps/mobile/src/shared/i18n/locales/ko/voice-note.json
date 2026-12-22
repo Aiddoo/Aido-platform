@@ -93,14 +93,17 @@
     "failedTitle": "녹음이 멈췄어요",
     "failedDescription": "들은 내용은 모두 남아 있어요.\n이어서 녹음하거나 여기까지 정리할 수 있어요.",
     "failedEmptyDescription": "아직 들은 내용은 없어요.\n이어서 녹음하거나 닫아주세요.",
-    "failedPermission": "마이크나 음성 인식을 쓸 수 없어요.\n설정에서 권한을 확인해주세요.",
     "leaveTitle": "녹음을 끝낼까요?",
     "leaveDescription": "들은 내용은 메모 탭에 남겨둬요.",
     "leaveConfirm": "끝내기",
     "leaveCancel": "계속 녹음",
     "finishEmptyTitle": "아직 들은 내용이 없어요",
     "finishEmptyDescription": "말이 글로 나타나야 정리할 수 있어요. 지금 끝내면 이 녹음은 남지 않아요.",
-    "empty": "말이 들리지 않았어요"
+    "empty": "말이 들리지 않았어요",
+    "permissionOffTitle": "마이크나 음성 인식이 꺼져 있어요",
+    "permissionOffDescription": "설정에서 켜면 다시 녹음할 수 있어요.",
+    "permissionOffDescriptionMac": "Mac의 시스템 설정 > 개인정보 보호 및 보안에서 아이두를 켜주세요.",
+    "permissionOffKept": "들은 내용은 모두 남아 있어요."
   },
   "limit": {
     "title": "무료는 한 번에 {{minutes}}분까지 녹음해요",
@@ -140,7 +143,10 @@
     "delete": "이 메모 삭제",
     "deleteTitle": "이 메모를 삭제할까요?",
     "deleteDescription": "요약과 들은 내용, 녹음 파일을 기기에서 삭제해요. 되돌릴 수 없어요.",
-    "notFound": "메모를 찾을 수 없어요"
+    "notFound": "지금은 볼 수 없는 메모예요",
+    "notFoundDescription": "메모가 삭제됐을 수 있어요",
+    "goToMemos": "메모로 가기",
+    "goToTodos": "할 일 보러 가기"
   },
   "drafts": {
     "title": "말로 남긴 메모",

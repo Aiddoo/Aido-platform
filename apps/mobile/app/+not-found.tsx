@@ -12,7 +12,8 @@ export default function NotFoundScreen() {
       <Result
         icon={<SearchIllustration />}
         title={t('notFound.title')}
-        button={<Result.Button onPress={goBack}>{t('notFound.goBack')}</Result.Button>}
+        description={t('notFound.description')}
+        button={<Result.Button onPress={goBack}>{t('actions.goBack')}</Result.Button>}
       />
     </StyledSafeAreaView>
   );

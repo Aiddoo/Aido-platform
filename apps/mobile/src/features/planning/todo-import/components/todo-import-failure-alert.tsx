@@ -25,13 +25,19 @@ const FAILURE_LABEL_KEYS = {
   REJECTED: 'failure.rejected',
 } as const satisfies Record<TodoImportUploadFailure, string>;
 
-type TodoImportFailureAlertProps = Omit<
+interface TodoImportFailureAlertProps extends Omit<
   ComponentProps<typeof InlineAlert>,
   'status' | 'title' | 'description' | 'action'
->;
+> {
+  /** 같은 화면에 이미 새로 가져오는 버튼이 있으면 false다. 한 곳으로 가는 버튼을 두 번 두지 않는다 */
+  hasSetUpAgain?: boolean;
+}
 
 /** 멈춘 이유는 이 기기에서 보낸 가져오기만 알아서 아니면 그리지 않는다 */
-export function TodoImportFailureAlert(props: TodoImportFailureAlertProps) {
+export function TodoImportFailureAlert({
+  hasSetUpAgain = true,
+  ...props
+}: TodoImportFailureAlertProps) {
   const { t } = useTranslation('todoImport');
   const [importId] = useTodoImportId();
   const uploadSession = useTodoImportUploadSession();
@@ -61,9 +67,11 @@ export function TodoImportFailureAlert(props: TodoImportFailureAlertProps) {
       title={t(FAILURE_LABEL_KEYS[failure], { limit: TODO_IMPORT_LIMITS.MAX_ITEMS_PER_IMPORT })}
       action={
         <HStack gap={8} className="flex-wrap">
-          <Button size="small" variant="weak" display="inline" onPress={handleSetUpAgainPress}>
-            {t('failure.setUpAgain')}
-          </Button>
+          {hasSetUpAgain && (
+            <Button size="small" variant="weak" display="inline" onPress={handleSetUpAgainPress}>
+              {t('failure.setUpAgain')}
+            </Button>
+          )}
           {isLimitFailure && (
             <Button
               size="small"

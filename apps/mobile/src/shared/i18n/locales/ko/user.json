@@ -29,13 +29,12 @@
   },
   "logout": {
     "action": "로그아웃",
-    "confirmTitle": "로그아웃",
-    "confirmDescription": "정말 로그아웃할까요?"
+    "confirmTitle": "로그아웃할까요?"
   },
   "withdraw": {
     "action": "탈퇴하기",
-    "confirmTitle": "회원 탈퇴",
-    "confirmDescription": "탈퇴한 뒤 {{days}}일 이내에 복구할 수 있어요.\n정말 탈퇴하시겠어요?",
+    "confirmTitle": "탈퇴할까요?",
+    "confirmDescription": "탈퇴한 뒤 {{days}}일 이내에 복구할 수 있어요.",
     "confirmAction": "탈퇴하기"
   },
   "profile": {
@@ -46,7 +45,7 @@
     "tagCopied": "해시태그를 복사했어요",
     "tagCopiedDescription": "{{count}}자리 해시태그를 친구에게 공유해 친구 요청을 받아보세요",
     "tagCopyFailed": "해시태그를 복사하지 못했어요",
-    "updateFailed": "프로필 변경에 실패했어요",
+    "updateFailed": "프로필을 변경하지 못했어요",
     "imageSheet": {
       "title": "프로필 이미지 선택",
       "selectedAlt": "선택된 프로필 이미지",

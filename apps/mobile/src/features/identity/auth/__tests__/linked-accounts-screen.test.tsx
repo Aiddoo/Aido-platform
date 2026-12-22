@@ -55,7 +55,7 @@ async function openUnlinkDialog() {
   await act(async () => {
     fireEvent.press(screen.getByRole('button', { name: '해제' })).catch(() => undefined);
   });
-  await screen.findByText('계정 연결 해제');
+  await screen.findByText('Google 연결을 해제할까요?');
 }
 
 function getDialogUnlinkButton() {
@@ -76,7 +76,7 @@ describe('LinkedAccountsScreen', () => {
         return ok({ message: '소셜 계정 연결이 해제되었습니다.', provider: 'GOOGLE' });
       });
       await openUnlinkDialog();
-      expect(screen.getByText(/Google 계정 연결을 해제할까요\?/)).toBeOnTheScreen();
+      expect(screen.getByText('해제하면 이 계정으로 로그인할 수 없어요.')).toBeOnTheScreen();
 
       // When
       await fireEvent.press(getDialogUnlinkButton());
@@ -100,18 +100,19 @@ describe('LinkedAccountsScreen', () => {
       await fireEvent.press(screen.getByRole('button', { name: '취소' }));
 
       // Then
-      await waitFor(() => expect(screen.queryByText('계정 연결 해제')).toBeNull());
+      await waitFor(() => expect(screen.queryByText('Google 연결을 해제할까요?')).toBeNull());
       expect(httpClient.delete).not.toHaveBeenCalled();
       expect(screen.getByText('연결됨')).toBeOnTheScreen();
       expect(getTrackedEvents(analytics, 'auth_social_unlinked')).toEqual([]);
     });
 
-    it('마지막 로그인 수단이라 해제할 수 없으면 해제 단추를 끈다', async () => {
+    it('마지막 로그인 수단이라 해제할 수 없으면 해제 단추를 끄고 이유를 보인다', async () => {
       // When
       await renderLinkedAccounts(createLinkedAccountsDto({ canUnlink: false }));
 
       // Then
       expect(screen.getByRole('button', { name: '해제' })).toBeDisabled();
+      expect(screen.getByText('로그인 수단이 하나는 필요해요')).toBeOnTheScreen();
     });
   });
 

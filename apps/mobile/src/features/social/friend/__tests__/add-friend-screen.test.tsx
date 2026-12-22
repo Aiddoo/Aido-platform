@@ -173,7 +173,7 @@ describe('AddFriendScreen', () => {
     await fireEvent.press(screen.getByTestId('friend-tag-submit'));
 
     // Then
-    expect(await screen.findAllByText('친구 요청에 실패했어요')).not.toHaveLength(0);
+    expect(await screen.findAllByText('친구 요청을 보내지 못했어요')).not.toHaveLength(0);
     expect(setup.haptics.notify).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('friend-tag-input')).toHaveDisplayValue(USER_TAG);
     expect(router.back).not.toHaveBeenCalled();

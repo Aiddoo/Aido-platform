@@ -501,6 +501,24 @@ describe('VoiceCapturePolicy', () => {
     });
   });
 
+  describe('isBlockedByPermission', () => {
+    it.each([
+      ['not-allowed', true],
+      ['service-not-allowed', true],
+      ['language-not-supported', false],
+      ['planning-failed', false],
+    ] as const)('%s로 실패했으면 %s다', (reason, expected) => {
+      // Given
+      const failed = createCaptureState({ status: 'failed', reason });
+
+      // When
+      const isBlocked = VoiceCapturePolicy.isBlockedByPermission(failed);
+
+      // Then
+      expect(isBlocked).toBe(expected);
+    });
+  });
+
   describe('isWrappingUp', () => {
     it('듣기를 마무리하거나 정리하는 중에만 마무리 중으로 본다', () => {
       // Given

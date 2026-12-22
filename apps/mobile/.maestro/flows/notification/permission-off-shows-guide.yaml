@@ -9,9 +9,9 @@ onFlowStart:
 ---
 # 지키는 것: 기기 알림이 꺼져 있으면 아래 토글이 소용없다는 안내와 켜는 한 단계를 먼저 보인다
 # (src/features/notification/components/push-permission-settings.tsx, PushPermissionPolicy.getDeviceStep)
-# 단계: 아직 묻지 않음·다시 물을 수 있음 → "계속"(시스템 창), 다시 물을 수 없음 → "설정 열기".
+# 단계: 아직 묻지 않음·다시 물을 수 있음 → "알림 켜기"(시스템 창), 다시 물을 수 없음 → "설정 열기".
 # iOS 시뮬레이터는 알림 권한을 미리 정할 수 없어 처음엔 "아직 묻지 않음"이고, 시스템 창에서 거절해 "설정 열기"를 만든다.
-# Android는 pm revoke로 거절해도 다시 물을 수 있어 "계속"까지 본다
+# Android는 pm revoke로 거절해도 다시 물을 수 있어 "알림 켜기"까지 본다
 
 # Given: 로그인했다
 - runFlow:
@@ -55,7 +55,7 @@ onFlowStart:
     when:
       platform: iOS
     commands:
-      # When: 계속을 눌러 시스템 창에서 거절한다
+      # When: 알림 켜기를 눌러 시스템 창에서 거절한다
       - tapOn:
           id: ${output.ids.notification.permissionStatus}
       - extendedWaitUntil:

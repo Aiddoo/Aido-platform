@@ -6,13 +6,11 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useLocaleContext } from '@src/shared/hooks/use-locale-context';
 import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
-import { useTranslation } from '@src/shared/i18n';
 import {
   BottomSheet,
-  QueryErrorActions,
+  QueryErrorFallback,
   QueryErrorBoundary,
   type QueryErrorFallbackProps,
-  Result,
   useSheetRoute,
 } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
@@ -171,19 +169,14 @@ TodoCreateBottomSheet.CopyForm = function CopyForm({
 };
 
 TodoCreateBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation('common');
   const sheet = useSheetRoute('/feed');
 
   return (
     <BottomSheet isOpen={sheet.isOpen} onOpenChange={sheet.onOpenChange}>
-      <Result
-        title={t('errorBoundary.title')}
-        button={
-          <QueryErrorActions
-            onRetry={reset}
-            onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
-          />
-        }
+      <QueryErrorFallback
+        reset={reset}
+        illustrationSize="block"
+        onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
       />
     </BottomSheet>
   );

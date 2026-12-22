@@ -1,14 +1,14 @@
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
+import { getUserFacingMessage } from '@src/shared/errors';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  ErrorIllustration,
   FriendIllustration,
   H2,
   HStack,
   PawIcon,
-  QueryErrorActions,
+  QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
   SearchIllustration,
@@ -142,12 +142,13 @@ InvitePreview.Error = function ErrorFallback({ error, reset }: QueryErrorFallbac
       />
     ))
     .otherwise(() => (
-      <InviteResult
-        icon={<ErrorIllustration />}
-        title={t('result.loadFailed.title')}
-        description={t('result.loadFailed.description')}
-        button={<QueryErrorActions testID="invite-result-retry" onRetry={reset} />}
-      />
+      <InviteResultLayout>
+        <QueryErrorFallback
+          title={t('result.loadFailed.title')}
+          description={getUserFacingMessage(error)}
+          reset={reset}
+        />
+      </InviteResultLayout>
     ));
 };
 
@@ -158,11 +159,19 @@ interface InviteResultProps extends Pick<ComponentProps<typeof Result>, 'testID'
   button?: ReactNode;
 }
 
-/** 초대 카드의 빈·실패 상태. 화면 가운데에 둔다 */
 function InviteResult({ icon, title, description, button, testID }: InviteResultProps) {
   return (
-    <HStack flex={1} justify="center" align="center" className="min-h-[420px]">
+    <InviteResultLayout>
       <Result icon={icon} title={title} description={description} button={button} testID={testID} />
+    </InviteResultLayout>
+  );
+}
+
+/** 초대 카드의 빈·실패 상태를 화면 가운데에 둔다 */
+function InviteResultLayout({ children }: { children: ReactNode }) {
+  return (
+    <HStack flex={1} justify="center" align="center" className="min-h-[420px]">
+      {children}
     </HStack>
   );
 }

@@ -31,7 +31,6 @@ import {
   useConfirmDialog,
   VStack,
   MenuContent,
-  Mascot,
   getTouchTargetInset,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -377,7 +376,7 @@ FriendList.Empty = function Empty({ onInvite, inviteWelcomeDays }: FriendListPro
   if (onInvite != null) {
     return (
       <UserList.Empty
-        icon={<Mascot name="catHi" size={120} isCentered />}
+        icon={<FriendIllustration />}
         title={t('invite:entry.friendsEmptyTitle')}
         description={t('invite:entry.friendsEmptyDescription', {
           days: inviteWelcomeDays,

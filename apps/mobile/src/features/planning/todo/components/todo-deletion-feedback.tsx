@@ -44,7 +44,7 @@ export function TodoDeletionFeedback() {
         if (!showTodoSeriesFailure(error)) {
           showMutationError(error, {
             feature: 'todo',
-            fallbackKey: 'todo:toast.deleteFailedRetry',
+            fallbackKey: 'todo:toast.todoDeleteFailed',
           });
         }
       })

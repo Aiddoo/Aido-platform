@@ -2,6 +2,7 @@ import {
   useIsMyPageMenuItemSelected,
   useMyPageMenuNavigate,
 } from '@src/features/identity/user/hooks/use-my-page-menu-navigation';
+import { getUserFacingMessage } from '@src/shared/errors';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -126,7 +127,7 @@ InviteRewardButton.Loading = function Loading({ className }: { className?: strin
 };
 
 /** 카드와 같은 자리·높이에 다시 불러오기와 문의를 둔다 */
-InviteRewardButton.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+InviteRewardButton.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['invite', 'common']);
 
   return (
@@ -141,7 +142,7 @@ InviteRewardButton.Error = function ErrorFallback({ reset }: QueryErrorFallbackP
           lineBreakStrategyIOS="hangul-word"
           textBreakStrategy="highQuality"
         >
-          {t('invite:result.loadFailed.description')}
+          {getUserFacingMessage(error) ?? t('common:errorBoundary.description')}
         </Text>
       </VStack>
       <HStack gap={16} className="h-9 items-center">

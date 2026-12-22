@@ -95,7 +95,7 @@ InvitedFriendSummary.Unavailable = function Unavailable() {
 
   return (
     <VStack gap={8} className="min-h-[200px] justify-center">
-      <Result title={t('friendList.unavailable')} />
+      <Result icon={<FriendIllustration size="block" />} title={t('friendList.unavailable')} />
     </VStack>
   );
 };

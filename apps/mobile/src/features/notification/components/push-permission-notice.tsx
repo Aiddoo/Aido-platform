@@ -116,7 +116,7 @@ PushPermissionNotice.RequestSystem = function RequestSystem({
           isLoading={isPending}
           onPress={() => runStep(PUSH_PERMISSION_STEP.REQUEST_SYSTEM)}
         >
-          {t('permission.continue')}
+          {t('permission.turnOn')}
         </Button>
       }
       onClose={onDismiss}

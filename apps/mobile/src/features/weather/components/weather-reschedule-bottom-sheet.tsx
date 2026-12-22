@@ -36,6 +36,7 @@ import {
   Text,
   TextButton,
   TextSkeleton,
+  TodoIllustration,
   useAppToast,
   VStack,
 } from '@src/shared/ui';
@@ -195,7 +196,7 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
   };
 
   if (affectedTodos.length === 0) {
-    return <Result title={t('reschedule.todoNotFound')} />;
+    return <Result icon={<TodoIllustration size="block" />} title={t('reschedule.todoNotFound')} />;
   }
   return (
     <VStack px={20} pb={8}>
@@ -449,7 +450,7 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
     if (firstFailure != null) {
       showMutationError(firstFailure, {
         feature: 'weather',
-        fallbackKey: 'todo:toast.updateFailedRetry',
+        fallbackKey: 'todo:toast.scheduleUpdateFailed',
       });
     }
   };

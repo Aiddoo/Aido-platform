@@ -22,7 +22,7 @@ type CategoryCreateBottomSheetProps = Omit<
 >;
 
 export function CategoryCreateBottomSheet(props: CategoryCreateBottomSheetProps) {
-  const { t } = useTranslation(['todo', 'common']);
+  const { t } = useTranslation('todo');
   const sheet = useSheetRoute('/settings/category-settings');
   const gate = useEntitlementGate('TODO_CATEGORY', { surface: 'category_create' });
 
@@ -77,13 +77,14 @@ export function CategoryCreateBottomSheet(props: CategoryCreateBottomSheetProps)
         <FormState
           control={form.control}
           // 추가하면 시트가 내려가는 동안에도 같은 이름이 남아 있다. 그동안 다시 보내지 않는다
-          render={({ isSubmitting, isSubmitSuccessful }) => (
+          render={({ isValid, isSubmitting, isSubmitSuccessful }) => (
             <Button
               size="large"
+              isDisabled={!isValid}
               onPress={() => handleSavePress(isSubmitting || isSubmitSuccessful)}
               isLoading={isSubmitting || isSubmitSuccessful}
             >
-              {t('common:actions.confirm')}
+              {t('category.add')}
             </Button>
           )}
         />

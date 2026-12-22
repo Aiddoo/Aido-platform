@@ -9,7 +9,15 @@ import { useFormDraftAutosave } from '@src/shared/draft/use-form-draft-autosave'
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { QueryErrorFallback, type QueryErrorFallbackProps, Result } from '@src/shared/ui';
+import { dismissToTab } from '@src/shared/navigation/open-entry-href';
+import {
+  ErrorIllustration,
+  MemoIllustration,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Result,
+  TodoIllustration,
+} from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { FormState, useForm, Watch } from 'react-hook-form';
@@ -47,28 +55,24 @@ export function VoiceNotePlanTodos({ onMemoChanged, className }: VoiceNotePlanTo
   );
 
   return match(VoiceNotePolicy.getPlanStatus(note))
-    .with({ status: 'applied' }, () => (
+    .with({ status: 'applied' }, () => <VoiceNotePlanTodos.Applied />)
+    .with({ status: 'no-todos' }, () => (
       <Result
-        // 말로 정리하기 시트가 추가한 뒤 보여 주는 문구와 같다. 수를 남기기 전에 추가한 노트는 수 없이 알린다
-        title={match(VoiceNotePolicy.findTodoCount(note))
-          .when(
-            () => VoiceNotePolicy.hasAppliedOnlyMemo(note),
-            () => t('result.appliedMemo'),
-          )
-          .with(null, () => t('result.applied'))
-          .otherwise((count) => t('voicePlan:applied.todos', { count }))}
-        testID="voice-note-applied"
+        icon={<TodoIllustration size="block" />}
+        title={t('result.noTodos')}
+        testID="voice-note-no-todos"
       />
     ))
-    .with({ status: 'no-todos' }, () => (
-      <Result title={t('result.noTodos')} testID="voice-note-no-todos" />
-    ))
     .with({ status: 'lost' }, () => (
-      <Result title={t('result.planLost')} testID="voice-note-plan-lost" />
+      <Result
+        icon={<ErrorIllustration size="block" />}
+        title={t('result.planLost')}
+        testID="voice-note-plan-lost"
+      />
     ))
     .with({ status: 'reviewable' }, ({ planDraft }) =>
       fallbackCategoryId == null ? (
-        <Result title={t('result.noTodos')} />
+        <Result icon={<TodoIllustration size="block" />} title={t('result.noTodos')} />
       ) : (
         <VoiceNotePlanTodos.Contents
           planDraft={planDraft}
@@ -183,6 +187,34 @@ VoiceNotePlanTodos.Loading = function Loading({
   className,
 }: Pick<VoiceNotePlanTodosProps, 'className'>) {
   return <PlanReview.Loading className={className} />;
+};
+
+VoiceNotePlanTodos.Applied = function Applied() {
+  const { t } = useTranslation(['voiceNote', 'voicePlan']);
+  const accountId = useSuspenseMyAccountId();
+  const note = useCurrentVoiceNote(accountId);
+  const hasOnlyMemo = VoiceNotePolicy.hasAppliedOnlyMemo(note);
+  const leave = useSingleTap(() => dismissToTab(hasOnlyMemo ? '/memo' : '/feed'));
+
+  return (
+    <Result
+      icon={hasOnlyMemo ? <MemoIllustration size="block" /> : <TodoIllustration size="block" />}
+      // 말로 정리하기 시트가 추가한 뒤 보여 주는 문구와 같다. 수를 남기기 전에 추가한 노트는 수 없이 알린다
+      title={match(VoiceNotePolicy.findTodoCount(note))
+        .when(
+          () => hasOnlyMemo,
+          () => t('result.appliedMemo'),
+        )
+        .with(null, () => t('result.applied'))
+        .otherwise((count) => t('voicePlan:applied.todos', { count }))}
+      button={
+        <Result.Button onPress={leave}>
+          {hasOnlyMemo ? t('result.goToMemos') : t('result.goToTodos')}
+        </Result.Button>
+      }
+      testID="voice-note-applied"
+    />
+  );
 };
 
 VoiceNotePlanTodos.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {

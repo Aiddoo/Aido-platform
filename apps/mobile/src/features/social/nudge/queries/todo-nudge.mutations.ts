@@ -46,7 +46,7 @@ export function useReplyToNudgeMutationOptions() {
       invalidateNudgeInteraction(queryClient, { nudgeId });
     },
     onSettled: () => invalidateNudgeInteractionLists(queryClient),
-    meta: { errorFeedback: { feature: 'todo_nudge', fallbackKey: 'todo:toast.retryLater' } },
+    meta: { errorFeedback: { feature: 'todo_nudge', fallbackKey: 'todo:toast.nudgeReplyFailed' } },
   });
 }
 
@@ -74,7 +74,7 @@ export function useSendNudgeThanksMutationOptions() {
     },
     // 감사는 그 할 일에 온 콕 모두의 기록을 바꿔 답장·감사를 넓게 다시 받는다
     onSettled: () => invalidateNudgeInteractions(queryClient),
-    meta: { errorFeedback: { feature: 'todo_nudge', fallbackKey: 'todo:toast.retryLater' } },
+    meta: { errorFeedback: { feature: 'todo_nudge', fallbackKey: 'todo:toast.nudgeThanksFailed' } },
   });
 }
 
@@ -98,7 +98,7 @@ export function useSendRemindNudgeMutationOptions() {
     },
     onSettled: (_data, _error, { receiverId }) =>
       invalidateRemindNudgeCooldown(queryClient, { userId: receiverId }),
-    meta: { errorFeedback: { feature: 'todo_nudge', fallbackKey: 'todo:toast.retryLater' } },
+    meta: { errorFeedback: { feature: 'todo_nudge', fallbackKey: 'todo:toast.nudgeFailed' } },
   });
 }
 
@@ -126,7 +126,7 @@ export function useSendTodoNudgeMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'todo_nudge',
-        fallbackKey: 'todo:toast.retryLater',
+        fallbackKey: 'todo:toast.nudgeFailed',
         isHandledByFeature: isLimitedFeatureError,
       },
     },

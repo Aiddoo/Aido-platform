@@ -123,9 +123,9 @@
       "granted": "허용됨"
     },
     "toasts": {
-      "requestFailed": "알림 권한을 묻지 못했어요. 기기 설정에서 켜주세요",
-      "settingsOpenFailed": "설정을 열지 못했어요. 기기 설정에서 직접 켜주세요"
-    }
+      "requestFailed": "알림 권한을 묻지 못했어요. 기기 설정에서 켜주세요"
+    },
+    "turnOn": "알림 켜기"
   },
   "bell": {
     "unreadLabel": "알림, 읽지 않은 알림 있음",

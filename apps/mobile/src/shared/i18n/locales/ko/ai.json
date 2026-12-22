@@ -155,9 +155,10 @@
     },
     "toasts": {
       "premiumOnly": "AI 제안은 프리미엄 기능이에요",
-      "retryLater": "잠시 뒤 다시 시도해주세요",
       "accepted": "매주 {{days}} 반복으로 만들었어요",
-      "rejected": "제안을 삭제했어요"
+      "rejected": "제안을 삭제했어요",
+      "actFailed": "제안을 처리하지 못했어요",
+      "analysisFailed": "제안 분석을 시작하지 못했어요"
     },
     "preview": {
       "title": "반복하면 좋은 할 일",

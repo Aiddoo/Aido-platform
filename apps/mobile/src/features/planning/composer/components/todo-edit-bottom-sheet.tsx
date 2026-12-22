@@ -20,10 +20,9 @@ import {
   Input,
   HStack,
   KeyboardBottomSheet,
-  QueryErrorActions,
+  QueryErrorFallback,
   QueryErrorBoundary,
   type QueryErrorFallbackProps,
-  Result,
   useOpenSheet,
   useSheetRoute,
   VStack,
@@ -81,19 +80,14 @@ TodoEditBottomSheet.Form = function Form() {
 };
 
 TodoEditBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation('common');
   const sheet = useSheetRoute('/feed');
 
   return (
     <BottomSheet isOpen={sheet.isOpen} onOpenChange={sheet.onOpenChange}>
-      <Result
-        title={t('errorBoundary.title')}
-        button={
-          <QueryErrorActions
-            onRetry={reset}
-            onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
-          />
-        }
+      <QueryErrorFallback
+        reset={reset}
+        illustrationSize="block"
+        onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
       />
     </BottomSheet>
   );

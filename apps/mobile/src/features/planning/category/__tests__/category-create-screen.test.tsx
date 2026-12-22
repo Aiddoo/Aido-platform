@@ -66,7 +66,7 @@ describe('TodoCategoryCreateSheetScreen', () => {
     );
 
     // When
-    await user.press(screen.getByRole('button', { name: '확인' }));
+    await user.press(screen.getByRole('button', { name: '추가하기' }));
 
     // Then
     await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
@@ -78,17 +78,18 @@ describe('TodoCategoryCreateSheetScreen', () => {
     expect(getTrackedEvents(analytics, 'category_created')).toHaveLength(1);
   });
 
-  it('이름을 비운 채 확인하면 요청 없이 이름 칸에 안내가 보인다', async () => {
+  it('이름이 비면 추가하기가 꺼지고, 키보드 완료로 보내도 요청 없이 이름 칸에 안내가 보인다', async () => {
     // Given
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { httpClient } = await renderCreateRoute();
-    await screen.findByPlaceholderText(NAME_PLACEHOLDER);
+    const input = await screen.findByPlaceholderText(NAME_PLACEHOLDER);
 
     // When
-    await user.press(screen.getByRole('button', { name: '확인' }));
+    await user.type(input, ' ', { submitEditing: true });
     await act(() => jest.advanceTimersByTimeAsync(1_000));
 
     // Then
+    expect(screen.getByRole('button', { name: '추가하기' })).toBeDisabled();
     expect(await screen.findByText('카테고리 이름을 입력해주세요')).toBeOnTheScreen();
     expect(httpClient.post).not.toHaveBeenCalled();
   });
@@ -110,7 +111,7 @@ describe('TodoCategoryCreateSheetScreen', () => {
     await user.type(input, '할 일');
 
     // When
-    await user.press(screen.getByRole('button', { name: '확인' }));
+    await user.press(screen.getByRole('button', { name: '추가하기' }));
 
     // Then
     expect(await screen.findAllByText('같은 이름의 카테고리가 있어요')).not.toHaveLength(0);
@@ -119,7 +120,7 @@ describe('TodoCategoryCreateSheetScreen', () => {
     // When
     await act(() => jest.advanceTimersByTimeAsync(1_000));
     await user.type(screen.getByPlaceholderText(NAME_PLACEHOLDER), '2');
-    await user.press(screen.getByRole('button', { name: '확인' }));
+    await user.press(screen.getByRole('button', { name: '추가하기' }));
 
     // Then
     await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(2));

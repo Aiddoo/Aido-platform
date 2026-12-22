@@ -36,11 +36,11 @@
   "failure": {
     "consent-required": {
       "title": "AI consent is needed to sort this out",
-      "description": "Try again to see the notice."
+      "description": "Review the details and agree to continue."
     },
     "network": {
-      "title": "You're offline",
-      "description": "Check your connection and try again."
+      "title": "Check your internet connection",
+      "description": "Try again once you're online."
     },
     "limit": {
       "title": "You're out of tries this month",

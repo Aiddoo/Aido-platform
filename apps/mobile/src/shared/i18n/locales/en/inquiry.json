@@ -12,7 +12,7 @@
     "submit": "Send inquiry"
   },
   "toasts": {
-    "submitFailed": "Failed to submit your inquiry",
+    "submitFailed": "Couldn't send your inquiry",
     "submitted": "Your inquiry has been submitted"
   }
 }

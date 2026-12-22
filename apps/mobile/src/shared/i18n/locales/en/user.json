@@ -29,13 +29,12 @@
   },
   "logout": {
     "action": "Sign out",
-    "confirmTitle": "Sign out",
-    "confirmDescription": "Are you sure you want to sign out?"
+    "confirmTitle": "Sign out?"
   },
   "withdraw": {
     "action": "Delete account",
-    "confirmTitle": "Delete account",
-    "confirmDescription": "You can restore your account within {{days}} days.\nAre you sure you want to delete it?",
+    "confirmTitle": "Delete your account?",
+    "confirmDescription": "You can restore it within {{days}} days.",
     "confirmAction": "Delete"
   },
   "profile": {
@@ -46,7 +45,7 @@
     "tagCopied": "Hashtag copied",
     "tagCopiedDescription": "Share your {{count}}-character hashtag to receive friend requests",
     "tagCopyFailed": "Couldn't copy the hashtag",
-    "updateFailed": "Failed to update your profile",
+    "updateFailed": "Couldn't update your profile",
     "imageSheet": {
       "title": "Choose profile image",
       "selectedAlt": "Selected profile image",

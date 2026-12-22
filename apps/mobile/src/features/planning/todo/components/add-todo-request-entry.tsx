@@ -1,7 +1,7 @@
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, Result, Text } from '@src/shared/ui';
+import { Box, QueryErrorFallback, Result, Text, TodoIllustration } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
@@ -62,19 +62,17 @@ export function AddTodoRequestEntry() {
     ))
     .with('error', () => (
       <Box px={16} py={8}>
-        <Result
+        <QueryErrorFallback
           title={t('widget:entry.loadError')}
-          button={
-            <Result.Button onPress={() => categories.refetch()}>
-              {t('common:actions.retry')}
-            </Result.Button>
-          }
+          illustrationSize="block"
+          reset={() => categories.refetch()}
         />
       </Box>
     ))
     .with('empty', () => (
       <Box px={16} py={8}>
         <Result
+          icon={<TodoIllustration size="block" />}
           title={t('widget:entry.emptyCategory')}
           button={
             <Result.Button

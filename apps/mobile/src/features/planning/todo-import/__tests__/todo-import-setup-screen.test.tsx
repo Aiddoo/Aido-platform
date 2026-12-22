@@ -833,13 +833,13 @@ describe('TodoImportSetupScreen', () => {
       });
       await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
       await pressNext();
-      await screen.findByText('아이두 카테고리를 읽지 못했어요');
+      await screen.findByText('카테고리를 불러오지 못했어요');
 
       // When
       await goToOptions();
 
       // Then
-      expect(await screen.findByText('아이두 카테고리를 읽지 못했어요')).toBeOnTheScreen();
+      expect(await screen.findByText('카테고리를 불러오지 못했어요')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: '다시 시도' })).toBeOnTheScreen();
       await pressImport();
       await waitFor(() => expect(findStartRequests(httpClient)).toHaveLength(1));

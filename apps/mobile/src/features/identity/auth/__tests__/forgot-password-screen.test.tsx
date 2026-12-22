@@ -270,7 +270,7 @@ describe('ForgotPasswordScreen', () => {
         { email: EMAIL, code: CODE, newPassword: NEW_PASSWORD, newPasswordConfirm: NEW_PASSWORD },
       ],
     ]);
-    expect(await screen.findAllByText('비밀번호가 재설정되었어요')).toHaveLength(1);
+    expect(await screen.findAllByText('비밀번호를 재설정했어요')).toHaveLength(1);
     expect(getTrackedEvents(analytics, 'auth_password_reset_completed')).toHaveLength(1);
   });
 
@@ -452,7 +452,7 @@ describe('ForgotPasswordScreen', () => {
       });
 
       // Then
-      expect(await screen.findAllByText('비밀번호가 재설정되었어요')).toHaveLength(1);
+      expect(await screen.findAllByText('비밀번호를 재설정했어요')).toHaveLength(1);
       expect(router.replace).not.toHaveBeenCalled();
     });
   });

@@ -9,7 +9,9 @@ import { useRouteParamsOrRedirect } from '@src/shared/hooks/use-route-params-or-
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import {
+  FriendIllustration,
   QueryErrorBoundary,
+  QueryErrorFallback,
   type QueryErrorFallbackProps,
   ReadableContent,
   Result,
@@ -85,7 +87,8 @@ NudgeDetailScreen.Error = function ErrorFallback({ error, reset }: QueryErrorFal
     return (
       <StyledSafeAreaView edges={['left', 'right']} className="flex-1 px-4 py-6">
         <Result
-          title={t('todo:interaction.unavailable')}
+          icon={<FriendIllustration />}
+          title={t('todo:interaction.unavailableNudge')}
           description={t('todo:interaction.unavailableDescription')}
           button={
             <Result.Button onPress={() => dismissToTab('/notifications')}>
@@ -99,10 +102,7 @@ NudgeDetailScreen.Error = function ErrorFallback({ error, reset }: QueryErrorFal
 
   return (
     <StyledSafeAreaView edges={['left', 'right']} className="flex-1 px-4 py-6">
-      <Result
-        title={t('todo:interaction.loadError')}
-        button={<Result.Button onPress={reset}>{t('common:actions.retry')}</Result.Button>}
-      />
+      <QueryErrorFallback title={t('todo:interaction.loadError')} reset={reset} />
     </StyledSafeAreaView>
   );
 };

@@ -119,7 +119,7 @@ TodoImportScreen.Stage = function Stage() {
     .with('stopped', () => (
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
-        <TodoImportFailureAlert className="mb-4" />
+        <TodoImportFailureAlert hasSetUpAgain={false} className="mb-4" />
         <Result
           icon={<ErrorIllustration />}
           title={t('result.canceledTitle')}

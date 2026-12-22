@@ -106,7 +106,7 @@ export function useCreateTodoCategoryMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'todo',
-        fallbackKey: 'todo:toast.addFailedRetry',
+        fallbackKey: 'todo:toast.categoryAddFailed',
         // 카테고리 한도는 시트의 한도 게이트가 프리미엄 안내 시트로 안내한다
         isHandledByFeature: isLimitedFeatureError,
       },
@@ -173,7 +173,7 @@ export function useUpdateTodoCategoryMutationOptions() {
         invalidateTodoCategories(queryClient);
       }
     },
-    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.updateFailedRetry' } },
+    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.categoryUpdateFailed' } },
   });
 }
 
@@ -253,7 +253,7 @@ export function useDeleteTodoCategoryMutationOptions() {
       // 카테고리 수가 한도(TODO_CATEGORY)를 돌려받으므로 남은 개수를 다시 받는다
       invalidateEntitlements(queryClient);
     },
-    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.deleteFailedRetry' } },
+    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.categoryDeleteFailed' } },
   });
 }
 
@@ -287,6 +287,6 @@ export function useReorderTodoCategoryMutationOptions() {
       }
       invalidateTodoCategories(queryClient);
     },
-    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.changeFailedRetry' } },
+    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.reorderFailed' } },
   });
 }

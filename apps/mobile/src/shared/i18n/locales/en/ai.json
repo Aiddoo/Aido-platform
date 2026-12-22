@@ -160,9 +160,10 @@
     },
     "toasts": {
       "premiumOnly": "AI suggestions are a Premium feature",
-      "retryLater": "Please try again later",
       "accepted": "Set to repeat every {{days}}",
-      "rejected": "Suggestion cleared"
+      "rejected": "Suggestion cleared",
+      "actFailed": "Couldn't update the suggestion",
+      "analysisFailed": "Couldn't start the analysis"
     },
     "preview": {
       "title": "To-dos worth repeating",

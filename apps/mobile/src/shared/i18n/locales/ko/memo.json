@@ -15,7 +15,8 @@
     "loadFailed": "메모를 불러오지 못했어요",
     "loadMore": "메모 더 보기",
     "nextPageFailed": "다음 메모를 불러오지 못했어요",
-    "open": "메모 열기"
+    "open": "메모 열기",
+    "emptyCreate": "메모 쓰기"
   },
   "create": {
     "placeholder": "아이디어를 자유롭게 적어보세요"
@@ -42,16 +43,18 @@
   "toasts": {
     "convertedOne": "메모를 할 일로 바꿨어요",
     "deleted": "메모를 삭제했어요",
-    "retryLater": "잠시 뒤 다시 시도해주세요",
-    "deleteRetry": "잠시 뒤 다시 삭제해보세요",
     "limitReached": "메모는 {{max}}개까지 쓸 수 있어요",
     "limitReachedDescription": "안 쓰는 메모를 삭제하면 새로 쓸 수 있어요",
     "draftOutdated": "메모가 다른 곳에서 수정되어 저장하지 않은 내용은 삭제했어요",
-    "unavailable": "이미 없는 메모예요"
+    "unavailable": "이미 없는 메모예요",
+    "saveFailed": "메모를 저장하지 못했어요",
+    "pinFailed": "메모 고정을 바꾸지 못했어요",
+    "deleteFailed": "메모를 삭제하지 못했어요",
+    "convertFailed": "메모를 할 일로 바꾸지 못했어요",
+    "parseFailed": "메모를 할 일로 나누지 못했어요"
   },
   "aiReview": {
     "draftLost": "나눈 내용을 불러오지 못했어요. 메모에서 다시 나눠주세요",
-    "goBack": "돌아가기",
     "noCategory": "카테고리를 찾을 수 없어요",
     "loadFailed": "나눈 내용을 불러오지 못했어요"
   }

@@ -158,6 +158,23 @@ describe('VoiceNoteRecordScreen', () => {
       expect(screen.getByTestId('voice-note-stopped-close')).toBeTruthy();
     });
 
+    it('듣다가 권한이 꺼져 멈추면 이유와 설정 열기를 보이고 들은 내용으로는 정리할 수 있다', async () => {
+      // Given
+      const { speechRecognizer, di } = await renderRecordScreen();
+      await say(speechRecognizer, '첫 문장.');
+
+      // When
+      await act(async () => speechRecognizer.emit({ type: 'error', code: 'not-allowed' }));
+      await fireEvent.press(screen.getByTestId('voice-note-permission-settings'));
+
+      // Then
+      expect(screen.getByText('마이크나 음성 인식이 꺼져 있어요')).toBeTruthy();
+      expect(screen.getByText('첫 문장.')).toBeTruthy();
+      expect(screen.getByTestId('voice-note-summarize')).toBeTruthy();
+      expect(screen.queryByTestId('voice-note-resume')).toBeNull();
+      expect(di.externalLink.openSettings).toHaveBeenCalledTimes(1);
+    });
+
     it('들은 내용 없이 끝내기를 누르면 이유를 묻고 그대로 두면 계속 듣는다', async () => {
       // Given
       const { speechRecognizer } = await renderRecordScreen();

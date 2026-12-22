@@ -237,10 +237,10 @@ describe('AchievementsScreen', () => {
     expect(getTrackedEvents(analytics, 'badge_share_attempted')).toHaveLength(1);
   });
 
-  it('기록이 하나도 없으면 빈 상장의 지금 시작하기가 피드를 한 번 열고 한 번 남긴다', async () => {
+  it('기록이 하나도 없으면 빈 상장의 할 일 하러 가기가 피드를 한 번 열고 한 번 남긴다', async () => {
     // Given
     const { analytics } = await renderAchievements({ recordedYears: [] });
-    const start = await screen.findByRole('button', { name: '지금 시작하기' });
+    const start = await screen.findByRole('button', { name: '할 일 하러 가기' });
 
     // When
     await act(async () => {

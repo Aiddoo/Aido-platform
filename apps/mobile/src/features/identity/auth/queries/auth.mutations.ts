@@ -438,7 +438,7 @@ export function useVerifyEmailMutationOptions() {
       trackEvent('auth_email_verified', { source });
       signIn();
     },
-    meta: { errorFeedback: { feature: 'auth', fallbackKey: 'auth:toasts.requestFailed' } },
+    meta: { errorFeedback: { feature: 'auth', fallbackKey: 'auth:toasts.emailVerifyFailed' } },
   });
 }
 
@@ -473,7 +473,7 @@ export function useForgotPasswordMutationOptions() {
     onSuccess: () => {
       trackEvent('auth_password_reset_requested');
     },
-    meta: { errorFeedback: { feature: 'auth', fallbackKey: 'auth:toasts.requestFailed' } },
+    meta: { errorFeedback: { feature: 'auth', fallbackKey: 'auth:toasts.resetMailFailed' } },
   });
 }
 

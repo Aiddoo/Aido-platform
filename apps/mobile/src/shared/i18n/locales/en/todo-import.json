@@ -10,8 +10,8 @@
   },
   "lastImport": {
     "label": "Last import",
-    "description_one": "{{count}} to-do · Undo until {{date}}",
-    "description_other": "{{count}} to-dos · Undo until {{date}}"
+    "description_one": "{{count, number}} to-do · Undo until {{date}}",
+    "description_other": "{{count, number}} to-dos · Undo until {{date}}"
   },
   "titles": {
     "setup": "Import calendar events",
@@ -145,7 +145,7 @@
     },
     "rowLabel": "Put events from '{{calendar}}' ({{source}}) into the Aido category '{{target}}'",
     "rowHint": "Changes where it goes",
-    "loadFailed": "Couldn't load your Aido categories",
+    "loadFailed": "Couldn't load your categories",
     "sheet": {
       "title": "Where should they go?",
       "calendar_one": "{{count}} event from '{{name}}'",
@@ -199,12 +199,14 @@
     },
     "leaveNotice": "The import keeps going if you leave the app",
     "offline": "The import continues when you're back online",
-    "paused": "Paused for now. Try again, or reopen the app to continue",
+    "paused": "Paused. It also picks up when you reopen the app",
     "pausedPermission": "Paused because calendar access is off. Turn it back on in Settings to continue",
     "notOnThisDevice": "Another device is importing this. Finish it there or stop it here",
     "cancel": "Stop import",
     "cancelConfirmTitle": "Stop this import?",
-    "cancelConfirmDescription": "Events that aren't to-dos yet won't be imported."
+    "cancelConfirmDescription": "Events that aren't to-dos yet won't be imported.",
+    "resume": "Resume import",
+    "keepGoing": "Keep importing"
   },
   "failure": {
     "tooManyItems": "You can import up to {{limit}} events at once. Choose a shorter range or fewer calendars and try again",
@@ -215,14 +217,14 @@
     "categoryNameTaken": "Stopped because a category with the same name now exists. Choose that category or rename it and set it up again",
     "categoryNotFound": "Stopped because the category was deleted. Choose another category and set it up again",
     "setUpAgain": "Set up again",
-    "viewPlan": "View plans"
+    "viewPlan": "See Premium"
   },
   "result": {
-    "completedTitle_one": "Imported {{count}} to-do",
-    "completedTitle_other": "Imported {{count}} to-dos",
+    "completedTitle_one": "Imported {{count, number}} to-do",
+    "completedTitle_other": "Imported {{count, number}} to-dos",
     "undoingTitle": "Undoing the import",
-    "undoneTitle_one": "Removed {{count}} imported to-do",
-    "undoneTitle_other": "Removed {{count}} imported to-dos",
+    "undoneTitle_one": "Removed {{count, number}} imported to-do",
+    "undoneTitle_other": "Removed {{count, number}} imported to-dos",
     "counts": {
       "created": "To-dos created",
       "skippedDuplicate": "Already imported",
@@ -241,8 +243,8 @@
     "undoConfirmDescription": "Only to-dos you haven't completed are removed.",
     "failedTitle": "The import stopped partway",
     "failedDescription_zero": "No to-dos were created yet. Please import again",
-    "failedDescription_one": "The {{count}} to-do already created stays. Import again to add only the rest",
-    "failedDescription_other": "The {{count}} to-dos already created stay. Import again to add only the rest",
+    "failedDescription_one": "The {{count, number}} to-do already created stays. Import again to add only the rest",
+    "failedDescription_other": "The {{count, number}} to-dos already created stay. Import again to add only the rest",
     "undoFailedTitle": "Undo stopped partway",
     "undoFailedDescription": "Undo again to remove the rest. Completed to-dos stay",
     "undoAgain": "Undo again",

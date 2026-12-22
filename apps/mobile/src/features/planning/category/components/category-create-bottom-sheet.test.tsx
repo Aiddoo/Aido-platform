@@ -119,7 +119,7 @@ async function renderLinkedCreateSheet({
 }
 
 async function saveCategory(user: ReturnType<typeof userEvent.setup>) {
-  await user.press(await screen.findByRole('button', { name: '확인' }));
+  await user.press(await screen.findByRole('button', { name: '추가하기' }));
 }
 
 describe('CategoryCreateBottomSheet', () => {
@@ -162,7 +162,7 @@ describe('CategoryCreateBottomSheet', () => {
     });
   });
 
-  it('추가해 시트가 내려가는 동안 확인을 다시 눌러도 카테고리는 하나만 만든다', async () => {
+  it('추가해 시트가 내려가는 동안 추가하기를 다시 눌러도 카테고리는 하나만 만든다', async () => {
     // Given
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { httpClient } = await renderLinkedCreateSheet({
@@ -172,7 +172,7 @@ describe('CategoryCreateBottomSheet', () => {
       }),
     });
     await user.type(await screen.findByPlaceholderText(NAME_PLACEHOLDER), '운동');
-    const confirm = await screen.findByRole('button', { name: '확인' });
+    const confirm = await screen.findByRole('button', { name: '추가하기' });
     await user.press(confirm);
     // 연타 가드(600ms)가 지난 뒤다. 시트는 닫힘 애니메이션이 끝나야 내려가 버튼이 아직 보인다
     await act(async () => {

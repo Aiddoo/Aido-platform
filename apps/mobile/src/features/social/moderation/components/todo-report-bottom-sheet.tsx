@@ -3,9 +3,8 @@ import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queri
 import { useTranslation } from '@src/shared/i18n';
 import {
   BottomSheet,
-  QueryErrorActions,
+  QueryErrorFallback,
   type QueryErrorFallbackProps,
-  Result,
   useSheetRoute,
 } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
@@ -29,19 +28,14 @@ export function TodoReportBottomSheet() {
 
 /** 주인을 읽지 못하면 시트 안에 다시 시도·문의를 두고, 문의는 시트를 닫은 뒤 연다 */
 TodoReportBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation('common');
   const sheet = useSheetRoute('/feed');
 
   return (
     <BottomSheet isOpen={sheet.isOpen} onOpenChange={sheet.onOpenChange}>
-      <Result
-        title={t('errorBoundary.title')}
-        button={
-          <QueryErrorActions
-            onRetry={reset}
-            onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
-          />
-        }
+      <QueryErrorFallback
+        reset={reset}
+        illustrationSize="block"
+        onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
       />
     </BottomSheet>
   );

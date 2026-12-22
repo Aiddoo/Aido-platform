@@ -18,10 +18,9 @@ import {
   FishIcon,
   H3,
   HStack,
-  QueryErrorActions,
+  QueryErrorFallback,
   QueryErrorBoundary,
   type QueryErrorFallbackProps,
-  Result,
   Spacing,
   Text,
   TextButton,
@@ -123,14 +122,7 @@ InviteWelcomeBottomSheet.Error = function ErrorFallback({
   reset,
   onInquiry,
 }: QueryErrorFallbackProps & { onInquiry: (href: Href) => void }) {
-  const { t } = useTranslation('common');
-
-  return (
-    <Result
-      title={t('errorBoundary.title')}
-      button={<QueryErrorActions onRetry={reset} onInquiry={onInquiry} />}
-    />
-  );
+  return <QueryErrorFallback reset={reset} illustrationSize="block" onInquiry={onInquiry} />;
 };
 
 interface WelcomeProps {

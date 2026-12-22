@@ -15,12 +15,10 @@
     "label": "홈 화면 아이콘"
   },
   "restartDialog": {
-    "title": "앱 아이콘 변경",
+    "title": "앱 아이콘을 변경할까요?",
     "description": "아이콘을 바꾸면 앱이 다시 시작돼요.",
     "confirm": "변경"
   },
-  "errorDialog": {
-    "title": "아이콘을 변경하지 못했어요",
-    "description": "아이콘을 변경하지 못했어요. 잠시 뒤 다시 시도해주세요."
-  }
+  "loadError": "앱 아이콘을 불러오지 못했어요",
+  "changeFailed": "앱 아이콘을 변경하지 못했어요"
 }

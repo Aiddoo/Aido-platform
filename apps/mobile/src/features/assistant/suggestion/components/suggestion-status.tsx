@@ -15,13 +15,13 @@ import {
   Box,
   Button,
   H4,
-  Mascot,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   ScallopedContainer,
   Spacing,
   Text,
   TextSkeleton,
+  TodoIllustration,
   VStack,
 } from '@src/shared/ui';
 import { useIsFetching, useMutation, useSuspenseQuery } from '@tanstack/react-query';
@@ -35,8 +35,6 @@ import { SUGGESTION_QUERY_KEYS } from '../queries/suggestion-query-keys';
 import { useRequestSuggestionAnalysisMutationOptions } from '../queries/suggestion.mutations';
 import { useGetSuggestionsQueryOptions } from '../queries/suggestion.queries';
 import { getNextAnalysisLabels } from '../utils/suggestion-schedule.view-model';
-
-const SUGGESTION_STATUS_MASCOT_SIZE = 64;
 
 /** 제안 영수증의 머리. 영수증 틀(ScallopedContainer)과 아래 제안 줄은 스크린이 잇는다 */
 export function SuggestionStatus() {
@@ -341,10 +339,7 @@ interface StatusLayoutProps {
 function StatusLayout({ title, description, children }: StatusLayoutProps) {
   return (
     <VStack align="center" className="px-5 pt-5 pb-5">
-      {/* 몸 아래가 잘린 그림이라 띄워 두면 잘려 보인다. 새 기능 소개·초대 카드처럼 칸 바닥에 앉힌다 */}
-      <Box className="h-18 w-24 items-center justify-end overflow-hidden rounded-2xl bg-highlight">
-        <Mascot name="catSuggestion" size={SUGGESTION_STATUS_MASCOT_SIZE} />
-      </Box>
+      <TodoIllustration />
       <Spacing size={8} />
       {title}
       <Spacing size={4} />

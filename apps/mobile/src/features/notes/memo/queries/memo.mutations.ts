@@ -149,7 +149,7 @@ export function useCreateMemoMutationOptions() {
       invalidateMemoList(queryClient);
       invalidateMemoResourceLimit(queryClient);
     },
-    meta: { errorFeedback: { feature: 'memo', fallbackKey: 'memo:toasts.retryLater' } },
+    meta: { errorFeedback: { feature: 'memo', fallbackKey: 'memo:toasts.saveFailed' } },
   });
 }
 
@@ -186,7 +186,7 @@ export function useUpdateMemoMutationOptions({ memoId }: { memoId: number }) {
     meta: {
       errorFeedback: {
         feature: 'memo',
-        fallbackKey: 'memo:toasts.retryLater',
+        fallbackKey: 'memo:toasts.saveFailed',
         isHandledByFeature: isMemoUnavailableError,
       },
     },
@@ -257,7 +257,7 @@ export function useSetMemoPinnedMutationOptions({ memoId }: { memoId: number }) 
     meta: {
       errorFeedback: {
         feature: 'memo',
-        fallbackKey: 'memo:toasts.retryLater',
+        fallbackKey: 'memo:toasts.pinFailed',
         isHandledByFeature: isMemoUnavailableError,
       },
     },
@@ -294,7 +294,7 @@ export function useDeleteMemoMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'memo',
-        fallbackKey: 'memo:toasts.deleteRetry',
+        fallbackKey: 'memo:toasts.deleteFailed',
         isHandledByFeature: isMemoUnavailableError,
       },
     },
@@ -332,7 +332,7 @@ export function useConvertMemoToTodosMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'todo',
-        fallbackKey: 'memo:toasts.retryLater',
+        fallbackKey: 'memo:toasts.convertFailed',
         isHandledByFeature: isMemoUnavailableError,
       },
     },
@@ -428,7 +428,7 @@ export function useParseMemoMutationOptions({ memoId }: { memoId: number }) {
     meta: {
       errorFeedback: {
         feature: 'memo',
-        fallbackKey: 'ai:suggestions.toasts.retryLater',
+        fallbackKey: 'memo:toasts.parseFailed',
         isHandledByFeature: isMemoParseRejectionHandledByFeature,
         // 서버가 차감하지 않은 실패는 이번 시도가 한도에서 빠지지 않았다고 함께 알린다
         describe: (error) =>

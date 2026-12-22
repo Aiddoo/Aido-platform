@@ -64,7 +64,7 @@ export function TodoImportProgress() {
     isOnline,
   });
 
-  const handleRetryPress = () => {
+  const handleResumePress = () => {
     if (accountId != null) {
       uploadSession.resume({ accountId, untitledTitle: t('untitledEvent') });
     }
@@ -76,7 +76,7 @@ export function TodoImportProgress() {
       description: t('progress.cancelConfirmDescription'),
       confirmLabel: t('progress.cancel'),
       confirmColor: 'danger',
-      cancelLabel: t('common:actions.cancel'),
+      cancelLabel: t('progress.keepGoing'),
       onConfirm: () => cancelImport.mutateAsync(),
     });
 
@@ -100,8 +100,8 @@ export function TodoImportProgress() {
           status="warning"
           title={t('progress.paused')}
           action={
-            <Button size="small" variant="weak" display="inline" onPress={handleRetryPress}>
-              {t('common:actions.retry')}
+            <Button size="small" variant="weak" display="inline" onPress={handleResumePress}>
+              {t('progress.resume')}
             </Button>
           }
         />

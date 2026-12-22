@@ -123,9 +123,9 @@
       "granted": "Allowed"
     },
     "toasts": {
-      "requestFailed": "Couldn't ask for notification permission. Turn it on in device settings",
-      "settingsOpenFailed": "Couldn't open Settings. Turn notifications on in device settings"
-    }
+      "requestFailed": "Couldn't ask for notification permission. Turn it on in device settings"
+    },
+    "turnOn": "Turn on notifications"
   },
   "bell": {
     "unreadLabel": "Notifications, unread",

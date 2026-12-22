@@ -51,7 +51,7 @@ describe('createSessionQueryCache', () => {
       .getMutationCache()
       .build(queryClient, {
         mutationFn: () => response.promise,
-        meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.addFailedRetry' } },
+        meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.categoryAddFailed' } },
       })
       .execute(undefined);
     await Promise.resolve();
@@ -65,7 +65,7 @@ describe('createSessionQueryCache', () => {
 
     // Then
     expect(haptics.notify).not.toHaveBeenCalled();
-    expect(screen.queryByText(i18n.t('todo:toast.addFailedRetry'))).toBeNull();
+    expect(screen.queryByText(i18n.t('todo:toast.categoryAddFailed'))).toBeNull();
   });
 
   it('요청 자체는 끊지 않는다', async () => {

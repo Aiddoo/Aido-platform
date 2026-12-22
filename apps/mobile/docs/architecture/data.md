@@ -158,7 +158,7 @@ export function useUpdateTodoCategoryMutationOptions() {
     onError: (_error, { id }, context) => {
       /* 이 카테고리의 이름·색만 되돌린다 */
     },
-    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.updateFailedRetry' } },
+    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.todoUpdateFailed' } },
   });
 }
 ```

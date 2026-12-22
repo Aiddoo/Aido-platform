@@ -80,7 +80,7 @@ export function useStopTodoSeriesMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'todo',
-        fallbackKey: 'todo:toast.updateFailedRetry',
+        fallbackKey: 'todo:toast.seriesStopFailed',
         isHandledByFeature: isTodoSeriesFailure,
       },
     },
