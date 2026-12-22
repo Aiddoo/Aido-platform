@@ -229,9 +229,9 @@ describe('오프라인 로그아웃 뒤 복귀', () => {
     expect(session.requestRefresh).not.toHaveBeenCalled();
   });
 
-  it('연결이 돌아오면 서버 세션을 풀고 기록을 지운다', async () => {
+  it('연결이 돌아오면 서버 세션을 풀고 기록을 지우되 로그아웃 상태를 유지한다', async () => {
     // Given
-    const { session } = await logOutOffline();
+    const { session, result } = await logOutOffline();
 
     // When
     await act(async () => {
@@ -255,25 +255,7 @@ describe('오프라인 로그아웃 뒤 복귀', () => {
     });
     await expect(session.pendingRevocation.find()).resolves.toBeNull();
     await expect(session.tokenStore.getRefreshToken()).resolves.toBeNull();
-  });
-
-  it('복귀해도 세션을 되살리지 않고 로그아웃 상태를 유지한다', async () => {
-    // Given
-    const { session, result } = await logOutOffline();
-
-    // When
-    await act(async () => {
-      onlineManager.setOnline(true);
-      await jest.advanceTimersByTimeAsync(0);
-    });
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(0);
-    });
-    await expect(session.pendingRevocation.find()).resolves.toBeNull();
-
-    // Then
     expect(result.current.status).toBe('unauthenticated');
-    await expect(session.tokenStore.getRefreshToken()).resolves.toBeNull();
   });
 
   it('다른 계정으로 로그인한 뒤 해제가 실패해도 그 계정을 로그아웃시키지 않는다', async () => {

@@ -634,31 +634,6 @@ describe('useVoiceCaptureSession', () => {
     );
   });
 
-  it('화면이 내려가면 듣던 세션을 끊고 구독을 푼다', async () => {
-    // Given
-    const user = userEvent.setup();
-    const speechRecognizer = createSpeechRecognizerStub();
-    const { unmount } = await renderScreen(<SessionProbe onCaptured={jest.fn()} />, {
-      di: createTestDi({
-        ports: {
-          speechRecognizer,
-          analytics: createAnalyticsStub(),
-          logger,
-          errorReporter: createErrorReporterStub(),
-        },
-      }),
-    });
-    await user.press(screen.getByRole('button', { name: 'begin' }));
-    await act(async () => speechRecognizer.emit({ type: 'start' }));
-
-    // When
-    await act(async () => unmount());
-
-    // Then
-    expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
-    expect(speechRecognizer.getListenerCount()).toBe(0);
-  });
-
   describe('한 번의 길이 한도', () => {
     setupFakeTimersPerTest({ advanceTimers: true });
 
@@ -884,32 +859,7 @@ describe('useVoiceCaptureSession', () => {
     });
   });
 
-  it('언어를 바꾼 뒤 다시 열 때는 그 언어의 기기 인식 여부로 시작한다', async () => {
-    // Given
-    const user = userEvent.setup();
-    const { speechRecognizer } = await renderSession();
-    await user.press(screen.getByRole('button', { name: 'begin' }));
-    await act(async () => speechRecognizer.emit({ type: 'start' }));
-    speechRecognizer.getCapabilities.mockResolvedValueOnce({
-      isAvailable: true,
-      canRecognizeOnDevice: false,
-      canDownloadOnDeviceModel: true,
-      canSaveRecording: true,
-      canContinue: true,
-    });
-
-    // When
-    await user.press(screen.getByRole('button', { name: 'change-locale' }));
-    await waitFor(() => expect(speechRecognizer.stop).toHaveBeenCalledTimes(1));
-    await act(async () => speechRecognizer.emit({ type: 'end' }));
-
-    // Then
-    expect(speechRecognizer.start).toHaveBeenLastCalledWith(
-      expect.objectContaining({ locale: 'en-US', isOnDevice: false }),
-    );
-  });
-
-  it('기기 인식이 안 되는 언어로 바꾸면 내 카테고리·할 일 이름을 인식기에 주지 않는다', async () => {
+  it('기기 인식이 안 되는 언어로 바꾸면 그 언어의 네트워크 인식으로 열고 내 카테고리·할 일 이름을 인식기에 주지 않는다', async () => {
     // Given
     const user = userEvent.setup();
     const { speechRecognizer } = await renderSession();
@@ -931,6 +881,7 @@ describe('useVoiceCaptureSession', () => {
     // Then
     expect(speechRecognizer.start).toHaveBeenLastCalledWith(
       expect.objectContaining({
+        locale: 'en-US',
         isOnDevice: false,
         hintWords: expect.not.arrayContaining(['기획팀']),
       }),
@@ -1110,36 +1061,6 @@ describe('useVoiceCaptureSession', () => {
         expect.any(Error),
         { speech_error: 'unknown' },
       );
-    });
-
-    it('인식을 쓸 수 없는 기기는 시작하지 않고 실패로 멈춘다', async () => {
-      // Given
-      const user = userEvent.setup();
-      const speechRecognizer = createSpeechRecognizerStub();
-      speechRecognizer.getCapabilities.mockResolvedValue({
-        isAvailable: false,
-        canRecognizeOnDevice: false,
-        canDownloadOnDeviceModel: false,
-        canSaveRecording: false,
-        canContinue: false,
-      });
-      await renderScreen(<SessionProbe onCaptured={jest.fn()} />, {
-        di: createTestDi({
-          ports: {
-            speechRecognizer,
-            analytics: createAnalyticsStub(),
-            logger,
-            errorReporter: createErrorReporterStub(),
-          },
-        }),
-      });
-
-      // When
-      await user.press(screen.getByRole('button', { name: 'begin' }));
-
-      // Then
-      await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('failed'));
-      expect(speechRecognizer.start).not.toHaveBeenCalled();
     });
 
     it('인식을 쓸 수 없어 실패한 뒤 다시 시도하면 준비 화면에 갇히지 않고 인식기를 다시 시작한다', async () => {

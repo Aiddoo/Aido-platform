@@ -419,7 +419,9 @@ describe('VoiceNoteRoute', () => {
 
       // Then
       await waitFor(() =>
-        expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.appliedAt).not.toBeNull(),
+        expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.appliedAt).toEqual(
+          expect.any(String),
+        ),
       );
     });
 
@@ -466,7 +468,9 @@ describe('VoiceNoteRoute', () => {
 
       // Then
       await waitFor(() =>
-        expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.memoSavedAt).not.toBeNull(),
+        expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.memoSavedAt).toEqual(
+          expect.any(String),
+        ),
       );
       expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.memoSaveRequest).toBeNull();
     });
@@ -626,7 +630,9 @@ describe('VoiceNoteRoute', () => {
           expect.objectContaining({ key: 'todo-2', title: '회의', categoryId: 2 }),
         ],
       });
-      expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.appliedAt).not.toBeNull();
+      expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.appliedAt).toEqual(
+        expect.any(String),
+      );
       expect(getTrackedEvents(analytics, 'voice_plan_applied')).toHaveLength(1);
       expect(analytics.trackEvent).toHaveBeenCalledWith('voice_plan_applied', {
         source: 'voice_note',

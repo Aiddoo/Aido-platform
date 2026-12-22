@@ -12,7 +12,7 @@ describe('getProfileIconSource', () => {
 
       // Then
       expect(source).not.toEqual({ uri: profileImage });
-      expect(source).toBeDefined();
+      expect(source).not.toBe(getProfileIconSource(null));
     },
   );
 

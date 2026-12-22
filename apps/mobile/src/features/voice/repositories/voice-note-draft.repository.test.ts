@@ -281,12 +281,13 @@ describe('VoiceNoteDraftRepository', () => {
 
     // When
     for (let elapsed = 0; elapsed < 6_000; elapsed += 500) {
-      repository.scheduleSave('user-1', createSpokenVoiceNote());
+      repository.scheduleSave('user-1', createSpokenVoiceNote({ durationMs: elapsed }));
       jest.advanceTimersByTime(500);
     }
 
     // Then
-    expect(repository.find('user-1', 'draft-1')).toBeDefined();
+    // 5초째에 한 번 쓰므로 그 직전(4.5초)에 넘긴 초안이 남는다
+    expect(repository.find('user-1', 'draft-1')?.durationMs).toBe(4_500);
   });
 
   it('한 초안을 저장해도 다른 초안은 다시 해석하지 않는다', () => {

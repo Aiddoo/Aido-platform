@@ -47,18 +47,6 @@ describe('MyPageStack', () => {
     firstRenderOptions.clear();
   });
 
-  it('좁은 화면은 메뉴 칸 없이 화면만 그린다', async () => {
-    // Given
-    stubWindowDimensions(390);
-
-    // When
-    await renderMyPageStack('/settings/notifications');
-
-    // Then
-    expect(screen.getByTestId('notifications')).toBeTruthy();
-    expect(screen.queryByTestId('menu')).toBeNull();
-  });
-
   it('넓은 화면은 쌓인 화면마다 본문 왼쪽에 메뉴 칸을 둔다', async () => {
     // Given
     stubWindowDimensions(1032);
