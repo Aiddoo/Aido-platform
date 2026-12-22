@@ -12,6 +12,11 @@ const SENSITIVE_KEYS = [
   "accessToken",
   "refreshToken",
   "idToken",
+  "codeVerifier",
+  // OAuth 공급자 응답을 그대로 넘긴 로그의 이름
+  "access_token",
+  "refresh_token",
+  "id_token",
 ] as const;
 
 // 업무 로그의 최상위와 한 단계 아래, 요청 객체를 그대로 넘긴 로그의 헤더·본문을 가린다
