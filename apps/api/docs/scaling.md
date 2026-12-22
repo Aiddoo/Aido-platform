@@ -1,11 +1,13 @@
 # 캐시·잠금·확장
 
-캐시·잠금·dedup·프로세스 안 저장소를 만들 때, 인스턴스·DB를 늘릴 때 읽는다. 풀 설정은 [영속성](architecture/persistence.md#풀-설정), 큐 연결 예산은 [작업과 이벤트](architecture/jobs-and-events.md#큐-정의)에 있다.
+캐시·잠금·dedup·프로세스 안 저장소를 만들 때, 인스턴스·DB를 늘릴 때 읽는다. 풀 설정은 [영속성](architecture/persistence.md#풀-설정), 큐 정의·재시도는 [작업과 이벤트](architecture/jobs-and-events.md#큐-정의)에 있다.
 
 ## 운영 구성
 
 - 운영은 서버 한 대(EC2 2 vCPU·RAM 1.8GB)의 API 컨테이너 하나(512MB, 힙 384MiB)와 RDS `db.t4g.micro` 하나다. 한 프로세스가 HTTP·worker·정기 작업을 모두 돌린다.
 - DB 연결은 프로세스당 앱 풀 `DATABASE_POOL_MAX` 10 + pg-boss `JOB_POOL_MAX` 3 = 최대 13이고 `max_connections`는 79다. 배포 중에는 두 컨테이너가 겹쳐 최대 26 + migrate다.
+- worker 슬롯(`defineQueue`의 `worker.localConcurrency`를 `work` 호출마다 더한 값)은 49개로 앱 풀 10보다 크다(DLQ 4개, 거래성 푸시·AI 지금 받기 전용 worker 포함). handler의 DB 작업은 HTTP와 같은 앱 풀을 나눠 쓰고, pg-boss 풀 3은 작업 꺼내기·완료 표시·유지보수에 쓴다. 몰리면 handler가 연결을 기다리다 `DATABASE_POOL_CONNECTION_TIMEOUT_MS`(5초)에 실패해 재시도되고 HTTP는 503이 된다. 지금은 이 한계를 알고 둔다.
+- 앱 풀 대기는 [runtime-stats](../src/platform/observability/runtime-stats.ts)가 60초마다 재고 30초 넘게 이어지면 `runtime.pool.waiting.sustained` 경보다. 이 표본은 앱 풀만 본다. 큐 풀은 아래 `pg_stat_activity`로, 큐 적체는 `jobs.queue.backlogged` 경보로 본다. worker 동시성·프로세스 수를 바꿀 때는 (프로세스 수 × 13)이 79 안에 드는지와 함께 본다.
 - 병목은 연결 수가 아니라 RDS 메모리다. 연결 하나가 수 MB를 쓰므로 풀을 키우지 않는다.
 - `CACHE_TYPE=memory`이고 운영 env에 `REDIS_URL`을 두지 않는다. 프로세스가 상시 둘 이상이 될 때 아래 체크리스트대로 켠다.
 - 실제 연결 수는 `SELECT application_name, state, count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' GROUP BY 1, 2`로 본다(`aido-api`·`aido-pg-boss`).
@@ -76,7 +78,7 @@
 | 5. 읽기 복제본                    | 읽기가 primary를 누른다                                                                               | Drizzle `withReplicas(primary, [replica])`                                 | 트랜잭션 밖 Reader만 복제본. UoW 안 읽기는 primary                                                                                      |
 | 6. 큐를 브로커로                  | 다른 서비스가 같은 이벤트를 구독한다                                                                  | `JobQueuePort` 어댑터 교체                                                 | 아래                                                                                                                                    |
 
-**큐 교체의 실제 모양**: pg-boss를 import하는 파일은 `platform/jobs`뿐이라 slice는 바뀌지 않는다. 다만 포트가 약속하는 능력(업무 트랜잭션 안 enqueue, 며칠 뒤 `startAfter`, key로 `cancel`, 긴 기간 멱등 key, `priority`, cron)은 SQS 같은 일반 메시지큐에 없다. 그래서 새 어댑터는 "Postgres outbox 테이블 + 릴레이 + 브로커"이고, 예약·취소·멱등은 계속 Postgres가 맡는다.
+큐를 바꿀 때 필요한 outbox·릴레이는 [작업과 이벤트](architecture/jobs-and-events.md#외부-메시지-큐로-바꿀-때)에 있다.
 
 웹·어드민은 같은 slice 안 presentation 진입점과 같은 `@aido/api` 계약으로 넓힌다. 이미지 업로드가 필요해지면 저장소 포트(S3/R2 presigned)와 새 slice로 더한다.
 

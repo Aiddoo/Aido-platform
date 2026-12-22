@@ -24,7 +24,7 @@
 - `after-commit` 구독의 `coalesce: { namespace, key(payload) }`로 만든 `<namespace>:<key>`가 같은 전달은 한 Unit of Work에서 처음 하나만 보낸다. `namespace`를 생략하면 구독 이름이라 다른 구독의 일과 합치지 않는다. 이름이 다른 사실을 구독 여럿으로 받아 같은 캐시를 지우면 한 namespace를 함께 써 커밋마다 사용자당 한 번만 지운다(insights 일간 완료 캐시).
 - 이벤트 이름 튜플과 payload Zod schema(`todoChangedPayloadSchema`)는 발행 slice의 `domain/<noun>-published-events.constants.ts` 한 파일(zod만 import)에 두고 public으로 연다. 구독자는 그 schema로 다시 `parse`한다. payload에 Temporal 객체를 넣지 않고 `toIsoString`으로 직렬화한다.
 - pg-boss 내장 `publish`/`subscribe`는 쓰지 않는다: 구독자 조회가 pg-boss 자체 풀(트랜잭션 밖)에서 돌고, 구독이 없으면 조용히 지나가고, 구독자별 결정적 id를 쓸 수 없다.
-- 메시지 브로커가 필요해지면 어댑터만 아웃박스 행 + 릴레이로 바꾼다. Port·발행 코드·구독 계약은 그대로다. `PushDispatchOutbox`는 이벤트 아웃박스가 아니라 기기별 발송을 추적하는 도메인 데이터다.
+- 메시지 브로커가 필요해지면 [외부 메시지 큐로 바꿀 때](#외부-메시지-큐로-바꿀-때)를 따른다. `PushDispatchOutbox`는 이벤트 아웃박스가 아니라 기기별 발송을 추적하는 도메인 데이터다.
 
 **after-commit 사례**: insights `DailyCompletionCacheEventHandler`가 planning이 내는 할 일·회차·카테고리 이벤트 이름마다 `delivery: "after-commit"` 구독을 선언하고 그 사용자의 일간 완료 캐시만 버린다. 구독을 새로 옮기거나 바꾸는 커밋은 같은 커밋에서 옛 전달 경로를 지워 두 번 처리되지 않게 하고 "한 번만" integration으로 확인한다.
 
@@ -64,12 +64,11 @@ await jobQueue.registerSchedules(DOCUMENT_QUEUE); // schedules를 key별로 upse
 | 묶음              | 발송량이 많거나 같은 시각에 몰리는 큐는 `batchSize`(+`burstWhenBatchFull`). handler가 throw하면 묶음 전체가 재시도되므로 상태 fence로 멱등을 보장한다. 다시 실행하면 한 번 더 보내는 작업이 섞인 큐는 `isolateJobFailures`로 작업마다 끝낸다(`notification.v1`·`push-delivery.v1`). 작업마다 끝내면서 조회·발행을 묶을 큐는 `workBatch`로 묶음을 한 번에 받고 실패한 작업만 돌려준다(`todo-reminder.v1`) |
 | 적체 경고         | 대기 작업이 `backlogWarningSize`를 넘으면 `jobs.queue.backlogged` 경보다. 없으면 폴링 종류의 `JOB_BACKLOG_WARNING_SIZE`(1,000·5,000·10,000)이고, 예약(`startAfter`)을 많이 쌓는 큐는 정의에서 정한다(`todo-reminder.v1` 100,000)                                                                                                                                                                         |
 | Health            | `JobQueuePort.health()`는 이 프로세스가 정의로 쓴 큐와 그 DLQ(`JobQueueRegistry`)를 본다. 큐를 따로 목록에 적지 않는다                                                                                                                                                                                                                                                                                   |
-| 연결 예산         | 프로세스당 앱 풀 `DATABASE_POOL_MAX` 10 + pg-boss `JOB_POOL_MAX` 3 = 13                                                                                                                                                                                                                                                                                                                                  |
 | `startAfter`      | 포트는 `Temporal.Instant`를 받고 어댑터가 Date로 바꿔 pg-boss에 넘긴다                                                                                                                                                                                                                                                                                                                                   |
 | key당 하나만 실행 | `singleActivePerKey: true` 큐는 enqueue의 `executionKey`가 같은 작업을 프로세스가 여럿이어도 한 번에 하나만 돌린다(대기는 여럿). pg-boss 12 `singleton` 정책 + `singletonKey`로 구현하고 중복 등록은 결정적 id가 막는다. 정책은 큐를 처음 만들 때만 정해져 이미 있는 큐에 켜려면 새 이름(v2)이 필요하다. 사례: [캘린더 가져오기](../todo-imports.md#큐)                                                  |
 | 우선순위          | 거래성(리마인더·소셜) `priority: 10`, 마케팅 `0`. 거래성 worker는 `minPriority: 10`([알림 발송 설계](../notifications.md#발송-우선순위)). AI 제안 지금 받기도 `priority: 10`이고 전용 worker(`AI_SUGGESTION_ON_DEMAND_WORKER`, 1칸·2초)가 가져간다([AI](../ai.md#제안-분석-실행과-지금-받기)). 같은 큐의 두 번째 worker는 `{ ...QUEUE, worker }`로 정의를 하나 더 둔다                                   |
 
-**연결 예산(알려진 한계)**: 운영 RDS `max_connections`는 79이고 API 프로세스 하나가 앱 풀 최대 10 + pg-boss 풀 최대 3 = 13개를 쓴다. 선언된 worker `localConcurrency` 합은 앱 풀보다 크고 handler의 DB 작업은 모두 HTTP 요청과 같은 앱 풀 10개를 나눠 쓴다. 한꺼번에 몰리면 handler가 연결을 기다리다 `DATABASE_POOL_CONNECTION_TIMEOUT_MS`(5초)에 실패해 재시도되고 HTTP는 503이 된다. 지금은 이 한계를 알고 둔다. worker 동시성이나 프로세스 수를 바꿀 때는 (프로세스 수 × 13)이 79 안에 드는지와 앱 풀 대기를 함께 본다.
+연결 예산과 worker 동시성의 한계는 [확장](../scaling.md#운영-구성)에 있다.
 
 - 큐·스케줄은 모두 `defineQueue` + `JobQueuePort` 하나로 만든다. `PgBossJobQueueAdapter`가 등록·소비·스케줄·Health와 시작·종료(`JobQueueLifecycle`)를 맡고, pg-boss를 직접 부르거나 큐 이름 문자열을 따로 적지 않는다.
 - `JOB_WORKER_ENABLED=false`인 프로세스는 작업을 넣기만 한다. `work`·`registerSchedules`가 아무것도 등록하지 않고 pg-boss의 정기 작업 발행과 큐 유지보수도 끈다. 이렇게 띄운 프로세스가 있으면 worker를 켠 프로세스가 반드시 하나는 돌아야 한다([확장](../scaling.md#인스턴스를-2대-이상으로-늘릴-때)).
@@ -80,6 +79,35 @@ await jobQueue.registerSchedules(DOCUMENT_QUEUE); // schedules를 key별로 upse
 - 큐 이름 `*.v1`과 스케줄 key. 바꾸면 쌓인 작업과 스케줄을 잃는다.
 - 결정적 job id의 key 문자열(`deterministicJobId(queue, key)`). 날짜가 들어간 key(`invite-qualify-reminder:<수락>:<발송 시각>`)도 바이트 단위로 같아야 `cancel()`이 지운다.
 - payload schema의 칸을 빼거나 필수로 바꾸는 변경은 배포가 겹치는 동안 양쪽을 본다. 새 producer가 낸 작업을 옛 worker가 받아야 하고(옛 schema가 필수로 읽는 칸은 계속 싣는다), 옛 producer가 낸 작업을 새 worker가 받아야 한다(새 schema가 필수로 읽는 칸을 옛 producer가 이미 싣는다). 쌓인 옛 작업은 대기 보관(`retentionSeconds`)이 지나면 없다. 남겨야 하는 칸은 [호환](../../../../docs/conventions/compatibility.md)에 적는다.
+
+## 재시도·보관·DLQ
+
+`defineQueue`에는 기본값이 없어 큐마다 `retry`를 다 적는다. 새 큐는 아래 값에서 시작하고 다르게 두는 이유는 정의 옆에 적는다.
+
+| 값(`JobRetryPolicy`)                 | 보통 큐                                                    | DLQ                                    |
+| ------------------------------------ | ---------------------------------------------------------- | -------------------------------------- |
+| `retryLimit`                         | 2                                                          | 0(기록·경보만) · 3(상태를 바꾸는 후속) |
+| `retryDelaySeconds`·`retryBackoff`   | 5초 이상 · `true`                                          | 원본과 같다                            |
+| `expireInSeconds`                    | 10분                                                       | 원본과 같다                            |
+| `retentionSeconds`(대기 보관)        | 스케줄이 다시 만드는 작업 1일, 요청·이벤트가 만든 작업 7일 | 14일                                   |
+| `deleteAfterSeconds`(끝난 작업 보관) | 1일                                                        | 14일                                   |
+
+DLQ는 **재시도를 다 쓴 작업에 따로 할 일이 있을 때만** 둔다(상태 되돌리기·실패 표시, 버린 작업 기록). 다음 스케줄 실행이나 상태 기준 조회가 다시 줍는 작업은 두지 않는다. 마지막 실패 경보는 DLQ가 없어도 올라간다. 지금 DLQ가 있는 큐는 다음뿐이다.
+
+| 원본 큐                            | DLQ handler                                                 | DLQ 정책                                      |
+| ---------------------------------- | ----------------------------------------------------------- | --------------------------------------------- |
+| `notification.v1`                  | 로그만 남긴다(늦은 소셜 알림은 다시 보내지 않는다)          | 재시도 0, 14일                                |
+| `push-delivery.v1`                 | 실패한 발송 상태 복구(`RecoverFailedPushDeliveriesUseCase`) | 원본과 같다(재시도 5, 대기 7일·끝난 작업 1일) |
+| `operations.broadcast-fan-out.v1`  | 캠페인을 실패로 바꾼다                                      | 재시도 3, 14일                                |
+| `operations.broadcast-delivery.v1` | 운영 경보(`ReportBroadcastDeliveryExhaustedUseCase`)        | 재시도 3, 14일                                |
+
+## 외부 메시지 큐로 바꿀 때
+
+pg-boss를 import하는 파일은 `platform/jobs`뿐이라 slice는 바뀌지 않는다. 다만 `JobQueuePort`는 업무 트랜잭션 안 enqueue, key로 `cancel`, `singleActivePerKey`, 며칠 뒤 `startAfter`, 긴 멱등 key, `priority`, cron을 약속하고 SQS 같은 일반 메시지 큐에는 없다.
+
+- 새 어댑터는 "Postgres outbox 테이블 + 릴레이 + 브로커"다. enqueue는 업무 트랜잭션에서 outbox 행을 쓰고, 릴레이가 커밋된 행을 브로커로 보낸다.
+- 예약·`cancel`·멱등은 outbox가 계속 맡는다(`cancel`은 보내기 전 행을 지우고, 이미 보낸 작업은 handler의 상태 fence가 거른다).
+- `singleActivePerKey`는 릴레이가 같은 key의 앞 작업이 끝난 뒤에 다음을 보내는 방식으로 지킨다. 전달은 at-least-once라 handler 멱등은 그대로다.
 
 ## 크론 주기와 `missed` 정책
 
@@ -138,7 +166,7 @@ for (const minute of minutesToSweep({ lastCompletedAt, now: clock.now(), maxCatc
 
 작업이 조용히 멈추는 것을 사람이 알 수 있어야 한다. 신호·판정·중복 제거의 상세는 [관측](../observability.md#작업-실패-경보)에 있다.
 
-- 재시도를 다 쓴 마지막 실패(DLQ로 가는 실패)만 경보를 올린다. 중간 재시도 실패는 `jobs.attempt.failed` 로그로만 남긴다. 같은 경보 key는 dedup으로 묶여 장애 하나가 경보 폭주가 되지 않는다.
+- 재시도를 다 쓴 마지막 실패(DLQ 유무와 상관없다)만 경보를 올린다. 중간 재시도 실패는 `jobs.attempt.failed` 로그로만 남긴다. 같은 경보 key는 dedup으로 묶여 장애 하나가 경보 폭주가 되지 않는다.
 - 스케줄 감시 작업(`schedule-watchdog.v1`, 15분)이 pg-boss에 등록된 스케줄을 보고 예정 시각이 지났는데 실행되지 않음, 실패만 있음, DLQ 유입을 경보로 올린다. 새 스케줄은 `defineQueue`에 넣으면 감시 대상이 된다.
 - worker 전체가 살아 있는지는 Sentry Cron 모니터 하나(`aido-job-worker`)로 본다. 큐마다 monitor를 만들지 않는다.
 

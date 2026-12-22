@@ -37,6 +37,10 @@ Controller·DTO·Zod schema·응답 매퍼·페이지네이션·Swagger·요청 
 - 헤더 Swagger 문서는 `platform/http/swagger/decorators/api-header.decorator.ts`의 `@ApiAppVersionHeader()`·`@ApiIdempotencyKeyHeader()`를 쓴다. query·path는 `@Query/@Param({ schema })`가 문서를 만든다. `@ApiQuery`·`@ApiParam`을 겹쳐 쓰면 그쪽이 이겨 문서가 검증과 달라지므로 새로 쓰지 않는다(남은 곳은 출시 지문을 갱신하며 옮긴다).
 - throttle은 전역 `UserAwareThrottlerGuard`다. 인증한 요청은 사용자 id, 인증 전은 IP로 센다. 한도는 slice `presentation/http/<slice>.rate-limits.ts`의 `defineRateLimits({ <행동>: { limitPerMinute 또는 limitPerHour, limitPerDay? } })` 한 곳이고 라우트는 `@RateLimit(<Slice>RateLimits.<행동>)` 하나를 붙인다. 출시된 endpoint의 새 한도는 `@ApiDoc` description 문장으로 적는다.
 
+## 오류 문서
+
+endpoint는 던질 수 있는 코드마다 `@ApiErrorResponse({ errorCode })`를 붙인다. HTTP 상태를 손으로 고르지 않는다. 데코레이터가 `ErrorCode`의 `Errors[code].httpStatus`에서 얻으므로 문서와 실제 응답이 같다(한 상태의 코드는 자동으로 모인다).
+
 ## Schema와 DTO
 
 - `packages/api/src/contracts/<resource>/v<n>/`의 `*.request.ts`·`*.response.ts`·`*.common.ts`가 schema를 소유한다. 타입은 `z.infer`로만 얻는다.
@@ -66,7 +70,7 @@ Controller·DTO·Zod schema·응답 매퍼·페이지네이션·Swagger·요청 
 
 - 새 목록은 [`cursorPageSchema(item, cursor)`](../../../../packages/api/src/common/pagination.ts)(`@aido/api/common`)가 만드는 `{ items, pagination: { nextCursor, hasNext, size } }`만 쓴다. 페이지 크기 이름은 `size`다. 할 일·친구 할 일·메모·주간 성취 목록이 이 helper를 쓴다.
 - 출시 계약을 helper로 옮길 때는 그 계약의 설명 문구를 세 번째 인자로 넘겨 생성된 JSON Schema를 바이트 단위로 같게 두고, OpenAPI 지문으로 확인한다.
-- 다른 모양의 출시 계약(알림·친구·응원·찌르기·초대·댓글)은 그대로 두고, 서버 내부는 `CursorPage`로 통일한 뒤 매퍼가 옛 모양을 만든다.
+- 다른 모양의 출시 계약(알림·친구·응원·찌르기·초대·댓글·차단 `GET /v1/blocks`)은 그대로 두고, 서버 내부는 `CursorPage`로 통일한 뒤 매퍼가 옛 모양을 만든다.
 - 서버가 발급한 문자열 ID는 [`entityIdSchema`](../../../../packages/api/src/common/entity-id.ts)로 검증한다(`z.cuid()` 금지). 모양 규칙은 `@aido/api/vocabulary`의 `ENTITY_ID_PATTERN` 하나이고 서버 도메인은 `isEntityId`로 같은 규칙을 쓴다.
 - 문자열 커서는 서명한다. 댓글 커서는 [HmacTodoCommentCursorCodecAdapter](../../src/modules/engagement/todo-comments/infrastructure/adapters/hmac-todo-comment-cursor-codec.adapter.ts)가 `CURSOR_SIGNING_KEYS` key ring으로 서명한다([보안](../security.md#서명-키-회전)). 숫자 커서 계약은 숫자를 유지한다.
 

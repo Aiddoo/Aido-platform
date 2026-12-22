@@ -48,7 +48,7 @@ Repository·Reader·스키마·마이그레이션·DB 오류 번역을 바꿀 �
 
 기본은 ORM API다: `leftJoinLateral`, `$with`(CTE. `update … returning`을 받는 데이터 변경 CTE도 된다), `.for("update", { of, skipLocked: true })`, `$count`, `exists`. 튜플 keyset 비교는 `platform/database/keyset.ts`의 `tupleLessThan(columns, values)` 하나다.
 
-- 행마다 값이 다른 묶음 갱신은 query builder ``update(table).set({ col: sql`v."col"` }).from(sql`(VALUES …) AS v(…)`)``다. 사례: 보상 기간 `DrizzlePremiumGrantRepository.saveAll`, 댓글 수 정리, 푸시 receipt 종결·세대 재개방.
+- 행마다 값이 다른 묶음 갱신은 query builder ``update(table).set({ col: sql`v."col"` }).from(sql`(VALUES …) AS v(…)`)``다. 사례: 보상 기간 `DrizzlePremiumGrantRepository.saveAll`, 댓글 수 정리, 푸시 receipt 종결·세대 재개방. planning 할 일의 시각 칸만 id별 `CASE` 한 문장이다(`DrizzleTodoRepository.updateRebasedInstants`, `DrizzleTodoOccurrenceWriterAdapter.updateOccurrenceTimes`).
 - `GREATEST`·`COALESCE`·`CASE` 같은 값 식은 `set`·`select` 안의 `sql` 조각으로 쓰고 칼럼은 참조로 넘긴다. 사례: 마지막 활동 기록(`DrizzleUserRepository.updateLastActiveAt`, `$with` + `insert().select()`).
 
 `db.execute(sql…)`는 ORM으로 쓸 수 없을 때만 테이블·칼럼·enum을 참조로 넘겨(`${todo.id}`, `sql.identifier(col.name)`, `::${pushDispatchStatus}`) 쓰고 이유를 한 줄 남긴다. 지금 쓰는 곳은 다음뿐이다.
@@ -62,6 +62,7 @@ Repository·Reader·스키마·마이그레이션·DB 오류 번역을 바꿀 �
 | VALUES CTE + `FOR UPDATE OF` + 데이터 변경 CTE(claim·finalize·release)      | `DrizzlePushDelivery{Claim,Finalization,Lease}Repository`       |
 | 리텐션 단계 후보 CTE, 시스템 뷰 `pg_timezone_names`                         | `DrizzleRetentionAssignmentRepository`                          |
 | 성장 지표 요약 CTE                                                          | `DrizzleGrowthMetricsReader`                                    |
+| 배열 셋을 `unnest`로 펼쳐 `EXISTS`로 거르는 조회                            | `DrizzleTodoActivationReader`                                   |
 | pg-boss 테이블 조회·SQL 브리지                                              | `pg-boss-schedule-run.reader.ts`, `drizzle-pg-boss.database.ts` |
 | 연결 확인 `SELECT 1`                                                        | `DatabaseHealthIndicator`                                       |
 
@@ -126,11 +127,12 @@ Repository·Reader·스키마·마이그레이션·DB 오류 번역을 바꿀 �
 
 ## 안 쓰는 칸
 
-지우는 중인 칸(1단계)과 코드가 읽지 않아도 남기는 칸이다. 칸을 지우거나 남기기로 바꾸면 이 표를 고친다.
+지우는 중인 칸(1단계), 지울 테이블, 코드가 읽지 않아도 남기는 칸이다. 지우거나 남기기로 바꾸면 이 표를 고친다.
 
 | 칸                                                                                                                                             | 상태                                      | 근거·지우는 조건                                                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Account.accessToken`·`accessTokenExpiresAt`·`refreshToken`·`scope`, `OAuthState.codeVerifier`·`ipAddress`·`userAgent`, `PushToken.lastUsedAt` | 1.17.0 스키마에서 뺐다. 1.18.0에서 지운다 | 읽기·쓰기 0. 1.17.0이 롤백 바닥이 되고 1.17.0 배포 뒤 만든 행에 값이 없을 때 지운다. 예전 값은 읽는 코드가 없어 guard는 새 행만 본다([호환](../../../../docs/conventions/compatibility.md)) |
+| `DailyCompletion` 테이블                                                                                                                       | 지운다                                    | 읽기·쓰기 0(스키마·relations 선언만 남았다). 일일 완료 현황은 조회마다 센다([insights 용어집](../glossary/insights.md)). 지우는 방법은 [마이그레이션](#마이그레이션) 5번                    |
 | `PushDevice.platform`·`PushToken.platform`                                                                                                     | 남긴다(읽는다)                            | 푸시 묶음 키(`collapseId`)를 iOS 토큰에만 싣는 발송 경로가 토큰 플랫폼을 읽는다. 기기 행 값이 토큰 행으로 복사된다                                                                          |
 | `PushDevice.deviceModel`·`osVersion`                                                                                                           | 남긴다                                    | 문의 대응용 기기 기록(`PushDevice` 주석). 토큰이 없는 거절 기기는 여기에만 남는다                                                                                                           |
 | `PushDevice.permissionCanAskAgain`, `RewardGrant.lastErrorCode`, `User.lastSeenAppVersionAt`                                                   | 남긴다                                    | 운영 분석 자료(권한을 다시 물을 수 있는 기기, 보상 실패 원인, 앱 버전을 마지막으로 본 시각)                                                                                                 |
