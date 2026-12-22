@@ -1,6 +1,5 @@
 {
   "toast": {
-    "todoAdded": "할 일을 추가했어요",
     "todoUpdated": "할 일을 수정했어요",
     "todoDeleted": "할 일을 삭제했어요",
     "todosDeleted": "할 일 {{count}}개를 삭제했어요",
@@ -13,7 +12,6 @@
     "categoryDeleted": "카테고리를 삭제했어요",
     "categoryTodosMoved": "할 일 {{count}}개를 ‘{{name}}’ 카테고리로 옮겼어요",
     "categoryDeletedWithTodos": "‘{{name}}’ 카테고리와 할 일 {{count}}개를 삭제했어요",
-    "recurringAdded": "반복 할 일을 추가했어요",
     "recurringCategoryLimit": "반복 할 일을 만들면 카테고리 한도를 넘어요. 기간을 줄여주세요.",
     "categoryLimitReached": "이 카테고리에 할 일을 더 추가할 수 없어요. 완료하거나 다른 카테고리로 옮겨주세요.",
     "subTodoAddFailed": "하위 할 일을 추가하지 못했어요",
@@ -60,7 +58,15 @@
         "title": "이미 끝난 반복이에요",
         "description": "목록을 새로 불러왔어요."
       }
-    }
+    },
+    "saveFailed": "저장하지 못했어요",
+    "inputKept": "쓴 내용은 그대로 있어요",
+    "addedToday": "오늘 할 일로 추가했어요",
+    "addedTomorrow": "내일 할 일로 추가했어요",
+    "addedOnDate": "{{date}}에 추가했어요",
+    "viewAdded": "보기",
+    "draftKept": "쓰던 할 일을 닫았어요",
+    "resumeDraft": "이어 쓰기"
   },
   "form": {
     "nudgeMessageMax": "메시지는 {{count}}자 이내로 입력해주세요"
@@ -148,7 +154,10 @@
     "placeholder": "하위 할 일을 입력해주세요",
     "voiceInput": "말로 입력",
     "voiceTitle": "말로 입력해요",
-    "voiceHint": "마이크 버튼을 누르고 말하면\n글자로 입력돼요"
+    "voiceHint": "마이크 버튼을 누르고 말하면\n글자로 입력돼요",
+    "limitReached": "하위 할 일은 {{limit}}개까지 넣을 수 있어요",
+    "inputLabel": "하위 할 일 {{position}}",
+    "remove": "하위 할 일 {{position}} 지우기"
   },
   "actions": {
     "edit": "수정하기",

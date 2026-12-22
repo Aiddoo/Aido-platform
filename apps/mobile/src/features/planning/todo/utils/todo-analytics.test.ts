@@ -1,6 +1,6 @@
 import { createDateKey } from '@src/testing/date-key';
 
-import { createTodoFormValues } from '../__tests__/todo.fixtures';
+import { createTodoFormValues, PLAIN_TODO_CREATION } from '../__tests__/todo.fixtures';
 import { toTodoCreatedMetrics, toTodoEditedFields } from './todo-analytics';
 
 describe('toTodoEditedFields', () => {
@@ -62,7 +62,7 @@ describe('toTodoCreatedMetrics', () => {
       visibility: 'PRIVATE',
     });
     // When
-    const metrics = toTodoCreatedMetrics(values);
+    const metrics = toTodoCreatedMetrics(values, PLAIN_TODO_CREATION.composition);
     // Then
     expect(metrics).toStrictEqual({
       source: 'manual',
@@ -74,6 +74,9 @@ describe('toTodoCreatedMetrics', () => {
       priority: 'HIGH',
       reminder_mode: 'custom',
       reminder_count: 1,
+      sub_todo_count: 0,
+      has_title_schedule: false,
+      is_copy: false,
     });
   });
 
@@ -86,7 +89,7 @@ describe('toTodoCreatedMetrics', () => {
       },
     });
     // When
-    const metrics = toTodoCreatedMetrics(values);
+    const metrics = toTodoCreatedMetrics(values, PLAIN_TODO_CREATION.composition);
     // Then
     expect(metrics).toStrictEqual({
       source: 'manual',
@@ -100,14 +103,31 @@ describe('toTodoCreatedMetrics', () => {
       reminder_count: 0,
       repeat_frequency: 'DAILY',
       repeat_end: 'UNTIL',
+      sub_todo_count: 0,
+      has_title_schedule: false,
+      is_copy: false,
     });
+  });
+
+  it('작성 창을 어떻게 썼는지는 글 없이 수와 여부만 보낸다', () => {
+    // Given
+    const values = createTodoFormValues({ title: '내일 3시 회의' });
+    // When
+    const metrics = toTodoCreatedMetrics(values, {
+      subTodoCount: 3,
+      hasTitleSchedule: true,
+      isCopy: true,
+    });
+    // Then
+    expect(metrics).toMatchObject({ sub_todo_count: 3, has_title_schedule: true, is_copy: true });
+    expect(JSON.stringify(metrics)).not.toContain('회의');
   });
 
   it('종일이면 폼에 남은 시각을 시각이 있는 것으로 세지 않는다', () => {
     // Given
     const values = createTodoFormValues({ isAllDay: true, scheduledTime: '09:30' });
     // When
-    const metrics = toTodoCreatedMetrics(values);
+    const metrics = toTodoCreatedMetrics(values, PLAIN_TODO_CREATION.composition);
     // Then
     expect(metrics.has_scheduled_time).toBe(false);
   });

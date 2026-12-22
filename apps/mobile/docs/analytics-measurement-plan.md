@@ -126,3 +126,7 @@ Measurement Protocol(서버 → GA)은 도입하지 않는다. 위 신호는 SQL
 일반·반복 생성은 `todo_created`, 메모 전환은 `memo_converted_to_todo`에 한 번 남긴다. 수정은 두 설정 중 하나를 바꾼 `todo_edited`만 집계한다. 생성·전환·수정은 서버 저장 성공 시점이 기준이다. 취소와 실패, 시각 휠 이동은 집계하지 않는다.
 
 [설정 지표 스키마](../src/features/planning/todo/schemas/todo-analytics-payload.schema.ts)에서 `priority`, `reminder_mode`(종일·기본·끔·맞춤), `reminder_count`만 추출한다. 알림 수는 설정 개수다. 실제 발송이나 수신으로 해석하지 않는다. 제목·본문·날짜·시각·분 간격을 보내지 않는다.
+
+## 할 일 작성 창
+
+`todo_created`에 작성 창을 어떻게 썼는지를 선택 속성 세 개로 싣는다: `sub_todo_count`(함께 만든 하위 할 일 수), `has_title_schedule`(제목에 쓴 날짜·시각·반복을 읽어 채웠는지), `is_copy`("하나 더 만들기"로 열었는지). 값은 [`toTodoCreatedMetrics`](../src/features/planning/todo/utils/todo-analytics.ts) 한 곳에서 만든다. 제목과 하위 할 일의 글, 읽은 날짜 글은 보내지 않는다. 쓰다 닫은 초안과 이어 쓰기는 집계하지 않는다.

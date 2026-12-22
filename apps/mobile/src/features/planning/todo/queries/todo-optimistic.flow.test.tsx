@@ -18,6 +18,7 @@ import {
   createTodoApiError,
   createTodoDto,
   createTodoFormValues,
+  PLAIN_TODO_CREATION,
 } from '../__tests__/todo.fixtures';
 import {
   type DailyCompletionsResult,
@@ -767,6 +768,7 @@ describe('useTodoMutations', () => {
       await act(async () => {
         mutations()
           .createTodo.mutateAsync({
+            ...PLAIN_TODO_CREATION,
             values: createTodoFormValues({
               title: '새 할 일',
               startDate: DAY_1,
@@ -814,6 +816,7 @@ describe('useTodoMutations', () => {
       // When
       await act(async () => {
         await mutations().createTodo.mutateAsync({
+          ...PLAIN_TODO_CREATION,
           values: createTodoFormValues({
             title: '새 할 일',
             startDate: DAY_1,
@@ -854,6 +857,7 @@ describe('useTodoMutations', () => {
       await act(async () => {
         mutations()
           .createTodo.mutateAsync({
+            ...PLAIN_TODO_CREATION,
             values: createTodoFormValues({
               title: '새 할 일',
               startDate: DAY_1,

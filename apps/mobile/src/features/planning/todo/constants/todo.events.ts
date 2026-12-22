@@ -25,6 +25,9 @@ declare module '@src/shared/analytics/event-map' {
       visibility: TodoVisibility;
       repeat_frequency?: TodoRepeatFrequency;
       repeat_end?: (typeof TODO_REPEAT_END_TYPES)[number];
+      sub_todo_count?: number;
+      has_title_schedule?: boolean;
+      is_copy?: boolean;
     };
     todo_completed: { todo_id: number; is_completed: boolean };
     todo_deleted: { todo_id: number };

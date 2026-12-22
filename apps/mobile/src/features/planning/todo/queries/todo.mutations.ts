@@ -31,6 +31,7 @@ import type { TodoFormValues } from '../schemas/todo-form.schema';
 import type {
   TodoCategoryMove,
   TodoCompletionChange,
+  TodoComposition,
   TodoReorder,
   TodoScheduleChange,
 } from '../schemas/todo-request.schema';
@@ -350,6 +351,9 @@ export function useRestoreTodoScheduleMutationOptions() {
 
 interface CreateTodoVariables {
   values: TodoFormValues;
+  /** 함께 만들 하위 할 일 제목 */
+  subTodoTitles: readonly string[];
+  composition: TodoComposition;
 }
 
 export function useCreateTodoMutationOptions() {
@@ -363,11 +367,11 @@ export function useCreateTodoMutationOptions() {
     // 연결이 없을 때 요청을 쥐고 기다리면 저장 시트가 스피너만 돈다. 바로 실패해 입력값을 지킨다
     networkMode: 'always',
     mutationKey: TODO_MUTATION_KEYS.completionWrites(),
-    mutationFn: async ({ values }: CreateTodoVariables) => {
-      const result = await todoApi.createTodo(values);
+    mutationFn: async ({ values, subTodoTitles }: CreateTodoVariables) => {
+      const result = await todoApi.createTodo(values, subTodoTitles);
       return unwrap(result);
     },
-    onMutate: async ({ values }) => {
+    onMutate: async ({ values, subTodoTitles }) => {
       const startDate = values.startDate;
       const span = TodoSchedulePolicy.getDateSpan(values);
       const ticket = await beginTodoWrite(queryClient, {
@@ -400,7 +404,12 @@ export function useCreateTodoMutationOptions() {
         visibility: values.visibility,
         recurrenceGroupId: null,
         repeat: null,
-        subTodos: [],
+        subTodos: subTodoTitles.map((title, sortOrder) => ({
+          id: createOptimisticId(),
+          title,
+          completed: false,
+          sortOrder,
+        })),
         commentCount: 0,
         optimistic: true,
       };
@@ -410,7 +419,7 @@ export function useCreateTodoMutationOptions() {
 
       return { startDate, span, ticket, optimisticId: optimisticTodo.id };
     },
-    onSuccess: (saved, { values }, { startDate, optimisticId }) => {
+    onSuccess: (saved, { values, composition }, { startDate, optimisticId }) => {
       // 응답이 만든 할 일 전체라 목록·존재 여부·카테고리 개수를 응답으로 고치고 다시 받지 않는다
       if (optimisticId != null) {
         saveCreatedTodo(queryClient, { date: startDate, optimisticId }, saved);
@@ -420,8 +429,7 @@ export function useCreateTodoMutationOptions() {
         TodoOverviewPolicy.withTodoCreated(overview),
       );
       emitTodoCreated();
-      toast.success(t('todo:toast.todoAdded'));
-      trackEvent('todo_created', toTodoCreatedMetrics(values));
+      trackEvent('todo_created', toTodoCreatedMetrics(values, composition));
       const accountId = getCachedMe(queryClient)?.id;
       if (accountId != null) {
         trackAttributedFeatureSuccess({ accountId, feature: 'todo_creation' });
@@ -454,7 +462,8 @@ export function useCreateTodoMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'todo',
-        fallbackKey: 'todo:toast.addFailedRetry',
+        fallbackKey: 'todo:toast.saveFailed',
+        describe: () => t('todo:toast.inputKept'),
         isHandledByFeature: isCategoryTodoLimitError,
       },
     },

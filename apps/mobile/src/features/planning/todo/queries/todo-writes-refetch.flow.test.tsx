@@ -35,6 +35,7 @@ import {
   createTodoApiError,
   createTodoDto,
   createTodoFormValues,
+  PLAIN_TODO_CREATION,
   createTodoItemResponseDto,
   createTodoListResponseDto,
 } from '../__tests__/todo.fixtures';
@@ -507,6 +508,7 @@ describe('할 일 쓰기 뒤 다시 받는 조회', () => {
       path: '할 일 만들기',
       start: (w) =>
         w.createTodo.mutateAsync({
+          ...PLAIN_TODO_CREATION,
           values: createTodoFormValues({ title: '새 할 일', startDate: DAY }),
         }),
       expected: ['widget:day'],
@@ -771,6 +773,7 @@ describe('할 일 쓰기의 되돌리기와 겹친 쓰기', () => {
       path: '반복 할 일 만들기',
       start: (w) =>
         w.createRecurringTodo.mutateAsync({
+          ...PLAIN_TODO_CREATION,
           values: {
             ...createTodoFormValues({ title: '매주 할 일', startDate: DAY }),
             repeat: WEEKLY,
@@ -1019,7 +1022,7 @@ async function renderCreateFeed() {
   /** 사용자가 저장을 누르고 → 서버가 답하고 → 다시 받은 응답이 오는 세 단계를 따로 그린다 */
   async function addTodo() {
     await act(async () => {
-      mutation.createTodo?.({ values: VALUES }).catch(noop);
+      mutation.createTodo?.({ values: VALUES, ...PLAIN_TODO_CREATION }).catch(noop);
       await deliverQueryNotifications();
     });
     await act(async () => {
