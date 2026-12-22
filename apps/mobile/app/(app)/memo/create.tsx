@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
+import { MemoContentInput } from '@src/features/notes/memo/components/memo-content-input';
 import { useCreateMemoMutationOptions } from '@src/features/notes/memo/queries/memo.mutations';
 import {
   EMPTY_MEMO_FORM_VALUES,
@@ -20,7 +21,6 @@ import {
   QueryErrorFallback,
   STACK_BACK_ICON,
   StyledSafeAreaView,
-  TextArea,
 } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
@@ -117,10 +117,8 @@ function MemoCreate() {
           control={form.control}
           name="content"
           render={({ field: { value, onChange, ref } }) => (
-            <TextArea
+            <MemoContentInput
               ref={ref}
-              variant="bare"
-              shouldPreserveErrorSpace={false}
               placeholder={t('create.placeholder')}
               value={value}
               onChange={onChange}

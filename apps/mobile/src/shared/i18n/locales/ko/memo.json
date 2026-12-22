@@ -20,6 +20,11 @@
   "create": {
     "placeholder": "아이디어를 자유롭게 적어보세요"
   },
+  "length": {
+    "counter": "{{length}} / {{max}}",
+    "label": "{{max}}자 중 {{length}}자를 썼어요",
+    "exceeded": "{{max}}자까지 저장할 수 있어요. 조금 줄여주세요"
+  },
   "detail": {
     "unavailableTitle": "지금은 볼 수 없는 메모예요",
     "unavailableDescription": "메모가 삭제됐을 수 있어요",
