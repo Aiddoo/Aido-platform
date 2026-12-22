@@ -27,7 +27,7 @@ import { isTodoSeriesFailure } from '../domains/todo-series.error';
 import { isCategoryTodoLimitError } from '../domains/todo.error';
 import { type Todo, type TodoFieldChanges, TodoPolicy } from '../domains/todo.model';
 import { toTodoPreferenceMetrics } from '../schemas/todo-analytics-payload.schema';
-import type { TodoFormValues } from '../schemas/todo-form.schema';
+import type { TodoComposerFormValues } from '../schemas/todo-form.schema';
 import type {
   TodoCategoryMove,
   TodoCompletionChange,
@@ -350,7 +350,7 @@ export function useRestoreTodoScheduleMutationOptions() {
 }
 
 interface CreateTodoVariables {
-  values: TodoFormValues;
+  values: TodoComposerFormValues;
   /** 함께 만들 하위 할 일 제목 */
   subTodoTitles: readonly string[];
   composition: TodoComposition;

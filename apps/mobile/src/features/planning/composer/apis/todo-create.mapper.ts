@@ -3,7 +3,7 @@ import {
   type TodoSchedule,
   TodoSchedulePolicy,
 } from '@src/features/planning/todo/domains/todo-schedule.model';
-import type { TodoFormValues } from '@src/features/planning/todo/schemas/todo-form.schema';
+import type { TodoComposerFormValues } from '@src/features/planning/todo/schemas/todo-form.schema';
 import type { TodoComposition } from '@src/features/planning/todo/schemas/todo-request.schema';
 import type { DateKey } from '@src/shared/date/date-key';
 import { isEqual, pick } from 'es-toolkit';
@@ -50,7 +50,7 @@ export function toWrittenTodoFormValues({
   titleSchedule,
   ignoredTitleTexts: _ignoredTitleTexts,
   ...chosen
-}: TodoCreateFormValues): TodoFormValues {
+}: TodoCreateFormValues): TodoComposerFormValues {
   if (titleSchedule == null) {
     return chosen;
   }
@@ -62,7 +62,7 @@ export function toWrittenTodoFormValues({
 }
 
 type ChosenTodoFields = TodoSchedule &
-  Pick<TodoFormValues, 'visibility' | 'categoryId' | 'priority' | 'reminderMinutes'>;
+  Pick<TodoComposerFormValues, 'visibility' | 'categoryId' | 'priority' | 'reminderMinutes'>;
 
 const SCHEDULE_FIELDS = ['startDate', 'endDate', 'scheduledTime', 'isAllDay', 'repeat'] as const;
 const CHOSEN_FIELDS = [
@@ -102,7 +102,7 @@ export function toChosenTodoCreateFormValues(
 }
 
 interface TodoCreation {
-  values: TodoFormValues;
+  values: TodoComposerFormValues;
   subTodoTitles: string[];
   composition: TodoComposition;
 }

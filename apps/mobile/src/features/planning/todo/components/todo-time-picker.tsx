@@ -49,7 +49,7 @@ import { PickerTitleBar } from './picker-title-bar';
 const IS_IOS = process.env.EXPO_OS === 'ios';
 
 export interface TodoTimeValue {
-  reminderMinutes?: number[] | null;
+  reminderMinutes: number[] | null;
   scheduledTime: string | null;
   isAllDay: boolean;
 }

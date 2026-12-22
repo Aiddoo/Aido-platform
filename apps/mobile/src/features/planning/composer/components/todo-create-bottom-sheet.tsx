@@ -88,6 +88,8 @@ TodoCreateBottomSheet.Form = function Form({ onMemoChanged }: TodoCreateBottomSh
     scheduledTime: time ?? null,
     isAllDay: time == null,
     categoryId,
+    priority: 'NONE',
+    reminderMinutes: null,
     visibility: 'PUBLIC',
     repeat: null,
     subTodoTitles: [],

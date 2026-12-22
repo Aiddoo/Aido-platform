@@ -34,10 +34,11 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { type ComponentProps, Suspense } from 'react';
 import { match } from 'ts-pattern';
 
+import { isReminderTurnedOff } from '../domains/todo-reminder.model';
 import { type TodoSchedule, TodoSchedulePolicy } from '../domains/todo-schedule.model';
 import { getToggledVisibility, isPrivateVisibility } from '../domains/todo-visibility.model';
 import { useOpenTodoRepeatPicker } from '../hooks/use-open-todo-repeat-picker';
-import type { TodoFormValues } from '../schemas/todo-form.schema';
+import type { TodoComposerFormValues, TodoFormValues } from '../schemas/todo-form.schema';
 import { formatTodoPeriod } from '../utils/todo-period.view-model';
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
 import { formatRepeatSummary } from '../utils/todo-repeat-summary.view-model';
@@ -167,7 +168,7 @@ TodoScheduleChips.Time = function Time<TValue extends TodoScheduleChipsValue>({
   const { data: preference, isFetched } = useQuery(useGetPreferenceQueryOptions());
   const displayedTime = TodoSchedulePolicy.findScheduledTime(value);
   const reminderCount = (value.reminderMinutes ?? DEFAULT_TODO_REMINDER_MINUTES).length;
-  const remindersOff = reminderCount === 0;
+  const remindersOff = isReminderTurnedOff(value.reminderMinutes);
   const timeLabel =
     displayedTime == null
       ? t('chip.allDay')
@@ -186,7 +187,7 @@ TodoScheduleChips.Time = function Time<TValue extends TodoScheduleChipsValue>({
             <TodoTimePicker
               initialView={initialView}
               isRecurring={value.repeat != null}
-              value={value}
+              value={{ ...value, reminderMinutes: value.reminderMinutes ?? null }}
               onChange={close}
               onCancel={() => close()}
             />
@@ -332,17 +333,17 @@ TodoScheduleChips.Category = function Category<TValue extends TodoScheduleChipsV
   );
 };
 
-interface MoreProps<TValue extends TodoScheduleChipsValue> extends ScheduleChipFieldProps<TValue> {
+interface MoreProps extends ScheduleChipFieldProps<TodoComposerFormValues> {
   onSubTodosPress: () => void;
 }
 
 /** 줄에서 뺀 시간·반복·우선순위·하위 할 일을 고르는 "더 보기" */
-TodoScheduleChips.More = function More<TValue extends TodoScheduleChipsValue>({
+TodoScheduleChips.More = function More({
   value,
   onChange,
   onPickerCloseStart,
   onSubTodosPress,
-}: MoreProps<TValue>) {
+}: MoreProps) {
   const { t } = useTranslation('todo');
   const openSheet = useOpenSheet();
 

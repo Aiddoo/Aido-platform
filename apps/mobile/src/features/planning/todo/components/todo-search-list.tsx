@@ -113,7 +113,6 @@ TodoSearchList.Item = function Item({
   const toggleTodo = useMutation(useToggleTodoWithReviewMutationOptions());
 
   const date = getOptimisticListDate(todo, todayKey);
-  const priority = todo.priority ?? 'NONE';
   const summary = compact([
     formatTodoPeriod(todo, todayKey, dateFormatContext),
     formatTodoTime(todo, preference.timeFormat, dateFormatContext),
@@ -160,7 +159,7 @@ TodoSearchList.Item = function Item({
           left={
             <TodoRow.Checkbox
               testID={`todo-checkbox-${todo.id}`}
-              priority={priority}
+              priority={todo.priority}
               accessibilityLabel={todo.title}
               isSelected={todo.completed}
               onSelectedChange={toggleCompleted}
@@ -171,7 +170,7 @@ TodoSearchList.Item = function Item({
             <TodoRow.TitleLine
               label={
                 <HStack className="flex-1" align="start" gap={6}>
-                  <TodoRow.Priority priority={priority} isCompleted={todo.completed} />
+                  <TodoRow.Priority priority={todo.priority} isCompleted={todo.completed} />
                   <TodoRow.Label isCompleted={todo.completed} className="flex-1">
                     <TodoSearchList.Title title={todo.title} term={term} />
                   </TodoRow.Label>

@@ -14,7 +14,7 @@ import { Suspense, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import type { TodoSchedule } from '../domains/todo-schedule.model';
-import type { TodoFormValues } from '../schemas/todo-form.schema';
+import type { TodoComposerFormValues } from '../schemas/todo-form.schema';
 import { TodoActionRow } from './todo-action-row';
 import { TodoPriorityPicker } from './todo-priority-picker';
 import { TodoRepeatPicker } from './todo-repeat-picker';
@@ -29,7 +29,7 @@ export type TodoMoreChange =
 type TodoMoreOption = Exclude<TodoMoreChange['type'], 'subTodos'>;
 
 interface TodoMoreOptionsProps {
-  value: TodoSchedule & Pick<TodoFormValues, 'priority' | 'reminderMinutes'>;
+  value: TodoSchedule & Pick<TodoComposerFormValues, 'priority' | 'reminderMinutes'>;
   onChange: (change: TodoMoreChange) => void;
 }
 
@@ -66,7 +66,7 @@ export function TodoMoreOptions({ value, onChange }: TodoMoreOptionsProps) {
     ))
     .with('priority', () => (
       <TodoPriorityPicker
-        value={value.priority ?? 'NONE'}
+        value={value.priority}
         onChange={(priority) => onChange({ type: 'priority', priority })}
         onCancel={showOptions}
       />

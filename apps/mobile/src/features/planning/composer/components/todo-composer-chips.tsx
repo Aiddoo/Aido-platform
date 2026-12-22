@@ -5,8 +5,12 @@ import {
   type TodoScheduleChipsProps,
   type TodoScheduleChipsValue,
 } from '@src/features/planning/todo/components/todo-schedule-chips';
+import { isReminderTurnedOff } from '@src/features/planning/todo/domains/todo-reminder.model';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
-import type { TodoFormValues } from '@src/features/planning/todo/schemas/todo-form.schema';
+import type {
+  TodoComposerFormValues,
+  TodoFormValues,
+} from '@src/features/planning/todo/schemas/todo-form.schema';
 import { VStack } from '@src/shared/ui';
 import type { ReactNode } from 'react';
 import type { UseFormSetValue } from 'react-hook-form';
@@ -54,8 +58,9 @@ TodoComposerChips.TimePushPrompt = function TimePushPrompt<TValue extends TodoSc
   const handleChange = (next: TValue) => {
     onChange(next);
     if (
-      (TodoSchedulePolicy.hasTimeChanged(next, value) || value.reminderMinutes?.length === 0) &&
-      next.reminderMinutes?.length !== 0 &&
+      (TodoSchedulePolicy.hasTimeChanged(next, value) ||
+        isReminderTurnedOff(value.reminderMinutes)) &&
+      !isReminderTurnedOff(next.reminderMinutes) &&
       TodoSchedulePolicy.findScheduledTime(next) != null
     ) {
       askPushPermission();
@@ -67,7 +72,8 @@ TodoComposerChips.TimePushPrompt = function TimePushPrompt<TValue extends TodoSc
       {children(handleChange)}
       <TodoTimePushNotice
         isTimed={
-          value.reminderMinutes?.length !== 0 && TodoSchedulePolicy.findScheduledTime(value) != null
+          !isReminderTurnedOff(value.reminderMinutes) &&
+          TodoSchedulePolicy.findScheduledTime(value) != null
         }
       />
     </VStack>
@@ -76,7 +82,7 @@ TodoComposerChips.TimePushPrompt = function TimePushPrompt<TValue extends TodoSc
 
 // 칩 하나가 여러 칸을 함께 바꾼다(날짜를 옮기면 반복 끝도). 고친 칸으로 표시해 수정 폼이 다시 받은 할 일로 맞출 때 덮지 않게 한다
 export function setTodoComposerChipFields(
-  setValue: UseFormSetValue<TodoFormValues>,
+  setValue: UseFormSetValue<TodoFormValues> | UseFormSetValue<TodoComposerFormValues>,
   next: TodoScheduleChipsValue,
 ) {
   const options = { shouldDirty: true };
@@ -85,8 +91,9 @@ export function setTodoComposerChipFields(
   setValue('scheduledTime', next.scheduledTime, options);
   setValue('isAllDay', next.isAllDay, options);
   setValue('repeat', next.repeat, options);
-  setValue('priority', next.priority, options);
-  setValue('reminderMinutes', next.reminderMinutes, options);
+  // 메모 옮기기 폼은 두 칸을 비운 채 시작한다. 서버도 빈 칸을 이 값으로 읽는다
+  setValue('priority', next.priority ?? 'NONE', options);
+  setValue('reminderMinutes', next.reminderMinutes ?? null, options);
   setValue('visibility', next.visibility, options);
   setValue('categoryId', next.categoryId, options);
 }

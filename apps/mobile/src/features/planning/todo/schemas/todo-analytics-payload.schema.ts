@@ -1,9 +1,9 @@
 import { DEFAULT_TODO_REMINDER_MINUTES } from '@aido/api/vocabulary';
 import type { z } from 'zod';
 
-import { type Todo, todoSchema } from '../domains/todo.model';
+import { type TodoFormValues, todoFormSchema } from './todo-form.schema';
 
-const todoPreferenceMetricsSchema = todoSchema
+const todoPreferenceMetricsSchema = todoFormSchema
   .pick({ priority: true, reminderMinutes: true, isAllDay: true })
   .transform(({ priority = 'NONE', reminderMinutes, isAllDay }) => {
     if (isAllDay) {
@@ -27,7 +27,7 @@ export type TodoPreferenceMetrics = z.output<typeof todoPreferenceMetricsSchema>
 
 // 분석 값의 검증 실패로 성공한 저장이 실패 처리되지 않도록 추가 지표만 생략한다.
 export function toTodoPreferenceMetrics(
-  todo: Pick<Todo, 'priority' | 'reminderMinutes' | 'isAllDay'>,
+  todo: Pick<TodoFormValues, 'priority' | 'reminderMinutes' | 'isAllDay'>,
 ): TodoPreferenceMetrics | undefined {
   return todoPreferenceMetricsSchema.safeParse(todo).data;
 }

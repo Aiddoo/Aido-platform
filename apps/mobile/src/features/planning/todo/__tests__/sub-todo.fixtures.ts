@@ -20,6 +20,8 @@ export const createParentTodo = defineFixture(todoSchema, {
   localTime: null,
   scheduledAt: null,
   isAllDay: false,
+  priority: 'NONE',
+  reminderMinutes: null,
   visibility: 'PUBLIC',
   recurrenceGroupId: null,
   repeat: null,

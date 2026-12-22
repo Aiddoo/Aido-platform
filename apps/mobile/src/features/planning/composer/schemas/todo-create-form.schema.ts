@@ -1,10 +1,10 @@
-import { todoFormSchema } from '@src/features/planning/todo/schemas/todo-form.schema';
+import { todoComposerFormSchema } from '@src/features/planning/todo/schemas/todo-form.schema';
 import { z } from 'zod';
 
 import { titleScheduleSchema } from '../domains/title-schedule.model';
 
-/** 할 일 만들기 폼. 고치기·메모 옮기기와 같은 칸에 만들 때만 쓰는 칸을 더한다 */
-export const todoCreateFormSchema = todoFormSchema.extend({
+/** 할 일 만들기 폼. 고치기와 같은 칸에 만들 때만 쓰는 칸을 더한다 */
+export const todoCreateFormSchema = todoComposerFormSchema.extend({
   /** 함께 만들 하위 할 일. 빈 줄은 저장할 때 버린다 */
   subTodoTitles: z.array(z.string()),
   /** 제목에서 읽은 일정. 쓴 순간의 뜻("내일")을 지키려고 값으로 둔다 */

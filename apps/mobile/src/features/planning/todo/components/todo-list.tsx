@@ -41,6 +41,7 @@ import { match } from 'ts-pattern';
 
 import { type SubTodo, SubTodoPolicy } from '../domains/sub-todo.model';
 import { TodoListPolicy } from '../domains/todo-list.model';
+import { isReminderTurnedOff } from '../domains/todo-reminder.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useFeedDateKey } from '../hooks/use-feed-params';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
@@ -183,7 +184,6 @@ TodoList.Item = function Item({
       params: { todoId: todo.id, subTodoId: subTodo.id, date },
     });
 
-  const priority = todo.priority ?? 'NONE';
   const handleCompletedToggle = () =>
     toggleTodo.mutate({
       todoId: todo.id,
@@ -218,7 +218,7 @@ TodoList.Item = function Item({
       left={
         <TodoRow.Checkbox
           testID={`todo-checkbox-${todo.id}`}
-          priority={priority}
+          priority={todo.priority}
           accessibilityLabel={todo.title}
           isSelected={todo.completed}
           onSelectedChange={isOptimistic ? undefined : handleCompletedToggle}
@@ -229,7 +229,7 @@ TodoList.Item = function Item({
         <TodoRow.TitleLine
           label={
             <HStack className="flex-1" align="start" gap={6}>
-              <TodoRow.Priority priority={priority} isCompleted={todo.completed} />
+              <TodoRow.Priority priority={todo.priority} isCompleted={todo.completed} />
               <TodoRow.Label isCompleted={todo.completed} className="flex-1">
                 {todo.title}
               </TodoRow.Label>
@@ -244,7 +244,9 @@ TodoList.Item = function Item({
             repeat={todo.repeat}
             isRepeating={TodoPolicy.isRecurringTodo(todo)}
             timeLabel={formattedTime}
-            isReminderOff={(isReminderOff || todo.reminderMinutes?.length === 0) && !todo.completed}
+            isReminderOff={
+              (isReminderOff || isReminderTurnedOff(todo.reminderMinutes)) && !todo.completed
+            }
           />
         ) : undefined
       }

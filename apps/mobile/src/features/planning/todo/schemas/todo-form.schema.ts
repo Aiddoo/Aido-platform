@@ -23,3 +23,11 @@ export const todoFormSchema = z.object({
 });
 
 export type TodoFormValues = z.infer<typeof todoFormSchema>;
+
+/** 할 일 작성 창(만들기·고치기) 폼. 우선순위와 알림도 늘 값을 갖는다 */
+export const todoComposerFormSchema = todoFormSchema.extend({
+  priority: priority.unwrap(),
+  reminderMinutes: reminderMinutes.unwrap(),
+});
+
+export type TodoComposerFormValues = z.infer<typeof todoComposerFormSchema>;

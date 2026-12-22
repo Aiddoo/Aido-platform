@@ -69,6 +69,13 @@ export function findAvailableReminderMinutes(
   return null;
 }
 
+/** 알림을 껐는지. null·생략은 기본 알림이라 끈 것이 아니다 */
+export function isReminderTurnedOff(
+  reminderMinutes: readonly number[] | null | undefined,
+): boolean {
+  return reminderMinutes?.length === 0;
+}
+
 /** 알림이 울릴 시각이 이미 지났는지. 지금 울릴 차례도 지난 것으로 본다 */
 export function isPastReminder(startsAtMs: number, minutes: number, nowMs: number): boolean {
   return startsAtMs - minutes * MINUTE_MS <= nowMs;

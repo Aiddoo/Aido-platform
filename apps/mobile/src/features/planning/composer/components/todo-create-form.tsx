@@ -5,10 +5,7 @@ import { CoachmarkPopover } from '@src/features/device/coachmark/components/coac
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
-import {
-  TodoScheduleChips,
-  type TodoScheduleChipsValue,
-} from '@src/features/planning/todo/components/todo-schedule-chips';
+import { TodoScheduleChips } from '@src/features/planning/todo/components/todo-schedule-chips';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/todo-series.error';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
@@ -16,6 +13,7 @@ import { useOpenTodoRepeatPicker } from '@src/features/planning/todo/hooks/use-o
 import { useTodoSheetDateKey } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useCreateRecurringTodoMutationOptions } from '@src/features/planning/todo/queries/todo-series.mutations';
 import { useCreateTodoMutationOptions } from '@src/features/planning/todo/queries/todo.mutations';
+import type { TodoComposerFormValues } from '@src/features/planning/todo/schemas/todo-form.schema';
 import { QuickVoiceButton } from '@src/features/voice/components/quick-voice-button';
 import { QuickVoiceQuota } from '@src/features/voice/components/quick-voice-quota';
 import {
@@ -153,7 +151,7 @@ export function TodoCreateForm({
     readTitle(title);
   };
 
-  const changeChosenFields = (next: TodoScheduleChipsValue) => {
+  const changeChosenFields = (next: TodoComposerFormValues) => {
     const chosen = toChosenTodoCreateFormValues(form.getValues(), next);
     const options = { shouldDirty: true };
     form.setValue('startDate', chosen.startDate, options);
@@ -477,8 +475,8 @@ export function TodoCreateForm({
 }
 
 interface TodoCreateChipsProps {
-  value: TodoScheduleChipsValue;
-  onChange: (value: TodoScheduleChipsValue) => void;
+  value: TodoComposerFormValues;
+  onChange: (value: TodoComposerFormValues) => void;
   onPickerCloseStart: () => void;
   onSubTodosPress: () => void;
 }
@@ -504,7 +502,7 @@ function TodoCreateChips({
             {TodoSchedulePolicy.findScheduledTime(value) != null && (
               <TodoScheduleChips.Time {...field} />
             )}
-            {(value.priority ?? 'NONE') !== 'NONE' && <TodoScheduleChips.Priority {...field} />}
+            {value.priority !== 'NONE' && <TodoScheduleChips.Priority {...field} />}
             {value.repeat != null && <TodoScheduleChips.Repeat {...field} />}
             <TodoScheduleChips.Visibility {...field} />
             <TodoScheduleChips.Category {...field} />

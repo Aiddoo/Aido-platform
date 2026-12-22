@@ -130,6 +130,8 @@ describe('TodoCreateSheetScreen', () => {
       categoryId: 1,
       startDate: TODAY,
       isAllDay: true,
+      priority: 'NONE',
+      reminderMinutes: null,
       visibility: 'PUBLIC',
     });
     expect(getTrackedEvents(analytics, 'todo_created')).toHaveLength(1);
@@ -308,7 +310,12 @@ describe('TodoCreateSheetScreen', () => {
 
       // Then
       await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
-      const line = { categoryId: 1, visibility: 'PRIVATE' };
+      const line = {
+        categoryId: 1,
+        priority: 'NONE',
+        reminderMinutes: null,
+        visibility: 'PRIVATE',
+      };
       expect(httpClient.post).toHaveBeenCalledWith('v1/todos/batch', {
         requestId: expect.any(String),
         todos: [
@@ -472,6 +479,7 @@ describe('TodoCreateSheetScreen', () => {
         isAllDay: true,
         visibility: 'PRIVATE',
         priority: 'HIGH',
+        reminderMinutes: null,
         items: [{ title: '스트레칭' }],
       });
       expect(getTrackedEvents(analytics, 'todo_created')).toMatchObject([{ is_copy: true }]);

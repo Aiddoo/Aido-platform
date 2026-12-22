@@ -8,7 +8,7 @@ import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/to
 import { type Todo, TodoPolicy } from '@src/features/planning/todo/domains/todo.model';
 import { useSuspenseSheetTodo } from '@src/features/planning/todo/hooks/use-suspense-sheet-todo';
 import { useUpdateTodoMutationOptions } from '@src/features/planning/todo/queries/todo.mutations';
-import { todoFormSchema } from '@src/features/planning/todo/schemas/todo-form.schema';
+import { todoComposerFormSchema } from '@src/features/planning/todo/schemas/todo-form.schema';
 import { SERVER_VALUES_RESET_OPTIONS } from '@src/shared/constants/server-values-reset-options';
 import type { DateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -111,7 +111,7 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
   const canChangeRepeat = TodoPolicy.canChangeRepeat(todo);
 
   const form = useForm({
-    resolver: zodResolver(todoFormSchema),
+    resolver: zodResolver(todoComposerFormSchema),
     values: savedValues,
     resetOptions: SERVER_VALUES_RESET_OPTIONS,
   });

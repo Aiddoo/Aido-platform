@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { isEqual } from 'es-toolkit';
 import type { ComponentProps } from 'react';
 
+import { isReminderTurnedOff } from '../domains/todo-reminder.model';
 import type { TodoUpdateScope } from '../domains/todo-repeat.model';
 import { findScheduledTime } from '../domains/todo-schedule.model';
 import { TodoPolicy } from '../domains/todo.model';
@@ -71,7 +72,7 @@ TodoTimeBottomSheet.TimeForm = function TimeForm({
         onCancel={onClose}
         isConfirmDisabled={updateSchedule.isPending}
         onChange={async ({ scheduledTime, isAllDay, reminderMinutes }) => {
-          const remindersChanged = !isEqual(todo.reminderMinutes ?? null, reminderMinutes ?? null);
+          const remindersChanged = !isEqual(todo.reminderMinutes, reminderMinutes);
           const timeChanged = TodoPolicy.hasTimeChanged(
             todo,
             { isAllDay, scheduledTime },
@@ -101,7 +102,7 @@ TodoTimeBottomSheet.TimeForm = function TimeForm({
               {
                 onSuccess: () => {
                   onClose();
-                  if (!isAllDay && reminderMinutes?.length !== 0) {
+                  if (!isAllDay && !isReminderTurnedOff(reminderMinutes)) {
                     onTimeScheduled?.();
                   }
                 },
