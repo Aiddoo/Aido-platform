@@ -1,8 +1,10 @@
 import { TODO_LIMITS, TODO_UPDATE_SCOPES } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toTodoFormValues } from '@src/features/planning/todo/apis/todo.mapper';
+import { TodoComposerSheet } from '@src/features/planning/todo/components/todo-composer-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { TodoScopeSelect } from '@src/features/planning/todo/components/todo-scope-select';
+import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
 import type { TodoUpdateScope } from '@src/features/planning/todo/domains/todo-repeat.model';
 import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/todo-series.error';
 import { type Todo, TodoPolicy } from '@src/features/planning/todo/domains/todo.model';
@@ -14,22 +16,8 @@ import type { DateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
-import { useTranslation } from '@src/shared/i18n';
-import {
-  BottomSheet,
-  Input,
-  HStack,
-  KeyboardBottomSheet,
-  QueryErrorFallback,
-  QueryErrorBoundary,
-  type QueryErrorFallbackProps,
-  useOpenSheet,
-  useSheetRoute,
-  VStack,
-} from '@src/shared/ui';
+import { useOpenSheet, useSheetRoute } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
-import { Separator } from 'heroui-native';
-import { Suspense } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 import { match } from 'ts-pattern';
 
@@ -41,6 +29,7 @@ import {
   TODO_COMPOSER_CHIP_FIELDS,
   TodoComposerChips,
 } from './todo-composer-chips';
+import { TodoFormSheetBoundary } from './todo-form-sheet-boundary';
 
 type EditScopeChoice =
   | { kind: 'unscoped' }
@@ -50,14 +39,11 @@ type EditScopeChoice =
 // 회차 규칙을 바꾸면 서버가 이후 할 일까지로만 받는다(TODO_0845)
 const FOLLOWING_ONLY_SCOPES = ['THIS_AND_FOLLOWING'] as const satisfies readonly TodoUpdateScope[];
 
-/** 키보드 시트가 폼 기본값을 할 일로 정하므로, 할 일을 읽는 동안에는 시트를 띄우지 않는다. */
 export function TodoEditBottomSheet() {
   return (
-    <QueryErrorBoundary fallback={TodoEditBottomSheet.Error}>
-      <Suspense fallback={null}>
-        <TodoEditBottomSheet.Form />
-      </Suspense>
-    </QueryErrorBoundary>
+    <TodoFormSheetBoundary>
+      <TodoEditBottomSheet.Form />
+    </TodoFormSheetBoundary>
   );
 }
 
@@ -79,20 +65,6 @@ TodoEditBottomSheet.Form = function Form() {
   );
 };
 
-TodoEditBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
-  const sheet = useSheetRoute('/feed');
-
-  return (
-    <BottomSheet isOpen={sheet.isOpen} onOpenChange={sheet.onOpenChange}>
-      <QueryErrorFallback
-        reset={reset}
-        illustrationSize="block"
-        onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
-      />
-    </BottomSheet>
-  );
-};
-
 interface TodoEditFormProps {
   todo: Todo;
   isOpen: boolean;
@@ -101,7 +73,6 @@ interface TodoEditFormProps {
 }
 
 function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps) {
-  const { t } = useTranslation('todo');
   const { timezone } = useDateFormatContext();
   const openSheet = useOpenSheet();
   const reportUnexpectedError = useReportUnexpectedError('todo');
@@ -202,27 +173,11 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
   };
 
   return (
-    <KeyboardBottomSheet isOpen={isOpen} onOpenChange={onOpenChange}>
-      <VStack gap={12} testID="todo-add-sheet">
-        <Controller
-          control={form.control}
-          name="title"
-          render={({ field, formState: { isSubmitting, isValid } }) => (
-            <Input
-              ref={field.ref}
-              autoFocus
-              placeholder={t('add.placeholder')}
-              value={field.value}
-              onChange={field.onChange}
-              maxLength={TODO_LIMITS.TITLE_MAX_LENGTH}
-              size="medium"
-              renderErrorMessage={false}
-              returnKeyType="done"
-              onSubmitEditing={() => handleTitleSubmit(isSubmitting, isValid)}
-            />
-          )}
-        />
-
+    <TodoComposerSheet
+      testID="todo-add-sheet"
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      footer={
         <Watch
           control={form.control}
           name={TODO_COMPOSER_CHIP_FIELDS}
@@ -253,25 +208,36 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
               onPickerCloseStart={focusTitle}
               isSeriesOccurrence={TodoPolicy.isRecurringTodo(todo)}
               canChangeRepeat={canChangeRepeat}
-            />
+            >
+              <FormState
+                control={form.control}
+                render={({ isValid, isSubmitting }) => (
+                  <TodoComposerSubmitButton
+                    isDisabled={!isValid || isSubmitting}
+                    isSubmitting={isSubmitting}
+                    onPress={() => handleSavePress()}
+                  />
+                )}
+              />
+            </TodoComposerChips>
           )}
         />
-
-        <Separator thickness={1} className="bg-gray-2" />
-
-        <HStack gap={8} align="center" justify="end">
-          <FormState
-            control={form.control}
-            render={({ isValid, isSubmitting }) => (
-              <TodoComposerSubmitButton
-                isDisabled={!isValid || isSubmitting}
-                isSubmitting={isSubmitting}
-                onPress={() => handleSavePress()}
-              />
-            )}
+      }
+    >
+      <Controller
+        control={form.control}
+        name="title"
+        render={({ field, formState: { isSubmitting, isValid } }) => (
+          <TodoTitleInput
+            ref={field.ref}
+            autoFocus
+            value={field.value}
+            onChange={field.onChange}
+            maxLength={TODO_LIMITS.TITLE_MAX_LENGTH}
+            onSubmitEditing={() => handleTitleSubmit(isSubmitting, isValid)}
           />
-        </HStack>
-      </VStack>
-    </KeyboardBottomSheet>
+        )}
+      />
+    </TodoComposerSheet>
   );
 }

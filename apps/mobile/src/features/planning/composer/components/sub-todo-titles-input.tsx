@@ -15,13 +15,17 @@ import {
   TextArea,
   VStack,
 } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { dropRightWhile, isEqual } from 'es-toolkit';
-import { type Ref, useEffect, useImperativeHandle, useRef } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { TextInputInstance } from 'react-native';
 
 const LINE_BREAK = /\r?\n/u;
-const ROW_ICON_SIZE = 16;
-const REMOVE_HIT_SLOP = 8;
+const ROW_ICON_SIZE = 18;
+const REMOVE_ICON_SIZE = 16;
+/** `text-b3`의 줄 높이 */
+const TITLE_LINE_HEIGHT = 20;
+const REMOVE_HIT_SLOP = 12;
 
 export interface SubTodoTitlesInputHandle {
   /** 새 하위 할 일을 쓰는 마지막 칸에 커서를 둔다 */
@@ -124,7 +128,7 @@ export function SubTodoTitlesInput({
   };
 
   return (
-    <VStack gap={4} testID="todo-add-sub-todos">
+    <VStack testID="todo-add-sub-todos">
       {rows.map((title, index) => {
         const isNewRow = index === value.length;
 
@@ -187,49 +191,67 @@ SubTodoTitlesInput.Item = function Item({
 }: SubTodoTitlesInputItemProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
+  const [isFocused, setIsFocused] = useState(false);
   const iconSize = fontScaledSize(ROW_ICON_SIZE);
+  const canRemove = !isNewRow && isFocused;
 
   return (
-    <HStack gap={8} align="center" className="min-h-9">
-      {isNewRow ? (
-        <PlusIcon width={iconSize} height={iconSize} colorClassName="text-gray-5" />
-      ) : (
-        <Box
-          className="rounded-full border border-gray-4"
-          style={{ width: iconSize, height: iconSize }}
-        />
-      )}
-      <TextArea
-        ref={ref}
-        variant="bare"
-        shouldGrowWithContent
-        shouldPreserveErrorSpace={false}
-        textSize="b3"
-        placeholder={isNewRow ? t('subTodo.addItem') : undefined}
-        accessibilityLabel={isNewRow ? t('subTodo.addItem') : t('subTodo.inputLabel', { position })}
-        value={title}
-        onChange={onChange}
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={onSubmit}
-        onKeyPress={({ nativeEvent }) => {
-          // 글자가 남아 있을 때의 지우기는 칸이 처리한다. 이미 빈 칸에서 누른 지우기만 앞 칸으로 간다
-          if (nativeEvent.key === 'Backspace' && title === '') {
-            onEmptyBackspace();
+    // 긴 제목이 여러 줄이 돼도 상자는 피드처럼 첫 줄에 맞춘다
+    <HStack gap={10} align="start" className="min-h-9.5 py-2">
+      <Box className="justify-center" style={{ height: fontScaledSize(TITLE_LINE_HEIGHT) }}>
+        {isNewRow ? (
+          <PlusIcon width={iconSize} height={iconSize} colorClassName="text-gray-6" />
+        ) : (
+          <Box
+            className="rounded-md border-[1.5px] border-gray-4"
+            style={{ width: iconSize, height: iconSize }}
+          />
+        )}
+      </Box>
+      <Box flex={1}>
+        <TextArea
+          ref={ref}
+          variant="row"
+          shouldPreserveErrorSpace={false}
+          textSize="b3"
+          placeholder={isNewRow ? t('subTodo.addItem') : undefined}
+          accessibilityLabel={
+            isNewRow ? t('subTodo.addItem') : t('subTodo.inputLabel', { position })
           }
-        }}
-        testID={`todo-add-sub-todo-input-${position}`}
-      />
-      {!isNewRow && (
-        <IconButton
-          icon={<CloseIcon width={iconSize} height={iconSize} colorClassName="text-gray-5" />}
-          accessibilityLabel={t('subTodo.remove', { position })}
-          hitSlop={REMOVE_HIT_SLOP}
-          className="min-h-7 min-w-7"
-          onPress={onRemove}
-          testID={`todo-add-sub-todo-remove-${position}`}
+          value={title}
+          onChange={onChange}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={onSubmit}
+          onKeyPress={({ nativeEvent }) => {
+            // 글자가 남아 있을 때의 지우기는 칸이 처리한다. 이미 빈 칸에서 누른 지우기만 앞 칸으로 간다
+            if (nativeEvent.key === 'Backspace' && title === '') {
+              onEmptyBackspace();
+            }
+          }}
+          testID={`todo-add-sub-todo-input-${position}`}
         />
-      )}
+      </Box>
+      {/* 쓰는 줄에서만 보인다. 자리는 늘 잡아 두어 줄을 옮겨도 글이 다시 접히지 않는다 */}
+      <IconButton
+        icon={
+          <CloseIcon
+            width={fontScaledSize(REMOVE_ICON_SIZE)}
+            height={fontScaledSize(REMOVE_ICON_SIZE)}
+            colorClassName="text-gray-6"
+          />
+        }
+        accessibilityLabel={t('subTodo.remove', { position })}
+        accessibilityElementsHidden={!canRemove}
+        importantForAccessibility={canRemove ? 'auto' : 'no-hide-descendants'}
+        pointerEvents={canRemove ? 'auto' : 'none'}
+        hitSlop={REMOVE_HIT_SLOP}
+        className={cn('size-5 min-h-0 min-w-0', !canRemove && 'opacity-0')}
+        onPress={onRemove}
+        testID={`todo-add-sub-todo-remove-${position}`}
+      />
     </HStack>
   );
 };

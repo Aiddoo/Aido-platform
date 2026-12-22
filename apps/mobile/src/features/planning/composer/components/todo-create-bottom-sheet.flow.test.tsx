@@ -308,10 +308,9 @@ describe('TodoCreateBottomSheet 빠른 말하기', () => {
       expect(findPosts(httpClient, 'v1/action-plans/apply')).toHaveLength(0);
     });
 
-    it('찾은 할 일이 없어 직접 입력으로 돌아오면 적어 둔 제목에 들은 글자를 잇고 고른 날짜는 그대로다', async () => {
+    it('찾은 할 일이 없어 직접 입력으로 돌아오면 들은 글자가 제목에 남고 고른 날짜는 그대로다', async () => {
       // Given
       const { httpClient, speechRecognizer } = await renderCreateSheet();
-      await fireEvent.changeText(screen.getByPlaceholderText(PLACEHOLDER), '장보기');
       httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([], false)));
       await speak(speechRecognizer, '우유 사기');
 
@@ -319,17 +318,15 @@ describe('TodoCreateBottomSheet 빠른 말하기', () => {
       await fireEvent.press(await screen.findByTestId('quick-voice-type-instead'));
 
       // Then
-      expect(await screen.findByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue(
-        '장보기 우유 사기',
-      );
+      expect(await screen.findByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('우유 사기');
       httpClient.post.mockResolvedValueOnce(
-        ok({ message: 'ok', todo: createTodoDto({ id: 9, title: '장보기 우유 사기' }) }),
+        ok({ message: 'ok', todo: createTodoDto({ id: 9, title: '우유 사기' }) }),
       );
       await fireEvent.press(screen.getByTestId('todo-add-submit'));
       await waitFor(() => expect(findPosts(httpClient, 'v1/todos')).toHaveLength(1));
       expect(findPosts(httpClient, 'v1/todos')[0]?.[1]).toEqual(
         expect.objectContaining({
-          title: '장보기 우유 사기',
+          title: '우유 사기',
           startDate: '2026-10-27',
           categoryId: 1,
         }),

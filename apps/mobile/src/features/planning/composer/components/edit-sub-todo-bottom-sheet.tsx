@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { TodoComposerSheet } from '@src/features/planning/todo/components/todo-composer-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { type SubTodo, SubTodoPolicy } from '@src/features/planning/todo/domains/sub-todo.model';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
@@ -13,43 +14,52 @@ import { SERVER_VALUES_RESET_OPTIONS } from '@src/shared/constants/server-values
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, HStack, IconButton, TrashIcon, VStack } from '@src/shared/ui';
+import { Box, HStack, IconButton, TrashIcon, useSheetRoute } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
-import { Separator } from 'heroui-native';
-import { type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
-import { SubTodoBottomSheet, SubTodoDictation, SubTodoTitleInput } from './sub-todo-bottom-sheet';
+import { SubTodoDictation } from './sub-todo-dictation';
+import { SubTodoTitleInput } from './sub-todo-title-input';
+import { TodoFormSheetBoundary } from './todo-form-sheet-boundary';
 
-type EditSubTodoBottomSheetProps = Omit<ComponentProps<typeof SubTodoBottomSheet>, 'children'>;
-
-export function EditSubTodoBottomSheet(props: EditSubTodoBottomSheetProps) {
+export function EditSubTodoBottomSheet() {
   return (
-    <SubTodoBottomSheet {...props}>
-      {(close) => <EditSubTodoBottomSheet.Form onClose={close} />}
-    </SubTodoBottomSheet>
+    <TodoFormSheetBoundary>
+      <EditSubTodoBottomSheet.Form />
+    </TodoFormSheetBoundary>
   );
 }
 
-EditSubTodoBottomSheet.Form = function Form({ onClose }: { onClose: () => void }) {
-  const target = useSuspenseSheetSubTodo({ onMissing: onClose });
+EditSubTodoBottomSheet.Form = function Form() {
+  const sheet = useSheetRoute('/feed');
+  const target = useSuspenseSheetSubTodo({ onMissing: () => sheet.exit() });
 
   if (target == null) {
     return null;
   }
-  const { todo, subTodo } = target;
 
-  return <EditSubTodoForm todo={todo} subTodo={subTodo} onClose={onClose} />;
+  return (
+    <EditSubTodoForm
+      {...target}
+      isOpen={sheet.isOpen}
+      onOpenChange={sheet.onOpenChange}
+      onClose={() => sheet.close()}
+    />
+  );
 };
 
-interface EditSubTodoFormProps {
+interface EditSubTodoFormProps extends Pick<
+  ComponentProps<typeof TodoComposerSheet>,
+  'isOpen' | 'onOpenChange'
+> {
   todo: Todo;
   subTodo: SubTodo;
   onClose: () => void;
 }
 
-function EditSubTodoForm({ todo, subTodo, onClose }: EditSubTodoFormProps) {
+function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditSubTodoFormProps) {
   const { t } = useTranslation('todo');
   const [date] = useTodoSheetDateKey();
   const fontScaledSize = useFontScaledSize();
@@ -111,7 +121,56 @@ function EditSubTodoForm({ todo, subTodo, onClose }: EditSubTodoFormProps) {
   };
 
   return (
-    <VStack gap={12}>
+    <TodoComposerSheet
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      footer={
+        <HStack gap={8} align="center">
+          <IconButton
+            testID="sub-todo-delete"
+            accessibilityLabel={t('actions.delete')}
+            icon={
+              <TrashIcon
+                width={fontScaledSize(18)}
+                height={fontScaledSize(18)}
+                colorClassName="text-error"
+              />
+            }
+            hitSlop={4}
+            className="size-9 min-h-0 min-w-0 rounded-full bg-error/10"
+            isDisabled={isBusy}
+            onPress={handleDelete}
+          />
+
+          <Box className="flex-1" />
+
+          <Watch
+            control={form.control}
+            name="title"
+            render={(title) => (
+              <SubTodoDictation
+                value={title}
+                // 적은 글자처럼 고친 칸으로 두고 바로 검사해 다시 받은 값이 덮지 않고 전송·완료 키가 따른다
+                onChange={(text) =>
+                  form.setValue('title', text, { shouldDirty: true, shouldValidate: true })
+                }
+              />
+            )}
+          />
+          <FormState
+            control={form.control}
+            render={({ isValid }) => (
+              <TodoComposerSubmitButton
+                testID="sub-todo-submit"
+                isDisabled={!isValid || isBusy}
+                isSubmitting={updateSubTodo.isPending}
+                onPress={() => handleSavePress()}
+              />
+            )}
+          />
+        </HStack>
+      }
+    >
       <Controller
         control={form.control}
         name="title"
@@ -123,53 +182,6 @@ function EditSubTodoForm({ todo, subTodo, onClose }: EditSubTodoFormProps) {
           />
         )}
       />
-
-      <Separator thickness={1} className="bg-gray-2" />
-
-      <HStack gap={8} align="center">
-        <IconButton
-          testID="sub-todo-delete"
-          accessibilityLabel={t('actions.delete')}
-          icon={
-            <TrashIcon
-              width={fontScaledSize(18)}
-              height={fontScaledSize(18)}
-              colorClassName="text-error"
-            />
-          }
-          hitSlop={4}
-          className="size-9 min-h-0 min-w-0 rounded-full bg-error/10"
-          isDisabled={isBusy}
-          onPress={handleDelete}
-        />
-
-        <Box className="flex-1" />
-
-        <Watch
-          control={form.control}
-          name="title"
-          render={(title) => (
-            <SubTodoDictation
-              value={title}
-              // 적은 글자처럼 고친 칸으로 두고 바로 검사해 다시 받은 값이 덮지 않고 전송·완료 키가 따른다
-              onChange={(text) =>
-                form.setValue('title', text, { shouldDirty: true, shouldValidate: true })
-              }
-            />
-          )}
-        />
-        <FormState
-          control={form.control}
-          render={({ isValid }) => (
-            <TodoComposerSubmitButton
-              testID="sub-todo-submit"
-              isDisabled={!isValid || isBusy}
-              isSubmitting={updateSubTodo.isPending}
-              onPress={() => handleSavePress()}
-            />
-          )}
-        />
-      </HStack>
-    </VStack>
+    </TodoComposerSheet>
   );
 }

@@ -46,6 +46,7 @@ import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useFeedDateKey } from '../hooks/use-feed-params';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
+import { useRevealTodoRow } from '../hooks/use-todo-reveal';
 import { useToggleTodoWithReviewMutationOptions } from '../hooks/use-toggle-todo-with-review-mutation-options';
 import {
   useReorderSubTodosMutationOptions,
@@ -145,6 +146,7 @@ TodoList.Item = function Item({
   const router = useRouter();
   const push = useSingleTap(router.push);
   const isHighlighted = useIsTodoHighlighted(todo.id);
+  const rowRef = useRevealTodoRow(isHighlighted);
   const toggleTodo = useMutation(useToggleTodoWithReviewMutationOptions());
   const toggleSubTodo = useMutation(useToggleSubTodoMutationOptions());
   const reorderSubTodos = useMutation(useReorderSubTodosMutationOptions());
@@ -201,6 +203,7 @@ TodoList.Item = function Item({
 
   return (
     <TodoRow
+      ref={rowRef}
       accessibilityActions={
         isOptimistic
           ? undefined

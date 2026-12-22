@@ -973,11 +973,11 @@ describe('MemoDetailRoute', () => {
       );
       await waitForCategories(httpClient);
       await pressMenu('할 일로 바꾸기');
-      const sheet = await screen.findByTestId('memo-convert-sheet');
+      await screen.findByTestId('memo-convert-sheet');
 
       // When
       await act(async () => {
-        await fireEvent.press(within(sheet).getByLabelText('저장하기'));
+        await fireEvent.press(screen.getByLabelText('저장하기'));
       });
 
       // Then
@@ -996,19 +996,19 @@ describe('MemoDetailRoute', () => {
         await waitForCategories(rendered.httpClient);
         await pressMenu('할 일로 바꾸기');
         const sheet = await screen.findByTestId('memo-convert-sheet');
-        await within(sheet).findByText('기본');
+        await screen.findByText('기본');
 
         return { ...rendered, sheet };
       }
 
       it('메모 글을 제목으로 오늘의 종일 할 일을 보내고 시트를 닫은 뒤 피드로 간다', async () => {
         // Given
-        const { httpClient, analytics, sheet } = await openConvertSheet();
+        const { httpClient, analytics } = await openConvertSheet();
         const today = readLocalDateState().currentLocalDateKey;
 
         // When
         await act(async () => {
-          await fireEvent.press(within(sheet).getByLabelText('저장하기'));
+          await fireEvent.press(screen.getByLabelText('저장하기'));
         });
 
         // Then
@@ -1033,17 +1033,17 @@ describe('MemoDetailRoute', () => {
 
       it('날짜·카테고리를 칩으로 고르면 그 값으로 보낸다', async () => {
         // Given
-        const { httpClient, sheet } = await openConvertSheet();
+        const { httpClient } = await openConvertSheet();
         const tomorrow = addDaysToDateKey(readLocalDateState().currentLocalDateKey, 1);
 
         // When
-        await userEvent.press(within(sheet).getByRole('button', { name: '오늘' }));
+        await userEvent.press(screen.getByRole('button', { name: '오늘' }));
         await userEvent.press(await screen.findByText('내일'));
-        await userEvent.press(within(sheet).getByRole('button', { name: '기본' }));
+        await userEvent.press(screen.getByRole('button', { name: '기본' }));
         await fireEvent.press(await screen.findByTestId('category-select-option-2'));
         await fireEvent.press(screen.getByTestId('category-select-submit'));
         await act(async () => {
-          await fireEvent.press(within(sheet).getByLabelText('저장하기'));
+          await fireEvent.press(screen.getByLabelText('저장하기'));
         });
 
         // Then
@@ -1060,11 +1060,11 @@ describe('MemoDetailRoute', () => {
         // When
         await fireEvent.changeText(within(sheet).getByDisplayValue('처음 메모'), '   ');
         await act(async () => {
-          await fireEvent.press(within(sheet).getByLabelText('저장하기'));
+          await fireEvent.press(screen.getByLabelText('저장하기'));
         });
 
         // Then
-        expect(within(sheet).getByLabelText('저장하기')).toBeDisabled();
+        expect(screen.getByLabelText('저장하기')).toBeDisabled();
         expect(httpClient.post).not.toHaveBeenCalled();
       });
 

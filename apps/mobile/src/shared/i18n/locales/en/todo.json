@@ -71,7 +71,7 @@
     "viewAdded": "View",
     "draftKept": "Closed your unfinished to-do",
     "resumeDraft": "Keep writing",
-    "todoToggleFailed": "Couldn't update the to-do",
+    "todoToggleFailed": "Couldn't change the completion status",
     "todoCategoryChangeFailed": "Couldn't change the category",
     "reorderFailed": "Couldn't change the order",
     "scheduleUpdateFailed": "Couldn't change the date and time",
@@ -167,7 +167,6 @@
     "placeholder": "What do you want to get done?",
     "submit": "Select",
     "save": "Save",
-    "moreOptions": "Time, repeat, priority, subtasks",
     "subTodos": "Subtasks"
   },
   "paste": {

@@ -26,23 +26,35 @@ export type TodoMoreChange =
   | { type: 'priority'; priority: TodoPriority }
   | { type: 'subTodos' };
 
-type TodoMoreOption = Exclude<TodoMoreChange['type'], 'subTodos'>;
+export type TodoMoreOption = TodoMoreChange['type'];
+
+export const TODO_MORE_OPTION_ROWS = {
+  time: { labelKey: 'actions.changeTime', Icon: ClockDuoIcon, testID: 'todo-more-time' },
+  repeat: { labelKey: 'chip.repeat', Icon: RepeatDuoIcon, testID: 'todo-more-repeat' },
+  priority: { labelKey: 'priority.title', Icon: FlagDuoIcon, testID: 'todo-more-priority' },
+  subTodos: { labelKey: 'add.subTodos', Icon: ChecklistDuoIcon, testID: 'todo-more-sub-todos' },
+} as const satisfies Record<TodoMoreOption, unknown>;
+
+type PickedOption = Exclude<TodoMoreOption, 'subTodos'>;
 
 interface TodoMoreOptionsProps {
+  options: readonly TodoMoreOption[];
   value: TodoSchedule & Pick<TodoComposerFormValues, 'priority' | 'reminderMinutes'>;
   onChange: (change: TodoMoreChange) => void;
 }
 
 /** 칩 줄에서 뺀 덜 쓰는 값. 고른 줄의 고르기 화면을 같은 시트에서 이어 보여 시트를 닫고 다시 열지 않는다 */
-export function TodoMoreOptions({ value, onChange }: TodoMoreOptionsProps) {
-  const [option, setOption] = useState<TodoMoreOption | null>(null);
-  const showOptions = () => setOption(null);
+export function TodoMoreOptions({ options, value, onChange }: TodoMoreOptionsProps) {
+  const [picked, setPicked] = useState<PickedOption | null>(null);
+  const showOptions = () => setPicked(null);
 
-  return match(option)
+  return match(picked)
     .with(null, () => (
       <TodoMoreOptions.Menu
-        onOptionSelect={setOption}
-        onSubTodosPress={() => onChange({ type: 'subTodos' })}
+        options={options}
+        onOptionSelect={(option) =>
+          option === 'subTodos' ? onChange({ type: 'subTodos' }) : setPicked(option)
+        }
       />
     ))
     .with('time', () => (
@@ -75,14 +87,11 @@ export function TodoMoreOptions({ value, onChange }: TodoMoreOptionsProps) {
 }
 
 interface TodoMoreOptionsMenuProps {
+  options: readonly TodoMoreOption[];
   onOptionSelect: (option: TodoMoreOption) => void;
-  onSubTodosPress: () => void;
 }
 
-TodoMoreOptions.Menu = function Menu({
-  onOptionSelect,
-  onSubTodosPress,
-}: TodoMoreOptionsMenuProps) {
+TodoMoreOptions.Menu = function Menu({ options, onOptionSelect }: TodoMoreOptionsMenuProps) {
   const { t } = useTranslation('todo');
 
   return (
@@ -95,33 +104,21 @@ TodoMoreOptions.Menu = function Menu({
       }
     >
       <VStack gap={8}>
-        <TodoActionRow
-          Icon={ClockDuoIcon}
-          label={t('actions.changeTime')}
-          hasArrow
-          onPress={() => onOptionSelect('time')}
-          testID="todo-more-time"
-        />
-        <TodoActionRow
-          Icon={RepeatDuoIcon}
-          label={t('chip.repeat')}
-          hasArrow
-          onPress={() => onOptionSelect('repeat')}
-          testID="todo-more-repeat"
-        />
-        <TodoActionRow
-          Icon={FlagDuoIcon}
-          label={t('priority.title')}
-          hasArrow
-          onPress={() => onOptionSelect('priority')}
-          testID="todo-more-priority"
-        />
-        <TodoActionRow
-          Icon={ChecklistDuoIcon}
-          label={t('add.subTodos')}
-          onPress={onSubTodosPress}
-          testID="todo-more-sub-todos"
-        />
+        {options.map((option) => {
+          const { labelKey, Icon, testID } = TODO_MORE_OPTION_ROWS[option];
+
+          return (
+            <TodoActionRow
+              key={option}
+              Icon={Icon}
+              label={t(labelKey)}
+              // 하위 할 일은 다음 고르기 없이 작성 창으로 돌아간다
+              hasArrow={option !== 'subTodos'}
+              onPress={() => onOptionSelect(option)}
+              testID={testID}
+            />
+          );
+        })}
       </VStack>
     </SheetHeaderLayout>
   );

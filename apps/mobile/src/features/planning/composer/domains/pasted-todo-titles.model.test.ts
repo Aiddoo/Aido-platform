@@ -1,10 +1,6 @@
 import { range } from 'es-toolkit';
 
-import {
-  createSingleLineTitle,
-  createTitleWithoutListMarker,
-  findPastedTodoTitles,
-} from './pasted-todo-titles.model';
+import { createTitleWithoutListMarker, findPastedTodoTitles } from './pasted-todo-titles.model';
 
 function createLines(count: number): string {
   return range(1, count + 1)
@@ -51,24 +47,6 @@ describe('createTitleWithoutListMarker', () => {
 
     // Then
     expect(result).toBe(line);
-  });
-});
-
-describe('createSingleLineTitle', () => {
-  it('줄바꿈이 없으면 쓰는 중인 앞뒤 빈칸까지 그대로 둔다', () => {
-    // When
-    const title = createSingleLineTitle(' 우유 사기 ');
-
-    // Then
-    expect(title).toBe(' 우유 사기 ');
-  });
-
-  it('여러 줄은 글자를 버리지 않고 빈칸 하나로 잇는다', () => {
-    // When
-    const title = createSingleLineTitle('- 우유\r\n\n  - 계란\n');
-
-    // Then
-    expect(title).toBe('- 우유 - 계란');
   });
 });
 

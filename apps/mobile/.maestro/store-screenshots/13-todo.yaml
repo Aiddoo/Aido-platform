@@ -38,16 +38,6 @@ onFlowStart:
       ROUTE: todo/new?date=${MAESTRO_SHOT_TODAY}
 - takeScreenshot: 15_할일_추가_시트
 - runFlow:
-    when:
-      visible:
-        id: todo-ai-feature-tooltip
-    commands:
-      - tapOn:
-          id: todo-ai-feature-tooltip
-      - waitForAnimationToEnd:
-          timeout: 3000
-      - takeScreenshot: 16_AI_음성_입력_안내
-- runFlow:
     file: subflows/open.yaml
     env:
       ROUTE: todo/${MAESTRO_SHOT_RECURRING_TODO_ID}/edit?date=${MAESTRO_SHOT_RECURRING_DATE}

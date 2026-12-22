@@ -43,6 +43,7 @@ import { useMutation } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { noop } from 'es-toolkit';
 import { router } from 'expo-router';
+import { type MeasureLayoutOnSuccessCallback, ScrollView, View } from 'react-native';
 
 import FeedScreen from '../../../../../app/(app)/(tabs)/(todos)/feed/index';
 import { settleTodoBatchWrite } from '../queries/todo-cache';
@@ -510,6 +511,60 @@ describe('FeedScreen', () => {
         pathname: '/todo/[todoId]/sub-todos/[subTodoId]/actions',
         params: { todoId: 1, subTodoId: 5, date: TODAY },
       });
+    });
+  });
+
+  describe('방금 만든 할 일', () => {
+    setupViewMeasurePerTest();
+
+    afterEach(() => {
+      jest.mocked(ScrollView.prototype.getInnerViewRef).mockReset();
+      jest.mocked(ScrollView.prototype.scrollTo).mockReset();
+      jest.mocked(View.prototype.measureLayout).mockReset();
+    });
+
+    async function highlightMeeting(rowTop: number) {
+      // RN 테스트 대역은 View와 ScrollView가 같은 measureInWindow를 나눠 써 부른 쪽을 보고 자리를 돌려준다
+      jest.spyOn(View.prototype, 'measureInWindow').mockImplementation(function measureInWindow(
+        this: unknown,
+        callback,
+      ) {
+        if (typeof callback !== 'function') {
+          return;
+        }
+        if (this instanceof ScrollView) {
+          callback(0, 100, PHONE_WIDTH, 600);
+        } else {
+          callback(16, rowTop, 358, 44);
+        }
+      });
+      jest.mocked(ScrollView.prototype.getInnerViewRef).mockReturnValue(View.prototype);
+      jest
+        .mocked(View.prototype.measureLayout)
+        .mockImplementation((_content: unknown, onSuccess: MeasureLayoutOnSuccessCallback) => {
+          onSuccess(16, 1_200, 358, 44);
+        });
+      const { di } = await renderFeed();
+      await screen.findByText('회의');
+      await act(() => di.todoHighlightStore.highlight(MEETING.id));
+
+      return jest.mocked(ScrollView.prototype.scrollTo);
+    }
+
+    it('화면 밖에 생기면 그 줄이 화면 위쪽 3분의 1에 오게 스크롤한다', async () => {
+      // When
+      const scrollTo = await highlightMeeting(900);
+
+      // Then
+      expect(scrollTo).toHaveBeenCalledWith({ y: 1_000 });
+    });
+
+    it('이미 보이는 자리에 생기면 보던 자리를 그대로 둔다', async () => {
+      // When
+      const scrollTo = await highlightMeeting(300);
+
+      // Then
+      expect(scrollTo).not.toHaveBeenCalled();
     });
   });
 

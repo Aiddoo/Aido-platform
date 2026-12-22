@@ -31,6 +31,7 @@ import {
 } from '@src/features/planning/todo/hooks/use-feed-params';
 import { useFeedTodoDetailHandoff } from '@src/features/planning/todo/hooks/use-feed-todo-detail-handoff';
 import { useStableFeedForeground } from '@src/features/planning/todo/hooks/use-stable-feed-foreground';
+import { TodoRevealProvider } from '@src/features/planning/todo/hooks/use-todo-reveal';
 import {
   refreshFeedTodos,
   refreshFriendTodos,
@@ -71,7 +72,16 @@ import {
 import { useInfiniteQuery, usePrefetchQuery, useQueryClient } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { Stack, useRouter } from 'expo-router';
-import { type ComponentProps, Fragment, Suspense, useEffect, useState } from 'react';
+import {
+  type ComponentProps,
+  type ComponentRef,
+  Fragment,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import type { ScrollView } from 'react-native';
 import { ScrollViewContainer } from 'react-native-reorderable-list';
 import { match, P } from 'ts-pattern';
 
@@ -194,6 +204,11 @@ interface MyFeedProps extends Pick<
 function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }: MyFeedProps) {
   const [selectedDateKey] = useFeedDateKey();
 
+  // 라이브러리가 ref를 컴포넌트 타입으로 적어 두었지만 실제로 오는 값은 ScrollView 노드다
+  const scrollRef = useRef<
+    ComponentRef<typeof ScrollViewContainer> & ComponentRef<typeof ScrollView>
+  >(null);
+
   const queryClient = useQueryClient();
   const isReminderOff = useIsPushReminderOff();
 
@@ -211,6 +226,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
 
   return (
     <ScrollViewContainer
+      ref={scrollRef}
       contentInsetAdjustmentBehavior="automatic"
       style={{ flex: 1 }}
       onScrollBeginDrag={(event) => {
@@ -234,7 +250,9 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
         <Box className="px-4">
           <QueryErrorBoundary resetKeys={[selectedDateKey]} fallback={TodoList.Error}>
             <Suspense fallback={<TodoList.Loading />}>
-              <TodoList key={selectedDateKey} isReminderOff={isReminderOff} />
+              <TodoRevealProvider scrollRef={scrollRef}>
+                <TodoList key={selectedDateKey} isReminderOff={isReminderOff} />
+              </TodoRevealProvider>
             </Suspense>
           </QueryErrorBoundary>
         </Box>

@@ -1,9 +1,10 @@
 import type { ReactNode, Ref } from 'react';
 import type { TextInputInstance, TextInputProps } from 'react-native';
 
+import type { TextRange } from '../text-highlighter/text-highlighter.geometry';
 import type { TextSize } from '../text/text.types';
 
-export type TextAreaVariant = 'filled' | 'line' | 'plain' | 'bare';
+export type TextAreaVariant = 'filled' | 'line' | 'plain' | 'bare' | 'title' | 'row';
 
 export interface TextAreaProps extends Omit<
   TextInputProps,
@@ -21,6 +22,8 @@ export interface TextAreaProps extends Omit<
   counter?: ReactNode;
   shouldPreserveErrorSpace?: boolean;
   textSize?: TextSize;
+  /** 형광펜처럼 바탕을 칠할 글의 자리. 앞에서부터 겹치지 않게 준다. 여백이 없는 `title`에서 쓴다 */
+  highlights?: readonly TextRange[];
   shouldGrowWithContent?: boolean;
   className?: string;
 }

@@ -21,12 +21,20 @@ interface ActionButtonProps extends Omit<ComponentProps<typeof PressableFeedback
   icon: ReactNode;
   label: string;
   isActive?: boolean;
+  /** `outline`은 여럿 중 하나를 고르는 칩, `filled`는 이미 정한 값을 보이는 회색 칩이다 */
+  variant?: 'outline' | 'filled';
+  labelClassName?: string;
+  /** 아이콘만 보인다. 이름은 스크린 리더가 읽는다 */
+  isIconOnly?: boolean;
 }
 
 export function ActionButton({
   icon,
   label,
   isActive = false,
+  variant = 'outline',
+  labelClassName,
+  isIconOnly = false,
   hitSlop = HIT_SLOP,
   className,
   ...props
@@ -38,15 +46,26 @@ export function ActionButton({
       hitSlop={hitSlop}
       className={cn(
         'min-h-8 flex-row items-center gap-1.5 rounded-full border px-3 py-1',
-        isActive ? 'border-main/30 bg-main/10' : 'border-gray-3',
+        variant === 'outline' && !isActive && 'border-gray-3',
+        variant === 'outline' && isActive && 'border-main/30 bg-main/10',
+        variant === 'filled' && 'border-transparent bg-gray-2 px-2.5',
+        isIconOnly && 'min-w-8 justify-center px-0',
         className,
       )}
       {...props}
     >
       {icon}
-      <Text size="e1" weight="medium" tone={isActive ? 'brand' : 'neutral'} shade={6}>
-        {label}
-      </Text>
+      {!isIconOnly && (
+        <Text
+          size="e1"
+          weight="medium"
+          tone={isActive ? 'brand' : 'neutral'}
+          shade={variant === 'filled' ? 8 : 6}
+          className={labelClassName}
+        >
+          {label}
+        </Text>
+      )}
     </PressableFeedback>
   );
 }

@@ -2,7 +2,6 @@ import type { Href } from 'expo-router';
 import { type ComponentProps, type ReactNode, Suspense } from 'react';
 
 import { BottomSheet } from '../bottom-sheet/bottom-sheet';
-import { KeyboardBottomSheet } from '../bottom-sheet/keyboard-bottom-sheet';
 import type { SheetRouteExit } from '../bottom-sheet/sheet-route';
 import { useSheetRoute } from '../bottom-sheet/use-sheet-route';
 import { QueryErrorBoundary } from '../query-error-boundary/query-error-boundary';
@@ -51,38 +50,6 @@ export function RouteBottomSheet({
         {children}
       </RouteSheetBoundary>
     </BottomSheet>
-  );
-}
-
-interface RouteKeyboardBottomSheetProps
-  extends
-    Omit<
-      ComponentProps<typeof KeyboardBottomSheet>,
-      'children' | 'footer' | 'isOpen' | 'onOpenChange'
-    >,
-    RouteSheetProps {}
-
-/** 입력이 있는 시트 route의 껍데기. 경계와 떠나기는 `RouteBottomSheet`와 같다 */
-export function RouteKeyboardBottomSheet({
-  fallbackHref,
-  loading,
-  children,
-  footer,
-  ...props
-}: RouteKeyboardBottomSheetProps) {
-  const sheet = useSheetRoute(fallbackHref);
-
-  return (
-    <KeyboardBottomSheet
-      {...props}
-      isOpen={sheet.isOpen}
-      onOpenChange={sheet.onOpenChange}
-      footer={footer?.(sheet)}
-    >
-      <RouteSheetBoundary sheet={sheet} loading={loading}>
-        {children}
-      </RouteSheetBoundary>
-    </KeyboardBottomSheet>
   );
 }
 

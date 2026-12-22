@@ -182,10 +182,7 @@ export { QueryErrorBoundary } from './query-error-boundary/query-error-boundary'
 export { QueryErrorFallback } from './query-error-boundary/query-error-fallback';
 export { READABLE_CONTENT_MAX_WIDTH, ReadableContent } from './readable-content/readable-content';
 export { Result } from './result/result';
-export {
-  RouteBottomSheet,
-  RouteKeyboardBottomSheet,
-} from './route-bottom-sheet/route-bottom-sheet';
+export { RouteBottomSheet } from './route-bottom-sheet/route-bottom-sheet';
 export { SafeAreaScrollView } from './safe-area-scroll-view/safe-area-scroll-view';
 export { ScallopedContainer } from './scalloped-container/scalloped-container';
 export { ScreenCenter } from './screen-center/screen-center';
@@ -209,6 +206,7 @@ export {
 export { SurfaceCard } from './surface-card/surface-card';
 export { LineTabTrigger, SegmentTabTrigger } from './tab-trigger/tab-trigger';
 export { TextArea } from './text-area/text-area';
+export { TextHighlighter } from './text-highlighter/text-highlighter';
 export { TextButton } from './text-button/text-button';
 export { Text } from './text/text';
 export { TextSkeleton } from './text/text-skeleton';

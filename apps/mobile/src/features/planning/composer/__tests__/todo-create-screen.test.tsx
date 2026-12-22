@@ -36,7 +36,7 @@ import TodoCreateSheetScreen from '../../../../../app/(app)/todo/new';
 
 const PLACEHOLDER = '무엇을 하고 싶나요?';
 const TODAY = '2026-10-27';
-const MORE_OPTIONS = '시간, 반복, 우선순위, 하위 할 일';
+const MORE_OPTIONS = '더 보기';
 
 interface CreateRouteOptions {
   routeParams?: Record<string, string>;
@@ -105,7 +105,7 @@ async function openPicker(chipLabel: string) {
   await userEvent.press(await screen.findByRole('button', { name: chipLabel }));
 }
 
-/** 칩 줄 끝의 "더 보기"에서 덜 쓰는 값을 고른다 */
+/** 칩 줄 옆의 "더 보기"에서 덜 쓰는 값을 고른다 */
 async function openMoreOption(optionLabel: string) {
   await openPicker(MORE_OPTIONS);
   await press(optionLabel);
@@ -137,18 +137,19 @@ describe('TodoCreateSheetScreen', () => {
     expect(getTrackedEvents(analytics, 'todo_created')).toHaveLength(1);
   });
 
-  it('제목이 비어 있으면 저장 버튼이 꺼지고 요청을 보내지 않는다', async () => {
+  it('제목이 비어 있으면 저장 대신 말하기 버튼이 보이고, 쓰기 시작하면 저장으로 바뀐다', async () => {
     // Given
-    const { httpClient } = await renderCreateRoute();
+    await renderCreateRoute();
     await typeTitle('   ');
+    expect(screen.queryByTestId('todo-add-submit')).toBeNull();
+    expect(screen.getByTestId('todo-quick-voice-button')).toBeEnabled();
 
     // When
-    await save();
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await typeTitle('우유');
 
     // Then
-    expect(screen.getByTestId('todo-add-submit')).toBeDisabled();
-    expect(httpClient.post).not.toHaveBeenCalled();
+    expect(screen.getByTestId('todo-add-submit')).toBeEnabled();
+    expect(screen.queryByTestId('todo-quick-voice-button')).toBeNull();
   });
 
   it('날짜를 내일로 고르고 시간을 정하면 그 날짜와 시각으로 보내고, 시간을 정할 때 알림 권한을 묻는다', async () => {
@@ -175,7 +176,7 @@ describe('TodoCreateSheetScreen', () => {
     expect(pushNotification.requestPermission).toHaveBeenCalledTimes(1);
   });
 
-  it('알림 칩에서 한 건을 지워도 할 일 시각은 유지하고 남은 알림만 전송한다', async () => {
+  it('시간 칩에서 알림 한 건을 지워도 할 일 시각은 유지하고 남은 알림만 전송한다', async () => {
     // Given
     const { httpClient, analytics } = await renderCreateRoute();
     await typeTitle('간식 준비');
@@ -184,10 +185,12 @@ describe('TodoCreateSheetScreen', () => {
     await press('확인');
 
     // When
-    await openPicker('알림 2개');
+    await openPicker('오전 9:00, 알림 2개');
+    await press('미리 알림');
     await userEvent.press(await screen.findByLabelText(/8:00.*알림 삭제$/));
     await press('확인');
-    expect(await screen.findByText('알림 1개')).toBeOnTheScreen();
+    await press('확인');
+    expect(await screen.findByRole('button', { name: '오전 9:00, 알림 1개' })).toBeOnTheScreen();
     await save();
 
     // Then
@@ -246,7 +249,7 @@ describe('TodoCreateSheetScreen', () => {
     await openPicker('기본');
     await fireEvent.press(await screen.findByTestId('category-select-option-2'));
     await fireEvent.press(screen.getByTestId('category-select-submit'));
-    await press('공개');
+    await openPicker('공개');
     await save();
 
     // Then
@@ -301,7 +304,7 @@ describe('TodoCreateSheetScreen', () => {
       // Given
       const { di, httpClient, analytics } = await renderCreateRoute();
       respondWithBatch(httpClient);
-      await press('공개');
+      await openPicker('공개');
 
       // When
       await typeTitle(LIST);
@@ -404,13 +407,17 @@ describe('TodoCreateSheetScreen', () => {
   });
 
   describe('글로 쓴 날짜', () => {
-    it('제목에 쓴 날짜와 시각을 칩에 보이고, 읽은 글을 뺀 제목으로 보낸다', async () => {
+    // 형광펜은 화면 읽기에서 숨긴 장식이다
+    const HIDDEN = { includeHiddenElements: true };
+
+    it('제목에 쓴 날짜와 시각을 형광펜과 칩으로 보이고, 읽은 글을 뺀 제목으로 보낸다', async () => {
       // Given
       const { httpClient, analytics } = await renderCreateRoute();
 
       // When
       await typeTitle('내일 3시 회의');
       expect(await screen.findByRole('button', { name: '내일' })).toBeOnTheScreen();
+      expect(screen.getByTestId('text-highlighter', HIDDEN)).toHaveTextContent('내일 3시 회의');
       await save();
 
       // Then
@@ -426,7 +433,7 @@ describe('TodoCreateSheetScreen', () => {
       ]);
     });
 
-    it('날짜를 칩으로 직접 고르면 고른 날짜로 보내고, 제목의 날짜 글은 그대로 둔다', async () => {
+    it('날짜를 칩으로 직접 고르면 형광펜을 지우고 고른 날짜로 보내며, 제목의 날짜 글은 그대로 둔다', async () => {
       // Given
       const { httpClient } = await renderCreateRoute();
       await typeTitle('내일 회의');
@@ -434,6 +441,7 @@ describe('TodoCreateSheetScreen', () => {
       // When
       await openPicker('내일');
       await press('오늘');
+      expect(screen.queryByTestId('text-highlighter', HIDDEN)).toBeNull();
       await save();
 
       // Then
