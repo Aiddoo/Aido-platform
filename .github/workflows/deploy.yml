@@ -33,6 +33,7 @@ jobs:
     permissions:
       actions: read # CI run·job 조회
       packages: read # GHCR 이미지 pull (서버로 임시 GITHUB_TOKEN 전달 — 런 종료 시 자동 만료)
+      attestations: read # 이미지 출처 증명 조회
 
     steps:
       # 공식 Octokit pagination으로 이미지가 실제 발행된 CI run만 선택한다.
@@ -95,6 +96,21 @@ jobs:
           docker buildx imagetools inspect "ghcr.io/aiddoo/aido-platform-api:$DEPLOY_SHA" >/dev/null
           docker buildx imagetools inspect "ghcr.io/aiddoo/aido-platform-migrate:$DEPLOY_SHA" >/dev/null
 
+      # 태그는 다시 쓸 수 있어 SHA 태그만으로는 누가 만든 이미지인지 모른다. main의 ci.yml이 이 커밋으로 빌드한 이미지만 통과시킨다.
+      - name: Verify image provenance
+        if: steps.sha.outputs.sha != ''
+        env:
+          DEPLOY_SHA: ${{ steps.sha.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for image in api migrate; do
+            gh attestation verify "oci://ghcr.io/aiddoo/aido-platform-$image:$DEPLOY_SHA" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
+              --source-ref refs/heads/main \
+              --source-digest "$DEPLOY_SHA"
+          done
+
       # 러너에 기본으로 있는 OpenSSH로 접속한다. host key는 서버 공개 키(EC2_SSH_HOST_KEYS)로 고정해 가짜 서버를 막고,
       # 토큰은 ssh 명령 인자가 아니라 stdin 스크립트로만 넘겨 서버 프로세스 목록에 보이지 않게 한다.
       - name: Deploy via SSH
@@ -136,6 +152,14 @@ jobs:
               || { echo "::error::Blue-Green 이전 커밋은 배포하지 않는다(apps/api/docs/deployment.md)"; exit 1; }
             git reset --hard "$DEPLOY_SHA"
             bash scripts/deploy.sh
+            # health 응답에는 버전이 없어 Nginx가 가리키는 슬롯의 컨테이너 이미지 태그로 지금 응답하는 SHA를 확인한다
+            live_port="$(grep -oE '127\.0\.0\.1:[0-9]+' /etc/nginx/aido-api-upstream.inc | cut -d: -f2)"
+            live_container="$(docker ps --format '{{.ID}} {{.Ports}}' \
+              | awk -v bind="127.0.0.1:$live_port->" 'index($0, bind) { print $1 }')"
+            live_image="$(docker inspect -f '{{.Config.Image}}' "$live_container")"
+            [[ "$live_image" == "ghcr.io/aiddoo/aido-platform-api:$DEPLOY_SHA" ]] \
+              || { echo "::error::응답하는 슬롯($live_port)의 이미지가 $live_image 이다. 기대한 SHA는 $DEPLOY_SHA"; exit 1; }
+            echo "응답하는 슬롯 $live_port: $live_image"
           }
           # 함수를 다 읽은 뒤 stdin을 끊고 실행한다. 배포 중 명령이 남은 스크립트를 읽어 가지 않게 한다
           deploy </dev/null
