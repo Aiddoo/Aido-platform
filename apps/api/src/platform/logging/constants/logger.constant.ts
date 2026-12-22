@@ -1,16 +1,25 @@
-/**
- * 민감 정보를 마스킹할 경로들
- */
-export const LOGGER_REDACT_PATHS = [
-  "req.headers.authorization",
-  "req.headers.cookie",
-  "req.body.password",
-  "req.body.currentPassword",
-  "req.body.newPassword",
-  "req.body.confirmPassword",
-  "req.body.token",
-  "req.body.refreshToken",
-  "req.body.accessToken",
+// 로그에 남기지 않는 값의 키다. 진단에 쓰는 코드는 errorCode·networkCode처럼 다른 키라 가려지지 않는다
+const SENSITIVE_KEYS = [
+  "authorization",
+  "cookie",
+  "code",
+  "email",
+  "password",
+  "currentPassword",
+  "newPassword",
+  "confirmPassword",
+  "token",
+  "accessToken",
+  "refreshToken",
+  "idToken",
 ] as const;
+
+// 업무 로그의 최상위와 한 단계 아래, 요청 객체를 그대로 넘긴 로그의 헤더·본문을 가린다
+export const LOGGER_REDACT_PATHS = SENSITIVE_KEYS.flatMap((key) => [
+  key,
+  `*.${key}`,
+  `req.headers.${key}`,
+  `req.body.${key}`,
+]);
 
 export type LogLevel = "debug" | "info" | "warn" | "error" | "fatal";

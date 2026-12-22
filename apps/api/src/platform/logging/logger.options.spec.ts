@@ -84,6 +84,34 @@ describe("HTTP 로그 — 공식 Pino 연동과 인증 정보 비노출", () => 
       expect(logs.join("")).not.toContain(secret);
     }
   });
+
+  it.each(["token", "email", "password", "authorization", "code"])(
+    "업무 로그에 섞인 %s 값은 최상위와 한 단계 아래에서 가린다",
+    (key) => {
+      // Given
+      const logger = app.get(PinoNestLogger);
+
+      // When
+      logger.log({
+        event: "test.leak",
+        userId: "user-1",
+        [key]: "secret",
+        input: { [key]: "secret" },
+      });
+
+      // Then
+      const records = logs.map((line: string): Record<string, unknown> => JSON.parse(line));
+      expect(records).toEqual([
+        expect.objectContaining({
+          event: "test.leak",
+          userId: "user-1",
+          [key]: "[Redacted]",
+          input: { [key]: "[Redacted]" },
+        }),
+      ]);
+    },
+  );
+
   it("앱이 보낸 X-Request-Id를 로그의 reqId와 응답 헤더로 이어 쓴다", async () => {
     // Given
     const requestId = "3f2b8c1e-5d4a-4b6f-9e2d-1a7c8b9d0e1f";
