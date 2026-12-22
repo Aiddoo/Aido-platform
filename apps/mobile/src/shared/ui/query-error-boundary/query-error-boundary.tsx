@@ -10,12 +10,13 @@ import {
 } from '@src/shared/errors';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
 import { QueryErrorResetBoundary, useQueryErrorResetBoundary } from '@tanstack/react-query';
-import { type ReactNode, use } from 'react';
+import type { ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { match } from 'ts-pattern';
 
 import {
   LeftoverQueryErrorsContext,
+  type QueryErrorResetScope,
   RetryLeftoverQueryError,
   useLeftoverQueryErrors,
 } from './leftover-query-errors';
@@ -37,7 +38,7 @@ interface QueryErrorBoundaryProps {
    * 안쪽 경계는 `parent`로 바깥 범위를 함께 쓴다. 범위가 갈리면 바깥 다시 시도 뒤에도 안쪽이 그 조회를 다시 받지 않고
    * 남은 오류를 그대로 던진다(TanStack `retryOnMount`)
    */
-  resetScope?: 'own' | 'parent';
+  resetScope?: QueryErrorResetScope;
 }
 
 export function QueryErrorBoundary({
@@ -49,9 +50,7 @@ export function QueryErrorBoundary({
   const errorReporter = useErrorReporter();
   const isOnline = useIsOnline();
   const parentResetScope = useQueryErrorResetBoundary();
-  const parentLeftoverErrors = use(LeftoverQueryErrorsContext);
-  const ownLeftoverErrors = useLeftoverQueryErrors();
-  const leftoverErrors = resetScope === 'parent' ? parentLeftoverErrors : ownLeftoverErrors;
+  const leftoverErrors = useLeftoverQueryErrors(resetScope);
 
   const renderBoundary = (reset: () => void) => (
     <ErrorBoundary

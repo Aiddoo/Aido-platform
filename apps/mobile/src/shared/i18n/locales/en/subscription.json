@@ -134,7 +134,7 @@
   },
   "paymentUnconfirmed": {
     "title": "We couldn't confirm your payment",
-    "description": "Check your payment method by {{date}}"
+    "description": "Confirm your payment method by {{date}}"
   },
   "receipt": {
     "paid": {
@@ -178,8 +178,8 @@
       "daysUntil_other": "{{count}} days · until {{date}}",
       "overallPeriod": "Total period",
       "daysLeft": "Time left",
-      "paymentCheckBy": "Update payment by",
-      "paymentUnconfirmed": "Payment needed"
+      "paymentCheckBy": "Confirm payment by",
+      "paymentUnconfirmed": "Payment not confirmed"
     },
     "footnote": {
       "returnsToFreePlan": "After {{date}}, you'll go back to the free plan",
@@ -376,6 +376,6 @@
     "nextBilling": "Next payment on {{date}}",
     "firstBilling": "Billing starts on {{date}}",
     "endsOn": "Ends on {{date}}",
-    "paymentUnconfirmed": "Payment not confirmed. Check it by {{date}}"
+    "paymentUnconfirmed": "Payment not confirmed. Confirm it by {{date}}"
   }
 }

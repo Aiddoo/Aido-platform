@@ -1,6 +1,6 @@
 import { readQueryErrors, resetQueriesFailedWith } from '@src/shared/query/failed-queries';
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useLayoutEffect, useState } from 'react';
+import { createContext, use, useLayoutEffect, useState } from 'react';
 
 /** 경계가 마운트되기 전에 실패해 캐시에 남은 조회 오류. 그 경계 안에서 다시 받아 본 적이 없다 */
 interface LeftoverQueryErrors {
@@ -9,16 +9,24 @@ interface LeftoverQueryErrors {
   clear: (error: unknown) => void;
 }
 
+export type QueryErrorResetScope = 'own' | 'parent';
+
 /** `resetScope="parent"`인 안쪽 경계가 바깥 경계의 남은 오류를 함께 쓴다 */
 export const LeftoverQueryErrorsContext = createContext<LeftoverQueryErrors>({
   has: () => false,
   clear: () => undefined,
 });
 
-export function useLeftoverQueryErrors(): LeftoverQueryErrors {
+export function useLeftoverQueryErrors(resetScope: QueryErrorResetScope): LeftoverQueryErrors {
   const client = useQueryClient();
-  const [errors, setErrors] = useState(() => readQueryErrors(client));
+  const parentErrors = use(LeftoverQueryErrorsContext);
+  const [errors, setErrors] = useState(() =>
+    resetScope === 'own' ? readQueryErrors(client) : new Set<unknown>(),
+  );
 
+  if (resetScope === 'parent') {
+    return parentErrors;
+  }
   return {
     has: (error) => errors.has(error),
     clear: (error) => {

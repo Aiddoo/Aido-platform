@@ -34,7 +34,8 @@ export function FriendListToolbar() {
         {t('search.title')}
       </Stack.Toolbar.Button>
       <Stack.Toolbar.Button
-        hidden={view !== FRIEND_LIST_VIEW.friends || !hasFriends}
+        // 마지막 친구를 지운 뒤에도 편집을 끝낼 수 있어야 한다
+        hidden={view !== FRIEND_LIST_VIEW.friends || (!hasFriends && !isEditing)}
         icon={isEditing ? DONE_ICON : EDIT_ICON}
         accessibilityLabel={isEditing ? t('common:actions.done') : t('list.edit')}
         onPress={() => setIsEditing(!isEditing)}
