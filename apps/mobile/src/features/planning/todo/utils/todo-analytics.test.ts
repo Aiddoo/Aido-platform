@@ -1,4 +1,7 @@
-import { toTodoEditedFields } from './todo-analytics';
+import { createDateKey } from '@src/testing/date-key';
+
+import { createTodoFormValues } from '../__tests__/todo.fixtures';
+import { toTodoCreatedMetrics, toTodoEditedFields } from './todo-analytics';
 
 describe('toTodoEditedFields', () => {
   it('고친 칸을 넣은 순서와 상관없이 폼 순서로 쉼표로 잇는다', () => {
@@ -45,5 +48,67 @@ describe('toTodoEditedFields', () => {
     const edited = toTodoEditedFields({});
     // Then
     expect(edited).toBeUndefined();
+  });
+});
+
+describe('toTodoCreatedMetrics', () => {
+  it('한 번짜리 할 일은 반복 칸 없이 manual로 센다', () => {
+    // Given
+    const values = createTodoFormValues({
+      isAllDay: false,
+      scheduledTime: '09:30',
+      priority: 'HIGH',
+      reminderMinutes: [10],
+      visibility: 'PRIVATE',
+    });
+    // When
+    const metrics = toTodoCreatedMetrics(values);
+    // Then
+    expect(metrics).toStrictEqual({
+      source: 'manual',
+      creation_entry: 'manual',
+      is_recurring: false,
+      has_scheduled_time: true,
+      is_all_day: false,
+      visibility: 'PRIVATE',
+      priority: 'HIGH',
+      reminder_mode: 'custom',
+      reminder_count: 1,
+    });
+  });
+
+  it('반복 할 일은 recurring으로 세고 주기와 끝 종류를 함께 보낸다', () => {
+    // Given
+    const values = createTodoFormValues({
+      repeat: {
+        frequency: 'DAILY',
+        end: { type: 'UNTIL', date: createDateKey('2026-04-08') },
+      },
+    });
+    // When
+    const metrics = toTodoCreatedMetrics(values);
+    // Then
+    expect(metrics).toStrictEqual({
+      source: 'manual',
+      creation_entry: 'recurring',
+      is_recurring: true,
+      has_scheduled_time: false,
+      is_all_day: true,
+      visibility: 'PUBLIC',
+      priority: 'NONE',
+      reminder_mode: 'all_day',
+      reminder_count: 0,
+      repeat_frequency: 'DAILY',
+      repeat_end: 'UNTIL',
+    });
+  });
+
+  it('종일이면 폼에 남은 시각을 시각이 있는 것으로 세지 않는다', () => {
+    // Given
+    const values = createTodoFormValues({ isAllDay: true, scheduledTime: '09:30' });
+    // When
+    const metrics = toTodoCreatedMetrics(values);
+    // Then
+    expect(metrics.has_scheduled_time).toBe(false);
   });
 });

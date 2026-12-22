@@ -8,7 +8,6 @@ import { useAppToast } from '@src/shared/ui';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
 import type { TodoRepeat } from '../domains/todo-repeat.model';
-import { TodoSchedulePolicy } from '../domains/todo-schedule.model';
 import {
   findTodoSeriesFailure,
   findTodoSeriesLimit,
@@ -16,8 +15,8 @@ import {
   shouldRefreshTodos,
 } from '../domains/todo-series.error';
 import { isRecurringCategoryTodoLimitError, isRecurringTodoRejection } from '../domains/todo.error';
-import { toTodoPreferenceMetrics } from '../schemas/todo-analytics-payload.schema';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
+import { toTodoCreatedMetrics } from '../utils/todo-analytics';
 import { invalidateTodos, settleTodoSeriesWrite } from './todo-cache';
 import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
 
@@ -111,17 +110,7 @@ export function useCreateRecurringTodoMutationOptions() {
     onSuccess: (_, { values }) => {
       emitTodoCreated();
       toast.success(t('todo:toast.recurringAdded'));
-      trackEvent('todo_created', {
-        ...toTodoPreferenceMetrics(values),
-        source: 'manual',
-        creation_entry: 'recurring',
-        is_recurring: true,
-        has_scheduled_time: TodoSchedulePolicy.findScheduledTime(values) != null,
-        is_all_day: values.isAllDay,
-        visibility: values.visibility,
-        repeat_frequency: values.repeat.frequency,
-        repeat_end: values.repeat.end.type,
-      });
+      trackEvent('todo_created', toTodoCreatedMetrics(values));
       const accountId = getCachedMe(queryClient)?.id;
       if (accountId != null) {
         trackAttributedFeatureSuccess({ accountId, feature: 'todo_creation' });
