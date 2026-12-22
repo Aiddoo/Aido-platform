@@ -60,8 +60,7 @@ module.exports = {
   watchman: false,
   // worker별 힙 사용량을 CI 로그에 남겨 workerIdleMemoryLimit 조정 근거로 쓴다
   logHeapUsage: process.env.CI === 'true',
-  // 기본값(코어 수 - 1)은 다른 작업과 함께 돌 때 기기를 포화시킨다. CI는 --maxWorkers로 덮어쓴다
-  maxWorkers: resolveTestWorkers(process.env, '50%'),
+  maxWorkers: resolveTestWorkers(process.env),
   // worker가 파일을 돌수록 1.4GB 넘게 자라 실행 전체 RSS가 16GB에 이른다. 넘긴 worker를 새로 띄워 최대 메모리를 묶는다
   workerIdleMemoryLimit: '1GB',
   // 매 실행이 순서 의존을 검사한다. 실패하면 출력된 seed로 `pnpm test --seed <seed>` 재현

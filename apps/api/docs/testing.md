@@ -136,7 +136,7 @@ DB 프로젝트는 worker마다 자기 DB를 받아 파일을 병렬로 돌리�
 
 ## 실행 자원과 flake
 
-- worker 수: API unit·`packages/api`·Mobile Jest는 `AIDO_TEST_WORKERS`(양의 정수 또는 `1%`~`100%`, 기본 `50%`·`25%`·`50%`), DB 프로젝트는 `AIDO_TEST_DB_WORKERS`(기본 2~4)를 읽는다. 여러 suite·에이전트가 함께 돌 때 이 값으로 줄이고, 잘못된 값은 바로 실패한다([tooling/vitest](../../../tooling/vitest/README.md)).
+- worker 수: API unit·`packages/api`·Mobile Jest는 `AIDO_TEST_WORKERS`(양의 정수 또는 `1%`~`100%`, 기본 코어의 `25%`), DB 프로젝트는 `AIDO_TEST_DB_WORKERS`(기본 2~4)를 읽는다. 여러 suite·에이전트가 함께 돌 때 이 값으로 줄이고, 잘못된 값은 바로 실패한다([tooling/vitest](../../../tooling/vitest/README.md)).
 - 테스트 PostgreSQL은 Non-Durable Settings(`fsync`·`synchronous_commit`·`full_page_writes` off)와 tmpfs로 뜬다. DB가 느려서 통과하는 테스트를 남기지 않는다.
 - 비교마다 시각 출처는 하나다. DB 기본값(`now()`)·`CURRENT_TIMESTAMP`와 비교할 시각은 DB 시계(`clock_timestamp()`)에서 읽거나 행에 고정 시각을 넣고, 호스트 `new Date()`와 섞지 않는다. `timestamp(3)` 열은 ms로 반올림돼 방금 쓴 행이 바로 뒤 `CURRENT_TIMESTAMP`보다 늦을 수 있어, 그런 열은 같은 정밀도(`LOCALTIMESTAMP(3)`)와 비교한다.
 - 경쟁 순서는 시간이 아니라 barrier와 lock 대기(`pg_stat_activity`·`pg_locks`)로 강제한다.

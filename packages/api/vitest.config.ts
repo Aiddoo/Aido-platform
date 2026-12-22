@@ -7,7 +7,7 @@ export default mergeConfig(
   defineConfig({
     test: {
       include: ["test/**/*.spec.ts"],
-      maxWorkers: resolveTestWorkers(process.env, "25%"),
+      maxWorkers: resolveTestWorkers(process.env),
       coverage: { include: ["src/**/*.ts"] },
     },
   }),

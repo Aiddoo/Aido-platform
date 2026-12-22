@@ -87,7 +87,7 @@ export default defineConfig({
             "test/architecture/**/*.spec.ts",
           ],
           setupFiles,
-          maxWorkers: resolveTestWorkers(process.env, "50%"),
+          maxWorkers: resolveTestWorkers(process.env),
         },
       },
       {
