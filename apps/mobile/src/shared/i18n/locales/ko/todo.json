@@ -133,12 +133,15 @@
     "allDay": "종일",
     "private": "비공개",
     "public": "공개",
-    "category": "카테고리"
+    "category": "카테고리",
+    "more": "더 보기"
   },
   "add": {
     "placeholder": "무엇을 하고 싶나요?",
     "submit": "선택하기",
-    "save": "저장하기"
+    "save": "저장하기",
+    "moreOptions": "시간, 반복, 우선순위, 하위 할 일",
+    "subTodos": "하위 할 일"
   },
   "subTodo": {
     "addItem": "하위 할 일 추가",

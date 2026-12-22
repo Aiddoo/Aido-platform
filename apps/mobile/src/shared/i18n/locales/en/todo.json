@@ -139,12 +139,15 @@
     "allDay": "All day",
     "private": "Private",
     "public": "Public",
-    "category": "Category"
+    "category": "Category",
+    "more": "More"
   },
   "add": {
     "placeholder": "What do you want to get done?",
     "submit": "Select",
-    "save": "Save"
+    "save": "Save",
+    "moreOptions": "Time, repeat, priority, subtasks",
+    "subTodos": "Subtasks"
   },
   "subTodo": {
     "addItem": "Add subtask",
