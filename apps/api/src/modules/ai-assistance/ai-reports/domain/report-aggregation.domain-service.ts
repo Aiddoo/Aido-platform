@@ -47,9 +47,6 @@ export interface AggregationRange {
   readonly timezone: string;
 }
 
-/**
- * 카테고리별 집계 계산
- */
 export function computeCategoryBreakdown(
   groups: TodoGroups<CategoryTodoGroup>,
   categories: readonly ReportCategory[],
@@ -75,9 +72,6 @@ export function computeCategoryBreakdown(
   return orderBy(breakdown, ["total"], ["desc"]);
 }
 
-/**
- * 요일별 패턴 계산
- */
 export function computeDayPatterns(
   totalGroups: DailyTodoGroup[],
   completedGroups: DailyTodoGroup[],
