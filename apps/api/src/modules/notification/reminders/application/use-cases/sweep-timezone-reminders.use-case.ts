@@ -25,7 +25,10 @@ import type { TimezoneReminderEnqueuerPort } from "../ports/timezone-reminder-en
 import { ReminderAlerts } from "../reminders.alerts.js";
 import { ReminderLockKeys } from "../reminders.lock-keys.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
-import type { SendEveningReminderUseCase } from "./send-evening-reminder.use-case.js";
+import type {
+  EveningReminderRecipient,
+  SendEveningReminderUseCase,
+} from "./send-evening-reminder.use-case.js";
 import type { SendLunchNudgeUseCase } from "./send-lunch-nudge.use-case.js";
 import type { SendMonthlyReportUseCase } from "./send-monthly-report.use-case.js";
 import type { SendMorningReminderUseCase } from "./send-morning-reminder.use-case.js";
@@ -159,16 +162,9 @@ export class SweepTimezoneRemindersUseCase {
     if (isWithinScheduleWindow(NOTIFICATION_SCHEDULE.ONBOARDING, timezoneContext)) {
       await this.#dependencies.onboarding.execute(timezoneContext);
     }
-    const eveningResult = await this.#dependencies.eveningReminder.execute(timezoneContext);
-
-    // 저녁 리마인더를 받은 사용자에게 90분 뒤 소셜 다이제스트를 보낸다. 큐 payload는 시간대 하나씩이다
-    const recipientsByTimezone = groupBy(eveningResult.recipients, ({ timezone }) => timezone);
-    for (const [timezone, recipients] of Object.entries(recipientsByTimezone)) {
-      this.#dependencies.enqueuer.enqueueSocialDigest({
-        timezone,
-        recipientUserIds: recipients.map(({ userId }) => UserId.reconstitute(userId)),
-      });
-    }
+    await this.#dependencies.eveningReminder.execute(timezoneContext, (recipients) => {
+      this.#enqueueSocialDigests(recipients);
+    });
 
     // 11:30 요약 슬롯: 매월 1일은 프리미엄 월간 리포트가 주간 리포트를 대체한다.
     const isMonthlyReportTime =
@@ -206,6 +202,17 @@ export class SweepTimezoneRemindersUseCase {
     // 날씨 알림은 사용자가 고른 시:분을 전략 안에서 맞춘다
     await this.#dependencies.weatherMorning.execute(timezoneContext);
     await this.#dependencies.weatherEvening.execute(timezoneContext);
+  }
+
+  // 저녁 리마인더를 받은 사용자에게 90분 뒤 소셜 다이제스트를 보낸다. 큐 payload는 시간대 하나씩이다
+  #enqueueSocialDigests(eveningRecipients: readonly EveningReminderRecipient[]): void {
+    const recipientsByTimezone = groupBy(eveningRecipients, ({ timezone }) => timezone);
+    for (const [timezone, recipients] of Object.entries(recipientsByTimezone)) {
+      this.#dependencies.enqueuer.enqueueSocialDigest({
+        timezone,
+        recipientUserIds: recipients.map(({ userId }) => UserId.reconstitute(userId)),
+      });
+    }
   }
 }
 

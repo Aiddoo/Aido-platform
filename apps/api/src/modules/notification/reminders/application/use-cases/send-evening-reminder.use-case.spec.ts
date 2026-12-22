@@ -9,13 +9,17 @@ import { createEveningReminderNotificationMessage } from "../../../shared/applic
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import type { EveningReminderUserReadModel } from "../read-models/scheduler.read-model.js";
-import { SendEveningReminderUseCase } from "./send-evening-reminder.use-case.js";
+import {
+  type EveningReminderRecipient,
+  SendEveningReminderUseCase,
+} from "./send-evening-reminder.use-case.js";
 
 describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
   let reader: StubScheduledReminderReader;
   let publisher: RecordingNotificationPublisher;
   let history: StubNotificationHistoryReader;
   let strategy: SendEveningReminderUseCase;
+  let sentPages: (readonly EveningReminderRecipient[])[];
 
   const VARIANT_CONTEXT = {
     campaignKey: SCHEDULER_CAMPAIGN_KEY.EVENING_REMINDER,
@@ -37,9 +41,14 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
     preference: { currentStreak: 0, lastCompletedDate: null, locale: "ko", ...preference },
   });
 
+  const onPageSent = (recipients: readonly EveningReminderRecipient[]) => {
+    sentPages.push(recipients);
+  };
+
   const sent = () => publisher.published.map(({ data }) => data);
 
   beforeEach(() => {
+    sentPages = [];
     reader = new StubScheduledReminderReader();
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
@@ -58,13 +67,11 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
     reader.freeEveningUsers = [user(TEST_CUID.USER_2, [false])];
 
     // When
-    const result = await strategy.execute(timezoneContext);
+    const result = await strategy.execute(timezoneContext, onPageSent);
 
     // Then
-    expect(result).toEqual({
-      sent: 1,
-      recipients: [{ userId: TEST_CUID.USER_1, timezone: "Asia/Seoul" }],
-    });
+    expect(result).toEqual({ sent: 1 });
+    expect(sentPages).toEqual([[{ userId: TEST_CUID.USER_1, timezone: "Asia/Seoul" }]]);
     expect(reader.queries).toEqual([
       {
         method: "listPremiumEveningReminderUsers",
@@ -89,13 +96,11 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
     reader.freeEveningUsers = [user(TEST_CUID.USER_2, [false])];
 
     // When
-    const result = await strategy.execute(timezoneContext);
+    const result = await strategy.execute(timezoneContext, onPageSent);
 
     // Then
-    expect(result).toEqual({
-      sent: 1,
-      recipients: [{ userId: TEST_CUID.USER_2, timezone: "Asia/Seoul" }],
-    });
+    expect(result).toEqual({ sent: 1 });
+    expect(sentPages).toEqual([[{ userId: TEST_CUID.USER_2, timezone: "Asia/Seoul" }]]);
     expect(reader.queriedMethods()).toEqual([
       "listPremiumEveningReminderUsers",
       "listFreeEveningReminderUsers",
@@ -112,10 +117,10 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
     reader.freeEveningUsers = [user(TEST_CUID.USER_2, [false])];
 
     // When
-    const result = await strategy.execute(timezoneContext);
+    const result = await strategy.execute(timezoneContext, onPageSent);
 
     // Then
-    expect(result).toEqual({ sent: 0, recipients: [] });
+    expect(result).toEqual({ sent: 0 });
     expect(reader.queriedMethods()).toEqual(["listPremiumEveningReminderUsers"]);
   });
 
@@ -238,13 +243,11 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
     history.notified("MORNING_REMINDER", [TEST_CUID.USER_2], timezoneContext.today);
 
     // When
-    const result = await strategy.execute(timezoneContext);
+    const result = await strategy.execute(timezoneContext, onPageSent);
 
     // Then
-    expect(result).toEqual({
-      sent: 1,
-      recipients: [{ userId: TEST_CUID.USER_2, timezone: "Asia/Seoul" }],
-    });
+    expect(result).toEqual({ sent: 1 });
+    expect(sentPages).toEqual([[{ userId: TEST_CUID.USER_2, timezone: "Asia/Seoul" }]]);
     expect(sent().map(({ userId }) => userId)).toEqual([TEST_CUID.USER_2]);
   });
 
@@ -253,10 +256,29 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
     const timezoneContext = makeTimezoneContext();
 
     // When
-    const result = await strategy.execute(timezoneContext);
+    const result = await strategy.execute(timezoneContext, onPageSent);
 
     // Then
-    expect(result).toEqual({ sent: 0, recipients: [] });
+    expect(result).toEqual({ sent: 0 });
     expect(publisher.published).toEqual([]);
+  });
+
+  it("둘째 묶음의 발행이 실패해도 먼저 보낸 묶음은 이미 알렸다", async () => {
+    // Given
+    // 19:00에는 유료 묶음 다음에 무료 묶음을 보낸다
+    const timezoneContext = makeTimezoneContext({ localHour: 19, localMinute: 0 });
+    reader.premiumEveningUsers = [user(TEST_CUID.USER_1, [false])];
+    reader.freeEveningUsers = [user(TEST_CUID.USER_2, [false])];
+    const failure = new Error("발행 실패");
+
+    // When
+    const result = strategy.execute(timezoneContext, (recipients) => {
+      sentPages.push(recipients);
+      publisher.failWith = failure;
+    });
+
+    // Then
+    await expect(result).rejects.toBe(failure);
+    expect(sentPages).toEqual([[{ userId: TEST_CUID.USER_1, timezone: "Asia/Seoul" }]]);
   });
 });

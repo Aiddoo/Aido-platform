@@ -34,7 +34,7 @@ interface EveningReminderStrategyDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
-interface EveningReminderRecipient {
+export interface EveningReminderRecipient {
   readonly userId: string;
   readonly timezone: string;
 }
@@ -46,26 +46,31 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
     this.#dependencies = dependencies;
   }
 
-  async execute(timezoneContext: TimezoneContext): Promise<{
-    sent: number;
-    recipients: EveningReminderRecipient[];
-  }> {
+  // 뒤 묶음이 실패해도 앞 묶음의 후속 작업이 남도록 묶음을 보낼 때마다 onPageSent로 알린다
+  async execute(
+    timezoneContext: TimezoneContext,
+    onPageSent?: (recipients: readonly EveningReminderRecipient[]) => void,
+  ): Promise<{ sent: number }> {
     const { timezones, localHour, localMinute, today } = timezoneContext;
 
-    const recipients: EveningReminderRecipient[] = [];
+    let sent = 0;
     for await (const users of this.#recipientPages(timezoneContext)) {
-      recipients.push(...(await this.#sendPage(users, today)));
+      const recipients = await this.#sendPage(users, today);
+      if (recipients.length > 0) {
+        sent += recipients.length;
+        onPageSent?.(recipients);
+      }
     }
-    if (recipients.length > 0) {
+    if (sent > 0) {
       this.#dependencies.logger.log({
         event: ReminderLogEvent.EVENING_REMINDER_SENT,
         timezones,
         localHour,
         localMinute,
-        count: recipients.length,
+        count: sent,
       });
     }
-    return { sent: recipients.length, recipients };
+    return { sent };
   }
 
   async *#recipientPages(
