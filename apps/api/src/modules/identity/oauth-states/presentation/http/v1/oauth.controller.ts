@@ -100,6 +100,7 @@ export class OAuthController {
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|:----:|------|
 | \`code\` | string | ✅ | 일회용 교환 코드 (10분 내 사용) |
+| \`codeVerifier\` | string | - | \`code_challenge\`로 시작했으면 필수인 PKCE 원본 |
 
 ⚠️ **에러 케이스**
 | 코드 | 상황 |
@@ -127,6 +128,7 @@ export class OAuthController {
   ): Promise<AuthTokensDto> {
     const result = await this.#exchangeOAuthCodeUseCase.execute({
       code: dto.code,
+      codeVerifier: dto.codeVerifier,
       device: toRequestMetadata(source).device,
     });
     return toExchangeCodeResponse(result, appVersion);
@@ -287,6 +289,7 @@ export class OAuthController {
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|:----:|------|
 | \`code\` | string | ✅ | 일회용 교환 코드 (10분 내 사용) |
+| \`codeVerifier\` | string | - | \`code_challenge\`로 시작했으면 필수인 PKCE 원본 |
 
 ### ⚠️ 제한사항
 - 교환 코드는 \`mode=link\`로 시작된 OAuth 플로우에서 발급된 것이어야 합니다
@@ -322,6 +325,7 @@ export class OAuthController {
     return this.#linkOAuthAccountWithCodeUseCase.execute({
       userId: user.userId,
       code: dto.code,
+      codeVerifier: dto.codeVerifier,
       metadata,
     });
   }
@@ -334,6 +338,7 @@ export class OAuthController {
       clientRedirectUri: query.redirect_uri,
       mode: query.mode,
       initiatingUserId: query.user_hint,
+      codeChallenge: query.code_challenge,
     });
   }
 

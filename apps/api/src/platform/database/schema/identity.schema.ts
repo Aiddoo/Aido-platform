@@ -220,6 +220,7 @@ export const oAuthState = pgTable(
   {
     accessToken: varchar({ length: 1000 }),
     accountRestored: boolean(),
+    codeChallenge: varchar({ length: 43 }),
     // DB에는 codeVerifier·ipAddress·userAgent가 남아 있다(1.16.0 이미지가 SELECT). 1.18.0에서 지운다(compatibility.md)
     createdAt: instant()
       .default(sql`now()`)

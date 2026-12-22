@@ -82,22 +82,22 @@
 
 ## oauth-states
 
-| 용어           | 코드                                                                          | 뜻                                                                                                                                            |
-| -------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 웹 소셜 로그인 | `StartOAuthAuthorizationUseCase`, `CompleteOAuthAuthorizationUseCase`         | 시스템 브라우저로 공급자 로그인을 거쳐 앱 딥링크로 돌아오는 흐름. 시작이 state를 만들고 콜백이 공급자 코드를 토큰으로 바꾼다                  |
-| state          | `OAuthState`(Aggregate), `OAuthStateId`, `OAUTH_STATE_EXPIRY_MINUTES`         | 콜백 위조를 막는 일회용 값과 그 결과. 10분 기다린다. 지원하지 않는 공급자는 `SOCIAL_0204`                                                     |
-| 목적           | `OAuthMode`, `OAUTH_MODES`                                                    | `login`(로그인)·`link`(로그인한 계정에 소셜 연결). 연결은 시작한 사용자(`initiatingUserId`)만 교환한다                                        |
-| 교환 코드      | `exchangeCode`, `ExchangeOAuthCodeUseCase`, `LinkOAuthAccountWithCodeUseCase` | 콜백이 딥링크에 붙이는 일회용 코드. 앱이 한 번 바꿔 토큰(login)이나 연결(link)을 받는다. 없거나 쓸 수 없으면 `USER_0602`                      |
-| 로그인 교환    | `loginExchange`                                                               | 저장한 access·refresh 토큰과 userId가 모두 있을 때만 준다. 토큰은 암호화해 두고 교환하면 지운다. 새 가입이면 교환 때 가입 알림을 한 번 보낸다 |
-| 앱 복귀 주소   | `GetOAuthRedirectUriUseCase`, `DEFAULT_OAUTH_REDIRECT_URI`                    | 콜백이 돌아갈 딥링크. 저장한 주소가 비면 출시 앱이 등록한 기본 scheme이다                                                                     |
-| 옛 앱 연결     | `canLinkFor`                                                                  | 1.15.0까지의 앱은 시작한 사용자를 보내지 않는다. 비어 있으면 누구의 연결 교환도 받는다                                                        |
+| 용어           | 코드                                                                          | 뜻                                                                                                                                                                                                                                       |
+| -------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 웹 소셜 로그인 | `StartOAuthAuthorizationUseCase`, `CompleteOAuthAuthorizationUseCase`         | 시스템 브라우저로 공급자 로그인을 거쳐 앱 딥링크로 돌아오는 흐름. 시작이 state를 만들고 콜백이 공급자 코드를 토큰으로 바꾼다                                                                                                             |
+| state          | `OAuthState`(Aggregate), `OAuthStateId`, `OAUTH_STATE_EXPIRY_MINUTES`         | 콜백 위조를 막는 일회용 값과 그 결과. 10분 기다린다. 지원하지 않는 공급자는 `SOCIAL_0204`                                                                                                                                                |
+| 목적           | `OAuthMode`, `OAUTH_MODES`                                                    | `login`(로그인)·`link`(로그인한 계정에 소셜 연결). 연결은 시작한 사용자(`initiatingUserId`)만 교환한다                                                                                                                                   |
+| 교환 코드      | `exchangeCode`, `ExchangeOAuthCodeUseCase`, `LinkOAuthAccountWithCodeUseCase` | 콜백이 딥링크에 붙이는 일회용 코드. 앱이 한 번 바꿔 토큰(login)이나 연결(link)을 받는다. 시작할 때 `code_challenge`(PKCE S256)를 보냈으면 맞는 `codeVerifier`를 가진 앱만 바꾼다(`acceptsCodeVerifier`). 없거나 쓸 수 없으면 `USER_0602` |
+| 로그인 교환    | `loginExchange`                                                               | 저장한 access·refresh 토큰과 userId가 모두 있을 때만 준다. 토큰은 암호화해 두고 교환하면 지운다. 새 가입이면 교환 때 가입 알림을 한 번 보낸다                                                                                            |
+| 앱 복귀 주소   | `GetOAuthRedirectUriUseCase`, `DEFAULT_OAUTH_REDIRECT_URI`                    | 콜백이 돌아갈 딥링크. 저장한 주소가 비면 출시 앱이 등록한 기본 scheme이다                                                                                                                                                                |
+| 옛 앱 연결     | `canLinkFor`                                                                  | 1.15.0까지의 앱은 시작한 사용자를 보내지 않는다. 비어 있으면 누구의 연결 교환도 받는다                                                                                                                                                   |
 
-| 상태              | 행동                                                   | 다음                      | 다시·금지                                                   |
-| ----------------- | ------------------------------------------------------ | ------------------------- | ----------------------------------------------------------- |
-| 없음              | 저장소 `create`(`StartOAuthAuthorizationUseCase`)      | valid, 시작 + 10분        | —                                                           |
-| valid             | 콜백 `saveExchangeData`(login)·`saveLinkingData`(link) | valid, 교환 코드          | state가 없거나 만료면 `USER_0602`                           |
-| valid, 교환 코드  | `consume(now)` 뒤 저장소 `save`(조건부 소비)           | exchanged, 저장 토큰 지움 | 이미 교환·만료·다른 사용자의 연결이면 `false` → `USER_0602` |
-| exchanged·expired | 교환                                                   | —                         | `USER_0602`                                                 |
+| 상태              | 행동                                                   | 다음                      | 다시·금지                                                                     |
+| ----------------- | ------------------------------------------------------ | ------------------------- | ----------------------------------------------------------------------------- |
+| 없음              | 저장소 `create`(`StartOAuthAuthorizationUseCase`)      | valid, 시작 + 10분        | —                                                                             |
+| valid             | 콜백 `saveExchangeData`(login)·`saveLinkingData`(link) | valid, 교환 코드          | state가 없거나 만료면 `USER_0602`                                             |
+| valid, 교환 코드  | `consume(now)` 뒤 저장소 `save`(조건부 소비)           | exchanged, 저장 토큰 지움 | 이미 교환·만료·다른 사용자의 연결·틀린 `codeVerifier`면 `false` → `USER_0602` |
+| exchanged·expired | 교환                                                   | —                         | `USER_0602`                                                                   |
 
 `validityAt`은 `valid`·`expired`·`exchanged`이고 교환이 만료보다 먼저다. 만료 시각과 같은 순간부터 만료다.
 

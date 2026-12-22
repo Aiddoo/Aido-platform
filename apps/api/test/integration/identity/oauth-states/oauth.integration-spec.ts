@@ -687,6 +687,7 @@ describe("OAuth UseCase 통합 테스트 (실제 PostgreSQL)", () => {
         redirectUri,
         mode: null,
         initiatingUserId: null,
+        codeChallenge: null,
         now,
       }),
     );

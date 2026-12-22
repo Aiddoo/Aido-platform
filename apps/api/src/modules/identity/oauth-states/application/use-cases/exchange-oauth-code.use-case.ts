@@ -11,6 +11,7 @@ import type { OAuthExchangeReadModel } from "../read-models/oauth-exchange.read-
 
 export interface ExchangeOAuthCodeCommand {
   readonly code: string;
+  readonly codeVerifier?: string;
   readonly device?: RequestDevice;
 }
 
@@ -32,6 +33,9 @@ export class ExchangeOAuthCodeUseCase {
     const at = this.#dependencies.clock.now();
     const state = await this.#dependencies.oauthStateRepository.findByExchangeCode(input.code, at);
     if (state == null || state.validityAt(at) !== "valid") {
+      throw this.#invalidCode();
+    }
+    if (!state.acceptsCodeVerifier(input.codeVerifier ?? null)) {
       throw this.#invalidCode();
     }
     const exchange = state.loginExchange();

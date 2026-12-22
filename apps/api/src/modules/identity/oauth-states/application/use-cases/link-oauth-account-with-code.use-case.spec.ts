@@ -8,6 +8,7 @@ import { createOAuthStateFixture } from "#test/fixtures/identity/auth-credential
 import { createAuthOAuthFixture } from "#test/fixtures/identity/auth-oauth-scenario.fixture";
 
 import { LinkOAuthIdentityUseCase } from "../../../linked-accounts/application/use-cases/link-oauth-identity.use-case.js";
+import { codeChallengeOf } from "../../domain/pkce.domain-service.js";
 import { LinkOAuthAccountWithCodeUseCase } from "./link-oauth-account-with-code.use-case.js";
 
 // 작업이 끝난 커밋 시점의 상태를 남겨 커밋 뒤에 할 일이 트랜잭션 안에서 실행되지 않았는지 본다
@@ -45,6 +46,25 @@ describe("LinkOAuthAccountWithCode — 사용자에게 귀속된 일회용 연�
       useCase: new LinkOAuthAccountWithCodeUseCase({ ...fixture, oauthStateRepository }),
     };
   }
+
+  it.each([
+    { sent: "verifier 없음", codeVerifier: undefined },
+    { sent: "다른 verifier", codeVerifier: "b".repeat(43) },
+  ])("$sent: challenge로 시작한 연결 코드를 쓰지 않고 거절한다", async ({ codeVerifier }) => {
+    // Given
+    const fixture = given({ codeChallenge: codeChallengeOf("a".repeat(43)) });
+
+    // When
+    const pending = fixture.useCase.execute({
+      userId: fixture.user.id,
+      code: "link-code",
+      codeVerifier,
+    });
+
+    // Then
+    await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0602 });
+    expect(fixture.storedState()?.exchangedAt).toBeNull();
+  });
 
   it.each([null, "", "credential-user"])(
     "시작 사용자 %s(user_hint를 보내지 않은 출시 앱 포함) 코드도 소비해 신원을 연결하고 커밋 후 캐시를 제거한다",

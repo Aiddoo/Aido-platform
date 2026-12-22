@@ -16,6 +16,7 @@ import type { OAuthStateRepositoryPort } from "../ports/oauth-state.repository.p
 export interface LinkOAuthAccountWithCodeCommand {
   readonly userId: string;
   readonly code: string;
+  readonly codeVerifier?: string;
   readonly metadata?: RequestMetadata;
 }
 
@@ -48,6 +49,9 @@ export class LinkOAuthAccountWithCodeUseCase {
         at,
       );
       if (state == null || state.validityAt(at) !== "valid" || !state.canLinkFor(input.userId)) {
+        throw this.#invalidCode();
+      }
+      if (!state.acceptsCodeVerifier(input.codeVerifier ?? null)) {
         throw this.#invalidCode();
       }
       const providerAccountId = state.linkedProviderAccountId();

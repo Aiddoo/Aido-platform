@@ -9423,6 +9423,11 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "minLength": 1,
           "type": "string",
         },
+        "codeVerifier": {
+          "description": "시작할 때 보낸 code_challenge의 원본(PKCE S256). challenge로 시작했으면 필수",
+          "pattern": "^[A-Za-z0-9._~-]{43,128}$",
+          "type": "string",
+        },
       },
       "required": [
         "code",
@@ -34131,6 +34136,7 @@ USER_0612: 회원 탈퇴를 위해 비밀번호를 입력해주세요.",
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|:----:|------|
 | \`code\` | string | ✅ | 일회용 교환 코드 (10분 내 사용) |
+| \`codeVerifier\` | string | - | \`code_challenge\`로 시작했으면 필수인 PKCE 원본 |
 
 ⚠️ **에러 케이스**
 | 코드 | 상황 |
@@ -34673,6 +34679,17 @@ USER_0612: 회원 탈퇴를 위해 비밀번호를 입력해주세요.",
           },
         },
         {
+          "description": "PKCE S256 challenge. 보내면 교환할 때 맞는 codeVerifier가 있어야 해, 딥링크를 가로챈 앱이 코드를 쓸 수 없다",
+          "in": "query",
+          "name": "code_challenge",
+          "required": false,
+          "schema": {
+            "description": "PKCE S256 challenge. 보내면 교환할 때 맞는 codeVerifier가 있어야 해, 딥링크를 가로챈 앱이 코드를 쓸 수 없다",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "type": "string",
+          },
+        },
+        {
           "description": "계정 연동을 시작한 사용자 ID",
           "in": "query",
           "name": "user_hint",
@@ -35094,6 +35111,17 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
               "login",
               "link",
             ],
+            "type": "string",
+          },
+        },
+        {
+          "description": "PKCE S256 challenge. 보내면 교환할 때 맞는 codeVerifier가 있어야 해, 딥링크를 가로챈 앱이 코드를 쓸 수 없다",
+          "in": "query",
+          "name": "code_challenge",
+          "required": false,
+          "schema": {
+            "description": "PKCE S256 challenge. 보내면 교환할 때 맞는 codeVerifier가 있어야 해, 딥링크를 가로챈 앱이 코드를 쓸 수 없다",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
             "type": "string",
           },
         },
@@ -35636,6 +35664,7 @@ NAVER_0455: 이미 다른 계정에 연동된 네이버 계정입니다.",
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|:----:|------|
 | \`code\` | string | ✅ | 일회용 교환 코드 (10분 내 사용) |
+| \`codeVerifier\` | string | - | \`code_challenge\`로 시작했으면 필수인 PKCE 원본 |
 
 ### ⚠️ 제한사항
 - 교환 코드는 \`mode=link\`로 시작된 OAuth 플로우에서 발급된 것이어야 합니다
@@ -37369,6 +37398,17 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
               "login",
               "link",
             ],
+            "type": "string",
+          },
+        },
+        {
+          "description": "PKCE S256 challenge. 보내면 교환할 때 맞는 codeVerifier가 있어야 해, 딥링크를 가로챈 앱이 코드를 쓸 수 없다",
+          "in": "query",
+          "name": "code_challenge",
+          "required": false,
+          "schema": {
+            "description": "PKCE S256 challenge. 보내면 교환할 때 맞는 codeVerifier가 있어야 해, 딥링크를 가로챈 앱이 코드를 쓸 수 없다",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
             "type": "string",
           },
         },

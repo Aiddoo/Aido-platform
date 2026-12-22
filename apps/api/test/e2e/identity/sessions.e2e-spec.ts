@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { ErrorCode } from "@aido/api/errors";
 import { REFRESH_TOKEN_REUSE_GRACE_MS } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
@@ -1077,6 +1079,42 @@ describe("인증 E2E", () => {
       } finally {
         fetchSpy.mockRestore();
       }
+    });
+
+    it("POST /auth/exchange - code_challenge로 시작한 로그인은 맞는 codeVerifier를 가진 앱만 교환한다", async () => {
+      // Given
+      const codeVerifier = "a".repeat(43);
+      testContext.fakeOAuthProviderRegistry.setExchangeToken("KAKAO", "pkce-code", "pkce-token");
+      testContext.fakeOAuthTokenVerifierService.setCustomProfile("kakao", "pkce-token", {
+        id: "pkce-user",
+        email: "pkce-user@example.com",
+        emailVerified: true,
+        name: "가로챈 코드 테스트",
+      });
+      await request(testContext.app.getHttpServer())
+        .get("/v1/auth/kakao/start")
+        .query({
+          state: "pkce-state",
+          redirect_uri: "aido://auth/callback",
+          code_challenge: createHash("sha256").update(codeVerifier).digest("base64url"),
+        })
+        .expect(302);
+      const callback = await request(testContext.app.getHttpServer())
+        .get("/v1/auth/kakao/web-callback")
+        .query({ code: "pkce-code", state: "pkce-state" })
+        .expect(302);
+      const code = new URL(callback.headers.location ?? "").searchParams.get("code");
+
+      // When
+      const exchange = (body: Record<string, unknown>) =>
+        request(testContext.app.getHttpServer()).post("/v1/auth/exchange").send(body);
+      const intercepted = await exchange({ code });
+      const guessed = await exchange({ code, codeVerifier: "b".repeat(43) });
+      const owner = await exchange({ code, codeVerifier });
+
+      // Then
+      expect([intercepted.status, guessed.status, owner.status]).toEqual([401, 401, 200]);
+      expect(intercepted.body.error.code).toBe(ErrorCode.USER_0602);
     });
 
     it("GET /auth/kakao/web-callback - 잘못된 code로 요청하면 딥링크로 에러 리다이렉트", async () => {

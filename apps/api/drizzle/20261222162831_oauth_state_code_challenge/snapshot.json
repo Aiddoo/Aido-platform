@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7311baa8-319c-4d38-a103-34d98abdce93",
+  "prevIds": [
+    "22e31091-eebd-4708-9cef-5fc80797893c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "OAuthState",
+        "codeChallenge"
+      ],
+      "writes": [
+        "s|col|public.OAuthState.codeChallenge",
+        "n|col|public.OAuthState.codeChallenge",
+        "e|col|public.OAuthState.codeChallenge"
+      ],
+      "reads": [
+        "n|tbl|public.OAuthState",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OAuthState",
+        "name": "codeChallenge",
+        "type": "varchar(43)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -347,8 +347,11 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	/** 1.17.0: 기능 키 enum(featureQuota.feature)에 기간 기능 CALENDAR_IMPORT만 추가. 파싱 응답(ParseTodoResponseDto·ParseMemoResponseDto)의 featureQuota는 AI_PARSE만 싣고 칸·필수 여부·상태 코드는 같다. 출시 앱의 Zod는 strip 모드라 모르는 키를 버린다. */
 	preCalendarImportFeatureSchemasFingerprint:
 		"9a0ed16366f31ad340c551053d956786f103c39dd5c77ba5c32b1d9aa3c1473c",
-	schemasFingerprint:
+	/** 1.19.0: 웹 OAuth start 셋에 선택 query code_challenge, ExchangeCodeDto(POST /auth/exchange·/auth/link-with-code)에 선택 칸 codeVerifier만 추가. 출시 앱은 둘 다 보내지 않아 교환 코드만으로 지금처럼 교환한다. 응답·상태 코드는 같다. test/e2e/identity/sessions.e2e-spec.ts가 증명한다. */
+	preOAuthPkceSchemasFingerprint:
 		"21ca1716c043b73525c5b8800350b2b2b7dd26a5bd1d73a59785222750c97fc7",
+	schemasFingerprint:
+		"701eeacc37dd5fecfe739e0efdb1fd168c6c619cb68e84f1b4263f0d0595efaf",
 	/** 1.13.0: GET /todos/summary에 선택 date 쿼리(오늘·내일)만 추가. 생략 시 기존 응답과 같아 구버전 앱은 영향이 없다. */
 	preTodoSummaryDatePathsFingerprint:
 		"d52736c33c48601fea6473ce56d311e6e49857b7571a532ee943bdc9e3900a1b",
@@ -403,6 +406,9 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	/** 1.19.0: 실제 응답과 다르게 적힌 오류 상태 셋을 바로잡은 문서 정정이다. DELETE /auth/sessions/{sessionId} SESSION_0701은 404 → 401, POST /cheers CHEER_1201과 POST /nudges NUDGE_1101은 409 → 429다. 서버 응답은 출시 때와 같다. 상태는 이제 ErrorCode에서 얻는다(@ApiErrorResponse). */
 	preActualErrorStatusPathsFingerprint:
 		"4d7ebfd99319fa90300e0c2bc3a8b81f60afd85c9235975e645ca6cd1ffdeb47",
-	pathsFingerprint:
+	/** 1.19.0: 웹 OAuth start 셋에 선택 query code_challenge, ExchangeCodeDto(POST /auth/exchange·/auth/link-with-code)에 선택 칸 codeVerifier만 추가. 출시 앱은 둘 다 보내지 않아 교환 코드만으로 지금처럼 교환한다. 응답·상태 코드는 같다. test/e2e/identity/sessions.e2e-spec.ts가 증명한다. */
+	preOAuthPkcePathsFingerprint:
 		"e00b7257d90c4c91278a0825c66f740ef742e78a8d27535a96ea6353cba50774",
+	pathsFingerprint:
+		"7bc992b0b3b9334f4612b6699e854d4a3c774d24c08f651188bdb8754e4f1370",
 } as const;

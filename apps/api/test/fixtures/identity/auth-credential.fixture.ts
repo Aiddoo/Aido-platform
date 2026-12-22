@@ -34,6 +34,7 @@ export function createOAuthStateFixture(overrides: Partial<OAuthStatePrimitives>
     redirectUri: "aido://auth/callback",
     mode: "login",
     initiatingUserId: null,
+    codeChallenge: null,
     exchangeCode: null,
     accessToken: null,
     refreshToken: null,
