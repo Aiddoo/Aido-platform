@@ -1,41 +1,46 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { ArrowRightIcon, Box, ListRow } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
+import { ArrowRightIcon, type DuotoneIcon, ListRow } from '@src/shared/ui';
 import { PressableFeedback } from 'heroui-native';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
+
+const ACTION_ICON_SIZE = 24;
+const ARROW_ICON_SIZE = 18;
 
 interface TodoActionRowProps extends Pick<
   ComponentProps<typeof PressableFeedback>,
   'onPress' | 'isDisabled' | 'testID'
 > {
-  icon: ReactNode;
+  Icon: DuotoneIcon;
   label: string;
+  /** 지우는 줄만 빨갛다 */
   isDanger?: boolean;
   hasArrow?: boolean;
 }
 
 export function TodoActionRow({
-  icon,
+  Icon,
   label,
   isDanger = false,
   hasArrow = false,
   ...pressableProps
 }: TodoActionRowProps) {
   const fontScaledSize = useFontScaledSize();
+  const iconSize = fontScaledSize(ACTION_ICON_SIZE);
+  const arrowSize = fontScaledSize(ARROW_ICON_SIZE);
+
   return (
     <PressableFeedback accessibilityRole="button" {...pressableProps}>
       <ListRow
         horizontalPadding="medium"
         verticalPadding="medium"
         left={
-          <Box
-            className={cn(
-              'size-7 items-center justify-center rounded-full',
-              isDanger ? 'bg-error/10 dark:bg-error/20' : 'bg-main/10',
-            )}
-          >
-            {icon}
-          </Box>
+          <Icon
+            width={iconSize}
+            height={iconSize}
+            {...(isDanger
+              ? { colorClassName: 'text-error', faceColorClassName: 'text-error/20' }
+              : { colorClassName: 'text-gray-9' })}
+          />
         }
         contents={
           <ListRow.Texts
@@ -46,11 +51,7 @@ export function TodoActionRow({
         }
         right={
           hasArrow ? (
-            <ArrowRightIcon
-              width={fontScaledSize(16)}
-              height={fontScaledSize(16)}
-              colorClassName="text-gray-7"
-            />
+            <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-gray-6" />
           ) : undefined
         }
       />

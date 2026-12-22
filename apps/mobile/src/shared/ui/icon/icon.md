@@ -4,7 +4,7 @@
 
 ```tsx
 <EditIcon width={16} height={16} colorClassName="text-gray-7" />
-<ThemeDuoIcon width={18} height={18} colorClassName="text-gray-9" />
+<ThemeDuoIcon width={24} height={24} colorClassName="text-gray-9" />
 ```
 
 | Props              | 의미                                                           |
@@ -16,11 +16,11 @@
 
 ## 만드는 함수
 
-| 함수                | 그리는 것            | 쓰는 이름                                 |
-| ------------------- | -------------------- | ----------------------------------------- |
-| `createStyledIcon`  | SVG 그대로           | 면이 없는 선 아이콘, 채운 `XFilledIcon`   |
-| `createLineIcon`    | 면이 든 SVG에서 선만 | 버튼·칩·메뉴처럼 색 하나로 그리는 `XIcon` |
-| `createDuotoneIcon` | 선과 면을 두 색으로  | 설정 행·안내의 `XDuoIcon`                 |
+| 함수                | 그리는 것            | 쓰는 이름                               |
+| ------------------- | -------------------- | --------------------------------------- |
+| `createStyledIcon`  | SVG 그대로           | 면이 없는 선 아이콘, 채운 `XFilledIcon` |
+| `createLineIcon`    | 면이 든 SVG에서 선만 | 버튼·칩처럼 색 하나로 그리는 `XIcon`    |
+| `createDuotoneIcon` | 선과 면을 두 색으로  | 설정 행·할 일 메뉴·안내의 `XDuoIcon`    |
 
 - 면이 든 SVG는 뿌리에 `fill="#FF6B43"`를 두고, 면 path에는 `fill`을 적지 않는다. 뿌리 `fill`을 물려받아야 두 함수가 면을 지우거나 토큰 색으로 바꾼다. 선은 `<g fill="none" stroke="currentColor">` 안에 둔다.
 - 같은 그림은 파일 하나를 함께 쓴다(`CategoryIcon`·`CategoryDuoIcon`은 `ic_duo_category.svg`).

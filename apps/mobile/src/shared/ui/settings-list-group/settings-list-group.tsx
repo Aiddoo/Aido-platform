@@ -58,8 +58,7 @@ function SettingsListGroupLabel({ label }: { label: string }) {
   );
 }
 
-/** 행 끝 화살표. 아이콘 원본 크기(20)이고 글자처럼 앱 글꼴 배율을 따른다 */
-const ARROW_ICON_SIZE = 20;
+const ARROW_ICON_SIZE = 18;
 
 interface SettingsListGroupItemProps extends Omit<
   ComponentProps<typeof ListGroup.Item>,
@@ -213,23 +212,15 @@ SettingsListGroupToggle.Loading = function Loading({
   );
 };
 
-/** 메뉴 아이콘 칸. 옅은 브랜드 바탕 위에 듀오톤 아이콘을 그린다. 선은 글자색이라야 다크의 진한 주황 면 위에서 안쪽 그림이 읽힌다 */
-const ITEM_ICON_TILE_SIZE = 30;
-const ITEM_ICON_SIZE = 18;
+const ITEM_ICON_SIZE = 24;
 
 SettingsListGroup.Icon = function Icon({ Icon: Glyph }: { Icon: StyledIcon }) {
   const fontScaledSize = useFontScaledSize();
-  const tileSize = fontScaledSize(ITEM_ICON_TILE_SIZE);
   const iconSize = fontScaledSize(ITEM_ICON_SIZE);
 
   return (
-    <Box
-      accessible={false}
-      importantForAccessibility="no"
-      // 칸 크기(ITEM_ICON_TILE_SIZE 30)의 30%라 모서리 단계(8·12)로 옮기지 않는다
-      className="items-center justify-center rounded-[9px] bg-main/10"
-      style={{ width: tileSize, height: tileSize }}
-    >
+    <Box accessible={false} importantForAccessibility="no">
+      {/* 선은 글자색이라야 다크의 진한 주황 면 위에서 안쪽 그림이 읽힌다 */}
       <Glyph width={iconSize} height={iconSize} colorClassName="text-gray-9" />
     </Box>
   );

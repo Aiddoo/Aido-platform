@@ -180,8 +180,8 @@ TodoDetailSummary.Metrics = function Metrics() {
       <Metric
         icon={
           <EyeIcon
-            width={fontScaledSize(16)}
-            height={fontScaledSize(16)}
+            width={fontScaledSize(18)}
+            height={fontScaledSize(18)}
             colorClassName="text-gray-5"
           />
         }

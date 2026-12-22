@@ -98,15 +98,15 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 
 `ListGroup.Item` props와 같아요(`onPress`, `testID` 등). `disabled` 대신 `isDisabled`를 써요.
 
-| Prop          | Type        | Default | Description                                                                                                                                              |
-| ------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`       | `string`    | -       | 항목 제목                                                                                                                                                |
-| `description` | `string`    | -       | 제목 아래 보조 설명                                                                                                                                      |
-| `icon`        | `ReactNode` | -       | 앞 아이콘. 메뉴는 `<SettingsListGroup.Icon Icon={XDuoIcon} />`(옅은 `main` 바탕 30 + 듀오톤 아이콘 18, 글꼴 배율을 따른다). 선은 `gray-9`, 면은 주황이다 |
-| `value`       | `ReactNode` | -       | 화살표 앞에 두는 현재 값                                                                                                                                 |
-| `right`       | `ReactNode` | 화살표  | 오른쪽 전체를 바꿀 때                                                                                                                                    |
-| `isSelected`  | `boolean`   | `false` | 넓은 화면의 선택 표시                                                                                                                                    |
-| `isDisabled`  | `boolean`   | `false` | 누를 수 없음                                                                                                                                             |
+| Prop          | Type        | Default | Description                                                                                                                                  |
+| ------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`       | `string`    | -       | 항목 제목                                                                                                                                    |
+| `description` | `string`    | -       | 제목 아래 보조 설명                                                                                                                          |
+| `icon`        | `ReactNode` | -       | 앞 아이콘. 메뉴는 `<SettingsListGroup.Icon Icon={XDuoIcon} />`(바탕 없는 듀오톤 아이콘 24, 글꼴 배율을 따른다). 선은 `gray-9`, 면은 주황이다 |
+| `value`       | `ReactNode` | -       | 화살표 앞에 두는 현재 값                                                                                                                     |
+| `right`       | `ReactNode` | 화살표  | 오른쪽 전체를 바꿀 때                                                                                                                        |
+| `isSelected`  | `boolean`   | `false` | 넓은 화면의 선택 표시                                                                                                                        |
+| `isDisabled`  | `boolean`   | `false` | 누를 수 없음                                                                                                                                 |
 
 ### SettingsListGroup.Item.Loading
 

@@ -1,18 +1,17 @@
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   RouteBottomSheet,
-  CalendarIcon,
-  ClockIcon,
-  EditIcon,
-  CategoryIcon,
-  TomorrowIcon,
-  RepeatIcon,
+  CalendarDuoIcon,
+  CategoryDuoIcon,
+  ClockDuoIcon,
+  EditDuoIcon,
+  RepeatDuoIcon,
   type SheetRouteExit,
-  TodayIcon,
-  TrashIcon,
+  TodayDuoIcon,
+  TomorrowDuoIcon,
+  TrashDuoIcon,
   useConfirmDialog,
   VStack,
 } from '@src/shared/ui';
@@ -65,8 +64,6 @@ TodoActionsBottomSheet.ActionList = function ActionList({
   onClose,
 }: TodoActionListProps) {
   const { t } = useTranslation(['todo', 'common']);
-  const fontScaledSize = useFontScaledSize();
-  const actionIconSize = fontScaledSize(16);
   const todayKey = useTodayKey();
   const [date] = useTodoSheetDateKey();
   const todo = useSuspenseSheetTodo({ onMissing: onClose });
@@ -149,9 +146,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
       <VStack gap={8}>
         <Summary todo={todo} onClose={onClose} />
         <TodoActionRow
-          icon={
-            <EditIcon width={actionIconSize} height={actionIconSize} colorClassName="text-main" />
-          }
+          Icon={EditDuoIcon}
           label={t('actions.edit')}
           hasArrow
           isDisabled={isBusy}
@@ -164,13 +159,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         />
 
         <TodoActionRow
-          icon={
-            <CalendarIcon
-              width={actionIconSize}
-              height={actionIconSize}
-              colorClassName="text-main"
-            />
-          }
+          Icon={CalendarDuoIcon}
           label={t('actions.changeDate')}
           hasArrow
           isDisabled={isBusy}
@@ -183,9 +172,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         />
 
         <TodoActionRow
-          icon={
-            <ClockIcon width={actionIconSize} height={actionIconSize} colorClassName="text-main" />
-          }
+          Icon={ClockDuoIcon}
           label={t('actions.changeTime')}
           hasArrow
           isDisabled={isBusy}
@@ -198,13 +185,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         />
 
         <TodoActionRow
-          icon={
-            <CategoryIcon
-              width={actionIconSize}
-              height={actionIconSize}
-              colorClassName="text-main"
-            />
-          }
+          Icon={CategoryDuoIcon}
           label={t('actions.changeCategory')}
           hasArrow
           isDisabled={isBusy}
@@ -217,21 +198,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         />
 
         <TodoActionRow
-          icon={
-            isTodoToday ? (
-              <TomorrowIcon
-                width={actionIconSize}
-                height={actionIconSize}
-                colorClassName="text-main"
-              />
-            ) : (
-              <TodayIcon
-                width={actionIconSize}
-                height={actionIconSize}
-                colorClassName="text-main"
-              />
-            )
-          }
+          Icon={isTodoToday ? TomorrowDuoIcon : TodayDuoIcon}
           label={isTodoToday ? t('actions.doTomorrow') : t('actions.doToday')}
           isDisabled={isBusy}
           onPress={handleScheduleToggle}
@@ -239,13 +206,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
 
         {TodoPolicy.hasRepeatRule(todo) && (
           <TodoActionRow
-            icon={
-              <RepeatIcon
-                width={actionIconSize}
-                height={actionIconSize}
-                colorClassName="text-main"
-              />
-            }
+            Icon={RepeatDuoIcon}
             label={t('actions.stopRepeat')}
             isDisabled={isBusy}
             onPress={handleStopRepeat}
@@ -253,9 +214,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         )}
 
         <TodoActionRow
-          icon={
-            <TrashIcon width={actionIconSize} height={actionIconSize} colorClassName="text-error" />
-          }
+          Icon={TrashDuoIcon}
           label={deleteTodo.isPending ? t('actions.deleting') : t('actions.delete')}
           isDanger
           isDisabled={isBusy}

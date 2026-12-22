@@ -53,7 +53,7 @@ export {
   ICON_COUNT_BUTTON_INK_INSET,
   IconCountButton,
 } from './icon-count-button/icon-count-button';
-export { type StyledIcon } from './icon/create-styled-icon';
+export { type DuotoneIcon, type StyledIcon } from './icon/create-styled-icon';
 export { createStyledIcon } from './icon/create-styled-icon';
 export {
   BellDuoIcon,
@@ -61,6 +61,13 @@ export {
   WeatherDuoIcon,
   CalendarImportDuoIcon,
   CategoryDuoIcon,
+  EditDuoIcon,
+  CalendarDuoIcon,
+  ClockDuoIcon,
+  TodayDuoIcon,
+  TomorrowDuoIcon,
+  RepeatDuoIcon,
+  TrashDuoIcon,
   ThemeDuoIcon,
   FontSizeDuoIcon,
   LanguageDuoIcon,
@@ -133,8 +140,6 @@ export {
   RepeatIcon,
   ShareIcon,
   StopIcon,
-  TodayIcon,
-  TomorrowIcon,
   TrashIcon,
 } from './icon/icons';
 export { WeatherRainIcon } from './icon/icons';
