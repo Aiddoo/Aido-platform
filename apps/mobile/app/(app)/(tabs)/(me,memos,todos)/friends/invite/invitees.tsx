@@ -7,7 +7,7 @@ import {
   useGetInvitedFriendCountInfiniteQueryOptions,
 } from '@src/features/social/invite/queries/invite.queries';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, QueryErrorBoundary, ReadableContent, StyledSafeAreaView } from '@src/shared/ui';
+import { QueryErrorBoundary, ReadableContent, StyledSafeAreaView } from '@src/shared/ui';
 import { usePrefetchInfiniteQuery, usePrefetchQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { Suspense } from 'react';
@@ -27,13 +27,11 @@ export default function InvitedFriendsScreen() {
       <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
         <ReadableContent flex={1}>
           {/* 탭의 수와 목록은 다른 조회라 수를 못 받아도 목록은 그대로 보인다 */}
-          <Box px={16} pt={8} pb={8}>
-            <QueryErrorBoundary fallback={InvitedFriendFilterTabs.Error}>
-              <Suspense fallback={<InvitedFriendFilterTabs.Loading />}>
-                <InvitedFriendFilterTabs />
-              </Suspense>
-            </QueryErrorBoundary>
-          </Box>
+          <QueryErrorBoundary fallback={InvitedFriendFilterTabs.Error}>
+            <Suspense fallback={<InvitedFriendFilterTabs.Loading />}>
+              <InvitedFriendFilterTabs />
+            </Suspense>
+          </QueryErrorBoundary>
 
           <QueryErrorBoundary resetKeys={[view]} fallback={InvitedFriendList.Error}>
             <Suspense fallback={<InvitedFriendList.Loading />}>

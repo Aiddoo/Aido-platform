@@ -11,7 +11,7 @@ import {
 } from '../queries/invite.queries';
 import { invitedFriendsViewSchema } from '../schemas/invite-params.schema';
 
-/** 전체 수는 전체 목록 첫 페이지, 기다리는 수는 초대 요약에서 읽는다(목록은 걸러서 세면 페이지마다 달라진다) */
+/** 나눌 친구가 없으면 여백까지 사라지게 여백도 탭이 갖는다. 전체 수는 전체 목록 첫 페이지, 기다리는 수는 초대 요약에서 읽는다(목록은 걸러서 세면 페이지마다 달라진다) */
 export function InvitedFriendFilterTabs() {
   const { t } = useTranslation('invite');
   const [view, setView] = useInvitedFriendsView();
@@ -31,6 +31,7 @@ export function InvitedFriendFilterTabs() {
       value={view}
       onValueChange={setView}
       variant="primary"
+      className="px-4 py-2"
     >
       <Tabs.List>
         <Tabs.Indicator />
@@ -56,6 +57,7 @@ InvitedFriendFilterTabs.Error = function ErrorFallback() {
       value={view}
       onValueChange={setView}
       variant="primary"
+      className="px-4 py-2"
     >
       <Tabs.List>
         <Tabs.Indicator />
@@ -75,7 +77,13 @@ InvitedFriendFilterTabs.Loading = function Loading() {
   const [view] = useInvitedFriendsView();
 
   return (
-    <Tabs value={view} onValueChange={noop} variant="primary" accessibilityState={{ busy: true }}>
+    <Tabs
+      value={view}
+      onValueChange={noop}
+      variant="primary"
+      className="px-4 py-2"
+      accessibilityState={{ busy: true }}
+    >
       <Tabs.List>
         <Tabs.Indicator />
         <Tabs.Trigger value="all">

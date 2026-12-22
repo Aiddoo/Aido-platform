@@ -76,6 +76,34 @@ describe('UserPolicy', () => {
     );
   });
 
+  describe('canStartSubscription', () => {
+    it.each([
+      { title: '무료 계정은 시작할 수 있다', role: 'USER', source: null, expected: true },
+      {
+        title: '초대 보상 기간인 계정도 이어질 구독을 시작할 수 있다',
+        role: 'USER',
+        source: 'GRANT',
+        expected: true,
+      },
+      {
+        title: '스토어 구독 중이면 다시 권하지 않는다',
+        role: 'USER',
+        source: 'STORE',
+        expected: false,
+      },
+      { title: '관리자는 구독이 필요 없다', role: 'ADMIN', source: null, expected: false },
+    ] as const)('$title', ({ role, source, expected }) => {
+      // Given
+      const user = createUser({ role, premiumAccess: { ...createUser().premiumAccess, source } });
+
+      // When
+      const result = UserPolicy.canStartSubscription(user);
+
+      // Then
+      expect(result).toBe(expected);
+    });
+  });
+
   describe('hasEntitlementChanged', () => {
     it('역할이 바뀌면 true를 반환한다', () => {
       // Given

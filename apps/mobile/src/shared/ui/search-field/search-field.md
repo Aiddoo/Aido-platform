@@ -23,7 +23,8 @@ const { query, settledQuery, changeQuery, submitQuery } = useSearchQuery();
 | `onChange`    | 글자가 바뀌거나 지우기 버튼을 누르면 부른다 |
 | `placeholder` | 안내 문구. 스크린리더도 이 이름으로 읽는다  |
 | `onSubmit`    | 키보드의 검색 키를 누르면 부른다            |
-| `autoFocus`   | 화면이 열리면 키보드를 띄운다               |
+
+그 밖의 heroui `SearchField.Input` prop(`autoFocus`·`testID`·`onFocus` 등)은 그대로 넘어갑니다.
 
 ## 동작
 

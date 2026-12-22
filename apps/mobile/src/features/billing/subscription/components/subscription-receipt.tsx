@@ -292,16 +292,22 @@ function ReceiptRows({ receipt, formatDate, planPrices }: ReceiptRowsProps) {
             />
           ))
           .exhaustive()}
-        {details.billing.type === 'paymentUnconfirmed' ? (
-          <Row
-            type="paymentUnconfirmed"
-            label={t('receipt.rows.subscriptionStatus')}
-            value={t('receipt.rows.paymentUnconfirmed')}
-            tone="brand"
-          />
-        ) : (
-          <AutoRenewalRow willRenew={details.willRenew} />
-        )}
+        {match(details.billing)
+          .with({ type: 'paymentUnconfirmed' }, () => (
+            <Row
+              type="paymentUnconfirmed"
+              label={t('receipt.rows.subscriptionStatus')}
+              value={t('receipt.rows.paymentUnconfirmed')}
+              tone="brand"
+            />
+          ))
+          .with(
+            { type: 'nextBillingDate' },
+            { type: 'renewalPending' },
+            { type: 'subscriptionEndsOn' },
+            () => <AutoRenewalRow willRenew={details.willRenew} />,
+          )
+          .exhaustive()}
         {details.banked != null && (
           <BankedRewardRow banked={details.banked} formatDate={formatDate} />
         )}

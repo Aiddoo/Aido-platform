@@ -1,5 +1,4 @@
 import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
-import { removeFailedWeeklyAchievements } from '@src/features/insights/achievement/queries/achievement-cache';
 import { useGetWeeklyAchievementsInfiniteQueryOptions } from '@src/features/insights/achievement/queries/achievement.queries';
 import { useGetDailyCompletionsInRangeQueriesOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { useTrack, useTrackView } from '@src/shared/analytics';
@@ -35,7 +34,6 @@ import {
   usePrefetchInfiniteQuery,
   usePrefetchQuery,
   useQuery,
-  useQueryClient,
   useSuspenseInfiniteQuery,
   useSuspenseQueries,
 } from '@tanstack/react-query';
@@ -448,18 +446,8 @@ ReportList.Loading = function Loading() {
 /** 화면에 오류 하나만 보이게 상태 줄·추세까지 감싼 경계가 쓴다 */
 ReportList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('ai');
-  const queryClient = useQueryClient();
 
-  return (
-    <QueryErrorFallback
-      title={t('report.loadFailed.report')}
-      reset={() => {
-        // 함께 실패한 추세도 이 버튼 하나로 다시 받는다
-        removeFailedWeeklyAchievements(queryClient);
-        reset();
-      }}
-    />
-  );
+  return <QueryErrorFallback title={t('report.loadFailed.report')} reset={reset} />;
 };
 
 ReportList.Empty = function Empty({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
