@@ -27,4 +27,5 @@
 
 ## 배포할 때 손으로 할 것
 
-- 서버의 Nginx 사이트 설정을 [정본](../../../scripts/ops/nginx/api.aido.kr.conf)으로 바꾼다. 검색 API가 나가기 전에 해야 검색어가 access log에 남지 않는다. 방법은 [서버 설정](../../../apps/api/docs/deployment.md#서버-설정과-관리)이다.
+- 서버의 Nginx 사이트 설정을 [정본](../../../scripts/ops/nginx/api.aido.kr.conf)으로 바꾼다. 검색 API가 나가기 전에 해야 검색어가 access log에 남지 않는다. 방법은 [서버 설정](../../../apps/api/docs/deployment.md#서버-설정과-관리)이다. error log는 형식을 바꿀 수 없어 요청이 거절되거나 upstream이 실패한 줄에는 query가 남는다.
+- `Todo_categoryId_idx`는 미리 `CONCURRENTLY`로 만들지 않아도 된다. 운영 읽기 전용 확인에서 색인을 만드는 동안의 쓰기 잠금이 문제 되지 않는 크기였다. migration 네 개가 한 트랜잭션이라 `lock_timeout`에 걸리면 모두 롤백되고 옛 API가 계속 응답하므로 배포를 다시 실행한다.

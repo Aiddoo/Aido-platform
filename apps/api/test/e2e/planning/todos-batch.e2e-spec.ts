@@ -14,6 +14,7 @@ import { ErrorCode } from "@aido/api/errors";
 import { TODO_BATCH_LIMITS, TODO_ITEM_LIMITS, TODO_LIMITS } from "@aido/api/vocabulary";
 import request from "supertest";
 
+import { todo } from "#api/platform/database/schema/index";
 import {
   createE2eApp,
   destroyE2eApp,
@@ -166,5 +167,23 @@ describe("할 일 여러 개 한 번에 만들기 E2E (POST /v1/todos/batch)", (
     // Then
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe(ErrorCode.AUTH_0101);
+  });
+
+  it("제목이나 하위 할 일에 NUL 문자가 있으면 400이고 아무것도 만들지 않는다", async () => {
+    // When
+    const responses = [
+      await postBatch({ requestId: randomUUID(), todos: [line("물"), line("a\u0000b")] }),
+      await postBatch({
+        requestId: randomUUID(),
+        todos: [line("장보기", { items: [{ title: "우\u0000유" }] })],
+      }),
+    ];
+
+    // Then
+    expect(responses.map(({ status, body }) => [status, body.error.code])).toEqual([
+      [400, ErrorCode.SYS_0002],
+      [400, ErrorCode.SYS_0002],
+    ]);
+    await expect(testContext.testDatabase.getClient().$count(todo)).resolves.toBe(0);
   });
 });

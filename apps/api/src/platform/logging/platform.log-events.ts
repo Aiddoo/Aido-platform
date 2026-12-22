@@ -5,6 +5,7 @@ export const PlatformLogEvent = {
   DOMAIN_EVENT_PUBLISH_FAILED: "events.domain-event.publish.failed",
   AFTER_COMMIT_TASK_FAILED: "database.after-commit-task.failed",
   DATABASE_FOREIGN_KEY_VIOLATED: "database.foreign-key.violated",
+  DATABASE_INPUT_UNSTORABLE: "database.input.unstorable",
   DATABASE_ERROR_UNHANDLED: "database.error.unhandled",
   DATABASE_UNIQUE_CONSTRAINT_UNKNOWN: "database.unique-constraint.unknown",
   DATABASE_TRANSIENT_FAILURE: "database.transient-failure.rejected",

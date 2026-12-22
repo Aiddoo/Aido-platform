@@ -89,6 +89,7 @@ export type DatabaseErrorKind =
   | "unique-violation"
   | "foreign-key-violation"
   | "check-violation"
+  | "unstorable-input"
   | "serialization-failure"
   | "deadlock"
   | "lock-timeout"
@@ -102,6 +103,10 @@ const DATABASE_ERROR_KIND_BY_SQL_STATE: Readonly<Record<string, DatabaseErrorKin
   "23505": "unique-violation",
   "23503": "foreign-key-violation",
   "23514": "check-violation",
+  // 요청이 보낸 NUL 문자(22021·22P05)와 정수 범위를 넘는 id·커서(22003)다. 입력마다 검사를 늘리지 않고 여기서 모두 거른다
+  "22021": "unstorable-input",
+  "22P05": "unstorable-input",
+  "22003": "unstorable-input",
   "40001": "serialization-failure",
   "40P01": "deadlock",
   "55P03": "lock-timeout",

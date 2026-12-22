@@ -102,6 +102,7 @@ Repository·Reader·스키마·마이그레이션·DB 오류 번역을 바꿀 �
 | --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------ |
 | `23505`                                 | unique                    | 저장소가 `isUniqueConstraintViolation(error)`로 잡아 자기 제약만 업무 오류로 번역          |
 | `23503`                                 | FK                        | 400 `SYS_0002`, 로그 `database.foreign-key.violated`                                       |
+| `22021`·`22P05`·`22003`                 | 저장할 수 없는 입력       | 400 `SYS_0002`, 로그 `database.input.unstorable`(NUL 문자, 정수 범위를 넘는 id·커서)       |
 | `40001`·`40P01`                         | 직렬화·교착               | 멱등한 호출자만 `isTransactionWriteConflict`로 다시 시도(예: Postgres 푸시 rate limiter)   |
 | `55P03`·`57014`                         | lock·statement 시간 초과  | 503 `SYS_0005`(잠시 후 다시 시도)                                                          |
 | `08***`·`57P01`, 풀 대기 초과·연결 끊김 | 연결                      | 같음. SQLSTATE가 없는 pg·pg-pool 고정 문구와 Drizzle 쿼리 아래 네트워크 오류도 연결로 본다 |

@@ -105,6 +105,7 @@ describe("할 일 검색 E2E (GET /v1/todos/search)", () => {
     ["검색어가 없으면", {}],
     ["공백뿐이면", { q: "   " }],
     ["상한보다 길면", { q: "가".repeat(TODO_SEARCH_LIMITS.TERM_MAX_LENGTH + 1) }],
+    ["커서가 정수 범위를 넘으면", { q: "물", cursor: 2_147_483_648 }],
   ])("%s 400 SYS_0002다", async (_name, query) => {
     // When
     const response = await requestSearch(query);
