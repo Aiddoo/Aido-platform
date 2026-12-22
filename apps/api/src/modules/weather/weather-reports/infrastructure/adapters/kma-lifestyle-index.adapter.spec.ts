@@ -1,17 +1,5 @@
 import { HttpClient } from "@nestjs/http-client";
 import type { MockInstance } from "vitest";
-/**
- * KmaLifestyleIndexAdapter 단위 테스트
- *
- * @description
- * UV 지수 API 호출 및 체감온도 계산 검증.
- * fetch를 전역 spy로 Mock.
- *
- * 실행 명령:
- * ```bash
- * pnpm --filter @aido/server test kma-lifestyle-index.provider.spec
- * ```
- */
 import { vi } from "vitest";
 
 import { FakeTimerClock } from "#test/doubles/platform/fake-timer-clock";

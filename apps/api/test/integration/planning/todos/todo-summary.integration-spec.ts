@@ -1,22 +1,4 @@
 import { Test, type TestingModule } from "@nestjs/testing";
-/**
- * GetTodoSummaryUseCase 통합 테스트 (Mock DB)
- *
- * @description
- * 오늘의 할 일 요약 use-case가 실제 NestJS DI 컨테이너에서
- * StreakAdapter(StreakPort 구현) → user-settings capability 체인과 함께
- * 올바르게 조립·작동하는지 검증합니다. DB는 포트 수준에서 모킹합니다.
- *
- * 통합 테스트의 목적:
- * - 신규 쿼리 use-case의 NestJS 의존성 주입 정합성 검증
- * - StreakPort.getCurrentStreak → UserStreakAccessPort 조회 위임 검증
- * - 요약 합성(진행률/스트릭/상위 할 일) 통합 동작 검증
- *
- * 실행 명령:
- * ```bash
- * pnpm --filter @aido/server test todo-summary.integration-spec
- * ```
- */
 import { vi } from "vitest";
 
 import { UserStreakAccessPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";

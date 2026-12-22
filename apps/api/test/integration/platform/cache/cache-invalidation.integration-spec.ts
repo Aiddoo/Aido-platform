@@ -1,11 +1,4 @@
 import type { INestApplication } from "@nestjs/common";
-/**
- * 캐시 무효화 통합 테스트
- *
- * @description
- * 캐시 무효화 시나리오를 실제 환경과 유사하게 테스트합니다.
- * 캐시 모듈의 전체 라이프사이클과 무효화 동작을 검증합니다.
- */
 import { ConfigModule, registerAs } from "@nestjs/config";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { vi } from "vitest";

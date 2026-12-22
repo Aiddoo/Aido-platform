@@ -2,13 +2,6 @@ import { friendQuotaErrorDetailsSchema } from "@aido/api/errors";
 import { PLAN_CATALOG } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
 import request from "supertest";
-/**
- * Follow 리소스 제한 E2E 테스트
- *
- * @description
- * Free 유저의 친구 5명 제한 테스트.
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- */
 
 import { SweepPremiumGrantsUseCase } from "#api/modules/billing/premium-grants/application/use-cases/sweep-premium-grants.use-case";
 import { PremiumGranterPort } from "#api/modules/billing/premium-grants/billing-premium-grants.public";

@@ -1,15 +1,3 @@
-/**
- * RedisModule 단위 테스트
- *
- * @description
- * - forTesting이 REDIS_COMMAND_CLIENT를 제공하는지
- * - onApplicationShutdown이 quit 실패/hang 시 disconnect로 폴백하는지
- *
- * 실행 명령:
- * ```bash
- * pnpm --filter @aido/server test redis.module
- * ```
- */
 import type { Provider, ValueProvider } from "@nestjs/common";
 import { Redis } from "ioredis";
 import { vi, type Mock } from "vitest";

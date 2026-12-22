@@ -1,18 +1,6 @@
 import { Logger } from "@nestjs/common";
 import { HttpClient } from "@nestjs/http-client";
 import type { MockInstance } from "vitest";
-/**
- * KasiSunTimeAdapter 단위 테스트
- *
- * @description
- * KASI 일출/일몰 API 호출 및 시각 포맷 변환 검증.
- * fetch를 전역 spy로 Mock.
- *
- * 실행 명령:
- * ```bash
- * pnpm --filter @aido/server test kasi-sun-time.provider.spec
- * ```
- */
 import { vi } from "vitest";
 
 import { FakeTimerClock } from "#test/doubles/platform/fake-timer-clock";

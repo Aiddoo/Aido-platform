@@ -1,6 +1,3 @@
-/**
- * ReminderTime 불변식 단위 테스트
- */
 import { ReminderTime } from "./reminder-time.vo.js";
 
 describe("ReminderTime.create — 리마인더 시간 범위", () => {

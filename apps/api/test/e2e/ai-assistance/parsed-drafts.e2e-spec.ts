@@ -7,19 +7,6 @@ import { assert } from "vitest";
 
 import { QuotaLedgerPort } from "#api/modules/access/quota-charges/access-quota-charges.public";
 import { AiGeneratorPort } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
-/**
- * AI 모듈 E2E 테스트
- *
- * @description
- * AI 자연어 투두 파싱 API의 전체 플로우 테스트.
- * FakeAiGenerator를 사용하여 실제 Gemini API 호출을 모킹합니다.
- *
- * ### 테스트 범위
- * - POST /ai/parse-todo: 자연어 파싱
- * - GET /ai/usage: 사용량 조회
- * - 월간 사용량 제한 (PLAN_CATALOG.AI_PARSE, KST 매월 1일 00:00 리셋)
- * - 에러 처리 (400, 401, 422, 429, 503)
- */
 import { user } from "#api/platform/database/schema/index";
 import { instantFromDate } from "#api/shared/domain/time/instant";
 import { FakeAiGenerator } from "#test/doubles/ai-assistance/fake-ai.generator";

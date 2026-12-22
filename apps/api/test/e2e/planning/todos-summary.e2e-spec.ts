@@ -1,13 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
 import request from "supertest";
-/**
- * 오늘의 할 일 요약 E2E 테스트 (홈 위젯용 GET /todos/summary)
- *
- * @description
- * 진행률 + 스트릭 + 상위 할 일을 한 번에 반환하는 위젯 스냅샷 엔드포인트.
- * X-Timezone 헤더 기준 "오늘" 판정과 정적 세그먼트 라우팅(:id 미충돌)을 검증합니다.
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- */
 
 import { todo as todoTable } from "#api/platform/database/schema/index";
 import {

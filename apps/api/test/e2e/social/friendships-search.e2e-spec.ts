@@ -1,21 +1,3 @@
-/**
- * 사용자 검색(이름 또는 태그) E2E 테스트
- *
- * @description
- * 인스타그램 스타일 유저 디스커버리 API(GET /follows/search)를 Testcontainers 실제
- * PostgreSQL에서 검증한다. 저장소의 원시 SQL(관련도 랭킹·관계 flag·keyset 페이지네이션)이
- * 실제 DB에서 올바르게 동작하는지 확인한다.
- *
- * 시나리오:
- * 1. 인증(미인증 401)
- * 2. 이름/태그 검색 + 본인 제외
- * 3. 동명이인 → userTag로 구분
- * 4. 관계 flag (requestPending / isFriend)
- * 5. 한글 이름 검색
- * 6. 잘못된 검색어(2자 미만) 400
- * 7. nextCursor 페이지네이션
- */
-
 import request from "supertest";
 
 import {

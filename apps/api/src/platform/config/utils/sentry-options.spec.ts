@@ -1,17 +1,4 @@
 import { ErrorCode } from "@aido/api/errors";
-/**
- * resolveSentryOptions 단위 테스트
- *
- * @description
- * Sentry 활성화 여부를 배포 환경(APP_ENV) 기준으로 결정하는 규칙 검증.
- * 핵심: 개발서버는 production 빌드(NODE_ENV=production)로 돌기 때문에
- * NODE_ENV만으로는 구분할 수 없다 — APP_ENV가 배포 환경의 단일 진실.
- *
- * 실행 명령:
- * ```bash
- * pnpm --filter @aido/server test sentry-options
- * ```
- */
 import * as Sentry from "@sentry/nestjs";
 
 import { ApplicationException } from "#api/shared/application/application.exception";

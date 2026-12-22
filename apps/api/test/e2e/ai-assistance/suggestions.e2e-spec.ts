@@ -19,18 +19,6 @@ import {
   StagedTodoCreatorPort,
 } from "#api/modules/planning/todos/application/ports/staged-todo-creator.port";
 import { StagedTodoCreatorAdapter } from "#api/modules/planning/todos/infrastructure/adapters/staged-todo-creator.adapter";
-/**
- * AI 반복 제안 모듈 E2E 테스트
- *
- * @description
- * AI 반복 제안 API의 전체 HTTP 요청/응답 플로우 테스트.
- * FakeAiGenerator를 사용하여 실제 Gemini API 호출을 모킹합니다.
- *
- * ### 테스트 범위
- * - GET /ai/suggestions: 대기 중인 제안 목록 조회
- * - PATCH /ai/suggestions/:id: 제안 수락/거절
- * - 인증 에러 (401)
- */
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import {
   suggestion as suggestionTable,

@@ -1,15 +1,3 @@
-/**
- * OpenAPI 계약 스냅샷 테스트
- *
- * @description
- * 전체 앱의 OpenAPI 문서를 스냅샷으로 고정해 클라이언트 계약(라우트, 요청/응답 스키마)이
- * 의도치 않게 변하지 않음을 보증하는 상시 계약 게이트입니다(CI e2e에서 실행).
- * 모든 서버 변경에 대해 "클라이언트 영향 0"을 기계적으로 증명하는 장치입니다.
- *
- * 의도된 계약 변경 시에만 `pnpm --filter @aido/server test:e2e openapi-contract --update`로 스냅샷을 갱신하고,
- * PR 리뷰에서 스냅샷 diff를 계약 변경으로 취급합니다.
- */
-
 import { createHash } from "node:crypto";
 
 import { ErrorCode, Errors } from "@aido/api/errors";
@@ -162,6 +150,7 @@ describe("OpenAPI 계약 (e2e)", () => {
     });
 
     // Then
+    // 의도한 계약 변경일 때만 `pnpm --filter @aido/server test:contract --update`로 갱신하고 diff를 계약 변경으로 리뷰한다
     expect(document.paths).toMatchSnapshot("openapi-paths");
     expect(document.components).toMatchSnapshot("openapi-components");
   });

@@ -1,11 +1,3 @@
-/**
- * E2E 테스트 공유 헬퍼
- *
- * @description
- * 모든 E2E 테스트에서 반복되는 사용자 생성, 로그인, 친구 관계 설정 등을
- * 통일된 인터페이스로 제공합니다.
- */
-
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 

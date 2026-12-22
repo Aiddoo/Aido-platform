@@ -8,19 +8,6 @@ import {
   unregisterPushDeviceByTokenResponseSchema,
 } from "@aido/api/contracts/notification/v1";
 import { ErrorCode } from "@aido/api/errors";
-/**
- * Notification E2E 테스트
- *
- * @description
- * 알림 시스템 전체 플로우 테스트
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- *
- * 테스트 시나리오:
- * 1. 푸시 토큰 등록/해제
- * 2. 알림 목록 조회
- * 3. 읽지 않은 알림 수 조회
- * 4. 알림 읽음 처리
- */
 import { eq } from "drizzle-orm";
 import request from "supertest";
 

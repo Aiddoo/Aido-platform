@@ -1,17 +1,3 @@
-/**
- * Cheer E2E 테스트
- *
- * @description
- * 응원(Cheer) 기능 전체 플로우 테스트
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- *
- * 테스트 시나리오:
- * 1. 응원 보내기
- * 2. 받은/보낸 응원 목록 조회
- * 3. 일일 제한 및 쿨다운 확인
- * 4. 읽음 처리
- */
-
 import { quotaErrorDetailsSchema, ErrorCode } from "@aido/api/errors";
 import { PLAN_CATALOG } from "@aido/api/vocabulary";
 import request from "supertest";

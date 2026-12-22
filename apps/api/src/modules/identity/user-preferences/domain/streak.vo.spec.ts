@@ -1,6 +1,3 @@
-/**
- * Streak 값 객체 단위 테스트 (전이 규칙)
- */
 import { Streak } from "./streak.vo.js";
 
 const TODAY = Temporal.PlainDate.from("2024-01-16");

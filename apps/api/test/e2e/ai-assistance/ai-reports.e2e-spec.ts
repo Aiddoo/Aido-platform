@@ -7,19 +7,6 @@ import { EntitlementCacheKey } from "#api/modules/access/feature-grants/infrastr
 import { AiGeneratorPort } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
 import { GenerateReportUseCase } from "#api/modules/ai-assistance/ai-reports/application/use-cases/generate-report.use-case";
 import { toAiReportResponse } from "#api/modules/ai-assistance/ai-reports/presentation/http/v1/ai-report-response.mapper";
-/**
- * AI 리포트 모듈 E2E 테스트
- *
- * @description
- * AI 리포트 API의 전체 HTTP 요청/응답 플로우 테스트.
- * FakeAiGenerator를 사용하여 실제 Gemini API 호출을 모킹합니다.
- *
- * ### 테스트 범위
- * - GET /ai/reports/status: 리포트 상태 조회
- * - GET /ai/reports: 리포트 목록 조회
- * - GET /ai/reports/:id: 리포트 상세 조회
- * - 인증 에러 (401)
- */
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { todo, todoCategory, user as userTable } from "#api/platform/database/schema/index";
 import { FakeAiGenerator } from "#test/doubles/ai-assistance/fake-ai.generator";

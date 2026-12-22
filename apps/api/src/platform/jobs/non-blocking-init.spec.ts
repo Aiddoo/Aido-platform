@@ -1,17 +1,5 @@
 import { vi } from "vitest";
 
-/**
- * runInBackground 단위 테스트
- *
- * @description
- * 작업 스케줄러 등록 등 작업 저장소에 의존하는 부트 작업이 앱 기동을 블로킹하지
- * 않도록 하는 fire-and-forget 헬퍼를 검증합니다.
- *
- * 실행 명령:
- * ```bash
- * pnpm --filter @aido/server test non-blocking-init
- * ```
- */
 import { runInBackground } from "./non-blocking-init.js";
 
 describe("runInBackground — 부팅 논블로킹 초기화", () => {

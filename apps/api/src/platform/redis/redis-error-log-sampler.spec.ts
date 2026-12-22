@@ -1,17 +1,5 @@
 import { vi, type Mock } from "vitest";
 
-/**
- * RedisErrorLogSampler 단위 테스트
- *
- * @description
- * Redis 장애 중 요청마다 에러가 발생해도 로그가 폭발하지 않도록
- * 윈도우당 1회만 warn하고 나머지는 억제 카운트로 집계하는지 검증합니다.
- *
- * 실행 명령:
- * ```bash
- * pnpm --filter @aido/server test redis-error-log-sampler
- * ```
- */
 import { RedisErrorLogSampler } from "./redis-error-log-sampler.js";
 
 describe("RedisErrorLogSampler — Redis 에러 로그 샘플러", () => {

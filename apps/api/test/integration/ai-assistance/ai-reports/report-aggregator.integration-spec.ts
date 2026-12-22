@@ -1,25 +1,6 @@
 import { ClsPluginTransactional, TransactionHost } from "@nestjs-cls/transactional";
 import { TransactionalAdapterDrizzleOrm } from "@nestjs-cls/transactional-adapter-drizzle-orm";
 import { Module, type DynamicModule } from "@nestjs/common";
-/**
- * ReportAggregatorService 통합 테스트 (Testcontainers)
- *
- * @description
- * ReportAggregatorService가 실제 PostgreSQL DB와 함께 올바르게 작동하는지 검증합니다.
- * Testcontainers를 사용하여 독립적인 PostgreSQL 컨테이너에서 테스트합니다.
- *
- * 통합 테스트의 목적:
- * - TodoStatsReader → Drizzle → PostgreSQL 전체 스택 검증
- * - groupBy 결과를 기반으로 한 집계 로직 통합 검증
- *
- * 실행 조건:
- * - Docker가 실행 중이어야 함 (Testcontainers 사용)
- *
- * 실행 명령:
- * ```bash
- * pnpm --filter @aido/server test report-aggregator.integration-spec
- * ```
- */
 import { Test, type TestingModule } from "@nestjs/testing";
 import { ClsModule } from "nestjs-cls";
 import { vi } from "vitest";
@@ -64,10 +45,6 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
   let transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
   let uow: ClsUnitOfWork;
 
-  /**
-   * 리포트 집계: reader(실 DB 조회) + 도메인 계산.
-   * (구 ReportAggregatorService.aggregate와 동일 시퀀스 — 서비스 계층 제거)
-   */
   const aggregate = async (params: AggregateParams): Promise<AggregatedReportData> => {
     const inputs = await reader.fetchAggregationInputs(params);
     const result = assembleAggregatedData(inputs, params, "기타");
