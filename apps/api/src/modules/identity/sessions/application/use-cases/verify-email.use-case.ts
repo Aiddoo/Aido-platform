@@ -26,7 +26,10 @@ export interface VerifyEmailCommand {
 }
 
 interface VerifyEmailDependencies {
-  readonly userRepository: Pick<UserRepositoryPort, "findByEmail" | "save" | "findByIdWithProfile">;
+  readonly userRepository: Pick<
+    UserRepositoryPort,
+    "findByEmail" | "findByIdForUpdate" | "save" | "findByIdWithProfile"
+  >;
   readonly consumeVerificationCode: Pick<ConsumeVerificationCodeUseCase, "execute">;
   readonly retentionEnroller: Pick<RetentionEnrollerPort, "activateNewUser">;
   readonly sessionService: Pick<CreateSessionUseCase, "execute">;
@@ -66,14 +69,22 @@ export class VerifyEmailUseCase {
     }
 
     const result = await this.#dependencies.unitOfWork.run(async () => {
+      // 인증 코드 행보다 사용자 행을 먼저 잠그고, 그사이 탈퇴했으면 인증하지 않는다
+      const lockedUser = await this.#dependencies.userRepository.findByIdForUpdate(user.id);
+      if (lockedUser == null) {
+        throw emailNotRegistered(email);
+      }
+      if (lockedUser.isDeleted()) {
+        throw accountDeleted(lockedUser.id.value);
+      }
       await this.#dependencies.consumeVerificationCode.execute({
         userId: user.id.value,
         code,
         type: "EMAIL_VERIFY",
       });
 
-      if (user.markEmailVerified(this.#dependencies.clock.now())) {
-        await this.#dependencies.userRepository.save(user);
+      if (lockedUser.markEmailVerified(this.#dependencies.clock.now())) {
+        await this.#dependencies.userRepository.save(lockedUser);
       }
 
       await this.#dependencies.retentionEnroller.activateNewUser(user.id);
@@ -81,7 +92,7 @@ export class VerifyEmailUseCase {
       const { tokens } = await this.#dependencies.sessionService.execute({
         userId: user.id.value,
         email,
-        role: user.role,
+        role: lockedUser.role,
         deviceFingerprint: userAgent,
         userAgent,
         ipAddress: ip,

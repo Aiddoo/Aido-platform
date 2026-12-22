@@ -1,20 +1,21 @@
 import { SECURITY_EVENT } from "#api/modules/identity/users/domain/users.constants";
+import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { toIsoString } from "#api/shared/domain/time/instant";
 
 import { REQUEST_ORIGIN_DEFAULTS } from "../../../shared/domain/request-metadata.constants.js";
 import type { RequestMetadata } from "../../../shared/domain/request-metadata.constants.js";
-import type { User } from "../../domain/user.aggregate.js";
 import type { SecurityLogRepositoryPort } from "../ports/security-log.repository.port.js";
 import type { UserRepositoryPort } from "../ports/user.repository.port.js";
+import { userNotFound } from "../users.errors.js";
 
 export interface RestoreAccountCommand {
-  readonly user: User;
+  readonly userId: UserId;
   readonly metadata?: RequestMetadata;
   readonly at: Temporal.Instant;
 }
 
 interface RestoreAccountDependencies {
-  readonly userRepository: Pick<UserRepositoryPort, "save">;
+  readonly userRepository: Pick<UserRepositoryPort, "findByIdForUpdate" | "save">;
   readonly securityLogRepository: Pick<SecurityLogRepositoryPort, "create">;
 }
 
@@ -27,13 +28,18 @@ export class RestoreAccountUseCase {
   }
 
   async execute(input: RestoreAccountCommand): Promise<void> {
-    const deletedAt = input.user.deletedAt;
-    if (!input.user.restore(input.at)) {
+    // 로그인이 읽은 뒤 다른 요청이 되살리거나 다시 탈퇴했을 수 있어 잠근 행으로 판단한다
+    const user = await this.#dependencies.userRepository.findByIdForUpdate(input.userId);
+    if (user == null) {
+      throw userNotFound(input.userId.value);
+    }
+    const { deletedAt } = user;
+    if (!user.restore(input.at)) {
       return;
     }
-    await this.#dependencies.userRepository.save(input.user);
+    await this.#dependencies.userRepository.save(user);
     await this.#dependencies.securityLogRepository.create({
-      userId: input.user.id,
+      userId: user.id,
       event: SECURITY_EVENT.ACCOUNT_RESTORED,
       ipAddress: input.metadata?.ip ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_IP,
       userAgent: input.metadata?.userAgent ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_USER_AGENT,

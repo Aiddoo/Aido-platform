@@ -206,7 +206,7 @@ export class LoginWithPasswordUseCase {
     const result = await this.#dependencies.unitOfWork.run(async () => {
       if (needsRestore) {
         await this.#dependencies.restoreAccount.execute({
-          user,
+          userId: user.id,
           metadata: { ip, userAgent },
           at: restorationAt,
         });
