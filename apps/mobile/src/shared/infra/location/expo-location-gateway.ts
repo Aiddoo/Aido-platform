@@ -119,6 +119,18 @@ export const expoLocationGateway: LocationGateway = {
         ? await Location.requestForegroundPermissionsAsync()
         : await Location.getForegroundPermissionsAsync(),
     ),
+  turnOnServices: async () => {
+    if (process.env.EXPO_OS !== 'android') {
+      return 'settingsOnly';
+    }
+    try {
+      await Location.enableNetworkProviderAsync();
+      return 'on';
+    } catch {
+      // 창에서 거절하면 reject한다
+      return 'declined';
+    }
+  },
   getCoordinates: async (signal) => {
     // 날씨는 약 5km 칸 단위라 최근 위치면 충분하다. 움직이지 않는 기기는 새 위치 업데이트가 오지 않아
     // watch만 기다리면 시간 초과가 나므로, 최근 위치가 없을 때만 새로 받는다.
@@ -134,9 +146,14 @@ export const expoLocationGateway: LocationGateway = {
     if (signal.aborted) {
       throw new Error('Location cancelled');
     }
-    return cached
-      ? { latitude: cached.coords.latitude, longitude: cached.coords.longitude }
-      : getFreshCoordinates(signal);
+    if (cached) {
+      return { latitude: cached.coords.latitude, longitude: cached.coords.longitude };
+    }
+    // 꺼져 있으면 기다려도 오지 않으므로 시간 초과까지 두지 않고 바로 알린다
+    if (!(await Location.hasServicesEnabledAsync())) {
+      throw new LocationUnavailableError('Location services are off', { reason: 'servicesOff' });
+    }
+    return getFreshCoordinates(signal);
   },
   getPlace,
 };

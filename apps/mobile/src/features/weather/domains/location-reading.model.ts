@@ -23,11 +23,20 @@ const SAVED_LOCATION_REVISION = 0;
 const placeNameSchema = z.object({ city: z.string(), district: z.string().nullable() });
 export type PlaceName = z.infer<typeof placeNameSchema>;
 
+/** 위치를 읽지 못한 까닭. 꺼져 있으면(servicesOff) 켜야 풀리고 신호를 못 잡았으면(notFound) 다시 찾는다 */
+const unavailableReasonSchema = z.enum(['servicesOff', 'notFound']);
+export type LocationUnavailableReason = z.infer<typeof unavailableReasonSchema>;
+
 /** 기기 위치를 읽은 결과. 읽었으면(located) 서버에 등록한 위치와 지명을 함께 둔다 */
 export const locationReadingSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('needsPermission') }),
   z.object({ status: z.literal('denied') }),
-  z.object({ status: z.literal('unavailable'), revision: revisionSchema }),
+  z.object({
+    status: z.literal('unavailable'),
+    // 1.18.0까지 기기에 저장한 값에는 까닭이 없다
+    reason: unavailableReasonSchema.default('notFound'),
+    revision: revisionSchema,
+  }),
   z.object({
     status: z.literal('located'),
     registered: registeredLocationSchema,
@@ -46,7 +55,7 @@ export type WeatherLocationStatus =
   | { status: 'checking' }
   | { status: 'needsPermission' }
   | { status: 'denied' }
-  | { status: 'unavailable' }
+  | { status: 'unavailable'; reason: LocationUnavailableReason }
   | {
       status: 'ready';
       place: PlaceName | null;
@@ -98,7 +107,7 @@ export const LocationReadingPolicy = {
     return match(reading)
       .with({ status: 'needsPermission' }, () => ({ status: 'needsPermission' as const }))
       .with({ status: 'denied' }, () => ({ status: 'denied' as const }))
-      .with({ status: 'unavailable' }, () => ({ status: 'unavailable' as const }))
+      .with({ status: 'unavailable' }, ({ reason }) => ({ status: 'unavailable' as const, reason }))
       .with({ status: 'located' }, ({ place, countryCode, isLastKnown }) => ({
         status: 'ready' as const,
         place,

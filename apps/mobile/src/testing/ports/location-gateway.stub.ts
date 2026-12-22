@@ -34,6 +34,7 @@ export function createLocationGatewayStub({
     recheckPermission: mockMethod<LocationGateway['recheckPermission']>(async () => ({
       ...permission,
     })),
+    turnOnServices: mockMethod<LocationGateway['turnOnServices']>(async () => 'on'),
     getCoordinates: mockMethod<LocationGateway['getCoordinates']>(
       coordinates == null ? failUnset('getCoordinates') : async () => ({ ...coordinates }),
     ),

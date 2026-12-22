@@ -5,6 +5,7 @@ import {
   type LocationCoordinates,
   type LocationGateway,
   LocationUnavailableError,
+  type TurnOnLocationServicesResult,
 } from '@src/core/ports/location-gateway';
 import type { OsPermission } from '@src/core/ports/os-permission';
 import type { SyncStorage } from '@src/core/ports/sync-storage';
@@ -18,6 +19,7 @@ import {
   type Coordinates,
   type LocationReading,
   LocationReadingPolicy,
+  type LocationUnavailableReason,
   shouldRelocate,
 } from '../domains/location-reading.model';
 import { weatherLocationPermissionGrantedStoredValue } from '../schemas/weather-location-permission-storage.schema';
@@ -37,10 +39,19 @@ interface ResolveLocationInput {
   onUnexpectedFailure: (failure: UnexpectedLocationFailure) => void;
 }
 
+type CoordinatesRead =
+  | { isFound: true; coordinates: LocationCoordinates }
+  | { isFound: false; reason: LocationUnavailableReason };
+
 interface WeatherLocationServicePorts {
   gateway: Pick<
     LocationGateway,
-    'getPermission' | 'requestPermission' | 'recheckPermission' | 'getCoordinates' | 'getPlace'
+    | 'getPermission'
+    | 'requestPermission'
+    | 'recheckPermission'
+    | 'turnOnServices'
+    | 'getCoordinates'
+    | 'getPlace'
   >;
   weatherApi: Pick<WeatherApi, 'updateLocation'>;
   storage: SyncStorage;
@@ -74,6 +85,8 @@ export class WeatherLocationService {
     }
   };
 
+  turnOnServices = (): Promise<TurnOnLocationServicesResult> => this.#gateway.turnOnServices();
+
   // 직전 위치도 없으면 unavailable로 서버 저장 위치를 쓰게 한다. 등록 거절(4xx)은 fail, 네트워크·서버 장애는 throw다
   resolveLocation = async ({
     previous,
@@ -91,15 +104,16 @@ export class WeatherLocationService {
     }
 
     const revision = LocationReadingPolicy.getRevision(previous);
-    const coordinates = await this.#readCoordinates(signal, onUnexpectedFailure);
-    if (coordinates == null) {
+    const read = await this.#readCoordinates(signal, onUnexpectedFailure);
+    if (!read.isFound) {
       // 권한은 허용된 상태이므로 이전 위치를 보여 주더라도 허용 안내가 남지 않게 마지막 위치 표시를 푼다
       return ok(
         previousLocated == null
-          ? { status: 'unavailable', revision }
+          ? { status: 'unavailable', reason: read.reason, revision }
           : LocationReadingPolicy.withLastKnown(previousLocated, false),
       );
     }
+    const { coordinates } = read;
     const placeRead = this.#gateway.getPlace(coordinates, signal);
 
     if (previousLocated != null && !shouldRelocate(coordinates, previousLocated.registered)) {
@@ -157,20 +171,20 @@ export class WeatherLocationService {
   #readCoordinates = async (
     signal: AbortSignal,
     onUnexpectedFailure: ResolveLocationInput['onUnexpectedFailure'],
-  ): Promise<LocationCoordinates | null> => {
+  ): Promise<CoordinatesRead> => {
     try {
-      return await this.#gateway.getCoordinates(signal);
+      return { isFound: true, coordinates: await this.#gateway.getCoordinates(signal) };
     } catch (error) {
       if (signal.aborted) {
-        return null;
+        return { isFound: false, reason: 'notFound' };
       }
       if (error instanceof LocationUnavailableError) {
-        this.#logger.info(WEATHER_LOG_EVENT.LOCATION_READ_FAILED, { reason: 'unavailable' });
-        return null;
+        this.#logger.info(WEATHER_LOG_EVENT.LOCATION_READ_FAILED, { reason: error.reason });
+        return { isFound: false, reason: error.reason };
       }
       this.#logger.warn(WEATHER_LOG_EVENT.LOCATION_READ_FAILED, { reason: 'unexpected' });
       onUnexpectedFailure({ step: 'read', error });
-      return null;
+      return { isFound: false, reason: 'notFound' };
     }
   };
 

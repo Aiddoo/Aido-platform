@@ -155,7 +155,6 @@ WeatherBriefing.Contents = function Contents({
           </Text>
         </VStack>
         <WeatherMascot
-          name="weatherSuggestion"
           className="-mt-1.5 -mr-1 size-[72px]"
           fallbackCondition={view.mascotCondition}
         />

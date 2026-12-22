@@ -5,7 +5,20 @@ import { Text } from '../text/text';
 import { VStack } from '../v-stack/v-stack';
 import type { ResultButtonProps, ResultProps } from './result.types';
 
-export function Result({ icon, title, description, button, className, testID }: ResultProps) {
+const TONES = {
+  neutral: { title: 'text-gray-9', description: 'text-gray-6' },
+  onSky: { title: 'text-on-sky', description: 'text-on-sky/90' },
+} as const satisfies Record<NonNullable<ResultProps['tone']>, object>;
+
+export function Result({
+  icon,
+  title,
+  description,
+  button,
+  tone = 'neutral',
+  className,
+  testID,
+}: ResultProps) {
   return (
     <VStack align="center" justify="center" className={className} flex={1} testID={testID}>
       {icon && (
@@ -19,9 +32,9 @@ export function Result({ icon, title, description, button, className, testID }: 
 
       <Text
         size="b3"
-        shade={9}
         align="center"
         weight="semibold"
+        className={TONES[tone].title}
         lineBreakStrategyIOS="hangul-word"
         textBreakStrategy="highQuality"
       >
@@ -33,8 +46,8 @@ export function Result({ icon, title, description, button, className, testID }: 
           <Spacing size={4} />
           <Text
             size="b4"
-            shade={6}
             align="center"
+            className={TONES[tone].description}
             lineBreakStrategyIOS="hangul-word"
             textBreakStrategy="highQuality"
           >

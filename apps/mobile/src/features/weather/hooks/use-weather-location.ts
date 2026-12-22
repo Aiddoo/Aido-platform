@@ -1,5 +1,5 @@
 import { useOpenAppSettings } from '@src/shared/hooks/use-open-app-settings';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { match, P } from 'ts-pattern';
 
 import {
@@ -7,7 +7,6 @@ import {
   type PlaceName,
   type WeatherLocationStatus,
 } from '../domains/location-reading.model';
-import { refetchWeatherLocation } from '../queries/weather-cache';
 import { useRequestWeatherLocationPermissionMutationOptions } from '../queries/weather-location-permission.mutations';
 import { useGetWeatherLocationQueryOptions } from '../queries/weather.queries';
 
@@ -15,7 +14,7 @@ export type WeatherLocation =
   | { status: 'checking' }
   | { status: 'needsPermission'; request: () => Promise<void> }
   | { status: 'denied'; openSettings: () => Promise<void> }
-  | { status: 'unavailable'; retry: () => Promise<void> }
+  | { status: 'unavailable' }
   | { status: 'ready'; place: PlaceName | null; countryCode: string | null; isLastKnown: false }
   | {
       status: 'ready';
@@ -28,7 +27,6 @@ export type WeatherLocation =
 /** 설정에서 권한을 켜고 돌아오면 위치 query가 포커스에서 다시 확인해 재시작 없이 ready로 바뀐다 */
 export function useWeatherLocation(): WeatherLocation {
   const appSettings = useOpenAppSettings();
-  const queryClient = useQueryClient();
   const requestPermission = useMutation(useRequestWeatherLocationPermissionMutationOptions());
   const { data: reading, isError } = useQuery(useGetWeatherLocationQueryOptions());
   const location = match({ reading, isError })
@@ -36,7 +34,7 @@ export function useWeatherLocation(): WeatherLocation {
     .with({ reading: P.nonNullable }, (narrowed) =>
       LocationReadingPolicy.getStatus(narrowed.reading),
     )
-    .with({ isError: true }, () => ({ status: 'unavailable' }))
+    .with({ isError: true }, () => ({ status: 'unavailable', reason: 'notFound' }))
     .otherwise(() => ({ status: 'checking' }));
 
   const request = async () => {
@@ -52,10 +50,7 @@ export function useWeatherLocation(): WeatherLocation {
       status: 'denied' as const,
       openSettings,
     }))
-    .with({ status: 'unavailable' }, () => ({
-      status: 'unavailable' as const,
-      retry: () => refetchWeatherLocation(queryClient),
-    }))
+    .with({ status: 'unavailable' }, () => ({ status: 'unavailable' as const }))
     .with({ status: 'ready', isLastKnown: true }, (state) => ({
       ...state,
       isLastKnown: true as const,

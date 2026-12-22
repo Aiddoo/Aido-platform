@@ -10,18 +10,12 @@ interface WeatherMascotProps extends Omit<
   ComponentProps<typeof Mascot>,
   'name' | 'onError' | 'accessible'
 > {
-  name: 'weatherAnchor' | 'weatherSuggestion';
   /** 이미지를 불러오지 못했을 때 대신 그릴 날씨 아이콘 */
   fallbackCondition: WeatherCondition;
 }
 
 /** 고양이 이미지는 장식이다. 불러오지 못하면 같은 자리에 날씨 아이콘을 그려 빈칸을 남기지 않는다. */
-export function WeatherMascot({
-  name,
-  fallbackCondition,
-  className,
-  ...props
-}: WeatherMascotProps) {
+export function WeatherMascot({ fallbackCondition, className, ...props }: WeatherMascotProps) {
   const [hasFailed, setHasFailed] = useState(false);
 
   if (hasFailed) {
@@ -40,7 +34,7 @@ export function WeatherMascot({
   }
   return (
     <Mascot
-      name={name}
+      name="weatherSuggestion"
       className={className}
       accessible={false}
       onError={() => setHasFailed(true)}

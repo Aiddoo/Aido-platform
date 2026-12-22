@@ -15,7 +15,7 @@ import { refreshWeather } from '../queries/weather-cache';
 import { ScrimLayer } from './weather-scene-canvas/scrim-layer';
 import { SkyGradientLayer } from './weather-scene-canvas/sky-gradient-layer';
 
-/** 마지막 카드 아래 여백. 안전 영역과 `bottomInset`에 더한다. */
+/** 마지막 카드 아래 여백. 안전 영역에 더한다 */
 const SCREEN_BOTTOM_PADDING = 24;
 /** 헤더 아래로 페이드가 이어지는 길이 */
 const TOP_FADE_EXTENT = 40;
@@ -29,11 +29,13 @@ const FADE_STOPS = [
 ] as const;
 
 interface WeatherScrollViewProps extends PropsWithChildren {
-  /** 기본 아래 여백에 더할 높이 */
-  bottomInset?: number;
+  bottomPadding?: number;
 }
 
-export function WeatherScrollView({ children, bottomInset = 0 }: WeatherScrollViewProps) {
+export function WeatherScrollView({
+  children,
+  bottomPadding = SCREEN_BOTTOM_PADDING,
+}: WeatherScrollViewProps) {
   const queryClient = useQueryClient();
   const { hasSystemScrollEdgeEffect } = useDeviceTraits();
   const headerHeight = useHeaderHeight();
@@ -45,10 +47,9 @@ export function WeatherScrollView({ children, bottomInset = 0 }: WeatherScrollVi
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
-          flexGrow: 1,
           paddingTop: IS_IOS ? 0 : headerHeight,
           // iOS는 contentInsetAdjustmentBehavior가 아래 안전 영역을 이미 더한다
-          paddingBottom: (IS_IOS ? 0 : insets.bottom) + SCREEN_BOTTOM_PADDING + bottomInset,
+          paddingBottom: (IS_IOS ? 0 : insets.bottom) + bottomPadding,
         }}
         refreshControl={
           <RefreshControl
@@ -59,9 +60,7 @@ export function WeatherScrollView({ children, bottomInset = 0 }: WeatherScrollVi
           />
         }
       >
-        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES} className="flex-1">
-          {children}
-        </StyledSafeAreaView>
+        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>{children}</StyledSafeAreaView>
       </ScrollView>
       {!hasSystemScrollEdgeEffect && (
         <TopFade solidHeight={insets.top} height={headerHeight + TOP_FADE_EXTENT} />
@@ -70,13 +69,17 @@ export function WeatherScrollView({ children, bottomInset = 0 }: WeatherScrollVi
   );
 }
 
-/** iOS는 헤더 높이만큼 내용이 자동으로 내려가므로 그만큼 아래 여백을 더해 가운데를 맞춘다 */
+/** 헤더 아래부터 홈 인디케이터 위까지 보이는 높이를 채워 안내가 그 가운데에 놓인다. 당겨서 새로고침은 그대로 쓴다 */
 WeatherScrollView.Status = function Status({ children }: PropsWithChildren) {
+  const window = useAppWindow();
   const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
 
   return (
-    <WeatherScrollView bottomInset={IS_IOS ? headerHeight : 0}>
-      <Box className="flex-1 justify-center px-4">{children}</Box>
+    <WeatherScrollView bottomPadding={0}>
+      <Box px={24} style={{ minHeight: window.height - headerHeight - insets.bottom }}>
+        {children}
+      </Box>
     </WeatherScrollView>
   );
 };

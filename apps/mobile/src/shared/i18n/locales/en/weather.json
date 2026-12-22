@@ -276,10 +276,22 @@
     "deniedTitle": "Turn on location in Settings",
     "deniedDescription": "Come back and we'll show the weather right away",
     "openSettings": "Open Settings",
-    "unavailableTitle": "Couldn't find your location",
-    "unavailableDescription": "Check that Location Services is on",
-    "lastLocationNotice": "Couldn't confirm location access. Showing weather for your last known location",
-    "savedLocationNotice": "Couldn't find your current location. Showing weather for your saved location"
+    "lastLocationNotice": "Couldn't confirm location access. Showing weather for your last known location"
+  },
+  "locationRecovery": {
+    "finding": "Finding location",
+    "servicesOff": {
+      "title": "Location is off",
+      "description": "Turn it on and we'll show the weather right away",
+      "action": "Turn On Location",
+      "savedLocationNotice": "Location is off. Showing weather for your saved location"
+    },
+    "notFound": {
+      "title": "Couldn't find your location",
+      "description": "We'll show the weather as soon as we find it",
+      "action": "Find Location Again",
+      "savedLocationNotice": "Couldn't find your current location. Showing weather for your saved location"
+    }
   },
   "screen": {
     "loadFailed": "Couldn't load the weather",

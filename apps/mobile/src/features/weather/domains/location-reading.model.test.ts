@@ -9,7 +9,7 @@ const SEOUL = { latitude: 37.5636, longitude: 126.9976 };
 const BUSAN = { latitude: 35.1796, longitude: 129.0756 };
 
 function createUnavailableReading(revision: number): LocationReading {
-  return { status: 'unavailable', revision };
+  return { status: 'unavailable', reason: 'notFound', revision };
 }
 
 const LOCATED = {
@@ -127,15 +127,16 @@ describe('LocationReadingPolicy', () => {
   });
 
   describe('getStatus', () => {
-    it('권한은 있지만 좌표를 얻지 못하면 위치를 찾지 못한 상태다', () => {
+    it('권한은 있지만 좌표를 얻지 못하면 까닭과 함께 위치를 찾지 못한 상태다', () => {
       // When
       const status = LocationReadingPolicy.getStatus({
         status: 'unavailable',
+        reason: 'servicesOff',
         revision: 0,
       });
 
       // Then
-      expect(status).toEqual({ status: 'unavailable' });
+      expect(status).toEqual({ status: 'unavailable', reason: 'servicesOff' });
     });
 
     it('등록을 마치면 지명과 함께 준비 상태가 된다', () => {

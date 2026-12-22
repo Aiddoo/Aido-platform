@@ -10,7 +10,7 @@ import {
   usePrefetchDailyCompletionsInRange,
 } from '@src/features/planning/todo/queries/todo.queries';
 import { PERSISTED_QUERY_OPTIONS } from '@src/shared/constants/query-persistence';
-import { DAY_MS, HOUR_MS, MINUTE_MS } from '@src/shared/constants/time-units';
+import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
 import { getNowInstant } from '@src/shared/date/clock';
 import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
 import { fromEpochMs, type Instant, toEpochMs } from '@src/shared/date/instant';
@@ -50,6 +50,7 @@ import {
 import { WEATHER_QUERY_KEYS } from './weather-query-keys';
 
 const LOCATION_STALE_TIME_MS = 30 * MINUTE_MS;
+const UNAVAILABLE_LOCATION_RETRY_INTERVAL_MS = 30 * SECOND_MS;
 
 /** 권한이 없던 사용자가 설정에서 돌아오면 30분을 기다리지 않고 바로 다시 확인한다. */
 function refetchOnFocus(query: Query<LocationReading>) {
@@ -104,6 +105,15 @@ export function useGetWeatherLocationQueryOptions() {
     networkMode: 'offlineFirst',
     retry: false,
     refetchOnWindowFocus: refetchOnFocus,
+  });
+}
+
+/** 위치를 못 찾았다는 안내가 보이는 동안만 스스로 다시 찾는다. 피드 배지처럼 안내가 없는 곳은 위치를 되풀이해 읽지 않는다 */
+export function useRetryWeatherLocationQueryOptions() {
+  return queryOptions({
+    ...useGetWeatherLocationQueryOptions(),
+    refetchInterval: ({ state }) =>
+      state.data?.status === 'unavailable' ? UNAVAILABLE_LOCATION_RETRY_INTERVAL_MS : false,
   });
 }
 

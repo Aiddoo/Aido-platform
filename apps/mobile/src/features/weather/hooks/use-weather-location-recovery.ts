@@ -1,0 +1,42 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { noop } from 'es-toolkit';
+import { match } from 'ts-pattern';
+
+import type { LocationUnavailableReason } from '../domains/location-reading.model';
+import { useTurnOnLocationServicesMutationOptions } from '../queries/weather-location-permission.mutations';
+import { useUpdateWeatherLocationMutationOptions } from '../queries/weather.mutations';
+import { useRetryWeatherLocationQueryOptions } from '../queries/weather.queries';
+
+interface WeatherLocationRecovery {
+  reason: LocationUnavailableReason;
+  /** 누른 것이든 스스로 다시 찾는 것이든 위치를 찾는 중이다 */
+  isFinding: boolean;
+  /** 실패해도 reject하지 않는다. 안내가 남아 다시 누를 수 있다 */
+  recover: () => Promise<void>;
+}
+
+/** 위치를 못 읽은 까닭에 맞는 해결 하나를 준다. 꺼져 있으면 켜고, 읽었는데 서버에 없으면 다시 등록하고, 그 밖에는 다시 찾는다 */
+export function useWeatherLocationRecovery(): WeatherLocationRecovery {
+  const { data: reading, isFetching, refetch } = useQuery(useRetryWeatherLocationQueryOptions());
+  const turnOnServices = useMutation(useTurnOnLocationServicesMutationOptions());
+  const updateLocation = useMutation(useUpdateWeatherLocationMutationOptions());
+
+  const recover = () =>
+    match(reading)
+      .with({ status: 'unavailable', reason: 'servicesOff' }, async () => {
+        await turnOnServices.mutateAsync().catch(noop);
+      })
+      .with({ status: 'located' }, async ({ registered: { latitude, longitude } }) => {
+        // 실패 안내는 mutation의 meta.errorFeedback이 맡는다
+        await updateLocation.mutateAsync({ latitude, longitude }).catch(noop);
+      })
+      .otherwise(async () => {
+        await refetch();
+      });
+
+  return {
+    reason: reading?.status === 'unavailable' ? reading.reason : 'notFound',
+    isFinding: isFetching || turnOnServices.isPending || updateLocation.isPending,
+    recover,
+  };
+}

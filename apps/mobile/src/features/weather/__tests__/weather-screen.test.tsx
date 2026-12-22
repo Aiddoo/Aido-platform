@@ -299,7 +299,7 @@ describe('WeatherScreen', () => {
       const { analytics } = await renderWeatherScreen({ httpClient });
       // 리포트는 두 번까지 다시 시도한 뒤에 실패를 알린다
       await act(() => jest.advanceTimersByTimeAsync(10 * SECOND_MS));
-      expect(await screen.findByText('날씨를 잠시\n불러올 수 없어요')).toBeOnTheScreen();
+      expect(await screen.findByText('지금은 날씨를 볼 수 없어요')).toBeOnTheScreen();
       expect(getTrackedEvents(analytics, 'weather_report_failed')).toEqual([
         {
           cause: 'provider_unavailable',
@@ -314,7 +314,7 @@ describe('WeatherScreen', () => {
       // Then
       expect(await screen.findByLabelText('서울 중구, 지금 12도, 흐림')).toBeOnTheScreen();
       expect(countGetRequests(httpClient)[REPORT_PATH]).toBe(1);
-      expect(screen.queryByText('날씨를 잠시\n불러올 수 없어요')).not.toBeOnTheScreen();
+      expect(screen.queryByText('지금은 날씨를 볼 수 없어요')).not.toBeOnTheScreen();
     });
 
     it('오늘 할 일만 받지 못하면 날씨는 그대로 보이고 브리핑 자리에서만 다시 시도를 안내한다', async () => {
@@ -391,7 +391,7 @@ describe('WeatherScreen', () => {
       ]);
     });
 
-    it('위치를 읽지 못하면 저장된 위치의 날씨를 보이며 알리고, 다시 시도하면 위치를 다시 읽는다', async () => {
+    it('위치를 읽지 못하면 저장된 위치의 날씨를 보이며 알리고, 다시 찾으면 위치를 다시 읽는다', async () => {
       // Given
       const deviceLocation = createSeoulLocationStub();
       deviceLocation.getCoordinates.mockRejectedValueOnce(new LocationUnavailableError('off'));
@@ -402,13 +402,32 @@ describe('WeatherScreen', () => {
       expect(await screen.findByLabelText('현재 위치, 지금 12도, 흐림')).toBeOnTheScreen();
 
       // When
-      await fireEvent.press(screen.getByText('다시 시도'));
+      await fireEvent.press(screen.getByText('위치 다시 찾기'));
 
       // Then
       expect(await screen.findByLabelText('서울 중구, 지금 12도, 흐림')).toBeOnTheScreen();
       expect(
         screen.queryByText('현재 위치를 찾지 못해 저장된 위치의 날씨를 보여드려요'),
       ).not.toBeOnTheScreen();
+    });
+
+    it('위치 서비스가 꺼져 있으면 켜기를 권하고, 켜면 바로 현재 위치의 날씨로 바뀐다', async () => {
+      // Given
+      const deviceLocation = createSeoulLocationStub();
+      deviceLocation.getCoordinates.mockRejectedValueOnce(
+        new LocationUnavailableError('off', { reason: 'servicesOff' }),
+      );
+      await renderWeatherScreen({ deviceLocation });
+      expect(
+        await screen.findByText('위치가 꺼져 있어 저장된 위치의 날씨를 보여드려요'),
+      ).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByText('위치 켜기'));
+
+      // Then
+      expect(await screen.findByLabelText('서울 중구, 지금 12도, 흐림')).toBeOnTheScreen();
+      expect(deviceLocation.turnOnServices).toHaveBeenCalledTimes(1);
     });
 
     it('권한을 확인하지 못해 마지막 위치를 쓰면 마지막 위치라고 알리고, 계속을 누르면 권한을 묻는다', async () => {
