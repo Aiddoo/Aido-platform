@@ -1,15 +1,6 @@
 import { generateRandomName } from "./random-name.domain-service.js";
 
 describe("generateRandomName", () => {
-  it("비어있지 않은 문자열을 반환한다", () => {
-    // When
-    const name = generateRandomName();
-
-    // Then
-    expect(name).toBeTruthy();
-    expect(typeof name).toBe("string");
-  });
-
   it("20자 이내의 이름을 반환한다", () => {
     for (let i = 0; i < 100; i++) {
       // When

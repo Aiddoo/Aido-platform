@@ -1,8 +1,5 @@
-import type { Provider, ValueProvider } from "@nestjs/common";
-import { Redis } from "ioredis";
 import { vi, type Mock } from "vitest";
 
-import { REDIS_COMMAND_CLIENT } from "./redis.constants.js";
 import { type RedisLifecycleClient, RedisModule } from "./redis.module.js";
 
 interface FakeRedisClient extends RedisLifecycleClient {
@@ -19,31 +16,7 @@ function createFakeClient(overrides: Partial<FakeRedisClient> = {}): FakeRedisCl
   };
 }
 
-function isValueProvider(provider: Provider): provider is ValueProvider {
-  return typeof provider === "object" && "useValue" in provider;
-}
-
-function findUseValue(providers: Provider[] | undefined, token: symbol): unknown {
-  return (providers ?? []).filter(isValueProvider).find((provider) => provider.provide === token)
-    ?.useValue;
-}
-
 describe("RedisModule — Redis 연결 모듈", () => {
-  describe("forTesting", () => {
-    it("주입한 클라이언트를 명령용 토큰으로 제공한다", () => {
-      // Given
-      const client = new Redis({ lazyConnect: true });
-
-      // When
-      const dynamicModule = RedisModule.forTesting(client);
-
-      // Then
-      expect(findUseValue(dynamicModule.providers, REDIS_COMMAND_CLIENT)).toBe(client);
-      expect(dynamicModule.exports).toEqual([REDIS_COMMAND_CLIENT]);
-      client.disconnect();
-    });
-  });
-
   describe("onApplicationShutdown", () => {
     it("quit이 성공하면 disconnect를 호출하지 않는다", async () => {
       // Given

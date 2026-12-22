@@ -325,6 +325,16 @@ describe("할 일 E2E", () => {
         .set("Authorization", `Bearer ${user.accessToken}`)
         .send({ title: "미완료 할 일", categoryId, startDate: "2024-01-15" })
         .expect(201);
+      const completed = await request(testContext.app.getHttpServer())
+        .post("/v1/todos")
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .send({ title: "완료한 할 일", categoryId, startDate: "2024-01-15" })
+        .expect(201);
+      await request(testContext.app.getHttpServer())
+        .patch(`/v1/todos/${completed.body.data.todo.id}/complete`)
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .send({ completed: true })
+        .expect(200);
 
       // When
       const response = await request(testContext.app.getHttpServer())
@@ -334,34 +344,7 @@ describe("할 일 E2E", () => {
         .expect(200);
 
       // Then
-      for (const item of response.body.data.items) {
-        expect(item.completed).toBe(false);
-      }
-    });
-
-    it("날짜 범위로 필터링", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-daterange@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "1월 할 일", categoryId, startDate: "2024-01-15" })
-        .expect(201);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/todos")
-        .query({ startDate: "2024-01-01", endDate: "2024-01-31" })
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .expect(200);
-
-      // Then
-      expect(response.body.data.items).toBeDefined();
+      expect(response.body.data.items.map((todo: Todo) => todo.title)).toEqual(["미완료 할 일"]);
     });
 
     it("다중일 투두가 범위 필터에서 정상 노출된다", async () => {
@@ -1639,33 +1622,6 @@ describe("할 일 E2E", () => {
       expect(items[3].sortOrder).toBeLessThanOrEqual(items[4].sortOrder);
     });
 
-    it("각 todo의 category 객체에 sortOrder 필드가 포함된다", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "sort-field@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "테스트", categoryId, startDate: "2024-06-01" })
-        .expect(201);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/todos")
-        .query({ startDate: "2024-06-01", endDate: "2024-06-01" })
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .expect(200);
-
-      // Then
-      for (const item of response.body.data.items) {
-        expect(typeof item.category.sortOrder).toBe("number");
-      }
-    });
-
     it("페이지네이션 시 카테고리 순서가 유지된다", async () => {
       // Given
       const user = await testContext.helpers.createVerifiedUser(
@@ -2069,7 +2025,7 @@ describe("할 일 E2E", () => {
       expect(response.status).toBe(400);
     });
 
-    it("목록 조회 시 각 투두에 items, itemStats 필드 존재", async () => {
+    it("목록 조회는 하위 항목과 전체·완료 개수를 함께 준다", async () => {
       // Given
       const user = await testContext.helpers.createVerifiedUser(
         "todo-item-list@example.com",
@@ -2095,13 +2051,12 @@ describe("할 일 E2E", () => {
         .expect(200);
 
       // Then
-      for (const todo of response.body.data.items) {
-        expect(todo.items).toBeDefined();
-        expect(Array.isArray(todo.items)).toBe(true);
-        expect(todo.itemStats).toBeDefined();
-        expect(todo.itemStats.total).toBeDefined();
-        expect(todo.itemStats.completed).toBeDefined();
-      }
+      expect(response.body.data.items).toEqual([
+        expect.objectContaining({
+          items: [expect.objectContaining({ title: "항목1", completed: false })],
+          itemStats: { total: 1, completed: 0 },
+        }),
+      ]);
     });
 
     it("부모 완료해도 하위 항목 completed 변경 없음", async () => {

@@ -165,7 +165,7 @@ describe("비밀번호 재설정 통합 테스트 (실제 DB)", () => {
       const email = "reset-login@example.com";
       const originalPassword = "Password123!";
       const newPassword = "NewPassword456!";
-      await createCredentialUser(email, originalPassword);
+      const userId = await createCredentialUser(email, originalPassword);
 
       await requestPasswordReset.execute({ email, emailLocale: "ko" });
       const code = getCode(email);
@@ -178,8 +178,7 @@ describe("비밀번호 재설정 통합 테스트 (실제 DB)", () => {
       });
 
       // Then
-      expect(loginResult.tokens.accessToken).toBeDefined();
-      expect(loginResult.tokens.refreshToken).toBeDefined();
+      expect(loginResult.userId).toBe(userId);
     });
 
     it("재설정 후 이전 비밀번호로는 로그인할 수 없다", async () => {

@@ -1,4 +1,4 @@
-import { CACHE_KEY_PREFIX, cacheKey, cachePattern } from "./cache-key.js";
+import { CACHE_KEY_PREFIX, cacheKey } from "./cache-key.js";
 
 describe("버전이 명시된 Infrastructure keyspace", () => {
   it("bounded context와 resource를 포함한 고정 prefix를 사용한다", () => {
@@ -26,13 +26,11 @@ describe("버전이 명시된 Infrastructure keyspace", () => {
     expect(createKey).toThrow("must not be blank");
   });
 
-  it("wildcard는 pattern의 마지막 segment에서만 생성한다", () => {
+  it("wildcard가 든 segment를 거부한다", () => {
     // When
-    const pattern = cachePattern("follow", "relation", "user-1");
-    const createWildcardKey = () => cacheKey("follow", "relation", "user*");
+    const createKey = () => cacheKey("follow", "relation", "user*");
 
     // Then
-    expect(pattern).toBe("aido:v1:follow:relation:user-1:*");
-    expect(createWildcardKey).toThrow("must not contain wildcard");
+    expect(createKey).toThrow("must not contain wildcard");
   });
 });

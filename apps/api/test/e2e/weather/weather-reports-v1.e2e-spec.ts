@@ -77,8 +77,8 @@ describe("날씨 E2E", () => {
         expect(response.body.success).toBe(true);
         expect(response.body.data.latitude).toBe(37.5665);
         expect(response.body.data.longitude).toBe(126.978);
-        expect(response.body.data.gridX).toBeDefined();
-        expect(response.body.data.gridY).toBeDefined();
+        expect(response.body.data.gridX).toBe(60);
+        expect(response.body.data.gridY).toBe(127);
       });
 
       it("위치를 등록한 뒤 수정하면 새 좌표가 반환된다", async () => {
@@ -224,7 +224,8 @@ describe("날씨 E2E", () => {
 
         // Then
         expect(response.body.success).toBe(true);
-        expect(response.body.data.skyCondition).toBeDefined();
+        const target = weatherProvider.calls.at(-1)?.target.toZonedDateTimeISO("Asia/Seoul");
+        expect(target?.toPlainDate().toString()).toBe(kstDate(1));
       });
 
       it("잘못된 date 형식이면 400 에러 반환", async () => {

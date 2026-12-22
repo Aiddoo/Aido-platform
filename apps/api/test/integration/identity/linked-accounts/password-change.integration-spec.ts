@@ -155,8 +155,7 @@ describe("비밀번호 변경 통합 테스트 (실제 DB)", () => {
       });
 
       // Then
-      expect(loginResult.tokens.accessToken).toBeDefined();
-      expect(loginResult.tokens.refreshToken).toBeDefined();
+      expect(loginResult.userId).toBe(userId);
     });
 
     it("변경 후 이전 비밀번호로는 로그인할 수 없다", async () => {

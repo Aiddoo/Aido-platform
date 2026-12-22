@@ -91,7 +91,7 @@ describe("오늘의 할 일 요약 E2E", () => {
         completedTodos: 1,
         completionRate: 33,
         isComplete: false,
-        currentStreak: expect.any(Number),
+        currentStreak: 0,
         topTodos: [
           {
             id: expect.any(Number),
@@ -296,24 +296,6 @@ describe("오늘의 할 일 요약 E2E", () => {
 
       // Then
       expect(response.status).toBe(401);
-    });
-
-    it("summary 정적 세그먼트가 :id 라우트로 매칭되지 않는다", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-summary-route@test.com",
-        password,
-      );
-
-      // When
-      // :id 라우트였다면 "summary"가 숫자 파싱에 실패해 400이 됐을 것
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/todos/summary")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .set("X-Timezone", timezone);
-
-      // Then
-      expect(response.status).toBe(200);
     });
   });
 });
