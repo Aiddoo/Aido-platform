@@ -176,7 +176,7 @@ push data의 `navigation`은 알림을 눌렀을 때 열 화면을 `kind`로 판
 
 ## 타임존 처리
 
-발송 시각 판단(배송·야간 자격·리마인더 sweep의 현지 시각·리마인더 날짜 세기·날씨 알림의 오늘·내일·AI 제안과 리포트의 발송 창)은 미상/무효 및 UTC와 같은 시간대(`UTC`·`Etc/UTC`·`GMT`)를 KST로 해석하는 `resolveDeliveryTimezone`을 쓴다. 한 사용자의 리마인더 시각과 야간 판정이 같은 시계를 보게 하려는 것이고, 일반 날짜 계산의 UTC fallback(`resolveDateBoundaryTimezone`)과 별도 정책이다. 예외로 retention 단계 SQL은 아직 저장값을 그대로 `AT TIME ZONE`에 넘겨 저장된 UTC를 UTC로 계산한다.
+발송 시각 판단(배송·야간 자격·리마인더 sweep의 현지 시각·리마인더 날짜 세기·날씨 알림의 오늘·내일·AI 제안과 리포트의 발송 창)은 미상/무효 및 UTC와 같은 시간대(`UTC`·`Etc/UTC`·`GMT`)를 KST로 해석하는 `resolveDeliveryTimezone`을 쓴다. 한 사용자의 리마인더 시각과 야간 판정이 같은 시계를 보게 하려는 것이고, 일반 날짜 계산의 UTC fallback(`resolveDateBoundaryTimezone`)과 별도 정책이다. retention 단계 SQL의 예외는 [날짜](../../../docs/conventions/dates.md#2-오늘과-시간대의-출처)에 있다.
 
 - 푸시 기기 보고의 시간대 처리는 [푸시 발송](push-delivery.md#기기와-토큰)에 있다.
 - 시간대 문자열 해석은 `parseTimezoneName`(Temporal) 하나다. 런타임이 아는 IANA 이름은 대소문자만 맞춰 그대로 저장하고(`Asia/Calcutta`·`US/Pacific` 같은 옛 이름도 다른 이름으로 바꾸지 않는다), 고정 오프셋(`+09:00`)·빈 값·모르는 이름은 유효하지 않다.
