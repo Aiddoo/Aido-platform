@@ -18,9 +18,11 @@ RevenueCat 웹훅(`POST /v1/webhooks/revenuecat`)·스토어 상태 대조·보�
 | 시점                             | 서버 판단                                                                                                                                 |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `BILLING_ISSUE`                  | `grace_period_expiration_at_ms`를 `Subscription.gracePeriodEndsAt`에 남긴다. null(유예 미사용)이면 바꾸지 않는다. 결제 문제 알림은 그대로 |
-| 유예 중(취소 상태 포함)          | 프리미엄. 쌓아 둔 보상은 시작하지 않는다(`/me`의 `premiumPeriodEndsAt`은 유예 끝)                                                         |
+| 유예 중(취소 상태 포함)          | 프리미엄. 쌓아 둔 보상은 시작하지 않는다(`/me`의 `premiumPeriodEndsAt`·`premiumBillingGraceEndsAt`은 유예 끝)                             |
 | 결제 복구(`RENEWAL`)             | 유예를 지우고 새 만료 시각까지 프리미엄. 보상은 시작한 적이 없어 다시 쌓거나 일수를 올리지 않는다                                         |
 | 유예 끝(`EXPIRATION` 또는 sweep) | 쌓아 둔 보상이 유예 끝 시각부터 한 번 시작한다. `EXPIRATION`은 유예를 지우고 만료 시각을 유예가 실제로 끝난 시각으로 남긴다               |
+
+`/me`의 `premiumBillingGraceEndsAt`(`storeBillingGraceEndsAt`)은 지금 체인이 유예 중일 때만 값이 있고, 앱은 이 값으로 "자동 갱신 꺼짐" 대신 결제 확인 안내를 보여 준다. 유예를 쓰지 않는 스토어 설정이면 결제 실패를 `/me`로 알 수 없다.
 
 TS 판단(Billing `isStoreEntitlementValid`, Access `resolvePaidAccessDeadline`)과 SQL(billing `validStoreEntitlementCondition`·`storeEntitlementExistsCondition`)은 같은 규칙(`storeEntitlementEndsAt`)을 쓴다. Access의 여러 사용자 조건(`activeSubscriptionCondition`)과 권한 상태 조회는 구독 테이블을 직접 읽지 않고 `billing-subscriptions.public`의 SQL 조건·관계 조건(`storeEntitlementWindows`)을 붙여 한 문장으로 읽는다.
 

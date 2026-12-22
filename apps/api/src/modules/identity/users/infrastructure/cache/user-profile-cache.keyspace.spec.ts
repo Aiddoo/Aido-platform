@@ -65,6 +65,24 @@ describe("userProfileTtlMs — 프로필 캐시 TTL", () => {
     expect(ttl).toBe(SECOND_MS);
   });
 
+  it("보상 기간이 결제 유예보다 늦게 끝나도 유예 끝에 캐시가 만료된다", () => {
+    // Given
+    const grantEndsAt = isoAfter(24 * 60 * 60 * SECOND_MS);
+
+    // When
+    const ttl = userProfileTtlMs(
+      {
+        subscriptionExpiresAt: grantEndsAt,
+        premiumPeriodEndsAt: grantEndsAt,
+        premiumBillingGraceEndsAt: isoAfter(SECOND_MS),
+      },
+      AT,
+    );
+
+    // Then
+    expect(ttl).toBe(SECOND_MS);
+  });
+
   it("지금이 ms보다 정밀해도 Redis PX에 넣을 정수 ms다", () => {
     // Given
     const atWithNanoseconds = Temporal.Instant.from("2026-11-03T00:00:00.000123456Z");

@@ -139,10 +139,40 @@ describe("PremiumAccessDomainService", () => {
       expect(access).toMatchObject({
         source: "STORE",
         periodEndsAt: GRACE_ENDS_AT,
+        billingGraceEndsAt: GRACE_ENDS_AT,
         endsAt: Temporal.Instant.from("2028-03-14T00:00:00.000Z"),
         bankedDays: 7,
       });
       expect(plan.activations).toEqual([]);
+    });
+
+    it.each([
+      {
+        name: "결제 실패와 함께 해지로 바뀐 구독도 유예 끝을 알린다",
+        subscription: store({
+          status: "CANCELLED",
+          expiresAt: EXPIRED_AT,
+          gracePeriodEndsAt: GRACE_ENDS_AT,
+        }),
+        expected: GRACE_ENDS_AT,
+      },
+      {
+        name: "대조로 만료 시각이 유예 끝을 넘겼으면 결제가 복구된 것이라 유예가 없다",
+        subscription: store({
+          expiresAt: GRACE_ENDS_AT.add({ hours: 24 }),
+          gracePeriodEndsAt: GRACE_ENDS_AT,
+        }),
+        expected: null,
+      },
+    ])("$name", ({ subscription, expected }) => {
+      // Given
+      const entitlements = { storeSubscriptions: [subscription], premiumGrants: [] };
+
+      // When
+      const access = resolvePremiumAccess(entitlements, NOW);
+
+      // Then
+      expect(access.billingGraceEndsAt).toEqual(expected);
     });
 
     it("유예가 끝나면 쌓아 둔 보상을 유예 끝 시각부터 이어 시작한다", () => {
@@ -229,6 +259,7 @@ describe("PremiumAccessDomainService", () => {
         source: "STORE",
         endsAt: Temporal.Instant.from("2028-03-04T00:00:00.000Z"),
         periodEndsAt: Temporal.Instant.from("2028-03-04T00:00:00.000Z"),
+        billingGraceEndsAt: null,
         willRenew: false,
         bankedDays: 0,
         recentGrantEndedAt: null,
@@ -291,6 +322,7 @@ describe("PremiumAccessDomainService", () => {
         source: "GRANT",
         endsAt: Temporal.Instant.from("2028-03-01T00:00:00.000Z"),
         periodEndsAt: Temporal.Instant.from("2028-03-01T00:00:00.000Z"),
+        billingGraceEndsAt: null,
         willRenew: false,
         bankedDays: 0,
         recentGrantEndedAt: null,
@@ -314,6 +346,7 @@ describe("PremiumAccessDomainService", () => {
         source: "GRANT",
         endsAt: Temporal.Instant.from("2028-03-08T00:00:00.000Z"),
         periodEndsAt: Temporal.Instant.from("2028-03-01T00:00:00.000Z"),
+        billingGraceEndsAt: null,
         willRenew: false,
         bankedDays: 7,
         recentGrantEndedAt: null,
@@ -337,6 +370,7 @@ describe("PremiumAccessDomainService", () => {
         source: null,
         endsAt: null,
         periodEndsAt: null,
+        billingGraceEndsAt: null,
         willRenew: false,
         bankedDays: 7,
         recentGrantEndedAt: null,
@@ -363,6 +397,7 @@ describe("PremiumAccessDomainService", () => {
         source: "STORE",
         endsAt: Temporal.Instant.from("2028-03-31T03:00:00.000Z"),
         periodEndsAt: Temporal.Instant.from("2028-03-10T00:00:00.000Z"),
+        billingGraceEndsAt: null,
         willRenew: true,
         bankedDays: 21,
         recentGrantEndedAt: null,
@@ -386,6 +421,7 @@ describe("PremiumAccessDomainService", () => {
         source: "STORE",
         endsAt: Temporal.Instant.from("2028-03-17T00:00:00.000Z"),
         periodEndsAt: Temporal.Instant.from("2028-03-10T00:00:00.000Z"),
+        billingGraceEndsAt: null,
         willRenew: false,
         bankedDays: 7,
         recentGrantEndedAt: null,
@@ -410,6 +446,7 @@ describe("PremiumAccessDomainService", () => {
         source: "STORE",
         endsAt: Temporal.Instant.from("2028-03-04T14:00:00.000Z"),
         periodEndsAt: expiresAt,
+        billingGraceEndsAt: null,
         willRenew: true,
         bankedDays: 7,
         recentGrantEndedAt: null,

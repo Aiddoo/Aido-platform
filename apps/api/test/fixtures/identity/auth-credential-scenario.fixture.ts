@@ -244,6 +244,7 @@ class StubPremiumAccessReader implements PremiumAccessReaderPort {
         periodEndsAt: null,
         willRenew: false,
         bankedDays: 0,
+        billingGraceEndsAt: null,
         recentGrantEndedAt: null,
         isTrial: false,
         planType: null,

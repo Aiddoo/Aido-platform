@@ -120,8 +120,11 @@ export const RELEASED_V1_8_2_OPENAPI_CONTRACT = {
 	/** 1.19.0: ConvertMemoToTodoDto·ConvertMemoToTodosDto의 scheduledTime을 할 일 요청과 같은 timeOfDaySchema(00:00~23:59)로 받는다. 거절되는 값은 24:00·99:99처럼 전에는 500이던 값뿐이고, 출시 앱의 시각 선택기가 보내는 HH:mm은 모두 그대로 받는다. test/e2e/notes/memos.e2e-spec.ts가 증명한다. */
 	preMemoTimeOfDaySchemasFingerprint:
 		"84540f5c11a00da3713668a67b5f6ad59904a433febcdeae31857f50bbaf1ffa",
-	schemasFingerprint:
+	/** 1.19.0: /me(CurrentUserResponseDto)에 선택 칸 premiumBillingGraceEndsAt(스토어 결제 유예의 끝, 유예 중이 아니면 null), 리포트 목록 응답(AiReportListResponseDto)에 늘 보내는 pagination(nextCursor·hasNext·size)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/ai-assistance/ai-reports.e2e-spec.ts가 출시 앱 요청 모양(type·limit)으로 같은 목록이 나오는 것을 증명한다. */
+	preBillingGraceReportPageSchemasFingerprint:
 		"88661a7ef3bd6330ed57b8aa4f0c1cf5ac641924827bbe08cfa4e576d7d08f14",
+	schemasFingerprint:
+		"c8cd43f41e809ce91404323bdac96246276d3b9756a639905a4f73ee03267ae1",
 	/** 1.13.0: GET /todos/summary에 선택 date 쿼리(오늘·내일)만 추가. 생략 시 기존 응답과 같아 구버전 앱은 영향이 없다. */
 	preTodoSummaryDatePathsFingerprint:
 		"dbd292400174ee0cd55f6679b006be195dae5e39fbc1f7dde0e275e13d5bc184",
@@ -179,6 +182,9 @@ export const RELEASED_V1_8_2_OPENAPI_CONTRACT = {
 	/** 1.19.0: 웹 OAuth start 셋에 선택 query code_challenge, ExchangeCodeDto(POST /auth/exchange·/auth/link-with-code)에 선택 칸 codeVerifier만 추가. 출시 앱은 둘 다 보내지 않아 교환 코드만으로 지금처럼 교환한다. 응답·상태 코드는 같다. test/e2e/identity/sessions.e2e-spec.ts가 증명한다. */
 	preOAuthPkcePathsFingerprint:
 		"2031396cbd613cd8c9a57c3c1bb895546da83c1e840298900c33ad096723abf4",
-	pathsFingerprint:
+	/** 1.19.0: GET /ai/reports에 선택 query cursor만 추가. 생략하면 지금처럼 최신부터 limit개를 준다. 상태 코드·오류 코드는 같다. test/e2e/ai-assistance/ai-reports.e2e-spec.ts가 증명한다. */
+	preReportCursorPathsFingerprint:
 		"cafee2bed4c11929dff35cab7d9201738ab3466da84e122dd16875f4a33313a9",
+	pathsFingerprint:
+		"dee92de339af77e53bd7ba038eb1830f12b415521c69765f52ed56ab3f993578",
 } as const;

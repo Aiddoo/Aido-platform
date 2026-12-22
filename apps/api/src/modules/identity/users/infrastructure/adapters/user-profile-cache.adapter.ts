@@ -49,6 +49,7 @@ const CACHED_USER_PROFILE_SCHEMA = z.looseObject({
   premiumGrantEndedAt: z.string().nullable().optional(),
   premiumIsTrial: z.boolean().optional(),
   premiumPlanType: subscriptionPlanTypeSchema.nullable().optional(),
+  premiumBillingGraceEndsAt: z.string().nullable().optional(),
 });
 
 function userProfileKey(userId: UserId): GenerationGuardedCacheKey {

@@ -1,9 +1,10 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import { isUniqueConstraintViolation } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
+import { tupleLessThan } from "#api/platform/database/keyset";
 import { aiReport } from "#api/platform/database/schema/ai-assistance.schema";
 import { nextSequenceValue } from "#api/platform/database/sequence";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -63,13 +64,35 @@ export class DrizzleAiReportRepository extends AiReportRepositoryPort {
   async listByUserId(params: {
     readonly userId: UserId;
     readonly type: ReportType | null;
+    readonly afterReportId: AiReportId | null;
     readonly limit: number;
   }): Promise<AiReport[]> {
-    const rows = await this.#db.query.aiReport.findMany({
-      where: { userId: params.userId.value, ...(params.type == null ? {} : { type: params.type }) },
-      orderBy: { generatedAt: "desc", id: "desc" },
-      limit: params.limit,
-    });
+    const { userId, type, afterReportId, limit } = params;
+    const anchor =
+      afterReportId == null
+        ? null
+        : await this.#db.query.aiReport.findFirst({
+            columns: { id: true, generatedAt: true },
+            where: { id: afterReportId.value, userId: userId.value },
+          });
+    if (afterReportId != null && anchor == null) {
+      return [];
+    }
+
+    const rows = await this.#db
+      .select()
+      .from(aiReport)
+      .where(
+        and(
+          eq(aiReport.userId, userId.value),
+          type == null ? undefined : eq(aiReport.type, type),
+          anchor == null
+            ? undefined
+            : tupleLessThan([aiReport.generatedAt, aiReport.id], [anchor.generatedAt, anchor.id]),
+        ),
+      )
+      .orderBy(desc(aiReport.generatedAt), desc(aiReport.id))
+      .limit(limit);
     return rows.map(toAiReport);
   }
 

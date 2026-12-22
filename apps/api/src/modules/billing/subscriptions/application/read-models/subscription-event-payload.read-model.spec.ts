@@ -91,6 +91,7 @@ describe("premiumAccessSummaryOf — 이벤트 뒤 프리미엄 상태", () => {
     periodEndsAt: null,
     willRenew: false,
     bankedDays: 0,
+    billingGraceEndsAt: null,
     recentGrantEndedAt: null,
     isTrial: false,
     planType: null,

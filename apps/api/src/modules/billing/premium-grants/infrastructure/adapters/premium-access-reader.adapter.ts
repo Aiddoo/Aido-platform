@@ -26,6 +26,7 @@ export class PremiumAccessReaderAdapter implements PremiumAccessReaderPort {
       ...access,
       endsAt: toDateOrNull(access.endsAt),
       periodEndsAt: toDateOrNull(access.periodEndsAt),
+      billingGraceEndsAt: toDateOrNull(access.billingGraceEndsAt),
       recentGrantEndedAt: toDateOrNull(access.recentGrantEndedAt),
     };
   }

@@ -49,6 +49,7 @@ export interface CurrentUserReadModel {
   readonly premiumGrantEndedAt?: string | null;
   readonly premiumIsTrial?: boolean;
   readonly premiumPlanType?: SubscriptionPlanType | null;
+  readonly premiumBillingGraceEndsAt?: string | null;
   readonly isPremium?: boolean;
   readonly entitlements?: CurrentUserEntitlementsReadModel;
 }

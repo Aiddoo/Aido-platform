@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { dateSchema, datetimeSchema } from "../../../common/datetime.js";
+import { cursorPageSchema } from "../../../common/pagination.js";
 import {
   AI_REPORT_CONTENT_SOURCES,
   AI_REPORT_PAGE_SIZE,
@@ -89,7 +90,13 @@ export const aiReportResponseSchema = z.object({
 
 export const aiReportListResponseSchema = z.object({
   reports: z.array(aiReportSchema),
+  pagination: cursorPageSchema(aiReportSchema, z.int()).shape.pagination.meta({
+    description:
+      "페이지네이션 정보. size는 요청한 limit이고, nextCursor를 다음 요청의 cursor에 넣으면 이어 받는다. 1.19.0부터 늘 보낸다",
+  }),
 });
+
+export type AiReportListResponse = z.infer<typeof aiReportListResponseSchema>;
 
 // 리포트 상태 (다음 리포트 예정일)
 
@@ -112,6 +119,12 @@ export const getAiReportsQuerySchema = z.object({
   type: reportTypeSchema
     .optional()
     .meta({ description: "리포트 종류 (WEEKLY | MONTHLY, 생략 시 전체)" }),
+  cursor: z.coerce
+    .number()
+    .int()
+    .positive("유효하지 않은 커서입니다")
+    .optional()
+    .meta({ description: "이어 받을 위치 (이전 응답의 pagination.nextCursor, 생략 시 최신부터)" }),
   limit: z.coerce
     .number()
     .int()

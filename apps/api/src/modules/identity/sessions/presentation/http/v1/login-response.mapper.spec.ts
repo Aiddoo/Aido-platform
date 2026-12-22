@@ -216,6 +216,7 @@ describe("인증 응답 매퍼", () => {
         premiumGrantEndedAt: null,
         premiumIsTrial: false,
         premiumPlanType: null,
+        premiumBillingGraceEndsAt: null,
         isPremium: true,
         entitlements: {
           ...features,
@@ -230,7 +231,7 @@ describe("인증 응답 매퍼", () => {
 
       // Then
       expect(response).toEqual(result);
-      expect(Object.keys(response)).toHaveLength(23);
+      expect(Object.keys(response)).toHaveLength(24);
     });
   });
 

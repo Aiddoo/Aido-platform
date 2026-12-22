@@ -87,8 +87,18 @@ export function describeAiReportRepositoryContract(
 
       // When
       const latestWeekly = await repository.findLatest(USER_ID, "WEEKLY");
-      const weekly = await repository.listByUserId({ userId: USER_ID, type: "WEEKLY", limit: 10 });
-      const all = await repository.listByUserId({ userId: USER_ID, type: null, limit: 3 });
+      const weekly = await repository.listByUserId({
+        userId: USER_ID,
+        type: "WEEKLY",
+        afterReportId: null,
+        limit: 10,
+      });
+      const all = await repository.listByUserId({
+        userId: USER_ID,
+        type: null,
+        afterReportId: null,
+        limit: 3,
+      });
 
       // Then
       expect(latestWeekly?.id.value).toBe(tiedHigh.id.value);
@@ -102,6 +112,40 @@ export function describeAiReportRepositoryContract(
         tiedHigh.id.value,
         tiedLow.id.value,
       ]);
+    });
+
+    it("커서 뒤 목록은 같은 분석 시각도 빠뜨리거나 되풀이하지 않고 잇고, 남의 커서면 비어 있다", async () => {
+      // Given
+      const repository = await createRepository();
+      const older = await saveReport(repository, { period: 8 });
+      const later = AI_REPORT_FIXTURE_NOW.add({ hours: 1 });
+      const tiedLow = await saveReport(repository, { period: 9, generatedAt: later });
+      const tiedHigh = await saveReport(repository, { period: 10, generatedAt: later });
+      await saveReport(repository, { type: "MONTHLY", period: 2 });
+      const foreign = await saveReport(repository, {
+        userId: AI_REPORT_FIXTURE_OTHER_USER_ID,
+        period: 12,
+        generatedAt: later,
+      });
+
+      // When
+      const listWeeklyAfter = async (cursor: AiReport) => {
+        const reports = await repository.listByUserId({
+          userId: USER_ID,
+          type: "WEEKLY",
+          afterReportId: cursor.id,
+          limit: 10,
+        });
+        return reports.map((report) => report.id.value);
+      };
+      const afterFirst = await listWeeklyAfter(tiedHigh);
+      const afterLast = await listWeeklyAfter(older);
+      const afterForeign = await listWeeklyAfter(foreign);
+
+      // Then
+      expect(afterFirst).toEqual([tiedLow.id.value, older.id.value]);
+      expect(afterLast).toEqual([]);
+      expect(afterForeign).toEqual([]);
     });
 
     it("다른 주기·종류·사용자의 리포트는 그 주기 존재로 세지 않는다", async () => {

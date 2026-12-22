@@ -1,10 +1,13 @@
+import { aiReportListResponseSchema } from "@aido/api/contracts/ai/v1";
 import { SUPPORTED_LOCALES } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
+import { range } from "es-toolkit";
 import request from "supertest";
 import { assert } from "vitest";
 
 import { EntitlementCacheKey } from "#api/modules/access/feature-grants/infrastructure/cache/entitlement-cache.keyspace";
 import { AiGeneratorPort } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
+import { AiReportRepositoryPort } from "#api/modules/ai-assistance/ai-reports/application/ports/ai-report.repository.port";
 import { GenerateReportUseCase } from "#api/modules/ai-assistance/ai-reports/application/use-cases/generate-report.use-case";
 import { toAiReportResponse } from "#api/modules/ai-assistance/ai-reports/presentation/http/v1/ai-report-response.mapper";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
@@ -15,6 +18,7 @@ import {
   destroyE2eApp,
   type E2eTestContext,
 } from "#test/e2e/helpers/e2e-app-factory";
+import { createAiReportFixture } from "#test/fixtures/ai-assistance/ai-report.fixture";
 import { createReportAiResponse } from "#test/fixtures/ai-assistance/ai-response.fixture";
 import { createTodoRowFixture } from "#test/fixtures/planning/todo-row.fixture";
 
@@ -113,6 +117,42 @@ describe("AI 리포트 E2E", () => {
       // Then
       expect(response.status).toBe(200);
       expect(response.body.data.reports).toEqual([]);
+    });
+
+    it("200: 커서 없이 부르는 출시 앱은 최신 10개를 그대로 받고, 커서로 부르면 그 뒤를 이어 받는다", async () => {
+      // Given
+      const user = await createPremiumUser("ai-report-pages@example.com", "Test1234!");
+      const repository = testContext.module.get(AiReportRepositoryPort);
+      const generatedAt = Temporal.Instant.from("2026-01-05T00:00:00Z");
+      for (const period of range(1, 13)) {
+        const { value: id } = await repository.nextId();
+        await repository.save(
+          createAiReportFixture({
+            id,
+            userId: user.userId,
+            period,
+            generatedAt: generatedAt.add({ hours: period }),
+          }),
+        );
+      }
+      const listReports = (query: string) =>
+        request(testContext.app.getHttpServer())
+          .get(`/v1/ai/reports?${query}`)
+          .set("Authorization", `Bearer ${user.accessToken}`);
+
+      // When
+      const released = await listReports("type=WEEKLY&limit=10");
+      const firstPage = aiReportListResponseSchema.parse(released.body.data);
+      const next = await listReports(
+        `type=WEEKLY&limit=10&cursor=${firstPage.pagination.nextCursor}`,
+      );
+      const nextPage = aiReportListResponseSchema.parse(next.body.data);
+
+      // Then
+      expect(firstPage.reports.map((report) => report.period)).toEqual(range(12, 2, -1));
+      expect(firstPage.pagination).toMatchObject({ hasNext: true, size: 10 });
+      expect(nextPage.reports.map((report) => report.period)).toEqual([2, 1]);
+      expect(nextPage.pagination).toEqual({ nextCursor: null, hasNext: false, size: 10 });
     });
 
     it("401: 인증 없이 요청 시 에러를 반환해야 한다", async () => {

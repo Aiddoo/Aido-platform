@@ -87,6 +87,7 @@ describe("GetCurrentUser — 현재 사용자 조회", () => {
       periodEndsAt: new Date("2026-11-08T00:00:00.000Z"),
       willRenew: false,
       bankedDays: 0,
+      billingGraceEndsAt: null,
       recentGrantEndedAt: null,
       isTrial: false,
       planType: null,
@@ -118,6 +119,7 @@ describe("GetCurrentUser — 현재 사용자 조회", () => {
       periodEndsAt: new Date("2026-12-01T00:00:00.000Z"),
       willRenew: true,
       bankedDays: 14,
+      billingGraceEndsAt: null,
       recentGrantEndedAt: null,
       isTrial: false,
       planType: null,
@@ -138,6 +140,35 @@ describe("GetCurrentUser — 현재 사용자 조회", () => {
       willRenew: true,
       bankedPremiumDays: 14,
     });
+  });
+
+  it("결제 유예 중이면 유예 끝을 함께 반환하고, 이 칸이 없는 배포 전 캐시는 null로 읽는다", async () => {
+    // Given
+    const graceEndsAt = new Date("2026-11-19T00:00:00.000Z");
+    const fixture = given();
+    fixture.premiumAccessReader.accesses.set(fixture.user.id, {
+      source: "STORE",
+      endsAt: graceEndsAt,
+      periodEndsAt: graceEndsAt,
+      willRenew: false,
+      bankedDays: 0,
+      billingGraceEndsAt: graceEndsAt,
+      recentGrantEndedAt: null,
+      isTrial: false,
+      planType: "MONTHLY",
+    });
+    const input = { userId: fixture.user.id, sessionId: "session-1", timezone: "Asia/Seoul" };
+
+    // When
+    const inGrace = await fixture.useCase.execute(input);
+    for (const profile of fixture.cacheService.profiles.values()) {
+      delete profile.premiumBillingGraceEndsAt;
+    }
+    const fromOldCache = await fixture.useCase.execute(input);
+
+    // Then
+    expect(inGrace.premiumBillingGraceEndsAt).toBe("2026-11-19T00:00:00.000Z");
+    expect(fromOldCache.premiumBillingGraceEndsAt).toBeNull();
   });
 
   it("권한은 프로필 캐시와 별개로 매번 계산하고 횟수 기능에는 사용량과 초기화 시각을 붙인다", async () => {

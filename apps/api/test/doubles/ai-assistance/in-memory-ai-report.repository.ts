@@ -73,20 +73,28 @@ export class InMemoryAiReportRepository extends AiReportRepositoryPort {
   }
 
   async findLatest(userId: UserId, type: ReportType): Promise<AiReport | null> {
-    const [latest] = await this.listByUserId({ userId, type, limit: 1 });
+    const [latest] = await this.listByUserId({ userId, type, afterReportId: null, limit: 1 });
     return latest ?? null;
   }
 
   async listByUserId(params: {
     readonly userId: UserId;
     readonly type: ReportType | null;
+    readonly afterReportId: AiReportId | null;
     readonly limit: number;
   }): Promise<AiReport[]> {
+    const { afterReportId } = params;
+    const anchor =
+      afterReportId == null ? null : await this.findByIdAndUserId(afterReportId, params.userId);
+    if (afterReportId != null && anchor == null) {
+      return [];
+    }
     return [...this.#reports.values()]
       .filter(
         (report) =>
           report.toPrimitives().userId === params.userId.value &&
-          (params.type == null || report.type === params.type),
+          (params.type == null || report.type === params.type) &&
+          (anchor == null || compareLatestFirst(anchor, report) < 0),
       )
       .sort(compareLatestFirst)
       .slice(0, params.limit)

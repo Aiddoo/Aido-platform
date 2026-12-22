@@ -75,6 +75,7 @@ export class GetCurrentUserUseCase {
           premiumSource: premiumAccess.source,
           premiumEndsAt: dateToIsoStringOrNull(premiumAccess.endsAt),
           premiumPeriodEndsAt: dateToIsoStringOrNull(premiumAccess.periodEndsAt),
+          premiumBillingGraceEndsAt: dateToIsoStringOrNull(premiumAccess.billingGraceEndsAt),
           willRenew: premiumAccess.willRenew,
           bankedPremiumDays: premiumAccess.bankedDays,
           premiumGrantEndedAt: dateToIsoStringOrNull(premiumAccess.recentGrantEndedAt),
@@ -111,8 +112,9 @@ export class GetCurrentUserUseCase {
       bankedPremiumDays: cachedProfile.bankedPremiumDays,
       premiumGrantEndedAt: cachedProfile.premiumGrantEndedAt,
       premiumIsTrial: cachedProfile.premiumIsTrial,
-      // 배포 전 캐시(TTL 5분 이하)에는 이 칸이 없어 키 버전을 올리지 않고 모름(null)으로 읽는다
+      // 배포 전 캐시(TTL 5분 이하)에는 이 두 칸이 없어 키 버전을 올리지 않고 모름(null)으로 읽는다
       premiumPlanType: cachedProfile.premiumPlanType ?? null,
+      premiumBillingGraceEndsAt: cachedProfile.premiumBillingGraceEndsAt ?? null,
       isPremium,
       entitlements,
     };

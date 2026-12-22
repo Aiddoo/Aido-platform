@@ -157,6 +157,7 @@ describe("결제 생애주기의 순서 뒤바뀜·환불 경계 (실제 Postgre
           isTrial: false,
           planType: null,
           bankedDays: 7,
+          billingGraceEndsAt: null,
           recentGrantEndedAt: null,
         });
         expect(await storeRowsOf()).toEqual([

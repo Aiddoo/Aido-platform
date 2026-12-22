@@ -12,7 +12,11 @@ import { maxBy, sortBy, sumBy } from "es-toolkit";
 import { DAY_MS } from "#api/shared/domain/time/time-units";
 
 import { STORE_PERIOD_TYPE } from "./store-period-type.domain-service.js";
-import { storeEntitlementEndsAt, storePeriodEndsAt } from "./store-renewal-grace.domain-service.js";
+import {
+  storeBillingGraceEndsAt,
+  storeEntitlementEndsAt,
+  storePeriodEndsAt,
+} from "./store-renewal-grace.domain-service.js";
 import { planTypeOfProduct } from "./subscription-plan.domain-service.js";
 
 type Instant = Temporal.Instant;
@@ -70,6 +74,8 @@ export interface PremiumAccess {
   readonly endsAt: Instant | null;
   /** 지금 출처의 기간이 끝나는 시각. STORE면 스토어 만료, GRANT면 진행 중인 보상 기간의 끝이다. */
   readonly periodEndsAt: Instant | null;
+  /** 결제가 실패해 스토어가 다시 시도하는 동안(결제 유예)의 끝. 지금 스토어 구독이 유예 중이 아니면 null이다. */
+  readonly billingGraceEndsAt: Instant | null;
   readonly willRenew: boolean;
   /** 지금 기간이 스토어 무료 체험인지. 체험은 새 출처가 아니라 STORE + periodType TRIAL이다. */
   readonly isTrial: boolean;
@@ -282,6 +288,7 @@ export function resolvePremiumAccess(
       endsAt:
         banked.length === 0 || handoffAt == null ? premiumEndsAt : chainBanked(handoffAt, banked),
       periodEndsAt,
+      billingGraceEndsAt: storeBillingGraceEndsAt(currentStore),
       willRenew: isStoreSubscriptionRenewing(currentStore, now),
       isTrial: currentStore.periodType === STORE_PERIOD_TYPE.TRIAL,
       planType: planTypeOfProduct(currentStore.productId),
@@ -295,6 +302,7 @@ export function resolvePremiumAccess(
       source: null,
       endsAt: null,
       periodEndsAt: null,
+      billingGraceEndsAt: null,
       willRenew: false,
       isTrial: false,
       planType: null,
@@ -306,6 +314,7 @@ export function resolvePremiumAccess(
     source: PREMIUM_SOURCE.GRANT,
     endsAt: chainBanked(activeGrantEndsAt, banked),
     periodEndsAt: activeGrantEndsAt,
+    billingGraceEndsAt: null,
     willRenew: false,
     isTrial: false,
     planType: null,
