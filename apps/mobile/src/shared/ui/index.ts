@@ -215,6 +215,7 @@ export { TEXT_SIZE_CLASSES } from './text/text.variants';
 export { H1, H2, H3, H4 } from './text/typography';
 export { openAndroidTimePicker, TimeSpinner } from './time-picker/time-picker';
 export { TintedRefreshControl } from './tinted-refresh-control/tinted-refresh-control';
+export { AppToast } from './toast/app-toast';
 export {
   ToastLayerRegistration,
   ToastLayersProvider,
