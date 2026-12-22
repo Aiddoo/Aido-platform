@@ -1,12 +1,13 @@
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { BottomSheet as HeroBottomSheet } from 'heroui-native';
 import { type ComponentRef, type ReactNode, useLayoutEffect, useRef } from 'react';
-import { ScrollView, type ScrollViewInstance, type View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, View } from 'react-native';
 import { useKeyboardContext } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SHARED_SHEET_STYLES, SHEET_CONTENT_PADDING } from './bottom-sheet.constants';
 import { SheetScreenPositionProvider } from './sheet-screen-position';
+import { useIpadShortcutBarInset } from './use-ipad-shortcut-bar-inset';
 import { useSheetPresentation } from './use-sheet-presentation';
 import { useSheetSurface } from './use-sheet-surface';
 
@@ -54,6 +55,7 @@ export function KeyboardBottomSheet({
     onCloseStart,
   });
   const surface = useSheetSurface();
+  const shortcutBarInset = useIpadShortcutBarInset();
 
   // 시트가 키보드를 네이티브로 따라가므로 화면용 키보드 컨트롤러가 같은 insets를 함께 다루지 않게 끈다
   useLayoutEffect(() => {
@@ -105,6 +107,7 @@ export function KeyboardBottomSheet({
             <SheetScreenPositionProvider originRef={contentRef}>
               {footer}
             </SheetScreenPositionProvider>
+            {shortcutBarInset > 0 && <View style={{ height: shortcutBarInset }} />}
           </HeroBottomSheet.Footer>
         )}
       </HeroBottomSheet.Content>
