@@ -30,7 +30,6 @@ function createService() {
   const drafts = createVoiceNoteDraftRepository({
     storage,
     logger,
-    getTimezone: () => 'Asia/Seoul',
   });
   const service = new VoiceNoteStorageService({
     drafts,

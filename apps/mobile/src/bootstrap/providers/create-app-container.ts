@@ -270,7 +270,6 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
   const voiceNoteDraftRepository = createVoiceNoteDraftRepository({
     storage: draftStorage,
     logger,
-    getTimezone: ports.getTimezone,
   });
   const voiceRecordingRepository = createVoiceRecordingRepository(ports.localFileSystem, logger);
   const voiceNoteStorageService = new VoiceNoteStorageService({

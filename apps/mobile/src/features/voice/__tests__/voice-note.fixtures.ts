@@ -58,7 +58,7 @@ const PENDING_NOTE_ID = '3f2c9a4e-8b1d-4c6f-9e2a-5d7b1c0e4f68';
 const APPLIED_NOTE_ID = 'a8e1d2c3-4b5f-4a6e-8d7c-9f0b1e2d3c4a';
 
 /**
- * 1.15.1(origin/main 7531d9914)의 `createVoiceNoteDraftSchema`가 기기에 쓴 말로 메모 초안 원문.
+ * 1.15.1(origin/main 7531d9914)의 초안 스키마가 기기에 쓴 말로 메모 초안 원문.
  * 출시 앱이 남긴 계약이라 지금 모델에 맞춰 고치지 않는다. 모양을 바꾸면 이 원문을 읽는 이주를 더한다
  */
 export const RELEASED_VOICE_NOTE_DRAFTS = {

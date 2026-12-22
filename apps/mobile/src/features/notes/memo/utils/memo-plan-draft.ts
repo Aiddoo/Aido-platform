@@ -3,19 +3,10 @@ import { createDraftKey } from '@src/shared/draft/draft.model';
 
 import { memoPlanRequestDraftSchema } from '../schemas/memo-draft.schema';
 
-export function createMemoPlanDraftKey({
-  userId,
-  memoId,
-  timezone,
-}: {
-  userId: string;
-  memoId: number;
-  timezone: string;
-}) {
+export function createMemoPlanDraftKey({ userId, memoId }: { userId: string; memoId: number }) {
   return createPlanReviewDraftKey({
     userId,
     target: [memoId],
-    timezone,
   });
 }
 

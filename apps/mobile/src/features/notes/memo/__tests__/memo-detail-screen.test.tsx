@@ -71,7 +71,6 @@ const DRAFT_KEY = createMemoDraftKey({ userId: ACCOUNT_ID, memoId: MEMO_ID });
 const PLAN_DRAFT_KEY = createMemoPlanDraftKey({
   userId: ACCOUNT_ID,
   memoId: MEMO_ID,
-  timezone: 'Asia/Seoul',
 });
 
 function createAgreedConsent() {

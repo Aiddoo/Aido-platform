@@ -30,7 +30,6 @@ import { toEpochMs } from '@src/shared/date/instant';
 import type { DraftKey } from '@src/shared/draft/draft.model';
 import type { DraftService } from '@src/shared/draft/draft.service';
 import { NetworkError } from '@src/shared/errors';
-import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { t } from '@src/shared/i18n';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { useAppToast } from '@src/shared/ui';
@@ -212,7 +211,6 @@ export function useSetMemoPinnedMutationOptions({ memoId }: { memoId: number }) 
   const haptics = useHaptics();
   const { trackEvent } = useTrack();
   const queryClient = useQueryClient();
-  const { timezone } = useDateFormatContext();
   const forgetUnavailableMemo = useForgetUnavailableMemo();
 
   return mutationOptions({
@@ -236,7 +234,7 @@ export function useSetMemoPinnedMutationOptions({ memoId }: { memoId: number }) 
         rebaseDraftSource(draftService, createMemoDraftKey({ userId: accountId, memoId }), source);
         rebaseDraftSource(
           draftService,
-          createMemoPlanDraftKey({ userId: accountId, memoId, timezone }),
+          createMemoPlanDraftKey({ userId: accountId, memoId }),
           source,
         );
         rebaseDraftSource(
@@ -354,7 +352,6 @@ export function useParseMemoMutationOptions({ memoId }: { memoId: number }) {
   const idGenerator = useIdGenerator();
   const queryClient = useQueryClient();
   const { trackEvent } = useTrack();
-  const { timezone } = useDateFormatContext();
 
   const forgetIdempotencyKey = () => {
     const accountId = getCachedMe(queryClient)?.id;
@@ -406,7 +403,7 @@ export function useParseMemoMutationOptions({ memoId }: { memoId: number }) {
       const accountId = getCachedMe(queryClient)?.id;
       if (accountId != null) {
         draftService.save(
-          createMemoPlanDraftKey({ userId: accountId, memoId, timezone }),
+          createMemoPlanDraftKey({ userId: accountId, memoId }),
           createPlanReviewDraft(plan),
           { sourceUpdatedAt: getCurrentSourceUpdatedAt(variables) },
         );

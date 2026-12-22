@@ -15,7 +15,6 @@ import { planReviewFormSchema } from '@src/features/voice/schemas/plan-review-fo
 import { toEpochMs } from '@src/shared/date/instant';
 import { useDraftStorage } from '@src/shared/draft/use-draft-storage';
 import { useFormDraftAutosave } from '@src/shared/draft/use-form-draft-autosave';
-import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
@@ -34,7 +33,6 @@ import { createMemoPlanDraftKey } from '../utils/memo-plan-draft';
 
 export function MemoPlanReview() {
   const { t } = useTranslation('memo');
-  const { timezone } = useDateFormatContext();
   const goBack = useGoBack({ fallbackHref: '/memo' });
   const toast = useAppToast();
   const [memoId] = useMemoId();
@@ -48,7 +46,7 @@ export function MemoPlanReview() {
     ],
   });
   const { restoredDraft, saveDraft, clearDraft } = useDraftStorage(
-    createMemoPlanDraftKey({ userId: me.id, memoId, timezone }),
+    createMemoPlanDraftKey({ userId: me.id, memoId }),
     { sourceUpdatedAt: toEpochMs(memo.updatedAt) },
   );
   const fallbackCategoryId = TodoCategoryPolicy.findInitialCategoryId(

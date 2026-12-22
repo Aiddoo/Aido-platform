@@ -35,7 +35,6 @@ import { createMemoMutationResponseDto } from './memo.fixtures';
 const MEMO_ID = 1;
 const ACCOUNT_ID = createCurrentUserDto().userId;
 const MEMO_UPDATED_AT = '2026-11-06T00:00:00.000Z';
-const TIMEZONE = 'Asia/Seoul';
 
 const WORKOUT = createPlannedTodo({ actionId: 'a1', title: '운동', categoryId: null });
 const MEETING = createPlannedTodo({ actionId: 'a2', title: '회의', categoryId: 2 });
@@ -71,7 +70,6 @@ async function renderAiReview(plan: VoicePlan | null = createMemoPlan(WORKOUT, M
   const draftKey = createMemoPlanDraftKey({
     userId: ACCOUNT_ID,
     memoId: MEMO_ID,
-    timezone: TIMEZONE,
   });
   if (plan != null) {
     di.draftService.save(draftKey, createPlanReviewDraft(plan), {

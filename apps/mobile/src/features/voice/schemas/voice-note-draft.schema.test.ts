@@ -2,7 +2,7 @@ import { createSpokenVoiceNote, createVoiceNoteDigest } from '../__tests__/voice
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import { VoiceNotePolicy } from '../domains/voice-note.model';
 import { voicePlanSchema } from '../domains/voice-plan.model';
-import { createVoiceNoteDraftSchema } from './voice-note-draft.schema';
+import { voiceNoteDraftSchema } from './voice-note-draft.schema';
 
 const createPlannedTodo = (actionId: string, title: string) => ({
   type: 'create-todo',
@@ -18,9 +18,7 @@ const createPlannedTodo = (actionId: string, title: string) => ({
   duplicateOfTodoId: null,
 });
 
-const voiceNoteDraftSchema = createVoiceNoteDraftSchema('Asia/Seoul');
-
-describe('createVoiceNoteDraftSchema', () => {
+describe('voiceNoteDraftSchema', () => {
   const plan = voicePlanSchema.parse({
     planId: 'draft-1',
     source: 'voice-note',
@@ -107,28 +105,5 @@ describe('createVoiceNoteDraftSchema', () => {
     expect(restored.planDraft?.form.actions.map(({ title }) => title)).toEqual(['장보기']);
     expect(restored.planDraft?.omittedTodoCount).toBe(2);
     expect(VoiceNotePolicy.hasEmptyPlan(restored)).toBe(false);
-  });
-
-  it('새 칸이 생기기 전에 저장한 초안은 빈 값으로 채워 읽는다', () => {
-    // Given
-    const {
-      planApplyRequest: _planApplyRequest,
-      appliedTodoCount: _appliedTodoCount,
-      memoSaveRequest: _memoSaveRequest,
-      ...stored
-    } = JSON.parse(JSON.stringify(voiceNoteDraftSchema.encode(createSpokenVoiceNote())));
-    const [sentence] = stored.sentences;
-    const { lowConfidenceWords: _lowConfidenceWords, ...oldSentence } = sentence;
-
-    // When
-    const restored = voiceNoteDraftSchema.decode({ ...stored, sentences: [oldSentence] });
-
-    // Then
-    expect(restored).toMatchObject({
-      planApplyRequest: null,
-      appliedTodoCount: null,
-      memoSaveRequest: null,
-    });
-    expect(restored.sentences[0]?.lowConfidenceWords).toEqual([]);
   });
 });
