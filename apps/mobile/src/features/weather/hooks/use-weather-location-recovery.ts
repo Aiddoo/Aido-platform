@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
+import { useIsFocused } from 'expo-router';
 import { match } from 'ts-pattern';
 
 import type { LocationUnavailableReason } from '../domains/location-reading.model';
@@ -17,7 +18,13 @@ interface WeatherLocationRecovery {
 
 /** 위치를 못 읽은 까닭에 맞는 해결 하나를 준다. 꺼져 있으면 켜고, 읽었는데 서버에 없으면 다시 등록하고, 그 밖에는 다시 찾는다 */
 export function useWeatherLocationRecovery(): WeatherLocationRecovery {
-  const { data: reading, isFetching, refetch } = useQuery(useRetryWeatherLocationQueryOptions());
+  // 스스로 다시 찾는 폴링이 다른 화면에 가려진 동안 GPS를 켜지 않게 구독을 끊는다
+  const isFocused = useIsFocused();
+  const {
+    data: reading,
+    isFetching,
+    refetch,
+  } = useQuery({ ...useRetryWeatherLocationQueryOptions(), subscribed: isFocused });
   const turnOnServices = useMutation(useTurnOnLocationServicesMutationOptions());
   const updateLocation = useMutation(useUpdateWeatherLocationMutationOptions());
 

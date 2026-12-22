@@ -55,7 +55,7 @@ export type WeatherLocationStatus =
   | { status: 'checking' }
   | { status: 'needsPermission' }
   | { status: 'denied' }
-  | { status: 'unavailable'; reason: LocationUnavailableReason }
+  | { status: 'unavailable' }
   | {
       status: 'ready';
       place: PlaceName | null;
@@ -107,7 +107,7 @@ export const LocationReadingPolicy = {
     return match(reading)
       .with({ status: 'needsPermission' }, () => ({ status: 'needsPermission' as const }))
       .with({ status: 'denied' }, () => ({ status: 'denied' as const }))
-      .with({ status: 'unavailable' }, ({ reason }) => ({ status: 'unavailable' as const, reason }))
+      .with({ status: 'unavailable' }, () => ({ status: 'unavailable' as const }))
       .with({ status: 'located' }, ({ place, countryCode, isLastKnown }) => ({
         status: 'ready' as const,
         place,

@@ -28,13 +28,14 @@ export type WeatherLocation =
 export function useWeatherLocation(): WeatherLocation {
   const appSettings = useOpenAppSettings();
   const requestPermission = useMutation(useRequestWeatherLocationPermissionMutationOptions());
-  const { data: reading, isError } = useQuery(useGetWeatherLocationQueryOptions());
-  const location = match({ reading, isError })
+  // 다시 읽는 동안 isError는 풀린다. 그걸로 가르면 안내가 사라졌다 뜨며 위치를 끝없이 다시 읽는다
+  const { data: reading, isFetched } = useQuery(useGetWeatherLocationQueryOptions());
+  const location = match({ reading, isFetched })
     .returnType<WeatherLocationStatus>()
     .with({ reading: P.nonNullable }, (narrowed) =>
       LocationReadingPolicy.getStatus(narrowed.reading),
     )
-    .with({ isError: true }, () => ({ status: 'unavailable', reason: 'notFound' }))
+    .with({ isFetched: true }, () => ({ status: 'unavailable' }))
     .otherwise(() => ({ status: 'checking' }));
 
   const request = async () => {

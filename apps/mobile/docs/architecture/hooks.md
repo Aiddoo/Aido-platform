@@ -11,6 +11,7 @@
 - 포괄 훅(`useEditor`, `useActions`, 조회·mutation·이동·토스트·분석을 함께 가진 훅)을 만들지 않는다. 책임이 둘이면 훅도 둘이다.
 - `useForm`·`useSuspenseQuery`·`useMutation`은 쓰는 컴포넌트에서 직접 부른다. 라이브러리 훅을 역할 없이 감싸지 않는다(`useMemos = () => useSuspenseQuery(…)`, 폼 값을 잇기만 하는 `useImportRange(form)`). 감싸는 훅은 규칙을 더할 때만 만든다(두 번 탭 방지, 화면 포커스와 묶기, 추적 한 곳).
 - 진행·오류 상태를 `useState`로 만들지 않는다. 비동기 동작은 `useMutation`의 `isPending`·`error`를 쓴다.
+- 경계 없이 읽는 조회의 "못 받았다"는 `isError`가 아니라 `data == null && isFetched`로 가른다. 데이터 없이 실패한 조회는 다시 받는 동안 `isError`가 풀린다. 그 값으로 띄운 안내가 같은 조회를 구독하면 안내가 뜰 때마다 다시 받아 끝없이 되풀이된다(`useWeatherLocation`).
 
 **반환과 이름**
 
