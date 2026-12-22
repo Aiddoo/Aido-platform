@@ -235,6 +235,17 @@ describe('toCreateTodoRequest', () => {
     });
   });
 
+  it('함께 만들 하위 할 일은 제목만 순서대로 실어 보낸다', () => {
+    // When
+    const request = toCreateTodoRequest(createTodoFormValues({ title: '장보기' }), [
+      '우유',
+      '계란',
+    ]);
+
+    // Then
+    expect(request).toMatchObject({ items: [{ title: '우유' }, { title: '계란' }] });
+  });
+
   it('종일로 바꾼 할 일은 남아 있던 시각을 보내지 않는다', () => {
     // When
     const request = toCreateTodoRequest(

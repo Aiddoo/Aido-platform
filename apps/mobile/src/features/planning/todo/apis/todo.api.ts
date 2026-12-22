@@ -164,8 +164,14 @@ export class TodoApi {
     );
   };
 
-  createTodo = async (values: TodoFormValues): Promise<Result<Todo, ApiError>> => {
-    const result = await this.#httpClient.post('v1/todos', toCreateTodoRequest(values));
+  createTodo = async (
+    values: TodoFormValues,
+    subTodoTitles: readonly string[] = [],
+  ): Promise<Result<Todo, ApiError>> => {
+    const result = await this.#httpClient.post(
+      'v1/todos',
+      toCreateTodoRequest(values, subTodoTitles),
+    );
 
     return parseApiResponse(
       result,
@@ -280,8 +286,12 @@ export class TodoApi {
 
   createRepeatingTodo = async (
     values: TodoFormValues,
+    subTodoTitles: readonly string[] = [],
   ): Promise<Result<{ todo: Todo; series: TodoSeries }, ApiError>> => {
-    const result = await this.#httpClient.post('v1/todos', toCreateTodoRequest(values));
+    const result = await this.#httpClient.post(
+      'v1/todos',
+      toCreateTodoRequest(values, subTodoTitles),
+    );
 
     return parseApiResponse(
       result,

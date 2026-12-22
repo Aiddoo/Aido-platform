@@ -155,8 +155,11 @@ export function toTodoListResult(dto: TodoListResponse): TodoListResult {
   };
 }
 
-/** 작성 시트·반복 작성·메모 옮기기가 모두 이 모양으로 보낸다 */
-export function toCreateTodoRequest(values: TodoFormValues): CreateTodoInput {
+/** 작성 시트·반복 작성·메모 옮기기가 모두 이 모양으로 보낸다. 하위 할 일은 작성 시트만 함께 보낸다 */
+export function toCreateTodoRequest(
+  values: TodoFormValues,
+  subTodoTitles: readonly string[] = [],
+): CreateTodoInput {
   const scheduledTime = TodoSchedulePolicy.findScheduledTime(values);
   return {
     title: values.title,
@@ -168,6 +171,7 @@ export function toCreateTodoRequest(values: TodoFormValues): CreateTodoInput {
     priority: values.priority,
     reminderMinutes: values.reminderMinutes,
     visibility: values.visibility,
+    ...(subTodoTitles.length > 0 && { items: subTodoTitles.map((title) => ({ title })) }),
     ...(values.repeat != null && { repeat: toRepeatDto(values.repeat) }),
   };
 }
