@@ -8,8 +8,10 @@ import {
   silenceConsole,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { fireEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StrictMode, Suspense } from 'react';
 import { useErrorBoundary } from 'react-error-boundary';
 import { Pressable, Text } from 'react-native';
 
@@ -248,5 +250,109 @@ describe('QueryErrorBoundary 관측', () => {
       error,
       expect.objectContaining({ feature: 'error_boundary' }),
     );
+  });
+});
+
+describe('QueryErrorBoundary 다시 들어온 화면', () => {
+  // 서비스가 늘 같은 오류 객체를 던져도 되풀이하지 않는지 함께 본다
+  const failure = new ServerError(503);
+  const fetchBody = jest.fn<Promise<string>, []>();
+  const fetchComments = jest.fn<Promise<string>, []>();
+
+  beforeEach(() => {
+    fetchBody.mockReset();
+    fetchComments.mockReset();
+    silenceConsole('error');
+  });
+
+  const Body = () => {
+    const { data } = useSuspenseQuery({ queryKey: ['body'], queryFn: fetchBody });
+    return <Text>{data}</Text>;
+  };
+
+  const Comments = () => {
+    const { data } = useSuspenseQuery({ queryKey: ['comments'], queryFn: fetchComments });
+    return <Text>{data}</Text>;
+  };
+
+  const BodyScreen = () => (
+    <QueryErrorBoundary fallback={() => <Text>본문 오류</Text>}>
+      <Suspense fallback={<Text>불러오는 중</Text>}>
+        <Body />
+      </Suspense>
+    </QueryErrorBoundary>
+  );
+
+  const BodyWithCommentsScreen = () => (
+    <QueryErrorBoundary fallback={() => <Text>본문 오류</Text>}>
+      <Suspense fallback={<Text>불러오는 중</Text>}>
+        <Body />
+        <QueryErrorBoundary resetScope="parent" fallback={() => <Text>댓글 오류</Text>}>
+          <Comments />
+        </QueryErrorBoundary>
+      </Suspense>
+    </QueryErrorBoundary>
+  );
+
+  it.each([
+    ['보통', <BodyScreen key="screen" />],
+    [
+      'StrictMode',
+      <StrictMode key="screen">
+        <BodyScreen />
+      </StrictMode>,
+    ],
+  ])('실패한 화면에 다시 들어오면 옛 오류 대신 새로 받는다(%s)', async (_mode, bodyScreen) => {
+    // Given
+    const errorReporter = createErrorReporterStub();
+    fetchBody.mockRejectedValueOnce(failure).mockResolvedValueOnce('본문');
+    const screen = await renderScreen(bodyScreen, {
+      di: createTestDi({ ports: { errorReporter } }),
+    });
+    expect(await screen.findByText('본문 오류')).toBeTruthy();
+    await screen.rerender(<Text>다른 화면</Text>);
+
+    // When
+    await screen.rerender(bodyScreen);
+
+    // Then
+    expect(await screen.findByText('본문')).toBeTruthy();
+    expect(fetchBody).toHaveBeenCalledTimes(2);
+    expect(errorReporter.captureException).toHaveBeenCalledTimes(1);
+  });
+
+  it('다시 들어와 새로 받은 것도 실패하면 한 번만 받고 오류를 보인다', async () => {
+    // Given
+    fetchBody.mockRejectedValue(failure);
+    const screen = await renderScreen(<BodyScreen />);
+    expect(await screen.findByText('본문 오류')).toBeTruthy();
+    await screen.rerender(<Text>다른 화면</Text>);
+
+    // When
+    await screen.rerender(<BodyScreen />);
+
+    // Then
+    expect(await screen.findByText('본문 오류')).toBeTruthy();
+    await screen.rerender(<BodyScreen />);
+    expect(screen.getByText('본문 오류')).toBeTruthy();
+    expect(fetchBody).toHaveBeenCalledTimes(2);
+  });
+
+  it('바깥 범위를 함께 쓰는 안쪽 경계의 옛 오류도 다시 들어오면 새로 받는다', async () => {
+    // Given
+    fetchBody.mockResolvedValue('본문');
+    fetchComments.mockRejectedValueOnce(failure).mockResolvedValueOnce('댓글');
+    const screen = await renderScreen(<BodyWithCommentsScreen />);
+    expect(await screen.findByText('댓글 오류')).toBeTruthy();
+    // 처음 실패는 한 번만 받는다
+    expect(fetchComments).toHaveBeenCalledTimes(1);
+    await screen.rerender(<Text>다른 화면</Text>);
+
+    // When
+    await screen.rerender(<BodyWithCommentsScreen />);
+
+    // Then
+    expect(await screen.findByText('댓글')).toBeTruthy();
+    expect(fetchComments).toHaveBeenCalledTimes(2);
   });
 });

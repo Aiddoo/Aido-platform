@@ -10,10 +10,15 @@ import {
 } from '@src/shared/errors';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
 import { QueryErrorResetBoundary, useQueryErrorResetBoundary } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { type ReactNode, use } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { match } from 'ts-pattern';
 
+import {
+  LeftoverQueryErrorsContext,
+  RetryLeftoverQueryError,
+  useLeftoverQueryErrors,
+} from './leftover-query-errors';
 import { QueryErrorFallback } from './query-error-fallback';
 
 /** 던져진 것이 Error라는 보장이 없어 error는 unknown이다. 좁히려면 shared/errors의 판별 함수를 거친다 */
@@ -44,6 +49,9 @@ export function QueryErrorBoundary({
   const errorReporter = useErrorReporter();
   const isOnline = useIsOnline();
   const parentResetScope = useQueryErrorResetBoundary();
+  const parentLeftoverErrors = use(LeftoverQueryErrorsContext);
+  const ownLeftoverErrors = useLeftoverQueryErrors();
+  const leftoverErrors = resetScope === 'parent' ? parentLeftoverErrors : ownLeftoverErrors;
 
   const renderBoundary = (reset: () => void) => (
     <ErrorBoundary
@@ -51,17 +59,30 @@ export function QueryErrorBoundary({
       // 연결이 바뀌면 다시 그린다: 오프라인이면 쿼리가 멈춰 로딩을, 복귀하면 새로 불러온다
       resetKeys={[...(resetKeys ?? []), isOnline]}
       onError={(error) => {
-        reportBoundaryError(errorReporter, error);
+        if (!leftoverErrors.has(error)) {
+          reportBoundaryError(errorReporter, error);
+        }
       }}
-      fallbackRender={({ error, resetErrorBoundary }) =>
-        fallback ? (
+      fallbackRender={({ error, resetErrorBoundary }) => {
+        // reset하지 않은 새 경계에서 TanStack은 캐시에 남은 오류를 다시 받지 않고 던진다(`retryOnMount: false`)
+        if (leftoverErrors.has(error)) {
+          return (
+            <RetryLeftoverQueryError
+              onRetry={() => {
+                leftoverErrors.clear(error);
+                resetErrorBoundary();
+              }}
+            />
+          );
+        }
+        return fallback ? (
           <Fallback render={fallback} error={error} reset={resetErrorBoundary} />
         ) : (
           <QueryErrorFallback reset={resetErrorBoundary} />
-        )
-      }
+        );
+      }}
     >
-      {children}
+      <LeftoverQueryErrorsContext value={leftoverErrors}>{children}</LeftoverQueryErrorsContext>
     </ErrorBoundary>
   );
 
