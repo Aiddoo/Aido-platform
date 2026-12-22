@@ -21,13 +21,7 @@ import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { type RequestClient } from "#api/platform/http/request-client/request-client";
 import { CurrentRequestClient } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorCodesResponse,
-  ApiServiceUnavailableError,
-  ApiForbiddenError,
-  ApiUnauthorizedError,
-  ApiUnprocessableError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
@@ -193,11 +187,12 @@ if (confirmed) {
 - **오류 복구**: 파싱 실패 시 사용자가 직접 수정 가능`,
   })
   @ApiSuccessResponse({ type: ParseTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiUnprocessableError(ErrorCode.AI_1302)
-  @ApiErrorCodesResponse(HttpStatus.TOO_MANY_REQUESTS, [ErrorCode.AI_1303, ErrorCode.AI_1310])
-  @ApiForbiddenError(ErrorCode.AI_1311)
-  @ApiServiceUnavailableError(ErrorCode.AI_1301)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1302 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1303 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1310 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1311 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1301 })
   async parseTodo(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: ParseTodoRequestDto }) dto: ParseTodoRequestDto,
@@ -296,11 +291,12 @@ if (confirmed) {
 ${AI_PARSE_QUOTA_DOC}`,
   })
   @ApiSuccessResponse({ type: ParseMemoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiUnprocessableError(ErrorCode.AI_1302)
-  @ApiErrorCodesResponse(HttpStatus.TOO_MANY_REQUESTS, [ErrorCode.AI_1303, ErrorCode.AI_1310])
-  @ApiForbiddenError(ErrorCode.AI_1311)
-  @ApiServiceUnavailableError(ErrorCode.AI_1301)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1302 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1303 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1310 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1311 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1301 })
   async parseMemo(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: ParseMemoRequestDto }) dto: ParseMemoRequestDto,
@@ -351,7 +347,7 @@ if (limit !== null && used >= limit) {
 \`\`\``,
   })
   @ApiSuccessResponse({ type: AiUsageResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getUsage(@CurrentUser() user: CurrentUserPayload): Promise<AiUsageResponseDto> {
     const usage = await this.#getAiUsageUseCase.execute({ userId: user.userId });
     return toAiUsageResponse(usage);

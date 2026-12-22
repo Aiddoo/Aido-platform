@@ -27,12 +27,7 @@ import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { type RequestClient } from "#api/platform/http/request-client/request-client";
 import { CurrentRequestClient } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorCodesResponse,
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import {
   ApiCreatedSuccessResponse,
@@ -127,7 +122,7 @@ export class MemoController {
 - \`maxPerUser\`: 사용자당 최대 메모 수 (${MEMO_LIMITS.MAX_PER_USER}개)`,
   })
   @ApiSuccessResponse({ type: MemoResourceLimitResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getResourceLimit(
     @CurrentUser() user: CurrentUserPayload,
   ): Promise<MemoResourceLimitResponseDto> {
@@ -157,8 +152,8 @@ export class MemoController {
 응답을 받지 못해 같은 키로 다시 보내면 새로 만들지 않고 그 키로 처음 만든 메모를 돌려줍니다. 같은 키로 글이 다르면 409 \`MEMO_2004\`입니다. 미전송 시 요청마다 만듭니다.`,
   })
   @ApiCreatedSuccessResponse({ type: MemoMutationResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.MEMO_2003)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2003 })
   async create(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: CreateMemoDto }) dto: CreateMemoDto,
@@ -183,7 +178,7 @@ export class MemoController {
 **페이지네이션**: 커서 기반. \`pagination.nextCursor\`를 다음 요청의 \`cursor\`에 전달합니다.`,
   })
   @ApiSuccessResponse({ type: MemoListResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async findMany(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetMemosQueryDto }) query: GetMemosQueryDto,
@@ -203,8 +198,8 @@ export class MemoController {
     description: "메모 ID로 단일 메모를 조회합니다.",
   })
   @ApiSuccessResponse({ type: MemoDetailResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.MEMO_2001)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   async findOne(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: MemoIdParamDto }) params: MemoIdParamDto,
@@ -220,8 +215,8 @@ export class MemoController {
     description: "메모 내용을 수정합니다.",
   })
   @ApiSuccessResponse({ type: MemoMutationResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.MEMO_2001)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   async update(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: MemoIdParamDto }) params: MemoIdParamDto,
@@ -242,8 +237,8 @@ export class MemoController {
     description: "메모를 고정하거나 해제합니다. 고정된 메모는 목록 상단에 표시됩니다.",
   })
   @ApiSuccessResponse({ type: MemoMutationResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.MEMO_2001)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   async setPinned(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: MemoIdParamDto }) params: MemoIdParamDto,
@@ -270,8 +265,9 @@ export class MemoController {
 - \`position\`: \`before\`(기준 앞) 또는 \`after\`(기준 뒤)`,
   })
   @ApiSuccessResponse({ type: MemoMutationResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.MEMO_2001, ErrorCode.MEMO_2002])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2002 })
   async reorder(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: MemoIdParamDto }) params: MemoIdParamDto,
@@ -294,8 +290,8 @@ export class MemoController {
     description: "메모를 영구 삭제합니다.",
   })
   @ApiSuccessResponse({ type: MemoDeleteResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.MEMO_2001)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   async remove(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: MemoIdParamDto }) params: MemoIdParamDto,
@@ -330,9 +326,10 @@ export class MemoController {
 메모 내용이 할 일의 \`title\`(최대 200자)로 변환됩니다. 200자를 초과하면 잘립니다.`,
   })
   @ApiCreatedSuccessResponse({ type: ConvertMemoToTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.MEMO_2001, ErrorCode.TODO_CATEGORY_0851])
-  @ApiForbiddenError(ErrorCode.TODO_0811)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0811 })
   async convertToTodo(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: MemoIdParamDto }) params: MemoIdParamDto,
@@ -378,9 +375,11 @@ export class MemoController {
 - 중간에 실패 시 이미 생성된 Todo는 유지되고 메모도 유지됩니다.`,
   })
   @ApiCreatedSuccessResponse({ type: ConvertMemoToTodosResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.MEMO_2001, ErrorCode.TODO_CATEGORY_0851])
-  @ApiErrorCodesResponse(HttpStatus.FORBIDDEN, [ErrorCode.TODO_0811, ErrorCode.TODO_0813])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0811 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0813 })
   async convertToTodos(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: MemoIdParamDto }) params: MemoIdParamDto,

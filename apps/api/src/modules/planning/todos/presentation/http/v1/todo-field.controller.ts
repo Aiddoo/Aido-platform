@@ -9,11 +9,7 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorCodesResponse,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -85,8 +81,8 @@ export class TodoFieldController {
 - 하위 항목의 완료 토글은 \`PATCH /todos/:id/items/:itemId\` API를 사용하세요`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_0801)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async toggleComplete(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,
@@ -116,8 +112,8 @@ export class TodoFieldController {
 **요청 필드**: \`visibility\` (PUBLIC/PRIVATE, 필수)`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_0801)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async updateVisibility(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,
@@ -145,8 +141,9 @@ export class TodoFieldController {
 **요청 필드**: \`categoryId\` (number, 필수)`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_CATEGORY_0851])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
   async updateCategory(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,
@@ -184,8 +181,8 @@ export class TodoFieldController {
 - \`isAllDay\`: 종일 여부`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_0801)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async updateSchedule(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,
@@ -222,8 +219,8 @@ export class TodoFieldController {
 - \`title\`: 할 일 제목 (1-200자, 필수)`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_0801)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async updateTitle(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,
@@ -253,8 +250,8 @@ export class TodoFieldController {
 - \`position\` (필수): 기준 할 일의 앞(\`before\`) 또는 뒤(\`after\`)`,
   })
   @ApiSuccessResponse({ type: ReorderTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_0801)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async reorder(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,

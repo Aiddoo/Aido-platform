@@ -14,14 +14,7 @@ import { IdempotencyKey } from "#api/platform/http/decorators/idempotency-key.de
 import { Locale } from "#api/platform/http/decorators/locale.decorator";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiConflictError,
-  ApiErrorCodesResponse,
-  ApiForbiddenError,
-  ApiServiceUnavailableError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiIdempotencyKeyHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
@@ -61,13 +54,15 @@ AI 할 일 만들기(글·말·메모 공통): 무료 월 ${PLAN_CATALOG.AI_PARS
 같은 \`Idempotency-Key\`는 한 번만 차감합니다. 처리 중이면 AI_1314, 결과를 잃었으면 추가 차감 없이 다시 만들고, 내용이 다르면 AI_1318입니다.`,
   })
   @ApiSuccessResponse({ type: QuickPlanResponseDto })
-  @ApiBadRequestError(ErrorCode.AI_1316)
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.AI_1311)
-  @ApiConflictError(ErrorCode.AI_1314)
-  @ApiErrorCodesResponse(HttpStatus.UNPROCESSABLE_ENTITY, [ErrorCode.AI_1302, ErrorCode.AI_1318])
-  @ApiErrorCodesResponse(HttpStatus.TOO_MANY_REQUESTS, [ErrorCode.AI_1303, ErrorCode.AI_1310])
-  @ApiServiceUnavailableError(ErrorCode.AI_1301)
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1316 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1311 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1314 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1302 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1318 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1303 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1310 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1301 })
   async create(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: QuickPlanRequestDto }) dto: QuickPlanRequestDto,

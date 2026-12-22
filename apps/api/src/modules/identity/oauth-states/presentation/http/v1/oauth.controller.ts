@@ -34,10 +34,7 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { RedirectResponse } from "#api/platform/http/decorators/redirect-response.decorator";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorCodesResponse,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
@@ -122,7 +119,7 @@ export class OAuthController {
     description: "토큰 교환 성공",
     type: AuthTokensDto,
   })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async exchangeCode(
     @Body({ schema: ExchangeCodeDto }) dto: ExchangeCodeDto,
     @CurrentRequestSource() source: RequestSource,
@@ -310,13 +307,12 @@ export class OAuthController {
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorCodesResponse(HttpStatus.UNAUTHORIZED, [ErrorCode.AUTH_0107, ErrorCode.SOCIAL_0202])
-  @ApiErrorCodesResponse(HttpStatus.CONFLICT, [
-    ErrorCode.KAKAO_0306,
-    ErrorCode.APPLE_0355,
-    ErrorCode.GOOGLE_0405,
-    ErrorCode.NAVER_0455,
-  ])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SOCIAL_0202 })
+  @ApiErrorResponse({ errorCode: ErrorCode.KAKAO_0306 })
+  @ApiErrorResponse({ errorCode: ErrorCode.APPLE_0355 })
+  @ApiErrorResponse({ errorCode: ErrorCode.GOOGLE_0405 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NAVER_0455 })
   async linkWithExchangeCode(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: ExchangeCodeDto }) dto: ExchangeCodeDto,

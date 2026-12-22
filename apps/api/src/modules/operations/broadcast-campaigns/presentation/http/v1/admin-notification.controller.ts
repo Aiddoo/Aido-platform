@@ -11,11 +11,7 @@ import {
 } from "#api/modules/identity/sessions/identity-sessions.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiForbiddenError,
-  ApiNotFoundError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiCreatedSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -65,9 +61,9 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
 - \`SUBSCRIBERS\`: 유료 구독 사용자`,
   })
   @ApiCreatedSuccessResponse({ type: BroadcastResultDto })
-  @ApiBadRequestError(ErrorCode.ADMIN_1403)
-  @ApiForbiddenError(ErrorCode.ADMIN_1401)
-  @ApiNotFoundError(ErrorCode.ADMIN_1402)
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1403 })
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1402 })
   async broadcastNotification(
     @CurrentUser() _user: CurrentUserPayload,
     @Body({ schema: BroadcastNotificationDto }) dto: BroadcastNotificationDto,
@@ -93,8 +89,8 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
 존재하지 않는 사용자 ID는 자동으로 필터링됩니다.`,
   })
   @ApiCreatedSuccessResponse({ type: BroadcastResultDto })
-  @ApiForbiddenError(ErrorCode.ADMIN_1401)
-  @ApiNotFoundError(ErrorCode.ADMIN_1402)
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1402 })
   async sendTargetedNotification(
     @CurrentUser() _user: CurrentUserPayload,
     @Body({ schema: TargetedNotificationDto }) dto: TargetedNotificationDto,

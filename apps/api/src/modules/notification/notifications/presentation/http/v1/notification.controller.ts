@@ -11,11 +11,7 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { type RequestClient } from "#api/platform/http/request-client/request-client";
 import { CurrentRequestClient } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -93,7 +89,7 @@ export class NotificationController {
     example: "ALL",
   })
   @ApiSuccessResponse({ type: NotificationListResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getNotifications(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetNotificationsQueryDto }) query: GetNotificationsQueryDto,
@@ -122,7 +118,7 @@ export class NotificationController {
     description: `읽지 않은 알림 개수를 반환합니다. 앱 배지 카운트 갱신에 사용됩니다.`,
   })
   @ApiSuccessResponse({ type: UnreadCountResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getUnreadCount(@CurrentUser() user: CurrentUserPayload): Promise<UnreadCountResponseDto> {
     return { unreadCount: await this.#getUnreadNotificationCount.execute({ userId: user.userId }) };
   }
@@ -141,9 +137,9 @@ export class NotificationController {
     description: `특정 알림을 읽음 상태로 변경합니다. 이미 읽은 알림은 무시됩니다.`,
   })
   @ApiSuccessResponse({ type: MarkReadResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.NOTIFICATION_1004)
-  @ApiForbiddenError(ErrorCode.NOTIFICATION_1005)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1004 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1005 })
   async markAsRead(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: NotificationIdParamDto }) params: NotificationIdParamDto,
@@ -160,7 +156,7 @@ export class NotificationController {
     description: "푸시 탭을 멱등 기록하고 해당 알림을 읽음 처리합니다.",
   })
   @ApiSuccessResponse({ type: NotificationOpenedResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async markOpened(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: NotificationIdParamDto }) params: NotificationIdParamDto,
@@ -180,7 +176,7 @@ export class NotificationController {
     description: `모든 읽지 않은 알림을 읽음 상태로 변경합니다.`,
   })
   @ApiSuccessResponse({ type: MarkReadResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async markAllAsRead(@CurrentUser() user: CurrentUserPayload): Promise<MarkReadResponseDto> {
     const result = await this.#markAllNotificationsRead.execute({ userId: user.userId });
     return { message: NOTIFICATION_RESPONSE_MESSAGES.READ_ALL, readCount: result.count };

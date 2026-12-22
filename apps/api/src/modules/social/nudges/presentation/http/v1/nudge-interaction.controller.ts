@@ -1,15 +1,5 @@
-import { ErrorCode, NUDGE_UNAVAILABLE_ERROR_CODES } from "@aido/api/errors";
-import {
-  Body,
-  Controller,
-  Get,
-  Header,
-  HttpStatus,
-  Param,
-  Put,
-  Query,
-  UseInterceptors,
-} from "@nestjs/common";
+import { ErrorCode } from "@aido/api/errors";
+import { Body, Controller, Get, Header, Param, Put, Query, UseInterceptors } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 
 import {
@@ -20,16 +10,13 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import {
-  ApiConflictError,
-  ApiErrorCodesResponse,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
+  ApiErrorResponse,
+  ApiThrottledError,
 } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
-import { THROTTLED_DESCRIPTION } from "#api/platform/throttle/throttle.constants";
 
 import { GetNudgeInteractionAvailabilityUseCase } from "../../../application/use-cases/get-nudge-interaction-availability.use-case.js";
 import { GetNudgeInteractionUseCase } from "../../../application/use-cases/get-nudge-interaction.use-case.js";
@@ -94,7 +81,7 @@ export class NudgeInteractionController {
       "콕 답장·감사 기능이 켜져 있는지 반환합니다. 꺼져 있으면 앱은 답장·감사 진입점을 숨기고, 아래 콕 답장·감사 API는 NUDGE_1111로 응답합니다(X-App-Version이 1.15.2보다 낮거나 없으면 NUDGE_1105).",
   })
   @ApiSuccessResponse({ type: NudgeInteractionAvailabilityResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   getAvailability(): NudgeInteractionAvailabilityResponseDto {
     return this.#getNudgeInteractionAvailabilityUseCase.execute();
   }
@@ -109,8 +96,9 @@ export class NudgeInteractionController {
       "받은 콕(received) 또는 보낸 콕(sent)을 커서로 조회합니다. 각 항목의 isAvailable은 지금 답장·감사를 할 수 있는지입니다. 기능이 꺼져 있으면 NUDGE_1111입니다(1.15.2 미만 앱은 NUDGE_1105).",
   })
   @ApiSuccessResponse({ type: NudgeInteractionsResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, NUDGE_UNAVAILABLE_ERROR_CODES)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1105 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1111 })
   async getInteractions(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetNudgeInteractionsQueryDto }) query: GetNudgeInteractionsQueryDto,
@@ -135,8 +123,9 @@ export class NudgeInteractionController {
       "콕 하나의 답장·감사 상태를 조회합니다. 내가 보내거나 받은 콕이 아니면 NUDGE_1105, 기능이 꺼져 있으면 NUDGE_1111입니다(1.15.2 미만 앱은 NUDGE_1105).",
   })
   @ApiSuccessResponse({ type: NudgeInteractionResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, NUDGE_UNAVAILABLE_ERROR_CODES)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1105 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1111 })
   async getInteraction(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: NudgeIdParamDto }) params: NudgeIdParamDto,
@@ -160,10 +149,11 @@ export class NudgeInteractionController {
       "첫 답장에만 알림을 보냅니다. 답장을 변경해도 알림을 반복하지 않으며 할 일 완료 상태를 바꾸지 않습니다.",
   })
   @ApiSuccessResponse({ type: NudgeInteractionResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, NUDGE_UNAVAILABLE_ERROR_CODES)
-  @ApiConflictError(ErrorCode.NUDGE_1109)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1105 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1111 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1109 })
+  @ApiThrottledError()
   async reply(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: NudgeIdParamDto }) params: NudgeIdParamDto,
@@ -188,11 +178,10 @@ export class NudgeInteractionController {
       "완료한 내 할 일에 콕을 보낸 현재 친구를 미리 봅니다. 아직 완료하지 않은 할 일이면(완료 저장보다 먼저 도착한 조회 포함) 친구 없이 0명인 빈 미리보기를 반환합니다. throughNudgeId가 이 할 일에서 받은 콕이 아니면 NUDGE_1105, 기능이 꺼져 있으면 NUDGE_1111입니다(1.15.2 미만 앱은 NUDGE_1105).",
   })
   @ApiSuccessResponse({ type: NudgeThanksPreviewResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [
-    ErrorCode.TODO_0801,
-    ...NUDGE_UNAVAILABLE_ERROR_CODES,
-  ])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1105 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1111 })
   async getThanksPreview(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: NudgeTodoIdParamDto }) params: NudgeTodoIdParamDto,
@@ -216,13 +205,13 @@ export class NudgeInteractionController {
       "미리보기 시점까지 콕을 보낸 현재 친구에게 감사를 전합니다. 같은 할 일·친구에게 한 번만 보내며 재요청은 성공한 결과 sentCount: 0을 반환합니다.",
   })
   @ApiSuccessResponse({ type: SendNudgeThanksResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [
-    ErrorCode.TODO_0801,
-    ...NUDGE_UNAVAILABLE_ERROR_CODES,
-  ])
-  @ApiErrorCodesResponse(HttpStatus.CONFLICT, [ErrorCode.NUDGE_1109, ErrorCode.NUDGE_1110])
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1105 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1111 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1109 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1110 })
+  @ApiThrottledError()
   sendThanks(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: NudgeTodoIdParamDto }) params: NudgeTodoIdParamDto,

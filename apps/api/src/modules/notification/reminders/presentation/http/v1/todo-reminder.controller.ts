@@ -10,15 +10,12 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import {
-  ApiConflictError,
-  ApiNotFoundError,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
+  ApiErrorResponse,
+  ApiThrottledError,
 } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
-import { THROTTLED_DESCRIPTION } from "#api/platform/throttle/throttle.constants";
 
 import { SnoozeTodoReminderUseCase } from "../../../application/use-cases/snooze-todo-reminder.use-case.js";
 import { ReminderRateLimits } from "../reminders.rate-limits.js";
@@ -54,11 +51,11 @@ export class TodoReminderController {
 - 사용자마다 1분에 10번, 하루 200번까지 받습니다.`,
   })
   @ApiSuccessResponse({ type: TodoReminderSnoozeResponseDto, status: HttpStatus.ACCEPTED })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_0801)
-  @ApiNotFoundError(ErrorCode.NOTIFICATION_1004)
-  @ApiConflictError(ErrorCode.NOTIFICATION_1007)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1004 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1007 })
+  @ApiThrottledError()
   async snooze(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoReminderParamDto }) params: TodoReminderParamDto,

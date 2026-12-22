@@ -5,7 +5,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpStatus,
   Param,
   Patch,
   Post,
@@ -23,12 +22,8 @@ import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import {
-  ApiConflictError,
-  ApiErrorCodesResponse,
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
+  ApiErrorResponse,
+  ApiThrottledError,
 } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
@@ -37,7 +32,6 @@ import {
   ApiSuccessResponse,
 } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
-import { THROTTLED_DESCRIPTION } from "#api/platform/throttle/throttle.constants";
 
 import { DeleteTodoCommentUseCase } from "../../../application/use-cases/delete-todo-comment.use-case.js";
 import { EditTodoCommentUseCase } from "../../../application/use-cases/edit-todo-comment.use-case.js";
@@ -120,8 +114,8 @@ export class TodoCommentController {
       "댓글 화면에 필요한 할 일, 주인, 내 권한과 조회수를 돌려줍니다. 할 일 주인이 아닌 사용자가 열면 조회수를 올립니다. permissions.canThank는 콕 감사 보내기(PUT /v1/nudges/todos/{todoId}/thanks)가 받아 주는 할 일(내 할 일·완료·공개)일 때만 true입니다.",
   })
   @ApiSuccessResponse({ type: TodoDetailsResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_0801)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async getDetails(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoDetailsParamDto }) params: TodoDetailsParamDto,
@@ -146,8 +140,8 @@ export class TodoCommentController {
     description: DEPRECATED_READ_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: TodoCommentOverviewResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_0801)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async getOverview(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoDetailsParamDto }) params: TodoDetailsParamDto,
@@ -175,8 +169,9 @@ export class TodoCommentController {
     description: DEPRECATED_READ_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: TodoConversationResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_0831])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0831 })
   async getConversation(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoDetailsParamDto }) params: TodoDetailsParamDto,
@@ -207,11 +202,13 @@ export class TodoCommentController {
       "parentId가 없으면 새 댓글, 있으면 그 글이 속한 묶음 끝에 답글로 붙습니다(답글에 답해도 2단계). 이어 쓴 글은 같은 묶음에 각자 앞 글에 답하며 붙습니다. 사용자마다 분당 30회까지입니다.",
   })
   @ApiCreatedSuccessResponse({ type: TodoCommentChainResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.BLOCK_2204)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_0831])
-  @ApiErrorCodesResponse(HttpStatus.CONFLICT, [ErrorCode.TODO_0833, ErrorCode.SYS_0003])
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.BLOCK_2204 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0831 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0833 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SYS_0003 })
+  @ApiThrottledError()
   async writeComments(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoDetailsParamDto }) params: TodoDetailsParamDto,
@@ -239,11 +236,13 @@ export class TodoCommentController {
       "본인이 쓴 댓글의 내용을 고칩니다. 삭제된 댓글은 고칠 수 없습니다. 사용자마다 분당 30회까지입니다.",
   })
   @ApiSuccessResponse({ type: TodoCommentMutationResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.TODO_0832)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_0831])
-  @ApiErrorCodesResponse(HttpStatus.CONFLICT, [ErrorCode.TODO_0833, ErrorCode.SYS_0003])
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0832 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0831 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0833 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SYS_0003 })
+  @ApiThrottledError()
   async updateComment(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoCommentIdParamDto }) params: TodoCommentIdParamDto,
@@ -269,11 +268,12 @@ export class TodoCommentController {
       "작성자는 자기 댓글을, 할 일 주인은 자기 할 일에 달린 모든 댓글을 삭제할 수 있습니다. 답글이 남은 댓글은 모든 사람에게 삭제된 댓글로 남고, 지운 답글과 답글이 없는 댓글은 목록에서 빠집니다. 같은 글을 다시 지워도 성공합니다.",
   })
   @ApiSuccessResponse({ type: DeleteTodoCommentResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.TODO_0832)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_0831])
-  @ApiConflictError(ErrorCode.SYS_0003)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0832 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0831 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SYS_0003 })
+  @ApiThrottledError()
   async deleteComment(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoCommentIdParamDto }) params: TodoCommentIdParamDto,
@@ -295,11 +295,12 @@ export class TodoCommentController {
       "댓글에 좋아요를 누릅니다. 이미 눌렀어도 성공하고 좋아요 수는 늘지 않습니다. 차단 관계인 사용자의 댓글에는 누를 수 없습니다. 사용자마다 분당 120회까지입니다.",
   })
   @ApiSuccessResponse({ type: TodoCommentLikeResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.BLOCK_2204)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_0831])
-  @ApiConflictError(ErrorCode.TODO_0833)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.BLOCK_2204 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0831 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0833 })
+  @ApiThrottledError()
   async likeComment(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoCommentIdParamDto }) params: TodoCommentIdParamDto,
@@ -321,10 +322,11 @@ export class TodoCommentController {
       "누른 좋아요를 취소합니다. 누르지 않은 댓글도 성공합니다. 사용자마다 분당 120회까지입니다.",
   })
   @ApiSuccessResponse({ type: TodoCommentLikeResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_0831])
-  @ApiConflictError(ErrorCode.TODO_0833)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0831 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0833 })
+  @ApiThrottledError()
   async unlikeComment(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoCommentIdParamDto }) params: TodoCommentIdParamDto,

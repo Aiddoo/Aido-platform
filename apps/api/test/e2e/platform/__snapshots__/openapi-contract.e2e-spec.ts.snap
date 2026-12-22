@@ -9404,7 +9404,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         },
         "timestamp": {
           "description": "응답 타임스탬프 (Unix timestamp)",
-          "example": 1700000000000,
+          "example": 1704067200000,
           "type": "number",
         },
       },
@@ -40057,11 +40057,41 @@ VERIFY_0752: 인증 코드가 만료되었습니다.",
         "401": {
           "content": {
             "application/json": {
+              "examples": {
+                "AUTH_0107": {
+                  "summary": "인증이 필요합니다.",
+                  "value": {
+                    "error": {
+                      "code": "AUTH_0107",
+                      "details": null,
+                      "message": "인증이 필요합니다.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+                "SESSION_0701": {
+                  "summary": "세션을 찾을 수 없습니다.",
+                  "value": {
+                    "error": {
+                      "code": "SESSION_0701",
+                      "details": null,
+                      "message": "세션을 찾을 수 없습니다.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+              },
               "schema": {
                 "properties": {
                   "error": {
                     "properties": {
                       "code": {
+                        "enum": [
+                          "AUTH_0107",
+                          "SESSION_0701",
+                        ],
                         "example": "AUTH_0107",
                         "type": "string",
                       },
@@ -40099,54 +40129,9 @@ VERIFY_0752: 인증 코드가 만료되었습니다.",
               },
             },
           },
-          "description": "인증이 필요합니다.",
-        },
-        "404": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "error": {
-                    "properties": {
-                      "code": {
-                        "example": "SESSION_0701",
-                        "type": "string",
-                      },
-                      "details": {
-                        "example": null,
-                        "nullable": true,
-                        "type": "object",
-                      },
-                      "message": {
-                        "example": "세션을 찾을 수 없습니다.",
-                        "type": "string",
-                      },
-                    },
-                    "required": [
-                      "code",
-                      "message",
-                    ],
-                    "type": "object",
-                  },
-                  "success": {
-                    "example": false,
-                    "type": "boolean",
-                  },
-                  "timestamp": {
-                    "example": 1700000000000,
-                    "type": "number",
-                  },
-                },
-                "required": [
-                  "success",
-                  "error",
-                  "timestamp",
-                ],
-                "type": "object",
-              },
-            },
-          },
-          "description": "세션을 찾을 수 없습니다.",
+          "description": "AUTH_0107: 인증이 필요합니다.
+
+SESSION_0701: 세션을 찾을 수 없습니다.",
         },
         "500": {
           "content": {
@@ -41412,14 +41397,44 @@ SYS_0002: 잘못된 파라미터입니다.",
           },
           "description": "친구 관계가 아닙니다.",
         },
-        "409": {
+        "429": {
           "content": {
             "application/json": {
+              "examples": {
+                "CHEER_1201": {
+                  "summary": "오늘 응원을 다 썼습니다.",
+                  "value": {
+                    "error": {
+                      "code": "CHEER_1201",
+                      "details": null,
+                      "message": "오늘 응원을 다 썼습니다.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+                "CHEER_1202": {
+                  "summary": "쿨다운 기간입니다. 24시간 뒤에 다시 시도해주세요.",
+                  "value": {
+                    "error": {
+                      "code": "CHEER_1202",
+                      "details": null,
+                      "message": "쿨다운 기간입니다. 24시간 뒤에 다시 시도해주세요.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+              },
               "schema": {
                 "properties": {
                   "error": {
                     "properties": {
                       "code": {
+                        "enum": [
+                          "CHEER_1201",
+                          "CHEER_1202",
+                        ],
                         "example": "CHEER_1201",
                         "type": "string",
                       },
@@ -41457,54 +41472,9 @@ SYS_0002: 잘못된 파라미터입니다.",
               },
             },
           },
-          "description": "오늘 응원을 다 썼습니다.",
-        },
-        "429": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "error": {
-                    "properties": {
-                      "code": {
-                        "example": "CHEER_1202",
-                        "type": "string",
-                      },
-                      "details": {
-                        "example": null,
-                        "nullable": true,
-                        "type": "object",
-                      },
-                      "message": {
-                        "example": "쿨다운 기간입니다. 24시간 뒤에 다시 시도해주세요.",
-                        "type": "string",
-                      },
-                    },
-                    "required": [
-                      "code",
-                      "message",
-                    ],
-                    "type": "object",
-                  },
-                  "success": {
-                    "example": false,
-                    "type": "boolean",
-                  },
-                  "timestamp": {
-                    "example": 1700000000000,
-                    "type": "number",
-                  },
-                },
-                "required": [
-                  "success",
-                  "error",
-                  "timestamp",
-                ],
-                "type": "object",
-              },
-            },
-          },
-          "description": "쿨다운 기간입니다. 24시간 뒤에 다시 시도해주세요.",
+          "description": "CHEER_1201: 오늘 응원을 다 썼습니다.
+
+CHEER_1202: 쿨다운 기간입니다. 24시간 뒤에 다시 시도해주세요.",
         },
         "500": {
           "content": {
@@ -51909,14 +51879,44 @@ SYS_0002: 잘못된 파라미터입니다.",
           },
           "description": "Todo를 찾을 수 없습니다.",
         },
-        "409": {
+        "429": {
           "content": {
             "application/json": {
+              "examples": {
+                "NUDGE_1101": {
+                  "summary": "오늘 콕 찌르기를 다 썼습니다.",
+                  "value": {
+                    "error": {
+                      "code": "NUDGE_1101",
+                      "details": null,
+                      "message": "오늘 콕 찌르기를 다 썼습니다.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+                "NUDGE_1102": {
+                  "summary": "쿨다운 기간입니다. 24시간 뒤에 다시 시도해주세요.",
+                  "value": {
+                    "error": {
+                      "code": "NUDGE_1102",
+                      "details": null,
+                      "message": "쿨다운 기간입니다. 24시간 뒤에 다시 시도해주세요.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+              },
               "schema": {
                 "properties": {
                   "error": {
                     "properties": {
                       "code": {
+                        "enum": [
+                          "NUDGE_1101",
+                          "NUDGE_1102",
+                        ],
                         "example": "NUDGE_1101",
                         "type": "string",
                       },
@@ -51954,54 +51954,9 @@ SYS_0002: 잘못된 파라미터입니다.",
               },
             },
           },
-          "description": "오늘 콕 찌르기를 다 썼습니다.",
-        },
-        "429": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "error": {
-                    "properties": {
-                      "code": {
-                        "example": "NUDGE_1102",
-                        "type": "string",
-                      },
-                      "details": {
-                        "example": null,
-                        "nullable": true,
-                        "type": "object",
-                      },
-                      "message": {
-                        "example": "쿨다운 기간입니다. 24시간 뒤에 다시 시도해주세요.",
-                        "type": "string",
-                      },
-                    },
-                    "required": [
-                      "code",
-                      "message",
-                    ],
-                    "type": "object",
-                  },
-                  "success": {
-                    "example": false,
-                    "type": "boolean",
-                  },
-                  "timestamp": {
-                    "example": 1700000000000,
-                    "type": "number",
-                  },
-                },
-                "required": [
-                  "success",
-                  "error",
-                  "timestamp",
-                ],
-                "type": "object",
-              },
-            },
-          },
-          "description": "쿨다운 기간입니다. 24시간 뒤에 다시 시도해주세요.",
+          "description": "NUDGE_1101: 오늘 콕 찌르기를 다 썼습니다.
+
+NUDGE_1102: 쿨다운 기간입니다. 24시간 뒤에 다시 시도해주세요.",
         },
         "500": {
           "content": {

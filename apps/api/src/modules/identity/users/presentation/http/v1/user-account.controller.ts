@@ -24,10 +24,7 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorResponse,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
@@ -80,7 +77,7 @@ export class UserAccountController {
 		`,
   })
   @ApiSuccessResponse({ type: CurrentUserDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getMe(
     @CurrentUser() user: CurrentUserPayload,
     @Timezone() timezone: string,
@@ -114,7 +111,7 @@ export class UserAccountController {
 		`,
   })
   @ApiSuccessResponse({ type: UpdateProfileResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async updateProfile(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateProfileDto }) dto: UpdateProfileDto,

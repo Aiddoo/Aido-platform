@@ -5,10 +5,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Admin } from "#api/modules/identity/sessions/identity-sessions.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiForbiddenError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -41,8 +38,8 @@ export class AdminAppReleaseController {
 - 플랫폼마다 따로 부릅니다. 같은 값을 다시 보내면 반영 시각만 바뀌고, 이전 공개값을 보내면 되돌아갑니다.`,
   })
   @ApiSuccessResponse({ type: PublishAppReleaseResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.ADMIN_1401)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   async publish(
     @Param({ schema: PublishAppReleaseParamDto }) params: PublishAppReleaseParamDto,
     @Body({ schema: PublishAppReleaseDto }) dto: PublishAppReleaseDto,

@@ -9,10 +9,7 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { UserIdParamDto } from "#api/platform/http/dtos/user-id-param.dto";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiForbiddenError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -87,7 +84,7 @@ GET /daily-completions?startDate=2026-01-01&endDate=2026-01-31
 		`,
   })
   @ApiSuccessResponse({ type: DailyCompletionsRangeResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getDailyCompletionsRange(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetDailyCompletionsRangeDto }) query: GetDailyCompletionsRangeDto,
@@ -147,8 +144,8 @@ GET /daily-completions/friends/{userId}?startDate=2026-01-01&endDate=2026-01-31
 		`,
   })
   @ApiSuccessResponse({ type: DailyCompletionsRangeResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.FOLLOW_0906)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0906 })
   async getFriendDailyCompletions(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,

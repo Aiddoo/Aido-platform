@@ -6,11 +6,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "#api/modules/identity/sessions/presentation/http/decorators/current-user.decorator";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiForbiddenError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -93,7 +89,7 @@ export class SettingsController {
 **프리미엄 전용**: 아침/저녁 리마인더 시간 커스텀은 프리미엄 구독 사용자 전용. 무료 유저는 08:00/19:00 고정.`,
   })
   @ApiSuccessResponse({ type: PreferenceResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getPreference(@CurrentUser() user: CurrentUserPayload) {
     return this.#getPreferenceUseCase.execute({ userId: user.userId });
   }
@@ -127,9 +123,9 @@ export class SettingsController {
 **주의**: 야간 푸시 허용 시 \`pushEnabled\`가 true여야 함. 사용자당 시간당 최대 15건.`,
   })
   @ApiSuccessResponse({ type: UpdatePreferenceResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.PREFERENCE_1701)
-  @ApiBadRequestError(ErrorCode.PREFERENCE_1702)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.PREFERENCE_1701 })
+  @ApiErrorResponse({ errorCode: ErrorCode.PREFERENCE_1702 })
   async updatePreference(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdatePreferenceDto }) dto: UpdatePreferenceDto,
@@ -155,7 +151,7 @@ export class SettingsController {
 | \`aiDataSharingConsentVersion\` | string? | 마지막으로 답한 AI 데이터 처리 안내 버전 |`,
   })
   @ApiSuccessResponse({ type: ConsentResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getConsent(@CurrentUser() user: CurrentUserPayload) {
     return this.#getConsentUseCase.execute({ userId: user.userId });
   }
@@ -179,7 +175,7 @@ export class SettingsController {
 | \`marketingWithdrawnAt\` | string? | 철회를 처리한 서버 시각, 동의 시 null (1.15.0+) |`,
   })
   @ApiSuccessResponse({ type: UpdateMarketingConsentResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async updateMarketingConsent(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateMarketingConsentDto }) dto: UpdateMarketingConsentDto,
@@ -196,7 +192,7 @@ export class SettingsController {
       "광고성 앱 푸시 수신 동의를 변경합니다. 야간 광고성 푸시는 별도로 발송하지 않습니다. 응답의 marketingPushAgreedAt(동의)·marketingPushWithdrawnAt(철회, 1.15.0+)은 처리한 서버 시각입니다.",
   })
   @ApiSuccessResponse({ type: UpdateMarketingPushConsentResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async updateMarketingPushConsent(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateMarketingPushConsentDto }) dto: UpdateMarketingPushConsentDto,
@@ -224,8 +220,8 @@ export class SettingsController {
 1.13.0 이상 앱은 동의하지 않은 상태에서 AI 기능을 요청하면 \`AI_1311\`을 받습니다.`,
   })
   @ApiSuccessResponse({ type: UpdateAiDataSharingConsentResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiBadRequestError(ErrorCode.SYS_0002)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SYS_0002 })
   async updateAiDataSharingConsent(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateAiDataSharingConsentDto }) dto: UpdateAiDataSharingConsentDto,

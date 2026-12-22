@@ -23,11 +23,7 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { type RequestClient } from "#api/platform/http/request-client/request-client";
 import { CurrentRequestClient } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiErrorCodesResponse,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import {
   ApiCreatedSuccessResponse,
@@ -150,11 +146,9 @@ export class PushDeviceController {
     example: "1.14.2",
   })
   @ApiSuccessResponse({ type: PushDeviceResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.BAD_REQUEST, [
-    ErrorCode.NOTIFICATION_1001,
-    ErrorCode.NOTIFICATION_1006,
-  ])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1001 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1006 })
   async reportPushDevice(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: PushDeviceParamDto }) params: PushDeviceParamDto,
@@ -196,8 +190,8 @@ export class PushDeviceController {
     example: "ko",
   })
   @ApiCreatedSuccessResponse({ type: RegisterTokenResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiBadRequestError(ErrorCode.NOTIFICATION_1001)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1001 })
   async registerToken(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: RegisterPushTokenDto }) dto: RegisterPushTokenDto,
@@ -229,7 +223,7 @@ export class PushDeviceController {
 - 등록되지 않은 기기여도 성공으로 응답합니다.`,
   })
   @ApiSuccessResponse({ type: RegisterTokenResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async unregisterToken(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: UnregisterPushTokenQueryDto }) query: UnregisterPushTokenQueryDto,

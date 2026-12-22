@@ -10,12 +10,7 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { IdempotencyKey } from "#api/platform/http/decorators/idempotency-key.decorator";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiErrorCodesResponse,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiIdempotencyKeyHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
@@ -50,10 +45,11 @@ export class ActionPlanController {
 하나라도 실패하면 아무것도 저장하지 않습니다. 같은 \`Idempotency-Key\`의 재요청은 새로 만들지 않고 처음 저장한 결과를 돌려주며, 내용이 다르면 AI_1318입니다.`,
   })
   @ApiSuccessResponse({ type: ApplyActionPlanResponseDto })
-  @ApiBadRequestError(ErrorCode.AI_1316)
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.MEMO_2001)
-  @ApiErrorCodesResponse(HttpStatus.UNPROCESSABLE_ENTITY, [ErrorCode.AI_1315, ErrorCode.AI_1318])
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1316 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1315 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1318 })
   async apply(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: ApplyActionPlanRequestDto }) dto: ApplyActionPlanRequestDto,

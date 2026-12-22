@@ -167,6 +167,9 @@ export const RELEASED_V1_8_2_OPENAPI_CONTRACT = {
 	/** 1.16.0: GET /todos(cursor·size·completed·categoryId·startDate·endDate)와 GET /weekly-achievements(year·cursor·size)·/{year}/{week}의 손으로 쓴 @ApiQuery·@ApiParam을 지우고 이미 검증에 쓰던 @aido/api query·path schema에서 문서를 유도한다. 정수 칸이 number에서 integer와 실제 min·max로, 날짜 칸이 format date로 바뀌는 문서 정정이다. 검증 schema·응답·상태 코드는 같다. */
 	preDerivedQueryDocsPathsFingerprint:
 		"4c9dc3bd27182ba8375c7615895a058beeb25dc5fae36e4a5aa40944cda5ec00",
-	pathsFingerprint:
+	/** 1.19.0: 실제 응답과 다르게 적힌 오류 상태 셋을 바로잡은 문서 정정이다. DELETE /auth/sessions/{sessionId} SESSION_0701은 404 → 401, POST /cheers CHEER_1201과 POST /nudges NUDGE_1101은 409 → 429다. 서버 응답은 출시 때와 같다. 상태는 이제 ErrorCode에서 얻는다(@ApiErrorResponse). */
+	preActualErrorStatusPathsFingerprint:
 		"551b35337d3be8eda97c6abd6868889c46dda456a7e56905d21e1037398fa531",
+	pathsFingerprint:
+		"2031396cbd613cd8c9a57c3c1bb895546da83c1e840298900c33ad096723abf4",
 } as const;

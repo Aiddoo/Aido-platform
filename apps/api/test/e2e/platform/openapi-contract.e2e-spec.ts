@@ -12,7 +12,7 @@
 
 import { createHash } from "node:crypto";
 
-import { ErrorCode } from "@aido/api/errors";
+import { ErrorCode, Errors } from "@aido/api/errors";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { z } from "zod";
 
@@ -39,23 +39,6 @@ const DOCUMENTATION_ONLY_FIELDS = new Set([
   "tags",
   "title",
 ]);
-
-/**
- * 문서 생성 시점의 Date.now()가 example로 박히는 필드(timestamp 등)를
- * 고정 값으로 치환해 스냅샷을 결정적으로 만든다.
- */
-function normalizeVolatileExamples<T>(doc: T): T {
-  return JSON.parse(
-    JSON.stringify(doc, (key, value) => {
-      const isEpochMillisExample =
-        key === "example" && typeof value === "number" && value > 1_000_000_000_000;
-      if (isEpochMillisExample) {
-        return 1_700_000_000_000;
-      }
-      return value;
-    }),
-  );
-}
 
 function stableContract(value: unknown, parentKey?: string): unknown {
   if (Array.isArray(value)) {
@@ -174,11 +157,9 @@ describe("OpenAPI 계약 (e2e)", () => {
     const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
 
     // When
-    const document = normalizeVolatileExamples(
-      SwaggerModule.createDocument(testContext.app, config, {
-        standardSchemaConverter: convertStandardSchema,
-      }),
-    );
+    const document = SwaggerModule.createDocument(testContext.app, config, {
+      standardSchemaConverter: convertStandardSchema,
+    });
 
     // Then
     expect(document.paths).toMatchSnapshot("openapi-paths");
@@ -320,6 +301,45 @@ describe("OpenAPI 계약 (e2e)", () => {
 
     // Then
     expect(missing).toEqual([]);
+  });
+
+  it("오류 코드를 실제로 나가는 HTTP 상태에만 선언한다", () => {
+    // Given
+    const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
+    const document = SwaggerModule.createDocument(testContext.app, config, {
+      standardSchemaConverter: convertStandardSchema,
+    });
+    const httpStatusByCode = new Map<string, number>(
+      Object.entries(Errors).map(([code, error]) => [code, error.httpStatus]),
+    );
+    // 요청 한도 초과는 전역 필터가 429에 SYS_0001을 담는다
+    const isThrottled = (status: string, code: string) =>
+      status === "429" && code === ErrorCode.SYS_0001;
+
+    // When
+    const mismatches = Object.entries(document.paths).flatMap(([route, pathItem]) =>
+      Object.entries(pathItem).flatMap(([method, operation]) =>
+        Object.entries(
+          z.object({ responses: z.record(z.string(), z.unknown()) }).safeParse(operation).data
+            ?.responses ?? {},
+        ).flatMap(([status, response]) =>
+          errorResponseCodeSchema.safeParse(response).success
+            ? declaredErrorCodes(response)
+                .filter(
+                  (code) =>
+                    httpStatusByCode.get(code) !== Number(status) && !isThrottled(status, code),
+                )
+                .map(
+                  (code) =>
+                    `${method.toUpperCase()} ${route} ${code}: ${status} → ${httpStatusByCode.get(code)}`,
+                )
+            : [],
+        ),
+      ),
+    );
+
+    // Then
+    expect(mismatches).toEqual([]);
   });
 
   it("오류 응답 schema는 content 안에만 둔다 (공통 응답이 선언한 응답을 덮지 않는다)", () => {

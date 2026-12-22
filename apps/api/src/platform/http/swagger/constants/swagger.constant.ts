@@ -207,3 +207,6 @@ export const SWAGGER_DESCRIPTION = {
   TOO_MANY_REQUESTS_429: "요청이 너무 많습니다",
   INTERNAL_ERROR_500: "서버 내부 오류가 발생했습니다",
 } as const;
+
+/** 문서 예시의 timestamp. 생성할 때마다 문서가 달라지지 않게 고정한다. */
+export const EXAMPLE_TIMESTAMP = 1_700_000_000_000;

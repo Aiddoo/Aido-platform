@@ -21,11 +21,7 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { UserIdParamDto } from "#api/platform/http/dtos/user-id-param.dto";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
@@ -93,8 +89,8 @@ export class FollowController {
 친구인 경우 양방향 관계가 모두 삭제되고, 요청만 보낸 상태라면 요청이 철회됩니다.`,
   })
   @ApiSuccessResponse({ type: RemoveFriendResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.FOLLOW_0907)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0907 })
   async remove(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,
@@ -121,8 +117,8 @@ export class FollowController {
 - \`position\` (필수): 기준의 앞(\`before\`) 또는 뒤(\`after\`)`,
   })
   @ApiSuccessResponse({ type: ReorderFriendResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.FOLLOW_0910)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0910 })
   async reorderFriend(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: FollowIdParamDto }) params: FollowIdParamDto,
@@ -149,7 +145,7 @@ export class FollowController {
 - \`maxCount\`: 최대 한도 (null이면 무제한)`,
   })
   @ApiSuccessResponse({ type: FollowResourceLimitResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getResourceLimit(
     @CurrentUser() user: CurrentUserPayload,
   ): Promise<FollowResourceLimitResponseDto> {
@@ -174,7 +170,7 @@ export class FollowController {
 - \`search\`: Aido ID로 검색`,
   })
   @ApiSuccessResponse({ type: FriendsListResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getFriends(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetFriendsQueryDto }) query: GetFriendsQueryDto,
@@ -207,8 +203,8 @@ export class FollowController {
 - \`limit\`: 페이지 크기 (1-50, 기본값: 20)`,
   })
   @ApiSuccessResponse({ type: SearchUsersResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiBadRequestError(ErrorCode.FOLLOW_0911)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0911 })
   async searchUsers(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: SearchUsersQueryDto }) query: SearchUsersQueryDto,

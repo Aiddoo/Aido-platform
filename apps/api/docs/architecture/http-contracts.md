@@ -39,7 +39,7 @@ Controller·DTO·Zod schema·응답 매퍼·페이지네이션·Swagger·요청 
 
 ## 오류 문서
 
-endpoint는 던질 수 있는 코드마다 `@ApiErrorResponse({ errorCode })`를 붙인다. HTTP 상태를 손으로 고르지 않는다. 데코레이터가 `ErrorCode`의 `Errors[code].httpStatus`에서 얻으므로 문서와 실제 응답이 같다(한 상태의 코드는 자동으로 모인다).
+endpoint는 던질 수 있는 코드마다 `@ApiErrorResponse({ errorCode })`를 붙인다. HTTP 상태를 손으로 고르지 않는다. 데코레이터가 `ErrorCode`의 `Errors[code].httpStatus`에서 얻으므로 문서와 실제 응답이 같다(한 상태의 코드는 자동으로 모인다). 요청 한도 초과만 `@ApiThrottledError()`다(전역 필터가 429에 `SYS_0001`을 담는다). OpenAPI 계약 테스트가 상태와 코드가 어긋난 문서를 막는다.
 
 ## Schema와 DTO
 

@@ -10,18 +10,12 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import {
-  ApiBadRequestError,
-  ApiConflictError,
-  ApiErrorCodesResponse,
-  ApiForbiddenError,
-  ApiGoneError,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
+  ApiErrorResponse,
+  ApiThrottledError,
 } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
-import { THROTTLED_DESCRIPTION } from "#api/platform/throttle/throttle.constants";
 
 import { GetInvitedFriendsUseCase } from "../../../application/use-cases/get-invited-friends.use-case.js";
 import { RedeemInviteUseCase } from "../../../application/use-cases/redeem-invite.use-case.js";
@@ -62,8 +56,8 @@ export class InviteRedemptionController {
       "초대 수락 시각 내림차순입니다. cursor는 이전 페이지 마지막 userId입니다. status를 주면 그 상태만 반환하고 totalCount도 그 상태의 수입니다. 기능이 꺼져 있으면 INVITE_2105입니다.",
   })
   @ApiSuccessResponse({ type: InvitedFriendsListResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.INVITE_2105)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2105 })
   async getInvitedFriends(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetInvitedFriendsQueryDto }) query: GetInvitedFriendsQueryDto,
@@ -99,17 +93,16 @@ export class InviteRedemptionController {
 초대한 사람의 친구 자리가 꽉 차 있으면 friendship은 REQUESTED입니다. 다시 요청해도 수락 기록은 한 번만 남습니다. 사용 시작을 세는 날짜는 수락할 때의 X-Timezone으로 고정합니다. 사용자마다 분당 10회까지입니다. 기능이 꺼져 있으면 INVITE_2105입니다.`,
   })
   @ApiSuccessResponse({ type: RedeemInviteResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.INVITE_2101, ErrorCode.USER_0601])
-  @ApiGoneError(ErrorCode.INVITE_2102)
-  @ApiBadRequestError(ErrorCode.INVITE_2103)
-  @ApiConflictError(ErrorCode.INVITE_2104)
-  @ApiErrorCodesResponse(HttpStatus.FORBIDDEN, [
-    ErrorCode.INVITE_2105,
-    ErrorCode.INVITE_2106,
-    ErrorCode.BLOCK_2204,
-  ])
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2101 })
+  @ApiErrorResponse({ errorCode: ErrorCode.USER_0601 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2102 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2103 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2104 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2105 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2106 })
+  @ApiErrorResponse({ errorCode: ErrorCode.BLOCK_2204 })
+  @ApiThrottledError()
   async redeem(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: RedeemInviteCodeParamDto }) params: RedeemInviteCodeParamDto,

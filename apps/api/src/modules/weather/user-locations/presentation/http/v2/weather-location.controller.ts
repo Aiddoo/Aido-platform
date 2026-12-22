@@ -10,13 +10,12 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import {
-  ApiBadRequestError,
-  ApiTooManyRequestsError,
+  ApiErrorResponse,
+  ApiThrottledError,
 } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
-import { THROTTLED_DESCRIPTION } from "#api/platform/throttle/throttle.constants";
 
 import { RegisterUserLocationUseCase } from "../../../application/use-cases/register-user-location.use-case.js";
 import { UserLocationRateLimits } from "../user-locations.rate-limits.js";
@@ -62,8 +61,8 @@ export class WeatherLocationController {
 `,
   })
   @ApiSuccessResponse({ type: WeatherLocationResponseDto })
-  @ApiBadRequestError(ErrorCode.SYS_0002)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.SYS_0002 })
+  @ApiThrottledError()
   async updateLocation(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateWeatherLocationDto }) dto: UpdateWeatherLocationDto,

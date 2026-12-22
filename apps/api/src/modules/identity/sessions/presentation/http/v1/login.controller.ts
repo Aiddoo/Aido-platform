@@ -25,11 +25,7 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorCodesResponse,
-  ApiErrorResponse,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
@@ -105,7 +101,8 @@ export class LoginController {
   })
   @ApiSuccessResponse({ type: AuthTokensDto })
   @ApiErrorResponse({ errorCode: ErrorCode.EMAIL_0502 })
-  @ApiErrorCodesResponse(HttpStatus.UNAUTHORIZED, [ErrorCode.EMAIL_0504, ErrorCode.EMAIL_0505])
+  @ApiErrorResponse({ errorCode: ErrorCode.EMAIL_0504 })
+  @ApiErrorResponse({ errorCode: ErrorCode.EMAIL_0505 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0604 })
   async verifyEmail(
     @Body({ schema: VerifyEmailDto }) dto: VerifyEmailDto,
@@ -162,7 +159,8 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: AuthTokensDto })
-  @ApiErrorCodesResponse(HttpStatus.UNAUTHORIZED, [ErrorCode.USER_0602, ErrorCode.USER_0608])
+  @ApiErrorResponse({ errorCode: ErrorCode.USER_0602 })
+  @ApiErrorResponse({ errorCode: ErrorCode.USER_0608 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0605 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0606 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0607 })
@@ -201,7 +199,7 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async logout(
     @CurrentUser() user: CurrentUserPayload,
     @CurrentRequestSource() source: RequestSource,
@@ -237,7 +235,7 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async logoutAll(
     @CurrentUser() user: CurrentUserPayload,
     @CurrentRequestSource() source: RequestSource,
@@ -279,7 +277,8 @@ IP당 분당 20회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: RefreshTokensDto })
-  @ApiErrorCodesResponse(HttpStatus.UNAUTHORIZED, [ErrorCode.AUTH_0104, ErrorCode.SESSION_0704])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0104 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SESSION_0704 })
   async refresh(
     @CurrentRefreshUser() payload: RefreshTokenUser,
     @CurrentRequestSource() source: RequestSource,
