@@ -189,6 +189,8 @@
   "TODO_0844": "This to-do doesn't repeat",
   "TODO_0845": "This repeat setting isn't valid",
   "TODO_0846": "This repeat has already ended",
+  "TODO_0847": "Your to-dos changed. Please try again",
+  "TODO_0848": "One of your to-dos couldn't be created, so none were added",
   "NOTIFICATION_1006": "This device can't get push notifications",
   "NOTIFICATION_1007": "This to-do is already done",
   "AI_1312": "It's over the length we can summarize at once",

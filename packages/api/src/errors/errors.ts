@@ -157,6 +157,10 @@ export const ErrorCode = {
   TODO_0844: "TODO_0844",
   TODO_0845: "TODO_0845",
   TODO_0846: "TODO_0846",
+  /** 같은 요청 ID로 다른 할 일 묶음을 보냈습니다 */
+  TODO_0847: "TODO_0847",
+  /** 일괄 만들기에서 만들 수 없는 줄이 있습니다 */
+  TODO_0848: "TODO_0848",
 
   // Todo 카테고리 (TODO_CATEGORY_0850-0899)
   TODO_CATEGORY_0851: "TODO_CATEGORY_0851",
@@ -929,6 +933,20 @@ export const Errors: Record<ErrorCodeType, ErrorDefinition> = {
     message: "이미 끝난 반복입니다.",
     description: "더 만들 회차가 없는 반복 할 일은 끝내거나 이어서 수정할 수 없습니다.",
     httpStatus: HttpStatus.CONFLICT,
+  },
+  [ErrorCode.TODO_0847]: {
+    code: "TODO_0847",
+    message: "같은 요청 ID로 다른 할 일을 보냈습니다.",
+    description:
+      "requestId는 일괄 만들기 한 번을 가리킵니다. 내용이 달라졌으면 새 requestId로 보냅니다. 이 요청은 할 일을 만들지 않았습니다.",
+    httpStatus: HttpStatus.CONFLICT,
+  },
+  [ErrorCode.TODO_0848]: {
+    code: "TODO_0848",
+    message: "만들 수 없는 할 일이 있어 하나도 만들지 않았습니다.",
+    description:
+      "일괄 만들기는 모두 만들거나 하나도 만들지 않습니다. details.index가 막힌 줄의 위치(0부터), details.code가 그 줄의 오류 코드입니다.",
+    httpStatus: HttpStatus.UNPROCESSABLE_ENTITY,
   },
 
   // Todo 카테고리 (TODO_CATEGORY_0850-0899)
