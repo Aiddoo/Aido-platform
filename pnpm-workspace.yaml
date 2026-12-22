@@ -13,7 +13,7 @@ trustPolicyIgnoreAfter: 43200
 blockExoticSubdeps: true
 
 catalogMode: prefer
-# Knip 6.56.2가 catalog.entries 아래의 기본 catalog 참조를 찾지 못해 지원 전까지 기존 형식을 쓴다.
+# Knip 6.57.0이 catalog.entries 아래의 기본 catalog 참조를 찾지 못해 지원 전까지 기존 형식을 쓴다.
 catalogPrune: true
 
 permissions:
@@ -61,6 +61,10 @@ overrides:
   # glob의 ignore·AbortSignal, minimatch의 escape·패턴 처리 보안 수정. 상위 도구가 수정판을 받으면 지운다.
   'glob@10 || 13': 14.0.9
   'minimatch@9 || 10 || >=11.0.0 <11.0.10': 11.0.13
+  # Xcode 프로젝트 도구가 재귀 한도가 없는 plist 3을 쓴다. simple-plist가 5.0.1 이상을 받으면 지운다.
+  'simple-plist@1>plist': 5.0.1
+  # jest-expo의 jsdom 26이 low surrogate 처리에 결함이 있는 parse5 7을 쓴다. jsdom 31 이상을 받으면 지운다.
+  'parse5@>=7.0.0 <8.1.1': 8.1.1
 
 packageExtensions:
   '@expo/image-utils@0.8.17':
@@ -105,12 +109,12 @@ catalog:
   'google-auth-library': '11.4.1'
   'ioredis': '6.2.0'
   'jose': '6.3.1'
-  'knip': '6.56.2'
+  'knip': '6.57.0'
   'lru-cache': '11.6.6'
   'ms': '2.1.3'
   'ngeohash': '0.6.4'
-  'oxfmt': '0.83.0'
-  'oxlint': '1.98.0'
+  'oxfmt': '0.84.0'
+  'oxlint': '1.99.0'
   'pg': '8.23.1'
   'pg-boss': '12.43.0'
   'pino': '10.4.0'
@@ -127,7 +131,7 @@ catalog:
   'ts-pattern': '5.9.2'
   'typescript': '6.0.3'
   'unplugin-swc': '2.0.0'
-  'vite': '8.4.4'
+  'vite': '8.4.5'
   'vitest': '5.1.2'
   'zod': '4.6.7'
 

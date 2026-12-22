@@ -86,8 +86,8 @@ updates:
       - dependency-name: 'react-native-view-shot'
       - dependency-name: '@sentry/react-native'
       # ── 메이저 차단 (toolchain/계약 제약 — 사유 해소 시 항목 제거)
-      # typescript 7: @nestjs/cli 12.0.15는 typescript ~6.0.2, @nestjs/swagger 12.1.3은 ^5.5.0 || ^6.0.0,
-      # @nestjs/schematics 12.0.17은 ^6.0.0을 요구한다. 7은 고전 JS API가 없어(exports["."]가 lib/version.cjs뿐)
+      # typescript 7: @nestjs/cli 12.1.0은 typescript ~6.0.2, @nestjs/schematics 12.0.17은 ^6.0.0을 요구한다
+      # (@nestjs/swagger 12.2.0은 7도 받는다). 7은 고전 JS API가 없어(exports["."]가 lib/version.cjs뿐)
       # nest build 타입 검사·slice-shape.spec.ts·모바일 feature-graph.cjs가 깨진다.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
