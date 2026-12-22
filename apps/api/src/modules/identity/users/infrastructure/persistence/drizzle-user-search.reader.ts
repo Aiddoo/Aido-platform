@@ -4,6 +4,7 @@ import { and, asc, eq, exists, gt, ilike, isNull, ne, or, sql, type SQL } from "
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { user, userProfile } from "#api/platform/database/schema/index";
+import { containsPattern, startsWithPattern } from "#api/platform/database/utils/like-pattern";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
@@ -35,8 +36,8 @@ export class DrizzleUserSearchReader implements UserSearchReaderPort<UserExclusi
         profileImage: userProfile.profileImage,
         rank: sql<number>`CASE
           WHEN ${user.userTag} = ${criteria.tag} THEN 0
-          WHEN ${user.userTag} ILIKE ${criteria.tag} || '%' THEN 1
-          WHEN ${userProfile.name} ILIKE ${criteria.name} || '%' THEN 2
+          WHEN ${user.userTag} ILIKE ${startsWithPattern(criteria.tag)} THEN 1
+          WHEN ${userProfile.name} ILIKE ${startsWithPattern(criteria.name)} THEN 2
           ELSE 3
         END`.as("rank"),
       })
@@ -46,8 +47,8 @@ export class DrizzleUserSearchReader implements UserSearchReaderPort<UserExclusi
         and(
           this.#isSearchable(criteria),
           or(
-            ilike(user.userTag, `%${criteria.tag}%`),
-            ilike(userProfile.name, `%${criteria.name}%`),
+            ilike(user.userTag, containsPattern(criteria.tag)),
+            ilike(userProfile.name, containsPattern(criteria.name)),
           ),
         ),
       )
@@ -85,13 +86,16 @@ export class DrizzleUserSearchReader implements UserSearchReaderPort<UserExclusi
       and(
         this.#isSearchable(criteria),
         or(
-          ilike(user.userTag, `%${criteria.tag}%`),
+          ilike(user.userTag, containsPattern(criteria.tag)),
           exists(
             this.#db
               .select({ one: sql`1` })
               .from(userProfile)
               .where(
-                and(eq(userProfile.userId, user.id), ilike(userProfile.name, `%${criteria.name}%`)),
+                and(
+                  eq(userProfile.userId, user.id),
+                  ilike(userProfile.name, containsPattern(criteria.name)),
+                ),
               ),
           ),
         ),
