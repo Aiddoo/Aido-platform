@@ -164,7 +164,7 @@
   "paste": {
     "title_one": "Add as {{count}} to-do?",
     "title_other": "Add as {{count}} to-dos?",
-    "description": "Each line becomes its own to-do, and we read dates line by line.",
+    "description": "Each line becomes its own to-do with the date and category you picked.",
     "overLimit": "You can add up to {{limit}} at once, so only the first {{limit}} of {{lineCount}} lines will be added.",
     "shortened": "Lines over {{limit}} characters will be cut short.",
     "confirm_one": "Add {{count}}",

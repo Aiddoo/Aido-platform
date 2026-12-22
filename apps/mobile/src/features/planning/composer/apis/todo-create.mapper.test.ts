@@ -189,7 +189,12 @@ describe('toTodoCreateFormValues', () => {
 });
 
 describe('toResumedTodoCreateFormValues', () => {
-  const OPENING = { todayKey: TODAY, startDate: TODAY, categoryId: 2 };
+  const OPENING = {
+    todayKey: TODAY,
+    startDate: TODAY,
+    categoryId: 2,
+    findTitleSchedule: () => null,
+  };
 
   it('그사이 날짜가 지난 초안은 연 날로 옮기고 기간 길이는 지킨다', () => {
     // Given
@@ -216,22 +221,29 @@ describe('toResumedTodoCreateFormValues', () => {
     expect(values).toMatchObject({ startDate: TOMORROW, categoryId: 2 });
   });
 
-  it.each([
-    {
-      name: '지난 날을 가리키게 된 제목 글은 비워 다시 읽게 한다',
-      written: '2026-12-20',
-      kept: false,
-    },
-    { name: '오늘을 가리키는 제목 글은 그대로 둔다', written: '2026-12-21', kept: true },
-  ])('$name', ({ written, kept }) => {
+  it('오늘이 아닌 날을 보다 열었으면 초안의 날짜보다 보고 있는 날이 먼저다', () => {
     // Given
-    const titleSchedule = { ...WRITTEN_TOMORROW_3PM, startDate: createDateKey(written) };
-    const draft = createCreateFormValues({ title: '내일 3시 회의', titleSchedule });
+    const draft = createCreateFormValues({ startDate: TODAY });
 
     // When
-    const values = toResumedTodoCreateFormValues(draft, OPENING);
+    const values = toResumedTodoCreateFormValues(draft, { ...OPENING, startDate: TOMORROW });
 
     // Then
-    expect(values.titleSchedule).toEqual(kept ? titleSchedule : null);
+    expect(values).toMatchObject({ startDate: TOMORROW });
+  });
+
+  it('제목에 쓴 날짜는 저장한 값이 아니라 지금 다시 읽은 값이다', () => {
+    // Given
+    const savedReading = { ...WRITTEN_TOMORROW_3PM, startDate: TODAY };
+    const draft = createCreateFormValues({ title: '내일 3시 회의', titleSchedule: savedReading });
+
+    // When
+    const values = toResumedTodoCreateFormValues(draft, {
+      ...OPENING,
+      findTitleSchedule: () => WRITTEN_TOMORROW_3PM,
+    });
+
+    // Then
+    expect(values.titleSchedule).toEqual(WRITTEN_TOMORROW_3PM);
   });
 });

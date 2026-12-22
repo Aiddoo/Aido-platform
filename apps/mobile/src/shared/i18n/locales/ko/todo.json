@@ -156,7 +156,7 @@
   },
   "paste": {
     "title": "할 일 {{count}}개로 만들까요?",
-    "description": "한 줄에 하나씩 만들고 날짜도 줄마다 읽어요.",
+    "description": "한 줄에 하나씩, 고른 날짜와 카테고리로 만들어요.",
     "overLimit": "한 번에 {{limit}}개까지 만들 수 있어서 {{lineCount}}줄 중 앞의 {{limit}}줄만 만들어요.",
     "shortened": "{{limit}}자가 넘는 줄은 앞부분만 넣어요.",
     "confirm": "{{count}}개 만들기",

@@ -23,6 +23,7 @@ import { toResumedTodoCreateFormValues, toTodoCreateFormValues } from '../apis/t
 import { findWrittenScheduleTexts } from '../domains/title-schedule.model';
 import { createTodoCopy } from '../domains/todo-copy.model';
 import { useSuspenseCopySourceTodo } from '../hooks/use-copy-source-todo';
+import { useFindTitleSchedule } from '../hooks/use-find-title-schedule';
 import { useTodoCreateDraft } from '../hooks/use-todo-create-draft';
 import type { TodoCreateFormValues } from '../schemas/todo-create-form.schema';
 import { TodoCreateForm } from './todo-create-form';
@@ -50,6 +51,7 @@ export function TodoCreateBottomSheet({ onMemoChanged }: TodoCreateBottomSheetPr
 
 TodoCreateBottomSheet.Form = function Form({ onMemoChanged }: TodoCreateBottomSheetProps) {
   const sheet = useSheetRoute('/feed');
+  const findTitleSchedule = useFindTitleSchedule();
   const [date] = useTodoSheetDateKey();
   const todayKey = useTodayKey();
   const [{ categoryId: requestedCategoryId, title, time, startVoice }] =
@@ -98,8 +100,9 @@ TodoCreateBottomSheet.Form = function Form({ onMemoChanged }: TodoCreateBottomSh
               categoryId:
                 TodoCategoryPolicy.findInitialCategoryId(
                   categoriesResult.categories,
-                  restoredDraft.categoryId,
+                  requestedCategoryId ?? restoredDraft.categoryId,
                 ) ?? categoryId,
+              findTitleSchedule,
             })
       }
       draft={{ blankValues, saveDraft, clearDraft, isResumable }}

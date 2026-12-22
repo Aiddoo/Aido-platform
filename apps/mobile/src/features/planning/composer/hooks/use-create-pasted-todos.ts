@@ -16,7 +16,6 @@ import { Keyboard } from 'react-native';
 import { toTodoCreation } from '../apis/todo-create.mapper';
 import type { PastedTodoTitles } from '../domains/pasted-todo-titles.model';
 import type { TodoCreateFormValues } from '../schemas/todo-create-form.schema';
-import { useFindTitleSchedule } from './use-find-title-schedule';
 
 interface UseCreatePastedTodosOptions {
   /** 줄마다 함께 쓰는 날짜·카테고리·공개 범위 */
@@ -44,7 +43,6 @@ export function useCreatePastedTodos({
   const { t } = useTranslation('todo');
   const confirmDialog = useConfirmDialog();
   const idGenerator = useIdGenerator();
-  const findTitleSchedule = useFindTitleSchedule();
   const createTodoBatch = useMutation(useCreateTodoBatchMutationOptions());
   const isOfferingRef = useRef(false);
   const lastAttemptRef = useRef<CreateTodoBatchVariables | null>(null);
@@ -78,18 +76,9 @@ export function useCreatePastedTodos({
       return;
     }
     const attempt = startAttempt(
+      // 줄마다 읽은 날짜는 만들기 전에 보여 줄 곳이 없어 읽지 않는다. 쓴 글을 그대로 제목으로 둔다
       pasted.titles.map((title) =>
-        toTodoCreation(
-          {
-            ...values,
-            title,
-            titleSchedule: findTitleSchedule(title, {
-              startDate: values.startDate,
-              ignoredTexts: values.ignoredTitleTexts,
-            }),
-          },
-          { isCopy },
-        ),
+        toTodoCreation({ ...values, title, titleSchedule: null }, { isCopy }),
       ),
     );
     const count = pasted.titles.length;

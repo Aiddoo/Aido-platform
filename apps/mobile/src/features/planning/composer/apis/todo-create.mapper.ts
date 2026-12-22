@@ -8,7 +8,7 @@ import type { TodoComposition } from '@src/features/planning/todo/schemas/todo-r
 import type { DateKey } from '@src/shared/date/date-key';
 import { isEqual, pick } from 'es-toolkit';
 
-import { TitleSchedulePolicy } from '../domains/title-schedule.model';
+import { type TitleSchedule, TitleSchedulePolicy } from '../domains/title-schedule.model';
 import type { TodoCopy } from '../domains/todo-copy.model';
 import type { TodoCreateFormValues } from '../schemas/todo-create-form.schema';
 
@@ -22,25 +22,37 @@ export function toTodoCreateFormValues(
 
 interface ResumedTodoCreateOpening {
   todayKey: DateKey;
-  /** 작성 창을 연 날. 초안의 날짜가 지났으면 이 날로 옮긴다 */
+  /** 작성 창을 연 날. 초안의 날짜가 지났거나 오늘이 아닌 날을 보다 열었으면 이 날로 옮긴다 */
   startDate: DateKey;
-  /** 초안의 카테고리가 없어졌으면 지금 고를 수 있는 카테고리 */
+  /** 카테고리를 골라 열었으면 그것, 아니면 초안의 것. 없어졌으면 지금 고를 수 있는 카테고리 */
   categoryId: number;
+  findTitleSchedule: (
+    title: string,
+    chosen: { startDate: DateKey; ignoredTexts: readonly string[] },
+  ) => TitleSchedule | null;
 }
 
-/** 이어 쓰는 초안의 처음 값. 그사이 지난 날짜에 할 일이 생기지 않게 날짜를 옮기고, 지난 날을 가리키게 된 제목 글은 다시 읽게 비운다 */
+/** 이어 쓰는 초안의 처음 값. 날짜는 연 곳에 맞추고, 제목에 쓴 날짜는 지금 기준으로 다시 읽어 글자를 칠 때 바뀌지 않게 한다 */
 export function toResumedTodoCreateFormValues(
   draft: TodoCreateFormValues,
-  { todayKey, startDate, categoryId }: ResumedTodoCreateOpening,
+  { todayKey, startDate, categoryId, findTitleSchedule }: ResumedTodoCreateOpening,
 ): TodoCreateFormValues {
-  const writtenStartDate = draft.titleSchedule?.startDate ?? null;
+  const isOpenedElsewhere = startDate !== todayKey && startDate !== draft.startDate;
+  const moved =
+    draft.startDate < todayKey || isOpenedElsewhere
+      ? {
+          ...draft,
+          ...TodoSchedulePolicy.withStartDate(draft, startDate, { isSeriesOccurrence: false }),
+        }
+      : draft;
 
   return {
-    ...draft,
+    ...moved,
     categoryId,
-    ...(draft.startDate < todayKey &&
-      TodoSchedulePolicy.withStartDate(draft, startDate, { isSeriesOccurrence: false })),
-    ...(writtenStartDate != null && writtenStartDate < todayKey && { titleSchedule: null }),
+    titleSchedule: findTitleSchedule(moved.title, {
+      startDate: moved.startDate,
+      ignoredTexts: moved.ignoredTitleTexts,
+    }),
   };
 }
 

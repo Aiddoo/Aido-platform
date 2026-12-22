@@ -8,19 +8,23 @@ import {
   createDailyRepeat,
   createMonthlyRepeat,
   createWeeklyRepeat,
+  findDateKey,
   findMonthDayDateKey,
   findTitleWord,
   findWrittenClockTime,
   findWrittenDate,
   findWrittenRepeat,
+  isClockNotation,
+  isTwentyFourHourText,
+  isWordContinued,
   type TitleMeridiem,
   type TitleScheduleClock,
   type TitleWord,
-  type WrittenDate,
   type WrittenDateRule,
   type WrittenRepeatRule,
   type WrittenSchedule,
   type WrittenTime,
+  withUpcomingWeekday,
 } from './title-schedule-grammar.model';
 
 interface SpokenTime {
@@ -28,10 +32,13 @@ interface SpokenTime {
   minute: number;
   /** "in the afternoon"·"pm"처럼 시각 바로 뒤에 쓴 말 */
   dayPart: string | undefined;
+  isTwentyFourHour?: boolean;
 }
 
 interface ClockRule {
   expression: RegExp;
+  /** "3:16"처럼 숫자만 쓴 글. 구절이나 비율일 수 있어 시각인지 더 본다 */
+  isBareDigits?: true;
   read: (groups: TitleWord['groups']) => SpokenTime | null;
 }
 
@@ -91,7 +98,8 @@ const COUNT = `${[...NUMBER_BY_WORD.keys()].join('|')}|\\d{1,3}`;
 const HOUR_WORD = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve';
 const ORDINAL = '(?:st|nd|rd|th)';
 const DAY_PART = '(?:\\s(?:morning|afternoon|evening|night))?';
-const TIME_DAY_PART = '(?:\\s(in\\sthe\\s(?:morning|afternoon|evening)|at\\snight|[ap]\\.?m\\.?))?';
+const TIME_PART = 'in\\sthe\\s(?:morning|afternoon|evening)|at\\snight|[ap]\\.?m\\.?';
+const TIME_DAY_PART = `(?:\\s(${TIME_PART}))?`;
 
 // 기간("by Friday", "this week")과 읽지 못한 반복("every 2 weeks")은 날짜 하나로 옮길 수 없어 제목을 그대로 둔다
 const LEFT_AS_WRITTEN = new RegExp(
@@ -103,6 +111,39 @@ const LEFT_AS_WRITTEN = new RegExp(
   ].join('|'),
   'iu',
 );
+
+// 규칙이 읽지 못한 날짜. 시각만 읽으면 오늘 할 일이 되므로 시각도 읽지 않는다("Tue 3pm dentist")
+const UNREAD_DATE = new RegExp(
+  [
+    `\\b(?:mon|tues?|thu(?:rs?)?|fri|${FULL_WEEKDAY})\\b`,
+    '\\b(?:the\\s)?\\d{1,2}(?:st|nd|rd|th)\\b',
+    `\\b(?:${MONTH})\\.?\\s\\d`,
+    `\\b\\d{1,2}\\s(?:${MONTH})\\b`,
+    '(?:^|\\s)\\d{1,4}[/-]\\d{1,2}(?:[/-]\\d{1,4})?(?=[\\s,.]|$)',
+    '\\b(?:next|last)\\s(?:month|year|week)\\b',
+    '\\b(?:weekend|yesterday)\\b',
+  ].join('|'),
+  'iu',
+);
+// "sat"·"sun"·"wed"는 낱말이기도 해 대문자로 시작할 때만 요일로 본다
+const UNREAD_SHORT_WEEKDAY = /\b(?:Sat|Sun|Wed)\b/u;
+const DAY_WORD = `today|tonight|tomorrow|tmrw|(?:${WEEKDAY})\\b|(?:${MONTH})\\.?\\s\\d{1,2}`;
+// 읽은 날짜에 다른 날짜가 이어지거나 기간이면 하나만 골라 읽을 수 없다
+const NEIGHBOR_DATES = {
+  before: new RegExp(`\\b(?:(?:${DAY_WORD})\\s*(?:-|–|,|&|to|or|and)?|from)\\s*$`, 'iu'),
+  after: new RegExp(
+    `^\\s*(?:-|–|,|&|to|through|or|and)?\\s*(?:${DAY_WORD})|^\\s*(?:-|–|to)\\s*\\d{1,2}(?![\\d:]|\\s?[ap]\\.?m)`,
+    'iu',
+  ),
+};
+const TIME_RANGE = { before: /\d\s*(?:-|–|to)\s*$/iu, after: /^\s*(?:-|–|to)\s*\d/iu };
+
+// 뒤에 이름이 이어지면 요일이나 시각이 아니라 이름이다("Monday meeting", "at 10 Downing Street")
+const NOT_A_NAME =
+  '(?=\\s*(?:$|[,.!?]|(?:at|with|for|on|in|and|noon|to|this|next|every|today|tonight|tomorrow|tmrw)\\b|\\d))';
+const TIMED = '(?=.*(?:\\d\\s?[ap]\\.?m\\b|\\bat\\s\\d|\\d:\\d{2}))';
+const NAMED_DAY =
+  '(?<!\\b(?:black|good|cyber|ash|easter|palm|super|taco|for|of|about|the|last|past|re:?)\\s)';
 
 function word(pattern: string): RegExp {
   return new RegExp(`(^|\\s)(${pattern})(?=[\\s,.!?]|$)`, 'iu');
@@ -160,7 +201,12 @@ function findMonthlyRepeat(day: string | undefined) {
 }
 
 const REPEAT_RULES: readonly WrittenRepeatRule[] = [
-  { expression: word('every\\s?day|daily|each\\sday'), read: () => createDailyRepeat() },
+  {
+    expression: word(
+      `(?:every|each)\\sday|(?<!the\\s)(?:everyday|daily)(?:${NOT_A_NAME}|${TIMED})`,
+    ),
+    read: () => createDailyRepeat(),
+  },
   {
     expression: word('(?:every|each)\\s(weekday|weekend)s?|on\\s(weekday|weekend)s'),
     read: ([every, on]) =>
@@ -173,8 +219,8 @@ const REPEAT_RULES: readonly WrittenRepeatRule[] = [
     read: ([other, names = '']) => createWeeklyRepeat(toWeekdays(names), other == null ? 1 : 2),
   },
   {
-    expression: word(`(?:on\\s)?(${FULL_WEEKDAY})s`),
-    read: ([name = '']) => createWeeklyRepeat(toWeekdays(name), 1),
+    expression: word(`on\\s(${FULL_WEEKDAY})s|(${FULL_WEEKDAY})s${NOT_A_NAME}`),
+    read: ([afterOn, name = '']) => createWeeklyRepeat(toWeekdays(afterOn ?? name), 1),
   },
   {
     expression: word(`(?:every\\smonth|monthly)\\son\\sthe\\s(\\d{1,2})${ORDINAL}?`),
@@ -222,15 +268,25 @@ const DATE_RULES: readonly WrittenDateRule[] = [
     read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, null),
   },
   {
-    expression: word(`(?:on\\s)?(${FULL_WEEKDAY})${DAY_PART}`),
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, null),
-  },
-  {
     expression: word(`on\\s(${WEEKDAY})${DAY_PART}`),
+    isNearestWeekday: true,
     read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, null),
   },
   {
-    expression: word(`(?:on\\s)?(${MONTH})\\.?\\s(\\d{1,2})${ORDINAL}?`),
+    expression: word(`${NAMED_DAY}(${FULL_WEEKDAY})${DAY_PART}(?:${NOT_A_NAME}|${TIMED})`),
+    isNearestWeekday: true,
+    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, null),
+  },
+  {
+    expression: word(`(?:on\\s)?(${MONTH})\\.?\\s(\\d{1,2})${ORDINAL}?,?\\s(20\\d{2})`),
+    read: ([monthName, day, year], todayKey) => {
+      const month = findMonth(monthName);
+      const dateKey = month == null ? null : findDateKey(Number(year), month, Number(day));
+      return dateKey != null && todayKey <= dateKey ? dateKey : null;
+    },
+  },
+  {
+    expression: word(`(?:on\\s)?(${MONTH})\\.?\\s(\\d{1,2})${ORDINAL}?(?!,?\\s20\\d{2})`),
     read: ([month, day], todayKey) => findNamedMonthDateKey(month, day, todayKey),
   },
   {
@@ -265,32 +321,25 @@ const CLOCK_RULES: readonly ClockRule[] = [
     },
   },
   {
-    expression: word('(?:at\\s)?(?:noon|midday)'),
+    expression: word('(?:at\\s)?(?<!high\\s)(?:noon|midday)'),
     read: () => ({ hour: NOON_HOUR, minute: 0, dayPart: undefined }),
   },
   {
-    expression: word('(?:at\\s)?(\\d{1,2})(?::(\\d{2}))?\\s?([ap]\\.?m\\.?)'),
-    read: ([hour, minute = '0', dayPart]) => ({
-      hour: Number(hour),
-      minute: Number(minute),
-      dayPart,
-    }),
+    expression: word('(?:at\\s)?(\\d{1,2})(?::(\\d{2}))?\\s?([ap]\\.?m\\.?)(?!\\sclub)'),
+    read: ([hour, minute, dayPart]) => toDigitalTime(hour, minute, dayPart),
   },
   {
-    expression: word(`at\\s(\\d{1,2})(?::(\\d{2}))?(?:\\so'?clock)?${TIME_DAY_PART}`),
-    read: ([hour, minute = '0', dayPart]) => ({
-      hour: Number(hour),
-      minute: Number(minute),
-      dayPart,
-    }),
+    expression: word(`at\\s(\\d{1,2})(?::(\\d{2})|\\so'?clock)${TIME_DAY_PART}`),
+    read: ([hour, minute, dayPart]) => toDigitalTime(hour, minute, dayPart),
+  },
+  {
+    expression: word(`at\\s(\\d{1,2})(?:\\s(${TIME_PART})|${NOT_A_NAME})`),
+    read: ([hour, dayPart]) => toDigitalTime(hour, undefined, dayPart),
   },
   {
     expression: word('(\\d{1,2}):(\\d{2})'),
-    read: ([hour, minute]) => ({
-      hour: Number(hour),
-      minute: Number(minute),
-      dayPart: undefined,
-    }),
+    isBareDigits: true,
+    read: ([hour, minute]) => toDigitalTime(hour, minute),
   },
 ];
 
@@ -304,11 +353,30 @@ function findMeridiem(dayPart: string | undefined): TitleMeridiem | null {
   return /afternoon|evening|night|^p\.?m/u.test(lowered) ? 'PM' : null;
 }
 
-function findSpokenTime(title: string): { word: TitleWord; time: SpokenTime } | null {
+function toDigitalTime(hourText = '', minuteText = '0', dayPart?: string): SpokenTime {
+  return {
+    hour: Number(hourText),
+    minute: Number(minuteText),
+    dayPart,
+    isTwentyFourHour: isTwentyFourHourText(hourText),
+  };
+}
+
+function findSpokenTime(
+  title: string,
+  dayWord: TitleWord | null,
+): { word: TitleWord; time: SpokenTime } | null {
   for (const rule of CLOCK_RULES) {
     const found = findTitleWord(title, rule.expression);
     const time = found == null ? null : rule.read(found.groups);
-    if (found != null && time != null) {
+    if (found == null || time == null) {
+      continue;
+    }
+    const [hourText = '', minuteText = ''] = found.groups;
+    if (
+      rule.isBareDigits !== true ||
+      isClockNotation(title, found, { hourText, minuteText, dayWord })
+    ) {
       return { word: found, time };
     }
   }
@@ -317,10 +385,10 @@ function findSpokenTime(title: string): { word: TitleWord; time: SpokenTime } | 
 
 function findClockTime(
   title: string,
-  date: WrittenDate | null,
-  { isRepeating, clock }: { isRepeating: boolean; clock: TitleScheduleClock },
+  { repeat, date }: Pick<WrittenSchedule, 'repeat' | 'date'>,
+  clock: TitleScheduleClock,
 ): WrittenTime | null {
-  const spoken = findSpokenTime(title);
+  const spoken = findSpokenTime(title, repeat?.word ?? date?.word ?? null);
   if (spoken == null) {
     return null;
   }
@@ -332,9 +400,9 @@ function findClockTime(
   }
   const time = findWrittenClockTime(spoken.time.hour, {
     minute: spoken.time.minute,
-    meridiem: findMeridiem(dayPart),
+    meridiem: findMeridiem(dayPart) ?? (spoken.time.isTwentyFourHour === true ? 'AM' : null),
     writtenDateKey: date?.dateKey ?? null,
-    isRepeating,
+    isRepeating: repeat != null,
     clock,
   });
   return time == null ? null : { word: spoken.word, ...time };
@@ -361,6 +429,9 @@ export function findEnglishWrittenSchedule(
     return null;
   }
   const date = repeat == null ? findWrittenDate(title, DATE_RULES, clock.todayKey) : null;
+  if (date != null && isWordContinued(title, date.word, NEIGHBOR_DATES)) {
+    return null;
+  }
   const afterNow = date == null && repeat == null ? findTitleWord(title, TIME_AFTER_NOW) : null;
   if (afterNow != null) {
     const [amount, unit] = afterNow.groups;
@@ -370,13 +441,15 @@ export function findEnglishWrittenSchedule(
     );
     return {
       repeat: null,
-      date: { word: afterNow, dateKey },
+      date: { word: afterNow, dateKey, isNearestWeekday: false },
       time: { word: afterNow, minutes, isNextDay: false },
     };
   }
-  return {
-    repeat,
-    date,
-    time: findClockTime(title, date, { isRepeating: repeat != null, clock }),
-  };
+  const time = findClockTime(title, { repeat, date }, clock);
+  if (time != null && isWordContinued(title, time.word, TIME_RANGE)) {
+    return null;
+  }
+  const isDateLeftUnread =
+    repeat == null && date == null && (UNREAD_DATE.test(title) || UNREAD_SHORT_WEEKDAY.test(title));
+  return isDateLeftUnread ? null : { repeat, date: withUpcomingWeekday(date, time, clock), time };
 }

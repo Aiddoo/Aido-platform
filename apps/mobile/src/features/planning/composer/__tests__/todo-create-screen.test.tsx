@@ -295,7 +295,7 @@ describe('TodoCreateSheetScreen', () => {
       );
     }
 
-    it('나누겠다고 하면 고른 공개 범위와 줄마다 쓴 날짜로 한 번에 만들고, 개수만 남기고 닫는다', async () => {
+    it('나누겠다고 하면 고른 공개 범위와 날짜로 쓴 글 그대로 한 번에 만들고, 개수만 남기고 닫는다', async () => {
       // Given
       const { di, httpClient, analytics } = await renderCreateRoute();
       respondWithBatch(httpClient);
@@ -313,13 +313,7 @@ describe('TodoCreateSheetScreen', () => {
         requestId: expect.any(String),
         todos: [
           { ...line, title: '우유 사기', startDate: TODAY, isAllDay: true },
-          {
-            ...line,
-            title: '치과',
-            startDate: '2026-10-28',
-            scheduledTime: '15:00',
-            isAllDay: false,
-          },
+          { ...line, title: '내일 3시 치과', startDate: TODAY, isAllDay: true },
         ],
       });
       expect((await screen.findAllByText('할 일 2개를 추가했어요')).length).toBeGreaterThan(0);
@@ -328,7 +322,7 @@ describe('TodoCreateSheetScreen', () => {
       expect(getTrackedEvents(analytics, 'todo_batch_created')).toEqual([{ todo_count: 2 }]);
       expect(getTrackedEvents(analytics, 'todo_created')).toMatchObject([
         { has_title_schedule: false },
-        { has_title_schedule: true },
+        { has_title_schedule: false },
       ]);
 
       // When

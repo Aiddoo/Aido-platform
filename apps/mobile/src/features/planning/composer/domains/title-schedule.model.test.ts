@@ -223,7 +223,7 @@ describe('findTitleSchedule', () => {
         read('회의', null, '15:00'),
       ],
       [
-        '오전·오후가 모두 지났으면 내일이고 6시까지는 오후로 읽는다',
+        '오전·오후가 모두 지났으면 내일이고 5시까지는 오후로 읽는다',
         '3시 회의',
         { today: '2026-10-28', now: '16:00' },
         read('회의', '2026-10-29', '15:00'),
@@ -235,7 +235,7 @@ describe('findTitleSchedule', () => {
         read('회의', '2026-10-29', '15:00'),
       ],
       [
-        '다른 날의 6시까지는 오후다',
+        '다른 날의 5시까지는 오후다',
         '내일 3시 회의',
         { today: '2026-10-28', now: '10:00' },
         read('회의', '2026-10-29', '15:00'),
@@ -443,6 +443,87 @@ describe('findTitleSchedule', () => {
         null,
       ],
     ])('%s', (_case, title, moment, expected) => {
+      // When
+      const reading = findReading(title, moment);
+
+      // Then
+      expect(reading).toEqual(expected);
+    });
+  });
+
+  describe('다르게 읽힐 수 있는 글', () => {
+    // 2026-12-23은 수요일이다
+    const wednesday = { today: '2026-12-23', now: '09:05' };
+
+    it.each<[string, SupportedLocale]>([
+      ['25일 3시 회의', 'ko'],
+      ['다음 주 3시 회의', 'ko'],
+      ['주말 3시 등산', 'ko'],
+      ['12/25 3시 파티', 'ko'],
+      ['12월 24일 - 26일 여행', 'ko'],
+      ['오늘 내일 중으로 제출', 'ko'],
+      ['3시 - 5시 회의', 'ko'],
+      ['요한복음 3:16 읽기', 'ko'],
+      ['16:10 비율 모니터 알아보기', 'ko'],
+      ['스코어 2:10 영상 편집', 'ko'],
+      ['한시 바삐 처리', 'ko'],
+      ['Tue 3pm dentist', 'en'],
+      ['12/25 3pm party', 'en'],
+      ['Review on the 25th at 3pm', 'en'],
+      ['Read John 3:16', 'en'],
+      ['Look at 3 apartments', 'en'],
+      ['Meet at 10 Downing Street', 'en'],
+      ['Buy milk at 7 Eleven', 'en'],
+      ['Black Friday shopping', 'en'],
+      ['Taco Tuesday dinner', 'en'],
+      ['Prep for Monday meeting', 'en'],
+      ['Read The Daily newsletter', 'en'],
+      ['Mondays suck journal', 'en'],
+      ['Join 5 AM club', 'en'],
+      ['High Noon movie', 'en'],
+      ['Meeting 2pm - 3pm', 'en'],
+      ['Trip Dec 24 - 26', 'en'],
+    ])('이름·기간·구절이거나 못 읽은 날짜가 남으면 아무것도 읽지 않는다: %s', (title, language) => {
+      // When
+      const reading = findReading(title, { ...wednesday, language });
+
+      // Then
+      expect(reading).toBeNull();
+    });
+
+    it.each<[string, ReadingMoment, Expected]>([
+      ['2028년 3월 1일 이사', wednesday, read('이사', '2028-03-01')],
+      ['Move Mar 1, 2028', { ...wednesday, language: 'en' }, read('Move', '2028-03-01')],
+      ['내일 모레 병원', wednesday, read('병원', '2026-12-25')],
+      ['08:30 회의', wednesday, read('회의', '2026-12-24', '08:30')],
+      ['15:30 병원', wednesday, read('병원', null, '15:30')],
+      ['내일 3:20 병원', wednesday, read('병원', '2026-12-24', '15:20')],
+      ['매일 요한복음 3:16 읽기', wednesday, read('요한복음 3:16 읽기', '2026-12-23', null, DAILY)],
+      ['내일 6시 기상', wednesday, read('6시 기상', '2026-12-24')],
+      ['매일 6시 기상', wednesday, read('6시 기상', '2026-12-23', null, DAILY)],
+      ['오늘 주말 계획 세우기', wednesday, read('주말 계획 세우기', '2026-12-23')],
+      [
+        '수요일 2시 미팅',
+        { today: '2026-12-23', now: '15:00' },
+        read('미팅', '2026-12-30', '14:00'),
+      ],
+      [
+        'Daily standup 9am',
+        { ...wednesday, language: 'en' },
+        read('standup', '2026-12-23', '09:00', DAILY),
+      ],
+      ['Dentist Friday', { ...wednesday, language: 'en' }, read('Dentist', '2026-12-25')],
+      [
+        'Monday meeting at 3pm',
+        { ...wednesday, language: 'en' },
+        read('meeting', '2026-12-28', '15:00'),
+      ],
+      [
+        'Lunch at 12 with Sam',
+        { ...wednesday, language: 'en' },
+        read('Lunch with Sam', null, '12:00'),
+      ],
+    ])('뜻이 하나면 읽는다: %s', (title, moment, expected) => {
       // When
       const reading = findReading(title, moment);
 
