@@ -44,7 +44,7 @@ export function useGetSuggestionsQueryOptions() {
 export const SuggestionListSelect = {
   /** 피드 입구의 한 줄. 상태와 제안 수만 골라 제안 내용이 바뀌어도 다시 그리지 않는다 */
   entry: (list: AiSuggestionList) => ({
-    state: AiSuggestionListPolicy.getDisplayState(list),
+    state: AiSuggestionListPolicy.getStatus(list),
     count: list.suggestions.length,
   }),
 

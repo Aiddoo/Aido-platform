@@ -7,7 +7,7 @@ import { toAiSuggestionList } from '../apis/suggestion.mapper';
 import { AiSuggestionListPolicy } from './ai-suggestion-list.model';
 
 describe('AiSuggestionListPolicy', () => {
-  describe('getDisplayState', () => {
+  describe('getStatus', () => {
     it.each([
       {
         case: '대기 제안이 있으면 서버 상태와 무관하게',
@@ -25,7 +25,7 @@ describe('AiSuggestionListPolicy', () => {
       );
 
       // When
-      const result = AiSuggestionListPolicy.getDisplayState(list);
+      const result = AiSuggestionListPolicy.getStatus(list);
 
       // Then
       expect(result).toBe(expected);
@@ -41,7 +41,7 @@ describe('AiSuggestionListPolicy', () => {
       );
 
       // When
-      const result = AiSuggestionListPolicy.getDisplayState(list);
+      const result = AiSuggestionListPolicy.getStatus(list);
 
       // Then
       expect(result).toBe('WAITING_FOR_NEXT_RUN');
@@ -54,7 +54,7 @@ describe('AiSuggestionListPolicy', () => {
       );
 
       // When
-      const result = AiSuggestionListPolicy.getDisplayState(list);
+      const result = AiSuggestionListPolicy.getStatus(list);
 
       // Then
       expect(result).toBe('WAITING_FOR_NEXT_RUN');
@@ -78,7 +78,7 @@ describe('AiSuggestionListPolicy', () => {
       );
 
       // When
-      const result = AiSuggestionListPolicy.getDisplayState(list);
+      const result = AiSuggestionListPolicy.getStatus(list);
 
       // Then
       expect(result).toBe(state);
