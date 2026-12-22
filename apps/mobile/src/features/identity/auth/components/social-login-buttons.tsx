@@ -21,6 +21,7 @@ import {
   useOpenKakaoLoginMutationOptions,
   useOpenNaverLoginMutationOptions,
 } from '../queries/auth.mutations';
+import type { ExchangeCodeInput } from '../schemas/auth-request.schema';
 import { getOAuthProviderLabelKey } from '../utils/oauth-provider.view-model';
 
 export function SocialLoginButtons() {
@@ -34,8 +35,8 @@ export function SocialLoginButtons() {
 
   // 교환에 성공하면 인증 상태로 바뀌고 Stack.Protected가 (app)으로 보낸다.
   const exchangeOnSuccess = (provider: OAuthStartProvider) => ({
-    onSuccess: (code: string) => {
-      exchangeCode.mutate({ code, provider });
+    onSuccess: (exchange: ExchangeCodeInput) => {
+      exchangeCode.mutate({ ...exchange, provider });
     },
   });
 

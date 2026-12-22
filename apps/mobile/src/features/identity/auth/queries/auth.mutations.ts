@@ -143,8 +143,11 @@ export function useExchangeCodeMutationOptions() {
     mutationKey: AUTH_MUTATION_KEYS.exchangeCode(),
     // 받은 코드로 바로 로그인해야 해 오프라인에 멈추지 않고 실패해 다시 로그인하게 한다
     networkMode: 'always',
-    mutationFn: async ({ code }: ExchangeCodeInput & { provider: OAuthProviderSlug }) =>
-      unwrap(await signInService.exchangeCode({ code })),
+    mutationFn: async ({
+      code,
+      codeVerifier,
+    }: ExchangeCodeInput & { provider: OAuthProviderSlug }) =>
+      unwrap(await signInService.exchangeCode({ code, codeVerifier })),
     onSuccess: (data, variables) => {
       signIn();
       if (data.accountRestored) {

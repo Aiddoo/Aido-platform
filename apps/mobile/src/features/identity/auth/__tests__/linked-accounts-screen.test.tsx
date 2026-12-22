@@ -122,6 +122,7 @@ describe('LinkedAccountsScreen', () => {
       type: 'success',
       url: 'aido://auth/kakao?code=link-code',
       queryParams: { code: 'link-code' },
+      codeVerifier: 'verifier',
     });
     httpClient.post.mockResolvedValue(ok({ message: '소셜 계정이 연결되었습니다.' }));
     const [kakaoConnect] = screen.getAllByRole('button', { name: '연결' });
@@ -140,7 +141,10 @@ describe('LinkedAccountsScreen', () => {
       params: { mode: 'link' },
     });
     expect(httpClient.post).toHaveBeenCalledTimes(1);
-    expect(httpClient.post).toHaveBeenCalledWith('v1/auth/link-with-code', { code: 'link-code' });
+    expect(httpClient.post).toHaveBeenCalledWith('v1/auth/link-with-code', {
+      code: 'link-code',
+      codeVerifier: 'verifier',
+    });
     expect(getTrackedEvents(analytics, 'auth_social_linked')).toEqual([{ provider: 'kakao' }]);
   });
 });

@@ -29,7 +29,7 @@
 ## 배포할 때 손으로 할 것
 
 - 서버의 Nginx 사이트 설정을 [정본](../../../scripts/ops/nginx/api.aido.kr.conf)으로 바꾼다. 검색 API가 나가기 전에 해야 검색어가 access log에 남지 않는다. 방법은 [서버 설정](../../../apps/api/docs/deployment.md#서버-설정과-관리)이다. error log는 형식을 바꿀 수 없어 요청이 거절되거나 upstream이 실패한 줄에는 query가 남는다.
-- `Todo_categoryId_idx`는 미리 `CONCURRENTLY`로 만들지 않아도 된다. 운영 읽기 전용 확인에서 색인을 만드는 동안의 쓰기 잠금이 문제 되지 않는 크기였다. migration 네 개가 한 트랜잭션이라 `lock_timeout`에 걸리면 모두 롤백되고 옛 API가 계속 응답하므로 배포를 다시 실행한다.
+- `Todo_categoryId_idx`는 미리 `CONCURRENTLY`로 만들지 않아도 된다. 운영 읽기 전용 확인에서 색인을 만드는 동안의 쓰기 잠금이 문제 되지 않는 크기였다. migration 네 개가 한 트랜잭션이라 색인을 만드는 동안 `OAuthState`·`BroadcastCampaign` 잠금도 유지돼 웹 소셜 로그인도 그만큼 기다린다. `lock_timeout`에 걸리면 모두 롤백되고 옛 API가 계속 응답하므로 배포를 다시 실행한다.
 - 새 기능 소개를 1.19.0으로 바꾼다. 서버를 먼저 배포한 뒤 운영 env `FEATURE_DISCOVERY_CAMPAIGN_ID`를 `feature-discovery-1.19.0`으로, `FEATURE_DISCOVERY_MIN_APP_VERSION`을 `1.19.0`으로 바꾼다. 바꾸기 전에는 1.19.0 앱이 지난 캠페인을 모르는 id로 보고 자동으로 열지 않는다(목록에서는 열린다). 절차는 [새 기능 출시](../../../apps/mobile/docs/whats-new-release.md#출시-체크리스트)다.
 
 ## 출시 때 바꿀 값
