@@ -271,52 +271,44 @@ export function describeNotificationRepositoryContract(
     });
 
     describe("열기", () => {
-      it("주인이 처음 열면 열린 시각과 읽음을 함께 기록하고, 다시 열면 false로 처음 시각을 지킨다", async () => {
+      it("이미 읽은 행에도 열린 시각을 남기고, 먼저 열린 행에는 false를 주며 처음 시각을 지킨다", async () => {
         // Given
         const { repository } = await createSubject();
         const created = await create(repository);
         const id = NotificationId.reconstitute(created.id);
-
-        // When
-        const first = await repository.markAsOpened(
-          id,
-          UserId.reconstitute(USER_ID),
-          NOTIFICATION_FIXTURE_NOW,
-        );
-        const second = await repository.markAsOpened(id, UserId.reconstitute(USER_ID), LATER);
-
-        // Then
-        const saved = (await repository.findById(id))?.toPrimitives();
-        expect([first, second]).toEqual([true, false]);
-        expect(saved?.isRead).toBe(true);
-        expect(saved?.openedAt?.equals(NOTIFICATION_FIXTURE_NOW)).toBe(true);
-        expect(saved?.readAt?.equals(NOTIFICATION_FIXTURE_NOW)).toBe(true);
-      });
-
-      it("남의 알림이나 없는 알림은 false이고 행을 바꾸지 않는다", async () => {
-        // Given
-        const { repository } = await createSubject();
-        const created = await create(repository);
-        const id = NotificationId.reconstitute(created.id);
+        const read = await repository.findById(id);
+        read?.markRead(UserId.reconstitute(USER_ID), NOTIFICATION_FIXTURE_NOW);
+        if (read != null) {
+          await repository.save(read);
+        }
+        const first = await repository.findByIdForUpdate(id);
+        const stale = await repository.findByIdForUpdate(id);
+        first?.open(LATER);
+        stale?.open(LATER.add({ minutes: 1 }));
 
         // When
         const results = [
-          await repository.markAsOpened(
-            id,
-            UserId.reconstitute(OTHER_USER_ID),
-            NOTIFICATION_FIXTURE_NOW,
-          ),
-          await repository.markAsOpened(
-            NotificationId.reconstitute(999_999),
-            UserId.reconstitute(USER_ID),
-            NOTIFICATION_FIXTURE_NOW,
-          ),
+          first == null ? null : await repository.save(first),
+          stale == null ? null : await repository.save(stale),
         ];
 
         // Then
         const saved = (await repository.findById(id))?.toPrimitives();
-        expect(results).toEqual([false, false]);
-        expect(saved).toMatchObject({ isRead: false, readAt: null, openedAt: null });
+        expect(results).toEqual([true, false]);
+        expect(saved?.isRead).toBe(true);
+        expect(saved?.readAt?.equals(NOTIFICATION_FIXTURE_NOW)).toBe(true);
+        expect(saved?.openedAt?.equals(LATER)).toBe(true);
+      });
+
+      it("없는 알림은 잠그고 읽어도 null이다", async () => {
+        // Given
+        const { repository } = await createSubject();
+
+        // When
+        const found = await repository.findByIdForUpdate(NotificationId.reconstitute(999_999));
+
+        // Then
+        expect(found).toBeNull();
       });
     });
 
@@ -475,11 +467,11 @@ export function describeNotificationRepositoryContract(
         const unreadCheer = await create(repository, { type: "CHEER_RECEIVED" });
         const readCheer = await create(repository, { type: "CHEER_RECEIVED" });
         await create(repository, { type: "FOLLOW_NEW" });
-        await repository.markAsOpened(
-          NotificationId.reconstitute(readCheer.id),
-          UserId.reconstitute(USER_ID),
-          NOTIFICATION_FIXTURE_NOW,
-        );
+        const read = await repository.findById(NotificationId.reconstitute(readCheer.id));
+        read?.markRead(UserId.reconstitute(USER_ID), NOTIFICATION_FIXTURE_NOW);
+        if (read != null) {
+          await repository.save(read);
+        }
 
         // When
         const page = await inboxReader.listByUser({

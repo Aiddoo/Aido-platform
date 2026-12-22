@@ -120,6 +120,10 @@ export class InMemoryNotificationRepository
     });
   }
 
+  async findByIdForUpdate(notificationId: NotificationId): Promise<Notification | null> {
+    return this.findById(notificationId);
+  }
+
   async findInboxNotification(
     notificationId: NotificationId,
   ): Promise<InboxNotificationReadModel | null> {
@@ -148,26 +152,16 @@ export class InMemoryNotificationRepository
   }
 
   async save(notification: Notification): Promise<boolean> {
-    const { id, userId, isRead, readAt } = notification.toPrimitives();
+    const { id, userId, isRead, readAt, openedAt } = notification.toPrimitives();
     const row = this.#rows.get(id);
-    if (row == null || row.userId !== userId || row.isRead) {
+    if (row == null || row.userId !== userId) {
       return false;
     }
-    this.#rows.set(id, { ...row, isRead, readAt });
-    return true;
-  }
-
-  async markAsOpened(
-    notificationId: NotificationId,
-    user: UserId,
-    now: Temporal.Instant,
-  ): Promise<boolean> {
-    const userId = user.value;
-    const row = this.#rows.get(notificationId.value);
-    if (row == null || row.userId !== userId || row.openedAt != null) {
+    const isAlreadySaved = openedAt == null ? row.isRead : row.openedAt != null;
+    if (isAlreadySaved) {
       return false;
     }
-    this.#rows.set(row.id, { ...row, openedAt: now, isRead: true, readAt: now });
+    this.#rows.set(id, { ...row, isRead, readAt, openedAt });
     return true;
   }
 

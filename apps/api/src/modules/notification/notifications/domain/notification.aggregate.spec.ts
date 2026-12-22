@@ -81,3 +81,49 @@ describe("Notification — 읽음 전이", () => {
     expect(primitives.isRead).toBe(false);
   });
 });
+
+describe("Notification — 열기 전이", () => {
+  it("미읽음 알림을 열면 열린 시각과 읽은 시각이 지금이 되고 true를 준다", () => {
+    // Given
+    const notification = createNotification();
+
+    // When
+    const isChanged = notification.open(NOW);
+
+    // Then
+    expect(isChanged).toBe(true);
+    expect(notification.toPrimitives()).toMatchObject({
+      isRead: true,
+      readAt: NOW,
+      openedAt: NOW,
+    });
+  });
+
+  it("먼저 읽은 알림을 열면 읽은 시각은 두고 열린 시각만 남긴다", () => {
+    // Given
+    const notification = createNotification({ isRead: true, readAt: CREATED_AT });
+
+    // When
+    const isChanged = notification.open(NOW);
+
+    // Then
+    expect(isChanged).toBe(true);
+    expect(notification.toPrimitives()).toMatchObject({ readAt: CREATED_AT, openedAt: NOW });
+  });
+
+  it("이미 연 알림은 false를 주고 처음 연 시각을 그대로 둔다", () => {
+    // Given
+    const notification = createNotification({
+      isRead: true,
+      readAt: CREATED_AT,
+      openedAt: CREATED_AT,
+    });
+
+    // When
+    const isChanged = notification.open(NOW);
+
+    // Then
+    expect(isChanged).toBe(false);
+    expect(notification.toPrimitives()).toMatchObject({ openedAt: CREATED_AT });
+  });
+});

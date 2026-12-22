@@ -28,7 +28,7 @@ interface NotificationProps {
   readonly copyFacts: Readonly<Record<string, unknown>> | null;
   isRead: boolean;
   readAt: Temporal.Instant | null;
-  readonly openedAt: Temporal.Instant | null;
+  openedAt: Temporal.Instant | null;
   readonly createdAt: Temporal.Instant;
 }
 
@@ -67,6 +67,17 @@ export class Notification extends AggregateRoot<NotificationId, NotificationProp
     }
     this.props.isRead = true;
     this.props.readAt = now;
+    return true;
+  }
+
+  // 열면 읽음도 맞추되, 알림함에서 먼저 읽었으면 그때의 시각을 남긴다
+  open(now: Temporal.Instant): boolean {
+    if (this.props.openedAt != null) {
+      return false;
+    }
+    this.props.openedAt = now;
+    this.props.isRead = true;
+    this.props.readAt ??= now;
     return true;
   }
 

@@ -1,7 +1,9 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import type { PushDispatchRepositoryPort } from "../../../push-dispatches/notification-push-dispatches.public.js";
 import { NotificationId } from "../../domain/notification-id.vo.js";
 import { NotificationLogEvent } from "../notifications.log-events.js";
 import type { NotificationCachePort } from "../ports/notification-cache.port.js";
@@ -13,7 +15,9 @@ export interface MarkNotificationOpenedCommand {
 }
 
 export interface MarkNotificationOpenedDependencies {
-  readonly notificationRepository: Pick<NotificationRepositoryPort, "markAsOpened">;
+  readonly notificationRepository: Pick<NotificationRepositoryPort, "findByIdForUpdate" | "save">;
+  readonly pushDispatchRepository: Pick<PushDispatchRepositoryPort, "markOpenedByNotificationId">;
+  readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
   readonly cache: Pick<NotificationCachePort, "invalidateUnreadCount">;
   readonly clock: ClockPort;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
@@ -28,13 +32,10 @@ export class MarkNotificationOpenedUseCase {
   }
 
   async execute(command: MarkNotificationOpenedCommand): Promise<boolean> {
-    const { notificationRepository, cache, clock, logger } = this.#dependencies;
+    const { cache, logger, unitOfWork } = this.#dependencies;
     const userId = UserId.reconstitute(command.userId);
-    const isOpened = await notificationRepository.markAsOpened(
-      NotificationId.reconstitute(command.notificationId),
-      userId,
-      clock.now(),
-    );
+    const notificationId = NotificationId.reconstitute(command.notificationId);
+    const isOpened = await unitOfWork.run(() => this.#open(notificationId, userId));
     if (isOpened) {
       await cache.invalidateUnreadCount(userId);
       logger.log({
@@ -44,5 +45,20 @@ export class MarkNotificationOpenedUseCase {
       });
     }
     return isOpened;
+  }
+
+  async #open(notificationId: NotificationId, userId: UserId): Promise<boolean> {
+    const { notificationRepository, pushDispatchRepository, clock } = this.#dependencies;
+    const notification = await notificationRepository.findByIdForUpdate(notificationId);
+    if (notification == null || !notification.userId.equals(userId)) {
+      return false;
+    }
+    const now = clock.now();
+    if (!notification.open(now)) {
+      return false;
+    }
+    await notificationRepository.save(notification);
+    await pushDispatchRepository.markOpenedByNotificationId(notificationId, now);
+    return true;
   }
 }

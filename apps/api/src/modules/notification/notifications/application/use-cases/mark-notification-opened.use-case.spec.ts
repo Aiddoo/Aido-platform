@@ -1,6 +1,8 @@
 import { InMemoryNotificationRepository } from "#test/doubles/notification/in-memory-notification.repository";
+import { InMemoryPushDispatchRepository } from "#test/doubles/notification/in-memory-push-dispatch.repository";
 import { PassThroughNotificationCache } from "#test/doubles/notification/pass-through-notification-cache";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
+import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { createInboxNotificationFixture } from "#test/fixtures/notification/notification.fixture";
 
@@ -17,6 +19,8 @@ function createMarkNotificationOpenedUseCase(
 ) {
   return new MarkNotificationOpenedUseCase({
     notificationRepository: new InMemoryNotificationRepository(),
+    pushDispatchRepository: new InMemoryPushDispatchRepository(),
+    unitOfWork: new ImmediateUnitOfWork(),
     cache: new PassThroughNotificationCache(),
     clock: new FixedClock(NOW),
     logger: new SilentLogger(),
@@ -34,8 +38,13 @@ describe("MarkNotificationOpenedUseCase — 푸시 열기 기록", () => {
       readAt: null,
     });
     const notificationRepository = new InMemoryNotificationRepository([notification]);
+    const pushDispatchRepository = new InMemoryPushDispatchRepository();
     const cache = new PassThroughNotificationCache();
-    const useCase = createMarkNotificationOpenedUseCase({ notificationRepository, cache });
+    const useCase = createMarkNotificationOpenedUseCase({
+      notificationRepository,
+      pushDispatchRepository,
+      cache,
+    });
 
     // When
     const result = await useCase.execute({ userId: USER_ID, notificationId: 42 });
@@ -48,6 +57,7 @@ describe("MarkNotificationOpenedUseCase — 푸시 열기 기록", () => {
       isRead: true,
       readAt: openedAt,
     });
+    expect(pushDispatchRepository.openedAtByNotificationId.get(42)).toEqual(openedAt);
     expect(cache.invalidatedUnreadCountUserIds).toEqual([USER_ID]);
   });
 

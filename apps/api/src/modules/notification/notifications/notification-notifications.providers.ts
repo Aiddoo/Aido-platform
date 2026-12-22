@@ -90,6 +90,8 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
   }),
   provideUseCase(MarkNotificationOpenedUseCase, {
     notificationRepository: NotificationRepositoryPort,
+    pushDispatchRepository: PushDispatchRepositoryPort,
+    unitOfWork: UnitOfWorkPort,
     cache: NotificationCachePort,
     clock: ClockPort,
     logger: loggerFor(MarkNotificationOpenedUseCase),

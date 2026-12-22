@@ -8,7 +8,7 @@ import {
   requireRecord,
 } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
-import { notification, pushDispatch } from "#api/platform/database/schema/index";
+import { notification } from "#api/platform/database/schema/index";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
@@ -64,6 +64,16 @@ export class DrizzleNotificationRepository implements NotificationRepositoryPort
     return row == null ? null : toNotification(row);
   }
 
+  async findByIdForUpdate(notificationId: NotificationId): Promise<Notification | null> {
+    const [row] = await this.#db
+      .select()
+      .from(notification)
+      .where(eq(notification.id, notificationId.value))
+      .limit(1)
+      .for("no key update");
+    return row == null ? null : toNotification(row);
+  }
+
   async createNotification(data: CreateNotificationData): Promise<InboxNotificationReadModel> {
     try {
       const [row] = await this.#db
@@ -101,51 +111,18 @@ export class DrizzleNotificationRepository implements NotificationRepositoryPort
   }
 
   async save(target: Notification): Promise<boolean> {
-    const { id, userId, isRead, readAt } = target.toPrimitives();
+    const { id, userId, isRead, readAt, openedAt } = target.toPrimitives();
     const updated = await this.#db
       .update(notification)
-      .set({ isRead, readAt })
+      .set({ isRead, readAt, openedAt })
       .where(
         and(
           eq(notification.id, id),
           eq(notification.userId, userId),
-          eq(notification.isRead, false),
+          openedAt == null ? eq(notification.isRead, false) : isNull(notification.openedAt),
         ),
       )
       .returning({ id: notification.id });
-    return updated.length > 0;
-  }
-
-  async markAsOpened(
-    notificationId: NotificationId,
-    owner: UserId,
-    now: Temporal.Instant,
-  ): Promise<boolean> {
-    const id = notificationId.value;
-    const userId = owner.value;
-    const updated = await this.#db
-      .update(notification)
-      .set({ openedAt: now, isRead: true, readAt: now })
-      .where(
-        and(
-          eq(notification.id, id),
-          eq(notification.userId, userId),
-          isNull(notification.openedAt),
-        ),
-      )
-      .returning({ id: notification.id });
-    if (updated.length > 0) {
-      await this.#db
-        .update(pushDispatch)
-        .set({ openedAt: now, updatedAt: now })
-        .where(
-          and(
-            eq(pushDispatch.notificationId, id),
-            eq(pushDispatch.userId, userId),
-            isNull(pushDispatch.openedAt),
-          ),
-        );
-    }
     return updated.length > 0;
   }
 
