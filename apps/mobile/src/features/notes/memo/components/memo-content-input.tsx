@@ -3,8 +3,8 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useTranslation } from '@src/shared/i18n';
 import { Text, TextArea } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
-import { type ComponentProps, useEffect, useEffectEvent } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { type ComponentProps, useEffect, useEffectEvent, useImperativeHandle, useRef } from 'react';
+import { AccessibilityInfo, type TextInputInstance } from 'react-native';
 
 import { getMemoLengthNotice } from '../utils/memo-length.view-model';
 
@@ -16,8 +16,15 @@ interface MemoContentInputProps extends Omit<
 }
 
 /** 메모 본문 칸. 한도에 가까우면 글자 수를, 넘으면 저장이 꺼진 까닭을 함께 보인다 */
-export function MemoContentInput({ value, ...props }: MemoContentInputProps) {
+export function MemoContentInput({ ref, value, ...props }: MemoContentInputProps) {
   const { t } = useTranslation('memo');
+  const inputRef = useRef<TextInputInstance>(null);
+  const hasLaidOutRef = useRef(false);
+  useImperativeHandle<TextInputInstance | null, TextInputInstance | null>(
+    ref,
+    () => inputRef.current,
+    [],
+  );
   const { locale } = useDateFormatContext();
   const notice = getMemoLengthNotice(value);
   const max = formatCount(MEMO_LIMITS.MAX_CONTENT_LENGTH, locale);
@@ -38,9 +45,22 @@ export function MemoContentInput({ value, ...props }: MemoContentInputProps) {
     announceNotice();
   }, [notice.type]);
 
+  // iOS는 칸 높이가 정해지기 전에 첫 줄로 스크롤해, 긴 메모를 열면 첫 줄이 한 줄 위로 밀려 잘린다
+  const scrollToStartOnFirstLayout = () => {
+    if (hasLaidOutRef.current) {
+      return;
+    }
+    hasLaidOutRef.current = true;
+    if (process.env.EXPO_OS === 'ios' && inputRef.current?.isFocused() === false) {
+      inputRef.current.setSelection(0, 0);
+    }
+  };
+
   return (
     <TextArea
+      ref={inputRef}
       variant="bare"
+      onLayout={scrollToStartOnFirstLayout}
       shouldPreserveErrorSpace={false}
       value={value}
       errorMessage={errorMessage}
