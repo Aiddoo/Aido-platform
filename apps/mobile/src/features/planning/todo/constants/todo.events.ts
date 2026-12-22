@@ -34,6 +34,8 @@ declare module '@src/shared/analytics/event-map' {
     todo_item_updated: { todo_id: number; item_id: number };
     todo_item_deleted: { todo_id: number; item_id: number };
     todo_item_reordered: { todo_id: number };
+    /** 검색어와 제목은 싣지 않는다 */
+    todo_search_result_tapped: { result_count: number };
     todo_reordered: { source: AnalyticsSource<'feed'> };
   }
 }

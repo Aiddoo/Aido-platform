@@ -22,7 +22,7 @@ import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import ReportsScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/reports/index';
+import ReportsScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/reports/index';
 import {
   createReportHttpClient,
   getRequestParams,

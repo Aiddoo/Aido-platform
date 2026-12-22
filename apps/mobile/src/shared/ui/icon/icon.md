@@ -31,12 +31,12 @@
 
 네이티브 탭과 Android 헤더(`Stack.Toolbar`)는 SVG 컴포넌트를 받지 않아 같은 SVG에서 면을 뺀 PNG를 만들어 넘긴다. 색은 네이티브가 입힌다.
 
-| 자리         | 파일                                                           | 쓰는 법                                                                  |
-| ------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| 탭           | `assets/tab-icons/{todo,memo,mypage}{,-selected}.png`, @2x·@3x | `native-tab-icons.ts`, `renderingMode="template"`                        |
-| Android 헤더 | `assets/toolbar-icons/{이름}.png`, @2x·@3x·@4x                 | 모듈 상수의 삼항에서 Android 값([헤더](../stack-header/stack-header.md)) |
+| 자리         | 파일                                                                  | 쓰는 법                                                                  |
+| ------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 탭           | `assets/tab-icons/{todo,memo,mypage,search}{,-selected}.png`, @2x·@3x | `native-tab-icons.ts`, `renderingMode="template"`                        |
+| Android 헤더 | `assets/toolbar-icons/{이름}.png`, @2x·@3x·@4x                        | 모듈 상수의 삼항에서 Android 값([헤더](../stack-header/stack-header.md)) |
 
 - iOS 헤더는 SF Symbol 이름을 쓴다.
 - Android vector drawable(XML)은 쓰지 않는다. 개발 서버와 OTA로 받은 XML은 `@expo/ui`가 선(stroke)을 그리지 못한다.
 - 목록은 `scripts/native-icon-images.mjs`다. SVG를 바꾸면 `pnpm generate:native-icons`로 다시 만들고 `pnpm check:native-icons`로 크기와 투명도를 확인한다.
-- 세 탭은 고양이 귀가 달린 실루엣이다. 할 일은 체크, 메모는 줄과 접힌 모서리, 마이는 고양이 얼굴이고, 선택 상태는 채운 실루엣에서 안쪽 그림을 비운다.
+- 할 일·메모·마이 탭은 고양이 귀가 달린 실루엣이다. 할 일은 체크, 메모는 줄과 접힌 모서리, 마이는 고양이 얼굴이고, 선택 상태는 채운 실루엣에서 안쪽 그림을 비운다. 검색 탭은 다른 화면과 같은 돋보기(`ic_search`)이고 선택하면 선이 굵어진다.

@@ -17,7 +17,7 @@ import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { KeyboardController } from 'react-native-keyboard-controller';
 
-import DeleteAccountScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/settings/delete-account';
+import DeleteAccountScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/settings/delete-account';
 import { ACCOUNT_A_TOKENS } from './auth-session.test-utils';
 import { createAuthApiError, createDeleteAccountDto } from './auth.fixtures';
 import { createAuthSessionStoreStub } from './create-auth-session-store-stub';

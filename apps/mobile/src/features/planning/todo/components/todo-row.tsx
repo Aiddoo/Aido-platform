@@ -53,7 +53,7 @@ interface TodoLabelProps extends Omit<
   'size' | 'weight' | 'strikethrough' | 'shade' | 'children'
 > {
   isCompleted: boolean;
-  children: string;
+  children: ReactNode;
 }
 
 interface TodoTitleLineProps {

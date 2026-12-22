@@ -1,0 +1,201 @@
+import '@src/shared/i18n/init';
+import { searchTodosResponseSchema, type Todo as TodoDto } from '@aido/api/contracts/todo/v1';
+import { ErrorCode } from '@aido/api/errors';
+import { fail, ok } from '@src/core/errors/result';
+import {
+  createAnalyticsStub,
+  createApiError,
+  createMemoryObservableSyncStorage,
+  createPendingResponse,
+  createTestDi,
+  getTrackedEvents,
+} from '@src/testing/core';
+import { renderScreen } from '@src/testing/render';
+import { setupFakeTimersPerTest } from '@src/testing/timers';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+
+import TodoSearchScreen from '../../../../../app/(app)/(tabs)/(search)/search';
+import { createTodoDto } from './todo.fixtures';
+import { countGetRequests, createTodoServer, TODAY, TODAY_NOON } from './todo.test-utils';
+
+const SEARCH_PATH = 'v1/todos/search';
+const SEARCH_DEBOUNCE_MS = 250;
+
+const GROCERY = createTodoDto({ id: 1, title: '장보기', startDate: TODAY });
+
+function createSearchDto(items: TodoDto[]) {
+  return searchTodosResponseSchema.parse({
+    items,
+    pagination: { nextCursor: null, hasNext: false, size: 20 },
+  });
+}
+
+async function renderSearch({
+  httpClient = createTodoServer({ get: { [SEARCH_PATH]: ok(createSearchDto([GROCERY])) } }),
+  syncStorage = createMemoryObservableSyncStorage(),
+} = {}) {
+  const analytics = createAnalyticsStub();
+  await renderScreen(<TodoSearchScreen />, {
+    di: createTestDi({ ports: { httpClient, analytics, syncStorage } }),
+    withLocalDate: true,
+    withOverlay: true,
+  });
+  // 내 정보를 받아야 이 계정의 최근 검색어를 읽고 쓴다
+  await waitFor(() => expect(countGetRequests(httpClient)['v1/auth/me']).toBe(1));
+
+  return { httpClient, analytics };
+}
+
+function typeQuery(query: string) {
+  return fireEvent.changeText(screen.getByRole('search'), query);
+}
+
+function submitQuery() {
+  return fireEvent(screen.getByRole('search'), 'submitEditing');
+}
+
+function waitForDebounce() {
+  return act(() => jest.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
+}
+
+describe('TodoSearchScreen', () => {
+  setupFakeTimersPerTest({ now: TODAY_NOON });
+
+  it('입력이 멈추고 250ms가 지나면 마지막 검색어로 한 번만 찾는다', async () => {
+    // Given
+    const { httpClient } = await renderSearch();
+    await typeQuery('장');
+    await act(() => jest.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS - 1));
+
+    // When
+    await typeQuery(' 장보 ');
+    await waitForDebounce();
+
+    // Then
+    expect(await screen.findByTestId('todo-search-result-1')).toBeOnTheScreen();
+    expect(countGetRequests(httpClient)[SEARCH_PATH]).toBe(1);
+    expect(httpClient.get).toHaveBeenCalledWith(
+      SEARCH_PATH,
+      expect.objectContaining({ params: { q: '장보', cursor: undefined } }),
+    );
+  });
+
+  it('새 검색어의 결과를 받는 동안 앞 결과를 그대로 보인다', async () => {
+    // Given
+    const pending = createPendingResponse(ok(createSearchDto([])));
+    const responses = [
+      () => Promise.resolve(ok(createSearchDto([GROCERY]))),
+      () => pending.response,
+    ];
+    const httpClient = createTodoServer({
+      get: {
+        [SEARCH_PATH]: () => responses.shift()?.() ?? Promise.resolve(ok(createSearchDto([]))),
+      },
+    });
+    await renderSearch({ httpClient });
+    await typeQuery('장');
+    await waitForDebounce();
+    await screen.findByTestId('todo-search-result-1');
+
+    // When
+    await typeQuery('운동');
+    await waitForDebounce();
+
+    // Then
+    expect(countGetRequests(httpClient)[SEARCH_PATH]).toBe(2);
+    expect(screen.getByTestId('todo-search-result-1')).toBeOnTheScreen();
+
+    // When
+    await act(async () => pending.settle());
+
+    // Then
+    expect(await screen.findByText('‘운동’ 검색 결과가 없어요')).toBeOnTheScreen();
+  });
+
+  it('검색을 누른 말만 최근 검색어로 남고, 누르면 바로 다시 찾고 지울 수 있다', async () => {
+    // Given
+    const { httpClient } = await renderSearch();
+    await typeQuery('장');
+    await waitForDebounce();
+    await typeQuery('장보기');
+    await submitQuery();
+    await screen.findByTestId('todo-search-result-1');
+
+    // When
+    await typeQuery('');
+
+    // Then
+    expect(screen.getByRole('button', { name: '장보기' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '장' })).toBeNull();
+
+    // When
+    await fireEvent.press(screen.getByRole('button', { name: '장보기' }));
+
+    // Then
+    expect(await screen.findByTestId('todo-search-result-1')).toBeOnTheScreen();
+    expect(screen.getByRole('search').props.value).toBe('장보기');
+    expect(countGetRequests(httpClient)[SEARCH_PATH]).toBe(2);
+
+    // When
+    await typeQuery('');
+    await fireEvent.press(screen.getByRole('button', { name: '최근 검색어 ‘장보기’ 삭제' }));
+
+    // Then
+    expect(screen.getByText('할 일을 제목으로 찾아보세요')).toBeOnTheScreen();
+  });
+
+  it('결과를 누르면 상세를 열고 검색어 없이 결과 수만 남긴다', async () => {
+    // Given
+    const { analytics } = await renderSearch();
+    await typeQuery('장보기');
+    await waitForDebounce();
+
+    // When
+    await fireEvent.press(await screen.findByTestId('todo-search-result-1'));
+
+    // Then
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/todo/[todoId]',
+      params: { todoId: 1 },
+    });
+    expect(getTrackedEvents(analytics, 'todo_search_result_tapped')).toEqual([{ result_count: 1 }]);
+  });
+
+  it('결과의 체크를 누르면 바로 완료로 보이고, 실패하면 되돌린다', async () => {
+    // Given
+    const { httpClient } = await renderSearch();
+    const pending = createPendingResponse(fail(createApiError(ErrorCode.TODO_0801)));
+    httpClient.patch.mockReturnValue(pending.response);
+    await typeQuery('장보기');
+    await waitForDebounce();
+    const checkbox = await screen.findByTestId('todo-checkbox-1');
+
+    // When
+    await fireEvent.press(checkbox);
+
+    // Then
+    await waitFor(() => expect(screen.getByTestId('todo-checkbox-1')).toBeChecked());
+
+    // When
+    await act(async () => pending.settle());
+
+    // Then
+    await waitFor(() => expect(screen.getByTestId('todo-checkbox-1')).not.toBeChecked());
+  });
+
+  it('찾지 못하면 다시 시도할 수 있는 오류 화면을 보인다', async () => {
+    // Given
+    const httpClient = createTodoServer({
+      get: { [SEARCH_PATH]: fail(createApiError(ErrorCode.SYS_0001)) },
+    });
+    await renderSearch({ httpClient });
+
+    // When
+    await typeQuery('장보기');
+    await waitForDebounce();
+
+    // Then
+    expect(await screen.findByText('검색 결과를 불러오지 못했어요')).toBeOnTheScreen();
+  });
+});

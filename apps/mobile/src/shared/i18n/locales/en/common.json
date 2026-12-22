@@ -132,7 +132,8 @@
   "tabs": {
     "todo": "To-dos",
     "memo": "Memos",
-    "mypage": "Me"
+    "mypage": "Me",
+    "search": "Search"
   },
   "infraErrors": {
     "network": "Please check your internet connection",

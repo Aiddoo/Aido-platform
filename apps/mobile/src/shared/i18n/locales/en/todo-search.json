@@ -1,0 +1,18 @@
+{
+  "title": "Search",
+  "placeholder": "Search to-do titles",
+  "guide": {
+    "title": "Find a to-do by its title",
+    "description": "Past and completed to-dos show up too"
+  },
+  "recent": {
+    "title": "Recent searches",
+    "remove": "Delete recent search “{{term}}”",
+    "removeAll": "Delete all"
+  },
+  "empty": {
+    "title": "No results for “{{term}}”",
+    "description": "Try another word from the title"
+  },
+  "loadError": "Couldn't load search results"
+}

@@ -8,7 +8,7 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import ThemeSettingsScreen from '../../../../app/(app)/(tabs)/(me,memos,todos)/settings/theme';
+import ThemeSettingsScreen from '../../../../app/(app)/(tabs)/(me,memos,search,todos)/settings/theme';
 
 const renderThemeSettings = async ({
   storage = createMemoryObservableSyncStorage(),

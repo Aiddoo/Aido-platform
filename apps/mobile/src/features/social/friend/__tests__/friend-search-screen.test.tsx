@@ -17,7 +17,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import SearchFriendScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/friends/search';
+import SearchFriendScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/friends/search';
 import {
   createSearchUsersDto,
   createSendFriendRequestDto,

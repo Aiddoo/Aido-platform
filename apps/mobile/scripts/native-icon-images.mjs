@@ -10,6 +10,8 @@ const TAB_ICONS = {
   'memo-selected': 'ic_tab_memo_selected',
   mypage: 'ic_tab_mypage',
   'mypage-selected': 'ic_tab_mypage_selected',
+  search: 'ic_search',
+  'search-selected': 'ic_tab_search_selected',
 };
 
 const TOOLBAR_ICONS = {

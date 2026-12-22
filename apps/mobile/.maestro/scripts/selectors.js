@@ -74,7 +74,7 @@ output.ids = {
     editorInput: 'memo-editor-input',
     item: (memoId) => 'memo-item-' + memoId,
   },
-  // app/(app)/onboarding/notifications.tsx, app/(app)/(tabs)/(me,memos,todos)/notifications/index.tsx,
+  // app/(app)/onboarding/notifications.tsx, app/(app)/(tabs)/(me,memos,search,todos)/notifications/index.tsx,
   // src/features/notification/components/notification-list.tsx(행, 알림 type마다),
   // src/features/notification/components/push-permission-settings.tsx(기기 권한 줄의 값·버튼)
   notification: {
@@ -83,7 +83,7 @@ output.ids = {
     item: (type) => 'notification-item-' + type,
     permissionStatus: 'push-permission-status',
   },
-  // app/(app)/(tabs)/(me,memos,todos)/friends/add.tsx
+  // app/(app)/(tabs)/(me,memos,search,todos)/friends/add.tsx
   friend: {
     tagInput: 'friend-tag-input',
     tagSubmit: 'friend-tag-submit',
@@ -102,7 +102,7 @@ output.ids = {
     paywall: 'subscription-paywall',
   },
   // src/features/insights/report/components/report-list.tsx, activity-report.tsx, sample-activity-report.tsx,
-  // app/(app)/(tabs)/(me,memos,todos)/reports/sample.tsx
+  // app/(app)/(tabs)/(me,memos,search,todos)/reports/sample.tsx
   report: {
     thisWeekRecord: 'report-this-week-record',
     summary: 'report-summary',
@@ -111,7 +111,7 @@ output.ids = {
     sampleNotice: 'report-sample-notice',
     sampleSubscribe: 'report-sample-subscribe',
   },
-  // app/(app)/(tabs)/(me,memos,todos)/todo-import/index.tsx(단계 틀·다음·가져오기),
+  // app/(app)/(tabs)/(me,memos,search,todos)/todo-import/index.tsx(단계 틀·다음·가져오기),
   // src/features/planning/todo-import/components/todo-import-undo-button.tsx
   todoImport: {
     permissionStep: 'todo-import-step-permission',
@@ -168,7 +168,7 @@ output.labels = {
     addButton: 'Add|추가',
     titleField: 'Title|제목',
   },
-  // app/(app)/(tabs)/(me,memos,todos)/todo-import/index.tsx·[importId].tsx, src/shared/i18n/locales/*/todo-import.json.
+  // app/(app)/(tabs)/(me,memos,search,todos)/todo-import/index.tsx·[importId].tsx, src/shared/i18n/locales/*/todo-import.json.
   // 단계·다음·가져오기·되돌리기 버튼은 ids.todoImport로 찾고, 여기는 상태마다 다른 글자와 확인 창(testID 없음)의 글자다
   todoImport: {
     completedTitle: '할 일 \\d+개를 가져왔어요|Imported \\d+ to-dos?',

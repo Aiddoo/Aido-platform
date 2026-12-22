@@ -13,7 +13,7 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 
-import AppIconScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/settings/app-icon';
+import AppIconScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/settings/app-icon';
 
 const ICON_NAMES = [
   '기본',

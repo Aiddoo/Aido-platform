@@ -13,7 +13,7 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import ReminderSettingsScreen from '../../../../app/(app)/(tabs)/(me,memos,todos)/settings/notifications/reminder';
+import ReminderSettingsScreen from '../../../../app/(app)/(tabs)/(me,memos,search,todos)/settings/notifications/reminder';
 
 const PREFERENCE_PATH = 'v1/auth/preference';
 const MORNING_LABEL = '오전 리마인드';

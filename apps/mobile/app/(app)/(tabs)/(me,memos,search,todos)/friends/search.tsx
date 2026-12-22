@@ -1,8 +1,8 @@
 import { FriendSearchList } from '@src/features/social/friend/components/friend-search-list';
 import { useFriendLimitInvite } from '@src/features/social/invite/hooks/use-friend-limit-invite';
+import { CAN_USE_HEADER_SEARCH_BAR } from '@src/shared/constants/search-bar';
 import { useOnOpenTransitionEnd } from '@src/shared/hooks/use-on-open-transition-end';
 import { useTranslation } from '@src/shared/i18n';
-import { IS_IOS_APP_ON_MAC, IS_IPAD } from '@src/shared/infra/device/device-info';
 import { Box, Input, QueryErrorBoundary, Spacing } from '@src/shared/ui';
 import { debounce } from 'es-toolkit';
 import { Stack } from 'expo-router';
@@ -12,8 +12,7 @@ import { match } from 'ts-pattern';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-// iPad(iPadOS 26.6에서 확인)·Mac은 UISearchController가 뜰 때 UIKit이 막힌 화면 단위 포커스 API를 불러 앱이 죽는다(Apple 포럼 841090). 네이티브 빌드 없이 피하려 JS 입력칸을 쓴다
-const SEARCH_INPUT_KIND = IS_IPAD || IS_IOS_APP_ON_MAC ? 'field' : 'header-bar';
+const SEARCH_INPUT_KIND = CAN_USE_HEADER_SEARCH_BAR ? 'header-bar' : 'field';
 
 export default function SearchFriendScreen() {
   const { t } = useTranslation('friend');

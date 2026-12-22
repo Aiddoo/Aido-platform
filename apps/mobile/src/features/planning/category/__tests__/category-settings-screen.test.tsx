@@ -16,7 +16,7 @@ import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import TodoCategorySettingsScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/settings/category-settings';
+import TodoCategorySettingsScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/settings/category-settings';
 import {
   createTodoCategoryDeletionPreviewDto,
   createTodoCategoryListDto,

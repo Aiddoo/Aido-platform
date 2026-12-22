@@ -1,0 +1,18 @@
+{
+  "title": "검색",
+  "placeholder": "할 일 제목으로 검색",
+  "guide": {
+    "title": "할 일을 제목으로 찾아보세요",
+    "description": "지난 할 일과 완료한 할 일도 찾을 수 있어요"
+  },
+  "recent": {
+    "title": "최근 검색어",
+    "remove": "최근 검색어 ‘{{term}}’ 삭제",
+    "removeAll": "모두 삭제"
+  },
+  "empty": {
+    "title": "‘{{term}}’ 검색 결과가 없어요",
+    "description": "제목에 들어간 다른 말로 찾아보세요"
+  },
+  "loadError": "검색 결과를 불러오지 못했어요"
+}

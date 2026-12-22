@@ -15,7 +15,7 @@ import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import WhatsNewReleasesScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/whats-new/releases';
+import WhatsNewReleasesScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/whats-new/releases';
 import { RELEASE_1_15_0, RELEASE_1_17_0, RELEASE_1_18_0 } from '../constants/releases.constants';
 
 const ACCOUNT_ID = 'user-1';
