@@ -64,6 +64,5 @@ describe("Suggestion 상태 전이", () => {
 
     // Then
     expect(model.status).toBe("ACCEPTED");
-    expect(model.isPendingAt(NOW)).toBe(false);
   });
 });

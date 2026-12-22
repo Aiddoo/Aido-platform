@@ -139,7 +139,9 @@ export class FakeTodoCommentReader
         .list()
         .filter(
           (like) =>
-            like.isActive() && like.userId.equals(viewerId) && requested.has(like.commentId.value),
+            like.toPrimitives().isActive &&
+            like.userId.equals(viewerId) &&
+            requested.has(like.commentId.value),
         )
         .map((like) => like.commentId.value),
     );

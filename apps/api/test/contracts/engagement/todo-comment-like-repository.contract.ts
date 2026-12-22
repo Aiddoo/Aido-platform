@@ -86,7 +86,10 @@ export function describeTodoCommentLikeRepositoryContract(
             TodoCommentId.reconstitute(commentId),
             UserId.reconstitute(userId),
           );
-          return { isActive: like?.isActive(), hasBeenNotified: like?.hasBeenNotified() };
+          return {
+            isActive: like?.toPrimitives().isActive,
+            hasBeenNotified: like?.hasBeenNotified(),
+          };
         }),
       );
       expect(states).toEqual([

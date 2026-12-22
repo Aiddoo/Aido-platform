@@ -2,7 +2,7 @@
 
 가입·로그인·세션·인증 코드·로그인 수단·탈퇴·설정·동의 기능을 설계·리뷰할 때 읽는다. 쓰는 법은 [용어집](../glossary.md)이다.
 
-사용자가 누구이고 어떻게 로그인하는지, 그 사람의 설정과 동의를 소유한다. slice마다 Aggregate Root가 하나이고 slice 이름은 Aggregate 이름의 kebab 복수형이다. 형제 slice와 다른 Context는 각 slice의 `*.public.ts`로만 읽는다. 토큰·서명 키 운영 규칙은 [보안](../security.md)에 있다.
+사용자가 누구이고 어떻게 로그인하는지, 그 사람의 설정과 동의를 소유한다. slice마다 Aggregate Root가 하나이고 slice 이름은 Aggregate 이름의 kebab 복수형이다. 다른 Context는 각 slice의 `*.public.ts`로만 읽고, 형제 slice를 읽는 규칙은 [의존 규칙](../architecture/structure.md#의존-규칙과-강제)이다. 토큰·서명 키 운영 규칙은 [보안](../security.md)에 있다.
 
 | slice              | Aggregate        | 테이블                         | 소유                                                |
 | ------------------ | ---------------- | ------------------------------ | --------------------------------------------------- |
@@ -170,7 +170,7 @@
 | 리마인더 시각       | `ReminderTime`(VO), `CUSTOM_REMINDER_TIME`                                                    | 아침 0–11시, 저녁 12–23시. 바꾸려면 프리미엄 권한(`PREFERENCE_1701`), 범위 밖은 `PREFERENCE_1702`. 바꾸면 그날 예약을 바로 다시 넣는다                                                                                                              |
 | 연속 완료           | `Streak`(VO), `currentStreak`·`longestStreak`·`lastCompletedDate`                             | 사용자 시간대로 그날 할 일을 모두 끝낸 날이 이어진 수(스트릭). 현재·최장·마지막 완료 날짜                                                                                                                                                           |
 | 완료 반영           | `OnTodoToggledUseCase`, `UserStreakAccessPort`                                                | planning이 완료를 바꾼 뒤 부른다. `recordAllTodosCompleted`·`recordTodoReopened` 뒤 `save`가 읽은 연속 완료가 그대로일 때만 쓰고(아니면 `false`) 3번까지 다시 읽는다. 설정 행이 없는 옛 사용자는 세지 않는다. 실패해도 할 일 변경은 되돌리지 않는다 |
-| 3일 달성            | `reachedStreak3`, `StreakMilestoneNotifierPort`                                               | 연속 완료가 정확히 3이 된 반영에만 알림 작업을 넣는다                                                                                                                                                                                               |
+| 3일 달성            | `hasReachedStreakMilestone`, `StreakMilestoneNotifierPort`                                    | 연속 완료가 정확히 3이 된 반영에만 알림 작업을 넣는다                                                                                                                                                                                               |
 | 저녁 스트릭         | `computeEffectiveStreak`                                                                      | 저녁 리마인더가 아직 반영 전 완료까지 셈한 값. 2일 이상 이어지다 오늘 덜 끝냈으면 위기(`isAtRisk`)                                                                                                                                                  |
 | 약관 동의           | `UserConsent`(Entity), `TERMS_VERSION`                                                        | 가입 때 이용약관·개인정보 동의 시각과 약관 버전. 동의 행은 UserPreference를 거쳐서만 바뀐다                                                                                                                                                         |
 | 광고성 수신 동의    | `UpdateMarketingConsentUseCase`, `UpdateMarketingPushConsentUseCase`                          | 이메일·앱 푸시를 따로 받는다. 동의 시각이 있으면 동의, null이면 거부                                                                                                                                                                                |

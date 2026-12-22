@@ -13,8 +13,4 @@ export class UserTag extends ValueObject<string> {
     }
     return new UserTag(raw);
   }
-
-  static reconstitute(raw: string): UserTag {
-    return new UserTag(raw);
-  }
 }

@@ -2,7 +2,7 @@
 
 스토어 구독·보상 기간·프리미엄 판단·결제 안내를 설계·리뷰할 때 읽는다. 쓰는 법은 [용어집](../glossary.md)이다.
 
-billing은 slice 둘이다. `subscriptions`는 스토어 구독 체인과 공급자 웹훅·상태 대조·체험/갱신 안내를, `premium-grants`는 보상 기간과 프리미엄 판단·projection·보상 종료 안내를 소유한다. 두 slice가 쓰는 판단은 `billing/shared/domain`, 결제 안내 공통 포트와 묶음 발송은 `billing/shared/application`이다. 흐름과 운영 규칙은 [구독 결제 처리](../billing.md)에 있다.
+billing은 slice 둘이다. `subscriptions`는 스토어 구독 체인과 공급자 웹훅·상태 대조·체험/갱신 안내를, `premium-grants`는 보상 기간과 프리미엄 판단·projection·보상 종료 안내를 소유한다. 두 slice가 쓰는 판단은 `billing/shared/domain`, 결제 안내 공통 포트는 `billing/shared/application`, 묶음 발송(`SweepBillingNoticesUseCase`)은 `premium-grants`에 있다. 흐름과 운영 규칙은 [구독 결제 처리](../billing.md)에 있다.
 
 | 용어               | 코드                                                                                               | 뜻                                                                                                                                                   |
 | ------------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,7 +16,7 @@ billing은 slice 둘이다. `subscriptions`는 스토어 구독 체인과 공급
 | 웹훅 대기 유예     | `STORE_RENEWAL_GRACE_MS`                                                                           | 자동 갱신 체인이 만료 뒤에도 갱신·만료 웹훅을 기다리는 3시간. Access·Billing·SQL이 같은 값이다                                                       |
 | 엔타이틀먼트 끝    | `storeEntitlementEndsAt`, `isStoreEntitlementValid`                                                | 체인이 프리미엄을 주는 마지막 시각. ACTIVE는 만료+3시간, CANCELLED는 만료, 결제 유예가 더 늦으면 그 끝                                               |
 | 현재 체인          | `currentStoreChainOf`                                                                              | 유효한 체인 중 가장 늦게 시작한 것. `/me` 표시와 갱신 안내가 이 체인으로 요금제·갱신을 본다                                                          |
-| 요금제             | `planTypeOfProduct`, `planType()`, `renewingPlanType()`                                            | 상품 ID(Play는 `:` 앞)로 정한 연간·월간. 다음 결제는 예약한 상품(`nextProductId`)이 있으면 그 상품이다                                               |
+| 요금제             | `planTypeOfProduct`                                                                                | 상품 ID(Play는 `:` 앞)로 정한 연간·월간. 다음 결제는 예약한 상품(`nextProductId`)이 있으면 그 상품이다                                               |
 | 체험·체험 단계     | `isTrial()`, `classifySubscriptionLifecycle`, `periodTypeAfter`                                    | 체험은 새 출처가 아니라 기간 유형 `TRIAL`이다. 단계(시작·해지·전환·종료)는 이벤트 종류와 기간 유형으로 판단해 운영 알림에만 싣는다                   |
 | 체인 이전          | `transferTo`, `takeOverChains`, `TransferSubscriptionsUseCase`                                     | 체인 이벤트가 다른 사용자로 오면 그 행만, 이전 이벤트면 넘겨준 사용자의 행 전체를 받은 사용자에게 옮긴다                                             |
 | 체인 이어받기      | `ChangeSubscriptionChainUseCase`(`billing.subscription.chain.adopted`)                             | 행이 없는 체인의 갱신으로 행을 만든다(탈퇴로 지워진 계정의 구매를 새 계정이 복원)                                                                    |

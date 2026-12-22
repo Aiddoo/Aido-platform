@@ -59,10 +59,6 @@ export class FeatureGrant extends AggregateRoot<FeatureGrantId, FeatureGrantProp
     });
   }
 
-  get userId(): UserId {
-    return this.props.userId;
-  }
-
   toPrimitives(): FeatureGrantPrimitives {
     return {
       id: this.id.value,

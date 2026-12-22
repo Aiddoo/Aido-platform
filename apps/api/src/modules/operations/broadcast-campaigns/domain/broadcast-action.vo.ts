@@ -17,10 +17,6 @@ export class BroadcastAction extends ValueObject<BroadcastActionPrimitives> {
     return BroadcastAction.create(primitives);
   }
 
-  get type(): NotificationActionType {
-    return this.value.type;
-  }
-
   get url(): string | undefined {
     return this.value.url;
   }

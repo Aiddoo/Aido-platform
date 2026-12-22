@@ -93,16 +93,8 @@ export class AiGeneration<TOutput> extends AggregateRoot<null, AiGenerationProps
     return this.props.provider;
   }
 
-  get attempts(): number {
-    return this.props.attempts;
-  }
-
   get fallbackFrom(): AiProviderId | null {
     return this.props.fallbackFrom;
-  }
-
-  get latencyMs(): number {
-    return this.props.latencyMs;
   }
 
   get estimatedCostMicroUsd(): number | null {

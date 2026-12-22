@@ -28,7 +28,7 @@ export class InMemoryInviteRepository extends InviteRepositoryPort {
 
   async findActiveByInviterId(inviterId: UserId): Promise<Invite | null> {
     const found = [...this.#invites.values()].find(
-      (invite) => invite.isIssuedBy(inviterId) && invite.isActive(),
+      (invite) => invite.inviterId.equals(inviterId) && invite.isActive(),
     );
     return found == null ? null : copyOf(found);
   }

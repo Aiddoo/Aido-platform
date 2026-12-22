@@ -74,10 +74,6 @@ export class TodoCategory extends AggregateRoot<
     return this.props.name;
   }
 
-  get color(): CategoryColor {
-    return this.props.color;
-  }
-
   get sortOrder(): number {
     return this.props.sortOrder;
   }

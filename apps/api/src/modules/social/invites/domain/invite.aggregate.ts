@@ -58,10 +58,6 @@ export class Invite extends AggregateRoot<InviteId, InviteProps> {
     return this.props.code;
   }
 
-  get status(): InviteStatus {
-    return this.props.status;
-  }
-
   get createdAt(): Temporal.Instant {
     return this.props.createdAt;
   }
@@ -72,10 +68,6 @@ export class Invite extends AggregateRoot<InviteId, InviteProps> {
 
   isActive(): boolean {
     return this.props.status === "ACTIVE";
-  }
-
-  isIssuedBy(userId: UserId): boolean {
-    return this.props.inviterId.equals(userId);
   }
 
   /** 재발급은 기존 코드를 폐기한다. 폐기한 코드는 행을 남겨 다시 쓰지 않는다. */

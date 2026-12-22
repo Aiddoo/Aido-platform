@@ -48,14 +48,6 @@ export class UserConsent extends Entity<UserId, UserConsentProps> {
     return new UserConsent(UserId.reconstitute(userId), { ...props });
   }
 
-  get marketingAgreedAt(): Temporal.Instant | null {
-    return this.props.marketingAgreedAt;
-  }
-
-  get marketingPushAgreedAt(): Temporal.Instant | null {
-    return this.props.marketingPushAgreedAt;
-  }
-
   aiDataSharing(): AiDataSharingConsent {
     return AiDataSharingConsent.reconstitute({
       userId: this.id.value,

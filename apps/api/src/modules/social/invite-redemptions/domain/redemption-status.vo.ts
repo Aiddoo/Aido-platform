@@ -5,12 +5,7 @@ import {
 
 import { ValueObject } from "#api/shared/domain/model/value-object";
 
-import {
-  invalidRedemptionTransition,
-  unknownRedemptionStatus,
-} from "./invite-redemptions.errors.js";
-
-const REDEMPTION_STATUS_VALUES: readonly RedemptionStatusValue[] = Object.values(REDEMPTION_STATUS);
+import { invalidRedemptionTransition } from "./invite-redemptions.errors.js";
 
 // 사용 시작 전 상태에서만 거절되고, 보상 지급 뒤에는 되돌리지 않는다
 const ALLOWED_TRANSITIONS: Readonly<
@@ -23,14 +18,6 @@ const ALLOWED_TRANSITIONS: Readonly<
 };
 
 export class RedemptionStatus extends ValueObject<RedemptionStatusValue> {
-  static create(raw: string): RedemptionStatus {
-    const status = REDEMPTION_STATUS_VALUES.find((candidate) => candidate === raw);
-    if (status == null) {
-      throw unknownRedemptionStatus(raw);
-    }
-    return new RedemptionStatus(status);
-  }
-
   static reconstitute(value: RedemptionStatusValue): RedemptionStatus {
     return new RedemptionStatus(value);
   }

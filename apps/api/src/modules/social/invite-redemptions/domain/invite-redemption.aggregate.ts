@@ -1,8 +1,4 @@
-import {
-  REDEMPTION_REJECTION_REASON,
-  REDEMPTION_STATUS,
-  type RedemptionRejectionReason,
-} from "@aido/api/vocabulary";
+import { REDEMPTION_STATUS, type RedemptionRejectionReason } from "@aido/api/vocabulary";
 import type { RedemptionStatus as RedemptionStatusValue } from "@aido/api/vocabulary";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -116,10 +112,6 @@ export class InviteRedemption extends AggregateRoot<InviteRedemptionId, InviteRe
     });
   }
 
-  get inviteId(): InviteId | null {
-    return this.props.inviteId;
-  }
-
   get inviterId(): UserId | null {
     return this.props.inviterId;
   }
@@ -150,10 +142,6 @@ export class InviteRedemption extends AggregateRoot<InviteRedemptionId, InviteRe
 
   get qualifiedAt(): Temporal.Instant | null {
     return this.props.qualifiedAt;
-  }
-
-  get rewardedAt(): Temporal.Instant | null {
-    return this.props.rewardedAt;
   }
 
   get expiresAt(): Temporal.Instant {
@@ -244,15 +232,6 @@ export class InviteRedemption extends AggregateRoot<InviteRedemptionId, InviteRe
       return false;
     }
     this.props.qualifyReminderSentAt = now;
-    return true;
-  }
-
-  expire(now: Temporal.Instant): boolean {
-    if (!this.#transitionTo(REDEMPTION_STATUS.REJECTED)) {
-      return false;
-    }
-    this.props.rejectionReason = REDEMPTION_REJECTION_REASON.EXPIRED;
-    this.props.rejectedAt = now;
     return true;
   }
 

@@ -66,10 +66,6 @@ export class RetentionAssignment extends AggregateRoot<
 
   #changes: RetentionAssignmentChange[] = [];
 
-  get userId(): UserId {
-    return this.props.userId;
-  }
-
   get startedAt(): Temporal.Instant | null {
     return this.props.startedAt;
   }

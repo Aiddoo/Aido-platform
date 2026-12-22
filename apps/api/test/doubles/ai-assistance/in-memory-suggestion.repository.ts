@@ -67,7 +67,14 @@ export class InMemorySuggestionRepository extends SuggestionRepositoryPort {
   // Drizzle 저장소와 같은 순서(만든 시각·id 내림차순)로 나열한다
   async listPendingByUserId(userId: UserId, now: Temporal.Instant): Promise<Suggestion[]> {
     return [...this.#suggestions.values()]
-      .filter((suggestion) => suggestion.userId.equals(userId) && suggestion.isPendingAt(now))
+      .filter((suggestion) => {
+        const { status, expiresAt } = suggestion.toPrimitives();
+        return (
+          suggestion.userId.equals(userId) &&
+          status === "PENDING" &&
+          Temporal.Instant.compare(expiresAt, now) >= 0
+        );
+      })
       .sort((left, right) => {
         const leftCreatedAt = left.toPrimitives().createdAt;
         const rightCreatedAt = right.toPrimitives().createdAt;

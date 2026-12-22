@@ -88,10 +88,6 @@ export class RewardGrant extends Entity<RewardGrantId, RewardGrantProps> {
     return this.props.recipientId;
   }
 
-  get sourceType(): RewardSourceType {
-    return this.props.sourceType;
-  }
-
   get sourceId(): string {
     return this.props.sourceId;
   }

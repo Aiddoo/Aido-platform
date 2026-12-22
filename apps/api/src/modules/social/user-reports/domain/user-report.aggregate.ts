@@ -137,10 +137,6 @@ export class UserReport extends AggregateRoot<UserReportId, UserReportProps> {
     return this.props.resolvedAt;
   }
 
-  get resolvedById(): UserId | null {
-    return this.props.resolvedById;
-  }
-
   get resolutionNote(): UserReportResolutionNote | null {
     return this.props.resolutionNote;
   }

@@ -178,35 +178,14 @@ describe("InviteRedemption — 초대 수락", () => {
       });
     });
 
-    it("JOINED에서 만료하면 EXPIRED 사유로 거절한다", () => {
-      // Given
-      const redemption = createRedemption();
-      const at = Temporal.Instant.from("2028-03-05T03:00:00Z");
-
-      // When
-      const expired = redemption.expire(at);
-
-      // Then
-      expect(expired).toBe(true);
-      expect(redemption.toPrimitives()).toMatchObject({
-        status: "REJECTED",
-        rejectionReason: "EXPIRED",
-        rejectedAt: at,
-      });
-    });
-
     it.each([
       {
         status: "JOINED" as const,
         act: (redemption: InviteRedemption, at: Temporal.Instant) => redemption.markRewarded(at),
       },
       {
-        status: "QUALIFIED" as const,
-        act: (redemption: InviteRedemption, at: Temporal.Instant) => redemption.expire(at),
-      },
-      {
         status: "REWARDED" as const,
-        act: (redemption: InviteRedemption, at: Temporal.Instant) => redemption.expire(at),
+        act: (redemption: InviteRedemption, at: Temporal.Instant) => redemption.qualify(at),
       },
       {
         status: "REJECTED" as const,
