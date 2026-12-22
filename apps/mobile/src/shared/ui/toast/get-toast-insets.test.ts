@@ -26,6 +26,23 @@ describe('getToastInsets', () => {
     },
   );
 
+  it.each([
+    // 좌우를 비운 폭이 200이면(356 - 88 - 68) 두 버튼 사이, 199면 헤더 아래
+    { width: 356, expected: { left: 88, right: 68 } },
+    { width: 355, expected: { top: 68, left: 12, right: 12 } },
+    { width: 320, expected: { top: 68, left: 12, right: 12 } },
+  ])('폭 $width 휴대폰에서 버튼 사이가 좁으면 헤더 아래로 내린다', ({ width, expected }) => {
+    // When
+    const insets = getToastInsets({
+      window: createWindow({ width, height: 568 }),
+      safeArea: { ...NO_INSETS, top: 20 },
+      hasTopTabBar: false,
+    });
+
+    // Then
+    expect(insets).toEqual(expected);
+  });
+
   it('iPad는 위쪽 탭 막대 아래, 창 가운데 최대 폭 400에 띄운다', () => {
     // When
     const insets = getToastInsets({

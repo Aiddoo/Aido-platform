@@ -4,14 +4,12 @@ import { t } from '@src/shared/i18n';
 import { type ReactNode, use } from 'react';
 
 import { AppToast, type AppToastAction, type AppToastVariant } from './app-toast';
-import { getToastDuration, type ToastDuration } from './get-toast-duration';
+import { getToastDurationMs } from './get-toast-duration';
 import { ToastLayersContext } from './toast-layer';
 
 interface ToastOptions {
   description?: string;
   variant?: AppToastVariant;
-  /** 글·버튼으로 정한 시간 대신 쓴다 */
-  duration?: ToastDuration;
   action?: AppToastAction;
   icon?: ReactNode;
 }
@@ -61,12 +59,11 @@ export function useAppToast(): AppToastActions {
           toastProps={toastProps}
         />
       ),
-      options?.duration ??
-        getToastDuration({
-          hasDescription: options?.description != null && options.description.length > 0,
-          hasAction: options?.action != null,
-          isScreenReaderEnabled,
-        }),
+      getToastDurationMs({
+        hasDescription: options?.description != null && options.description.length > 0,
+        hasAction: options?.action != null,
+        isScreenReaderEnabled,
+      }),
     );
   };
 

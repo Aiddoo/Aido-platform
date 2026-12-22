@@ -37,7 +37,7 @@ const ICON_SIZE = 18;
 const ACTION_MIN_HEIGHT = 32;
 const ACTION_HIT_SLOP = getTouchTargetInset(ACTION_MIN_HEIGHT);
 
-/** 스크린리더에서는 밀어서 닫을 수 없어 글에 닫기 동작을 둔다. 버튼 있는 토스트는 저절로 닫히지 않는다 */
+/** 스크린리더에서는 밀어서 닫을 수 없어 글에 닫기 동작을 둔다 */
 const DISMISS_ACTION = 'dismiss';
 
 const MOVED_TOAST_ANIMATION = {

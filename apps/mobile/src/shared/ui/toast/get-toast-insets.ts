@@ -13,6 +13,12 @@ const TOP_TAB_BAR_HEIGHT = 56;
 const HEADER_LEADING_WIDTH = 16 + 64 + 8;
 const HEADER_TRAILING_WIDTH = 16 + 44 + 8;
 
+/** 이보다 좁으면 설명이 여러 줄로 늘어난다. 320pt 휴대폰이 여기에 걸린다 */
+const TOAST_MIN_WIDTH = 200;
+
+/** 휴대폰 헤더 버튼 44에 간격 4를 더한 높이 */
+const HEADER_HEIGHT = 44 + 4;
+
 /** 접은 iPhone Duo의 오른쪽 세로 막대 */
 const SIDE_RAIL_WIDTH = 64;
 
@@ -56,5 +62,14 @@ export function getToastInsets({ window, safeArea, hasTopTabBar }: ToastInsetsIn
     return { top: EDGE_GAP, left, right: Math.max(safeArea.right, SIDE_RAIL_WIDTH) + EDGE_GAP };
   }
 
-  return { left, right: safeArea.right + HEADER_TRAILING_WIDTH };
+  const right = safeArea.right + HEADER_TRAILING_WIDTH;
+  if (window.width - left - right < TOAST_MIN_WIDTH) {
+    return {
+      top: safeArea.top + HEADER_HEIGHT,
+      left: safeArea.left + EDGE_GAP,
+      right: safeArea.right + EDGE_GAP,
+    };
+  }
+
+  return { left, right };
 }
