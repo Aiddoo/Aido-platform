@@ -81,6 +81,8 @@ export const todo = pgTable(
     })
       .onUpdate("cascade")
       .onDelete("cascade"),
+    // 카테고리를 지울 때 Restrict FK 검사가 categoryId만으로 찾는다
+    index("Todo_categoryId_idx").using("btree", table.categoryId.asc().nullsLast()),
     index("Todo_completed_scheduledTime_idx").using(
       "btree",
       table.completed.asc().nullsLast(),
