@@ -3,6 +3,7 @@ import {
   type DailyCompletionsRangeResponse,
 } from '@aido/api/contracts/daily-completion/v1';
 import {
+  type CreateTodoBatchInput,
   type CreateTodoInput,
   type FriendTodoListResponse,
   type SearchTodosResponse,
@@ -29,6 +30,7 @@ import type { TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
 import { type Todo, type TodoFieldChanges, TodoPolicy } from '../domains/todo.model';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
+import type { TodoBatch } from '../schemas/todo-request.schema';
 import type { TodoDetailsEnvelope } from '../schemas/todo-response.schema';
 import type { TodoSeriesEditOptions } from '../schemas/todo-series-request.schema';
 import { toSubTodo } from './sub-todo.mapper';
@@ -173,6 +175,14 @@ export function toCreateTodoRequest(
     visibility: values.visibility,
     ...(subTodoTitles.length > 0 && { items: subTodoTitles.map((title) => ({ title })) }),
     ...(values.repeat != null && { repeat: toRepeatDto(values.repeat) }),
+  };
+}
+
+/** 한 줄은 할 일 하나를 만드는 요청과 같다 */
+export function toCreateTodoBatchRequest({ requestId, todos }: TodoBatch): CreateTodoBatchInput {
+  return {
+    requestId,
+    todos: todos.map(({ values, subTodoTitles }) => toCreateTodoRequest(values, subTodoTitles)),
   };
 }
 

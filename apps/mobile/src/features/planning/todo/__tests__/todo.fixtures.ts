@@ -72,8 +72,14 @@ export function createTodoApiError({
   code = ErrorCode.TODO_0801,
   message = '할일을 찾을 수 없어요',
   status,
-}: Partial<{ code: ErrorCodeType; message: string; status: number }> = {}) {
-  return createApiError(code, { message, status });
+  details,
+}: Partial<{
+  code: ErrorCodeType;
+  message: string;
+  status: number;
+  details: Record<string, unknown>;
+}> = {}) {
+  return createApiError(code, { message, status, details });
 }
 
 export const createTodoDetails = defineFixture(todoDetailsSchema, {

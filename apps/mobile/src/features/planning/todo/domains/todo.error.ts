@@ -1,4 +1,4 @@
-import { ErrorCode, HttpStatus } from '@aido/api/errors';
+import { ErrorCode, HttpStatus, todoBatchLineRejectedErrorDetailsSchema } from '@aido/api/errors';
 import { ApiError, isApiError } from '@src/shared/errors';
 
 import { isTodoSeriesFailure } from './todo-series.error';
@@ -29,4 +29,29 @@ export function isRecurringCategoryTodoLimitError(error: unknown) {
 /** 반복 할 일 만들기의 거절 중 기능이 직접 안내하는 것. 반복 묶음 오류와 반복 할 일의 카테고리 한도다 */
 export function isRecurringTodoRejection(error: unknown) {
   return isTodoSeriesFailure(error) || isRecurringCategoryTodoLimitError(error);
+}
+
+interface TodoBatchRejection {
+  /** 만들 수 없는 할 일의 순서(1부터) */
+  position: number;
+  isCategoryFull: boolean;
+}
+
+/** 여러 개를 한 번에 만들다 막힌 할 일. 서버는 하나도 만들지 않았다 */
+export function findTodoBatchRejection(error: unknown): TodoBatchRejection | null {
+  if (!isApiError(error) || !error.hasCode(ErrorCode.TODO_0848)) {
+    return null;
+  }
+  const details = todoBatchLineRejectedErrorDetailsSchema.safeParse(error.details).data;
+  if (details == null) {
+    return null;
+  }
+  return {
+    position: details.index + 1,
+    isCategoryFull: details.code === ErrorCode.TODO_0811 || details.code === ErrorCode.TODO_0813,
+  };
+}
+
+export function isTodoBatchRejection(error: unknown): boolean {
+  return findTodoBatchRejection(error) != null;
 }

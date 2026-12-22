@@ -18,6 +18,7 @@ export {
   todoImportReferenceErrorDetailsSchema,
   todoImportTargetsRejectedErrorDetailsSchema,
 } from "../contracts/todo-import/v1/todo-import.error-details.js";
+export { todoBatchLineRejectedErrorDetailsSchema } from "../contracts/todo/v1/todo-batch.error-details.js";
 export {
   todoSeriesLimitErrorDetailsSchema,
   todoSeriesRuleErrorDetailsSchema,

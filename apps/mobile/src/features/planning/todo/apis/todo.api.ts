@@ -25,6 +25,7 @@ import type { TodoSummary } from '../domains/todo-summary.model';
 import type { Todo, TodoFieldChanges } from '../domains/todo.model';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
 import type {
+  TodoBatch,
   TodoCategoryMove,
   TodoCompletionChange,
   TodoReorder,
@@ -32,6 +33,7 @@ import type {
 } from '../schemas/todo-request.schema';
 import {
   createRepeatingTodoEnvelopeSchema,
+  createTodoBatchEnvelopeSchema,
   createTodoEnvelopeSchema,
   reorderTodoEnvelopeSchema,
   searchTodosEnvelopeSchema,
@@ -46,6 +48,7 @@ import {
   toTodoSeries,
 } from './todo-series.mapper';
 import {
+  toCreateTodoBatchRequest,
   toCreateTodoRequest,
   toDailyCompletionsResult,
   toFriendTodoListResult,
@@ -180,6 +183,15 @@ export class TodoApi {
       '[TodoApi] Invalid createTodo response',
     );
   };
+
+  /** 보낸 순서대로 돌려준다. 반복 할 일은 첫 회차다 */
+  createTodoBatch = async (batch: TodoBatch): Promise<Result<Todo[], ApiError>> =>
+    parseApiResponse(
+      await this.#httpClient.post('v1/todos/batch', toCreateTodoBatchRequest(batch)),
+      createTodoBatchEnvelopeSchema,
+      ({ todos }) => todos.map(toTodo),
+      '[TodoApi] Invalid createTodoBatch response',
+    );
 
   updateTodo = async (
     todoId: number,
