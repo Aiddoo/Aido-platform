@@ -1,7 +1,7 @@
 import { requireRecord } from "#api/platform/database/database-error.util";
 import { toIsoString } from "#api/shared/domain/time/instant";
 
-import { toRepeatRule } from "../../../todo-series/infrastructure/persistence/repeat-rule-row.mapper.js";
+import { restoreRepeatRule } from "../../../todo-series/domain/repeat-rule-restoration.domain-service.js";
 import type {
   FriendTodoReadModel,
   TodoReadModel,
@@ -49,7 +49,7 @@ export function toTodoReadModel(row: TodoWithSeries): TodoReadModel {
     ...toFriendTodoReadModel(row),
     priority: row.priority,
     reminderMinutes: row.reminderMinutes,
-    repeat: row.series == null ? null : toRepeatRule(row.series).toSpec(),
+    repeat: row.series == null ? null : restoreRepeatRule(row.series).toSpec(),
     occurrenceDate: row.occurrenceDate?.toString() ?? null,
   };
 }

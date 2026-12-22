@@ -1,6 +1,6 @@
 import { createPlanningTodoRecordFixture } from "#test/fixtures/planning/todo-response.fixture";
 
-import type { RepeatRuleRow } from "../../../todo-series/infrastructure/persistence/repeat-rule-row.mapper.js";
+import type { StoredRepeatRule } from "../../../todo-series/domain/repeat-rule-restoration.domain-service.js";
 import { toFriendTodoReadModel, toTodoReadModel } from "./todo-read-model.mapper.js";
 
 const WEEKLY_RULE = {
@@ -10,7 +10,7 @@ const WEEKLY_RULE = {
   repeatMonthDay: null,
   repeatUntil: null,
   repeatCount: null,
-} satisfies RepeatRuleRow;
+} satisfies StoredRepeatRule;
 
 describe("할 일 Read Model 행 매퍼", () => {
   it("시각은 ms 3자리 UTC 문자열, 날짜 칸은 YYYY-MM-DD로 준다", () => {
