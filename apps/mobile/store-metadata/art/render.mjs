@@ -572,7 +572,7 @@ async function render({ out, captureRoot, preview, only, locales }) {
           .join(' + ');
         title = `${job.slotId} · ${job.slot.title}`;
         const copy = slotCopy(job.slot, job.target.store, job.locale);
-        caption = `${copy.tagline} / ${copy.headline.replaceAll(/[[\]]/gu, '').replace('\n', ' ')}`;
+        caption = `${copy.tagline} / ${copy.headline.replaceAll(/[[\]]/gu, '').replaceAll('\n', ' ')}`;
       } else {
         const [width, height] = job.scene.design;
         expected = { width: width * job.scene.scale, height: height * job.scene.scale };
@@ -598,7 +598,7 @@ async function render({ out, captureRoot, preview, only, locales }) {
         caption =
           job.locale == null
             ? '글자 없음(공용)'
-            : `${copy.tagline} / ${copy.headline.replaceAll(/[[\]]/gu, '').replace('\n', ' ')}`;
+            : `${copy.tagline} / ${copy.headline.replaceAll(/[[\]]/gu, '').replaceAll('\n', ' ')}`;
         source = '캡처 불필요';
       }
       const { report } = result;
@@ -713,7 +713,7 @@ function writeTodos({ out, captureRoot, locales }) {
       return `\`${relative(captureRoot, path)}\`${existsSync(path) ? '' : ' (없음)'}${capture.manual ? ' (직접 찍기)' : ''}`;
     });
     lines.push(
-      `- [ ] ${job.output.split('/').pop()} — ${slotCopy(job.slot, job.target.store, job.locale).headline.replaceAll(/[[\]]/gu, '').replace('\n', ' ')} ← ${needed.join(' + ')}`,
+      `- [ ] ${job.output.split('/').pop()} — ${slotCopy(job.slot, job.target.store, job.locale).headline.replaceAll(/[[\]]/gu, '').replaceAll('\n', ' ')} ← ${needed.join(' + ')}`,
     );
     folders.set(folder, lines);
   }
