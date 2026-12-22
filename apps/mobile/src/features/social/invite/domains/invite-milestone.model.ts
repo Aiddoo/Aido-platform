@@ -11,7 +11,7 @@ export const inviteMilestoneSchema = z.object({
 export type InviteMilestone = z.infer<typeof inviteMilestoneSchema>;
 
 export const InviteMilestonePolicy = {
-  // 반복하지 않는 단계(3·5·10명 등)만 발자국 판에 생선 칸으로 미리 보여 준다
+  // 3·5·10명처럼 한 번만 주는 단계
   isOneTime(milestone: InviteMilestone): boolean {
     return milestone.repeatEvery == null;
   },

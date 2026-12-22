@@ -1,12 +1,17 @@
 import { INVITER_REWARD_MILESTONES } from '@aido/api/vocabulary';
 import { chunk, clamp, range } from 'es-toolkit';
 
-import { type Invite, InvitePolicy, type PawPrintState } from '../domains/invite.model';
+import type { Invite } from '../domains/invite.model';
+import {
+  getPawPrintBoardIndex,
+  getPawPrintCellState,
+  type PawPrintCellState,
+} from './invite-paw-print-board.view-model';
 
 export interface PawPrintCell {
   /** 첫 판부터 0으로 센 발자국 순서 */
   index: number;
-  state: PawPrintState;
+  state: PawPrintCellState;
   /** 처음 보는 발자국이라 찍히는 애니메이션을 한 번 보여 줄지 */
   isNew: boolean;
   /** 다음 초대가 채울 칸. 빈 판에서 어디부터 찍히는지 보여 준다 */
@@ -135,11 +140,10 @@ export function createPawPrintBoard(
     waitingCount: invite.waitingCount,
   };
   const isPawPrinted = (index: number) => index < counts.pawPrintedCount;
-  const boardIndex = InvitePolicy.getPawPrintBoardIndex(
-    invite,
+  const boardIndex = getPawPrintBoardIndex(invite, {
     celebratedCount,
-    PAW_PRINT_BOARD_SIZE,
-  );
+    boardSize: PAW_PRINT_BOARD_SIZE,
+  });
   const firstIndex = boardIndex * PAW_PRINT_BOARD_SIZE;
   const rowIndexes = chunk(range(firstIndex, firstIndex + PAW_PRINT_BOARD_SIZE), columns);
 
@@ -156,7 +160,7 @@ export function createPawPrintBoard(
       return {
         cells: orderedIndexes.map((index, position) => ({
           index,
-          state: InvitePolicy.getPawPrintState(invite, index, INVITER_REWARD_MILESTONES),
+          state: getPawPrintCellState(invite, { index, milestones: INVITER_REWARD_MILESTONES }),
           isNew: isPawPrinted(index) && index >= celebratedCount,
           isNext: index === counts.pawPrintedCount + counts.waitingCount,
           connectorBefore:
