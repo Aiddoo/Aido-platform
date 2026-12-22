@@ -1,7 +1,7 @@
 import { INVITEE_REWARDS } from '@aido/api/vocabulary';
-import Check from '@expo/material-symbols/check.xml';
-import Edit from '@expo/material-symbols/edit.xml';
-import Search from '@expo/material-symbols/search.xml';
+import CheckIcon from '@assets/toolbar-icons/check.png';
+import EditIcon from '@assets/toolbar-icons/edit.png';
+import SearchIcon from '@assets/toolbar-icons/search.png';
 import { FriendList } from '@src/features/social/friend/components/friend-list';
 import { ReceivedRequestList } from '@src/features/social/friend/components/received-request-list';
 import { SentRequestList } from '@src/features/social/friend/components/sent-request-list';
@@ -30,10 +30,10 @@ import { Tabs } from 'heroui-native';
 import { Suspense } from 'react';
 import { match } from 'ts-pattern';
 
-const SEARCH_ICON = process.env.EXPO_OS === 'ios' ? 'magnifyingglass' : Search;
+const SEARCH_ICON = process.env.EXPO_OS === 'ios' ? 'magnifyingglass' : SearchIcon;
 /** iOS는 글자 버튼(편집/완료), Android 툴바는 글자를 그리지 않아 아이콘을 쓴다. */
-const EDIT_ICON = process.env.EXPO_OS === 'ios' ? undefined : Edit;
-const DONE_ICON = process.env.EXPO_OS === 'ios' ? undefined : Check;
+const EDIT_ICON = process.env.EXPO_OS === 'ios' ? undefined : EditIcon;
+const DONE_ICON = process.env.EXPO_OS === 'ios' ? undefined : CheckIcon;
 
 export default function FriendsScreen() {
   const router = useRouter();

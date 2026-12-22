@@ -26,10 +26,10 @@ import {
   Text,
   CalendarIcon,
   ClockIcon,
-  BellDuoIcon,
+  BellIcon,
   BellOffIcon,
-  EyeIcon,
-  EyeOffIcon,
+  FriendsIcon,
+  LockIcon,
   type OpenSheetOptions,
   QueryErrorBoundary,
   QueryErrorFallback,
@@ -219,7 +219,7 @@ function TimeAndReminderChips({ value, onChange, sheetOptions }: ChipProps<TodoT
         <ActionButton
           icon={
             <ActionButton.Icon
-              Icon={remindersOff ? BellOffIcon : BellDuoIcon}
+              Icon={remindersOff ? BellOffIcon : BellIcon}
               colorClassName="text-gray-6"
             />
           }
@@ -278,9 +278,9 @@ function VisibilityChip({ value, onChange }: Omit<ChipProps<void>, 'sheetOptions
     <ActionButton
       icon={
         isPrivate ? (
-          <ActionButton.Icon Icon={EyeOffIcon} colorClassName="text-gray-6" />
+          <ActionButton.Icon Icon={LockIcon} colorClassName="text-gray-6" />
         ) : (
-          <ActionButton.Icon Icon={EyeIcon} colorClassName="text-gray-5" />
+          <ActionButton.Icon Icon={FriendsIcon} colorClassName="text-gray-5" />
         )
       }
       label={isPrivate ? t('chip.private') : t('chip.public')}

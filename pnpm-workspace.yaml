@@ -135,7 +135,6 @@ catalog:
 
 catalogs:
   expo59:
-    '@expo/material-symbols': '0.1.1'
     '@expo/metro-runtime': '~59.0.3'
     '@expo/ui': '~59.0.5'
     '@lodev09/react-native-true-sheet': '4.2.3'

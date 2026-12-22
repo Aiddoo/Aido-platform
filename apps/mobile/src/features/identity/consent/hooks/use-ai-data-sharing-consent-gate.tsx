@@ -16,8 +16,8 @@ import {
   CheckmarkIcon,
   H4,
   HStack,
-  RobotIcon,
-  SendIcon,
+  AiIcon,
+  ArrowUpIcon,
   Text,
   TextButton,
   useOpenSheet,
@@ -192,7 +192,7 @@ function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
       <VStack gap={14}>
         <ConsentItem
           icon={
-            <SendIcon
+            <ArrowUpIcon
               width={fontScaledSize(ITEM_ICON_SIZE)}
               height={fontScaledSize(ITEM_ICON_SIZE)}
               colorClassName="text-main"
@@ -203,7 +203,7 @@ function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
         />
         <ConsentItem
           icon={
-            <RobotIcon
+            <AiIcon
               width={fontScaledSize(ITEM_ICON_SIZE)}
               height={fontScaledSize(ITEM_ICON_SIZE)}
               colorClassName="text-main"

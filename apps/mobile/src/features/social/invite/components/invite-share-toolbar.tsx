@@ -1,4 +1,4 @@
-import ShareIcon from '@expo/material-symbols/share.xml';
+import ShareIcon from '@assets/toolbar-icons/share.png';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useTranslation } from '@src/shared/i18n';
 import { useMutation, useQueries } from '@tanstack/react-query';

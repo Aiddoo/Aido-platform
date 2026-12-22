@@ -1,6 +1,6 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { InlineAlert, RobotPixelIcon } from '@src/shared/ui';
+import { InlineAlert, WhatsNewDuoIcon } from '@src/shared/ui';
 import type { ComponentProps } from 'react';
 
 type WhatsNewEntryNoticeProps = Omit<
@@ -15,10 +15,10 @@ export function WhatsNewEntryNotice(props: WhatsNewEntryNoticeProps) {
   return (
     <InlineAlert
       image={
-        <RobotPixelIcon
+        <WhatsNewDuoIcon
           width={fontScaledSize(24)}
           height={fontScaledSize(24)}
-          colorClassName="text-main"
+          colorClassName="text-gray-9"
         />
       }
       title={t('entry.feedTitle')}

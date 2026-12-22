@@ -13,7 +13,7 @@ import {
   Button,
   CloseIcon,
   HStack,
-  SendIcon,
+  ArrowUpIcon,
   Text,
   TextArea,
   TextButton,
@@ -506,7 +506,7 @@ function SubmitButton({
       }}
       accessibilityLabel={mode.type === 'edit' ? t('common:actions.save') : t('form.post')}
     >
-      <SendIcon
+      <ArrowUpIcon
         width={fontScaledSize(SEND_ICON_SIZE)}
         height={fontScaledSize(SEND_ICON_SIZE)}
         colorClassName="text-white dark:text-gray-9"

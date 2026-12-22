@@ -5,7 +5,7 @@ import { FadeIn } from 'react-native-reanimated';
 
 import { Box } from '../box/box';
 import type { StyledIcon } from '../icon/create-styled-icon';
-import { ToastErrorIcon, ToastSuccessIcon, ToastWarningIcon } from '../icon/icons';
+import { ToastErrorIcon, ToastWarningIcon } from '../icon/icons';
 import { Text } from '../text/text';
 
 export type AppToastVariant = 'default' | 'success' | 'warning' | 'danger';
@@ -37,12 +37,13 @@ const MOVED_TOAST_ANIMATION = {
   entering: { top: FadeIn.duration(0), bottom: FadeIn.duration(0) },
 } satisfies ToastRootProps['animation'];
 
+/** 끝난 일은 글만 보이고, 안 됐거나 할 일이 남았을 때만 아이콘을 둔다 */
 const VARIANT_ICONS = {
   default: null,
-  success: ToastSuccessIcon,
-  warning: ToastWarningIcon,
-  danger: ToastErrorIcon,
-} as const satisfies Record<AppToastVariant, StyledIcon | null>;
+  success: null,
+  warning: { Icon: ToastWarningIcon, colorClassName: 'text-warning' },
+  danger: { Icon: ToastErrorIcon, colorClassName: 'text-error' },
+} as const satisfies Record<AppToastVariant, { Icon: StyledIcon; colorClassName: string } | null>;
 
 export function AppToast({
   label,
@@ -54,10 +55,17 @@ export function AppToast({
   toastProps,
 }: AppToastProps) {
   const fontScaledSize = useFontScaledSize();
-  const VariantIcon = VARIANT_ICONS[variant];
+  const variantIcon = VARIANT_ICONS[variant];
   const iconSize = fontScaledSize(ICON_SIZE);
   const resolvedIcon =
-    icon ?? (VariantIcon == null ? null : <VariantIcon width={iconSize} height={iconSize} />);
+    icon ??
+    (variantIcon == null ? null : (
+      <variantIcon.Icon
+        width={iconSize}
+        height={iconSize}
+        colorClassName={variantIcon.colorClassName}
+      />
+    ));
 
   return (
     <Toast

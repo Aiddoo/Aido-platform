@@ -1,5 +1,5 @@
-import Notifications from '@expo/material-symbols/notifications.xml';
-import Refresh from '@expo/material-symbols/refresh.xml';
+import BellIcon from '@assets/toolbar-icons/bell.png';
+import RefreshIcon from '@assets/toolbar-icons/refresh.png';
 import { shouldFetchReport } from '@src/features/weather/domains/location-reading.model';
 import { useWeatherLocation } from '@src/features/weather/hooks/use-weather-location';
 import {
@@ -19,8 +19,8 @@ import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { useRouter, Stack } from 'expo-router';
 import { useResolveClassNames } from 'uniwind';
 
-const ALERT_SETTINGS_ICON = process.env.EXPO_OS === 'ios' ? 'bell' : Notifications;
-const REFRESH_ICON = process.env.EXPO_OS === 'ios' ? 'arrow.clockwise' : Refresh;
+const ALERT_SETTINGS_ICON = process.env.EXPO_OS === 'ios' ? 'bell' : BellIcon;
+const REFRESH_ICON = process.env.EXPO_OS === 'ios' ? 'arrow.clockwise' : RefreshIcon;
 
 // 화면의 Stack.Toolbar로 옮기면 그려지기 전 헤더가 비어 깜박일 수 있어 기기에서 확인하기 전까지 레이아웃이 읽는다
 export default function WeatherLayout() {
