@@ -319,8 +319,6 @@ const COMPONENT_OR_HOOK_IMPORTER = /^src\/(?:features|shared)\/.+\/(?:components
 // 한 파일만 쓰지만 따로 두는 파일과 이유. 새 파일은 경고하고, 더는 해당하지 않는 파일은 목록에서 지우라고 실패한다.
 // `/`로 끝나는 항목은 그 폴더 아래 전부다. 같은 이유로 따로 두는 파일 묶음(Skia 장면 레이어)을 한 줄로 적는다
 const ALLOWED_LOCAL_ONLY_FILES = {
-  'src/features/app-config/whats-new/components/calendar-import-demo.tsx':
-    '1.17.0 소개(release-1-17-0-steps)만 쓴다. 캘린더 가져오기의 실제 부품을 예시 값으로 움직이는 장면 묶음이고, 소개를 지울 때 함께 지운다(docs/whats-new-release.md)',
   'src/features/weather/components/weather-scene-canvas/':
     '하늘 장면(weather-scene-canvas)과 그 레이어(구름·비·눈·번개·밤하늘 등)다. 레이어마다 셰이더·입자·경로 수명을 스스로 갖는 완결된 Skia 그리기 부품이고 Canvas 안에서 도는 코드라, 장면 파일에 합치면 3,000줄이 넘는다',
   'src/features/insights/report/components/completion-hour-chart.tsx':

@@ -13,7 +13,7 @@ import { renderScreenHook } from '@src/testing/render';
 import { act, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { RELEASE_1_18_0 } from '../constants/releases.constants';
+import { RELEASE_1_19_0 } from '../constants/releases.constants';
 import { RELEASE_ID } from '../constants/whats-new.constants';
 import type { WhatsNewCampaignConfig } from '../domains/whats-new-campaign.model';
 import { WHATS_NEW_QUERY_KEYS } from '../queries/whats-new-query-keys';
@@ -26,11 +26,13 @@ async function renderFeed({
   isOnboardingSettled = true,
   syncStorage = createMemoryObservableSyncStorage(),
   minAppVersion = '1.15.0',
+  campaignId = RELEASE_1_19_0.campaignId,
 }: {
   signedUpAt: string;
   isOnboardingSettled?: boolean;
   syncStorage?: ReturnType<typeof createMemoryObservableSyncStorage>;
   minAppVersion?: string;
+  campaignId?: string;
 }) {
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
@@ -41,7 +43,7 @@ async function renderFeed({
   );
   const config: WhatsNewCampaignConfig = {
     enabled: true,
-    campaignId: RELEASE_1_18_0.campaignId,
+    campaignId,
     minAppVersion,
     autoOpen: true,
   };
@@ -79,7 +81,7 @@ describe('useWhatsNewFeed — 첫 피드', () => {
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/whats-new',
-      params: { releaseId: RELEASE_ID.v1_18_0, source: 'auto' },
+      params: { releaseId: RELEASE_ID.v1_19_0, source: 'auto' },
     });
   });
 
@@ -122,7 +124,7 @@ describe('useWhatsNewFeed — 첫 피드', () => {
     await act(async () => undefined);
     expect(router.push).not.toHaveBeenCalled();
     expect(
-      syncStorage.get(`aido_feature_discovery_seen_v1:${USER_ID}:${RELEASE_1_18_0.campaignId}`),
+      syncStorage.get(`aido_feature_discovery_seen_v1:${USER_ID}:${RELEASE_1_19_0.campaignId}`),
     ).toBeUndefined();
   });
 
@@ -130,7 +132,7 @@ describe('useWhatsNewFeed — 첫 피드', () => {
     // Given
     const syncStorage = createMemoryObservableSyncStorage();
     syncStorage.set(
-      `aido_feature_discovery_seen_v1:${USER_ID}:${RELEASE_1_18_0.campaignId}`,
+      `aido_feature_discovery_seen_v1:${USER_ID}:${RELEASE_1_19_0.campaignId}`,
       '2026-11-10T09:00:00.000Z',
     );
 
@@ -140,5 +142,53 @@ describe('useWhatsNewFeed — 첫 피드', () => {
     // Then
     await act(async () => undefined);
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  describe('1.19.0으로 온 길에 따라', () => {
+    const SEEN_AT = '2026-12-20T09:00:00.000Z';
+    const seenKey = (campaignId: string) =>
+      `aido_feature_discovery_seen_v1:${USER_ID}:${campaignId}`;
+
+    it.each([
+      { path: '새로 설치해 본 기록이 없는 계정', seenCampaignIds: [] },
+      {
+        path: '1.18.0 소개를 보고 바로 업데이트한 계정',
+        seenCampaignIds: ['feature-discovery-1.18.0'],
+      },
+      {
+        path: '1.18.0을 건너뛰어 1.17.0 소개만 본 계정',
+        seenCampaignIds: ['feature-discovery-1.17.0'],
+      },
+    ])('$path에는 1.19.0 소개를 한 번 연다', async ({ seenCampaignIds }) => {
+      // Given
+      const syncStorage = createMemoryObservableSyncStorage();
+      for (const campaignId of seenCampaignIds) {
+        syncStorage.set(seenKey(campaignId), SEEN_AT);
+      }
+
+      // When
+      await renderFeed({ signedUpAt: '2026-10-01T00:00:00.000Z', syncStorage });
+
+      // Then
+      await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/whats-new',
+        params: { releaseId: RELEASE_ID.v1_19_0, source: 'auto' },
+      });
+      expect(syncStorage.get(seenKey(RELEASE_1_19_0.campaignId))).toBeDefined();
+    });
+
+    // 건너뛴 1.18.0 소개는 자동으로 열지 않는다. 목록에서만 연다
+    it.each(['feature-discovery-1.18.0', 'feature-discovery-1.17.0'])(
+      '서버가 아직 지난 캠페인(%s)을 가리키면 아무 소개도 열지 않는다',
+      async (campaignId) => {
+        // When
+        await renderFeed({ signedUpAt: '2026-10-01T00:00:00.000Z', campaignId });
+
+        // Then
+        await act(async () => undefined);
+        expect(router.push).not.toHaveBeenCalled();
+      },
+    );
   });
 });
