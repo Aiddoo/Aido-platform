@@ -658,7 +658,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       // Then
       expect(alert.alerts).toEqual([
         {
-          ...WeatherReportAlerts.WEATHERKIT_MONTHLY_CALLS,
+          ...WeatherReportAlerts.REPORT_PROVIDER_MONTHLY_CALLS,
           tags: { period: "2026-11" },
           details: { threshold: 300_000, total: 300_000 },
         },
@@ -680,7 +680,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       expect(usage.currentState()).toBe("saving");
       expect(alert.alerts).toEqual([
         {
-          ...WeatherReportAlerts.WEATHERKIT_BUDGET_SAVING,
+          ...WeatherReportAlerts.REPORT_PROVIDER_BUDGET_SAVING,
           tags: { period: "2026-11" },
           details: { total: 450_000, limit: 500_000 },
         },
@@ -702,7 +702,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       expect(report.current.condition).toBe("RAIN");
       expect(usage.currentState()).toBe("exhausted");
       expect(alert.alerts.map(({ key }) => key)).toEqual([
-        WeatherReportAlerts.WEATHERKIT_BUDGET_EXHAUSTED.key,
+        WeatherReportAlerts.REPORT_PROVIDER_BUDGET_EXHAUSTED.key,
       ]);
     });
 
