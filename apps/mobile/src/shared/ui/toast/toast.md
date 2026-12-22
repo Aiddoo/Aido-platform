@@ -1,6 +1,6 @@
 # AppToast
 
-HeroUI `Toast` 위에 Aido 스타일(반투명 둥근 바, variant 아이콘, 선택적 액션 버튼)을 입힌 토스트 본문입니다.
+HeroUI `Toast` 위에 Aido 스타일(글 길이만큼만 넓은 불투명 면, 선택적 버튼)을 입힌 토스트 본문입니다.
 화면에서는 직접 쓰지 않고 `useAppToast()`로 띄웁니다.
 
 ## 사용법
@@ -19,13 +19,38 @@ toast.success(t('profile.tagCopied'), { description: t('profile.tagCopiedDescrip
 | ------------- | ------------------------------------------------- | ----------- | ---------------------------------------------- |
 | `label`       | `string`                                          | -           | 제목                                           |
 | `description` | `string`                                          | -           | 보조 문구                                      |
-| `variant`     | `'default' \| 'success' \| 'warning' \| 'danger'` | `'default'` | variant별 아이콘                               |
+| `variant`     | `'default' \| 'success' \| 'warning' \| 'danger'` | `'default'` | `warning`·`danger`만 아이콘이 있다             |
 | `icon`        | `ReactNode`                                       | -           | variant 아이콘 대신 쓸 아이콘                  |
 | `action`      | `{ label: string; onPress?: () => void }`         | -           | 오른쪽 액션. 누르면 토스트 닫힘                |
 | `isMoved`     | `boolean`                                         | `false`     | 이미 보이다가 옮겨 온 토스트. 등장 움직임 없음 |
 | `toastProps`  | HeroUI `Toast` props                              | -           | HeroUI가 넘기는 값                             |
 
-`getToastTopInset`은 상단 safe area를 피한 토스트 위치를 계산합니다.
+성공은 아이콘 없이 글만 보입니다. 안 됐거나 사용자가 할 일이 남았을 때만 아이콘을 둡니다.
+
+## 표시 시간
+
+`getToastDuration`이 글 양으로 정합니다. 호출부가 `duration`을 주면 그 값이 먼저입니다.
+
+| 토스트    | 시간 | 스크린리더가 켜져 있을 때 |
+| --------- | ---- | ------------------------- |
+| 한 줄     | 3초  | 3초                       |
+| 설명 있음 | 5초  | 5초                       |
+| 버튼 있음 | 6초  | 저절로 닫지 않는다        |
+
+HeroUI는 스크린리더가 켜져 있어도 같은 시간에 닫습니다. 밀어서 닫을 수 없는 스크린리더 사용자를 위해 글에 닫기 동작(`accessibilityActions`)을 둡니다.
+
+## 자리
+
+`getToastInsets`가 창과 safe area로 정합니다. HeroUI 토스트는 글이 짧아도 inset 안쪽 폭 전체가 누름을 받으므로, 옆 버튼이 없는 자리만 토스트에 줍니다.
+
+| 창               | 자리                                                          |
+| ---------------- | ------------------------------------------------------------- |
+| 휴대폰           | 날씨 배지와 알림 버튼 사이                                    |
+| iPad·Mac 넓은 창 | 위쪽 탭 막대 아래, 창 가운데 최대 400. 사이드바를 펼쳐도 같다 |
+| 그 밖의 넓은 창  | 창 가운데 최대 400                                            |
+| 접은 iPhone Duo  | 오른쪽 세로 막대를 피하고 위쪽에 12                           |
+
+여러 개가 뜨면 가장 새 것만 보입니다. 그것이 닫히면 시간이 남은 앞 토스트가 다시 보입니다.
 
 ## 토스트 면
 
