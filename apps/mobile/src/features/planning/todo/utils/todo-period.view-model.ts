@@ -1,4 +1,4 @@
-import type { DateKey } from '@src/shared/date/date-key';
+import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
 import {
   type DateFormatContext,
   formatYearAwareDateKeyLabel,
@@ -7,6 +7,7 @@ import {
   formatDateKeyCompactRange,
   formatRelativeDayLabel,
 } from '@src/shared/date/format/date-labels';
+import { t } from '@src/shared/i18n';
 
 import type { Todo } from '../domains/todo.model';
 
@@ -23,4 +24,21 @@ export function formatTodoPeriod(
     formatRelativeDayLabel(startDate, todayKey, context) ??
     formatYearAwareDateKeyLabel(startDate, todayKey, context)
   );
+}
+
+/** 날짜를 옮긴 뒤 안내. "내일로 옮겼어요", "12월 22일로 옮겼어요" */
+export function formatTodoMovedMessage(
+  { startDate }: Pick<Todo, 'startDate'>,
+  todayKey: DateKey,
+  context: DateFormatContext,
+): string {
+  if (startDate === todayKey) {
+    return t('todo:toast.movedToToday');
+  }
+  if (startDate === addDaysToDateKey(todayKey, 1)) {
+    return t('todo:toast.movedToTomorrow');
+  }
+  return t('todo:toast.movedToDate', {
+    date: formatYearAwareDateKeyLabel(startDate, todayKey, context),
+  });
 }

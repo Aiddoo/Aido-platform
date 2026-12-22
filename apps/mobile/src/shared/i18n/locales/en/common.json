@@ -11,7 +11,8 @@
     "edit": "Edit",
     "retry": "Try again",
     "goBack": "Go back",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "undo": "Undo"
   },
   "daysOfWeek": {
     "MON": "Mon",

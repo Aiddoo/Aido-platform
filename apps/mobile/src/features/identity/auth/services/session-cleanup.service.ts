@@ -22,6 +22,8 @@ interface SessionCleanupServicePorts {
   queryCache: SessionQueryCache;
   persistedQueryCache: SessionPersistedQueryCache;
   drafts: Pick<DraftService, 'removeAll'>;
+  /** 되돌릴 시간을 기다리던 할 일 삭제. 토큰이 없어 보내지 못한다. 위층 기능이라 조립하는 곳이 넘긴다 */
+  heldTodoDeletions: { dispose(): void };
   /** 위층 기능이라 조립하는 곳이 넘긴다 */
   voiceNotes: { removeAll(): void };
   /** 위층 기능이라 조립하는 곳이 넘긴다 */
@@ -43,6 +45,7 @@ export class SessionCleanupService {
   readonly #queryCache: SessionQueryCache;
   readonly #persistedQueryCache: SessionPersistedQueryCache;
   readonly #drafts: SessionCleanupServicePorts['drafts'];
+  readonly #heldTodoDeletions: SessionCleanupServicePorts['heldTodoDeletions'];
   readonly #voiceNotes: SessionCleanupServicePorts['voiceNotes'];
   readonly #deviceTimezone: SessionCleanupServicePorts['deviceTimezone'];
   readonly #pendingRedemption: SessionCleanupServicePorts['pendingRedemption'];
@@ -61,6 +64,7 @@ export class SessionCleanupService {
     queryCache,
     persistedQueryCache,
     drafts,
+    heldTodoDeletions,
     voiceNotes,
     deviceTimezone,
     pendingRedemption,
@@ -73,6 +77,7 @@ export class SessionCleanupService {
     this.#queryCache = queryCache;
     this.#persistedQueryCache = persistedQueryCache;
     this.#drafts = drafts;
+    this.#heldTodoDeletions = heldTodoDeletions;
     this.#voiceNotes = voiceNotes;
     this.#deviceTimezone = deviceTimezone;
     this.#pendingRedemption = pendingRedemption;
@@ -141,6 +146,7 @@ export class SessionCleanupService {
 
   /** 세션 만료·미인증 부팅: 캐시만 지운다. 같은 사람이 돌아오면 초안을 이어 쓴다 */
   afterSessionEnded = (): void => {
+    this.#run('held-todo-deletions', () => this.#heldTodoDeletions.dispose());
     this.#run('pending-mutations', () => this.#queryCache.abandonPendingMutations());
     this.#run('query-cache', () => this.#queryCache.clear());
     this.#run('persisted-query-cache', () => this.#persistedQueryCache.clear());

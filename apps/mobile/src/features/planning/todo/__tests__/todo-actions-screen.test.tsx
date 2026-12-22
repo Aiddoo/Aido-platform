@@ -1,11 +1,15 @@
 import '@src/shared/i18n/init';
-import { ErrorCode } from '@aido/api/errors';
-import { fail, ok } from '@src/core/errors/result';
+import type { Todo as TodoDto } from '@aido/api/contracts/todo/v1';
+import { ok } from '@src/core/errors/result';
+import { NetworkError } from '@src/shared/errors';
+import { t } from '@src/shared/i18n';
+import { getToastDurationMs } from '@src/shared/ui/toast/get-toast-duration';
 import {
-  createApiError,
+  createAnalyticsStub,
   createPendingResponse,
   createRouteParamsFake,
   createTestDi,
+  getTrackedEvents,
   silenceConsole,
 } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
@@ -18,27 +22,55 @@ import { router } from 'expo-router';
 
 import TodoActionsSheetRoute from '../../../../../app/(app)/todo/[todoId]/actions';
 import { getCachedTodoListByDate } from '../queries/todo-cache';
+import { createParentTodo } from './sub-todo.fixtures';
 import { createTodoServer, MEETING, TODAY, TODAY_NOON, WORKOUT } from './todo.test-utils';
 
 const TOMORROW = createDateKey('2026-11-12');
 const SHEET_PARAMS = { todoId: WORKOUT.id, date: TODAY };
 
-async function renderTodoActions({ todoId = WORKOUT.id }: { todoId?: number } = {}) {
+/** 버튼이 있는 토스트가 떠 있는 시간 */
+const ACTION_TOAST_MS = getToastDurationMs({
+  hasDescription: false,
+  hasAction: true,
+  isScreenReaderEnabled: false,
+});
+
+function createDetailsDto(todo: TodoDto) {
+  return {
+    todo,
+    owner: { id: 'clz7x5p8k0010qz0z8z8z8z8z', name: '나', profileImage: null },
+    permissions: { canEdit: true, canComment: true, canNudge: false, canThank: false },
+    metrics: { viewCount: 0, commentCount: 0 },
+  };
+}
+
+async function renderTodoActions({
+  todoId = WORKOUT.id,
+  getServerTodo,
+}: { todoId?: number; getServerTodo?: () => TodoDto } = {}) {
   createRouteParamsFake({ todoId: String(todoId), date: TODAY });
   const httpClient = createTodoServer({
     todosByDate: { [TODAY]: [WORKOUT, MEETING] },
     // 받은 감사 요약은 이 화면의 관심이 아니라 받는 중으로 둔다
-    get: { [`v1/todos/${todoId}/details`]: () => new Promise<never>(noop) },
+    get: {
+      [`v1/todos/${todoId}/details`]: () =>
+        getServerTodo == null
+          ? new Promise<never>(noop)
+          : Promise.resolve(ok(createDetailsDto(getServerTodo()))),
+    },
   });
+  const analytics = createAnalyticsStub();
   const rendered = await renderScreen(<TodoActionsSheetRoute />, {
     withLocalDate: true,
     withOverlay: true,
-    di: createTestDi({ ports: { httpClient } }),
+    di: createTestDi({ ports: { httpClient, analytics } }),
   });
   await layoutSheetRoute();
 
   return {
     httpClient,
+    analytics,
+    di: rendered.di,
     getTodayTitles: () =>
       getCachedTodoListByDate(rendered.queryClient, { date: TODAY })?.todos.map(
         (todo) => todo.title,
@@ -97,11 +129,61 @@ describe('TodoActionsSheetRoute', () => {
     await act(async () => saving.settle());
   });
 
-  it('삭제하기를 누르면 응답 전에 목록에서 빼고 삭제 요청을 보낸 뒤 닫는다', async () => {
+  it('내일 하기의 되돌리기를 누르면 그사이 바뀌지 않은 할 일에 옮기기 전 값을 다시 보낸다', async () => {
     // Given
-    const { httpClient, getTodayTitles } = await renderTodoActions();
-    const removal = createPendingResponse(ok({ message: '할 일이 삭제되었습니다.' }));
-    httpClient.delete.mockReturnValue(removal.response);
+    const moved = { ...WORKOUT, startDate: TOMORROW };
+    let serverTodo: TodoDto = WORKOUT;
+    const { httpClient, analytics } = await renderTodoActions({ getServerTodo: () => serverTodo });
+    httpClient.patch.mockImplementation(async () => {
+      serverTodo = serverTodo === WORKOUT ? moved : WORKOUT;
+      return ok({ message: '저장', todo: serverTodo });
+    });
+    await fireEvent.press(await screen.findByText('내일 하기'));
+    expect(await screen.findByText('내일로 옮겼어요')).toBeOnTheScreen();
+
+    // When
+    await fireEvent.press(screen.getByRole('button', { name: '되돌리기' }));
+
+    // Then
+    await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(2));
+    expect(httpClient.patch).toHaveBeenLastCalledWith('v1/todos/1/schedule', {
+      startDate: TODAY,
+      endDate: null,
+      scheduledTime: '18:00',
+      isAllDay: false,
+    });
+    await waitFor(() =>
+      expect(getTrackedEvents(analytics, 'todo_undo_completed')).toEqual([
+        { kind: 'reschedule', todo_count: 1 },
+      ]),
+    );
+  });
+
+  it('옮긴 뒤 다른 곳에서 또 옮겼으면 되돌리기가 그 값을 덮지 않고 이유를 알린다', async () => {
+    // Given
+    const moved = { ...WORKOUT, startDate: TOMORROW };
+    const movedAgain = { ...WORKOUT, startDate: '2026-11-20' };
+    let serverTodo: TodoDto = WORKOUT;
+    const { httpClient, analytics } = await renderTodoActions({ getServerTodo: () => serverTodo });
+    httpClient.patch.mockImplementation(async () => {
+      serverTodo = movedAgain;
+      return ok({ message: '저장', todo: moved });
+    });
+    await fireEvent.press(await screen.findByText('내일 하기'));
+
+    // When
+    await fireEvent.press(await screen.findByRole('button', { name: '되돌리기' }));
+
+    // Then
+    expect(await screen.findByText(t('todo:toast.moveUndoOutdated'))).toBeOnTheScreen();
+    expect(httpClient.patch).toHaveBeenCalledTimes(1);
+    expect(getTrackedEvents(analytics, 'todo_undo_completed')).toEqual([]);
+  });
+
+  it('삭제하기를 누르면 바로 목록에서 빼고 닫으며, 되돌리기 토스트가 닫힐 때 보낸다', async () => {
+    // Given
+    const { httpClient, analytics, getTodayTitles } = await renderTodoActions();
+    httpClient.delete.mockResolvedValue(ok({ message: '할 일이 삭제되었습니다.' }));
     const deleteAction = await screen.findByTestId('todo-action-delete');
     expect(getTodayTitles()).toEqual(['운동', '회의']);
 
@@ -109,32 +191,66 @@ describe('TodoActionsSheetRoute', () => {
     await fireEvent.press(deleteAction);
 
     // Then
-    await waitFor(() => expect(getTodayTitles()).toEqual(['회의']));
-    expect(httpClient.delete).toHaveBeenCalledTimes(1);
-    expect(httpClient.delete).toHaveBeenCalledWith('v1/todos/1');
+    expect(getTodayTitles()).toEqual(['회의']);
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('할 일을 삭제했어요')).toBeOnTheScreen();
+    expect(httpClient.delete).not.toHaveBeenCalled();
 
     // When
-    await act(async () => removal.settle());
+    await act(() => jest.advanceTimersByTimeAsync(ACTION_TOAST_MS));
 
     // Then
-    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    expect(httpClient.delete.mock.calls).toEqual([['v1/todos/1']]);
+    expect(getTodayTitles()).toEqual(['회의']);
+    expect(getTrackedEvents(analytics, 'todo_deleted')).toEqual([{ todo_id: 1 }]);
+    await waitFor(() => expect(screen.queryByText('할 일을 삭제했어요')).toBeNull());
   });
 
-  it('삭제가 실패하면 목록에 되돌리고 시트를 닫지 않는다', async () => {
+  it('이어서 지우면 토스트 하나로 합치고 되돌리기 한 번에 모두 되살린다', async () => {
     // Given
-    silenceConsole('error');
-    const { httpClient, getTodayTitles } = await renderTodoActions();
-    httpClient.delete.mockResolvedValue(
-      fail(createApiError(ErrorCode.TODO_0801, { message: '할일을 찾을 수 없어요' })),
-    );
-
-    // When
+    const { httpClient, analytics, di, getTodayTitles } = await renderTodoActions();
     await fireEvent.press(await screen.findByTestId('todo-action-delete'));
 
+    // When
+    // 둘째 할 일의 시트에서 지운 것과 같다
+    await act(async () =>
+      di.todoDeletionSession.hold(
+        { todo: createParentTodo({ id: MEETING.id, startDate: TODAY }) },
+        { holdMs: ACTION_TOAST_MS },
+      ),
+    );
+
     // Then
-    await waitFor(() => expect(httpClient.delete).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(getTodayTitles()).toContain('운동'));
-    expect(router.back).not.toHaveBeenCalled();
+    expect(await screen.findByText('할 일 2개를 삭제했어요')).toBeOnTheScreen();
+    expect(getTodayTitles()).toEqual([]);
+
+    // When
+    await fireEvent.press(screen.getByRole('button', { name: '되돌리기' }));
+
+    // Then
+    await waitFor(() => expect(getTodayTitles()).toEqual(['운동', '회의']));
+    await act(() => jest.advanceTimersByTimeAsync(ACTION_TOAST_MS));
+    expect(httpClient.delete).not.toHaveBeenCalled();
+    expect(getTrackedEvents(analytics, 'todo_undo_completed')).toEqual([
+      { kind: 'delete', todo_count: 2 },
+    ]);
+  });
+
+  it('보내기에 실패하면 할 일을 되살리고 알린다', async () => {
+    // Given
+    silenceConsole('error');
+    const { httpClient, analytics, getTodayTitles } = await renderTodoActions();
+    httpClient.delete.mockRejectedValue(new NetworkError());
+    await fireEvent.press(await screen.findByTestId('todo-action-delete'));
+    expect(getTodayTitles()).toEqual(['회의']);
+
+    // When
+    await act(() => jest.advanceTimersByTimeAsync(ACTION_TOAST_MS));
+
+    // Then
+    await waitFor(() => expect(getTodayTitles()).toEqual(['운동', '회의']));
+    expect(getTrackedEvents(analytics, 'todo_deleted')).toEqual([]);
+    expect(await screen.findByText(new NetworkError().message)).toBeOnTheScreen();
   });
 
   it.each([

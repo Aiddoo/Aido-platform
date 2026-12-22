@@ -3,6 +3,7 @@ import { GestureHandlerProvider } from '@src/bootstrap/providers/gesture-handler
 import { HeroUIProvider } from '@src/bootstrap/providers/hero-ui-provider';
 import { MutationErrorFeedback } from '@src/bootstrap/query/mutation-error-feedback';
 import { QueryErrorReport } from '@src/bootstrap/query/query-error-report';
+import { TodoDeletionFeedback } from '@src/features/planning/todo/components/todo-deletion-feedback';
 import { FontScaleProvider } from '@src/shared/providers/font-scale-provider';
 import { LocalDateProvider } from '@src/shared/providers/local-date-provider';
 import { OverlayProvider } from '@src/shared/ui';
@@ -42,6 +43,7 @@ export function createTestProviders({
               >
                 <MutationErrorFeedback />
                 <QueryErrorReport />
+                <TodoDeletionFeedback />
                 {dated}
               </HeroUIProvider>
             </FontScaleProvider>

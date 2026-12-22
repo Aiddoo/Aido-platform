@@ -1,4 +1,7 @@
-import { invalidateTodoCategories } from '@src/features/planning/category/queries/todo-category-cache';
+import {
+  changeCachedCategoryTodoCount,
+  invalidateTodoCategories,
+} from '@src/features/planning/category/queries/todo-category-cache';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
 import { mapInfiniteItems } from '@src/shared/query/cursor-page';
@@ -23,6 +26,7 @@ import {
   type DailyCompletionsResult,
   getCompletionMonthRange,
 } from '../domains/daily-completion.model';
+import type { TodoDeletion } from '../domains/todo-deletion.model';
 import { type TodoDetails, TodoDetailsPolicy } from '../domains/todo-details.model';
 import { type TodoListResult, TodoListPolicy } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
@@ -78,12 +82,6 @@ export type OptimisticTodo = Todo & { readonly optimistic: true };
 
 type TodoSearchData = InfiniteData<TodoSearchPage, number | undefined>;
 
-export interface TodoSnapshot {
-  date: DateKey;
-  todo: Todo;
-  index: number;
-}
-
 /** 상세 화면은 피드 날짜를 몰라 오늘이 기간 안이면 오늘 목록을, 아니면 시작일 목록을 먼저 고친다 */
 export function getOptimisticListDate(todo: Todo, todayKey: DateKey): DateKey {
   return TodoPolicy.isTodoOnDate(todo, todayKey) ? todayKey : todo.startDate;
@@ -96,24 +94,6 @@ export function getCachedTodoDateSpan(
 ): TodoDateSpan {
   const todo = findCachedTodo(queryClient, { date, todoId });
   return todo == null ? createTodoDateSpan(date, null) : TodoPolicy.getDateSpan(todo);
-}
-
-export function snapshotTodo(
-  queryClient: QueryClient,
-  { date, todoId }: { date: DateKey; todoId: number },
-): TodoSnapshot | null {
-  const list = getCachedTodoListByDate(queryClient, { date });
-  if (list == null) {
-    return null;
-  }
-  const index = list.todos.findIndex((todo) => todo.id === todoId);
-  const todo = list.todos[index];
-
-  if (todo == null) {
-    return null;
-  }
-
-  return { date, todo, index };
 }
 
 /** 조회 함수가 DI Api를 써서 `useGetTodoDetailsQueryOptionsFactory`가 만든다 */
@@ -242,13 +222,6 @@ export function removeTodoFromList(
   queryClient.setQueryData(
     TODO_QUERY_KEYS.listByDate({ date }),
     (old) => old && TodoListPolicy.withTodoRemoved(old, todoId),
-  );
-}
-
-export function restoreTodo(queryClient: QueryClient, snapshot: TodoSnapshot) {
-  queryClient.setQueryData(
-    TODO_QUERY_KEYS.listByDate({ date: snapshot.date }),
-    (old) => old && TodoListPolicy.withTodoRestored(old, snapshot),
   );
 }
 
@@ -470,10 +443,7 @@ export function settleTodoWrite(
     }
   }
   if (isCompletionAffected) {
-    // 하루짜리를 다 불러온 목록에서 계산했으면 달력 값이 서버와 같다(daily-completion-cases.json이 두 계산을 고정한다)
-    const list = queryClient.getQueryData(TODO_QUERY_KEYS.listByDate({ date: target.date }));
-    const isSingleDay = target.span.startDate === target.span.endDate;
-    if (needsReconcile || !isSingleDay || list == null || list.hasNext) {
+    if (needsReconcile || !isCompletionCountable(queryClient, target.span)) {
       filters.push(completionMonthsFilter(target.span));
     }
     filters.push(widgetSummariesFilter(target.span));
@@ -536,7 +506,7 @@ export function getTodoOverviewFilters(): InvalidateQueryFilters[] {
 }
 
 /** 제목이 바뀌거나 반복 회차를 지우면 검색 결과에 드는 할 일을 서버만 안다 */
-export function getTodoSearchFilters(): InvalidateQueryFilters[] {
+function getTodoSearchFilters(): InvalidateQueryFilters[] {
   return [{ queryKey: TODO_QUERY_KEYS.searches() }];
 }
 
@@ -594,6 +564,47 @@ export function settleTodoBatchWrite(queryClient: QueryClient) {
     invalidateTodoCategories(queryClient),
     invalidateTodoDependentQueries(queryClient),
   ]);
+}
+
+/**
+ * 기다렸다 보낸 삭제가 끝난 뒤. 목록·검색 결과는 지우기로 한 때 뺐으므로 앱이 계산하지 못한 값만 다시 받는다.
+ * 반복 범위를 지웠으면 바뀐 날짜를 몰라 넓게 맞춘다
+ */
+export function settleTodoDeletions(queryClient: QueryClient, deletions: readonly TodoDeletion[]) {
+  for (const { removedTodos } of deletions) {
+    for (const todo of removedTodos) {
+      removeTodoPage(queryClient, { todoId: todo.id });
+    }
+  }
+  if (deletions.some(({ scope }) => scope != null)) {
+    return settleTodoBatchWrite(queryClient);
+  }
+  for (const { todo } of deletions) {
+    changeCachedCategoryTodoCount(queryClient, { categoryId: todo.category.id, delta: -1 });
+  }
+  const spans = deletions.map(({ todo }) => TodoPolicy.getDateSpan(todo));
+  return Promise.all([
+    settleTodoQueries(
+      queryClient,
+      [
+        // 마지막 할 일을 지웠는지, 검색 다음 쪽에 무엇이 오는지는 서버만 안다
+        ...getTodoOverviewFilters(),
+        ...getTodoSearchFilters(),
+        ...spans.map(widgetSummariesFilter),
+        ...spans
+          .filter((span) => !isCompletionCountable(queryClient, span))
+          .map(completionMonthsFilter),
+      ],
+      { isOutsideWrites: true },
+    ),
+    invalidateTodoDependentQueries(queryClient),
+  ]);
+}
+
+/** 하루짜리를 다 불러온 목록에서 계산했으면 달력 값이 서버와 같다(daily-completion-cases.json이 두 계산을 고정한다) */
+function isCompletionCountable(queryClient: QueryClient, span: TodoDateSpan) {
+  const list = getCachedTodoListByDate(queryClient, { date: span.startDate });
+  return span.startDate === span.endDate && list != null && !list.hasNext;
 }
 
 /** 보고 있는 상세는 버리면 다시 받다 경계로 내려가므로 화면을 떠날 때까지 두고 다시 받지도 않는다 */

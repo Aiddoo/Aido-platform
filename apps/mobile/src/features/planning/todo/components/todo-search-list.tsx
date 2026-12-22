@@ -27,6 +27,7 @@ import { match } from 'ts-pattern';
 
 import { TODO_SEARCH_SCROLL_PROPS } from '../constants/todo-search.constants';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
+import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
 import { useTodoSearchHistory } from '../hooks/use-todo-search-history';
 import { useToggleTodoWithReviewMutationOptions } from '../hooks/use-toggle-todo-with-review-mutation-options';
 import { getOptimisticListDate } from '../queries/todo-cache';
@@ -101,6 +102,7 @@ TodoSearchList.Item = function Item({
   const router = useRouter();
   const push = useSingleTap(router.push);
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const isHighlighted = useIsTodoHighlighted(todo.id);
   const toggleTodo = useMutation(useToggleTodoWithReviewMutationOptions());
 
   const date = getOptimisticListDate(todo, todayKey);
@@ -147,6 +149,7 @@ TodoSearchList.Item = function Item({
             { name: TODO_ROW_ACCESSIBILITY_ACTION.more, label: t('actions.more') },
           ]}
           onAccessibilityAction={handleAccessibilityAction}
+          isHighlighted={isHighlighted}
           left={
             <TodoRow.Checkbox
               testID={`todo-checkbox-${todo.id}`}

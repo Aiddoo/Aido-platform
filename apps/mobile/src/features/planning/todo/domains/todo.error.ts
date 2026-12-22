@@ -1,11 +1,16 @@
-import { ErrorCode } from '@aido/api/errors';
-import { isApiError } from '@src/shared/errors';
+import { ErrorCode, HttpStatus } from '@aido/api/errors';
+import { ApiError, isApiError } from '@src/shared/errors';
 
 import { isTodoSeriesFailure } from './todo-series.error';
 
 /** 서버는 지운 할 일과 볼 권한이 없는 할 일을 모두 TODO_0801로 답한다 */
 export function isTodoUnavailableError(error: unknown) {
   return isApiError(error) && error.hasCode(ErrorCode.TODO_0801);
+}
+
+/** 지우기로 했지만 아직 보내지 않은 할 일의 상세. 서버가 지운 뒤에 줄 답과 같아 화면이 지운 할 일을 한 가지로 다룬다 */
+export function createTodoUnavailableError(message: string) {
+  return new ApiError(ErrorCode.TODO_0801, message, HttpStatus.NOT_FOUND);
 }
 
 /** 친구가 끊거나 차단해 친구의 할 일·완료 현황을 더는 볼 수 없다. 다시 시도해도 같아 안내와 내 피드로 가는 길을 보인다 */

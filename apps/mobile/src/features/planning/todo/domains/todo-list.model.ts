@@ -3,6 +3,7 @@ import type { DateKey } from '@src/shared/date/date-key';
 import { groupBy } from 'es-toolkit';
 import { z } from 'zod';
 
+import { type TodoDeletionTarget, TodoDeletionPolicy } from './todo-deletion.model';
 import { type Todo, TodoPolicy, todoSchema } from './todo.model';
 
 // 하루(또는 기간)의 할 일 목록. hasNext면 서버 한도에서 잘려 목록만으로 그날을 다 알 수 없다
@@ -85,6 +86,13 @@ export const TodoListPolicy = {
 
   withTodoRemoved(list: TodoListResult, todoId: number): TodoListResult {
     return { ...list, todos: list.todos.filter((todo) => todo.id !== todoId) };
+  },
+
+  withoutDeletedTodos(
+    list: TodoListResult,
+    deletions: readonly TodoDeletionTarget[],
+  ): TodoListResult {
+    return { ...list, todos: TodoDeletionPolicy.withoutDeleted(deletions, list.todos) };
   },
 
   withTodoUpdated(

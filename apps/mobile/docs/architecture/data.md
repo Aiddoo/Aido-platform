@@ -163,14 +163,14 @@ export function useUpdateTodoCategoryMutationOptions() {
 }
 ```
 
-- `use{Verb}{X}MutationOptions()`가 `mutationOptions`를 돌려주고 화면은 `useMutation`을 직접 부른다. 받는 변수는 하는 일의 동사 이름이다(`const deleteTodo = useMutation(useDeleteTodoMutationOptions())`, `…Mutation`을 붙이지 않는다). 변수 타입에 이름을 붙이면 `*Variables`다. 성공 뒤 이동은 호출부가, 오류 코드별 안내에 딸린 이동은 기능 `onError`가 한다([오류 처리](../error-handling.md#mutation-오류-피드백)).
+- `use{Verb}{X}MutationOptions()`가 `mutationOptions`를 돌려주고 화면은 `useMutation`을 직접 부른다. 받는 변수는 하는 일의 동사 이름이다(`const toggleTodo = useMutation(useToggleTodoMutationOptions())`, `…Mutation`을 붙이지 않는다). 변수 타입에 이름을 붙이면 `*Variables`다. 성공 뒤 이동은 호출부가, 오류 코드별 안내에 딸린 이동은 기능 `onError`가 한다([오류 처리](../error-handling.md#mutation-오류-피드백)).
 - `mutationFn`은 Api 결과를 반드시 `unwrap`한다. `fail` 결과를 그대로 돌려주면 React Query가 성공으로 본다.
 - 오류 피드백은 mutation마다 둔 `meta.errorFeedback` 하나다(`aido/mutation-error-feedback`, 펼친 옵션은 이어받는다). 값마다 전역이 하는 일, `isHandledByFeature`·`false`를 쓰는 곳, 기능 `onError`가 맡는 것은 [error-handling](../error-handling.md#mutation-오류-피드백)이 원본이다.
 - 서버가 확정한 결과는 mutation `onSuccess`·`onError`에서 추적하고 온 UI는 변수 `source`로 받는다. Api·Service·Repository·Store·mapper·모델·cache는 추적하지 않는다([observability](../observability.md)).
 - 무효화는 늘 `onSettled`에 두고, 기다릴지는 반환으로 정한다. 저장 뒤 바로 떠나는 변경은 Promise를 돌려주지 않는다(돌려주면 `mutateAsync`가 재조회까지 기다린다). 결과가 화면에 남는 행 버튼(친구 수락·거절)은 무효화 Promise를 돌려줘 `isPending`이 행이 사라질 때까지 이어진다.
 - 멈췄다가 나중에 실행되면 안 되는 쓰기와 그 쓰기 앞에서 기다리는 조회(`queryClient.query`)는 `networkMode: 'always'`에 이유 주석을 단다. 기본 `'online'`이면 오프라인에서 실패하지 않고 멈췄다가 연결되면 사용자 모르게 실행된다. 같은 조회가 이미 진행 중이거나 멈춰 있으면 `networkMode`·`retry`는 듣지 않고 그 조회에 합류하므로, 기다리기 전에 오프라인이면 끝내고(`onlineManager.isOnline()`) 기다림에는 제한 시간(es-toolkit `withTimeout`)을 둔다(알림 [완료]). 훅 밖 조회는 `queryClient.query`(`ensure`는 `staleTime: 'static'`)이고 `fetchQuery`·`ensureQueryData`·`prefetchQuery`는 쓰지 않는다(5.108에서 deprecated).
 
-**낙관적 갱신.** 여러 화면이 같은 값을 보이면 캐시로, 그 버튼 하나만 보이면 `useMutation`의 `variables`로 그린다. 되돌릴 수 없는 삭제는 미리 빼지 않는다. 같은 캐시의 변경은 함께 진행된다고 보고 이 순서를 지킨다.
+**낙관적 갱신.** 여러 화면이 같은 값을 보이면 캐시로, 그 버튼 하나만 보이면 `useMutation`의 `variables`로 그린다. 되돌릴 수 없는 삭제는 미리 빼지 않는다(할 일은 아래처럼 되돌릴 수 있다). 같은 캐시의 변경은 함께 진행된다고 보고 이 순서를 지킨다.
 
 1. `mutationKey: {FEATURE}_MUTATION_KEYS.writes()`로 같은 캐시를 쓰는 변경을 한 묶음으로 센다. `scope`는 서버에 닿는 순서가 중요한 연타(댓글 하트)에만 둔다.
 2. `onMutate`: 덮어쓸 키만 `cancelQueries`(단건은 `exact: true`) → 바꿀 엔티티·칸만 읽어 둔다 → `setQueryData(key, (old) => old && withX(old, …))`. updater는 `-cache.ts`의 순수 함수다.
@@ -179,6 +179,8 @@ export function useUpdateTodoCategoryMutationOptions() {
 5. `onSettled`: 실패했거나 응답이 바뀐 값을 다 담지 못하면 마지막 변경일 때만 다시 받는다. 응답이 필요한 정리(`settleTodoEdit`)도 여기서 `data`로 한다.
 
 - 할 일 목록은 `features/planning/todo/queries/todo-cache.ts`의 `beginTodoWrite`·`updateCachedTodo`·`settleTodoWrite`로만 고친다. 쓰기 묶음(`TODO_MUTATION_KEYS.listWrites()`) 밖에서 여러 할 일을 만들거나 옮긴 쓰기(음성·메모 변환·제안 수락·날씨 옮기기)는 `settleTodoBatchWrite`로 맞춰, 진행 중인 체크가 있으면 낡음만 표시하고 그 체크의 마지막 쓰기가 다시 받는다. 날짜는 할 일의 시작일이 아니라 보고 있는 목록의 날짜다. 임시 id는 음수(`createOptimisticId`)이고 `isOptimistic*` Policy로 막는다. 임시 행의 버튼·끌기는 끄고 route는 양수 id만 받는다.
+- **할 일 삭제는 mutation이 아니라 `TodoDeletionSession`이 늦게 보낸다.** `useDeleteTodo()`가 화면에서 바로 빼고, 되돌리기 토스트와 같은 시간(`useActionToastDurationMs`)이 지나면 보낸다. 이어서 지우면 한 묶음이고 시간을 다시 잰다. 앱이 뒤로 가거나 로그아웃하면 바로 보내고, 세션 세대가 바뀌었으면 보내지 않는다. 꺼져서 못 보내면 할 일이 남는 쪽을 고른다.
+- 내 할 일을 읽는 `queryFn`은 `todoDeletionSession.read(요청, 빼는 Policy)`로 감싼다. 빠뜨리면 기다리는 동안 다시 받은 응답에서 지운 할 일이 돌아온다. 안내·추적은 앱에 하나인 `TodoDeletionFeedback`이 세션 이벤트로 한다.
 
 ## 메모리와 수명
 

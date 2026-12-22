@@ -392,6 +392,42 @@ describe('TodoPolicy', () => {
     });
   });
 
+  describe('canRestoreSchedule', () => {
+    const timezone = 'Asia/Seoul';
+    const moved = createParentTodo({
+      startDate: createDateKey('2026-03-09'),
+      endDate: createDateKey('2026-03-10'),
+      localTime: '09:00',
+    });
+
+    it('옮긴 뒤 일정이 그대로면 제목·완료가 바뀌었어도 되돌릴 수 있다', () => {
+      // Given
+      const current = { ...moved, title: '새 제목', completed: true };
+
+      // When
+      const canRestore = TodoPolicy.canRestoreSchedule(current, moved, timezone);
+
+      // Then
+      expect(canRestore).toBe(true);
+    });
+
+    it.each([
+      ['시작일', { startDate: createDateKey('2026-03-10') }],
+      ['끝나는 날', { endDate: null }],
+      ['시각', { localTime: '10:00' }],
+      ['종일 여부', { isAllDay: true, localTime: null }],
+    ])('그사이 %s을 다시 고쳤으면 되돌리지 않는다', (_name, change) => {
+      // Given
+      const current = createParentTodo({ ...moved, ...change });
+
+      // When
+      const canRestore = TodoPolicy.canRestoreSchedule(current, moved, timezone);
+
+      // Then
+      expect(canRestore).toBe(false);
+    });
+  });
+
   describe('canNudgeOnDate', () => {
     const TODAY_KEY = createDateKey('2026-02-25');
     const NEXT_DAY_KEY = createDateKey('2026-02-26');

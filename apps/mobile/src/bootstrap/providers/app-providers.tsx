@@ -11,6 +11,7 @@ import { PurchasesProvider } from '@src/bootstrap/providers/purchases-provider';
 import { QueryProvider } from '@src/bootstrap/providers/query-provider';
 import { MutationErrorFeedback } from '@src/bootstrap/query/mutation-error-feedback';
 import { QueryErrorReport } from '@src/bootstrap/query/query-error-report';
+import { TodoDeletionFeedback } from '@src/features/planning/todo/components/todo-deletion-feedback';
 import { toError } from '@src/shared/errors';
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
 import { FontScaleProvider } from '@src/shared/providers/font-scale-provider';
@@ -120,6 +121,7 @@ export function AppProviders({ children, root }: AppProvidersProps) {
                   <DIProvider ports={ports}>
                     <MutationErrorFeedback />
                     <QueryErrorReport />
+                    <TodoDeletionFeedback />
                     <OnlineManagerProvider>
                       <LocalDateProvider>
                         <AuthBootProvider>

@@ -1,4 +1,5 @@
 import type { TodoPriority } from '@aido/api/vocabulary';
+import { ANIMATION } from '@src/shared/constants/animation';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -19,6 +20,8 @@ import { cn } from '@src/shared/utils/cn';
 import { isNotNil } from 'es-toolkit';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
+import Animated, { FadeOut } from 'react-native-reanimated';
 
 import type { TodoRepeat } from '../domains/todo-repeat.model';
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
@@ -45,6 +48,8 @@ interface TodoRowProps extends Omit<ComponentProps<typeof PressableFeedback>, 'c
   bottom?: ReactNode;
   right?: ReactNode;
   isActive?: boolean;
+  /** 방금 바뀐 줄을 옅은 주황으로 밝힌다. 끄면 천천히 사라진다 */
+  isHighlighted?: boolean;
   children?: ReactNode;
 }
 
@@ -88,6 +93,7 @@ export function TodoRow({
   onPress,
   onLongPress,
   isActive,
+  isHighlighted = false,
   isDisabled,
   children,
   className,
@@ -107,6 +113,16 @@ export function TodoRow({
           className,
         )}
       >
+        {isHighlighted && (
+          <Animated.View
+            exiting={FadeOut.duration(ANIMATION.durationMs.slow)}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+            testID="todo-row-highlight"
+          >
+            <Box flex={1} className="rounded-xl bg-main/15" />
+          </Animated.View>
+        )}
         <HStack gap={12} align="center">
           {left}
           <VStack flex={1} gap={2}>

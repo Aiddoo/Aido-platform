@@ -5,8 +5,8 @@ import { Skeleton } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
 import { TodoPolicy } from '../domains/todo.model';
+import { useMoveTodoMutationOptions } from '../hooks/use-move-todo-mutation-options';
 import { useSuspenseSheetTodo } from '../hooks/use-suspense-sheet-todo';
-import { useUpdateTodoScheduleMutationOptions } from '../queries/todo.mutations';
 import { TodoDatePicker } from './todo-date-picker';
 
 type TodoDateBottomSheetProps = Omit<
@@ -25,7 +25,7 @@ export function TodoDateBottomSheet(props: TodoDateBottomSheetProps) {
 TodoDateBottomSheet.DateForm = function DateForm({ onClose }: { onClose: () => void }) {
   const { timezone } = useDateFormatContext();
   const todo = useSuspenseSheetTodo({ onMissing: onClose });
-  const updateSchedule = useMutation(useUpdateTodoScheduleMutationOptions());
+  const moveTodo = useMutation(useMoveTodoMutationOptions());
 
   if (todo == null) {
     return null;
@@ -35,10 +35,10 @@ TodoDateBottomSheet.DateForm = function DateForm({ onClose }: { onClose: () => v
     <TodoDatePicker
       value={todo.startDate}
       onCancel={onClose}
-      isConfirmDisabled={updateSchedule.isPending}
+      isConfirmDisabled={moveTodo.isPending}
       onChange={(startDateKey) => {
         // 빠른 날짜 행도 같은 길로 오므로 저장 중에는 다시 보내지 않는다
-        if (updateSchedule.isPending) {
+        if (moveTodo.isPending) {
           return;
         }
         if (startDateKey === todo.startDate) {
@@ -46,10 +46,9 @@ TodoDateBottomSheet.DateForm = function DateForm({ onClose }: { onClose: () => v
 
           return;
         }
-        updateSchedule.mutate(
+        moveTodo.mutate(
           {
             todoId: todo.id,
-            changedField: 'date',
             input: {
               startDate: startDateKey,
               endDate: TodoPolicy.findShiftedEndDate(todo, startDateKey),

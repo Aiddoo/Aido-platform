@@ -1,4 +1,5 @@
 import type { FriendTodo, Todo as TodoDto, TodoItemResponse } from '@aido/api/contracts/todo/v1';
+import { useTodoDeletionSession } from '@src/bootstrap/providers/di-context';
 import type { ApiError } from '@src/core/errors/api-error';
 import { fail, ok, type Result } from '@src/core/errors/result';
 import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
@@ -17,7 +18,14 @@ import {
 } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
 import { renderScreen } from '@src/testing/render';
-import { hashKey, type QueryKey, useMutation, useQueries, useQuery } from '@tanstack/react-query';
+import {
+  hashKey,
+  type QueryKey,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { act } from '@testing-library/react-native';
 import { noop, uniq } from 'es-toolkit';
 import { Profiler } from 'react';
@@ -32,7 +40,7 @@ import {
 } from '../__tests__/todo.fixtures';
 import { getCompletionMonthRange } from '../domains/daily-completion.model';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
-import type { TodoRepeat } from '../domains/todo-repeat.model';
+import type { TodoEditScope, TodoRepeat } from '../domains/todo-repeat.model';
 import {
   useAddSubTodoMutationOptions,
   useDeleteSubTodoMutationOptions,
@@ -40,6 +48,7 @@ import {
   useToggleSubTodoMutationOptions,
   useUpdateSubTodoMutationOptions,
 } from './sub-todo.mutations';
+import { findCachedTodo } from './todo-cache';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
 import {
   useCreateRecurringTodoMutationOptions,
@@ -48,7 +57,6 @@ import {
 import {
   useChangeTodoCategoryMutationOptions,
   useCreateTodoMutationOptions,
-  useDeleteTodoMutationOptions,
   useReorderTodoMutationOptions,
   useToggleTodoMutationOptions,
   useUpdateTodoMutationOptions,
@@ -322,13 +330,28 @@ function DetailProbe() {
   return detail.data == null ? null : null;
 }
 
+/** 되돌릴 시간이 지나 보낸 삭제. 요청과 다시 받기는 응답이 와야 끝난다 */
+function useSendTodoDeletion() {
+  const queryClient = useQueryClient();
+  const todoDeletionSession = useTodoDeletionSession();
+
+  return (todoId: number, scope?: TodoEditScope) => {
+    const todo = findCachedTodo(queryClient, { todoId });
+    if (todo == null) {
+      throw new Error(`할 일 ${todoId}이 목록에 없다`);
+    }
+    todoDeletionSession.hold({ todo, scope }, { holdMs: MINUTE_MS });
+    return todoDeletionSession.flush();
+  };
+}
+
 function useTodoWrites() {
   return {
     createTodo: useMutation(useCreateTodoMutationOptions()),
     createRecurringTodo: useMutation(useCreateRecurringTodoMutationOptions()),
     stopTodoSeries: useMutation(useStopTodoSeriesMutationOptions()),
     toggleTodo: useMutation(useToggleTodoMutationOptions()),
-    deleteTodo: useMutation(useDeleteTodoMutationOptions()),
+    deleteTodo: useSendTodoDeletion(),
     reorderTodo: useMutation(useReorderTodoMutationOptions()),
     updateTodo: useMutation(useUpdateTodoMutationOptions()),
     updateSchedule: useMutation(useUpdateTodoScheduleMutationOptions()),
@@ -377,6 +400,8 @@ async function renderFeed() {
     return null;
   }
 
+  const di = createTestDi({ ports: { httpClient, queryClient, analytics } });
+
   await renderScreen(
     <>
       <Profiler id="calendar" onRender={() => (renders.calendar += 1)}>
@@ -393,7 +418,7 @@ async function renderFeed() {
         }}
       />
     </>,
-    { di: createTestDi({ ports: { httpClient, queryClient, analytics } }), withLocalDate: true },
+    { di, withLocalDate: true },
   );
   await act(deliverQueryNotifications);
 
@@ -449,6 +474,7 @@ async function renderFeed() {
   const detailTodo = () => queryClient.getQueryData(TODO_QUERY_KEYS.detail({ todoId: 1 }))?.todo;
 
   return {
+    di,
     server,
     queryClient,
     analytics,
@@ -487,7 +513,7 @@ describe('할 일 쓰기 뒤 다시 받는 조회', () => {
     },
     {
       path: '할 일 지우기',
-      start: (w) => w.deleteTodo.mutateAsync({ todoId: 2, date: DAY }),
+      start: (w) => w.deleteTodo(2),
       expected: ['overview', 'widget:day'],
     },
     {
@@ -512,7 +538,6 @@ describe('할 일 쓰기 뒤 다시 받는 조회', () => {
       start: (w) =>
         w.updateSchedule.mutateAsync({
           todoId: 1,
-          changedField: 'time',
           input: { startDate: DAY, endDate: null, scheduledTime: '10:00', isAllDay: false },
         }),
       expected: ['list:day', 'widget:day'],
@@ -636,6 +661,31 @@ describe('할 일 쓰기의 낙관적 값과 렌더', () => {
 });
 
 describe('할 일 쓰기의 되돌리기와 겹친 쓰기', () => {
+  it('지우고 보내기 전에 화면들이 다시 받아도 서버에 남은 할 일이 돌아오지 않는다', async () => {
+    // Given
+    const { di, server, queryClient, listTodo, calendarDay } = await renderFeed();
+    const todo = listTodo(1);
+    if (todo == null) {
+      throw new Error('할 일 1이 목록에 없다');
+    }
+    const totalBefore = calendarDay()?.totalTodos ?? 0;
+    await act(async () => di.todoDeletionSession.hold({ todo }, { holdMs: MINUTE_MS }));
+
+    // When
+    await act(async () => {
+      await queryClient.invalidateQueries();
+      await deliverQueryNotifications();
+    });
+
+    // Then
+    expect(server.find(1)).toBeDefined();
+    expect(listTodo(1)).toBeUndefined();
+    expect(listTodo(2)).toBeDefined();
+    expect(calendarDay()?.totalTodos).toBe(totalBefore - 1);
+    expect(queryClient.getQueryState(TODO_QUERY_KEYS.detail({ todoId: 1 }))?.status).toBe('error');
+    di.todoDeletionSession.dispose();
+  });
+
   it('체크가 실패하면 행·상세·달력 점이 모두 돌아오고 서버 값으로 다시 맞춘다', async () => {
     // Given
     const { tap, settleWrites, failNextWrite, listTodo, calendarDay, detailTodo, refetched } =
@@ -750,14 +800,13 @@ describe('할 일 쓰기의 되돌리기와 겹친 쓰기', () => {
       start: (w) =>
         w.updateSchedule.mutateAsync({
           todoId: 1,
-          changedField: 'time',
           input: { startDate: DAY, endDate: null, scheduledTime: '10:00', isAllDay: false },
           scope: 'THIS_AND_FOLLOWING',
         }),
     },
     {
       path: '이후 회차까지 지우기',
-      start: (w) => w.deleteTodo.mutateAsync({ todoId: 3, date: DAY, scope: 'THIS_AND_FOLLOWING' }),
+      start: (w) => w.deleteTodo(3, 'THIS_AND_FOLLOWING'),
     },
     {
       path: '반복 끝내기',
@@ -794,9 +843,7 @@ describe('할 일 쓰기의 되돌리기와 겹친 쓰기', () => {
     const { tap, settleWrites, analytics } = await renderFeed();
 
     // When
-    await tap((w) =>
-      w.deleteTodo.mutateAsync({ todoId: 3, date: DAY, scope: 'THIS_AND_FOLLOWING' }),
-    );
+    await tap((w) => w.deleteTodo(3, 'THIS_AND_FOLLOWING'));
     await settleWrites();
 
     // Then

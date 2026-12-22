@@ -3,6 +3,7 @@ import { cursorPageSchema } from '@src/shared/domains/cursor-page.model';
 import { truncateGraphemes } from '@src/shared/domains/text-limit.model';
 import { z } from 'zod';
 
+import { type TodoDeletionTarget, TodoDeletionPolicy } from './todo-deletion.model';
 import { todoSchema } from './todo.model';
 
 const todoSearchPageSchema = cursorPageSchema(todoSchema, z.int());
@@ -13,3 +14,12 @@ export function findTodoSearchTerm(text: string): string | null {
   const term = truncateGraphemes(text.trim(), TODO_SEARCH_LIMITS.TERM_MAX_LENGTH).trim();
   return term === '' ? null : term;
 }
+
+export const TodoSearchPagePolicy = {
+  withoutDeletedTodos(
+    page: TodoSearchPage,
+    deletions: readonly TodoDeletionTarget[],
+  ): TodoSearchPage {
+    return { ...page, items: TodoDeletionPolicy.withoutDeleted(deletions, page.items) };
+  },
+};

@@ -6,6 +6,7 @@ import type { TokenStore } from '@src/core/ports/token-store';
 import type { SessionEpoch } from '@src/core/session/session-epoch';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { getErrorMessage } from '@src/shared/errors';
+import { noop, withTimeout } from 'es-toolkit';
 
 import type { AuthApi } from '../apis/auth.api';
 import { AUTH_LOG_EVENT } from '../constants/auth-log-events';
@@ -22,6 +23,8 @@ interface LogOutDeviceServicePorts {
     /** 인증 해제를 보내지 못했을 때 기기 id와 토큰으로 나중에 푼다 */
     requestRelease(): void;
   };
+  /** 되돌릴 시간을 기다리던 할 일 삭제. 인증 요청이라 토큰을 지우기 전에 보낸다. 위층 기능이라 조립하는 곳이 넘긴다 */
+  heldTodoDeletions: { flush(): Promise<void> };
   /** 세션 만료(`SessionManager.end`)와 탈퇴 말고 토큰을 지우는 유일한 경로다 */
   tokenStore: Pick<TokenStore, 'getRefreshToken' | 'clear'>;
   sessionRevocationService: Pick<SessionRevocationService, 'record'>;
@@ -36,6 +39,7 @@ type LogOutOutcome = 'ended' | 'superseded';
 export class LogOutDeviceService {
   readonly #authApi: LogOutDeviceServicePorts['authApi'];
   readonly #pushRegistrationService: LogOutDeviceServicePorts['pushRegistrationService'];
+  readonly #heldTodoDeletions: LogOutDeviceServicePorts['heldTodoDeletions'];
   readonly #tokenStore: LogOutDeviceServicePorts['tokenStore'];
   readonly #sessionRevocationService: LogOutDeviceServicePorts['sessionRevocationService'];
   readonly #sessionEpoch: LogOutDeviceServicePorts['sessionEpoch'];
@@ -44,6 +48,7 @@ export class LogOutDeviceService {
   constructor({
     authApi,
     pushRegistrationService,
+    heldTodoDeletions,
     tokenStore,
     sessionRevocationService,
     sessionEpoch,
@@ -51,6 +56,7 @@ export class LogOutDeviceService {
   }: LogOutDeviceServicePorts) {
     this.#authApi = authApi;
     this.#pushRegistrationService = pushRegistrationService;
+    this.#heldTodoDeletions = heldTodoDeletions;
     this.#tokenStore = tokenStore;
     this.#sessionRevocationService = sessionRevocationService;
     this.#sessionEpoch = sessionEpoch;
@@ -113,6 +119,13 @@ export class LogOutDeviceService {
 
     if (!isOnline) {
       this.#logger.info(AUTH_LOG_EVENT.LOGOUT_SERVER_SKIPPED_OFFLINE);
+      await recordRevocation();
+      return releasePushIfStillRegistered(await finish());
+    }
+
+    // 지우기로 한 할 일이 다음 로그인에 되살아나지 않게 토큰이 있을 때 보낸다. 느리면 로그아웃을 붙잡지 않는다
+    await withTimeout(this.#heldTodoDeletions.flush, LOGOUT_REQUEST_TIMEOUT_MS).catch(noop);
+    if (!isSameSession()) {
       await recordRevocation();
       return releasePushIfStillRegistered(await finish());
     }
