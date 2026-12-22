@@ -24,3 +24,7 @@
 - TypeScript 7, RevenueCat 12, Firebase 27, `@babel/runtime` 8은 [dependabot 설정](../../../.github/dependabot.yml)의 사유가 남아 있는 한 올리지 않는다.
 - 검색은 본인 할 일 제목만이다. `userId` 조건 + escape한 `ilike` + keyset이고 확장(`pg_trgm`)은 쓰지 않는다.
 - 이미지 첨부·웹·어드민·A/B는 쓸 곳이 생길 때 만든다. 빈 폴더·빈 포트를 두지 않는다.
+
+## 배포할 때 손으로 할 것
+
+- 서버의 Nginx 사이트 설정을 [정본](../../../scripts/ops/nginx/api.aido.kr.conf)으로 바꾼다. 검색 API가 나가기 전에 해야 검색어가 access log에 남지 않는다. 방법은 [서버 설정](../../../apps/api/docs/deployment.md#서버-설정과-관리)이다.
