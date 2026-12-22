@@ -54,9 +54,7 @@ overrides:
   'svgo@3>css-what': 8.1.0
   # @firebase/firestore 4.17이 고친 버전 밖인 ~1.9.0을 요구한다. firestore가 1.13.6 이상을 받으면 지운다.
   '@grpc/grpc-js@<1.13.6': ^1.13.6
-  # @nestjs/terminus의 선택 peer인 Prisma client가 autoInstallPeers로 설치되지 않게 막는다.
-  '@nestjs/terminus@12.2.1>@prisma/client': '-'
-  # Jest 29의 test-exclude 6은 콜백 기반 glob 7을 쓴다. Babel 플러그인이 7 이상을 받으면 지운다.
+  # @react-native/jest-preset이 부르는 babel-jest 29의 test-exclude 6은 지원이 끝난 glob 7을 쓴다. Babel 플러그인이 7 이상을 받으면 지운다.
   'babel-plugin-istanbul@6>test-exclude': 7.0.2
   # glob의 ignore·AbortSignal, minimatch의 escape·패턴 처리 보안 수정. 상위 도구가 수정판을 받으면 지운다.
   'glob@10 || 13': 14.0.9
