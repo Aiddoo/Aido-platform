@@ -1,7 +1,7 @@
 import '@src/shared/i18n/init';
 import { renderScreen } from '@src/testing/render';
 import { act, screen, within } from '@testing-library/react-native';
-import { use } from 'react';
+import { type ContextType, use } from 'react';
 import { View } from 'react-native';
 
 import { SheetToastLayer, ToastLayerClosingContext } from './toast-layer';
@@ -10,16 +10,16 @@ import { useAppToast } from './use-app-toast';
 /** 루트(시트 밖)에서 토스트를 띄우는 앱. 시트 route는 SheetToastLayer로 자기 면을 쌓는다 */
 function createApp() {
   let rootToast: ReturnType<typeof useAppToast> | undefined;
-  let startSheetClosing: (() => void) | null = null;
+  let sheetClosing: ContextType<typeof ToastLayerClosingContext> = null;
 
   function RootToastCapture() {
     rootToast = useAppToast();
     return null;
   }
 
-  /** 시트 route의 시트가 닫히기 시작할 때 부르는 함수를 잡는다 */
+  /** 시트 route의 시트가 닫히기 시작했다고 알리는 값을 잡는다 */
   function SheetClosingCapture() {
-    startSheetClosing = use(ToastLayerClosingContext);
+    sheetClosing = use(ToastLayerClosingContext);
     return null;
   }
 
@@ -42,7 +42,7 @@ function createApp() {
   return {
     App,
     getRootToast: () => rootToast,
-    startSheetClosing: () => startSheetClosing?.(),
+    startSheetClosing: () => sheetClosing?.start(),
   };
 }
 

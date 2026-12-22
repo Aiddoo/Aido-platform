@@ -1,5 +1,5 @@
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
-import { type Href, useRouter } from 'expo-router';
+import { type Href, useNavigation, useRouter } from 'expo-router';
 import { use, useRef, useState } from 'react';
 
 import { ToastLayerClosingContext } from '../toast/toast-layer';
@@ -17,7 +17,8 @@ interface SheetRouteActions {
 
 export function useSheetRoute(fallbackHref: Href): SheetRouteActions {
   const router = useRouter();
-  const startToastLayerClosing = use(ToastLayerClosingContext);
+  const navigation = useNavigation();
+  const toastLayerClosing = use(ToastLayerClosingContext);
   const [isOpen, setIsOpen] = useState(true);
   const pendingExitRef = useRef<SheetRouteExit>(BACK);
   const hasExitedRef = useRef(false);
@@ -27,16 +28,40 @@ export function useSheetRoute(fallbackHref: Href): SheetRouteActions {
       return;
     }
     hasExitedRef.current = true;
-    startToastLayerClosing?.();
-    // router.dismissTo는 시트가 focus면 함께 쓰는 화면을 마이 탭에 연다
-    exitSheetRoute({ ...router, dismissTo: dismissToTab }, next, fallbackHref);
+    toastLayerClosing?.start();
+    exitSheetRoute(
+      {
+        canGoBack: navigation.canGoBack,
+        // `router.back()`은 이 시트가 아니라 맨 위 화면을 닫는다
+        back: navigation.goBack,
+        replace: router.replace,
+        // router.dismissTo는 시트가 focus면 함께 쓰는 화면을 마이 탭에 연다
+        dismissTo: dismissToTab,
+      },
+      next,
+      fallbackHref,
+    );
   };
 
   // 닫힘 애니메이션을 기다리지 않고 알려, 같은 흐름이 방금 띄운 토스트가 닫히는 시트에 그려졌다 사라지지 않게 한다
   const close = (next: SheetRouteExit = BACK) => {
     pendingExitRef.current = next;
-    startToastLayerClosing?.();
+    toastLayerClosing?.start();
     setIsOpen(false);
+  };
+
+  // 알림·위젯 링크가 시트 위에 화면을 쌓으면 iOS가 새 화면을 띄우려고 이 시트를 내린다. 그 사이 스택을 바꾸면 새 화면이
+  // 뜨지 못하고 앱이 멈추므로, 돌아왔을 때 쓰던 시트를 다시 연다
+  const waitForReturn = ({ isClosedByUser }: { isClosedByUser: boolean }) => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      unsubscribe();
+      if (isClosedByUser) {
+        exit();
+        return;
+      }
+      toastLayerClosing?.cancel();
+      setIsOpen(true);
+    });
   };
 
   const handleOpenChange = (nextIsOpen: boolean) => {
@@ -44,7 +69,11 @@ export function useSheetRoute(fallbackHref: Href): SheetRouteActions {
       return;
     }
     setIsOpen(false);
-    exit();
+    if (navigation.isFocused()) {
+      exit();
+      return;
+    }
+    waitForReturn({ isClosedByUser: !isOpen });
   };
 
   return { isOpen, close, exit, onOpenChange: handleOpenChange };

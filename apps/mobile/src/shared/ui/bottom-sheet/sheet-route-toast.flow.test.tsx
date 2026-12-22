@@ -1,10 +1,13 @@
 import '@src/shared/i18n/init';
 import { layoutSheetRoute } from '@src/testing/layout';
-import { startDismissingTopSheet } from '@src/testing/mocks/react-native-true-sheet-reanimated';
+import {
+  dismissTopSheetByUser,
+  startDismissingTopSheet,
+} from '@src/testing/mocks/react-native-true-sheet-reanimated';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { noop } from 'es-toolkit';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import type { ReactElement } from 'react';
 import { Text, View } from 'react-native';
 
@@ -44,6 +47,61 @@ function createRouteSheet() {
 
   return { RouteSheet, getToast: () => toast, getOpenSheet: () => openSheet };
 }
+
+/** 링크가 시트 위에 화면을 쌓았다가 그 화면을 닫는 스택. focus만 바뀌고 시트 route는 마운트된 채 남는다 */
+function coverRoute() {
+  const focusListeners = new Set<() => void>();
+  let isFocused = false;
+  jest.mocked(useNavigation).mockReturnValue({
+    canGoBack: () => true,
+    goBack: () => router.back(),
+    isFocused: () => isFocused,
+    addListener: (_type: string, listener: () => void) => {
+      focusListeners.add(listener);
+      return () => focusListeners.delete(listener);
+    },
+  });
+
+  return {
+    returnToRoute: () => {
+      isFocused = true;
+      for (const listener of focusListeners) {
+        listener();
+      }
+    },
+  };
+}
+
+describe('시트 위에 다른 화면이 쌓일 때', () => {
+  it('덮여 내려간 시트는 위 화면을 닫지 않고, 돌아오면 다시 열려 토스트도 시트 위에 띄운다', async () => {
+    // Given
+    const { returnToRoute } = coverRoute();
+    const { RouteSheet, getToast } = createRouteSheet();
+    await renderSheetRoute(<RouteSheet />);
+
+    // When
+    await act(async () => dismissTopSheetByUser());
+
+    // Then
+    expect(router.back).not.toHaveBeenCalled();
+
+    // When
+    await act(async () => returnToRoute());
+    await act(async () => {
+      getToast()?.error('저장하지 못했어요');
+    });
+
+    // Then
+    const sheetRoute = screen.getByTestId('sheet-route');
+    expect(within(sheetRoute).getAllByText('저장하지 못했어요')).not.toHaveLength(0);
+
+    // When
+    await act(async () => dismissTopSheetByUser());
+
+    // Then
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('시트 route 토스트', () => {
   it('시트에 보이던 토스트는 끌어 내려 닫기 시작하면 시트에서 감추고 루트에 남긴다', async () => {

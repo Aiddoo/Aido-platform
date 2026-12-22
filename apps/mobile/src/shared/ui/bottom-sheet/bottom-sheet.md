@@ -1,12 +1,12 @@
 # BottomSheet
 
-HeroUI `BottomSheet`(heroui-native 1.1.1, 네이티브 시트 `@lodev09/react-native-true-sheet`) 위에 Aido의 `isOpen`·footer·route 규칙을 얹은 시트 묶음이다(`BottomSheet`, `KeyboardBottomSheet`, `ModalBottomSheet`, 시트 route). 어느 것을 고르는지는 [ui-catalog §시트](../../../../docs/architecture/ui-catalog.md#시트)에 있다.
+HeroUI `BottomSheet`(heroui-native 1.1.2, 네이티브 시트 `@lodev09/react-native-true-sheet`) 위에 Aido의 `isOpen`·footer·route 규칙을 얹은 시트 묶음이다(`BottomSheet`, `KeyboardBottomSheet`, `ModalBottomSheet`, 시트 route). 어느 것을 고르는지는 [ui-catalog §시트](../../../../docs/architecture/ui-catalog.md#시트)에 있다.
 
 ## 구조
 
 모든 시트는 iOS 시트 표시 컨트롤러·Android 네이티브 bottom sheet로 뜬다. 끌기·딤·키보드·Android 뒤로 가기·겹친 시트는 네이티브가 맡고, 앱은 HeroUI 문서대로 ref(`present`·`dismiss`)와 이벤트만 쓴다. TrueSheet는 HeroUI를 거쳐서만 쓴다.
 
-- **열고 닫기:** HeroUI 시트는 ref로 연다. `useSheetPresentation`이 `isOpen`을 `present()`·`dismiss()`로 잇는 한 곳이다. 열기가 끝나기 전에 닫으면 TrueSheet가 열기를 취소하고 닫힘 이벤트를 보내지 않아, 열기를 기다린 뒤 닫는다.
+- **열고 닫기:** `useSheetPresentation`이 `isOpen`을 네이티브 시트에 잇는 한 곳이다. 처음부터 열린 시트(시트 route)는 `initialDetentIndex`로 띄운다. 시트에서 시트로 `replace`하면 새 화면이 창에 붙기 전이라 `present()`가 거절되고, `initialDetentIndex`는 네이티브가 붙기를 기다린다. 그 뒤에 다시 여는 시트만 `present()`를 부른다. 열기가 끝나기 전에 닫으면 TrueSheet가 열기를 취소하고 닫힘 이벤트를 보내지 않아, 다 열린 뒤 닫는다.
 - **닫힘 알림:** `onCloseStart`는 `onWillDismiss`, `onOpenChange(false)`는 `onDidDismiss`(애니메이션이 끝난 뒤)다. 어떻게 닫혔든 한 번 온다. 열기가 실패하면 `bottom_sheet`로 보고하고 닫힌 것으로 알려 route 시트의 투명한 화면이 터치를 막지 않는다.
 - **Context:** 시트 내용은 같은 React 트리에 그려져 주변 Context를 그대로 읽는다.
 - **스크롤:** 내용 스크롤은 시트의 `scrollableRef`에 붙인다. 시트가 이 스크롤로 끌기·안쪽 스크롤·키보드 inset·`auto` 높이를 맞춘다. 시트 안에 세로 스크롤 컨테이너를 또 두지 않는다.
@@ -35,7 +35,7 @@ import { BottomSheet } from '@src/shared/ui';
 
 ### KeyboardBottomSheet
 
-입력이 있는 시트다. 키보드는 네이티브 시트가 따라간다: 포커스한 입력을 오류 문구 한 줄 간격까지 키보드·`footer` 위로 스크롤하고, `footer`는 absolute라 키보드 바로 위에 붙는다. 내용 스크롤은 `keyboardShouldPersistTaps="always"`라 키보드가 열린 채 첫 탭에 버튼이 눌린다. 가로로 미는 칩 줄은 `SheetChipRow`를 쓴다.
+입력이 있는 시트다. 키보드는 네이티브 시트가 따라간다: 포커스한 입력을 오류 문구 한 줄 간격까지 키보드·`footer` 위로 스크롤하고, `footer`는 absolute라 키보드 바로 위에 붙는다. 내용 스크롤은 `keyboardShouldPersistTaps="always"`라 키보드가 열린 채 첫 탭에 버튼이 눌린다. 내용 안에서 가로로 미는 칩 줄은 `SheetChipRow`를 쓴다.
 
 ```tsx
 import { KeyboardBottomSheet } from '@src/shared/ui';
@@ -45,9 +45,10 @@ import { KeyboardBottomSheet } from '@src/shared/ui';
 </KeyboardBottomSheet>;
 ```
 
-- 내용과 `footer`를 나누는 규칙은 [시트 규칙](../../../../docs/architecture/ui-catalog.md#시트)을 따른다. `footer`를 쓰는 키보드 시트는 카테고리 만들기·고치기, 콕 찌르기, 계획 할 일 고치기, 신고다.
+- 내용과 `footer`를 나누는 규칙은 [시트 규칙](../../../../docs/architecture/ui-catalog.md#시트)을 따른다. `footer`를 쓰는 키보드 시트는 할 일·하위 할 일 만들기·고치기, 메모를 할 일로 바꾸기, 카테고리 만들기·고치기, 콕 찌르기, 계획 할 일 고치기, 신고다. 할 일 창은 칩 줄과 저장 버튼이 한 줄(`TodoComposerBar`)이라 함께 `footer`에 둔다.
 - 내용이 안쪽 스크롤을 직접 두면(빠른 말하기 자막) `isDraggable={false}`로 시트를 끌어 움직이지 않게 하고, 높이는 `useKeyboardSheetBodyMaxHeight()`를 넘지 않게 고정한다. 시트 면 위·내용 뒤의 장식은 `backgroundDecoration`이다(시트 밖은 네이티브 시트가 잘라 그리지 않는다).
 - 닫기 전에 할 일이 있으면(빠른 말하기의 듣기 취소·계획 버리기 확인) `onDismissRequest`를 넘긴다. 그러면 시트가 스스로 닫히지 않고(`dismissible={false}`) 끌어내림·Android 뒤로 가기가 이 핸들러로 온다. 바깥 탭은 네이티브가 알리지 않아 아무 일도 없다. 넘기지 않으면 그대로 닫힌다.
+- 말풍선(`HintPopoverContent`)은 내용과 `footer` 어느 쪽 요소에 붙여도 시트가 화면 좌표로 바꿔 그 옆에 뜬다.
 - 열린 동안 화면용 `react-native-keyboard-controller`를 끈다. 전역이라 마지막으로 닫히는 시트만 다시 켠다.
 
 ### ModalBottomSheet
@@ -106,7 +107,8 @@ export default function TodoActionsSheetRoute() {
 ```
 
 - Stack 레이아웃에 `SHEET_ROUTE_SCREEN_OPTIONS`(`transparentModal`, `animation: 'none'`, 투명 배경)로 등록한다. TrueSheet의 Expo Router `Sheet` 레이아웃으로 옮기는 것은 route 구조가 바뀌는 일이라 하지 않았다.
-- `sheet.close(next?)`는 닫기 애니메이션을 시작하고, 애니메이션이 끝나 `onOpenChange(false)`가 오면 route를 한 번만 떠난다. 기본은 `router.back()`이고 돌아갈 화면이 없으면(콜드 딥링크) fallback으로 `replace`한다.
+- `sheet.close(next?)`는 닫기 애니메이션을 시작하고, 애니메이션이 끝나 `onOpenChange(false)`가 오면 route를 한 번만 떠난다. 기본은 그 시트 화면만 빼는 `navigation.goBack()`이고 돌아갈 화면이 없으면(콜드 딥링크) fallback으로 `replace`한다.
+- 시트가 열린 채 알림·위젯 링크가 다른 화면을 열면 iOS가 시트를 내린다. 이때는 route를 떠나지 않고 남겨, 돌아오면 쓰던 글 그대로 다시 연다.
 - 다음 시트로 이어질 때는 `close({ type: 'replace', href })`로 바꿔 뒤로가기 기록을 쌓지 않는다. 탭 화면(피드·문의)으로 떠날 때는 `close({ type: 'dismiss-to', href })`다. 시트와 그 아래 탭 위 화면을 닫고 탭 묶음 하나 안, 시트 아래 보던 탭에서 연다(`dismissToTab`). 탭 화면으로 `replace`하면 탭 묶음이 두 겹 쌓인다.
 - 구독 화면 이동처럼 애니메이션 없이 바로 떠날 때는 `sheet.exit()`를 쓴다.
 - `SheetRouteScreen`은 제스처 루트와 `OverlayProvider`·토스트 면을 route 안에 다시 둔다. iOS transparentModal은 루트 위에 따로 표시되므로, 그 위의 피커·다이얼로그가 이 모달 안의 Query·DI를 쓰게 하기 위해서다. 이 호스트는 `disableFullWindowOverlay`다. iOS FullWindowOverlay는 모달 바깥 창에 붙어 화면에는 보여도 VoiceOver·XCUITest가 읽지 못한다.

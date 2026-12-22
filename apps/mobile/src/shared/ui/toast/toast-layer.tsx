@@ -25,11 +25,16 @@ export type AppToastRender = (
 
 export const ToastLayersContext = createContext<ToastLayers<AppToastRender> | null>(null);
 
+interface ToastLayerClosing {
+  start: () => void;
+  cancel: () => void;
+}
+
 /**
- * 시트 route의 시트가 닫히기 시작하면 부른다(`useSheetRoute`의 닫기·떠나기, 시트의 닫힘 애니메이션 시작).
+ * 시트 route의 시트가 닫히기 시작하면 `start`를 부르고(`useSheetRoute`의 닫기·떠나기, 시트의 닫힘 애니메이션 시작), 다시 열리면 `cancel`을 부른다.
  * overlay·Portal 안의 시트는 route 시트가 아니라 `OverlayProvider`가 null로 비운다. 시트 route 밖도 null이다
  */
-export const ToastLayerClosingContext = createContext<(() => void) | null>(null);
+export const ToastLayerClosingContext = createContext<ToastLayerClosing | null>(null);
 
 export function ToastLayersProvider({ children }: { children: ReactNode }) {
   const [layers] = useState(() => createToastLayers<AppToastRender>({ now: getNowInstant }));
@@ -84,7 +89,7 @@ export function SheetToastLayer({ children }: { children: ReactNode }) {
         </View>
       )}
     >
-      <SheetToastLayer.Registration onClosingStart={() => setIsClosing(true)}>
+      <SheetToastLayer.Registration onClosingChange={setIsClosing}>
         {/* Android는 형제끼리만 elevation으로 겹침을 정한다. 시트 그림자가 토스트를 덮지 않게 내용을 한 겹으로 묶는다 */}
         <View style={styles.content} collapsable={false}>
           {children}
@@ -96,19 +101,25 @@ export function SheetToastLayer({ children }: { children: ReactNode }) {
 
 /** 면을 쌓고, 닫히기 시작하면 새 토스트를 아래 면에 띄우고 보이던 토스트를 그때 옮기게 route 안에 알린다 */
 SheetToastLayer.Registration = function Registration({
-  onClosingStart,
+  onClosingChange,
   children,
 }: {
-  onClosingStart: () => void;
+  onClosingChange: (isClosing: boolean) => void;
   children: ReactNode;
 }) {
   const { layers, layer } = useToastLayer({ isBase: false });
 
   return (
     <ToastLayerClosingContext
-      value={() => {
-        layers?.startClosing(layer);
-        onClosingStart();
+      value={{
+        start: () => {
+          layers?.startClosing(layer);
+          onClosingChange(true);
+        },
+        cancel: () => {
+          layers?.cancelClosing(layer);
+          onClosingChange(false);
+        },
       }}
     >
       {children}

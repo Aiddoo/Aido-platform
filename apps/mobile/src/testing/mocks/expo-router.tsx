@@ -37,12 +37,14 @@ export const usePreventRemove = jest.fn();
 /** 루트 레이아웃이 묶는 내비게이션 컨테이너. 테스트가 루트 상태를 정한다 */
 export const useNavigationContainerRef = jest.fn();
 
-/** 화면이 하나뿐이고 focus돼 있어 그 화면의 setParams는 focus route에 쓰는 `router.setParams`와 같다 */
+/** 화면이 하나뿐이고 focus돼 있어 그 화면의 이동은 focus route에 쓰는 `router`와 같다 */
 function createNavigation() {
   return {
     isFocused: () => true,
     getParent: () => undefined,
     addListener: () => () => undefined,
+    canGoBack: () => router.canGoBack(),
+    goBack: () => router.back(),
     setParams: (params: object) => router.setParams(params),
   };
 }

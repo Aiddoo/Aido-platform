@@ -30,7 +30,7 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const scrollableRef = useRef<ScrollViewInstance>(null);
   const contentRef = useRef<ComponentRef<typeof View>>(null);
-  const { sheetRef, onWillDismiss, onDidDismiss } = useSheetPresentation({
+  const { sheetRef, ...presentation } = useSheetPresentation({
     isOpen,
     onOpenChange,
     onCloseStart,
@@ -38,13 +38,7 @@ export function BottomSheet({
   const surface = useSheetSurface();
 
   return (
-    <HeroBottomSheet
-      {...surface}
-      ref={sheetRef}
-      scrollableRef={scrollableRef}
-      onWillDismiss={onWillDismiss}
-      onDidDismiss={onDidDismiss}
-    >
+    <HeroBottomSheet {...surface} {...presentation} ref={sheetRef} scrollableRef={scrollableRef}>
       <HeroBottomSheet.Content ref={contentRef} style={SHARED_SHEET_STYLES.container}>
         <SheetScreenPositionProvider originRef={contentRef}>
           {hasFixedHeader ? (
@@ -68,7 +62,9 @@ export function BottomSheet({
             isSticky
             style={[SHARED_SHEET_STYLES.footer, { backgroundColor: surface.backgroundColor }]}
           >
-            {footer}
+            <SheetScreenPositionProvider originRef={contentRef}>
+              {footer}
+            </SheetScreenPositionProvider>
           </HeroBottomSheet.Footer>
         )}
       </HeroBottomSheet.Content>
