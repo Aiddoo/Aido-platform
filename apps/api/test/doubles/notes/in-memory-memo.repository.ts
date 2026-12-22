@@ -1,9 +1,9 @@
 import { memoIdempotencyKeyTaken } from "#api/modules/notes/memos/application/memos.errors";
 import { MemoRepositoryPort } from "#api/modules/notes/memos/application/ports/memo.repository.port";
 import { MemoId } from "#api/modules/notes/memos/domain/memo-id.vo";
-import type { SortOrderShift } from "#api/modules/notes/memos/domain/memo-ordering.domain-service";
 import { Memo } from "#api/modules/notes/memos/domain/memo.aggregate";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import type { SortOrderShift } from "#api/shared/domain/services/contiguous-sort-order";
 
 // Drizzle 저장소와 같은 순서(고정 먼저, sortOrder·id 내림차순)로 나열한다
 function compareListOrder(left: Memo, right: Memo): number {

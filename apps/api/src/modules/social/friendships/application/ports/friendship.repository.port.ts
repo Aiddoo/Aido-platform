@@ -1,6 +1,6 @@
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import type { SortOrderShift } from "#api/shared/domain/services/contiguous-sort-order";
 
-import type { SortOrderShift } from "../../domain/friend-ordering.domain-service.js";
 import type { FriendshipId } from "../../domain/friendship-id.vo.js";
 import type { Friendship } from "../../domain/friendship.aggregate.js";
 

@@ -5,12 +5,12 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
-
 import {
-  type FriendMovePlan,
-  planFriendMoveRelativeTo,
-  planFriendMoveToEdge,
-} from "../../domain/friend-ordering.domain-service.js";
+  type SortOrderMovePlan,
+  planMoveRelativeTo,
+  planMoveToEdge,
+} from "#api/shared/domain/services/contiguous-sort-order";
+
 import { FriendshipId } from "../../domain/friendship-id.vo.js";
 import type { Friendship } from "../../domain/friendship.aggregate.js";
 import { reorderFriendNotFound } from "../friendships.errors.js";
@@ -97,7 +97,7 @@ export class ReorderFriendUseCase {
     friendship: Friendship,
     userId: UserId,
     command: ReorderFriendCommand,
-  ): Promise<FriendMovePlan> {
+  ): Promise<SortOrderMovePlan> {
     const { friendshipRepository } = this.#dependencies;
     const currentSortOrder = friendship.sortOrder;
 
@@ -110,7 +110,7 @@ export class ReorderFriendUseCase {
       if (target == null) {
         throw reorderFriendNotFound(targetFriendshipId);
       }
-      return planFriendMoveRelativeTo({
+      return planMoveRelativeTo({
         currentSortOrder,
         targetSortOrder: target.sortOrder,
         position: command.position,
@@ -120,6 +120,6 @@ export class ReorderFriendUseCase {
     // 옮길 친구도 목록에 있어 최대 순서는 항상 있다
     const maxSortOrder =
       (await friendshipRepository.findMaxFriendSortOrder(userId)) ?? currentSortOrder;
-    return planFriendMoveToEdge({ currentSortOrder, position: command.position, maxSortOrder });
+    return planMoveToEdge({ currentSortOrder, position: command.position, maxSortOrder });
   }
 }

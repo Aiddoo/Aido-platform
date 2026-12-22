@@ -1,12 +1,13 @@
 import type { ReorderPosition } from "@aido/api/vocabulary";
 
+/** 0부터 빈틈없는 정수 순서에서 하나를 옮길 때 사이 항목을 미는 구간. toSortOrder가 null이면 끝까지다 */
 export interface SortOrderShift {
   readonly fromSortOrder: number;
   readonly toSortOrder: number | null;
   readonly delta: 1 | -1;
 }
 
-export interface MemoMovePlan {
+export interface SortOrderMovePlan {
   readonly sortOrder: number;
   readonly shift: SortOrderShift;
 }
@@ -15,7 +16,7 @@ export function planMoveRelativeTo(params: {
   readonly currentSortOrder: number;
   readonly targetSortOrder: number;
   readonly position: ReorderPosition;
-}): MemoMovePlan {
+}): SortOrderMovePlan {
   const { currentSortOrder, targetSortOrder, position } = params;
   const desiredSortOrder = position === "before" ? targetSortOrder : targetSortOrder + 1;
   const isMovingDown = currentSortOrder < desiredSortOrder;
@@ -36,7 +37,7 @@ export function planMoveToEdge(params: {
   readonly currentSortOrder: number;
   readonly position: ReorderPosition;
   readonly maxSortOrder: number;
-}): MemoMovePlan {
+}): SortOrderMovePlan {
   const { currentSortOrder, position, maxSortOrder } = params;
   if (position === "before") {
     return {

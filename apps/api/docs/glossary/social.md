@@ -21,7 +21,7 @@
 | 친구 요청      | `SendFriendRequestUseCase`, `SendFriendRequestByTagUseCase`            | 상대에게 PENDING 관계를 만든다. 상대가 먼저 보낸 대기 요청이 있으면 두 방향을 바로 수락한다(`isAutoAccepted`)                                 |
 | 수락·거절      | `AcceptFriendRequestUseCase`, `RejectFriendRequestUseCase`             | 받은 PENDING 요청을 친구로 바꾸거나 지운다. 받은 대기 요청이 없으면 `FOLLOW_0903`                                                             |
 | 친구 끊기      | `RemoveFriendUseCase`                                                  | 친구면 두 방향을, 내가 보낸 요청뿐이면 그 요청을 지운다. 내 관계가 없으면 `FOLLOW_0907`                                                       |
-| 친구 목록 순서 | `sortOrder`, `moveTo`, `ReorderFriendUseCase`, `planFriendMoveToEdge`  | 수락한 관계는 follower 목록 맨 뒤(최대+1)에 들어간다. 옮기면 사이 친구를 한 칸씩 민다. 없는 친구면 `FOLLOW_0910`                              |
+| 친구 목록 순서 | `sortOrder`, `moveTo`, `ReorderFriendUseCase`, `planMoveToEdge`        | 수락한 관계는 follower 목록 맨 뒤(최대+1)에 들어간다. 옮기면 사이 친구를 한 칸씩 민다. 없는 친구면 `FOLLOW_0910`                              |
 | 친구 성립 시각 | `friendsSince`                                                         | 수락한 관계의 `updatedAt`. 순서를 밀린 친구도 바뀐다                                                                                          |
 | 친구 한도      | `hasReachedFriendLimit`, `FriendLimitReaderPort`, `friendLimitReached` | 요금제 친구 수 상한(null은 무제한). 대상 확인보다 먼저 검사하고 넘으면 `FOLLOW_0909`(details에 featureQuota)                                  |
 | 바로 친구 맺기 | `EstablishFriendshipUseCase`, `FriendshipEstablisherPort`              | 초대 수락처럼 요청 없이 친구를 맺는다. 결과는 FRIENDS·REQUESTED(상대 자리 꽉 참)·ALREADY_FRIENDS·UNAVAILABLE(내 자리 꽉 참)                   |

@@ -1,9 +1,9 @@
 import { friendRequestAlreadySent } from "#api/modules/social/friendships/application/friendships.errors";
 import { FriendshipRepositoryPort } from "#api/modules/social/friendships/application/ports/friendship.repository.port";
-import type { SortOrderShift } from "#api/modules/social/friendships/domain/friend-ordering.domain-service";
 import { FriendshipId } from "#api/modules/social/friendships/domain/friendship-id.vo";
 import { Friendship } from "#api/modules/social/friendships/domain/friendship.aggregate";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import type { SortOrderShift } from "#api/shared/domain/services/contiguous-sort-order";
 
 // 저장 사본을 두어 save 없이 바꾼 Aggregate가 저장소 상태로 새지 않게 한다
 function copyOf(friendship: Friendship): Friendship {

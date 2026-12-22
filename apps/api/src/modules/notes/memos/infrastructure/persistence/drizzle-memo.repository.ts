@@ -12,11 +12,11 @@ import { tupleLessThan } from "#api/platform/database/keyset";
 import { memo as memoTable } from "#api/platform/database/schema/notes.schema";
 import { nextSequenceValue } from "#api/platform/database/sequence";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import type { SortOrderShift } from "#api/shared/domain/services/contiguous-sort-order";
 
 import { memoIdempotencyKeyTaken } from "../../application/memos.errors.js";
 import { MemoRepositoryPort } from "../../application/ports/memo.repository.port.js";
 import { MemoId } from "../../domain/memo-id.vo.js";
-import type { SortOrderShift } from "../../domain/memo-ordering.domain-service.js";
 import type { Memo } from "../../domain/memo.aggregate.js";
 import { toMemo, toMemoRow } from "./memo-row.mapper.js";
 

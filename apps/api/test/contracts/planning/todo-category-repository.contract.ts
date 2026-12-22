@@ -221,7 +221,7 @@ export function describeTodoCategoryRepositoryContract(
       // When
       const shifted = await categoryRepository.shiftSortOrders(
         UserId.reconstitute(TODO_FIXTURE_USER_ID),
-        { from: 1, to: null, delta: 1 },
+        { fromSortOrder: 1, toSortOrder: null, delta: 1 },
       );
 
       // Then

@@ -4,12 +4,12 @@ import {
 } from "#api/modules/planning/todo-categories/application/ports/todo-category.repository.port";
 import type { TodoCategoryWithCountReadModel } from "#api/modules/planning/todo-categories/application/read-models/todo-category-with-count.read-model";
 import { duplicateCategoryName } from "#api/modules/planning/todo-categories/application/todo-categories.errors";
-import type { ReorderPlan } from "#api/modules/planning/todo-categories/domain/category-ordering.domain-service";
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/domain/todo-category-id.vo";
 import { TodoCategory } from "#api/modules/planning/todo-categories/domain/todo-category.aggregate";
 import type { TodoSeries } from "#api/modules/planning/todo-series/domain/todo-series.aggregate";
 import { DatabaseRecordNotFoundError } from "#api/platform/database/database.errors";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import type { SortOrderShift } from "#api/shared/domain/services/contiguous-sort-order";
 import { toIsoString } from "#api/shared/domain/time/instant";
 import type { PlanningTodoRecord } from "#test/fixtures/planning/todo-response.fixture";
 
@@ -132,8 +132,8 @@ export class InMemoryTodoCategoryRepository extends TodoCategoryRepositoryPort {
     );
   }
 
-  async shiftSortOrders(userId: UserId, shift: ReorderPlan["shift"]): Promise<number> {
-    const { from: fromSortOrder, to: toSortOrder, delta } = shift;
+  async shiftSortOrders(userId: UserId, shift: SortOrderShift): Promise<number> {
+    const { fromSortOrder, toSortOrder, delta } = shift;
     let shifted = 0;
     for (const [id, category] of this.#categories) {
       const isInRange =
