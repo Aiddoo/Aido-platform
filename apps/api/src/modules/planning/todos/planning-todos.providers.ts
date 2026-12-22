@@ -34,6 +34,7 @@ import { TodoOccurrenceWriterPort } from "./application/ports/todo-occurrence-wr
 import { TodoOwnerTimezonePort } from "./application/ports/todo-owner-timezone.port.js";
 import { TodoReadRepositoryPort } from "./application/ports/todo-read.repository.port.js";
 import { TodoReminderSchedulerPort } from "./application/ports/todo-reminder-scheduler.port.js";
+import { TodoSearchReaderPort } from "./application/ports/todo-search.reader.port.js";
 import { TodoViewCacheInvalidatorPort } from "./application/ports/todo-view-cache-invalidator.port.js";
 import { TodoRepositoryPort } from "./application/ports/todo.repository.port.js";
 import { AddTodoItemUseCase } from "./application/use-cases/add-todo-item.use-case.js";
@@ -61,6 +62,7 @@ import { RemoveTodosUseCase } from "./application/use-cases/remove-todos.use-cas
 import { ReorderTodoItemsUseCase } from "./application/use-cases/reorder-todo-items.use-case.js";
 import { ReorderTodoUseCase } from "./application/use-cases/reorder-todo.use-case.js";
 import { ResolveTodoTimezoneUseCase } from "./application/use-cases/resolve-todo-timezone.use-case.js";
+import { SearchTodosUseCase } from "./application/use-cases/search-todos.use-case.js";
 import { SetTodoCompletedUseCase } from "./application/use-cases/set-todo-completed.use-case.js";
 import { StageTodoBatchCreationUseCase } from "./application/use-cases/stage-todo-batch-creation.use-case.js";
 import { StageTodoCreationUseCase } from "./application/use-cases/stage-todo-creation.use-case.js";
@@ -80,6 +82,7 @@ import { TodoViewCacheInvalidatorAdapter } from "./infrastructure/adapters/todo-
 import { TodoTimezoneRebaseProcessor } from "./infrastructure/jobs/todo-timezone-rebase.processor.js";
 import { DrizzleTodoBulkRemoverAdapter } from "./infrastructure/persistence/drizzle-todo-bulk-remover.adapter.js";
 import { DrizzleTodoEngagementCounterAdapter } from "./infrastructure/persistence/drizzle-todo-engagement-counter.adapter.js";
+import { DrizzleTodoSearchReader } from "./infrastructure/persistence/drizzle-todo-search.reader.js";
 
 const MUTATION = {
   unitOfWork: UnitOfWorkPort,
@@ -91,6 +94,7 @@ export const PLANNING_TODOS_PROVIDERS = [
   { provide: StreakPort, useClass: StreakAdapter },
   { provide: TodoNotificationPort, useClass: TodoNotificationAdapter },
   { provide: TodoEngagementCounterPort, useClass: DrizzleTodoEngagementCounterAdapter },
+  { provide: TodoSearchReaderPort, useClass: DrizzleTodoSearchReader },
   { provide: TodoBulkRemoverPort, useClass: DrizzleTodoBulkRemoverAdapter },
   provideUseCase(RemoveCategoryTodosUseCase, {
     bulkRemover: TodoBulkRemoverPort,
@@ -306,6 +310,13 @@ export const PLANNING_TODOS_PROVIDERS = [
   provideUseCase(ListTodosUseCase, {
     todoReadRepository: TodoReadRepositoryPort,
     seriesCatchUp: CatchUpTodoSeriesUseCase,
+  }),
+  provideUseCase(SearchTodosUseCase, {
+    searchReader: TodoSearchReaderPort,
+    todoReadRepository: TodoReadRepositoryPort,
+    seriesCatchUp: CatchUpTodoSeriesUseCase,
+    timezoneResolver: ResolveTodoTimezoneUseCase,
+    clock: ClockPort,
   }),
   provideUseCase(ListFriendTodosUseCase, {
     todoReadRepository: TodoReadRepositoryPort,

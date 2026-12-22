@@ -74,6 +74,10 @@ export class InMemoryTodoReadRepository extends TodoReadRepositoryPort {
     }
     return responses;
   }
+  async listInIdOrder(userId: UserId, ids: readonly TodoId[]): Promise<TodoReadModel[]> {
+    const todos = await Promise.all(ids.map((id) => this.findByIdAndUserId(id, userId)));
+    return todos.filter((todo) => todo !== null);
+  }
   async listByUserId(params: ListTodosParams): Promise<TodoReadModel[]> {
     this.listQueries.push(params);
     return structuredClone(this.queryResults);

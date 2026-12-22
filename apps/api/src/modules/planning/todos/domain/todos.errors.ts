@@ -1,4 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
+import { TODO_SEARCH_LIMITS } from "@aido/api/vocabulary";
 
 import { DomainException } from "#api/shared/domain/exceptions/domain.exception";
 
@@ -43,4 +44,13 @@ export function incompleteChecklistItemIds(expected: number, received: number): 
 
 export function checklistItemNotFound(itemId: number): DomainException {
   return new DomainException(ErrorCode.TODO_0822, { itemId });
+}
+
+// 검색어는 사용자 글이라 길이만 싣는다
+export function invalidTodoSearchTerm(termLength: number): DomainException {
+  return new DomainException(ErrorCode.SYS_0002, {
+    field: "q",
+    termLength,
+    max: TODO_SEARCH_LIMITS.TERM_MAX_LENGTH,
+  });
 }

@@ -1,5 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
-import { TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
+import { TODO_SEARCH_LIMITS, TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiHeader, ApiTags } from "@nestjs/swagger";
 
@@ -23,11 +23,14 @@ import { GetTodoSummaryUseCase } from "../../../application/use-cases/get-todo-s
 import { GetTodoUseCase } from "../../../application/use-cases/get-todo.use-case.js";
 import { ListFriendTodosUseCase } from "../../../application/use-cases/list-friend-todos.use-case.js";
 import { ListTodosUseCase } from "../../../application/use-cases/list-todos.use-case.js";
+import { SearchTodosUseCase } from "../../../application/use-cases/search-todos.use-case.js";
 import { toFriendTodoResponse, toTodoResponse } from "./todo-response.mapper.js";
 import {
   FriendTodoListResponseDto,
   GetFriendTodosQueryDto,
   GetTodosQueryDto,
+  SearchTodosQueryDto,
+  SearchTodosResponseDto,
   TodoIdParamDto,
   TodoListResponseDto,
   TodoOverviewResponseDto,
@@ -46,6 +49,7 @@ export class TodoQueryController {
   readonly #getTodoSummaryUseCase: GetTodoSummaryUseCase;
   readonly #getTodoOverviewUseCase: GetTodoOverviewUseCase;
   readonly #getTodosUseCase: ListTodosUseCase;
+  readonly #searchTodosUseCase: SearchTodosUseCase;
   readonly #getTodoByIdUseCase: GetTodoUseCase;
   readonly #getFriendTodosUseCase: ListFriendTodosUseCase;
   readonly #clock: ClockPort;
@@ -55,6 +59,7 @@ export class TodoQueryController {
     getTodoSummaryUseCase: GetTodoSummaryUseCase,
     getTodoOverviewUseCase: GetTodoOverviewUseCase,
     getTodosUseCase: ListTodosUseCase,
+    searchTodosUseCase: SearchTodosUseCase,
     getTodoByIdUseCase: GetTodoUseCase,
     getFriendTodosUseCase: ListFriendTodosUseCase,
     clock: ClockPort,
@@ -63,6 +68,7 @@ export class TodoQueryController {
     this.#getTodoSummaryUseCase = getTodoSummaryUseCase;
     this.#getTodoOverviewUseCase = getTodoOverviewUseCase;
     this.#getTodosUseCase = getTodosUseCase;
+    this.#searchTodosUseCase = searchTodosUseCase;
     this.#getTodoByIdUseCase = getTodoByIdUseCase;
     this.#getFriendTodosUseCase = getFriendTodosUseCase;
     this.#clock = clock;
@@ -148,6 +154,49 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getOverview(@CurrentUser() user: CurrentUserPayload): Promise<TodoOverviewResponseDto> {
     return this.#getTodoOverviewUseCase.execute({ userId: user.userId });
+  }
+
+  @Get("search")
+  @ApiHeader({
+    name: "X-Timezone",
+    required: false,
+    description:
+      "사용자 타임존 (IANA). 없으면 저장된 사용자 시간대 — 반복에서 보여 줄 회차의 '오늘'",
+    example: "Asia/Seoul",
+  })
+  @ApiDoc({
+    summary: "내 할 일 검색",
+    operationId: "searchTodos",
+    description: `본인 할 일의 제목에서 검색어가 든 것을 찾습니다. 대소문자를 가리지 않고 \`%\`·\`_\`도 글자 그대로 찾습니다.
+
+**쿼리 파라미터**
+- \`q\`: 검색어 (앞뒤 공백을 뗀 1-${TODO_SEARCH_LIMITS.TERM_MAX_LENGTH}자)
+- \`cursor\`: 앞 응답의 \`nextCursor\`
+- \`size\`: 페이지 크기 (1-200, 기본값: 20)
+
+**정렬**: \`todo.id\` DESC — 최근에 만든 할 일부터
+
+**반복 할 일**: 회차가 여러 개 맞아도 반복 하나에 한 줄입니다. 오늘 이후 가장 가까운 회차이고, 없으면 가장 최근 회차입니다.`,
+  })
+  @ApiSuccessResponse({ type: SearchTodosResponseDto })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  async search(
+    @CurrentUser() user: CurrentUserPayload,
+    @Query({ schema: SearchTodosQueryDto }) query: SearchTodosQueryDto,
+    @Timezone({ preserveIfMissing: true }) timezone: string | undefined,
+  ): Promise<SearchTodosResponseDto> {
+    const result = await this.#searchTodosUseCase.execute({
+      userId: user.userId,
+      term: query.q,
+      timezone,
+      cursor: query.cursor,
+      size: query.size,
+    });
+
+    return {
+      items: result.items.map(toTodoResponse),
+      pagination: result.pagination,
+    };
   }
 
   @Get()

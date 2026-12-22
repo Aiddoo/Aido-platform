@@ -13,6 +13,8 @@ import {
   reorderTodoItemsSchema,
   reorderTodoResponseSchema,
   reorderTodoSchema,
+  searchTodosQuerySchema,
+  searchTodosResponseSchema,
   todoIdParamSchema,
   todoItemIdParamSchema,
   todoListResponseSchema,
@@ -76,6 +78,12 @@ export type ReorderTodoItemsDto = z.infer<typeof ReorderTodoItemsDto>;
 export const ReorderTodoDto = reorderTodoSchema.meta({ id: "ReorderTodoDto" });
 export type ReorderTodoDto = z.infer<typeof ReorderTodoDto>;
 
+export const SearchTodosQueryDto = searchTodosQuerySchema.meta({
+  id: "SearchTodosQueryDto",
+  apiParameter: true,
+});
+export type SearchTodosQueryDto = z.infer<typeof SearchTodosQueryDto>;
+
 export const TodoIdParamDto = todoIdParamSchema.meta({ id: "TodoIdParamDto", apiParameter: true });
 export type TodoIdParamDto = z.infer<typeof TodoIdParamDto>;
 
@@ -121,6 +129,10 @@ export const TodoResponseDto = todoSchema.meta({ id: "TodoResponseDto" });
 export type TodoResponseDto = z.infer<typeof TodoResponseDto>;
 export const TodoListResponseDto = todoListResponseSchema.meta({ id: "TodoListResponseDto" });
 export type TodoListResponseDto = z.infer<typeof TodoListResponseDto>;
+export const SearchTodosResponseDto = searchTodosResponseSchema.meta({
+  id: "SearchTodosResponseDto",
+});
+export type SearchTodosResponseDto = z.infer<typeof SearchTodosResponseDto>;
 export const FriendTodoListResponseDto = friendTodoListResponseSchema.meta({
   id: "FriendTodoListResponseDto",
 });

@@ -228,6 +228,13 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
     return rows.map(toTodoReadModel);
   }
 
+  async listInIdOrder(userId: UserId, ids: readonly TodoId[]): Promise<TodoReadModel[]> {
+    return orderByIds(
+      await this.listByIds(userId, ids),
+      ids.map((id) => id.value),
+    );
+  }
+
   async listUpcoming(
     userId: UserId,
     input: { readonly fromDate: Temporal.PlainDate; readonly limit: number },

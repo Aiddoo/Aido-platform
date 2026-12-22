@@ -32,6 +32,7 @@ function setUp(options: {
     findByIdAndUserId: unused,
     listOwnerIds: unused,
     listBySeriesId: unused,
+    listInIdOrder: unused,
     listByUserId: unused,
     listPublicTodosByUserId: unused,
     countCategoryUsage: unused,
