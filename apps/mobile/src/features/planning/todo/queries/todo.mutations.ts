@@ -42,9 +42,11 @@ import {
   getCachedTodoDateSpan,
   getTodoOverviewFilters,
   getTodoDetailsFilter,
+  getTodoSearchFilters,
   invalidateTodoDependentQueries,
   type OptimisticTodo,
   removeTodoFromList,
+  removeTodoFromSearches,
   removeTodoPage,
   restoreTodo,
   saveCreatedTodo,
@@ -242,6 +244,7 @@ export function useDeleteTodoMutationOptions() {
     },
     onSuccess: (_, { todoId, scope }, context) => {
       removeTodoPage(queryClient, { todoId });
+      removeTodoFromSearches(queryClient, { todoId });
       toast.success(t('todo:toast.todoDeleted'));
       trackEvent('todo_deleted', { todo_id: todoId });
       if (scope != null) {
@@ -278,6 +281,7 @@ export function useDeleteTodoMutationOptions() {
         extra: [
           // 마지막 할 일·반복 회차를 지웠는지는 서버만 안다
           ...getTodoOverviewFilters(),
+          ...getTodoSearchFilters(),
           // 지우지 못했으면 상세도 서버 값으로 맞춘다. 지웠으면 성공 때 버렸다
           ...(error == null ? [] : [{ queryKey: TODO_QUERY_KEYS.page({ todoId }) }]),
         ],

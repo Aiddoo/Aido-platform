@@ -19,6 +19,7 @@ import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
 import type { TodoEditScope, TodoUpdateScope } from '../domains/todo-repeat.model';
 import type { TodoResourceLimit } from '../domains/todo-resource-limit.model';
+import type { TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSeries } from '../domains/todo-series.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
 import type { Todo, TodoFieldChanges } from '../domains/todo.model';
@@ -33,6 +34,7 @@ import {
   createRepeatingTodoEnvelopeSchema,
   createTodoEnvelopeSchema,
   reorderTodoEnvelopeSchema,
+  searchTodosEnvelopeSchema,
   todoDetailsEnvelopeSchema,
   todoListEnvelopeSchema,
   updateTodoEnvelopeSchema,
@@ -52,6 +54,7 @@ import {
   toTodoListResult,
   toTodoOverview,
   toTodoResourceLimit,
+  toTodoSearchPage,
   toTodoSummary,
   toUpdateTodoRequest,
 } from './todo.mapper';
@@ -86,6 +89,17 @@ export class TodoApi {
       '[TodoApi] Invalid getTodos response',
     );
   };
+
+  searchTodos = async (
+    { term, cursor }: { term: string; cursor?: number },
+    signal?: AbortSignal,
+  ): Promise<Result<TodoSearchPage, ApiError>> =>
+    parseApiResponse(
+      await this.#httpClient.get('v1/todos/search', { signal, params: { q: term, cursor } }),
+      searchTodosEnvelopeSchema,
+      toTodoSearchPage,
+      '[TodoApi] Invalid searchTodos response',
+    );
 
   getTodoOverview = async (signal?: AbortSignal): Promise<Result<TodoOverview, ApiError>> => {
     const result = await this.#httpClient.get('v1/todos/overview', { signal });

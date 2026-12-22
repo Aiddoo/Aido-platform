@@ -1,10 +1,12 @@
 import { invalidateTodoCategories } from '@src/features/planning/category/queries/todo-category-cache';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
+import { mapInfiniteItems } from '@src/shared/query/cursor-page';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { getExponentialBackoffMs } from '@src/shared/utils/get-exponential-backoff-ms';
 import type {
   DefaultError,
+  InfiniteData,
   InvalidateQueryFilters,
   MutationFilters,
   Query,
@@ -25,6 +27,7 @@ import { type TodoDetails, TodoDetailsPolicy } from '../domains/todo-details.mod
 import { type TodoListResult, TodoListPolicy } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
 import { createTodoDateSpan, type TodoDateSpan } from '../domains/todo-schedule.model';
+import type { TodoSearchPage } from '../domains/todo-search.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { todoDateQueryKeySchema, todoMonthQueryKeySchema } from '../schemas/todo-query-key.schema';
 import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
@@ -72,6 +75,8 @@ export function getTodoSummaryRefetchInterval(
 
 /** 응답 전 목록에 넣는 임시 행. 임시 id를 가진다 */
 export type OptimisticTodo = Todo & { readonly optimistic: true };
+
+type TodoSearchData = InfiniteData<TodoSearchPage, number | undefined>;
 
 export interface TodoSnapshot {
   date: DateKey;
@@ -141,6 +146,10 @@ export function findCachedTodo(
       .getQueriesData<TodoListResult>({ queryKey: TODO_QUERY_KEYS.lists() })
       .flatMap(([, data]) => data?.todos ?? [])
       .find(isTarget) ??
+    queryClient
+      .getQueriesData<TodoSearchData>({ queryKey: TODO_QUERY_KEYS.searches() })
+      .flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? [])
+      .find(isTarget) ??
     null
   );
 }
@@ -173,6 +182,34 @@ export function updateCachedTodo(
   queryClient.setQueryData(
     TODO_QUERY_KEYS.detail({ todoId }),
     (old) => old && TodoDetailsPolicy.withTodo(old, update(old.todo)),
+  );
+  updateTodoInSearches(queryClient, { todoId }, update);
+}
+
+// 그 할 일이 없는 검색 결과는 쓰지 않는다(쓰면 다시 받으라는 낡음 표시가 지워진다)
+function updateTodoInSearches(
+  queryClient: QueryClient,
+  { todoId }: { todoId: number },
+  update: (todo: Todo) => Todo,
+) {
+  queryClient.setQueriesData<TodoSearchData>(searchesShowingTodoFilter(todoId), (old) =>
+    old == null
+      ? undefined
+      : mapInfiniteItems(old, (todo: Todo) => (todo.id === todoId ? update(todo) : todo)),
+  );
+}
+
+export function removeTodoFromSearches(queryClient: QueryClient, { todoId }: { todoId: number }) {
+  queryClient.setQueriesData<TodoSearchData>(searchesShowingTodoFilter(todoId), (old) =>
+    old == null
+      ? undefined
+      : {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            items: page.items.filter((todo) => todo.id !== todoId),
+          })),
+        },
   );
 }
 
@@ -304,6 +341,17 @@ function todoListsFilter(todoId: number, spans: readonly TodoDateSpan[]): Invali
   };
 }
 
+function searchesShowingTodoFilter(todoId: number) {
+  return {
+    queryKey: TODO_QUERY_KEYS.searches(),
+    predicate: (query: Pick<Query, 'state'>) => {
+      const { data } = query.state;
+      const pages = isMatching({ pages: P.array({ items: P.array() }) }, data) ? data.pages : [];
+      return pages.some(({ items }) => items.some((todo) => isMatching({ id: todoId }, todo)));
+    },
+  };
+}
+
 function listsShowingTodoFilter(queryKey: QueryKey, todoId: number): InvalidateQueryFilters {
   return { queryKey, predicate: (query) => showsTodo(query, todoId) };
 }
@@ -362,6 +410,7 @@ export async function beginTodoWrite(
     queryClient.cancelQueries({ queryKey: TODO_QUERY_KEYS.listByDate({ date }), exact: true }),
     todoId != null &&
       queryClient.cancelQueries({ queryKey: TODO_QUERY_KEYS.detail({ todoId }), exact: true }),
+    todoId != null && queryClient.cancelQueries(searchesShowingTodoFilter(todoId)),
     isCompletionAffected &&
       queryClient.cancelQueries(completionMonthsFilter({ startDate: date, endDate: date })),
   ]);
@@ -410,6 +459,10 @@ export function settleTodoWrite(
 ) {
   const needsReconcile = hasFailed || overlapsOtherWrites(queryClient, ticket);
   const filters: InvalidateQueryFilters[] = [otherTodoListsFilter(target), ...extra];
+  if (needsReconcile || target.todoId == null) {
+    // 새로 만든 할 일이 어느 검색어에 드는지는 서버가 안다
+    filters.push(...getTodoSearchFilters());
+  }
   if (needsReconcile) {
     filters.push({ queryKey: TODO_QUERY_KEYS.listByDate({ date: target.date }), exact: true });
     if (target.todoId != null) {
@@ -453,6 +506,7 @@ export function settleTodoEdit(
     TODO_QUERY_KEYS.detail({ todoId: after.id }),
     (old) => old && TodoDetailsPolicy.withTodo(old, after),
   );
+  updateTodoInSearches(queryClient, { todoId: after.id }, () => after);
   const beforeSpan = TodoPolicy.getDateSpan(before);
   const afterSpan = TodoPolicy.getDateSpan(after);
   const spans = isSameSpan(beforeSpan, afterSpan) ? [afterSpan] : [beforeSpan, afterSpan];
@@ -466,6 +520,7 @@ export function settleTodoEdit(
     ...spans.map(widgetSummariesFilter),
     ...(isCalendarChanged ? spans.map(completionMonthsFilter) : []),
     ...getRepeatOverviewFilters(before),
+    ...getTodoSearchFilters(),
     ...(isPermissionInputChanged ? [getTodoDetailsFilter({ todoId: after.id })] : []),
   ];
   if (isCategoryChanged) {
@@ -478,6 +533,11 @@ export function settleTodoEdit(
 /** 완료를 풀거나 지우면 완료한 할 일·할 일·진행 중 반복이 남았는지 서버만 안다 */
 export function getTodoOverviewFilters(): InvalidateQueryFilters[] {
   return [{ queryKey: TODO_QUERY_KEYS.overview() }];
+}
+
+/** 제목이 바뀌거나 반복 회차를 지우면 검색 결과에 드는 할 일을 서버만 안다 */
+export function getTodoSearchFilters(): InvalidateQueryFilters[] {
+  return [{ queryKey: TODO_QUERY_KEYS.searches() }];
 }
 
 /** 상세 권한(감사 가능 canThank)은 서버가 완료·공개 범위로 정한다. 둘이 바뀌면 상세를 다시 받는다 */
@@ -505,6 +565,7 @@ export function invalidateTodos(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: TODO_QUERY_KEYS.lists() }),
     queryClient.invalidateQueries({ queryKey: TODO_QUERY_KEYS.pages() }),
     queryClient.invalidateQueries({ queryKey: TODO_QUERY_KEYS.completions() }),
+    queryClient.invalidateQueries({ queryKey: TODO_QUERY_KEYS.searches() }),
     invalidateTodoCategories(queryClient),
     invalidateTodoDependentQueries(queryClient),
   ]);
@@ -514,6 +575,7 @@ const ALL_MY_TODO_FILTERS: readonly InvalidateQueryFilters[] = [
   { queryKey: TODO_QUERY_KEYS.lists() },
   { queryKey: TODO_QUERY_KEYS.pages() },
   { queryKey: TODO_QUERY_KEYS.completions() },
+  ...getTodoSearchFilters(),
 ];
 
 /** 반복 묶음을 만들거나 고쳐 바뀐 날짜를 모를 때 내 할 일을 넓게 맞춘다. 진행 중인 체크의 낙관적 값을 덮지 않게 마지막 쓰기만 다시 받는다 */
@@ -573,9 +635,13 @@ export function refreshFeedTodos(queryClient: QueryClient) {
   ]);
 }
 
-/** 카테고리 이름·색을 함께 보여 주는 할 일 행·달력 점·상세를 다시 불러온다 */
+/** 카테고리 이름·색을 함께 보여 주는 할 일 행·달력 점·상세·검색 결과를 다시 불러온다 */
 export function invalidateCategorizedTodos(queryClient: QueryClient) {
-  return Promise.all([refreshFeedTodos(queryClient), invalidateTodoPages(queryClient)]);
+  return Promise.all([
+    refreshFeedTodos(queryClient),
+    invalidateTodoPages(queryClient),
+    queryClient.invalidateQueries({ queryKey: TODO_QUERY_KEYS.searches() }),
+  ]);
 }
 
 /** 카테고리 이름·색처럼 할 일 상세 화면에 함께 보이는 값이 바뀐 뒤 열린 상세를 다시 불러온다 */
