@@ -110,8 +110,8 @@ describe("SendOnboardingUseCase — 온보딩 전략", () => {
 
     // Then
     expect(sent().map(({ userId, metadata }) => [userId, metadata])).toEqual([
-      ["user-london", { onboardingDay: 2 }],
       ["user-lagos", { onboardingDay: 1 }],
+      ["user-london", { onboardingDay: 2 }],
     ]);
   });
 

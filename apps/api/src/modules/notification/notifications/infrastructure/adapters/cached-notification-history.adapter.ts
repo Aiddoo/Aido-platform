@@ -21,7 +21,7 @@ interface CachedNotificationHistoryAdapterDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "warn">;
 }
 
-// 이미 받은 사람은 중복 방지 캐시 센티넬이 있으면(warm) 캐시만 믿고, 없으면(cold start) DB로 읽고 캐시를 채운다
+// 캐시에 있는 사람은 이미 받은 사람이다. 없는 사람은 커밋 뒤 기록이 빠졌거나 캐시가 비었을 수 있어 DB로 확인하고 캐시를 채운다
 export class CachedNotificationHistoryAdapter implements NotificationHistoryReaderPort {
   readonly #dependencies: CachedNotificationHistoryAdapterDependencies;
 
@@ -39,11 +39,18 @@ export class CachedNotificationHistoryAdapter implements NotificationHistoryRead
       params.notificationDate,
       params.userIds,
     );
-    if (knownRecipients != null) {
+    const unknownUserIds = params.userIds.filter((userId) => !knownRecipients.has(userId.value));
+    if (unknownUserIds.length === 0) {
       return knownRecipients;
     }
 
-    const fromDatabase = await this.#dependencies.databaseReader.listAlreadyNotifiedUserIds(params);
+    const fromDatabase = await this.#dependencies.databaseReader.listAlreadyNotifiedUserIds({
+      ...params,
+      userIds: unknownUserIds,
+    });
+    if (fromDatabase.size === 0) {
+      return knownRecipients;
+    }
     this.#dependencies.notificationDeduplication
       .warmRecipients(
         params.type,
@@ -56,7 +63,7 @@ export class CachedNotificationHistoryAdapter implements NotificationHistoryRead
           errorType: "cache-warm-up",
         });
       });
-    return fromDatabase;
+    return new Set([...knownRecipients, ...fromDatabase]);
   }
 
   // 단계·주마다 한 번인 재방문 알림은 배포로 비는 메모리가 아니라 알림 행으로 판단한다

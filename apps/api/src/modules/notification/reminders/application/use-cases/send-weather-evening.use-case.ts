@@ -1,7 +1,6 @@
 import { decideEveningWeatherBriefing } from "#api/modules/weather/weather-reports/weather-weather-reports.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
 
 import type {
@@ -14,15 +13,18 @@ import {
   createWeatherEveningUnavailableNotificationMessage,
 } from "../../../shared/application/messages/weather-notification.messages.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
+import { readRecipientPages } from "../ports/recipient-page.port.js";
 import type { ReminderWeatherReportReaderPort } from "../ports/reminder-weather-report.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import { type WeatherReminderReaderPort } from "../ports/weather-reminder-reader.port.js";
+import type { WeatherReminderUserReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 import {
   buildWeatherNotification,
   filterUnnotifiedWeatherUsers,
   sendWeatherFallbackNotifications,
   weatherRecipientLocale,
+  weatherReminderParamsOf,
   weatherVariantContext,
   withWeatherLocation,
 } from "../weather-reminder-delivery.mapper.js";
@@ -87,15 +89,27 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
     timezoneContext: TimezoneContext,
     today: Temporal.PlainDate,
   ): Promise<{ sent: number; unavailable: number }> {
-    const rows = await this.#dependencies.reader.listWeatherEveningUsersWithLocation({
-      timezones: timezoneContext.timezones,
-      times: timezoneContext.reminderTimes,
-      userId:
-        timezoneContext.userId == null ? undefined : UserId.reconstitute(timezoneContext.userId),
-    });
+    const params = weatherReminderParamsOf(timezoneContext);
+    let sent = 0;
+    let unavailable = 0;
+    for await (const users of readRecipientPages(
+      (page) => this.#dependencies.reader.listWeatherEveningUsersWithLocation(params, page),
+      ({ id }) => id,
+    )) {
+      const result = await this.#sendWeatherPage(users, today);
+      sent += result.sent;
+      unavailable += result.unavailable;
+    }
+    return { sent, unavailable };
+  }
+
+  async #sendWeatherPage(
+    users: readonly WeatherReminderUserReadModel[],
+    today: Temporal.PlainDate,
+  ): Promise<{ sent: number; unavailable: number }> {
     const targets = await filterUnnotifiedWeatherUsers(
       this.#dependencies.notificationHistoryReader,
-      { users: withWeatherLocation(rows), type: NOTIFICATION_TYPE, today },
+      { users: withWeatherLocation(users), type: NOTIFICATION_TYPE, today },
     );
     if (targets.length === 0) {
       return { sent: 0, unavailable: 0 };
@@ -148,17 +162,19 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
     timezoneContext: TimezoneContext,
     today: Temporal.PlainDate,
   ): Promise<number> {
-    const users = await this.#dependencies.reader.listWeatherEveningFallbackUsers({
-      timezones: timezoneContext.timezones,
-      times: timezoneContext.reminderTimes,
-      userId:
-        timezoneContext.userId == null ? undefined : UserId.reconstitute(timezoneContext.userId),
-    });
-    return sendWeatherFallbackNotifications(this.#dependencies, {
-      users,
-      type: NOTIFICATION_TYPE,
-      today,
-      createMessage: createWeatherEveningFallbackNotificationMessage,
-    });
+    const params = weatherReminderParamsOf(timezoneContext);
+    let sent = 0;
+    for await (const users of readRecipientPages(
+      (page) => this.#dependencies.reader.listWeatherEveningFallbackUsers(params, page),
+      ({ id }) => id,
+    )) {
+      sent += await sendWeatherFallbackNotifications(this.#dependencies, {
+        users,
+        type: NOTIFICATION_TYPE,
+        today,
+        createMessage: createWeatherEveningFallbackNotificationMessage,
+      });
+    }
+    return sent;
   }
 }

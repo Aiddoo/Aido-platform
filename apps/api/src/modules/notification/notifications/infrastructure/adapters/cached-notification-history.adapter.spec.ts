@@ -36,7 +36,7 @@ function setup() {
 }
 
 describe("CachedNotificationHistoryAdapter — 이미 알림 받은 사용자 조회", () => {
-  it("warm(센티넬 존재)이면 Redis 결과만 믿고 DB를 보지 않는다", async () => {
+  it("캐시에 다른 사람만 있어도 캐시에 없는 사람은 DB로 확인해 둘을 합친다", async () => {
     // Given
     const { reader, notificationDeduplication } = setup();
     await notificationDeduplication.recordNotifiedUsers([
@@ -51,10 +51,10 @@ describe("CachedNotificationHistoryAdapter — 이미 알림 받은 사용자 �
     const result = await reader.listAlreadyNotifiedUserIds(query);
 
     // Then
-    expect(result).toEqual(new Set(["user-1"]));
+    expect(result).toEqual(new Set(["user-1", "user-2"]));
   });
 
-  it("cold(센티넬 없음)이면 DB에서 읽고 그 결과로 Redis를 warm-up한다", async () => {
+  it("캐시가 비었으면 DB에서 읽고 그 결과로 캐시를 채운다", async () => {
     // Given
     const { reader, notificationDeduplication } = setup();
 
@@ -63,7 +63,6 @@ describe("CachedNotificationHistoryAdapter — 이미 알림 받은 사용자 �
 
     // Then
     expect(result).toEqual(new Set(["user-2"]));
-    expect(notificationDeduplication.isWarm("FRIEND_COMPLETED", NOTIFICATION_DATE)).toBe(true);
     await expect(
       notificationDeduplication.readKnownRecipients(
         "FRIEND_COMPLETED",

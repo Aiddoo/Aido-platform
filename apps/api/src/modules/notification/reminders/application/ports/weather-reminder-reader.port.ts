@@ -5,6 +5,7 @@ import type {
   WeatherFallbackUserReadModel,
   WeatherReminderUserReadModel,
 } from "../read-models/scheduler.read-model.js";
+import type { RecipientPage } from "./recipient-page.port.js";
 
 export interface WeatherReminderParams {
   /** 이 분에 현지 날짜·시·분이 같은 시간대들 */
@@ -18,14 +19,18 @@ export interface WeatherReminderParams {
 export abstract class WeatherReminderReaderPort {
   abstract listWeatherMorningUsersWithLocation(
     params: WeatherReminderParams,
+    page: RecipientPage,
   ): Promise<WeatherReminderUserReadModel[]>;
   abstract listWeatherMorningFallbackUsers(
     params: WeatherReminderParams,
+    page: RecipientPage,
   ): Promise<WeatherFallbackUserReadModel[]>;
   abstract listWeatherEveningUsersWithLocation(
     params: WeatherReminderParams,
+    page: RecipientPage,
   ): Promise<WeatherReminderUserReadModel[]>;
   abstract listWeatherEveningFallbackUsers(
     params: WeatherReminderParams,
+    page: RecipientPage,
   ): Promise<WeatherFallbackUserReadModel[]>;
 }

@@ -16,6 +16,8 @@ import type {
   NotificationAction,
 } from "../../shared/domain/notification-draft.constants.js";
 import { resolveRecipientLocale } from "../../shared/domain/recipient-locale.domain-service.js";
+import type { TimezoneContext } from "../domain/local-clock.domain-service.js";
+import type { WeatherReminderParams } from "./ports/weather-reminder-reader.port.js";
 import type {
   WeatherFallbackUserReadModel,
   WeatherReminderUserReadModel,
@@ -36,6 +38,15 @@ export interface WeatherReminderDeliveryDependencies {
 interface WeatherReminderRecipient {
   readonly id: string;
   readonly preference: { readonly locale: string } | null;
+}
+
+export function weatherReminderParamsOf(timezoneContext: TimezoneContext): WeatherReminderParams {
+  const { timezones, reminderTimes, userId } = timezoneContext;
+  return {
+    timezones,
+    times: reminderTimes,
+    userId: userId == null ? undefined : UserId.reconstitute(userId),
+  };
 }
 
 export function weatherRecipientLocale(user: WeatherReminderRecipient): SupportedLocale {

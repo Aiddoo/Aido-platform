@@ -1,3 +1,4 @@
+import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import {
   type CustomTimeReminderParams,
   type FixedTimeReminderParams,
@@ -9,6 +10,7 @@ import type {
   ReminderCountUserReadModel,
   UserIdReadModel,
 } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
+import { recipientPageOf } from "#test/doubles/notification/recipient-page-of";
 
 export interface ScheduledReminderQuery {
   readonly method: keyof ScheduledReminderReaderPort;
@@ -28,45 +30,58 @@ export class StubScheduledReminderReader extends ScheduledReminderReaderPort {
 
   async listPremiumMorningReminderUsers(
     params: CustomTimeReminderParams,
+    page: RecipientPage,
   ): Promise<ReminderCountUserReadModel[]> {
     this.queries.push({ method: "listPremiumMorningReminderUsers", params });
-    return this.premiumMorningUsers;
+    return recipientPageOf(this.premiumMorningUsers, page, ({ id }) => id);
   }
 
   async listFreeMorningReminderUsers(
     params: FixedTimeReminderParams,
+    page: RecipientPage,
   ): Promise<ReminderCountUserReadModel[]> {
     this.queries.push({ method: "listFreeMorningReminderUsers", params });
-    return this.freeMorningUsers;
+    return recipientPageOf(this.freeMorningUsers, page, ({ id }) => id);
   }
 
   async listPremiumEveningReminderUsers(
     params: CustomTimeReminderParams,
+    page: RecipientPage,
   ): Promise<EveningReminderUserReadModel[]> {
     this.queries.push({ method: "listPremiumEveningReminderUsers", params });
-    return this.premiumEveningUsers;
+    return recipientPageOf(this.premiumEveningUsers, page, ({ id }) => id);
   }
 
   async listFreeEveningReminderUsers(
     params: FixedTimeReminderParams,
+    page: RecipientPage,
   ): Promise<EveningReminderUserReadModel[]> {
     this.queries.push({ method: "listFreeEveningReminderUsers", params });
-    return this.freeEveningUsers;
+    return recipientPageOf(this.freeEveningUsers, page, ({ id }) => id);
   }
 
-  async listLunchNudgeUsers(params: FixedTimeReminderParams): Promise<UserIdReadModel[]> {
+  async listLunchNudgeUsers(
+    params: FixedTimeReminderParams,
+    page: RecipientPage,
+  ): Promise<UserIdReadModel[]> {
     this.queries.push({ method: "listLunchNudgeUsers", params });
-    return this.lunchNudgeUsers;
+    return recipientPageOf(this.lunchNudgeUsers, page, ({ id }) => id);
   }
 
-  async listWeeklyReportRecipients(params: PeriodReportParams): Promise<UserIdReadModel[]> {
+  async listWeeklyReportRecipients(
+    params: PeriodReportParams,
+    page: RecipientPage,
+  ): Promise<UserIdReadModel[]> {
     this.queries.push({ method: "listWeeklyReportRecipients", params });
-    return this.weeklyReportRecipients;
+    return recipientPageOf(this.weeklyReportRecipients, page, ({ id }) => id);
   }
 
-  async listMonthlyReportRecipients(params: PeriodReportParams): Promise<UserIdReadModel[]> {
+  async listMonthlyReportRecipients(
+    params: PeriodReportParams,
+    page: RecipientPage,
+  ): Promise<UserIdReadModel[]> {
     this.queries.push({ method: "listMonthlyReportRecipients", params });
-    return this.monthlyReportRecipients;
+    return recipientPageOf(this.monthlyReportRecipients, page, ({ id }) => id);
   }
 
   queriedMethods(): Array<keyof ScheduledReminderReaderPort> {

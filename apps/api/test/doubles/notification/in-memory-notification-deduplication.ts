@@ -9,7 +9,7 @@ function keyOf(type: NotificationType, notificationDate: Temporal.PlainDate): st
   return `${type}:${notificationDate.toString()}`;
 }
 
-// Redis 어댑터처럼 기록·warm-up이 한 번이라도 된 (타입, 날짜)만 warm으로 보고, 아니면 null(cold)을 준다
+// Redis 어댑터처럼 (타입, 날짜)마다 기록한 사람만 준다. 기록이 없으면 빈 집합이다
 export class InMemoryNotificationDeduplication extends NotificationDeduplicationPort {
   readonly #notifiedByKey = new Map<string, Set<string>>();
   failWarmUp = false;
@@ -24,11 +24,8 @@ export class InMemoryNotificationDeduplication extends NotificationDeduplication
     type: NotificationType,
     notificationDate: Temporal.PlainDate,
     userIds: readonly UserId[],
-  ): Promise<Set<string> | null> {
-    const notified = this.#notifiedByKey.get(keyOf(type, notificationDate));
-    if (notified == null) {
-      return null;
-    }
+  ): Promise<Set<string>> {
+    const notified = this.#notifiedByKey.get(keyOf(type, notificationDate)) ?? new Set<string>();
     return new Set(userIds.map((userId) => userId.value).filter((userId) => notified.has(userId)));
   }
 
@@ -44,10 +41,6 @@ export class InMemoryNotificationDeduplication extends NotificationDeduplication
       keyOf(type, notificationDate),
       userIds.map((userId) => userId.value),
     );
-  }
-
-  isWarm(type: NotificationType, notificationDate: Temporal.PlainDate): boolean {
-    return this.#notifiedByKey.has(keyOf(type, notificationDate));
   }
 
   #add(key: string, userIds: readonly string[]): void {

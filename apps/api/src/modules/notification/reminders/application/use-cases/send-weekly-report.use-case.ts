@@ -8,9 +8,11 @@ import type {
 import { createWeeklyReportNotificationMessage } from "../../../shared/application/messages/system-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
+import { readRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder-reader.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference-reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
+import type { UserIdReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface WeeklyReportStrategyDependencies {
@@ -36,16 +38,28 @@ export class SendWeeklyReportUseCase implements TimezoneReminderStrategyPort {
     const weekAgo = today.subtract({ days: 7 });
 
     // 오케스트레이터가 월요일 09:00에만 호출 → 프리미엄 유저 대상
-    const users = await this.#dependencies.reader.listWeeklyReportRecipients({
-      timezones,
-      periodStart: weekAgo,
-      periodEnd: today,
-    });
-
-    if (users.length === 0) {
-      return { sent: 0 };
+    let sent = 0;
+    for await (const users of readRecipientPages(
+      (page) =>
+        this.#dependencies.reader.listWeeklyReportRecipients(
+          { timezones, periodStart: weekAgo, periodEnd: today },
+          page,
+        ),
+      ({ id }) => id,
+    )) {
+      sent += await this.#sendPage(users, today);
     }
+    if (sent > 0) {
+      this.#dependencies.logger.log({
+        event: ReminderLogEvent.WEEKLY_REPORT_SENT,
+        timezones,
+        count: sent,
+      });
+    }
+    return { sent };
+  }
 
+  async #sendPage(users: readonly UserIdReadModel[], today: Temporal.PlainDate): Promise<number> {
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
         userIds: users.map((u) => UserId.reconstitute(u.id)),
@@ -56,7 +70,7 @@ export class SendWeeklyReportUseCase implements TimezoneReminderStrategyPort {
     const filteredUsers = users.filter((u) => !alreadyNotified.has(u.id));
 
     if (filteredUsers.length === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     const localeOf = await this.#dependencies.preferenceReader.getUserLocales(
@@ -86,11 +100,6 @@ export class SendWeeklyReportUseCase implements TimezoneReminderStrategyPort {
     });
 
     await this.#dependencies.notificationPublisher.execute(notifications);
-    this.#dependencies.logger.log({
-      event: ReminderLogEvent.WEEKLY_REPORT_SENT,
-      timezones,
-      count: notifications.length,
-    });
-    return { sent: notifications.length };
+    return notifications.length;
   }
 }

@@ -152,12 +152,10 @@ describe("유효 프리미엄 SQL 조건과 스케줄러 대상 (실제 PostgreS
     const freeIds = await reader.weeklyAchievementStats.listFreeRecipientIds(
       Object.values(userIds).map((userId) => UserId.reconstitute(userId)),
     );
-    const premiumMorning = await reader.scheduledReminder.listPremiumMorningReminderUsers({
-      timezones: ["UTC"],
-      times: [{ hour: 8, minute: 0 }],
-      today: TODAY,
-      tomorrow: TOMORROW,
-    });
+    const premiumMorning = await reader.scheduledReminder.listPremiumMorningReminderUsers(
+      { timezones: ["UTC"], times: [{ hour: 8, minute: 0 }], today: TODAY, tomorrow: TOMORROW },
+      { afterUserId: null, limit: 100 },
+    );
 
     // Then
     expect([...freeIds].sort()).toEqual(free.map((scenario) => userIds[scenario]).sort());

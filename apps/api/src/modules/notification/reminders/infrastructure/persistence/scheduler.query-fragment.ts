@@ -1,5 +1,5 @@
 import type { ConfigType } from "@nestjs/config";
-import { and, eq, exists, gte, inArray, not, sql, type SQL } from "drizzle-orm";
+import { and, eq, exists, gt, gte, inArray, not, sql, type SQL } from "drizzle-orm";
 import { QueryBuilder, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
@@ -7,6 +7,7 @@ import { retentionExperimentAssignment } from "#api/platform/database/schema/ind
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 
 import type { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.public.js";
+import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 
 // 리마인더 조회 reader들이 함께 쓰는 SQL 조각이다
 
@@ -24,6 +25,11 @@ export function userInTimezones(userIdColumn: AnyPgColumn, timezones: readonly s
       .from(preference)
       .where(inArray(preference.timezone, [...timezones])),
   );
+}
+
+// 이 조건은 같은 칸의 오름차순 정렬·page.limit과 함께 쓴다
+export function afterRecipient(userIdColumn: AnyPgColumn, page: RecipientPage): SQL | undefined {
+  return page.afterUserId == null ? undefined : gt(userIdColumn, page.afterUserId.value);
 }
 
 /** kill switch가 켜진 동안 최근 TREATMENT만 legacy engagement에서 제외한다. */

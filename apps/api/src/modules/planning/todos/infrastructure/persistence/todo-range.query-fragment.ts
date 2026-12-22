@@ -98,7 +98,7 @@ export function todoDaysInPeriodByUser(params: {
   readonly periodStart: Temporal.PlainDate;
   readonly periodEnd: Temporal.PlainDate;
   readonly completedOnly: boolean;
-  readonly ownerCondition: (userIdColumn: AnyPgColumn) => SQL;
+  readonly ownerCondition: (userIdColumn: AnyPgColumn) => SQL | undefined;
 }) {
   const firstDay = sql`${sql.param(params.periodStart, todo.startDate)}::date`;
   const lastDay = sql`(${sql.param(params.periodEnd, todo.startDate)}::date - 1)`;

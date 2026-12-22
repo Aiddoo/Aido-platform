@@ -1,6 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq, inArray, not, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, not, or, type SQL } from "drizzle-orm";
 
 import { userWeatherPreference } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import { userRecipients } from "#api/modules/identity/users/identity-users.public";
@@ -10,6 +10,7 @@ import {
 } from "#api/modules/weather/user-locations/weather-user-locations.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 
+import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type {
   WeatherReminderParams,
   WeatherReminderReaderPort,
@@ -18,6 +19,7 @@ import type {
   WeatherFallbackUserReadModel,
   WeatherReminderUserReadModel,
 } from "../../application/read-models/scheduler.read-model.js";
+import { afterRecipient } from "./scheduler.query-fragment.js";
 
 type WeatherPreference = ReturnType<typeof userWeatherPreference>;
 
@@ -47,30 +49,35 @@ export class DrizzleWeatherReminderReader implements WeatherReminderReaderPort {
 
   listWeatherMorningUsersWithLocation(
     params: WeatherReminderParams,
+    page: RecipientPage,
   ): Promise<WeatherReminderUserReadModel[]> {
-    return this.#usersWithLocation(params, "morning");
+    return this.#usersWithLocation(params, page, "morning");
   }
 
   listWeatherMorningFallbackUsers(
     params: WeatherReminderParams,
+    page: RecipientPage,
   ): Promise<WeatherFallbackUserReadModel[]> {
-    return this.#fallbackUsers(params, "morning");
+    return this.#fallbackUsers(params, page, "morning");
   }
 
   listWeatherEveningUsersWithLocation(
     params: WeatherReminderParams,
+    page: RecipientPage,
   ): Promise<WeatherReminderUserReadModel[]> {
-    return this.#usersWithLocation(params, "evening");
+    return this.#usersWithLocation(params, page, "evening");
   }
 
   listWeatherEveningFallbackUsers(
     params: WeatherReminderParams,
+    page: RecipientPage,
   ): Promise<WeatherFallbackUserReadModel[]> {
-    return this.#fallbackUsers(params, "evening");
+    return this.#fallbackUsers(params, page, "evening");
   }
 
   async #usersWithLocation(
     params: WeatherReminderParams,
+    page: RecipientPage,
     slot: WeatherSlot,
   ): Promise<WeatherReminderUserReadModel[]> {
     if (params.times.length === 0) {
@@ -91,7 +98,14 @@ export class DrizzleWeatherReminderReader implements WeatherReminderReaderPort {
       .from(recipients.table)
       .innerJoin(preference, eq(preference.userId, recipients.userId))
       .innerJoin(coordinates, eq(coordinates.userId, recipients.userId))
-      .where(this.#recipientCondition(params, slot, preference));
+      .where(
+        and(
+          afterRecipient(recipients.userId, page),
+          this.#recipientCondition(params, slot, preference),
+        ),
+      )
+      .orderBy(asc(recipients.userId))
+      .limit(page.limit);
     return rows.map(({ id, locale, timeFormat, timezone, latitude, longitude }) => ({
       id,
       preference: { locale, timeFormat },
@@ -102,6 +116,7 @@ export class DrizzleWeatherReminderReader implements WeatherReminderReaderPort {
 
   async #fallbackUsers(
     params: WeatherReminderParams,
+    page: RecipientPage,
     slot: WeatherSlot,
   ): Promise<WeatherFallbackUserReadModel[]> {
     if (params.times.length === 0) {
@@ -115,10 +130,13 @@ export class DrizzleWeatherReminderReader implements WeatherReminderReaderPort {
       .innerJoin(preference, eq(preference.userId, recipients.userId))
       .where(
         and(
+          afterRecipient(recipients.userId, page),
           this.#recipientCondition(params, slot, preference),
           not(hasUserLocation(recipients.userId)),
         ),
-      );
+      )
+      .orderBy(asc(recipients.userId))
+      .limit(page.limit);
     return rows.map(({ id, locale }) => ({ id, preference: { locale } }));
   }
 

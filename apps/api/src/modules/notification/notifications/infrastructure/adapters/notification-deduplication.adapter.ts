@@ -10,7 +10,6 @@ import type {
   NotificationDeduplicationEntry,
 } from "../../application/ports/notification-deduplication.port.js";
 import {
-  NOTIFICATION_DEDUPLICATION_SENTINEL,
   NOTIFICATION_DEDUPLICATION_TTL_MS,
   notificationDeduplicationKey,
 } from "../cache/notification-deduplication.keyspace.js";
@@ -32,26 +31,22 @@ export class NotificationDeduplicationAdapter implements NotificationDeduplicati
       Object.entries(recordsByKey).map(([key, keyRecords]) =>
         this.#dedupProvider.addMembers(
           key,
-          [NOTIFICATION_DEDUPLICATION_SENTINEL, ...keyRecords.map((record) => record.userId.value)],
+          keyRecords.map((record) => record.userId.value),
           NOTIFICATION_DEDUPLICATION_TTL_MS,
         ),
       ),
     );
   }
 
-  async readKnownRecipients(
+  readKnownRecipients(
     type: NotificationType,
     notificationDate: Temporal.PlainDate,
     userIds: readonly UserId[],
-  ): Promise<Set<string> | null> {
-    const notifiedUsers = await this.#dedupProvider.filterMembers(
+  ): Promise<Set<string>> {
+    return this.#dedupProvider.filterMembers(
       notificationDeduplicationKey(type, notificationDate),
-      [NOTIFICATION_DEDUPLICATION_SENTINEL, ...userIds.map((userId) => userId.value)],
+      userIds.map((userId) => userId.value),
     );
-    if (!notifiedUsers.delete(NOTIFICATION_DEDUPLICATION_SENTINEL)) {
-      return null;
-    }
-    return notifiedUsers;
   }
 
   warmRecipients(
@@ -61,7 +56,7 @@ export class NotificationDeduplicationAdapter implements NotificationDeduplicati
   ): Promise<void> {
     return this.#dedupProvider.addMembers(
       notificationDeduplicationKey(type, notificationDate),
-      [NOTIFICATION_DEDUPLICATION_SENTINEL, ...userIds.map((userId) => userId.value)],
+      userIds.map((userId) => userId.value),
       NOTIFICATION_DEDUPLICATION_TTL_MS,
     );
   }

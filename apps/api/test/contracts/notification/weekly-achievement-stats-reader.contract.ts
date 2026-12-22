@@ -30,10 +30,12 @@ const PERIOD = {
 
 // 집계 결과는 순서를 약속하지 않아(GROUP BY) 사용자 ID 순으로 맞춰 비교한다
 async function countsFor(reader: WeeklyAchievementStatsReaderPort, timezone: string) {
-  const [total, completed] = await Promise.all([
-    reader.groupTotalTodosByUser({ timezones: [timezone], ...PERIOD }),
-    reader.groupCompletedTodosByUser({ timezones: [timezone], ...PERIOD }),
-  ]);
+  const params = { timezones: [timezone], ...PERIOD };
+  const total = await reader.groupTotalTodosByUser(params, { afterUserId: null, limit: 100 });
+  const completed = await reader.groupCompletedTodosByUser(
+    params,
+    total.map(({ userId }) => UserId.reconstitute(userId)),
+  );
   const byUserId = (rows: readonly { userId: string; count: number }[]) =>
     new Map(
       rows
@@ -148,6 +150,41 @@ export function describeWeeklyAchievementStatsReaderContract(
       expect([...seoul.completed]).toEqual([]);
       expect([...losAngeles.total]).toEqual([[laUserId, 1]]);
       expect([...losAngeles.completed]).toEqual([[laUserId, 1]]);
+    });
+
+    it("집계는 사용자 ID 순으로 나눠 읽고 완료 집계는 물어본 사용자만 준다", async () => {
+      // Given
+      const subject = await createSubject();
+      const seeds = Array.from({ length: 3 }, () => ({
+        timezone: SEOUL,
+        todos: [{ start: "2026-11-04", end: null, completed: true }],
+      }));
+      const userIds: string[] = [];
+      for (const seed of seeds) {
+        userIds.push(await subject.givenUser(seed));
+      }
+      const params = { timezones: [SEOUL], ...PERIOD };
+      const [first = "", second = "", third = ""] = userIds.toSorted();
+
+      // When
+      const firstPage = await subject.reader.groupTotalTodosByUser(params, {
+        afterUserId: null,
+        limit: 2,
+      });
+      const lastPage = await subject.reader.groupTotalTodosByUser(params, {
+        afterUserId: UserId.reconstitute(second),
+        limit: 2,
+      });
+      const completed = await subject.reader.groupCompletedTodosByUser(params, [
+        UserId.reconstitute(third),
+      ]);
+      const none = await subject.reader.groupCompletedTodosByUser(params, []);
+
+      // Then
+      expect(firstPage.map(({ userId }) => userId)).toEqual([first, second]);
+      expect(lastPage.map(({ userId }) => userId)).toEqual([third]);
+      expect(completed).toEqual([{ userId: third, count: 1 }]);
+      expect(none).toEqual([]);
     });
 
     it("주간 달성 푸시 대상은 물어본 사용자 중 무료 사용자뿐이다", async () => {

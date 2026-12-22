@@ -20,8 +20,10 @@ import {
 } from "../../domain/onboarding.domain-service.js";
 import { localDayRangeAcross, localDaysSince } from "../../domain/reminder-day.domain-service.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement-reader.port.js";
+import { readRecipientPages } from "../ports/recipient-page.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference-reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
+import type { OnboardingCandidateReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface OnboardingStrategyDependencies {
@@ -57,15 +59,31 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
     }
 
     // 가입 0~7일 + 해당 timezone 유저 조회
-    const users = await this.#dependencies.reader.listOnboardingCandidates({
-      timezones,
-      createdSince: range.since,
-    });
-
-    if (users.length === 0) {
-      return { sent: 0 };
+    let sent = 0;
+    for await (const users of readRecipientPages(
+      (page) =>
+        this.#dependencies.reader.listOnboardingCandidates(
+          { timezones, createdSince: range.since },
+          page,
+        ),
+      ({ id }) => id,
+    )) {
+      sent += await this.#sendPage(users, today);
     }
+    if (sent > 0) {
+      this.#dependencies.logger.log({
+        event: ReminderLogEvent.ONBOARDING_SENT,
+        timezones,
+        count: sent,
+      });
+    }
+    return { sent };
+  }
 
+  async #sendPage(
+    users: readonly OnboardingCandidateReadModel[],
+    today: Temporal.PlainDate,
+  ): Promise<number> {
     // 발송 대상 day에 해당하는 유저만 필터
     const eligibleUsers = users.flatMap((user) => {
       const day = localDaysSince(user.createdAt, today, user.timezone);
@@ -73,7 +91,7 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
     });
 
     if (eligibleUsers.length === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     // 오늘 SYSTEM_NOTICE 중복 방지
@@ -87,7 +105,7 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
     const filteredUsers = eligibleUsers.filter(({ user }) => !alreadyNotified.has(user.id));
 
     if (filteredUsers.length === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     const completedCountMap = await this.#countCompletedTodos(filteredUsers);
@@ -108,14 +126,9 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
 
     if (notifications.length > 0) {
       await this.#dependencies.notificationPublisher.execute(notifications);
-      this.#dependencies.logger.log({
-        event: ReminderLogEvent.ONBOARDING_SENT,
-        timezones,
-        count: notifications.length,
-      });
     }
 
-    return { sent: notifications.length };
+    return notifications.length;
   }
 
   // Day 5, 7 유저는 completedCount 조회

@@ -9,7 +9,7 @@ interface AddedMembers {
   readonly ttlMs: number;
 }
 
-// Set 키별 멤버와 TTL을 남겨 저장 계약(key·sentinel·TTL)을 상태로 확인한다
+// Set 키별 멤버와 TTL을 남겨 저장 계약(key·TTL)을 상태로 확인한다
 class RecordingDeduplicationProvider implements DedupProviderPort {
   readonly added: AddedMembers[] = [];
   readonly #sets = new Map<string, Set<string>>();
@@ -30,7 +30,7 @@ class RecordingDeduplicationProvider implements DedupProviderPort {
 }
 
 describe("NotificationDeduplicationAdapter", () => {
-  it("application dedup records를 인프라 key와 sentinel 계약으로 저장한다", async () => {
+  it("application dedup records를 인프라 key·TTL 계약으로 저장한다", async () => {
     // Given
     const provider = new RecordingDeduplicationProvider();
     const adapter = new NotificationDeduplicationAdapter(provider);
@@ -53,7 +53,7 @@ describe("NotificationDeduplicationAdapter", () => {
     expect(provider.added).toEqual([
       {
         setKey: "aido:v1:notification:dedup-notified:FRIEND_COMPLETED:2026-03-09",
-        members: ["__init__", "u1", "u2"],
+        members: ["u1", "u2"],
         ttlMs: 90_000_000,
       },
     ]);

@@ -32,6 +32,7 @@ import {
 } from "../../../shared/application/messages/weather-notification.messages.js";
 import type { NotificationAction } from "../../../shared/domain/notification-draft.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
+import { readRecipientPages } from "../ports/recipient-page.port.js";
 import type { ReminderWeatherReportReaderPort } from "../ports/reminder-weather-report.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { WeatherBriefingTodoReaderPort } from "../ports/weather-briefing-todo.reader.port.js";
@@ -46,6 +47,7 @@ import {
   filterUnnotifiedWeatherUsers,
   sendWeatherFallbackNotifications,
   weatherRecipientLocale,
+  weatherReminderParamsOf,
   weatherVariantContext,
   withWeatherLocation,
 } from "../weather-reminder-delivery.mapper.js";
@@ -111,7 +113,28 @@ export class SendWeatherMorningUseCase implements TimezoneReminderStrategyPort {
     timezoneContext: TimezoneContext,
     today: Temporal.PlainDate,
   ): Promise<{ sent: number; unavailable: number }> {
-    const targets = await this.#findTargets(timezoneContext, today);
+    const params = weatherReminderParamsOf(timezoneContext);
+    let sent = 0;
+    let unavailable = 0;
+    for await (const users of readRecipientPages(
+      (page) => this.#dependencies.reader.listWeatherMorningUsersWithLocation(params, page),
+      ({ id }) => id,
+    )) {
+      const result = await this.#sendWeatherPage(users, today);
+      sent += result.sent;
+      unavailable += result.unavailable;
+    }
+    return { sent, unavailable };
+  }
+
+  async #sendWeatherPage(
+    users: readonly WeatherReminderUserReadModel[],
+    today: Temporal.PlainDate,
+  ): Promise<{ sent: number; unavailable: number }> {
+    const targets = await filterUnnotifiedWeatherUsers(
+      this.#dependencies.notificationHistoryReader,
+      { users: withWeatherLocation(users), type: NOTIFICATION_TYPE, today },
+    );
     if (targets.length === 0) {
       return { sent: 0, unavailable: 0 };
     }
@@ -172,20 +195,6 @@ export class SendWeatherMorningUseCase implements TimezoneReminderStrategyPort {
     return { sent: notifications.length, unavailable };
   }
 
-  async #findTargets(timezoneContext: TimezoneContext, today: Temporal.PlainDate) {
-    const rows = await this.#dependencies.reader.listWeatherMorningUsersWithLocation({
-      timezones: timezoneContext.timezones,
-      times: timezoneContext.reminderTimes,
-      userId:
-        timezoneContext.userId == null ? undefined : UserId.reconstitute(timezoneContext.userId),
-    });
-    return filterUnnotifiedWeatherUsers(this.#dependencies.notificationHistoryReader, {
-      users: withWeatherLocation(rows),
-      type: NOTIFICATION_TYPE,
-      today,
-    });
-  }
-
   // 오늘·다음 자정은 시간대마다 정한다. 지금 현지 시각이 같아도 자정 전 서머타임 전환은 다를 수 있다
   // 오늘은 이 알림을 울린 발송 시간대의 날짜이고, 할 일 벽시계는 저장된 시간대 그대로 읽는다(저장된 UTC는 진짜 UTC)
   async #listTodayTodos(
@@ -213,18 +222,20 @@ export class SendWeatherMorningUseCase implements TimezoneReminderStrategyPort {
     timezoneContext: TimezoneContext,
     today: Temporal.PlainDate,
   ): Promise<number> {
-    const users = await this.#dependencies.reader.listWeatherMorningFallbackUsers({
-      timezones: timezoneContext.timezones,
-      times: timezoneContext.reminderTimes,
-      userId:
-        timezoneContext.userId == null ? undefined : UserId.reconstitute(timezoneContext.userId),
-    });
-    return sendWeatherFallbackNotifications(this.#dependencies, {
-      users,
-      type: NOTIFICATION_TYPE,
-      today,
-      createMessage: createWeatherMorningFallbackNotificationMessage,
-    });
+    const params = weatherReminderParamsOf(timezoneContext);
+    let sent = 0;
+    for await (const users of readRecipientPages(
+      (page) => this.#dependencies.reader.listWeatherMorningFallbackUsers(params, page),
+      ({ id }) => id,
+    )) {
+      sent += await sendWeatherFallbackNotifications(this.#dependencies, {
+        users,
+        type: NOTIFICATION_TYPE,
+        today,
+        createMessage: createWeatherMorningFallbackNotificationMessage,
+      });
+    }
+    return sent;
   }
 }
 

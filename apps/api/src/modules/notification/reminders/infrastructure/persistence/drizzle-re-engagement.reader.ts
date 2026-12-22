@@ -1,6 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 
 import {
   userDeliveryPreference,
@@ -29,6 +29,7 @@ import type {
   SocialDigestCandidateParams,
   TodayRangeParams,
 } from "../../application/ports/re-engagement-reader.port.js";
+import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type {
   ActiveUserReadModel,
   FollowPairReadModel,
@@ -42,6 +43,7 @@ import type {
 } from "../../application/read-models/scheduler.read-model.js";
 import { toTodoCompletions } from "./scheduler-row.mapper.js";
 import {
+  afterRecipient,
   recentTreatmentExclusion,
   type SchedulerRetentionSettings,
   userInTimezones,
@@ -66,7 +68,10 @@ export class DrizzleReEngagementReader implements ReEngagementReaderPort {
     this.#clock = clock;
   }
 
-  listWinbackUsers(params: InactiveWindowParams): Promise<WinbackUserReadModel[]> {
+  listWinbackUsers(
+    params: InactiveWindowParams,
+    page: RecipientPage,
+  ): Promise<WinbackUserReadModel[]> {
     const { timezones, inactiveSince, inactiveUntil } = params;
     const recipients = userRecipients();
     const preference = userDeliveryPreference();
@@ -80,18 +85,21 @@ export class DrizzleReEngagementReader implements ReEngagementReaderPort {
       .innerJoin(preference, eq(preference.userId, recipients.userId))
       .where(
         and(
+          afterRecipient(recipients.userId, page),
           recentTreatmentExclusion(this.#retention, this.#clock, recipients.userId),
           inArray(preference.timezone, [...timezones]),
           gte(recipients.lastActiveAt, inactiveSince),
           lte(recipients.lastActiveAt, inactiveUntil),
         ),
-      );
+      )
+      .orderBy(asc(recipients.userId))
+      .limit(page.limit);
   }
 
-  listOnboardingCandidates(params: {
-    timezones: readonly string[];
-    createdSince: Temporal.Instant;
-  }): Promise<OnboardingCandidateReadModel[]> {
+  listOnboardingCandidates(
+    params: { timezones: readonly string[]; createdSince: Temporal.Instant },
+    page: RecipientPage,
+  ): Promise<OnboardingCandidateReadModel[]> {
     const { timezones, createdSince } = params;
     const recipients = userRecipients();
     const preference = userDeliveryPreference();
@@ -105,11 +113,14 @@ export class DrizzleReEngagementReader implements ReEngagementReaderPort {
       .innerJoin(preference, eq(preference.userId, recipients.userId))
       .where(
         and(
+          afterRecipient(recipients.userId, page),
           recentTreatmentExclusion(this.#retention, this.#clock, recipients.userId),
           gte(recipients.createdAt, createdSince),
           inArray(preference.timezone, [...timezones]),
         ),
-      );
+      )
+      .orderBy(asc(recipients.userId))
+      .limit(page.limit);
   }
 
   countCompletedTodosByUsers(userIds: readonly UserId[]): Promise<UserTodoCountReadModel[]> {
@@ -117,7 +128,10 @@ export class DrizzleReEngagementReader implements ReEngagementReaderPort {
     return this.#db.select({ userId: counts.userId, count: counts.count }).from(counts);
   }
 
-  listActiveUsersInTimezones(timezones: readonly string[]): Promise<ActiveUserReadModel[]> {
+  listActiveUsersInTimezones(
+    timezones: readonly string[],
+    page: RecipientPage,
+  ): Promise<ActiveUserReadModel[]> {
     const recipients = userRecipients();
     const preference = userDeliveryPreference();
     return this.#db
@@ -126,11 +140,14 @@ export class DrizzleReEngagementReader implements ReEngagementReaderPort {
       .innerJoin(preference, eq(preference.userId, recipients.userId))
       .where(
         and(
+          afterRecipient(recipients.userId, page),
           recipients.undeleted,
           recentTreatmentExclusion(this.#retention, this.#clock, recipients.userId),
           inArray(preference.timezone, [...timezones]),
         ),
-      );
+      )
+      .orderBy(asc(recipients.userId))
+      .limit(page.limit);
   }
 
   async listNudgeSuggestFollows(params: {
@@ -252,6 +269,7 @@ export class DrizzleReEngagementReader implements ReEngagementReaderPort {
 
   async listStreakAtRiskUsers(
     params: TodayRangeParams,
+    page: RecipientPage,
   ): Promise<UserWithTodosAndStreakReadModel[]> {
     const { timezones, today, tomorrow } = params;
     const recipients = userRecipients();
@@ -268,12 +286,15 @@ export class DrizzleReEngagementReader implements ReEngagementReaderPort {
       .innerJoin(preference, eq(preference.userId, recipients.userId))
       .where(
         and(
+          afterRecipient(recipients.userId, page),
           recentTreatmentExclusion(this.#retention, this.#clock, recipients.userId),
           inArray(preference.timezone, [...timezones]),
           gte(preference.currentStreak, STREAK_AT_RISK_MIN_DAYS),
           hasOpenTodoBetween(recipients.userId, today, tomorrow),
         ),
-      );
+      )
+      .orderBy(asc(recipients.userId))
+      .limit(page.limit);
     return rows.map(({ id, completions, ...streak }) => ({
       id,
       todos: toTodoCompletions(completions),
