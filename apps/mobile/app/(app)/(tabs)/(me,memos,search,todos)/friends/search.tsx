@@ -2,31 +2,20 @@ import { FriendSearchList } from '@src/features/social/friend/components/friend-
 import { useFriendLimitInvite } from '@src/features/social/invite/hooks/use-friend-limit-invite';
 import { CAN_USE_HEADER_SEARCH_BAR } from '@src/shared/constants/search-bar';
 import { useOnOpenTransitionEnd } from '@src/shared/hooks/use-on-open-transition-end';
+import { useSearchQuery } from '@src/shared/hooks/use-search-query';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, Input, QueryErrorBoundary, Spacing } from '@src/shared/ui';
-import { debounce } from 'es-toolkit';
 import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { SearchBarCommands } from 'react-native-screens';
 import { match } from 'ts-pattern';
-
-const SEARCH_DEBOUNCE_MS = 300;
 
 const SEARCH_INPUT_KIND = CAN_USE_HEADER_SEARCH_BAR ? 'header-bar' : 'field';
 
 export default function SearchFriendScreen() {
   const { t } = useTranslation('friend');
-  const [query, setQuery] = useState('');
-  const [settledQuery, setSettledQuery] = useState('');
-  const [setSettledQueryDebounced] = useState(() => debounce(setSettledQuery, SEARCH_DEBOUNCE_MS));
+  const { query, settledQuery, changeQuery } = useSearchQuery();
   const openFriendLimitInvite = useFriendLimitInvite();
-
-  useEffect(() => () => setSettledQueryDebounced.cancel(), [setSettledQueryDebounced]);
-
-  const changeQuery = (text: string) => {
-    setQuery(text);
-    setSettledQueryDebounced(text);
-  };
 
   return (
     <>

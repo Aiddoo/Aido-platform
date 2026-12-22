@@ -4,6 +4,7 @@ import { findTodoSearchTerm } from '@src/features/planning/todo/domains/todo-sea
 import { useTodoSearchHistory } from '@src/features/planning/todo/hooks/use-todo-search-history';
 import { CAN_USE_HEADER_SEARCH_BAR } from '@src/shared/constants/search-bar';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
+import { useSearchQuery } from '@src/shared/hooks/use-search-query';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
@@ -13,13 +14,10 @@ import {
   Spacing,
   StyledSafeAreaView,
 } from '@src/shared/ui';
-import { debounce } from 'es-toolkit';
 import { Stack } from 'expo-router';
-import { type RefObject, Suspense, useEffect, useRef, useState } from 'react';
+import { type RefObject, Suspense, useRef } from 'react';
 import type { SearchBarCommands } from 'react-native-screens';
 import { match } from 'ts-pattern';
-
-const SEARCH_DEBOUNCE_MS = 250;
 
 // Android 헤더 검색창은 돋보기 버튼으로 접혀 있어, 검색이 전부인 이 화면에서는 늘 보이는 입력칸을 쓴다
 const SEARCH_INPUT_KIND =
@@ -28,32 +26,13 @@ const SEARCH_INPUT_KIND =
 export default function TodoSearchScreen() {
   const { t } = useTranslation('todoSearch');
   const searchBarRef = useRef<SearchBarCommands>(null);
-  const [query, setQuery] = useState('');
-  const [settledQuery, setSettledQuery] = useState('');
-  const [setSettledQueryDebounced] = useState(() => debounce(setSettledQuery, SEARCH_DEBOUNCE_MS));
+  const { query, settledQuery, changeQuery, submitQuery } = useSearchQuery();
   const dismissKeyboard = useDismissKeyboard();
   const { addTerm } = useTodoSearchHistory();
   const term = findTodoSearchTerm(settledQuery);
 
-  useEffect(() => () => setSettledQueryDebounced.cancel(), [setSettledQueryDebounced]);
-
-  const searchNow = (text: string) => {
-    setSettledQueryDebounced.cancel();
-    setQuery(text);
-    setSettledQuery(text);
-  };
-
-  const changeQuery = (text: string) => {
-    if (findTodoSearchTerm(text) == null) {
-      searchNow(text);
-      return;
-    }
-    setQuery(text);
-    setSettledQueryDebounced(text);
-  };
-
-  const submitQuery = (text: string) => {
-    searchNow(text);
+  const searchAndRemember = (text: string) => {
+    submitQuery(text);
     const submittedTerm = findTodoSearchTerm(text);
     if (submittedTerm != null) {
       addTerm(submittedTerm);
@@ -62,7 +41,7 @@ export default function TodoSearchScreen() {
 
   const selectRecentTerm = (recentTerm: string) => {
     searchBarRef.current?.setText(recentTerm);
-    submitQuery(recentTerm);
+    searchAndRemember(recentTerm);
     dismissKeyboard();
   };
 
@@ -77,14 +56,18 @@ export default function TodoSearchScreen() {
       <ReadableContent flex={1}>
         {match(SEARCH_INPUT_KIND)
           .with('header-bar', () => (
-            <TodoSearchBar ref={searchBarRef} onChange={changeQuery} onSubmit={submitQuery} />
+            <TodoSearchBar ref={searchBarRef} onChange={changeQuery} onSubmit={searchAndRemember} />
           ))
           .with('field', () => (
             <>
               <Spacing size={8} />
 
               <Box px={16}>
-                <TodoSearchField value={query} onChange={changeQuery} onSubmit={submitQuery} />
+                <TodoSearchField
+                  value={query}
+                  onChange={changeQuery}
+                  onSubmit={searchAndRemember}
+                />
               </Box>
 
               <Spacing size={8} />

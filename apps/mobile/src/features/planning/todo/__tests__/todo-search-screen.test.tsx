@@ -20,7 +20,7 @@ import { createTodoDto } from './todo.fixtures';
 import { countGetRequests, createTodoServer, TODAY, TODAY_NOON } from './todo.test-utils';
 
 const SEARCH_PATH = 'v1/todos/search';
-const SEARCH_DEBOUNCE_MS = 250;
+const SEARCH_DEBOUNCE_MS = 300;
 
 const GROCERY = createTodoDto({ id: 1, title: '장보기', startDate: TODAY });
 
@@ -62,7 +62,7 @@ function waitForDebounce() {
 describe('TodoSearchScreen', () => {
   setupFakeTimersPerTest({ now: TODAY_NOON });
 
-  it('입력이 멈추고 250ms가 지나면 마지막 검색어로 한 번만 찾는다', async () => {
+  it('입력이 멈추고 300ms가 지나면 마지막 검색어로 한 번만 찾는다', async () => {
     // Given
     const { httpClient } = await renderSearch();
     await typeQuery('장');
