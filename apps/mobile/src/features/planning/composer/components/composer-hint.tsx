@@ -1,15 +1,19 @@
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, CalendarIcon, MicIcon } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import type { ComponentProps } from 'react';
 
-type ComposerHintProps = Omit<
+interface ComposerHintProps extends Omit<
   ComponentProps<typeof CoachmarkPopover>,
   'placement' | 'isPassThrough' | 'children'
->;
+> {
+  /** 말풍선 꼬리가 가리킬 가로 자리 */
+  anchorClassName: string;
+}
 
 /** 작성 창의 첫 안내. 폼 맨 위에 높이 없이 놓여 말풍선이 시트 위 빈 자리에 뜨고 제목 칸과 칩을 가리지 않는다 */
-function ComposerHint(props: ComposerHintProps) {
+function ComposerHint({ anchorClassName, ...props }: ComposerHintProps) {
   return (
     <CoachmarkPopover placement="top" isPassThrough {...props}>
       {/* 자리를 차지하지 않아 폼 간격이 그대로다. Android가 빈 View를 합치면 말풍선이 자리를 잴 수 없다 */}
@@ -17,7 +21,7 @@ function ComposerHint(props: ComposerHintProps) {
         collapsable={false}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="absolute inset-x-0 top-0"
+        className={cn('absolute top-0', anchorClassName)}
       />
     </CoachmarkPopover>
   );
@@ -36,12 +40,13 @@ export function TitleScheduleHint(props: NamedHintProps) {
       description={t('coach.titleSchedule.description')}
       Icon={CalendarIcon}
       align="start"
+      anchorClassName="inset-x-0"
       {...props}
     />
   );
 }
 
-/** 말로도 만들 수 있다는 안내. 아래 줄 끝의 마이크 쪽으로 붙인다 */
+/** 말로도 만들 수 있다는 안내. 꼬리가 아래 줄 끝 마이크 바로 위에 온다 */
 export function QuickVoiceHint(props: NamedHintProps) {
   const { t } = useTranslation('voice');
 
@@ -51,6 +56,7 @@ export function QuickVoiceHint(props: NamedHintProps) {
       description={t('coach.quickStart')}
       Icon={MicIcon}
       align="end"
+      anchorClassName="right-0 w-11"
       {...props}
     />
   );

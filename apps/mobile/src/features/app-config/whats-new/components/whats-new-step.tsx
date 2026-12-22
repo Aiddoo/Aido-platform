@@ -25,6 +25,8 @@ import Animated, { FadeIn, FadeInDown, ReduceMotion } from 'react-native-reanima
 
 /** 큰 글꼴에서도 예시 화면이 알아볼 만큼 남는 높이. 더 줄면 글이 아니라 스크롤로 넘긴다 */
 const MEDIA_MIN_HEIGHT = 240;
+/** iPad에서 예시만 화면 높이만큼 늘어나 휑해지지 않게 폰에서 보이는 크기로 묶는다 */
+const MEDIA_MAX_HEIGHT = 560;
 const FEATURE_ICON_CIRCLE_SIZE = 40;
 // 원(FEATURE_ICON_CIRCLE_SIZE 40) 안 글리프라 원의 약 55%에 맞추고 아이콘 단계를 따르지 않는다
 const FEATURE_ICON_SIZE = 22;
@@ -58,9 +60,9 @@ export function WhatsNewStep({
       <ScrollView
         alwaysBounceVertical={false}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
       >
-        <Box flex={1} style={{ minHeight: mediaMinHeight }}>
+        <Box flex={1} style={{ minHeight: mediaMinHeight, maxHeight: MEDIA_MAX_HEIGHT }}>
           {media}
         </Box>
 
