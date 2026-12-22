@@ -9,7 +9,6 @@ import {
   H3,
   HStack,
   IconCircle,
-  LabelChip,
   STACK_CLOSE_ICON,
   Spacing,
   type StyledIcon,
@@ -36,29 +35,20 @@ const REVEAL = FadeInDown.duration(ANIMATION.durationMs.slow)
 
 interface WhatsNewStepProps {
   media: ReactNode;
-  /** 제목 위 칩. 장면의 기능을 무료로 쓰는지 프리미엄으로 쓰는지 같은 구분을 보인다 */
-  badge?: ReactNode;
   title: string;
   description: string;
-  /** 없으면 소개만 하고 바로 써 보기를 두지 않는다 */
-  actionLabel?: string;
-  onAction?: () => void;
   /** 그림만 있는 장면은 더 줄여 작은 화면에서도 제목이 아래 버튼에 밀리지 않게 한다 */
   mediaMinHeight?: number;
 }
 
-/** 큰 글꼴이나 작은 화면에서는 미디어가 먼저 줄고, 그래도 넘치면 스크롤해 바로 써 보기에 닿는다 */
+/** 큰 글꼴이나 작은 화면에서는 미디어가 먼저 줄고, 그래도 넘치면 스크롤해 설명 끝까지 읽는다 */
 export function WhatsNewStep({
   media,
-  badge,
   title,
   description,
-  actionLabel,
-  onAction,
   mediaMinHeight = MEDIA_MIN_HEIGHT,
 }: WhatsNewStepProps) {
   const isReducedMotion = useIsReduceMotionEnabled();
-  const handleAction = useSingleTap(() => onAction?.());
 
   return (
     <Animated.View
@@ -76,13 +66,6 @@ export function WhatsNewStep({
 
         <Spacing size={24} />
 
-        {badge != null && (
-          <>
-            {badge}
-            <Spacing size={8} />
-          </>
-        )}
-
         <H3 lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
           {title}
         </H3>
@@ -99,19 +82,6 @@ export function WhatsNewStep({
         </Text>
 
         <Spacing size={4} />
-
-        {actionLabel != null && (
-          <PressableFeedback
-            accessibilityRole="button"
-            onPress={handleAction}
-            testID="whats-new-step-action"
-            className="min-h-11 justify-center self-start"
-          >
-            <Text size="b3" weight="semibold" tone="brand">
-              {actionLabel}
-            </Text>
-          </PressableFeedback>
-        )}
       </ScrollView>
     </Animated.View>
   );
@@ -210,7 +180,6 @@ interface FeatureCardProps extends Omit<
   Icon: StyledIcon;
   title: string;
   description: string;
-  badge?: string;
   onPress: () => void;
 }
 
@@ -219,7 +188,6 @@ WhatsNewStep.FeatureCard = function FeatureCard({
   Icon,
   title,
   description,
-  badge,
   onPress,
   className,
   ...pressableProps
@@ -251,15 +219,6 @@ WhatsNewStep.FeatureCard = function FeatureCard({
           }
         />
         <VStack flex={1} gap={4}>
-          {badge != null && (
-            <LabelChip
-              color="accent"
-              label={badge}
-              labelProps={{ weight: 'semibold', numberOfLines: 1 }}
-              pointerEvents="none"
-              className="self-start"
-            />
-          )}
           <Text
             size="b3"
             weight="semibold"

@@ -216,16 +216,8 @@ function ReminderDemo() {
           </Text>
         </HStack>
         <VStack gap={6}>
-          {[t('v1_18_0.demo.first'), t('v1_18_0.demo.second')].map((label, index) => (
-            <Box
-              key={label}
-              className={cn('rounded-xl px-3 py-2', frame > index ? 'bg-main/10' : 'bg-gray-1')}
-            >
-              <Text size="b3" tone={frame > index ? 'brand' : 'neutral'}>
-                {label}
-              </Text>
-            </Box>
-          ))}
+          <DemoReminder label={t('v1_18_0.demo.first')} isHighlighted={frame >= 1} />
+          <DemoReminder label={t('v1_18_0.demo.second')} isHighlighted={frame >= 2} />
         </VStack>
         <WhatsNewStep.Reveal isVisible={frame >= 2}>
           <Text size="b3" shade={6}>
@@ -234,5 +226,15 @@ function ReminderDemo() {
         </WhatsNewStep.Reveal>
       </VStack>
     </WhatsNewStep.Stage>
+  );
+}
+
+function DemoReminder({ label, isHighlighted }: { label: string; isHighlighted: boolean }) {
+  return (
+    <Box className={cn('rounded-xl px-3 py-2', isHighlighted ? 'bg-main/10' : 'bg-gray-1')}>
+      <Text size="b3" tone={isHighlighted ? 'brand' : 'neutral'}>
+        {label}
+      </Text>
+    </Box>
   );
 }
