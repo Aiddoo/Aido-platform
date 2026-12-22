@@ -1,7 +1,10 @@
 import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { toUser } from '@src/features/identity/user/apis/user.mapper';
-import { type CurrentUserResponse } from '@src/features/identity/user/schemas/user-response.schema';
+import {
+  type CurrentUserResponse,
+  currentUserResponseSchema,
+} from '@src/features/identity/user/schemas/user-response.schema';
 import { type Instant, toInstant } from '@src/shared/date/instant';
 
 import {
@@ -229,6 +232,62 @@ describe('getSubscriptionReceiptViewModel', () => {
         details: null,
         footnote: null,
         primaryAction: 'manage',
+        endingNotice: null,
+      });
+    });
+  });
+
+  describe('결제 유예', () => {
+    const GRACE_ENDS_AT = toInstant('2028-03-20T04:00:00.000Z');
+
+    it.each([
+      ['스토어가 해지도 함께 알려 자동 갱신이 꺼져 보여도', { willRenew: false }],
+      ['자동 갱신이 켜진 채여도', { willRenew: true }],
+      ['체험 뒤 첫 결제가 실패했어도', { willRenew: false, premiumIsTrial: true }],
+      ['연간 갱신 안내 기간이어도', { willRenew: true, premiumPlanType: 'ANNUAL' }],
+    ] as const)('%s 끝나는 안내 대신 유예 끝까지 결제를 확인하라고 알린다', (_case, overrides) => {
+      // Given
+      const me = { ...PREMIUM_ME_EXAMPLES.billingGrace, ...overrides };
+
+      // When
+      // 유예가 하루 남아 끝남 안내도 뜰 수 있는 때다
+      const result = createReceipt(me, { now: toInstant('2028-03-19T03:00:00Z') });
+
+      // Then
+      expect(result).toMatchObject({
+        variant: 'paid',
+        details: { billing: { type: 'paymentUnconfirmed', date: GRACE_ENDS_AT } },
+        endingNotice: { type: 'paymentUnconfirmed', date: GRACE_ENDS_AT },
+        footnote: null,
+        primaryAction: 'manage',
+      });
+    });
+
+    it('쌓아 둔 보상은 구독이 이어질 수 있어 시작하는 날 없이 일수만 보인다', () => {
+      // Given
+      const me = {
+        ...PREMIUM_ME_EXAMPLES.billingGrace,
+        bankedPremiumDays: 7,
+        premiumEndsAt: '2028-03-27T04:00:00.000Z',
+      };
+
+      // When
+      const result = createReceipt(me);
+
+      // Then
+      expect(result).toMatchObject({ details: { banked: { days: 7, endsAt: null } } });
+    });
+
+    it('유예 칸을 보내지 않는 옛 서버 응답이면 지금처럼 끝나는 날을 보인다', () => {
+      // Given
+      const { premiumBillingGraceEndsAt: _omitted, ...me } = PREMIUM_ME_EXAMPLES.billingGrace;
+
+      // When
+      const result = createReceipt(currentUserResponseSchema.parse(me));
+
+      // Then
+      expect(result).toMatchObject({
+        details: { billing: { type: 'subscriptionEndsOn', date: GRACE_ENDS_AT } },
         endingNotice: null,
       });
     });

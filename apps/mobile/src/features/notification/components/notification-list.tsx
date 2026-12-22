@@ -213,24 +213,26 @@ NotificationList.Empty = function Empty() {
 
 // 목록이 한 번 부르고 행에 넘겨 행마다 게이트·mutation을 만들지 않는다
 function useOpenNotification() {
-  const { t } = useTranslation('notification');
   const resolveInboxDestination = useResolveInboxDestination();
   const router = useRouter();
   const openDestination = useOpenNotificationDestination({ openRoute: router.navigate });
   const logger = useLogger();
   const { mutate: markAsRead } = useMutation(useMarkAsReadMutationOptions());
   const { trackEvent } = useTrack();
-  const gate = useEntitlementGate('AI_REPORT', { surface: 'notification_center' });
+  const reportGate = useEntitlementGate('AI_REPORT', { surface: 'notification_center' });
+  const suggestionGate = useEntitlementGate('AI_SUGGESTION', { surface: 'notification_center' });
 
   return (notification: Notification) => {
     if (NotificationPolicy.isUnread(notification)) {
       markAsRead(notification.id);
     }
 
-    if (
-      NotificationPolicy.isAiFeature(notification) &&
-      gate.promptIfBlocked({ description: t('list.premiumDescription') })
-    ) {
+    const isBlocked = match(NotificationPolicy.findAiFeature(notification))
+      .with('AI_REPORT', () => reportGate.promptIfBlocked())
+      .with('AI_SUGGESTION', () => suggestionGate.promptIfBlocked())
+      .with(null, () => false)
+      .exhaustive();
+    if (isBlocked) {
       return;
     }
 
@@ -256,7 +258,7 @@ function useFindNotificationHref() {
     const isTapOnly =
       windowSizeClass !== 'compact' ||
       NotificationPolicy.isUnread(notification) ||
-      NotificationPolicy.isAiFeature(notification);
+      NotificationPolicy.findAiFeature(notification) != null;
     if (isTapOnly) {
       return null;
     }

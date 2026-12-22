@@ -81,45 +81,45 @@ export type NotificationOwnership = 'ok' | 'foreign' | 'unknown';
 export type NotificationReceiptRefresh = 'nudge-interactions' | 'friends' | 'invite' | 'me' | null;
 
 interface NotificationTypeRule {
-  /** 프리미엄 AI 기능이 만든 알림. 열기 전에 기능 한도를 묻는다 */
-  isAiFeature: boolean;
+  /** 이 알림을 만든 프리미엄 AI 기능. 열기 전에 그 기능을 쓸 수 있는지 묻는다. 아니면 null */
+  aiFeature: 'AI_REPORT' | 'AI_SUGGESTION' | null;
   refreshOnReceipt: NotificationReceiptRefresh;
 }
 
 /** 알림 종류마다의 업무 규칙. 서버가 종류를 더하면 여기서 한 줄을 정해야 빌드가 된다(라벨은 view-model) */
 const NOTIFICATION_TYPE_RULES = {
-  FOLLOW_NEW: { isAiFeature: false, refreshOnReceipt: 'friends' },
-  FOLLOW_ACCEPTED: { isAiFeature: false, refreshOnReceipt: 'friends' },
-  INVITE_JOINED: { isAiFeature: false, refreshOnReceipt: 'invite' },
-  INVITE_REWARDED: { isAiFeature: false, refreshOnReceipt: 'invite' },
-  INVITE_PROGRESS: { isAiFeature: false, refreshOnReceipt: 'invite' },
-  INVITE_QUALIFY_REMINDER: { isAiFeature: false, refreshOnReceipt: null },
-  NUDGE_RECEIVED: { isAiFeature: false, refreshOnReceipt: 'nudge-interactions' },
-  NUDGE_REPLIED: { isAiFeature: false, refreshOnReceipt: 'nudge-interactions' },
-  NUDGE_THANKED: { isAiFeature: false, refreshOnReceipt: 'nudge-interactions' },
-  CHEER_RECEIVED: { isAiFeature: false, refreshOnReceipt: null },
-  DAILY_COMPLETE: { isAiFeature: false, refreshOnReceipt: null },
-  FRIEND_COMPLETED: { isAiFeature: false, refreshOnReceipt: null },
-  WEEKLY_ACHIEVEMENT: { isAiFeature: false, refreshOnReceipt: null },
-  TODO_REMINDER: { isAiFeature: false, refreshOnReceipt: null },
-  TODO_SHARED: { isAiFeature: false, refreshOnReceipt: null },
-  WINBACK: { isAiFeature: false, refreshOnReceipt: null },
-  WEATHER_MORNING: { isAiFeature: false, refreshOnReceipt: null },
-  WEATHER_EVENING: { isAiFeature: false, refreshOnReceipt: null },
-  MORNING_REMINDER: { isAiFeature: false, refreshOnReceipt: null },
-  EVENING_REMINDER: { isAiFeature: false, refreshOnReceipt: null },
-  LUNCH_NUDGE: { isAiFeature: false, refreshOnReceipt: null },
-  STREAK_AT_RISK: { isAiFeature: false, refreshOnReceipt: null },
-  WEEKLY_REPORT: { isAiFeature: true, refreshOnReceipt: null },
-  MONTHLY_REPORT: { isAiFeature: true, refreshOnReceipt: null },
-  AI_SUGGESTION: { isAiFeature: true, refreshOnReceipt: null },
-  SYSTEM_NOTICE: { isAiFeature: false, refreshOnReceipt: null },
-  ADMIN_BROADCAST: { isAiFeature: false, refreshOnReceipt: null },
-  ADMIN_TARGETED: { isAiFeature: false, refreshOnReceipt: null },
+  FOLLOW_NEW: { aiFeature: null, refreshOnReceipt: 'friends' },
+  FOLLOW_ACCEPTED: { aiFeature: null, refreshOnReceipt: 'friends' },
+  INVITE_JOINED: { aiFeature: null, refreshOnReceipt: 'invite' },
+  INVITE_REWARDED: { aiFeature: null, refreshOnReceipt: 'invite' },
+  INVITE_PROGRESS: { aiFeature: null, refreshOnReceipt: 'invite' },
+  INVITE_QUALIFY_REMINDER: { aiFeature: null, refreshOnReceipt: null },
+  NUDGE_RECEIVED: { aiFeature: null, refreshOnReceipt: 'nudge-interactions' },
+  NUDGE_REPLIED: { aiFeature: null, refreshOnReceipt: 'nudge-interactions' },
+  NUDGE_THANKED: { aiFeature: null, refreshOnReceipt: 'nudge-interactions' },
+  CHEER_RECEIVED: { aiFeature: null, refreshOnReceipt: null },
+  DAILY_COMPLETE: { aiFeature: null, refreshOnReceipt: null },
+  FRIEND_COMPLETED: { aiFeature: null, refreshOnReceipt: null },
+  WEEKLY_ACHIEVEMENT: { aiFeature: null, refreshOnReceipt: null },
+  TODO_REMINDER: { aiFeature: null, refreshOnReceipt: null },
+  TODO_SHARED: { aiFeature: null, refreshOnReceipt: null },
+  WINBACK: { aiFeature: null, refreshOnReceipt: null },
+  WEATHER_MORNING: { aiFeature: null, refreshOnReceipt: null },
+  WEATHER_EVENING: { aiFeature: null, refreshOnReceipt: null },
+  MORNING_REMINDER: { aiFeature: null, refreshOnReceipt: null },
+  EVENING_REMINDER: { aiFeature: null, refreshOnReceipt: null },
+  LUNCH_NUDGE: { aiFeature: null, refreshOnReceipt: null },
+  STREAK_AT_RISK: { aiFeature: null, refreshOnReceipt: null },
+  WEEKLY_REPORT: { aiFeature: 'AI_REPORT', refreshOnReceipt: null },
+  MONTHLY_REPORT: { aiFeature: 'AI_REPORT', refreshOnReceipt: null },
+  AI_SUGGESTION: { aiFeature: 'AI_SUGGESTION', refreshOnReceipt: null },
+  SYSTEM_NOTICE: { aiFeature: null, refreshOnReceipt: null },
+  ADMIN_BROADCAST: { aiFeature: null, refreshOnReceipt: null },
+  ADMIN_TARGETED: { aiFeature: null, refreshOnReceipt: null },
   // 보상 기간이 곧 끝난다는 알림이면 구독 화면의 남은 기간을 서버 값으로 맞춘다
-  PREMIUM_GRANT_ENDING: { isAiFeature: false, refreshOnReceipt: 'me' },
-  SOCIAL_DIGEST: { isAiFeature: false, refreshOnReceipt: null },
-  NUDGE_SUGGEST: { isAiFeature: false, refreshOnReceipt: null },
+  PREMIUM_GRANT_ENDING: { aiFeature: null, refreshOnReceipt: 'me' },
+  SOCIAL_DIGEST: { aiFeature: null, refreshOnReceipt: null },
+  NUDGE_SUGGEST: { aiFeature: null, refreshOnReceipt: null },
 } as const satisfies Record<NotificationType, NotificationTypeRule>;
 
 /** 받은 푸시 종류가 바꾸는 다른 기능의 데이터. 받을 때 다시 받으면 보고 있는 화면에 새 내용이 바로 보인다 */
@@ -129,9 +129,9 @@ export function getNotificationReceiptRefresh(type: NotificationType): Notificat
 
 /** 받은 알림(알림함 항목) */
 export const NotificationPolicy = {
-  /** 프리미엄 AI 기능이 만든 알림. 열기 전에 기능 한도를 묻는다 */
-  isAiFeature(notification: Notification): boolean {
-    return NOTIFICATION_TYPE_RULES[notification.type].isAiFeature;
+  /** 이 알림을 만든 프리미엄 AI 기능. 열기 전에 그 기능을 쓸 수 있는지 묻는다 */
+  findAiFeature(notification: Notification): NotificationTypeRule['aiFeature'] {
+    return NOTIFICATION_TYPE_RULES[notification.type].aiFeature;
   },
 
   isUnread(notification: Notification): boolean {

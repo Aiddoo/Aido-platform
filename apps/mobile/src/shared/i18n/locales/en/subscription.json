@@ -132,6 +132,10 @@
       "unknown": "subscription"
     }
   },
+  "paymentUnconfirmed": {
+    "title": "We couldn't confirm your payment",
+    "description": "Check your payment method by {{date}}"
+  },
   "receipt": {
     "paid": {
       "title": "Premium active",
@@ -173,7 +177,9 @@
       "daysUntil_one": "{{count}} day · until {{date}}",
       "daysUntil_other": "{{count}} days · until {{date}}",
       "overallPeriod": "Total period",
-      "daysLeft": "Time left"
+      "daysLeft": "Time left",
+      "paymentCheckBy": "Update payment by",
+      "paymentUnconfirmed": "Payment needed"
     },
     "footnote": {
       "returnsToFreePlan": "After {{date}}, you'll go back to the free plan",
@@ -247,8 +253,7 @@
   },
   "tier": {
     "admin": "Admin",
-    "premium": "Premium",
-    "basic": "Basic"
+    "premium": "Premium"
   },
   "upsell": {
     "viewPremium": "See Premium",
@@ -370,6 +375,7 @@
     "unknown": "Subscribed",
     "nextBilling": "Next payment on {{date}}",
     "firstBilling": "Billing starts on {{date}}",
-    "endsOn": "Ends on {{date}}"
+    "endsOn": "Ends on {{date}}",
+    "paymentUnconfirmed": "Payment not confirmed. Check it by {{date}}"
   }
 }

@@ -123,6 +123,11 @@ SubscriptionCheckout.Plans = function Plans({ onPurchased }: PurchaseFlowProps) 
   // 혜택·요금제·비교표가 형제 경계라 서로를 기다리지 않게 한 번에 시작한다
   usePrefetchQuery(useGetEntitlementsQueryOptions());
   usePrefetchQuery(useGetOfferingsQueryOptions());
+  // 아래 버튼이 상품을 다시 받으면 요금제 자리의 오류도 함께 풀린다
+  const { dataUpdatedAt: plansUpdatedAt } = useQuery({
+    ...useGetOfferingsQueryOptions(),
+    throwOnError: false,
+  });
 
   return (
     <PlansScaffold
@@ -147,7 +152,7 @@ SubscriptionCheckout.Plans = function Plans({ onPurchased }: PurchaseFlowProps) 
 
           <Spacing size={24} />
 
-          <QueryErrorBoundary fallback={PlanPicker.Error}>
+          <QueryErrorBoundary fallback={PlanPicker.Error} resetKeys={[plansUpdatedAt]}>
             <Suspense fallback={<PlanPickerFallback />}>
               <VStack gap={16}>
                 <PlanPicker />

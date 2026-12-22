@@ -213,12 +213,55 @@ describe('SubscriptionScreen', () => {
       expect(screen.queryByTestId('subscription-amount-due-today')).toBeNull();
       expect(screen.queryByTestId('subscription-trial-timeline')).toBeNull();
       expect(screen.queryByText('체험 끝나기 전 알림')).toBeNull();
-      expect(screen.getByTestId('subscription-purchase').props.accessibilityState.disabled).toBe(
-        true,
-      );
+      expect(screen.queryByTestId('subscription-purchase')).toBeNull();
       expect(analytics.trackEvent).not.toHaveBeenCalledWith('paywall_viewed', expect.anything());
     },
   );
+
+  it.each([
+    ['스토어를 쓸 수 없던', new PurchasesGatewayError('store-setup', null, 'setup')],
+    ['요금제를 받지 못하던', new PurchasesGatewayError('other', null, 'other')],
+  ])(
+    '%s 화면의 아래 다시 시도를 누르면 요금제와 결제 버튼이 함께 돌아온다',
+    async (_case, error) => {
+      // Given
+      let isStoreDown = true;
+      await renderSubscriptionScreen(FREE, async () => {
+        if (isStoreDown) {
+          throw error;
+        }
+        return MONTHLY_AND_ANNUAL;
+      });
+      const retry = await screen.findByTestId('subscription-retry-plans');
+
+      // When
+      isStoreDown = false;
+      await act(async () => fireEvent.press(retry));
+
+      // Then
+      expect(await screen.findByRole('button', { name: '연간으로 시작하기' })).toBeTruthy();
+      expect(await screen.findByText('₩3,900')).toBeTruthy();
+      expect(screen.queryByTestId('subscription-load-failure')).toBeNull();
+    },
+  );
+
+  it('결제 유예 중이면 결제를 확인할 날과 스토어 구독 관리 버튼을 영수증 위에 보인다', async () => {
+    // When
+    const { purchases } = await renderSubscriptionScreen({
+      tier: 'PREMIUM',
+      me: PREMIUM_ME_EXAMPLES.billingGrace,
+    });
+    const notice = await screen.findByTestId('subscription-payment-unconfirmed');
+    await act(async () =>
+      fireEvent.press(within(notice).getByRole('button', { name: '구독 관리 (스토어 설정)' })),
+    );
+
+    // Then
+    expect(within(notice).getByText('결제가 확인되지 않았어요')).toBeTruthy();
+    expect(within(notice).getByText(/3월 20일까지 결제 수단을 확인해주세요$/)).toBeTruthy();
+    expect(screen.queryByText('자동 갱신 꺼짐')).toBeNull();
+    expect(purchases.purchase).not.toHaveBeenCalled();
+  });
 
   it('월간을 고르면 버튼이 월간으로 바뀌고 고른 요금제를 한 번만 센다', async () => {
     // Given

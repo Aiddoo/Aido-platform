@@ -14,6 +14,7 @@ type PlanSummaryHeadline =
   | { type: 'admin' };
 
 type PlanSummaryPeriod =
+  | { type: 'paymentUnconfirmed'; date: Instant }
   | { type: 'renewalPending' }
   | { type: 'nextBilling'; date: Instant }
   | { type: 'firstBilling'; date: Instant }
@@ -38,40 +39,51 @@ function findPlanType(receipt: SubscriptionReceiptViewModel) {
 
 /** 영수증 줄 가운데 다음에 일어날 일 하나. 결제일이 먼저고 없으면 끝나는 날이다 */
 function findPeriod(receipt: SubscriptionReceiptViewModel): PlanSummaryPeriod | null {
-  return match(receipt)
-    .returnType<PlanSummaryPeriod | null>()
-    .with({ variant: 'paid', details: { billing: { type: 'renewalPending' } } }, () => ({
-      type: 'renewalPending',
-    }))
-    .with(
-      { variant: 'paid', details: { billing: { type: 'nextBillingDate' } } },
-      ({ details }) => ({
-        type: 'nextBilling',
-        date: details.billing.date,
-      }),
-    )
-    .with(
-      { variant: 'paid', details: { billing: { type: 'subscriptionEndsOn' } } },
-      ({ details }) => ({
+  return (
+    match(receipt)
+      .returnType<PlanSummaryPeriod | null>()
+      .with(
+        { variant: 'paid', details: { billing: { type: 'paymentUnconfirmed' } } },
+        ({ details }) => details.billing,
+      )
+      .with({ variant: 'paid', details: { billing: { type: 'renewalPending' } } }, () => ({
+        type: 'renewalPending',
+      }))
+      .with(
+        { variant: 'paid', details: { billing: { type: 'nextBillingDate' } } },
+        ({ details }) => ({
+          type: 'nextBilling',
+          date: details.billing.date,
+        }),
+      )
+      .with(
+        { variant: 'paid', details: { billing: { type: 'subscriptionEndsOn' } } },
+        ({ details }) => ({
+          type: 'endsOn',
+          date: details.billing.date,
+        }),
+      )
+      .with({ variant: 'trial', details: { billing: { type: 'renewalPending' } } }, () => ({
+        type: 'renewalPending',
+      }))
+      .with(
+        { variant: 'trial', details: { billing: { type: 'firstBillingDate' } } },
+        ({ details }) => ({
+          type: 'firstBilling',
+          date: details.billing.date,
+        }),
+      )
+      // 해지한 체험은 결제가 없어 끝나는 날만 있다
+      .with({ variant: 'trial', details: { billing: null } }, ({ details }) => ({
         type: 'endsOn',
-        date: details.billing.date,
-      }),
-    )
-    .with({ variant: 'trial', details: { billing: { type: 'renewalPending' } } }, () => ({
-      type: 'renewalPending',
-    }))
-    .with(
-      { variant: 'trial', details: { billing: { type: 'firstBillingDate' } } },
-      ({ details }) => ({
-        type: 'firstBilling',
-        date: details.billing.date,
-      }),
-    )
-    .with({ variant: 'reward', details: P.nonNullable }, ({ details }) => ({
-      type: 'endsOn',
-      date: details.periodEndsAt,
-    }))
-    .otherwise(() => null);
+        date: details.trialEndsOn,
+      }))
+      .with({ variant: 'reward', details: P.nonNullable }, ({ details }) => ({
+        type: 'endsOn',
+        date: details.periodEndsAt,
+      }))
+      .otherwise(() => null)
+  );
 }
 
 /** 마이 탭 요금제 요약. 새 규칙 없이 영수증 view-model 결과에서 제목·다음 날짜·보상 안내만 고른다 */

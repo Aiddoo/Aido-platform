@@ -80,6 +80,9 @@ PlanSummary.Premium = function Premium() {
             {period != null && (
               <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
                 {match(period)
+                  .with({ type: 'paymentUnconfirmed' }, ({ date }) =>
+                    t('planSummary.paymentUnconfirmed', { date: formatDate(date) }),
+                  )
                   .with({ type: 'renewalPending' }, () => t('receipt.rows.renewalPending'))
                   .with({ type: 'nextBilling' }, ({ date }) =>
                     t('planSummary.nextBilling', { date: formatDate(date) }),

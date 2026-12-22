@@ -2,6 +2,7 @@ import { INVITE_QUALIFICATION, INVITE_REWARD_CAPS } from '@aido/api/vocabulary';
 import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { useStoreReviewMoment } from '@src/features/device/store-review/hooks/use-store-review-moment';
 import { PremiumAccessPolicy } from '@src/features/identity/user/domains/premium-access.model';
+import { UserPolicy } from '@src/features/identity/user/domains/user.model';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active';
@@ -537,7 +538,7 @@ function KeepPremiumButton() {
   const router = useRouter();
   const navigate = useSingleTap(router.navigate);
 
-  if (PremiumAccessPolicy.isStoreSubscribed(me.premiumAccess)) {
+  if (UserPolicy.isAdmin(me) || PremiumAccessPolicy.isStoreSubscribed(me.premiumAccess)) {
     return null;
   }
 
