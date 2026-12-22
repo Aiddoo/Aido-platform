@@ -207,7 +207,7 @@ function Scrubber({
   const width = size?.width ?? 0;
   const height = size?.height ?? 0;
   const barCount = Math.floor(width / STEP);
-  const bars = useMemo(() => resampleLevels(levels, barCount), [levels, barCount]);
+  const bars = resampleLevels(levels, barCount);
 
   const gesture = usePanGesture({
     testID: 'voice-note-scrubber',

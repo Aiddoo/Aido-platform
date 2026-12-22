@@ -39,11 +39,7 @@ export function LanguageProvider({
   const [languageMode, setLanguageMode] = useStoredValueIn(syncStorage, languageModeStoredValue);
   const deviceLanguage = useDeviceLanguage();
 
-  // React Compiler가 훅을 prop 값으로 받는 컴포넌트를 건너뛰므로 손으로 메모한다
-  const resolvedLanguage = useMemo(
-    () => resolveLanguage(languageMode, deviceLanguage),
-    [languageMode, deviceLanguage],
-  );
+  const resolvedLanguage = resolveLanguage(languageMode, deviceLanguage);
 
   // 단방향 동기화: resolvedLanguage(단일 소스)가 바뀔 때만 i18n에 반영한다.
   // languageChanged 이벤트가 react-i18next 리렌더를 처리한다.
@@ -53,6 +49,7 @@ export function LanguageProvider({
     }
   }, [resolvedLanguage]);
 
+  // React Compiler가 훅을 prop 값으로 받는 컴포넌트를 건너뛰므로 손으로 메모한다
   const value = useMemo(
     () => ({ languageMode, resolvedLanguage, setLanguageMode }),
     [languageMode, resolvedLanguage, setLanguageMode],

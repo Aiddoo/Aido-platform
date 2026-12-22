@@ -90,6 +90,7 @@ export function DailyForecast() {
   const forecastTodayKey = weather.todayKey;
   const bars = toTemperatureBars(weather.daily);
   const nowPosition = toTemperaturePosition(weather.daily, weather.currentTemperature);
+  // 컴파일러에 맡기면 목록과 한 덩이로 묶여 할 일 점만 바뀌어도 모든 `Item`이 다시 그려진다
   const format = useMemo<RowFormat>(
     () => ({
       dateFormat: { locale: dateFormat.locale, timezone: dateFormat.timezone },
