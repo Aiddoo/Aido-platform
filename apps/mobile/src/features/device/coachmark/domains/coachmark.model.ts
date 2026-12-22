@@ -13,6 +13,7 @@ export const coachmarkKindSchema = z.enum([
   'friend-strip',
   'ai-feature-update',
   'todo-import-destination',
+  'todo-title-schedule',
 ]);
 
 export type CoachmarkKind = z.infer<typeof coachmarkKindSchema>;
