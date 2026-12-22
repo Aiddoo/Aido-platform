@@ -21,10 +21,7 @@
     "usedUpChipHint": "이번 달 AI 사용량과 프리미엄 안내를 열어요"
   },
   "coach": {
-    "quickStart": {
-      "title": "이제 말로 해도 돼요",
-      "description": "하고 싶은 일을 길게 말해보세요.\nAI가 날짜·시간·반복까지 알아서 채워드려요."
-    }
+    "quickStart": "말하면 AI가 날짜와 시간까지 채워드려요"
   },
   "listening": {
     "languageChangeFailed": "언어를 바꾸지 못했어요. 듣던 언어로 이어갈게요.",

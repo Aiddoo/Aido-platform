@@ -317,7 +317,7 @@ SettingsListGroup.Radio = SettingsListGroupRadio;
 
 /** 행 오른쪽 값 글자(현재 설정·개수·상태). 화살표 앞에 같은 크기·색으로 놓인다 */
 SettingsListGroup.Value = function Value(props: Omit<TextProps, 'size' | 'shade'>) {
-  return <Text size="b3" shade={7} {...props} />;
+  return <Text size="b3" shade={7} lineBreakStrategyIOS="hangul-word" {...props} />;
 };
 
 interface SettingsListGroupCustomProps {

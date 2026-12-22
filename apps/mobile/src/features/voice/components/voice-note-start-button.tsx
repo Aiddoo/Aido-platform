@@ -36,12 +36,12 @@ export function VoiceNoteStartButton({
   return (
     <CoachmarkPopover
       kind="voice-note-start"
-      title={t('coach.noteStart.title')}
-      description={t('coach.noteStart.description')}
+      description={t('coach.noteStart')}
       dismissKey={layoutKey}
       placement={coachmarkPlacement}
       offset={coachmarkOffset}
-      align="center"
+      // 버튼 아래로 내려오지 않고 위로만 자라 첫 메모를 가리지 않는다
+      align="end"
       avoidCollisions
       isPassThrough
     >

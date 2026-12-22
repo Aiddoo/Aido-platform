@@ -47,6 +47,7 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   ReadableContent,
+  SafeAreaScrollView,
   ScallopedContainer,
   SettingsListGroup,
   Spacing,
@@ -215,7 +216,7 @@ SubscriptionCheckout.Welcome = function Welcome({
         </StyledSafeAreaView>
       </ScrollView>
 
-      <StyledSafeAreaView edges={['left', 'right']} className="px-4 pt-2 pb-4">
+      <StyledSafeAreaView edges={['left', 'right', 'bottom']} className="px-4 pt-2 pb-4">
         <ReadableContent>
           <Button onPress={onDone} testID="subscription-welcome-done">
             {t('welcome.done')}
@@ -236,47 +237,47 @@ SubscriptionCheckout.Receipt = function Receipt() {
   const [pathname] = useCheckoutRoute();
 
   return (
-    <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8">
-      <StyledSafeAreaView edges={['left', 'right']}>
-        <ReadableContent>
-          <Spacing size={16} />
+    <SafeAreaScrollView className="flex-1 px-4">
+      <ReadableContent>
+        <Spacing size={16} />
 
-          <PremiumNotice className="mb-3" />
+        <PremiumNotice className="mb-3" />
 
-          <SubscriptionReceipt />
+        <SubscriptionReceipt />
 
-          <Spacing size={16} />
+        <Spacing size={16} />
 
-          {match(primaryAction)
-            .with('subscribe', () => (
-              <Button
-                onPress={() =>
-                  push({
-                    pathname,
-                    params: { view: 'plans' satisfies SubscriptionView },
-                  })
-                }
-              >
-                {t('subscriber.subscribeAfterGrantButton')}
-              </Button>
-            ))
-            .with('manage', () => (
-              <Button onPress={openSubscriptionManagement} variant="weak" color="dark">
-                {t('subscriber.manageButton')}
-              </Button>
-            ))
-            .with(null, () => null)
-            .exhaustive()}
+        {match(primaryAction)
+          .with('subscribe', () => (
+            <Button
+              onPress={() =>
+                push({
+                  pathname,
+                  params: { view: 'plans' satisfies SubscriptionView },
+                })
+              }
+            >
+              {t('subscriber.subscribeAfterGrantButton')}
+            </Button>
+          ))
+          .with('manage', () => (
+            <Button onPress={openSubscriptionManagement} variant="weak" color="dark">
+              {t('subscriber.manageButton')}
+            </Button>
+          ))
+          .with(null, () => null)
+          .exhaustive()}
 
-          <Spacing size={16} />
+        <Spacing size={16} />
 
-          <VStack className="items-center gap-2">
-            <RestorePurchaseButton size="medium" />
-            {!isOnline && <SubscriptionOfflineActionsNotice />}
-          </VStack>
-        </ReadableContent>
-      </StyledSafeAreaView>
-    </ScrollView>
+        <VStack className="items-center gap-2">
+          <RestorePurchaseButton size="medium" />
+          {!isOnline && <SubscriptionOfflineActionsNotice />}
+        </VStack>
+
+        <Spacing size={32} />
+      </ReadableContent>
+    </SafeAreaScrollView>
   );
 };
 
@@ -295,7 +296,7 @@ SubscriptionCheckout.Loading = function Loading() {
   // 오프라인이면 조회가 멈춰 스켈레톤이 끝나지 않는다. 연결되면 멈춘 조회가 이어서 화면을 채운다
   if (!isOnline) {
     return (
-      <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
+      <StyledSafeAreaView edges={['left', 'right', 'bottom']} className="flex-1">
         <ReadableContent className="flex-1 px-6">
           <SubscriptionResult.Offline target="receipt" />
         </ReadableContent>
@@ -353,7 +354,7 @@ SubscriptionCheckout.Loading = function Loading() {
 
 SubscriptionCheckout.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
   return (
-    <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
+    <StyledSafeAreaView edges={['left', 'right', 'bottom']} className="flex-1">
       <ReadableContent className="flex-1 px-6">
         <SubscriptionResult.Failure
           failure={getSubscriptionLoadFailure('receipt', error)}
@@ -388,7 +389,7 @@ function PlansScaffold({ children, footer, isScrollEnabled = true, testID }: Pla
         </StyledSafeAreaView>
       </ScrollView>
 
-      <StyledSafeAreaView edges={['left', 'right']} className="px-4 pt-2 pb-4">
+      <StyledSafeAreaView edges={['left', 'right', 'bottom']} className="px-4 pt-2 pb-4">
         <ReadableContent>{footer}</ReadableContent>
       </StyledSafeAreaView>
     </Box>

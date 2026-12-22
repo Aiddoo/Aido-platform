@@ -66,6 +66,8 @@ export function Input({
           value={value}
           onChangeText={onChange}
           allowFontScaling={false}
+          selectionColorClassName="accent-main"
+          cursorColorClassName="accent-main"
           placeholder={placeholder}
           editable={!isDisabled}
           className={inputTextVariants({

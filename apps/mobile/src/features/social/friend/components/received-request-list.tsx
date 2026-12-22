@@ -45,11 +45,13 @@ export function ReceivedRequestList() {
       renderItem={({ item }) => <ReceivedRequestList.Item request={item} />}
       contentContainerStyle={USER_LIST_CONTENT_STYLE}
       ListHeaderComponent={
-        <Box py={12}>
-          <Text size="b4" shade={6}>
-            {t('list.requestCount', { count: totalCount })}
-          </Text>
-        </Box>
+        totalCount > 0 ? (
+          <Box py={12}>
+            <Text size="b4" shade={6}>
+              {t('list.requestCount', { count: totalCount })}
+            </Text>
+          </Box>
+        ) : undefined
       }
       ListEmptyComponent={<ReceivedRequestList.Empty />}
       hasNextPage={hasNextPage}

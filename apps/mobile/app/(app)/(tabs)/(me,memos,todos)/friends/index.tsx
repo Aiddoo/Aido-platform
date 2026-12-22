@@ -9,6 +9,7 @@ import {
   useFriendListIsEditing,
   useFriendListView,
 } from '@src/features/social/friend/hooks/use-friend-list-params';
+import { useGetHasFriendsInfiniteQueryOptions } from '@src/features/social/friend/queries/friend.queries';
 import {
   FRIEND_LIST_VIEW,
   friendListViewSchema,
@@ -25,6 +26,7 @@ import {
   StyledSafeAreaView,
   ViewTabs,
 } from '@src/shared/ui';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { Tabs } from 'heroui-native';
 import { Suspense } from 'react';
@@ -42,6 +44,7 @@ export default function FriendsScreen() {
   const { t } = useTranslation(['friend', 'common']);
   const [view, setView] = useFriendListView();
   const [isEditing, setIsEditing] = useFriendListIsEditing();
+  const { data: hasFriends = false } = useInfiniteQuery(useGetHasFriendsInfiniteQueryOptions());
   const isInviteAvailable = useIsInviteAvailable();
   const openMyInvite = useOpenMyInvite();
 
@@ -57,7 +60,7 @@ export default function FriendsScreen() {
           {t('search.title')}
         </Stack.Toolbar.Button>
         <Stack.Toolbar.Button
-          hidden={view !== FRIEND_LIST_VIEW.friends}
+          hidden={view !== FRIEND_LIST_VIEW.friends || !hasFriends}
           icon={isEditing ? DONE_ICON : EDIT_ICON}
           accessibilityLabel={isEditing ? t('common:actions.done') : t('list.edit')}
           onPress={() => setIsEditing(!isEditing)}

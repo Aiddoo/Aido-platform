@@ -40,7 +40,11 @@ function NudgeDetailScreen() {
             <NudgeModerationToolbar />
 
             <ScrollView contentContainerClassName="grow">
-              <StyledSafeAreaView edges={['left', 'right']} className="p-6" testID="nudge-detail">
+              <StyledSafeAreaView
+                edges={['left', 'right']}
+                className="px-4 py-6"
+                testID="nudge-detail"
+              >
                 <NudgeSummary />
 
                 <Spacing size={24} />
@@ -63,7 +67,7 @@ function NudgeDetailScreen() {
 NudgeDetailScreen.Loading = function Loading() {
   return (
     <ScrollView contentContainerClassName="grow">
-      <StyledSafeAreaView edges={['left', 'right']} className="p-6">
+      <StyledSafeAreaView edges={['left', 'right']} className="px-4 py-6">
         <NudgeSummary.Loading />
 
         <Spacing size={24} />
@@ -79,7 +83,7 @@ NudgeDetailScreen.Error = function ErrorFallback({ error, reset }: QueryErrorFal
 
   if (isNudgeUnavailableError(error)) {
     return (
-      <StyledSafeAreaView edges={['left', 'right']} className="flex-1 p-6">
+      <StyledSafeAreaView edges={['left', 'right']} className="flex-1 px-4 py-6">
         <Result
           title={t('todo:interaction.unavailable')}
           description={t('todo:interaction.unavailableDescription')}
@@ -94,7 +98,7 @@ NudgeDetailScreen.Error = function ErrorFallback({ error, reset }: QueryErrorFal
   }
 
   return (
-    <StyledSafeAreaView edges={['left', 'right']} className="flex-1 p-6">
+    <StyledSafeAreaView edges={['left', 'right']} className="flex-1 px-4 py-6">
       <Result
         title={t('todo:interaction.loadError')}
         button={<Result.Button onPress={reset}>{t('common:actions.retry')}</Result.Button>}

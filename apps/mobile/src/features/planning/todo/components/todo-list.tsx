@@ -228,7 +228,7 @@ TodoList.Item = function Item({
       top={
         <TodoRow.TitleLine
           label={
-            <HStack className="flex-1" align="center" gap={6}>
+            <HStack className="flex-1" align="start" gap={6}>
               <TodoRow.Priority priority={priority} isCompleted={todo.completed} />
               <TodoRow.Label isCompleted={todo.completed} className="flex-1">
                 {todo.title}

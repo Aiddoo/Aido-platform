@@ -30,7 +30,7 @@ import {
   formatRepeatRuleLabel,
 } from '../utils/todo-repeat-summary.view-model';
 
-/** `TodoRow.Label`의 b3 한 줄 높이. 잠금 아이콘을 첫 줄 가운데에 맞춘다 */
+/** `TodoRow.Label`의 b3 한 줄 높이. 체크박스·우선순위·잠금 아이콘을 첫 줄 가운데에 맞춘다 */
 const TITLE_LINE_HEIGHT = 20;
 const REPEAT_ICON_SIZE = 13;
 const SPOKEN_WEEKDAY_SEPARATOR = ', ';
@@ -99,6 +99,8 @@ export function TodoRow({
   className,
   ...pressableProps
 }: TodoRowProps) {
+  const fontScaledSize = useFontScaledSize();
+
   return (
     <>
       <PressableFeedback
@@ -124,12 +126,18 @@ export function TodoRow({
           </Animated.View>
         )}
         <HStack gap={12} align="center">
-          {left}
-          <VStack flex={1} gap={2}>
-            {top}
-            {middle}
-            {bottom}
-          </VStack>
+          <HStack flex={1} gap={12} align="start">
+            {left != null && (
+              <Box className="justify-center" style={{ height: fontScaledSize(TITLE_LINE_HEIGHT) }}>
+                {left}
+              </Box>
+            )}
+            <VStack flex={1} gap={2}>
+              {top}
+              {middle}
+              {bottom}
+            </VStack>
+          </HStack>
           {right}
         </HStack>
       </PressableFeedback>
@@ -150,13 +158,20 @@ TodoRow.Priority = function Priority({
   isCompleted?: boolean;
 }) {
   const { t } = useTranslation('todo');
+  const fontScaledSize = useFontScaledSize();
   if (priority === 'NONE') {
     return null;
   }
   const style = TODO_PRIORITY_STYLE[priority];
   const color = isCompleted ? 'text-gray-5' : style.foreground;
   return (
-    <HStack gap={2} align="center" accessible accessibilityLabel={t(`priority.${priority}`)}>
+    <HStack
+      gap={2}
+      align="center"
+      accessible
+      accessibilityLabel={t(`priority.${priority}`)}
+      style={{ height: fontScaledSize(TITLE_LINE_HEIGHT) }}
+    >
       <FlagFilledIcon width={12} height={12} colorClassName={color} />
       <Text size="e2" weight="semibold" className={color}>
         {style.code}
