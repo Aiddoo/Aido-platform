@@ -21,19 +21,10 @@ export const NOTIFICATION_SCHEDULE = {
   STREAK_AT_RISK: { hour: 20, minute: 15 },
 } as const satisfies Record<string, ScheduleTime>;
 
-/** 로컬 시:분이 지정 스케줄과 정확히 일치하는지 판정 */
-export function matchesScheduleTime(
-  schedule: ScheduleTime,
-  localHour: number,
-  localMinute: number,
-): boolean {
-  return schedule.hour === localHour && schedule.minute === localMinute;
-}
-
 /**
  * 미스-분 캐치업용 기본 grace(분).
  *
- * every-minute sweep이 지연/누락되면 정확 일치(matchesScheduleTime)만으로는
+ * every-minute sweep이 지연/누락되면 시:분이 정확히 같을 때만 보내면
  * 해당 슬롯이 조용히 사라진다. 슬롯 시작부터 grace분 이내면 발송 창으로 본다.
  * 고정 캠페인 전략은 `(userId, type, 로컬일자)`로 이미 보낸 알림을 읽어(캐시 + DB 조회, 유니크 제약은 없다)
  * 하루 1회로 거르므로 연속 분에 재실행돼도 다시 보내지 않는다. 동시에 도는 두 sweep은 이 조회로 막지 못해
