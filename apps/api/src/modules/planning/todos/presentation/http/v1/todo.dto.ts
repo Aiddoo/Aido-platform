@@ -2,6 +2,8 @@ import {
   changeTodoCategorySchema,
   createRecurringTodoResponseSchema,
   createRecurringTodoSchema,
+  createTodoBatchResponseSchema,
+  createTodoBatchSchema,
   createTodoItemSchema,
   createTodoResponseSchema,
   createTodoSchema,
@@ -46,6 +48,9 @@ export type CreateTodoItemDto = z.infer<typeof CreateTodoItemDto>;
 
 export const CreateTodoDto = createTodoSchema.meta({ id: "CreateTodoDto" });
 export type CreateTodoDto = z.infer<typeof CreateTodoDto>;
+
+export const CreateTodoBatchDto = createTodoBatchSchema.meta({ id: "CreateTodoBatchDto" });
+export type CreateTodoBatchDto = z.infer<typeof CreateTodoBatchDto>;
 
 export const DeleteTodoQueryDto = deleteTodoQuerySchema.meta({
   id: "DeleteTodoQueryDto",
@@ -139,6 +144,10 @@ export const FriendTodoListResponseDto = friendTodoListResponseSchema.meta({
 export type FriendTodoListResponseDto = z.infer<typeof FriendTodoListResponseDto>;
 export const CreateTodoResponseDto = createTodoResponseSchema.meta({ id: "CreateTodoResponseDto" });
 export type CreateTodoResponseDto = z.infer<typeof CreateTodoResponseDto>;
+export const CreateTodoBatchResponseDto = createTodoBatchResponseSchema.meta({
+  id: "CreateTodoBatchResponseDto",
+});
+export type CreateTodoBatchResponseDto = z.infer<typeof CreateTodoBatchResponseDto>;
 export const CreateRecurringTodoResponseDto = createRecurringTodoResponseSchema.meta({
   id: "CreateRecurringTodoResponseDto",
 });

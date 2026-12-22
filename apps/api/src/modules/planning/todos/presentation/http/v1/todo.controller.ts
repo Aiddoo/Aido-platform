@@ -1,5 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
-import { TODO_ITEM_LIMITS, TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
+import { TODO_BATCH_LIMITS, TODO_ITEM_LIMITS, TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
 import {
   Body,
   Controller,
@@ -33,6 +33,10 @@ import { DomainException } from "#api/shared/domain/exceptions/domain.exception"
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { createdTodoMissing, recurringTodoHasNoDates } from "../../../application/todos.errors.js";
+import {
+  CreateTodoBatchUseCase,
+  type TodoBatchLine,
+} from "../../../application/use-cases/create-todo-batch.use-case.js";
 import { CreateTodoUseCase } from "../../../application/use-cases/create-todo.use-case.js";
 import { DeleteTodoUseCase } from "../../../application/use-cases/delete-todo.use-case.js";
 import { EditTodoUseCase } from "../../../application/use-cases/edit-todo.use-case.js";
@@ -40,6 +44,8 @@ import { toTodoResponse } from "./todo-response.mapper.js";
 import {
   CreateRecurringTodoDto,
   CreateRecurringTodoResponseDto,
+  CreateTodoBatchDto,
+  CreateTodoBatchResponseDto,
   CreateTodoDto,
   CreateTodoResponseDto,
   DeleteTodoQueryDto,
@@ -54,15 +60,18 @@ import {
 @Controller({ path: "todos", version: API_VERSION.V1 })
 export class TodoController {
   readonly #createTodoUseCase: CreateTodoUseCase;
+  readonly #createTodoBatchUseCase: CreateTodoBatchUseCase;
   readonly #editTodoUseCase: EditTodoUseCase;
   readonly #deleteTodoUseCase: DeleteTodoUseCase;
 
   constructor(
     createTodoUseCase: CreateTodoUseCase,
+    createTodoBatchUseCase: CreateTodoBatchUseCase,
     editTodoUseCase: EditTodoUseCase,
     deleteTodoUseCase: DeleteTodoUseCase,
   ) {
     this.#createTodoUseCase = createTodoUseCase;
+    this.#createTodoBatchUseCase = createTodoBatchUseCase;
     this.#editTodoUseCase = editTodoUseCase;
     this.#deleteTodoUseCase = deleteTodoUseCase;
   }
@@ -135,19 +144,9 @@ export class TodoController {
     @Timezone({ preserveIfMissing: true }) timezone: string | undefined,
   ): Promise<CreateTodoResponseDto> {
     const { todos, series } = await this.#createTodoUseCase.execute({
+      ...toTodoLine(dto),
       userId: UserId.reconstitute(user.userId),
-      title: dto.title,
-      categoryId: TodoCategoryId.reconstitute(dto.categoryId),
-      startDate: Temporal.PlainDate.from(dto.startDate),
-      endDate: dto.endDate == null ? undefined : Temporal.PlainDate.from(dto.endDate),
-      scheduledTime: dto.scheduledTime,
       timezone,
-      isAllDay: dto.isAllDay,
-      priority: dto.priority,
-      reminderMinutes: dto.reminderMinutes,
-      visibility: dto.visibility,
-      items: dto.items,
-      repeat: dto.repeat,
     });
     const todo = todos.at(0);
     if (todo == null) {
@@ -159,6 +158,48 @@ export class TodoController {
       todo: toTodoResponse(todo),
       ...(series != null && { series: toTodoSeriesResponse(series) }),
     };
+  }
+
+  @Post("batch")
+  @ApiHeader({
+    name: "X-Timezone",
+    required: false,
+    description: "사용자 타임존 (IANA). 없으면 저장된 사용자 시간대",
+    example: "Asia/Seoul",
+  })
+  @ApiDoc({
+    summary: "할 일 여러 개 한 번에 생성",
+    operationId: "createTodoBatch",
+    description: `할 일을 최대 ${TODO_BATCH_LIMITS.MAX_TODOS}개까지 한 번에 만듭니다. 모두 만들거나 하나도 만들지 않습니다.
+
+**본문**
+- \`requestId\`: 묶음 하나를 가리키는 UUID. 응답을 받지 못해 다시 보낼 때 같은 값을 쓰면 새로 만들지 않고 처음 만든 할 일을 돌려줍니다.
+- \`todos\`: 한 줄은 \`POST /todos\`의 본문과 같습니다(\`items\`·\`repeat\` 포함). 순서대로 목록 끝에 놓습니다.
+
+**응답**
+- \`todos\`: 요청 줄 순서이고 줄마다 하나입니다. 반복 줄은 첫 회차입니다. 다시 보낸 요청이면 지금 상태이고, 그 사이 지운 할 일은 빠집니다.
+
+**만들 수 없는 줄이 있을 때** (\`TODO_0848\`)
+- \`details.index\`: 막힌 줄의 위치(0부터). 여러 줄이 막히면 맨 앞 줄입니다.
+- \`details.code\`: 그 줄을 \`POST /todos\`로 보냈을 때의 오류 코드 (예: \`TODO_0811\` 카테고리 한도, \`TODO_CATEGORY_0851\` 없는 카테고리)
+- 하나도 만들지 않았으므로 고쳐서 같은 \`requestId\`로 다시 보낼 수 있습니다.`,
+  })
+  @ApiCreatedSuccessResponse({ type: CreateTodoBatchResponseDto })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0847 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0848 })
+  async createBatch(
+    @CurrentUser() user: CurrentUserPayload,
+    @Body({ schema: CreateTodoBatchDto }) dto: CreateTodoBatchDto,
+    @Timezone({ preserveIfMissing: true }) timezone: string | undefined,
+  ): Promise<CreateTodoBatchResponseDto> {
+    const todos = await this.#createTodoBatchUseCase.execute({
+      userId: UserId.reconstitute(user.userId),
+      requestId: dto.requestId,
+      timezone,
+      lines: dto.todos.map(toTodoLine),
+    });
+    return { todos: todos.map(toTodoResponse) };
   }
 
   @Post("recurring")
@@ -340,4 +381,20 @@ export class TodoController {
       message: "할 일이 삭제되었습니다.",
     };
   }
+}
+
+function toTodoLine(dto: CreateTodoDto): TodoBatchLine {
+  return {
+    title: dto.title,
+    categoryId: TodoCategoryId.reconstitute(dto.categoryId),
+    startDate: Temporal.PlainDate.from(dto.startDate),
+    endDate: dto.endDate == null ? undefined : Temporal.PlainDate.from(dto.endDate),
+    scheduledTime: dto.scheduledTime,
+    isAllDay: dto.isAllDay,
+    priority: dto.priority,
+    reminderMinutes: dto.reminderMinutes,
+    visibility: dto.visibility,
+    items: dto.items,
+    repeat: dto.repeat,
+  };
 }

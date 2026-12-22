@@ -19,6 +19,7 @@ import {
   primaryKey,
   unique,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 // drizzle-kit은 #api 별칭을 못 따라가므로 상대 경로로 둔다
@@ -246,6 +247,28 @@ export const todoSeries = pgTable(
       "TodoSeries_repeatEnd_check",
       sql`${table.repeatUntil} IS NULL OR ${table.repeatCount} IS NULL`,
     ),
+  ],
+);
+
+/** 일괄 만들기 접수. 할 일은 그 뒤 지워질 수 있어 id만 두고 외래 키를 걸지 않는다 */
+export const todoBatchReceipt = pgTable(
+  "TodoBatchReceipt",
+  {
+    userId: text().notNull(),
+    requestId: uuid().notNull(),
+    requestHash: varchar({ length: 64 }).notNull(),
+    todoIds: integer().array().notNull(),
+    createdAt: instant().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.requestId], name: "TodoBatchReceipt_pkey" }),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [user.id],
+      name: "TodoBatchReceipt_userId_fkey",
+    })
+      .onUpdate("cascade")
+      .onDelete("cascade"),
   ],
 );
 

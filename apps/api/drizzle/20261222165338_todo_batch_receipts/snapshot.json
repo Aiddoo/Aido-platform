@@ -1,0 +1,178 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "da4fbfb1-1b82-4226-aafe-72d3a2ed42f0",
+  "prevIds": [
+    "bf006159-d4d2-43b9-9319-f00f73e2cbd5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "TodoBatchReceipt"
+      ],
+      "writes": [
+        "s|tbl|public.TodoBatchReceipt",
+        "n|tbl|public.TodoBatchReceipt",
+        "e|tbl|public.TodoBatchReceipt",
+        "n|rel|public.TodoBatchReceipt",
+        "n|type|public.TodoBatchReceipt",
+        "n|rel|public.TodoBatchReceipt_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "TodoBatchReceipt"
+      ],
+      "writes": [
+        "s|fk|public.TodoBatchReceipt.TodoBatchReceipt_userId_fkey",
+        "n|fk|public.TodoBatchReceipt.TodoBatchReceipt_userId_fkey",
+        "e|fk|public.TodoBatchReceipt.TodoBatchReceipt_userId_fkey",
+        "n|con|public.TodoBatchReceipt.TodoBatchReceipt_userId_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.TodoBatchReceipt",
+        "n|sch|public",
+        "n|tbl|public.User",
+        "n|sch|public",
+        "n|col|public.TodoBatchReceipt.userId",
+        "n|col|public.User.id",
+        "e|uniqueness|public.User.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "TodoBatchReceipt",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "TodoBatchReceipt",
+        "name": "userId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "TodoBatchReceipt",
+        "name": "requestId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "TodoBatchReceipt",
+        "name": "requestHash",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "TodoBatchReceipt",
+        "name": "todoIds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "TodoBatchReceipt",
+        "name": "createdAt",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "TodoBatchReceipt",
+        "name": "TodoBatchReceipt_userId_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "User",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "TodoBatchReceipt",
+        "name": "TodoBatchReceipt_pkey",
+        "columns": [
+          "userId",
+          "requestId"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

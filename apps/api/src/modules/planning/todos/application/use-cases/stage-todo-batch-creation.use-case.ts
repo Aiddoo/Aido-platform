@@ -1,4 +1,4 @@
-import { TODO_LIMITS, type TodoVisibility } from "@aido/api/vocabulary";
+import { TODO_LIMITS, type TodoPriority, type TodoVisibility } from "@aido/api/vocabulary";
 import { orderBy, partition, uniqBy, zip } from "es-toolkit";
 
 import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
@@ -8,6 +8,7 @@ import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import type { Timezone } from "#api/shared/domain/time/timezone.vo";
 
 import { toTodoTimezone } from "../../../shared/domain/todo-calendar.domain-service.js";
+import { TodoReminderMinutes } from "../../../shared/domain/todo-reminder-minutes.vo.js";
 import { appendSortOrders } from "../../../shared/domain/todo-sort-order.domain-service.js";
 import { TodoTitle } from "../../../shared/domain/todo-title.vo.js";
 import {
@@ -35,6 +36,9 @@ interface BuiltTodoDraft {
   readonly title: TodoTitle;
   readonly schedule: TodoSchedule;
   readonly visibility: TodoVisibility;
+  readonly priority: TodoPriority | undefined;
+  readonly reminderMinutes: TodoReminderMinutes;
+  readonly items: readonly { title: string }[];
 }
 
 interface OrderedOutcome {
@@ -49,7 +53,7 @@ type DraftBuild =
 interface StageTodoBatchCreationDependencies {
   readonly todoRepository: Pick<
     TodoRepositoryPort,
-    "countCategoryUsages" | "getMaxSortOrder" | "insertMany"
+    "countCategoryUsages" | "getMaxSortOrder" | "insertMany" | "createChecklists"
   >;
   readonly occurrenceWriter: Pick<TodoOccurrenceWriterPort, "nextIds">;
   readonly categoryOwnership: Pick<CategoryOwnershipPort, "listOwnedCategoryIds">;
@@ -133,12 +137,17 @@ export class StageTodoBatchCreationUseCase {
         categoryId: draft.categoryId,
         title: draft.title,
         schedule: draft.schedule,
+        priority: draft.priority,
+        reminderMinutes: draft.reminderMinutes.toPrimitives(),
         visibility: draft.visibility,
         sortOrder,
         now,
       }),
     );
     await todoRepository.insertMany(todos);
+    await todoRepository.createChecklists(
+      zip(drafts, todos).map(([draft, todo]) => ({ todoId: todo.id, items: draft.items })),
+    );
     await applyTodoEvents.execute(todos.flatMap((todo) => todo.pullDomainEvents()));
     return zip(drafts, todos).map(([draft, todo]) => ({
       index: draft.index,
@@ -174,10 +183,13 @@ function buildDraft(draft: TodoBatchDraft, index: number, timezone: Timezone): D
           timezone,
         }),
         visibility: draft.visibility,
+        priority: draft.priority,
+        reminderMinutes: TodoReminderMinutes.create(draft.reminderMinutes ?? null),
+        items: draft.items ?? [],
       },
     };
   } catch (error) {
-    // 제목·날짜 순서는 DomainException, 벽시계 모양은 Temporal RangeError다. 초안 하나로 묶음을 멈추지 않는다
+    // 제목·날짜 순서·알림 시간은 DomainException, 벽시계 모양은 Temporal RangeError다. 초안 하나로 묶음을 멈추지 않는다
     if (error instanceof DomainException || error instanceof RangeError) {
       return { kind: "invalid", outcome: rejectedOutcome({ index, key: draft.key }, "INVALID") };
     }

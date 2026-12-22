@@ -33,6 +33,7 @@ import type {
   RebaseCandidate,
   RebaseCandidateQuery,
   RebasedInstant,
+  TodoChecklistDraft,
   TodoRepositoryPort,
   TodoSortEdge,
   TodoSortNeighborQuery,
@@ -107,11 +108,12 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
   }
 
   async createInlineItems(todoId: TodoId, items: readonly { title: string }[]): Promise<void> {
-    if (items.length === 0) {
-      return;
-    }
+    await this.createChecklists([{ todoId, items }]);
+  }
+
+  async createChecklists(checklists: readonly TodoChecklistDraft[]): Promise<void> {
     const updatedAt = this.#clock.now();
-    await this.#db.insert(todoItem).values(
+    const rows = checklists.flatMap(({ todoId, items }) =>
       items.map((item, sortOrder) => ({
         todoId: todoId.value,
         title: item.title,
@@ -119,6 +121,9 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
         updatedAt,
       })),
     );
+    if (rows.length > 0) {
+      await this.#db.insert(todoItem).values(rows);
+    }
   }
 
   async save(entity: Todo): Promise<void> {

@@ -17,6 +17,7 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoTitle } from "../../../shared/domain/todo-title.vo.js";
+import type { TodoId } from "../../domain/todo-id.vo.js";
 import type { CategoryOwnershipPort } from "../ports/category-ownership.port.js";
 import type { ResolvedCreateTodoData } from "../ports/staged-todo-creator.port.js";
 import type { TodoRepositoryPort } from "../ports/todo.repository.port.js";
@@ -25,6 +26,11 @@ import { recurringTodoCategoryLimitReached } from "../todos.errors.js";
 export interface WriteTodoSeriesInput {
   readonly data: ResolvedCreateTodoData;
   readonly repeat: RepeatSpec;
+}
+
+export interface WrittenTodoSeries extends StartedTodoSeries {
+  /** 만든 회차의 id. 날짜순이고 맨 앞이 첫 회차다 */
+  readonly occurrenceIds: readonly TodoId[];
 }
 
 interface WriteTodoSeriesDependencies {
@@ -43,7 +49,7 @@ export class WriteTodoSeriesUseCase {
     this.#dependencies = dependencies;
   }
 
-  async execute(write: WriteTodoSeriesInput): Promise<StartedTodoSeries> {
+  async execute(write: WriteTodoSeriesInput): Promise<WrittenTodoSeries> {
     const { data: input, repeat } = write;
     const { userId, categoryId } = input;
     if (input.endDate != null) {
@@ -84,7 +90,11 @@ export class WriteTodoSeriesUseCase {
       series,
       drafts,
     });
-    return { series, createdCount: occurrences.length };
+    return {
+      series,
+      createdCount: occurrences.length,
+      occurrenceIds: occurrences.map(({ todoId }) => todoId),
+    };
   }
 
   async #assertSeriesLimit(userId: UserId, usesLegacyLimit: boolean): Promise<void> {
