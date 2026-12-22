@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 
 import { successEnvelopeSchema } from "@aido/api/common";
 import {
+  type CreateTodoBatchInput,
+  type CreateTodoBatchResponse,
   createTodoBatchResponseSchema,
+  type CreateTodoInput,
+  type TodoBatchLineRejectedErrorDetails,
   todoBatchLineRejectedErrorDetailsSchema,
   todoSchema,
 } from "@aido/api/contracts/todo/v1";
@@ -40,11 +44,18 @@ describe("할 일 여러 개 한 번에 만들기 E2E (POST /v1/todos/batch)", (
     categoryId = await testContext.helpers.getDefaultCategoryId(accessToken);
   });
 
-  function line(title: string, overrides: object = {}) {
-    return { title, categoryId, startDate: todayIn(TIMEZONE).toString(), ...overrides };
+  function line(title: string, overrides: Partial<CreateTodoInput> = {}): CreateTodoInput {
+    return {
+      title,
+      categoryId,
+      startDate: todayIn(TIMEZONE).toString(),
+      isAllDay: true,
+      visibility: "PUBLIC",
+      ...overrides,
+    };
   }
 
-  function postBatch(body: object) {
+  function postBatch(body: CreateTodoBatchInput) {
     return request(testContext.app.getHttpServer())
       .post("/v1/todos/batch")
       .set("Authorization", `Bearer ${accessToken}`)
@@ -68,7 +79,9 @@ describe("할 일 여러 개 한 번에 만들기 E2E (POST /v1/todos/batch)", (
 
     // Then
     successEnvelopeSchema.parse(created.body);
-    const { todos } = createTodoBatchResponseSchema.parse(created.body.data);
+    const { todos }: CreateTodoBatchResponse = createTodoBatchResponseSchema.parse(
+      created.body.data,
+    );
     expect(todos.map((todo) => todo.title)).toEqual(["장보기", "물 마시기"]);
     expect(replayed.body.data).toEqual(created.body.data);
     for (const todo of todos) {
@@ -96,6 +109,10 @@ describe("할 일 여러 개 한 번에 만들기 E2E (POST /v1/todos/batch)", (
   it("막힌 줄이 있으면 422 TODO_0848과 그 줄의 위치·코드를 준다", async () => {
     // Given
     const todos = [line("하나"), line("막힘", { categoryId: MISSING_CATEGORY_ID })];
+    const blocked: TodoBatchLineRejectedErrorDetails = {
+      index: 1,
+      code: ErrorCode.TODO_CATEGORY_0851,
+    };
 
     // When
     const response = await postBatch({ requestId: randomUUID(), todos });
@@ -103,10 +120,9 @@ describe("할 일 여러 개 한 번에 만들기 E2E (POST /v1/todos/batch)", (
     // Then
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe(ErrorCode.TODO_0848);
-    expect(todoBatchLineRejectedErrorDetailsSchema.parse(response.body.error.details)).toEqual({
-      index: 1,
-      code: ErrorCode.TODO_CATEGORY_0851,
-    });
+    expect(todoBatchLineRejectedErrorDetailsSchema.parse(response.body.error.details)).toEqual(
+      blocked,
+    );
   });
 
   it("계약이 허락하는 가장 큰 한글 본문을 받는다", async () => {

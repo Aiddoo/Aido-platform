@@ -1,5 +1,10 @@
 import { successEnvelopeSchema } from "@aido/api/common";
-import { createTodoResponseSchema, searchTodosResponseSchema } from "@aido/api/contracts/todo/v1";
+import {
+  createTodoResponseSchema,
+  type SearchTodosQuery,
+  type SearchTodosResponse,
+  searchTodosResponseSchema,
+} from "@aido/api/contracts/todo/v1";
 import { ErrorCode } from "@aido/api/errors";
 import { TODO_SEARCH_LIMITS } from "@aido/api/vocabulary";
 import request from "supertest";
@@ -33,7 +38,7 @@ describe("할 일 검색 E2E (GET /v1/todos/search)", () => {
     categoryId = await testContext.helpers.getDefaultCategoryId(accessToken);
   });
 
-  function requestSearch(query: Record<string, string | number>) {
+  function requestSearch(query: Partial<SearchTodosQuery>) {
     return request(testContext.app.getHttpServer())
       .get("/v1/todos/search")
       .set("Authorization", `Bearer ${accessToken}`)
@@ -41,7 +46,7 @@ describe("할 일 검색 E2E (GET /v1/todos/search)", () => {
       .query(query);
   }
 
-  async function search(query: Record<string, string | number>) {
+  async function search(query: Partial<SearchTodosQuery>): Promise<SearchTodosResponse> {
     const response = await requestSearch(query).expect(200);
     successEnvelopeSchema.parse(response.body);
     return searchTodosResponseSchema.parse(response.body.data);
