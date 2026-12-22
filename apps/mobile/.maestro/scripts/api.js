@@ -125,11 +125,11 @@ function signIn(role) {
       categories().find((category) => !category.name.startsWith(E2E_PREFIX)) || null,
     hasCategory: (categoryId) => categories().some((category) => category.id === categoryId),
 
-    createTodo: (categoryId, title) =>
+    createTodo: (categoryId, title, startDate = todayKey()) =>
       call('POST', '/v1/todos', token, {
         title: title,
         categoryId: categoryId,
-        startDate: todayKey(),
+        startDate: startDate,
       }).todo,
     completeTodo: (todoId) =>
       call('PATCH', '/v1/todos/' + todoId + '/complete', token, { completed: true }),
