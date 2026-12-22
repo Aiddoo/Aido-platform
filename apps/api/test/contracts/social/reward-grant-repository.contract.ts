@@ -74,47 +74,38 @@ export function describeRewardGrantRepositoryContract(
       );
     });
 
-    it("적용 표시는 PENDING·FAILED일 때 한 번만 바뀌고 실패 표시는 적용 전에만 시도 횟수를 센다", async () => {
+    it("다시 읽은 지급의 적용·실패 표시를 그대로 저장한다", async () => {
       // Given
       const { repository } = await createSubject();
-      const pending = await addGrant(repository, { sourceId: REDEMPTION_A });
+      const applying = await addGrant(repository, { sourceId: REDEMPTION_A });
       const failing = await addGrant(repository, { sourceId: REDEMPTION_B });
+      const later = NOW.add({ hours: 1 });
 
       // When
-      const applied = [
-        await repository.markApplied(pending.id, NOW),
-        await repository.markApplied(pending.id, NOW),
-      ];
-      const attempts = [
-        await repository.markFailed(failing.id, {
-          errorCode: "USER_0601",
-          failedAt: NOW,
-          countsAttempt: true,
-        }),
-        await repository.markFailed(failing.id, {
-          errorCode: "APPLY_FAILED",
-          failedAt: NOW,
-          countsAttempt: false,
-        }),
-        await repository.markFailed(pending.id, {
-          errorCode: "APPLY_FAILED",
-          failedAt: NOW,
-          countsAttempt: true,
-        }),
-      ];
-      const reapplied = await repository.markApplied(failing.id, NOW);
+      const applied = await repository.findByIdForUpdate(applying.id);
+      const failed = await repository.findByIdForUpdate(failing.id);
+      if (applied == null || failed == null) {
+        throw new Error("저장한 지급을 찾지 못했다");
+      }
+      applied.markApplied(later);
+      failed.recordFailure({ errorCode: "USER_0601", countsAttempt: true, now: later });
+      await repository.save(applied);
+      await repository.save(failed);
 
       // Then
-      expect(applied).toEqual([true, false]);
-      expect(attempts).toEqual([1, 1, null]);
-      expect(reapplied).toBe(true);
-      const statuses = [
-        ...(await repository.listByRedemptionId(InviteRedemptionId.reconstitute(REDEMPTION_A))),
-        ...(await repository.listByRedemptionId(InviteRedemptionId.reconstitute(REDEMPTION_B))),
-      ].map((grant) => [grant.status, grant.attempts]);
-      expect(statuses).toEqual([
-        ["APPLIED", 0],
-        ["APPLIED", 1],
+      const stored = [
+        await repository.findByIdForUpdate(applying.id),
+        await repository.findByIdForUpdate(failing.id),
+      ].map((grant) => grant?.toPrimitives());
+      expect(stored).toEqual([
+        { ...applying.toPrimitives(), status: "APPLIED", appliedAt: later, updatedAt: later },
+        {
+          ...failing.toPrimitives(),
+          status: "FAILED",
+          attempts: 1,
+          lastErrorCode: "USER_0601",
+          updatedAt: later,
+        },
       ]);
     });
 

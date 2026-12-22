@@ -1,9 +1,6 @@
 import { uniq } from "es-toolkit";
 
-import {
-  type RewardGrantFailure,
-  RewardGrantRepositoryPort,
-} from "#api/modules/social/invite-redemptions/application/ports/reward-grant.repository.port";
+import { RewardGrantRepositoryPort } from "#api/modules/social/invite-redemptions/application/ports/reward-grant.repository.port";
 import { InviteRedemptionId } from "#api/modules/social/invite-redemptions/domain/invite-redemption-id.vo";
 import type { RewardGrantId } from "#api/modules/social/invite-redemptions/domain/reward-grant-id.vo";
 import {
@@ -27,7 +24,7 @@ function isSameLedgerKey(left: RewardGrantPrimitives, right: RewardGrantPrimitiv
   );
 }
 
-// Drizzle 저장소처럼 적용·실패 표시는 조건이 맞을 때만 바꾸고, 원장 키가 겹치면 저장하지 않는다
+// Drizzle 저장소처럼 원장 키가 겹치면 저장하지 않는다
 export class InMemoryRewardGrantRepository extends RewardGrantRepositoryPort {
   readonly #grants = new Map<string, RewardGrantPrimitives>();
 
@@ -82,23 +79,15 @@ export class InMemoryRewardGrantRepository extends RewardGrantRepositoryPort {
       .map((grant) => RewardGrant.reconstitute(grant));
   }
 
-  async markApplied(grantId: RewardGrantId, _appliedAt: Temporal.Instant): Promise<boolean> {
+  async findByIdForUpdate(grantId: RewardGrantId): Promise<RewardGrant | null> {
     const grant = this.#grants.get(grantId.value);
-    if (grant == null || grant.status === "APPLIED") {
-      return false;
-    }
-    this.#grants.set(grant.id, { ...grant, status: "APPLIED" });
-    return true;
+    return grant == null ? null : RewardGrant.reconstitute(grant);
   }
 
-  async markFailed(grantId: RewardGrantId, failure: RewardGrantFailure): Promise<number | null> {
-    const grant = this.#grants.get(grantId.value);
-    if (grant == null || grant.status === "APPLIED") {
-      return null;
+  async save(grant: RewardGrant): Promise<void> {
+    if (this.#grants.has(grant.id.value)) {
+      this.#grants.set(grant.id.value, grant.toPrimitives());
     }
-    const attempts = grant.attempts + (failure.countsAttempt ? 1 : 0);
-    this.#grants.set(grant.id, { ...grant, status: "FAILED", attempts });
-    return attempts;
   }
 
   async listRetryableRedemptionIds(params: {

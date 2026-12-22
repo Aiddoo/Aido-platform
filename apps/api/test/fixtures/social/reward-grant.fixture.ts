@@ -20,7 +20,10 @@ export function createRewardGrantFixture(
     quantity: 7,
     status: "PENDING",
     attempts: 0,
+    lastErrorCode: null,
+    appliedAt: null,
     createdAt: INVITE_FIXTURE_NOW,
+    updatedAt: INVITE_FIXTURE_NOW,
     ...overrides,
   });
 }

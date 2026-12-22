@@ -21,7 +21,10 @@ export interface RewardGrantPrimitives {
   readonly status: RewardGrantStatus;
   /** 지급 작업 첫 실행마다 센 실패 수. 큐 재시도는 세지 않는다. */
   readonly attempts: number;
+  readonly lastErrorCode: string | null;
+  readonly appliedAt: Temporal.Instant | null;
   readonly createdAt: Temporal.Instant;
+  readonly updatedAt: Temporal.Instant;
 }
 
 interface RewardGrantProps {
@@ -30,9 +33,12 @@ interface RewardGrantProps {
   readonly sourceId: string;
   readonly rewardType: RewardType;
   readonly quantity: number;
-  readonly status: RewardGrantStatus;
-  readonly attempts: number;
+  status: RewardGrantStatus;
+  attempts: number;
+  lastErrorCode: string | null;
+  appliedAt: Temporal.Instant | null;
   readonly createdAt: Temporal.Instant;
+  updatedAt: Temporal.Instant;
 }
 
 interface CreateRewardGrantParams {
@@ -42,8 +48,8 @@ interface CreateRewardGrantParams {
 }
 
 /**
-^ * 보상 지급 원장(작업 원장) 행 한 건. (출처, 받는 사람, 종류)마다 한 번만 저장된다. 적용·실패 표시는 같은 지급이 동시에
- * 적용되지 않도록 저장소가 조건부 갱신 한 문장으로 바꾼다.
+^ * 보상 지급 원장(작업 원장) 행 한 건. (출처, 받는 사람, 종류)마다 한 번만 저장된다. 같은 지급이 동시에
+ * 적용되지 않도록 적용·실패 표시는 행을 잠그고 다시 읽은 지급에만 한다.
  */
 export class RewardGrant extends Entity<RewardGrantId, RewardGrantProps> {
   static create(params: CreateRewardGrantParams): RewardGrant {
@@ -55,7 +61,10 @@ export class RewardGrant extends Entity<RewardGrantId, RewardGrantProps> {
       quantity: params.plan.quantity,
       status: "PENDING",
       attempts: 0,
+      lastErrorCode: null,
+      appliedAt: null,
       createdAt: params.now,
+      updatedAt: params.now,
     });
   }
 
@@ -68,7 +77,10 @@ export class RewardGrant extends Entity<RewardGrantId, RewardGrantProps> {
       quantity: primitives.quantity,
       status: primitives.status,
       attempts: primitives.attempts,
+      lastErrorCode: primitives.lastErrorCode,
+      appliedAt: primitives.appliedAt,
       createdAt: primitives.createdAt,
+      updatedAt: primitives.updatedAt,
     });
   }
 
@@ -118,6 +130,33 @@ export class RewardGrant extends Entity<RewardGrantId, RewardGrantProps> {
     return this.props.recipientId.equals(userId);
   }
 
+  /** 이미 적용했으면 `false`다. 혜택은 `true`일 때만 반영한다 */
+  markApplied(now: Temporal.Instant): boolean {
+    if (this.isApplied()) {
+      return false;
+    }
+    this.props.status = "APPLIED";
+    this.props.appliedAt = now;
+    this.props.updatedAt = now;
+    return true;
+  }
+
+  /** 그 사이 다른 작업이 적용했으면 `false`다. 큐 재시도(`countsAttempt: false`)는 시도 횟수를 늘리지 않는다 */
+  recordFailure(params: {
+    readonly errorCode: string;
+    readonly countsAttempt: boolean;
+    readonly now: Temporal.Instant;
+  }): boolean {
+    if (this.isApplied()) {
+      return false;
+    }
+    this.props.status = "FAILED";
+    this.props.attempts += params.countsAttempt ? 1 : 0;
+    this.props.lastErrorCode = params.errorCode;
+    this.props.updatedAt = params.now;
+    return true;
+  }
+
   toPrimitives(): RewardGrantPrimitives {
     return {
       id: this.id.value,
@@ -128,7 +167,10 @@ export class RewardGrant extends Entity<RewardGrantId, RewardGrantProps> {
       quantity: this.props.quantity,
       status: this.props.status,
       attempts: this.props.attempts,
+      lastErrorCode: this.props.lastErrorCode,
+      appliedAt: this.props.appliedAt,
       createdAt: this.props.createdAt,
+      updatedAt: this.props.updatedAt,
     };
   }
 }
