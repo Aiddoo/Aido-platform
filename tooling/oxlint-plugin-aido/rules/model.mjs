@@ -236,6 +236,24 @@ const policyFacade = {
   },
 };
 
+// 어느 파일에 거는지는 .oxlintrc.json이 정한다. 이름만 보고 규칙이 UI인지는 판단하지 않는다
+const policyLocation = {
+  meta: { type: 'suggestion' },
+  createOnce(context) {
+    return {
+      VariableDeclarator(node) {
+        if (node.id.type !== 'Identifier' || !isPolicyName(node.id.name)) {
+          return;
+        }
+        context.report({
+          node: node.id,
+          message: `${node.id.name}: Policy는 domains/{entity}.model.ts에만 둡니다. 화면이 없어도 뜻이 있는 규칙이면 그 모델의 Policy로 옮기고, 화면 판단이면 utils/*.view-model.ts나 그 화면의 훅에 함수로 두세요.`,
+        });
+      },
+    };
+  },
+};
+
 /** 이 파일이 선언한 타입 이름(type 별칭·interface). 모델 파일에서는 이것이 그 파일의 모델이다 */
 function collectLocalTypeNames(program) {
   const names = new Set();
@@ -792,6 +810,7 @@ const noClockRead = {
 
 export default {
   'policy-facade': policyFacade,
+  'policy-location': policyLocation,
   'policy-model-parameter': policyModelParameter,
   'no-unbound-policy-method': noUnboundPolicyMethod,
   'model-exports': modelExports,
