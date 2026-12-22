@@ -23,7 +23,6 @@ import {
   QuickVoiceReview,
 } from '@src/features/voice/components/quick-voice-steps';
 import { SheetEdgeGlow } from '@src/features/voice/components/sheet-edge-glow';
-import { VoiceCapturePolicy } from '@src/features/voice/domains/voice-capture.model';
 import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useRouteParams } from '@src/shared/hooks/use-route-params';
@@ -40,7 +39,6 @@ import {
   QueryErrorBoundary,
   type QueryErrorFallbackProps,
   Result,
-  useConfirmDialog,
   useSheetRoute,
   VStack,
 } from '@src/shared/ui';
@@ -59,6 +57,7 @@ import { match, P } from 'ts-pattern';
 
 import { useAddTodoQuickVoice } from '../hooks/use-add-todo-quick-voice';
 import { useFocusTodoTitle } from '../hooks/use-focus-todo-title';
+import { useQuickVoiceDismiss } from '../hooks/use-quick-voice-dismiss';
 import { useReopenTodoRepeatPicker } from '../hooks/use-reopen-todo-repeat-picker';
 import {
   setTodoComposerChipFields,
@@ -165,10 +164,8 @@ function TodoCreateForm({
   onExit,
   onMemoChanged,
 }: TodoCreateFormProps) {
-  const { t } = useTranslation(['todo', 'common']);
   const { t: tVoice } = useTranslation('voice');
   const reportUnexpectedError = useReportUnexpectedError('todo');
-  const confirmDialog = useConfirmDialog();
 
   const [isVoiceHintPending] = useMyPendingCoachmark('voice-quick-start');
   const { type: aiParseQuotaType } = useQuotaStatus('AI_PARSE');
@@ -202,8 +199,12 @@ function TodoCreateForm({
   // 이번 달 AI를 다 썼으면 말로 하라고 권하지 않는다. 직접 입력은 계속 된다
   const canSuggestVoice = aiParseQuotaType !== 'used-up';
   const isVoiceHintShown = canSuggestVoice && isVoiceHintPending;
-  const isFormStep = VoiceCapturePolicy.isManualInput(voice.state);
-  const voiceDismissAction = VoiceCapturePolicy.findDismissAction(voice.state);
+  const voiceDismiss = useQuickVoiceDismiss({
+    state: voice.state,
+    onCancelCapture: voiceControls.cancel,
+    onCancelPlanning: voiceControls.cancelPlanning,
+    onDiscardPlan: onClose,
+  });
 
   useOnScreenBlur(voiceControls.interrupt);
   // 시트가 다 열린 뒤 한 번만 시작한다. 동의·마이크를 거절하면 시트에 남아 마이크로 다시 시도한다
@@ -252,32 +253,6 @@ function TodoCreateForm({
     handleSavePress();
   };
 
-  const confirmDiscardPlan = async () => {
-    const isCharged = VoiceCapturePolicy.isChargedReview(voice.state);
-    const shouldDiscard = await confirmDialog.openAsync({
-      title: tVoice('review.leaveTitle'),
-      description: tVoice(isCharged ? 'review.leaveDescriptionCharged' : 'review.leaveDescription'),
-      confirmLabel: t('common:actions.close'),
-      cancelLabel: tVoice('review.leaveCancel'),
-    });
-    if (shouldDiscard) {
-      onClose();
-    }
-  };
-
-  const handleVoiceDismissRequest =
-    voiceDismissAction == null
-      ? undefined
-      : () => {
-          match(voiceDismissAction)
-            .with('cancel-capture', () => voiceControls.cancel())
-            .with('cancel-planning', () => voiceControls.cancelPlanning())
-            .with('confirm-discard', () => {
-              confirmDiscardPlan().catch(reportUnexpectedError);
-            })
-            .exhaustive();
-        };
-
   return (
     <KeyboardBottomSheet
       isOpen={isOpen}
@@ -285,8 +260,8 @@ function TodoCreateForm({
       backgroundDecoration={
         voice.state.status === 'listening' && <SheetEdgeGlow level={voice.level} />
       }
-      isDraggable={isFormStep}
-      onDismissRequest={handleVoiceDismissRequest}
+      isDraggable={voiceDismiss.isDraggable}
+      onDismissRequest={voiceDismiss.onDismissRequest}
     >
       {match(voice.state)
         .with({ status: P.union('preparing', 'listening', 'paused', 'finalizing') }, () => (
