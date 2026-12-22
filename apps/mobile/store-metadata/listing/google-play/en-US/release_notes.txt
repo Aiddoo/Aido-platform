@@ -1,6 +1,6 @@
 New
-- Mark priorities with flags and spot them by checkbox color.
-- Turn reminders off or choose up to two reminders per task, 1 to 120 minutes before it starts.
-
-Improvements
-- Improved layouts on foldable devices.
+- Write “tomorrow at 3pm” or “every Monday” in the title and the date, time and repeat fill in for you.
+- Add subtasks while you create a task.
+- Find past and completed tasks by title in the new Search tab.
+- Paste several lines to add several tasks at once.
+- Deleted a task by mistake? Undo it right away.
