@@ -23,12 +23,3 @@ export function cacheKey(
     ...identifiers.map((identifier) => segment(identifier, "identifier")),
   ].join(":");
 }
-
-/** prefix deletion 용도로만 마지막 wildcard를 허용한다. */
-export function cachePattern(
-  context: string,
-  resource: string,
-  ...identifiers: readonly string[]
-): string {
-  return `${cacheKey(context, resource, ...identifiers)}:*`;
-}

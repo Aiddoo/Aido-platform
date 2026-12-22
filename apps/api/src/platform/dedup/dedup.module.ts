@@ -39,17 +39,4 @@ export class DedupModule {
       exports: [DedupProviderPort],
     };
   }
-
-  /**
-   * 테스트용 모듈 설정
-   *
-   * 특정 어댑터를 직접 주입하여 사용
-   */
-  static forTesting(adapter: DedupProviderPort): DynamicModule {
-    return {
-      module: DedupModule,
-      providers: [{ provide: DedupProviderPort, useValue: adapter }],
-      exports: [DedupProviderPort],
-    };
-  }
 }

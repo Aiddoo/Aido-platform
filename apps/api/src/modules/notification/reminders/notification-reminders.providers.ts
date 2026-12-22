@@ -199,26 +199,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     clock: ClockPort,
     logger: loggerFor(SnoozeTodoReminderUseCase),
   }),
-  provideSweepTimezoneRemindersUseCase(),
-  provideUseCase(RecordReminderLateSkipUseCase, {
-    logger: loggerFor(RecordReminderLateSkipUseCase),
-    alert: OperationalAlertPort,
-  }),
-  provideUseCase(CatchUpChangedReminderHourUseCase, {
-    clock: ClockPort,
-    morningReminder: SendMorningReminderUseCase,
-    eveningReminder: SendEveningReminderUseCase,
-    logger: loggerFor(CatchUpChangedReminderHourUseCase),
-  }),
-  provideUseCase(DeliverQueuedSocialDigestUseCase, {
-    clock: ClockPort,
-    socialDigest: SendSocialDigestUseCase,
-    logger: loggerFor(DeliverQueuedSocialDigestUseCase),
-  }),
-] satisfies Provider[];
-
-export function provideSweepTimezoneRemindersUseCase() {
-  return provideUseCase(SweepTimezoneRemindersUseCase, {
+  provideUseCase(SweepTimezoneRemindersUseCase, {
     preferenceReader: SchedulerPreferenceReaderPort,
     enqueuer: TimezoneReminderEnqueuerPort,
     sweepCursor: SweepCursorPort,
@@ -238,5 +219,20 @@ export function provideSweepTimezoneRemindersUseCase() {
     weatherEvening: SendWeatherEveningUseCase,
     logger: loggerFor(SweepTimezoneRemindersUseCase),
     alert: OperationalAlertPort,
-  });
-}
+  }),
+  provideUseCase(RecordReminderLateSkipUseCase, {
+    logger: loggerFor(RecordReminderLateSkipUseCase),
+    alert: OperationalAlertPort,
+  }),
+  provideUseCase(CatchUpChangedReminderHourUseCase, {
+    clock: ClockPort,
+    morningReminder: SendMorningReminderUseCase,
+    eveningReminder: SendEveningReminderUseCase,
+    logger: loggerFor(CatchUpChangedReminderHourUseCase),
+  }),
+  provideUseCase(DeliverQueuedSocialDigestUseCase, {
+    clock: ClockPort,
+    socialDigest: SendSocialDigestUseCase,
+    logger: loggerFor(DeliverQueuedSocialDigestUseCase),
+  }),
+] satisfies Provider[];

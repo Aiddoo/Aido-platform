@@ -90,14 +90,6 @@ export class RedisModule implements OnApplicationShutdown {
     };
   }
 
-  static forTesting(commandClient: Redis): DynamicModule {
-    return {
-      module: RedisModule,
-      providers: [{ provide: REDIS_COMMAND_CLIENT, useValue: commandClient }],
-      exports: [REDIS_COMMAND_CLIENT],
-    };
-  }
-
   #shutdownPromise: Promise<void> | null = null;
   readonly #commandClient: RedisLifecycleClient | null;
 

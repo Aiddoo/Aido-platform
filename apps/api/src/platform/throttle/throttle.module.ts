@@ -36,15 +36,4 @@ export class ThrottleModule {
       exports: [THROTTLER_STORAGE],
     };
   }
-
-  /**
-   * 테스트용 모듈 설정
-   */
-  static forTesting(storage?: ThrottlerStorage): DynamicModule {
-    return {
-      module: ThrottleModule,
-      providers: [{ provide: THROTTLER_STORAGE, useValue: storage }],
-      exports: [THROTTLER_STORAGE],
-    };
-  }
 }
