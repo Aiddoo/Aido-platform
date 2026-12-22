@@ -67,6 +67,12 @@
     "addedToday": "Added to today",
     "addedTomorrow": "Added to tomorrow",
     "addedOnDate": "Added to {{date}}",
+    "todosAdded_one": "Added {{count}} to-do",
+    "todosAdded_other": "Added {{count}} to-dos",
+    "batchRejected": {
+      "title": "We couldn't add to-do number {{position}}",
+      "description": "None were added. Fix that line and paste again."
+    },
     "viewAdded": "View",
     "draftKept": "Closed your unfinished to-do",
     "resumeDraft": "Keep writing"
@@ -154,6 +160,16 @@
     "save": "Save",
     "moreOptions": "Time, repeat, priority, subtasks",
     "subTodos": "Subtasks"
+  },
+  "paste": {
+    "title_one": "Add as {{count}} to-do?",
+    "title_other": "Add as {{count}} to-dos?",
+    "description": "Each line becomes its own to-do, and we read dates line by line.",
+    "overLimit": "You can add up to {{limit}} at once, so only the first {{limit}} of {{lineCount}} lines will be added.",
+    "shortened": "Lines over {{limit}} characters will be cut short.",
+    "confirm_one": "Add {{count}}",
+    "confirm_other": "Add {{count}}",
+    "keepAsOne": "Keep as one"
   },
   "subTodo": {
     "addItem": "Add subtask",

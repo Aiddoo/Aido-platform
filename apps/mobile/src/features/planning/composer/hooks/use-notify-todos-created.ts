@@ -10,10 +10,12 @@ import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import { useAppToast } from '@src/shared/ui';
 
 /**
- * 만든 할 일이 어디에 생겼는지 알린다. 보던 날이면 토스트 없이 그 줄만 잠깐 밝히고,
- * 다른 날이면 그 날로 가는 버튼이 달린 토스트를 띄운다
+ * 만든 할 일이 어디에 생겼는지 알린다. 보던 날이면 그 줄을 잠깐 밝히고, 다른 날이면 그 날로 가는 버튼이 달린
+ * 토스트를 띄운다. 여러 개를 만들면 첫 줄만 밝혀져 몇 개인지 토스트로 함께 알린다
  */
-export function useNotifyTodoCreated(): (todo: Pick<Todo, 'id' | 'startDate'>) => void {
+export function useNotifyTodosCreated(): (
+  todos: readonly Pick<Todo, 'id' | 'startDate'>[],
+) => void {
   const { t } = useTranslation('todo');
   const toast = useAppToast();
   const [viewedDate] = useTodoSheetDateKey();
@@ -33,20 +35,33 @@ export function useNotifyTodoCreated(): (todo: Pick<Todo, 'id' | 'startDate'>) =
     });
   };
 
-  return ({ id, startDate }) => {
-    if (startDate === viewedDate) {
-      todoHighlightStore.highlight(id);
+  return (todos) => {
+    const shown = todos.find((todo) => todo.startDate === viewedDate);
+    const elsewhere = todos.find((todo) => todo.startDate !== viewedDate);
+    if (shown != null) {
+      todoHighlightStore.highlight(shown.id);
+    }
+    if (elsewhere == null) {
+      if (todos.length > 1) {
+        toast.success(t('toast.todosAdded', { count: todos.length }));
+      }
 
       return;
     }
-    toast.success(formatAddedLabel(startDate), {
-      action: {
-        label: t('toast.viewAdded'),
-        onPress: () => {
-          dismissToTab({ pathname: '/feed', params: { date: startDate } });
-          todoHighlightStore.highlight(id);
+    const { id, startDate } = elsewhere;
+    toast.success(
+      todos.length > 1
+        ? t('toast.todosAdded', { count: todos.length })
+        : formatAddedLabel(startDate),
+      {
+        action: {
+          label: t('toast.viewAdded'),
+          onPress: () => {
+            dismissToTab({ pathname: '/feed', params: { date: startDate } });
+            todoHighlightStore.highlight(id);
+          },
         },
       },
-    });
+    );
   };
 }

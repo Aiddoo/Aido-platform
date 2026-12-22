@@ -64,6 +64,11 @@
     "addedToday": "오늘 할 일로 추가했어요",
     "addedTomorrow": "내일 할 일로 추가했어요",
     "addedOnDate": "{{date}}에 추가했어요",
+    "todosAdded": "할 일 {{count}}개를 추가했어요",
+    "batchRejected": {
+      "title": "{{position}}번째 할 일을 만들 수 없어요",
+      "description": "하나도 만들지 않았어요. 그 줄을 고쳐서 다시 붙여넣어 주세요."
+    },
     "viewAdded": "보기",
     "draftKept": "쓰던 할 일을 닫았어요",
     "resumeDraft": "이어 쓰기"
@@ -148,6 +153,14 @@
     "save": "저장하기",
     "moreOptions": "시간, 반복, 우선순위, 하위 할 일",
     "subTodos": "하위 할 일"
+  },
+  "paste": {
+    "title": "할 일 {{count}}개로 만들까요?",
+    "description": "한 줄에 하나씩 만들고 날짜도 줄마다 읽어요.",
+    "overLimit": "한 번에 {{limit}}개까지 만들 수 있어서 {{lineCount}}줄 중 앞의 {{limit}}줄만 만들어요.",
+    "shortened": "{{limit}}자가 넘는 줄은 앞부분만 넣어요.",
+    "confirm": "{{count}}개 만들기",
+    "keepAsOne": "하나로 넣기"
   },
   "subTodo": {
     "addItem": "하위 할 일 추가",

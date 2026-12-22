@@ -83,6 +83,7 @@ RHF 7.92의 `Controller`·`Watch`·`FormState` 컴포넌트로 이어 값이 바
 - 단계 전체가 그 값에 달리면 지역 단계 컴포넌트에서 `useController`·`useWatch`·`useFormState({ name })`를 쓴다.
 - 렌더 중 `getValues()`는 React Compiler가 캐시해 갱신되지 않으므로 핸들러에서만 쓴다.
 - 코드로 바꾼 칸(칩·받아쓰기·초안)은 `setValue(…, { shouldDirty: true })`로 고친 칸이 되게 하고, 버튼·완료 키가 `isValid`를 보면 `shouldValidate: true`도 준다.
+- 여러 줄 붙여넣기를 받는 칸은 한 줄 값이어도 `TextArea` + `submitBehavior="submit"`이다(할 일 제목, 하위 할 일). iOS의 한 줄 칸은 붙여넣은 줄바꿈을 지운 글만 준다. `maxLength`는 붙여넣은 글의 뒤를 지워 쓰지 않고, 클립보드는 따로 읽지 않는다.
 
 ## 버튼과 제출
 

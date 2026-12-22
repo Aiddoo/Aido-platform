@@ -29,6 +29,8 @@ declare module '@src/shared/analytics/event-map' {
       has_title_schedule?: boolean;
       is_copy?: boolean;
     };
+    /** 여러 줄을 붙여넣어 한 번에 만들면 한 번이다. 할 일마다의 값은 `todo_created`가 싣는다 */
+    todo_batch_created: { todo_count: number };
     todo_completed: { todo_id: number; is_completed: boolean };
     todo_deleted: { todo_id: number };
     /** 이어서 지운 것을 한 번에 되돌리면 한 번이고 `todo_count`에 개수를 싣는다 */

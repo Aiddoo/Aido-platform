@@ -130,3 +130,5 @@ Measurement Protocol(서버 → GA)은 도입하지 않는다. 위 신호는 SQL
 ## 할 일 작성 창
 
 `todo_created`에 작성 창을 어떻게 썼는지를 선택 속성 세 개로 싣는다: `sub_todo_count`(함께 만든 하위 할 일 수), `has_title_schedule`(제목에 쓴 날짜·시각·반복을 읽어 채웠는지), `is_copy`("하나 더 만들기"로 열었는지). 값은 [`toTodoCreatedMetrics`](../src/features/planning/todo/utils/todo-analytics.ts) 한 곳에서 만든다. 제목과 하위 할 일의 글, 읽은 날짜 글은 보내지 않는다. 쓰다 닫은 초안과 이어 쓰기는 집계하지 않는다.
+
+여러 줄을 붙여넣어 한 번에 만들면 할 일마다 `todo_created`를 하나씩 보내고, 이어서 `todo_batch_created`를 한 번 보낸다. `todo_count`는 만든 할 일 수(2~10)이고 붙여넣은 글과 제목은 보내지 않는다. 만들지 묻는 다이얼로그를 보이거나 "하나로 넣기"를 고른 것은 집계하지 않는다.

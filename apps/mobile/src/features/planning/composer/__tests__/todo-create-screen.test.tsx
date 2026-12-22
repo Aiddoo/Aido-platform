@@ -15,6 +15,7 @@ import {
   createTodoListResponseDto,
 } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { NetworkError } from '@src/shared/errors';
 import {
   createAnalyticsStub,
   createHttpClientStub,
@@ -277,6 +278,127 @@ describe('TodoCreateSheetScreen', () => {
         items: [{ title: '우유' }, { title: '계란' }, { title: '두부' }],
       });
       expect(getTrackedEvents(analytics, 'todo_created')).toMatchObject([{ sub_todo_count: 3 }]);
+    });
+  });
+
+  describe('여러 줄 붙여넣기', () => {
+    const LIST = '- 우유 사기\n- 내일 3시 치과\n';
+
+    function respondWithBatch(httpClient: ReturnType<typeof createHttpClientStub>) {
+      httpClient.post.mockResolvedValue(
+        ok({
+          todos: [
+            createTodoDto({ id: 11, title: '우유 사기', startDate: TODAY }),
+            createTodoDto({ id: 12, title: '치과', startDate: '2026-10-28' }),
+          ],
+        }),
+      );
+    }
+
+    it('나누겠다고 하면 고른 공개 범위와 줄마다 쓴 날짜로 한 번에 만들고, 개수만 남기고 닫는다', async () => {
+      // Given
+      const { di, httpClient, analytics } = await renderCreateRoute();
+      respondWithBatch(httpClient);
+      await press('공개');
+
+      // When
+      await typeTitle(LIST);
+      expect(await screen.findByText('할 일 2개로 만들까요?')).toBeOnTheScreen();
+      await press('2개 만들기');
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+      const line = { categoryId: 1, visibility: 'PRIVATE' };
+      expect(httpClient.post).toHaveBeenCalledWith('v1/todos/batch', {
+        requestId: expect.any(String),
+        todos: [
+          { ...line, title: '우유 사기', startDate: TODAY, isAllDay: true },
+          {
+            ...line,
+            title: '치과',
+            startDate: '2026-10-28',
+            scheduledTime: '15:00',
+            isAllDay: false,
+          },
+        ],
+      });
+      expect((await screen.findAllByText('할 일 2개를 추가했어요')).length).toBeGreaterThan(0);
+      expect(di.todoHighlightStore.getSnapshot()).toBe(11);
+      expect(screen.queryByText('쓰던 할 일을 닫았어요')).toBeNull();
+      expect(getTrackedEvents(analytics, 'todo_batch_created')).toEqual([{ todo_count: 2 }]);
+      expect(getTrackedEvents(analytics, 'todo_created')).toMatchObject([
+        { has_title_schedule: false },
+        { has_title_schedule: true },
+      ]);
+
+      // When
+      // 시트가 내려가는 동안 저장을 눌러도 이어 붙인 제목으로 하나 더 만들지 않는다
+      await save();
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      // Then
+      expect(httpClient.post).toHaveBeenCalledTimes(1);
+    });
+
+    it('하나로 넣기를 고르면 줄을 이은 제목이 남아 할 일 하나로 저장한다', async () => {
+      // Given
+      const { httpClient } = await renderCreateRoute();
+      await typeTitle('우유\n계란');
+
+      // When
+      await press('하나로 넣기');
+      expect(screen.getByPlaceholderText(PLACEHOLDER).props.value).toBe('우유 계란');
+      await save();
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+      expect(httpClient.post).toHaveBeenCalledWith(
+        'v1/todos',
+        expect.objectContaining({ title: '우유 계란' }),
+      );
+    });
+
+    it('실패하면 글이 남고, 다시 누르거나 같은 글을 다시 붙여넣어도 같은 요청 id로 보낸다', async () => {
+      // Given
+      const { httpClient } = await renderCreateRoute();
+      httpClient.post.mockRejectedValue(new NetworkError());
+      await typeTitle(LIST);
+      await press('2개 만들기');
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      // When
+      await press('2개 만들기');
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(2));
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await press('하나로 넣기');
+      expect(screen.getByPlaceholderText(PLACEHOLDER).props.value).toBe(
+        '- 우유 사기 - 내일 3시 치과',
+      );
+      respondWithBatch(httpClient);
+      await typeTitle(LIST);
+      await press('2개 만들기');
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(3));
+      const [first, second, third] = httpClient.post.mock.calls.map(([, body]) => body);
+      expect(second).toEqual(first);
+      expect(third).toEqual(first);
+    });
+
+    it('하위 할 일을 쓰던 창에서는 나누지 않고 한 줄 제목으로 넣는다', async () => {
+      // Given
+      await renderCreateRoute();
+      await openMoreOption('하위 할 일');
+      await fireEvent.changeText(await screen.findByTestId('todo-add-sub-todo-input-1'), '우유');
+
+      // When
+      await typeTitle('장보기\n주말');
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      // Then
+      expect(screen.queryByText('할 일 2개로 만들까요?')).toBeNull();
+      expect(screen.getByPlaceholderText(PLACEHOLDER).props.value).toBe('장보기 주말');
     });
   });
 

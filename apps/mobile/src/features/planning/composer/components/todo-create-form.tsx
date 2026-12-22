@@ -45,9 +45,10 @@ import {
   toWrittenTodoFormValues,
 } from '../apis/todo-create.mapper';
 import { useAddTodoQuickVoice } from '../hooks/use-add-todo-quick-voice';
+import { useCreatePastedTodos } from '../hooks/use-create-pasted-todos';
 import { useFindTitleSchedule } from '../hooks/use-find-title-schedule';
 import { useFocusTodoTitle } from '../hooks/use-focus-todo-title';
-import { useNotifyTodoCreated } from '../hooks/use-notify-todo-created';
+import { useNotifyTodosCreated } from '../hooks/use-notify-todos-created';
 import { useQuickVoiceDismiss } from '../hooks/use-quick-voice-dismiss';
 import { useSubTodoTitlesEntry } from '../hooks/use-sub-todo-titles-entry';
 import {
@@ -123,7 +124,7 @@ export function TodoCreateForm({
 
   const createTodo = useMutation(useCreateTodoMutationOptions());
   const createRecurringTodo = useMutation(useCreateRecurringTodoMutationOptions());
-  const notifyTodoCreated = useNotifyTodoCreated();
+  const notifyTodosCreated = useNotifyTodosCreated();
   const findTitleSchedule = useFindTitleSchedule();
   const openRepeatPicker = useOpenTodoRepeatPicker();
   const focusTitle = useFocusTodoTitle(form.setFocus);
@@ -193,17 +194,24 @@ export function TodoCreateForm({
   };
 
   // 닫는 동안에도 불려 토스트가 닫히는 시트가 아니라 아래 화면에 뜬다
-  const finishCreated = (todo: Todo) => {
+  const finishCreated = (todos: readonly Todo[]) => {
     finish();
-    notifyTodoCreated(todo);
+    notifyTodosCreated(todos);
   };
+
+  const pastedTodos = useCreatePastedTodos({
+    getValues: () => form.getValues(),
+    isCopy,
+    onCreated: finishCreated,
+    onKeptAsOne: focusTitle,
+  });
 
   // 실패는 여기서 받지 않는다. RHF가 실패로 알아야 isSubmitSuccessful이 꺼진 채 남아 다시 보낼 수 있다
   const submitTodo = form.handleSubmit(async (formValues) => {
     const { values, subTodoTitles, composition } = toTodoCreation(formValues, { isCopy });
     const { repeat } = values;
     if (repeat == null) {
-      finishCreated(await createTodo.mutateAsync({ values, subTodoTitles, composition }));
+      finishCreated([await createTodo.mutateAsync({ values, subTodoTitles, composition })]);
 
       return;
     }
@@ -213,7 +221,7 @@ export function TodoCreateForm({
       subTodoTitles,
       composition,
     });
-    finishCreated(todo);
+    finishCreated([todo]);
   });
 
   const reopenRepeatPicker = async () => {
@@ -253,6 +261,7 @@ export function TodoCreateForm({
     !createRecurringTodo.isPending &&
     !createTodo.isSuccess &&
     !createRecurringTodo.isSuccess &&
+    !pastedTodos.isCreated &&
     voice.state.status !== 'review';
 
   // 쓰던 글은 초안으로 남아 있다. 연 때와 달라진 것이 없으면 알리지 않는다
@@ -352,6 +361,9 @@ export function TodoCreateForm({
                     field.onChange(title);
                     readTitle(title);
                   }}
+                  onLinesPaste={(pasted) => {
+                    pastedTodos.offer(pasted).catch(reportUnexpectedError);
+                  }}
                   error={fieldState.error}
                   isVoiceFailed={voice.state.status === 'failed'}
                   // 처음 안내는 키보드 없이 띄운다. 키보드 뒤로 잘리거나 첫 탭을 빼앗지 않게 하려는 것이다
@@ -362,7 +374,7 @@ export function TodoCreateForm({
                     handleTitleSubmit(
                       field.value,
                       // 저장하면 시트가 내려가는 동안에도 같은 제목이 남아 있다. 그동안 다시 보내지 않는다
-                      isSubmitting || isSubmitSuccessful,
+                      isSubmitting || isSubmitSuccessful || pastedTodos.isCreated,
                     )
                   }
                   onRevalidate={() => {
@@ -429,8 +441,10 @@ export function TodoCreateForm({
                 control={form.control}
                 render={({ isValid, isSubmitting, isSubmitSuccessful }) => (
                   <TodoComposerSubmitButton
-                    isDisabled={!isValid || isSubmitting || isSubmitSuccessful}
-                    isSubmitting={isSubmitting || isSubmitSuccessful}
+                    isDisabled={
+                      !isValid || isSubmitting || isSubmitSuccessful || pastedTodos.isCreated
+                    }
+                    isSubmitting={isSubmitting || isSubmitSuccessful || pastedTodos.isCreated}
                     onPress={() => handleSavePress()}
                     testID="todo-add-submit"
                   />
