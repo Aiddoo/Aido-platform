@@ -7,11 +7,11 @@ const EXPANDED_WINDOW_MIN_WIDTH = 840;
 
 export type WindowSizeClass = 'compact' | 'medium' | 'expanded';
 
-function getWindowSizeClass(windowWidth: number): WindowSizeClass {
-  if (windowWidth >= EXPANDED_WINDOW_MIN_WIDTH) {
+function getWidthSizeClass(width: number): WindowSizeClass {
+  if (width >= EXPANDED_WINDOW_MIN_WIDTH) {
     return 'expanded';
   }
-  if (windowWidth >= MEDIUM_WINDOW_MIN_WIDTH) {
+  if (width >= MEDIUM_WINDOW_MIN_WIDTH) {
     return 'medium';
   }
   return 'compact';
@@ -68,44 +68,42 @@ function getOccupiedInsets(area: PaneAreaMetrics): { leading: number; trailing: 
   return { leading: area.leadingInset, trailing: area.trailingInset };
 }
 
-export const WindowLayoutPolicy = {
-  /** Mac은 창 폭과 관계없이 모바일과 같은 경험을 주는 제품 결정이다 */
-  getSizeClass(window: AppWindow): WindowSizeClass {
-    return window.isDesktop ? 'compact' : getWindowSizeClass(window.width);
-  },
+/** Mac은 창 폭과 관계없이 모바일과 같은 경험을 주는 제품 결정이다 */
+export function getWindowSizeClass(window: AppWindow): WindowSizeClass {
+  return window.isDesktop ? 'compact' : getWidthSizeClass(window.width);
+}
 
-  /** 사이드바·레일 inset을 뺀 내용 폭으로 나눠야 사이드바가 칸을 짓누르지 않는다 */
-  getPaneSizeClass(window: AppWindow, area: PaneAreaMetrics): WindowSizeClass {
-    const { leading, trailing } = getOccupiedInsets(area);
-    const contentWidth = (area.width ?? window.width) - leading - trailing;
+/** 사이드바·레일 inset을 뺀 내용 폭으로 나눠야 사이드바가 칸을 짓누르지 않는다 */
+export function getPaneSizeClass(window: AppWindow, area: PaneAreaMetrics): WindowSizeClass {
+  const { leading, trailing } = getOccupiedInsets(area);
+  const contentWidth = (area.width ?? window.width) - leading - trailing;
 
-    return this.getSizeClass({ ...window, width: contentWidth });
-  },
+  return getWindowSizeClass({ ...window, width: contentWidth });
+}
 
-  /** 목록 칸은 닿는 가장자리의 사이드바·레일 inset을 바깥에 더해 내용 폭이 320/400이다. 접힘선이 있으면 목록을 접힘선 앞면에 맞춘다 */
-  getPaneColumns(window: AppWindow, area: PaneAreaSize): PaneColumns {
-    const sizeClass = this.getPaneSizeClass(window, area);
+/** 목록 칸은 닿는 가장자리의 사이드바·레일 inset을 바깥에 더해 내용 폭이 320/400이다. 접힘선이 있으면 목록을 접힘선 앞면에 맞춘다 */
+export function getPaneColumns(window: AppWindow, area: PaneAreaSize): PaneColumns {
+  const sizeClass = getPaneSizeClass(window, area);
 
-    if (sizeClass === 'compact') {
-      return { isSplit: false, primaryWidth: area.width ?? window.width };
-    }
-    const listWidthWithInset = PRIMARY_PANE_WIDTH[sizeClass] + getOccupiedInsets(area).leading;
+  if (sizeClass === 'compact') {
+    return { isSplit: false, primaryWidth: area.width ?? window.width };
+  }
+  const listWidthWithInset = PRIMARY_PANE_WIDTH[sizeClass] + getOccupiedInsets(area).leading;
 
-    return { isSplit: true, primaryWidth: area.foldX ?? listWidthWithInset };
-  },
+  return { isSplit: true, primaryWidth: area.foldX ?? listWidthWithInset };
+}
 
-  /** 짧은 변(Android smallest width)으로 재 가로로 든 휴대폰이 넓은 창이 되지 않게 하고, Android 16+이 600dp 이상에서 방향 고정을 무시하는 기준과 맞춘다. iOS는 Info.plist가 정해 null이다 */
-  findOrientationLock(window: AppWindow): OrientationLock | null {
-    if (window.os === 'ios') {
-      return null;
-    }
-    const smallestWidth = Math.min(window.width, window.height);
+/** 짧은 변(Android smallest width)으로 재 가로로 든 휴대폰이 넓은 창이 되지 않게 하고, Android 16+이 600dp 이상에서 방향 고정을 무시하는 기준과 맞춘다. iOS는 Info.plist가 정해 null이다 */
+export function findOrientationLock(window: AppWindow): OrientationLock | null {
+  if (window.os === 'ios') {
+    return null;
+  }
+  const smallestWidth = Math.min(window.width, window.height);
 
-    return getWindowSizeClass(smallestWidth) === 'compact' ? 'portrait' : 'unlocked';
-  },
+  return getWidthSizeClass(smallestWidth) === 'compact' ? 'portrait' : 'unlocked';
+}
 
-  /** 시트 안 여러 줄 선택지를 가로 한 줄로 줄일 만큼 낮은 창 */
-  isShortWindow(window: AppWindow): boolean {
-    return window.height < SHORT_WINDOW_HEIGHT;
-  },
-};
+/** 시트 안 여러 줄 선택지를 가로 한 줄로 줄일 만큼 낮은 창 */
+export function isShortWindow(window: AppWindow): boolean {
+  return window.height < SHORT_WINDOW_HEIGHT;
+}

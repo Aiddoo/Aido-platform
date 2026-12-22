@@ -5,7 +5,9 @@ export { PaneArea, usePaneColumns, usePaneSizeClass } from './adaptive-pane/pane
 export { PaneRegionsProvider } from './adaptive-pane/pane-regions-provider';
 export {
   type AppWindow,
-  WindowLayoutPolicy,
+  findOrientationLock,
+  getWindowSizeClass,
+  isShortWindow,
   type WindowSizeClass,
 } from './adaptive-pane/window-layout';
 export { AspectRatio } from './aspect-ratio/aspect-ratio';

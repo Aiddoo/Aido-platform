@@ -10,9 +10,10 @@ import {
 } from 'react-native-safe-area-context';
 
 import {
+  getPaneColumns,
+  getPaneSizeClass,
   type PaneAreaMetrics,
   type PaneColumns,
-  WindowLayoutPolicy,
   type WindowSizeClass,
 } from './window-layout';
 
@@ -62,7 +63,7 @@ export function usePaneArea(): PaneAreaMetrics {
 }
 
 export function usePaneSizeClass(): WindowSizeClass {
-  return WindowLayoutPolicy.getPaneSizeClass(useAppWindow(), usePaneArea());
+  return getPaneSizeClass(useAppWindow(), usePaneArea());
 }
 
 /** 접힘선은 가장 가까운 `ReservedRegionsProvider`의 좌표로 잰다 */
@@ -70,7 +71,7 @@ export function usePaneColumns(): PaneColumns {
   const area = usePaneArea();
   const fold = findVerticalFold(useReservedRegions());
 
-  return WindowLayoutPolicy.getPaneColumns(useAppWindow(), {
+  return getPaneColumns(useAppWindow(), {
     ...area,
     foldX: fold?.frame.x ?? null,
   });
