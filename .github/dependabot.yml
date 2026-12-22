@@ -121,6 +121,8 @@ updates:
       time: '09:00'
       timezone: 'Asia/Seoul'
     open-pull-requests-limit: 3
+    cooldown:
+      default-days: 5
     ignore:
       # 프로덕션 런타임은 Node 26 LTS 라인을 유지한다.
       - dependency-name: 'node'
@@ -140,6 +142,8 @@ updates:
       time: '09:00'
       timezone: 'Asia/Seoul'
     open-pull-requests-limit: 3
+    cooldown:
+      default-days: 5
     ignore:
       # 운영 RDS가 PostgreSQL 16이라 로컬 DB도 같은 메이저에 둔다.
       - dependency-name: 'postgres'
@@ -163,7 +167,9 @@ updates:
       time: '09:00'
       timezone: 'Asia/Seoul'
     open-pull-requests-limit: 5
-    # cooldown은 github-actions 생태계 미지원 (공식 옵션 레퍼런스 지원 표) — npm 블록에만 적용
+    # npm과 같은 이유로 갓 나온 릴리스를 바로 받지 않는다. 이 생태계는 semver별 일수를 받지 않는다.
+    cooldown:
+      default-days: 5
     # 핀 갱신 PR마다 전체 CI가 돈다. minor/patch는 한 PR로 묶고 메이저만 따로 검토한다.
     groups:
       github-actions:
