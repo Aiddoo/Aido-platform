@@ -13,6 +13,7 @@ import type { TodoFormValues } from '../schemas/todo-form.schema';
 import type { TodoComposition } from '../schemas/todo-request.schema';
 import { toTodoCreatedMetrics } from '../utils/todo-analytics';
 import { setTodoOverviewInCache, settleTodoBatchWrite } from './todo-cache';
+import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
 
 export interface CreateTodoBatchVariables {
   /** 만들기 시도 하나에 하나다. 실패해 다시 보낼 때도 같은 값이라 중복이 생기지 않는다 */
@@ -34,6 +35,7 @@ export function useCreateTodoBatchMutationOptions() {
   return mutationOptions({
     // 연결이 없을 때 요청을 쥐고 기다리면 확인 다이얼로그가 스피너만 돈다. 바로 실패해 다시 누르게 한다
     networkMode: 'always',
+    mutationKey: TODO_MUTATION_KEYS.batchCreate(),
     mutationFn: async (variables: CreateTodoBatchVariables) =>
       unwrap(await todoApi.createTodoBatch(variables)),
     onSuccess: (_todos, { todos }) => {

@@ -23,7 +23,6 @@ import {
   FriendsIcon,
   LockIcon,
   MoreIcon,
-  type OpenSheetOptions,
   QueryErrorBoundary,
   QueryErrorFallback,
   RepeatIcon,
@@ -37,109 +36,50 @@ import { match } from 'ts-pattern';
 
 import { type TodoSchedule, TodoSchedulePolicy } from '../domains/todo-schedule.model';
 import { getToggledVisibility, isPrivateVisibility } from '../domains/todo-visibility.model';
-import { useOpenTodoMoreOptions } from '../hooks/use-open-todo-more-options';
-import { useOpenTodoPriorityPicker } from '../hooks/use-open-todo-priority-picker';
 import { useOpenTodoRepeatPicker } from '../hooks/use-open-todo-repeat-picker';
-import { useOpenTodoTimePicker } from '../hooks/use-open-todo-time-picker';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
 import { formatTodoPeriod } from '../utils/todo-period.view-model';
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
 import { formatRepeatSummary } from '../utils/todo-repeat-summary.view-model';
 import { TodoDatePicker } from './todo-date-picker';
-import type { TodoTimeValue } from './todo-time-picker';
+import { type TodoMoreChange, TodoMoreOptions } from './todo-more-options';
+import { TodoPriorityPicker } from './todo-priority-picker';
+import { TodoTimePicker, type TodoTimeValue } from './todo-time-picker';
 
 export type TodoScheduleChipsValue = TodoSchedule &
   Pick<TodoFormValues, 'visibility' | 'categoryId' | 'priority' | 'reminderMinutes'>;
 
-interface ChipProps<T> {
-  value: TodoScheduleChipsValue;
-  onChange: (next: T) => void;
-  sheetOptions: OpenSheetOptions;
+/** 칩 조각이 함께 받는 값. 칩은 자기 칸만 바꾼 값 전체를 돌려준다 */
+interface ScheduleChipFieldProps<TValue extends TodoScheduleChipsValue> {
+  value: TValue;
+  onChange: (value: TValue) => void;
+  /** 고르기 시트가 닫히기 시작할 때. 작성 시트는 여기서 제목 칸으로 키보드를 돌린다 */
+  onPickerCloseStart?: () => void;
 }
 
-interface TodoScheduleChipsProps {
-  value: TodoScheduleChipsValue;
-  onChange: (value: TodoScheduleChipsValue) => void;
+export interface TodoScheduleChipsProps<
+  TValue extends TodoScheduleChipsValue,
+> extends ScheduleChipFieldProps<TValue> {
   /** 반복의 한 회차를 고친다. 날짜를 옮겨도 그 회차에만 적용돼 반복 규칙은 그대로 둔다 */
   isSeriesOccurrence?: boolean;
   /** 반복 규칙을 바꿀 수 없는 할 일은 반복 칩을 숨긴다 */
   canChangeRepeat?: boolean;
-  /** 고르기 시트가 닫히기 시작할 때. 작성 시트는 여기서 제목 칸으로 키보드를 돌린다 */
-  onPickerCloseStart?: () => void;
-  /** 고르지 않은 시간·반복·우선순위 칩을 숨기고 줄 끝의 "더 보기"에서 고른다. 만들기 창이 칩 줄을 짧게 둔다 */
-  isUnsetHidden?: boolean;
-  /** "더 보기"에서 하위 할 일을 골랐다. 넘기는 곳(만들기 창)만 그 줄이 보인다 */
-  onSubTodosPress?: () => void;
 }
 
-export function TodoScheduleChips({
-  value,
-  onChange,
-  isSeriesOccurrence = false,
+/** 고르지 않은 칸까지 모두 보이는 칩 줄. 줄을 다르게 짜는 창은 아래 조각으로 자기 줄을 조립한다 */
+export function TodoScheduleChips<TValue extends TodoScheduleChipsValue>({
+  isSeriesOccurrence,
   canChangeRepeat = true,
-  onPickerCloseStart,
-  isUnsetHidden = false,
-  onSubTodosPress,
-}: TodoScheduleChipsProps) {
-  const sheetOptions = { onCloseStart: onPickerCloseStart };
-
+  ...field
+}: TodoScheduleChipsProps<TValue>) {
   return (
     <SheetChipRow>
-      <DateChip
-        value={value}
-        onChange={(startDate) =>
-          onChange({
-            ...value,
-            ...TodoSchedulePolicy.withStartDate(value, startDate, { isSeriesOccurrence }),
-          })
-        }
-        sheetOptions={sheetOptions}
-      />
-      <TimeAndReminderChips
-        value={value}
-        onChange={(time) => onChange({ ...value, ...time })}
-        sheetOptions={sheetOptions}
-        isUnsetHidden={isUnsetHidden}
-      />
-      {!(isUnsetHidden && (value.priority ?? 'NONE') === 'NONE') && (
-        <TodoPriorityChip
-          priority={value.priority ?? 'NONE'}
-          onChange={(priority) => onChange({ ...value, priority })}
-          sheetOptions={sheetOptions}
-        />
-      )}
-      {canChangeRepeat && !(isUnsetHidden && value.repeat == null) && (
-        <RepeatChip
-          value={value}
-          onChange={(repeat) =>
-            onChange({ ...value, ...TodoSchedulePolicy.withRepeat(value, repeat) })
-          }
-          sheetOptions={sheetOptions}
-        />
-      )}
-      <VisibilityChip
-        value={value}
-        onChange={() => onChange({ ...value, visibility: getToggledVisibility(value.visibility) })}
-      />
-      {/* 루트 overlay에 그려지므로 칩 조회 실패가 앱 경계까지 올라가지 않게 칩만 숨긴다 */}
-      <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
-        <Suspense fallback={<ActionButton.Loading />}>
-          <CategoryChip
-            value={value}
-            onChange={(categoryId) => onChange({ ...value, categoryId })}
-            sheetOptions={sheetOptions}
-          />
-        </Suspense>
-      </QueryErrorBoundary>
-      {isUnsetHidden && (
-        <MoreOptionsChip
-          value={value}
-          onChange={onChange}
-          sheetOptions={sheetOptions}
-          canChangeRepeat={canChangeRepeat}
-          onSubTodosPress={onSubTodosPress}
-        />
-      )}
+      <TodoScheduleChips.Date {...field} isSeriesOccurrence={isSeriesOccurrence} />
+      <TodoScheduleChips.Time {...field} />
+      <TodoScheduleChips.Priority {...field} />
+      {canChangeRepeat && <TodoScheduleChips.Repeat {...field} />}
+      <TodoScheduleChips.Visibility {...field} />
+      <TodoScheduleChips.Category {...field} />
     </SheetChipRow>
   );
 }
@@ -177,7 +117,16 @@ TodoScheduleChips.TimeLabel = function TimeLabel({ isSet, ...props }: TimeLabelP
   );
 };
 
-function DateChip({ value, onChange, sheetOptions }: ChipProps<DateKey>) {
+interface DateProps<TValue extends TodoScheduleChipsValue> extends ScheduleChipFieldProps<TValue> {
+  isSeriesOccurrence?: boolean;
+}
+
+TodoScheduleChips.Date = function Date<TValue extends TodoScheduleChipsValue>({
+  value,
+  onChange,
+  onPickerCloseStart,
+  isSeriesOccurrence = false,
+}: DateProps<TValue>) {
   const openSheet = useOpenSheet();
   const todayKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
@@ -187,10 +136,13 @@ function DateChip({ value, onChange, sheetOptions }: ChipProps<DateKey>) {
       (close) => (
         <TodoDatePicker value={value.startDate} onChange={close} onCancel={() => close()} />
       ),
-      { ...sheetOptions, hasFixedHeader: true },
+      { onCloseStart: onPickerCloseStart, hasFixedHeader: true },
     );
     if (startDate != null) {
-      onChange(startDate);
+      onChange({
+        ...value,
+        ...TodoSchedulePolicy.withStartDate(value, startDate, { isSeriesOccurrence }),
+      });
     }
   };
 
@@ -200,19 +152,19 @@ function DateChip({ value, onChange, sheetOptions }: ChipProps<DateKey>) {
       onPress={handlePress}
     />
   );
-}
+};
 
-function TimeAndReminderChips({
+/** 시간 칩. 시간을 정하면 옆에 알림 칩이 함께 보인다 */
+TodoScheduleChips.Time = function Time<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
-  sheetOptions,
-  isUnsetHidden,
-}: ChipProps<TodoTimeValue> & { isUnsetHidden: boolean }) {
+  onPickerCloseStart,
+}: ScheduleChipFieldProps<TValue>) {
   const { t } = useTranslation('todo');
-  const openTimePicker = useOpenTodoTimePicker();
+  const openSheet = useOpenSheet();
   const dateFormatContext = useDateFormatContext();
   // 루트 overlay라 경계로 터지지 않게 Suspense 대신 상태로 읽는다. 읽지 못하면 설정 기본 표기다
-  const { data: preference, isError } = useQuery(useGetPreferenceQueryOptions());
+  const { data: preference, isFetched } = useQuery(useGetPreferenceQueryOptions());
   const displayedTime = TodoSchedulePolicy.findScheduledTime(value);
   const reminderCount = (value.reminderMinutes ?? DEFAULT_TODO_REMINDER_MINUTES).length;
   const remindersOff = reminderCount === 0;
@@ -222,17 +174,29 @@ function TimeAndReminderChips({
       : formatHHmmTime(displayedTime, selectTimeFormat(preference), dateFormatContext);
 
   // 설정을 읽는 동안 다른 표기로 먼저 보였다가 바뀌지 않게 카테고리 칩과 같은 자리 잡기를 보인다
-  if (displayedTime != null && preference == null && !isError) {
+  if (displayedTime != null && preference == null && !isFetched) {
     return <ActionButton.Loading />;
-  }
-  if (displayedTime == null && isUnsetHidden) {
-    return null;
   }
 
   const openPicker = async (initialView: 'time' | 'reminders') => {
-    const time = await openTimePicker(value, { ...sheetOptions, initialView });
+    const time = await openSheet<TodoTimeValue>(
+      (close) => (
+        <QueryErrorBoundary fallback={TodoTimePicker.Error}>
+          <Suspense fallback={<TodoTimePicker.Loading />}>
+            <TodoTimePicker
+              initialView={initialView}
+              isRecurring={value.repeat != null}
+              value={value}
+              onChange={close}
+              onCancel={() => close()}
+            />
+          </Suspense>
+        </QueryErrorBoundary>
+      ),
+      { onCloseStart: onPickerCloseStart, hasFixedHeader: true },
+    );
     if (time != null) {
-      onChange(time);
+      onChange({ ...value, ...time });
     }
   };
 
@@ -257,22 +221,57 @@ function TimeAndReminderChips({
       )}
     </>
   );
-}
+};
 
-function RepeatChip({
+TodoScheduleChips.Priority = function Priority<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
-  sheetOptions,
-}: ChipProps<Pick<TodoSchedule, 'startDate' | 'repeat'>>) {
+  onPickerCloseStart,
+}: ScheduleChipFieldProps<TValue>) {
+  const { t } = useTranslation('todo');
+  const openSheet = useOpenSheet();
+  const priority = value.priority ?? 'NONE';
+  const style = TODO_PRIORITY_STYLE[priority];
+
+  const handlePress = async () => {
+    const selected = await openSheet<TodoPriority>(
+      (close) => <TodoPriorityPicker value={priority} onChange={close} onCancel={() => close()} />,
+      { onCloseStart: onPickerCloseStart, hasFixedHeader: true },
+    );
+    if (selected != null && selected !== priority) {
+      onChange({ ...value, priority: selected });
+    }
+  };
+
+  return (
+    <ActionButton
+      icon={
+        <ActionButton.Icon
+          Icon={priority === 'NONE' ? FlagIcon : FlagFilledIcon}
+          colorClassName={style.foreground}
+        />
+      }
+      label={priority === 'NONE' ? t('priority.title') : style.code}
+      accessibilityLabel={t('priority.accessibility', { value: t(`priority.${priority}`) })}
+      onPress={handlePress}
+    />
+  );
+};
+
+TodoScheduleChips.Repeat = function Repeat<TValue extends TodoScheduleChipsValue>({
+  value,
+  onChange,
+  onPickerCloseStart,
+}: ScheduleChipFieldProps<TValue>) {
   const { t } = useTranslation('todo');
   const openRepeatPicker = useOpenTodoRepeatPicker();
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
 
   const handlePress = async () => {
-    const next = await openRepeatPicker(value, sheetOptions);
+    const next = await openRepeatPicker(value, { onCloseStart: onPickerCloseStart });
     if (next != null) {
-      onChange(next);
+      onChange({ ...value, ...TodoSchedulePolicy.withRepeat(value, next) });
     }
   };
 
@@ -296,9 +295,12 @@ function RepeatChip({
       onPress={handlePress}
     />
   );
-}
+};
 
-function VisibilityChip({ value, onChange }: Omit<ChipProps<void>, 'sheetOptions'>) {
+TodoScheduleChips.Visibility = function Visibility<TValue extends TodoScheduleChipsValue>({
+  value,
+  onChange,
+}: Pick<ScheduleChipFieldProps<TValue>, 'value' | 'onChange'>) {
   const { t } = useTranslation('todo');
   const isPrivate = isPrivateVisibility(value.visibility);
 
@@ -312,12 +314,72 @@ function VisibilityChip({ value, onChange }: Omit<ChipProps<void>, 'sheetOptions
         )
       }
       label={isPrivate ? t('chip.private') : t('chip.public')}
-      onPress={() => onChange()}
+      onPress={() => onChange({ ...value, visibility: getToggledVisibility(value.visibility) })}
     />
   );
+};
+
+/** 루트 overlay에 그려지므로 칩 조회 실패가 앱 경계까지 올라가지 않게 칩만 숨긴다 */
+TodoScheduleChips.Category = function Category<TValue extends TodoScheduleChipsValue>(
+  props: ScheduleChipFieldProps<TValue>,
+) {
+  return (
+    <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
+      <Suspense fallback={<ActionButton.Loading />}>
+        <CategoryChip {...props} />
+      </Suspense>
+    </QueryErrorBoundary>
+  );
+};
+
+interface MoreProps<TValue extends TodoScheduleChipsValue> extends ScheduleChipFieldProps<TValue> {
+  onSubTodosPress: () => void;
 }
 
-function CategoryChip({ value, onChange, sheetOptions }: ChipProps<number>) {
+/** 줄에서 뺀 시간·반복·우선순위·하위 할 일을 고르는 "더 보기" */
+TodoScheduleChips.More = function More<TValue extends TodoScheduleChipsValue>({
+  value,
+  onChange,
+  onPickerCloseStart,
+  onSubTodosPress,
+}: MoreProps<TValue>) {
+  const { t } = useTranslation('todo');
+  const openSheet = useOpenSheet();
+
+  const handlePress = async () => {
+    const change = await openSheet<TodoMoreChange>(
+      (close) => <TodoMoreOptions value={value} onChange={close} />,
+      { onCloseStart: onPickerCloseStart, hasFixedHeader: true },
+    );
+    if (change == null) {
+      return;
+    }
+    match(change)
+      .with({ type: 'time' }, ({ time }) => onChange({ ...value, ...time }))
+      .with({ type: 'repeat' }, ({ repeat }) =>
+        onChange({ ...value, ...TodoSchedulePolicy.withRepeat(value, repeat) }),
+      )
+      .with({ type: 'priority' }, ({ priority }) => onChange({ ...value, priority }))
+      .with({ type: 'subTodos' }, () => onSubTodosPress())
+      .exhaustive();
+  };
+
+  return (
+    <ActionButton
+      icon={<ActionButton.Icon Icon={MoreIcon} colorClassName="text-gray-5" />}
+      label={t('chip.more')}
+      accessibilityLabel={t('add.moreOptions')}
+      onPress={handlePress}
+      testID="todo-chip-more"
+    />
+  );
+};
+
+function CategoryChip<TValue extends TodoScheduleChipsValue>({
+  value,
+  onChange,
+  onPickerCloseStart,
+}: ScheduleChipFieldProps<TValue>) {
   const { t } = useTranslation('todo');
   const openSheet = useOpenSheet();
   const {
@@ -338,10 +400,10 @@ function CategoryChip({ value, onChange, sheetOptions }: ChipProps<number>) {
           </Suspense>
         </QueryErrorBoundary>
       ),
-      sheetOptions,
+      { onCloseStart: onPickerCloseStart },
     );
     if (categoryId != null) {
-      onChange(categoryId);
+      onChange({ ...value, categoryId });
     }
   };
 
@@ -355,81 +417,6 @@ function CategoryChip({ value, onChange, sheetOptions }: ChipProps<number>) {
       }
       label={category?.name ?? t('chip.category')}
       onPress={handlePress}
-    />
-  );
-}
-
-interface TodoPriorityChipProps {
-  priority: TodoPriority;
-  onChange: (priority: TodoPriority) => void;
-  sheetOptions: OpenSheetOptions;
-}
-
-function TodoPriorityChip({ priority, onChange, sheetOptions }: TodoPriorityChipProps) {
-  const { t } = useTranslation('todo');
-  const openPriorityPicker = useOpenTodoPriorityPicker();
-  const style = TODO_PRIORITY_STYLE[priority];
-  const handlePress = async () => {
-    const selected = await openPriorityPicker(priority, sheetOptions);
-    if (selected != null && selected !== priority) {
-      onChange(selected);
-    }
-  };
-  return (
-    <ActionButton
-      icon={
-        <ActionButton.Icon
-          Icon={priority === 'NONE' ? FlagIcon : FlagFilledIcon}
-          colorClassName={style.foreground}
-        />
-      }
-      label={priority === 'NONE' ? t('priority.title') : style.code}
-      accessibilityLabel={t('priority.accessibility', { value: t(`priority.${priority}`) })}
-      onPress={handlePress}
-    />
-  );
-}
-
-interface MoreOptionsChipProps extends ChipProps<TodoScheduleChipsValue> {
-  canChangeRepeat: boolean;
-  onSubTodosPress: (() => void) | undefined;
-}
-
-function MoreOptionsChip({
-  value,
-  onChange,
-  sheetOptions,
-  canChangeRepeat,
-  onSubTodosPress,
-}: MoreOptionsChipProps) {
-  const { t } = useTranslation('todo');
-  const openMoreOptions = useOpenTodoMoreOptions();
-
-  const handlePress = async () => {
-    const change = await openMoreOptions(
-      { value, canChangeRepeat, hasSubTodos: onSubTodosPress != null },
-      sheetOptions,
-    );
-    if (change == null) {
-      return;
-    }
-    match(change)
-      .with({ type: 'time' }, ({ time }) => onChange({ ...value, ...time }))
-      .with({ type: 'repeat' }, ({ repeat }) =>
-        onChange({ ...value, ...TodoSchedulePolicy.withRepeat(value, repeat) }),
-      )
-      .with({ type: 'priority' }, ({ priority }) => onChange({ ...value, priority }))
-      .with({ type: 'subTodos' }, () => onSubTodosPress?.())
-      .exhaustive();
-  };
-
-  return (
-    <ActionButton
-      icon={<ActionButton.Icon Icon={MoreIcon} colorClassName="text-gray-5" />}
-      label={t('chip.more')}
-      accessibilityLabel={t('add.moreOptions')}
-      onPress={handlePress}
-      testID="todo-chip-more"
     />
   );
 }

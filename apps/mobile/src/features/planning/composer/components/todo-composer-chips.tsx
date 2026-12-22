@@ -2,12 +2,13 @@ import { TodoTimePushNotice } from '@src/features/notification/components/todo-t
 import { useAskPushPermissionOnTodoTime } from '@src/features/notification/hooks/use-ask-push-permission-on-todo-time';
 import {
   TodoScheduleChips,
+  type TodoScheduleChipsProps,
   type TodoScheduleChipsValue,
 } from '@src/features/planning/todo/components/todo-schedule-chips';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import type { TodoFormValues } from '@src/features/planning/todo/schemas/todo-form.schema';
 import { VStack } from '@src/shared/ui';
-import type { ComponentProps } from 'react';
+import type { ReactNode } from 'react';
 import type { UseFormSetValue } from 'react-hook-form';
 
 // 제목을 뺀 할 일 폼의 모든 칸이다. 칩 줄 값과 같은 순서로 읽는다
@@ -23,13 +24,34 @@ export const TODO_COMPOSER_CHIP_FIELDS = [
   'categoryId',
 ] as const;
 
-type TodoComposerChipsProps = ComponentProps<typeof TodoScheduleChips>;
+export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
+  value,
+  onChange,
+  ...props
+}: TodoScheduleChipsProps<TValue>) {
+  return (
+    <TodoComposerChips.TimePushPrompt value={value} onChange={onChange}>
+      {(handleChange) => <TodoScheduleChips {...props} value={value} onChange={handleChange} />}
+    </TodoComposerChips.TimePushPrompt>
+  );
+}
 
-// 시간을 정하면 알림 권한을 묻는다
-export function TodoComposerChips({ value, onChange, ...props }: TodoComposerChipsProps) {
+interface TimePushPromptProps<TValue extends TodoScheduleChipsValue> {
+  value: TValue;
+  onChange: (value: TValue) => void;
+  /** 감싼 칩 줄. 받은 `onChange`를 칩에 넘겨야 알림 권한을 묻는다 */
+  children: (onChange: (value: TValue) => void) => ReactNode;
+}
+
+/** 시간을 정하면 알림 권한을 묻고, 꺼져 있으면 칩 줄 아래에 알린다 */
+TodoComposerChips.TimePushPrompt = function TimePushPrompt<TValue extends TodoScheduleChipsValue>({
+  value,
+  onChange,
+  children,
+}: TimePushPromptProps<TValue>) {
   const askPushPermission = useAskPushPermissionOnTodoTime();
 
-  const handleChange = (next: TodoScheduleChipsValue) => {
+  const handleChange = (next: TValue) => {
     onChange(next);
     if (
       (TodoSchedulePolicy.hasTimeChanged(next, value) || value.reminderMinutes?.length === 0) &&
@@ -42,7 +64,7 @@ export function TodoComposerChips({ value, onChange, ...props }: TodoComposerChi
 
   return (
     <VStack gap={8}>
-      <TodoScheduleChips {...props} value={value} onChange={handleChange} />
+      {children(handleChange)}
       <TodoTimePushNotice
         isTimed={
           value.reminderMinutes?.length !== 0 && TodoSchedulePolicy.findScheduledTime(value) != null
@@ -50,7 +72,7 @@ export function TodoComposerChips({ value, onChange, ...props }: TodoComposerChi
       />
     </VStack>
   );
-}
+};
 
 // 칩 하나가 여러 칸을 함께 바꾼다(날짜를 옮기면 반복 끝도). 고친 칸으로 표시해 수정 폼이 다시 받은 할 일로 맞출 때 덮지 않게 한다
 export function setTodoComposerChipFields(

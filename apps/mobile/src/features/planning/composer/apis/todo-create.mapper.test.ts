@@ -189,61 +189,44 @@ describe('toTodoCreateFormValues', () => {
 });
 
 describe('toResumedTodoCreateFormValues', () => {
-  const OPENING = {
-    todayKey: TODAY,
-    startDate: TODAY,
-    categoryId: 2,
-    findTitleSchedule: () => null,
-  };
-
-  it('그사이 날짜가 지난 초안은 연 날로 옮기고 기간 길이는 지킨다', () => {
+  it('시작일을 옮기면 기간 길이를 지키고 카테고리와 읽은 글은 받은 값이다', () => {
     // Given
     const draft = createCreateFormValues({
       startDate: createDateKey('2026-12-10'),
       endDate: createDateKey('2026-12-12'),
+      categoryId: 9,
+      titleSchedule: { ...WRITTEN_TOMORROW_3PM, startDate: TODAY },
     });
-
-    // When
-    const values = toResumedTodoCreateFormValues(draft, OPENING);
-
-    // Then
-    expect(values).toMatchObject({ startDate: '2026-12-21', endDate: '2026-12-23' });
-  });
-
-  it('아직 지나지 않은 날짜는 초안 그대로 두고 카테고리만 지금 고를 수 있는 것으로 맞춘다', () => {
-    // Given
-    const draft = createCreateFormValues({ startDate: TOMORROW, categoryId: 9 });
-
-    // When
-    const values = toResumedTodoCreateFormValues(draft, OPENING);
-
-    // Then
-    expect(values).toMatchObject({ startDate: TOMORROW, categoryId: 2 });
-  });
-
-  it('오늘이 아닌 날을 보다 열었으면 초안의 날짜보다 보고 있는 날이 먼저다', () => {
-    // Given
-    const draft = createCreateFormValues({ startDate: TODAY });
-
-    // When
-    const values = toResumedTodoCreateFormValues(draft, { ...OPENING, startDate: TOMORROW });
-
-    // Then
-    expect(values).toMatchObject({ startDate: TOMORROW });
-  });
-
-  it('제목에 쓴 날짜는 저장한 값이 아니라 지금 다시 읽은 값이다', () => {
-    // Given
-    const savedReading = { ...WRITTEN_TOMORROW_3PM, startDate: TODAY };
-    const draft = createCreateFormValues({ title: '내일 3시 회의', titleSchedule: savedReading });
 
     // When
     const values = toResumedTodoCreateFormValues(draft, {
-      ...OPENING,
-      findTitleSchedule: () => WRITTEN_TOMORROW_3PM,
+      startDate: TODAY,
+      categoryId: 2,
+      titleSchedule: WRITTEN_TOMORROW_3PM,
     });
 
     // Then
-    expect(values.titleSchedule).toEqual(WRITTEN_TOMORROW_3PM);
+    expect(values).toMatchObject({
+      startDate: '2026-12-21',
+      endDate: '2026-12-23',
+      categoryId: 2,
+      titleSchedule: WRITTEN_TOMORROW_3PM,
+    });
+  });
+
+  it('날짜가 그대로면 시작일과 다른 날로 고른 매월 반복을 바꾸지 않는다', () => {
+    // Given
+    const repeat = { frequency: 'MONTHLY', monthDay: 5, end: { type: 'NEVER' } } as const;
+    const draft = createCreateFormValues({ startDate: TODAY, repeat });
+
+    // When
+    const values = toResumedTodoCreateFormValues(draft, {
+      startDate: TODAY,
+      categoryId: 1,
+      titleSchedule: null,
+    });
+
+    // Then
+    expect(values.repeat).toEqual(repeat);
   });
 });

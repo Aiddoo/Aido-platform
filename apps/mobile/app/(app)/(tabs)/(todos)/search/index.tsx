@@ -20,7 +20,7 @@ export default function TodoSearchScreen() {
   const searchBarRef = useRef<SearchBarCommands>(null);
   const { query, settledQuery, changeQuery, submitQuery } = useSearchQuery();
   const dismissKeyboard = useDismissKeyboard();
-  const { addTerm } = useTodoSearchHistory();
+  const [_terms, { addTerm }] = useTodoSearchHistory();
   const term = findTodoSearchTerm(settledQuery);
 
   const searchAndRemember = (text: string) => {

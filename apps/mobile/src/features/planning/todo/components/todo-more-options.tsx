@@ -11,6 +11,7 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { Suspense, useState } from 'react';
+import { match } from 'ts-pattern';
 
 import type { TodoSchedule } from '../domains/todo-schedule.model';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
@@ -25,27 +26,26 @@ export type TodoMoreChange =
   | { type: 'priority'; priority: TodoPriority }
   | { type: 'subTodos' };
 
+type TodoMoreOption = Exclude<TodoMoreChange['type'], 'subTodos'>;
+
 interface TodoMoreOptionsProps {
   value: TodoSchedule & Pick<TodoFormValues, 'priority' | 'reminderMinutes'>;
-  canChangeRepeat: boolean;
-  /** 하위 할 일을 함께 쓰는 곳(만들기 창)만 그 줄을 보인다 */
-  hasSubTodos: boolean;
   onChange: (change: TodoMoreChange) => void;
 }
 
 /** 칩 줄에서 뺀 덜 쓰는 값. 고른 줄의 고르기 화면을 같은 시트에서 이어 보여 시트를 닫고 다시 열지 않는다 */
-export function TodoMoreOptions({
-  value,
-  canChangeRepeat,
-  hasSubTodos,
-  onChange,
-}: TodoMoreOptionsProps) {
-  const { t } = useTranslation('todo');
-  const [option, setOption] = useState<'time' | 'repeat' | 'priority' | null>(null);
+export function TodoMoreOptions({ value, onChange }: TodoMoreOptionsProps) {
+  const [option, setOption] = useState<TodoMoreOption | null>(null);
   const showOptions = () => setOption(null);
 
-  if (option === 'time') {
-    return (
+  return match(option)
+    .with(null, () => (
+      <TodoMoreOptions.Menu
+        onOptionSelect={setOption}
+        onSubTodosPress={() => onChange({ type: 'subTodos' })}
+      />
+    ))
+    .with('time', () => (
       <QueryErrorBoundary fallback={TodoTimePicker.Error}>
         <Suspense fallback={<TodoTimePicker.Loading />}>
           <TodoTimePicker
@@ -56,26 +56,34 @@ export function TodoMoreOptions({
           />
         </Suspense>
       </QueryErrorBoundary>
-    );
-  }
-  if (option === 'repeat') {
-    return (
+    ))
+    .with('repeat', () => (
       <TodoRepeatPicker
         value={{ startDate: value.startDate, repeat: value.repeat }}
         onChange={(repeat) => onChange({ type: 'repeat', repeat })}
         onCancel={showOptions}
       />
-    );
-  }
-  if (option === 'priority') {
-    return (
+    ))
+    .with('priority', () => (
       <TodoPriorityPicker
         value={value.priority ?? 'NONE'}
         onChange={(priority) => onChange({ type: 'priority', priority })}
         onCancel={showOptions}
       />
-    );
-  }
+    ))
+    .exhaustive();
+}
+
+interface TodoMoreOptionsMenuProps {
+  onOptionSelect: (option: TodoMoreOption) => void;
+  onSubTodosPress: () => void;
+}
+
+TodoMoreOptions.Menu = function Menu({
+  onOptionSelect,
+  onSubTodosPress,
+}: TodoMoreOptionsMenuProps) {
+  const { t } = useTranslation('todo');
 
   return (
     <SheetHeaderLayout
@@ -91,34 +99,30 @@ export function TodoMoreOptions({
           Icon={ClockDuoIcon}
           label={t('actions.changeTime')}
           hasArrow
-          onPress={() => setOption('time')}
+          onPress={() => onOptionSelect('time')}
           testID="todo-more-time"
         />
-        {canChangeRepeat && (
-          <TodoActionRow
-            Icon={RepeatDuoIcon}
-            label={t('chip.repeat')}
-            hasArrow
-            onPress={() => setOption('repeat')}
-            testID="todo-more-repeat"
-          />
-        )}
+        <TodoActionRow
+          Icon={RepeatDuoIcon}
+          label={t('chip.repeat')}
+          hasArrow
+          onPress={() => onOptionSelect('repeat')}
+          testID="todo-more-repeat"
+        />
         <TodoActionRow
           Icon={FlagDuoIcon}
           label={t('priority.title')}
           hasArrow
-          onPress={() => setOption('priority')}
+          onPress={() => onOptionSelect('priority')}
           testID="todo-more-priority"
         />
-        {hasSubTodos && (
-          <TodoActionRow
-            Icon={ChecklistDuoIcon}
-            label={t('add.subTodos')}
-            onPress={() => onChange({ type: 'subTodos' })}
-            testID="todo-more-sub-todos"
-          />
-        )}
+        <TodoActionRow
+          Icon={ChecklistDuoIcon}
+          label={t('add.subTodos')}
+          onPress={onSubTodosPress}
+          testID="todo-more-sub-todos"
+        />
       </VStack>
     </SheetHeaderLayout>
   );
-}
+};

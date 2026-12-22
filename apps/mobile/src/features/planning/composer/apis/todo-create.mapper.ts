@@ -20,40 +20,28 @@ export function toTodoCreateFormValues(
   return { ...copy, repeat: null, titleSchedule: null, ignoredTitleTexts: [...ignoredTitleTexts] };
 }
 
-interface ResumedTodoCreateOpening {
-  todayKey: DateKey;
-  /** 작성 창을 연 날. 초안의 날짜가 지났거나 오늘이 아닌 날을 보다 열었으면 이 날로 옮긴다 */
+interface ResumedTodoCreateFields {
   startDate: DateKey;
-  /** 카테고리를 골라 열었으면 그것, 아니면 초안의 것. 없어졌으면 지금 고를 수 있는 카테고리 */
   categoryId: number;
-  findTitleSchedule: (
-    title: string,
-    chosen: { startDate: DateKey; ignoredTexts: readonly string[] },
-  ) => TitleSchedule | null;
+  /** 제목에 쓴 날짜를 지금 기준으로 다시 읽은 값. 저장한 값을 쓰면 글자를 칠 때 바뀐다 */
+  titleSchedule: TitleSchedule | null;
 }
 
-/** 이어 쓰는 초안의 처음 값. 날짜는 연 곳에 맞추고, 제목에 쓴 날짜는 지금 기준으로 다시 읽어 글자를 칠 때 바뀌지 않게 한다 */
+/** 이어 쓰는 초안의 처음 값. 시작일을 옮기면 기간과 반복이 따라간다 */
 export function toResumedTodoCreateFormValues(
   draft: TodoCreateFormValues,
-  { todayKey, startDate, categoryId, findTitleSchedule }: ResumedTodoCreateOpening,
+  { startDate, categoryId, titleSchedule }: ResumedTodoCreateFields,
 ): TodoCreateFormValues {
-  const isOpenedElsewhere = startDate !== todayKey && startDate !== draft.startDate;
+  // 날짜가 그대로면 옮기지 않는다. 시작일과 다른 날로 고른 매월 반복의 날이 바뀐다
   const moved =
-    draft.startDate < todayKey || isOpenedElsewhere
-      ? {
+    startDate === draft.startDate
+      ? draft
+      : {
           ...draft,
           ...TodoSchedulePolicy.withStartDate(draft, startDate, { isSeriesOccurrence: false }),
-        }
-      : draft;
+        };
 
-  return {
-    ...moved,
-    categoryId,
-    titleSchedule: findTitleSchedule(moved.title, {
-      startDate: moved.startDate,
-      ignoredTexts: moved.ignoredTitleTexts,
-    }),
-  };
+  return { ...moved, categoryId, titleSchedule };
 }
 
 /** 칩과 요청이 쓰는 값. 제목에서 읽은 일정을 칸에 반영하고 읽은 글을 제목에서 뺀다 */

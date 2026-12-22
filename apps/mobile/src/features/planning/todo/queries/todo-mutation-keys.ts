@@ -4,4 +4,6 @@ export const TODO_MUTATION_KEYS = {
   listWrites: () => [...TODO_MUTATION_KEYS.all, 'list-write'] as const,
   /** 그중 완료 기록(달력·위젯·시작 체크리스트)까지 바꾸는 것 */
   completionWrites: () => [...TODO_MUTATION_KEYS.listWrites(), 'completion'] as const,
+  /** 여러 개를 한 번에 만들기. 묶음 정리가 묶음 밖 쓰기로 세지 않게 `listWrites`에 넣지 않는다 */
+  batchCreate: () => [...TODO_MUTATION_KEYS.all, 'batch-create'] as const,
 } as const;

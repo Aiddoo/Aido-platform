@@ -6,10 +6,7 @@ import type { ComponentProps } from 'react';
 const ACTION_ICON_SIZE = 24;
 const ARROW_ICON_SIZE = 18;
 
-interface TodoActionRowProps extends Pick<
-  ComponentProps<typeof PressableFeedback>,
-  'onPress' | 'isDisabled' | 'testID'
-> {
+interface TodoActionRowProps extends Omit<ComponentProps<typeof PressableFeedback>, 'children'> {
   Icon: DuotoneIcon;
   label: string;
   /** 지우는 줄만 빨갛다 */

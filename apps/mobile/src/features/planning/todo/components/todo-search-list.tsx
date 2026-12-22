@@ -54,7 +54,7 @@ export function TodoSearchList({ term }: TodoSearchListProps) {
   const search = useSuspenseInfiniteQuery(
     useGetTodoSearchInfiniteQueryOptions({ term: loadedTerm }),
   );
-  const { addTerm } = useTodoSearchHistory();
+  const [_terms, { addTerm }] = useTodoSearchHistory();
   const { trackEvent } = useTrack();
 
   const openTodoDetail = useSingleTap((todoId: number) => {

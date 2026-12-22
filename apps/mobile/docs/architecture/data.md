@@ -179,7 +179,7 @@ export function useUpdateTodoCategoryMutationOptions() {
 5. `onSettled`: 실패했거나 응답이 바뀐 값을 다 담지 못하면 마지막 변경일 때만 다시 받는다. 응답이 필요한 정리(`settleTodoEdit`)도 여기서 `data`로 한다.
 
 - 할 일 목록은 `features/planning/todo/queries/todo-cache.ts`의 `beginTodoWrite`·`updateCachedTodo`·`settleTodoWrite`로만 고친다. 쓰기 묶음(`TODO_MUTATION_KEYS.listWrites()`) 밖에서 여러 할 일을 만들거나 옮긴 쓰기(음성·메모 변환·제안 수락·날씨 옮기기)는 `settleTodoBatchWrite`로 맞춰, 진행 중인 체크가 있으면 낡음만 표시하고 그 체크의 마지막 쓰기가 다시 받는다. 날짜는 할 일의 시작일이 아니라 보고 있는 목록의 날짜다. 임시 id는 음수(`createOptimisticId`)이고 `isOptimistic*` Policy로 막는다. 임시 행의 버튼·끌기는 끄고 route는 양수 id만 받는다.
-- **할 일 삭제는 mutation이 아니라 `TodoDeletionSession`이 늦게 보낸다.** `useDeleteTodo()`가 화면에서 바로 빼고, 되돌리기 토스트와 같은 시간(`useActionToastDurationMs`)이 지나면 보낸다. 이어서 지우면 한 묶음이고 시간을 다시 잰다. 앱이 뒤로 가거나 로그아웃하면 바로 보내고, 세션 세대가 바뀌었으면 보내지 않는다. 꺼져서 못 보내면 할 일이 남는 쪽을 고른다.
+- **할 일 삭제는 mutation이 아니라 `TodoDeletionSession`이 늦게 보낸다.** 할 일 동작 시트의 `useDeleteTodo()`가 화면에서 바로 빼고, 되돌리기 토스트와 같은 시간(`useActionToastDurationMs`)이 지나면 보낸다. 이어서 지우면 한 묶음이고 시간을 다시 잰다. 앱이 뒤로 가거나 로그아웃하면 바로 보내고, 세션 세대가 바뀌었으면 보내지 않는다. 꺼져서 못 보내면 할 일이 남는 쪽을 고른다.
 - 내 할 일을 읽는 `queryFn`은 `todoDeletionSession.read(요청, 빼는 Policy)`로 감싼다. 빠뜨리면 기다리는 동안 다시 받은 응답에서 지운 할 일이 돌아온다. 안내·추적은 앱에 하나인 `TodoDeletionFeedback`이 세션 이벤트로 한다.
 
 ## 메모리와 수명

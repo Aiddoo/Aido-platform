@@ -1,3 +1,4 @@
+import { useTodoDeletionSession } from '@src/bootstrap/providers/di-context';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -13,6 +14,7 @@ import {
   TodayDuoIcon,
   TomorrowDuoIcon,
   TrashDuoIcon,
+  useActionToastDurationMs,
   useConfirmDialog,
   VStack,
 } from '@src/shared/ui';
@@ -21,8 +23,8 @@ import { range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
 import type { ComponentProps, ComponentType } from 'react';
 
+import type { TodoDeletionTarget } from '../domains/todo-deletion.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
-import { useDeleteTodo } from '../hooks/use-delete-todo';
 import { useMoveTodoMutationOptions } from '../hooks/use-move-todo-mutation-options';
 import { useSelectTodoScope } from '../hooks/use-select-todo-scope';
 import { useSuspenseSheetTodo } from '../hooks/use-suspense-sheet-todo';
@@ -84,22 +86,17 @@ TodoActionsBottomSheet.ActionList = function ActionList({
 
   const sheetParams = { todoId: todo.id, date };
 
-  const handleScheduleToggle = () => {
-    const { startDate, endDate } = TodoPolicy.getTodayToggleDates(todo, todayKey);
-
+  const handleScheduleToggle = () =>
     moveTodo.mutate(
       {
         todoId: todo.id,
         input: {
-          startDate,
-          endDate,
-          scheduledTime: TodoPolicy.findLocalTime(todo, dateFormatContext.timezone),
-          isAllDay: todo.isAllDay,
+          ...TodoPolicy.getScheduleValues(todo, dateFormatContext.timezone),
+          ...TodoPolicy.getTodayToggleDates(todo, todayKey),
         },
       },
       { onSuccess: () => onClose() },
     );
-  };
 
   const confirmMultiDayDelete = () =>
     confirmDialog.openAsync({
@@ -242,3 +239,11 @@ TodoActionsBottomSheet.Loading = function Loading() {
     </VStack>
   );
 };
+
+/** 화면에서 바로 빼고 되돌리기 토스트가 떠 있는 동안 기다렸다 보낸다. 결과 안내는 `TodoDeletionFeedback`이 한다 */
+function useDeleteTodo() {
+  const todoDeletionSession = useTodoDeletionSession();
+  const holdMs = useActionToastDurationMs();
+
+  return (target: TodoDeletionTarget) => todoDeletionSession.hold(target, { holdMs });
+}
