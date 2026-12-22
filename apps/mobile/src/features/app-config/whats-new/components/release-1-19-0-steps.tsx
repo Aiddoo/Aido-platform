@@ -1,3 +1,4 @@
+import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import { TodoScheduleChips } from '@src/features/planning/todo/components/todo-schedule-chips';
 import { TodoSearchList } from '@src/features/planning/todo/components/todo-search-list';
@@ -16,6 +17,7 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { noop } from 'es-toolkit';
+import { Separator } from 'heroui-native';
 import { View } from 'react-native';
 import {
   Directions,
@@ -35,6 +37,8 @@ import { WhatsNewStep } from './whats-new-step';
 /** 왼쪽 끝은 iOS 스와이프 뒤로 가기 자리라 밀어 넘기기에서 뺀다 */
 const SCREEN_EDGE_INSET = 24;
 const DEMO_FRAME_MS = 650;
+/** 글자 하나를 쓰는 사이. 가장 긴 영어 문장도 1.5초 안에 다 쓴다 */
+const DEMO_TYPING_FRAME_MS = 80;
 /** 마무리는 고를 카드가 아래에 붙어 있어, 작은 화면·큰 글꼴에서 그림이 먼저 줄고 제목이 보이게 한다 */
 const FINISH_MEDIA_MIN_HEIGHT = 168;
 
@@ -171,28 +175,29 @@ export function Release1190Steps() {
   );
 }
 
-/** 제목에 날짜와 시각을 쓰는 대로 칩이 채워진다. 쓴 글은 진짜 작성 창이 읽는 문장이다 */
+/** 제목을 한 글자씩 쓰면 날짜와 시각을 다 쓴 순간 칩이 채워진다. 쓴 글은 진짜 작성 창이 읽는 문장이고 모양도 작성 창을 따른다 */
 function TitleScheduleDemo() {
   const { t } = useTranslation('whatsNew');
-  const frame = useDemoScript({ frameCount: 2, frameMs: DEMO_FRAME_MS });
-  const words = [
-    t('v1_19_0.demo.written.subject'),
-    t('v1_19_0.demo.written.date'),
-    t('v1_19_0.demo.written.time'),
-  ];
-  const title = words.join(' ');
-  const written = words.slice(0, frame + 1).join(' ');
-  const isDateWritten = frame >= 1;
+  const subject = t('v1_19_0.demo.written.subject');
+  const subjectWithDate = `${subject} ${t('v1_19_0.demo.written.date')}`;
+  const title = `${subjectWithDate} ${t('v1_19_0.demo.written.time')}`;
+  const frame = useDemoScript({
+    frameCount: title.length - subject.length,
+    frameMs: DEMO_TYPING_FRAME_MS,
+  });
+  const writtenLength = subject.length + frame;
+  const isDateWritten = subjectWithDate.length <= writtenLength;
 
   return (
     <WhatsNewStep.Stage accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <VStack gap={12} className="flex-1 justify-center" pointerEvents="none">
-        <Box className="rounded-xl bg-gray-1 px-3 py-2.5">
+        <Box className="min-h-12 justify-center rounded-xl bg-gray-1 px-3 py-2.5">
           {/* 아직 쓰지 않은 글도 투명하게 그려 자리를 잡는다. 글이 늘어도 줄이 바뀌거나 칩이 밀리지 않는다 */}
           <Text size="b3" weight="medium">
-            {written}
+            {title.slice(0, writtenLength)}
+            <View className="h-4 w-0.5 rounded-full bg-main" />
             <Text size="b3" weight="medium" className="text-transparent">
-              {title.slice(written.length)}
+              {title.slice(writtenLength)}
             </Text>
           </Text>
         </Box>
@@ -203,10 +208,16 @@ function TitleScheduleDemo() {
               label={isDateWritten ? t('v1_19_0.demo.tomorrow') : t('v1_19_0.demo.today')}
             />
           </WhatsNewStep.Reveal>
-          <WhatsNewStep.Reveal isVisible={frame >= 2}>
+          <WhatsNewStep.Reveal isVisible={writtenLength === title.length}>
             <TodoScheduleChips.TimeLabel label={t('v1_19_0.demo.time')} isSet />
           </WhatsNewStep.Reveal>
         </HStack>
+
+        <Separator thickness={1} className="bg-gray-2" />
+
+        <Box className="self-end">
+          <TodoComposerSubmitButton isSubmitting={false} />
+        </Box>
       </VStack>
     </WhatsNewStep.Stage>
   );

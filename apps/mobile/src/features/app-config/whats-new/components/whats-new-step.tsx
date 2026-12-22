@@ -22,14 +22,17 @@ import { Stack } from 'expo-router';
 import { Chip, PressableFeedback } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
 import { ScrollView } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
 /** 큰 글꼴에서도 예시 화면이 알아볼 만큼 남는 높이. 더 줄면 글이 아니라 스크롤로 넘긴다 */
 const MEDIA_MIN_HEIGHT = 240;
 const FEATURE_ICON_CIRCLE_SIZE = 40;
 // 원(FEATURE_ICON_CIRCLE_SIZE 40) 안 글리프라 원의 약 55%에 맞추고 아이콘 단계를 따르지 않는다
 const FEATURE_ICON_SIZE = 22;
-const REVEAL = FadeIn.duration(220).reduceMotion(ReduceMotion.System);
+/** 제자리 가까이에서 살짝 떠올라 옆의 예시와 겹치지 않는다 */
+const REVEAL = FadeInDown.duration(ANIMATION.durationMs.slow)
+  .withInitialValues({ transform: [{ translateY: 8 }] })
+  .reduceMotion(ReduceMotion.System);
 
 interface WhatsNewStepProps {
   media: ReactNode;

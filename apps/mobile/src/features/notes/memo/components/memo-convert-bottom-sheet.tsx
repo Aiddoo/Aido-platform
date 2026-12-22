@@ -7,9 +7,9 @@ import {
   TODO_COMPOSER_CHIP_FIELDS,
   TodoComposerChips,
 } from '@src/features/planning/composer/components/todo-composer-chips';
-import { TodoComposerSubmitButton } from '@src/features/planning/composer/components/todo-composer-submit-button';
 import { useFocusTodoTitle } from '@src/features/planning/composer/hooks/use-focus-todo-title';
 import { useReopenTodoRepeatPicker } from '@src/features/planning/composer/hooks/use-reopen-todo-repeat-picker';
+import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/todo-series.error';
 import { createTodoTitle } from '@src/features/planning/todo/domains/todo.model';
 import {

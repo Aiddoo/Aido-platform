@@ -1,6 +1,7 @@
 import { TODO_LIMITS, TODO_UPDATE_SCOPES } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toTodoFormValues } from '@src/features/planning/todo/apis/todo.mapper';
+import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { TodoScopeSelect } from '@src/features/planning/todo/components/todo-scope-select';
 import type { TodoUpdateScope } from '@src/features/planning/todo/domains/todo-repeat.model';
 import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/todo-series.error';
@@ -41,7 +42,6 @@ import {
   TODO_COMPOSER_CHIP_FIELDS,
   TodoComposerChips,
 } from './todo-composer-chips';
-import { TodoComposerSubmitButton } from './todo-composer-submit-button';
 
 type EditScopeChoice =
   | { kind: 'unscoped' }
