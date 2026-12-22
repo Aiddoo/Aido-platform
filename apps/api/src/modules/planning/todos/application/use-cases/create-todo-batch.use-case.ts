@@ -213,20 +213,24 @@ function toBatchDraft({ index, line }: IndexedLine): TodoBatchDraft {
   };
 }
 
+// 칸을 더하고 여기에 빠뜨리면 그 칸만 다른 재전송이 처음 결과를 받는다. 빠진 칸은 컴파일이 막는다
 function toCanonicalBody(lines: readonly TodoBatchLine[]): string {
   return JSON.stringify(
-    lines.map((line) => [
-      line.title,
-      line.categoryId.value,
-      line.startDate.toString(),
-      line.endDate?.toString() ?? null,
-      line.scheduledTime ?? null,
-      line.isAllDay ?? null,
-      line.priority ?? null,
-      line.reminderMinutes ?? null,
-      line.visibility ?? null,
-      line.items?.map((item) => item.title) ?? [],
-      line.repeat ?? null,
-    ]),
+    lines.map(
+      (line) =>
+        ({
+          title: line.title,
+          categoryId: line.categoryId.value,
+          startDate: line.startDate.toString(),
+          endDate: line.endDate?.toString() ?? null,
+          scheduledTime: line.scheduledTime ?? null,
+          isAllDay: line.isAllDay ?? null,
+          priority: line.priority ?? null,
+          reminderMinutes: line.reminderMinutes ?? null,
+          visibility: line.visibility ?? null,
+          items: line.items?.map((item) => item.title) ?? [],
+          repeat: line.repeat ?? null,
+        }) satisfies Record<keyof TodoBatchLine, unknown>,
+    ),
   );
 }
