@@ -38,6 +38,7 @@ export function createCorsOptions(input: {
       "X-Device-Name",
       "X-OS-Version",
       "X-App-Build",
+      "Idempotency-Key",
       REQUEST_ID_HEADER,
       ...TRACE_CONTINUATION_HEADERS,
     ],

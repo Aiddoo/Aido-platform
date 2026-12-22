@@ -46,4 +46,12 @@ describe("createCorsOptions", () => {
     // Then
     expect(options.allowedHeaders).toEqual(expect.arrayContaining(["sentry-trace", "baggage"]));
   });
+
+  it("같은 저장을 한 번만 처리하도록 브라우저 요청의 Idempotency-Key를 받는다", () => {
+    // When
+    const options = createCorsOptions({ corsOrigins: [], localCorsOrigins: false });
+
+    // Then
+    expect(options.allowedHeaders).toContain("Idempotency-Key");
+  });
 });
