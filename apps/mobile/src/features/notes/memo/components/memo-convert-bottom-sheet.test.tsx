@@ -44,6 +44,8 @@ async function renderSheet() {
 }
 
 async function submit() {
+  // 첫 검증이 끝나기 전에는 완료 키가 저장 대신 시트를 닫는다
+  await waitFor(() => expect(screen.getByLabelText('저장하기')).toBeEnabled());
   await act(async () => {
     await fireEvent(await screen.findByDisplayValue('장보기'), 'submitEditing');
   });
