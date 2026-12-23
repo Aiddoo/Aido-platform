@@ -130,7 +130,9 @@ export function TextArea({
             value={value}
             onChangeText={onChange}
             allowFontScaling={false}
-            selectionColorClassName="accent-main"
+            // Android는 이 색을 그대로 칠해 고른 글자가 안 읽힌다(iOS는 스스로 옅게 한다)
+            selectionColorClassName="accent-main android:accent-main/30"
+            selectionHandleColorClassName="accent-main"
             cursorColorClassName="accent-main"
             placeholder={placeholder}
             editable={!isDisabled}
