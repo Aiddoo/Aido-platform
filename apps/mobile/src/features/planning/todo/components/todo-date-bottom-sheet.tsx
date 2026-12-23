@@ -50,10 +50,9 @@ TodoDateBottomSheet.DateForm = function DateForm({ onClose }: { onClose: () => v
           {
             todoId: todo.id,
             input: {
+              ...TodoPolicy.getScheduleValues(todo, timezone),
               startDate: startDateKey,
               endDate: TodoPolicy.findShiftedEndDate(todo, startDateKey),
-              scheduledTime: TodoPolicy.findLocalTime(todo, timezone),
-              isAllDay: todo.isAllDay,
             },
           },
           // 실패하면 시트를 남겨 고른 날짜로 다시 저장할 수 있게 한다

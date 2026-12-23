@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTodoHighlightStore } from '@src/bootstrap/providers/di-context';
 import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
+import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
-import type { TodoScheduleChipsValue } from '@src/features/planning/todo/components/todo-schedule-chips';
+import { TodoScheduleChips } from '@src/features/planning/todo/components/todo-schedule-chips';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/todo-series.error';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
@@ -11,6 +13,7 @@ import { useOpenTodoRepeatPicker } from '@src/features/planning/todo/hooks/use-o
 import { useTodoSheetDateKey } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useCreateRecurringTodoMutationOptions } from '@src/features/planning/todo/queries/todo-series.mutations';
 import { useCreateTodoMutationOptions } from '@src/features/planning/todo/queries/todo.mutations';
+import type { TodoComposerFormValues } from '@src/features/planning/todo/schemas/todo-form.schema';
 import { QuickVoiceButton } from '@src/features/voice/components/quick-voice-button';
 import { QuickVoiceQuota } from '@src/features/voice/components/quick-voice-quota';
 import {
@@ -21,22 +24,26 @@ import {
 } from '@src/features/voice/components/quick-voice-steps';
 import { SheetEdgeGlow } from '@src/features/voice/components/sheet-edge-glow';
 import { useFormDraftAutosave } from '@src/shared/draft/use-form-draft-autosave';
+import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
+import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import {
   HStack,
   KeyboardBottomSheet,
   QueryErrorBoundary,
+  SheetChipRow,
   useAppToast,
   VStack,
 } from '@src/shared/ui';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, usePrefetchQuery } from '@tanstack/react-query';
 import { isEqual } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { Separator } from 'heroui-native';
-import { Suspense, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { type RefObject, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 import { match, P } from 'ts-pattern';
 
@@ -50,15 +57,14 @@ import { useCreatePastedTodos } from '../hooks/use-create-pasted-todos';
 import { useFindTitleSchedule } from '../hooks/use-find-title-schedule';
 import { useFocusTodoTitle } from '../hooks/use-focus-todo-title';
 import { useIsTitleScheduleHintShown } from '../hooks/use-is-title-schedule-hint-shown';
-import { useNotifyTodosCreated } from '../hooks/use-notify-todos-created';
 import { useQuickVoiceDismiss } from '../hooks/use-quick-voice-dismiss';
-import { useSubTodoTitlesEntry } from '../hooks/use-sub-todo-titles-entry';
 import {
   type TodoCreateFormValues,
   todoCreateFormSchema,
 } from '../schemas/todo-create-form.schema';
+import { formatTodoAddedMessage } from '../utils/todo-added-message.view-model';
 import { hasTodoCreateDraftText } from '../utils/todo-create-draft';
-import { SubTodoTitlesInput } from './sub-todo-titles-input';
+import { SubTodoTitlesInput, type SubTodoTitlesInputHandle } from './sub-todo-titles-input';
 import { TitleScheduleHint } from './title-schedule-hint';
 import { TODO_COMPOSER_CHIP_FIELDS, TodoComposerChips } from './todo-composer-chips';
 import { TodoCreateTitleInput } from './todo-create-title-input';
@@ -145,7 +151,7 @@ export function TodoCreateForm({
     readTitle(title);
   };
 
-  const changeChosenFields = (next: TodoScheduleChipsValue) => {
+  const changeChosenFields = (next: TodoComposerFormValues) => {
     const chosen = toChosenTodoCreateFormValues(form.getValues(), next);
     const options = { shouldDirty: true };
     form.setValue('startDate', chosen.startDate, options);
@@ -365,7 +371,7 @@ export function TodoCreateForm({
             <Controller
               control={form.control}
               name="title"
-              render={({ field, fieldState, formState: { isSubmitting, isSubmitSuccessful } }) => (
+              render={({ field, formState: { isSubmitting, isSubmitSuccessful } }) => (
                 <TodoCreateTitleInput
                   ref={field.ref}
                   value={field.value}
@@ -376,14 +382,14 @@ export function TodoCreateForm({
                   onLinesPaste={(pasted) => {
                     pastedTodos.offer(pasted).catch(reportUnexpectedError);
                   }}
-                  error={fieldState.error}
-                  isVoiceFailed={voice.state.status === 'failed'}
                   // 처음 안내는 키보드 없이 띄운다. 키보드 뒤로 잘리거나 첫 탭을 빼앗지 않게 하려는 것이다
-                  isAutoFocusDeferred={
-                    isVoiceHintShown || isTitleScheduleHintShown || isVoiceStartRequested
+                  autoFocus={
+                    !voice.isRestarting &&
+                    (voice.state.status === 'failed' ||
+                      !(isVoiceHintShown || isTitleScheduleHintShown || isVoiceStartRequested))
                   }
-                  isVoiceRestarting={voice.isRestarting}
-                  onFocusChange={setIsTitleFocused}
+                  onFocus={() => setIsTitleFocused(true)}
+                  onBlur={() => setIsTitleFocused(false)}
                   onSubmitEditing={() =>
                     handleTitleSubmit(
                       field.value,
@@ -391,9 +397,6 @@ export function TodoCreateForm({
                       isSubmitting || isSubmitSuccessful || pastedTodos.isCreated,
                     )
                   }
-                  onRevalidate={() => {
-                    form.trigger('title').catch(reportUnexpectedError);
-                  }}
                 />
               )}
             />
@@ -420,11 +423,10 @@ export function TodoCreateForm({
               control={form.control}
               name={TODO_CREATE_CHIP_FIELDS}
               render={() => (
-                <TodoComposerChips
+                <TodoCreateChips
                   value={toWrittenTodoFormValues(form.getValues())}
                   onChange={changeChosenFields}
                   onPickerCloseStart={subTodoEntry.returnFocus}
-                  isUnsetHidden
                   onSubTodosPress={subTodoEntry.open}
                 />
               )}
@@ -470,4 +472,130 @@ export function TodoCreateForm({
         .exhaustive()}
     </KeyboardBottomSheet>
   );
+}
+
+interface TodoCreateChipsProps {
+  value: TodoComposerFormValues;
+  onChange: (value: TodoComposerFormValues) => void;
+  onPickerCloseStart: () => void;
+  onSubTodosPress: () => void;
+}
+
+/** 고르지 않은 시간·우선순위·반복은 줄에서 빼고 "더 보기"에서 고르게 해 만들기 창의 칩 줄을 짧게 둔다 */
+function TodoCreateChips({
+  value,
+  onChange,
+  onPickerCloseStart,
+  onSubTodosPress,
+}: TodoCreateChipsProps) {
+  // 제목에 시각을 쓰면 나타나는 시간 칩이 자리 잡기 없이 바로 보이게 표기 설정을 미리 받는다
+  usePrefetchQuery(useGetPreferenceQueryOptions());
+
+  return (
+    <TodoComposerChips.TimePushPrompt value={value} onChange={onChange}>
+      {(handleChange) => {
+        const field = { value, onChange: handleChange, onPickerCloseStart };
+
+        return (
+          <SheetChipRow>
+            <TodoScheduleChips.Date {...field} />
+            {TodoSchedulePolicy.findScheduledTime(value) != null && (
+              <TodoScheduleChips.Time {...field} />
+            )}
+            {value.priority !== 'NONE' && <TodoScheduleChips.Priority {...field} />}
+            {value.repeat != null && <TodoScheduleChips.Repeat {...field} />}
+            <TodoScheduleChips.Visibility {...field} />
+            <TodoScheduleChips.Category {...field} />
+            <TodoScheduleChips.More {...field} onSubTodosPress={onSubTodosPress} />
+          </SheetChipRow>
+        );
+      }}
+    </TodoComposerChips.TimePushPrompt>
+  );
+}
+
+/**
+ * 만든 할 일이 어디에 생겼는지 알린다. 보던 날이면 그 줄을 잠깐 밝히고, 다른 날이면 그 날로 가는 버튼이 달린
+ * 토스트를 띄운다. 여러 개를 만들면 첫 줄만 밝혀져 몇 개인지 토스트로 함께 알린다
+ */
+function useNotifyTodosCreated(): (todos: readonly Pick<Todo, 'id' | 'startDate'>[]) => void {
+  const { t } = useTranslation('todo');
+  const toast = useAppToast();
+  const [viewedDate] = useTodoSheetDateKey();
+  const todayKey = useTodayKey();
+  const dateFormatContext = useDateFormatContext();
+  const todoHighlightStore = useTodoHighlightStore();
+
+  return (todos) => {
+    const shown = todos.find((todo) => todo.startDate === viewedDate);
+    const elsewhere = todos.find((todo) => todo.startDate !== viewedDate);
+    if (shown != null) {
+      todoHighlightStore.highlight(shown.id);
+    }
+    if (elsewhere == null) {
+      if (todos.length > 1) {
+        toast.success(t('toast.todosAdded', { count: todos.length }));
+      }
+
+      return;
+    }
+    const { id, startDate } = elsewhere;
+    toast.success(
+      todos.length > 1
+        ? t('toast.todosAdded', { count: todos.length })
+        : formatTodoAddedMessage(elsewhere, todayKey, dateFormatContext),
+      {
+        action: {
+          label: t('toast.viewAdded'),
+          onPress: () => {
+            dismissToTab({ pathname: '/feed', params: { date: startDate } });
+            todoHighlightStore.highlight(id);
+          },
+        },
+      },
+    );
+  };
+}
+
+interface SubTodoTitlesEntry {
+  inputRef: RefObject<SubTodoTitlesInputHandle | null>;
+  /** 아직 쓴 하위 할 일이 없어도 빈 칸을 보인다 */
+  isOpened: boolean;
+  /** "더 보기"에서 하위 할 일을 골랐다. 그 시트가 닫히면 새 칸으로 간다 */
+  open: () => void;
+  /** 빈 칸을 접고 제목 칸으로 돌아간다 */
+  close: () => void;
+  /** 고르기 시트가 닫힐 때 쓰던 칸으로 키보드를 돌린다 */
+  returnFocus: () => void;
+}
+
+/** 작성 창의 하위 할 일 칸을 열고 닫으며, 고르기 시트가 닫힌 뒤 커서가 갈 칸을 정한다 */
+function useSubTodoTitlesEntry(focusTitle: () => void): SubTodoTitlesEntry {
+  const inputRef = useRef<SubTodoTitlesInputHandle>(null);
+  const [isOpened, setIsOpened] = useState(false);
+  // 고른 답이 먼저 오고 시트는 그 뒤에 닫힌다. 닫힐 때 제목 칸이 커서를 가져가지 않게 기억해 둔다
+  const isFocusPendingRef = useRef(false);
+
+  return {
+    inputRef,
+    isOpened,
+    open: () => {
+      isFocusPendingRef.current = true;
+      setIsOpened(true);
+    },
+    close: () => {
+      setIsOpened(false);
+      focusTitle();
+    },
+    returnFocus: () => {
+      if (!isFocusPendingRef.current) {
+        focusTitle();
+
+        return;
+      }
+      isFocusPendingRef.current = false;
+      // 방금 열린 칸은 다음 프레임에야 그려진다
+      requestAnimationFrame(() => inputRef.current?.focusNewRow());
+    },
+  };
 }

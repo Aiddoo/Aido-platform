@@ -129,7 +129,7 @@ export function SubTodoTitlesInput({
         const isNewRow = index === value.length;
 
         return (
-          <SubTodoTitleRow
+          <SubTodoTitlesInput.Item
             // 칸은 자리로 구분한다. 글자가 key에 들어가면 칠 때마다 칸이 다시 마운트돼 키보드가 내려간다
             key={index}
             ref={(input) => {
@@ -163,7 +163,7 @@ export function SubTodoTitlesInput({
   );
 }
 
-interface SubTodoTitleRowProps {
+interface SubTodoTitlesInputItemProps {
   ref: Ref<TextInputInstance>;
   title: string;
   /** 스크린리더가 읽는 순서(1부터) */
@@ -175,7 +175,7 @@ interface SubTodoTitleRowProps {
   onRemove: () => void;
 }
 
-function SubTodoTitleRow({
+SubTodoTitlesInput.Item = function Item({
   ref,
   title,
   position,
@@ -184,7 +184,7 @@ function SubTodoTitleRow({
   onSubmit,
   onEmptyBackspace,
   onRemove,
-}: SubTodoTitleRowProps) {
+}: SubTodoTitlesInputItemProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(ROW_ICON_SIZE);
@@ -232,4 +232,4 @@ function SubTodoTitleRow({
       )}
     </HStack>
   );
-}
+};

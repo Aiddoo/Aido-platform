@@ -1,4 +1,3 @@
-import { TODO_BATCH_LIMITS, TODO_LIMITS } from '@aido/api/vocabulary';
 import { useIdGenerator } from '@src/bootstrap/providers/di-context';
 import { createSubTodoTitles } from '@src/features/planning/todo/domains/sub-todo.model';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
@@ -6,16 +5,17 @@ import {
   type CreateTodoBatchVariables,
   useCreateTodoBatchMutationOptions,
 } from '@src/features/planning/todo/queries/todo-batch.mutations';
+import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useTranslation } from '@src/shared/i18n';
 import { useConfirmDialog } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { isEqual } from 'es-toolkit';
 import { useRef } from 'react';
-import { Keyboard } from 'react-native';
 
 import { toTodoCreation } from '../apis/todo-create.mapper';
 import type { PastedTodoTitles } from '../domains/pasted-todo-titles.model';
 import type { TodoCreateFormValues } from '../schemas/todo-create-form.schema';
+import { formatPasteOfferDescription } from '../utils/pasted-todo-titles.view-model';
 
 interface UseCreatePastedTodosOptions {
   /** 줄마다 함께 쓰는 날짜·카테고리·공개 범위 */
@@ -42,6 +42,7 @@ export function useCreatePastedTodos({
 }: UseCreatePastedTodosOptions): PastedTodosActions {
   const { t } = useTranslation('todo');
   const confirmDialog = useConfirmDialog();
+  const dismissKeyboard = useDismissKeyboard();
   const idGenerator = useIdGenerator();
   const createTodoBatch = useMutation(useCreateTodoBatchMutationOptions());
   const isOfferingRef = useRef(false);
@@ -58,16 +59,6 @@ export function useCreatePastedTodos({
 
     return attempt;
   };
-
-  const describeOffer = ({ titles, lineCount, hasShortenedTitle }: PastedTodoTitles) =>
-    [
-      t('paste.description'),
-      lineCount > titles.length &&
-        t('paste.overLimit', { limit: TODO_BATCH_LIMITS.MAX_TODOS, lineCount }),
-      hasShortenedTitle && t('paste.shortened', { limit: TODO_LIMITS.TITLE_MAX_LENGTH }),
-    ]
-      .filter(Boolean)
-      .join(' ');
 
   const offer = async (pasted: PastedTodoTitles) => {
     const values = getValues();
@@ -86,11 +77,11 @@ export function useCreatePastedTodos({
 
     isOfferingRef.current = true;
     // 다이얼로그는 화면 가운데라 키보드가 버튼을 가린다
-    Keyboard.dismiss();
+    dismissKeyboard();
     const isCreated = await confirmDialog
       .openAsync({
         title: t('paste.title', { count }),
-        description: describeOffer(pasted),
+        description: formatPasteOfferDescription(pasted),
         confirmLabel: t('paste.confirm', { count }),
         cancelLabel: t('paste.keepAsOne'),
         confirmTestID: 'todo-paste-confirm',

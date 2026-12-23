@@ -78,9 +78,14 @@ export const PremiumAccessPolicy = {
     return access.source === PREMIUM_SOURCE.STORE;
   },
 
-  /** 스토어 결제가 실패해 다시 시도하는 중. 스토어가 해지도 함께 알려 willRenew는 false일 수 있다 */
+  /** 스토어 결제가 실패해 다시 시도하는 동안의 끝. 유예가 아니면 null이다 */
+  findBillingGraceEndsAt(access: PremiumAccess): Instant | null {
+    return this.isStoreSubscribed(access) ? access.billingGraceEndsAt : null;
+  },
+
+  /** 스토어가 해지도 함께 알려 유예 중에도 willRenew는 false일 수 있다 */
   isInBillingGrace(access: PremiumAccess): boolean {
-    return this.isStoreSubscribed(access) && access.billingGraceEndsAt != null;
+    return this.findBillingGraceEndsAt(access) != null;
   },
 
   /** 서버는 STORE일 때만 체험이라고 보낸다. 출처가 바뀐 캐시가 섞여도 스토어 구독일 때만 체험으로 보고, 첫 결제가 실패한 유예는 체험이 끝난 뒤다 */
@@ -220,8 +225,9 @@ export const PremiumAccessPolicy = {
 
   /** 스토어 구독(체험 포함) 기간 끝의 결제. 결제가 실패했으면 갱신·종료보다 먼저다. 기간을 모르면 null이다 */
   findBilling(access: PremiumAccess, now: Instant): PremiumBilling | null {
-    if (this.isStoreSubscribed(access) && access.billingGraceEndsAt != null) {
-      return { type: 'unconfirmed', date: access.billingGraceEndsAt };
+    const billingGraceEndsAt = this.findBillingGraceEndsAt(access);
+    if (billingGraceEndsAt != null) {
+      return { type: 'unconfirmed', date: billingGraceEndsAt };
     }
     if (access.periodEndsAt == null) {
       return null;

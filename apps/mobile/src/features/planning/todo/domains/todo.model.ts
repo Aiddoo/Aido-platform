@@ -27,11 +27,12 @@ import {
 import { isPrivateVisibility, todoVisibilitySchema } from './todo-visibility.model';
 
 const todoPreferenceFields = {
-  priority: z.enum(TODO_PRIORITIES).optional(),
+  priority: z.enum(TODO_PRIORITIES),
+  /** null은 기본 알림, 빈 배열은 끔 */
   reminderMinutes: z
     .array(z.int().min(TODO_REMINDER_LIMITS.MIN_MINUTES).max(TODO_REMINDER_LIMITS.MAX_MINUTES))
     .max(TODO_REMINDER_LIMITS.MAX_COUNT)
-    .nullish(),
+    .nullable(),
 };
 export const todoSchema = z.object({
   id: z.int(),

@@ -70,7 +70,7 @@ export function MyPageMenuPane() {
         <VStack gap={12}>
           <QueryErrorBoundary fallback={ProfileRow.Error}>
             <Suspense fallback={<ProfileRow.Loading />}>
-              <ProfileRow tierChip={<AccessTierChip />} />
+              <ProfileRow tierChip={<AccessTierChip className="shrink-0 self-center" />} />
             </Suspense>
           </QueryErrorBoundary>
 

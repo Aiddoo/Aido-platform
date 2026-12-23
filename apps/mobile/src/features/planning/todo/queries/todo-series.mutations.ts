@@ -15,7 +15,7 @@ import {
   shouldRefreshTodos,
 } from '../domains/todo-series.error';
 import { isRecurringCategoryTodoLimitError, isRecurringTodoRejection } from '../domains/todo.error';
-import type { TodoFormValues } from '../schemas/todo-form.schema';
+import type { TodoComposerFormValues } from '../schemas/todo-form.schema';
 import type { TodoComposition } from '../schemas/todo-request.schema';
 import { toTodoCreatedMetrics } from '../utils/todo-analytics';
 import { invalidateTodos, settleTodoSeriesWrite } from './todo-cache';
@@ -88,7 +88,7 @@ export function useStopTodoSeriesMutationOptions() {
 }
 
 interface CreateRecurringTodoVariables {
-  values: TodoFormValues & { repeat: TodoRepeat };
+  values: TodoComposerFormValues & { repeat: TodoRepeat };
   /** 함께 만들 하위 할 일 제목. 회차마다 같은 하위 할 일이 생긴다 */
   subTodoTitles: readonly string[];
   composition: TodoComposition;

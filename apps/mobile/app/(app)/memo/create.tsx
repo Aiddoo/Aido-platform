@@ -1,13 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { MemoContentInput } from '@src/features/notes/memo/components/memo-content-input';
+import { MEMO_TOOLBAR_ICON } from '@src/features/notes/memo/components/memo-toolbar-icon';
 import { useCreateMemoMutationOptions } from '@src/features/notes/memo/queries/memo.mutations';
 import {
   EMPTY_MEMO_FORM_VALUES,
   memoFormSchema,
 } from '@src/features/notes/memo/schemas/memo-form.schema';
 import { createMemoDraftKey } from '@src/features/notes/memo/utils/memo-draft';
-import { MEMO_TOOLBAR_ICON } from '@src/features/notes/memo/utils/memo-toolbar.view-model';
 import { useDraftStorage } from '@src/shared/draft/use-draft-storage';
 import { useFormDraftAutosave } from '@src/shared/draft/use-form-draft-autosave';
 import { isConnectivityError } from '@src/shared/errors';

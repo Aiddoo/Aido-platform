@@ -161,16 +161,17 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
   );
 }
 
-interface SkyButtonProps {
+interface SkyButtonProps extends Omit<
+  ComponentProps<typeof Result.Button>,
+  'children' | 'className'
+> {
   children: string;
-  isDisabled?: boolean;
-  onPress: () => void;
 }
 
 /** 하늘은 테마와 상관없이 낮·밤으로 바뀌어 버튼은 늘 밝은 면에 어두운 글자다 */
-function SkyButton({ children, isDisabled = false, onPress }: SkyButtonProps) {
+function SkyButton({ children, isDisabled = false, ...props }: SkyButtonProps) {
   return (
-    <Result.Button className="bg-on-sky dark:bg-on-sky" isDisabled={isDisabled} onPress={onPress}>
+    <Result.Button className="bg-on-sky dark:bg-on-sky" isDisabled={isDisabled} {...props}>
       <Text
         size="b4"
         weight="semibold"

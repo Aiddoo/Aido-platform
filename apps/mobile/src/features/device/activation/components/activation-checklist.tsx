@@ -276,8 +276,9 @@ function useActivationChecklist() {
     enabled: shouldOfferChecklist,
   });
   const todoRecord = todoRecordQuery.data ?? null;
-  // 끝낸 사용자에게 카드가 잠깐 보였다 사라지지 않게 서버 기록을 읽은 뒤 띄우고, 실패하면 기기 기록만 본다
-  const hasSettledTodoRecord = todoRecordQuery.isSuccess || todoRecordQuery.isError;
+  // 끝낸 사용자에게 카드가 잠깐 보였다 사라지지 않게 서버 기록을 읽은 뒤 띄우고, 실패하면 기기 기록만 본다.
+  // 실패 뒤 다른 화면이 다시 읽는 동안 isError가 풀려 카드가 접혔다 펴지지 않게 한 번 끝났는지로 가른다
+  const hasSettledTodoRecord = todoRecordQuery.isFetched;
 
   return {
     steps: ActivationPolicy.getChecklistSteps(progress, todoRecord),

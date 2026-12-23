@@ -83,6 +83,18 @@ describe('toTodo', () => {
     expect(todoSchema.parse(todo)).toEqual(todo);
   });
 
+  it('우선순위·알림 키가 없는 친구 할 일은 우선순위 없음과 기본 알림으로 읽는다', () => {
+    // Given
+    const { priority: _priority, reminderMinutes: _reminderMinutes, ...dto } = createTodoDto();
+
+    // When
+    const todo = toTodo(dto);
+
+    // Then
+    expect(todo.priority).toBe('NONE');
+    expect(todo.reminderMinutes).toBeNull();
+  });
+
   it('서버의 items를 항목 목록 하나로 받고 진행 숫자는 그 목록에서 센다', () => {
     // Given
     const dto = createTodoDto({
@@ -231,6 +243,8 @@ describe('toCreateTodoRequest', () => {
       categoryId: 1,
       startDate: '2026-03-08',
       isAllDay: true,
+      priority: 'NONE',
+      reminderMinutes: null,
       visibility: 'PUBLIC',
     });
   });

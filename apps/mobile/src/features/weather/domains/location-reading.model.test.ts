@@ -127,7 +127,7 @@ describe('LocationReadingPolicy', () => {
   });
 
   describe('getStatus', () => {
-    it('권한은 있지만 좌표를 얻지 못하면 까닭과 함께 위치를 찾지 못한 상태다', () => {
+    it('권한은 있지만 좌표를 얻지 못하면 위치를 찾지 못한 상태다', () => {
       // When
       const status = LocationReadingPolicy.getStatus({
         status: 'unavailable',
@@ -136,7 +136,7 @@ describe('LocationReadingPolicy', () => {
       });
 
       // Then
-      expect(status).toEqual({ status: 'unavailable', reason: 'servicesOff' });
+      expect(status).toEqual({ status: 'unavailable' });
     });
 
     it('등록을 마치면 지명과 함께 준비 상태가 된다', () => {

@@ -37,6 +37,11 @@ export const UserPolicy = {
     return user.subscriptionStatus === 'FREE';
   },
 
+  /** 구독을 새로 시작할 수 있나. 초대 보상 기간인 계정도 보상 뒤로 이어지는 구독을 시작할 수 있다 */
+  canStartSubscription(user: User): boolean {
+    return !this.isAdmin(user) && !PremiumAccessPolicy.isStoreSubscribed(user.premiumAccess);
+  },
+
   /** 가입한 지 며칠 안 된 계정만 초대 보상을 기대할 수 있다. 최종 판정은 서버다 */
   isInviteRewardExpected(user: User, now: Instant): boolean {
     return isWithinInviteRedeemWindow(user.createdAt, now);

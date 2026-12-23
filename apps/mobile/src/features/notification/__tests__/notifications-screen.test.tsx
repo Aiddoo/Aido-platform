@@ -8,10 +8,11 @@ import { createEntitlementSnapshot } from '@src/features/billing/subscription/__
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { NetworkError } from '@src/shared/errors';
-import { createHttpClientStub, createTestDi } from '@src/testing/core';
+import { createHttpClientStub, createTestDi, createTestQueryClient } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { stubWindowDimensions } from '@src/testing/window-dimensions';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import type { QueryClient } from '@tanstack/react-query';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import NotificationsScreen from '../../../../app/(app)/(tabs)/(me,memos,todos)/notifications/index';
@@ -38,7 +39,10 @@ describe('NotificationsScreen', () => {
       readAt: '2026-03-08T10:05:00.000Z',
     };
 
-    async function renderInbox(item: NotificationInboxItem) {
+    async function renderInbox(
+      item: NotificationInboxItem,
+      { queryClient = createTestQueryClient() }: { queryClient?: QueryClient } = {},
+    ) {
       jest.mocked(useLocalSearchParams).mockReturnValue({ category: NOTIFICATION_CATEGORY.ALL });
       const httpClient = createHttpClientStub();
       httpClient.get.mockImplementation(async (path) =>
@@ -46,8 +50,8 @@ describe('NotificationsScreen', () => {
           ? ok(createNotificationInboxResponseDto([item]))
           : new Promise(() => undefined),
       );
-      return renderScreen(<NotificationsScreen />, {
-        di: createTestDi({ ports: { httpClient } }),
+      await renderScreen(<NotificationsScreen />, {
+        di: createTestDi({ ports: { httpClient, queryClient } }),
         withLocalDate: true,
         withOverlay: true,
       });
@@ -77,10 +81,9 @@ describe('NotificationsScreen', () => {
       '무료 요금제로 %s 알림을 누르면 그 기능의 프리미엄 안내를 연다',
       async (type, kind, title) => {
         // Given
-        const { queryClient } = await renderInbox({ ...INBOX_ITEM, type, navigation: { kind } });
-        await act(async () => {
-          queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), createEntitlementSnapshot());
-        });
+        const queryClient = createTestQueryClient();
+        queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), createEntitlementSnapshot());
+        await renderInbox({ ...INBOX_ITEM, type, navigation: { kind } }, { queryClient });
 
         // When
         await fireEvent.press(await screen.findByTestId(`notification-item-${type}`));

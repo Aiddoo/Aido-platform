@@ -3,6 +3,7 @@ export const AUTH_LOG_EVENT = {
   PUSH_UNREGISTER_FAILED: 'auth.push-unregister.failed',
   LOGOUT_API_FAILED: 'auth.logout-api.failed',
   LOGOUT_SERVER_SKIPPED_OFFLINE: 'auth.logout-server.skipped-offline',
+  HELD_TODO_DELETION_FLUSH_FAILED: 'auth.held-todo-deletion-flush.failed',
   SESSION_CLEANUP_STEP_FAILED: 'auth.session-cleanup.step-failed',
   USER_DEVICE_DATA_CLEAR_FAILED: 'auth.user-device-data.clear-failed',
   ACCOUNT_DELETION_OWNER_UNKNOWN: 'auth.account-deletion.owner-unknown',

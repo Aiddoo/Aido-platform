@@ -97,6 +97,25 @@ describe('usePushOnboardingGuardState — 다른 자동 화면이 기다리는 �
     await waitFor(() => expect(result.current).toBe('closed'));
   });
 
+  it('권한을 읽지 못한 뒤 다시 읽는 동안에도 closed로 남아 열린 화면이 흔들리지 않는다', async () => {
+    // Given
+    const getPermission = jest
+      .fn<Promise<PushPermissionResponse>, []>()
+      .mockRejectedValueOnce(new Error('permission unavailable'))
+      .mockReturnValue(new Promise(() => undefined));
+    const { result, queryClient } = await renderGuardState(getPermission);
+    await waitFor(() => expect(result.current).toBe('closed'));
+
+    // When
+    await act(async () => {
+      queryClient.refetchQueries().catch(() => undefined);
+    });
+
+    // Then
+    expect(getPermission).toHaveBeenCalledTimes(2);
+    expect(result.current).toBe('closed');
+  });
+
   it('guard가 사라지면 다시 pending이 되어 남은 판정으로 화면을 열지 않는다', async () => {
     // Given
     const { result, unmount, guardStore } = await renderGuardState(async () =>

@@ -29,7 +29,7 @@ import { TodoSchedulePolicy } from '../domains/todo-schedule.model';
 import type { TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
 import { type Todo, type TodoFieldChanges, TodoPolicy } from '../domains/todo.model';
-import type { TodoFormValues } from '../schemas/todo-form.schema';
+import type { TodoComposerFormValues, TodoFormValues } from '../schemas/todo-form.schema';
 import type { TodoBatch } from '../schemas/todo-request.schema';
 import type { TodoDetailsEnvelope } from '../schemas/todo-response.schema';
 import type { TodoSeriesEditOptions } from '../schemas/todo-series-request.schema';
@@ -47,8 +47,9 @@ export function toTodo(dto: TodoDto): Todo {
     localTime: dto.scheduledLocalTime ?? null,
     scheduledAt: toNullableInstant(dto.scheduledTime),
     isAllDay: dto.isAllDay,
-    priority: dto.priority,
-    reminderMinutes: dto.reminderMinutes,
+    // 친구 할 일에는 두 키가 없다
+    priority: dto.priority ?? 'NONE',
+    reminderMinutes: dto.reminderMinutes ?? null,
     visibility: dto.visibility,
     recurrenceGroupId: dto.recurrenceGroupId,
     // 친구 할 일에는 키가 없다
@@ -187,7 +188,7 @@ export function toCreateTodoBatchRequest({ requestId, todos }: TodoBatch): Creat
 }
 
 /** 수정 폼의 처음 값. 시각은 서버 벽시계를, 칸을 비워 둔 옛 시간 행은 시간대로 읽은 시각을 쓴다 */
-export function toTodoFormValues(todo: Todo, timezone: string): TodoFormValues {
+export function toTodoFormValues(todo: Todo, timezone: string): TodoComposerFormValues {
   return {
     title: todo.title,
     categoryId: todo.category.id,

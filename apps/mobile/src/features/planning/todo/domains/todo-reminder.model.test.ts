@@ -2,6 +2,7 @@ import {
   findAvailableReminderMinutes,
   findReminderMinutes,
   getMaxReminderMinutes,
+  isReminderTurnedOff,
   isPastReminder,
 } from './todo-reminder.model';
 
@@ -50,6 +51,21 @@ describe('findAvailableReminderMinutes', () => {
       expect(available).toBe(expected);
     },
   );
+});
+
+describe('isReminderTurnedOff', () => {
+  it.each([
+    { name: '빈 배열', reminderMinutes: [], expected: true },
+    { name: '고른 알림', reminderMinutes: [10], expected: false },
+    { name: '기본 알림(null)', reminderMinutes: null, expected: false },
+    { name: '아직 고르지 않음', reminderMinutes: undefined, expected: false },
+  ])('$name이면 알림을 껐는지가 $expected다', ({ reminderMinutes, expected }) => {
+    // When
+    const isOff = isReminderTurnedOff(reminderMinutes);
+
+    // Then
+    expect(isOff).toBe(expected);
+  });
 });
 
 describe('isPastReminder', () => {

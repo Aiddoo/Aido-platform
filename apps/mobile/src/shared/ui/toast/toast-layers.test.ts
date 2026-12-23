@@ -67,7 +67,7 @@ describe('createToastLayers', () => {
 
     // Then
     expect(root.entries).toEqual([
-      expect.objectContaining({ render: '카테고리를 추가했어요', duration: 3700, isMoved: true }),
+      expect.objectContaining({ render: '카테고리를 추가했어요', durationMs: 3700, isMoved: true }),
     ]);
   });
 
@@ -107,7 +107,7 @@ describe('createToastLayers', () => {
       // Then
       expect(sheet.entries).toEqual([]);
       expect(root.entries).toEqual([
-        expect.objectContaining({ render: '할 일을 추가했어요', duration: 4000, isMoved: false }),
+        expect.objectContaining({ render: '할 일을 추가했어요', durationMs: 4000, isMoved: false }),
       ]);
     });
 
@@ -127,7 +127,7 @@ describe('createToastLayers', () => {
 
       // Then
       expect(root.entries).toEqual([
-        expect.objectContaining({ render: '할 일을 추가했어요', duration: 4000, isMoved: false }),
+        expect.objectContaining({ render: '할 일을 추가했어요', durationMs: 4000, isMoved: false }),
       ]);
     });
 
@@ -150,7 +150,7 @@ describe('createToastLayers', () => {
 
       // Then
       expect(root.entries).toEqual([
-        expect.objectContaining({ render: '저장하지 못했어요', duration: 3700, isMoved: true }),
+        expect.objectContaining({ render: '저장하지 못했어요', durationMs: 3700, isMoved: true }),
       ]);
     });
 

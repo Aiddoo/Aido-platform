@@ -83,9 +83,9 @@ import { useGetMemoQueryOptions } from '../queries/memo.queries';
 import { memoFormSchema } from '../schemas/memo-form.schema';
 import { createMemoDraftKey } from '../utils/memo-draft';
 import { createMemoPlanDraftKey } from '../utils/memo-plan-draft';
-import { MEMO_TOOLBAR_ICON } from '../utils/memo-toolbar.view-model';
 import { MemoContentInput } from './memo-content-input';
 import { MemoConvertBottomSheet } from './memo-convert-bottom-sheet';
+import { MEMO_TOOLBAR_ICON } from './memo-toolbar-icon';
 
 const MEMO_MORE_MENU_WIDTH = 220;
 

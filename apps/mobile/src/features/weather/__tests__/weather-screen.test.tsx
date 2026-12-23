@@ -411,6 +411,26 @@ describe('WeatherScreen', () => {
       ).not.toBeOnTheScreen();
     });
 
+    it('위치를 등록하지 못해도 안내가 그대로 머물고 위치를 되풀이해 읽지 않는다', async () => {
+      // Given
+      const httpClient = createWeatherHttpClient();
+      httpClient.put.mockRejectedValue(new ServerError(503));
+      const deviceLocation = createSeoulLocationStub();
+      await renderWeatherScreen({ httpClient, deviceLocation });
+      const notice = '현재 위치를 찾지 못해 저장된 위치의 날씨를 보여드려요';
+      expect(await screen.findByText(notice)).toBeOnTheScreen();
+      // 화면 조각이 차례로 뜨며 읽는 동안은 지나 보낸다
+      await act(() => jest.advanceTimersByTimeAsync(SECOND_MS));
+      const readCount = deviceLocation.getCoordinates.mock.calls.length;
+
+      // When
+      await act(() => jest.advanceTimersByTimeAsync(2 * SECOND_MS));
+
+      // Then
+      expect(screen.getByText(notice)).toBeOnTheScreen();
+      expect(deviceLocation.getCoordinates).toHaveBeenCalledTimes(readCount);
+    });
+
     it('위치 서비스가 꺼져 있으면 켜기를 권하고, 켜면 바로 현재 위치의 날씨로 바뀐다', async () => {
       // Given
       const deviceLocation = createSeoulLocationStub();

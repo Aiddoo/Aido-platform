@@ -36,7 +36,7 @@ export function usePushOnboardingGuardState(): PushOnboardingGuardState {
 function usePushOnboardingDueState(): PushOnboardingGuardState {
   const isAuthenticated = useAuthStatus() === 'authenticated';
   const { data: me } = useQuery({ ...useGetMeQueryOptions(), enabled: isAuthenticated });
-  const { data: permission, isError: isPermissionUnreadable } = useQuery({
+  const { data: permission, isFetched: hasReadPermission } = useQuery({
     ...useGetPushPermissionQueryOptions(),
     enabled: isAuthenticated,
   });
@@ -50,7 +50,8 @@ function usePushOnboardingDueState(): PushOnboardingGuardState {
     return 'pending';
   }
   if (permission == null) {
-    return isPermissionUnreadable ? 'closed' : 'pending';
+    // 읽지 못한 뒤 다른 화면이 다시 읽는 동안 isError가 풀려도 닫힌 채로 둔다
+    return hasReadPermission ? 'closed' : 'pending';
   }
 
   const askMoment = PushPermissionPolicy.findAskMoment(permission, {

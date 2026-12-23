@@ -138,10 +138,10 @@ function useToastLayer({ isBase }: { isBase: boolean }) {
   const { toast } = useToast();
   const toasterRef = useRef(toast);
   const [layer] = useState<ToastLayer<AppToastRender>>(() => ({
-    show: ({ id, render, duration, isMoved, onPresent, onHide }) => {
+    show: ({ id, render, durationMs, isMoved, onPresent, onHide }) => {
       toasterRef.current.show({
         id,
-        duration,
+        duration: durationMs,
         onHide,
         component: (toastProps) => (
           <PresentedToast onPresent={onPresent}>{render(toastProps, { isMoved })}</PresentedToast>

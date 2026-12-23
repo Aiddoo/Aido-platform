@@ -13,12 +13,3 @@ export function refreshWeeklyAchievements(queryClient: QueryClient) {
     queryClient.refetchQueries({ queryKey: ACHIEVEMENT_QUERY_KEYS.weeklyYears(), type: 'active' }),
   ]);
 }
-
-/** 실패한 채 남은 주간 기록을 지운다. 남아 있으면 프리페치가 건너뛰고, 다시 그린 추세가 받지도 않고 지난 오류를 던진다 */
-export function removeFailedWeeklyAchievements(queryClient: QueryClient) {
-  queryClient.removeQueries({
-    queryKey: ACHIEVEMENT_QUERY_KEYS.weeklyLists(),
-    type: 'inactive',
-    predicate: (query) => query.state.status === 'error',
-  });
-}

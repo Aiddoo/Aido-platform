@@ -36,11 +36,9 @@ export function createTodoChange(edited: TodoEditValues, saved: TodoEditValues):
         scheduledTime: TodoSchedulePolicy.findScheduledTime(edited),
         isAllDay: edited.isAllDay,
       }),
-      ...((edited.priority ?? 'NONE') !== (saved.priority ?? 'NONE') && {
-        priority: edited.priority ?? 'NONE',
-      }),
-      ...(!isEqual(edited.reminderMinutes ?? null, saved.reminderMinutes ?? null) && {
-        reminderMinutes: edited.reminderMinutes ?? null,
+      ...(edited.priority !== saved.priority && { priority: edited.priority }),
+      ...(!isEqual(edited.reminderMinutes, saved.reminderMinutes) && {
+        reminderMinutes: edited.reminderMinutes,
       }),
       ...(edited.visibility !== saved.visibility && { visibility: edited.visibility }),
     },

@@ -35,7 +35,7 @@ interface TodoRecentSearchesProps {
 /** 검색어를 넣기 전 화면. 무엇을 찾을 수 있는지 알려 주고 이 계정의 최근 검색어를 보인다 */
 export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
   const { t } = useTranslation('todoSearch');
-  const { terms, removeTerm } = useTodoSearchHistory();
+  const [terms, { removeTerm }] = useTodoSearchHistory();
 
   if (terms.length === 0) {
     return (
@@ -86,7 +86,7 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
 TodoRecentSearches.RemoveAll = function RemoveAll() {
   const { t } = useTranslation(['todoSearch', 'common']);
   const confirmDialog = useConfirmDialog();
-  const { clearTerms } = useTodoSearchHistory();
+  const [_terms, { clearTerms }] = useTodoSearchHistory();
 
   const handleRemoveAll = async () => {
     const isConfirmed = await confirmDialog.openAsync({

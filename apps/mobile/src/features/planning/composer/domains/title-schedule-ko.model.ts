@@ -1,4 +1,9 @@
-import { type DayOfWeek, WEEKDAYS, WEEKEND_DAYS } from '@aido/api/vocabulary';
+import {
+  type DayOfWeek,
+  TODO_REPEAT_MONTH_DAY_MAX,
+  WEEKDAYS,
+  WEEKEND_DAYS,
+} from '@aido/api/vocabulary';
 import { MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
 import { addDaysToDateKey, getMonthEndDateKey } from '@src/shared/date/date-key';
 
@@ -126,7 +131,9 @@ const REPEAT_RULES: readonly WrittenRepeatRule[] = [
     expression: word('(?:매월|매달)\\s?(\\d{1,2})일(?:마다|에)?'),
     read: ([day]) => {
       const monthDay = Number(day);
-      return 1 <= monthDay && monthDay <= 31 ? createMonthlyRepeat(monthDay) : null;
+      return 1 <= monthDay && monthDay <= TODO_REPEAT_MONTH_DAY_MAX
+        ? createMonthlyRepeat(monthDay)
+        : null;
     },
   },
 ];

@@ -1,4 +1,9 @@
-import { type DayOfWeek, WEEKDAYS, WEEKEND_DAYS } from '@aido/api/vocabulary';
+import {
+  type DayOfWeek,
+  TODO_REPEAT_MONTH_DAY_MAX,
+  WEEKDAYS,
+  WEEKEND_DAYS,
+} from '@aido/api/vocabulary';
 import { DAYS_PER_WEEK, MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
 import { addDaysToDateKey, type DateKey, getMonthEndDateKey } from '@src/shared/date/date-key';
 
@@ -86,7 +91,6 @@ const FORTNIGHT_DAYS = 14;
 const HALF_HOUR_MINUTES = 30;
 const QUARTER_HOUR_MINUTES = 15;
 const NOON_HOUR = 12;
-const LAST_MONTH_DAY = 31;
 
 // 줄임말만으로는 낱말과 헷갈린다("sat", "sun", "wed"). on·next·every 뒤에서만 줄임말을 읽는다
 const FULL_WEEKDAY = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday';
@@ -197,7 +201,9 @@ function getUnitDays(unit: string | undefined): number {
 
 function findMonthlyRepeat(day: string | undefined) {
   const monthDay = Number(day);
-  return 1 <= monthDay && monthDay <= LAST_MONTH_DAY ? createMonthlyRepeat(monthDay) : null;
+  return 1 <= monthDay && monthDay <= TODO_REPEAT_MONTH_DAY_MAX
+    ? createMonthlyRepeat(monthDay)
+    : null;
 }
 
 const REPEAT_RULES: readonly WrittenRepeatRule[] = [

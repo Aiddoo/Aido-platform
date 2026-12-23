@@ -6,7 +6,7 @@ import type { TokenStore } from '@src/core/ports/token-store';
 import type { SessionEpoch } from '@src/core/session/session-epoch';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { getErrorMessage } from '@src/shared/errors';
-import { noop, withTimeout } from 'es-toolkit';
+import { withTimeout } from 'es-toolkit';
 
 import type { AuthApi } from '../apis/auth.api';
 import { AUTH_LOG_EVENT } from '../constants/auth-log-events';
@@ -124,7 +124,13 @@ export class LogOutDeviceService {
     }
 
     // 지우기로 한 할 일이 다음 로그인에 되살아나지 않게 토큰이 있을 때 보낸다. 느리면 로그아웃을 붙잡지 않는다
-    await withTimeout(this.#heldTodoDeletions.flush, LOGOUT_REQUEST_TIMEOUT_MS).catch(noop);
+    await withTimeout(this.#heldTodoDeletions.flush, LOGOUT_REQUEST_TIMEOUT_MS).catch(
+      (error: unknown) => {
+        this.#logger.warn(AUTH_LOG_EVENT.HELD_TODO_DELETION_FLUSH_FAILED, {
+          error: getErrorMessage(error),
+        });
+      },
+    );
     if (!isSameSession()) {
       await recordRevocation();
       return releasePushIfStillRegistered(await finish());

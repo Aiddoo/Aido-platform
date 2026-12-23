@@ -5,6 +5,7 @@ import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
 import { toPermissionResult } from '../utils/weather-analytics';
 import { refetchWeatherLocation } from './weather-cache';
+import { WEATHER_MUTATION_KEYS } from './weather-mutation-keys';
 
 /** 안내의 '계속'을 눌렀을 때만 시스템 위치 창을 띄운다. 권한은 위치 읽기가 함께 읽으므로 끝나면 위치를 다시 읽는다 */
 export function useRequestWeatherLocationPermissionMutationOptions() {
@@ -13,6 +14,7 @@ export function useRequestWeatherLocationPermissionMutationOptions() {
   const { trackEvent } = useTrack();
 
   return mutationOptions({
+    mutationKey: WEATHER_MUTATION_KEYS.requestLocationPermission(),
     // 권한 창은 기기 안에서 뜨므로 오프라인에서도 멈추지 않는다
     networkMode: 'always',
     mutationFn: () => weatherLocationService.requestPermission(),
@@ -34,6 +36,7 @@ export function useTurnOnLocationServicesMutationOptions() {
   const appSettings = useOpenAppSettings();
 
   return mutationOptions({
+    mutationKey: WEATHER_MUTATION_KEYS.turnOnLocationServices(),
     networkMode: 'always',
     mutationFn: async () => {
       const result = await weatherLocationService.turnOnServices();

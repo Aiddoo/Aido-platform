@@ -1,11 +1,17 @@
-import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
+import {
+  type TodoSchedule,
+  TodoSchedulePolicy,
+} from '@src/features/planning/todo/domains/todo-schedule.model';
 import { useOpenTodoRepeatPicker } from '@src/features/planning/todo/hooks/use-open-todo-repeat-picker';
-import type { TodoFormValues } from '@src/features/planning/todo/schemas/todo-form.schema';
-import type { UseFormGetValues, UseFormSetValue } from 'react-hook-form';
+import type {
+  TodoComposerFormValues,
+  TodoFormValues,
+} from '@src/features/planning/todo/schemas/todo-form.schema';
+import type { UseFormSetValue } from 'react-hook-form';
 
 interface ReopenTodoRepeatPickerOptions {
-  getValues: UseFormGetValues<TodoFormValues>;
-  setValue: UseFormSetValue<TodoFormValues>;
+  getValues: () => TodoSchedule;
+  setValue: UseFormSetValue<TodoFormValues> | UseFormSetValue<TodoComposerFormValues>;
   /** 반복 시트가 닫히기 시작할 때 부른다. 제목 칸으로 포커스를 돌려준다 */
   focusTitle: () => void;
 }
