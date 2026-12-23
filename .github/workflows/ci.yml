@@ -141,10 +141,12 @@ jobs:
         if: needs.scope.outputs.api == 'true' || needs.scope.outputs.mobile == 'true'
         run: pnpm turbo run typecheck --affected ${{ needs.scope.outputs.mobile != 'true' && '--filter=@aido/server' || needs.scope.outputs.api != 'true' && '--filter=@aido/mobile' || '' }}
 
-      # 테스트 러너마다 코어 비율로 worker를 잡아 겹치면 4 vCPU 러너를 과포화시키므로 테스트 작업은 한 번에 하나씩 돈다.
+      # 테스트 러너마다 코어 비율로 worker를 잡아 겹치면 4 vCPU 러너를 과포화시키므로 테스트 작업은 한 번에 하나씩, 코어 절반으로 돈다.
       # 계약 테스트(출시 앱 OpenAPI 지문)는 배포 전 하위 호환 확인이라 main에서도 돈다. pre-push가 올린 캐시가 있으면 재사용한다.
       - name: Test
         if: needs.scope.outputs.api == 'true' || needs.scope.outputs.mobile == 'true'
+        env:
+          AIDO_TEST_WORKERS: 50%
         run: pnpm turbo run test test:node test:integration test:contract --affected --concurrency=1 ${{ needs.scope.outputs.mobile != 'true' && '--filter=@aido/server' || needs.scope.outputs.api != 'true' && '--filter=@aido/mobile' || '' }}
 
       - name: Build API and dependency closure
