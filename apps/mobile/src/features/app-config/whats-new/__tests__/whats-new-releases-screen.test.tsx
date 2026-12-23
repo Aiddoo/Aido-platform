@@ -16,12 +16,17 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import WhatsNewReleasesScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/whats-new/releases';
-import { RELEASE_1_15_0, RELEASE_1_17_0, RELEASE_1_18_0 } from '../constants/releases.constants';
+import {
+  RELEASE_1_15_0,
+  RELEASE_1_17_0,
+  RELEASE_1_18_0,
+  RELEASE_1_19_0,
+} from '../constants/releases.constants';
 
 const ACCOUNT_ID = 'user-1';
 const CAMPAIGN_CONFIG = {
   enabled: true,
-  campaignId: RELEASE_1_18_0.campaignId,
+  campaignId: RELEASE_1_19_0.campaignId,
   minAppVersion: '1.15.0',
   launchedAt: '2026-11-10T00:00:00.000Z',
   autoOpen: true,
@@ -45,7 +50,7 @@ async function renderReleases({ hasSeenCampaign = false } = {}) {
   });
   if (hasSeenCampaign) {
     di.whatsNewRepository.claimSeen(
-      { userId: ACCOUNT_ID, campaignId: RELEASE_1_18_0.campaignId },
+      { userId: ACCOUNT_ID, campaignId: RELEASE_1_19_0.campaignId },
       toInstant('2026-11-24T00:00:00.000Z'),
     );
   }
@@ -59,33 +64,39 @@ describe('WhatsNewReleasesScreen', () => {
     jest.mocked(router.push).mockClear();
   });
 
-  it('소개가 있는 출시를 누르면 목록에서 연 소개를 연다', async () => {
-    // Given
-    await renderReleases();
+  it.each([RELEASE_1_19_0, RELEASE_1_18_0])(
+    '소개가 있는 최근 두 출시($id)를 누르면 목록에서 연 소개를 연다',
+    async (release) => {
+      // Given
+      await renderReleases();
 
-    // When
-    await fireEvent.press(screen.getByTestId(`whats-new-release-${RELEASE_1_17_0.id}`));
+      // When
+      await fireEvent.press(screen.getByTestId(`whats-new-release-${release.id}`));
 
-    // Then
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/whats-new',
-      params: { releaseId: RELEASE_1_17_0.id, source: 'mypage' },
-    });
-  });
+      // Then
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/whats-new',
+        params: { releaseId: release.id, source: 'mypage' },
+      });
+    },
+  );
 
-  it('소개를 뺀 지난 출시를 누르면 그 기능 화면으로 바로 가고 누름을 한 번 남긴다', async () => {
-    // Given
-    const { analytics } = await renderReleases();
+  it.each([RELEASE_1_17_0, RELEASE_1_15_0])(
+    '소개를 뺀 지난 출시($id)를 누르면 그 기능 화면으로 바로 가고 누름을 한 번 남긴다',
+    async (release) => {
+      // Given
+      const { analytics } = await renderReleases();
 
-    // When
-    await fireEvent.press(screen.getByTestId(`whats-new-release-${RELEASE_1_15_0.id}`));
+      // When
+      await fireEvent.press(screen.getByTestId(`whats-new-release-${release.id}`));
 
-    // Then
-    expect(router.push).toHaveBeenCalledWith(RELEASE_1_15_0.cta.href);
-    expect(getTrackedEvents(analytics, 'whats_new_cta_pressed')).toEqual([
-      { release_id: RELEASE_1_15_0.id, step: 'list' },
-    ]);
-  });
+      // Then
+      expect(router.push).toHaveBeenCalledWith(release.cta.href);
+      expect(getTrackedEvents(analytics, 'whats_new_cta_pressed')).toEqual([
+        { release_id: release.id, step: 'list' },
+      ]);
+    },
+  );
 
   it('서버가 켠 캠페인의 출시를 아직 보지 않았으면 그 줄에만 새 기능 표시를 단다', async () => {
     // When
@@ -94,7 +105,9 @@ describe('WhatsNewReleasesScreen', () => {
     // Then
     await waitFor(() => expect(jsonFetcher.get).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByLabelText(/중요한 일은 눈에 띄게, 알림은 원하는 때에.*아직 보지 않음$/),
+      await screen.findByLabelText(
+        /글로 쓰면 날짜가 채워지고, 검색으로 바로 찾아요.*아직 보지 않음$/,
+      ),
     ).toBeOnTheScreen();
     expect(screen.getAllByText('새 기능')).toHaveLength(1);
   });

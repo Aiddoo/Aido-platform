@@ -48,6 +48,7 @@ import { useAddTodoQuickVoice } from '../hooks/use-add-todo-quick-voice';
 import { useCreatePastedTodos } from '../hooks/use-create-pasted-todos';
 import { useFindTitleSchedule } from '../hooks/use-find-title-schedule';
 import { useFocusTodoTitle } from '../hooks/use-focus-todo-title';
+import { useIsTitleScheduleHintShown } from '../hooks/use-is-title-schedule-hint-shown';
 import { useNotifyTodosCreated } from '../hooks/use-notify-todos-created';
 import { useQuickVoiceDismiss } from '../hooks/use-quick-voice-dismiss';
 import { useSubTodoTitlesEntry } from '../hooks/use-sub-todo-titles-entry';
@@ -57,6 +58,7 @@ import {
 } from '../schemas/todo-create-form.schema';
 import { hasTodoCreateDraftText } from '../utils/todo-create-draft';
 import { SubTodoTitlesInput } from './sub-todo-titles-input';
+import { TitleScheduleHint } from './title-schedule-hint';
 import { TODO_COMPOSER_CHIP_FIELDS, TodoComposerChips } from './todo-composer-chips';
 import { TodoComposerSubmitButton } from './todo-composer-submit-button';
 import { TodoCreateTitleInput } from './todo-create-title-input';
@@ -171,6 +173,10 @@ export function TodoCreateForm({
   // 이번 달 AI를 다 썼으면 말로 하라고 권하지 않는다. 직접 입력은 계속 된다
   const canSuggestVoice = aiParseQuotaType !== 'used-up';
   const isVoiceHintShown = canSuggestVoice && isVoiceHintPending;
+  const isTitleScheduleHintShown = useIsTitleScheduleHintShown({
+    isVoiceHintShown,
+    isPrefilled: defaultValues.title !== '' || isVoiceStartRequested,
+  });
   const voiceDismiss = useQuickVoiceDismiss({
     state: voice.state,
     onCancelCapture: voiceControls.cancel,
@@ -342,6 +348,11 @@ export function TodoCreateForm({
         ))
         .with({ status: P.union('idle', 'failed') }, () => (
           <VStack gap={12} testID="todo-add-sheet" onTouchStart={() => setHasTouchedForm(true)}>
+            <TitleScheduleHint
+              isShown={isTitleScheduleHintShown && !isTitleFocused}
+              isDismissed={isTitleScheduleHintShown && hasTouchedForm}
+            />
+
             <QuickVoiceFailed
               state={voice.state}
               isConsentRequired={voice.isConsentRequired}
@@ -367,7 +378,9 @@ export function TodoCreateForm({
                   error={fieldState.error}
                   isVoiceFailed={voice.state.status === 'failed'}
                   // 처음 안내는 키보드 없이 띄운다. 키보드 뒤로 잘리거나 첫 탭을 빼앗지 않게 하려는 것이다
-                  isAutoFocusDeferred={isVoiceHintShown || isVoiceStartRequested}
+                  isAutoFocusDeferred={
+                    isVoiceHintShown || isTitleScheduleHintShown || isVoiceStartRequested
+                  }
                   isVoiceRestarting={voice.isRestarting}
                   onFocusChange={setIsTitleFocused}
                   onSubmitEditing={() =>

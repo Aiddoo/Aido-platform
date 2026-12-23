@@ -32,7 +32,7 @@ import {
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { Suspense } from 'react';
+import { type ComponentProps, Suspense } from 'react';
 import { match } from 'ts-pattern';
 
 import { type TodoSchedule, TodoSchedulePolicy } from '../domains/todo-schedule.model';
@@ -144,6 +144,39 @@ export function TodoScheduleChips({
   );
 }
 
+type ScheduleChipProps = Omit<ComponentProps<typeof ActionButton>, 'icon' | 'isActive'>;
+
+/** 날짜 칩의 모양. 값만 받아 새 기능 소개의 예시 장면도 같은 칩을 그린다 */
+TodoScheduleChips.DateLabel = function DateLabel(props: ScheduleChipProps) {
+  return (
+    <ActionButton
+      icon={<ActionButton.Icon Icon={CalendarIcon} colorClassName="text-main" />}
+      isActive
+      {...props}
+    />
+  );
+};
+
+interface TimeLabelProps extends ScheduleChipProps {
+  /** 시간을 정하지 않은 종일이면 옅게 그린다 */
+  isSet: boolean;
+}
+
+TodoScheduleChips.TimeLabel = function TimeLabel({ isSet, ...props }: TimeLabelProps) {
+  return (
+    <ActionButton
+      icon={
+        <ActionButton.Icon
+          Icon={ClockIcon}
+          colorClassName={cn(!isSet && 'text-gray-5', isSet && 'text-main')}
+        />
+      }
+      isActive={isSet}
+      {...props}
+    />
+  );
+};
+
 function DateChip({ value, onChange, sheetOptions }: ChipProps<DateKey>) {
   const openSheet = useOpenSheet();
   const todayKey = useTodayKey();
@@ -162,10 +195,8 @@ function DateChip({ value, onChange, sheetOptions }: ChipProps<DateKey>) {
   };
 
   return (
-    <ActionButton
-      icon={<ActionButton.Icon Icon={CalendarIcon} colorClassName="text-main" />}
+    <TodoScheduleChips.DateLabel
       label={formatTodoPeriod(value, todayKey, dateFormatContext)}
-      isActive
       onPress={handlePress}
     />
   );
@@ -207,18 +238,9 @@ function TimeAndReminderChips({
 
   return (
     <>
-      <ActionButton
-        icon={
-          <ActionButton.Icon
-            Icon={ClockIcon}
-            colorClassName={cn(
-              displayedTime == null && 'text-gray-5',
-              displayedTime != null && 'text-main',
-            )}
-          />
-        }
+      <TodoScheduleChips.TimeLabel
         label={timeLabel}
-        isActive={displayedTime != null}
+        isSet={displayedTime != null}
         onPress={() => openPicker('time')}
       />
       {displayedTime != null && (

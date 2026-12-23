@@ -162,6 +162,12 @@
     "confirm": "{{count}}개 만들기",
     "keepAsOne": "하나로 넣기"
   },
+  "coach": {
+    "titleSchedule": {
+      "title": "글로 써도 날짜가 채워져요",
+      "description": "제목에 ‘내일 3시’, ‘매주 월요일’처럼 써 보세요.\n날짜·시간·반복을 알아서 채워드려요."
+    }
+  },
   "subTodo": {
     "addItem": "하위 할 일 추가",
     "placeholder": "하위 할 일을 입력해주세요",

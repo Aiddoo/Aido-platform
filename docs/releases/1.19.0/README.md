@@ -16,6 +16,7 @@
 | 08-app-composer             | 작성 창, 하위 할 일, 하나 더 만들기, 글로 쓴 날짜, 이어 쓰기                 |
 | 09-app-search-undo          | 검색 탭, 여러 줄 붙여넣기, 되돌리기, 화면 정리                               |
 | 10-whats-new                | 1.19.0 새 기능 소개·코치마크, 출시 문서                                      |
+| 11-cleanup                  | 안 쓰는 코드·테스트·문서 정리                                                |
 
 ## 결정
 
@@ -29,3 +30,9 @@
 
 - 서버의 Nginx 사이트 설정을 [정본](../../../scripts/ops/nginx/api.aido.kr.conf)으로 바꾼다. 검색 API가 나가기 전에 해야 검색어가 access log에 남지 않는다. 방법은 [서버 설정](../../../apps/api/docs/deployment.md#서버-설정과-관리)이다. error log는 형식을 바꿀 수 없어 요청이 거절되거나 upstream이 실패한 줄에는 query가 남는다.
 - `Todo_categoryId_idx`는 미리 `CONCURRENTLY`로 만들지 않아도 된다. 운영 읽기 전용 확인에서 색인을 만드는 동안의 쓰기 잠금이 문제 되지 않는 크기였다. migration 네 개가 한 트랜잭션이라 `lock_timeout`에 걸리면 모두 롤백되고 옛 API가 계속 응답하므로 배포를 다시 실행한다.
+- 새 기능 소개를 1.19.0으로 바꾼다. 서버를 먼저 배포한 뒤 운영 env `FEATURE_DISCOVERY_CAMPAIGN_ID`를 `feature-discovery-1.19.0`으로, `FEATURE_DISCOVERY_MIN_APP_VERSION`을 `1.19.0`으로 바꾼다. 바꾸기 전에는 1.19.0 앱이 지난 캠페인을 모르는 id로 보고 자동으로 열지 않는다(목록에서는 열린다). 절차는 [새 기능 출시](../../../apps/mobile/docs/whats-new-release.md#출시-체크리스트)다.
+
+## 출시 때 바꿀 값
+
+- `RELEASE_1_19_0.releasedOn`(`apps/mobile/src/features/app-config/whats-new/constants/releases.constants.ts`)은 임시 날짜 `2026-12-30`이다. 스토어 공개일로 바꾼다. 목록 줄의 "○월 ○일 업데이트"에 그대로 보인다.
+- 스토어 출시 노트(`apps/mobile/store-metadata/1.19.0/release.json`과 `listing/*/release_notes.txt`)는 이 묶음에 든 기능만 적었다. 빠진 층이 있으면 그 줄과 소개 마무리 문구(`v1_19_0.finish.description`)를 함께 고친다.

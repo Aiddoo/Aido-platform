@@ -166,7 +166,7 @@ TodoSearchList.Item = function Item({
                 <HStack className="flex-1" align="center" gap={6}>
                   <TodoRow.Priority priority={priority} isCompleted={todo.completed} />
                   <TodoRow.Label isCompleted={todo.completed} className="flex-1">
-                    <HighlightedTitle title={todo.title} term={term} />
+                    <TodoSearchList.Title title={todo.title} term={term} />
                   </TodoRow.Label>
                 </HStack>
               }
@@ -243,8 +243,8 @@ TodoSearchList.Empty = function Empty({ term }: { term: string }) {
   );
 };
 
-/** 찾은 글에 옅은 주황 바탕을 깐다. 주황 글자는 흰 면에서 대비가 모자란다 */
-function HighlightedTitle({ title, term }: { title: string; term: string }) {
+/** 찾은 글에 옅은 주황 바탕을 깐다. 주황 글자는 흰 면에서 대비가 모자란다. 값만 받아 새 기능 소개의 예시 장면도 같은 표시를 쓴다 */
+TodoSearchList.Title = function Title({ title, term }: { title: string; term: string }) {
   return splitTitleBySearchTerm(title, term).map(({ text, isMatch }, index) =>
     isMatch ? (
       // 같은 글이 되풀이될 수 있고 순서가 바뀌지 않아 자리를 key로 쓴다
@@ -255,4 +255,4 @@ function HighlightedTitle({ title, term }: { title: string; term: string }) {
       text
     ),
   );
-}
+};

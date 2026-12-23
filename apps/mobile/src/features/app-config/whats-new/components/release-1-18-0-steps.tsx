@@ -15,7 +15,6 @@ import {
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { noop } from 'es-toolkit';
-import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import {
   Directions,
@@ -23,7 +22,6 @@ import {
   useCompetingGestures,
   useFlingGesture,
 } from 'react-native-gesture-handler';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { RELEASE_1_18_0_STEPS } from '../constants/release-1-18-0.constants';
 import { RELEASE_1_18_0, RELEASES } from '../constants/releases.constants';
@@ -34,7 +32,6 @@ import { useWhatsNewParams } from '../hooks/use-whats-new-params';
 import { WhatsNewStep } from './whats-new-step';
 const SCREEN_EDGE_INSET = 24;
 const DEMO_FRAME_MS = 650;
-const SHOW_SELECTION = FadeIn.duration(220).reduceMotion(ReduceMotion.System);
 type Release1180Step = (typeof RELEASE_1_18_0_STEPS)[number];
 type Release1180StepContexts = Record<Release1180Step, Record<string, never>>;
 
@@ -180,19 +177,6 @@ function PriorityDemo({ summary = false }: { summary?: boolean }) {
   );
 }
 
-function DemoReveal({ visible, children }: { visible: boolean; children: ReactNode }) {
-  return (
-    <Animated.View
-      key={visible ? 'shown' : 'hidden'}
-      entering={visible ? SHOW_SELECTION : undefined}
-      aria-hidden={!visible}
-      style={{ opacity: visible ? 1 : 0 }}
-    >
-      {children}
-    </Animated.View>
-  );
-}
-
 function DemoTask({
   label,
   priority,
@@ -209,9 +193,9 @@ function DemoTask({
         isSelected={false}
         onSelectedChange={noop}
       />
-      <DemoReveal visible={selected}>
+      <WhatsNewStep.Reveal isVisible={selected}>
         <TodoRow.Priority priority={priority} />
-      </DemoReveal>
+      </WhatsNewStep.Reveal>
       <Text className="flex-1" numberOfLines={2} size="b3" weight="medium">
         {label}
       </Text>
@@ -243,11 +227,11 @@ function ReminderDemo() {
             </Box>
           ))}
         </VStack>
-        <DemoReveal visible={frame >= 2}>
+        <WhatsNewStep.Reveal isVisible={frame >= 2}>
           <Text size="b3" shade={6}>
             {t('v1_18_0.demo.preview')}
           </Text>
-        </DemoReveal>
+        </WhatsNewStep.Reveal>
       </VStack>
     </WhatsNewStep.Stage>
   );

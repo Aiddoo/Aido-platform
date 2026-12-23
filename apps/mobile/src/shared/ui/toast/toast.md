@@ -27,6 +27,8 @@ toast.success(t('profile.tagCopied'), { description: t('profile.tagCopiedDescrip
 | `isMoved`     | `boolean`                                         | `false`     | 이미 보이다가 옮겨 온 토스트. 등장 움직임 없음 |
 | `toastProps`  | HeroUI `Toast` props                              | -           | HeroUI가 넘기는 값                             |
 
+`AppToast.Surface`는 HeroUI `Toast` 없이 같은 겉모습만 그립니다(`toastProps`·`isMoved` 대신 `onHide`). 띄우지 않고 보여 주기만 하는 새 기능 소개 장면이 씁니다.
+
 성공은 아이콘 없이 글만 보입니다. 안 됐거나 사용자가 할 일이 남았을 때만 아이콘을 둡니다.
 
 ## 표시 시간

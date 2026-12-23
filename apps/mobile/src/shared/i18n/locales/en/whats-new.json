@@ -10,53 +10,6 @@
     "release": {
       "title": "Move your calendar events to Aido, the easy way",
       "description": "Pick calendars and a date range, and your events arrive as to-dos. Put them in one Aido category or split them by calendar"
-    },
-    "intro": {
-      "title": "Move your calendar events to Aido, the easy way",
-      "description": "We heard switching is hard when your plans live in your calendar, so we built this",
-      "card": "Bring iCloud, Google, and Outlook events in as to-dos"
-    },
-    "calendars": {
-      "title": "Pick only the calendars you want",
-      "description": "Holiday, birthday, and subscribed calendars start turned off"
-    },
-    "categories": {
-      "title": "One place is all you need",
-      "description": "Want to split them up? You can choose for each calendar too"
-    },
-    "importing": {
-      "title": "It keeps going if you leave",
-      "description": "Tap {{importLabel}} and Aido finishes the rest"
-    },
-    "plans": {
-      "title": "Importing is free",
-      "description": "Premium brings in events further ahead",
-      "period": "How far ahead you can import",
-      "free": "Free"
-    },
-    "finish": {
-      "title": "Ready to bring your events in?",
-      "description": "You can find this again in Me > What's new",
-      "card": "You can also open it from Me > Settings",
-      "later": "Not now",
-      "bubble": "Let me move your events over"
-    },
-    "demo": {
-      "account": "iCloud",
-      "calendars": {
-        "personal": "Personal",
-        "school": "School",
-        "holidays": "Holidays"
-      },
-      "categories": {
-        "daily": "Daily",
-        "study": "Study"
-      },
-      "todos": {
-        "lecture": "Morning lecture",
-        "groupMeeting": "Group project meeting",
-        "clubDinner": "Club dinner"
-      }
     }
   },
   "v1_16_0": {
@@ -112,6 +65,50 @@
       "first": "2:30 PM  ·  30 min before",
       "second": "2:55 PM  ·  5 min before",
       "preview": "Reminders move with the task."
+    }
+  },
+  "v1_19_0": {
+    "release": {
+      "title": "Type a date in the title, find any task with search",
+      "description": "Write “tomorrow at 3pm” in the title and the date and time fill in. Add subtasks as you write, search past tasks, and undo a delete."
+    },
+    "titleSchedule": {
+      "title": "Dates fill in as you type",
+      "description": "Write “tomorrow at 3pm” or “every Monday” in the title. The date, time and repeat fill in for you."
+    },
+    "subTodos": {
+      "title": "Add subtasks in one go",
+      "description": "When adding a task, tap More and choose Subtasks to write them together."
+    },
+    "search": {
+      "title": "Find tasks with search",
+      "description": "Search by title in the Search tab. Past and completed tasks show up too."
+    },
+    "finish": {
+      "title": "Ready to try it?",
+      "description": "Deleted a task by mistake? Undo it. Paste several lines to add several tasks at once.",
+      "action": "Add a task",
+      "card": "Try writing “tomorrow at 3pm” in the title.",
+      "later": "Maybe later"
+    },
+    "demo": {
+      "written": {
+        "subject": "Team meeting",
+        "date": "tomorrow",
+        "time": "at 3pm"
+      },
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "time": "3:00 PM",
+      "parent": "Trip prep",
+      "subFirst": "Book a place to stay",
+      "subSecond": "Exchange money",
+      "term": "meeting",
+      "upcoming": "Send team meeting notes",
+      "upcomingSummary": "Tomorrow · 3:00 PM · Work",
+      "past": "Prep for weekly meeting",
+      "pastSummary": "Dec 1 · Work",
+      "deleted": "Return a book"
     }
   }
 }

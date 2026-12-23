@@ -26,7 +26,7 @@
 | env                                 | 뜻                                                                                 |
 | ----------------------------------- | ---------------------------------------------------------------------------------- |
 | `FEATURE_DISCOVERY_ENABLED`         | 끄면 자동 열기, 새 기능 표시, 피드 카드가 모두 없다. 목록과 소개는 그대로 열린다   |
-| `FEATURE_DISCOVERY_CAMPAIGN_ID`     | 띄울 출시의 `campaignId`(예 `feature-discovery-1.17.0`)                            |
+| `FEATURE_DISCOVERY_CAMPAIGN_ID`     | 띄울 출시의 `campaignId`(예 `feature-discovery-1.19.0`)                            |
 | `FEATURE_DISCOVERY_MIN_APP_VERSION` | 그 소개를 번들한 첫 앱 버전. 낮은 앱은 열지 않는다                                 |
 | `FEATURE_DISCOVERY_AUTO_OPEN`       | 끄면 자동으로 열지 않고 목록에서만 연다                                            |
 | `FEATURE_DISCOVERY_LAUNCHED_AT`     | 켜면 필수. 1.15.0 이하 앱만 읽고(그 전 가입자에게만 자동), 1.15.1 앱은 읽지 않는다 |
@@ -43,7 +43,7 @@
 2. `constants/releases.constants.ts`에 `RELEASE_x_y_z`를 더하고 `RELEASES` 맨 앞에 넣는다. `version`과 `releasedOn`은 [패치 노트](https://aido.kr/ko/patch-notes)에서 그 기능이 나온 버전·날짜를 그대로 쓴다. `id`는 route·지표·stepper 키라 한 번 정하면 바꾸지 않고 버전을 읽어 내지도 않는다(지운 친구 초대 줄은 id `1.14.0`, 버전 `1.13.0`이었다). `cta`는 그 기능을 바로 쓸 화면이다. 자동으로 열 출시에만 `campaignId`(운영 `FEATURE_DISCOVERY_CAMPAIGN_ID` 값)를 둔다. 캠페인 id는 이 한 곳에만 있다. `releases.constants.test.ts`가 버전 순서, 최근 두 출시의 소개, 캠페인 출시의 소개를 확인한다.
 3. `components/release-x-y-z-steps.tsx`를 만들고 `app/(app)/whats-new/index.tsx`의 `match`에 잇는다. `TOUR_RELEASE_IDS`를 바꾸면 `exhaustive()`가 컴파일 에러로 알려 준다.
 4. `app/(app)/(tabs)/(me,memos,search,todos)/whats-new/releases.tsx`의 맨 위에 `<ReleaseRow />` 한 줄을 더한다.
-5. 장면은 화면 캡처 대신 실제 기능 부품으로 그린 예시다. `WhatsNewStep.Stage`에 기능 컴포넌트를 예시 값으로 올리고, 예시 글은 `whatsNew` 카탈로그(`v{x_y_z}.demo`)에 둔다. 마이크·네트워크·저장은 쓰지 않는다. 스스로 조회하거나 지표를 남기는 컴포넌트는 그대로 올리지 않고 값을 받는 표시 부품을 올린다(1.16.0: `SuggestionsList.Item`, `SuggestionStatus.Message`, 리포트 차트·머리말·코치 카드. 1.17.0: `CalendarSourceList.Item`, `CategoryMappingList.Item`, `TodoImportProgress.Stage`·`Meter`). 대본은 `useDemoScript`로 장면마다 한 번 돌고, 움직임 줄이기면 마지막 장면부터 보인다. 예시 장면은 읽기 도구에서 숨기고 제목·설명이 읽힌다. 계속 도는 움직임은 지금 보이는 단계에만 두고 한 장면에 눈에 띄는 움직임은 하나다. 다른 기능의 `utils/`(표시 함수)는 가져오지 않는다. 장면에 필요한 그림이 조회와 붙어 있으면 그 기능이 값을 받는 공개 부품을 내놓고 진짜 화면과 장면이 함께 쓴다(1.16.0: `ThisWeekRecordChart`, `SuggestionStatus.NextAnalysis`, 요금제 값은 `EntitlementPolicy.getPlanFeatureComparison`). 장면 파일(`components/{기능}-demo.tsx`)은 그 소개만 써서 `scripts/feature-graph.cjs`의 `ALLOWED_LOCAL_ONLY_FILES`에 이름을 더하고, 소개를 지울 때 함께 지운다.
+5. 장면은 화면 캡처 대신 실제 기능 부품으로 그린 예시다. `WhatsNewStep.Stage`에 기능 컴포넌트를 예시 값으로 올리고, 예시 글은 `whatsNew` 카탈로그(`v{x_y_z}.demo`)에 둔다. 마이크·네트워크·저장은 쓰지 않는다. 스스로 조회하거나 지표를 남기는 컴포넌트는 그대로 올리지 않고 값을 받는 표시 부품을 올린다(1.16.0: `SuggestionsList.Item`, `SuggestionStatus.Message`, 리포트 차트·머리말·코치 카드. 1.19.0: `TodoScheduleChips.DateLabel`·`TimeLabel`, `TodoRow`, `TodoSearchList.Title`, `AppToast.Surface`). 대본은 `useDemoScript`로 장면마다 한 번 돌고, 움직임 줄이기면 마지막 장면부터 보인다. 늦게 나타나는 조각은 `WhatsNewStep.Reveal`로 감싸 자리를 먼저 잡아 두고, 글을 써 넣는 장면은 아직 안 쓴 글자를 투명하게 그려 줄 수가 바뀌지 않게 한다. 예시 장면은 읽기 도구에서 숨기고 제목·설명이 읽힌다. 계속 도는 움직임은 지금 보이는 단계에만 두고 한 장면에 눈에 띄는 움직임은 하나다. 다른 기능의 `utils/`(표시 함수)는 가져오지 않는다. 장면에 필요한 그림이 조회와 붙어 있으면 그 기능이 값을 받는 공개 부품을 내놓고 진짜 화면과 장면이 함께 쓴다(1.16.0: `ThisWeekRecordChart`, `SuggestionStatus.NextAnalysis`, 요금제 값은 `EntitlementPolicy.getPlanFeatureComparison`). 장면 파일(`components/{기능}-demo.tsx`)은 그 소개만 써서 `scripts/feature-graph.cjs`의 `ALLOWED_LOCAL_ONLY_FILES`에 이름을 더하고, 소개를 지울 때 함께 지운다. 그 소개만 쓰던 다른 기능의 공개 부품도 함께 거둔다(knip이 알려 준다).
 6. `locales/{ko,en}/whats-new.json`에 문구를 넣는다. 제목 1줄(약 14자), 설명 1~2줄(약 40자)이다.
 7. `constants/whats-new.events.ts`와 측정 문서를 확인한다. CTA 뒤 실제 사용은 `trackAttributedFeatureSuccess`로 잇는다.
 8. 운영 설정 `FEATURE_DISCOVERY_CAMPAIGN_ID`, `MIN_APP_VERSION`, `LAUNCHED_AT`, `AUTO_OPEN`을 바꾼다. 서버를 먼저 배포한다. `LAUNCHED_AT`은 켜면 필수라 계속 채우지만 1.15.0 이하 앱만 읽는다. 이 앱은 읽지 않아 앱 모델(`WhatsNewCampaignConfig`)에 두지 않는다. 시작 체크리스트는 캠페인과 상관없이 가입 7일 동안 보인다.
@@ -51,19 +51,19 @@
 
 ## 동작 규칙
 
-| 규칙                      | 구현                                                                                                                                                                                                           |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 계정·캠페인별 한 번       | `aido_feature_discovery_seen_v1:{userId}:{campaignId}`. 동기 claim                                                                                                                                             |
-| 가입 시점과 상관없이 자동 | `WhatsNewPolicy.shouldAutoOpen(release, …)`: 서버 `enabled`·`autoOpen`, 이 출시의 캠페인, 지원 버전, 안 봄. 새 계정도 한 번 본다. 1.15.0 이하 앱은 `launchedAt` 전 가입자에게만 연다                           |
-| 다른 안내와 겹치지 않음   | `useStableFeedForeground`(피드가 앞에 자리 잡은 뒤). 날씨 위치는 자동으로 묻지 않는다                                                                                                                          |
-| 알림 화면 다음에 연다     | 피드가 `usePushOnboardingGuardState() === 'closed'`를 `isOnboardingSettled`로 넘긴다. 아래 순서를 따른다                                                                                                       |
-| 말풍선은 그 다음          | `useWhatsNewAutoOpen`의 `shouldShowCoachmarks`(`utils/whats-new-coachmarks.view-model.ts`)를 피드가 친구 줄·달력·AI 제안 입구 안내에 넘긴다. 설정을 받는 중이거나 자동으로 열 차례면 기다린다                  |
-| 기능으로 떠나기           | `leaveTo`(`dismissToTab`)로 연다. 함께 쓰는 화면은 아래 보던 탭, 한 탭에만 있는 화면은 그 탭이다. 말로 할 일 만들기는 `/feed?action=add-voice-todo`로 오늘의 내 피드 위에 시트를 열어 만든 할 일이 뒤에 보인다 |
-| 다시 열기                 | 피드 카드 14일(`aido_feature_discovery_reentry_v1:{userId}:{campaignId}`), 마이 메뉴 상시                                                                                                                      |
-| 새 기능 표시·메뉴 점      | `useUnseenCampaignReleaseId`(`useWhatsNewCampaign`의 조회를 공유): 서버 캠페인이 가리키는 출시를 아직 보지 않았을 때만 그 줄에 "새 기능", 마이 메뉴에 점. 지난 출시에는 붙이지 않는다                          |
-| 캠페인 없는 소개          | 목록에서만 연다. 본 기록·`feature_hub_*`·`feature_card_cta`·기능 귀속을 남기지 않고 `whats_new_*`만 남긴다                                                                                                     |
-| 버전 표시                 | 목록 줄은 `v1.15.0 · 11월 10일 업데이트`, Steps 머리는 `v1.15.0`. 읽기 라벨은 "버전 1.15.0"이다                                                                                                                |
-| 오프라인, 서버 실패       | 목록과 Steps는 번들이라 그대로 열린다. 설정을 못 받으면 자동으로 열지 않는다                                                                                                                                   |
+| 규칙                      | 구현                                                                                                                                                                                                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 계정·캠페인별 한 번       | `aido_feature_discovery_seen_v1:{userId}:{campaignId}`. 동기 claim                                                                                                                                                                                                      |
+| 가입 시점과 상관없이 자동 | `WhatsNewPolicy.shouldAutoOpen(release, …)`: 서버 `enabled`·`autoOpen`, 이 출시의 캠페인, 지원 버전, 안 봄. 새 계정도 한 번 본다. 1.15.0 이하 앱은 `launchedAt` 전 가입자에게만 연다                                                                                    |
+| 다른 안내와 겹치지 않음   | `useStableFeedForeground`(피드가 앞에 자리 잡은 뒤). 날씨 위치는 자동으로 묻지 않는다                                                                                                                                                                                   |
+| 알림 화면 다음에 연다     | 피드가 `usePushOnboardingGuardState() === 'closed'`를 `isOnboardingSettled`로 넘긴다. 아래 순서를 따른다                                                                                                                                                                |
+| 말풍선은 그 다음          | `useWhatsNewAutoOpen`의 `shouldShowCoachmarks`(`utils/whats-new-coachmarks.view-model.ts`)를 피드가 친구 줄·달력·AI 제안 입구 안내에 넘긴다. 설정을 받는 중이거나 자동으로 열 차례면 기다린다. 작성 창의 날짜 읽기 안내(`useIsTitleScheduleHintShown`)도 같은 값을 본다 |
+| 기능으로 떠나기           | `leaveTo`(`dismissToTab`)로 연다. 함께 쓰는 화면은 아래 보던 탭, 한 탭에만 있는 화면은 그 탭이다. 말로 할 일 만들기는 `/feed?action=add-voice-todo`로 오늘의 내 피드 위에 시트를 열어 만든 할 일이 뒤에 보인다                                                          |
+| 다시 열기                 | 피드 카드 14일(`aido_feature_discovery_reentry_v1:{userId}:{campaignId}`), 마이 메뉴 상시                                                                                                                                                                               |
+| 새 기능 표시·메뉴 점      | `useUnseenCampaignReleaseId`(`useWhatsNewCampaign`의 조회를 공유): 서버 캠페인이 가리키는 출시를 아직 보지 않았을 때만 그 줄에 "새 기능", 마이 메뉴에 점. 지난 출시에는 붙이지 않는다                                                                                   |
+| 캠페인 없는 소개          | 목록에서만 연다. 본 기록·`feature_hub_*`·`feature_card_cta`·기능 귀속을 남기지 않고 `whats_new_*`만 남긴다                                                                                                                                                              |
+| 버전 표시                 | 목록 줄은 `v1.15.0 · 11월 10일 업데이트`, Steps 머리는 `v1.15.0`. 읽기 라벨은 "버전 1.15.0"이다                                                                                                                                                                         |
+| 오프라인, 서버 실패       | 목록과 Steps는 번들이라 그대로 열린다. 설정을 못 받으면 자동으로 열지 않는다                                                                                                                                                                                            |
 
 ## 첫 피드의 자동 화면 순서
 

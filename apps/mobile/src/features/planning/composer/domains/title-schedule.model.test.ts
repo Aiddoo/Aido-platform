@@ -1,6 +1,8 @@
 import type { DayOfWeek, SupportedLocale } from '@aido/api/vocabulary';
 import type { TodoRepeat } from '@src/features/planning/todo/domains/todo-repeat.model';
 import type { TodoSchedule } from '@src/features/planning/todo/domains/todo-schedule.model';
+import enWhatsNew from '@src/shared/i18n/locales/en/whats-new.json';
+import koWhatsNew from '@src/shared/i18n/locales/ko/whats-new.json';
 import { createDateKey } from '@src/testing/date-key';
 
 import {
@@ -560,6 +562,24 @@ describe('findTitleSchedule', () => {
     // Then
     expect(reading).toEqual(read('내일 회의', null, '15:00'));
   });
+
+  it.each<[SupportedLocale, typeof koWhatsNew.v1_19_0.demo.written]>([
+    ['ko', koWhatsNew.v1_19_0.demo.written],
+    ['en', enWhatsNew.v1_19_0.demo.written],
+  ])(
+    '새 기능 소개(1.19.0)가 보여 주는 예시 문장(%s)을 화면에 나온 그대로 읽는다',
+    (language, written) => {
+      // When
+      const reading = findReading(`${written.subject} ${written.date} ${written.time}`, {
+        today: '2026-10-28',
+        now: '10:00',
+        language,
+      });
+
+      // Then
+      expect(reading).toEqual(read(written.subject, '2026-10-29', '15:00'));
+    },
+  );
 });
 
 describe('findWrittenScheduleTexts', () => {

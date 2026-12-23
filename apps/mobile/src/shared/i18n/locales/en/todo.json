@@ -171,6 +171,12 @@
     "confirm_other": "Add {{count}}",
     "keepAsOne": "Keep as one"
   },
+  "coach": {
+    "titleSchedule": {
+      "title": "Write the date in the title",
+      "description": "Try “tomorrow at 3pm” or “every Monday”. The date, time and repeat fill in for you."
+    }
+  },
   "subTodo": {
     "addItem": "Add subtask",
     "placeholder": "Enter a subtask",
