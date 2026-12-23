@@ -22,6 +22,7 @@ export function HeroUIProvider({
             config?.toast === false || config?.toast === 'disabled'
               ? config.toast
               : {
+                  ...placement,
                   ...toastConfig,
                   insets: { ...placement.insets, ...toastConfig?.insets },
                   defaultProps: { ...placement.defaultProps, ...toastConfig?.defaultProps },

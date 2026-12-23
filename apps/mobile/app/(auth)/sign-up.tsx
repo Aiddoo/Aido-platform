@@ -1,4 +1,4 @@
-import ConfirmationNumber from '@expo/material-symbols/confirmation_number.xml';
+import TicketIcon from '@assets/toolbar-icons/ticket.png';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toRegisterRequest } from '@src/features/identity/auth/apis/auth.mapper';
 import { EmailVerificationCodeStep } from '@src/features/identity/auth/components/email-verification-code-step';
@@ -64,7 +64,7 @@ type PasswordStepName = 'password' | 'passwordConfirm';
 type SignUpForm = UseFormReturn<SignUpFormValues>;
 
 /** iOS는 글자 버튼, Android 툴바는 글자를 그리지 않아 아이콘을 쓴다 */
-const INVITE_CODE_ICON = process.env.EXPO_OS === 'ios' ? undefined : ConfirmationNumber;
+const INVITE_CODE_ICON = process.env.EXPO_OS === 'ios' ? undefined : TicketIcon;
 
 const SIGN_UP_STEP_TITLE_KEYS = {
   name: 'auth:signUp.title',

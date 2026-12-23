@@ -26,7 +26,7 @@
     "update:preview": "eas update --branch preview --environment preview",
     "update:production": "eas update --branch production --environment production",
     "test:cov": "jest --coverage",
-    "generate:tab-icons": "node scripts/generate-tab-icons.mjs",
+    "generate:native-icons": "node scripts/generate-native-icons.mjs",
     "store:check": "node scripts/store-listing.mjs check",
     "store:export": "node scripts/store-listing.mjs export",
     "store:art": "node store-metadata/art/render.mjs",
@@ -36,7 +36,6 @@
   "dependencies": {
     "@aido/api": "workspace:*",
     "@babel/runtime": "7.29.20",
-    "@expo/material-symbols": "catalog:expo59",
     "@expo/metro-runtime": "catalog:expo59",
     "@expo/ui": "catalog:expo59",
     "@hookform/resolvers": "7.0.25",

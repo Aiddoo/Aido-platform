@@ -1,6 +1,6 @@
-import Check from '@expo/material-symbols/check.xml';
-import Delete from '@expo/material-symbols/delete.xml';
-import NoteAdd from '@expo/material-symbols/note_add.xml';
+import CheckIcon from '@assets/toolbar-icons/check.png';
+import NoteAddIcon from '@assets/toolbar-icons/note-add.png';
+import TrashIcon from '@assets/toolbar-icons/trash.png';
 import {
   useIdGenerator,
   useVoiceNoteDraftRepository,
@@ -23,9 +23,9 @@ import { useVoiceNoteDraftId } from '../hooks/use-voice-note-params';
 import { useApplyActionPlanMutationOptions } from '../queries/voice.mutations';
 
 const VOICE_NOTE_TOOLBAR_ICON = {
-  saveMemo: process.env.EXPO_OS === 'ios' ? 'note.text.badge.plus' : NoteAdd,
-  memoSaved: process.env.EXPO_OS === 'ios' ? 'checkmark' : Check,
-  delete: process.env.EXPO_OS === 'ios' ? 'trash' : Delete,
+  saveMemo: process.env.EXPO_OS === 'ios' ? 'note.text.badge.plus' : NoteAddIcon,
+  memoSaved: process.env.EXPO_OS === 'ios' ? 'checkmark' : CheckIcon,
+  delete: process.env.EXPO_OS === 'ios' ? 'trash' : TrashIcon,
 } as const;
 
 /** 메모만 저장할 때 넘기는 값. 메모는 카테고리를 쓰지 않아 저장 요청에 실리지 않는다 */

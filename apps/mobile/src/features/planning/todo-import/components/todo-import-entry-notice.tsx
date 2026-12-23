@@ -98,7 +98,7 @@ export function TodoImportEntryNotice(props: TodoImportEntryNoticeProps) {
         <CalendarImportDuoIcon
           width={fontScaledSize(ICON_SIZE)}
           height={fontScaledSize(ICON_SIZE)}
-          colorClassName="text-main"
+          colorClassName="text-gray-9"
         />
       }
       title={t('entry.feedTitle')}

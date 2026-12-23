@@ -223,7 +223,7 @@ WhatsNewStep.FeatureCard = function FeatureCard({
             <Icon
               width={fontScaledSize(FEATURE_ICON_SIZE)}
               height={fontScaledSize(FEATURE_ICON_SIZE)}
-              colorClassName="text-main"
+              colorClassName="text-gray-9"
             />
           }
         />

@@ -34,7 +34,7 @@ import type {
   TodoScheduleChange,
 } from '../schemas/todo-request.schema';
 import type { TodoSeriesEditOptions } from '../schemas/todo-series-request.schema';
-import { toTodoEditedFields } from '../utils/todo-analytics';
+import { toTodoCreatedMetrics, toTodoEditedFields } from '../utils/todo-analytics';
 import {
   appendTodoToList,
   beginTodoWrite,
@@ -462,15 +462,7 @@ export function useCreateTodoMutationOptions() {
       );
       emitTodoCreated();
       toast.success(t('todo:toast.todoAdded'));
-      trackEvent('todo_created', {
-        ...toTodoPreferenceMetrics(values),
-        source: 'manual',
-        creation_entry: 'manual',
-        is_recurring: false,
-        has_scheduled_time: TodoSchedulePolicy.findScheduledTime(values) != null,
-        is_all_day: values.isAllDay,
-        visibility: values.visibility,
-      });
+      trackEvent('todo_created', toTodoCreatedMetrics(values));
       const accountId = getCachedMe(queryClient)?.id;
       if (accountId != null) {
         trackAttributedFeatureSuccess({ accountId, feature: 'todo_creation' });

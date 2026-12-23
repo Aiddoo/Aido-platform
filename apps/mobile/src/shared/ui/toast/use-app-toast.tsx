@@ -1,15 +1,15 @@
 import { getUserFacingMessage } from '@src/shared/errors';
+import { useIsScreenReaderEnabled } from '@src/shared/hooks/use-is-screen-reader-enabled';
 import { t } from '@src/shared/i18n';
 import { type ReactNode, use } from 'react';
 
 import { AppToast, type AppToastAction, type AppToastVariant } from './app-toast';
+import { getToastDurationMs } from './get-toast-duration';
 import { ToastLayersContext } from './toast-layer';
-import { TOAST_DURATION_MS } from './toast-layers';
 
 interface ToastOptions {
   description?: string;
   variant?: AppToastVariant;
-  duration?: number | 'persistent';
   action?: AppToastAction;
   icon?: ReactNode;
 }
@@ -41,6 +41,7 @@ export function useAppToast(): AppToastActions {
   // 컴파일러는 `use`만 부르는 함수를 훅으로 보지 않아 건너뛴다. 돌려주는 객체를 고정하려고 켠다
   'use memo';
   const layers = use(ToastLayersContext);
+  const isScreenReaderEnabled = useIsScreenReaderEnabled();
   if (layers == null) {
     throw new Error('useAppToast는 ToastLayersProvider 안에서 쓴다');
   }
@@ -58,7 +59,11 @@ export function useAppToast(): AppToastActions {
           toastProps={toastProps}
         />
       ),
-      options?.duration ?? TOAST_DURATION_MS,
+      getToastDurationMs({
+        hasDescription: options?.description != null && options.description.length > 0,
+        hasAction: options?.action != null,
+        isScreenReaderEnabled,
+      }),
     );
   };
 

@@ -1,4 +1,6 @@
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M12 12.5C14.4853 12.5 16.5 10.4853 16.5 8C16.5 5.51472 14.4853 3.5 12 3.5C9.51472 3.5 7.5 5.51472 7.5 8C7.5 10.4853 9.51472 12.5 12 12.5Z" fill="currentColor"/>
-<path d="M3 20.0385C3 16.9797 5.47965 14.5 8.53846 14.5H15.4615C18.5203 14.5 21 16.9797 21 20.0385C21 20.2934 20.7934 20.5 20.5385 20.5H3.46154C3.20664 20.5 3 20.2934 3 20.0385Z" fill="currentColor"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 11.7a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM3.5 17.6c.5-2.2 2.7-3.6 5.5-3.6s5 1.4 5.5 3.6c.2.8-.4 1.4-1.2 1.4H4.7c-.8 0-1.4-.6-1.2-1.4Z" fill="currentColor"/>
+    <path d="M15.6 5.5a3 3 0 0 1 0 5.8M17 14.3c1.9.5 3.2 1.7 3.6 3.5"/>
+  </g>
 </svg>

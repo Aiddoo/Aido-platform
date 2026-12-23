@@ -1,12 +1,16 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useTranslation } from '@src/shared/i18n';
 import { PressableFeedback, Toast } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
 import { FadeIn } from 'react-native-reanimated';
 
 import { Box } from '../box/box';
+import { HStack } from '../h-stack/h-stack';
 import type { StyledIcon } from '../icon/create-styled-icon';
-import { ToastErrorIcon, ToastSuccessIcon, ToastWarningIcon } from '../icon/icons';
+import { ToastErrorIcon, ToastWarningIcon } from '../icon/icons';
 import { Text } from '../text/text';
+import { getTouchTargetInset } from '../touch-target/touch-target';
+import { VStack } from '../v-stack/v-stack';
 
 export type AppToastVariant = 'default' | 'success' | 'warning' | 'danger';
 
@@ -28,21 +32,25 @@ interface AppToastProps {
   toastProps: Omit<ToastRootProps, 'children' | 'className'>;
 }
 
-const ICON_SIZE = 20;
+const ICON_SIZE = 18;
 
-/** 행동 버튼 높이가 44pt에 못 미치므로 모양은 두고 눌리는 범위만 위아래로 넓힌다 */
-const ACTION_HIT_SLOP = { top: 8, bottom: 8 };
+const ACTION_MIN_HEIGHT = 32;
+const ACTION_HIT_SLOP = getTouchTargetInset(ACTION_MIN_HEIGHT);
+
+/** 스크린리더에서는 밀어서 닫을 수 없어 글에 닫기 동작을 둔다 */
+const DISMISS_ACTION = 'dismiss';
 
 const MOVED_TOAST_ANIMATION = {
   entering: { top: FadeIn.duration(0), bottom: FadeIn.duration(0) },
 } satisfies ToastRootProps['animation'];
 
+/** 끝난 일은 글만 보이고, 안 됐거나 할 일이 남았을 때만 아이콘을 둔다 */
 const VARIANT_ICONS = {
   default: null,
-  success: ToastSuccessIcon,
-  warning: ToastWarningIcon,
-  danger: ToastErrorIcon,
-} as const satisfies Record<AppToastVariant, StyledIcon | null>;
+  success: null,
+  warning: { Icon: ToastWarningIcon, colorClassName: 'text-warning' },
+  danger: { Icon: ToastErrorIcon, colorClassName: 'text-error' },
+} as const satisfies Record<AppToastVariant, { Icon: StyledIcon; colorClassName: string } | null>;
 
 export function AppToast({
   label,
@@ -53,40 +61,53 @@ export function AppToast({
   isMoved = false,
   toastProps,
 }: AppToastProps) {
+  const { t } = useTranslation('common');
   const fontScaledSize = useFontScaledSize();
-  const VariantIcon = VARIANT_ICONS[variant];
+  const variantIcon = VARIANT_ICONS[variant];
   const iconSize = fontScaledSize(ICON_SIZE);
   const resolvedIcon =
-    icon ?? (VariantIcon == null ? null : <VariantIcon width={iconSize} height={iconSize} />);
+    icon ??
+    (variantIcon == null ? null : (
+      <variantIcon.Icon
+        width={iconSize}
+        height={iconSize}
+        colorClassName={variantIcon.colorClassName}
+      />
+    ));
 
   return (
     <Toast
       {...toastProps}
       {...(isMoved && { animation: MOVED_TOAST_ANIMATION })}
-      className="bg-transparent p-0"
+      className="max-w-full self-center overflow-visible bg-transparent p-0 shadow-none"
     >
-      <Box className="flex-row items-center gap-3 rounded-4xl bg-gray-8/80 px-4 py-4 dark:bg-gray-3/80">
-        {resolvedIcon && <Box className="shrink-0">{resolvedIcon}</Box>}
+      {/* 버튼은 글과 한 줄에 들어가지 않으면 아래로 내려간다. heroui의 shadow-overlay는 흰 면 위에서 보이지 않아 그림자를 따로 준다 */}
+      <Box className="min-h-11 flex-row flex-wrap items-center gap-x-3 rounded-3xl border border-gray-3 bg-white px-4.5 py-1.5 shadow-[0px_6px_24px_rgba(0,0,0,0.12)] dark:border-gray-2 dark:bg-gray-1 dark:shadow-[0px_6px_24px_rgba(0,0,0,0.5)]">
+        <HStack
+          gap={8}
+          align="center"
+          accessible
+          accessibilityActions={[{ name: DISMISS_ACTION, label: t('actions.close') }]}
+          onAccessibilityAction={({ nativeEvent }) => {
+            if (nativeEvent.actionName === DISMISS_ACTION) {
+              toastProps.hide();
+            }
+          }}
+          className="shrink py-1"
+        >
+          {resolvedIcon != null && <Box className="shrink-0">{resolvedIcon}</Box>}
 
-        <Box className="flex-1">
-          <Text
-            size="b2"
-            weight="medium"
-            lineBreakStrategyIOS="hangul-word"
-            className="text-white dark:text-gray-9"
-          >
-            {label}
-          </Text>
-          {description != null && description.length > 0 && (
-            <Text
-              size="b3"
-              lineBreakStrategyIOS="hangul-word"
-              className="text-gray-3 dark:text-gray-7"
-            >
-              {description}
+          <VStack gap={1} className="shrink">
+            <Text size="b3" weight="medium" lineBreakStrategyIOS="hangul-word" shade={9}>
+              {label}
             </Text>
-          )}
-        </Box>
+            {description != null && description.length > 0 && (
+              <Text size="b4" lineBreakStrategyIOS="hangul-word" shade={7}>
+                {description}
+              </Text>
+            )}
+          </VStack>
+        </HStack>
 
         {action && (
           <PressableFeedback
@@ -96,9 +117,9 @@ export function AppToast({
               action.onPress?.();
               toastProps.hide();
             }}
-            className="shrink-0 rounded-4xl bg-gray-6 px-3 py-1.5 dark:bg-gray-4"
+            className="-mr-3 ml-auto min-h-8 justify-center rounded-full bg-gray-3 px-3 dark:bg-gray-2"
           >
-            <Text size="b4" weight="medium" className="text-white dark:text-gray-9">
+            <Text size="b4" weight="semibold" shade={9}>
               {action.label}
             </Text>
           </PressableFeedback>

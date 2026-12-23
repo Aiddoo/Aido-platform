@@ -1,15 +1,9 @@
-import { SECOND_MS } from '@src/shared/constants/time-units';
 import { type Instant, toEpochMs } from '@src/shared/date/instant';
-
-type ToastDuration = number | 'persistent';
-
-/** heroui-native 토스트의 기본 표시 시간과 같다 */
-export const TOAST_DURATION_MS = 4 * SECOND_MS;
 
 export interface ToastLayerEntry<TRender> {
   id: string;
   render: TRender;
-  duration: ToastDuration;
+  duration: number;
   /** 다른 면에서 이미 보이던 토스트. 등장 움직임 없이 그린다 */
   isMoved: boolean;
   /** 면이 토스트를 화면에 올리면 부른다. 오르기 전에 옮겨지면 옮긴 면에서 처음 뜨는 것처럼 움직인다 */
@@ -26,13 +20,13 @@ export interface ToastLayer<TRender> {
 interface ShownToast<TRender> {
   layer: ToastLayer<TRender>;
   render: TRender;
-  expiresAtMs: number | null;
+  expiresAtMs: number;
   isPresented: boolean;
 }
 
 export interface ToastLayers<TRender> {
   /** 닫히는 중이 아닌 가장 위 면에 띄운다 */
-  show: (render: TRender, duration: ToastDuration) => void;
+  show: (render: TRender, duration: number) => void;
   /** 앱 루트 면은 isBase로 맨 아래에 둔다. 시트 route가 앱과 함께 마운트되면 루트보다 먼저 쌓이기 때문이다 */
   add: (layer: ToastLayer<TRender>, options?: { isBase?: boolean }) => () => void;
   /** 닫히기 시작할 때 토스트를 아래 면으로 옮긴다. 걷힐 때까지 기다리면 아래 면에 다시 떠 두 번 뜬 것처럼 보인다 */
@@ -50,18 +44,13 @@ export function createToastLayers<TRender>({ now }: { now: () => Instant }): Toa
     return layers.findLast((layer) => !closingLayers.has(layer));
   }
 
-  function showOn(
-    layer: ToastLayer<TRender>,
-    render: TRender,
-    duration: ToastDuration,
-    isMoved: boolean,
-  ) {
+  function showOn(layer: ToastLayer<TRender>, render: TRender, duration: number, isMoved: boolean) {
     sequence += 1;
     const id = `app-toast-${sequence}`;
     shown.set(id, {
       layer,
       render,
-      expiresAtMs: duration === 'persistent' ? null : toEpochMs(now()) + duration,
+      expiresAtMs: toEpochMs(now()) + duration,
       isPresented: isMoved,
     });
     layer.show({
@@ -84,9 +73,8 @@ export function createToastLayers<TRender>({ now }: { now: () => Instant }): Toa
     const leaving = [...shown].filter(([, toast]) => toast.layer === layer);
     for (const [id, toast] of leaving) {
       shown.delete(id);
-      const remaining =
-        toast.expiresAtMs == null ? 'persistent' : toast.expiresAtMs - toEpochMs(now());
-      if (target != null && (remaining === 'persistent' || remaining > 0)) {
+      const remaining = toast.expiresAtMs - toEpochMs(now());
+      if (target != null && remaining > 0) {
         showOn(target, toast.render, remaining, toast.isPresented);
       }
     }

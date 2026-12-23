@@ -7,11 +7,11 @@ import {
   CalendarIcon,
   ClockIcon,
   EditIcon,
-  ListFilledIcon,
-  MoveRightIcon,
+  CategoryIcon,
+  TomorrowIcon,
   RepeatIcon,
   type SheetRouteExit,
-  SunIcon,
+  TodayIcon,
   TrashIcon,
   useConfirmDialog,
   VStack,
@@ -199,7 +199,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
 
         <TodoActionRow
           icon={
-            <ListFilledIcon
+            <CategoryIcon
               width={actionIconSize}
               height={actionIconSize}
               colorClassName="text-main"
@@ -219,13 +219,17 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         <TodoActionRow
           icon={
             isTodoToday ? (
-              <MoveRightIcon
+              <TomorrowIcon
                 width={actionIconSize}
                 height={actionIconSize}
                 colorClassName="text-main"
               />
             ) : (
-              <SunIcon width={actionIconSize} height={actionIconSize} colorClassName="text-main" />
+              <TodayIcon
+                width={actionIconSize}
+                height={actionIconSize}
+                colorClassName="text-main"
+              />
             )
           }
           label={isTodoToday ? t('actions.doTomorrow') : t('actions.doToday')}

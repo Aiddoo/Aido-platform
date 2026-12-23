@@ -213,7 +213,7 @@ SettingsListGroupToggle.Loading = function Loading({
   );
 };
 
-/** 메뉴 아이콘 칸. 옅은 브랜드 바탕 위에 듀오톤 아이콘을 브랜드 색으로 그려 목록마다 같은 크기·색으로 보인다 */
+/** 메뉴 아이콘 칸. 옅은 브랜드 바탕 위에 듀오톤 아이콘을 그린다. 선은 글자색이라야 다크의 진한 주황 면 위에서 안쪽 그림이 읽힌다 */
 const ITEM_ICON_TILE_SIZE = 30;
 const ITEM_ICON_SIZE = 18;
 
@@ -230,7 +230,7 @@ SettingsListGroup.Icon = function Icon({ Icon: Glyph }: { Icon: StyledIcon }) {
       className="items-center justify-center rounded-[9px] bg-main/10"
       style={{ width: tileSize, height: tileSize }}
     >
-      <Glyph width={iconSize} height={iconSize} colorClassName="text-main" />
+      <Glyph width={iconSize} height={iconSize} colorClassName="text-gray-9" />
     </Box>
   );
 };

@@ -1,3 +1,3 @@
-import ArrowBack from '@expo/material-symbols/arrow_back.xml';
+import BackIcon from '@assets/toolbar-icons/back.png';
 
-export const STACK_BACK_ICON = process.env.EXPO_OS === 'ios' ? 'chevron.backward' : ArrowBack;
+export const STACK_BACK_ICON = process.env.EXPO_OS === 'ios' ? 'chevron.backward' : BackIcon;

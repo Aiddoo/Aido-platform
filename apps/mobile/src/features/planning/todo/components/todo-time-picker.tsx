@@ -22,7 +22,7 @@ import {
   QueryErrorFallback,
   SheetHeaderLayout,
   ArrowRightIcon,
-  BellDuoIcon,
+  BellIcon,
   HStack,
   CloseIcon,
   EditIcon,
@@ -202,7 +202,7 @@ export function TodoTimePicker({
               className="rounded-xl bg-gray-1 px-4 py-3 dark:bg-gray-2"
             >
               <HStack gap={10} align="center">
-                <BellDuoIcon width={18} height={18} colorClassName="text-gray-6" />
+                <BellIcon width={18} height={18} colorClassName="text-gray-6" />
                 <HStack className="flex-1 flex-wrap justify-between" gap={6} align="center">
                   <Text size="b2" weight="medium">
                     {t('reminders.title')}

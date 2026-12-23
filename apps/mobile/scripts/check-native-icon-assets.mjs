@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { PROFILE_ICON_KEYS } from '@aido/api/vocabulary';
 import sharp from 'sharp';
 
-import { TAB_ICON_IMAGES } from './tab-icon-images.mjs';
+import { NATIVE_ICON_IMAGES } from './native-icon-images.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const config = JSON.parse(
@@ -48,12 +48,12 @@ for (const key of ['russian_blue', 'cream_cat', 'tuxedo_cat']) {
   assert.equal(metadata.space, 'srgb');
 }
 
-for (const { outputPath, size } of TAB_ICON_IMAGES) {
+for (const { outputPath, size } of NATIVE_ICON_IMAGES) {
   const metadata = await sharp(resolve(root, outputPath)).metadata();
   assert.equal(metadata.width, size, `${outputPath} 너비가 ${size}px이어야 합니다.`);
   assert.equal(metadata.height, size, `${outputPath} 높이가 ${size}px이어야 합니다.`);
-  assert.equal(metadata.hasAlpha, true, `${outputPath} 탭 아이콘은 투명 배경이어야 합니다.`);
+  assert.equal(metadata.hasAlpha, true, `${outputPath} 아이콘은 투명 배경이어야 합니다.`);
 }
 console.log(
-  `앱 아이콘 ${PROFILE_ICON_KEYS.length}종과 탭 이미지 ${TAB_ICON_IMAGES.length}개의 네이티브 에셋 검증을 통과했습니다.`,
+  `앱 아이콘 ${PROFILE_ICON_KEYS.length}종과 탭·헤더 이미지 ${NATIVE_ICON_IMAGES.length}개의 네이티브 에셋 검증을 통과했습니다.`,
 );

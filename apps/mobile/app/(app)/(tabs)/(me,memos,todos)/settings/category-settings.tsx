@@ -1,4 +1,4 @@
-import Add from '@expo/material-symbols/add.xml';
+import AddIcon from '@assets/toolbar-icons/add.png';
 import { CategoryList } from '@src/features/planning/category/components/category-list';
 import { useOpenCategoryCreate } from '@src/features/planning/category/hooks/use-open-category-create';
 import {
@@ -20,7 +20,7 @@ import { Tabs } from 'heroui-native';
 import { Suspense } from 'react';
 import { match } from 'ts-pattern';
 
-const ADD_ICON = process.env.EXPO_OS === 'ios' ? 'plus' : Add;
+const ADD_ICON = process.env.EXPO_OS === 'ios' ? 'plus' : AddIcon;
 
 export default function TodoCategorySettingsScreen() {
   const { t } = useTranslation('settings');

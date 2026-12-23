@@ -1,4 +1,6 @@
 import { getNowInstant } from '@src/shared/date/clock';
+import { useAppWindow } from '@src/shared/hooks/use-app-window';
+import { IS_IOS_APP_ON_MAC, IS_IPAD } from '@src/shared/infra/device/device-info';
 import { type ToastComponentProps, ToastProvider, useToast } from 'heroui-native';
 import {
   type ComponentProps,
@@ -13,7 +15,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getToastTopInset } from './get-toast-top-inset';
+import { getToastInsets } from './get-toast-insets';
 import { createToastLayers, type ToastLayer, type ToastLayers } from './toast-layers';
 
 export type AppToastRender = (
@@ -37,12 +39,18 @@ export function ToastLayersProvider({ children }: { children: ReactNode }) {
 
 /** 루트와 시트 route가 같은 자리·모양으로 토스트를 그린다 */
 export function useToastPlacement() {
-  const { top: safeAreaTop } = useSafeAreaInsets();
+  const window = useAppWindow();
+  const safeArea = useSafeAreaInsets();
 
   return {
-    insets: { top: getToastTopInset(safeAreaTop, process.env.EXPO_OS) },
+    insets: getToastInsets({ window, safeArea, hasTopTabBar: IS_IPAD || IS_IOS_APP_ON_MAC }),
     defaultProps: { placement: 'top' },
-  } satisfies Pick<ComponentProps<typeof ToastProvider>, 'insets' | 'defaultProps'>;
+    // 폭이 글 길이마다 달라 겹치면 뒤 토스트가 옆으로 비어져 나온다. 가장 새 것만 보이고, 닫히면 시간이 남은 앞 토스트가 다시 보인다
+    maxVisibleToasts: 1,
+  } satisfies Pick<
+    ComponentProps<typeof ToastProvider>,
+    'insets' | 'defaultProps' | 'maxVisibleToasts'
+  >;
 }
 
 export function ToastLayerRegistration({ isBase = false }: { isBase?: boolean }) {
