@@ -116,12 +116,14 @@ export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
       shouldUpdateActiveItem
       keyExtractor={(item) => item.followId}
       ListHeaderComponent={
-        <HStack py={12} align="center" justify="between">
-          <Text size="b4" shade={6}>
-            {t('list.friendCount', { count: totalCount })}
-          </Text>
-          <EditModeGuideTooltip />
-        </HStack>
+        totalCount > 0 ? (
+          <HStack py={12} align="center" justify="between">
+            <Text size="b4" shade={6}>
+              {t('list.friendCount', { count: totalCount })}
+            </Text>
+            <EditModeGuideTooltip />
+          </HStack>
+        ) : undefined
       }
       extraData={isEditing}
       renderItem={({ item }) => (

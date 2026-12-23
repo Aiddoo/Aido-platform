@@ -18,6 +18,10 @@ function selectItemsWithTotal<TItem>(data: {
 
 type FriendPages = InfiniteData<FriendUserPage, string | undefined>;
 
+function selectHasFriends(data: FriendPages): boolean {
+  return (data.pages[0]?.totalCount ?? 0) > 0;
+}
+
 export function selectFriendById(
   data: { pages: ReadonlyArray<Pick<FriendUserPage, 'items'>> },
   friendId: string,
@@ -44,6 +48,11 @@ export function useGetFriendsInfiniteQueryOptions() {
     ...PERSISTED_QUERY_OPTIONS,
     meta: { ...PERSISTED_QUERY_OPTIONS.meta, refreshOnBlockChange: true },
   });
+}
+
+/** 옮기거나 지울 친구가 있을 때만 편집을 보인다 */
+export function useGetHasFriendsInfiniteQueryOptions() {
+  return infiniteQueryOptions({ ...useGetFriendsInfiniteQueryOptions(), select: selectHasFriends });
 }
 
 /** 친구 목록 캐시에서 한 사람을 읽는다. 아직 불러오지 않은 페이지에 있으면 null이다 */

@@ -36,7 +36,10 @@ export function NotificationSettingsLinks(props: SettingsSectionProps) {
     { hour: preference.morningReminderHour, minute: preference.morningReminderMinute },
     { hour: preference.eveningReminderHour, minute: preference.eveningReminderMinute },
   ]
-    .map((time) => formatTimeOfDay(time, preference.timeFormat, dateFormatContext))
+    // 큰 글꼴에서 "오후"와 "7:00"이 갈라지지 않고 두 시간 사이에서만 줄이 바뀐다
+    .map((time) =>
+      formatTimeOfDay(time, preference.timeFormat, dateFormatContext).replaceAll(' ', '\u00A0'),
+    )
     .join(' / ');
 
   return (

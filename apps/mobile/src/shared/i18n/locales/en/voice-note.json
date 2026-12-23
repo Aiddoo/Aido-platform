@@ -55,10 +55,7 @@
     "shortLabel": "Voice note"
   },
   "coach": {
-    "noteStart": {
-      "title": "Try a voice note",
-      "description": "Let it hear a meeting or class. You'll get a summary and to-dos. Audio files aren't sent to Aido's servers."
-    },
+    "noteStart": "Record a meeting or class to get a summary and to-dos",
     "keyPoint": {
       "title": "Tap a time to hear that part",
       "description": "The flag shows a moment you marked while recording."

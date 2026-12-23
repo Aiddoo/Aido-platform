@@ -435,8 +435,8 @@ export function TodoCreateForm({
               <QuickVoiceQuota />
               <CoachmarkPopover
                 kind="voice-quick-start"
-                title={tVoice('coach.quickStart.title')}
-                description={tVoice('coach.quickStart.description')}
+                // 한 줄이라야 바로 위 날짜·공개·카테고리 칩을 가리지 않는다
+                description={tVoice('coach.quickStart')}
                 placement="left"
                 align="center"
                 isEnabled={canSuggestVoice && !isTitleFocused}

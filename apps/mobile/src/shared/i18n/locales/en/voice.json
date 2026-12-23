@@ -21,10 +21,7 @@
     "usedUpChipHint": "Opens this month's AI usage and Premium info"
   },
   "coach": {
-    "quickStart": {
-      "title": "You can just say it now",
-      "description": "Say everything on your mind. AI fills in dates, times, and repeats for you."
-    }
+    "quickStart": "Say it and AI fills in the date and time"
   },
   "listening": {
     "languageChangeFailed": "Couldn't switch languages. We'll keep listening in the current one.",

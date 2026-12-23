@@ -20,6 +20,11 @@ export function InvitedFriendFilterTabs() {
     useGetInvitedFriendCountInfiniteQueryOptions(),
   );
 
+  // 나눌 친구가 없으면 0만 적힌 탭 대신 빈 안내만 보인다
+  if (totalCount === 0) {
+    return null;
+  }
+
   return (
     <ViewTabs
       schema={invitedFriendsViewSchema}

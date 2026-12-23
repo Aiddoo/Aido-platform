@@ -31,6 +31,7 @@ import {
   Text,
   TextSkeleton,
   VStack,
+  WordWrapText,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useQuery, useSuspenseQueries } from '@tanstack/react-query';
@@ -147,12 +148,17 @@ WeatherBriefing.Contents = function Contents({
       <Spacing size={10} />
       <HStack className="gap-3" align="start">
         <VStack className="gap-1.5" flex={1}>
-          <Text size="t3" weight="semibold" tone="onSky" className="text-[21px] tracking-[-0.6px]">
+          <WordWrapText
+            size="t3"
+            weight="semibold"
+            tone="onSky"
+            className="text-[21px] tracking-[-0.6px]"
+          >
             {translate(view.headline)}
-          </Text>
-          <Text size="b3" className="leading-[22px] tracking-[-0.2px] text-on-sky/[0.78]">
+          </WordWrapText>
+          <WordWrapText size="b3" className="leading-[22px] tracking-[-0.2px] text-on-sky/[0.78]">
             {translate(view.body)}
-          </Text>
+          </WordWrapText>
         </VStack>
         <WeatherMascot
           className="-mt-1.5 -mr-1 size-[72px]"
