@@ -23,7 +23,7 @@ import { match } from 'ts-pattern';
 
 /** 남은 횟수·초기화 시각은 서버 권한 스냅샷(NUDGE) 하나가 원본이다. 지난 초기화 시각의 0은 믿지 않는다 */
 export function NudgeLimitBanner() {
-  const { t } = useTranslation('todo');
+  const { t } = useTranslation(['todo', 'subscription']);
   const fontScaledSize = useFontScaledSize();
   const { data: entitlements } = useSuspenseQuery(useGetEntitlementsQueryOptions());
   const gate = useEntitlementGate('NUDGE', { surface: 'poke_banner' });
@@ -90,6 +90,7 @@ export function NudgeLimitBanner() {
     <PressableFeedback
       onPress={() => gate.promptIfBlocked()}
       isDisabled={!isReached}
+      accessibilityRole={isReached ? 'button' : undefined}
       className="rounded-xl"
     >
       <HStack className="rounded-xl bg-gray-1 px-3" align="center" gap={12}>
@@ -104,6 +105,11 @@ export function NudgeLimitBanner() {
           </Text>
           {bannerText.description}
         </VStack>
+        {isReached && (
+          <Text size="b4" weight="semibold" shade={9}>
+            {t('subscription:upsell.viewPremium')}
+          </Text>
+        )}
       </HStack>
     </PressableFeedback>
   );

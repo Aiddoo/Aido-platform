@@ -19,11 +19,6 @@
     "subTodoDeleteFailed": "하위 할 일을 삭제하지 못했어요",
     "nudgeSent": "콕 찔렀어요",
     "remindNudgeSent": "함께 시작하자고 콕 찔렀어요",
-    "addFailedRetry": "잠시 뒤 다시 추가해보세요",
-    "updateFailedRetry": "잠시 뒤 다시 수정해보세요",
-    "deleteFailedRetry": "잠시 뒤 다시 삭제해보세요",
-    "changeFailedRetry": "잠시 뒤 다시 변경해보세요",
-    "retryLater": "잠시 뒤 다시 시도해주세요",
     "seriesStopped": "반복을 끝냈어요",
     "series": {
       "not-found": {
@@ -67,11 +62,25 @@
     "todosAdded": "할 일 {{count}}개를 추가했어요",
     "batchRejected": {
       "title": "{{position}}번째 할 일을 만들 수 없어요",
-      "description": "하나도 만들지 않았어요. 그 줄을 고쳐서 다시 붙여넣어 주세요."
+      "description": "하나도 만들지 않았어요. 그 줄을 고쳐서 다시 붙여넣어주세요."
     },
     "viewAdded": "보기",
     "draftKept": "쓰던 할 일을 닫았어요",
-    "resumeDraft": "이어 쓰기"
+    "resumeDraft": "이어 쓰기",
+    "todoToggleFailed": "완료 상태를 바꾸지 못했어요",
+    "todoCategoryChangeFailed": "카테고리를 변경하지 못했어요",
+    "reorderFailed": "순서를 바꾸지 못했어요",
+    "scheduleUpdateFailed": "날짜와 시간을 변경하지 못했어요",
+    "scheduleRestoreFailed": "옮긴 할 일을 되돌리지 못했어요",
+    "todoUpdateFailed": "할 일을 수정하지 못했어요",
+    "todoDeleteFailed": "할 일을 삭제하지 못했어요",
+    "seriesStopFailed": "반복을 끝내지 못했어요",
+    "categoryAddFailed": "카테고리를 추가하지 못했어요",
+    "categoryUpdateFailed": "카테고리를 수정하지 못했어요",
+    "categoryDeleteFailed": "카테고리를 삭제하지 못했어요",
+    "nudgeFailed": "콕 찌르지 못했어요",
+    "nudgeReplyFailed": "답장을 보내지 못했어요",
+    "nudgeThanksFailed": "고마움을 전하지 못했어요"
   },
   "form": {
     "nudgeMessageMax": "메시지는 {{count}}자 이내로 입력해주세요"
@@ -165,7 +174,7 @@
   "coach": {
     "titleSchedule": {
       "title": "글로 써도 날짜가 채워져요",
-      "description": "제목에 ‘내일 3시’, ‘매주 월요일’처럼 써 보세요.\n날짜·시간·반복을 알아서 채워드려요."
+      "description": "제목에 ‘내일 3시’, ‘매주 월요일’처럼 써보세요.\n날짜·시간·반복을 알아서 채워드려요."
     }
   },
   "subTodo": {
@@ -176,7 +185,7 @@
     "voiceHint": "마이크 버튼을 누르고 말하면\n글자로 입력돼요",
     "limitReached": "하위 할 일은 {{limit}}개까지 넣을 수 있어요",
     "inputLabel": "하위 할 일 {{position}}",
-    "remove": "하위 할 일 {{position}} 지우기"
+    "remove": "하위 할 일 {{position}} 삭제"
   },
   "actions": {
     "edit": "수정하기",
@@ -203,7 +212,7 @@
     "emptyDescription": "콕 눌러 오늘의 시작을 응원해보세요",
     "nudge": "콕 찌르기",
     "alreadyNudged": "이미 콕 찔렀어요",
-    "unavailableTitle": "이제 친구 피드를 볼 수 없어요",
+    "unavailableTitle": "지금은 볼 수 없는 피드예요",
     "unavailableDescription": "친구 관계가 바뀌었을 수 있어요",
     "backToMyFeed": "내 피드로 가기"
   },
@@ -226,7 +235,8 @@
     "colorOption": "색상 {{index}}/{{total}}",
     "nameLabel": "카테고리 이름",
     "namePlaceholder": "카테고리 이름을 입력해주세요",
-    "select": "카테고리 선택"
+    "select": "카테고리 선택",
+    "add": "추가하기"
   },
   "categoryDelete": {
     "title": "‘{{name}}’ 카테고리를 삭제할까요?",
@@ -257,7 +267,7 @@
   "calendar": {
     "week": "주",
     "month": "월",
-    "loadFailed": "캘린더 표시를 업데이트하지 못했어요"
+    "loadFailed": "캘린더 표시를 불러오지 못했어요"
   },
   "feed": {
     "loading": "불러오는 중…",
@@ -332,7 +342,8 @@
     "replyCompletionHint": "답장으로 할 일이 완료되지는 않아요",
     "completedThanksHint": "해냈네요! 응원해준 친구에게 고마움을 전해볼까요?",
     "thanksSelectionHint": "이 목록의 친구 모두에게 전해요. 이후 받은 콕에는 따로 고마움을 전할 수 있어요.",
-    "thanksSendCount": "{{count}}명에게 고마움 전하기"
+    "thanksSendCount": "{{count}}명에게 고마움 전하기",
+    "unavailableNudge": "지금은 볼 수 없는 콕이에요"
   },
   "priority": {
     "title": "우선순위",
@@ -352,7 +363,7 @@
     "add": "알림 추가",
     "duplicate": "이미 이 시각에 알림이 있어요.",
     "summary": "미리 알림, {{times}}",
-    "range": "{{from}}부터 {{to}} 사이로 골라 주세요.",
+    "range": "{{from}}부터 {{to}} 사이로 골라주세요.",
     "relative": "할 일 {{time}} · 알림은 최대 {{count}}개까지",
     "edit": "{{time}}, {{before}} 알림 수정",
     "remove": "{{time}} 알림 삭제",

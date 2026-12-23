@@ -57,6 +57,7 @@ import {
 } from '../domains/voice-capture.model';
 import { VoiceTranscriptPolicy, type VoiceTranscript } from '../domains/voice-transcript.model';
 import { useCaptureElapsedMs } from '../hooks/use-capture-elapsed-ms';
+import { useOpenSpeechSettings } from '../hooks/use-open-speech-settings';
 import { usePlanApply } from '../hooks/use-plan-apply';
 import { planReviewFormSchema } from '../schemas/plan-review-form.schema';
 import { formatMediaTime } from '../utils/media-time.view-model';
@@ -338,25 +339,37 @@ QuickVoiceReview.Error = function ErrorFallback({ reset }: QueryErrorFallbackPro
   return <QueryErrorFallback reset={reset} />;
 };
 
+interface QuickVoiceFailedProps {
+  state: VoiceCaptureState;
+  isConsentRequired?: boolean;
+  isTypedTextKept?: boolean;
+  onResume: () => void;
+  onRetryPlanning: () => void;
+  onFinish: () => void;
+}
+
 export function QuickVoiceFailed({
   state,
   isConsentRequired = false,
   isTypedTextKept = false,
   onResume,
   onRetryPlanning,
-}: {
-  state: VoiceCaptureState;
-  isConsentRequired?: boolean;
-  isTypedTextKept?: boolean;
-  onResume: () => void;
-  onRetryPlanning: () => void;
-}) {
-  const { t } = useTranslation('voice');
+  onFinish,
+}: QuickVoiceFailedProps) {
+  const { t } = useTranslation(['voice', 'ai']);
   const canResume = VoiceCapturePolicy.canResume(state);
   const canRetryPlanning = VoiceCapturePolicy.canRetryPlanning(state);
 
   if (state.status !== 'failed') {
     return null;
+  }
+  if (VoiceCapturePolicy.isBlockedByPermission(state)) {
+    return (
+      <QuickVoiceFailed.PermissionOff
+        canFinish={VoiceCapturePolicy.canFinish(state)}
+        onFinish={onFinish}
+      />
+    );
   }
 
   return (
@@ -389,12 +402,53 @@ export function QuickVoiceFailed({
       )}
       {canRetryPlanning && (
         <TextButton size="small" onPress={onRetryPlanning}>
-          {t('failed.retry')}
+          {isConsentRequired ? t('ai:consent.notice.action') : t('failed.retry')}
         </TextButton>
       )}
     </HStack>
   );
 }
+
+interface QuickVoicePermissionOffProps {
+  canFinish: boolean;
+  onFinish: () => void;
+}
+
+/** 꺼진 채 이어서 말해도 같은 자리에서 멈추므로 설정으로 보낸다. 들은 글자가 있으면 그것만으로 정리할 수 있다 */
+QuickVoiceFailed.PermissionOff = function PermissionOff({
+  canFinish,
+  onFinish,
+}: QuickVoicePermissionOffProps) {
+  const { t } = useTranslation(['voice', 'common']);
+  const speechSettings = useOpenSpeechSettings();
+
+  return (
+    <VStack gap={12} className="rounded-xl bg-gray-2 px-4 py-3" testID="quick-voice-permission-off">
+      <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
+        {speechSettings.canOpen ? t('failed.permissionOff') : t('failed.permissionOffMac')}
+      </Text>
+      {(canFinish || speechSettings.canOpen) && (
+        <HStack gap={16} align="center" justify="end">
+          {canFinish && (
+            <TextButton size="small" onPress={onFinish} testID="quick-voice-finish-heard">
+              {t('limit.finish')}
+            </TextButton>
+          )}
+          {speechSettings.canOpen && (
+            <Button
+              size="small"
+              display="inline"
+              onPress={speechSettings.open}
+              testID="quick-voice-permission-settings"
+            >
+              {t('common:permissions.openSettings')}
+            </Button>
+          )}
+        </HStack>
+      )}
+    </VStack>
+  );
+};
 
 function LimitMessage({ title, description }: { title: string; description: string }) {
   return (

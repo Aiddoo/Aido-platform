@@ -55,7 +55,7 @@ describe('NudgeBottomSheet', () => {
     // Then
     expect(await screen.findByText(i18n.t('subscription:gate.nudgeTitle'))).toBeTruthy();
     expect(screen.queryByText(limitError.message)).toBeNull();
-    expect(screen.queryByText(i18n.t('todo:toast.retryLater'))).toBeNull();
+    expect(screen.queryByText(i18n.t('todo:toast.nudgeFailed'))).toBeNull();
     expect(haptics.notify).toHaveBeenCalledTimes(1);
     expect(haptics.notify).toHaveBeenCalledWith('error');
     expect(errorReporter.captureException).not.toHaveBeenCalled();

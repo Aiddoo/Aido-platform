@@ -298,7 +298,7 @@
     "offlineDescription": "연결되면 자동으로 다시 불러와요"
   },
   "toasts": {
-    "locationUpdateFailed": "위치 등록에 실패했어요"
+    "locationUpdateFailed": "위치를 등록하지 못했어요"
   },
   "briefing": {
     "title": "아이두 브리핑",

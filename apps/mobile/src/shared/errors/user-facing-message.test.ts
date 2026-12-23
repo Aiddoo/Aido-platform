@@ -27,7 +27,7 @@ describe('getUserFacingMessage — 토스트에 그대로 보여 줄 오류 문�
     const message = getUserFacingMessage(error);
 
     // Then
-    expect(message).toBe('소셜 계정 인증에 실패했어요');
+    expect(message).toBe('소셜 계정을 확인하지 못했어요');
   });
 
   it('카탈로그에 없는 앱 BusinessError 코드는 숨긴다', () => {

@@ -140,7 +140,7 @@ describe('AppIconScreen', () => {
     const gateway = createAppIconGatewayStub();
     gateway.getCurrentIcon.mockRejectedValueOnce(new Error('native unavailable'));
     await renderAppIconScreen({ gateway });
-    expect(await screen.findByText('아이콘을 변경하지 못했어요')).toBeOnTheScreen();
+    expect(await screen.findByText('앱 아이콘을 불러오지 못했어요')).toBeOnTheScreen();
 
     // When
     await user.press(screen.getByRole('button', { name: '다시 시도' }));

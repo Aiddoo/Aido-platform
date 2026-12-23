@@ -359,6 +359,7 @@ export function TodoCreateForm({
               isTypedTextKept={voice.isTypedTextKept}
               onResume={voiceControls.resume}
               onRetryPlanning={voiceControls.retryPlanning}
+              onFinish={voiceControls.finish}
             />
 
             <Controller

@@ -22,11 +22,6 @@
     "subTodoDeleteFailed": "Couldn't delete the subtask",
     "nudgeSent": "Nudge sent",
     "remindNudgeSent": "Sent a nudge to help them get started",
-    "addFailedRetry": "Try adding again in a moment",
-    "updateFailedRetry": "Try editing again in a moment",
-    "deleteFailedRetry": "Try deleting again in a moment",
-    "changeFailedRetry": "Try again in a moment",
-    "retryLater": "Please try again in a moment",
     "seriesStopped": "Stopped repeating",
     "series": {
       "not-found": {
@@ -75,7 +70,21 @@
     },
     "viewAdded": "View",
     "draftKept": "Closed your unfinished to-do",
-    "resumeDraft": "Keep writing"
+    "resumeDraft": "Keep writing",
+    "todoToggleFailed": "Couldn't update the to-do",
+    "todoCategoryChangeFailed": "Couldn't change the category",
+    "reorderFailed": "Couldn't change the order",
+    "scheduleUpdateFailed": "Couldn't change the date and time",
+    "scheduleRestoreFailed": "Couldn't undo the move",
+    "todoUpdateFailed": "Couldn't update the to-do",
+    "todoDeleteFailed": "Couldn't delete the to-do",
+    "seriesStopFailed": "Couldn't end the repeat",
+    "categoryAddFailed": "Couldn't add the category",
+    "categoryUpdateFailed": "Couldn't update the category",
+    "categoryDeleteFailed": "Couldn't delete the category",
+    "nudgeFailed": "Couldn't send the nudge",
+    "nudgeReplyFailed": "Couldn't send your reply",
+    "nudgeThanksFailed": "Couldn't send your thanks"
   },
   "form": {
     "nudgeMessageMax_one": "Use up to {{count, number}} character for your message",
@@ -212,7 +221,7 @@
     "emptyDescription": "Nudge them to create one",
     "nudge": "Nudge",
     "alreadyNudged": "Already nudged",
-    "unavailableTitle": "You can't see this friend's feed anymore",
+    "unavailableTitle": "This feed isn't available right now",
     "unavailableDescription": "Your friendship may have changed",
     "backToMyFeed": "Go to my feed"
   },
@@ -236,7 +245,8 @@
     "colorOption": "Color {{index}} of {{total}}",
     "nameLabel": "Category name",
     "namePlaceholder": "Enter a category name",
-    "select": "Choose a category"
+    "select": "Choose a category",
+    "add": "Add"
   },
   "categoryDelete": {
     "title": "Delete the \"{{name}}\" category?",
@@ -270,7 +280,7 @@
   "calendar": {
     "week": "Week",
     "month": "Month",
-    "loadFailed": "Couldn’t update calendar markers"
+    "loadFailed": "Couldn't load calendar marks"
   },
   "feed": {
     "loading": "Loading…",
@@ -351,7 +361,8 @@
     "thanksSendCount_one": "Thank {{count}} friend",
     "thanksSendCount_other": "Thank {{count}} friends",
     "thanksDescription_one": "Send {{count}} friend a little thanks and let them know you’re done.",
-    "thanksDescription_other": "Send {{count}} friends a little thanks and let them know you’re done."
+    "thanksDescription_other": "Send {{count}} friends a little thanks and let them know you’re done.",
+    "unavailableNudge": "This nudge isn't available right now"
   },
   "priority": {
     "title": "Priority",

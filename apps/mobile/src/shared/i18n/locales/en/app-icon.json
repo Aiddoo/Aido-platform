@@ -15,12 +15,10 @@
     "label": "Home screen icon"
   },
   "restartDialog": {
-    "title": "Change app icon",
+    "title": "Change the app icon?",
     "description": "Changing the icon will restart the app.",
     "confirm": "Change"
   },
-  "errorDialog": {
-    "title": "Couldn't change icon",
-    "description": "Couldn't change the icon. Please try again in a moment."
-  }
+  "loadError": "Couldn't load app icons",
+  "changeFailed": "Couldn't change the app icon"
 }

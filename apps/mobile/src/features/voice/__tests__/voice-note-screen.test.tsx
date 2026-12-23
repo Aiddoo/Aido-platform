@@ -227,7 +227,7 @@ describe('VoiceNoteRoute', () => {
 
       // Then
       const failure = await screen.findByTestId('voice-note-digest-failure');
-      expect(failure).toHaveTextContent(/인터넷에 연결되지 않았어요/);
+      expect(failure).toHaveTextContent(/인터넷 연결을 확인해주세요/);
       expect(failure).toHaveTextContent(/인터넷에 연결되면 다시 정리할 수 있어요/);
       expect(screen.getByText('다시 정리')).toBeOnTheScreen();
     });
@@ -378,7 +378,7 @@ describe('VoiceNoteRoute', () => {
 
       // Then
       expect(await screen.findByTestId('voice-note-applied')).toHaveTextContent(
-        '할 일을 추가했어요',
+        /할 일을 추가했어요/,
       );
     });
 
@@ -395,7 +395,7 @@ describe('VoiceNoteRoute', () => {
 
       // Then
       expect(await screen.findByTestId('voice-note-applied')).toHaveTextContent(
-        '할 일 2개를 추가했어요',
+        /할 일 2개를 추가했어요/,
       );
       expect(screen.getByText('할 일 2')).toBeOnTheScreen();
     });
@@ -618,7 +618,7 @@ describe('VoiceNoteRoute', () => {
 
       // Then
       expect(await screen.findByTestId('voice-note-applied')).toHaveTextContent(
-        '할 일 3개를 추가했어요',
+        /할 일 3개를 추가했어요/,
       );
       const applied = findPosts(httpClient, 'v1/action-plans/apply');
       expect(applied).toHaveLength(1);

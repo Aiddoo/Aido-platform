@@ -340,6 +340,14 @@ export const VoiceCapturePolicy = {
       .otherwise(() => false);
   },
 
+  // 마이크·음성 인식이 꺼져 멈췄다. 이어서 듣기 전에 설정에서 켜야 한다
+  isBlockedByPermission(state: VoiceCaptureState): boolean {
+    return (
+      state.status === 'failed' &&
+      (state.reason === 'not-allowed' || state.reason === 'service-not-allowed')
+    );
+  },
+
   canResumeWithinLimit(state: VoiceCaptureState, limitMs: number | null): boolean {
     return this.canResume(state) && (limitMs == null || state.elapsedMs < limitMs);
   },

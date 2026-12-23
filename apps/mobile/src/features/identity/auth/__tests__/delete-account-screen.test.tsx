@@ -24,7 +24,7 @@ import { createAuthSessionStoreStub } from './create-auth-session-store-stub';
 
 const PASSWORD = 'fake-pass1';
 const DELETE_BUTTON = '탈퇴하기';
-const DIALOG_MESSAGE = /정말 탈퇴하시겠어요/;
+const DIALOG_MESSAGE = '탈퇴할까요?';
 
 async function renderDeleteAccount(httpClient: ReturnType<typeof createHttpClientStub>) {
   httpClient.get.mockImplementation(respondByPath({ 'v1/auth/me': ok(createCurrentUserDto()) }));
@@ -109,7 +109,7 @@ describe('DeleteAccountScreen', () => {
     expect(httpClient.delete).toHaveBeenCalledWith('v1/auth/account', {
       body: { password: PASSWORD },
     });
-    expect(await screen.findAllByText('계정이 탈퇴 처리되었어요')).toHaveLength(1);
+    expect(await screen.findAllByText('탈퇴했어요')).toHaveLength(1);
     await expect(tokenStore.getRefreshToken()).resolves.toBeNull();
     expect(getTrackedEvents(analytics, 'auth_account_deleted')).toHaveLength(1);
   });

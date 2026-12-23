@@ -1,3 +1,4 @@
+import { openSupportMail } from '@src/bootstrap/navigation/open-support-mail';
 import { useErrorReporter } from '@src/bootstrap/providers/di-context';
 import { useRecordTodoCompletion } from '@src/features/device/activation/hooks/use-record-todo-completion';
 import { useRecordTodoCreated } from '@src/features/device/activation/hooks/use-record-todo-created';
@@ -10,11 +11,15 @@ import { useResumeTodoImportUpload } from '@src/features/planning/todo-import/ho
 import { classifyError, getErrorReportTags } from '@src/shared/errors';
 import { useTranslation } from '@src/shared/i18n';
 import {
+  ErrorIllustration,
   HStack,
+  QueryErrorActions,
   Result,
   SHEET_ROUTE_SCREEN_OPTIONS,
   StyledSafeAreaView,
+  TextButton,
   useStackScreenOptions,
+  VStack,
 } from '@src/shared/ui';
 import { useMutation, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { type ErrorBoundaryProps, Stack } from 'expo-router';
@@ -178,21 +183,28 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <StyledSafeAreaView className="flex-1 bg-white">
       <Result
-        title={t('appError.title')}
-        description={t('appError.description')}
+        icon={<ErrorIllustration />}
+        title={t('errorBoundary.title')}
+        description={t('errorBoundary.description')}
         button={
-          <HStack gap={8}>
+          <VStack align="center" gap={8}>
             <Result.Button isDisabled={logout.isPending} onPress={handleRetryPress}>
               {t('actions.retry')}
             </Result.Button>
-            <Result.Button
-              color="primary"
-              isLoading={logout.isPending}
-              onPress={() => logout.mutate()}
-            >
-              {t('appError.logout')}
-            </Result.Button>
-          </HStack>
+            <HStack align="center" gap={16}>
+              {/* 이 화면이 그려지면 문의 화면을 가진 내비게이터가 내려가 있고 로그아웃 상태일 수도 있어 메일로 연다 */}
+              <QueryErrorActions.Inquiry onPress={openSupportMail} />
+              {status !== 'unauthenticated' && (
+                <TextButton
+                  size="small"
+                  isDisabled={logout.isPending}
+                  onPress={() => logout.mutate()}
+                >
+                  {t('appError.logout')}
+                </TextButton>
+              )}
+            </HStack>
+          </VStack>
         }
       />
     </StyledSafeAreaView>

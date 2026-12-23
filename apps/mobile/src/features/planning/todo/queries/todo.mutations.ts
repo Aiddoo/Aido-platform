@@ -146,7 +146,7 @@ export function useToggleTodoMutationOptions() {
         ],
       });
     },
-    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.changeFailedRetry' } },
+    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.todoToggleFailed' } },
   });
 }
 
@@ -197,7 +197,7 @@ export function useChangeTodoCategoryMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'todo',
-        fallbackKey: 'todo:toast.changeFailedRetry',
+        fallbackKey: 'todo:toast.todoCategoryChangeFailed',
         isHandledByFeature: isTodoSeriesFailure,
       },
     },
@@ -232,7 +232,7 @@ export function useReorderTodoMutationOptions() {
     onSettled: (_data, _error, { todoId }) => {
       settleTodoReorder(queryClient, { todoId });
     },
-    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.changeFailedRetry' } },
+    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.reorderFailed' } },
   });
 }
 
@@ -290,7 +290,7 @@ export function useUpdateTodoScheduleMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'todo',
-        fallbackKey: 'todo:toast.updateFailedRetry',
+        fallbackKey: 'todo:toast.scheduleUpdateFailed',
         isHandledByFeature: isTodoSeriesFailure,
       },
     },
@@ -345,7 +345,7 @@ export function useRestoreTodoScheduleMutationOptions() {
       }
       settleTodoEdit(queryClient, { before: moved, after: restored });
     },
-    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.changeFailedRetry' } },
+    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.scheduleRestoreFailed' } },
   });
 }
 
@@ -527,7 +527,7 @@ export function useUpdateTodoMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'todo',
-        fallbackKey: 'todo:toast.updateFailedRetry',
+        fallbackKey: 'todo:toast.todoUpdateFailed',
         isHandledByFeature: isTodoSeriesFailure,
       },
     },

@@ -30,6 +30,7 @@ import {
   Text,
   TextSkeleton,
   usePaneSizeClass,
+  TextButton,
   VStack,
   ScreenCenter,
 } from '@src/shared/ui';
@@ -42,7 +43,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { noop, range } from 'es-toolkit';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
 import {
   type ComponentProps,
@@ -482,6 +483,8 @@ MemoList.Empty = function Empty() {
   const { t: tVoiceNote } = useTranslation('voiceNote');
   // 연타가 시작 탭 이벤트와 동의·권한 확인을 두 번 내지 않게 한다
   const startVoiceNote = useSingleTap(useStartVoiceNote());
+  const router = useRouter();
+  const push = useSingleTap(router.push);
 
   return (
     <ScreenCenter>
@@ -490,9 +493,14 @@ MemoList.Empty = function Empty() {
         title={t('list.emptyTitle')}
         description={t('list.emptyDescription')}
         button={
-          <Result.Button onPress={() => startVoiceNote()}>
-            {tVoiceNote('start.label')}
-          </Result.Button>
+          <VStack align="center" gap={8}>
+            <Result.Button onPress={() => push('/memo/create')} testID="memo-empty-create">
+              {t('list.emptyCreate')}
+            </Result.Button>
+            <TextButton size="small" onPress={() => startVoiceNote()}>
+              {tVoiceNote('start.label')}
+            </TextButton>
+          </VStack>
         }
       />
     </ScreenCenter>

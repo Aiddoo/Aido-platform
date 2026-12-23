@@ -1,4 +1,5 @@
 import { TODO_IMPORT_LIMITS } from '@aido/api/vocabulary';
+import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -13,6 +14,7 @@ import {
   VStack,
   WordWrapText,
 } from '@src/shared/ui';
+import { formatCount } from '@src/shared/utils/number-format';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { match } from 'ts-pattern';
@@ -114,6 +116,8 @@ interface CountProps {
 }
 
 function Count({ label, count, isShownWhenZero = false }: CountProps) {
+  const { locale } = useDateFormatContext();
+
   if (count === 0 && !isShownWhenZero) {
     return null;
   }
@@ -124,7 +128,7 @@ function Count({ label, count, isShownWhenZero = false }: CountProps) {
         {label}
       </WordWrapText>
       <Text size="b3" weight="semibold" shade={9} className="tabular-nums">
-        {count}
+        {formatCount(count, locale)}
       </Text>
     </HStack>
   );

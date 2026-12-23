@@ -23,6 +23,7 @@ import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
+import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -717,7 +718,8 @@ function useOpenMemoPlanReview() {
 function useSuspenseStartMemoAiParse({
   onSaveChanges,
 }: Pick<MemoEditorToolbarProps, 'onSaveChanges'>) {
-  const { t } = useTranslation('errors');
+  const { t } = useTranslation(['errors', 'ai']);
+  const reportUnexpectedError = useReportUnexpectedError('memo');
   const haptics = useHaptics();
   const toast = useAppToast();
   const draftService = useDraftService();
@@ -734,7 +736,14 @@ function useSuspenseStartMemoAiParse({
   // 정리 중 서버가 동의 없음(AI_1311)으로 거절했는데 이번 시도에서 동의를 묻지 않았으면 'consentRevoked'다
   const showConsentRequired = () => {
     haptics.notify('error');
-    toast.error(t(ErrorCode.AI_1311));
+    toast.error(t(ErrorCode.AI_1311), {
+      action: {
+        label: t('ai:consent.notice.action'),
+        onPress: () => {
+          start().catch(reportUnexpectedError);
+        },
+      },
+    });
   };
 
   const parseSavedMemo = async (savedMemo: Memo): Promise<'done' | 'consentRevoked'> => {
@@ -799,7 +808,7 @@ function useSuspenseStartMemoAiParse({
     }
   };
 
-  return () => {
+  const start = () => {
     // 저장과 동의를 기다리는 동안에는 정리 중 표시가 아직 켜지지 않아 다시 누를 수 있다. 두 번 차감되지 않게 막는다
     if (isStartingRef.current) {
       return Promise.resolve();
@@ -809,6 +818,8 @@ function useSuspenseStartMemoAiParse({
       isStartingRef.current = false;
     });
   };
+
+  return start;
 }
 
 function useOpenMemoConvertSheet({

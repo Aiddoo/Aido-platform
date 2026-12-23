@@ -47,9 +47,11 @@
     "keptText": "We kept what we heard. Keep talking or edit it yourself.",
     "typedTextKept": "Your text stays as typed. What we heard wasn't added to it.",
     "nothingHeard": "We haven't heard anything yet. Keep talking or type it yourself.",
-    "consentRequired": "AI consent is needed to sort this out. Try again to see the notice.",
+    "consentRequired": "AI consent is needed to sort this out. What we heard is still here.",
     "resume": "Keep talking",
-    "retry": "Try again"
+    "retry": "Try again",
+    "permissionOff": "The microphone or speech recognition is off. Turn it on in Settings to speak again.",
+    "permissionOffMac": "The microphone or speech recognition is off. On your Mac, turn on Aido in System Settings > Privacy & Security."
   },
   "limit": {
     "title": "That's a long one",

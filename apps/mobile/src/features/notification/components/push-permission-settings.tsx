@@ -46,7 +46,7 @@ export function PushPermissionSettings() {
                 className="text-main"
                 testID="push-permission-status"
               >
-                {t('permission.continue')}
+                {t('permission.turnOn')}
               </Text>
             }
             onPress={() => runStep(step)}

@@ -50,7 +50,7 @@ describe('PushPermissionNotice', () => {
         withLocalDate: true,
       },
     );
-    await screen.findByRole('button', { name: '계속' });
+    await screen.findByRole('button', { name: '알림 켜기' });
     const setTodoCompleted = async (completed: boolean) => {
       todos.current = createTodoListResponseDto({ items: [createTodoDto({ completed })] });
       await act(async () => {
@@ -65,7 +65,7 @@ describe('PushPermissionNotice', () => {
     await setTodoCompleted(false);
 
     // Then
-    expect(await screen.findByRole('button', { name: '계속' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: '알림 켜기' })).toBeOnTheScreen();
     expect(analytics.trackEvent.mock.calls).toEqual([
       ['push_permission_prompt_shown', { source: 'feed_card', step: 'REQUEST_SYSTEM' }],
     ]);

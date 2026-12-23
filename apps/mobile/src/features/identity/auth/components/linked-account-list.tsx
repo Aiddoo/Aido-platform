@@ -128,13 +128,14 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
   const confirmDialog = useConfirmDialog();
   const isLinked = LinkedAccountsPolicy.isProviderLinked(linkedAccounts, provider);
   const isPending = isLinking || isUnlinking;
+  const isLastLoginMethod = isLinked && !linkedAccounts.canUnlink;
 
   const requestUnlink = async () => {
     await confirmDialog.openAsync({
-      title: t('linkedAccounts.unlinkDialogTitle'),
-      description: t('linkedAccounts.unlinkDialogMessage', {
+      title: t('linkedAccounts.unlinkDialogTitle', {
         provider: t(getOAuthProviderLabelKey(provider)),
       }),
+      description: t('linkedAccounts.unlinkDialogMessage'),
       confirmLabel: t('linkedAccounts.unlink'),
       cancelLabel: t('common:actions.cancel'),
       onConfirm: () => unlink({ provider, providerName: t(getOAuthProviderLabelKey(provider)) }),
@@ -168,6 +169,11 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
               {isLinked ? t('linkedAccounts.linked') : t('linkedAccounts.notLinked')}
             </Text>
           </Chip>
+          {isLastLoginMethod && (
+            <Text size="e1" shade={6} lineBreakStrategyIOS="hangul-word">
+              {t('linkedAccounts.lastLoginMethod')}
+            </Text>
+          )}
         </VStack>
       }
       right={match({ isPending, isLinked })
@@ -182,7 +188,8 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
             display="inline"
             variant="weak"
             onPress={requestUnlink}
-            isDisabled={!linkedAccounts.canUnlink}
+            isDisabled={isLastLoginMethod}
+            accessibilityHint={isLastLoginMethod ? t('linkedAccounts.lastLoginMethod') : undefined}
           >
             {t('linkedAccounts.unlink')}
           </Button>

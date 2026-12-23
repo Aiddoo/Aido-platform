@@ -44,6 +44,7 @@ import { VOICE_LOG_EVENT } from '../../constants/voice-log-events';
 import { VoiceCapturePolicy, type VoiceCaptureState } from '../../domains/voice-capture.model';
 import { useCaptureElapsedMs } from '../../hooks/use-capture-elapsed-ms';
 import { useEnsureMicrophonePermission } from '../../hooks/use-ensure-microphone-permission';
+import { useOpenSpeechSettings } from '../../hooks/use-open-speech-settings';
 import { useReadSpeechContext } from '../../hooks/use-read-speech-context';
 import { useRecognitionLanguage } from '../../hooks/use-recognition-language';
 import { useVoiceNoteRecording } from '../../hooks/use-voice-note-recording';
@@ -296,13 +297,21 @@ VoiceNoteRecorder.StoppedControls = function StoppedControls({
   onResume,
 }: VoiceNoteRecorderStoppedControlsProps) {
   const { t } = useTranslation(['voiceNote', 'common']);
+  const speechSettings = useOpenSpeechSettings();
   const hasHeard = VoiceCapturePolicy.canFinish(state);
+  const isBlockedByPermission = VoiceCapturePolicy.isBlockedByPermission(state);
 
   return (
     <VStack gap={12}>
       <SurfaceCard className="gap-1 px-4 py-3">
         <Text size="b3" weight="semibold" lineBreakStrategyIOS="hangul-word">
-          {state.status === 'paused' ? t('record.pausedTitle') : t('record.failedTitle')}
+          {match(state)
+            .with({ status: 'paused' }, () => t('record.pausedTitle'))
+            .when(
+              () => isBlockedByPermission,
+              () => t('record.permissionOffTitle'),
+            )
+            .otherwise(() => t('record.failedTitle'))}
         </Text>
         <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
           {match(state)
@@ -311,8 +320,15 @@ VoiceNoteRecorder.StoppedControls = function StoppedControls({
                 ? t(`record.pausedDescription.${cause}`)
                 : t(`record.pausedEmptyDescription.${cause}`),
             )
-            .with({ status: 'failed', reason: P.union('not-allowed', 'service-not-allowed') }, () =>
-              t('record.failedPermission'),
+            .when(
+              () => isBlockedByPermission,
+              () =>
+                [
+                  ...(hasHeard ? [t('record.permissionOffKept')] : []),
+                  speechSettings.canOpen
+                    ? t('record.permissionOffDescription')
+                    : t('record.permissionOffDescriptionMac'),
+                ].join('\n'),
             )
             .otherwise(() =>
               hasHeard ? t('record.failedDescription') : t('record.failedEmptyDescription'),
@@ -347,6 +363,17 @@ VoiceNoteRecorder.StoppedControls = function StoppedControls({
           <Box flex={1}>
             <Button size="large" onPress={onResume} testID="voice-note-resume">
               {t('record.resume')}
+            </Button>
+          </Box>
+        )}
+        {isBlockedByPermission && speechSettings.canOpen && (
+          <Box flex={1}>
+            <Button
+              size="large"
+              onPress={speechSettings.open}
+              testID="voice-note-permission-settings"
+            >
+              {t('common:permissions.openSettings')}
             </Button>
           </Box>
         )}

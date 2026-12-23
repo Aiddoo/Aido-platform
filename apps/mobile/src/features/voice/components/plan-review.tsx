@@ -32,6 +32,7 @@ import {
   ScrollFade,
   Text,
   TextSkeleton,
+  TodoIllustration,
   useOpenKeyboardSheet,
   VStack,
 } from '@src/shared/ui';
@@ -123,6 +124,7 @@ export function PlanReview({
   if (value.length === 0) {
     return (
       <Result
+        icon={<TodoIllustration size="block" />}
         title={t('voicePlan:plan.empty')}
         description={isCharged ? undefined : t('subscription:gate.notCharged')}
         button={secondaryAction}

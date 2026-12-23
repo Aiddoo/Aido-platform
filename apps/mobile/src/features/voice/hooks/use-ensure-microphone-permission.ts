@@ -5,28 +5,32 @@ import type {
   SpeechMode,
 } from '@src/core/ports/speech-recognizer';
 import { useTrack } from '@src/shared/analytics';
-import { useOpenAppSettings } from '@src/shared/hooks/use-open-app-settings';
 import { t } from '@src/shared/i18n';
 import { useConfirmDialog } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
 import { getOsPermissionAccess } from '@src/shared/utils/get-os-permission-access';
 import { match } from 'ts-pattern';
 
+import { useOpenSpeechSettings } from './use-open-speech-settings';
+
 function getPermissionCopy(missing: MissingSpeechPermission) {
   return match(missing)
     .with('microphone', () => ({
       title: t('common:permissions.microphone.title'),
       message: t('common:permissions.microphone.message'),
+      messageMac: t('common:permissions.microphone.messageMac'),
       denied: t('common:permissions.microphone.denied'),
     }))
     .with('speech-recognition', () => ({
       title: t('common:permissions.speechRecognition.title'),
       message: t('common:permissions.speechRecognition.message'),
+      messageMac: t('common:permissions.speechRecognition.messageMac'),
       denied: t('common:permissions.speechRecognition.denied'),
     }))
     .with('both', () => ({
       title: t('common:permissions.microphoneAndSpeechRecognition.title'),
       message: t('common:permissions.microphoneAndSpeechRecognition.message'),
+      messageMac: t('common:permissions.microphoneAndSpeechRecognition.messageMac'),
       denied: t('common:permissions.microphoneAndSpeechRecognition.denied'),
     }))
     .exhaustive();
@@ -37,7 +41,7 @@ export function useEnsureMicrophonePermission() {
   const { trackEvent } = useTrack();
   const toast = useAppToast();
   const confirmDialog = useConfirmDialog();
-  const appSettings = useOpenAppSettings();
+  const speechSettings = useOpenSpeechSettings();
 
   return async (mode: SpeechMode, locale: SpeechLocale) => {
     const current = await speechRecognizer.getPermission(mode, locale);
@@ -61,6 +65,14 @@ export function useEnsureMicrophonePermission() {
       toast.error(copy.denied);
       return false;
     }
+    if (!speechSettings.canOpen) {
+      await confirmDialog.openAsync({
+        title: copy.title,
+        description: copy.messageMac,
+        confirmLabel: t('common:actions.confirm'),
+      });
+      return false;
+    }
     const shouldOpenSettings = await confirmDialog.openAsync({
       title: copy.title,
       description: copy.message,
@@ -68,7 +80,7 @@ export function useEnsureMicrophonePermission() {
       confirmLabel: t('common:permissions.openSettings'),
     });
     if (shouldOpenSettings) {
-      await appSettings.open();
+      await speechSettings.open();
     }
     return false;
   };

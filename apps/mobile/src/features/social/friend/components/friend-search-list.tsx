@@ -177,14 +177,16 @@ FriendSearchList.Error = function ErrorFallback({ reset }: QueryErrorFallbackPro
 FriendSearchList.Empty = function Empty({ query }: { query: string }) {
   const { t } = useTranslation('friend');
   return (
-    <UserList.Empty icon={<SearchIllustration />} title={t('search.empty.noResults', { query })} />
+    <UserList.Empty
+      icon={<SearchIllustration />}
+      title={t('search.empty.noResults', { query })}
+      button={<AddByTagButton />}
+    />
   );
 };
 
 FriendSearchList.Prompt = function Prompt() {
   const { t } = useTranslation('friend');
-  const router = useRouter();
-  const openAddFriend = useSingleTap(() => router.navigate('/friends/add'));
   return (
     <SearchScroll>
       <ScreenCenter>
@@ -192,14 +194,20 @@ FriendSearchList.Prompt = function Prompt() {
           icon={<SearchIllustration />}
           title={t('search.empty.prompt')}
           description={t('search.empty.tagHint', { count: USER_TAG_LENGTH })}
-          button={
-            <Result.Button onPress={openAddFriend}>{t('search.empty.addByTag')}</Result.Button>
-          }
+          button={<AddByTagButton />}
         />
       </ScreenCenter>
     </SearchScroll>
   );
 };
+
+function AddByTagButton() {
+  const { t } = useTranslation('friend');
+  const router = useRouter();
+  const openAddFriend = useSingleTap(() => router.navigate('/friends/add'));
+
+  return <Result.Button onPress={openAddFriend}>{t('search.empty.addByTag')}</Result.Button>;
+}
 
 function SearchScroll({ children }: { children: ReactNode }) {
   return (

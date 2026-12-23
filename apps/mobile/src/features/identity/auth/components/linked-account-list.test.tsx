@@ -23,7 +23,7 @@ describe('LinkedAccountList', () => {
     );
     // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않는다
     const opening = fireEvent.press(await screen.findByRole('button', { name: '해제' }));
-    await screen.findByText('계정 연결 해제');
+    await screen.findByText('Google 연결을 해제할까요?');
 
     // When
     const confirm = screen.getAllByRole('button', { name: '해제' }).at(-1);
@@ -34,7 +34,7 @@ describe('LinkedAccountList', () => {
 
     // Then
     expect(httpClient.delete).toHaveBeenCalledWith('v1/auth/linked-accounts/GOOGLE');
-    expect(screen.getByText('계정 연결 해제')).toBeOnTheScreen();
+    expect(screen.getByText('Google 연결을 해제할까요?')).toBeOnTheScreen();
     expect(confirm).toBeEnabled();
     await fireEvent.press(screen.getByRole('button', { name: '취소' }));
     await opening;

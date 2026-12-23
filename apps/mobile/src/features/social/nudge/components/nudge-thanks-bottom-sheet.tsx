@@ -9,20 +9,23 @@ import { selectPageItems } from '@src/shared/query/cursor-page';
 import {
   Box,
   Button,
+  FriendIllustration,
   HeartFilledIcon,
   HStack,
   InfiniteList,
   ModalBottomSheet,
   QueryErrorBoundary,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
   Result,
   Text,
   TextSkeleton,
   useSheetRoute,
   VStack,
-  type QueryErrorFallbackProps,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { clamp } from 'es-toolkit';
+import type { Href } from 'expo-router';
 import { Skeleton } from 'heroui-native';
 import { Suspense, type ComponentProps } from 'react';
 
@@ -72,7 +75,11 @@ export function NudgeThanksBottomSheet(props: NudgeThanksBottomSheetProps) {
         <QueryErrorBoundary
           resetKeys={[todoId]}
           fallback={(fallbackProps) => (
-            <NudgeThanksBottomSheet.Error {...fallbackProps} onClose={handleClose} />
+            <NudgeThanksBottomSheet.Error
+              {...fallbackProps}
+              onClose={handleClose}
+              onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
+            />
           )}
         >
           <Suspense fallback={<NudgeThanksBottomSheet.Loading />}>
@@ -190,6 +197,7 @@ NudgeThanksBottomSheet.Empty = function Empty() {
   return (
     <VStack py={24}>
       <Result
+        icon={<FriendIllustration size="block" />}
         title={t('interaction.thanksEmpty')}
         description={t('interaction.thanksEmptyDescription')}
       />
@@ -201,23 +209,26 @@ NudgeThanksBottomSheet.Error = function ErrorFallback({
   error,
   reset,
   onClose,
-}: QueryErrorFallbackProps & { onClose: () => void }) {
+  onInquiry,
+}: QueryErrorFallbackProps & { onClose: () => void; onInquiry: (href: Href) => void }) {
   const { t } = useTranslation(['todo', 'common']);
-  const isUnavailable = isNudgeUnavailableError(error);
 
   return (
     <VStack py={24}>
-      <Result
-        title={
-          (isUnavailable ? getUserFacingMessage(error) : undefined) ??
-          t('todo:interaction.thanksLoadError')
-        }
-        button={
-          <Result.Button onPress={isUnavailable ? onClose : reset}>
-            {t(isUnavailable ? 'common:actions.close' : 'common:actions.retry')}
-          </Result.Button>
-        }
-      />
+      {isNudgeUnavailableError(error) ? (
+        <Result
+          icon={<FriendIllustration size="block" />}
+          title={getUserFacingMessage(error) ?? t('todo:interaction.thanksLoadError')}
+          button={<Result.Button onPress={onClose}>{t('common:actions.close')}</Result.Button>}
+        />
+      ) : (
+        <QueryErrorFallback
+          title={t('todo:interaction.thanksLoadError')}
+          illustrationSize="block"
+          reset={reset}
+          onInquiry={onInquiry}
+        />
+      )}
     </VStack>
   );
 };

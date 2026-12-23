@@ -321,12 +321,12 @@ describe('NudgeDetailRoute', () => {
     });
   });
 
-  it('사라진 콕이면 답할 수 없다고 알리고 뒤로 가기로 알림함에 돌아간다', async () => {
+  it('사라진 콕이면 볼 수 없다고 알리고 뒤로 가기로 알림함에 돌아간다', async () => {
     // Given
     await renderNudgeDetail({
       get: { [INTERACTION_PATH]: fail(createApiError('NUDGE_1105')) },
     });
-    expect(await screen.findByText('지금은 이 콕에 답할 수 없어요')).toBeOnTheScreen();
+    expect(await screen.findByText('지금은 볼 수 없는 콕이에요')).toBeOnTheScreen();
 
     // When
     await fireEvent.press(screen.getByRole('button', { name: '뒤로 가기' }));

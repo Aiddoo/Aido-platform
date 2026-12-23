@@ -332,7 +332,7 @@ describe('계정 연결 실패 안내', () => {
     await link(session);
 
     // Then
-    expect(screen.queryByText('로그인이 취소되었어요')).toBeNull();
+    expect(screen.queryByText('로그인을 취소했어요')).toBeNull();
     expect(screen.queryByText(LINK_FAILED_MESSAGE)).toBeNull();
   });
 

@@ -203,7 +203,7 @@ export function useReorderSubTodosMutationOptions() {
         ticket: context?.ticket,
       });
     },
-    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.changeFailedRetry' } },
+    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.reorderFailed' } },
   });
 }
 

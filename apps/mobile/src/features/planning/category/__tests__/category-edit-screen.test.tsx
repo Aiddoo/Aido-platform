@@ -60,8 +60,8 @@ describe('TodoCategoryEditSheetRoute', () => {
     );
 
     // When
-    await user.press(screen.getByRole('button', { name: '확인' }));
-    await user.press(screen.getByRole('button', { name: '확인' }));
+    await user.press(screen.getByRole('button', { name: '저장' }));
+    await user.press(screen.getByRole('button', { name: '저장' }));
 
     // Then
     await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
@@ -79,7 +79,7 @@ describe('TodoCategoryEditSheetRoute', () => {
     const { httpClient } = await renderEditRoute();
 
     // When
-    await user.press(screen.getByRole('button', { name: '확인' }));
+    await user.press(screen.getByRole('button', { name: '저장' }));
     await act(() => jest.advanceTimersByTimeAsync(1_000));
 
     // Then

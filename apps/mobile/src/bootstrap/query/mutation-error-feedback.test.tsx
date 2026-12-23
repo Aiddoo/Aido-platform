@@ -14,7 +14,7 @@ import { mutationOptions, useMutation } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react-native';
 import { noop } from 'es-toolkit';
 
-const FALLBACK_KEY = 'todo:toast.addFailedRetry';
+const FALLBACK_KEY = 'todo:toast.categoryAddFailed';
 const GLOBAL_FEEDBACK: AppMutationMeta = {
   errorFeedback: { feature: 'todo', fallbackKey: FALLBACK_KEY },
 };

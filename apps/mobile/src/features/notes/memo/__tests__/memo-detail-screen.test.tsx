@@ -1352,7 +1352,7 @@ describe('MemoDetailRoute', () => {
       expect(getParseRequests(httpClient)).toHaveLength(2);
     });
 
-    it('동의한 뒤에도 서버가 동의 없음으로 거절하면 다시 묻지 않고 이유만 알린다', async () => {
+    it('동의한 뒤에도 서버가 동의 없음으로 거절하면 다시 묻지 않고 이유를 알리며 내용 확인하기로 동의부터 다시 시작한다', async () => {
       // Given
       const { httpClient } = await renderForAiParse({ consent: createAgreedConsent() });
       httpClient.patch.mockResolvedValue(ok(AGREED_CONSENT_DTO));
@@ -1369,6 +1369,16 @@ describe('MemoDetailRoute', () => {
       ).not.toHaveLength(0);
       expect(getParseRequests(httpClient)).toHaveLength(2);
       expect(router.push).not.toHaveBeenCalled();
+
+      // When
+      const [reviewConsent] = await screen.findAllByRole('button', { name: '내용 확인하기' });
+      if (reviewConsent == null) {
+        throw new Error('내용 확인하기 단추가 없습니다');
+      }
+      await fireEvent.press(reviewConsent);
+
+      // Then
+      expect(await screen.findByTestId('ai-consent-sheet')).toBeTruthy();
     });
 
     it('응답을 받지 못한 같은 글을 다시 정리하면 같은 멱등 키를 보낸다', async () => {

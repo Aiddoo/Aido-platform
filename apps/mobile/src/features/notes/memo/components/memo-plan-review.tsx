@@ -19,7 +19,12 @@ import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { QueryErrorFallback, type QueryErrorFallbackProps, Result } from '@src/shared/ui';
+import {
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Result,
+  TodoIllustration,
+} from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -32,7 +37,7 @@ import { useGetMemoQueryOptions } from '../queries/memo.queries';
 import { createMemoPlanDraftKey } from '../utils/memo-plan-draft';
 
 export function MemoPlanReview() {
-  const { t } = useTranslation('memo');
+  const { t } = useTranslation(['memo', 'common']);
   const goBack = useGoBack({ fallbackHref: '/memo' });
   const toast = useAppToast();
   const [memoId] = useMemoId();
@@ -68,8 +73,11 @@ export function MemoPlanReview() {
   if (fallbackCategoryId == null) {
     return (
       <Result
+        icon={<TodoIllustration />}
         title={t('aiReview.noCategory')}
-        button={<Result.Button onPress={() => goBack()}>{t('aiReview.goBack')}</Result.Button>}
+        button={
+          <Result.Button onPress={() => goBack()}>{t('common:actions.goBack')}</Result.Button>
+        }
       />
     );
   }

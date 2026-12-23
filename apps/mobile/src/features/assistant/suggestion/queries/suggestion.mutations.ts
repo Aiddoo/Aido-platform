@@ -76,7 +76,7 @@ export function useActOnSuggestionMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'ai',
-        fallbackKey: 'ai:suggestions.toasts.retryLater',
+        fallbackKey: 'ai:suggestions.toasts.actFailed',
         isHandledByFeature: isLimitedFeatureError,
       },
     },
@@ -103,6 +103,6 @@ export function useRequestSuggestionAnalysisMutationOptions() {
         invalidateAiSuggestions(queryClient);
       }
     },
-    meta: { errorFeedback: { feature: 'ai', fallbackKey: 'ai:suggestions.toasts.retryLater' } },
+    meta: { errorFeedback: { feature: 'ai', fallbackKey: 'ai:suggestions.toasts.analysisFailed' } },
   });
 }

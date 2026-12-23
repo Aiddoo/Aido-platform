@@ -10,7 +10,7 @@
   },
   "lastImport": {
     "label": "지난 가져오기",
-    "description": "할 일 {{count}}개 · {{date}}까지 되돌릴 수 있어요"
+    "description": "할 일 {{count, number}}개 · {{date}}까지 되돌릴 수 있어요"
   },
   "titles": {
     "setup": "캘린더 일정 가져오기",
@@ -135,7 +135,7 @@
     },
     "rowLabel": "{{source}} '{{calendar}}'의 일정을 아이두 카테고리 '{{target}}'에 넣기",
     "rowHint": "넣을 곳을 바꿔요",
-    "loadFailed": "아이두 카테고리를 읽지 못했어요",
+    "loadFailed": "카테고리를 불러오지 못했어요",
     "sheet": {
       "title": "어디에 넣을까요?",
       "calendar": "'{{name}}'의 일정 {{count}}개",
@@ -185,12 +185,14 @@
     },
     "leaveNotice": "앱을 나가도 계속 가져와요",
     "offline": "인터넷이 다시 연결되면 이어서 가져와요",
-    "paused": "잠시 멈췄어요. 다시 시도하거나 앱을 다시 열면 이어서 가져와요",
+    "paused": "잠시 멈췄어요. 앱을 다시 열어도 이어서 가져와요",
     "pausedPermission": "캘린더 접근이 꺼져서 멈췄어요. 설정에서 다시 켜면 이어서 가져와요",
     "notOnThisDevice": "다른 기기에서 가져오는 중이에요. 그 기기에서 마무리하거나 여기서 멈출 수 있어요",
     "cancel": "가져오기 멈추기",
     "cancelConfirmTitle": "가져오기를 멈출까요?",
-    "cancelConfirmDescription": "아직 할 일로 만들지 않은 일정은 가져오지 않아요."
+    "cancelConfirmDescription": "아직 할 일로 만들지 않은 일정은 가져오지 않아요.",
+    "resume": "이어서 가져오기",
+    "keepGoing": "계속 가져오기"
   },
   "failure": {
     "tooManyItems": "한 번에 {{limit}}개까지 가져올 수 있어요. 기간이나 캘린더를 줄여 다시 가져와주세요",
@@ -201,13 +203,13 @@
     "categoryNameTaken": "같은 이름의 카테고리가 생겨서 멈췄어요. 그 카테고리를 고르거나 이름을 바꿔 다시 설정해주세요",
     "categoryNotFound": "넣으려던 카테고리가 삭제돼서 멈췄어요. 다른 카테고리를 골라 다시 설정해주세요",
     "setUpAgain": "다시 설정하기",
-    "viewPlan": "요금제 보기"
+    "viewPlan": "프리미엄 보기"
   },
   "result": {
-    "completedTitle": "할 일 {{count}}개를 가져왔어요",
+    "completedTitle": "할 일 {{count, number}}개를 가져왔어요",
     "alreadyImportedTitle": "이미 모두 가져온 일정이에요",
     "undoingTitle": "되돌리는 중이에요",
-    "undoneTitle": "할 일 {{count}}개를 되돌렸어요",
+    "undoneTitle": "할 일 {{count, number}}개를 되돌렸어요",
     "counts": {
       "created": "만든 할 일",
       "skippedDuplicate": "이미 가져온 일정",
@@ -225,7 +227,7 @@
     "undoConfirmDescription": "아직 완료하지 않은 할 일만 삭제해요.",
     "failedTitle": "가져오다 멈췄어요",
     "failedDescription_zero": "아직 만든 할 일은 없어요. 다시 가져와주세요",
-    "failedDescription": "만든 할 일 {{count}}개는 그대로 있어요. 다시 가져오면 남은 일정만 이어서 만들어요",
+    "failedDescription": "만든 할 일 {{count, number}}개는 그대로 있어요. 다시 가져오면 남은 일정만 이어서 만들어요",
     "undoFailedTitle": "되돌리다 멈췄어요",
     "undoFailedDescription": "다시 되돌리면 남은 할 일을 마저 삭제해요. 완료한 할 일은 남겨둬요",
     "undoAgain": "다시 되돌리기",

@@ -31,11 +31,11 @@
   "failure": {
     "consent-required": {
       "title": "정리하려면 AI 동의가 필요해요",
-      "description": "다시 정리를 누르면 안내를 볼 수 있어요."
+      "description": "내용을 확인하고 동의하면 정리할 수 있어요."
     },
     "network": {
-      "title": "인터넷에 연결되지 않았어요",
-      "description": "연결을 확인하고 다시 시도해주세요."
+      "title": "인터넷 연결을 확인해주세요",
+      "description": "연결되면 다시 시도해주세요."
     },
     "limit": {
       "title": "이번 달 횟수를 다 썼어요",

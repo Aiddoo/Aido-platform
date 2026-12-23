@@ -37,7 +37,7 @@ interface VoiceNoteDigestProps {
 }
 
 export function VoiceNoteDigest({ onMemoChanged }: VoiceNoteDigestProps) {
-  const { t } = useTranslation('voiceNote');
+  const { t } = useTranslation(['voiceNote', 'ai']);
   const accountId = useSuspenseMyAccountId();
   const [draftId] = useVoiceNoteDraftId();
   const note = useCurrentVoiceNote(accountId);
@@ -55,7 +55,10 @@ export function VoiceNoteDigest({ onMemoChanged }: VoiceNoteDigestProps) {
       {failure != null && <VoiceNoteDigest.Failure failure={failure} />}
       {(failure == null || canRetryPlanFailure(failure.cause)) && (
         <DigestButton
-          label={failure == null ? t('digest.action') : t('digest.retry')}
+          label={match(failure?.cause)
+            .with(undefined, () => t('digest.action'))
+            .with('consent-required', () => t('ai:consent.notice.action'))
+            .otherwise(() => t('digest.retry'))}
           isDisabled={!VoiceNotePolicy.canDigest(note)}
           onPress={() => digest()}
         />

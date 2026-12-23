@@ -69,7 +69,7 @@
     "mailSubject": "[Aido] Error report ({{code}})",
     "mailBody": "Diagnostic code: {{code}}\n\nTell us which screen you were on and what you were doing, and we'll look into it.\n",
     "inquiryDraft": {
-      "body": "A screen failed to load\n({{details}})\n\n",
+      "body": "Couldn't load a screen\n({{details}})\n\n",
       "diagnosticCode": "Diagnostic code: {{value}}",
       "errorCode": "Error code: {{value}}",
       "requestId": "Request ID: {{value}}"
@@ -92,20 +92,24 @@
   "permissions": {
     "openSettings": "Open Settings",
     "microphone": {
-      "title": "Microphone access needed",
-      "message": "To use your voice, allow microphone access in Settings.",
-      "denied": "Microphone access is required"
+      "title": "Microphone access is off",
+      "message": "Turn it on in Settings to use your voice.",
+      "denied": "Microphone access is required",
+      "messageMac": "On your Mac, turn on Aido in System Settings > Privacy & Security > Microphone."
     },
     "speechRecognition": {
-      "title": "Speech recognition access needed",
-      "message": "To turn your voice into text, allow speech recognition access in Settings.",
-      "denied": "Speech recognition access is required"
+      "title": "Speech recognition is off",
+      "message": "Turn it on in Settings to change your voice into text.",
+      "denied": "Speech recognition access is required",
+      "messageMac": "On your Mac, turn on Aido in System Settings > Privacy & Security > Speech Recognition."
     },
     "microphoneAndSpeechRecognition": {
-      "title": "Microphone and speech recognition access needed",
-      "message": "To use your voice, allow microphone and speech recognition access in Settings.",
-      "denied": "Microphone and speech recognition access are required"
-    }
+      "title": "Microphone and speech recognition are off",
+      "message": "Turn them on in Settings to use your voice.",
+      "denied": "Microphone and speech recognition access are required",
+      "messageMac": "On your Mac, turn on Aido under Microphone and Speech Recognition in System Settings > Privacy & Security."
+    },
+    "settingsOpenFailed": "Couldn't open Settings. Please turn it on in your device settings"
   },
   "speechErrors": {
     "no-speech": "We didn't catch that. Please try speaking again.",
@@ -124,11 +128,9 @@
   },
   "notFound": {
     "title": "Page not found",
-    "goBack": "Go back"
+    "description": "This page may have moved or been removed"
   },
   "appError": {
-    "title": "Something went wrong",
-    "description": "Please try again later",
     "logout": "Sign out"
   },
   "tabs": {

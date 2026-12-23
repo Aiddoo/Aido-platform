@@ -35,9 +35,9 @@ function PermissionProbe({ mode, onResult }: PermissionProbeProps) {
 
 async function renderProbe(
   speechRecognizer = createSpeechRecognizerStub(),
-  { mode = 'quick' }: { mode?: SpeechMode } = {},
+  { mode = 'quick', canOpenSettings = true }: { mode?: SpeechMode; canOpenSettings?: boolean } = {},
 ) {
-  const externalLink = createExternalLinkGatewayStub();
+  const externalLink = createExternalLinkGatewayStub({ canOpenSettings });
   const analytics = createAnalyticsStub();
   const onResult = jest.fn();
   await renderScreen(<PermissionProbe mode={mode} onResult={onResult} />, {
@@ -51,14 +51,17 @@ async function renderProbe(
   return { speechRecognizer, externalLink, onResult, getPermissionEvents };
 }
 
-async function renderBlocked(missing: MissingSpeechPermission) {
+async function renderBlocked(
+  missing: MissingSpeechPermission,
+  options: { canOpenSettings?: boolean } = {},
+) {
   const speechRecognizer = createSpeechRecognizerStub();
   speechRecognizer.getPermission.mockResolvedValue({
     status: 'denied',
     canAskAgain: false,
     missing,
   });
-  return renderProbe(speechRecognizer);
+  return renderProbe(speechRecognizer, options);
 }
 
 describe('useEnsureMicrophonePermission', () => {
@@ -70,8 +73,8 @@ describe('useEnsureMicrophonePermission', () => {
     await fireEvent.press(screen.getByText('시작'));
 
     // Then
-    expect(await screen.findByText('음성 인식 권한 필요')).toBeTruthy();
-    expect(screen.queryByText('마이크 권한 필요')).toBeNull();
+    expect(await screen.findByText('음성 인식이 꺼져 있어요')).toBeTruthy();
+    expect(screen.queryByText('마이크가 꺼져 있어요')).toBeNull();
   });
 
   it('마이크만 막혔으면 마이크 권한을 말한다', async () => {
@@ -82,7 +85,7 @@ describe('useEnsureMicrophonePermission', () => {
     await fireEvent.press(screen.getByText('시작'));
 
     // Then
-    expect(await screen.findByText('마이크 권한 필요')).toBeTruthy();
+    expect(await screen.findByText('마이크가 꺼져 있어요')).toBeTruthy();
   });
 
   it('둘 다 막혔으면 두 권한을 함께 말한다', async () => {
@@ -93,7 +96,7 @@ describe('useEnsureMicrophonePermission', () => {
     await fireEvent.press(screen.getByText('시작'));
 
     // Then
-    expect(await screen.findByText('마이크·음성 인식 권한 필요')).toBeTruthy();
+    expect(await screen.findByText('마이크와 음성 인식이 꺼져 있어요')).toBeTruthy();
   });
 
   it('막혀 있으면 다시 묻지 않고 설정 이동을 고를 수 있게 한다', async () => {
@@ -119,6 +122,33 @@ describe('useEnsureMicrophonePermission', () => {
     // Then
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(false));
     expect(externalLink.openSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('설정을 열지 못하면 직접 켜는 길을 알린다', async () => {
+    // Given
+    const { externalLink, onResult } = await renderBlocked('microphone');
+    externalLink.openSettings.mockRejectedValue(new Error('settings unavailable'));
+    await fireEvent.press(screen.getByText('시작'));
+
+    // When
+    await fireEvent.press(await screen.findByText('설정 열기'));
+
+    // Then
+    expect(await screen.findByText(/기기 설정에서 직접 켜주세요/)).toBeTruthy();
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(false));
+  });
+
+  it('앱 설정 화면이 없는 기기(Mac)는 버튼 대신 시스템 설정으로 가는 길을 글로 보인다', async () => {
+    // Given
+    const { externalLink } = await renderBlocked('microphone', { canOpenSettings: false });
+
+    // When
+    await fireEvent.press(screen.getByText('시작'));
+
+    // Then
+    expect(await screen.findByText(/Mac의 시스템 설정/)).toBeTruthy();
+    expect(screen.queryByText('설정 열기')).toBeNull();
+    expect(externalLink.openSettings).not.toHaveBeenCalled();
   });
 
   it('다시 물을 수 있으면 시스템 창을 한 번만 띄우고 거절하면 설정 대신 알림만 보인다', async () => {

@@ -28,7 +28,7 @@ describe('AccountActionButtons', () => {
     );
     // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않는다
     const opening = fireEvent.press(screen.getByRole('button', { name: '탈퇴하기' }));
-    await screen.findByText('회원 탈퇴');
+    await screen.findByText('탈퇴할까요?');
 
     // When
     const confirm = screen.getAllByRole('button', { name: '탈퇴하기' }).at(-1);
@@ -39,7 +39,7 @@ describe('AccountActionButtons', () => {
 
     // Then
     expect(httpClient.delete).toHaveBeenCalledWith('v1/auth/account', expect.anything());
-    expect(screen.getByText('회원 탈퇴')).toBeOnTheScreen();
+    expect(screen.getByText('탈퇴할까요?')).toBeOnTheScreen();
     expect(confirm).toBeEnabled();
     await fireEvent.press(screen.getByRole('button', { name: '취소' }));
     await opening;

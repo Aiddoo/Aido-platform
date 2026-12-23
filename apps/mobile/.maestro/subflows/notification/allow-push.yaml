@@ -7,7 +7,7 @@ name: 푸시 알림 설정에서 기기 알림 권한을 허용한다(iOS 시뮬
       id: ${output.ids.notification.permissionStatus}
     timeout: 15000
 - runFlow:
-    label: 아직 허용하지 않았으면 계속을 눌러 시스템 창에서 허용한다(src/features/notification/hooks/use-push-permission-action.ts)
+    label: 아직 허용하지 않았으면 알림 켜기를 눌러 시스템 창에서 허용한다(src/features/notification/hooks/use-push-permission-action.ts)
     when:
       notVisible: ${output.labels.notification.granted}
     commands:

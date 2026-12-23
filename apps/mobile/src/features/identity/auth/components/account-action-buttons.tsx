@@ -31,9 +31,8 @@ export function AccountActionButtons() {
   const handleLogoutPress = async () => {
     const isConfirmed = await confirmDialog.openAsync({
       title: t('logout.confirmTitle'),
-      description: t('logout.confirmDescription'),
       cancelLabel: t('common:actions.cancel'),
-      confirmLabel: t('common:actions.confirm'),
+      confirmLabel: t('logout.action'),
     });
     if (isConfirmed) {
       logout.mutate();

@@ -23,7 +23,7 @@ export function useChangeAppIconMutationOptions() {
       trackEvent('settings_changed', { setting: 'app_icon', value: key });
     },
     meta: {
-      errorFeedback: { feature: 'app_icon', fallbackKey: 'appIcon:errorDialog.description' },
+      errorFeedback: { feature: 'app_icon', fallbackKey: 'appIcon:changeFailed' },
     },
   });
 }

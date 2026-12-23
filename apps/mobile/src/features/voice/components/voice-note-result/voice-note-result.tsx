@@ -218,12 +218,14 @@ VoiceNoteResult.Summary = function Summary({ children }: PropsWithChildren) {
             {t('result.noTodos')}
           </Text>
         )}
-        <VStack gap={4}>
-          <Text size="b4" weight="semibold" shade={6}>
-            {t('keyPoints.title')}
-          </Text>
-          {children}
-        </VStack>
+        {(note.digest?.keyPoints.length ?? 0) > 0 && (
+          <VStack gap={4}>
+            <Text size="b4" weight="semibold" shade={6}>
+              {t('keyPoints.title')}
+            </Text>
+            {children}
+          </VStack>
+        )}
       </ScrollView>
     </ScrollFade>
   );

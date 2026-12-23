@@ -126,9 +126,14 @@ function CategoryEditForm({ category, onClose, ...props }: CategoryEditFormProps
       footer={
         <FormState
           control={form.control}
-          render={({ isSubmitting }) => (
-            <Button size="large" onPress={() => handleSavePress()} isLoading={isSubmitting}>
-              {t('actions.confirm')}
+          render={({ isValid, isSubmitting }) => (
+            <Button
+              size="large"
+              isDisabled={!isValid}
+              onPress={() => handleSavePress()}
+              isLoading={isSubmitting}
+            >
+              {t('actions.save')}
             </Button>
           )}
         />

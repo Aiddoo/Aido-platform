@@ -12,7 +12,7 @@
     "submit": "문의 보내기"
   },
   "toasts": {
-    "submitFailed": "문의 접수에 실패했어요",
+    "submitFailed": "문의를 보내지 못했어요",
     "submitted": "문의를 접수했어요"
   }
 }
