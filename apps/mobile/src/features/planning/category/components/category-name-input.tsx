@@ -6,7 +6,7 @@ import type { FieldError } from 'react-hook-form';
 
 type CategoryNameInputProps = Omit<
   ComponentProps<typeof Input>,
-  'autoFocus' | 'label' | 'placeholder' | 'returnKeyType'
+  'label' | 'placeholder' | 'returnKeyType'
 >;
 
 export function CategoryNameInput(props: CategoryNameInputProps) {
@@ -14,7 +14,6 @@ export function CategoryNameInput(props: CategoryNameInputProps) {
 
   return (
     <Input
-      autoFocus
       label={t('category.nameLabel')}
       placeholder={t('category.namePlaceholder')}
       returnKeyType="done"

@@ -25,6 +25,7 @@ export { SheetChipRow } from './bottom-sheet/sheet-chip-row';
 export { SheetHeaderLayout } from './bottom-sheet/sheet-header-layout';
 export { SHEET_ROUTE_SCREEN_OPTIONS, type SheetRouteExit } from './bottom-sheet/sheet-route';
 export { SheetRouteScreen } from './bottom-sheet/sheet-route-screen';
+export { useIsSheetPresented } from './bottom-sheet/sheet-screen-position';
 export { useSheetRoute } from './bottom-sheet/use-sheet-route';
 export { Box } from './box/box';
 export { Button } from './button/button';

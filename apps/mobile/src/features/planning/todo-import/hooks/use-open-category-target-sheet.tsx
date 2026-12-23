@@ -248,6 +248,7 @@ function CategoryTargetSheet({
                 render={({ field, fieldState }) => (
                   <CategoryNameInput
                     ref={field.ref}
+                    autoFocus
                     value={field.value}
                     onChange={field.onChange}
                     isInvalid={fieldState.error != null}

@@ -90,6 +90,7 @@ function AddSubTodoForm({ todo, isOpen, onOpenChange, onClose }: AddSubTodoFormP
     <TodoComposerSheet
       isOpen={isOpen}
       onOpenChange={onOpenChange}
+      onOpenStart={() => form.setFocus('title')}
       footer={
         <HStack gap={8} align="center">
           <Box className="flex-1" />
@@ -126,6 +127,7 @@ function AddSubTodoForm({ todo, isOpen, onOpenChange, onClose }: AddSubTodoFormP
         name="title"
         render={({ field, formState: { isValid } }) => (
           <SubTodoTitleInput
+            ref={field.ref}
             value={field.value}
             onChange={field.onChange}
             onSubmitEditing={() => handleTitleSubmit(isValid)}

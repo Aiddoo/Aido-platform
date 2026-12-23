@@ -177,6 +177,7 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
       testID="todo-add-sheet"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
+      onOpenStart={() => form.setFocus('title')}
       footer={
         <Watch
           control={form.control}
@@ -230,7 +231,6 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
         render={({ field, formState: { isSubmitting, isValid } }) => (
           <TodoTitleInput
             ref={field.ref}
-            autoFocus
             value={field.value}
             onChange={field.onChange}
             maxLength={TODO_LIMITS.TITLE_MAX_LENGTH}

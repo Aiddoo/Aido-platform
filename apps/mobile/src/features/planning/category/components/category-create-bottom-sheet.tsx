@@ -73,6 +73,7 @@ export function CategoryCreateBottomSheet(props: CategoryCreateBottomSheetProps)
       {...props}
       isOpen={sheet.isOpen}
       onOpenChange={sheet.onOpenChange}
+      onOpenStart={() => form.setFocus('name')}
       footer={
         <FormState
           control={form.control}

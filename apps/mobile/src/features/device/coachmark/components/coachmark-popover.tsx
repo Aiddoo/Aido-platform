@@ -7,6 +7,7 @@ import {
   HintPopoverContent,
   type HintPopoverContentProps,
   MicIcon,
+  useIsSheetPresented,
   useOverlayState,
 } from '@src/shared/ui';
 import { useIsFocused } from 'expo-router';
@@ -90,9 +91,10 @@ export function CoachmarkPopover({
   const [isPending, complete] = usePendingCoachmark({ accountId, kind });
   const isFocused = useIsFocused();
   const { hasActiveOverlay } = useOverlayState();
+  const isSheetPresented = useIsSheetPresented();
   const isSettled = useIsCoachmarkSettled({
     // 시트·다이얼로그는 route가 아니라 포커스를 가져가지 않아, 가려진 대상의 말풍선이 그 위에 뜨지 않게 닫아 두고 걷히면 다시 연다
-    isVisible: isFocused && !hasActiveOverlay && (shouldAutoOpen || isForced),
+    isVisible: isFocused && isSheetPresented && !hasActiveOverlay && (shouldAutoOpen || isForced),
     restartKey: dismissKey,
     onScreenTargetRef,
   });

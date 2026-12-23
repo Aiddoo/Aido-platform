@@ -123,6 +123,7 @@ function CategoryEditForm({ category, onClose, ...props }: CategoryEditFormProps
   return (
     <KeyboardBottomSheet
       {...props}
+      onOpenStart={() => form.setFocus('name')}
       footer={
         <FormState
           control={form.control}
