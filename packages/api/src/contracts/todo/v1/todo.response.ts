@@ -169,6 +169,14 @@ export type TodoListResponse = z.infer<typeof todoListResponseSchema>;
 
 export const friendTodoListResponseSchema = cursorPageSchema(friendTodoSchema, z.int());
 
+export const searchTodosResponseSchema = cursorPageSchema(todoSchema, z.int(), {
+  items:
+    "제목에 검색어가 있는 내 할 일 (id 내림차순). 반복 할 일은 하나에 한 줄이고 오늘 이후 가장 가까운 회차, 없으면 가장 최근 회차다",
+  pagination: "커서 페이지 정보. nextCursor를 같은 검색어의 cursor로 보내면 다음 쪽이다",
+});
+
+export type SearchTodosResponse = z.infer<typeof searchTodosResponseSchema>;
+
 export type FriendTodoListResponse = z.infer<typeof friendTodoListResponseSchema>;
 
 export const createTodoResponseSchema = z
@@ -205,6 +213,15 @@ export const createTodoResponseSchema = z
       },
     },
   });
+
+export const createTodoBatchResponseSchema = z.object({
+  todos: z.array(todoSchema).meta({
+    description:
+      "만든 할 일 (요청한 줄과 같은 순서로 한 줄에 하나). 반복 줄은 첫 회차다. 같은 requestId를 다시 보내면 처음 만든 할 일의 지금 상태이고, 그 사이 지운 할 일은 빠진다",
+  }),
+});
+
+export type CreateTodoBatchResponse = z.infer<typeof createTodoBatchResponseSchema>;
 
 export const updateTodoResponseSchema = z
   .object({

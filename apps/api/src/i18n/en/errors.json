@@ -93,6 +93,8 @@
   "TODO_0844": "This to-do doesn't repeat",
   "TODO_0845": "This repeat setting isn't valid",
   "TODO_0846": "This repeat has already ended",
+  "TODO_0847": "This request ID was already used for different to-dos",
+  "TODO_0848": "One of the to-dos could not be created, so none were created",
   "TODO_CATEGORY_0851": "Category not found",
   "TODO_CATEGORY_0852": "This category belongs to another user",
   "TODO_CATEGORY_0853": "A category with the same name already exists",

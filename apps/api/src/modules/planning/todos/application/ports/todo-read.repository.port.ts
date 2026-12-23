@@ -39,6 +39,9 @@ export abstract class TodoReadRepositoryPort {
   /** 반복 할 일의 회차 전체 (sortOrder asc — 생성 순서와 동일) */
   abstract listBySeriesId(userId: UserId, seriesId: TodoSeriesId): Promise<TodoReadModel[]>;
 
+  /** 넘긴 id 순서 그대로다. 없거나 남의 할 일은 빠진다 */
+  abstract listInIdOrder(userId: UserId, ids: readonly TodoId[]): Promise<TodoReadModel[]>;
+
   abstract listByUserId(params: ListTodosParams): Promise<TodoReadModel[]>;
 
   abstract listPublicTodosByUserId(params: ListFriendTodosParams): Promise<FriendTodoReadModel[]>;

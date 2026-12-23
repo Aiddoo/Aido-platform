@@ -1,4 +1,4 @@
-import { ErrorCode } from "@aido/api/errors";
+import { ErrorCode, type ErrorCodeType } from "@aido/api/errors";
 import { type DayOfWeek, TODO_LIMITS } from "@aido/api/vocabulary";
 
 import { ApplicationException } from "#api/shared/application/application.exception";
@@ -67,4 +67,17 @@ export function recurringTodoHasNoDates(
     endDate,
     daysOfWeek,
   });
+}
+
+export function todoBatchRequestMismatch(): ApplicationException {
+  return new ApplicationException(ErrorCode.TODO_0847);
+}
+
+/** index는 요청 줄의 위치(0부터), code는 그 줄이 막힌 이유다 */
+export function todoBatchLineRejected(
+  index: number,
+  code: ErrorCodeType,
+  cause?: unknown,
+): ApplicationException {
+  return new ApplicationException(ErrorCode.TODO_0848, { index, code }, { cause });
 }

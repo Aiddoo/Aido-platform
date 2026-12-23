@@ -12,6 +12,7 @@ import {
   todoImportTooManyItemsErrorDetailsSchema,
   todoImportUndoExpiredErrorDetailsSchema,
 } from "../contracts/todo-import/v1/todo-import.error-details.js";
+import { todoBatchLineRejectedErrorDetailsSchema } from "../contracts/todo/v1/todo-batch.error-details.js";
 import {
   todoSeriesEndedErrorDetailsSchema,
   todoSeriesLimitErrorDetailsSchema,
@@ -64,6 +65,7 @@ const PUBLIC_ERROR_DETAILS: Partial<Record<ErrorCodeType, z.ZodType>> = {
   [ErrorCode.TODO_0844]: todoSeriesScopeErrorDetailsSchema,
   [ErrorCode.TODO_0845]: todoSeriesRuleErrorDetailsSchema,
   [ErrorCode.TODO_0846]: todoSeriesEndedErrorDetailsSchema,
+  [ErrorCode.TODO_0848]: todoBatchLineRejectedErrorDetailsSchema,
   [ErrorCode.TODO_CATEGORY_0857]: quotaErrorDetailsSchema,
   [ErrorCode.FOLLOW_0909]: friendQuotaErrorDetailsSchema,
   [ErrorCode.NUDGE_1101]: quotaErrorDetailsSchema,

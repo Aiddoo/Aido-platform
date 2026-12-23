@@ -1,4 +1,4 @@
-import type { TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { AfterCommitTask } from "#api/shared/application/ports/after-commit-task.registry.port";
@@ -15,6 +15,9 @@ export interface TodoBatchDraft {
   readonly endDate: Temporal.PlainDate | null;
   readonly scheduledLocalTime: string | null;
   readonly visibility: TodoVisibility;
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: readonly number[] | null;
+  readonly items?: readonly { title: string }[];
 }
 
 export type TodoBatchOutcome =

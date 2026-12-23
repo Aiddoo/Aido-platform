@@ -250,6 +250,15 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           this.#exposeErrorDetails ? { reason: "Referenced record does not exist" } : undefined,
         );
       })
+      .with("unstorable-input", () => {
+        this.#logger.warn({
+          event: PlatformLogEvent.DATABASE_INPUT_UNSTORABLE,
+          sqlState: databaseSqlState(error),
+        });
+        return invalidParameter(
+          this.#exposeErrorDetails ? { reason: "Value cannot be stored" } : undefined,
+        );
+      })
       .with(
         "connection",
         "pool-timeout",

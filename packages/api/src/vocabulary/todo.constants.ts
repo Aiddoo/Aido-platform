@@ -35,6 +35,16 @@ export const TODO_REPEAT_OCCURRENCE_SEARCH_DAYS = 62;
 
 export const TODAY_SUMMARY_TOP_TODOS_MAX = 10;
 
+export const TODO_SEARCH_LIMITS = {
+  /** 앞뒤 공백을 지운 검색어 길이 */
+  TERM_MAX_LENGTH: 100,
+} as const;
+
+export const TODO_BATCH_LIMITS = {
+  /** 일괄 만들기 한 번에 담는 할 일(줄) 수. 반복 할 일도 한 줄이다 */
+  MAX_TODOS: 10,
+} as const;
+
 export const TODO_PAGE_SIZE = {
   DEFAULT: 20,
   MAX: 200,

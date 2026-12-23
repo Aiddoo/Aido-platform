@@ -100,9 +100,13 @@ describe("GlobalExceptionFilter — 전역 예외 필터", () => {
       ]);
     });
 
-    it("SQLSTATE 23503 FK constraint violation은 400 SYS_0002로 처리해야 한다", () => {
+    it.each([
+      ["FK 위반", "23503"],
+      ["NUL 문자", "22021"],
+      ["정수 범위 초과", "22003"],
+    ])("%s(%s)은 400 SYS_0002로 처리해야 한다", (_name, sqlState) => {
       // Given
-      const error = sqlQueryError("23503");
+      const error = sqlQueryError(sqlState);
 
       // When
       filter.catch(error, host);

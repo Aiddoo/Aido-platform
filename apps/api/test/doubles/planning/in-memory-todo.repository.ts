@@ -5,6 +5,7 @@ import {
   type RebaseCandidate,
   type RebaseCandidateQuery,
   type RebasedInstant,
+  type TodoChecklistDraft,
   TodoRepositoryPort,
   type TodoSortEdge,
   type TodoSortNeighborQuery,
@@ -108,6 +109,12 @@ export class InMemoryTodoRepository extends TodoRepositoryPort {
         createdAt: Temporal.Instant.fromEpochMilliseconds(Date.now()),
         updatedAt: Temporal.Instant.fromEpochMilliseconds(Date.now()),
       });
+    }
+  }
+
+  async createChecklists(checklists: readonly TodoChecklistDraft[]): Promise<void> {
+    for (const { todoId, items } of checklists) {
+      await this.createInlineItems(todoId, items);
     }
   }
 

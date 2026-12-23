@@ -26,6 +26,7 @@ import { FriendPort } from "./application/ports/friend.port.js";
 import { StagedTodoBatchCreatorPort } from "./application/ports/staged-todo-batch-creator.port.js";
 import { StagedTodoCreatorPort } from "./application/ports/staged-todo-creator.port.js";
 import { StreakPort } from "./application/ports/streak.port.js";
+import { TodoBatchReceiptRepositoryPort } from "./application/ports/todo-batch-receipt.repository.port.js";
 import { TodoBulkRemoverPort } from "./application/ports/todo-bulk-remover.port.js";
 import { TodoCachePort } from "./application/ports/todo-cache.port.js";
 import { TodoEngagementCounterPort } from "./application/ports/todo-engagement-counter.port.js";
@@ -34,6 +35,7 @@ import { TodoOccurrenceWriterPort } from "./application/ports/todo-occurrence-wr
 import { TodoOwnerTimezonePort } from "./application/ports/todo-owner-timezone.port.js";
 import { TodoReadRepositoryPort } from "./application/ports/todo-read.repository.port.js";
 import { TodoReminderSchedulerPort } from "./application/ports/todo-reminder-scheduler.port.js";
+import { TodoSearchReaderPort } from "./application/ports/todo-search.reader.port.js";
 import { TodoViewCacheInvalidatorPort } from "./application/ports/todo-view-cache-invalidator.port.js";
 import { TodoRepositoryPort } from "./application/ports/todo.repository.port.js";
 import { AddTodoItemUseCase } from "./application/use-cases/add-todo-item.use-case.js";
@@ -41,6 +43,7 @@ import { ApplyTodoCompletionEffectsUseCase } from "./application/use-cases/apply
 import { ApplyTodoEventsUseCase } from "./application/use-cases/apply-todo-events.use-case.js";
 import { ApplyTodoUpdateUseCase } from "./application/use-cases/apply-todo-update.use-case.js";
 import { ChangeTodoCategoryUseCase } from "./application/use-cases/change-todo-category.use-case.js";
+import { CreateTodoBatchUseCase } from "./application/use-cases/create-todo-batch.use-case.js";
 import { CreateTodoUseCase } from "./application/use-cases/create-todo.use-case.js";
 import { DeleteTodoItemUseCase } from "./application/use-cases/delete-todo-item.use-case.js";
 import { DeleteTodoUseCase } from "./application/use-cases/delete-todo.use-case.js";
@@ -61,6 +64,7 @@ import { RemoveTodosUseCase } from "./application/use-cases/remove-todos.use-cas
 import { ReorderTodoItemsUseCase } from "./application/use-cases/reorder-todo-items.use-case.js";
 import { ReorderTodoUseCase } from "./application/use-cases/reorder-todo.use-case.js";
 import { ResolveTodoTimezoneUseCase } from "./application/use-cases/resolve-todo-timezone.use-case.js";
+import { SearchTodosUseCase } from "./application/use-cases/search-todos.use-case.js";
 import { SetTodoCompletedUseCase } from "./application/use-cases/set-todo-completed.use-case.js";
 import { StageTodoBatchCreationUseCase } from "./application/use-cases/stage-todo-batch-creation.use-case.js";
 import { StageTodoCreationUseCase } from "./application/use-cases/stage-todo-creation.use-case.js";
@@ -78,8 +82,10 @@ import { StreakAdapter } from "./infrastructure/adapters/streak.adapter.js";
 import { TodoNotificationAdapter } from "./infrastructure/adapters/todo-notification.adapter.js";
 import { TodoViewCacheInvalidatorAdapter } from "./infrastructure/adapters/todo-view-cache-invalidator.adapter.js";
 import { TodoTimezoneRebaseProcessor } from "./infrastructure/jobs/todo-timezone-rebase.processor.js";
+import { DrizzleTodoBatchReceiptRepository } from "./infrastructure/persistence/drizzle-todo-batch-receipt.repository.js";
 import { DrizzleTodoBulkRemoverAdapter } from "./infrastructure/persistence/drizzle-todo-bulk-remover.adapter.js";
 import { DrizzleTodoEngagementCounterAdapter } from "./infrastructure/persistence/drizzle-todo-engagement-counter.adapter.js";
+import { DrizzleTodoSearchReader } from "./infrastructure/persistence/drizzle-todo-search.reader.js";
 
 const MUTATION = {
   unitOfWork: UnitOfWorkPort,
@@ -91,6 +97,8 @@ export const PLANNING_TODOS_PROVIDERS = [
   { provide: StreakPort, useClass: StreakAdapter },
   { provide: TodoNotificationPort, useClass: TodoNotificationAdapter },
   { provide: TodoEngagementCounterPort, useClass: DrizzleTodoEngagementCounterAdapter },
+  { provide: TodoBatchReceiptRepositoryPort, useClass: DrizzleTodoBatchReceiptRepository },
+  { provide: TodoSearchReaderPort, useClass: DrizzleTodoSearchReader },
   { provide: TodoBulkRemoverPort, useClass: DrizzleTodoBulkRemoverAdapter },
   provideUseCase(RemoveCategoryTodosUseCase, {
     bulkRemover: TodoBulkRemoverPort,
@@ -145,6 +153,17 @@ export const PLANNING_TODOS_PROVIDERS = [
     clock: ClockPort,
   }),
   { provide: StagedTodoBatchCreatorPort, useClass: StagedTodoBatchCreatorAdapter },
+  provideUseCase(CreateTodoBatchUseCase, {
+    ...MUTATION,
+    afterCommit: AfterCommitTaskRegistryPort,
+    receiptRepository: TodoBatchReceiptRepositoryPort,
+    stageBatch: StageTodoBatchCreationUseCase,
+    writeSeries: WriteTodoSeriesUseCase,
+    publishBatchCreated: PublishTodoBatchCreatedUseCase,
+    todoReadRepository: TodoReadRepositoryPort,
+    timezoneResolver: ResolveTodoTimezoneUseCase,
+    clock: ClockPort,
+  }),
   provideUseCase(InvalidateTodoViewCacheUseCase, {
     todoReadRepository: TodoReadRepositoryPort,
     cache: TodoCachePort,
@@ -306,6 +325,13 @@ export const PLANNING_TODOS_PROVIDERS = [
   provideUseCase(ListTodosUseCase, {
     todoReadRepository: TodoReadRepositoryPort,
     seriesCatchUp: CatchUpTodoSeriesUseCase,
+  }),
+  provideUseCase(SearchTodosUseCase, {
+    searchReader: TodoSearchReaderPort,
+    todoReadRepository: TodoReadRepositoryPort,
+    seriesCatchUp: CatchUpTodoSeriesUseCase,
+    timezoneResolver: ResolveTodoTimezoneUseCase,
+    clock: ClockPort,
   }),
   provideUseCase(ListFriendTodosUseCase, {
     todoReadRepository: TodoReadRepositoryPort,

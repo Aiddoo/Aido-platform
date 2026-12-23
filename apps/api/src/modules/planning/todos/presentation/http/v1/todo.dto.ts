@@ -2,6 +2,8 @@ import {
   changeTodoCategorySchema,
   createRecurringTodoResponseSchema,
   createRecurringTodoSchema,
+  createTodoBatchResponseSchema,
+  createTodoBatchSchema,
   createTodoItemSchema,
   createTodoResponseSchema,
   createTodoSchema,
@@ -13,6 +15,8 @@ import {
   reorderTodoItemsSchema,
   reorderTodoResponseSchema,
   reorderTodoSchema,
+  searchTodosQuerySchema,
+  searchTodosResponseSchema,
   todoIdParamSchema,
   todoItemIdParamSchema,
   todoListResponseSchema,
@@ -45,6 +49,9 @@ export type CreateTodoItemDto = z.infer<typeof CreateTodoItemDto>;
 export const CreateTodoDto = createTodoSchema.meta({ id: "CreateTodoDto" });
 export type CreateTodoDto = z.infer<typeof CreateTodoDto>;
 
+export const CreateTodoBatchDto = createTodoBatchSchema.meta({ id: "CreateTodoBatchDto" });
+export type CreateTodoBatchDto = z.infer<typeof CreateTodoBatchDto>;
+
 export const DeleteTodoQueryDto = deleteTodoQuerySchema.meta({
   id: "DeleteTodoQueryDto",
   apiParameter: true,
@@ -75,6 +82,12 @@ export type ReorderTodoItemsDto = z.infer<typeof ReorderTodoItemsDto>;
 
 export const ReorderTodoDto = reorderTodoSchema.meta({ id: "ReorderTodoDto" });
 export type ReorderTodoDto = z.infer<typeof ReorderTodoDto>;
+
+export const SearchTodosQueryDto = searchTodosQuerySchema.meta({
+  id: "SearchTodosQueryDto",
+  apiParameter: true,
+});
+export type SearchTodosQueryDto = z.infer<typeof SearchTodosQueryDto>;
 
 export const TodoIdParamDto = todoIdParamSchema.meta({ id: "TodoIdParamDto", apiParameter: true });
 export type TodoIdParamDto = z.infer<typeof TodoIdParamDto>;
@@ -121,12 +134,20 @@ export const TodoResponseDto = todoSchema.meta({ id: "TodoResponseDto" });
 export type TodoResponseDto = z.infer<typeof TodoResponseDto>;
 export const TodoListResponseDto = todoListResponseSchema.meta({ id: "TodoListResponseDto" });
 export type TodoListResponseDto = z.infer<typeof TodoListResponseDto>;
+export const SearchTodosResponseDto = searchTodosResponseSchema.meta({
+  id: "SearchTodosResponseDto",
+});
+export type SearchTodosResponseDto = z.infer<typeof SearchTodosResponseDto>;
 export const FriendTodoListResponseDto = friendTodoListResponseSchema.meta({
   id: "FriendTodoListResponseDto",
 });
 export type FriendTodoListResponseDto = z.infer<typeof FriendTodoListResponseDto>;
 export const CreateTodoResponseDto = createTodoResponseSchema.meta({ id: "CreateTodoResponseDto" });
 export type CreateTodoResponseDto = z.infer<typeof CreateTodoResponseDto>;
+export const CreateTodoBatchResponseDto = createTodoBatchResponseSchema.meta({
+  id: "CreateTodoBatchResponseDto",
+});
+export type CreateTodoBatchResponseDto = z.infer<typeof CreateTodoBatchResponseDto>;
 export const CreateRecurringTodoResponseDto = createRecurringTodoResponseSchema.meta({
   id: "CreateRecurringTodoResponseDto",
 });

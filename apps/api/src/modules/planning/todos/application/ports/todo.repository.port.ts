@@ -38,6 +38,11 @@ export interface TodoSortNeighborQuery {
   readonly excludeId: TodoId;
 }
 
+export interface TodoChecklistDraft {
+  readonly todoId: TodoId;
+  readonly items: readonly { title: string }[];
+}
+
 export abstract class TodoRepositoryPort {
   abstract nextId(): Promise<TodoId>;
 
@@ -56,6 +61,9 @@ export abstract class TodoRepositoryPort {
   abstract insertMany(todos: readonly Todo[]): Promise<void>;
 
   abstract createInlineItems(todoId: TodoId, items: readonly { title: string }[]): Promise<void>;
+
+  // 새 할 일 여러 개의 체크리스트를 한 문장으로 넣는다. 항목이 없는 할 일은 건너뛴다
+  abstract createChecklists(checklists: readonly TodoChecklistDraft[]): Promise<void>;
 
   // 있는 행의 Aggregate 칸과 하위 항목만 쓴다. 댓글·조회 수는 engagement가 TodoEngagementCounterPort로 고친다.
   // upsert하지 않는다. 카테고리 함께 지우기가 지운 행을 기다린 저장이 되살리지 않고 부재 오류로 롤백된다

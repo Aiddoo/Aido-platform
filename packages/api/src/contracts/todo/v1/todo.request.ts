@@ -3,9 +3,11 @@ import { z } from "zod";
 import { dateSchema, timeOfDaySchema } from "../../../common/datetime.js";
 import {
   RECURRING_TODO_LIMITS,
+  TODO_BATCH_LIMITS,
   TODO_ITEM_LIMITS,
   TODO_LIMITS,
   TODO_PAGE_SIZE,
+  TODO_SEARCH_LIMITS,
 } from "../../../vocabulary/todo.constants.js";
 import { reorderPositionSchema } from "../../todo-category/v1/todo-category.common.js";
 import {
@@ -77,6 +79,25 @@ export const createTodoSchema = z
   );
 
 export type CreateTodoInput = z.infer<typeof createTodoSchema>;
+
+export const createTodoBatchSchema = z.object({
+  requestId: z.uuid().meta({
+    description:
+      "일괄 만들기 한 번을 가리키는 UUID. 응답을 받지 못해 다시 보낼 때 같은 값을 쓰면 처음 만든 할 일을 돌려준다",
+  }),
+  todos: z
+    .array(createTodoSchema)
+    .min(1, "할 일을 하나 이상 입력해주세요")
+    .max(
+      TODO_BATCH_LIMITS.MAX_TODOS,
+      `한 번에 최대 ${TODO_BATCH_LIMITS.MAX_TODOS}개까지 만들 수 있습니다`,
+    )
+    .meta({
+      description: `만들 할 일 (1-${TODO_BATCH_LIMITS.MAX_TODOS}줄, 한 줄은 할 일 생성 본문과 같다). 순서대로 목록 끝에 놓는다`,
+    }),
+});
+
+export type CreateTodoBatchInput = z.infer<typeof createTodoBatchSchema>;
 
 export const updateTodoSchema = z
   .object({
@@ -193,6 +214,26 @@ export const getTodosQuerySchema = z.object({
 });
 
 export type GetTodosQuery = z.infer<typeof getTodosQuerySchema>;
+
+export const searchTodosQuerySchema = getTodosQuerySchema
+  .pick({ cursor: true, size: true })
+  .extend({
+    q: z
+      .string()
+      .trim()
+      .min(1, "검색어를 입력해주세요")
+      .max(
+        TODO_SEARCH_LIMITS.TERM_MAX_LENGTH,
+        `검색어는 ${TODO_SEARCH_LIMITS.TERM_MAX_LENGTH}자 이하로 입력해주세요`,
+      )
+      // PostgreSQL text에 들어가지 못해 조회가 500이 된다
+      .refine((term) => !term.includes("\u0000"), { error: "검색어에 NUL 문자를 쓸 수 없습니다" })
+      .meta({
+        description: `제목에서 찾을 글 (앞뒤 공백을 지운 1-${TODO_SEARCH_LIMITS.TERM_MAX_LENGTH}자, 대소문자를 가리지 않고 %와 _도 글자 그대로 찾는다)`,
+      }),
+  });
+
+export type SearchTodosQuery = z.infer<typeof searchTodosQuerySchema>;
 
 export const todoIdParamSchema = z.object({
   id: z.coerce
