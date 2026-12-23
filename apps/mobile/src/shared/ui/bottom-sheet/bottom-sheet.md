@@ -131,7 +131,7 @@ export default function TodoActionsSheetRoute() {
 
 ## 배치·뒤로 가기·정리
 
-- 폭·위치·최대 높이·safe area·Android 손잡이 자리는 네이티브 시트와 HeroUI `BottomSheet.Content`가 정한다. 앱 기하로 다시 계산하지 않는다(iPhone Duo의 레일·접힘선은 기기 QA로 확인한다).
+- 폭·위치·최대 높이·safe area·Android 손잡이 자리는 네이티브 시트와 HeroUI `BottomSheet.Content`가 정한다. 앱 기하로 다시 계산하지 않는다. 예외는 접은 iPhone Duo 하나다. iOS가 시트를 세로 상태 표시 아래로 깔아, 그 높이까지 올라오는 시트만 `useSheetRailInset`이 본문을 레일만큼 들인다(버튼 줄은 그대로). 접힘선은 기기 QA로 확인한다.
 - Android 뒤로 가기는 가장 위 시트가 먼저 받는다. 그다음 Expo Router 뒤로 가기가 이어진다.
 - 루트 `OverlayProvider`의 `resetKey`는 `usePathname()`이다. 푸시·딥링크로 경로가 바뀌면 떠 있던 시트를 걷고, 검색 파라미터만 바뀌는 탭·날짜 선택에서는 닫지 않는다.
 

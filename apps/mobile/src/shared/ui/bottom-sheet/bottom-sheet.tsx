@@ -6,6 +6,7 @@ import { SHARED_SHEET_STYLES } from './bottom-sheet.constants';
 import { SheetFixedHeaderContext } from './sheet-header-layout';
 import { SheetScreenPositionProvider } from './sheet-screen-position';
 import { useSheetPresentation } from './use-sheet-presentation';
+import { useSheetRailInset } from './use-sheet-rail-inset';
 import { useSheetSurface } from './use-sheet-surface';
 
 interface BottomSheetProps {
@@ -36,19 +37,24 @@ export function BottomSheet({
     onCloseStart,
   });
   const surface = useSheetSurface();
+  const railInset = useSheetRailInset();
 
   return (
     <HeroBottomSheet {...surface} {...presentation} ref={sheetRef} scrollableRef={scrollableRef}>
-      <HeroBottomSheet.Content ref={contentRef} style={SHARED_SHEET_STYLES.container}>
+      <HeroBottomSheet.Content
+        ref={contentRef}
+        style={SHARED_SHEET_STYLES.container}
+        onLayout={railInset.onContentLayout}
+      >
         <SheetScreenPositionProvider originRef={contentRef}>
           {hasFixedHeader ? (
             <SheetFixedHeaderContext value={scrollableRef}>
-              <View style={SHARED_SHEET_STYLES.body}>{children}</View>
+              <View style={[SHARED_SHEET_STYLES.body, railInset.bodyStyle]}>{children}</View>
             </SheetFixedHeaderContext>
           ) : (
             <ScrollView
               ref={scrollableRef}
-              contentContainerStyle={SHARED_SHEET_STYLES.body}
+              contentContainerStyle={[SHARED_SHEET_STYLES.body, railInset.bodyStyle]}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               bounces={false}
@@ -60,6 +66,7 @@ export function BottomSheet({
         {footer != null && (
           <HeroBottomSheet.Footer
             isSticky
+            onLayout={railInset.onFooterLayout}
             style={[SHARED_SHEET_STYLES.footer, { backgroundColor: surface.backgroundColor }]}
           >
             <SheetScreenPositionProvider originRef={contentRef}>
