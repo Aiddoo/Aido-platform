@@ -46,6 +46,9 @@ pre-push:
         - 'apps/api/docs/alerts.md'
         - 'apps/api/.env.{example,test}'
       run: pnpm turbo run typecheck test test:node build --concurrency=2
+      # Jest와 Vitest가 함께 돌면 기본값(각각 코어의 50%)이 코어를 모두 채워 화면이 멈칫한다.
+      env:
+        AIDO_TEST_WORKERS: 33%
     - name: integration-contract
       glob: *code-files
       run: pnpm turbo run test:integration test:contract --filter=@aido/server --concurrency=1

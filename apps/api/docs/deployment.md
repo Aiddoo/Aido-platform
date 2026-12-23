@@ -16,7 +16,7 @@ docker compose --profile api logs -f api
 
 ## 배포 흐름 (Blue-Green)
 
-main의 API 영향 변경에서 CI 검증이 성공하면 ARM64 API와 migrate 이미지를 같은 40자리 SHA 태그로 GHCR에 발행한다. deploy workflow는 이미지 발행 job 성공 여부와 두 태그를 확인한 뒤 해당 SHA를 선택한다. 배포 시점의 main HEAD를 임의로 대신 쓰지 않는다. API 영향이 없어 image job을 건너뛴 run은 자동 배포하지 않는다.
+main의 API 영향 변경에서 CI 검증이 성공하면 ARM64 API와 migrate 이미지를 같은 40자리 SHA 태그로 GHCR에 발행한다. deploy workflow는 이미지 발행 job 성공 여부와 두 태그, 출처 증명([CI](ci.md#의존성이미지-보안-검사))을 확인한 뒤 해당 SHA를 배포하고, 끝나면 Nginx가 가리키는 슬롯의 이미지 태그가 그 SHA인지 본다. 배포 시점의 main HEAD를 임의로 대신 쓰지 않는다. API 영향이 없어 image job을 건너뛴 run은 자동 배포하지 않는다.
 
 API 컨테이너 자리는 둘이다: blue(`127.0.0.1:8080`)와 green(`127.0.0.1:8081`). 평소에는 Nginx가 가리키는 한 슬롯만 떠 있고, 지금 어느 슬롯이 살아 있는지는 `/etc/nginx/aido-api-upstream.inc` 한 줄이 정한다.
 
@@ -69,7 +69,7 @@ Actions를 쓸 수 없을 때만 Mac에서 빌드한다. 서버(메모리 2GB)�
      && DEPLOY_SHA=<sha> bash scripts/deploy.sh
    ```
 
-수동 이미지에는 CI attestation이 없고, GHCR 보존 개수 정리는 다음 CI image job이 한다.
+수동 이미지에는 CI attestation이 없어 deploy workflow로는 배포할 수 없고(위 2번처럼 서버에서 배포한다), GHCR 보존 개수 정리는 다음 CI image job이 한다.
 
 **서버 GHCR 읽기 토큰 (1회)**: `read:packages`만 가진 classic PAT를 만료일을 정해 만들고 서버에 소유자 전용 파일로 둔다. 토큰을 명령 인자·shell history에 남기지 않는다. 로그인에 실패하면 `GHCR_USER=<GitHub 로그인>`을 앞에 붙인다. 이미지가 이미 서버에 있으면(직전 버전 롤백) 토큰 없이 배포된다.
 
@@ -106,7 +106,7 @@ delivery fence·receipt·남는 전달 한계는 [푸시 발송](push-delivery.m
 
 Blue-Green 이전 커밋으로는 되돌리지 않는다. 그 커밋의 배포 스크립트는 슬롯과 upstream 파일을 몰라 성공으로 끝나도 Nginx가 넘어가지 않으므로 deploy workflow가 그런 SHA를 거절한다.
 
-- **pg-boss 12.41.0으로 복귀** — job schema 49를 그대로 둔다. 12.42.2는 48에 그룹 작업 조회 인덱스를 추가하며, 12.41.0부터는 `migrate: false`인 API도 더 높은 schema에서 시작한다. 일회용 PostgreSQL 16에서 48 → 49로 올린 뒤 12.41.0·12.42.2로 각각 시작해 기존 작업을 읽고, 49 → 48 롤백도 확인했다([pg-boss 릴리스](https://github.com/timgit/pg-boss/releases/tag/12.42.0)).
+- **pg-boss 12.41.0으로 복귀** — job schema 49를 그대로 둔다. 12.42.0이 48에 그룹 작업 조회 인덱스를 추가했고 12.43.0도 49다. 12.41.0부터는 `migrate: false`인 API도 더 높은 schema에서 시작한다. 일회용 PostgreSQL 16에서 48 → 49로 올린 뒤 12.41.0·12.42.2로 각각 시작해 기존 작업을 읽고, 49 → 48 롤백도 확인했다([pg-boss 릴리스](https://github.com/timgit/pg-boss/releases/tag/12.42.0)).
 - **pg-boss 12.41.0 미만으로 복귀** — 더 높은 schema에서 시작하면 `requires migrations`로 실패한다. 목표 SHA의 job schema를 릴리스 문서에서 확인해 아래 명령으로 먼저 내린다. 배포 잠금을 쥔 채 지금 배포된 SHA(`last_deployed_sha`)의 migrate 이미지로 한 단계씩 내리고 곧바로 옛 SHA를 배포한다. 그사이 살아 있는 API는 job 등록이 실패할 수 있다. 중간에 멈추면 같은 명령을 다시 돌려 남은 단계부터 잇는다. schema를 올린 배포가 migrate 뒤에 실패했으면 `IMAGE_TAG`에 실패한 배포의 SHA를 넣는다(`last_deployed_sha`는 아직 옛 SHA다).
 
 ```sh

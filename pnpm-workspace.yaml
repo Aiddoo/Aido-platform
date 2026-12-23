@@ -13,7 +13,7 @@ trustPolicyIgnoreAfter: 43200
 blockExoticSubdeps: true
 
 catalogMode: prefer
-# Knip 6.56.2가 catalog.entries 아래의 기본 catalog 참조를 찾지 못해 지원 전까지 기존 형식을 쓴다.
+# Knip 6.57.0이 catalog.entries 아래의 기본 catalog 참조를 찾지 못해 지원 전까지 기존 형식을 쓴다.
 catalogPrune: true
 
 permissions:
@@ -54,13 +54,15 @@ overrides:
   'svgo@3>css-what': 8.1.0
   # @firebase/firestore 4.17이 고친 버전 밖인 ~1.9.0을 요구한다. firestore가 1.13.6 이상을 받으면 지운다.
   '@grpc/grpc-js@<1.13.6': ^1.13.6
-  # @nestjs/terminus의 선택 peer인 Prisma client가 autoInstallPeers로 설치되지 않게 막는다.
-  '@nestjs/terminus@12.2.1>@prisma/client': '-'
-  # Jest 29의 test-exclude 6은 콜백 기반 glob 7을 쓴다. Babel 플러그인이 7 이상을 받으면 지운다.
+  # @react-native/jest-preset이 부르는 babel-jest 29의 test-exclude 6은 지원이 끝난 glob 7을 쓴다. Babel 플러그인이 7 이상을 받으면 지운다.
   'babel-plugin-istanbul@6>test-exclude': 7.0.2
   # glob의 ignore·AbortSignal, minimatch의 escape·패턴 처리 보안 수정. 상위 도구가 수정판을 받으면 지운다.
   'glob@10 || 13': 14.0.9
   'minimatch@9 || 10 || >=11.0.0 <11.0.10': 11.0.13
+  # Xcode 프로젝트 도구가 재귀 한도가 없는 plist 3을 쓴다. simple-plist가 5.0.1 이상을 받으면 지운다.
+  'simple-plist@1>plist': 5.0.1
+  # jest-expo의 jsdom 26이 low surrogate 처리에 결함이 있는 parse5 7을 쓴다. jsdom 31 이상을 받으면 지운다.
+  'parse5@>=7.0.0 <8.1.1': 8.1.1
 
 packageExtensions:
   '@expo/image-utils@0.8.17':
@@ -68,7 +70,7 @@ packageExtensions:
       typescript: '5.9.3'
   '@react-native-firebase/app@*':
     dependencies:
-      '@expo/config-plugins': ~59.0.2
+      '@expo/config-plugins': ~59.0.4
 
 catalog:
   '@ai-sdk/anthropic': '4.0.123'
@@ -78,11 +80,11 @@ catalog:
   '@photostructure/tz-lookup': '11.8.0'
   '@react-native-kakao/core': '3.2.0'
   '@react-native-kakao/share': '3.2.0'
-  '@sentry/nestjs': '11.28.0'
+  '@sentry/nestjs': '11.29.0'
   '@swc/cli': '0.8.2'
-  '@swc/core': '1.16.31'
-  '@tanstack/react-query': '5.108.7'
-  '@tanstack/react-query-persist-client': '5.108.7'
+  '@swc/core': '1.16.32'
+  '@tanstack/react-query': '5.108.9'
+  '@tanstack/react-query-persist-client': '5.108.9'
   '@testcontainers/postgresql': '12.2.3'
   '@turbo/gen': '2.11.17'
   '@types/d3-shape': '3.2.0'
@@ -96,23 +98,23 @@ catalog:
   'argon2': '0.45.3'
   'bowser': '2.15.1'
   'cockatiel': '4.0.0'
-  'countries-and-timezones': '3.11.0'
+  'countries-and-timezones': '3.13.0'
   'd3-shape': '3.2.1'
   'dependency-cruiser': '18.9.1'
   'es-hangul': '2.4.0'
   'es-toolkit': '1.54.0'
-  'expo-server-sdk': '8.0.0'
+  'expo-server-sdk': '8.1.0'
   'google-auth-library': '11.4.1'
   'ioredis': '6.2.0'
   'jose': '6.3.1'
-  'knip': '6.56.2'
-  'lru-cache': '11.6.0'
+  'knip': '6.57.0'
+  'lru-cache': '11.6.6'
   'ms': '2.1.3'
   'ngeohash': '0.6.4'
-  'oxfmt': '0.83.0'
-  'oxlint': '1.98.0'
+  'oxfmt': '0.84.0'
+  'oxlint': '1.99.0'
   'pg': '8.23.1'
-  'pg-boss': '12.42.2'
+  'pg-boss': '12.43.0'
   'pino': '10.4.0'
   'pino-pretty': '13.2.0'
   'react-email': '6.11.21'
@@ -127,7 +129,7 @@ catalog:
   'ts-pattern': '5.9.2'
   'typescript': '6.0.3'
   'unplugin-swc': '2.0.0'
-  'vite': '8.4.4'
+  'vite': '8.4.5'
   'vitest': '5.1.2'
   'zod': '4.6.7'
 
@@ -135,8 +137,8 @@ catalogs:
   expo59:
     '@expo/material-symbols': '0.1.1'
     '@expo/metro-runtime': '~59.0.3'
-    '@expo/ui': '~59.0.3'
-    '@lodev09/react-native-true-sheet': '4.2.2'
+    '@expo/ui': '~59.0.5'
+    '@lodev09/react-native-true-sheet': '4.2.3'
     '@react-native-community/datetimepicker': '9.3.1'
     '@react-native/jest-preset': '0.89.1'
     '@react-native/metro-config': '0.89.1'
@@ -145,45 +147,45 @@ catalogs:
     '@shopify/react-native-skia': '2.14.0'
     '@types/jest': '30.0.0'
     '@types/react': '19.3.4'
-    'babel-preset-expo': '~59.0.3'
-    'expo': '59.0.3'
+    'babel-preset-expo': '~59.0.5'
+    'expo': '59.0.6'
     'expo-apple-authentication': '~59.0.0'
     'expo-application': '~59.0.0'
-    'expo-asset': '~59.0.1'
-    'expo-audio': '~59.0.2'
-    'expo-auth-session': '~59.0.0'
+    'expo-asset': '~59.0.2'
+    'expo-audio': '~59.0.4'
+    'expo-auth-session': '~59.0.2'
     'expo-blur': '~59.0.1'
     'expo-build-properties': '~59.0.2'
-    'expo-calendar': '~59.0.1'
-    'expo-clipboard': '~59.0.0'
-    'expo-constants': '~59.0.0'
+    'expo-calendar': '~59.0.3'
+    'expo-clipboard': '~59.0.1'
+    'expo-constants': '~59.0.1'
     'expo-crypto': '~59.0.0'
-    'expo-dev-client': '~59.0.2'
+    'expo-dev-client': '~59.0.3'
     'expo-device': '~59.0.0'
-    'expo-file-system': '~59.0.2'
+    'expo-file-system': '~59.0.3'
     'expo-font': '~59.0.1'
     'expo-glass-effect': '~59.0.0'
     'expo-haptics': '~59.0.0'
-    'expo-image': '~59.0.2'
+    'expo-image': '~59.0.5'
     'expo-keep-awake': '~59.0.0'
-    'expo-linking': '~59.0.0'
+    'expo-linking': '~59.0.1'
     'expo-localization': '~59.0.0'
-    'expo-location': '~59.0.1'
+    'expo-location': '~59.0.4'
     'expo-network': '~59.0.0'
-    'expo-notifications': '~59.0.2'
-    'expo-router': '~59.0.3'
+    'expo-notifications': '~59.0.3'
+    'expo-router': '~59.0.6'
     'expo-screen-orientation': '~59.0.0'
     'expo-secure-store': '~59.0.1'
-    'expo-sharing': '~59.0.2'
-    'expo-splash-screen': '~59.0.2'
+    'expo-sharing': '~59.0.4'
+    'expo-splash-screen': '~59.0.5'
     'expo-store-review': '~59.0.0'
     'expo-system-ui': '~59.0.0'
-    'expo-updates': '~59.0.0'
-    'expo-web-browser': '~59.0.0'
-    'expo-widgets': '~59.0.3'
+    'expo-updates': '~59.0.2'
+    'expo-web-browser': '~59.0.1'
+    'expo-widgets': '~59.0.5'
     'heroui-native': '1.1.2'
     'jest': '30.5.2'
-    'jest-expo': '~59.0.2'
+    'jest-expo': '~59.0.3'
     'react': '19.3.0'
     'react-native': '0.89.1'
     'react-native-android-widget': '0.26.1'
@@ -206,21 +208,21 @@ catalogs:
     'react-dom': '19.3.0'
   nest12:
     '@nestjs-cls/transactional': '4.0.4'
-    '@nestjs/cli': '12.0.15'
-    '@nestjs/common': '12.7.2'
-    '@nestjs/config': '12.1.1'
-    '@nestjs/core': '12.7.2'
+    '@nestjs/cli': '12.1.0'
+    '@nestjs/common': '12.7.6'
+    '@nestjs/config': '12.1.2'
+    '@nestjs/core': '12.7.6'
     '@nestjs/drizzle': '0.0.2'
-    '@nestjs/event-emitter': '12.0.3'
+    '@nestjs/event-emitter': '12.0.4'
     '@nestjs/http-client': '1.0.0'
-    '@nestjs/i18n': '1.0.0'
-    '@nestjs/jwt': '12.0.5'
-    '@nestjs/mail': '1.0.0'
-    '@nestjs/platform-node': '12.7.2'
+    '@nestjs/i18n': '1.0.1'
+    '@nestjs/jwt': '12.0.6'
+    '@nestjs/mail': '1.0.1'
+    '@nestjs/platform-node': '12.7.6'
     '@nestjs/schematics': '12.0.17'
-    '@nestjs/swagger': '12.1.3'
+    '@nestjs/swagger': '12.2.0'
     '@nestjs/terminus': '12.2.1'
-    '@nestjs/testing': '12.7.2'
+    '@nestjs/testing': '12.7.6'
     '@nestjs/throttler': '6.8.0'
     'nestjs-cls': '7.1.0'
     'nestjs-pino': '5.3.2'
@@ -229,7 +231,6 @@ patchedDependencies:
   '@react-native-firebase/analytics@26.4.2': patches/@react-native-firebase__analytics@26.4.2.patch
   '@react-native-firebase/app@26.4.2': patches/@react-native-firebase__app@26.4.2.patch
   '@sentry/react-native@8.28.1': patches/@sentry__react-native@8.28.1.patch
-  expo-modules-autolinking@59.0.3: patches/expo-modules-autolinking@59.0.3.patch
   expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
-  expo-widgets@59.0.3: patches/expo-widgets@59.0.3.patch
+  expo-widgets@59.0.5: patches/expo-widgets@59.0.5.patch
   react-native-android-widget@0.26.1: patches/react-native-android-widget@0.26.1.patch

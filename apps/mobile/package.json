@@ -1,6 +1,6 @@
 {
   "name": "@aido/mobile",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -39,7 +39,7 @@
     "@expo/material-symbols": "catalog:expo59",
     "@expo/metro-runtime": "catalog:expo59",
     "@expo/ui": "catalog:expo59",
-    "@hookform/resolvers": "7.0.22",
+    "@hookform/resolvers": "7.0.25",
     "@lodev09/react-native-true-sheet": "catalog:expo59",
     "@react-native-community/datetimepicker": "catalog:expo59",
     "@react-native-firebase/analytics": "26.4.2",
@@ -91,13 +91,13 @@
     "expo-web-browser": "catalog:expo59",
     "expo-widgets": "catalog:expo59",
     "heroui-native": "catalog:expo59",
-    "i18next": "27.2.13",
+    "i18next": "27.2.16",
     "intl-pluralrules": "2.0.1",
     "ky": "2.3.0",
     "react": "catalog:expo59",
     "react-error-boundary": "6.1.7",
-    "react-hook-form": "7.93.0",
-    "react-i18next": "18.0.3",
+    "react-hook-form": "7.94.0",
+    "react-i18next": "18.0.4",
     "react-native": "catalog:expo59",
     "react-native-android-widget": "catalog:expo59",
     "react-native-gesture-handler": "catalog:expo59",
@@ -137,7 +137,7 @@
     "knip": "catalog:",
     "react-native-svg-transformer": "1.5.3",
     "sharp": "0.35.6",
-    "test-renderer": "1.3.3",
+    "test-renderer": "1.3.4",
     "typescript": "catalog:"
   },
   "expo": {
