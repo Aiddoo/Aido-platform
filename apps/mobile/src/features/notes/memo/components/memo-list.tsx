@@ -109,6 +109,8 @@ const MEMO_REORDER_LAYOUT_ANIMATION = {
 const TITLE_LINE_COUNT_WITH_BODY = 2;
 const TITLE_LINE_COUNT_ALONE = 4;
 const BODY_LINE_COUNT = 3;
+/** 핀이 카드 모서리에 비스듬히 꽂힌 모양 */
+const PINNED_ICON_STYLE = { transform: [{ rotate: '40deg' }] };
 
 /** FlashList가 칸을 재사용하고 칸 자리만 바꾸므로 탭 전환·칸 수·폭이 바뀌어도 카드가 미끄러져 오지 않는다 */
 export function MemoList() {
@@ -336,9 +338,10 @@ MemoList.Item = function Item({
               </Text>
               {memo.isPinned && (
                 <PinFilledIcon
-                  width={fontScaledSize(14)}
-                  height={fontScaledSize(14)}
+                  width={fontScaledSize(18)}
+                  height={fontScaledSize(18)}
                   colorClassName="text-main"
+                  style={PINNED_ICON_STYLE}
                 />
               )}
             </HStack>

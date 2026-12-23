@@ -25,7 +25,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Redirect, router, useNavigation, usePreventRemove } from 'expo-router';
 
-import TodoImportSetupScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/todo-import';
+import TodoImportSetupScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/todo-import';
 import { invalidateActiveTodoImport } from '../queries/todo-import-cache';
 import { TODO_IMPORT_QUERY_KEYS } from '../queries/todo-import-query-keys';
 import {

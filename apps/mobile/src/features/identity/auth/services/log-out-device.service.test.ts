@@ -4,6 +4,7 @@ import { createSessionEpoch } from '@src/core/session/session-epoch';
 import type { ApiError } from '@src/shared/errors';
 import { fail, NetworkError, ok, type Result, ServerError, TimeoutError } from '@src/shared/errors';
 import { createAppLoggerStub, createApiError } from '@src/testing/core';
+import { waitFor } from '@testing-library/react-native';
 
 import { LOGOUT_REQUEST_TIMEOUT_MS, LogOutDeviceService } from './log-out-device.service';
 
@@ -12,6 +13,7 @@ type TimeoutConfig = Pick<RequestConfig, 'timeout'> | undefined;
 const createStubServices = ({
   logout = async (): Promise<Result<void, ApiError>> => ok(undefined),
   unregister = async (): Promise<Result<void, ApiError>> => ok(undefined),
+  flushTodoDeletions = async (): Promise<void> => undefined,
 } = {}) => {
   const calls: {
     unregister: TimeoutConfig[];
@@ -22,6 +24,7 @@ const createStubServices = ({
   } = { unregister: [], logout: [], tokenClears: 0, recorded: [], pushReleaseRequests: 0 };
   return {
     calls,
+    heldTodoDeletions: { flush: flushTodoDeletions },
     pushRegistrationService: {
       unregister: (config?: TimeoutConfig) => {
         calls.unregister.push(config);
@@ -66,6 +69,47 @@ describe('LogOutDeviceService.logOut', () => {
     expect(stub.calls.unregister).toEqual([]);
     expect(stub.calls.logout).toEqual([]);
     expect(stub.calls.tokenClears).toBe(1);
+  });
+
+  it('되돌릴 시간을 기다리던 할 일 삭제는 토큰을 지우기 전에 보내고 끝나길 기다린다', async () => {
+    // Given
+    const flushing = Promise.withResolvers<void>();
+    const flushTodoDeletions = jest.fn(() => flushing.promise);
+    const stub = createStubServices({ flushTodoDeletions });
+
+    // When
+    const result = new LogOutDeviceService({ ...stub, logger: createAppLoggerStub() }).logOut({
+      isOnline: true,
+    });
+    await waitFor(() => expect(flushTodoDeletions).toHaveBeenCalledTimes(1));
+
+    // Then
+    expect(stub.calls.logout).toEqual([]);
+    expect(stub.calls.tokenClears).toBe(0);
+
+    // When
+    flushing.resolve();
+    await result;
+
+    // Then
+    expect(stub.calls.tokenClears).toBe(1);
+  });
+
+  it('할 일 삭제를 기다리는 동안 세션이 바뀌면 새 세션의 토큰을 지우지 않는다', async () => {
+    // Given
+    const sessionEpoch = createSessionEpoch();
+    const stub = createStubServices({ flushTodoDeletions: async () => sessionEpoch.advance() });
+
+    // When
+    await new LogOutDeviceService({
+      ...stub,
+      sessionEpoch,
+      logger: createAppLoggerStub(),
+    }).logOut({ isOnline: true });
+
+    // Then
+    expect(stub.calls.tokenClears).toBe(0);
+    expect(stub.calls.logout).toEqual([]);
   });
 
   it('온라인이면 푸시 토큰 해제와 로그아웃 요청에 짧은 timeout을 건다', async () => {

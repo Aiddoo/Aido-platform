@@ -2,6 +2,7 @@ import { todoDetailsResponseSchema } from '@aido/api/contracts/todo-comment/v1';
 import {
   createTodoResponseSchema,
   reorderTodoResponseSchema,
+  searchTodosResponseSchema,
   todoListResponseSchema,
   todoRepeatSchema,
   todoSchema,
@@ -14,6 +15,9 @@ const lenientRepeatSchema = todoRepeatSchema.nullable().optional().catch(null);
 const lenientTodoSchema = todoSchema.extend({ repeat: lenientRepeatSchema });
 
 export const todoListEnvelopeSchema = todoListResponseSchema.extend({
+  items: z.array(lenientTodoSchema),
+});
+export const searchTodosEnvelopeSchema = searchTodosResponseSchema.extend({
   items: z.array(lenientTodoSchema),
 });
 export const createTodoEnvelopeSchema = createTodoResponseSchema.extend({

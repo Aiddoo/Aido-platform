@@ -78,8 +78,7 @@ const INFRA_BOUNDARY_FILES =
 // 루트 오류 경계는 DI 밖에서 그려져 오류 보고기·로거를 직접 만든다
 const ROOT_LAYOUT = '^app/_layout\\.tsx$';
 // 래칫: 기기 상수(iPad·Mac 판정)를 직접 읽는 route. 포트 값으로 옮기면 지운다
-const PENDING_INFRA_ROUTES =
-  '^app/\\(app\\)/\\(tabs\\)/(?:\\(me\\)/_layout|\\(me,memos,todos\\)/friends/search)\\.tsx$';
+const PENDING_INFRA_ROUTES = '^app/\\(app\\)/\\(tabs\\)/\\(me\\)/_layout\\.tsx$';
 
 const modelAndFolderRules = [
   {

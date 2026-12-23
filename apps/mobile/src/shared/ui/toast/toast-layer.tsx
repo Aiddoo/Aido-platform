@@ -148,6 +148,7 @@ function useToastLayer({ isBase }: { isBase: boolean }) {
         ),
       });
     },
+    hide: (id) => toasterRef.current.hide(id),
   }));
 
   useLayoutEffect(() => {

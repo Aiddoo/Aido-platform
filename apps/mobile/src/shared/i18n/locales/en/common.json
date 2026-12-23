@@ -10,7 +10,9 @@
     "done": "Done",
     "edit": "Edit",
     "retry": "Try again",
-    "goBack": "Go back"
+    "goBack": "Go back",
+    "clearSearch": "Clear search",
+    "undo": "Undo"
   },
   "daysOfWeek": {
     "MON": "Mon",
@@ -132,7 +134,8 @@
   "tabs": {
     "todo": "To-dos",
     "memo": "Memos",
-    "mypage": "Me"
+    "mypage": "Me",
+    "search": "Search"
   },
   "infraErrors": {
     "network": "Please check your internet connection",

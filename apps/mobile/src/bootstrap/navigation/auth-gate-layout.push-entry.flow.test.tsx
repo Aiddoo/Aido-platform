@@ -341,7 +341,7 @@ async function setup({
     '(app)/(tabs)/(me)/mypage/index': createScreen('mypage'),
     ...Object.fromEntries(
       SHARED_TAB_SCREENS.map((name) => [
-        `(app)/(tabs)/(me,memos,todos)/${name}`,
+        `(app)/(tabs)/(me,memos,search,todos)/${name}`,
         createScreen(name),
       ]),
     ),

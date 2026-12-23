@@ -10,7 +10,9 @@
     "done": "완료",
     "edit": "수정",
     "retry": "다시 시도",
-    "goBack": "뒤로 가기"
+    "goBack": "뒤로 가기",
+    "clearSearch": "검색어 지우기",
+    "undo": "되돌리기"
   },
   "daysOfWeek": {
     "MON": "월",
@@ -127,7 +129,8 @@
   "tabs": {
     "todo": "할 일",
     "memo": "메모",
-    "mypage": "마이"
+    "mypage": "마이",
+    "search": "검색"
   },
   "infraErrors": {
     "network": "인터넷 연결을 확인해주세요",

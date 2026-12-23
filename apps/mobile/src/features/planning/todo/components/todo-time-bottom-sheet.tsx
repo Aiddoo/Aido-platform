@@ -86,7 +86,6 @@ TodoTimeBottomSheet.TimeForm = function TimeForm({
             updateSchedule.mutate(
               {
                 todoId: todo.id,
-                changedField: 'time',
                 ...(scope != null && { scope }),
                 input: {
                   startDate: todo.startDate,

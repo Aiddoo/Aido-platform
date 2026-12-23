@@ -35,11 +35,7 @@ import {
   useUpdateSubTodoMutationOptions,
 } from './sub-todo.mutations';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
-import {
-  useCreateTodoMutationOptions,
-  useDeleteTodoMutationOptions,
-  useToggleTodoMutationOptions,
-} from './todo.mutations';
+import { useCreateTodoMutationOptions, useToggleTodoMutationOptions } from './todo.mutations';
 
 const DAY_1 = createDateKey('2026-03-08');
 const DAY_2 = createDateKey('2026-03-09');
@@ -116,7 +112,6 @@ function useTodoMutations() {
     reorderSubTodos: useMutation(useReorderSubTodosMutationOptions()),
     toggleTodo: useMutation(useToggleTodoMutationOptions()),
     createTodo: useMutation(useCreateTodoMutationOptions()),
-    deleteTodo: useMutation(useDeleteTodoMutationOptions()),
   };
 }
 
@@ -876,67 +871,6 @@ describe('useTodoMutations', () => {
       // Then
       expect(optimisticTime).toBe('10:00');
       expect(firstTodo()).toMatchObject({ id: 502, localTime: '10:00' });
-    });
-
-    it('여러 날 할 일을 다른 날짜에서 지우면 그 목록에서 바로 빠지고 시작일 목록도 낡은 값으로 표시한다', async () => {
-      // Given
-      const { httpClient, queryClient, mutations, isInvalidated } = await renderMutations();
-      const multiDay = createParentTodo({ startDate: DAY_1, endDate: DAY_3 });
-      queryClient.setQueryData(LIST_DAY_1, toList([multiDay]));
-      queryClient.setQueryData(LIST_DAY_2, toList([multiDay]));
-      const pending = createPendingResponse(ok(undefined));
-      httpClient.delete.mockReturnValue(pending.response);
-
-      // When
-      await act(async () => {
-        mutations().deleteTodo.mutate({ todoId: 1, date: DAY_2 });
-      });
-
-      // Then
-      expect(queryClient.getQueryData<TodoListResult>(LIST_DAY_2)?.todos).toHaveLength(0);
-
-      // When
-      pending.settle();
-      await flush();
-
-      // Then
-      expect(isInvalidated(LIST_DAY_1)).toBe(true);
-    });
-
-    it('지우면 달력 숫자가 바로 줄고 실패하면 제자리로 돌아온다', async () => {
-      // Given
-      const { httpClient, queryClient, mutations } = await renderMutations();
-      queryClient.setQueryData(
-        LIST_DAY_1,
-        toList([
-          createParentTodo({ startDate: DAY_1 }),
-          createParentTodo({ id: 2, startDate: DAY_1 }),
-        ]),
-      );
-      queryClient.setQueryData(MONTH_COMPLETIONS, createCompletions(2, 0));
-      const failed = createPendingResponse(fail(createTodoApiError()));
-      httpClient.delete.mockReturnValue(failed.response);
-      const totalTodos = () =>
-        queryClient.getQueryData<DailyCompletionsResult>(MONTH_COMPLETIONS)?.completions[0]
-          ?.totalTodos;
-
-      // When
-      await act(async () => {
-        mutations().deleteTodo.mutate({ todoId: 1, date: DAY_1 });
-      });
-
-      // Then
-      expect(totalTodos()).toBe(1);
-
-      // When
-      failed.settle();
-      await flush();
-
-      // Then
-      expect(totalTodos()).toBe(2);
-      expect(queryClient.getQueryData<TodoListResult>(LIST_DAY_1)?.todos.map((t) => t.id)).toEqual([
-        1, 2,
-      ]);
     });
   });
 });

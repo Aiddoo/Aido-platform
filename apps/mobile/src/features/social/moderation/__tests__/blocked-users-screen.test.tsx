@@ -12,7 +12,7 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import BlockedUsersScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/settings/blocked-users';
+import BlockedUsersScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/settings/blocked-users';
 import {
   BLOCKED_USER_ID,
   createBlockedUserDto,

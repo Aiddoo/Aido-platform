@@ -1,4 +1,5 @@
 import { createSessionQueryCache } from '@src/bootstrap/query/session-query-cache';
+import { createTodoDeletionQueryCache } from '@src/bootstrap/query/todo-deletion-query-cache';
 import type { Analytics } from '@src/core/ports/analytics';
 import type { AppIconGateway } from '@src/core/ports/app-icon-gateway';
 import type { AppLifecycleGateway } from '@src/core/ports/app-lifecycle-gateway';
@@ -91,6 +92,8 @@ import { todoImportFeedEntryStoredValue } from '@src/features/planning/todo-impo
 import { TodoImportUploadSession } from '@src/features/planning/todo-import/services/todo-import-upload.session';
 import { SubTodoApi } from '@src/features/planning/todo/apis/sub-todo.api';
 import { TodoApi } from '@src/features/planning/todo/apis/todo.api';
+import { TodoDeletionSession } from '@src/features/planning/todo/services/todo-deletion.session';
+import { createTodoHighlightStore } from '@src/features/planning/todo/stores/todo-highlight.store';
 import { FriendApi } from '@src/features/social/friend/apis/friend.api';
 import { InviteApi } from '@src/features/social/invite/apis/invite.api';
 import { allDoneBannerStoredValue } from '@src/features/social/invite/schemas/all-done-banner-storage.schema';
@@ -281,6 +284,14 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
 
   const todoImportApi = new TodoImportApi(authHttpClient);
 
+  const todoApi = new TodoApi(authHttpClient);
+  const todoDeletionSession = new TodoDeletionSession({
+    todoApi,
+    queryCache: createTodoDeletionQueryCache(ports.queryClient),
+    appLifecycle: ports.appLifecycle,
+    sessionEpoch,
+  });
+
   // 순서는 `DIContainer`·di-context 훅과 같다: shared, 포트, 기능 층 표(1 → 4)
   return {
     logger,
@@ -337,6 +348,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
               draftService.removeAll();
             },
           },
+      heldTodoDeletions: todoDeletionSession,
       voiceNotes: voiceNoteStorageService,
       deviceTimezone: { clear: () => removeStoredValue(syncStorage, deviceTimezoneStoredValue) },
       pendingRedemption: {
@@ -389,6 +401,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     logOutDeviceService: new LogOutDeviceService({
       authApi,
       pushRegistrationService,
+      heldTodoDeletions: todoDeletionSession,
       tokenStore,
       sessionRevocationService,
       sessionEpoch,
@@ -412,8 +425,10 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
 
     appIconService: new AppIconService(ports.appIcon),
 
-    todoApi: new TodoApi(authHttpClient),
+    todoApi,
     subTodoApi: new SubTodoApi(authHttpClient),
+    todoDeletionSession,
+    todoHighlightStore: createTodoHighlightStore(),
 
     todoCategoryApi: new TodoCategoryApi(authHttpClient),
 

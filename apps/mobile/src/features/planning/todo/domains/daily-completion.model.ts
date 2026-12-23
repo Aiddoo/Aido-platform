@@ -11,6 +11,7 @@ import { completionRateSchema } from '@src/shared/domains/completion-rate.model'
 import { orderBy, uniq } from 'es-toolkit';
 import { z } from 'zod';
 
+import type { TodoDeletion } from './todo-deletion.model';
 import { type Todo, TodoPolicy } from './todo.model';
 
 const dailyCompletionSummarySchema = z.object({
@@ -125,5 +126,30 @@ export const DailyCompletionPolicy = {
             }),
           ],
     );
+  },
+
+  // 서버 완료 기록에서 지우기로 한 할 일을 뺀다. 남은 할 일의 색은 알 수 없어 그날이 비지 않으면 색은 그대로 둔다
+  withoutDeletedTodos(
+    result: DailyCompletionsResult,
+    deletions: readonly TodoDeletion[],
+  ): DailyCompletionsResult {
+    const removedTodos = deletions.flatMap((deletion) => deletion.removedTodos);
+    const completions = result.completions.flatMap((completion) => {
+      const removed = removedTodos.filter((todo) => TodoPolicy.isTodoOnDate(todo, completion.date));
+      const totalTodos = completion.totalTodos - removed.length;
+      if (totalTodos <= 0) {
+        return [];
+      }
+      const removedCompleted = removed.filter((todo) => todo.completed).length;
+      return [
+        createDailyCompletionSummary({
+          date: completion.date,
+          totalTodos,
+          completedTodos: Math.max(completion.completedTodos - removedCompleted, 0),
+          categoryColors: completion.categoryColors,
+        }),
+      ];
+    });
+    return withCompletions(result, completions);
   },
 };

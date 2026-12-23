@@ -11,6 +11,7 @@ function createPorts() {
   return {
     calls,
     ports: {
+      heldTodoDeletions: { dispose: record('heldTodoDeletions') },
       queryCache: {
         abandonPendingMutations: record('abandonPendingMutations'),
         clear: record('queryCache'),
@@ -43,6 +44,7 @@ describe('SessionCleanupService', () => {
     // Then
     expect(calls).toEqual([
       'signOutEpoch',
+      'heldTodoDeletions',
       'abandonPendingMutations',
       'queryCache',
       'persistedQueryCache',
@@ -127,6 +129,7 @@ describe('SessionCleanupService', () => {
 
     // Then
     expect(calls).toEqual([
+      'heldTodoDeletions',
       'abandonPendingMutations',
       'queryCache',
       'persistedQueryCache',
@@ -134,7 +137,7 @@ describe('SessionCleanupService', () => {
     ]);
   });
 
-  it('로그인한 적 없는 시작과 판정 실패는 캐시만 지우고 기기의 푸시 등록은 건드리지 않는다', () => {
+  it('로그인한 적 없는 시작과 판정 실패는 캐시와 기다리던 할 일 삭제만 지우고 기기의 푸시 등록은 건드리지 않는다', () => {
     // Given
     const { calls, ports } = createPorts();
 
@@ -142,7 +145,12 @@ describe('SessionCleanupService', () => {
     new SessionCleanupService(ports).afterSessionEnded();
 
     // Then
-    expect(calls).toEqual(['abandonPendingMutations', 'queryCache', 'persistedQueryCache']);
+    expect(calls).toEqual([
+      'heldTodoDeletions',
+      'abandonPendingMutations',
+      'queryCache',
+      'persistedQueryCache',
+    ]);
   });
 
   it.each([
@@ -202,6 +210,7 @@ describe('SessionCleanupService', () => {
     // Then
     expect(calls).toEqual([
       'signOutEpoch',
+      'heldTodoDeletions',
       'abandonPendingMutations',
       'persistedQueryCache',
       'drafts',

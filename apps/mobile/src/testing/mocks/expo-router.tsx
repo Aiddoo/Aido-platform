@@ -1,6 +1,14 @@
-import { Children, cloneElement, isValidElement, useEffect } from 'react';
-import type { ReactNode } from 'react';
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useImperativeHandle,
+  useState,
+} from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
+import type { SearchBarCommands } from 'react-native-screens';
 
 export const router = {
   push: jest.fn(),
@@ -206,19 +214,35 @@ function StackScreen({ options }: { options?: { title?: string; headerTitle?: ()
   return options?.headerTitle?.() ?? <Text>{options?.title}</Text>;
 }
 
-/** 네이티브 헤더 검색창 대신 같은 이벤트 모양(`nativeEvent.text`)을 내는 검색 입력칸을 그린다 */
+interface SearchBarTextEvent {
+  nativeEvent: { text: string };
+}
+
+/** 네이티브 헤더 검색창 대신 같은 이벤트 모양(`nativeEvent.text`)을 내는 검색 입력칸을 그린다. 네이티브처럼 `setText`는 이벤트를 내지 않는다 */
 function StackSearchBar({
+  ref,
   placeholder,
   onChangeText,
+  onSearchButtonPress,
 }: {
+  ref?: Ref<Pick<SearchBarCommands, 'focus' | 'setText'>>;
   placeholder?: string;
-  onChangeText?: (event: { nativeEvent: { text: string } }) => void;
+  onChangeText?: (event: SearchBarTextEvent) => void;
+  onSearchButtonPress?: (event: SearchBarTextEvent) => void;
 }) {
+  const [value, setValue] = useState('');
+  useImperativeHandle(ref, () => ({ focus: () => undefined, setText: setValue }), []);
+
   return (
     <TextInput
       accessibilityRole="search"
       placeholder={placeholder}
-      onChangeText={(text) => onChangeText?.({ nativeEvent: { text } })}
+      value={value}
+      onChangeText={(text) => {
+        setValue(text);
+        onChangeText?.({ nativeEvent: { text } });
+      }}
+      onSubmitEditing={() => onSearchButtonPress?.({ nativeEvent: { text: value } })}
     />
   );
 }

@@ -1,4 +1,4 @@
-import { useHaptics, useTodoApi } from '@src/bootstrap/providers/di-context';
+import { useHaptics, useTodoApi, useTodoHighlightStore } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import { emitTodoCompletionChanged } from '@src/core/events/todo-completion-changed';
 import { emitTodoCreated } from '@src/core/events/todo-created';
@@ -12,6 +12,7 @@ import {
 } from '@src/features/planning/category/queries/todo-category-cache';
 import { useTrack } from '@src/shared/analytics';
 import { getIsoWeekYear, type DateKey } from '@src/shared/date/date-key';
+import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { t } from '@src/shared/i18n';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
@@ -20,11 +21,11 @@ import { createOptimisticId } from '@src/shared/utils/create-optimistic-id';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
 import { TodoOverviewPolicy } from '../domains/todo-overview.model';
-import type { TodoUpdateScope, TodoEditScope } from '../domains/todo-repeat.model';
+import type { TodoUpdateScope } from '../domains/todo-repeat.model';
 import { createTodoDateSpan, TodoSchedulePolicy } from '../domains/todo-schedule.model';
 import { isTodoSeriesFailure } from '../domains/todo-series.error';
 import { isCategoryTodoLimitError } from '../domains/todo.error';
-import type { TodoFieldChanges } from '../domains/todo.model';
+import { type Todo, type TodoFieldChanges, TodoPolicy } from '../domains/todo.model';
 import { toTodoPreferenceMetrics } from '../schemas/todo-analytics-payload.schema';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
 import type {
@@ -43,22 +44,19 @@ import {
   getTodoOverviewFilters,
   getTodoDetailsFilter,
   invalidateTodoDependentQueries,
+  invalidateTodos,
   type OptimisticTodo,
   removeTodoFromList,
-  removeTodoPage,
-  restoreTodo,
   saveCreatedTodo,
   settleTodoEdit,
   settleTodoReorder,
   settleTodoSeriesWrite,
   settleTodoWrite,
-  snapshotTodo,
   syncDailyCompletionWithList,
   updateCachedTodo,
   setTodoOverviewInCache,
 } from './todo-cache';
 import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
-import { TODO_QUERY_KEYS } from './todo-query-keys';
 import { useTodoSeriesFailureFeedback } from './todo-series.mutations';
 
 export interface ToggleTodoVariables {
@@ -161,7 +159,7 @@ export function useChangeTodoCategoryMutationOptions() {
   const todoApi = useTodoApi();
   const queryClient = useQueryClient();
   const showTodoSeriesFailure = useTodoSeriesFailureFeedback();
-  const toast = useAppToast();
+  const todoHighlightStore = useTodoHighlightStore();
   const { trackEvent } = useTrack();
 
   return mutationOptions({
@@ -175,7 +173,7 @@ export function useChangeTodoCategoryMutationOptions() {
     },
     onMutate: ({ todoId }) => ({ before: findCachedTodo(queryClient, { todoId }) }),
     onSuccess: (_saved, variables) => {
-      toast.success(t('todo:toast.categoryChanged'));
+      todoHighlightStore.highlight(variables.todoId);
       trackEvent('todo_edited', { todo_id: variables.todoId, field: 'categoryId' });
       if (variables.scope != null) {
         trackEvent('todo_series_edited', { scope: variables.scope });
@@ -199,94 +197,6 @@ export function useChangeTodoCategoryMutationOptions() {
       errorFeedback: {
         feature: 'todo',
         fallbackKey: 'todo:toast.changeFailedRetry',
-        isHandledByFeature: isTodoSeriesFailure,
-      },
-    },
-  });
-}
-
-interface DeleteTodoVariables {
-  todoId: number;
-  /** 지운 목록의 날짜. 여러 날 할 일은 시작일이 아니라 보고 있는 날짜 목록을 고친다 */
-  date: DateKey;
-  scope?: TodoEditScope;
-}
-
-export function useDeleteTodoMutationOptions() {
-  const todoApi = useTodoApi();
-  const { trackEvent } = useTrack();
-  const queryClient = useQueryClient();
-  const showTodoSeriesFailure = useTodoSeriesFailureFeedback();
-  const toast = useAppToast();
-
-  return mutationOptions({
-    // 오프라인에 멈춰 두면 삭제 중 표시가 끝나지 않는다. 바로 실패해 안내하고 낙관 삭제를 되돌린다
-    networkMode: 'always',
-    mutationKey: TODO_MUTATION_KEYS.completionWrites(),
-    mutationFn: async ({ todoId, scope }: DeleteTodoVariables) => {
-      const result = await todoApi.deleteTodo(todoId, scope);
-      return unwrap(result);
-    },
-    onMutate: async ({ todoId, date }) => {
-      const ticket = await beginTodoWrite(queryClient, {
-        date,
-        todoId,
-        isCompletionAffected: true,
-      });
-      const snapshot = snapshotTodo(queryClient, { date, todoId });
-      const span = getCachedTodoDateSpan(queryClient, { date, todoId });
-      removeTodoFromList(queryClient, { date, todoId });
-      syncDailyCompletionWithList(queryClient, { date });
-
-      return { snapshot, span, ticket };
-    },
-    onSuccess: (_, { todoId, scope }, context) => {
-      removeTodoPage(queryClient, { todoId });
-      toast.success(t('todo:toast.todoDeleted'));
-      trackEvent('todo_deleted', { todo_id: todoId });
-      if (scope != null) {
-        trackEvent('todo_series_deleted', { scope });
-        return;
-      }
-      const categoryId = context.snapshot?.todo.category.id;
-      if (categoryId != null) {
-        changeCachedCategoryTodoCount(queryClient, { categoryId, delta: -1 });
-      }
-    },
-    onError: (error, _variables, context) => {
-      if (context?.snapshot != null) {
-        restoreTodo(queryClient, context.snapshot);
-        syncDailyCompletionWithList(queryClient, { date: context.snapshot.date });
-      }
-
-      showTodoSeriesFailure(error);
-    },
-    onSettled: (_data, error, { todoId, date, scope }, context) => {
-      invalidateTodoDependentQueries(queryClient);
-      if (error == null && scope != null) {
-        settleTodoSeriesWrite(queryClient);
-      } else if (error == null && context?.snapshot == null) {
-        invalidateTodoCategories(queryClient);
-      }
-      settleTodoWrite(queryClient, {
-        date,
-        todoId,
-        span: context?.span ?? { startDate: date, endDate: date },
-        isCompletionAffected: true,
-        hasFailed: error != null,
-        ticket: context?.ticket,
-        extra: [
-          // 마지막 할 일·반복 회차를 지웠는지는 서버만 안다
-          ...getTodoOverviewFilters(),
-          // 지우지 못했으면 상세도 서버 값으로 맞춘다. 지웠으면 성공 때 버렸다
-          ...(error == null ? [] : [{ queryKey: TODO_QUERY_KEYS.page({ todoId }) }]),
-        ],
-      });
-    },
-    meta: {
-      errorFeedback: {
-        feature: 'todo',
-        fallbackKey: 'todo:toast.deleteFailedRetry',
         isHandledByFeature: isTodoSeriesFailure,
       },
     },
@@ -328,16 +238,15 @@ export function useReorderTodoMutationOptions() {
 export interface UpdateTodoScheduleVariables {
   todoId: number;
   input: TodoScheduleChange;
-  /** 사용자가 고친 칸. 저장 안내 문구를 고른다. 안내를 따로 띄우는 곳(날씨 일괄 옮기기)은 넘기지 않는다 */
-  changedField?: 'date' | 'time';
   scope?: TodoUpdateScope;
 }
 
+/** 저장하면 그 줄만 밝힌다. 날짜를 옮겨 줄이 사라지는 곳은 `useMoveTodoMutationOptions`로 옮긴 곳과 되돌리기를 알린다 */
 export function useUpdateTodoScheduleMutationOptions() {
   const todoApi = useTodoApi();
   const queryClient = useQueryClient();
   const showTodoSeriesFailure = useTodoSeriesFailureFeedback();
-  const toast = useAppToast();
+  const todoHighlightStore = useTodoHighlightStore();
   const { trackEvent } = useTrack();
 
   return mutationOptions({
@@ -350,7 +259,7 @@ export function useUpdateTodoScheduleMutationOptions() {
       return unwrap(result);
     },
     onMutate: ({ todoId }) => ({ before: findCachedTodo(queryClient, { todoId }) }),
-    onSuccess: (saved, { changedField, scope, input, todoId }) => {
+    onSuccess: (saved, { scope, input, todoId }) => {
       if ('reminderMinutes' in input) {
         trackEvent('todo_edited', {
           todo_id: todoId,
@@ -358,9 +267,7 @@ export function useUpdateTodoScheduleMutationOptions() {
           ...toTodoPreferenceMetrics(saved),
         });
       }
-      toast.success(
-        changedField === 'time' ? t('todo:toast.timeChanged') : t('todo:toast.dateChanged'),
-      );
+      todoHighlightStore.highlight(todoId);
       if (scope != null) {
         trackEvent('todo_series_edited', { scope });
       }
@@ -386,6 +293,58 @@ export function useUpdateTodoScheduleMutationOptions() {
         isHandledByFeature: isTodoSeriesFailure,
       },
     },
+  });
+}
+
+interface RestoreTodoScheduleVariables {
+  /** 옮기기 전 값 */
+  before: Todo;
+  /** 옮긴 뒤 저장된 값 */
+  moved: Todo;
+}
+
+/** 날짜를 옮긴 토스트의 되돌리기. 토스트가 떠 있는 동안 다른 곳에서 다시 고쳤을 수 있어 서버 값을 먼저 보고 덮지 않는다 */
+export function useRestoreTodoScheduleMutationOptions() {
+  const todoApi = useTodoApi();
+  const queryClient = useQueryClient();
+  const todoHighlightStore = useTodoHighlightStore();
+  const toast = useAppToast();
+  const { trackEvent } = useTrack();
+  const { timezone } = useDateFormatContext();
+
+  return mutationOptions({
+    // 오프라인에 멈춰 두면 한참 뒤 연결되는 순간 날짜가 바뀐다. 바로 실패해 안내한다
+    networkMode: 'always',
+    mutationKey: TODO_MUTATION_KEYS.listWrites(),
+    mutationFn: async ({ before, moved }: RestoreTodoScheduleVariables) => {
+      const { todo: current } = unwrap(await todoApi.getTodoDetails(moved.id));
+      if (!TodoPolicy.canRestoreSchedule(current, moved, timezone)) {
+        return null;
+      }
+      return unwrap(
+        await todoApi.updateTodoSchedule(moved.id, TodoPolicy.getScheduleValues(before, timezone)),
+      );
+    },
+    onSuccess: (restored) => {
+      if (restored == null) {
+        toast.toast(t('todo:toast.moveUndoOutdated'));
+        return;
+      }
+      todoHighlightStore.highlight(restored.id);
+      trackEvent('todo_undo_completed', { kind: 'reschedule', todo_count: 1 });
+    },
+    onSettled: (restored, error, { moved }) => {
+      if (error != null) {
+        return;
+      }
+      if (restored == null) {
+        // 다른 곳에서 고친 값을 몰라 넓게 맞춘다
+        invalidateTodos(queryClient);
+        return;
+      }
+      settleTodoEdit(queryClient, { before: moved, after: restored });
+    },
+    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.changeFailedRetry' } },
   });
 }
 

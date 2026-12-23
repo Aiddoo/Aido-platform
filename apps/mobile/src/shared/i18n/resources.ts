@@ -17,6 +17,7 @@ import enSettings from './locales/en/settings.json';
 import enSubscription from './locales/en/subscription.json';
 import enTodoComment from './locales/en/todo-comment.json';
 import enTodoImport from './locales/en/todo-import.json';
+import enTodoSearch from './locales/en/todo-search.json';
 import enTodo from './locales/en/todo.json';
 import enUser from './locales/en/user.json';
 import enValidation from './locales/en/validation.json';
@@ -43,6 +44,7 @@ import koSettings from './locales/ko/settings.json';
 import koSubscription from './locales/ko/subscription.json';
 import koTodoComment from './locales/ko/todo-comment.json';
 import koTodoImport from './locales/ko/todo-import.json';
+import koTodoSearch from './locales/ko/todo-search.json';
 import koTodo from './locales/ko/todo.json';
 import koUser from './locales/ko/user.json';
 import koValidation from './locales/ko/validation.json';
@@ -63,6 +65,7 @@ export const resources = {
     todo: koTodo,
     todoComment: koTodoComment,
     todoImport: koTodoImport,
+    todoSearch: koTodoSearch,
     auth: koAuth,
     memo: koMemo,
     voicePlan: koVoicePlan,
@@ -91,6 +94,7 @@ export const resources = {
     todo: enTodo,
     todoComment: enTodoComment,
     todoImport: enTodoImport,
+    todoSearch: enTodoSearch,
     auth: enAuth,
     memo: enMemo,
     voicePlan: enVoicePlan,

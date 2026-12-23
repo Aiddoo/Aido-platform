@@ -23,7 +23,7 @@
 | `TodoIllustration`         | 친구 할 일, 선택한 할 일 없음, 볼 수 없는 할 일, AI 제안 없음  |
 | `NotificationIllustration` | 알림 목록, 보낸 콕, 고마움 전할 친구 없음                      |
 | `FriendIllustration`       | 친구 목록, 받은·보낸 요청, 초대한 친구, 차단한 사용자          |
-| `SearchIllustration`       | 친구 찾기 처음 화면, 검색 결과 없음, 초대 코드 없음            |
+| `SearchIllustration`       | 할 일 검색·친구 찾기 처음 화면, 검색 결과 없음, 초대 코드 없음 |
 | `CommentIllustration`      | 할 일 댓글 목록                                                |
 | `OfflineIllustration`      | 연결 없이 연 화면                                              |
 | `ErrorIllustration`        | 조회 오류(`QueryErrorFallback`, `.Error`)                      |

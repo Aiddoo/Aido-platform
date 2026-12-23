@@ -2,7 +2,7 @@ import { TODO_CATEGORY_QUERY_KEYS } from '@src/features/planning/category/querie
 import type { DateKey } from '@src/shared/date/date-key';
 import { createPendingResponse, createTestQueryClient } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
-import { QueryObserver, type QueryClient } from '@tanstack/react-query';
+import { type InfiniteData, QueryObserver, type QueryClient } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 
 import { createParentTodo } from '../__tests__/sub-todo.fixtures';
@@ -11,9 +11,11 @@ import {
   getCompletionMonthRange,
 } from '../domains/daily-completion.model';
 import type { TodoListResult } from '../domains/todo-list.model';
+import type { TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
 import type { Todo } from '../domains/todo.model';
 import {
+  beginTodoWrite,
   getCachedTodoDateSpan,
   getOptimisticListDate,
   getTodoSummaryRefetchInterval,
@@ -21,11 +23,15 @@ import {
   invalidateTodoDependentQueries,
   invalidateTodos,
   invalidateTodoSummaries,
+  findCachedTodo,
   isTodoSummaryDateRequestable,
+  removeTodoFromSearches,
   settleTodoBatchWrite,
+  settleTodoEdit,
   settleTodoWrite,
   shouldPersistTodosByDate,
   syncDailyCompletionWithList,
+  updateCachedTodo,
 } from './todo-cache';
 import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
@@ -49,6 +55,11 @@ const toSummary = (date: string): TodoSummary => ({
   isComplete: false,
   currentStreak: 0,
   topTodos: [],
+});
+
+const toSearch = (todos: Todo[]): InfiniteData<TodoSearchPage, number | undefined> => ({
+  pages: [{ items: todos, nextCursor: null }],
+  pageParams: [undefined],
 });
 
 function isInvalidated(client: QueryClient, queryKey: readonly unknown[]) {
@@ -76,6 +87,106 @@ describe('todo-cache', () => {
 
       // Then
       expect(dates).toEqual(['2026-11-07', '2026-11-01']);
+    });
+  });
+
+  describe('검색 결과', () => {
+    const workoutKey = TODO_QUERY_KEYS.search({ term: '운동' });
+    const groceryKey = TODO_QUERY_KEYS.search({ term: '장보기' });
+    const workout = createParentTodo({ id: 1, title: '운동', startDate: DAY });
+    const grocery = createParentTodo({ id: 2, title: '장보기', startDate: DAY });
+
+    function createSearchedClient() {
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(workoutKey, toSearch([workout]));
+      queryClient.setQueryData(groceryKey, toSearch([grocery]));
+      return queryClient;
+    }
+
+    const getItems = (queryClient: QueryClient, queryKey: typeof workoutKey) =>
+      queryClient.getQueryData(queryKey)?.pages.flatMap((page) => page.items);
+
+    it('고친 할 일이 있는 결과만 쓰고 다른 결과의 낡음 표시는 지우지 않는다', async () => {
+      // Given
+      const queryClient = createSearchedClient();
+      await queryClient.invalidateQueries({ queryKey: groceryKey });
+
+      // When
+      updateCachedTodo(queryClient, { date: DAY, todoId: 1 }, (todo) => ({
+        ...todo,
+        completed: true,
+      }));
+
+      // Then
+      expect(getItems(queryClient, workoutKey)).toEqual([{ ...workout, completed: true }]);
+      expect(getItems(queryClient, groceryKey)).toEqual([grocery]);
+      expect(isInvalidated(queryClient, groceryKey)).toBe(true);
+    });
+
+    it('검색 결과에만 있는 할 일도 고치기 전 값으로 찾는다', () => {
+      // Given
+      const queryClient = createSearchedClient();
+
+      // When
+      const found = findCachedTodo(queryClient, { date: DAY, todoId: 1 });
+
+      // Then
+      expect(found).toEqual(workout);
+    });
+
+    it('제목을 고치면 응답을 바로 쓰고 모든 검색어를 다시 받게 한다', async () => {
+      // Given
+      const queryClient = createSearchedClient();
+      const after = { ...workout, title: '장보기 전에 운동' };
+
+      // When
+      await settleTodoEdit(queryClient, { before: workout, after });
+
+      // Then
+      expect(getItems(queryClient, workoutKey)).toEqual([after]);
+      expect(isInvalidated(queryClient, workoutKey)).toBe(true);
+      expect(isInvalidated(queryClient, groceryKey)).toBe(true);
+    });
+
+    it('지운 할 일을 결과에서 뺀다', () => {
+      // Given
+      const queryClient = createSearchedClient();
+
+      // When
+      removeTodoFromSearches(queryClient, { todoId: 1 });
+
+      // Then
+      expect(getItems(queryClient, workoutKey)).toEqual([]);
+      expect(getItems(queryClient, groceryKey)).toEqual([grocery]);
+    });
+
+    it.each([
+      ['완료 체크', 1, false],
+      ['만들기', undefined, true],
+    ])('다른 쓰기와 겹치지 않은 %s의 검색 결과 낡음 표시', async (_name, todoId, expected) => {
+      // Given
+      const queryClient = createSearchedClient();
+      const write = { date: DAY, todoId, isCompletionAffected: true };
+
+      // When
+      await queryClient
+        .getMutationCache()
+        .build(queryClient, {
+          mutationKey: TODO_MUTATION_KEYS.listWrites(),
+          mutationFn: async () => {
+            const ticket = await beginTodoWrite(queryClient, write);
+            await settleTodoWrite(queryClient, {
+              ...write,
+              span: { startDate: DAY, endDate: DAY },
+              hasFailed: false,
+              ticket,
+            });
+          },
+        })
+        .execute(undefined);
+
+      // Then
+      expect(isInvalidated(queryClient, workoutKey)).toBe(expected);
     });
   });
 

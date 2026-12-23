@@ -25,7 +25,7 @@ import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { sumBy } from 'es-toolkit';
 
-import MyInviteScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/friends/invite/index';
+import MyInviteScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/friends/invite/index';
 import { createInviteDto, createInvitedFriendDto } from './invite.fixtures';
 
 const MY_INVITE = createInviteDto({ qualifiedCount: 2, waitingCount: 1 });

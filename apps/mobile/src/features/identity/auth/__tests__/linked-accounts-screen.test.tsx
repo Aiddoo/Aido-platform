@@ -11,7 +11,7 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import LinkedAccountsScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/settings/linked-accounts';
+import LinkedAccountsScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/settings/linked-accounts';
 import { createLinkedAccountsDto } from './auth.fixtures';
 
 const LINKED_ACCOUNTS_PATH = 'v1/auth/linked-accounts';

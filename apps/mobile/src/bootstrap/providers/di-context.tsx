@@ -50,6 +50,8 @@ import type { TodoImportApi } from '@src/features/planning/todo-import/apis/todo
 import type { TodoImportUploadSession } from '@src/features/planning/todo-import/services/todo-import-upload.session';
 import type { SubTodoApi } from '@src/features/planning/todo/apis/sub-todo.api';
 import type { TodoApi } from '@src/features/planning/todo/apis/todo.api';
+import type { TodoDeletionSession } from '@src/features/planning/todo/services/todo-deletion.session';
+import type { TodoHighlightStore } from '@src/features/planning/todo/stores/todo-highlight.store';
 import type { FriendApi } from '@src/features/social/friend/apis/friend.api';
 import type { InviteApi } from '@src/features/social/invite/apis/invite.api';
 import type { InviteShareService } from '@src/features/social/invite/services/invite-share.service';
@@ -120,6 +122,8 @@ export interface DIContainer extends SharedDependencies {
 
   todoApi: TodoApi;
   subTodoApi: SubTodoApi;
+  todoDeletionSession: TodoDeletionSession;
+  todoHighlightStore: TodoHighlightStore;
 
   todoCategoryApi: TodoCategoryApi;
 
@@ -325,6 +329,12 @@ export function useTodoApi() {
 }
 export function useSubTodoApi() {
   return useDI().subTodoApi;
+}
+export function useTodoDeletionSession() {
+  return useDI().todoDeletionSession;
+}
+export function useTodoHighlightStore() {
+  return useDI().todoHighlightStore;
 }
 
 export function useTodoCategoryApi() {

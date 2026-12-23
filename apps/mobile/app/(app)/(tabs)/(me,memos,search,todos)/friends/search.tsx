@@ -1,33 +1,21 @@
 import { FriendSearchList } from '@src/features/social/friend/components/friend-search-list';
 import { useFriendLimitInvite } from '@src/features/social/invite/hooks/use-friend-limit-invite';
+import { CAN_USE_HEADER_SEARCH_BAR } from '@src/shared/constants/search-bar';
 import { useOnOpenTransitionEnd } from '@src/shared/hooks/use-on-open-transition-end';
+import { useSearchQuery } from '@src/shared/hooks/use-search-query';
 import { useTranslation } from '@src/shared/i18n';
-import { IS_IOS_APP_ON_MAC, IS_IPAD } from '@src/shared/infra/device/device-info';
-import { Box, Input, QueryErrorBoundary, Spacing } from '@src/shared/ui';
-import { debounce } from 'es-toolkit';
+import { Box, QueryErrorBoundary, SearchField, Spacing } from '@src/shared/ui';
 import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { SearchBarCommands } from 'react-native-screens';
 import { match } from 'ts-pattern';
 
-const SEARCH_DEBOUNCE_MS = 300;
-
-// iPad(iPadOS 26.6에서 확인)·Mac은 UISearchController가 뜰 때 UIKit이 막힌 화면 단위 포커스 API를 불러 앱이 죽는다(Apple 포럼 841090). 네이티브 빌드 없이 피하려 JS 입력칸을 쓴다
-const SEARCH_INPUT_KIND = IS_IPAD || IS_IOS_APP_ON_MAC ? 'field' : 'header-bar';
+const SEARCH_INPUT_KIND = CAN_USE_HEADER_SEARCH_BAR ? 'header-bar' : 'field';
 
 export default function SearchFriendScreen() {
   const { t } = useTranslation('friend');
-  const [query, setQuery] = useState('');
-  const [settledQuery, setSettledQuery] = useState('');
-  const [setSettledQueryDebounced] = useState(() => debounce(setSettledQuery, SEARCH_DEBOUNCE_MS));
+  const { query, settledQuery, changeQuery } = useSearchQuery();
   const openFriendLimitInvite = useFriendLimitInvite();
-
-  useEffect(() => () => setSettledQueryDebounced.cancel(), [setSettledQueryDebounced]);
-
-  const changeQuery = (text: string) => {
-    setQuery(text);
-    setSettledQueryDebounced(text);
-  };
 
   return (
     <>
@@ -98,18 +86,11 @@ function FriendSearchField({
   const { t } = useTranslation('friend');
 
   return (
-    <Input
+    <SearchField
       value={value}
       onChange={onChange}
       placeholder={t('search.placeholder')}
-      size="medium"
-      renderErrorMessage={false}
       autoFocus
-      autoCapitalize="none"
-      returnKeyType="search"
-      // 헤더 검색창처럼 글자를 한 번에 지우는 버튼을 둔다
-      clearButtonMode="while-editing"
-      accessibilityRole="search"
     />
   );
 }

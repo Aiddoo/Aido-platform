@@ -15,7 +15,7 @@ import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Redirect, router } from 'expo-router';
 
-import SampleReportRoute from '../../../../../app/(app)/(tabs)/(me,memos,todos)/reports/sample';
+import SampleReportRoute from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/reports/sample';
 import { createReportHttpClient, REPORT_NOW } from './report.test-utils';
 
 setupFakeTimersPerTest({ now: REPORT_NOW, doNotFake: ['nextTick'] });

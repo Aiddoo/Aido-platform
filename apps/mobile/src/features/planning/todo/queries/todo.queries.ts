@@ -1,30 +1,36 @@
 import { TODO_PAGE_SIZE } from '@aido/api/vocabulary';
-import { useTodoApi } from '@src/bootstrap/providers/di-context';
+import { useTodoApi, useTodoDeletionSession } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import { PERSISTED_QUERY_OPTIONS } from '@src/shared/constants/query-persistence';
 import { MINUTE_MS } from '@src/shared/constants/time-units';
 import { readLocalDateState } from '@src/shared/date/clock';
 import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
+import { t } from '@src/shared/i18n';
 import { queryOptions, usePrefetchQuery } from '@tanstack/react-query';
 import { keyBy, orderBy, take } from 'es-toolkit';
 
 import type { TodoApi } from '../apis/todo.api';
 import { UPCOMING_TODO_WINDOW_DAYS } from '../constants/todo.constants';
 import {
+  DailyCompletionPolicy,
   type DailyCompletionRange,
   type DailyCompletionsResult,
   type DailyCompletionSummary,
   getCompletionMonthRange,
   getCompletionMonthsCovering,
 } from '../domains/daily-completion.model';
+import { type TodoDeletion, TodoDeletionPolicy } from '../domains/todo-deletion.model';
+import type { TodoDetails } from '../domains/todo-details.model';
 import {
   type TodoCategoryGroup,
   TodoListPolicy,
   type TodoListResult,
 } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
+import { createTodoUnavailableError } from '../domains/todo.error';
 import type { Todo } from '../domains/todo.model';
+import type { TodoDeletionSession } from '../services/todo-deletion.session';
 import {
   getTodoSummaryRefetchInterval,
   isTodoSummaryDateRequestable,
@@ -32,18 +38,39 @@ import {
 } from './todo-cache';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
 
-export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
+/** 내 할 일을 읽는 조회가 함께 쓰는 것. 지우기로 한 할 일은 응답에서 뺀다 */
+interface TodoReadPorts {
+  todoApi: TodoApi;
+  todoDeletionSession: TodoDeletionSession;
+}
+
+function useTodoReadPorts(): TodoReadPorts {
   const todoApi = useTodoApi();
+  const todoDeletionSession = useTodoDeletionSession();
+
+  return { todoApi, todoDeletionSession };
+}
+
+function withoutDeletedTodos(list: TodoListResult, deletions: readonly TodoDeletion[]) {
+  return TodoListPolicy.withoutDeletedTodos(list, deletions);
+}
+
+export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
+  const { todoApi, todoDeletionSession } = useTodoReadPorts();
   const todayKey = useTodayKey();
 
   return queryOptions({
     queryKey: TODO_QUERY_KEYS.listByDate({ date }),
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await todoApi.getTodos(
-          { startDate: date, endDate: date, size: TODO_PAGE_SIZE.MAX },
-          signal,
-        ),
+    queryFn: ({ signal }) =>
+      todoDeletionSession.read(
+        async () =>
+          unwrap(
+            await todoApi.getTodos(
+              { startDate: date, endDate: date, size: TODO_PAGE_SIZE.MAX },
+              signal,
+            ),
+          ),
+        withoutDeletedTodos,
       ),
     ...(shouldPersistTodosByDate({ date, todayKey }) && PERSISTED_QUERY_OPTIONS),
   });
@@ -87,33 +114,39 @@ export function selectCalendarCompletions({
   return { ...previous, ...next, ...selected };
 }
 
-function dailyCompletionsQueryOptions(todoApi: TodoApi, month: DateKey) {
+function dailyCompletionsQueryOptions(
+  { todoApi, todoDeletionSession }: TodoReadPorts,
+  month: DateKey,
+) {
   const { startDate, endDate } = getCompletionMonthRange(month);
   return queryOptions({
     queryKey: TODO_QUERY_KEYS.completionsByMonth({ month }),
-    queryFn: async ({ signal }) =>
-      unwrap(await todoApi.getDailyCompletions(startDate, endDate, signal)),
+    queryFn: ({ signal }) =>
+      todoDeletionSession.read(
+        async () => unwrap(await todoApi.getDailyCompletions(startDate, endDate, signal)),
+        (data, deletions) => DailyCompletionPolicy.withoutDeletedTodos(data, deletions),
+      ),
     ...PERSISTED_QUERY_OPTIONS,
   });
 }
 
 /** 한 달 칸의 완료 기록. 달마다 같은 키로 받아 달 안에서 날짜를 옮겨도 다시 묻지 않는다 */
 export function useGetDailyCompletionsQueryOptions({ month }: { month: DateKey }) {
-  const todoApi = useTodoApi();
+  const ports = useTodoReadPorts();
 
   return queryOptions({
-    ...dailyCompletionsQueryOptions(todoApi, month),
+    ...dailyCompletionsQueryOptions(ports, month),
     select: selectCompletionsByDate,
   });
 }
 
 /** 기간을 덮는 달 키를 달력과 함께 쓰고(두 달에 걸치면 두 달) 기간 밖의 날은 `combine`으로 자른다 */
 export function useGetDailyCompletionsInRangeQueriesOptions(range: DailyCompletionRange) {
-  const todoApi = useTodoApi();
+  const ports = useTodoReadPorts();
 
   return {
     queries: getCompletionMonthsCovering(range).map((month) =>
-      dailyCompletionsQueryOptions(todoApi, month),
+      dailyCompletionsQueryOptions(ports, month),
     ),
     combine: (months: readonly { data: DailyCompletionsResult | undefined }[]) =>
       selectCompletionsInRange(months, range),
@@ -122,11 +155,11 @@ export function useGetDailyCompletionsInRangeQueriesOptions(range: DailyCompleti
 
 /** 그 기간을 덮는 달 키를 미리 받는다. 덮는 달은 하나나 둘이라 첫 달과 끝 달을 넘기고, 한 달이면 같은 키라 한 번만 받는다 */
 export function usePrefetchDailyCompletionsInRange(range: DailyCompletionRange) {
-  const todoApi = useTodoApi();
+  const ports = useTodoReadPorts();
   const [firstMonth, ...restMonths] = getCompletionMonthsCovering(range);
 
-  usePrefetchQuery(dailyCompletionsQueryOptions(todoApi, firstMonth));
-  usePrefetchQuery(dailyCompletionsQueryOptions(todoApi, restMonths.at(-1) ?? firstMonth));
+  usePrefetchQuery(dailyCompletionsQueryOptions(ports, firstMonth));
+  usePrefetchQuery(dailyCompletionsQueryOptions(ports, restMonths.at(-1) ?? firstMonth));
 }
 
 export function useGetFriendDailyCompletionsQueryOptions({
@@ -176,23 +209,35 @@ export function useGetFriendTodosQueryOptions({
   });
 }
 
-function todoDetailsQueryOptions(todoApi: TodoApi, todoId: number) {
+/** 지우기로 한 할 일의 상세는 서버가 지운 뒤처럼 볼 수 없음으로 답한다. 보던 상세의 값은 캐시에 남는다 */
+function requireUndeletedDetails(details: TodoDetails, deletions: readonly TodoDeletion[]) {
+  if (deletions.some((deletion) => TodoDeletionPolicy.isDeleted(deletion, details.todo))) {
+    throw createTodoUnavailableError(t('errors:TODO_0801'));
+  }
+  return details;
+}
+
+function todoDetailsQueryOptions({ todoApi, todoDeletionSession }: TodoReadPorts, todoId: number) {
   return queryOptions({
     queryKey: TODO_QUERY_KEYS.detail({ todoId }),
-    queryFn: async ({ signal }) => unwrap(await todoApi.getTodoDetails(todoId, signal)),
+    queryFn: ({ signal }) =>
+      todoDeletionSession.read(
+        async () => unwrap(await todoApi.getTodoDetails(todoId, signal)),
+        requireUndeletedDetails,
+      ),
     // 차단한 사람의 할 일을 보던 상세는 다시 받아 볼 수 없음 안내로 바뀐다
     meta: { refreshOnBlockChange: true },
   });
 }
 
 export function useGetTodoDetailsQueryOptions({ todoId }: { todoId: number }) {
-  return todoDetailsQueryOptions(useTodoApi(), todoId);
+  return todoDetailsQueryOptions(useTodoReadPorts(), todoId);
 }
 
 /** 할 일이 누를 때 정해지는 곳(알림 버튼)의 상세 조회 옵션. 화면의 상세 조회와 같은 옵션이다 */
 export function useGetTodoDetailsQueryOptionsFactory() {
-  const todoApi = useTodoApi();
-  return (todoId: number) => todoDetailsQueryOptions(todoApi, todoId);
+  const ports = useTodoReadPorts();
+  return (todoId: number) => todoDetailsQueryOptions(ports, todoId);
 }
 
 /** 진행 중인 반복이 있는지만 고른다. 다른 칸이 바뀌어도 반복 안내는 다시 그리지 않는다 */
@@ -271,14 +316,21 @@ export function useGetTodoSummaryQueryOptions({ date, userId, limit }: TodoSumma
 
 /** 시간대 안내를 띄울지 보려고 오늘부터 읽는 내 할 일. 기기 시간대가 바뀐 순간에만 켜서 부른다 */
 export function useGetUpcomingTodosQueryOptions({ todayKey }: { todayKey: DateKey }) {
-  const todoApi = useTodoApi();
+  const { todoApi, todoDeletionSession } = useTodoReadPorts();
   const endDate = addDaysToDateKey(todayKey, UPCOMING_TODO_WINDOW_DAYS);
 
   return queryOptions({
     queryKey: TODO_QUERY_KEYS.upcomingList({ startDate: todayKey, endDate }),
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await todoApi.getTodos({ startDate: todayKey, endDate, size: TODO_PAGE_SIZE.MAX }, signal),
+    queryFn: ({ signal }) =>
+      todoDeletionSession.read(
+        async () =>
+          unwrap(
+            await todoApi.getTodos(
+              { startDate: todayKey, endDate, size: TODO_PAGE_SIZE.MAX },
+              signal,
+            ),
+          ),
+        withoutDeletedTodos,
       ),
     // 바뀐 순간의 값을 한 번 본다. 실패하면 안내 없이 넘어가고 다시 묻지 않는다
     staleTime: 0,

@@ -18,7 +18,7 @@ import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { noop } from 'es-toolkit';
 
-import FriendsScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/friends/index';
+import FriendsScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/friends/index';
 import {
   createAcceptFriendRequestDto,
   createFriendsListDto,

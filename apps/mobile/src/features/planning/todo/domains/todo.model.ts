@@ -11,6 +11,7 @@ import { instantSchema } from '@src/shared/date/instant';
 import { toHHmm } from '@src/shared/date/zoned';
 import { isOptimisticId } from '@src/shared/domains/optimistic-id.model';
 import { truncateGraphemes } from '@src/shared/domains/text-limit.model';
+import { isEqual } from 'es-toolkit';
 import { z } from 'zod';
 
 import { type SubTodo, subTodoSchema } from './sub-todo.model';
@@ -161,6 +162,24 @@ export const TodoPolicy = {
   // 여러 날 할 일도 시작일로 본다. "오늘 하기·내일 하기"가 이 날을 기준으로 옮긴다
   isTodoStartingOn(todo: Todo, date: DateKey): boolean {
     return todo.startDate === date;
+  },
+
+  // 일정 저장에 보내는 네 값. 일정을 되돌릴 때 옮기기 전 값을 이대로 다시 보낸다
+  getScheduleValues(
+    todo: Todo,
+    timezone: string,
+  ): Pick<Todo, 'startDate' | 'endDate' | 'isAllDay'> & { scheduledTime: string | null } {
+    return {
+      startDate: todo.startDate,
+      endDate: todo.endDate,
+      scheduledTime: this.findLocalTime(todo, timezone),
+      isAllDay: todo.isAllDay,
+    };
+  },
+
+  // 옮긴 뒤 저장된 일정 그대로일 때만 되돌릴 수 있다. 그사이 다시 고쳤으면 그 값이 더 새 뜻이다
+  canRestoreSchedule(todo: Todo, moved: Todo, timezone: string): boolean {
+    return isEqual(this.getScheduleValues(todo, timezone), this.getScheduleValues(moved, timezone));
   },
 
   // 오늘 할 일은 내일로, 다른 날 할 일은 오늘로 옮기고 새 시작일보다 앞선 끝 날짜는 지운다

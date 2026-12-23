@@ -29,3 +29,5 @@ export function createDuotoneIcon(IconComponent: ComponentType<SvgProps>) {
     return <DuotoneSvg faceColorClassName={faceColorClassName} {...props} />;
   };
 }
+
+export type DuotoneIcon = ReturnType<typeof createDuotoneIcon>;

@@ -1,18 +1,17 @@
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   RouteBottomSheet,
-  CalendarIcon,
-  ClockIcon,
-  EditIcon,
-  CategoryIcon,
-  TomorrowIcon,
-  RepeatIcon,
+  CalendarDuoIcon,
+  CategoryDuoIcon,
+  ClockDuoIcon,
+  EditDuoIcon,
+  RepeatDuoIcon,
   type SheetRouteExit,
-  TodayIcon,
-  TrashIcon,
+  TodayDuoIcon,
+  TomorrowDuoIcon,
+  TrashDuoIcon,
   useConfirmDialog,
   VStack,
 } from '@src/shared/ui';
@@ -22,14 +21,12 @@ import { Skeleton } from 'heroui-native';
 import type { ComponentProps, ComponentType } from 'react';
 
 import { type Todo, TodoPolicy } from '../domains/todo.model';
+import { useDeleteTodo } from '../hooks/use-delete-todo';
+import { useMoveTodoMutationOptions } from '../hooks/use-move-todo-mutation-options';
 import { useSelectTodoScope } from '../hooks/use-select-todo-scope';
 import { useSuspenseSheetTodo } from '../hooks/use-suspense-sheet-todo';
 import { useTodoSheetDateKey } from '../hooks/use-todo-params';
 import { useStopTodoSeriesMutationOptions } from '../queries/todo-series.mutations';
-import {
-  useDeleteTodoMutationOptions,
-  useUpdateTodoScheduleMutationOptions,
-} from '../queries/todo.mutations';
 import { formatTodoPeriod } from '../utils/todo-period.view-model';
 import { TodoActionRow } from './todo-action-row';
 import { TodoScopeStep } from './todo-scope-step';
@@ -65,13 +62,11 @@ TodoActionsBottomSheet.ActionList = function ActionList({
   onClose,
 }: TodoActionListProps) {
   const { t } = useTranslation(['todo', 'common']);
-  const fontScaledSize = useFontScaledSize();
-  const actionIconSize = fontScaledSize(16);
   const todayKey = useTodayKey();
   const [date] = useTodoSheetDateKey();
   const todo = useSuspenseSheetTodo({ onMissing: onClose });
-  const deleteTodo = useMutation(useDeleteTodoMutationOptions());
-  const updateTodoSchedule = useMutation(useUpdateTodoScheduleMutationOptions());
+  const deleteTodo = useDeleteTodo();
+  const moveTodo = useMutation(useMoveTodoMutationOptions());
   const stopTodoSeries = useMutation(useStopTodoSeriesMutationOptions());
   const scopeSelector = useSelectTodoScope();
   const { selectDeleteScope } = scopeSelector;
@@ -83,7 +78,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
   }
 
   // 저장 중에는 같은 요청이 두 번 가거나 저장 중에 지우거나 고치러 들어가지 않게 모든 행을 잠근다
-  const isBusy = deleteTodo.isPending || updateTodoSchedule.isPending || stopTodoSeries.isPending;
+  const isBusy = moveTodo.isPending || stopTodoSeries.isPending;
   const isTodoToday = TodoPolicy.isTodoStartingOn(todo, todayKey);
 
   const sheetParams = { todoId: todo.id, date };
@@ -91,10 +86,9 @@ TodoActionsBottomSheet.ActionList = function ActionList({
   const handleScheduleToggle = () => {
     const { startDate, endDate } = TodoPolicy.getTodayToggleDates(todo, todayKey);
 
-    updateTodoSchedule.mutate(
+    moveTodo.mutate(
       {
         todoId: todo.id,
-        changedField: 'date',
         input: {
           startDate,
           endDate,
@@ -106,9 +100,8 @@ TodoActionsBottomSheet.ActionList = function ActionList({
     );
   };
 
-  // 할 일은 낙관적으로 빠져도 시트가 마지막 값을 들고 남아(useSuspenseSheetTodo) 다이얼로그가 진행 중·실패 뒤에도 남는다
-  const deleteMultiDayTodo = async () => {
-    const isDeleted = await confirmDialog.openAsync({
+  const confirmMultiDayDelete = () =>
+    confirmDialog.openAsync({
       title: t('multiDayDelete.title'),
       description: t('multiDayDelete.description', {
         period: formatTodoPeriod(todo, todayKey, dateFormatContext),
@@ -116,20 +109,15 @@ TodoActionsBottomSheet.ActionList = function ActionList({
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('multiDayDelete.confirm'),
       confirmColor: 'danger',
-      onConfirm: () => deleteTodo.mutateAsync({ todoId: todo.id, date }),
     });
-    if (isDeleted) {
-      onClose();
-    }
-  };
 
   const handleDelete = async () => {
     if (!TodoPolicy.isRecurringTodo(todo)) {
-      if (TodoPolicy.isMultiDayTodo(todo)) {
-        await deleteMultiDayTodo();
+      if (TodoPolicy.isMultiDayTodo(todo) && !(await confirmMultiDayDelete())) {
         return;
       }
-      deleteTodo.mutate({ todoId: todo.id, date }, { onSuccess: () => onClose() });
+      deleteTodo({ todo });
+      onClose();
 
       return;
     }
@@ -138,7 +126,8 @@ TodoActionsBottomSheet.ActionList = function ActionList({
     if (scope == null) {
       return;
     }
-    deleteTodo.mutate({ todoId: todo.id, date, scope }, { onSuccess: () => onClose() });
+    deleteTodo({ todo, scope });
+    onClose();
   };
 
   const handleStopRepeat = () =>
@@ -149,9 +138,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
       <VStack gap={8}>
         <Summary todo={todo} onClose={onClose} />
         <TodoActionRow
-          icon={
-            <EditIcon width={actionIconSize} height={actionIconSize} colorClassName="text-main" />
-          }
+          Icon={EditDuoIcon}
           label={t('actions.edit')}
           hasArrow
           isDisabled={isBusy}
@@ -164,13 +151,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         />
 
         <TodoActionRow
-          icon={
-            <CalendarIcon
-              width={actionIconSize}
-              height={actionIconSize}
-              colorClassName="text-main"
-            />
-          }
+          Icon={CalendarDuoIcon}
           label={t('actions.changeDate')}
           hasArrow
           isDisabled={isBusy}
@@ -183,9 +164,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         />
 
         <TodoActionRow
-          icon={
-            <ClockIcon width={actionIconSize} height={actionIconSize} colorClassName="text-main" />
-          }
+          Icon={ClockDuoIcon}
           label={t('actions.changeTime')}
           hasArrow
           isDisabled={isBusy}
@@ -198,13 +177,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         />
 
         <TodoActionRow
-          icon={
-            <CategoryIcon
-              width={actionIconSize}
-              height={actionIconSize}
-              colorClassName="text-main"
-            />
-          }
+          Icon={CategoryDuoIcon}
           label={t('actions.changeCategory')}
           hasArrow
           isDisabled={isBusy}
@@ -217,21 +190,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         />
 
         <TodoActionRow
-          icon={
-            isTodoToday ? (
-              <TomorrowIcon
-                width={actionIconSize}
-                height={actionIconSize}
-                colorClassName="text-main"
-              />
-            ) : (
-              <TodayIcon
-                width={actionIconSize}
-                height={actionIconSize}
-                colorClassName="text-main"
-              />
-            )
-          }
+          Icon={isTodoToday ? TomorrowDuoIcon : TodayDuoIcon}
           label={isTodoToday ? t('actions.doTomorrow') : t('actions.doToday')}
           isDisabled={isBusy}
           onPress={handleScheduleToggle}
@@ -239,13 +198,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
 
         {TodoPolicy.hasRepeatRule(todo) && (
           <TodoActionRow
-            icon={
-              <RepeatIcon
-                width={actionIconSize}
-                height={actionIconSize}
-                colorClassName="text-main"
-              />
-            }
+            Icon={RepeatDuoIcon}
             label={t('actions.stopRepeat')}
             isDisabled={isBusy}
             onPress={handleStopRepeat}
@@ -253,10 +206,8 @@ TodoActionsBottomSheet.ActionList = function ActionList({
         )}
 
         <TodoActionRow
-          icon={
-            <TrashIcon width={actionIconSize} height={actionIconSize} colorClassName="text-error" />
-          }
-          label={deleteTodo.isPending ? t('actions.deleting') : t('actions.delete')}
+          Icon={TrashDuoIcon}
+          label={t('actions.delete')}
           isDanger
           isDisabled={isBusy}
           onPress={handleDelete}

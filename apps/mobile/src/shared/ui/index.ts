@@ -53,7 +53,7 @@ export {
   ICON_COUNT_BUTTON_INK_INSET,
   IconCountButton,
 } from './icon-count-button/icon-count-button';
-export { type StyledIcon } from './icon/create-styled-icon';
+export { type DuotoneIcon, type StyledIcon } from './icon/create-styled-icon';
 export { createStyledIcon } from './icon/create-styled-icon';
 export {
   BellDuoIcon,
@@ -61,6 +61,13 @@ export {
   WeatherDuoIcon,
   CalendarImportDuoIcon,
   CategoryDuoIcon,
+  EditDuoIcon,
+  CalendarDuoIcon,
+  ClockDuoIcon,
+  TodayDuoIcon,
+  TomorrowDuoIcon,
+  RepeatDuoIcon,
+  TrashDuoIcon,
   ThemeDuoIcon,
   FontSizeDuoIcon,
   LanguageDuoIcon,
@@ -133,8 +140,6 @@ export {
   RepeatIcon,
   ShareIcon,
   StopIcon,
-  TodayIcon,
-  TomorrowIcon,
   TrashIcon,
 } from './icon/icons';
 export { WeatherRainIcon } from './icon/icons';
@@ -181,6 +186,7 @@ export {
 export { SafeAreaScrollView } from './safe-area-scroll-view/safe-area-scroll-view';
 export { ScallopedContainer } from './scalloped-container/scalloped-container';
 export { ScrollFade } from './scroll-fade/scroll-fade';
+export { SearchField } from './search-field/search-field';
 export { SettingsListGroup, SettingsScreenLayout } from './settings-list-group/settings-list-group';
 export { Spacing } from './spacing/spacing';
 export { STACK_BACK_ICON } from './stack-header/stack-back-icon';
@@ -211,7 +217,7 @@ export {
   ToastLayersProvider,
   useToastPlacement,
 } from './toast/toast-layer';
-export { useAppToast } from './toast/use-app-toast';
+export { useActionToastDurationMs, useAppToast } from './toast/use-app-toast';
 export { getTouchTargetInset, MIN_TOUCH_TARGET_PT } from './touch-target/touch-target';
 export { VStack } from './v-stack/v-stack';
 export { ViewTabs } from './view-tabs/view-tabs';

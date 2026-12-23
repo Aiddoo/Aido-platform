@@ -19,7 +19,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useNavigation } from 'expo-router';
 
-import AddFriendScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/friends/add';
+import AddFriendScreen from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/friends/add';
 import { createFriendApiError, createSendFriendRequestDto } from './friend.fixtures';
 
 const USER_TAG = 'ABCD1234';

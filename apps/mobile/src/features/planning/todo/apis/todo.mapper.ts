@@ -5,6 +5,7 @@ import {
 import {
   type CreateTodoInput,
   type FriendTodoListResponse,
+  type SearchTodosResponse,
   type Todo as TodoDto,
   type TodoListResponse,
   type TodoOverviewResponse,
@@ -24,6 +25,7 @@ import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
 import type { TodoResourceLimit } from '../domains/todo-resource-limit.model';
 import { TodoSchedulePolicy } from '../domains/todo-schedule.model';
+import type { TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
 import { type Todo, type TodoFieldChanges, TodoPolicy } from '../domains/todo.model';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
@@ -139,6 +141,10 @@ export function toFriendTodoListResult(dto: FriendTodoListResponse): TodoListRes
     hasNext: dto.pagination.hasNext,
     nextCursor: dto.pagination.nextCursor,
   };
+}
+
+export function toTodoSearchPage(dto: SearchTodosResponse): TodoSearchPage {
+  return { items: dto.items.map(toTodo), nextCursor: dto.pagination.nextCursor };
 }
 
 export function toTodoListResult(dto: TodoListResponse): TodoListResult {

@@ -1,6 +1,11 @@
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { RouteBottomSheet, EditIcon, type SheetRouteExit, TrashIcon, VStack } from '@src/shared/ui';
+import {
+  EditDuoIcon,
+  RouteBottomSheet,
+  type SheetRouteExit,
+  TrashDuoIcon,
+  VStack,
+} from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
@@ -34,7 +39,6 @@ interface SubTodoActionListProps {
 
 SubTodoActionsBottomSheet.ActionList = function ActionList({ onClose }: SubTodoActionListProps) {
   const { t } = useTranslation('todo');
-  const fontScaledSize = useFontScaledSize();
   const [date] = useTodoSheetDateKey();
   const target = useSuspenseSheetSubTodo({ onMissing: onClose });
   const deleteSubTodo = useMutation(useDeleteSubTodoMutationOptions());
@@ -61,13 +65,7 @@ SubTodoActionsBottomSheet.ActionList = function ActionList({ onClose }: SubTodoA
   return (
     <VStack gap={8}>
       <TodoActionRow
-        icon={
-          <EditIcon
-            width={fontScaledSize(16)}
-            height={fontScaledSize(16)}
-            colorClassName="text-main"
-          />
-        }
+        Icon={EditDuoIcon}
         label={t('actions.edit')}
         hasArrow
         isDisabled={isDeleting}
@@ -83,13 +81,7 @@ SubTodoActionsBottomSheet.ActionList = function ActionList({ onClose }: SubTodoA
       />
 
       <TodoActionRow
-        icon={
-          <TrashIcon
-            width={fontScaledSize(16)}
-            height={fontScaledSize(16)}
-            colorClassName="text-error"
-          />
-        }
+        Icon={TrashDuoIcon}
         label={isDeleting ? t('actions.deleting') : t('actions.delete')}
         isDanger
         isDisabled={isDeleting}

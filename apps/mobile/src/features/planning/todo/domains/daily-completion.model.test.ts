@@ -257,4 +257,49 @@ describe('DailyCompletionPolicy', () => {
       expect(counted.completions[1]?.totalTodos).toBe(2);
     });
   });
+
+  describe('withoutDeletedTodos', () => {
+    const FIRST_DAY = createDateKey('2026-03-08');
+    const SECOND_DAY = createDateKey('2026-03-09');
+    const summary = (date: string, totalTodos: number, completedTodos: number) => ({
+      date: createDateKey(date),
+      totalTodos,
+      completedTodos,
+      isComplete: totalTodos === completedTodos,
+      completionRate: Math.round((completedTodos / totalTodos) * 100),
+      categoryColors: ['#FF0000'],
+    });
+    const result = {
+      completions: [summary(FIRST_DAY, 2, 1), summary(SECOND_DAY, 1, 0)],
+      totalCompleteDays: 0,
+      dateRange: { startDate: FIRST_DAY, endDate: SECOND_DAY },
+    };
+
+    it('여러 날 할 일은 걸친 날마다 빼고 비는 날은 기록에서 없앤다', () => {
+      // Given
+      const todo = createParentTodo({ startDate: FIRST_DAY, endDate: SECOND_DAY });
+
+      // When
+      const next = DailyCompletionPolicy.withoutDeletedTodos(result, [
+        { todo, removedTodos: [todo] },
+      ]);
+
+      // Then
+      expect(next.completions).toEqual([summary(FIRST_DAY, 1, 1)]);
+      expect(next.totalCompleteDays).toBe(1);
+    });
+
+    it('끝낸 할 일을 빼면 완료 개수도 함께 준다', () => {
+      // Given
+      const todo = createParentTodo({ startDate: FIRST_DAY, completed: true });
+
+      // When
+      const next = DailyCompletionPolicy.withoutDeletedTodos(result, [
+        { todo, removedTodos: [todo] },
+      ]);
+
+      // Then
+      expect(next.completions[0]).toEqual(summary(FIRST_DAY, 1, 0));
+    });
+  });
 });
