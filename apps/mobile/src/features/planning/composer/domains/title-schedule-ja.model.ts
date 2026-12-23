@@ -16,6 +16,7 @@ import {
   createDailyRepeat,
   createFullDateRule,
   createWeeklyRepeat,
+  findAmPmTime,
   findDateKeyOnWeekday,
   findMonthDayDateKey,
   findMonthlyDateKey,
@@ -26,6 +27,7 @@ import {
   isClockNotation,
   isTwentyFourHourText,
   type SpokenTime,
+  type TextBeforeUnfinishedWord,
   type TitleGrammar,
   type TitleMeridiem,
   type TitleWord,
@@ -309,8 +311,10 @@ const DELAY_RULES: readonly WrittenDelayRule[] = [
 
 const TIME_PARTICLE =
   '(?:頃に?|ごろに?|過ぎに?|すぎに?|ちょうどに?|から|には|に|は|の(?!おやつ)|[〜～~](?!\\s?(?:午前|午後)?\\d))?[、,]?';
+// 한자로 바꾸기 전에도 읽는다("15じ"). "3じかん"은 시간이다
+const HOUR = '(?:時|じ(?=\\s|$|に(?:[^ぁ-ん]|$)|の|から))';
 const SPOKEN_TIME = word(
-  `(?:(${PERIOD})の?)?${NOT_AFTER_NUMBER}(\\d{1,2}|${KANJI_NUMBER})時(半|\\d{1,2}分)?(?![\\d間代期点給差前半分])${TIME_PARTICLE}`,
+  `(?:(${PERIOD})の?)?${NOT_AFTER_NUMBER}(\\d{1,2}|${KANJI_NUMBER})${HOUR}(半|\\d{1,2}分)?(?![\\d間代期点給差前半分])${TIME_PARTICLE}`,
 );
 const DIGITAL_TIME = word(
   `(?:(${PERIOD})の?)?(?<![\\d/:.])(\\d{1,2}):(\\d{2})(?![\\d:])(?:(頃に?|ごろに?|に(?!対))|から|の|[〜～~](?!\\s?(?:午前|午後)?\\d))?`,
@@ -367,7 +371,7 @@ function findWrittenTime(title: string, dayWord: TitleWord | null): SpokenTime |
 }
 
 function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | null {
-  const time = findWrittenTime(title, dayWord);
+  const time = findWrittenTime(title, dayWord) ?? findAmPmTime(title);
   const isNight = /夜|晩/u.test(`${dayWord?.text ?? ''}${time?.word.text ?? ''}`);
   return time?.hour === NOON_HOUR && isNight ? null : time;
 }
@@ -381,7 +385,19 @@ const GRAMMAR: TitleGrammar = {
   isDateLeftUnread: (title) => UNREAD_DATE.test(title),
   neighborDates: NEIGHBOR_DATES,
   timeRange: TIME_RANGE,
+  dayPartHints: {
+    morning: /朝食|朝ご飯|朝ごはん|朝活|起床|起きる|モーニング/u,
+    evening: /夕食|夕飯|晩ご飯|晩ごはん|夜ご飯|夜ごはん|飲み会|ディナー/u,
+  },
 };
+
+/** 로마자로 치는 중인 마지막 글자("明日k"). 가나로 바뀌기 전에는 새 낱말의 첫소리다 */
+export function findJapaneseTextBeforeUnfinishedWord(
+  title: string,
+): TextBeforeUnfinishedWord | null {
+  const text = title.replace(/[a-zａ-ｚ]{1,3}$/iu, '');
+  return text === title ? null : { text, isPartOfLastWord: false };
+}
 
 /** 일본어 제목에서 날짜·시각·반복을 읽는다. 애매하면 읽지 않는다 */
 export function findJapaneseWrittenSchedule(

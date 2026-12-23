@@ -26,6 +26,7 @@ import {
   isClockNotation,
   isTwentyFourHourText,
   type SpokenTime,
+  type TextBeforeUnfinishedWord,
   type TitleGrammar,
   type TitleMeridiem,
   type TitleWord,
@@ -160,8 +161,12 @@ const TIME_RANGE = {
   after: new RegExp(`^\\s*(?:-|–|to|until|till)\\s*(?:\\d|noon|${WEEKDAY})`, 'iu'),
 };
 
+const CONNECTORS =
+  `at with for on in and from around noon to this next every today tonight ${TOMORROW.replaceAll('|', ' ')}`.split(
+    ' ',
+  );
 // 뒤에 이름이 이어지면 요일이나 시각이 아니라 이름이다("Monday meeting", "at 10 Downing Street")
-const NOT_A_NAME = `(?=\\s*(?:$|[,.!?@]|(?:at|with|for|on|in|and|from|around|noon|to|this|next|every|today|tonight|${TOMORROW})\\b|\\d))`;
+const NOT_A_NAME = `(?=\\s*(?:$|[,.!?@]|(?:${CONNECTORS.join('|')})\\b|\\d))`;
 const TIMED = '(?=.*(?:\\d\\s?[ap]\\.?m\\b|\\bat\\s\\d|\\d:\\d{2}))';
 // "24/7"과 인치 규격("5/16")은 날짜가 아니다
 const NOT_A_FRACTION = `(?!24/7\\b|\\d{1,2}/16\\b(?!${TIME_AHEAD}))`;
@@ -420,6 +425,13 @@ const CLOCK_RULES: readonly ClockRule[] = [
     read: ([hour, dayPart]) => toDigitalTime(hour, undefined, dayPart),
   },
   {
+    // 날짜 바로 뒤에 쓴 수는 이름이 이어져도 시각이다("tonight at 8 movie")
+    expression: word(
+      `(?<=\\b(?:today|tonight|${TOMORROW}|${FULL_WEEKDAY})\\s)(?:at\\s|@\\s?)(\\d{1,2})`,
+    ),
+    read: ([hour]) => toDigitalTime(hour),
+  },
+  {
     expression: word(`(?:at\\s|@\\s?)(\\d{1,2})(?:\\s(${TIME_PART})|${NOT_A_NAME})`),
     read: ([hour, dayPart]) => toDigitalTime(hour, undefined, dayPart),
   },
@@ -516,7 +528,43 @@ const GRAMMAR: TitleGrammar = {
   isDateLeftUnread: (title) => UNREAD_DATE.test(title) || UNREAD_SHORT_WEEKDAY.test(title),
   neighborDates: NEIGHBOR_DATES,
   timeRange: TIME_RANGE,
+  dayPartHints: {
+    morning: /\b(?:breakfast|wake|sunrise|morning)\b/iu,
+    evening: /\b(?:dinner|supper|drinks|evening)\b/iu,
+  },
 };
+
+// 줄임말로 이미 읽은 요일을 마저 쓰는 중("on frid"), "3:"·"3:3", "7p"
+const UNFINISHED_WEEKDAY = new RegExp(
+  `\\b(${[...WEEKDAY_BY_PREFIX.keys()].join('|')})([a-z]+)$`,
+  'iu',
+);
+const UNFINISHED_CLOCK = /(?<=\d)(?::\d?|\s?[ap]\.?)$/iu;
+const LAST_LETTERS = /\s([a-z]+)$/iu;
+
+function isWeekdayUnfinished(prefix: string, rest: string): boolean {
+  const written = (prefix + rest).toLowerCase();
+  return FULL_WEEKDAY.split('|').some((name) => name !== written && name.startsWith(written));
+}
+
+/** 쓰는 중인 마지막 낱말. 다 쓰기 전에는 이름인지 이어 주는 말인지 모른다("Friday a" 뒤의 "at") */
+export function findEnglishTextBeforeUnfinishedWord(
+  title: string,
+): TextBeforeUnfinishedWord | null {
+  const weekday = UNFINISHED_WEEKDAY.exec(title);
+  if (weekday != null && isWeekdayUnfinished(weekday[1] ?? '', weekday[2] ?? '')) {
+    return { text: title.slice(0, -(weekday[2] ?? '').length), isPartOfLastWord: true };
+  }
+  const clock = UNFINISHED_CLOCK.exec(title);
+  if (clock != null) {
+    return { text: title.slice(0, clock.index), isPartOfLastWord: true };
+  }
+  const letters = LAST_LETTERS.exec(title);
+  const typed = (letters?.[1] ?? '').toLowerCase();
+  return letters != null && CONNECTORS.some((name) => name !== typed && name.startsWith(typed))
+    ? { text: title.slice(0, letters.index), isPartOfLastWord: false }
+    : null;
+}
 
 /** 영어 제목에서 날짜·시각·반복을 읽는다. 애매하면 읽지 않는다 */
 export function findEnglishWrittenSchedule(

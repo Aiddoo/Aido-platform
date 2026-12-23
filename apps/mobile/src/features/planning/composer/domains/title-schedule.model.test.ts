@@ -342,7 +342,19 @@ describe('findTitleSchedule', () => {
         { today: '2026-12-29', now: '10:00' },
         read('여행 준비', '2027-01-03'),
       ],
-      ['날짜만 쓴 제목은 읽지 않는다', '내일', wednesday, null],
+      [
+        '날짜만 써도 바로 읽고 제목은 쓴 글 그대로 둔다',
+        '내일',
+        wednesday,
+        read('내일', '2026-10-29'),
+      ],
+      [
+        '할 일을 아직 안 쓴 날짜와 시각도 읽는다',
+        '내일 오후 3시',
+        wednesday,
+        read('내일 오후 3시', '2026-10-29', '15:00'),
+      ],
+      ['뒷말에 따라 이름이 되는 요일은 할 일을 쓸 때까지 기다린다', 'Monday', wednesday, null],
       ['이름 속 숫자는 시각이 아니다', 'BMW 3시리즈 시승', wednesday, null],
       ['낱말에 붙은 날짜 글은 읽지 않는다', '내일배움카드 신청', wednesday, null],
       ['조사가 붙은 오늘은 읽지 않는다', '오늘의 집 구경', wednesday, null],
@@ -481,8 +493,8 @@ describe('findTitleSchedule', () => {
       ['15:30 병원', wednesday, read('병원', null, '15:30')],
       ['내일 3:20 병원', wednesday, read('병원', '2026-12-24', '15:20')],
       ['매일 요한복음 3:16 읽기', wednesday, read('요한복음 3:16 읽기', '2026-12-23', null, DAILY)],
-      ['내일 6시 기상', wednesday, read('6시 기상', '2026-12-24')],
-      ['매일 6시 기상', wednesday, read('6시 기상', '2026-12-23', null, DAILY)],
+      ['내일 6시 회의', wednesday, read('6시 회의', '2026-12-24')],
+      ['매일 6시 기상', wednesday, read('기상', '2026-12-23', '06:00', DAILY)],
       ['오늘 주말 계획 세우기', wednesday, read('주말 계획 세우기', '2026-12-23')],
       [
         '수요일 2시 미팅',
@@ -705,6 +717,132 @@ describe('findTitleSchedule', () => {
       // Then
       expect(reading).toBeNull();
     });
+  });
+
+  describe('오전·오후를 안 썼지만 할 일이 때를 알려 주는 글', () => {
+    const wednesday = { today: '2026-12-23', now: '10:00' };
+
+    it.each<[string, Expected]>([
+      ['내일 7시 저녁 약속', read('저녁 약속', '2026-12-24', '19:00')],
+      ['내일 6시 기상', read('기상', '2026-12-24', '06:00')],
+      ['내일 10시 저녁 장보기', read('저녁 장보기', '2026-12-24', '10:00')],
+      ['내일 8시 회식', read('회식', '2026-12-24', '20:00')],
+      ['Dinner tomorrow at 7', read('Dinner', '2026-12-24', '19:00')],
+      ['Wake up tomorrow at 6', read('Wake up', '2026-12-24', '06:00')],
+      ['明日7時 夕食', read('夕食', '2026-12-24', '19:00')],
+      ['明日6時 起床', read('起床', '2026-12-24', '06:00')],
+    ])('%s', (title, expected) => {
+      // When
+      const reading = findReading(title, wednesday);
+
+      // Then
+      expect(reading).toEqual(expected);
+    });
+  });
+
+  describe('띄어 쓰지 않거나 다른 나라 표기를 섞은 글', () => {
+    const wednesday = { today: '2026-12-23', now: '10:00' };
+
+    it.each<[string, Expected | null]>([
+      ['내일 오후 3시치과', read('치과', '2026-12-24', '15:00')],
+      ['내일3시회의 준비', read('회의 준비', '2026-12-24', '15:00')],
+      ['내일 3pm 회의', read('회의', '2026-12-24', '15:00')],
+      ['내일 3:30 PM 회의', read('회의', '2026-12-24', '15:30')],
+      ['明日3pm 会議', read('会議', '2026-12-24', '15:00')],
+      ['Tonight at 8 movie', read('movie', '2026-12-23', '20:00')],
+      ['내일 3시리즈 시승', read('3시리즈 시승', '2026-12-24')],
+      ['오늘 3시간 공부', read('3시간 공부', '2026-12-23')],
+      ['3시치과', null],
+    ])('%s', (title, expected) => {
+      // When
+      const reading = findReading(title, wednesday);
+
+      // Then
+      expect(reading).toEqual(expected);
+    });
+  });
+
+  // 자판이 입력칸에 넘기는 글을 글쇠 차례대로 적었다. 쓰는 사이에 칩과 형광펜이 꺼졌다 켜지면 안 된다
+  describe('낱말을 쓰는 중에도 읽은 값이 사라지지 않는다', () => {
+    const wednesday = { today: '2026-12-23', now: '10:00' };
+    const tomorrow = { startDate: '2026-12-24', scheduledTime: '15:00' };
+
+    it.each<[string, string[], Pick<Expected, 'startDate' | 'scheduledTime'>]>([
+      [
+        '조사의 첫소리가 받침으로 붙는 한글("3시에"의 "3싱")',
+        ['내일 3시', '내일 3싱', '내일 3시에', '내일 3시에 ', '내일 3시에 ㅊ', '내일 3시에 치'],
+        tomorrow,
+      ],
+      [
+        '반과 부터를 쓰는 한글("3십", "3시붙")',
+        ['내일 3시', '내일 3십', '내일 3시부', '내일 3시붙', '내일 3시부터', '내일 3시부터 ㅎ'],
+        tomorrow,
+      ],
+      ['할 일을 붙여 쓰는 한글', ['내일 3시', '내일 3싳', '내일 3시치', '내일 3시치과'], tomorrow],
+      [
+        '요일을 늘려 쓰는 한글("숙", "월수그")',
+        ['매주 월수', '매주 월숙', '매주 월수그', '매주 월수금', '매주 월수금 ㅇ'],
+        { startDate: '2026-12-23', scheduledTime: null },
+      ],
+      [
+        '줄임말로 읽은 요일을 마저 쓰는 영어',
+        ['Call on fri', 'Call on frid', 'Call on frida', 'Call on friday'],
+        { startDate: '2026-12-25', scheduledTime: null },
+      ],
+      [
+        '오전·오후와 분을 쓰는 영어',
+        ['Call tomorrow at 3', 'Call tomorrow at 3p', 'Call tomorrow at 3pm'],
+        tomorrow,
+      ],
+      [
+        '분을 쓰는 영어',
+        [
+          'Call tomorrow at 3',
+          'Call tomorrow at 3:',
+          'Call tomorrow at 3:0',
+          'Call tomorrow at 3:00',
+        ],
+        tomorrow,
+      ],
+      [
+        '날짜 뒤에 이어 주는 말을 쓰는 영어',
+        ['Call Friday', 'Call Friday ', 'Call Friday a', 'Call Friday at'],
+        { startDate: '2026-12-25', scheduledTime: null },
+      ],
+      [
+        '로마자로 치는 일본어',
+        [
+          '明日15じ',
+          '明日15時',
+          '明日15時n',
+          '明日15時に',
+          '明日15時にk',
+          '明日15時にかい',
+          '明日15時に会議',
+        ],
+        tomorrow,
+      ],
+    ])('%s', (_case, titles, expected) => {
+      // When
+      const readings = titles.map((title) => {
+        const reading = findReading(title, wednesday);
+        return { title, startDate: reading?.startDate, scheduledTime: reading?.scheduledTime };
+      });
+
+      // Then
+      expect(readings).toEqual(titles.map((title) => ({ title, ...expected })));
+    });
+
+    it.each([['내일배움'], ['3시간'], ['회의 3실'], ['하루 3식'], ['Buy suns'], ['Friday Har']])(
+      '다른 낱말이 되면 읽지 않는다: %s',
+      (title) => {
+        // When
+        const reading = findReading(title, wednesday);
+
+        // Then
+        expect(reading).toBeNull();
+      },
+    );
   });
 
   it('읽은 글의 자리를 원래 제목 기준으로 돌려준다', () => {

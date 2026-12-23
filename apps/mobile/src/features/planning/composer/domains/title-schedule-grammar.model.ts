@@ -60,6 +60,19 @@ export interface SpokenTime {
   meridiem: TitleMeridiem | null;
 }
 
+/** 오전·오후를 안 쓴 시각의 때를 알려 주는 말. "7시 저녁 약속"은 오후 7시다 */
+export interface DayPartHints {
+  morning: RegExp;
+  evening: RegExp;
+}
+
+/** 아직 다 쓰지 않은 마지막 낱말을 걷어 낸 글 */
+export interface TextBeforeUnfinishedWord {
+  text: string;
+  /** 걷어 낸 글자가 앞 낱말의 뒷부분인지("7p"의 p). 아니면 새로 쓰기 시작한 낱말이다 */
+  isPartOfLastWord: boolean;
+}
+
 /** 언어 하나의 말. 읽는 순서는 `written-schedule.model.ts` 하나이고 언어 파일은 그 나라 말만 적는다 */
 export interface TitleGrammar {
   repeatRules: readonly WrittenRepeatRule[];
@@ -72,6 +85,7 @@ export interface TitleGrammar {
   isDateLeftUnread: (title: string) => boolean;
   neighborDates: TitleWordEdges;
   timeRange: TitleWordEdges;
+  dayPartHints: DayPartHints;
 }
 
 // 낱말 앞은 문장 처음이나 공백이어야 한다. 이름 속 글자("3시리즈")를 읽지 않는다
@@ -113,6 +127,23 @@ export function isClockNotation(
 /** "08:30"처럼 0을 앞에 붙이면 24시간제라 오후로 바꿔 읽지 않는다 */
 export function isTwentyFourHourText(hourText: string): boolean {
   return /^0\d$/u.test(hourText);
+}
+
+const AM_PM_TIME = '(\\d{1,2})(?::(\\d{2}))?\\s?([ap])\\.?m\\.?(?![a-z])';
+
+/** 한국어·일본어 제목에도 쓰는 "3pm"·"3:30 PM" */
+export function findAmPmTime(title: string): SpokenTime | null {
+  const word = findTitleWord(title, new RegExp(`(^|[^\\d:.])(${AM_PM_TIME})`, 'iu'));
+  if (word == null) {
+    return null;
+  }
+  const [hourText = '', minuteText = '0', letter = ''] = word.groups;
+  return {
+    word,
+    hour: Number(hourText),
+    minute: Number(minuteText),
+    meridiem: letter.toLowerCase() === 'a' ? 'AM' : 'PM',
+  };
 }
 
 export function createDailyRepeat(): TodoRepeat {
