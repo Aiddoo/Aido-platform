@@ -191,6 +191,10 @@ export const currentUserSchema = z
       description:
         "지금 프리미엄 기간을 정하는 스토어 구독의 요금제입니다. 스토어 상품 ID로 정하고(Play의 \"상품:기본요금제\"는 ':' 앞만 봅니다) 무료 체험이면 체험 뒤 이어질 요금제입니다. premiumSource가 STORE가 아니거나 모르는 상품이면 null입니다. 1.15.0+ 서버이며 구버전 서버는 생략합니다.",
     }),
+    premiumBillingGraceEndsAt: nullableDatetimeSchema.optional().meta({
+      description:
+        "스토어 결제가 실패해 스토어가 다시 시도하는 동안(결제 유예)의 끝입니다 (ISO 8601 UTC). 이 시각까지 프리미엄이 유지되고, 그 전에 결제 수단을 고치면 구독이 이어집니다. 값이 있으면 willRenew와 상관없이 결제 확인 안내를 먼저 보여 줍니다. 결제 유예 중이 아니거나 스토어 구독이 아니면 null이고 1.19.0 이전 서버는 생략합니다.",
+    }),
     isPremium: z.boolean().optional().meta({
       description:
         "지금 유효한 스토어 구독이나 보상 기간이 있는지입니다. 만료 시각과 자동 갱신 유예(3시간)를 반영하므로 subscriptionStatus가 ACTIVE여도 false일 수 있습니다. ADMIN role은 반영하지 않으며 ADMIN이 받는 프리미엄 한도는 entitlements가 나타냅니다. 구버전 서버는 생략합니다.",
@@ -224,6 +228,7 @@ export const currentUserSchema = z
       premiumGrantEndedAt: null,
       premiumIsTrial: false,
       premiumPlanType: null,
+      premiumBillingGraceEndsAt: null,
       isPremium: false,
     },
   });

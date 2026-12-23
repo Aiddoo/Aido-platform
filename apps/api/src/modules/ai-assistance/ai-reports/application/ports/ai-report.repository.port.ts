@@ -11,10 +11,14 @@ export abstract class AiReportRepositoryPort {
   abstract findByIdAndUserId(reportId: AiReportId, userId: UserId): Promise<AiReport | null>;
   /** 분석 시각이 가장 늦은 리포트 */
   abstract findLatest(userId: UserId, type: ReportType): Promise<AiReport | null>;
-  /** 분석 시각 내림차순. type이 null이면 두 종류를 함께 준다 */
+  /**
+   * 분석 시각·id 내림차순. type이 null이면 두 종류를 함께 주고, afterReportId가 있으면 그 리포트 뒤부터다.
+   * 그 리포트가 없거나 다른 사용자의 것이면 빈 배열이다
+   */
   abstract listByUserId(params: {
     readonly userId: UserId;
     readonly type: ReportType | null;
+    readonly afterReportId: AiReportId | null;
     readonly limit: number;
   }): Promise<AiReport[]>;
   abstract existsForPeriod(params: {

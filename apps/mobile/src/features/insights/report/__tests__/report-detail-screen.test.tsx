@@ -125,8 +125,46 @@ describe('ReportDetailRoute', () => {
     });
 
     // Then
-    expect(screen.getByText('리포트를 찾을 수 없어요')).toBeOnTheScreen();
+    expect(screen.getByText('지금은 볼 수 없는 리포트예요')).toBeOnTheScreen();
     expect(router.dismissTo).toHaveBeenCalledWith('/reports');
+  });
+
+  it('무료 요금제면 리포트 대신 프리미엄을 안내하고, 프리미엄 보기로 리포트 결제 화면을 한 번 연다', async () => {
+    // Given
+    const { analytics } = await renderReportDetail({
+      reportId: String(WEEKLY_REPORT.id),
+      httpClient: createReportHttpClient({ tier: 'FREE' }),
+    });
+    const viewPremium = await screen.findByRole('button', { name: '프리미엄 보기' });
+
+    // When
+    await act(async () => {
+      await fireEvent.press(viewPremium);
+      await fireEvent.press(viewPremium);
+    });
+
+    // Then
+    expect(jest.mocked(router.push).mock.calls).toEqual([
+      [{ pathname: '/paywall', params: { feature: 'AI_REPORT' } }],
+    ]);
+    expect(getTrackedEvents(analytics, 'premium_gate_shown')).toEqual([
+      { feature: 'ai_report', surface: 'report_detail', presentation: 'inline' },
+    ]);
+    expect(getTrackedEvents(analytics, 'premium_gate_cta_tapped')).toHaveLength(1);
+  });
+
+  it('권한 스냅샷이 아직 프리미엄이어도 서버가 막으면 일반 오류 대신 프리미엄을 안내한다', async () => {
+    // When
+    await renderReportDetail({
+      reportId: '99',
+      httpClient: createReportHttpClient({
+        get: { 'v1/ai/reports/99': fail(createApiError(ErrorCode.AI_1308)) },
+      }),
+    });
+
+    // Then
+    expect(await screen.findByRole('button', { name: '프리미엄 보기' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeOnTheScreen();
   });
 
   it('숫자가 아닌 리포트 id는 목록으로 돌려보내고 리포트를 묻지 않는다', async () => {

@@ -56,11 +56,12 @@
       "subscribeCta": "Subscribe to get reports",
       "arrivalToday": "Your first {{type}} report arrives today",
       "arrivalInDays_one": "Your first {{type}} report arrives in {{count}} day",
-      "arrivalInDays_other": "Your first {{type}} report arrives in {{count}} days"
+      "arrivalInDays_other": "Your first {{type}} report arrives in {{count}} days",
+      "loadMore": "More past reports"
     },
     "unavailable": {
-      "title": "Report not found",
-      "description": "This report was removed or is no longer available",
+      "title": "This report isn't available right now",
+      "description": "It was removed or isn't from your account",
       "backToList": "Go to reports"
     },
     "thisWeek": {
@@ -107,6 +108,13 @@
           "morning": "Next month, try finishing one work to-do first thing in the morning."
         }
       }
+    },
+    "loadFailed": {
+      "report": "Couldn't load your reports",
+      "more": "Couldn't load more past reports",
+      "status": "Couldn't load the next report date",
+      "trend": "Couldn't load your recent completion",
+      "thisWeek": "Couldn't load this week's record"
     }
   },
   "updateHint": {

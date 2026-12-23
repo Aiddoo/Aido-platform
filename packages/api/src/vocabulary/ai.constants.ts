@@ -50,7 +50,7 @@ export const AI_SUGGESTION_LIMITS = {
 
 export const AI_REPORT_TYPES = ["WEEKLY", "MONTHLY"] as const;
 
-/** 리포트 목록 페이지 크기. 앱 목록은 더 보기 없이 기본 크기만큼 보여 준다. */
+/** 리포트 목록 한 쪽의 크기 */
 export const AI_REPORT_PAGE_SIZE = {
   DEFAULT: 10,
   MAX: 50,

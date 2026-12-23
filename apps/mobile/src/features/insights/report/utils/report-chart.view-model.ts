@@ -39,11 +39,16 @@ export function getDailyCompletionLabels(
     .exhaustive();
 }
 
-/** 날마다 막대 아래 한 줄. 고르기 전은 안내, 고른 날은 오지 않음·할 일 없음·n개 중 m개다 */
-export function formatDailyValueLine(day: DailyValue | null, context: DateFormatContext): string {
+/** 날마다 막대 아래 한 줄. 고르기 전은 안내, 고른 날은 오지 않음·할 일 없음·n개 중 m개다. 누를 막대가 없으면 안내도 없다(null) */
+export function formatDailyValueLine(
+  days: readonly DailyValue[],
+  selectedIndex: number | null,
+  context: DateFormatContext,
+): string | null {
   const lng = toLanguageOfIntlLocale(context.locale);
+  const day = selectedIndex == null ? null : (days[selectedIndex] ?? null);
   if (day == null) {
-    return t('ai:report.detail.dailyHint', { lng });
+    return days.some(({ total }) => total > 0) ? t('ai:report.detail.dailyHint', { lng }) : null;
   }
   const date = formatDateKeyLabel(day.date, 'monthDay', context);
   if (day.isUpcoming === true) {

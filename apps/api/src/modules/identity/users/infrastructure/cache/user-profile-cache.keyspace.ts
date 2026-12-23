@@ -10,12 +10,14 @@ export const UserProfileCacheKey = {
 
 /**
  * 프로필의 프리미엄 표시 필드가 바뀌는 시각. 자동 갱신 구독은 만료 뒤 유예가 끝날 때도 바뀐다.
- * 스토어 결제 유예의 끝은 premiumPeriodEndsAt(storePeriodEndsAt)과 projection 만료 시각에 들어 있다.
+ * 스토어 결제 유예의 끝은 projection 만료 시각과 premiumPeriodEndsAt에 들어 있지만, 더 늦게 끝나는 보상
+ * 기간이 겹치면 premiumPeriodEndsAt이 그 끝이라 따로 본다.
  */
 interface UserProfilePremiumBoundaries {
   readonly subscriptionExpiresAt: string | null;
   readonly premiumEndsAt?: string | null;
   readonly premiumPeriodEndsAt?: string | null;
+  readonly premiumBillingGraceEndsAt?: string | null;
 }
 
 /**
@@ -33,6 +35,7 @@ export function userProfileTtlMs(
     profile.subscriptionExpiresAt,
     profile.premiumEndsAt,
     profile.premiumPeriodEndsAt,
+    profile.premiumBillingGraceEndsAt,
   ]
     .flatMap((iso) => (iso == null ? [] : [Temporal.Instant.from(iso)]))
     .flatMap((endsAt) => [endsAt, storeRenewalGraceEndsAt(endsAt)])

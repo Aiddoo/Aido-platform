@@ -33,6 +33,8 @@ export interface CachedUserProfile {
   /** 1.15.0 이전 캐시에는 없다. 없으면 응답에서도 생략한다. */
   premiumIsTrial?: boolean;
   premiumPlanType?: SubscriptionPlanType | null;
+  /** 1.19.0 이전 캐시에는 없다. 없으면 null로 읽는다. */
+  premiumBillingGraceEndsAt?: string | null;
 }
 
 export abstract class UserProfileCachePort {

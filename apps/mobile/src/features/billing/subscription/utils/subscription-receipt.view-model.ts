@@ -18,6 +18,12 @@ interface AnnualRenewingNotice {
   daysLeft: number;
 }
 
+/** 결제가 확인되지 않았다. 이 날까지 스토어에서 결제 수단을 고치면 구독이 이어진다 */
+interface PaymentUnconfirmedNotice {
+  type: 'paymentUnconfirmed';
+  date: Instant;
+}
+
 /** 체험 끝까지 남은 날과 그날 결제되는지. 결제 여부로 "구독이 시작돼요"/"체험이 끝나요"가 갈린다 */
 interface TrialEndingNotice {
   daysLeft: number;
@@ -33,6 +39,7 @@ interface BankedReward {
 }
 
 type PaidBilling =
+  | { type: 'paymentUnconfirmed'; date: Instant }
   | { type: 'nextBillingDate'; date: Instant }
   /** 결제 예정 시각이 지났는데 스토어 갱신이 아직 서버에 반영되지 않았다(최대 유예 3시간) */
   | { type: 'renewalPending' }
@@ -99,7 +106,7 @@ export type SubscriptionReceiptViewModel =
       variant: 'paid';
       /** 기간이 없으면 null이고 영수증은 줄 없이 머리만 보인다 */
       details: PaidReceiptDetails | null;
-      endingNotice: PremiumEndingNotice | AnnualRenewingNotice | null;
+      endingNotice: PremiumEndingNotice | AnnualRenewingNotice | PaymentUnconfirmedNotice | null;
     })
   | (SubscriptionReceiptContents & {
       variant: 'reward';
@@ -150,6 +157,7 @@ function toAdminReceipt(access: PremiumAccess): SubscriptionReceiptViewModel {
 function toPaidBilling(billing: PremiumBilling): PaidBilling {
   return match(billing)
     .returnType<PaidBilling>()
+    .with({ type: 'unconfirmed' }, ({ date }) => ({ type: 'paymentUnconfirmed', date }))
     .with({ type: 'renews' }, ({ date }) => ({ type: 'nextBillingDate', date }))
     .with({ type: 'renewalPending' }, () => ({ type: 'renewalPending' }))
     .with({ type: 'ends' }, ({ date }) => ({ type: 'subscriptionEndsOn', date }))
@@ -183,8 +191,11 @@ function toRewardFootnote({
     : { type: 'rewardStartsOn', days, date: startsAt };
 }
 
-/** 쌓아 둔 보상이 있으면 그 안내가 먼저다. 자동 갱신 중이면 보상은 구독 뒤로 밀린다 */
+/** 쌓아 둔 보상이 있으면 그 안내가 먼저다. 자동 갱신 중이면 보상은 구독 뒤로 밀린다. 결제 유예 중이면 위 안내가 할 일을 말한다 */
 function toPaidFootnote(access: PremiumAccess): SubscriptionReceiptFootnote | null {
+  if (PremiumAccessPolicy.isInBillingGrace(access)) {
+    return null;
+  }
   return match(PremiumAccessPolicy.findAfterPeriod(access))
     .returnType<SubscriptionReceiptFootnote | null>()
     .with({ type: 'renews', bankedDays: 0 }, () => ({ type: 'manageAutoRenewalInStore' }))
@@ -197,11 +208,15 @@ function toPaidFootnote(access: PremiumAccess): SubscriptionReceiptFootnote | nu
     .exhaustive();
 }
 
-/** 이어질 길이 없이 끝나는 안내가 먼저고, 자동 갱신 중인 연간 구독이면 결제 며칠 전에 알린다 */
+/** 결제가 확인되지 않았으면 그 안내가 먼저다. 다음은 이어질 길이 없이 끝나는 안내고, 자동 갱신 중인 연간 구독이면 결제 며칠 전에 알린다 */
 function toPaidEndingNotice(
   access: PremiumAccess,
   { now, timezone }: Pick<SubscriptionReceiptContext, 'now' | 'timezone'>,
-): PremiumEndingNotice | AnnualRenewingNotice | null {
+): PremiumEndingNotice | AnnualRenewingNotice | PaymentUnconfirmedNotice | null {
+  const billing = PremiumAccessPolicy.findBilling(access, now);
+  if (billing?.type === 'unconfirmed') {
+    return { type: 'paymentUnconfirmed', date: billing.date };
+  }
   const endingNotice = toEndingNotice(access, { now, timezone });
   if (endingNotice != null) {
     return endingNotice;
@@ -225,12 +240,15 @@ function toPaidReceipt(
 
 /** 체험을 해지했으면 첫 결제가 없다 */
 function toTrialBilling(billing: PremiumBilling): TrialBilling | null {
-  return match(billing)
-    .returnType<TrialBilling | null>()
-    .with({ type: 'renews' }, ({ date }) => ({ type: 'firstBillingDate', date }))
-    .with({ type: 'renewalPending' }, () => ({ type: 'renewalPending' }))
-    .with({ type: 'ends' }, () => null)
-    .exhaustive();
+  return (
+    match(billing)
+      .returnType<TrialBilling | null>()
+      .with({ type: 'renews' }, ({ date }) => ({ type: 'firstBillingDate', date }))
+      .with({ type: 'renewalPending' }, () => ({ type: 'renewalPending' }))
+      // 첫 결제가 실패한 유예는 체험이 아니라 결제 영수증이라 여기 오지 않는다
+      .with({ type: 'ends' }, { type: 'unconfirmed' }, () => null)
+      .exhaustive()
+  );
 }
 
 function toTrialDetails(access: PremiumAccess, now: Instant): TrialReceiptDetails | null {

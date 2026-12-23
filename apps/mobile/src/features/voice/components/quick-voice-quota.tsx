@@ -1,4 +1,3 @@
-import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import type { EntitlementFeature } from '@src/features/billing/subscription/domains/feature-quota.model';
 import { useEntitlementGate } from '@src/features/billing/subscription/hooks/use-entitlement-gate';
 import { useFormatRefillSentence } from '@src/features/billing/subscription/hooks/use-format-refill-sentence';
@@ -21,6 +20,7 @@ import { formatCount } from '@src/shared/utils/number-format';
 import { useQuery } from '@tanstack/react-query';
 import { Chip, Popover, PressableFeedback, Separator } from 'heroui-native';
 import { type ComponentProps, useState } from 'react';
+import { match } from 'ts-pattern';
 
 /** 빠른 말하기가 쓰는 AI 정리 횟수. 누르면 무엇에 쓰이고 언제 다시 차는지 알린다 */
 export function QuickVoiceQuota() {
@@ -31,10 +31,14 @@ export function QuickVoiceQuota() {
   const { data: snapshot } = useQuery(useGetEntitlementsQueryOptions());
   const formatRefillSentence = useFormatRefillSentence();
   const now = useMinuteNow();
-  const remaining =
-    snapshot == null ? null : EntitlementPolicy.findRemainingCount(snapshot, 'AI_PARSE');
-  const refill = formatRefillSentence(snapshot, 'AI_PARSE', now);
-  const { type: quotaType } = useQuotaStatus('AI_PARSE');
+  const { status } = useQuotaStatus('AI_PARSE');
+  // 프리미엄·관리자의 공정 사용 상한은 횟수로 알리지 않는다
+  const remaining = match(status)
+    .with({ type: 'untracked' }, () => null)
+    .with({ type: 'remaining' }, ({ count }) => count)
+    .with({ type: 'used-up' }, () => 0)
+    .exhaustive();
+  const refill = remaining == null ? null : formatRefillSentence(snapshot, 'AI_PARSE', now);
   // 팝오버 안은 LocalDateProvider 바깥이라 useDateFormatContext를 쓸 수 없다
   const { intlLocale } = useLocaleContext();
 
@@ -56,7 +60,7 @@ export function QuickVoiceQuota() {
                 colorClassName="text-main"
               />
               <Text size="e2" weight="medium" shade={6} numberOfLines={1} className="shrink">
-                {quotaType === 'used-up' ? t('info.typeStillFree') : t('info.label')}
+                {status.type === 'used-up' ? t('info.typeStillFree') : t('info.label')}
               </Text>
               <InfoIcon
                 width={fontScaledSize(16)}
@@ -76,31 +80,33 @@ export function QuickVoiceQuota() {
                 {t('info.examples')}
               </Text>
             </VStack>
-            <Separator thickness={1} className="bg-border" />
-            <VStack gap={4}>
-              {remaining != null && (
-                <Text
-                  size="b4"
-                  shade={7}
-                  className="tabular-nums"
-                  lineBreakStrategyIOS="hangul-word"
-                >
-                  {t('info.remaining', { amount: formatCount(remaining, intlLocale) })}
-                </Text>
-              )}
-              {refill != null && (
-                <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
-                  {refill}
-                </Text>
-              )}
-              <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
-                {t('info.notCharged')}
-              </Text>
-            </VStack>
+            {remaining != null && (
+              <>
+                <Separator thickness={1} className="bg-border" />
+                <VStack gap={4}>
+                  <Text
+                    size="b4"
+                    shade={7}
+                    className="tabular-nums"
+                    lineBreakStrategyIOS="hangul-word"
+                  >
+                    {t('info.remaining', { amount: formatCount(remaining, intlLocale) })}
+                  </Text>
+                  {refill != null && (
+                    <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
+                      {refill}
+                    </Text>
+                  )}
+                  <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
+                    {t('info.notCharged')}
+                  </Text>
+                </VStack>
+              </>
+            )}
           </VStack>
         </HintPopoverContent>
       </Popover>
-      {quotaType === 'used-up' ? <UsedUpQuotaChip /> : <QuotaChip feature="AI_PARSE" />}
+      {status.type === 'used-up' ? <UsedUpQuotaChip /> : <QuotaChip feature="AI_PARSE" />}
     </HStack>
   );
 }

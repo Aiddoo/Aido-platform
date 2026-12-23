@@ -1,3 +1,5 @@
+import { PremiumRequired } from '@src/features/billing/subscription/components/premium-required';
+import { useFeatureAccess } from '@src/features/billing/subscription/hooks/use-feature-access';
 import { CategoryPickForm } from '@src/features/planning/category/components/category-pick-form';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
@@ -5,10 +7,17 @@ import { useRetainedValue } from '@src/shared/hooks/use-retained-value';
 import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { RouteBottomSheet, type SheetRouteExit } from '@src/shared/ui';
+import {
+  QueryErrorBoundary,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  RouteBottomSheet,
+  type SheetRouteExit,
+} from '@src/shared/ui';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
 import { type ComponentProps, useEffect } from 'react';
 
+import { isSuggestionsPremiumRequiredError } from '../domains/suggestion.error';
 import { usePromptSuggestionLimit } from '../hooks/use-prompt-suggestion-limit';
 import { useActOnSuggestionMutationOptions } from '../queries/suggestion.mutations';
 import { useGetSuggestionsQueryOptions } from '../queries/suggestion.queries';
@@ -23,18 +32,50 @@ type SuggestionCategoryBottomSheetProps = Omit<
 >;
 
 export function SuggestionCategoryBottomSheet(props: SuggestionCategoryBottomSheetProps) {
+  const featureAccess = useFeatureAccess('AI_SUGGESTION');
+
   return (
     <RouteBottomSheet
       {...props}
       fallbackHref="/suggestions"
       loading={<SuggestionCategoryBottomSheet.Loading />}
     >
-      {(sheet) =>
-        sheet.isOpen && <SuggestionCategoryBottomSheet.AcceptForm onClose={sheet.close} />
-      }
+      {(sheet) => {
+        if (!sheet.isOpen) {
+          return null;
+        }
+        if (featureAccess.status === 'free') {
+          return <SuggestionCategoryBottomSheet.PremiumRequired onClose={sheet.close} />;
+        }
+        return (
+          <QueryErrorBoundary
+            resetScope="parent"
+            fallback={(fallbackProps) => (
+              <SuggestionCategoryBottomSheet.Error {...fallbackProps} onClose={sheet.close} />
+            )}
+          >
+            <SuggestionCategoryBottomSheet.AcceptForm onClose={sheet.close} />
+          </QueryErrorBoundary>
+        );
+      }}
     </RouteBottomSheet>
   );
 }
+
+/** 구독이 끝난 뒤 예전 링크로 열면 고칠 수 없는 오류 대신 프리미엄을 안내한다. 페이월은 시트를 닫고 연다 */
+SuggestionCategoryBottomSheet.PremiumRequired = function PremiumRequiredNotice({
+  onClose,
+}: {
+  onClose: (next?: SheetRouteExit) => void;
+}) {
+  return (
+    <PremiumRequired
+      feature="AI_SUGGESTION"
+      surface="suggestions"
+      onSubscribe={(href) => onClose({ type: 'replace', href })}
+    />
+  );
+};
 
 SuggestionCategoryBottomSheet.AcceptForm = function AcceptForm({
   onClose,
@@ -85,6 +126,21 @@ SuggestionCategoryBottomSheet.AcceptForm = function AcceptForm({
       submitLabel={t('suggestions.item.make')}
       isLoading={actOnSuggestion.isPending}
     />
+  );
+};
+
+/** 권한 스냅샷이 늦어 프리미엄으로 물었다 막히면 프리미엄을, 그 밖의 실패는 다시 시도를 안내한다 */
+SuggestionCategoryBottomSheet.Error = function ErrorFallback({
+  error,
+  reset,
+  onClose,
+}: QueryErrorFallbackProps & { onClose: (next?: SheetRouteExit) => void }) {
+  if (isSuggestionsPremiumRequiredError(error)) {
+    return <SuggestionCategoryBottomSheet.PremiumRequired onClose={onClose} />;
+  }
+
+  return (
+    <QueryErrorFallback reset={reset} onInquiry={(href) => onClose({ type: 'dismiss-to', href })} />
   );
 };
 

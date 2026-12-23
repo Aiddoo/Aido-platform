@@ -76,18 +76,19 @@ export default function ReportsScreen() {
 
                   <Spacing size={8} />
 
-                  <Box className="items-center px-4">
-                    <QueryErrorBoundary fallback={ReportStatusBanner.Error}>
-                      <Suspense fallback={<ReportStatusBanner.Loading />}>
-                        <ReportStatusBanner />
-                      </Suspense>
-                    </QueryErrorBoundary>
-                  </Box>
-
-                  <Spacing size={12} />
-
                   <Box className="px-4">
+                    {/* 목록이 실패하면 상태 줄까지 오류 하나로 바꾸고, 상태 줄·추세만 실패하면 그 자리만 바꿔 목록은 남긴다 */}
                     <QueryErrorBoundary fallback={ReportList.Error} resetKeys={[reportType]}>
+                      <Box className="items-center">
+                        <QueryErrorBoundary resetScope="parent" fallback={ReportStatusBanner.Error}>
+                          <Suspense fallback={<ReportStatusBanner.Loading />}>
+                            <ReportStatusBanner />
+                          </Suspense>
+                        </QueryErrorBoundary>
+                      </Box>
+
+                      <Spacing size={12} />
+
                       <Suspense fallback={<ReportList.Loading />}>
                         <ReportList
                           trend={

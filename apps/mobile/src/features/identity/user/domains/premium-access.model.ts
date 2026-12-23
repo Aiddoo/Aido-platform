@@ -16,6 +16,8 @@ export const premiumAccessSchema = z.object({
   endsAt: instantSchema.nullable(),
   /** 지금 출처(스토어 구독 또는 진행 중인 보상 기간)만 끝나는 시각(서버 premiumPeriodEndsAt) */
   periodEndsAt: instantSchema.nullable(),
+  /** 결제가 실패해 스토어가 다시 시도하는 동안(결제 유예)의 끝(서버 premiumBillingGraceEndsAt). 유예 중이 아니면 null */
+  billingGraceEndsAt: instantSchema.nullable(),
   willRenew: z.boolean(),
   /** 스토어 구독이 무료 체험 기간인지(서버 premiumIsTrial). 체험 끝은 periodEndsAt이다 */
   isTrial: z.boolean(),
@@ -33,11 +35,13 @@ type PremiumReceiptKind = 'admin' | 'reward' | 'trial' | 'paid';
 
 /** 지금 기간 끝에 일어나는 결제. 자동 갱신 중인데 끝이 지났으면 스토어 갱신이 서버에 아직 반영되지 않았다(최대 유예 3시간) */
 export type PremiumBilling =
+  /** 결제가 확인되지 않았다. 이 시각까지 결제 수단을 고치면 구독이 이어진다 */
+  | { type: 'unconfirmed'; date: Instant }
   | { type: 'renews'; date: Instant }
   | { type: 'renewalPending' }
   | { type: 'ends'; date: Instant };
 
-/** 쌓아 둔 보상. 자동 갱신 중이면 시작·끝이 갱신마다 밀려 둘 다 모른다(null) */
+/** 쌓아 둔 보상. 자동 갱신 중이거나 결제 유예 중이면 시작·끝이 밀릴 수 있어 둘 다 모른다(null) */
 interface BankedReward {
   days: number;
   startsAt: Instant | null;
@@ -59,6 +63,11 @@ function hasRenewal(access: PremiumAccess) {
   return access.willRenew || PremiumAccessPolicy.hasBankedDays(access);
 }
 
+/** 구독이 이어지면 지금 기간 끝이 밀린다. 결제 유예 중에는 해지로 보여도 결제 수단을 고치면 이어진다 */
+function canPeriodExtend(access: PremiumAccess) {
+  return access.willRenew || PremiumAccessPolicy.isInBillingGrace(access);
+}
+
 function isSameInstant(a: Instant | null, b: Instant | null) {
   return a === b || (a != null && b != null && toEpochMs(a) === toEpochMs(b));
 }
@@ -69,9 +78,14 @@ export const PremiumAccessPolicy = {
     return access.source === PREMIUM_SOURCE.STORE;
   },
 
-  /** 서버는 STORE일 때만 체험이라고 보낸다. 출처가 바뀐 캐시가 섞여도 스토어 구독일 때만 체험으로 본다 */
+  /** 스토어 결제가 실패해 다시 시도하는 중. 스토어가 해지도 함께 알려 willRenew는 false일 수 있다 */
+  isInBillingGrace(access: PremiumAccess): boolean {
+    return this.isStoreSubscribed(access) && access.billingGraceEndsAt != null;
+  },
+
+  /** 서버는 STORE일 때만 체험이라고 보낸다. 출처가 바뀐 캐시가 섞여도 스토어 구독일 때만 체험으로 보고, 첫 결제가 실패한 유예는 체험이 끝난 뒤다 */
   isTrial(access: PremiumAccess): boolean {
-    return this.isStoreSubscribed(access) && access.isTrial;
+    return this.isStoreSubscribed(access) && access.isTrial && !this.isInBillingGrace(access);
   },
 
   isGrantOnly(access: PremiumAccess): boolean {
@@ -95,6 +109,7 @@ export const PremiumAccessPolicy = {
 
     return (
       !hasRenewal(access) &&
+      !this.isInBillingGrace(access) &&
       !hasInstantPassed(access.endsAt, now) &&
       isWithinNoticeDays(daysLeft, PREMIUM_GRANT_ENDING_NOTICE_DAYS)
     );
@@ -125,6 +140,7 @@ export const PremiumAccessPolicy = {
     if (
       !this.isStoreSubscribed(access) ||
       this.isTrial(access) ||
+      this.isInBillingGrace(access) ||
       !access.willRenew ||
       access.planType !== 'annual' ||
       access.periodEndsAt == null ||
@@ -156,15 +172,15 @@ export const PremiumAccessPolicy = {
     );
   },
 
-  /** 초대 보상은 지금 구독(체험 포함)이 끝나는 순간부터 이어진다. 자동 갱신 중이면 끝이 정해지지 않아 시작일도 없다 */
+  /** 초대 보상은 지금 구독(체험 포함)이 끝나는 순간부터 이어진다. 구독이 이어질 수 있으면 끝이 정해지지 않아 시작일도 없다 */
   findBankedRewardStartsAt(access: PremiumAccess): Instant | null {
-    if (!this.hasBankedDays(access) || access.willRenew || access.periodEndsAt == null) {
+    if (!this.hasBankedDays(access) || canPeriodExtend(access) || access.periodEndsAt == null) {
       return null;
     }
     return access.periodEndsAt;
   },
 
-  /** 쌓아 둔 보상의 일수와 이어지는 기간. 자동 갱신 중이면 끝(전체 프리미엄의 끝)도 갱신마다 밀려 모른다 */
+  /** 쌓아 둔 보상의 일수와 이어지는 기간. 구독이 이어질 수 있으면 끝(전체 프리미엄의 끝)도 갱신마다 밀려 모른다 */
   findBankedReward(access: PremiumAccess): BankedReward | null {
     if (!this.hasBankedDays(access)) {
       return null;
@@ -172,7 +188,7 @@ export const PremiumAccessPolicy = {
     return {
       days: access.bankedDays,
       startsAt: this.findBankedRewardStartsAt(access),
-      endsAt: access.willRenew ? null : access.endsAt,
+      endsAt: canPeriodExtend(access) ? null : access.endsAt,
     };
   },
 
@@ -202,8 +218,11 @@ export const PremiumAccessPolicy = {
     return this.isTrial(access) ? 'trial' : 'paid';
   },
 
-  /** 스토어 구독(체험 포함) 기간 끝의 결제. 기간을 모르면 null이다 */
+  /** 스토어 구독(체험 포함) 기간 끝의 결제. 결제가 실패했으면 갱신·종료보다 먼저다. 기간을 모르면 null이다 */
   findBilling(access: PremiumAccess, now: Instant): PremiumBilling | null {
+    if (this.isStoreSubscribed(access) && access.billingGraceEndsAt != null) {
+      return { type: 'unconfirmed', date: access.billingGraceEndsAt };
+    }
     if (access.periodEndsAt == null) {
       return null;
     }
@@ -233,6 +252,7 @@ export const PremiumAccessPolicy = {
       previous.source !== next.source ||
       !isSameInstant(previous.endsAt, next.endsAt) ||
       !isSameInstant(previous.periodEndsAt, next.periodEndsAt) ||
+      !isSameInstant(previous.billingGraceEndsAt, next.billingGraceEndsAt) ||
       previous.willRenew !== next.willRenew ||
       previous.isTrial !== next.isTrial ||
       previous.bankedDays !== next.bankedDays

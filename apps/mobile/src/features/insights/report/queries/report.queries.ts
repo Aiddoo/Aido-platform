@@ -1,16 +1,34 @@
 import { useReportApi } from '@src/bootstrap/providers/di-context';
-import { unwrap } from '@src/core/errors/result';
-import { queryOptions } from '@tanstack/react-query';
+import type { ApiError } from '@src/core/errors/api-error';
+import { type Result, unwrap } from '@src/core/errors/result';
+import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
+import { getNextCursor, selectPageItems } from '@src/shared/query/cursor-page';
+import { infiniteQueryOptions, type QueryClient, queryOptions } from '@tanstack/react-query';
 
-import type { GetAiReportsQuery } from '../schemas/report-list-request.schema';
+import { isReportPremiumRequiredError } from '../domains/report.error';
+import type { ReportType } from '../domains/report.model';
 import { REPORT_QUERY_KEYS } from './report-query-keys';
 
-export function useGetReportsQueryOptions(query: GetAiReportsQuery) {
+const FIRST_PAGE_CURSOR: number | undefined = undefined;
+
+/** 프리미엄으로 알고 물었는데 막혔으면 권한 스냅샷이 늦은 것이다. 다시 받아야 화면과 페이월이 무료 모양으로 바뀐다 */
+async function unwrapReport<T>(result: Result<T, ApiError>, queryClient: QueryClient): Promise<T> {
+  if (!result.ok && isReportPremiumRequiredError(result.error)) {
+    await invalidateEntitlements(queryClient);
+  }
+  return unwrap(result);
+}
+
+export function useGetReportsInfiniteQueryOptions({ type }: { type: ReportType }) {
   const reportApi = useReportApi();
 
-  return queryOptions({
-    queryKey: REPORT_QUERY_KEYS.list(query),
-    queryFn: async ({ signal }) => unwrap(await reportApi.getReports(query, signal)),
+  return infiniteQueryOptions({
+    queryKey: REPORT_QUERY_KEYS.list({ type }),
+    queryFn: async ({ pageParam, signal, client }) =>
+      unwrapReport(await reportApi.getReports({ type, cursor: pageParam }, signal), client),
+    initialPageParam: FIRST_PAGE_CURSOR,
+    getNextPageParam: getNextCursor,
+    select: selectPageItems,
     meta: { refreshOnPremiumChange: true },
   });
 }
@@ -20,7 +38,8 @@ export function useGetReportStatusQueryOptions() {
 
   return queryOptions({
     queryKey: REPORT_QUERY_KEYS.status(),
-    queryFn: async ({ signal }) => unwrap(await reportApi.getReportStatus(signal)),
+    queryFn: async ({ signal, client }) =>
+      unwrapReport(await reportApi.getReportStatus(signal), client),
     meta: { refreshOnPremiumChange: true },
   });
 }
@@ -30,7 +49,8 @@ export function useGetReportDetailQueryOptions({ reportId }: { reportId: number 
 
   return queryOptions({
     queryKey: REPORT_QUERY_KEYS.detail({ reportId }),
-    queryFn: async ({ signal }) => unwrap(await reportApi.getReportById(reportId, signal)),
+    queryFn: async ({ signal, client }) =>
+      unwrapReport(await reportApi.getReportById(reportId, signal), client),
     // 서버가 기간마다 한 번 만들고 고치지 않는다. 'static'은 구독이 바뀔 때의 무효화까지 막아 Infinity로 둔다
     staleTime: Infinity,
     meta: { refreshOnPremiumChange: true },

@@ -268,6 +268,14 @@ function ReceiptRows({ receipt, formatDate, planPrices }: ReceiptRowsProps) {
       <VStack>
         <PlanRow planType={details.planType} planPrices={planPrices} />
         {match(details.billing)
+          .with({ type: 'paymentUnconfirmed' }, ({ date }) => (
+            <Row
+              type="paymentCheckBy"
+              label={t('receipt.rows.paymentCheckBy')}
+              value={t('receipt.rows.until', { date: formatDate(date) })}
+              tone="brand"
+            />
+          ))
           .with({ type: 'nextBillingDate' }, ({ date }) => (
             <Row
               type="nextBillingDate"
@@ -284,7 +292,16 @@ function ReceiptRows({ receipt, formatDate, planPrices }: ReceiptRowsProps) {
             />
           ))
           .exhaustive()}
-        <AutoRenewalRow willRenew={details.willRenew} />
+        {details.billing.type === 'paymentUnconfirmed' ? (
+          <Row
+            type="paymentUnconfirmed"
+            label={t('receipt.rows.subscriptionStatus')}
+            value={t('receipt.rows.paymentUnconfirmed')}
+            tone="brand"
+          />
+        ) : (
+          <AutoRenewalRow willRenew={details.willRenew} />
+        )}
         {details.banked != null && (
           <BankedRewardRow banked={details.banked} formatDate={formatDate} />
         )}

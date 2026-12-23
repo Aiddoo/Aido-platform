@@ -101,6 +101,29 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
     },
     "AiReportListResponseDto": {
       "properties": {
+        "pagination": {
+          "description": "페이지네이션 정보. size는 요청한 limit이고, nextCursor를 다음 요청의 cursor에 넣으면 이어 받는다. 1.19.0부터 늘 보낸다",
+          "properties": {
+            "hasNext": {
+              "type": "boolean",
+            },
+            "nextCursor": {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "nullable": true,
+              "type": "integer",
+            },
+            "size": {
+              "type": "number",
+            },
+          },
+          "required": [
+            "nextCursor",
+            "hasNext",
+            "size",
+          ],
+          "type": "object",
+        },
         "reports": {
           "items": {
             "properties": {
@@ -375,6 +398,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
       },
       "required": [
         "reports",
+        "pagination",
       ],
       "type": "object",
     },
@@ -8121,6 +8145,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "emailVerifiedAt": "2026-01-15T10:30:00.000Z",
         "isPremium": false,
         "name": "매튜",
+        "premiumBillingGraceEndsAt": null,
         "premiumEndsAt": null,
         "premiumGrantEndedAt": null,
         "premiumIsTrial": false,
@@ -8491,6 +8516,13 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "string",
             "null",
           ],
+        },
+        "premiumBillingGraceEndsAt": {
+          "description": "스토어 결제가 실패해 스토어가 다시 시도하는 동안(결제 유예)의 끝입니다 (ISO 8601 UTC). 이 시각까지 프리미엄이 유지되고, 그 전에 결제 수단을 고치면 구독이 이어집니다. 값이 있으면 willRenew와 상관없이 결제 확인 안내를 먼저 보여 줍니다. 결제 유예 중이 아니거나 스토어 구독이 아니면 null이고 1.19.0 이전 서버는 생략합니다.",
+          "format": "date-time",
+          "nullable": true,
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
         },
         "premiumEndsAt": {
           "description": "프리미엄 전체가 끝나는 시각입니다 (ISO 8601 UTC). 쌓아 둔 보상 일수까지 이어 붙인 끝입니다. STORE에 쌓아 둔 보상이 없으면 스토어 만료 시각, 있으면 스토어가 끝나는 시각(취소했으면 만료 시각, 자동 갱신 중이면 만료 뒤 유예 3시간)부터 쌓아 둔 일수를 더한 시각입니다. GRANT면 진행 중인 보상 기간 끝에 쌓아 둔 일수를 더한 시각입니다. 지금 기간만의 끝은 premiumPeriodEndsAt을 씁니다. 프리미엄이 아니면 null이고 구버전 서버는 생략합니다.",
@@ -32912,6 +32944,7 @@ AI_1310: 지금 AI 요청이 너무 많습니다.",
       "description": "주간/월간 AI 리포트를 최신순으로 줍니다.
 
 - \`type\`을 생략하면 주간과 월간을 함께 줍니다.
+- **페이지네이션**: 커서 기반. \`pagination.nextCursor\`를 다음 요청의 \`cursor\`에 전달합니다. 생략하면 최신부터 줍니다.
 - \`limit\`은 1~50, 기본 10입니다.
 - 리포트가 없으면 \`reports\`는 빈 배열입니다.",
       "operationId": "getAiReports",
@@ -32928,6 +32961,19 @@ AI_1310: 지금 AI 요청이 너무 많습니다.",
               "MONTHLY",
             ],
             "type": "string",
+          },
+        },
+        {
+          "description": "이어 받을 위치 (이전 응답의 pagination.nextCursor, 생략 시 최신부터)",
+          "in": "query",
+          "name": "cursor",
+          "required": false,
+          "schema": {
+            "description": "이어 받을 위치 (이전 응답의 pagination.nextCursor, 생략 시 최신부터)",
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
           },
         },
         {

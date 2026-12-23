@@ -5,6 +5,7 @@ export interface PremiumAccessReadModel {
   readonly source: PremiumSource | null;
   readonly endsAt: Date | null;
   readonly periodEndsAt: Date | null;
+  readonly billingGraceEndsAt: Date | null;
   readonly willRenew: boolean;
   readonly isTrial: boolean;
   readonly planType: SubscriptionPlanType | null;

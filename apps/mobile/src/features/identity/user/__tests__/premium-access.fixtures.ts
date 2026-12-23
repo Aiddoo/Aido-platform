@@ -12,6 +12,7 @@ export const createPremiumAccess = defineFixture(premiumAccessSchema, {
   // 11월 1일 14:30 KST
   endsAt: '2026-11-01T05:30:00Z',
   periodEndsAt: '2026-11-01T05:30:00Z',
+  billingGraceEndsAt: null,
   willRenew: false,
   isTrial: false,
   bankedDays: 0,
@@ -114,5 +115,16 @@ export const PREMIUM_ME_EXAMPLES = {
     bankedPremiumDays: 5,
     premiumGrantEndedAt: null,
     premiumIsTrial: true,
+  }),
+  /** H. 자동 갱신 결제가 실패했다. 스토어가 결제 문제와 해지를 함께 알리고 유예 끝(03-20)까지 프리미엄이다 */
+  billingGrace: premiumMe({
+    premiumSource: 'STORE',
+    premiumPeriodEndsAt: '2028-03-20T04:00:00.000Z',
+    premiumEndsAt: '2028-03-20T04:00:00.000Z',
+    premiumBillingGraceEndsAt: '2028-03-20T04:00:00.000Z',
+    premiumPlanType: 'MONTHLY',
+    willRenew: false,
+    bankedPremiumDays: 0,
+    premiumGrantEndedAt: null,
   }),
 } as const satisfies Record<string, CurrentUserResponse>;

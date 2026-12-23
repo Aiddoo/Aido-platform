@@ -43,6 +43,7 @@ export function toCurrentUserResponse(
     premiumGrantEndedAt: result.premiumGrantEndedAt,
     premiumIsTrial: result.premiumIsTrial,
     premiumPlanType: result.premiumPlanType,
+    premiumBillingGraceEndsAt: result.premiumBillingGraceEndsAt,
     isPremium: result.isPremium,
     entitlements: result.entitlements,
   };

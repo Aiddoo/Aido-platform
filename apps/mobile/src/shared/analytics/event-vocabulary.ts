@@ -39,6 +39,7 @@ const ANALYTICS_SURFACES = [
   'notification_center',
   'poke_banner',
   'reminder_settings',
+  'report_detail',
   'report_list',
   'report_sample',
   'suggestions',

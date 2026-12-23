@@ -1,5 +1,5 @@
-import { AI_REPORT_PAGE_SIZE } from '@aido/api/vocabulary';
 import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
+import { removeFailedWeeklyAchievements } from '@src/features/insights/achievement/queries/achievement-cache';
 import { useGetWeeklyAchievementsInfiniteQueryOptions } from '@src/features/insights/achievement/queries/achievement.queries';
 import { useGetDailyCompletionsInRangeQueriesOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { useTrack, useTrackView } from '@src/shared/analytics';
@@ -35,14 +35,14 @@ import {
   usePrefetchInfiniteQuery,
   usePrefetchQuery,
   useQuery,
+  useQueryClient,
   useSuspenseInfiniteQuery,
   useSuspenseQueries,
-  useSuspenseQuery,
 } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { type Href, Link, useRouter } from 'expo-router';
 import { Popover, PressableFeedback, Skeleton } from 'heroui-native';
-import { type ReactNode, useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { SAMPLE_REPORT_COUNT } from '../constants/sample-report.constants';
@@ -50,7 +50,7 @@ import { ReportStatusPolicy } from '../domains/report-status.model';
 import type { AiReport } from '../domains/report.model';
 import { useReportType } from '../hooks/use-report-params';
 import {
-  useGetReportsQueryOptions,
+  useGetReportsInfiniteQueryOptions,
   useGetReportStatusQueryOptions,
 } from '../queries/report.queries';
 import {
@@ -94,9 +94,14 @@ export function ReportList({ trend, thisWeekRecord }: ReportListProps) {
   usePrefetchInfiniteQuery(
     useGetWeeklyAchievementsInfiniteQueryOptions({ year: trendYears.startYear }),
   );
-  const { data: reports } = useSuspenseQuery(
-    useGetReportsQueryOptions({ type: reportType, limit: AI_REPORT_PAGE_SIZE.DEFAULT }),
-  );
+  const {
+    data: reports,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useSuspenseInfiniteQuery(useGetReportsInfiniteQueryOptions({ type: reportType }));
 
   const [latestReport, ...pastReports] = reports;
 
@@ -125,11 +130,40 @@ export function ReportList({ trend, thisWeekRecord }: ReportListProps) {
               isLast={index === pastReports.length - 1}
             />
           ))}
+          {hasNextPage && (
+            <ReportList.More
+              onPress={() => fetchNextPage({ cancelRefetch: false })}
+              isLoading={isFetchingNextPage}
+              isDisabled={isFetching}
+              hasError={isFetchNextPageError}
+            />
+          )}
         </VStack>
       )}
     </VStack>
   );
 }
+
+/** 영수증 안에서 화면과 함께 스크롤되는 목록이라 끝에 닿을 때가 아니라 눌러서 이어 받는다 */
+ReportList.More = function More({
+  hasError,
+  ...props
+}: Omit<ComponentProps<typeof Button>, 'children'> & { hasError: boolean }) {
+  const { t } = useTranslation(['ai', 'common']);
+
+  return (
+    <VStack align="center" gap={8} pt={8}>
+      {hasError && (
+        <Text size="b4" shade={6} align="center">
+          {t('ai:report.loadFailed.more')}
+        </Text>
+      )}
+      <Button variant="weak" size="medium" display="inline" testID="report-list-more" {...props}>
+        {t(hasError ? 'common:actions.retry' : 'ai:report.list.loadMore')}
+      </Button>
+    </VStack>
+  );
+};
 
 interface ReportListLatestProps {
   report: AiReport;
@@ -411,8 +445,21 @@ ReportList.Loading = function Loading() {
   );
 };
 
+/** 화면에 오류 하나만 보이게 상태 줄·추세까지 감싼 경계가 쓴다 */
 ReportList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback reset={reset} />;
+  const { t } = useTranslation('ai');
+  const queryClient = useQueryClient();
+
+  return (
+    <QueryErrorFallback
+      title={t('report.loadFailed.report')}
+      reset={() => {
+        // 함께 실패한 추세도 이 버튼 하나로 다시 받는다
+        removeFailedWeeklyAchievements(queryClient);
+        reset();
+      }}
+    />
+  );
 };
 
 ReportList.Empty = function Empty({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
@@ -420,17 +467,16 @@ ReportList.Empty = function Empty({ thisWeekRecord }: { thisWeekRecord: ReactNod
   const [reportType] = useReportType();
   const { timezone } = useDateFormatContext();
   const now = useMinuteNow();
-  // 상태 쿼리의 로딩·오류는 ReportStatusBanner 경계가 맡는다. 여기서 읽으면 한 오류가 두 곳에 뜬다
-  const { data: status } = useQuery(useGetReportStatusQueryOptions());
+  // 상태 쿼리의 오류는 ReportStatusBanner 경계가 알린다. 여기서는 던지지 않고 이 줄만 뺀다
+  const { data: status, isError: isStatusError } = useQuery(useGetReportStatusQueryOptions());
   const reportLabel = t(getReportTypeLabelKey(reportType));
 
   return (
     <VStack gap={16}>
       {thisWeekRecord}
 
-      {status == null ? (
-        <TextSkeleton size="b3" className="mx-auto w-48" />
-      ) : (
+      {status == null && !isStatusError && <TextSkeleton size="b3" className="mx-auto w-48" />}
+      {status != null && (
         <Text size="b3" shade={7} align="center">
           {match(ReportStatusPolicy.getDaysUntilReport(status, reportType, { now, timezone }))
             .with(0, () => t('report.list.arrivalToday', { type: reportLabel }))
@@ -483,9 +529,9 @@ RecentCompletionTrend.Loading = function Loading() {
 };
 
 RecentCompletionTrend.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation('ai');
 
-  return <QueryErrorFallback.Inline message={t('errorBoundary.title')} reset={reset} />;
+  return <QueryErrorFallback.Inline message={t('report.loadFailed.trend')} reset={reset} />;
 };
 
 interface CompletionTrendProps {
@@ -621,9 +667,9 @@ ThisWeekRecord.Loading = function Loading() {
 };
 
 ThisWeekRecord.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation('ai');
 
-  return <QueryErrorFallback.Inline message={t('errorBoundary.title')} reset={reset} />;
+  return <QueryErrorFallback.Inline message={t('report.loadFailed.thisWeek')} reset={reset} />;
 };
 
 function Stat({ label, value }: { label: string; value: string }) {

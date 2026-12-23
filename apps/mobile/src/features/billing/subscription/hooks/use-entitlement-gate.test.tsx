@@ -34,6 +34,8 @@ import { upsellDismissalStoredValue } from '../schemas/upsell-dismissal-storage.
 import { useEntitlementGate } from './use-entitlement-gate';
 
 const LIMIT_TITLE = '이번 달 AI 할 일 만들기를 다 썼어요';
+const LENGTH_TITLE = '무료는 한 번에 3분까지 녹음해요';
+const LENGTH_GUIDE = '프리미엄은 한 번에 30분까지 녹음해요';
 const ALTERNATIVE_LABEL = '지금까지 정리하기';
 const ACCOUNT_ID = 'account-1';
 const USED_UP = { used: { AI_PARSE: PLAN_CATALOG.AI_PARSE.free } };
@@ -54,6 +56,9 @@ function AiParseGate({ error, onAlternative }: { error?: unknown; onAlternative:
         대안과 함께 시작
       </Button>
       <Button onPress={() => gate.promptIfBlockedError(error)}>서버 응답</Button>
+      <Button onPress={() => gate.promptLimit({ title: LENGTH_TITLE, description: LENGTH_GUIDE })}>
+        길이 한도
+      </Button>
     </>
   );
 }
@@ -204,6 +209,34 @@ describe('useEntitlementGate', () => {
       presentation: 'toast',
     });
     expect(getTrackedEvents(analytics, 'premium_upsell_dismissed')).toHaveLength(1);
+  });
+
+  it('횟수와 다른 한도를 설명하는 안내는 토스트로 바뀌어도 초기화 날 대신 그 설명을 보인다', async () => {
+    // Given
+    const user = userEvent.setup();
+    await renderGate(createEntitlementSnapshot(USED_UP));
+    await user.press(screen.getByRole('button', { name: '길이 한도' }));
+    await user.press(await screen.findByRole('button', { name: '나중에' }));
+
+    // When
+    await user.press(screen.getByRole('button', { name: '길이 한도' }));
+
+    // Then
+    expect(await screen.findByText(LENGTH_TITLE)).toBeTruthy();
+    expect(screen.getByText(LENGTH_GUIDE)).toBeTruthy();
+    expect(screen.queryByText(/번 생겨요/)).toBeNull();
+  });
+
+  it('프리미엄 때 한도보다 많이 쓴 기록이 있어도 시트의 사용 횟수는 한도를 넘지 않는다', async () => {
+    // Given
+    const user = userEvent.setup();
+    await renderGate(createEntitlementSnapshot({ used: { AI_PARSE: 120 } }));
+
+    // When
+    await user.press(screen.getByRole('button', { name: '시작' }));
+
+    // Then
+    expect(await screen.findByText('10 / 10회 사용')).toBeTruthy();
   });
 
   it('시트를 띄운 화면이 답 없이 사라지면 닫은 것으로 남기지 않는다', async () => {

@@ -81,14 +81,14 @@ export const notificationSchema = z.object({
 });
 export type Notification = z.infer<typeof notificationSchema>;
 
-// 프리미엄 AI 기능이 만든 알림. 서버가 종류를 더하면 이 표가 빌드를 막는다
-const IS_AI_FEATURE_TYPE = {
+// 알림을 만든 프리미엄 AI 기능. 서버가 종류를 더하면 이 표가 빌드를 막는다
+const AI_FEATURE_BY_TYPE = {
   // 종류마다 한 줄
-} as const satisfies Record<NotificationType, boolean>;
+} as const satisfies Record<NotificationType, 'AI_REPORT' | 'AI_SUGGESTION' | null>;
 
 export const NotificationPolicy = {
-  isAiFeature(notification: Notification) {
-    return IS_AI_FEATURE_TYPE[notification.type];
+  findAiFeature(notification: Notification) {
+    return AI_FEATURE_BY_TYPE[notification.type];
   },
 
   isUnread(notification: Notification) {
@@ -97,7 +97,7 @@ export const NotificationPolicy = {
 
   // 다른 메서드를 부르면 반환 타입을 적는다
   isUnreadAiFeature(notification: Notification): boolean {
-    return this.isUnread(notification) && this.isAiFeature(notification);
+    return this.isUnread(notification) && this.findAiFeature(notification) != null;
   },
 };
 ```

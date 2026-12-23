@@ -1,8 +1,4 @@
-import type {
-  PlanFlagFeatureKey,
-  PlanHorizonFeatureKey,
-  PlanLimitFeatureKey,
-} from '@aido/api/vocabulary';
+import type { PlanHorizonFeatureKey, PlanLimitFeatureKey } from '@aido/api/vocabulary';
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
 import { useTrack } from '@src/shared/analytics';
 import { getNowInstant } from '@src/shared/date/clock';
@@ -45,8 +41,14 @@ import { LimitedFeaturePolicy } from '../domains/limited-feature.model';
 import { getCachedEntitlements, reflectFeatureQuota } from '../queries/entitlement-cache';
 import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
 import { upsellDismissalStoredValue } from '../schemas/upsell-dismissal-storage.schema';
+import { getDisplayedUsedCount } from '../utils/plan-summary.view-model';
 import { getPremiumGateAnalyticsFeature } from '../utils/subscription-analytics';
-import { getUpsellPresentation, type UpsellPresentation } from '../utils/upsell.view-model';
+import {
+  getGateTitleKey,
+  getLockedDescriptionKey,
+  getUpsellPresentation,
+  type UpsellPresentation,
+} from '../utils/upsell.view-model';
 import { useFormatPlanValue } from './use-format-plan-value';
 import { useFormatRefillSentence } from './use-format-refill-sentence';
 import { useQuotaStatus } from './use-quota-status';
@@ -64,20 +66,6 @@ type EntitlementGatePromptOptions = Partial<
   /** 안내를 마치면 한 번 불린다. 시트는 답을 고른 바로 뒤(페이월·대안으로 가기 전), 토스트는 띄운 바로 뒤다(안내만 보이고 떠나는 시트 route) */
   onFinish?: () => void;
 };
-
-const GATE_TITLE_KEYS = {
-  AI_PARSE: 'gate.aiParseTitle',
-  VOICE_NOTE: 'gate.voiceNoteTitle',
-  NUDGE: 'gate.nudgeTitle',
-  CHEER: 'gate.cheerTitle',
-  FRIEND: 'gate.friendTitle',
-  TODO_CATEGORY: 'gate.categoryTitle',
-  AI_REPORT: 'gate.aiReportTitle',
-  AI_SUGGESTION: 'gate.aiSuggestionTitle',
-  CUSTOM_REMINDER_TIME: 'gate.reminderTimeTitle',
-  APP_ICON: 'gate.appIconTitle',
-  CALENDAR_IMPORT: 'gate.calendarImportTitle',
-} as const satisfies Record<EntitlementFeature, string>;
 
 interface EntitlementGateActions {
   /** 안내 없이 지금 막혔는지만 본다. 막힌 채 열린 화면이 내용을 그리지 않을 때 쓴다. 스냅샷을 아직 모르면 false다 */
@@ -117,8 +105,10 @@ export function useEntitlementGate(
     }: EntitlementGatePromptOptions = {},
   ) => {
     const latest = getCachedEntitlements(queryClient) ?? snapshot;
-    const promptTitle = title ?? t(GATE_TITLE_KEYS[target]);
-    const refill = formatRefillSentence(latest, target, getNowInstant());
+    const promptTitle = title ?? t(getGateTitleKey(target));
+    // 부른 쪽이 상황을 설명했으면 토스트도 시트처럼 그 글을 쓴다. 한 번 길이처럼 횟수와 다른 한도에 초기화 날을 붙이지 않는다
+    const toastDescription =
+      description ?? formatRefillSentence(latest, target, getNowInstant()) ?? undefined;
     const analyticsFeature = getPremiumGateAnalyticsFeature(target);
     const isLimitReached = decision === 'limit-reached';
     if (isLimitReached) {
@@ -127,7 +117,7 @@ export function useEntitlementGate(
 
     // 프리미엄·관리자가 공정 사용 한도에 닿으면 구독을 권하지 않고 언제 다시 쓸 수 있는지만 알린다
     if (!EntitlementPolicy.shouldOfferPremium(latest)) {
-      toast.warning(promptTitle, { description: refill ?? undefined });
+      toast.warning(promptTitle, { description: toastDescription });
       onFinish?.();
       return;
     }
@@ -156,7 +146,7 @@ export function useEntitlementGate(
 
     if (presentation === 'toast') {
       toast.warning(promptTitle, {
-        description: refill ?? undefined,
+        description: toastDescription,
         action: { label: t('upsell.viewPremium'), onPress: () => goToPaywall('toast') },
       });
       onFinish?.();
@@ -324,13 +314,6 @@ PremiumUpsell.Actions = function Actions({
   );
 };
 
-const LOCKED_DESCRIPTION_KEYS = {
-  AI_REPORT: 'gate.aiReportDescription',
-  AI_SUGGESTION: 'gate.aiSuggestionDescription',
-  CUSTOM_REMINDER_TIME: 'gate.reminderTimeDescription',
-  APP_ICON: 'gate.appIconDescription',
-} as const satisfies Record<PlanFlagFeatureKey, string>;
-
 /** 잠긴 기능은 무엇을 여는지, 한도 기능은 사용량과 "무료 → 프리미엄" 숫자, 기간 기능은 그 숫자만 보여 준다 */
 PremiumUpsell.Unlock = function Unlock({ feature }: { feature: EntitlementFeature }) {
   const { t } = useTranslation('subscription');
@@ -338,7 +321,7 @@ PremiumUpsell.Unlock = function Unlock({ feature }: { feature: EntitlementFeatur
   return match(feature)
     .with('AI_REPORT', 'AI_SUGGESTION', 'CUSTOM_REMINDER_TIME', 'APP_ICON', (lockedFeature) => (
       <Text size="b3" shade={7} align="center" lineBreakStrategyIOS="hangul-word">
-        {t(LOCKED_DESCRIPTION_KEYS[lockedFeature])}
+        {t(getLockedDescriptionKey(lockedFeature))}
       </Text>
     ))
     .with('AI_PARSE', 'VOICE_NOTE', 'CHEER', 'NUDGE', 'FRIEND', 'TODO_CATEGORY', (limitFeature) => (
@@ -389,7 +372,7 @@ function Usage({ feature }: { feature: PlanLimitFeatureKey }) {
       <HStack gap={8} justify="between" align="center">
         <Text size="e1" shade={6} className="tabular-nums">
           {t('upsell.usage', {
-            used: formatCount(used, locale),
+            used: formatCount(getDisplayedUsedCount(used, limit), locale),
             limit: formatCount(limit, locale),
           })}
         </Text>

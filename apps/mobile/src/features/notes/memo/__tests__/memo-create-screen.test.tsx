@@ -17,6 +17,7 @@ import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useNavigation } from 'expo-router';
+import { AccessibilityInfo } from 'react-native';
 
 import MemoCreateScreen from '../../../../../app/(app)/memo/create';
 import { MEMO_QUERY_KEYS } from '../queries/memo-query-keys';
@@ -59,6 +60,34 @@ async function pressToolbar(label: '저장' | '뒤로 가기') {
 }
 
 describe('MemoCreateScreen', () => {
+  it('한도에 가까우면 글자 수를 보이고, 넘으면 저장을 끄고 까닭을 알리며, 줄이면 다시 저장할 수 있다', async () => {
+    // Given
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+    await renderMemoCreate();
+    await typeContent('가'.repeat(4_980));
+    const nearCounter = screen.getByText('4,980 / 5,000');
+
+    // When
+    await typeContent('가'.repeat(5_001));
+
+    // Then
+    expect(nearCounter).toBeTruthy();
+    expect(screen.getByText('5,001 / 5,000')).toBeOnTheScreen();
+    expect(screen.getByText('5,000자까지 저장할 수 있어요. 조금 줄여주세요')).toBeOnTheScreen();
+    expect(screen.getByLabelText('저장')).toBeDisabled();
+    expect(announce.mock.calls.map(([message]) => message)).toEqual([
+      '5,000자 중 4,980자를 썼어요',
+      '5,000자까지 저장할 수 있어요. 조금 줄여주세요',
+    ]);
+
+    // When
+    await typeContent('가'.repeat(100));
+
+    // Then
+    expect(screen.queryByTestId('memo-length-counter')).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('저장')).toBeEnabled();
+  });
+
   it('저장 버튼을 빠르게 두 번 눌러도 메모는 한 번만 만든다', async () => {
     // Given
     const setup = createMemoScreenDi();

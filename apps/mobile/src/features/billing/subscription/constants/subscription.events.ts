@@ -21,6 +21,7 @@ export type EntitlementGateSurface =
   | 'app_icon_settings'
   | 'reminder_settings'
   | 'voice_note'
+  | 'report_detail'
   | 'report_list'
   | 'report_sample'
   | 'todo_import';

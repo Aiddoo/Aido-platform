@@ -110,7 +110,7 @@ export function usePurchaseMutationOptions() {
             is_trial: SubscriptionPolicy.hasFreeTrial(plan),
           });
         })
-        .with('paymentPending', () => toast.success(t('subscription:toast.paymentPending')))
+        .with('paymentPending', () => toast.toast(t('subscription:toast.paymentPending')))
         // 돈이 빠져나갔을 수도 있어 문의할 길을 남기는 다이얼로그는 결제 버튼이 띄운다
         .with('network', 'server', 'store', 'purchaseFailed', 'restoreFailed', (cause) => {
           haptics.notify('error');
@@ -163,7 +163,7 @@ export function useRestoreMutationOptions() {
       } else {
         // 복원할 구매가 없어도 보상 기간은 그대로라는 것을 알린다
         const premiumAccess = getCachedMe(queryClient)?.premiumAccess;
-        toast.success(
+        toast.toast(
           premiumAccess != null && PremiumAccessPolicy.isGrantOnly(premiumAccess)
             ? t('subscription:toast.restoreEmptyWithReward')
             : t('subscription:toast.restoreEmpty'),

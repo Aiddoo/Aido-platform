@@ -44,7 +44,6 @@ import {
   STACK_BACK_ICON,
   STACK_MORE_ICON,
   Text,
-  TextArea,
   TextSkeleton,
   TrashIcon,
   useOpenKeyboardSheet,
@@ -84,6 +83,7 @@ import { memoFormSchema } from '../schemas/memo-form.schema';
 import { createMemoDraftKey } from '../utils/memo-draft';
 import { createMemoPlanDraftKey } from '../utils/memo-plan-draft';
 import { MEMO_TOOLBAR_ICON } from '../utils/memo-toolbar.view-model';
+import { MemoContentInput } from './memo-content-input';
 import { MemoConvertBottomSheet } from './memo-convert-bottom-sheet';
 
 const MEMO_MORE_MENU_WIDTH = 220;
@@ -268,10 +268,8 @@ export function MemoEditor({ toolbar: Toolbar, onLeave }: MemoEditorProps) {
             control={form.control}
             name="content"
             render={({ field: { value, onChange, ref } }) => (
-              <TextArea
+              <MemoContentInput
                 ref={ref}
-                variant="bare"
-                shouldPreserveErrorSpace={false}
                 value={value}
                 onChange={onChange}
                 onFocus={() => setIsEditing(true)}

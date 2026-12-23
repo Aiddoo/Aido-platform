@@ -7,7 +7,7 @@ import type { HttpClient } from '@src/core/ports/http-client';
 import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 
 import type { GetAiReportsQuery } from '../schemas/report-list-request.schema';
-import { toAiReport, toReportStatus } from './report.mapper';
+import { toAiReport, toAiReportPage, toReportStatus } from './report.mapper';
 
 export class ReportApi {
   readonly #httpClient: HttpClient;
@@ -24,14 +24,14 @@ export class ReportApi {
       '[ReportApi] Invalid getReportStatus response',
     );
 
-  getReports = async (params?: GetAiReportsQuery, signal?: AbortSignal) =>
+  getReports = async ({ type, cursor, limit }: GetAiReportsQuery, signal?: AbortSignal) =>
     parseApiResponse(
       await this.#httpClient.get('v1/ai/reports', {
         signal,
-        params: { type: params?.type, limit: params?.limit },
+        params: { type, cursor, limit },
       }),
       aiReportListResponseSchema,
-      (dto) => dto.reports.map(toAiReport),
+      toAiReportPage,
       '[ReportApi] Invalid getReports response',
     );
 

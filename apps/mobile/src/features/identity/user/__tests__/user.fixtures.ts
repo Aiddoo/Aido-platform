@@ -42,6 +42,7 @@ export const createUser = defineFixture(userSchema, {
     source: null,
     endsAt: null,
     periodEndsAt: null,
+    billingGraceEndsAt: null,
     willRenew: false,
     isTrial: false,
     bankedDays: 0,

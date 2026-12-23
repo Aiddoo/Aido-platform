@@ -55,13 +55,18 @@ function baseEntitlementEndsAt(store: StoreEntitlementWindow): Temporal.Instant 
   return store.status === "CANCELLED" ? store.expiresAt : null;
 }
 
+/** 결제 유예 중이면 그 끝, 아니면 null이다. 갱신돼 만료 시각이 유예 끝을 넘겼으면 유예는 끝났다. */
+export function storeBillingGraceEndsAt(store: StoreEntitlementWindow): Temporal.Instant | null {
+  const graceEndsAt = store.gracePeriodEndsAt;
+  return graceEndsAt != null && Temporal.Instant.compare(graceEndsAt, store.expiresAt) > 0
+    ? graceEndsAt
+    : null;
+}
+
 /**
  * 스토어가 알려 준 지금 기간의 끝. 결제 유예 중이면 유예의 끝이다(그때까지 갱신되지 않으면 끝난다).
  * 자동 갱신의 웹훅 대기 유예는 포함하지 않는다.
  */
 export function storePeriodEndsAt(store: StoreEntitlementWindow): Temporal.Instant {
-  const graceEndsAt = store.gracePeriodEndsAt;
-  return graceEndsAt != null && Temporal.Instant.compare(graceEndsAt, store.expiresAt) > 0
-    ? graceEndsAt
-    : store.expiresAt;
+  return storeBillingGraceEndsAt(store) ?? store.expiresAt;
 }

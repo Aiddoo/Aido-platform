@@ -1,3 +1,4 @@
+import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { toUser } from '@src/features/identity/user/apis/user.mapper';
 import { toInstant } from '@src/shared/date/instant';
@@ -68,6 +69,33 @@ describe('getPlanSummary', () => {
     // Then
     expect(summary.period).toEqual({ type: 'nextBilling', date: toInstant(periodEndsAt) });
     expect(summary.dateLabel).toBe('fullDate');
+  });
+});
+
+describe('getPlanSummary의 체험·결제 유예', () => {
+  it.each([
+    [
+      '해지한 체험은 체험이 끝나는 날을 보인다',
+      { ...PREMIUM_ME_EXAMPLES.trialDuringReward, willRenew: false },
+      { type: 'endsOn', date: toInstant('2028-03-26T04:00:00.000Z') },
+    ],
+    [
+      '결제 유예 중이면 끝나는 날이 아니라 결제를 확인할 기한을 보인다',
+      PREMIUM_ME_EXAMPLES.billingGrace,
+      { type: 'paymentUnconfirmed', date: toInstant('2028-03-20T04:00:00.000Z') },
+    ],
+  ] as const)('%s', (_case, me, expected) => {
+    // When
+    const summary = getPlanSummary(
+      getSubscriptionReceiptViewModel(toUser(me), {
+        isStoreConfigured: true,
+        now: toInstant('2028-03-12T03:00:00.000Z'),
+        timezone: 'Asia/Seoul',
+      }),
+    );
+
+    // Then
+    expect(summary.period).toEqual(expected);
   });
 });
 

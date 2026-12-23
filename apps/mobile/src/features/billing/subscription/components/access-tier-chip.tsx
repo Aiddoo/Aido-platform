@@ -17,7 +17,7 @@ const ACCESS_TIER_CHIP_CONFIG = {
     className: 'self-center shrink-0',
   },
   FREE: {
-    labelKey: 'tier.basic',
+    labelKey: 'upsell.free',
     color: 'default',
     className: 'self-center shrink-0 bg-gray-3',
   },

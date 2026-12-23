@@ -1,7 +1,9 @@
+import { useTrack } from '@src/shared/analytics';
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
+import { useScreenName } from '@src/shared/hooks/use-screen-name';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -37,7 +39,12 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
   const isOnline = useIsOnline();
   const todayKey = useTodayKey();
   // 요금제 자리의 경계 밖이라 실패를 던지지 않는다. 요금제를 받기 전에는 버튼만 잠긴다
-  const { data: availability, isLoading: isPlanLoading } = useQuery({
+  const {
+    data: availability,
+    isLoading: isPlanLoading,
+    isFetching: isPlanFetching,
+    refetch: refetchPlans,
+  } = useQuery({
     ...useGetOfferingsQueryOptions(),
     throwOnError: false,
   });
@@ -61,6 +68,11 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
       onError: offerPurchaseInquiry,
     });
   });
+
+  // 살 상품이 없으면 눌러도 소용없는 구독 버튼 대신 상품을 다시 받는다. 오프라인은 연결되면 저절로 이어진다
+  if (selectedPlan == null && !isPlanLoading && isOnline) {
+    return <PurchaseButton.RetryPlans onPress={() => refetchPlans()} isLoading={isPlanFetching} />;
+  }
 
   return (
     <>
@@ -93,6 +105,32 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
     </>
   );
 }
+
+PurchaseButton.RetryPlans = function RetryPlans({
+  onPress,
+  isLoading,
+}: {
+  onPress: () => void;
+  isLoading: boolean;
+}) {
+  const { t } = useTranslation('common');
+  const { trackEvent } = useTrack();
+  const screenName = useScreenName();
+
+  return (
+    <Button
+      onPress={() => {
+        trackEvent('error_fallback_retry_tapped', { screen_name: screenName });
+        onPress();
+      }}
+      isLoading={isLoading}
+      isDisabled={isLoading}
+      testID="subscription-retry-plans"
+    >
+      {t('actions.retry')}
+    </Button>
+  );
+};
 
 /** 요금제를 받는 동안 잠긴 버튼과 약관 줄 자리를 그대로 잡는다 */
 PurchaseButton.Loading = function Loading() {

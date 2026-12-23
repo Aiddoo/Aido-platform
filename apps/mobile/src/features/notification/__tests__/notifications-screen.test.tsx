@@ -4,12 +4,14 @@ import {
 } from '@aido/api/contracts/notification/v1';
 import { NOTIFICATION_CATEGORY } from '@aido/api/vocabulary';
 import { ok } from '@src/core/errors/result';
+import { createEntitlementSnapshot } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { NetworkError } from '@src/shared/errors';
 import { createHttpClientStub, createTestDi } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { stubWindowDimensions } from '@src/testing/window-dimensions';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import NotificationsScreen from '../../../../app/(app)/(tabs)/(me,memos,todos)/notifications/index';
@@ -44,7 +46,7 @@ describe('NotificationsScreen', () => {
           ? ok(createNotificationInboxResponseDto([item]))
           : new Promise(() => undefined),
       );
-      await renderScreen(<NotificationsScreen />, {
+      return renderScreen(<NotificationsScreen />, {
         di: createTestDi({ ports: { httpClient } }),
         withLocalDate: true,
         withOverlay: true,
@@ -67,6 +69,27 @@ describe('NotificationsScreen', () => {
         params: { todoIds: '3,4', reason: 'rain' },
       });
     });
+
+    it.each([
+      ['AI_SUGGESTION', 'SUGGESTIONS', 'AI 제안은 프리미엄 기능이에요'],
+      ['WEEKLY_REPORT', 'REPORTS', 'AI 리포트는 프리미엄 기능이에요'],
+    ] as const)(
+      '무료 요금제로 %s 알림을 누르면 그 기능의 프리미엄 안내를 연다',
+      async (type, kind, title) => {
+        // Given
+        const { queryClient } = await renderInbox({ ...INBOX_ITEM, type, navigation: { kind } });
+        await act(async () => {
+          queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), createEntitlementSnapshot());
+        });
+
+        // When
+        await fireEvent.press(await screen.findByTestId(`notification-item-${type}`));
+
+        // Then
+        expect(await screen.findByText(title)).toBeOnTheScreen();
+        expect(router.navigate).not.toHaveBeenCalled();
+      },
+    );
 
     it('미리보기를 붙인 행을 두 번 빠르게 눌러도 목적지를 한 번만 연다', async () => {
       // Given

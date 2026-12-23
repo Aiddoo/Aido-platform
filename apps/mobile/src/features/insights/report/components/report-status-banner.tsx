@@ -57,7 +57,7 @@ ReportStatusBanner.Loading = function Loading() {
 };
 
 ReportStatusBanner.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation('ai');
 
-  return <QueryErrorFallback.Inline message={t('errorBoundary.title')} reset={reset} />;
+  return <QueryErrorFallback.Inline message={t('report.loadFailed.status')} reset={reset} />;
 };

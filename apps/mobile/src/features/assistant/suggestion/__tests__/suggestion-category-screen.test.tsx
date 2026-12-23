@@ -7,7 +7,10 @@ import { ErrorCode } from '@aido/api/errors';
 import '@src/shared/i18n/init';
 import type { ApiError } from '@src/core/errors/api-error';
 import { fail, ok, type Result } from '@src/core/errors/result';
-import { createLimitApiError } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import {
+  createEntitlementSnapshotDto,
+  createLimitApiError,
+} from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { ServerError } from '@src/shared/errors';
 import {
@@ -177,6 +180,41 @@ describe('SuggestionCategorySheetRoute', () => {
       // 햅틱은 안내 함수가 한도·요금제 거절로 판정했을 때만 울린다
       await waitFor(() => expect(haptics.notify.mock.calls).toEqual([['error']]));
     });
+  });
+
+  it('권한 스냅샷이 아직 프리미엄이어도 서버가 막으면 일반 오류 대신 프리미엄을 안내한다', async () => {
+    // Given
+    let tier: 'PREMIUM' | 'FREE' = 'PREMIUM';
+    const httpClient = createSuggestionHttpClient({
+      get: {
+        'v1/ai/suggestions': async () => {
+          tier = 'FREE';
+          return fail(createLimitApiError(ErrorCode.AI_1309, undefined, 403));
+        },
+        'v1/entitlements': async () => ok(createEntitlementSnapshotDto({ tier })),
+      },
+    });
+
+    // When
+    await renderCategorySheet({ httpClient });
+
+    // Then
+    expect(await screen.findByRole('button', { name: '프리미엄 보기' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeOnTheScreen();
+  });
+
+  it('무료 요금제면 프리미엄을 안내한다', async () => {
+    // When
+    const { analytics } = await renderCategorySheet({
+      httpClient: createSuggestionHttpClient({ tier: 'FREE' }),
+    });
+
+    // Then
+    expect(await screen.findByRole('button', { name: '프리미엄 보기' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('category-select-submit')).not.toBeOnTheScreen();
+    expect(getTrackedEvents(analytics, 'premium_gate_shown')).toEqual([
+      { feature: 'ai_suggestion', surface: 'suggestions', presentation: 'inline' },
+    ]);
   });
 
   it('목록에 없는 제안이면 수락하지 않고 시트를 닫는다', async () => {

@@ -2,19 +2,19 @@ import { createNotification } from '../__tests__/notification.fixtures';
 import { NotificationPolicy } from './notification.model';
 
 describe('NotificationPolicy', () => {
-  describe('isAiFeature', () => {
+  describe('findAiFeature', () => {
     it.each([
-      ['WEEKLY_REPORT', true],
-      ['MONTHLY_REPORT', true],
-      ['AI_SUGGESTION', true],
-      ['CHEER_RECEIVED', false],
-      ['SYSTEM_NOTICE', false],
-    ] as const)('%s 알림이 프리미엄 AI 기능인지는 %s다', (type, expected) => {
+      ['WEEKLY_REPORT', 'AI_REPORT'],
+      ['MONTHLY_REPORT', 'AI_REPORT'],
+      ['AI_SUGGESTION', 'AI_SUGGESTION'],
+      ['CHEER_RECEIVED', null],
+      ['SYSTEM_NOTICE', null],
+    ] as const)('%s 알림을 만든 프리미엄 AI 기능은 %s다', (type, expected) => {
       // Given
       const notification = createNotification({ type });
 
       // When
-      const result = NotificationPolicy.isAiFeature(notification);
+      const result = NotificationPolicy.findAiFeature(notification);
 
       // Then
       expect(result).toBe(expected);

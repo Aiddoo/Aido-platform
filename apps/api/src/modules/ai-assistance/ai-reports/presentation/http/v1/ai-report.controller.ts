@@ -17,7 +17,11 @@ import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-re
 import { GetReportByIdUseCase } from "../../../application/use-cases/get-report-by-id.use-case.js";
 import { GetReportStatusUseCase } from "../../../application/use-cases/get-report-status.use-case.js";
 import { ListReportsUseCase } from "../../../application/use-cases/list-reports.use-case.js";
-import { toAiReportResponse, toReportStatusResponse } from "./ai-report-response.mapper.js";
+import {
+  toAiReportListResponse,
+  toAiReportResponse,
+  toReportStatusResponse,
+} from "./ai-report-response.mapper.js";
 import {
   AiReportIdParamDto,
   AiReportListResponseDto,
@@ -38,6 +42,7 @@ const REPORT_STATUS_DESCRIPTION = `다음 주간/월간 리포트 도착 시각�
 const REPORT_LIST_DESCRIPTION = `주간/월간 AI 리포트를 최신순으로 줍니다.
 
 - \`type\`을 생략하면 주간과 월간을 함께 줍니다.
+- **페이지네이션**: 커서 기반. \`pagination.nextCursor\`를 다음 요청의 \`cursor\`에 전달합니다. 생략하면 최신부터 줍니다.
 - \`limit\`은 1~${AI_REPORT_PAGE_SIZE.MAX}, 기본 ${AI_REPORT_PAGE_SIZE.DEFAULT}입니다.
 - 리포트가 없으면 \`reports\`는 빈 배열입니다.`;
 
@@ -102,13 +107,14 @@ export class AiReportController {
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetAiReportsQueryDto }) query: GetAiReportsQueryDto,
   ): Promise<AiReportListResponseDto> {
-    const { reports, localToday } = await this.#getReportsUseCase.execute({
+    const list = await this.#getReportsUseCase.execute({
       userId: user.userId,
       type: query.type,
+      cursor: query.cursor,
       limit: query.limit,
     });
 
-    return { reports: reports.map((report) => toAiReportResponse(report, localToday)) };
+    return toAiReportListResponse(list);
   }
 
   @Get(":id")

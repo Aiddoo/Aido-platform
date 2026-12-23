@@ -1,9 +1,14 @@
-import type { AiReport as AiReportResponse, ReportStatus } from "@aido/api/contracts/ai/v1";
+import type {
+  AiReport as AiReportResponse,
+  AiReportListResponse,
+  ReportStatus,
+} from "@aido/api/contracts/ai/v1";
 import { match } from "ts-pattern";
 
 import { toIsoString } from "#api/shared/domain/time/instant";
 
 import { computePeriodLabel } from "../../../application/messages/report-period-label.messages.js";
+import type { ReportListReadModel } from "../../../application/read-models/report-list.read-model.js";
 import type { ReportStatusReadModel } from "../../../application/read-models/report-status.read-model.js";
 import type { AiReport } from "../../../domain/ai-report.aggregate.js";
 import type { ReportContentSource } from "../../../domain/ai-reports.constants.js";
@@ -55,6 +60,16 @@ export function toAiReportResponse(
     dailyCompletions:
       primitives.dailyCompletions?.map((item) => ({ ...item, date: item.date.toString() })) ?? null,
     aiContentSource: toAiContentSource(primitives.contentSource),
+  };
+}
+
+export function toAiReportListResponse({
+  page,
+  localToday,
+}: ReportListReadModel): AiReportListResponse {
+  return {
+    reports: page.items.map((report) => toAiReportResponse(report, localToday)),
+    pagination: page.pagination,
   };
 }
 
