@@ -70,14 +70,7 @@ export const TodoCommentThreadPolicy = {
     return Math.max(0, thread.replySummary.totalCount - loadedCount);
   },
 
-  // 접힌 묶음은 대표 답글 하나를 보이므로, 대표 답글이 없으면 답글 전체가 숨은 수다
-  getCollapsedHiddenReplyCount(thread: TodoCommentThread) {
-    return thread.previewReply == null
-      ? thread.replySummary.totalCount
-      : thread.replySummary.hiddenCount;
-  },
-
-  hasRepliesToShow(thread: TodoCommentThread) {
+  hasReplies(thread: TodoCommentThread) {
     return thread.replySummary.totalCount > 0;
   },
 
@@ -106,7 +99,7 @@ export const TodoCommentThreadPolicy = {
   // 답글이 남은 댓글은 tombstone이 되고, 답글 없는 tombstone 댓글은 묶음째 사라져 null이다
   withCommentRemoved(thread: TodoCommentThread, removed: TodoComment): TodoCommentThread | null {
     if (thread.comment.id === removed.id) {
-      return this.hasRepliesToShow(thread)
+      return this.hasReplies(thread)
         ? { ...thread, comment: TodoCommentPolicy.withTombstoned(thread.comment) }
         : null;
     }

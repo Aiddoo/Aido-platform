@@ -47,7 +47,7 @@ import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import { match, P } from 'ts-pattern';
 import { useResolveClassNames } from 'uniwind';
 
-import { type Invite, InvitePolicy, type PawPrintState } from '../domains/invite.model';
+import { type Invite, InvitePolicy } from '../domains/invite.model';
 import { useGetInviteQueryOptions } from '../queries/invite.queries';
 import { pawPrintCelebrationStoredValue } from '../schemas/paw-print-celebration-storage.schema';
 import {
@@ -58,6 +58,7 @@ import {
   type PawPrintBoard,
   type PawPrintCell,
 } from '../utils/invite-paw-print-board.geometry';
+import type { PawPrintCellState } from '../utils/invite-paw-print-board.view-model';
 
 const NEW_PAW_PRINT_STAGGER_MS = 160;
 const WAITING_WIGGLE_REST_MS = 1700;
@@ -413,9 +414,9 @@ const PAW_PRINT_STATE_LABEL_KEYS = {
   waiting: 'pawPrintBoard.state.waiting',
   empty: 'pawPrintBoard.state.empty',
   milestone: 'pawPrintBoard.state.milestone',
-} as const satisfies Record<PawPrintState, string>;
+} as const satisfies Record<PawPrintCellState, string>;
 
-function StaticPawPrint({ state, isNext = false }: { state: PawPrintState; isNext?: boolean }) {
+function StaticPawPrint({ state, isNext = false }: { state: PawPrintCellState; isNext?: boolean }) {
   return (
     <Box className={pawPrintVariants({ state, isNext })}>
       {state === 'stamped' && (

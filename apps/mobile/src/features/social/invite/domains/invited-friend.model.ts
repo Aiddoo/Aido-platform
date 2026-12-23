@@ -30,16 +30,16 @@ function calculateActiveDaysLeft(activeDays: number, requiredDays: number) {
   return Math.max(requiredDays - activeDays, 0);
 }
 
+export function orderByJoinedAtDesc(friend: InvitedFriend): number {
+  return -toEpochMs(friend.joinedAt);
+}
+
+/** 발자국을 기다리는 친구가 앞에 온다. orderByJoinedAtDesc와 함께 쓴다 */
+export function orderByWaitingFirst(friend: InvitedFriend): 1 | 0 {
+  return friend.status === REDEMPTION_STATUS.JOINED ? 0 : 1;
+}
+
 export const InvitedFriendPolicy = {
-  orderByJoinedAtDesc(friend: InvitedFriend): number {
-    return -toEpochMs(friend.joinedAt);
-  },
-
-  // 발자국을 기다리는 친구가 먼저 보이게 한다. orderByJoinedAtDesc와 함께 쓴다
-  orderByWaitingFirst(friend: InvitedFriend): 1 | 0 {
-    return friend.status === REDEMPTION_STATUS.JOINED ? 0 : 1;
-  },
-
   hasStartedActiveDays(friend: InvitedFriend): boolean {
     return friend.activeDayCount > 0;
   },

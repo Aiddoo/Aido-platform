@@ -21,18 +21,22 @@
 - **import는 zod, `@aido/api/vocabulary`·`common`·`errors`, 순수 `shared/date`, `shared/constants/time-units`, 다른 모델뿐이다.** 계약(`@aido/api` 루트·`contracts/*`), `core/ports`, `schemas/`, `constants/`, i18n, `shared/ui`, `react-native`, React, TanStack을 import하지 않는다(`domain-model-contract`, `domain-model-presentation`, `domain-model-constants`).
 - **Zod는 최신 문법만 쓴다.** `z.int()`, `z.iso.*`, `z.email()`·`z.url()`, `z.enum(튜플)`, `z.discriminatedUnion`, `z.codec`, `.brand<'X'>()`. `z.nativeEnum`, `z.string().email()`, `.passthrough()`는 쓰지 않는다.
 
-Policy는 의미 값(등급, 단계, 종류, 한도 일수)을 돌려준다. 그 값을 문구·색으로 그리거나 요청 주기로 바꾸는 일은 아래 자리가 맡는다.
+### Policy에 두는 규칙
 
-| 모델에 넣지 않는 것                        | 둘 곳                                                                                           |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| 문구·i18n 키, 포맷, 색 토큰, 아이콘        | `utils/{name}.view-model.ts`(`get{X}LabelKey`·`format{X}`), 컴포넌트의 `satisfies Record<…>` 맵 |
-| 좌표·도형                                  | `utils/{name}.geometry.ts`                                                                      |
-| 표시 방식(배너·조용히, 칸 배치, 노출 시간) | `utils/`의 UI 판단, 창 배치는 `shared/ui/adaptive-pane/window-layout.ts`                        |
-| 폴링 간격·`staleTime`·재시도 지연          | `queries/{entity}.queries.ts`, 세션은 `services/{name}.session.ts`의 지역 표                    |
-| 쿼리 데이터 거르기·묶기                    | `queries/`의 `select{X}`([data](./data.md#흐름-mapper--캐시--select--view-model))               |
-| 폼 값·초안·저장 모양                       | `schemas/*-form`·`-draft`·`-storage.schema.ts`                                                  |
-| 서버가 계산한 값의 재계산                  | 하지 않는다([서버·앱 책임](../../../../docs/conventions/ownership.md))                          |
-| 다른 기능 Policy의 재수출·위임             | 쓰는 곳이 그 Policy를 직접 부른다                                                               |
+메서드마다 "화면이 없어도(서버·위젯·알림에서도) 뜻이 있는 규칙인가?"를 묻는다. 아니면 Policy가 아니다. Policy는 화면 판단에 필요한 업무 사실(`isChargedReview`, `hasNewPawPrints`)과 의미 값(등급, 단계, 종류, 한도 일수)만 돌려주고, 나머지는 아래 자리가 맡는다. 이름도 화면이 아니라 업무 값을 말한다(`getDisplayState`가 아니라 `getStatus`).
+
+| 모델에 넣지 않는 것                            | 둘 곳                                                                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 문구·i18n 키, 포맷, 색 토큰, 아이콘            | `utils/{name}.view-model.ts`(`get{X}LabelKey`·`format{X}`), 컴포넌트의 `satisfies Record<…>` 맵 |
+| 좌표·도형                                      | `utils/{name}.geometry.ts`                                                                      |
+| 접힘·펼침, 칸 번호·판 나누기, 강조할 글자 범위 | `utils/{name}.view-model.ts`(`getCollapsedHiddenReplyCount`·`getPawPrintBoardIndex`)            |
+| 뒤로 가기, 시트 닫기·바깥 탭, 포커스·키보드    | 그 화면의 훅(`use-todo-comment-back.ts`·`use-quick-voice-dismiss.ts`)                           |
+| 표시 방식(배너·조용히, 창 배치, 노출 시간)     | `utils/`의 UI 판단, 창 배치는 `shared/ui/adaptive-pane/window-layout.ts`                        |
+| 폴링 간격·`staleTime`·재시도 지연              | `queries/{entity}.queries.ts`, 세션은 `services/{name}.session.ts`의 지역 표                    |
+| 쿼리 데이터 거르기·묶기                        | `queries/`의 `select{X}`([data](./data.md#흐름-mapper--캐시--select--view-model))               |
+| 폼 값·초안·저장 모양                           | `schemas/*-form`·`-draft`·`-storage.schema.ts`                                                  |
+| 서버가 계산한 값의 재계산                      | 하지 않는다([서버·앱 책임](../../../../docs/conventions/ownership.md))                          |
+| 다른 기능 Policy의 재수출·위임                 | 쓰는 곳이 그 Policy를 직접 부른다                                                               |
 
 쿼리 데이터를 거르고 묶는 일은 `queries/`의 `select`가 한다. 묶는 기준이 업무 규칙이면(어느 카테고리를 어떤 순서로, 빈 묶음을 둘지) 그 규칙은 Policy에 두고 `select`가 부른다(`TodoListPolicy.groupByCategory`).
 

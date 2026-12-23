@@ -69,7 +69,10 @@ import {
   useGetTodoCommentRepliesInfiniteQueryOptions,
   useGetTodoCommentThreadsInfiniteQueryOptions,
 } from '../queries/todo-comment.queries';
-import { getReplyFooter } from '../utils/todo-comment-replies.view-model';
+import {
+  getCollapsedHiddenReplyCount,
+  getReplyFooter,
+} from '../utils/todo-comment-replies.view-model';
 import { TodoCommentItem } from './todo-comment-item';
 import { TodoDetailSummary } from './todo-detail-summary';
 
@@ -293,7 +296,7 @@ interface TodoCommentThreadListItemProps {
 
 /** 한 묶음: 댓글과 그 답글. 목록이 행을 재활용해도 메뉴·좋아요 상태가 다른 댓글로 넘어가지 않게 댓글마다 key로 새로 만든다. 연결선은 댓글 아바타 아래에서 마지막 답글(또는 더 보기)까지 이어진다 */
 TodoCommentThreadList.Item = function Item({ thread, anchor }: TodoCommentThreadListItemProps) {
-  const hasReplies = TodoCommentThreadPolicy.hasRepliesToShow(thread);
+  const hasReplies = TodoCommentThreadPolicy.hasReplies(thread);
 
   return (
     <VStack pb={8} testID={`todo-comment-thread-${thread.comment.id}`}>
@@ -340,7 +343,7 @@ TodoCommentThreadList.Replies = function Replies({
 
   if (!expansion.isExpanded) {
     const preview = thread.previewReply;
-    const hiddenCount = TodoCommentThreadPolicy.getCollapsedHiddenReplyCount(thread);
+    const hiddenCount = getCollapsedHiddenReplyCount(thread);
 
     return (
       <VStack>

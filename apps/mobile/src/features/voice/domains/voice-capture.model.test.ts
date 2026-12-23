@@ -556,64 +556,6 @@ describe('VoiceCapturePolicy', () => {
     });
   });
 
-  describe('findDismissAction', () => {
-    const createReview = (actions: unknown[]) =>
-      VoiceCapturePolicy.reduceVoiceCapture(createCaptureState({ status: 'planning' }), {
-        type: 'planned',
-        result: {
-          plan: voicePlanSchema.parse({
-            planId: 'plan-1',
-            source: 'quick-voice',
-            sourceMemoId: null,
-            actions,
-            omittedTodoCount: 0,
-          }),
-          isCharged: true,
-        },
-      });
-
-    it('듣기·정리는 X와 같은 취소이고, 고를 카드가 있으면 묻고, 잃을 것이 없으면 시트에 맡긴다', () => {
-      // Given
-      const memoAction = { type: 'create-memo', actionId: 'm1', title: '', content: '내용' };
-
-      // When
-      const actions = {
-        idle: VoiceCapturePolicy.findDismissAction(createCaptureState({ status: 'idle' })),
-        failed: VoiceCapturePolicy.findDismissAction(
-          createCaptureState({ status: 'failed', reason: 'planning-failed' }),
-        ),
-        preparing: VoiceCapturePolicy.findDismissAction(
-          createCaptureState({ status: 'preparing' }),
-        ),
-        listening: VoiceCapturePolicy.findDismissAction(
-          createCaptureState({ status: 'listening', listeningSince: NOW }),
-        ),
-        paused: VoiceCapturePolicy.findDismissAction(
-          createCaptureState({ status: 'paused', cause: 'user' }),
-        ),
-        finalizing: VoiceCapturePolicy.findDismissAction(
-          createCaptureState({ status: 'finalizing' }),
-        ),
-        planning: VoiceCapturePolicy.findDismissAction(createCaptureState({ status: 'planning' })),
-        emptyReview: VoiceCapturePolicy.findDismissAction(createReview([])),
-        review: VoiceCapturePolicy.findDismissAction(createReview([memoAction])),
-      };
-
-      // Then
-      expect(actions).toEqual({
-        idle: null,
-        failed: null,
-        preparing: 'cancel-capture',
-        listening: 'cancel-capture',
-        paused: 'cancel-capture',
-        finalizing: 'cancel-capture',
-        planning: 'cancel-planning',
-        emptyReview: null,
-        review: 'confirm-discard',
-      });
-    });
-  });
-
   describe('shouldOfferVoiceNote', () => {
     const LIMIT_SECONDS = 90;
     const causes = ['limit', 'user', 'interrupted', 'app-background'] as const;
@@ -777,36 +719,6 @@ describe('VoiceCapturePolicy', () => {
 
       // Then
       expect(results).toEqual([true, false, false]);
-    });
-  });
-
-  describe('isManualInput', () => {
-    const plan = voicePlanSchema.parse({
-      planId: 'plan-1',
-      source: 'quick-voice',
-      sourceMemoId: null,
-      actions: [],
-      omittedTodoCount: 0,
-    });
-
-    it.each([
-      { input: { status: 'idle' }, expected: true },
-      { input: { status: 'failed', reason: 'client' }, expected: true },
-      { input: { status: 'preparing' }, expected: false },
-      { input: { status: 'listening', listeningSince: NOW }, expected: false },
-      { input: { status: 'paused', cause: 'app-background' }, expected: false },
-      { input: { status: 'finalizing' }, expected: false },
-      { input: { status: 'planning' }, expected: false },
-      { input: { status: 'review', plan, isCharged: false }, expected: false },
-    ] as const)('$input.status 상태에서 손으로 입력하는지는 $expected다', ({ input, expected }) => {
-      // Given
-      const state = createCaptureState(input);
-
-      // When
-      const result = VoiceCapturePolicy.isManualInput(state);
-
-      // Then
-      expect(result).toBe(expected);
     });
   });
 

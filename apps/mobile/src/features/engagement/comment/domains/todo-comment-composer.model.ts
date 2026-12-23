@@ -12,8 +12,6 @@ export const todoCommentComposerSchema = z.discriminatedUnion('type', [
 ]);
 export type TodoCommentComposer = z.infer<typeof todoCommentComposerSchema>;
 
-export type TodoCommentBackAction = 'blocked' | 'closeComposer' | 'native';
-
 export function getTrimmedContent(content: string): string {
   return content.trim();
 }
@@ -45,17 +43,5 @@ export const TodoCommentComposerPolicy = {
   // 글자가 그대로면 서버에 보낼 것이 없다. 보낼 글은 앞뒤 공백을 지운 값이다
   isUnchanged(composer: TodoCommentComposer, trimmedContent: string) {
     return composer.type === 'edit' && composer.target.content === trimmedContent;
-  },
-
-  /** 작성기가 열려 있으면 먼저 닫고, 아니면 화면을 닫는다. 보내는 중에는 초안을 지키려고 막는다 */
-  getBackAction(
-    composer: TodoCommentComposer,
-    { isSubmitting }: { isSubmitting: boolean },
-  ): TodoCommentBackAction {
-    return match({ type: composer.type, isSubmitting })
-      .returnType<TodoCommentBackAction>()
-      .with({ isSubmitting: true }, () => 'blocked')
-      .with({ type: 'new' }, () => 'native')
-      .otherwise(() => 'closeComposer');
   },
 };

@@ -3,11 +3,7 @@ import { instantSchema } from '@src/shared/date/instant';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import {
-  type InviteMilestone,
-  InviteMilestonePolicy,
-  inviteMilestoneSchema,
-} from './invite-milestone.model';
+import { inviteMilestoneSchema } from './invite-milestone.model';
 import { InviteRewardPolicy, inviteRewardSchema } from './invite-reward.model';
 
 export const inviteSchema = z.object({
@@ -24,8 +20,6 @@ export const inviteSchema = z.object({
   createdAt: instantSchema,
 });
 export type Invite = z.infer<typeof inviteSchema>;
-
-export type PawPrintState = 'stamped' | 'waiting' | 'empty' | 'milestone';
 
 function calculateRemainingInvites(qualifiedCount: number, targetCount: number) {
   return Math.max(targetCount - qualifiedCount, 0);
@@ -70,35 +64,6 @@ export const InvitePolicy = {
 
   hasNewPawPrints(invite: Invite, celebratedCount: number): boolean {
     return invite.qualifiedCount > celebratedCount;
-  },
-
-  /** 지금 보여 줄 발자국 판(0부터). 막 채우고 아직 축하하지 않았으면 그 판을 한 번 더 보여 주고 다음에 새 판으로 넘어간다 */
-  getPawPrintBoardIndex(invite: Invite, celebratedCount: number, boardSize: number): number {
-    const pawPrintedCount = invite.qualifiedCount;
-    const isJustFilled =
-      pawPrintedCount > 0 && pawPrintedCount % boardSize === 0 && celebratedCount < pawPrintedCount;
-    return isJustFilled ? pawPrintedCount / boardSize - 1 : Math.floor(pawPrintedCount / boardSize);
-  },
-
-  /** 첫 판부터 0으로 센 칸의 상태. 찍힌 발자국 뒤로 기다리는 친구가 잇고, 빈 칸 중 한 번만 주는 단계는 생선 칸이다 */
-  getPawPrintState(
-    invite: Invite,
-    index: number,
-    milestones: readonly InviteMilestone[],
-  ): PawPrintState {
-    if (index < invite.qualifiedCount) {
-      return 'stamped';
-    }
-    if (index < invite.qualifiedCount + invite.waitingCount) {
-      return 'waiting';
-    }
-
-    return milestones.some(
-      (milestone) =>
-        InviteMilestonePolicy.isOneTime(milestone) && milestone.qualifiedCount === index + 1,
-    )
-      ? 'milestone'
-      : 'empty';
   },
 
   // 진행 안내가 말할 상황(문구는 화면이 고른다). 상한은 서버의 premiumCapState를 따른다

@@ -46,20 +46,20 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
 - zod: 모델 스키마는 `domains/`에서 앱 모양으로 직접 정의하고 시각은 `Instant`다. `schemas/`는 폼·params·초안·요청 모양만 둔다.
   계약(`@aido/api/contracts/todo-comment/v<n>`)은 `apis/`와 `schemas/`만 import한다(dependency-cruiser가 검사).
 - `TodoCommentPolicy` 메서드(댓글 하나)
-  - 표시: `getDisplayState(active | deleted | blockedAuthor)`, `isActive`, `isReply`
+  - 상태: `getStatus(active | deleted | blockedAuthor)`, `isActive`, `isReply`
   - 권한: `canLikeComment`, `canReplyToComment`, `canEditComment`, `canDeleteComment`, `canDeleteOnlyAsTodoOwner`,
     `canCopyComment`·`findCopyableContent`, `canReportComment`, `canBlockCommentAuthor`, `hasCommentActions`, `isTombstonedOnDelete`
   - 캐시 변환: `withLiked`, `withLikeResult`, `withContentEdited`, `withTombstoned`
 - `TodoCommentThreadPolicy` 메서드(묶음 하나)
-  - 답글 수: `getHiddenReplyCount`, `getCollapsedHiddenReplyCount`, `hasRepliesToShow`
+  - 답글 수: `getHiddenReplyCount`(아직 불러오지 않은 수), `hasReplies`
   - 찾기: `findCommentInThread`, `findAnchoredReplyId`(알림으로 연 위치가 이 묶음의 답글인지)
   - 캐시 변환: `withReplyAdded`, `withCommentRemoved`
 - 페이지를 한 목록으로 펴는 일(`flattenThreadPages`·`flattenReplyPages`)은 `queries/todo-comment-pages-cache.ts`가 하고 쿼리 `select`가 부른다.
-- 화면 상태인 답글 아래 줄(`getReplyFooter`)과 펼침(`expandThread`)은 `utils/todo-comment-replies.view-model.ts`에 둔다.
-- 화면 분기는 `getDisplayState`·`getReplyFooter`를 ts-pattern으로만 나눈다. 개수와 숨김을 화면에서 다시 세지 않는다.
+- 화면 상태인 답글 아래 줄(`getReplyFooter`), 펼침(`expandThread`), 접힌 묶음의 숨은 답글 수(`getCollapsedHiddenReplyCount`)는 `utils/todo-comment-replies.view-model.ts`에 둔다.
+- 화면 분기는 `getStatus`·`getReplyFooter`를 ts-pattern으로만 나눈다. 개수와 숨김을 화면에서 다시 세지 않는다.
 
 `domains/todo-comment-composer.model.ts`는 작성기가 하는 일(새 댓글·답글·수정과 그 대상)인 `TodoCommentComposer`와 작성 규칙
-(`TodoCommentComposerPolicy`)만 맡는다. 대상 찾기, 이어 쓰기, 뒤로가기 판단, 바뀐 글 판정(`isUnchanged`, 같으면 PATCH하지 않는다)이
+(`TodoCommentComposerPolicy`)만 맡는다. 대상 찾기, 이어 쓰기, 바뀐 글 판정(`isUnchanged`, 같으면 PATCH하지 않는다)이
 있다. 보낼 글은 앞뒤 공백을 지운 값(`getTrimmedContent`)이고 빈 칸 판정(`isBlankContent`)이 그것으로 정해진다. 폼 값을 요청으로
 바꾸는 일과 멱등 키 재사용(`toTrimmedContents`·`toTodoCommentChainSubmission`)은 mapper, 폼 스키마·폼 값은
 `schemas/todo-comment-form.schema.ts`(작성기 상태는 모델 스키마로 검사한다), 칸을 지운 뒤 포커스가 갈 칸은

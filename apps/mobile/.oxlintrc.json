@@ -1116,6 +1116,13 @@
       }
     },
     {
+      "files": ["src/**", "app/**"],
+      "excludeFiles": ["src/**/domains/**"],
+      "rules": {
+        "aido/policy-location": "error"
+      }
+    },
+    {
       "files": ["src/**/*.model.ts"],
       "excludeFiles": [
         "**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}",

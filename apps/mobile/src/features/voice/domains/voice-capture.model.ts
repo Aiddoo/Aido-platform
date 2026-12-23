@@ -144,8 +144,6 @@ const RECOGNIZER_FAILURE_CODES: ReadonlySet<SpeechErrorCode> = new Set([
   'unknown',
 ]);
 
-type VoiceDismissAction = 'cancel-capture' | 'cancel-planning' | 'confirm-discard';
-
 /** 인식기 구간이 끝났을 때 세션이 이어서 할 일 */
 type SegmentEndAction = 'start-deferred' | 'restart-segment' | 'finalize';
 
@@ -309,11 +307,6 @@ export const VoiceCapturePolicy = {
     );
   },
 
-  // 음성이 돌지 않고 계획도 없어 손으로 입력하는 때
-  isManualInput(state: VoiceCaptureState): boolean {
-    return state.status === 'idle' || state.status === 'failed';
-  },
-
   isWrappingUp(state: VoiceCaptureState): boolean {
     return state.status === 'finalizing' || state.status === 'planning';
   },
@@ -361,21 +354,6 @@ export const VoiceCapturePolicy = {
 
   shouldAutoFinish(state: VoiceCaptureState, silentMs: number, silenceLimitMs: number): boolean {
     return this.canFinish(state) && silentMs >= silenceLimitMs;
-  },
-
-  // 시트의 바깥 탭과 Android 뒤로 가기. 듣기·정리는 X와 같고, 고를 카드가 있으면 계획을 잃기 전에 묻는다. null이면 시트가 닫힌다
-  findDismissAction(state: VoiceCaptureState): VoiceDismissAction | null {
-    return match(state)
-      .returnType<VoiceDismissAction | null>()
-      .with({ status: 'review' }, ({ plan }) =>
-        plan.actions.length === 0 ? null : 'confirm-discard',
-      )
-      .with({ status: 'planning' }, () => 'cancel-planning')
-      .when(
-        (state) => this.isActive(state),
-        () => 'cancel-capture',
-      )
-      .otherwise(() => null);
   },
 
   // 차감된 계획을 고르는 단계인지. 떠나면 이미 쓴 횟수를 잃는다

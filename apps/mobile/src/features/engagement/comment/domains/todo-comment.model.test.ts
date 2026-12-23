@@ -2,38 +2,38 @@ import { createTodoComment, createTodoCommentReply } from '../__tests__/todo-com
 import { type TodoComment, TodoCommentPolicy } from './todo-comment.model';
 
 describe('TodoCommentPolicy', () => {
-  describe('getDisplayState', () => {
-    it('차단한 사용자의 글은 삭제보다 차단 상태로 그린다', () => {
+  describe('getStatus', () => {
+    it('차단한 사용자가 지운 글은 삭제보다 차단 상태가 먼저다', () => {
       // Given
       const comment = createTodoComment({ isDeleted: true, isAuthorBlocked: true, content: null });
 
       // When
-      const state = TodoCommentPolicy.getDisplayState(comment);
+      const status = TodoCommentPolicy.getStatus(comment);
 
       // Then
-      expect(state).toBe('blockedAuthor');
+      expect(status).toBe('blockedAuthor');
     });
 
-    it('지운 글은 삭제 상태로 그린다', () => {
+    it('지운 글은 삭제 상태다', () => {
       // Given
       const comment = createTodoComment({ isDeleted: true, content: null, author: null });
 
       // When
-      const state = TodoCommentPolicy.getDisplayState(comment);
+      const status = TodoCommentPolicy.getStatus(comment);
 
       // Then
-      expect(state).toBe('deleted');
+      expect(status).toBe('deleted');
     });
 
-    it('지우지도 차단하지도 않은 글은 활성 상태로 그린다', () => {
+    it('지우지도 차단하지도 않은 글은 활성 상태다', () => {
       // Given
       const comment = createTodoComment();
 
       // When
-      const state = TodoCommentPolicy.getDisplayState(comment);
+      const status = TodoCommentPolicy.getStatus(comment);
 
       // Then
-      expect(state).toBe('active');
+      expect(status).toBe('active');
     });
   });
 

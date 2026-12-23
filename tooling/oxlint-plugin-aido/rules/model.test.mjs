@@ -311,6 +311,24 @@ tester.run('model-function-exports', rules['model-function-exports'], {
   ],
 });
 
+tester.run('policy-location', rules['policy-location'], {
+  valid: [
+    'export function getWindowSizeClass(window) { return "compact"; }',
+    'const retryPolicy = { retries: 3 };',
+    "import { TodoCategoryPolicy } from '../domains/todo-category.model';",
+    'const canDelete = TodoCategoryPolicy.canDelete(category);',
+    'type RetryPolicy = { retries: number };',
+  ],
+  invalid: [
+    {
+      code: 'export const WindowLayoutPolicy = { isShortWindow(window) { return true; } };',
+      errors: [{ message: /WindowLayoutPolicy: Policy는 domains/ }],
+    },
+    { code: 'const BackPolicy = { getAction(composer) { return "native"; } };', errors: 1 },
+    { code: 'export const BackPolicy = createPolicy();', errors: 1 },
+  ],
+});
+
 tester.run('no-this-outside-class', rules['no-this-outside-class'], {
   valid: [
     'class TodoMapper { map() { return this; } }',

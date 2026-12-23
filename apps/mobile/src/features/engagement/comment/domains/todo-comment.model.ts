@@ -49,19 +49,19 @@ const todoCommentLikeResultSchema = z.object({
 });
 export type TodoCommentLikeResult = z.infer<typeof todoCommentLikeResultSchema>;
 
-type TodoCommentDisplayState = 'active' | 'deleted' | 'blockedAuthor';
+type TodoCommentStatus = 'active' | 'deleted' | 'blockedAuthor';
 
 export const TodoCommentPolicy = {
-  getDisplayState(comment: TodoComment): TodoCommentDisplayState {
+  getStatus(comment: TodoComment): TodoCommentStatus {
     return match(comment)
-      .returnType<TodoCommentDisplayState>()
+      .returnType<TodoCommentStatus>()
       .with({ isAuthorBlocked: true }, () => 'blockedAuthor')
       .with({ isDeleted: true }, () => 'deleted')
       .otherwise(() => 'active');
   },
 
   isActive(comment: TodoComment): boolean {
-    return this.getDisplayState(comment) === 'active';
+    return this.getStatus(comment) === 'active';
   },
 
   isReply(comment: TodoComment) {

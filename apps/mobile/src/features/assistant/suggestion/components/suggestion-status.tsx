@@ -46,19 +46,19 @@ export function SuggestionStatus() {
     subscribed: isFocused,
   });
   const analysis = list.analysis;
-  const displayState = AiSuggestionListPolicy.getDisplayState(list);
+  const status = AiSuggestionListPolicy.getStatus(list);
 
   useTrackView(
     'ai_suggestions_viewed',
     isFocused
       ? {
-          key: displayState,
-          params: { state: displayState, suggestion_count: list.suggestions.length },
+          key: status,
+          params: { state: status, suggestion_count: list.suggestions.length },
         }
       : null,
   );
 
-  return match(displayState)
+  return match(status)
     .with('HAS_SUGGESTIONS', () => (
       <SuggestionStatus.HasSuggestions count={list.suggestions.length} />
     ))

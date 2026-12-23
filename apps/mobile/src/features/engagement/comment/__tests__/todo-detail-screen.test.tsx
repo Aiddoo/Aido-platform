@@ -176,6 +176,15 @@ async function renderTodoDetail({
   return { ...view, httpClient };
 }
 
+function getHeaderBack(label: string) {
+  const [headerBack] = screen.getAllByLabelText(label);
+  if (headerBack == null) {
+    throw new Error('헤더 뒤로가기를 찾지 못했다');
+  }
+
+  return headerBack;
+}
+
 describe('TodoDetailRoute', () => {
   describe('할 일 상세 입력창과 키보드', () => {
     it('입력창은 댓글 목록 아래에서 키보드를 따라가고 목록은 같은 키보드 스크롤 하나다', async () => {
@@ -232,16 +241,73 @@ describe('TodoDetailRoute', () => {
       expect(screen.getByPlaceholderText('답글 달기')).toBeOnTheScreen();
 
       // When
-      const [headerBack] = screen.getAllByLabelText('작성 닫기');
-      if (headerBack == null) {
-        throw new Error('헤더 뒤로가기를 찾지 못했다');
-      }
-      await fireEvent.press(headerBack);
+      await fireEvent.press(getHeaderBack('작성 닫기'));
 
       // Then
       await waitFor(() => expect(screen.queryByTestId('todo-comment-composer-target')).toBeNull());
       expect(KeyboardController.dismiss).toHaveBeenCalledWith({ animated: false });
       expect(router.back).not.toHaveBeenCalled();
+    });
+
+    it('댓글을 고치는 중이면 뒤로가기가 화면보다 작성기를 먼저 닫는다', async () => {
+      // Given
+      await renderTodoDetail({
+        threadItems: [
+          {
+            comment: { ...COMMENT_DTO, viewer: { ...COMMENT_DTO.viewer, canEdit: true } },
+            previewReply: null,
+            replySummary: { totalCount: 0, hiddenCount: 0, participantAuthors: [] },
+          },
+        ],
+      });
+      await fireEvent(
+        screen.getByTestId(`todo-comment-body-${COMMENT_ID}`),
+        'accessibilityAction',
+        { nativeEvent: { actionName: 'edit' } },
+      );
+      await screen.findByTestId('todo-comment-composer-target');
+      jest.mocked(router.back).mockClear();
+
+      // When
+      await fireEvent.press(getHeaderBack('작성 닫기'));
+
+      // Then
+      await waitFor(() => expect(screen.queryByTestId('todo-comment-composer-target')).toBeNull());
+      expect(router.back).not.toHaveBeenCalled();
+    });
+
+    it('새 댓글을 쓰는 중이면 뒤로가기가 화면을 닫는다', async () => {
+      // Given
+      await renderTodoDetail();
+      await fireEvent.changeText(screen.getByTestId('todo-comment-input-0'), '쓰다 만 글');
+      jest.mocked(router.back).mockClear();
+
+      // When
+      await fireEvent.press(getHeaderBack('뒤로 가기'));
+
+      // Then
+      expect(router.back).toHaveBeenCalledTimes(1);
+    });
+
+    it('댓글을 보내는 중에는 초안을 지키려고 뒤로가기를 막는다', async () => {
+      // Given
+      const { httpClient } = await renderTodoDetail();
+      const pending = createPendingResponse(fail(createApiError('SYS_0002', { message: '거절' })));
+      httpClient.post.mockReturnValue(pending.response);
+      await fireEvent.changeText(screen.getByTestId('todo-comment-input-0'), '보내는 글');
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-comment-submit'));
+
+      // Then
+      await waitFor(() => expect(getHeaderBack('뒤로 가기')).toBeDisabled());
+
+      // When
+      await act(async () => pending.settle());
+
+      // Then
+      await waitFor(() => expect(getHeaderBack('뒤로 가기')).toBeEnabled());
+      expect(screen.getByTestId('todo-comment-input-0').props.value).toBe('보내는 글');
     });
 
     it('서버가 거절해 댓글을 못 보내도 입력값이 그대로 남는다', async () => {

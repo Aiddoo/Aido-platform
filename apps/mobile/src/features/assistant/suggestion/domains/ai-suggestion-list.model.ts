@@ -9,12 +9,12 @@ const aiSuggestionListSchema = z.object({
 });
 export type AiSuggestionList = z.infer<typeof aiSuggestionListSchema>;
 
-/** 제안 화면이 그리는 상태. 서버가 앞으로 더할 모르는 상태는 다음 분석을 기다리는 것으로 본다 */
-type SuggestionDisplayState = Exclude<SuggestionAnalysis['state'], 'UNKNOWN'>;
+/** 제안 목록의 상태. 서버가 앞으로 더할 모르는 상태는 다음 분석을 기다리는 것으로 본다 */
+type AiSuggestionListStatus = Exclude<SuggestionAnalysis['state'], 'UNKNOWN'>;
 
 export const AiSuggestionListPolicy = {
-  /** 대기 중인 제안이 있으면 서버 분석 상태와 상관없이 제안을 보인다 */
-  getDisplayState(list: AiSuggestionList): SuggestionDisplayState {
+  /** 대기 중인 제안이 있으면 서버 분석 상태보다 앞선다 */
+  getStatus(list: AiSuggestionList): AiSuggestionListStatus {
     if (list.suggestions.length > 0) {
       return 'HAS_SUGGESTIONS';
     }

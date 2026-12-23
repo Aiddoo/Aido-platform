@@ -39,10 +39,11 @@ import { useState } from 'react';
 
 import { DEFAULT_TODO_TIME } from '../constants/todo-default-time.constants';
 import {
+  findAvailableReminderMinutes,
   findReminderMinutes,
   getMaxReminderMinutes,
-  findAvailableReminderMinutes,
-} from '../utils/todo-time.view-model';
+  isPastReminder,
+} from '../domains/todo-reminder.model';
 import { PickerTitleBar } from './picker-title-bar';
 
 const IS_IOS = process.env.EXPO_OS === 'ios';
@@ -100,7 +101,7 @@ export function TodoTimePicker({
   const selected = reminderMinutes ?? DEFAULT_TODO_REMINDER_MINUTES;
   const summary =
     selected.length > 0 ? selected.map(formatReminder).join(' · ') : t('reminders.off');
-  const hasPastReminder = selected.some((minutes) => startsAtMs - minutes * MINUTE_MS <= nowMs);
+  const hasPastReminder = selected.some((minutes) => isPastReminder(startsAtMs, minutes, nowMs));
   if (editingReminders) {
     return (
       <ReminderSettings
@@ -392,7 +393,7 @@ function ReminderSettings({
           <VStack className="rounded-xl bg-gray-1 px-3 dark:bg-gray-2">
             {selected.map((minutes, index) => {
               const label = formatReminder(minutes);
-              const isPast = startsAtMs - minutes * MINUTE_MS <= nowMs;
+              const isPast = isPastReminder(startsAtMs, minutes, nowMs);
               const active = editingIndex === index;
               const editable =
                 canEdit &&
