@@ -1,5 +1,6 @@
 import { todoDetailsResponseSchema } from '@aido/api/contracts/todo-comment/v1';
 import {
+  createTodoBatchResponseSchema,
   createTodoResponseSchema,
   reorderTodoResponseSchema,
   searchTodosResponseSchema,
@@ -22,6 +23,9 @@ export const searchTodosEnvelopeSchema = searchTodosResponseSchema.extend({
 });
 export const createTodoEnvelopeSchema = createTodoResponseSchema.extend({
   todo: lenientTodoSchema,
+});
+export const createTodoBatchEnvelopeSchema = createTodoBatchResponseSchema.extend({
+  todos: z.array(lenientTodoSchema),
 });
 /** 반복으로 만들면 서버는 규칙을 항상 싣는다. 계약의 선택 칸을 앱에서는 필수로 읽는다 */
 export const createRepeatingTodoEnvelopeSchema = createTodoEnvelopeSchema.required({

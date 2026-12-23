@@ -72,8 +72,14 @@ export function createTodoApiError({
   code = ErrorCode.TODO_0801,
   message = '할일을 찾을 수 없어요',
   status,
-}: Partial<{ code: ErrorCodeType; message: string; status: number }> = {}) {
-  return createApiError(code, { message, status });
+  details,
+}: Partial<{
+  code: ErrorCodeType;
+  message: string;
+  status: number;
+  details: Record<string, unknown>;
+}> = {}) {
+  return createApiError(code, { message, status, details });
 }
 
 export const createTodoDetails = defineFixture(todoDetailsSchema, {
@@ -107,3 +113,9 @@ export const createTodoFormValues = defineFixture(todoFormSchema, {
   visibility: 'PUBLIC',
   repeat: null,
 });
+
+/** 하위 할 일 없이 직접 쓴 할 일. 만들기 mutation을 바로 부르는 테스트가 폼 값에 덧붙인다 */
+export const PLAIN_TODO_CREATION = {
+  subTodoTitles: [],
+  composition: { subTodoCount: 0, hasTitleSchedule: false, isCopy: false },
+} as const;

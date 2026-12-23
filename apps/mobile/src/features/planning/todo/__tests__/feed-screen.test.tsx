@@ -50,6 +50,7 @@ import { useCreateTodoMutationOptions } from '../queries/todo.mutations';
 import {
   createTodoDto,
   createTodoFormValues,
+  PLAIN_TODO_CREATION,
   createTodoItemResponseDto,
   createTodoListResponseDto,
 } from './todo.fixtures';
@@ -1029,6 +1030,7 @@ describe('FeedScreen', () => {
           <Button
             onPress={() =>
               createTodo.mutate({
+                ...PLAIN_TODO_CREATION,
                 values: createTodoFormValues({ title: FIRST_TODO_TITLE, startDate: TODAY }),
               })
             }

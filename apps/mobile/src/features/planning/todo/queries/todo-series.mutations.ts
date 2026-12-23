@@ -16,6 +16,7 @@ import {
 } from '../domains/todo-series.error';
 import { isRecurringCategoryTodoLimitError, isRecurringTodoRejection } from '../domains/todo.error';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
+import type { TodoComposition } from '../schemas/todo-request.schema';
 import { toTodoCreatedMetrics } from '../utils/todo-analytics';
 import { invalidateTodos, settleTodoSeriesWrite } from './todo-cache';
 import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
@@ -88,6 +89,9 @@ export function useStopTodoSeriesMutationOptions() {
 
 interface CreateRecurringTodoVariables {
   values: TodoFormValues & { repeat: TodoRepeat };
+  /** 함께 만들 하위 할 일 제목. 회차마다 같은 하위 할 일이 생긴다 */
+  subTodoTitles: readonly string[];
+  composition: TodoComposition;
 }
 
 export function useCreateRecurringTodoMutationOptions() {
@@ -103,14 +107,13 @@ export function useCreateRecurringTodoMutationOptions() {
     networkMode: 'always',
     // 회차를 낙관적으로 넣지 않지만, 넓게 다시 받을 때 진행 중인 체크의 낙관적 값을 덮지 않게 같은 키로 센다
     mutationKey: TODO_MUTATION_KEYS.listWrites(),
-    mutationFn: async ({ values }: CreateRecurringTodoVariables) => {
-      const result = await todoApi.createRepeatingTodo(values);
+    mutationFn: async ({ values, subTodoTitles }: CreateRecurringTodoVariables) => {
+      const result = await todoApi.createRepeatingTodo(values, subTodoTitles);
       return unwrap(result);
     },
-    onSuccess: (_, { values }) => {
+    onSuccess: (_, { values, composition }) => {
       emitTodoCreated();
-      toast.success(t('todo:toast.recurringAdded'));
-      trackEvent('todo_created', toTodoCreatedMetrics(values));
+      trackEvent('todo_created', toTodoCreatedMetrics(values, composition));
       const accountId = getCachedMe(queryClient)?.id;
       if (accountId != null) {
         trackAttributedFeatureSuccess({ accountId, feature: 'todo_creation' });
@@ -135,7 +138,8 @@ export function useCreateRecurringTodoMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'todo',
-        fallbackKey: 'todo:toast.addFailedRetry',
+        fallbackKey: 'todo:toast.saveFailed',
+        describe: () => t('todo:toast.inputKept'),
         isHandledByFeature: isRecurringTodoRejection,
       },
     },

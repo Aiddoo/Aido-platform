@@ -83,6 +83,7 @@ RHF 7.92의 `Controller`·`Watch`·`FormState` 컴포넌트로 이어 값이 바
 - 단계 전체가 그 값에 달리면 지역 단계 컴포넌트에서 `useController`·`useWatch`·`useFormState({ name })`를 쓴다.
 - 렌더 중 `getValues()`는 React Compiler가 캐시해 갱신되지 않으므로 핸들러에서만 쓴다.
 - 코드로 바꾼 칸(칩·받아쓰기·초안)은 `setValue(…, { shouldDirty: true })`로 고친 칸이 되게 하고, 버튼·완료 키가 `isValid`를 보면 `shouldValidate: true`도 준다.
+- 여러 줄 붙여넣기를 받는 칸은 한 줄 값이어도 `TextArea` + `submitBehavior="submit"`이다(할 일 제목, 하위 할 일). iOS의 한 줄 칸은 붙여넣은 줄바꿈을 지운 글만 준다. `maxLength`는 붙여넣은 글의 뒤를 지워 쓰지 않고, 클립보드는 따로 읽지 않는다.
 
 ## 버튼과 제출
 
@@ -101,3 +102,4 @@ RHF 7.92의 `Controller`·`Watch`·`FormState` 컴포넌트로 이어 값이 바
 
 - `useDraftStorage(draftKey)`가 첫 렌더에 동기로 읽어 생성 폼은 `defaultValues`에 넣고, 수정 폼은 그리기 전(`useLayoutEffect`) 고친 글자로 넣는다(`setValue(…, { shouldDirty: true })`, 메모 편집). 칸 목록(`useFieldArray`)은 그 훅의 `replace`로 넣는다. RN의 RHF는 칸 구독을 `useEffect`로 걸어 먼저 도는 effect의 `setValue`를 첫 마운트에 놓친다(댓글 작성기). `useFormDraftAutosave(form.subscribe, …)`가 렌더 없이 디바운스 저장하고, 언마운트 때 대기 저장을 flush하며, 제출 성공·취소 때 대기 저장까지 취소한 뒤 지운다.
 - 초안 키는 `utils/{feature}-draft.ts`의 순수 함수가 `createDraftKey`로 만들고 사용자 id가 들어간다. 저장소는 암호화 MMKV이고 `DRAFT_TTL_MS`가 지난 초안과 원본보다 오래된 편집 초안은 버린다. 비밀번호·인증 코드는 초안으로 저장하지 않고, 긴 본문을 URL·Query 캐시에 넣지 않는다.
+- 값을 채워 여는 생성 폼(링크로 받은 제목, "하나 더 만들기")은 초안을 읽지도 쓰지도 않는다. 채운 값과 쓰던 초안이 서로 덮지 않는다(`useTodoCreateDraft`). 글이 없는 폼은 초안으로 남기지 않는다.

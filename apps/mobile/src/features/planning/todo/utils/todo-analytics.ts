@@ -4,6 +4,7 @@ import { TodoSchedulePolicy } from '../domains/todo-schedule.model';
 import type { TodoFieldChanges } from '../domains/todo.model';
 import { toTodoPreferenceMetrics } from '../schemas/todo-analytics-payload.schema';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
+import type { TodoComposition } from '../schemas/todo-request.schema';
 import type { TodoSeriesEditOptions } from '../schemas/todo-series-request.schema';
 
 // 수정 폼이 칸을 담는 순서다. 대시보드가 읽는 값이라 모델 칸 이름이 바뀌어도 그대로 둔다
@@ -56,7 +57,10 @@ export function toTodoEditedFields(
 }
 
 /** 반복 규칙이 있으면 반복 만들기로 센다. 한 번짜리에는 반복 칸을 싣지 않는다 */
-export function toTodoCreatedMetrics(values: TodoFormValues): AppEventMap['todo_created'] {
+export function toTodoCreatedMetrics(
+  values: TodoFormValues,
+  composition: TodoComposition,
+): AppEventMap['todo_created'] {
   return {
     ...toTodoPreferenceMetrics(values),
     source: 'manual',
@@ -69,5 +73,8 @@ export function toTodoCreatedMetrics(values: TodoFormValues): AppEventMap['todo_
       repeat_frequency: values.repeat.frequency,
       repeat_end: values.repeat.end.type,
     }),
+    sub_todo_count: composition.subTodoCount,
+    has_title_schedule: composition.hasTitleSchedule,
+    is_copy: composition.isCopy,
   };
 }

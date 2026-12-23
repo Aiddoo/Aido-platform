@@ -1,11 +1,49 @@
 import { range } from 'es-toolkit';
 
 import { createParentTodo, createSubTodo } from '../__tests__/sub-todo.fixtures';
-import { SubTodoPolicy } from './sub-todo.model';
+import { createSubTodoTitles, hasSubTodoRoom, SubTodoPolicy } from './sub-todo.model';
 
 function createSubTodos(count: number) {
   return range(count).map((index) => createSubTodo({ id: index + 1 }));
 }
+
+describe('hasSubTodoRoom', () => {
+  it.each([
+    { count: 0, expected: true },
+    { count: 19, expected: true },
+    { count: 20, expected: false },
+  ])('하위 할 일이 $count개면 더 넣을 수 있는지는 $expected다', ({ count, expected }) => {
+    // When
+    const hasRoom = hasSubTodoRoom(count);
+
+    // Then
+    expect(hasRoom).toBe(expected);
+  });
+});
+
+describe('createSubTodoTitles', () => {
+  it('앞뒤 공백을 떼고 빈 줄을 버린다', () => {
+    // When
+    const titles = createSubTodoTitles([' 우유 ', '', '   ', '계란']);
+
+    // Then
+    expect(titles).toEqual(['우유', '계란']);
+  });
+
+  it('제목은 200자까지, 개수는 20개까지만 담는다', () => {
+    // Given
+    const written = range(21).map((index) => `항목 ${index + 1}`);
+    written[0] = '가'.repeat(201);
+
+    // When
+    const titles = createSubTodoTitles(written);
+
+    // Then
+    expect(titles).toHaveLength(20);
+    expect(titles[0]).toBe('가'.repeat(200));
+    expect(titles.at(-1)).toBe('항목 20');
+  });
+});
 
 describe('SubTodoPolicy', () => {
   describe('getSubTodoStats', () => {

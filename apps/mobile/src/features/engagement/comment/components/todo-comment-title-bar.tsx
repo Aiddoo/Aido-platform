@@ -1,9 +1,10 @@
 import { TodoDetailsPolicy } from '@src/features/planning/todo/domains/todo-details.model';
-import { useFeedDateKey } from '@src/features/planning/todo/hooks/use-feed-params';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
+import { getOptimisticListDate } from '@src/features/planning/todo/queries/todo-cache';
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   BlockIcon,
@@ -109,7 +110,7 @@ function TodoActionsButton() {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const [todoId] = useTodoId();
-  const [date] = useFeedDateKey();
+  const todayKey = useTodayKey();
   const router = useRouter();
   const push = useSingleTap(router.push);
   const { data: detail } = useQuery(useGetTodoDetailsQueryOptions({ todoId }));
@@ -129,7 +130,12 @@ function TodoActionsButton() {
       }
       className="size-11 rounded-full"
       accessibilityLabel={t('actions.more')}
-      onPress={() => push({ pathname: '/todo/[todoId]/actions', params: { todoId, date } })}
+      onPress={() =>
+        push({
+          pathname: '/todo/[todoId]/actions',
+          params: { todoId, date: getOptimisticListDate(detail.todo, todayKey) },
+        })
+      }
     />
   );
 }

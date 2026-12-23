@@ -6,6 +6,7 @@ import {
   CalendarDuoIcon,
   CategoryDuoIcon,
   ClockDuoIcon,
+  DuplicateDuoIcon,
   EditDuoIcon,
   RepeatDuoIcon,
   type SheetRouteExit,
@@ -196,6 +197,20 @@ TodoActionsBottomSheet.ActionList = function ActionList({
           onPress={handleScheduleToggle}
         />
 
+        <TodoActionRow
+          Icon={DuplicateDuoIcon}
+          label={t('actions.duplicate')}
+          hasArrow
+          isDisabled={isBusy}
+          onPress={() =>
+            onClose({
+              type: 'replace',
+              href: { pathname: '/todo/new', params: { copyTodoId: todo.id, date } },
+            })
+          }
+          testID="todo-action-duplicate"
+        />
+
         {TodoPolicy.hasRepeatRule(todo) && (
           <TodoActionRow
             Icon={RepeatDuoIcon}
@@ -221,7 +236,7 @@ TodoActionsBottomSheet.ActionList = function ActionList({
 TodoActionsBottomSheet.Loading = function Loading() {
   return (
     <VStack gap={8}>
-      {range(6).map((index) => (
+      {range(7).map((index) => (
         <Skeleton key={index} className="h-14 w-full rounded-xl" />
       ))}
     </VStack>

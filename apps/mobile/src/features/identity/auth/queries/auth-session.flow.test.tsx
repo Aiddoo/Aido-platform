@@ -16,6 +16,7 @@ import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.q
 import {
   createTodoDto,
   createTodoFormValues,
+  PLAIN_TODO_CREATION,
 } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { useCreateTodoMutationOptions } from '@src/features/planning/todo/queries/todo.mutations';
 import { pendingRedemptionStoredValue } from '@src/features/social/invite/schemas/pending-redemption-storage.schema';
@@ -1090,6 +1091,7 @@ describe('로그아웃 뒤 늦게 끝난 변경', () => {
       .getMutationCache()
       .build(session.queryClient, result.current.createOptions)
       .execute({
+        ...PLAIN_TODO_CREATION,
         values: createTodoFormValues({
           title: 'A의 할 일',
           startDate: createDateKey('2026-11-07'),

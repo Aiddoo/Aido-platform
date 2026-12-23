@@ -1,5 +1,6 @@
-import { TODO_ITEM_LIMITS } from '@aido/api/vocabulary';
+import { TODO_ITEM_LIMITS, TODO_LIMITS } from '@aido/api/vocabulary';
 import { isOptimisticId } from '@src/shared/domains/optimistic-id.model';
+import { truncateGraphemes } from '@src/shared/domains/text-limit.model';
 import { z } from 'zod';
 
 // 항목을 더하고 지우고 고치는 규칙은 항목을 가진 할 일의 것이라 TodoPolicy에 있다
@@ -15,6 +16,19 @@ export type SubTodo = z.infer<typeof subTodoSchema>;
 interface SubTodoStats {
   total: number;
   completed: number;
+}
+
+// 할 일을 만들기 전이라 항목이 아직 없는 곳(작성 창)은 개수로 묻는다
+export function hasSubTodoRoom(subTodoCount: number): boolean {
+  return subTodoCount < TODO_ITEM_LIMITS.MAX_PER_TODO;
+}
+
+// 할 일과 함께 만들 하위 할 일 제목. 빈 줄은 버리고 제목 길이와 개수는 서버 한도까지만 담는다
+export function createSubTodoTitles(titles: readonly string[]): string[] {
+  return titles
+    .map((title) => truncateGraphemes(title.trim(), TODO_LIMITS.TITLE_MAX_LENGTH))
+    .filter((title) => title !== '')
+    .slice(0, TODO_ITEM_LIMITS.MAX_PER_TODO);
 }
 
 export const SubTodoPolicy = {
@@ -36,7 +50,7 @@ export const SubTodoPolicy = {
   },
 
   canAddSubTodo(subTodos: readonly SubTodo[]): boolean {
-    return subTodos.length < TODO_ITEM_LIMITS.MAX_PER_TODO;
+    return hasSubTodoRoom(subTodos.length);
   },
 
   // 제목이 그대로면 요청을 보내지 않는다

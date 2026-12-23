@@ -1,6 +1,5 @@
 {
   "toast": {
-    "todoAdded": "Added your to-do",
     "todoUpdated": "Updated your to-do",
     "todoDeleted": "Deleted your to-do",
     "todosDeleted_one": "Deleted {{count}} to-do",
@@ -16,7 +15,6 @@
     "categoryTodosMoved_other": "Moved {{count}} to-dos to \"{{name}}\"",
     "categoryDeletedWithTodos_one": "Deleted \"{{name}}\" and {{count}} to-do",
     "categoryDeletedWithTodos_other": "Deleted \"{{name}}\" and {{count}} to-dos",
-    "recurringAdded": "Added your repeating to-dos",
     "recurringCategoryLimit": "These repeating to-dos would go over the category limit. Try a shorter period.",
     "categoryLimitReached": "You can't add more to-dos to this category. Complete some or move them to another category.",
     "subTodoAddFailed": "Couldn't add the subtask",
@@ -63,7 +61,21 @@
         "title": "This repeat has already ended",
         "description": "We refreshed your list."
       }
-    }
+    },
+    "saveFailed": "Couldn't save",
+    "inputKept": "What you wrote is still here",
+    "addedToday": "Added to today",
+    "addedTomorrow": "Added to tomorrow",
+    "addedOnDate": "Added to {{date}}",
+    "todosAdded_one": "Added {{count}} to-do",
+    "todosAdded_other": "Added {{count}} to-dos",
+    "batchRejected": {
+      "title": "We couldn't add to-do number {{position}}",
+      "description": "None were added. Fix that line and paste again."
+    },
+    "viewAdded": "View",
+    "draftKept": "Closed your unfinished to-do",
+    "resumeDraft": "Keep writing"
   },
   "form": {
     "nudgeMessageMax_one": "Use up to {{count, number}} character for your message",
@@ -139,19 +151,35 @@
     "allDay": "All day",
     "private": "Private",
     "public": "Public",
-    "category": "Category"
+    "category": "Category",
+    "more": "More"
   },
   "add": {
     "placeholder": "What do you want to get done?",
     "submit": "Select",
-    "save": "Save"
+    "save": "Save",
+    "moreOptions": "Time, repeat, priority, subtasks",
+    "subTodos": "Subtasks"
+  },
+  "paste": {
+    "title_one": "Add as {{count}} to-do?",
+    "title_other": "Add as {{count}} to-dos?",
+    "description": "Each line becomes its own to-do with the date and category you picked.",
+    "overLimit": "You can add up to {{limit}} at once, so only the first {{limit}} of {{lineCount}} lines will be added.",
+    "shortened": "Lines over {{limit}} characters will be cut short.",
+    "confirm_one": "Add {{count}}",
+    "confirm_other": "Add {{count}}",
+    "keepAsOne": "Keep as one"
   },
   "subTodo": {
     "addItem": "Add subtask",
     "placeholder": "Enter a subtask",
     "voiceInput": "Dictate",
     "voiceTitle": "Type with your voice",
-    "voiceHint": "Tap the mic button and speak —\nyour words become text"
+    "voiceHint": "Tap the mic button and speak —\nyour words become text",
+    "limitReached": "You can add up to {{limit}} subtasks",
+    "inputLabel": "Subtask {{position}}",
+    "remove": "Remove subtask {{position}}"
   },
   "actions": {
     "edit": "Edit",
@@ -166,7 +194,8 @@
     "more": "More options",
     "complete": "Mark as done",
     "uncomplete": "Mark as not done",
-    "stopRepeat": "Stop repeating"
+    "stopRepeat": "Stop repeating",
+    "duplicate": "Make another"
   },
   "list": {
     "loadError": "Couldn't load your to-dos",

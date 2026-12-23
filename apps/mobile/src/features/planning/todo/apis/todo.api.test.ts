@@ -60,6 +60,35 @@ describe('TodoApi', () => {
     },
   );
 
+  describe('createTodoBatch', () => {
+    it('요청 id와 줄마다의 만들기 본문을 순서대로 보내고 만든 할 일을 돌려준다', async () => {
+      // Given
+      const { httpClient, api } = createSut();
+      httpClient.post.mockResolvedValue(
+        ok({ todos: [createTodoDto({ id: 1 }), createTodoDto({ id: 2 })] }),
+      );
+
+      // When
+      const result = await api.createTodoBatch({
+        requestId: 'request-1',
+        todos: [
+          { values: createTodoFormValues({ title: '우유' }), subTodoTitles: [] },
+          { values: createTodoFormValues({ title: '계란', categoryId: 2 }), subTodoTitles: [] },
+        ],
+      });
+
+      // Then
+      expect(httpClient.post).toHaveBeenCalledWith('v1/todos/batch', {
+        requestId: 'request-1',
+        todos: [
+          expect.objectContaining({ title: '우유', categoryId: 1 }),
+          expect.objectContaining({ title: '계란', categoryId: 2 }),
+        ],
+      });
+      expect(result.ok && result.value.map((todo) => todo.id)).toEqual([1, 2]);
+    });
+  });
+
   describe('getTodos', () => {
     it('응답을 받으면 TodoListResult를 반환한다', async () => {
       // Given

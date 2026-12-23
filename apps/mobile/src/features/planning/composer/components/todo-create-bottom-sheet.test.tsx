@@ -67,7 +67,7 @@ async function renderCreateSheet(
     sheet
   );
 
-  await renderScreen(ui, {
+  const { di } = await renderScreen(ui, {
     withLocalDate: true,
     withOverlay: true,
     di: createTestDi({
@@ -85,14 +85,14 @@ async function renderCreateSheet(
     await layoutSheetRoute(screen.getByTestId('sheet-route'));
   }
 
-  return { httpClient, speechRecognizer, errorReporter, queryClient };
+  return { httpClient, speechRecognizer, errorReporter, queryClient, di };
 }
 
 describe('TodoCreateBottomSheet', () => {
   describe('저장 성공', () => {
-    it('저장하고 닫히는 시트 route에서 추가 토스트를 시트 안에 그리지 않고 루트에 한 번 띄운다', async () => {
+    it('보던 날에 만들면 토스트 없이 닫고 만든 할 일의 줄을 밝힌다', async () => {
       // Given
-      const { httpClient } = await renderCreateSheet({}, { isSheetRoute: true });
+      const { httpClient, di } = await renderCreateSheet({}, { isSheetRoute: true });
       httpClient.post.mockResolvedValue(
         ok({
           message: 'ok',
@@ -105,10 +105,29 @@ describe('TodoCreateBottomSheet', () => {
       await fireEvent(screen.getByPlaceholderText(PLACEHOLDER), 'submitEditing');
 
       // Then
-      expect(await screen.findAllByText('할 일을 추가했어요')).not.toHaveLength(0);
-      expect(
-        within(screen.getByTestId('sheet-route')).queryAllByText('할 일을 추가했어요'),
-      ).toEqual([]);
+      await waitFor(() => expect(di.todoHighlightStore.getSnapshot()).toBe(9));
+      expect(screen.queryByText(/추가했어요$/)).toBeNull();
+    });
+
+    it('다른 날에 만들면 그 날로 가는 버튼이 달린 토스트를 닫히는 시트가 아니라 루트에 띄운다', async () => {
+      // Given
+      const { httpClient, di } = await renderCreateSheet({}, { isSheetRoute: true });
+      httpClient.post.mockResolvedValue(
+        ok({
+          message: 'ok',
+          todo: createTodoDto({ id: 9, title: '우유 사기', startDate: '2026-10-30' }),
+        }),
+      );
+      await fireEvent.changeText(await screen.findByPlaceholderText(PLACEHOLDER), '우유 사기');
+
+      // When
+      await fireEvent(screen.getByPlaceholderText(PLACEHOLDER), 'submitEditing');
+
+      // Then
+      expect(await screen.findAllByText(/10월 30일에 추가했어요$/)).not.toHaveLength(0);
+      expect(screen.getAllByText('보기')).not.toHaveLength(0);
+      expect(within(screen.getByTestId('sheet-route')).queryAllByText(/추가했어요$/)).toEqual([]);
+      expect(di.todoHighlightStore.getSnapshot()).toBeNull();
     });
   });
 

@@ -23,6 +23,7 @@ const DETAILS_READERS: Record<string, readonly ErrorCodeType[]> = {
     ErrorCode.TODO_CATEGORY_0857,
   ],
   'features/identity/auth/domains/auth.error.ts': [ErrorCode.VERIFY_0753],
+  'features/planning/todo/domains/todo.error.ts': [ErrorCode.TODO_0848],
   'features/planning/todo/domains/todo-series.error.ts': [ErrorCode.TODO_0842, ErrorCode.TODO_0845],
   'features/planning/todo-import/domains/todo-import.error.ts': [
     ErrorCode.TODO_IMPORT_2301,
