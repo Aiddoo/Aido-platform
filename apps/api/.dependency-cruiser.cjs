@@ -27,6 +27,17 @@ module.exports = {
       },
     },
     {
+      name: "same-context-slice-not-to-infrastructure",
+      comment:
+        "같은 Context라도 다른 slice의 infrastructure는 import하지 않는다. 함께 쓰는 규칙은 소유 slice의 domain이나 <context>/shared에 둔다.",
+      severity: "error",
+      from: { path: "^src/modules/([^/]+)/([^/]+)/" },
+      to: {
+        path: "^src/modules/$1/[^/]+/infrastructure/",
+        pathNot: "^src/modules/$1/$2/",
+      },
+    },
+    {
       name: "presentation-not-to-infrastructure",
       comment:
         "presentation은 application의 UseCase·포트·Read Model만 부른다. infrastructure 구현과 상수는 import하지 않는다.",

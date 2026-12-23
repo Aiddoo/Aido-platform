@@ -61,7 +61,9 @@ describe("DeleteTodoCommentUseCase — 댓글 삭제", () => {
       (await fixture.repository.findByIdAndTodoId(head.id, TodoId.reconstitute(TODO_ID)))
         ?.replyCount,
     ).toBe(1);
-    expect(fixture.likeRepository.list().map((like) => like.isActive())).toEqual([false]);
+    expect(fixture.likeRepository.list().map((like) => like.toPrimitives().isActive)).toEqual([
+      false,
+    ]);
     expect(fixture.engagementCounter.commentCounts.get(TODO_ID)).toBe(2);
     expect(fixture.todoViewCache.invalidatedTodoIds).toEqual([TODO_ID]);
     expect(fixture.mutationLock.acquiredKeys.at(0)).toEqual([

@@ -1,16 +1,19 @@
-import {
-  type OAuthLinkingData,
-  type OAuthLoginExchangeData,
-  OAuthStateRepositoryPort,
-} from "#api/modules/identity/oauth-states/application/ports/oauth-state.repository.port";
+import { OAuthStateRepositoryPort } from "#api/modules/identity/oauth-states/application/ports/oauth-state.repository.port";
 import { OAuthStateId } from "#api/modules/identity/oauth-states/domain/oauth-state-id.vo";
 import {
   OAuthState,
   type OAuthStatePrimitives,
+  type OAuthStateProgress,
 } from "#api/modules/identity/oauth-states/domain/oauth-state.aggregate";
 
 function isAfter(left: Temporal.Instant, right: Temporal.Instant): boolean {
   return Temporal.Instant.compare(left, right) > 0;
+}
+
+function isWaitingForExchange(
+  progress: OAuthStateProgress,
+): progress is Extract<OAuthStateProgress, { kind: "loginReady" | "linkReady" }> {
+  return progress.kind === "loginReady" || progress.kind === "linkReady";
 }
 
 export class InMemoryOAuthStateRepository extends OAuthStateRepositoryPort {
@@ -53,43 +56,11 @@ export class InMemoryOAuthStateRepository extends OAuthStateRepositoryPort {
   ): Promise<OAuthState | null> {
     const found = this.all.find(
       (candidate) =>
-        candidate.exchangeCode === exchangeCode &&
-        candidate.exchangedAt == null &&
+        isWaitingForExchange(candidate.progress) &&
+        candidate.progress.exchangeCode === exchangeCode &&
         isAfter(candidate.expiresAt, now),
     );
     return found == null ? null : OAuthState.reconstitute(found);
-  }
-
-  async saveExchangeData(oauthStateId: OAuthStateId, data: OAuthLoginExchangeData): Promise<void> {
-    const state = this.#states.get(oauthStateId.value);
-    if (state == null) {
-      return;
-    }
-    // Drizzle update의 set처럼 생략한 칸(undefined)은 그대로 둔다
-    this.#states.set(oauthStateId.value, {
-      ...state,
-      exchangeCode: data.exchangeCode,
-      accessToken: data.accessToken,
-      refreshToken: data.refreshToken,
-      userId: data.userId.value,
-      userName: data.userName ?? state.userName,
-      profileImage: data.profileImage ?? state.profileImage,
-      accountRestored: data.accountRestored ?? state.accountRestored,
-      isNewUser: data.isNewUser,
-    });
-  }
-
-  async saveLinkingData(oauthStateId: OAuthStateId, data: OAuthLinkingData): Promise<void> {
-    const state = this.#states.get(oauthStateId.value);
-    if (state == null) {
-      return;
-    }
-    this.#states.set(oauthStateId.value, {
-      ...state,
-      exchangeCode: data.exchangeCode,
-      provider: data.provider,
-      userId: data.providerAccountId.value,
-    });
   }
 
   async save(entity: OAuthState): Promise<boolean> {
@@ -98,23 +69,20 @@ export class InMemoryOAuthStateRepository extends OAuthStateRepositoryPort {
       entity.markPersisted();
       return true;
     }
-    const { exchangedAt, exchangeCode } = entity.toPrimitives();
-    const state = this.#states.get(entity.id.value);
+    const { progress } = entity.toPrimitives();
+    const stored = this.#states.get(entity.id.value);
+    if (stored == null || stored.progress.kind === "exchanged" || progress.kind === "pending") {
+      return false;
+    }
     if (
-      state == null ||
-      exchangedAt == null ||
-      state.exchangeCode !== exchangeCode ||
-      state.exchangedAt != null ||
-      !isAfter(state.expiresAt, exchangedAt)
+      progress.kind === "exchanged" &&
+      (!isWaitingForExchange(stored.progress) ||
+        stored.progress.exchangeCode !== progress.exchangeCode ||
+        !isAfter(stored.expiresAt, progress.exchangedAt))
     ) {
       return false;
     }
-    this.#states.set(entity.id.value, {
-      ...state,
-      exchangedAt,
-      accessToken: null,
-      refreshToken: null,
-    });
+    this.#states.set(entity.id.value, { ...stored, progress });
     return true;
   }
 

@@ -63,10 +63,6 @@ export class Friendship extends AggregateRoot<FriendshipId, FriendshipProps> {
     return this.props.followingId;
   }
 
-  get status(): FriendshipStatus {
-    return this.props.status;
-  }
-
   get sortOrder(): number {
     return this.props.sortOrder;
   }

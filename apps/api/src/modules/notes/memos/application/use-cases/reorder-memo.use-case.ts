@@ -5,13 +5,13 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
-
-import { MemoId } from "../../domain/memo-id.vo.js";
 import {
-  type MemoMovePlan,
+  type SortOrderMovePlan,
   planMoveRelativeTo,
   planMoveToEdge,
-} from "../../domain/memo-ordering.domain-service.js";
+} from "#api/shared/domain/services/contiguous-sort-order";
+
+import { MemoId } from "../../domain/memo-id.vo.js";
 import type { Memo } from "../../domain/memo.aggregate.js";
 import { memoNotFound, reorderTargetNotFound } from "../memos.errors.js";
 import { MemoLockKeys } from "../memos.lock-keys.js";
@@ -76,7 +76,11 @@ export class ReorderMemoUseCase {
     return memo;
   }
 
-  async #planMove(memo: Memo, userId: UserId, command: ReorderMemoCommand): Promise<MemoMovePlan> {
+  async #planMove(
+    memo: Memo,
+    userId: UserId,
+    command: ReorderMemoCommand,
+  ): Promise<SortOrderMovePlan> {
     const { memoRepository } = this.#dependencies;
     const currentSortOrder = memo.sortOrder;
 

@@ -32,42 +32,35 @@ export class ExchangeOAuthCodeUseCase {
   async execute(input: ExchangeOAuthCodeCommand): Promise<OAuthExchangeReadModel> {
     const at = this.#dependencies.clock.now();
     const state = await this.#dependencies.oauthStateRepository.findByExchangeCode(input.code, at);
-    if (state == null || state.validityAt(at) !== "valid") {
-      throw this.#invalidCode();
-    }
-    if (!state.acceptsCodeVerifier(input.codeVerifier ?? null)) {
-      throw this.#invalidCode();
-    }
-    const exchange = state.loginExchange();
-    if (exchange == null) {
-      throw this.#invalidCode();
-    }
-    const { accessToken, refreshToken, userId } = exchange;
-    // 저장한 토큰을 먼저 꺼낸 뒤 소비한다. 소비하면 토큰 칸을 비운다
-    if (!state.consume(at)) {
+    const exchanged = state?.exchange({ codeVerifier: input.codeVerifier ?? null, now: at });
+    if (state == null || exchanged?.kind !== "login") {
       throw this.#invalidCode();
     }
     const consumed = await this.#dependencies.oauthStateRepository.save(state);
     if (!consumed) {
       throw this.#invalidCode();
     }
-    this.#dependencies.logger.debug({ event: OAuthStateLogEvent.OAUTH_EXCHANGE_CONSUMED, userId });
+    const { login } = exchanged;
+    this.#dependencies.logger.debug({
+      event: OAuthStateLogEvent.OAUTH_EXCHANGE_CONSUMED,
+      userId: login.userId,
+    });
     // 웹 콜백은 시스템 브라우저 요청이라 앱 버전·기기가 없다. 코드는 일회용이라 알림도 한 번만 나간다.
-    if (state.isNewUser() === true) {
+    if (login.isNewUser) {
       await this.#dependencies.oauthSignupNotifier.execute({
-        userId,
+        userId: login.userId,
         provider: state.provider,
         device: input.device,
       });
     }
     return {
-      accessToken,
-      refreshToken,
-      userId,
-      userName: state.userName ?? undefined,
-      profileImage: state.profileImage ?? undefined,
-      accountRestored: state.accountRestored ?? undefined,
-      isNewUser: state.isNewUser() ?? false,
+      accessToken: login.accessToken,
+      refreshToken: login.refreshToken,
+      userId: login.userId,
+      userName: login.userName ?? undefined,
+      profileImage: login.profileImage ?? undefined,
+      accountRestored: login.accountRestored ?? undefined,
+      isNewUser: login.isNewUser,
     };
   }
 

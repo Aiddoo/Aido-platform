@@ -59,10 +59,6 @@ export class ReminderNudge extends AggregateRoot<ReminderNudgeId, ReminderNudgeP
     return this.props.receiverId;
   }
 
-  get message(): NudgeMessage | null {
-    return this.props.message;
-  }
-
   get createdAt(): Temporal.Instant {
     return this.props.createdAt;
   }

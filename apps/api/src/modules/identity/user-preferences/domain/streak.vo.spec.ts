@@ -36,12 +36,11 @@ describe("Streak", () => {
       const plan = streak.planCompletion(TODAY);
 
       // Then
-      expect(plan?.nextState).toEqual({
+      expect(plan).toEqual({
         currentStreak: 10,
         longestStreak: 10,
         lastCompletedDate: TODAY,
       });
-      expect(plan?.reachedStreak3).toBe(false);
     });
 
     it("연속 아님 → 스트릭 1로 새 시작", () => {
@@ -56,26 +55,11 @@ describe("Streak", () => {
       const plan = streak.planCompletion(TODAY);
 
       // Then
-      expect(plan?.nextState).toEqual({
+      expect(plan).toEqual({
         currentStreak: 1,
         longestStreak: 8,
         lastCompletedDate: TODAY,
       });
-    });
-
-    it("3일 연속 도달 시 reachedStreak3=true", () => {
-      // Given
-      const streak = Streak.reconstitute({
-        currentStreak: 2,
-        longestStreak: 2,
-        lastCompletedDate: YESTERDAY,
-      });
-
-      // When
-      const plan = streak.planCompletion(TODAY);
-
-      // Then
-      expect(plan?.reachedStreak3).toBe(true);
     });
   });
 
@@ -197,7 +181,7 @@ describe("Streak — 시간대 이동과 달력 경계", () => {
     const plan = streak.planCompletion(plainDate("2027-01-03"));
 
     // Then
-    expect(plan?.nextState).toEqual({
+    expect(plan).toEqual({
       currentStreak: 1,
       longestStreak: 6,
       lastCompletedDate: plainDate("2027-01-03"),
@@ -217,12 +201,9 @@ describe("Streak — 시간대 이동과 달력 경계", () => {
 
     // Then
     expect(plan).toEqual({
-      nextState: {
-        currentStreak: 3,
-        longestStreak: 3,
-        lastCompletedDate: plainDate("2027-01-01"),
-      },
-      reachedStreak3: true,
+      currentStreak: 3,
+      longestStreak: 3,
+      lastCompletedDate: plainDate("2027-01-01"),
     });
   });
 
@@ -239,7 +220,7 @@ describe("Streak — 시간대 이동과 달력 경계", () => {
     const streaks = days.map((day) => {
       const plan = streak.planCompletion(day);
       if (plan != null) {
-        streak = Streak.reconstitute(plan.nextState);
+        streak = Streak.reconstitute(plan);
       }
       return streak.currentStreak;
     });

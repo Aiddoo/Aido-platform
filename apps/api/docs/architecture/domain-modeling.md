@@ -52,7 +52,7 @@ Entity·VO·Aggregate·도메인 서비스·도메인 오류를 만들거나 바
 
 ## 규칙을 둘 곳
 
-1. 한 Entity·VO의 상태만 보는 규칙은 그 클래스 메서드다(`subscription.renewingPlanType()`, `memoContent.toTodoTitle()`).
+1. 한 Entity·VO의 상태만 보는 규칙은 그 클래스 메서드다(`inviteRedemption.isQualifyReminderDue(now)`, `memoContent.toTodoTitle()`).
 2. 여러 모델에 걸치거나 상태가 없는 규칙은 `*.domain-service.ts`의 순수 함수다(`billing/shared/domain/premium-access.domain-service.ts`).
    - 입력은 이름 붙은 객체 하나, `now`는 인자다.
    - 업무 판단은 throw하지 않고 판별 유니온으로 돌려준다. 같은 종류 함수는 반환 모양을 통일한다.
@@ -107,7 +107,7 @@ export class Memo extends AggregateRoot<MemoId, MemoProps> {
 | [`memo-id.vo.ts`](../../src/modules/notes/memos/domain/memo-id.vo.ts)                                                          | `MemoId extends EntityId<number>`, `reconstitute`만(시퀀스 id)                                                                           |
 | [`memo-content.vo.ts`](../../src/modules/notes/memos/domain/memo-content.vo.ts)                                                | `create`가 `1 <= length && length <= MEMO_LIMITS.MAX_CONTENT_LENGTH` 검사                                                                |
 | [`memo-creation-request.vo.ts`](../../src/modules/notes/memos/domain/memo-creation-request.vo.ts)                              | 값 둘(Idempotency-Key·요청 해시)을 묶는 객체 VO. `create`가 해시를 만들고 Aggregate는 `isSameCreationRequest`로 비교한다                 |
-| [`memo-ordering.domain-service.ts`](../../src/modules/notes/memos/domain/memo-ordering.domain-service.ts)                      | `planMoveRelativeTo`·`planMoveToEdge`가 `{ sortOrder, shift }` 계획을 돌려줌                                                             |
+| [`contiguous-sort-order.ts`](../../src/shared/domain/services/contiguous-sort-order.ts)                                        | `planMoveRelativeTo`·`planMoveToEdge`가 `{ sortOrder, shift }` 계획을 돌려줌                                                             |
 | [`application/memos.lock-keys.ts`](../../src/modules/notes/memos/application/memos.lock-keys.ts)                               | `MemoLockKeys.memo`·`sortOrder`(문자열은 voice 계획 저장과 같은 잠금), 있는 메모를 바꾸는 UseCase는 `existingMemo`로 두 키를 함께 잡는다 |
 | [`create-memo.use-case.ts`](../../src/modules/notes/memos/application/use-cases/create-memo.use-case.ts)                       | 잠금 → 한도 → 내용 검증 → `nextId` → `Memo.create` → `save` → 로그                                                                       |
 | [`infrastructure/persistence/memo-row.mapper.ts`](../../src/modules/notes/memos/infrastructure/persistence/memo-row.mapper.ts) | `toMemo(row)`·`toMemoRow(memo)`                                                                                                          |

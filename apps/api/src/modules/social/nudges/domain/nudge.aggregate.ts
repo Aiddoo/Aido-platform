@@ -90,10 +90,6 @@ export class Nudge extends AggregateRoot<NudgeId, NudgeProps> {
     return this.props.todoId;
   }
 
-  get message(): NudgeMessage | null {
-    return this.props.message;
-  }
-
   get readAt(): Temporal.Instant | null {
     return this.props.readAt;
   }
@@ -104,14 +100,6 @@ export class Nudge extends AggregateRoot<NudgeId, NudgeProps> {
 
   get replyKind(): NudgeReplyKind | null {
     return this.props.replyKind;
-  }
-
-  get repliedAt(): Temporal.Instant | null {
-    return this.props.repliedAt;
-  }
-
-  get replyUpdatedAt(): Temporal.Instant | null {
-    return this.props.replyUpdatedAt;
   }
 
   get thankedAt(): Temporal.Instant | null {

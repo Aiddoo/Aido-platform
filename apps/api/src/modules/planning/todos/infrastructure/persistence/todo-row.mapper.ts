@@ -1,6 +1,6 @@
 import type { todo, todoCategory, todoItem } from "#api/platform/database/schema/index";
 
-import type { RepeatRuleRow } from "../../../todo-series/infrastructure/persistence/repeat-rule-row.mapper.js";
+import type { StoredRepeatRule } from "../../../todo-series/domain/repeat-rule-restoration.domain-service.js";
 import { Todo } from "../../domain/todo.aggregate.js";
 
 type TodoCategoryRow = typeof todoCategory.$inferSelect;
@@ -17,7 +17,7 @@ export type TodoWithCategory = TodoAggregateRow & {
   category: Pick<TodoCategoryRow, "id" | "name" | "color" | "sortOrder"> | null;
 };
 
-export type TodoWithSeries = TodoWithCategory & { series: RepeatRuleRow | null };
+export type TodoWithSeries = TodoWithCategory & { series: StoredRepeatRule | null };
 
 export function toTodo(row: TodoAggregateRow): Todo {
   return Todo.reconstitute(row);

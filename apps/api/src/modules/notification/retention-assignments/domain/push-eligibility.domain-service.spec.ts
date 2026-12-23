@@ -21,7 +21,9 @@ describe("retentionPushSkipReason — 신규 리텐션 푸시 자격", () => {
     [{ ...eligible, pushEnabled: false }, "PUSH_DISABLED"],
     [{ ...eligible, marketingPushAgreedAt: null }, "MARKETING_CONSENT_REQUIRED"],
     [{ ...eligible, activeTokenCount: 0 }, "NO_ACTIVE_TOKEN"],
-    [{ ...eligible, now: Temporal.Instant.from("2026-07-15T13:00:00Z") }, "MARKETING_QUIET_HOURS"],
+    // 서울 21:00과 07:59
+    [{ ...eligible, now: Temporal.Instant.from("2026-07-15T12:00:00Z") }, "MARKETING_QUIET_HOURS"],
+    [{ ...eligible, now: Temporal.Instant.from("2026-07-14T22:59:00Z") }, "MARKETING_QUIET_HOURS"],
   ])("부적격 사유를 명시한다", (input, reason) => {
     // When
     const result = retentionPushSkipReason(input);

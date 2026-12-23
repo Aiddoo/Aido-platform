@@ -52,7 +52,7 @@ describe("AiDataSharingConsent — AI 처리 동의 판정", () => {
     // When
     const outcomes = [
       consent(null, "2026-11-04").allowsAiProcessingAt(NOW, "2026-10-26"),
-      AiDataSharingConsent.undecided(USER_ID).allowsAiProcessingAt(NOW, "2026-10-26"),
+      consent(null, null).allowsAiProcessingAt(NOW, "2026-10-26"),
       consent(NOW.add({ seconds: 1 }), "2026-11-04").allowsAiProcessingAt(NOW, "2026-10-26"),
     ];
 

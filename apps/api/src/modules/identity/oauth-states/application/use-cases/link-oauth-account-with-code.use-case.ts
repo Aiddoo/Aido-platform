@@ -48,14 +48,11 @@ export class LinkOAuthAccountWithCodeUseCase {
         input.code,
         at,
       );
-      if (state == null || state.validityAt(at) !== "valid" || !state.canLinkFor(input.userId)) {
+      if (state == null || !state.canLinkFor(input.userId)) {
         throw this.#invalidCode();
       }
-      if (!state.acceptsCodeVerifier(input.codeVerifier ?? null)) {
-        throw this.#invalidCode();
-      }
-      const providerAccountId = state.linkedProviderAccountId();
-      if (providerAccountId == null || !state.consume(at)) {
+      const exchanged = state.exchange({ codeVerifier: input.codeVerifier ?? null, now: at });
+      if (exchanged?.kind !== "link") {
         throw this.#invalidCode();
       }
       const consumed = await this.#dependencies.oauthStateRepository.save(state);
@@ -65,7 +62,7 @@ export class LinkOAuthAccountWithCodeUseCase {
       return this.#dependencies.linkOAuthIdentity.execute({
         userId: input.userId,
         provider: state.provider,
-        providerAccountId,
+        providerAccountId: exchanged.providerAccountId,
         metadata: input.metadata,
       });
     });

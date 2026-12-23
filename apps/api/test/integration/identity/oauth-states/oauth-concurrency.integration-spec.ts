@@ -497,8 +497,8 @@ describe("OAuth 교환과 로그인 수단 변경 (실제 PostgreSQL)", () => {
       });
       const first = await states.findByExchangeCode(state.exchangeCode ?? "", atInstant);
       const stale = await states.findByExchangeCode(state.exchangeCode ?? "", atInstant);
-      first?.consume(atInstant);
-      stale?.consume(atInstant);
+      first?.exchange({ codeVerifier: null, now: atInstant });
+      stale?.exchange({ codeVerifier: null, now: atInstant });
 
       // When
       const consumed = first == null ? false : await states.save(first);
@@ -529,6 +529,22 @@ describe("OAuth 교환과 로그인 수단 변경 (실제 PostgreSQL)", () => {
     for (const state of [actorMismatch, purposeMismatch, expired]) {
       expect(await savedState(state.id)).toMatchObject({ exchangedAt: null });
     }
+  });
+
+  it.each([
+    { missing: "accessToken", overrides: { accessToken: null } },
+    { missing: "refreshToken", overrides: { refreshToken: "" } },
+    { missing: "로그인한 사용자", overrides: { userId: null } },
+  ])("$missing 칸이 빠진 행은 교환 코드가 있어도 거절하고 그대로 둔다", async ({ overrides }) => {
+    // Given
+    const state = await givenState(overrides);
+
+    // When
+    const pending = exchange.execute({ code: state.exchangeCode ?? "" });
+
+    // Then
+    await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0602 });
+    expect(await savedState(state.id)).toEqual(state);
   });
 
   it("NO KEY UPDATE 중에도 User FK를 참조하는 감사 INSERT가 잠금 해제를 기다리지 않는다", async () => {

@@ -2,8 +2,8 @@ import { match } from "ts-pattern";
 
 import type { todoSeries } from "#api/platform/database/schema/index";
 
+import { restoreRepeatRule } from "../../domain/repeat-rule-restoration.domain-service.js";
 import { TodoSeries } from "../../domain/todo-series.aggregate.js";
-import { toRepeatRule } from "./repeat-rule-row.mapper.js";
 
 type TodoSeriesRow = typeof todoSeries.$inferSelect;
 
@@ -19,7 +19,7 @@ export function toTodoSeries(row: TodoSeriesRow): TodoSeries {
     visibility: row.visibility,
     scheduledLocalTime: row.scheduledLocalTime,
     timezone: row.timezone,
-    rule: toRepeatRule(row).toPrimitives(),
+    rule: restoreRepeatRule(row).toPrimitives(),
     startDate: row.startDate,
     checklistTemplate: row.checklistTemplate,
     nextOccurrenceDate: row.nextOccurrenceDate,

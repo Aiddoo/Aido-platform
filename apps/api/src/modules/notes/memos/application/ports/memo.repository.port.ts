@@ -1,7 +1,7 @@
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import type { SortOrderShift } from "#api/shared/domain/services/contiguous-sort-order";
 
 import type { MemoId } from "../../domain/memo-id.vo.js";
-import type { SortOrderShift } from "../../domain/memo-ordering.domain-service.js";
 import type { Memo } from "../../domain/memo.aggregate.js";
 
 export abstract class MemoRepositoryPort {

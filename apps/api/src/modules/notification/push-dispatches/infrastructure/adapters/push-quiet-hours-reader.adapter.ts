@@ -3,11 +3,11 @@ import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
 import { Timezone } from "#api/shared/domain/time/timezone.vo";
 
 import type { UserNotificationSettingsPort } from "../../../shared/application/ports/user-notification-settings.port.js";
-import type { PushQuietHoursReaderPort } from "../../application/ports/push-quiet-hours.reader.port.js";
 import {
   isWithinQuietHours,
   PUSH_QUIET_HOURS_WINDOW,
-} from "../../domain/quiet-hours.domain-service.js";
+} from "../../../shared/domain/quiet-hours.domain-service.js";
+import type { PushQuietHoursReaderPort } from "../../application/ports/push-quiet-hours.reader.port.js";
 
 interface PushQuietHoursReaderAdapterDependencies {
   readonly userSettings: Pick<UserNotificationSettingsPort, "listPreferenceReadModelsByUserIds">;

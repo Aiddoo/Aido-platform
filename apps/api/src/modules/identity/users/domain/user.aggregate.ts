@@ -89,10 +89,6 @@ export class User extends AggregateRoot<UserId, UserProps> {
     return this.props.emailVerifiedAt;
   }
 
-  get createdAt(): Temporal.Instant {
-    return this.props.createdAt;
-  }
-
   get deletedAt(): Temporal.Instant | null {
     return this.props.deletedAt;
   }

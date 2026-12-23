@@ -85,17 +85,17 @@
 
 ## todo-categories
 
-| 용어          | 코드                                                                                   | 뜻                                                                                                                                   |
-| ------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 카테고리      | `TodoCategory`(Aggregate, slice `todo-categories`), `TodoCategoryId`                   | 할 일을 묶는 사용자별 이름·색. 할 일과 반복은 모두 카테고리 하나에 속한다                                                            |
-| 이름          | `CategoryName`(VO)                                                                     | 1~50자. 같은 사용자 안에서 겹치면 `TODO_CATEGORY_0853`                                                                               |
-| 색            | `CategoryColor`(VO)                                                                    | `#RRGGBB`. 아니면 `SYS_0002`                                                                                                         |
-| 기본 카테고리 | `DEFAULT_CATEGORIES`, `TodoCategoryProvisionerPort.seed`                               | 가입 트랜잭션에서 가입 언어로 두 개를 만든다. 이름은 사용자 데이터라 언어를 바꿔도 다시 쓰지 않는다                                  |
-| 카테고리 한도 | `TodoCategoryLimitReaderPort`, `todoCategoryLimitReached`                              | 요금제 보유 개수(null은 무제한). 생성 잠금 아래에서 캐시 없이 읽고 넘으면 `TODO_CATEGORY_0857`                                       |
-| 순서          | `sortOrder`, `planReorderRelativeTo`·`planReorderToEdge`, `ReorderTodoCategoryUseCase` | 0부터 빈틈없는 정수. 옮기면 사이 카테고리를 한 칸씩 민다. 할 일 순서(간격 정수)와 다르다                                             |
-| 소유 확인     | `CategoryOwnershipPort`, `TodoCategoryReaderPort.validateOwnership`                    | 할 일·반복을 쓰기 전에 본다. 없거나 남의 카테고리면 `TODO_CATEGORY_0851`                                                             |
-| 지우기        | `planCategoryDeletion`, `DeleteTodoCategoryUseCase`, `CategoryTodoHandling`            | 안의 할 일·진행 중 반복을 옮기거나(`move`) 함께 지운다(`delete`). 비었으면 그냥 지운다([삭제 흐름](../todo-categories.md#삭제-흐름)) |
-| 삭제 미리보기 | `GetTodoCategoryDeletionPreviewUseCase`                                                | 잠그지 않고 센 할 일·완료·진행 중 반복 수와 마지막 카테고리인지                                                                      |
+| 용어          | 코드                                                                             | 뜻                                                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 카테고리      | `TodoCategory`(Aggregate, slice `todo-categories`), `TodoCategoryId`             | 할 일을 묶는 사용자별 이름·색. 할 일과 반복은 모두 카테고리 하나에 속한다                                                            |
+| 이름          | `CategoryName`(VO)                                                               | 1~50자. 같은 사용자 안에서 겹치면 `TODO_CATEGORY_0853`                                                                               |
+| 색            | `CategoryColor`(VO)                                                              | `#RRGGBB`. 아니면 `SYS_0002`                                                                                                         |
+| 기본 카테고리 | `DEFAULT_CATEGORIES`, `TodoCategoryProvisionerPort.seed`                         | 가입 트랜잭션에서 가입 언어로 두 개를 만든다. 이름은 사용자 데이터라 언어를 바꿔도 다시 쓰지 않는다                                  |
+| 카테고리 한도 | `TodoCategoryLimitReaderPort`, `todoCategoryLimitReached`                        | 요금제 보유 개수(null은 무제한). 생성 잠금 아래에서 캐시 없이 읽고 넘으면 `TODO_CATEGORY_0857`                                       |
+| 순서          | `sortOrder`, `planMoveRelativeTo`·`planMoveToEdge`, `ReorderTodoCategoryUseCase` | 0부터 빈틈없는 정수. 옮기면 사이 카테고리를 한 칸씩 민다. 할 일 순서(간격 정수)와 다르다                                             |
+| 소유 확인     | `CategoryOwnershipPort`, `TodoCategoryReaderPort.validateOwnership`              | 할 일·반복을 쓰기 전에 본다. 없거나 남의 카테고리면 `TODO_CATEGORY_0851`                                                             |
+| 지우기        | `planCategoryDeletion`, `DeleteTodoCategoryUseCase`, `CategoryTodoHandling`      | 안의 할 일·진행 중 반복을 옮기거나(`move`) 함께 지운다(`delete`). 비었으면 그냥 지운다([삭제 흐름](../todo-categories.md#삭제-흐름)) |
+| 삭제 미리보기 | `GetTodoCategoryDeletionPreviewUseCase`                                          | 잠그지 않고 센 할 일·완료·진행 중 반복 수와 마지막 카테고리인지                                                                      |
 
 | 상태 | 행동                                      | 다음       | 다시·금지                                                                                                                      |
 | ---- | ----------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |

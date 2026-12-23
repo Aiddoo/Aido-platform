@@ -40,7 +40,7 @@ export interface RecordInviteRedemptionDependencies {
   readonly rewardClaimRepository: Pick<RewardClaimRepositoryPort, "claimAll">;
   readonly rewardGrantRepository: Pick<
     RewardGrantRepositoryPort,
-    "addPending" | "listByRedemptionId" | "markApplied"
+    "addPending" | "listByRedemptionId" | "findByIdForUpdate" | "save"
   >;
   readonly rewardApplier: Pick<RewardApplierPort, "apply">;
   readonly rewardScheduler: Pick<InviteRewardSchedulerPort, "schedule">;
@@ -113,10 +113,12 @@ export class RecordInviteRedemptionUseCase {
         }
         continue;
       }
-      if (!(await rewardGrantRepository.markApplied(grant.id, now))) {
+      const locked = await rewardGrantRepository.findByIdForUpdate(grant.id);
+      if (locked == null || !locked.markApplied(now)) {
         continue;
       }
-      await rewardApplier.apply(grant);
+      await rewardGrantRepository.save(locked);
+      await rewardApplier.apply(locked);
     }
     return pendingCount;
   }

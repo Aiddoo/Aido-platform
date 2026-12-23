@@ -87,8 +87,15 @@ export class InMemoryInviteRedemptionRepository extends InviteRedemptionReposito
       .toSorted(compareExpiringFirst)
       .slice(0, limit);
     for (const { redemption } of expiring) {
-      redemption.expire(at);
-      this.#redemptions.set(redemption.id.value, copyOf(redemption));
+      this.#redemptions.set(
+        redemption.id.value,
+        InviteRedemption.reconstitute({
+          ...redemption.toPrimitives(),
+          status: "REJECTED",
+          rejectionReason: "EXPIRED",
+          rejectedAt: at,
+        }),
+      );
     }
     return expiring.length;
   }

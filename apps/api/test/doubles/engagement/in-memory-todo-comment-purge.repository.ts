@@ -88,7 +88,7 @@ export class InMemoryTodoCommentPurgeRepository extends TodoCommentPurgeReposito
         }),
       );
     }
-    const activeLikes = this.#likes.list().filter((like) => like.isActive());
+    const activeLikes = this.#likes.list().filter((like) => like.toPrimitives().isActive);
     const tombstoned = this.#comments.list();
     for (const comment of tombstoned) {
       if (!affectedTodoIds.includes(comment.todoId.value)) {

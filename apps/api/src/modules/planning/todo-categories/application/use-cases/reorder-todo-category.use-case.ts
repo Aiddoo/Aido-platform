@@ -1,3 +1,5 @@
+import type { ReorderPosition } from "@aido/api/vocabulary";
+
 import type { TodoCachePort } from "#api/modules/planning/todos/planning-todos.public";
 import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
@@ -5,12 +7,12 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { type MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
-
 import {
-  planReorderRelativeTo,
-  planReorderToEdge,
-  type ReorderPosition,
-} from "../../domain/category-ordering.domain-service.js";
+  planMoveRelativeTo,
+  planMoveToEdge,
+  type SortOrderMovePlan,
+} from "#api/shared/domain/services/contiguous-sort-order";
+
 import { TodoCategoryId } from "../../domain/todo-category-id.vo.js";
 import type { TodoCategory } from "../../domain/todo-category.aggregate.js";
 import { type TodoCategoryCachePort } from "../ports/todo-category-cache.port.js";
@@ -75,7 +77,7 @@ export class ReorderTodoCategoryUseCase {
         return category;
       }
 
-      let plan: ReturnType<typeof planReorderRelativeTo>;
+      let plan: SortOrderMovePlan;
       if (targetCategoryId != null) {
         const target = await this.#dependencies.repository.findByIdAndUserId(
           TodoCategoryId.reconstitute(targetCategoryId),
@@ -84,17 +86,25 @@ export class ReorderTodoCategoryUseCase {
         if (target == null) {
           throw todoCategoryNotFound(TodoCategoryId.reconstitute(targetCategoryId));
         }
-        plan = planReorderRelativeTo(category.sortOrder, target.sortOrder, position);
+        plan = planMoveRelativeTo({
+          currentSortOrder: category.sortOrder,
+          targetSortOrder: target.sortOrder,
+          position,
+        });
       } else {
         const maxSortOrder = await this.#dependencies.repository.getMaxSortOrder(userId);
-        plan = planReorderToEdge(category.sortOrder, position, maxSortOrder);
+        plan = planMoveToEdge({
+          currentSortOrder: category.sortOrder,
+          position,
+          maxSortOrder,
+        });
       }
 
       await this.#dependencies.repository.shiftSortOrders(userId, plan.shift);
       this.#dependencies.afterCommit.register(() =>
         this.#dependencies.todoCache.invalidateFriendTodos(userId),
       );
-      if (category.moveTo(plan.newSortOrder, this.#dependencies.clock.now())) {
+      if (category.moveTo(plan.sortOrder, this.#dependencies.clock.now())) {
         await this.#dependencies.repository.save(category);
       }
       return category;

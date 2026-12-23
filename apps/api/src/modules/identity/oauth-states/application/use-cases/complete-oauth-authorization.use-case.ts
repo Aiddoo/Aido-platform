@@ -2,7 +2,6 @@ import type { OAUTH_PROVIDERS } from "@aido/api/vocabulary";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { unsupportedOAuthProvider } from "../../../linked-accounts/application/linked-accounts.errors.js";
 import type { OAuthIdentityProviderRegistryPort } from "../../../linked-accounts/application/ports/oauth-identity-provider.port.js";
@@ -32,7 +31,7 @@ interface CompleteOAuthAuthorizationDependencies {
   readonly registry: Pick<OAuthIdentityProviderRegistryPort, "find">;
   readonly oauthStateRepository: Pick<
     OAuthStateRepositoryPort,
-    "findByState" | "generateExchangeCode" | "saveExchangeData" | "saveLinkingData"
+    "findByState" | "generateExchangeCode" | "save"
   >;
   readonly loginWithOAuthToken: Pick<LoginWithOAuthTokenUseCase, "execute">;
   readonly clock: ClockPort;
@@ -58,7 +57,8 @@ export class CompleteOAuthAuthorizationUseCase {
       state,
       this.#dependencies.clock.now(),
     );
-    if (authorization == null) {
+    // 다른 공급자의 callback으로 끝내면 그 공급자의 id가 시작한 공급자의 계정으로 연결된다
+    if (authorization == null || authorization.provider !== provider) {
       this.#dependencies.logger.warn({ event: OAuthStateLogEvent.OAUTH_STATE_REJECTED });
       throw invalidCredentials();
     }
@@ -68,14 +68,13 @@ export class CompleteOAuthAuthorizationUseCase {
     if (exchanged == null) {
       throw invalidCredentials();
     }
-    if (authorization.mode === "link") {
+    if (authorization.isLink()) {
       const profile = await strategy.verifyToken(exchanged.token);
       const exchangeCode = this.#dependencies.oauthStateRepository.generateExchangeCode();
-      await this.#dependencies.oauthStateRepository.saveLinkingData(authorization.id, {
-        exchangeCode,
-        provider: authorization.provider,
-        providerAccountId: profile.id,
-      });
+      // 그 사이 교환이 끝난 state면 저장되지 않아 이 코드는 교환 때 USER_0602다
+      if (authorization.completeLink(exchangeCode, profile.id)) {
+        await this.#dependencies.oauthStateRepository.save(authorization);
+      }
       this.#dependencies.logger.debug({
         event: OAuthStateLogEvent.OAUTH_EXCHANGE_CREATED,
         oauthStateId: authorization.id.value,
@@ -90,16 +89,18 @@ export class CompleteOAuthAuthorizationUseCase {
       metadata,
     });
     const exchangeCode = this.#dependencies.oauthStateRepository.generateExchangeCode();
-    await this.#dependencies.oauthStateRepository.saveExchangeData(authorization.id, {
-      exchangeCode,
+    const isCompleted = authorization.completeLogin(exchangeCode, {
       accessToken: loginResult.tokens.accessToken,
       refreshToken: loginResult.tokens.refreshToken,
-      userId: UserId.reconstitute(loginResult.userId),
-      userName: loginResult.name ?? undefined,
-      profileImage: loginResult.profileImage ?? undefined,
-      accountRestored: loginResult.accountRestored,
+      userId: loginResult.userId,
+      userName: loginResult.name,
+      profileImage: loginResult.profileImage,
+      accountRestored: loginResult.accountRestored ?? null,
       isNewUser: loginResult.isNewUser,
     });
+    if (isCompleted) {
+      await this.#dependencies.oauthStateRepository.save(authorization);
+    }
     this.#dependencies.logger.debug({
       event: OAuthStateLogEvent.OAUTH_EXCHANGE_CREATED,
       oauthStateId: authorization.id.value,

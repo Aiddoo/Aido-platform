@@ -1,4 +1,5 @@
 import {
+  type OAuthLoginResult,
   OAuthState,
   type OAuthStatePrimitives,
 } from "#api/modules/identity/oauth-states/domain/oauth-state.aggregate";
@@ -35,18 +36,25 @@ export function createOAuthStateFixture(overrides: Partial<OAuthStatePrimitives>
     mode: "login",
     initiatingUserId: null,
     codeChallenge: null,
-    exchangeCode: null,
-    accessToken: null,
-    refreshToken: null,
-    userId: null,
-    userName: null,
-    profileImage: null,
-    accountRestored: null,
-    isNewUser: null,
     expiresAt: AUTH_FIXTURE_NOW.add({ minutes: 10 }),
-    exchangedAt: null,
+    progress: { kind: "pending" },
     ...overrides,
   });
+}
+
+export function createOAuthLoginResultFixture(
+  overrides: Partial<OAuthLoginResult> = {},
+): OAuthLoginResult {
+  return {
+    accessToken: "access-secret",
+    refreshToken: "refresh-secret",
+    userId: AUTH_FIXTURE_USER_ID,
+    userName: null,
+    profileImage: null,
+    accountRestored: false,
+    isNewUser: false,
+    ...overrides,
+  };
 }
 
 export function createLinkedAccountFixture(

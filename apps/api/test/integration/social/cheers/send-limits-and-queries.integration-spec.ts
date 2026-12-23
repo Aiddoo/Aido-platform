@@ -209,7 +209,7 @@ describe("Social 일일 한도·쿨다운·조회 쿼리 (실제 PostgreSQL)", (
       it(`${kind} 기존 2회와 동시 2회 요청은 ${mixedTimezone ? "서로 다른 날짜 시간대에서도" : "같은 시간대에서"} 하루 3회까지만 허용한다`, async () => {
         // Given
         await seed(kind);
-        const execute = (index: number, tz: string) => {
+        const execute = (index: number, tz: string): Promise<unknown> => {
           const receiverId = receiverIds[index];
           const todoId = todoIds[index];
           if (receiverId === undefined || todoId === undefined) {

@@ -121,10 +121,6 @@ export class Suggestion extends AggregateRoot<SuggestionId, SuggestionProps> {
     return true;
   }
 
-  isPendingAt(now: Temporal.Instant): boolean {
-    return this.props.status === "PENDING" && !this.#isExpiredAt(now);
-  }
-
   toPrimitives(): SuggestionPrimitives {
     const { userId, suggestedCategoryId, evidence, ...rest } = this.props;
     return {

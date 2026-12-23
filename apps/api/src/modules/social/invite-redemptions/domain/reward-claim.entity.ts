@@ -40,10 +40,6 @@ export class RewardClaim extends Entity<RewardClaimId, RewardClaimProps> {
     return this.id.value;
   }
 
-  get claimKind(): RewardClaimKind {
-    return this.props.claimKind;
-  }
-
   toPrimitives(): RewardClaimPrimitives {
     return {
       claimHash: this.id.value,

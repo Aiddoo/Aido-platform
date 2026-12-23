@@ -1,12 +1,18 @@
 import { ErrorCode } from "@aido/api/errors";
 
-import type { OAuthStatePrimitives } from "#api/modules/identity/oauth-states/domain/oauth-state.aggregate";
+import type {
+  OAuthLoginResult,
+  OAuthStatePrimitives,
+} from "#api/modules/identity/oauth-states/domain/oauth-state.aggregate";
 import { UserLogEvent } from "#api/modules/identity/users/application/users.log-events";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { InMemoryOAuthStateRepository } from "#test/doubles/identity/in-memory-oauth-state.repository";
 import { InMemoryUserRepository } from "#test/doubles/identity/in-memory-user.repository";
 import { AUTH_CREDENTIAL_NOW } from "#test/fixtures/identity/auth-credential-scenario.fixture";
-import { createOAuthStateFixture } from "#test/fixtures/identity/auth-credential.fixture";
+import {
+  createOAuthLoginResultFixture,
+  createOAuthStateFixture,
+} from "#test/fixtures/identity/auth-credential.fixture";
 import { createAuthOAuthFixture } from "#test/fixtures/identity/auth-oauth-scenario.fixture";
 import { createUserFixture } from "#test/fixtures/identity/session.fixture";
 
@@ -14,15 +20,17 @@ import { NotifyOAuthSignupUseCase } from "../../../users/application/use-cases/n
 import { ExchangeOAuthCodeUseCase } from "./exchange-oauth-code.use-case.js";
 
 describe("ExchangeOAuthCode — 일회용 로그인 결과 교환", () => {
-  function given(overrides: Partial<OAuthStatePrimitives> = {}) {
+  function given(
+    login: Partial<OAuthLoginResult> = {},
+    overrides: Partial<OAuthStatePrimitives> = {},
+  ) {
     const fixture = createAuthOAuthFixture();
     const state = createOAuthStateFixture({
-      exchangeCode: "exchange-secret",
-      accessToken: "access-secret",
-      refreshToken: "refresh-secret",
-      userId: fixture.user.id,
-      accountRestored: false,
-      isNewUser: false,
+      progress: {
+        kind: "loginReady",
+        exchangeCode: "exchange-secret",
+        login: createOAuthLoginResultFixture({ userId: fixture.user.id, ...login }),
+      },
       ...overrides,
     });
     const oauthStateRepository = new InMemoryOAuthStateRepository([state]);
@@ -52,9 +60,11 @@ describe("ExchangeOAuthCode — 일회용 로그인 결과 교환", () => {
     });
     expect(fixture.storedState()).toEqual({
       ...fixture.state.toPrimitives(),
-      exchangedAt: AUTH_CREDENTIAL_NOW,
-      accessToken: null,
-      refreshToken: null,
+      progress: {
+        kind: "exchanged",
+        exchangeCode: "exchange-secret",
+        exchangedAt: AUTH_CREDENTIAL_NOW,
+      },
     });
     await expect(fixture.useCase.execute({ code: "exchange-secret" })).rejects.toMatchObject({
       errorCode: ErrorCode.USER_0602,
@@ -75,24 +85,35 @@ describe("ExchangeOAuthCode — 일회용 로그인 결과 교환", () => {
     expect(results.filter((result) => result.status === "rejected")).toMatchObject([
       { reason: { errorCode: ErrorCode.USER_0602 } },
     ]);
-    expect(fixture.storedState()?.exchangedAt).toEqual(AUTH_CREDENTIAL_NOW);
+    expect(fixture.storedState()?.progress.kind).toBe("exchanged");
   });
 
   it.each([
     { description: "만료 경계", overrides: { expiresAt: AUTH_CREDENTIAL_NOW } },
-    { description: "이미 교환", overrides: { exchangedAt: AUTH_CREDENTIAL_NOW } },
-    { description: "accessToken 없음", overrides: { accessToken: null } },
-    { description: "refreshToken 비어 있음", overrides: { refreshToken: "" } },
-    { description: "userId 비어 있음", overrides: { userId: "" } },
-  ])("$description: 토큰 응답 없이 거부하고 미소비 상태를 유지한다", async ({ overrides }) => {
-    // Given
-    const fixture = given(overrides);
-    // When
-    const pending = fixture.useCase.execute({ code: "exchange-secret" });
-    // Then
-    await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0602 });
-    expect(fixture.storedState()).toEqual(fixture.state.toPrimitives());
-  });
+    { description: "콜백 전", overrides: { progress: { kind: "pending" } } },
+    {
+      description: "연결 코드",
+      overrides: {
+        mode: "link",
+        progress: {
+          kind: "linkReady",
+          exchangeCode: "exchange-secret",
+          providerAccountId: "provider-account",
+        },
+      },
+    },
+  ] satisfies { description: string; overrides: Partial<OAuthStatePrimitives> }[])(
+    "$description: 토큰 응답 없이 거부하고 미소비 상태를 유지한다",
+    async ({ overrides }) => {
+      // Given
+      const fixture = given({}, overrides);
+      // When
+      const pending = fixture.useCase.execute({ code: "exchange-secret" });
+      // Then
+      await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0602 });
+      expect(fixture.storedState()).toEqual(fixture.state.toPrimitives());
+    },
+  );
 
   it("이름·이미지·복구 정보를 포함하는 기존 결과를 그대로 반환한다", async () => {
     // Given
@@ -121,21 +142,12 @@ describe("ExchangeOAuthCode — 일회용 로그인 결과 교환", () => {
     expect(result.isNewUser).toBe(true);
   });
 
-  it("신규 가입 여부가 없는 배포 전 교환 코드는 기존 로그인으로 본다", async () => {
-    // Given
-    const fixture = given({ isNewUser: null });
-    // When
-    const result = await fixture.useCase.execute({ code: "exchange-secret" });
-    // Then
-    expect(result.isNewUser).toBe(false);
-  });
-
   describe("새 가입 알림", () => {
     const device = { devicePlatform: "IOS", appVersion: "1.14.2", timezone: "Asia/Seoul" } as const;
 
     it("웹 흐름의 새 가입이면 앱 요청의 기기 정보와 실제 가입 시각으로 알림을 한 번 보낸다", async () => {
       // Given
-      const fixture = given({ isNewUser: true, provider: "KAKAO" });
+      const fixture = given({ isNewUser: true }, { provider: "KAKAO" });
       const userRepository = new InMemoryUserRepository(
         [
           createUserFixture({

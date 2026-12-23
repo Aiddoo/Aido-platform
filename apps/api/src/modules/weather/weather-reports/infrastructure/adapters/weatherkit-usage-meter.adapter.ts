@@ -93,7 +93,7 @@ export class WeatherKitUsageMeterAdapter implements WeatherProviderBudgetPort {
     for (const threshold of crossedThresholds(total, 1, WEATHERKIT_MONTHLY_CALL_ALERTS)) {
       this.#logger.warn({ event: WeatherKitLogEvent.MONTHLY_CALLS_REACHED, period, threshold });
       this.#alert.raise({
-        ...WeatherReportAlerts.WEATHERKIT_MONTHLY_CALLS,
+        ...WeatherReportAlerts.REPORT_PROVIDER_MONTHLY_CALLS,
         tags: { period },
         details: { threshold, total },
       });
@@ -115,14 +115,14 @@ export class WeatherKitUsageMeterAdapter implements WeatherProviderBudgetPort {
       .with("normal", () => undefined)
       .with("saving", () =>
         this.#alert.raise({
-          ...WeatherReportAlerts.WEATHERKIT_BUDGET_SAVING,
+          ...WeatherReportAlerts.REPORT_PROVIDER_BUDGET_SAVING,
           tags: { period },
           details: { total, limit: WEATHERKIT_MONTHLY_CALL_LIMIT },
         }),
       )
       .with("exhausted", () =>
         this.#alert.raise({
-          ...WeatherReportAlerts.WEATHERKIT_BUDGET_EXHAUSTED,
+          ...WeatherReportAlerts.REPORT_PROVIDER_BUDGET_EXHAUSTED,
           tags: { period },
           details: { total, limit: WEATHERKIT_MONTHLY_CALL_LIMIT },
         }),

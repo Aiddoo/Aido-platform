@@ -70,10 +70,6 @@ export class TodoCommentLike extends AggregateRoot<TodoCommentLikeId, TodoCommen
     return this.props.userId;
   }
 
-  isActive(): boolean {
-    return this.props.isActive;
-  }
-
   hasBeenNotified(): boolean {
     return this.props.notifiedAt != null;
   }

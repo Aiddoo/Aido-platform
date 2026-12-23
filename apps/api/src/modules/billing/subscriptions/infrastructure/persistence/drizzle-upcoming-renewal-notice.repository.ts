@@ -42,7 +42,7 @@ export class DrizzleUpcomingRenewalNoticeRepository implements UpcomingRenewalNo
           gt(subscription.expiresAt, params.now),
           lte(subscription.expiresAt, params.endsBefore),
           sql`${subscription.renewalNoticeExpiresAt} IS DISTINCT FROM ${subscription.expiresAt}`,
-          // 예약한 상품 변경이 있으면 다음 결제는 그 상품이다(Subscription.renewingPlanType과 같은 규칙)
+          // 예약한 상품 변경이 있으면 다음 결제는 그 상품이다
           inArray(
             sql`split_part(coalesce(${subscription.nextProductId}, ${subscription.productId}), ':', 1)`,
             storeProductIdsOfPlan("ANNUAL"),

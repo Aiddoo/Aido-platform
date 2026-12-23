@@ -2,7 +2,7 @@
 
 친구·차단·신고·응원·콕 찌르기·초대 기능을 설계·리뷰할 때 읽는다. 쓰는 법은 [용어집](../glossary.md)이다.
 
-친구 사이의 관계와 가벼운 상호작용을 소유한다. 형제 slice는 서로의 public으로만 읽고, 두 slice 이상이 쓰는 값(하루 보내기 구간·쿨다운·사용량 포트)은 `social/shared`에 둔다. 차단 조회는 친구·응원·콕·초대·댓글이 모두 읽어 `social-user-blocks.public`(`SocialUserBlocksQueriesModule`)으로 따로 연다. 사람 프로필·활성 여부·검색은 identity `UserBriefReaderPort`·`UserSearchReaderPort`, 콕 대상 할 일은 planning `TodoBriefReaderPort`로만 읽고 그 테이블을 직접 읽지 않는다. 페이지로 고르는 SQL에는 identity가 연 조건(`undeletedUserCondition`·`userTagContainsCondition`)을 붙인다.
+친구 사이의 관계와 가벼운 상호작용을 소유한다. 형제 slice를 읽는 규칙은 [의존 규칙](../architecture/structure.md#의존-규칙과-강제)이고, 두 slice 이상이 쓰는 값(하루 보내기 구간·쿨다운·사용량 포트)은 `social/shared`에 둔다. 차단 조회는 친구·응원·콕·초대·댓글이 모두 읽어 `social-user-blocks.public`(`SocialUserBlocksQueriesModule`)으로 따로 연다. 사람 프로필·활성 여부·검색은 identity `UserBriefReaderPort`·`UserSearchReaderPort`, 콕 대상 할 일은 planning `TodoBriefReaderPort`로만 읽고 그 테이블을 직접 읽지 않는다. 페이지로 고르는 SQL에는 identity가 연 조건(`undeletedUserCondition`·`userTagContainsCondition`)을 붙인다.
 
 | 용어        | 코드                                                                      | 뜻                                                                                                                   |
 | ----------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -21,7 +21,7 @@
 | 친구 요청      | `SendFriendRequestUseCase`, `SendFriendRequestByTagUseCase`            | 상대에게 PENDING 관계를 만든다. 상대가 먼저 보낸 대기 요청이 있으면 두 방향을 바로 수락한다(`isAutoAccepted`)                                 |
 | 수락·거절      | `AcceptFriendRequestUseCase`, `RejectFriendRequestUseCase`             | 받은 PENDING 요청을 친구로 바꾸거나 지운다. 받은 대기 요청이 없으면 `FOLLOW_0903`                                                             |
 | 친구 끊기      | `RemoveFriendUseCase`                                                  | 친구면 두 방향을, 내가 보낸 요청뿐이면 그 요청을 지운다. 내 관계가 없으면 `FOLLOW_0907`                                                       |
-| 친구 목록 순서 | `sortOrder`, `moveTo`, `ReorderFriendUseCase`, `planFriendMoveToEdge`  | 수락한 관계는 follower 목록 맨 뒤(최대+1)에 들어간다. 옮기면 사이 친구를 한 칸씩 민다. 없는 친구면 `FOLLOW_0910`                              |
+| 친구 목록 순서 | `sortOrder`, `moveTo`, `ReorderFriendUseCase`, `planMoveToEdge`        | 수락한 관계는 follower 목록 맨 뒤(최대+1)에 들어간다. 옮기면 사이 친구를 한 칸씩 민다. 없는 친구면 `FOLLOW_0910`                              |
 | 친구 성립 시각 | `friendsSince`                                                         | 수락한 관계의 `updatedAt`. 순서를 밀린 친구도 바뀐다                                                                                          |
 | 친구 한도      | `hasReachedFriendLimit`, `FriendLimitReaderPort`, `friendLimitReached` | 요금제 친구 수 상한(null은 무제한). 대상 확인보다 먼저 검사하고 넘으면 `FOLLOW_0909`(details에 featureQuota)                                  |
 | 바로 친구 맺기 | `EstablishFriendshipUseCase`, `FriendshipEstablisherPort`              | 초대 수락처럼 요청 없이 친구를 맺는다. 결과는 FRIENDS·REQUESTED(상대 자리 꽉 참)·ALREADY_FRIENDS·UNAVAILABLE(내 자리 꽉 참)                   |
@@ -166,13 +166,13 @@
 | 보상 상한      | `INVITE_REWARD_CAPS`, `InviteRedemptionLockKeys.rewardLedger`                         | 초대한 사람 프리미엄은 최근 30일 30일·누적 90일까지. 보상 원장 잠금 아래에서 센다                                                                                            |
 | 혜택 반영      | `RewardApplierPort`, `benefitSourceKey`                                               | 지급 한 건을 보상 기간·친구 자리로 바꾼다. 출처 키 `reward-grant:<id>`로 한 번만 반영된다                                                                                    |
 
-| 상태                | 행동                               | 다음                       | 다시·금지                                                                     |
-| ------------------- | ---------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
-| 없음                | `InviteRedemption.create`          | JOINED, 마감 = 수락 + 14일 | 초대받은 사람의 수락이 이미 있으면 `INVITE_2104`                              |
-| JOINED              | `recordActivity(at)`               | JOINED + 활동일            | 같은 날짜·마감 뒤·JOINED 아님은 `false`                                       |
-| JOINED(2일)         | `qualify(now)`                     | QUALIFIED                  | 같은 상태면 `false`, 허용 표 밖 전이는 `SYS_0001`                             |
-| QUALIFIED           | `markRewarded(now)`                | REWARDED                   | 초대한 사람 지급이 모두 APPLIED일 때만. 같은 상태면 `false`                   |
-| JOINED              | `expire(now)`·`expireJoinedBefore` | REJECTED(EXPIRED)          | JOINED 아니면 `false`                                                         |
-| JOINED              | `markQualifyReminderSent(now)`     | JOINED + 알림 시각         | 이미 보냈거나 JOINED 아니면 `false`                                           |
-| 지급 PENDING·FAILED | `markApplied`                      | APPLIED                    | 이미 APPLIED면 `false`(같은 지급 동시 적용을 막는 조건부 갱신)                |
-| 지급 PENDING·FAILED | `markFailed`                       | FAILED, 첫 실행만 시도 +1  | 5번 실패하면 자동 재시도를 멈추고 경보 `social.invite-reward.retry.exhausted` |
+| 상태                | 행동                            | 다음                       | 다시·금지                                                                     |
+| ------------------- | ------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
+| 없음                | `InviteRedemption.create`       | JOINED, 마감 = 수락 + 14일 | 초대받은 사람의 수락이 이미 있으면 `INVITE_2104`                              |
+| JOINED              | `recordActivity(at)`            | JOINED + 활동일            | 같은 날짜·마감 뒤·JOINED 아님은 `false`                                       |
+| JOINED(2일)         | `qualify(now)`                  | QUALIFIED                  | 같은 상태면 `false`, 허용 표 밖 전이는 `SYS_0001`                             |
+| QUALIFIED           | `markRewarded(now)`             | REWARDED                   | 초대한 사람 지급이 모두 APPLIED일 때만. 같은 상태면 `false`                   |
+| JOINED              | `expireJoinedBefore`(묶음 정비) | REJECTED(EXPIRED)          | JOINED 아니면 `false`                                                         |
+| JOINED              | `markQualifyReminderSent(now)`  | JOINED + 알림 시각         | 이미 보냈거나 JOINED 아니면 `false`                                           |
+| 지급 PENDING·FAILED | `markApplied`                   | APPLIED                    | 이미 APPLIED면 `false`. 행을 잠그고 다시 읽어 동시 적용을 막는다              |
+| 지급 PENDING·FAILED | `recordFailure`                 | FAILED, 첫 실행만 시도 +1  | 5번 실패하면 자동 재시도를 멈추고 경보 `social.invite-reward.retry.exhausted` |

@@ -1,7 +1,6 @@
 import {
   type StorePeriodType,
   type SubscriptionEnvironment,
-  type SubscriptionPlanType,
   type SubscriptionStatus,
 } from "@aido/api/vocabulary";
 
@@ -9,7 +8,6 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
 
 import { STORE_PERIOD_TYPE } from "../../shared/domain/store-period-type.domain-service.js";
-import { planTypeOfProduct } from "../../shared/domain/subscription-plan.domain-service.js";
 import { ProviderEventId } from "./provider-event-id.vo.js";
 import { StoreSubscriptionId } from "./store-subscription-id.vo.js";
 import {
@@ -133,16 +131,6 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
 
   get periodType(): StorePeriodType | null {
     return this.props.periodType;
-  }
-
-  /** 지금 기간의 요금제. 모르는 상품이면 null이다. */
-  planType(): SubscriptionPlanType | null {
-    return planTypeOfProduct(this.props.productId);
-  }
-
-  /** 다음 갱신에 결제될 요금제. 예약한 상품 변경이 있으면 그 상품이다. */
-  renewingPlanType(): SubscriptionPlanType | null {
-    return planTypeOfProduct(this.props.nextProductId ?? this.props.productId);
   }
 
   isTrial(): boolean {

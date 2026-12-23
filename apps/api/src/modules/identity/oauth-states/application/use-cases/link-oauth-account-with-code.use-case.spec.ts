@@ -33,8 +33,11 @@ describe("LinkOAuthAccountWithCode — 사용자에게 귀속된 일회용 연�
     const fixture = createAuthOAuthFixture();
     const state = createOAuthStateFixture({
       mode: "link",
-      exchangeCode: "link-code",
-      userId: "provider-account",
+      progress: {
+        kind: "linkReady",
+        exchangeCode: "link-code",
+        providerAccountId: "provider-account",
+      },
       initiatingUserId: fixture.user.id,
       ...overrides,
     });
@@ -63,7 +66,7 @@ describe("LinkOAuthAccountWithCode — 사용자에게 귀속된 일회용 연�
 
     // Then
     await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0602 });
-    expect(fixture.storedState()?.exchangedAt).toBeNull();
+    expect(fixture.storedState()?.progress.kind).toBe("linkReady");
   });
 
   it.each([null, "", "credential-user"])(
@@ -73,7 +76,7 @@ describe("LinkOAuthAccountWithCode — 사용자에게 귀속된 일회용 연�
       const fixture = given({ initiatingUserId });
       fixture.cacheService.userIds.add(fixture.user.id);
       const unitOfWork = new CommitProbeUnitOfWork(() => ({
-        exchangedAt: fixture.storedState()?.exchangedAt,
+        progress: fixture.storedState()?.progress,
         auditCount: fixture.securityLogRepository.entries.length,
         cached: fixture.cacheService.userIds.has(fixture.user.id),
       }));
@@ -83,7 +86,15 @@ describe("LinkOAuthAccountWithCode — 사용자에게 귀속된 일회용 연�
       // Then
       expect(result.message).toBe("계정이 연결되었습니다.");
       expect(unitOfWork.observed).toEqual([
-        { exchangedAt: AUTH_CREDENTIAL_NOW, auditCount: 1, cached: true },
+        {
+          progress: {
+            kind: "exchanged",
+            exchangeCode: "link-code",
+            exchangedAt: AUTH_CREDENTIAL_NOW,
+          },
+          auditCount: 1,
+          cached: true,
+        },
       ]);
       expect(
         fixture.accountRepository.storedByProviderAccountId("GOOGLE", "provider-account"),
@@ -98,20 +109,21 @@ describe("LinkOAuthAccountWithCode — 사용자에게 귀속된 일회용 연�
   it.each([
     { description: "다른 사용자", overrides: { initiatingUserId: "other-user" } },
     { description: "로그인 용도", overrides: { mode: "login" } },
-    { description: "신원 ID 없음", overrides: { userId: null } },
-    { description: "신원 ID 비어 있음", overrides: { userId: "" } },
     { description: "만료 경계", overrides: { expiresAt: AUTH_CREDENTIAL_NOW } },
-  ])("$description: 코드 소비와 연결 전에 거부한다", async ({ overrides }) => {
-    // Given
-    const fixture = given(overrides);
-    // When
-    const pending = fixture.useCase.execute({ userId: fixture.user.id, code: "link-code" });
-    // Then
-    await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0602 });
-    expect(fixture.storedState()?.exchangedAt).toBeNull();
-    expect(fixture.accountRepository.all).toHaveLength(1);
-    expect(fixture.securityLogRepository.entries).toEqual([]);
-  });
+  ] satisfies { description: string; overrides: Partial<OAuthStatePrimitives> }[])(
+    "$description: 코드 소비와 연결 전에 거부한다",
+    async ({ overrides }) => {
+      // Given
+      const fixture = given(overrides);
+      // When
+      const pending = fixture.useCase.execute({ userId: fixture.user.id, code: "link-code" });
+      // Then
+      await expect(pending).rejects.toMatchObject({ errorCode: ErrorCode.USER_0602 });
+      expect(fixture.storedState()?.progress.kind).toBe("linkReady");
+      expect(fixture.accountRepository.all).toHaveLength(1);
+      expect(fixture.securityLogRepository.entries).toEqual([]);
+    },
+  );
 
   it("같은 연결 코드의 동시 소비는 신원·감사 기록을 한 번만 만든다", async () => {
     // Given

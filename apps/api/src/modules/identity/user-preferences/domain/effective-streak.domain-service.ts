@@ -1,44 +1,50 @@
 import { isAllCompleted } from "@aido/api/vocabulary";
 
+export interface StreakProgress {
+  readonly currentStreak: number;
+  readonly lastCompletedDate: Temporal.PlainDate | null;
+}
+
 export interface EffectiveStreakResult {
   streak: number;
   isAtRisk: boolean;
 }
 
-/**
- * 저녁 리마인더 sweep용 — 입력값만으로 effective streak 계산 (DB 접근 없음).
- *
- * StreakService의 onAllCompleted 갱신 로직과 동일한 판정을, 호출자가 이미 조회한
- * 데이터만으로 수행한다. 스케줄러 전략(저녁 리마인더·스트릭 위기)이 사용한다.
- */
-export function computeEffectiveStreak(params: {
-  currentStreak: number;
-  lastCompletedDate: Temporal.PlainDate | null;
-  todosCompleted: number;
-  todosTotal: number;
-  today: Temporal.PlainDate;
-}): EffectiveStreakResult {
-  const { currentStreak, lastCompletedDate, todosCompleted, todosTotal, today } = params;
-  const yesterday = today.subtract({ days: 1 });
+// 서쪽으로 이동해 요청 시간대의 오늘이 마지막 완료일보다 앞서면 이미 센 날로 본다. 완료일을 뒤로 돌리지 않는다
+export function isStreakCountedThrough(
+  lastCompletedDate: Temporal.PlainDate | null,
+  today: Temporal.PlainDate,
+): boolean {
+  return lastCompletedDate != null && Temporal.PlainDate.compare(lastCompletedDate, today) >= 0;
+}
 
-  // 전체 완료 시: streak 갱신 여부 판별
-  if (isAllCompleted(todosCompleted, todosTotal)) {
-    // 이미 반영됐거나, 서쪽으로 이동해 오늘이 마지막 완료일보다 앞선 경우(Streak.isCountedThrough와 같은 규칙)
-    if (lastCompletedDate != null && Temporal.PlainDate.compare(lastCompletedDate, today) >= 0) {
-      return { streak: currentStreak, isAtRisk: false };
-    }
-    // 아직 미반영: 어제 완료 → 연속, 아니면 새 시작
-    if (lastCompletedDate?.equals(yesterday) === true) {
-      return { streak: currentStreak + 1, isAtRisk: false };
-    }
-    return { streak: 1, isAtRisk: false };
+/** 오늘 할 일을 모두 끝냈을 때의 연속 완료 수. 어제에 이으면 하나 늘고 끊겼으면 1이다 */
+export function streakAfterAllCompleted(progress: StreakProgress, today: Temporal.PlainDate) {
+  if (isStreakCountedThrough(progress.lastCompletedDate, today)) {
+    return progress.currentStreak;
   }
+  return isCompletedYesterday(progress, today) ? progress.currentStreak + 1 : 1;
+}
 
-  // 미완료 시: 스트릭 위기 판별
-  const isAtRisk =
-    todosCompleted < todosTotal &&
-    currentStreak >= 2 &&
-    lastCompletedDate?.equals(yesterday) === true;
+/** 아직 저장하지 않은 오늘 완료까지 셈한 연속 완료와, 오늘 덜 끝내 끊길 위기인지 */
+export function computeEffectiveStreak(
+  params: StreakProgress & {
+    readonly todosCompleted: number;
+    readonly todosTotal: number;
+    readonly today: Temporal.PlainDate;
+  },
+): EffectiveStreakResult {
+  const { currentStreak, todosCompleted, todosTotal, today } = params;
+  if (isAllCompleted(todosCompleted, todosTotal)) {
+    return { streak: streakAfterAllCompleted(params, today), isAtRisk: false };
+  }
+  return {
+    streak: currentStreak,
+    isAtRisk:
+      todosCompleted < todosTotal && currentStreak >= 2 && isCompletedYesterday(params, today),
+  };
+}
 
-  return { streak: currentStreak, isAtRisk };
+function isCompletedYesterday(progress: StreakProgress, today: Temporal.PlainDate): boolean {
+  return progress.lastCompletedDate?.equals(today.subtract({ days: 1 })) ?? false;
 }

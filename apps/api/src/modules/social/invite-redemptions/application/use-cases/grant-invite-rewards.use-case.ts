@@ -47,7 +47,7 @@ export interface GrantInviteRewardsDependencies {
   readonly unitOfWork: UnitOfWorkPort;
   readonly rewardGrantRepository: Pick<
     RewardGrantRepositoryPort,
-    "listByRedemptionId" | "markApplied" | "markFailed"
+    "listByRedemptionId" | "findByIdForUpdate" | "save"
   >;
   readonly inviteRedemptionRepository: Pick<
     InviteRedemptionRepositoryPort,
@@ -62,7 +62,7 @@ export interface GrantInviteRewardsDependencies {
 }
 
 /**
- * 초대 수락 한 건의 보류 지급을 적용한다. 지급마다 APPLIED 조건부 갱신으로 먼저 펜싱해
+ * 초대 수락 한 건의 보류 지급을 적용한다. 지급마다 행을 잠그고 APPLIED로 먼저 바꿔
  * 같은 작업이 동시에 돌거나 다시 실행돼도 한 번만 적용한다.
  * 기능이 꺼져 있으면 아무것도 적용하지 않고 원장을 그대로 둔다. 다시 켜면 정비 작업이 PENDING을
  * 다시 골라 적용하므로 꺼진 동안 쌓인 지급도 잃지 않는다.
@@ -127,19 +127,17 @@ export class GrantInviteRewardsUseCase {
     const { unitOfWork, rewardGrantRepository, rewardApplier, logger } = this.#dependencies;
     try {
       return await unitOfWork.run(async (): Promise<GrantOutcome> => {
-        if (!(await rewardGrantRepository.markApplied(grant.id, now))) {
+        const locked = await rewardGrantRepository.findByIdForUpdate(grant.id);
+        if (locked == null || !locked.markApplied(now)) {
           return "already-applied";
         }
-        await rewardApplier.apply(grant);
+        await rewardGrantRepository.save(locked);
+        await rewardApplier.apply(locked);
         return "applied";
       });
     } catch (error) {
       const errorCode = error instanceof ErrorCodedException ? error.errorCode : "APPLY_FAILED";
-      const attempts = await rewardGrantRepository.markFailed(grant.id, {
-        errorCode,
-        failedAt: now,
-        countsAttempt,
-      });
+      const attempts = await this.#recordFailure(grant, { errorCode, countsAttempt, now });
       logger.warn({
         event: InviteRedemptionLogEvent.REWARD_APPLY_FAILED,
         grantId: grant.id.value,
@@ -152,6 +150,22 @@ export class GrantInviteRewardsUseCase {
       }
       return "failed";
     }
+  }
+
+  // 적용 트랜잭션은 되돌아갔으므로 새 트랜잭션에서 다시 읽어 남긴다. 그 사이 적용됐으면 null이다
+  async #recordFailure(
+    grant: RewardGrant,
+    failure: Parameters<RewardGrant["recordFailure"]>[0],
+  ): Promise<number | null> {
+    const { unitOfWork, rewardGrantRepository } = this.#dependencies;
+    return unitOfWork.run(async () => {
+      const locked = await rewardGrantRepository.findByIdForUpdate(grant.id);
+      if (locked == null || !locked.recordFailure(failure)) {
+        return null;
+      }
+      await rewardGrantRepository.save(locked);
+      return locked.attempts;
+    });
   }
 
   // 정비 작업도 더는 고르지 않으므로 사람이 다시 적용할 수 있게 한 번만 알린다
