@@ -126,6 +126,7 @@ function MemoConvertForm({
       testID="memo-convert-sheet"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
+      onOpenStart={() => form.setFocus('title')}
       footer={
         <Watch
           control={form.control}
@@ -181,7 +182,6 @@ function MemoConvertForm({
         }) => (
           <TodoTitleInput
             ref={ref}
-            autoFocus
             value={value}
             onChange={onChange}
             maxLength={TODO_LIMITS.TITLE_MAX_LENGTH}

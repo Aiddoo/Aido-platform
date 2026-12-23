@@ -124,6 +124,7 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
     <TodoComposerSheet
       isOpen={isOpen}
       onOpenChange={onOpenChange}
+      onOpenStart={() => form.setFocus('title')}
       footer={
         <HStack gap={8} align="center">
           <IconButton
@@ -176,6 +177,7 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
         name="title"
         render={({ field, formState: { isValid } }) => (
           <SubTodoTitleInput
+            ref={field.ref}
             value={field.value}
             onChange={field.onChange}
             onSubmitEditing={() => handleTitleSubmit(isValid)}

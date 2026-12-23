@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHARED_SHEET_STYLES, SHEET_CONTENT_PADDING } from './bottom-sheet.constants';
 import { SheetScreenPositionProvider } from './sheet-screen-position';
 import { useIpadShortcutBarInset } from './use-ipad-shortcut-bar-inset';
+import { useSheetOpenStart } from './use-sheet-open-start';
 import { useSheetPresentation } from './use-sheet-presentation';
 import { useSheetRailInset } from './use-sheet-rail-inset';
 import { useSheetSurface } from './use-sheet-surface';
@@ -15,6 +16,11 @@ import { useSheetSurface } from './use-sheet-surface';
 interface KeyboardBottomSheetProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  /**
+   * 시트가 올라오기 시작할 때. 열리면서 키보드를 올릴 입력은 `autoFocus` 대신 여기서 포커스한다.
+   * 키보드가 먼저 올라오면 footer가 홈 바만큼 떠서 내용을 덮을 수 있다(`useSheetOpenStart`)
+   */
+  onOpenStart?: () => void;
   /** 시트 닫기 애니메이션 시작 시 호출 (바깥 탭, 끌어내림 등) */
   onCloseStart?: () => void;
   children: ReactNode;
@@ -40,6 +46,7 @@ let openSheetCount = 0;
 export function KeyboardBottomSheet({
   isOpen,
   onOpenChange,
+  onOpenStart,
   onCloseStart,
   children,
   footer,
@@ -50,11 +57,12 @@ export function KeyboardBottomSheet({
   const { setEnabled } = useKeyboardContext();
   const scrollableRef = useRef<ScrollViewInstance>(null);
   const contentRef = useRef<ComponentRef<typeof View>>(null);
-  const { sheetRef, ...presentation } = useSheetPresentation({
+  const { sheetRef, isPresented, ...presentation } = useSheetPresentation({
     isOpen,
     onOpenChange,
     onCloseStart,
   });
+  const { footerNativeID, onWillPresent } = useSheetOpenStart(onOpenStart);
   const surface = useSheetSurface();
   const railInset = useSheetRailInset();
   const shortcutBarInset = useIpadShortcutBarInset();
@@ -79,6 +87,7 @@ export function KeyboardBottomSheet({
       {...surface}
       {...presentation}
       ref={sheetRef}
+      onWillPresent={onWillPresent}
       background={backgroundDecoration}
       scrollableRef={scrollableRef}
       scrollableOptions={{ keyboardScrollOffset: FOCUSED_INPUT_KEYBOARD_GAP }}
@@ -92,7 +101,7 @@ export function KeyboardBottomSheet({
         style={SHARED_SHEET_STYLES.container}
         onLayout={railInset.onContentLayout}
       >
-        <SheetScreenPositionProvider originRef={contentRef}>
+        <SheetScreenPositionProvider originRef={contentRef} isPresented={isPresented}>
           <ScrollView
             ref={scrollableRef}
             contentContainerStyle={[
@@ -109,10 +118,11 @@ export function KeyboardBottomSheet({
         {footer != null && (
           <HeroBottomSheet.Footer
             isSticky
+            nativeID={footerNativeID}
             onLayout={railInset.onFooterLayout}
             style={[SHARED_SHEET_STYLES.footer, { backgroundColor: surface.backgroundColor }]}
           >
-            <SheetScreenPositionProvider originRef={contentRef}>
+            <SheetScreenPositionProvider originRef={contentRef} isPresented={isPresented}>
               {footer}
             </SheetScreenPositionProvider>
             {shortcutBarInset > 0 && <View style={{ height: shortcutBarInset }} />}

@@ -25,12 +25,14 @@ export function useSheetPresentation({
   // 시트에서 시트로 replace하면 새 화면이 창에 붙기 전에 그려져 `present()`가 거절된다. 처음부터 열린 시트는
   // `initialDetentIndex`로 맡겨 네이티브가 화면이 붙은 뒤에 띄우게 한다
   const [isOpenOnMount, setIsOpenOnMount] = useState(isOpen);
+  const [isPresented, setIsPresented] = useState(false);
   const toastLayerClosing = use(ToastLayerClosingContext);
   const reportUnexpectedError = useReportUnexpectedError('bottom_sheet');
 
   const handleDidDismiss = () => {
     phaseRef.current = 'closed';
     setIsOpenOnMount(false);
+    setIsPresented(false);
     onOpenChange?.(false);
   };
 
@@ -66,9 +68,12 @@ export function useSheetPresentation({
 
   return {
     sheetRef,
+    /** 다 올라와 멈췄는지 */
+    isPresented,
     initialDetentIndex: isOpenOnMount ? 0 : undefined,
     onDidPresent: () => {
       phaseRef.current = 'open';
+      setIsPresented(true);
       if (!isOpen) {
         dismiss();
       }

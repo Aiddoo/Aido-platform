@@ -16,6 +16,7 @@ import {
   createDailyRepeat,
   createFullDateRule,
   createWeeklyRepeat,
+  findAmPmTime,
   findDateKeyOnWeekday,
   findMonthDayDateKey,
   findMonthlyDateKey,
@@ -26,6 +27,7 @@ import {
   isClockNotation,
   isTwentyFourHourText,
   type SpokenTime,
+  type TextBeforeUnfinishedWord,
   type TitleGrammar,
   type TitleMeridiem,
   type TitleWord,
@@ -132,14 +134,17 @@ const TIME_RANGE = {
 // "내일3시"처럼 시각을 붙여 쓰기도 한다. 그 밖의 낱말에 붙은 글("내일배움카드")은 이름이다
 function word(pattern: string): RegExp {
   return new RegExp(
-    `(^|[\\s,])(${pattern})(?=[\\s,.!?]|$|(?:${PERIOD}|정오)|\\d{1,2}(?:시|:\\d))`,
+    `(^|[\\s,])(${pattern})(?=[\\s,.!?]|$|(?:${PERIOD}|정오)|\\d{1,2}(?:시|:\\d|$))`,
     'u',
   );
 }
 
+// 때나 날짜 뒤에 쓴 시각은 할 일을 붙여 써도 읽는다("오후 3시치과"). "3시간"·"3시리즈"는 시각이 아니다
+const GLUED_TODO = `(?<=(?:${PERIOD}|오늘|내일|낼|모레|글피|일|욜)\\s?\\d{1,2}시)(?=[가-힣])(?!간|까|부|반|쯤|경|[에엔은는이나랑와과도만로]|하고|리즈|즌|대|장|점|스)`;
+
 function timeWord(pattern: string): RegExp {
   return new RegExp(
-    `(^|[\\s,]|(?<=오늘|내일|낼|모레|글피|일|욜|주말|\\)|□))(${pattern})(?=[\\s,.!?]|$)`,
+    `(^|[\\s,]|(?<=오늘|내일|낼|모레|글피|일|욜|주말|\\)|□))(${pattern})(?:(?=[\\s,.!?]|$)|${GLUED_TODO})`,
     'u',
   );
 }
@@ -361,7 +366,7 @@ function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | 
   }
   const found = findTitleWord(title, SPOKEN_TIME);
   if (found == null) {
-    return findDigitalTime(title, dayWord);
+    return findAmPmTime(title) ?? findDigitalTime(title, dayWord);
   }
   const [period, hourText = '', minuteText] = found.groups;
   const hour = toNumber(hourText);
@@ -385,7 +390,52 @@ const GRAMMAR: TitleGrammar = {
   isDateLeftUnread: (title) => UNREAD_DATE.test(title),
   neighborDates: NEIGHBOR_DATES,
   timeRange: TIME_RANGE,
+  dayPartHints: {
+    morning: /(^|\s)(아침|새벽|기상|조식|모닝)/u,
+    evening: /(^|\s)(저녁|밤|퇴근|회식|야식|석식|술)/u,
+  },
 };
+
+const SYLLABLE_START = 0xac_00;
+const SYLLABLE_END = 0xd7_a3;
+const FINALS_PER_VOWEL = 28;
+// "3시에"·"3시부터"를 쓰는 사이 조사의 첫소리가 앞 글자의 받침이 된다("3싱"·"3십"). ㅂ과 ㅇ의 받침 차례다
+const PARTICLE_FINALS = new Set([17, 21]);
+
+// 때나 날짜 뒤의 시각에는 할 일을 붙여 쓰기도 해 어떤 받침이든 다음 낱말의 첫소리다("오후 3싳")
+const TIME_WITH_GLUED_TODO = new RegExp(
+  `(?:${PERIOD}|오늘|내일|낼|모레|글피|일|욜)\\s?\\d{1,2}시$`,
+  'u',
+);
+// "내일은"의 "으", "화요일"의 "요", "3시부터"의 "부", "월수금"의 "그"처럼 아직 뜻이 없는 글자다. "3p"는 "3pm"을 쓰는 중이다
+const MEANINGLESS_ENDING = /(?:요?[이워모그]|[으요쯔겨]|(?<=[시분반])부)$|(?<=\d)\s?[ap]\.?$/iu;
+
+/** 받침을 뗀 글. 받침이 다음 글자의 첫소리일 수 있을 때만 준다 */
+function findTextBeforeFinal(title: string): string | null {
+  const code = title.codePointAt(title.length - 1) ?? 0;
+  if (code < SYLLABLE_START || SYLLABLE_END < code) {
+    return null;
+  }
+  const final = (code - SYLLABLE_START) % FINALS_PER_VOWEL;
+  if (final === 0) {
+    return null;
+  }
+  const text = title.slice(0, -1) + String.fromCodePoint(code - final);
+  // "매주 화목"을 쓰는 사이 "홤"이 된다
+  const isNextLetterStarted =
+    PARTICLE_FINALS.has(final) ||
+    [/[화수토]$/u, TIME_WITH_GLUED_TODO, MEANINGLESS_ENDING].some((ending) => ending.test(text));
+  return isNextLetterStarted ? text : null;
+}
+
+/** 조합하는 중인 마지막 글자. 다음 낱말의 첫소리이거나 아직 다 쓰지 않은 조사·요일이다 */
+export function findKoreanTextBeforeUnfinishedWord(title: string): TextBeforeUnfinishedWord | null {
+  if (/[ㄱ-ㅎ]$/u.test(title)) {
+    return { text: title.slice(0, -1), isPartOfLastWord: false };
+  }
+  const text = (findTextBeforeFinal(title) ?? title).replace(MEANINGLESS_ENDING, '');
+  return text === title ? null : { text, isPartOfLastWord: true };
+}
 
 /** 한국어 제목에서 날짜·시각·반복을 읽는다. 애매하면 읽지 않는다 */
 export function findKoreanWrittenSchedule(

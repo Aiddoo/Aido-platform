@@ -11,18 +11,27 @@ import {
 import { MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
 import { addDaysToDateKey, type DateKey, dateKeyFieldSchema } from '@src/shared/date/date-key';
 import { timeOfDayToHHmm, toTimeOfDay } from '@src/shared/date/time-of-day';
-import { sortBy, uniqBy } from 'es-toolkit';
+import { isNotNil, sortBy, uniqBy } from 'es-toolkit';
 import { z } from 'zod';
 
-import { findEnglishWrittenSchedule } from './title-schedule-en.model';
-import type { TitleWord } from './title-schedule-grammar.model';
-import { findJapaneseWrittenSchedule } from './title-schedule-ja.model';
-import { findKoreanWrittenSchedule } from './title-schedule-ko.model';
+import {
+  findEnglishTextBeforeUnfinishedWord,
+  findEnglishWrittenSchedule,
+} from './title-schedule-en.model';
+import type { TextBeforeUnfinishedWord, TitleWord } from './title-schedule-grammar.model';
+import {
+  findJapaneseTextBeforeUnfinishedWord,
+  findJapaneseWrittenSchedule,
+} from './title-schedule-ja.model';
+import {
+  findKoreanTextBeforeUnfinishedWord,
+  findKoreanWrittenSchedule,
+} from './title-schedule-ko.model';
 import type { TitleScheduleClock, WrittenSchedule } from './written-schedule.model';
 
 /** 제목에서 읽은 일정. 글에 쓰지 않은 칸은 null이고 직접 고른 값이 그대로 남는다 */
 export const titleScheduleSchema = z.object({
-  /** 읽은 글을 뺀 제목 */
+  /** 읽은 글을 뺀 제목. 날짜만 썼으면 쓴 글 그대로다 */
   title: z.string(),
   startDate: dateKeyFieldSchema.nullable(),
   scheduledTime: timeOfDaySchema.nullable(),
@@ -42,16 +51,79 @@ interface TitleScheduleReading {
   ignoredTexts: readonly string[];
 }
 
-// 앱 언어와 다른 말로도 제목을 쓴다. 쓴 글자로 언어를 고르고, 언어를 더하면 규칙 파일 하나와 이 표 한 줄이 는다
-const FINDERS_BY_SCRIPT = [
-  { script: /[ㄱ-ㅎㅏ-ㅣ가-힣]/u, find: findKoreanWrittenSchedule },
-  { script: /[ぁ-ヿ々一-鿿]/u, find: findJapaneseWrittenSchedule },
-];
+interface TitleLanguage {
+  find: (title: string, clock: TitleScheduleClock) => WrittenSchedule | null;
+  findTextBeforeUnfinishedWord: (title: string) => TextBeforeUnfinishedWord | null;
+}
 
-function findScheduleByScript(title: string, clock: TitleScheduleClock): WrittenSchedule | null {
-  const find =
-    FINDERS_BY_SCRIPT.find(({ script }) => script.test(title))?.find ?? findEnglishWrittenSchedule;
-  return find(title, clock);
+const ENGLISH: TitleLanguage = {
+  find: findEnglishWrittenSchedule,
+  findTextBeforeUnfinishedWord: findEnglishTextBeforeUnfinishedWord,
+};
+// 앱 언어와 다른 말로도 제목을 쓴다. 쓴 글자로 언어를 고르고, 언어를 더하면 규칙 파일 하나와 이 표 한 줄이 는다
+const LANGUAGES_BY_SCRIPT = [
+  {
+    script: /[ㄱ-ㅎㅏ-ㅣ가-힣]/u,
+    language: {
+      find: findKoreanWrittenSchedule,
+      findTextBeforeUnfinishedWord: findKoreanTextBeforeUnfinishedWord,
+    },
+  },
+  {
+    script: /[ぁ-ヿ々一-鿿]/u,
+    language: {
+      find: findJapaneseWrittenSchedule,
+      findTextBeforeUnfinishedWord: findJapaneseTextBeforeUnfinishedWord,
+    },
+  },
+] satisfies { script: RegExp; language: TitleLanguage }[];
+
+function getLanguage(title: string): TitleLanguage {
+  return LANGUAGES_BY_SCRIPT.find(({ script }) => script.test(title))?.language ?? ENGLISH;
+}
+
+function countWrittenFields(written: WrittenSchedule | null): number {
+  return [written?.repeat, written?.date, written?.time].filter(isNotNil).length;
+}
+
+function withLastWordExtended(written: WrittenSchedule, title: string, textEnd: number) {
+  const extend = <T extends { word: TitleWord }>(field: T | null): T | null =>
+    field?.word.end === textEnd ? { ...field, word: { ...field.word, end: title.length } } : field;
+  return {
+    repeat: extend(written.repeat),
+    date: extend(written.date),
+    time: extend(written.time),
+  };
+}
+
+interface ReadSchedule {
+  written: WrittenSchedule;
+  /** 읽은 글. 마지막 낱말을 쓰는 중이면 그 앞까지다 */
+  readText: string;
+}
+
+/**
+ * 글자를 치는 순간마다 부른다. 마지막 낱말을 쓰는 중이라 읽던 것이 사라지면 그 앞까지로 읽어,
+ * 칩과 형광펜이 꺼졌다 켜지지 않는다("내일 3시" → "내일 3싱" → "내일 3시에")
+ */
+function findScheduleWhileTyping(title: string, clock: TitleScheduleClock): ReadSchedule | null {
+  const { find, findTextBeforeUnfinishedWord } = getLanguage(title);
+  const written = find(title, clock);
+  const unfinished = findTextBeforeUnfinishedWord(title);
+  const before = unfinished == null ? null : find(unfinished.text, clock);
+  if (
+    unfinished != null &&
+    before != null &&
+    countWrittenFields(before) > countWrittenFields(written)
+  ) {
+    return {
+      written: unfinished.isPartOfLastWord
+        ? withLastWordExtended(before, title, unfinished.text.length)
+        : before,
+      readText: unfinished.text,
+    };
+  }
+  return written == null ? null : { written, readText: title };
 }
 
 const FULL_WIDTH_OFFSET = 0xfe_e0;
@@ -122,8 +194,15 @@ function toHHmm(minutes: number): string {
   });
 }
 
+// 뒤에 무슨 말을 쓰느냐에 따라 이름이 되는 날("Monday" 뒤의 "meeting")은 할 일을 쓸 때까지 기다린다
+function isReadBeforeAnyWord({ written, readText }: ReadSchedule, clock: TitleScheduleClock) {
+  const followed = getLanguage(readText).find(`${readText} ${IGNORED_TEXT_FILLER}`, clock);
+  return countWrittenFields(followed) === countWrittenFields(written);
+}
+
 /**
- * 제목에 쓴 날짜·시각·반복을 읽는다("내일 3시 회의", "매주 월요일 운동"). 애매한 글과 날짜만 쓴 제목은 읽지 않는다.
+ * 제목에 쓴 날짜·시각·반복을 읽는다("내일 3시 회의", "매주 월요일 운동"). 애매한 글은 읽지 않는다.
+ * 할 일을 아직 안 쓴 제목("내일 오후 3시")도 바로 읽고, 그때 제목은 쓴 글 그대로다.
  * 규칙은 언어별 파일에 있고 AI를 쓰지 않는다
  */
 export function findTitleSchedule(
@@ -131,21 +210,26 @@ export function findTitleSchedule(
   { todayKey, nowTime, startDate, ignoredTexts }: TitleScheduleReading,
 ): TitleSchedule | null {
   const now = toTimeOfDay(nowTime);
-  const written = findScheduleByScript(toHalfWidthDigits(hideIgnoredTexts(title, ignoredTexts)), {
+  const clock = {
     todayKey,
     nowMinutes: now.hour * MINUTES_PER_HOUR + now.minute,
     startDate,
-  });
-  if (written == null) {
+  };
+  const read = findScheduleWhileTyping(
+    toHalfWidthDigits(hideIgnoredTexts(title, ignoredTexts)),
+    clock,
+  );
+  if (read == null) {
     return null;
   }
+  const { written } = read;
   const words = getWrittenWords(written);
   const restTitle = removeWords(title, words);
-  if (words.length === 0 || restTitle === '') {
+  if (words.length === 0 || (restTitle === '' && !isReadBeforeAnyWord(read, clock))) {
     return null;
   }
   return {
-    title: restTitle,
+    title: restTitle === '' ? title.trim() : restTitle,
     startDate: findStartDate(written, todayKey),
     scheduledTime: written.time == null ? null : toHHmm(written.time.minutes),
     repeat: written.repeat?.repeat ?? null,

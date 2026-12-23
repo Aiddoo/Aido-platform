@@ -3,6 +3,7 @@ import { DAYS_PER_WEEK, HOURS_PER_DAY, MINUTES_PER_HOUR } from '@src/shared/cons
 import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
 
 import {
+  type DayPartHints,
   findTitleWord,
   type TitleGrammar,
   type TitleMeridiem,
@@ -18,6 +19,9 @@ const MINUTES_PER_HALF_DAY = MINUTES_PER_DAY / 2;
 const NOON_HOUR = 12;
 // 오전·오후를 안 쓴 다른 날의 시각. 5시까지는 오후로 읽는다("내일 3시 회의"는 15시)
 const LAST_AFTERNOON_HOUR_WITHOUT_MERIDIEM = 5;
+// "3시 저녁 준비"와 "10시 저녁 장보기"의 시각은 저녁이 아니다
+const EVENING_HOURS = { first: 5, last: 9 };
+const FIRST_MORNING_HOUR = 3;
 // "내일 6시"는 기상인지 저녁 약속인지 반반이라 읽지 않는다
 const UNCERTAIN_HOUR_WITHOUT_MERIDIEM = 6;
 
@@ -120,6 +124,20 @@ function withUpcomingWeekday(
   }
   const isPast = date.dateKey === clock.todayKey && time.minutes <= clock.nowMinutes;
   return isPast ? { ...date, dateKey: addDaysToDateKey(date.dateKey, DAYS_PER_WEEK) } : date;
+}
+
+// 읽은 글을 뺀 나머지에서 때를 찾는다. 두 때가 함께 있으면 하나를 고를 수 없다
+function findHintedMeridiem(
+  rest: string,
+  hour: number,
+  { morning, evening }: DayPartHints,
+): TitleMeridiem | null {
+  const isMorning = FIRST_MORNING_HOUR <= hour && hour < NOON_HOUR && morning.test(rest);
+  const isEvening = EVENING_HOURS.first <= hour && hour <= EVENING_HOURS.last && evening.test(rest);
+  if (isMorning === isEvening) {
+    return null;
+  }
+  return isMorning ? 'AM' : 'PM';
 }
 
 function findDefaultMeridiemMinutes(hour: number, minute: number): number | null {
@@ -237,7 +255,13 @@ export function findWrittenSchedule(
       ? null
       : findWrittenClockTime(spoken.hour, {
           minute: spoken.minute,
-          meridiem: spoken.meridiem,
+          meridiem:
+            spoken.meridiem ??
+            findHintedMeridiem(
+              title.slice(0, spoken.word.start) + title.slice(spoken.word.end),
+              spoken.hour,
+              grammar.dayPartHints,
+            ),
           writtenDateKey: date?.dateKey ?? null,
           isRepeating: repeat != null,
           clock,

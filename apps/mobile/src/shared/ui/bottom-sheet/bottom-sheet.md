@@ -48,7 +48,8 @@ import { KeyboardBottomSheet } from '@src/shared/ui';
 - 내용과 `footer`를 나누는 규칙은 [시트 규칙](../../../../docs/architecture/ui-catalog.md#시트)을 따른다. `footer`를 쓰는 키보드 시트는 할 일·하위 할 일 만들기·고치기, 메모를 할 일로 바꾸기, 카테고리 만들기·고치기, 콕 찌르기, 계획 할 일 고치기, 신고다. 할 일 창은 칩 줄과 저장 버튼이 한 줄(`TodoComposerBar`)이라 함께 `footer`에 둔다.
 - 내용이 안쪽 스크롤을 직접 두면(빠른 말하기 자막) `isDraggable={false}`로 시트를 끌어 움직이지 않게 하고, 높이는 `useKeyboardSheetBodyMaxHeight()`를 넘지 않게 고정한다. 시트 면 위·내용 뒤의 장식은 `backgroundDecoration`이다(시트 밖은 네이티브 시트가 잘라 그리지 않는다).
 - 닫기 전에 할 일이 있으면(빠른 말하기의 듣기 취소·계획 버리기 확인) `onDismissRequest`를 넘긴다. 그러면 시트가 스스로 닫히지 않고(`dismissible={false}`) 끌어내림·Android 뒤로 가기가 이 핸들러로 온다. 바깥 탭은 네이티브가 알리지 않아 아무 일도 없다. 넘기지 않으면 그대로 닫힌다.
-- 말풍선(`HintPopoverContent`)은 내용과 `footer` 어느 쪽 요소에 붙여도 시트가 화면 좌표로 바꿔 그 옆에 뜬다.
+- 말풍선(`HintPopoverContent`)은 내용과 `footer` 어느 쪽 요소에 붙여도 시트가 화면 좌표로 바꿔 그 옆에 뜬다. 스스로 뜨는 안내(`CoachmarkPopover`)는 시트가 다 올라온 뒤(`useIsSheetPresented`) 연다.
+- 열리면서 키보드를 올릴 입력은 `autoFocus` 대신 `onOpenStart`에서 포커스한다(`onOpenStart={() => form.setFocus('title')}`). 앱을 켜고 처음 뜬 시트는 `footer`가 한 번 다시 그려지기 전에 키보드가 올라오면 홈 바만큼 떠서 내용을 덮는다. `useSheetOpenStart`가 그 순서를 맞춘다. 시트가 열린 뒤 나타나는 입력은 `autoFocus`를 쓴다.
 - 열린 동안 화면용 `react-native-keyboard-controller`를 끈다. 전역이라 마지막으로 닫히는 시트만 다시 켠다.
 
 ### ModalBottomSheet
@@ -122,6 +123,7 @@ export default function TodoActionsSheetRoute() {
 | `isOpen`               | 모두                             | `true`면 `present()`, `false`면 열기를 기다린 뒤 `dismiss()`                                            |
 | `onOpenChange`         | 모두                             | `false`는 닫힘 애니메이션이 끝난 뒤에 온다. `ModalBottomSheet`는 닫기 시작(바깥 탭·끌기·뒤로 가기) 때다 |
 | `onCloseStart`         | 모두                             | `onOpenChange`보다 먼저(`onWillDismiss`). 아래 시트 입력에 다시 포커스할 때 쓴다                        |
+| `onOpenStart`          | `KeyboardBottomSheet`            | 시트가 올라오기 시작할 때(`onWillPresent` 뒤). 첫 입력에 포커스한다                                     |
 | `footer`               | 모두                             | 시트 아래(키보드 시트는 키보드 위)에 고정하는 주 동작                                                   |
 | `hasFixedHeader`       | `BottomSheet`·`ModalBottomSheet` | 내용이 `SheetHeaderLayout`으로 머리글을 고정한다(기본 `false`)                                          |
 | `onExit`               | `ModalBottomSheet`               | 닫기 애니메이션이 끝난 뒤. 부른 쪽이 언마운트한다                                                       |

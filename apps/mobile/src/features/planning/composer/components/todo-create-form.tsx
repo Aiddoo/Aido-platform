@@ -116,6 +116,7 @@ export function TodoCreateForm({
   });
   const [isTitleFocused, setIsTitleFocused] = useState(false);
   const [hasTouchedForm, setHasTouchedForm] = useState(false);
+  const [hasOpenStarted, setHasOpenStarted] = useState(false);
   const hasStartedRequestedVoiceRef = useRef(false);
 
   const createTodo = useMutation(useCreateTodoMutationOptions());
@@ -173,6 +174,12 @@ export function TodoCreateForm({
     isVoiceHintShown,
     isPrefilled: defaultValues.title !== '' || isVoiceStartRequested,
   });
+  // 처음 안내는 키보드 없이 띄운다. 키보드 뒤로 잘리거나 첫 탭을 빼앗지 않게 하려는 것이다
+  const shouldFocusTitleOnOpen = !(
+    isVoiceHintShown ||
+    isTitleScheduleHintShown ||
+    isVoiceStartRequested
+  );
   const voiceDismiss = useQuickVoiceDismiss({
     state: voice.state,
     onCancelCapture: voiceControls.cancel,
@@ -295,6 +302,12 @@ export function TodoCreateForm({
     <KeyboardBottomSheet
       isOpen={isOpen}
       onOpenChange={onOpenChange}
+      onOpenStart={() => {
+        setHasOpenStarted(true);
+        if (shouldFocusTitleOnOpen) {
+          form.setFocus('title');
+        }
+      }}
       onCloseStart={handleCloseStart}
       backgroundDecoration={
         voice.state.status === 'listening' && <SheetEdgeGlow level={voice.level} />
@@ -451,11 +464,11 @@ export function TodoCreateForm({
                       onLinesPaste={(pasted) => {
                         pastedTodos.offer(pasted).catch(reportUnexpectedError);
                       }}
-                      // 처음 안내는 키보드 없이 띄운다. 키보드 뒤로 잘리거나 첫 탭을 빼앗지 않게 하려는 것이다
+                      // 열릴 때는 시트가 포커스한다. 열린 뒤 듣기를 마치고 돌아온 칸만 스스로 포커스한다
                       autoFocus={
+                        hasOpenStarted &&
                         !voice.isRestarting &&
-                        (voice.state.status === 'failed' ||
-                          !(isVoiceHintShown || isTitleScheduleHintShown || isVoiceStartRequested))
+                        (voice.state.status === 'failed' || shouldFocusTitleOnOpen)
                       }
                       onFocus={() => setIsTitleFocused(true)}
                       onBlur={() => setIsTitleFocused(false)}
