@@ -6,6 +6,7 @@ import {
 import { CategoryPickForm } from '@src/features/planning/category/components/category-pick-form';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
+import { ANIMATION } from '@src/shared/constants/animation';
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatHHmmTime } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -30,7 +31,8 @@ import {
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { type ComponentProps, Suspense } from 'react';
+import { type ComponentProps, type PropsWithChildren, Suspense } from 'react';
+import Animated, { FadeIn, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
 import { isReminderTurnedOff } from '../domains/todo-reminder.model';
@@ -80,16 +82,45 @@ export function TodoScheduleChips<TValue extends TodoScheduleChipsValue>({
   const { value } = field;
 
   return (
-    <>
-      <TodoScheduleChips.Date {...field} isSeriesOccurrence={isSeriesOccurrence} />
-      {TodoSchedulePolicy.findScheduledTime(value) != null && <TodoScheduleChips.Time {...field} />}
-      {canChangeRepeat && value.repeat != null && <TodoScheduleChips.Repeat {...field} />}
-      {value.priority != null && value.priority !== 'NONE' && (
-        <TodoScheduleChips.Priority {...field} />
+    // 창을 열 때는 이미 정한 칩이 그 자리에 있고, 쓰거나 고르는 중에 생긴 칩만 스며든다
+    <LayoutAnimationConfig skipEntering>
+      <ChipSlot>
+        <TodoScheduleChips.Date {...field} isSeriesOccurrence={isSeriesOccurrence} />
+      </ChipSlot>
+      {TodoSchedulePolicy.findScheduledTime(value) != null && (
+        <ChipSlot>
+          <TodoScheduleChips.Time {...field} />
+        </ChipSlot>
       )}
-      <TodoScheduleChips.Category {...field} />
-      <TodoScheduleChips.Visibility {...field} />
-    </>
+      {canChangeRepeat && value.repeat != null && (
+        <ChipSlot>
+          <TodoScheduleChips.Repeat {...field} />
+        </ChipSlot>
+      )}
+      {value.priority != null && value.priority !== 'NONE' && (
+        <ChipSlot>
+          <TodoScheduleChips.Priority {...field} />
+        </ChipSlot>
+      )}
+      <ChipSlot>
+        <TodoScheduleChips.Category {...field} />
+      </ChipSlot>
+      <ChipSlot>
+        <TodoScheduleChips.Visibility {...field} />
+      </ChipSlot>
+    </LayoutAnimationConfig>
+  );
+}
+
+/** 앞에 칩이 생기거나 글자가 길어지면 뒤 칩이 튀지 않고 밀려난다 */
+function ChipSlot({ children }: PropsWithChildren) {
+  return (
+    <Animated.View
+      entering={FadeIn.duration(ANIMATION.durationMs.normal)}
+      layout={LinearTransition.duration(ANIMATION.durationMs.normal)}
+    >
+      {children}
+    </Animated.View>
   );
 }
 
