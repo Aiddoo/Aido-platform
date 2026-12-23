@@ -1,6 +1,6 @@
 # 1.19.0
 
-1.19.0의 범위와 결정을 확인할 때 읽는다. 상태: 작업 중. 기준은 main `731328379`이고, 1.18.0은 아직 스토어 공개 전이라 이 묶음은 그 위에 쌓는다.
+1.19.0의 범위와 결정을 확인할 때 읽는다. 상태: 2026-12-23 서버를 운영에 배포했고 스토어 제출 전이다. 기준은 main `731328379`(1.18.0)이다.
 
 ## 층
 
@@ -38,9 +38,9 @@
 
 - 서버의 Nginx 사이트 설정을 [정본](../../../scripts/ops/nginx/api.aido.kr.conf)으로 바꾼다. 검색 API가 나가기 전에 해야 검색어가 access log에 남지 않는다. 방법은 [서버 설정](../../../apps/api/docs/deployment.md#서버-설정과-관리)이다. error log는 형식을 바꿀 수 없어 요청이 거절되거나 upstream이 실패한 줄에는 query가 남는다.
 - `Todo_categoryId_idx`는 미리 `CONCURRENTLY`로 만들지 않아도 된다. 운영 읽기 전용 확인에서 색인을 만드는 동안의 쓰기 잠금이 문제 되지 않는 크기였다. migration 네 개가 한 트랜잭션이라 색인을 만드는 동안 `OAuthState`·`BroadcastCampaign` 잠금도 유지돼 웹 소셜 로그인도 그만큼 기다린다. `lock_timeout`에 걸리면 모두 롤백되고 옛 API가 계속 응답하므로 배포를 다시 실행한다.
-- 1.19.0 앱을 스토어에 공개하는 날 새 기능 소개를 바꾼다. 서버 배포 때는 바꾸지 않는다. 운영 env `FEATURE_DISCOVERY_CAMPAIGN_ID`를 `feature-discovery-1.19.0`으로, `FEATURE_DISCOVERY_MIN_APP_VERSION`을 `1.19.0`으로 바꾼다. 바꾸기 전에는 1.19.0 앱이 지난 캠페인을 모르는 id로 보고 자동으로 열지 않는다(목록에서는 열린다). 절차는 [새 기능 출시](../../../apps/mobile/docs/whats-new-release.md#출시-체크리스트)다.
+- 새 기능 소개는 스토어 공개에 앞서 2026-12-23에 미리 바꿨다. 운영 env `FEATURE_DISCOVERY_CAMPAIGN_ID`를 `feature-discovery-1.19.0`으로, `FEATURE_DISCOVERY_MIN_APP_VERSION`을 `1.19.0`으로, `FEATURE_DISCOVERY_LAUNCHED_AT`을 그날 0시(한국 시간)로 두었다. 1.18.0 앱은 이 캠페인을 몰라 1.18.0 소개를 자동으로 열지 않는다(목록에서는 열린다). 절차는 [새 기능 출시](../../../apps/mobile/docs/whats-new-release.md#출시-체크리스트)다.
 
 ## 출시 때 바꿀 값
 
-- `RELEASE_1_19_0.releasedOn`(`apps/mobile/src/features/app-config/whats-new/constants/releases.constants.ts`)은 임시 날짜 `2026-12-30`이다. 스토어 공개일로 바꾼다. 목록 줄의 "○월 ○일 업데이트"에 그대로 보인다.
+- `RELEASE_1_19_0.releasedOn`(`apps/mobile/src/features/app-config/whats-new/constants/releases.constants.ts`)은 `2026-12-23`이다. 스토어 공개일이 다르면 랜딩 패치 노트와 함께 바꾼다. 목록 줄의 "○월 ○일 업데이트"에 그대로 보인다.
 - 스토어 출시 노트(`apps/mobile/store-metadata/1.19.0/release.json`과 `listing/*/release_notes.txt`)는 이 묶음에 든 기능만 적었다. 빠진 층이 있으면 그 줄과 소개 마무리 문구(`v1_19_0.finish.description`)를 함께 고친다.

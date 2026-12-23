@@ -7,8 +7,7 @@ import { RELEASE_ID } from './whats-new.constants';
 export const RELEASE_1_19_0 = {
   id: RELEASE_ID.v1_19_0,
   version: '1.19.0',
-  // 출시일이 정해지기 전의 임시 날짜다. 스토어 공개일로 바꾼다(docs/releases/1.19.0)
-  releasedOn: dateKeySchema.parse('2026-12-30'),
+  releasedOn: dateKeySchema.parse('2026-12-23'),
   campaignId: 'feature-discovery-1.19.0',
   titleKey: 'v1_19_0.release.title',
   descriptionKey: 'v1_19_0.release.description',
