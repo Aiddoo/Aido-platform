@@ -71,7 +71,7 @@
     "viewAdded": "View",
     "draftKept": "Closed your unfinished to-do",
     "resumeDraft": "Keep writing",
-    "todoToggleFailed": "Couldn't update the to-do",
+    "todoToggleFailed": "Couldn't change the completion status",
     "todoCategoryChangeFailed": "Couldn't change the category",
     "reorderFailed": "Couldn't change the order",
     "scheduleUpdateFailed": "Couldn't change the date and time",
@@ -92,11 +92,11 @@
   },
   "picker": {
     "dateTitle": "Date",
-    "timeTitle": "Task time",
+    "timeTitle": "To-do time",
     "repeatTitle": "Repeat",
     "allDay": "All day",
     "selectTime": "Set time",
-    "reminderInfoAllDay": "All-day tasks have no reminders.",
+    "reminderInfoAllDay": "All-day to-dos have no reminders.",
     "repeatPeriod": "Repeat period",
     "selectPeriod": "Please choose a period",
     "periodNever": "From {{date}}, ongoing",
@@ -167,7 +167,6 @@
     "placeholder": "What do you want to get done?",
     "submit": "Select",
     "save": "Save",
-    "moreOptions": "Time, repeat, priority, subtasks",
     "subTodos": "Subtasks"
   },
   "paste": {
@@ -383,7 +382,7 @@
     "duplicate": "This time is already selected.",
     "summary": "Reminders, {{times}}",
     "range": "Choose a time from {{from}} to {{to}}.",
-    "relative": "Task at {{time}} · Up to {{count}} reminders",
+    "relative": "To-do at {{time}} · Up to {{count}} reminders",
     "edit": "Edit reminder at {{time}}, {{before}}",
     "remove": "Remove {{time}} reminder",
     "past": "Past",
@@ -391,6 +390,6 @@
     "hour": "1 hour before",
     "count_one": "{{count}} reminder",
     "count_other": "{{count}} reminders",
-    "noTime": "There’s no time left for a reminder before this task starts."
+    "noTime": "There’s no time left for a reminder before this to-do starts."
   }
 }

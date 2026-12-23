@@ -1,11 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTodoHighlightStore } from '@src/bootstrap/providers/di-context';
 import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
-import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
-import { TodoScheduleChips } from '@src/features/planning/todo/components/todo-schedule-chips';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/todo-series.error';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
@@ -15,7 +13,6 @@ import { useCreateRecurringTodoMutationOptions } from '@src/features/planning/to
 import { useCreateTodoMutationOptions } from '@src/features/planning/todo/queries/todo.mutations';
 import type { TodoComposerFormValues } from '@src/features/planning/todo/schemas/todo-form.schema';
 import { QuickVoiceButton } from '@src/features/voice/components/quick-voice-button';
-import { QuickVoiceQuota } from '@src/features/voice/components/quick-voice-quota';
 import {
   QuickVoiceFailed,
   QuickVoiceListening,
@@ -31,18 +28,10 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
-import {
-  HStack,
-  KeyboardBottomSheet,
-  QueryErrorBoundary,
-  SheetChipRow,
-  useAppToast,
-  VStack,
-} from '@src/shared/ui';
+import { Box, KeyboardBottomSheet, QueryErrorBoundary, useAppToast, VStack } from '@src/shared/ui';
 import { useMutation, usePrefetchQuery } from '@tanstack/react-query';
 import { isEqual } from 'es-toolkit';
 import { useRouter } from 'expo-router';
-import { Separator } from 'heroui-native';
 import { type RefObject, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 import { match, P } from 'ts-pattern';
@@ -64,8 +53,8 @@ import {
 } from '../schemas/todo-create-form.schema';
 import { formatTodoAddedMessage } from '../utils/todo-added-message.view-model';
 import { hasTodoCreateDraftText } from '../utils/todo-create-draft';
+import { QuickVoiceHint, TitleScheduleHint } from './composer-hint';
 import { SubTodoTitlesInput, type SubTodoTitlesInputHandle } from './sub-todo-titles-input';
-import { TitleScheduleHint } from './title-schedule-hint';
 import { TODO_COMPOSER_CHIP_FIELDS, TodoComposerChips } from './todo-composer-chips';
 import { TodoCreateTitleInput } from './todo-create-title-input';
 
@@ -108,7 +97,6 @@ export function TodoCreateForm({
   onMemoChanged,
 }: TodoCreateFormProps) {
   const { t } = useTranslation('todo');
-  const { t: tVoice } = useTranslation('voice');
   const reportUnexpectedError = useReportUnexpectedError('todo');
   const toast = useAppToast();
   const router = useRouter();
@@ -135,6 +123,8 @@ export function TodoCreateForm({
   const notifyTodosCreated = useNotifyTodosCreated();
   const findTitleSchedule = useFindTitleSchedule();
   const openRepeatPicker = useOpenTodoRepeatPicker();
+  // 제목에 시각을 쓰면 나타나는 시간 칩이 자리 잡기 없이 바로 보이게 표기 설정을 미리 받는다
+  usePrefetchQuery(useGetPreferenceQueryOptions());
   const focusTitle = useFocusTodoTitle(form.setFocus);
   const subTodoEntry = useSubTodoTitlesEntry(focusTitle);
 
@@ -295,6 +285,12 @@ export function TodoCreateForm({
     });
   };
 
+  // 말하고 고르는 동안에는 그 단계가 자기 버튼을 갖는다
+  const isComposing = voice.state.status === 'idle' || voice.state.status === 'failed';
+  const startVoice = () => {
+    voiceControls.start().catch(reportUnexpectedError);
+  };
+
   return (
     <KeyboardBottomSheet
       isOpen={isOpen}
@@ -305,6 +301,62 @@ export function TodoCreateForm({
       }
       isDraggable={voiceDismiss.isDraggable}
       onDismissRequest={voiceDismiss.onDismissRequest}
+      footer={
+        isComposing && (
+          <Box onTouchStart={() => setHasTouchedForm(true)}>
+            <Watch
+              control={form.control}
+              name={TODO_CREATE_CHIP_FIELDS}
+              render={() => (
+                <TodoComposerChips
+                  value={toWrittenTodoFormValues(form.getValues())}
+                  onChange={changeChosenFields}
+                  onPickerCloseStart={subTodoEntry.returnFocus}
+                  onSubTodosPress={subTodoEntry.open}
+                >
+                  <Watch
+                    control={form.control}
+                    name="title"
+                    render={(title) => {
+                      const isBlank = title.trim() === '';
+
+                      return (
+                        <>
+                          {/* 쓸 글이 없으면 말하기, 있으면 저장이다. 듣기에 실패했으면 옮겨 둔 글이 있어도 다시 말할 수 있다 */}
+                          {(isBlank || voice.state.status === 'failed') && (
+                            <QuickVoiceButton
+                              onPress={startVoice}
+                              testID="todo-quick-voice-button"
+                            />
+                          )}
+                          {!isBlank && (
+                            <FormState
+                              control={form.control}
+                              render={({ isValid, isSubmitting, isSubmitSuccessful }) => {
+                                const isSaving =
+                                  isSubmitting || isSubmitSuccessful || pastedTodos.isCreated;
+
+                                return (
+                                  <TodoComposerSubmitButton
+                                    isDisabled={!isValid || isSaving}
+                                    isSubmitting={isSaving}
+                                    onPress={() => handleSavePress()}
+                                    testID="todo-add-submit"
+                                  />
+                                );
+                              }}
+                            />
+                          )}
+                        </>
+                      );
+                    }}
+                  />
+                </TodoComposerChips>
+              )}
+            />
+          </Box>
+        )
+      }
     >
       {match(voice.state)
         .with({ status: P.union('preparing', 'listening', 'paused', 'finalizing') }, () => (
@@ -353,11 +405,23 @@ export function TodoCreateForm({
           </QueryErrorBoundary>
         ))
         .with({ status: P.union('idle', 'failed') }, () => (
-          <VStack gap={12} testID="todo-add-sheet" onTouchStart={() => setHasTouchedForm(true)}>
-            <TitleScheduleHint
-              isShown={isTitleScheduleHintShown && !isTitleFocused}
-              isDismissed={isTitleScheduleHintShown && hasTouchedForm}
-            />
+          <VStack
+            gap={8}
+            className="-mb-3 pt-4"
+            testID="todo-add-sheet"
+            onTouchStart={() => setHasTouchedForm(true)}
+          >
+            {/* 안내가 앉는 자리는 본문 간격에 들지 않게 묶어 띄운다 */}
+            <Box className="absolute inset-x-0 top-0">
+              <TitleScheduleHint
+                isEnabled={isTitleScheduleHintShown && !isTitleFocused}
+                isDismissed={isTitleScheduleHintShown && hasTouchedForm}
+              />
+              <QuickVoiceHint
+                isEnabled={canSuggestVoice && !isTitleFocused}
+                isDismissed={hasTouchedForm}
+              />
+            </Box>
 
             <QuickVoiceFailed
               state={voice.state}
@@ -368,35 +432,42 @@ export function TodoCreateForm({
               onFinish={voiceControls.finish}
             />
 
-            <Controller
+            <Watch
               control={form.control}
-              name="title"
-              render={({ field, formState: { isSubmitting, isSubmitSuccessful } }) => (
-                <TodoCreateTitleInput
-                  ref={field.ref}
-                  value={field.value}
-                  onChange={(title) => {
-                    field.onChange(title);
-                    readTitle(title);
-                  }}
-                  onLinesPaste={(pasted) => {
-                    pastedTodos.offer(pasted).catch(reportUnexpectedError);
-                  }}
-                  // 처음 안내는 키보드 없이 띄운다. 키보드 뒤로 잘리거나 첫 탭을 빼앗지 않게 하려는 것이다
-                  autoFocus={
-                    !voice.isRestarting &&
-                    (voice.state.status === 'failed' ||
-                      !(isVoiceHintShown || isTitleScheduleHintShown || isVoiceStartRequested))
-                  }
-                  onFocus={() => setIsTitleFocused(true)}
-                  onBlur={() => setIsTitleFocused(false)}
-                  onSubmitEditing={() =>
-                    handleTitleSubmit(
-                      field.value,
-                      // 저장하면 시트가 내려가는 동안에도 같은 제목이 남아 있다. 그동안 다시 보내지 않는다
-                      isSubmitting || isSubmitSuccessful || pastedTodos.isCreated,
-                    )
-                  }
+              name="titleSchedule"
+              render={(titleSchedule) => (
+                <Controller
+                  control={form.control}
+                  name="title"
+                  render={({ field, formState: { isSubmitting, isSubmitSuccessful } }) => (
+                    <TodoCreateTitleInput
+                      ref={field.ref}
+                      value={field.value}
+                      highlights={titleSchedule?.spans}
+                      onChange={(title) => {
+                        field.onChange(title);
+                        readTitle(title);
+                      }}
+                      onLinesPaste={(pasted) => {
+                        pastedTodos.offer(pasted).catch(reportUnexpectedError);
+                      }}
+                      // 처음 안내는 키보드 없이 띄운다. 키보드 뒤로 잘리거나 첫 탭을 빼앗지 않게 하려는 것이다
+                      autoFocus={
+                        !voice.isRestarting &&
+                        (voice.state.status === 'failed' ||
+                          !(isVoiceHintShown || isTitleScheduleHintShown || isVoiceStartRequested))
+                      }
+                      onFocus={() => setIsTitleFocused(true)}
+                      onBlur={() => setIsTitleFocused(false)}
+                      onSubmitEditing={() =>
+                        handleTitleSubmit(
+                          field.value,
+                          // 저장하면 시트가 내려가는 동안에도 같은 제목이 남아 있다. 그동안 다시 보내지 않는다
+                          isSubmitting || isSubmitSuccessful || pastedTodos.isCreated,
+                        )
+                      }
+                    />
+                  )}
                 />
               )}
             />
@@ -418,99 +489,10 @@ export function TodoCreateForm({
                 )
               }
             />
-
-            <Watch
-              control={form.control}
-              name={TODO_CREATE_CHIP_FIELDS}
-              render={() => (
-                <TodoCreateChips
-                  value={toWrittenTodoFormValues(form.getValues())}
-                  onChange={changeChosenFields}
-                  onPickerCloseStart={subTodoEntry.returnFocus}
-                  onSubTodosPress={subTodoEntry.open}
-                />
-              )}
-            />
-
-            <Separator thickness={1} className="bg-gray-2" />
-
-            <HStack gap={8} align="center" justify="end">
-              <QuickVoiceQuota />
-              <CoachmarkPopover
-                kind="voice-quick-start"
-                // 한 줄이라야 바로 위 날짜·공개·카테고리 칩을 가리지 않는다
-                description={tVoice('coach.quickStart')}
-                placement="left"
-                align="center"
-                isEnabled={canSuggestVoice && !isTitleFocused}
-                isPassThrough
-                isDismissed={hasTouchedForm}
-              >
-                <QuickVoiceButton
-                  onPress={() => {
-                    voiceControls.start().catch(reportUnexpectedError);
-                  }}
-                  testID="todo-quick-voice-button"
-                />
-              </CoachmarkPopover>
-              <FormState
-                control={form.control}
-                render={({ isValid, isSubmitting, isSubmitSuccessful }) => (
-                  <TodoComposerSubmitButton
-                    isDisabled={
-                      !isValid || isSubmitting || isSubmitSuccessful || pastedTodos.isCreated
-                    }
-                    isSubmitting={isSubmitting || isSubmitSuccessful || pastedTodos.isCreated}
-                    onPress={() => handleSavePress()}
-                    testID="todo-add-submit"
-                  />
-                )}
-              />
-            </HStack>
           </VStack>
         ))
         .exhaustive()}
     </KeyboardBottomSheet>
-  );
-}
-
-interface TodoCreateChipsProps {
-  value: TodoComposerFormValues;
-  onChange: (value: TodoComposerFormValues) => void;
-  onPickerCloseStart: () => void;
-  onSubTodosPress: () => void;
-}
-
-/** 고르지 않은 시간·우선순위·반복은 줄에서 빼고 "더 보기"에서 고르게 해 만들기 창의 칩 줄을 짧게 둔다 */
-function TodoCreateChips({
-  value,
-  onChange,
-  onPickerCloseStart,
-  onSubTodosPress,
-}: TodoCreateChipsProps) {
-  // 제목에 시각을 쓰면 나타나는 시간 칩이 자리 잡기 없이 바로 보이게 표기 설정을 미리 받는다
-  usePrefetchQuery(useGetPreferenceQueryOptions());
-
-  return (
-    <TodoComposerChips.TimePushPrompt value={value} onChange={onChange}>
-      {(handleChange) => {
-        const field = { value, onChange: handleChange, onPickerCloseStart };
-
-        return (
-          <SheetChipRow>
-            <TodoScheduleChips.Date {...field} />
-            {TodoSchedulePolicy.findScheduledTime(value) != null && (
-              <TodoScheduleChips.Time {...field} />
-            )}
-            {value.priority !== 'NONE' && <TodoScheduleChips.Priority {...field} />}
-            {value.repeat != null && <TodoScheduleChips.Repeat {...field} />}
-            <TodoScheduleChips.Visibility {...field} />
-            <TodoScheduleChips.Category {...field} />
-            <TodoScheduleChips.More {...field} onSubTodosPress={onSubTodosPress} />
-          </SheetChipRow>
-        );
-      }}
-    </TodoComposerChips.TimePushPrompt>
   );
 }
 

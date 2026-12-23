@@ -45,13 +45,13 @@ export function MemoContentInput({ ref, value, ...props }: MemoContentInputProps
     announceNotice();
   }, [notice.type]);
 
-  // iOS는 칸 높이가 정해지기 전에 첫 줄로 스크롤해, 긴 메모를 열면 첫 줄이 한 줄 위로 밀려 잘린다
+  // 긴 메모를 열면 iOS는 칸 높이가 정해지기 전에 스크롤해 첫 줄이 잘리고, Android는 커서가 글 끝에 있어 맨 아래가 보인다
   const scrollToStartOnFirstLayout = () => {
     if (hasLaidOutRef.current) {
       return;
     }
     hasLaidOutRef.current = true;
-    if (process.env.EXPO_OS === 'ios' && inputRef.current?.isFocused() === false) {
+    if (inputRef.current?.isFocused() === false) {
       inputRef.current.setSelection(0, 0);
     }
   };

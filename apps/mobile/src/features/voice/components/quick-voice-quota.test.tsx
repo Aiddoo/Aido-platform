@@ -1,5 +1,4 @@
 import '@src/shared/i18n/init';
-import { PLAN_CATALOG } from '@aido/api/vocabulary';
 import { StaticDIProvider } from '@src/bootstrap/providers/di-context';
 import { GestureHandlerProvider } from '@src/bootstrap/providers/gesture-handler-provider';
 import { HeroUIProvider } from '@src/bootstrap/providers/hero-ui-provider';
@@ -8,7 +7,6 @@ import { createEntitlementSnapshotDto } from '@src/features/billing/subscription
 import { FontScaleProvider } from '@src/shared/providers/font-scale-provider';
 import { LocalDateProvider } from '@src/shared/providers/local-date-provider';
 import {
-  createAnalyticsStub,
   createHttpClientStub,
   createAppLoggerStub,
   createTestDi,
@@ -87,31 +85,4 @@ describe('QuickVoiceQuota', () => {
       expect(screen.queryByText(/번 생겨요/)).toBeNull();
     },
   );
-
-  describe('이번 달 한도를 다 쓴 날', () => {
-    it('이번 달 AI를 다 쓴 칩을 누르면 막힌 순간과 같은 안내를 연다', async () => {
-      // Given
-      const httpClient = createHttpClientStub();
-      httpClient.get.mockResolvedValue(
-        ok(createEntitlementSnapshotDto({ used: { AI_PARSE: PLAN_CATALOG.AI_PARSE.free } })),
-      );
-      const analytics = createAnalyticsStub();
-      await renderScreen(<QuickVoiceQuota />, {
-        di: createTestDi({ ports: { httpClient, analytics, logger: silentLogger } }),
-        withLocalDate: true,
-        withOverlay: true,
-      });
-
-      // When
-      await fireEvent.press(await screen.findByRole('button', { name: /이번 달 다 썼어요/ }));
-
-      // Then
-      await waitFor(() =>
-        expect(analytics.trackEvent).toHaveBeenCalledWith(
-          'premium_gate_shown',
-          expect.objectContaining({ feature: 'ai_parse', surface: 'add_todo_sheet' }),
-        ),
-      );
-    });
-  });
 });

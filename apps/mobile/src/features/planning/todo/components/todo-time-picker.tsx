@@ -56,7 +56,6 @@ export interface TodoTimeValue {
 
 interface TodoTimePickerProps {
   isRecurring: boolean;
-  initialView?: 'time' | 'reminders';
   value: TodoTimeValue & { startDate: DateKey };
   onChange: (value: TodoTimeValue) => void;
   onCancel: () => void;
@@ -64,7 +63,6 @@ interface TodoTimePickerProps {
 }
 
 export function TodoTimePicker({
-  initialView = 'time',
   value,
   isRecurring,
   onChange,
@@ -78,7 +76,7 @@ export function TodoTimePicker({
   const [localIsAllDay, setLocalIsAllDay] = useState(isAllDay);
   const [localTime, setLocalTime] = useState<string>(scheduledTime ?? DEFAULT_TODO_TIME);
   const [reminderMinutes, setReminderMinutes] = useState(value.reminderMinutes);
-  const [editingReminders, setEditingReminders] = useState(initialView === 'reminders');
+  const [editingReminders, setEditingReminders] = useState(false);
   const spinnerTime = toSpinnerTime(localTime);
   const { timezone } = dateFormatContext;
   const { timeFormat } = preference;
@@ -112,12 +110,8 @@ export function TodoTimePicker({
         scheduledLabel={scheduledLabel}
         formatReminder={formatReminder}
         timeFormat={timeFormat}
-        onCancel={initialView === 'reminders' ? onCancel : () => setEditingReminders(false)}
+        onCancel={() => setEditingReminders(false)}
         onConfirm={(next) => {
-          if (initialView === 'reminders') {
-            onChange({ scheduledTime, isAllDay, reminderMinutes: next });
-            return;
-          }
           setReminderMinutes(next);
           setEditingReminders(false);
         }}

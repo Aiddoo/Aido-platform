@@ -62,6 +62,7 @@ import { usePlanApply } from '../hooks/use-plan-apply';
 import { planReviewFormSchema } from '../schemas/plan-review-form.schema';
 import { formatMediaTime } from '../utils/media-time.view-model';
 import { PlanReview } from './plan-review';
+import { QuickVoiceQuota } from './quick-voice-quota';
 import { RecognitionLanguageTabs } from './recognition-language-tabs';
 import { VoiceVisual } from './voice-visual';
 
@@ -105,6 +106,9 @@ export function QuickVoiceListening({
       onClose={onCancel}
       testID="quick-voice-listening"
     >
+      <Box className="self-center">
+        <QuickVoiceQuota />
+      </Box>
       <Box flex={1}>
         <LiveTranscript
           transcript={state.transcript}

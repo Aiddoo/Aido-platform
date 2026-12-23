@@ -150,7 +150,7 @@ output.labels = {
   // common.json(actions.undo)
   todo: {
     openSearch: '할 일 검색|Search to-dos',
-    searchField: '할 일 제목으로 검색|Search to-do titles',
+    searchField: '\\s*(할 일 제목으로 검색|Search to-do titles)',
     undo: '되돌리기|Undo',
   },
   // src/shared/i18n/locales/*/notification.json permission(기기 알림 권한 줄)
@@ -174,7 +174,8 @@ output.labels = {
   iosCalendar: {
     appId: 'com.apple.mobilecal',
     welcomeContinue: 'Continue|계속',
-    addButton: 'Add|추가',
+    addButtonId: 'add-plus-button',
+    saveButton: 'Done|Add|완료|추가',
     titleField: 'Title|제목',
   },
   // app/(app)/(tabs)/(me,memos,todos)/todo-import/index.tsx·[importId].tsx, src/shared/i18n/locales/*/todo-import.json.

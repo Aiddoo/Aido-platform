@@ -69,8 +69,8 @@
   },
   "v1_19_0": {
     "release": {
-      "title": "Type a date in the title, find any task with search",
-      "description": "Write “tomorrow at 3pm” in the title and the date and time fill in. Add subtasks as you write, search past tasks, and undo a delete."
+      "title": "Type a date in the title, find any to-do with search",
+      "description": "Write “tomorrow at 3pm” in the title and the date and time fill in. Add subtasks as you write, search past to-dos, and undo a delete."
     },
     "titleSchedule": {
       "title": "Dates fill in as you type",
@@ -78,16 +78,16 @@
     },
     "subTodos": {
       "title": "Add subtasks in one go",
-      "description": "When adding a task, tap More and choose Subtasks to write them together."
+      "description": "When adding a to-do, tap More and choose Subtasks to write them together."
     },
     "search": {
-      "title": "Find tasks with search",
-      "description": "Tap the magnifying glass at the top of To-dos to search by title. Past and completed tasks show up too."
+      "title": "Find to-dos with search",
+      "description": "Tap the magnifying glass at the top of To-dos to search by title. Past and completed to-dos show up too."
     },
     "finish": {
       "title": "Ready to try it?",
-      "description": "Deleted a task by mistake? Undo it. Paste several lines to add several tasks at once.",
-      "action": "Add a task",
+      "description": "Deleted a to-do by mistake? Undo it. Paste several lines to add several to-dos at once.",
+      "action": "Add a to-do",
       "card": "Try writing “tomorrow at 3pm” in the title.",
       "later": "Maybe later"
     },

@@ -15,7 +15,7 @@ const TAB_ICONS = {
 const TOOLBAR_ICONS = {
   add: 'ic_plus',
   ai: 'ic_ai',
-  back: 'ic_arrow_left',
+  back: 'ic_arrow_back',
   bell: 'ic_duo_bell',
   'bell-unread': 'ic_bell_unread',
   block: 'ic_block',

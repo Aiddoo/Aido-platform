@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { TodoComposerSheet } from '@src/features/planning/todo/components/todo-composer-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { useSuspenseSheetTodo } from '@src/features/planning/todo/hooks/use-suspense-sheet-todo';
@@ -6,36 +7,51 @@ import { useTodoSheetDateKey } from '@src/features/planning/todo/hooks/use-todo-
 import { useAddSubTodoMutationOptions } from '@src/features/planning/todo/queries/sub-todo.mutations';
 import { subTodoFormSchema } from '@src/features/planning/todo/schemas/sub-todo-form.schema';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
-import { Box, HStack, VStack } from '@src/shared/ui';
+import { Box, HStack, useSheetRoute } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
-import { Separator } from 'heroui-native';
-import { type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
-import { SubTodoBottomSheet, SubTodoDictation, SubTodoTitleInput } from './sub-todo-bottom-sheet';
+import { SubTodoDictation } from './sub-todo-dictation';
+import { SubTodoTitleInput } from './sub-todo-title-input';
+import { TodoFormSheetBoundary } from './todo-form-sheet-boundary';
 
-type AddSubTodoBottomSheetProps = Omit<ComponentProps<typeof SubTodoBottomSheet>, 'children'>;
-
-export function AddSubTodoBottomSheet(props: AddSubTodoBottomSheetProps) {
+export function AddSubTodoBottomSheet() {
   return (
-    <SubTodoBottomSheet {...props}>
-      {(close) => <AddSubTodoBottomSheet.Form onClose={close} />}
-    </SubTodoBottomSheet>
+    <TodoFormSheetBoundary>
+      <AddSubTodoBottomSheet.Form />
+    </TodoFormSheetBoundary>
   );
 }
 
-AddSubTodoBottomSheet.Form = function Form({ onClose }: { onClose: () => void }) {
-  const todo = useSuspenseSheetTodo({ onMissing: onClose });
+AddSubTodoBottomSheet.Form = function Form() {
+  const sheet = useSheetRoute('/feed');
+  const todo = useSuspenseSheetTodo({ onMissing: () => sheet.exit() });
 
   if (todo == null) {
     return null;
   }
 
-  return <AddSubTodoForm todo={todo} onClose={onClose} />;
+  return (
+    <AddSubTodoForm
+      todo={todo}
+      isOpen={sheet.isOpen}
+      onOpenChange={sheet.onOpenChange}
+      onClose={() => sheet.close()}
+    />
+  );
 };
 
-function AddSubTodoForm({ todo, onClose }: { todo: Todo; onClose: () => void }) {
+interface AddSubTodoFormProps extends Pick<
+  ComponentProps<typeof TodoComposerSheet>,
+  'isOpen' | 'onOpenChange'
+> {
+  todo: Todo;
+  onClose: () => void;
+}
+
+function AddSubTodoForm({ todo, isOpen, onOpenChange, onClose }: AddSubTodoFormProps) {
   const [date] = useTodoSheetDateKey();
   const form = useForm({
     resolver: zodResolver(subTodoFormSchema),
@@ -71,7 +87,40 @@ function AddSubTodoForm({ todo, onClose }: { todo: Todo; onClose: () => void }) 
   };
 
   return (
-    <VStack gap={12}>
+    <TodoComposerSheet
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      footer={
+        <HStack gap={8} align="center">
+          <Box className="flex-1" />
+
+          <Watch
+            control={form.control}
+            name="title"
+            render={(title) => (
+              <SubTodoDictation
+                value={title}
+                // 적은 글자처럼 고친 칸으로 두고 바로 검사해 전송·완료 키가 따른다
+                onChange={(text) =>
+                  form.setValue('title', text, { shouldDirty: true, shouldValidate: true })
+                }
+              />
+            )}
+          />
+          <FormState
+            control={form.control}
+            render={({ isValid }) => (
+              <TodoComposerSubmitButton
+                testID="sub-todo-submit"
+                isDisabled={!isValid || addSubTodo.isPending}
+                isSubmitting={addSubTodo.isPending}
+                onPress={() => handleSavePress()}
+              />
+            )}
+          />
+        </HStack>
+      }
+    >
       <Controller
         control={form.control}
         name="title"
@@ -83,37 +132,6 @@ function AddSubTodoForm({ todo, onClose }: { todo: Todo; onClose: () => void }) 
           />
         )}
       />
-
-      <Separator thickness={1} className="bg-gray-2" />
-
-      <HStack gap={8} align="center">
-        <Box className="flex-1" />
-
-        <Watch
-          control={form.control}
-          name="title"
-          render={(title) => (
-            <SubTodoDictation
-              value={title}
-              // 적은 글자처럼 고친 칸으로 두고 바로 검사해 전송·완료 키가 따른다
-              onChange={(text) =>
-                form.setValue('title', text, { shouldDirty: true, shouldValidate: true })
-              }
-            />
-          )}
-        />
-        <FormState
-          control={form.control}
-          render={({ isValid }) => (
-            <TodoComposerSubmitButton
-              testID="sub-todo-submit"
-              isDisabled={!isValid || addSubTodo.isPending}
-              isSubmitting={addSubTodo.isPending}
-              onPress={() => handleSavePress()}
-            />
-          )}
-        />
-      </HStack>
-    </VStack>
+    </TodoComposerSheet>
   );
 }

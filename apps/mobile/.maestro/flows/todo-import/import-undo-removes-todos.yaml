@@ -32,13 +32,12 @@ onFlowStart:
               visible: ${output.labels.iosCalendar.welcomeContinue}
             commands:
               - tapOn: ${output.labels.iosCalendar.welcomeContinue}
-        # 확인 필요: 오른쪽 위 + 버튼의 접근성 라벨이 Add|추가인지 inspect_screen으로 본다
-        - tapOn: ${output.labels.iosCalendar.addButton}
+        - tapOn:
+            id: ${output.labels.iosCalendar.addButtonId}
         - tapOn: ${output.labels.iosCalendar.titleField}
         - inputText: ${output.eventTitle}
-        # 확인 필요: 새 일정 시트의 저장 버튼도 Add|추가라 뒤 화면의 + 버튼과 겹치면 index로 고른다.
         # 시작 시각은 기본값(다음 정각)이라 가져오기 기본 기간(오늘부터 30일) 안이다
-        - tapOn: ${output.labels.iosCalendar.addButton}
+        - tapOn: ${output.labels.iosCalendar.saveButton}
         - extendedWaitUntil:
             notVisible: ${output.labels.iosCalendar.titleField}
             timeout: 10000

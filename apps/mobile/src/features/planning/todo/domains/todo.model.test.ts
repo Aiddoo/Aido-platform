@@ -5,11 +5,29 @@ import { createDateKey } from '@src/testing/date-key';
 import { createParentTodo, createSubTodo } from '../__tests__/sub-todo.fixtures';
 import { SubTodoPolicy } from './sub-todo.model';
 import type { TodoRepeat } from './todo-repeat.model';
-import { createTodoTitle, TodoPolicy } from './todo.model';
+import { createSingleLineTitle, createTodoTitle, TodoPolicy } from './todo.model';
 
 function createParentOf(subTodos: ReturnType<typeof createSubTodo>[]) {
   return createParentTodo({ subTodos });
 }
+
+describe('createSingleLineTitle', () => {
+  it('줄바꿈이 없으면 쓰는 중인 앞뒤 빈칸까지 그대로 둔다', () => {
+    // When
+    const title = createSingleLineTitle(' 우유 사기 ');
+
+    // Then
+    expect(title).toBe(' 우유 사기 ');
+  });
+
+  it('여러 줄은 글자를 버리지 않고 빈칸 하나로 잇는다', () => {
+    // When
+    const title = createSingleLineTitle('- 우유\r\n\n  - 계란\n');
+
+    // Then
+    expect(title).toBe('- 우유 - 계란');
+  });
+});
 
 describe('createTodoTitle', () => {
   it('한도 안의 글은 그대로 제목이 된다', () => {
@@ -18,6 +36,14 @@ describe('createTodoTitle', () => {
 
     // Then
     expect(title).toBe('장보기');
+  });
+
+  it('여러 줄 글은 빈칸으로 이어 한 줄 제목이 된다', () => {
+    // When
+    const title = createTodoTitle('장보기\n- 우유\n- 계란');
+
+    // Then
+    expect(title).toBe('장보기 - 우유 - 계란');
   });
 
   it('한도에 걸친 이모지는 반으로 자르지 않고 뺀다', () => {

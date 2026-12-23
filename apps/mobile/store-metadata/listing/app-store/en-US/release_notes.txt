@@ -1,6 +1,6 @@
 New
 - Write “tomorrow at 3pm” or “every Monday” in the title and the date, time and repeat fill in for you.
-- Add subtasks while you create a task.
-- Find past and completed tasks by title with the new search button in To-dos.
-- Paste several lines to add several tasks at once.
-- Deleted a task by mistake? Undo it right away.
+- Add subtasks while you create a to-do.
+- Find past and completed to-dos by title with the new search button in To-dos.
+- Paste several lines to add several to-dos at once.
+- Deleted a to-do by mistake? Undo it right away.

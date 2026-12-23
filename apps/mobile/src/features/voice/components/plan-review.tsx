@@ -3,12 +3,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { CategoryHeaderPill } from '@src/features/planning/category/components/category-header-pill';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
+import { TodoComposerBar } from '@src/features/planning/todo/components/todo-composer-bar';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import {
   TodoScheduleChips,
   type TodoScheduleChipsValue,
 } from '@src/features/planning/todo/components/todo-schedule-chips';
 import { TodoScheduleSummary } from '@src/features/planning/todo/components/todo-schedule-summary';
+import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import {
   getVisibility,
@@ -24,7 +26,6 @@ import {
   HintPopoverContent,
   HStack,
   InfoIcon,
-  Input,
   KeyboardBottomSheet,
   QueryErrorBoundary,
   QueryErrorFallback,
@@ -508,14 +509,11 @@ function PlanTodoEditBottomSheet({
         control={form.control}
         name="todo.title"
         render={({ field: { value, onChange } }) => (
-          <Input
+          <TodoTitleInput
             accessibilityLabel={t('edit.titleLabel')}
             value={value}
             onChange={onChange}
             maxLength={ACTION_PLAN_LIMITS.ACTION_TITLE_MAX_LENGTH}
-            size="medium"
-            renderErrorMessage={false}
-            returnKeyType="done"
             onSubmitEditing={() => submitTodo()}
           />
         )}
@@ -530,6 +528,9 @@ interface PlanTodoScheduleChipsProps {
   onChange: (next: TodoScheduleChipsValue, previous: TodoScheduleChipsValue) => void;
   fallbackCategoryId: number;
 }
+
+// 계획에는 우선순위와 하위 할 일이 없다
+const PLAN_TODO_MORE_OPTIONS = ['time', 'repeat'] as const;
 
 /** 할 일 작성과 같은 일정 칩. 계획 카드는 종일을 시각 null로, 정하지 않은 공개 범위·카테고리를 null로 둔다 */
 function PlanTodoScheduleChips({
@@ -547,7 +548,14 @@ function PlanTodoScheduleChips({
     categoryId: getPlannedCategoryId(value.categoryId, fallbackCategoryId),
   };
 
-  return <TodoScheduleChips value={chips} onChange={(next) => onChange(next, chips)} />;
+  const field = { value: chips, onChange: (next: TodoScheduleChipsValue) => onChange(next, chips) };
+
+  return (
+    <TodoComposerBar
+      chips={<TodoScheduleChips {...field} />}
+      more={<TodoScheduleChips.More {...field} options={PLAN_TODO_MORE_OPTIONS} />}
+    />
+  );
 }
 
 // 칩이 바꾼 칸만 옮긴다. 정하지 않은 공개 범위·카테고리(null)는 직접 고르기 전까지 그대로 둔다

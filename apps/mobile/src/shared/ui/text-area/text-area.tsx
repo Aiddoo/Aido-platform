@@ -6,16 +6,26 @@ import { TextInput } from 'react-native';
 import { Box } from '../box/box';
 import { HStack } from '../h-stack/h-stack';
 import { type FocusedFieldNode, useReportFocusedField } from '../input/focused-field';
+import { TextHighlighter } from '../text-highlighter/text-highlighter';
 import { Text } from '../text/text';
 import { TEXT_SIZE_CLASSES } from '../text/text.variants';
 import { VStack } from '../v-stack/v-stack';
-import type { TextAreaProps } from './text-area.types';
+import type { TextAreaProps, TextAreaVariant } from './text-area.types';
 import {
   TEXT_AREA_TEXT_SIZES,
   textAreaContainerVariants,
   textAreaLabelVariants,
   textAreaTextVariants,
 } from './text-area.variants';
+
+// 내용만큼 늘어나는 칸이 스스로 스크롤하면 줄이 늘 때 앞줄이 밀려 가려진다
+function getScrollEnabled(variant: TextAreaVariant, shouldGrowWithContent: boolean) {
+  if (variant === 'title' || variant === 'row') {
+    return false;
+  }
+
+  return shouldGrowWithContent ? true : undefined;
+}
 
 export function TextArea({
   ref,
@@ -28,6 +38,7 @@ export function TextArea({
   shouldPreserveErrorSpace = true,
   textSize,
   shouldGrowWithContent = false,
+  highlights = [],
   placeholder,
   className,
   value,
@@ -50,6 +61,10 @@ export function TextArea({
   const hasMeasuredVerticalChromeRef = useRef(false);
   const { resolveSize } = useFontScale();
   const resolvedTextSize = textSize == null ? undefined : resolveSize(textSize);
+  const textClassName = cn(
+    textAreaTextVariants({ variant, fontSize: resolveSize(TEXT_AREA_TEXT_SIZES[variant]) }),
+    resolvedTextSize == null ? undefined : TEXT_SIZE_CLASSES[resolvedTextSize],
+  );
   const growingContainerStyle =
     shouldGrowWithContent && contentHeight != null && verticalChromeHeight != null
       ? {
@@ -101,25 +116,30 @@ export function TextArea({
             recordLayoutMeasurement({ containerHeight: event.nativeEvent.layout.height });
           }}
         >
+          {highlights.length > 0 && (
+            <TextHighlighter
+              // 글자 크기가 바뀌면 재어 둔 폭을 버린다
+              key={textClassName}
+              text={value}
+              ranges={highlights}
+              className={textClassName}
+            />
+          )}
           <TextInput
             ref={ref}
             value={value}
             onChangeText={onChange}
             allowFontScaling={false}
-            selectionColorClassName="accent-main"
+            // Android는 이 색을 그대로 칠해 고른 글자가 안 읽힌다(iOS는 스스로 옅게 한다)
+            selectionColorClassName="accent-main android:accent-main/30"
+            selectionHandleColorClassName="accent-main"
             cursorColorClassName="accent-main"
             placeholder={placeholder}
             editable={!isDisabled}
             multiline
-            scrollEnabled={shouldGrowWithContent ? true : undefined}
+            scrollEnabled={getScrollEnabled(variant, shouldGrowWithContent)}
             textAlignVertical="top"
-            className={cn(
-              textAreaTextVariants({
-                variant,
-                fontSize: resolveSize(TEXT_AREA_TEXT_SIZES[variant]),
-              }),
-              resolvedTextSize == null ? undefined : TEXT_SIZE_CLASSES[resolvedTextSize],
-            )}
+            className={textClassName}
             onFocus={(event) => {
               setIsFocused(true);
               reportFocusedField(true);

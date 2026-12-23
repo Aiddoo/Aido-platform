@@ -11,19 +11,12 @@ import {
 import { todoCreateParamsSchema } from '@src/features/planning/todo/schemas/todo-params.schema';
 import { useDraftStorage } from '@src/shared/draft/use-draft-storage';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useLocaleContext } from '@src/shared/hooks/use-locale-context';
 import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
-import {
-  BottomSheet,
-  QueryErrorFallback,
-  QueryErrorBoundary,
-  type QueryErrorFallbackProps,
-  useSheetRoute,
-} from '@src/shared/ui';
+import { useSheetRoute } from '@src/shared/ui';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
-import { Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { toResumedTodoCreateFormValues, toTodoCreateFormValues } from '../apis/todo-create.mapper';
 import { findWrittenScheduleTexts } from '../domains/title-schedule.model';
@@ -33,6 +26,7 @@ import { useFindTitleSchedule } from '../hooks/use-find-title-schedule';
 import type { TodoCreateFormValues } from '../schemas/todo-create-form.schema';
 import { createTodoCreateDraftKey, hasTodoCreateDraftText } from '../utils/todo-create-draft';
 import { TodoCreateForm } from './todo-create-form';
+import { TodoFormSheetBoundary } from './todo-form-sheet-boundary';
 
 interface TodoCreateBottomSheetProps {
   onMemoChanged: () => void;
@@ -43,15 +37,13 @@ export function TodoCreateBottomSheet({ onMemoChanged }: TodoCreateBottomSheetPr
   const [{ copyTodoId }] = useRouteParams(todoCreateParamsSchema);
 
   return (
-    <QueryErrorBoundary fallback={TodoCreateBottomSheet.Error}>
-      <Suspense fallback={null}>
-        {copyTodoId == null ? (
-          <TodoCreateBottomSheet.Form onMemoChanged={onMemoChanged} />
-        ) : (
-          <TodoCreateBottomSheet.CopyForm copyTodoId={copyTodoId} onMemoChanged={onMemoChanged} />
-        )}
-      </Suspense>
-    </QueryErrorBoundary>
+    <TodoFormSheetBoundary>
+      {copyTodoId == null ? (
+        <TodoCreateBottomSheet.Form onMemoChanged={onMemoChanged} />
+      ) : (
+        <TodoCreateBottomSheet.CopyForm copyTodoId={copyTodoId} onMemoChanged={onMemoChanged} />
+      )}
+    </TodoFormSheetBoundary>
   );
 }
 
@@ -142,7 +134,6 @@ TodoCreateBottomSheet.CopyForm = function CopyForm({
   const sheet = useSheetRoute('/feed');
   const todayKey = useTodayKey();
   const { timezone } = useDateFormatContext();
-  const { language } = useLocaleContext();
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
   const todo = useSuspenseCopySourceTodo(copyTodoId);
   const categoryId = TodoCategoryPolicy.findInitialCategoryId(
@@ -163,7 +154,7 @@ TodoCreateBottomSheet.CopyForm = function CopyForm({
   const copiedValues = {
     ...toTodoCreateFormValues(
       createTodoCopy(todo, { todayKey, timezone }),
-      findWrittenScheduleTexts(todo.title, { todayKey, language }),
+      findWrittenScheduleTexts(todo.title, todayKey),
     ),
     categoryId,
   };
@@ -180,20 +171,6 @@ TodoCreateBottomSheet.CopyForm = function CopyForm({
       onExit={() => sheet.exit()}
       onMemoChanged={onMemoChanged}
     />
-  );
-};
-
-TodoCreateBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
-  const sheet = useSheetRoute('/feed');
-
-  return (
-    <BottomSheet isOpen={sheet.isOpen} onOpenChange={sheet.onOpenChange}>
-      <QueryErrorFallback
-        reset={reset}
-        illustrationSize="block"
-        onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
-      />
-    </BottomSheet>
   );
 };
 

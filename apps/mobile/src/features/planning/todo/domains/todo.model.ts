@@ -67,9 +67,24 @@ export const todoEditableFieldsSchema = todoScheduleSchema.omit({ repeat: true }
 /** 고친 칸만 담는다. 없는 칸은 서버가 그대로 두고 null은 비운다 */
 export type TodoFieldChanges = Partial<z.infer<typeof todoEditableFieldsSchema>>;
 
-// 메모·캘린더 일정처럼 긴 글에서 제목을 만든다. 서버 제목 한도까지 담고 글자를 반으로 자르지 않는다
+// 메모·캘린더 일정처럼 긴 글에서 한 줄 제목을 만든다. 서버 제목 한도까지 담고 글자를 반으로 자르지 않는다
 export function createTodoTitle(text: string): string {
-  return truncateGraphemes(text, TODO_LIMITS.TITLE_MAX_LENGTH);
+  return truncateGraphemes(createSingleLineTitle(text), TODO_LIMITS.TITLE_MAX_LENGTH);
+}
+
+const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
+
+/** 붙여넣은 글을 빈 줄을 뺀 줄로 나눈다 */
+export function splitTodoTitleLines(text: string): string[] {
+  return text
+    .split(LINE_BREAK)
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+}
+
+/** 제목은 한 줄이다. 붙여넣은 줄은 글자를 잃지 않게 빈칸으로 잇고, 한 줄이면 쓰는 중인 앞뒤 빈칸까지 그대로 둔다 */
+export function createSingleLineTitle(text: string): string {
+  return LINE_BREAK.test(text) ? splitTodoTitleLines(text).join(' ') : text;
 }
 
 function withSubTodos(todo: Todo, subTodos: SubTodo[]): Todo {

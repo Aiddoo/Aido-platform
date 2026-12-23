@@ -54,9 +54,10 @@ UI는 heroui-native → `shared/ui` → React Native 순서로 고른다. 같은
 - **`MenuContent`**: `Menu.Portal` + `Menu.Overlay` + 앱 겉모양을 한 번에 둔 `Menu.Content` 확장이다. 항목은 `MenuActionItem`(위험하면 `variant="danger"`), 고르는 메뉴는 `Menu.Item` + `Menu.ItemIndicator`다.
 - **`Checkbox`**: heroui `Checkbox` 확장. 앱 체크박스 겉모양이고 `isSelected`/`onSelectedChange`를 그대로 쓴다. features에서 heroui `Checkbox`를 직접 import하지 않는다.
 - **`ScrollFade`**: `surface: 'screen' | 'sheet'`. 화면·시트 스크롤의 잘리는 쪽을 흐리게 덮는다.
+- **`TextHighlighter`**: `text`, `ranges`, `className`. 글 뒤에 둥근 형광펜을 칠한다. 입력칸은 `TextArea`의 `highlights`로 쓴다([TextHighlighter](../../src/shared/ui/text-highlighter/text-highlighter.md)).
 - **`Mascot`**: `name`, `size?`, `isCentered`. 고양이 이미지를 직접 import하지 않는다.
 - **`TimeSpinner`**: `value`·`onChange`(`TimeOfDay`), `timeFormat`, `minimum`, `maximum`. iOS 휠이고 Android 시스템 피커는 `openAndroidTimePicker({ value, timeFormat })`(`Promise<TimeOfDay | null>`)다.
-- **`RouteBottomSheet`**: `fallbackHref`, `loading`, `children`·`footer`는 `(sheet) => ReactNode`. 대상이 있는 시트 route의 껍데기 하나(떠나기·경계·문의)이고 대상은 `useSuspenseSheetTodo` 같은 route 훅으로 읽는다. 입력이 있으면 `RouteKeyboardBottomSheet`다.
+- **`RouteBottomSheet`**: `fallbackHref`, `loading`, `children`·`footer`는 `(sheet) => ReactNode`. 대상이 있는 시트 route의 껍데기 하나(떠나기·경계·문의)이고 대상은 `useSuspenseSheetTodo` 같은 route 훅으로 읽는다. 입력이 있는 시트는 폼이 시트와 `footer`를 함께 가지므로 `useSheetRoute` + `KeyboardBottomSheet`다.
 - **`useOpenSheet()`**: `openSheet(render, options)`. route 문맥이 없는 시트(폼에 묶인 피커)를 띄우고 고른 값을 돌려준다(취소는 `undefined`). 폼이 `footer`를 가진 입력 시트는 `useOpenKeyboardSheet()`다([overlay](../../src/shared/ui/overlay/overlay.md)).
 - **`QueryErrorFallback.Inline`**: 블록 안 "실패 + 다시 시도" 한 줄이다. `hasInquiry`를 켜면 문의하기가 붙는다.
 - **`QueryErrorFallback.Hidden`**: 실패하면 아무것도 그리지 않는 값 조각(설정 줄 끝 값, 개수, 보조 안내)의 `fallback`이다. 비우는 이유는 경계 위 한 줄 주석에 적는다.
@@ -98,16 +99,16 @@ UI는 heroui-native → `shared/ui` → React Native 순서로 고른다. 같은
 
 ## 시트
 
-| 부품                       | 쓰임                                                                 |
-| -------------------------- | -------------------------------------------------------------------- |
-| `KeyboardBottomSheet`      | 입력이 있는 폼                                                       |
-| `BottomSheet`              | 키보드가 필요 없는 피커·액션 시트                                    |
-| `ModalBottomSheet`         | 시트 위 시트(`useOpenSheet`). 열릴 때 키보드를 스스로 내린다         |
-| `RouteBottomSheet`         | 대상이 있는 시트(`transparentModal` route, id는 route 훅으로 읽는다) |
-| `RouteKeyboardBottomSheet` | 입력이 있는 대상 시트 route                                          |
+| 부품                  | 쓰임                                                                 |
+| --------------------- | -------------------------------------------------------------------- |
+| `KeyboardBottomSheet` | 입력이 있는 폼                                                       |
+| `BottomSheet`         | 키보드가 필요 없는 피커·액션 시트                                    |
+| `ModalBottomSheet`    | 시트 위 시트(`useOpenSheet`). 열릴 때 키보드를 스스로 내린다         |
+| `RouteBottomSheet`    | 대상이 있는 시트(`transparentModal` route, id는 route 훅으로 읽는다) |
+| `TodoComposerSheet`   | 할 일 제목을 쓰는 창(고치기·하위 할 일·메모 전환)                    |
 
 - 내용은 `children` 흐름에 두고, 작은 화면·큰 글자·키보드에도 보여야 할 주 버튼만 `footer`에 둔다. 시트 안에 세로 스크롤을 또 두지 않는다.
-- 아래 시트 입력으로 포커스를 돌릴 때는 `onCloseStart`에서 한다. "확인"이 머리글에 있으면 `hasFixedHeader` + `SheetHeaderLayout`이다. 시트는 heroui-native 1.1.1 네이티브 시트(TrueSheet)라 배치·키보드·끌기는 네이티브가 정한다.
+- 아래 시트 입력으로 포커스를 돌릴 때는 `onCloseStart`에서 한다. "확인"이 머리글에 있으면 `hasFixedHeader` + `SheetHeaderLayout`이다. 시트는 heroui-native 1.1.2 네이티브 시트(TrueSheet)라 배치·키보드·끌기는 네이티브가 정한다.
 - 상세 계약은 `src/shared/ui/bottom-sheet/bottom-sheet.md`에 있다.
 
 ## 이름
