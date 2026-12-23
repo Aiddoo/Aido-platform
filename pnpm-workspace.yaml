@@ -52,6 +52,9 @@ overrides:
   # SVG 처리 도구가 css-what 6을 요구한다. 두 경로 모두 보안 수정판 8.1 이상을 받으면 지운다.
   'css-select@5>css-what': 8.1.0
   'svgo@3>css-what': 8.1.0
+  # 두 도구가 CPU를 과하게 쓰는 domutils 3을 데려온다. domutils 4만 올리면 css-select 5가 깨져 윗단계를 올린다. react-native-svg·html-to-text가 스스로 받으면 지운다.
+  'react-native-svg>css-select': ^7.0.0
+  'html-to-text>htmlparser2': ^12.0.0
   # @firebase/firestore 4.17이 고친 버전 밖인 ~1.9.0을 요구한다. firestore가 1.13.6 이상을 받으면 지운다.
   '@grpc/grpc-js@<1.13.6': ^1.13.6
   # @react-native/jest-preset이 부르는 babel-jest 29의 test-exclude 6은 지원이 끝난 glob 7을 쓴다. Babel 플러그인이 7 이상을 받으면 지운다.
