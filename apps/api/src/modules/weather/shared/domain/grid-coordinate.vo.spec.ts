@@ -1,6 +1,3 @@
-/**
- * GridCoordinate 값 객체 단위 테스트
- */
 import { GridCoordinate } from "./grid-coordinate.vo.js";
 
 describe("GridCoordinate — 저장 격자 값 객체", () => {

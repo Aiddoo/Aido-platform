@@ -407,7 +407,6 @@ describe('useParseMemoMutationOptions', () => {
         createMemoPlanDraftKey({
           userId: 'account-1',
           memoId: 5,
-          timezone: parse.current.timezone,
         }),
         { sourceUpdatedAt: Date.parse('2026-10-02T00:05:00.000Z') },
       );

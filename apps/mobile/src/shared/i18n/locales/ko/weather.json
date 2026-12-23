@@ -272,17 +272,29 @@
     "deniedTitle": "설정에서 위치를 켜주세요",
     "deniedDescription": "켜고 돌아오면 바로 날씨를 보여드려요",
     "openSettings": "설정 열기",
-    "unavailableTitle": "위치를 찾지 못했어요",
-    "unavailableDescription": "위치 서비스가 켜져 있는지\n확인해주세요",
-    "lastLocationNotice": "위치 권한을 확인하지 못해 마지막 위치의 날씨를 보여드려요",
-    "savedLocationNotice": "현재 위치를 찾지 못해 저장된 위치의 날씨를 보여드려요"
+    "lastLocationNotice": "위치 권한을 확인하지 못해 마지막 위치의 날씨를 보여드려요"
+  },
+  "locationRecovery": {
+    "finding": "위치 찾는 중",
+    "servicesOff": {
+      "title": "위치가 꺼져 있어요",
+      "description": "켜면 바로 날씨를 보여드려요",
+      "action": "위치 켜기",
+      "savedLocationNotice": "위치가 꺼져 있어 저장된 위치의 날씨를 보여드려요"
+    },
+    "notFound": {
+      "title": "위치를 찾지 못했어요",
+      "description": "찾는 대로 바로 날씨를 보여드려요",
+      "action": "위치 다시 찾기",
+      "savedLocationNotice": "현재 위치를 찾지 못해 저장된 위치의 날씨를 보여드려요"
+    }
   },
   "screen": {
-    "loadFailed": "날씨 정보를\n불러올 수 없어요",
+    "loadFailed": "날씨를 불러오지 못했어요",
     "retryLater": "잠시 뒤 다시 시도해주세요",
-    "providerUnavailable": "날씨를 잠시\n불러올 수 없어요",
-    "timeout": "응답이 늦어지고\n있어요",
-    "offline": "인터넷 연결을\n확인해주세요",
+    "providerUnavailable": "지금은 날씨를 볼 수 없어요",
+    "timeout": "응답이 늦어지고 있어요",
+    "offline": "인터넷 연결을 확인해주세요",
     "offlineDescription": "연결되면 자동으로 다시 불러와요"
   },
   "toasts": {

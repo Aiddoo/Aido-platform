@@ -127,6 +127,7 @@ NightSkyLayer.Stars = function Stars({
   time,
 }: SkyAreaProps & { clouds: number }) {
   const texture = useParticleTexture();
+  // React Compiler가 `X.Part = function` 조각을 컴파일하지 않으므로 손으로 메모한다
   const field = useMemo(() => createStarField(width, height, STAR_SEED), [width, height]);
   const halos = useMemo(() => {
     const builder = Skia.PathBuilder.Make();

@@ -82,7 +82,7 @@
     },
     "search": {
       "title": "Find tasks with search",
-      "description": "Search by title in the Search tab. Past and completed tasks show up too."
+      "description": "Tap the magnifying glass at the top of To-dos to search by title. Past and completed tasks show up too."
     },
     "finish": {
       "title": "Ready to try it?",

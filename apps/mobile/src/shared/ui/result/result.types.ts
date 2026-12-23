@@ -8,6 +8,8 @@ export interface ResultProps {
   title: string;
   description?: string;
   button?: ReactNode;
+  /** 하늘·사진처럼 밝은 글자가 필요한 배경 위에서는 `onSky` */
+  tone?: 'neutral' | 'onSky';
   className?: string;
   testID?: ViewProps['testID'];
 }

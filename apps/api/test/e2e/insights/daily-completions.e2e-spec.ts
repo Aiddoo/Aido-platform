@@ -1,11 +1,3 @@
-/**
- * DailyCompletion E2E 테스트
- *
- * @description
- * 일일 완료 현황 API 전체 플로우 테스트
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- */
-
 import { dailyCompletionsRangeResponseSchema } from "@aido/api/contracts/daily-completion/v1";
 import request from "supertest";
 

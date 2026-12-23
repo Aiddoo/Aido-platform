@@ -11,6 +11,7 @@ jest.mock('expo-location', () => ({
   getLastKnownPositionAsync: jest.fn(),
   watchPositionAsync: jest.fn(),
   reverseGeocodeAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(),
 }));
 
 const cachedLocation = jest.mocked(Location.getLastKnownPositionAsync);
@@ -21,6 +22,7 @@ describe('위치 구독의 종료와 복구', () => {
 
   beforeEach(() => {
     cachedLocation.mockResolvedValue(null);
+    jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
   });
   afterEach(() => {
     jest.resetAllMocks();
@@ -66,6 +68,18 @@ describe('위치 구독의 종료와 복구', () => {
     await elapsing;
     expect(remove).toHaveBeenCalledTimes(1);
     expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('위치 서비스가 꺼져 있으면 시간 제한을 기다리지 않고 꺼졌다고 알린다', async () => {
+    // Given
+    jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(false);
+
+    // When
+    const result = expoLocationGateway.getCoordinates(new AbortController().signal);
+
+    // Then
+    await expect(result).rejects.toMatchObject({ reason: 'servicesOff' });
+    expect(watchLocation).not.toHaveBeenCalled();
   });
 
   it('역지오코딩이 실패해도 위치 흐름을 예외로 종료하지 않는다', async () => {

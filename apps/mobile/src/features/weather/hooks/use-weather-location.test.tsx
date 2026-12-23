@@ -112,7 +112,9 @@ describe('useWeatherLocation', () => {
   it('위치 서비스가 꺼져 있으면 기록만 남기고 위치를 찾지 못한 상태가 된다', async () => {
     // Given
     const gateway = createLocationGatewayStub(GRANTED_IN_SEOUL);
-    gateway.getCoordinates.mockRejectedValue(new LocationUnavailableError('off'));
+    gateway.getCoordinates.mockRejectedValue(
+      new LocationUnavailableError('off', { reason: 'servicesOff' }),
+    );
     const { renderHook, httpClient, logger, errorReporter } = setup(gateway);
 
     // When
@@ -123,7 +125,7 @@ describe('useWeatherLocation', () => {
     expect(result.current.revision).toBe(0);
     expect(httpClient.put).not.toHaveBeenCalled();
     expect(logger.info).toHaveBeenCalledWith('weather.location-read.failed', {
-      reason: 'unavailable',
+      reason: 'servicesOff',
     });
     expect(errorReporter.captureException).not.toHaveBeenCalled();
   });
@@ -145,25 +147,6 @@ describe('useWeatherLocation', () => {
       errorCode: 'WEATHER_LOCATION_UNAVAILABLE',
     });
     expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('37.5');
-  });
-
-  it('위치를 찾지 못한 상태에서 다시 시도하면 위치를 다시 읽어 준비 상태가 된다', async () => {
-    // Given
-    const gateway = createLocationGatewayStub(GRANTED_IN_SEOUL);
-    gateway.getCoordinates.mockRejectedValueOnce(new LocationUnavailableError('off'));
-    const { renderHook } = setup(gateway);
-    const { result } = await renderHook(() => useWeatherLocation());
-    await waitFor(() => expect(result.current.status).toBe('unavailable'));
-
-    // When
-    await act(async () => {
-      if (result.current.status === 'unavailable') {
-        await result.current.retry();
-      }
-    });
-
-    // Then
-    await waitFor(() => expect(result.current.status).toBe('ready'));
   });
 
   it('리포트는 위치를 읽기 전에 서버 저장 위치로 먼저 요청하고, 같은 격자면 다시 받지 않는다', async () => {

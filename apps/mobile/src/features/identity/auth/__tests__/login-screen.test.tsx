@@ -54,6 +54,7 @@ describe('LoginScreen', () => {
           type: 'success',
           url: `aido://auth/${provider}?code=${OAUTH_CODE}`,
           queryParams: { code: OAUTH_CODE },
+          codeVerifier: 'verifier',
         });
 
         // When
@@ -67,7 +68,10 @@ describe('LoginScreen', () => {
           params: { mode: 'login' },
         });
         expect(httpClient.post).toHaveBeenCalledTimes(1);
-        expect(httpClient.post).toHaveBeenCalledWith('v1/auth/exchange', { code: OAUTH_CODE });
+        expect(httpClient.post).toHaveBeenCalledWith('v1/auth/exchange', {
+          code: OAUTH_CODE,
+          codeVerifier: 'verifier',
+        });
         await expect(tokenStore.getRefreshToken()).resolves.toBe(
           createAuthTokensDto().refreshToken,
         );

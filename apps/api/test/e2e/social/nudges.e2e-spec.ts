@@ -1,17 +1,3 @@
-/**
- * Nudge E2E 테스트
- *
- * @description
- * 콕 찌르기(Nudge) 기능 전체 플로우 테스트
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- *
- * 테스트 시나리오:
- * 1. 콕 찌르기 보내기
- * 2. 받은/보낸 콕 찌름 목록 조회
- * 3. 일일 제한 및 쿨다운 확인
- * 4. 읽음 처리
- */
-
 import { quotaErrorDetailsSchema, ErrorCode } from "@aido/api/errors";
 import { PLAN_CATALOG } from "@aido/api/vocabulary";
 import request from "supertest";
@@ -354,9 +340,8 @@ describe("찔러보기 E2E", () => {
 
         // Then
         expect(response.body.success).toBe(true);
-        expect(response.body.data.nudges).toBeInstanceOf(Array);
-        expect(response.body.data.nudges.length).toBeGreaterThanOrEqual(1);
-        expect(response.body.data.hasMore).toBeDefined();
+        expect(response.body.data.nudges).toHaveLength(1);
+        expect(response.body.data.hasMore).toBe(false);
       });
 
       it("limit 파라미터로 조회 개수를 제한한다", async () => {
@@ -370,12 +355,14 @@ describe("찔러보기 E2E", () => {
           password,
         );
         await testContext.helpers.createFriendship(sender, receiver);
-        const todoId = await createReceiverTodo(receiver.accessToken);
-
-        await request(testContext.app.getHttpServer())
-          .post("/v1/nudges")
-          .set("Authorization", `Bearer ${sender.accessToken}`)
-          .send({ receiverId: receiver.userId, todoId });
+        for (let index = 0; index < 2; index += 1) {
+          const todoId = await createReceiverTodo(receiver.accessToken);
+          await request(testContext.app.getHttpServer())
+            .post("/v1/nudges")
+            .set("Authorization", `Bearer ${sender.accessToken}`)
+            .send({ receiverId: receiver.userId, todoId })
+            .expect(201);
+        }
 
         // When
         const response = await request(testContext.app.getHttpServer())
@@ -386,7 +373,8 @@ describe("찔러보기 E2E", () => {
 
         // Then
         expect(response.body.success).toBe(true);
-        expect(response.body.data.nudges).toBeInstanceOf(Array);
+        expect(response.body.data.nudges).toHaveLength(1);
+        expect(response.body.data.hasMore).toBe(true);
       });
 
       it("인증 없이 요청 시 401 에러 반환", async () => {
@@ -448,8 +436,12 @@ describe("찔러보기 E2E", () => {
 
         // Then
         expect(response.body.success).toBe(true);
-        expect(response.body.data.usedToday).toBeDefined();
-        expect(response.body.data.remainingToday).toBeDefined();
+        expect(response.body.data).toEqual({
+          dailyLimit: PLAN_CATALOG.NUDGE.free,
+          usedToday: 0,
+          remainingToday: PLAN_CATALOG.NUDGE.free,
+          isUnlimited: false,
+        });
       });
 
       it("인증 없이 요청 시 401 에러 반환", async () => {

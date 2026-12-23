@@ -1,19 +1,3 @@
-/**
- * User Settings E2E 테스트
- *
- * @description
- * 사용자 설정(알림 환경설정, 동의 정보) API 전체 플로우 테스트
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- *
- * 테스트 시나리오:
- * 1. 알림 환경설정 조회/수정 (GET/PATCH /auth/preference)
- * 2. 동의 정보 조회 (GET /auth/consent)
- * 3. 마케팅 동의 수정 (PATCH /auth/consent/marketing)
- *
- * 실행 명령:
- * pnpm --filter @aido/server test:e2e -- user-settings.e2e-spec
- */
-
 import { USER_PREFERENCE_DEFAULTS } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
 import request from "supertest";

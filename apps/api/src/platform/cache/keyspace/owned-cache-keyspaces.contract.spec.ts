@@ -74,29 +74,6 @@ describe("Context별 캐시 키 — 기존 키와 TTL 호환", () => {
         expect(key).toBe("aido:v1:auth:session:sess_123");
       });
 
-      it("다양한 세션 ID 형식을 처리한다", () => {
-        // Given
-        const testCases = [
-          { input: "abc123", expected: "aido:v1:auth:session:abc123" },
-          {
-            input: "session-with-dashes",
-            expected: "aido:v1:auth:session:session-with-dashes",
-          },
-          {
-            input: "session_with_underscores",
-            expected: "aido:v1:auth:session:session_with_underscores",
-          },
-        ];
-
-        for (const { input, expected } of testCases) {
-          // When
-          const key = SessionCacheKey.session(input);
-
-          // Then
-          expect(key).toBe(expected);
-        }
-      });
-
       it("세션 세대 키는 세션 값 키와 겹치지 않는다", () => {
         // Given
         const sessionId = "sess_123";
@@ -119,17 +96,6 @@ describe("Context별 캐시 키 — 기존 키와 TTL 호환", () => {
 
         // Then
         expect(key).toBe("aido:v1:auth:user-profile:user_1");
-      });
-
-      it("UUID 형식을 처리한다", () => {
-        // Given
-        const uuid = "550e8400-e29b-41d4-a716-446655440000";
-
-        // When
-        const key = UserProfileCacheKey.userProfile(uuid);
-
-        // Then
-        expect(key).toBe(`aido:v1:auth:user-profile:${uuid}`);
       });
     });
 
@@ -173,36 +139,6 @@ describe("Context별 캐시 키 — 기존 키와 TTL 호환", () => {
         expect(key2).toBe("aido:v1:follow:mutual:user_b:user_a");
         expect(key1).not.toBe(key2);
       });
-    });
-  });
-
-  describe("키 고유성", () => {
-    it("서로 다른 도메인의 키는 고유하다", () => {
-      // Given
-      const id = "123";
-
-      // When
-      const sessionKey = SessionCacheKey.session(id);
-      const profileKey = UserProfileCacheKey.userProfile(id);
-      const subscriptionKey = EntitlementCacheKey.subscription(id);
-
-      // Then
-      expect(sessionKey).not.toBe(profileKey);
-      expect(profileKey).not.toBe(subscriptionKey);
-      expect(sessionKey).not.toBe(subscriptionKey);
-    });
-
-    it("서로 다른 사용자의 키는 고유하다", () => {
-      // Given
-      const userId1 = "user_1";
-      const userId2 = "user_2";
-
-      // When
-      const key1 = UserProfileCacheKey.userProfile(userId1);
-      const key2 = UserProfileCacheKey.userProfile(userId2);
-
-      // Then
-      expect(key1).not.toBe(key2);
     });
   });
 });

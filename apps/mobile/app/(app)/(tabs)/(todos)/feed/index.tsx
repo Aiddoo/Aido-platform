@@ -1,3 +1,4 @@
+import SearchIcon from '@assets/toolbar-icons/search.png';
 import { WhatsNewEntryNotice } from '@src/features/app-config/whats-new/components/whats-new-entry-notice';
 import { useWhatsNewAutoOpen } from '@src/features/app-config/whats-new/hooks/use-whats-new-auto-open';
 import { useWhatsNewFeed } from '@src/features/app-config/whats-new/hooks/use-whats-new-feed';
@@ -52,6 +53,8 @@ import { useFriendTodoNudgeMenuAction } from '@src/features/social/nudge/hooks/u
 import { refreshNudges } from '@src/features/social/nudge/queries/todo-nudge-cache';
 import { refreshWeather } from '@src/features/weather/queries/weather-cache';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
+import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useTranslation } from '@src/shared/i18n';
 import { KeyboardBottomGapProvider } from '@src/shared/providers/keyboard-bottom-gap-provider';
 import {
   AdaptivePane,
@@ -67,15 +70,22 @@ import {
 } from '@src/shared/ui';
 import { useInfiniteQuery, usePrefetchQuery, useQueryClient } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
+import { Stack, useRouter } from 'expo-router';
 import { type ComponentProps, Fragment, Suspense, useEffect, useState } from 'react';
 import { ScrollViewContainer } from 'react-native-reorderable-list';
 import { match, P } from 'ts-pattern';
+
+const SEARCH_ICON = process.env.EXPO_OS === 'ios' ? 'magnifyingglass' : SearchIcon;
 
 type FriendFeedView = Exclude<RouteFriend, { status: 'missing' }>;
 
 export default function FeedScreen() {
   const [friendId] = useFeedFriendId();
   const [selectedTodoId, setSelectedTodoId] = useFeedSelectedTodoId();
+
+  const router = useRouter();
+  const pushOnce = useSingleTap(router.push);
+  const { t } = useTranslation('todoSearch');
 
   const isInviteAvailable = useIsInviteAvailable();
 
@@ -93,7 +103,15 @@ export default function FeedScreen() {
 
   return (
     <>
-      <NotificationBellToolbar />
+      <NotificationBellToolbar>
+        {/* 내 할 일만 찾아 친구 피드에서는 감춘다 */}
+        <Stack.Toolbar.Button
+          hidden={friendId != null}
+          icon={SEARCH_ICON}
+          accessibilityLabel={t('openLabel')}
+          onPress={() => pushOnce('/search')}
+        />
+      </NotificationBellToolbar>
       <AdaptivePane
         primary={
           <Box flex={1} className="bg-white" testID="feed-screen">
@@ -181,6 +199,8 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
 
   // 말풍선은 열 때 잰 자리에 머물러 피드가 움직이는 동안 AI 제안 입구 안내를 내렸다가 멈춘 자리에서 다시 잰다
   const [isScrolling, setIsScrolling] = useState(false);
+  // 할 일을 지우거나 카드가 접히면 스크롤 없이도 입구가 옮겨 간다
+  const [suggestionEntryTop, setSuggestionEntryTop] = useState<number>();
 
   const whatsNew = useFirstFeedGuides();
   const [isRefreshing, handleRefresh] = useRefresh(() => {
@@ -245,10 +265,17 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
           </Suspense>
         </QueryErrorBoundary>
 
-        <Box className="px-4">
+        <Box
+          className="px-4"
+          testID="feed-suggestion-entry"
+          onLayout={(event) => setSuggestionEntryTop(event.nativeEvent.layout.y)}
+        >
           <QueryErrorBoundary fallback={SuggestionEntry.Error}>
             <Suspense fallback={<SuggestionEntry.Loading />}>
-              <SuggestionEntry shouldShowHint={shouldShowSuggestionHint && !isScrolling} />
+              <SuggestionEntry
+                shouldShowHint={shouldShowSuggestionHint && !isScrolling}
+                hintDismissKey={suggestionEntryTop?.toString()}
+              />
             </Suspense>
           </QueryErrorBoundary>
         </Box>

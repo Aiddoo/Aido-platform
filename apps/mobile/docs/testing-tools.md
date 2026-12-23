@@ -134,4 +134,4 @@ export const createSuggestionDto = defineFixture(recurringSuggestionSchema, { �
 - `moduleNameMapper`의 `@aido/api/*`는 한 줄이다. `jest.resolver.cjs`는 [Reanimated 공식 resolver](https://docs.swmansion.com/react-native-reanimated/docs/guides/testing/)가 Reanimated·Worklets의 테스트 구현을 고른 뒤 RN preset으로 경로를 해석하게 한다.
 - 기기 시간대에 기대는 테스트(피커·자정·서머타임)는 파일 docblock에 `@jest-environment <rootDir>/jest.time-zone-environment.cjs`와 `@time-zone America/New_York`을 적는다. 테스트 안의 `process.env.TZ`는 사본이라 Date·Intl이 따르지 않고, 이 환경이 그 파일 동안만 worker의 시간대를 바꾸고 되돌린다(`time-picker.test.tsx`).
 - `jest.setup.ts`는 Hermes에 없는 `toSorted`·`Array.fromAsync`를 Node에서 지워 앱에서만 죽는 호출을 테스트에서도 드러낸다.
-- jest는 앱과 달리 렌더 중 컴파일러 버그(`getValues()` 등)를 잡지 못한다. 시뮬레이터에서만 보인다.
+- `babel.config.js`가 jest에서도 React Compiler를 켜(`*.test.*` 파일 제외) 렌더 중 `getValues()`처럼 컴파일러가 캐시해 생기는 버그가 테스트에서도 드러난다.

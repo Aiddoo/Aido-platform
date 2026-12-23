@@ -12,7 +12,7 @@ import { stubWindowDimensions } from '@src/testing/window-dimensions';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import NotificationsScreen from '../../../../app/(app)/(tabs)/(me,memos,search,todos)/notifications/index';
+import NotificationsScreen from '../../../../app/(app)/(tabs)/(me,memos,todos)/notifications/index';
 import {
   createMarkReadResponseDto,
   createNotificationInboxResponseDto,

@@ -343,6 +343,7 @@ describe('계정 연결 실패 안내', () => {
       type: 'success',
       url: 'aido://auth/kakao?error=authentication_failed',
       queryParams: { error: 'authentication_failed' },
+      codeVerifier: 'verifier',
     });
 
     // When
@@ -404,6 +405,7 @@ describe('소셜 로그인 실패 안내', () => {
       type: 'success',
       url: 'aido://auth/kakao?error=AUTH_PROVIDER_ERROR',
       queryParams: { error: 'AUTH_PROVIDER_ERROR' },
+      codeVerifier: 'verifier',
     });
     const { result } = await session.renderSession(
       () => useMutation(useOpenKakaoLoginMutationOptions()),

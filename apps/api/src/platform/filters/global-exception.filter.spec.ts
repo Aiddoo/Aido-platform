@@ -322,7 +322,7 @@ describe("GlobalExceptionFilter — 전역 예외 필터", () => {
 
       // Then
       const jsonArg = mockResponse.json.mock.calls[0]?.[0];
-      expect(jsonArg?.error.details).toBeDefined();
+      expect(jsonArg?.error.details).toEqual({ message: "Bad Request", extra: "info" });
     });
 
     it("production 환경에서 HttpException의 details가 포함되지 않는다", () => {

@@ -31,6 +31,7 @@ import {
   TextSkeleton,
   usePaneSizeClass,
   VStack,
+  ScreenCenter,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import {
@@ -197,7 +198,7 @@ export function MemoList() {
           contentContainerStyle={{
             flexGrow: isEmptyShown ? 1 : 0,
             paddingHorizontal: HORIZONTAL_PADDING - CELL_INSET,
-            paddingBottom: LIST_BOTTOM_PADDING,
+            paddingBottom: isEmptyShown ? 0 : LIST_BOTTOM_PADDING,
           }}
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
@@ -468,9 +469,9 @@ MemoList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
     <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
       <Box className="flex-1 gap-4 px-4">
         <VoiceNoteDrafts />
-        <HStack flex={1} justify="center" align="center">
+        <ScreenCenter>
           <QueryErrorFallback title={t('memo:list.loadFailed')} reset={reset} />
-        </HStack>
+        </ScreenCenter>
       </Box>
     </StyledSafeAreaView>
   );
@@ -483,7 +484,7 @@ MemoList.Empty = function Empty() {
   const startVoiceNote = useSingleTap(useStartVoiceNote());
 
   return (
-    <HStack flex={1} justify="center" align="center">
+    <ScreenCenter>
       <Result
         icon={<MemoIllustration />}
         title={t('list.emptyTitle')}
@@ -494,7 +495,7 @@ MemoList.Empty = function Empty() {
           </Result.Button>
         }
       />
-    </HStack>
+    </ScreenCenter>
   );
 };
 

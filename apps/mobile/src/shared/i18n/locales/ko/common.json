@@ -129,8 +129,7 @@
   "tabs": {
     "todo": "할 일",
     "memo": "메모",
-    "mypage": "마이",
-    "search": "검색"
+    "mypage": "마이"
   },
   "infraErrors": {
     "network": "인터넷 연결을 확인해주세요",

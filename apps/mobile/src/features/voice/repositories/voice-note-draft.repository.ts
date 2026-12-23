@@ -11,7 +11,7 @@ import {
   VOICE_NOTE_DRAFT_SAVE_MAX_WAIT_MS,
 } from '../constants/voice-note.constants';
 import type { VoiceNote } from '../domains/voice-note.model';
-import { createVoiceNoteDraftSchema } from '../schemas/voice-note-draft.schema';
+import { voiceNoteDraftSchema } from '../schemas/voice-note-draft.schema';
 
 const KEY_PREFIX = 'aido_voice_note_draft_v1:';
 const KEY_SEPARATOR = ':';
@@ -34,8 +34,6 @@ export interface VoiceNoteDraftRepository {
 interface Dependencies {
   storage: EnumerableSyncStorage;
   logger: Pick<AppLogger, 'warn'>;
-  /** 옛 초안의 날짜를 읽을 시간대. 시스템 설정 변경이 반영되도록 읽을 때마다 부른다. 옛 초안 읽기와 함께 2026-12-11 이후 지운다(compatibility.md) */
-  getTimezone: () => string;
 }
 
 interface PendingSave {
@@ -53,7 +51,6 @@ function createVoiceNoteDraftKey(accountId: string, draftId: string) {
 export function createVoiceNoteDraftRepository({
   storage,
   logger,
-  getTimezone,
 }: Dependencies): VoiceNoteDraftRepository {
   const pendingSaves = new Map<string, PendingSave>();
   const listeners = new Set<() => void>();
@@ -91,7 +88,7 @@ export function createVoiceNoteDraftRepository({
     }
 
     try {
-      const parsed = createVoiceNoteDraftSchema(getTimezone()).safeDecode(JSON.parse(raw));
+      const parsed = voiceNoteDraftSchema.safeDecode(JSON.parse(raw));
       if (parsed.success) {
         return parsed.data;
       }
@@ -112,7 +109,7 @@ export function createVoiceNoteDraftRepository({
     try {
       storage.set(
         createVoiceNoteDraftKey(accountId, note.draftId),
-        JSON.stringify(createVoiceNoteDraftSchema(getTimezone()).encode(note)),
+        JSON.stringify(voiceNoteDraftSchema.encode(note)),
       );
       replaceInSnapshot(accountId, note);
       notifyListeners();

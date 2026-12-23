@@ -103,11 +103,11 @@ export class SignInService {
       return this.#authApi.linkWithIdToken(toAppleLinkRequest(credential.value));
     }
 
-    const code = await this.#openOAuth(provider, 'link');
-    if (!code.ok) {
-      return code;
+    const exchange = await this.#openOAuth(provider, 'link');
+    if (!exchange.ok) {
+      return exchange;
     }
-    return this.#authApi.linkWithCode(code.value);
+    return this.#authApi.linkWithCode(exchange.value);
   };
 
   /** 세션 만료(`SessionManager.end`)와 로그아웃 말고 토큰을 지우는 유일한 경로다 */
@@ -136,7 +136,7 @@ export class SignInService {
   #openOAuth = async (
     provider: OAuthStartProvider,
     mode: OAuthStartMode,
-  ): Promise<Result<string, BusinessError>> => {
+  ): Promise<Result<ExchangeCodeInput, BusinessError>> => {
     const session = await this.#socialAuth.openOAuthSession({
       startPath: `v1/auth/${provider}/start`,
       callbackPath: `auth/${provider}`,
@@ -144,11 +144,11 @@ export class SignInService {
     });
 
     return match(session)
-      .returnType<Result<string, BusinessError>>()
-      .with({ type: 'success' }, ({ url, queryParams }) => {
+      .returnType<Result<ExchangeCodeInput, BusinessError>>()
+      .with({ type: 'success' }, ({ url, queryParams, codeVerifier }) => {
         const code = findOAuthCode(url, queryParams);
         if (code) {
-          return ok(code);
+          return ok({ code, codeVerifier });
         }
         // 서버가 실어 보낸 오류 코드면 errors 카탈로그의 문구를 쓴다. 빈 문자열은 오류가 없는 것으로 본다
         if (queryParams.error || queryParams.error_description) {

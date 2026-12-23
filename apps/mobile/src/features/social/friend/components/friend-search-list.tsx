@@ -14,7 +14,7 @@ import {
   type QueryErrorFallbackProps,
   Result,
   SearchIllustration,
-  VStack,
+  ScreenCenter,
 } from '@src/shared/ui';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -35,12 +35,11 @@ import { isValidSearchQuery } from '../schemas/friend-request.schema';
 
 const SEARCH_CONTENT_STYLE = { ...USER_LIST_CONTENT_STYLE, paddingHorizontal: 16 };
 
-// 네이티브 헤더 밑에 깔린 목록이 가려지지 않게 모든 상태가 같은 inset을 받고, 검색 중 첫 탭이 키보드를 내리는 데 먹히지 않게 한다
+// 검색 중 첫 탭이 키보드를 내리는 데 먹히지 않게 하고, 끌면 키보드가 내려가 아래 결과까지 보인다
 const SEARCH_SCROLL_PROPS = {
   contentInsetAdjustmentBehavior: 'automatic',
   keyboardShouldPersistTaps: 'handled',
   keyboardDismissMode: 'on-drag',
-  automaticallyAdjustKeyboardInsets: true,
 } satisfies ScrollViewProps;
 
 interface FriendSearchListProps {
@@ -168,9 +167,9 @@ FriendSearchList.Error = function ErrorFallback({ reset }: QueryErrorFallbackPro
   const { t } = useTranslation(['friend', 'common']);
   return (
     <SearchScroll>
-      <VStack flex={1} p={24}>
+      <ScreenCenter>
         <QueryErrorFallback title={t('friend:search.loadError')} reset={reset} />
-      </VStack>
+      </ScreenCenter>
     </SearchScroll>
   );
 };
@@ -188,7 +187,7 @@ FriendSearchList.Prompt = function Prompt() {
   const openAddFriend = useSingleTap(() => router.navigate('/friends/add'));
   return (
     <SearchScroll>
-      <VStack flex={1} p={24}>
+      <ScreenCenter>
         <Result
           icon={<SearchIllustration />}
           title={t('search.empty.prompt')}
@@ -197,7 +196,7 @@ FriendSearchList.Prompt = function Prompt() {
             <Result.Button onPress={openAddFriend}>{t('search.empty.addByTag')}</Result.Button>
           }
         />
-      </VStack>
+      </ScreenCenter>
     </SearchScroll>
   );
 };

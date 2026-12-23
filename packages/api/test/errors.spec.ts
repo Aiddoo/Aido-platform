@@ -2,14 +2,6 @@ import { ErrorCode, Errors, HttpStatus, isErrorCode } from "../src/errors/index.
 
 describe("@aido/api/errors", () => {
   describe("ErrorCode", () => {
-    it("모든 에러 코드가 정의되어 있어야 한다", () => {
-      // When
-      const codes = Object.keys(ErrorCode);
-
-      // Then
-      expect(codes.length).toBeGreaterThan(0);
-    });
-
     it("에러 코드가 올바른 형식이어야 한다", () => {
       // When
       const codes = Object.values(ErrorCode);
@@ -29,11 +21,9 @@ describe("@aido/api/errors", () => {
 
       // Then
       for (const code of codes) {
-        expect(Errors[code]).toBeDefined();
         expect(Errors[code].code).toBe(code);
         expect(Errors[code].message).toBeTruthy();
         expect(Errors[code].description).toBeTruthy();
-        expect(Errors[code].httpStatus).toBeDefined();
       }
     });
 

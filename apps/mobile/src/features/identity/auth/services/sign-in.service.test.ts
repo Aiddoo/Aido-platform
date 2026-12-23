@@ -34,6 +34,7 @@ function oauthSuccess(url: string) {
     type: 'success' as const,
     url,
     queryParams: Object.fromEntries(new URL(url).searchParams.entries()),
+    codeVerifier: 'verifier',
   };
 }
 
@@ -135,7 +136,7 @@ describe('SignInService', () => {
       const result = await open(service);
 
       // Then
-      expect(result).toEqual(ok('abc'));
+      expect(result).toEqual(ok({ code: 'abc', codeVerifier: 'verifier' }));
       expect(gateway.openOAuthSession).toHaveBeenCalledWith({
         startPath: `v1/auth/${provider}/start`,
         callbackPath: `auth/${provider}`,
@@ -155,7 +156,7 @@ describe('SignInService', () => {
       const result = await service.openKakaoLogin();
 
       // Then
-      expect(result).toEqual(ok(code));
+      expect(result).toEqual(ok({ code, codeVerifier: 'verifier' }));
     });
 
     it.each([
@@ -280,7 +281,10 @@ describe('SignInService', () => {
       expect(gateway.openOAuthSession).toHaveBeenCalledWith(
         expect.objectContaining({ params: { mode: 'link' } }),
       );
-      expect(authHttp.post).toHaveBeenCalledWith('v1/auth/link-with-code', { code: 'abc' });
+      expect(authHttp.post).toHaveBeenCalledWith('v1/auth/link-with-code', {
+        code: 'abc',
+        codeVerifier: 'verifier',
+      });
       expect(tokenStore.save).not.toHaveBeenCalled();
     });
 

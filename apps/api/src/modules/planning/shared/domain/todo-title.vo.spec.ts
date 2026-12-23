@@ -1,9 +1,3 @@
-/**
- * TodoTitle VO 단위 테스트
- *
- * GWT 패턴 — 제목 길이 불변식 검증
- */
-
 import { ErrorCode } from "@aido/api/errors";
 
 import { DomainException } from "#api/shared/domain/exceptions/domain.exception";

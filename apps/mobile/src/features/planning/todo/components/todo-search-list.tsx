@@ -16,7 +16,7 @@ import {
   Result,
   SearchIllustration,
   Text,
-  VStack,
+  ScreenCenter,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { compact, noop, range } from 'es-toolkit';
@@ -25,7 +25,11 @@ import { useDeferredValue } from 'react';
 import { type AccessibilityActionEvent, ScrollView } from 'react-native';
 import { match } from 'ts-pattern';
 
-import { TODO_SEARCH_SCROLL_PROPS } from '../constants/todo-search.constants';
+import {
+  TODO_SEARCH_CONTENT_STYLE,
+  TODO_SEARCH_EMPTY_CONTENT_STYLE,
+  TODO_SEARCH_SCROLL_PROPS,
+} from '../constants/todo-search.constants';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
 import { useTodoSearchHistory } from '../hooks/use-todo-search-history';
@@ -62,6 +66,9 @@ export function TodoSearchList({ term }: TodoSearchListProps) {
   return (
     <InfiniteList
       {...TODO_SEARCH_SCROLL_PROPS}
+      contentContainerStyle={
+        search.data.length === 0 ? TODO_SEARCH_EMPTY_CONTENT_STYLE : TODO_SEARCH_CONTENT_STYLE
+      }
       data={search.data}
       keyExtractor={(todo) => String(todo.id)}
       renderItem={({ item: todo }) => (
@@ -209,7 +216,11 @@ TodoSearchList.Item = function Item({
 
 TodoSearchList.Loading = function Loading() {
   return (
-    <ScrollView className="flex-1" {...TODO_SEARCH_SCROLL_PROPS}>
+    <ScrollView
+      className="flex-1"
+      {...TODO_SEARCH_SCROLL_PROPS}
+      contentContainerStyle={TODO_SEARCH_CONTENT_STYLE}
+    >
       {range(6).map((index) => (
         <TodoRow.Loading key={index} />
       ))}
@@ -221,10 +232,14 @@ TodoSearchList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps
   const { t } = useTranslation('todoSearch');
 
   return (
-    <ScrollView className="flex-1" {...TODO_SEARCH_SCROLL_PROPS}>
-      <VStack flex={1}>
+    <ScrollView
+      className="flex-1"
+      {...TODO_SEARCH_SCROLL_PROPS}
+      contentContainerStyle={TODO_SEARCH_EMPTY_CONTENT_STYLE}
+    >
+      <ScreenCenter>
         <QueryErrorFallback title={t('loadError')} reset={reset} />
-      </VStack>
+      </ScreenCenter>
     </ScrollView>
   );
 };
@@ -233,13 +248,13 @@ TodoSearchList.Empty = function Empty({ term }: { term: string }) {
   const { t } = useTranslation('todoSearch');
 
   return (
-    <HStack flex={1} justify="center" align="center">
+    <ScreenCenter>
       <Result
         icon={<SearchIllustration />}
         title={t('empty.title', { term })}
         description={t('empty.description')}
       />
-    </HStack>
+    </ScreenCenter>
   );
 };
 

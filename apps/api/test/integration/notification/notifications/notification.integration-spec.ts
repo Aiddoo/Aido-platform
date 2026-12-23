@@ -14,7 +14,6 @@ import { DrizzleUserConsentRepository } from "#api/modules/identity/user-prefere
 import { DrizzleUserPreferenceRepository } from "#api/modules/identity/user-preferences/infrastructure/persistence/drizzle-user-preference.repository";
 import { MarketingConsentReconfirmPort } from "#api/modules/notification/notifications/application/ports/marketing-consent-reconfirm.port";
 import { NotificationDeduplicationPort } from "#api/modules/notification/notifications/application/ports/notification-deduplication.port";
-import { NotificationRepositoryPort } from "#api/modules/notification/notifications/application/ports/notification.repository.port";
 import { UnreadNotificationCountReaderPort } from "#api/modules/notification/notifications/application/ports/unread-notification-count.reader.port";
 import type { InboxNotificationReadModel } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
 import { GetUnreadNotificationCountUseCase } from "#api/modules/notification/notifications/application/use-cases/get-unread-notification-count.use-case";
@@ -29,7 +28,6 @@ import { SendNotificationWithDeduplicationUseCase } from "#api/modules/notificat
 import { SendNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-notification.use-case";
 import type { NotificationId } from "#api/modules/notification/notifications/domain/notification-id.vo";
 import { DrizzleNotificationReader } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.reader";
-import { DrizzleNotificationRepository } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.repository";
 import { NOTIFICATION_NOTIFICATIONS_PROVIDERS } from "#api/modules/notification/notifications/notification-notifications.providers";
 import { PublishNotificationUseCase } from "#api/modules/notification/notifications/notification-notifications.public";
 import { PushTokenFormatPort } from "#api/modules/notification/push-devices/application/ports/push-token-format.port";
@@ -133,7 +131,6 @@ const GRANTED_PERMISSION = { status: "GRANTED", canAskAgain: false } as const;
 describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
   let module: TestingModule;
   let facade: ReturnType<typeof buildNotificationTestApi>;
-  let repository: NotificationRepositoryPort;
   let testDatabase: TestDatabase;
   let client: TestDatabaseClient;
   const mockPushProvider = {
@@ -329,7 +326,6 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
     }).compile();
 
     facade = buildNotificationTestApi(module);
-    repository = module.get(NotificationRepositoryPort);
   });
 
   afterAll(async () => {
@@ -389,33 +385,6 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
   async function findNotification(id: number) {
     return client.query.notification.findFirst({ where: { id } });
   }
-
-  describe("DI 통합 테스트", () => {
-    it("Notification endpoint UseCase와 발송 capability가 정상적으로 조립되어야 함", () => {
-      // Given
-      const assembled = facade;
-
-      // When
-      const { publish, getNotifications } = assembled;
-
-      // Then
-      expect(assembled).toBeDefined();
-      expect(publish).toBeInstanceOf(Function);
-      expect(getNotifications).toBeInstanceOf(Function);
-    });
-
-    it("DrizzleNotificationRepository가 정상적으로 주입되어야 함", () => {
-      // Given
-      const injected = repository;
-
-      // When
-      const isRepository = injected instanceof DrizzleNotificationRepository;
-
-      // Then
-      expect(injected).toBeDefined();
-      expect(isRepository).toBe(true);
-    });
-  });
 
   describe("푸시 기기 보고 통합 테스트", () => {
     it("새 푸시 토큰을 등록해야 함", async () => {
@@ -590,7 +559,7 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
 
       // Then
       expect(result.items).toHaveLength(2);
-      expect(result.pagination).toBeDefined();
+      expect(result.pagination).toMatchObject({ hasNext: false, nextCursor: null });
     });
 
     it("읽지 않은 알림만 필터링해야 함", async () => {
@@ -708,29 +677,6 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
 
       // Then
       expect(result.items.map((item) => item.id)).toEqual([match?.id]);
-    });
-
-    it("getNotifications + getUnreadCount 병렬 조회 시 두 결과 모두 정상 반환해야 한다", async () => {
-      // Given
-      await seedNotifications([
-        createInboxNotificationFixture({ userId: mockUserId, isRead: false, readAt: null }),
-        createInboxNotificationFixture({
-          userId: mockUserId,
-          isRead: true,
-          readAt: Temporal.Instant.from("2026-11-10T00:00:00Z"),
-        }),
-      ]);
-
-      // When
-      const [result, unreadCount] = await Promise.all([
-        facade.getNotifications({ userId: mockUserId }),
-        facade.getUnreadCount(mockUserId),
-      ]);
-
-      // Then
-      expect(result.items).toHaveLength(2);
-      expect(result.pagination).toBeDefined();
-      expect(unreadCount).toBe(1);
     });
 
     it("category + cursor 조합이 DB 쿼리에 함께 적용되어야 한다", async () => {

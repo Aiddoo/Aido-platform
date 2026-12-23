@@ -117,7 +117,7 @@ export class OAuthState extends AggregateRoot<OAuthStateId, OAuthStateProps> {
     return this.props.mode === "link";
   }
 
-  // 1.15.0 이하 앱은 연결 시작에 user_hint를 보내지 않아 시작한 사용자가 비어 있다. 1.17.0 확인 뒤 지운다(compatibility.md)
+  // 1.15.0 이하 앱은 연결 시작에 user_hint를 보내지 않아 시작한 사용자가 비어 있다. 그 앱의 활성 비율이 기준 아래면 지운다(compatibility.md)
   canLinkFor(userId: string): boolean {
     return (
       this.isLink() &&

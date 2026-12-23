@@ -48,13 +48,12 @@ const STORED_NOTE = {
   memoSavedAt: null,
 };
 
-function createRepository(timezone = 'Asia/Seoul') {
+function createRepository() {
   const storage = createMemorySyncStorage();
   const logger = createAppLoggerStub();
   const repository = createVoiceNoteDraftRepository({
     storage,
     logger,
-    getTimezone: () => timezone,
   });
 
   return { storage, logger, repository };
@@ -256,34 +255,11 @@ describe('VoiceNoteDraftRepository', () => {
     },
   );
 
-  it('달력 날짜를 ISO 순간으로 남긴 옛 초안은 지금 시간대의 날짜로 읽는다', () => {
-    // Given
-    const { storage, repository } = createRepository('America/Los_Angeles');
-    const [action] = STORED_NOTE.planDraft.form.actions;
-    storage.set(
-      'aido_voice_note_draft_v1:user-1:draft-1',
-      JSON.stringify({
-        ...STORED_NOTE,
-        planDraft: {
-          omittedTodoCount: 0,
-          form: { actions: [{ ...action, startDate: '2026-11-09T15:00:00.000Z' }] },
-        },
-      }),
-    );
-
-    // When
-    const note = repository.find('user-1', 'draft-1');
-
-    // Then
-    expect(note?.planDraft?.form.actions[0]).toMatchObject({ startDate: '2026-11-09' });
-  });
-
   it('바뀌기 전까지 같은 목록을 돌려주고 바뀌면 구독자에게 알린다', () => {
     // Given
     const repository = createVoiceNoteDraftRepository({
       storage: createMemorySyncStorage(),
       logger: createAppLoggerStub(),
-      getTimezone: () => 'Asia/Seoul',
     });
     const listener = jest.fn();
     repository.subscribe(listener);
@@ -305,12 +281,13 @@ describe('VoiceNoteDraftRepository', () => {
 
     // When
     for (let elapsed = 0; elapsed < 6_000; elapsed += 500) {
-      repository.scheduleSave('user-1', createSpokenVoiceNote());
+      repository.scheduleSave('user-1', createSpokenVoiceNote({ durationMs: elapsed }));
       jest.advanceTimersByTime(500);
     }
 
     // Then
-    expect(repository.find('user-1', 'draft-1')).toBeDefined();
+    // 5초째에 한 번 쓰므로 그 직전(4.5초)에 넘긴 초안이 남는다
+    expect(repository.find('user-1', 'draft-1')?.durationMs).toBe(4_500);
   });
 
   it('한 초안을 저장해도 다른 초안은 다시 해석하지 않는다', () => {

@@ -27,7 +27,7 @@ const CAMPAIGN_IDENTITY = { userId: ACCOUNT_ID, campaignId: RELEASE_1_19_0.campa
 /** 다음·뒤로 버튼은 연타를 한 번으로 본다(useSingleTap) */
 const TAP_GUARD_MS = 600;
 const HIDDEN = { includeHiddenElements: true } as const;
-/** 예시 대본은 400ms 뒤에 시작해 650ms마다 한 장면씩 넘어간다. 가장 긴 두 장면이 끝난 뒤다 */
+/** 예시 대본은 400ms 뒤에 시작한다. 가장 긴 대본이 끝난 뒤다 */
 const DEMO_SCRIPT_MS = 2_000;
 
 async function renderWhatsNew(params: Record<string, string>) {

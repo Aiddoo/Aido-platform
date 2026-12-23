@@ -17,7 +17,6 @@ import { Pressable, Text } from 'react-native';
 
 import * as MyPageTabLayout from '../../../app/(app)/(tabs)/(me)/_layout';
 import * as MemoTabLayout from '../../../app/(app)/(tabs)/(memos)/_layout';
-import * as SearchTabLayout from '../../../app/(app)/(tabs)/(search)/_layout';
 import * as FeedTabLayout from '../../../app/(app)/(tabs)/(todos)/_layout';
 import { unstable_settings as tabsSettings } from '../../../app/(app)/(tabs)/_layout';
 import * as NativeIntent from '../../../app/+native-intent';
@@ -37,7 +36,7 @@ Object.assign(jest.requireMock<Record<string, unknown>>('expo-linking'), {
   },
 });
 
-const SHARED_TAB_DIRECTORY = join(__dirname, '../../../app/(app)/(tabs)/(me,memos,search,todos)');
+const SHARED_TAB_DIRECTORY = join(__dirname, '../../../app/(app)/(tabs)/(me,memos,todos)');
 
 /** 탭마다 함께 쓰는 화면 파일. 화면을 더해도 이 테스트를 고치지 않게 폴더에서 읽는다 */
 const SHARED_ROUTES = findRouteFiles(SHARED_TAB_DIRECTORY)
@@ -177,8 +176,6 @@ const WARM_STARTS = [
   ['/memo', '(memos)', '/todo/new'],
   ['/mypage', '(me)', null],
   ['/mypage', '(me)', '/todo/new'],
-  ['/search', '(search)', null],
-  ['/search', '(search)', '/todo/new'],
 ] as const;
 
 /** 켜 둔 앱에 들어오는 이동 중 함께 쓰는 화면을 여는 것(이름, 여는 방법, 도착 경로) */
@@ -264,10 +261,7 @@ function toPathname(url: string) {
 
 async function renderApp(initialUrl: string) {
   const sharedScreens = Object.fromEntries(
-    SHARED_ROUTES.map((name) => [
-      `(app)/(tabs)/(me,memos,search,todos)/${name}`,
-      createScreen(name),
-    ]),
+    SHARED_ROUTES.map((name) => [`(app)/(tabs)/(me,memos,todos)/${name}`, createScreen(name)]),
   );
   const routes = {
     '+native-intent': NativeIntent,
@@ -283,7 +277,6 @@ async function renderApp(initialUrl: string) {
           <Tabs.Screen name="(todos)" options={{ tabBarButtonTestID: 'tab-feed' }} />
           <Tabs.Screen name="(memos)" options={{ tabBarButtonTestID: 'tab-memo' }} />
           <Tabs.Screen name="(me)" options={{ tabBarButtonTestID: 'tab-mypage' }} />
-          <Tabs.Screen name="(search)" options={{ tabBarButtonTestID: 'tab-search' }} />
         </Tabs>
       ),
       unstable_settings: tabsSettings,
@@ -291,11 +284,10 @@ async function renderApp(initialUrl: string) {
     '(app)/(tabs)/(todos)/_layout': FeedTabLayout,
     '(app)/(tabs)/(memos)/_layout': MemoTabLayout,
     '(app)/(tabs)/(me)/_layout': MyPageTabLayout,
-    '(app)/(tabs)/(search)/_layout': SearchTabLayout,
     '(app)/(tabs)/(todos)/feed/index': FeedScreen,
     '(app)/(tabs)/(memos)/memo/index': MemoScreen,
     '(app)/(tabs)/(me)/mypage/index': createScreen('mypage/index'),
-    '(app)/(tabs)/(search)/search/index': createScreen('search'),
+    '(app)/(tabs)/(todos)/search/index': createScreen('search'),
     ...sharedScreens,
     '(app)/todo/[todoId]/index': createScreen('todo'),
     '(app)/nudges/[nudgeId]': createScreen('nudge'),
@@ -445,11 +437,11 @@ describe('탭 Stack 라우팅', () => {
       expect(route.getPathname()).toBe('/mypage');
     });
 
-    it('검색 탭에서 연 할 일 상세는 탭 위에 열리고 뒤로 가면 검색이다', async () => {
+    it('검색에서 연 할 일 상세는 탭 위에 열리고 뒤로 가면 검색, 그다음은 할 일 목록이다', async () => {
       // Given
       const route = await renderApp('/feed');
-      await act(async () => fireEvent.press(screen.getByTestId('tab-search')));
-      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(search)', 'search']);
+      await act(() => router.push('/search'));
+      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(todos)', 'search']);
 
       // When
       await act(() => router.push({ pathname: '/todo/[todoId]', params: { todoId: 42 } }));
@@ -463,6 +455,12 @@ describe('탭 Stack 라우팅', () => {
 
       // Then
       expect(route.getPathname()).toBe('/search');
+
+      // When
+      await act(() => router.back());
+
+      // Then
+      expect(route.getPathname()).toBe('/feed');
     });
 
     it('다른 탭에 갔다 돌아오면 그 탭에 쌓아 둔 화면이 그대로다', async () => {

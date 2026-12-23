@@ -1,5 +1,6 @@
 {
   "title": "Search",
+  "openLabel": "Search to-dos",
   "placeholder": "Search to-do titles",
   "guide": {
     "title": "Find a to-do by its title",
@@ -8,7 +9,8 @@
   "recent": {
     "title": "Recent searches",
     "remove": "Delete recent search “{{term}}”",
-    "removeAll": "Delete all"
+    "removeAll": "Delete all",
+    "removeAllTitle": "Delete all recent searches?"
   },
   "empty": {
     "title": "No results for “{{term}}”",

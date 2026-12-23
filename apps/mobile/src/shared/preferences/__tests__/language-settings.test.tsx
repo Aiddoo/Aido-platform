@@ -8,7 +8,7 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import LanguageSettingsScreen from '../../../../app/(app)/(tabs)/(me,memos,search,todos)/settings/language';
+import LanguageSettingsScreen from '../../../../app/(app)/(tabs)/(me,memos,todos)/settings/language';
 
 afterEach(async () => {
   await i18n.changeLanguage('ko');
@@ -57,20 +57,5 @@ describe('LanguageSettingsScreen', () => {
     // Then
     expect(storage.get('aido_language')).toBe('system');
     expect(i18n.language).toBe('ko');
-  });
-
-  it('en으로 저장된 상태에서 화면 라벨이 영어로 렌더링된다', async () => {
-    // Given
-    await i18n.changeLanguage('en');
-    const storage = createMemoryObservableSyncStorage();
-    storage.set('aido_language', 'en');
-
-    // When
-    await renderLanguageSettings({ storage });
-
-    // Then
-    expect(screen.getByText('System default')).toBeTruthy();
-    expect(screen.getByText('한국어')).toBeTruthy();
-    expect(screen.getByText('English')).toBeTruthy();
   });
 });

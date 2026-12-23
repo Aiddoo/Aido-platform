@@ -30,14 +30,15 @@ import { Result } from '@src/shared/ui';
 
 ## Props
 
-| Prop          | 타입        | 기본값 | 설명                             |
-| ------------- | ----------- | ------ | -------------------------------- |
-| `icon`        | `ReactNode` | -      | 상단 아이콘                      |
-| `title`       | `string`    | -      | 제목 (필수)                      |
-| `description` | `string`    | -      | 설명 (줄바꿈 `\n` 지원)          |
-| `button`      | `ReactNode` | -      | 하단 버튼 (`Result.Button` 사용) |
-| `className`   | `string`    | -      | 추가 스타일                      |
-| `testID`      | `string`    | -      | 바깥 `VStack`의 testID           |
+| Prop          | 타입                   | 기본값      | 설명                             |
+| ------------- | ---------------------- | ----------- | -------------------------------- |
+| `icon`        | `ReactNode`            | -           | 상단 아이콘                      |
+| `title`       | `string`               | -           | 제목 (필수)                      |
+| `description` | `string`               | -           | 설명 (줄바꿈 `\n` 지원)          |
+| `button`      | `ReactNode`            | -           | 하단 버튼 (`Result.Button` 사용) |
+| `tone`        | `'neutral' \| 'onSky'` | `'neutral'` | 하늘 장면 위 안내는 `onSky`      |
+| `className`   | `string`               | -           | 추가 스타일                      |
+| `testID`      | `string`               | -           | 바깥 `VStack`의 testID           |
 
 ## Result.Button
 

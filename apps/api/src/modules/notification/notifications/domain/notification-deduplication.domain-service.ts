@@ -46,7 +46,6 @@ export function resolveDeduplicationStrategy(
   return DEDUPLICATION_STRATEGIES[type];
 }
 
-/** 중복 방지 잠금 키 생성 */
 export function buildDeduplicationKey(
   data: DeduplicationContext,
   strategy: DeduplicationStrategy,
@@ -61,7 +60,6 @@ export function buildDeduplicationKey(
   return parts.join(":");
 }
 
-/** 전략 키에 해당하는 컨텍스트 값만 추출 */
 export function buildDeduplicationContextFields(
   data: DeduplicationContext,
   strategy: DeduplicationStrategy,

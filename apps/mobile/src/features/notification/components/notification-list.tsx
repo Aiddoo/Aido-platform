@@ -18,7 +18,7 @@ import {
   Result,
   Text,
   TextSkeleton,
-  VStack,
+  ScreenCenter,
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
@@ -117,7 +117,7 @@ export function NotificationList() {
       // 화면이 아래 safe area를 빼지 않아 iOS가 탭 막대·홈 인디케이터만큼 끝을 띄우고 행은 유리 밑으로 스크롤된다
       contentInsetAdjustmentBehavior="automatic"
       // 빈 안내만 칸을 채운다. 행이 있을 때도 채우면 짧은 목록이 iOS 자동 inset만큼 끌려 올라간 채 머문다
-      contentContainerStyle={{ flexGrow: listItems.length === 0 ? 1 : 0, paddingBottom: 24 }}
+      contentContainerStyle={listItems.length === 0 ? { flexGrow: 1 } : { paddingBottom: 24 }}
     />
   );
 }
@@ -195,9 +195,9 @@ NotificationList.Error = function ErrorFallback({ reset }: QueryErrorFallbackPro
   const { t } = useTranslation(['notification', 'common']);
 
   return (
-    <VStack flex={1} p={24}>
+    <ScreenCenter>
       <QueryErrorFallback title={t('notification:list.loadError')} reset={reset} />
-    </VStack>
+    </ScreenCenter>
   );
 };
 
@@ -205,9 +205,9 @@ NotificationList.Empty = function Empty() {
   const { t } = useTranslation('notification');
 
   return (
-    <VStack flex={1} p={24}>
+    <ScreenCenter>
       <Result icon={<NotificationIllustration />} title={t('list.empty')} />
-    </VStack>
+    </ScreenCenter>
   );
 };
 

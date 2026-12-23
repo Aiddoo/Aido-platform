@@ -8,7 +8,13 @@ export interface OAuthSessionRequest {
 
 /** 어댑터 교체와 외부 재사용을 위해 열어 둔 포트 타입 @public */
 export type OAuthSessionResult =
-  | { type: 'success'; url: string; queryParams: Record<string, string> }
+  | {
+      type: 'success';
+      url: string;
+      queryParams: Record<string, string>;
+      /** 이 세션을 시작한 앱만 아는 값. 받은 코드를 바꿀 때 함께 보내야 서버가 받는다(PKCE) */
+      codeVerifier: string;
+    }
   | { type: 'cancelled' }
   | { type: 'failed' };
 

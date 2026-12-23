@@ -31,7 +31,7 @@ test/
   contracts/platform/cache-store.contract.ts
   contracts/<context>/<noun>-repository.contract.ts
   integration/<context>/<slice>/*.integration-spec.ts
-  integration/platform/<영역>/*.integration-spec.ts   # database·jobs·cache·events·metering·redis·testing
+  integration/platform/<영역>/*.integration-spec.ts   # database·jobs·events·metering·redis·testing
   e2e/<context>/<slice>[-<관점>].e2e-spec.ts
   e2e/platform/*.e2e-spec.ts                  # 앱 경계·헬스·요청 식별·운영 설정·OpenAPI 계약
   e2e/fixtures/released-*-openapi-contract.ts (불변), e2e/helpers/

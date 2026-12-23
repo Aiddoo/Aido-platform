@@ -1,28 +1,6 @@
-/**
- * generateRandomName 단위 테스트
- *
- * @description
- * 랜덤 이름 생성 유틸리티 함수를 검증한다.
- * 문자열 길이, 유일성, 공백 포함 여부를 확인한다.
- *
- * 실행 명령:
- * ```bash
- * pnpm --filter @aido/server test random-name.util.spec.ts
- * ```
- */
-
 import { generateRandomName } from "./random-name.domain-service.js";
 
 describe("generateRandomName", () => {
-  it("비어있지 않은 문자열을 반환한다", () => {
-    // When
-    const name = generateRandomName();
-
-    // Then
-    expect(name).toBeTruthy();
-    expect(typeof name).toBe("string");
-  });
-
   it("20자 이내의 이름을 반환한다", () => {
     for (let i = 0; i < 100; i++) {
       // When

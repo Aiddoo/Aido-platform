@@ -21,7 +21,7 @@ import {
   vec,
 } from '@shopify/react-native-skia';
 import { range } from 'es-toolkit';
-import { type DependencyList, type ReactElement, useEffect, useMemo } from 'react';
+import { type DependencyList, type ReactElement, useEffect } from 'react';
 import { type SharedValue, useAnimatedReaction } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 
@@ -288,7 +288,7 @@ export function createCloudSpriteRect(variant: number) {
 
 /** 뭉게구름은 부드러운 구름 알갱이를 겹친 덩이 세 종류를 한 장에 세로로 구워 쓴다. */
 export function useCloudTexture() {
-  const clusters = useMemo(() => createCloudClusters(), []);
+  const clusters = createCloudClusters();
   return useOwnedTexture(
     <Group>
       {clusters.map((puffs, variant) => (

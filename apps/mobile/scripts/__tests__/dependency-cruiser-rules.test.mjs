@@ -259,7 +259,7 @@ test('feature와 route는 shared/infra를 직접 import하지 못하고 경계 �
       'src/features/notes/memo/hooks/use-memo-editor.ts',
       'src/shared/infra/logger/global-logger.ts',
     ],
-    ['app/(app)/(tabs)/(me,memos,search,todos)/todo-import/index.tsx', deviceInfo],
+    ['app/(app)/(tabs)/(me,memos,todos)/todo-import/index.tsx', deviceInfo],
     // 기능이 쓰지 않는 경계 훅(bootstrap만 쓴다)은 열어 두지 않는다
     [
       'src/features/social/invite/hooks/use-invite-link.ts',
@@ -299,7 +299,7 @@ test('기기 상수를 직접 읽는 route 한 곳만 래칫으로 남는다', (
   const deviceInfo = 'src/shared/infra/device/device-info.ts';
   const routes = [
     'app/(app)/(tabs)/(me)/_layout.tsx',
-    'app/(app)/(tabs)/(me,memos,search,todos)/friends/search.tsx',
+    'app/(app)/(tabs)/(me,memos,todos)/friends/search.tsx',
   ];
 
   // When

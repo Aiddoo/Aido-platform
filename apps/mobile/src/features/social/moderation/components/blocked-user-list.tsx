@@ -1,4 +1,7 @@
-import { UserList } from '@src/features/identity/user/components/user-list';
+import {
+  USER_LIST_CONTENT_STYLE,
+  UserList,
+} from '@src/features/identity/user/components/user-list';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
@@ -29,7 +32,7 @@ const UNBLOCK_BUTTON_HEIGHT = 32;
 const UNBLOCK_BUTTON_HIT_SLOP = getTouchTargetInset(UNBLOCK_BUTTON_HEIGHT);
 const LOADING_ROW_COUNT = 6;
 /** `SettingsScreenLayout`과 같은 위아래 여백. 가상 목록이라 내용에 둔다 */
-const BLOCKED_USER_LIST_CONTENT_STYLE = { flexGrow: 1, paddingTop: 20, paddingBottom: 16 };
+const BLOCKED_USER_LIST_CONTENT_STYLE = { paddingTop: 20, paddingBottom: 16 };
 
 /** 내가 차단한 사용자. 최근에 차단한 순서로 서버가 준 그대로 보여 준다 */
 export function BlockedUserList() {
@@ -57,7 +60,11 @@ export function BlockedUserList() {
           <BlockedUserList.Item blockedUser={item} />
         </SettingsListGroup.Segment>
       )}
-      contentContainerStyle={BLOCKED_USER_LIST_CONTENT_STYLE}
+      contentContainerStyle={
+        blockedUserList.blockedUsers.length === 0
+          ? USER_LIST_CONTENT_STYLE
+          : BLOCKED_USER_LIST_CONTENT_STYLE
+      }
       ListEmptyComponent={<BlockedUserList.Empty />}
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
@@ -161,8 +168,8 @@ BlockedUserList.Empty = function Empty() {
   const { t } = useTranslation('moderation');
 
   return (
-    <SettingsListGroup.Empty
-      icon={<FriendIllustration size="block" />}
+    <UserList.Empty
+      icon={<FriendIllustration />}
       title={t('blockedUsers.emptyTitle')}
       description={t('blockedUsers.emptyDescription')}
       testID="blocked-users-empty"

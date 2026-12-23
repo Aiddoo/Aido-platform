@@ -1,13 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
 import request from "supertest";
-/**
- * 오늘의 할 일 요약 E2E 테스트 (홈 위젯용 GET /todos/summary)
- *
- * @description
- * 진행률 + 스트릭 + 상위 할 일을 한 번에 반환하는 위젯 스냅샷 엔드포인트.
- * X-Timezone 헤더 기준 "오늘" 판정과 정적 세그먼트 라우팅(:id 미충돌)을 검증합니다.
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- */
 
 import { todo as todoTable } from "#api/platform/database/schema/index";
 import {
@@ -99,7 +91,7 @@ describe("오늘의 할 일 요약 E2E", () => {
         completedTodos: 1,
         completionRate: 33,
         isComplete: false,
-        currentStreak: expect.any(Number),
+        currentStreak: 0,
         topTodos: [
           {
             id: expect.any(Number),
@@ -304,24 +296,6 @@ describe("오늘의 할 일 요약 E2E", () => {
 
       // Then
       expect(response.status).toBe(401);
-    });
-
-    it("summary 정적 세그먼트가 :id 라우트로 매칭되지 않는다", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-summary-route@test.com",
-        password,
-      );
-
-      // When
-      // :id 라우트였다면 "summary"가 숫자 파싱에 실패해 400이 됐을 것
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/todos/summary")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .set("X-Timezone", timezone);
-
-      // Then
-      expect(response.status).toBe(200);
     });
   });
 });

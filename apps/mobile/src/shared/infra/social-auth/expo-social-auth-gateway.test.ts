@@ -29,8 +29,10 @@ jest.mock('expo-linking', () => ({
 }));
 jest.mock('expo-crypto', () => ({
   CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  CryptoEncoding: { BASE64: 'base64' },
   getRandomBytes: (size: number) => new Uint8Array(size).fill(171),
-  digestStringAsync: async (_algorithm: string, value: string) => `hashed:${value}`,
+  digestStringAsync: async (_algorithm: string, value: string, options?: { encoding: string }) =>
+    options?.encoding === 'base64' ? 'a+b/c=' : `hashed:${value}`,
 }));
 
 const NONCE = 'ab'.repeat(32);
@@ -55,7 +57,7 @@ describe('expoSocialAuthGateway', () => {
       params: { mode: 'login' },
     };
 
-    it('출시된 시작 주소와 돌아올 주소로 브라우저를 연다', async () => {
+    it('시작 주소에 PKCE challenge를 붙여 열고 원본 verifier를 돌려준다', async () => {
       // Given
       const redirectUri = `${ENV.SCHEME}://auth/kakao`;
       openAuthSession.mockResolvedValue({ type: 'success', url: `${redirectUri}?code=abc` });
@@ -64,7 +66,11 @@ describe('expoSocialAuthGateway', () => {
       const result = await expoSocialAuthGateway.openOAuthSession(REQUEST);
 
       // Then
-      const params = new URLSearchParams({ redirect_uri: redirectUri, mode: 'login' });
+      const params = new URLSearchParams({
+        redirect_uri: redirectUri,
+        code_challenge: 'a-b_c',
+        mode: 'login',
+      });
       expect(openAuthSession).toHaveBeenCalledWith(
         `${ENV.API_URL}/v1/auth/kakao/start?${params.toString()}`,
         redirectUri,
@@ -74,6 +80,7 @@ describe('expoSocialAuthGateway', () => {
         type: 'success',
         url: `${redirectUri}?code=abc`,
         queryParams: { code: 'abc' },
+        codeVerifier: NONCE,
       });
     });
 

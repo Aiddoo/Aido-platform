@@ -209,7 +209,7 @@ describe('PushRegistrationService.report', () => {
     await service.report();
 
     // Then
-    expect(reported.ok && reported.value).not.toBeNull();
+    expect(reported).toEqual({ ok: true, value: expect.any(Object) });
     expect(logger.warn).toHaveBeenCalledWith('notification.push-token.issue-failed', {
       error: 'offline',
     });
@@ -241,7 +241,7 @@ describe('PushRegistrationService.report', () => {
     const result = await service.report();
 
     // Then
-    expect(result.ok && result.value).not.toBeNull();
+    expect(result).toEqual({ ok: true, value: expect.any(Object) });
     expect(httpClient.put).toHaveBeenCalledTimes(2);
     expect(httpClient.put).toHaveBeenLastCalledWith(
       expect.any(String),

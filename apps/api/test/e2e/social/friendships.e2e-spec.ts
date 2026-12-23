@@ -1,18 +1,3 @@
-/**
- * Follow E2E 테스트
- *
- * @description
- * 친구 요청 시스템 전체 플로우 테스트
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- *
- * 테스트 시나리오:
- * 1. 친구 요청 보내기/철회
- * 2. 친구 요청 수락/거절
- * 3. 친구 목록 조회
- * 4. 친구 삭제
- * 5. 친구 투두 조회
- */
-
 import request from "supertest";
 import { match } from "ts-pattern";
 

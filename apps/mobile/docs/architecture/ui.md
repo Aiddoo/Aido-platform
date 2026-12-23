@@ -48,7 +48,7 @@ export function MemoSummary() {
 - 행은 route 훅을 부르지 않는다. 부모가 한 번 읽어 `isSelected` 같은 파생 값과 같은 핸들러를 넘긴다.
 - 행의 현재 값은 값만 그리는 컴포넌트가 자기 경계로 읽는다(`FriendCountValue`, 실패하면 `QueryErrorFallback.Hidden`, 로딩은 `Suspense fallback={null}`).
 - 배타 상태는 `match(…).exhaustive()`, 단순 표시는 `&&`다. 저장 진행은 mutation `isPending`을 `Button`의 `isLoading`에 넘긴다.
-- 메모는 React Compiler가 한다. `useMemo`·`useCallback`·`memo`는 이유가 있을 때만 둔다(가상 목록·캘린더 칸의 `memo`). 이유 없는 직접 메모는 그 파일을 고칠 때 지운다. 컴파일러가 건너뛰는 파일(try…finally, 훅을 prop으로 받는 DI 등)은 `scripts/__tests__/react-compiler-bailouts.test.mjs`의 목록이고 그 파일의 메모는 이유 주석과 함께 둔다. `use(Context)`만 부르는 훅은 컴파일러가 훅으로 보지 않아 돌려주는 값을 고정하려면 `'use memo'`를 단다(`useAppToast`).
+- 메모는 React Compiler가 한다. `useMemo`·`useCallback`·`memo`는 이유가 있을 때만 둔다(가상 목록·캘린더 칸의 `memo`). 이유 없는 직접 메모는 그 파일을 고칠 때 지운다. 컴파일러가 건너뛰는 파일(try…finally, 훅을 prop으로 받는 DI 등)은 `scripts/__tests__/react-compiler-bailouts.test.mjs`의 목록이고 그 파일의 메모는 이유 주석과 함께 둔다. 컴파일러는 `X.Part = function Part` 조각도 컴파일하지 않고 이 목록에도 남기지 않으므로, 비싼 계산이나 네이티브 객체를 만드는 조각은 이유 주석과 함께 손으로 메모한다. `use(Context)`만 부르는 훅은 컴파일러가 훅으로 보지 않아 돌려주는 값을 고정하려면 `'use memo'`를 단다(`useAppToast`).
 - 색은 토큰 클래스만 쓴다. 조건부 className은 `cn`, 변형이 둘 이상이면 `tv`(`*.variants.ts`)다. 템플릿 리터럴·삼항으로 문자열을 잇지 않는다(`aido/no-classname-concat`). 인라인 `style`은 동적 값(잰 크기, 애니메이션 스타일, 계산한 inset)에만 쓴다.
 
 ## 네임스페이스·지역 컴포넌트
@@ -83,7 +83,7 @@ const facts = compact([t('daily.precipitation', …), wind == null ? null : t('d
 route 파일이 화면을 조립한다. 제목, 경계, 문구, `Spacing`, `match(view)`, 단계(`<stepper.Render>`, [useStepper](./hooks.md#usestepper)), 폼([forms](./forms.md))이 위에서 아래로 보인다.
 
 ```tsx
-// app/(app)/(tabs)/(me,memos,search,todos)/notifications/index.tsx 발췌
+// app/(app)/(tabs)/(me,memos,todos)/notifications/index.tsx 발췌
 <Stack.Screen options={{ title: t('titles.notifications') }} />
 
 {match(visibleDirection)

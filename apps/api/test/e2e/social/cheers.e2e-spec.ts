@@ -1,17 +1,3 @@
-/**
- * Cheer E2E 테스트
- *
- * @description
- * 응원(Cheer) 기능 전체 플로우 테스트
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- *
- * 테스트 시나리오:
- * 1. 응원 보내기
- * 2. 받은/보낸 응원 목록 조회
- * 3. 일일 제한 및 쿨다운 확인
- * 4. 읽음 처리
- */
-
 import { quotaErrorDetailsSchema, ErrorCode } from "@aido/api/errors";
 import { PLAN_CATALOG } from "@aido/api/vocabulary";
 import request from "supertest";
@@ -239,27 +225,25 @@ describe("응원 E2E", () => {
 
         // Then
         expect(response.body.success).toBe(true);
-        expect(response.body.data.cheers).toBeInstanceOf(Array);
-        expect(response.body.data.cheers.length).toBeGreaterThanOrEqual(1);
-        expect(response.body.data.hasMore).toBeDefined();
+        expect(response.body.data.cheers).toHaveLength(1);
+        expect(response.body.data.hasMore).toBe(false);
       });
 
       it("limit 파라미터로 조회 개수를 제한한다", async () => {
         // Given
-        const sender = await testContext.helpers.createVerifiedUser(
-          "cheer-limit-s@test.com",
-          password,
-        );
         const receiver = await testContext.helpers.createVerifiedUser(
           "cheer-limit-r@test.com",
           password,
         );
-        await testContext.helpers.createFriendship(sender, receiver);
-
-        await request(testContext.app.getHttpServer())
-          .post("/v1/cheers")
-          .set("Authorization", `Bearer ${sender.accessToken}`)
-          .send({ receiverId: receiver.userId });
+        for (const email of ["cheer-limit-s1@test.com", "cheer-limit-s2@test.com"]) {
+          const sender = await testContext.helpers.createVerifiedUser(email, password);
+          await testContext.helpers.createFriendship(sender, receiver);
+          await request(testContext.app.getHttpServer())
+            .post("/v1/cheers")
+            .set("Authorization", `Bearer ${sender.accessToken}`)
+            .send({ receiverId: receiver.userId })
+            .expect(201);
+        }
 
         // When
         const response = await request(testContext.app.getHttpServer())
@@ -270,7 +254,8 @@ describe("응원 E2E", () => {
 
         // Then
         expect(response.body.success).toBe(true);
-        expect(response.body.data.cheers).toBeInstanceOf(Array);
+        expect(response.body.data.cheers).toHaveLength(1);
+        expect(response.body.data.hasMore).toBe(true);
       });
 
       it("인증 없이 요청 시 401 에러 반환", async () => {
@@ -331,8 +316,12 @@ describe("응원 E2E", () => {
 
         // Then
         expect(response.body.success).toBe(true);
-        expect(response.body.data.usedToday).toBeDefined();
-        expect(response.body.data.remainingToday).toBeDefined();
+        expect(response.body.data).toEqual({
+          dailyLimit: PLAN_CATALOG.CHEER.free,
+          usedToday: 0,
+          remainingToday: PLAN_CATALOG.CHEER.free,
+          isUnlimited: false,
+        });
       });
 
       it("인증 없이 요청 시 401 에러 반환", async () => {

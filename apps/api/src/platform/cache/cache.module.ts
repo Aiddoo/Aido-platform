@@ -30,12 +30,4 @@ export class CacheModule {
       exports: [CacheStorePort],
     };
   }
-
-  static forTesting(store: CacheStorePort): DynamicModule {
-    return {
-      module: CacheModule,
-      providers: [{ provide: CacheStorePort, useValue: store }],
-      exports: [CacheStorePort],
-    };
-  }
 }

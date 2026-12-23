@@ -1,5 +1,6 @@
 import { useWeatherLocationService } from '@src/bootstrap/providers/di-context';
 import { useTrack } from '@src/shared/analytics';
+import { useOpenAppSettings } from '@src/shared/hooks/use-open-app-settings';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
 import { toPermissionResult } from '../utils/weather-analytics';
@@ -22,6 +23,27 @@ export function useRequestWeatherLocationPermissionMutationOptions() {
     },
     onSettled: () => refetchWeatherLocation(queryClient),
     // 창을 띄우지 못하면 서비스가 로그만 남기고 안내가 그대로 남는다
+    meta: { errorFeedback: false },
+  });
+}
+
+/** 켜는 창을 띄울 수 없는 기기는 설정 앱을 연다. 돌아오면 위치 쿼리가 포커스에서 다시 읽는다 */
+export function useTurnOnLocationServicesMutationOptions() {
+  const weatherLocationService = useWeatherLocationService();
+  const queryClient = useQueryClient();
+  const appSettings = useOpenAppSettings();
+
+  return mutationOptions({
+    networkMode: 'always',
+    mutationFn: async () => {
+      const result = await weatherLocationService.turnOnServices();
+      if (result === 'settingsOnly') {
+        await appSettings.open();
+      }
+      return result;
+    },
+    onSettled: () => refetchWeatherLocation(queryClient),
+    // 거절하면 안내가 그대로 남아 다시 켤 수 있다
     meta: { errorFeedback: false },
   });
 }

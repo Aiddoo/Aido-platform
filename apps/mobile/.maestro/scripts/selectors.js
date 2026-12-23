@@ -45,6 +45,8 @@ output.ids = {
     moreButton: (todoId) => 'todo-more-' + todoId,
     deleteAction: 'todo-action-delete',
     detail: 'todo-detail',
+    // src/features/planning/todo/components/todo-search-list.tsx
+    searchResult: (todoId) => 'todo-search-result-' + todoId,
   },
   // src/features/engagement/comment/components/todo-comment-form.tsx(작성 칸은 이어 쓰기 순서마다 index),
   // src/features/engagement/comment/components/todo-comment-item.tsx(본문·좋아요)
@@ -74,7 +76,7 @@ output.ids = {
     editorInput: 'memo-editor-input',
     item: (memoId) => 'memo-item-' + memoId,
   },
-  // app/(app)/onboarding/notifications.tsx, app/(app)/(tabs)/(me,memos,search,todos)/notifications/index.tsx,
+  // app/(app)/onboarding/notifications.tsx, app/(app)/(tabs)/(me,memos,todos)/notifications/index.tsx,
   // src/features/notification/components/notification-list.tsx(행, 알림 type마다),
   // src/features/notification/components/push-permission-settings.tsx(기기 권한 줄의 값·버튼)
   notification: {
@@ -83,7 +85,7 @@ output.ids = {
     item: (type) => 'notification-item-' + type,
     permissionStatus: 'push-permission-status',
   },
-  // app/(app)/(tabs)/(me,memos,search,todos)/friends/add.tsx
+  // app/(app)/(tabs)/(me,memos,todos)/friends/add.tsx
   friend: {
     tagInput: 'friend-tag-input',
     tagSubmit: 'friend-tag-submit',
@@ -102,7 +104,7 @@ output.ids = {
     paywall: 'subscription-paywall',
   },
   // src/features/insights/report/components/report-list.tsx, activity-report.tsx, sample-activity-report.tsx,
-  // app/(app)/(tabs)/(me,memos,search,todos)/reports/sample.tsx
+  // app/(app)/(tabs)/(me,memos,todos)/reports/sample.tsx
   report: {
     thisWeekRecord: 'report-this-week-record',
     summary: 'report-summary',
@@ -111,7 +113,7 @@ output.ids = {
     sampleNotice: 'report-sample-notice',
     sampleSubscribe: 'report-sample-subscribe',
   },
-  // app/(app)/(tabs)/(me,memos,search,todos)/todo-import/index.tsx(단계 틀·다음·가져오기),
+  // app/(app)/(tabs)/(me,memos,todos)/todo-import/index.tsx(단계 틀·다음·가져오기),
   // src/features/planning/todo-import/components/todo-import-undo-button.tsx
   todoImport: {
     permissionStep: 'todo-import-step-permission',
@@ -144,6 +146,13 @@ output.labels = {
     // 확인 필요: 개발 빌드가 콜드 스타트에 번들 대신 expo-dev-client launcher를 띄울 때의 제목
     devLauncher: 'Development servers|DEVELOPMENT SERVERS',
   },
+  // 헤더 버튼·검색 칸은 네이티브라 testID를 받지 않는다. src/shared/i18n/locales/*/todo-search.json(openLabel, placeholder),
+  // common.json(actions.undo)
+  todo: {
+    openSearch: '할 일 검색|Search to-dos',
+    searchField: '할 일 제목으로 검색|Search to-do titles',
+    undo: '되돌리기|Undo',
+  },
   // src/shared/i18n/locales/*/notification.json permission(기기 알림 권한 줄)
   notification: {
     // 안내 줄은 접근성 요소 하나로 묶여 라벨이 "제목, 설명, 버튼"이라 부분 일치로 찾는다
@@ -168,7 +177,7 @@ output.labels = {
     addButton: 'Add|추가',
     titleField: 'Title|제목',
   },
-  // app/(app)/(tabs)/(me,memos,search,todos)/todo-import/index.tsx·[importId].tsx, src/shared/i18n/locales/*/todo-import.json.
+  // app/(app)/(tabs)/(me,memos,todos)/todo-import/index.tsx·[importId].tsx, src/shared/i18n/locales/*/todo-import.json.
   // 단계·다음·가져오기·되돌리기 버튼은 ids.todoImport로 찾고, 여기는 상태마다 다른 글자와 확인 창(testID 없음)의 글자다
   todoImport: {
     completedTitle: '할 일 \\d+개를 가져왔어요|Imported \\d+ to-dos?',

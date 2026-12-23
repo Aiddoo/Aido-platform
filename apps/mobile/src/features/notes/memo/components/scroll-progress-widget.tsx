@@ -91,10 +91,8 @@ export const ScrollProgressWidget = memo(function ScrollProgressWidget({
     () => PERCENT_LABELS.map((label) => percentFont.measureText(label).width),
     [percentFont],
   );
-  const percentBaseline = useMemo(() => {
-    const { ascent, descent } = percentFont.getMetrics();
-    return WIDGET_SIZE.collapsed / 2 - (ascent + descent) / 2;
-  }, [percentFont]);
+  const { ascent, descent } = percentFont.getMetrics();
+  const percentBaseline = WIDGET_SIZE.collapsed / 2 - (ascent + descent) / 2;
 
   const pillWidth = useSharedValue<number>(WIDGET_SIZE.collapsed);
   const visibleOpacity = useSharedValue(0);

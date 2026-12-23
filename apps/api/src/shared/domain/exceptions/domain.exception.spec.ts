@@ -1,7 +1,6 @@
 import { ErrorCode, Errors } from "@aido/api/errors";
 
 import { DomainException } from "./domain.exception.js";
-import { ErrorCodedException } from "./error-coded.exception.js";
 
 describe("DomainException — 도메인 예외", () => {
   it("에러 코드와 details를 보존한다", () => {
@@ -39,14 +38,5 @@ describe("DomainException — 도메인 예외", () => {
 
     // Then
     expect(exception.message).toBe(customMessage);
-  });
-
-  it("ErrorCodedException과 Error의 인스턴스이다", () => {
-    // When
-    const exception = new DomainException(ErrorCode.SYS_0001);
-
-    // Then
-    expect(exception).toBeInstanceOf(ErrorCodedException);
-    expect(exception).toBeInstanceOf(Error);
   });
 });

@@ -16,7 +16,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import TodoImportRoute from '../../../../../app/(app)/(tabs)/(me,memos,search,todos)/todo-import/[importId]';
+import TodoImportRoute from '../../../../../app/(app)/(tabs)/(me,memos,todos)/todo-import/[importId]';
 import { createTodoImportApiError, createTodoImportDto, IMPORT_ID } from './todo-import.fixtures';
 
 /** 2026-11-24 10:00 KST. 가져오기를 시작한 시각이다 */

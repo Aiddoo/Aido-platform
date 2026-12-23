@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
+import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import type { TodoScheduleChipsValue } from '@src/features/planning/todo/components/todo-schedule-chips';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/todo-series.error';
@@ -60,7 +61,6 @@ import { hasTodoCreateDraftText } from '../utils/todo-create-draft';
 import { SubTodoTitlesInput } from './sub-todo-titles-input';
 import { TitleScheduleHint } from './title-schedule-hint';
 import { TODO_COMPOSER_CHIP_FIELDS, TodoComposerChips } from './todo-composer-chips';
-import { TodoComposerSubmitButton } from './todo-composer-submit-button';
 import { TodoCreateTitleInput } from './todo-create-title-input';
 
 // 칩 줄은 고른 칸과 제목에서 읽은 일정이 바뀔 때만 다시 그린다. 글자를 칠 때마다 그리지 않는다

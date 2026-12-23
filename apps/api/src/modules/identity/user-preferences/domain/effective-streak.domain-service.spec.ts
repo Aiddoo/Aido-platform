@@ -1,6 +1,3 @@
-/**
- * computeEffectiveStreak 단위 테스트 (DB 접근 없는 순수 계산)
- */
 import { computeEffectiveStreak } from "./effective-streak.domain-service.js";
 
 const TODAY = Temporal.PlainDate.from("2024-01-16");

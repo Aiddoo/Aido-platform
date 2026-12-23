@@ -6,21 +6,21 @@
       "ko": [
         "제목에 ‘내일 3시’, ‘매주 월요일’처럼 쓰면 날짜·시간·반복이 알아서 채워져요.",
         "할 일을 만들 때 하위 할 일까지 한 번에 적을 수 있어요.",
-        "새 검색 탭에서 지난 할 일과 완료한 할 일도 제목으로 바로 찾아보세요.",
+        "할 일 화면 위의 돋보기로 지난 할 일과 완료한 할 일도 제목으로 바로 찾아보세요.",
         "여러 줄을 붙여 넣으면 할 일을 한 번에 여러 개 만들 수 있어요.",
         "실수로 지운 할 일은 바로 되돌릴 수 있어요."
       ],
       "en": [
         "Write “tomorrow at 3pm” or “every Monday” in the title and the date, time and repeat fill in for you.",
         "Add subtasks while you create a task.",
-        "Find past and completed tasks by title in the new Search tab.",
+        "Find past and completed tasks by title with the new search button in To-dos.",
         "Paste several lines to add several tasks at once.",
         "Deleted a task by mistake? Undo it right away."
       ],
       "en-GB": [
         "Write “tomorrow at 3pm” or “every Monday” in the title and the date, time and repeat fill in for you.",
         "Add subtasks while you create a task.",
-        "Find past and completed tasks by title in the new Search tab.",
+        "Find past and completed tasks by title with the new search button in To-dos.",
         "Paste several lines to add several tasks at once.",
         "Deleted a task by mistake? Undo it right away."
       ]
@@ -29,14 +29,14 @@
       "ko": [
         "제목에 ‘내일 3시’, ‘매주 월요일’처럼 쓰면 날짜·시간·반복이 알아서 채워져요.",
         "할 일을 만들 때 하위 할 일까지 한 번에 적을 수 있어요.",
-        "새 검색 탭에서 지난 할 일과 완료한 할 일도 제목으로 바로 찾아보세요.",
+        "할 일 화면 위의 돋보기로 지난 할 일과 완료한 할 일도 제목으로 바로 찾아보세요.",
         "여러 줄을 붙여 넣으면 할 일을 한 번에 여러 개 만들 수 있어요.",
         "실수로 지운 할 일은 바로 되돌릴 수 있어요."
       ],
       "en": [
         "Write “tomorrow at 3pm” or “every Monday” in the title and the date, time and repeat fill in for you.",
         "Add subtasks while you create a task.",
-        "Find past and completed tasks by title in the new Search tab.",
+        "Find past and completed tasks by title with the new search button in To-dos.",
         "Paste several lines to add several tasks at once.",
         "Deleted a task by mistake? Undo it right away."
       ]

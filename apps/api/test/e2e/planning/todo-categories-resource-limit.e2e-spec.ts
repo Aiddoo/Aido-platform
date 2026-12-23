@@ -2,14 +2,6 @@ import { quotaErrorDetailsSchema } from "@aido/api/errors";
 import { PLAN_CATALOG } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
 import request from "supertest";
-/**
- * TodoCategory 리소스 제한 E2E 테스트
- *
- * @description
- * Free 유저의 카테고리 3개 제한 테스트.
- * 회원가입 시 기본 카테고리 2개가 자동 생성되므로, 1개만 추가하면 한도에 도달합니다.
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- */
 
 import { todoCategory, user as userTable } from "#api/platform/database/schema/index";
 import {

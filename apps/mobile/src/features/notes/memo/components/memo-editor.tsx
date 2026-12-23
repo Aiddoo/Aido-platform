@@ -19,7 +19,6 @@ import { toEpochMs } from '@src/shared/date/instant';
 import { useDraftStorage } from '@src/shared/draft/use-draft-storage';
 import { useFormDraftAutosave } from '@src/shared/draft/use-form-draft-autosave';
 import { isConnectivityError } from '@src/shared/errors';
-import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useGoBack } from '@src/shared/hooks/use-go-back';
@@ -724,7 +723,6 @@ function useSuspenseStartMemoAiParse({
   const haptics = useHaptics();
   const toast = useAppToast();
   const draftService = useDraftService();
-  const { timezone } = useDateFormatContext();
   const [memoId] = useMemoId();
   const accountId = useSuspenseMyAccountId();
   const defaultCategoryId = useMemoDefaultCategoryId();
@@ -744,12 +742,9 @@ function useSuspenseStartMemoAiParse({
   const parseSavedMemo = async (savedMemo: Memo): Promise<'done' | 'consentRevoked'> => {
     const sourceUpdatedAt = toEpochMs(savedMemo.updatedAt);
     // 이미 나눈 결과가 기기에 남아 있으면 다시 부르지 않고(차감 없음) 그대로 보여 준다
-    const draft = draftService.restore(
-      createMemoPlanDraftKey({ userId: accountId, memoId, timezone }),
-      {
-        sourceUpdatedAt,
-      },
-    );
+    const draft = draftService.restore(createMemoPlanDraftKey({ userId: accountId, memoId }), {
+      sourceUpdatedAt,
+    });
     if (draft.status === 'restored') {
       openReview();
 

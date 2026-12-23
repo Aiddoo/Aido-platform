@@ -1,13 +1,5 @@
 import { TODO_LIMITS } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
-/**
- * Todo 리소스 제한 E2E 테스트
- *
- * @description
- * 카테고리당 활성(미완료) Todo 300개 제한 테스트.
- * 제한은 구독 유형에 관계없이 동일하게 적용됩니다.
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- */
 import request from "supertest";
 
 import { todo, user as userTable } from "#api/platform/database/schema/index";

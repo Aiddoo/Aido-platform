@@ -5,6 +5,7 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
 import { match } from 'ts-pattern';
 
 import { useGetUnreadCountQueryOptions } from '../queries/notification.queries';
@@ -13,8 +14,13 @@ import { useGetUnreadCountQueryOptions } from '../queries/notification.queries';
 const BELL_ICON = process.env.EXPO_OS === 'ios' ? 'bell' : BellIcon;
 const UNREAD_BELL_ICON = process.env.EXPO_OS === 'ios' ? 'bell.badge.fill' : BellUnreadIcon;
 
+interface NotificationBellToolbarProps {
+  /** 종 왼쪽에 둘 그 화면의 `Stack.Toolbar.Button`. 오른쪽 툴바는 화면마다 하나라 함께 넣는다 */
+  children?: ReactNode;
+}
+
 /** Stack 화면의 오른쪽 네이티브 헤더 버튼. 화면 컴포넌트 안에서 렌더해 그 화면 헤더에 붙인다. */
-export function NotificationBellToolbar() {
+export function NotificationBellToolbar({ children }: NotificationBellToolbarProps) {
   const router = useRouter();
   const navigate = useSingleTap(router.navigate);
   const { t } = useTranslation('notification');
@@ -40,6 +46,7 @@ export function NotificationBellToolbar() {
 
   return (
     <Stack.Toolbar placement="right">
+      {children}
       <Stack.Toolbar.Button
         icon={hasUnread ? UNREAD_BELL_ICON : BELL_ICON}
         accessibilityLabel={accessibilityLabel}

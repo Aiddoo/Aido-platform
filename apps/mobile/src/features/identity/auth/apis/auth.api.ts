@@ -142,9 +142,9 @@ export class AuthApi {
       '[AuthApi] Invalid getLinkedAccounts response',
     );
 
-  linkWithCode = async (code: string) =>
+  linkWithCode = async (input: ExchangeCodeInput) =>
     parseApiResponse(
-      await this.#authHttpClient.post('v1/auth/link-with-code', { code }),
+      await this.#authHttpClient.post('v1/auth/link-with-code', input),
       linkAccountResponseSchema,
       identity,
       '[AuthApi] Invalid linkWithCode response',

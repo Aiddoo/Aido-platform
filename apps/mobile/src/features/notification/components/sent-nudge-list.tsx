@@ -16,7 +16,7 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  VStack,
+  ScreenCenter,
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
@@ -84,7 +84,7 @@ export function SentNudgeList() {
       // 화면이 아래 safe area를 빼지 않아 iOS가 탭 막대·홈 인디케이터만큼 끝을 띄우고 행은 유리 밑으로 스크롤된다
       contentInsetAdjustmentBehavior="automatic"
       // 빈 안내만 칸을 채운다. 행이 있을 때도 채우면 짧은 목록이 iOS 자동 inset만큼 끌려 올라간 채 머문다
-      contentContainerStyle={{ flexGrow: listItems.length === 0 ? 1 : 0, paddingBottom: 24 }}
+      contentContainerStyle={listItems.length === 0 ? { flexGrow: 1 } : { paddingBottom: 24 }}
     />
   );
 }
@@ -132,14 +132,14 @@ SentNudgeList.Error = function ErrorFallback({ error, reset }: QueryErrorFallbac
   const isListDisabled = isNudgeDisabledError(error);
 
   return (
-    <VStack flex={1} p={24}>
+    <ScreenCenter>
       <QueryErrorFallback
         title={t(
           isListDisabled ? 'notification:sentNudges.disabled' : 'notification:sentNudges.loadError',
         )}
         reset={reset}
       />
-    </VStack>
+    </ScreenCenter>
   );
 };
 
@@ -147,8 +147,8 @@ SentNudgeList.Empty = function Empty() {
   const { t } = useTranslation('notification');
 
   return (
-    <VStack flex={1} p={24}>
+    <ScreenCenter>
       <Result icon={<NotificationIllustration />} title={t('sentNudges.empty')} />
-    </VStack>
+    </ScreenCenter>
   );
 };

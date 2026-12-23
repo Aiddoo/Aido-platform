@@ -82,6 +82,7 @@ export function useFocusedFieldKeyboardScroll() {
     [],
   );
 
+  // 아래 worklet들은 키보드·포커스 핸들러의 deps에 들어가 정체가 바뀌면 핸들러를 다시 등록하므로 손으로 고정한다
   const getFocusedField = useCallback(
     (fromScroll: number, viewportTop: number): FocusedFieldInContent | null => {
       'worklet';
@@ -243,51 +244,45 @@ export function useFocusedFieldKeyboardScroll() {
     [toScrollInput],
   );
 
-  const reportFocusedField = useCallback(
-    (node: FocusedFieldNode, isFocused: boolean) => {
-      if (!isFocused) {
-        if (focusedFieldRef.current === node) {
-          focusedFieldRef.current = null;
-          scheduleOnUI(revealFocusedField, null, false);
+  const reportFocusedField = (node: FocusedFieldNode, isFocused: boolean) => {
+    if (!isFocused) {
+      if (focusedFieldRef.current === node) {
+        focusedFieldRef.current = null;
+        scheduleOnUI(revealFocusedField, null, false);
+      }
+      return;
+    }
+    // 포커스를 옮겼으면 부드럽게, 같은 칸이 자란 것이면 글자가 늘어난 만큼 바로 따라간다
+    const isNewField = focusedFieldRef.current !== node;
+    focusedFieldRef.current = node;
+    const content = scrollRef.current?.getInnerViewRef();
+    const focusedInput = TextInput.State.currentlyFocusedInput();
+    if (content == null || focusedInput == null) {
+      return;
+    }
+    Promise.all([measureInContent(node, content), measureInContent(focusedInput, content)])
+      .then(([fieldSpan, inputSpan]) => {
+        if (focusedFieldRef.current !== node) {
+          return;
         }
-        return;
-      }
-      // 포커스를 옮겼으면 부드럽게, 같은 칸이 자란 것이면 글자가 늘어난 만큼 바로 따라간다
-      const isNewField = focusedFieldRef.current !== node;
-      focusedFieldRef.current = node;
-      const content = scrollRef.current?.getInnerViewRef();
-      const focusedInput = TextInput.State.currentlyFocusedInput();
-      if (content == null || focusedInput == null) {
-        return;
-      }
-      Promise.all([measureInContent(node, content), measureInContent(focusedInput, content)])
-        .then(([fieldSpan, inputSpan]) => {
-          if (focusedFieldRef.current !== node) {
-            return;
-          }
-          scheduleOnUI(
-            revealFocusedField,
-            {
-              top: fieldSpan.top,
-              bottom: fieldSpan.bottom,
-              inputTop: inputSpan.top,
-              inputHeight: inputSpan.bottom - inputSpan.top,
-            },
-            isNewField,
-          );
-        })
-        // 재는 사이 칸이 사라졌으면(단계 이동) 맞출 칸이 없다
-        .catch(() => undefined);
-    },
-    [revealFocusedField, scrollRef],
-  );
+        scheduleOnUI(
+          revealFocusedField,
+          {
+            top: fieldSpan.top,
+            bottom: fieldSpan.bottom,
+            inputTop: inputSpan.top,
+            inputHeight: inputSpan.bottom - inputSpan.top,
+          },
+          isNewField,
+        );
+      })
+      // 재는 사이 칸이 사라졌으면(단계 이동) 맞출 칸이 없다
+      .catch(() => undefined);
+  };
 
-  const reportFooterHeight = useCallback(
-    (height: number) => {
-      footerHeight.set(height);
-    },
-    [footerHeight],
-  );
+  const reportFooterHeight = (height: number) => {
+    footerHeight.set(height);
+  };
 
   // 키보드 높이만큼 내용 아래를 비워야 마지막 칸도 키보드 위로 스크롤할 수 있다
   const keyboardSpaceStyle = useAnimatedStyle(() => ({ height: keyboardSpace.get() }));

@@ -1,14 +1,4 @@
 import type { INestApplication, ModuleMetadata } from "@nestjs/common";
-/**
- * E2E 테스트 앱 팩토리
- *
- * @description
- * 모든 E2E 테스트에서 반복되는 NestJS 앱 초기화 보일러플레이트를 통합합니다.
- * - TestDatabase (Testcontainers)
- * - 외부 서비스 Fake 처리 (Email, OAuth, Push, AI, Discord, Weather, WeatherKit)
- * - Native StandardSchemaValidationPipe
- * - PinoLogger 억제
- */
 import { Test, type TestingModule } from "@nestjs/testing";
 import { ThrottlerGuard } from "@nestjs/throttler";
 import { PinoLogger } from "nestjs-pino";

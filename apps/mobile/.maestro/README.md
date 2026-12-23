@@ -32,6 +32,8 @@
 | `subscription/paywall-close-keeps-plan`        | smoke                                                        | 페이월을 결제 없이 닫으면 피드, 구독 상태 그대로                  |
 | `todo/create-double-tap-saves-once`            | regression                                                   | 저장 연타에도 서버에 할 일 하나                                   |
 | `todo/complete-toggle-matches-server`          | regression                                                   | 체크박스가 바로 바뀌고 연타 뒤에도 화면 = 서버                    |
+| `todo/delete-undo-keeps-todo`                  | regression                                                   | 지우고 되돌리기 → 화면·서버에 그대로                              |
+| `todo/search-opens-detail`                     | regression                                                   | 검색 → 지난 할 일의 더 보기 시트 → 상세                           |
 | `todo/complete-offline-rolls-back`             | regression, android-only                                     | 비행기 모드 완료 → 연결 안내 + 되돌림, 서버 그대로 → 연결 뒤 완료 |
 | `todo-import/import-undo-removes-todos`        | regression, ios-only                                         | 캘린더 앱에 심은 일정 가져오기 → 할 일 생김 → 되돌리기 → 사라짐   |
 | `todo-import/permission-denied-shows-settings` | regression, ios-only                                         | 캘린더 거절이면 설정 열기만, 계속 없음                            |
@@ -104,8 +106,7 @@ maestro test --test-output-dir apps/mobile/maestro-output apps/mobile/.maestro/f
 MAESTRO_APP_ID=com.aido.mobile.dev maestro check-syntax apps/mobile/.maestro/flows/todo/create-complete-delete-saves.yaml   # 기기 없이 문법만
 ```
 
-iOS 시뮬레이터는 영어 키보드를 첫 번째로 둔다(`xcrun simctl spawn <udid> defaults write -g AppleKeyboards -array "en_US@sw=QWERTY;hw=Automatic" "ko_KR@sw=Korean;hw=Automatic"` 뒤 재부팅).
-병음·한글 입력기가 앞에 있으면 넣은 영문이 조합 중으로 남는다. 알림 권한은 iOS 시뮬레이터에서 `launchApp`으로 미리 줄 수 없어 새 계정은 로그인 뒤
+iOS 시뮬레이터는 영어 키보드를 첫 번째로 둔다(`xcrun simctl spawn <udid> defaults write -g AppleKeyboards -array "en_US@sw=QWERTY;hw=Automatic" "ko_KR@sw=Korean;hw=Automatic"` 뒤 재부팅). 병음·한글 입력기가 앞에 있으면 넣은 영문이 조합 중으로 남는다. 알림 권한은 iOS 시뮬레이터에서 `launchApp`으로 미리 줄 수 없어 새 계정은 로그인 뒤
 알림 안내가 뜨고 새로운 기능 소개가 피드를 덮는다. 로그인 하위 흐름이 부르는 `subflows/app/dismiss-hints.yaml`이 둘 다 닫는다.
 푸시를 받아야 하는 흐름은 `subflows/notification/allow-push.yaml`이 알림 설정에서 시스템 창을 허용한다.
 

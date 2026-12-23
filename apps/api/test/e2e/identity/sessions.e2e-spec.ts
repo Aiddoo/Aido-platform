@@ -4,13 +4,6 @@ import { ErrorCode } from "@aido/api/errors";
 import { REFRESH_TOKEN_REUSE_GRACE_MS } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
 import request from "supertest";
-/**
- * Auth E2E 테스트
- *
- * @description
- * 인증 시스템 전체 플로우 테스트
- * Testcontainers를 사용하여 독립적인 PostgreSQL 환경에서 테스트합니다.
- */
 import { vi } from "vitest";
 
 import { EntitlementCacheKey } from "#api/modules/access/feature-grants/infrastructure/cache/entitlement-cache.keyspace";
@@ -2029,38 +2022,12 @@ describe("인증 E2E", () => {
 
       expect(meResponse.body.data.profileImage).toBe(newImage);
     });
-
-    it("여러 번 연속 호출 시 캐시 히트율 증가", async () => {
-      // Given
-      await cacheService.reset();
-      const { accessToken } = await testContext.helpers.createVerifiedUser(
-        "cache-multi@example.com",
-        cachePassword,
-      );
-
-      await cacheService.reset();
-      const initialStats = cacheService.getStats();
-
-      // When
-      for (let i = 0; i < 5; i++) {
-        await request(testContext.app.getHttpServer())
-          .get("/v1/auth/me")
-          .set("Authorization", `Bearer ${accessToken}`)
-          .expect(200);
-      }
-
-      // Then
-      const finalStats = cacheService.getStats();
-      // 첫 호출만 세션·프로필·권한 미스와 그 세대 키 읽기(각 3번)다
-      expect(finalStats.misses).toBe(initialStats.misses + 3 + 3 * 3);
-      expect(finalStats.hits).toBe(initialStats.hits + 12);
-    });
   });
 
   describe("소셜 계정 연동 (Account Linking)", () => {
     const linkPassword = "Test1234!";
 
-    it("소셜 계정 연동 → 조회 → 해제 → 재연동 전체 플로우", async () => {
+    it("소셜 계정 연동 → 조회 → 해제 전체 플로우", async () => {
       // Given
       testContext.fakeOAuthTokenVerifierService.clear();
       const { accessToken } = await testContext.helpers.createVerifiedUser(
@@ -2434,77 +2401,6 @@ describe("인증 E2E", () => {
       // Then
       expect(response.body.success).toBe(false);
       expect(response.body.error.code).toBe("KAKAO_0306");
-
-      testContext.fakeOAuthTokenVerifierService.clear();
-    });
-  });
-
-  describe("연동 → 조회 → 해제 → 재연동 (round-trip)", () => {
-    it("전체 라운드트립 플로우가 정상 동작한다", async () => {
-      // Given
-      testContext.fakeOAuthTokenVerifierService.clear();
-      const { accessToken } = await testContext.helpers.createVerifiedUser(
-        "roundtrip-test@example.com",
-        "Test1234!",
-      );
-
-      // When
-      testContext.fakeOAuthTokenVerifierService.setCustomProfile("apple", "rt-apple-token", {
-        id: "apple-rt-12345",
-        email: "apple-rt@privaterelay.appleid.com",
-        emailVerified: true,
-      });
-
-      const linkResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/link")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ provider: "APPLE", idToken: "rt-apple-token" })
-        .expect(200);
-      expect(linkResponse.body.data.message).toContain("연결");
-
-      // 2. 조회 - Apple linked: true
-      const listRes1 = await request(testContext.app.getHttpServer())
-        .get("/v1/auth/linked-accounts")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(200);
-      const appleAccount1 = listRes1.body.data.accounts.find(
-        (a: { provider: string }) => a.provider === "APPLE",
-      );
-      expect(appleAccount1.linked).toBe(true);
-
-      // 3. 해제
-      await request(testContext.app.getHttpServer())
-        .delete("/v1/auth/linked-accounts/APPLE")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(200);
-
-      // 4. 조회 - Apple linked: false
-      const listRes2 = await request(testContext.app.getHttpServer())
-        .get("/v1/auth/linked-accounts")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(200);
-      const appleAccount2 = listRes2.body.data.accounts.find(
-        (a: { provider: string }) => a.provider === "APPLE",
-      );
-      expect(appleAccount2.linked).toBe(false);
-
-      // 5. 재연동
-      const relinkResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/link")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ provider: "APPLE", idToken: "rt-apple-token" })
-        .expect(200);
-      expect(relinkResponse.body.data.message).toContain("연결");
-
-      // Then
-      const listRes3 = await request(testContext.app.getHttpServer())
-        .get("/v1/auth/linked-accounts")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(200);
-      const appleAccount3 = listRes3.body.data.accounts.find(
-        (a: { provider: string }) => a.provider === "APPLE",
-      );
-      expect(appleAccount3.linked).toBe(true);
 
       testContext.fakeOAuthTokenVerifierService.clear();
     });

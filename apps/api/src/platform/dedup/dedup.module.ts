@@ -8,21 +8,10 @@ import { InMemoryDedupAdapter } from "./adapters/in-memory-dedup.adapter.js";
 import { RedisDedupAdapter } from "./adapters/redis-dedup.adapter.js";
 import { DedupProviderPort } from "./dedup-provider.port.js";
 
-/**
- * 중복 방지 모듈
- *
- * 환경변수 기반으로 인메모리/Redis 어댑터 선택
- */
 @Global()
 @Module({})
 export class DedupModule {
-  /**
-   * 프로덕션용 모듈 설정
-   *
-   * 환경변수:
-   * - CACHE_TYPE: 'memory' | 'redis' (기본값: 'memory')
-   *   캐시와 동일한 환경변수를 사용하여 인프라 일관성 유지
-   */
+  // 캐시와 같은 저장소를 쓰도록 따로 설정을 두지 않고 CACHE_TYPE을 따른다
   static forRoot(): DynamicModule {
     const dedupProvider: Provider = {
       provide: DedupProviderPort,
@@ -36,19 +25,6 @@ export class DedupModule {
     return {
       module: DedupModule,
       providers: [dedupProvider],
-      exports: [DedupProviderPort],
-    };
-  }
-
-  /**
-   * 테스트용 모듈 설정
-   *
-   * 특정 어댑터를 직접 주입하여 사용
-   */
-  static forTesting(adapter: DedupProviderPort): DynamicModule {
-    return {
-      module: DedupModule,
-      providers: [{ provide: DedupProviderPort, useValue: adapter }],
       exports: [DedupProviderPort],
     };
   }
