@@ -150,7 +150,7 @@ output.labels = {
   // common.json(actions.undo)
   todo: {
     openSearch: '할 일 검색|Search to-dos',
-    searchField: '할 일 제목으로 검색|Search to-do titles',
+    searchField: '\\s*(할 일 제목으로 검색|Search to-do titles)',
     undo: '되돌리기|Undo',
   },
   // src/shared/i18n/locales/*/notification.json permission(기기 알림 권한 줄)
