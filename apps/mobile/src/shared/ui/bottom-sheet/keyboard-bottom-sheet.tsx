@@ -16,7 +16,7 @@ interface KeyboardBottomSheetProps {
   /** 시트 닫기 애니메이션 시작 시 호출 (바깥 탭, 끌어내림 등) */
   onCloseStart?: () => void;
   children: ReactNode;
-  /** 키보드에 가려도 보여야 하는 주 동작 버튼. 칩 줄 등 나머지는 children 흐름에 둔다 */
+  /** 키보드에 가려도 보여야 하는 주 동작 버튼. 할 일 작성 창은 칩 줄도 버튼과 한 줄이라 함께 둔다 */
   footer?: ReactNode;
   /** 시트 면 위, 내용 뒤에 까는 장식 */
   backgroundDecoration?: ReactNode;
@@ -48,7 +48,7 @@ export function KeyboardBottomSheet({
   const { setEnabled } = useKeyboardContext();
   const scrollableRef = useRef<ScrollViewInstance>(null);
   const contentRef = useRef<ComponentRef<typeof View>>(null);
-  const { sheetRef, onWillDismiss, onDidDismiss } = useSheetPresentation({
+  const { sheetRef, ...presentation } = useSheetPresentation({
     isOpen,
     onOpenChange,
     onCloseStart,
@@ -73,6 +73,7 @@ export function KeyboardBottomSheet({
   return (
     <HeroBottomSheet
       {...surface}
+      {...presentation}
       ref={sheetRef}
       background={backgroundDecoration}
       scrollableRef={scrollableRef}
@@ -81,14 +82,15 @@ export function KeyboardBottomSheet({
       draggable={isDraggable}
       dismissible={onDismissRequest == null}
       onDismissAttempt={() => onDismissRequest?.()}
-      onWillDismiss={onWillDismiss}
-      onDidDismiss={onDidDismiss}
     >
       <HeroBottomSheet.Content ref={contentRef} style={SHARED_SHEET_STYLES.container}>
         <SheetScreenPositionProvider originRef={contentRef}>
           <ScrollView
             ref={scrollableRef}
-            contentContainerStyle={SHARED_SHEET_STYLES.body}
+            contentContainerStyle={[
+              SHARED_SHEET_STYLES.body,
+              footer != null && SHARED_SHEET_STYLES.bodyWithFooter,
+            ]}
             keyboardShouldPersistTaps="always"
             bounces={false}
           >
@@ -100,7 +102,9 @@ export function KeyboardBottomSheet({
             isSticky
             style={[SHARED_SHEET_STYLES.footer, { backgroundColor: surface.backgroundColor }]}
           >
-            {footer}
+            <SheetScreenPositionProvider originRef={contentRef}>
+              {footer}
+            </SheetScreenPositionProvider>
           </HeroBottomSheet.Footer>
         )}
       </HeroBottomSheet.Content>

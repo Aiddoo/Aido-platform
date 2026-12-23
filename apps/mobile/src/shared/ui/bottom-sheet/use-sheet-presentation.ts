@@ -1,6 +1,6 @@
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import type { BottomSheetRef } from 'heroui-native';
-import { use, useEffect, useEffectEvent, useRef } from 'react';
+import { use, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
 import { ToastLayerClosingContext } from '../toast/toast-layer';
@@ -12,51 +12,71 @@ interface SheetPresentationOptions {
   onCloseStart?: () => void;
 }
 
-/** 네이티브 시트는 ref로 열고 닫는다. 앱 시트는 `isOpen`으로 다루므로 그 차이를 여기서 한 번만 잇는다 */
+type SheetPhase = 'closed' | 'opening' | 'open';
+
+/** 네이티브 시트는 스스로 열고 닫힌다. 앱 시트는 `isOpen`으로 다루므로 그 차이를 여기서 한 번만 잇는다 */
 export function useSheetPresentation({
   isOpen,
   onOpenChange,
   onCloseStart,
 }: SheetPresentationOptions) {
   const sheetRef = useRef<BottomSheetRef>(null);
-  // 열기가 끝나기 전에 닫으면 TrueSheet는 열기를 취소하고 닫힘 이벤트를 보내지 않아, 열기를 기다린 뒤 닫는다
-  const presentationRef = useRef<Promise<void> | null>(null);
-  const startToastLayerClosing = use(ToastLayerClosingContext);
+  const phaseRef = useRef<SheetPhase>(isOpen ? 'opening' : 'closed');
+  // 시트에서 시트로 replace하면 새 화면이 창에 붙기 전에 그려져 `present()`가 거절된다. 처음부터 열린 시트는
+  // `initialDetentIndex`로 맡겨 네이티브가 화면이 붙은 뒤에 띄우게 한다
+  const [isOpenOnMount, setIsOpenOnMount] = useState(isOpen);
+  const toastLayerClosing = use(ToastLayerClosingContext);
   const reportUnexpectedError = useReportUnexpectedError('bottom_sheet');
 
   const handleDidDismiss = () => {
-    presentationRef.current = null;
+    phaseRef.current = 'closed';
+    setIsOpenOnMount(false);
     onOpenChange?.(false);
   };
 
   // 열기에 실패하면 닫힌 것으로 알려 route 시트의 투명한 화면이 터치를 막지 않게 한다
-  const handleFailure = useEffectEvent((error: unknown) => {
+  const handleFailure = (error: unknown) => {
     reportUnexpectedError(error);
     handleDidDismiss();
+  };
+
+  const present = useEffectEvent(() => {
+    if (phaseRef.current !== 'closed') {
+      return;
+    }
+    phaseRef.current = 'opening';
+    sheetRef.current?.present().catch(handleFailure);
   });
 
+  // 열기가 끝나기 전에 닫으면 TrueSheet는 열기를 취소하고 닫힘 이벤트를 보내지 않아, 다 열린 뒤 닫는다
+  const dismiss = () => {
+    if (phaseRef.current === 'open') {
+      sheetRef.current?.dismiss().catch(handleFailure);
+    }
+  };
+  const dismissOnClose = useEffectEvent(dismiss);
+
   useEffect(() => {
-    const sheet = sheetRef.current;
-    if (sheet == null) {
-      return;
-    }
     if (isOpen) {
-      if (presentationRef.current == null) {
-        const presentation = sheet.present();
-        presentationRef.current = presentation;
-        presentation.catch(handleFailure);
-      }
+      present();
       return;
     }
-    presentationRef.current?.then(() => sheetRef.current?.dismiss()).catch(handleFailure);
+    dismissOnClose();
   }, [isOpen]);
 
   return {
     sheetRef,
+    initialDetentIndex: isOpenOnMount ? 0 : undefined,
+    onDidPresent: () => {
+      phaseRef.current = 'open';
+      if (!isOpen) {
+        dismiss();
+      }
+    },
     onWillDismiss: () => {
       // 키보드 시트가 열린 동안은 keyboard-controller를 꺼 두어(setEnabled) 그 키보드 상태를 믿을 수 없다. 시트 부품은 RN으로 내린다
       Keyboard.dismiss();
-      startToastLayerClosing?.();
+      toastLayerClosing?.start();
       onCloseStart?.();
     },
     onDidDismiss: handleDidDismiss,

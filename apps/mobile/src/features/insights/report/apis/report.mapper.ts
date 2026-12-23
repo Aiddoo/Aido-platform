@@ -42,10 +42,13 @@ export function toAiReport(dto: AiReportDto): AiReport {
   };
 }
 
-export function toAiReportPage(dto: AiReportListResponse): AiReportPage {
+export function toAiReportPage({
+  reports,
+  pagination,
+}: Pick<AiReportListResponse, 'reports'> & Partial<AiReportListResponse>): AiReportPage {
   return {
-    items: dto.reports.map(toAiReport),
-    nextCursor: dto.pagination.hasNext ? dto.pagination.nextCursor : null,
+    items: reports.map(toAiReport),
+    nextCursor: pagination?.hasNext === true ? pagination.nextCursor : null,
   };
 }
 

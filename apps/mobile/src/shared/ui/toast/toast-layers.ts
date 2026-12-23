@@ -34,6 +34,8 @@ export interface ToastLayers<TRender> {
   add: (layer: ToastLayer<TRender>, options?: { isBase?: boolean }) => () => void;
   /** 닫히기 시작할 때 토스트를 아래 면으로 옮긴다. 걷힐 때까지 기다리면 아래 면에 다시 떠 두 번 뜬 것처럼 보인다 */
   startClosing: (layer: ToastLayer<TRender>) => void;
+  /** 다른 화면에 덮여 내려갔던 시트가 다시 열리면 그 면에 다시 띄운다 */
+  cancelClosing: (layer: ToastLayer<TRender>) => void;
 }
 
 /** iOS 시트 route는 루트 위에 따로 뜨는 모달이라 루트에 그린 토스트가 시트 배경 아래에 깔리고 VoiceOver가 읽지 못한다 */
@@ -130,6 +132,9 @@ export function createToastLayers<TRender>({ now }: { now: () => Instant }): Toa
       }
       closingLayers.add(layer);
       moveToastsFrom(layer);
+    },
+    cancelClosing: (layer) => {
+      closingLayers.delete(layer);
     },
   };
 }

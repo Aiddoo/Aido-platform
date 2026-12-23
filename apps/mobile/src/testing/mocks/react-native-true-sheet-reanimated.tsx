@@ -15,6 +15,7 @@ interface PresentingSheetProps {
   footer?: ReactNode;
   background?: ReactNode;
   dismissible?: boolean;
+  initialDetentIndex?: number;
   onWillPresent?: (event: SheetEvent) => void;
   onDidPresent?: (event: SheetEvent) => void;
   onWillDismiss?: (event: SheetEvent) => void;
@@ -65,6 +66,12 @@ export class ReanimatedTrueSheet extends Component<PresentingSheetProps, Present
 
   startDismissByUser() {
     this.props.onWillDismiss?.(SHEET_EVENT);
+  }
+
+  override componentDidMount() {
+    if ((this.props.initialDetentIndex ?? -1) >= 0) {
+      this.present();
+    }
   }
 
   override componentWillUnmount() {

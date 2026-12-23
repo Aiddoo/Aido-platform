@@ -2,7 +2,7 @@ import { aiReportResponseSchema, reportStatusResponseSchema } from '@aido/api/co
 
 import { reportStatusSchema } from '../domains/report-status.model';
 import { aiReportSchema } from '../domains/report.model';
-import { toAiReport, toReportStatus } from './report.mapper';
+import { toAiReport, toAiReportPage, toReportStatus } from './report.mapper';
 
 const reportDto = aiReportResponseSchema.parse({
   report: {
@@ -32,6 +32,28 @@ const reportDto = aiReportResponseSchema.parse({
     aiContentSource: 'TEMPLATE',
   },
 }).report;
+
+describe('toAiReportPage', () => {
+  it('다음 쪽이 있으면 이어 받을 커서를 남긴다', () => {
+    // When
+    const page = toAiReportPage({
+      reports: [reportDto],
+      pagination: { hasNext: true, nextCursor: 7, size: 20 },
+    });
+
+    // Then
+    expect(page.nextCursor).toBe(7);
+  });
+
+  it('이어 받기가 없던 서버의 응답은 마지막 쪽으로 읽는다', () => {
+    // When
+    const page = toAiReportPage({ reports: [reportDto] });
+
+    // Then
+    expect(page.items).toHaveLength(1);
+    expect(page.nextCursor).toBeNull();
+  });
+});
 
 describe('toAiReport', () => {
   it('계약 응답을 앱의 리포트 모델로 바꾼다', () => {
