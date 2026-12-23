@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { timeOfDaySchema } from "../../../common/datetime.js";
 import { MEMO_LIMITS } from "../../../vocabulary/memo.constants.js";
 import { TODO_ITEM_LIMITS } from "../../../vocabulary/todo.constants.js";
 import { reorderPositionSchema } from "../../todo-category/v1/todo-category.common.js";
@@ -80,9 +81,7 @@ export const convertMemoToTodoSchema = z.object({
     .meta({ description: "카테고리 ID (양의 정수)" }),
   startDate: z.iso.date().meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2026-01-15)" }),
   endDate: z.iso.date().optional().meta({ description: "종료 날짜 (YYYY-MM-DD, 선택)" }),
-  scheduledTime: z
-    .string()
-    .regex(/^\d{2}:\d{2}$/, "HH:mm 형식이어야 합니다")
+  scheduledTime: timeOfDaySchema
     .optional()
     .meta({ description: "예정 시간 (HH:mm, 24시간 형식, 선택)" }),
   isAllDay: z.boolean().default(true).meta({ description: "종일 여부 (기본값: true)" }),
@@ -128,9 +127,7 @@ const convertMemoSingleTodoSchema = z.object({
     .meta({ description: "카테고리 ID (양의 정수)" }),
   startDate: z.iso.date().meta({ description: "시작 날짜 (YYYY-MM-DD)" }),
   endDate: z.iso.date().optional().meta({ description: "종료 날짜 (YYYY-MM-DD, 선택)" }),
-  scheduledTime: z
-    .string()
-    .regex(/^\d{2}:\d{2}$/, "HH:mm 형식이어야 합니다")
+  scheduledTime: timeOfDaySchema
     .optional()
     .meta({ description: "예정 시간 (HH:mm, 24시간 형식, 선택)" }),
   isAllDay: z.boolean().default(true).meta({ description: "종일 여부 (기본값: true)" }),

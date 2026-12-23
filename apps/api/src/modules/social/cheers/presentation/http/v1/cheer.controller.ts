@@ -22,14 +22,7 @@ import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { UserIdParamDto } from "#api/platform/http/dtos/user-id-param.dto";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiConflictError,
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import {
@@ -117,11 +110,11 @@ export class CheerController {
 - 동일 친구에게 24시간 쿨다운`,
   })
   @ApiCreatedSuccessResponse({ type: CreateCheerResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiBadRequestError(ErrorCode.CHEER_1204)
-  @ApiForbiddenError(ErrorCode.CHEER_1203)
-  @ApiConflictError(ErrorCode.CHEER_1201)
-  @ApiTooManyRequestsError(ErrorCode.CHEER_1202)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.CHEER_1204 })
+  @ApiErrorResponse({ errorCode: ErrorCode.CHEER_1203 })
+  @ApiErrorResponse({ errorCode: ErrorCode.CHEER_1201 })
+  @ApiErrorResponse({ errorCode: ErrorCode.CHEER_1202 })
   async sendCheer(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: SendCheerDto }) dto: SendCheerDto,
@@ -150,7 +143,7 @@ export class CheerController {
 - \`cursor\`: 페이지네이션 커서`,
   })
   @ApiSuccessResponse({ type: ReceivedCheersResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getReceivedCheers(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetCheersQueryDto }) query: GetCheersQueryDto,
@@ -178,7 +171,7 @@ export class CheerController {
 - \`cursor\`: 페이지네이션 커서`,
   })
   @ApiSuccessResponse({ type: SentCheersResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getSentCheers(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetCheersQueryDto }) query: GetCheersQueryDto,
@@ -208,7 +201,7 @@ export class CheerController {
 **제한 정책**: FREE 일 3회, ACTIVE 무제한`,
   })
   @ApiSuccessResponse({ type: CheerLimitInfoDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getLimitInfo(
     @CurrentUser() user: CurrentUserPayload,
     @Timezone() tz: string,
@@ -229,7 +222,7 @@ export class CheerController {
 **쿨다운 정책**: 동일 친구에게 24시간 내 재응원 불가`,
   })
   @ApiSuccessResponse({ type: CheerCooldownResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getCooldownInfo(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,
@@ -250,8 +243,8 @@ export class CheerController {
     description: `받은 응원을 읽음 상태로 변경합니다.`,
   })
   @ApiSuccessResponse({ type: MarkCheerReadResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.CHEER_1205)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.CHEER_1205 })
   async markAsRead(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: CheerIdParamDto }) params: CheerIdParamDto,
@@ -275,7 +268,7 @@ export class CheerController {
 - \`cheerIds\` (필수): 읽음 처리할 응원 ID 배열`,
   })
   @ApiSuccessResponse({ type: MarkCheerReadResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async markManyAsRead(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: MarkCheersReadDto }) dto: MarkCheersReadDto,

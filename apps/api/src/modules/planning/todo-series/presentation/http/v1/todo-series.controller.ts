@@ -8,10 +8,7 @@ import {
 } from "#api/modules/identity/sessions/identity-sessions.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -41,8 +38,8 @@ export class TodoSeriesController {
 - \`isActive\`: 더 만들 회차가 남았는지`,
   })
   @ApiSuccessResponse({ type: TodoSeriesResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_0841)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0841 })
   async findById(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoSeriesIdParamDto }) params: TodoSeriesIdParamDto,

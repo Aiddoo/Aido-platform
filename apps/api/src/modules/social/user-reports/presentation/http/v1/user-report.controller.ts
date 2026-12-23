@@ -9,15 +9,12 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import {
-  ApiBadRequestError,
-  ApiNotFoundError,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
+  ApiErrorResponse,
+  ApiThrottledError,
 } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiCreatedSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
-import { THROTTLED_DESCRIPTION } from "#api/platform/throttle/throttle.constants";
 
 import { ReportContentUseCase } from "../../../application/use-cases/report-content.use-case.js";
 import { UserReportRateLimits } from "../user-reports.rate-limits.js";
@@ -56,12 +53,12 @@ export class UserReportController {
 신고해도 상대에게는 알리지 않습니다. 상대를 더 보고 싶지 않다면 차단 API를 함께 사용합니다.`,
   })
   @ApiCreatedSuccessResponse({ type: CreateUserReportResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiBadRequestError(ErrorCode.REPORT_2251)
-  @ApiBadRequestError(ErrorCode.REPORT_2253)
-  @ApiNotFoundError(ErrorCode.REPORT_2252)
-  @ApiTooManyRequestsError(ErrorCode.REPORT_2254)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.REPORT_2251 })
+  @ApiErrorResponse({ errorCode: ErrorCode.REPORT_2253 })
+  @ApiErrorResponse({ errorCode: ErrorCode.REPORT_2252 })
+  @ApiErrorResponse({ errorCode: ErrorCode.REPORT_2254 })
+  @ApiThrottledError()
   async create(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: CreateUserReportDto }) dto: CreateUserReportDto,

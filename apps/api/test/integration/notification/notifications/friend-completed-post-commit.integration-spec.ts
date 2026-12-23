@@ -143,6 +143,7 @@ describe("친구 완료 알림의 commit 후 영속 발행 (컴포넌트)", () =
         expect(unitOfWork.storage.getStore()?.closed).toBe(false);
         events.push("stage-dispatch-outbox");
       }),
+      markOpenedByNotificationId: vi.fn(),
     } satisfies PushDispatchRepositoryPort);
     const cache = new EventRecordingNotificationCache(events);
     const notificationDeduplication: NotificationDeduplicationPort = {

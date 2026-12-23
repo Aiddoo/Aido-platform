@@ -254,7 +254,7 @@ export class LoginWithOAuthTokenUseCase {
     }
     const result = await this.#dependencies.unitOfWork.run(async () => {
       await this.#dependencies.restoreAccount.execute({
-        user,
+        userId: user.id,
         metadata: { ip: options.ip, userAgent: options.userAgent },
         at: options.restorationAt,
       });

@@ -19,6 +19,7 @@ export interface StartOAuthAuthorizationCommand {
   readonly clientRedirectUri?: string;
   readonly mode?: OAuthMode;
   readonly initiatingUserId?: string;
+  readonly codeChallenge?: string;
 }
 
 interface StartOAuthAuthorizationDependencies {
@@ -56,6 +57,7 @@ export class StartOAuthAuthorizationUseCase {
           redirectUri,
           mode: options.mode ?? null,
           initiatingUserId: options.initiatingUserId ?? null,
+          codeChallenge: input.codeChallenge ?? null,
           now: clock.now(),
         });
         await oauthStateRepository.save(oauthState);

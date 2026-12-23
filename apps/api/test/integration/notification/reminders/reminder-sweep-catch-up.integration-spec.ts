@@ -13,6 +13,7 @@ import { DrizzleNotificationTodoTargetReader } from "#api/modules/notification/n
 import { DrizzleNotificationReader } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.reader";
 import { DrizzleNotificationRepository } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.repository";
 import { DrizzlePushDispatchRepository } from "#api/modules/notification/push-dispatches/infrastructure/persistence/drizzle-push-dispatch.repository";
+import { RECIPIENT_PAGE_SIZE } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import { ReminderLogEvent } from "#api/modules/notification/reminders/application/reminders.log-events";
 import { RecordReminderLateSkipUseCase } from "#api/modules/notification/reminders/application/use-cases/record-reminder-late-skip.use-case";
 import { SendMorningReminderUseCase } from "#api/modules/notification/reminders/application/use-cases/send-morning-reminder.use-case";
@@ -35,6 +36,7 @@ import {
 import { DrizzleSweepCursorAdapter } from "#api/platform/jobs/drizzle-sweep-cursor.adapter";
 import { SweepCursorPort } from "#api/shared/application/ports/sweep-cursor.port";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
+import { InMemoryNotificationDeduplication } from "#test/doubles/notification/in-memory-notification-deduplication";
 import { StubNotificationRecipientLocaleReader } from "#test/doubles/notification/stub-notification-recipient-locale.reader";
 import { StubTodoSeriesOwnerDormancy } from "#test/doubles/notification/stub-todo-series-owner-dormancy";
 import { DateClock } from "#test/doubles/platform/date-clock";
@@ -89,6 +91,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
   let publisher: PublishNotificationUseCase;
   let batchPublisher: PublishNotificationBatchUseCase;
   let userId: string;
+  let publishedBatchSizes: number[];
 
   beforeAll(async () => {
     client = await database.start();
@@ -131,6 +134,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
 
   beforeEach(async () => {
     suppressLogger();
+    publishedBatchSizes = [];
     await database.cleanup();
     const user = createUserRowFixture({
       id: createEntityId(),
@@ -159,13 +163,15 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
     const sweptMinutes: string[] = [];
     const morningReminder = new SendMorningReminderUseCase({
       reader: reader.scheduledReminder,
-      notificationPublisher: batchPublisher,
-      // Redis가 비어 있는(cold) 상태로 두어 저장된 알림 행만으로 하루 한 번을 판단하게 한다
-      notificationHistoryReader: new CachedNotificationHistoryAdapter({
-        notificationDeduplication: {
-          readKnownRecipients: async () => null,
-          warmRecipients: async () => undefined,
+      notificationPublisher: {
+        execute: async (items) => {
+          publishedBatchSizes.push(items.length);
+          return batchPublisher.execute(items);
         },
+      },
+      // worker마다 빈 캐시로 시작해 재시작 직후처럼 저장된 알림 행으로 하루 한 번을 판단하게 한다
+      notificationHistoryReader: new CachedNotificationHistoryAdapter({
+        notificationDeduplication: new InMemoryNotificationDeduplication(),
         databaseReader: new DrizzleNotificationReader(transaction.transactionHost),
         logger: new SilentLogger(),
       }),
@@ -317,6 +323,40 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
       });
       expect(blue.sweptMinutes).toEqual(["8:00"]);
       expect(await morningReminders()).toHaveLength(1);
+    });
+
+    it("대상이 한 묶음보다 많으면 나눠 보내고 재시작한 worker가 같은 분을 다시 돌아도 사람마다 하나다", async () => {
+      // Given
+      // 묶음 두 개를 채우고 한 명이 남는다(beforeEach의 한 명 포함)
+      const others = Array.from({ length: RECIPIENT_PAGE_SIZE * 2 }, (_, index) =>
+        createUserRowFixture({
+          id: createEntityId(),
+          email: `catch-up-${index}@example.com`,
+          userTag: `P${String(index).padStart(7, "0")}`,
+        }),
+      );
+      await client.insert(userTable).values(others);
+      await client
+        .insert(userPreference)
+        .values(others.map(({ id }) => ({ userId: id, timezone: SEOUL })));
+      const eightOClock = BEFORE_MORNING.add({ minutes: 4 });
+      const stopped = createWorker(eightOClock);
+      stopped.cursor.failNextMark = true;
+
+      // When
+      await stopped.sweep.execute();
+      const firstRunBatchSizes = [...publishedBatchSizes];
+      await createWorker(eightOClock).sweep.execute();
+
+      // Then
+      expect(firstRunBatchSizes).toEqual([RECIPIENT_PAGE_SIZE, RECIPIENT_PAGE_SIZE, 1]);
+      const recipients = await client
+        .select({ userId: notification.userId })
+        .from(notification)
+        .where(eq(notification.type, "MORNING_REMINDER"));
+      expect(recipients.map((row) => row.userId).toSorted()).toEqual(
+        [userId, ...others.map(({ id }) => id)].toSorted(),
+      );
     });
 
     describe("할 일 리마인더 작업", () => {

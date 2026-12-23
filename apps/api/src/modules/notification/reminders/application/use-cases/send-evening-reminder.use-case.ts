@@ -15,6 +15,7 @@ import {
   isReminderTimeDue,
   type TimezoneContext,
 } from "../../domain/local-clock.domain-service.js";
+import { readRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder-reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { EveningReminderUserReadModel } from "../read-models/scheduler.read-model.js";
@@ -33,7 +34,7 @@ interface EveningReminderStrategyDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
-interface EveningReminderRecipient {
+export interface EveningReminderRecipient {
   readonly userId: string;
   readonly timezone: string;
 }
@@ -45,25 +46,54 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
     this.#dependencies = dependencies;
   }
 
-  async execute(timezoneContext: TimezoneContext): Promise<{
-    sent: number;
-    recipients: EveningReminderRecipient[];
-  }> {
-    const { timezones, localHour, localMinute, reminderTimes, userId, today, tomorrow } =
-      timezoneContext;
+  // 뒤 묶음이 실패해도 앞 묶음의 후속 작업이 남도록 묶음을 보낼 때마다 onPageSent로 알린다
+  async execute(
+    timezoneContext: TimezoneContext,
+    onPageSent?: (recipients: readonly EveningReminderRecipient[]) => void,
+  ): Promise<{ sent: number }> {
+    const { timezones, localHour, localMinute, today } = timezoneContext;
+
+    let sent = 0;
+    for await (const users of this.#recipientPages(timezoneContext)) {
+      const recipients = await this.#sendPage(users, today);
+      if (recipients.length > 0) {
+        sent += recipients.length;
+        onPageSent?.(recipients);
+      }
+    }
+    if (sent > 0) {
+      this.#dependencies.logger.log({
+        event: ReminderLogEvent.EVENING_REMINDER_SENT,
+        timezones,
+        localHour,
+        localMinute,
+        count: sent,
+      });
+    }
+    return { sent };
+  }
+
+  async *#recipientPages(
+    timezoneContext: TimezoneContext,
+  ): AsyncGenerator<readonly EveningReminderUserReadModel[]> {
+    const { timezones, reminderTimes, userId, today, tomorrow } = timezoneContext;
+    const { reader } = this.#dependencies;
 
     // 프리미엄 사용자: 커스텀 시간에 리마인더 발송
     // 가을 DST로 두 번째 오는 시각처럼 울릴 시각이 없는 분은 조회하지 않는다
-    const premiumUsers =
-      reminderTimes.length === 0
-        ? []
-        : await this.#dependencies.reader.listPremiumEveningReminderUsers({
-            timezones,
-            times: reminderTimes,
-            today,
-            tomorrow,
-            userId: userId == null ? undefined : UserId.reconstitute(userId),
-          });
+    if (reminderTimes.length > 0) {
+      const params = {
+        timezones,
+        times: reminderTimes,
+        today,
+        tomorrow,
+        userId: userId == null ? undefined : UserId.reconstitute(userId),
+      };
+      yield* readRecipientPages(
+        (page) => reader.listPremiumEveningReminderUsers(params, page),
+        ({ id }) => id,
+      );
+    }
 
     // 무료 사용자: 고정 시간(19:00)에만 발송
     const defaultHour = USER_PREFERENCE_DEFAULTS.EVENING_REMINDER_HOUR;
@@ -73,21 +103,18 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
       minute: defaultMinute,
     });
 
-    let freeUsers: EveningReminderUserReadModel[] = [];
     if (!userId && isFreeReminderTime) {
-      freeUsers = await this.#dependencies.reader.listFreeEveningReminderUsers({
-        timezones,
-        today,
-        tomorrow,
-      });
+      yield* readRecipientPages(
+        (page) => reader.listFreeEveningReminderUsers({ timezones, today, tomorrow }, page),
+        ({ id }) => id,
+      );
     }
+  }
 
-    const users = [...premiumUsers, ...freeUsers];
-
-    if (users.length === 0) {
-      return { sent: 0, recipients: [] };
-    }
-
+  async #sendPage(
+    users: readonly EveningReminderUserReadModel[],
+    today: Temporal.PlainDate,
+  ): Promise<EveningReminderRecipient[]> {
     // 중복 방지
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
@@ -99,23 +126,13 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
     const filteredUsers = users.filter((u) => !alreadyNotified.has(u.id));
 
     if (filteredUsers.length === 0) {
-      return { sent: 0, recipients: [] };
+      return [];
     }
 
     const notifications = filteredUsers.map((user) => toEveningReminderNotification(user, today));
 
     await this.#dependencies.notificationPublisher.execute(notifications);
-    this.#dependencies.logger.log({
-      event: ReminderLogEvent.EVENING_REMINDER_SENT,
-      timezones,
-      localHour,
-      localMinute,
-      count: notifications.length,
-    });
-    return {
-      sent: notifications.length,
-      recipients: filteredUsers.map(({ id, timezone }) => ({ userId: id, timezone })),
-    };
+    return filteredUsers.map(({ id, timezone }) => ({ userId: id, timezone }));
   }
 }
 

@@ -1,3 +1,4 @@
+import type { NotificationId } from "#api/modules/notification/notifications/domain/notification-id.vo";
 import { PushDispatchRepositoryPort } from "#api/modules/notification/push-dispatches/application/ports/push-dispatch.repository.port";
 import { PushDispatchId } from "#api/modules/notification/push-dispatches/domain/push-dispatch-id.vo";
 import type {
@@ -8,6 +9,7 @@ import type {
 // 알림마다 dispatch 하나(PushDispatch_notificationId_key)를 두고 저장한 값을 그대로 남긴다
 export class InMemoryPushDispatchRepository extends PushDispatchRepositoryPort {
   readonly dispatches: PushDispatchPrimitives[] = [];
+  readonly openedAtByNotificationId = new Map<number, Temporal.Instant>();
   #sequence: number;
 
   constructor(firstDispatchId = 101) {
@@ -31,6 +33,15 @@ export class InMemoryPushDispatchRepository extends PushDispatchRepositoryPort {
         );
       }
       this.dispatches.push(primitives);
+    }
+  }
+
+  async markOpenedByNotificationId(
+    notificationId: NotificationId,
+    openedAt: Temporal.Instant,
+  ): Promise<void> {
+    if (!this.openedAtByNotificationId.has(notificationId.value)) {
+      this.openedAtByNotificationId.set(notificationId.value, openedAt);
     }
   }
 }

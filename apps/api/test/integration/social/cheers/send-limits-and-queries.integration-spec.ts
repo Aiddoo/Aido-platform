@@ -348,7 +348,7 @@ describe("Social 일일 한도·쿨다운·조회 쿼리 (실제 PostgreSQL)", (
     expect(statements).toHaveLength(1);
   });
 
-  it("사용자 검색 count는 프로필 없음·태그·이름·유니코드·와일드카드에서 검색 결과 페이지와 일치한다", async () => {
+  it("사용자 검색 count는 프로필 없음·태그·이름·유니코드·와일드카드 글자에서 검색 결과 페이지와 일치한다", async () => {
     // Given
     const firstId = receiverIds[0];
     const deletedId = receiverIds[2];
@@ -375,8 +375,8 @@ describe("Social 일일 한도·쿨다운·조회 쿼리 (실제 PostgreSQL)", (
       { query: "SOCPG001", expected: 1 },
       { query: "민서", expected: 1 },
       { query: "가나다".normalize("NFD"), expected: 1 },
-      { query: "%", expected: 2 },
-      { query: "_", expected: 2 },
+      { query: "%", expected: 0 },
+      { query: "_", expected: 0 },
       { query: "없는 이름", expected: 0 },
     ]) {
       const input = { viewerId: UserId.reconstitute(senderId), term: UserSearchTerm.create(query) };

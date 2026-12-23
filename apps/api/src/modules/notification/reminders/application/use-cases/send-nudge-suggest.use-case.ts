@@ -19,6 +19,7 @@ import {
   localDaysSince,
 } from "../../domain/reminder-day.domain-service.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement-reader.port.js";
+import { readRecipientPages } from "../ports/recipient-page.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference-reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type {
@@ -63,9 +64,31 @@ export class SendNudgeSuggestUseCase implements TimezoneReminderStrategyPort {
       return { sent: 0 };
     }
 
-    const candidates = await this.#findCandidates(timezones, today);
+    let sent = 0;
+    for await (const activeUsers of readRecipientPages(
+      (page) => this.#dependencies.reader.listActiveUsersInTimezones(timezones, page),
+      ({ id }) => id,
+    )) {
+      sent += await this.#sendPage(activeUsers, range, today);
+    }
+    if (sent > 0) {
+      this.#dependencies.logger.log({
+        event: ReminderLogEvent.NUDGE_SUGGEST_SENT,
+        timezones,
+        count: sent,
+      });
+    }
+    return { sent };
+  }
+
+  async #sendPage(
+    activeUsers: readonly ActiveUserReadModel[],
+    friendActivity: { readonly since: Temporal.Instant; readonly until: Temporal.Instant },
+    today: Temporal.PlainDate,
+  ): Promise<number> {
+    const candidates = await this.#findCandidates(activeUsers, today);
     if (candidates.length === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     const candidateIds = candidates.map((u) => u.id);
@@ -74,8 +97,8 @@ export class SendNudgeSuggestUseCase implements TimezoneReminderStrategyPort {
     // 배치 1: 모든 candidate의 비활성 맞팔 친구를 한 번에 조회
     const allFollows = await this.#dependencies.reader.listNudgeSuggestFollows({
       candidateIds: candidateIds.map((candidateId) => UserId.reconstitute(candidateId)),
-      activeSince: range.since,
-      activeUntil: range.until,
+      activeSince: friendActivity.since,
+      activeUntil: friendActivity.until,
     });
 
     const friendMap = toInactiveFriendsByCandidate(allFollows, candidateSet);
@@ -111,27 +134,14 @@ export class SendNudgeSuggestUseCase implements TimezoneReminderStrategyPort {
 
     if (notifications.length > 0) {
       await this.#dependencies.notificationPublisher.execute(notifications);
-
-      this.#dependencies.logger.log({
-        event: ReminderLogEvent.NUDGE_SUGGEST_SENT,
-        timezones,
-        count: notifications.length,
-      });
     }
-    return { sent: notifications.length };
+    return notifications.length;
   }
 
   async #findCandidates(
-    timezones: readonly string[],
+    activeUsers: readonly ActiveUserReadModel[],
     today: Temporal.PlainDate,
   ): Promise<ActiveUserReadModel[]> {
-    // 이 타임존의 활성 유저 목록
-    const activeUsers = await this.#dependencies.reader.listActiveUsersInTimezones(timezones);
-
-    if (activeUsers.length === 0) {
-      return [];
-    }
-
     // 이미 오늘 NUDGE_SUGGEST 받은 유저 제외
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({

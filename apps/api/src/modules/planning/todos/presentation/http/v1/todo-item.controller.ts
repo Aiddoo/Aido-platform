@@ -10,12 +10,7 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorCodesResponse,
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import {
   ApiCreatedSuccessResponse,
@@ -92,9 +87,9 @@ export class TodoItemController {
 | 유효성 검증 실패 | SYS_0002 | 400 |`,
   })
   @ApiCreatedSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_0801)
-  @ApiForbiddenError(ErrorCode.TODO_0821)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0821 })
   async addItem(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,
@@ -140,8 +135,9 @@ export class TodoItemController {
 - 존재하지 않거나 다른 투두의 ID가 포함되면 TODO_0822 에러 반환`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_0822])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0822 })
   async reorderItems(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,
@@ -192,8 +188,9 @@ export class TodoItemController {
 | 유효성 검증 실패 | SYS_0002 | 400 |`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_0822])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0822 })
   async updateItem(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoItemIdParamDto }) params: TodoItemIdParamDto,
@@ -239,8 +236,9 @@ export class TodoItemController {
 | 하위 항목 없음 | TODO_0822 | 404 |`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_0822])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0822 })
   async deleteItem(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoItemIdParamDto }) params: TodoItemIdParamDto,

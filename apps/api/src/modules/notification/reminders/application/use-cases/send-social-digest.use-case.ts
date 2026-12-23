@@ -1,5 +1,5 @@
 import type { SupportedLocale } from "@aido/api/vocabulary";
-import { groupBy } from "es-toolkit";
+import { chunk, groupBy } from "es-toolkit";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -14,6 +14,7 @@ import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-camp
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement-reader.port.js";
+import { RECIPIENT_PAGE_SIZE } from "../ports/recipient-page.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference-reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type {
@@ -47,14 +48,29 @@ export class SendSocialDigestUseCase implements TimezoneReminderStrategyPort {
     timezoneContext: TimezoneContext,
     recipientUserIds: readonly string[] = [],
   ): Promise<{ sent: number }> {
-    if (recipientUserIds.length === 0) {
-      return { sent: 0 };
+    let sent = 0;
+    for (const pageUserIds of chunk(recipientUserIds, RECIPIENT_PAGE_SIZE)) {
+      sent += await this.#sendPage(timezoneContext, pageUserIds);
     }
-    const { timezones, today, tomorrow } = timezoneContext;
+    if (sent > 0) {
+      this.#dependencies.logger.log({
+        event: ReminderLogEvent.SOCIAL_DIGEST_SENT,
+        timezones: timezoneContext.timezones,
+        count: sent,
+      });
+    }
+    return { sent };
+  }
+
+  async #sendPage(
+    timezoneContext: TimezoneContext,
+    recipientUserIds: readonly string[],
+  ): Promise<number> {
+    const { today, tomorrow } = timezoneContext;
 
     const candidates = await this.#findCandidates(timezoneContext, recipientUserIds);
     if (candidates.length === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     const candidateIds = candidates.map((u) => u.id);
@@ -66,7 +82,7 @@ export class SendSocialDigestUseCase implements TimezoneReminderStrategyPort {
     const { friendIdMap, allFriendIds } = toFriendIdsByUser(allFollows, new Set(candidateIds));
 
     if (allFriendIds.size === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     const friendsWithTodos = await this.#dependencies.reader.listFriendsWithTodayTodos({
@@ -114,13 +130,8 @@ export class SendSocialDigestUseCase implements TimezoneReminderStrategyPort {
 
     if (notifications.length > 0) {
       await this.#dependencies.notificationPublisher.execute(notifications);
-      this.#dependencies.logger.log({
-        event: ReminderLogEvent.SOCIAL_DIGEST_SENT,
-        timezones,
-        count: notifications.length,
-      });
     }
-    return { sent: notifications.length };
+    return notifications.length;
   }
 
   async #findCandidates(

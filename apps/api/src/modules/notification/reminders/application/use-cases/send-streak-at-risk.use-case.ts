@@ -13,6 +13,7 @@ import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-camp
 import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement-reader.port.js";
+import { readRecipientPages } from "../ports/recipient-page.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { UserWithTodosAndStreakReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
@@ -45,16 +46,28 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
     const { timezones, today, tomorrow } = timezoneContext;
 
     // 스트릭 3일+ 유저 중 오늘 미완료 할일이 있는 유저 조회
-    const users = await this.#dependencies.reader.listStreakAtRiskUsers({
-      timezones,
-      today,
-      tomorrow,
-    });
-
-    if (users.length === 0) {
-      return { sent: 0 };
+    let sent = 0;
+    for await (const users of readRecipientPages(
+      (page) =>
+        this.#dependencies.reader.listStreakAtRiskUsers({ timezones, today, tomorrow }, page),
+      ({ id }) => id,
+    )) {
+      sent += await this.#sendPage(users, today);
     }
+    if (sent > 0) {
+      this.#dependencies.logger.log({
+        event: ReminderLogEvent.STREAK_AT_RISK_SENT,
+        timezones,
+        count: sent,
+      });
+    }
+    return { sent };
+  }
 
+  async #sendPage(
+    users: readonly UserWithTodosAndStreakReadModel[],
+    today: Temporal.PlainDate,
+  ): Promise<number> {
     // StreakService로 isAtRisk 재검증 + streak >= 3 필터
     // effective streak 값을 보존하여 알림 메시지에 사용
     const atRiskUsers = users
@@ -62,7 +75,7 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
       .filter((u): u is NonNullable<typeof u> => u != null);
 
     if (atRiskUsers.length === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     // 중복 방지
@@ -76,7 +89,7 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
     const filteredUsers = atRiskUsers.filter((u) => !alreadyNotified.has(u.id));
 
     if (filteredUsers.length === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     const notifications = filteredUsers.map((user) => {
@@ -104,12 +117,7 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
     });
 
     await this.#dependencies.notificationPublisher.execute(notifications);
-    this.#dependencies.logger.log({
-      event: ReminderLogEvent.STREAK_AT_RISK_SENT,
-      timezones,
-      count: notifications.length,
-    });
-    return { sent: notifications.length };
+    return notifications.length;
   }
 }
 

@@ -21,16 +21,13 @@ import { UserIdParamDto } from "#api/platform/http/dtos/user-id-param.dto";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import {
-  ApiBadRequestError,
-  ApiNotFoundError,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
+  ApiErrorResponse,
+  ApiThrottledError,
 } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
-import { THROTTLED_DESCRIPTION } from "#api/platform/throttle/throttle.constants";
 
 import { BlockUserUseCase } from "../../../application/use-cases/block-user.use-case.js";
 import { GetBlockedUsersUseCase } from "../../../application/use-cases/get-blocked-users.use-case.js";
@@ -87,10 +84,10 @@ export class UserBlockController {
 이미 차단한 사용자를 다시 차단해도 성공하며, \`blockedAt\`은 처음 차단한 시각입니다.`,
   })
   @ApiSuccessResponse({ type: BlockUserResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiBadRequestError(ErrorCode.BLOCK_2201)
-  @ApiNotFoundError(ErrorCode.BLOCK_2202)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.BLOCK_2201 })
+  @ApiErrorResponse({ errorCode: ErrorCode.BLOCK_2202 })
+  @ApiThrottledError()
   async block(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,
@@ -115,8 +112,8 @@ export class UserBlockController {
 차단하지 않은 사용자를 해제해도 성공합니다.`,
   })
   @ApiSuccessResponse({ type: UnblockUserResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiThrottledError()
   async unblock(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,
@@ -141,7 +138,7 @@ export class UserBlockController {
 - \`limit\`: 페이지 크기 (1-50, 기본값: 20)`,
   })
   @ApiSuccessResponse({ type: BlockedUsersResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getBlockedUsers(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetBlockedUsersQueryDto }) query: GetBlockedUsersQueryDto,

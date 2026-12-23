@@ -1,0 +1,56 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bf006159-d4d2-43b9-9319-f00f73e2cbd5",
+  "prevIds": [
+    "7311baa8-319c-4d38-a103-34d98abdce93"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "Todo",
+        "Todo_categoryId_idx"
+      ],
+      "writes": [
+        "s|idx|public.Todo_categoryId_idx",
+        "n|idx|public.Todo_categoryId_idx",
+        "e|idx|public.Todo_categoryId_idx",
+        "n|rel|public.Todo_categoryId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.Todo",
+        "n|sch|public",
+        "n|col|public.Todo.categoryId"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Todo",
+        "name": "Todo_categoryId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "categoryId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

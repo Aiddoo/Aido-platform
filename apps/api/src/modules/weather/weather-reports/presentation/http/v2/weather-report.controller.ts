@@ -13,14 +13,12 @@ import { Locale } from "#api/platform/http/decorators/locale.decorator";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import {
-  ApiNotFoundError,
-  ApiServiceUnavailableError,
-  ApiTooManyRequestsError,
+  ApiErrorResponse,
+  ApiThrottledError,
 } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
-import { THROTTLED_DESCRIPTION } from "#api/platform/throttle/throttle.constants";
 
 import { GetWeatherReportUseCase } from "../../../application/use-cases/get-weather-report.use-case.js";
 import { resolveWeatherReportLanguage } from "../../../domain/weather-report-language.domain-service.js";
@@ -90,9 +88,9 @@ export class WeatherReportController {
 `,
   })
   @ApiSuccessResponse({ type: WeatherReportResponseDto })
-  @ApiNotFoundError(ErrorCode.WEATHER_1902)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
-  @ApiServiceUnavailableError(ErrorCode.WEATHER_1901)
+  @ApiErrorResponse({ errorCode: ErrorCode.WEATHER_1902 })
+  @ApiThrottledError()
+  @ApiErrorResponse({ errorCode: ErrorCode.WEATHER_1901 })
   async getReport(
     @CurrentUser() user: CurrentUserPayload,
     @Locale() requestedLocale: SupportedLocale | null,

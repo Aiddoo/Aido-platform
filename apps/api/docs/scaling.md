@@ -87,5 +87,5 @@
 - 프로세스 안 저장소(캐시·dedup·rate limit·요청 throttle·AI 예산 스냅샷·회로 레지스트리)는 모두 상한이 있어야 한다. `lru-cache`(`max`·`ttl`)로 두고, 키가 사용자·요청 수에 비례해 끝없이 커지는 `Map`이나 `setInterval` 청소기를 만들지 않는다. 사례: 시간대 자가치유·마지막 활동 기록 throttle, 메모리 푸시 rate limiter, 메모리 dedup.
 - `setInterval`·`setTimeout`·`EventEmitter.on`·`monitorEventLoopDelay`는 `OnModuleInit`에서 만들고 `OnModuleDestroy`·`beforeApplicationShutdown`에서 해제한다.
 - CLS 값·요청 객체를 클로저·모듈 상수에 붙잡아 두지 않는다. after-commit 작업은 UoW가 끝나면 비운다.
-- 배치·fan-out은 커서 묶음(`forEachBatch`, 500·100 단위)으로만 읽는다. 전체 사용자를 한 배열로 올리지 않는다.
+- 배치·fan-out은 커서 묶음(`forEachBatch`, 500·100 단위)으로만 읽는다. 전체 사용자를 한 배열로 올리지 않는다. 리마인더 대상은 `readRecipientPages`로 사용자 ID 순 500명씩 읽고 보낸다.
 - 검증: `performance` 프로젝트의 소크 테스트(수동, 주요 경로 반복 호출·큐 처리 뒤 `global.gc()` 힙 증가), `app.close()` 뒤 남은 handle 0, 운영은 힙·RSS 추세 경보([관측](observability.md#지연포화도-신호)).

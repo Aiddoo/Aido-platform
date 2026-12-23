@@ -10,11 +10,7 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -79,8 +75,8 @@ export class AiReportController {
     description: REPORT_STATUS_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: ReportStatusResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.AI_1308)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1308 })
   async getStatus(
     @CurrentUser() user: CurrentUserPayload,
     @Timezone({ preserveIfMissing: true }) tz: string | undefined,
@@ -100,8 +96,8 @@ export class AiReportController {
     description: REPORT_LIST_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: AiReportListResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.AI_1308)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1308 })
   async getReports(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetAiReportsQueryDto }) query: GetAiReportsQueryDto,
@@ -122,9 +118,9 @@ export class AiReportController {
     description: REPORT_DETAIL_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: AiReportResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.AI_1308)
-  @ApiNotFoundError(ErrorCode.AI_1304)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1308 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1304 })
   async getReport(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: AiReportIdParamDto }) params: AiReportIdParamDto,

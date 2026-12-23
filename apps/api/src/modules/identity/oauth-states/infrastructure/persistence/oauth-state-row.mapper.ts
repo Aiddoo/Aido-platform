@@ -12,6 +12,7 @@ export function toOAuthState(row: OAuthStateRow): OAuthState {
     redirectUri: row.redirectUri,
     mode: row.mode,
     initiatingUserId: row.initiatingUserId,
+    codeChallenge: row.codeChallenge,
     exchangeCode: row.exchangeCode,
     accessToken: row.accessToken,
     refreshToken: row.refreshToken,
@@ -34,7 +35,17 @@ export function toOAuthStateRow(state: OAuthState): typeof oAuthStateTable.$infe
     redirectUri,
     mode,
     initiatingUserId,
+    codeChallenge,
     expiresAt,
   } = state.toPrimitives();
-  return { id, state: stateValue, provider, redirectUri, mode, initiatingUserId, expiresAt };
+  return {
+    id,
+    state: stateValue,
+    provider,
+    redirectUri,
+    mode,
+    initiatingUserId,
+    codeChallenge,
+    expiresAt,
+  };
 }

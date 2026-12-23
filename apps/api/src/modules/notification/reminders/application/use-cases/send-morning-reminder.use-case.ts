@@ -17,6 +17,7 @@ import {
   isReminderTimeDue,
   type TimezoneContext,
 } from "../../domain/local-clock.domain-service.js";
+import { readRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder-reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { ReminderCountUserReadModel } from "../read-models/scheduler.read-model.js";
@@ -43,21 +44,45 @@ export class SendMorningReminderUseCase implements TimezoneReminderStrategyPort 
   }
 
   async execute(timezoneContext: TimezoneContext): Promise<{ sent: number }> {
-    const { timezones, localHour, localMinute, reminderTimes, userId, today, tomorrow } =
-      timezoneContext;
+    const { timezones, localHour, localMinute, today } = timezoneContext;
+
+    let sent = 0;
+    for await (const users of this.#recipientPages(timezoneContext)) {
+      sent += await this.#sendPage(users, today);
+    }
+    if (sent > 0) {
+      this.#dependencies.logger.log({
+        event: ReminderLogEvent.MORNING_REMINDER_SENT,
+        timezones,
+        localHour,
+        localMinute,
+        count: sent,
+      });
+    }
+    return { sent };
+  }
+
+  async *#recipientPages(
+    timezoneContext: TimezoneContext,
+  ): AsyncGenerator<readonly ReminderCountUserReadModel[]> {
+    const { timezones, reminderTimes, userId, today, tomorrow } = timezoneContext;
+    const { reader } = this.#dependencies;
 
     // 프리미엄 사용자: 커스텀 시간에 리마인더 발송
     // 가을 DST로 두 번째 오는 시각처럼 울릴 시각이 없는 분은 조회하지 않는다
-    const premiumUsers =
-      reminderTimes.length === 0
-        ? []
-        : await this.#dependencies.reader.listPremiumMorningReminderUsers({
-            timezones,
-            times: reminderTimes,
-            today,
-            tomorrow,
-            userId: userId == null ? undefined : UserId.reconstitute(userId),
-          });
+    if (reminderTimes.length > 0) {
+      const params = {
+        timezones,
+        times: reminderTimes,
+        today,
+        tomorrow,
+        userId: userId == null ? undefined : UserId.reconstitute(userId),
+      };
+      yield* readRecipientPages(
+        (page) => reader.listPremiumMorningReminderUsers(params, page),
+        ({ id }) => id,
+      );
+    }
 
     // 무료 사용자: 고정 시간(08:00)에만 리마인더 발송 (catch-up 핸들러에서는 스킵)
     const defaultHour = USER_PREFERENCE_DEFAULTS.MORNING_REMINDER_HOUR;
@@ -67,21 +92,18 @@ export class SendMorningReminderUseCase implements TimezoneReminderStrategyPort 
       minute: defaultMinute,
     });
 
-    let freeUsers: ReminderCountUserReadModel[] = [];
     if (!userId && isFreeReminderTime) {
-      freeUsers = await this.#dependencies.reader.listFreeMorningReminderUsers({
-        timezones,
-        today,
-        tomorrow,
-      });
+      yield* readRecipientPages(
+        (page) => reader.listFreeMorningReminderUsers({ timezones, today, tomorrow }, page),
+        ({ id }) => id,
+      );
     }
+  }
 
-    const users = [...premiumUsers, ...freeUsers];
-
-    if (users.length === 0) {
-      return { sent: 0 };
-    }
-
+  async #sendPage(
+    users: readonly ReminderCountUserReadModel[],
+    today: Temporal.PlainDate,
+  ): Promise<number> {
     // 중복 방지: 이미 오늘 아침 리마인더를 받은 사용자 제외
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
@@ -93,20 +115,13 @@ export class SendMorningReminderUseCase implements TimezoneReminderStrategyPort 
     const filteredUsers = users.filter((u) => !alreadyNotified.has(u.id));
 
     if (filteredUsers.length === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     const notifications = filteredUsers.map((user) => toMorningReminderNotification(user, today));
 
     await this.#dependencies.notificationPublisher.execute(notifications);
-    this.#dependencies.logger.log({
-      event: ReminderLogEvent.MORNING_REMINDER_SENT,
-      timezones,
-      localHour,
-      localMinute,
-      count: notifications.length,
-    });
-    return { sent: notifications.length };
+    return notifications.length;
   }
 }
 

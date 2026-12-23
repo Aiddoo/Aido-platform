@@ -3,7 +3,7 @@ import { applyDecorators, type Type } from "@nestjs/common";
 import { ApiExtraModels, getSchemaPath, ApiResponse } from "@nestjs/swagger";
 import { z } from "zod";
 
-import { SWAGGER_DESCRIPTION } from "../constants/swagger.constant.js";
+import { EXAMPLE_TIMESTAMP, SWAGGER_DESCRIPTION } from "../constants/swagger.constant.js";
 import type {
   ApiCreatedSuccessResponseOptions,
   ApiSuccessResponseOptions,
@@ -34,7 +34,7 @@ function describeSuccess({
         properties: {
           success: { type: "boolean", example: true },
           data: isArray ? { type: "array", items: payload } : payload,
-          timestamp: { type: "number", example: Date.now() },
+          timestamp: { type: "number", example: EXAMPLE_TIMESTAMP },
         },
         required: ["success", "data", "timestamp"],
       },
@@ -46,7 +46,7 @@ function createSuccessSchema(payload: z.ZodType, isArray = false) {
   return z.object({
     success: z.boolean().meta({ example: true }),
     data: isArray ? z.array(payload) : payload,
-    timestamp: z.number().meta({ example: Date.now() }),
+    timestamp: z.number().meta({ example: EXAMPLE_TIMESTAMP }),
   });
 }
 

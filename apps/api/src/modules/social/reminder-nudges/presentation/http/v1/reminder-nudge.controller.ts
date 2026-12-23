@@ -1,5 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
-import { Body, Controller, Get, HttpStatus, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiHeader, ApiTags } from "@nestjs/swagger";
 
 import {
@@ -14,12 +14,7 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { UserIdParamDto } from "#api/platform/http/dtos/user-id-param.dto";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorCodesResponse,
-  ApiForbiddenError,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import {
   ApiCreatedSuccessResponse,
@@ -69,10 +64,11 @@ export class ReminderNudgeController {
 - 일일 제한 없음`,
   })
   @ApiCreatedSuccessResponse({ type: CreateRemindNudgeResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.BAD_REQUEST, [ErrorCode.NUDGE_1104, ErrorCode.NUDGE_1107])
-  @ApiForbiddenError(ErrorCode.NUDGE_1103)
-  @ApiTooManyRequestsError(ErrorCode.NUDGE_1108)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1104 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1103 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1108 })
   async sendRemindNudge(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: SendRemindNudgeDto }) dto: SendRemindNudgeDto,
@@ -97,7 +93,7 @@ export class ReminderNudgeController {
 **쿨다운 정책**: 동일 친구에게 1시간 내 재전송 불가`,
   })
   @ApiSuccessResponse({ type: NudgeCooldownResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getRemindCooldownInfo(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,

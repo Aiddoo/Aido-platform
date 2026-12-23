@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
-// 1.17.0 스키마에서만 뺀 칸. 1.16.0 이미지가 이름으로 SELECT하므로 1.18.0까지 DB에 남아야 한다
+// 1.17.0 스키마에서만 뺀 칸. 1.16.0 이미지가 이름으로 SELECT하므로 지우기로 승인할 때까지 DB에 남아야 한다
 describe("retire_account_oauth_push_token_columns 마이그레이션 (실제 PostgreSQL)", () => {
   const database = new TestDatabase();
   let client: TestDatabaseClient;

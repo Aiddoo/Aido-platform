@@ -6,6 +6,7 @@ import type {
   ReminderCountUserReadModel,
   UserIdReadModel,
 } from "../read-models/scheduler.read-model.js";
+import type { RecipientPage } from "./recipient-page.port.js";
 
 export interface CustomTimeReminderParams {
   /** 이 분에 현지 날짜·시·분이 같은 시간대들 */
@@ -34,20 +35,33 @@ export interface PeriodReportParams {
 export abstract class ScheduledReminderReaderPort {
   abstract listPremiumMorningReminderUsers(
     params: CustomTimeReminderParams,
+    page: RecipientPage,
   ): Promise<ReminderCountUserReadModel[]>;
   abstract listFreeMorningReminderUsers(
     params: FixedTimeReminderParams,
+    page: RecipientPage,
   ): Promise<ReminderCountUserReadModel[]>;
   /** 오늘 할 일이 있는 사용자만 */
   abstract listPremiumEveningReminderUsers(
     params: CustomTimeReminderParams,
+    page: RecipientPage,
   ): Promise<EveningReminderUserReadModel[]>;
   /** 오늘 할 일이 있는 사용자만 */
   abstract listFreeEveningReminderUsers(
     params: FixedTimeReminderParams,
+    page: RecipientPage,
   ): Promise<EveningReminderUserReadModel[]>;
   /** 오늘 할 일이 있지만 하나도 끝내지 않은 사용자 */
-  abstract listLunchNudgeUsers(params: FixedTimeReminderParams): Promise<UserIdReadModel[]>;
-  abstract listWeeklyReportRecipients(params: PeriodReportParams): Promise<UserIdReadModel[]>;
-  abstract listMonthlyReportRecipients(params: PeriodReportParams): Promise<UserIdReadModel[]>;
+  abstract listLunchNudgeUsers(
+    params: FixedTimeReminderParams,
+    page: RecipientPage,
+  ): Promise<UserIdReadModel[]>;
+  abstract listWeeklyReportRecipients(
+    params: PeriodReportParams,
+    page: RecipientPage,
+  ): Promise<UserIdReadModel[]>;
+  abstract listMonthlyReportRecipients(
+    params: PeriodReportParams,
+    page: RecipientPage,
+  ): Promise<UserIdReadModel[]>;
 }

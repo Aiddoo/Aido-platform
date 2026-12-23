@@ -408,12 +408,19 @@ export const unlinkAccountSchema = z
   })
   .meta({ description: "소셜 계정 연결 해제 요청" });
 
+// RFC 7636 S256. challenge는 SHA-256을 base64url로 적은 43자, verifier는 앱이 만든 무작위 43~128자다
+const PKCE_CODE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const PKCE_CODE_VERIFIER_PATTERN = /^[A-Za-z0-9._~-]{43,128}$/;
+
 export const exchangeCodeSchema = z
   .object({
     code: z
       .string()
       .min(1, "교환 코드가 필요합니다")
       .meta({ description: "OAuth 인증 후 발급된 일회용 교환 코드 (base64url 인코딩)" }),
+    codeVerifier: z.string().regex(PKCE_CODE_VERIFIER_PATTERN).optional().meta({
+      description: "시작할 때 보낸 code_challenge의 원본(PKCE S256). challenge로 시작했으면 필수",
+    }),
   })
   .meta({ description: "OAuth 토큰 교환 요청" });
 
@@ -433,6 +440,10 @@ export const oauthStartQuerySchema = z
       .enum(OAUTH_MODES)
       .optional()
       .meta({ description: "OAuth 모드 (login: 로그인, link: 계정 연동). 기본값은 login" }),
+    code_challenge: z.string().regex(PKCE_CODE_CHALLENGE_PATTERN).optional().meta({
+      description:
+        "PKCE S256 challenge. 보내면 교환할 때 맞는 codeVerifier가 있어야 해, 딥링크를 가로챈 앱이 코드를 쓸 수 없다",
+    }),
     user_hint: entityIdSchema.optional().meta({ description: "계정 연동을 시작한 사용자 ID" }),
   })
   .meta({ description: "웹 OAuth 시작 요청" });

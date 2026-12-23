@@ -172,6 +172,21 @@ export class Session extends AggregateRoot<SessionId, SessionProps> {
     return elapsedMs <= gracePeriodMs;
   }
 
+  // 직전 hash보다 오래된 토큰은 hash로 알아볼 수 없어 발급 때 실은 버전으로 가린다.
+  // grace 안의 되풀이는 앱의 재시도일 수 있고, 끝난 세션은 더 끊을 것이 없다
+  isStaleGeneration(params: {
+    readonly issuedVersion: number;
+    readonly now: Temporal.Instant;
+    readonly gracePeriodMs: number;
+  }): boolean {
+    const elapsedMs = params.now.since(this.props.lastUsedAt).total("milliseconds");
+    return (
+      params.issuedVersion < this.props.tokenVersion &&
+      params.gracePeriodMs < elapsedMs &&
+      this.validityAt(params.now) === "valid"
+    );
+  }
+
   // 현재 hash를 직전 hash로 남겨야 같은 옛 토큰의 재시도를 한 번만 허용한다
   rotate(params: {
     readonly refreshTokenHash: string;

@@ -52,13 +52,13 @@ slice 사이도 같은 공개 면으로 잇는다. 아래 slice가 위 slice를 
 | 중복 알림      | `SendNotificationWithDeduplicationUseCase`, `resolveDeduplicationStrategy`  | 같은 사용자·종류·대상의 알림이 창 안에 있으면 만들지 않는다. 지금은 친구 요청·수락이 같은 친구 24시간이다                              |
 | 보낸 사람 정리 | `DeleteActorNotificationsUseCase`, `InvalidateRecipientUnreadCountsUseCase` | 탈퇴한 사람이 보낸 알림을 받은 사람들의 알림함에서 지우고 커밋 뒤 그들의 안 읽은 수 캐시를 비운다                                      |
 
-| 상태         | 행동                         | 다음           | 다시·금지                                                                  |
-| ------------ | ---------------------------- | -------------- | -------------------------------------------------------------------------- |
-| 없음         | 알림 발행(`publish`)         | 안 읽음        | 중복 창·같은 회차면 만들지 않고 `null`                                     |
-| 안 읽음      | `markRead(requesterId, now)` | 읽음(`readAt`) | 없는 알림 `NOTIFICATION_1004`, 남의 알림 `NOTIFICATION_1005`               |
-| 읽음         | `markRead`                   | —              | `false`(저장·캐시 정리를 건너뛴다). 남의 알림이면 먼저 `NOTIFICATION_1005` |
-| 안 읽음·읽음 | 열기(`markAsOpened`)         | 연 기록 + 읽음 | 이미 열었거나 없거나 남의 알림이면 오류 없이 `false`(푸시 탭 재시도)       |
-| 안 읽음      | 모두 읽기(`markAllAsRead`)   | 읽음           | 이 앱이 못 보는 종류는 그대로                                              |
+| 상태         | 행동                         | 다음           | 다시·금지                                                                                                  |
+| ------------ | ---------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| 없음         | 알림 발행(`publish`)         | 안 읽음        | 중복 창·같은 회차면 만들지 않고 `null`                                                                     |
+| 안 읽음      | `markRead(requesterId, now)` | 읽음(`readAt`) | 없는 알림 `NOTIFICATION_1004`, 남의 알림 `NOTIFICATION_1005`                                               |
+| 읽음         | `markRead`                   | —              | `false`(저장·캐시 정리를 건너뛴다). 남의 알림이면 먼저 `NOTIFICATION_1005`                                 |
+| 안 읽음·읽음 | 열기(`open(now)`)            | 연 기록 + 읽음 | 먼저 읽었으면 `readAt`은 그대로 둔다. 이미 열었거나 없거나 남의 알림이면 오류 없이 `false`(푸시 탭 재시도) |
+| 안 읽음      | 모두 읽기(`markAllAsRead`)   | 읽음           | 이 앱이 못 보는 종류는 그대로                                                                              |
 
 ## push-devices
 

@@ -38,7 +38,7 @@ export interface DeleteAccountCommand {
 
 interface DeleteAccountDependencies {
   readonly storeReviewAccount: Pick<StoreReviewAccountPort, "isStoreReviewAccount">;
-  readonly userRepository: Pick<UserRepositoryPort, "findById" | "save">;
+  readonly userRepository: Pick<UserRepositoryPort, "findById" | "findByIdForUpdate" | "save">;
   readonly accountRepository: Pick<LinkedAccountsRepositoryPort, "findByUserId">;
   readonly sessionRepository: Pick<SessionRepositoryPort, "revokeAllByUserId">;
   readonly passwordService: Pick<PasswordHasherPort, "verify">;
@@ -87,17 +87,21 @@ export class DeleteAccountUseCase {
     }
 
     const deletedAt = this.#dependencies.clock.now();
-    const identityUser = user;
-    identityUser.requestDeletion(deletedAt);
     const revokedSessionIds = await this.#dependencies.unitOfWork.run(async () => {
-      await this.#dependencies.userRepository.save(identityUser);
+      // 비밀번호 확인은 잠금 밖에서 끝내고, 그사이 다른 요청이 탈퇴시켰는지 잠근 행으로 다시 본다
+      const lockedUser = await this.#dependencies.userRepository.findByIdForUpdate(userId);
+      if (lockedUser == null) {
+        throw userNotFound(input.userId);
+      }
+      lockedUser.requestDeletion(deletedAt);
+      await this.#dependencies.userRepository.save(lockedUser);
       const revokedSessionIds = await this.#dependencies.sessionRepository.revokeAllByUserId({
-        userId: identityUser.id,
+        userId,
         reason: REVOKE_REASON.ACCOUNT_DELETION,
         now: deletedAt,
       });
       await this.#dependencies.securityLogRepository.create({
-        userId: identityUser.id,
+        userId,
         event: SECURITY_EVENT.ACCOUNT_DELETION_REQUESTED,
         ipAddress: input.metadata?.ip ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_IP,
         userAgent: input.metadata?.userAgent ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_USER_AGENT,
@@ -116,10 +120,10 @@ export class DeleteAccountUseCase {
       ),
     );
     await this.#dependencies.pushDevices.releaseSessions(revokedSessionIds);
-    await this.#dependencies.userProfileCache.invalidateUserProfile(identityUser.id);
+    await this.#dependencies.userProfileCache.invalidateUserProfile(userId);
     this.#dependencies.logger.log({
       event: UserLogEvent.ACCOUNT_DELETION_REQUESTED,
-      userId: identityUser.id.value,
+      userId: input.userId,
     });
     return {
       message: `계정이 탈퇴 처리되었습니다. ${ACCOUNT_DELETION.GRACE_PERIOD_DAYS}일 이내에 복구할 수 있습니다.`,

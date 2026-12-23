@@ -3,7 +3,7 @@ import { ne, sql } from "drizzle-orm";
 import type { UserSearchCriteria } from "#api/modules/identity/users/application/ports/user-search.reader.port";
 import { DrizzleUserSearchReader } from "#api/modules/identity/users/infrastructure/persistence/drizzle-user-search.reader";
 import type { UserExclusionCondition } from "#api/modules/identity/users/infrastructure/persistence/user-conditions.query-fragment";
-import { user } from "#api/platform/database/schema/index";
+import { user, userProfile } from "#api/platform/database/schema/index";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
@@ -88,5 +88,37 @@ describe("DrizzleUserSearchReader (실제 PostgreSQL)", () => {
     // Then
     expect(matches.map((match) => match.user.userId.value)).toEqual([SECOND_MATCH_ID]);
     expect(count).toBe(1);
+  });
+
+  it("검색어의 %와 _는 와일드카드가 아니라 글자 그대로 찾는다", async () => {
+    // Given
+    await client.insert(userProfile).values({
+      userId: FIRST_MATCH_ID,
+      name: "100%_김",
+    });
+    const fragments = ["%", "_", "100%_"];
+
+    // When
+    const results = await Promise.all(
+      fragments.map(async (fragment) => {
+        const criteria = {
+          ...criteriaExcluding(() => sql`true`),
+          tag: fragment,
+          name: fragment,
+        };
+        const matches = await reader.searchActiveUsers({ criteria, after: null, limit: 10 });
+        return {
+          ranks: matches.map((match) => [match.user.userId.value, match.rank]),
+          count: await reader.countActiveUsers(criteria),
+        };
+      }),
+    );
+
+    // Then
+    expect(results).toEqual([
+      { ranks: [[FIRST_MATCH_ID, 3]], count: 1 },
+      { ranks: [[FIRST_MATCH_ID, 3]], count: 1 },
+      { ranks: [[FIRST_MATCH_ID, 2]], count: 1 },
+    ]);
   });
 });

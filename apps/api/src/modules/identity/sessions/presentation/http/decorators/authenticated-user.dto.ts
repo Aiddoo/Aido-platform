@@ -12,6 +12,7 @@ export const authenticatedUserSchema = z.object({
 /** JwtRefreshGuard가 `req.user`에 둔 사용자와 원본 refresh 토큰을 확인한다. */
 export const refreshTokenUserSchema = authenticatedUserSchema.extend({
   refreshToken: z.string(),
+  tokenVersion: z.number().optional(),
 });
 
 export type RefreshTokenUser = z.infer<typeof refreshTokenUserSchema>;

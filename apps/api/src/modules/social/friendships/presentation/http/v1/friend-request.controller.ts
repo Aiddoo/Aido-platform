@@ -21,13 +21,7 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { UserIdParamDto } from "#api/platform/http/dtos/user-id-param.dto";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiErrorCodesResponse,
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import {
@@ -114,12 +108,13 @@ export class FriendRequestController {
 사용자마다 분당 30회까지 보낼 수 있고, 넘으면 429(SYS_0001)를 돌려줍니다.`,
   })
   @ApiCreatedSuccessResponse({ type: SendFriendRequestResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiBadRequestError(ErrorCode.FOLLOW_0904)
-  @ApiNotFoundError(ErrorCode.FOLLOW_0905)
-  @ApiErrorCodesResponse(HttpStatus.CONFLICT, [ErrorCode.FOLLOW_0901, ErrorCode.FOLLOW_0902])
-  @ApiForbiddenError(ErrorCode.FOLLOW_0909)
-  @ApiForbiddenError(ErrorCode.BLOCK_2203)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0904 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0905 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0901 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0902 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0909 })
+  @ApiErrorResponse({ errorCode: ErrorCode.BLOCK_2203 })
   async sendRequest(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserTagParamDto }) params: UserTagParamDto,
@@ -148,8 +143,8 @@ export class FriendRequestController {
 수락 시 양방향 친구 관계가 성립됩니다.`,
   })
   @ApiSuccessResponse({ type: AcceptFriendRequestResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.FOLLOW_0903)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0903 })
   async acceptRequest(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,
@@ -177,8 +172,8 @@ export class FriendRequestController {
 거절된 요청은 삭제되며 상대방은 다시 요청을 보낼 수 있습니다.`,
   })
   @ApiSuccessResponse({ type: RejectFriendRequestResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.FOLLOW_0903)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0903 })
   async rejectRequest(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,
@@ -204,7 +199,7 @@ export class FriendRequestController {
 - \`limit\`: 페이지 크기 (1-50, 기본값: 20)`,
   })
   @ApiSuccessResponse({ type: ReceivedRequestsResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getReceivedRequests(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetFollowsQueryDto }) query: GetFollowsQueryDto,
@@ -232,7 +227,7 @@ export class FriendRequestController {
 - \`limit\`: 페이지 크기 (1-50, 기본값: 20)`,
   })
   @ApiSuccessResponse({ type: SentRequestsResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getSentRequests(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetFollowsQueryDto }) query: GetFollowsQueryDto,

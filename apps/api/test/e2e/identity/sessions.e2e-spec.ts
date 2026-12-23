@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { ErrorCode } from "@aido/api/errors";
 import { REFRESH_TOKEN_REUSE_GRACE_MS } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
@@ -326,6 +328,36 @@ describe("인증 E2E", () => {
       expect(response.body.success).toBe(true);
       expect(response.body.data).toHaveProperty("accessToken");
       expect(response.body.data).toHaveProperty("refreshToken");
+    });
+
+    it("두 세대 전 refresh 토큰이 다시 오면 SESSION_0701로 거절하고 지금 토큰의 세션도 끊는다", async () => {
+      // Given
+      const email = "stale-refresh@example.com";
+      const { userId } = await testContext.helpers.createVerifiedUser(email, loginPassword);
+      const login = await testContext.helpers.loginUser(email, loginPassword);
+      const refresh = (token: string) =>
+        request(testContext.app.getHttpServer())
+          .post("/v1/auth/refresh")
+          .set("Authorization", `Bearer ${token}`);
+      const second = await refresh(login.refreshToken).expect(200);
+      const third = await refresh(second.body.data.refreshToken).expect(200);
+      await testContext.testDatabase
+        .getClient()
+        .update(sessionTable)
+        .set({
+          lastUsedAt: Temporal.Now.instant().subtract({
+            milliseconds: REFRESH_TOKEN_REUSE_GRACE_MS * 2,
+          }),
+        })
+        .where(eq(sessionTable.userId, userId));
+
+      // When
+      const stale = await refresh(login.refreshToken);
+      const current = await refresh(third.body.data.refreshToken);
+
+      // Then
+      expect([stale.status, stale.body.error.code]).toEqual([401, ErrorCode.SESSION_0701]);
+      expect([current.status, current.body.error.code]).toEqual([401, ErrorCode.SESSION_0703]);
     });
 
     it("POST /auth/logout - 로그아웃", async () => {
@@ -1047,6 +1079,42 @@ describe("인증 E2E", () => {
       } finally {
         fetchSpy.mockRestore();
       }
+    });
+
+    it("POST /auth/exchange - code_challenge로 시작한 로그인은 맞는 codeVerifier를 가진 앱만 교환한다", async () => {
+      // Given
+      const codeVerifier = "a".repeat(43);
+      testContext.fakeOAuthProviderRegistry.setExchangeToken("KAKAO", "pkce-code", "pkce-token");
+      testContext.fakeOAuthTokenVerifierService.setCustomProfile("kakao", "pkce-token", {
+        id: "pkce-user",
+        email: "pkce-user@example.com",
+        emailVerified: true,
+        name: "가로챈 코드 테스트",
+      });
+      await request(testContext.app.getHttpServer())
+        .get("/v1/auth/kakao/start")
+        .query({
+          state: "pkce-state",
+          redirect_uri: "aido://auth/callback",
+          code_challenge: createHash("sha256").update(codeVerifier).digest("base64url"),
+        })
+        .expect(302);
+      const callback = await request(testContext.app.getHttpServer())
+        .get("/v1/auth/kakao/web-callback")
+        .query({ code: "pkce-code", state: "pkce-state" })
+        .expect(302);
+      const code = new URL(callback.headers.location ?? "").searchParams.get("code");
+
+      // When
+      const exchange = (body: Record<string, unknown>) =>
+        request(testContext.app.getHttpServer()).post("/v1/auth/exchange").send(body);
+      const intercepted = await exchange({ code });
+      const guessed = await exchange({ code, codeVerifier: "b".repeat(43) });
+      const owner = await exchange({ code, codeVerifier });
+
+      // Then
+      expect([intercepted.status, guessed.status, owner.status]).toEqual([401, 401, 200]);
+      expect(intercepted.body.error.code).toBe(ErrorCode.USER_0602);
     });
 
     it("GET /auth/kakao/web-callback - 잘못된 code로 요청하면 딥링크로 에러 리다이렉트", async () => {

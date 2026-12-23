@@ -9,6 +9,7 @@ import {
   type OAUTH_STATE_VALIDITIES,
   type OAuthMode,
 } from "./oauth-states.constants.js";
+import { codeChallengeOf } from "./pkce.domain-service.js";
 
 export interface OAuthStatePrimitives {
   readonly id: number;
@@ -17,6 +18,7 @@ export interface OAuthStatePrimitives {
   readonly redirectUri: string;
   readonly mode: string | null;
   readonly initiatingUserId: string | null;
+  readonly codeChallenge: string | null;
   readonly exchangeCode: string | null;
   readonly accessToken: string | null;
   readonly refreshToken: string | null;
@@ -35,6 +37,7 @@ interface OAuthStateProps {
   redirectUri: string;
   mode: string | null;
   initiatingUserId: string | null;
+  codeChallenge: string | null;
   exchangeCode: string | null;
   accessToken: string | null;
   refreshToken: string | null;
@@ -66,6 +69,7 @@ export class OAuthState extends AggregateRoot<OAuthStateId, OAuthStateProps> {
     readonly redirectUri: string;
     readonly mode: OAuthMode | null;
     readonly initiatingUserId: UserId | null;
+    readonly codeChallenge: string | null;
     readonly now: Temporal.Instant;
   }): OAuthState {
     return new OAuthState(params.id, {
@@ -74,6 +78,7 @@ export class OAuthState extends AggregateRoot<OAuthStateId, OAuthStateProps> {
       redirectUri: params.redirectUri,
       mode: params.mode,
       initiatingUserId: params.initiatingUserId?.value ?? null,
+      codeChallenge: params.codeChallenge,
       exchangeCode: null,
       accessToken: null,
       refreshToken: null,
@@ -162,6 +167,15 @@ export class OAuthState extends AggregateRoot<OAuthStateId, OAuthStateProps> {
         this.props.initiatingUserId === "" ||
         this.props.initiatingUserId === userId)
     );
+  }
+
+  // 출시 앱은 challenge를 보내지 않아 verifier 없이 교환한다.
+  // challenge 없이 시작했는데 verifier가 오면 누군가 시작 요청에서 challenge를 뺀 것이라 거절한다(RFC 9700 4.8.2)
+  acceptsCodeVerifier(codeVerifier: string | null): boolean {
+    if (this.props.codeChallenge == null || codeVerifier == null) {
+      return this.props.codeChallenge == null && codeVerifier == null;
+    }
+    return codeChallengeOf(codeVerifier) === this.props.codeChallenge;
   }
 
   /** 로그인 교환에 필요한 토큰이 모두 저장돼 있을 때만 돌려준다 */

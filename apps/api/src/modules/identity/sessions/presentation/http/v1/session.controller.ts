@@ -12,10 +12,7 @@ import {
 } from "#api/modules/identity/sessions/presentation/http/decorators/request-source.decorator";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -75,7 +72,7 @@ export class SessionController {
 		`,
   })
   @ApiSuccessResponse({ type: SessionListDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getSessions(@CurrentUser() user: CurrentUserPayload) {
     const sessions = await this.#listActiveSessionsQuery.execute({ userId: user.userId });
 
@@ -115,8 +112,8 @@ export class SessionController {
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.SESSION_0701)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SESSION_0701 })
   async revokeSession(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: RevokeSessionDto }) params: RevokeSessionDto,

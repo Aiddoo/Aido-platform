@@ -45,6 +45,4 @@ export interface ApiCreatedSuccessResponseOptions<T = unknown> {
 export interface ApiErrorResponseOptions {
   /** 에러 코드 (ErrorCode 상수 값) */
   errorCode: ErrorCodeType;
-  /** 커스텀 설명 (생략시 ERROR_MESSAGE 사용) */
-  description?: string;
 }

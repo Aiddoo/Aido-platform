@@ -1,9 +1,10 @@
+import { ErrorCode } from "@aido/api/errors";
 import { ACCOUNT_DELETION } from "@aido/api/vocabulary";
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 import { Test, type TestingModule } from "@nestjs/testing";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { vi } from "vitest";
 
 import { EntitlementCacheInvalidatorPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
@@ -383,6 +384,63 @@ describe("회원 탈퇴 통합 테스트 (실제 DB)", () => {
       expect(result.gracePeriodDays).toBe(ACCOUNT_DELETION.GRACE_PERIOD_DAYS);
       const deletedUser = await client.query.user.findFirst({ where: { id: user.id } });
       expect(deletedUser?.deletedAt).not.toBeNull();
+    });
+
+    it("동시에 온 탈퇴 두 요청 중 하나만 처리하고 탈퇴 시각과 보안 기록을 한 번만 남긴다", async () => {
+      // Given
+      const [created] = await client
+        .insert(userTable)
+        .values({
+          email: "concurrent-delete@example.com",
+          userTag: "CODEL001",
+          status: "ACTIVE",
+          emailVerifiedAt: Temporal.Now.instant(),
+          updatedAt: Temporal.Now.instant(),
+        })
+        .returning();
+      const user = requireRecord(created);
+      const rowLocked = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const holdingLock = client.transaction(async (transaction) => {
+        await transaction
+          .select({ id: userTable.id })
+          .from(userTable)
+          .where(eq(userTable.id, user.id))
+          .for("update");
+        rowLocked.resolve();
+        await release.promise;
+      });
+      await rowLocked.promise;
+
+      // When
+      const deletions = Promise.allSettled([
+        deleteAccount.execute({ userId: user.id }),
+        deleteAccount.execute({ userId: user.id }),
+      ]);
+      try {
+        await vi.waitFor(async () => {
+          const { rows } = await client.execute<{ count: number }>(sql`
+            SELECT count(*)::int AS count FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+              AND query LIKE '%"User"%'
+          `);
+          expect(rows).toEqual([{ count: 2 }]);
+        });
+      } finally {
+        release.resolve();
+        await holdingLock;
+      }
+      const outcomes = await deletions;
+
+      // Then
+      const rejected = outcomes.filter((outcome) => outcome.status === "rejected");
+      expect(rejected).toEqual([
+        { status: "rejected", reason: expect.objectContaining({ errorCode: ErrorCode.USER_0606 }) },
+      ]);
+      const audits = await client.query.securityLog.findMany({
+        where: { userId: user.id, event: "ACCOUNT_DELETION_REQUESTED" },
+      });
+      expect(audits).toHaveLength(1);
     });
 
     it("유예 기간 내 credential 로그인 시 자동 복구", async () => {

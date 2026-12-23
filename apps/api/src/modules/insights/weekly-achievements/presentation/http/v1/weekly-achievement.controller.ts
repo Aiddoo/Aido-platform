@@ -10,7 +10,7 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Locale } from "#api/platform/http/decorators/locale.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import { ApiUnauthorizedError } from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -84,7 +84,7 @@ GET /weekly-achievements?year=2026&cursor=21&size=20
 		`,
   })
   @ApiSuccessResponse({ type: WeeklyAchievementListResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getWeeklyAchievements(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetWeeklyAchievementsQueryDto }) query: GetWeeklyAchievementsQueryDto,
@@ -118,7 +118,7 @@ GET /weekly-achievements/years
 		`,
   })
   @ApiSuccessResponse({ type: WeeklyAchievementYearsResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getWeeklyAchievementYears(
     @CurrentUser() user: CurrentUserPayload,
   ): Promise<WeeklyAchievementYearsResponseDto> {
@@ -151,7 +151,7 @@ GET /weekly-achievements/2026/10
 		`,
   })
   @ApiSuccessResponse({ type: WeeklyAchievementDetailResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getWeeklyAchievement(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: WeeklyAchievementParamDto }) params: WeeklyAchievementParamDto,

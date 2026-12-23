@@ -18,11 +18,7 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { ResponseLocale } from "#api/platform/http/decorators/locale.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorCodesResponse,
-  ApiErrorResponse,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
@@ -135,7 +131,8 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorCodesResponse(HttpStatus.UNAUTHORIZED, [ErrorCode.VERIFY_0751, ErrorCode.VERIFY_0752])
+  @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0751 })
+  @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0752 })
   @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0754 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0606 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0613 })
@@ -181,7 +178,7 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0614 })
   @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0753 })
   async requestPasswordSetupCode(
@@ -228,7 +225,8 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorCodesResponse(HttpStatus.UNAUTHORIZED, [ErrorCode.AUTH_0107, ErrorCode.VERIFY_0751])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0751 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0614 })
   @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0754 })
   async setPassword(
@@ -279,7 +277,8 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorCodesResponse(HttpStatus.UNAUTHORIZED, [ErrorCode.AUTH_0107, ErrorCode.USER_0602])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.USER_0602 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0613 })
   async changePassword(
     @CurrentUser() user: CurrentUserPayload,

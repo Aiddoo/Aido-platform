@@ -20,16 +20,12 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import {
-  ApiErrorCodesResponse,
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
+  ApiErrorResponse,
+  ApiThrottledError,
 } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
-import { THROTTLED_DESCRIPTION } from "#api/platform/throttle/throttle.constants";
 
 import { AiDataSharingConsentGuard } from "../../../../parsed-drafts/ai-assistance-parsed-drafts.public.js";
 import { HandleSuggestionActionUseCase } from "../../../application/use-cases/handle-suggestion-action.use-case.js";
@@ -132,8 +128,8 @@ export class AiSuggestionController {
     description: SUGGESTION_LIST_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: SuggestionListResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.AI_1309)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1309 })
   async getPendingSuggestions(
     @CurrentUser() user: CurrentUserPayload,
   ): Promise<SuggestionListResponseDto> {
@@ -152,9 +148,10 @@ export class AiSuggestionController {
     description: SUGGESTION_ANALYSIS_REQUEST_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: SuggestionAnalysisResponseDto, status: HttpStatus.ACCEPTED })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.FORBIDDEN, [ErrorCode.AI_1309, ErrorCode.AI_1311])
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1309 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1311 })
+  @ApiThrottledError()
   async requestAnalysis(
     @CurrentUser() user: CurrentUserPayload,
   ): Promise<SuggestionAnalysisResponseDto> {
@@ -171,9 +168,9 @@ export class AiSuggestionController {
     description: SUGGESTION_ACTION_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: SuggestionActionResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.AI_1309)
-  @ApiNotFoundError(ErrorCode.AI_1305)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1309 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AI_1305 })
   async handleSuggestion(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: SuggestionIdParamDto }) params: SuggestionIdParamDto,

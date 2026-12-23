@@ -17,7 +17,7 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import { ApiUnauthorizedError } from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -96,7 +96,7 @@ ${PLAN_CATALOG_TABLE}
 출시 앱(1.14 이하)의 \`/v1/auth/me\`·\`/v1/ai/usage\`는 이전 모양을 유지합니다.`,
   })
   @ApiSuccessResponse({ type: EntitlementSnapshotDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getEntitlements(
     @CurrentUser() user: CurrentUserPayload,
     @Timezone() timezone: string,

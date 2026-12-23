@@ -34,10 +34,7 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { RedirectResponse } from "#api/platform/http/decorators/redirect-response.decorator";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorCodesResponse,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
@@ -103,6 +100,7 @@ export class OAuthController {
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|:----:|------|
 | \`code\` | string | ✅ | 일회용 교환 코드 (10분 내 사용) |
+| \`codeVerifier\` | string | - | \`code_challenge\`로 시작했으면 필수인 PKCE 원본 |
 
 ⚠️ **에러 케이스**
 | 코드 | 상황 |
@@ -122,7 +120,7 @@ export class OAuthController {
     description: "토큰 교환 성공",
     type: AuthTokensDto,
   })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async exchangeCode(
     @Body({ schema: ExchangeCodeDto }) dto: ExchangeCodeDto,
     @CurrentRequestSource() source: RequestSource,
@@ -130,6 +128,7 @@ export class OAuthController {
   ): Promise<AuthTokensDto> {
     const result = await this.#exchangeOAuthCodeUseCase.execute({
       code: dto.code,
+      codeVerifier: dto.codeVerifier,
       device: toRequestMetadata(source).device,
     });
     return toExchangeCodeResponse(result, appVersion);
@@ -290,6 +289,7 @@ export class OAuthController {
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|:----:|------|
 | \`code\` | string | ✅ | 일회용 교환 코드 (10분 내 사용) |
+| \`codeVerifier\` | string | - | \`code_challenge\`로 시작했으면 필수인 PKCE 원본 |
 
 ### ⚠️ 제한사항
 - 교환 코드는 \`mode=link\`로 시작된 OAuth 플로우에서 발급된 것이어야 합니다
@@ -310,13 +310,12 @@ export class OAuthController {
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorCodesResponse(HttpStatus.UNAUTHORIZED, [ErrorCode.AUTH_0107, ErrorCode.SOCIAL_0202])
-  @ApiErrorCodesResponse(HttpStatus.CONFLICT, [
-    ErrorCode.KAKAO_0306,
-    ErrorCode.APPLE_0355,
-    ErrorCode.GOOGLE_0405,
-    ErrorCode.NAVER_0455,
-  ])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SOCIAL_0202 })
+  @ApiErrorResponse({ errorCode: ErrorCode.KAKAO_0306 })
+  @ApiErrorResponse({ errorCode: ErrorCode.APPLE_0355 })
+  @ApiErrorResponse({ errorCode: ErrorCode.GOOGLE_0405 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NAVER_0455 })
   async linkWithExchangeCode(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: ExchangeCodeDto }) dto: ExchangeCodeDto,
@@ -326,6 +325,7 @@ export class OAuthController {
     return this.#linkOAuthAccountWithCodeUseCase.execute({
       userId: user.userId,
       code: dto.code,
+      codeVerifier: dto.codeVerifier,
       metadata,
     });
   }
@@ -338,6 +338,7 @@ export class OAuthController {
       clientRedirectUri: query.redirect_uri,
       mode: query.mode,
       initiatingUserId: query.user_hint,
+      codeChallenge: query.code_challenge,
     });
   }
 

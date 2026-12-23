@@ -10,16 +10,12 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import {
-  ApiForbiddenError,
-  ApiGoneError,
-  ApiNotFoundError,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
+  ApiErrorResponse,
+  ApiThrottledError,
 } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
-import { THROTTLED_DESCRIPTION } from "#api/platform/throttle/throttle.constants";
 
 import { GetInviteAvailabilityUseCase } from "../../../application/use-cases/get-invite-availability.use-case.js";
 import { IssueMyInviteUseCase } from "../../../application/use-cases/issue-my-invite.use-case.js";
@@ -82,8 +78,8 @@ export class InviteController {
       "처음 조회하면 초대 코드를 발급하고 이후에는 같은 코드를 반환합니다. 동시에 처음 조회해도 코드는 하나만 만듭니다. 기능이 꺼져 있으면 INVITE_2105입니다.",
   })
   @ApiSuccessResponse({ type: MyInviteResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.INVITE_2105)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2105 })
   async getMyInvite(@CurrentUser() user: CurrentUserPayload): Promise<MyInviteResponseDto> {
     const myInvite = await this.#issueMyInviteUseCase.execute({ inviterId: user.userId });
     return toMyInviteResponse(myInvite);
@@ -100,9 +96,9 @@ export class InviteController {
       "지금 코드를 폐기하고 새 코드를 발급합니다. 폐기한 코드는 다시 발급되지 않고 INVITE_2102가 됩니다. 사용자마다 시간당 3회까지입니다.",
   })
   @ApiSuccessResponse({ type: MyInviteResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiForbiddenError(ErrorCode.INVITE_2105)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2105 })
+  @ApiThrottledError()
   async rotate(@CurrentUser() user: CurrentUserPayload): Promise<MyInviteResponseDto> {
     const myInvite = await this.#rotateInviteCodeUseCase.execute({ inviterId: user.userId });
     return toMyInviteResponse(myInvite);
@@ -118,10 +114,10 @@ export class InviteController {
       "로그인 없이 초대한 사람의 이름과 프로필 이미지만 반환합니다. 친구 요청에 쓰는 태그는 담지 않습니다. 공백·하이픈·소문자는 정규화합니다. IP당 분당 20회까지입니다.",
   })
   @ApiSuccessResponse({ type: InvitePreviewResponseDto })
-  @ApiNotFoundError(ErrorCode.INVITE_2101)
-  @ApiGoneError(ErrorCode.INVITE_2102)
-  @ApiForbiddenError(ErrorCode.INVITE_2105)
-  @ApiTooManyRequestsError(ErrorCode.SYS_0001, THROTTLED_DESCRIPTION)
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2101 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2102 })
+  @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2105 })
+  @ApiThrottledError()
   async getPreview(
     @Param({ schema: InviteCodeParamDto }) params: InviteCodeParamDto,
   ): Promise<InvitePreviewResponseDto> {

@@ -22,14 +22,7 @@ import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { UserIdParamDto } from "#api/platform/http/dtos/user-id-param.dto";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiConflictError,
-  ApiErrorCodesResponse,
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiTooManyRequestsError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiAppVersionHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import {
@@ -113,12 +106,13 @@ export class NudgeController {
 - 동일 Todo에 24시간 쿨다운`,
   })
   @ApiCreatedSuccessResponse({ type: CreateNudgeResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.BAD_REQUEST, [ErrorCode.NUDGE_1104, ErrorCode.NUDGE_1106])
-  @ApiForbiddenError(ErrorCode.NUDGE_1103)
-  @ApiNotFoundError(ErrorCode.TODO_0801)
-  @ApiConflictError(ErrorCode.NUDGE_1101)
-  @ApiTooManyRequestsError(ErrorCode.NUDGE_1102)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1104 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1106 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1103 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1101 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1102 })
   async sendNudge(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: SendNudgeDto }) dto: SendNudgeDto,
@@ -148,7 +142,7 @@ export class NudgeController {
 - \`cursor\`: 페이지네이션 커서`,
   })
   @ApiSuccessResponse({ type: ReceivedNudgesResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getReceivedNudges(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetNudgesQueryDto }) query: GetNudgesQueryDto,
@@ -176,7 +170,7 @@ export class NudgeController {
 - \`cursor\`: 페이지네이션 커서`,
   })
   @ApiSuccessResponse({ type: SentNudgesResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getSentNudges(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetNudgesQueryDto }) query: GetNudgesQueryDto,
@@ -206,7 +200,7 @@ export class NudgeController {
 **제한 정책**: FREE 일 3회, ACTIVE 무제한`,
   })
   @ApiSuccessResponse({ type: NudgeLimitInfoDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getLimitInfo(
     @CurrentUser() user: CurrentUserPayload,
     @Timezone() tz: string,
@@ -229,7 +223,7 @@ export class NudgeController {
 **쿨다운 정책**: 동일 Todo에 24시간 내 다시 콕 찌르기 불가`,
   })
   @ApiSuccessResponse({ type: NudgeCooldownResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getCooldownInfo(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,
@@ -250,8 +244,8 @@ export class NudgeController {
     description: `받은 콕 찌름을 읽음 상태로 변경합니다.`,
   })
   @ApiSuccessResponse({ type: MarkNudgeReadResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.NUDGE_1105)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1105 })
   async markAsRead(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: NudgeIdParamDto }) params: NudgeIdParamDto,

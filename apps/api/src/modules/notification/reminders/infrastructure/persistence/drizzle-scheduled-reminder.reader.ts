@@ -1,6 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, inArray, not, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, not, or, type SQL } from "drizzle-orm";
 
 import {
   freeAccessCondition,
@@ -19,6 +19,7 @@ import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { instantToDate } from "#api/shared/domain/time/instant";
 
 import { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.public.js";
+import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type {
   CustomTimeReminderParams,
   FixedTimeReminderParams,
@@ -32,10 +33,16 @@ import type {
 } from "../../application/read-models/scheduler.read-model.js";
 import { toEveningReminderUser, toReminderCountUser } from "./scheduler-row.mapper.js";
 import {
+  afterRecipient,
   recentTreatmentExclusion,
   type SchedulerRetentionSettings,
   userInTimezones,
 } from "./scheduler.query-fragment.js";
+
+interface ReminderAudience {
+  readonly recipientCondition: SQL | undefined;
+  readonly reminderTime: (preference: ReturnType<typeof userReminderPreference>) => SQL | undefined;
+}
 
 @Injectable()
 export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPort {
@@ -55,6 +62,7 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
 
   async listPremiumMorningReminderUsers(
     params: CustomTimeReminderParams,
+    page: RecipientPage,
   ): Promise<ReminderCountUserReadModel[]> {
     const { times, userId } = params;
     // 빈 times로 or()를 만들면 조건이 사라져 모든 프리미엄 사용자가 맞는다
@@ -62,13 +70,12 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
       return [];
     }
     const recipients = userRecipients();
-    return this.#morningReminderUsers(
-      params,
-      and(
+    return this.#morningReminderUsers(params, page, {
+      recipientCondition: and(
         userId == null ? undefined : eq(recipients.userId, userId.value),
         premiumAccessCondition(recipients.table, this.#now()),
       ),
-      (preference) =>
+      reminderTime: (preference) =>
         or(
           ...times.map(({ hour, minute }) =>
             and(
@@ -77,21 +84,22 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
             ),
           ),
         ),
-    );
+    });
   }
 
   async listFreeMorningReminderUsers(
     params: FixedTimeReminderParams,
+    page: RecipientPage,
   ): Promise<ReminderCountUserReadModel[]> {
-    return this.#morningReminderUsers(
-      params,
-      freeAccessCondition(userRecipients().table, this.#now()),
-      () => undefined,
-    );
+    return this.#morningReminderUsers(params, page, {
+      recipientCondition: freeAccessCondition(userRecipients().table, this.#now()),
+      reminderTime: () => undefined,
+    });
   }
 
   async listPremiumEveningReminderUsers(
     params: CustomTimeReminderParams,
+    page: RecipientPage,
   ): Promise<EveningReminderUserReadModel[]> {
     const { times, userId } = params;
     // 빈 times로 or()를 만들면 조건이 사라져 모든 프리미엄 사용자가 맞는다
@@ -99,13 +107,12 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
       return [];
     }
     const recipients = userRecipients();
-    return this.#eveningReminderUsers(
-      params,
-      and(
+    return this.#eveningReminderUsers(params, page, {
+      recipientCondition: and(
         userId == null ? undefined : eq(recipients.userId, userId.value),
         premiumAccessCondition(recipients.table, this.#now()),
       ),
-      (preference) =>
+      reminderTime: (preference) =>
         or(
           ...times.map(({ hour, minute }) =>
             and(
@@ -114,20 +121,23 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
             ),
           ),
         ),
-    );
+    });
   }
 
   async listFreeEveningReminderUsers(
     params: FixedTimeReminderParams,
+    page: RecipientPage,
   ): Promise<EveningReminderUserReadModel[]> {
-    return this.#eveningReminderUsers(
-      params,
-      freeAccessCondition(userRecipients().table, this.#now()),
-      () => undefined,
-    );
+    return this.#eveningReminderUsers(params, page, {
+      recipientCondition: freeAccessCondition(userRecipients().table, this.#now()),
+      reminderTime: () => undefined,
+    });
   }
 
-  listLunchNudgeUsers(params: FixedTimeReminderParams): Promise<UserIdReadModel[]> {
+  listLunchNudgeUsers(
+    params: FixedTimeReminderParams,
+    page: RecipientPage,
+  ): Promise<UserIdReadModel[]> {
     const { timezones, today, tomorrow } = params;
     const recipients = userRecipients();
     return this.#db
@@ -135,23 +145,35 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
       .from(recipients.table)
       .where(
         and(
+          afterRecipient(recipients.userId, page),
           recentTreatmentExclusion(this.#retention, this.#clock, recipients.userId),
           userInTimezones(recipients.userId, timezones),
           hasTodoBetween(recipients.userId, today, tomorrow),
           not(hasCompletedTodoBetween(recipients.userId, today, tomorrow)),
         ),
-      );
+      )
+      .orderBy(asc(recipients.userId))
+      .limit(page.limit);
   }
 
-  listWeeklyReportRecipients(params: PeriodReportParams): Promise<UserIdReadModel[]> {
-    return this.#findPeriodReportRecipients(params);
+  listWeeklyReportRecipients(
+    params: PeriodReportParams,
+    page: RecipientPage,
+  ): Promise<UserIdReadModel[]> {
+    return this.#findPeriodReportRecipients(params, page);
   }
 
-  listMonthlyReportRecipients(params: PeriodReportParams): Promise<UserIdReadModel[]> {
-    return this.#findPeriodReportRecipients(params);
+  listMonthlyReportRecipients(
+    params: PeriodReportParams,
+    page: RecipientPage,
+  ): Promise<UserIdReadModel[]> {
+    return this.#findPeriodReportRecipients(params, page);
   }
 
-  #findPeriodReportRecipients(params: PeriodReportParams): Promise<UserIdReadModel[]> {
+  #findPeriodReportRecipients(
+    params: PeriodReportParams,
+    page: RecipientPage,
+  ): Promise<UserIdReadModel[]> {
     const { timezones, periodStart, periodEnd } = params;
     const recipients = userRecipients();
     return this.#db
@@ -159,17 +181,20 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
       .from(recipients.table)
       .where(
         and(
+          afterRecipient(recipients.userId, page),
           userInTimezones(recipients.userId, timezones),
           premiumAccessCondition(recipients.table, this.#now()),
           hasTodoBetween(recipients.userId, periodStart, periodEnd),
         ),
-      );
+      )
+      .orderBy(asc(recipients.userId))
+      .limit(page.limit);
   }
 
   async #morningReminderUsers(
     params: FixedTimeReminderParams,
-    recipientCondition: SQL | undefined,
-    reminderTime: (preference: ReturnType<typeof userReminderPreference>) => SQL | undefined,
+    page: RecipientPage,
+    { recipientCondition, reminderTime }: ReminderAudience,
   ): Promise<ReminderCountUserReadModel[]> {
     const { timezones, today, tomorrow } = params;
     const recipients = userRecipients();
@@ -184,18 +209,21 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
       .innerJoin(preference, eq(preference.userId, recipients.userId))
       .where(
         and(
+          afterRecipient(recipients.userId, page),
           recipientCondition,
           inArray(preference.timezone, [...timezones]),
           reminderTime(preference),
         ),
-      );
+      )
+      .orderBy(asc(recipients.userId))
+      .limit(page.limit);
     return rows.map(toReminderCountUser);
   }
 
   async #eveningReminderUsers(
     params: FixedTimeReminderParams,
-    recipientCondition: SQL | undefined,
-    reminderTime: (preference: ReturnType<typeof userReminderPreference>) => SQL | undefined,
+    page: RecipientPage,
+    { recipientCondition, reminderTime }: ReminderAudience,
   ): Promise<EveningReminderUserReadModel[]> {
     const { timezones, today, tomorrow } = params;
     const recipients = userRecipients();
@@ -213,12 +241,15 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
       .innerJoin(preference, eq(preference.userId, recipients.userId))
       .where(
         and(
+          afterRecipient(recipients.userId, page),
           recipientCondition,
           inArray(preference.timezone, [...timezones]),
           reminderTime(preference),
           hasTodoBetween(recipients.userId, today, tomorrow),
         ),
-      );
+      )
+      .orderBy(asc(recipients.userId))
+      .limit(page.limit);
     return rows.map(toEveningReminderUser);
   }
 

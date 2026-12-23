@@ -9,12 +9,7 @@ import {
 } from "#api/modules/identity/sessions/identity-sessions.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiCreatedSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -52,10 +47,10 @@ export class AdminUserReportController {
 이미 처리한 신고를 다시 처리하면 첫 처리 기록을 그대로 돌려줍니다. 조치 내용은 신고자·신고된 사용자에게 보이지 않습니다.`,
   })
   @ApiCreatedSuccessResponse({ type: ResolveUserReportResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiBadRequestError(ErrorCode.SYS_0002)
-  @ApiForbiddenError(ErrorCode.ADMIN_1401)
-  @ApiNotFoundError(ErrorCode.REPORT_2255)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SYS_0002 })
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
+  @ApiErrorResponse({ errorCode: ErrorCode.REPORT_2255 })
   async resolve(
     @CurrentUser() admin: CurrentUserPayload,
     @Param({ schema: ResolveUserReportParamDto }) params: ResolveUserReportParamDto,

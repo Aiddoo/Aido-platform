@@ -2,6 +2,7 @@ import { ErrorCode, type ErrorCodeType, Errors } from "@aido/api/errors";
 import { HttpStatus } from "@nestjs/common";
 import { DECORATORS } from "@nestjs/swagger";
 
+import { EXAMPLE_TIMESTAMP } from "../constants/swagger.constant.js";
 import type { ApiErrorResponseOptions } from "../interfaces/swagger.interface.js";
 
 interface DocumentedError {
@@ -9,15 +10,10 @@ interface DocumentedError {
   readonly message: string;
 }
 
-/** examples는 문서 스냅샷에 그대로 남으므로 생성 시각 대신 고정 epoch을 쓴다. */
-const EXAMPLE_TIMESTAMP = 1_700_000_000_000;
+const THROTTLED_DESCRIPTION = "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
 
 /** 핸들러별·상태별로 문서화한 오류. 데코레이터 순서와 상관없이 한 상태의 코드를 모두 모은다. */
 const documentedErrors = new WeakMap<object, Map<number, DocumentedError[]>>();
-
-function messageOf(errorCode: ErrorCodeType, fallback: string): string {
-  return Errors[errorCode]?.message ?? fallback;
-}
 
 function createErrorSchema(errors: readonly [DocumentedError, ...DocumentedError[]]) {
   const [first] = errors;
@@ -39,7 +35,7 @@ function createErrorSchema(errors: readonly [DocumentedError, ...DocumentedError
         },
         required: ["code", "message"],
       },
-      timestamp: { type: "number", example: Date.now() },
+      timestamp: { type: "number", example: EXAMPLE_TIMESTAMP },
     },
     required: ["success", "error", "timestamp"],
   };
@@ -114,170 +110,15 @@ export function documentErrors(
   };
 }
 
-function documentErrorCode(
-  status: HttpStatus,
-  errorCode: ErrorCodeType,
-  { fallback, description }: { readonly fallback: string; readonly description?: string },
-): MethodDecorator {
-  return documentErrors(status, [
-    { code: errorCode, message: description ?? messageOf(errorCode, fallback) },
+/** 오류 코드 하나를 그 코드가 실제로 나가는 HTTP 상태에 문서화한다. */
+export function ApiErrorResponse({ errorCode }: ApiErrorResponseOptions): MethodDecorator {
+  const { httpStatus, message } = Errors[errorCode];
+  return documentErrors(httpStatus, [{ code: errorCode, message }]);
+}
+
+/** 요청 한도 초과다. 전역 필터가 출시 이후 429에 SYS_0001(원래 500)을 담아 와서 코드에서 상태를 얻을 수 없다. */
+export function ApiThrottledError(): MethodDecorator {
+  return documentErrors(HttpStatus.TOO_MANY_REQUESTS, [
+    { code: ErrorCode.SYS_0001, message: THROTTLED_DESCRIPTION },
   ]);
-}
-
-/**
- * 에러 응답 데코레이터
- *
- * 기존 ERROR_CODE, ERROR_MESSAGE, ERROR_HTTP_STATUS 상수를 재사용하여
- * Swagger 에러 응답 문서를 생성합니다.
- *
- * @Get(':id')
- * @ApiErrorResponse({ errorCode: 'USER_NOT_FOUND' })
- * findById(@Param('id') id: number) { ... }
- * ```
- */
-export function ApiErrorResponse(options: ApiErrorResponseOptions): MethodDecorator {
-  const { errorCode, description } = options;
-  const status = Errors[errorCode]?.httpStatus ?? HttpStatus.BAD_REQUEST;
-
-  return documentErrorCode(status, errorCode, { fallback: "Unknown error", description });
-}
-
-/**
- * 404 Not Found 에러 데코레이터
- *
- * @Get(':id')
- * @ApiNotFoundError('USER_NOT_FOUND')
- * findById(@Param('id') id: number) { ... }
- * ```
- */
-export function ApiNotFoundError(errorCode: ErrorCodeType): MethodDecorator {
-  return documentErrorCode(HttpStatus.NOT_FOUND, errorCode, { fallback: "Not found" });
-}
-
-/**
- * 401 Unauthorized 에러 데코레이터
- *
- * @Get('profile')
- * @ApiUnauthorizedError(ErrorCode.AUTH_0107)
- * getProfile() { ... }
- * ```
- */
-export function ApiUnauthorizedError(errorCode?: ErrorCodeType): MethodDecorator {
-  return documentErrorCode(HttpStatus.UNAUTHORIZED, errorCode ?? ErrorCode.AUTH_0107, {
-    fallback: "인증이 필요합니다.",
-  });
-}
-
-/**
- * 403 Forbidden 에러 데코레이터
- *
- * @Delete(':id')
- * @ApiForbiddenError(ErrorCode.AUTH_0108)
- * delete(@Param('id') id: number) { ... }
- * ```
- */
-export function ApiForbiddenError(errorCode: ErrorCodeType): MethodDecorator {
-  return documentErrorCode(HttpStatus.FORBIDDEN, errorCode, { fallback: "접근 권한이 없습니다." });
-}
-
-/**
- * 409 Conflict 에러 데코레이터
- *
- * @Post()
- * @ApiConflictError('EMAIL_ALREADY_EXISTS')
- * create(@Body() dto: CreateUserDto) { ... }
- * ```
- */
-export function ApiConflictError(errorCode: ErrorCodeType): MethodDecorator {
-  return documentErrorCode(HttpStatus.CONFLICT, errorCode, { fallback: "Conflict" });
-}
-
-/**
- * 422 Unprocessable Entity 에러 데코레이터
- *
- * @Post('verify')
- * @ApiUnprocessableError('VERIFICATION_CODE_EXPIRED')
- * verify(@Body() dto: VerifyDto) { ... }
- * ```
- */
-export function ApiUnprocessableError(errorCode: ErrorCodeType): MethodDecorator {
-  return documentErrorCode(HttpStatus.UNPROCESSABLE_ENTITY, errorCode, {
-    fallback: "Unprocessable",
-  });
-}
-
-/**
- * 400 Bad Request 에러 데코레이터
- *
- * @Post(':userId')
- * @ApiBadRequestError('CANNOT_FOLLOW_SELF')
- * sendRequest(@Param('userId') userId: string) { ... }
- * ```
- */
-export function ApiBadRequestError(errorCode: ErrorCodeType): MethodDecorator {
-  return documentErrorCode(HttpStatus.BAD_REQUEST, errorCode, { fallback: "Bad request" });
-}
-
-/**
- * 503 Service Unavailable 에러 데코레이터
- *
- * @Post('parse')
- * @ApiServiceUnavailableError('AI_SERVICE_UNAVAILABLE')
- * parse(@Body() dto: ParseDto) { ... }
- * ```
- */
-export function ApiServiceUnavailableError(errorCode: ErrorCodeType): MethodDecorator {
-  return documentErrorCode(HttpStatus.SERVICE_UNAVAILABLE, errorCode, {
-    fallback: "Service unavailable",
-  });
-}
-
-/**
- * 429 Too Many Requests 에러 데코레이터
- *
- * @Post('parse')
- * @ApiTooManyRequestsError('AI_USAGE_LIMIT_EXCEEDED')
- * parse(@Body() dto: ParseDto) { ... }
- * ```
- */
-export function ApiTooManyRequestsError(
-  errorCode: ErrorCodeType,
-  description?: string,
-): MethodDecorator {
-  return documentErrorCode(HttpStatus.TOO_MANY_REQUESTS, errorCode, {
-    fallback: "Too many requests",
-    description,
-  });
-}
-
-/**
- * 410 Gone 에러 데코레이터
- *
- * @Get(':code')
- * @ApiGoneError(ErrorCode.INVITE_2102)
- * preview(@Param() params: InviteCodeParamDto) { ... }
- * ```
- */
-export function ApiGoneError(errorCode: ErrorCodeType): MethodDecorator {
-  return documentErrorCode(HttpStatus.GONE, errorCode, { fallback: "Gone" });
-}
-
-/**
- * 한 HTTP 상태에 오류 코드가 둘 이상일 때 쓰는 데코레이터
- *
- * 같은 상태의 단일 코드 데코레이터를 겹쳐 써도 코드가 모이지만, 한 줄로 읽히도록 함께 선언한다.
- *
- * @Post(':code/redeem')
- * @ApiErrorCodesResponse(HttpStatus.FORBIDDEN, [ErrorCode.INVITE_2105, ErrorCode.INVITE_2106])
- * redeem(@Param() params: InviteCodeParamDto) { ... }
- * ```
- */
-export function ApiErrorCodesResponse(
-  status: HttpStatus,
-  errorCodes: readonly [ErrorCodeType, ErrorCodeType, ...ErrorCodeType[]],
-): MethodDecorator {
-  return documentErrors(
-    status,
-    errorCodes.map((errorCode) => ({ code: errorCode, message: messageOf(errorCode, errorCode) })),
-  );
 }

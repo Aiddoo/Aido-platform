@@ -22,6 +22,7 @@ import { ReminderAlerts } from "../reminders.alerts.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 import { CatchUpChangedReminderHourUseCase } from "./catch-up-changed-reminder-hour.use-case.js";
 import { DeliverQueuedSocialDigestUseCase } from "./deliver-queued-social-digest.use-case.js";
+import type { EveningReminderRecipient } from "./send-evening-reminder.use-case.js";
 import { SendMorningReminderUseCase } from "./send-morning-reminder.use-case.js";
 import {
   SweepTimezoneRemindersUseCase,
@@ -43,20 +44,24 @@ class RecordingStrategy {
   }
 }
 
-interface EveningRecipient {
-  readonly userId: string;
-  readonly timezone: string;
-}
-
+// pages를 한 묶음씩 보낸 것으로 알린 뒤 failWith가 있으면 그 오류로 멈춘다
 class RecordingEveningStrategy {
   readonly contexts: TimezoneContext[] = [];
-  recipients: EveningRecipient[] = [];
+  pages: EveningReminderRecipient[][] = [];
+  failWith: Error | null = null;
 
   async execute(
     context: TimezoneContext,
-  ): Promise<{ sent: number; recipients: EveningRecipient[] }> {
+    onPageSent?: (recipients: readonly EveningReminderRecipient[]) => void,
+  ): Promise<{ sent: number }> {
     this.contexts.push(context);
-    return { sent: this.recipients.length, recipients: this.recipients };
+    for (const page of this.pages) {
+      onPageSent?.(page);
+    }
+    if (this.failWith != null) {
+      throw this.failWith;
+    }
+    return { sent: this.pages.flat().length };
   }
 }
 
@@ -586,10 +591,12 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
         // Given
         // KST 18:00
         const { orchestrator, strategies, enqueuer } = createHarness("2024-01-16T09:00:00Z");
-        strategies.eveningReminder.recipients = [
-          { userId: TEST_CUID.USER_1, timezone: "Asia/Seoul" },
-          { userId: TEST_CUID.USER_2, timezone: "Asia/Seoul" },
-          { userId: TEST_CUID.USER_3, timezone: "Asia/Seoul" },
+        strategies.eveningReminder.pages = [
+          [
+            { userId: TEST_CUID.USER_1, timezone: "Asia/Seoul" },
+            { userId: TEST_CUID.USER_2, timezone: "Asia/Seoul" },
+            { userId: TEST_CUID.USER_3, timezone: "Asia/Seoul" },
+          ],
         ];
 
         // When
@@ -610,10 +617,12 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
         const { orchestrator, strategies, enqueuer, preferenceReader } =
           createHarness("2024-01-16T09:00:00Z");
         preferenceReader.timezones = ["Asia/Seoul", "Asia/Tokyo"];
-        strategies.eveningReminder.recipients = [
-          { userId: TEST_CUID.USER_1, timezone: "Asia/Seoul" },
-          { userId: TEST_CUID.USER_2, timezone: "Asia/Tokyo" },
-          { userId: TEST_CUID.USER_3, timezone: "Asia/Seoul" },
+        strategies.eveningReminder.pages = [
+          [
+            { userId: TEST_CUID.USER_1, timezone: "Asia/Seoul" },
+            { userId: TEST_CUID.USER_2, timezone: "Asia/Tokyo" },
+            { userId: TEST_CUID.USER_3, timezone: "Asia/Seoul" },
+          ],
         ];
 
         // When
@@ -624,6 +633,21 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
         expect(enqueuer.socialDigests).toEqual([
           { timezone: "Asia/Seoul", recipientUserIds: [TEST_CUID.USER_1, TEST_CUID.USER_3] },
           { timezone: "Asia/Tokyo", recipientUserIds: [TEST_CUID.USER_2] },
+        ]);
+      });
+
+      it("저녁 리마인더가 중간 묶음에서 실패해도 먼저 보낸 묶음의 Social Digest는 등록한다", async () => {
+        // Given
+        const { orchestrator, strategies, enqueuer } = createHarness("2024-01-16T09:00:00Z");
+        strategies.eveningReminder.pages = [[{ userId: TEST_CUID.USER_1, timezone: "Asia/Seoul" }]];
+        strategies.eveningReminder.failWith = new Error("둘째 묶음 발행 실패");
+
+        // When
+        await orchestrator.execute();
+
+        // Then
+        expect(enqueuer.socialDigests).toEqual([
+          { timezone: "Asia/Seoul", recipientUserIds: [TEST_CUID.USER_1] },
         ]);
       });
 

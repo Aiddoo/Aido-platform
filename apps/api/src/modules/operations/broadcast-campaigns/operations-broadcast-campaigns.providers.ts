@@ -9,6 +9,7 @@ import { AdminBroadcastNotifierPort } from "./application/ports/admin-broadcast-
 import { AdminUserDirectoryReaderPort } from "./application/ports/admin-user-directory.reader.port.js";
 import { BroadcastCampaignRepositoryPort } from "./application/ports/broadcast-campaign.repository.port.js";
 import { BroadcastDeliveryOutcomeReaderPort } from "./application/ports/broadcast-delivery-outcome.reader.port.js";
+import { BroadcastDeliveryReceiptRepositoryPort } from "./application/ports/broadcast-delivery-receipt.repository.port.js";
 import { BroadcastJobEnqueuerPort } from "./application/ports/broadcast-job-enqueuer.port.js";
 import { BroadcastRecipientReaderPort } from "./application/ports/broadcast-recipient.reader.port.js";
 import { BroadcastNotificationUseCase } from "./application/use-cases/broadcast-notification.use-case.js";
@@ -27,6 +28,7 @@ import { BroadcastDeliveryProcessor } from "./infrastructure/jobs/broadcast-deli
 import { BroadcastFanOutProcessor } from "./infrastructure/jobs/broadcast-fan-out.processor.js";
 import { DrizzleAdminUserDirectoryReader } from "./infrastructure/persistence/drizzle-admin-user-directory.reader.js";
 import { DrizzleBroadcastCampaignRepository } from "./infrastructure/persistence/drizzle-broadcast-campaign.repository.js";
+import { DrizzleBroadcastDeliveryReceiptRepository } from "./infrastructure/persistence/drizzle-broadcast-delivery-receipt.repository.js";
 
 export const OPERATIONS_BROADCAST_CAMPAIGNS_PROVIDERS = [
   { provide: AdminUserDirectoryReaderPort, useClass: DrizzleAdminUserDirectoryReader },
@@ -37,6 +39,10 @@ export const OPERATIONS_BROADCAST_CAMPAIGNS_PROVIDERS = [
     useClass: NotificationBroadcastDeliveryOutcomeAdapter,
   },
   { provide: BroadcastCampaignRepositoryPort, useClass: DrizzleBroadcastCampaignRepository },
+  {
+    provide: BroadcastDeliveryReceiptRepositoryPort,
+    useClass: DrizzleBroadcastDeliveryReceiptRepository,
+  },
   { provide: BroadcastJobEnqueuerPort, useClass: BroadcastJobEnqueuerAdapter },
   provideUseCase(CreateBroadcastCampaignUseCase, {
     unitOfWork: UnitOfWorkPort,
@@ -63,7 +69,9 @@ export const OPERATIONS_BROADCAST_CAMPAIGNS_PROVIDERS = [
     unitOfWork: UnitOfWorkPort,
     campaignRepository: BroadcastCampaignRepositoryPort,
     recipientReader: BroadcastRecipientReaderPort,
+    deliveryReceiptRepository: BroadcastDeliveryReceiptRepositoryPort,
     notifier: AdminBroadcastNotifierPort,
+    clock: ClockPort,
     logger: loggerFor(DeliverBroadcastGroupUseCase),
   }),
   provideUseCase(FailBroadcastCampaignUseCase, {

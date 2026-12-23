@@ -17,6 +17,7 @@ import {
   type WinbackStageName,
 } from "../../domain/winback-stage.constants.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement-reader.port.js";
+import { readRecipientPages } from "../ports/recipient-page.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference-reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { WinbackUserReadModel } from "../read-models/scheduler.read-model.js";
@@ -56,16 +57,31 @@ export class SendWinbackUseCase implements TimezoneReminderStrategyPort {
     }
 
     // 3~30일 미접속 유저
-    const users = await this.#dependencies.reader.listWinbackUsers({
-      timezones,
-      inactiveSince: range.since,
-      inactiveUntil: range.until,
-    });
-
-    if (users.length === 0) {
-      return { sent: 0 };
+    let sent = 0;
+    for await (const users of readRecipientPages(
+      (page) =>
+        this.#dependencies.reader.listWinbackUsers(
+          { timezones, inactiveSince: range.since, inactiveUntil: range.until },
+          page,
+        ),
+      ({ id }) => id,
+    )) {
+      sent += await this.#sendPage(users, today);
     }
+    if (sent > 0) {
+      this.#dependencies.logger.log({
+        event: ReminderLogEvent.WINBACK_SENT,
+        timezones,
+        count: sent,
+      });
+    }
+    return { sent };
+  }
 
+  async #sendPage(
+    users: readonly WinbackUserReadModel[],
+    today: Temporal.PlainDate,
+  ): Promise<number> {
     // 오늘 WINBACK 중복 방지
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
@@ -77,7 +93,7 @@ export class SendWinbackUseCase implements TimezoneReminderStrategyPort {
     const filteredUsers = users.filter((u) => !alreadyNotified.has(u.id));
 
     if (filteredUsers.length === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     const checks = toWinbackChecks(filteredUsers, today);
@@ -101,14 +117,8 @@ export class SendWinbackUseCase implements TimezoneReminderStrategyPort {
 
     if (notifications.length > 0) {
       await this.#dependencies.notificationPublisher.execute(notifications);
-
-      this.#dependencies.logger.log({
-        event: ReminderLogEvent.WINBACK_SENT,
-        timezones,
-        count: notifications.length,
-      });
     }
-    return { sent: notifications.length };
+    return notifications.length;
   }
 }
 

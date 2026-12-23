@@ -8,9 +8,11 @@ import type {
 import { createLunchNudgeNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
+import { readRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder-reader.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference-reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
+import type { UserIdReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 /**
@@ -41,16 +43,24 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
     const { timezones, today, tomorrow } = timezoneContext;
 
     // 오늘 할일이 있지만 완료가 0개인 유저 조회
-    const users = await this.#dependencies.reader.listLunchNudgeUsers({
-      timezones,
-      today,
-      tomorrow,
-    });
-
-    if (users.length === 0) {
-      return { sent: 0 };
+    let sent = 0;
+    for await (const users of readRecipientPages(
+      (page) => this.#dependencies.reader.listLunchNudgeUsers({ timezones, today, tomorrow }, page),
+      ({ id }) => id,
+    )) {
+      sent += await this.#sendPage(users, today);
     }
+    if (sent > 0) {
+      this.#dependencies.logger.log({
+        event: ReminderLogEvent.LUNCH_NUDGE_SENT,
+        timezones,
+        count: sent,
+      });
+    }
+    return { sent };
+  }
 
+  async #sendPage(users: readonly UserIdReadModel[], today: Temporal.PlainDate): Promise<number> {
     // 중복 방지
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
@@ -62,7 +72,7 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
     const filteredUsers = users.filter((u) => !alreadyNotified.has(u.id));
 
     if (filteredUsers.length === 0) {
-      return { sent: 0 };
+      return 0;
     }
 
     const localeOf = await this.#dependencies.preferenceReader.getUserLocales(
@@ -92,11 +102,6 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
     });
 
     await this.#dependencies.notificationPublisher.execute(notifications);
-    this.#dependencies.logger.log({
-      event: ReminderLogEvent.LUNCH_NUDGE_SENT,
-      timezones,
-      count: notifications.length,
-    });
-    return { sent: notifications.length };
+    return notifications.length;
   }
 }

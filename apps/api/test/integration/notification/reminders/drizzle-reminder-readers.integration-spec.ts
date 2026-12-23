@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { omit } from "es-toolkit";
 
+import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import {
   todo,
@@ -27,6 +28,8 @@ import { createSchedulerReaders } from "#test/integration/helpers/scheduler-read
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
+
+const WHOLE_PAGE: RecipientPage = { afterUserId: null, limit: 100 };
 
 describe("리마인더 Drizzle reader 주간 달성 집계·설정 조회 (실제 PostgreSQL)", () => {
   const database = new TestDatabase();
@@ -133,11 +136,14 @@ describe("리마인더 Drizzle reader 주간 달성 집계·설정 조회 (실�
       });
 
       // When
-      const users = await createReader().reEngagement.listWinbackUsers({
-        timezones: ["Asia/Seoul"],
-        inactiveSince: Temporal.Instant.from("2026-10-10T00:00:00Z"),
-        inactiveUntil: Temporal.Instant.from("2026-11-07T00:00:00Z"),
-      });
+      const users = await createReader().reEngagement.listWinbackUsers(
+        {
+          timezones: ["Asia/Seoul"],
+          inactiveSince: Temporal.Instant.from("2026-10-10T00:00:00Z"),
+          inactiveUntil: Temporal.Instant.from("2026-11-07T00:00:00Z"),
+        },
+        WHOLE_PAGE,
+      );
 
       // Then
       expect(users).toEqual([
@@ -168,11 +174,14 @@ describe("리마인더 Drizzle reader 주간 달성 집계·설정 조회 (실�
       });
 
       // When
-      const users = await createReader().reEngagement.listStreakAtRiskUsers({
-        timezones: ["Asia/Seoul"],
-        today: TODAY,
-        tomorrow: TOMORROW,
-      });
+      const users = await createReader().reEngagement.listStreakAtRiskUsers(
+        {
+          timezones: ["Asia/Seoul"],
+          today: TODAY,
+          tomorrow: TOMORROW,
+        },
+        WHOLE_PAGE,
+      );
 
       // Then
       expect(users).toHaveLength(1);
@@ -325,38 +334,53 @@ describe("리마인더 Drizzle reader 주간 달성 집계·설정 조회 (실�
       const reader = createReader();
       const reads = {
         premiumMorning: (timezones: readonly string[]) =>
-          reader.scheduledReminder.listPremiumMorningReminderUsers({
-            timezones,
-            times: [{ hour: 8, minute: 0 }],
-            today: TODAY,
-            tomorrow: TOMORROW,
-          }),
+          reader.scheduledReminder.listPremiumMorningReminderUsers(
+            {
+              timezones,
+              times: [{ hour: 8, minute: 0 }],
+              today: TODAY,
+              tomorrow: TOMORROW,
+            },
+            WHOLE_PAGE,
+          ),
         freeMorning: (timezones: readonly string[]) =>
-          reader.scheduledReminder.listFreeMorningReminderUsers({
-            timezones,
-            today: TODAY,
-            tomorrow: TOMORROW,
-          }),
+          reader.scheduledReminder.listFreeMorningReminderUsers(
+            {
+              timezones,
+              today: TODAY,
+              tomorrow: TOMORROW,
+            },
+            WHOLE_PAGE,
+          ),
         premiumEvening: (timezones: readonly string[]) =>
-          reader.scheduledReminder.listPremiumEveningReminderUsers({
-            timezones,
-            times: [{ hour: 19, minute: 0 }],
-            today: TODAY,
-            tomorrow: TOMORROW,
-          }),
+          reader.scheduledReminder.listPremiumEveningReminderUsers(
+            {
+              timezones,
+              times: [{ hour: 19, minute: 0 }],
+              today: TODAY,
+              tomorrow: TOMORROW,
+            },
+            WHOLE_PAGE,
+          ),
         lunchNudge: (timezones: readonly string[]) =>
-          reader.scheduledReminder.listLunchNudgeUsers({
-            timezones,
-            today: TODAY,
-            tomorrow: TOMORROW,
-          }),
+          reader.scheduledReminder.listLunchNudgeUsers(
+            {
+              timezones,
+              today: TODAY,
+              tomorrow: TOMORROW,
+            },
+            WHOLE_PAGE,
+          ),
         weatherMorning: (timezones: readonly string[]) =>
-          reader.weatherReminder.listWeatherMorningUsersWithLocation({
-            timezones,
-            times: [{ hour: 8, minute: 0 }],
-          }),
+          reader.weatherReminder.listWeatherMorningUsersWithLocation(
+            {
+              timezones,
+              times: [{ hour: 8, minute: 0 }],
+            },
+            WHOLE_PAGE,
+          ),
         activeUsers: (timezones: readonly string[]) =>
-          reader.reEngagement.listActiveUsersInTimezones(timezones),
+          reader.reEngagement.listActiveUsersInTimezones(timezones, WHOLE_PAGE),
       };
 
       for (const [name, read] of Object.entries(reads)) {
@@ -376,22 +400,31 @@ describe("리마인더 Drizzle reader 주간 달성 집계·설정 조회 (실�
       const reader = createReader();
 
       // When
-      const morning = await reader.scheduledReminder.listPremiumMorningReminderUsers({
-        timezones: GROUP,
-        times: [{ hour: 8, minute: 0 }],
-        today: TODAY,
-        tomorrow: TOMORROW,
-      });
-      const evening = await reader.scheduledReminder.listPremiumEveningReminderUsers({
-        timezones: GROUP,
-        times: [{ hour: 19, minute: 0 }],
-        today: TODAY,
-        tomorrow: TOMORROW,
-      });
-      const weather = await reader.weatherReminder.listWeatherMorningUsersWithLocation({
-        timezones: GROUP,
-        times: [{ hour: 8, minute: 0 }],
-      });
+      const morning = await reader.scheduledReminder.listPremiumMorningReminderUsers(
+        {
+          timezones: GROUP,
+          times: [{ hour: 8, minute: 0 }],
+          today: TODAY,
+          tomorrow: TOMORROW,
+        },
+        WHOLE_PAGE,
+      );
+      const evening = await reader.scheduledReminder.listPremiumEveningReminderUsers(
+        {
+          timezones: GROUP,
+          times: [{ hour: 19, minute: 0 }],
+          today: TODAY,
+          tomorrow: TOMORROW,
+        },
+        WHOLE_PAGE,
+      );
+      const weather = await reader.weatherReminder.listWeatherMorningUsersWithLocation(
+        {
+          timezones: GROUP,
+          times: [{ hour: 8, minute: 0 }],
+        },
+        WHOLE_PAGE,
+      );
 
       // Then
       expect(byId(morning).map(({ id, _count }) => [id, _count.todos])).toEqual(
@@ -407,6 +440,225 @@ describe("리마인더 Drizzle reader 주간 달성 집계·설정 조회 (실�
         ]).map(({ id, timezone }) => [id, timezone]),
       );
       expect(new Set(weather.map(({ timezone }) => timezone))).toEqual(new Set(GROUP));
+    });
+  });
+
+  describe("대상을 사용자 ID 순으로 나눠 읽기", () => {
+    const TODAY = Temporal.PlainDate.from("2026-11-10");
+    const TOMORROW = TODAY.add({ days: 1 });
+    const TIMEZONES = ["Asia/Seoul"] as const;
+    const LAST_ACTIVE_AT = Temporal.Instant.from("2026-11-01T00:00:00Z");
+
+    interface RecipientSeed {
+      readonly plan: "FREE" | "PREMIUM";
+      readonly located: boolean;
+    }
+
+    // 모든 조회에 걸리는 사용자다. 오늘 끝내지 않은 할 일이 있고 연속 기록 5일, 마지막 활동은 9일 전이다
+    async function givenRecipient(seed: RecipientSeed): Promise<string> {
+      const userId = await givenWeeklyStatsUser({
+        timezone: TIMEZONES[0],
+        plan: seed.plan,
+        todos: [{ start: TODAY.toString(), end: null }],
+      });
+      await client
+        .update(userTable)
+        .set({ lastActiveAt: LAST_ACTIVE_AT })
+        .where(eq(userTable.id, userId));
+      await client
+        .update(userPreference)
+        .set({
+          currentStreak: 5,
+          weatherMorningEnabled: true,
+          weatherMorningHour: 8,
+          weatherMorningMinute: 0,
+          weatherEveningEnabled: true,
+          weatherEveningHour: 19,
+          weatherEveningMinute: 0,
+        })
+        .where(eq(userPreference.userId, userId));
+      if (seed.located) {
+        await client.insert(userLocation).values({
+          userId,
+          latitude: 37.5,
+          longitude: 127,
+          updatedAt: Temporal.Now.instant(),
+        });
+      }
+      return userId;
+    }
+
+    type Readers = ReturnType<typeof createSchedulerReaders>;
+    type ReadIds = (reader: Readers, page: RecipientPage) => Promise<string[]>;
+
+    const today = { timezones: TIMEZONES, today: TODAY, tomorrow: TOMORROW };
+    const period = { timezones: TIMEZONES, periodStart: TODAY, periodEnd: TOMORROW };
+    const morning = [{ hour: 8, minute: 0 }];
+    const evening = [{ hour: 19, minute: 0 }];
+    const idsOf = (rows: readonly { readonly id: string }[]) => rows.map(({ id }) => id);
+
+    const READS: readonly { readonly name: string; readonly read: ReadIds }[] = [
+      {
+        name: "프리미엄 아침",
+        read: async ({ scheduledReminder }, page) =>
+          idsOf(
+            await scheduledReminder.listPremiumMorningReminderUsers(
+              { ...today, times: morning },
+              page,
+            ),
+          ),
+      },
+      {
+        name: "무료 아침",
+        read: async ({ scheduledReminder }, page) =>
+          idsOf(await scheduledReminder.listFreeMorningReminderUsers(today, page)),
+      },
+      {
+        name: "프리미엄 저녁",
+        read: async ({ scheduledReminder }, page) =>
+          idsOf(
+            await scheduledReminder.listPremiumEveningReminderUsers(
+              { ...today, times: evening },
+              page,
+            ),
+          ),
+      },
+      {
+        name: "무료 저녁",
+        read: async ({ scheduledReminder }, page) =>
+          idsOf(await scheduledReminder.listFreeEveningReminderUsers(today, page)),
+      },
+      {
+        name: "점심 넛지",
+        read: async ({ scheduledReminder }, page) =>
+          idsOf(await scheduledReminder.listLunchNudgeUsers(today, page)),
+      },
+      {
+        name: "주간 리포트",
+        read: async ({ scheduledReminder }, page) =>
+          idsOf(await scheduledReminder.listWeeklyReportRecipients(period, page)),
+      },
+      {
+        name: "월간 리포트",
+        read: async ({ scheduledReminder }, page) =>
+          idsOf(await scheduledReminder.listMonthlyReportRecipients(period, page)),
+      },
+      {
+        name: "위치가 있는 아침 날씨",
+        read: async ({ weatherReminder }, page) =>
+          idsOf(
+            await weatherReminder.listWeatherMorningUsersWithLocation(
+              { timezones: TIMEZONES, times: morning },
+              page,
+            ),
+          ),
+      },
+      {
+        name: "위치가 없는 아침 날씨",
+        read: async ({ weatherReminder }, page) =>
+          idsOf(
+            await weatherReminder.listWeatherMorningFallbackUsers(
+              { timezones: TIMEZONES, times: morning },
+              page,
+            ),
+          ),
+      },
+      {
+        name: "위치가 있는 저녁 날씨",
+        read: async ({ weatherReminder }, page) =>
+          idsOf(
+            await weatherReminder.listWeatherEveningUsersWithLocation(
+              { timezones: TIMEZONES, times: evening },
+              page,
+            ),
+          ),
+      },
+      {
+        name: "위치가 없는 저녁 날씨",
+        read: async ({ weatherReminder }, page) =>
+          idsOf(
+            await weatherReminder.listWeatherEveningFallbackUsers(
+              { timezones: TIMEZONES, times: evening },
+              page,
+            ),
+          ),
+      },
+      {
+        name: "윈백",
+        read: async ({ reEngagement }, page) =>
+          idsOf(
+            await reEngagement.listWinbackUsers(
+              {
+                timezones: TIMEZONES,
+                inactiveSince: LAST_ACTIVE_AT.subtract({ hours: 1 }),
+                inactiveUntil: LAST_ACTIVE_AT.add({ hours: 1 }),
+              },
+              page,
+            ),
+          ),
+      },
+      {
+        name: "온보딩",
+        read: async ({ reEngagement }, page) =>
+          idsOf(
+            await reEngagement.listOnboardingCandidates(
+              {
+                timezones: TIMEZONES,
+                createdSince: Temporal.Instant.from("2000-01-01T00:00:00Z"),
+              },
+              page,
+            ),
+          ),
+      },
+      {
+        name: "찔러보기 제안",
+        read: async ({ reEngagement }, page) =>
+          idsOf(await reEngagement.listActiveUsersInTimezones(TIMEZONES, page)),
+      },
+      {
+        name: "연속 기록 위기",
+        read: async ({ reEngagement }, page) =>
+          idsOf(await reEngagement.listStreakAtRiskUsers(today, page)),
+      },
+      {
+        name: "주간 달성 집계",
+        read: async ({ weeklyAchievementStats }, page) =>
+          (await weeklyAchievementStats.groupTotalTodosByUser(period, page)).map(
+            ({ userId }) => userId,
+          ),
+      },
+    ];
+
+    it("모든 대상 조회가 한 번에 정한 수만 읽고 이어 읽으면 빠지거나 겹치는 사람이 없다", async () => {
+      // Given
+      for (const plan of ["FREE", "PREMIUM"] as const) {
+        for (const located of [true, false, true, false, true, false]) {
+          await givenRecipient({ plan, located });
+        }
+      }
+      const reader = createReader();
+
+      for (const { name, read } of READS) {
+        // When
+        const everyone = await read(reader, WHOLE_PAGE);
+        const pages: string[][] = [];
+        let afterUserId: UserId | null = null;
+        for (let index = 0; index < everyone.length; index += 1) {
+          const page = await read(reader, { afterUserId, limit: 2 });
+          pages.push(page);
+          const last = page.at(-1);
+          if (last == null || page.length < 2) {
+            break;
+          }
+          afterUserId = UserId.reconstitute(last);
+        }
+
+        // Then
+        expect(everyone.length, name).toBeGreaterThan(2);
+        expect(Math.max(...pages.map((page) => page.length)), name).toBe(2);
+        expect(pages.flat(), name).toEqual(everyone);
+        expect(new Set(everyone).size, name).toBe(everyone.length);
+      }
     });
   });
 

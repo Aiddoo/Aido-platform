@@ -734,6 +734,34 @@ describe("메모 E2E", () => {
     });
   });
 
+  it.each([
+    { route: "convert-to-todo", scheduledTime: "99:99", status: 400 },
+    { route: "convert-to-todos", scheduledTime: "24:00", status: 400 },
+    { route: "convert-to-todo", scheduledTime: "00:00", status: 201 },
+    { route: "convert-to-todos", scheduledTime: "23:59", status: 201 },
+  ])("예정 시간 검증 - $route $scheduledTime → $status", async (testCase) => {
+    // Given
+    const user = await testContext.helpers.createVerifiedUser("memo-time@test.com", password);
+    const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
+    const memo = await createMemo(user, "시간 있는 메모");
+    const todo = {
+      title: "시간 있는 할 일",
+      categoryId,
+      startDate: "2026-02-01",
+      isAllDay: false,
+      scheduledTime: testCase.scheduledTime,
+    };
+
+    // When
+    const response = await request(testContext.app.getHttpServer())
+      .post(`/v1/memos/${memo.id}/${testCase.route}`)
+      .set("Authorization", `Bearer ${user.accessToken}`)
+      .send(testCase.route === "convert-to-todos" ? { todos: [todo] } : todo);
+
+    // Then
+    expect(response.status).toBe(testCase.status);
+  });
+
   describe("POST /memos/:id/convert-to-todos - 메모를 여러 할 일로 일괄 변환", () => {
     it("반복 변환은 수정한 제목과 체크리스트를 각 날짜에 저장하고 항목을 독립적으로 관리한다", async () => {
       // Given

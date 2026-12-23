@@ -1,7 +1,9 @@
 import type { CurrentUserPayload } from "#api/modules/identity/sessions/identity-sessions.public";
 import { InMemoryNotificationRepository } from "#test/doubles/notification/in-memory-notification.repository";
+import { InMemoryPushDispatchRepository } from "#test/doubles/notification/in-memory-push-dispatch.repository";
 import { PassThroughNotificationCache } from "#test/doubles/notification/pass-through-notification-cache";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
+import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { createInboxNotificationFixture } from "#test/fixtures/notification/notification.fixture";
 
@@ -28,7 +30,14 @@ function createNotificationController(repository: InMemoryNotificationRepository
     new ListNotificationsUseCase({ notificationInboxReader: repository, logger }),
     new GetUnreadNotificationCountUseCase({ notificationInboxReader: repository, cache }),
     new MarkNotificationReadUseCase({ notificationRepository: repository, cache, clock, logger }),
-    new MarkNotificationOpenedUseCase({ notificationRepository: repository, cache, clock, logger }),
+    new MarkNotificationOpenedUseCase({
+      notificationRepository: repository,
+      pushDispatchRepository: new InMemoryPushDispatchRepository(),
+      unitOfWork: new ImmediateUnitOfWork(),
+      cache,
+      clock,
+      logger,
+    }),
     new MarkAllNotificationsReadUseCase({
       notificationRepository: repository,
       cache,

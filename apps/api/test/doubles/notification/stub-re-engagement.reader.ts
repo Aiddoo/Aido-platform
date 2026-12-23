@@ -4,6 +4,7 @@ import {
   type SocialDigestCandidateParams,
   type TodayRangeParams,
 } from "#api/modules/notification/reminders/application/ports/re-engagement-reader.port";
+import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import type {
   ActiveUserReadModel,
   FollowPairReadModel,
@@ -16,6 +17,7 @@ import type {
   WinbackUserReadModel,
 } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { recipientPageOf } from "#test/doubles/notification/recipient-page-of";
 
 export interface ReEngagementQuery {
   readonly method: keyof ReEngagementReaderPort;
@@ -35,17 +37,20 @@ export class StubReEngagementReader extends ReEngagementReaderPort {
   streakAtRiskUsers: UserWithTodosAndStreakReadModel[] = [];
   readonly queries: ReEngagementQuery[] = [];
 
-  async listWinbackUsers(params: InactiveWindowParams): Promise<WinbackUserReadModel[]> {
+  async listWinbackUsers(
+    params: InactiveWindowParams,
+    page: RecipientPage,
+  ): Promise<WinbackUserReadModel[]> {
     this.queries.push({ method: "listWinbackUsers", params });
-    return this.winbackUsers;
+    return recipientPageOf(this.winbackUsers, page, ({ id }) => id);
   }
 
-  async listOnboardingCandidates(params: {
-    timezones: readonly string[];
-    createdSince: Temporal.Instant;
-  }): Promise<OnboardingCandidateReadModel[]> {
+  async listOnboardingCandidates(
+    params: { timezones: readonly string[]; createdSince: Temporal.Instant },
+    page: RecipientPage,
+  ): Promise<OnboardingCandidateReadModel[]> {
     this.queries.push({ method: "listOnboardingCandidates", params });
-    return this.onboardingCandidates;
+    return recipientPageOf(this.onboardingCandidates, page, ({ id }) => id);
   }
 
   async countCompletedTodosByUsers(users: readonly UserId[]): Promise<UserTodoCountReadModel[]> {
@@ -54,9 +59,12 @@ export class StubReEngagementReader extends ReEngagementReaderPort {
     return this.completedTodoCounts.filter((row) => userIds.includes(row.userId));
   }
 
-  async listActiveUsersInTimezones(timezones: readonly string[]): Promise<ActiveUserReadModel[]> {
+  async listActiveUsersInTimezones(
+    timezones: readonly string[],
+    page: RecipientPage,
+  ): Promise<ActiveUserReadModel[]> {
     this.queries.push({ method: "listActiveUsersInTimezones", params: [...timezones] });
-    return this.activeUsers;
+    return recipientPageOf(this.activeUsers, page, ({ id }) => id);
   }
 
   async listNudgeSuggestFollows(params: {
@@ -104,9 +112,10 @@ export class StubReEngagementReader extends ReEngagementReaderPort {
 
   async listStreakAtRiskUsers(
     params: TodayRangeParams,
+    page: RecipientPage,
   ): Promise<UserWithTodosAndStreakReadModel[]> {
     this.queries.push({ method: "listStreakAtRiskUsers", params });
-    return this.streakAtRiskUsers;
+    return recipientPageOf(this.streakAtRiskUsers, page, ({ id }) => id);
   }
 
   queriedMethods(): Array<keyof ReEngagementReaderPort> {

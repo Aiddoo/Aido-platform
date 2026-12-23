@@ -11,7 +11,7 @@ import {
 } from "#api/modules/identity/sessions/presentation/http/decorators/request-source.decorator";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import { ApiErrorCodesResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
@@ -83,13 +83,12 @@ provider에 따라 필수 토큰이 다릅니다:
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorCodesResponse(HttpStatus.UNAUTHORIZED, [ErrorCode.AUTH_0107, ErrorCode.SOCIAL_0202])
-  @ApiErrorCodesResponse(HttpStatus.CONFLICT, [
-    ErrorCode.KAKAO_0306,
-    ErrorCode.APPLE_0355,
-    ErrorCode.GOOGLE_0405,
-    ErrorCode.NAVER_0455,
-  ])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SOCIAL_0202 })
+  @ApiErrorResponse({ errorCode: ErrorCode.KAKAO_0306 })
+  @ApiErrorResponse({ errorCode: ErrorCode.APPLE_0355 })
+  @ApiErrorResponse({ errorCode: ErrorCode.GOOGLE_0405 })
+  @ApiErrorResponse({ errorCode: ErrorCode.NAVER_0455 })
   async linkSocialAccount(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: LinkSocialAccountDto }) dto: LinkSocialAccountDto,

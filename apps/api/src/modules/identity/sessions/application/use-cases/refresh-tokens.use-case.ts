@@ -34,6 +34,8 @@ export interface VerifiedRefreshPayload {
   readonly email: string;
   readonly sessionId: string;
   readonly role: UserRole;
+  /** 발급 때의 세션 버전. 이 claim이 없는 옛 토큰은 비어 있다 */
+  readonly tokenVersion?: number;
 }
 
 export interface RefreshTokensCommand {
@@ -83,7 +85,11 @@ export class RefreshTokensUseCase {
     const authSession = await this.#dependencies.sessionRepository.findById(
       SessionId.reconstitute(sessionId),
     );
-    if (authSession == null || !authSession.wasPreviouslyIssued(refreshTokenHash)) {
+    if (authSession == null) {
+      throw sessionNotFound();
+    }
+    if (!authSession.wasPreviouslyIssued(refreshTokenHash)) {
+      await this.#revokeStaleGeneration(authSession, input);
       throw sessionNotFound();
     }
 
@@ -97,8 +103,28 @@ export class RefreshTokensUseCase {
       return this.#rotateSession(authSession, input, true);
     }
 
+    await this.#revokeReusedFamily(authSession, input);
+    throw refreshTokenReused();
+  }
+
+  // 두 세대 넘게 지난 토큰도 유출로 본다. 출시 앱이 받는 응답은 그대로 SESSION_0701이다
+  async #revokeStaleGeneration(session: Session, input: RefreshTokensCommand): Promise<void> {
+    const { tokenVersion } = input.verifiedPayload;
+    if (
+      tokenVersion != null &&
+      session.isStaleGeneration({
+        issuedVersion: tokenVersion,
+        now: this.#dependencies.clock.now(),
+        gracePeriodMs: REFRESH_TOKEN_REUSE_GRACE_MS,
+      })
+    ) {
+      await this.#revokeReusedFamily(session, input);
+    }
+  }
+
+  async #revokeReusedFamily(session: Session, input: RefreshTokensCommand): Promise<void> {
     const revokedSessionIds = await this.#dependencies.sessionRepository.revokeByTokenFamily(
-      authSession.tokenFamily,
+      session.tokenFamily,
       REVOKE_REASON.TOKEN_REUSE_DETECTED,
       this.#dependencies.clock.now(),
     );
@@ -107,19 +133,19 @@ export class RefreshTokensUseCase {
     );
     await this.#dependencies.pushDevices.releaseSessions(revokedSessionIds);
     await this.#dependencies.securityLogRepository.create({
-      userId: authSession.userId,
+      userId: session.userId,
       event: SECURITY_EVENT.SUSPICIOUS_ACTIVITY,
       ipAddress: input.metadata?.ip ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_IP,
       userAgent: input.metadata?.userAgent ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_USER_AGENT,
       metadata: {
         reason: REVOKE_REASON.TOKEN_REUSE_DETECTED,
-        tokenFamily: authSession.tokenFamily,
+        tokenFamily: session.tokenFamily,
       },
     });
     this.#dependencies.logger.warn({
       event: SessionLogEvent.SESSION_TOKEN_REUSE_DETECTED,
-      userId: authSession.userId.value,
-      sessionId,
+      userId: session.userId.value,
+      sessionId: session.id.value,
       revokedCount: revokedSessionIds.length,
     });
     // 유출 의심 신호다. 사용자 ID는 로그에만 두고 경보에는 끊은 세션 수만 싣는다
@@ -127,7 +153,6 @@ export class RefreshTokensUseCase {
       ...SessionAlerts.REFRESH_TOKEN_REUSED,
       details: { revokedCount: revokedSessionIds.length },
     });
-    throw refreshTokenReused();
   }
 
   async #rotateSession(

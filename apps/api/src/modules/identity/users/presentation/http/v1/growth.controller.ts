@@ -9,7 +9,7 @@ import {
 } from "#api/modules/identity/sessions/identity-sessions.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import { ApiForbiddenError } from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -40,7 +40,7 @@ ${Object.values(GROWTH_METRIC_DEFINITIONS)
   .join("\n")}`,
   })
   @ApiSuccessResponse({ type: GrowthSummaryResponseDto })
-  @ApiForbiddenError(ErrorCode.ADMIN_1401)
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   async getGrowthSummary(
     @CurrentUser() _user: CurrentUserPayload,
     @Query({ schema: GrowthSummaryQueryDto }) query: GrowthSummaryQueryDto,

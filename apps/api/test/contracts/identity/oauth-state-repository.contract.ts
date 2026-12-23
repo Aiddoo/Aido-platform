@@ -10,6 +10,7 @@ import {
 } from "#test/fixtures/identity/session.fixture";
 
 const EXPIRES_AT = AUTH_FIXTURE_NOW.add({ minutes: 10 });
+const CODE_CHALLENGE = "c".repeat(43);
 let stateSequence = 0;
 
 type NewOAuthStateParams = Omit<Parameters<typeof OAuthState.create>[0], "id" | "now">;
@@ -41,6 +42,7 @@ async function createState(
     redirectUri: "aido://auth/callback",
     mode: null,
     initiatingUserId: null,
+    codeChallenge: null,
     expiresAt: EXPIRES_AT,
     ...overrides,
   });
@@ -93,6 +95,7 @@ export function describeOAuthStateRepositoryContract(
         redirectUri: "aido://auth/kakao",
         mode: "link",
         initiatingUserId: UserId.reconstitute(AUTH_FIXTURE_USER_ID),
+        codeChallenge: CODE_CHALLENGE,
       });
       const atExpiry = await repository.findByState(created.state, EXPIRES_AT);
 
@@ -102,6 +105,7 @@ export function describeOAuthStateRepositoryContract(
         redirectUri: "aido://auth/kakao",
         mode: "link",
         initiatingUserId: AUTH_FIXTURE_USER_ID,
+        codeChallenge: CODE_CHALLENGE,
         exchangeCode: null,
         expiresAt: EXPIRES_AT,
         exchangedAt: null,
@@ -269,6 +273,7 @@ export function describeOAuthStateRepositoryContract(
           redirectUri: "aido://auth/callback",
           mode: null,
           initiatingUserId: null,
+          codeChallenge: null,
           expiresAt,
         });
       }
@@ -300,6 +305,7 @@ export function describeOAuthStateRepositoryContract(
         redirectUri: "aido://auth/callback",
         mode: null,
         initiatingUserId: null,
+        codeChallenge: null,
         now: AUTH_FIXTURE_NOW,
       });
       await repository.save(created);

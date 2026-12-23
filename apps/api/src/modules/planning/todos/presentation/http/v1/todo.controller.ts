@@ -23,14 +23,7 @@ import { toTodoSeriesResponse } from "#api/modules/planning/todo-series/planning
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiConflictError,
-  ApiErrorCodesResponse,
-  ApiForbiddenError,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import {
   ApiCreatedSuccessResponse,
@@ -129,14 +122,13 @@ export class TodoController {
 - **펼침/접힘 토글**: \`itemStats.total > 0\`이면 토글 버튼 표시`,
   })
   @ApiCreatedSuccessResponse({ type: CreateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiNotFoundError(ErrorCode.TODO_CATEGORY_0851)
-  @ApiErrorCodesResponse(HttpStatus.FORBIDDEN, [
-    ErrorCode.TODO_0811,
-    ErrorCode.TODO_0813,
-    ErrorCode.TODO_0842,
-  ])
-  @ApiErrorCodesResponse(HttpStatus.BAD_REQUEST, [ErrorCode.TODO_0843, ErrorCode.TODO_0845])
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0811 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0813 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0842 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0843 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0845 })
   async create(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: CreateTodoDto }) dto: CreateTodoDto,
@@ -201,10 +193,10 @@ export class TodoController {
 - 진행 중인 반복이 ${TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER_LEGACY}개면 \`TODO_0813\`으로 거부`,
   })
   @ApiCreatedSuccessResponse({ type: CreateRecurringTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiBadRequestError(ErrorCode.TODO_0812)
-  @ApiForbiddenError(ErrorCode.TODO_0813)
-  @ApiNotFoundError(ErrorCode.TODO_CATEGORY_0851)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0812 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0813 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
   async createRecurring(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: CreateRecurringTodoDto }) dto: CreateRecurringTodoDto,
@@ -267,19 +259,15 @@ export class TodoController {
 - \`checklist\`: \`scope=THIS_AND_FOLLOWING\` 전용. 새로 만드는 회차에 복사합니다. 이미 만든 회차의 진행은 그대로입니다.`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [
-    ErrorCode.TODO_0801,
-    ErrorCode.TODO_0841,
-    ErrorCode.TODO_CATEGORY_0851,
-  ])
-  @ApiErrorCodesResponse(HttpStatus.BAD_REQUEST, [
-    ErrorCode.TODO_0843,
-    ErrorCode.TODO_0844,
-    ErrorCode.TODO_0845,
-  ])
-  @ApiForbiddenError(ErrorCode.TODO_0842)
-  @ApiConflictError(ErrorCode.TODO_0846)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0841 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0843 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0844 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0845 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0842 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0846 })
   async update(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,
@@ -333,9 +321,10 @@ export class TodoController {
 - \`ALL\`: 완료한 회차까지 모두 지웁니다.`,
   })
   @ApiSuccessResponse({ type: DeleteTodoResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiErrorCodesResponse(HttpStatus.NOT_FOUND, [ErrorCode.TODO_0801, ErrorCode.TODO_0841])
-  @ApiBadRequestError(ErrorCode.TODO_0844)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0841 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0844 })
   async delete(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,

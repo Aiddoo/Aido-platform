@@ -12,11 +12,7 @@ import {
 } from "#api/modules/identity/sessions/presentation/http/decorators/request-source.decorator";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiBadRequestError,
-  ApiNotFoundError,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -77,7 +73,7 @@ export class LinkedAccountController {
 		`,
   })
   @ApiSuccessResponse({ type: LinkedAccountsResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getLinkedAccounts(@CurrentUser() user: CurrentUserPayload) {
     return toLinkedAccountsResponse(
       await this.#listLinkedAccountsQuery.execute({ userId: user.userId }),
@@ -111,9 +107,9 @@ export class LinkedAccountController {
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
-  @ApiBadRequestError(ErrorCode.USER_0610)
-  @ApiNotFoundError(ErrorCode.USER_0603)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.USER_0610 })
+  @ApiErrorResponse({ errorCode: ErrorCode.USER_0603 })
   async unlinkAccount(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UnlinkAccountDto }) params: UnlinkAccountDto,

@@ -10,7 +10,7 @@ import { API_VERSION } from "#api/platform/http/api-versioning";
 import { type RequestClient } from "#api/platform/http/request-client/request-client";
 import { CurrentRequestClient } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import { ApiUnauthorizedError } from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -55,7 +55,7 @@ export class NotificationInboxController {
   @Header("Vary", "Origin, X-App-Version")
   @ApiDoc({ summary: "알림함 조회", operationId: "getNotificationInbox" })
   @ApiSuccessResponse({ type: NotificationInboxResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getInbox(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetNotificationsQueryDto }) query: GetNotificationsQueryDto,
@@ -80,7 +80,7 @@ export class NotificationInboxController {
   @Header("Vary", "Origin, X-App-Version")
   @ApiDoc({ summary: "알림함의 미읽음 개수 조회", operationId: "getNotificationInboxUnreadCount" })
   @ApiSuccessResponse({ type: UnreadCountResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getUnreadCount(
     @CurrentUser() user: CurrentUserPayload,
     @CurrentRequestClient() client: RequestClient,
@@ -96,7 +96,7 @@ export class NotificationInboxController {
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: "알림함 전체 읽음 처리", operationId: "markNotificationInboxAsRead" })
   @ApiSuccessResponse({ type: MarkReadResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async markAllAsRead(
     @CurrentUser() user: CurrentUserPayload,
     @CurrentRequestClient() client: RequestClient,

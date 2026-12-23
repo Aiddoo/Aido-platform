@@ -48,6 +48,7 @@ describe("DrizzleOAuthStateRepository (실제 PostgreSQL)", () => {
         redirectUri: "aido://auth/callback",
         mode: null,
         initiatingUserId: null,
+        codeChallenge: null,
         now: AUTH_FIXTURE_NOW,
       }),
     );

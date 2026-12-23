@@ -7,7 +7,7 @@ import {
   type CurrentUserPayload,
 } from "#api/modules/identity/sessions/identity-sessions.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
-import { ApiUnauthorizedError } from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import {
   ApiCreatedSuccessResponse,
@@ -42,7 +42,7 @@ export class {{pascalCase aggregate}}Controller {
   @Post()
   @ApiDoc({ summary: "{{aggregate}} 만들기", operationId: "create{{pascalCase aggregate}}" })
   @ApiCreatedSuccessResponse({ type: {{pascalCase aggregate}}DetailResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async create(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: Create{{pascalCase aggregate}}Dto }) dto: Create{{pascalCase aggregate}}Dto,
@@ -58,7 +58,7 @@ export class {{pascalCase aggregate}}Controller {
     description: "최근 만든 순서입니다. `pagination.nextCursor`를 다음 요청의 `cursor`로 보냅니다.",
   })
   @ApiSuccessResponse({ type: {{pascalCase aggregate}}ListResponseDto })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async findMany(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: Get{{pascalCase slice}}QueryDto }) query: Get{{pascalCase slice}}QueryDto,

@@ -316,7 +316,22 @@ describe("JwtRefreshGuard — refresh 토큰 검증(Passport 대체)", () => {
       sessionId: AUTH_FIXTURE_SESSION_ID,
       role: "USER",
       refreshToken: token,
+      tokenVersion: REFRESH_CLAIMS.tokenVersion,
     });
+  });
+
+  it("버전 claim이 없는 옛 refresh 토큰도 받아들인다", async () => {
+    // Given
+    const { tokenVersion: _tokenVersion, ...claimsWithoutVersion } = REFRESH_CLAIMS;
+    const token = signJwtWithAlgorithm(claimsWithoutVersion, JWT.refreshSecret, "HS256");
+    const request: TestRequest = { headers: { authorization: `Bearer ${token}` } };
+
+    // When
+    const outcome = await activate(guard, request);
+
+    // Then
+    expect(outcome).toBe("accepted");
+    expect(request.user).toMatchObject({ refreshToken: token, tokenVersion: undefined });
   });
 
   it.each([

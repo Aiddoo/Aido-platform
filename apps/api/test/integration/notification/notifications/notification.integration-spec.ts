@@ -27,6 +27,7 @@ import { PublishNotificationBatchUseCase } from "#api/modules/notification/notif
 import { SendBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-batch-notification.use-case";
 import { SendNotificationWithDeduplicationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-notification-with-deduplication.use-case";
 import { SendNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-notification.use-case";
+import type { NotificationId } from "#api/modules/notification/notifications/domain/notification-id.vo";
 import { DrizzleNotificationReader } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.reader";
 import { DrizzleNotificationRepository } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.repository";
 import { NOTIFICATION_NOTIFICATIONS_PROVIDERS } from "#api/modules/notification/notifications/notification-notifications.providers";
@@ -47,6 +48,7 @@ import { PublishPushDeliveryAfterCommitUseCase } from "#api/modules/notification
 import { PushDispatchId } from "#api/modules/notification/push-dispatches/domain/push-dispatch-id.vo";
 import type { PushDispatch } from "#api/modules/notification/push-dispatches/domain/push-dispatch.aggregate";
 import { EXPO_PUSH_CHANNEL_CONFIG } from "#api/modules/notification/push-dispatches/infrastructure/adapters/expo-push-channel.constants";
+import { DrizzlePushDispatchRepository } from "#api/modules/notification/push-dispatches/infrastructure/persistence/drizzle-push-dispatch.repository";
 import {
   NOTIFICATION_PUSH_DISPATCHES_PERSISTENCE_PROVIDERS,
   NOTIFICATION_PUSH_DISPATCHES_USE_CASE_PROVIDERS,
@@ -150,6 +152,7 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
       return userId.length > 0 ? UserId.reconstitute(userId) : null;
     }),
   };
+  let pushDispatchRepository: DrizzlePushDispatchRepository;
   let lastDispatchId = 0;
   const mockPushDispatchRepository = {
     nextIds: vi.fn(async (count: number) =>
@@ -159,6 +162,10 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
       }),
     ),
     saveAll: vi.fn(async (_dispatches: readonly PushDispatch[]) => {}),
+    markOpenedByNotificationId: vi.fn(
+      async (notificationId: NotificationId, openedAt: Temporal.Instant) =>
+        pushDispatchRepository.markOpenedByNotificationId(notificationId, openedAt),
+    ),
   } satisfies PushDispatchRepositoryPort;
   const savedDispatches = () =>
     mockPushDispatchRepository.saveAll.mock.calls.flatMap(([dispatches]) =>
@@ -173,6 +180,7 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
     testDatabase = new TestDatabase();
     client = await testDatabase.start();
     const transaction = createDatabaseTransactionFixture(client);
+    pushDispatchRepository = new DrizzlePushDispatchRepository(transaction.transactionHost);
 
     module = await Test.createTestingModule({
       providers: [
@@ -843,6 +851,28 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
       expect(
         await client.query.pushDispatch.findFirst({ where: { notificationId: unread.id } }),
       ).toMatchObject({ openedAt: expect.any(Temporal.Instant) });
+    });
+
+    it("이미 읽은 알림을 푸시로 열면 처음 읽은 시각은 두고 열린 시각만 남긴다", async () => {
+      // Given
+      const readAt = Temporal.Instant.from("2026-07-01T00:00:00.000Z");
+      const [read] = await seedNotifications([
+        createInboxNotificationFixture({ userId: mockUserId, isRead: true, readAt }),
+      ]);
+      if (read === undefined) {
+        throw new Error("notification fixture was not created");
+      }
+
+      // When
+      const opened = await facade.markOpened(mockUserId, read.id);
+
+      // Then
+      expect(opened).toBe(true);
+      expect(await findNotification(read.id)).toMatchObject({
+        isRead: true,
+        readAt,
+        openedAt: expect.any(Temporal.Instant),
+      });
     });
 
     it("서명 토큰으로 광고성 푸시 동의를 철회해야 함", async () => {

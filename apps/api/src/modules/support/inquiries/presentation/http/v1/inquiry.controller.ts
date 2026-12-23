@@ -8,10 +8,7 @@ import {
 } from "#api/modules/identity/sessions/identity-sessions.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import {
-  ApiErrorResponse,
-  ApiUnauthorizedError,
-} from "#api/platform/http/swagger/decorators/api-error.decorator";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiCreatedSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
@@ -51,7 +48,7 @@ export class InquiryController {
   })
   @ApiCreatedSuccessResponse({ type: CreateInquiryResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.INQUIRY_1501 })
-  @ApiUnauthorizedError(ErrorCode.AUTH_0107)
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async createInquiry(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: CreateInquiryDto }) dto: CreateInquiryDto,

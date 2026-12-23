@@ -11,7 +11,6 @@ import {
   NotificationCacheKey,
 } from "#api/modules/notification/notifications/infrastructure/cache/notification-cache.keyspace";
 import {
-  NOTIFICATION_DEDUPLICATION_SENTINEL,
   NOTIFICATION_DEDUPLICATION_TTL_MS,
   notificationDeduplicationKey,
 } from "#api/modules/notification/notifications/infrastructure/cache/notification-deduplication.keyspace";
@@ -132,7 +131,6 @@ describe("Bounded Context별 cache keyspace 계약", () => {
       TODO_CACHE_TTL_MS,
       DAILY_COMPLETION_CACHE_TTL_MS,
       NOTIFICATION_DEDUPLICATION_TTL_MS,
-      NOTIFICATION_DEDUPLICATION_SENTINEL,
       RETENTION_CACHE_TTL_MS,
       NUDGE_COUNT_CACHE_TTL_MS,
       CHEER_COUNT_CACHE_TTL_MS,
@@ -158,7 +156,6 @@ describe("Bounded Context별 cache keyspace 계약", () => {
     expect(values.DAILY_COMPLETION_CACHE_TTL_MS).toBe(600_000);
     expect(values.PUSH_TOKEN_CACHE_TTL_MS.PUSH_TOKENS).toBe(300_000);
     expect(values.NOTIFICATION_DEDUPLICATION_TTL_MS).toBe(90_000_000);
-    expect(values.NOTIFICATION_DEDUPLICATION_SENTINEL).toBe("__init__");
     expect(values.RETENTION_CACHE_TTL_MS.POSTGRES_TIMEZONE_NAMES).toBe(86_400_000);
     expect(values.NUDGE_COUNT_CACHE_TTL_MS).toBe(60_000);
     expect(values.CHEER_COUNT_CACHE_TTL_MS).toBe(60_000);
