@@ -1,9 +1,9 @@
-import { Canvas, Group } from '@shopify/react-native-skia';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useSkiaDensityScale } from '@src/shared/hooks/use-skia-density-scale';
 import { pick, uniq } from 'es-toolkit';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { Canvas, Group } from 'react-native-skia';
 
 import { HighlightMark } from './highlight-mark';
 import {

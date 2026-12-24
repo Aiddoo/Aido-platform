@@ -1,4 +1,3 @@
-import { Canvas, Group, Path, type SkRect } from '@shopify/react-native-skia';
 import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active';
@@ -17,6 +16,7 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { Canvas, Group, Path, type SkRect } from 'react-native-skia';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import {

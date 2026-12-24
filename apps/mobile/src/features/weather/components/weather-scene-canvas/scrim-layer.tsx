@@ -1,5 +1,5 @@
-import { Group, LinearGradient, RadialGradient, Rect, vec } from '@shopify/react-native-skia';
 import type { PropsWithChildren } from 'react';
+import { Group, LinearGradient, RadialGradient, Rect, vec } from 'react-native-skia';
 
 /** 시안 배경은 그대로 두되, 상태 표시줄과 맨 아래 글자가 밝은 하늘에서도 읽히도록 가장자리만 살짝 어둡게 한다. */
 const SCRIM_COLORS = {

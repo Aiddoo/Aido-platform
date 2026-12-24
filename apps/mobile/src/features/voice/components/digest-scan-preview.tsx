@@ -1,4 +1,3 @@
-import { Canvas, Group, LinearGradient, Rect, vec } from '@shopify/react-native-skia';
 import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active';
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
@@ -14,6 +13,7 @@ import {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import { Canvas, Group, LinearGradient, Rect, vec } from 'react-native-skia';
 
 const BEAM = { height: 90, opacity: 0.45, durationMs: 2_200 } as const;
 

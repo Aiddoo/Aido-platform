@@ -1,5 +1,5 @@
-import type { SkRRect } from '@shopify/react-native-skia';
 import { range } from 'es-toolkit';
+import type { SkRRect } from 'react-native-skia';
 
 import { WAVEFORM_BAR } from '../constants/voice-note.constants';
 import type { VoiceNoteSentence } from '../domains/voice-note.model';

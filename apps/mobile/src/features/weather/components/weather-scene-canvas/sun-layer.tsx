@@ -1,5 +1,5 @@
-import { Circle, Group, Image, RadialGradient, vec } from '@shopify/react-native-skia';
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
+import { Circle, Group, Image, RadialGradient, vec } from 'react-native-skia';
 import { match } from 'ts-pattern';
 
 import { getSceneReferenceWidth } from '../../utils/weather-scene-particles.geometry';

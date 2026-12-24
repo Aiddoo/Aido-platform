@@ -1,7 +1,7 @@
-import { Canvas, Group } from '@shopify/react-native-skia';
 import { useDeviceTraits } from '@src/bootstrap/providers/di-context';
 import { renderScreen } from '@src/testing/render';
 import { ErrorBoundary } from 'react-error-boundary';
+import { Canvas, Group } from 'react-native-skia';
 
 interface LayerProps {
   onDraw: (isLowMemoryDevice: boolean) => void;

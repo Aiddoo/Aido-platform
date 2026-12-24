@@ -1,5 +1,5 @@
-import type { SkRect, SkRRect } from '@shopify/react-native-skia';
 import { clamp } from 'react-native-reanimated';
+import type { SkRect, SkRRect } from 'react-native-skia';
 
 export interface BarValue {
   total: number;

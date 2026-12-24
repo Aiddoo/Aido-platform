@@ -24,7 +24,7 @@ const base = {
     // .svg는 별칭보다 먼저 잡아야 한다 — @assets/... 규칙이 먼저 걸리면 에셋으로 새어 나간다
     '\\.svg$': '<rootDir>/src/testing/mocks/svg.tsx',
 
-    '^@shopify/react-native-skia$': '<rootDir>/src/testing/mocks/react-native-skia.tsx',
+    '^react-native-skia$': '<rootDir>/src/testing/mocks/react-native-skia.tsx',
 
     // Path aliases
     '^@src/(.*)$': '<rootDir>/src/$1',

@@ -1,13 +1,3 @@
-import {
-  Canvas,
-  Circle,
-  DashPathEffect,
-  Group,
-  Path,
-  Skia,
-  type SkPathBuilder,
-  type SkRect,
-} from '@shopify/react-native-skia';
 import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -34,6 +24,16 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import {
+  Canvas,
+  Circle,
+  DashPathEffect,
+  Group,
+  Path,
+  Skia,
+  type SkPathBuilder,
+  type SkRect,
+} from 'react-native-skia';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import {

@@ -130,7 +130,7 @@ GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false TMPD
 - [Expo SDK 59 베타](https://expo.dev/changelog/sdk-59-beta)는 iOS의 기존 CocoaPods와 정적 프레임워크 설정을 유지한다. SDK 변경은 새 네이티브 빌드로 배포한다. iOS 자동 여백을 쓰는 목록, Android 통화 중 음성 메모 재생, 두 플랫폼의 알림 버튼·위젯 진입·로그인·결제를 기기에서 확인한다.
 - **precompiled 모듈 끔**: iOS 117은 precompiled ExpoFileSystem이 ExpoModulesJSI에 없는 Swift 심볼을 참조해 JS 시작 전에 DYLD에서 종료됐다. `expo-build-properties.ios.usePrecompiledModules=false`로 Expo 모듈을 함께 소스 빌드한다([Expo 공식 설정](https://docs.expo.dev/guides/prebuilt-expo-modules/)). 의존성 버전을 내리거나 생성된 `ios/` 파일만 고치는 방식으로 대체하지 않는다. OTA로 이 장애를 해결할 수 없다.
 - **Firebase 초기화**: `withFirebaseInitialization` plugin이 RNFirebase가 인식하지 못하는 SceneDelegate 기반 AppDelegate에 네이티브 Firebase 초기화를 더한다. RNFirebase plugin 바로 뒤에 등록하며 새 template을 인식하지 못하면 prebuild를 실패시킨다. 생성된 launch method에서 Firebase가 React Native factory보다 먼저 한 번만 설정되는지 확인한다.
-- **위젯 layout registry** import 경로는 실제 파일 경로로 정규화한다. macOS의 `/tmp`와 `/private/tmp`가 Metro에서 다르게 처리되어 iOS archive가 실패하지 않도록 `expo-widgets` 패치에 반영돼 있다.
+- **Sentry 버전**: Expo 권장(`~8.28.1`)보다 높은 8.41을 쓴다. 8.33부터 Expo Router 58 이상을 공개 API로 읽어 패치가 필요 없다. `package.json`의 `expo.install.exclude`에 넣어 두었고, Expo 권장이 8.33을 넘으면 뺀다.
 
 ### 네이티브 검증
 

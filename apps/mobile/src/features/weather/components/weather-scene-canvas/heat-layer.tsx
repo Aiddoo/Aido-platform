@@ -1,3 +1,6 @@
+import { range } from 'es-toolkit';
+import { PixelRatio } from 'react-native';
+import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 import {
   Atlas,
   BackdropFilter,
@@ -8,10 +11,7 @@ import {
   Skia,
   useRSXformBuffer,
   vec,
-} from '@shopify/react-native-skia';
-import { range } from 'es-toolkit';
-import { PixelRatio } from 'react-native';
-import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
+} from 'react-native-skia';
 
 import {
   createParticleSeeds,

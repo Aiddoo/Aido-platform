@@ -1,3 +1,6 @@
+import { range } from 'es-toolkit';
+import { useEffect, useMemo } from 'react';
+import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 import {
   Atlas,
   Group,
@@ -10,10 +13,7 @@ import {
   type SkPathBuilder,
   useRSXformBuffer,
   vec,
-} from '@shopify/react-native-skia';
-import { range } from 'es-toolkit';
-import { useEffect, useMemo } from 'react';
-import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
+} from 'react-native-skia';
 
 import {
   createParticleSeeds,

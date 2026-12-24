@@ -1,6 +1,6 @@
-import { Atlas, Skia, useRSXformBuffer } from '@shopify/react-native-skia';
 import { range } from 'es-toolkit';
 import { Extrapolation, interpolate, type SharedValue } from 'react-native-reanimated';
+import { Atlas, Skia, useRSXformBuffer } from 'react-native-skia';
 
 import {
   createParticleSeeds,

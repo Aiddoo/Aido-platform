@@ -1,4 +1,3 @@
-import { Canvas, Path, Skia, type SkPathBuilder } from '@shopify/react-native-skia';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useIsAppInBackground } from '@src/shared/hooks/use-is-app-in-background';
@@ -19,6 +18,7 @@ import {
   useDerivedValue,
   useSharedValue,
 } from 'react-native-reanimated';
+import { Canvas, Path, Skia, type SkPathBuilder } from 'react-native-skia';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { WAVEFORM_BAR } from '../../constants/voice-note.constants';

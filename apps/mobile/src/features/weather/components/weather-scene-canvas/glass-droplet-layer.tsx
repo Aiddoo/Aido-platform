@@ -1,3 +1,6 @@
+import { useRebuiltPath } from '@src/shared/hooks/use-rebuilt-path';
+import { range } from 'es-toolkit';
+import type { SharedValue } from 'react-native-reanimated';
 import {
   Atlas,
   Group,
@@ -7,10 +10,7 @@ import {
   Skia,
   useRSXformBuffer,
   vec,
-} from '@shopify/react-native-skia';
-import { useRebuiltPath } from '@src/shared/hooks/use-rebuilt-path';
-import { range } from 'es-toolkit';
-import type { SharedValue } from 'react-native-reanimated';
+} from 'react-native-skia';
 
 import {
   createParticleSeeds,

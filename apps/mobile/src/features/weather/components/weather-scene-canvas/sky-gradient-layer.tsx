@@ -1,4 +1,3 @@
-import { LinearGradient, Rect, vec } from '@shopify/react-native-skia';
 import { useEffect } from 'react';
 import {
   cancelAnimation,
@@ -7,6 +6,7 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { LinearGradient, Rect, vec } from 'react-native-skia';
 
 import {
   WEATHER_SCENE_PALETTES,

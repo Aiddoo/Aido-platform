@@ -1,15 +1,3 @@
-import {
-  Canvas,
-  Circle,
-  Group,
-  LinearGradient,
-  Path,
-  RadialGradient,
-  Rect,
-  Shader,
-  Skia,
-  vec,
-} from '@shopify/react-native-skia';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active';
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
@@ -29,6 +17,18 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import {
+  Canvas,
+  Circle,
+  Group,
+  LinearGradient,
+  Path,
+  RadialGradient,
+  Rect,
+  Shader,
+  Skia,
+  vec,
+} from 'react-native-skia';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useUniwind } from 'uniwind';
 
