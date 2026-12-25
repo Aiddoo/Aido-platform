@@ -170,7 +170,7 @@ describe("회원 탈퇴 통합 테스트 (실제 DB)", () => {
           provide: EncryptionService,
           useValue: {
             encrypt: (value: string) => value,
-            decryptSafe: (value: string) => value,
+            decrypt: (value: string) => value,
           },
         },
         DrizzleLinkedAccountsRepository,

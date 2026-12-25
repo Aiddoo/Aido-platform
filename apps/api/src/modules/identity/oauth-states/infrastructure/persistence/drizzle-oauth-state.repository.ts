@@ -122,11 +122,11 @@ export class DrizzleOAuthStateRepository extends OAuthStateRepositoryPort {
       ...row,
       accessToken:
         row.accessToken != null && row.accessToken !== ""
-          ? this.#encryptionService.decryptSafe(row.accessToken)
+          ? this.#encryptionService.decrypt(row.accessToken)
           : null,
       refreshToken:
         row.refreshToken != null && row.refreshToken !== ""
-          ? this.#encryptionService.decryptSafe(row.refreshToken)
+          ? this.#encryptionService.decrypt(row.refreshToken)
           : null,
     });
   }
