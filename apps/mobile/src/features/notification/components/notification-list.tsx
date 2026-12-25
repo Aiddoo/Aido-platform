@@ -12,6 +12,7 @@ import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
   Box,
   InfiniteList,
+  PILL_TABS_HEIGHT,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
@@ -195,14 +196,20 @@ NotificationList.Loading = NotificationListLoading;
 function NotificationListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['notification', 'common']);
 
-  return <QueryErrorFallback title={t('notification:list.loadError')} reset={reset} />;
+  return (
+    <QueryErrorFallback
+      offsetTop={PILL_TABS_HEIGHT}
+      title={t('notification:list.loadError')}
+      reset={reset}
+    />
+  );
 }
 NotificationList.Error = NotificationListError;
 
 function NotificationListEmpty() {
   const { t } = useTranslation('notification');
 
-  return <Result title={t('list.empty')} />;
+  return <Result offsetTop={PILL_TABS_HEIGHT} title={t('list.empty')} />;
 }
 NotificationList.Empty = NotificationListEmpty;
 

@@ -127,8 +127,7 @@
     "unknown": "Something went wrong. Please try again."
   },
   "notFound": {
-    "title": "Page not found",
-    "description": "This page may have moved or been removed"
+    "title": "Page not found"
   },
   "appError": {
     "logout": "Sign out"

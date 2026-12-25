@@ -442,7 +442,9 @@ ReportList.Loading = ReportListLoading;
 function ReportListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('ai');
 
-  return <QueryErrorFallback title={t('report.loadFailed.report')} reset={reset} />;
+  return (
+    <QueryErrorFallback placement="inline" title={t('report.loadFailed.report')} reset={reset} />
+  );
 }
 ReportList.Error = ReportListError;
 

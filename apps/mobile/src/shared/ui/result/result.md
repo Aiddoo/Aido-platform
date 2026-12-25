@@ -8,7 +8,7 @@
 import { Button, Result } from '@src/shared/ui';
 
 // 비어 있다. 탭이 있는 화면은 탭 높이를 알려 준다
-<Result title={t('list.emptyReceived')} offsetTop={LINE_TABS_HEIGHT} />
+<Result title={t('list.emptyReceived')} offsetTop={PILL_TABS_HEIGHT} />
 
 // 못 찾았다
 <Result

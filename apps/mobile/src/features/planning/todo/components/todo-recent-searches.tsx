@@ -42,7 +42,7 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
         {...TODO_SEARCH_SCROLL_PROPS}
         contentContainerStyle={TODO_SEARCH_EMPTY_CONTENT_STYLE}
       >
-        <Result title={t('guide.title')} description={t('guide.description')} />
+        <Result placement="inline" title={t('guide.title')} description={t('guide.description')} />
       </ScrollView>
     );
   }

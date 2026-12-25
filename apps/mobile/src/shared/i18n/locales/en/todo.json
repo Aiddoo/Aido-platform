@@ -216,7 +216,6 @@
   },
   "friendTodo": {
     "emptyTitle": "Your friend has no to-dos yet",
-    "emptyDescription": "Nudge them to create one",
     "nudge": "Nudge",
     "alreadyNudged": "Already nudged",
     "unavailableTitle": "This feed isn't available right now",
@@ -306,7 +305,6 @@
     "dismiss": "Dismiss reorder tip"
   },
   "detail": {
-    "emptyTitle": "No to-do selected",
     "selectPrompt": "Select a to-do to see its details and comments here",
     "unavailableTitle": "This to-do is no longer available",
     "unavailableDescription": "It may have been deleted, or your friendship may have changed",

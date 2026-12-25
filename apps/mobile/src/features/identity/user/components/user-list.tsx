@@ -1,13 +1,7 @@
-import {
-  ListRow,
-  type ListRowProps,
-  QueryErrorFallback,
-  type QueryErrorFallbackProps,
-  Result,
-} from '@src/shared/ui';
+import { ListRow, type ListRowProps } from '@src/shared/ui';
 import { range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ScrollView, type ScrollViewProps } from 'react-native';
 
 import { formatUserHashtag } from '../utils/user-tag.view-model';
@@ -93,13 +87,3 @@ function UserListLoading({
   );
 }
 UserList.Loading = UserListLoading;
-
-function UserListError({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback reset={reset} />;
-}
-UserList.Error = UserListError;
-
-function UserListEmpty(props: ComponentProps<typeof Result>) {
-  return <Result {...props} />;
-}
-UserList.Empty = UserListEmpty;

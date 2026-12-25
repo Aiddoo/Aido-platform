@@ -23,7 +23,7 @@ import {
   ButtonGroup,
   H4,
   ModalBottomSheet,
-  NotificationIllustration,
+  Mascot,
   Text,
   useOverlay,
   VStack,
@@ -238,7 +238,7 @@ function MarketingPushOptInBottomSheet({
       }
     >
       <VStack gap={12} align="center">
-        <NotificationIllustration size="block" />
+        <Mascot pose="seated" className="h-20" />
         <VStack gap={6} align="center">
           <H4 align="center" textBreakStrategy="highQuality">
             {t('marketingOptIn.title')}

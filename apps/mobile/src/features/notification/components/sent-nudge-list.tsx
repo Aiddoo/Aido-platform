@@ -12,6 +12,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
   InfiniteList,
+  PILL_TABS_HEIGHT,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
@@ -132,6 +133,7 @@ function SentNudgeListError({ error, reset }: QueryErrorFallbackProps) {
 
   return (
     <QueryErrorFallback
+      offsetTop={PILL_TABS_HEIGHT}
       title={t(
         isListDisabled ? 'notification:sentNudges.disabled' : 'notification:sentNudges.loadError',
       )}
@@ -144,6 +146,6 @@ SentNudgeList.Error = SentNudgeListError;
 function SentNudgeListEmpty() {
   const { t } = useTranslation('notification');
 
-  return <Result title={t('sentNudges.empty')} />;
+  return <Result offsetTop={PILL_TABS_HEIGHT} title={t('sentNudges.empty')} />;
 }
 SentNudgeList.Empty = SentNudgeListEmpty;

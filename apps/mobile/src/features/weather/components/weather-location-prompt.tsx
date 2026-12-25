@@ -3,7 +3,7 @@ import {
   Box,
   Button,
   H3,
-  LocationIllustration,
+  Mascot,
   ReadableContent,
   Spacing,
   StyledSafeAreaView,
@@ -29,7 +29,7 @@ export function WeatherLocationPrompt({
     <StyledSafeAreaView className="flex-1 bg-white">
       <ReadableContent flex={1}>
         <VStack flex={1} align="center" justify="center" className="px-6">
-          <LocationIllustration />
+          <Mascot pose="seated" className="h-28" />
 
           <Spacing size={20} />
 

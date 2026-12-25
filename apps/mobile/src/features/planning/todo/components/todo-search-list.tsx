@@ -231,7 +231,7 @@ function TodoSearchListError({ reset }: QueryErrorFallbackProps) {
       {...TODO_SEARCH_SCROLL_PROPS}
       contentContainerStyle={TODO_SEARCH_EMPTY_CONTENT_STYLE}
     >
-      <QueryErrorFallback title={t('loadError')} reset={reset} />
+      <QueryErrorFallback placement="inline" title={t('loadError')} reset={reset} />
     </ScrollView>
   );
 }
@@ -240,7 +240,13 @@ TodoSearchList.Error = TodoSearchListError;
 function TodoSearchListEmpty({ term }: { term: string }) {
   const { t } = useTranslation('todoSearch');
 
-  return <Result title={t('empty.title', { term })} description={t('empty.description')} />;
+  return (
+    <Result
+      placement="inline"
+      title={t('empty.title', { term })}
+      description={t('empty.description')}
+    />
+  );
 }
 TodoSearchList.Empty = TodoSearchListEmpty;
 

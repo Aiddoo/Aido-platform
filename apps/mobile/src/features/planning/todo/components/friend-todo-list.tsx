@@ -279,27 +279,22 @@ function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
 
   if (isFriendFeedUnavailableError(error)) {
     return (
-      <HStack flex={1} justify="center" align="center">
-        <Result
-          testID="friend-feed-unavailable"
-
-          title={t('todo:friendTodo.unavailableTitle')}
-          description={t('todo:friendTodo.unavailableDescription')}
-          button={
-            <Button onPress={() => selectFriend(undefined)}>
-              {t('todo:friendTodo.backToMyFeed')}
-            </Button>
-          }
-        />
-      </HStack>
+      <Result
+        testID="friend-feed-unavailable"
+        placement="inline"
+        pose="disconnected"
+        title={t('todo:friendTodo.unavailableTitle')}
+        description={t('todo:friendTodo.unavailableDescription')}
+        button={
+          <Button onPress={() => selectFriend(undefined)}>
+            {t('todo:friendTodo.backToMyFeed')}
+          </Button>
+        }
+      />
     );
   }
 
-  return (
-    <HStack flex={1} justify="center" align="center">
-      <QueryErrorFallback title={t('todo:list.loadError')} reset={reset} />
-    </HStack>
-  );
+  return <QueryErrorFallback placement="inline" title={t('todo:list.loadError')} reset={reset} />;
 }
 FriendTodoList.Error = FriendTodoListError;
 
@@ -309,13 +304,11 @@ function FriendTodoListEmpty({ action }: { action: ReactNode }) {
   const isToday = selectedDateKey === useTodayKey();
 
   return (
-    <HStack flex={1} justify="center" align="center">
-      <Result
-        title={t('friendTodo.emptyTitle')}
-        description={isToday ? t('friendTodo.emptyDescription') : undefined}
-        button={isToday ? action : undefined}
-      />
-    </HStack>
+    <Result
+      placement="inline"
+      title={t('friendTodo.emptyTitle')}
+      button={isToday ? action : undefined}
+    />
   );
 }
 FriendTodoList.Empty = FriendTodoListEmpty;

@@ -64,31 +64,27 @@ export function AddTodoRequestEntry() {
       </Box>
     ))
     .with('error', () => (
-      <Box className="px-4 py-2">
-        <QueryErrorFallback
-          title={t('widget:entry.loadError')}
-          placement="inline"
-          reset={() => categories.refetch()}
-        />
-      </Box>
+      <QueryErrorFallback
+        placement="inline"
+        title={t('widget:entry.loadError')}
+        reset={() => categories.refetch()}
+      />
     ))
     .with('empty', () => (
-      <Box className="px-4 py-2">
-        <Result
-          placement="inline"
-          title={t('widget:entry.emptyCategory')}
-          button={
-            <Button
-              onPress={() => {
-                setAction(undefined);
-                router.navigate('/settings/category-settings');
-              }}
-            >
-              {t('widget:entry.manageCategories')}
-            </Button>
-          }
-        />
-      </Box>
+      <Result
+        placement="inline"
+        title={t('widget:entry.emptyCategory')}
+        button={
+          <Button
+            onPress={() => {
+              setAction(undefined);
+              router.navigate('/settings/category-settings');
+            }}
+          >
+            {t('widget:entry.manageCategories')}
+          </Button>
+        }
+      />
     ))
     .with('idle', () => null)
     .exhaustive();

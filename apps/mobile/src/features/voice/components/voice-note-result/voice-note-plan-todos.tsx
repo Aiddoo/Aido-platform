@@ -10,14 +10,7 @@ import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpecte
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
-import {
-  MemoIllustration,
-  QueryErrorFallback,
-  type QueryErrorFallbackProps,
-  Result,
-  TodoIllustration,
-  Button,
-} from '@src/shared/ui';
+import { QueryErrorFallback, type QueryErrorFallbackProps, Result, Button } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { FormState, useForm, Watch } from 'react-hook-form';
@@ -195,7 +188,7 @@ function VoiceNotePlanTodosApplied() {
 
   return (
     <Result
-      icon={hasOnlyMemo ? <MemoIllustration size="block" /> : <TodoIllustration size="block" />}
+      placement="inline"
       // 말로 정리하기 시트가 추가한 뒤 보여 주는 문구와 같다. 수를 남기기 전에 추가한 노트는 수 없이 알린다
       title={match(VoiceNotePolicy.findTodoCount(note))
         .when(
@@ -216,6 +209,6 @@ function VoiceNotePlanTodosApplied() {
 VoiceNotePlanTodos.Applied = VoiceNotePlanTodosApplied;
 
 function VoiceNotePlanTodosError({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback reset={reset} />;
+  return <QueryErrorFallback placement="inline" reset={reset} />;
 }
 VoiceNotePlanTodos.Error = VoiceNotePlanTodosError;

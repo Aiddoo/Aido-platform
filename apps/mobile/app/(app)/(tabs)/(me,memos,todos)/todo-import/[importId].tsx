@@ -119,6 +119,7 @@ function TodoImportScreenStage() {
         <TodoImportFailureAlert hasSetUpAgain={false} className="mb-4" />
         <Result
           pose="disconnected"
+          placement="inline"
           title={t('result.canceledTitle')}
           description={t('result.canceledDescription')}
           button={<StartAgainButton />}

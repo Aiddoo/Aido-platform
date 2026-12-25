@@ -155,9 +155,7 @@ function MyInviteScreenError({ error, reset }: QueryErrorFallbackProps) {
   }
 
   return (
-    <Box className="min-h-[320px] justify-center">
-      <QueryErrorFallback title={t('result.loadFailed.title')} reset={reset} />
-    </Box>
+    <QueryErrorFallback placement="inline" title={t('result.loadFailed.title')} reset={reset} />
   );
 }
 MyInviteScreen.Error = MyInviteScreenError;

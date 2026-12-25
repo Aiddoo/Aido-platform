@@ -12,6 +12,9 @@ import {
   InfiniteList,
   ListRow,
   SettingsListGroup,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Result,
   TextSkeleton,
   useConfirmDialog,
   VStack,
@@ -157,17 +160,14 @@ function BlockedUserListLoading() {
 }
 BlockedUserList.Loading = BlockedUserListLoading;
 
-BlockedUserList.Error = UserList.Error;
+function BlockedUserListError({ reset }: QueryErrorFallbackProps) {
+  return <QueryErrorFallback reset={reset} />;
+}
+BlockedUserList.Error = BlockedUserListError;
 
 function BlockedUserListEmpty() {
   const { t } = useTranslation('moderation');
 
-  return (
-    <UserList.Empty
-      title={t('blockedUsers.emptyTitle')}
-      description={t('blockedUsers.emptyDescription')}
-      testID="blocked-users-empty"
-    />
-  );
+  return <Result title={t('blockedUsers.emptyTitle')} testID="blocked-users-empty" />;
 }
 BlockedUserList.Empty = BlockedUserListEmpty;

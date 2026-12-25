@@ -259,8 +259,8 @@ function TodoDetailSummaryEmpty() {
   const { t } = useTranslation('todo');
 
   return (
-    <Box flex={1} className="bg-white px-8">
-      <Result title={t('detail.emptyTitle')} description={t('detail.selectPrompt')} />
+    <Box flex={1} className="bg-white">
+      <Result title={t('detail.selectPrompt')} />
     </Box>
   );
 }
@@ -271,13 +271,13 @@ function TodoDetailSummaryUnavailable({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(['todo', 'common']);
 
   return (
-    <Box flex={1} className="px-8" testID="todo-unavailable">
-      <Result
-        title={t('todo:detail.unavailableTitle')}
-        description={t('todo:detail.unavailableDescription')}
-        button={<Button onPress={onClose}>{t('common:actions.goBack')}</Button>}
-      />
-    </Box>
+    <Result
+      testID="todo-unavailable"
+      pose="disconnected"
+      title={t('todo:detail.unavailableTitle')}
+      description={t('todo:detail.unavailableDescription')}
+      button={<Button onPress={onClose}>{t('common:actions.goBack')}</Button>}
+    />
   );
 }
 TodoDetailSummary.Unavailable = TodoDetailSummaryUnavailable;

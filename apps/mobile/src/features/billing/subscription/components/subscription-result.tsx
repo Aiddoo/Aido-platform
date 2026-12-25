@@ -1,12 +1,12 @@
 import { useTranslation } from '@src/shared/i18n';
-import { Box, QueryErrorActions, Result } from '@src/shared/ui';
-import { type ComponentProps, useEffect } from 'react';
+import { Box, QueryErrorActions, Result, type ResultProps } from '@src/shared/ui';
+import { useEffect } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import { useOpenSubscriptionInquiry } from '../hooks/use-open-subscription-inquiry';
 import type { SubscriptionSupportFailure } from '../utils/subscription-failure.view-model';
 
-interface SubscriptionResultProps extends ComponentProps<typeof Result> {
+interface SubscriptionResultProps extends ResultProps {
   /** 화면이 실패 안내로 바뀌면 스크린 리더에도 알린다 */
   isAlert?: boolean;
 }
@@ -45,6 +45,7 @@ function SubscriptionResultOffline({ target }: SubscriptionOfflineResultProps) {
   return (
     <SubscriptionResult
       pose="disconnected"
+      placement={target === 'plans' ? 'inline' : 'screen'}
       title={t(target === 'receipt' ? 'offline.receiptTitle' : 'offline.plansTitle')}
       description={t('offline.description')}
       testID="subscription-offline"
@@ -53,13 +54,17 @@ function SubscriptionResultOffline({ target }: SubscriptionOfflineResultProps) {
 }
 SubscriptionResult.Offline = SubscriptionResultOffline;
 
-interface SubscriptionFailureResultProps {
+interface SubscriptionFailureResultProps extends Pick<ResultProps, 'placement'> {
   failure: SubscriptionSupportFailure;
   onRetry: () => void;
 }
 
 /** 구독 실패 안내. 무엇이 실패했는지 → 할 일 → 다시 시도 → 문의하기 순서를 모든 실패에서 지킨다 */
-function SubscriptionResultFailure({ failure, onRetry }: SubscriptionFailureResultProps) {
+function SubscriptionResultFailure({
+  failure,
+  placement,
+  onRetry,
+}: SubscriptionFailureResultProps) {
   const { t } = useTranslation(['subscription']);
   const openInquiry = useOpenSubscriptionInquiry();
 
@@ -67,6 +72,7 @@ function SubscriptionResultFailure({ failure, onRetry }: SubscriptionFailureResu
     <SubscriptionResult
       isAlert
       pose="disconnected"
+      placement={placement}
       title={t(failure.titleKey)}
       description={t(failure.descriptionKey)}
       testID="subscription-load-failure"

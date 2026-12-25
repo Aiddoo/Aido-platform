@@ -7,6 +7,6 @@ export const TODO_SEARCH_SCROLL_PROPS = {
   keyboardDismissMode: 'on-drag',
 } as const satisfies ScrollViewProps;
 
-/** 빈 안내는 칸을 채워 가운데에 놓이므로 여백을 두지 않는다 */
+/** 빈 안내가 제 여백을 가져 더하지 않는다 */
 export const TODO_SEARCH_EMPTY_CONTENT_STYLE = { flexGrow: 1 };
 export const TODO_SEARCH_CONTENT_STYLE = { paddingHorizontal: 16, paddingVertical: 8 };

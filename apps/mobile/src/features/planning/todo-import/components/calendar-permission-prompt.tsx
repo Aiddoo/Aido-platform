@@ -2,7 +2,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useOpenAppSettings } from '@src/shared/hooks/use-open-app-settings';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  CalendarIllustration,
+  Mascot,
   CheckmarkIcon,
   HStack,
   ListRow,
@@ -80,7 +80,7 @@ CalendarPermissionPrompt.Error = CalendarPermissionPromptError;
 function Prompt({ children }: { children: ReactNode }) {
   return (
     <VStack align="center">
-      <CalendarIllustration />
+      <Mascot pose="seated" className="h-28" />
       <Spacing size={24} />
       {children}
     </VStack>

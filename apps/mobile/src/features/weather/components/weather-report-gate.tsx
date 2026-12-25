@@ -89,7 +89,6 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
         tone="onSky"
         pose="disconnected"
         title={t('weather:screen.providerUnavailable')}
-        description={t('weather:screen.retryLater')}
         button={retryButton}
       />
     ))
@@ -98,7 +97,6 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
         tone="onSky"
         pose="disconnected"
         title={t('weather:screen.timeout')}
-        description={t('weather:screen.retryLater')}
         button={retryButton}
       />
     ))
@@ -116,7 +114,6 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
         tone="onSky"
         pose="disconnected"
         title={t('weather:screen.loadFailed')}
-        description={t('weather:screen.retryLater')}
         button={retryButton}
       />
     ));
@@ -141,7 +138,7 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
   return (
     <Result
       tone="onSky"
-
+      pose="disconnected"
       title={t(copy.title)}
       description={t(copy.description)}
       button={
@@ -153,10 +150,7 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
   );
 }
 
-interface SkyButtonProps extends Omit<
-  ComponentProps<typeof Result.Button>,
-  'children' | 'className'
-> {
+interface SkyButtonProps extends Omit<ComponentProps<typeof Button>, 'children' | 'className'> {
   children: string;
 }
 

@@ -1,4 +1,3 @@
-import { USER_TAG_LENGTH } from '@aido/api/vocabulary';
 import {
   USER_LIST_CONTENT_STYLE,
   UserList,
@@ -159,7 +158,7 @@ function FriendSearchListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['friend', 'common']);
   return (
     <SearchScroll>
-      <QueryErrorFallback title={t('friend:search.loadError')} reset={reset} />
+      <QueryErrorFallback placement="inline" title={t('friend:search.loadError')} reset={reset} />
     </SearchScroll>
   );
 }
@@ -168,7 +167,11 @@ FriendSearchList.Error = FriendSearchListError;
 function FriendSearchListEmpty({ query }: { query: string }) {
   const { t } = useTranslation('friend');
   return (
-    <UserList.Empty title={t('search.empty.noResults', { query })} button={<AddByTagButton />} />
+    <Result
+      placement="inline"
+      title={t('search.empty.noResults', { query })}
+      button={<AddByTagButton />}
+    />
   );
 }
 FriendSearchList.Empty = FriendSearchListEmpty;
@@ -177,11 +180,7 @@ function FriendSearchListPrompt() {
   const { t } = useTranslation('friend');
   return (
     <SearchScroll>
-      <Result
-        title={t('search.empty.prompt')}
-        description={t('search.empty.tagHint', { count: USER_TAG_LENGTH })}
-        button={<AddByTagButton />}
-      />
+      <Result placement="inline" title={t('search.empty.prompt')} button={<AddByTagButton />} />
     </SearchScroll>
   );
 }

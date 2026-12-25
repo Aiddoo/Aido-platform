@@ -128,6 +128,7 @@ function MyInviteCodeUnavailable() {
     <MyInviteCodeSurface className="min-h-[136px] justify-center">
       <Result
         placement="inline"
+        pose="disconnected"
         title={t('myInvite.unavailable.title')}
         description={t('myInvite.unavailable.description')}
       />

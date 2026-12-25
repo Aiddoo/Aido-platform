@@ -15,6 +15,10 @@ import {
   HintPopoverContent,
   HStack,
   IconButton,
+  PILL_TABS_HEIGHT,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Result,
   InfiniteListFooter,
   InfoIcon,
   ListRow,
@@ -360,7 +364,10 @@ function FriendListLoading() {
 }
 FriendList.Loading = FriendListLoading;
 
-FriendList.Error = UserList.Error;
+function FriendListError({ reset }: QueryErrorFallbackProps) {
+  return <QueryErrorFallback reset={reset} offsetTop={PILL_TABS_HEIGHT} />;
+}
+FriendList.Error = FriendListError;
 
 function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
   const { t } = useTranslation(['friend', 'invite']);
@@ -369,17 +376,23 @@ function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
 
   if (onInvite != null) {
     return (
-      <UserList.Empty
+      <Result
+        offsetTop={PILL_TABS_HEIGHT}
         title={t('invite:entry.friendsEmptyTitle')}
         description={t('invite:entry.friendsEmptyDescription', {
           days: inviteWelcomeDays,
         })}
         button={
-          <VStack align="center" gap={4}>
+          <VStack gap={8}>
             <Button testID="friends-empty-invite" onPress={onInvite}>
               {t('invite:entry.inviteFriends')}
             </Button>
-            <TextButton size="sm" variant="underline" onPress={() => push('/friends/add')}>
+            <TextButton
+              size="sm"
+              variant="underline"
+              className="self-center"
+              onPress={() => push('/friends/add')}
+            >
               {t('invite:entry.findByTag')}
             </TextButton>
           </VStack>
@@ -388,7 +401,13 @@ function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
     );
   }
 
-  return <UserList.Empty title={t('list.emptyTitle')} description={t('list.emptyDescription')} />;
+  return (
+    <Result
+      offsetTop={PILL_TABS_HEIGHT}
+      title={t('list.emptyTitle')}
+      button={<Button onPress={() => push('/friends/add')}>{t('invite:entry.findByTag')}</Button>}
+    />
+  );
 }
 FriendList.Empty = FriendListEmpty;
 

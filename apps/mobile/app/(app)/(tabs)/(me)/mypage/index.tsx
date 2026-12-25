@@ -15,8 +15,8 @@ export default function MyPageScreen() {
       {match(paneSizeClass)
         .with('compact', () => <MyPageMenuPane />)
         .with(P.union('medium', 'expanded'), () => (
-          <StyledSafeAreaView edges={['left', 'right']} className="flex-1 bg-white px-8">
-            <Result title={t('mypage.empty.title')} description={t('mypage.empty.description')} />
+          <StyledSafeAreaView edges={['left', 'right']} className="flex-1 bg-white">
+            <Result title={t('mypage.empty.title')} />
           </StyledSafeAreaView>
         ))
         .exhaustive()}

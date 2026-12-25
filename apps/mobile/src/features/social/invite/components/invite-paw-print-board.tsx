@@ -362,7 +362,7 @@ function InvitePawPrintBoardUnavailable() {
 
   return (
     <Box className="min-h-[220px] items-center justify-center">
-      <Result placement="inline" title={t('pawPrintBoard.unavailable')} />
+      <Result placement="inline" pose="disconnected" title={t('pawPrintBoard.unavailable')} />
     </Box>
   );
 }

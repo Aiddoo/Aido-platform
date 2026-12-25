@@ -322,8 +322,7 @@ AchievementSummary.Loading = AchievementSummaryLoading;
 function AchievementSummaryError({ reset }: QueryErrorFallbackProps) {
   return (
     <Certificate>
-      <Spacing size={16} />
-      <QueryErrorFallback reset={reset} />
+      <QueryErrorFallback placement="inline" reset={reset} />
     </Certificate>
   );
 }

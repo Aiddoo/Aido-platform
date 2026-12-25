@@ -72,6 +72,7 @@ function SuggestionCategoryBottomSheetPremiumRequired({
     <PremiumRequired
       feature="AI_SUGGESTION"
       surface="suggestions"
+      placement="inline"
       onSubscribe={(href) => onClose({ type: 'replace', href })}
     />
   );
@@ -142,7 +143,11 @@ function SuggestionCategoryBottomSheetError({
   }
 
   return (
-    <QueryErrorFallback reset={reset} onInquiry={(href) => onClose({ type: 'dismiss-to', href })} />
+    <QueryErrorFallback
+      placement="inline"
+      reset={reset}
+      onInquiry={(href) => onClose({ type: 'dismiss-to', href })}
+    />
   );
 }
 SuggestionCategoryBottomSheet.Error = SuggestionCategoryBottomSheetError;

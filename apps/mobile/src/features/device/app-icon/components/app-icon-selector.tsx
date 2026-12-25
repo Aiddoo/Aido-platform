@@ -149,15 +149,6 @@ AppIconSelector.Loading = AppIconSelectorLoading;
 function AppIconSelectorError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('appIcon');
 
-  return (
-    <SettingsListGroup.Custom>
-      <QueryErrorFallback
-        className="py-4"
-        placement="inline"
-        title={t('loadError')}
-        reset={reset}
-      />
-    </SettingsListGroup.Custom>
-  );
+  return <QueryErrorFallback placement="inline" title={t('loadError')} reset={reset} />;
 }
 AppIconSelector.Error = AppIconSelectorError;

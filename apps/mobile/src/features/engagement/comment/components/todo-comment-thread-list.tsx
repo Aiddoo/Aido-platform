@@ -456,9 +456,7 @@ function TodoCommentThreadListError({ reset }: QueryErrorFallbackProps) {
   return (
     <KeyboardScrollView style={styles.fallbackScrollView} showsVerticalScrollIndicator={false}>
       <TodoCommentThreadList.Header />
-      <HStack flex={1} justify="center" align="center" className="py-8">
-        <QueryErrorFallback title={t('list.loadFailed')} reset={reset} />
-      </HStack>
+      <QueryErrorFallback placement="inline" title={t('list.loadFailed')} reset={reset} />
     </KeyboardScrollView>
   );
 }
@@ -467,11 +465,7 @@ TodoCommentThreadList.Error = TodoCommentThreadListError;
 function TodoCommentThreadListEmpty() {
   const { t } = useTranslation('todoComment');
 
-  return (
-    <Box className="px-4 py-6">
-      <Result placement="inline" title={t('list.emptyDescription')} />
-    </Box>
-  );
+  return <Result placement="inline" title={t('list.emptyDescription')} />;
 }
 TodoCommentThreadList.Empty = TodoCommentThreadListEmpty;
 

@@ -1,13 +1,16 @@
 import type { RedemptionStatus } from '@aido/api/vocabulary';
-import {
-  USER_LIST_CONTENT_STYLE,
-  UserList,
-} from '@src/features/identity/user/components/user-list';
+import { USER_LIST_CONTENT_STYLE } from '@src/features/identity/user/components/user-list';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import type { Result } from '@src/shared/ui';
-import { InfiniteList, Button } from '@src/shared/ui';
+import {
+  Button,
+  InfiniteList,
+  PILL_TABS_HEIGHT,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Result,
+} from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
@@ -75,16 +78,18 @@ function InvitedFriendListLoading() {
 }
 InvitedFriendList.Loading = InvitedFriendListLoading;
 
-InvitedFriendList.Error = UserList.Error;
+function InvitedFriendListError({ reset }: QueryErrorFallbackProps) {
+  return <QueryErrorFallback reset={reset} offsetTop={PILL_TABS_HEIGHT} />;
+}
+InvitedFriendList.Error = InvitedFriendListError;
 
 function InvitedFriendListEmpty(props: Partial<ComponentProps<typeof Result>>) {
   const { t } = useTranslation('invite');
 
   return (
-    <UserList.Empty
-      placement="inline"
+    <Result
+      offsetTop={PILL_TABS_HEIGHT}
       title={t('friendList.emptyTitle')}
-      description={t('friendList.emptyDescription')}
       button={<InviteFriendsButton />}
       {...props}
     />

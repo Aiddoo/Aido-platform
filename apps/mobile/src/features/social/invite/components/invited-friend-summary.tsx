@@ -93,9 +93,9 @@ function InvitedFriendSummaryUnavailable() {
   const { t } = useTranslation('invite');
 
   return (
-    <VStack gap={8} className="min-h-[200px] justify-center">
-      <Result placement="inline" title={t('friendList.unavailable')} />
-    </VStack>
+    <Box className="min-h-[200px] justify-center">
+      <Result placement="inline" pose="disconnected" title={t('friendList.unavailable')} />
+    </Box>
   );
 }
 InvitedFriendSummary.Unavailable = InvitedFriendSummaryUnavailable;
@@ -103,11 +103,6 @@ InvitedFriendSummary.Unavailable = InvitedFriendSummaryUnavailable;
 function InvitedFriendSummaryEmpty() {
   const { t } = useTranslation('invite');
 
-  return (
-    <SettingsListGroup.Empty
-      title={t('friendList.emptyTitle')}
-      description={t('friendList.emptyDescription')}
-    />
-  );
+  return <SettingsListGroup.Empty title={t('friendList.emptyTitle')} />;
 }
 InvitedFriendSummary.Empty = InvitedFriendSummaryEmpty;

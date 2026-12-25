@@ -374,6 +374,6 @@ function PlanComparisonTableLoading() {
 PlanComparisonTable.Loading = PlanComparisonTableLoading;
 
 function PlanComparisonTableError({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback className="py-4" placement="inline" reset={reset} />;
+  return <QueryErrorFallback placement="inline" reset={reset} />;
 }
 PlanComparisonTable.Error = PlanComparisonTableError;
