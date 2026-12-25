@@ -156,7 +156,7 @@ export { useFetchNextPage } from './infinite-list/use-fetch-next-page';
 export { InlineAlert } from './inline-alert/inline-alert';
 export { Input } from './input/input';
 export { ListRow, type ListRowProps } from './list-row/list-row';
-export { Mascot } from './mascot/mascot';
+export { Mascot, type MascotCoat } from './mascot/mascot';
 export { MenuActionItem } from './menu-action-item/menu-action-item';
 export { MenuContent } from './menu-content/menu-content';
 export { Meter } from './meter/meter';
