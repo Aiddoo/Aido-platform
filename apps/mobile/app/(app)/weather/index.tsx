@@ -14,6 +14,7 @@ import { WeatherLocationPrompt } from '@src/features/weather/components/weather-
 import { WeatherReportGate } from '@src/features/weather/components/weather-report-gate';
 import { WeatherScrollView } from '@src/features/weather/components/weather-scroll-view';
 import { WeatherSunMoon } from '@src/features/weather/components/weather-sun-moon/weather-sun-moon';
+import { WEATHER_COLUMN } from '@src/features/weather/constants/weather.constants';
 import type { WeatherLocationStatus } from '@src/features/weather/domains/location-reading.model';
 import {
   useWeatherEntry,
@@ -47,8 +48,8 @@ const HERO_TOP = 6;
 const CARDS_TOP = 32;
 const CARD_GAP = 12;
 const DEV_BADGE_BOTTOM = 8;
-/** 넓은 pane에서 카드가 과하게 늘어나지 않게 하는 최대 폭 */
-const COLUMN_STYLE = { maxWidth: 560 };
+const COLUMN_STYLE = { maxWidth: WEATHER_COLUMN.maxWidth };
+const CARDS_STYLE = { paddingHorizontal: WEATHER_COLUMN.sidePadding };
 
 /** 위치 확인 중에도 서버 저장 위치로 리포트를 바로 받는다. 모든 카드가 한 요청을 공유해 오류는 경계 하나에서 한 번만 보이고(위치 미등록은 경계 대신 WeatherReportGate가 안내한다) 로딩은 카드마다 따로 풀린다. 넓은 창은 두 단으로 나눠 각각 스크롤한다 */
 export default function WeatherScreen() {
@@ -90,7 +91,7 @@ export default function WeatherScreen() {
 
                         <Spacing size={CARDS_TOP} />
 
-                        <VStack gap={CARD_GAP} className="px-4">
+                        <VStack gap={CARD_GAP} style={CARDS_STYLE}>
                           {/* 특보는 대부분 없어서 자리를 미리 잡으면 로딩 뒤 화면이 당겨진다. 자리를 두지 않는다. */}
                           <WeatherReportGate.Suspense fallback={null}>
                             <WeatherAlerts />
@@ -145,7 +146,7 @@ function ForecastCards() {
   usePrefetchForecastCompletions();
 
   return (
-    <VStack gap={CARD_GAP} className="px-4">
+    <VStack gap={CARD_GAP} style={CARDS_STYLE}>
       <WeatherReportGate.Suspense fallback={<DailyForecast.Loading />}>
         <DailyForecast />
       </WeatherReportGate.Suspense>
