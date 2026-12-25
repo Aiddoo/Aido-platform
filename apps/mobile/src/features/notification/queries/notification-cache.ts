@@ -13,6 +13,8 @@ export interface NotificationReadChange {
   notificationIds: readonly number[];
   /** 안 읽은 수에서 뺀 만큼. 수를 몰랐으면 0 */
   readCount: number;
+  /** 쓰기 전에 목록이 이미 낡았거나 받던 요청을 멈췄는지. 성공해도 목록을 다시 받아야 한다 */
+  isListStale: boolean;
 }
 
 function withNotificationsPatched(
@@ -41,6 +43,10 @@ export async function optimisticallyMarkNotificationsRead(
   notificationId?: number,
   { shouldApply }: { shouldApply?: () => boolean } = {},
 ): Promise<NotificationReadChange | null> {
+  const isListStale = queryClient
+    .getQueryCache()
+    .findAll({ queryKey: NOTIFICATION_QUERY_KEYS.lists() })
+    .some(({ state }) => state.isInvalidated || state.fetchStatus === 'fetching');
   await Promise.all([
     queryClient.cancelQueries({ queryKey: NOTIFICATION_QUERY_KEYS.lists() }),
     queryClient.cancelQueries({ queryKey: NOTIFICATION_QUERY_KEYS.unreadCount(), exact: true }),
@@ -77,7 +83,7 @@ export async function optimisticallyMarkNotificationsRead(
       return old == null ? old : Math.max(0, old - readCount);
     });
   });
-  return { notificationIds, readCount };
+  return { notificationIds, readCount, isListStale };
 }
 
 /** 이 처리가 읽음으로 바꾼 알림만 지금 캐시에서 안 읽음으로 되돌리고 뺀 수만큼 더한다 */
@@ -97,6 +103,31 @@ export function revertNotificationsRead(queryClient: QueryClient, change: Notifi
       old == null ? old : old + change.readCount,
     );
   });
+}
+
+/** 성공한 읽음은 목록에 이미 썼다. 다른 기기에서도 바뀌는 수만 늘 다시 받고, 목록은 서버와 어긋났을 수 있을 때만 받는다 */
+export async function settleNotificationsRead(
+  queryClient: QueryClient,
+  { isListStale, isLastWrite }: { isListStale: boolean; isLastWrite: boolean },
+) {
+  if (isListStale) {
+    // 겹친 읽음이 남았으면 표시만 한다. 뒤 읽음이 이 표시를 이어받아 마지막에 한 번 받는다
+    await queryClient.invalidateQueries({
+      queryKey: NOTIFICATION_QUERY_KEYS.lists(),
+      refetchType: 'none',
+    });
+  }
+  if (!isLastWrite) {
+    return;
+  }
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: NOTIFICATION_QUERY_KEYS.unreadCount() }),
+    queryClient.refetchQueries({
+      queryKey: NOTIFICATION_QUERY_KEYS.lists(),
+      type: 'active',
+      predicate: ({ state }) => state.isInvalidated,
+    }),
+  ]);
 }
 
 /** 알림함(목록·안 읽은 수)만 다시 받는다. 권한은 `['device', 'push-permission']`이라 닿지 않는다 */

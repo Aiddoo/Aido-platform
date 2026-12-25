@@ -17,8 +17,10 @@ import { NOTIFICATION_LOG_EVENT } from '../constants/notification-log-events';
 import { isTodoAlreadyCompletedError } from '../domains/notification.error';
 import {
   invalidateNotifications,
+  type NotificationReadChange,
   optimisticallyMarkNotificationsRead,
   revertNotificationsRead,
+  settleNotificationsRead,
 } from './notification-cache';
 import { NOTIFICATION_MUTATION_KEYS } from './notification-mutation-keys';
 
@@ -29,6 +31,16 @@ function invalidateAfterLastNotificationWrite(queryClient: QueryClient) {
   return isLastMutation(queryClient, NOTIFICATION_MUTATION_KEYS.writes())
     ? invalidateNotifications(queryClient)
     : undefined;
+}
+
+function settleRead(
+  queryClient: QueryClient,
+  { error, change }: { error: Error | null; change: NotificationReadChange | null | undefined },
+) {
+  return settleNotificationsRead(queryClient, {
+    isListStale: error != null || change == null || change.isListStale,
+    isLastWrite: isLastMutation(queryClient, NOTIFICATION_MUTATION_KEYS.writes()),
+  });
 }
 
 // 앱 아이콘 배지는 안 읽은 수 캐시를 따라가므로(`useNotificationBadgeSync`) 캐시만 고친다
@@ -45,7 +57,8 @@ export function useMarkAllAsReadMutationOptions() {
         revertNotificationsRead(queryClient, context.change);
       }
     },
-    onSettled: () => invalidateAfterLastNotificationWrite(queryClient),
+    onSettled: (_result, error, _variables, context) =>
+      settleRead(queryClient, { error, change: context?.change }),
     meta: {
       errorFeedback: {
         feature: 'notification',
@@ -76,7 +89,8 @@ export function useMarkAsReadMutationOptions() {
       haptics.notify('error');
       logger.error(NOTIFICATION_LOG_EVENT.MARK_READ_FAILED, toError(error));
     },
-    onSettled: () => invalidateAfterLastNotificationWrite(queryClient),
+    onSettled: (_result, error, _variables, context) =>
+      settleRead(queryClient, { error, change: context?.change }),
     meta: { errorFeedback: false },
   });
 }

@@ -2,14 +2,21 @@ import {
   type NotificationInboxItem,
   notificationInboxResponseSchema,
 } from '@aido/api/contracts/notification/v1';
-import { NOTIFICATION_CATEGORY } from '@aido/api/vocabulary';
+import { NOTIFICATION_CATEGORY, type NotificationCategory } from '@aido/api/vocabulary';
 import { ok } from '@src/core/errors/result';
 import { createEntitlementSnapshot } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
+import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { createNudgeInteractionDto } from '@src/features/social/nudge/__tests__/nudge-interaction.fixtures';
 import { NetworkError } from '@src/shared/errors';
-import { createHttpClientStub, createTestDi, createTestQueryClient } from '@src/testing/core';
+import {
+  createHttpClientStub,
+  createPushNotificationGatewayStub,
+  createTestDi,
+  createTestQueryClient,
+  type PushNotificationGatewayStub,
+} from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { stubWindowDimensions } from '@src/testing/window-dimensions';
 import type { QueryClient } from '@tanstack/react-query';
@@ -20,6 +27,7 @@ import NotificationsScreen from '../../../../app/(app)/(tabs)/(me,todos)/notific
 import {
   createMarkReadResponseDto,
   createNotificationInboxResponseDto,
+  createPushPermissionResponse,
 } from './notification.fixtures';
 
 const COMPACT_WIDTH = 390;
@@ -242,10 +250,19 @@ describe('NotificationsScreen', () => {
       return httpClient;
     }
 
-    async function renderList(httpClient: ReturnType<typeof createHttpClientStub>) {
-      jest.mocked(useLocalSearchParams).mockReturnValue({ category: NOTIFICATION_CATEGORY.ALL });
+    async function renderList(
+      httpClient: ReturnType<typeof createHttpClientStub>,
+      {
+        category = NOTIFICATION_CATEGORY.ALL,
+        pushNotification = createPushNotificationGatewayStub(),
+      }: {
+        category?: NotificationCategory;
+        pushNotification?: PushNotificationGatewayStub;
+      } = {},
+    ) {
+      jest.mocked(useLocalSearchParams).mockReturnValue({ category });
       await renderScreen(<NotificationsScreen />, {
-        di: createTestDi({ ports: { httpClient } }),
+        di: createTestDi({ ports: { httpClient, pushNotification } }),
         withLocalDate: true,
         withOverlay: true,
       });
@@ -320,6 +337,35 @@ describe('NotificationsScreen', () => {
       expect(router.navigate).toHaveBeenCalledWith('/achievements');
     });
 
+    it('읽음에 성공하면 안 읽은 수만 다시 받고 받아 둔 목록은 다시 받지 않는다', async () => {
+      // Given
+      const httpClient = createInboxServer([[createInboxItem(1), createInboxItem(2)]]);
+      await renderList(httpClient);
+      await screen.findByText('2건');
+
+      // When
+      await fireEvent.press(screen.getByText('알림 1'));
+
+      // Then
+      await waitFor(() => expect(countGetRequests(httpClient)[UNREAD_COUNT_PATH]).toBe(2));
+      expect(countGetRequests(httpClient)[INBOX_PATH]).toBe(1);
+    });
+
+    it('읽음에 실패하면 안 읽음으로 돌리고 목록도 다시 받는다', async () => {
+      // Given
+      const httpClient = createInboxServer([[createInboxItem(1), createInboxItem(2)]]);
+      await renderList(httpClient);
+      await screen.findByText('2건');
+      httpClient.patch.mockRejectedValue(new NetworkError());
+
+      // When
+      await fireEvent.press(screen.getByText('알림 1'));
+
+      // Then
+      await waitFor(() => expect(countGetRequests(httpClient)[INBOX_PATH]).toBe(2));
+      expect(await screen.findByText('2건')).toBeOnTheScreen();
+    });
+
     it('모두 읽음을 누르면 한 번 요청하고 안 읽은 수 줄이 사라진다', async () => {
       // Given
       const httpClient = createInboxServer([[createInboxItem(1), createInboxItem(2)]]);
@@ -345,8 +391,44 @@ describe('NotificationsScreen', () => {
 
       // Then
       expect(await screen.findByText('아직 알림이 없어요')).toBeOnTheScreen();
-      await waitFor(() => expect(countGetRequests(httpClient)[UNREAD_COUNT_PATH]).toBe(1));
       expect(screen.queryByText('모두 읽음')).toBeNull();
+    });
+
+    it.each([
+      { category: NOTIFICATION_CATEGORY.ALL, button: '할 일로 가기', href: '/feed' },
+      { category: NOTIFICATION_CATEGORY.SOCIAL, button: '친구 찾기', href: '/friends/add' },
+    ])('$category 탭이 비어 있으면 $button로 채우는 길을 연다', async (scenario) => {
+      // Given
+      const { category, button, href } = scenario;
+      await renderList(createInboxServer([[]]), { category });
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: button }));
+
+      // Then
+      expect(router.navigate).toHaveBeenCalledWith(href);
+    });
+
+    it('기기 알림이 꺼져 비어 있으면 어느 탭이든 알림 켜기가 먼저다', async () => {
+      // Given
+      const httpClient = createInboxServer([[]]);
+      const respondInbox = httpClient.get.getMockImplementation();
+      httpClient.get.mockImplementation(async (path, options) =>
+        path === 'v1/auth/preference'
+          ? ok(createPreferenceDto({ pushEnabled: true }))
+          : (respondInbox?.(path, options) ?? new Promise(() => undefined)),
+      );
+      const pushNotification = createPushNotificationGatewayStub();
+      pushNotification.getPermission.mockResolvedValue(
+        createPushPermissionResponse({ status: 'denied', canAskAgain: false }),
+      );
+      await renderList(httpClient, { category: NOTIFICATION_CATEGORY.SOCIAL, pushNotification });
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: '알림 켜기' }));
+
+      // Then
+      expect(router.navigate).toHaveBeenCalledWith('/settings/notifications');
     });
 
     it('목록을 받지 못하면 오류를 보이고 다시 시도하면 받아 보인다', async () => {

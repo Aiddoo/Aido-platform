@@ -1,4 +1,5 @@
 import type { NudgeReplyKind } from '@aido/api/vocabulary';
+import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
 import { NudgeInteractionPolicy } from '@src/features/social/nudge/domains/nudge-interaction.model';
 import type { NudgeInteraction } from '@src/features/social/nudge/domains/nudge-interaction.model';
 import { isNudgeDisabledError } from '@src/features/social/nudge/domains/todo-nudge.error';
@@ -19,7 +20,6 @@ import {
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
-import { Separator } from 'heroui-native';
 import { match } from 'ts-pattern';
 
 import { selectSentNudgeSections } from '../queries/notification.queries';
@@ -79,7 +79,6 @@ export function SentNudgeList() {
           .exhaustive()
       }
       ListEmptyComponent={<SentNudgeList.Empty />}
-      ItemSeparatorComponent={() => <Separator className="mx-4" />}
       // 화면이 아래 safe area를 빼지 않아 iOS가 탭 막대·홈 인디케이터만큼 끝을 띄우고 행은 유리 밑으로 스크롤된다
       contentInsetAdjustmentBehavior="automatic"
       // 빈 안내만 칸을 채운다. 행이 있을 때도 채우면 짧은 목록이 iOS 자동 inset만큼 끌려 올라간 채 머문다
@@ -99,6 +98,7 @@ function SentNudgeListItem({
   const detailHref: Href = { pathname: '/nudges/[nudgeId]', params: { nudgeId: nudge.id } };
   const router = useRouter();
   const openDetail = useSingleTap(() => router.navigate(detailHref));
+  const receiverName = nudge.receiverName ?? nudge.receiverUserTag;
   const status = match(NudgeInteractionPolicy.getNudgeInteractionStatus(nudge))
     .with('UNAVAILABLE', () => t('interaction.unavailable'))
     .with('THANKED', () => t('interaction.thanked'))
@@ -114,9 +114,15 @@ function SentNudgeListItem({
   return (
     <NotificationListRow.Link href={hasPreview ? detailHref : null}>
       <NotificationListRow
-        label={nudge.receiverName ?? nudge.receiverUserTag}
+        figure={
+          <UserAvatar
+            alt={receiverName}
+            className="size-11"
+            profileImage={nudge.receiverProfileImage}
+          />
+        }
         title={nudge.todoTitle ?? t('interaction.unavailableTodo')}
-        body={status}
+        body={`${receiverName} · ${status}`}
         createdAt={nudge.createdAt}
         onPress={openDetail}
       />
