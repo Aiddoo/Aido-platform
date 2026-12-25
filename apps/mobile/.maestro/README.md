@@ -17,8 +17,7 @@
 
 두 런타임을 확장자로 나눈다. `scripts/` 폴더 이름은 루트 `oxlint.config.mts`과 `apps/mobile/tsconfig.json`이 `.maestro/**/scripts/*`로 잡아 그대로 둔다.
 `store-screenshots/`는 Release 빌드(`com.aido.mobile`)·캡처 계정(`MAESTRO_QA_*`)·찍기 전 대기가 달라 이 작업 공간의 하위 흐름·도우미를 쓰지 않는다(`config.js`가 운영 앱 ID를 거부한다).
-구성은 Maestro 문서의 권장을 따른다([Repository configuration](https://docs.maestro.dev/maestro-flows/workspace-management/design-your-test-architecture/repository-configuration),
-[Workspace configuration](https://docs.maestro.dev/reference/workspace-configuration), [Nested flows](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/nested-flows)).
+구성은 Maestro 문서의 권장을 따른다([Repository configuration](https://docs.maestro.dev/maestro-flows/workspace-management/design-your-test-architecture/repository-configuration), [Workspace configuration](https://docs.maestro.dev/reference/workspace-configuration), [Nested flows](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/nested-flows)).
 
 ## 흐름
 
@@ -32,6 +31,7 @@
 | `todo/create-double-tap-saves-once`            | regression                                                   | 저장 연타에도 서버에 할 일 하나                                   |
 | `todo/complete-toggle-matches-server`          | regression                                                   | 체크박스가 바로 바뀌고 연타 뒤에도 화면 = 서버                    |
 | `todo/delete-undo-keeps-todo`                  | regression                                                   | 지우고 되돌리기 → 화면·서버에 그대로                              |
+| `todo/carry-over-undo-restores-date`           | regression                                                   | 어제 남은 할 일을 오늘로 가져오고 되돌리기 → 서버 날짜가 어제로   |
 | `todo/search-opens-detail`                     | regression                                                   | 검색 → 지난 할 일의 더 보기 시트 → 상세                           |
 | `todo/calendar-year-opens-month`               | regression                                                   | 년 보기 → 달 누르기 → 그 달의 월 보기, Android 뒤로 가기          |
 | `todo/complete-offline-rolls-back`             | regression, android-only                                     | 비행기 모드 완료 → 연결 안내 + 되돌림, 서버 그대로 → 연결 뒤 완료 |

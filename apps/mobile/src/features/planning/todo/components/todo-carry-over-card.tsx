@@ -73,6 +73,7 @@ export function TodoCarryOverCard({ todos, onDismiss, className }: TodoCarryOver
             accessibilityLabel={t('carryOver.moveLabel')}
             isLoading={moveTodos.isPending}
             onPress={moveToToday}
+            testID="todo-carry-over-move"
           >
             {t('carryOver.move')}
           </Button>
