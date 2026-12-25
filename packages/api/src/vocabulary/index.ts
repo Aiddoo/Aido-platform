@@ -2,6 +2,7 @@ export * from "./admin.constants.js";
 export * from "./ai.constants.js";
 export * from "./app-version.constants.js";
 export * from "./auth.constants.js";
+export * from "./cat-badge.constants.js";
 export * from "./cheer.constants.js";
 export * from "./completion-rate.js";
 export * from "./device.constants.js";
