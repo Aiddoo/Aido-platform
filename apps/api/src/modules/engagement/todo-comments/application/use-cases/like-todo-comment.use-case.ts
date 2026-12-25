@@ -3,7 +3,6 @@ import {
   type TodoCommentLikeRepositoryPort,
 } from "#api/modules/engagement/todo-comment-likes/engagement-todo-comment-likes.public";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
-import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -23,7 +22,8 @@ import {
   todoNotFound,
 } from "../todo-comments.errors.js";
 import { TodoCommentLockKeys } from "../todo-comments.lock-keys.js";
-import { settleAfterCommit, TodoCommentLogEvent } from "../todo-comments.log-events.js";
+import { TodoCommentLogEvent } from "../todo-comments.log-events.js";
+import type { SettleAfterCommitUseCase } from "./settle-after-commit.use-case.js";
 
 export interface LikeTodoCommentCommand {
   readonly todoId: number;
@@ -41,7 +41,7 @@ interface LikeTodoCommentDependencies {
   readonly likeRepository: Pick<TodoCommentLikeRepositoryPort, "findByCommentIdAndUserId" | "save">;
   readonly notification: Pick<TodoCommentNotificationPort, "notifyCommentLiked">;
   readonly blockReader: Pick<TodoCommentBlockReaderPort, "listBlockedCounterpartIds">;
-  readonly logger: ApplicationLoggerPort;
+  readonly settleAfterCommit: Pick<SettleAfterCommitUseCase, "execute">;
 }
 
 interface LikeOutcome {
@@ -59,10 +59,10 @@ export class LikeTodoCommentUseCase {
   }
 
   async execute(command: LikeTodoCommentCommand): Promise<TodoCommentLikeStateReadModel> {
-    const { unitOfWork, logger } = this.#dependencies;
+    const { unitOfWork, settleAfterCommit } = this.#dependencies;
     const outcome = await unitOfWork.run(() => this.#like(command));
     if (!outcome.hasBeenNotified) {
-      await settleAfterCommit(logger, [
+      await settleAfterCommit.execute([
         {
           failureEvent: TodoCommentLogEvent.LIKE_NOTIFICATION_FAILED,
           context: {

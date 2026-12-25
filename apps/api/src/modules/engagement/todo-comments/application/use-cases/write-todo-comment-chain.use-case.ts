@@ -7,7 +7,6 @@ import type {
   TodoEngagementCounterPort,
   TodoViewCacheInvalidatorPort,
 } from "#api/modules/planning/todos/planning-todos.public";
-import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -43,7 +42,8 @@ import {
   todoNotFound,
 } from "../todo-comments.errors.js";
 import { TodoCommentLockKeys } from "../todo-comments.lock-keys.js";
-import { settleAfterCommit, TodoCommentLogEvent } from "../todo-comments.log-events.js";
+import { TodoCommentLogEvent } from "../todo-comments.log-events.js";
+import type { SettleAfterCommitUseCase } from "./settle-after-commit.use-case.js";
 
 export interface WriteTodoCommentChainCommand {
   readonly todoId: number;
@@ -76,7 +76,7 @@ interface WriteTodoCommentChainDependencies {
   readonly notification: Pick<TodoCommentNotificationPort, "notifyCommentsWritten">;
   readonly blockReader: Pick<TodoCommentBlockReaderPort, "listBlockedCounterpartIds">;
   readonly todoViewCache: Pick<TodoViewCacheInvalidatorPort, "invalidateForTodo">;
-  readonly logger: ApplicationLoggerPort;
+  readonly settleAfterCommit: Pick<SettleAfterCommitUseCase, "execute">;
 }
 
 function toRequest(command: WriteTodoCommentChainCommand): TodoCommentChainRequest {
@@ -115,14 +115,14 @@ export class WriteTodoCommentChainUseCase {
   }
 
   async execute(command: WriteTodoCommentChainCommand): Promise<TodoCommentsWithViewerReadModel> {
-    const { notification, todoViewCache, logger } = this.#dependencies;
+    const { notification, todoViewCache, settleAfterCommit } = this.#dependencies;
     const request = toRequest(command);
     const outcome = await this.#resolveWrite(request);
 
     if (outcome.addedCount > 0) {
       const first = requireFirst(outcome.written);
       const context = { todoId: command.todoId, userId: command.authorId };
-      await settleAfterCommit(logger, [
+      await settleAfterCommit.execute([
         {
           failureEvent: TodoCommentLogEvent.VIEW_CACHE_INVALIDATION_FAILED,
           context,
