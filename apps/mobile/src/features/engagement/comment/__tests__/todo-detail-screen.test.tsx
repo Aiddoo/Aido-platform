@@ -41,8 +41,8 @@ import { KeyboardController } from 'react-native-keyboard-controller';
 
 import TodoDetailRoute from '../../../../../app/(app)/todo/[todoId]';
 import { TODO_COMMENT_INPUT_NATIVE_ID } from '../constants/todo-comment.constants';
+import { createTodoCommentDto, TODO_ID } from './todo-comment.fixtures';
 
-const TODO_ID = 42;
 const COMMENT_ID = 'ckcomment0001';
 const USER_ID = 'clz7x5p8k0001qz0z8z8z8z8z';
 const FRIEND_ID = 'clz7x5p8k0002qz0z8z8z8z8z';
@@ -58,35 +58,7 @@ const PAGINATION = {
   size: 30,
 };
 
-const COMMENT_DTO = {
-  id: COMMENT_ID,
-  todoId: TODO_ID,
-  threadCommentId: null,
-  replyTo: null,
-  author: {
-    id: 'clz7x5p8k0002qz0z8z8z8z8z',
-    name: '안드친구',
-    userTag: 'FRIEND01',
-    profileImage: null,
-    isTodoOwner: false,
-  },
-  content: '오늘도 화이팅!',
-  likeCount: 0,
-  replyCount: 0,
-  isDeleted: false,
-  isAuthorBlocked: false,
-  isEdited: false,
-  viewer: {
-    isLiked: false,
-    canEdit: false,
-    canDelete: true,
-    canReply: true,
-    canReport: true,
-    canBlock: true,
-  },
-  createdAt: CREATED_AT,
-  editedAt: null,
-};
+const COMMENT_DTO = createTodoCommentDto({ id: COMMENT_ID });
 
 const OWNER_PERMISSIONS = { canEdit: true, canComment: true, canNudge: false, canThank: false };
 

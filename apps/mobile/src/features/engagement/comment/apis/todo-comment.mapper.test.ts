@@ -1,9 +1,6 @@
-import {
-  type TodoComment as TodoCommentDto,
-  todoCommentSchema as todoCommentDtoSchema,
-  todoCommentThreadsResponseSchema,
-} from '@aido/api/contracts/todo-comment/v2';
+import { todoCommentThreadsResponseSchema } from '@aido/api/contracts/todo-comment/v2';
 
+import { createTodoCommentDto } from '../__tests__/todo-comment.fixtures';
 import { todoCommentThreadPageSchema } from '../domains/todo-comment-thread.model';
 import { todoCommentSchema } from '../domains/todo-comment.model';
 import { writtenTodoCommentMutationResponseSchema } from '../schemas/todo-comment-response.schema';
@@ -18,40 +15,7 @@ import {
 
 const HEAD_ID = 'cm12345678901234567890123';
 const REPLY_ID = 'cm22345678901234567890123';
-
-/** 계약 스키마로 검증해 서버가 실제로 보낼 수 있는 모양만 fixture로 쓴다 */
-function createTodoCommentDto(overrides: Partial<TodoCommentDto> = {}): TodoCommentDto {
-  return todoCommentDtoSchema.parse({
-    id: HEAD_ID,
-    todoId: 42,
-    threadCommentId: null,
-    replyTo: null,
-    author: {
-      id: 'cm32345678901234567890123',
-      name: '김철수',
-      userTag: 'WNTQJEEE',
-      profileImage: null,
-      isTodoOwner: true,
-    },
-    content: '오늘 운동 완료',
-    likeCount: 0,
-    replyCount: 1,
-    isDeleted: false,
-    isAuthorBlocked: false,
-    isEdited: false,
-    viewer: {
-      isLiked: false,
-      canEdit: true,
-      canDelete: true,
-      canReply: true,
-      canReport: false,
-      canBlock: false,
-    },
-    createdAt: '2026-08-26T00:00:00.000Z',
-    editedAt: null,
-    ...overrides,
-  });
-}
+const CREATED_AT = '2026-08-26T00:00:00.000Z';
 
 describe('todo comment mapper', () => {
   it('묶음 페이지의 날짜만 Date로 바꾸고 답글 수·anchor는 그대로 둔다', () => {
@@ -59,11 +23,10 @@ describe('todo comment mapper', () => {
     const dto = todoCommentThreadsResponseSchema.parse({
       items: [
         {
-          comment: createTodoCommentDto(),
+          comment: createTodoCommentDto({ id: HEAD_ID, createdAt: CREATED_AT }),
           previewReply: createTodoCommentDto({
             id: REPLY_ID,
             threadCommentId: HEAD_ID,
-            replyCount: 0,
             editedAt: '2026-08-26T00:02:00.000Z',
           }),
           replySummary: { totalCount: 4, hiddenCount: 3, participantAuthors: [] },
@@ -115,7 +78,7 @@ describe('todo comment mapper', () => {
     const dto = todoCommentThreadsResponseSchema.parse({
       items: [
         {
-          comment: createTodoCommentDto(),
+          comment: createTodoCommentDto({ id: HEAD_ID, createdAt: CREATED_AT }),
           previewReply: null,
           replySummary: { totalCount: 0, hiddenCount: 0, participantAuthors: [] },
         },
