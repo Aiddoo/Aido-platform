@@ -1,6 +1,6 @@
 import { addMonthsToDateKey, diffDateKeysInMonths } from '@src/shared/date/date-key';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
-import { type ComponentType, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { useFeedDateKey } from '../../hooks/use-feed-params';
 import { getCalendarPageKey } from '../../utils/calendar-grid.view-model';
@@ -9,11 +9,11 @@ import type { CalendarPageProps } from './calendar-grid';
 import { CALENDAR_CENTER_PAGE, CALENDAR_TOTAL_PAGES, CalendarPager } from './calendar-pager';
 
 interface CalendarMonthPagerProps {
-  page: ComponentType<CalendarPageProps>;
   pageWidth: number;
+  children: (page: CalendarPageProps) => ReactNode;
 }
 
-export function CalendarMonthPager({ page: Page, pageWidth }: CalendarMonthPagerProps) {
+export function CalendarMonthPager({ pageWidth, children }: CalendarMonthPagerProps) {
   const [selectedDateKey, setSelectedDateKey] = useFeedDateKey();
   const todayKey = useTodayKey();
   // 처음 연 날의 달을 가운데 쪽으로 고정한다. 이후 날짜를 골라도 바뀌지 않는다
@@ -40,17 +40,17 @@ export function CalendarMonthPager({ page: Page, pageWidth }: CalendarMonthPager
       pageWidth={pageWidth}
       onChange={handleChange}
     >
-      {(page, isShown) => (
-        <Page
-          viewMode="month"
-          pageKey={getMonthKeyAtPage(page)}
-          pageWidth={pageWidth}
-          selectedDateKey={selectedDateKey}
-          todayKey={todayKey}
-          isShown={isShown}
-          onSelect={setSelectedDateKey}
-        />
-      )}
+      {(page, isShown) =>
+        children({
+          viewMode: 'month',
+          pageKey: getMonthKeyAtPage(page),
+          pageWidth,
+          selectedDateKey,
+          todayKey,
+          isShown,
+          onSelect: setSelectedDateKey,
+        })
+      }
     </CalendarPager>
   );
 }

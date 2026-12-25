@@ -2,16 +2,25 @@ import { getYearStartDateKey } from '@src/shared/date/date-key';
 import { formatDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Text, type TextColor } from '@src/shared/ui';
+import { useQuery } from '@tanstack/react-query';
 import { PressableFeedback } from 'heroui-native';
-import { type ComponentProps, useMemo } from 'react';
+import { type ComponentProps, type ReactNode, useMemo } from 'react';
+import Svg, { Circle, Path } from 'react-native-svg';
 
-import type { CompletionsByDate } from '../../domains/daily-completion.model';
 import { useCalendarView } from '../../hooks/use-calendar-view';
+import { useCompleteDayPaper } from '../../hooks/use-complete-day-paper';
 import { useFeedDateKey } from '../../hooks/use-feed-params';
-import { getCalendarYearLayout, getMonthOrigin } from '../../utils/calendar-year.geometry';
+import { useGetYearlyCompletionsQueryOptions } from '../../queries/todo.queries';
+import { GROOVE_TILT_DEGREES } from '../../utils/calendar-completion-mark.geometry';
+import {
+  getCalendarYearLayout,
+  getMonthOrigin,
+  getYearDayShapes,
+} from '../../utils/calendar-year.geometry';
 import {
   getCompleteDayCount,
   getYearDayMarks,
@@ -19,25 +28,20 @@ import {
   type YearPeriod,
 } from '../../utils/calendar-year.view-model';
 import { CalendarYearCanvas } from './calendar-year-canvas';
-import { CalendarYearLegend } from './calendar-year-legend';
 
 const MONTH_NAME_COLORS = {
   past: 'default',
   current: 'accent',
   upcoming: 'muted',
 } as const satisfies Record<YearPeriod, TextColor>;
+const LEGEND_CELL_WIDTH = 17;
 
-export interface CalendarYearProps {
+interface CalendarYearPagerProps {
   pageWidth: number;
 }
 
-interface CalendarYearPagerProps extends CalendarYearProps {
-  /** 아직 받지 못했으면 없다. 날짜는 먼저 보이고 표시는 받은 뒤 같은 자리에 나타난다 */
-  completions?: CompletionsByDate;
-}
-
-/** 고른 날의 해. 날짜 숫자는 장식이고 누르는 자리는 달 하나다. 해는 제목 줄의 이전·다음으로 넘긴다 */
-export function CalendarYearPager({ pageWidth, completions }: CalendarYearPagerProps) {
+/** 고른 날의 내 한 해. 날짜 숫자는 장식이고 누르는 자리는 달 하나다. 해는 제목 줄의 이전·다음으로 넘긴다 */
+export function CalendarYearPager({ pageWidth }: CalendarYearPagerProps) {
   const { t } = useTranslation(['todo', 'common']);
   const dateFormatContext = useDateFormatContext();
   const [selectedDateKey] = useFeedDateKey();
@@ -45,6 +49,8 @@ export function CalendarYearPager({ pageWidth, completions }: CalendarYearPagerP
   const todayKey = useTodayKey();
   const fontScaleRatio = useFontScaleRatio();
   const yearKey = getYearStartDateKey(selectedDateKey);
+  // 받기 전에도 날짜는 먼저 보이고, 표시는 받은 뒤 같은 자리에 나타난다
+  const { data: completions } = useQuery(useGetYearlyCompletionsQueryOptions({ year: yearKey }));
   // 아래 셋이 바뀌면 네이티브 그림을 새로 만든다. 입력이 같으면 같은 값임을 고정한다
   const layout = useMemo(
     () => getCalendarYearLayout({ pageWidth, fontScaleRatio }),
@@ -83,7 +89,7 @@ export function CalendarYearPager({ pageWidth, completions }: CalendarYearPagerP
         );
       })}
       <Box className="absolute inset-x-0" style={{ top: layout.monthsHeight }}>
-        <CalendarYearLegend color={marks?.at(0)?.color} />
+        <CalendarYearPager.Legend color={marks?.at(0)?.color} />
       </Box>
     </Box>
   );
@@ -127,3 +133,70 @@ function CalendarYearPagerMonth({
   );
 }
 CalendarYearPager.Month = CalendarYearPagerMonth;
+
+interface CalendarYearPagerLegendProps {
+  /** 이 해에 보이는 색 하나. 표시가 없는 해는 없다 */
+  color: string | undefined;
+}
+
+/** 표시를 읽는 법. 날짜마다 정확한 수는 월 보기의 칸이 읽어 준다 */
+function CalendarYearPagerLegend({ color }: CalendarYearPagerLegendProps) {
+  const { t } = useTranslation('todo');
+  const accentColor = useResolvedColor('text-accent');
+  const [paperColor, paperRatio] = useCompleteDayPaper();
+  const shapes = getYearDayShapes(LEGEND_CELL_WIDTH);
+  const markColor = color ?? accentColor;
+
+  return (
+    <HStack
+      justify="center"
+      gap={16}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <LegendItem name={t('calendar.legend.completeDay')}>
+        <Circle r={shapes.circleRadius} fill={markColor} fillOpacity={1 - paperRatio} />
+        {shapes.grooves.map(({ start, control, end }) => (
+          <Path
+            key={start.y}
+            d={`M${start.x} ${start.y}Q${control.x} ${control.y} ${end.x} ${end.y}`}
+            stroke={paperColor}
+            strokeWidth={shapes.grooveWidth}
+            strokeLinecap="round"
+            fill="none"
+            transform={`rotate(${GROOVE_TILT_DEGREES})`}
+          />
+        ))}
+      </LegendItem>
+      <LegendItem name={t('calendar.legend.remainingDay')}>
+        <Path
+          d={`M${shapes.wave.map(({ x, y }) => `${x} ${y - LEGEND_CELL_WIDTH / 2}`).join('L')}`}
+          stroke={markColor}
+          strokeWidth={shapes.waveWidth}
+          strokeLinecap="round"
+          fill="none"
+        />
+      </LegendItem>
+    </HStack>
+  );
+}
+CalendarYearPager.Legend = CalendarYearPagerLegend;
+
+function LegendItem({ name, children }: { name: string; children: ReactNode }) {
+  const halfWidth = LEGEND_CELL_WIDTH / 2;
+
+  return (
+    <HStack gap={6} align="center">
+      <Svg
+        width={LEGEND_CELL_WIDTH}
+        height={LEGEND_CELL_WIDTH}
+        viewBox={`${-halfWidth} ${-halfWidth} ${LEGEND_CELL_WIDTH} ${LEGEND_CELL_WIDTH}`}
+      >
+        {children}
+      </Svg>
+      <Text size="e1" weight="semibold" color="muted">
+        {name}
+      </Text>
+    </HStack>
+  );
+}

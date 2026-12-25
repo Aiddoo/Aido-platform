@@ -3,7 +3,7 @@ import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, QueryErrorFallback, usePaneColumns, VStack } from '@src/shared/ui';
-import { type ComponentType, type ReactNode, useDeferredValue, useEffect } from 'react';
+import { type ReactNode, useDeferredValue, useEffect } from 'react';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -24,7 +24,7 @@ import { CalendarGrid, type CalendarPageProps } from './calendar-grid';
 import { CalendarMonthPager } from './calendar-month-pager';
 import { CalendarTitleBar } from './calendar-title-bar';
 import { CalendarWeekPager } from './calendar-week-pager';
-import { CalendarYearPager, type CalendarYearProps } from './calendar-year-pager';
+import { CalendarYearPager } from './calendar-year-pager';
 import { WeekdayRow } from './weekday-row';
 
 const PAGER_HEIGHT_TIMING = {
@@ -34,28 +34,21 @@ const PAGER_HEIGHT_TIMING = {
 };
 
 interface CalendarProps {
-  /** 주나 달 한 쪽. 자기 날의 완료 기록을 읽어 CalendarGrid로 그린다. 없으면 표시 없는 달력이다 */
-  page?: ComponentType<CalendarPageProps>;
-  /** 한 해. 자기 해의 완료 기록을 읽어 CalendarYearPager로 그린다 */
-  year?: ComponentType<CalendarYearProps>;
-  /** 제목 줄. 안내를 붙일 때만 넘긴다 */
-  titleBar?: ReactNode;
+  /** 주나 달 한 쪽. 넘기는 일은 같고 읽는 기록만 달라 내 달력과 친구 달력이 여기서 나뉜다. 없으면 표시 없는 달력이다 */
+  children?: (page: CalendarPageProps) => ReactNode;
+  /** 보기 전환 탭에 붙는 처음 안내 */
+  viewTabsHint?: ReactNode;
   status?: ReactNode;
 }
 
-export function Calendar({
-  page = CalendarGrid,
-  year: Year = CalendarYearPager,
-  titleBar = <CalendarTitleBar />,
-  status,
-}: CalendarProps) {
+export function Calendar({ children = renderPlainPage, viewTabsHint, status }: CalendarProps) {
   const [view] = useCalendarView();
   const [pageWidth, handlePagerLayout] = useCalendarPageWidth();
   const pagerHeight = useCalendarPagerHeight({ view, pageWidth });
 
   return (
     <VStack className="bg-background">
-      {titleBar}
+      <CalendarTitleBar viewTabsHint={viewTabsHint} />
 
       {view !== 'year' && <WeekdayRow />}
 
@@ -63,15 +56,23 @@ export function Calendar({
         {/* 높이가 바뀌는 바깥이 아니라 내용에서 재어 애니메이션 동안 layout 이벤트가 이어지지 않는다 */}
         <Box onLayout={handlePagerLayout}>
           {match(view)
-            .with('week', () => <CalendarWeekPager page={page} pageWidth={pageWidth} />)
-            .with('month', () => <CalendarMonthPager page={page} pageWidth={pageWidth} />)
-            .with('year', () => <Year pageWidth={pageWidth} />)
+            .with('week', () => (
+              <CalendarWeekPager pageWidth={pageWidth}>{children}</CalendarWeekPager>
+            ))
+            .with('month', () => (
+              <CalendarMonthPager pageWidth={pageWidth}>{children}</CalendarMonthPager>
+            ))
+            .with('year', () => <CalendarYearPager pageWidth={pageWidth} />)
             .exhaustive()}
         </Box>
       </CalendarHeightTransition>
       {status != null && <Box className="px-4 pt-2">{status}</Box>}
     </VStack>
   );
+}
+
+function renderPlainPage(page: CalendarPageProps) {
+  return <CalendarGrid {...page} />;
 }
 
 function CalendarError({ onRetry }: { onRetry: () => void }) {

@@ -22,8 +22,6 @@ import {
 } from '../../utils/calendar-grid.view-model';
 import { Calendar } from './calendar';
 import { CalendarGrid, type CalendarPageProps } from './calendar-grid';
-import { CalendarTitleBar } from './calendar-title-bar';
-import { CalendarYearPager, type CalendarYearProps } from './calendar-year-pager';
 
 interface MyCalendarProps {
   /** 반복을 미리 만드는 기간을 넘긴 날에 달력 아래에 두는 안내. 스스로 열 차례는 화면이 정해 안내에 넘긴다 */
@@ -62,12 +60,9 @@ export function MyCalendar({ repeatHorizonHint, yearHint }: MyCalendarProps) {
   });
 
   return (
-    <Calendar
-      page={MyCalendar.Page}
-      year={MyCalendar.Year}
-      titleBar={<CalendarTitleBar viewTabsHint={isHorizonHintVisible ? undefined : yearHint} />}
-      status={status}
-    />
+    <Calendar viewTabsHint={isHorizonHintVisible ? undefined : yearHint} status={status}>
+      {(page) => <MyCalendar.Page {...page} />}
+    </Calendar>
   );
 }
 
@@ -90,8 +85,8 @@ function useShownCompletionsQuery() {
 }
 
 /** 쪽마다 자기 날만 읽어, 하루를 체크하면 그날이 있는 쪽만 다시 그린다. 옆 쪽이 미리 붙으며 자기 달을 받아 두어 넘긴 쪽의 표시가 비지 않는다 */
-function MyCalendarPage(props: CalendarPageProps) {
-  const { viewMode, pageKey, selectedDateKey } = props;
+function MyCalendarPage(page: CalendarPageProps) {
+  const { viewMode, pageKey, selectedDateKey } = page;
   const month = getCalendarPageMonth(viewMode, pageKey);
   const selectedMonth = getSelectedPageMonth(viewMode, selectedDateKey);
   const queryClient = useQueryClient();
@@ -112,16 +107,6 @@ function MyCalendarPage(props: CalendarPageProps) {
     prefetchTodosByDate(queryClient, getTodosByDateQueryOptions(dateKey));
   };
 
-  return <CalendarGrid {...props} completions={completions} onPrefetch={prefetchTodos} />;
+  return <CalendarGrid {...page} completions={completions} onPrefetch={prefetchTodos} />;
 }
 MyCalendar.Page = MyCalendarPage;
-
-function MyCalendarYear(props: CalendarYearProps) {
-  const [selectedDateKey] = useFeedDateKey();
-  const { data: completions } = useQuery(
-    useGetYearlyCompletionsQueryOptions({ year: getYearStartDateKey(selectedDateKey) }),
-  );
-
-  return <CalendarYearPager {...props} completions={completions} />;
-}
-MyCalendar.Year = MyCalendarYear;

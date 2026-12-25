@@ -52,31 +52,20 @@ function FriendCalendarContents({ friendId }: { friendId: string }) {
   const shouldOfferRetry = isError && !isFriendFeedUnavailableError(error);
 
   return (
-    <Calendar
-      page={FriendCalendar.Page}
-      status={shouldOfferRetry ? <Calendar.Error onRetry={() => refetch()} /> : undefined}
-    />
+    <Calendar status={shouldOfferRetry ? <Calendar.Error onRetry={() => refetch()} /> : undefined}>
+      {(page) => <FriendCalendar.Page {...page} friendId={friendId} />}
+    </Calendar>
   );
 }
 FriendCalendar.Contents = FriendCalendarContents;
 
-function FriendCalendarPage(props: CalendarPageProps) {
-  const [friendId] = useFeedFriendId();
-
-  if (friendId == null) {
-    return <CalendarGrid {...props} />;
-  }
-
-  return <FriendCalendarPage.Contents friendId={friendId} {...props} />;
+interface FriendCalendarPageProps extends CalendarPageProps {
+  friendId: string;
 }
-FriendCalendar.Page = FriendCalendarPage;
 
 /** 내 달력의 쪽처럼 자기 날만 읽는다 */
-function FriendCalendarPageContents({
-  friendId: friendUserId,
-  ...props
-}: CalendarPageProps & { friendId: string }) {
-  const { viewMode, pageKey, selectedDateKey } = props;
+function FriendCalendarPage({ friendId: friendUserId, ...page }: FriendCalendarPageProps) {
+  const { viewMode, pageKey, selectedDateKey } = page;
   const month = getCalendarPageMonth(viewMode, pageKey);
   const selectedMonth = getSelectedPageMonth(viewMode, selectedDateKey);
   const { isSuccess: isSelectedMonthLoaded } = useQuery(
@@ -91,6 +80,6 @@ function FriendCalendarPageContents({
     enabled: month === selectedMonth || isSelectedMonthLoaded,
   });
 
-  return <CalendarGrid {...props} completions={completions} />;
+  return <CalendarGrid {...page} completions={completions} />;
 }
-FriendCalendarPage.Contents = FriendCalendarPageContents;
+FriendCalendar.Page = FriendCalendarPage;

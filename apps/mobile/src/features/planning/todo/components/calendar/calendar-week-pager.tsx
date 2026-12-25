@@ -6,7 +6,7 @@ import {
 } from '@src/shared/date/date-key';
 import { getDaysSinceCalendarWeekStart } from '@src/shared/date/week-start';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
-import { type ComponentType, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { useFeedDateKey } from '../../hooks/use-feed-params';
 import { getCalendarPageKey } from '../../utils/calendar-grid.view-model';
@@ -15,11 +15,11 @@ import type { CalendarPageProps } from './calendar-grid';
 import { CALENDAR_CENTER_PAGE, CALENDAR_TOTAL_PAGES, CalendarPager } from './calendar-pager';
 
 interface CalendarWeekPagerProps {
-  page: ComponentType<CalendarPageProps>;
   pageWidth: number;
+  children: (page: CalendarPageProps) => ReactNode;
 }
 
-export function CalendarWeekPager({ page: Page, pageWidth }: CalendarWeekPagerProps) {
+export function CalendarWeekPager({ pageWidth, children }: CalendarWeekPagerProps) {
   const [selectedDateKey, setSelectedDateKey] = useFeedDateKey();
   const todayKey = useTodayKey();
   // 처음 연 날의 주를 가운데 쪽으로 고정한다. 이후 날짜를 골라도 바뀌지 않는다
@@ -46,17 +46,17 @@ export function CalendarWeekPager({ page: Page, pageWidth }: CalendarWeekPagerPr
       pageWidth={pageWidth}
       onChange={handleChange}
     >
-      {(page, isShown) => (
-        <Page
-          viewMode="week"
-          pageKey={getWeekKeyAtPage(page)}
-          pageWidth={pageWidth}
-          selectedDateKey={selectedDateKey}
-          todayKey={todayKey}
-          isShown={isShown}
-          onSelect={setSelectedDateKey}
-        />
-      )}
+      {(page, isShown) =>
+        children({
+          viewMode: 'week',
+          pageKey: getWeekKeyAtPage(page),
+          pageWidth,
+          selectedDateKey,
+          todayKey,
+          isShown,
+          onSelect: setSelectedDateKey,
+        })
+      }
     </CalendarPager>
   );
 }
