@@ -485,6 +485,7 @@ export default defineConfig({
         'src/features/voice/constants/voice.constants.ts',
         'src/features/planning/category/constants/todo-category.constants.ts',
         'src/shared/utils/ink-color.ts',
+        'src/features/identity/auth/constants/login-hero.constants.ts',
         'src/shared/infra/notification/expo-push-notification-gateway.ts',
         ...TEST_FILES,
       ],

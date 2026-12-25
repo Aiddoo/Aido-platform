@@ -67,7 +67,7 @@ export function AccountActionButtons(props: AccountActionButtonsProps) {
       <TextButton onPress={handleLogoutPress} isDisabled={isPending}>
         {t('logout.action')}
       </TextButton>
-      <Separator orientation="vertical" className="h-3 bg-outline" />
+      <Separator orientation="vertical" className="h-3 bg-muted" />
       <TextButton onPress={handleWithdrawPress} isDisabled={isPending}>
         {t('withdraw.action')}
       </TextButton>
