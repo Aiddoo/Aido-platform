@@ -214,7 +214,7 @@ export const TodoPolicy = {
   },
 
   // 옮긴 뒤 저장된 일정 그대로일 때만 되돌릴 수 있다. 그사이 다시 고쳤으면 그 값이 더 새 뜻이다
-  canRestoreSchedule(todo: Todo, moved: Todo, timezone: string): boolean {
+  canRestoreSchedule(todo: Todo, { moved, timezone }: { moved: Todo; timezone: string }): boolean {
     return isEqual(this.getScheduleValues(todo, timezone), this.getScheduleValues(moved, timezone));
   },
 

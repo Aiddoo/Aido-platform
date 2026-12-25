@@ -346,7 +346,7 @@ export function useRestoreTodoScheduleMutationOptions() {
     mutationKey: TODO_MUTATION_KEYS.listWrites(),
     mutationFn: async ({ before, moved }: RestoreTodoScheduleVariables) => {
       const { todo: current } = unwrap(await todoApi.getTodoDetails(moved.id));
-      if (!TodoPolicy.canRestoreSchedule(current, moved, timezone)) {
+      if (!TodoPolicy.canRestoreSchedule(current, { moved, timezone })) {
         return null;
       }
       return unwrap(

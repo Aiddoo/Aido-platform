@@ -463,7 +463,7 @@ describe('TodoPolicy', () => {
       const current = { ...moved, title: '새 제목', completed: true };
 
       // When
-      const canRestore = TodoPolicy.canRestoreSchedule(current, moved, timezone);
+      const canRestore = TodoPolicy.canRestoreSchedule(current, { moved, timezone });
 
       // Then
       expect(canRestore).toBe(true);
@@ -479,7 +479,7 @@ describe('TodoPolicy', () => {
       const current = createParentTodo({ ...moved, ...change });
 
       // When
-      const canRestore = TodoPolicy.canRestoreSchedule(current, moved, timezone);
+      const canRestore = TodoPolicy.canRestoreSchedule(current, { moved, timezone });
 
       // Then
       expect(canRestore).toBe(false);
