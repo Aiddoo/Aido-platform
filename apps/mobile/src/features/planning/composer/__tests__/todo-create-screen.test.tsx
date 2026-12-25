@@ -163,7 +163,7 @@ describe('TodoCreateSheetScreen', () => {
     await openPicker('오늘');
     await press('내일');
     await openMoreOption('시간 및 알림');
-    await press('시간 지정');
+    await press('오전 9:00');
     await press('확인');
     await save();
 
@@ -183,12 +183,12 @@ describe('TodoCreateSheetScreen', () => {
     const { httpClient, analytics } = await renderCreateRoute();
     await typeTitle('간식 준비');
     await openMoreOption('시간 및 알림');
-    await press('시간 지정');
+    await press('오전 9:00');
     await press('확인');
 
     // When
     await openPicker('오전 9:00, 알림 2개');
-    await press('미리 알림');
+    await press('직접 고르기');
     await userEvent.press(await screen.findByLabelText(/8:00.*알림 삭제$/));
     await press('확인');
     await press('확인');

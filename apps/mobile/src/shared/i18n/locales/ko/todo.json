@@ -89,10 +89,12 @@
   },
   "picker": {
     "dateTitle": "날짜",
+    "quickDates": "자주 쓰는 날짜",
+    "nextMonday": "다음 주 월",
+    "quickTimes": "자주 쓰는 시각",
     "timeTitle": "할 일 시간",
     "repeatTitle": "반복",
     "allDay": "종일",
-    "selectTime": "시간 지정",
     "reminderInfoAllDay": "종일 할 일에는 미리 알림이 없어요.",
     "repeatPeriod": "반복 기간",
     "selectPeriod": "기간을 선택해주세요",
@@ -402,7 +404,8 @@
     "remove": "{{time}} 알림 삭제",
     "past": "지남",
     "pastHint": "지난 시각의 알림은 건너뛰어요.",
-    "hour": "1시간 전",
+    "hours": "{{count}}시간 전",
+    "custom": "직접 고르기",
     "count": "알림 {{count}}개",
     "noTime": "시작 1분 전까지만 알림을 설정할 수 있어요."
   }

@@ -46,17 +46,20 @@ const MemoizedDateCell = memo(function DateCell({
       onPress={() => onPress(dateKey)}
       style={{ height: PICKER_DATE_CELL_HEIGHT }}
       isDisabled={isDisabled}
-      className={cn('relative flex-1 items-center justify-center', isDisabled && 'opacity-30')}
+      className={cn('relative flex-1 items-center justify-center', isDisabled && 'opacity-36')}
     >
       <Box
         className={cn(
-          'z-10 size-8 items-center justify-center rounded-[16px]',
-          isSelected && 'bg-main',
-          isTodayHighlighted && !isDisabled && 'bg-main/10 dark:bg-main/20',
+          'z-10 size-8 items-center justify-center rounded-full',
+          isSelected && 'bg-accent',
+          isTodayHighlighted && !isDisabled && 'border-2 border-accent',
         )}
       >
+        {/* 주황 면 위의 흰 글자는 크고 굵어야 읽힌다(design-tokens의 대비) */}
         <Text
-          size="b3"
+          size="b1"
+          weight={isSelected || isTodayHighlighted ? 'bold' : 'medium'}
+          className="tabular-nums"
           color={!isSelected && (isDisabled || isDimmed) ? 'muted' : DAY_TYPE_COLOR[dayType]}
         >
           {dayNumber}

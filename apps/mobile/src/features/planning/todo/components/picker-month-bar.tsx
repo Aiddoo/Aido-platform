@@ -22,34 +22,30 @@ export function PickerMonthBar({
   const dateFormatContext = useDateFormatContext();
 
   return (
-    <HStack className="items-center justify-between px-4">
+    <HStack align="center">
+      <Text size="b2" weight="bold" className="flex-1 px-2">
+        {formatDateKeyLabel(displayMonthKey, 'yearMonth', dateFormatContext)}
+      </Text>
       <IconButton
         accessibilityLabel={t('calendar.previousMonth')}
         icon={
           <ArrowLeftIcon
             width={fontScaledSize(20)}
             height={fontScaledSize(20)}
-            colorClassName="text-gray-6"
+            colorClassName="text-muted"
           />
         }
-        className="size-5 min-h-0 min-w-0"
-        hitSlop={12}
         onPress={onPreviousMonth}
       />
-      <Text size="b2" weight="semibold">
-        {formatDateKeyLabel(displayMonthKey, 'yearMonth', dateFormatContext)}
-      </Text>
       <IconButton
         accessibilityLabel={t('calendar.nextMonth')}
         icon={
           <ArrowRightIcon
             width={fontScaledSize(20)}
             height={fontScaledSize(20)}
-            colorClassName="text-gray-6"
+            colorClassName="text-muted"
           />
         }
-        className="size-5 min-h-0 min-w-0"
-        hitSlop={12}
         onPress={onNextMonth}
       />
     </HStack>
