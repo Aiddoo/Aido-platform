@@ -54,7 +54,6 @@ export function TermsAgreementBottomSheet({
   isOpen,
   value,
   onChange,
-  onOpenChange,
   isSubmitDisabled,
   isSubmitting,
   onSubmit,
@@ -70,12 +69,7 @@ export function TermsAgreementBottomSheet({
   };
 
   return (
-    <BottomSheet
-      {...sheetProps}
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      isDismissible={!isSubmitting}
-    >
+    <BottomSheet {...sheetProps} isOpen={isOpen} isDismissible={!isSubmitting}>
       <VStack gap={24}>
         <H4>{t('terms.title')}</H4>
 

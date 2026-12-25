@@ -33,7 +33,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { useNavigation, useRouter } from 'expo-router';
-import { Controller, useForm, type UseFormReturn, useFormState } from 'react-hook-form';
+import { Controller, FormState, useForm, type UseFormReturn, useFormState } from 'react-hook-form';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
@@ -126,12 +126,22 @@ export default function ForgotPasswordScreen() {
             />
           )}
           verificationCode={({ context: { email }, history }) => (
-            <VerificationCodeStep
-              form={form}
-              email={email}
-              isResending={forgotPassword.isPending}
-              onResend={() => requestCode(email)}
-              onNext={() => history.push('newPassword')}
+            <FormState
+              control={form.control}
+              name="code"
+              render={({ errors }) => (
+                <EmailVerificationCodeStep
+                  email={email}
+                  isRejected={errors.code != null}
+                  isResending={forgotPassword.isPending}
+                  // 코드는 마지막에 서버가 확인한다. 여기서는 받아 두고 새 비밀번호 단계로 간다
+                  onComplete={async (code) => {
+                    form.setValue('code', code, { shouldValidate: true });
+                    history.push('newPassword');
+                  }}
+                  onResend={() => requestCode(email)}
+                />
+              )}
             />
           )}
           newPassword={renderNewPassword}
@@ -219,38 +229,6 @@ function EmailStep({ form, isRequesting, onRequestCode, onNext }: EmailStepProps
         </Animated.View>
       </FormStepLayout>
     </Box>
-  );
-}
-
-interface VerificationCodeStepProps {
-  form: ForgotPasswordForm;
-  email: string;
-  isResending: boolean;
-  onResend: () => Promise<unknown>;
-  onNext: () => void;
-}
-
-// 코드는 마지막에 서버가 확인한다. 여기서는 받아 두고 새 비밀번호 단계로 간다
-function VerificationCodeStep({
-  form,
-  email,
-  isResending,
-  onResend,
-  onNext,
-}: VerificationCodeStepProps) {
-  const { errors } = useFormState({ control: form.control, name: 'code' });
-
-  return (
-    <EmailVerificationCodeStep
-      email={email}
-      isRejected={errors.code != null}
-      isResending={isResending}
-      onComplete={async (code) => {
-        form.setValue('code', code, { shouldValidate: true });
-        onNext();
-      }}
-      onResend={onResend}
-    />
   );
 }
 

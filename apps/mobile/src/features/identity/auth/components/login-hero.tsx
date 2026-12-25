@@ -158,10 +158,10 @@ export function LoginHero({ onReady, children }: PropsWithChildren<LoginHeroProp
           </ReadableContent>
         </Animated.View>
 
+        <LoginHeroStrand strand={geometry.strand} unwound={unwound} />
         <LoginHeroCat
           geometry={geometry}
           entrance={entrance}
-          unwound={unwound}
           onLayerLoad={() => setLoadedLayerCount((count) => count + 1)}
         />
       </ScrollView>
@@ -191,13 +191,11 @@ interface LoginHeroCatProps {
   geometry: LoginHeroGeometry;
   /** 0이면 실타래가 스플래시의 자리에 있고 1이면 제자리다 */
   entrance: SharedValue<number>;
-  /** 0이면 실이 감겨 있고 1이면 다 풀렸다 */
-  unwound: SharedValue<number>;
   onLayerLoad: () => void;
 }
 
 /** 실타래를 안고 앉은 고양이. 스플래시에 실타래만 있어 공과 나머지를 따로 그린다 */
-function LoginHeroCat({ geometry, entrance, unwound, onLayerLoad }: LoginHeroCatProps) {
+function LoginHeroCat({ geometry, entrance, onLayerLoad }: LoginHeroCatProps) {
   const { splashYarn, yarn, cat } = geometry;
   const splashOffsetY = splashYarn.y - yarn.y;
   const splashScale = splashYarn.diameter / yarn.diameter;
@@ -220,7 +218,6 @@ function LoginHeroCat({ geometry, entrance, unwound, onLayerLoad }: LoginHeroCat
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <LoginHeroStrand strand={geometry.strand} unwound={unwound} />
       <Animated.View
         style={[StyleSheet.absoluteFill, { transformOrigin: [yarn.x, yarn.y, 0] }, artStyle]}
       >
@@ -268,6 +265,7 @@ function LoginHeroCat({ geometry, entrance, unwound, onLayerLoad }: LoginHeroCat
 
 interface LoginHeroStrandProps {
   strand: LoginHeroGeometry['strand'];
+  /** 0이면 실이 감겨 있고 1이면 다 풀렸다 */
   unwound: SharedValue<number>;
 }
 
@@ -278,7 +276,12 @@ function LoginHeroStrand({ strand, unwound }: LoginHeroStrandProps) {
   const line = { path, start, style: 'stroke', strokeCap: 'round', strokeJoin: 'round' } as const;
 
   return (
-    <Canvas style={[styles.layer, box]}>
+    <Canvas
+      style={[styles.layer, box]}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
       <SkiaPath {...line} strokeWidth={strokeWidth} color={LOGIN_STRAND_COLORS.thread} />
       <SkiaPath {...line} strokeWidth={strokeWidth / 2} color={LOGIN_STRAND_COLORS.twist}>
         <DashPathEffect intervals={[strokeWidth * 0.34, strokeWidth * 0.5]} />
