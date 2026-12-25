@@ -277,6 +277,76 @@ const noForeignContextTable = {
   },
 };
 
+const VOCABULARY_DIRECTORY = join(import.meta.dirname, '../../../packages/api/src/vocabulary');
+const VOCABULARY_LIST = /export const (\w+) = (\[[^\]]*\]|\{[^{}]*\}) as const/gu;
+const STRING_ENTRY = /^(?:\w+: )?(["'])([^"']*)\1$/u;
+
+/** `["A", "B"]`·`{ A: "A" }`의 문자열 값. 문자열이 아닌 값이 섞이면 null */
+function readStringEntries(source) {
+  const entries = source
+    .slice(1, -1)
+    .replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gmu, '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
+  const values = entries.map((entry) => STRING_ENTRY.exec(entry)?.[2]);
+  return values.includes(undefined) ? null : values;
+}
+
+/** 순서와 상관없이 값이 같은 목록을 찾는 key */
+function toMemberKey(values) {
+  return [...new Set(values)].toSorted().join('|');
+}
+
+function loadVocabularyLists() {
+  const lists = new Map();
+  for (const file of readdirSync(VOCABULARY_DIRECTORY)) {
+    const source = readFileSync(join(VOCABULARY_DIRECTORY, file), 'utf8');
+    for (const [, name, literal] of source.matchAll(VOCABULARY_LIST)) {
+      const values = readStringEntries(literal);
+      if (values != null && values.length > 1) {
+        lists.set(toMemberKey(values), name);
+      }
+    }
+  }
+  return lists;
+}
+
+let vocabularyLists;
+
+function getStringMembers(nodes) {
+  const values = nodes.map((node) => (node?.type === 'TSLiteralType' ? node.literal : node)?.value);
+  return values.length > 1 && values.every((value) => typeof value === 'string') ? values : null;
+}
+
+// 상태·종류·언어 목록은 @aido/api/vocabulary 한 곳에서 선언한다. 다시 적으면 값이 늘 때 한쪽만 바뀐다.
+// 일부만 고른 목록은 뜻이 따로 있어 값이 모두 같은 것만 본다
+const noVocabularyCopy = {
+  meta: { type: 'suggestion' },
+  create(context) {
+    vocabularyLists ??= loadVocabularyLists();
+
+    function check(node, members) {
+      const name = members == null ? null : vocabularyLists.get(toMemberKey(members));
+      if (name != null) {
+        context.report({
+          node,
+          message: `@aido/api/vocabulary의 ${name}를 글자로 다시 적었습니다. ${name}에서 유도합니다.`,
+        });
+      }
+    }
+
+    return {
+      ArrayExpression(node) {
+        check(node, getStringMembers(node.elements));
+      },
+      TSUnionType(node) {
+        check(node, getStringMembers(node.types));
+      },
+    };
+  },
+};
+
 export default {
   'no-re-export': noReExport,
   'no-barrel-file': noBarrelFile,
@@ -284,4 +354,5 @@ export default {
   'no-pg-enum-literal': noPgEnumLiteral,
   'no-inline-coded-exception': noInlineCodedException,
   'no-foreign-context-table': noForeignContextTable,
+  'no-vocabulary-copy': noVocabularyCopy,
 };

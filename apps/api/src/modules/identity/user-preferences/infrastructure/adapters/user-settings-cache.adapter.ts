@@ -1,3 +1,4 @@
+import { TIME_FORMATS } from "@aido/api/vocabulary";
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 
@@ -24,7 +25,7 @@ const PREFERENCE_SETTINGS_SCHEMA = z.looseObject({
   morningReminderMinute: z.number(),
   eveningReminderHour: z.number(),
   eveningReminderMinute: z.number(),
-  timeFormat: z.enum(["TWELVE_HOUR", "TWENTY_FOUR_HOUR"]),
+  timeFormat: z.enum(TIME_FORMATS),
   weatherMorningEnabled: z.boolean(),
   weatherMorningHour: z.number(),
   weatherMorningMinute: z.number(),

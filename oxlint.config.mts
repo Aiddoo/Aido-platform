@@ -180,6 +180,13 @@ export default defineConfig({
       },
     },
     {
+      files: ['apps/api/src/**/*.{ts,tsx}', 'packages/api/src/contracts/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/no-vocabulary-copy': 'error',
+      },
+    },
+    {
       files: ['apps/api/src/modules/**/*.controller.ts'],
       rules: {
         'aido/controller-contract': 'error',
