@@ -172,6 +172,11 @@ const PROPERTY_BANS = {
     property: 'nativeEnum',
     message: 'Zod 4에서 z.nativeEnum은 옛 문법입니다. z.enum을 씁니다.',
   },
+  zodCuid: {
+    object: 'z',
+    property: 'cuid',
+    message: 'z.cuid()는 서버가 발급하는 ID 모양과 다릅니다. @aido/api의 entityIdSchema를 씁니다.',
+  },
   zodPassthrough: {
     property: 'passthrough',
     message: 'Zod 4에서 .passthrough()는 옛 문법입니다. z.looseObject를 씁니다.',
