@@ -15,7 +15,6 @@ import { match, P } from 'ts-pattern';
 import {
   isTodoCommentRateLimitedError,
   isTodoCommentUnavailableError,
-  isWarnedTodoCommentError,
 } from '../domains/todo-comment.error';
 import { type TodoComment, TodoCommentPolicy } from '../domains/todo-comment.model';
 import type {
@@ -65,6 +64,11 @@ type TodoCommentLikeVia = 'button' | 'double_tap';
 interface SetTodoCommentLikeVariables {
   isLiked: boolean;
   via: TodoCommentLikeVia;
+}
+
+/** 지워진 댓글과 연타 제한은 onError가 경고 토스트로 알려 전역 피드백에서 뺀다 */
+function isWarnedTodoCommentError(error: unknown): boolean {
+  return isTodoCommentUnavailableError(error) || isTodoCommentRateLimitedError(error);
 }
 
 /** 서버가 id와 순서를 정하므로 낙관적 행은 넣지 않고, 새 댓글은 정렬 자리를 몰라 묶음 목록만 다시 받는다 */

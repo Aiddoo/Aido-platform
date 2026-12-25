@@ -99,7 +99,7 @@ describe('답글 아래 줄', () => {
 });
 
 describe('getCollapsedHiddenReplyCount', () => {
-  it('대표 답글이 있으면 서버가 센 숨은 답글 수를 반환한다', () => {
+  it('대표 답글이 있으면 그 답글을 뺀 수가 숨는다', () => {
     // Given
     // 답글 4개 중 대표 1개를 보여 3개가 숨는다
     const thread = createTodoCommentThread({ comment: createTodoComment({ replyCount: 4 }) });

@@ -476,6 +476,13 @@ function CommentText({ comment, actions, likeButtonScale, onLike, onLongPress }:
   const { trackEvent } = useTrack();
   const [isHintPending, completeHint] = useMyPendingCoachmark('comment-double-tap');
   const mention = comment.replyTo?.authorName;
+  const accessibilityActions = compact([
+    actions.edit != null && { name: 'edit', label: actions.edit.label },
+    actions.copy != null && { name: 'copy', label: actions.copy.label },
+    actions.remove != null && { name: 'delete', label: actions.remove.label },
+    actions.report != null && { name: 'report', label: actions.report.label },
+    actions.block != null && { name: 'block', label: actions.block.label },
+  ]);
   const gesture = useCommentBodyGesture({
     burst,
     likeButtonScale,
@@ -491,7 +498,7 @@ function CommentText({ comment, actions, likeButtonScale, onLike, onLongPress }:
       }
     },
     onLongPress: () => {
-      if (TodoCommentPolicy.hasCommentActions(comment)) {
+      if (accessibilityActions.length > 0) {
         onLongPress();
       }
     },
@@ -504,13 +511,7 @@ function CommentText({ comment, actions, likeButtonScale, onLike, onLongPress }:
         accessible
         accessibilityHint={t('actions.doubleTapToLike')}
         // 길게 누르기 메뉴의 동작을 스크린리더는 동작 메뉴에서 같은 이름으로 고른다
-        accessibilityActions={compact([
-          actions.edit != null && { name: 'edit', label: actions.edit.label },
-          actions.copy != null && { name: 'copy', label: actions.copy.label },
-          actions.remove != null && { name: 'delete', label: actions.remove.label },
-          actions.report != null && { name: 'report', label: actions.report.label },
-          actions.block != null && { name: 'block', label: actions.block.label },
-        ])}
+        accessibilityActions={accessibilityActions}
         onAccessibilityAction={(event) => {
           match(event.nativeEvent.actionName)
             .with('edit', () => actions.edit?.run())

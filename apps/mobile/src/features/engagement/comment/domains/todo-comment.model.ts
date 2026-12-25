@@ -94,26 +94,12 @@ export const TodoCommentPolicy = {
     return this.isActive(comment) ? comment.content : null;
   },
 
-  canCopyComment(comment: TodoComment): boolean {
-    return this.findCopyableContent(comment) != null;
-  },
-
   canReportComment(comment: TodoComment): boolean {
     return this.isActive(comment) && comment.viewer.canReport;
   },
 
   canBlockCommentAuthor(comment: TodoComment): boolean {
     return this.isActive(comment) && comment.author != null && comment.viewer.canBlock;
-  },
-
-  hasCommentActions(comment: TodoComment): boolean {
-    return (
-      this.canEditComment(comment) ||
-      this.canCopyComment(comment) ||
-      this.canDeleteComment(comment) ||
-      this.canReportComment(comment) ||
-      this.canBlockCommentAuthor(comment)
-    );
   },
 
   // 답글이 남은 댓글은 지워도 "삭제된 댓글이에요"로 남는다

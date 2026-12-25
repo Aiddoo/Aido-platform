@@ -6,7 +6,7 @@ import {
 import { TodoCommentThreadPolicy } from './todo-comment-thread.model';
 
 describe('TodoCommentThreadPolicy', () => {
-  describe('getHiddenReplyCount', () => {
+  describe('getRemainingReplyCount', () => {
     it.each([
       [10, 2],
       [12, 0],
@@ -16,11 +16,11 @@ describe('TodoCommentThreadPolicy', () => {
       const thread = createTodoCommentThread({ comment: createTodoComment({ replyCount: 12 }) });
 
       // When
-      const hiddenCount = TodoCommentThreadPolicy.getHiddenReplyCount(thread, loadedCount);
+      const remainingCount = TodoCommentThreadPolicy.getRemainingReplyCount(thread, loadedCount);
 
       // Then
       // 전체에서 불러온 수를 뺀 값이고 음수가 되지 않는다
-      expect(hiddenCount).toBe(expected);
+      expect(remainingCount).toBe(expected);
     });
   });
 
@@ -37,7 +37,7 @@ describe('TodoCommentThreadPolicy', () => {
       // Then
       expect(next.previewReply).toBe(reply);
       expect(next.comment.replyCount).toBe(1);
-      expect(next.replySummary).toMatchObject({ totalCount: 1, hiddenCount: 0 });
+      expect(next.replySummary.totalCount).toBe(1);
     });
   });
 

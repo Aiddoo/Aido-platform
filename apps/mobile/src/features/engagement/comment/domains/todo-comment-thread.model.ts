@@ -14,7 +14,6 @@ export const todoCommentThreadSchema = z.object({
   previewReply: todoCommentSchema.nullable(),
   replySummary: z.object({
     totalCount: z.int().nonnegative(),
-    hiddenCount: z.int().nonnegative(),
     participantAuthors: z
       .array(todoCommentAuthorSchema)
       .max(TODO_COMMENT_LIMITS.OVERVIEW_PARTICIPANT_MAX_SIZE),
@@ -52,21 +51,17 @@ export type TodoCommentReplyPage = z.infer<typeof todoCommentReplyPageSchema>;
 
 function withReplyCount(thread: TodoCommentThread, totalCount: number): TodoCommentThread {
   const visibleCount = Math.max(0, totalCount);
-  const previewCount = thread.previewReply == null ? 0 : 1;
 
   return {
     ...thread,
     comment: { ...thread.comment, replyCount: visibleCount },
-    replySummary: {
-      ...thread.replySummary,
-      totalCount: visibleCount,
-      hiddenCount: Math.max(0, visibleCount - previewCount),
-    },
+    replySummary: { ...thread.replySummary, totalCount: visibleCount },
   };
 }
 
 export const TodoCommentThreadPolicy = {
-  getHiddenReplyCount(thread: TodoCommentThread, loadedCount: number) {
+  /** 아직 불러오지 않은 답글 수 */
+  getRemainingReplyCount(thread: TodoCommentThread, loadedCount: number) {
     return Math.max(0, thread.replySummary.totalCount - loadedCount);
   },
 

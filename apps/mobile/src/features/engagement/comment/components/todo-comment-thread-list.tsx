@@ -389,7 +389,7 @@ function TodoCommentThreadListReplies({ thread, anchor }: TodoCommentThreadListI
   const { hasNextPage, hasPreviousPage, isFetchingNextPage } = repliesQuery;
   const viewMoreLabel = t(
     'replies.viewMore',
-    formatCount(TodoCommentThreadPolicy.getHiddenReplyCount(thread, replies.length)),
+    formatCount(TodoCommentThreadPolicy.getRemainingReplyCount(thread, replies.length)),
   );
   const footer = getReplyFooter(thread, { loadedCount: replies.length, hasNextPage, expansion });
   const lastReplyId = footer === 'none' && !isFetchingNextPage ? replies.at(-1)?.id : null;

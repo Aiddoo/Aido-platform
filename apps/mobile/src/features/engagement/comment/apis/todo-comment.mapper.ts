@@ -82,7 +82,7 @@ function toTodoCommentThread(dto: TodoCommentThreadDto): TodoCommentThread {
   return {
     comment: toTodoComment(dto.comment),
     previewReply: dto.previewReply == null ? null : toTodoComment(dto.previewReply),
-    replySummary: dto.replySummary,
+    replySummary: pick(dto.replySummary, ['totalCount', 'participantAuthors']),
   };
 }
 

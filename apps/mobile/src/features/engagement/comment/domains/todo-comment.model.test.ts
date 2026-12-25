@@ -42,9 +42,7 @@ describe('TodoCommentPolicy', () => {
       ['canLikeComment', (comment: TodoComment) => TodoCommentPolicy.canLikeComment(comment)],
       ['canReplyToComment', (comment: TodoComment) => TodoCommentPolicy.canReplyToComment(comment)],
       ['canEditComment', (comment: TodoComment) => TodoCommentPolicy.canEditComment(comment)],
-      ['canCopyComment', (comment: TodoComment) => TodoCommentPolicy.canCopyComment(comment)],
       ['canReportComment', (comment: TodoComment) => TodoCommentPolicy.canReportComment(comment)],
-      ['hasCommentActions', (comment: TodoComment) => TodoCommentPolicy.hasCommentActions(comment)],
     ])('지운 글에는 %s가 false를 반환한다', (_name, canDo) => {
       // Given
       const deleted = createTodoComment({
