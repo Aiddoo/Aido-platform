@@ -99,8 +99,10 @@ const TODO_IMPORT_STEPS = [
   'options',
 ] as const satisfies readonly TodoImportStep[];
 
+const SELECTION_FIELDS = ['range', 'collectionKeys'] as const;
 // TodoImportPlan을 이루는 폼 칸
 const PLAN_FIELDS = ['collections', 'categoryMode', 'singleTarget', 'targets'] as const;
+const REVIEW_FIELDS = [...PLAN_FIELDS, 'range'] as const;
 
 export default function TodoImportSetupScreen() {
   const { t } = useTranslation('todoImport');
@@ -250,7 +252,7 @@ function TodoImportSetup() {
           >
             <Watch
               control={form.control}
-              name={['range', 'collectionKeys']}
+              name={SELECTION_FIELDS}
               render={([range, collectionKeys]) => (
                 <TodoImportCalendarsStep
                   range={range}
@@ -314,7 +316,7 @@ function TodoImportSetup() {
           >
             <Watch
               control={form.control}
-              name={[...PLAN_FIELDS, 'range']}
+              name={REVIEW_FIELDS}
               render={([collections, categoryMode, singleTarget, targets, range]) => (
                 <QueryErrorBoundary fallback={ImportReviewSummary.Error}>
                   <Suspense fallback={<ImportReviewSummary.Loading />}>
@@ -385,7 +387,7 @@ function CalendarsActionBar({ form, onNext }: NextActionBarProps) {
 
   const [range, collectionKeys] = useWatch({
     control: form.control,
-    name: ['range', 'collectionKeys'],
+    name: SELECTION_FIELDS,
   });
   // 기간을 바꿔 다시 읽는 동안에는 null이라 앞 기간의 수로 넘기지 않는다
   const selected = useSelectedImportCollections({ ...range, selectedKeys: collectionKeys });

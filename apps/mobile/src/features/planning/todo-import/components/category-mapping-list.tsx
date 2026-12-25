@@ -11,11 +11,10 @@ import {
   VStack,
   WordWrapText,
 } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { compact, range } from 'es-toolkit';
 import { PressableFeedback, Skeleton } from 'heroui-native';
-import { type ComponentProps, Fragment } from 'react';
+import { Fragment } from 'react';
 
 import type { TodoImportCollection } from '../domains/todo-import-collection.model';
 import { TodoImportPlacementPolicy } from '../domains/todo-import-placement.model';
@@ -31,7 +30,6 @@ import {
   getCalendarSourceLabelKey,
   groupCollectionsBySource,
   type TodoImportSourceGroup,
-  type TodoImportTargetAppearance,
 } from '../utils/todo-import.view-model';
 import { CalendarColorDot } from './calendar-color-dot';
 
@@ -47,64 +45,20 @@ interface CategoryMappingListProps {
 const GROUP_THRESHOLD_COUNT = 8;
 const ARROW_SIZE = 16;
 
-// 캘린더마다 넣을 곳. 줄마다 "캘린더 → 아이두 카테고리"로 읽히고, 누르면 그 줄의 넣을 곳을 고르게 한다.
-// 고른 카테고리의 서버 한도만 읽어, 자리가 모자라 일정을 건너뛰는 줄에 경고를 단다.
-// 캘린더가 많으면 출처 계정마다 묶어 줄마다 적던 계정을 묶음 이름으로 알린다
+// 캘린더마다 넣을 곳. 캘린더가 많으면 출처 계정마다 묶어 줄마다 적던 계정을 묶음 이름으로 알린다
 export function CategoryMappingList({
-  value: plan,
+  value,
   errorMessages,
   onItemChange,
 }: CategoryMappingListProps) {
   const { t } = useTranslation('todoImport');
-  const newCategoryDefaults = useNewCategoryDefaults();
-  const formatPlacementStatus = useFormatPlacementStatus();
-  const openTargetSheet = useOpenCategoryTargetSheet();
 
-  const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
-  const placements = useSuspenseTodoImportPlacements({ plan });
-
-  const { categories } = categoriesResult;
-  const defaultTarget = createDefaultTarget(categories, newCategoryDefaults);
-  const groups = groupCollectionsBySource(plan.collections);
+  const groups = groupCollectionsBySource(value.collections);
 
   const formatSource = ({ provider, accountLabel }: TodoImportSourceGroup) =>
     compact([t(getCalendarSourceLabelKey(provider)), accountLabel]).join(' · ');
 
-  const handleItemPress = (collection: TodoImportCollection) => {
-    const { collectionKey } = collection;
-    const value = TodoImportPlanPolicy.findTarget(plan, { defaultTarget, collectionKey });
-    if (value == null) {
-      return;
-    }
-    openTargetSheet({
-      subject: { kind: 'calendar', collection },
-      value,
-      otherTargets: TodoImportPlanPolicy.getOtherTargets(plan, { defaultTarget, collectionKey }),
-      onChange: (target) => onItemChange(collectionKey, target),
-    });
-  };
-
-  const getItemProps = (collection: TodoImportCollection) => {
-    const { collectionKey } = collection;
-    const target = TodoImportPlanPolicy.findTarget(plan, { defaultTarget, collectionKey });
-    const appearance = target == null ? null : findTargetAppearance(target, categories);
-    const placement =
-      target == null ? null : TodoImportPlacementPolicy.findByTarget(placements, target);
-    const status =
-      appearance == null || placement == null
-        ? null
-        : formatPlacementStatus(placement, appearance.name);
-
-    return {
-      collection,
-      appearance,
-      warningMessage: status?.isWarning === true ? status.message : null,
-      errorMessage: errorMessages[collectionKey] ?? null,
-      onPress: () => handleItemPress(collection),
-    };
-  };
-
-  if (plan.collections.length <= GROUP_THRESHOLD_COUNT) {
+  if (value.collections.length <= GROUP_THRESHOLD_COUNT) {
     return (
       <SettingsListGroup>
         {groups.map((group, groupIndex) =>
@@ -112,8 +66,11 @@ export function CategoryMappingList({
             <Fragment key={collection.collectionKey}>
               {(groupIndex > 0 || index > 0) && <SettingsListGroup.Separator />}
               <CategoryMappingList.Item
-                {...getItemProps(collection)}
+                plan={value}
+                collection={collection}
                 sourceLabel={formatSource(group)}
+                errorMessage={errorMessages[collection.collectionKey] ?? null}
+                onChange={(target) => onItemChange(collection.collectionKey, target)}
               />
             </Fragment>
           )),
@@ -129,7 +86,13 @@ export function CategoryMappingList({
           {group.collections.map((collection, index) => (
             <Fragment key={collection.collectionKey}>
               {index > 0 && <SettingsListGroup.Separator />}
-              <CategoryMappingList.Item {...getItemProps(collection)} sourceLabel={null} />
+              <CategoryMappingList.Item
+                plan={value}
+                collection={collection}
+                sourceLabel={null}
+                errorMessage={errorMessages[collection.collectionKey] ?? null}
+                onChange={(target) => onItemChange(collection.collectionKey, target)}
+              />
             </Fragment>
           ))}
         </SettingsListGroup>
@@ -138,35 +101,62 @@ export function CategoryMappingList({
   );
 }
 
-interface ItemProps extends Omit<
-  ComponentProps<typeof PressableFeedback>,
-  'children' | 'accessibilityLabel' | 'accessibilityRole'
-> {
+interface ItemProps {
+  // 같은 곳을 고른 다른 캘린더의 일정까지 세어야 남은 자리를 안다
+  plan: TodoImportPlan;
   collection: TodoImportCollection;
   // 이름과 색이 같은 캘린더를 가리는 서비스·계정. 묶음 이름이 이미 알리면 null이다
   sourceLabel: string | null;
-  // 넣을 아이두 카테고리. 고른 카테고리가 삭제됐으면 null이다
-  appearance: TodoImportTargetAppearance | null;
-  // 자리가 모자라 이 줄의 일정 일부를 건너뛸 때의 안내
-  warningMessage: string | null;
   errorMessage: string | null;
+  onChange: (target: TodoImportTarget) => void;
 }
 
-/** 왼쪽은 기기의 캘린더, 오른쪽은 넣을 아이두 카테고리다. 이름이 길면 두 줄까지 보이고 끝을 줄인다 */
+// "캘린더 → 아이두 카테고리"로 읽히고, 누르면 이 캘린더의 넣을 곳을 고르게 한다. 자리가 모자라 일정을 건너뛰면 경고를 단다.
+// 이름이 길면 두 줄까지 보이고 끝을 줄인다
 function CategoryMappingListItem({
+  plan,
   collection,
   sourceLabel,
-  appearance,
-  warningMessage,
   errorMessage,
-  className,
-  ...props
+  onChange,
 }: ItemProps) {
   const { t } = useTranslation('todoImport');
   const fontScaledSize = useFontScaledSize();
+  const newCategoryDefaults = useNewCategoryDefaults();
   const formatTargetName = useFormatImportTargetName();
-  const arrowSize = fontScaledSize(ARROW_SIZE);
+  const formatPlacementStatus = useFormatPlacementStatus();
+  const openTargetSheet = useOpenCategoryTargetSheet();
+
+  const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
+  const placements = useSuspenseTodoImportPlacements({ plan });
+
+  const { categories } = categoriesResult;
+  const { collectionKey } = collection;
+  const defaultTarget = createDefaultTarget(categories, newCategoryDefaults);
+  const target = TodoImportPlanPolicy.findTarget(plan, { defaultTarget, collectionKey });
+  // 고른 카테고리가 삭제됐으면 null이다
+  const appearance = target == null ? null : findTargetAppearance(target, categories);
   const targetName = formatTargetName(appearance);
+  const placement =
+    target == null ? null : TodoImportPlacementPolicy.findByTarget(placements, target);
+  const status =
+    appearance == null || placement == null
+      ? null
+      : formatPlacementStatus(placement, appearance.name);
+  const warningMessage = status?.isWarning === true ? status.message : null;
+  const arrowSize = fontScaledSize(ARROW_SIZE);
+
+  const handlePress = () => {
+    if (target == null) {
+      return;
+    }
+    openTargetSheet({
+      subject: { kind: 'calendar', collection },
+      value: target,
+      otherTargets: TodoImportPlanPolicy.getOtherTargets(plan, { defaultTarget, collectionKey }),
+      onChange,
+    });
+  };
 
   return (
     <PressableFeedback
@@ -181,8 +171,8 @@ function CategoryMappingListItem({
         errorMessage,
       ]).join(', ')}
       accessibilityHint={t('categories.rowHint')}
-      className={cn('min-h-16 justify-center gap-1 px-4 py-2', className)}
-      {...props}
+      className="min-h-16 justify-center gap-1 px-4 py-2"
+      onPress={handlePress}
     >
       <PressableFeedback.Highlight />
       <HStack align="center" gap={10}>
