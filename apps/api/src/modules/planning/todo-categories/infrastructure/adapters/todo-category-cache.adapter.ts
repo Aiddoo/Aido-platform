@@ -1,3 +1,4 @@
+import { TODO_CATEGORY_ICONS } from "@aido/api/vocabulary";
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 
@@ -21,6 +22,7 @@ const TODO_CATEGORY_LIST_SCHEMA = z.array(
     userId: z.string(),
     name: z.string(),
     color: z.string(),
+    icon: z.enum(TODO_CATEGORY_ICONS).nullable(),
     sortOrder: z.number(),
     createdAt: z.string(),
     updatedAt: z.string(),

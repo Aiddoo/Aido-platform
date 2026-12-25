@@ -119,6 +119,11 @@ export class TodoCategoryController {
 | \`name\` | string | 1-50자 | 카테고리명 (사용자별 중복 불가) |
 | \`color\` | string | HEX | 색상 코드 (#RRGGBB) |
 
+## 선택 필드
+| 필드 | 타입 | 제약 | 설명 |
+|------|------|------|------|
+| \`icon\` | string | 정해진 key | 카테고리 그림. 생략하면 \`null\`로 저장합니다 |
+
 ## 동작 방식
 - 새 카테고리는 목록 맨 끝에 추가됩니다 (sortOrder 자동 부여)
 - 같은 이름의 카테고리가 이미 존재하면 \`409 Conflict\` 에러 반환`,
@@ -135,6 +140,7 @@ export class TodoCategoryController {
       userId: user.userId,
       name: dto.name,
       color: dto.color,
+      icon: dto.icon,
     });
 
     return {
@@ -228,13 +234,14 @@ export class TodoCategoryController {
   @ApiDoc({
     summary: "카테고리 수정",
     operationId: "updateTodoCategory",
-    description: `카테고리의 이름 또는 색상을 수정합니다.
+    description: `카테고리의 이름, 색상, 그림을 수정합니다. 보내지 않은 필드는 그대로 둡니다.
 
 ## 수정 가능한 필드
 | 필드 | 타입 | 설명 |
 |------|------|------|
 | \`name\` | string | 카테고리명 (1-50자, 중복 불가) |
 | \`color\` | string | 색상 코드 (#RRGGBB) |
+| \`icon\` | string 또는 null | 그림의 key. \`null\`이면 그림을 지웁니다 |
 
 ## 주의사항
 - 이름 변경 시 동일한 이름의 카테고리가 이미 존재하면 \`409 Conflict\` 에러`,

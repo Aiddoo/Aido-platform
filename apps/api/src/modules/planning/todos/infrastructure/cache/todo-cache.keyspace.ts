@@ -17,13 +17,14 @@ interface FriendTodosFirstPageKey {
   readonly size: number;
 }
 
+// friend-view-v3: 카테고리 그림이 없는 이전 서버 페이지를 읽지 않게 버전을 올렸다. 세대 키는 이전 서버의 무효화도 받게 그대로 둔다
 export const TodoCacheKey = {
   friendTodosGeneration: (ownerUserId: string) =>
     cacheKey("todo", "friend-view-v2-generation", ownerUserId),
   friendTodosFirstPageVersioned: (page: FriendTodosFirstPageKey) =>
     cacheKey(
       "todo",
-      "friend-view-v2",
+      "friend-view-v3",
       page.ownerUserId,
       page.generation,
       page.startDate,

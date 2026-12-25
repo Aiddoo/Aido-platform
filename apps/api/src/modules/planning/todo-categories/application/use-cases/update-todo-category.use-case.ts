@@ -18,6 +18,7 @@ import { TodoCategoryLogEvent } from "../todo-categories.log-events.js";
 interface UpdateTodoCategoryData {
   name?: string;
   color?: string;
+  icon?: string | null;
 }
 
 export interface UpdateTodoCategoryInput {
@@ -32,7 +33,7 @@ interface UpdateTodoCategoryDependencies {
     "findByIdAndUserId" | "existsByUserIdAndName" | "save"
   >;
   readonly cache: TodoCategoryCachePort;
-  // 친구 화면 할 일 캐시가 카테고리 이름·색·순서를 함께 담는다
+  // 친구 화면 할 일 캐시가 카테고리 이름·색·그림·순서를 함께 담는다
   readonly todoCache: Pick<TodoCachePort, "invalidateFriendTodos">;
   readonly afterCommit: Pick<AfterCommitTaskRegistryPort, "register">;
   readonly mutationLock: MutationLockPort;

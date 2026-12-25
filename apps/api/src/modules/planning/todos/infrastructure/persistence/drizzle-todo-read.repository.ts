@@ -64,7 +64,7 @@ const todoSeriesRuleColumns = {
 } as const;
 
 const friendTodoWith = {
-  category: { columns: { id: true, name: true, color: true, sortOrder: true } },
+  category: { columns: { id: true, name: true, color: true, icon: true, sortOrder: true } },
   items: {
     columns: {
       id: true,

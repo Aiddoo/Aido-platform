@@ -156,6 +156,22 @@ describe("카테고리 수정", () => {
     expect(todoCache.generations.get(USER_ID)).toBe(1);
   });
 
+  it("그림만 바꿔도 저장하고 이벤트와 친구 화면 캐시 무효화가 나간다", async () => {
+    // Given
+    const { todoCache, afterCommit, eventPublisher, useCase } = setUp();
+
+    // When
+    const result = await useCase.execute({ id: 1, userId: USER_ID, data: { icon: "paw" } });
+    await afterCommit.runAll();
+
+    // Then
+    expect(result.toPrimitives()).toMatchObject({ name: "기존", color: "#FFB3B3", icon: "paw" });
+    expect(eventPublisher.publishedEvents.map((event) => event.eventName)).toEqual([
+      "planning.todo-category.updated",
+    ]);
+    expect(todoCache.generations.get(USER_ID)).toBe(1);
+  });
+
   it("같은 이름·색상이면 저장·이벤트 없이 그대로 돌려준다", async () => {
     // Given
     const { repository, eventPublisher, afterCommit, useCase } = setUp();

@@ -15,6 +15,7 @@ export function createTodoCategoryFixture(
     userId: TODO_FIXTURE_USER_ID,
     name: "업무",
     color: "#FFB3B3",
+    icon: null,
     sortOrder: 0,
     createdAt: TODO_FIXTURE_NOW,
     updatedAt: TODO_FIXTURE_NOW,

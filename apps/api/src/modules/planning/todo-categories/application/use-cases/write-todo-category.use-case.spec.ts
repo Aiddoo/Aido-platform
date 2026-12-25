@@ -65,6 +65,7 @@ function drafts(...names: [string, ...string[]]): NonEmptyList<TodoCategoryDraft
   const toDraft = (name: string): TodoCategoryDraft => ({
     name: CategoryName.create(name),
     color: CategoryColor.create("#FFB3B3"),
+    icon: null,
   });
   return [toDraft(first), ...rest.map(toDraft)];
 }

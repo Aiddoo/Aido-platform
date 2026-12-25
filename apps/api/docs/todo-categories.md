@@ -1,6 +1,21 @@
 # 할 일 카테고리
 
-카테고리 삭제의 규칙·부수효과·잠금·성능을 바꿀 때 읽는다. 계약은 `@aido/api/contracts/todo-category/v1`, 호환 범위는 [호환](../../../docs/conventions/compatibility.md)이다.
+카테고리 그림, 삭제의 규칙·부수효과·잠금·성능을 바꿀 때 읽는다. 계약은 `@aido/api/contracts/todo-category/v1`, 호환 범위는 [호환](../../../docs/conventions/compatibility.md)이다.
+
+## 그림
+
+카테고리마다 그림 하나를 고른다. 값은 `@aido/api/vocabulary`의 `TODO_CATEGORY_ICONS` 하나이고 DB enum(`TodoCategoryIcon`)·계약·도메인([CategoryIcon](../src/modules/planning/todo-categories/domain/category-icon.vo.ts))이 여기서 나온다. 새 그림은 목록 끝에 더하고 migration을 함께 낸다.
+
+| 요청의 `icon`  | 만들기                   | 고치기             |
+| -------------- | ------------------------ | ------------------ |
+| 생략           | 고르지 않음(`null`) 저장 | 지금 그림 유지     |
+| 목록의 값      | 그 그림                  | 그 그림으로 바꾸기 |
+| `null`         | 400 `SYS_0002`           | 그림 지우기        |
+| 목록에 없는 값 | 400 `SYS_0002`           | 400 `SYS_0002`     |
+
+- `null`은 그림을 고르지 않은 카테고리다. 그림을 모르는 1.19.x 이하 앱, 가입 때 만드는 기본 카테고리, 일정 가져오기로 만든 카테고리가 그렇다. 서버는 그림을 추천하거나 대신 채우지 않는다.
+- 1.19.x 이하 앱은 `icon`을 보내지 않으므로 그 앱에서 이름·색을 고쳐도 저장된 그림이 남는다.
+- 그림만 바꿔도 `planning.todo-category.updated`를 내고 친구 화면 캐시를 지운다.
 
 ## 삭제 흐름
 
@@ -39,8 +54,8 @@ todos slice의 [RemoveCategoryTodosUseCase](../src/modules/planning/todos/applic
 
 ## 캐시
 
-- 친구 화면 할 일 캐시(`todo:friend-view-v2:{owner}:{generation}`, 60초)는 할 일마다 카테고리 이름·색·순서를 담고 그 순서로 정렬한다. 이름·색 수정, 재정렬, 옮겨 지우기, 함께 지우기는 같은 트랜잭션에서 `AfterCommitTaskRegistryPort`에 `invalidateFriendTodos`를 등록해 커밋 뒤 지운다. 빈 카테고리 삭제는 친구 화면에 없어 건너뛴다.
-- 카테고리 목록 캐시(`todo-category:list:{userId}`)는 카테고리 쓰기와 `todoCount`를 바꾸는 할 일 쓰기(만들기·고치기·옮기기·지우기·반복 편집)가 UoW를 마친 뒤 세대(`todo-category:list-generation:{userId}`)를 바꾸고 지운다. 할 일 쓰기는 카테고리 slice의 `TodoCategoryCachePort.invalidate`를 거쳐 커밋 전에 센 목록을 다시 저장하지 않는다.
+- 친구 화면 할 일 캐시(`todo:friend-view-v3:{owner}:{generation}`, 60초)는 할 일마다 카테고리 이름·색·그림·순서를 담고 그 순서로 정렬한다. 이름·색·그림 수정, 재정렬, 옮겨 지우기, 함께 지우기는 같은 트랜잭션에서 `AfterCommitTaskRegistryPort`에 `invalidateFriendTodos`를 등록해 커밋 뒤 지운다. 빈 카테고리 삭제는 친구 화면에 없어 건너뛴다.
+- 카테고리 목록 캐시(`todo-category:list-v2:{userId}`)는 카테고리 쓰기와 `todoCount`를 바꾸는 할 일 쓰기(만들기·고치기·옮기기·지우기·반복 편집)가 UoW를 마친 뒤 세대(`todo-category:list-generation:{userId}`)를 바꾸고 지운다. 할 일 쓰기는 카테고리 slice의 `TodoCategoryCachePort.invalidate`를 거쳐 커밋 전에 센 목록을 다시 저장하지 않는다.
 
 ## 성능
 

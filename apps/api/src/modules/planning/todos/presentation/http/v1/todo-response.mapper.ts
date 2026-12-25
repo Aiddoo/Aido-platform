@@ -36,6 +36,7 @@ export function toFriendTodoResponse(todo: FriendTodoReadModel): FriendTodo {
       id: todo.category.id,
       name: todo.category.name,
       color: todo.category.color,
+      icon: todo.category.icon,
       sortOrder: todo.category.sortOrder,
     },
     items,

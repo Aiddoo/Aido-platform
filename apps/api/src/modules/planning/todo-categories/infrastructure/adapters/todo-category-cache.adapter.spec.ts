@@ -10,6 +10,7 @@ function category(todoCount: number): TodoCategoryWithCountReadModel {
     userId: "user-1",
     name: "업무",
     color: "#FF6B00",
+    icon: null,
     sortOrder: 0,
     createdAt: "2026-11-01T00:00:00.000Z",
     updatedAt: "2026-11-01T00:00:00.000Z",

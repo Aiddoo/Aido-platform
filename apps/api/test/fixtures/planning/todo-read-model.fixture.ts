@@ -23,6 +23,7 @@ export function createTodoReadModelFixture(overrides: Partial<TodoReadModel> = {
       id: TODO_FIXTURE_CATEGORY_ID,
       name: "기본 카테고리",
       color: "#FFB3B3",
+      icon: null,
       sortOrder: 0,
     },
     items: [],

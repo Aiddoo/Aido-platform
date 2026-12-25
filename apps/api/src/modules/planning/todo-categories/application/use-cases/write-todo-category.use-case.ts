@@ -2,6 +2,7 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { CategoryColor } from "../../domain/category-color.vo.js";
+import type { CategoryIcon } from "../../domain/category-icon.vo.js";
 import type { CategoryName } from "../../domain/category-name.vo.js";
 import { TodoCategory } from "../../domain/todo-category.aggregate.js";
 import type { TodoCategoryLimitReaderPort } from "../ports/todo-category-limit.reader.port.js";
@@ -11,6 +12,7 @@ import { duplicateCategoryName, todoCategoryLimitReached } from "../todo-categor
 export interface TodoCategoryDraft {
   readonly name: CategoryName;
   readonly color: CategoryColor;
+  readonly icon: CategoryIcon | null;
 }
 
 export type NonEmptyList<TItem> = readonly [TItem, ...TItem[]];
@@ -72,6 +74,7 @@ export class WriteTodoCategoryUseCase {
       userId: placement.userId,
       name: draft.name,
       color: draft.color,
+      icon: draft.icon,
       sortOrder: placement.firstSortOrder + placement.index,
       now: placement.now,
     });

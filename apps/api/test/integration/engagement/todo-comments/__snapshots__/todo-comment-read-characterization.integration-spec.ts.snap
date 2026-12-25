@@ -11059,6 +11059,7 @@ exports[`댓글 읽기 응답 특성 (실제 PostgreSQL) > 상세는 주인이 �
       "todo": {
         "category": {
           "color": "#123456",
+          "icon": null,
           "id": 9001,
           "name": "특성",
           "sortOrder": 0,
@@ -11123,6 +11124,7 @@ exports[`댓글 읽기 응답 특성 (실제 PostgreSQL) > 상세는 주인이 �
       "todo": {
         "category": {
           "color": "#123456",
+          "icon": null,
           "id": 9001,
           "name": "특성",
           "sortOrder": 0,
@@ -11187,6 +11189,7 @@ exports[`댓글 읽기 응답 특성 (실제 PostgreSQL) > 상세는 주인이 �
       "todo": {
         "category": {
           "color": "#123456",
+          "icon": null,
           "id": 9001,
           "name": "특성",
           "sortOrder": 0,
@@ -11251,6 +11254,7 @@ exports[`댓글 읽기 응답 특성 (실제 PostgreSQL) > 상세는 주인이 �
       "todo": {
         "category": {
           "color": "#123456",
+          "icon": null,
           "id": 9001,
           "name": "특성",
           "sortOrder": 0,
