@@ -30,15 +30,34 @@ export const MIXED_TODAY_EMPTY_TOMORROW = {
     isComplete: false,
     currentStreak: 3,
     topTodos: [
-      { id: 11, title: '운동하기', completed: true, categoryColor: '#B3E5C1' },
+      {
+        id: 11,
+        title: '운동하기',
+        completed: true,
+        categoryColor: '#B3E5C1',
+        scheduledLocalTime: null,
+      },
       {
         id: 12,
         title: '분기 보고서 초안을 정리하고 팀 공유 문서에 올린 뒤 피드백 받기',
         completed: false,
         categoryColor: '#ffb3b3',
+        scheduledLocalTime: '15:00',
       },
-      { id: 13, title: '장보기', completed: false, categoryColor: 'red' },
-      { id: 14, title: '물 마시기', completed: true, categoryColor: '#FF6B43' },
+      {
+        id: 13,
+        title: '장보기',
+        completed: false,
+        categoryColor: 'red',
+        scheduledLocalTime: null,
+      },
+      {
+        id: 14,
+        title: '물 마시기',
+        completed: true,
+        categoryColor: '#FF6B43',
+        scheduledLocalTime: null,
+      },
     ],
   },
   '2026-07-13': {
@@ -62,8 +81,20 @@ export const ALL_DONE_TODAY_WITHOUT_TOMORROW = {
     isComplete: true,
     currentStreak: 1,
     topTodos: [
-      { id: 21, title: 'Morning run', completed: true, categoryColor: '#B3E5C1' },
-      { id: 22, title: 'Read', completed: true, categoryColor: '#FFB3B3' },
+      {
+        id: 21,
+        title: 'Morning run',
+        completed: true,
+        categoryColor: '#B3E5C1',
+        scheduledLocalTime: null,
+      },
+      {
+        id: 22,
+        title: 'Read',
+        completed: true,
+        categoryColor: '#FFB3B3',
+        scheduledLocalTime: null,
+      },
     ],
   },
   '2026-07-13': {

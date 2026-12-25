@@ -187,7 +187,15 @@ describe('todo.mapper', () => {
         completionRate: 50,
         isComplete: false,
         currentStreak: 3,
-        topTodos: [{ id: 1, title: '운동하기', completed: true, categoryColor: '#B3E5C1' }],
+        topTodos: [
+          {
+            id: 1,
+            title: '운동하기',
+            completed: true,
+            categoryColor: '#B3E5C1',
+            scheduledLocalTime: '09:30',
+          },
+        ],
       });
 
       // When

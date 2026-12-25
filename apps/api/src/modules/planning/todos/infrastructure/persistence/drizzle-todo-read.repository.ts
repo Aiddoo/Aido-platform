@@ -26,9 +26,11 @@ import type { TodoSeriesId } from "../../../todo-series/domain/todo-series-id.vo
 import type { TodoPlanReaderPort } from "../../application/ports/todo-plan.reader.port.js";
 import type {
   ListFriendTodosParams,
+  ListTodayTopTodosParams,
   ListTodosParams,
   TodoReadRepositoryPort,
 } from "../../application/ports/todo-read.repository.port.js";
+import type { TodaySummaryTodoReadModel } from "../../application/read-models/today-summary-todo.read-model.js";
 import type {
   FriendTodoReadModel,
   TodoReadModel,
@@ -186,18 +188,31 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
     };
   }
 
-  listTodayTopTodos(userId: UserId, today: Temporal.PlainDate, limit: number) {
+  listTodayTopTodos({
+    userId,
+    today,
+    sort,
+    limit,
+  }: ListTodayTopTodosParams): Promise<TodaySummaryTodoReadModel[]> {
     return this.#db
       .select({
         id: todo.id,
         title: todo.title,
         completed: todo.completed,
         categoryColor: todoCategory.color,
+        scheduledLocalTime: todo.scheduledLocalTime,
       })
       .from(todo)
       .innerJoin(todoCategory, eq(todo.categoryId, todoCategory.id))
       .where(and(eq(todo.userId, userId.value), todoDateCondition(today, today)))
-      .orderBy(asc(todo.completed), asc(todoCategory.sortOrder), asc(todo.sortOrder), asc(todo.id))
+      .orderBy(
+        asc(todo.completed),
+        // PostgreSQL 오름차순은 null을 뒤에 둬 시각 없는 할 일이 마지막이다
+        ...(sort === "SCHEDULED_TIME" ? [asc(todo.scheduledLocalTime)] : []),
+        asc(todoCategory.sortOrder),
+        asc(todo.sortOrder),
+        asc(todo.id),
+      )
       .limit(limit);
   }
 

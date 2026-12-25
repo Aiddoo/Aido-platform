@@ -1,3 +1,5 @@
+import type { TodoSearchSort } from "@aido/api/vocabulary";
+
 import type { CatchUpTodoSeriesUseCase } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import {
   clampPageSize,
@@ -18,6 +20,7 @@ export interface SearchTodosInput {
   readonly userId: string;
   readonly term: string;
   readonly timezone: string | undefined;
+  readonly sort: TodoSearchSort;
   readonly cursor?: number;
   readonly size?: number;
 }
@@ -52,6 +55,7 @@ export class SearchTodosUseCase {
       userId,
       term,
       today: localDateIn(clock.now(), timezone),
+      sort: input.sort,
       cursor: input.cursor,
       limit: size + 1,
     });

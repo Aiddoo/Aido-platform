@@ -9,12 +9,12 @@ const REQUEST_ID = "0193a5f0-7c1e-7000-8000-000000000001";
 const LINE = { title: "우유 사기", categoryId: 1, startDate: "2026-12-23" };
 
 describe("searchTodosQuerySchema", () => {
-  it("검색어의 앞뒤 공백을 지우고 쪽 크기 기본값을 채운다", () => {
+  it("검색어의 앞뒤 공백을 지우고 쪽 크기와 순서의 기본값을 채운다", () => {
     // When
     const query = searchTodosQuerySchema.parse({ q: "  우유 ", cursor: "42" });
 
     // Then
-    expect(query).toEqual({ q: "우유", cursor: 42, size: 20 });
+    expect(query).toEqual({ q: "우유", cursor: 42, size: 20, sort: "LATEST" });
   });
 
   it.each([

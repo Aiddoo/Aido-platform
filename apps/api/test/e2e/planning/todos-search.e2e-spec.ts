@@ -101,6 +101,26 @@ describe("할 일 검색 E2E (GET /v1/todos/search)", () => {
     expect(secondPage.pagination.hasNext).toBe(false);
   });
 
+  it("sort를 SCHEDULED_DATE로 보내면 날짜가 늦은 할 일부터 이어 읽는다", async () => {
+    // Given
+    const today = todayIn(TIMEZONE);
+    const later = await createTodo({
+      title: "회의 1",
+      startDate: today.add({ days: 3 }).toString(),
+    });
+    const sooner = await createTodo({ title: "회의 2" });
+    const query = { q: "회의", size: 1, sort: "SCHEDULED_DATE" } as const;
+
+    // When
+    const firstPage = await search(query);
+    const secondPage = await search({ ...query, cursor: firstPage.pagination.nextCursor ?? 0 });
+
+    // Then
+    expect(firstPage.items.map((todo) => todo.id)).toEqual([later.id]);
+    expect(secondPage.items.map((todo) => todo.id)).toEqual([sooner.id]);
+    expect(secondPage.pagination.hasNext).toBe(false);
+  });
+
   it.each([
     ["검색어가 없으면", {}],
     ["공백뿐이면", { q: "   " }],

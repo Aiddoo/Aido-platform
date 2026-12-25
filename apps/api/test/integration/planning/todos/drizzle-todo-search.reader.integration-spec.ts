@@ -1,3 +1,5 @@
+import type { TodoSearchSort } from "@aido/api/vocabulary";
+import { eq } from "drizzle-orm";
 import { omit } from "es-toolkit";
 
 import { TodoSearchTerm } from "#api/modules/planning/todos/domain/todo-search-term.vo";
@@ -102,23 +104,32 @@ describe("할 일 검색 Reader (실제 PostgreSQL)", () => {
 
   async function search(
     term: string,
-    page: { readonly cursor?: number; readonly limit?: number } = {},
+    page: {
+      readonly cursor?: number;
+      readonly limit?: number;
+      readonly sort?: TodoSearchSort;
+    } = {},
   ): Promise<number[]> {
     const found = await reader.search({
       userId: UserId.reconstitute(owner.userId),
       term: TodoSearchTerm.create(term),
       today: TODAY,
+      sort: page.sort ?? "LATEST",
       cursor: page.cursor,
       limit: page.limit ?? 50,
     });
     return found.map((todoId) => todoId.value);
   }
 
-  async function searchAllPages(term: string, limit: number): Promise<number[]> {
+  async function searchAllPages(
+    term: string,
+    limit: number,
+    sort: TodoSearchSort = "LATEST",
+  ): Promise<number[]> {
     const collected: number[] = [];
     let cursor: number | undefined;
     for (;;) {
-      const ids = await search(term, { cursor, limit });
+      const ids = await search(term, { cursor, limit, sort });
       if (ids.length === 0) {
         return collected;
       }
@@ -239,5 +250,62 @@ describe("할 일 검색 Reader (실제 PostgreSQL)", () => {
     // Then
     expect(all).toHaveLength(10);
     expect(paged).toEqual(all);
+  });
+
+  describe("SCHEDULED_DATE 순서", () => {
+    const sort = "SCHEDULED_DATE";
+
+    it("시작일이 늦은 것부터 주고 같은 날은 최근 id부터 준다", async () => {
+      // Given
+      const early = await seedTodo("회의", { startDate: Temporal.PlainDate.from("2026-11-02") });
+      const late = await seedTodo("회의", { startDate: Temporal.PlainDate.from("2026-12-01") });
+      const sameDayFirst = await seedTodo("회의");
+      const sameDaySecond = await seedTodo("회의");
+
+      // When
+      const found = await search("회의", { sort });
+
+      // Then
+      expect(found).toEqual([late, sameDaySecond, sameDayFirst, early]);
+    });
+
+    it.each([1, 2, 3])(
+      "같은 날이 여럿이고 반복이 섞여도 %i개씩 넘기면 겹치거나 빠지는 줄이 없다",
+      async (limit) => {
+        // Given
+        await seedSeries("daily");
+        for (const date of ["2026-11-09", "2026-11-10", "2026-11-11"]) {
+          await seedOccurrence("daily", date);
+          await seedTodo("물 주기");
+          await seedTodo("물병 씻기", { startDate: Temporal.PlainDate.from("2026-11-12") });
+        }
+
+        // When
+        const all = await search("물", { sort });
+        const paged = await searchAllPages("물", limit, sort);
+
+        // Then
+        expect(all).toHaveLength(7);
+        expect(paged).toEqual(all);
+      },
+    );
+
+    it("커서가 남의 할 일이거나 지운 할 일이면 빈 목록이다", async () => {
+      // Given
+      await seedTodo("회의");
+      const other = await seedOwner("SEARCH02");
+      const othersTodo = await seedTodo("회의", other);
+      const deleted = await seedTodo("회의");
+      await client.delete(todo).where(eq(todo.id, deleted));
+
+      // When
+      const pages = [
+        await search("회의", { sort, cursor: othersTodo }),
+        await search("회의", { sort, cursor: deleted }),
+      ];
+
+      // Then
+      expect(pages).toEqual([[], []]);
+    });
   });
 });

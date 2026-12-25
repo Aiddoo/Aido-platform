@@ -118,21 +118,31 @@ describe("할 일 검색 실행 계획 (실제 PostgreSQL)", () => {
     }
   }
 
-  it("다른 사용자의 행을 읽지 않고 사용자 색인으로 좁혀 첫 쪽을 만든다", async () => {
+  it.each([
+    { name: "최근 순서의 첫 쪽", sort: "LATEST" },
+    { name: "날짜 순서의 첫 쪽", sort: "SCHEDULED_DATE" },
+    { name: "날짜 순서의 다음 쪽", sort: "SCHEDULED_DATE", isNextPage: true },
+  ] as const)("$name 검색은 다른 사용자의 행을 읽지 않고 사용자 색인으로 좁힌다", async (page) => {
     // Given
     const reader = new DrizzleTodoSearchReader(
       createDatabaseTransactionFixture(client).transactionHost,
     );
-    captured.length = 0;
-
-    // When
-    const found = await reader.search({
+    const query = {
+      sort: page.sort,
       userId: UserId.reconstitute(targetUserId),
       term: TodoSearchTerm.create("회의"),
       today: TODAY,
       limit: 21,
+    };
+    const firstPage = await reader.search(query);
+    captured.length = 0;
+
+    // When
+    const found = await reader.search({
+      ...query,
+      ...("isNextPage" in page && { cursor: firstPage.at(-1)?.value }),
     });
-    const [statement] = captured;
+    const statement = captured.at(-1);
     if (statement == null) {
       throw new Error("검색 SQL을 잡지 못했다");
     }

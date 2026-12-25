@@ -9,6 +9,8 @@ import {
   TODO_PAGE_SIZE,
   TODO_SCHEDULES_LIMITS,
   TODO_SEARCH_LIMITS,
+  TODO_SEARCH_SORTS,
+  TODO_SUMMARY_SORTS,
 } from "../../../vocabulary/todo.constants.js";
 import { reorderPositionSchema } from "../../todo-category/v1/todo-category.common.js";
 import {
@@ -223,6 +225,10 @@ export const searchTodosQuerySchema = getTodosQuerySchema
       .meta({
         description: `제목에서 찾을 글 (앞뒤 공백을 지운 1-${TODO_SEARCH_LIMITS.TERM_MAX_LENGTH}자, 대소문자를 가리지 않고 %와 _도 글자 그대로 찾는다)`,
       }),
+    sort: z.enum(TODO_SEARCH_SORTS).default("LATEST").meta({
+      description:
+        "순서 (LATEST: 최근에 만든 것부터, SCHEDULED_DATE: 시작 날짜가 늦은 것부터, 기본값: LATEST). 다음 쪽도 같은 값으로 읽는다",
+    }),
   });
 
 export type SearchTodosQuery = z.infer<typeof searchTodosQuerySchema>;
@@ -407,6 +413,10 @@ export const getTodoSummaryQuerySchema = z.object({
   date: dateSchema.optional().meta({
     description:
       "조회할 날짜 (선택, YYYY-MM-DD, 생략하면 X-Timezone 기준 오늘, 위젯의 내일 미리 받기용)",
+  }),
+  sort: z.enum(TODO_SUMMARY_SORTS).default("CATEGORY").meta({
+    description:
+      "topTodos 순서 (CATEGORY: 카테고리 순서, SCHEDULED_TIME: 시각이 이른 것부터, 기본값: CATEGORY). 두 순서 모두 끝내지 않은 것이 먼저다",
   }),
 });
 

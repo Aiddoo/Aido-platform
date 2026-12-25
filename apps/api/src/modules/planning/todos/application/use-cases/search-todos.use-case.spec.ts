@@ -50,6 +50,7 @@ describe("할 일 검색", () => {
       userId: fixture.userId,
       term: "  회의 ",
       timezone: "Asia/Seoul",
+      sort: "SCHEDULED_DATE",
       cursor: 40,
       size: 10,
     });
@@ -61,6 +62,7 @@ describe("할 일 검색", () => {
         userId: UserId.reconstitute(fixture.userId),
         term: expect.objectContaining({ value: "회의" }),
         today: Temporal.PlainDate.from("2026-05-16"),
+        sort: "SCHEDULED_DATE",
         cursor: 40,
         limit: 11,
       },
@@ -72,7 +74,12 @@ describe("할 일 검색", () => {
     const { fixture, queries, useCase } = setUp({ foundIds: [], now: "2026-05-15T15:30:00Z" });
 
     // When
-    await useCase.execute({ userId: fixture.userId, term: "회의", timezone: undefined });
+    await useCase.execute({
+      userId: fixture.userId,
+      term: "회의",
+      timezone: undefined,
+      sort: "LATEST",
+    });
 
     // Then
     expect(queries[0]?.today.toString()).toBe("2026-05-16");
@@ -87,6 +94,7 @@ describe("할 일 검색", () => {
       userId: fixture.userId,
       term: "회의",
       timezone: "Asia/Seoul",
+      sort: "LATEST",
       size: 2,
     });
 
@@ -100,7 +108,12 @@ describe("할 일 검색", () => {
     const { fixture, steps, useCase } = setUp({ foundIds: [1] });
 
     // When
-    const searching = useCase.execute({ userId: fixture.userId, term: "  ", timezone: undefined });
+    const searching = useCase.execute({
+      userId: fixture.userId,
+      term: "  ",
+      timezone: undefined,
+      sort: "LATEST",
+    });
 
     // Then
     await expect(searching).rejects.toMatchObject({ errorCode: ErrorCode.SYS_0002 });

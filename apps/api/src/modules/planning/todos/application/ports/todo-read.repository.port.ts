@@ -1,3 +1,5 @@
+import type { TodoSummarySort } from "@aido/api/vocabulary";
+
 import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -22,6 +24,13 @@ export interface ListFriendTodosParams {
   readonly size: number;
   readonly startDate?: Temporal.PlainDate;
   readonly endDate?: Temporal.PlainDate;
+}
+
+export interface ListTodayTopTodosParams {
+  readonly userId: UserId;
+  readonly today: Temporal.PlainDate;
+  readonly sort: TodoSummarySort;
+  readonly limit: number;
 }
 
 /** 애그리게잇을 거치지 않고 응답 계약 read model을 바로 준다. 쓰기 뒤 응답 조회도 쓴다 */
@@ -55,11 +64,8 @@ export abstract class TodoReadRepositoryPort {
 
   /**
    * 오늘 할 일 상위 목록 (홈 위젯용) — 미완료 우선, 이후 카테고리/정렬 순.
+   * SCHEDULED_TIME이면 완료 여부 다음에 이른 시각이 먼저이고 시각 없는 것이 뒤다.
    * 단일 쿼리 + 필요한 컬럼만 조회한다 (전체 read model 대비 경량).
    */
-  abstract listTodayTopTodos(
-    userId: UserId,
-    today: Temporal.PlainDate,
-    limit: number,
-  ): Promise<TodaySummaryTodoReadModel[]>;
+  abstract listTodayTopTodos(params: ListTodayTopTodosParams): Promise<TodaySummaryTodoReadModel[]>;
 }

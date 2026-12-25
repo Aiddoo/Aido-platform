@@ -37,7 +37,15 @@ function createSummaryDto(date: unknown) {
     completionRate: 0,
     isComplete: false,
     currentStreak: 0,
-    topTodos: [{ id: 1, title: '앞 계정의 할 일', completed: false, categoryColor: '#FFB3B3' }],
+    topTodos: [
+      {
+        id: 1,
+        title: '앞 계정의 할 일',
+        completed: false,
+        categoryColor: '#FFB3B3',
+        scheduledLocalTime: null,
+      },
+    ],
   };
 }
 
@@ -150,7 +158,15 @@ describe('useWidgetSnapshotSync', () => {
         getSummary: async (date) =>
           ok({
             ...createSummaryDto(date),
-            topTodos: [{ id: 1, title: summary.title, completed: false, categoryColor: '#FFB3B3' }],
+            topTodos: [
+              {
+                id: 1,
+                title: summary.title,
+                completed: false,
+                categoryColor: '#FFB3B3',
+                scheduledLocalTime: null,
+              },
+            ],
           }),
       });
       await waitFor(() => expect(rendered.widgetBridge.writeSnapshot).toHaveBeenCalledTimes(1));
