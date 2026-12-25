@@ -105,10 +105,9 @@ export function useDeleteSubTodoMutationOptions() {
         todoId,
         isCompletionAffected: false,
       });
-      const removed = TodoPolicy.findSubTodoSnapshot(
-        findCachedTodo(queryClient, { date, todoId }),
-        subTodoId,
-      );
+      const cachedTodo = findCachedTodo(queryClient, { date, todoId });
+      const removed =
+        cachedTodo == null ? null : TodoPolicy.findSubTodoSnapshot(cachedTodo, subTodoId);
       updateCachedTodo(queryClient, { date, todoId }, (todo) =>
         TodoPolicy.withSubTodoRemoved(todo, subTodoId),
       );
@@ -241,7 +240,6 @@ export function useAddSubTodoMutationOptions() {
           id: optimisticId,
           title,
           completed: false,
-          sortOrder: todo.subTodos.length,
         }),
       );
       if (wasCompleted) {

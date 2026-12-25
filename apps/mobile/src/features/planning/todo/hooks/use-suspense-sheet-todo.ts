@@ -33,7 +33,7 @@ export function useSuspenseSheetSubTodo({
 }: SheetTargetOptions): { todo: Todo; subTodo: SubTodo } | null {
   const [subTodoId] = useSubTodoId();
   const todo = useSuspenseSheetTodo({ onMissing });
-  const subTodo = useRetainedValue(TodoPolicy.findSubTodo(todo, subTodoId));
+  const subTodo = useRetainedValue(todo == null ? null : TodoPolicy.findSubTodo(todo, subTodoId));
 
   useCloseWhenMissing(subTodo, onMissing);
 

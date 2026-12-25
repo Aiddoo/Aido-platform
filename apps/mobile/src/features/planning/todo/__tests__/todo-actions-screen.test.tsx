@@ -1,6 +1,6 @@
 import '@src/shared/i18n/init';
-import type { Todo as TodoDto } from '@aido/api/contracts/todo/v1';
 import { ok } from '@src/core/errors/result';
+import type { DateKey } from '@src/shared/date/date-key';
 import { NetworkError } from '@src/shared/errors';
 import { t } from '@src/shared/i18n';
 import { getToastDurationMs } from '@src/shared/ui/toast/get-toast-duration';
@@ -22,6 +22,7 @@ import { router } from 'expo-router';
 
 import TodoActionsSheetRoute from '../../../../../app/(app)/todo/[todoId]/actions';
 import { getCachedTodoListByDate } from '../queries/todo-cache';
+import type { TodoResponse } from '../schemas/todo-response.schema';
 import { createParentTodo } from './sub-todo.fixtures';
 import { createTodoServer, MEETING, TODAY, TODAY_NOON, WORKOUT } from './todo.test-utils';
 
@@ -35,7 +36,7 @@ const ACTION_TOAST_MS = getToastDurationMs({
   isScreenReaderEnabled: false,
 });
 
-function createDetailsDto(todo: TodoDto) {
+function createDetailsDto(todo: TodoResponse) {
   return {
     todo,
     owner: { id: 'clz7x5p8k0010qz0z8z8z8z8z', name: '나', profileImage: null },
@@ -46,11 +47,18 @@ function createDetailsDto(todo: TodoDto) {
 
 async function renderTodoActions({
   todoId = WORKOUT.id,
+  date = TODAY,
+  todos = [WORKOUT, MEETING],
   getServerTodo,
-}: { todoId?: number; getServerTodo?: () => TodoDto } = {}) {
-  createRouteParamsFake({ todoId: String(todoId), date: TODAY });
+}: {
+  todoId?: number;
+  date?: DateKey;
+  todos?: TodoResponse[];
+  getServerTodo?: () => TodoResponse;
+} = {}) {
+  createRouteParamsFake({ todoId: String(todoId), date });
   const httpClient = createTodoServer({
-    todosByDate: { [TODAY]: [WORKOUT, MEETING] },
+    todosByDate: { [date]: todos },
     // 받은 감사 요약은 이 화면의 관심이 아니라 받는 중으로 둔다
     get: {
       [`v1/todos/${todoId}/details`]: () =>
@@ -109,6 +117,26 @@ describe('TodoActionsSheetRoute', () => {
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
   });
 
+  it('다른 날 할 일에서 오늘 하기를 누르면 오늘로 옮기는 요청을 보낸다', async () => {
+    // Given
+    const tomorrowTodo = { ...WORKOUT, startDate: TOMORROW };
+    const { httpClient } = await renderTodoActions({ date: TOMORROW, todos: [tomorrowTodo] });
+    httpClient.patch.mockResolvedValue(ok({ message: '저장', todo: WORKOUT }));
+
+    // When
+    await fireEvent.press(await screen.findByText('오늘 하기'));
+
+    // Then
+    await waitFor(() =>
+      expect(httpClient.patch).toHaveBeenCalledWith('v1/todos/1/schedule', {
+        startDate: TODAY,
+        endDate: null,
+        scheduledTime: '18:00',
+        isAllDay: false,
+      }),
+    );
+  });
+
   it('저장하는 동안에는 다른 동작을 눌러도 요청을 더 보내지 않는다', async () => {
     // Given
     const { httpClient } = await renderTodoActions();
@@ -132,7 +160,7 @@ describe('TodoActionsSheetRoute', () => {
   it('내일 하기의 되돌리기를 누르면 그사이 바뀌지 않은 할 일에 옮기기 전 값을 다시 보낸다', async () => {
     // Given
     const moved = { ...WORKOUT, startDate: TOMORROW };
-    let serverTodo: TodoDto = WORKOUT;
+    let serverTodo: TodoResponse = WORKOUT;
     const { httpClient, analytics } = await renderTodoActions({ getServerTodo: () => serverTodo });
     httpClient.patch.mockImplementation(async () => {
       serverTodo = serverTodo === WORKOUT ? moved : WORKOUT;
@@ -163,7 +191,7 @@ describe('TodoActionsSheetRoute', () => {
     // Given
     const moved = { ...WORKOUT, startDate: TOMORROW };
     const movedAgain = { ...WORKOUT, startDate: '2026-11-20' };
-    let serverTodo: TodoDto = WORKOUT;
+    let serverTodo: TodoResponse = WORKOUT;
     const { httpClient, analytics } = await renderTodoActions({ getServerTodo: () => serverTodo });
     httpClient.patch.mockImplementation(async () => {
       serverTodo = movedAgain;

@@ -836,7 +836,6 @@ describe('TodoDetailRoute', () => {
               id: -1,
               title: '스트레칭',
               completed: false,
-              sortOrder: 0,
             }),
         );
       });

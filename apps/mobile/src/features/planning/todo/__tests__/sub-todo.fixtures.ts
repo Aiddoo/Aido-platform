@@ -7,7 +7,6 @@ export const createSubTodo = defineFixture(subTodoSchema, {
   id: 1,
   title: '테스트 항목',
   completed: false,
-  sortOrder: 0,
 });
 
 export const createParentTodo = defineFixture(todoSchema, {

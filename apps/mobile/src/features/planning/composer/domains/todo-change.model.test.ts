@@ -14,18 +14,6 @@ const SAVED = createTodoFormValues({
 });
 
 describe('createTodoChange', () => {
-  it('구버전 초안을 편집할 때 초기값은 생략하고 끄기와 복원은 구분한다', () => {
-    // Given
-    const disabled = { ...SAVED, reminderMinutes: [] };
-    // When
-    const initial = createTodoChange({ ...SAVED, priority: 'NONE', reminderMinutes: null }, SAVED);
-    const off = createTodoChange(disabled, SAVED);
-    const restored = createTodoChange({ ...disabled, reminderMinutes: null }, disabled);
-    // Then
-    expect(initial.fields).toEqual({});
-    expect(off.fields).toEqual({ reminderMinutes: [] });
-    expect(restored.fields).toEqual({ reminderMinutes: null });
-  });
   it.each([
     { name: '바뀐 게 없으면 보낼 것이 없다', edited: {}, expected: { fields: {} } },
     {
@@ -56,6 +44,11 @@ describe('createTodoChange', () => {
       expected: { fields: {}, repeat: null },
     },
     {
+      name: '알림을 끄면 빈 목록을 보낸다',
+      edited: { reminderMinutes: [] },
+      expected: { fields: { reminderMinutes: [] } },
+    },
+    {
       name: '날짜만 옮기면 날짜만 보낸다',
       edited: { startDate: createDateKey('2026-11-06') },
       expected: { fields: { startDate: createDateKey('2026-11-06') } },
@@ -64,12 +57,24 @@ describe('createTodoChange', () => {
     '$name',
     ({ edited, expected }) => {
       // When
-      const changes = createTodoChange({ ...SAVED, ...edited }, SAVED);
+      const changes = createTodoChange({ edited: { ...SAVED, ...edited }, saved: SAVED });
 
       // Then
       expect(changes).toEqual(expected);
     },
   );
+
+  // 저장된 값이 달라 it.each 밖에 둔다
+  it('꺼 둔 알림을 기본값으로 되돌리면 null을 보낸다', () => {
+    // Given
+    const saved = { ...SAVED, reminderMinutes: [] };
+
+    // When
+    const change = createTodoChange({ edited: { ...saved, reminderMinutes: null }, saved });
+
+    // Then
+    expect(change.fields).toEqual({ reminderMinutes: null });
+  });
 });
 
 describe('TodoChangePolicy', () => {

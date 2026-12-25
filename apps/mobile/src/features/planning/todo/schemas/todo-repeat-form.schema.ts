@@ -17,6 +17,7 @@ import { z } from 'zod';
 
 import { TODO_REPEAT_DEFAULT_COUNT } from '../constants/todo-repeat.constants';
 import {
+  getWeeklyRepeatKind,
   type TodoRepeat,
   todoRepeatCountSchema,
   type TodoRepeatEnd,
@@ -88,7 +89,7 @@ export function toTodoRepeat(values: TodoRepeatFormValues): TodoRepeat | null {
     return null;
   }
 
-  if (values.interval === 1 && values.weekdays.length === DAYS_OF_WEEK.length) {
+  if (getWeeklyRepeatKind(values) === 'DAILY') {
     return { frequency: 'DAILY', end };
   }
 
@@ -138,7 +139,10 @@ function withTodoRepeatFormStartDate(
     return next;
   }
 
-  const adjusted = TodoRepeatPolicy.withRepeatStartDate(repeat, values.startDate, nextStartDate);
+  const adjusted = TodoRepeatPolicy.withRepeatStartDate(repeat, {
+    previousStartDate: values.startDate,
+    nextStartDate,
+  });
 
   return {
     ...next,

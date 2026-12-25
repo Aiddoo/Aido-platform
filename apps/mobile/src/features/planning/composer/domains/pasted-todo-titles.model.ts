@@ -21,12 +21,14 @@ export function createTitleWithoutListMarker(line: string): string {
   return line.trim().replace(BULLET, '').replace(LIST_NUMBER, '').replace(CHECKBOX, '').trim();
 }
 
-/** 붙여넣은 글을 할 일 제목으로 나눈다. 할 일이 되는 줄이 둘보다 적으면 나눌 것이 없어 null이다 */
+const MIN_SPLITTABLE_LINE_COUNT = 2;
+
+/** 붙여넣은 글을 할 일 제목으로 나눈다. 할 일이 되는 줄이 하나뿐이면 나눌 것이 없어 null이다 */
 export function findPastedTodoTitles(text: string): PastedTodoTitles | null {
   const lines = splitTodoTitleLines(text)
     .map(createTitleWithoutListMarker)
     .filter((line) => line !== '');
-  if (lines.length < 2) {
+  if (lines.length < MIN_SPLITTABLE_LINE_COUNT) {
     return null;
   }
   const taken = lines.slice(0, TODO_BATCH_LIMITS.MAX_TODOS);

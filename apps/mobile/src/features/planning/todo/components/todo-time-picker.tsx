@@ -99,12 +99,14 @@ export function TodoTimePicker({
   const selected = reminderMinutes ?? DEFAULT_TODO_REMINDER_MINUTES;
   const summary =
     selected.length > 0 ? selected.map(formatReminder).join(' · ') : t('reminders.off');
-  const hasPastReminder = selected.some((minutes) => isPastReminder(startsAtMs, minutes, nowMs));
+  const hasPastReminder = selected.some((minutes) =>
+    isPastReminder({ startsAtMs, minutes, nowMs }),
+  );
   if (editingReminders) {
     return (
       <ReminderSettings
         value={reminderMinutes}
-        maxMinutes={getMaxReminderMinutes(startsAtMs, nowMs, isRecurring)}
+        maxMinutes={getMaxReminderMinutes({ startsAtMs, nowMs, isRecurring })}
         startsAtMs={startsAtMs}
         nowMs={nowMs}
         scheduledLabel={scheduledLabel}
@@ -388,7 +390,7 @@ function ReminderSettings({
           <VStack className="rounded-xl bg-gray-1 px-3 dark:bg-gray-2">
             {selected.map((minutes, index) => {
               const label = formatReminder(minutes);
-              const isPast = isPastReminder(startsAtMs, minutes, nowMs);
+              const isPast = isPastReminder({ startsAtMs, minutes, nowMs });
               const active = editingIndex === index;
               const editable =
                 canEdit &&

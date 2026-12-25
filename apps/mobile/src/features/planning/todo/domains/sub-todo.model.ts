@@ -8,17 +8,16 @@ export const subTodoSchema = z.object({
   id: z.int(),
   title: z.string(),
   completed: z.boolean(),
-  sortOrder: z.int(),
 });
 export type SubTodo = z.infer<typeof subTodoSchema>;
 
-/** 진행 막대·"2/4" 숫자. 서버 itemStats도 items에서 계산해 앱은 항목 목록 하나만 둔다 */
+/** 서버 itemStats도 items에서 계산해 앱은 항목 목록 하나만 둔다 */
 interface SubTodoStats {
   total: number;
   completed: number;
 }
 
-// 할 일을 만들기 전이라 항목이 아직 없는 곳(작성 창)은 개수로 묻는다
+// 할 일을 만들기 전에는 항목이 없어 개수로 묻는다
 export function hasSubTodoRoom(subTodoCount: number): boolean {
   return subTodoCount < TODO_ITEM_LIMITS.MAX_PER_TODO;
 }

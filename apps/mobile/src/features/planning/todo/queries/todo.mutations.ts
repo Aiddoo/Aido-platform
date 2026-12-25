@@ -404,11 +404,10 @@ export function useCreateTodoMutationOptions() {
         visibility: values.visibility,
         recurrenceGroupId: null,
         repeat: null,
-        subTodos: subTodoTitles.map((title, sortOrder) => ({
+        subTodos: subTodoTitles.map((title) => ({
           id: createOptimisticId(),
           title,
           completed: false,
-          sortOrder,
         })),
         commentCount: 0,
         optimistic: true,

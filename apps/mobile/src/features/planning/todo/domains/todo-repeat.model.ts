@@ -76,6 +76,29 @@ const TODO_REPEAT_KINDS = [
 ] as const;
 type TodoRepeatKind = (typeof TODO_REPEAT_KINDS)[number];
 
+/** 매주 7요일은 매일과 같은 규칙이다. 격주 7요일은 한 주를 쉬어 매일이 아니다 */
+export function getWeeklyRepeatKind({
+  interval,
+  weekdays,
+}: {
+  interval: (typeof TODO_REPEAT_INTERVALS)[number];
+  weekdays: readonly DayOfWeek[];
+}): Exclude<TodoRepeatKind, 'MONTHLY'> {
+  if (interval === 2) {
+    return 'BIWEEKLY';
+  }
+  if (weekdays.length === DAYS_OF_WEEK.length) {
+    return 'DAILY';
+  }
+  if (hasSameDaysOfWeek(weekdays, WEEKDAYS)) {
+    return 'WEEKDAYS';
+  }
+  if (hasSameDaysOfWeek(weekdays, WEEKEND_DAYS)) {
+    return 'WEEKENDS';
+  }
+  return 'WEEKLY';
+}
+
 function withRepeatEnd(repeat: TodoRepeat, end: TodoRepeatEnd): TodoRepeat {
   return { ...repeat, end };
 }
@@ -84,7 +107,7 @@ function normalizeRepeat(repeat: TodoRepeat | null): TodoRepeat | null {
   if (repeat?.frequency !== 'WEEKLY') {
     return repeat;
   }
-  return repeat.interval === 1 && repeat.weekdays.length === DAYS_OF_WEEK.length
+  return getWeeklyRepeatKind(repeat) === 'DAILY'
     ? { frequency: 'DAILY', end: repeat.end }
     : { ...repeat, weekdays: sortDaysOfWeek(repeat.weekdays) };
 }
@@ -186,30 +209,12 @@ function* walkOccurrenceDateKeys(
 }
 
 export const TodoRepeatPolicy = {
-  // 월~금 매주는 평일, 토·일 매주는 주말로 읽는다. 반복 피커의 평일·주말 칩도 같은 요일 묶음을 고른다
   getRepeatKind(repeat: TodoRepeat): TodoRepeatKind {
     return match(repeat)
       .returnType<TodoRepeatKind>()
       .with({ frequency: 'DAILY' }, () => 'DAILY')
       .with({ frequency: 'MONTHLY' }, () => 'MONTHLY')
-      .with({ frequency: 'WEEKLY', interval: 2 }, () => 'BIWEEKLY')
-      .with({ frequency: 'WEEKLY', interval: 1 }, ({ weekdays }) =>
-        match(weekdays)
-          .returnType<TodoRepeatKind>()
-          .when(
-            (days) => days.length === DAYS_OF_WEEK.length,
-            () => 'DAILY',
-          )
-          .when(
-            (days) => hasSameDaysOfWeek(days, WEEKDAYS),
-            () => 'WEEKDAYS',
-          )
-          .when(
-            (days) => hasSameDaysOfWeek(days, WEEKEND_DAYS),
-            () => 'WEEKENDS',
-          )
-          .otherwise(() => 'WEEKLY'),
-      )
+      .with({ frequency: 'WEEKLY' }, (weekly) => getWeeklyRepeatKind(weekly))
       .exhaustive();
   },
 
@@ -219,8 +224,7 @@ export const TodoRepeatPolicy = {
 
   withRepeatStartDate(
     repeat: TodoRepeat,
-    previousStartDate: DateKey,
-    nextStartDate: DateKey,
+    { previousStartDate, nextStartDate }: { previousStartDate: DateKey; nextStartDate: DateKey },
   ): TodoRepeat {
     const adjusted = match(repeat)
       .returnType<TodoRepeat>()

@@ -27,7 +27,13 @@ export type TodoChange = z.infer<typeof todoChangeSchema>;
 type TodoEditScopeRule = 'unscoped' | 'thisOnly' | 'anyScope' | 'followingOnly';
 
 // 종일로 바꾸면 남아 있던 시각은 비운다
-export function createTodoChange(edited: TodoEditValues, saved: TodoEditValues): TodoChange {
+export function createTodoChange({
+  edited,
+  saved,
+}: {
+  edited: TodoEditValues;
+  saved: TodoEditValues;
+}): TodoChange {
   return {
     fields: {
       ...(edited.title !== saved.title && { title: edited.title }),

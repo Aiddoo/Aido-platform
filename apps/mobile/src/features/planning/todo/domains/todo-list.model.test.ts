@@ -110,16 +110,6 @@ describe('TodoListPolicy', () => {
     });
   });
 
-  describe('isLastOpenTodo — 아직 불러오지 않은 날', () => {
-    it('목록을 불러오지 않았으면 다 끝낸 날이 아니다', () => {
-      // When
-      const result = TodoListPolicy.isLastOpenTodo(undefined, 1);
-
-      // Then
-      expect(result).toBe(false);
-    });
-  });
-
   describe('groupByCategory', () => {
     it('할 일이 가진 카테고리로 묶고 카테고리 id 순으로 놓는다', () => {
       // Given

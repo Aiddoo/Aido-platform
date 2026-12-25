@@ -24,7 +24,7 @@ export function useToggleTodoWithReviewMutationOptions() {
       recordActiveDay();
       // 오늘 목록의 마지막 할 일을 끝낸 순간 — 피드의 '다 끝낸 날' 배너와 같은 순간이다
       const todayTodos = getCachedTodoListByDate(queryClient, { date: todayKey });
-      if (TodoListPolicy.isLastOpenTodo(todayTodos, variables.todoId)) {
+      if (todayTodos != null && TodoListPolicy.isLastOpenTodo(todayTodos, variables.todoId)) {
         requestReviewAt('all_todos_done');
       }
     },

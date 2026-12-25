@@ -68,7 +68,7 @@ describe('SubTodoPolicy', () => {
     it.each([
       { count: 0, expected: false },
       { count: 1, expected: true },
-    ])('항목이 $count개면 진행 막대를 보일지는 $expected다', ({ count, expected }) => {
+    ])('항목이 $count개면 하위 할 일이 있는지는 $expected다', ({ count, expected }) => {
       // Given
       const parentTodo = createParentTodo({ subTodos: createSubTodos(count) });
 

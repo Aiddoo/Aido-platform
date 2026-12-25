@@ -110,22 +110,16 @@ export const DailyCompletionPolicy = {
     }
     const dayTodos = todos.filter((todo) => TodoPolicy.isTodoOnDate(todo, date));
     const others = result.completions.filter((completion) => completion.date !== date);
-    return withCompletions(
-      result,
-      dayTodos.length === 0
-        ? others
-        : [
-            ...others,
-            createDailyCompletionSummary({
-              date,
-              totalTodos: dayTodos.length,
-              completedTodos: dayTodos.filter((todo) => todo.completed).length,
-              categoryColors: getDistinctCategoryColors(
-                dayTodos.map((todo) => todo.category.color),
-              ),
-            }),
-          ],
-    );
+    if (dayTodos.length === 0) {
+      return withCompletions(result, others);
+    }
+    const dayCompletion = createDailyCompletionSummary({
+      date,
+      totalTodos: dayTodos.length,
+      completedTodos: dayTodos.filter((todo) => todo.completed).length,
+      categoryColors: getDistinctCategoryColors(dayTodos.map((todo) => todo.category.color)),
+    });
+    return withCompletions(result, [...others, dayCompletion]);
   },
 
   // 서버 완료 기록에서 지우기로 한 할 일을 뺀다. 남은 할 일의 색은 알 수 없어 그날이 비지 않으면 색은 그대로 둔다

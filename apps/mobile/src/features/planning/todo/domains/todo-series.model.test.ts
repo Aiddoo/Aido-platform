@@ -11,7 +11,10 @@ describe('isBeyondRepeatHorizon', () => {
     { title: '오늘 + 91일부터는 미리 만든 범위를 넘는다', dateKey: '2027-02-04', expected: true },
   ])('$title', ({ dateKey, expected }) => {
     // When
-    const result = isBeyondRepeatHorizon(createDateKey(dateKey), HORIZON_TODAY);
+    const result = isBeyondRepeatHorizon({
+      dateKey: createDateKey(dateKey),
+      todayKey: HORIZON_TODAY,
+    });
 
     // Then
     expect(result).toBe(expected);
@@ -29,7 +32,10 @@ describe('isMonthBeyondRepeatHorizon', () => {
     { title: '범위를 완전히 벗어난 달은 넘어간 달이다', dateKey: '2027-03-01', expected: true },
   ])('$title', ({ dateKey, expected }) => {
     // When
-    const result = isMonthBeyondRepeatHorizon(createDateKey(dateKey), HORIZON_TODAY);
+    const result = isMonthBeyondRepeatHorizon({
+      dateKey: createDateKey(dateKey),
+      todayKey: HORIZON_TODAY,
+    });
 
     // Then
     expect(result).toBe(expected);

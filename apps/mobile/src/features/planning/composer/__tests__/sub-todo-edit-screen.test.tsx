@@ -33,10 +33,7 @@ async function renderEditRoute() {
   const todo = createParentTodo({
     id: 7,
     startDate: DATE,
-    subTodos: [
-      createSubTodo({ id: 3, title: '장 보기' }),
-      createSubTodo({ id: 4, title: '요리', sortOrder: 1 }),
-    ],
+    subTodos: [createSubTodo({ id: 3, title: '장 보기' }), createSubTodo({ id: 4, title: '요리' })],
   });
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },

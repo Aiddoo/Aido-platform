@@ -54,7 +54,7 @@ describe('createTodoTitle', () => {
 
   it('한도에 걸친 이모지는 반으로 자르지 않고 뺀다', () => {
     // Given
-    // 이모지가 UTF-16 두 칸이라 한도(100)의 마지막 칸과 그다음 칸에 걸친다. `slice(0, 100)`은 앞 반쪽만 남겨 깨진 글자가 된다
+    // 이모지가 UTF-16 두 칸이라 한도의 마지막 칸과 그다음 칸에 걸친다. `slice`는 앞 반쪽만 남겨 깨진 글자가 된다
     const text = `${'가'.repeat(TODO_LIMITS.TITLE_MAX_LENGTH - 1)}😀끝`;
 
     // When
@@ -259,7 +259,7 @@ describe('TodoPolicy', () => {
 
   describe('findSubTodo', () => {
     const first = createSubTodo({ id: 11, title: '물 사기' });
-    const second = createSubTodo({ id: 12, title: '우유 사기', sortOrder: 1 });
+    const second = createSubTodo({ id: 12, title: '우유 사기' });
 
     it('할 일의 하위 할 일 중 같은 id를 찾는다', () => {
       // Given
@@ -278,14 +278,6 @@ describe('TodoPolicy', () => {
 
       // When
       const result = TodoPolicy.findSubTodo(todo, 13);
-
-      // Then
-      expect(result).toBeNull();
-    });
-
-    it('할 일을 아직 찾지 못했으면 null이다', () => {
-      // When
-      const result = TodoPolicy.findSubTodo(null, 11);
 
       // Then
       expect(result).toBeNull();
@@ -521,17 +513,15 @@ describe('TodoPolicy', () => {
       expect(snapshot).toEqual({ subTodo: target, index: 1 });
     });
 
-    it('캐시에 없는 할 일이거나 목록에 없는 항목이면 null이다', () => {
+    it('목록에 없는 항목이면 null이다', () => {
       // Given
       const todo = createParentOf([createSubTodo({ id: 5 })]);
 
       // When
-      const missingTodo = TodoPolicy.findSubTodoSnapshot(null, 5);
-      const missingSubTodo = TodoPolicy.findSubTodoSnapshot(todo, 9);
+      const snapshot = TodoPolicy.findSubTodoSnapshot(todo, 9);
 
       // Then
-      expect(missingTodo).toBeNull();
-      expect(missingSubTodo).toBeNull();
+      expect(snapshot).toBeNull();
     });
   });
 
