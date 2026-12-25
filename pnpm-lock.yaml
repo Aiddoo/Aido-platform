@@ -663,8 +663,8 @@ importers:
         specifier: 'catalog:'
         version: 2.11.17(@types/node@26.6.12)
       commitizen:
-        specifier: 6.1.0
-        version: 6.1.0(@types/node@26.6.12)
+        specifier: 6.1.1
+        version: 6.1.1(@types/node@26.6.12)
       cz-conventional-changelog:
         specifier: 6.1.3
         version: 6.1.3(@types/node@26.6.12)(typescript@6.0.3)
@@ -6810,8 +6810,8 @@ packages:
     resolution: {integrity: sha512-uiqLcOiVDJtBP8WGkZHEP+FZIhTzP1dxvn59EfoYUi9gqupjrBWVQkO2atDrbnKPwLeotFYDsuNb26uBMqB+hw==}
     engines: {node: '>= 6'}
 
-  commitizen@6.1.0:
-    resolution: {integrity: sha512-QFw5hoAemzspQ/yI5hu+oSvMaMYU/CcVN2dMMxX/RRPDNJmnSnnsvuzmtHtDP8mLHGQwNoYYrNjGd3fvWor0og==}
+  commitizen@6.1.1:
+    resolution: {integrity: sha512-IbOwsSomNjJ8eD4ZGPvcY3wiHwRCQswkd2pnYWUphDdpiMbMrnDlS8aBb4UV7KhY9+gQsD2bHBEamGTyEFuJCg==}
     engines: {node: ^22.23.5 || ^24.22.3 || >=26.13.1}
     hasBin: true
 
@@ -17140,7 +17140,7 @@ snapshots:
       array-timsort: 1.0.3
       esprima: 4.0.1
 
-  commitizen@6.1.0(@types/node@26.6.12):
+  commitizen@6.1.1(@types/node@26.6.12):
     dependencies:
       '@commitizen/config': 1.0.1
       cachedir: 2.4.0
