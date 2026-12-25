@@ -1,4 +1,5 @@
 import type { TodoPriority } from '@aido/api/vocabulary';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ChecklistDuoIcon,
@@ -6,16 +7,15 @@ import {
   FlagDuoIcon,
   QueryErrorBoundary,
   RepeatDuoIcon,
+  SettingsListGroup,
   SheetHeaderLayout,
   Text,
-  VStack,
 } from '@src/shared/ui';
 import { Suspense, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import type { TodoSchedule } from '../domains/todo-schedule.model';
 import type { TodoComposerFormValues } from '../schemas/todo-form.schema';
-import { TodoActionRow } from './todo-action-row';
 import { TodoPriorityPicker } from './todo-priority-picker';
 import { TodoRepeatPicker } from './todo-repeat-picker';
 import { TodoTimePicker, type TodoTimeValue } from './todo-time-picker';
@@ -93,33 +93,40 @@ interface TodoMoreOptionsMenuProps {
 
 function TodoMoreOptionsMenu({ options, onOptionSelect }: TodoMoreOptionsMenuProps) {
   const { t } = useTranslation('todo');
+  const fontScaledSize = useFontScaledSize();
 
   return (
     <SheetHeaderLayout
-      gap={16}
+      gap={8}
       header={
-        <Text size="b2" weight="semibold" align="center">
+        <Text size="b1" weight="bold" align="center" accessibilityRole="header">
           {t('chip.more')}
         </Text>
       }
     >
-      <VStack gap={8}>
+      <SettingsListGroup>
         {options.map((option) => {
           const { labelKey, Icon, testID } = TODO_MORE_OPTION_ROWS[option];
 
           return (
-            <TodoActionRow
+            <SettingsListGroup.Item
               key={option}
-              Icon={Icon}
+              icon={
+                <Icon
+                  width={fontScaledSize(24)}
+                  height={fontScaledSize(24)}
+                  colorClassName="text-foreground"
+                />
+              }
               label={t(labelKey)}
-              // 하위 할 일은 다음 고르기 없이 작성 창으로 돌아간다
-              hasArrow={option !== 'subTodos'}
+              // 하위 할 일은 다음 고르기 없이 작성 창으로 돌아가 화살표가 없다
+              right={option === 'subTodos' ? false : undefined}
               onPress={() => onOptionSelect(option)}
               testID={testID}
             />
           );
         })}
-      </VStack>
+      </SettingsListGroup>
     </SheetHeaderLayout>
   );
 }
