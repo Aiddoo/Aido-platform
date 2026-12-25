@@ -1,10 +1,13 @@
-import type { TextProps as RNTextProps } from 'react-native';
+import type { ComponentProps } from 'react';
+import type { Text as RNText } from 'react-native';
 import type { VariantProps } from 'tailwind-variants';
 
 import type { textVariants } from './text.variants';
 
 export interface TextProps
-  extends Omit<RNTextProps, 'allowFontScaling'>, VariantProps<typeof textVariants> {
+  extends
+    Omit<ComponentProps<typeof RNText>, 'allowFontScaling'>,
+    VariantProps<typeof textVariants> {
   className?: string;
 }
 

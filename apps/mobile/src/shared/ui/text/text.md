@@ -41,6 +41,7 @@ React Native `Text`의 속성을 그대로 받는다. `allowFontScaling`만 뺐�
 
 - 사용자가 고른 글자 크기는 `FontScaleProvider`가 `--text-*` 변수를 바꿔 우리 글자와 heroui 글자에 함께 건다. `display`와 `h1`은 바뀌지 않는다.
 - 줄 높이로 칸 높이를 재야 하면 `getTextMetrics(size, fontScale)`를 쓴다.
+- WantedSans에는 가나와 한자가 없어 일본어는 시스템 글꼴로 그려진다. 줄 높이는 같은 단계 값을 쓴다.
 - 한 화면에서만 쓰는 크기는 단계에 더하지 않고 그 기능 폴더에서 `text-[52px]`처럼 적는다.
 
 ## 색
