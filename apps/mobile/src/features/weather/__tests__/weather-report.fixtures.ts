@@ -275,6 +275,7 @@ export function createBriefingTodo(
   return {
     id: 1,
     title: '산책',
+    category: { id: 1, name: '운동', color: '#FF9500', icon: null },
     localTime: '16:30',
     scheduledAt: toInstant('2026-11-02T07:30:00.000Z'),
     completed: false,

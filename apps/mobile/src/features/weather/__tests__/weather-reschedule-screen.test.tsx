@@ -166,7 +166,6 @@ describe('WeatherRescheduleSheetRoute', () => {
       expect(screen.getByText('산책')).toBeOnTheScreen();
       expect(screen.getByText('장보기')).toBeOnTheScreen();
       expect(screen.queryByText('빨래')).not.toBeOnTheScreen();
-      expect(screen.getByLabelText('오늘 남은 시간의 시간별 강수 확률 그래프')).toBeOnTheScreen();
       expect(
         screen.getAllByRole('radio', { name: '오후 6:00, 강수 확률 10%', checked: true }),
       ).toHaveLength(2);
@@ -205,9 +204,6 @@ describe('WeatherRescheduleSheetRoute', () => {
       // Then
       expect(await screen.findByText('더 선선한 시간으로 옮기기')).toBeOnTheScreen();
       expect(screen.getAllByRole('radio', { name: '오후 7:00, 체감 7°' })).toHaveLength(2);
-      expect(
-        screen.queryByLabelText('오늘 남은 시간의 시간별 강수 확률 그래프'),
-      ).not.toBeOnTheScreen();
     });
 
     it('완료한 할 일은 옮길 목록에서 뺀다', async () => {
@@ -277,7 +273,9 @@ describe('WeatherRescheduleSheetRoute', () => {
     it('그대로 두기를 누른 할 일은 목록과 링크에서 빠지고 버튼이 남은 수를 센다', async () => {
       // Given
       const { route } = await openSheet({ link: 'todoIds=7,8&reason=rain' });
-      const [keepWalk] = await screen.findAllByText('이 할 일은 그대로 두기');
+      const [keepWalk] = await screen.findAllByRole('button', {
+        name: '이 할 일은 그대로 두기',
+      });
       if (keepWalk == null) {
         throw new Error('그대로 두기 버튼이 없습니다');
       }
@@ -297,7 +295,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       const { route, httpClient } = await openSheet({ link: 'todoIds=8&reason=rain' });
 
       // When
-      await fireEvent.press(await screen.findByText('이 할 일은 그대로 두기'));
+      await fireEvent.press(await screen.findByRole('button', { name: '이 할 일은 그대로 두기' }));
 
       // Then
       await waitFor(() => expect(route.getPathname()).toBe('/weather'));
@@ -310,7 +308,9 @@ describe('WeatherRescheduleSheetRoute', () => {
         link: 'todoIds=7,8&reason=rain',
       });
       respondScheduleUpdates(httpClient);
-      const [keepWalk] = await screen.findAllByText('이 할 일은 그대로 두기');
+      const [keepWalk] = await screen.findAllByRole('button', {
+        name: '이 할 일은 그대로 두기',
+      });
       if (keepWalk == null) {
         throw new Error('그대로 두기 버튼이 없습니다');
       }
@@ -337,7 +337,9 @@ describe('WeatherRescheduleSheetRoute', () => {
       const [walkAtSeven] = await screen.findAllByRole('radio', {
         name: '오후 7:00, 강수 확률 10%',
       });
-      const [keepWalk] = screen.getAllByText('이 할 일은 그대로 두기');
+      const [keepWalk] = screen.getAllByRole('button', {
+        name: '이 할 일은 그대로 두기',
+      });
       if (walkAtSeven == null || keepWalk == null) {
         throw new Error('산책 칸이 없습니다');
       }

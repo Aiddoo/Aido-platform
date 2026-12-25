@@ -3,6 +3,7 @@ import type {
   WeatherPrecipitationType,
   WeatherRescheduleReason,
 } from '@aido/api/vocabulary';
+import { match } from 'ts-pattern';
 
 import type { CompassDirection } from '../domains/current-weather.model';
 
@@ -29,6 +30,14 @@ const WEATHER_CONDITION_LABEL_KEYS = {
 
 export function getWeatherConditionLabelKey(condition: WeatherCondition) {
   return WEATHER_CONDITION_LABEL_KEYS[condition];
+}
+
+/** 강수 형태를 아이콘이 그릴 상태로 바꾼다. 얼어 내리면 눈, 그 밖에는 비로 그린다. */
+export function toPrecipitationCondition(type: WeatherPrecipitationType): WeatherCondition {
+  return match(type)
+    .with('SNOW', 'SLEET', 'HAIL', () => 'SNOW' as const)
+    .with('RAIN', 'MIXED', 'NONE', () => 'RAIN' as const)
+    .exhaustive();
 }
 
 /** 분 단위 예보는 강수 형태가 NONE이어도 강수 구간일 수 있어 비로 읽는다. */
@@ -65,18 +74,13 @@ export function getCompassShortLabelKey(direction: CompassDirection) {
 const RESCHEDULE_COPY_KEYS = {
   rain: {
     title: 'reschedule.title',
-    description: 'reschedule.description',
     noTime: 'reschedule.noDryTime',
   },
   heat: {
     title: 'reschedule.heat.title',
-    description: 'reschedule.heat.description',
     noTime: 'reschedule.heat.noCoolTime',
   },
-} as const satisfies Record<
-  WeatherRescheduleReason,
-  Record<'title' | 'description' | 'noTime', string>
->;
+} as const satisfies Record<WeatherRescheduleReason, Record<'title' | 'noTime', string>>;
 
 export function getRescheduleCopyKeys(reason: WeatherRescheduleReason) {
   return RESCHEDULE_COPY_KEYS[reason];

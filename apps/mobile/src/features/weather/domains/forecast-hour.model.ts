@@ -48,13 +48,6 @@ const SUMMARY_SKY_RANGE_HOURS = 12;
 /** 지금과 1°C도 차이 나지 않으면 오르내린다고 말하지 않는다. */
 const MIN_PEAK_DIFFERENCE_CELSIUS = 1;
 
-const OVERCAST_CONDITIONS: ReadonlySet<WeatherCondition> = new Set([
-  'CLOUDY',
-  'MOSTLY_CLOUDY',
-  'FOGGY',
-  'HAZY',
-]);
-
 const HOURLY_SKIES = ['clear', 'partlyCloudy', 'cloudy', 'hazy'] as const;
 export type HourlySky = (typeof HOURLY_SKIES)[number];
 
@@ -186,10 +179,6 @@ function findSkyChange(hours: readonly ForecastHour[]) {
 export const ForecastHourPolicy = {
   isWet(hour: ForecastHour) {
     return WET_HOUR_CHANCE_PERCENT <= hour.precipitationChance;
-  },
-
-  isOvercast(hour: ForecastHour) {
-    return OVERCAST_CONDITIONS.has(hour.condition);
   },
 
   getEndsAt(hour: ForecastHour) {

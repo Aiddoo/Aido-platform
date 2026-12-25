@@ -3,19 +3,6 @@
 /** 하늘 장면이 그려지기 전과 가장자리에 비치는 바탕. 하늘은 테마와 무관하게 어두워 다크에서 밝아지는 토큰을 쓰지 않는다 */
 export const SKY_BACKDROP_COLOR = '#212121';
 
-/** 좋음·잔잔함 조언 글자가 함께 쓰는 연두 */
-const MINT_ADVICE_TEXT_CLASS = 'text-[#BDF5CF]';
-
-/** 브리핑 할 일 행의 조언 글자색과 칩 바탕색 */
-export const BRIEFING_ROW_TONES = {
-  warning: { advice: 'text-[#FFD2A6]', chip: 'bg-[rgba(255,160,70,0.24)]' },
-  heat: { advice: 'text-[#FFF0BF]', chip: 'bg-[rgba(255,90,40,0.3)]' },
-  good: { advice: MINT_ADVICE_TEXT_CLASS, chip: 'bg-[rgba(74,222,128,0.24)]' },
-  calm: { advice: MINT_ADVICE_TEXT_CLASS, chip: 'bg-on-sky/14' },
-  neutral: { advice: 'text-on-sky/85', chip: 'bg-on-sky/14' },
-} as const;
-export type BriefingRowTone = keyof typeof BRIEFING_ROW_TONES;
-
 /** 특보 카드는 같은 유리 카드를 주황으로 물들인다. */
 export const ALERT_SURFACE_COLORS = {
   light: 'rgba(150,60,20,0.32)',

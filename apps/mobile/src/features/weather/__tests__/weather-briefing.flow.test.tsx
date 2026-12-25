@@ -80,7 +80,11 @@ describe('WeatherBriefing', () => {
       });
 
       // Then
-      expect(await screen.findByText('남은 할 일, 날씨 걱정 없어요')).toBeOnTheScreen();
+      expect(
+        await screen.findByRole('header', {
+          name: '아이두 브리핑, 남은 할 일, 날씨 걱정 없어요',
+        }),
+      ).toBeOnTheScreen();
       expect(screen.getByLabelText('산책, 오후 4:30, 흐림, 12°')).toBeOnTheScreen();
       expect(getTrackedEvents(analytics, 'weather_briefing_shown')).toEqual([{ kind: 'dry' }]);
     });
@@ -106,7 +110,7 @@ describe('WeatherBriefing', () => {
       await screen.findByText('해와 달');
 
       // Then
-      expect(screen.queryByText('아이두 브리핑')).not.toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: /^아이두 브리핑/ })).not.toBeOnTheScreen();
       expect(rendered.analytics.trackEvent).not.toHaveBeenCalledWith(
         'weather_briefing_shown',
         expect.anything(),
@@ -126,7 +130,7 @@ describe('WeatherBriefing', () => {
       await screen.findByText('해와 달');
 
       // Then
-      expect(screen.queryByText('아이두 브리핑')).not.toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: /^아이두 브리핑/ })).not.toBeOnTheScreen();
       expect(screen.queryByText(/비 올 확률/)).not.toBeOnTheScreen();
     });
 
@@ -139,7 +143,7 @@ describe('WeatherBriefing', () => {
       await screen.findByText('해와 달');
 
       // Then
-      expect(screen.queryByText('아이두 브리핑')).not.toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: /^아이두 브리핑/ })).not.toBeOnTheScreen();
     });
   });
 
@@ -218,7 +222,7 @@ describe('WeatherBriefing', () => {
       expect(screen.queryByText('세차')).not.toBeOnTheScreen();
 
       // When
-      await fireEvent.press(screen.getByText('외 1개 더 보기'));
+      await fireEvent.press(screen.getByText('1개 더 보기'));
 
       // Then
       await waitFor(() =>
@@ -229,7 +233,40 @@ describe('WeatherBriefing', () => {
     });
   });
 
+  it('옮길 시각이 하나도 없으면 우산을 챙기라고 하고 옮기기를 권하지 않는다', async () => {
+    // Given
+    const report = createAffectedReportDto([WALK], {
+      briefing: createAffectedBriefingDto([WALK], 'rain', []),
+    });
+
+    // When
+    await renderBriefing({ report, todos: [WALK] });
+
+    // Then
+    expect(await screen.findByText('비와 겹치는 할 일이 있어요')).toBeOnTheScreen();
+    expect(screen.getByText('우산을 챙겨주세요')).toBeOnTheScreen();
+    expect(screen.queryByText('비 피해서 시간 옮기기')).not.toBeOnTheScreen();
+  });
+
   describe('할 일 줄과 할 일 제안', () => {
+    it('옮길 것이 없는 날 할 일이 셋을 넘으면 더 보기가 그 자리에서 나머지를 편다', async () => {
+      // Given
+      const { route } = await renderBriefing({
+        report: createWeatherReportDto(),
+        todos: [WALK, GROCERY, RUNNING, CAR_WASH],
+      });
+      expect(await screen.findByText('달리기')).toBeOnTheScreen();
+      expect(screen.queryByText('세차')).not.toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByText('1개 더 보기'));
+
+      // Then
+      expect(await screen.findByText('세차')).toBeOnTheScreen();
+      expect(screen.queryByText('1개 더 보기')).not.toBeOnTheScreen();
+      expect(route.getPathname()).toBe('/weather');
+    });
+
     it('내일 비 소식이면 오늘 할 일 추가를 권하고, 누르면 제목을 채워 할 일 추가를 연다', async () => {
       // Given
       const { route, analytics } = await renderBriefing({
@@ -237,9 +274,8 @@ describe('WeatherBriefing', () => {
           headline: { kind: 'wetTomorrow', dayPart: 'morning', isSnow: false },
         }),
       });
-      expect(
-        await screen.findByText('내일 오전부터 비가 와요. 빨래나 세차는 오늘 해두는 게 좋아요'),
-      ).toBeOnTheScreen();
+      expect(await screen.findByText('내일 오전부터 비가 와요')).toBeOnTheScreen();
+      expect(screen.getByText('빨래나 세차는 오늘 해두는 게 좋아요')).toBeOnTheScreen();
 
       // When
       await fireEvent.press(screen.getByText('비 오기 전에 할 일 추가'));

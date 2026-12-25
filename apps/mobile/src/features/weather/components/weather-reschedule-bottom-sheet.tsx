@@ -1,6 +1,8 @@
 import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
+import { getCategoryIcon } from '@src/features/planning/category/utils/category-icon.view-model';
 import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { getNowInstant } from '@src/shared/date/clock';
 import {
@@ -8,26 +10,29 @@ import {
   formatHHmmTime,
   type TimeFormat,
 } from '@src/shared/date/format/date-format';
-import { type Instant, toEpochMs } from '@src/shared/date/instant';
+import type { Instant } from '@src/shared/date/instant';
+import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
+import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
 import {
-  Box,
+  BottomSheet,
   Button,
+  Grid,
+  GridItem,
   HStack,
   QueryErrorBoundary,
   QueryErrorFallback,
   Result,
   RouteBottomSheet,
-  SettingsListGroup,
   Spacing,
   Text,
-  TextButton,
   TextSkeleton,
   useAppToast,
   VStack,
@@ -35,18 +40,13 @@ import {
 import { cn } from '@src/shared/utils/cn';
 import { usePrefetchQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
-import { Chip, RadioGroup, Separator } from 'heroui-native';
-import { type ComponentProps, Fragment, type ReactNode, Suspense } from 'react';
+import { PressableFeedback, RadioGroup, Skeleton, useRadioGroup } from 'heroui-native';
+import { type ComponentProps, Suspense } from 'react';
 import { Controller, useForm, type UseFormReturn, useFormState, useWatch } from 'react-hook-form';
 import { match } from 'ts-pattern';
 
 import { toWeatherBriefingTodo } from '../apis/weather-briefing.mapper';
 import { toScheduleChanges } from '../apis/weather-reschedule.mapper';
-import {
-  filterByLocalDate,
-  type ForecastHour,
-  ForecastHourPolicy,
-} from '../domains/forecast-hour.model';
 import { ScheduleChangePolicy } from '../domains/schedule-change.model';
 import type { WeatherForecastTodo } from '../domains/weather-briefing.model';
 import {
@@ -67,15 +67,22 @@ import {
   type WeatherRescheduleFormValues,
   weatherRescheduleFormSchema,
 } from '../schemas/weather-reschedule-form.schema';
-import { toUnitPosition } from '../utils/weather-bar.geometry';
-import { getRescheduleCopyKeys } from '../utils/weather-labels.view-model';
+import {
+  getRescheduleCopyKeys,
+  toPrecipitationCondition,
+} from '../utils/weather-labels.view-model';
 import { formatTemperature } from '../utils/weather-temperature.view-model';
 import { WeatherAttribution } from './weather-attribution';
+import { WeatherIcon } from './weather-icon';
 
 const WEATHER_HREF = '/weather';
 const LOADING_TODO_COUNT = 2;
-const CHART_HEIGHT = 40;
-const MIN_BAR_HEIGHT = 2;
+const FORECAST_ICON_SIZE = 20;
+/** 이보다 좁은 창은 '오전 11:00' 세 칸이 한 줄에 들어가지 않는다 */
+const THREE_SLOT_MIN_WIDTH = 390;
+/** 고르는 시각 칸과 '그대로' 칸의 같은 모양 */
+const TIME_SLOT_CLASS =
+  'min-h-12 grow items-center justify-center rounded-field bg-default px-1 py-1.5';
 
 type RescheduleForm = UseFormReturn<WeatherRescheduleFormValues>;
 
@@ -114,12 +121,17 @@ export function WeatherRescheduleBottomSheet() {
 
 function WeatherRescheduleBottomSheetLoading() {
   return (
-    <VStack className="px-5 pb-2" gap={12}>
-      <TextSkeleton size="t3" className="w-40" />
-      <TextSkeleton size="b3" className="w-56" />
-      {range(LOADING_TODO_COUNT).map((index) => (
-        <TextSkeleton key={index} size="b2" className="w-full" />
-      ))}
+    <VStack className="px-4 pb-2">
+      <TextSkeleton size="t3" className="w-40 self-center" />
+      <Spacing size={20} />
+      <VStack gap={24}>
+        {range(LOADING_TODO_COUNT).map((index) => (
+          <VStack key={index} gap={12}>
+            <TextSkeleton size="b2" className="w-1/2" />
+            <Skeleton className="h-12 rounded-field" />
+          </VStack>
+        ))}
+      </VStack>
     </VStack>
   );
 }
@@ -147,7 +159,7 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
   const todos = todoList.todos.map((todo) =>
     toWeatherBriefingTodo(todo, { date: todayKey, timezone }),
   );
-  const { data: weather } = useSuspenseQuery({
+  const { data: reschedule } = useSuspenseQuery({
     ...reportOptions,
     select: WeatherReportSelect.reschedule({
       now,
@@ -155,12 +167,11 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
       link: { todoIds, reason: linkReason },
     }),
   });
-  const { reschedule, upcomingHours } = weather;
   // 링크의 이유가 지금 브리핑과 다르면 지금 브리핑의 이유로 문구를 고른다
   const { reason, todos: affectedTodos } = reschedule;
   const copy = getRescheduleCopyKeys(reason);
 
-  const handleExclude = (todoId: number) => {
+  const keepTodo = (todoId: number) => {
     const remaining = WeatherReschedulePolicy.getTodoIdsWithout(reschedule, todoId);
     if (remaining.length === 0) {
       onEmpty();
@@ -173,34 +184,22 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
     return <Result placement="inline" pose="disconnected" title={t('reschedule.todoNotFound')} />;
   }
   return (
-    <VStack className="px-5 pb-2">
-      <Text size="t3" weight="bold">
-        {t(copy.title)}
-      </Text>
-      <Spacing size={4} />
-      <Text size="b3" color="muted">
-        {t(copy.description)}
-      </Text>
-      <Spacing size={16} />
-      {reason === 'rain' && (
-        <>
-          <RescheduleTimeline hours={upcomingHours} />
-          <Spacing size={16} />
-        </>
-      )}
-      {affectedTodos.map((todo, index) => {
-        const options = todo.rescheduleOptions.filter((option) =>
-          filterByUpcomingOption(option, now),
-        );
-        const [recommended] = options;
-        return (
-          <Fragment key={todo.todoId}>
-            {index > 0 && <Separator className="my-3" />}
-            <RescheduleTodoList.Item
-              todo={todo}
-              timeFormat={preference.timeFormat}
-              onExclude={() => handleExclude(todo.todoId)}
-            >
+    <VStack className="px-4 pb-2">
+      <BottomSheet.Title>{t(copy.title)}</BottomSheet.Title>
+      <Spacing size={20} />
+      <VStack gap={24}>
+        {affectedTodos.map((todo) => {
+          const options = todo.rescheduleOptions.filter((option) =>
+            filterByUpcomingOption(option, now),
+          );
+          const [recommended] = options;
+          return (
+            <VStack key={todo.todoId} gap={12}>
+              <RescheduleTodoList.Item
+                todo={todo}
+                reason={reason}
+                timeFormat={preference.timeFormat}
+              />
               {recommended == null ? (
                 <Text size="b3" color="muted">
                   {t(copy.noTime)}
@@ -212,8 +211,10 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
                   defaultValue={recommended.startsAt}
                   render={({ field }) => (
                     <RescheduleTimeInput
+                      accessibilityLabel={todo.title}
                       value={field.value}
                       onValueChange={field.onChange}
+                      onKeep={() => keepTodo(todo.todoId)}
                       options={options}
                       reason={reason}
                       timeFormat={preference.timeFormat}
@@ -221,48 +222,74 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
                   )}
                 />
               )}
-            </RescheduleTodoList.Item>
-          </Fragment>
-        );
-      })}
+            </VStack>
+          );
+        })}
+      </VStack>
     </VStack>
   );
 }
 
-interface RescheduleTodoItemProps {
+interface RescheduleTodoListItemProps {
   todo: WeatherForecastTodo;
+  reason: WeatherRescheduleReason;
   timeFormat: TimeFormat;
-  onExclude: () => void;
-  /** 옮길 시각 칸. 후보가 없으면 피할 시간이 없다는 안내다 */
-  children: ReactNode;
 }
 
-function RescheduleTodoListItem({
-  todo,
-  timeFormat,
-  onExclude,
-  children,
-}: RescheduleTodoItemProps) {
+/** 옮길 할 일과 지금 시각. 왜 옮기는지는 그 시각의 날씨 그림과 숫자 하나로만 말한다 */
+function RescheduleTodoListItem({ todo, reason, timeFormat }: RescheduleTodoListItemProps) {
   const { t } = useTranslation('weather');
   const dateFormat = useDateFormatContext();
+  const fontScaledSize = useFontScaledSize();
+  const unit = useTemperatureUnit();
+  const describeForecast = useDescribeForecast(reason);
+  const { category, hour } = todo;
+  const time = formatHHmmTime(todo.localTime, timeFormat, dateFormat);
+  const { condition, value } = match(reason)
+    .with('rain', () => ({
+      condition: toPrecipitationCondition(hour.precipitationType),
+      value: t('details.percentValue', { value: hour.precipitationChance }),
+    }))
+    .with('heat', () => ({
+      condition: 'HOT' as const,
+      value: formatTemperature(hour.apparentTemperature, unit),
+    }))
+    .exhaustive();
 
   return (
-    <VStack gap={8}>
-      <HStack align="center" gap={8}>
-        <Text size="b2" weight="semibold" className="shrink" numberOfLines={2}>
+    <HStack
+      align="center"
+      gap={12}
+      accessible
+      accessibilityLabel={[todo.title, time, describeForecast(hour)].join(', ')}
+    >
+      <CategoryIcon icon={getCategoryIcon(category)} color={category.color} />
+      <VStack flex={1}>
+        <Text size="b2" weight="bold">
           {todo.title}
         </Text>
-        <Text size="b4" color="muted">
-          {formatHHmmTime(todo.localTime, timeFormat, dateFormat)}
-        </Text>
-      </HStack>
-      {children}
-      <Box className="items-start">
-        <TextButton size="sm" onPress={onExclude}>
-          {t('reschedule.exclude')}
-        </TextButton>
-      </Box>
-    </VStack>
+        <HStack align="center" gap={4} wrap="wrap">
+          <Text size="b4" color="muted" className="tabular-nums">
+            {time}
+          </Text>
+          <WeatherIcon
+            variant="paper"
+            condition={condition}
+            isDaylight={hour.isDaylight}
+            width={fontScaledSize(FORECAST_ICON_SIZE)}
+            height={fontScaledSize(FORECAST_ICON_SIZE)}
+          />
+          <Text
+            size="b4"
+            weight="bold"
+            color={reason === 'rain' ? 'info' : 'default'}
+            className="tabular-nums"
+          >
+            {value}
+          </Text>
+        </HStack>
+      </VStack>
+    </HStack>
   );
 }
 RescheduleTodoList.Item = RescheduleTodoListItem;
@@ -273,114 +300,103 @@ interface RescheduleTimeInputProps extends Omit<
 > {
   value: string;
   onValueChange: (startsAt: string) => void;
+  /** 옮기지 않고 이 할 일을 목록에서 뺀다 */
+  onKeep: () => void;
   options: WeatherRescheduleOption[];
   reason: WeatherRescheduleReason;
   timeFormat: TimeFormat;
 }
 
-/** 옮길 시각 후보. 값은 후보 정시의 ISO 문자열이고 첫 후보가 추천이다. */
+/** 옮길 시각 칸. 값은 후보 정시의 ISO 문자열이고, 첫 후보가 추천이라 처음부터 골라져 있다 */
 function RescheduleTimeInput({
   value,
   onValueChange,
+  onKeep,
   options,
   reason,
   timeFormat,
   ...props
 }: RescheduleTimeInputProps) {
+  const { t } = useTranslation('weather');
+  const { width } = useAppWindow();
+  const isLargeText = useFontScale().fontScale === 'xlarge';
+  const columns = isLargeText || width < THREE_SLOT_MIN_WIDTH ? 2 : 3;
+
   return (
-    <RadioGroup value={value} onValueChange={onValueChange} className="gap-0" {...props}>
-      {options.map((option) => (
-        <RescheduleTimeInput.Item
-          key={option.startsAt}
-          option={option}
-          reason={reason}
-          timeFormat={timeFormat}
-        />
-      ))}
+    <RadioGroup value={value} onValueChange={onValueChange} {...props}>
+      <Grid columns={columns} gap={8}>
+        {options.map((option) => (
+          <GridItem key={option.startsAt}>
+            <RescheduleTimeInput.Item option={option} reason={reason} timeFormat={timeFormat} />
+          </GridItem>
+        ))}
+        <GridItem>
+          <PressableFeedback
+            accessibilityRole="button"
+            accessibilityLabel={t('reschedule.exclude')}
+            onPress={onKeep}
+            className={TIME_SLOT_CLASS}
+          >
+            <Text size="b3" weight="semibold" align="center">
+              {t('reschedule.keep')}
+            </Text>
+          </PressableFeedback>
+        </GridItem>
+      </Grid>
     </RadioGroup>
   );
 }
 
-interface RescheduleTimeItemProps extends Omit<
-  ComponentProps<typeof SettingsListGroup.Radio>,
-  'value' | 'label' | 'description'
-> {
+interface RescheduleTimeInputItemProps {
   option: WeatherRescheduleOption;
   reason: WeatherRescheduleReason;
   timeFormat: TimeFormat;
 }
 
-function RescheduleTimeInputItem({
-  option,
-  reason,
-  timeFormat,
-  ...props
-}: RescheduleTimeItemProps) {
-  const { t } = useTranslation('weather');
+/** 시각만 적는다. 그 시각의 강수 확률이나 체감 온도는 화면 읽기가 이름에 이어 읽는다 */
+function RescheduleTimeInputItem({ option, reason, timeFormat }: RescheduleTimeInputItemProps) {
   const dateFormat = useDateFormatContext();
-  const unit = useTemperatureUnit();
+  const describeForecast = useDescribeForecast(reason);
+  const { value: selectedStartsAt } = useRadioGroup();
+  const isSelected = selectedStartsAt === option.startsAt;
   const time = formatClockTime(option.startsAt, timeFormat, dateFormat);
-  const description = match(reason)
-    .with('heat', () =>
-      t('reschedule.heat.option', {
-        temperature: formatTemperature(option.apparentTemperature, unit),
-      }),
-    )
-    .with('rain', () => t('reschedule.option', { chance: option.precipitationChance }))
-    .exhaustive();
 
   return (
-    <SettingsListGroup.Radio
+    <RadioGroup.Item
       value={option.startsAt}
-      label={time}
-      description={description}
-      badge={
-        option.isRecommended && (
-          <Chip size="sm" variant="soft" pointerEvents="none">
-            <Chip.Label>{t('reschedule.recommended')}</Chip.Label>
-          </Chip>
-        )
-      }
-      {...props}
-    />
+      accessibilityLabel={`${time}, ${describeForecast(option)}`}
+      className={cn(TIME_SLOT_CLASS, isSelected && 'bg-accent-soft')}
+    >
+      <Text
+        size="b3"
+        weight={isSelected ? 'bold' : 'semibold'}
+        color={isSelected ? 'accent' : 'default'}
+        align="center"
+        className="tabular-nums"
+      >
+        {time}
+      </Text>
+    </RadioGroup.Item>
   );
 }
 RescheduleTimeInput.Item = RescheduleTimeInputItem;
 
-/** 오늘(기기 시간대) 남은 시간의 강수 확률 막대. 비 오는 시간은 진하게, 맑은 시간은 옅게 그린다. */
-function RescheduleTimeline({ hours }: { hours: ForecastHour[] }) {
+/** 옮기는 까닭에 맞는 날씨 한마디. 숫자만으로는 무엇의 값인지 들리지 않아 화면 읽기에 쓴다 */
+function useDescribeForecast(reason: WeatherRescheduleReason) {
   const { t } = useTranslation('weather');
-  const todayKey = useTodayKey();
-  const { timezone } = useDateFormatContext();
-  const todayHours = hours.filter((hour) => filterByLocalDate(hour, todayKey, timezone));
+  const unit = useTemperatureUnit();
 
-  if (todayHours.length === 0) {
-    return null;
-  }
   return (
-    <HStack
-      align="end"
-      gap={2}
-      style={{ height: CHART_HEIGHT }}
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={t('reschedule.chartLabel')}
-    >
-      {todayHours.map((hour) => (
-        <Box
-          key={toEpochMs(hour.startsAt)}
-          flex={1}
-          className={cn('rounded-sm', ForecastHourPolicy.isWet(hour) ? 'bg-info' : 'bg-gray-3')}
-          style={{
-            height: Math.max(
-              MIN_BAR_HEIGHT,
-              toUnitPosition(hour.precipitationChance, 0, 100) * CHART_HEIGHT,
-            ),
-          }}
-        />
-      ))}
-    </HStack>
-  );
+    forecast: Pick<WeatherRescheduleOption, 'precipitationChance' | 'apparentTemperature'>,
+  ): string =>
+    match(reason)
+      .with('rain', () => t('reschedule.option', { chance: forecast.precipitationChance }))
+      .with('heat', () =>
+        t('reschedule.heat.option', {
+          temperature: formatTemperature(forecast.apparentTemperature, unit),
+        }),
+      )
+      .exhaustive();
 }
 
 interface RescheduleSubmitButtonProps {
