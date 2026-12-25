@@ -1,4 +1,4 @@
-import { USER_PROFILE_LIMITS, USER_TAG_LENGTH } from "@aido/api/vocabulary";
+import { EMAIL_MAX_LENGTH, USER_PROFILE_LIMITS, USER_TAG_LENGTH } from "@aido/api/vocabulary";
 import { sql } from "drizzle-orm";
 import {
   pgTable,
@@ -36,7 +36,7 @@ export const user = pgTable(
       .default(sql`now()`)
       .notNull(),
     deletedAt: instant(),
-    email: varchar({ length: 255 }).notNull(),
+    email: varchar({ length: EMAIL_MAX_LENGTH }).notNull(),
     emailVerifiedAt: instant(),
     id: text().primaryKey().$defaultFn(createEntityId),
     lastActiveAt: instant(),
@@ -187,7 +187,7 @@ export const loginAttempt = pgTable(
     createdAt: instant()
       .default(sql`now()`)
       .notNull(),
-    email: varchar({ length: 255 }).notNull(),
+    email: varchar({ length: EMAIL_MAX_LENGTH }).notNull(),
     failureReason: varchar({ length: 100 }),
     id: serial().primaryKey(),
     ipAddress: varchar({ length: 45 }).notNull(),

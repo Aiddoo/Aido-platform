@@ -1,3 +1,4 @@
+import { TODO_COMMENT_LIMITS } from "@aido/api/vocabulary";
 import { sql } from "drizzle-orm";
 import {
   pgTable,
@@ -23,7 +24,7 @@ export const todoComment = pgTable(
   {
     authorId: text().notNull(),
     clientRequestId: uuid().notNull(),
-    content: varchar({ length: 500 }),
+    content: varchar({ length: TODO_COMMENT_LIMITS.CONTENT_MAX_LENGTH }),
     createdAt: instant()
       .default(sql`now()`)
       .notNull(),

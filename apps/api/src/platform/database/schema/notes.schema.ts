@@ -1,3 +1,4 @@
+import { IDEMPOTENCY_KEY_MAX_LENGTH, MEMO_LIMITS } from "@aido/api/vocabulary";
 import { sql } from "drizzle-orm";
 import {
   pgTable,
@@ -17,13 +18,13 @@ import { user } from "./identity.schema.js";
 export const memo = pgTable(
   "Memo",
   {
-    content: varchar({ length: 5000 }).notNull(),
+    content: varchar({ length: MEMO_LIMITS.MAX_CONTENT_LENGTH }).notNull(),
     createdAt: instant()
       .default(sql`now()`)
       .notNull(),
     id: serial().primaryKey(),
     // 앱이 저장 한 번마다 만들어 재시도에 다시 보내는 Idempotency-Key. 보내지 않은 생성(출시 앱·음성 계획)은 null이다
-    idempotencyKey: varchar({ length: 128 }),
+    idempotencyKey: varchar({ length: IDEMPOTENCY_KEY_MAX_LENGTH }),
     isPinned: boolean().default(false).notNull(),
     // 같은 Idempotency-Key로 다시 보낸 저장이 처음과 같은 글인지 가리는 SHA-256. 키와 함께만 채운다
     requestHash: varchar({ length: 64 }),

@@ -1,3 +1,4 @@
+import { IDEMPOTENCY_KEY_MAX_LENGTH } from "@aido/api/vocabulary";
 import { sql } from "drizzle-orm";
 import {
   pgTable,
@@ -82,7 +83,7 @@ export const quotaCharge = pgTable(
       .default(sql`now()`)
       .notNull(),
     id: text().primaryKey().$defaultFn(createEntityId),
-    idempotencyKey: varchar({ length: 128 }),
+    idempotencyKey: varchar({ length: IDEMPOTENCY_KEY_MAX_LENGTH }),
     meter: quotaMeter().notNull(),
     periodKey: varchar({ length: 16 }).notNull(),
     reason: varchar({ length: 64 }).notNull(),
