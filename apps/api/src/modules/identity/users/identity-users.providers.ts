@@ -51,6 +51,7 @@ import { UserRepositoryPort } from "./application/ports/user.repository.port.js"
 import { DeleteAccountUseCase } from "./application/use-cases/delete-account.use-case.js";
 import { GetCurrentUserUseCase } from "./application/use-cases/get-current-user.use-case.js";
 import { GetGrowthSummaryUseCase } from "./application/use-cases/get-growth-summary.use-case.js";
+import { IssueUserTagUseCase } from "./application/use-cases/issue-user-tag.use-case.js";
 import { NotifyOAuthSignupUseCase } from "./application/use-cases/notify-oauth-signup.use-case.js";
 import { ProvisionUserUseCase } from "./application/use-cases/provision-user.use-case.js";
 import { PublishAccountRestoredUseCase } from "./application/use-cases/publish-account-restored.use-case.js";
@@ -107,8 +108,15 @@ const userRegistrationNotifierProvider: FactoryProvider<UserRegistrationNotifier
   }),
 };
 
+export const issueUserTagProvider = provideUseCase(IssueUserTagUseCase, {
+  userRepository: UserRepositoryPort,
+  userTagGenerator: UserTagGeneratorPort,
+  logger: loggerFor(IssueUserTagUseCase),
+});
+
 export const provisionUserProvider = provideUseCase(ProvisionUserUseCase, {
   userRepository: UserRepositoryPort,
+  issueUserTag: IssueUserTagUseCase,
   accountRepository: LinkedAccountsRepositoryPort,
   seeder: UserProvisioningSeederPort,
   retentionEnroller: RetentionEnrollerPort,
@@ -209,6 +217,7 @@ export const IDENTITY_USERS_PROVIDERS = [
   accountNotificationCleanupProvider,
   accountTodoCommentCleanupProvider,
   accountUsageCleanupProvider,
+  issueUserTagProvider,
   provisionUserProvider,
   registerProvider,
   oauthSignupNotifierProvider,

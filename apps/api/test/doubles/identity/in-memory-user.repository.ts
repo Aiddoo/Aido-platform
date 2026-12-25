@@ -17,7 +17,6 @@ export class InMemoryUserRepository extends UserRepositoryPort {
   readonly #profiles = new Map<string, UserProfile>();
   // 프로필 조회의 연결 계정 목록은 Account 테이블에서 오므로 같은 시나리오의 계정 저장소를 읽는다
   readonly #accounts: Pick<LinkedAccountsRepositoryPort, "findByUserId"> | null;
-  #sequence = 0;
 
   constructor(
     users: readonly User[] = [],
@@ -85,9 +84,8 @@ export class InMemoryUserRepository extends UserRepositoryPort {
     };
   }
 
-  async nextUserTag(): Promise<string> {
-    this.#sequence += 1;
-    return `MEM${String(this.#sequence).padStart(5, "0")}`;
+  async existsByUserTag(userTag: string): Promise<boolean> {
+    return this.all.some((user) => user.userTag === userTag);
   }
 
   async createProfile(

@@ -8,15 +8,16 @@ import { AUTH_FIXTURE_NOW } from "#test/fixtures/identity/session.fixture";
 
 const GRACE_PERIOD = { hours: 24 * ACCOUNT_DELETION.GRACE_PERIOD_DAYS };
 let emailSequence = 0;
+let userTagSequence = 0;
 
-async function newUser(
-  repository: UserRepositoryPort,
+function newUser(
   params: Pick<Parameters<typeof User.create>[0], "email" | "status" | "emailVerifiedAt">,
-): Promise<User> {
+): User {
+  userTagSequence += 1;
   return User.create({
     ...params,
     id: UserId.generate(),
-    userTag: await repository.nextUserTag(),
+    userTag: `CNTR${String(userTagSequence).padStart(4, "0")}`,
     now: AUTH_FIXTURE_NOW,
   });
 }
@@ -26,7 +27,7 @@ async function createUser(
   overrides: { readonly emailVerifiedAt?: Temporal.Instant } = {},
 ): Promise<User> {
   emailSequence += 1;
-  const user = await newUser(repository, {
+  const user = newUser({
     email: `contract-${emailSequence}@example.com`,
     status: "PENDING_VERIFY",
     emailVerifiedAt: overrides.emailVerifiedAt ?? null,
@@ -75,7 +76,7 @@ export function describeUserRepositoryContract(
 
       // When
       const duplicated = repository.save(
-        await newUser(repository, {
+        newUser({
           email: created.email,
           status: "ACTIVE",
           emailVerifiedAt: null,
@@ -86,6 +87,19 @@ export function describeUserRepositoryContract(
       await expect(duplicated).rejects.toEqual(
         new IdentityPersistenceConflict("EMAIL_ALREADY_EXISTS"),
       );
+    });
+
+    it("사용자 태그를 누가 쓰고 있는지 답한다", async () => {
+      // Given
+      const repository = await createRepository();
+      const created = await createUser(repository);
+
+      // When
+      const taken = await repository.existsByUserTag(created.userTag);
+      const free = await repository.existsByUserTag("FREE2345");
+
+      // Then
+      expect({ taken, free }).toEqual({ taken: true, free: false });
     });
 
     it("없는 사용자는 찾지 못한다", async () => {
@@ -252,7 +266,7 @@ export function describeUserRepositoryContract(
       // Given
       const repository = await createRepository();
       emailSequence += 1;
-      const user = await newUser(repository, {
+      const user = newUser({
         email: `contract-${emailSequence}@example.com`,
         status: "PENDING_VERIFY",
         emailVerifiedAt: null,

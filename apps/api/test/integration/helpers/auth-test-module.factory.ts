@@ -95,6 +95,7 @@ import {
   restoreAccountProvider,
   publishAccountRestoredProvider,
   provisionUserProvider,
+  issueUserTagProvider,
 } from "../../../src/modules/identity/users/identity-users.providers.js";
 import {
   issueVerificationCodeProvider,
@@ -155,6 +156,7 @@ export async function createAuthTestModule(
       publishAccountRestoredProvider,
       issueLoginProvider,
       provisionUserProvider,
+      issueUserTagProvider,
       Argon2PasswordHasherAdapter,
       createSessionProvider,
       JwtTokenIssuerAdapter,

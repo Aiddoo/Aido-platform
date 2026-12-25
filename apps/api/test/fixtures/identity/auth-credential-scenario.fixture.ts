@@ -15,6 +15,7 @@ import type {
 } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import { CreateSessionUseCase } from "#api/modules/identity/sessions/application/use-cases/create-session.use-case";
 import { IssueLoginUseCase } from "#api/modules/identity/sessions/application/use-cases/issue-login.use-case";
+import { IssueUserTagUseCase } from "#api/modules/identity/users/application/use-cases/issue-user-tag.use-case";
 import { ProvisionUserUseCase } from "#api/modules/identity/users/application/use-cases/provision-user.use-case";
 import { PublishAccountRestoredUseCase } from "#api/modules/identity/users/application/use-cases/publish-account-restored.use-case";
 import { RestoreAccountUseCase } from "#api/modules/identity/users/application/use-cases/restore-account.use-case";
@@ -51,6 +52,7 @@ import {
   StubTokenIssuer,
 } from "#test/doubles/identity/stub-auth-session";
 import { StubStoreReviewAccount } from "#test/doubles/identity/stub-store-review-account";
+import { StubUserTagGenerator } from "#test/doubles/identity/stub-user-tag-generator";
 import { FakeEmailSender } from "#test/doubles/notification/fake-email-sender";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
@@ -129,6 +131,11 @@ export function createAuthCredentialFixture(
   });
   const provisionUserUseCase = new ProvisionUserUseCase({
     userRepository,
+    issueUserTag: new IssueUserTagUseCase({
+      userRepository,
+      userTagGenerator: new StubUserTagGenerator(),
+      logger,
+    }),
     accountRepository,
     seeder,
     retentionEnroller,

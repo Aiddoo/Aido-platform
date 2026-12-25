@@ -1,7 +1,6 @@
 import { ACCOUNT_DELETION } from "@aido/api/vocabulary";
 import { TransactionHost } from "@nestjs-cls/transactional";
-// oxlint-disable-next-line no-restricted-imports -- 태그 충돌 횟수를 돌려주는 칸이 포트에 없다. 이 저장소를 고칠 때 UseCase로 옮긴다
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 
 import { IdentityPersistenceConflict } from "#api/modules/identity/shared/domain/identity.errors";
@@ -11,13 +10,11 @@ import type {
   UserActivityReaderPort,
 } from "#api/modules/identity/users/application/ports/user-activity.reader.port";
 import type { UserAppVersionReaderPort } from "#api/modules/identity/users/application/ports/user-app-version.reader.port";
-import { UserTagGeneratorPort } from "#api/modules/identity/users/application/ports/user-tag-generator.port";
 import {
   type UserProfileReadModel,
   UserRepositoryPort,
   type PurgeEligibleUsersQuery,
 } from "#api/modules/identity/users/application/ports/user.repository.port";
-import { UserLogEvent } from "#api/modules/identity/users/application/users.log-events";
 import { requireRecord, uniqueConstraintTargets } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import {
@@ -30,7 +27,7 @@ import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
-import { userTagCollided, userTagGenerationFailed } from "../../application/users.errors.js";
+import { userTagCollided } from "../../application/users.errors.js";
 import type { User } from "../../domain/user.aggregate.js";
 import { toUser, toUserRow } from "./user-row.mapper.js";
 
@@ -40,7 +37,6 @@ export interface UserWithProfile extends UserProfileReadModel {
   lastLoginAt: Temporal.Instant | null;
 }
 
-const MAX_USER_TAG_RETRIES = 5;
 // 탈퇴 유예는 UTC 기준 일수다(UTC에는 일광 절약이 없어 24시간 단위와 같다)
 const PURGE_GRACE_PERIOD = Temporal.Duration.from({
   hours: 24 * ACCOUNT_DELETION.GRACE_PERIOD_DAYS,
@@ -52,21 +48,13 @@ export class DrizzleUserRepository
   extends UserRepositoryPort
   implements UserActivityWriterPort, UserAppVersionReaderPort, UserActivityReaderPort
 {
-  readonly #logger = new Logger(DrizzleUserRepository.name);
-
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
   readonly #clock: ClockPort;
-  readonly #userTagGenerator: UserTagGeneratorPort;
 
-  constructor(
-    transactionHost: TransactionHost<DrizzleTransactionalAdapter>,
-    clock: ClockPort,
-    userTagGenerator: UserTagGeneratorPort,
-  ) {
+  constructor(transactionHost: TransactionHost<DrizzleTransactionalAdapter>, clock: ClockPort) {
     super();
     this.#transactionHost = transactionHost;
     this.#clock = clock;
-    this.#userTagGenerator = userTagGenerator;
   }
 
   async findByEmail(email: string): Promise<User | null> {
@@ -103,8 +91,12 @@ export class DrizzleUserRepository
     return row ?? null;
   }
 
-  nextUserTag(): Promise<string> {
-    return this.#generateUniqueUserTag();
+  async existsByUserTag(userTag: string): Promise<boolean> {
+    const found = await this.#db.query.user.findFirst({
+      columns: { id: true },
+      where: { userTag },
+    });
+    return found != null;
   }
 
   async listActiveAccounts(userIds: readonly UserId[]): Promise<readonly UserActivity[]> {
@@ -277,24 +269,6 @@ export class DrizzleUserRepository
 
   get #db() {
     return this.#transactionHost.tx;
-  }
-
-  async #generateUniqueUserTag(): Promise<string> {
-    for (let i = 0; i < MAX_USER_TAG_RETRIES; i++) {
-      const tag = this.#userTagGenerator.generate();
-      const exists = await this.#db.query.user.findFirst({
-        columns: { id: true },
-        where: { userTag: tag },
-      });
-
-      if (!exists) {
-        return tag;
-      }
-
-      this.#logger.warn({ event: UserLogEvent.USER_TAG_COLLIDED, attempt: i + 1 });
-    }
-
-    throw userTagGenerationFailed(MAX_USER_TAG_RETRIES);
   }
 
   async #insert(identityUser: User): Promise<void> {

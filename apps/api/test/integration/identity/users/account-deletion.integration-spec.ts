@@ -85,6 +85,7 @@ import {
   restoreAccountProvider,
   publishAccountRestoredProvider,
   provisionUserProvider,
+  issueUserTagProvider,
 } from "../../../../src/modules/identity/users/identity-users.providers.js";
 import {
   deleteAccountProvider,
@@ -133,6 +134,7 @@ describe("회원 탈퇴 통합 테스트 (실제 DB)", () => {
         loginWithPasswordProvider,
         issueLoginProvider,
         provisionUserProvider,
+        issueUserTagProvider,
         deleteAccountProvider,
         purgeDeletedAccountsProvider,
         restoreAccountProvider,
