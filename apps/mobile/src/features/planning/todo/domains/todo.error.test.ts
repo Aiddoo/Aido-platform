@@ -64,6 +64,7 @@ describe('isRecurringCategoryTodoLimitError', () => {
 describe('findRejectedTodoField', () => {
   it.each([
     { name: '카테고리가 가득 참', code: ErrorCode.TODO_0811, expected: 'categoryId' },
+    { name: '고른 카테고리가 지워짐', code: ErrorCode.TODO_CATEGORY_0851, expected: 'categoryId' },
     { name: '회차가 카테고리 한도를 넘음', code: ErrorCode.TODO_0813, expected: 'repeat' },
     { name: '반복 개수 한도', code: ErrorCode.TODO_0842, expected: 'repeat' },
     { name: '생길 날이 없는 반복', code: ErrorCode.TODO_0843, expected: 'repeat' },

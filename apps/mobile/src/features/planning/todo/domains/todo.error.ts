@@ -40,11 +40,15 @@ export function isRecurringTodoRejection(error: unknown) {
   return isTodoSeriesFailure(error) || isRecurringCategoryTodoLimitError(error);
 }
 
+function isCategoryDeletedError(error: unknown) {
+  return isApiError(error) && error.hasCode(ErrorCode.TODO_CATEGORY_0851);
+}
+
 /** 저장이 거절됐을 때 다시 골라야 하는 칸 */
 export type RejectedTodoField = 'categoryId' | 'repeat';
 
 export function findRejectedTodoField(error: unknown): RejectedTodoField | null {
-  if (isCategoryTodoLimitError(error)) {
+  if (isCategoryTodoLimitError(error) || isCategoryDeletedError(error)) {
     return 'categoryId';
   }
   // 반복이 만드는 회차가 카테고리 한도를 넘으면 카테고리가 아니라 기간을 줄인다
