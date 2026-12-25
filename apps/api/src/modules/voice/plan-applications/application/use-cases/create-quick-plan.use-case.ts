@@ -76,6 +76,7 @@ export class CreateQuickPlanUseCase {
         idempotencyKey,
         requestHash: fingerprintRequest(userId, { text, source }),
         replay,
+        signal: input.signal,
         generate: async () => {
           const context = await contextReader.read(owner, timezone);
           const generation = await generator.generateQuickPlan({

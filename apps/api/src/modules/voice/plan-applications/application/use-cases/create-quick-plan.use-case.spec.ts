@@ -10,7 +10,10 @@ import { createPlanFlowFixture } from "#test/fixtures/voice/plan-flow.fixture";
 import { memoActionDraft, todoActionDraft } from "#test/fixtures/voice/voice-plan.fixture";
 
 import type { QuickPlanResult } from "../ports/plan-result-replay.port.js";
-import { CreateQuickPlanUseCase } from "./create-quick-plan.use-case.js";
+import {
+  type CreateQuickPlanCommand,
+  CreateQuickPlanUseCase,
+} from "./create-quick-plan.use-case.js";
 
 const FREE_LIMIT = PLAN_CATALOG.AI_PARSE.free;
 const FAIR_USE_LIMIT = PLAN_CATALOG.AI_PARSE.fairUse.premium;
@@ -31,9 +34,7 @@ function setup(ledgerInput: Parameters<typeof createPlanFlowFixture>[0] = {}) {
     clock: fixture.clock,
     logger: fixture.logger,
   });
-  const execute = (
-    overrides: { text?: string; idempotencyKey?: string; signal?: AbortSignal } = {},
-  ) =>
+  const execute = (overrides: Partial<Omit<CreateQuickPlanCommand, "userId">> = {}) =>
     useCase.execute({
       userId: fixture.userId,
       text: "내일 회의록 보내기",
@@ -151,6 +152,27 @@ describe("CreateQuickPlanUseCase", () => {
     expect([...quotaChargeRepository.all]).toEqual([
       expect.objectContaining({ status: "REFUNDED", refundReason: "FAILED" }),
     ]);
+  });
+
+  it("결과를 만든 뒤 앱이 떠났으면 환불하고, 같은 키로 다시 보내면 AI 없이 한 번만 차감한다", async () => {
+    // Given
+    const { aiGenerator, execute, used } = setup();
+    aiGenerator.setRawResponse({ todos: [todoActionDraft()], memo: null });
+    const abandoned = execute({ signal: AbortSignal.abort() });
+    await expect(abandoned).rejects.toMatchObject({
+      errorCode: ErrorCode.AI_1301,
+      details: { charged: false },
+    });
+    const usedAfterLeaving = await used();
+
+    // When
+    const second = await execute();
+
+    // Then
+    expect(usedAfterLeaving).toBe(0);
+    expect(second.charged).toBe(true);
+    expect(aiGenerator.getCallCount()).toBe(1);
+    expect(await used()).toBe(1);
   });
 
   it("할 일 0개인데 환불에 실패하면 charged:true로 답한다", async () => {

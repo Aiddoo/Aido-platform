@@ -2,13 +2,11 @@ import type {
   QuotaLedgerPort,
   QuotaReservationReadModel,
 } from "#api/modules/access/quota-charges/access-quota-charges.public";
-import type {
-  ChargedGenerationPort,
-  ChargedGenerationResult,
-} from "#api/modules/ai-assistance/parsed-drafts/ai-assistance-parsed-drafts.public";
+import type { ChargedGenerationPort } from "#api/modules/ai-assistance/parsed-drafts/ai-assistance-parsed-drafts.public";
 
 import {
   type ChargedPlanRequest,
+  type ChargedPlanResult,
   ChargedPlanRunnerPort,
 } from "../../application/ports/charged-plan-runner.port.js";
 
@@ -25,7 +23,7 @@ export class QuotaChargedPlanRunnerAdapter implements ChargedPlanRunnerPort {
     this.#dependencies = dependencies;
   }
 
-  async run<T>(request: ChargedPlanRequest<T>): Promise<ChargedGenerationResult<T>> {
+  async run<T>(request: ChargedPlanRequest<T>): Promise<ChargedPlanResult<T>> {
     const { quota, chargedGeneration } = this.#dependencies;
     const { userId, feature, idempotencyKey, reason, requestHash, replay } = request;
     const reservation = await quota.reserve({
@@ -43,23 +41,25 @@ export class QuotaChargedPlanRunnerAdapter implements ChargedPlanRunnerPort {
     if (remembered != null) {
       return this.#returnRemembered(request, reservation, remembered);
     }
-    return chargedGeneration.settle<T>({
-      // 확정했는데 결과를 잃었으면(재시작·10분 경과) 추가 차감 없이 같은 행에서 다시 만든다.
+    const settled = await chargedGeneration.settle<T>({
+      // 확정했는데 결과를 잃었으면(재시작·보관 시간 경과) 추가 차감 없이 같은 행에서 다시 만든다.
       reservation: reservation.isAlreadyCommitted ? await quota.reopen(reservation) : reservation,
       userId,
       feature,
       task: reason,
       generate: request.generate,
+      signal: request.signal,
       // 확정보다 먼저 기억한다. 사이에 온 재요청은 처리 중(AI_1314)이라 결과를 잃은 것으로 보지 않는다.
       beforeCommit: (result) => replay.save(userId, idempotencyKey, result),
     });
+    return { ...settled, isFirstCommit: !reservation.isAlreadyCommitted && settled.charged };
   }
 
   async #returnRemembered<T>(
     request: ChargedPlanRequest<T>,
     reservation: QuotaReservationReadModel,
     result: T,
-  ): Promise<ChargedGenerationResult<T>> {
+  ): Promise<ChargedPlanResult<T>> {
     const { chargedGeneration } = this.#dependencies;
     const { userId, feature, reason } = request;
     const charged =
@@ -70,6 +70,11 @@ export class QuotaChargedPlanRunnerAdapter implements ChargedPlanRunnerPort {
       feature,
       task: reason,
     });
-    return { result, charged, featureQuota };
+    return {
+      result,
+      charged,
+      featureQuota,
+      isFirstCommit: !reservation.isAlreadyCommitted && charged,
+    };
   }
 }
