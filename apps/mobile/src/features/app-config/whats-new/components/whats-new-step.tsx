@@ -32,7 +32,7 @@ const FEATURE_ICON_CIRCLE_SIZE = 40;
 const FEATURE_ICON_SIZE = 22;
 /** 제자리 가까이에서 살짝 떠올라 옆의 예시와 겹치지 않는다 */
 const REVEAL = FadeInDown.duration(ANIMATION.durationMs.slow)
-  .withInitialValues({ transform: [{ translateY: 8 }] })
+  .withInitialValues({ translateY: 8 })
   .reduceMotion(ReduceMotion.System);
 
 interface WhatsNewStepProps {
