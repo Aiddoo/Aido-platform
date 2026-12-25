@@ -54,7 +54,7 @@ export function SocialLoginButtons() {
           label={t('login.continueWith', { provider: t(getOAuthProviderLabelKey('APPLE')) })}
           onPress={() => appleLogin.mutate()}
           isLoading={appleLogin.isPending}
-          className="bg-apple-button dark:bg-apple-button-dark"
+          className="bg-apple-button"
           labelClassName="text-white dark:text-black"
         />
       )}

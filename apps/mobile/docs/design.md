@@ -6,72 +6,22 @@
 
 ## 테마 토큰
 
-heroui 기본은 푸른 회색(hue 286)과 파란 accent다. Aido는 무채색 회색과 주황이라 앱 화면에 그려지는 heroui 변수를 `global.css`의 `light`·`dark`에서 앱 값으로 덮는다.
+색·대비·모서리와 옛 이름의 짝은 [design-tokens](./design-tokens.md)가 원본이다. 색은 토큰 클래스로만 쓰고, 토큰이 라이트·다크 값을 함께 가져 `dark:` 짝을 쓰지 않는다.
 
-| heroui 변수                                                     | 라이트                 | 다크          | 그려지는 곳                                                                              |
-| --------------------------------------------------------------- | ---------------------- | ------------- | ---------------------------------------------------------------------------------------- |
-| `--background`·`--foreground`·`--surface`·`--muted`·`--default` | 무채색 앱 값           | 무채색 앱 값  | 화면·글자·카드 면, `Tabs` 바탕, 꺼진 Switch                                              |
-| `--accent`·`--danger`·`--warning`·`--success`                   | 앱 주황·빨강·노랑·초록 | 라이트와 같다 | 컨트롤 선택·파괴 동작·주의·완료                                                          |
-| `--separator`                                                   | `--gray-5`             | `--gray-2`    | `Separator` 기본색, InputOTP 가운데 줄(50%)                                              |
-| `--border`                                                      | `--gray-4`             | `--gray-2`    | `HintPopover` 테두리·화살표, 팝오버 안 `bg-border` 줄(`plan-review`·`quick-voice-quota`) |
-| `--overlay`                                                     | heroui 기본(`--white`) | `--gray-1`    | `ConfirmDialog`·`HintPopover` 면. 시트 면(`bg-white dark:bg-gray-1`)과 같다              |
-| `--field-background`                                            | heroui 기본(`--white`) | `--gray-1`    | Checkbox 안쪽, InputOTP 칸                                                               |
-| `--segment`                                                     | heroui 기본(`--white`) | `--gray-2`    | primary `Tabs`의 선택 알약                                                               |
+## 면과 모양
 
-선 색의 heroui 기본값과 Aido 값, 그 대비다. 화면은 `bg-white`(다크 #121212), 면은 카드·메뉴의 `gray-1`이다.
-
-| 변수          | 테마   | heroui 기본 → Aido           | 화면 위       | `gray-1` 면 위 |
-| ------------- | ------ | ---------------------------- | ------------- | -------------- |
-| `--separator` | 라이트 | #aaaaad → `--gray-5` #bdbdbd | 2.32 → 1.88:1 | 2.18 → 1.77:1  |
-| `--separator` | 다크   | #47474b → `--gray-2` #424242 | 2.03 → 1.86:1 | 1.74 → 1.60:1  |
-| `--border`    | 라이트 | #dedee0 → `--gray-4` #dedede | 1.34 → 1.35:1 | 1.27 → 1.27:1  |
-| `--border`    | 다크   | #28282c → `--gray-2` #424242 | 1.28 → 1.86:1 | 1.10 → 1.60:1  |
-
-- 구분선은 iOS 불투명 구분선(라이트 #c6c6c8, 다크 #38383a)에 가장 가까운 앱 회색이다. 화면과 `gray-1` 면(댓글 ⋯ 메뉴 등) 위에서 모두 1.5:1 이상으로 보이고 조용하다. 직접 색을 준 실선(`gray-2`·`gray-3`)은 디자인 톤을 지키려고 `--separator`로 옮기지 않는다(옮기면 라이트 구분선이 진해진다).
-- 테두리는 heroui 기본과 같은 밝기에서 푸른 기만 뺐다. 다크는 시트·메뉴 면(`--gray-1`) 위에서 보이도록 구분선과 같은 `--gray-2`다.
-- InputOTP 가운데 줄(구분선 50%)은 라이트 #d4d4d6 → #dedede(`--gray-4`와 같다), 다크 #2d2d2f → #2a2a2a라 덮지 않는다.
-- 나머지 heroui 변수는 기본값이다. 무채색(`--snow`·`--backdrop`·그림자), 위 값을 따르는 것(`--focus`·`--field-placeholder`·대부분의 `*-foreground`), 거의 검정인 글자(라이트 `--default-foreground` #18181b), 앱에 그려지지 않는 것(`--surface-secondary`·`--surface-tertiary`·`--field-foreground`·`--field-border`)이다. 그려지기 시작하면 이 표에 먼저 더한다.
-- 매핑을 바꾸면 라이트·다크 스크린샷으로 Switch, Checkbox, Radio, Spinner, Chip soft, Tabs, Menu·Popover, InputOTP, 구분선을 확인한다.
-- 앱 토큰은 `@theme inline`에 있다: `main`, `secondary`, `error`, `error-light`, `success`, `info`, `warning-text`, `highlight`, `white`, `gray-1`~`gray-10`, `on-sky`.
-
-### 주황 두 가지
-
-| 토큰       | 값      | 역할                                                                                                       |
-| ---------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `--main`   | #FF6B43 | 브랜드 채움: 주 버튼 면, 강조 아이콘, 일러스트 포인트, 입력 초점 테두리                                    |
-| `--accent` | #F0503D | heroui 컨트롤의 선택·초점: Switch 켬, Checkbox·Radio 선택, `Tabs` 밑줄, InputOTP 초점 칸, Spinner, soft 칩 |
-
-- **브랜드 주황은 #FF6B43 하나다.** `--main`(라이트·다크 `oklch(0.7058 0.1892 35.98)`), 앱 아이콘 바탕·스플래시·알림 색(`app.config.ts`의 `BRAND_COLOR`), 위젯(`WIDGET_BRAND_COLOR`, iOS 위젯 팔레트), 기본 카테고리 색(`CATEGORY_COLORS[0]`)은 서로 import할 수 없어 따로 적고, 값이 같은지는 `src/bootstrap/__tests__/brand-color-contract.test.ts`가 본다.
-- accent가 더 진한 이유는 대비다. 흰 화면 위 컨트롤 면이 accent 3.55:1로 WCAG 비텍스트 기준 3:1을 넘고 main은 2.82:1이다(`gray-1` 2.66:1, `gray-2` 2.59:1, 다크 화면 6.63:1). 선택 표시 위 흰 체크·점(`--accent-foreground`)은 3.46:1이다.
-- soft accent 칩 글자는 `text-accent-soft-foreground`다. 칩 면 위에서 라이트는 흰 면 3.84:1·`gray-1` 3.63:1·`gray-2` 3.55:1로 작은 글자 4.5:1에 못 미치고, 다크는 화면 5.54:1·`gray-1` 4.70:1·`gray-2` 3.08:1이다. `text-main`은 같은 면에서 라이트 2.16~2.35:1이라 쓰지 않는다.
-
-## 회색·면·모양
-
-- **`gray-*` 토큰을 쓴다.** DESIGN.md는 날 회색 팔레트를 막지만, Aido의 `gray-1`~`gray-10`은 다크에서 순서가 뒤집히는 의미 토큰이다(라이트 `gray-1`이 가장 밝고 다크 `gray-1`이 가장 어두운 면).
-- 화면은 `bg-white`(다크에서 어두운 배경), 카드는 `bg-gray-1`이다. 시트 면이 `bg-white dark:bg-gray-1`이라 시트 안 카드는 `dark:bg-gray-2`를 함께 쓴다. 날씨 화면만 하늘 장면을 배경으로 두고 그 위 글자·면은 `on-sky`다.
-- 카드는 그림자 없이 면 색으로 나눈다(`SurfaceCard`의 `rounded-2xl`, 그림자 없음). DESIGN.md의 `shadow-surface`를 쓰지 않는다. 예외는 알림함의 안 읽은 알림 줄(heroui `Card`, [ui-catalog](./architecture/ui-catalog.md))이다. 시트 모서리는 `SHEET_RADIUS`(32)다.
-- **모서리는 아래 단계다.** 단계는 DESIGN.md의 heroui 반지름 표와 같고, 수는 테스트를 뺀 `src`·`app`의 클래스다. 카드 면은 16이고 `SurfaceCard`·`SettingsListGroup.Empty`를 쓴다.
-
-| 단계                         | 값(px) | 수  | 쓰는 곳                                                                                      |
-| ---------------------------- | ------ | --- | -------------------------------------------------------------------------------------------- |
-| `rounded-sm`                 | 4      | 4   | 작은 표식(아이두 표시, 상장 면, 날씨 일정 막대)                                              |
-| `rounded-md`·`rounded-lg`    | 6·8    | 17  | 체크박스(`size-5`, 6), 작은·중간 버튼(`radius="sm"`·`"md"`), 달력 보기 탭, 작은 스켈레톤     |
-| `rounded-xl`                 | 12     | 63  | 입력·글 상자, 큰 버튼(`Button` 기본 `radius="lg"`), 누르는 목록 행·강조, `InlineAlert`, 배너 |
-| `rounded-2xl`                | 16     | 59  | 카드(`SurfaceCard`), 빈 상태 점선 카드, 초대·리포트 카드                                     |
-| `rounded-3xl`                | 24     | 12  | 큰 장면·데모(새 기능 소개, 혜택 넘김, 초대 머리), 댓글 입력 줄                               |
-| `rounded-4xl`·`SHEET_RADIUS` | 32     | 6   | 시트(`SHEET_RADIUS`), 토스트 면. 높이 32~36 컨트롤에 쓰면 알약·원과 같다                     |
-| `rounded-full`               | 원     | 124 | 원·알약(아바타, 칩, 점, 원형 버튼)                                                           |
-
-- 크기에 맞춘 임의 값은 그 줄에 이유를 적고 둔다: 앱 아이콘 썸네일 `rounded-[10px]`(40의 1/4), 날씨 체크박스 `rounded-[7px]`(22 칸에 기본 체크박스 비율), 날씨 장면의 칸·알약 값.
+- 화면은 `background`, 카드는 `surface`, 시트·팝오버는 `overlay`, 시트 안 카드는 `surface-secondary`다. 날씨 화면만 하늘 장면을 배경으로 두고 그 위 글자·면은 `on-sky`다.
+- 카드는 그림자 없이 면 색으로 나눈다(`SurfaceCard`). 그림자는 다른 것 위에 떠 있는 것(끌고 있는 줄, 시트, 팝오버, 토스트)만 갖는다. 시트 모서리는 `SHEET_RADIUS`(32)다.
 - **비활성은 `opacity-40`이다**(`disabled:opacity-40`). DESIGN.md 기본 0.5보다 흐리다. 비활성 컨트롤은 누를 수 없다.
 
 ## 글꼴
 
 - 글꼴은 Wanted Sans 네 굵기(`--font-normal`·`medium`·`semibold`·`bold`)다.
-- 크기 토큰은 11단계다: `display` 96(날씨 큰 온도 전용), `h1` 30, `t1` 28, `t2` 22, `t3` 20, `b1` 17, `b2` 16, `b3` 15, `b4` 13, `e1` 12, `e2` 11. 최소는 `e2`(11pt)다.
+- 크기 토큰(글자/줄 높이)은 10단계다: `display` 96/104(날씨 큰 온도 전용), `h1` 32/42, `t2` 24/33, `t3` 20/28, `b1` 17/24, `b2` 16/23, `b3` 15/21, `b4` 14/20, `e1` 13/18, `e2` 12/17. 최소는 `e2`(12pt)다.
+- heroui 부품 안 글자는 `text-xs`·`sm`·`base`·`lg`가 차례로 `e1`·`b4`·`b2`·`b1`을 가리킨다. 굵기 기본은 500이다.
 - **앱 글꼴 5단계만 쓴다**(`xsmall`·`small`·`medium`·`large`·`xlarge`, 기본 `medium`). DESIGN.md와 달리 OS 배율은 끈다(`allowFontScaling: false`). 글자·아이콘·스켈레톤·입력이 앱 설정 하나로 같이 커진다. 사용자 결정이다. 아이콘만 있는 버튼의 누름 칸 규칙은 [ui](./architecture/ui.md#글꼴과-기기)에 있다.
 - **아이콘은 1.8px 둥근 선 한 벌이다.** 옅은 주황 면은 설정 행·할 일 메뉴처럼 그림이 뜻을 이끄는 자리에만 깔고(크기 24, 뒤 바탕 없음, 지우는 줄만 빨강), 버튼·칩은 선만 쓴다. 그리는 법과 색은 [icon](../src/shared/ui/icon/icon.md)이 원본이다.
-- **아이콘 크기 단계는 12·14·16·18·20·24다**(`fontScaledSize(N)` 호출 수 16 67·20 66·18 36·14 31·12 8·24 7). 글자와 한 줄에 나란히 놓는 글리프는 그 글자 크기를 따른다(날씨 카드 제목·댓글 정렬 화살표 13 = `b4`). 28 이상은 일러스트·표식이다.
+- **아이콘 크기 단계는 12·14·16·18·20·24다**(`fontScaledSize(N)` 호출 수 16 67·20 66·18 36·14 31·12 8·24 7). 글자와 한 줄에 나란히 놓는 글리프는 그 글자 크기를 따른다(날씨 카드 제목·댓글 정렬 화살표 13 = `e1`). 28 이상은 일러스트·표식이다.
   - 색을 칠한 날씨 상태 그림(`WeatherIcon`)은 칸에 맞춘 그림이라 단계 밖이다(브리핑 칩 15, 일별 26, 시간별 28, 1시간 뒤 30).
   - 배지·원 안 글리프는 그 칸에 맞춘다(앱 아이콘 잠금 배지 18 안 10, 새 기능 소개 원 40 안 22). 발자국 판의 발자국(26)은 판의 표식이다. 크기 상수는 한 번만 쓰면 쓰는 파일에 두고 공용 토큰으로 묶지 않는다.
 - Android는 자간을 0으로 둔다. 음수 자간이면 줄바꿈 폭이 커져 마지막 글자가 다음 줄로 밀려 사라진다(QA #27).
@@ -111,9 +61,9 @@ heroui 기본은 푸른 회색(hue 286)과 파란 accent다. Aido는 무채색 �
 ## 일러스트와 캐릭터
 
 - **빈·처음·오류 그림은 영수증 톤이다.** 기준은 `assets/icons/ic_docs.svg`이고 부품은 `src/shared/ui/illustration`이다.
-  - 몸통은 연회색 `#EFEFEF` 하나이고 다크에서도 그대로 밝다. 코랄 포인트(`main`)는 덮개·배지·안쪽 줄에만 쓴다.
+  - 몸통은 연회색 `#EFEFEF` 하나이고 다크에서도 그대로 밝다. 코랄 포인트(`accent`)는 덮개·배지·안쪽 줄에만 쓴다.
   - 테두리 선이 없고 72 그리드다. 오류도 같은 톤에 코랄 배지(느낌표)로 그린다.
-  - 점선 카드(`border-dashed` + `bg-gray-1`)를 살린다.
+  - 점선 카드(`border-dashed` + `bg-surface`)를 살린다.
   - 원 안 선 아이콘으로 바꾸지 않는다. 선 아이콘(1.8px)은 버튼·목록용이고 빈 상태 대표 그림이 아니다.
 - **고양이 캐릭터·앱 아이콘은 부드러운 3D 렌더 톤이다**(`assets/images/ido_cat_hi.webp`, `assets/premium-app-icons/`). 손으로 그린 평면 SVG로 다시 그리지 않는다. 새 구도가 필요하면 기존 렌더를 다시 배치하거나 같은 톤의 렌더를 만든다. 화면에서는 `Mascot`으로 쓴다.
 - 장식은 한 장면에 눈에 띄는 움직임 하나다. 모션 규칙은 [ui](./architecture/ui.md#모션과-skia)에 있다.
@@ -138,7 +88,7 @@ heroui 기본은 푸른 회색(hue 286)과 파란 accent다. Aido는 무채색 �
 | 날씨 그림   | `src/features/weather/components/weather-icon.tsx`(비·달·노을), `weather-sun-moon/weather-moon-icon.tsx`(달 면·번짐)                                                                                                               | 하늘 위에 그리는 색 있는 그림이다. 해 노랑은 `SUN_COLORS.yellow` 하나를 함께 쓴다               |
 | 기온 막대   | `src/features/weather/utils/temperature-color.view-model.ts`                                                                                                                                                                       | 기온 구간마다 정한 장면 색이라 테마를 따르지 않는다                                             |
 | 위젯        | `src/features/device/widget/constants/widget.constants.ts`(브랜드·Android 팔레트), `widgets.ios.tsx`(iOS 팔레트)                                                                                                                   | 네이티브 위젯은 CSS 변수를 읽지 못한다. iOS 위젯은 격리된 함수라 팔레트를 함수 안에 따로 적는다 |
-| 음성 시각화 | `src/features/voice/constants/voice.constants.ts`(`VOICE_GRADIENT_COLORS`)                                                                                                                                                         | 팔레트에 없는 그라데이션 중간색이다. 끝색은 토큰 `main`이다                                     |
+| 음성 시각화 | `src/features/voice/constants/voice.constants.ts`(`VOICE_GRADIENT_COLORS`)                                                                                                                                                         | 팔레트에 없는 그라데이션 중간색이다. 끝색은 토큰 `accent`다                                     |
 | 알림 채널   | `src/shared/infra/notification/expo-push-notification-gateway.ts`(`CHANNEL_LIGHT_COLOR`), `app.config.ts`(`BRAND_COLOR`)                                                                                                           | Android 알림 채널·아이콘 색은 OS가 읽는 값이다                                                  |
 | 카테고리 색 | `src/features/planning/category/constants/todo-category.constants.ts`(`CATEGORY_COLORS`)                                                                                                                                           | 사용자가 고른 값이 서버에 저장되는 데이터다                                                     |
 | 소셜 로그인 | `global.css`의 `--color-kakao`·`--color-naver`·`--color-apple-button`                                                                                                                                                              | 공급자 브랜드 지침                                                                              |

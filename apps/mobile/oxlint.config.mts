@@ -433,10 +433,6 @@ export default defineConfig({
         'src/features/voice/constants/voice.constants.ts',
         'src/features/planning/category/constants/todo-category.constants.ts',
         'src/shared/infra/notification/expo-push-notification-gateway.ts',
-        // C01이 토큰으로 옮기고 이 세 줄을 지운다
-        'src/features/planning/todo/utils/todo-priority.view-model.ts',
-        'src/features/identity/auth/components/linked-account-list.tsx',
-        'src/shared/ui/text-highlighter/highlight-mark.tsx',
         ...TEST_FILES,
       ],
       rules: {

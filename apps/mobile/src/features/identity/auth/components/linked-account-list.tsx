@@ -40,7 +40,7 @@ export function LinkedAccountList() {
       <ProviderRow
         provider="KAKAO"
         icon={<KakaoIcon width={fontScaledSize(18)} height={fontScaledSize(18)} />}
-        iconClassName="bg-yellow-300"
+        iconClassName="bg-kakao"
       />
 
       <SettingsListGroup.Separator />
@@ -64,7 +64,7 @@ export function LinkedAccountList() {
                 colorClassName="text-white dark:text-black"
               />
             }
-            iconClassName="bg-apple-button dark:bg-apple-button-dark"
+            iconClassName="bg-apple-button"
           />
         </>
       )}
@@ -80,7 +80,7 @@ export function LinkedAccountList() {
             colorClassName="text-white"
           />
         }
-        iconClassName="bg-success"
+        iconClassName="bg-naver"
       />
     </SettingsListGroup>
   );
@@ -217,12 +217,12 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
 function ProviderRowLoading() {
   return (
     <HStack align="center" gap={12} className="px-4 py-4">
-      <Skeleton className="size-10 rounded-full dark:bg-gray-2" />
+      <Skeleton className="size-10 rounded-full" />
       <VStack flex={1} gap={2}>
         <TextSkeleton size="b3" className="w-16" />
         <TextSkeleton size="e2" className="w-12" />
       </VStack>
-      <Skeleton className="h-8 w-16 rounded-lg dark:bg-gray-2" />
+      <Skeleton className="h-8 w-16 rounded-lg" />
     </HStack>
   );
 }

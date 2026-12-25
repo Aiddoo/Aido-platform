@@ -28,6 +28,7 @@ interface HighlightMarkProps {
 const MARK = { bleedX: 4, insetTop: 2, radius: 8, opacity: 0.42 } as const;
 const GLEAM = { width: 36, opacity: 0.7 } as const;
 // 'transparent'는 투명한 검정이라 가장자리가 회색으로 뜬다
+// oxlint-disable-next-line aido/no-raw-color -- 지나가는 빛이라 테마와 상관없이 흰색이다
 const GLEAM_COLORS = ['#ffffff00', '#ffffff', '#ffffff00'];
 
 const GLEAM_START = { x: 0, y: 0 };
