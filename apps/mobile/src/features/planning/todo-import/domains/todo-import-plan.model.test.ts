@@ -168,6 +168,34 @@ describe('TodoImportPlanPolicy', () => {
     });
   });
 
+  describe('withTarget', () => {
+    it.each<[string, Record<string, TodoImportTarget>, Record<string, TodoImportTarget>]>([
+      [
+        '처음 고르면 다른 캘린더에 고른 곳은 남는다',
+        { school: SCHOOL_TARGET },
+        { school: SCHOOL_TARGET, work: WORK_TARGET },
+      ],
+      [
+        '다시 고르면 그 캘린더만 바뀐다',
+        { school: SCHOOL_TARGET, work: DEFAULT_TARGET },
+        { school: SCHOOL_TARGET, work: WORK_TARGET },
+      ],
+    ])('%s', (_case, targets, expected) => {
+      // Given
+      const plan = createPlan({ categoryMode: 'separate', targets });
+
+      // When
+      const nextPlan = TodoImportPlanPolicy.withTarget(plan, {
+        collectionKey: 'work',
+        target: WORK_TARGET,
+      });
+
+      // Then
+      expect(nextPlan).toEqual({ ...plan, targets: expected });
+      expect(plan.targets).toEqual(targets);
+    });
+  });
+
   describe('getOtherTargets', () => {
     it('그 캘린더를 뺀 나머지 캘린더가 가리키는 곳이다', () => {
       // Given

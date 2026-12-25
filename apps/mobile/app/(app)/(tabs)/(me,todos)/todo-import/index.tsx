@@ -186,14 +186,13 @@ function TodoImportSetup() {
   };
 
   // 다른 캘린더의 표시는 그 캘린더를 바꿀 때까지 남기고, 같은 곳을 다시 고른 캘린더의 표시도 남긴다
-  const changeTargets = (nextTargets: TodoImportPlan['targets']) => {
-    const targets = form.getValues('targets');
-    for (const [collectionKey, target] of Object.entries(nextTargets)) {
-      if (targets[collectionKey] !== target) {
-        form.clearErrors(`targets.${collectionKey}`);
-      }
+  const changeCollectionTarget = (collectionKey: string, target: TodoImportTarget) => {
+    const plan = form.getValues();
+    if (plan.targets[collectionKey] !== target) {
+      form.clearErrors(`targets.${collectionKey}`);
     }
-    form.setValue('targets', nextTargets, { shouldDirty: true });
+    const { targets } = TodoImportPlanPolicy.withTarget(plan, { collectionKey, target });
+    form.setValue('targets', targets, { shouldDirty: true });
   };
 
   return (
@@ -287,7 +286,7 @@ function TodoImportSetup() {
                         form.setValue('categoryMode', next, { shouldDirty: true })
                       }
                       onSingleTargetChange={changeSingleTarget}
-                      onTargetsChange={changeTargets}
+                      onCollectionTargetChange={changeCollectionTarget}
                     />
                   )}
                 />

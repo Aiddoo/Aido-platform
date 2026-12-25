@@ -20,7 +20,7 @@ import { type ComponentProps, Fragment } from 'react';
 import type { TodoImportCollection } from '../domains/todo-import-collection.model';
 import { TodoImportPlacementPolicy } from '../domains/todo-import-placement.model';
 import { type TodoImportPlan, TodoImportPlanPolicy } from '../domains/todo-import-plan.model';
-import { createDefaultTarget } from '../domains/todo-import-target.model';
+import { createDefaultTarget, type TodoImportTarget } from '../domains/todo-import-target.model';
 import { useFormatImportTargetName } from '../hooks/use-format-import-target-name';
 import { useFormatPlacementStatus } from '../hooks/use-format-placement-status';
 import { useNewCategoryDefaults } from '../hooks/use-new-category-defaults';
@@ -39,7 +39,8 @@ interface CategoryMappingListProps {
   plan: TodoImportPlan;
   // 서버가 넣을 곳을 받지 않은 캘린더의 사유. 키는 캘린더 키다
   errorMessages: Readonly<Record<string, string>>;
-  onChange: (targets: TodoImportPlan['targets']) => void;
+  // 시트를 연 동안 계획이 바뀌어도 덮지 않게 바뀐 줄만 알리고, 부르는 쪽이 그때의 계획에 넣는다
+  onItemChange: (collectionKey: string, target: TodoImportTarget) => void;
 }
 
 // 캘린더가 이보다 많으면 출처 계정마다 나눠 묶는다
@@ -49,7 +50,11 @@ const ARROW_SIZE = 16;
 // 캘린더마다 넣을 곳. 줄마다 "캘린더 → 아이두 카테고리"로 읽히고, 누르면 그 줄의 넣을 곳을 고르게 한다.
 // 고른 카테고리의 서버 한도만 읽어, 자리가 모자라 일정을 건너뛰는 줄에 경고를 단다.
 // 캘린더가 많으면 출처 계정마다 묶어 줄마다 적던 계정을 묶음 이름으로 알린다
-export function CategoryMappingList({ plan, errorMessages, onChange }: CategoryMappingListProps) {
+export function CategoryMappingList({
+  plan,
+  errorMessages,
+  onItemChange,
+}: CategoryMappingListProps) {
   const { t } = useTranslation('todoImport');
   const newCategoryDefaults = useNewCategoryDefaults();
   const formatPlacementStatus = useFormatPlacementStatus();
@@ -75,7 +80,7 @@ export function CategoryMappingList({ plan, errorMessages, onChange }: CategoryM
       subject: { kind: 'calendar', collection },
       value,
       otherTargets: TodoImportPlanPolicy.getOtherTargets(plan, { defaultTarget, collectionKey }),
-      onChange: (target) => onChange({ ...plan.targets, [collectionKey]: target }),
+      onChange: (target) => onItemChange(collectionKey, target),
     });
   };
 

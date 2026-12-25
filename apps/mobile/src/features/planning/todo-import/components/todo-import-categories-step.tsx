@@ -37,7 +37,7 @@ interface TodoImportCategoriesStepProps {
   errorMessages: Readonly<Record<string, string>>;
   onCategoryModeChange: (categoryMode: TodoImportCategoryMode) => void;
   onSingleTargetChange: (target: TodoImportTarget) => void;
-  onTargetsChange: (targets: TodoImportPlan['targets']) => void;
+  onCollectionTargetChange: (collectionKey: string, target: TodoImportTarget) => void;
 }
 
 /** 고른 캘린더를 한 곳에, 또는 캘린더마다 다른 곳에 넣는다 */
@@ -46,7 +46,7 @@ export function TodoImportCategoriesStep({
   errorMessages,
   onCategoryModeChange,
   onSingleTargetChange,
-  onTargetsChange,
+  onCollectionTargetChange,
 }: TodoImportCategoriesStepProps) {
   const { t } = useTranslation('todoImport');
   const fontScaledSize = useFontScaledSize();
@@ -115,7 +115,7 @@ export function TodoImportCategoriesStep({
                 <CategoryMappingList
                   plan={plan}
                   errorMessages={errorMessages}
-                  onChange={onTargetsChange}
+                  onItemChange={onCollectionTargetChange}
                 />
               </Suspense>
             </QueryErrorBoundary>

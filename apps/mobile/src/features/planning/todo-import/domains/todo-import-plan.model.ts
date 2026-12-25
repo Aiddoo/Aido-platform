@@ -97,6 +97,14 @@ export const TodoImportPlanPolicy = {
     return assignment?.target ?? null;
   },
 
+  // 캘린더 하나의 넣을 곳만 바꾼다. 다른 캘린더에 고른 곳은 그대로다
+  withTarget(
+    plan: TodoImportPlan,
+    { collectionKey, target }: { collectionKey: string; target: TodoImportTarget },
+  ): TodoImportPlan {
+    return { ...plan, targets: { ...plan.targets, [collectionKey]: target } };
+  },
+
   // 새 카테고리를 더 만들 수 있는지 셀 때 다른 캘린더가 가리키는 곳을 함께 센다
   getOtherTargets(
     plan: TodoImportPlan,
