@@ -60,7 +60,7 @@ function TodoTimeBottomSheetTimeForm({
   const localTime = TodoPolicy.findLocalTime(todo, timezone);
 
   return (
-    <TodoScopeStep step={scopeSelector}>
+    <TodoScopeStep request={scopeSelector.scopeRequest} onChange={scopeSelector.settleScope}>
       <TodoTimePicker
         startDate={todo.startDate}
         isRecurring={TodoPolicy.hasRepeatRule(todo)}

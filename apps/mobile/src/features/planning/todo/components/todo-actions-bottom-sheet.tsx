@@ -157,7 +157,7 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
     stopTodoSeries.mutate({ todoId: todo.id }, { onSuccess: () => onClose() });
 
   return (
-    <TodoScopeStep step={scopeSelector}>
+    <TodoScopeStep request={scopeSelector.scopeRequest} onChange={scopeSelector.settleScope}>
       <VStack gap={12}>
         <HStack gap={12} align="center">
           <CategoryIcon icon={getCategoryIcon(todo.category)} color={todo.category.color} />

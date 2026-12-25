@@ -27,7 +27,7 @@ import { cn } from '@src/shared/utils/cn';
 import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { PressableFeedback, Skeleton } from 'heroui-native';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { useTodoId } from '../hooks/use-todo-params';
 import { createSelectFacts, createSelectRepeat } from '../queries/todo-details.queries';
@@ -78,7 +78,7 @@ export function TodoFacts() {
       <Fact
         left={<CategoryIcon size="sm" icon={getCategoryIcon(category)} color={category.color} />}
         label={category.name}
-        hint={t('actions.changeCategory')}
+        accessibilityHint={t('actions.changeCategory')}
         onPress={
           canEdit
             ? () => push({ pathname: '/todo/[todoId]/category', params: sheetParams })
@@ -88,7 +88,7 @@ export function TodoFacts() {
       <Fact
         left={<Fact.Icon Icon={CalendarIcon} />}
         label={formatTodoPeriod(period, todayKey, dateFormatContext)}
-        hint={t('actions.changeDate')}
+        accessibilityHint={t('actions.changeDate')}
         onPress={
           canEdit ? () => push({ pathname: '/todo/[todoId]/date', params: sheetParams }) : undefined
         }
@@ -104,7 +104,7 @@ export function TodoFacts() {
             isReminderSilent,
             language: i18n.language,
           })}
-          hint={t('actions.changeTime')}
+          accessibilityHint={t('actions.changeTime')}
           onPress={
             canEdit
               ? () => push({ pathname: '/todo/[todoId]/time', params: sheetParams })
@@ -120,7 +120,7 @@ export function TodoFacts() {
               ? t('chip.repeat')
               : formatRepeatSummary(repeat, todayKey, dateFormatContext)
           }
-          hint={t('actions.edit')}
+          accessibilityHint={t('actions.edit')}
           onPress={canEdit ? openEdit : undefined}
         />
       )}
@@ -135,7 +135,7 @@ export function TodoFacts() {
           label={TODO_PRIORITY_STYLE[priority].code}
           labelClassName={TODO_PRIORITY_STYLE[priority].foreground}
           accessibilityLabel={t('priority.accessibility', { value: t(`priority.${priority}`) })}
-          hint={t('actions.edit')}
+          accessibilityHint={t('actions.edit')}
           onPress={canEdit ? openEdit : undefined}
         />
       )}
@@ -157,20 +157,26 @@ function TodoFactsLoading() {
 }
 TodoFacts.Loading = TodoFactsLoading;
 
-interface FactProps {
+interface FactProps extends Pick<
+  ComponentProps<typeof PressableFeedback>,
+  // onPress를 넘기지 않으면 보기만 한다
+  'accessibilityLabel' | 'accessibilityHint' | 'onPress'
+> {
   left: ReactNode;
   /** 받는 중이면 null */
   label: string | null;
   labelClassName?: string;
-  accessibilityLabel?: string;
-  /** 누르면 하는 일 */
-  hint?: string;
-  /** 넘기지 않으면 보기만 한다 */
-  onPress?: () => void;
 }
 
 /** 알약 하나. 보이는 것보다 넓게 44pt로 눌린다 */
-function Fact({ left, label, labelClassName, accessibilityLabel, hint, onPress }: FactProps) {
+function Fact({
+  left,
+  label,
+  labelClassName,
+  accessibilityLabel,
+  accessibilityHint,
+  onPress,
+}: FactProps) {
   const pill = (
     <HStack gap={6} align="center" className="min-h-8.5 rounded-full bg-default py-1 pr-3 pl-1.5">
       <Box className="min-w-6 items-center">{left}</Box>
@@ -201,7 +207,7 @@ function Fact({ left, label, labelClassName, accessibilityLabel, hint, onPress }
       className="min-h-11 max-w-full justify-center"
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label ?? undefined}
-      accessibilityHint={hint}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
     >
       {pill}

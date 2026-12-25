@@ -4,7 +4,6 @@ import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import { selectCanComment } from '@src/features/planning/todo/queries/todo-details.queries';
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { ANIMATION } from '@src/shared/constants/animation';
-import { useAndroidBackHandler } from '@src/shared/hooks/use-android-back-handler';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useTranslation } from '@src/shared/i18n';
 import { useKeyboardBottomGap } from '@src/shared/providers/keyboard-bottom-gap-provider';
@@ -44,7 +43,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TODO_COMMENT_INPUT_NATIVE_ID } from '../constants/todo-comment.constants';
 import { TodoCommentDeleteProvider } from '../hooks/use-confirm-todo-comment-delete';
-import { useTodoCommentBack } from '../hooks/use-todo-comment-back';
 import { TodoCommentExpansionProvider } from '../hooks/use-todo-comment-expansion';
 import { TodoCommentFormProvider } from '../hooks/use-todo-comment-form';
 import { TodoCommentHeartFlightProvider } from '../hooks/use-todo-comment-heart-flight';
@@ -70,24 +68,20 @@ const EXTRA_PADDING_DURATION_MS = ANIMATION.durationMs.fast;
 const styles = StyleSheet.create({ gestureArea: { flex: 1 }, scrollView: { flex: 1 } });
 
 interface TodoCommentPaneProps {
-  /** 제목 줄. 상세 화면은 네이티브 헤더, 펼친 피드의 오른쪽 칸은 직접 그린 제목 줄이다 */
+  /** 제목 줄. 상세 화면은 네이티브 헤더, 펼친 피드의 오른쪽 칸은 직접 그린 제목 줄이다. 뒤로 가기도 제목 줄이 듣는다 */
   titleBar: ReactNode;
-  /** 지웠거나 볼 수 없는 할 일의 안내에서 닫을 때 */
-  onClose: () => void;
-  /** 댓글 세션에서 뒤로 갈 때. 없으면 화면의 뒤로 가기를 따른다 */
-  onExit?: () => void;
 }
 
 /** 할 일 상세 칸 하나. 상세 화면과 펼친 피드의 오른쪽 칸이 같은 조립을 쓴다 */
-export function TodoCommentPane({ titleBar, onClose, onExit }: TodoCommentPaneProps) {
+export function TodoCommentPane({ titleBar }: TodoCommentPaneProps) {
   const [todoId] = useTodoId();
   const [{ sort, comment }] = useTodoCommentParams();
 
   return (
-    <TodoCommentSession onExit={onExit}>
+    <TodoCommentSession>
       {titleBar}
 
-      <TodoAvailabilityGuard fallback={<TodoDetailSummary.Unavailable onClose={onClose} />}>
+      <TodoAvailabilityGuard fallback={<TodoDetailSummary.Unavailable />}>
         <TodoCommentKeyboardGesture>
           {/* 본문·댓글·작성 바를 기다리는 경계는 하나다. 여럿이 함께 기다리면 React 19가 서로의 재시도를 번갈아 그려 응답 전까지 렌더가 끝나지 않는다 */}
           <QueryErrorBoundary resetKeys={[todoId]} fallback={QueryErrorFallback}>
@@ -157,27 +151,20 @@ function TodoCommentPaneCommentsError({ reset }: QueryErrorFallbackProps) {
 }
 TodoCommentPane.CommentsError = TodoCommentPaneCommentsError;
 
-interface TodoCommentSessionProps extends PropsWithChildren {
-  /** 더 닫을 게 없을 때 Android 뒤로가기가 부르는 일. 펼친 피드 칸은 선택을 풀고, 전체 화면은 기본 뒤로가기다 */
-  onExit?: () => void;
-}
-
-function TodoCommentSession({ onExit, children }: TodoCommentSessionProps) {
+function TodoCommentSession({ children }: PropsWithChildren) {
   const form = useForm({
     resolver: zodResolver(todoCommentFormSchema),
     defaultValues: EMPTY_TODO_COMMENT_FORM_VALUES,
     mode: 'onChange',
   });
+  useDismissKeyboardOnBlur();
 
   return (
     <TodoCommentFormProvider form={form}>
       <TodoCommentRevealProvider>
         <TodoCommentHeartFlightProvider>
           <TodoCommentExpansionProvider>
-            <TodoCommentDeleteProvider>
-              <BackAndKeyboardEffects onExit={onExit} />
-              {children}
-            </TodoCommentDeleteProvider>
+            <TodoCommentDeleteProvider>{children}</TodoCommentDeleteProvider>
           </TodoCommentExpansionProvider>
         </TodoCommentHeartFlightProvider>
       </TodoCommentRevealProvider>
@@ -185,12 +172,10 @@ function TodoCommentSession({ onExit, children }: TodoCommentSessionProps) {
   );
 }
 
-function BackAndKeyboardEffects({ onExit }: Pick<TodoCommentSessionProps, 'onExit'>) {
+/** 다른 화면이 위에 쌓이면 가려진 작성기가 first responder로 남아 새 화면 위에 키보드가 떠 있다 */
+function useDismissKeyboardOnBlur() {
   const dismissKeyboard = useDismissKeyboard();
 
-  useAndroidTodoCommentBackHandler({ onExit });
-
-  // 다른 화면이 위에 쌓이면 가려진 작성기가 first responder로 남아 새 화면 위에 키보드가 떠 있다
   useFocusEffect(
     // 콜백이 바뀌면 useFocusEffect가 정리 함수를 다시 돌려 키보드를 내리므로 고정한다
     useCallback(
@@ -200,8 +185,6 @@ function BackAndKeyboardEffects({ onExit }: Pick<TodoCommentSessionProps, 'onExi
       [dismissKeyboard],
     ),
   );
-
-  return null;
 }
 
 interface TodoAvailabilityGuardProps extends PropsWithChildren {
@@ -331,21 +314,6 @@ function TodoCommentComposerBarLoading() {
   );
 }
 TodoCommentComposerBar.Loading = TodoCommentComposerBarLoading;
-
-/** 화면에 focus가 있을 때만 듣는다 */
-function useAndroidTodoCommentBackHandler({ onExit }: Pick<TodoCommentSessionProps, 'onExit'>) {
-  const { interceptBack } = useTodoCommentBack();
-  useAndroidBackHandler({
-    onBack: () => {
-      if (interceptBack()) {
-        return true;
-      }
-      // 화면이 처리하지 않은 뒤로가기는 pane이면 선택만 풀고, 화면이면 기본 뒤로가기에 맡긴다
-      onExit?.();
-      return onExit != null;
-    },
-  });
-}
 
 /** 홈 인디케이터가 없는 기기(아래 inset 0)도 작성 바가 화면 끝에 붙지 않게 기본 여백을 둔다 */
 function getClosedBottomPadding(bottomInset: number): number {

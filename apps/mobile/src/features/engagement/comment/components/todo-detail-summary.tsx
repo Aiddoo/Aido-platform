@@ -4,6 +4,7 @@ import { TodoFacts } from '@src/features/planning/todo/components/todo-facts';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import { TodoStamp } from '@src/features/planning/todo/components/todo-stamp';
 import { SubTodoPolicy } from '@src/features/planning/todo/domains/sub-todo.model';
+import { useCloseTodoDetail } from '@src/features/planning/todo/hooks/use-close-todo-detail';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useToggleTodoWithReviewMutationOptions } from '@src/features/planning/todo/hooks/use-toggle-todo-with-review-mutation-options';
 import { useToggleSubTodoMutationOptions } from '@src/features/planning/todo/queries/sub-todo.mutations';
@@ -106,8 +107,9 @@ function TodoDetailSummaryEmpty() {
 TodoDetailSummary.Empty = TodoDetailSummaryEmpty;
 
 /** 지워졌거나 더는 볼 수 없는 할 일(친구 끊김·차단 등). 알림·위젯이 예전 할 일을 열 때 보인다 */
-function TodoDetailSummaryUnavailable({ onClose }: { onClose: () => void }) {
+function TodoDetailSummaryUnavailable() {
   const { t } = useTranslation(['todo', 'common']);
+  const close = useCloseTodoDetail();
 
   return (
     <Result
@@ -115,7 +117,7 @@ function TodoDetailSummaryUnavailable({ onClose }: { onClose: () => void }) {
       pose="disconnected"
       title={t('todo:detail.unavailableTitle')}
       description={t('todo:detail.unavailableDescription')}
-      button={<Button onPress={onClose}>{t('common:actions.goBack')}</Button>}
+      button={<Button onPress={close}>{t('common:actions.goBack')}</Button>}
     />
   );
 }

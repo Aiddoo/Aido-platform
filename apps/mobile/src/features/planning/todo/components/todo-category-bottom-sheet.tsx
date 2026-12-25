@@ -79,7 +79,7 @@ function TodoCategoryBottomSheetCategoryList({ onClose }: { onClose: () => void 
   };
 
   return (
-    <TodoScopeStep step={scopeSelector}>
+    <TodoScopeStep request={scopeSelector.scopeRequest} onChange={scopeSelector.settleScope}>
       <VStack gap={8}>
         <Text size="t3" weight="bold">
           {t('actions.changeCategory')}

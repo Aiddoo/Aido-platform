@@ -16,7 +16,7 @@ function SheetProbe({ onSettled }: { onSettled: (scope: TodoEditScope | null) =>
   const [title, setTitle] = useState('');
 
   return (
-    <TodoScopeStep step={scopeSelector}>
+    <TodoScopeStep request={scopeSelector.scopeRequest} onChange={scopeSelector.settleScope}>
       <TextInput testID="title" value={title} onChangeText={setTitle} />
       <Pressable
         testID="save"

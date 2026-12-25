@@ -71,10 +71,10 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
 ```tsx
 // components/todo-comment-pane.tsx. 상세 화면은 네이티브 헤더, 펼친 피드 칸은 직접 그린 제목 줄을 titleBar로 넘긴다.
 // 세션·볼 수 없음 가드·키보드 제스처·작성 바는 이 칸만 써서 같은 파일의 지역 컴포넌트다
-<TodoCommentSession onExit={onExit}>
+<TodoCommentSession>
   {titleBar}
 
-  <TodoAvailabilityGuard fallback={<TodoDetailSummary.Unavailable onClose={onClose} />}>
+  <TodoAvailabilityGuard fallback={<TodoDetailSummary.Unavailable />}>
     <TodoCommentKeyboardGesture>
       <QueryErrorBoundary resetKeys={[todoId]}>
         <Suspense fallback={<TodoCommentPane.Loading />}>
@@ -166,7 +166,7 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
   낙관적 행은 넣지 않는다. 같은 글을 다시 보내면 처음 멱등 키를 다시 쓴다.
 - 초안: 모드별 MMKV 초안(`todo-comment-draft.ts`). 수정 초안은 서버 수정 시각보다 오래되면 버린다.
 - 뒤로가기: 보내는 중이면 막고, 작성기(`reply`·`edit`)가 열려 있으면 키보드와 작성기를 함께 닫고, 아니면 native pop.
-  Header back과 Android 뒤로 가기(`useAndroidBackHandler`, 화면 포커스 동안만)가 같은 `useTodoCommentBack`을 쓴다.
+  Header back과 Android 뒤로 가기(`useAndroidBackHandler`, 화면 포커스 동안만)가 같은 `useTodoCommentBack`을 쓴다. 둘 다 제목 줄이 듣는다.
   iOS swipe는 결과가 native pop일 때만 켠다. pane은 더 닫을 게 없으면 선택을 푼다.
 
 ## Query, mutation, cache

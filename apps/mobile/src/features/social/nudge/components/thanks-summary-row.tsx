@@ -91,13 +91,15 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
       <ThanksSummaryCard
         tone="highlighted"
         left={<RecipientAvatars recipients={preview.items} />}
-        title={
-          <CardTitle>
-            {t('interaction.thanksPendingTitle', { count: pendingRecipientCount })}
-          </CardTitle>
+        contents={
+          <>
+            <CardTitle>
+              {t('interaction.thanksPendingTitle', { count: pendingRecipientCount })}
+            </CardTitle>
+            <CardDescription>{t('interaction.thanksPendingDescription')}</CardDescription>
+          </>
         }
-        description={<CardDescription>{t('interaction.thanksPendingDescription')}</CardDescription>}
-        action={
+        right={
           <Button size="md" accessibilityLabel={thanksButtonLabel} onPress={onOpenThanks}>
             <HeartFilledIcon
               width={fontScaledSize(16)}
@@ -113,29 +115,31 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
       <ThanksSummaryCard
         tone="neutral"
         left={<SentHeart style={heartStyle} />}
-        title={
-          <CardTitle>
-            {t('interaction.thanksSentTitle', { count: preview.thankedRecipientCount })}
-          </CardTitle>
+        contents={
+          <>
+            <CardTitle>
+              {t('interaction.thanksSentTitle', { count: preview.thankedRecipientCount })}
+            </CardTitle>
+            <LastThankedAt lastThankedAt={preview.lastThankedAt} />
+          </>
         }
-        description={<LastThankedAt lastThankedAt={preview.lastThankedAt} />}
       />
     ))
     .with('SENT_WITH_PENDING', () => (
       <ThanksSummaryCard
         tone="neutral"
         left={<SentHeart style={heartStyle} />}
-        title={
-          <CardTitle>
-            {t('interaction.thanksSentTitle', { count: preview.thankedRecipientCount })}
-          </CardTitle>
+        contents={
+          <>
+            <CardTitle>
+              {t('interaction.thanksSentTitle', { count: preview.thankedRecipientCount })}
+            </CardTitle>
+            <CardDescription>
+              {t('interaction.thanksNewPendingDescription', { count: pendingRecipientCount })}
+            </CardDescription>
+          </>
         }
-        description={
-          <CardDescription>
-            {t('interaction.thanksNewPendingDescription', { count: pendingRecipientCount })}
-          </CardDescription>
-        }
-        action={
+        right={
           <Button
             size="md"
             variant="secondary"
@@ -203,14 +207,14 @@ function useThanksCelebration(thankedRecipientCount: number) {
 interface ThanksSummaryCardProps {
   tone: 'highlighted' | 'neutral';
   left: ReactNode;
-  title: ReactNode;
-  description: ReactNode;
-  action?: ReactNode;
+  contents: ReactNode;
+  /** 글자가 아주 크면 아래로 내려가 한 줄을 다 쓴다 */
+  right?: ReactNode;
 }
 
-function ThanksSummaryCard({ tone, left, title, description, action }: ThanksSummaryCardProps) {
+function ThanksSummaryCard({ tone, left, contents, right }: ThanksSummaryCardProps) {
   const { fontScale } = useFontScale();
-  const isActionStacked = fontScale === 'xlarge';
+  const isRightStacked = fontScale === 'xlarge';
 
   // 자리를 잡지 않고 받은 뒤에 나타나는 카드라 튀어나오지 않게 페이드로 들인다
   return (
@@ -218,7 +222,7 @@ function ThanksSummaryCard({ tone, left, title, description, action }: ThanksSum
       <HStack
         align="center"
         gap={12}
-        wrap={isActionStacked ? 'wrap' : 'nowrap'}
+        wrap={isRightStacked ? 'wrap' : 'nowrap'}
         className={cn(
           'min-h-16 rounded-2xl py-3 pr-3 pl-4',
           tone === 'highlighted' ? 'bg-main/8 dark:bg-main/20' : 'bg-gray-2',
@@ -226,10 +230,9 @@ function ThanksSummaryCard({ tone, left, title, description, action }: ThanksSum
       >
         {left}
         <VStack flex={1} gap={2} className="min-w-0">
-          {title}
-          {description}
+          {contents}
         </VStack>
-        {action != null && <Box className={cn(isActionStacked && 'w-full')}>{action}</Box>}
+        {right != null && <Box className={cn(isRightStacked && 'w-full')}>{right}</Box>}
       </HStack>
     </Animated.View>
   );
