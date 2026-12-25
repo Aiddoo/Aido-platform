@@ -489,9 +489,9 @@ function FriendFeed() {
         </QueryErrorBoundary>
       </Box>
 
-      <Spacing size={16} />
+      <Spacing size={12} />
 
-      <Box className="grow px-4 pb-6">
+      <Box className="grow pb-6">
         {match(routeFriend)
           .with({ status: 'loading' }, () => <FriendTodoList.Loading />)
           .with({ status: 'error' }, ({ error, reset }) => (

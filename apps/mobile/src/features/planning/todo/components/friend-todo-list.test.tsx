@@ -57,7 +57,7 @@ describe('FriendTodoList', () => {
       { di: createTestDi({ ports: { httpClient, errorReporter } }), withLocalDate: true },
     );
     await screen.findByTestId('friend-feed-unavailable');
-    await fireEvent.press(screen.getByText('내 피드로 가기'));
+    await fireEvent.press(screen.getByText('내 할 일로 가기'));
 
     // Then
     expect(errorReporter.captureException).not.toHaveBeenCalled();

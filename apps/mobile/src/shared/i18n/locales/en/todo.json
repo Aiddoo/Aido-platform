@@ -268,8 +268,7 @@
     "alreadyNudged": "Already nudged",
     "nudgeAgainAt": "You can nudge again from {{time}}",
     "unavailableTitle": "This feed isn't available right now",
-    "unavailableDescription": "Your friendship may have changed",
-    "backToMyFeed": "Go to my feed",
+    "backToMyFeed": "Go to my to-dos",
     "nudgeLabel": {
       "AVAILABLE": "{{title}}, nudge",
       "SENT": "{{title}}, already nudged"
@@ -286,9 +285,8 @@
   },
   "nudge": {
     "limitSpentTitle": "You've used all your nudges today",
-    "prompt": "Send a friend a <highlight>nudge</highlight> to cheer them on?",
-    "hintPrefix": "To share a little support, tap",
-    "hintSuffix": "and cheer them on",
+    "hint": "<label>Tap</label><paw/><label>to send a nudge</label>",
+    "hintLabel": "Tap the paw to send a nudge",
     "remaining_one": "{{count}} nudge left today",
     "remaining_other": "{{count}} nudges left today",
     "sheetTitle": "A little encouragement for a friend",

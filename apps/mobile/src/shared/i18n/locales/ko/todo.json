@@ -255,8 +255,7 @@
     "alreadyNudged": "이미 콕 찔렀어요",
     "nudgeAgainAt": "{{time}}부터 다시 콕 찌를 수 있어요",
     "unavailableTitle": "지금은 볼 수 없는 피드예요",
-    "unavailableDescription": "친구 관계가 바뀌었을 수 있어요",
-    "backToMyFeed": "내 피드로 가기",
+    "backToMyFeed": "내 할 일로 가기",
     "nudgeLabel": {
       "AVAILABLE": "{{title}}, 콕 찌르기",
       "SENT": "{{title}}, 이미 콕 찔렀어요"
@@ -273,10 +272,9 @@
   },
   "nudge": {
     "limitSpentTitle": "오늘 콕 찌르기를 다 썼어요",
-    "prompt": "친구에게 <highlight>콕</highlight> 응원을 보내볼까요?",
-    "hintPrefix": "오늘을 함께하고 싶다면",
-    "hintSuffix": "을 눌러 마음을 전해보세요",
-    "remaining": "오늘 {{count}}번 남았어요",
+    "hint": "<paw/><label>눌러 콕 응원하기</label>",
+    "hintLabel": "발바닥을 눌러 콕 응원하기",
+    "remaining": "오늘 콕 {{count}}번 남았어요",
     "sheetTitle": "친구에게 콕 응원 보내기",
     "whenTodo": "이 할 일을 함께 응원해요: {{title}}",
     "placeholder": "(선택) 네 속도로 해도 괜찮아. 응원할게!",

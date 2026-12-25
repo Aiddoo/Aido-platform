@@ -1,6 +1,7 @@
 import type { Preference } from '@src/features/identity/preference/domains/preference.model';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
-import { CategoryHeaderPill } from '@src/features/planning/category/components/category-header-pill';
+import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
+import { getCategoryIcon } from '@src/features/planning/category/utils/category-icon.view-model';
 import {
   NudgeAvailabilityPolicy,
   type NudgeAvailabilityState,
@@ -12,7 +13,9 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
+  Button,
   ChatBubbleIcon,
+  HeightReveal,
   HStack,
   ICON_COUNT_BUTTON_ICON_SIZE,
   IconCountButton,
@@ -20,23 +23,34 @@ import {
   type QueryErrorFallbackProps,
   Result,
   Text,
+  ThreadLine,
   usePaneSizeClass,
   VStack,
-  Button,
 } from '@src/shared/ui';
+import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import { useSuspenseQueries } from '@tanstack/react-query';
-import { range } from 'es-toolkit';
+import { compact } from 'es-toolkit';
 import { Link } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 
-import type { FriendTodo } from '../domains/friend-todo.model';
-import { SubTodoPolicy } from '../domains/sub-todo.model';
+import type { FriendTodo, FriendTodoCategoryGroup } from '../domains/friend-todo.model';
+import { type SubTodo, SubTodoPolicy } from '../domains/sub-todo.model';
 import { isFriendFeedUnavailableError } from '../domains/todo.error';
 import { useFeedDateKey, useFeedFriendId } from '../hooks/use-feed-params';
+import { useFormatGroupCount } from '../hooks/use-format-group-count';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
+import { useOpenFriendTodoMenu } from '../hooks/use-open-friend-todo-menu';
 import { selectFriendTodoGroups, useGetFriendTodosQueryOptions } from '../queries/todo.queries';
+import { getCompletedTodoIds } from '../utils/todo-group.view-model';
+import { SUB_TODO_THREAD, TODO_FIRST_LINE_HEIGHT_PT } from '../utils/todo-row.geometry';
+import { getTodoRowLabel } from '../utils/todo-row.view-model';
 import { formatTodoTime } from '../utils/todo-time.view-model';
-import { TodoRow } from './todo-row';
+import { SubTodoTrunk } from './sub-todo-trunk';
+import { TodoGroup } from './todo-group';
+import { TODO_ROW_ACCESSIBILITY_ACTION, TodoRow } from './todo-row';
+
+const GROUP_GAP = 12;
+const { x, toX, y } = SUB_TODO_THREAD;
 
 interface FriendTodoListProps {
   /** 피드가 친구임을 확인한 사람. route의 friendId는 더는 친구가 아닌 사람일 수 있다 */
@@ -53,7 +67,7 @@ interface FriendTodoListProps {
 export function FriendTodoList({ friend, onNudge, emptyAction, children }: FriendTodoListProps) {
   // 행마다 route 훅을 부르면 URL이 바뀔 때마다 행 수만큼 params를 다시 파싱한다. 목록이 한 번 읽어 넘긴다
   const [dateKey] = useFeedDateKey();
-  const openTodoDetail = useOpenFeedTodoDetail();
+  const openTodoDetail = useSingleTap(useOpenFeedTodoDetail());
   const paneSizeClass = usePaneSizeClass();
   const now = useMinuteNow();
   const [{ data: categoryGroups }, { data: preference }] = useSuspenseQueries({
@@ -65,38 +79,64 @@ export function FriendTodoList({ friend, onNudge, emptyAction, children }: Frien
       useGetPreferenceQueryOptions(),
     ],
   });
+  // 링크 미리보기와 메뉴는 iOS에만 있고, 펼친 화면은 같은 화면의 칸을 바꿔 미리볼 상세 화면이 없다
+  const hasLinkMenu = process.env.EXPO_OS === 'ios' && paneSizeClass === 'compact';
 
   if (categoryGroups.length === 0) {
     return <FriendTodoList.Empty action={emptyAction} />;
   }
 
   return (
-    <Box gap={16}>
+    <VStack gap={GROUP_GAP}>
       {categoryGroups.map((group) => (
-        <VStack key={group.category.id} gap={8}>
-          <CategoryHeaderPill
-            label={group.category.name}
-            color={group.category.color}
-            className="self-start"
-          />
-          <Box>
+        <Box key={group.category.id}>
+          <GroupHeader group={group} />
+          <Box className="pl-3">
             {group.todos.map((todo) => (
               <FriendTodoList.Item
                 key={todo.id}
                 todo={todo}
                 nudgeState={NudgeAvailabilityPolicy.getState(todo.nudgeAvailability, now)}
                 timeFormat={preference.timeFormat}
-                isLinked={paneSizeClass === 'compact'}
-                onNudge={onNudge}
+                hasLinkMenu={hasLinkMenu}
                 onOpenDetail={openTodoDetail}
+                onNudge={onNudge}
               >
                 {children}
               </FriendTodoList.Item>
             ))}
           </Box>
-        </VStack>
+        </Box>
       ))}
-    </Box>
+    </VStack>
+  );
+}
+
+/** 내 할 일의 카테고리 머리와 같은 자리다. 친구의 것이라 고치거나 더하지 않는다 */
+function GroupHeader({ group: { category, todos } }: { group: FriendTodoCategoryGroup }) {
+  const formatGroupCount = useFormatGroupCount();
+
+  return (
+    <HStack
+      accessible
+      accessibilityRole="header"
+      align="center"
+      className="pr-4 pl-1"
+      style={{ minHeight: TODO_FIRST_LINE_HEIGHT_PT.md }}
+    >
+      <Box className="size-11 items-center justify-center">
+        <CategoryIcon icon={getCategoryIcon(category)} color={category.color} />
+      </Box>
+      <Text size="b1" weight="bold" numberOfLines={1} className="shrink pl-1">
+        {category.name}
+      </Text>
+      <Text size="b4" weight="semibold" color="muted" className="ml-auto pl-2 tabular-nums">
+        {formatGroupCount({
+          completedCount: getCompletedTodoIds(todos).size,
+          totalCount: todos.length,
+        })}
+      </Text>
+    </HStack>
   );
 }
 
@@ -104,8 +144,8 @@ interface FriendTodoListItemProps extends Pick<FriendTodoListProps, 'onNudge' | 
   todo: FriendTodo;
   nudgeState: NudgeAvailabilityState;
   timeFormat: Preference['timeFormat'];
-  /** 접힌 화면에서만 Link다. 펼친 화면은 같은 화면의 칸을 바꿔 미리볼 상세 화면이 없다 */
-  isLinked: boolean;
+  /** 길게 누르면 링크 미리보기와 메뉴가 뜬다. 없으면 같은 두 가지를 고르는 시트를 연다 */
+  hasLinkMenu: boolean;
   onOpenDetail: (todoId: number) => void;
 }
 
@@ -113,137 +153,159 @@ function FriendTodoListItem({
   todo,
   nudgeState,
   timeFormat,
-  isLinked,
-  onNudge,
+  hasLinkMenu,
   onOpenDetail,
+  onNudge,
   children,
 }: FriendTodoListItemProps) {
-  const { t } = useTranslation('todo');
-  const selectTodo = useSingleTap(onOpenDetail);
+  const { t, i18n } = useTranslation('todo');
+  const dateFormatContext = useDateFormatContext();
+  const openFriendTodoMenu = useOpenFriendTodoMenu();
+  const hasSubTodos = SubTodoPolicy.hasSubTodos(todo.subTodos);
   // 접거나 펴기 전에는 서브투두 유무를 따른다. 처음 값으로만 두면 나중에 생긴 서브투두가 접힌 채 남는다
   const [userExpanded, setUserExpanded] = useState<boolean | null>(null);
-  const isExpanded = userExpanded ?? SubTodoPolicy.hasSubTodos(todo.subTodos);
-  const subTodoStats = SubTodoPolicy.getSubTodoStats(todo.subTodos);
-  const dateFormatContext = useDateFormatContext();
-  const formattedTime = formatTodoTime(todo, timeFormat, dateFormatContext);
+  const isExpanded = hasSubTodos && (userExpanded ?? true);
+  const timeLabel = formatTodoTime(todo, timeFormat, dateFormatContext);
 
-  const openComments = () => selectTodo(todo.id);
-  const hasSubTodos = SubTodoPolicy.hasSubTodos(todo.subTodos);
+  const openDetail = () => onOpenDetail(todo.id);
+  const nudge = nudgeState === 'AVAILABLE' ? () => onNudge(todo) : undefined;
+  const openMenu = async () => {
+    const choice = await openFriendTodoMenu({ title: todo.title, canNudge: nudge != null });
+    if (choice === 'detail') {
+      openDetail();
+    }
+    if (choice === 'nudge') {
+      onNudge(todo);
+    }
+  };
+
+  const row = (
+    <TodoRow
+      className="pr-1"
+      accessibilityLabel={getTodoRowLabel(todo, {
+        timeLabel,
+        isReminderSilent: false,
+        language: i18n.language,
+      })}
+      accessibilityState={{
+        checked: todo.completed,
+        expanded: hasSubTodos ? isExpanded : undefined,
+      }}
+      {...getAccessibilityActionProps(
+        compact([
+          {
+            name: TODO_ROW_ACCESSIBILITY_ACTION.comments,
+            label: t('detail.open'),
+            onAction: openDetail,
+          },
+          nudge != null && {
+            name: TODO_ROW_ACCESSIBILITY_ACTION.nudge,
+            label: t('friendTodo.nudge'),
+            onAction: nudge,
+          },
+        ]),
+      )}
+      left={<TodoRow.Checkbox isSelected={todo.completed} color={todo.category.color} />}
+      contents={
+        <>
+          <TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>
+          <TodoRow.MetaLine todo={todo} timeLabel={timeLabel} isExpanded={isExpanded} />
+        </>
+      }
+      right={
+        <HStack align="center">
+          <IconCountButton
+            icon={
+              <ChatBubbleIcon
+                width={ICON_COUNT_BUTTON_ICON_SIZE}
+                height={ICON_COUNT_BUTTON_ICON_SIZE}
+                colorClassName="text-muted"
+              />
+            }
+            count={todo.commentCount}
+            onPress={openDetail}
+            accessibilityRole="button"
+            accessibilityLabel={t('detail.open')}
+          />
+          {children(todo, nudgeState)}
+        </HStack>
+      }
+      onPress={hasSubTodos ? () => setUserExpanded(!isExpanded) : openDetail}
+      onLongPress={hasLinkMenu ? undefined : openMenu}
+    />
+  );
 
   return (
-    <Box>
-      <FriendTodoList.Link
-        todo={todo}
-        isLinked={isLinked}
-        isTapOpening={!hasSubTodos}
-        onNudge={nudgeState === 'AVAILABLE' ? () => onNudge(todo) : undefined}
-        onOpen={openComments}
-      >
-        <TodoRow
-          left={<TodoRow.Checkbox isSelected={todo.completed} color={todo.category.color} />}
-          contents={
-            <>
-              <TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>
-              {formattedTime != null && (
-                <Text size="e1" color="muted">
-                  {formattedTime}
-                </Text>
-              )}
-              {hasSubTodos && (
-                <TodoRow.Progress value={subTodoStats.completed} total={subTodoStats.total} />
-              )}
-            </>
-          }
-          right={
-            <HStack gap={4} align="center">
-              <IconCountButton
-                className="min-h-0"
-                icon={
-                  <ChatBubbleIcon
-                    width={ICON_COUNT_BUTTON_ICON_SIZE}
-                    height={ICON_COUNT_BUTTON_ICON_SIZE}
-                    colorClassName="text-gray-6"
-                  />
-                }
-                count={todo.commentCount}
-                onPress={openComments}
-                accessibilityRole="button"
-                accessibilityLabel={t('detail.open')}
-              />
-              {children(todo, nudgeState)}
-            </HStack>
-          }
-          onPress={hasSubTodos ? () => setUserExpanded(!isExpanded) : undefined}
-        />
-      </FriendTodoList.Link>
-      {isExpanded && (
-        <VStack className="ml-9 border-l border-gray-2 pl-4" gap={0}>
-          {todo.subTodos.map((subTodo) => (
-            <TodoRow
-              key={subTodo.id}
-              size="sm"
-              left={
-                <TodoRow.Checkbox
-                  size="sm"
-                  isSelected={subTodo.completed}
-                  color={todo.category.color}
-                />
-              }
-              contents={
-                <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
-                  {subTodo.title}
-                </TodoRow.Label>
-              }
-            />
-          ))}
-        </VStack>
-      )}
-    </Box>
+    <>
+      <Box>
+        <SubTodoTrunk isVisible={isExpanded} todo={todo} />
+        {hasLinkMenu ? (
+          <FriendTodoList.Link todo={todo} onOpenDetail={openDetail} onNudge={nudge}>
+            {row}
+          </FriendTodoList.Link>
+        ) : (
+          row
+        )}
+      </Box>
+      <HeightReveal isOpen={isExpanded}>
+        <FriendSubTodos subTodos={todo.subTodos} color={todo.category.color} />
+      </HeightReveal>
+    </>
   );
 }
 FriendTodoList.Item = FriendTodoListItem;
 
+/** 부모의 실에 매달린 하위 할 일. 친구의 것이라 읽기만 한다 */
+function FriendSubTodos({ subTodos, color }: { subTodos: readonly SubTodo[]; color: string }) {
+  const lastDoneIndex = subTodos.findLastIndex((subTodo) => subTodo.completed);
+
+  return subTodos.map((subTodo, index) => (
+    <Box key={subTodo.id}>
+      <ThreadLine.Branch
+        x={x}
+        toX={toX}
+        y={y}
+        color={color}
+        isDone={subTodo.completed}
+        hasMore={index < subTodos.length - 1}
+        hasDoneBelow={index < lastDoneIndex}
+      />
+      <TodoRow
+        size="sm"
+        className="pl-10"
+        left={<TodoRow.Checkbox size="sm" isSelected={subTodo.completed} color={color} />}
+        contents={
+          <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
+            {subTodo.title}
+          </TodoRow.Label>
+        }
+      />
+    </Box>
+  ));
+}
+
 interface FriendTodoListLinkProps {
   todo: FriendTodo;
-  isLinked: boolean;
-  /** 하위 항목이 없는 행은 탭으로 상세를 연다. 하위 항목이 있으면 탭은 펼치기다 */
-  isTapOpening: boolean;
+  onOpenDetail: () => void;
   /** 찌를 수 있는 할 일에만 있다 */
   onNudge?: () => void;
-  onOpen: () => void;
   children: ReactNode;
 }
 
-/** 탭 이동은 메뉴·댓글 버튼과 같은 `onOpen`(연타 막기)이 맡고 Link는 미리보기를 눌러 가는 이동만 맡는다 */
-function FriendTodoListLink({
-  todo,
-  isLinked,
-  isTapOpening,
-  onNudge,
-  onOpen,
-  children,
-}: FriendTodoListLinkProps) {
+/** iOS에서 길게 누르면 뜨는 상세 미리보기와 메뉴. 누르는 것은 줄이 맡아 Link는 미리보기를 눌러 가는 이동만 한다 */
+function FriendTodoListLink({ todo, onOpenDetail, onNudge, children }: FriendTodoListLinkProps) {
   const { t } = useTranslation('todo');
-
-  if (!isLinked) {
-    return children;
-  }
 
   return (
     <Link
       href={{ pathname: '/todo/[todoId]', params: { todoId: todo.id } }}
       asChild
-      onPress={(event) => {
-        event.preventDefault();
-        if (isTapOpening) {
-          onOpen();
-        }
-      }}
+      onPress={(event) => event.preventDefault()}
     >
       <Link.Trigger>{children}</Link.Trigger>
       <Link.Preview />
       <Link.Menu>
-        <Link.MenuAction icon="text.bubble" onPress={onOpen}>
+        <Link.MenuAction icon="text.bubble" onPress={onOpenDetail}>
           {t('detail.open')}
         </Link.MenuAction>
         {onNudge != null && (
@@ -259,13 +321,9 @@ FriendTodoList.Link = FriendTodoListLink;
 
 function FriendTodoListLoading() {
   return (
-    <VStack gap={8}>
-      <CategoryHeaderPill.Loading className="self-start" />
-      <Box>
-        {range(3).map((index) => (
-          <TodoRow.Loading key={index} />
-        ))}
-      </Box>
+    <VStack gap={GROUP_GAP}>
+      <TodoGroup.Loading rowCount={2} />
+      <TodoGroup.Loading rowCount={1} />
     </VStack>
   );
 }
@@ -282,7 +340,6 @@ function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
         placement="inline"
         pose="disconnected"
         title={t('todo:friendTodo.unavailableTitle')}
-        description={t('todo:friendTodo.unavailableDescription')}
         button={
           <Button onPress={() => selectFriend(undefined)}>
             {t('todo:friendTodo.backToMyFeed')}
