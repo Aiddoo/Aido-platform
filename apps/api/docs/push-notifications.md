@@ -130,8 +130,7 @@ push data의 `navigation`은 알림을 눌렀을 때 열 화면을 `kind`로 판
 | 온보딩 D0·D1 | `/feed`                                                                                       |
 | 온보딩 D2    | `/friends`                                                                                    |
 | 온보딩 D3    | `/settings/notifications` (시간을 고르는 리마인더 화면은 프리미엄 전용이라 알림 설정 첫 화면) |
-| 온보딩 D5    | 완료 0개면 `/feed`, 1개 이상이면 `/achievements`                                              |
-| 온보딩 D7    | `/achievements`                                                                               |
+| 온보딩 D5·D7 | 완료 0개면 `/feed`, 1개 이상이면 `/achievements`                                              |
 
 초대 알림의 중복 방지는 저장 원장이 소유한다.
 

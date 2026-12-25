@@ -44,7 +44,7 @@ export function decideOnboardingGuide(
 
 /**
  * 온보딩 알림을 탭하면 열 앱 화면. 문구가 권하는 화면을 고른다.
- * 친구(Day 2)·알림 설정(Day 3)·완료 기록(Day 5 완료 1개 이상·Day 7) 외에는 할 일을 적는 피드다.
+ * 친구(Day 2)·알림 설정(Day 3)·완료 기록(Day 5·7에 끝낸 일이 있을 때) 외에는 할 일을 적는 피드다.
  * Day 3은 시간을 바로 고르는 리마인더 화면이 프리미엄 전용이라, 누구나 쓰는 알림 설정 첫 화면을 연다.
  */
 export function resolveOnboardingDeepLinkPath(guide: OnboardingGuide): NoticeDeepLinkPath {
@@ -52,9 +52,8 @@ export function resolveOnboardingDeepLinkPath(guide: OnboardingGuide): NoticeDee
     .with({ day: 0 }, { day: 1 }, () => NOTICE_DEEP_LINK_PATH.FEED)
     .with({ day: 2 }, () => NOTICE_DEEP_LINK_PATH.FRIENDS)
     .with({ day: 3 }, () => NOTICE_DEEP_LINK_PATH.NOTIFICATION_SETTINGS)
-    .with({ day: 5 }, ({ completedCount }) =>
+    .with({ day: 5 }, { day: 7 }, ({ completedCount }) =>
       completedCount > 0 ? NOTICE_DEEP_LINK_PATH.ACHIEVEMENTS : NOTICE_DEEP_LINK_PATH.FEED,
     )
-    .with({ day: 7 }, () => NOTICE_DEEP_LINK_PATH.ACHIEVEMENTS)
     .exhaustive();
 }

@@ -36,8 +36,9 @@ describe("resolveOnboardingDeepLinkPath", () => {
     [{ day: 2 }, "/friends"],
     [{ day: 3 }, "/settings/notifications"],
     [{ day: 5, completedCount: 0 }, "/feed"],
-    [{ day: 5, completedCount: 3 }, "/achievements"],
-    [{ day: 7, completedCount: 0 }, "/achievements"],
+    [{ day: 5, completedCount: 1 }, "/achievements"],
+    [{ day: 7, completedCount: 0 }, "/feed"],
+    [{ day: 7, completedCount: 1 }, "/achievements"],
   ])("%o 안내는 %s를 연다", (guide, path) => {
     // When
     const result = resolveOnboardingDeepLinkPath(guide);
