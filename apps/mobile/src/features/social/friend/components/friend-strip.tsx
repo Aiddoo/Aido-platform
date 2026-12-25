@@ -91,7 +91,7 @@ export function FriendStrip({ empty }: FriendStripProps) {
 
   return (
     <HStack align="start" style={{ height }}>
-      <Box pl={STRIP_PADDING + edgeInsets.start} pr={ITEM_GAP}>
+      <Box style={{ paddingLeft: STRIP_PADDING + edgeInsets.start, paddingRight: ITEM_GAP }}>
         <FriendStrip.Item
           name={t('friendStrip.me')}
           profileImage={user.profileImage}
@@ -222,7 +222,7 @@ function FriendStripLoading() {
 
   return (
     <HStack align="start" className="overflow-hidden" style={{ height }}>
-      <Box pl={STRIP_PADDING + edgeInsets.start} pr={ITEM_GAP}>
+      <Box style={{ paddingLeft: STRIP_PADDING + edgeInsets.start, paddingRight: ITEM_GAP }}>
         <SkeletonCell />
       </Box>
       <Divider />
@@ -346,7 +346,7 @@ function ListEnd({
 
   if (isFetchNextPageError) {
     return (
-      <Box pl={ITEM_GAP}>
+      <Box style={{ paddingLeft: ITEM_GAP }}>
         <PressableFeedback
           accessibilityRole="button"
           accessibilityLabel={t('friendStrip.loadMoreFailedLabel')}
@@ -369,14 +369,14 @@ function ListEnd({
 
   if (hasNextPage) {
     return (
-      <Box pl={ITEM_GAP}>
+      <Box style={{ paddingLeft: ITEM_GAP }}>
         <SkeletonCell />
       </Box>
     );
   }
 
   return (
-    <Box pl={ITEM_GAP}>
+    <Box style={{ paddingLeft: ITEM_GAP }}>
       <PressableFeedback
         accessibilityRole="button"
         accessibilityLabel={t('friendStrip.findFriendsLabel')}

@@ -15,4 +15,4 @@ import { ReadableContent } from '@src/shared/ui';
 
 ## Props
 
-`Box`와 같다(`flex`, `px`, `gap`, `className`, `style` 등). `style`은 최대 폭 뒤에 합쳐진다.
+`Box`와 같다(`flex`, `gap`, `className`, `style` 등). 안쪽 여백은 `className`으로 준다. `style`은 최대 폭 뒤에 합쳐진다.

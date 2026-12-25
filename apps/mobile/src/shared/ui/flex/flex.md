@@ -14,12 +14,12 @@
 
 [`Box`](../box/box.md) Props를 펼친다.
 
-| Prop        | 값                                                           | 기본      |
-| ----------- | ------------------------------------------------------------ | --------- |
-| `direction` | `row` · `column` · `row-reverse` · `column-reverse`          | `row`     |
-| `wrap`      | `wrap` · `nowrap` · `wrap-reverse`                           | `nowrap`  |
-| `justify`   | `start` · `center` · `end` · `between` · `around` · `evenly` | `start`   |
-| `align`     | `start` · `center` · `end` · `stretch` · `baseline`          | `stretch` |
+| Prop        | 값                                                  | 기본      |
+| ----------- | --------------------------------------------------- | --------- |
+| `direction` | `row` · `column`                                    | `row`     |
+| `wrap`      | `wrap` · `nowrap`                                   | `nowrap`  |
+| `justify`   | `start` · `center` · `end` · `between`              | `start`   |
+| `align`     | `start` · `center` · `end` · `stretch` · `baseline` | `stretch` |
 
 ## 동작
 

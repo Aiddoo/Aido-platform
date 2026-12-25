@@ -182,7 +182,7 @@ export function MemoList() {
           ListEmptyComponentStyle={[EDGE_ITEM_STYLE, { flex: 1 }]}
           ListFooterComponent={
             hasNextPage ? (
-              <VStack pt={MORE_BUTTON_TOP_GAP}>
+              <VStack style={{ paddingTop: MORE_BUTTON_TOP_GAP }}>
                 <MemoList.More
                   onPress={() => fetchNextPage({ cancelRefetch: false })}
                   isLoading={isFetchingNextPage}
