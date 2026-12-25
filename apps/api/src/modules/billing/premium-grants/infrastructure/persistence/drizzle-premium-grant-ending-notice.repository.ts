@@ -8,6 +8,7 @@ import { tupleGreaterThan } from "#api/platform/database/keyset";
 import { premiumGrant, subscription } from "#api/platform/database/schema/billing.schema";
 
 import type { ListDueBillingNoticesParams } from "../../../shared/application/ports/billing-notice.repository.port.js";
+import { ENTITLED_STORE_STATUSES } from "../../../shared/domain/store-renewal-grace.domain-service.js";
 import type { PremiumGrantEndingNoticeRepositoryPort } from "../../application/ports/premium-grant-ending-notice.repository.port.js";
 import type { PremiumGrantEndingNotice } from "../../domain/premium-grant-ending-notice.entity.js";
 import { toPremiumGrantEndingNotice } from "./premium-grant-ending-notice-row.mapper.js";
@@ -60,7 +61,7 @@ export class DrizzlePremiumGrantEndingNoticeRepository implements PremiumGrantEn
                 and(
                   eq(storeOf.userId, grantOf.userId),
                   isNull(storeOf.deletedAt),
-                  inArray(storeOf.status, ["ACTIVE", "CANCELLED"]),
+                  inArray(storeOf.status, ENTITLED_STORE_STATUSES),
                   or(
                     gte(storeOf.expiresAt, grantOf.endsAt),
                     gte(storeOf.gracePeriodEndsAt, grantOf.endsAt),

@@ -22,18 +22,14 @@ import type {
   PushDeliveryPublicationReadModel,
 } from "../../application/read-models/push-delivery.read-model.js";
 import { pushDeliveryLaneOf } from "../../domain/push-delivery-lane.domain-service.js";
-import type { PushDispatchStatus } from "../../domain/push-delivery-status.constants.js";
+import {
+  FINISHED_PUSH_DISPATCH_STATUSES,
+  type PushDispatchStatus,
+} from "../../domain/push-delivery-status.constants.js";
 import type { PushDispatchId } from "../../domain/push-dispatch-id.vo.js";
 import { matchesPublicationGeneration } from "./push-outbox-generation.mapper.js";
 
 const candidate = alias(pushDispatchOutbox, "candidate");
-// 끝난 dispatch의 outbox는 발행 표시로 닫고, 아직 보내지 않은 dispatch의 outbox는 다시 연다
-const FINISHED_DISPATCH_STATUSES: readonly PushDispatchStatus[] = [
-  "SENT",
-  "SKIPPED",
-  "FAILED",
-  "HOLDOUT",
-];
 
 @Injectable()
 export class DrizzlePushDeliveryOutboxRepository implements PushDeliveryOutboxRepositoryPort {
@@ -127,7 +123,7 @@ export class DrizzlePushDeliveryOutboxRepository implements PushDeliveryOutboxRe
         and(
           inArray(
             pushDispatchOutbox.dispatchId,
-            this.#staleProcessing(lockedBefore, FINISHED_DISPATCH_STATUSES),
+            this.#staleProcessing(lockedBefore, FINISHED_PUSH_DISPATCH_STATUSES),
           ),
           eq(pushDispatchOutbox.status, "PROCESSING"),
         ),

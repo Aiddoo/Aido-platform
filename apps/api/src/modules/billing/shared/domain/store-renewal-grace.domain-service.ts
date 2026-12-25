@@ -1,3 +1,5 @@
+import type { SubscriptionStatus } from "@aido/api/vocabulary";
+
 import { HOUR_MS } from "#api/shared/domain/time/time-units";
 
 /**
@@ -9,6 +11,12 @@ import { HOUR_MS } from "#api/shared/domain/time/time-units";
  * 끝났다고 보는 구간이 생기지 않는다.
  */
 export const STORE_RENEWAL_GRACE_MS = 3 * HOUR_MS;
+
+/** 엔타이틀먼트가 남을 수 있는 스토어 구독 상태. 끝나는 시각은 storeEntitlementEndsAt이 정한다. */
+export const ENTITLED_STORE_STATUSES = [
+  "ACTIVE",
+  "CANCELLED",
+] as const satisfies readonly SubscriptionStatus[];
 
 /** 스토어 구독 행 중 엔타이틀먼트가 끝나는 시각 판단에 필요한 값 */
 export interface StoreEntitlementWindow {

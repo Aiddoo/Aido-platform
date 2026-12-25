@@ -7,6 +7,7 @@ import { tupleGreaterThan } from "#api/platform/database/keyset";
 import { subscription } from "#api/platform/database/schema/billing.schema";
 
 import type { ListDueBillingNoticesParams } from "../../../shared/application/ports/billing-notice.repository.port.js";
+import { ENTITLED_STORE_STATUSES } from "../../../shared/domain/store-renewal-grace.domain-service.js";
 import type { TrialEndingNoticeRepositoryPort } from "../../application/ports/trial-ending-notice.repository.port.js";
 import type { TrialEndingNotice } from "../../domain/trial-ending-notice.entity.js";
 import { toTrialEndingNotice } from "./trial-ending-notice-row.mapper.js";
@@ -37,7 +38,7 @@ export class DrizzleTrialEndingNoticeRepository implements TrialEndingNoticeRepo
           eq(subscription.periodType, "TRIAL"),
           isNull(subscription.trialEndingNotifiedAt),
           isNull(subscription.deletedAt),
-          inArray(subscription.status, ["ACTIVE", "CANCELLED"]),
+          inArray(subscription.status, ENTITLED_STORE_STATUSES),
           gt(subscription.expiresAt, params.now),
           lte(subscription.expiresAt, params.endsBefore),
           params.after == null

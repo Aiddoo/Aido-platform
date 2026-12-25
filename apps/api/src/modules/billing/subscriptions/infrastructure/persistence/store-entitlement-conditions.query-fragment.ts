@@ -1,19 +1,19 @@
-import type { SubscriptionStatus } from "@aido/api/vocabulary";
 import { and, eq, exists, gt, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { QueryBuilder, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { subscription } from "#api/platform/database/schema/billing.schema";
 import { instantFromDate } from "#api/shared/domain/time/instant";
 
-import { storeRenewalCutoff } from "../../../shared/domain/store-renewal-grace.domain-service.js";
+import {
+  ENTITLED_STORE_STATUSES,
+  storeRenewalCutoff,
+} from "../../../shared/domain/store-renewal-grace.domain-service.js";
 
 interface StoreEntitlementColumns {
   readonly status: AnyPgColumn;
   readonly expiresAt: AnyPgColumn;
   readonly gracePeriodEndsAt: AnyPgColumn;
 }
-
-const ENTITLED_STORE_STATUSES: SubscriptionStatus[] = ["ACTIVE", "CANCELLED"];
 
 /**
  * storeEntitlementEndsAt(store-renewal-grace)와 같은 규칙: 자동 갱신 중이면 만료 뒤 웹훅 대기 유예까지,
