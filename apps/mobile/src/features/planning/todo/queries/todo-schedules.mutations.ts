@@ -20,7 +20,7 @@ export interface UpdateTodoSchedulesVariables {
   }[];
 }
 
-type TodoMove = UpdateTodoSchedulesVariables['moves'][number];
+export type TodoMove = UpdateTodoSchedulesVariables['moves'][number];
 
 export interface TodoMovesResult {
   /** 실제로 옮긴 것. 되돌릴 때 이대로 넘긴다 */
