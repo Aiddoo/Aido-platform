@@ -7,7 +7,7 @@ const todoImportRangeSchema = z.object({
 });
 export type TodoImportRange = z.infer<typeof todoImportRangeSchema>;
 
-const todoImportRangePresetSchema = z.enum(['week', 'month', 'quarter', 'half', 'year']);
+export const todoImportRangePresetSchema = z.enum(['week', 'month', 'quarter', 'half', 'year']);
 export type TodoImportRangePreset = z.infer<typeof todoImportRangePresetSchema>;
 
 // 빠른 선택이 고르는 기간(첫날 포함 일 수). "1개월"은 30일이라 31일짜리 달에도 무료 기간(30일)을 넘지 않는다
