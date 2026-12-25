@@ -12,6 +12,7 @@ export {
 } from "./application/ports/todo-activation.reader.port.js";
 export { TodoCompletionGroupReaderPort } from "./application/ports/todo-completion-group.reader.port.js";
 export { TodoDetailsReaderPort } from "./application/ports/todo-details.reader.port.js";
+export type { TodoAccessReadModel } from "./application/read-models/todo-details.read-model.js";
 export { TodoPlanReaderPort } from "./application/ports/todo-plan.reader.port.js";
 export { TodoScheduleReaderPort } from "./application/ports/todo-schedule.reader.port.js";
 export {

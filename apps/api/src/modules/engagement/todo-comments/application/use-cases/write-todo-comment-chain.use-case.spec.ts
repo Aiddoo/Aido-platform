@@ -7,6 +7,7 @@ import {
   TODO_COMMENT_FIXTURE_FRIEND_ID,
   TODO_COMMENT_FIXTURE_OWNER_ID,
   TODO_COMMENT_FIXTURE_TODO_ID,
+  TODO_COMMENT_FIXTURE_TODO_TITLE,
   TODO_COMMENT_FIXTURE_VIEWER_ID,
 } from "#test/fixtures/engagement/todo-comment.fixture";
 import {
@@ -58,6 +59,7 @@ describe("WriteTodoCommentChainUseCase — 댓글 작성과 멱등성", () => {
         senderId: TODO_COMMENT_FIXTURE_VIEWER_ID,
         senderName: "방문자",
         todoId: TODO_ID,
+        todoTitle: TODO_COMMENT_FIXTURE_TODO_TITLE,
         commentId: result.comments[0]?.id,
         threadRootId: result.comments[0]?.id,
         replyTarget: null,
@@ -123,6 +125,26 @@ describe("WriteTodoCommentChainUseCase — 댓글 작성과 멱등성", () => {
       recipientId: TODO_COMMENT_FIXTURE_FRIEND_ID,
       threadRootId: head.id.value,
       replyTarget: "REPLY",
+    });
+  });
+
+  it("답글을 받는 사람이 할 일을 볼 수 없게 됐으면 제목을 알리지 않는다", async () => {
+    // Given
+    const comment = await fixture.addComment({ authorId: TODO_COMMENT_FIXTURE_FRIEND_ID });
+    fixture.reader.revokeAccess(TODO_ID, TODO_COMMENT_FIXTURE_FRIEND_ID);
+
+    // When
+    await createUseCase(fixture).execute({
+      todoId: TODO_ID,
+      authorId: TODO_COMMENT_FIXTURE_VIEWER_ID,
+      parentId: comment.id.value,
+      items: chainOf("답글"),
+    });
+
+    // Then
+    expect(fixture.notification.written[0]).toMatchObject({
+      recipientId: TODO_COMMENT_FIXTURE_FRIEND_ID,
+      todoTitle: null,
     });
   });
 

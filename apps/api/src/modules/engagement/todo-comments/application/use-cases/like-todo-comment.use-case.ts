@@ -35,7 +35,10 @@ interface LikeTodoCommentDependencies {
   readonly unitOfWork: UnitOfWorkPort;
   readonly mutationLock: MutationLockPort;
   readonly clock: ClockPort;
-  readonly accessReader: Pick<TodoCommentAccessReaderPort, "findAccessibleTodoOwnerId">;
+  readonly accessReader: Pick<
+    TodoCommentAccessReaderPort,
+    "findAccessibleTodoOwnerId" | "findAccessibleTodoTitle"
+  >;
   readonly reader: Pick<TodoCommentReaderPort, "findUserDisplayName">;
   readonly repository: Pick<TodoCommentRepositoryPort, "findByIdAndTodoId" | "save">;
   readonly likeRepository: Pick<TodoCommentLikeRepositoryPort, "findByCommentIdAndUserId" | "save">;
@@ -115,8 +118,15 @@ export class LikeTodoCommentUseCase {
 
   /** 알림과 발송 outbox를 저장하는 동안 취소·재설정이 끼어들지 않도록 같은 댓글 잠금 안에서 다시 확인한다 */
   async #notifyLiked(command: LikeTodoCommentCommand, senderName: string | null): Promise<void> {
-    const { unitOfWork, mutationLock, clock, repository, likeRepository, notification } =
-      this.#dependencies;
+    const {
+      unitOfWork,
+      mutationLock,
+      clock,
+      accessReader,
+      repository,
+      likeRepository,
+      notification,
+    } = this.#dependencies;
     const todoId = TodoId.reconstitute(command.todoId);
     const commentId = TodoCommentId.reconstitute(command.commentId);
     const userId = UserId.reconstitute(command.userId);
@@ -132,6 +142,7 @@ export class LikeTodoCommentUseCase {
         senderId: userId,
         senderName,
         todoId,
+        todoTitle: await accessReader.findAccessibleTodoTitle(todoId, comment.authorId),
         commentId,
         threadRootId: comment.threadCommentId,
       });

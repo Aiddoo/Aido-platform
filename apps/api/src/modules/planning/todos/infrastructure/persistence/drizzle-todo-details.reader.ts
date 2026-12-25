@@ -21,10 +21,12 @@ export class DrizzleTodoDetailsReader implements TodoDetailsReaderPort {
 
   async findAccess(todoId: TodoId): Promise<TodoAccessReadModel | null> {
     const row = await this.#transactionHost.tx.query.todo.findFirst({
-      columns: { userId: true, visibility: true },
+      columns: { userId: true, visibility: true, title: true },
       where: { id: todoId.value },
     });
-    return row == null ? null : { ownerId: row.userId, visibility: row.visibility };
+    return row == null
+      ? null
+      : { ownerId: row.userId, visibility: row.visibility, title: row.title };
   }
 
   async findDetails(todoId: TodoId): Promise<TodoDetailsReadModel | null> {

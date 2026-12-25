@@ -10,6 +10,7 @@ interface RecordedActivityNotification {
   readonly senderId: string;
   readonly senderName: string | null;
   readonly todoId: number;
+  readonly todoTitle: string | null;
   readonly commentId: string;
   readonly threadRootId: string;
 }
@@ -27,6 +28,7 @@ function toRecordedActivity(
     senderId: input.senderId.value,
     senderName: input.senderName,
     todoId: input.todoId.value,
+    todoTitle: input.todoTitle,
     commentId: input.commentId.value,
     threadRootId: input.threadRootId.value,
   };
