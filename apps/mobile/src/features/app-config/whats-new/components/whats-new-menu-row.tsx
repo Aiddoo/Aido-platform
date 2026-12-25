@@ -10,7 +10,7 @@ import { useUnseenCampaignReleaseId } from '../hooks/use-unseen-campaign-release
 const RELEASES_PATHNAME = '/whats-new/releases';
 
 /** 다른 메뉴처럼 넓은 화면에서는 오른쪽 칸을 이 화면 하나로 바꾼다 */
-export function WhatsNewMenuItem() {
+export function WhatsNewMenuRow() {
   const { t } = useTranslation('whatsNew');
   const navigate = useMyPageMenuNavigate();
   const isSelected = useIsMyPageMenuItemSelected(RELEASES_PATHNAME);

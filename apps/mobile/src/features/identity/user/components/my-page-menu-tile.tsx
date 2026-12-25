@@ -20,7 +20,7 @@ interface MyPageMenuTileProps extends Omit<
   children: ReactNode;
 }
 
-/** 메뉴 줄 대신 두 칸으로 나란히 두는 메뉴. 고른 표시와 이동은 `MyPageMenuItem`과 같다 */
+/** 메뉴 줄 대신 두 칸으로 나란히 두는 메뉴. 고른 표시와 이동은 `MyPageMenuRow`과 같다 */
 export function MyPageMenuTile({
   label,
   pathname,

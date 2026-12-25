@@ -7,7 +7,7 @@ import {
   useMyPageMenuNavigate,
 } from '../hooks/use-my-page-menu-navigation';
 
-type MyPageMenuItemProps = Omit<
+type MyPageMenuRowProps = Omit<
   ComponentProps<typeof SettingsListGroup.Item>,
   'className' | 'icon' | 'right' | 'isSelected'
 > & {
@@ -15,7 +15,7 @@ type MyPageMenuItemProps = Omit<
   Icon: StyledIcon;
 };
 
-export function MyPageMenuItem({ pathname, Icon, onPress, ...props }: MyPageMenuItemProps) {
+export function MyPageMenuRow({ pathname, Icon, onPress, ...props }: MyPageMenuRowProps) {
   const navigate = useMyPageMenuNavigate();
   const isSelected = useIsMyPageMenuItemSelected(pathname);
 

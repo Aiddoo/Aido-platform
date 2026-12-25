@@ -1,11 +1,11 @@
 import { AppVersionCheck } from '@src/features/app-config/app-version/components/app-version-check';
-import { WhatsNewMenuItem } from '@src/features/app-config/whats-new/components/whats-new-menu-item';
+import { WhatsNewMenuRow } from '@src/features/app-config/whats-new/components/whats-new-menu-row';
 import { AccessTierChip } from '@src/features/billing/subscription/components/access-tier-chip';
 import { PlanSummary } from '@src/features/billing/subscription/components/plan-summary';
 import { PlanTypeValue } from '@src/features/billing/subscription/components/plan-type-value';
 import { AppIconValue } from '@src/features/device/app-icon/components/app-icon-value';
 import { AccountActionButtons } from '@src/features/identity/auth/components/account-action-buttons';
-import { MyPageMenuItem } from '@src/features/identity/user/components/my-page-menu-item';
+import { MyPageMenuRow } from '@src/features/identity/user/components/my-page-menu-row';
 import { MyPagePaneLayout } from '@src/features/identity/user/components/my-page-pane-layout';
 import { ProfileRow } from '@src/features/identity/user/components/profile-row';
 import { MyPageMenuNavigationProvider } from '@src/features/identity/user/hooks/use-my-page-menu-navigation';
@@ -95,14 +95,14 @@ export function MyPageMenuPane() {
           )}
 
           <SettingsListGroup label={t('mypage.sections.friends')}>
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={FriendsDuoIcon}
               label={t('mypage.items.friends')}
               pathname="/friends"
               value={<FriendCountValue />}
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={BlockedDuoIcon}
               label={t('mypage.items.blockedUsers')}
               pathname="/settings/blocked-users"
@@ -110,20 +110,20 @@ export function MyPageMenuPane() {
           </SettingsListGroup>
 
           <SettingsListGroup label={t('mypage.sections.todos')}>
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={CategoryDuoIcon}
               label={t('mypage.items.categories')}
               pathname="/settings/category-settings"
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={BellDuoIcon}
               label={t('mypage.items.notifications')}
               pathname="/settings/notifications"
               value={<PushStatusValue />}
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={CalendarImportDuoIcon}
               label={t('todoImport:entry.menu')}
               pathname="/todo-import"
@@ -131,7 +131,7 @@ export function MyPageMenuPane() {
               onPress={trackTodoImportEntryTap}
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={VoiceDuoIcon}
               label={t('settings:titles.voiceStorage')}
               pathname="/settings/voice-storage"
@@ -145,28 +145,28 @@ export function MyPageMenuPane() {
           </SettingsListGroup>
 
           <SettingsListGroup label={t('mypage.sections.display')}>
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={ThemeDuoIcon}
               label={t('mypage.items.theme')}
               pathname="/settings/theme"
               value={<ThemeValue />}
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={FontSizeDuoIcon}
               label={t('mypage.items.fontSize')}
               pathname="/settings/font-size"
               value={<FontScaleValue />}
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={LanguageDuoIcon}
               label={t('settings:titles.language')}
               pathname="/settings/language"
               value={<LanguageValue />}
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={AppIconDuoIcon}
               label={t('mypage.items.appIcon')}
               pathname="/settings/app-icon"
@@ -175,22 +175,22 @@ export function MyPageMenuPane() {
           </SettingsListGroup>
 
           <SettingsListGroup label={t('mypage.sections.support')}>
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={CrownDuoIcon}
               label={t('mypage.items.subscription')}
               pathname="/settings/subscription"
               value={<PlanTypeValue />}
             />
             <SettingsListGroup.Separator />
-            <WhatsNewMenuItem />
+            <WhatsNewMenuRow />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={InquiryDuoIcon}
               label={t('mypage.items.inquiry')}
               pathname="/settings/inquiry"
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
+            <MyPageMenuRow
               Icon={TermsDuoIcon}
               label={t('mypage.items.terms')}
               pathname="/settings/terms"
