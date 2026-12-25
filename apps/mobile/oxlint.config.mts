@@ -441,6 +441,11 @@ export default defineConfig({
         'app/(app)/(tabs)/(me,todos)/whats-new/releases.tsx',
         'app/(app)/(tabs)/(me,todos)/settings/{app-icon,change-password,delete-account,edit-name,font-size,inquiry,language,linked-accounts,profile,profile-image,terms,theme}.tsx',
         'app/(app)/(tabs)/(me,todos)/settings/notifications/**',
+        'src/features/insights/**',
+        'src/features/assistant/**',
+        'app/(app)/suggestions/**',
+        'app/(app)/cat-badges/**',
+        'app/(app)/(tabs)/(me,todos)/{achievements,reports}/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
