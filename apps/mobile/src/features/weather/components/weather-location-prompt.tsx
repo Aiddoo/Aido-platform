@@ -1,15 +1,7 @@
 import { useTranslation } from '@src/shared/i18n';
-import {
-  Box,
-  Button,
-  H3,
-  Mascot,
-  ReadableContent,
-  Spacing,
-  StyledSafeAreaView,
-  Text,
-  VStack,
-} from '@src/shared/ui';
+import { Button, ReadableContent, Result, SafeAreaScrollView, Spacing } from '@src/shared/ui';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
+import { use } from 'react';
 
 interface WeatherLocationPromptProps {
   title: string;
@@ -25,30 +17,20 @@ export function WeatherLocationPrompt({
   actionLabel,
   onAction,
 }: WeatherLocationPromptProps) {
+  // 날씨 화면의 헤더는 투명해 내용이 화면 맨 위에서 시작한다
+  const headerHeight = use(HeaderHeightContext) ?? 0;
+
   return (
-    <StyledSafeAreaView className="flex-1 bg-white">
-      <ReadableContent flex={1}>
-        <VStack flex={1} align="center" justify="center" className="px-6">
-          <Mascot pose="seated" className="h-28" />
-
-          <Spacing size={20} />
-
-          <H3 align="center" textBreakStrategy="highQuality">
-            {title}
-          </H3>
-
-          <Spacing size={8} />
-
-          <Text size="b3" color="muted" align="center">
-            {description}
-          </Text>
-        </VStack>
-
-        <Box className="px-4 pb-4">
-          <Button onPress={onAction}>{actionLabel}</Button>
-        </Box>
+    <SafeAreaScrollView className="flex-1 bg-background">
+      <ReadableContent>
+        <Spacing size={headerHeight} />
+        <Result
+          title={title}
+          description={description}
+          button={<Button onPress={onAction}>{actionLabel}</Button>}
+        />
       </ReadableContent>
-    </StyledSafeAreaView>
+    </SafeAreaScrollView>
   );
 }
 
