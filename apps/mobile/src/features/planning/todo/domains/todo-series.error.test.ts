@@ -4,8 +4,8 @@ import { createApiError } from '@src/testing/core';
 import {
   findTodoSeriesFailure,
   findTodoSeriesLimit,
-  shouldRefreshTodos,
-  shouldReopenRepeatPicker,
+  isRepeatRuleRejected,
+  isTodoSeriesOutdated,
   type TodoSeriesFailure,
 } from './todo-series.error';
 
@@ -45,8 +45,8 @@ describe('findTodoSeriesFailure', () => {
   });
 });
 
-describe('shouldReopenRepeatPicker', () => {
-  it('시작일을 거절당하면 시작일을 다시 고르게 반복 시트를 연다', () => {
+describe('isRepeatRuleRejected', () => {
+  it('시작일을 거절당하면 반복 규칙을 다시 골라야 한다', () => {
     // Given
     const error = createApiError(ErrorCode.TODO_0845, {
       message: '거절',
@@ -56,13 +56,13 @@ describe('shouldReopenRepeatPicker', () => {
     });
 
     // When
-    const result = shouldReopenRepeatPicker(error);
+    const result = isRepeatRuleRejected(error);
 
     // Then
     expect(result).toBe(true);
   });
 
-  it('대상 카테고리가 가득 차거나 상한에 닿으면 반복 시트를 열지 않고 입력을 그대로 둔다', () => {
+  it('대상 카테고리가 가득 차거나 상한에 닿은 것은 반복 규칙 거절이 아니다', () => {
     // Given
     const categoryFull = createApiError(ErrorCode.TODO_0811, { message: '가득 참' });
     const limit = createApiError(ErrorCode.TODO_0842, {
@@ -74,8 +74,8 @@ describe('shouldReopenRepeatPicker', () => {
     });
 
     // When
-    const categoryFullResult = shouldReopenRepeatPicker(categoryFull);
-    const limitResult = shouldReopenRepeatPicker(limit);
+    const categoryFullResult = isRepeatRuleRejected(categoryFull);
+    const limitResult = isRepeatRuleRejected(limit);
 
     // Then
     expect(categoryFullResult).toBe(false);
@@ -83,7 +83,7 @@ describe('shouldReopenRepeatPicker', () => {
   });
 });
 
-describe('shouldRefreshTodos', () => {
+describe('isTodoSeriesOutdated', () => {
   it.each([
     { failure: 'not-found', expected: true },
     { failure: 'not-repeating', expected: true },
@@ -91,10 +91,10 @@ describe('shouldRefreshTodos', () => {
     { failure: 'category-full', expected: false },
     { failure: 'limit', expected: false },
   ] satisfies { failure: TodoSeriesFailure; expected: boolean }[])(
-    '$failure 실패이면 목록을 다시 읽는지는 $expected다',
+    '$failure 실패이면 할 일이 낡았는지는 $expected다',
     ({ failure, expected }) => {
       // When
-      const result = shouldRefreshTodos(failure);
+      const result = isTodoSeriesOutdated(failure);
 
       // Then
       expect(result).toBe(expected);

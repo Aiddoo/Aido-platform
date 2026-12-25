@@ -22,7 +22,8 @@ const todoChangeSchema = z.object({
 });
 export type TodoChange = z.infer<typeof todoChangeSchema>;
 
-type TodoEditScopeDecision = 'no-scope' | 'this-only' | 'ask' | 'ask-following-only';
+/** 반복 묶음을 고칠 때 고를 수 있는 범위. unscoped는 묶음이 아니거나 반복을 끝내 범위가 없다 */
+type TodoEditScopeRule = 'unscoped' | 'thisOnly' | 'anyScope' | 'followingOnly';
 
 // 종일로 바꾸면 남아 있던 시각은 비운다
 export function createTodoChange(edited: TodoEditValues, saved: TodoEditValues): TodoChange {
@@ -54,7 +55,7 @@ export const TodoChangePolicy = {
     return Object.keys(change.fields).length > 0 || change.repeat !== undefined;
   },
 
-  // 날짜 이동은 범위와 상관없이 이 회차에만 적용되므로 범위를 묻지 않는다
+  // 날짜 이동은 범위와 상관없이 이 회차에만 적용되므로 범위를 고를 것이 없다
   hasOnlyDateChanges(change: TodoChange): boolean {
     // oxlint-disable-next-line aido/no-strict-nullish -- repeat null도 날짜 밖의 변경이다
     if (change.repeat !== undefined) {
@@ -67,14 +68,14 @@ export const TodoChangePolicy = {
   },
 
   // 서버는 회차 규칙 변경을 THIS_AND_FOLLOWING으로만(TODO_0845), 끝내기는 범위 없이 받고 날짜 이동은 이 회차에만 적용한다
-  getEditScopeDecision(change: TodoChange, isSeries: boolean): TodoEditScopeDecision {
+  getEditScopeRule(change: TodoChange, isSeries: boolean): TodoEditScopeRule {
     // oxlint-disable-next-line aido/no-strict-nullish -- repeat null은 반복 끝내기, 생략은 규칙 유지다
     if (!isSeries || change.repeat === null) {
-      return 'no-scope';
+      return 'unscoped';
     }
     if (change.repeat != null) {
-      return 'ask-following-only';
+      return 'followingOnly';
     }
-    return this.hasOnlyDateChanges(change) ? 'this-only' : 'ask';
+    return this.hasOnlyDateChanges(change) ? 'thisOnly' : 'anyScope';
   },
 };

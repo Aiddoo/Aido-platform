@@ -20,10 +20,7 @@ import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { type ComponentProps, useEffect } from 'react';
 
-import {
-  type TodoImportFeedEntry,
-  TodoImportFeedEntryPolicy,
-} from '../domains/todo-import-feed-entry.model';
+import { type TodoImportOffer, TodoImportOfferPolicy } from '../domains/todo-import-offer.model';
 import { useGetCalendarPermissionQueryOptions } from '../queries/todo-import-source.queries';
 import { todoImportFeedEntryStoredValue } from '../schemas/todo-import-feed-entry-storage.schema';
 
@@ -48,7 +45,7 @@ export function TodoImportEntryNotice(props: TodoImportEntryNoticeProps) {
   });
   const [closedReason, setClosedReason] = useStoredValue(todoImportFeedEntryStoredValue, accountId);
   // 서버 기록을 물을지는 기록 없이 정해진다
-  const entryBeforeRecord: TodoImportFeedEntry = {
+  const offerBeforeRecord: TodoImportOffer = {
     closedReason,
     calendarAccess: getOsPermissionAccess(permission),
     hasTodayTodo,
@@ -57,13 +54,13 @@ export function TodoImportEntryNotice(props: TodoImportEntryNoticeProps) {
   const { data: hasTodoRecord } = useQuery({
     ...useGetTodoOverviewQueryOptions(),
     select: selectHasTodo,
-    enabled: TodoImportFeedEntryPolicy.shouldAskTodoRecord(entryBeforeRecord),
+    enabled: TodoImportOfferPolicy.shouldAskTodoRecord(offerBeforeRecord),
   });
 
-  const entry: TodoImportFeedEntry = { ...entryBeforeRecord, hasTodoRecord: hasTodoRecord ?? null };
+  const offer: TodoImportOffer = { ...offerBeforeRecord, hasTodoRecord: hasTodoRecord ?? null };
   // 기록을 읽는 동안·읽지 못했으면 자리를 잡지 않는다
-  const isVisible = TodoImportFeedEntryPolicy.shouldShow(entry);
-  const shouldRememberHasTodo = TodoImportFeedEntryPolicy.shouldRememberHasTodo(entry);
+  const isVisible = TodoImportOfferPolicy.isOffered(offer);
+  const shouldRememberHasTodo = TodoImportOfferPolicy.shouldRememberHasTodo(offer);
 
   // 서버 답을 기기 저장소에 남겨 할 일이 있는 계정은 피드를 다시 열어도 할 일 기록을 묻지 않는다
   useEffect(() => {

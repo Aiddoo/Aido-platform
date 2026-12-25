@@ -57,10 +57,10 @@ describe('TodoCategoryDeletionPolicy', () => {
     });
   });
 
-  describe('shouldWarnHistoryLoss', () => {
+  describe('hasCompletionHistory', () => {
     it.each([
       {
-        title: '완료한 할 일이 있으면 함께 지울 때 달력의 완료 기록이 사라진다고 알린다',
+        title: '완료한 할 일이 있으면 함께 지울 때 사라질 완료 기록이 있다',
         completedTodoCount: 1,
         expected: true,
       },
@@ -70,7 +70,7 @@ describe('TodoCategoryDeletionPolicy', () => {
       const preview = createTodoCategoryDeletionPreview({ completedTodoCount });
 
       // When
-      const result = TodoCategoryDeletionPolicy.shouldWarnHistoryLoss(preview);
+      const result = TodoCategoryDeletionPolicy.hasCompletionHistory(preview);
 
       // Then
       expect(result).toBe(expected);

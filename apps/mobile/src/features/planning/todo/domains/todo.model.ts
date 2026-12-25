@@ -6,7 +6,7 @@ import {
   TODO_REMINDER_LIMITS,
 } from '@aido/api/vocabulary';
 import { todoCategorySchema } from '@src/features/planning/category/domains/todo-category.model';
-import { addDaysToDateKey, dateKeySchema, type DateKey } from '@src/shared/date/date-key';
+import { dateKeySchema, type DateKey } from '@src/shared/date/date-key';
 import { instantSchema } from '@src/shared/date/instant';
 import { toHHmm } from '@src/shared/date/zoned';
 import { isOptimisticId } from '@src/shared/domains/optimistic-id.model';
@@ -198,11 +198,8 @@ export const TodoPolicy = {
     return isEqual(this.getScheduleValues(todo, timezone), this.getScheduleValues(moved, timezone));
   },
 
-  // 오늘 할 일은 내일로, 다른 날 할 일은 오늘로 옮기고 새 시작일보다 앞선 끝 날짜는 지운다
-  getTodayToggleDates(todo: Todo, todayKey: DateKey): Pick<Todo, 'startDate' | 'endDate'> {
-    const startDate = this.isTodoStartingOn(todo, todayKey)
-      ? addDaysToDateKey(todayKey, 1)
-      : todayKey;
+  // 여러 날 할 일은 끝 날짜를 그대로 두고, 새 시작일보다 앞서게 된 끝 날짜만 지운다
+  getDatesMovedTo(todo: Todo, startDate: DateKey): Pick<Todo, 'startDate' | 'endDate'> {
     return {
       startDate,
       endDate: todo.endDate != null && todo.endDate < startDate ? null : todo.endDate,

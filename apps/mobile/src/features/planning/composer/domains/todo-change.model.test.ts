@@ -108,55 +108,55 @@ describe('TodoChangePolicy', () => {
     });
   });
 
-  describe('getEditScopeDecision', () => {
+  describe('getEditScopeRule', () => {
     const rule: TodoRepeat = { frequency: 'DAILY', end: { type: 'NEVER' } };
     const day = createDateKey('2026-11-06');
 
     it.each([
       {
-        title: '시리즈가 아니고 반복 규칙이 없으면 no-scope이다',
+        title: '시리즈가 아니고 반복 규칙이 없으면 고를 범위가 없다',
         change: { fields: { title: '달리기' } },
         isSeries: false,
-        expected: 'no-scope',
+        expected: 'unscoped',
       },
       {
-        title: '시리즈가 아니면 반복 규칙이 있어도 no-scope이다',
+        title: '시리즈가 아니면 반복 규칙이 있어도 고를 범위가 없다',
         change: { fields: {}, repeat: rule },
         isSeries: false,
-        expected: 'no-scope',
+        expected: 'unscoped',
       },
       {
-        title: '시리즈여도 반복 규칙이 null이면 no-scope이다',
+        title: '시리즈여도 반복 규칙이 null이면 고를 범위가 없다',
         change: { fields: {}, repeat: null },
         isSeries: true,
-        expected: 'no-scope',
+        expected: 'unscoped',
       },
       {
-        title: '시리즈이고 반복 규칙이 있으면 이후 전체만 묻는다',
+        title: '시리즈이고 반복 규칙이 있으면 이후 전체만 고른다',
         change: { fields: {}, repeat: rule },
         isSeries: true,
-        expected: 'ask-following-only',
+        expected: 'followingOnly',
       },
       {
         title: '시리즈의 날짜만 바꾸면 이번 회차만 바꾼다',
         change: { fields: { startDate: day } },
         isSeries: true,
-        expected: 'this-only',
+        expected: 'thisOnly',
       },
       {
-        title: '시리즈의 날짜 외 항목을 바꾸면 범위를 묻는다',
+        title: '시리즈의 날짜 외 항목을 바꾸면 모든 범위를 고른다',
         change: { fields: { title: '달리기' } },
         isSeries: true,
-        expected: 'ask',
+        expected: 'anyScope',
       },
     ] satisfies { title: string; change: TodoChange; isSeries: boolean; expected: string }[])(
       '$title',
       ({ change: todoChange, isSeries, expected }) => {
         // When
-        const decision = TodoChangePolicy.getEditScopeDecision(todoChange, isSeries);
+        const scopeRule = TodoChangePolicy.getEditScopeRule(todoChange, isSeries);
 
         // Then
-        expect(decision).toBe(expected);
+        expect(scopeRule).toBe(expected);
       },
     );
   });

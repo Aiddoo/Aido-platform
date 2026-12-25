@@ -46,7 +46,7 @@ export const TodoCategoryDeletionPolicy = {
   },
 
   // 완료한 할 일을 함께 지우면 달력의 날짜별 완료 기록에서도 빠진다. 연속 기록과 지난 주간 달성은 저장된 값이라 그대로다
-  shouldWarnHistoryLoss(preview: TodoCategoryDeletionPreview): boolean {
+  hasCompletionHistory(preview: TodoCategoryDeletionPreview): boolean {
     return preview.completedTodoCount > 0;
   },
 

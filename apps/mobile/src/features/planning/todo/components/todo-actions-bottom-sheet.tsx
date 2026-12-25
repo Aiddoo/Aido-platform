@@ -1,4 +1,5 @@
 import { useTodoDeletionSession } from '@src/bootstrap/providers/di-context';
+import { addDaysToDateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -81,6 +82,8 @@ function TodoActionsBottomSheetActionList({ summary: Summary, onClose }: TodoAct
   const isBusy = moveTodo.isPending || stopTodoSeries.isPending;
   const isTodoToday = TodoPolicy.isTodoStartingOn(todo, todayKey);
 
+  const toggledStartDate = isTodoToday ? addDaysToDateKey(todayKey, 1) : todayKey;
+
   const sheetParams = { todoId: todo.id, date };
 
   const handleScheduleToggle = () =>
@@ -89,7 +92,7 @@ function TodoActionsBottomSheetActionList({ summary: Summary, onClose }: TodoAct
         todoId: todo.id,
         input: {
           ...TodoPolicy.getScheduleValues(todo, dateFormatContext.timezone),
-          ...TodoPolicy.getTodayToggleDates(todo, todayKey),
+          ...TodoPolicy.getDatesMovedTo(todo, toggledStartDate),
         },
       },
       { onSuccess: () => onClose() },

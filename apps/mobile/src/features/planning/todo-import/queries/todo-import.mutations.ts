@@ -15,7 +15,7 @@ import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 import type { TodoImportSelection } from '../domains/todo-import-selection.model';
 import {
   findActiveTodoImportId,
-  isTodoImportStartHandledError,
+  getTodoImportStartFailure,
   isTodoImportStatusConflictError,
 } from '../domains/todo-import.error';
 import { rememberTodoImportId } from '../domains/todo-import.model';
@@ -71,7 +71,8 @@ export function useStartTodoImportMutationOptions() {
     meta: {
       errorFeedback: {
         ...START_TODO_IMPORT_ERROR_FEEDBACK,
-        isHandledByFeature: isTodoImportStartHandledError,
+        // 시작 화면이 칸·이동·한도 안내로 보일 수 있는 실패만 전역 안내를 끈다. 대상이 빠진 응답은 전역 안내가 알린다
+        isHandledByFeature: (error) => getTodoImportStartFailure(error).kind !== 'other',
       },
     },
   });

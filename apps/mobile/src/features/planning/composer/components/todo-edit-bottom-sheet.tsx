@@ -6,7 +6,7 @@ import { TodoComposerSubmitButton } from '@src/features/planning/todo/components
 import { TodoScopeSelect } from '@src/features/planning/todo/components/todo-scope-select';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
 import type { TodoUpdateScope } from '@src/features/planning/todo/domains/todo-repeat.model';
-import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/todo-series.error';
+import { isRepeatRuleRejected } from '@src/features/planning/todo/domains/todo-series.error';
 import { type Todo, TodoPolicy } from '@src/features/planning/todo/domains/todo.model';
 import { useSuspenseSheetTodo } from '@src/features/planning/todo/hooks/use-suspense-sheet-todo';
 import { useUpdateTodoMutationOptions } from '@src/features/planning/todo/queries/todo.mutations';
@@ -125,13 +125,13 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
       return;
     }
     const choice = await match(
-      TodoChangePolicy.getEditScopeDecision(changes, TodoPolicy.hasRepeatRule(todo)),
+      TodoChangePolicy.getEditScopeRule(changes, TodoPolicy.hasRepeatRule(todo)),
     )
       .returnType<Promise<EditScopeChoice>>()
-      .with('no-scope', async () => ({ kind: 'unscoped' }))
-      .with('this-only', async () => ({ kind: 'scoped', scope: 'THIS_ONLY' }))
-      .with('ask', () => selectEditScope(todo.startDate, TODO_UPDATE_SCOPES))
-      .with('ask-following-only', () => selectEditScope(todo.startDate, FOLLOWING_ONLY_SCOPES))
+      .with('unscoped', async () => ({ kind: 'unscoped' }))
+      .with('thisOnly', async () => ({ kind: 'scoped', scope: 'THIS_ONLY' }))
+      .with('anyScope', () => selectEditScope(todo.startDate, TODO_UPDATE_SCOPES))
+      .with('followingOnly', () => selectEditScope(todo.startDate, FOLLOWING_ONLY_SCOPES))
       .exhaustive();
     if (choice.kind === 'cancelled') {
       return;
@@ -154,7 +154,7 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
   const handleSavePress = useSingleTap(() => {
     submitTodo().catch((error: unknown) => {
       // 루트 overlay에서는 경계로 보내면 앱 전체가 내려간다
-      if (shouldReopenRepeatPicker(error)) {
+      if (isRepeatRuleRejected(error)) {
         reopenRepeatPicker().catch(reportUnexpectedError);
       }
     });

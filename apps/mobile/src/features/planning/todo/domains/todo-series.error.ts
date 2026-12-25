@@ -53,11 +53,13 @@ export function findTodoSeriesLimit(error: unknown): number | null {
   return todoSeriesLimitErrorDetailsSchema.safeParse(error.details).data?.limit ?? null;
 }
 
-export function shouldReopenRepeatPicker(error: unknown): boolean {
+/** 고른 반복 규칙을 서버가 거절해 규칙을 다시 골라야 한다 */
+export function isRepeatRuleRejected(error: unknown): boolean {
   const failure = findTodoSeriesFailure(error);
   return failure === 'no-dates' || failure === 'invalid' || failure === 'too-many-past';
 }
 
-export function shouldRefreshTodos(failure: TodoSeriesFailure): boolean {
+/** 묶음이 지워지거나 풀리거나 끝나 앱이 가진 할 일이 낡았다 */
+export function isTodoSeriesOutdated(failure: TodoSeriesFailure): boolean {
   return failure === 'not-found' || failure === 'not-repeating' || failure === 'ended';
 }
