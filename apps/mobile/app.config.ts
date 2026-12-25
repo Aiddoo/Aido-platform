@@ -103,7 +103,7 @@ const restoreBase64File = ({
     console.log(`[eas] Restored ${label} to ${path.relative(PROJECT_ROOT, outputPath)}`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`[eas] Failed to restore ${label}: ${message}`);
+    throw new Error(`[eas] Failed to restore ${label}: ${message}`, { cause: error });
   }
 };
 

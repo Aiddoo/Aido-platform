@@ -290,7 +290,7 @@ describe('ReportsScreen', () => {
       // When
       await renderReports({
         httpClient: createReportHttpClient({
-          get: { [path]: async () => Promise.reject(new ServerError(500)) },
+          get: { [path]: () => Promise.reject(new ServerError(500)) },
         }),
       });
 
@@ -465,7 +465,7 @@ describe('ReportsScreen', () => {
   it('요금제를 받지 못하면 리포트를 묻지 않고 다시 시도를 보인다', async () => {
     // Given
     const httpClient = createReportHttpClient({
-      get: { 'v1/entitlements': async () => Promise.reject(new ServerError(500)) },
+      get: { 'v1/entitlements': () => Promise.reject(new ServerError(500)) },
     });
 
     // When

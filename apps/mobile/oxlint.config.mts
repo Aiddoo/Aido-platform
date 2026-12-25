@@ -56,7 +56,7 @@ const POSITION_SUFFIXES = [
 
 export default defineConfig({
   extends: [rootConfig],
-  plugins: ['import', 'typescript', 'unicorn', 'node', 'react', 'jest', 'promise'],
+  plugins: ['import', 'typescript', 'unicorn', 'node', 'react', 'jest', 'promise', 'oxc'],
   categories: {
     correctness: 'error',
   },
@@ -75,6 +75,12 @@ export default defineConfig({
     // 루트 AGENTS 공통 규칙(`#` 비공개만, 생성자 파라미터 프로퍼티 금지)을 앱에도 건다. 중첩 삼항 금지는 루트가 건다
     'aido/no-member-accessibility': 'error',
     'typescript/parameter-properties': ['error', { prefer: 'class-property' }],
+    'eslint/preserve-caught-error': 'error',
+    'import/first': 'error',
+    'oxc/no-accumulating-spread': 'error',
+    'unicorn/no-useless-promise-resolve-reject': 'error',
+    // ReportList가 <ReportList.Empty … />를 그리는 부속 구조를 재귀로 잘못 본다
+    'oxc/only-used-in-recursion': 'off',
   },
   overrides: [
     {
