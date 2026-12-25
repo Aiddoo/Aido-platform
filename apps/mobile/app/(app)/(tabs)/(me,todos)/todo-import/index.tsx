@@ -225,6 +225,8 @@ function TodoImportSetup() {
                 form.reset(form.getValues(), { keepDefaultValues: true });
               }
             }}
+            onSelectionPress={() => history.backTo('calendars')}
+            onDestinationPress={() => history.backTo('categories')}
             onTargetsRejected={() => history.backTo('categories')}
           />
         )}
@@ -583,10 +585,19 @@ interface OptionsStepProps {
   form: TodoImportForm;
   progress: ReactNode;
   onStarted: (importId: string) => void;
+  onSelectionPress: () => void;
+  onDestinationPress: () => void;
   onTargetsRejected: () => void;
 }
 
-function OptionsStep({ form, progress, onStarted, onTargetsRejected }: OptionsStepProps) {
+function OptionsStep({
+  form,
+  progress,
+  onStarted,
+  onSelectionPress,
+  onDestinationPress,
+  onTargetsRejected,
+}: OptionsStepProps) {
   const { t } = useTranslation('todoImport');
   const toast = useAppToast();
   const accountId = useMyAccountId();
@@ -683,7 +694,13 @@ function OptionsStep({ form, progress, onStarted, onTargetsRejected }: OptionsSt
     >
       <QueryErrorBoundary fallback={ImportReviewSummary.Error}>
         <Suspense fallback={<ImportReviewSummary.Loading />}>
-          <ImportReviewSummary plan={plan} range={range} />
+          <ImportReviewSummary
+            plan={plan}
+            range={range}
+            onRangePress={onSelectionPress}
+            onCalendarsPress={onSelectionPress}
+            onDestinationPress={onDestinationPress}
+          />
         </Suspense>
       </QueryErrorBoundary>
 

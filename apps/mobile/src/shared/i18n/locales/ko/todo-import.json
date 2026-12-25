@@ -167,10 +167,11 @@
     "shareWithFriendsDescription": "끄면 나만 볼 수 있어요",
     "disclosure": "‘가져오기’를 누르면 고른 일정의 제목·날짜·시간을 아이두에 저장해 할 일로 만들어요",
     "import": "가져오기",
-    "summary": "{{events}} · {{range}} · {{destination}}",
-    "rangeLabel": "{{start}}부터 {{end}}까지",
-    "destinationOne": "카테고리 '{{name}}'",
-    "destinationNew": "새 카테고리 '{{name}}'",
+    "rangeLabel": "기간",
+    "rangeSpoken": "{{start}}부터 {{end}}까지",
+    "calendarsLabel": "캘린더",
+    "calendars": "{{count}}개 · {{events}}",
+    "editHint": "눌러서 바꿔요",
     "destinationCount": "카테고리 {{count}}곳"
   },
   "progress": {

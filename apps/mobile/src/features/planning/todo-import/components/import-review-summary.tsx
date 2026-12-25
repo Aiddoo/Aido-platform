@@ -3,20 +3,20 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  Box,
+  CalendarDuoIcon,
+  CalendarImportDuoIcon,
+  CategoryDuoIcon,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
-  TextSkeleton,
-  WordWrapText,
+  SettingsListGroup,
 } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
-import { match } from 'ts-pattern';
 
 import { TodoImportPlacementPolicy } from '../domains/todo-import-placement.model';
 import type { TodoImportPlan } from '../domains/todo-import-plan.model';
 import type { TodoImportRange } from '../domains/todo-import-range.model';
-import { useFormatPlacedEventCount } from '../hooks/use-format-placed-event-count';
+import { useFormatImportTargetName } from '../hooks/use-format-import-target-name';
 import { useSuspenseTodoImportPlacements } from '../hooks/use-suspense-todo-import-placements';
 import {
   findTargetAppearance,
@@ -25,20 +25,31 @@ import {
   getImportRangeLabels,
 } from '../utils/todo-import.view-model';
 
-interface ImportReviewSummaryProps extends Pick<
-  ComponentProps<typeof Box>,
-  'className' | 'testID'
+interface ImportReviewSummaryProps extends Omit<
+  ComponentProps<typeof SettingsListGroup>,
+  'children' | 'label'
 > {
   plan: TodoImportPlan;
   range: TodoImportRange;
+  onRangePress: () => void;
+  onCalendarsPress: () => void;
+  onDestinationPress: () => void;
 }
 
-// 가져오기 직전에 일정 수·기간·넣을 곳을 한 줄로 다시 보인다. 카테고리 단계가 받아 둔 조회를 다시 받지 않아 그 단계가 보인 수와 같다
-export function ImportReviewSummary({ plan, range, ...props }: ImportReviewSummaryProps) {
+// 가져오기 직전에 기간·캘린더·넣을 곳을 한 줄씩 다시 보이고, 누르면 고치러 간다.
+// 카테고리 단계가 받아 둔 조회를 다시 받지 않아 그 단계가 보인 수와 같다
+export function ImportReviewSummary({
+  plan,
+  range,
+  onRangePress,
+  onCalendarsPress,
+  onDestinationPress,
+  ...props
+}: ImportReviewSummaryProps) {
   const { t } = useTranslation('todoImport');
   const todayKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
-  const formatPlacedEventCount = useFormatPlacedEventCount();
+  const formatTargetName = useFormatImportTargetName();
 
   const { data: categoriesResult } = useSuspenseQuery({
     ...useGetTodoCategoriesQueryOptions(),
@@ -46,44 +57,67 @@ export function ImportReviewSummary({ plan, range, ...props }: ImportReviewSumma
   });
   const placements = useSuspenseTodoImportPlacements({ plan, refetchOnMount: false });
 
+  const { start, end } = getImportRangeLabels(range, todayKey, dateFormatContext);
   const summary = TodoImportPlacementPolicy.getSummary(placements);
-  const events = formatPlacedEventCount(summary);
+  // 자리가 모자라면 실제로 들어가는 수를 함께 센다
+  const events =
+    summary.placedCount < summary.totalCount
+      ? t('categories.eventCountPartial', { total: summary.totalCount, count: summary.placedCount })
+      : t('categories.eventCount', { count: summary.totalCount });
+  const calendars = t('options.calendars', { count: plan.collections.length, events });
   const singleTarget = TodoImportPlacementPolicy.findSingleTarget(placements);
   // 한 곳이면 이름을 부른다. 고른 카테고리가 그사이 지워져 이름을 모르면 곳 수로 센다
-  const destination = match(
-    singleTarget == null ? null : findTargetAppearance(singleTarget, categoriesResult.categories),
-  )
-    .with({ isNew: true }, ({ name }) => t('options.destinationNew', { name }))
-    .with({ isNew: false }, ({ name }) => t('options.destinationOne', { name }))
-    .with(null, () => t('options.destinationCount', { count: summary.destinationCount }))
-    .exhaustive();
-  const { start, end } = getImportRangeLabels(range, todayKey, dateFormatContext);
+  const appearance =
+    singleTarget == null ? null : findTargetAppearance(singleTarget, categoriesResult.categories);
+  const destination =
+    appearance == null
+      ? t('options.destinationCount', { count: summary.destinationCount })
+      : formatTargetName(appearance);
 
-  // 일정 수·기간·넣을 곳은 중간에서 끊기지 않아 큰 글자에서는 " · " 자리에서 줄을 넘긴다. 읽기는 끊김 방지 문자 없는 문장이다
   return (
-    <Box
-      accessible
-      accessibilityLabel={t('options.summary', {
-        events,
-        range: end == null ? start : t('options.rangeLabel', { start, end }),
-        destination,
-      })}
-      {...props}
-    >
-      <WordWrapText size="b3" color="muted" className="tabular-nums">
-        {t('options.summary', {
-          events: formatUnbreakableLabel(events),
-          range: formatUnbreakableLabel(formatImportRange(range, todayKey, dateFormatContext)),
-          destination: formatUnbreakableLabel(destination),
-        })}
-      </WordWrapText>
-    </Box>
+    <SettingsListGroup {...props}>
+      <SettingsListGroup.Item
+        label={t('options.rangeLabel')}
+        description={formatUnbreakableLabel(formatImportRange(range, todayKey, dateFormatContext))}
+        icon={<SettingsListGroup.Icon Icon={CalendarDuoIcon} />}
+        accessibilityLabel={`${t('options.rangeLabel')}, ${
+          end == null ? start : t('options.rangeSpoken', { start, end })
+        }`}
+        accessibilityHint={t('options.editHint')}
+        onPress={onRangePress}
+      />
+      <SettingsListGroup.Separator />
+      <SettingsListGroup.Item
+        label={t('options.calendarsLabel')}
+        description={calendars}
+        icon={<SettingsListGroup.Icon Icon={CalendarImportDuoIcon} />}
+        accessibilityLabel={`${t('options.calendarsLabel')}, ${calendars}`}
+        accessibilityHint={t('options.editHint')}
+        onPress={onCalendarsPress}
+      />
+      <SettingsListGroup.Separator />
+      <SettingsListGroup.Item
+        label={t('categories.destinationLabel')}
+        description={destination}
+        icon={<SettingsListGroup.Icon Icon={CategoryDuoIcon} />}
+        accessibilityLabel={`${t('categories.destinationLabel')}, ${destination}`}
+        accessibilityHint={t('options.editHint')}
+        onPress={onDestinationPress}
+      />
+    </SettingsListGroup>
   );
 }
 
-/** 받은 뒤와 같은 b3 한 줄 */
 function ImportReviewSummaryLoading() {
-  return <TextSkeleton size="b3" className="w-64" />;
+  return (
+    <SettingsListGroup>
+      <SettingsListGroup.Item.Loading descriptionLines={1} />
+      <SettingsListGroup.Separator />
+      <SettingsListGroup.Item.Loading descriptionLines={1} />
+      <SettingsListGroup.Separator />
+      <SettingsListGroup.Item.Loading descriptionLines={1} />
+    </SettingsListGroup>
+  );
 }
 ImportReviewSummary.Loading = ImportReviewSummaryLoading;
 

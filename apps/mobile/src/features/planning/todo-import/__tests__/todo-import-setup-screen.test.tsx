@@ -796,6 +796,17 @@ describe('TodoImportSetupScreen', () => {
   describe('옵션 단계 요약', () => {
     const DEFAULT_RANGE_LABEL = '11월 24일부터 12월 23일까지';
 
+    /** 확인 단계의 기간·캘린더·넣을 곳 줄이 읽히는 글자 */
+    async function readReviewRows() {
+      const range = await screen.findByRole('button', { name: /^기간, / });
+      const rows = [
+        range,
+        screen.getByRole('button', { name: /^캘린더, / }),
+        screen.getByRole('button', { name: /^넣을 곳, / }),
+      ];
+      return rows.map((row): unknown => row.props.accessibilityLabel);
+    }
+
     function countReads(httpClient: ReturnType<typeof createHttpClientStub>, path: string) {
       return httpClient.get.mock.calls.filter(([url]) => url === path).length;
     }
@@ -822,10 +833,12 @@ describe('TodoImportSetupScreen', () => {
       await goToOptions();
 
       // Then
-      expect(
-        await screen.findByLabelText(`일정 5개 · ${DEFAULT_RANGE_LABEL} · 카테고리 '기본'`),
-      ).toBeOnTheScreen();
-      expect(getByShownText("일정 5개 · 11월 24일~12월 23일 · 카테고리 '기본'")).toBeOnTheScreen();
+      expect(await readReviewRows()).toEqual([
+        `기간, ${DEFAULT_RANGE_LABEL}`,
+        '캘린더, 2개 · 일정 5개',
+        '넣을 곳, 기본',
+      ]);
+      expect(getByShownText('11월 24일~12월 23일')).toBeOnTheScreen();
       expect(countReads(httpClient, CATEGORIES_PATH)).toBe(categoryReads);
       expect(countReads(httpClient, RESOURCE_LIMIT_PATH)).toBe(limitReads);
     });
@@ -842,9 +855,11 @@ describe('TodoImportSetupScreen', () => {
       await goToOptions();
 
       // Then
-      expect(
-        await screen.findByLabelText(`일정 1개 · ${DEFAULT_RANGE_LABEL} · 카테고리 '기본'`),
-      ).toBeOnTheScreen();
+      expect(await readReviewRows()).toEqual([
+        `기간, ${DEFAULT_RANGE_LABEL}`,
+        '캘린더, 1개 · 일정 1개',
+        '넣을 곳, 기본',
+      ]);
     });
 
     it('해를 넘는 기간은 끝 날에만 해를 붙인다', async () => {
@@ -861,13 +876,11 @@ describe('TodoImportSetupScreen', () => {
 
       // Then
       expect(
-        await screen.findByLabelText(
-          /^일정 5개 · 11월 24일부터 2027년 2월 \d+일까지 · 카테고리 '기본'$/,
-        ),
+        await screen.findByRole('button', {
+          name: /^기간, 11월 24일부터 2027년 2월 \d+일까지$/,
+        }),
       ).toBeOnTheScreen();
-      expect(
-        getByShownText(/^일정 5개 · 11월 24일~2027년 2월 \d+일 · 카테고리 '기본'$/),
-      ).toBeOnTheScreen();
+      expect(getByShownText(/^11월 24일~2027년 2월 \d+일$/)).toBeOnTheScreen();
     });
 
     it('한도를 읽지 못한 채 와도 요약 자리에 다시 시도를 보이고 가져오기는 그대로 눌린다', async () => {
@@ -909,9 +922,11 @@ describe('TodoImportSetupScreen', () => {
       await goToOptions();
 
       // Then
-      expect(
-        await screen.findByLabelText(`일정 5개 중 3개 · ${DEFAULT_RANGE_LABEL} · 카테고리 '기본'`),
-      ).toBeOnTheScreen();
+      expect(await readReviewRows()).toEqual([
+        `기간, ${DEFAULT_RANGE_LABEL}`,
+        '캘린더, 2개 · 일정 5개 중 3개',
+        '넣을 곳, 기본',
+      ]);
     });
 
     it('캘린더마다 다른 곳에 넣으면 이름 대신 곳 수를 보인다', async () => {
@@ -925,9 +940,11 @@ describe('TodoImportSetupScreen', () => {
       await goToOptions();
 
       // Then
-      expect(
-        await screen.findByLabelText(`일정 5개 · ${DEFAULT_RANGE_LABEL} · 카테고리 2곳`),
-      ).toBeOnTheScreen();
+      expect(await readReviewRows()).toEqual([
+        `기간, ${DEFAULT_RANGE_LABEL}`,
+        '캘린더, 2개 · 일정 5개',
+        '넣을 곳, 카테고리 2곳',
+      ]);
     });
 
     it('캘린더마다 나눠도 모두 같은 곳에 넣으면 그곳의 이름을 보인다', async () => {
@@ -940,9 +957,63 @@ describe('TodoImportSetupScreen', () => {
       await goToOptions();
 
       // Then
-      expect(
-        await screen.findByLabelText(`일정 5개 · ${DEFAULT_RANGE_LABEL} · 카테고리 '기본'`),
-      ).toBeOnTheScreen();
+      expect(await readReviewRows()).toEqual([
+        `기간, ${DEFAULT_RANGE_LABEL}`,
+        '캘린더, 2개 · 일정 5개',
+        '넣을 곳, 기본',
+      ]);
+    });
+  });
+
+  describe('확인 단계에서 고치기', () => {
+    it.each([
+      ['기간', /^기간, /, CALENDARS_TITLE],
+      ['캘린더', /^캘린더, /, CALENDARS_TITLE],
+      ['넣을 곳', /^넣을 곳, /, CATEGORIES_TITLE],
+    ])('%s 줄을 누르면 그것을 고르는 단계로 바로 간다', async (_case, rowName, expectedTitle) => {
+      // Given
+      await renderSetup();
+      await goToCategories();
+      await goToOptions();
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: rowName }));
+
+      // Then
+      expect(await screen.findByText(expectedTitle)).toBeOnTheScreen();
+      expect(screen.queryByText(OPTIONS_TITLE)).not.toBeOnTheScreen();
+    });
+
+    it('캘린더 하나만 고치고 돌아와도 고른 기간·넣을 곳·옵션은 남아 그대로 시작한다', async () => {
+      // Given
+      const { httpClient } = await renderSetup();
+      await screen.findByText('일정 5개를 가져와요');
+      await fireEvent.press(screen.getByRole('radio', { name: '1주' }));
+      await goToCategories();
+      await fireEvent.press(screen.getByRole('button', { name: /^넣을 곳, 기본/ }));
+      await chooseCategory('업무');
+      await goToOptions();
+      await fireEvent.press(screen.getByRole('switch', { name: /친구에게 공개/ }));
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: /^캘린더, / }));
+      await screen.findByText(CALENDARS_TITLE);
+      await fireEvent.press(await screen.findByRole('checkbox', { name: '회사, 3개' }));
+      await goToCategories();
+      await goToOptions();
+      await pressImport();
+
+      // Then
+      await waitFor(() => expect(findStartRequests(httpClient)).toHaveLength(1));
+      expect(findStartRequests(httpClient)[0]?.[1]).toMatchObject({
+        startDate: '2026-11-24',
+        endDate: '2026-11-30',
+        visibility: 'PUBLIC',
+        targets: [{ targetKey: 'category-2', kind: 'EXISTING_CATEGORY', categoryId: 2 }],
+        collections: [
+          { collectionKey: PERSONAL.collectionKey, targetKey: 'category-2', expectedItemCount: 2 },
+        ],
+      });
     });
   });
 
