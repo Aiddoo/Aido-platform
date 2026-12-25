@@ -1,5 +1,6 @@
 import type { Provider } from "@nestjs/common";
 
+import { ReminderNudgeAvailabilityReaderPort } from "#api/modules/social/reminder-nudges/social-reminder-nudges-queries.public";
 import { UserBlockReaderPort } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
@@ -130,6 +131,8 @@ export const SOCIAL_FRIENDSHIPS_PROVIDERS = [
   provideUseCase(GetFriendsUseCase, {
     friendReader: FriendReaderPort,
     mutualFriendReader: MutualFriendReaderPort,
+    reminderNudgeAvailabilityReader: ReminderNudgeAvailabilityReaderPort,
+    clock: ClockPort,
   }),
   provideUseCase(GetReceivedFriendRequestsUseCase, { friendReader: FriendReaderPort }),
   provideUseCase(GetSentFriendRequestsUseCase, { friendReader: FriendReaderPort }),

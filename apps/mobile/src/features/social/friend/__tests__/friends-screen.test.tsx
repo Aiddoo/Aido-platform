@@ -32,13 +32,14 @@ const SENT = createSentRequestsDto();
 const [RECEIVED_REQUEST] = RECEIVED.requests;
 const [SENT_REQUEST] = SENT.requests;
 
-const SECOND_PAGE_FRIEND = {
+const SECOND_PAGE_FRIEND: FriendsListResponse['friends'][number] = {
   id: 'clz7x5p8k0015qz0z8z8z8z8z',
   userTag: 'QRST7890',
   name: '다음쪽친구',
   profileImage: null,
   followId: 'clz7x5p8k0016qz0z8z8z8z8z',
   friendsSince: '2026-04-01T00:00:00.000Z',
+  remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
 };
 
 type ServerResponse = Result<unknown, ApiError>;

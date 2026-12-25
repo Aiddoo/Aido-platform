@@ -1,6 +1,7 @@
 import type {
   AcceptFriendRequestResponse,
   Follow as FollowResponse,
+  FriendListItem,
   FriendRequestUser,
   FriendsListResponse,
   FriendUser,
@@ -16,6 +17,7 @@ import { resolveProfileImage } from "#api/platform/http/profile/profile-image.re
 import { toIsoString } from "#api/shared/domain/time/instant";
 
 import type {
+  FriendListItemReadModel,
   FriendReadModel,
   FriendRequestReadModel,
 } from "../../../application/read-models/friend.read-model.js";
@@ -56,6 +58,20 @@ function toFriendUserResponse(friend: FriendReadModel, appVersion?: string): Fri
     name: friend.user.name,
     profileImage: resolveProfileImage(friend.user.profileImage, appVersion),
     friendsSince: toIsoString(friend.friendsSince),
+  };
+}
+
+function toFriendListItemResponse(
+  friend: FriendListItemReadModel,
+  appVersion?: string,
+): FriendListItem {
+  const { state, availableAt } = friend.remindNudgeAvailability;
+  return {
+    ...toFriendUserResponse(friend, appVersion),
+    remindNudgeAvailability: {
+      state,
+      availableAt: availableAt == null ? null : toIsoString(availableAt),
+    },
   };
 }
 
@@ -123,7 +139,7 @@ export function toFriendsListResponse(
   appVersion?: string,
 ): FriendsListResponse {
   return {
-    friends: result.page.items.map((friend) => toFriendUserResponse(friend, appVersion)),
+    friends: result.page.items.map((friend) => toFriendListItemResponse(friend, appVersion)),
     totalCount: result.totalCount,
     hasMore: result.page.pagination.hasNext,
   };
