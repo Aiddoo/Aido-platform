@@ -5,6 +5,7 @@ export * from "./auth.constants.js";
 export * from "./cat-badge.constants.js";
 export * from "./cheer.constants.js";
 export * from "./completion-rate.js";
+export * from "./daily-completion.constants.js";
 export * from "./device.constants.js";
 export * from "./entity-id.constants.js";
 export * from "./follow.constants.js";

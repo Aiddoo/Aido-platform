@@ -24,10 +24,6 @@ import {
   DailyCompletionCacheKey,
 } from "./daily-completion.keyspace.js";
 
-function countDays({ start, end }: DateRange): number {
-  return start.until(end).days + 1;
-}
-
 @Injectable()
 export class DailyCompletionCache implements DailyCompletionCachePort {
   readonly #cache: CacheStorePort;
@@ -122,7 +118,7 @@ export class DailyCompletionCache implements DailyCompletionCachePort {
       readonly value: DailyCompletionRangeReadModel;
     },
   ): Promise<void> {
-    if (countDays(value.range) > DAILY_COMPLETION_CACHE_MAX_RANGE_DAYS) {
+    if (value.range.dayCount > DAILY_COMPLETION_CACHE_MAX_RANGE_DAYS) {
       return;
     }
     if ((await this.#getGeneration(userId)) !== generation) {

@@ -1,4 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
+import { DAILY_COMPLETION_LIMITS } from "@aido/api/vocabulary";
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiQuery, ApiTags } from "@nestjs/swagger";
 
@@ -66,6 +67,8 @@ export class DailyCompletionController {
 |----------|------|------|------|
 | \`startDate\` | string | ✅ | 조회 시작일 (YYYY-MM-DD) |
 | \`endDate\` | string | ✅ | 조회 종료일 (YYYY-MM-DD) |
+
+양 끝을 넣어 최대 ${DAILY_COMPLETION_LIMITS.RANGE_MAX_DAYS}일까지 조회합니다. 넘으면 \`400 Bad Request\` (SYS_0002)입니다.
 
 ### 요청 예시
 \`\`\`
@@ -141,6 +144,7 @@ GET /daily-completions/friends/{userId}?startDate=2026-01-01&endDate=2026-01-31
 |--------|------|
 | 맞팔 관계가 아닌 경우 | \`403 Forbidden\` (FOLLOW_0906) |
 | startDate가 endDate보다 이후 | \`400 Bad Request\` (SYS_0002) |
+| 양 끝을 넣어 ${DAILY_COMPLETION_LIMITS.RANGE_MAX_DAYS}일 초과 | \`400 Bad Request\` (SYS_0002) |
 | 잘못된 날짜 형식 | \`400 Bad Request\` (SYS_0002) |
 		`,
   })
