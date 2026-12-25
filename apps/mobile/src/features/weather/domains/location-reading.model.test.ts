@@ -117,12 +117,26 @@ describe('LocationReadingPolicy', () => {
   });
 
   describe('getRevision', () => {
-    it('위치를 읽기 전에는 서버 저장 위치 리비전으로 리포트를 바로 받는다', () => {
+    it.each([
+      { scenario: '위치를 읽기 전에는 저장된 위치', reading: undefined, expected: 0 },
+      {
+        scenario: '권한을 묻기 전에는 저장된 위치',
+        reading: { status: 'needsPermission' },
+        expected: 0,
+      },
+      { scenario: '권한을 거부했으면 저장된 위치', reading: { status: 'denied' }, expected: 0 },
+      {
+        scenario: '위치를 찾지 못했으면 그 결과',
+        reading: createUnavailableReading(3),
+        expected: 3,
+      },
+      { scenario: '위치를 읽었으면 그 결과', reading: { ...LOCATED, revision: 5 }, expected: 5 },
+    ] as const)('$scenario의 리비전 $expected로 리포트를 받는다', ({ reading, expected }) => {
       // When
-      const revision = LocationReadingPolicy.getRevision(undefined);
+      const revision = LocationReadingPolicy.getRevision(reading);
 
       // Then
-      expect(revision).toBe(0);
+      expect(revision).toBe(expected);
     });
   });
 
@@ -141,14 +155,7 @@ describe('LocationReadingPolicy', () => {
 
     it('등록을 마치면 지명과 함께 준비 상태가 된다', () => {
       // When
-      const status = LocationReadingPolicy.getStatus({
-        status: 'located',
-        registered: { ...SEOUL, timezone: 'Asia/Seoul' },
-        place: { city: '서울', district: '중구' },
-        countryCode: 'KR',
-        revision: 1,
-        isLastKnown: false,
-      });
+      const status = LocationReadingPolicy.getStatus(LOCATED);
 
       // Then
       expect(status).toEqual({
@@ -161,14 +168,7 @@ describe('LocationReadingPolicy', () => {
 
     it('권한을 확인하지 못해 직전 위치를 쓰는 중이면 마지막 위치임을 알린다', () => {
       // When
-      const status = LocationReadingPolicy.getStatus({
-        status: 'located',
-        registered: { ...SEOUL, timezone: 'Asia/Seoul' },
-        place: { city: '서울', district: '중구' },
-        countryCode: 'KR',
-        revision: 1,
-        isLastKnown: true,
-      });
+      const status = LocationReadingPolicy.getStatus({ ...LOCATED, isLastKnown: true });
 
       // Then
       expect(status).toMatchObject({ status: 'ready', isLastKnown: true });
@@ -188,7 +188,7 @@ describe('LocationReadingPolicy', () => {
       '읽은 위치의 마지막 위치 표시를 %s로 바꾸고 나머지는 둔다',
       (isLastKnown) => {
         // When
-        const reading = LocationReadingPolicy.withLastKnown(LOCATED, isLastKnown);
+        const reading = LocationReadingPolicy.withLastKnown(LOCATED, { isLastKnown });
 
         // Then
         expect(reading).toEqual({ ...LOCATED, isLastKnown });
@@ -200,7 +200,7 @@ describe('LocationReadingPolicy', () => {
       const unavailable = createUnavailableReading(1);
 
       // When
-      const reading = LocationReadingPolicy.withLastKnown(unavailable, true);
+      const reading = LocationReadingPolicy.withLastKnown(unavailable, { isLastKnown: true });
 
       // Then
       expect(reading).toBe(unavailable);

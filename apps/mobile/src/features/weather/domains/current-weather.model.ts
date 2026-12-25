@@ -4,13 +4,11 @@ import {
   type WeatherCondition,
   type WeatherPrecipitationType,
 } from '@aido/api/vocabulary';
-import { instantSchema } from '@src/shared/date/instant';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 /** 지금 관측된 날씨. 기온은 °C, 풍속은 m/s, 가시거리는 m, 기압은 hPa다 */
 export const currentWeatherSchema = z.object({
-  observedAt: instantSchema,
   condition: z.enum(WEATHER_CONDITIONS),
   isDaylight: z.boolean(),
   temperature: z.number(),

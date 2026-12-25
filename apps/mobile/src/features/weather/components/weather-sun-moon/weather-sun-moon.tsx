@@ -65,7 +65,9 @@ export function WeatherSunMoon() {
   if (today == null) {
     return null;
   }
-  const sunEvents = ForecastDayPolicy.getSunEvents(today, weather.isDaylight);
+  const sunEvents = ForecastDayPolicy.getSunEvents(today, {
+    isDaylightNow: weather.isDaylight,
+  });
   const daylight = ForecastDayPolicy.findDaylightDuration(today);
   const headline = match(sunEvents)
     .with({ kind: 'polarDay' }, () => ({ value: t('sunMoon.polarDay'), label: null }))

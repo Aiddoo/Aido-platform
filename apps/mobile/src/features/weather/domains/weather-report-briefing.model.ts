@@ -1,5 +1,5 @@
 import { WEATHER_RESCHEDULE_REASONS } from '@aido/api/vocabulary';
-import { type Instant, instantSchema, toEpochMs } from '@src/shared/date/instant';
+import { type Instant, hasInstantPassed, instantSchema } from '@src/shared/date/instant';
 import { z } from 'zod';
 
 /** 서버가 고른 옮길 시각 후보 한 칸 */
@@ -23,7 +23,7 @@ export type WeatherReportBriefing = z.infer<typeof weatherReportBriefingSchema>;
 
 /** 아직 지나지 않은 후보인가. 리포트를 받은 뒤 정시를 넘기면 지난 후보가 빠진다 */
 export function filterByUpcomingOption(option: WeatherRescheduleOption, now: Instant): boolean {
-  return toEpochMs(now) < toEpochMs(option.startsAt);
+  return !hasInstantPassed(option.startsAt, now);
 }
 
 export const WeatherReportBriefingPolicy = {
@@ -32,7 +32,7 @@ export const WeatherReportBriefingPolicy = {
     return briefing.rescheduleOptions.find((entry) => entry.todoId === todoId)?.options ?? [];
   },
 
-  /** 시트를 연 채 지난 선택을 바꿀 다음 후보. 서버 후보가 모두 지났으면 null이다. */
+  /** 고르는 사이 지난 선택을 바꿀 다음 후보. 서버 후보가 모두 지났으면 null이다. */
   findNextOption(
     briefing: WeatherReportBriefing,
     todoId: number,
