@@ -47,7 +47,7 @@ export function InvitedFriendFilterTabs() {
 }
 
 /** 수를 받지 못해도 탭은 그대로 바꿀 수 있게 수 없는 라벨로 그린다 */
-InvitedFriendFilterTabs.Error = function ErrorFallback() {
+function InvitedFriendFilterTabsError() {
   const { t } = useTranslation('invite');
   const [view, setView] = useInvitedFriendsView();
 
@@ -70,10 +70,11 @@ InvitedFriendFilterTabs.Error = function ErrorFallback() {
       </Tabs.List>
     </ViewTabs>
   );
-};
+}
+InvitedFriendFilterTabs.Error = InvitedFriendFilterTabsError;
 
 /** 숫자를 받기 전에도 같은 탭 모양·선택을 두고 라벨 자리만 비워 둔다 */
-InvitedFriendFilterTabs.Loading = function Loading() {
+function InvitedFriendFilterTabsLoading() {
   const [view] = useInvitedFriendsView();
 
   return (
@@ -95,4 +96,5 @@ InvitedFriendFilterTabs.Loading = function Loading() {
       </Tabs.List>
     </Tabs>
   );
-};
+}
+InvitedFriendFilterTabs.Loading = InvitedFriendFilterTabsLoading;

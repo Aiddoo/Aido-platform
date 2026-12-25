@@ -324,7 +324,7 @@ export function WeatherDetailGrid() {
   );
 }
 
-WeatherDetailGrid.Loading = function Loading() {
+function WeatherDetailGridLoading() {
   const { columns, bodyMinHeight, onLayout } = useTileLayout();
 
   return (
@@ -339,7 +339,8 @@ WeatherDetailGrid.Loading = function Loading() {
       </Grid>
     </Box>
   );
-};
+}
+WeatherDetailGrid.Loading = WeatherDetailGridLoading;
 
 interface WeatherTileProps {
   icon: WeatherCardGlyph;
@@ -482,7 +483,7 @@ function WeatherDialTile({
   );
 }
 
-WeatherTile.Loading = function Loading({ minHeight }: Pick<WeatherTileProps, 'minHeight'>) {
+function WeatherTileLoading({ minHeight }: Pick<WeatherTileProps, 'minHeight'>) {
   return (
     <WeatherCard density="tile">
       <VStack gap={8} style={{ minHeight }}>
@@ -491,7 +492,8 @@ WeatherTile.Loading = function Loading({ minHeight }: Pick<WeatherTileProps, 'mi
       </VStack>
     </WeatherCard>
   );
-};
+}
+WeatherTile.Loading = WeatherTileLoading;
 
 interface TileLayout {
   columns: number;

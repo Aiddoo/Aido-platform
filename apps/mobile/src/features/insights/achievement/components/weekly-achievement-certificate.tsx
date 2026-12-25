@@ -152,7 +152,7 @@ export function WeeklyAchievementCertificate() {
   );
 }
 
-WeeklyAchievementCertificate.Loading = function Loading() {
+function WeeklyAchievementCertificateLoading() {
   return (
     <>
       <Certificate subtitle={<TextSkeleton size="b4" className="w-20" />}>
@@ -201,13 +201,15 @@ WeeklyAchievementCertificate.Loading = function Loading() {
       </Box>
     </>
   );
-};
+}
+WeeklyAchievementCertificate.Loading = WeeklyAchievementCertificateLoading;
 
-WeeklyAchievementCertificate.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function WeeklyAchievementCertificateError({ reset }: QueryErrorFallbackProps) {
   return (
     <Certificate>
       <Spacing size={16} />
       <QueryErrorFallback reset={reset} />
     </Certificate>
   );
-};
+}
+WeeklyAchievementCertificate.Error = WeeklyAchievementCertificateError;

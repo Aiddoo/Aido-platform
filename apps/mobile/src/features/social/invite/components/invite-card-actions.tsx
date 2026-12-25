@@ -47,7 +47,7 @@ export function InviteCardActions() {
   return <InviteCardActions.Guest inviteCode={inviteCode} source={source} />;
 }
 
-InviteCardActions.Guest = function Guest({
+function InviteCardActionsGuest({
   inviteCode,
   source,
 }: {
@@ -85,10 +85,11 @@ InviteCardActions.Guest = function Guest({
       </ReadableContent>
     </StyledSafeAreaView>
   );
-};
+}
+InviteCardActions.Guest = InviteCardActionsGuest;
 
 /** 최종 판정은 서버가 하고 결과는 환영 시트가 보여 준다 */
-InviteCardActions.Redeem = function Redeem({ inviteCode }: { inviteCode: InviteCode }) {
+function InviteCardActionsRedeem({ inviteCode }: { inviteCode: InviteCode }) {
   const { t } = useTranslation('invite');
   // 내 초대 정보(GET /v1/invites/me)는 처음 부르면 내 코드를 만들어 여기서 읽지 않는다
   const [{ data: preview }, { data: me }] = useSuspenseQueries({
@@ -161,7 +162,8 @@ InviteCardActions.Redeem = function Redeem({ inviteCode }: { inviteCode: InviteC
       </ReadableContent>
     </StyledSafeAreaView>
   );
-};
+}
+InviteCardActions.Redeem = InviteCardActionsRedeem;
 
 /** 카드는 루트 스택이라 replace하면 켜 둔 앱 위에 탭 묶음을 하나 더 쌓는다. 뒤로 가도 카드로 돌아오지 않는다 */
 function leaveInviteCard(href: Href) {

@@ -217,7 +217,7 @@ FriendStrip.Item = memo(function Item({
   );
 });
 
-FriendStrip.Loading = function Loading() {
+function FriendStripLoading() {
   const { height } = useFriendStripItemSize();
   const edgeInsets = useStripEdgeInsets();
 
@@ -234,9 +234,10 @@ FriendStrip.Loading = function Loading() {
       </HStack>
     </HStack>
   );
-};
+}
+FriendStrip.Loading = FriendStripLoading;
 
-FriendStrip.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function FriendStripError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['friend', 'common']);
   const { height } = useFriendStripItemSize();
   const edgeInsets = useStripEdgeInsets();
@@ -254,7 +255,8 @@ FriendStrip.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
       }}
     />
   );
-};
+}
+FriendStrip.Error = FriendStripError;
 
 interface FriendStripEmptyProps {
   /** 초대를 쓸 수 있을 때 친구가 없는 줄에서 초대로 데려가는 동작. 없으면 친구 찾기로 보낸다 */
@@ -266,7 +268,7 @@ interface FriendStripEmptyProps {
 }
 
 /** 말풍선은 첫 탭이 칸에 닿도록 통과시키고, 닫으면 계정마다 저장돼 다시 보이지 않는다 */
-FriendStrip.Empty = function Empty({
+function FriendStripEmpty({
   onInvite,
   isHintDismissed,
   shouldShowHint = true,
@@ -326,7 +328,8 @@ FriendStrip.Empty = function Empty({
       </PressableFeedback>
     </CoachmarkPopover>
   );
-};
+}
+FriendStrip.Empty = FriendStripEmpty;
 
 function ListEnd({
   hasNextPage,

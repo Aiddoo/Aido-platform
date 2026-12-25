@@ -66,7 +66,7 @@ function NudgeDetailScreen() {
 }
 
 /** 응답 자리는 받은 사람인지, 완료됐는지에 따라 모양이 달라 그리지 않는다 */
-NudgeDetailScreen.Loading = function Loading() {
+function NudgeDetailScreenLoading() {
   return (
     <ScrollView contentContainerClassName="grow">
       <StyledSafeAreaView edges={['left', 'right']} className="px-4 py-6">
@@ -78,9 +78,10 @@ NudgeDetailScreen.Loading = function Loading() {
       </StyledSafeAreaView>
     </ScrollView>
   );
-};
+}
+NudgeDetailScreen.Loading = NudgeDetailScreenLoading;
 
-NudgeDetailScreen.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function NudgeDetailScreenError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'common']);
 
   if (isNudgeUnavailableError(error)) {
@@ -105,4 +106,5 @@ NudgeDetailScreen.Error = function ErrorFallback({ error, reset }: QueryErrorFal
       <QueryErrorFallback title={t('todo:interaction.loadError')} reset={reset} />
     </StyledSafeAreaView>
   );
-};
+}
+NudgeDetailScreen.Error = NudgeDetailScreenError;

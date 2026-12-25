@@ -139,7 +139,7 @@ interface RowCheckboxProps extends ComponentProps<typeof Checkbox> {
   priority?: TodoPriority;
 }
 
-TodoRow.Priority = function Priority({
+function TodoRowPriority({
   priority,
   isCompleted = false,
 }: {
@@ -167,9 +167,10 @@ TodoRow.Priority = function Priority({
       </Text>
     </HStack>
   );
-};
+}
+TodoRow.Priority = TodoRowPriority;
 
-TodoRow.Checkbox = function RowCheckbox({
+function TodoRowCheckbox({
   priority = 'NONE',
   isSelected,
   onSelectedChange,
@@ -186,9 +187,10 @@ TodoRow.Checkbox = function RowCheckbox({
       isDisabled={isDisabled || onSelectedChange == null}
     />
   );
-};
+}
+TodoRow.Checkbox = TodoRowCheckbox;
 
-TodoRow.Label = function Label({ isCompleted, children, ...props }: TodoLabelProps) {
+function TodoRowLabel({ isCompleted, children, ...props }: TodoLabelProps) {
   return (
     <Text
       size="b3"
@@ -201,9 +203,10 @@ TodoRow.Label = function Label({ isCompleted, children, ...props }: TodoLabelPro
       {children}
     </Text>
   );
-};
+}
+TodoRow.Label = TodoRowLabel;
 
-TodoRow.TitleLine = function TitleLine({ label, isPrivate }: TodoTitleLineProps) {
+function TodoRowTitleLine({ label, isPrivate }: TodoTitleLineProps) {
   const fontScaledSize = useFontScaledSize();
 
   return (
@@ -220,9 +223,10 @@ TodoRow.TitleLine = function TitleLine({ label, isPrivate }: TodoTitleLineProps)
       )}
     </HStack>
   );
-};
+}
+TodoRow.TitleLine = TodoRowTitleLine;
 
-TodoRow.ScheduleLine = function ScheduleLine({
+function TodoRowScheduleLine({
   repeat,
   isRepeating,
   timeLabel,
@@ -274,9 +278,10 @@ TodoRow.ScheduleLine = function ScheduleLine({
       )}
     </HStack>
   );
-};
+}
+TodoRow.ScheduleLine = TodoRowScheduleLine;
 
-TodoRow.Progress = function Progress({ value, total, tone = 'surface' }: TodoProgressProps) {
+function TodoRowProgress({ value, total, tone = 'surface' }: TodoProgressProps) {
   return (
     <HStack gap={6} align="center">
       <Meter
@@ -297,9 +302,10 @@ TodoRow.Progress = function Progress({ value, total, tone = 'surface' }: TodoPro
       </Text>
     </HStack>
   );
-};
+}
+TodoRow.Progress = TodoRowProgress;
 
-TodoRow.Loading = function Loading() {
+function TodoRowLoading() {
   return (
     <TodoRow
       left={<Skeleton className="size-5 rounded-md" />}
@@ -314,4 +320,5 @@ TodoRow.Loading = function Loading() {
       }
     />
   );
-};
+}
+TodoRow.Loading = TodoRowLoading;

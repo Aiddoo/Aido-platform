@@ -30,7 +30,7 @@ export function SampleActivityReport() {
   );
 }
 
-SampleActivityReport.SubscribeButton = function SubscribeButton() {
+function SampleActivityReportSubscribeButton() {
   const { t } = useTranslation('ai');
   const { trackEvent } = useTrack();
   const router = useRouter();
@@ -53,8 +53,10 @@ SampleActivityReport.SubscribeButton = function SubscribeButton() {
       {t('report.list.subscribeCta')}
     </Button>
   );
-};
+}
+SampleActivityReport.SubscribeButton = SampleActivityReportSubscribeButton;
 
-SampleActivityReport.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function SampleActivityReportError({ reset }: QueryErrorFallbackProps) {
   return <QueryErrorFallback reset={reset} />;
-};
+}
+SampleActivityReport.Error = SampleActivityReportError;

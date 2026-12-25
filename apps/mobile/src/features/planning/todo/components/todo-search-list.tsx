@@ -97,12 +97,7 @@ interface TodoSearchListItemProps {
   onOpenDetail: (todoId: number) => void;
 }
 
-TodoSearchList.Item = function Item({
-  todo,
-  term,
-  todayKey,
-  onOpenDetail,
-}: TodoSearchListItemProps) {
+function TodoSearchListItem({ todo, term, todayKey, onOpenDetail }: TodoSearchListItemProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
@@ -211,9 +206,10 @@ TodoSearchList.Item = function Item({
       </Link.Menu>
     </Link>
   );
-};
+}
+TodoSearchList.Item = TodoSearchListItem;
 
-TodoSearchList.Loading = function Loading() {
+function TodoSearchListLoading() {
   return (
     <ScrollView
       className="flex-1"
@@ -225,9 +221,10 @@ TodoSearchList.Loading = function Loading() {
       ))}
     </ScrollView>
   );
-};
+}
+TodoSearchList.Loading = TodoSearchListLoading;
 
-TodoSearchList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function TodoSearchListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('todoSearch');
 
   return (
@@ -241,9 +238,10 @@ TodoSearchList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps
       </ScreenCenter>
     </ScrollView>
   );
-};
+}
+TodoSearchList.Error = TodoSearchListError;
 
-TodoSearchList.Empty = function Empty({ term }: { term: string }) {
+function TodoSearchListEmpty({ term }: { term: string }) {
   const { t } = useTranslation('todoSearch');
 
   return (
@@ -255,10 +253,11 @@ TodoSearchList.Empty = function Empty({ term }: { term: string }) {
       />
     </ScreenCenter>
   );
-};
+}
+TodoSearchList.Empty = TodoSearchListEmpty;
 
 /** 찾은 글에 옅은 주황 바탕을 깐다. 주황 글자는 흰 면에서 대비가 모자란다. 값만 받아 새 기능 소개의 예시 장면도 같은 표시를 쓴다 */
-TodoSearchList.Title = function Title({ title, term }: { title: string; term: string }) {
+function TodoSearchListTitle({ title, term }: { title: string; term: string }) {
   return splitTitleBySearchTerm(title, term).map(({ text, isMatch }, index) =>
     isMatch ? (
       // 같은 글이 되풀이될 수 있고 순서가 바뀌지 않아 자리를 key로 쓴다
@@ -269,4 +268,5 @@ TodoSearchList.Title = function Title({ title, term }: { title: string; term: st
       text
     ),
   );
-};
+}
+TodoSearchList.Title = TodoSearchListTitle;

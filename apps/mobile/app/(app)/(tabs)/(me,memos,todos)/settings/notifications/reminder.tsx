@@ -34,7 +34,7 @@ export default function ReminderSettingsScreen() {
   );
 }
 
-ReminderSettingsScreen.Loading = function Loading() {
+function ReminderSettingsScreenLoading() {
   const { t } = useTranslation('notification');
 
   return (
@@ -44,6 +44,7 @@ ReminderSettingsScreen.Loading = function Loading() {
       <SettingsListGroup.Item.Loading descriptionLines={1} hasValue />
     </SettingsListGroup>
   );
-};
+}
+ReminderSettingsScreen.Loading = ReminderSettingsScreenLoading;
 
 ReminderSettingsScreen.Error = SettingsListGroup.Error;

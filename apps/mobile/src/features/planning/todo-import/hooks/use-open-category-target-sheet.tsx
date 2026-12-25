@@ -273,7 +273,7 @@ function CategoryTargetSheet({
 }
 
 /** 질문과 무엇을 넣는지. 캘린더 하나면 출처 배지를 함께 둔다 */
-CategoryTargetSheet.Title = function Title({ subject }: { subject: CategoryTargetSubject }) {
+function CategoryTargetSheetTitle({ subject }: { subject: CategoryTargetSubject }) {
   const { t } = useTranslation('todoImport');
 
   return (
@@ -302,7 +302,8 @@ CategoryTargetSheet.Title = function Title({ subject }: { subject: CategoryTarge
         .exhaustive()}
     </VStack>
   );
-};
+}
+CategoryTargetSheet.Title = CategoryTargetSheetTitle;
 
 interface ChoicesProps {
   categories: readonly TodoCategory[];
@@ -311,7 +312,7 @@ interface ChoicesProps {
 }
 
 /** 남은 자리는 고른 뒤 넣을 곳 카드가 서버 값으로 알려 줄마다 묻지 않는다 */
-CategoryTargetSheet.Choices = function Choices({ categories, current, onChoose }: ChoicesProps) {
+function CategoryTargetSheetChoices({ categories, current, onChoose }: ChoicesProps) {
   const { t } = useTranslation('todoImport');
   const [query, setQuery] = useState('');
 
@@ -376,7 +377,8 @@ CategoryTargetSheet.Choices = function Choices({ categories, current, onChoose }
       </SettingsListGroup>
     </VStack>
   );
-};
+}
+CategoryTargetSheet.Choices = CategoryTargetSheetChoices;
 
 interface NewCategoryOptionProps {
   newCategoryName: string;
@@ -391,7 +393,7 @@ interface NewCategoryOptionProps {
 }
 
 /** 누르면 늘 무언가 보인다: 이름·색 입력, 같은 이름의 카테고리 고르기, 또는 왜 더 만들 수 없는지 알리는 안내 */
-CategoryTargetSheet.NewCategoryOption = function NewCategoryOption({
+function CategoryTargetSheetNewCategoryOption({
   newCategoryName,
   sameNameCategoryId,
   availability,
@@ -467,7 +469,8 @@ CategoryTargetSheet.NewCategoryOption = function NewCategoryOption({
       />
     </SettingsListGroup>
   );
-};
+}
+CategoryTargetSheet.NewCategoryOption = CategoryTargetSheetNewCategoryOption;
 
 interface ErrorProps extends QueryErrorFallbackProps {
   isOpen: boolean;
@@ -475,7 +478,7 @@ interface ErrorProps extends QueryErrorFallbackProps {
 }
 
 /** 카테고리를 읽지 못해도 누른 자리에 시트가 떠 다시 시도할 수 있다 */
-CategoryTargetSheet.Error = function ErrorFallback({ isOpen, onOpenChange, reset }: ErrorProps) {
+function CategoryTargetSheetError({ isOpen, onOpenChange, reset }: ErrorProps) {
   const { t } = useTranslation('todoImport');
 
   return (
@@ -483,4 +486,5 @@ CategoryTargetSheet.Error = function ErrorFallback({ isOpen, onOpenChange, reset
       <QueryErrorFallback.Inline message={t('categories.loadFailed')} reset={reset} />
     </BottomSheet>
   );
-};
+}
+CategoryTargetSheet.Error = CategoryTargetSheetError;

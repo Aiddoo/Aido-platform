@@ -32,7 +32,7 @@ export function EditSubTodoBottomSheet() {
   );
 }
 
-EditSubTodoBottomSheet.Form = function Form() {
+function EditSubTodoBottomSheetForm() {
   const sheet = useSheetRoute('/feed');
   const target = useSuspenseSheetSubTodo({ onMissing: () => sheet.exit() });
 
@@ -48,7 +48,8 @@ EditSubTodoBottomSheet.Form = function Form() {
       onClose={() => sheet.close()}
     />
   );
-};
+}
+EditSubTodoBottomSheet.Form = EditSubTodoBottomSheetForm;
 
 interface EditSubTodoFormProps extends Pick<
   ComponentProps<typeof TodoComposerSheet>,

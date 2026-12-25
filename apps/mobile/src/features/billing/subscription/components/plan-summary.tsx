@@ -48,7 +48,7 @@ export function PlanSummary() {
     .exhaustive();
 }
 
-PlanSummary.Premium = function Premium() {
+function PlanSummaryPremium() {
   const { t } = useTranslation('subscription');
   const navigate = useMyPageMenuNavigate();
   const { headline, dateLabel, period, note } = getPlanSummary(useSuspenseSubscriptionReceipt());
@@ -121,9 +121,10 @@ PlanSummary.Premium = function Premium() {
       </VStack>
     </PressableFeedback>
   );
-};
+}
+PlanSummary.Premium = PlanSummaryPremium;
 
-PlanSummary.Quota = function Quota({ action }: QuotaProps) {
+function PlanSummaryQuota({ action }: QuotaProps) {
   const { t } = useTranslation('subscription');
   const aiParse = useQuotaStatus('AI_PARSE');
   const voiceNote = useQuotaStatus('VOICE_NOTE');
@@ -139,17 +140,19 @@ PlanSummary.Quota = function Quota({ action }: QuotaProps) {
       <QuotaRow feature="VOICE_NOTE" label={t('quota.voiceNote')} />
     </SurfaceCard>
   );
-};
+}
+PlanSummary.Quota = PlanSummaryQuota;
 
 /** 받은 뒤와 같은 카드로 자리를 잡는다. 영속 권한 캐시로 프리미엄을 알면 그 모양, 모르면 대부분인 무료 모양이다 */
-PlanSummary.Loading = function Loading() {
+function PlanSummaryLoading() {
   const { data: entitlements } = useQuery(useGetEntitlementsQueryOptions());
 
   if (entitlements != null && EntitlementPolicy.hasFullAccess(entitlements)) {
     return <PremiumSkeleton />;
   }
   return <QuotaSkeleton />;
-};
+}
+PlanSummary.Loading = PlanSummaryLoading;
 
 PlanSummary.Error = SettingsListGroup.Error;
 

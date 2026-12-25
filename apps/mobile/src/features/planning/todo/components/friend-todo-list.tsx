@@ -63,7 +63,7 @@ interface FriendTodoListContentsProps extends FriendTodoListProps {
   friendId: string;
 }
 
-FriendTodoList.Contents = function Contents({
+function FriendTodoListContents({
   friendId,
   renderRowAction,
   findMenuAction,
@@ -112,7 +112,8 @@ FriendTodoList.Contents = function Contents({
       ))}
     </Box>
   );
-};
+}
+FriendTodoList.Contents = FriendTodoListContents;
 
 interface FriendTodoListItemProps {
   todo: Todo;
@@ -123,7 +124,7 @@ interface FriendTodoListItemProps {
   onOpenDetail: (todoId: number) => void;
 }
 
-FriendTodoList.Item = function Item({
+function FriendTodoListItem({
   todo,
   isLinked,
   renderAction,
@@ -202,7 +203,8 @@ FriendTodoList.Item = function Item({
       </TodoRow>
     </FriendTodoList.Link>
   );
-};
+}
+FriendTodoList.Item = FriendTodoListItem;
 
 interface FriendTodoListLinkProps {
   todo: Todo;
@@ -215,7 +217,7 @@ interface FriendTodoListLinkProps {
 }
 
 /** 탭 이동은 메뉴·댓글 버튼과 같은 `onOpen`(연타 막기)이 맡고 Link는 미리보기를 눌러 가는 이동만 맡는다 */
-FriendTodoList.Link = function ItemLink({
+function FriendTodoListLink({
   todo,
   isLinked,
   isTapOpening,
@@ -254,9 +256,10 @@ FriendTodoList.Link = function ItemLink({
       </Link.Menu>
     </Link>
   );
-};
+}
+FriendTodoList.Link = FriendTodoListLink;
 
-FriendTodoList.Loading = function Loading() {
+function FriendTodoListLoading() {
   return (
     <VStack gap={8}>
       <CategoryHeaderPill.Loading className="self-start" />
@@ -267,9 +270,10 @@ FriendTodoList.Loading = function Loading() {
       </Box>
     </VStack>
   );
-};
+}
+FriendTodoList.Loading = FriendTodoListLoading;
 
-FriendTodoList.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'common']);
   const [_friendId, selectFriend] = useFeedFriendId();
 
@@ -296,9 +300,10 @@ FriendTodoList.Error = function ErrorFallback({ error, reset }: QueryErrorFallba
       <QueryErrorFallback title={t('todo:list.loadError')} reset={reset} />
     </HStack>
   );
-};
+}
+FriendTodoList.Error = FriendTodoListError;
 
-FriendTodoList.Empty = function Empty({ action }: { action: ReactNode }) {
+function FriendTodoListEmpty({ action }: { action: ReactNode }) {
   const { t } = useTranslation('todo');
   const [selectedDateKey] = useFeedDateKey();
   const isToday = selectedDateKey === useTodayKey();
@@ -313,4 +318,5 @@ FriendTodoList.Empty = function Empty({ action }: { action: ReactNode }) {
       />
     </HStack>
   );
-};
+}
+FriendTodoList.Empty = FriendTodoListEmpty;

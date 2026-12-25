@@ -118,7 +118,7 @@ function EndingNotice({ badge, message, className }: EndingNoticeProps) {
 }
 
 /** 긴 영수증 아래까지 내리지 않아도 결제 수단을 고칠 수 있게 스토어 구독 관리로 가는 버튼을 안내 안에 둔다 */
-PremiumNotice.PaymentUnconfirmed = function PaymentUnconfirmed({
+function PremiumNoticePaymentUnconfirmed({
   date,
   className,
 }: PremiumNoticeProps & { date: Instant }) {
@@ -141,7 +141,8 @@ PremiumNotice.PaymentUnconfirmed = function PaymentUnconfirmed({
       }
     />
   );
-};
+}
+PremiumNotice.PaymentUnconfirmed = PremiumNoticePaymentUnconfirmed;
 
 const PLAN_NAME_KEYS = {
   annual: 'endingNotice.plan.annual',
@@ -165,7 +166,7 @@ function getTrialEndingMessageKey({ daysLeft, willRenew }: TrialEndingNotice) {
     .exhaustive();
 }
 
-PremiumNotice.GrantEnded = function GrantEnded({ className }: PremiumNoticeProps) {
+function PremiumNoticeGrantEnded({ className }: PremiumNoticeProps) {
   const { t } = useTranslation('subscription');
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
   const dateFormatContext = useDateFormatContext();
@@ -185,4 +186,5 @@ PremiumNotice.GrantEnded = function GrantEnded({ className }: PremiumNoticeProps
       </Text>
     </SurfaceCard>
   );
-};
+}
+PremiumNotice.GrantEnded = PremiumNoticeGrantEnded;

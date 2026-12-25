@@ -64,7 +64,7 @@ export function ReceivedRequestList() {
   );
 }
 
-ReceivedRequestList.Item = function Item({ request }: { request: FriendRequest }) {
+function ReceivedRequestListItem({ request }: { request: FriendRequest }) {
   return (
     <UserList.Item
       displayName={request.name ?? request.userTag}
@@ -72,10 +72,11 @@ ReceivedRequestList.Item = function Item({ request }: { request: FriendRequest }
       right={<ReceivedRequestList.Actions key={request.id} requestId={request.id} />}
     />
   );
-};
+}
+ReceivedRequestList.Item = ReceivedRequestListItem;
 
 /** 목록이 행을 재활용해도 처리 중 상태가 다른 요청으로 넘어가지 않게 요청마다 새로 만든다 */
-ReceivedRequestList.Actions = function Actions({ requestId }: { requestId: string }) {
+function ReceivedRequestListActions({ requestId }: { requestId: string }) {
   const { t } = useTranslation('friend');
   const accept = useMutation(useAcceptRequestMutationOptions());
   const reject = useMutation(useRejectRequestMutationOptions());
@@ -105,9 +106,10 @@ ReceivedRequestList.Actions = function Actions({ requestId }: { requestId: strin
       </Button>
     </HStack>
   );
-};
+}
+ReceivedRequestList.Actions = ReceivedRequestListActions;
 
-ReceivedRequestList.Loading = function Loading() {
+function ReceivedRequestListLoading() {
   return (
     <UserList.Loading
       ListHeaderComponent={
@@ -123,11 +125,13 @@ ReceivedRequestList.Loading = function Loading() {
       }
     />
   );
-};
+}
+ReceivedRequestList.Loading = ReceivedRequestListLoading;
 
 ReceivedRequestList.Error = UserList.Error;
 
-ReceivedRequestList.Empty = function Empty() {
+function ReceivedRequestListEmpty() {
   const { t } = useTranslation('friend');
   return <UserList.Empty icon={<FriendIllustration />} title={t('list.emptyReceived')} />;
-};
+}
+ReceivedRequestList.Empty = ReceivedRequestListEmpty;

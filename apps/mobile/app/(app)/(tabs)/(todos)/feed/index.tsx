@@ -316,7 +316,7 @@ function FriendFeed() {
 }
 
 /** 친구 피드 뼈대 하나. 친구를 읽는 동안·실패·다 읽은 뒤가 같은 자리에 그려져 상태가 바뀌어도 칸이 밀리지 않는다 */
-FriendFeed.Contents = function Contents({ view }: { view: FriendFeedView }) {
+function FriendFeedContents({ view }: { view: FriendFeedView }) {
   const [selectedDateKey] = useFeedDateKey();
 
   const queryClient = useQueryClient();
@@ -379,15 +379,18 @@ FriendFeed.Contents = function Contents({ view }: { view: FriendFeedView }) {
       </Box>
     </SafeAreaScrollView>
   );
-};
+}
+FriendFeed.Contents = FriendFeedContents;
 
-FriendFeed.Loading = function Loading() {
+function FriendFeedLoading() {
   return <FriendFeed.Contents view={{ status: 'loading' }} />;
-};
+}
+FriendFeed.Loading = FriendFeedLoading;
 
-FriendFeed.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function FriendFeedError({ error, reset }: QueryErrorFallbackProps) {
   return <FriendFeed.Contents view={{ status: 'error', error, reset }} />;
-};
+}
+FriendFeed.Error = FriendFeedError;
 
 /** 콕 버튼·메뉴처럼 친구와 날짜가 필요한 행동을 피드가 한 번 읽어 목록에 넘긴다 */
 function FriendNudgeTodoList({ friend }: { friend: FriendUser }) {

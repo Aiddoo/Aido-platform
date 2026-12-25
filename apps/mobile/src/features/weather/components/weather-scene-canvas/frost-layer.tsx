@@ -131,12 +131,7 @@ export function FrostLayer({ width, height, isLowEndDevice, time }: FrostLayerPr
   );
 }
 
-FrostLayer.Spindrift = function Spindrift({
-  width,
-  height,
-  isLowEndDevice,
-  time,
-}: FrostLayerProps) {
+function FrostLayerSpindrift({ width, height, isLowEndDevice, time }: FrostLayerProps) {
   const texture = useParticleTexture();
   const count = getAmbientCount('spindrift', { screen: { width, height }, isLowEndDevice });
   const seeds = createParticleSeeds(count, SPINDRIFT_SEED);
@@ -187,9 +182,10 @@ FrostLayer.Spindrift = function Spindrift({
       sampling={PARTICLE_SAMPLING}
     />
   );
-};
+}
+FrostLayer.Spindrift = FrostLayerSpindrift;
 
-FrostLayer.Crystals = function Crystals({ width, height, isLowEndDevice, time }: FrostLayerProps) {
+function FrostLayerCrystals({ width, height, isLowEndDevice, time }: FrostLayerProps) {
   const texture = useParticleTexture();
   const count = getAmbientCount('iceCrystal', { screen: { width, height }, isLowEndDevice });
   const seeds = createParticleSeeds(count, CRYSTAL_SEED);
@@ -278,7 +274,8 @@ FrostLayer.Crystals = function Crystals({ width, height, isLowEndDevice, time }:
       />
     </Group>
   );
-};
+}
+FrostLayer.Crystals = FrostLayerCrystals;
 
 type FrostRoot = { x: number; y: number; angle: number };
 
@@ -338,11 +335,7 @@ function buildEdgeFrost(width: number, height: number): SkPath[] {
   });
 }
 
-FrostLayer.EdgeFrost = function EdgeFrost({
-  width,
-  height,
-  time,
-}: Omit<FrostLayerProps, 'isLowEndDevice'>) {
+function FrostLayerEdgeFrost({ width, height, time }: Omit<FrostLayerProps, 'isLowEndDevice'>) {
   // React Compiler가 `X.Part = function` 조각을 컴파일하지 않으므로 손으로 메모한다
   const paths = useMemo(() => buildEdgeFrost(width, height), [width, height]);
   // prop 경로는 Canvas가 커밋 때 복사해 기록하므로 정리 함수에서 바로 놓는다(shared value 경로와 다르다)
@@ -372,4 +365,5 @@ FrostLayer.EdgeFrost = function EdgeFrost({
       ))}
     </Group>
   );
-};
+}
+FrostLayer.EdgeFrost = FrostLayerEdgeFrost;

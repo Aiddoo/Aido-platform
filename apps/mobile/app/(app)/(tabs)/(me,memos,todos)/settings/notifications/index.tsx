@@ -25,7 +25,7 @@ export default function NotificationSettingsScreen() {
   );
 }
 
-NotificationSettingsScreen.Loading = function Loading() {
+function NotificationSettingsScreenLoading() {
   const { t } = useTranslation('settings');
 
   return (
@@ -37,6 +37,7 @@ NotificationSettingsScreen.Loading = function Loading() {
       </SettingsListGroup>
     </>
   );
-};
+}
+NotificationSettingsScreen.Loading = NotificationSettingsScreenLoading;
 
 NotificationSettingsScreen.Error = SettingsListGroup.Error;

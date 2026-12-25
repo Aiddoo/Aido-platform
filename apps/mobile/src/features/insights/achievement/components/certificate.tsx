@@ -23,13 +23,14 @@ export function Certificate({ subtitle, children }: { subtitle?: ReactNode; chil
   );
 }
 
-Certificate.Ornament = function Ornament() {
+function CertificateOrnament() {
   return (
     <Text tone="brand" align="center">
       {'── ✦ ──'}
     </Text>
   );
-};
+}
+Certificate.Ornament = CertificateOrnament;
 
 function CertificateBorder({ children }: { children: ReactNode }) {
   return (

@@ -114,7 +114,7 @@ export function InviteRewardButton({ className, ...props }: InviteRewardButtonPr
   );
 }
 
-InviteRewardButton.Loading = function Loading({ className }: { className?: string }) {
+function InviteRewardButtonLoading({ className }: { className?: string }) {
   return (
     <SurfaceCard className={cn('gap-3 p-4', className)} accessibilityState={{ busy: true }}>
       <VStack gap={2}>
@@ -124,10 +124,11 @@ InviteRewardButton.Loading = function Loading({ className }: { className?: strin
       <Skeleton className="h-11 rounded-full dark:bg-gray-2" />
     </SurfaceCard>
   );
-};
+}
+InviteRewardButton.Loading = InviteRewardButtonLoading;
 
 /** 카드와 같은 자리·높이에 다시 불러오기와 문의를 둔다 */
-InviteRewardButton.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function InviteRewardButtonError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['invite', 'common']);
 
   return (
@@ -153,4 +154,5 @@ InviteRewardButton.Error = function ErrorFallback({ error, reset }: QueryErrorFa
       </HStack>
     </SurfaceCard>
   );
-};
+}
+InviteRewardButton.Error = InviteRewardButtonError;

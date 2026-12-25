@@ -24,7 +24,7 @@ export function TodoCategoryBottomSheet(props: TodoCategoryBottomSheetProps) {
   );
 }
 
-TodoCategoryBottomSheet.CategoryForm = function CategoryForm({ onClose }: { onClose: () => void }) {
+function TodoCategoryBottomSheetCategoryForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('todo');
   const todo = useSuspenseSheetTodo({ onMissing: onClose });
   const changeCategory = useMutation(useChangeTodoCategoryMutationOptions());
@@ -73,6 +73,7 @@ TodoCategoryBottomSheet.CategoryForm = function CategoryForm({ onClose }: { onCl
       />
     </TodoScopeStep>
   );
-};
+}
+TodoCategoryBottomSheet.CategoryForm = TodoCategoryBottomSheetCategoryForm;
 
 TodoCategoryBottomSheet.Loading = CategoryPickForm.Loading;

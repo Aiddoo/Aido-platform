@@ -64,7 +64,7 @@ export function NudgeSummary() {
   );
 }
 
-NudgeSummary.Loading = function Loading() {
+function NudgeSummaryLoading() {
   return (
     <VStack gap={24}>
       <HStack gap={12} align="center">
@@ -78,4 +78,5 @@ NudgeSummary.Loading = function Loading() {
       <TextSkeleton size="t3" className="w-3/4" />
     </VStack>
   );
-};
+}
+NudgeSummary.Loading = NudgeSummaryLoading;

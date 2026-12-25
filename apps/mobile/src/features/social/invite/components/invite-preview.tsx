@@ -39,7 +39,7 @@ export function InvitePreview() {
   return <InvitePreview.Inviter inviteCode={inviteCode} />;
 }
 
-InvitePreview.Inviter = function Inviter({ inviteCode }: { inviteCode: InviteCode }) {
+function InvitePreviewInviter({ inviteCode }: { inviteCode: InviteCode }) {
   const { t } = useTranslation('invite');
   const { data: preview } = useSuspenseQuery(useGetInvitePreviewQueryOptions({ inviteCode }));
   const inviterName = preview.inviter.name ?? t('card.unnamedInviter');
@@ -78,9 +78,10 @@ InvitePreview.Inviter = function Inviter({ inviteCode }: { inviteCode: InviteCod
       </Text>
     </VStack>
   );
-};
+}
+InvitePreview.Inviter = InvitePreviewInviter;
 
-InvitePreview.Loading = function Loading() {
+function InvitePreviewLoading() {
   return (
     <VStack align="center" accessibilityState={{ busy: true }}>
       <Skeleton className="size-[104px] rounded-full" />
@@ -91,10 +92,11 @@ InvitePreview.Loading = function Loading() {
       <TextSkeleton size="b3" className="w-64" />
     </VStack>
   );
-};
+}
+InvitePreview.Loading = InvitePreviewLoading;
 
 /** 코드 형식이 틀렸거나 서버에 없는 코드일 때 */
-InvitePreview.Empty = function Empty() {
+function InvitePreviewEmpty() {
   const { t } = useTranslation('invite');
 
   return (
@@ -106,7 +108,8 @@ InvitePreview.Empty = function Empty() {
       button={<EnterCodeButton />}
     />
   );
-};
+}
+InvitePreview.Empty = InvitePreviewEmpty;
 
 function EnterCodeButton() {
   const { t } = useTranslation('invite');
@@ -120,7 +123,7 @@ function EnterCodeButton() {
   );
 }
 
-InvitePreview.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('invite');
   return match(getRedeemFailure(error))
     .with('not_found', () => <InvitePreview.Empty />)
@@ -150,7 +153,8 @@ InvitePreview.Error = function ErrorFallback({ error, reset }: QueryErrorFallbac
         />
       </InviteResultLayout>
     ));
-};
+}
+InvitePreview.Error = InvitePreviewError;
 
 interface InviteResultProps extends Pick<ComponentProps<typeof Result>, 'testID'> {
   icon?: ReactNode;

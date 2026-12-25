@@ -46,7 +46,7 @@ export function TodoCommentTitleBar() {
   );
 }
 
-TodoCommentTitleBar.StackHeader = function StackHeader() {
+function TodoCommentTitleBarStackHeader() {
   const screenOptions = useStackScreenOptions();
   const { t } = useTranslation(['common', 'moderation', 'todo', 'todoComment']);
   const [todoId] = useTodoId();
@@ -103,7 +103,8 @@ TodoCommentTitleBar.StackHeader = function StackHeader() {
       </Stack.Toolbar>
     </>
   );
-};
+}
+TodoCommentTitleBar.StackHeader = TodoCommentTitleBarStackHeader;
 
 /** 내 할 일이면 기존 할 일 옵션 시트를 연다. 친구 할 일의 신고·차단은 TodoModerationMenu가 맡는다. */
 function TodoActionsButton() {

@@ -59,7 +59,7 @@ export function TodoDetailSummary() {
   );
 }
 
-TodoDetailSummary.Owner = function Owner() {
+function TodoDetailSummaryOwner() {
   const { t } = useTranslation('todo');
   const [todoId] = useTodoId();
   const { data: detail } = useSuspenseQuery(useGetTodoDetailsQueryOptions({ todoId }));
@@ -77,9 +77,10 @@ TodoDetailSummary.Owner = function Owner() {
       </Text>
     </HStack>
   );
-};
+}
+TodoDetailSummary.Owner = TodoDetailSummaryOwner;
 
-TodoDetailSummary.Task = function Task() {
+function TodoDetailSummaryTask() {
   const [todoId] = useTodoId();
   const { data: detail } = useSuspenseQuery(useGetTodoDetailsQueryOptions({ todoId }));
   const toggleTodo = useMutation(useToggleTodoWithReviewMutationOptions());
@@ -121,9 +122,10 @@ TodoDetailSummary.Task = function Task() {
       </Text>
     </HStack>
   );
-};
+}
+TodoDetailSummary.Task = TodoDetailSummaryTask;
 
-TodoDetailSummary.SubTodos = function SubTodos() {
+function TodoDetailSummarySubTodos() {
   const [todoId] = useTodoId();
   const { data: detail } = useSuspenseQuery(useGetTodoDetailsQueryOptions({ todoId }));
   const toggleSubTodo = useMutation(useToggleSubTodoMutationOptions());
@@ -167,9 +169,10 @@ TodoDetailSummary.SubTodos = function SubTodos() {
       </VStack>
     </VStack>
   );
-};
+}
+TodoDetailSummary.SubTodos = TodoDetailSummarySubTodos;
 
-TodoDetailSummary.Metrics = function Metrics() {
+function TodoDetailSummaryMetrics() {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const [todoId] = useTodoId();
@@ -198,9 +201,10 @@ TodoDetailSummary.Metrics = function Metrics() {
       )}
     </HStack>
   );
-};
+}
+TodoDetailSummary.Metrics = TodoDetailSummaryMetrics;
 
-TodoDetailSummary.Thanks = function Thanks() {
+function TodoDetailSummaryThanks() {
   const [todoId] = useTodoId();
   const { data: detail } = useSuspenseQuery(useGetTodoDetailsQueryOptions({ todoId }));
   const router = useRouter();
@@ -221,10 +225,11 @@ TodoDetailSummary.Thanks = function Thanks() {
       </Suspense>
     </QueryErrorBoundary>
   );
-};
+}
+TodoDetailSummary.Thanks = TodoDetailSummaryThanks;
 
 /** 받아야 있는지 아는 줄(친구 할 일의 작성자, 시간·반복)은 자리를 잡지 않는다. 그 줄이 있는 할 일만 받은 뒤 한 줄 늘어난다 */
-TodoDetailSummary.Loading = function Loading() {
+function TodoDetailSummaryLoading() {
   const fontScaledSize = useFontScaledSize();
 
   return (
@@ -248,10 +253,11 @@ TodoDetailSummary.Loading = function Loading() {
       </VStack>
     </VStack>
   );
-};
+}
+TodoDetailSummary.Loading = TodoDetailSummaryLoading;
 
 /** 할 일을 고르지 않은 넓은 화면의 오른쪽 칸 */
-TodoDetailSummary.Empty = function Empty() {
+function TodoDetailSummaryEmpty() {
   const { t } = useTranslation('todo');
 
   return (
@@ -263,10 +269,11 @@ TodoDetailSummary.Empty = function Empty() {
       />
     </Box>
   );
-};
+}
+TodoDetailSummary.Empty = TodoDetailSummaryEmpty;
 
 /** 지워졌거나 더는 볼 수 없는 할 일(친구 끊김·차단 등). 알림·위젯이 예전 할 일을 열 때 보인다 */
-TodoDetailSummary.Unavailable = function Unavailable({ onClose }: { onClose: () => void }) {
+function TodoDetailSummaryUnavailable({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(['todo', 'common']);
 
   return (
@@ -279,7 +286,8 @@ TodoDetailSummary.Unavailable = function Unavailable({ onClose }: { onClose: () 
       />
     </Box>
   );
-};
+}
+TodoDetailSummary.Unavailable = TodoDetailSummaryUnavailable;
 
 function Metric({ icon, count }: { icon: ReactNode; count: number }) {
   const { resolvedLanguage } = useLanguage();
@@ -294,11 +302,12 @@ function Metric({ icon, count }: { icon: ReactNode; count: number }) {
   );
 }
 
-Metric.Loading = function Loading() {
+function MetricLoading() {
   return (
     <HStack gap={4} align="center">
       <Skeleton className="size-4 rounded-full" />
       <TextSkeleton size="e1" className="w-4" />
     </HStack>
   );
-};
+}
+Metric.Loading = MetricLoading;

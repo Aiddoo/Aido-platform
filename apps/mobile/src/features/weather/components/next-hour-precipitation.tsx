@@ -132,7 +132,7 @@ export function NextHourPrecipitation() {
 }
 
 /** 분 단위 예보가 없는 지역(국내 등)은 그래프 대신 6시간 안에 비가 오는 첫 시간을 한 줄로 알린다. */
-NextHourPrecipitation.HourlyOutlook = function HourlyOutlook({
+function NextHourPrecipitationHourlyOutlook({
   outlook,
   timezone,
   timeFormat,
@@ -189,16 +189,11 @@ NextHourPrecipitation.HourlyOutlook = function HourlyOutlook({
       </HStack>
     </WeatherCard>
   );
-};
+}
+NextHourPrecipitation.HourlyOutlook = NextHourPrecipitationHourlyOutlook;
 
 /** viewBox를 같은 비율로 늘려 회전·창 크기 변경에도 다시 계산하지 않는다. 동작 줄이기에서는 바로 완성해 보인다 */
-NextHourPrecipitation.Chart = function Chart({
-  chart,
-  summary,
-}: {
-  chart: NextHourChart;
-  summary: string;
-}) {
+function NextHourPrecipitationChart({ chart, summary }: { chart: NextHourChart; summary: string }) {
   const { t } = useTranslation('weather');
   const isReducedMotion = useIsReduceMotionEnabled();
   const guideColor = useResolvedColor('text-on-sky/22');
@@ -305,11 +300,13 @@ NextHourPrecipitation.Chart = function Chart({
       </HStack>
     </VStack>
   );
-};
+}
+NextHourPrecipitation.Chart = NextHourPrecipitationChart;
 
-NextHourPrecipitation.Empty = function Empty() {
+function NextHourPrecipitationEmpty() {
   return null;
-};
+}
+NextHourPrecipitation.Empty = NextHourPrecipitationEmpty;
 
 interface PrecipitationMessage {
   headline: string;

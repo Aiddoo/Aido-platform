@@ -128,7 +128,7 @@ interface NoteProps extends Omit<ComponentProps<typeof WordWrapText>, 'children'
 }
 
 // 따로 고르지 않은 캘린더가 들어갈 곳. 목록과 같은 경계 안에서 같은 카테고리 캐시를 읽는다
-CategoryMappingList.Note = function Note({ plan, ...props }: NoteProps) {
+function CategoryMappingListNote({ plan, ...props }: NoteProps) {
   const { t } = useTranslation('todoImport');
   const newCategoryDefaults = useNewCategoryDefaults();
   const formatTargetName = useFormatImportTargetName();
@@ -150,7 +150,8 @@ CategoryMappingList.Note = function Note({ plan, ...props }: NoteProps) {
       })}
     </WordWrapText>
   );
-};
+}
+CategoryMappingList.Note = CategoryMappingListNote;
 
 interface ItemProps extends Omit<
   ComponentProps<typeof SettingsListGroup.Item>,
@@ -167,7 +168,7 @@ interface ItemProps extends Omit<
 }
 
 /** 왼쪽은 다른 서비스의 캘린더, 오른쪽은 넣을 아이두 카테고리다. 이름이 길면 줄임표로 줄고 사라지지 않는다 */
-CategoryMappingList.Item = function Item({
+function CategoryMappingListItem({
   collection,
   isBadgeShown,
   appearance,
@@ -223,14 +224,15 @@ CategoryMappingList.Item = function Item({
       )}
     </VStack>
   );
-};
+}
+CategoryMappingList.Item = CategoryMappingListItem;
 
 interface LoadingProps {
   rowCount: number;
 }
 
 // 고른 캘린더 수만큼 같은 높이의 행을 그리고, 받은 뒤 목록 아래에 나타나는 안내 글(`.Note`) 한 줄 자리를 함께 잡는다
-CategoryMappingList.Loading = function Loading({ rowCount }: LoadingProps) {
+function CategoryMappingListLoading({ rowCount }: LoadingProps) {
   return (
     <VStack gap={8}>
       <SettingsListGroup>
@@ -244,6 +246,7 @@ CategoryMappingList.Loading = function Loading({ rowCount }: LoadingProps) {
       <TextSkeleton size="b4" className="w-48" />
     </VStack>
   );
-};
+}
+CategoryMappingList.Loading = CategoryMappingListLoading;
 
 CategoryMappingList.Error = SettingsListGroup.Error;

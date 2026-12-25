@@ -42,12 +42,13 @@ export function AccountSettingsList(props: SettingsSectionProps) {
   );
 }
 
-AccountSettingsList.Loading = function Loading(props: SettingsSectionProps) {
+function AccountSettingsListLoading(props: SettingsSectionProps) {
   return (
     <SettingsListGroup {...props}>
       <SettingsListGroup.Item.Loading hasValue />
     </SettingsListGroup>
   );
-};
+}
+AccountSettingsList.Loading = AccountSettingsListLoading;
 
 AccountSettingsList.Error = SettingsListGroup.Error;

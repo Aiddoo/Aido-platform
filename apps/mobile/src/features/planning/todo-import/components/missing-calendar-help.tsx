@@ -40,7 +40,7 @@ export function MissingCalendarHelp(props: MissingCalendarHelpProps) {
   );
 }
 
-MissingCalendarHelp.Guide = function Guide() {
+function MissingCalendarHelpGuide() {
   const { t } = useTranslation('todoImport');
   const { settingsApp } = useExternalLink();
 
@@ -99,7 +99,8 @@ MissingCalendarHelp.Guide = function Guide() {
         .exhaustive()}
     </VStack>
   );
-};
+}
+MissingCalendarHelp.Guide = MissingCalendarHelpGuide;
 
 interface StepProps {
   order: number;

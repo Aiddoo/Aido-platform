@@ -37,7 +37,7 @@ export function InviteBenefitReceipt() {
   return <InviteBenefitReceipt.Receipt inviteCode={inviteCode} />;
 }
 
-InviteBenefitReceipt.Receipt = function Receipt({ inviteCode }: { inviteCode: InviteCode }) {
+function InviteBenefitReceiptReceipt({ inviteCode }: { inviteCode: InviteCode }) {
   const { t } = useTranslation('invite');
   const { data: preview } = useSuspenseQuery(useGetInvitePreviewQueryOptions({ inviteCode }));
   const inviterName = preview.inviter.name ?? t('card.unnamedInviter');
@@ -100,10 +100,11 @@ InviteBenefitReceipt.Receipt = function Receipt({ inviteCode }: { inviteCode: In
       </VStack>
     </ScallopedContainer>
   );
-};
+}
+InviteBenefitReceipt.Receipt = InviteBenefitReceiptReceipt;
 
 /** 영수증과 같은 행·슬롯에 Skeleton만 넣어 큰 글자에서도 높이가 그대로다 */
-InviteBenefitReceipt.Loading = function Loading() {
+function InviteBenefitReceiptLoading() {
   return (
     <ScallopedContainer>
       <VStack gap={14} className="px-5 pt-3.5 pb-4.5" accessibilityState={{ busy: true }}>
@@ -145,4 +146,5 @@ InviteBenefitReceipt.Loading = function Loading() {
       </VStack>
     </ScallopedContainer>
   );
-};
+}
+InviteBenefitReceipt.Loading = InviteBenefitReceiptLoading;

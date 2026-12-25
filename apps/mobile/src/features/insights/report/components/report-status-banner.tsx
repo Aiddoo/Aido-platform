@@ -52,12 +52,14 @@ export function ReportStatusBanner() {
   );
 }
 
-ReportStatusBanner.Loading = function Loading() {
+function ReportStatusBannerLoading() {
   return <TextSkeleton size="e1" className="w-48" />;
-};
+}
+ReportStatusBanner.Loading = ReportStatusBannerLoading;
 
-ReportStatusBanner.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function ReportStatusBannerError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('ai');
 
   return <QueryErrorFallback.Inline message={t('report.loadFailed.status')} reset={reset} />;
-};
+}
+ReportStatusBanner.Error = ReportStatusBannerError;

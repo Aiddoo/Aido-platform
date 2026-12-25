@@ -63,7 +63,7 @@ function renderItem({ item }: { item: InvitedFriend }) {
   return <InvitedFriendRow friend={item} />;
 }
 
-InvitedFriendList.Loading = function Loading() {
+function InvitedFriendListLoading() {
   return (
     <ScrollView className="flex-1">
       {range(4).map((index) => (
@@ -71,11 +71,12 @@ InvitedFriendList.Loading = function Loading() {
       ))}
     </ScrollView>
   );
-};
+}
+InvitedFriendList.Loading = InvitedFriendListLoading;
 
 InvitedFriendList.Error = UserList.Error;
 
-InvitedFriendList.Empty = function Empty(props: Partial<ComponentProps<typeof Result>>) {
+function InvitedFriendListEmpty(props: Partial<ComponentProps<typeof Result>>) {
   const { t } = useTranslation('invite');
 
   return (
@@ -87,7 +88,8 @@ InvitedFriendList.Empty = function Empty(props: Partial<ComponentProps<typeof Re
       {...props}
     />
   );
-};
+}
+InvitedFriendList.Empty = InvitedFriendListEmpty;
 
 function InviteFriendsButton() {
   const { t } = useTranslation('invite');

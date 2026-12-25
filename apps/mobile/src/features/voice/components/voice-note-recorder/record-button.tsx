@@ -54,13 +54,7 @@ export function RecordButton({ label, children, ...buttonProps }: RecordButtonPr
   );
 }
 
-RecordButton.Column = function Column({
-  label,
-  children,
-}: {
-  label: ReactNode;
-  children: ReactNode;
-}) {
+function RecordButtonColumn({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <VStack flex={1} align="center" gap={RECORD_BUTTON_GAP}>
       <Box className="items-center justify-center" style={{ height: RECORD_BUTTON_PRIMARY_SIZE }}>
@@ -69,9 +63,10 @@ RecordButton.Column = function Column({
       {label}
     </VStack>
   );
-};
+}
+RecordButton.Column = RecordButtonColumn;
 
-RecordButton.Button = function Button({
+function RecordButtonButton({
   label,
   isPrimary = false,
   isActive = false,
@@ -101,4 +96,5 @@ RecordButton.Button = function Button({
       {children}
     </PressableFeedback>
   );
-};
+}
+RecordButton.Button = RecordButtonButton;

@@ -77,7 +77,7 @@ export function VoiceNoteDraftList({ limit }: VoiceNoteDraftListProps) {
 }
 
 /** 전용 화면의 전체 목록. 30일 동안 쌓이면 많아질 수 있어 가상화한다 */
-VoiceNoteDraftList.All = function All() {
+function VoiceNoteDraftListAll() {
   const { t } = useTranslation('voiceNote');
   const accountId = useSuspenseMyAccountId();
   const [notes] = useVoiceNotes(accountId);
@@ -100,9 +100,10 @@ VoiceNoteDraftList.All = function All() {
       contentInsetAdjustmentBehavior="automatic"
     />
   );
-};
+}
+VoiceNoteDraftList.All = VoiceNoteDraftListAll;
 
-VoiceNoteDraftList.Item = function Item({ note }: { note: VoiceNote }) {
+function VoiceNoteDraftListItem({ note }: { note: VoiceNote }) {
   const { t } = useTranslation('voiceNote');
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
@@ -166,9 +167,10 @@ VoiceNoteDraftList.Item = function Item({ note }: { note: VoiceNote }) {
       </Link.Menu>
     </Link>
   );
-};
+}
+VoiceNoteDraftList.Item = VoiceNoteDraftListItem;
 
-VoiceNoteDraftList.Loading = function Loading() {
+function VoiceNoteDraftListLoading() {
   return (
     <ScrollView
       contentContainerStyle={styles.allContent}
@@ -188,9 +190,10 @@ VoiceNoteDraftList.Loading = function Loading() {
       ))}
     </ScrollView>
   );
-};
+}
+VoiceNoteDraftList.Loading = VoiceNoteDraftListLoading;
 
-VoiceNoteDraftList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function VoiceNoteDraftListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('voiceNote');
 
   return (
@@ -198,7 +201,8 @@ VoiceNoteDraftList.Error = function ErrorFallback({ reset }: QueryErrorFallbackP
       <QueryErrorFallback title={t('drafts.loadFailed')} reset={reset} />
     </ScreenCenter>
   );
-};
+}
+VoiceNoteDraftList.Error = VoiceNoteDraftListError;
 
 /** 상세 툴바의 삭제와 같은 확인을 거쳐 기기에서 초안·녹음을 지운다 */
 function useSuspenseDeleteVoiceNoteDraft(note: VoiceNote) {

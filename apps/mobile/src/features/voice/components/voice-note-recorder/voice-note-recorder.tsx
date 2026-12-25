@@ -195,7 +195,7 @@ interface VoiceNoteRecorderControlsProps {
   onResume: () => void;
 }
 
-VoiceNoteRecorder.Controls = function Controls({
+function VoiceNoteRecorderControls({
   state,
   limitMs,
   markCount,
@@ -236,7 +236,8 @@ VoiceNoteRecorder.Controls = function Controls({
       </Text>
     </VStack>
   );
-};
+}
+VoiceNoteRecorder.Controls = VoiceNoteRecorderControls;
 
 interface VoiceNoteRecorderListeningControlsProps {
   isListening: boolean;
@@ -246,7 +247,7 @@ interface VoiceNoteRecorderListeningControlsProps {
   onMark: () => void;
 }
 
-VoiceNoteRecorder.ListeningControls = function ListeningControls({
+function VoiceNoteRecorderListeningControls({
   isListening,
   markCount,
   onPause,
@@ -279,7 +280,8 @@ VoiceNoteRecorder.ListeningControls = function ListeningControls({
       <VoiceNoteMarkControl markCount={markCount} isListening={isListening} onPress={onMark} />
     </HStack>
   );
-};
+}
+VoiceNoteRecorder.ListeningControls = VoiceNoteRecorderListeningControls;
 
 interface VoiceNoteRecorderStoppedControlsProps {
   state: Extract<VoiceCaptureState, { status: 'paused' | 'failed' }>;
@@ -289,7 +291,7 @@ interface VoiceNoteRecorderStoppedControlsProps {
   onResume: () => void;
 }
 
-VoiceNoteRecorder.StoppedControls = function StoppedControls({
+function VoiceNoteRecorderStoppedControls({
   state,
   canResume,
   onSummarize,
@@ -380,10 +382,11 @@ VoiceNoteRecorder.StoppedControls = function StoppedControls({
       </HStack>
     </VStack>
   );
-};
+}
+VoiceNoteRecorder.StoppedControls = VoiceNoteRecorderStoppedControls;
 
 /** 헤더는 레이아웃이 미리 그려 받은 뒤에 밀리지 않는다. 시계와 파형 자리를 받은 뒤와 같은 배치로 잡는다 */
-VoiceNoteRecorder.Loading = function Loading() {
+function VoiceNoteRecorderLoading() {
   const isOnline = useIsOnline();
   const isCompact = useWindowSizeClass() === 'compact';
   const { height: windowHeight } = useAppWindow();
@@ -410,11 +413,13 @@ VoiceNoteRecorder.Loading = function Loading() {
     )
     .with(false, () => <VoiceNoteOffline className="px-4" />)
     .exhaustive();
-};
+}
+VoiceNoteRecorder.Loading = VoiceNoteRecorderLoading;
 
-VoiceNoteRecorder.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function VoiceNoteRecorderError({ reset }: QueryErrorFallbackProps) {
   return <QueryErrorFallback reset={reset} />;
-};
+}
+VoiceNoteRecorder.Error = VoiceNoteRecorderError;
 
 interface RecordLanguageTabsProps {
   onLocaleChange: (next: SpeechLocale) => Promise<void>;

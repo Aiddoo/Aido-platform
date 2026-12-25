@@ -139,7 +139,7 @@ export function WeatherRescheduleBottomSheet() {
   );
 }
 
-WeatherRescheduleBottomSheet.Loading = function Loading() {
+function WeatherRescheduleBottomSheetLoading() {
   return (
     <VStack px={20} gap={12} pb={8}>
       <TextSkeleton size="t3" className="w-40" />
@@ -149,7 +149,8 @@ WeatherRescheduleBottomSheet.Loading = function Loading() {
       ))}
     </VStack>
   );
-};
+}
+WeatherRescheduleBottomSheet.Loading = WeatherRescheduleBottomSheetLoading;
 
 interface RescheduleTodoListProps {
   form: RescheduleForm;
@@ -263,7 +264,7 @@ interface RescheduleTodoItemProps {
   children: ReactNode;
 }
 
-RescheduleTodoList.Item = function Item({
+function RescheduleTodoListItem({
   todo,
   timeFormat,
   onExclude,
@@ -290,7 +291,8 @@ RescheduleTodoList.Item = function Item({
       </Box>
     </VStack>
   );
-};
+}
+RescheduleTodoList.Item = RescheduleTodoListItem;
 
 interface RescheduleTimeInputProps extends Omit<
   ComponentProps<typeof RadioGroup>,
@@ -335,7 +337,7 @@ interface RescheduleTimeItemProps extends Omit<
   timeFormat: TimeFormat;
 }
 
-RescheduleTimeInput.Item = function Item({
+function RescheduleTimeInputItem({
   option,
   reason,
   timeFormat,
@@ -367,7 +369,8 @@ RescheduleTimeInput.Item = function Item({
       {...props}
     />
   );
-};
+}
+RescheduleTimeInput.Item = RescheduleTimeInputItem;
 
 /** 오늘(기기 시간대) 남은 시간의 강수 확률 막대. 비 오는 시간은 진하게, 맑은 시간은 옅게 그린다. */
 function RescheduleTimeline({ hours }: { hours: ForecastHour[] }) {
@@ -546,7 +549,7 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
   );
 }
 
-RescheduleSubmitButton.Loading = function Loading() {
+function RescheduleSubmitButtonLoading() {
   const { t } = useTranslation('weather');
 
   return (
@@ -554,4 +557,5 @@ RescheduleSubmitButton.Loading = function Loading() {
       {t('reschedule.submit', { count: 0 })}
     </Button>
   );
-};
+}
+RescheduleSubmitButton.Loading = RescheduleSubmitButtonLoading;

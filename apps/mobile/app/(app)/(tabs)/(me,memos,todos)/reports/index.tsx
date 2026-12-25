@@ -218,15 +218,16 @@ function Intro({ title, description }: IntroProps) {
 }
 
 /** 몸 아래가 잘린 그림이라 띄워 두면 잘려 보인다. 제안 화면 머리와 같이 칸 바닥에 앉힌다 */
-Intro.CatTile = function CatTile() {
+function IntroCatTile() {
   return (
     <Box className="h-18 w-24 items-center justify-end overflow-hidden rounded-2xl bg-highlight">
       <Mascot name="catSuggestion" size={INTRO_MASCOT_SIZE_PT} />
     </Box>
   );
-};
+}
+Intro.CatTile = IntroCatTile;
 
-Intro.Loading = function Loading() {
+function IntroLoading() {
   return (
     <Box className="items-center px-5 pt-4">
       <Intro.CatTile />
@@ -237,10 +238,11 @@ Intro.Loading = function Loading() {
       <TextSkeleton size="b4" className="w-56" />
     </Box>
   );
-};
+}
+Intro.Loading = IntroLoading;
 
 // 권한을 읽지 못하면 무료·프리미엄 문구 중 어느 쪽도 맞지 않아 고양이만 둔다
-Intro.Error = function ErrorFallback() {
+function IntroError() {
   return (
     <Box className="items-center px-5 pt-4">
       <Intro.CatTile />
@@ -248,7 +250,8 @@ Intro.Error = function ErrorFallback() {
       <Spacing size={8} />
     </Box>
   );
-};
+}
+Intro.Error = IntroError;
 
 function ReportTypeTabs() {
   const { t } = useTranslation('ai');

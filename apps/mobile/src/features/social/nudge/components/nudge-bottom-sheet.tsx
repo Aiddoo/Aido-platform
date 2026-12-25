@@ -92,7 +92,7 @@ export function RemindNudgeBottomSheet({ receiver, ...sheetProps }: RemindNudgeB
   );
 }
 
-RemindNudgeBottomSheet.Route = function Route() {
+function RemindNudgeBottomSheetRoute() {
   const [{ userId, name }] = useRouteParams(remindNudgeParamsSchema);
   const sheet = useSheetRoute('/feed');
 
@@ -103,7 +103,8 @@ RemindNudgeBottomSheet.Route = function Route() {
       onOpenChange={sheet.onOpenChange}
     />
   );
-};
+}
+RemindNudgeBottomSheet.Route = RemindNudgeBottomSheetRoute;
 
 interface NudgeMessageSheetProps extends SheetProps {
   receiver: NudgeReceiver;

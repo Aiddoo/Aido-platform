@@ -56,20 +56,18 @@ export function WeatherReportGate({ children, fallback: Fallback }: WeatherRepor
 }
 
 /** 리포트가 오기 전에는 블록을 마운트하지 않아, 위치 미등록 응답이 블록의 useSuspenseQuery로 던져지지 않는다 */
-WeatherReportGate.Suspense = function ReportSuspense({
-  fallback = null,
-  children,
-}: ComponentProps<typeof Suspense>) {
+function WeatherReportGateSuspense({ fallback = null, children }: ComponentProps<typeof Suspense>) {
   const { data: report, error } = useQuery(useGetWeatherReportQueryOptions());
 
   if (report == null && (error == null || isLocationNotRegisteredError(error))) {
     return fallback;
   }
   return <Suspense fallback={fallback}>{children}</Suspense>;
-};
+}
+WeatherReportGate.Suspense = WeatherReportGateSuspense;
 
 /** 리포트는 모든 블록이 같은 요청을 쓰므로 실패도 여기 한 곳에서만 보여 준다 */
-WeatherReportGate.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['weather', 'common']);
   const location = useWeatherLocation();
   const [openKey] = useWeatherOpenKey();
@@ -129,7 +127,8 @@ WeatherReportGate.Error = function ErrorFallback({ error, reset }: QueryErrorFal
         button={retryButton}
       />
     ));
-};
+}
+WeatherReportGate.Error = WeatherReportGateError;
 
 interface LocationUnavailableProps {
   onRecovered: () => void;

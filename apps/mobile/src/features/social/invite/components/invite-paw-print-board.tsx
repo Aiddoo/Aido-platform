@@ -187,7 +187,7 @@ export function InvitePawPrintBoard() {
   );
 }
 
-InvitePawPrintBoard.Caption = function Caption({ board }: { board: PawPrintBoard }) {
+function InvitePawPrintBoardCaption({ board }: { board: PawPrintBoard }) {
   const { t } = useTranslation('invite');
 
   return (
@@ -216,7 +216,8 @@ InvitePawPrintBoard.Caption = function Caption({ board }: { board: PawPrintBoard
         .exhaustive()}
     </Text>
   );
-};
+}
+InvitePawPrintBoard.Caption = InvitePawPrintBoardCaption;
 
 interface PawPrintProps {
   cell: PawPrintCell;
@@ -226,7 +227,7 @@ interface PawPrintProps {
   newPawPrintOrder: number;
 }
 
-InvitePawPrintBoard.PawPrint = function PawPrint({ cell, size, newPawPrintOrder }: PawPrintProps) {
+function InvitePawPrintBoardPawPrint({ cell, size, newPawPrintOrder }: PawPrintProps) {
   const { t } = useTranslation('invite');
   const label = t('pawPrintBoard.cellLabel', {
     number: cell.index + 1,
@@ -255,9 +256,10 @@ InvitePawPrintBoard.PawPrint = function PawPrint({ cell, size, newPawPrintOrder 
         .exhaustive()}
     </Box>
   );
-};
+}
+InvitePawPrintBoard.PawPrint = InvitePawPrintBoardPawPrint;
 
-InvitePawPrintBoard.Milestone = function Milestone() {
+function InvitePawPrintBoardMilestone() {
   return (
     <Box className={pawPrintVariants({ state: 'milestone' })}>
       <FishIcon
@@ -267,7 +269,8 @@ InvitePawPrintBoard.Milestone = function Milestone() {
       />
     </Box>
   );
-};
+}
+InvitePawPrintBoard.Milestone = InvitePawPrintBoardMilestone;
 
 interface ConnectorProps {
   isFilled: boolean;
@@ -276,7 +279,7 @@ interface ConnectorProps {
   length?: number;
 }
 
-InvitePawPrintBoard.Connector = function Connector({
+function InvitePawPrintBoardConnector({
   isFilled,
   orientation = 'horizontal',
   length,
@@ -321,9 +324,10 @@ InvitePawPrintBoard.Connector = function Connector({
       </Svg>
     </Box>
   );
-};
+}
+InvitePawPrintBoard.Connector = InvitePawPrintBoardConnector;
 
-InvitePawPrintBoard.Loading = function Loading() {
+function InvitePawPrintBoardLoading() {
   // 불러온 판과 같은 격자로 자리를 잡아 내용이 들어와도 높이가 튀지 않는다
   const grid = calculatePawPrintGrid(useEstimatedBoardWidth());
 
@@ -353,9 +357,10 @@ InvitePawPrintBoard.Loading = function Loading() {
       <Skeleton className="h-[66px] rounded-2xl dark:bg-gray-2" />
     </VStack>
   );
-};
+}
+InvitePawPrintBoard.Loading = InvitePawPrintBoardLoading;
 
-InvitePawPrintBoard.Unavailable = function Unavailable() {
+function InvitePawPrintBoardUnavailable() {
   const { t } = useTranslation('invite');
 
   return (
@@ -363,7 +368,8 @@ InvitePawPrintBoard.Unavailable = function Unavailable() {
       <Result icon={<FriendIllustration size="block" />} title={t('pawPrintBoard.unavailable')} />
     </Box>
   );
-};
+}
+InvitePawPrintBoard.Unavailable = InvitePawPrintBoardUnavailable;
 
 /** 처음 그릴 때 본 수를 돌려준다. 저장한 뒤에도 이번 화면에서는 찍히는 애니메이션이 이어져야 한다 */
 function useCelebrateNewPawPrints(userId: string, invite: Invite) {

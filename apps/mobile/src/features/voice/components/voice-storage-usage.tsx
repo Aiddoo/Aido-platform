@@ -133,7 +133,7 @@ export function VoiceStorageUsage() {
   );
 }
 
-VoiceStorageUsage.Loading = function Loading() {
+function VoiceStorageUsageLoading() {
   const { t } = useTranslation('settings');
 
   return (
@@ -146,15 +146,17 @@ VoiceStorageUsage.Loading = function Loading() {
       </SettingsListGroup>
     </SettingsScreenLayout>
   );
-};
+}
+VoiceStorageUsage.Loading = VoiceStorageUsageLoading;
 
-VoiceStorageUsage.Error = function ErrorFallback(props: QueryErrorFallbackProps) {
+function VoiceStorageUsageError(props: QueryErrorFallbackProps) {
   return (
     <SettingsScreenLayout>
       <SettingsListGroup.Error {...props} />
     </SettingsScreenLayout>
   );
-};
+}
+VoiceStorageUsage.Error = VoiceStorageUsageError;
 
 interface RemoveRecordingButtonProps {
   /** 없으면 모든 녹음을 지운다 */

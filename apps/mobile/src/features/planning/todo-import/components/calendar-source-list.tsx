@@ -183,7 +183,7 @@ function CalendarSourceListItem({
   );
 }
 
-CalendarSourceListItem.Loading = function Loading() {
+function CalendarSourceListItemLoading() {
   return (
     <ListRow
       verticalPadding="medium"
@@ -194,11 +194,12 @@ CalendarSourceListItem.Loading = function Loading() {
       right={<Skeleton className="size-5 rounded-md" />}
     />
   );
-};
+}
+CalendarSourceListItem.Loading = CalendarSourceListItemLoading;
 
 CalendarSourceList.Item = CalendarSourceListItem;
 
-CalendarSourceList.Loading = function Loading() {
+function CalendarSourceListLoading() {
   return (
     <SettingsListGroup>
       <Box className="px-4 pt-4 pb-1">
@@ -211,11 +212,12 @@ CalendarSourceList.Loading = function Loading() {
       <CalendarSourceList.Item.Loading />
     </SettingsListGroup>
   );
-};
+}
+CalendarSourceList.Loading = CalendarSourceListLoading;
 
 CalendarSourceList.Error = SettingsListGroup.Error;
 
-CalendarSourceList.Empty = function Empty() {
+function CalendarSourceListEmpty() {
   const { t } = useTranslation('todoImport');
 
   return (
@@ -225,7 +227,8 @@ CalendarSourceList.Empty = function Empty() {
       description={t('calendars.emptyDescription')}
     />
   );
-};
+}
+CalendarSourceList.Empty = CalendarSourceListEmpty;
 
 // 계정 캘린더는 계정 이름이고, 공휴일·생일·구독 캘린더는 계정과 상관없이 따로 모은 묶음 이름이다
 function useFormatCalendarSource(): (collection: TodoImportCollection) => string {

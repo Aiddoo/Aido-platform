@@ -25,7 +25,7 @@ export function AddSubTodoBottomSheet() {
   );
 }
 
-AddSubTodoBottomSheet.Form = function Form() {
+function AddSubTodoBottomSheetForm() {
   const sheet = useSheetRoute('/feed');
   const todo = useSuspenseSheetTodo({ onMissing: () => sheet.exit() });
 
@@ -41,7 +41,8 @@ AddSubTodoBottomSheet.Form = function Form() {
       onClose={() => sheet.close()}
     />
   );
-};
+}
+AddSubTodoBottomSheet.Form = AddSubTodoBottomSheetForm;
 
 interface AddSubTodoFormProps extends Pick<
   ComponentProps<typeof TodoComposerSheet>,

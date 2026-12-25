@@ -179,7 +179,7 @@ interface SubTodoTitlesInputItemProps {
   onRemove: () => void;
 }
 
-SubTodoTitlesInput.Item = function Item({
+function SubTodoTitlesInputItem({
   ref,
   title,
   position,
@@ -254,4 +254,5 @@ SubTodoTitlesInput.Item = function Item({
       />
     </HStack>
   );
-};
+}
+SubTodoTitlesInput.Item = SubTodoTitlesInputItem;

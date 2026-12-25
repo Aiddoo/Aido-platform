@@ -22,7 +22,7 @@ export function TodoDateBottomSheet(props: TodoDateBottomSheetProps) {
   );
 }
 
-TodoDateBottomSheet.DateForm = function DateForm({ onClose }: { onClose: () => void }) {
+function TodoDateBottomSheetDateForm({ onClose }: { onClose: () => void }) {
   const { timezone } = useDateFormatContext();
   const todo = useSuspenseSheetTodo({ onMissing: onClose });
   const moveTodo = useMutation(useMoveTodoMutationOptions());
@@ -61,8 +61,10 @@ TodoDateBottomSheet.DateForm = function DateForm({ onClose }: { onClose: () => v
       }}
     />
   );
-};
+}
+TodoDateBottomSheet.DateForm = TodoDateBottomSheetDateForm;
 
-TodoDateBottomSheet.Loading = function Loading() {
+function TodoDateBottomSheetLoading() {
   return <Skeleton className="h-96 w-full rounded-xl" />;
-};
+}
+TodoDateBottomSheet.Loading = TodoDateBottomSheetLoading;

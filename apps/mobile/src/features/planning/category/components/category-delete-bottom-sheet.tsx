@@ -101,7 +101,7 @@ export function CategoryDeleteBottomSheet() {
 }
 
 /** 미리보기가 늦으면 투명한 route가 아무것도 없이 화면을 막지 않게 같은 모양의 시트를 띄워 닫을 수 있게 한다 */
-CategoryDeleteBottomSheet.Loading = function Loading() {
+function CategoryDeleteBottomSheetLoading() {
   const sheet = useSheetRoute('/settings/category-settings');
   const [isDelayElapsed, setIsDelayElapsed] = useState(false);
 
@@ -129,9 +129,10 @@ CategoryDeleteBottomSheet.Loading = function Loading() {
       </VStack>
     </BottomSheet>
   );
-};
+}
+CategoryDeleteBottomSheet.Loading = CategoryDeleteBottomSheetLoading;
 
-CategoryDeleteBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function CategoryDeleteBottomSheetError({ reset }: QueryErrorFallbackProps) {
   const sheet = useSheetRoute('/settings/category-settings');
 
   return (
@@ -142,7 +143,8 @@ CategoryDeleteBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFa
       />
     </BottomSheet>
   );
-};
+}
+CategoryDeleteBottomSheet.Error = CategoryDeleteBottomSheetError;
 
 interface CategoryDeleteConfirmDialogProps extends Pick<
   ComponentProps<typeof ConfirmDialog>,

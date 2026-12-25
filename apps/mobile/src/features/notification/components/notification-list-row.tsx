@@ -80,7 +80,7 @@ export function NotificationListRow({
 }
 
 /** 길게 누르면 목적지를 미리본다(iOS). 탭은 행의 onPress(연타 막기·읽음·추적)가, Link는 미리보기를 눌러 가는 이동만 맡는다 */
-NotificationListRow.Link = function RowLink({ href, children }: NotificationListRowLinkProps) {
+function NotificationListRowLink({ href, children }: NotificationListRowLinkProps) {
   if (href == null) {
     return children;
   }
@@ -91,10 +91,11 @@ NotificationListRow.Link = function RowLink({ href, children }: NotificationList
       <Link.Preview />
     </Link>
   );
-};
+}
+NotificationListRow.Link = NotificationListRowLink;
 
 /** 받은 뒤의 행과 같은 여백·글자 줄로 그려 목록이 채워질 때 행 높이가 바뀌지 않는다 */
-NotificationListRow.Loading = function Loading() {
+function NotificationListRowLoading() {
   return (
     <ListRow
       horizontalPadding="medium"
@@ -115,4 +116,5 @@ NotificationListRow.Loading = function Loading() {
       }
     />
   );
-};
+}
+NotificationListRow.Loading = NotificationListRowLoading;

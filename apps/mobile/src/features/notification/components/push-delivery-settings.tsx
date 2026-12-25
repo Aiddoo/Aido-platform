@@ -94,7 +94,7 @@ export function PushDeliverySettings(props: SettingsSectionProps) {
   );
 }
 
-PushDeliverySettings.Loading = function Loading(props: SettingsSectionProps) {
+function PushDeliverySettingsLoading(props: SettingsSectionProps) {
   return (
     <SettingsListGroup {...props}>
       <SettingsListGroup.Toggle.Loading hasDescription />
@@ -104,6 +104,7 @@ PushDeliverySettings.Loading = function Loading(props: SettingsSectionProps) {
       <SettingsListGroup.Toggle.Loading hasDescription />
     </SettingsListGroup>
   );
-};
+}
+PushDeliverySettings.Loading = PushDeliverySettingsLoading;
 
 PushDeliverySettings.Error = SettingsListGroup.Error;

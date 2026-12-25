@@ -126,7 +126,7 @@ function AppIconThumbnail({ source, isLocked }: AppIconThumbnailProps) {
   );
 }
 
-AppIconSelector.Loading = function Loading() {
+function AppIconSelectorLoading() {
   const fontScaledSize = useFontScaledSize();
   const size = fontScaledSize(THUMBNAIL_SIZE);
 
@@ -143,9 +143,10 @@ AppIconSelector.Loading = function Loading() {
       ))}
     </>
   );
-};
+}
+AppIconSelector.Loading = AppIconSelectorLoading;
 
-AppIconSelector.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function AppIconSelectorError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('appIcon');
 
   return (
@@ -158,4 +159,5 @@ AppIconSelector.Error = function ErrorFallback({ reset }: QueryErrorFallbackProp
       />
     </SettingsListGroup.Custom>
   );
-};
+}
+AppIconSelector.Error = AppIconSelectorError;

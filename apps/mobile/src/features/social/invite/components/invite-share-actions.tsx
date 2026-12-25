@@ -51,14 +51,16 @@ export function InviteShareActions() {
 }
 
 /** 요약을 불러오는 동안 같은 자리에 비활성 버튼을 둔다 */
-InviteShareActions.Loading = function Loading() {
+function InviteShareActionsLoading() {
   return <InviteShareButtons isDisabled isCopied={false} onShare={noop} />;
-};
+}
+InviteShareActions.Loading = InviteShareActionsLoading;
 
 /** 초대가 꺼져 있으면 버튼 자리만 비활성으로 남긴다. 안내는 링크 카드가 한다 */
-InviteShareActions.Unavailable = function Unavailable() {
+function InviteShareActionsUnavailable() {
   return <InviteShareButtons isDisabled isCopied={false} onShare={noop} />;
-};
+}
+InviteShareActions.Unavailable = InviteShareActionsUnavailable;
 
 interface InviteShareButtonsProps {
   isDisabled: boolean;

@@ -35,9 +35,7 @@ export function CategoryHeaderPill({
   );
 }
 
-CategoryHeaderPill.Loading = function Loading({
-  className,
-}: Pick<CategoryHeaderPillProps, 'className'>) {
+function CategoryHeaderPillLoading({ className }: Pick<CategoryHeaderPillProps, 'className'>) {
   return (
     <Chip
       size="md"
@@ -48,4 +46,5 @@ CategoryHeaderPill.Loading = function Loading({
       <TextSkeleton size="b4" className="w-12" />
     </Chip>
   );
-};
+}
+CategoryHeaderPill.Loading = CategoryHeaderPillLoading;

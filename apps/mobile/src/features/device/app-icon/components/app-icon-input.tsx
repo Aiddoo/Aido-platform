@@ -45,7 +45,7 @@ interface AppIconInputItemProps extends Omit<
   icon: (typeof APP_ICONS)[number];
 }
 
-AppIconInput.Item = function Item({ icon, ...props }: AppIconInputItemProps) {
+function AppIconInputItem({ icon, ...props }: AppIconInputItemProps) {
   const { t } = useTranslation('appIcon');
   const label = t(icon.labelKey);
 
@@ -73,4 +73,5 @@ AppIconInput.Item = function Item({ icon, ...props }: AppIconInputItemProps) {
       )}
     </RadioGroup.Item>
   );
-};
+}
+AppIconInput.Item = AppIconInputItem;

@@ -115,7 +115,7 @@ export function NudgeLimitBanner() {
   );
 }
 
-NudgeLimitBanner.Loading = function Loading() {
+function NudgeLimitBannerLoading() {
   return (
     <HStack className="rounded-xl bg-gray-1 px-3" align="center" gap={12}>
       <Skeleton className="size-[72px] rounded-xl" />
@@ -125,9 +125,10 @@ NudgeLimitBanner.Loading = function Loading() {
       </VStack>
     </HStack>
   );
-};
+}
+NudgeLimitBanner.Loading = NudgeLimitBannerLoading;
 
-NudgeLimitBanner.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function NudgeLimitBannerError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'common']);
   return (
     <QueryErrorFallback.Inline
@@ -136,4 +137,5 @@ NudgeLimitBanner.Error = function ErrorFallback({ reset }: QueryErrorFallbackPro
       className="rounded-xl bg-gray-1 p-3"
     />
   );
-};
+}
+NudgeLimitBanner.Error = NudgeLimitBannerError;

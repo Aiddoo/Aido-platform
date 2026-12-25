@@ -40,7 +40,7 @@ export function TodoTimeBottomSheet({ onTimeScheduled, ...props }: TodoTimeBotto
   );
 }
 
-TodoTimeBottomSheet.TimeForm = function TimeForm({
+function TodoTimeBottomSheetTimeForm({
   onClose,
   onTimeScheduled,
 }: {
@@ -123,6 +123,7 @@ TodoTimeBottomSheet.TimeForm = function TimeForm({
       />
     </TodoScopeStep>
   );
-};
+}
+TodoTimeBottomSheet.TimeForm = TodoTimeBottomSheetTimeForm;
 
 TodoTimeBottomSheet.Loading = TodoTimePicker.Loading;

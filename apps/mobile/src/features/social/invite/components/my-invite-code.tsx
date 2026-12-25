@@ -114,7 +114,7 @@ export function MyInviteCode() {
   );
 }
 
-MyInviteCode.Loading = function Loading() {
+function MyInviteCodeLoading() {
   return (
     <MyInviteCodeSurface accessibilityState={{ busy: true }}>
       <TextSkeleton size="b4" className="w-20" />
@@ -125,10 +125,11 @@ MyInviteCode.Loading = function Loading() {
       <TextSkeleton size="b3" className="w-36" />
     </MyInviteCodeSurface>
   );
-};
+}
+MyInviteCode.Loading = MyInviteCodeLoading;
 
 /** 초대가 꺼져 있다. 다시 시도해도 같으니 안내만 한다(사용 가능 여부는 초대 조회가 다시 받는다) */
-MyInviteCode.Unavailable = function Unavailable() {
+function MyInviteCodeUnavailable() {
   const { t } = useTranslation('invite');
 
   return (
@@ -140,7 +141,8 @@ MyInviteCode.Unavailable = function Unavailable() {
       />
     </MyInviteCodeSurface>
   );
-};
+}
+MyInviteCode.Unavailable = MyInviteCodeUnavailable;
 
 function MyInviteCodeSurface({ className, ...props }: ComponentProps<typeof SurfaceCard>) {
   return (

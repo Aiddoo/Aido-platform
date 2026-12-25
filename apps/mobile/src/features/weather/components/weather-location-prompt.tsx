@@ -58,7 +58,7 @@ interface AskProps {
   onContinue: () => void;
 }
 
-WeatherLocationPrompt.Ask = function Ask({ onContinue }: AskProps) {
+function WeatherLocationPromptAsk({ onContinue }: AskProps) {
   const { t } = useTranslation('weather');
 
   return (
@@ -69,13 +69,14 @@ WeatherLocationPrompt.Ask = function Ask({ onContinue }: AskProps) {
       onAction={onContinue}
     />
   );
-};
+}
+WeatherLocationPrompt.Ask = WeatherLocationPromptAsk;
 
 interface DeniedProps {
   onOpenSettings: () => void;
 }
 
-WeatherLocationPrompt.Denied = function Denied({ onOpenSettings }: DeniedProps) {
+function WeatherLocationPromptDenied({ onOpenSettings }: DeniedProps) {
   const { t } = useTranslation('weather');
 
   return (
@@ -86,4 +87,5 @@ WeatherLocationPrompt.Denied = function Denied({ onOpenSettings }: DeniedProps) 
       onAction={onOpenSettings}
     />
   );
-};
+}
+WeatherLocationPrompt.Denied = WeatherLocationPromptDenied;

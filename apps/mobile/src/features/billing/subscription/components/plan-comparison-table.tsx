@@ -364,15 +364,17 @@ function Cell({ value, isPremium = false }: { value: PlanValue; isPremium?: bool
     .exhaustive();
 }
 
-PlanComparisonTable.Loading = function Loading() {
+function PlanComparisonTableLoading() {
   return (
     <ComparisonCard busy>
       <PlanColumns />
       <ComparisonGroups Row={FeatureSkeletonRow} />
     </ComparisonCard>
   );
-};
+}
+PlanComparisonTable.Loading = PlanComparisonTableLoading;
 
-PlanComparisonTable.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function PlanComparisonTableError({ reset }: QueryErrorFallbackProps) {
   return <QueryErrorFallback className="py-4" illustrationSize="block" reset={reset} />;
-};
+}
+PlanComparisonTable.Error = PlanComparisonTableError;

@@ -27,7 +27,7 @@ export function TodoReportBottomSheet() {
 }
 
 /** 주인을 읽지 못하면 시트 안에 다시 시도·문의를 두고, 문의는 시트를 닫은 뒤 연다 */
-TodoReportBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function TodoReportBottomSheetError({ reset }: QueryErrorFallbackProps) {
   const sheet = useSheetRoute('/feed');
 
   return (
@@ -39,4 +39,5 @@ TodoReportBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFallba
       />
     </BottomSheet>
   );
-};
+}
+TodoReportBottomSheet.Error = TodoReportBottomSheetError;

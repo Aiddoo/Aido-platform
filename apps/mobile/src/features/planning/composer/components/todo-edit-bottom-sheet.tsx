@@ -47,7 +47,7 @@ export function TodoEditBottomSheet() {
   );
 }
 
-TodoEditBottomSheet.Form = function Form() {
+function TodoEditBottomSheetForm() {
   const sheet = useSheetRoute('/feed');
   const todo = useSuspenseSheetTodo({ onMissing: () => sheet.exit() });
 
@@ -63,7 +63,8 @@ TodoEditBottomSheet.Form = function Form() {
       onClose={() => sheet.close()}
     />
   );
-};
+}
+TodoEditBottomSheet.Form = TodoEditBottomSheetForm;
 
 interface TodoEditFormProps {
   todo: Todo;

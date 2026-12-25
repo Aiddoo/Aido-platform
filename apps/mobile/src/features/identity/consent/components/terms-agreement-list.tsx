@@ -48,7 +48,7 @@ export function TermsAgreementList(props: SettingsSectionProps) {
   );
 }
 
-TermsAgreementList.Loading = function Loading(props: SettingsSectionProps) {
+function TermsAgreementListLoading(props: SettingsSectionProps) {
   return (
     <SettingsListGroup {...props}>
       <SettingsListGroup.Item.Loading descriptionLines={2} />
@@ -56,6 +56,7 @@ TermsAgreementList.Loading = function Loading(props: SettingsSectionProps) {
       <SettingsListGroup.Item.Loading descriptionLines={2} />
     </SettingsListGroup>
   );
-};
+}
+TermsAgreementList.Loading = TermsAgreementListLoading;
 
 TermsAgreementList.Error = SettingsListGroup.Error;

@@ -14,7 +14,7 @@ export function FriendCalendar() {
   return <FriendCalendar.Contents friendId={friendId} />;
 }
 
-FriendCalendar.Contents = function Contents({ friendId }: { friendId: string }) {
+function FriendCalendarContents({ friendId }: { friendId: string }) {
   const [selectedDateKey] = useFeedDateKey();
   const calendar = useFriendCalendarCompletions({
     friendUserId: friendId,
@@ -29,4 +29,5 @@ FriendCalendar.Contents = function Contents({ friendId }: { friendId: string }) 
       status={shouldOfferRetry ? <Calendar.Error onRetry={calendar.refetch} /> : undefined}
     />
   );
-};
+}
+FriendCalendar.Contents = FriendCalendarContents;

@@ -124,11 +124,7 @@ interface WeatherBriefingContentsProps {
 }
 
 /** 브리핑이 있을 때만 그린다. 무엇을 알릴지는 서버 머리글과 view-model이 정하고 여기서는 그 문구와 줄을 그린다 */
-WeatherBriefing.Contents = function Contents({
-  view,
-  kind,
-  timeFormat,
-}: WeatherBriefingContentsProps) {
+function WeatherBriefingContents({ view, kind, timeFormat }: WeatherBriefingContentsProps) {
   const { t } = useTranslation('weather');
   const translate = useTranslateBriefingCopy();
   const [openKey] = useWeatherOpenKey();
@@ -203,16 +199,11 @@ WeatherBriefing.Contents = function Contents({
       )}
     </WeatherCard>
   );
-};
+}
+WeatherBriefing.Contents = WeatherBriefingContents;
 
 /** 할 일 시각은 어디서든 그 시각이라 벽시계 그대로 보인다. 서머타임 시작일 02:30도 02:30이다 */
-WeatherBriefing.Item = function Item({
-  row,
-  timeFormat,
-}: {
-  row: BriefingRow;
-  timeFormat: TimeFormat;
-}) {
+function WeatherBriefingItem({ row, timeFormat }: { row: BriefingRow; timeFormat: TimeFormat }) {
   const { t } = useTranslation(['todo', 'weather']);
   const fontScaledSize = useFontScaledSize();
   const translate = useTranslateBriefingCopy();
@@ -324,7 +315,8 @@ WeatherBriefing.Item = function Item({
       }
     />
   );
-};
+}
+WeatherBriefing.Item = WeatherBriefingItem;
 
 interface WeatherBriefingChipProps extends Omit<
   ComponentProps<typeof Chip>,
@@ -336,7 +328,7 @@ interface WeatherBriefingChipProps extends Omit<
   tone: BriefingRowTone;
 }
 
-WeatherBriefing.Chip = function BriefingChip({
+function WeatherBriefingChip({
   condition,
   isDaylight,
   label,
@@ -366,16 +358,11 @@ WeatherBriefing.Chip = function BriefingChip({
       </Text>
     </Chip>
   );
-};
+}
+WeatherBriefing.Chip = WeatherBriefingChip;
 
 /** 보이지 않는 나머지 할 일은 옮기기 시트에서 함께 본다. */
-WeatherBriefing.More = function More({
-  count,
-  action,
-}: {
-  count: number;
-  action: RescheduleAction;
-}) {
+function WeatherBriefingMore({ count, action }: { count: number; action: RescheduleAction }) {
   const { t } = useTranslation('weather');
   const openReschedule = useOpenReschedule(action);
   const chevronSize = Math.round(MORE_CHEVRON_SIZE * useFontScaleRatio());
@@ -389,10 +376,11 @@ WeatherBriefing.More = function More({
       </HStack>
     </PressableFeedback>
   );
-};
+}
+WeatherBriefing.More = WeatherBriefingMore;
 
 /** 옮기기 시트가 없는 브리핑은 보이지 않는 할 일의 개수만 글자로 알린다. */
-WeatherBriefing.HiddenCount = function HiddenCount({ count }: { count: number }) {
+function WeatherBriefingHiddenCount({ count }: { count: number }) {
   const { t } = useTranslation('weather');
   return (
     <HStack align="center" className="min-h-12">
@@ -401,13 +389,10 @@ WeatherBriefing.HiddenCount = function HiddenCount({ count }: { count: number })
       </Text>
     </HStack>
   );
-};
+}
+WeatherBriefing.HiddenCount = WeatherBriefingHiddenCount;
 
-WeatherBriefing.RescheduleButton = function RescheduleButton({
-  action,
-}: {
-  action: RescheduleAction;
-}) {
+function WeatherBriefingRescheduleButton({ action }: { action: RescheduleAction }) {
   const translate = useTranslateBriefingCopy();
   const openReschedule = useOpenReschedule(action);
   return (
@@ -417,14 +402,11 @@ WeatherBriefing.RescheduleButton = function RescheduleButton({
       </Text>
     </Button>
   );
-};
+}
+WeatherBriefing.RescheduleButton = WeatherBriefingRescheduleButton;
 
 /** 제안만 한다. 저장은 사용자가 고친 뒤 할 일 추가 시트가 한다 */
-WeatherBriefing.SuggestTodoButton = function SuggestTodoButton({
-  action,
-}: {
-  action: SuggestTodoAction;
-}) {
+function WeatherBriefingSuggestTodoButton({ action }: { action: SuggestTodoAction }) {
   const translate = useTranslateBriefingCopy();
   const todayKey = useTodayKey();
   const { timezone } = useDateFormatContext();
@@ -451,10 +433,11 @@ WeatherBriefing.SuggestTodoButton = function SuggestTodoButton({
       </Text>
     </Button>
   );
-};
+}
+WeatherBriefing.SuggestTodoButton = WeatherBriefingSuggestTodoButton;
 
 /** 받은 뒤와 같은 자리를 잡는다. 제목 아래 머리글과 본문 줄이 있고 오른쪽에 고양이 자리가 있다. */
-WeatherBriefing.Loading = function Loading() {
+function WeatherBriefingLoading() {
   return (
     <WeatherCard className="gap-0 p-4">
       <TextSkeleton size="b4" className="w-24 opacity-40" />
@@ -468,10 +451,11 @@ WeatherBriefing.Loading = function Loading() {
       </HStack>
     </WeatherCard>
   );
-};
+}
+WeatherBriefing.Loading = WeatherBriefingLoading;
 
 /** 오늘 할 일을 받지 못해도 날씨는 그대로 보이도록 브리핑 자리에서만 다시 시도를 안내한다. */
-WeatherBriefing.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function WeatherBriefingError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('weather');
   return (
     <WeatherCard
@@ -485,12 +469,14 @@ WeatherBriefing.Error = function ErrorFallback({ reset }: QueryErrorFallbackProp
       <QueryErrorActions onRetry={reset} />
     </WeatherCard>
   );
-};
+}
+WeatherBriefing.Error = WeatherBriefingError;
 
 /** 오래된 데이터이거나 위치 벽시계가 기기와 다르거나 서버가 영향받는 할 일을 판단하지 못했으면 할 일과 날씨를 겹쳐 안내하지 않는다. */
-WeatherBriefing.Empty = function Empty() {
+function WeatherBriefingEmpty() {
   return null;
-};
+}
+WeatherBriefing.Empty = WeatherBriefingEmpty;
 
 function useOpenReschedule(action: RescheduleAction) {
   const { trackEvent } = useTrack();

@@ -105,7 +105,7 @@ export function Calendar({ completions = EMPTY_COMPLETIONS, status }: CalendarPr
   );
 }
 
-Calendar.Error = function ErrorFallback({ onRetry }: { onRetry: () => void }) {
+function CalendarError({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation(['todo', 'common']);
 
   return (
@@ -116,7 +116,8 @@ Calendar.Error = function ErrorFallback({ onRetry }: { onRetry: () => void }) {
       className="py-1"
     />
   );
-};
+}
+Calendar.Error = CalendarError;
 
 /** 주·월을 바꿔도 다시 재지 않도록 달력이 쪽 너비를 잰다. 재기 전에는 목록 pane 폭으로 어림해 첫 프레임부터 7칸이 맞는다 */
 function useCalendarPageWidth() {

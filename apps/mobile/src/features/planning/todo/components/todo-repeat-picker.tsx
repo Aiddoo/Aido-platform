@@ -82,7 +82,7 @@ interface PresetChipProps {
   onPress: () => void;
 }
 
-TodoRepeatPicker.PresetChip = function PresetChip({ label, isSelected, onPress }: PresetChipProps) {
+function TodoRepeatPickerPresetChip({ label, isSelected, onPress }: PresetChipProps) {
   const haptics = useHaptics();
 
   return (
@@ -110,7 +110,8 @@ TodoRepeatPicker.PresetChip = function PresetChip({ label, isSelected, onPress }
       </Text>
     </PressableFeedback>
   );
-};
+}
+TodoRepeatPicker.PresetChip = TodoRepeatPickerPresetChip;
 
 interface DayOfWeekChipProps {
   day: DayOfWeek;
@@ -118,11 +119,7 @@ interface DayOfWeekChipProps {
   onPress: () => void;
 }
 
-TodoRepeatPicker.DayOfWeekChip = function DayOfWeekChip({
-  day,
-  isSelected,
-  onPress,
-}: DayOfWeekChipProps) {
+function TodoRepeatPickerDayOfWeekChip({ day, isSelected, onPress }: DayOfWeekChipProps) {
   const haptics = useHaptics();
   const { i18n } = useTranslation();
 
@@ -150,7 +147,8 @@ TodoRepeatPicker.DayOfWeekChip = function DayOfWeekChip({
       </Text>
     </PressableFeedback>
   );
-};
+}
+TodoRepeatPicker.DayOfWeekChip = TodoRepeatPickerDayOfWeekChip;
 
 /** 값을 바꿀 때마다 스키마를 다시 돌려 확인 버튼(isValid)이 따라오게 한다 */
 const VALIDATE = { shouldValidate: true } as const;
@@ -165,7 +163,7 @@ function applyRepeatFormValues(form: RepeatForm, next: TodoRepeatFormValues) {
   form.setValue('untilDate', next.untilDate, VALIDATE);
 }
 
-TodoRepeatPicker.DayOfWeekSelector = function DayOfWeekSelector({ form }: { form: RepeatForm }) {
+function TodoRepeatPickerDayOfWeekSelector({ form }: { form: RepeatForm }) {
   const { t } = useTranslation('todo');
   const [weekdays, interval, isMonthly] = useWatch({
     control: form.control,
@@ -223,9 +221,10 @@ TodoRepeatPicker.DayOfWeekSelector = function DayOfWeekSelector({ form }: { form
       <TodoRepeatPicker.RepeatSummary form={form} />
     </VStack>
   );
-};
+}
+TodoRepeatPicker.DayOfWeekSelector = TodoRepeatPickerDayOfWeekSelector;
 
-TodoRepeatPicker.RepeatSummary = function RepeatSummary({ form }: { form: RepeatForm }) {
+function TodoRepeatPickerRepeatSummary({ form }: { form: RepeatForm }) {
   const { t, i18n } = useTranslation('todo');
   const [weekdays, interval, isMonthly] = useWatch({
     control: form.control,
@@ -273,7 +272,8 @@ TodoRepeatPicker.RepeatSummary = function RepeatSummary({ form }: { form: Repeat
       {summary}
     </RepeatHintLine>
   );
-};
+}
+TodoRepeatPicker.RepeatSummary = TodoRepeatPickerRepeatSummary;
 
 interface TodoRepeatPickerHeaderProps {
   form: RepeatForm;
@@ -281,11 +281,7 @@ interface TodoRepeatPickerHeaderProps {
   onCancel: () => void;
 }
 
-TodoRepeatPicker.Header = function Header({
-  form,
-  onChange,
-  onCancel,
-}: TodoRepeatPickerHeaderProps) {
+function TodoRepeatPickerHeader({ form, onChange, onCancel }: TodoRepeatPickerHeaderProps) {
   const { t } = useTranslation('todo');
   const { isValid } = useFormState({ control: form.control });
 
@@ -301,17 +297,15 @@ TodoRepeatPicker.Header = function Header({
       isConfirmDisabled={!isValid}
     />
   );
-};
+}
+TodoRepeatPicker.Header = TodoRepeatPickerHeader;
 
 interface RepeatFormCalendarProps {
   form: RepeatForm;
   picker: DatePicker;
 }
 
-TodoRepeatPicker.RepeatFormCalendar = function RepeatFormCalendar({
-  form,
-  picker,
-}: RepeatFormCalendarProps) {
+function TodoRepeatPickerRepeatFormCalendar({ form, picker }: RepeatFormCalendarProps) {
   const [startDateKey, endType, untilDateKey] = useWatch({
     control: form.control,
     name: ['startDate', 'endType', 'untilDate'],
@@ -371,7 +365,8 @@ TodoRepeatPicker.RepeatFormCalendar = function RepeatFormCalendar({
       onValueChange={handleDateChange}
     />
   );
-};
+}
+TodoRepeatPicker.RepeatFormCalendar = TodoRepeatPickerRepeatFormCalendar;
 
 interface RepeatPeriodFooterProps {
   form: RepeatForm;
@@ -379,11 +374,7 @@ interface RepeatPeriodFooterProps {
   onChange: (value: RepeatPickerValue) => void;
 }
 
-TodoRepeatPicker.PeriodFooter = function PeriodFooter({
-  form,
-  value,
-  onChange,
-}: RepeatPeriodFooterProps) {
+function TodoRepeatPickerPeriodFooter({ form, value, onChange }: RepeatPeriodFooterProps) {
   const { t } = useTranslation(['todo', 'common']);
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
@@ -475,7 +466,8 @@ TodoRepeatPicker.PeriodFooter = function PeriodFooter({
       {isMonthDayClamped && <RepeatHintLine>{t('repeat.monthEndHint')}</RepeatHintLine>}
     </VStack>
   );
-};
+}
+TodoRepeatPicker.PeriodFooter = TodoRepeatPickerPeriodFooter;
 
 interface RepeatCalendarProps {
   picker: DatePicker;

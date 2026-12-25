@@ -47,7 +47,7 @@ function VoiceNoteScreen() {
   );
 }
 
-VoiceNoteScreen.Stage = function Stage() {
+function VoiceNoteScreenStage() {
   const accountId = useSuspenseMyAccountId();
   const stage = useCurrentVoiceNoteStage(accountId);
   const refreshMemos = useRefreshMemos();
@@ -72,10 +72,11 @@ VoiceNoteScreen.Stage = function Stage() {
         .exhaustive()}
     </VStack>
   );
-};
+}
+VoiceNoteScreen.Stage = VoiceNoteScreenStage;
 
 /** 헤더는 레이아웃이 미리 그려 받은 뒤에 밀리지 않는다. 오프라인이면 연결을 기다린다고 알린다 */
-VoiceNoteScreen.Loading = function Loading() {
+function VoiceNoteScreenLoading() {
   const isOnline = useIsOnline();
 
   return match(isOnline)
@@ -89,9 +90,10 @@ VoiceNoteScreen.Loading = function Loading() {
     ))
     .with(false, () => <VoiceNoteOffline className="px-4" />)
     .exhaustive();
-};
+}
+VoiceNoteScreen.Loading = VoiceNoteScreenLoading;
 
-VoiceNoteScreen.NotFound = function NotFound() {
+function VoiceNoteScreenNotFound() {
   const { t } = useTranslation('voiceNote');
   const leaveToMemos = useSingleTap(() => dismissToTab('/memo'));
 
@@ -107,4 +109,5 @@ VoiceNoteScreen.NotFound = function NotFound() {
       />
     </>
   );
-};
+}
+VoiceNoteScreen.NotFound = VoiceNoteScreenNotFound;

@@ -218,7 +218,7 @@ export function MemoList() {
   );
 }
 
-MemoList.Header = function Header({ isSavedTitleShown }: { isSavedTitleShown: boolean }) {
+function MemoListHeader({ isSavedTitleShown }: { isSavedTitleShown: boolean }) {
   const { t } = useTranslation('memo');
 
   return (
@@ -235,7 +235,8 @@ MemoList.Header = function Header({ isSavedTitleShown }: { isSavedTitleShown: bo
       )}
     </VStack>
   );
-};
+}
+MemoList.Header = MemoListHeader;
 
 interface MemoListItemProps {
   memo: Memo;
@@ -248,7 +249,7 @@ interface MemoListItemProps {
   onEntered: (memoId: number) => void;
 }
 
-MemoList.Item = function Item({
+function MemoListItem({
   memo,
   isSelected,
   isEntering,
@@ -365,7 +366,8 @@ MemoList.Item = function Item({
       </PressableFeedback>
     </Animated.View>
   );
-};
+}
+MemoList.Item = MemoListItem;
 
 interface MemoListLinkProps extends PropsWithChildren {
   memo: Memo;
@@ -375,13 +377,7 @@ interface MemoListLinkProps extends PropsWithChildren {
 }
 
 /** 탭은 카드의 고르기가 맡아 Link의 이동은 막고, 미리보기를 눌러 가는 이동만 Link가 맡는다 */
-MemoList.Link = function MemoCardLink({
-  memo,
-  isLinked,
-  actions,
-  onOpen,
-  children,
-}: MemoListLinkProps) {
+function MemoListLink({ memo, isLinked, actions, onOpen, children }: MemoListLinkProps) {
   const { t } = useTranslation(['memo', 'common']);
 
   if (!isLinked) {
@@ -413,9 +409,10 @@ MemoList.Link = function MemoCardLink({
       </Link.Menu>
     </Link>
   );
-};
+}
+MemoList.Link = MemoListLink;
 
-MemoList.More = function More({
+function MemoListMore({
   hasError,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'children'> & { hasError: boolean }) {
@@ -433,9 +430,10 @@ MemoList.More = function More({
       </Button>
     </VStack>
   );
-};
+}
+MemoList.More = MemoListMore;
 
-MemoList.Loading = function Loading() {
+function MemoListLoading() {
   const paneSizeClass = usePaneSizeClass();
 
   const columnCount = getMemoColumnCount(paneSizeClass, Number.POSITIVE_INFINITY);
@@ -460,10 +458,11 @@ MemoList.Loading = function Loading() {
       </Box>
     </StyledSafeAreaView>
   );
-};
+}
+MemoList.Loading = MemoListLoading;
 
 /** 목록을 받지 못해도 초안은 그대로 보인다 */
-MemoList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function MemoListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['memo', 'common']);
 
   return (
@@ -476,9 +475,10 @@ MemoList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
       </Box>
     </StyledSafeAreaView>
   );
-};
+}
+MemoList.Error = MemoListError;
 
-MemoList.Empty = function Empty() {
+function MemoListEmpty() {
   const { t } = useTranslation('memo');
   const { t: tVoiceNote } = useTranslation('voiceNote');
   // 연타가 시작 탭 이벤트와 동의·권한 확인을 두 번 내지 않게 한다
@@ -505,7 +505,8 @@ MemoList.Empty = function Empty() {
       />
     </ScreenCenter>
   );
-};
+}
+MemoList.Empty = MemoListEmpty;
 
 /** 초안이 없는 사용자가 대부분이라 로딩·실패 때 자리를 잡지 않는다. 자리를 잡으면 아래 메모가 위로 밀린다 */
 function VoiceNoteDrafts() {

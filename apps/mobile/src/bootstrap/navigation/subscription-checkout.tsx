@@ -98,7 +98,7 @@ interface PurchaseFlowProps {
   onPurchased: (purchase: { plan: SubscriptionPlan; hadRewardOnly: boolean }) => void;
 }
 
-SubscriptionCheckout.Status = function Status({ onPurchased }: PurchaseFlowProps) {
+function SubscriptionCheckoutStatus({ onPurchased }: PurchaseFlowProps) {
   // 권한과 내 정보는 서로 몰라 한 번에 시작한다. 영수증은 같은 내 정보 캐시를 읽는다
   const [{ data: entitlements }] = useSuspenseQueries({
     queries: [useGetEntitlementsQueryOptions(), useGetMeQueryOptions()],
@@ -117,9 +117,10 @@ SubscriptionCheckout.Status = function Status({ onPurchased }: PurchaseFlowProps
     ))
     .with({ hasFullAccess: true }, () => <SubscriptionCheckout.Receipt />)
     .exhaustive();
-};
+}
+SubscriptionCheckout.Status = SubscriptionCheckoutStatus;
 
-SubscriptionCheckout.Plans = function Plans({ onPurchased }: PurchaseFlowProps) {
+function SubscriptionCheckoutPlans({ onPurchased }: PurchaseFlowProps) {
   // 혜택·요금제·비교표가 형제 경계라 서로를 기다리지 않게 한 번에 시작한다
   usePrefetchQuery(useGetEntitlementsQueryOptions());
   usePrefetchQuery(useGetOfferingsQueryOptions());
@@ -187,7 +188,8 @@ SubscriptionCheckout.Plans = function Plans({ onPurchased }: PurchaseFlowProps) 
       </VStack>
     </PlansScaffold>
   );
-};
+}
+SubscriptionCheckout.Plans = SubscriptionCheckoutPlans;
 
 interface WelcomeProps {
   plan: SubscriptionPlan;
@@ -196,12 +198,7 @@ interface WelcomeProps {
   onDone: () => void;
 }
 
-SubscriptionCheckout.Welcome = function Welcome({
-  plan,
-  purchasedOn,
-  hadRewardOnly,
-  onDone,
-}: WelcomeProps) {
+function SubscriptionCheckoutWelcome({ plan, purchasedOn, hadRewardOnly, onDone }: WelcomeProps) {
   const { t } = useTranslation('subscription');
 
   return (
@@ -230,9 +227,10 @@ SubscriptionCheckout.Welcome = function Welcome({
       </StyledSafeAreaView>
     </Box>
   );
-};
+}
+SubscriptionCheckout.Welcome = SubscriptionCheckoutWelcome;
 
-SubscriptionCheckout.Receipt = function Receipt() {
+function SubscriptionCheckoutReceipt() {
   const { t } = useTranslation('subscription');
   const { primaryAction } = useSuspenseSubscriptionReceipt();
   const openSubscriptionManagement = useOpenSubscriptionManagement();
@@ -284,10 +282,11 @@ SubscriptionCheckout.Receipt = function Receipt() {
       </ReadableContent>
     </SafeAreaScrollView>
   );
-};
+}
+SubscriptionCheckout.Receipt = SubscriptionCheckoutReceipt;
 
 /** 로딩은 곧 그릴 화면 모양을 미리 고른다. 이용 중인 사용자는 영수증, 그 밖에는 요금제 모양이다 */
-SubscriptionCheckout.Loading = function Loading() {
+function SubscriptionCheckoutLoading() {
   const isOnline = useIsOnline();
   const [{ view }] = useSubscriptionParams();
   const [pathname] = useCheckoutRoute();
@@ -355,9 +354,10 @@ SubscriptionCheckout.Loading = function Loading() {
       </ScallopedContainer>
     </PlansScaffold>
   );
-};
+}
+SubscriptionCheckout.Loading = SubscriptionCheckoutLoading;
 
-SubscriptionCheckout.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function SubscriptionCheckoutError({ error, reset }: QueryErrorFallbackProps) {
   return (
     <StyledSafeAreaView edges={['left', 'right', 'bottom']} className="flex-1">
       <ReadableContent className="flex-1 px-6">
@@ -368,7 +368,8 @@ SubscriptionCheckout.Error = function ErrorFallback({ error, reset }: QueryError
       </ReadableContent>
     </StyledSafeAreaView>
   );
-};
+}
+SubscriptionCheckout.Error = SubscriptionCheckoutError;
 
 interface PlansScaffoldProps extends PropsWithChildren {
   footer: ReactNode;

@@ -39,7 +39,7 @@ interface AvatarImageProps extends Omit<ComponentProps<typeof ExpoImage>, 'sourc
 const AVATAR_IMAGE_STYLE = { width: '100%', height: '100%' } as const;
 
 // HeroUI 페이드 인(opacity 0 → onLoad) 대신 expo-image로 바로 그린다. 다시 마운트돼 onLoad가 오지 않아도 보이고 디스크 캐시를 쓴다
-Avatar.Image = function Image({ source, ...props }: AvatarImageProps) {
+function AvatarImage({ source, ...props }: AvatarImageProps) {
   return (
     <HeroUIAvatar.Image source={source} asChild>
       <ExpoImage
@@ -51,7 +51,8 @@ Avatar.Image = function Image({ source, ...props }: AvatarImageProps) {
       />
     </HeroUIAvatar.Image>
   );
-};
+}
+Avatar.Image = AvatarImage;
 
 function SelectedBadge() {
   return (

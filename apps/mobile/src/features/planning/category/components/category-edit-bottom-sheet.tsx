@@ -43,7 +43,7 @@ export function CategoryEditBottomSheet(props: CategoryEditBottomSheetProps) {
   );
 }
 
-CategoryEditBottomSheet.Form = function Form(props: CategoryEditBottomSheetProps) {
+function CategoryEditBottomSheetForm(props: CategoryEditBottomSheetProps) {
   const sheet = useSheetRoute('/settings/category-settings');
   const [categoryId] = useTodoCategoryId();
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
@@ -70,9 +70,10 @@ CategoryEditBottomSheet.Form = function Form(props: CategoryEditBottomSheetProps
       onClose={() => sheet.close()}
     />
   );
-};
+}
+CategoryEditBottomSheet.Form = CategoryEditBottomSheetForm;
 
-CategoryEditBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function CategoryEditBottomSheetError({ reset }: QueryErrorFallbackProps) {
   const sheet = useSheetRoute('/settings/category-settings');
 
   return (
@@ -83,7 +84,8 @@ CategoryEditBottomSheet.Error = function ErrorFallback({ reset }: QueryErrorFall
       />
     </BottomSheet>
   );
-};
+}
+CategoryEditBottomSheet.Error = CategoryEditBottomSheetError;
 
 interface CategoryEditFormProps extends Omit<
   ComponentProps<typeof KeyboardBottomSheet>,

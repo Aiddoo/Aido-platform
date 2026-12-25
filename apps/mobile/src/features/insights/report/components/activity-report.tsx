@@ -90,7 +90,7 @@ interface ActivityReportReceiptProps {
   onFirstChartTap?: (chart: ReportChart) => void;
 }
 
-ActivityReport.Receipt = function Receipt({
+function ActivityReportReceipt({
   report,
   timeFormat,
   onFirstChartTap,
@@ -168,7 +168,8 @@ ActivityReport.Receipt = function Receipt({
       </VStack>
     </ScallopedContainer>
   );
-};
+}
+ActivityReport.Receipt = ActivityReportReceipt;
 
 interface DailyCompletionsProps {
   reportType: ReportType;
@@ -176,7 +177,7 @@ interface DailyCompletionsProps {
   onFirstTap?: () => void;
 }
 
-ActivityReport.DailyCompletions = function DailyCompletions({
+function ActivityReportDailyCompletions({
   reportType,
   dailyCompletions,
   onFirstTap,
@@ -214,7 +215,8 @@ ActivityReport.DailyCompletions = function DailyCompletions({
       </VStack>
     </VStack>
   );
-};
+}
+ActivityReport.DailyCompletions = ActivityReportDailyCompletions;
 
 interface CompletionHoursProps {
   report: AiReport;
@@ -223,7 +225,7 @@ interface CompletionHoursProps {
   onFirstTap?: () => void;
 }
 
-ActivityReport.CompletionHours = function CompletionHours({
+function ActivityReportCompletionHours({
   report,
   peakHour,
   timeFormat,
@@ -276,9 +278,10 @@ ActivityReport.CompletionHours = function CompletionHours({
       </VStack>
     </VStack>
   );
-};
+}
+ActivityReport.CompletionHours = ActivityReportCompletionHours;
 
-ActivityReport.Coach = function Coach({ report }: { report: AiReport }) {
+function ActivityReportCoach({ report }: { report: AiReport }) {
   const { t } = useTranslation('ai');
   const fontScaledSize = useFontScaledSize();
 
@@ -322,9 +325,10 @@ ActivityReport.Coach = function Coach({ report }: { report: AiReport }) {
       ))}
     </VStack>
   );
-};
+}
+ActivityReport.Coach = ActivityReportCoach;
 
-ActivityReport.Loading = function Loading() {
+function ActivityReportLoading() {
   return (
     <ScallopedContainer>
       <Box className="px-5 pt-4 pb-2">
@@ -369,10 +373,11 @@ ActivityReport.Loading = function Loading() {
       </VStack>
     </ScallopedContainer>
   );
-};
+}
+ActivityReport.Loading = ActivityReportLoading;
 
 /** 구독이 끝났으면 프리미엄을 안내하고, 지워졌거나 볼 수 없는 리포트는 목록으로 보내고, 그 밖의 실패는 다시 시도를 준다. 예전 알림·딥링크가 지운 리포트를 열 때 보인다 */
-ActivityReport.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function ActivityReportError({ error, reset }: QueryErrorFallbackProps) {
   const router = useRouter();
   const { t } = useTranslation('ai');
 
@@ -396,7 +401,8 @@ ActivityReport.Error = function ErrorFallback({ error, reset }: QueryErrorFallba
       }
     />
   );
-};
+}
+ActivityReport.Error = ActivityReportError;
 
 function ReportPeriodLabel({ report }: { report: AiReport }) {
   const dateFormatContext = useDateFormatContext();
@@ -434,14 +440,15 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-Stat.Loading = function Loading() {
+function StatLoading() {
   return (
     <VStack gap={2} align="center">
       <TextSkeleton size="e1" className="w-12" />
       <TextSkeleton size="b2" className="w-16" />
     </VStack>
   );
-};
+}
+Stat.Loading = StatLoading;
 
 function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) {
   const { t } = useTranslation('ai');

@@ -130,9 +130,7 @@ export function InvitedFriendRow({ friend, ...props }: InvitedFriendRowProps) {
   );
 }
 
-InvitedFriendRow.Loading = function Loading(
-  props: Omit<ListRowProps, 'left' | 'contents' | 'right'>,
-) {
+function InvitedFriendRowLoading(props: Omit<ListRowProps, 'left' | 'contents' | 'right'>) {
   return (
     <ListRow
       horizontalPadding="medium"
@@ -142,7 +140,8 @@ InvitedFriendRow.Loading = function Loading(
       {...props}
     />
   );
-};
+}
+InvitedFriendRow.Loading = InvitedFriendRowLoading;
 
 /** 행 높이가 바뀌지 않게 칩이 없을 때도 같은 자리를 둔다 */
 function InvitedFriendPawPrintChip({ friend }: { friend: InvitedFriend }) {

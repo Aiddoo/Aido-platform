@@ -83,7 +83,7 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
   );
 }
 
-TodoRecentSearches.RemoveAll = function RemoveAll() {
+function TodoRecentSearchesRemoveAll() {
   const { t } = useTranslation(['todoSearch', 'common']);
   const confirmDialog = useConfirmDialog();
   const [_terms, { clearTerms }] = useTodoSearchHistory();
@@ -105,7 +105,8 @@ TodoRecentSearches.RemoveAll = function RemoveAll() {
       {t('todoSearch:recent.removeAll')}
     </TextButton>
   );
-};
+}
+TodoRecentSearches.RemoveAll = TodoRecentSearchesRemoveAll;
 
 interface TodoRecentSearchesItemProps {
   term: string;
@@ -113,7 +114,7 @@ interface TodoRecentSearchesItemProps {
   onRemove: () => void;
 }
 
-TodoRecentSearches.Item = function Item({ term, onSelect, onRemove }: TodoRecentSearchesItemProps) {
+function TodoRecentSearchesItem({ term, onSelect, onRemove }: TodoRecentSearchesItemProps) {
   const { t } = useTranslation('todoSearch');
   const fontScaledSize = useFontScaledSize();
 
@@ -152,4 +153,5 @@ TodoRecentSearches.Item = function Item({ term, onSelect, onRemove }: TodoRecent
       />
     </HStack>
   );
-};
+}
+TodoRecentSearches.Item = TodoRecentSearchesItem;

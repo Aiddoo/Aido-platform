@@ -76,12 +76,13 @@ export function PushPermissionSettings() {
   );
 }
 
-PushPermissionSettings.Loading = function Loading() {
+function PushPermissionSettingsLoading() {
   return (
     <SettingsListGroup>
       <SettingsListGroup.Item.Loading hasValue />
     </SettingsListGroup>
   );
-};
+}
+PushPermissionSettings.Loading = PushPermissionSettingsLoading;
 
 PushPermissionSettings.Error = SettingsListGroup.Error;

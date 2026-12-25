@@ -59,7 +59,7 @@ interface QueryErrorFallbackInlineProps extends Pick<BoundaryFallbackProps, 'res
   onInquiry?: (href: Href) => void;
 }
 
-QueryErrorFallback.Inline = function Inline({
+function QueryErrorFallbackInline({
   message,
   messageProps,
   reset,
@@ -83,9 +83,11 @@ QueryErrorFallback.Inline = function Inline({
       )}
     </HStack>
   );
-};
+}
+QueryErrorFallback.Inline = QueryErrorFallbackInline;
 
 /** 실패하면 아무것도 그리지 않는 값 조각(설정 줄 끝 값·개수 배지)의 fallback. 오류 보고는 경계가 한다 */
-QueryErrorFallback.Hidden = function Hidden() {
+function QueryErrorFallbackHidden() {
   return null;
-};
+}
+QueryErrorFallback.Hidden = QueryErrorFallbackHidden;

@@ -89,7 +89,7 @@ export function SentNudgeList() {
   );
 }
 
-SentNudgeList.Item = function Item({
+function SentNudgeListItem({
   nudge,
   hasPreview,
 }: {
@@ -123,11 +123,12 @@ SentNudgeList.Item = function Item({
       />
     </NotificationListRow.Link>
   );
-};
+}
+SentNudgeList.Item = SentNudgeListItem;
 
 SentNudgeList.Loading = NotificationList.Loading;
 
-SentNudgeList.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function SentNudgeListError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['notification', 'common']);
   const isListDisabled = isNudgeDisabledError(error);
 
@@ -141,9 +142,10 @@ SentNudgeList.Error = function ErrorFallback({ error, reset }: QueryErrorFallbac
       />
     </ScreenCenter>
   );
-};
+}
+SentNudgeList.Error = SentNudgeListError;
 
-SentNudgeList.Empty = function Empty() {
+function SentNudgeListEmpty() {
   const { t } = useTranslation('notification');
 
   return (
@@ -151,4 +153,5 @@ SentNudgeList.Empty = function Empty() {
       <Result icon={<NotificationIllustration />} title={t('sentNudges.empty')} />
     </ScreenCenter>
   );
-};
+}
+SentNudgeList.Empty = SentNudgeListEmpty;

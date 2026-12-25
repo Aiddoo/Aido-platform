@@ -86,7 +86,7 @@ export function FriendSearchList({ query, settledQuery, renderAction }: FriendSe
   );
 }
 
-FriendSearchList.Item = function Item({ user, action }: { user: SearchedUser; action: ReactNode }) {
+function FriendSearchListItem({ user, action }: { user: SearchedUser; action: ReactNode }) {
   const { t } = useTranslation('friend');
 
   return (
@@ -98,9 +98,10 @@ FriendSearchList.Item = function Item({ user, action }: { user: SearchedUser; ac
       right={<Fragment key={user.id}>{action}</Fragment>}
     />
   );
-};
+}
+FriendSearchList.Item = FriendSearchListItem;
 
-FriendSearchList.Action = function Action({
+function FriendSearchListAction({
   user,
   onFriendLimitInvite,
 }: {
@@ -151,9 +152,10 @@ FriendSearchList.Action = function Action({
       </Button>
     ))
     .exhaustive();
-};
+}
+FriendSearchList.Action = FriendSearchListAction;
 
-FriendSearchList.Loading = function Loading() {
+function FriendSearchListLoading() {
   return (
     <UserList.Loading
       hasSubtitle
@@ -161,9 +163,10 @@ FriendSearchList.Loading = function Loading() {
       scrollProps={{ ...SEARCH_SCROLL_PROPS, contentContainerStyle: SEARCH_CONTENT_STYLE }}
     />
   );
-};
+}
+FriendSearchList.Loading = FriendSearchListLoading;
 
-FriendSearchList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function FriendSearchListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['friend', 'common']);
   return (
     <SearchScroll>
@@ -172,9 +175,10 @@ FriendSearchList.Error = function ErrorFallback({ reset }: QueryErrorFallbackPro
       </ScreenCenter>
     </SearchScroll>
   );
-};
+}
+FriendSearchList.Error = FriendSearchListError;
 
-FriendSearchList.Empty = function Empty({ query }: { query: string }) {
+function FriendSearchListEmpty({ query }: { query: string }) {
   const { t } = useTranslation('friend');
   return (
     <UserList.Empty
@@ -183,9 +187,10 @@ FriendSearchList.Empty = function Empty({ query }: { query: string }) {
       button={<AddByTagButton />}
     />
   );
-};
+}
+FriendSearchList.Empty = FriendSearchListEmpty;
 
-FriendSearchList.Prompt = function Prompt() {
+function FriendSearchListPrompt() {
   const { t } = useTranslation('friend');
   return (
     <SearchScroll>
@@ -199,7 +204,8 @@ FriendSearchList.Prompt = function Prompt() {
       </ScreenCenter>
     </SearchScroll>
   );
-};
+}
+FriendSearchList.Prompt = FriendSearchListPrompt;
 
 function AddByTagButton() {
   const { t } = useTranslation('friend');

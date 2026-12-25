@@ -96,7 +96,7 @@ export function ProfileRow({ tierChip }: ProfileRowProps) {
   );
 }
 
-ProfileRow.Loading = function Loading() {
+function ProfileRowLoading() {
   return (
     <HStack gap={12} align="center" className="rounded-2xl px-4 py-3">
       <Skeleton className="size-12 rounded-full" />
@@ -106,6 +106,7 @@ ProfileRow.Loading = function Loading() {
       </VStack>
     </HStack>
   );
-};
+}
+ProfileRow.Loading = ProfileRowLoading;
 
 ProfileRow.Error = SettingsListGroup.Error;

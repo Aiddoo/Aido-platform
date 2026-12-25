@@ -144,7 +144,7 @@ interface StageProps {
   label: string;
 }
 
-TodoImportProgress.Stage = function Stage({ status, label }: StageProps) {
+function TodoImportProgressStage({ status, label }: StageProps) {
   const { t } = useTranslation('todoImport');
   const fontScaledSize = useFontScaledSize();
   const indicatorSize = fontScaledSize(20);
@@ -191,7 +191,8 @@ TodoImportProgress.Stage = function Stage({ status, label }: StageProps) {
       }
     />
   );
-};
+}
+TodoImportProgress.Stage = TodoImportProgressStage;
 
 interface ProgressMeterProps {
   // 0~1
@@ -199,13 +200,14 @@ interface ProgressMeterProps {
 }
 
 // 진행 화면과 새 기능 소개 데모가 같은 막대를 쓴다
-TodoImportProgress.Meter = function ProgressMeter({ ratio }: ProgressMeterProps) {
+function TodoImportProgressMeter({ ratio }: ProgressMeterProps) {
   return (
     <Meter value={Math.round(ratio * METER_MAX_PERCENT)} max={METER_MAX_PERCENT} size="medium" />
   );
-};
+}
+TodoImportProgress.Meter = TodoImportProgressMeter;
 
-TodoImportProgress.Loading = function Loading() {
+function TodoImportProgressLoading() {
   return (
     <VStack gap={20}>
       <VStack gap={4}>
@@ -228,8 +230,10 @@ TodoImportProgress.Loading = function Loading() {
       <Skeleton className="h-2 w-full rounded-full" />
     </VStack>
   );
-};
+}
+TodoImportProgress.Loading = TodoImportProgressLoading;
 
-TodoImportProgress.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function TodoImportProgressError({ reset }: QueryErrorFallbackProps) {
   return <QueryErrorFallback reset={reset} />;
-};
+}
+TodoImportProgress.Error = TodoImportProgressError;

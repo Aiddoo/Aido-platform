@@ -127,7 +127,7 @@ export function GustLayer({ width, height, isLowEndDevice, time }: GustLayerProp
   );
 }
 
-GustLayer.Leaves = function Leaves({ width, height, isLowEndDevice, time }: GustLayerProps) {
+function GustLayerLeaves({ width, height, isLowEndDevice, time }: GustLayerProps) {
   const texture = useParticleTexture();
   const count = getAmbientCount('leaf', { screen: { width, height }, isLowEndDevice });
   const seeds = createParticleSeeds(count, LEAF_SEED);
@@ -170,4 +170,5 @@ GustLayer.Leaves = function Leaves({ width, height, isLowEndDevice, time }: Gust
       />
     </Group>
   );
-};
+}
+GustLayer.Leaves = GustLayerLeaves;

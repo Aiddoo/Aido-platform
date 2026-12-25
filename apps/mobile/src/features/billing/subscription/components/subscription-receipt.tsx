@@ -162,7 +162,7 @@ export function SubscriptionReceipt() {
 const LOADING_DETAIL_ROW_COUNT = 2;
 const BENEFIT_ROW_COUNT = 11;
 
-SubscriptionReceipt.Loading = function Loading() {
+function SubscriptionReceiptLoading() {
   return (
     <ScallopedContainer>
       <Box className="px-5 pt-5">
@@ -209,7 +209,8 @@ SubscriptionReceipt.Loading = function Loading() {
       <Barcode className="px-5 pb-5" />
     </ScallopedContainer>
   );
-};
+}
+SubscriptionReceipt.Loading = SubscriptionReceiptLoading;
 
 /** 서버는 금액을 몰라(국가별 스토어 가격) 스토어에서 붙이고, 영수증은 서버 값으로 그려야 해 못 받아도 던지지 않는다 */
 function usePlanPrices({ isEnabled }: { isEnabled: boolean }): Record<PlanType, string | null> {

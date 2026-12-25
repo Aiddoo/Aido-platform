@@ -66,6 +66,7 @@ export function ImportPlacementSummary({ plan, ...props }: ImportPlacementSummar
 
 type LoadingProps = Pick<ComponentProps<typeof TextSkeleton>, 'className'>;
 
-ImportPlacementSummary.Loading = function Loading({ className }: LoadingProps) {
+function ImportPlacementSummaryLoading({ className }: LoadingProps) {
   return <TextSkeleton size="b4" className={cn('w-48', className)} />;
-};
+}
+ImportPlacementSummary.Loading = ImportPlacementSummaryLoading;

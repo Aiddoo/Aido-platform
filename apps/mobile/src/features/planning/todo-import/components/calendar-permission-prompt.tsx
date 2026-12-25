@@ -33,7 +33,7 @@ export function CalendarPermissionPrompt({ view }: CalendarPermissionPromptProps
     .exhaustive();
 }
 
-CalendarPermissionPrompt.Ask = function Ask() {
+function CalendarPermissionPromptAsk() {
   const { t } = useTranslation('todoImport');
 
   return (
@@ -47,10 +47,11 @@ CalendarPermissionPrompt.Ask = function Ask() {
       </VStack>
     </Prompt>
   );
-};
+}
+CalendarPermissionPrompt.Ask = CalendarPermissionPromptAsk;
 
 /** Mac은 아이두 설정 화면이 아니라 시스템 설정의 개인정보 보호에서 켠다 */
-CalendarPermissionPrompt.Denied = function Denied() {
+function CalendarPermissionPromptDenied() {
   const { t } = useTranslation('todoImport');
   const appSettings = useOpenAppSettings();
 
@@ -68,11 +69,13 @@ CalendarPermissionPrompt.Denied = function Denied() {
       </VStack>
     </Prompt>
   );
-};
+}
+CalendarPermissionPrompt.Denied = CalendarPermissionPromptDenied;
 
-CalendarPermissionPrompt.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function CalendarPermissionPromptError({ reset }: QueryErrorFallbackProps) {
   return <QueryErrorFallback reset={reset} />;
-};
+}
+CalendarPermissionPrompt.Error = CalendarPermissionPromptError;
 
 function Prompt({ children }: { children: ReactNode }) {
   return (

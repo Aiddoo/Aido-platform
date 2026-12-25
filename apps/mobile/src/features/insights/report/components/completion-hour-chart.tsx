@@ -218,7 +218,7 @@ export function CompletionHourChart({
   );
 }
 
-CompletionHourChart.Loading = function Loading({ className }: { className?: string }) {
+function CompletionHourChartLoading({ className }: { className?: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT} className={className}>
       <AspectRatio ratio={HOUR_CHART_ASPECT_RATIO}>
@@ -227,4 +227,5 @@ CompletionHourChart.Loading = function Loading({ className }: { className?: stri
       <TextSkeleton size="e1" />
     </VStack>
   );
-};
+}
+CompletionHourChart.Loading = CompletionHourChartLoading;

@@ -97,7 +97,7 @@ interface HeaderProps {
 }
 
 /** 닫기는 흐름형 화면 규칙대로 네이티브 헤더 오른쪽(Duo 레일 포함)에 두고, 본문에는 새 기능 표시와 버전만 둔다 */
-WhatsNewStep.Header = function Header({ isNew, version, onClose }: HeaderProps) {
+function WhatsNewStepHeader({ isNew, version, onClose }: HeaderProps) {
   const { t } = useTranslation(['whatsNew', 'common']);
 
   return (
@@ -123,13 +123,14 @@ WhatsNewStep.Header = function Header({ isNew, version, onClose }: HeaderProps) 
       </HStack>
     </>
   );
-};
+}
+WhatsNewStep.Header = WhatsNewStepHeader;
 
 interface StageProps extends Omit<ComponentProps<typeof Box>, 'children'> {
   children: ReactNode;
 }
 
-WhatsNewStep.Stage = function Stage({ children, className, ...boxProps }: StageProps) {
+function WhatsNewStepStage({ children, className, ...boxProps }: StageProps) {
   const { t } = useTranslation('whatsNew');
 
   return (
@@ -154,7 +155,8 @@ WhatsNewStep.Stage = function Stage({ children, className, ...boxProps }: StageP
       </Box>
     </Box>
   );
-};
+}
+WhatsNewStep.Stage = WhatsNewStepStage;
 
 interface RevealProps {
   isVisible: boolean;
@@ -162,7 +164,7 @@ interface RevealProps {
 }
 
 /** 대본이 닿으면 한 번 떠오른다. 떠오르기 전에도 자리를 잡아 둬 옆의 예시가 밀리지 않는다 */
-WhatsNewStep.Reveal = function Reveal({ isVisible, children }: RevealProps) {
+function WhatsNewStepReveal({ isVisible, children }: RevealProps) {
   return (
     <Animated.View
       key={isVisible ? 'shown' : 'hidden'}
@@ -173,7 +175,8 @@ WhatsNewStep.Reveal = function Reveal({ isVisible, children }: RevealProps) {
       {children}
     </Animated.View>
   );
-};
+}
+WhatsNewStep.Reveal = WhatsNewStepReveal;
 
 interface FeatureCardProps extends Omit<
   ComponentProps<typeof PressableFeedback>,
@@ -186,7 +189,7 @@ interface FeatureCardProps extends Omit<
 }
 
 /** 소개와 마무리가 같은 카드로 이어진다. 바탕은 놓인 면에 따라 쓰는 쪽이 정한다 */
-WhatsNewStep.FeatureCard = function FeatureCard({
+function WhatsNewStepFeatureCard({
   Icon,
   title,
   description,
@@ -241,4 +244,5 @@ WhatsNewStep.FeatureCard = function FeatureCard({
       </HStack>
     </PressableFeedback>
   );
-};
+}
+WhatsNewStep.FeatureCard = WhatsNewStepFeatureCard;

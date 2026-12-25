@@ -104,7 +104,7 @@ interface AchievementSummaryContentsProps {
 }
 
 /** 기록이 있는 해의 최근 주 상장과 공유. 빈 상태를 지나 받은 값만 그린다 */
-AchievementSummary.Contents = function Contents({
+function AchievementSummaryContents({
   latest,
   badgeType,
   summary,
@@ -230,9 +230,10 @@ AchievementSummary.Contents = function Contents({
       </PressableFeedback>
     </Box>
   );
-};
+}
+AchievementSummary.Contents = AchievementSummaryContents;
 
-AchievementSummary.Empty = function Empty() {
+function AchievementSummaryEmpty() {
   const { t } = useTranslation('achievement');
   const { trackEvent } = useTrack();
   const router = useRouter();
@@ -282,9 +283,10 @@ AchievementSummary.Empty = function Empty() {
       </Button>
     </Certificate>
   );
-};
+}
+AchievementSummary.Empty = AchievementSummaryEmpty;
 
-AchievementSummary.Loading = function Loading() {
+function AchievementSummaryLoading() {
   return (
     <Box>
       <Certificate subtitle={<TextSkeleton size="b4" className="w-20" />}>
@@ -333,16 +335,18 @@ AchievementSummary.Loading = function Loading() {
       </Box>
     </Box>
   );
-};
+}
+AchievementSummary.Loading = AchievementSummaryLoading;
 
-AchievementSummary.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function AchievementSummaryError({ reset }: QueryErrorFallbackProps) {
   return (
     <Certificate>
       <Spacing size={16} />
       <QueryErrorFallback reset={reset} />
     </Certificate>
   );
-};
+}
+AchievementSummary.Error = AchievementSummaryError;
 
 interface StatProps {
   label: string;

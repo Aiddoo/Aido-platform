@@ -130,7 +130,7 @@ interface SettingsListGroupItemLoadingProps {
   hasValue?: boolean;
 }
 
-SettingsListGroupItem.Loading = function Loading({
+function SettingsListGroupItemLoading({
   descriptionLines = 0,
   hasValue = false,
 }: SettingsListGroupItemLoadingProps) {
@@ -151,7 +151,8 @@ SettingsListGroupItem.Loading = function Loading({
       </HStack>
     </HStack>
   );
-};
+}
+SettingsListGroupItem.Loading = SettingsListGroupItemLoading;
 
 interface SettingsListGroupToggleProps extends Omit<
   ComponentProps<typeof ControlField>,
@@ -198,7 +199,7 @@ interface SettingsListGroupToggleLoadingProps {
   hasDescription?: boolean;
 }
 
-SettingsListGroupToggle.Loading = function Loading({
+function SettingsListGroupToggleLoading({
   hasDescription = false,
 }: SettingsListGroupToggleLoadingProps) {
   return (
@@ -210,11 +211,12 @@ SettingsListGroupToggle.Loading = function Loading({
       <Skeleton className="h-6 w-12 rounded-full" />
     </HStack>
   );
-};
+}
+SettingsListGroupToggle.Loading = SettingsListGroupToggleLoading;
 
 const ITEM_ICON_SIZE = 24;
 
-SettingsListGroup.Icon = function Icon({ Icon: Glyph }: { Icon: StyledIcon }) {
+function SettingsListGroupIcon({ Icon: Glyph }: { Icon: StyledIcon }) {
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(ITEM_ICON_SIZE);
 
@@ -224,7 +226,8 @@ SettingsListGroup.Icon = function Icon({ Icon: Glyph }: { Icon: StyledIcon }) {
       <Glyph width={iconSize} height={iconSize} colorClassName="text-gray-9" />
     </Box>
   );
-};
+}
+SettingsListGroup.Icon = SettingsListGroupIcon;
 
 interface SettingsListGroupRadioProps extends Omit<
   ComponentProps<typeof RadioGroup.Item>,
@@ -274,7 +277,7 @@ function SettingsListGroupRadio({
   );
 }
 
-SettingsListGroupRadio.Loading = function Loading({ icon }: { icon?: ReactNode }) {
+function SettingsListGroupRadioLoading({ icon }: { icon?: ReactNode }) {
   return (
     <HStack align="center" gap={12} className="min-h-12 px-4 py-3">
       {icon}
@@ -284,7 +287,8 @@ SettingsListGroupRadio.Loading = function Loading({ icon }: { icon?: ReactNode }
       <Skeleton className="size-6 rounded-full" />
     </HStack>
   );
-};
+}
+SettingsListGroupRadio.Loading = SettingsListGroupRadioLoading;
 
 interface SettingsListGroupSegmentProps {
   isFirst: boolean;
@@ -295,7 +299,7 @@ interface SettingsListGroupSegmentProps {
 }
 
 /** 가상 목록의 행 하나를 카드 조각으로 그린다. 행마다 그려도 이어 붙이면 `SettingsListGroup` 한 장처럼 보인다 */
-SettingsListGroup.Segment = function Segment({
+function SettingsListGroupSegment({
   isFirst,
   isLast,
   label,
@@ -308,7 +312,8 @@ SettingsListGroup.Segment = function Segment({
       {children}
     </Box>
   );
-};
+}
+SettingsListGroup.Segment = SettingsListGroupSegment;
 
 // `.Loading`을 단 부속은 함수 선언이어야 TS가 그 속성을 안다
 SettingsListGroup.Item = SettingsListGroupItem;
@@ -316,9 +321,10 @@ SettingsListGroup.Toggle = SettingsListGroupToggle;
 SettingsListGroup.Radio = SettingsListGroupRadio;
 
 /** 행 오른쪽 값 글자(현재 설정·개수·상태). 화살표 앞에 같은 크기·색으로 놓인다 */
-SettingsListGroup.Value = function Value(props: Omit<TextProps, 'size' | 'shade'>) {
+function SettingsListGroupValue(props: Omit<TextProps, 'size' | 'shade'>) {
   return <Text size="b3" shade={7} lineBreakStrategyIOS="hangul-word" {...props} />;
-};
+}
+SettingsListGroup.Value = SettingsListGroupValue;
 
 interface SettingsListGroupCustomProps {
   children: ReactNode;
@@ -327,19 +333,16 @@ interface SettingsListGroupCustomProps {
   className?: string;
 }
 
-SettingsListGroup.Custom = function Custom({
-  children,
-  gap = 12,
-  className,
-}: SettingsListGroupCustomProps) {
+function SettingsListGroupCustom({ children, gap = 12, className }: SettingsListGroupCustomProps) {
   return (
     <VStack gap={gap} className={cn('px-4 py-3', className)}>
       {children}
     </VStack>
   );
-};
+}
+SettingsListGroup.Custom = SettingsListGroupCustom;
 
-SettingsListGroup.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function SettingsListGroupError({ reset }: QueryErrorFallbackProps) {
   return (
     <SettingsListGroup>
       <SettingsListGroup.Custom>
@@ -347,19 +350,22 @@ SettingsListGroup.Error = function ErrorFallback({ reset }: QueryErrorFallbackPr
       </SettingsListGroup.Custom>
     </SettingsListGroup>
   );
-};
+}
+SettingsListGroup.Error = SettingsListGroupError;
 
-SettingsListGroup.Empty = function Empty(props: ComponentProps<typeof Result>) {
+function SettingsListGroupEmpty(props: ComponentProps<typeof Result>) {
   return (
     <Box className="rounded-2xl border border-dashed border-gray-3 bg-gray-1 px-5 py-7">
       <Result {...props} />
     </Box>
   );
-};
+}
+SettingsListGroup.Empty = SettingsListGroupEmpty;
 
-SettingsListGroup.Separator = function Separator() {
+function SettingsListGroupSeparator() {
   return <HeroSeparator className="mx-4 bg-gray-3 dark:bg-gray-2" />;
-};
+}
+SettingsListGroup.Separator = SettingsListGroupSeparator;
 
 export interface SettingsScreenLayoutProps extends ComponentProps<typeof ScrollView> {
   gap?: ComponentProps<typeof ReadableContent>['gap'];

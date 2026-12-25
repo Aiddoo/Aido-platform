@@ -97,7 +97,7 @@ export function WeatherAttribution({ background }: WeatherAttributionProps) {
 }
 
 /** 로고를 받지 못하거나 불러오지 못해도 서비스 이름으로 바꿔 출처 표기가 사라지지 않게 한다. */
-WeatherAttribution.Mark = function Mark({
+function WeatherAttributionMark({
   attribution,
   background,
   className,
@@ -141,9 +141,10 @@ WeatherAttribution.Mark = function Mark({
       ),
     )
     .exhaustive();
-};
+}
+WeatherAttribution.Mark = WeatherAttributionMark;
 
-WeatherAttribution.Loading = function Loading() {
+function WeatherAttributionLoading() {
   return (
     <VStack align="center" gap={4} pt={14} pb={6}>
       <TextSkeleton size="e1" className="w-16 opacity-40" />
@@ -151,4 +152,5 @@ WeatherAttribution.Loading = function Loading() {
       <TextSkeleton size="e1" className="w-20 opacity-40" />
     </VStack>
   );
-};
+}
+WeatherAttribution.Loading = WeatherAttributionLoading;
