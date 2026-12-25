@@ -1,6 +1,7 @@
 import { createTodoCategoryWithCount } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 
 import { createTodoImportCollection } from '../__tests__/todo-import.fixtures';
+import type { TodoImportCollection } from './todo-import-collection.model';
 import {
   type TodoImportCategoryLimit,
   type TodoImportPlan,
@@ -66,21 +67,27 @@ describe('TodoImportPlanPolicy', () => {
     });
   });
 
-  describe('getAssignedTargets', () => {
+  describe('getAssignments', () => {
     it.each<{
       scenario: string;
       plan: TodoImportPlan;
-      expected: Record<string, TodoImportTarget>;
+      expected: { collection: TodoImportCollection; target: TodoImportTarget }[];
     }>([
       {
         scenario: '처음에는 모두 새 할 일의 기본 카테고리에 넣는다',
         plan: createPlan(),
-        expected: { school: DEFAULT_TARGET, work: DEFAULT_TARGET },
+        expected: [
+          { collection: SCHOOL, target: DEFAULT_TARGET },
+          { collection: OFFICE, target: DEFAULT_TARGET },
+        ],
       },
       {
         scenario: '한 곳에 넣으면 캘린더마다 골라 둔 곳이 있어도 모두 그곳이다',
         plan: createPlan({ singleTarget: WORK_TARGET, targets: { school: SCHOOL_TARGET } }),
-        expected: { school: WORK_TARGET, work: WORK_TARGET },
+        expected: [
+          { collection: SCHOOL, target: WORK_TARGET },
+          { collection: OFFICE, target: WORK_TARGET },
+        ],
       },
       {
         scenario: '캘린더마다 넣어도 고르지 않은 캘린더는 모두 넣을 곳이다',
@@ -89,7 +96,10 @@ describe('TodoImportPlanPolicy', () => {
           singleTarget: WORK_TARGET,
           targets: { school: SCHOOL_TARGET },
         }),
-        expected: { school: SCHOOL_TARGET, work: WORK_TARGET },
+        expected: [
+          { collection: SCHOOL, target: SCHOOL_TARGET },
+          { collection: OFFICE, target: WORK_TARGET },
+        ],
       },
       {
         scenario: '캘린더가 하나면 나눠 넣기를 골랐어도 모두 넣을 곳이다',
@@ -99,25 +109,42 @@ describe('TodoImportPlanPolicy', () => {
           singleTarget: WORK_TARGET,
           targets: { school: SCHOOL_TARGET },
         }),
-        expected: { school: WORK_TARGET },
+        expected: [{ collection: SCHOOL, target: WORK_TARGET }],
       },
     ])('$scenario', ({ plan, expected }) => {
       // When
-      const targets = TodoImportPlanPolicy.getAssignedTargets(plan, DEFAULT_TARGET);
+      const assignments = TodoImportPlanPolicy.getAssignments(plan, DEFAULT_TARGET);
 
       // Then
-      expect(targets).toEqual(expected);
+      expect(assignments).toEqual(expected);
     });
 
     it('넣을 곳이 하나도 없으면 캘린더를 뺀다', () => {
       // When
-      const targets = TodoImportPlanPolicy.getAssignedTargets(
+      const assignments = TodoImportPlanPolicy.getAssignments(
         createPlan({ collections: [SCHOOL] }),
         null,
       );
 
       // Then
-      expect(targets).toEqual({});
+      expect(assignments).toEqual([]);
+    });
+  });
+
+  describe('getUniqueTargets', () => {
+    it('이름의 대소문자·공백만 다른 새 카테고리는 한 곳이다', () => {
+      // Given
+      const target = { ...SCHOOL_TARGET, name: 'Work' };
+      const plan = createPlan({
+        categoryMode: 'separate',
+        targets: { school: target, work: { ...target, name: ' work ' } },
+      });
+
+      // When
+      const uniqueTargets = TodoImportPlanPolicy.getUniqueTargets(plan, DEFAULT_TARGET);
+
+      // Then
+      expect(uniqueTargets).toEqual([target]);
     });
   });
 

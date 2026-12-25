@@ -101,7 +101,7 @@ export function useGetImportCollectionsQueryOptions({ startDate, endDate }: Todo
         ),
       );
       const itemCountByCollection = TodoImportItemPolicy.calculateCountByCollection(
-        TodoImportItemPolicy.filterByRange(items, { startDate, endDate }),
+        TodoImportItemPolicy.getItemsInRange(items, { startDate, endDate }),
       );
       return collections.map((record) => toTodoImportCollection(record, itemCountByCollection));
     },

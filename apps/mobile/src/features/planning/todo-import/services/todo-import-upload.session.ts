@@ -445,10 +445,7 @@ export class TodoImportUploadSession {
         total: chunks.length,
       });
     }
-    session = TodoImportSessionPolicy.withChunks(session, {
-      fingerprint,
-      chunkCount: chunks.length,
-    });
+    session = TodoImportSessionPolicy.withFingerprint(session, fingerprint);
     this.#save(accountId, session, isCurrent);
 
     // 서버가 한 가져오기에 한 요청씩 받도록 묶음을 차례로 보낸다
@@ -542,7 +539,7 @@ export class TodoImportUploadSession {
           toTodoImportItem(record, { timezone, timeMode, untitledTitle: context.untitledTitle }),
         ),
       );
-      return chunkItems(TodoImportItemPolicy.filterByRange(items, { startDate, endDate }));
+      return chunkItems(TodoImportItemPolicy.getItemsInRange(items, { startDate, endDate }));
     } catch (error) {
       // 네이티브 오류 원문에는 일정 제목 같은 사용자 내용이 들어올 수 있어 이름만 남긴다
       this.#ports.logger.warn(TODO_IMPORT_LOG_EVENT.SOURCE_READ_FAILED, {

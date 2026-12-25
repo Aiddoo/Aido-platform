@@ -2,27 +2,16 @@ import { TODO_IMPORT_TIME_MODES, TODO_VISIBILITIES } from '@aido/api/vocabulary'
 import { type DateKey, dateKeySchema } from '@src/shared/date/date-key';
 import { z } from 'zod';
 
+import { TodoImportRangePolicy } from './todo-import-range.model';
+import { todoImportTargetSchema } from './todo-import-target.model';
+
 // 시작할 때 서버로 보내는 선택. 일정 제목은 담지 않는다(새 카테고리 이름은 캘린더 이름이다)
 export const todoImportSelectionSchema = z.object({
   startDate: dateKeySchema,
   endDate: dateKeySchema,
   timeMode: z.enum(TODO_IMPORT_TIME_MODES),
   visibility: z.enum(TODO_VISIBILITIES),
-  targets: z.array(
-    z.discriminatedUnion('kind', [
-      z.object({
-        targetKey: z.string(),
-        kind: z.literal('NEW_CATEGORY'),
-        name: z.string(),
-        color: z.string(),
-      }),
-      z.object({
-        targetKey: z.string(),
-        kind: z.literal('EXISTING_CATEGORY'),
-        categoryId: z.int(),
-      }),
-    ]),
-  ),
+  targets: z.array(todoImportTargetSchema.and(z.object({ targetKey: z.string() }))),
   collections: z.array(
     z.object({
       collectionKey: z.string(),
@@ -42,10 +31,6 @@ export const TodoImportSelectionPolicy = {
     if (todayKey <= selection.startDate) {
       return null;
     }
-    return {
-      ...selection,
-      startDate: todayKey,
-      endDate: selection.endDate < todayKey ? todayKey : selection.endDate,
-    };
+    return { ...selection, ...TodoImportRangePolicy.withStartDate(selection, todayKey) };
   },
 };

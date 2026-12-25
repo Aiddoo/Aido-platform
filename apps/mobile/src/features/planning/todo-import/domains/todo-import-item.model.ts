@@ -38,10 +38,14 @@ export function normalizeImportTitle(title: string | null, untitledTitle: string
   return createTodoTitle(normalized).trim();
 }
 
-// 종일 일정의 끝은 배타적이다. 하루짜리면 null, 여러 날이면 마지막 날(포함)이다
-export function findAllDayEndDate(startDate: DateKey, endDateExclusive: DateKey): DateKey | null {
-  const lastDate = addDaysToDateKey(endDateExclusive, -1);
+// 하루짜리 일정은 끝 날이 없다
+function findMultiDayEndDate(startDate: DateKey, lastDate: DateKey): DateKey | null {
   return startDate < lastDate ? lastDate : null;
+}
+
+// 종일 일정의 끝은 배타적이라 마지막 날은 그 전날이다
+export function findAllDayEndDate(startDate: DateKey, endDateExclusive: DateKey): DateKey | null {
+  return findMultiDayEndDate(startDate, addDaysToDateKey(endDateExclusive, -1));
 }
 
 // 날짜만 가져오면 시각을 버려 알림이 없다
@@ -56,21 +60,29 @@ export function getTimedDates(
 }
 
 export const TodoImportItemPolicy = {
-  // 기간 전에 시작해 기간 안까지 이어지는 여러 날 일정은 서버가 기간 밖으로 거절하므로 첫날을 기간 첫날로 당긴다
-  filterByRange<TItem extends TodoImportItemPreview>(
+  isInRange(item: TodoImportItemPreview, { startDate, endDate }: TodoImportRange): boolean {
+    return item.startDate <= endDate && startDate <= (item.endDate ?? item.startDate);
+  },
+
+  // 서버는 기간 전에 시작한 일정을 거절한다. 기간 안까지 이어지는 여러 날 일정은 첫날을 기간 첫날로 당긴다
+  withStartInRange<TItem extends TodoImportItemPreview>(
+    item: TItem,
+    { startDate }: TodoImportRange,
+  ): TItem {
+    if (startDate <= item.startDate) {
+      return item;
+    }
+    const lastDate = item.endDate ?? item.startDate;
+    return { ...item, startDate, endDate: findMultiDayEndDate(startDate, lastDate) };
+  },
+
+  getItemsInRange<TItem extends TodoImportItemPreview>(
     items: readonly TItem[],
-    { startDate, endDate }: TodoImportRange,
+    range: TodoImportRange,
   ): TItem[] {
-    return items.flatMap((item) => {
-      const lastDate = item.endDate ?? item.startDate;
-      if (endDate < item.startDate || lastDate < startDate) {
-        return [];
-      }
-      if (startDate <= item.startDate) {
-        return [item];
-      }
-      return [{ ...item, startDate, endDate: startDate < lastDate ? lastDate : null }];
-    });
+    return items
+      .filter((item) => this.isInRange(item, range))
+      .map((item) => this.withStartInRange(item, range));
   },
 
   // 일정이 없는 캘린더는 키가 없다

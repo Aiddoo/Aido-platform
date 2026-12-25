@@ -3,7 +3,10 @@ import type { TodoResourceLimit } from '@src/features/planning/todo/domains/todo
 import { sumBy, uniq, uniqWith } from 'es-toolkit';
 import { z } from 'zod';
 
-import { todoImportCollectionSchema } from './todo-import-collection.model';
+import {
+  type TodoImportCollection,
+  todoImportCollectionSchema,
+} from './todo-import-collection.model';
 import { createTodoImportPlacement, type TodoImportPlacement } from './todo-import-placement.model';
 import {
   type TodoImportTarget,
@@ -32,6 +35,11 @@ export interface TodoImportCategoryLimit {
   limit: TodoResourceLimit;
 }
 
+interface TodoImportAssignment {
+  collection: TodoImportCollection;
+  target: TodoImportTarget;
+}
+
 const MIN_SPLITTABLE_COLLECTION_COUNT = 2;
 
 export const TodoImportPlanPolicy = {
@@ -50,18 +58,27 @@ export const TodoImportPlanPolicy = {
   },
 
   // 나눠 넣어도 고르지 않은 캘린더는 기본 넣을 곳이고, 넣을 곳이 없으면(defaultTarget도 null) 그 캘린더를 뺀다
-  getAssignedTargets(
+  getAssignments(
     plan: TodoImportPlan,
     defaultTarget: TodoImportTarget | null,
-  ): Record<string, TodoImportTarget> {
+  ): TodoImportAssignment[] {
     const destination = plan.singleTarget ?? defaultTarget;
     const isSeparate = this.getCategoryMode(plan) === 'separate';
 
-    return Object.fromEntries(
-      plan.collections.flatMap(({ collectionKey }) => {
-        const target = (isSeparate ? plan.targets[collectionKey] : null) ?? destination;
-        return target == null ? [] : [[collectionKey, target]];
-      }),
+    return plan.collections.flatMap((collection) => {
+      const target = (isSeparate ? plan.targets[collection.collectionKey] : null) ?? destination;
+      return target == null ? [] : [{ collection, target }];
+    });
+  },
+
+  // 여러 캘린더가 같은 곳을 골라도 한 곳이다. 이름의 공백·대소문자만 다른 새 카테고리도 한 곳이다
+  getUniqueTargets(
+    plan: TodoImportPlan,
+    defaultTarget: TodoImportTarget | null,
+  ): TodoImportTarget[] {
+    return uniqWith(
+      this.getAssignments(plan, defaultTarget).map(({ target }) => target),
+      (target, other) => TodoImportTargetPolicy.isSameTarget(target, other),
     );
   },
 
@@ -70,7 +87,10 @@ export const TodoImportPlanPolicy = {
     defaultTarget: TodoImportTarget,
     collectionKey: string,
   ): TodoImportTarget | null {
-    return this.getAssignedTargets(plan, defaultTarget)[collectionKey] ?? null;
+    const assignment = this.getAssignments(plan, defaultTarget).find(
+      ({ collection }) => collection.collectionKey === collectionKey,
+    );
+    return assignment?.target ?? null;
   },
 
   // 새 카테고리를 더 만들 수 있는지 셀 때 다른 캘린더가 가리키는 곳을 함께 센다
@@ -79,12 +99,9 @@ export const TodoImportPlanPolicy = {
     defaultTarget: TodoImportTarget,
     collectionKey: string,
   ): TodoImportTarget[] {
-    const targets = this.getAssignedTargets(plan, defaultTarget);
-
-    return plan.collections.flatMap((collection) => {
-      const target = targets[collection.collectionKey];
-      return collection.collectionKey === collectionKey || target == null ? [] : [target];
-    });
+    return this.getAssignments(plan, defaultTarget)
+      .filter(({ collection }) => collection.collectionKey !== collectionKey)
+      .map(({ target }) => target);
   },
 
   // 고른 카테고리를 그사이 삭제했다
@@ -93,7 +110,7 @@ export const TodoImportPlanPolicy = {
     defaultTarget: TodoImportTarget,
     categories: readonly TodoCategory[],
   ): boolean {
-    return Object.values(this.getAssignedTargets(plan, defaultTarget)).some((target) =>
+    return this.getAssignments(plan, defaultTarget).some(({ target }) =>
       TodoImportTargetPolicy.isMissingCategory(target, categories),
     );
   },
@@ -101,7 +118,7 @@ export const TodoImportPlanPolicy = {
   // 고른 넣을 곳마다 한 번만 한도를 묻는다. 새 카테고리는 몇 곳이어도 한 번(null)이다
   findLimitCategoryIds(plan: TodoImportPlan, defaultTarget: TodoImportTarget): (number | null)[] {
     return uniq(
-      Object.values(this.getAssignedTargets(plan, defaultTarget)).map((target) =>
+      this.getAssignments(plan, defaultTarget).map(({ target }) =>
         TodoImportTargetPolicy.findLimitCategoryId(target),
       ),
     );
@@ -113,24 +130,16 @@ export const TodoImportPlanPolicy = {
     defaultTarget: TodoImportTarget,
     categoryLimits: readonly TodoImportCategoryLimit[],
   ): TodoImportPlacement[] {
-    const targets = this.getAssignedTargets(plan, defaultTarget);
-    const assigned = plan.collections.flatMap((collection) => {
-      const target = targets[collection.collectionKey];
-      return target == null ? [] : [{ collection, target }];
-    });
-    const uniqueTargets = uniqWith(
-      assigned.map(({ target }) => target),
-      (target, other) => TodoImportTargetPolicy.isSameTarget(target, other),
-    );
+    const assignments = this.getAssignments(plan, defaultTarget);
 
-    return uniqueTargets.flatMap((target) => {
+    return this.getUniqueTargets(plan, defaultTarget).flatMap((target) => {
       const categoryId = TodoImportTargetPolicy.findLimitCategoryId(target);
       const categoryLimit = categoryLimits.find((entry) => entry.categoryId === categoryId);
       if (categoryLimit == null) {
         return [];
       }
       const importCount = sumBy(
-        assigned.filter((entry) => TodoImportTargetPolicy.isSameTarget(entry.target, target)),
+        assignments.filter((entry) => TodoImportTargetPolicy.isSameTarget(entry.target, target)),
         ({ collection }) => collection.itemCount,
       );
       return [createTodoImportPlacement(target, importCount, categoryLimit.limit)];

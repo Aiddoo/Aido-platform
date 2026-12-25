@@ -16,7 +16,7 @@ interface ConfirmCalendarSelectionButtonProps
   onConfirm: (selected: TodoImportCollection[]) => void;
 }
 
-// 고른 캘린더를 확정하고 다음으로 넘기는 버튼. 고른 캘린더가 없거나 한 번에 가져올 수 있는 수를 넘으면 넘기지 않는다
+// 고른 캘린더를 확정하고 다음으로 넘기는 버튼. 가져올 수 없는 선택이면 넘기지 않는다
 export function ConfirmCalendarSelectionButton({
   startDate,
   endDate,
@@ -31,11 +31,7 @@ export function ConfirmCalendarSelectionButton({
   return (
     <KeyboardAdaptiveButton
       {...props}
-      isDisabled={
-        selected.length === 0 ||
-        TodoImportCollectionPolicy.isOverImportLimit(selected) ||
-        isDisabled
-      }
+      isDisabled={isDisabled || !TodoImportCollectionPolicy.canImport(selected)}
       onPress={(event) => {
         onConfirm(selected);
         // asChild 트리거·코치마크가 자식에 넣은 onPress를 이어 불러 그 누름이 사라지지 않게 한다

@@ -89,6 +89,26 @@ export const TodoImportCollectionPolicy = {
     return CONTAINS_EMAIL_PATTERN.test(collection.title);
   },
 
+  // 자리가 모자라면 일정이 많은 캘린더부터 고른다
+  getDefaultCandidates(collections: readonly TodoImportCollection[]): TodoImportCollection[] {
+    return orderBy(
+      collections.filter((collection) => this.isDefaultSelected(collection)),
+      [(collection) => collection.itemCount],
+      ['desc'],
+    );
+  },
+
+  // 기간을 줄여 일정이 사라진 캘린더는 골랐어도 뺀다
+  getChosenCandidates(
+    collections: readonly TodoImportCollection[],
+    selectedKeys: readonly string[],
+  ): TodoImportCollection[] {
+    return collections.filter(
+      (collection) =>
+        this.isSelectable(collection) && selectedKeys.includes(collection.collectionKey),
+    );
+  },
+
   // null은 기본 선택이다. 서버는 한 번에 캘린더 MAX_COLLECTIONS개까지 받아 기본 선택·고른 값 모두 그 수를 넘기지 않는다
   getSelectedCollections(
     collections: readonly TodoImportCollection[],
@@ -96,15 +116,8 @@ export const TodoImportCollectionPolicy = {
   ): TodoImportCollection[] {
     const candidates =
       selectedKeys == null
-        ? orderBy(
-            collections.filter((collection) => this.isDefaultSelected(collection)),
-            [(collection) => collection.itemCount],
-            ['desc'],
-          )
-        : collections.filter(
-            (collection) =>
-              this.isSelectable(collection) && selectedKeys.includes(collection.collectionKey),
-          );
+        ? this.getDefaultCandidates(collections)
+        : this.getChosenCandidates(collections, selectedKeys);
     const selected = new Set(
       take(candidates, TODO_IMPORT_LIMITS.MAX_COLLECTIONS).map(
         (collection) => collection.collectionKey,
@@ -122,8 +135,13 @@ export const TodoImportCollectionPolicy = {
     return sumBy(collections, (collection) => collection.itemCount);
   },
 
-  // 서버가 한 번에 받는 일정 수(MAX_ITEMS_PER_IMPORT)를 넘으면 시작하지 못한다
+  // 서버가 한 번에 받는 일정 수(MAX_ITEMS_PER_IMPORT)
   isOverImportLimit(collections: readonly TodoImportCollection[]): boolean {
     return TODO_IMPORT_LIMITS.MAX_ITEMS_PER_IMPORT < this.calculateItemCount(collections);
+  },
+
+  // 고른 캘린더가 없거나 한 번에 받는 일정 수를 넘으면 시작하지 못한다
+  canImport(selected: readonly TodoImportCollection[]): boolean {
+    return selected.length > 0 && !this.isOverImportLimit(selected);
   },
 };

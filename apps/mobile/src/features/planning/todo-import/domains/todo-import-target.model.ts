@@ -93,16 +93,24 @@ function getNewCategoryName(collection: TodoImportCollection, naming: NewCategor
   return name === '' ? naming.fallbackName : name;
 }
 
-// 캘린더 하나의 새 카테고리는 그 캘린더 이름과 가까운 색이다. 캘린더를 모아 넣으면(null) 기본 이름과 팔레트 첫 색이다
+// 캘린더 하나의 새 카테고리는 그 캘린더 이름과 가까운 색이다
 export function createNewCategoryTarget(
-  collection: TodoImportCollection | null,
+  collection: TodoImportCollection,
   { naming, palette }: NewCategoryDefaults,
 ): NewCategoryTarget {
   return {
     kind: 'NEW_CATEGORY',
-    name: collection == null ? naming.fallbackName : getNewCategoryName(collection, naming),
-    color: getNearestPaletteColor(collection?.color ?? null, palette),
+    name: getNewCategoryName(collection, naming),
+    color: getNearestPaletteColor(collection.color, palette),
   };
+}
+
+// 여러 캘린더를 모아 넣을 새 카테고리는 기본 이름과 팔레트 첫 색이다
+export function createMergedCategoryTarget({
+  naming,
+  palette,
+}: NewCategoryDefaults): NewCategoryTarget {
+  return { kind: 'NEW_CATEGORY', name: naming.fallbackName, color: palette[0] };
 }
 
 // 만드는 중인 카테고리는 아직 id가 없어 고르지 않고, 카테고리가 하나도 없을 때만 새 카테고리다
@@ -115,7 +123,7 @@ export function createDefaultTarget(
     null,
   );
   return categoryId == null
-    ? createNewCategoryTarget(null, newCategoryDefaults)
+    ? createMergedCategoryTarget(newCategoryDefaults)
     : { kind: 'EXISTING_CATEGORY', categoryId };
 }
 

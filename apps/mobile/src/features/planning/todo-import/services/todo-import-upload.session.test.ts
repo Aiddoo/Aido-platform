@@ -149,7 +149,6 @@ function storeStartedSession(
       IMPORT_ID,
     ),
     fingerprint: fingerprintItems(chunks),
-    chunkCount: chunks.length,
     nextChunkIndex,
   };
   writeStoredValue(storage, todoImportSessionStoredValue, session, ACCOUNT_ID);
