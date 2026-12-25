@@ -8,7 +8,7 @@ import type {
 import { createLunchNudgeNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
-import { readRecipientPages } from "../ports/recipient-page.port.js";
+import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
@@ -37,13 +37,14 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
   async execute(timezoneContext: TimezoneContext): Promise<{ sent: number }> {
     const { timezones, today, tomorrow } = timezoneContext;
 
-    let sent = 0;
-    for await (const users of readRecipientPages(
-      (page) => this.#dependencies.reader.listLunchNudgeUsers({ timezones, today, tomorrow }, page),
-      ({ id }) => id,
-    )) {
-      sent += await this.#sendPage(users, today);
-    }
+    const sent = await sendRecipientPages(
+      readRecipientPages(
+        (page) =>
+          this.#dependencies.reader.listLunchNudgeUsers({ timezones, today, tomorrow }, page),
+        ({ id }) => id,
+      ),
+      (users) => this.#sendPage(users, today),
+    );
     if (sent > 0) {
       this.#dependencies.logger.log({
         event: ReminderLogEvent.LUNCH_NUDGE_SENT,

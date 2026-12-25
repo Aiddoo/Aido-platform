@@ -8,7 +8,7 @@ import type {
 import { createMonthlyReportNotificationMessage } from "../../../shared/application/messages/system-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
-import { readRecipientPages } from "../ports/recipient-page.port.js";
+import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
@@ -37,17 +37,17 @@ export class SendMonthlyReportUseCase implements TimezoneReminderStrategyPort {
     const { timezones, today } = timezoneContext;
     const monthAgo = today.subtract({ months: 1 });
 
-    let sent = 0;
-    for await (const users of readRecipientPages(
-      (page) =>
-        this.#dependencies.reader.listMonthlyReportRecipients(
-          { timezones, periodStart: monthAgo, periodEnd: today },
-          page,
-        ),
-      ({ id }) => id,
-    )) {
-      sent += await this.#sendPage(users, today);
-    }
+    const sent = await sendRecipientPages(
+      readRecipientPages(
+        (page) =>
+          this.#dependencies.reader.listMonthlyReportRecipients(
+            { timezones, periodStart: monthAgo, periodEnd: today },
+            page,
+          ),
+        ({ id }) => id,
+      ),
+      (users) => this.#sendPage(users, today),
+    );
     if (sent > 0) {
       this.#dependencies.logger.log({
         event: ReminderLogEvent.MONTHLY_REPORT_SENT,

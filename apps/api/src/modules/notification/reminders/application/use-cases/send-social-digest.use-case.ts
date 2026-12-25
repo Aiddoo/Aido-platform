@@ -14,7 +14,7 @@ import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-camp
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
-import { RECIPIENT_PAGE_SIZE } from "../ports/recipient-page.port.js";
+import { RECIPIENT_PAGE_SIZE, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type {
@@ -48,10 +48,10 @@ export class SendSocialDigestUseCase implements TimezoneReminderStrategyPort {
     timezoneContext: TimezoneContext,
     recipientUserIds: readonly string[] = [],
   ): Promise<{ sent: number }> {
-    let sent = 0;
-    for (const pageUserIds of chunk(recipientUserIds, RECIPIENT_PAGE_SIZE)) {
-      sent += await this.#sendPage(timezoneContext, pageUserIds);
-    }
+    const sent = await sendRecipientPages(
+      chunk(recipientUserIds, RECIPIENT_PAGE_SIZE),
+      (pageUserIds) => this.#sendPage(timezoneContext, pageUserIds),
+    );
     if (sent > 0) {
       this.#dependencies.logger.log({
         event: ReminderLogEvent.SOCIAL_DIGEST_SENT,

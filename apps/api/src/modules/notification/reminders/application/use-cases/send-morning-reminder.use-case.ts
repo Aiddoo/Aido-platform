@@ -17,7 +17,7 @@ import {
   isReminderTimeDue,
   type TimezoneContext,
 } from "../../domain/local-clock.domain-service.js";
-import { readRecipientPages } from "../ports/recipient-page.port.js";
+import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { ReminderCountUserReadModel } from "../read-models/scheduler.read-model.js";
@@ -46,10 +46,9 @@ export class SendMorningReminderUseCase implements TimezoneReminderStrategyPort 
   async execute(timezoneContext: TimezoneContext): Promise<{ sent: number }> {
     const { timezones, localHour, localMinute, today } = timezoneContext;
 
-    let sent = 0;
-    for await (const users of this.#recipientPages(timezoneContext)) {
-      sent += await this.#sendPage(users, today);
-    }
+    const sent = await sendRecipientPages(this.#recipientPages(timezoneContext), (users) =>
+      this.#sendPage(users, today),
+    );
     if (sent > 0) {
       this.#dependencies.logger.log({
         event: ReminderLogEvent.MORNING_REMINDER_SENT,
