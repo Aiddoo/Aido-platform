@@ -8,7 +8,7 @@ import type { SpeechErrorCode, SpeechLocale } from '@src/core/ports/speech-recog
 import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
 import { createTimerSlots } from '@src/shared/utils/create-timer-slots';
 import { noop } from 'es-toolkit';
-import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { type SharedValue, useSharedValue } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
@@ -21,7 +21,6 @@ import {
 } from '../constants/voice.constants';
 import type { VoiceCaptureEntry, VoiceCaptureMode } from '../constants/voice.events';
 import {
-  type VoiceCaptureEvent,
   VoiceCapturePolicy,
   type VoiceCaptureSeed,
   type CapturedPlan,
@@ -37,9 +36,11 @@ import {
   type VoiceTranscript,
 } from '../domains/voice-transcript.model';
 import { VoiceRecognizerSession } from '../services/voice-recognizer.session';
+import { createVoiceCaptureStore, type VoiceCaptureStore } from '../stores/voice-capture.store';
 import { toAbandonedCaptureOutcome, toCaptureOutcome } from '../utils/voice-analytics';
 import { useOnMicrophoneLeave } from './use-on-microphone-leave';
 import { useSpeechEvent } from './use-speech-event';
+import { useVoiceCaptureState } from './use-voice-capture-state';
 import {
   useVoiceCaptureTelemetry,
   type VoiceCaptureTelemetry,
@@ -118,22 +119,25 @@ export function useVoiceCaptureSession({
   const speechRecognizer = useSpeechRecognizer();
   const haptics = useHaptics();
   const telemetry = useVoiceCaptureTelemetry({ entry, mode });
-  const [state, machine] = useVoiceCaptureState(createInitialState);
+  const [store] = useState(() => createVoiceCaptureStore(createInitialState()));
+  // 지금 화면은 상태와 글자를 함께 그린다. 상태만 쓰는 아래 effect는 상태 이름만 읽는다
+  const state = useVoiceCaptureState(store, (current) => current);
+  const status = useVoiceCaptureState(store, (current) => current.status);
   const [recognizer] = useState(
     () =>
       new VoiceRecognizerSession({
         speechRecognizer,
-        isAwaitingStart: () => VoiceCapturePolicy.isAwaitingStart(machine.getState()),
+        isAwaitingStart: () => VoiceCapturePolicy.isAwaitingStart(store.getSnapshot()),
       }),
   );
   const level = useSharedValue(0);
   const silence = useSilenceAutoFinish({
     isEnabled: mode === 'quick',
-    canFinish: () => VoiceCapturePolicy.canFinish(machine.getState()),
+    canFinish: () => VoiceCapturePolicy.canFinish(store.getSnapshot()),
     onVolumeGap: () => level.set(0),
   });
   const parts: VoiceCaptureParts = {
-    machine,
+    store,
     recognizer,
     silence,
     level,
@@ -151,15 +155,15 @@ export function useVoiceCaptureSession({
   const isUnmountedRef = useIsUnmountedRef();
   // 인식기 이벤트 구독을 먼저 푼 뒤에 끊어야 abort가 보낸 `end`가 내려가는 화면의 상태를 바꾸지 않는다
   useReleaseOnUnmount(() => releaseCapture(parts));
-  useCaptureLimit({ parts, isListening: state.status === 'listening', maxSeconds, onLimitReached });
+  useCaptureLimit({ parts, isListening: status === 'listening', maxSeconds, onLimitReached });
   useCapturePlanning({
-    isPlanning: state.status === 'planning',
-    machine,
+    isPlanning: status === 'planning',
+    store,
     onCaptured,
     onFailed,
     onRequested: () => telemetry.planRequested(),
   });
-  usePreparingTimeout({ parts, isPreparing: state.status === 'preparing' });
+  usePreparingTimeout({ parts, isPreparing: status === 'preparing' });
   const { begin, resume } = useStartCapture({ parts, mode, isUnmountedRef });
   const changeLocale = useChangeCaptureLocale({ parts, mode, isUnmountedRef });
 
@@ -174,49 +178,18 @@ export function useVoiceCaptureSession({
     cancel: () => resetCapture(parts, 'cancelled'),
     handOff: () => resetCapture(parts, 'upgraded'),
     retryPlanning: () => {
-      machine.dispatch({ type: 'retry-plan' });
+      store.dispatch({ type: 'retry-plan' });
     },
     changeLocale,
-    getElapsedMs: () => VoiceCapturePolicy.getElapsedMs(machine.getState(), Date.now()),
+    getElapsedMs: () => VoiceCapturePolicy.getElapsedMs(store.getSnapshot(), Date.now()),
   };
 
   return [capture, controls] as const;
 }
 
-interface VoiceCaptureMachine {
-  /** 인식기 이벤트와 타이머는 렌더를 기다리지 않고 방금 바뀐 상태를 읽는다 */
-  getState: () => VoiceCaptureState;
-  /** 바뀌지 않았으면 `previous`와 `next`가 같은 객체다 */
-  dispatch: (event: VoiceCaptureEvent) => {
-    previous: VoiceCaptureState;
-    next: VoiceCaptureState;
-  };
-}
-
-function useVoiceCaptureState(
-  createInitialState: () => VoiceCaptureState,
-): [VoiceCaptureState, VoiceCaptureMachine] {
-  const [state, setState] = useState<VoiceCaptureState>(createInitialState);
-  const stateRef = useRef(state);
-
-  // 계획 요청 effect의 deps라 정체가 바뀌면 받던 계획을 버리고 다시 요청한다. 컴파일러 메모에 맡기지 않고 고정한다
-  const getState = useCallback(() => stateRef.current, []);
-  const dispatch = useCallback<VoiceCaptureMachine['dispatch']>((event) => {
-    const previous = stateRef.current;
-    const next = VoiceCapturePolicy.reduceVoiceCapture(previous, event);
-    if (next !== previous) {
-      stateRef.current = next;
-      setState(next);
-    }
-    return { previous, next };
-  }, []);
-
-  return [state, { getState, dispatch }];
-}
-
 /** 한 세션이 가진 부품. 전이 함수와 지역 훅이 같은 묶음을 받아 인자를 하나씩 내리지 않는다 */
 interface VoiceCaptureParts {
-  machine: VoiceCaptureMachine;
+  store: VoiceCaptureStore;
   recognizer: VoiceRecognizerSession;
   silence: SilenceAutoFinish;
   /** 파형이 UI 스레드에서 읽는 음량 */
@@ -241,16 +214,16 @@ function releaseCapture(parts: VoiceCaptureParts) {
 }
 
 /** 닫은 구간이 끝났다(`end`가 왔거나 답이 없어 끝난 것으로 본다). 글자가 있으면 정리로, 없으면 처음으로 간다 */
-function finalizeCapture({ machine, telemetry }: VoiceCaptureParts) {
-  const { next } = machine.dispatch({ type: 'end' });
+function finalizeCapture({ store, telemetry }: VoiceCaptureParts) {
+  const { next } = store.dispatch({ type: 'end' });
   telemetry.finished(toCaptureOutcome(next), next);
 }
 
 function finishCapture(parts: VoiceCaptureParts) {
-  const { machine, recognizer, silence, telemetry, releaseAfterMs } = parts;
+  const { store, recognizer, silence, telemetry, releaseAfterMs } = parts;
   silence.cancelQuiet();
   recognizer.cancelDeferredStart();
-  const { previous, next } = machine.dispatch({ type: 'finish', at: Date.now() });
+  const { previous, next } = store.dispatch({ type: 'finish', at: Date.now() });
   if (previous === next) {
     return;
   }
@@ -262,8 +235,8 @@ function finishCapture(parts: VoiceCaptureParts) {
 }
 
 function pauseCapture(parts: VoiceCaptureParts, cause: VoicePauseCause) {
-  const { machine, recognizer, telemetry, releaseAfterMs } = parts;
-  const { previous, next } = machine.dispatch({ type: 'pause', cause, at: Date.now() });
+  const { store, recognizer, telemetry, releaseAfterMs } = parts;
+  const { previous, next } = store.dispatch({ type: 'pause', cause, at: Date.now() });
   if (previous === next) {
     return;
   }
@@ -277,8 +250,8 @@ function leaveCapture(
   parts: VoiceCaptureParts,
   cause: Extract<VoicePauseCause, 'app-background' | 'interrupted'>,
 ) {
-  const { machine, recognizer, telemetry } = parts;
-  const { previous, next } = machine.dispatch({ type: 'pause', cause, at: Date.now() });
+  const { store, recognizer, telemetry } = parts;
+  const { previous, next } = store.dispatch({ type: 'pause', cause, at: Date.now() });
   clearCaptureTimers(parts);
   recognizer.releaseNow();
   if (previous !== next) {
@@ -290,10 +263,10 @@ function leaveCapture(
 }
 
 function resetCapture(parts: VoiceCaptureParts, outcome: 'cancelled' | 'upgraded') {
-  const { machine, recognizer, telemetry } = parts;
-  const previous = machine.getState();
+  const { store, recognizer, telemetry } = parts;
+  const previous = store.getSnapshot();
   clearCaptureTimers(parts);
-  machine.dispatch({ type: 'cancel' });
+  store.dispatch({ type: 'cancel' });
   recognizer.releaseNow();
   if (VoiceCapturePolicy.shouldReportCancel(previous)) {
     telemetry.finished(toAbandonedCaptureOutcome(previous, outcome), previous);
@@ -312,9 +285,9 @@ function settleFailure(
 }
 
 function applyRecognizerError(parts: VoiceCaptureParts, code: SpeechErrorCode) {
-  const { machine, recognizer, telemetry } = parts;
+  const { store, recognizer, telemetry } = parts;
   const isStopRequested = recognizer.isStopRequested();
-  const { previous, next } = machine.dispatch({
+  const { previous, next } = store.dispatch({
     type: 'error',
     code,
     at: Date.now(),
@@ -347,8 +320,8 @@ function applyRecognizerUnresponsive(
   parts: VoiceCaptureParts,
   reason: RecognizerUnresponsiveReason,
 ) {
-  const { machine, recognizer, telemetry } = parts;
-  const { next } = machine.dispatch({ type: 'unresponsive', reason, at: Date.now() });
+  const { store, recognizer, telemetry } = parts;
+  const { next } = store.dispatch({ type: 'unresponsive', reason, at: Date.now() });
   telemetry.recognizerUnresponsive(reason, recognizer.getStartOptions()?.isOnDevice);
   if (next.status === 'failed') {
     settleFailure(parts, next);
@@ -358,7 +331,7 @@ function applyRecognizerUnresponsive(
 /** 인식기 이벤트가 상태·연결·침묵 감시에 닿는 순서를 정한다. 듣지 않을 때 온 이벤트는 `end`만 연결에 남긴다 */
 function useRecognizerEvents(parts: VoiceCaptureParts) {
   const appLifecycle = useAppLifecycle();
-  const { machine, recognizer, silence, level, telemetry } = parts;
+  const { store, recognizer, silence, level, telemetry } = parts;
 
   const handleStart = () => {
     // 취소 직후 다시 시작해 기능을 확인하는 사이 끊은 앞 구간의 시작 신호가 늦게 오면, 옵션도 없이 듣는 중이 된다
@@ -366,7 +339,7 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
       return;
     }
     const now = Date.now();
-    machine.dispatch({ type: 'start', at: now });
+    store.dispatch({ type: 'start', at: now });
     recognizer.noteStarted(now);
     // 권한을 묻는 사이 이미 뒤로 갔으면 여는 동안 알림이 없다. 뒤늦은 시작 신호로 몰래 듣지 않는다
     if (appLifecycle.getCurrentState() === 'background') {
@@ -375,7 +348,7 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
   };
 
   const handleResult = ({ transcript, isFinal }: SpeechResult) => {
-    const { next } = machine.dispatch({ type: 'result', result: { transcript, isFinal } });
+    const { next } = store.dispatch({ type: 'result', result: { transcript, isFinal } });
     if (isSpokenText(transcript)) {
       recognizer.noteTextHeard(transcript, Date.now());
       silence.cancelQuiet();
@@ -385,7 +358,7 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
 
   const finishIfStillSilent = (silentMs: number) => {
     if (
-      VoiceCapturePolicy.shouldAutoFinish(machine.getState(), {
+      VoiceCapturePolicy.shouldAutoFinish(store.getSnapshot(), {
         silentMs,
         silenceLimitMs: AUTO_FINISH_SILENCE_MS,
       })
@@ -400,7 +373,7 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
     const sample = { level: nextLevel, at: now };
     silence.noteVolume(recognizer.isSpeaking(sample), finishIfStillSilent);
     recognizer.sampleVolume(sample);
-    if (recognizer.isStalled(machine.getState(), now)) {
+    if (recognizer.isStalled(store.getSnapshot(), now)) {
       telemetry.stalled(recognizer.getStartOptions()?.isOnDevice ?? false);
       recognizer.closeStalledSegment(now);
     }
@@ -408,13 +381,13 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
 
   const handleEnd = () => {
     const action = VoiceCapturePolicy.findSegmentEndAction(
-      machine.getState(),
+      store.getSnapshot(),
       recognizer.hasDeferredStart(),
     );
     match(action)
       .with('start-deferred', () => recognizer.startDeferred())
       .with('restart-segment', () => {
-        machine.dispatch({ type: 'end' });
+        store.dispatch({ type: 'end' });
         // 다시 열지 못하면(연달아 끝나거나 정한 옵션이 없으면) 인식기 없이 듣는 중으로 남기지 않고 글자를 든 실패로 멈춘다
         if (!recognizer.restartSegment()) {
           applyRecognizerUnresponsive(parts, 'restart-loop');
@@ -429,7 +402,7 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
     if (event.type === 'end' && !recognizer.noteEnded()) {
       return;
     }
-    if (!VoiceCapturePolicy.isActive(machine.getState())) {
+    if (!VoiceCapturePolicy.isActive(store.getSnapshot())) {
       return;
     }
     match(event)
@@ -540,7 +513,7 @@ function useCaptureLimit({
     getDelayMs: () =>
       maxSeconds == null
         ? null
-        : VoiceCapturePolicy.getRemainingCaptureMs(parts.machine.getState(), {
+        : VoiceCapturePolicy.getRemainingCaptureMs(parts.store.getSnapshot(), {
             maxSeconds,
             now: Date.now(),
           }),
@@ -576,7 +549,7 @@ function usePreparingTimeout({ parts, isPreparing }: UsePreparingTimeoutOptions)
 
 interface UseCapturePlanningOptions {
   isPlanning: boolean;
-  machine: VoiceCaptureMachine;
+  store: VoiceCaptureStore;
   onCaptured: (transcript: string) => Promise<CapturedPlan | null>;
   onFailed?: (transcript: VoiceTranscript) => void;
   onRequested: () => void;
@@ -585,12 +558,12 @@ interface UseCapturePlanningOptions {
 /** 결과가 오기 전에 계획 단계를 떠났으면(취소·다시 시도) 그 결과는 버린다 */
 function useCapturePlanning({
   isPlanning,
-  machine,
+  store,
   onCaptured,
   onFailed,
   onRequested,
 }: UseCapturePlanningOptions) {
-  const { getState, dispatch } = machine;
+  const { getSnapshot, dispatch } = store;
   const runCaptured = useEffectEvent((transcript: string) => onCaptured(transcript));
   const notifyPlanFailed = useEffectEvent((transcript: VoiceTranscript) => onFailed?.(transcript));
   const trackPlanRequested = useEffectEvent(onRequested);
@@ -600,7 +573,7 @@ function useCapturePlanning({
       return;
     }
     const planning = new AbortController();
-    const text = VoiceTranscriptPolicy.getTranscriptText(getState().transcript);
+    const text = VoiceTranscriptPolicy.getTranscriptText(getSnapshot().transcript);
     trackPlanRequested();
     runCaptured(text)
       .then((result) => {
@@ -616,7 +589,7 @@ function useCapturePlanning({
       });
 
     return () => planning.abort();
-  }, [isPlanning, getState, dispatch]);
+  }, [isPlanning, getSnapshot, dispatch]);
 }
 
 type StartRequest = Omit<BeginOptions, 'seed'>;
@@ -635,7 +608,7 @@ interface UseStartCaptureOptions {
 
 function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions): StartCapture {
   const speechRecognizer = useSpeechRecognizer();
-  const { machine, recognizer, telemetry, haptics } = parts;
+  const { store, recognizer, telemetry, haptics } = parts;
   // 기능 확인이 실패하면 시작 옵션을 정하지 못한 채 멈춘다. 이어 듣기가 이 요청으로 확인부터 다시 한다
   const requestRef = useRef<StartRequest | null>(null);
   // 취소하고 다시 시작한 뒤 늦게 끝난 앞 확인이 새 듣기의 옵션을 정하거나 새 듣기를 실패로 만들지 못하게 확인마다 번호를 매긴다
@@ -646,7 +619,7 @@ function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions
     isOutdated: () => boolean,
   ): Promise<boolean> => {
     const capabilities = await speechRecognizer.getCapabilities(mode, locale);
-    if (isOutdated() || !VoiceCapturePolicy.isAwaitingStart(machine.getState())) {
+    if (isOutdated() || !VoiceCapturePolicy.isAwaitingStart(store.getSnapshot())) {
       return false;
     }
     const isOnDevice = capabilities.canRecognizeOnDevice;
@@ -678,13 +651,13 @@ function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions
   };
 
   const begin = async ({ seed, ...request }: BeginOptions): Promise<boolean> => {
-    if (isUnmountedRef.current || !VoiceCapturePolicy.canBegin(machine.getState())) {
+    if (isUnmountedRef.current || !VoiceCapturePolicy.canBegin(store.getSnapshot())) {
       return false;
     }
     requestRef.current = request;
     // 앞 듣기에서 정한 옵션으로 이어 듣지 않게 비운다. 이번 기능 확인이 끝나야 다시 정해진다
     recognizer.setStartOptions(null);
-    machine.dispatch({ type: 'prepare', seed });
+    store.dispatch({ type: 'prepare', seed });
     return prepare(request);
   };
 
@@ -693,7 +666,7 @@ function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions
     if (request == null) {
       return;
     }
-    const { previous, next } = machine.dispatch({ type: 'resume' });
+    const { previous, next } = store.dispatch({ type: 'resume' });
     if (previous === next) {
       return;
     }
@@ -729,7 +702,7 @@ function useChangeCaptureLocale({
   isUnmountedRef,
 }: UseChangeCaptureLocaleOptions): VoiceCaptureControls['changeLocale'] {
   const speechRecognizer = useSpeechRecognizer();
-  const { machine, recognizer, telemetry } = parts;
+  const { store, recognizer, telemetry } = parts;
   // 확인이 끝나기 전에 같은 언어를 또 누르면 구간을 두 번 닫고 이벤트를 두 번 남긴다. 진행 중인 바꾸기를 함께 기다린다
   const pendingRef = useRef<PendingLocaleChange | null>(null);
 
@@ -741,10 +714,10 @@ function useChangeCaptureLocale({
       return;
     }
     recognizer.setStartOptions({ ...startOptions, locale, isOnDevice: canRecognizeOnDevice });
-    if (VoiceCapturePolicy.isActive(machine.getState())) {
+    if (VoiceCapturePolicy.isActive(store.getSnapshot())) {
       telemetry.localeChanged(locale, canRecognizeOnDevice);
     }
-    if (VoiceCapturePolicy.shouldRestartSegment(machine.getState())) {
+    if (VoiceCapturePolicy.shouldRestartSegment(store.getSnapshot())) {
       recognizer.close({ releaseAfterMs: parts.releaseAfterMs });
     }
   };

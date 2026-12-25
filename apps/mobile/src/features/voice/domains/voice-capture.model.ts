@@ -222,10 +222,10 @@ export const VoiceCapturePolicy = {
         }))
         .with(
           [{ status: P.union('listening', 'paused', 'finalizing') }, { type: 'result' }],
-          ([current, { result }]) => ({
-            ...current,
-            transcript: VoiceTranscriptPolicy.applyResult(current.transcript, result),
-          }),
+          ([current, { result }]) => {
+            const transcript = VoiceTranscriptPolicy.applyResult(current.transcript, result);
+            return transcript === current.transcript ? current : { ...current, transcript };
+          },
         )
         // 여는 사이에 떠나도 멈춘다. 그대로 두면 떠난 뒤에 마이크가 열린다
         .with(
