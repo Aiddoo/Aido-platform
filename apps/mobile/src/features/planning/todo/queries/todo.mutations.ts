@@ -522,7 +522,11 @@ export function useUpdateTodoMutationOptions() {
     },
     onMutate: ({ todoId }) => ({ before: findCachedTodo(queryClient, { todoId }) }),
     onSuccess: (saved, variables) => {
-      toast.success(t('todo:toast.todoUpdated'));
+      const isFollowingRepeatChanged =
+        variables.options?.repeat != null && variables.options.scope === 'THIS_AND_FOLLOWING';
+      toast.success(
+        t(isFollowingRepeatChanged ? 'todo:toast.followingUpdated' : 'todo:toast.todoUpdated'),
+      );
       trackEvent('todo_edited', {
         todo_id: variables.todoId,
         field: toTodoEditedFields(variables.fields, variables.options),

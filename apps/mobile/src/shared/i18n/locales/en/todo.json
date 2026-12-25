@@ -1,6 +1,7 @@
 {
   "toast": {
     "todoUpdated": "Updated your to-do",
+    "followingUpdated": "Updated this to-do and the ones after it",
     "todoDeleted": "Deleted your to-do",
     "todosDeleted_one": "Deleted {{count}} to-do",
     "todosDeleted_other": "Deleted {{count}} to-dos",

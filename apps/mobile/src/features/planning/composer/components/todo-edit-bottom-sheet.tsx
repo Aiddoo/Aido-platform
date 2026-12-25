@@ -16,7 +16,6 @@ import { useSuspenseSheetTodo } from '@src/features/planning/todo/hooks/use-susp
 import { useUpdateTodoMutationOptions } from '@src/features/planning/todo/queries/todo.mutations';
 import { todoComposerFormSchema } from '@src/features/planning/todo/schemas/todo-form.schema';
 import { SERVER_VALUES_RESET_OPTIONS } from '@src/shared/constants/server-values-reset-options';
-import type { DateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
@@ -34,9 +33,6 @@ type EditScopeChoice =
   | { kind: 'unscoped' }
   | { kind: 'scoped'; scope: TodoUpdateScope }
   | { kind: 'cancelled' };
-
-// 회차 규칙을 바꾸면 서버가 이후 할 일까지로만 받는다(TODO_0845)
-const FOLLOWING_ONLY_SCOPES = ['THIS_AND_FOLLOWING'] as const satisfies readonly TodoUpdateScope[];
 
 export function TodoEditBottomSheet() {
   return (
@@ -97,17 +93,14 @@ function TodoEditForm({ todo }: TodoEditFormProps) {
   };
 
   // 입력 시트 안에서 내용을 갈아 끼우면 키보드가 내려가는 동안 높이가 튀어 떠 있는 시트로 묻는다
-  const selectEditScope = async (
-    date: DateKey,
-    scopes: readonly TodoUpdateScope[],
-  ): Promise<EditScopeChoice> => {
+  const selectEditScope = async (): Promise<EditScopeChoice> => {
     let isPicked = false;
     const scope = await openSheet<TodoUpdateScope>(
       (close) => (
         <TodoScopeSelect
           action="edit"
-          date={date}
-          scopes={scopes}
+          date={todo.startDate}
+          scopes={TODO_UPDATE_SCOPES}
           onChange={(selected) => {
             isPicked = true;
             close(selected);
@@ -141,8 +134,9 @@ function TodoEditForm({ todo }: TodoEditFormProps) {
       .returnType<Promise<EditScopeChoice>>()
       .with('unscoped', async () => ({ kind: 'unscoped' }))
       .with('thisOnly', async () => ({ kind: 'scoped', scope: 'THIS_ONLY' }))
-      .with('anyScope', () => selectEditScope(todo.startDate, TODO_UPDATE_SCOPES))
-      .with('followingOnly', () => selectEditScope(todo.startDate, FOLLOWING_ONLY_SCOPES))
+      .with('anyScope', () => selectEditScope())
+      // 고를 것이 하나뿐이라 묻지 않고 저장한 뒤 어디까지 바뀌었는지 알린다(TODO_0845)
+      .with('followingOnly', async () => ({ kind: 'scoped', scope: 'THIS_AND_FOLLOWING' }))
       .exhaustive();
     if (choice.kind === 'cancelled') {
       return;

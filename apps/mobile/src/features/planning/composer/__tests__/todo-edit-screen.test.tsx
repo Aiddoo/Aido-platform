@@ -325,7 +325,7 @@ describe('TodoEditSheetRoute', () => {
     expect(httpClient.patch).not.toHaveBeenCalled();
   });
 
-  it('반복을 바꾸면 이후 할 일까지로 묻고 새 규칙을 한 번 보낸다', async () => {
+  it('반복을 바꾸면 범위를 묻지 않고 이후 할 일까지로 새 규칙을 한 번 보낸 뒤 알린다', async () => {
     // Given
     const { httpClient } = await renderEditRoute(
       createParentTodo({
@@ -341,7 +341,6 @@ describe('TodoEditSheetRoute', () => {
     await userEvent.press(await screen.findByRole('button', { name: '매일' }));
     await userEvent.press(await screen.findByText('주말'));
     await save();
-    await userEvent.press(await screen.findByRole('button', { name: '이 할 일과 이후 할 일' }));
 
     // Then
     await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
@@ -354,5 +353,6 @@ describe('TodoEditSheetRoute', () => {
         end: { type: 'NEVER' },
       },
     });
+    expect(await screen.findByText('이번부터 다음 회차까지 바꿨어요')).toBeOnTheScreen();
   });
 });
