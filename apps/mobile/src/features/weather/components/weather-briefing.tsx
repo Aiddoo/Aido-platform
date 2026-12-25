@@ -338,6 +338,7 @@ function WeatherBriefingChip({
   const iconSize = Math.round(CHIP_ICON_SIZE * useFontScaleRatio());
   return (
     <Chip
+      size="sm"
       variant="tertiary"
       className={cn(
         'min-h-[26px] gap-0.75 self-start rounded-[13px] py-0 pr-2.25 pl-1.75',
@@ -352,9 +353,7 @@ function WeatherBriefingChip({
         width={iconSize}
         height={iconSize}
       />
-      <Text size="e1" weight="semibold" color="onSky" className="tabular-nums">
-        {label}
-      </Text>
+      <Chip.Label className="text-on-sky tabular-nums">{label}</Chip.Label>
     </Chip>
   );
 }

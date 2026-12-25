@@ -158,9 +158,9 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
             pointerEvents="none"
             className="mt-0.5 self-start"
           >
-            <Text size="e2" color={isLinked ? 'accent' : 'default'}>
+            <Chip.Label>
               {isLinked ? t('linkedAccounts.linked') : t('linkedAccounts.notLinked')}
-            </Text>
+            </Chip.Label>
           </Chip>
           {isLastLoginMethod && (
             <Text size="e1" color="muted">

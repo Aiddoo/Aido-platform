@@ -188,17 +188,6 @@ export default defineConfig({
         'aido/logger-event-constant': 'error',
         'aido/no-tracking-in-effect': 'error',
         'aido/effect-cleanup': 'error',
-        'react/forbid-elements': [
-          'error',
-          {
-            forbid: [
-              {
-                element: 'Chip.Label',
-                message: 'Chip.Label은 앱 글꼴을 따르지 않습니다. 글자는 자식 <Text>로 넣으세요.',
-              },
-            ],
-          },
-        ],
         'aido/error-boundary-fallback': 'error',
         'aido/forward-on-press': 'error',
         'aido/namespace-part-name': 'error',
@@ -229,7 +218,6 @@ export default defineConfig({
         'aido/back-handler-location': 'error',
         'aido/no-classname-concat': 'error',
         'aido/shared-value-accessor': 'error',
-        'aido/menu-item-title-text': 'error',
         'aido/no-switch-statement': 'error',
         'aido/no-locale-literal-comparison': 'error',
         'aido/no-restating-comment': 'error',

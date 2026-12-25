@@ -173,10 +173,8 @@ function RewardLine({ label, value }: { label: string; value: string }) {
 
   return (
     <VStack gap={6} accessible accessibilityLabel={t('myInvite.rewardLineLabel', { label, value })}>
-      <Chip size="sm" variant="soft" className="bg-main/10">
-        <Text size="e1" weight="bold" color="accent">
-          {label}
-        </Text>
+      <Chip size="sm" variant="soft">
+        <Chip.Label>{label}</Chip.Label>
       </Chip>
       <WordWrapText size="b3">{value}</WordWrapText>
     </VStack>

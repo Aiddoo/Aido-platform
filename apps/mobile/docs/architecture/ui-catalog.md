@@ -100,13 +100,12 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 - 겹 구조를 지킨다(`Tabs.List` → `Tabs.Trigger`, `Menu.Portal` → `Menu.Content`). 다른 누름 부품에 맡길 때는 `asChild`를 쓰고 감싸는 `View`를 더하지 않는다.
 - variant는 뜻으로 고른다: `primary`는 맥락마다 주 동작 하나, `secondary` 대안, `tertiary`·`ghost` 낮은 강조, `danger` 파괴 동작. `className`은 배치와 위 표에 정한 덮어쓰기만 준다.
-- 글자 부품(`Chip.Label`, `Tabs.Label`, `Menu.ItemTitle`)에 날글자를 넘기지 않는다. 앱 `Text`를 자식으로 둔다(`aido/tabs-label-text`, `aido/menu-item-title-text`).
+- heroui의 글자 자리(`Chip.Label`, `Menu.ItemTitle`, `Alert.Title`)에는 글자를 바로 넣는다. 글꼴과 글꼴 크기 설정은 `FontScaleProvider`가 heroui 글자에도 건다. 앱 `Text`를 안에 겹치면 줄바꿈 규칙이 바깥 것만 먹고 색과 크기를 두 번 정하게 된다. 한 문장 안에서 일부만 강조할 때만 `Text`를 넣는다. `Tabs.Label`은 자식 `Text`로 넣는다(`aido/tabs-label-text`).
+- 글자 자리의 `className`에 앱 크기(`text-b3`)와 글자색(`text-muted`)을 함께 주지 않는다. heroui의 tailwind-merge는 앱 크기 이름을 색으로 읽어 하나를 지운다. 색은 `variant`·`color`·`status`로 고른다.
 
 ```tsx
-<Chip size="sm" variant="soft" color="accent">
-  <Text size="e1" className="text-accent-soft-foreground">
-    {t('badge.new')}
-  </Text>
+<Chip size="sm" variant="soft" color="accent" pointerEvents="none">
+  <Chip.Label>{t('badge.new')}</Chip.Label>
 </Chip>
 ```
 

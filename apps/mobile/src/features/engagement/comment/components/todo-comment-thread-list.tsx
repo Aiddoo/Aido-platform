@@ -270,15 +270,11 @@ function TodoCommentThreadListSortBar({
         >
           <Menu.Item id={TODO_COMMENT_SORT.LATEST}>
             <Menu.ItemIndicator />
-            <Menu.ItemTitle>
-              <Text size="b2">{t('sort.latest')}</Text>
-            </Menu.ItemTitle>
+            <Menu.ItemTitle>{t('sort.latest')}</Menu.ItemTitle>
           </Menu.Item>
           <Menu.Item id={TODO_COMMENT_SORT.POPULAR}>
             <Menu.ItemIndicator />
-            <Menu.ItemTitle>
-              <Text size="b2">{t('sort.popular')}</Text>
-            </Menu.ItemTitle>
+            <Menu.ItemTitle>{t('sort.popular')}</Menu.ItemTitle>
           </Menu.Item>
         </Menu.Group>
       </MenuContent>
