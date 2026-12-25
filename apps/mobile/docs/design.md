@@ -193,6 +193,6 @@ Reanimated의 `duration`·`delay`는 `ANIMATION` 상수(`shared/constants/animat
 - 말풍선은 지금 쓸 것(입력 칩, 첫 메모)을 가리지 않는다. 대상 옆에 자리가 좁으면 제목 없이 설명 한 문장만 쓰고, 자세한 안내는 연 화면이 맡는다.
 - 한 화면에 코치마크는 하나다. 작성 창은 음성 시작이 먼저고, 그 안내가 보인 창에서는 제목 날짜 읽기를 띄우지 않고 다음에 연 창에서 띄운다. 네이티브 헤더 버튼에는 말풍선을 붙일 수 없어 검색은 새 기능 소개와 검색 첫 화면 안내가 맡는다.
 - 스크롤 안 대상(피드 맨 아래 AI 제안 입구)은 탭 막대 위에 다 보일 때만 연다(`onScreenTargetRef`). 피드가 움직이는 동안 내렸다가 멈춘 자리에서 다시 잰다.
-- 기간 규칙은 각 모델에 두고 사실로 이름 지으며(`isPromptSnoozed`, `isInChecklistWindow`) 상수 이름에 단위를 넣는다(`PUSH_PROMPT_SNOOZE_DAYS`).
+- 기간 규칙은 각 모델에 두고 사실로 이름 지으며(`isPromptSnoozed`, `isInActivationWindow`) 상수 이름에 단위를 넣는다(`PUSH_PROMPT_SNOOZE_DAYS`).
 - 기록은 계정 범위 저장 값(`useStoredValue(def, accountId)`)이다. 키 이름과 정의는 [data](./architecture/data.md)를 본다.
 - 이벤트는 `{entity}_shown`·`{entity}_dismissed`로 맞춘다.
