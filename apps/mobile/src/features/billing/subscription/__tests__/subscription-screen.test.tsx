@@ -196,7 +196,7 @@ describe('SubscriptionScreen', () => {
     expect(await screen.findByRole('button', { name: '월간으로 시작하기' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /^월간 구독/ })).toBeChecked();
     expect(screen.getByTestId('subscription-renewal-disclosure').props.children).toMatch(
-      /^월\u00A0₩3,900 정기결제/,
+      /^오늘부터 월\u00A0₩3,900 정기결제/,
     );
   });
 
