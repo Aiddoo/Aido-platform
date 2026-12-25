@@ -40,7 +40,6 @@ import type { AchievementApi } from '@src/features/insights/achievement/apis/ach
 import type { ReportApi } from '@src/features/insights/report/apis/report.api';
 import type { MemoApi } from '@src/features/notes/memo/apis/memo.api';
 import type { NotificationApi } from '@src/features/notification/apis/notification.api';
-import type { MarketingPushPromptRepository } from '@src/features/notification/repositories/marketing-push-prompt.repository';
 import type { NotificationBadgeService } from '@src/features/notification/services/notification-badge.service';
 import type { PushRegistrationService } from '@src/features/notification/services/push-registration.service';
 import type { PushNotificationEntryStore } from '@src/features/notification/stores/push-notification-entry.store';
@@ -172,7 +171,6 @@ export interface DIContainer extends SharedDependencies {
   /** 앱 화면 묶음이 그린 알림 화면 guard 값 */
   pushOnboardingGuardStore: PushOnboardingGuardStore;
   pushRegistrationService: PushRegistrationService;
-  marketingPushPromptRepository: MarketingPushPromptRepository;
 
   inviteApi: InviteApi;
   inviteService: InviteService;
@@ -432,9 +430,6 @@ export function usePushOnboardingGuardStore() {
 }
 export function usePushRegistrationService() {
   return useDI().pushRegistrationService;
-}
-export function useMarketingPushPromptRepository() {
-  return useDI().marketingPushPromptRepository;
 }
 
 export function useInviteApi() {

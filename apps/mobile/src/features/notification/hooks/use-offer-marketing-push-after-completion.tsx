@@ -1,8 +1,4 @@
-import {
-  useLogger,
-  useMarketingPushPromptRepository,
-  useSessionEpoch,
-} from '@src/bootstrap/providers/di-context';
+import { useLogger, useSessionEpoch } from '@src/bootstrap/providers/di-context';
 import { subscribeTodoCompletionChanged } from '@src/core/events/todo-completion-changed';
 import {
   ensureConsent,
@@ -18,6 +14,8 @@ import { getNowInstant } from '@src/shared/date/clock';
 import { getErrorMessage } from '@src/shared/errors';
 import { useTranslation } from '@src/shared/i18n';
 import { readWithoutBlocking } from '@src/shared/query/read-without-blocking';
+import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
+import { useStoredValueStorage } from '@src/shared/storage/use-stored-value';
 import {
   BottomSheet,
   Button,
@@ -37,6 +35,7 @@ import { MarketingPushPromptPolicy } from '../domains/marketing-push-prompt.mode
 import { PushPermissionPolicy } from '../domains/push-permission.model';
 import { ensurePushPermission } from '../queries/push-permission-cache';
 import { useGetPushPermissionQueryOptions } from '../queries/push-permission.queries';
+import { marketingPushPromptStoredValue } from '../schemas/marketing-push-prompt-storage.schema';
 
 /** null은 답 없이 사라졌을 때(로그아웃 등)라 거절로 남기지 않는다 */
 type MarketingPushOfferChoice = 'agree' | 'dismiss' | null;
@@ -101,7 +100,7 @@ function useAfterTodoCompleted(onCompleted: (signal: AbortSignal) => Promise<voi
 /** 제안할 계정. 기기 알림이나 앱 푸시가 꺼져 있으면 동의를 받아도 알림이 닿지 않아 제안하지 않는다 */
 function useFindMarketingPushOfferAccountId() {
   const queryClient = useQueryClient();
-  const repository = useMarketingPushPromptRepository();
+  const storage = useStoredValueStorage(marketingPushPromptStoredValue);
   const logger = useLogger();
   const consentQueryOptions = useGetConsentQueryOptions();
   const preferenceQueryOptions = useGetPreferenceQueryOptions();
@@ -133,10 +132,13 @@ function useFindMarketingPushOfferAccountId() {
       preference == null ||
       consent == null ||
       !PushPermissionPolicy.canReceivePush(permission, preference) ||
-      !MarketingPushPromptPolicy.shouldPrompt(repository.find(me.id), {
-        consent,
-        now: getNowInstant(),
-      })
+      !MarketingPushPromptPolicy.shouldPrompt(
+        readStoredValue(storage, marketingPushPromptStoredValue, me.id),
+        {
+          consent,
+          now: getNowInstant(),
+        },
+      )
     ) {
       return null;
     }
@@ -147,7 +149,7 @@ function useFindMarketingPushOfferAccountId() {
 /** 시트를 띄우고 고른 답을 남긴다. 동의 뒤 닫히는 애니메이션도 닫힘을 알리므로 처음 고른 답 하나만 남긴다 */
 function useOpenMarketingPushOffer() {
   const overlay = useOverlay();
-  const repository = useMarketingPushPromptRepository();
+  const storage = useStoredValueStorage(marketingPushPromptStoredValue);
   const { trackEvent } = useTrack();
 
   return async (accountId: string, { isCurrent }: { isCurrent: () => boolean }) => {
@@ -174,7 +176,12 @@ function useOpenMarketingPushOffer() {
         if (!isCurrent()) {
           return;
         }
-        repository.dismiss(accountId, getNowInstant());
+        writeStoredValue(
+          storage,
+          marketingPushPromptStoredValue,
+          { dismissedAt: getNowInstant() },
+          accountId,
+        );
         trackEvent('marketing_push_prompt_dismissed', { source: 'completion_sheet' });
       })
       // 동의는 서버가 기록한 뒤 동의 mutation이 센다

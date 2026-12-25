@@ -7,6 +7,8 @@ import { CONSENT_QUERY_KEYS } from '@src/features/identity/consent/queries/conse
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
+import { getNowInstant } from '@src/shared/date/clock';
+import { readStoredValue } from '@src/shared/storage/define-stored-value';
 import {
   createAnalyticsStub,
   createHttpClientStub,
@@ -19,6 +21,7 @@ import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { PUSH_PERMISSION_QUERY_KEYS } from '../queries/push-permission-query-keys';
+import { marketingPushPromptStoredValue } from '../schemas/marketing-push-prompt-storage.schema';
 import { useOfferMarketingPushAfterCompletion } from './use-offer-marketing-push-after-completion';
 
 const OFFER_DELAY_MS = 700;
@@ -51,7 +54,7 @@ async function renderOffer() {
     withLocalDate: true,
     withOverlay: true,
   });
-  return { analytics, httpClient, sessionEpoch, prompts: di.marketingPushPromptRepository };
+  return { analytics, httpClient, sessionEpoch, syncStorage: di.syncStorage };
 }
 
 describe('useOfferMarketingPushAfterCompletion', () => {
@@ -91,6 +94,27 @@ describe('useOfferMarketingPushAfterCompletion', () => {
     );
   });
 
+  it('출시된 앱이 남긴 닫은 시각이 있으면 다시 제안하지 않는다', async () => {
+    // Given
+    const { analytics, syncStorage } = await renderOffer();
+    syncStorage.set(
+      `aido_notification_marketing_push_prompt_v1:${createUser().id}`,
+      JSON.stringify({ dismissedAt: getNowInstant() }),
+    );
+
+    // When
+    await act(async () => {
+      emitTodoCompletionChanged({ isCompleted: true });
+      await jest.advanceTimersByTimeAsync(OFFER_DELAY_MS);
+    });
+
+    // Then
+    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
+      'marketing_push_prompt_shown',
+      expect.anything(),
+    );
+  });
+
   it('알림 설정을 읽는 사이 로그아웃하면 시트를 띄우지 않는다', async () => {
     // Given
     const { analytics, httpClient, sessionEpoch } = await renderOffer();
@@ -118,7 +142,7 @@ describe('useOfferMarketingPushAfterCompletion', () => {
 
   it('동의하면 시트가 닫히는 순간에도 거절로 남기지 않는다', async () => {
     // Given
-    const { analytics, httpClient, prompts } = await renderOffer();
+    const { analytics, httpClient, syncStorage } = await renderOffer();
     httpClient.patch.mockResolvedValue(
       ok({ marketingPushAgreedAt: '2026-03-01T12:00:00.000Z', marketingPushWithdrawnAt: null }),
     );
@@ -141,6 +165,8 @@ describe('useOfferMarketingPushAfterCompletion', () => {
       'marketing_push_prompt_dismissed',
       expect.anything(),
     );
-    expect(prompts.find(createUser().id).dismissedAt).toBeNull();
+    expect(
+      readStoredValue(syncStorage, marketingPushPromptStoredValue, createUser().id).dismissedAt,
+    ).toBeNull();
   });
 });
