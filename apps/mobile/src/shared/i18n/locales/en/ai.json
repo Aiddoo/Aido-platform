@@ -29,7 +29,9 @@
       "dayEmpty": "{{date}} · No to-dos",
       "completionHours": "When you usually finish",
       "peakHour": "You finished the most around {{hour}}",
-      "hourCompletions": "{{hour}} · Finished {{count}}"
+      "hourCompletions": "{{hour}} · Finished {{count}}",
+      "nextWeekTip": "Try this next week",
+      "nextMonthTip": "Try this next month"
     },
     "coach": {
       "aiTitle": "AI coach",

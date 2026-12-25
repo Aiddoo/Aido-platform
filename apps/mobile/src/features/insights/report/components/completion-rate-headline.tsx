@@ -34,7 +34,7 @@ export function CompletionRateHeadline({ report }: CompletionRateHeadlineProps) 
           <RateRow
             rate={formatPercent(completionRate, locale)}
             changeChip={
-              <Chip size="sm" variant="soft" color="success" pointerEvents="none">
+              <Chip size="sm" variant="soft" color="accent" pointerEvents="none">
                 <Chip.Label>
                   {t('report.headline.improved', { points: formatCount(changePoints, locale) })}
                 </Chip.Label>

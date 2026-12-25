@@ -2,11 +2,7 @@ import { useFeatureAccess } from '@src/features/billing/subscription/hooks/use-f
 import { AiConsentNotice } from '@src/features/identity/consent/components/ai-consent-notice';
 import { refreshWeeklyAchievements } from '@src/features/insights/achievement/queries/achievement-cache';
 import { FirstReport } from '@src/features/insights/report/components/first-report';
-import {
-  RecentCompletionTrend,
-  ReportList,
-  ThisWeekRecord,
-} from '@src/features/insights/report/components/report-list';
+import { ReportList, ThisWeekRecord } from '@src/features/insights/report/components/report-list';
 import { ReportStatusBanner } from '@src/features/insights/report/components/report-status-banner';
 import { useReportType } from '@src/features/insights/report/hooks/use-report-params';
 import { refreshReports } from '@src/features/insights/report/queries/report-cache';
@@ -86,22 +82,7 @@ export default function ReportsScreen() {
                   <Spacing size={12} />
 
                   <Suspense fallback={<ReportList.Loading />}>
-                    <ReportList
-                      trend={
-                        <QueryErrorBoundary fallback={RecentCompletionTrend.Error}>
-                          <Suspense fallback={<RecentCompletionTrend.Loading />}>
-                            <RecentCompletionTrend />
-                          </Suspense>
-                        </QueryErrorBoundary>
-                      }
-                      thisWeekRecord={
-                        <QueryErrorBoundary fallback={ThisWeekRecord.Error}>
-                          <Suspense fallback={<ThisWeekRecord.Loading />}>
-                            <ThisWeekRecord access="premium" />
-                          </Suspense>
-                        </QueryErrorBoundary>
-                      }
-                    />
+                    <ReportList />
                   </Suspense>
                 </QueryErrorBoundary>
               </>
@@ -128,15 +109,15 @@ export default function ReportsScreen() {
 
                 <Spacing size={12} />
 
-                <ReportList.Free
-                  thisWeekRecord={
-                    <QueryErrorBoundary fallback={ThisWeekRecord.Error}>
-                      <Suspense fallback={<ThisWeekRecord.Loading />}>
-                        <ThisWeekRecord access="free" />
-                      </Suspense>
-                    </QueryErrorBoundary>
-                  }
-                />
+                <QueryErrorBoundary fallback={ThisWeekRecord.Error}>
+                  <Suspense fallback={<ThisWeekRecord.Loading />}>
+                    <ThisWeekRecord access="free" />
+                  </Suspense>
+                </QueryErrorBoundary>
+
+                <Spacing size={20} />
+
+                <ReportList.Free />
               </>
             ))
             // 프리미엄 사용자가 매번 보는 화면이라 권한을 기다리는 동안에도 같은 자리를 잡는다

@@ -9,7 +9,7 @@ import { AspectRatio, Box, HStack, Text, TextSkeleton, VStack } from '@src/share
 import { clamp, range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
 import { useDeferredValue, useEffect } from 'react';
-import type { AccessibilityActionEvent, AccessibilityValue, LayoutChangeEvent } from 'react-native';
+import type { AccessibilityActionEvent, LayoutChangeEvent } from 'react-native';
 import {
   GestureDetector,
   useCompetingGestures,
@@ -34,6 +34,7 @@ import {
   CHART_TAP_MAX_DISTANCE_PT,
 } from '../constants/report-chart.constants';
 import { type BarShape, toBarIndex, toBarRects } from '../utils/bar-chart.geometry';
+import type { ReportChartProps } from './report-chart.types';
 
 const ACCESSIBILITY_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }];
 // 차트와 .Loading이 같은 비율을 써야 받은 뒤 자리가 움직이지 않는다
@@ -47,17 +48,6 @@ const TICK_STEP_CHOICES_HOURS = [3, 6];
 const WIDEST_TICK_STEP_HOURS = 12;
 const TICK_LABEL_MIN_WIDTH_PT = 56;
 
-interface CompletionHourChartProps {
-  values: readonly number[];
-  labels: readonly string[];
-  selectedIndex: number | null;
-  onSelectedIndexChange: (index: number) => void;
-  accessibilityLabel: string;
-  accessibilityValue?: AccessibilityValue;
-  className?: string;
-  testID?: string;
-}
-
 export function CompletionHourChart({
   values,
   labels,
@@ -65,21 +55,21 @@ export function CompletionHourChart({
   onSelectedIndexChange,
   accessibilityLabel,
   accessibilityValue,
-  className,
-  testID,
-}: CompletionHourChartProps) {
+  ...props
+}: ReportChartProps<number>) {
   const haptics = useHaptics();
   const isAnimationActive = useIsAnimationActive();
   const [layoutSize, handleLabelLayout] = useLayoutSize();
   const fontScaledSize = useFontScaledSize();
-  const trackColor = useResolvedColor('text-gray-3');
-  const fillColor = useResolvedColor('text-main/40');
-  const selectedColor = useResolvedColor('text-main');
+  const trackColor = useResolvedColor('text-track');
+  const fillColor = useResolvedColor('text-accent/40');
+  const selectedColor = useResolvedColor('text-accent');
   const width = useSharedValue(0);
   const reveal = useSharedValue(isAnimationActive ? 0 : 1);
   const touchedIndex = useSharedValue<number | null>(null);
   const deferredValues = useDeferredValue(values);
   const barCount = deferredValues.length;
+  const selectedLabel = selectedIndex == null ? undefined : labels[selectedIndex];
   const tickStepHours =
     TICK_STEP_CHOICES_HOURS.find(
       (stepHours) =>
@@ -181,14 +171,14 @@ export function CompletionHourChart({
   };
 
   return (
-    <VStack gap={CHART_LABEL_GAP_PT} className={className} testID={testID}>
+    <VStack gap={CHART_LABEL_GAP_PT} {...props}>
       <GestureDetector gesture={gesture}>
         <AspectRatio
           ratio={HOUR_CHART_ASPECT_RATIO}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={accessibilityLabel}
-          accessibilityValue={accessibilityValue}
+          accessibilityValue={accessibilityValue ?? { text: selectedLabel }}
           accessibilityActions={ACCESSIBILITY_ACTIONS}
           onAccessibilityAction={handleAccessibilityAction}
           onLayout={handleLayout}
@@ -222,7 +212,7 @@ function CompletionHourChartLoading({ className }: { className?: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT} className={className}>
       <AspectRatio ratio={HOUR_CHART_ASPECT_RATIO}>
-        <Skeleton className="flex-1 rounded-xl" />
+        <Skeleton className="flex-1 rounded-field" />
       </AspectRatio>
       <TextSkeleton size="e1" />
     </VStack>

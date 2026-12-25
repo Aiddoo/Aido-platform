@@ -28,7 +28,9 @@
       "dayEmpty": "{{date}} · 할 일이 없었어요",
       "completionHours": "주로 끝낸 시간",
       "peakHour": "{{hour}}에 가장 많이 끝냈어요",
-      "hourCompletions": "{{hour}} · {{count}}개 끝냈어요"
+      "hourCompletions": "{{hour}} · {{count}}개 끝냈어요",
+      "nextWeekTip": "다음 주에 해 볼 것",
+      "nextMonthTip": "다음 달에 해 볼 것"
     },
     "coach": {
       "aiTitle": "AI 코치",
