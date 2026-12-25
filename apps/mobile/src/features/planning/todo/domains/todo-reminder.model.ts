@@ -6,7 +6,7 @@ import { getZoneOffsetMs, toHHmm } from '@src/shared/date/zoned';
 import { clamp, uniq } from 'es-toolkit';
 
 /** 고르는 알림을 넣을 수 없는 까닭 */
-export type ReminderIssue = 'duplicate' | 'no-time' | 'out-of-range';
+type ReminderIssue = 'duplicate' | 'no-time' | 'out-of-range';
 
 // 고른 시각은 시작한 날이거나 그 전날이다. 시계가 바뀌는 날은 시차가 둘이고, 겹치는 시각은 시작에 더 가까운 쪽이 앞선다
 function getPickedInstantCandidates(
