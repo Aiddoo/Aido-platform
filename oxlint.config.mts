@@ -407,6 +407,12 @@ export default defineConfig({
       },
     },
     {
+      files: ['apps/api/src/**/*.mapper.ts', 'apps/api/src/**/*.log-events.ts'],
+      rules: {
+        'aido/pure-role-files': 'error',
+      },
+    },
+    {
       files: ['apps/api/src/**/*.use-case.ts'],
       rules: {
         'aido/use-case-single-execute': 'error',

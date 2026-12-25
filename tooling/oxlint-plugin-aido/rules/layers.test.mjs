@@ -230,3 +230,26 @@ export abstract class MemoRepositoryPort {
     },
   ],
 });
+
+tester.run('pure-role-files', rules['pure-role-files'], {
+  valid: [
+    'export function toMemoResponse(memo: Memo): MemoResponse { return { id: memo.id }; }',
+    'export const toMemoRow = (memo: Memo) => ({ id: memo.id });',
+    "export const MemoLogEvent = { CREATED: 'notes.memo.created' } as const;",
+    'export function toModel(model: Model) { return wrapModel({ model, middleware: { wrap: async (run) => run() } }); }',
+  ],
+  invalid: [
+    {
+      code: 'export async function withTodoTargets(items: Item[], reader: Reader) { return reader.list(items); }',
+      errors: [{ message: /withTodoTargets: 매퍼·로그 이벤트 파일에는/ }],
+    },
+    {
+      code: 'const sendAll = async (items: Item[]) => { await send(items); };',
+      errors: [{ message: /sendAll: 매퍼·로그 이벤트 파일에는/ }],
+    },
+    {
+      code: 'export function resolveLocale(reader: Reader): Promise<Locale> { return reader.read(); }',
+      errors: [{ message: /resolveLocale: 매퍼·로그 이벤트 파일에는/ }],
+    },
+  ],
+});

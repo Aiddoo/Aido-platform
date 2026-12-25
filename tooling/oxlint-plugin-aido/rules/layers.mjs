@@ -490,9 +490,52 @@ const portReturnShape = {
   },
 };
 
+const FUNCTION_TYPES = new Set([
+  'FunctionDeclaration',
+  'FunctionExpression',
+  'ArrowFunctionExpression',
+]);
+
+/** 파일 최상위에 선언한 함수마다 { name, node } */
+function* topLevelFunctions(program) {
+  for (const declaration of topLevelDeclarations(program)) {
+    if (declaration.type === 'FunctionDeclaration') {
+      yield { name: declaration.id?.name ?? '[이름 없는 함수]', node: declaration };
+    }
+    if (declaration.type === 'VariableDeclaration') {
+      for (const { id, init } of declaration.declarations) {
+        if (FUNCTION_TYPES.has(init?.type)) {
+          yield { name: id.name ?? '[이름 없는 함수]', node: init };
+        }
+      }
+    }
+  }
+}
+
+// mapper와 log-events는 값을 바꾸거나 이름만 적는 파일이라고 읽는다. 기다리는 일(조회·발송·커밋 뒤 작업)이 숨으면
+// UseCase를 읽는 사람이 부수효과를 놓친다. SDK에 넘기는 콜백처럼 안쪽 함수는 보지 않는다
+const pureRoleFiles = {
+  meta: { type: 'problem' },
+  create(context) {
+    return {
+      Program(program) {
+        for (const { name, node } of topLevelFunctions(program)) {
+          if (node.async || PROMISE_NAMES.has(getReferenceName(getReturnType(node)))) {
+            context.report({
+              node,
+              message: `${name}: 매퍼·로그 이벤트 파일에는 기다리지 않는 순수 함수만 둔다. 조회·발송·뒷일은 UseCase로 옮긴다.`,
+            });
+          }
+        }
+      },
+    };
+  },
+};
+
 export default {
   'aggregate-shape': aggregateShape,
   'use-case-single-execute': useCaseSingleExecute,
   'port-id-value-object': portIdValueObject,
   'port-return-shape': portReturnShape,
+  'pure-role-files': pureRoleFiles,
 };
