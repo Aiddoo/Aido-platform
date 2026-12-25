@@ -2,6 +2,7 @@ import type { SpeechLocale, SpeechMode } from '@src/core/ports/speech-recognizer
 import type { EntitlementGateSurface } from '@src/features/billing/subscription/constants/subscription.events';
 import type { EntitlementFeature } from '@src/features/billing/subscription/domains/feature-quota.model';
 import { useEntitlementGate } from '@src/features/billing/subscription/hooks/use-entitlement-gate';
+import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import { useClaimAiConsentRenewal } from '@src/features/device/coachmark/hooks/use-claim-ai-consent-renewal';
 import { useAiDataSharingConsentGate } from '@src/features/identity/consent/hooks/use-ai-data-sharing-consent-gate';
 import { useTrack } from '@src/shared/analytics';
@@ -9,6 +10,7 @@ import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
 import { useTranslation } from '@src/shared/i18n';
 import { useAppToast } from '@src/shared/ui';
+import { useQueryClient } from '@tanstack/react-query';
 
 import type { VoiceCaptureEntry } from '../constants/voice.events';
 import { useEnsureMicrophonePermission } from './use-ensure-microphone-permission';
@@ -47,6 +49,7 @@ export function useVoiceCaptureReadiness({
   const { t } = useTranslation('ai');
   const { trackEvent } = useTrack();
   const toast = useAppToast();
+  const queryClient = useQueryClient();
   const gate = useEntitlementGate(feature, { surface });
   const claimRenewalPrompt = useClaimAiConsentRenewal();
   const aiConsent = useAiDataSharingConsentGate({ claimRenewalPrompt });
@@ -76,6 +79,8 @@ export function useVoiceCaptureReadiness({
     if (!isGranted || isUnmountedRef.current) {
       return NOT_READY;
     }
+    // 다른 기기에서 썼거나 구독이 바뀌었을 수 있다. 말하는 동안 받아 정리하기 전에 맞는 횟수를 보인다
+    invalidateEntitlements(queryClient);
     return { isReady: true, wasConsentAsked: consent.wasAsked };
   };
 }

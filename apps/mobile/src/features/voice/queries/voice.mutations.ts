@@ -6,7 +6,10 @@ import {
   isFreeOfChargeError,
   isLimitedFeatureError,
 } from '@src/features/billing/subscription/domains/entitlement.error';
-import { reflectFeatureQuota } from '@src/features/billing/subscription/queries/entitlement-cache';
+import {
+  markEntitlementsStale,
+  reflectFeatureQuota,
+} from '@src/features/billing/subscription/queries/entitlement-cache';
 import { isAiDataSharingConsentRequiredError } from '@src/features/identity/consent/domains/consent.error';
 import { markAiDataSharingConsentRequired } from '@src/features/identity/consent/queries/consent-cache';
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
@@ -134,18 +137,21 @@ export function useCreateQuickPlanMutationOptions() {
     networkMode: 'always',
     mutationFn: async ({ input, idempotencyKey, signal }: CreateQuickPlanVariables) =>
       unwrap(await voiceApi.createQuickPlan(input, idempotencyKey, signal)),
-    onSuccess: ({ plan, featureQuota, isCharged }) => {
-      reflectFeatureQuota(queryClient, featureQuota);
+    onSuccess: async ({ plan, featureQuota, isCharged }) => {
+      await reflectFeatureQuota(queryClient, featureQuota);
       trackEvent('voice_plan_generated', {
         source: toAnalyticsSource(plan.source),
         ...summarizePlanForAnalytics(plan),
         charged: isCharged,
       });
     },
-    onError: (error, { input, signal }) => {
+    onError: async (error, { input, signal }) => {
       if (signal?.aborted === true) {
+        markEntitlementsStale(queryClient);
         return;
       }
+      // 까닭을 가리기 전에 횟수부터 서버와 맞춘다. 한도에 걸린 답도 남은 횟수를 싣고 온다
+      await reflectFeatureQuota(queryClient, parseErrorFeatureQuota(error));
       // 동의 안내는 AI를 요청한 화면이 띄우고, 동의하면 같은 요청을 다시 보낸다
       if (isAiDataSharingConsentRequiredError(error)) {
         markAiDataSharingConsentRequired(queryClient);
@@ -163,10 +169,6 @@ export function useCreateQuickPlanMutationOptions() {
         return;
       }
 
-      const featureQuota = parseErrorFeatureQuota(error);
-      if (featureQuota != null) {
-        reflectFeatureQuota(queryClient, featureQuota);
-      }
       // 서버가 환불까지 끝냈다고 알린 오류에만 "차감되지 않아요"를 보여 준다
       showMutationError(error, {
         feature: 'voice',
@@ -203,8 +205,8 @@ export function useCreateVoiceNoteDigestMutationOptions() {
       }
       return unwrap(await voiceApi.createVoiceNoteDigest(input, idempotencyKey, signal));
     },
-    onSuccess: ({ plan, featureQuota, isCharged }) => {
-      reflectFeatureQuota(queryClient, featureQuota);
+    onSuccess: async ({ plan, featureQuota, isCharged }) => {
+      await reflectFeatureQuota(queryClient, featureQuota);
       trackEvent('voice_plan_generated', {
         source: toAnalyticsSource(plan.source),
         ...summarizePlanForAnalytics(plan),
@@ -215,10 +217,13 @@ export function useCreateVoiceNoteDigestMutationOptions() {
         trackAttributedFeatureSuccess({ accountId, feature: 'voice_note' });
       }
     },
-    onError: (error, { signal }) => {
+    onError: async (error, { signal }) => {
       if (signal?.aborted === true) {
+        markEntitlementsStale(queryClient);
         return;
       }
+      // 까닭을 가리기 전에 횟수부터 서버와 맞춘다. 한도에 걸린 답도 남은 횟수를 싣고 온다
+      await reflectFeatureQuota(queryClient, parseErrorFeatureQuota(error));
       // 동의 안내는 AI를 요청한 화면이 띄우고, 동의하면 같은 요청을 다시 보낸다
       if (isAiDataSharingConsentRequiredError(error)) {
         markAiDataSharingConsentRequired(queryClient);
@@ -227,17 +232,8 @@ export function useCreateVoiceNoteDigestMutationOptions() {
 
       const cause = getVoicePlanFailure(error);
       trackEvent('voice_plan_failed', { source: toAnalyticsSource('voice-note'), cause });
+      // 한도 안내 시트와 실패 안내는 정리를 요청한 화면이 띄운다. 한 오류는 한 곳에서만 보인다(보고는 정리 훅이 한다)
       haptics.notify('error');
-      // 한도 안내 시트는 정리를 요청한 화면이 띄운다
-      if (isLimitedFeatureError(error)) {
-        return;
-      }
-
-      const featureQuota = parseErrorFeatureQuota(error);
-      if (featureQuota != null) {
-        reflectFeatureQuota(queryClient, featureQuota);
-      }
-      // 화면이 실패를 직접 보여 주므로 토스트를 띄우지 않는다. 한 오류는 한 곳에서만 보인다(보고는 정리 훅이 한다)
     },
     meta: { errorFeedback: false },
   });
