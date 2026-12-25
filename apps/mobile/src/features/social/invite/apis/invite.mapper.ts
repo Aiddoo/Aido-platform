@@ -88,7 +88,7 @@ export function toInvitePreview(dto: InvitePreviewWithRewardsResponse): InvitePr
 function toInvitedFriend(dto: InvitedFriendResponse): InvitedFriend {
   return {
     id: dto.userId,
-    ...pick(dto, ['name', 'userTag', 'profileImage', 'status', 'activeDayCount']),
+    ...pick(dto, ['name', 'userTag', 'profileImage', 'status']),
     joinedAt: toInstant(dto.joinedAt),
     qualifiedAt: toNullableInstant(dto.qualifiedAt),
     rejectionReason: dto.rejectionReason,

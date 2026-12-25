@@ -19,6 +19,7 @@ import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 
 import { isInviteDisabledError } from '../domains/invite.error';
+import { InvitedFriendPolicy } from '../domains/invited-friend.model';
 import { useGetInvitedFriendSummaryInfiniteQueryOptions } from '../queries/invite.queries';
 import type { InvitedFriendsView } from '../schemas/invite-params.schema';
 import { InvitedFriendRow } from './invited-friend-row';
@@ -62,8 +63,8 @@ export function InvitedFriendSummary() {
             <InvitedFriendRow
               key={friend.id}
               friend={friend}
-              canNudge={NudgeAvailabilityPolicy.canNudge(friend.remindNudgeAvailability, now)}
-              horizontalPadding="none"
+              nudgeState={NudgeAvailabilityPolicy.getState(friend.remindNudgeAvailability, now)}
+              daysUntilExpiry={InvitedFriendPolicy.findDaysUntilExpiry(friend, now)}
             />
           ))}
         </VStack>
@@ -79,7 +80,7 @@ function InvitedFriendSummaryLoading() {
         <TextSkeleton size="t3" className="w-28" />
       </Box>
       {range(3).map((index) => (
-        <InvitedFriendRow.Loading key={index} horizontalPadding="none" />
+        <InvitedFriendRow.Loading key={index} />
       ))}
     </VStack>
   );

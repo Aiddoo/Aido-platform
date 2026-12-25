@@ -1,83 +1,85 @@
-import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
-import { UserList } from '@src/features/identity/user/components/user-list';
-import type { BlockTarget } from '@src/features/social/moderation/domains/user-block.model';
+import {
+  UserList,
+  useUserListContentStyle,
+} from '@src/features/identity/user/components/user-list';
 import { createProfileReportTarget } from '@src/features/social/moderation/domains/user-report.model';
+import { RemindNudgeButton } from '@src/features/social/nudge/components/remind-nudge-button';
+import { useExplainSentNudge } from '@src/features/social/nudge/hooks/use-explain-sent-nudge';
+import { useSendRemindNudgeMutationOptions } from '@src/features/social/nudge/queries/todo-nudge.mutations';
 import { ANIMATION } from '@src/shared/constants/animation';
+import {
+  NudgeAvailabilityPolicy,
+  type NudgeAvailabilityState,
+} from '@src/shared/domains/nudge-availability.model';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
+import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
-import { useReorderableList } from '@src/shared/hooks/use-reorderable-list';
+import {
+  type MovedPosition,
+  type MoveOffset,
+  useReorderableList,
+} from '@src/shared/hooks/use-reorderable-list';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  BlockIcon,
+  Box,
   Button,
-  FlagIcon,
-  HintPopoverContent,
   HStack,
   IconButton,
+  InfiniteListFooter,
+  ListRow,
+  MenuIcon,
+  MoreIcon,
   PILL_TABS_HEIGHT,
+  PlusIcon,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  InfiniteListFooter,
-  InfoIcon,
-  ListRow,
-  MenuActionItem,
-  MenuIcon,
-  MoreIcon,
   Text,
   TextButton,
   TextSkeleton,
   TintedRefreshControl,
-  useFetchNextPage,
   useConfirmBottomSheet,
+  useFetchNextPage,
   VStack,
-  MenuContent,
-  getTouchTargetInset,
 } from '@src/shared/ui';
+import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { Link, useRouter } from 'expo-router';
-import { Menu, Popover, PressableFeedback, Skeleton } from 'heroui-native';
-import { type ReactNode, useState } from 'react';
-import Animated, {
-  FadeInLeft,
-  FadeInRight,
-  FadeOutLeft,
-  FadeOutRight,
-  LinearTransition,
-} from 'react-native-reanimated';
+import { PressableFeedback, Skeleton } from 'heroui-native';
+import type { ReactNode } from 'react';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import ReorderableList, { useIsActive, useReorderableDrag } from 'react-native-reorderable-list';
 import { match } from 'ts-pattern';
 
 import type { FriendUser } from '../domains/friend.model';
+import { useFriendLimit } from '../hooks/use-friend-limit';
 import { useFriendListIsEditing } from '../hooks/use-friend-list-params';
+import { type FriendMenuTarget, useOpenFriendMenu } from '../hooks/use-open-friend-menu';
 import { refreshFriends } from '../queries/friend-cache';
 import {
   useRemoveFriendMutationOptions,
   useReorderFriendMutationOptions,
 } from '../queries/friend.mutations';
 import { useGetFriendsInfiniteQueryOptions } from '../queries/friend.queries';
+import { FriendLimitNotice } from './friend-limit-notice';
 
-/** 편집 안내 ⓘ 칸(size-4) */
-const EDIT_HINT_BUTTON_SIZE = 16;
+const MORE_ICON_SIZE = 19;
+const HANDLE_ICON_SIZE = 22;
+const PLUS_ICON_SIZE = 20;
 
 interface FriendListProps {
-  /** 초대를 쓸 수 있으면 빈 목록에서 링크로 데려오는 길을 먼저 보인다. 없으면 태그 찾기만 안내한다 */
-  onInvite?: () => void;
+  /** 초대를 쓸 수 있으면 빈 목록과 목록 끝에서 링크로 데려오는 길을 보인다. 없으면 태그 찾기만 안내한다 */
+  onInvite?: (from: 'friends_empty' | 'friends_list') => void;
   /** 초대받은 사람이 받는 프리미엄 일수. 빈 목록 안내 문구에 쓴다 */
   inviteWelcomeDays?: number;
 }
 
-interface FriendRemovalTarget {
-  userId: string;
-  displayName: string;
-}
-
 export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
-  const { t } = useTranslation('friend');
   const {
-    data: friendList,
+    data: { items: friends, totalCount },
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -91,14 +93,17 @@ export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
     fetchNextPage,
   });
   const reorderFriend = useMutation(useReorderFriendMutationOptions());
-  const confirmRemoveFriend = useConfirmRemoveFriend();
+  const removeFriend = useConfirmRemoveFriend();
+  const nudgeFriend = useNudgeFriend();
+  const openFriendMenu = useOpenFriendMenu();
   const [isEditing] = useFriendListIsEditing();
   const queryClient = useQueryClient();
   const [isRefreshing, handleRefresh] = useRefresh(() => refreshFriends(queryClient));
+  const isEmpty = friends.length === 0;
+  const contentStyle = useUserListContentStyle({ isEmpty });
+  const now = useMinuteNow();
 
-  const { items: friends, totalCount } = friendList;
-
-  const reorderableList = useReorderableList({
+  const { moveItem, ...reorderableList } = useReorderableList({
     items: friends,
     updatedAt: dataUpdatedAt,
     isPending: reorderFriend.isPending,
@@ -116,327 +121,66 @@ export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
     <ReorderableList
       {...reorderableList}
       shouldUpdateActiveItem
-      keyExtractor={(item) => item.followId}
+      keyExtractor={(friend) => friend.followId}
+      // 마지막 친구를 지운 뒤에도 편집을 끝낼 수 있어야 한다
       ListHeaderComponent={
-        totalCount > 0 ? (
-          <HStack className="py-3" align="center" justify="between">
-            <Text size="b4" color="muted">
-              {t('list.friendCount', { count: totalCount })}
-            </Text>
-            <EditModeGuideTooltip />
-          </HStack>
-        ) : undefined
+        !isEmpty || isEditing ? <FriendList.Header totalCount={totalCount} /> : null
       }
       extraData={isEditing}
-      renderItem={({ item }) => (
-        <FriendList.Item friend={item} isEditing={isEditing} onDelete={confirmRemoveFriend} />
+      renderItem={({ item: friend, index }) => (
+        <FriendList.Item
+          friend={friend}
+          nudgeState={NudgeAvailabilityPolicy.getState(friend.remindNudgeAvailability, now)}
+          isEditing={isEditing}
+          isFirst={index === 0}
+          isLast={index === friends.length - 1}
+          onNudge={nudgeFriend}
+          onOpenMenu={openFriendMenu}
+          onDelete={removeFriend}
+          onMove={moveItem}
+        />
       )}
       ListEmptyComponent={
         <FriendList.Empty onInvite={onInvite} inviteWelcomeDays={inviteWelcomeDays} />
       }
       ListFooterComponent={
-        <InfiniteListFooter
-          isFetchingNextPage={isFetchingNextPage}
-          isFetchNextPageError={isFetchNextPageError}
-          onRetry={retry}
-        />
+        <>
+          <InfiniteListFooter
+            isFetchingNextPage={isFetchingNextPage}
+            isFetchNextPageError={isFetchNextPageError}
+            onRetry={retry}
+          />
+          {!isEmpty && !hasNextPage && <FriendList.Footer onInvite={onInvite} />}
+        </>
       }
       onEndReached={fetchOnEndReached}
       onEndReachedThreshold={0.5}
       refreshControl={<TintedRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
       style={{ flex: 1 }}
-      contentContainerStyle={{ flexGrow: 1 }}
+      contentContainerStyle={contentStyle}
     />
   );
 }
 
-interface FriendListItemProps {
-  friend: FriendUser;
-  isEditing: boolean;
-  onDelete: (target: FriendRemovalTarget) => void;
+/** 콕 상태마다 하는 일. 할 일이 없는 친구에게는 바로 보내고, 있는 친구는 그 하루를 열어 고르게 한다 */
+function useNudgeFriend() {
+  const router = useRouter();
+  const explainSentNudge = useExplainSentNudge();
+  const { mutate: sendRemindNudge } = useMutation(useSendRemindNudgeMutationOptions());
+
+  return (friend: FriendUser, state: NudgeAvailabilityState) =>
+    match(state)
+      .with('AVAILABLE', () => sendRemindNudge({ receiverId: friend.id }))
+      .with('SENT', () => explainSentNudge(friend.remindNudgeAvailability))
+      .with('UNAVAILABLE', () =>
+        router.navigate({ pathname: '/feed', params: { friendId: friend.id } }),
+      )
+      .exhaustive();
 }
 
-function FriendListItem({ friend, isEditing, onDelete }: FriendListItemProps) {
-  const drag = useReorderableDrag();
-  const isActive = useIsActive();
-  const fontScaledSize = useFontScaledSize();
-  const { t } = useTranslation(['common', 'friend']);
-  const displayName = friend.name ?? t('friend:fallbackName');
-
-  // 끌기는 바깥 행이, 평소 누름은 안쪽 Link가 받는다. 편집 중이 아니면 바깥은 Link를 스크린리더에서 가리지 않는다
-  return (
-    <PressableFeedback
-      onLongPress={isEditing ? drag : undefined}
-      isDisabled={isActive}
-      accessible={isEditing}
-      className={cn(isActive && 'rounded-xl bg-gray-1')}
-    >
-      <HStack align="center">
-        {isEditing && (
-          <Animated.View
-            entering={FadeInLeft.duration(ANIMATION.durationMs.normal)}
-            exiting={FadeOutLeft.duration(ANIMATION.durationMs.fast)}
-            className="justify-center pr-3"
-          >
-            <MenuIcon
-              width={fontScaledSize(18)}
-              height={fontScaledSize(18)}
-              colorClassName="text-gray-5"
-            />
-          </Animated.View>
-        )}
-        <Animated.View
-          className="flex-1"
-          layout={LinearTransition.duration(ANIMATION.durationMs.normal)}
-        >
-          <FriendList.Link friendId={friend.id} displayName={displayName} isEditing={isEditing}>
-            <ListRow
-              left={
-                <UserAvatar
-                  alt={displayName}
-                  className="size-10"
-                  profileImage={friend.profileImage}
-                />
-              }
-              contents={<ListRow.Texts type="1RowTypeA" top={displayName} />}
-              right={match({ isEditing, isActive })
-                .with({ isEditing: false }, () => (
-                  <FriendModerationMenu userId={friend.id} displayName={displayName} />
-                ))
-                .with({ isEditing: true, isActive: false }, () => (
-                  <Animated.View
-                    entering={FadeInRight.duration(ANIMATION.durationMs.normal)}
-                    exiting={FadeOutRight.duration(ANIMATION.durationMs.fast)}
-                  >
-                    <Button
-                      testID="friend-delete"
-                      variant="tertiary"
-                      size="sm"
-                      onPress={() => onDelete({ userId: friend.id, displayName })}
-                    >
-                      {t('actions.delete')}
-                    </Button>
-                  </Animated.View>
-                ))
-                .with({ isEditing: true, isActive: true }, () => null)
-                .exhaustive()}
-            />
-          </FriendList.Link>
-        </Animated.View>
-      </HStack>
-    </PressableFeedback>
-  );
-}
-FriendList.Item = FriendListItem;
-
-interface FriendListLinkProps {
-  friendId: string;
+interface FriendRemovalTarget {
+  userId: string;
   displayName: string;
-  isEditing: boolean;
-  children: ReactNode;
-}
-
-/** 피드는 다른 탭이라 미리보기는 붙이지 않는다(state-and-routing Link 규칙). 편집 중에는 끌기와 겹치는 메뉴를 붙이지 않는다 */
-function FriendListLink({ friendId, displayName, isEditing, children }: FriendListLinkProps) {
-  const { t } = useTranslation(['friend', 'todo', 'moderation']);
-  const router = useRouter();
-  // Link가 navigate로 열어 같은 화면은 한 번만 쌓인다. 메뉴도 같은 동사여야 겹쳐 쌓이지 않는다
-  const navigate = useSingleTap(router.navigate);
-  const push = useSingleTap(router.push);
-  const href = { pathname: '/feed', params: { friendId } } as const;
-
-  return (
-    <Link href={href} asChild>
-      <Link.Trigger>
-        <PressableFeedback isDisabled={isEditing}>{children}</PressableFeedback>
-      </Link.Trigger>
-      {!isEditing && (
-        <Link.Menu>
-          <Link.MenuAction icon="person.2" onPress={() => navigate(href)}>
-            {t('friend:list.openFeed')}
-          </Link.MenuAction>
-          <Link.MenuAction
-            icon="hand.point.up.left"
-            onPress={() =>
-              push({
-                pathname: '/users/[userId]/nudge',
-                params: { userId: friendId, name: displayName },
-              })
-            }
-          >
-            {t('todo:friendTodo.nudge')}
-          </Link.MenuAction>
-          <Link.MenuAction
-            icon="flag"
-            onPress={() => {
-              const target = createProfileReportTarget({ userId: friendId });
-              push({
-                pathname: '/users/[userId]/report',
-                params: { userId: friendId, name: displayName, targetType: target.targetType },
-              });
-            }}
-          >
-            {t('moderation:menu.report')}
-          </Link.MenuAction>
-          <Link.MenuAction
-            icon="nosign"
-            destructive
-            onPress={() =>
-              push({
-                pathname: '/users/[userId]/block',
-                params: { userId: friendId, name: displayName },
-              })
-            }
-          >
-            {t('moderation:block.action')}
-          </Link.MenuAction>
-        </Link.Menu>
-      )}
-    </Link>
-  );
-}
-FriendList.Link = FriendListLink;
-
-function FriendModerationMenu({ userId, displayName }: BlockTarget) {
-  const { t } = useTranslation('moderation');
-  const fontScaledSize = useFontScaledSize();
-  const router = useRouter();
-  const push = useSingleTap(router.push);
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <Menu isOpen={isOpen} onOpenChange={setIsOpen}>
-      <Menu.Trigger asChild>
-        <PressableFeedback
-          hitSlop={8}
-          className="size-11 items-center justify-center rounded-full"
-          accessibilityRole="button"
-          accessibilityLabel={t('menu.moreFor', { name: displayName })}
-          accessibilityState={{ expanded: isOpen }}
-        >
-          <MoreIcon
-            width={fontScaledSize(18)}
-            height={fontScaledSize(18)}
-            colorClassName="text-gray-6"
-          />
-        </PressableFeedback>
-      </Menu.Trigger>
-      <MenuContent width={180}>
-        <MenuActionItem
-          Icon={FlagIcon}
-          title={t('menu.report')}
-          onPress={() => {
-            const target = createProfileReportTarget({ userId });
-            push({
-              pathname: '/users/[userId]/report',
-              params: { userId, name: displayName, targetType: target.targetType },
-            });
-          }}
-        />
-        <MenuActionItem
-          Icon={BlockIcon}
-          title={t('block.action')}
-          variant="danger"
-          onPress={() =>
-            push({ pathname: '/users/[userId]/block', params: { userId, name: displayName } })
-          }
-        />
-      </MenuContent>
-    </Menu>
-  );
-}
-
-function FriendListLoading() {
-  const fontScaledSize = useFontScaledSize();
-  const infoIconSize = fontScaledSize(16);
-  return (
-    <UserList.Loading
-      ListHeaderComponent={
-        <HStack className="py-3" align="center" justify="between">
-          <TextSkeleton size="b4" className="w-16" />
-          <Skeleton
-            className="rounded-full"
-            style={{ width: infoIconSize, height: infoIconSize }}
-          />
-        </HStack>
-      }
-    />
-  );
-}
-FriendList.Loading = FriendListLoading;
-
-function FriendListError({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback reset={reset} offsetTop={PILL_TABS_HEIGHT} />;
-}
-FriendList.Error = FriendListError;
-
-function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
-  const { t } = useTranslation(['friend', 'invite']);
-  const router = useRouter();
-  const push = useSingleTap(router.push);
-
-  if (onInvite != null) {
-    return (
-      <Result
-        offsetTop={PILL_TABS_HEIGHT}
-        title={t('invite:entry.friendsEmptyTitle')}
-        description={t('invite:entry.friendsEmptyDescription', {
-          days: inviteWelcomeDays,
-        })}
-        button={
-          <VStack gap={8}>
-            <Button testID="friends-empty-invite" onPress={onInvite}>
-              {t('invite:entry.inviteFriends')}
-            </Button>
-            <TextButton
-              size="sm"
-              variant="underline"
-              className="self-center"
-              onPress={() => push('/friends/add')}
-            >
-              {t('invite:entry.findByTag')}
-            </TextButton>
-          </VStack>
-        }
-      />
-    );
-  }
-
-  return (
-    <Result
-      offsetTop={PILL_TABS_HEIGHT}
-      title={t('list.emptyTitle')}
-      button={<Button onPress={() => push('/friends/add')}>{t('invite:entry.findByTag')}</Button>}
-    />
-  );
-}
-FriendList.Empty = FriendListEmpty;
-
-function EditModeGuideTooltip() {
-  const fontScaledSize = useFontScaledSize();
-  const { t } = useTranslation(['friend', 'common']);
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
-      <Popover.Trigger asChild>
-        <IconButton
-          accessibilityLabel={t('friend:list.editHintLabel')}
-          icon={
-            <InfoIcon
-              width={fontScaledSize(16)}
-              height={fontScaledSize(16)}
-              colorClassName="text-gray-5"
-            />
-          }
-          className="size-4 min-h-0 min-w-0"
-          hitSlop={getTouchTargetInset(EDIT_HINT_BUTTON_SIZE)}
-          onPress={() => setIsOpen(true)}
-        />
-      </Popover.Trigger>
-      <HintPopoverContent placement="bottom" description={t('list.editHint')} />
-    </Popover>
-  );
 }
 
 /** 행이 띄운 확인 시트는 낙관적으로 빠지는 행과 함께 내려가므로 행보다 오래 사는 목록이 띄운다 */
@@ -457,3 +201,289 @@ function useConfirmRemoveFriend() {
     });
   };
 }
+
+function FriendListHeader({ totalCount }: { totalCount: number }) {
+  const { t } = useTranslation(['friend', 'common']);
+  const [isEditing, setIsEditing] = useFriendListIsEditing();
+  const { limit } = useFriendLimit();
+
+  return (
+    <HStack align="center" justify="between" className="min-h-11 pr-4 pl-4.5">
+      <Text size="b4" weight="bold" color="muted" className="tabular-nums">
+        {limit == null
+          ? t('list.countValue', { count: totalCount })
+          : t('list.countWithLimit', { count: totalCount, limit })}
+      </Text>
+      <TextButton onPress={() => setIsEditing(!isEditing)}>
+        {isEditing ? t('common:actions.done') : t('list.edit')}
+      </TextButton>
+    </HStack>
+  );
+}
+FriendList.Header = FriendListHeader;
+
+interface FriendListItemProps {
+  friend: FriendUser;
+  /** 목록이 한 번 읽은 지금으로 정한 상태. 줄마다 시각을 구독하지 않는다 */
+  nudgeState: NudgeAvailabilityState;
+  isEditing: boolean;
+  isFirst: boolean;
+  isLast: boolean;
+  onNudge: (friend: FriendUser, state: NudgeAvailabilityState) => void;
+  onOpenMenu: (target: FriendMenuTarget) => void;
+  onDelete: (target: FriendRemovalTarget) => void;
+  onMove: (followId: string, offset: MoveOffset) => MovedPosition | null;
+}
+
+function FriendListItem({
+  friend,
+  nudgeState,
+  isEditing,
+  isFirst,
+  isLast,
+  onNudge,
+  onOpenMenu,
+  onDelete,
+  onMove,
+}: FriendListItemProps) {
+  const { t } = useTranslation(['friend', 'common', 'moderation']);
+  const fontScaledSize = useFontScaledSize();
+  const drag = useReorderableDrag();
+  const isHeld = useIsActive();
+  const moveActions = useMoveItemActions({ id: friend.followId, isFirst, isLast, onMove });
+  const nudge = useSingleTap(onNudge);
+  const openMenu = useSingleTap(onOpenMenu);
+  const displayName = friend.name ?? t('friend:fallbackName');
+  const moreIconSize = fontScaledSize(MORE_ICON_SIZE);
+  const handleIconSize = fontScaledSize(HANDLE_ICON_SIZE);
+
+  return (
+    // 편집 중에는 줄 어디를 길게 눌러도 끌린다. 안의 버튼을 스크린리더에서 가리지 않게 묶지 않는다
+    <PressableFeedback
+      onLongPress={isEditing ? drag : undefined}
+      isDisabled={!isEditing || isHeld}
+      accessible={false}
+      className={cn('flex-row items-center', isHeld && 'rounded-3xl bg-default')}
+    >
+      <Box className="flex-1">
+        <FriendList.Link friend={friend} displayName={displayName} isDisabled={isEditing}>
+          <UserList.Item
+            displayName={displayName}
+            profileImage={friend.profileImage}
+            className="pr-1"
+          />
+        </FriendList.Link>
+      </Box>
+      {isEditing ? (
+        <Animated.View
+          entering={FadeIn.duration(ANIMATION.durationMs.normal)}
+          exiting={FadeOut.duration(ANIMATION.durationMs.fast)}
+          className="flex-row items-center gap-1 pr-1"
+        >
+          <Button
+            testID="friend-delete"
+            variant="tertiary"
+            size="sm"
+            onPress={() => onDelete({ userId: friend.id, displayName })}
+          >
+            <Text size="b3" weight="bold" color="danger">
+              {t('common:actions.delete')}
+            </Text>
+          </Button>
+          <Box
+            className="size-11 items-center justify-center"
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={t('friend:list.moveLabel', { name: displayName })}
+            {...getAccessibilityActionProps(moveActions)}
+          >
+            <MenuIcon width={handleIconSize} height={handleIconSize} colorClassName="text-muted" />
+          </Box>
+        </Animated.View>
+      ) : (
+        <HStack align="center" className="pr-1">
+          <RemindNudgeButton
+            name={displayName}
+            state={nudgeState}
+            onPress={() => nudge(friend, nudgeState)}
+          />
+          <IconButton
+            accessibilityLabel={t('moderation:menu.moreFor', { name: displayName })}
+            icon={
+              <MoreIcon width={moreIconSize} height={moreIconSize} colorClassName="text-muted" />
+            }
+            onPress={() =>
+              openMenu({ id: friend.id, displayName, profileImage: friend.profileImage })
+            }
+          />
+        </HStack>
+      )}
+    </PressableFeedback>
+  );
+}
+FriendList.Item = FriendListItem;
+
+interface FriendListLinkProps {
+  friend: FriendUser;
+  displayName: string;
+  isDisabled: boolean;
+  children: ReactNode;
+}
+
+/** 피드는 다른 탭이라 미리보기는 붙이지 않는다(state-and-routing Link 규칙). 편집 중에는 끌기와 겹치는 메뉴를 붙이지 않는다 */
+function FriendListLink({ friend, displayName, isDisabled, children }: FriendListLinkProps) {
+  const { t } = useTranslation(['friend', 'todo', 'moderation']);
+  const router = useRouter();
+  // Link가 navigate로 열어 같은 화면은 한 번만 쌓인다. 메뉴도 같은 동사여야 겹쳐 쌓이지 않는다
+  const navigate = useSingleTap(router.navigate);
+  const push = useSingleTap(router.push);
+  const href = { pathname: '/feed', params: { friendId: friend.id } } as const;
+  const person = { userId: friend.id, name: displayName };
+
+  return (
+    <Link href={href} asChild>
+      <Link.Trigger>
+        <PressableFeedback
+          isDisabled={isDisabled}
+          // 이름이 같은 친구를 태그로 가린다
+          accessibilityLabel={t('friend:list.friendLabel', {
+            name: displayName,
+            userTag: friend.userTag,
+          })}
+        >
+          {children}
+        </PressableFeedback>
+      </Link.Trigger>
+      {!isDisabled && (
+        <Link.Menu>
+          <Link.MenuAction icon="person.2" onPress={() => navigate(href)}>
+            {t('friend:list.openFeed')}
+          </Link.MenuAction>
+          <Link.MenuAction
+            icon="hand.point.up.left"
+            onPress={() => push({ pathname: '/users/[userId]/nudge', params: person })}
+          >
+            {t('todo:friendTodo.nudge')}
+          </Link.MenuAction>
+          <Link.MenuAction
+            icon="flag"
+            onPress={() =>
+              push({
+                pathname: '/users/[userId]/report',
+                params: {
+                  ...person,
+                  targetType: createProfileReportTarget({ userId: friend.id }).targetType,
+                },
+              })
+            }
+          >
+            {t('moderation:menu.report')}
+          </Link.MenuAction>
+          <Link.MenuAction
+            icon="nosign"
+            destructive
+            onPress={() => push({ pathname: '/users/[userId]/block', params: person })}
+          >
+            {t('moderation:block.action')}
+          </Link.MenuAction>
+        </Link.Menu>
+      )}
+    </Link>
+  );
+}
+FriendList.Link = FriendListLink;
+
+/** 자리가 남았으면 초대 한 줄, 다 찼으면 자리를 늘리는 길이다 */
+function FriendListFooter({ onInvite }: Pick<FriendListProps, 'onInvite'>) {
+  const { t } = useTranslation('invite');
+  const fontScaledSize = useFontScaledSize();
+  const { isReached } = useFriendLimit();
+  const plusIconSize = fontScaledSize(PLUS_ICON_SIZE);
+  const inviteFromList = onInvite == null ? undefined : () => onInvite('friends_list');
+
+  if (isReached) {
+    return <FriendLimitNotice onInvite={inviteFromList} />;
+  }
+  if (inviteFromList == null) {
+    return null;
+  }
+
+  return (
+    <ListRow
+      onPress={inviteFromList}
+      className="min-h-15 px-4.5"
+      left={
+        <Box className="size-11 items-center justify-center rounded-full bg-default">
+          <PlusIcon
+            width={plusIconSize}
+            height={plusIconSize}
+            colorClassName="text-accent-soft-foreground"
+          />
+        </Box>
+      }
+      contents={
+        <ListRow.Texts
+          type="1RowTypeA"
+          top={t('entry.inviteFriends')}
+          topProps={{ weight: 'semibold', color: 'accent' }}
+        />
+      }
+    />
+  );
+}
+FriendList.Footer = FriendListFooter;
+
+function FriendListLoading() {
+  return (
+    <UserList.Loading
+      ListHeaderComponent={
+        <HStack align="center" justify="between" className="min-h-11 pr-4 pl-4.5">
+          <TextSkeleton size="b4" className="w-10" />
+          <TextSkeleton size="b3" className="w-8" />
+        </HStack>
+      }
+      actions={<Skeleton className="mr-11 h-9 w-16 rounded-full" />}
+    />
+  );
+}
+FriendList.Loading = FriendListLoading;
+
+function FriendListError({ reset }: QueryErrorFallbackProps) {
+  return <QueryErrorFallback reset={reset} offsetTop={PILL_TABS_HEIGHT} />;
+}
+FriendList.Error = FriendListError;
+
+function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
+  const { t } = useTranslation(['friend', 'invite']);
+  const router = useRouter();
+  const push = useSingleTap(router.push);
+
+  if (onInvite == null) {
+    return (
+      <Result
+        offsetTop={PILL_TABS_HEIGHT}
+        title={t('list.emptyTitle')}
+        button={<Button onPress={() => push('/friends/add')}>{t('invite:entry.findByTag')}</Button>}
+      />
+    );
+  }
+
+  return (
+    <Result
+      offsetTop={PILL_TABS_HEIGHT}
+      title={t('invite:entry.friendsEmptyTitle')}
+      description={t('invite:entry.friendsEmptyDescription', { days: inviteWelcomeDays })}
+      button={
+        <VStack gap={8}>
+          <Button testID="friends-empty-invite" onPress={() => onInvite('friends_empty')}>
+            {t('invite:entry.inviteFriends')}
+          </Button>
+          <TextButton className="self-center" onPress={() => push('/friends/add')}>
+            {t('invite:entry.findByTag')}
+          </TextButton>
+        </VStack>
+      }
+    />
+  );
+}
+FriendList.Empty = FriendListEmpty;

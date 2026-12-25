@@ -20,6 +20,7 @@ import InvitedFriendsScreen from '../../../../../app/(app)/(tabs)/(me,todos)/fri
 import { createInviteDto, createInvitedFriendDto } from './invite.fixtures';
 
 const FRIEND_ID = 'clz7x5p8k0005qz0z8z8z8z8z';
+const NOW = toInstant('2026-11-05T03:00:00.000Z');
 const NOT_FRIEND_ID = 'clz7x5p8k0020qz0z8z8z8z8z';
 
 const STARTED_FRIEND = createInvitedFriendDto({
@@ -99,6 +100,7 @@ async function renderInvitees({
   await renderScreen(<InvitedFriendsScreen />, {
     di: createTestDi({ ports: { httpClient } }),
     withLocalDate: true,
+    withOverlay: true,
   });
 
   return { httpClient };
@@ -108,7 +110,7 @@ describe('InvitedFriendsScreen', () => {
   it('처음 열면 초대 요약과 전체 목록을 한 번씩만 받고, 콕 상태를 따로 묻지 않는다', async () => {
     // When
     const { httpClient } = await renderInvitees();
-    await screen.findByLabelText(/준호에게 콕 찌르러 가기/u);
+    await screen.findByLabelText('준호님 콕 찌르기');
 
     // Then
     expect(countGetRequests(httpClient)).toEqual({
@@ -117,33 +119,32 @@ describe('InvitedFriendsScreen', () => {
     });
   });
 
-  it('행마다 발자국 상태를 알린다', async () => {
+  describe('행마다 발자국 상태를 알린다', () => {
+    setupFakeTimersPerTest({ now: toEpochMs(NOW) });
+
+    it('기다리는 친구는 서버가 준 마감까지 남은 날을, 끝난 친구는 결과를 보인다', async () => {
+      // When
+      await renderInvitees();
+
+      // Then
+      // 마감은 11-16 10:30Z이고 지금은 11-05 03:00Z라 12일이 남았다
+      expect(await screen.findByText('#B7TZ2NPD · 12일 남았어요')).toBeOnTheScreen();
+      expect(screen.getByText('#C8UA3PQE · 12일 남았어요')).toBeOnTheScreen();
+      expect(screen.getByLabelText('발자국이 찍혔어요')).toBeOnTheScreen();
+      expect(
+        screen.getByText(`#E2WC5TUG · ${INVITE_QUALIFICATION.EXPIRE_AFTER_DAYS}일이 지났어요`),
+      ).toBeOnTheScreen();
+      expect(screen.getByText('#F3XD6VWH · 보상 한도를 채웠어요')).toBeOnTheScreen();
+    });
+  });
+
+  it('아직 친구가 아니거나 오늘 할 일이 있는 사람에게는 콕 버튼을 두지 않는다', async () => {
     // When
-    await renderInvitees();
+    await renderInvitees({ httpClient: createInviteesServer({ all: [NOT_STARTED] }) });
 
     // Then
-    expect(
-      await screen.findByText(
-        `할 일을 시작했어요. ${INVITE_QUALIFICATION.MIN_ACTIVE_DAYS - 1}일만 더 끝내면 발자국이 찍혀요`,
-      ),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        `${INVITE_QUALIFICATION.MIN_ACTIVE_DAYS}일 동안 할 일을 끝내면 발자국이 찍혀요`,
-      ),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByLabelText(`${INVITE_QUALIFICATION.MIN_ACTIVE_DAYS}일만 더 하면 발자국이 찍혀요`),
-    ).toBeOnTheScreen();
-    expect(screen.getByLabelText('발자국이 찍혔어요')).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        `가입하고 ${INVITE_QUALIFICATION.EXPIRE_AFTER_DAYS}일이 지나서 이번에는 발자국이 찍히지 않았어요`,
-      ),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText('보상 한도를 다 채워서 이번에는 발자국이 찍히지 않았어요'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('서연')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/콕/u)).toBeNull();
   });
 
   it('콕 찌를 수 있는 친구의 버튼을 누르면 그 친구에게 보내는 콕 시트를 연다', async () => {
@@ -151,7 +152,7 @@ describe('InvitedFriendsScreen', () => {
     await renderInvitees();
 
     // When
-    await fireEvent.press(await screen.findByLabelText(/준호에게 콕 찌르러 가기/u));
+    await fireEvent.press(await screen.findByLabelText('준호님 콕 찌르기'));
 
     // Then
     expect(router.push).toHaveBeenCalledWith({
@@ -161,7 +162,6 @@ describe('InvitedFriendsScreen', () => {
   });
 
   describe('방금 콕 찌른 친구', () => {
-    const NOW = toInstant('2026-11-05T03:00:00.000Z');
     const WAIT_MS = 10 * MINUTE_MS;
     const NUDGED_FRIEND = createInvitedFriendDto({
       ...STARTED_FRIEND,
@@ -172,24 +172,32 @@ describe('InvitedFriendsScreen', () => {
     });
     setupFakeTimersPerTest({ now: toEpochMs(NOW) });
 
-    it('콕 버튼 대신 남은 일수를 보이고, 화면을 켜 둔 사이 다시 보낼 시각이 되면 다시 받지 않고 콕 버튼을 보인다', async () => {
+    it('보낸 모습을 보이고, 화면을 켜 둔 사이 다시 보낼 시각이 되면 다시 받지 않고 콕 버튼을 보인다', async () => {
       // Given
       const httpClient = createInviteesServer({ all: [NUDGED_FRIEND] });
       await renderInvitees({ httpClient });
-      expect(
-        await screen.findByLabelText(
-          `${INVITE_QUALIFICATION.MIN_ACTIVE_DAYS - 1}일만 더 하면 발자국이 찍혀요`,
-        ),
-      ).toBeOnTheScreen();
+      expect(await screen.findByLabelText('준호님에게 콕을 보냈어요')).toBeOnTheScreen();
       await act(() => jest.advanceTimersByTimeAsync(WAIT_MS - SECOND_MS));
-      expect(screen.queryByLabelText(/준호에게 콕 찌르러 가기/u)).toBeNull();
+      expect(screen.queryByLabelText('준호님 콕 찌르기')).toBeNull();
 
       // When
       await act(() => jest.advanceTimersByTimeAsync(SECOND_MS));
 
       // Then
-      expect(screen.getByLabelText(/준호에게 콕 찌르러 가기/u)).toBeOnTheScreen();
+      expect(screen.getByLabelText('준호님 콕 찌르기')).toBeOnTheScreen();
       expect(countGetRequests(httpClient)['v1/invites/me/invitees']).toBe(1);
+    });
+
+    it('누르면 콕 시트를 열지 않고 다시 보낼 수 있는 시각을 알린다', async () => {
+      // Given
+      await renderInvitees({ httpClient: createInviteesServer({ all: [NUDGED_FRIEND] }) });
+
+      // When
+      await fireEvent.press(await screen.findByLabelText('준호님에게 콕을 보냈어요'));
+
+      // Then
+      expect(await screen.findAllByText(/부터 다시 콕 찌를 수 있어요$/u)).not.toHaveLength(0);
+      expect(router.push).not.toHaveBeenCalled();
     });
   });
 

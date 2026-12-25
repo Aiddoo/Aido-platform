@@ -66,35 +66,6 @@ describe('orderByWaitingFirst', () => {
 });
 
 describe('InvitedFriendPolicy', () => {
-  describe('getActiveDaysLeft', () => {
-    it('사용 시작까지 남은 날을 규칙 값으로 계산해 반환한다', () => {
-      // Given
-      const friend = createInvitedFriend({ activeDayCount: 0 });
-
-      // When
-      const result = InvitedFriendPolicy.getActiveDaysLeft(friend);
-
-      // Then
-      // MIN_ACTIVE_DAYS 2 - 0 = 2
-      expect(result).toBe(2);
-    });
-
-    it.each([
-      ['딱 채웠으면', 2],
-      ['넘겨 썼으면', 3],
-    ])('필요한 날을 %s 0을 반환한다', (_case, activeDayCount) => {
-      // Given
-      const friend = createInvitedFriend({ activeDayCount });
-
-      // When
-      const result = InvitedFriendPolicy.getActiveDaysLeft(friend);
-
-      // Then
-      // 2일을 채운 뒤로는 max(2 - n, 0) = 0
-      expect(result).toBe(0);
-    });
-  });
-
   describe('findDaysUntilExpiry', () => {
     const EXPIRES_AT = toInstant('2026-11-16T10:30:00.000Z');
 
@@ -145,25 +116,5 @@ describe('InvitedFriendPolicy', () => {
       // Then
       expect(result).toBe(expected);
     });
-  });
-
-  describe('hasStartedActiveDays', () => {
-    it.each([
-      { activeDayCount: 0, expected: false },
-      { activeDayCount: 1, expected: true },
-      { activeDayCount: 3, expected: true },
-    ])(
-      '활동한 날이 $activeDayCount일이면 시작했는지는 $expected다',
-      ({ activeDayCount, expected }) => {
-        // Given
-        const friend = createInvitedFriend({ activeDayCount });
-
-        // When
-        const result = InvitedFriendPolicy.hasStartedActiveDays(friend);
-
-        // Then
-        expect(result).toBe(expected);
-      },
-    );
   });
 });

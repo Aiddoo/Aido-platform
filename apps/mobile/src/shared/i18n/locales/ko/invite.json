@@ -110,27 +110,20 @@
   },
   "friendList": {
     "title": "초대한 친구",
-    "stamped": "{{date}}에 발자국을 남겼어요",
-    "waiting": "할 일을 시작했어요. {{count}}일만 더 끝내면 발자국이 찍혀요",
-    "excluded": "이번에는 발자국이 찍히지 않았어요",
-    "excludedExpired": "가입하고 {{days}}일이 지나서 이번에는 발자국이 찍히지 않았어요",
-    "excludedMonthlyCap": "보상 한도를 다 채워서 이번에는 발자국이 찍히지 않았어요",
-    "joined": "{{date}}에 가입했어요",
-    "chipDone": "찍혔어요",
-    "chipDoneLabel": "발자국이 찍혔어요",
-    "chipWaiting": "{{count}}일 남음",
-    "chipWaitingLabel": "{{count}}일만 더 하면 발자국이 찍혀요",
+    "daysLeft": "{{count}}일 남았어요",
+    "expired": "{{days}}일이 지났어요",
+    "monthlyCapped": "보상 한도를 채웠어요",
+    "excluded": "발자국이 찍히지 않았어요",
+    "joined": "{{date}} 가입",
+    "stampedLabel": "발자국이 찍혔어요",
     "emptyTitle": "아직 초대한 친구가 없어요",
     "tab": {
       "all": "전체",
-      "waiting": "발자국 대기"
+      "waiting": "대기"
     },
     "seeAll": "전체 보기 {{count}}명",
     "emptyWaitingTitle": "발자국을 기다리는 친구가 없어요",
-    "emptyWaitingDescription": "가입했지만 아직 발자국이 찍히지 않은 친구가 여기에 보여요",
     "unavailable": "초대가 다시 열리면 초대한 친구를 볼 수 있어요",
-    "waitingNotStarted": "{{count}}일 동안 할 일을 끝내면 발자국이 찍혀요",
-    "nudgeLabel": "{{name}}에게 콕 찌르러 가기. {{count}}일만 더 하면 발자국이 찍혀요",
     "loadFailed": "초대한 친구를 불러오지 못했어요"
   },
   "share": {

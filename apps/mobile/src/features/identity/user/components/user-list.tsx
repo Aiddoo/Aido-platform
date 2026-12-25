@@ -1,28 +1,52 @@
-import { ListRow, type ListRowProps } from '@src/shared/ui';
+import { useAppWindow } from '@src/shared/hooks/use-app-window';
+import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
+import { ListRow, type ListRowProps, VStack } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { range } from 'es-toolkit';
-import { Skeleton } from 'heroui-native';
+import { Skeleton, useThemeColor } from 'heroui-native';
 import type { ReactNode } from 'react';
 import { ScrollView, type ScrollViewProps } from 'react-native';
 
 import { formatUserHashtag } from '../utils/user-tag.view-model';
 import { UserAvatar } from './user-avatar';
 
-export const USER_LIST_CONTENT_STYLE = { flexGrow: 1 };
+const CARD_RADIUS = 20;
+const CARD_PADDING_Y = 8;
+/** 끝까지 내렸을 때 카드 아래에 남는 바탕 */
+const CARD_MARGIN_BOTTOM = 16;
+
+/** 목록 스크롤의 내용 모양. 줄이 있으면 카드이고, 비었으면 안내가 바탕 없이 화면을 채운다 */
+export function useUserListContentStyle({ isEmpty = false }: { isEmpty?: boolean } = {}) {
+  const surface = useThemeColor('surface');
+
+  return isEmpty
+    ? { flexGrow: 1 }
+    : {
+        backgroundColor: surface,
+        borderRadius: CARD_RADIUS,
+        paddingVertical: CARD_PADDING_Y,
+        marginBottom: CARD_MARGIN_BOTTOM,
+      };
+}
 
 export function UserList({ children, ...props }: ScrollViewProps) {
+  const contentStyle = useUserListContentStyle();
+
   return (
-    <ScrollView className="flex-1" contentContainerStyle={USER_LIST_CONTENT_STYLE} {...props}>
+    <ScrollView className="flex-1" contentContainerStyle={contentStyle} {...props}>
       {children}
     </ScrollView>
   );
 }
 
-interface UserListItemProps extends Omit<ListRowProps, 'left' | 'contents'> {
+interface UserListItemProps extends Omit<ListRowProps, 'left' | 'contents' | 'right'> {
   displayName: string;
   subtitle?: string;
   /** 이름 아래 줄을 사용자 태그로 채운다. 해시태그 모양은 이 행이 맞춘다 */
   userTag?: string;
   profileImage: string | null;
+  /** 줄 끝의 버튼이나 표시. 좁거나 글자가 크면 이름이 잘리지 않게 이름 아래로 내려간다 */
+  actions?: ReactNode;
 }
 
 function UserListItem({
@@ -30,36 +54,82 @@ function UserListItem({
   subtitle: subtitleText,
   userTag,
   profileImage,
+  actions,
+  className,
   ...props
 }: UserListItemProps) {
+  const isStacked = useShouldStackActions();
   const subtitle = userTag == null ? subtitleText : formatUserHashtag(userTag);
 
   return (
     <ListRow
-      left={<UserAvatar alt={displayName} className="size-10" profileImage={profileImage} />}
+      left={<UserAvatar alt={displayName} className="size-11" profileImage={profileImage} />}
       contents={
-        subtitle == null ? (
-          <ListRow.Texts type="1RowTypeA" top={displayName} topProps={{ numberOfLines: 1 }} />
-        ) : (
-          <ListRow.Texts
-            type="2RowTypeA"
-            top={displayName}
-            topProps={{ numberOfLines: 1 }}
-            bottom={subtitle}
-            bottomProps={{ numberOfLines: 1 }}
-          />
-        )
+        <VStack gap={6}>
+          {subtitle == null ? (
+            <ListRow.Texts
+              type="1RowTypeA"
+              top={displayName}
+              topProps={{ weight: 'semibold', numberOfLines: 1 }}
+            />
+          ) : (
+            <ListRow.Texts
+              type="2RowTypeA"
+              top={displayName}
+              topProps={{ weight: 'semibold', numberOfLines: 1 }}
+              bottom={subtitle}
+              bottomProps={{ size: 'b4', numberOfLines: isStacked ? undefined : 1 }}
+            />
+          )}
+          {isStacked && actions}
+        </VStack>
       }
+      right={isStacked ? undefined : actions}
+      className={cn(USER_ROW_CLASS_NAME, className)}
       {...props}
     />
   );
 }
 UserList.Item = UserListItem;
 
-interface UserListLoadingProps {
-  rows?: number;
+/** 버튼을 이름 옆에 둘 수 있는 가장 좁은 화면과 가장 큰 글자 */
+const SIDE_BY_SIDE = { minimumWidth: 350, maximumFontScaleRatio: 1.1 } as const;
+
+function useShouldStackActions(): boolean {
+  const { width } = useAppWindow();
+  const fontScaleRatio = useFontScaleRatio();
+
+  return width < SIDE_BY_SIDE.minimumWidth || SIDE_BY_SIDE.maximumFontScaleRatio < fontScaleRatio;
+}
+
+/** 얼굴 44와 위아래 8로 60이다. 받는 동안의 줄도 같은 높이다 */
+const USER_ROW_CLASS_NAME = 'min-h-15 pr-4 pl-4.5';
+
+interface UserListItemLoadingProps {
   hasSubtitle?: boolean;
-  right?: ReactNode;
+  /** 줄 끝 버튼의 자리 */
+  actions?: ReactNode;
+}
+
+function UserListItemLoading({ hasSubtitle = false, actions }: UserListItemLoadingProps) {
+  return (
+    <ListRow
+      left={<Skeleton className="size-11 rounded-full" />}
+      contents={
+        <ListRow.Texts.Loading
+          type={hasSubtitle ? '2RowTypeA' : '1RowTypeA'}
+          bottomProps={{ size: 'b4' }}
+        />
+      }
+      right={actions}
+      className={USER_ROW_CLASS_NAME}
+    />
+  );
+}
+UserListItem.Loading = UserListItemLoading;
+
+interface UserListLoadingProps extends UserListItemLoadingProps {
+  rows?: number;
   ListHeaderComponent?: ReactNode;
   /** 헤더 inset·키보드 inset처럼 화면이 스크롤 부모에 요구하는 값 */
   scrollProps?: ScrollViewProps;
@@ -67,21 +137,15 @@ interface UserListLoadingProps {
 
 function UserListLoading({
   rows = 3,
-  hasSubtitle = false,
-  right,
   ListHeaderComponent,
   scrollProps,
+  ...props
 }: UserListLoadingProps) {
   return (
     <UserList {...scrollProps}>
       {ListHeaderComponent}
       {range(rows).map((index) => (
-        <ListRow
-          key={index}
-          left={<Skeleton className="size-10 rounded-full" />}
-          contents={<ListRow.Texts.Loading type={hasSubtitle ? '2RowTypeA' : '1RowTypeA'} />}
-          right={right}
-        />
+        <UserListItemLoading key={index} {...props} />
       ))}
     </UserList>
   );

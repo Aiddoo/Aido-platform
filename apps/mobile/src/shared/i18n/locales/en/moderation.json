@@ -39,7 +39,6 @@
     "toast": "Unblocked"
   },
   "blockedUsers": {
-    "totalCount": "{{count}} total",
     "subtitle": "#{{userTag}} · Blocked {{date}}",
     "emptyTitle": "No blocked users"
   },

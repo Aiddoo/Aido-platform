@@ -26,7 +26,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useNavigation } from 'expo-router';
 import { Controller, FormState, useForm } from 'react-hook-form';
 
-export default function AddFriendScreen() {
+export default function FriendAddScreen() {
   const { t } = useTranslation('friend');
   const navigation = useNavigation();
   const goBack = useGoBack({ fallbackHref: '/friends' });
@@ -56,7 +56,7 @@ export default function AddFriendScreen() {
   });
 
   return (
-    <Box className="flex-1 bg-white">
+    <Box className="flex-1 bg-background">
       <FormScrollView
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }}
         bounces={false}

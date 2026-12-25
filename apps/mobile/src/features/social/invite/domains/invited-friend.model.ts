@@ -1,5 +1,4 @@
 import {
-  INVITE_QUALIFICATION,
   REDEMPTION_REJECTION_REASON,
   REDEMPTION_STATUS,
   REDEMPTION_STATUS_UNKNOWN,
@@ -15,7 +14,6 @@ import { z } from 'zod';
 // 모르는 새 상태·사유는 응답을 읽을 때 UNKNOWN·null로 바꿔 둔다
 export const invitedFriendSchema = userSummarySchema.extend({
   status: z.union([z.enum(REDEMPTION_STATUS), z.literal(REDEMPTION_STATUS_UNKNOWN)]),
-  activeDayCount: z.int().nonnegative(),
   joinedAt: instantSchema,
   qualifiedAt: instantSchema.nullable(),
   rejectionReason: z.enum(REDEMPTION_REJECTION_REASON).nullable(),
@@ -41,15 +39,6 @@ export function orderByWaitingFirst(friend: InvitedFriend): 1 | 0 {
 }
 
 export const InvitedFriendPolicy = {
-  hasStartedActiveDays(friend: InvitedFriend): boolean {
-    return friend.activeDayCount > 0;
-  },
-
-  // 발자국이 찍히기까지 할 일을 더 끝내야 하는 날 수
-  getActiveDaysLeft(friend: InvitedFriend): number {
-    return Math.max(INVITE_QUALIFICATION.MIN_ACTIVE_DAYS - friend.activeDayCount, 0);
-  },
-
   // 서버가 정한 마감까지 남은 날. 하루가 덜 남아도 1일이고, 마감이 지났으면 0이다
   findDaysUntilExpiry(friend: InvitedFriend, now: Instant): number | null {
     return friend.expiresAt == null

@@ -1,11 +1,10 @@
 import {
-  USER_LIST_CONTENT_STYLE,
   UserList,
+  useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  Box,
   Button,
   HStack,
   InfiniteList,
@@ -13,8 +12,6 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  Text,
-  TextSkeleton,
 } from '@src/shared/ui';
 import { useMutation, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { Skeleton } from 'heroui-native';
@@ -27,10 +24,14 @@ import {
 } from '../queries/friend.mutations';
 import { useGetReceivedRequestsInfiniteQueryOptions } from '../queries/friend.queries';
 
-export function ReceivedRequestList() {
-  const { t } = useTranslation('friend');
+interface ReceivedRequestListProps {
+  /** 초대를 쓸 수 있으면 빈 안내에서 링크로 데려오는 길을 보인다 */
+  onInvite?: () => void;
+}
+
+export function ReceivedRequestList({ onInvite }: ReceivedRequestListProps) {
   const {
-    data: receivedRequests,
+    data: { items: requests },
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -38,25 +39,15 @@ export function ReceivedRequestList() {
   } = useSuspenseInfiniteQuery(useGetReceivedRequestsInfiniteQueryOptions());
   const queryClient = useQueryClient();
   const [isRefreshing, handleRefresh] = useRefresh(() => refreshFriends(queryClient));
-
-  const { items: requests, totalCount } = receivedRequests;
+  const contentStyle = useUserListContentStyle({ isEmpty: requests.length === 0 });
 
   return (
     <InfiniteList
       data={requests}
-      keyExtractor={(item) => item.id}
+      keyExtractor={(request) => request.id}
       renderItem={({ item }) => <ReceivedRequestList.Item request={item} />}
-      contentContainerStyle={USER_LIST_CONTENT_STYLE}
-      ListHeaderComponent={
-        totalCount > 0 ? (
-          <Box className="py-3">
-            <Text size="b4" color="muted">
-              {t('list.requestCount', { count: totalCount })}
-            </Text>
-          </Box>
-        ) : undefined
-      }
-      ListEmptyComponent={<ReceivedRequestList.Empty />}
+      contentContainerStyle={contentStyle}
+      ListEmptyComponent={<ReceivedRequestList.Empty onInvite={onInvite} />}
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
       isFetchNextPageError={isFetchNextPageError}
@@ -67,19 +58,20 @@ export function ReceivedRequestList() {
   );
 }
 
+/** 할 일 화면의 받은 요청 시트도 같은 줄을 쓴다 */
 function ReceivedRequestListItem({ request }: { request: FriendRequest }) {
   return (
     <UserList.Item
       displayName={request.name ?? request.userTag}
       profileImage={request.profileImage}
-      right={<ReceivedRequestList.Actions key={request.id} requestId={request.id} />}
+      // 목록이 행을 재활용해도 처리 중 상태가 다른 요청으로 넘어가지 않게 요청마다 새로 만든다
+      actions={<RequestAnswerButtons key={request.id} requestId={request.id} />}
     />
   );
 }
 ReceivedRequestList.Item = ReceivedRequestListItem;
 
-/** 목록이 행을 재활용해도 처리 중 상태가 다른 요청으로 넘어가지 않게 요청마다 새로 만든다 */
-function ReceivedRequestListActions({ requestId }: { requestId: string }) {
+function RequestAnswerButtons({ requestId }: { requestId: string }) {
   const { t } = useTranslation('friend');
   const accept = useMutation(useAcceptRequestMutationOptions());
   const reject = useMutation(useRejectRequestMutationOptions());
@@ -88,14 +80,6 @@ function ReceivedRequestListActions({ requestId }: { requestId: string }) {
   return (
     <HStack gap={8}>
       <Button
-        variant="secondary"
-        size="sm"
-        onPress={() => accept.mutate(requestId)}
-        isDisabled={isProcessing}
-      >
-        {t('list.accept')}
-      </Button>
-      <Button
         variant="tertiary"
         size="sm"
         onPress={() => reject.mutate(requestId)}
@@ -103,20 +87,22 @@ function ReceivedRequestListActions({ requestId }: { requestId: string }) {
       >
         {t('list.reject')}
       </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        onPress={() => accept.mutate(requestId)}
+        isDisabled={isProcessing}
+      >
+        {t('list.accept')}
+      </Button>
     </HStack>
   );
 }
-ReceivedRequestList.Actions = ReceivedRequestListActions;
 
 function ReceivedRequestListLoading() {
   return (
     <UserList.Loading
-      ListHeaderComponent={
-        <Box className="py-3">
-          <TextSkeleton size="b4" className="w-16" />
-        </Box>
-      }
-      right={
+      actions={
         <HStack gap={8}>
           <Skeleton className="h-9 w-14 rounded-full" />
           <Skeleton className="h-9 w-14 rounded-full" />
@@ -132,8 +118,19 @@ function ReceivedRequestListError({ reset }: QueryErrorFallbackProps) {
 }
 ReceivedRequestList.Error = ReceivedRequestListError;
 
-function ReceivedRequestListEmpty() {
-  const { t } = useTranslation('friend');
-  return <Result offsetTop={PILL_TABS_HEIGHT} title={t('list.emptyReceived')} />;
+function ReceivedRequestListEmpty({ onInvite }: ReceivedRequestListProps) {
+  const { t } = useTranslation(['friend', 'invite']);
+
+  return (
+    <Result
+      offsetTop={PILL_TABS_HEIGHT}
+      title={t('friend:list.emptyReceived')}
+      button={
+        onInvite == null ? undefined : (
+          <Button onPress={onInvite}>{t('invite:entry.inviteFriends')}</Button>
+        )
+      }
+    />
+  );
 }
 ReceivedRequestList.Empty = ReceivedRequestListEmpty;

@@ -16,3 +16,14 @@ export const friendUserPageSchema = cursorPageSchema(friendUserSchema, z.string(
   totalCount: z.number(),
 });
 export type FriendUserPage = z.infer<typeof friendUserPageSchema>;
+
+interface FriendCapacity {
+  friendCount: number;
+  /** 서버가 준 친구 한도. 한도가 없는 요금제면 null이다 */
+  limit: number | null;
+}
+
+/** 한도보다 많은 친구(프리미엄이 끝난 사람)도 다 찬 것이다 */
+export function isFriendLimitReached({ friendCount, limit }: FriendCapacity): boolean {
+  return limit != null && limit <= friendCount;
+}

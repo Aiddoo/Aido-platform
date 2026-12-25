@@ -113,7 +113,6 @@ export const createInvitedFriend = defineFixture(invitedFriendSchema, {
   userTag: 'B7TZ2NPD',
   profileImage: 'russian_blue',
   status: 'JOINED',
-  activeDayCount: 1,
   rejectionReason: null,
   joinedAt: '2026-11-02T10:30:00.000Z',
   qualifiedAt: null,

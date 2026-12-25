@@ -19,7 +19,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useNavigation } from 'expo-router';
 
-import AddFriendScreen from '../../../../../app/(app)/(tabs)/(me,todos)/friends/add';
+import FriendAddScreen from '../../../../../app/(app)/(tabs)/(me,todos)/friends/add';
 import { createFriendApiError, createSendFriendRequestDto } from './friend.fixtures';
 
 const USER_TAG = 'ABCD1234';
@@ -42,14 +42,14 @@ function createAddFriendDi({ isInviteAvailable = true }: { isInviteAvailable?: b
 }
 
 async function renderAddFriend({ di }: ReturnType<typeof createAddFriendDi>) {
-  await renderScreen(<AddFriendScreen />, { di, withLocalDate: true, withOverlay: true });
+  await renderScreen(<FriendAddScreen />, { di, withLocalDate: true, withOverlay: true });
 }
 
 async function typeTag(userTag: string) {
   await fireEvent.changeText(screen.getByTestId('friend-tag-input'), userTag);
 }
 
-describe('AddFriendScreen', () => {
+describe('FriendAddScreen', () => {
   it('소문자로 쓴 태그를 대문자로 맞춰 요청하고 보냈다고 알린 뒤 돌아간다', async () => {
     // Given
     const setup = createAddFriendDi();

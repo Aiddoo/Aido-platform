@@ -1,15 +1,20 @@
 import '@src/shared/i18n/init';
 import type { FriendsListResponse } from '@aido/api/contracts/follow/v1';
+import { PLAN_CATALOG } from '@aido/api/vocabulary';
 import type { ApiError } from '@src/core/errors/api-error';
 import { fail, ok, type Result } from '@src/core/errors/result';
 import type { RequestConfig } from '@src/core/ports/http-client';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { createSendRemindNudgeResponseDto } from '@src/features/social/nudge/__tests__/todo-nudge.fixtures';
+import { HOUR_MS } from '@src/shared/constants/time-units';
+import { fromEpochMs } from '@src/shared/date/instant';
 import { NetworkError } from '@src/shared/errors/infra-error';
 import {
   createAnalyticsStub,
   createApiError,
   createHttpClientStub,
+  createPendingResponse,
   createRouteParamsFake,
   createTestDi,
   getTrackedEvents,
@@ -17,16 +22,19 @@ import {
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { noop } from 'es-toolkit';
+import { noop, range } from 'es-toolkit';
+import { router } from 'expo-router';
 
 import FriendsScreen from '../../../../../app/(app)/(tabs)/(me,todos)/friends/index';
 import {
   createAcceptFriendRequestDto,
+  createFriendDto,
   createFriendsListDto,
   createReceivedRequestsDto,
   createSentRequestsDto,
 } from './friend.fixtures';
 
+const FREE_FRIEND_LIMIT = PLAN_CATALOG.FRIEND.free;
 const [HONG, NAMELESS] = createFriendsListDto().friends;
 const RECEIVED = createReceivedRequestsDto();
 const SENT = createSentRequestsDto();
@@ -110,6 +118,7 @@ async function renderFriends({
   const analytics = createAnalyticsStub();
   await renderScreen(<FriendsScreen />, {
     di: createTestDi({ ports: { httpClient, analytics } }),
+    withLocalDate: true,
     withOverlay: true,
   });
 
@@ -147,7 +156,7 @@ async function openRemoveDialog(deleteButton: ReturnType<typeof screen.getByTest
 }
 
 describe('FriendsScreen', () => {
-  it('처음 열면 친구 목록과 초대 가능 여부를 한 번씩만 받는다', async () => {
+  it('처음 열면 친구 목록, 받은 요청 수, 친구 한도, 초대 가능 여부를 한 번씩만 받는다', async () => {
     // Given
     const httpClient = createFriendServer();
 
@@ -157,9 +166,115 @@ describe('FriendsScreen', () => {
     // Then
     expect(await screen.findByText('홍길동')).toBeOnTheScreen();
     expect(countGetRequests(httpClient)).toEqual({
+      'v1/entitlements': 1,
       'v1/follows/friends': 1,
+      'v1/follows/requests/received': 1,
       'v1/invites/availability': 1,
     });
+  });
+
+  describe('줄 끝의 콕', () => {
+    const NUDGE_PATH = 'v1/nudges/remind';
+
+    async function renderFriendsWithNudge(
+      remindNudgeAvailability: FriendsListResponse['friends'][number]['remindNudgeAvailability'],
+    ) {
+      const httpClient = createFriendServer({
+        friends: createFriendsListDto({
+          friends: [createFriendDto({ remindNudgeAvailability })],
+          totalCount: 1,
+        }),
+      });
+      await renderFriends({ httpClient });
+      await screen.findByText('홍길동');
+      return httpClient;
+    }
+
+    it('오늘 할 일이 없는 친구면 바로 보내고 응답 전에 보낸 모습이 된다', async () => {
+      // Given
+      const httpClient = await renderFriendsWithNudge({ state: 'AVAILABLE', availableAt: null });
+      const sending = createPendingResponse(ok(createSendRemindNudgeResponseDto()));
+      httpClient.post.mockReturnValue(sending.response);
+
+      // When
+      await fireEvent.press(screen.getByRole('button', { name: '홍길동님 콕 찌르기' }));
+
+      // Then
+      expect(
+        await screen.findByRole('button', { name: '홍길동님에게 콕을 보냈어요' }),
+      ).toBeOnTheScreen();
+      expect(httpClient.post).toHaveBeenCalledTimes(1);
+      expect(httpClient.post).toHaveBeenCalledWith(NUDGE_PATH, { receiverId: HONG?.id });
+      expect(router.navigate).not.toHaveBeenCalled();
+      await act(async () => {
+        sending.settle();
+      });
+    });
+
+    it('거절되면 찌를 수 있는 모습으로 되돌리고 목록을 한 번 다시 받는다', async () => {
+      // Given
+      const httpClient = await renderFriendsWithNudge({ state: 'AVAILABLE', availableAt: null });
+      const refusal = createApiError('NUDGE_1107', { message: '친구가 오늘 할 일을 만들었어요' });
+      httpClient.post.mockResolvedValue(fail(refusal));
+
+      // When
+      await fireEvent.press(screen.getByRole('button', { name: '홍길동님 콕 찌르기' }));
+
+      // Then
+      expect(await screen.findAllByText(refusal.message)).not.toHaveLength(0);
+      expect(screen.getByRole('button', { name: '홍길동님 콕 찌르기' })).toBeOnTheScreen();
+      expect(countGetRequests(httpClient)['v1/follows/friends']).toBe(2);
+    });
+
+    it('이미 보냈으면 요청 없이 다시 보낼 수 있는 시각을 알린다', async () => {
+      // Given
+      const httpClient = await renderFriendsWithNudge({
+        state: 'SENT',
+        availableAt: fromEpochMs(Date.now() + HOUR_MS),
+      });
+
+      // When
+      await fireEvent.press(screen.getByRole('button', { name: '홍길동님에게 콕을 보냈어요' }));
+
+      // Then
+      expect(await screen.findAllByText(/부터 다시 콕 찌를 수 있어요$/u)).not.toHaveLength(0);
+      expect(httpClient.post).not.toHaveBeenCalled();
+    });
+
+    it('오늘 할 일이 있는 친구면 요청 없이 그 친구의 하루를 연다', async () => {
+      // Given
+      const httpClient = await renderFriendsWithNudge({ state: 'UNAVAILABLE', availableAt: null });
+
+      // When
+      await fireEvent.press(
+        screen.getByRole('button', { name: '홍길동님의 할 일을 골라 콕 찌르기' }),
+      );
+
+      // Then
+      expect(router.navigate).toHaveBeenCalledWith({
+        pathname: '/feed',
+        params: { friendId: HONG?.id },
+      });
+      expect(httpClient.post).not.toHaveBeenCalled();
+    });
+  });
+
+  it('친구 자리가 다 찼으면 목록 끝에서 자리를 늘리는 길을 보인다', async () => {
+    // Given
+    const friends = range(FREE_FRIEND_LIMIT).map((index) =>
+      createFriendDto({ id: `friend-${index}`, followId: `follow-${index}`, name: `친구${index}` }),
+    );
+
+    // When
+    await renderFriends({
+      httpClient: createFriendServer({
+        friends: createFriendsListDto({ friends, totalCount: FREE_FRIEND_LIMIT }),
+      }),
+    });
+
+    // Then
+    expect(await screen.findByText(`친구 ${FREE_FRIEND_LIMIT}명이 모두 찼어요`)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '프리미엄 보기' })).toBeOnTheScreen();
   });
 
   it('편집을 누르면 행마다 삭제가 나오고 완료를 누르면 사라진다', async () => {
@@ -200,7 +315,7 @@ describe('FriendsScreen', () => {
     await waitFor(() => expect(screen.queryByText('홍길동')).toBeNull());
     expect(httpClient.delete).toHaveBeenCalledTimes(1);
     expect(httpClient.delete).toHaveBeenCalledWith(`v1/follows/${HONG?.id}`);
-    expect(screen.getByText('총 1명')).toBeOnTheScreen();
+    expect(screen.getByText(`1/${FREE_FRIEND_LIMIT}명`)).toBeOnTheScreen();
     expect(getTrackedEvents(analytics, 'friend_removed')).toHaveLength(1);
   });
 
@@ -225,7 +340,7 @@ describe('FriendsScreen', () => {
     // Then
     expect(await screen.findAllByText(new NetworkError().message)).not.toHaveLength(0);
     expect(screen.getByText('홍길동')).toBeOnTheScreen();
-    expect(screen.getByText('총 2명')).toBeOnTheScreen();
+    expect(screen.getByText(`2/${FREE_FRIEND_LIMIT}명`)).toBeOnTheScreen();
     expect(getTrackedEvents(analytics, 'friend_removed')).toHaveLength(0);
     await fireEvent.press(screen.getByRole('button', { name: '취소' }));
   });
@@ -322,7 +437,7 @@ describe('FriendsScreen', () => {
     await screen.findByText('이영희');
 
     // When
-    await fireEvent.press(screen.getByRole('button', { name: '취소' }));
+    await fireEvent.press(screen.getByRole('button', { name: '요청 취소' }));
 
     // Then
     await waitFor(() => expect(screen.queryByText('이영희')).toBeNull());
@@ -344,7 +459,7 @@ describe('FriendsScreen', () => {
     });
 
     // When
-    await fireEvent.press(screen.getByRole('button', { name: '취소' }));
+    await fireEvent.press(screen.getByRole('button', { name: '요청 취소' }));
 
     // Then
     expect(await screen.findByText('아직 보낸 요청이 없어요')).toBeOnTheScreen();
