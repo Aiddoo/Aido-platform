@@ -23,7 +23,7 @@ function createRecordingPublisher(published: PublishedNotification[]): PublishNo
         return null;
       },
     },
-    todoTargetReader: { listTodoTargets: async () => new Map() },
+    attachTodoTargets: { execute: async (items) => [...items] },
   });
 }
 

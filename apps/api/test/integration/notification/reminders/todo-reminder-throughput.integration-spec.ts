@@ -4,6 +4,7 @@ import { omit } from "es-toolkit";
 import { PgBoss } from "pg-boss";
 import { vi } from "vitest";
 
+import { AttachTodoTargetsUseCase } from "#api/modules/notification/notifications/application/use-cases/attach-todo-targets.use-case";
 import { PersistBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/persist-batch-notification.use-case";
 import { PublishNotificationBatchUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-notification-batch.use-case";
 import { PublishNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-notification.use-case";
@@ -83,6 +84,9 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
     });
     await jobQueue.start();
 
+    const attachTodoTargets = new AttachTodoTargetsUseCase({
+      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+    });
     const publisher = new PublishNotificationUseCase({
       sendNotification: new SendNotificationUseCase({
         notificationRepository: new DrizzleNotificationRepository(transactionHost),
@@ -94,7 +98,7 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
         afterCommitPublisher: { execute: () => undefined },
         logger: new SilentLogger(),
       }),
-      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+      attachTodoTargets,
     });
     const batchPublisher = new PublishNotificationBatchUseCase({
       sendBatchNotification: new SendBatchNotificationUseCase({
@@ -109,7 +113,7 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
         unitOfWork: uow,
         afterCommitTasks: { register: () => undefined },
       }),
-      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+      attachTodoTargets,
     });
     processor = new TodoReminderQueueProcessor(
       createSchedulerReaders({

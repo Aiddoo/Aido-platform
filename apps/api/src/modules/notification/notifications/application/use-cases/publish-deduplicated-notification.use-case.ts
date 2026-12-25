@@ -1,7 +1,6 @@
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
-import { withTodoTargets } from "../notification-todo-target.mapper.js";
-import type { NotificationTodoTargetReaderPort } from "../ports/notification-todo-target.reader.port.js";
 import type { InboxNotificationReadModel } from "../read-models/inbox-notification.read-model.js";
+import type { AttachTodoTargetsUseCase } from "./attach-todo-targets.use-case.js";
 import type { SendNotificationWithDeduplicationUseCase } from "./send-notification-with-deduplication.use-case.js";
 
 interface PublishDeduplicatedNotificationDependencies {
@@ -9,7 +8,7 @@ interface PublishDeduplicatedNotificationDependencies {
     SendNotificationWithDeduplicationUseCase,
     "execute"
   >;
-  readonly todoTargetReader: Pick<NotificationTodoTargetReaderPort, "listTodoTargets">;
+  readonly attachTodoTargets: Pick<AttachTodoTargetsUseCase, "execute">;
 }
 
 // 같은 사용자·종류·대상의 알림이 중복 창 안에 있으면 만들지 않는 발행이다
@@ -21,7 +20,7 @@ export class PublishDeduplicatedNotificationUseCase {
   }
 
   async execute(data: CreateNotificationData): Promise<InboxNotificationReadModel | null> {
-    const [withTarget] = await withTodoTargets([data], this.#dependencies.todoTargetReader);
+    const [withTarget] = await this.#dependencies.attachTodoTargets.execute([data]);
     return this.#dependencies.sendNotificationWithDeduplication.execute(withTarget ?? data);
   }
 }

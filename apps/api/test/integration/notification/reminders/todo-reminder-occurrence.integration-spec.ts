@@ -9,6 +9,7 @@ import { omit } from "es-toolkit";
 import { PgBoss } from "pg-boss";
 import { z } from "zod";
 
+import { AttachTodoTargetsUseCase } from "#api/modules/notification/notifications/application/use-cases/attach-todo-targets.use-case";
 import { PersistBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/persist-batch-notification.use-case";
 import { PublishNotificationBatchUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-notification-batch.use-case";
 import { SendBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-batch-notification.use-case";
@@ -185,6 +186,9 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
         logger: silentLogger,
       }),
     });
+    const attachTodoTargets = new AttachTodoTargetsUseCase({
+      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+    });
     const publisher = new PublishNotificationUseCase({
       sendNotification: new SendNotificationUseCase({
         notificationRepository: new DrizzleNotificationRepository(transactionHost),
@@ -196,7 +200,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
         afterCommitPublisher: { execute: () => undefined },
         logger: silentLogger,
       }),
-      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+      attachTodoTargets,
     });
     const batchPublisher = new PublishNotificationBatchUseCase({
       sendBatchNotification: new SendBatchNotificationUseCase({
@@ -211,7 +215,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
         unitOfWork: uow,
         afterCommitTasks: { register: () => undefined },
       }),
-      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+      attachTodoTargets,
     });
     const readerModule = await Test.createTestingModule({
       providers: [

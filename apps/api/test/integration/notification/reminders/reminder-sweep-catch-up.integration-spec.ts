@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { omit } from "es-toolkit";
 import { vi } from "vitest";
 
+import { AttachTodoTargetsUseCase } from "#api/modules/notification/notifications/application/use-cases/attach-todo-targets.use-case";
 import { PersistBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/persist-batch-notification.use-case";
 import { PublishNotificationBatchUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-notification-batch.use-case";
 import { PublishNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-notification.use-case";
@@ -103,6 +104,9 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
       cache: new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 10 }),
       clock: new DateClock(),
     });
+    const attachTodoTargets = new AttachTodoTargetsUseCase({
+      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+    });
     publisher = new PublishNotificationUseCase({
       sendNotification: new SendNotificationUseCase({
         notificationRepository: new DrizzleNotificationRepository(transactionHost),
@@ -114,7 +118,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
         afterCommitPublisher: { execute: () => undefined },
         logger: new SilentLogger(),
       }),
-      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+      attachTodoTargets,
     });
     batchPublisher = new PublishNotificationBatchUseCase({
       sendBatchNotification: new SendBatchNotificationUseCase({
@@ -129,7 +133,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
         unitOfWork: uow,
         afterCommitTasks: { register: () => undefined },
       }),
-      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+      attachTodoTargets,
     });
   });
 
