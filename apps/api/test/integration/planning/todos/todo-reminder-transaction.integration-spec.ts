@@ -9,6 +9,7 @@ import { ApplyTodoEventsUseCase } from "#api/modules/planning/todos/application/
 import { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/resolve-todo-timezone.use-case";
 import { SetTodoCompletedUseCase } from "#api/modules/planning/todos/application/use-cases/set-todo-completed.use-case";
 import { UpdateTodoScheduleUseCase } from "#api/modules/planning/todos/application/use-cases/update-todo-schedule.use-case";
+import { UpdateTodoSchedulesUseCase } from "#api/modules/planning/todos/application/use-cases/update-todo-schedules.use-case";
 import { TodoId } from "#api/modules/planning/todos/domain/todo-id.vo";
 import { ReminderSchedulerAdapter } from "#api/modules/planning/todos/infrastructure/adapters/todo-reminder-scheduler.adapter";
 import { DrizzleTodoReadRepository } from "#api/modules/planning/todos/infrastructure/persistence/drizzle-todo-read.repository";
@@ -60,12 +61,19 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
   let reminderAdapter: ReminderSchedulerAdapter;
   let publisher: SwitchablePublisher;
   let updateSchedule: UpdateTodoScheduleUseCase;
+  let updateSchedules: UpdateTodoSchedulesUseCase;
   let setCompleted: SetTodoCompletedUseCase;
   let userId: string;
   let categoryId: number;
+  let recording: string[] | null = null;
 
   beforeAll(async () => {
-    database = new TestDatabase({ createClient: (url) => createTestClient(url, { max: 6 }) });
+    database = new TestDatabase({
+      createClient: (url) =>
+        createTestClient(url, { max: 6 }, (statement) => {
+          recording?.push(statement);
+        }),
+    });
     client = await database.start();
     const connectionString = database.getConnectionUri();
     const migrator = new PgBoss({ connectionString, schema: SCHEMA, migrate: true });
@@ -108,6 +116,18 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
         todoCache,
         logger: new SilentLogger(),
       }),
+    });
+    updateSchedules = new UpdateTodoSchedulesUseCase({
+      todoRepository,
+      unitOfWork: uow,
+      applyTodoEvents,
+      mutationLock,
+      clock: new FixedClock(Temporal.Instant.from("2026-11-10T00:00:00Z")),
+      timezoneResolver: new ResolveTodoTimezoneUseCase({
+        ownerTimezone: { findTimezone: async () => SEOUL },
+      }),
+      todoCache,
+      logger: new SilentLogger(),
     });
     setCompleted = new SetTodoCompletedUseCase({
       clock: new FixedClock(Temporal.Instant.from("2026-11-10T00:00:00Z")),
@@ -267,5 +287,139 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
     ]);
     const row = await client.query.todo.findFirst({ where: { id: todoId } });
     expect(row?.completed).toBe(true);
+  });
+
+  describe("여러 할 일을 한 번에 옮길 때", () => {
+    async function seedScheduledTodos(count: number): Promise<number[]> {
+      const scheduledTime = wallClockInstant(FUTURE_DATE, "10:00", SEOUL);
+      const rows = await client
+        .insert(todo)
+        .values(
+          Array.from({ length: count }, () => ({
+            ...omit(createTodoRowFixture({ userId, categoryId }), ["id"]),
+            startDate: Temporal.PlainDate.from(FUTURE_DATE),
+            scheduledLocalTime: "10:00",
+            scheduledTime,
+            isAllDay: false,
+          })),
+        )
+        .returning({ id: todo.id });
+      const todoIds = rows.map(({ id }) => id);
+      await reminderAdapter.scheduleReminders(
+        todoIds.map((todoId) => ({
+          todoId: TodoId.reconstitute(todoId),
+          scheduledTime,
+          userId: UserId.reconstitute(userId),
+        })),
+      );
+      return todoIds;
+    }
+
+    function moveTo(todoIds: readonly number[], scheduledTime: string) {
+      return updateSchedules.execute({
+        userId,
+        changes: todoIds.map((todoId) => ({
+          todoId,
+          startDate: Temporal.PlainDate.from(FUTURE_DATE),
+          endDate: null,
+          scheduledTime,
+        })),
+        timezone: SEOUL,
+      });
+    }
+
+    async function countStatements(work: () => Promise<unknown>): Promise<number> {
+      const statements: string[] = [];
+      recording = statements;
+      try {
+        await work();
+        return statements.length;
+      } finally {
+        recording = null;
+      }
+    }
+
+    // 대기 중인 알림이 울릴 순간을 이른 것부터
+    async function reminderStarts(todoId: number): Promise<number[]> {
+      const starts: number[] = [];
+      for (const key of await queuedReminderKeys(todoId)) {
+        const jobs = await boss.findJobs(TODO_REMINDER_QUEUE, { key, queued: true });
+        starts.push(...jobs.map((job) => job.startAfter.getTime()));
+      }
+      return starts.toSorted((left, right) => left - right);
+    }
+
+    function expectedStarts(scheduledTime: string): number[] {
+      const at = wallClockInstant(FUTURE_DATE, scheduledTime, SEOUL);
+      return [60, 10].map((minutes) => at.subtract({ minutes }).epochMilliseconds);
+    }
+
+    it("옛 시각의 알림은 사라지고 할 일마다 새 시각의 알림만 남는다", async () => {
+      // Given
+      const todoIds = await seedScheduledTodos(3);
+
+      // When
+      const result = await moveTo(todoIds, "15:30");
+
+      // Then
+      expect(result).toEqual({ movedTodoIds: todoIds, skipped: [] });
+      for (const todoId of todoIds) {
+        expect(await reminderStarts(todoId)).toEqual(expectedStarts("15:30"));
+      }
+    });
+
+    it("200개를 옮겨도 SQL 문장 수는 2개를 옮길 때와 같다", async () => {
+      // Given
+      const few = await seedScheduledTodos(2);
+      const many = await seedScheduledTodos(200);
+
+      // When
+      const fewCount = await countStatements(() => moveTo(few, "15:30"));
+      const manyCount = await countStatements(() => moveTo(many, "15:30"));
+
+      // Then
+      expect(manyCount).toBe(fewCount);
+      expect(manyCount).toBeLessThanOrEqual(10);
+      const rows = await client.query.todo.findMany({ where: { id: { in: many } } });
+      expect(rows.every((row) => row.scheduledLocalTime === "15:30")).toBe(true);
+    });
+
+    it("뒤 단계가 실패하면 하나도 옮기지 않고 옛 알림이 그대로 남는다", async () => {
+      // Given
+      const todoIds = await seedScheduledTodos(3);
+      publisher.failsOnPublish = true;
+
+      // When
+      const moving = moveTo(todoIds, "15:30");
+
+      // Then
+      await expect(moving).rejects.toThrow("구독 payload 검증 실패");
+      const rows = await client.query.todo.findMany({ where: { id: { in: todoIds } } });
+      expect(rows.map((row) => row.scheduledLocalTime)).toEqual(["10:00", "10:00", "10:00"]);
+      for (const todoId of todoIds) {
+        expect(await reminderStarts(todoId)).toEqual(expectedStarts("10:00"));
+      }
+    });
+
+    it("겹치는 묶음과 하나 옮기기가 동시에 와도 교착 없이 끝나고 알림은 마지막 시각과 같다", async () => {
+      // Given
+      const todoIds = await seedScheduledTodos(4);
+      const [first = 0] = todoIds;
+
+      // When
+      await Promise.all([
+        moveTo(todoIds, "12:00"),
+        moveTo(todoIds.toReversed(), "13:00"),
+        moveTo1030(first),
+        moveTo(todoIds, "14:00"),
+      ]);
+
+      // Then
+      const rows = await client.query.todo.findMany({ where: { id: { in: todoIds } } });
+      for (const row of rows) {
+        expect(["10:30", "12:00", "13:00", "14:00"]).toContain(row.scheduledLocalTime);
+        expect(await reminderStarts(row.id)).toEqual(expectedStarts(row.scheduledLocalTime ?? ""));
+      }
+    });
   });
 });

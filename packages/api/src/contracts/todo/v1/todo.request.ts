@@ -7,6 +7,7 @@ import {
   TODO_ITEM_LIMITS,
   TODO_LIMITS,
   TODO_PAGE_SIZE,
+  TODO_SCHEDULES_LIMITS,
   TODO_SEARCH_LIMITS,
 } from "../../../vocabulary/todo.constants.js";
 import { reorderPositionSchema } from "../../todo-category/v1/todo-category.common.js";
@@ -294,6 +295,46 @@ export const updateTodoScheduleSchema = z
       path: ["endDate"],
     },
   );
+
+const todoScheduleChangeSchema = z
+  .object({
+    todoId: z
+      .int()
+      .positive("유효하지 않은 Todo ID입니다")
+      .meta({ description: "옮길 할 일 ID (양의 정수)" }),
+    startDate: z.iso
+      .date("유효한 날짜 형식이 아닙니다")
+      .meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2026-12-26)" }),
+    endDate: z.iso
+      .date("유효한 날짜 형식이 아닙니다")
+      .nullable()
+      .meta({ description: "종료 날짜 (YYYY-MM-DD, 하루짜리면 null)" }),
+    scheduledTime: timeOfDaySchema
+      .nullable()
+      .meta({ description: "예정 시간 (HH:mm 24시간 형식, 종일이면 null)" }),
+  })
+  .refine((change) => change.endDate == null || change.startDate <= change.endDate, {
+    error: "종료 날짜는 시작 날짜 이후여야 합니다",
+    path: ["endDate"],
+  });
+
+export const updateTodoSchedulesSchema = z.object({
+  items: z
+    .array(todoScheduleChangeSchema)
+    .min(1, "할 일을 하나 이상 입력해주세요")
+    .max(
+      TODO_SCHEDULES_LIMITS.MAX_TODOS,
+      `한 번에 최대 ${TODO_SCHEDULES_LIMITS.MAX_TODOS}개까지 옮길 수 있습니다`,
+    )
+    .refine((changes) => new Set(changes.map(({ todoId }) => todoId)).size === changes.length, {
+      error: "같은 할 일은 한 번만 보낼 수 있습니다",
+    })
+    .meta({
+      description: `옮길 할 일과 새 일정 (1-${TODO_SCHEDULES_LIMITS.MAX_TODOS}개, 같은 할 일은 한 번만)`,
+    }),
+});
+
+export type UpdateTodoSchedulesInput = z.infer<typeof updateTodoSchedulesSchema>;
 
 export const updateTodoTitleSchema = z.object({
   title: todoTitleSchema.meta({ description: "할 일 제목 (1-200자)" }),

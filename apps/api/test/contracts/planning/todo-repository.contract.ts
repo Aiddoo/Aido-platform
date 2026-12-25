@@ -604,6 +604,108 @@ export function describeTodoRepositoryContract(
       expect(TodoItemId.reconstitute(items[0]?.id ?? 0).equals(added.id)).toBe(true);
     });
 
+    it("여러 할 일을 잠가 읽으면 없거나 남의 할 일은 빠지고 id 순서로 하위 항목까지 복원된다", async () => {
+      // Given
+      const context = await createContext();
+      const first = await insertTodo(context, { title: "장보기" });
+      await context.todoRepository.createInlineItems(first.id, [{ title: "우유" }]);
+      const second = await insertTodo(context, { title: "빨래" });
+      const others = await insertTodo(context, { userId: TODO_FIXTURE_OTHER_USER_ID });
+      const deleted = await insertTodo(context);
+      await context.todoRepository.delete(deleted);
+
+      // When
+      const locked = await context.todoRepository.lockManyByUserId(
+        OWNER_ID,
+        [second, others, deleted, first].map((todo) => todo.id),
+      );
+
+      // Then
+      expect(locked.map((todo) => todo.toPrimitives())).toEqual([
+        await findPrimitives(context, first),
+        await findPrimitives(context, second),
+      ]);
+      expect(locked[0]?.items.map((item) => item.title.value)).toEqual(["우유"]);
+    });
+
+    it("일정을 한 번에 쓰면 할 일마다 자기 일정이 되고 다른 칸은 그대로다", async () => {
+      // Given
+      const context = await createContext();
+      const timed = await insertTodo(context, { title: "치과", reminderMinutes: [30] });
+      const ranged = await insertTodo(context, { title: "여행" });
+      const untouched = await insertTodo(context, { title: "빨래" });
+      const before = await findPrimitives(context, untouched);
+      const timedSchedule = TodoSchedule.create({
+        startDate: Temporal.PlainDate.from("2026-12-26"),
+        endDate: null,
+        scheduledLocalTime: "09:30",
+        isAllDay: false,
+        timezone: "Asia/Seoul",
+      });
+      const rangedSchedule = TodoSchedule.create({
+        startDate: Temporal.PlainDate.from("2026-12-27"),
+        endDate: Temporal.PlainDate.from("2026-12-29"),
+        scheduledLocalTime: null,
+        isAllDay: true,
+        timezone: "Asia/Seoul",
+      });
+      timed.reschedule(timedSchedule, LATER);
+      ranged.reschedule(rangedSchedule, LATER);
+
+      // When
+      await context.todoRepository.saveSchedules([timed, ranged]);
+
+      // Then
+      expect(await findPrimitives(context, timed)).toEqual(timed.toPrimitives());
+      expect(await findPrimitives(context, ranged)).toEqual(ranged.toPrimitives());
+      expect(await findPrimitives(context, untouched)).toEqual(before);
+    });
+
+    it("시각과 종료일이 모두 없는 할 일만 모아 써도 저장된 시각과 종료일을 지운다", async () => {
+      // Given
+      const context = await createContext();
+      const overrides: Partial<TodoPrimitives> = {
+        endDate: Temporal.PlainDate.from("2026-11-12"),
+        scheduledLocalTime: "09:00",
+        scheduledTime: Temporal.Instant.from("2026-11-10T00:00:00Z"),
+        isAllDay: false,
+      };
+      const todos = [await insertTodo(context, overrides), await insertTodo(context, overrides)];
+      const allDay = TodoSchedule.create({
+        startDate: Temporal.PlainDate.from("2026-12-26"),
+        endDate: null,
+        scheduledLocalTime: null,
+        isAllDay: true,
+        timezone: "Asia/Seoul",
+      });
+      for (const todo of todos) {
+        todo.reschedule(allDay, LATER);
+      }
+
+      // When
+      await context.todoRepository.saveSchedules(todos);
+
+      // Then
+      for (const todo of todos) {
+        expect(await findPrimitives(context, todo)).toMatchObject({
+          ...allDay.toPrimitives(),
+          updatedAt: LATER,
+        });
+      }
+    });
+
+    it("쓸 할 일이 없으면 일정을 쓰지 않는다", async () => {
+      // Given
+      const context = await createContext();
+      const todo = await insertTodo(context);
+
+      // When
+      await context.todoRepository.saveSchedules([]);
+
+      // Then
+      expect(await findPrimitives(context, todo)).toEqual(todo.toPrimitives());
+    });
+
     it("지운 할 일은 다시 찾을 수 없다", async () => {
       // Given
       const context = await createContext();

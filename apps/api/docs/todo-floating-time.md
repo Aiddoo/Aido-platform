@@ -8,13 +8,13 @@
 
 모든 쓰기 경로는 벽시계(`HH:mm`)를 받는다. 출시 앱을 포함해 순간을 보내는 경로는 없다.
 
-| 경로                                                 | 시각을 정하는 곳                                                                  |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `POST /v1/todos`, 메모 변환, 계획 적용, AI 제안 수락 | `StagedTodoCreatorPort.stage`(`StageTodoCreationUseCase`) → `TodoSchedule.create` |
-| `POST /v1/todos/recurring`, 회차 채우기              | `TodoSeries`의 회차 초안                                                          |
-| `PATCH /v1/todos/:id`(시간·날짜)                     | `Todo.updateDetails` → `TodoSchedule.patch`                                       |
-| `PATCH /v1/todos/:id/schedule`                       | `TodoSchedule.create`                                                             |
-| 이후 모두·규칙 변경·반복 전환                        | `UpdateFollowingTodos`, `StartSeriesFromTodo`의 `resolveScheduledInstant`         |
+| 경로                                                        | 시각을 정하는 곳                                                                  |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `POST /v1/todos`, 메모 변환, 계획 적용, AI 제안 수락        | `StagedTodoCreatorPort.stage`(`StageTodoCreationUseCase`) → `TodoSchedule.create` |
+| `POST /v1/todos/recurring`, 회차 채우기                     | `TodoSeries`의 회차 초안                                                          |
+| `PATCH /v1/todos/:id`(시간·날짜)                            | `Todo.updateDetails` → `TodoSchedule.patch`                                       |
+| `PATCH /v1/todos/:id/schedule`, `PATCH /v1/todos/schedules` | `TodoSchedule.create`                                                             |
+| 이후 모두·규칙 변경·반복 전환                               | `UpdateFollowingTodos`, `StartSeriesFromTodo`의 `resolveScheduledInstant`         |
 
 날짜·시간을 건드리지 않는 수정(제목·공개·카테고리)과 완료·완료 되돌리기는 순간을 바꾸지 않는다. 순간은 재계산이 맞춘다. 완료를 되돌리면 지금 순간으로 알림만 다시 잡는다.
 

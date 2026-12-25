@@ -255,6 +255,29 @@ export const updateTodoResponseSchema = z
     },
   });
 
+export const updateTodoSchedulesResponseSchema = z
+  .object({
+    movedTodoIds: z.array(z.int()).meta({
+      description: "요청한 일정이 된 할 일 ID (요청한 순서). 이미 그 일정이던 할 일도 들어간다",
+    }),
+    skipped: z
+      .array(
+        z.object({
+          todoId: z.int().meta({ description: "옮기지 못한 할 일 ID" }),
+          code: z.string().meta({
+            description: "까닭을 알리는 오류 코드 (지웠거나 내 할 일이 아니면 TODO_0801)",
+          }),
+        }),
+      )
+      .meta({ description: "옮기지 못한 할 일 (요청한 순서). 나머지는 그대로 옮긴다" }),
+  })
+  .meta({
+    example: {
+      movedTodoIds: [812],
+      skipped: [{ todoId: 815, code: "TODO_0801" }],
+    },
+  });
+
 export const deleteTodoResponseSchema = z
   .object({
     message: z.string(),

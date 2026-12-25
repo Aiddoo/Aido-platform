@@ -71,6 +71,7 @@ import { StageTodoBatchCreationUseCase } from "./application/use-cases/stage-tod
 import { StageTodoCreationUseCase } from "./application/use-cases/stage-todo-creation.use-case.js";
 import { UpdateTodoItemUseCase } from "./application/use-cases/update-todo-item.use-case.js";
 import { UpdateTodoScheduleUseCase } from "./application/use-cases/update-todo-schedule.use-case.js";
+import { UpdateTodoSchedulesUseCase } from "./application/use-cases/update-todo-schedules.use-case.js";
 import { UpdateTodoTitleUseCase } from "./application/use-cases/update-todo-title.use-case.js";
 import { UpdateTodoVisibilityUseCase } from "./application/use-cases/update-todo-visibility.use-case.js";
 import { UpdateTodoUseCase } from "./application/use-cases/update-todo.use-case.js";
@@ -276,6 +277,15 @@ export const PLANNING_TODOS_PROVIDERS = [
   provideUseCase(UpdateTodoScheduleUseCase, {
     applyOwnedTodoChange: ApplyOwnedTodoChangeUseCase,
     timezoneResolver: ResolveTodoTimezoneUseCase,
+  }),
+  provideUseCase(UpdateTodoSchedulesUseCase, {
+    clock: ClockPort,
+    todoRepository: TodoRepositoryPort,
+    ...MUTATION,
+    applyTodoEvents: ApplyTodoEventsUseCase,
+    timezoneResolver: ResolveTodoTimezoneUseCase,
+    todoCache: TodoCachePort,
+    logger: loggerFor(UpdateTodoSchedulesUseCase),
   }),
   provideUseCase(UpdateTodoTitleUseCase, { applyOwnedTodoChange: ApplyOwnedTodoChangeUseCase }),
   provideUseCase(UpdateTodoVisibilityUseCase, {
