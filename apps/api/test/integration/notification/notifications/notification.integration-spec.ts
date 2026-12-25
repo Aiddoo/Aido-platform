@@ -138,7 +138,6 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
     timing: EXPO_PUSH_CHANNEL_CONFIG.timing,
     sendBatch: vi.fn(),
     readReceipts: vi.fn(),
-    acceptsToken: vi.fn(),
   };
   const mockPushTokenFormat = { accepts: vi.fn() };
 

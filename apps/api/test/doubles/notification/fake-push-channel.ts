@@ -20,10 +20,6 @@ export class FakePushChannel extends PushChannelPort {
   // ticket id는 DB 유니크 컬럼에 남아 앱을 새로 띄우거나 clear해도 겹치지 않게 만든다
   #ticketSequence = 0;
 
-  acceptsToken(): boolean {
-    return true;
-  }
-
   async sendBatch(messages: readonly PushMessage[]): Promise<PushSendResult[]> {
     this.sentBatches.push([...messages]);
     if (this.nextResults != null) {

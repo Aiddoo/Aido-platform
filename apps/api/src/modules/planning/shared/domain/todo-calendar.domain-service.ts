@@ -21,14 +21,6 @@ export function localDateKeyAt(at: Temporal.Instant, timezone: string): string {
   return localDateIn(at, timezone).toString();
 }
 
-/** 순간이 그 시간대에서 가리키는 벽시계(HH:mm). resolveScheduledInstant의 역변환이다. */
-export function localTimeIn(at: Temporal.Instant, timezone: string): string {
-  return at
-    .toZonedDateTimeISO(toTodoTimezone(timezone).value)
-    .toPlainTime()
-    .toString({ smallestUnit: "minute" });
-}
-
 /**
  * 할 일의 순간을 만드는 유일한 함수다. 경로마다 시간대를 해석하지 않는다.
  * 겹치는 벽시계는 앞쪽, 없는 벽시계는 전환 뒤로 보낸다(docs/conventions/dates.md).

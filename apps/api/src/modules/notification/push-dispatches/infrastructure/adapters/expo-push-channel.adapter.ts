@@ -72,10 +72,6 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
     this.#policy = policies.get(EXPO_PUSH_POLICY);
   }
 
-  acceptsToken(token: string): boolean {
-    return Expo.isExpoPushToken(token);
-  }
-
   async readReceipts(ticketIds: readonly PushTicketId[]): Promise<PushReceiptResult[]> {
     const results: PushReceiptResult[] = [];
     for (const receiptBatch of this.#expo.chunkPushNotificationReceiptIds(
@@ -111,7 +107,7 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
     const results: Array<PushSendResult | undefined> = Array.from({ length: messages.length });
     let pending: SendableMessage[] = [];
     for (const [index, message] of messages.entries()) {
-      if (!this.acceptsToken(message.token)) {
+      if (!Expo.isExpoPushToken(message.token)) {
         results[index] = this.#rejected(message.token, { kind: PUSH_FAILURE_KIND.INVALID_TOKEN });
         continue;
       }
