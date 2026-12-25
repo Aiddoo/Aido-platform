@@ -42,7 +42,7 @@ import {
 import { getCategoryIcon } from '../utils/category-icon.view-model';
 import { toTodoCountBucket } from '../utils/todo-category-analytics';
 import { CategoryIcon } from './category-icon';
-import { CategoryPickForm } from './category-pick-form';
+import { CategoryPicker } from './category-picker';
 
 // 누를 때 미리 받은 미리보기는 대개 이 안에 와서, 확인만 받고 끝날 카테고리에 빈 시트가 잠깐 비치지 않는다
 const LOADING_SHEET_DELAY_MS = 300;
@@ -392,12 +392,12 @@ function MoveTargetRow({
 
   const openMoveTargetPicker = async () => {
     const categoryId = await openSheet<number>((close) => (
-      <QueryErrorBoundary fallback={CategoryPickForm.Error}>
-        <Suspense fallback={<CategoryPickForm.Loading />}>
-          <CategoryPickForm
-            defaultValue={moveTargetCategoryId}
-            filters={(candidate) => TodoCategoryPolicy.isMoveTarget(candidate, deletingCategory)}
-            onSubmit={close}
+      <QueryErrorBoundary fallback={CategoryPicker.Error}>
+        <Suspense fallback={<CategoryPicker.Loading />}>
+          <MoveTargetPicker
+            value={moveTargetCategoryId}
+            onChange={close}
+            deletingCategory={deletingCategory}
           />
         </Suspense>
       </QueryErrorBoundary>
@@ -437,5 +437,25 @@ function MoveTargetRow({
         className="rounded-field bg-overlay"
       />
     </PressableFeedback>
+  );
+}
+
+interface MoveTargetPickerProps extends Omit<ComponentProps<typeof CategoryPicker>, 'filters'> {
+  deletingCategory: TodoCategory;
+}
+
+/** 누르면 바로 정해진다. 시트가 내려가는 동안 누른 줄에 체크가 옮겨 가 보인다 */
+function MoveTargetPicker({ deletingCategory, value, onChange }: MoveTargetPickerProps) {
+  const [selected, setSelected] = useState(value);
+
+  return (
+    <CategoryPicker
+      value={selected}
+      onChange={(categoryId) => {
+        setSelected(categoryId);
+        onChange(categoryId);
+      }}
+      filters={(candidate) => TodoCategoryPolicy.isMoveTarget(candidate, deletingCategory)}
+    />
   );
 }

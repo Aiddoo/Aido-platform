@@ -1,18 +1,9 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  Button,
-  CheckIcon,
-  ListRow,
-  QueryErrorFallback,
-  Text,
-  TextSkeleton,
-  VStack,
-} from '@src/shared/ui';
+import { CheckIcon, ListRow, QueryErrorFallback, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { PressableFeedback, RadioGroup, Skeleton } from 'heroui-native';
-import { useState } from 'react';
 
 import type { FilterTodoCategory } from '../domains/todo-categories.model';
 import { TodoCategoryPolicy } from '../domains/todo-category.model';
@@ -22,52 +13,34 @@ import { CategoryIcon } from './category-icon';
 
 const LOADING_ROW_COUNT = 3;
 
-interface CategoryPickFormBaseProps {
-  /** 처음 선택된 카테고리 */
-  defaultValue: number;
-  onSubmit: (categoryId: number) => Promise<unknown> | void;
-  /** 목록 위 제목. 없으면 "카테고리 선택" */
-  title?: string;
+interface CategoryPickerProps {
+  value: number;
+  onChange: (categoryId: number) => void;
   /** 보일 카테고리. 지우는 카테고리의 할 일을 옮길 곳을 고를 때 옮길 수 있는 곳만 남긴다 */
   filters?: FilterTodoCategory;
 }
 
-/** `submitLabel`을 넘기면 확인 버튼으로 답하고, 없으면 줄을 누르는 즉시 답한다 */
-type CategoryPickFormProps = CategoryPickFormBaseProps &
-  ({ submitLabel: string; isLoading?: boolean } | { submitLabel?: never; isLoading?: never });
-
-export function CategoryPickForm({
-  defaultValue,
-  onSubmit,
-  submitLabel,
-  title,
-  isLoading = false,
-  filters,
-}: CategoryPickFormProps) {
+/** 카테고리 하나를 고르는 목록. 바로 반영할지, 확인 버튼을 둘지는 쓰는 시트가 정한다 */
+export function CategoryPicker({ value, onChange, filters }: CategoryPickerProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const {
     data: { categories },
   } = useSuspenseQuery(useGetTodoCategoriesQueryOptions({ filters }));
-  const [selectedCategoryId, setSelectedCategoryId] = useState(defaultValue);
 
   return (
     <VStack gap={20}>
       <Text size="b3" weight="semibold">
-        {title ?? t('category.select')}
+        {t('category.select')}
       </Text>
 
       {/* 하나만 고르는 목록이라 스크린 리더에 라디오와 선택 상태로 알린다. 눌림 면은 그대로 둔다 */}
       <RadioGroup
-        value={String(selectedCategoryId)}
-        onValueChange={(value) => {
-          const category = categories.find(({ id }) => String(id) === value);
-          if (category == null) {
-            return;
-          }
-          setSelectedCategoryId(category.id);
-          if (submitLabel == null) {
-            onSubmit(category.id);
+        value={String(value)}
+        onValueChange={(next) => {
+          const category = categories.find(({ id }) => String(id) === next);
+          if (category != null) {
+            onChange(category.id);
           }
         }}
         className="gap-2"
@@ -114,23 +87,13 @@ export function CategoryPickForm({
           </RadioGroup.Item>
         ))}
       </RadioGroup>
-
-      {submitLabel != null && (
-        <Button
-          testID="category-select-submit"
-          onPress={() => onSubmit(selectedCategoryId)}
-          isLoading={isLoading}
-        >
-          {submitLabel}
-        </Button>
-      )}
     </VStack>
   );
 }
 
-CategoryPickForm.Error = QueryErrorFallback;
+CategoryPicker.Error = QueryErrorFallback;
 
-function CategoryPickFormLoading() {
+function CategoryPickerLoading() {
   return (
     <VStack gap={20}>
       <TextSkeleton size="b3" className="w-24" />
@@ -145,8 +108,7 @@ function CategoryPickFormLoading() {
           />
         ))}
       </VStack>
-      <Skeleton className="h-12 w-full rounded-field" />
     </VStack>
   );
 }
-CategoryPickForm.Loading = CategoryPickFormLoading;
+CategoryPicker.Loading = CategoryPickerLoading;

@@ -73,7 +73,7 @@ output.ids = {
   // src/features/planning/category/components/category-edit-bottom-sheet.tsx(삭제 버튼),
   // src/features/planning/category/components/category-icon-input.tsx(그림 고르기),
   // src/features/planning/category/components/category-delete-bottom-sheet.tsx(삭제 시트),
-  // src/features/planning/category/components/category-pick-form.tsx(옮길 카테고리 고르기)
+  // src/features/planning/category/components/category-picker.tsx(옮길 카테고리 고르기)
   category: {
     row: (categoryId) => 'category-row-' + categoryId,
     iconOption: (icon) => 'category-icon-option-' + icon,

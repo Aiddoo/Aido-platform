@@ -1,6 +1,6 @@
 import { PremiumRequired } from '@src/features/billing/subscription/components/premium-required';
 import { useFeatureAccess } from '@src/features/billing/subscription/hooks/use-feature-access';
-import { CategoryPickForm } from '@src/features/planning/category/components/category-pick-form';
+import { CategoryPicker } from '@src/features/planning/category/components/category-picker';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { useRetainedValue } from '@src/shared/hooks/use-retained-value';
@@ -8,14 +8,17 @@ import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
+  Button,
   QueryErrorBoundary,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   RouteBottomSheet,
   type SheetRouteExit,
+  VStack,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
-import { type ComponentProps, useEffect } from 'react';
+import { Skeleton } from 'heroui-native';
+import { type ComponentProps, useEffect, useState } from 'react';
 
 import { isSuggestionsPremiumRequiredError } from '../domains/suggestion.error';
 import { usePromptSuggestionLimit } from '../hooks/use-prompt-suggestion-limit';
@@ -93,9 +96,11 @@ function SuggestionCategoryBottomSheetAcceptForm({
   const suggestion = useRetainedValue(
     list.suggestions.find((candidate) => candidate.id === suggestionId) ?? null,
   );
-  const defaultCategoryId = TodoCategoryPolicy.findInitialCategoryId(
-    categoriesData.categories,
-    suggestion?.suggestedCategoryId ?? null,
+  const [categoryId, setCategoryId] = useState(() =>
+    TodoCategoryPolicy.findInitialCategoryId(
+      categoriesData.categories,
+      suggestion?.suggestedCategoryId ?? null,
+    ),
   );
   const promptSuggestionLimit = usePromptSuggestionLimit();
   // 한도 안내는 mutation 단계에 건다. 호출 단계 콜백은 응답 전에 시트가 내려가면 불리지 않는다
@@ -104,30 +109,38 @@ function SuggestionCategoryBottomSheetAcceptForm({
     onError: promptSuggestionLimit,
   });
   // isPending은 다시 그린 뒤에야 켜져 같은 프레임의 두 번째 누름이 수락을 한 번 더 보낸다
-  const handleSubmit = useSingleTap((acceptedSuggestionId: number, categoryId: number) =>
+  const handleSubmit = useSingleTap((acceptedSuggestionId: number, acceptedCategoryId: number) =>
     actOnSuggestion.mutate(
-      { suggestionId: acceptedSuggestionId, input: { action: 'accept', categoryId }, source },
+      {
+        suggestionId: acceptedSuggestionId,
+        input: { action: 'accept', categoryId: acceptedCategoryId },
+        source,
+      },
       { onSuccess: () => onClose({ type: 'dismiss-to', href: '/feed' }) },
     ),
   );
 
   useEffect(() => {
-    if (suggestion == null || defaultCategoryId == null) {
+    if (suggestion == null || categoryId == null) {
       onClose();
     }
-  }, [suggestion, defaultCategoryId, onClose]);
+  }, [suggestion, categoryId, onClose]);
 
-  if (suggestion == null || defaultCategoryId == null) {
+  if (suggestion == null || categoryId == null) {
     return null;
   }
 
   return (
-    <CategoryPickForm
-      defaultValue={defaultCategoryId}
-      onSubmit={(categoryId) => handleSubmit(suggestion.id, categoryId)}
-      submitLabel={t('suggestions.item.make')}
-      isLoading={actOnSuggestion.isPending}
-    />
+    <VStack gap={20}>
+      <CategoryPicker value={categoryId} onChange={setCategoryId} />
+      <Button
+        testID="category-select-submit"
+        onPress={() => handleSubmit(suggestion.id, categoryId)}
+        isLoading={actOnSuggestion.isPending}
+      >
+        {t('suggestions.item.make')}
+      </Button>
+    </VStack>
   );
 }
 SuggestionCategoryBottomSheet.AcceptForm = SuggestionCategoryBottomSheetAcceptForm;
@@ -152,4 +165,12 @@ function SuggestionCategoryBottomSheetError({
 }
 SuggestionCategoryBottomSheet.Error = SuggestionCategoryBottomSheetError;
 
-SuggestionCategoryBottomSheet.Loading = CategoryPickForm.Loading;
+function SuggestionCategoryBottomSheetLoading() {
+  return (
+    <VStack gap={20}>
+      <CategoryPicker.Loading />
+      <Skeleton className="h-12 w-full rounded-field" />
+    </VStack>
+  );
+}
+SuggestionCategoryBottomSheet.Loading = SuggestionCategoryBottomSheetLoading;
