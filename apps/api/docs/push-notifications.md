@@ -6,19 +6,19 @@
 
 서버 발송에는 활성 토큰(지금 채널은 Expo뿐)과 `pushEnabled=true`가 필요하다. 사용자의 활성 기기 모두로 보내고, 같은 알림의 재전송은 한 기기에 한 번만 보이며, 1.17.0 이상 앱 기기에는 아이콘 배지로 안 읽은 수를 싣는다([배지와 중복 배너](push-delivery.md#배지와-중복-배너)). OS 알림 권한과 실제 기기 도착은 서버 ticket/receipt만으로 보장하지 못한다. 알림 레코드 생성과 실제 푸시 전송은 분리되어 있으므로, 푸시가 차단돼도 앱 안 알림함 기록은 남을 수 있다.
 
-| 정책             | 기준                                                                                                                                                                                                                                                             |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 일반 빈도 제한   | 사용자당 최근 1시간 최대 15회. 사용자가 시각을 정한 `TODO_REMINDER`(기본·맞춤 알림, 반복 멈춤 안내)는 막지도 세지도 않는다(`isGeneralRateLimitExemptNotification`). 광고성·소셜은 그대로 센다                                                                    |
-| 참여 유도 제한   | 로컬 날짜 기준 하루 최대 2회, 발송 사이 최소 4시간                                                                                                                                                                                                               |
-| 참여 유도 대상   | `purpose=ENGAGEMENT` 또는 `WINBACK`, `SOCIAL_DIGEST`, `NUDGE_SUGGEST`, `LUNCH_NUDGE`, `STREAK_AT_RISK`, `INVITE_QUALIFY_REMINDER`                                                                                                                                |
-| 광고성 푸시 동의 | 참여 유도 대상은 `marketingPushAgreedAt`이 있어야 함                                                                                                                                                                                                             |
-| 광고성 푸시 표기 | 참여 유도 대상의 푸시는 제목 앞 "(광고) "(en "(Ad) ")와 본문 끝 줄 "수신 거부: 설정 > 알림"을 붙인다. 알림함 기록은 원래 문구다(`marketing-push-label.messages.ts`, `PushNotificationPayloadMapper`)                                                             |
-| AI 제안·리포트   | `aiPushEnabled=false`면 `AI_SUGGESTION`·`WEEKLY_REPORT`·`MONTHLY_REPORT` 푸시만 `AI_PUSH_DISABLED`로 건너뛴다(`isAiPushDisabled`, `pushEnabled` 다음·일반 한도 예약 전). 알림함 기록은 남는다                                                                    |
-| 야간 시간        | 21:00 이상 08:00 미만                                                                                                                                                                                                                                            |
-| 야간 참여 유도   | 동의 여부와 관계없이 발송하지 않음. 21:00까지 1분 미만이면 보내지 않고, 보낸 푸시도 받는 사람 21:00에 공급자 보관이 끝난다([보관 시간](push-delivery.md#deliveryreceipt))                                                                                        |
-| 야간 일반 푸시   | `nightPushEnabled=true`일 때 발송                                                                                                                                                                                                                                |
-| 야간 예외        | 사용자가 시각을 정한 `TODO_REMINDER`(할 일 시작 전 예약), `MORNING_REMINDER`·`EVENING_REMINDER`(프리미엄이 고른 시각, 무료 08:00·19:00은 야간 밖), `WEATHER_MORNING`, `WEATHER_EVENING`. `nightPushEnabled=false`여도 보낸다. 광고성·소셜·재방문은 예외가 아니다 |
-| Redis 장애       | fail-open. 비정상 배치 결과도 타입 검증 후 전체 허용                                                                                                                                                                                                             |
+| 정책             | 기준                                                                                                                                                                                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 일반 빈도 제한   | 사용자당 최근 1시간 최대 15회. 사용자가 시각을 정한 `TODO_REMINDER`(기본·맞춤 알림, 반복 멈춤 안내)는 막지도 세지도 않는다(`isGeneralRateLimitExemptNotification`). 광고성·소셜은 그대로 센다                                                                                                                     |
+| 참여 유도 제한   | 로컬 날짜 기준 하루 최대 2회, 발송 사이 최소 4시간                                                                                                                                                                                                                                                                |
+| 참여 유도 대상   | `purpose=ENGAGEMENT` 또는 `WINBACK`, `SOCIAL_DIGEST`, `NUDGE_SUGGEST`, `LUNCH_NUDGE`, `STREAK_AT_RISK`, `INVITE_QUALIFY_REMINDER`                                                                                                                                                                                 |
+| 광고성 푸시 동의 | 참여 유도 대상은 `marketingPushAgreedAt`이 있어야 함                                                                                                                                                                                                                                                              |
+| 광고성 푸시 표기 | 참여 유도 대상의 푸시는 제목 앞 "(광고) "(en "(Ad) ")와 본문 끝 줄 "수신 거부: 설정 > 알림"을 붙인다. 알림함 기록은 원래 문구다(`marketing-push-label.messages.ts`, `PushNotificationPayloadMapper`)                                                                                                              |
+| AI 제안·리포트   | `aiPushEnabled=false`면 `AI_SUGGESTION`·`WEEKLY_REPORT`·`MONTHLY_REPORT` 푸시만 `AI_PUSH_DISABLED`로 건너뛴다(`isAiPushDisabled`, `pushEnabled` 다음·일반 한도 예약 전). 알림함 기록은 남는다                                                                                                                     |
+| 야간 시간        | 21:00 이상 08:00 미만                                                                                                                                                                                                                                                                                             |
+| 야간 참여 유도   | 동의 여부와 관계없이 발송하지 않음. 21:00까지 1분 미만이면 보내지 않고, 보낸 푸시도 받는 사람 21:00에 공급자 보관이 끝난다([보관 시간](push-delivery.md#deliveryreceipt))                                                                                                                                         |
+| 야간 일반 푸시   | `nightPushEnabled=true`일 때 발송                                                                                                                                                                                                                                                                                 |
+| 야간 예외        | 사용자가 시각을 정한 `TODO_REMINDER`(할 일 시작 전 예약), `MORNING_REMINDER`·`EVENING_REMINDER`(프리미엄이 고른 시각, 무료 08:00·19:00은 야간 밖), `WEATHER_MORNING`, `WEATHER_EVENING`, 방금 맡긴 일의 결과인 `VOICE_NOTE_DIGEST_READY`. `nightPushEnabled=false`여도 보낸다. 광고성·소셜·재방문은 예외가 아니다 |
+| Redis 장애       | fail-open. 비정상 배치 결과도 타입 검증 후 전체 허용                                                                                                                                                                                                                                                              |
 
 기본 제한 저장소는 PostgreSQL이다. Redis backend를 선택한 경우 배치는 하나의 Lua 실행으로 입력 순서대로 예약하고 장애 때는 fail-open이다. 동일 dispatch retry는 reservation을 재사용하고, 저장소 선택과 새 delivery attempt를 혼동하지 않는다.
 
@@ -59,7 +59,7 @@ AI 제안 분석은 매시 정각 dispatch가 사용자 현지 09시대(따라�
 
 ## 알림 타입별 계약
 
-`목적`이 `참여`인 항목만 광고성 푸시 동의와 참여 유도 일일 한도를 적용한다. `서비스`와 `거래`는 일반 시간당 한도와 야간 설정을 적용한다(사용자가 시각을 정한 위 야간 예외는 빼고, `TODO_REMINDER`는 시간당 한도도 빼고).
+`목적`이 `참여`인 항목만 광고성 푸시 동의와 참여 유도 일일 한도를 적용한다. `서비스`와 `거래`는 일반 시간당 한도와 야간 설정을 적용한다(위 야간 예외는 빼고, `TODO_REMINDER`는 시간당 한도도 빼고).
 
 목적 분류 근거: 정보통신망법 제50조는 영리목적 광고성 정보에 명시적 사전 동의를, 21~08시에는 별도 동의를 요구한다. 「불법스팸 방지를 위한 정보통신망법 안내서」(방송미디어통신위원회·KISA, KISA-GD-2025-0037, 2025.12) 11쪽은 계약·거래 관계로 반드시 전할 정보를 광고성의 예외로 보고, 51쪽 Q&A 01-05는 돈을 내고 받는 정보 제공을 계약에 따른 서비스로 본다. 그래서 프리미엄이 구독한 AI 제안·주간·월간 리포트의 도착 알림은 `서비스`다. 같은 11쪽은 광고가 부수적으로 섞이면 전체를 광고로 보므로 이 문구에 할인·업그레이드 권유를 넣지 않는다. Apple App Review Guidelines 4.5.4와 HIG(Managing notifications)는 광고성 푸시의 명시적 동의와 앱 안 설정을, Android 알림 채널 가이드는 종류마다 채널을 권한다. 서비스 알림도 사용자가 종류별로 끌 수 있게 `aiPushEnabled`를 둔다. Android 채널은 `default` 하나다.
 리마인드 알림 버튼(완료·10분 뒤 다시, `categoryId: TODO_REMINDER`, `isActionableTodoReminderStage`가 판정한 기본·맞춤·다시 알림에만 붙고 반복 알림 멈춤 안내에는 없다)과 다시 알림(`POST /v1/todo-reminders/{todoId}/snoozes`, 누른 알림마다 한 번)은 동의를 더 받지 않는다. 사용자가 정한 할 일의 서비스 알림을 사용자가 버튼으로 직접 다시 청한 것이라 광고성 정보가 아니기 때문이다. 그래서 같은 `TODO_REMINDER`·`SCHEDULED_SERVICE`로 보내 푸시 켜짐·기기 권한·야간 예외를 그대로 따르고 광고 표기·`MARKETING` 카테고리를 붙이지 않는다. 푸시 보관은 울릴 시각 + 15분까지다([보관 시간](push-delivery.md)). 보낼 때 완료·삭제를 다시 보고 15분 넘게 늦으면 버린다.
@@ -99,6 +99,7 @@ AI 제안 분석은 매시 정각 dispatch가 사용자 현지 09시대(따라�
 | `INVITE_REWARDED`          | 초대한 사람의 발자국 보상 적용 (수락 1건에 1회, 프리미엄·친구 한도를 함께 적음, 1.13.0+) | 거래         | 내 초대 화면 (`metadata.redemptionId`) |
 | `INVITE_PROGRESS`          | 초대받은 사람이 처음으로 할 일을 끝낸 날 초대한 사람에게 (수락 1건에 1회, 1.13.0+)       | 거래         | 내 초대 화면 (`metadata.redemptionId`) |
 | `INVITE_QUALIFY_REMINDER`  | 하루만 더 하면 사용 시작인 초대받은 사람에게 마감 전 (수락 1건에 최대 1회, 1.13.0+)      | 참여         | 오늘 피드 (`metadata.redemptionId`)    |
+| `VOICE_NOTE_DIGEST_READY`  | `notifyWhenDone`으로 맡긴 녹음 정리의 첫 확정 (2.0.0+). 할 일을 찾았는지로 본문이 다르다 | 거래         | 그 녹음 (`metadata.noteId`)            |
 
 `BROWSER`, `WEBVIEW`, `NONE` action은 표의 기본 이동보다 우선한다. `DEEP_LINK`에 URL이 있으면 해당 내부 경로를 우선한다.
 
@@ -193,6 +194,6 @@ push data의 `navigation`은 알림을 눌렀을 때 열 화면을 `kind`로 판
 
 앱 계약 enum(`@aido/api` `NOTIFICATION_TYPE`)에 없는 서버 전용 타입(`PREMIUM_TRIAL_ENDING`·`PREMIUM_RENEWAL_UPCOMING`)은 `shared/domain/notification-client-capability.domain-service.ts`의 `toWireNotificationType` 한 곳에서 푸시 `type`과 알림함 `type`을 `SYSTEM_NOTICE`로 바꿔 보낸다. 저장·중복 방지·카테고리(`NOTICE`)·`navigation`(`SUBSCRIPTION`)은 서버 타입으로 정하고, `DEEP_LINK` url `/settings/subscription`을 함께 실어 1.13.0+ 앱도 구독 화면을 연다. 그래서 최소 앱 버전이 없고 모든 앱이 받는다.
 
-새 알림 타입의 최소 앱 버전은 `shared/domain/notification-client-capability.domain-service.ts`의 `NOTIFICATION_MIN_APP_VERSION` 한 곳에서 정한다(`NUDGE_REPLIED`·`NUDGE_THANKED` 1.11.0, `INVITE_JOINED`·`INVITE_REWARDED`·`INVITE_PROGRESS`·`INVITE_QUALIFY_REMINDER`·`PREMIUM_GRANT_ENDING` 1.13.0). 알림함 조회·미읽음 수·전체 읽음과 푸시 토큰 필터가 같은 함수를 쓰므로 그보다 낮은 `X-App-Version`(또는 헤더 없음)에는 해당 알림이 보이지 않고 그 버전 미만 기기로 푸시하지 않는다. 미읽음 수 캐시는 지원 단계(`legacy`·`since-1.11.0`·`all`)마다 나눈다.
+새 알림 타입의 최소 앱 버전은 `shared/domain/notification-client-capability.domain-service.ts`의 `NOTIFICATION_MIN_APP_VERSION` 한 곳에서 정한다(`NUDGE_REPLIED`·`NUDGE_THANKED` 1.11.0, `INVITE_JOINED`·`INVITE_REWARDED`·`INVITE_PROGRESS`·`INVITE_QUALIFY_REMINDER`·`PREMIUM_GRANT_ENDING` 1.13.0, `VOICE_NOTE_DIGEST_READY` 2.0.0). 알림함 조회·미읽음 수·전체 읽음과 푸시 토큰 필터가 같은 함수를 쓰므로 그보다 낮은 `X-App-Version`(또는 헤더 없음)에는 해당 알림이 보이지 않고 그 버전 미만 기기로 푸시하지 않는다. 미읽음 수 캐시는 지원 단계(`legacy`·`since-1.11.0`·`all`·`since-2.0.0`)마다 나눈다. `all`은 1.13.0 단계의 이름이고 새 단계를 더해도 옮기지 않는다([호환](../../../docs/conventions/compatibility.md)).
 
 소셜 다이제스트 지연 잡은 직전 저녁 리마인더의 알림 생성 대상 사용자 CUID 목록을 함께 저장한다. 대상 목록이 없는 지연 잡은 타임존 전체로 넓혀 보내지 않고 건너뛴다(`SendSocialDigestUseCase`).
