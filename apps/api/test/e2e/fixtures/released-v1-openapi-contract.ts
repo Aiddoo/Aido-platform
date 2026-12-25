@@ -366,8 +366,11 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	/** 2.0.0: 요약 응답(TodoSummaryResponseDto) topTodos[]에 scheduledLocalTime(nullable), 제안 처리 요청(SuggestionActionDto)에 선택 칸 repeatEnd만 추가. 구버전 Zod는 모르는 키를 버리고, repeatEnd를 생략하면 지금처럼 4주 반복이다. test/e2e/platform/released-client-compatibility.e2e-spec.ts와 test/e2e/ai-assistance/suggestions.e2e-spec.ts가 증명한다. */
 	preTodoSortSchemasFingerprint:
 		"0b83941885ed7b583944b2e507f9ad642d02d21a3fab74fbd61fbdb8b81ba1c7",
-	schemasFingerprint:
+	/** 2.0.0: 친구 목록(FriendsListResponseDto)의 줄에 늘 보내는 remindNudgeAvailability(state·availableAt)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/social/nudge-availability.e2e-spec.ts가 값을 증명한다. */
+	preNudgeAvailabilitySchemasFingerprint:
 		"184b1e47485e4ac4b3568e8595c079338349a28f451fcf61687e5179c509357b",
+	schemasFingerprint:
+		"3e780b6e29f827637b8cd22fda5472d5f41c7a07e897e8f1a24c2cead3722f9f",
 	/** 1.13.0: GET /todos/summary에 선택 date 쿼리(오늘·내일)만 추가. 생략 시 기존 응답과 같아 구버전 앱은 영향이 없다. */
 	preTodoSummaryDatePathsFingerprint:
 		"d52736c33c48601fea6473ce56d311e6e49857b7571a532ee943bdc9e3900a1b",
@@ -431,6 +434,9 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	/** 2.0.0: GET /todos/summary에 선택 query sort(생략하면 지금 순서), PATCH /ai/suggestions/{id} 403에 TODO_0842(repeatEnd를 보낸 요청에서만 닿는다)만 추가. test/e2e/platform/released-client-compatibility.e2e-spec.ts와 test/e2e/ai-assistance/suggestions.e2e-spec.ts가 증명한다. */
 	preTodoSortPathsFingerprint:
 		"46d9c2d83677b2d059e7bf1d865a06105fbcb38894f08151e8dae93dfed69f1b",
-	pathsFingerprint:
+	/** 2.0.0: GET /follows/friends와 GET /todos/friends/{userId}에 콕 상태의 '오늘'을 정하는 선택 X-Timezone 헤더만 문서에 추가. 생략하면 UTC이고 상태 코드·오류 코드는 같다. test/e2e/social/nudge-availability.e2e-spec.ts가 증명한다. */
+	preNudgeAvailabilityPathsFingerprint:
 		"abe3c2c82b725faf6ab769eb0f4cea16c3afa0e404e3bfd3ec0bc8b4f6ff1f7f",
+	pathsFingerprint:
+		"955af37a6d5e63f5016f811da6963de0c9e2317ef307fd167b7d578ee9bbbe7b",
 } as const;
