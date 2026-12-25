@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { defineConfig } from 'oxlint';
 
-import { SERVER_TEST_FILES } from './tooling/oxlint-plugin-aido/config/globs.mjs';
+import { RAW_SQL_FILES, SERVER_TEST_FILES } from './tooling/oxlint-plugin-aido/config/globs.mjs';
 import { MODERN_SYNTAX } from './tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
 import {
   RESTRICTED_SERVER_GLOBALS,
@@ -163,6 +163,13 @@ export default defineConfig({
         'aido/function-declaration': 'error',
         'aido/no-object-method-shorthand': 'error',
         'aido/no-class-arrow-field': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: [...SERVER_TEST_FILES, ...RAW_SQL_FILES],
+      rules: {
+        'aido/raw-sql-location': 'error',
       },
     },
     {
