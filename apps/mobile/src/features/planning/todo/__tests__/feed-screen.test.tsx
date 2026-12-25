@@ -1,6 +1,7 @@
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
 import { fail, ok } from '@src/core/errors/result';
+import { createEventChannel } from '@src/core/events/event-channel';
 import { RELEASE_1_19_0 } from '@src/features/app-config/whats-new/constants/releases.constants';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { createCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
@@ -44,17 +45,20 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { useMutation } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { noop, range } from 'es-toolkit';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { useSyncExternalStore } from 'react';
 import {
   AccessibilityInfo,
   type MeasureLayoutOnSuccessCallback,
   ScrollView,
   View,
 } from 'react-native';
+import { z } from 'zod';
 
 import { TODO_HIGHLIGHT_DURATION_MS } from '../constants/todo.constants';
 import { settleTodoBatchWrite } from '../queries/todo-cache';
 import { useCreateTodoMutationOptions } from '../queries/todo.mutations';
+import type { TodoResponse } from '../schemas/todo-response.schema';
 import { createCategoryCompletion, createDailyCompletion } from './daily-completion.fixtures';
 import { FeedScreenInStack } from './feed-screen-in-stack';
 import {
@@ -677,7 +681,7 @@ describe('FeedScreen', () => {
       expect(httpClient.patch).toHaveBeenCalledWith('v1/todos/1/complete', { completed: false });
     });
 
-    it('하위 할 일을 체크하면 응답 전에 완료로 보이고 그 항목의 완료 요청을 보낸다', async () => {
+    it('하위 할 일은 줄의 글을 눌러도 응답 전에 완료로 보이고 그 항목의 완료 요청을 보낸다', async () => {
       // Given
       const item = createTodoItemResponseDto({ id: 5, title: '스트레칭' });
       const parent = { ...WORKOUT, items: [item], itemStats: { total: 1, completed: 0 } };
@@ -688,10 +692,10 @@ describe('FeedScreen', () => {
         ok({ message: '완료', todo: { ...parent, items: [{ ...item, completed: true }] } }),
       );
       httpClient.patch.mockReturnValue(pending.response);
-      const checkbox = await screen.findByTestId('sub-todo-checkbox-5');
+      const title = await screen.findByText('스트레칭');
 
       // When
-      await fireEvent.press(checkbox);
+      await fireEvent.press(title);
 
       // Then
       await waitFor(() => expect(screen.getByTestId('sub-todo-checkbox-5')).toBeChecked());
@@ -737,6 +741,158 @@ describe('FeedScreen', () => {
 
       // Then
       expect(await screen.findByText('친구와 같이 하면 더 오래 이어가요')).toBeOnTheScreen();
+    });
+  });
+
+  describe('끝낸 할 일', () => {
+    const READING = createTodoDto({ id: 3, title: '독서', startDate: TODAY, sortOrder: 1 });
+    const WALK = createTodoDto({ id: 4, title: '산책', startDate: TODAY, sortOrder: 2 });
+    const SETTLE_WAIT_MS = 1_100;
+
+    /** 체크와 순서를 기억하는 서버. 저장이 끝난 뒤 다시 받은 목록도 화면과 같다 */
+    async function renderFeedWithMemory(...initialTodos: TodoResponse[]) {
+      let todos = initialTodos;
+      const rendered = await renderFeed({
+        server: {
+          get: { 'v1/todos': async () => ok(createTodoListResponseDto({ items: todos })) },
+        },
+      });
+      const { httpClient } = rendered;
+      httpClient.patch.mockImplementation(async (path, body) => {
+        const { completed } = z.object({ completed: z.boolean() }).parse(body);
+        todos = todos.map((todo) =>
+          path === `v1/todos/${todo.id}/complete` ? { ...todo, completed } : todo,
+        );
+        return ok({
+          message: '저장',
+          todo: todos.find(({ id }) => path === `v1/todos/${id}/complete`),
+        });
+      });
+      await screen.findByText('독서');
+
+      return {
+        ...rendered,
+        setServerTodos: (...next: TodoResponse[]) => {
+          todos = next;
+        },
+      };
+    }
+
+    function getShownTitles(): string[] {
+      const titles = new Set([WORKOUT, READING, WALK].map(({ title }) => title));
+      return getShownTexts().filter((text) => titles.has(text));
+    }
+
+    const waitToSettle = () => act(() => jest.advanceTimersByTimeAsync(SETTLE_WAIT_MS));
+
+    it('체크하면 잠깐 제자리에 있다가 아래로 내려가고, 풀면 원래 자리로 돌아온다', async () => {
+      // Given
+      await renderFeedWithMemory(WORKOUT, READING, WALK);
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-checkbox-1'));
+
+      // Then
+      await waitFor(() => expect(screen.getByTestId('todo-checkbox-1')).toBeChecked());
+      expect(getShownTitles()).toEqual(['운동', '독서', '산책']);
+
+      // When
+      await waitToSettle();
+
+      // Then
+      expect(getShownTitles()).toEqual(['독서', '산책', '운동']);
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-checkbox-1'));
+      await waitToSettle();
+
+      // Then
+      expect(getShownTitles()).toEqual(['운동', '독서', '산책']);
+      expect(screen.getByTestId('todo-checkbox-1')).not.toBeChecked();
+    });
+
+    it('순서를 저장하는 동안 체크한 할 일은 저장이 길어져도 새 자리에 한 번만 보이고, 저장된 뒤에 내려간다', async () => {
+      // Given
+      const { httpClient, setServerTodos } = await renderFeedWithMemory(WORKOUT, READING, WALK);
+      const saving = createPendingResponse(ok({ message: '저장', todo: WORKOUT }));
+      httpClient.patch.mockReturnValueOnce(saving.response);
+      await fireEvent(screen.getByTestId('todo-row-1'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'moveDown' },
+      });
+      await waitFor(() => expect(getShownTitles()).toEqual(['독서', '운동', '산책']));
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-checkbox-1'));
+      await waitToSettle();
+      await waitToSettle();
+
+      // Then
+      expect(getShownTitles()).toEqual(['독서', '운동', '산책']);
+      expect(screen.getByTestId('todo-checkbox-1')).toBeChecked();
+
+      // When
+      setServerTodos(READING, { ...WORKOUT, completed: true }, WALK);
+      await act(async () => saving.settle());
+      await waitToSettle();
+
+      // Then
+      await waitFor(() => expect(getShownTitles()).toEqual(['독서', '산책', '운동']));
+      expect(screen.getByTestId('todo-checkbox-1')).toBeChecked();
+    });
+
+    it('화면을 열 때 셋 이상 끝나 있으면 한 줄로 접고, 누르면 펼치고 다시 접는다', async () => {
+      // Given
+      const finished = range(3).map((index) =>
+        createTodoDto({
+          id: 10 + index,
+          title: `끝낸 할 일 ${index + 1}`,
+          startDate: TODAY,
+          completed: true,
+        }),
+      );
+      await renderFeedWithMemory(...finished, READING);
+      expect(screen.queryByText('끝낸 할 일 1')).toBeNull();
+
+      // When
+      await fireEvent.press(screen.getByText('끝낸 일 3개'));
+
+      // Then
+      expect(await screen.findByText('끝낸 할 일 1')).toBeOnTheScreen();
+      expect(screen.getByText('끝낸 할 일 3')).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByText('접기'));
+
+      // Then
+      expect(await screen.findByText('끝낸 일 3개')).toBeOnTheScreen();
+    });
+
+    it('스크린리더를 쓰면 읽던 줄이 사라지지 않게 화면을 떠날 때 내려간다', async () => {
+      // Given
+      jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+      const focusChanged = createEventChannel('test-focus');
+      let isFocused = true;
+      jest.mocked(useIsFocused).mockImplementation(() =>
+        useSyncExternalStore(
+          (listener) => focusChanged.subscribe(listener),
+          () => isFocused,
+        ),
+      );
+      await renderFeedWithMemory(WORKOUT, READING, WALK);
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-checkbox-1'));
+      await waitToSettle();
+
+      // Then
+      expect(getShownTitles()).toEqual(['운동', '독서', '산책']);
+
+      // When
+      isFocused = false;
+      await act(async () => focusChanged.emit());
+
+      // Then
+      expect(getShownTitles()).toEqual(['독서', '산책', '운동']);
     });
   });
 

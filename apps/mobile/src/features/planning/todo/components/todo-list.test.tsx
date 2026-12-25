@@ -38,13 +38,14 @@ import { TodoRow } from './todo-row';
 
 const DATE = createDateKey('2026-03-08');
 
-/** 카테고리마다 줄 수만큼. 목록은 처음에 열 줄까지만 그려 40줄은 카테고리 넷으로 나눈다 */
+/** 카테고리마다 줄 수만큼. 앞의 둘은 이미 끝내 아래 묶음에 있다. 셋부터는 한 줄로 접힌다 */
 function createTodosInCategories(categoryCount: number, rowCount: number): Todo[] {
   return range(categoryCount * rowCount).map((index) =>
     createParentTodo({
       id: index + 1,
       title: `할 일 ${index + 1}`,
       startDate: DATE,
+      completed: index % rowCount < 2,
       category: createTodoCategorySummary({
         id: Math.floor(index / rowCount) + 1,
         name: `카테고리 ${Math.floor(index / rowCount) + 1}`,
@@ -223,7 +224,7 @@ describe('TodoList', () => {
       };
     }
 
-    it('40줄 가운데 하나를 체크하면 그 줄만 다시 그린다', async () => {
+    it('40줄 가운데 하나를 체크하면 끝낸 줄까지 모두 두고 그 줄만 다시 그린다', async () => {
       // Given
       const { httpClient, initialRowCount, countDraws } = await renderCountedRows();
       httpClient.patch.mockResolvedValue(
