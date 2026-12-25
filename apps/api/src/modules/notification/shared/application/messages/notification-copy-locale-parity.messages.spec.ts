@@ -151,6 +151,7 @@ const REPRESENTATIVE_FACTS: Readonly<Record<string, readonly NotificationCopyFac
   "system.WEEKLY_ACHIEVEMENT": [{ completedCount: 99_999 }],
   "system.WEEKLY_ACHIEVEMENT_PERFECT": [{ completedCount: 99_999 }],
   "system.WEEKLY_ACHIEVEMENT_ALMOST": [{ rate: 99 }],
+  "system.WEEKLY_ACHIEVEMENT_NEW_BADGE": [{ completedCount: 99_999 }],
   "system.PREMIUM_TRIAL_ENDING_RENEWING": [0, 1, 30].map((days) => ({
     days,
     at,

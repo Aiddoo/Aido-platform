@@ -15,7 +15,10 @@ import type {
   WeeklyAchievementStatsReaderPort,
   WeeklyStatsParams,
 } from "../../application/ports/weekly-achievement-stats.reader.port.js";
-import type { UserTodoCountReadModel } from "../../application/read-models/scheduler.read-model.js";
+import type {
+  UserTodoCountReadModel,
+  WeeklyAchievementRecipientReadModel,
+} from "../../application/read-models/scheduler.read-model.js";
 import { afterRecipient, userInTimezones } from "./scheduler.query-fragment.js";
 
 @Injectable()
@@ -71,13 +74,18 @@ export class DrizzleWeeklyAchievementStatsReader implements WeeklyAchievementSta
     return this.#db.select({ userId: days.userId, count: days.count }).from(days);
   }
 
-  async listFreeRecipientIds(userIds: readonly UserId[]): Promise<Set<string>> {
+  async listFreeRecipients(
+    userIds: readonly UserId[],
+  ): Promise<WeeklyAchievementRecipientReadModel[]> {
     if (userIds.length === 0) {
-      return new Set();
+      return [];
     }
     const recipients = userRecipients();
-    const rows = await this.#db
-      .select({ id: recipients.userId })
+    return this.#db
+      .select({
+        userId: recipients.userId,
+        lastSeenAppVersion: recipients.lastSeenAppVersion,
+      })
       .from(recipients.table)
       .where(
         and(
@@ -88,7 +96,6 @@ export class DrizzleWeeklyAchievementStatsReader implements WeeklyAchievementSta
           freeAccessCondition(recipients.table, instantToDate(this.#clock.now())),
         ),
       );
-    return new Set(rows.map((row) => row.id));
   }
 
   get #db() {

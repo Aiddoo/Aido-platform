@@ -253,20 +253,23 @@ const SCHEDULER_CASES: readonly CopyCase[] = [
   ]),
   ...(
     [
-      ["전체 완료", 10, 10],
-      ["90%", 9, 10],
-      ["반올림 100%", 249, 250],
-      ["1개 완료", 1, 10],
-      ["2개 완료", 2, 10],
-      ["0개 완료", 0, 5],
-      ["할 일 없음", 0, 0],
+      ["전체 완료", 10, 10, false],
+      ["90%", 9, 10, false],
+      ["반올림 100%", 249, 250, false],
+      ["1개 완료", 1, 10, false],
+      ["2개 완료", 2, 10, false],
+      ["0개 완료", 0, 5, false],
+      ["할 일 없음", 0, 0, false],
+      ["새 배지 · 1개 완료", 1, 10, true],
+      ["새 배지 · 전체 완료", 10, 10, true],
     ] as const
-  ).map(([label, completedCount, totalCount]): CopyCase => [
+  ).map(([label, completedCount, totalCount, hasNewCatBadge]): CopyCase => [
     `주간 성취 ${label}`,
     (locale, variantContext) =>
       createWeeklyAchievementNotificationMessage({
         completedCount,
         totalCount,
+        hasNewCatBadge,
         locale,
         variantContext,
       }),

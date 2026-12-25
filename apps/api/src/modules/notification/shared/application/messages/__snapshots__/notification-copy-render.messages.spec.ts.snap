@@ -2710,6 +2710,26 @@ exports[`en 푸시 문구 렌더 스냅샷 > 주간 성취 반올림 100% 1`] = 
 ]
 `;
 
+exports[`en 푸시 문구 렌더 스냅샷 > 주간 성취 새 배지 · 1개 완료 1`] = `
+[
+  {
+    "body": "You also earned a new cat badge",
+    "title": "You finished 1 to-do last week",
+    "variantId": "copy_render_v1.weekly_achievement.new_badge.default",
+  },
+]
+`;
+
+exports[`en 푸시 문구 렌더 스냅샷 > 주간 성취 새 배지 · 전체 완료 1`] = `
+[
+  {
+    "body": "You also earned a new cat badge",
+    "title": "You finished 10 to-dos last week",
+    "variantId": "copy_render_v1.weekly_achievement.new_badge.default",
+  },
+]
+`;
+
 exports[`en 푸시 문구 렌더 스냅샷 > 주간 성취 전체 완료 1`] = `
 [
   {
@@ -7316,6 +7336,26 @@ exports[`ko 푸시 문구 렌더 스냅샷 > 주간 성취 반올림 100% 1`] = 
     "body": "남은 건 이번 주로 옮겨도 괜찮아요",
     "title": "지난주 할 일 99%를 끝냈어요",
     "variantId": "copy_render_v1.weekly_achievement.almost.default",
+  },
+]
+`;
+
+exports[`ko 푸시 문구 렌더 스냅샷 > 주간 성취 새 배지 · 1개 완료 1`] = `
+[
+  {
+    "body": "새 고양이 배지를 받았어요",
+    "title": "지난주에 1개 끝냈어요",
+    "variantId": "copy_render_v1.weekly_achievement.new_badge.default",
+  },
+]
+`;
+
+exports[`ko 푸시 문구 렌더 스냅샷 > 주간 성취 새 배지 · 전체 완료 1`] = `
+[
+  {
+    "body": "새 고양이 배지를 받았어요",
+    "title": "지난주에 10개 끝냈어요",
+    "variantId": "copy_render_v1.weekly_achievement.new_badge.default",
   },
 ]
 `;

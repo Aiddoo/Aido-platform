@@ -386,11 +386,13 @@ describe("알림 문구 생성", () => {
       locale: "ko",
       completedCount: 10,
       totalCount: 10,
+      hasNewCatBadge: false,
     });
     const mostCompleted = createWeeklyAchievementNotificationMessage({
       locale: "ko",
       completedCount: 9,
       totalCount: 10,
+      hasNewCatBadge: false,
     });
 
     // Then

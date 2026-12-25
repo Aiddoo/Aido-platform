@@ -793,6 +793,12 @@ export const SYSTEM_COPY = {
     facts: z.object({ rate: z.number() }),
     render: (variant, facts, context) => context.copy(variant, { rate: facts.rate }),
   }),
+  WEEKLY_ACHIEVEMENT_NEW_BADGE: defineNotificationCopy({
+    key: "system.WEEKLY_ACHIEVEMENT_NEW_BADGE",
+    variants: (catalog) => catalog.system.WEEKLY_ACHIEVEMENT_NEW_BADGE,
+    facts: z.object({ completedCount: z.number() }),
+    render: (variant, facts, context) => context.copy(variant, { count: facts.completedCount }),
+  }),
   WEEKLY_REPORT: staticCopy("system.WEEKLY_REPORT", (catalog) => catalog.system.WEEKLY_REPORT),
   MONTHLY_REPORT: staticCopy("system.MONTHLY_REPORT", (catalog) => catalog.system.MONTHLY_REPORT),
   AI_SUGGESTION: staticCopy("system.AI_SUGGESTION", (catalog) => catalog.system.AI_SUGGESTION),

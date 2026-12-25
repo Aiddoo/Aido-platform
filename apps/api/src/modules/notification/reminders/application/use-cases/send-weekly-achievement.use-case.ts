@@ -1,3 +1,4 @@
+import type { NewCatBadgeReaderPort } from "#api/modules/insights/weekly-achievements/insights-weekly-achievements-queries.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -7,6 +8,7 @@ import type {
 } from "../../../notifications/notification-notifications.public.js";
 import { createWeeklyAchievementNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
+import { supportsCatBadges } from "../../../shared/domain/notification-client-capability.domain-service.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { previousIsoWeekOf } from "../../domain/reminder-day.domain-service.js";
 import { readRecipientPages } from "../ports/recipient-page.port.js";
@@ -17,8 +19,16 @@ import type {
   WeeklyStatsParams,
 } from "../ports/weekly-achievement-stats.reader.port.js";
 import type { WeeklyAchievementWriterPort } from "../ports/weekly-achievement-writer.port.js";
-import type { UserTodoCountReadModel } from "../read-models/scheduler.read-model.js";
+import type {
+  UserTodoCountReadModel,
+  WeeklyAchievementRecipientReadModel,
+} from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
+
+interface AchievementWeek {
+  readonly isoYear: number;
+  readonly isoWeek: number;
+}
 
 interface WeeklyAchievementTally {
   readonly userId: string;
@@ -29,7 +39,7 @@ interface WeeklyAchievementTally {
 interface WeeklyAchievementStrategyDependencies {
   readonly reader: Pick<
     WeeklyAchievementStatsReaderPort,
-    "listFreeRecipientIds" | "groupCompletedTodosByUser" | "groupTotalTodosByUser"
+    "listFreeRecipients" | "groupCompletedTodosByUser" | "groupTotalTodosByUser"
   >;
   readonly preferenceReader: Pick<SchedulerPreferenceReaderPort, "getUserLocales">;
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
@@ -38,6 +48,7 @@ interface WeeklyAchievementStrategyDependencies {
     "listAlreadyNotifiedUserIds"
   >;
   readonly weeklyAchievementWriter: Pick<WeeklyAchievementWriterPort, "execute">;
+  readonly newCatBadgeReader: Pick<NewCatBadgeReaderPort, "listUserIdsWithNewCatBadge">;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
@@ -64,7 +75,7 @@ export class SendWeeklyAchievementUseCase implements TimezoneReminderStrategyPor
     )) {
       const records = await this.#recordWeeklyAchievements(totals, { params, week, today });
       recordCount += records.length;
-      sent += await this.#sendPage(records, today);
+      sent += await this.#sendPage(records, { week, today });
     }
     if (sent > 0) {
       this.#dependencies.logger.log({
@@ -79,7 +90,7 @@ export class SendWeeklyAchievementUseCase implements TimezoneReminderStrategyPor
 
   async #sendPage(
     records: readonly WeeklyAchievementTally[],
-    today: Temporal.PlainDate,
+    { week, today }: { readonly week: AchievementWeek; readonly today: Temporal.PlainDate },
   ): Promise<number> {
     // C. 알림 발송 (completed > 0 + dedup)
     const completedUserIds = records.filter((r) => r.completedTodos > 0).map((r) => r.userId);
@@ -87,37 +98,39 @@ export class SendWeeklyAchievementUseCase implements TimezoneReminderStrategyPor
     if (completedUserIds.length === 0) {
       return 0;
     }
-    const freeRecipientIds = await this.#dependencies.reader.listFreeRecipientIds(
+    const freeRecipients = await this.#dependencies.reader.listFreeRecipients(
       completedUserIds.map((userId) => UserId.reconstitute(userId)),
     );
-    const notifiableUserIds = completedUserIds.filter((userId) => freeRecipientIds.has(userId));
-    if (notifiableUserIds.length === 0) {
+    if (freeRecipients.length === 0) {
       return 0;
     }
 
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
-        userIds: notifiableUserIds.map((userId) => UserId.reconstitute(userId)),
+        userIds: freeRecipients.map(({ userId }) => UserId.reconstitute(userId)),
         type: "WEEKLY_ACHIEVEMENT",
         notificationDate: today,
       });
 
-    const finalRecords = records.filter(
-      (r) =>
-        freeRecipientIds.has(r.userId) && r.completedTodos > 0 && !alreadyNotified.has(r.userId),
-    );
+    const recipients = freeRecipients.filter(({ userId }) => !alreadyNotified.has(userId));
+    const recipientIds = new Set(recipients.map(({ userId }) => userId));
+    const finalRecords = records.filter(({ userId }) => recipientIds.has(userId));
 
     if (finalRecords.length === 0) {
       return 0;
     }
 
-    const localeOf = await this.#dependencies.preferenceReader.getUserLocales(
-      finalRecords.map((r) => UserId.reconstitute(r.userId)),
-    );
+    const [localeOf, newCatBadgeUserIds] = await Promise.all([
+      this.#dependencies.preferenceReader.getUserLocales(
+        finalRecords.map((r) => UserId.reconstitute(r.userId)),
+      ),
+      this.#listNewCatBadgeUserIds(recipients, week),
+    ]);
     const notifications = finalRecords.map((r) => {
       const message = createWeeklyAchievementNotificationMessage({
         completedCount: r.completedTodos,
         totalCount: r.totalTodos,
+        hasNewCatBadge: newCatBadgeUserIds.has(r.userId),
         locale: localeOf(r.userId),
         variantContext: {
           campaignKey: SCHEDULER_CAMPAIGN_KEY.WEEKLY_ACHIEVEMENT,
@@ -143,6 +156,24 @@ export class SendWeeklyAchievementUseCase implements TimezoneReminderStrategyPor
     return notifications.length;
   }
 
+  // 배지 화면이 없는 앱에는 배지를 말하지 않으므로 그 사람의 기록은 읽지 않는다
+  async #listNewCatBadgeUserIds(
+    recipients: readonly WeeklyAchievementRecipientReadModel[],
+    { isoYear, isoWeek }: AchievementWeek,
+  ): Promise<ReadonlySet<string>> {
+    const userIds = recipients
+      .filter(({ lastSeenAppVersion }) => supportsCatBadges(lastSeenAppVersion))
+      .map(({ userId }) => UserId.reconstitute(userId));
+    if (userIds.length === 0) {
+      return new Set();
+    }
+    return this.#dependencies.newCatBadgeReader.listUserIdsWithNewCatBadge({
+      userIds,
+      year: isoYear,
+      week: isoWeek,
+    });
+  }
+
   async #recordWeeklyAchievements(
     totals: readonly UserTodoCountReadModel[],
     {
@@ -151,7 +182,7 @@ export class SendWeeklyAchievementUseCase implements TimezoneReminderStrategyPor
       today,
     }: {
       readonly params: WeeklyStatsParams;
-      readonly week: { readonly isoYear: number; readonly isoWeek: number };
+      readonly week: AchievementWeek;
       readonly today: Temporal.PlainDate;
     },
   ): Promise<WeeklyAchievementTally[]> {

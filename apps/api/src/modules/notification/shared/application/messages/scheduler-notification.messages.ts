@@ -30,6 +30,8 @@ export interface TodoReminderNotificationInput extends LocalizedVariantInput {
 export interface WeeklyAchievementNotificationInput extends LocalizedVariantInput {
   readonly completedCount: number;
   readonly totalCount: number;
+  /** 지난주 기록으로 새 고양이 배지를 받았고 앱에 그 화면이 있는지 */
+  readonly hasNewCatBadge: boolean;
 }
 
 export type SocialDigestNotificationInput = LocalizedVariantInput &
@@ -103,9 +105,18 @@ export function createTodoSeriesPausedNotificationMessage({
 export function createWeeklyAchievementNotificationMessage({
   completedCount,
   totalCount,
+  hasNewCatBadge,
   locale,
   variantContext,
 }: WeeklyAchievementNotificationInput): NotificationMessage {
+  if (hasNewCatBadge) {
+    return renderNotificationTemplate(SYSTEM_COPY.WEEKLY_ACHIEVEMENT_NEW_BADGE, {
+      facts: { completedCount },
+      locale,
+      variantContext,
+      templateKey: "weekly_achievement.new_badge",
+    });
+  }
   return match(weeklyAchievementBadge(completedCount, totalCount))
     .with("perfect", () =>
       renderNotificationTemplate(SYSTEM_COPY.WEEKLY_ACHIEVEMENT_PERFECT, {

@@ -3,7 +3,10 @@ import {
   WeeklyAchievementStatsReaderPort,
   type WeeklyStatsParams,
 } from "#api/modules/notification/reminders/application/ports/weekly-achievement-stats.reader.port";
-import type { UserTodoCountReadModel } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
+import type {
+  UserTodoCountReadModel,
+  WeeklyAchievementRecipientReadModel,
+} from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import type { WeeklyStatsUserSeed } from "#test/contracts/notification/weekly-achievement-stats-reader.contract";
 import { recipientPageOf } from "#test/doubles/notification/recipient-page-of";
@@ -22,6 +25,7 @@ interface StoredUser {
   readonly userId: string;
   readonly timezone: string;
   readonly isFree: boolean;
+  readonly lastSeenAppVersion: string | null;
   readonly todos: readonly StoredTodo[];
 }
 
@@ -37,6 +41,7 @@ export class InMemoryWeeklyAchievementStatsReader extends WeeklyAchievementStats
       userId: id,
       timezone: seed.timezone,
       isFree: (seed.plan ?? "FREE") === "FREE",
+      lastSeenAppVersion: seed.lastSeenAppVersion ?? null,
       todos: (seed.todos ?? []).map((todo) => ({
         firstDay: dayNumberOf(Temporal.PlainDate.from(todo.start)),
         lastDay: dayNumberOf(Temporal.PlainDate.from(todo.end ?? todo.start)),
@@ -67,12 +72,15 @@ export class InMemoryWeeklyAchievementStatsReader extends WeeklyAchievementStats
     );
   }
 
-  async listFreeRecipientIds(userIds: readonly UserId[]): Promise<Set<string>> {
-    return new Set(
-      userIds
-        .map((userId) => userId.value)
-        .filter((userId) => this.#users.get(userId)?.isFree === true),
-    );
+  async listFreeRecipients(
+    userIds: readonly UserId[],
+  ): Promise<WeeklyAchievementRecipientReadModel[]> {
+    return userIds.flatMap(({ value }) => {
+      const user = this.#users.get(value);
+      return user?.isFree === true
+        ? [{ userId: user.userId, lastSeenAppVersion: user.lastSeenAppVersion }]
+        : [];
+    });
   }
 
   #countTodoDaysByUser(

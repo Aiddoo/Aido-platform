@@ -63,7 +63,9 @@ describe("리마인더 Drizzle reader 주간 달성 집계·설정 조회 (실�
     });
   }
 
-  async function insertUser(seed: Pick<WeeklyStatsUserSeed, "plan"> = {}): Promise<string> {
+  async function insertUser(
+    seed: Pick<WeeklyStatsUserSeed, "plan" | "lastSeenAppVersion"> = {},
+  ): Promise<string> {
     sequence += 1;
     const user = createUserRowFixture({
       id: createEntityId(),
@@ -71,6 +73,7 @@ describe("리마인더 Drizzle reader 주간 달성 집계·설정 조회 (실�
       userTag: `SCHED${String(sequence).padStart(3, "0")}`,
       role: seed.plan === "ADMIN" ? "ADMIN" : "USER",
       subscriptionStatus: seed.plan === "PREMIUM" ? "ACTIVE" : "FREE",
+      lastSeenAppVersion: seed.lastSeenAppVersion,
     });
     await client.insert(userTable).values(user);
     return user.id;

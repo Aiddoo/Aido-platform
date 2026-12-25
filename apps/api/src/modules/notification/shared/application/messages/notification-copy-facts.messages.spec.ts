@@ -73,6 +73,7 @@ describe.each(locales)("%s 알림 문구와 실제 정책의 사실 조건", (lo
     const message = createWeeklyAchievementNotificationMessage({
       completedCount,
       totalCount,
+      hasNewCatBadge: false,
       locale,
     });
 
@@ -88,6 +89,7 @@ describe.each(locales)("%s 알림 문구와 실제 정책의 사실 조건", (lo
     const message = createWeeklyAchievementNotificationMessage({
       completedCount: 250,
       totalCount: 250,
+      hasNewCatBadge: false,
       locale,
     });
 

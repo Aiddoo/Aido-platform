@@ -555,6 +555,15 @@
         "body": "Move the rest to this week if you still need to"
       }
     },
+    "WEEKLY_ACHIEVEMENT_NEW_BADGE": {
+      "default": {
+        "title": {
+          "one": "You finished {count} to-do last week",
+          "other": "You finished {count} to-dos last week"
+        },
+        "body": "You also earned a new cat badge"
+      }
+    },
     "WEEKLY_REPORT": {
       "default": {
         "title": "Last week’s report is ready",

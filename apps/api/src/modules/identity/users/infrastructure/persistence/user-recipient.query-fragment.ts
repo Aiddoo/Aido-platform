@@ -8,6 +8,7 @@ export interface UserRecipients {
   readonly userId: typeof user.id;
   readonly lastActiveAt: typeof user.lastActiveAt;
   readonly createdAt: typeof user.createdAt;
+  readonly lastSeenAppVersion: typeof user.lastSeenAppVersion;
   readonly undeleted: SQL;
   // ACTIVE이고 탈퇴 대기가 아니다
   readonly active: SQL | undefined;
@@ -21,6 +22,7 @@ export function userRecipients(): UserRecipients {
     userId: user.id,
     lastActiveAt: user.lastActiveAt,
     createdAt: user.createdAt,
+    lastSeenAppVersion: user.lastSeenAppVersion,
     undeleted: isNull(user.deletedAt),
     active: and(eq(user.status, "ACTIVE"), isNull(user.deletedAt)),
   };

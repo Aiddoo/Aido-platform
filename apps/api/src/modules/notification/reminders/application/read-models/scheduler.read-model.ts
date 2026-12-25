@@ -75,6 +75,12 @@ export interface UserTodoProgressReadModel {
   readonly completedCount: number;
 }
 
+export interface WeeklyAchievementRecipientReadModel {
+  readonly userId: string;
+  /** 마지막으로 쓴 앱 버전. 버전을 보내지 않은 앱만 썼으면 null이다 */
+  readonly lastSeenAppVersion: string | null;
+}
+
 export interface UserTodoCountReadModel {
   readonly userId: string;
   readonly count: number;

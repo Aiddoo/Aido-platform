@@ -134,6 +134,14 @@ export function supportsNotificationType(
   return minAppVersion == null || isSemanticVersionAtLeast(appVersion, minAppVersion);
 }
 
+/** 고양이 배지를 보여 주는 화면이 처음 나오는 앱 */
+const CAT_BADGE_MIN_APP_VERSION = "2.0.0";
+
+/** 버전을 알 수 없으면 배지 화면이 없는 오래된 앱으로 본다 */
+export function supportsCatBadges(appVersion: string | null | undefined): boolean {
+  return isSemanticVersionAtLeast(appVersion, CAT_BADGE_MIN_APP_VERSION);
+}
+
 export function resolveNotificationInboxScope(
   appVersion: string | null | undefined,
 ): NotificationInboxScope {

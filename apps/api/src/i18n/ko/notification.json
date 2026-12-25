@@ -538,6 +538,14 @@
         "body": "남은 건 이번 주로 옮겨도 괜찮아요"
       }
     },
+    "WEEKLY_ACHIEVEMENT_NEW_BADGE": {
+      "default": {
+        "title": {
+          "other": "지난주에 {count}개 끝냈어요"
+        },
+        "body": "새 고양이 배지를 받았어요"
+      }
+    },
     "WEEKLY_REPORT": {
       "default": {
         "title": "지난주 리포트가 나왔어요",
