@@ -18,6 +18,7 @@ import {
   FeatureQuotaPolicy,
   perUseLimitSchema,
   type QuotaStatus,
+  type QuotaUsage,
 } from './feature-quota.model';
 
 const accessTierSchema = z.enum(ACCESS_TIERS);
@@ -120,6 +121,16 @@ export const EntitlementPolicy = {
   /** 서버가 센 사용량. 세지 않는 기능·무제한은 null이다 */
   findUsedCount(snapshot: EntitlementSnapshot, feature: EntitlementFeature): number | null {
     return this.findFeatureQuota(snapshot, feature)?.used ?? null;
+  },
+
+  /** 이번 기간에 쓴 만큼과 한도. 세지 않는 기능·무제한은 null이다 */
+  findUsage(
+    snapshot: EntitlementSnapshot,
+    feature: EntitlementFeature,
+    now: Instant,
+  ): QuotaUsage | null {
+    const quota = this.findFeatureQuota(snapshot, feature);
+    return quota == null ? null : FeatureQuotaPolicy.findUsage(quota, now);
   },
 
   /** 세지 않는 기능·무제한은 null이다 */

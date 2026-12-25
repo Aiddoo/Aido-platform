@@ -64,7 +64,7 @@ import { match } from 'ts-pattern';
 
 type CheckoutStepContexts = {
   status: Record<string, never>;
-  welcome: { plan: SubscriptionPlan; purchasedOn: DateKey; hadRewardOnly: boolean };
+  welcome: { plan: SubscriptionPlan; purchasedOn: DateKey; isUpgradeFromReward: boolean };
 };
 
 /** 결제가 끝나면 서버 반영과 상관없이 방금 산 요금제로 시작 화면을 보여 주고, 뒤로 가기로 결제 화면에 돌아가지 않는다 */
@@ -83,8 +83,8 @@ export function SubscriptionCheckout() {
     <stepper.Render
       status={({ history }) => (
         <SubscriptionCheckout.Status
-          onPurchased={({ plan, hadRewardOnly }) =>
-            history.replace('welcome', { plan, purchasedOn: todayKey, hadRewardOnly })
+          onPurchased={({ plan, isUpgradeFromReward }) =>
+            history.replace('welcome', { plan, purchasedOn: todayKey, isUpgradeFromReward })
           }
         />
       )}
@@ -96,7 +96,7 @@ export function SubscriptionCheckout() {
 }
 
 interface PurchaseFlowProps {
-  onPurchased: (purchase: { plan: SubscriptionPlan; hadRewardOnly: boolean }) => void;
+  onPurchased: (purchase: { plan: SubscriptionPlan; isUpgradeFromReward: boolean }) => void;
 }
 
 function SubscriptionCheckoutStatus({ onPurchased }: PurchaseFlowProps) {
@@ -195,11 +195,16 @@ SubscriptionCheckout.Plans = SubscriptionCheckoutPlans;
 interface WelcomeProps {
   plan: SubscriptionPlan;
   purchasedOn: DateKey;
-  hadRewardOnly: boolean;
+  isUpgradeFromReward: boolean;
   onDone: () => void;
 }
 
-function SubscriptionCheckoutWelcome({ plan, purchasedOn, hadRewardOnly, onDone }: WelcomeProps) {
+function SubscriptionCheckoutWelcome({
+  plan,
+  purchasedOn,
+  isUpgradeFromReward,
+  onDone,
+}: WelcomeProps) {
   const { t } = useTranslation('subscription');
 
   return (
@@ -212,7 +217,7 @@ function SubscriptionCheckoutWelcome({ plan, purchasedOn, hadRewardOnly, onDone 
             <SubscriptionWelcome
               plan={plan}
               purchasedOn={purchasedOn}
-              hadRewardOnly={hadRewardOnly}
+              isUpgradeFromReward={isUpgradeFromReward}
               reminder={TrialReminderToggle}
             />
           </ReadableContent>

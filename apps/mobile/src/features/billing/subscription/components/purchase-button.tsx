@@ -28,7 +28,7 @@ import { SubscriptionOfflineActionsNotice } from './subscription-offline-actions
 
 interface PurchaseButtonProps {
   /** 스토어 결제가 끝났다. 서버 반영을 기다리지 않고 방금 산 요금제로 다음 화면을 그린다 */
-  onPurchased: (purchase: { plan: SubscriptionPlan; hadRewardOnly: boolean }) => void;
+  onPurchased: (purchase: { plan: SubscriptionPlan; isUpgradeFromReward: boolean }) => void;
 }
 
 export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
@@ -64,7 +64,8 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
       return;
     }
     purchase.mutate(selectedPlan, {
-      onSuccess: ({ hadRewardOnly }) => onPurchased({ plan: selectedPlan, hadRewardOnly }),
+      onSuccess: ({ isUpgradeFromReward }) =>
+        onPurchased({ plan: selectedPlan, isUpgradeFromReward }),
       onError: offerPurchaseInquiry,
     });
   });

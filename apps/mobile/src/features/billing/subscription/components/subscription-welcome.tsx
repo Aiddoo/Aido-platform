@@ -34,7 +34,7 @@ interface SubscriptionWelcomeProps {
   plan: SubscriptionPlan;
   /** 결제한 날. 체험 일정은 이 날부터 센다 */
   purchasedOn: DateKey;
-  hadRewardOnly: boolean;
+  isUpgradeFromReward: boolean;
   /** 체험 알림 칸. billing은 알림 기능을 모르므로 화면이 채운다 */
   reminder?: ComponentType<{ reminderDateKey: DateKey }>;
 }
@@ -42,7 +42,7 @@ interface SubscriptionWelcomeProps {
 export function SubscriptionWelcome({
   plan,
   purchasedOn,
-  hadRewardOnly,
+  isUpgradeFromReward,
   reminder: Reminder,
 }: SubscriptionWelcomeProps) {
   const { t } = useTranslation('subscription');
@@ -111,7 +111,7 @@ export function SubscriptionWelcome({
         )}
       </SettingsListGroup>
 
-      {hadRewardOnly && (
+      {isUpgradeFromReward && (
         <Text size="b4" color="muted" testID="welcome-reward-continues">
           {t('welcome.rewardContinues')}
         </Text>

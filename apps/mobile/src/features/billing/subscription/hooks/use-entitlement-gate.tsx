@@ -41,7 +41,6 @@ import { LimitedFeaturePolicy } from '../domains/limited-feature.model';
 import { getCachedEntitlements, reflectFeatureQuota } from '../queries/entitlement-cache';
 import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
 import { upsellDismissalStoredValue } from '../schemas/upsell-dismissal-storage.schema';
-import { getDisplayedUsedCount } from '../utils/plan-summary.view-model';
 import { getPremiumGateAnalyticsFeature } from '../utils/subscription-analytics';
 import {
   getGateTitleKey,
@@ -357,10 +356,9 @@ function Usage({ feature }: { feature: PlanLimitFeatureKey }) {
   const { type } = useQuotaStatus(feature);
   const formatRefillSentence = useFormatRefillSentence();
   const now = useMinuteNow();
-  const used = EntitlementPolicy.findUsedCount(entitlements, feature);
-  const limit = EntitlementPolicy.findLimit(entitlements, feature);
+  const usage = EntitlementPolicy.findUsage(entitlements, feature, now);
 
-  if (type !== 'used-up' || used == null || limit == null) {
+  if (type !== 'used-up' || usage == null) {
     return null;
   }
 
@@ -369,8 +367,8 @@ function Usage({ feature }: { feature: PlanLimitFeatureKey }) {
   return (
     <VStack gap={8}>
       <Meter
-        value={used}
-        maximum={limit}
+        value={usage.used}
+        maximum={usage.limit}
         size="md"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -378,8 +376,8 @@ function Usage({ feature }: { feature: PlanLimitFeatureKey }) {
       <HStack gap={8} justify="between" align="center">
         <Text size="e1" color="muted" className="tabular-nums">
           {t('upsell.usage', {
-            used: formatCount(getDisplayedUsedCount(used, limit), locale),
-            limit: formatCount(limit, locale),
+            used: formatCount(usage.used, locale),
+            limit: formatCount(usage.limit, locale),
           })}
         </Text>
         {refill != null && (
