@@ -13,10 +13,8 @@ export const VISIBLE_ROWS_STEP = 20;
 const VISIBLE_ROWS_SLACK = 5;
 /** 화면을 열 때 끝낸 줄이 이만큼 있으면 한 줄로 접는다 */
 const MIN_FOLDED_ROWS = 3;
-/** 첫 화면을 채우는 줄. 앞에서부터 이만큼은 처음부터 그려 아래 카테고리가 밀리지 않는다 */
-const FIRST_SCREEN_ROWS = 24;
-/** 첫 화면 아래 카테고리가 처음에 그리는 줄 */
-const LATER_GROUP_ROWS = 4;
+/** 첫 화면이 보일 때까지 그리는 줄. 가장 큰 iPad도 서른 줄 남짓이라 보이는 자리는 처음부터 찬다 */
+const INITIAL_ROW_LIMIT = 32;
 
 interface VisibleRows {
   /** 접지 않고 보일 줄 수 */
@@ -34,13 +32,17 @@ export function getVisibleTodos(
   return take(todos, Math.max(unfoldedRowCount, revealedRowCount));
 }
 
-/** 카테고리마다 처음 그릴 줄 수. 나머지 줄은 첫 화면이 보인 뒤에 이어 그린다 */
+/** 카테고리마다 처음 그릴 줄 수. 위에서부터 채우고, 나머지는 첫 화면이 보인 뒤에 이어 그린다 */
 export function getInitialRowCounts(rowCounts: readonly number[]): number[] {
-  let remainingRows = FIRST_SCREEN_ROWS;
+  let remainingRows = INITIAL_ROW_LIMIT;
 
   return rowCounts.map((rowCount) => {
-    const initialRowCount = Math.max(Math.min(rowCount, remainingRows), LATER_GROUP_ROWS);
-    remainingRows = Math.max(remainingRows - rowCount, 0);
+    const initialRowCount = Math.min(
+      rowCount,
+      VISIBLE_ROWS_STEP + VISIBLE_ROWS_SLACK,
+      remainingRows,
+    );
+    remainingRows -= initialRowCount;
     return initialRowCount;
   });
 }

@@ -64,9 +64,17 @@ describe('getVisibleTodos', () => {
 
 describe('getInitialRowCounts', () => {
   it.each([
-    { name: '앞에서부터 24줄은 모두 그린다', rowCounts: [10, 10, 10], expected: [10, 10, 4] },
-    { name: '첫 화면 아래 카테고리는 네 줄로 시작한다', rowCounts: [24, 20], expected: [24, 4] },
-    { name: '카테고리 하나가 첫 화면을 넘치면 24줄이다', rowCounts: [40], expected: [24] },
+    { name: '위에서부터 32줄을 채운다', rowCounts: [10, 10, 20], expected: [10, 10, 12] },
+    {
+      name: '화면 아래 카테고리의 줄은 첫 화면이 보인 뒤에 그린다',
+      rowCounts: [20, 20, 20],
+      expected: [20, 12, 0],
+    },
+    {
+      name: '한 카테고리가 아주 많아도 접힐 줄은 세지 않아 다음 카테고리를 함께 그린다',
+      rowCounts: [1_204, 10],
+      expected: [25, 7],
+    },
   ])('$name', ({ rowCounts, expected }) => {
     // When
     const initialRowCounts = getInitialRowCounts(rowCounts);
@@ -75,9 +83,9 @@ describe('getInitialRowCounts', () => {
     expect(initialRowCounts).toEqual(expected);
   });
 
-  it('하루에 1,204개여도 처음에는 40줄을 넘지 않는다', () => {
+  it('카테고리 60개에 1,200개가 있어도 처음에는 40줄을 넘지 않는다', () => {
     // Given
-    const rowCounts = [20, 20, 20, 20, 20];
+    const rowCounts = range(60).map(() => 20);
 
     // When
     const initialRowCounts = getInitialRowCounts(rowCounts);
