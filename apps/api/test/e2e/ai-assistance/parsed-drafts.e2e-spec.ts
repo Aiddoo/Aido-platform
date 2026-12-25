@@ -54,9 +54,6 @@ describe("AI E2E", () => {
     password: "Test1234!",
   };
 
-  /**
-   * 사용량 리셋 헬퍼
-   */
   async function resetUsage(userId: string): Promise<void> {
     const db = testContext.testDatabase.getClient();
     await db
@@ -68,9 +65,6 @@ describe("AI E2E", () => {
       .where(eq(user.id, userId));
   }
 
-  /**
-   * 사용량 설정 헬퍼
-   */
   async function setUsage(userId: string, count: number): Promise<void> {
     const db = testContext.testDatabase.getClient();
     await db
@@ -82,9 +76,6 @@ describe("AI E2E", () => {
       .where(eq(user.id, userId));
   }
 
-  /**
-   * 사용량 + 리셋 시각 명시 설정 헬퍼 (월 경계 테스트용)
-   */
   async function setUsageWithResetAt(userId: string, count: number, resetAt: Date): Promise<void> {
     const db = testContext.testDatabase.getClient();
     await db

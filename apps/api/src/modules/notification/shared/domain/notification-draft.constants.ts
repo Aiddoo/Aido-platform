@@ -2,7 +2,6 @@ import type { NotificationActionType } from "@aido/api/vocabulary";
 
 import type { NotificationType } from "./notification-type.constants.js";
 
-/** 알림 메타데이터 입력 (DB jsonb 컬럼에 저장) */
 type NotificationMetadataInput = Record<string, unknown>;
 
 export interface NotificationAction {
@@ -39,7 +38,6 @@ export interface CreateNotificationData {
    */
   force?: boolean;
 
-  /** 캠페인/카피 실험 추적 키 */
   campaignKey?: string | null;
   variantId?: string | null;
 

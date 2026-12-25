@@ -49,7 +49,6 @@ describe("알림 E2E", () => {
 
   const password = "Test1234!";
 
-  /** 시드 알림 데이터 삽입 헬퍼 */
   async function seedNotifications(userId: string): Promise<void> {
     const client = testContext.testDatabase.getClient();
     const notifications = [];
@@ -1000,7 +999,6 @@ describe("알림 E2E", () => {
       expect(page3.body.data.notifications.length).toBe(7);
       expect(page3.body.data.hasMore).toBe(false);
 
-      // 모든 페이지의 알림 ID가 중복되지 않는지 확인
       const allIds = [
         ...page1.body.data.notifications.map((n: { id: number }) => n.id),
         ...page2.body.data.notifications.map((n: { id: number }) => n.id),
@@ -1094,7 +1092,6 @@ describe("알림 E2E", () => {
       );
       expect(morningReminders.length).toBe(2);
 
-      // 할일 있는 사용자용 알림: {count}가 치환된 title
       const withTodos = morningReminders.find(
         (n: { title: string }) => n.title === "오늘 할일 3개",
       );
@@ -1102,7 +1099,6 @@ describe("알림 E2E", () => {
       expect(withTodos.title).not.toContain("{count}");
       expect(withTodos.body).toBe("미루면 저녁의 내가 울어");
 
-      // 할일 없는 사용자용 알림
       const noTodos = morningReminders.find(
         (n: { title: string }) => n.title === "할일이 하나도 없다",
       );

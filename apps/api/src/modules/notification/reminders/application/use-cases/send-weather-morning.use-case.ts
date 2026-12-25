@@ -88,10 +88,8 @@ export class SendWeatherMorningUseCase implements TimezoneReminderStrategyPort {
     }
     const { timezones, localHour, localMinute, today } = timezoneContext;
 
-    // 1단계: 위치 있는 유저 → 날씨 알림 (예보를 받지 못하면 안내 알림)
     const weather = await this.#sendWeatherNotifications(timezoneContext, today);
 
-    // 2단계: 위치 없는 유저 → 폴백 알림
     const fallbackSent = await this.#sendFallbackNotifications(timezoneContext, today);
 
     const total = weather.sent + fallbackSent;

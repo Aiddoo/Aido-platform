@@ -40,9 +40,6 @@ export interface DailyCompletionItem {
 /** 리포트 타입. DB ReportType enum과 같은 vocabulary 튜플에서 유도한다 */
 export type ReportType = (typeof AI_REPORT_TYPES)[number];
 
-/**
- * 집계된 리포트 데이터
- */
 export interface AggregatedReportData {
   readonly totalTodos: number;
   readonly completedTodos: number;
@@ -60,9 +57,6 @@ export interface ReportAggregation extends AggregatedReportData {
   readonly dailyCompletions: DailyCompletionItem[];
 }
 
-/**
- * 데이터 집계 파라미터
- */
 export interface AggregateParams {
   readonly userId: string;
   readonly startDate: Date;
@@ -80,27 +74,21 @@ export const REPORT_CONTENT_SOURCES = ["AI", "FALLBACK", "TEMPLATE", "NO_AI_CONS
 
 export type ReportContentSource = (typeof REPORT_CONTENT_SOURCES)[number];
 
-/**
- * AI가 생성한 리포트 콘텐츠
- */
 export interface GeneratedReportContent {
   readonly aiSummary: string;
   readonly aiTips: string[];
 }
 
-/** 저장할 리포트 콘텐츠와 출처 */
 export interface ReportContent extends GeneratedReportContent {
   readonly contentSource: ReportContentSource;
   readonly promptVersion: string | null;
 }
 
-/** 날짜별 할 일 수 */
 export interface DailyTodoGroup {
   readonly startDate: Date;
   readonly _count: { readonly id: number };
 }
 
-/** 카테고리별 할 일 수 */
 export interface CategoryTodoGroup {
   readonly categoryId: number;
   readonly _count: { readonly id: number };

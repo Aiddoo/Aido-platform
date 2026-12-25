@@ -58,7 +58,6 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
       return { sent: 0 };
     }
 
-    // 가입 0~7일 + 해당 timezone 유저 조회
     let sent = 0;
     for await (const users of readRecipientPages(
       (page) =>
@@ -84,7 +83,6 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
     users: readonly OnboardingCandidateReadModel[],
     today: Temporal.PlainDate,
   ): Promise<number> {
-    // 발송 대상 day에 해당하는 유저만 필터
     const eligibleUsers = users.flatMap((user) => {
       const day = localDaysSince(user.createdAt, today, user.timezone);
       return isOnboardingDay(day) ? [{ user, day }] : [];
@@ -110,7 +108,6 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
 
     const completedCountMap = await this.#countCompletedTodos(filteredUsers);
 
-    // 알림 데이터 생성
     const localeOf = await this.#dependencies.preferenceReader.getUserLocales(
       filteredUsers.map(({ user }) => UserId.reconstitute(user.id)),
     );

@@ -37,7 +37,6 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
   async execute(timezoneContext: TimezoneContext): Promise<{ sent: number }> {
     const { timezones, today, tomorrow } = timezoneContext;
 
-    // 오늘 할일이 있지만 완료가 0개인 유저 조회
     let sent = 0;
     for await (const users of readRecipientPages(
       (page) => this.#dependencies.reader.listLunchNudgeUsers({ timezones, today, tomorrow }, page),
@@ -56,7 +55,6 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
   }
 
   async #sendPage(users: readonly UserIdReadModel[], today: Temporal.PlainDate): Promise<number> {
-    // 중복 방지
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
         userIds: users.map((u) => UserId.reconstitute(u.id)),

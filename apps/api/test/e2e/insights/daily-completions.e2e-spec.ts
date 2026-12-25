@@ -10,9 +10,6 @@ import {
 describe("일일 달성 E2E", () => {
   let testContext: E2eTestContext;
 
-  /**
-   * 테스트용 Todo 생성 헬퍼
-   */
   async function createTodo(
     accessToken: string,
     data: {
@@ -38,7 +35,6 @@ describe("일일 달성 E2E", () => {
 
     const todoId = response.body.data.todo.id;
 
-    // completed가 true인 경우 업데이트
     if (data.completed) {
       await request(testContext.app.getHttpServer())
         .patch(`/v1/todos/${todoId}`)
@@ -50,9 +46,6 @@ describe("일일 달성 E2E", () => {
     return { id: todoId };
   }
 
-  /**
-   * 특정 날짜에 여러 Todo 생성 헬퍼
-   */
   async function createTodosForDate(
     accessToken: string,
     date: string,
@@ -229,11 +222,9 @@ describe("일일 달성 E2E", () => {
 
         const { completions, totalCompleteDays, dateRange } = response.body.data;
 
-        // 날짜 범위 확인
         expect(dateRange.startDate).toBe("2026-01-01");
         expect(dateRange.endDate).toBe("2026-01-31");
 
-        // 4개 날짜에 Todo가 있음
         expect(completions.length).toBe(4);
 
         // 100% 완료한 날 수 (물고기 개수)
@@ -259,7 +250,6 @@ describe("일일 달성 E2E", () => {
         expect(response.status).toBe(200);
         const { completions } = response.body.data;
 
-        // 날짜순 정렬 확인
         expect(completions[0].date).toBe("2026-01-15");
         expect(completions[1].date).toBe("2026-01-16");
         expect(completions[2].date).toBe("2026-01-17");
@@ -682,13 +672,11 @@ describe("일일 달성 E2E", () => {
         expect(response.status).toBe(200);
         const { completions, totalCompleteDays } = response.body.data;
 
-        // 7개 날짜에 Todo가 있음
         expect(completions.length).toBe(7);
 
         // 100% 완료한 날: 5/1, 5/5, 5/20, 5/31 = 4일
         expect(totalCompleteDays).toBe(4);
 
-        // isComplete 검증
         const completeDays = completions.filter((c: { isComplete: boolean }) => c.isComplete);
         expect(completeDays.length).toBe(4);
 

@@ -139,7 +139,6 @@ export class SendSocialDigestUseCase implements TimezoneReminderStrategyPort {
     recipientUserIds: readonly string[],
   ): Promise<SocialDigestCandidateReadModel[]> {
     const { timezones, today, tomorrow } = timezoneContext;
-    // 해당 타임존 + 오늘 투두 미완료인 유저 조회
     const users = await this.#dependencies.reader.listSocialDigestCandidates({
       timezones,
       today,
@@ -147,14 +146,12 @@ export class SendSocialDigestUseCase implements TimezoneReminderStrategyPort {
       recipientUserIds: recipientUserIds.map((userId) => UserId.reconstitute(userId)),
     });
 
-    // 전체 완료한 유저 제외
     const incompleteUsers = users.filter((u) => u.todos.some((t) => !t.completed));
 
     if (incompleteUsers.length === 0) {
       return [];
     }
 
-    // 중복 방지
     const [alreadyNotified, streakAtRiskNotified] = await Promise.all([
       this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
         userIds: incompleteUsers.map((u) => UserId.reconstitute(u.id)),

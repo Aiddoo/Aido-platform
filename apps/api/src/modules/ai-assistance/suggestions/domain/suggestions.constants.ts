@@ -4,9 +4,6 @@ import type { SuggestionStatus } from "./suggestion.aggregate.js";
 
 export type SuggestionAction = SuggestionActionKind;
 
-/**
- * AI가 감지한 반복 패턴
- */
 export interface DetectedPattern {
   readonly title: string;
   readonly daysOfWeek: DayOfWeek[];
@@ -18,9 +15,6 @@ export interface DetectedPattern {
   readonly completedCount: number;
 }
 
-/**
- * 패턴 분석에 사용할 Todo 요약 정보
- */
 export interface TodoSummaryForAnalysis {
   readonly title: string;
   readonly startDate: string;
@@ -30,9 +24,6 @@ export interface TodoSummaryForAnalysis {
   readonly categoryName: string;
 }
 
-/**
- * 제안 수락/거절 이력 항목
- */
 export interface SuggestionHistoryItem {
   readonly title: string;
   readonly status: Exclude<SuggestionStatus, "PENDING">;

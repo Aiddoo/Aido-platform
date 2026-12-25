@@ -3,16 +3,13 @@ import type { PrecipitationType, SkyCondition } from "@aido/api/vocabulary";
 /** 기상청 발표·예보 날짜는 서버 시간대와 무관하게 KST다 */
 export const KMA_TIMEZONE = "Asia/Seoul";
 
-/** 기상청 단기예보 API Base URL */
 export const KMA_BASE_URL = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0";
 
-/** 엔드포인트 */
 export const KMA_ENDPOINTS = {
   /** 단기예보 조회 (3일, 3시간 간격) */
   VILLAGE_FORECAST: "/getVilageFcst",
   /** 초단기예보 조회 (6시간, 1시간 간격) */
   ULTRA_SHORT_FORECAST: "/getUltraSrtFcst",
-  /** 초단기실황 조회 */
   ULTRA_SHORT_LIVE: "/getUltraSrtNcst",
 } as const;
 
@@ -44,14 +41,12 @@ export const KMA_CATEGORY = {
   WSD: "WSD",
 } as const;
 
-/** 하늘상태 코드 → 도메인 타입 매핑 */
 export const SKY_CODE_MAP: Record<string, SkyCondition> = {
   "1": "CLEAR",
   "3": "PARTLY_CLOUDY",
   "4": "CLOUDY",
 };
 
-/** 강수형태 코드 → 도메인 타입 매핑 */
 export const PTY_CODE_MAP: Record<string, PrecipitationType> = {
   "0": "NONE",
   "1": "RAIN",

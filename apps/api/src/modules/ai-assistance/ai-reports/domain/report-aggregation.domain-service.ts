@@ -180,7 +180,6 @@ export function computeStreakDays(
     const completed = completedByDate[dateKey] ?? 0;
 
     if (total === 0) {
-      // 할 일이 없는 날은 건너뛰기
       cursor = cursor.subtract({ days: 1 });
       continue;
     }
@@ -196,11 +195,6 @@ export function computeStreakDays(
   return streak;
 }
 
-/**
- * 집계 원시 데이터를 리포트 통계로 조립한다.
- *
- * 저장소가 조회한 그룹 집계를 받아 요일/시간대/카테고리/연속일 패턴을 계산한다.
- */
 export function assembleAggregatedData(
   inputs: AggregationInputs,
   range: AggregationRange,
@@ -218,12 +212,10 @@ export function assembleAggregatedData(
     completedTodos,
   } = inputs;
 
-  // 전체/완료 계산
   const totalTodos = sumBy(dailyTotalGroups, (g) => g._count.id);
   const completedTodosCount = sumBy(dailyCompletedGroups, (g) => g._count.id);
   const overallCompletionRate = completionRate(completedTodosCount, totalTodos);
 
-  // 이전 기간 달성률
   const prevCompletionRate =
     prevTotalCount > 0 ? completionRate(prevCompletedCount, prevTotalCount) : null;
 

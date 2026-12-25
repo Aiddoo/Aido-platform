@@ -58,9 +58,6 @@ export class TestDatabase {
       options.createClient ?? ((connectionUri) => createTestClient(connectionUri));
   }
 
-  /**
-   * globalSetup이 준비한 PostgreSQL에 연결
-   */
   async start(): Promise<TestDatabaseClient> {
     if (this.#client) {
       return this.#client;
@@ -82,9 +79,6 @@ export class TestDatabase {
     return client;
   }
 
-  /**
-   * 테스트 DB 클라이언트 반환
-   */
   getClient(): TestDatabaseClient {
     if (!this.#client) {
       throw new Error("TestDatabase not started. Call start() first.");
@@ -92,9 +86,6 @@ export class TestDatabase {
     return this.#client;
   }
 
-  /**
-   * 관리형 테스트 DB 연결 URI 반환
-   */
   getConnectionUri(): string {
     if (!this.#connectionUri) {
       throw new Error("TestDatabase not started. Call start() first.");
@@ -102,9 +93,6 @@ export class TestDatabase {
     return this.#connectionUri;
   }
 
-  /**
-   * 테스트 데이터 초기화 (모든 테이블 데이터 삭제)
-   */
   async cleanup(): Promise<void> {
     if (!this.#client) {
       return;
@@ -125,9 +113,6 @@ export class TestDatabase {
     await this.#client.execute(TRUNCATE_ALL_TABLES);
   }
 
-  /**
-   * 테스트 DB 연결 해제
-   */
   async stop(): Promise<void> {
     if (this.#client) {
       await this.#client.close();

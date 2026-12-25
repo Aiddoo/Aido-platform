@@ -18,9 +18,6 @@ export class E2eHelpers {
     this.#fakeEmailService = fakeEmailService;
   }
 
-  /**
-   * 사용자 등록 (이메일 인증 전 단계)
-   */
   async registerUser(email: string, password: string, options?: { name?: string }): Promise<void> {
     await request(this.#app.getHttpServer())
       .post("/v1/auth/register")
@@ -35,9 +32,6 @@ export class E2eHelpers {
       .expect(201);
   }
 
-  /**
-   * 이메일 인증 + 토큰 반환
-   */
   async verifyUser(email: string): Promise<string> {
     const code = this.#fakeEmailService.getLastCode(email);
     const response = await request(this.#app.getHttpServer())
@@ -48,18 +42,13 @@ export class E2eHelpers {
     return response.body.data.accessToken;
   }
 
-  /**
-   * 사용자 등록 + 이메일 인증 + 토큰 반환
-   */
   async createVerifiedUser(
     email: string,
     password: string,
     options?: { name?: string },
   ): Promise<VerifiedUser> {
-    // 회원가입
     await this.registerUser(email, password, options);
 
-    // 이메일 인증
     const code = this.#fakeEmailService.getLastCode(email);
     const response = await request(this.#app.getHttpServer())
       .post("/v1/auth/verify-email")
@@ -73,9 +62,6 @@ export class E2eHelpers {
     };
   }
 
-  /**
-   * 로그인 후 토큰 반환
-   */
   async loginUser(
     email: string,
     password: string,
@@ -91,9 +77,6 @@ export class E2eHelpers {
     };
   }
 
-  /**
-   * 두 사용자 간 양방향 친구 관계 생성
-   */
   async createFriendship(user1: VerifiedUser, user2: VerifiedUser): Promise<void> {
     // user1 -> user2 팔로우 요청
     await request(this.#app.getHttpServer())
@@ -108,9 +91,6 @@ export class E2eHelpers {
       .expect(201);
   }
 
-  /**
-   * 기본 카테고리 ID 조회
-   */
   async getDefaultCategoryId(accessToken: string): Promise<number> {
     const response = await request(this.#app.getHttpServer())
       .get("/v1/todo-categories")

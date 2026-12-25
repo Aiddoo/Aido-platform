@@ -47,7 +47,6 @@ const AI_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set<Notificatio
   "MONTHLY_REPORT",
 ]);
 
-/** 마케팅 동의가 필요한 알림 타입인지 */
 export function isMarketingNotification(type: NotificationType): boolean {
   return MARKETING_NOTIFICATION_TYPES.has(type);
 }
@@ -56,7 +55,6 @@ export function isAutomatedEngagementNotification(type: NotificationType): boole
   return AUTOMATED_ENGAGEMENT_NOTIFICATION_TYPES.has(type);
 }
 
-/** 야간 발송 예외 타입인지 */
 export function isNightExemptNotification(type: NotificationType): boolean {
   return NIGHT_EXEMPT_NOTIFICATION_TYPES.has(type);
 }

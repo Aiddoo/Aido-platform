@@ -1,16 +1,9 @@
-/**
- * 스케줄러 리더 포트가 반환하는 읽기 모델(read-model) DTO 모음.
- *
- * ORM 조회 형태를 애플리케이션 레이어에 노출하지 않기 위한 명시적 계약.
- * 어댑터가 이 형태로 투영(projection)하고, 전략은 이 타입만 소비한다.
- */
 import type { TimeFormat } from "@aido/api/vocabulary";
 
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { NotificationType } from "../../../shared/domain/notification-type.constants.js";
 
-/** 아침 리마인더 수신자 (오늘 시작 투두 개수 포함) */
 export interface ReminderCountUserReadModel {
   readonly id: string;
   readonly preference: { readonly locale: string } | null;
@@ -38,7 +31,6 @@ export interface UserIdReadModel {
   readonly id: string;
 }
 
-/** Win-back 대상 (마지막 접속 시각 포함) */
 export interface WinbackUserReadModel {
   readonly id: string;
   readonly lastActiveAt: Temporal.Instant | null;
@@ -46,7 +38,6 @@ export interface WinbackUserReadModel {
   readonly timezone: string;
 }
 
-/** 온보딩 대상 (가입 시각 포함) */
 export interface OnboardingCandidateReadModel {
   readonly id: string;
   readonly createdAt: Temporal.Instant;
@@ -60,13 +51,11 @@ export interface ActiveUserReadModel {
   readonly timezone: string;
 }
 
-/** 유저별 투두 집계 (groupBy 결과) */
 export interface UserTodoCountReadModel {
   readonly userId: string;
   readonly count: number;
 }
 
-/** 팔로우 관계에서 조회된 상대 유저 (활동성·프로필명) */
 interface FollowRelationUser {
   readonly id: string;
   readonly lastActiveAt: Temporal.Instant | null;
@@ -81,19 +70,16 @@ export interface NudgeSuggestFollowReadModel {
   readonly following: FollowRelationUser;
 }
 
-/** 소셜 다이제스트 후보 (오늘 투두 완료 상태) */
 export interface SocialDigestCandidateReadModel {
   readonly id: string;
   readonly todos: ReadonlyArray<{ readonly completed: boolean }>;
 }
 
-/** 맞팔 관계 ID 쌍 */
 export interface FollowPairReadModel {
   readonly followerId: string;
   readonly followingId: string;
 }
 
-/** 오늘 투두를 가진 친구 (프로필명 + 완료 상태) */
 export interface FriendWithTodosReadModel {
   readonly id: string;
   readonly profile: { readonly name: string | null } | null;
@@ -130,7 +116,6 @@ export interface WeatherFallbackUserReadModel {
   readonly preference: { readonly locale: string } | null;
 }
 
-/** 리마인더 발송 대상 투두 (미완료 확인 결과) */
 export interface ActiveTodoReadModel {
   readonly userId?: string;
   readonly reminderMinutes?: readonly number[] | null;
@@ -144,7 +129,6 @@ export interface ActiveTodoReadModel {
   readonly scheduledAt: Temporal.Instant | null;
 }
 
-/** 다시 알림을 걸 할 일의 주인과 완료 여부 */
 export interface SnoozeTodoReadModel {
   readonly ownerId: UserId;
   readonly completed: boolean;

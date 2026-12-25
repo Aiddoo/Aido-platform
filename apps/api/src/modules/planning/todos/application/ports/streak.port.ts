@@ -7,12 +7,6 @@ export interface TodayCompletionStats {
   readonly completed: number;
 }
 
-/**
- * 스트릭 갱신 포트 (user-settings 컨텍스트 경계)
- *
- * 완료/미완료 토글 시 스트릭을 갱신합니다. 실패 처리(로깅)는 호출자
- * (이벤트 핸들러)가 소유합니다.
- */
 export interface TodoToggle {
   readonly userId: UserId;
   readonly completed: boolean;
@@ -20,6 +14,7 @@ export interface TodoToggle {
   readonly todayStats: TodayCompletionStats | null;
 }
 
+/** 실패는 호출한 쪽(이벤트 핸들러)이 기록한다 */
 export abstract class StreakPort {
   /** 완료/미완료 전이를 스트릭에 기록합니다. todayStats가 없으면 스트릭 쪽이 그날 현황을 직접 센다 */
   abstract recordTodoToggle(toggle: TodoToggle): Promise<void>;

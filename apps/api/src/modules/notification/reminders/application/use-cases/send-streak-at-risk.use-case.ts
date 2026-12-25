@@ -39,7 +39,6 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
   async execute(timezoneContext: TimezoneContext): Promise<{ sent: number }> {
     const { timezones, today, tomorrow } = timezoneContext;
 
-    // 스트릭 3일+ 유저 중 오늘 미완료 할일이 있는 유저 조회
     let sent = 0;
     for await (const users of readRecipientPages(
       (page) =>
@@ -71,7 +70,6 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
       return 0;
     }
 
-    // 중복 방지
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
         userIds: atRiskUsers.map((u) => UserId.reconstitute(u.id)),

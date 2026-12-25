@@ -24,12 +24,7 @@ export interface ListFriendTodosParams {
   readonly endDate?: Temporal.PlainDate;
 }
 
-/**
- * Todo 읽기 리포지토리 포트 (조회 측)
- *
- * 쿼리 핸들러와 "쓰기 후 응답 조회"가 사용합니다. 애그리게잇을 거치지 않고
- * 응답 계약(`@aido/api`의 Todo) read model을 직접 반환합니다(성능·계층 분리).
- */
+/** 애그리게잇을 거치지 않고 응답 계약 read model을 바로 준다. 쓰기 뒤 응답 조회도 쓴다 */
 export abstract class TodoReadRepositoryPort {
   abstract findByIdAndUserId(id: TodoId, userId: UserId): Promise<TodoReadModel | null>;
 

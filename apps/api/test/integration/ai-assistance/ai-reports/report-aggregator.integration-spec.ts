@@ -130,9 +130,6 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
     }
   });
 
-  /**
-   * 테스트 할 일 생성 헬퍼
-   */
   async function createTodo(data: {
     startDate: Date;
     completed?: boolean;
@@ -161,9 +158,6 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
     });
   }
 
-  /**
-   * 기본 집계 파라미터 생성 헬퍼
-   */
   function createParams(overrides?: Partial<AggregateParams>): AggregateParams {
     return {
       userId: testUserId,

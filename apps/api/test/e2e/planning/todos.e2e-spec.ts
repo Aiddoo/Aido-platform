@@ -167,7 +167,6 @@ describe("할 일 E2E", () => {
       // Then
       expect(deleteResponse.body.data.message).toBe("할 일이 삭제되었습니다.");
 
-      // 삭제 확인
       await request(testContext.app.getHttpServer())
         .get(`/v1/todos/${createdTodoId}`)
         .set("Authorization", `Bearer ${accessToken}`)
@@ -1550,7 +1549,6 @@ describe("할 일 E2E", () => {
         .expect(201);
       const category3Id = cat3Response.body.data.category.id;
 
-      // 카테고리별 할 일 생성
       await request(testContext.app.getHttpServer())
         .post("/v1/todos")
         .set("Authorization", `Bearer ${accessToken}`)
@@ -1644,7 +1642,6 @@ describe("할 일 E2E", () => {
         .send({ name: "공부", color: "#0000FF" })
         .expect(201);
 
-      // 5개의 할 일 생성
       for (let i = 0; i < 3; i++) {
         await request(testContext.app.getHttpServer())
           .post("/v1/todos")
