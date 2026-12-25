@@ -65,10 +65,11 @@ fallback 대신 그 조회를 처음 상태로 되돌려(`resetQueries`) 한 번
 `error_fallback_retry_tapped { screen_name }`을 남깁니다.
 
 ```tsx
-X.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function XError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('common');
   return <Result title={t('errorBoundary.title')} button={<QueryErrorActions onRetry={reset} />} />;
-};
+}
+X.Error = XError;
 ```
 
 카드·스트립 안의 한 줄 안내는 `QueryErrorFallback.Inline`입니다. 메시지와 다시 시도 버튼을 한 줄에 놓고, `hasInquiry`를 켜면 문의하기가 버튼 아래에 붙습니다. 줄의 여백·배경·높이는 `className`·`style`로, 글자 크기는 `messageProps`로 정합니다.

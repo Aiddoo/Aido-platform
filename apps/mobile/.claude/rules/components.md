@@ -9,8 +9,8 @@ paths:
 
 - 화면 id·search param을 Props로 내리지 않는다. route 튜플 훅으로 읽는다(댓글 기능은 `aido/no-route-id-props`).
 - 위치 이름(`*Section`·`*Detail`·`*Content`·`*Panel` 등)을 쓰지 않는다(`aido/component-name`).
-- 조각은 `X.Part = function Part`이고 로딩은 `X.Loading`이다(`aido/namespace-function-name`·`aido/namespace-part-name`, `Object.assign` 금지).
-- 컴포넌트·훅은 모듈 수준 `function`이다(`aido/function-declaration`).
+- 조각은 `function XPart() {}` 뒤의 `X.Part = XPart;`이고 로딩은 `X.Loading`이다(`aido/namespace-function-name`·`aido/namespace-part-name`, `Object.assign` 금지).
+- 컴포넌트·훅은 모듈 수준 `function`이고 함수 안의 함수는 `const` 화살표다(`aido/function-declaration`).
 - className은 `cn`·`tv`로 조합한다(`aido/no-classname-concat`). 여백은 한 표기, Tailwind 단계, 임의 픽셀 없음(`aido/one-spacing-notation`·`aido/spacing-scale`·`aido/no-arbitrary-spacing-class`·`aido/spacing-props-with-classname`).
 - 쿼리 결과는 `{ data: todo }`처럼 별칭을 붙인다(`aido/query-data-alias`). 훅 반환은 이름 있는 타입이다(`aido/no-return-type-of-hook`).
 - 플랫폼 분기는 `process.env.EXPO_OS`다(`no-restricted-properties`).
