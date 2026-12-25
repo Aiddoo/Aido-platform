@@ -1,6 +1,5 @@
 import { invalidateMe } from '@src/features/identity/user/queries/user-cache';
-import { invalidateFriends } from '@src/features/social/friend/queries/friend-cache';
-import type { QueryClient } from '@tanstack/react-query';
+import type { Query, QueryClient } from '@tanstack/react-query';
 
 import type { InviteCode } from '../domains/invite-code.model';
 import type { InvitePreview } from '../domains/invite-preview.model';
@@ -20,6 +19,11 @@ export function setInvitePreviewInCache(
 export function setMyInviteInCache(queryClient: QueryClient, myInvite: Invite) {
   queryClient.setQueryData(INVITE_QUERY_KEYS.me(), myInvite);
   queryClient.removeQueries({ queryKey: INVITE_QUERY_KEYS.previews() });
+}
+
+/** 조회 옵션이 `meta.refreshOnInviteChange`로 초대로 친구가 되면 달라진다고 밝힌 쿼리 */
+function isInviteDependentQuery(query: Pick<Query, 'meta'>) {
+  return query.meta?.refreshOnInviteChange === true;
 }
 
 function invalidateInvite(queryClient: QueryClient) {
@@ -43,7 +47,10 @@ export function invalidateAfterRedeem(
   { inviteCode }: { inviteCode: InviteCode },
 ) {
   queryClient.removeQueries({ queryKey: INVITE_QUERY_KEYS.preview({ inviteCode }) });
-  return Promise.all([invalidateFriends(queryClient), invalidateMe(queryClient)]);
+  return Promise.all([
+    queryClient.invalidateQueries({ predicate: isInviteDependentQuery }),
+    invalidateMe(queryClient),
+  ]);
 }
 
 /** 환영 시트가 서버를 다시 부르지 않고 방금 받은 수락 결과를 읽게 남긴다 */
@@ -62,7 +69,7 @@ export function invalidateInviteAvailability(queryClient: QueryClient) {
 export async function invalidateOnInviteNotification(queryClient: QueryClient) {
   await Promise.all([
     invalidateInvite(queryClient),
-    invalidateFriends(queryClient),
+    queryClient.invalidateQueries({ predicate: isInviteDependentQuery }),
     invalidateMe(queryClient),
   ]);
 }

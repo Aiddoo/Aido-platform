@@ -2,6 +2,8 @@ import {
   UserList,
   useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
+import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
+import { useGetInviteAvailabilityQueryOptions } from '@src/features/social/invite/queries/invite.queries';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -13,7 +15,12 @@ import {
   type QueryErrorFallbackProps,
   Result,
 } from '@src/shared/ui';
-import { useMutation, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  usePrefetchQuery,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+} from '@tanstack/react-query';
 import { Skeleton } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
@@ -25,12 +32,9 @@ import {
 } from '../queries/friend.mutations';
 import { useGetReceivedRequestsInfiniteQueryOptions } from '../queries/friend.queries';
 
-interface ReceivedRequestListProps {
-  /** 초대를 쓸 수 있으면 빈 안내에서 링크로 데려오는 길을 보인다 */
-  onInvite?: () => void;
-}
-
-export function ReceivedRequestList({ onInvite }: ReceivedRequestListProps) {
+export function ReceivedRequestList() {
+  // 빈 안내가 초대를 권할지 목록과 함께 받아 두어, 뜬 뒤에 모양이 바뀌지 않게 한다
+  usePrefetchQuery(useGetInviteAvailabilityQueryOptions());
   const {
     data: { items: requests },
     fetchNextPage,
@@ -48,7 +52,7 @@ export function ReceivedRequestList({ onInvite }: ReceivedRequestListProps) {
       keyExtractor={(request) => request.id}
       renderItem={({ item }) => <ReceivedRequestList.Item request={item} />}
       contentContainerStyle={contentStyle}
-      ListEmptyComponent={<ReceivedRequestList.Empty onInvite={onInvite} />}
+      ListEmptyComponent={<ReceivedRequestList.Empty />}
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
       isFetchNextPageError={isFetchNextPageError}
@@ -127,16 +131,17 @@ function ReceivedRequestListError({ reset }: QueryErrorFallbackProps) {
 }
 ReceivedRequestList.Error = ReceivedRequestListError;
 
-function ReceivedRequestListEmpty({ onInvite }: ReceivedRequestListProps) {
+function ReceivedRequestListEmpty() {
   const { t } = useTranslation(['friend', 'invite']);
+  const openInvite = useInviteEntry('friends_list');
 
   return (
     <Result
       offsetTop={PILL_TABS_HEIGHT}
       title={t('friend:list.emptyReceived')}
       button={
-        onInvite == null ? undefined : (
-          <Button onPress={onInvite}>{t('invite:entry.inviteFriends')}</Button>
+        openInvite == null ? undefined : (
+          <Button onPress={openInvite}>{t('invite:entry.inviteFriends')}</Button>
         )
       }
     />

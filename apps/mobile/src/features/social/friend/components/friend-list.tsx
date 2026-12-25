@@ -1,7 +1,11 @@
+import { INVITEE_REWARDS } from '@aido/api/vocabulary';
 import {
   UserList,
   useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
+import { InviteRewardPolicy } from '@src/features/social/invite/domains/invite-reward.model';
+import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
+import { useGetInviteAvailabilityQueryOptions } from '@src/features/social/invite/queries/invite.queries';
 import { createProfileReportTarget } from '@src/features/social/moderation/domains/user-report.model';
 import { RemindNudgeButton } from '@src/features/social/nudge/components/remind-nudge-button';
 import { useExplainSentNudge } from '@src/features/social/nudge/hooks/use-explain-sent-nudge';
@@ -46,7 +50,12 @@ import {
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import { cn } from '@src/shared/utils/cn';
-import { useMutation, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  usePrefetchQuery,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+} from '@tanstack/react-query';
 import { Link, useRouter } from 'expo-router';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { ReactNode } from 'react';
@@ -57,7 +66,7 @@ import { match } from 'ts-pattern';
 import type { FriendUser } from '../domains/friend.model';
 import { useFriendLimit } from '../hooks/use-friend-limit';
 import { useFriendListIsEditing } from '../hooks/use-friend-list-params';
-import { type FriendMenuTarget, useOpenFriendMenu } from '../hooks/use-open-friend-menu';
+import { useOpenFriendMenu } from '../hooks/use-open-friend-menu';
 import { refreshFriends } from '../queries/friend-cache';
 import {
   useRemoveFriendMutationOptions,
@@ -70,14 +79,9 @@ const MORE_ICON_SIZE = 19;
 const HANDLE_ICON_SIZE = 22;
 const PLUS_ICON_SIZE = 20;
 
-interface FriendListProps {
-  /** 초대를 쓸 수 있으면 빈 목록과 목록 끝에서 링크로 데려오는 길을 보인다. 없으면 태그 찾기만 안내한다 */
-  onInvite?: (from: 'friends_empty' | 'friends_list') => void;
-  /** 초대받은 사람이 받는 프리미엄 일수. 빈 목록 안내 문구에 쓴다 */
-  inviteWelcomeDays?: number;
-}
-
-export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
+export function FriendList() {
+  // 빈 안내가 초대를 권할지 목록과 함께 받아 두어, 뜬 뒤에 모양이 바뀌지 않게 한다
+  usePrefetchQuery(useGetInviteAvailabilityQueryOptions());
   const {
     data: { items: friends, totalCount },
     fetchNextPage,
@@ -94,8 +98,6 @@ export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
   });
   const reorderFriend = useMutation(useReorderFriendMutationOptions());
   const removeFriend = useConfirmRemoveFriend();
-  const nudgeFriend = useNudgeFriend();
-  const openFriendMenu = useOpenFriendMenu();
   const [isEditing] = useFriendListIsEditing();
   const queryClient = useQueryClient();
   const [isRefreshing, handleRefresh] = useRefresh(() => refreshFriends(queryClient));
@@ -140,14 +142,10 @@ export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
           <FriendList.Item
             friend={friend}
             nudgeState={NudgeAvailabilityPolicy.getState(friend.remindNudgeAvailability, now)}
-            onNudge={nudgeFriend}
-            onOpenMenu={openFriendMenu}
           />
         )
       }
-      ListEmptyComponent={
-        <FriendList.Empty onInvite={onInvite} inviteWelcomeDays={inviteWelcomeDays} />
-      }
+      ListEmptyComponent={<FriendList.Empty />}
       ListFooterComponent={
         <>
           <InfiniteListFooter
@@ -155,7 +153,7 @@ export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
             isFetchNextPageError={isFetchNextPageError}
             onRetry={retry}
           />
-          {!isEmpty && !hasNextPage && <FriendList.Footer onInvite={onInvite} />}
+          {!isEmpty && !hasNextPage && <FriendList.Footer />}
         </>
       }
       onEndReached={fetchOnEndReached}
@@ -231,16 +229,14 @@ interface FriendListItemProps {
   friend: FriendUser;
   /** 목록이 한 번 읽은 지금으로 정한 상태. 줄마다 시각을 구독하지 않는다 */
   nudgeState: NudgeAvailabilityState;
-  onNudge: (friend: FriendUser, state: NudgeAvailabilityState) => void;
-  onOpenMenu: (target: FriendMenuTarget) => void;
 }
 
 /** 누르면 그 친구의 하루가 열린다. 끝의 발바닥과 더 보기는 따로 눌린다 */
-function FriendListItem({ friend, nudgeState, onNudge, onOpenMenu }: FriendListItemProps) {
+function FriendListItem({ friend, nudgeState }: FriendListItemProps) {
   const { t } = useTranslation(['friend', 'moderation']);
   const fontScaledSize = useFontScaledSize();
-  const nudge = useSingleTap(onNudge);
-  const openMenu = useSingleTap(onOpenMenu);
+  const nudge = useSingleTap(useNudgeFriend());
+  const openMenu = useSingleTap(useOpenFriendMenu());
   const displayName = friend.name ?? t('friend:fallbackName');
   const iconSize = fontScaledSize(MORE_ICON_SIZE);
 
@@ -405,23 +401,23 @@ function FriendListLink({ friend, children }: FriendListLinkProps) {
 FriendList.Link = FriendListLink;
 
 /** 자리가 남았으면 초대 한 줄, 다 찼으면 자리를 늘리는 길이다 */
-function FriendListFooter({ onInvite }: Pick<FriendListProps, 'onInvite'>) {
+function FriendListFooter() {
   const { t } = useTranslation('invite');
   const fontScaledSize = useFontScaledSize();
   const { isReached } = useFriendLimit();
   const plusIconSize = fontScaledSize(PLUS_ICON_SIZE);
-  const inviteFromList = onInvite == null ? undefined : () => onInvite('friends_list');
+  const openInvite = useInviteEntry('friends_list');
 
   if (isReached) {
-    return <FriendLimitNotice onInvite={inviteFromList} />;
+    return <FriendLimitNotice inviteEntry="friends_list" />;
   }
-  if (inviteFromList == null) {
+  if (openInvite == null) {
     return null;
   }
 
   return (
     <ListRow
-      onPress={inviteFromList}
+      onPress={openInvite}
       className="min-h-15 px-4.5"
       left={
         <Box className="size-11 items-center justify-center rounded-full bg-default">
@@ -464,12 +460,14 @@ function FriendListError({ reset }: QueryErrorFallbackProps) {
 }
 FriendList.Error = FriendListError;
 
-function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
+/** 초대를 쓸 수 있으면 링크로 데려오는 길을, 없으면 태그로 찾는 길만 보인다 */
+function FriendListEmpty() {
   const { t } = useTranslation(['friend', 'invite']);
   const router = useRouter();
   const push = useSingleTap(router.push);
+  const openInvite = useInviteEntry('friends_empty');
 
-  if (onInvite == null) {
+  if (openInvite == null) {
     return (
       <Result
         offsetTop={PILL_TABS_HEIGHT}
@@ -483,10 +481,12 @@ function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
     <Result
       offsetTop={PILL_TABS_HEIGHT}
       title={t('invite:entry.friendsEmptyTitle')}
-      description={t('invite:entry.friendsEmptyDescription', { days: inviteWelcomeDays })}
+      description={t('invite:entry.friendsEmptyDescription', {
+        days: InviteRewardPolicy.getPremiumDays(INVITEE_REWARDS),
+      })}
       button={
         <VStack gap={8}>
-          <Button testID="friends-empty-invite" onPress={() => onInvite('friends_empty')}>
+          <Button testID="friends-empty-invite" onPress={openInvite}>
             {t('invite:entry.inviteFriends')}
           </Button>
           <TextButton className="self-center" onPress={() => push('/friends/add')}>

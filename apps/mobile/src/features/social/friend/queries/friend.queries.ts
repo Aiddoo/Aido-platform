@@ -46,6 +46,7 @@ export function useGetFriendsInfiniteQueryOptions() {
       ...PERSISTED_QUERY_OPTIONS.meta,
       refreshOnBlockChange: true,
       refreshOnRemindNudge: true,
+      refreshOnInviteChange: true,
     },
   });
 }
@@ -67,7 +68,7 @@ export function useGetReceivedRequestsInfiniteQueryOptions() {
     initialPageParam: FIRST_PAGE_CURSOR,
     getNextPageParam: getNextCursor,
     select: selectItemsWithTotal,
-    meta: { refreshOnBlockChange: true },
+    meta: { refreshOnBlockChange: true, refreshOnInviteChange: true },
   });
 }
 
@@ -93,7 +94,7 @@ export function useGetSentRequestsInfiniteQueryOptions() {
     initialPageParam: FIRST_PAGE_CURSOR,
     getNextPageParam: getNextCursor,
     select: selectItemsWithTotal,
-    meta: { refreshOnBlockChange: true },
+    meta: { refreshOnBlockChange: true, refreshOnInviteChange: true },
   });
 }
 
@@ -109,6 +110,6 @@ export function useGetUserSearchInfiniteQueryOptions({ query }: { query: string 
     enabled: isValidSearchQuery(trimmed),
     getNextPageParam: getNextCursor,
     select: selectPageItems,
-    meta: { refreshOnBlockChange: true },
+    meta: { refreshOnBlockChange: true, refreshOnInviteChange: true },
   });
 }

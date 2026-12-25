@@ -16,7 +16,7 @@ import { useRouter } from 'expo-router';
 
 const ACTION_ICON_SIZE = 21;
 
-export interface FriendMenuTarget {
+interface FriendMenuTarget {
   id: string;
   displayName: string;
   profileImage: string | null;

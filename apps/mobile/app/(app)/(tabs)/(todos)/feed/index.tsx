@@ -62,9 +62,7 @@ import {
   useGetFriendsInfiniteQueryOptions,
 } from '@src/features/social/friend/queries/friend.queries';
 import { InviteEntryBanner } from '@src/features/social/invite/components/invite-entry-banner';
-import { useIsInviteAvailable } from '@src/features/social/invite/hooks/use-is-invite-available';
 import { useIsInviteOffered } from '@src/features/social/invite/hooks/use-is-invite-offered';
-import { useOpenMyInvite } from '@src/features/social/invite/hooks/use-open-my-invite';
 import { FriendRemindNudgeAction } from '@src/features/social/nudge/components/friend-remind-nudge-action';
 import { FriendTodoNudgeAction } from '@src/features/social/nudge/components/friend-todo-nudge-action';
 import { NudgeLimitBanner } from '@src/features/social/nudge/components/nudge-limit-banner';
@@ -123,7 +121,6 @@ export default function FeedScreen() {
   const { t } = useTranslation('todoSearch');
 
   const friendName = useFeedFriendName();
-  const isInviteAvailable = useIsInviteAvailable();
   const { width } = useAppWindow();
   const hasTemperature = hasRoomForTemperature({
     width,
@@ -134,7 +131,6 @@ export default function FeedScreen() {
   // 피드를 내리기 시작하면 위에 떠 있는 친구 줄 안내가 내용을 가리지 않게 닫는다
   const [hasScrolledFeed, setHasScrolledFeed] = useState(false);
 
-  const openMyInvite = useOpenMyInvite();
   const shouldShowCoachmarks = useShouldShowCoachmarks();
   const shouldFriendHintGoFirst = useShouldFriendHintGoFirst({ hasScrolledFeed });
 
@@ -165,9 +161,6 @@ export default function FeedScreen() {
                 <FriendStrip
                   empty={
                     <FriendStrip.Empty
-                      onInvite={
-                        isInviteAvailable ? () => openMyInvite('friend_strip_empty') : undefined
-                      }
                       isHintDismissed={hasScrolledFeed}
                       shouldShowHint={shouldShowCoachmarks}
                     />

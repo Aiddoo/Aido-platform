@@ -1,4 +1,3 @@
-import { INVITEE_REWARDS } from '@aido/api/vocabulary';
 import SearchIcon from '@assets/toolbar-icons/search.png';
 import { FriendList } from '@src/features/social/friend/components/friend-list';
 import { ReceivedRequestList } from '@src/features/social/friend/components/received-request-list';
@@ -9,9 +8,6 @@ import {
   FRIEND_LIST_VIEW,
   friendListViewSchema,
 } from '@src/features/social/friend/schemas/friend-params.schema';
-import { InviteRewardPolicy } from '@src/features/social/invite/domains/invite-reward.model';
-import { useIsInviteAvailable } from '@src/features/social/invite/hooks/use-is-invite-available';
-import { useOpenMyInvite } from '@src/features/social/invite/hooks/use-open-my-invite';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -34,8 +30,6 @@ export default function FriendsScreen() {
   const router = useRouter();
   const push = useSingleTap(router.push);
   const [view, setView] = useFriendListView();
-  const isInviteAvailable = useIsInviteAvailable();
-  const openMyInvite = useOpenMyInvite();
   const receivedRequestCount = useReceivedRequestCount();
 
   return (
@@ -74,19 +68,14 @@ export default function FriendsScreen() {
               .with(FRIEND_LIST_VIEW.friends, () => (
                 <QueryErrorBoundary resetKeys={[view]} fallback={FriendList.Error}>
                   <Suspense fallback={<FriendList.Loading />}>
-                    <FriendList
-                      onInvite={isInviteAvailable ? (from) => openMyInvite(from) : undefined}
-                      inviteWelcomeDays={InviteRewardPolicy.getPremiumDays(INVITEE_REWARDS)}
-                    />
+                    <FriendList />
                   </Suspense>
                 </QueryErrorBoundary>
               ))
               .with(FRIEND_LIST_VIEW.receiver, () => (
                 <QueryErrorBoundary resetKeys={[view]} fallback={ReceivedRequestList.Error}>
                   <Suspense fallback={<ReceivedRequestList.Loading />}>
-                    <ReceivedRequestList
-                      onInvite={isInviteAvailable ? () => openMyInvite('friends_list') : undefined}
-                    />
+                    <ReceivedRequestList />
                   </Suspense>
                 </QueryErrorBoundary>
               ))

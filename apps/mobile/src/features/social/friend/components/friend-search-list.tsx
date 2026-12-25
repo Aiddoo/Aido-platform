@@ -2,6 +2,7 @@ import {
   UserList,
   useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
+import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -49,11 +50,9 @@ interface FriendSearchListProps {
   query: string;
   /** 입력이 멈춘 뒤 검색에 쓰는 값. 두 값이 다르면 입력 중이다 */
   settledQuery: string;
-  /** 초대로 친구를 데려오거나 자리를 늘리는 길. 초대를 쓸 수 없으면 없다 */
-  onInvite?: () => void;
 }
 
-export function FriendSearchList({ query, settledQuery, onInvite }: FriendSearchListProps) {
+export function FriendSearchList({ query, settledQuery }: FriendSearchListProps) {
   const normalizedQuery = query.trim();
   const debouncedQuery = settledQuery.trim();
   const isSettled = normalizedQuery === debouncedQuery;
@@ -68,7 +67,7 @@ export function FriendSearchList({ query, settledQuery, onInvite }: FriendSearch
   const contentStyle = useUserListContentStyle({ isEmpty: users.length === 0 });
 
   if (!isValidSearchQuery(normalizedQuery)) {
-    return <FriendSearchList.Prompt onInvite={onInvite} />;
+    return <FriendSearchList.Prompt />;
   }
   if (!isSettled || search.isPending) {
     return <FriendSearchList.Loading />;
@@ -79,8 +78,8 @@ export function FriendSearchList({ query, settledQuery, onInvite }: FriendSearch
       {...SEARCH_SCROLL_PROPS}
       data={users}
       keyExtractor={(user) => user.id}
-      renderItem={({ item }) => <FriendSearchList.Item user={item} onInvite={onInvite} />}
-      ListEmptyComponent={<FriendSearchList.Empty query={normalizedQuery} onInvite={onInvite} />}
+      renderItem={({ item }) => <FriendSearchList.Item user={item} />}
+      ListEmptyComponent={<FriendSearchList.Empty query={normalizedQuery} />}
       contentContainerStyle={contentStyle}
       hasNextPage={search.hasNextPage}
       isFetchingNextPage={search.isFetchingNextPage}
@@ -90,11 +89,7 @@ export function FriendSearchList({ query, settledQuery, onInvite }: FriendSearch
   );
 }
 
-interface FriendSearchListItemProps extends Pick<FriendSearchListProps, 'onInvite'> {
-  user: SearchedUser;
-}
-
-function FriendSearchListItem({ user, onInvite }: FriendSearchListItemProps) {
+function FriendSearchListItem({ user }: { user: SearchedUser }) {
   const { t } = useTranslation('friend');
 
   return (
@@ -103,17 +98,17 @@ function FriendSearchListItem({ user, onInvite }: FriendSearchListItemProps) {
       userTag={user.userTag}
       profileImage={user.profileImage}
       // 목록이 행을 재활용해도 처리 중 상태가 다른 사용자로 넘어가지 않게 사용자마다 새로 만든다
-      actions={<FriendshipAction key={user.id} user={user} onInvite={onInvite} />}
+      actions={<FriendshipAction key={user.id} user={user} />}
     />
   );
 }
 FriendSearchList.Item = FriendSearchListItem;
 
 /** 지금 사이를 말하는 줄 끝 자리: 추가, 요청 취소, 이미 친구 */
-function FriendshipAction({ user, onInvite }: FriendSearchListItemProps) {
+function FriendshipAction({ user }: { user: SearchedUser }) {
   const { t } = useTranslation('friend');
   const fontScaledSize = useFontScaledSize();
-  const promptFriendLimit = useFriendLimitPrompt({ onFriendLimitInvite: onInvite });
+  const promptFriendLimit = useFriendLimitPrompt();
   // 한도 안내는 mutation 단계에 걸어, 검색어를 바꿔 이 행이 내려간 뒤에 실패해도 뜬다
   const sendRequest = useMutation({
     ...useSendRequestByTagMutationOptions(),
@@ -177,38 +172,30 @@ function FriendSearchListError({ reset }: QueryErrorFallbackProps) {
 }
 FriendSearchList.Error = FriendSearchListError;
 
-interface FriendSearchListEmptyProps extends Pick<FriendSearchListProps, 'onInvite'> {
-  query: string;
-}
-
-function FriendSearchListEmpty({ query, onInvite }: FriendSearchListEmptyProps) {
+function FriendSearchListEmpty({ query }: { query: string }) {
   const { t } = useTranslation('friend');
 
   return (
     <Result
       placement="inline"
       title={t('search.empty.noResults', { query })}
-      button={<OtherWaysToAdd onInvite={onInvite} />}
+      button={<OtherWaysToAdd />}
     />
   );
 }
 FriendSearchList.Empty = FriendSearchListEmpty;
 
 /** 자리가 다 찼으면 찾기 전에 늘리는 길부터 보인다 */
-function FriendSearchListPrompt({ onInvite }: Pick<FriendSearchListProps, 'onInvite'>) {
+function FriendSearchListPrompt() {
   const { t } = useTranslation('friend');
   const { isReached } = useFriendLimit();
 
   return (
     <ScrollView className="flex-1" {...SEARCH_SCROLL_PROPS}>
       {isReached ? (
-        <FriendLimitNotice onInvite={onInvite} className="rounded-3xl bg-surface" />
+        <FriendLimitNotice inviteEntry="friend_limit_dialog" className="rounded-3xl bg-surface" />
       ) : (
-        <Result
-          placement="inline"
-          title={t('search.empty.prompt')}
-          button={<OtherWaysToAdd onInvite={onInvite} />}
-        />
+        <Result placement="inline" title={t('search.empty.prompt')} button={<OtherWaysToAdd />} />
       )}
     </ScrollView>
   );
@@ -216,16 +203,17 @@ function FriendSearchListPrompt({ onInvite }: Pick<FriendSearchListProps, 'onInv
 FriendSearchList.Prompt = FriendSearchListPrompt;
 
 /** 검색으로 못 찾았을 때 친구를 더하는 다른 길 */
-function OtherWaysToAdd({ onInvite }: Pick<FriendSearchListProps, 'onInvite'>) {
+function OtherWaysToAdd() {
   const { t } = useTranslation(['friend', 'invite']);
   const router = useRouter();
   const openAddFriend = useSingleTap(() => router.navigate('/friends/add'));
+  const openInvite = useInviteEntry('friend_limit_dialog');
 
   return (
     <VStack gap={8}>
       <Button onPress={openAddFriend}>{t('friend:search.empty.addByTag')}</Button>
-      {onInvite != null && (
-        <TextButton className="self-center" onPress={onInvite}>
+      {openInvite != null && (
+        <TextButton className="self-center" onPress={openInvite}>
           {t('invite:entry.inviteFriends')}
         </TextButton>
       )}

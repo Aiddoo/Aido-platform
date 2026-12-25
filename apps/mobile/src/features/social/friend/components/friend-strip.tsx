@@ -4,6 +4,8 @@ import { CoachmarkPopover } from '@src/features/device/coachmark/components/coac
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useFeedFriendId } from '@src/features/planning/todo/hooks/use-feed-params';
+import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
+import { useGetInviteAvailabilityQueryOptions } from '@src/features/social/invite/queries/invite.queries';
 import { useTrack } from '@src/shared/analytics';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
@@ -28,6 +30,7 @@ import { cn } from '@src/shared/utils/cn';
 import {
   useInfiniteQuery,
   usePrefetchInfiniteQuery,
+  usePrefetchQuery,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from '@tanstack/react-query';
@@ -63,7 +66,7 @@ const END_REACHED_THRESHOLD = 2;
 const DRAW_DISTANCE = 600;
 
 interface FriendStripProps {
-  /** 친구가 없을 때 "나" 옆에 두는 칸. 초대·안내의 조건은 화면이 알아 `FriendStrip.Empty`를 조립해 넘긴다 */
+  /** 친구가 없을 때 "나" 옆에 두는 칸. 안내 말풍선을 언제 띄울지는 화면이 알아 `FriendStrip.Empty`를 조립해 넘긴다 */
   empty: ReactNode;
 }
 
@@ -77,6 +80,8 @@ export function FriendStrip({ empty }: FriendStripProps) {
   const friendsQueryOptions = useGetFriendsInfiniteQueryOptions();
   // 아래에서 내 정보를 기다리며 멈추기 전에 친구 목록도 함께 받기 시작한다
   usePrefetchInfiniteQuery(friendsQueryOptions);
+  // 빈 안내가 초대를 권할지 친구와 함께 받아 두어, 뜬 뒤에 모양이 바뀌지 않게 한다
+  usePrefetchQuery(useGetInviteAvailabilityQueryOptions());
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
   const [selectedFriendId, selectFriend] = useFeedFriendId();
   const {
@@ -268,25 +273,20 @@ function FriendStripError({ reset }: QueryErrorFallbackProps) {
 FriendStrip.Error = FriendStripError;
 
 interface FriendStripEmptyProps {
-  /** 초대를 쓸 수 있을 때 친구가 없는 줄에서 초대로 데려가는 동작. 없으면 친구 찾기로 보낸다 */
-  onInvite?: () => void;
   /** 사용자가 피드를 내리는 등 다른 일을 시작해 안내를 닫아야 할 때 */
   isHintDismissed?: boolean;
   /** 먼저 뜰 자동 화면(알림 화면·새로운 기능)이 남았으면 false라 안내를 미룬다 */
   shouldShowHint?: boolean;
 }
 
-/** 말풍선은 첫 탭이 칸에 닿도록 통과시키고, 닫으면 계정마다 저장돼 다시 보이지 않는다 */
-function FriendStripEmpty({
-  onInvite,
-  isHintDismissed,
-  shouldShowHint = true,
-}: FriendStripEmptyProps) {
+/** 초대를 쓸 수 있으면 초대로, 없으면 친구 찾기로 보낸다. 말풍선은 첫 탭이 칸에 닿도록 통과시키고, 닫으면 계정마다 저장돼 다시 보이지 않는다 */
+function FriendStripEmpty({ isHintDismissed, shouldShowHint = true }: FriendStripEmptyProps) {
   const { t } = useTranslation('friend');
   const { trackEvent } = useTrack();
   const router = useRouter();
   const push = useSingleTap(router.push);
-  const isInviteAvailable = onInvite != null;
+  const openInvite = useInviteEntry('friend_strip_empty');
+  const isInviteAvailable = openInvite != null;
   const layoutKey = useAdaptivePaneLayoutKey();
   const label = isInviteAvailable ? t('friendStrip.emptyInvite') : t('friendStrip.findFriends');
   const hint = isInviteAvailable
@@ -316,8 +316,8 @@ function FriendStripEmpty({
         accessibilityLabel={label}
         accessibilityHint={hint}
         onPress={() => {
-          if (onInvite != null) {
-            onInvite();
+          if (openInvite != null) {
+            openInvite();
             return;
           }
           push('/friends/search');

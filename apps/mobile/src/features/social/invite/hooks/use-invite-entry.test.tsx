@@ -4,16 +4,16 @@ import { createAnalyticsStub, createHttpClientStub, createTestDi } from '@src/te
 import { renderScreen } from '@src/testing/render';
 import { waitFor } from '@testing-library/react-native';
 
-import { useFriendLimitInvite } from './use-friend-limit-invite';
+import { useInviteEntry } from './use-invite-entry';
 
-async function renderFriendLimitInvite(isEnabled: boolean) {
+async function renderInviteEntry(isEnabled: boolean) {
   const publicHttpClient = createHttpClientStub();
   publicHttpClient.get.mockResolvedValue(ok({ enabled: isEnabled }));
   const analytics = createAnalyticsStub();
-  let openFriendLimitInvite: (() => void) | undefined;
+  let openInvite: (() => void) | undefined;
   let renderCount = 0;
   function Capture() {
-    openFriendLimitInvite = useFriendLimitInvite();
+    openInvite = useInviteEntry('friend_limit_dialog');
     renderCount += 1;
     return null;
   }
@@ -23,19 +23,19 @@ async function renderFriendLimitInvite(isEnabled: boolean) {
 
   return {
     analytics,
-    getFriendLimitInvite: () => openFriendLimitInvite,
+    getOpenInvite: () => openInvite,
     getRenderCount: () => renderCount,
   };
 }
 
-describe('useFriendLimitInvite', () => {
+describe('useInviteEntry', () => {
   it('초대를 쓸 수 있으면 길을 열고 누르면 진입점을 남긴다', async () => {
     // Given
-    const { analytics, getFriendLimitInvite } = await renderFriendLimitInvite(true);
-    await waitFor(() => expect(getFriendLimitInvite()).toBeDefined());
+    const { analytics, getOpenInvite } = await renderInviteEntry(true);
+    await waitFor(() => expect(getOpenInvite()).toBeDefined());
 
     // When
-    getFriendLimitInvite()?.();
+    getOpenInvite()?.();
 
     // Then
     expect(analytics.trackEvent).toHaveBeenCalledWith('invite_entry_tapped', {
@@ -45,12 +45,12 @@ describe('useFriendLimitInvite', () => {
 
   it('초대가 꺼져 있으면 안내를 만들지 않아 구독 안내만 남긴다', async () => {
     // Given
-    const { getFriendLimitInvite, getRenderCount } = await renderFriendLimitInvite(false);
+    const { getOpenInvite, getRenderCount } = await renderInviteEntry(false);
 
     // When
     await waitFor(() => expect(getRenderCount()).toBeGreaterThan(1));
 
     // Then
-    expect(getFriendLimitInvite()).toBeUndefined();
+    expect(getOpenInvite()).toBeUndefined();
   });
 });
