@@ -1,13 +1,14 @@
 import '@src/shared/i18n/init';
 import type { FriendsListResponse } from '@aido/api/contracts/follow/v1';
 import type { ApiError } from '@src/core/errors/api-error';
-import { ok, type Result } from '@src/core/errors/result';
+import { fail, ok, type Result } from '@src/core/errors/result';
 import type { RequestConfig } from '@src/core/ports/http-client';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { NetworkError } from '@src/shared/errors/infra-error';
 import {
   createAnalyticsStub,
+  createApiError,
   createHttpClientStub,
   createRouteParamsFake,
   createTestDi,
@@ -288,6 +289,33 @@ describe('FriendsScreen', () => {
     expect(getTrackedEvents(analytics, 'friend_request_rejected')).toHaveLength(1);
   });
 
+  it.each([
+    { answer: '수락', event: 'friend_request_accepted' },
+    { answer: '거절', event: 'friend_request_rejected' },
+  ] as const)(
+    '이미 사라진 요청을 $answer하면 까닭을 알리고 목록을 다시 받아 그 줄을 뺀다',
+    async ({ answer, event }) => {
+      // Given
+      const { httpClient, analytics } = await renderFriends({ params: { view: 'receiver' } });
+      await screen.findByText('김철수');
+      const gone = createApiError('FOLLOW_0903', { message: '친구 요청을 찾을 수 없어요' });
+      const answerRequest = httpClient.patch.getMockImplementation();
+      httpClient.patch.mockImplementation(async (path: string) => {
+        await answerRequest?.(path);
+        return fail(gone);
+      });
+
+      // When
+      await fireEvent.press(screen.getByRole('button', { name: answer }));
+
+      // Then
+      expect(await screen.findByText('아직 받은 요청이 없어요')).toBeOnTheScreen();
+      expect(screen.queryByText('김철수')).toBeNull();
+      expect(screen.getAllByText(gone.message)).not.toHaveLength(0);
+      expect(getTrackedEvents(analytics, event)).toHaveLength(0);
+    },
+  );
+
   it('보낸 요청을 취소하면 취소 요청을 보내고 목록에서 뺀다', async () => {
     // Given
     const { httpClient, analytics } = await renderFriends({ params: { view: 'sender' } });
@@ -302,6 +330,26 @@ describe('FriendsScreen', () => {
     expect(httpClient.delete).toHaveBeenCalledWith(`v1/follows/${SENT_REQUEST?.id}`);
     expect(screen.getByText('아직 보낸 요청이 없어요')).toBeOnTheScreen();
     expect(getTrackedEvents(analytics, 'friend_request_cancelled')).toHaveLength(1);
+  });
+
+  it('그사이 답이 온 요청을 취소하면 까닭을 알리고 목록을 다시 받아 그 줄을 뺀다', async () => {
+    // Given
+    const { httpClient } = await renderFriends({ params: { view: 'sender' } });
+    await screen.findByText('이영희');
+    const gone = createApiError('FOLLOW_0903', { message: '친구 요청을 찾을 수 없어요' });
+    const cancelRequest = httpClient.delete.getMockImplementation();
+    httpClient.delete.mockImplementation(async (path: string) => {
+      await cancelRequest?.(path);
+      return fail(gone);
+    });
+
+    // When
+    await fireEvent.press(screen.getByRole('button', { name: '취소' }));
+
+    // Then
+    expect(await screen.findByText('아직 보낸 요청이 없어요')).toBeOnTheScreen();
+    expect(screen.queryByText('이영희')).toBeNull();
+    expect(screen.getAllByText(gone.message)).not.toHaveLength(0);
   });
 
   it('친구 탭을 떠나면 편집을 함께 끈다', async () => {

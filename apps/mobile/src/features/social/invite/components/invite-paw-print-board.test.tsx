@@ -22,11 +22,12 @@ const USER_ID = 'user-1';
 async function renderBoard({
   qualifiedCount,
   celebratedCount,
+  syncStorage = createMemoryObservableSyncStorage(),
 }: {
   qualifiedCount: number;
   celebratedCount: number;
+  syncStorage?: ReturnType<typeof createMemoryObservableSyncStorage>;
 }) {
-  const syncStorage = createMemoryObservableSyncStorage();
   writeStoredValue(syncStorage, pawPrintCelebrationStoredValue, celebratedCount, USER_ID);
   const haptics = createHapticsGatewayStub();
   const queryClient = createTestQueryClient({
@@ -46,7 +47,7 @@ async function renderBoard({
   const readCelebratedCount = () =>
     readStoredValue(syncStorage, pawPrintCelebrationStoredValue, USER_ID);
 
-  return { readCelebratedCount, haptics };
+  return { readCelebratedCount, haptics, syncStorage };
 }
 
 describe('InvitePawPrintBoard 새 발자국 축하', () => {
@@ -61,6 +62,25 @@ describe('InvitePawPrintBoard 새 발자국 축하', () => {
     expect(haptics.notify).toHaveBeenCalledTimes(1);
     expect(haptics.notify).toHaveBeenCalledWith('success');
     expect(readCelebratedCount()).toBe(3);
+  });
+
+  it('축하한 뒤 화면을 다시 열면 같은 발자국을 또 축하하지 않는다', async () => {
+    // Given
+    const { readCelebratedCount, syncStorage } = await renderBoard({
+      qualifiedCount: 3,
+      celebratedCount: 1,
+    });
+    await screen.unmount();
+
+    // When
+    const { haptics } = await renderBoard({
+      qualifiedCount: 3,
+      celebratedCount: readCelebratedCount(),
+      syncStorage,
+    });
+
+    // Then
+    expect(haptics.notify).not.toHaveBeenCalled();
   });
 
   it('이미 본 수와 같으면 진동 없이 그대로 둔다', async () => {

@@ -18,6 +18,7 @@ import {
 import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { todoImportFeedEntryStoredValue } from '@src/features/planning/todo-import/schemas/todo-import-feed-entry-storage.schema';
 import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
+import { invalidateAfterBlockChange } from '@src/features/social/moderation/queries/moderation-cache';
 import { createNudgeCooldownInfoDto } from '@src/features/social/nudge/__tests__/todo-nudge.fixtures';
 import { MINUTE_MS } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
@@ -1331,6 +1332,32 @@ describe('FeedScreen', () => {
       expect(router.setParams).toHaveBeenCalledWith(
         expect.objectContaining({ friendId: undefined }),
       );
+    });
+
+    it('보고 있던 친구를 차단하면 친구 줄에서 빠지고 내 피드로 돌아온다', async () => {
+      // Given
+      let friends = createFriendsListDto();
+      const { queryClient } = await renderFeed({
+        params: { friendId: FRIEND_ID },
+        server: {
+          get: { ...FRIEND_SERVER, 'v1/follows/friends': () => Promise.resolve(ok(friends)) },
+        },
+      });
+      await screen.findByText('친구 독서');
+      friends = createFriendsListDto({
+        friends: friends.friends.filter((friend) => friend.id !== FRIEND_ID),
+        totalCount: 1,
+      });
+
+      // When
+      await act(async () => {
+        await invalidateAfterBlockChange(queryClient);
+      });
+
+      // Then
+      expect(await screen.findByText('운동')).toBeOnTheScreen();
+      expect(screen.queryByText('친구 독서')).toBeNull();
+      expect(screen.queryByTestId(`friend-strip-item-${FRIEND_ID}`)).toBeNull();
     });
 
     it('친구인지 확인하는 동안에도 달력을 보이고 그날 할 일을 함께 받기 시작한다', async () => {
