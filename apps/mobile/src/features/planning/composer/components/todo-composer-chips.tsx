@@ -6,7 +6,10 @@ import {
   TodoScheduleChips,
   type TodoScheduleChipsValue,
 } from '@src/features/planning/todo/components/todo-schedule-chips';
-import { isReminderTurnedOff } from '@src/features/planning/todo/domains/todo-reminder.model';
+import {
+  hasTimedReminder,
+  isReminderTurnedOff,
+} from '@src/features/planning/todo/domains/todo-reminder.model';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import type {
   TodoComposerFormValues,
@@ -55,8 +58,7 @@ export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
     if (
       (TodoSchedulePolicy.hasTimeChanged(next, value) ||
         isReminderTurnedOff(value.reminderMinutes)) &&
-      !isReminderTurnedOff(next.reminderMinutes) &&
-      TodoSchedulePolicy.findScheduledTime(next) != null
+      hasTimedReminder(next)
     ) {
       askPushPermission();
     }
@@ -72,12 +74,7 @@ export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
 
   return (
     <VStack gap={8}>
-      <TodoTimePushNotice
-        isTimed={
-          !isReminderTurnedOff(value.reminderMinutes) &&
-          TodoSchedulePolicy.findScheduledTime(value) != null
-        }
-      />
+      <TodoTimePushNotice isTimed={hasTimedReminder(value)} />
       <TodoComposerBar
         chips={
           <TodoScheduleChips
