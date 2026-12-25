@@ -1,4 +1,4 @@
-import { INVITE_CODE, INVITE_CODE_PATTERN } from '@aido/api/vocabulary';
+import { INVITE_CODE, INVITE_CODE_PATTERN, normalizeInviteCode } from '@aido/api/vocabulary';
 import { z } from 'zod';
 
 const INVITE_CODE_CHARACTERS = new Set(INVITE_CODE.ALPHABET);
@@ -22,10 +22,6 @@ export interface InvalidInviteCodeCharacter {
   character: string;
   index: number;
   kind: InvalidCharacterKind;
-}
-
-export function normalizeInviteCode(raw: string) {
-  return raw.replaceAll(/[\s-]/gu, '').toUpperCase();
 }
 
 // 한글 키보드의 전각 영숫자·하이픈(ＫＡ－７)을 반각으로 바꾼 뒤 서버와 같이 검증한다. 코드가 아니면 null

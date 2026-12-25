@@ -6,6 +6,11 @@ export const INVITE_CODE = {
 
 export const INVITE_CODE_PATTERN = `^[${INVITE_CODE.ALPHABET}]{${INVITE_CODE.LENGTH}}$` as const;
 
+// 사용자가 붙여 넣은 공백·하이픈·소문자를 서버와 앱이 같은 코드로 읽는다
+export function normalizeInviteCode(raw: string): string {
+  return raw.replaceAll(/[\s-]/g, "").toUpperCase();
+}
+
 export const INVITE_LINK_BASE_URL = "https://aido.kr/i";
 
 export const INVITE_REDEEM_WINDOW_DAYS = 7;
