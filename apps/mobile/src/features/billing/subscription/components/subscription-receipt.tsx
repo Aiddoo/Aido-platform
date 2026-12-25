@@ -1,487 +1,179 @@
-import { type Instant } from '@src/shared/date/instant';
-import type { PlanType } from '@src/shared/domains/plan-type.model';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  Barcode,
-  Box,
-  DashedDivider,
-  FillTicketIcon,
-  HStack,
-  IconCircle,
-  ListRow,
-  PawIcon,
-  ScallopedContainer,
-  Spacing,
-  Text,
-  type TextColor,
-  TextSkeleton,
-  VStack,
-} from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { range } from 'es-toolkit';
-import { Skeleton } from 'heroui-native';
-import { match, P } from 'ts-pattern';
+import { CheckmarkIcon, H3, HStack, Mascot, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { useQuery } from '@tanstack/react-query';
+import { Separator, Surface } from 'heroui-native';
+import { match } from 'ts-pattern';
 
-import { SubscriptionOfferingPolicy } from '../domains/subscription-offering.model';
-import { useFormatPlanAmount } from '../hooks/use-format-plan-amount';
+import { EntitlementPolicy } from '../domains/entitlement.model';
+import { useFormatPlanValue } from '../hooks/use-format-plan-value';
 import { useFormatReceiptDate } from '../hooks/use-format-receipt-date';
 import { useSuspenseSubscriptionReceipt } from '../hooks/use-suspense-subscription-receipt';
 import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
-import { useGetOfferingsQueryOptions } from '../queries/subscription.queries';
-import { getPremiumBenefitAmounts } from '../utils/plan-benefit.view-model';
-import { getPlanNameLabelKey, getPlanPriceLabelKey } from '../utils/subscription-label.view-model';
+import { getPlanFeatureLabelKeys, type PlanFeature } from '../utils/plan-feature-label.view-model';
 import {
-  type SubscriptionReceiptViewModel,
   getReceiptDateLabel,
+  type SubscriptionReceiptViewModel,
 } from '../utils/subscription-receipt.view-model';
-import { ReceiptBenefitRow } from './receipt-benefit-row';
+import { PlanSummary } from './plan-summary';
+import { SubscriptionBillingList } from './subscription-billing-list';
 
+/** 이용 중인 구독. 지금 상태와 다음 결제, 이번 달 쓴 만큼, 쓸 수 있는 혜택 순서다 */
 export function SubscriptionReceipt() {
   const { t } = useTranslation('subscription');
-  const receipt = useSuspenseSubscriptionReceipt();
-  const { variant, footnote } = receipt;
-  const formatAmount = useFormatPlanAmount();
-  const { data: entitlements } = useSuspenseQuery(useGetEntitlementsQueryOptions());
-  const premium = getPremiumBenefitAmounts(entitlements);
-  const planPrices = usePlanPrices({
-    isEnabled: (variant === 'paid' || variant === 'trial') && receipt.details != null,
-  });
-  const formatReceiptDate = useFormatReceiptDate(getReceiptDateLabel(variant));
+  const { variant, footnote } = useSuspenseSubscriptionReceipt();
 
   return (
-    <ScallopedContainer>
-      {variant === 'reward' && (
-        <IconCircle
-          tone="brand"
-          pointerEvents="none"
-          className="absolute top-4 right-4 -rotate-6"
-          icon={
-            <>
-              <Box className="absolute inset-1 rounded-full border border-dashed border-white/90 dark:border-gray-1/90" />
-              <PawIcon width={20} height={20} colorClassName="text-white dark:text-gray-1" />
-            </>
-          }
-        />
-      )}
-
-      <Box className="px-5 pt-5" testID={`subscription-receipt-${variant}`}>
-        <HStack gap={16} className="items-center">
-          <FillTicketIcon width={40} height={40} />
-
-          {/* 도장 자리를 비워 두어 긴 제목이 도장 아래로 들어가지 않게 한다 */}
-          <VStack gap={2} className={cn('flex-1', variant === 'reward' && 'pr-10')}>
-            {/* 가장 큰 글자에서 "이/용 중"처럼 단어 중간에서 끊기지 않게 어절 단위로 줄바꿈한다 */}
-            <Text size="t3" weight="bold" color="accent" textBreakStrategy="highQuality">
-              {t(`receipt.${variant}.title`)}
-            </Text>
-
-            <Text size="b4" color="muted" textBreakStrategy="highQuality">
-              {t(`receipt.${variant}.description`)}
-            </Text>
-          </VStack>
-        </HStack>
-
-        <Spacing size={24} />
-
-        <ReceiptRows receipt={receipt} formatDate={formatReceiptDate} planPrices={planPrices} />
-
-        {footnote != null && (
-          <Text size="e1" color="muted" className="mt-2">
-            {match(footnote)
-              .with({ type: 'returnsToFreePlan' }, ({ date }) =>
-                t('receipt.footnote.returnsToFreePlan', { date: formatReceiptDate(date) }),
-              )
-              .with({ type: 'rewardStartsAfterSubscription' }, ({ days }) =>
-                t('receipt.footnote.rewardStartsAfterSubscription', { count: days }),
-              )
-              .with({ type: 'rewardStartsOn' }, ({ days, date }) =>
-                t('receipt.footnote.rewardStartsOn', {
-                  count: days,
-                  date: formatReceiptDate(date),
-                }),
-              )
-              .with({ type: 'manageAutoRenewalInStore' }, () =>
-                t('receipt.footnote.manageAutoRenewalInStore'),
-              )
-              .with({ type: 'cancelTrialInStore' }, () => t('receipt.footnote.cancelTrialInStore'))
-              .exhaustive()}
+    <VStack gap={12}>
+      <Surface className="gap-4" testID={`subscription-receipt-${variant}`}>
+        <VStack gap={4} align="center">
+          <Mascot pose="seated" className="h-24" />
+          <H3 align="center" textBreakStrategy="highQuality">
+            {t(`receipt.${variant}.title`)}
+          </H3>
+          <Text size="b3" color="muted" align="center" textBreakStrategy="highQuality">
+            {t(`receipt.${variant}.description`)}
           </Text>
-        )}
-      </Box>
-
-      <DashedDivider className="mx-5 my-5" />
-
-      <Box className="px-5">
-        <Text size="b3" weight="semibold" className="mb-3">
-          {t('subscriber.benefitsTitle')}
-        </Text>
-
-        <VStack gap={2}>
-          <ReceiptBenefitRow title={t('benefits.aiParsing.title')} />
-          <ReceiptBenefitRow
-            title={t('benefits.voiceNote.title', {
-              premium: formatAmount(premium.voiceNote),
-              premiumMinutes: formatAmount(premium.voiceNoteMinutes),
-            })}
-          />
-          <ReceiptBenefitRow title={t('benefits.nudge.title')} />
-          <ReceiptBenefitRow title={t('benefits.reminder.title')} />
-          <ReceiptBenefitRow title={t('benefits.appIcon.title')} />
-          <ReceiptBenefitRow title={t('benefits.friends.title')} />
-          <ReceiptBenefitRow
-            title={t('benefits.categories.title', { premium: formatAmount(premium.category) })}
-          />
-          <ReceiptBenefitRow title={t('benefits.aiRepeat.title')} />
-          <ReceiptBenefitRow title={t('benefits.aiReport.title')} />
-          <ReceiptBenefitRow title={t('benefits.calendarImport.title')} />
-          <ReceiptBenefitRow title={t('benefits.future')} />
         </VStack>
-      </Box>
 
-      <DashedDivider className="mx-5 my-5" />
+        <Separator />
 
-      <Barcode className="px-5 pb-5" />
-    </ScallopedContainer>
+        <VStack gap={4}>
+          <SubscriptionBillingList />
+          {footnote != null && <Footnote variant={variant} footnote={footnote} />}
+        </VStack>
+      </Surface>
+
+      <PlanSummary.Quota />
+
+      <Benefits />
+    </VStack>
   );
 }
 
-/** 받은 뒤 높이가 바뀌지 않게 실제 영수증과 같은 줄 수와 자리를 잡는다. 줄 수는 가장 흔한 결제 영수증(다음 결제일, 자동 갱신)과 혜택 목록 줄 수다 */
-const LOADING_DETAIL_ROW_COUNT = 2;
-const BENEFIT_ROW_COUNT = 11;
-
 function SubscriptionReceiptLoading() {
   return (
-    <ScallopedContainer>
-      <Box className="px-5 pt-5">
-        <HStack gap={16} className="items-center">
-          <Skeleton className="size-10 rounded-lg" />
-          <VStack gap={2} className="flex-1">
-            <TextSkeleton size="t3" className="w-40" />
-            <TextSkeleton size="b4" className="w-52" />
-          </VStack>
-        </HStack>
-
-        <Spacing size={24} />
-
-        <VStack>
-          {range(LOADING_DETAIL_ROW_COUNT).map((index) => (
-            <ListRow
-              key={index}
-              verticalPadding="small"
-              contents={<TextSkeleton size="b4" className="w-20" />}
-              right={<TextSkeleton size="b4" className="w-28" />}
-            />
-          ))}
+    <VStack gap={12}>
+      <Surface className="gap-4">
+        <VStack gap={4} align="center">
+          <Mascot pose="seated" className="h-24" />
+          <TextSkeleton size="t2" className="w-40" />
+          <TextSkeleton size="b3" className="w-52" />
         </VStack>
-      </Box>
 
-      <DashedDivider className="mx-5 my-5" />
+        <Separator />
 
-      <Box className="px-5">
-        <TextSkeleton size="b3" className="mb-3 w-32" />
-        <VStack gap={2}>
-          {range(BENEFIT_ROW_COUNT).map((index) => (
-            <ListRow
-              key={index}
-              verticalPadding="small"
-              left={<Skeleton className="size-5 rounded-full" />}
-              contents={<TextSkeleton size="b3" className="w-44" />}
-            />
-          ))}
+        <VStack gap={4}>
+          <SubscriptionBillingList.Loading />
+          <TextSkeleton size="b4" className="w-56" />
         </VStack>
-      </Box>
+      </Surface>
 
-      <DashedDivider className="mx-5 my-5" />
+      <PlanSummary.Quota.Loading />
 
-      <Barcode className="px-5 pb-5" />
-    </ScallopedContainer>
+      <Benefits />
+    </VStack>
   );
 }
 SubscriptionReceipt.Loading = SubscriptionReceiptLoading;
 
-/** 서버는 금액을 몰라(국가별 스토어 가격) 스토어에서 붙이고, 영수증은 서버 값으로 그려야 해 못 받아도 던지지 않는다 */
-function usePlanPrices({ isEnabled }: { isEnabled: boolean }): Record<PlanType, string | null> {
+interface FootnoteProps {
+  variant: SubscriptionReceiptViewModel['variant'];
+  footnote: NonNullable<SubscriptionReceiptViewModel['footnote']>;
+}
+
+function Footnote({ variant, footnote }: FootnoteProps) {
   const { t } = useTranslation('subscription');
-  const { data: availability } = useQuery({
-    ...useGetOfferingsQueryOptions(),
-    enabled: isEnabled,
+  const formatDate = useFormatReceiptDate(getReceiptDateLabel(variant));
+
+  return (
+    <Text size="b4" color="muted">
+      {match(footnote)
+        .with({ type: 'returnsToFreePlan' }, ({ date }) =>
+          t('receipt.footnote.returnsToFreePlan', { date: formatDate(date) }),
+        )
+        .with({ type: 'rewardStartsAfterSubscription' }, ({ days }) =>
+          t('receipt.footnote.rewardStartsAfterSubscription', { count: days }),
+        )
+        .with({ type: 'rewardStartsOn' }, ({ days, date }) =>
+          t('receipt.footnote.rewardStartsOn', { count: days, date: formatDate(date) }),
+        )
+        .with({ type: 'manageAutoRenewalInStore' }, () =>
+          t('receipt.footnote.manageAutoRenewalInStore'),
+        )
+        .with({ type: 'cancelTrialInStore' }, () => t('receipt.footnote.cancelTrialInStore'))
+        .exhaustive()}
+    </Text>
+  );
+}
+
+/** 결제 안내의 비교표와 같은 이름과 순서다. 이름은 바로 보이고 숫자는 받는 대로 채운다 */
+function Benefits() {
+  const { t } = useTranslation('subscription');
+
+  return (
+    <Surface className="gap-2">
+      <Text size="b2" weight="bold" accessibilityRole="header">
+        {t('subscriber.benefitsTitle')}
+      </Text>
+      <VStack>
+        <FeatureBenefit feature="VOICE_NOTE" />
+        <FeatureBenefit feature="AI_PARSE" />
+        <FeatureBenefit feature="NUDGE" />
+        <FeatureBenefit feature="FRIEND" />
+        <FeatureBenefit feature="TODO_CATEGORY" />
+        <FeatureBenefit feature="CALENDAR_IMPORT" />
+        <FeatureBenefit feature="AI_REPORT" />
+        <FeatureBenefit feature="AI_SUGGESTION" />
+        <FeatureBenefit feature="CUSTOM_REMINDER_TIME" />
+        <FeatureBenefit feature="APP_ICON" />
+        <Benefit label={t('benefits.future')} />
+      </VStack>
+    </Surface>
+  );
+}
+
+function FeatureBenefit({ feature }: { feature: PlanFeature }) {
+  const { t } = useTranslation('subscription');
+  // 화면이 권한을 이미 받아 실패도 그쪽이 다룬다. 여기서는 숫자만 비워 둔다
+  const { data: entitlements } = useQuery({
+    ...useGetEntitlementsQueryOptions(),
     throwOnError: false,
   });
-  const offering = availability?.status === 'available' ? availability.offering : null;
-  const formatPlanPrice = (planType: PlanType) => {
-    const plan =
-      offering == null ? null : SubscriptionOfferingPolicy.findPlanByType(offering, planType);
-    return plan == null ? null : t(getPlanPriceLabelKey(planType), { price: plan.priceString });
-  };
+  const formatPlanValue = useFormatPlanValue();
+  const premium =
+    entitlements == null
+      ? null
+      : EntitlementPolicy.getPlanFeatureComparison(entitlements, feature).premium;
 
-  return { annual: formatPlanPrice('annual'), monthly: formatPlanPrice('monthly') };
-}
-
-interface ReceiptRowsProps {
-  receipt: SubscriptionReceiptViewModel;
-  formatDate: (date: Instant) => string;
-  planPrices: Record<PlanType, string | null>;
-}
-
-/** 출처마다 보이는 줄과 순서가 달라 줄을 한 줄씩 적는다. 없는 줄은 값이 없을 때만 빠진다 */
-function ReceiptRows({ receipt, formatDate, planPrices }: ReceiptRowsProps) {
-  const { t } = useTranslation(['subscription', 'common']);
-
-  return match(receipt)
-    .with({ variant: 'admin' }, ({ details }) => (
-      <VStack>
-        <Row
-          type="account"
-          label={t('receipt.rows.account')}
-          value={t('receipt.rows.accountAdmin')}
-        />
-        {details.rewardRecordEndsAt != null && (
-          <Row
-            type="rewardRecord"
-            label={t('receipt.rows.rewardRecord')}
-            value={t('receipt.rows.until', { date: formatDate(details.rewardRecordEndsAt) })}
-          />
-        )}
-        {details.bankedDays != null && (
-          <Row
-            type="bankedReward"
-            label={t('receipt.rows.bankedReward')}
-            value={t('receipt.rows.days', { count: details.bankedDays })}
-          />
-        )}
-      </VStack>
-    ))
-    .with({ variant: 'paid', details: null }, { variant: 'trial', details: null }, () => <VStack />)
-    .with({ variant: 'paid', details: P.nonNullable }, ({ details }) => (
-      <VStack>
-        <PlanRow planType={details.planType} planPrices={planPrices} />
-        {match(details.billing)
-          .with({ type: 'paymentUnconfirmed' }, ({ date }) => (
-            <Row
-              type="paymentCheckBy"
-              label={t('receipt.rows.paymentCheckBy')}
-              value={t('receipt.rows.until', { date: formatDate(date) })}
-              valueColor="accent"
-            />
-          ))
-          .with({ type: 'nextBillingDate' }, ({ date }) => (
-            <Row
-              type="nextBillingDate"
-              label={t('receipt.rows.nextBillingDate')}
-              value={formatDate(date)}
-            />
-          ))
-          .with({ type: 'renewalPending' }, () => <RenewalPendingRow />)
-          .with({ type: 'subscriptionEndsOn' }, ({ date }) => (
-            <Row
-              type="subscriptionEndsOn"
-              label={t('receipt.rows.subscriptionEndsOn')}
-              value={formatDate(date)}
-            />
-          ))
-          .exhaustive()}
-        {match(details.billing)
-          .with({ type: 'paymentUnconfirmed' }, () => (
-            <Row
-              type="paymentUnconfirmed"
-              label={t('receipt.rows.subscriptionStatus')}
-              value={t('receipt.rows.paymentUnconfirmed')}
-              valueColor="accent"
-            />
-          ))
-          .with(
-            { type: 'nextBillingDate' },
-            { type: 'renewalPending' },
-            { type: 'subscriptionEndsOn' },
-            () => <AutoRenewalRow willRenew={details.willRenew} />,
-          )
-          .exhaustive()}
-        {details.banked != null && (
-          <BankedRewardRow banked={details.banked} formatDate={formatDate} />
-        )}
-      </VStack>
-    ))
-    .with({ variant: 'trial', details: P.nonNullable }, ({ details }) => (
-      <VStack>
-        <PlanRow planType={details.planType} planPrices={planPrices} />
-        <Row
-          type="trialEndsOn"
-          label={t('receipt.rows.trialEndsOn')}
-          value={formatDate(details.trialEndsOn)}
-        />
-        {match(details.billing)
-          .with({ type: 'firstBillingDate' }, ({ date }) => (
-            <FirstBillingDateRow
-              date={date}
-              price={planPrices[details.planType ?? TRIAL_FALLBACK_PLAN_TYPE]}
-              formatDate={formatDate}
-            />
-          ))
-          .with({ type: 'renewalPending' }, () => <RenewalPendingRow />)
-          .with(null, () => null)
-          .exhaustive()}
-        <AutoRenewalRow willRenew={details.willRenew} />
-        {details.banked != null && (
-          <BankedRewardRow banked={details.banked} formatDate={formatDate} />
-        )}
-      </VStack>
-    ))
-    .with({ variant: 'reward', details: null }, () => <VStack />)
-    .with({ variant: 'reward', details: P.nonNullable }, ({ details }) => (
-      <VStack>
-        <Row
-          type="rewardPeriod"
-          label={t('receipt.rows.rewardPeriod')}
-          value={t('receipt.rows.until', { date: formatDate(details.periodEndsAt) })}
-        />
-        {details.chained != null && (
-          <Row
-            type="bankedReward"
-            label={t('receipt.rows.bankedReward')}
-            value={t('receipt.rows.days', { count: details.chained.bankedDays })}
-          />
-        )}
-        {details.chained != null && (
-          <Row
-            type="overallPeriod"
-            label={t('receipt.rows.overallPeriod')}
-            value={t('receipt.rows.until', { date: formatDate(details.chained.overallEndsAt) })}
-          />
-        )}
-        <Row
-          type="daysLeft"
-          label={t('receipt.rows.daysLeft')}
-          value={match(details.daysLeft.endingNotice)
-            .with('today', () => t('common:relativeDay.today'))
-            .with('tomorrow', () => t('endingNotice.badgeTomorrow'))
-            .with(null, () => t('receipt.rows.days', { count: details.daysLeft.days }))
-            .exhaustive()}
-          valueColor={details.daysLeft.endingNotice == null ? 'default' : 'accent'}
-        />
-      </VStack>
-    ))
-    .exhaustive();
-}
-
-/** 체험 뒤 첫 결제 금액에 쓸 요금제. 서버가 모르면 체험을 두는 연간이다(스토어 설정) */
-const TRIAL_FALLBACK_PLAN_TYPE = 'annual' satisfies PlanType;
-
-interface RowProps {
-  /** 테스트와 기기 확인이 줄을 가리키는 이름 */
-  type: string;
-  label: string;
-  value: string;
-  valueColor?: TextColor;
-}
-
-function Row({ type, label, value, valueColor }: RowProps) {
   return (
-    <ListRow
-      verticalPadding="small"
-      testID={`subscription-receipt-row-${type}`}
-      contents={
-        <Text size="b4" color="muted">
+    <Benefit
+      label={t(getPlanFeatureLabelKeys(feature).label)}
+      amount={premium == null || premium.type === 'included' ? undefined : formatPlanValue(premium)}
+    />
+  );
+}
+
+function Benefit({ label, amount }: { label: string; amount?: string }) {
+  const fontScaledSize = useFontScaledSize();
+
+  return (
+    <HStack gap={10} align="center" className="min-h-10 py-1.5">
+      <CheckmarkIcon
+        width={fontScaledSize(16)}
+        height={fontScaledSize(16)}
+        colorClassName="text-accent"
+      />
+      <HStack align="center" justify="between" className="flex-1 flex-wrap gap-x-3">
+        <Text size="b3" weight="semibold">
           {label}
         </Text>
-      }
-      right={
-        <Text size="b4" weight="semibold" color={valueColor} className="tabular-nums">
-          {value}
-        </Text>
-      }
-    />
-  );
-}
-
-function PlanRow({
-  planType,
-  planPrices,
-}: {
-  planType: PlanType | null;
-  planPrices: Record<PlanType, string | null>;
-}) {
-  const { t } = useTranslation('subscription');
-  const price = planType == null ? null : planPrices[planType];
-  const name = t(planType == null ? 'receipt.rows.planUnknown' : getPlanNameLabelKey(planType));
-
-  return (
-    <Row
-      type="plan"
-      label={t('receipt.rows.plan')}
-      value={price == null ? name : t('receipt.rows.planWithPrice', { plan: name, price })}
-    />
-  );
-}
-
-function RenewalPendingRow() {
-  const { t } = useTranslation('subscription');
-
-  return (
-    <Row
-      type="renewalPending"
-      label={t('receipt.rows.nextBillingDate')}
-      value={t('receipt.rows.renewalPending')}
-      valueColor="muted"
-    />
-  );
-}
-
-function FirstBillingDateRow({
-  date,
-  price,
-  formatDate,
-}: {
-  date: Instant;
-  price: string | null;
-  formatDate: (date: Instant) => string;
-}) {
-  const { t } = useTranslation('subscription');
-
-  return (
-    <Row
-      type="firstBillingDate"
-      label={t('receipt.rows.firstBillingDate')}
-      value={
-        price == null
-          ? formatDate(date)
-          : t('receipt.rows.dateWithPrice', { date: formatDate(date), price })
-      }
-    />
-  );
-}
-
-function AutoRenewalRow({ willRenew }: { willRenew: boolean }) {
-  const { t } = useTranslation('subscription');
-
-  return (
-    <Row
-      type="autoRenewal"
-      label={t('receipt.rows.subscriptionStatus')}
-      value={willRenew ? t('receipt.rows.autoRenewalOn') : t('receipt.rows.autoRenewalOff')}
-      valueColor={willRenew ? 'accent' : 'muted'}
-    />
-  );
-}
-
-function BankedRewardRow({
-  banked,
-  formatDate,
-}: {
-  banked: { days: number; endsAt: Instant | null };
-  formatDate: (date: Instant) => string;
-}) {
-  const { t } = useTranslation('subscription');
-
-  return (
-    <Row
-      type="bankedReward"
-      label={t('receipt.rows.bankedReward')}
-      value={
-        banked.endsAt == null
-          ? t('receipt.rows.days', { count: banked.days })
-          : t('receipt.rows.daysUntil', { count: banked.days, date: formatDate(banked.endsAt) })
-      }
-    />
+        {amount != null && (
+          <Text size="b4" color="muted" className="tabular-nums">
+            {amount}
+          </Text>
+        )}
+      </HStack>
+    </HStack>
   );
 }
