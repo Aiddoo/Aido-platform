@@ -8,6 +8,7 @@ import {
 } from "../../../common/notification-value.js";
 import { NOTIFICATION_PURPOSES } from "../../../vocabulary/notification.constants.js";
 import { todoCommentIdSchema } from "../../todo-comment/v1/todo-comment.request.js";
+import { voiceNoteIdSchema } from "../../voice/v1/voice.common.js";
 import {
   notificationActivityKindSchema,
   notificationNavigationSchema,
@@ -62,6 +63,10 @@ export const notificationRoutingSchema = todoCommentNotificationRoutingSchema.pa
     .optional()
     .catch(undefined)
     .meta({ description: "할 일 날짜 (YYYY-MM-DD, 시작일)" }),
+  noteId: voiceNoteIdSchema
+    .optional()
+    .catch(undefined)
+    .meta({ description: "앱이 기기에 둔 녹음의 id (녹음 정리 완료 알림)" }),
 });
 
 export type NotificationRouting = z.infer<typeof notificationRoutingSchema>;

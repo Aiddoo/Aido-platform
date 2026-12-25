@@ -3,7 +3,6 @@ import { groupBy, uniq } from "es-toolkit";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import type { UnreadNotificationCountReaderPort } from "../../../notifications/notification-notifications-queries.public.js";
 import {
   type ActivePushTokenReaderPort,
   type ActivePushTokenReadModel,
@@ -11,9 +10,10 @@ import {
   toActivePushTokens,
 } from "../../../push-devices/notification-push-devices.public.js";
 import { supportsFeatureDiscoveryMarketing } from "../../domain/feature-marketing-capability.domain-service.js";
-import { carriesUnreadBadge, pushBadgeFor } from "../../domain/push-badge.domain-service.js";
+import { type PushBadgeCounts, pushBadgeFor } from "../../domain/push-badge.domain-service.js";
 import type { PushMessage } from "../ports/push-channel.port.js";
 import type { BatchPushNotificationPayload } from "../ports/push-notification-payload.port.js";
+import type { CountPushBadgesUseCase } from "./count-push-badges.use-case.js";
 import type { ResolveNoActiveTokenReasonsUseCase } from "./resolve-no-active-token-reasons.use-case.js";
 
 interface PreparedPushBatchBase {
@@ -41,7 +41,7 @@ interface PreparePushBatchDependencies {
   readonly pushTokenRepository: Pick<PushTokenRepositoryPort, "listActivePushTokensByUsers">;
   readonly activePushTokenReader: Pick<ActivePushTokenReaderPort, "listByUserIds">;
   readonly noActiveTokenReasons: Pick<ResolveNoActiveTokenReasonsUseCase, "execute">;
-  readonly unreadCounts: Pick<UnreadNotificationCountReaderPort, "countUnreadByUsers">;
+  readonly countPushBadges: Pick<CountPushBadgesUseCase, "execute">;
 }
 
 interface SelectedPushToken {
@@ -102,32 +102,20 @@ export class PreparePushBatchUseCase {
       }
     }
 
-    const unreadCounts = await this.#unreadCountsForBadges(selected);
+    const badgeCounts = await this.#dependencies.countPushBadges.execute(
+      selected.map(({ payload, token }) => ({
+        userId: payload.userId.value,
+        appVersion: token.appVersion,
+      })),
+    );
     const messages = selected.map(({ payload, token }) =>
-      toPushMessage(payload, token, unreadCounts.get(payload.userId.value) ?? 0),
+      toPushMessage(payload, token, badgeCounts),
     );
     const base = { attemptedDispatchIds, skippedDispatches, recipientUserIds: userIds };
     if (messages.length === 0) {
       return { status: "empty", ...base };
     }
     return { status: "ready", messages, dispatchIds, ...base };
-  }
-
-  // 배지를 실을 기기가 있는 사람만 한 번에 센다. 수신자마다 따로 묻지 않는다
-  async #unreadCountsForBadges(
-    selected: readonly SelectedPushToken[],
-  ): Promise<ReadonlyMap<string, number>> {
-    const badgeUserIds = uniq(
-      selected
-        .filter(({ token }) => carriesUnreadBadge(token.appVersion))
-        .map(({ payload }) => payload.userId.value),
-    );
-    if (badgeUserIds.length === 0) {
-      return new Map();
-    }
-    return this.#dependencies.unreadCounts.countUnreadByUsers(
-      badgeUserIds.map((userId) => UserId.reconstitute(userId)),
-    );
   }
 
   async #findCapabilityTokens(
@@ -182,9 +170,9 @@ function selectTokens(
 function toPushMessage(
   payload: BatchPushNotificationPayload,
   { channel, token, platform, appVersion }: ActivePushTokenReadModel,
-  unreadCount: number,
+  badgeCounts: PushBadgeCounts,
 ): PushMessage {
-  const badge = pushBadgeFor({ appVersion, unreadCount });
+  const badge = pushBadgeFor({ userId: payload.userId.value, appVersion }, badgeCounts);
   return {
     channel,
     token,

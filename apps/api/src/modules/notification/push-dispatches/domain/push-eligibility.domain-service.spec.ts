@@ -31,6 +31,7 @@ describe("Push 발송 대상 판단 정책", () => {
     "EVENING_REMINDER",
     "WEEKLY_REPORT",
     "AI_SUGGESTION",
+    "VOICE_NOTE_DIGEST_READY",
   ] as const)("%s 서비스 알림은 별도 광고성 푸시 동의를 요구하지 않는다", (type) => {
     // When
     const isMarketing = isMarketingNotification(type);
@@ -47,15 +48,19 @@ describe("Push 발송 대상 판단 정책", () => {
     "EVENING_REMINDER",
     "WEATHER_MORNING",
     "WEATHER_EVENING",
-  ] as const)("사용자가 시각을 정한 %s는 광고성이 아니며 야간 설정 예외다", (type) => {
-    // When
-    const isMarketing = isMarketingNotification(type);
-    const isNightExempt = isNightExemptNotification(type);
+    "VOICE_NOTE_DIGEST_READY",
+  ] as const)(
+    "사용자가 시각을 정했거나 방금 맡긴 %s는 광고성이 아니며 야간 설정 예외다",
+    (type) => {
+      // When
+      const isMarketing = isMarketingNotification(type);
+      const isNightExempt = isNightExemptNotification(type);
 
-    // Then
-    expect(isMarketing).toBe(false);
-    expect(isNightExempt).toBe(true);
-  });
+      // Then
+      expect(isMarketing).toBe(false);
+      expect(isNightExempt).toBe(true);
+    },
+  );
 
   it.each(["STREAK_AT_RISK", "WINBACK", "FOLLOW_NEW", "CHEER_RECEIVED", "SYSTEM_NOTICE"] as const)(
     "광고성·소셜·재방문·공지 %s는 21:00~08:00 예외가 아니다",
@@ -90,6 +95,7 @@ describe("Push 발송 대상 판단 정책", () => {
     ["WEEKLY_REPORT", true],
     ["MONTHLY_REPORT", true],
     ["WEEKLY_ACHIEVEMENT", false],
+    ["VOICE_NOTE_DIGEST_READY", false],
     ["TODO_REMINDER", false],
     ["WEATHER_MORNING", false],
     ["FOLLOW_NEW", false],

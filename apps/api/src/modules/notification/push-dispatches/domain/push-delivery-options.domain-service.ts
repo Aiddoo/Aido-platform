@@ -73,6 +73,7 @@ const EXPIRY_CLASS_BY_TYPE = {
   PREMIUM_GRANT_ENDING: "INFORMATIONAL",
   PREMIUM_TRIAL_ENDING: "INFORMATIONAL",
   PREMIUM_RENEWAL_UPCOMING: "INFORMATIONAL",
+  VOICE_NOTE_DIGEST_READY: "INFORMATIONAL",
 } as const satisfies Record<NotificationType, PushExpiryClass>;
 
 // 끝이 코앞인 할 일 알림도 지금 켜져 있는 기기에는 닿도록 남기는 최소 보관 시간이다

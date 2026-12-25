@@ -63,6 +63,7 @@ import {
   createPremiumGrantEndingNotificationMessage,
   createPremiumRenewalUpcomingNotificationMessage,
   createPremiumTrialEndingNotificationMessage,
+  createVoiceNoteDigestReadyNotificationMessage,
   createWeeklyReportNotificationMessage,
   createWinbackNotificationMessage,
 } from "./system-notification.messages.js";
@@ -695,6 +696,10 @@ const SYSTEM_CASES: readonly CopyCase[] = [
   ["AI 제안", (locale) => createAiSuggestionNotificationMessage({ locale })],
   ["결제 문제", (locale) => createBillingIssueNotificationMessage({ locale })],
   ["프리미엄 지급 종료", (locale) => createPremiumGrantEndingNotificationMessage({ locale })],
+  ...[true, false].map((hasTodo): CopyCase => [
+    `녹음 정리 완료 · 할 일 ${hasTodo ? "있음" : "없음"}`,
+    (locale) => createVoiceNoteDigestReadyNotificationMessage({ hasTodo, locale }),
+  ]),
   ...BILLING_ENDS.flatMap(([label, endsAt]) =>
     [...SUBSCRIPTION_PLAN_TYPES, null].map((planType): CopyCase => [
       `체험 종료 · 자동 갱신 · ${planType ?? "요금제 모름"} · ${label}`,

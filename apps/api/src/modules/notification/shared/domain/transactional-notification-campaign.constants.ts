@@ -17,4 +17,5 @@ export const TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY = {
   INVITE_REWARDED: "invite_rewarded_v2",
   INVITE_PROGRESS: "invite_progress_v3",
   INVITE_QUALIFY_REMINDER: "invite_qualify_reminder_v3",
+  VOICE_NOTE_DIGEST_READY: "voice_note_digest_ready_v1",
 } as const;

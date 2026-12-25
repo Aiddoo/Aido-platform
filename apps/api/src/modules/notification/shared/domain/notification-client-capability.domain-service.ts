@@ -50,6 +50,7 @@ const WIRE_TYPES_BY_CATEGORY = {
     NOTIFICATION_TYPE.STREAK_AT_RISK,
     NOTIFICATION_TYPE.WEATHER_MORNING,
     NOTIFICATION_TYPE.WEATHER_EVENING,
+    NOTIFICATION_TYPE.VOICE_NOTE_DIGEST_READY,
   ],
   SOCIAL: [
     NOTIFICATION_TYPE.FOLLOW_NEW,
@@ -98,6 +99,7 @@ const NOTIFICATION_MIN_APP_VERSION = {
   INVITE_PROGRESS: "1.13.0",
   INVITE_QUALIFY_REMINDER: "1.13.0",
   PREMIUM_GRANT_ENDING: "1.13.0",
+  VOICE_NOTE_DIGEST_READY: "2.0.0",
 } as const satisfies Partial<Record<NotificationType, string>>;
 
 type VersionGatedNotificationType = keyof typeof NOTIFICATION_MIN_APP_VERSION;
@@ -115,8 +117,17 @@ const GATE_VERSIONS: readonly NotificationMinAppVersion[] = [
   ...new Set(MIN_APP_VERSIONS.values()),
 ].toSorted((left, right) => (isSemanticVersionAtLeast(left, right) ? -1 : 1));
 
+/**
+ * 접미사 없는 캐시 key("all")를 쓰는 단계. 새 문턱을 더해도 옮기지 않는다. 배포 중 함께 켜진 옛 서버가 출시 앱의
+ * 알림 수를 이 key로 지우므로, 옮기면 출시 앱의 안 읽은 수가 지워지지 않고 남는다.
+ */
+const UNSUFFIXED_SCOPE_VERSION = "1.13.0";
+
 /** 앱이 지원하는 알림 버전 단계. 캐시 키에 들어가므로 기존 "legacy"·"all" 값을 유지한다. */
-export type NotificationInboxScope = "legacy" | "all" | `since-${NotificationMinAppVersion}`;
+export type NotificationInboxScope =
+  | "legacy"
+  | "all"
+  | `since-${Exclude<NotificationMinAppVersion, typeof UNSUFFIXED_SCOPE_VERSION>}`;
 
 function isVersionGatedNotificationType(type: string): type is VersionGatedNotificationType {
   return Object.hasOwn(NOTIFICATION_MIN_APP_VERSION, type);
@@ -142,28 +153,33 @@ export function supportsCatBadges(appVersion: string | null | undefined): boolea
   return isSemanticVersionAtLeast(appVersion, CAT_BADGE_MIN_APP_VERSION);
 }
 
+function findSupportedGate(
+  appVersion: string | null | undefined,
+): NotificationMinAppVersion | undefined {
+  return GATE_VERSIONS.find((version) => isSemanticVersionAtLeast(appVersion, version));
+}
+
+function toInboxScope(gate: NotificationMinAppVersion): NotificationInboxScope {
+  return gate === UNSUFFIXED_SCOPE_VERSION ? "all" : `since-${gate}`;
+}
+
 export function resolveNotificationInboxScope(
   appVersion: string | null | undefined,
 ): NotificationInboxScope {
-  const supported = GATE_VERSIONS.find((version) => isSemanticVersionAtLeast(appVersion, version));
-  if (supported == null) {
-    return "legacy";
-  }
-  if (supported === GATE_VERSIONS[0]) {
-    return "all";
-  }
-  return `since-${supported}`;
+  const gate = findSupportedGate(appVersion);
+  return gate == null ? "legacy" : toInboxScope(gate);
 }
 
 export function notificationInboxScopes(): readonly NotificationInboxScope[] {
-  return ["all", "legacy", ...GATE_VERSIONS.slice(1).map((version) => `since-${version}` as const)];
+  return ["legacy", ...GATE_VERSIONS.map(toInboxScope)];
 }
 
 export function visibleNotificationTypes(
-  appVersion?: string,
+  appVersion: string | null | undefined,
   types?: readonly NotificationType[],
 ): NotificationType[] | undefined {
-  if (resolveNotificationInboxScope(appVersion) === "all") {
+  const [latestGate] = GATE_VERSIONS;
+  if (findSupportedGate(appVersion) === latestGate) {
     return types ? [...types] : undefined;
   }
   return (types ?? [...Object.values(NOTIFICATION_TYPE), ...SERVER_ONLY_NOTIFICATION_TYPES]).filter(

@@ -13,6 +13,7 @@ export {
   createPremiumGrantEndingNotificationMessage,
   createPremiumRenewalUpcomingNotificationMessage,
   createPremiumTrialEndingNotificationMessage,
+  createVoiceNoteDigestReadyNotificationMessage,
 } from "../shared/application/messages/system-notification.messages.js";
 export {
   createInviteJoinedNotificationMessage,

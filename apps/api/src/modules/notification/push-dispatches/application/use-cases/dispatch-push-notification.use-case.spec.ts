@@ -23,6 +23,7 @@ import { PushCategoryId } from "../../domain/push-category-id.vo.js";
 import { PushTicketId } from "../../domain/push-ticket-id.vo.js";
 import type { BatchPushNotificationPayload } from "../ports/push-notification-payload.port.js";
 import { RetryablePushProviderTransportError } from "../push-dispatches.errors.js";
+import { CountPushBadgesUseCase } from "./count-push-badges.use-case.js";
 import { DispatchPushNotificationUseCase } from "./dispatch-push-notification.use-case.js";
 import { PreparePushBatchUseCase } from "./prepare-push-batch.use-case.js";
 import { ResolveNoActiveTokenReasonsUseCase } from "./resolve-no-active-token-reasons.use-case.js";
@@ -86,6 +87,8 @@ function createDispatchUseCase(
     readonly tokens?: readonly PushTokenReadModel[];
     readonly activeTokens?: ConstructorParameters<typeof StubActivePushTokenReader>[0];
     readonly unreadCounts?: Iterable<readonly [string, number]>;
+    /** 2.0.0부터 보이는 알림이라 1.19.0 기기에는 세지 않는 수 */
+    readonly newTypeUnreadCount?: number;
   } = {},
 ) {
   const pushTokenRepository = new InMemoryPushTokenRepository(options.tokens);
@@ -95,7 +98,11 @@ function createDispatchUseCase(
     channels: pushChannelRegistryOf(pushProvider),
   });
   const pushTokenCache = new RecordingPushTokenCache();
-  const unreadCounts = new StubUnreadNotificationCountReader(options.unreadCounts);
+  const unreadCounts = new StubUnreadNotificationCountReader(
+    options.unreadCounts,
+    options.newTypeUnreadCount,
+  );
+  const countPushBadges = new CountPushBadgesUseCase({ unreadCounts });
   const clock = new FixedClock(NOW);
   const noActiveTokenReasons = new ResolveNoActiveTokenReasonsUseCase({
     pushDeviceRepository: new InMemoryPushDeviceRepository(options.devices),
@@ -105,7 +112,7 @@ function createDispatchUseCase(
     dispatchPush: new DispatchPushNotificationUseCase({
       pushTokenRepository,
       sendMessages,
-      unreadCounts,
+      countPushBadges,
       activePushTokenReader,
       pushTokenCache,
       noActiveTokenReasons,
@@ -116,7 +123,7 @@ function createDispatchUseCase(
       pushTokenRepository,
       activePushTokenReader,
       noActiveTokenReasons,
-      unreadCounts,
+      countPushBadges,
     }),
     sendPushBatch: new SendPushBatchUseCase({
       pushTokenRepository,
@@ -293,6 +300,30 @@ describe("푸시 단건 발송·배치 준비·배치 전송 — 토큰 선택�
       expect(activePushTokenReader.lookedUpUserIds).toEqual([]);
     },
   );
+
+  it("녹음 정리 완료는 1.19.0 기기에는 보내지 않고 2.0.0 이상 기기에만 보낸다", async () => {
+    // Given
+    const { service, pushProvider } = createDispatchUseCase({
+      tokens: [
+        pushToken({ userId: "user-1", token: "old", payloadVersion: 2, appVersion: "1.19.0" }),
+        pushToken({ userId: "user-1", token: "new", payloadVersion: 2, appVersion: "2.0.0" }),
+        pushToken({ userId: "user-2", token: "only-old", payloadVersion: 2, appVersion: "1.19.0" }),
+      ],
+    });
+    const dispatchTo = (userId: string) =>
+      service.dispatchPush.execute({
+        data: createNotificationDraftFixture({ userId, type: "VOICE_NOTE_DIGEST_READY" }),
+        payload: { title: "title", body: "body", ...DELIVERY_OPTIONS },
+      });
+
+    // When
+    await dispatchTo("user-1");
+    const toOldAppOnly = await dispatchTo("user-2");
+
+    // Then
+    expect(pushProvider.getSentPayloads().map(({ token }) => token)).toEqual(["new"]);
+    expect(toOldAppOnly).toEqual({ status: "skipped", reason: "UNSUPPORTED_APP_CAPABILITY" });
+  });
 
   it.each([
     "INVITE_JOINED",
@@ -721,6 +752,38 @@ describe("푸시 배지 — 기기 앱 버전과 안 읽은 수", () => {
       ["tablet-token", undefined],
       ["mac-token", undefined],
     ]);
+  });
+
+  it("한 사람의 1.19.0 기기와 2.0.0 기기에는 그 앱이 보는 종류만 센 배지를 싣는다", async () => {
+    // Given
+    const { service, pushProvider, unreadCounts } = createDispatchUseCase({
+      activeTokens: [
+        [
+          "user-1",
+          [
+            { token: "phone-token", channel: "EXPO", platform: "IOS", appVersion: "2.0.0" },
+            { token: "tablet-token", channel: "EXPO", platform: "IOS", appVersion: "1.19.0" },
+            { token: "old-tablet-token", channel: "EXPO", platform: "IOS", appVersion: "1.17.2" },
+          ],
+        ],
+      ],
+      unreadCounts: [["user-1", 4]],
+      newTypeUnreadCount: 1,
+    });
+
+    // When
+    await service.dispatchPush.execute({
+      data: createNotificationDraftFixture({ userId: "user-1", title: "title", body: "body" }),
+      payload: { title: "title", body: "body", ...DELIVERY_OPTIONS },
+    });
+
+    // Then
+    expect(pushProvider.getSentPayloads().map(({ token, badge }) => [token, badge])).toEqual([
+      ["phone-token", 4],
+      ["tablet-token", 3],
+      ["old-tablet-token", 3],
+    ]);
+    expect(unreadCounts.requestedUserIds).toEqual([["user-1"], ["user-1"]]);
   });
 
   it("단건 받는 사람의 기기가 모두 옛 앱이면 안 읽은 수를 세지 않는다", async () => {

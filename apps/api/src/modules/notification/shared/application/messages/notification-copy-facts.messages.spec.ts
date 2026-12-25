@@ -13,7 +13,10 @@ import {
   createWeeklyAchievementNotificationMessage,
 } from "./scheduler-notification.messages.js";
 import { getNotificationFriendFallback } from "./social-notification.messages.js";
-import { createOnboardingNotificationMessage } from "./system-notification.messages.js";
+import {
+  createOnboardingNotificationMessage,
+  createVoiceNoteDigestReadyNotificationMessage,
+} from "./system-notification.messages.js";
 
 const locales = SUPPORTED_LOCALES;
 const today = Temporal.PlainDate.from("2026-07-27");
@@ -131,6 +134,17 @@ describe("완료 수와 기간을 실제 입력으로 안내한다", () => {
 
     // Then
     expect(`${message.title} ${message.body}`).not.toMatch(/\d|끝냈|done|finished/i);
+  });
+
+  it.each(locales)("%s 할 일을 찾지 못한 녹음 정리에는 할 일이 있다고 말하지 않는다", (locale) => {
+    // Given
+    const hasTodo = false;
+
+    // When
+    const message = createVoiceNoteDigestReadyNotificationMessage({ hasTodo, locale });
+
+    // Then
+    expect(`${message.title} ${message.body}`).not.toMatch(/할 일|to-do/i);
   });
 
   it.each([1, 2])("영어 완료/할 일 %d개의 단복수를 구분한다", (count) => {

@@ -706,6 +706,18 @@
         "title": "You made your first friend",
         "body": "Say hi with a nudge"
       }
+    },
+    "VOICE_NOTE_DIGEST_READY": {
+      "default": {
+        "title": "Your voice note is ready",
+        "body": "See the summary and to-dos we found"
+      }
+    },
+    "VOICE_NOTE_DIGEST_READY_NO_TODO": {
+      "default": {
+        "title": "Your voice note is ready",
+        "body": "See what we summarized"
+      }
     }
   },
   "retention": {

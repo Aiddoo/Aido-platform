@@ -173,6 +173,10 @@ const LANDINGS = {
     navigation: { kind: 'NOTIFICATION_SETTINGS' },
     ...sharedScreen('/settings/notifications'),
   },
+  VOICE_NOTE: {
+    navigation: { kind: 'VOICE_NOTE', noteId: 'note-1' },
+    ...aboveTabs('/voice-notes/note-1'),
+  },
 } satisfies {
   [Kind in NotificationNavigationKind]: {
     navigation: Extract<NotificationNavigation, { kind: Kind }>;
@@ -349,6 +353,10 @@ async function setup({
     '(app)/suggestions/index': createScreen('suggestions'),
     '(app)/todo/new': createScreen('todo-new'),
     '(app)/todo/[todoId]/index': todoScreen ?? TodoScreen,
+    '(app)/voice-notes/_layout': () => (
+      <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
+    ),
+    '(app)/voice-notes/[draftId]': createScreen('voice-note'),
     '(app)/weather/_layout': () => (
       <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
     ),

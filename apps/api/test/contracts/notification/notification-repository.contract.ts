@@ -257,6 +257,23 @@ export function describeNotificationRepositoryContract(
         expect([...counts]).toEqual([[USER_ID, 2]]);
       });
 
+      it("종류를 주면 그 종류의 안 읽은 알림만 사람마다 센다", async () => {
+        // Given
+        const { repository, unreadCountReader } = await createSubject();
+        await create(repository, { type: "CHEER_RECEIVED" });
+        await create(repository, { type: "VOICE_NOTE_DIGEST_READY" });
+        await create(repository, { userId: OTHER_USER_ID, type: "VOICE_NOTE_DIGEST_READY" });
+
+        // When
+        const counts = await unreadCountReader.countUnreadByUsers(
+          [UserId.reconstitute(USER_ID), UserId.reconstitute(OTHER_USER_ID)],
+          ["CHEER_RECEIVED"],
+        );
+
+        // Then
+        expect([...counts]).toEqual([[USER_ID, 1]]);
+      });
+
       it("전체 읽음은 바꾼 행의 읽은 시각을 now로 남긴다", async () => {
         // Given
         const { repository } = await createSubject();

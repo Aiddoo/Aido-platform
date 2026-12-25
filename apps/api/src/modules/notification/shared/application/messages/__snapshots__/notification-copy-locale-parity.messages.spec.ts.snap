@@ -365,6 +365,14 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
       "MILESTONE_FIRST_FRIEND",
       0,
     ],
+    [
+      "VOICE_NOTE_DIGEST_READY",
+      0,
+    ],
+    [
+      "VOICE_NOTE_DIGEST_READY_NO_TODO",
+      0,
+    ],
   ],
   "WEATHER_FALLBACK": [
     [

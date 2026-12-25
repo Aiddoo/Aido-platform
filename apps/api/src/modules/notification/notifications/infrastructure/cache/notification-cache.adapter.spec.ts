@@ -1,6 +1,7 @@
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import { notificationInboxScopes } from "../../../shared/domain/notification-client-capability.domain-service.js";
 import { NotificationCacheAdapter } from "./notification-cache.adapter.js";
 
 describe("NotificationCacheAdapter — 미읽음 수 캐시", () => {
@@ -23,22 +24,24 @@ describe("NotificationCacheAdapter — 미읽음 수 캐시", () => {
     expect([counted, next]).toEqual([3, 4]);
   });
 
-  it("무효화는 전체·옛 범위 미읽음 수를 함께 비운다", async () => {
+  it("무효화는 모든 앱 버전 단계의 미읽음 수를 함께 비운다", async () => {
     // Given
     const adapter = new NotificationCacheAdapter(
       new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 100 }),
     );
     const userId = UserId.reconstitute("user-1");
-    await adapter.wrapUnreadCount(userId, async () => 1, "all");
-    await adapter.wrapUnreadCount(userId, async () => 1, "legacy");
+    const scopes = notificationInboxScopes();
+    for (const scope of scopes) {
+      await adapter.wrapUnreadCount(userId, async () => 1, scope);
+    }
 
     // When
     await adapter.invalidateUnreadCount(userId);
 
     // Then
-    expect([
-      await adapter.wrapUnreadCount(userId, async () => 2, "all"),
-      await adapter.wrapUnreadCount(userId, async () => 2, "legacy"),
-    ]).toEqual([2, 2]);
+    const recounted = await Promise.all(
+      scopes.map((scope) => adapter.wrapUnreadCount(userId, async () => 2, scope)),
+    );
+    expect(recounted).toEqual(scopes.map(() => 2));
   });
 });

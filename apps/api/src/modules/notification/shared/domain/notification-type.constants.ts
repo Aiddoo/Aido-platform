@@ -35,6 +35,7 @@ export const NOTIFICATION_TYPES = [
   "PREMIUM_TRIAL_ENDING",
   // 서버 전용. 연간 구독 자동 갱신 7일 전 안내. 앱에는 SYSTEM_NOTICE로 보낸다
   "PREMIUM_RENEWAL_UPCOMING",
+  "VOICE_NOTE_DIGEST_READY",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

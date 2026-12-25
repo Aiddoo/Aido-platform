@@ -73,6 +73,17 @@ export function createPremiumGrantEndingNotificationMessage({
   return renderNotificationTemplate(SYSTEM_COPY.PREMIUM_GRANT_ENDING, { facts: {}, locale });
 }
 
+/** 할 일을 찾지 못한 정리도 결과라 알린다. 그때는 할 일이 있다고 말하지 않는다. */
+export function createVoiceNoteDigestReadyNotificationMessage({
+  hasTodo,
+  locale,
+}: Pick<LocalizedVariantInput, "locale"> & { readonly hasTodo: boolean }): NotificationMessage {
+  return renderNotificationTemplate(
+    hasTodo ? SYSTEM_COPY.VOICE_NOTE_DIGEST_READY : SYSTEM_COPY.VOICE_NOTE_DIGEST_READY_NO_TODO,
+    { facts: {}, locale },
+  );
+}
+
 export interface PremiumTrialEndingNotificationInput {
   readonly locale: SupportedLocale;
   /** 받는 사람 시간대. 남은 일수와 날짜를 이 달력으로 센다. */

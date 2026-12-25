@@ -920,6 +920,7 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
         `aido:v1:notification:unread-count:${mockUserId}`,
         `aido:v1:notification:unread-count:${mockUserId}:legacy`,
         `aido:v1:notification:unread-count:${mockUserId}:since-1.11.0`,
+        `aido:v1:notification:unread-count:${mockUserId}:since-2.0.0`,
       ]);
     });
   });

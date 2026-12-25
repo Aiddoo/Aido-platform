@@ -31,6 +31,8 @@ const PUSH_CONSENT_BY_TYPE = {
   MONTHLY_REPORT: "SERVICE",
   // 구독한 AI 제안의 결과라 이용 중인 서비스 정보다
   AI_SUGGESTION: "SERVICE",
+  // 다 되면 알려 달라고 맡긴 일의 결과다
+  VOICE_NOTE_DIGEST_READY: "SERVICE",
   INVITE_JOINED: "SERVICE",
   INVITE_PROGRESS: "SERVICE",
   INVITE_REWARDED: "SERVICE",
@@ -45,11 +47,12 @@ const PUSH_CONSENT_BY_TYPE = {
 } as const satisfies Record<NotificationType, "MARKETING" | "SERVICE">;
 
 /**
- * 사용자가 직접 정한 시각에 울려 야간 수신을 꺼도 보내는 알림 타입. 광고성 야간 금지는 이 목록보다 먼저 적용된다
+ * 사용자가 직접 정한 시각이거나 방금 맡긴 일의 결과라 야간 수신을 꺼도 보내는 알림 타입. 광고성 야간 금지는 이 목록보다 먼저 적용된다
  *
  * - TODO_REMINDER: 사용자가 정한 할 일 시각의 60·10분 전. 그 자리에 대신 보내는 반복 멈춤 안내도 같은 시각이다
  * - MORNING_REMINDER·EVENING_REMINDER: 프리미엄이 고른 시각. 무료 기본 08:00·19:00은 야간 밖이다
  * - WEATHER_MORNING·WEATHER_EVENING: 사용자가 고른 날씨 알림 시각
+ * - VOICE_NOTE_DIGEST_READY: 조금 전에 직접 맡긴 녹음 정리의 끝. 정리는 몇 분 안에 끝난다
  */
 const NIGHT_EXEMPT_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set<NotificationType>([
   "TODO_REMINDER",
@@ -57,6 +60,7 @@ const NIGHT_EXEMPT_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set<N
   "EVENING_REMINDER",
   "WEATHER_MORNING",
   "WEATHER_EVENING",
+  "VOICE_NOTE_DIGEST_READY",
 ]);
 
 /**
@@ -67,7 +71,10 @@ const NIGHT_EXEMPT_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set<N
 const GENERAL_RATE_LIMIT_EXEMPT_NOTIFICATION_TYPES: ReadonlySet<NotificationType> =
   new Set<NotificationType>(["TODO_REMINDER"]);
 
-/** 설정의 "AI 제안·리포트 알림"(aiPushEnabled)이 끄는 알림 타입. 무료 주간 성취(WEEKLY_ACHIEVEMENT)는 AI가 만들지 않아 넣지 않는다 */
+/**
+ * 설정의 "AI 제안·리포트 알림"(aiPushEnabled)이 끄는 알림 타입. 무료 주간 성취(WEEKLY_ACHIEVEMENT)는 AI가 만들지 않아,
+ * 녹음 정리 완료(VOICE_NOTE_DIGEST_READY)는 AI가 먼저 권한 것이 아니라 사용자가 맡긴 일이라 넣지 않는다
+ */
 const AI_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set<NotificationType>([
   "AI_SUGGESTION",
   "WEEKLY_REPORT",

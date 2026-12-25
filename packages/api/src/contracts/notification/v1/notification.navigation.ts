@@ -11,6 +11,7 @@ import {
   WEATHER_RESCHEDULE_REASONS,
 } from "../../../vocabulary/weather.constants.js";
 import { todoCommentIdSchema } from "../../todo-comment/v1/todo-comment.request.js";
+import { voiceNoteIdSchema } from "../../voice/v1/voice.common.js";
 
 export const notificationActivityKindSchema = z.enum(NOTIFICATION_ACTIVITY_KIND);
 
@@ -78,6 +79,12 @@ export const notificationNavigationSchema = z
     screen(NOTIFICATION_NAVIGATION_KIND.SUBSCRIPTION),
     screen(NOTIFICATION_NAVIGATION_KIND.NOTIFICATIONS),
     screen(NOTIFICATION_NAVIGATION_KIND.NOTIFICATION_SETTINGS),
+    z.strictObject({
+      kind: z.literal(NOTIFICATION_NAVIGATION_KIND.VOICE_NOTE),
+      noteId: voiceNoteIdSchema.meta({
+        description: "앱이 기기에 둔 녹음의 id. 이 기기에 없는 녹음일 수 있다",
+      }),
+    }),
   ])
   .meta({ description: "알림을 눌렀을 때 열 화면 (1.14.1+ 푸시). kind로 판별한다" });
 

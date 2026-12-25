@@ -49,6 +49,7 @@ export const notificationTargetSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('SUBSCRIPTION') }),
   z.object({ kind: z.literal('NOTIFICATIONS') }),
   z.object({ kind: z.literal('NOTIFICATION_SETTINGS') }),
+  z.object({ kind: z.literal('VOICE_NOTE'), noteId: z.string() }),
 ]);
 export type NotificationTarget = z.infer<typeof notificationTargetSchema>;
 
@@ -120,6 +121,8 @@ const NOTIFICATION_TYPE_RULES = {
   PREMIUM_GRANT_ENDING: { aiFeature: null, refreshOnReceipt: 'me' },
   SOCIAL_DIGEST: { aiFeature: null, refreshOnReceipt: null },
   NUDGE_SUGGEST: { aiFeature: null, refreshOnReceipt: null },
+  // 녹음과 정리 결과가 이 기기에 있어 열기 전에 기능을 쓸 수 있는지 묻지 않는다
+  VOICE_NOTE_DIGEST_READY: { aiFeature: null, refreshOnReceipt: null },
 } as const satisfies Record<NotificationType, NotificationTypeRule>;
 
 /** 받은 푸시 종류가 바꾸는 다른 기능의 데이터. 받을 때 다시 받으면 보고 있는 화면에 새 내용이 바로 보인다 */

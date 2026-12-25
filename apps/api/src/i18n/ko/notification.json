@@ -686,6 +686,18 @@
         "title": "첫 친구가 생겼어요",
         "body": "먼저 콕 인사해볼까요?"
       }
+    },
+    "VOICE_NOTE_DIGEST_READY": {
+      "default": {
+        "title": "녹음 정리가 끝났어요",
+        "body": "요약과 찾은 할 일을 확인해보세요"
+      }
+    },
+    "VOICE_NOTE_DIGEST_READY_NO_TODO": {
+      "default": {
+        "title": "녹음 정리가 끝났어요",
+        "body": "정리한 내용을 확인해보세요"
+      }
     }
   },
   "retention": {

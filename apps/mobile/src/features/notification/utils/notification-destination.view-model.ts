@@ -161,6 +161,10 @@ export function getNotificationDestination(
         kind: 'route',
         href: '/settings/notifications',
       }))
+      .with({ kind: 'VOICE_NOTE' }, ({ noteId }) => ({
+        kind: 'route',
+        href: { pathname: '/voice-notes/[draftId]', params: { draftId: noteId } },
+      }))
       .exhaustive()
   );
 }
