@@ -145,15 +145,14 @@ const HEX_RADIX = 16;
 
 // 다시 읽은 캘린더가 같으면 같은 값이라 끊긴 묶음부터 이어 보낸다
 export function fingerprintItems(chunks: readonly (readonly TodoImportItem[])[]): string {
+  const items = chunks.flat();
   let hash = FNV_OFFSET_BASIS;
-  let count = 0;
-  for (const item of chunks.flat()) {
-    count += 1;
+  for (const item of items) {
     for (let index = 0; index < item.sourceKey.length; index += 1) {
       hash = Math.imul(hash ^ item.sourceKey.charCodeAt(index), FNV_PRIME);
     }
   }
-  return `${count}:${(hash >>> 0).toString(HEX_RADIX)}`;
+  return `${items.length}:${(hash >>> 0).toString(HEX_RADIX)}`;
 }
 
 /**

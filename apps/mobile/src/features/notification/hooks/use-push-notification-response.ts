@@ -167,15 +167,15 @@ function useMarketingOptOut(response: PushNotificationResponse | null) {
       return;
     }
     inFlightIdRef.current = target.id;
-    let isSent = false;
-    try {
-      await optOut(token);
-      isSent = true;
-    } catch (error) {
-      // 응답을 남겨 앞에 오면 다시 보낸다. 연결 끊김·4xx는 다시 보내면 되고 5xx·파싱 실패만 이슈로 남긴다
-      logger.warn(NOTIFICATION_LOG_EVENT.RESPONSE_DEFERRED, { error: getErrorMessage(error) });
-      reportUnexpectedError(error);
-    }
+    const isSent = await optOut(token).then(
+      () => true,
+      (error: unknown) => {
+        // 응답을 남겨 앞에 오면 다시 보낸다. 연결 끊김·4xx는 다시 보내면 되고 5xx·파싱 실패만 이슈로 남긴다
+        logger.warn(NOTIFICATION_LOG_EVENT.RESPONSE_DEFERRED, { error: getErrorMessage(error) });
+        reportUnexpectedError(error);
+        return false;
+      },
+    );
     inFlightIdRef.current = null;
     // 보내는 사이 로그아웃으로 슬롯이 비었으면 새 세션의 응답을 지우지 않는다
     if (isSent && !signal.aborted) {

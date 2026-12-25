@@ -22,14 +22,11 @@ export function mapInfiniteItems<TItem, TPage extends ItemPage<TItem>, TData ext
   data: TData & Pages<TPage & ItemPage<TItem>>,
   transform: (item: TItem) => TItem,
 ): TData {
-  let hasChangedPage = false;
   const pages = data.pages.map((page) => {
     const items = page.items.map(transform);
-    if (items.every((item, index) => item === page.items[index])) {
-      return page;
-    }
-    hasChangedPage = true;
-    return { ...page, items };
+    const isUnchanged = items.every((item, index) => item === page.items[index]);
+    return isUnchanged ? page : { ...page, items };
   });
-  return hasChangedPage ? { ...data, pages } : data;
+  const isDataUnchanged = pages.every((page, index) => page === data.pages[index]);
+  return isDataUnchanged ? data : { ...data, pages };
 }
