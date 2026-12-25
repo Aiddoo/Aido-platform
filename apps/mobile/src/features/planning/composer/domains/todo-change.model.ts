@@ -18,6 +18,7 @@ const todoChangeSchema = z.object({
   /** 고친 칸만 담는다. 없는 칸은 서버가 그대로 두고 null은 비운다 */
   fields: todoEditableFieldsSchema.partial(),
   /** 생략은 규칙 유지, null은 반복 끝내기 */
+  // oxlint-disable-next-line no-restricted-properties -- PATCH 값이라 생략(그대로)과 null(끝내기)의 뜻이 다르다
   repeat: todoRepeatSchema.nullable().optional(),
 });
 export type TodoChange = z.infer<typeof todoChangeSchema>;

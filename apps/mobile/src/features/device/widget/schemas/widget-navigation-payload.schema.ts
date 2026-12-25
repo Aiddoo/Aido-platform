@@ -3,8 +3,15 @@ import { z } from 'zod';
 
 import {
   type WidgetNavigationDestination,
-  widgetFeedParametersSchema,
+  widgetFeedActionSchema,
+  widgetFeedDateSchema,
 } from '../domains/widget-navigation.model';
+
+/** 피드 주소의 칸. 모르는 칸(목적지 종류 포함)이 섞인 주소는 받지 않는다 */
+const widgetFeedParametersSchema = z.strictObject({
+  date: widgetFeedDateSchema,
+  action: widgetFeedActionSchema.optional(),
+});
 
 const WIDGET_URI_PROTOCOLS = new Set(['aido:', 'aido-dev:', 'aido-preview:']);
 
@@ -32,8 +39,8 @@ function toDestination(uri: string): WidgetNavigationDestination | null {
       return null;
     }
     // 칸을 먼저 엄격하게 읽고 종류를 붙여 query가 목적지 종류를 정하지 못하게 한다
-    const result = widgetFeedParametersSchema.safeParse(Object.fromEntries(parsed.searchParams));
-    return result.success ? { kind: 'feed', ...result.data } : null;
+    const { data } = widgetFeedParametersSchema.safeParse(Object.fromEntries(parsed.searchParams));
+    return data == null ? null : { kind: 'feed', date: data.date, action: data.action ?? null };
   }
 
   const todoId = /^\/todo\/([1-9]\d*)$/.exec(path)?.[1];

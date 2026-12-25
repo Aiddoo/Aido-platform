@@ -20,6 +20,7 @@ import { noop } from 'es-toolkit';
 import type { ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+// oxlint-disable-next-line no-restricted-imports -- 전체 오류 화면은 Provider 밖에서도 그려져 앱 부품(글꼴·테마 훅)을 쓸 수 없다
 import { Pressable, Text, View } from 'react-native';
 
 initErrorReporting();

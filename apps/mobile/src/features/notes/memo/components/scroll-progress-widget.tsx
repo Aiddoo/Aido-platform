@@ -5,6 +5,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { ArrowUpIcon, IconButton, StyledSafeAreaView } from '@src/shared/ui';
 import { range } from 'es-toolkit';
 import { memo, useEffect, useMemo, useState } from 'react';
+// oxlint-disable-next-line no-restricted-imports -- 메모 화면과 함께 C05가 지운다
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   clamp,
