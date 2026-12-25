@@ -452,9 +452,6 @@ catalogs:
     expo-font:
       specifier: ~59.0.1
       version: 59.0.1
-    expo-glass-effect:
-      specifier: ~59.0.0
-      version: 59.0.0
     expo-haptics:
       specifier: ~59.0.0
       version: 59.0.0
@@ -1017,9 +1014,6 @@ importers:
       expo-font:
         specifier: catalog:expo59
         version: 59.0.1(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
-      expo-glass-effect:
-        specifier: catalog:expo59
-        version: 59.0.0(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       expo-haptics:
         specifier: catalog:expo59
         version: 59.0.0(expo@59.0.7)

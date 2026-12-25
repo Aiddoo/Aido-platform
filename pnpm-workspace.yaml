@@ -165,7 +165,6 @@ catalogs:
     'expo-device': '~59.0.0'
     'expo-file-system': '~59.0.3'
     'expo-font': '~59.0.1'
-    'expo-glass-effect': '~59.0.0'
     'expo-haptics': '~59.0.0'
     'expo-image': '~59.0.5'
     'expo-keep-awake': '~59.0.0'
