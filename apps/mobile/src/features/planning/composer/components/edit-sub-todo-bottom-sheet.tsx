@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TodoComposerSheet } from '@src/features/planning/todo/components/todo-composer-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
+import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
 import { type SubTodo, SubTodoPolicy } from '@src/features/planning/todo/domains/sub-todo.model';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { useDeleteTodo } from '@src/features/planning/todo/hooks/use-delete-todo';
@@ -19,7 +20,6 @@ import type { ComponentProps } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
 import { SubTodoDictation } from './sub-todo-dictation';
-import { SubTodoTitleInput } from './sub-todo-title-input';
 import { TodoFormSheetBoundary } from './todo-form-sheet-boundary';
 
 export function EditSubTodoBottomSheet() {
@@ -96,11 +96,11 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
   });
 
   // 저장 중에는 아무 일도 하지 않는다. 시트를 닫으면 저장 결과를 볼 수 없다. 빈 제목은 저장 대신 닫는다
-  const handleTitleSubmit = (isValid: boolean) => {
+  const handleTitleSubmit = (title: string) => {
     if (isSaving) {
       return;
     }
-    if (!isValid) {
+    if (title.trim() === '') {
       onClose();
 
       return;
@@ -171,12 +171,14 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
       <Controller
         control={form.control}
         name="title"
-        render={({ field, formState: { isValid } }) => (
-          <SubTodoTitleInput
+        render={({ field }) => (
+          <TodoTitleInput
             ref={field.ref}
+            testID="sub-todo-input"
+            placeholder={t('subTodo.placeholder')}
             value={field.value}
             onChange={field.onChange}
-            onSubmitEditing={() => handleTitleSubmit(isValid)}
+            onSubmitEditing={() => handleTitleSubmit(field.value)}
           />
         )}
       />

@@ -16,8 +16,7 @@ export function SubTodoDictation({ value, onChange }: SubTodoDictationProps) {
   return (
     <>
       <SpeechTooltip />
-      {/* 입력칸은 최대 길이를 막지만 받아쓴 글은 넘을 수 있어, 넘으면 조용히 전송이 멈추지 않게 자른다.
-          한도에 걸친 이모지는 반으로 자르지 않고 그 앞까지 담는다 */}
+      {/* 받아쓴 글은 손으로 줄이기 번거로워 한도까지만 담는다. 한도에 걸친 이모지는 반으로 자르지 않는다 */}
       <DictationButton
         value={value}
         onChange={(text) => onChange(truncateGraphemes(text, TODO_LIMITS.TITLE_MAX_LENGTH))}
