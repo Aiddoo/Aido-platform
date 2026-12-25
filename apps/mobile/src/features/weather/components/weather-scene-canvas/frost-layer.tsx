@@ -336,7 +336,7 @@ function buildEdgeFrost(width: number, height: number): SkPath[] {
 }
 
 function FrostLayerEdgeFrost({ width, height, time }: Omit<FrostLayerProps, 'isLowEndDevice'>) {
-  // React Compiler가 `X.Part = function` 조각을 컴파일하지 않으므로 손으로 메모한다
+  // 아래 effect가 놓는 네이티브 경로라 컴파일러의 메모에 맡기지 않고 입력이 같으면 같은 경로임을 고정한다
   const paths = useMemo(() => buildEdgeFrost(width, height), [width, height]);
   // prop 경로는 Canvas가 커밋 때 복사해 기록하므로 정리 함수에서 바로 놓는다(shared value 경로와 다르다)
   useEffect(
