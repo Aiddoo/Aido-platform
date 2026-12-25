@@ -401,7 +401,6 @@ function CommentField({
           isDisabled={isSubmitting}
           isInvalid={error != null}
           variant="plain"
-          textSize="b3"
           shouldPreserveErrorSpace={false}
           errorMessage={resolveValidationMessage(error, {
             default: 'comment.required',

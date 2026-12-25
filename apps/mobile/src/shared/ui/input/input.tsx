@@ -3,30 +3,22 @@ import { useRef, useState } from 'react';
 import { TextInput } from 'react-native';
 
 import { Box } from '../box/box';
-import { Text } from '../text/text';
+import { FIELD_COLOR_PROPS } from './field-color-props';
+import { FieldLabel } from './field-label';
+import { FieldMessage } from './field-message';
 import { type FocusedFieldNode, useReportFocusedField } from './focused-field';
 import type { InputProps } from './input.types';
-import {
-  INPUT_TEXT_SIZES,
-  inputContainerVariants,
-  inputLabelVariants,
-  inputTextVariants,
-} from './input.variants';
+import { fieldBoxVariants } from './input.variants';
 
 export function Input({
   ref,
-  variant = 'filled',
-  size = 'large',
   label,
   isDisabled = false,
   isInvalid = false,
   errorMessage,
-  renderErrorMessage = true,
-  leftContent,
+  hasErrorMessage = true,
   rightContent,
-  placeholder,
   className,
-  value,
   onChange,
   onFocus,
   onBlur,
@@ -39,7 +31,7 @@ export function Input({
   return (
     <Box
       ref={fieldRef}
-      gap={4}
+      gap={8}
       onLayout={() => {
         // 오류 문구가 여러 줄이 되는 등 칸 높이가 바뀌면 칸 전체를 다시 알린다
         if (isFocused) {
@@ -47,52 +39,44 @@ export function Input({
         }
       }}
     >
-      {label != null && label.length > 0 && (
-        <Text size="e1" className={inputLabelVariants({ isFocused, isInvalid })}>
-          {label}
-        </Text>
-      )}
-      <Box
-        className={cn(
-          inputContainerVariants({ variant, size, isFocused, isDisabled, isInvalid }),
-          className,
+      <Box gap={6}>
+        {label != null && (
+          <FieldLabel isFocused={isFocused} isInvalid={isInvalid}>
+            {label}
+          </FieldLabel>
         )}
-      >
-        {leftContent && <Box className="mr-3">{leftContent}</Box>}
-        <TextInput
-          ref={ref}
-          value={value}
-          onChangeText={onChange}
-          allowFontScaling={false}
-          // Android는 이 색을 그대로 칠해 고른 글자가 안 읽힌다(iOS는 스스로 옅게 한다)
-          selectionColorClassName="accent-main android:accent-main/30"
-          selectionHandleColorClassName="accent-main"
-          cursorColorClassName="accent-main"
-          placeholder={placeholder}
-          editable={!isDisabled}
-          className={inputTextVariants({
-            fontSize: INPUT_TEXT_SIZES[size],
-            hasLeftContent: !!leftContent,
-          })}
-          onFocus={(event) => {
-            setIsFocused(true);
-            reportFocusedField(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setIsFocused(false);
-            reportFocusedField(false);
-            onBlur?.(event);
-          }}
-          {...props}
-        />
-        {rightContent && <Box className="ml-3">{rightContent}</Box>}
+        <Box
+          className={cn(
+            fieldBoxVariants({ isFocused, isInvalid }),
+            'min-h-13 flex-row items-center',
+            isDisabled && 'opacity-disabled',
+            className,
+          )}
+        >
+          <TextInput
+            ref={ref}
+            accessibilityLabel={label}
+            allowFontScaling={false}
+            editable={!isDisabled}
+            className="flex-1 py-3 font-medium text-(length:--text-b1) text-foreground"
+            {...FIELD_COLOR_PROPS}
+            {...props}
+            onChangeText={onChange}
+            onFocus={(event) => {
+              setIsFocused(true);
+              reportFocusedField(true);
+              onFocus?.(event);
+            }}
+            onBlur={(event) => {
+              setIsFocused(false);
+              reportFocusedField(false);
+              onBlur?.(event);
+            }}
+          />
+          {rightContent != null && <Box className="ml-3">{rightContent}</Box>}
+        </Box>
       </Box>
-      {renderErrorMessage && (
-        <Text size="e1" color="danger" className={cn('ml-1', !errorMessage && 'opacity-0')}>
-          {errorMessage || ' '}
-        </Text>
-      )}
+      {hasErrorMessage && <FieldMessage message={errorMessage} />}
     </Box>
   );
 }

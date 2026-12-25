@@ -4,19 +4,14 @@ import { useRef, useState } from 'react';
 import { TextInput } from 'react-native';
 
 import { Box } from '../box/box';
-import { HStack } from '../h-stack/h-stack';
+import { FIELD_COLOR_PROPS } from '../input/field-color-props';
+import { FieldLabel } from '../input/field-label';
+import { FieldMessage } from '../input/field-message';
 import { type FocusedFieldNode, useReportFocusedField } from '../input/focused-field';
+import { fieldBoxVariants } from '../input/input.variants';
 import { TextHighlighter } from '../text-highlighter/text-highlighter';
-import { Text } from '../text/text';
-import { TEXT_SIZE_CLASSES } from '../text/text.variants';
-import { VStack } from '../v-stack/v-stack';
 import type { TextAreaProps, TextAreaVariant } from './text-area.types';
-import {
-  TEXT_AREA_TEXT_SIZES,
-  textAreaContainerVariants,
-  textAreaLabelVariants,
-  textAreaTextVariants,
-} from './text-area.variants';
+import { textAreaContainerVariants, textAreaTextVariants } from './text-area.variants';
 
 // 내용만큼 늘어나는 칸이 스스로 스크롤하면 줄이 늘 때 앞줄이 밀려 가려진다
 function getScrollEnabled(variant: TextAreaVariant, shouldGrowWithContent: boolean) {
@@ -36,10 +31,8 @@ export function TextArea({
   errorMessage,
   counter,
   shouldPreserveErrorSpace = true,
-  textSize,
   shouldGrowWithContent = false,
   highlights = [],
-  placeholder,
   className,
   value,
   onChange,
@@ -60,10 +53,7 @@ export function TextArea({
   }>({});
   const hasMeasuredVerticalChromeRef = useRef(false);
   const { fontScale } = useFontScale();
-  const textClassName = cn(
-    textAreaTextVariants({ variant, fontSize: TEXT_AREA_TEXT_SIZES[variant] }),
-    textSize != null && TEXT_SIZE_CLASSES[textSize],
-  );
+  const textClassName = textAreaTextVariants({ variant });
   const growingContainerStyle =
     shouldGrowWithContent && contentHeight != null && verticalChromeHeight != null
       ? {
@@ -100,16 +90,17 @@ export function TextArea({
         }
       }}
     >
-      {label != null && label.length > 0 && (
-        <Text size="e1" className={textAreaLabelVariants({ isFocused, isInvalid })}>
-          {label}
-        </Text>
-      )}
-      <VStack gap={4} className={cn(variant === 'bare' && 'flex-1')}>
+      <Box gap={6} className={cn(variant === 'bare' && 'flex-1')}>
+        {label != null && (
+          <FieldLabel isFocused={isFocused} isInvalid={isInvalid}>
+            {label}
+          </FieldLabel>
+        )}
         <Box
           style={growingContainerStyle}
           className={cn(
-            textAreaContainerVariants({ variant, isFocused, isDisabled, isInvalid }),
+            variant === 'filled' && fieldBoxVariants({ isFocused, isInvalid }),
+            textAreaContainerVariants({ variant, isDisabled }),
             className,
           )}
           onLayout={(event) => {
@@ -128,18 +119,16 @@ export function TextArea({
           <TextInput
             ref={ref}
             value={value}
-            onChangeText={onChange}
+            accessibilityLabel={label}
             allowFontScaling={false}
-            // Android는 이 색을 그대로 칠해 고른 글자가 안 읽힌다(iOS는 스스로 옅게 한다)
-            selectionColorClassName="accent-main android:accent-main/30"
-            selectionHandleColorClassName="accent-main"
-            cursorColorClassName="accent-main"
-            placeholder={placeholder}
             editable={!isDisabled}
             multiline
             scrollEnabled={getScrollEnabled(variant, shouldGrowWithContent)}
             textAlignVertical="top"
             className={textClassName}
+            {...FIELD_COLOR_PROPS}
+            {...props}
+            onChangeText={onChange}
             onFocus={(event) => {
               setIsFocused(true);
               reportFocusedField(true);
@@ -160,18 +149,12 @@ export function TextArea({
               }
               onContentSizeChange?.(event);
             }}
-            {...props}
           />
         </Box>
-        {(shouldPreserveErrorSpace || errorMessage != null || counter != null) && (
-          <HStack gap={8}>
-            <Text size="e1" color="danger" className={cn('flex-1', !errorMessage && 'opacity-0')}>
-              {errorMessage ?? ' '}
-            </Text>
-            {counter}
-          </HStack>
-        )}
-      </VStack>
+      </Box>
+      {(shouldPreserveErrorSpace || errorMessage != null || counter != null) && (
+        <FieldMessage message={errorMessage} counter={counter} />
+      )}
     </Box>
   );
 }

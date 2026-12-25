@@ -213,7 +213,6 @@ function SubTodoTitlesInputItem({
           ref={ref}
           variant="row"
           shouldPreserveErrorSpace={false}
-          textSize="b3"
           placeholder={isNewRow ? t('subTodo.addItem') : undefined}
           accessibilityLabel={
             isNewRow ? t('subTodo.addItem') : t('subTodo.inputLabel', { position })
