@@ -9,6 +9,7 @@ import {
 } from "@aido/api/contracts/notification/v1";
 import { ErrorCode } from "@aido/api/errors";
 import { eq } from "drizzle-orm";
+import { countBy } from "es-toolkit";
 import request from "supertest";
 
 import { UpcomingRenewalNotifierPort } from "#api/modules/billing/subscriptions/application/ports/upcoming-renewal-notifier.port";
@@ -931,6 +932,36 @@ describe("알림 E2E", () => {
   });
 
   describe("시드 데이터 기반 알림 조회", () => {
+    const allTypes = { FOLLOW_NEW: 5, SYSTEM_NOTICE: 3, TODO_REMINDER: 17, MORNING_REMINDER: 2 };
+
+    it.each([
+      { query: {}, expected: allTypes },
+      { query: { category: "ALL" }, expected: allTypes },
+      { query: { category: "SOCIAL" }, expected: { FOLLOW_NEW: 5 } },
+      { query: { category: "NOTICE" }, expected: { SYSTEM_NOTICE: 3 } },
+      { query: { category: "TODO" }, expected: { TODO_REMINDER: 17, MORNING_REMINDER: 2 } },
+      { query: { unreadOnly: true }, expected: { ...allTypes, FOLLOW_NEW: 3 } },
+      { query: { category: "SOCIAL", unreadOnly: true }, expected: { FOLLOW_NEW: 3 } },
+    ])("$query 조회는 종류마다 $expected 만큼 준다", async ({ query, expected }) => {
+      // Given
+      const user = await testContext.helpers.createVerifiedUser("notif-table@test.com", password);
+      await seedNotifications(user.userId);
+
+      // When
+      const response = await request(testContext.app.getHttpServer())
+        .get("/v1/notifications")
+        .query({ limit: 50, ...query })
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .expect(200);
+
+      // Then
+      const { notifications, unreadCount } = notificationListResponseSchema.parse(
+        response.body.data,
+      );
+      expect(countBy(notifications, ({ type }) => type)).toEqual(expected);
+      expect(unreadCount).toBe(25);
+    });
+
     it("category=SOCIAL 필터링 시 소셜 알림만 반환해야 한다", async () => {
       // Given
       const user = await testContext.helpers.createVerifiedUser(
@@ -1051,9 +1082,8 @@ describe("알림 E2E", () => {
       }
     });
 
-    it("cursor=0으로 요청하면 첫 페이지와 동일한 결과를 반환한다", async () => {
+    it("cursor=0으로 요청하면 400이 아니라 빈 쪽을 준다", async () => {
       // Given
-      // cursor=0은 유효한 요청 (nonnegative 정수)
       const user = await testContext.helpers.createVerifiedUser(
         "notif-seed-cursor0@test.com",
         password,
@@ -1061,15 +1091,14 @@ describe("알림 E2E", () => {
       await seedNotifications(user.userId);
 
       // When
-      const cursorZeroPage = await request(testContext.app.getHttpServer())
-        .get("/v1/notifications?limit=10&cursor=0")
+      const response = await request(testContext.app.getHttpServer())
+        .get("/v1/notifications")
+        .query({ limit: 10, cursor: 0 })
         .set("Authorization", `Bearer ${user.accessToken}`)
         .expect(200);
 
       // Then
-      expect(cursorZeroPage.body.success).toBe(true);
-      expect(cursorZeroPage.body.data.notifications).toBeInstanceOf(Array);
-      expect(cursorZeroPage.body.data).toHaveProperty("hasMore");
+      expect(response.body.data).toMatchObject({ notifications: [], hasMore: false });
     });
 
     it("MORNING_REMINDER 알림이 치환된 title로 정상 조회되어야 한다", async () => {
@@ -1163,6 +1192,51 @@ describe("알림 E2E", () => {
   });
 
   describe("알림 읽음 처리", () => {
+    it("하나를 읽고 나머지를 모두 읽으면 읽은 개수와 남은 개수가 정확히 바뀐다", async () => {
+      // Given
+      const user = await testContext.helpers.createVerifiedUser("notif-read@test.com", password);
+      await seedNotifications(user.userId);
+      const server = testContext.app.getHttpServer();
+      const authorization = `Bearer ${user.accessToken}`;
+      const target = requireRecord(
+        await testContext.testDatabase
+          .getClient()
+          .query.notification.findFirst({ where: { userId: user.userId, isRead: false } }),
+      );
+      const readUnreadCount = async () => {
+        const response = await request(server)
+          .get("/v1/notifications/unread-count")
+          .set("Authorization", authorization)
+          .expect(200);
+        return response.body.data;
+      };
+      const patch = async (path: string) => {
+        const response = await request(server)
+          .patch(`/v1/notifications/${path}`)
+          .set("Authorization", authorization)
+          .expect(200);
+        return response.body.data;
+      };
+
+      // When
+      const before = await readUnreadCount();
+      const readOne = await patch(`${target.id}/read`);
+      const afterOne = await readUnreadCount();
+      const readAll = await patch("read-all");
+      const afterAll = await readUnreadCount();
+      const readAllAgain = await patch("read-all");
+
+      // Then
+      expect([before, afterOne, afterAll]).toEqual([
+        { unreadCount: 25 },
+        { unreadCount: 24 },
+        { unreadCount: 0 },
+      ]);
+      expect(readOne).toEqual({ message: "알림을 읽음 처리했습니다.", readCount: 1 });
+      expect(readAll).toEqual({ message: "모든 알림을 읽음 처리했습니다.", readCount: 24 });
+      expect(readAllAgain.readCount).toBe(0);
+    });
+
     describe("POST /notifications/:id/opened - 푸시 탭 기록", () => {
       it("탭을 멱등 기록하고 알림을 즉시 읽음 처리한다", async () => {
         // Given
