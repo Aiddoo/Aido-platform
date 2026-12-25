@@ -15,7 +15,7 @@
     "categoryTodosMoved": "할 일 {{count}}개를 ‘{{name}}’ 카테고리로 옮겼어요",
     "categoryDeletedWithTodos": "‘{{name}}’ 카테고리와 할 일 {{count}}개를 삭제했어요",
     "recurringCategoryLimit": "반복 할 일을 만들면 카테고리 한도를 넘어요. 기간을 줄여주세요.",
-    "categoryLimitReached": "이 카테고리에 할 일을 더 추가할 수 없어요. 완료하거나 다른 카테고리로 옮겨주세요.",
+    "categoryLimitReached": "이 카테고리에 할 일을 더 추가할 수 없어요. 다른 카테고리를 골라주세요.",
     "subTodoAddFailed": "하위 할 일을 추가하지 못했어요",
     "subTodoUpdateFailed": "하위 할 일을 수정하지 못했어요",
     "subTodoDeleteFailed": "하위 할 일을 삭제하지 못했어요",

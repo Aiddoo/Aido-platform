@@ -1,11 +1,13 @@
-import { ErrorCode } from '@aido/api/errors';
+import { ErrorCode, type ErrorCodeType } from '@aido/api/errors';
 
 import { createTodoApiError } from '../__tests__/todo.fixtures';
 import {
+  findRejectedTodoField,
   findTodoBatchRejection,
   isCategoryTodoLimitError,
   isRecurringCategoryTodoLimitError,
   isTodoUnavailableError,
+  type RejectedTodoField,
 } from './todo.error';
 
 describe('isTodoUnavailableError', () => {
@@ -56,6 +58,38 @@ describe('isRecurringCategoryTodoLimitError', () => {
 
     // Then
     expect(result).toBe(true);
+  });
+});
+
+describe('findRejectedTodoField', () => {
+  it.each([
+    { name: '카테고리가 가득 참', code: ErrorCode.TODO_0811, expected: 'categoryId' },
+    { name: '회차가 카테고리 한도를 넘음', code: ErrorCode.TODO_0813, expected: 'repeat' },
+    { name: '반복 개수 한도', code: ErrorCode.TODO_0842, expected: 'repeat' },
+    { name: '생길 날이 없는 반복', code: ErrorCode.TODO_0843, expected: 'repeat' },
+    { name: '받을 수 없는 반복 규칙', code: ErrorCode.TODO_0845, expected: 'repeat' },
+    { name: '이미 끝난 반복', code: ErrorCode.TODO_0846, expected: null },
+    { name: '지워진 할 일', code: ErrorCode.TODO_0801, expected: null },
+  ] satisfies { name: string; code: ErrorCodeType; expected: RejectedTodoField | null }[])(
+    '$name($code)이면 다시 고를 칸은 $expected다',
+    ({ code, expected }) => {
+      // Given
+      const error = createTodoApiError({ code });
+
+      // When
+      const field = findRejectedTodoField(error);
+
+      // Then
+      expect(field).toBe(expected);
+    },
+  );
+
+  it('끊긴 연결은 다시 고를 칸이 없다', () => {
+    // When
+    const field = findRejectedTodoField(new Error('network'));
+
+    // Then
+    expect(field).toBeNull();
   });
 });
 

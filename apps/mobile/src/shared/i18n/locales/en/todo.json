@@ -19,7 +19,7 @@
     "categoryDeletedWithTodos_one": "Deleted \"{{name}}\" and {{count}} to-do",
     "categoryDeletedWithTodos_other": "Deleted \"{{name}}\" and {{count}} to-dos",
     "recurringCategoryLimit": "These repeating to-dos would go over the category limit. Try a shorter period.",
-    "categoryLimitReached": "You can't add more to-dos to this category. Complete some or move them to another category.",
+    "categoryLimitReached": "You can't add more to-dos to this category. Choose another category.",
     "subTodoAddFailed": "Couldn't add the subtask",
     "subTodoUpdateFailed": "Couldn't update the subtask",
     "subTodoDeleteFailed": "Couldn't delete the subtask",
