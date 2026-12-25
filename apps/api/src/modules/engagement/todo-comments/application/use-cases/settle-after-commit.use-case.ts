@@ -1,3 +1,5 @@
+import { zip } from "es-toolkit";
+
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
 
@@ -30,9 +32,8 @@ export class SettleAfterCommitUseCase {
   async execute(tasks: readonly AfterCommitTask[]): Promise<void> {
     const settled = await Promise.allSettled(tasks.map((task) => Promise.try(() => task.run())));
 
-    for (const [index, task] of tasks.entries()) {
-      const result = settled[index];
-      if (result?.status === "rejected") {
+    for (const [task, result] of zip(tasks, settled)) {
+      if (result.status === "rejected") {
         this.#dependencies.logger.warn({
           event: task.failureEvent,
           ...task.context,

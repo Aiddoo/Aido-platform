@@ -1,3 +1,5 @@
+import { zip } from "es-toolkit";
+
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { localDateIn, resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
@@ -51,7 +53,9 @@ export class ReserveBatchPushRateLimitsUseCase {
       ),
     );
     const limitedCandidates = new Set(
-      reservable.filter((_, index) => reservations[index] === "limited"),
+      zip(reservable, reservations)
+        .filter(([, reservation]) => reservation === "limited")
+        .map(([candidate]) => candidate),
     );
 
     return candidates.map((candidate) =>

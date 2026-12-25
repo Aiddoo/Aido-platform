@@ -1,3 +1,5 @@
+import { zip } from "es-toolkit";
+
 import { minutesToSweep } from "#api/shared/application/minutes-to-sweep";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -106,11 +108,11 @@ export class SweepTimezoneRemindersUseCase {
     const results = await Promise.allSettled(
       groups.map((timezoneContext) => this.#dependencies.dueReminders.execute(timezoneContext)),
     );
-    for (const [index, result] of results.entries()) {
+    for (const [group, result] of zip(groups, results)) {
       if (result.status === "rejected") {
         this.#dependencies.logger.error({
           event: ReminderLogEvent.TIMEZONE_AWARE_REMINDER_TIMEZONE_FAILED,
-          timezones: groups[index]?.timezones ?? [],
+          timezones: group.timezones,
           errorType: toErrorType(result.reason),
         });
       }
