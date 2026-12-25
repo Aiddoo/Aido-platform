@@ -58,6 +58,26 @@ tester.run('storage-key-location', rules['storage-key-location'], {
   ],
 });
 
+tester.run('storage-key-shape', rules['storage-key-shape'], {
+  valid: [
+    "const KEY = 'aido_coachmark_v1';",
+    'const key = `aido_activation_v2:${accountId}`;',
+    'const key = `aido_offline_model_declined_v1:${accountId}:${locale}`;',
+    "const label = 'aido';",
+    { code: "const KEY = 'aido_language';", options: [{ frozenKeys: ['aido_language'] }] },
+  ],
+  invalid: [
+    { code: "const KEY = 'aido_theme_mode';", errors: 1 },
+    { code: "const KEY = 'aido_themeMode_v1';", errors: 1 },
+    { code: 'const key = `aido_draft_${accountId}`;', errors: 1 },
+    {
+      code: "const KEY = 'aido_language_code';",
+      options: [{ frozenKeys: ['aido_language'] }],
+      errors: 1,
+    },
+  ],
+});
+
 tester.run('http-status-literal', rules['http-status-literal'], {
   valid: [
     'error.status === HttpStatus.NOT_FOUND;',

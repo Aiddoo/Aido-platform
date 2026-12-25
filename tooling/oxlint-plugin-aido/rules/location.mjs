@@ -150,6 +150,39 @@ const storageKeyLocation = {
   },
 };
 
+const STORAGE_KEY_SHAPE = /^aido(?:_[a-z0-9]+)+_v\d+(?::|$)/u;
+
+// 저장 모양이 바뀌면 판(_v2)을 올려 옛 값과 섞이지 않게 한다. 판 없이 나간 키는 바꾸면 사용자의 설정이 사라져 frozenKeys로 둔다
+const storageKeyShape = {
+  meta: {
+    type: 'suggestion',
+    schema: [
+      {
+        type: 'object',
+        properties: { frozenKeys: { type: 'array', items: { type: 'string' } } },
+        additionalProperties: false,
+      },
+    ],
+  },
+  create(context) {
+    const frozenKeys = new Set(context.options[0]?.frozenKeys ?? []);
+    function check(node) {
+      const text = getLeadingText(node);
+      if (
+        text?.startsWith(STORAGE_KEY_PREFIX) &&
+        !STORAGE_KEY_SHAPE.test(text) &&
+        !frozenKeys.has(text)
+      ) {
+        context.report({
+          node,
+          message: `${text}: 기기 저장 키는 aido_{무엇}_{낱말}_v{n}이고 계정마다 다르면 :\${accountId}를 붙입니다(aido_invite_paw_print_celebrated_v1).`,
+        });
+      }
+    }
+    return { Literal: check, TemplateLiteral: check };
+  },
+};
+
 const COMPARISON_OPERATORS = new Set(['===', '!==', '==', '!=', '<', '<=', '>', '>=']);
 const STATUS_PROPERTY_NAMES = new Set(['status', 'statusCode']);
 const STATUS_CONSTANT_NAME = /^[A-Z][A-Z0-9_]*_STATUS(?:_CODE)?$/u;
@@ -334,6 +367,7 @@ export default {
   'track-location': trackLocation,
   'query-client-location': queryClientLocation,
   'storage-key-location': storageKeyLocation,
+  'storage-key-shape': storageKeyShape,
   'http-status-literal': httpStatusLiteral,
   'app-state-location': appStateLocation,
   'back-handler-location': backHandlerLocation,

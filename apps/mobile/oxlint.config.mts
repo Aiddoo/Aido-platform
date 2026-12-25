@@ -208,6 +208,21 @@ export default defineConfig({
         'aido/props-interface': 'error',
         'aido/query-client-location': 'error',
         'aido/storage-key-location': 'error',
+        'aido/storage-key-shape': [
+          'error',
+          {
+            // 판 없이 나간 키. 이름을 바꾸면 사람이 고른 설정과 기기 id가 사라진다
+            frozenKeys: [
+              'aido_calendar_view_mode',
+              'aido_font_scale',
+              'aido_language',
+              'aido_theme_mode',
+              'aido_installation_id',
+              'aido_device_id',
+              'aido_draft_encryption_key',
+            ],
+          },
+        ],
         'aido/http-status-literal': 'error',
         'aido/app-state-location': 'error',
         'aido/back-handler-location': 'error',
