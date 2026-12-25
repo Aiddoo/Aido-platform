@@ -4,7 +4,7 @@ import type { TodoCategoryIcon } from '@aido/api/vocabulary';
 export const CATEGORY_ICON_VIEW_SIZE = 24;
 
 /** ink는 그림 색, hole은 파낸 자리라 바탕(카테고리) 색이다 */
-export type CategoryIconTone = 'ink' | 'hole';
+type CategoryIconTone = 'ink' | 'hole';
 
 export interface CategoryIconPath {
   d: string;

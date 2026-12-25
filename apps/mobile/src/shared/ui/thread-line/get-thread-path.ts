@@ -13,7 +13,7 @@ interface ThreadBend {
 }
 
 /** 줄의 왼쪽 위에서 시작해 옆으로 굽어 딸린 줄에 닿는 길. 그림의 왼쪽 끝은 실의 왼쪽 테두리다 */
-export interface ThreadPath {
+interface ThreadPath {
   left: number;
   width: number;
   height: number;

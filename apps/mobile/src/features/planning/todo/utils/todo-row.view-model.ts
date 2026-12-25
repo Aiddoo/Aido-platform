@@ -16,7 +16,7 @@ interface TodoRowLabelOptions {
 }
 
 /** 소리로 읽는 반복. 요일을 가운뎃점 대신 쉼표로 띄워 하나씩 읽게 한다 */
-export function getSpokenRepeat(repeat: TodoRepeat | null, language: string): string {
+function getSpokenRepeat(repeat: TodoRepeat | null, language: string): string {
   return repeat == null
     ? t('todo:chip.repeat')
     : t('todo:repeat.spokenRule', {

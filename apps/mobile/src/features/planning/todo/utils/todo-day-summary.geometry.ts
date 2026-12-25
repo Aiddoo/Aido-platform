@@ -43,7 +43,7 @@ const TOOLS_WIDTH = { withTemperature: 184, withoutTemperature: 164 } as const;
 /** 두 자리까지는 가장 크게 보이고, 자릿수가 늘면 문장이 한 줄에 남게 줄인다 */
 const COUNT_FONT_SIZE = { default: 35, threeDigits: 32, capped: 28 } as const;
 
-export interface DaySummaryPoint {
+interface DaySummaryPoint {
   x: number;
   y: number;
 }

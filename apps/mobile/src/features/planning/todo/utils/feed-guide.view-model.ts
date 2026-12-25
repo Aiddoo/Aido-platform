@@ -1,5 +1,5 @@
 /** 목록 위에 띄우는 안내 */
-export type TopFeedGuide = 'carryOver' | 'activation';
+type TopFeedGuide = 'carryOver' | 'activation';
 
 interface TopFeedGuideCandidates {
   hasCarryOverTodos: boolean;
