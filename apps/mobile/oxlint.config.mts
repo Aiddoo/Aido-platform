@@ -30,6 +30,30 @@ const APP_PROPERTIES = [
   'zodStrip',
 ];
 
+// 위치·틀만 말하는 이름. 옵션이 기본 목록을 대신하므로 기본 10개(Body~Wrappers)도 함께 적는다
+const POSITION_SUFFIXES = [
+  'Body',
+  'Bodies',
+  'Frame',
+  'Frames',
+  'Section',
+  'Sections',
+  'Block',
+  'Blocks',
+  'Wrapper',
+  'Wrappers',
+  'Detail',
+  'Details',
+  'Content',
+  'Contents',
+  'Panel',
+  'Panels',
+  'Area',
+  'Areas',
+  'Info',
+  'Inner',
+];
+
 export default defineConfig({
   extends: [rootConfig],
   plugins: ['import', 'typescript', 'unicorn', 'node', 'react', 'jest', 'promise'],
@@ -37,7 +61,6 @@ export default defineConfig({
     correctness: 'error',
   },
   ignorePatterns: [
-    '**/*.generated.*',
     'assets/**',
     '.agents/**',
     '.claude/skills/**',
@@ -46,7 +69,6 @@ export default defineConfig({
     'uniwind-types.d.ts',
   ],
   rules: {
-    'eslint/curly': ['error', 'all'],
     'eslint/no-void': 'error',
     'react/rules-of-hooks': 'error',
     'react/exhaustive-deps': 'error',
@@ -124,7 +146,13 @@ export default defineConfig({
     {
       files: ['src/**', 'app/**'],
       rules: {
-        'no-restricted-imports': restrictedImports('herouiWrapped'),
+        'no-restricted-properties': restrictedProperties('toSorted', 'arrayFromAsync'),
+        'aido/no-strict-nullish': 'error',
+        'aido/range-comparison-order': 'error',
+        'aido/predicate-name': 'error',
+        'aido/icon-prop-name': 'error',
+        // 테스트에서도 메서드를 값으로 넘기면 this가 끊긴다
+        'aido/no-unbound-policy-method': 'error',
       },
     },
     {
@@ -132,6 +160,53 @@ export default defineConfig({
       excludeFiles: TEST_FILES,
       rules: {
         'no-restricted-imports': restrictedImports(...APP_IMPORTS),
+        'no-restricted-properties': restrictedProperties(...APP_PROPERTIES, 'routerSetParams'),
+        'aido/function-declaration': 'error',
+        'aido/policy-facade': 'error',
+        'aido/function-name': 'error',
+        'aido/type-name': 'error',
+        'aido/worklet-param-default': 'error',
+        'aido/no-render-call': 'error',
+        'aido/tabs-label-text': 'error',
+        'aido/form-shape': 'error',
+        'aido/no-role-comparison': 'error',
+        'aido/query-key-location': 'error',
+        'aido/namespace-function-name': 'error',
+        'aido/no-destructured-search-params': 'error',
+        'aido/no-class-method': 'error',
+        'aido/no-object-method-shorthand': 'error',
+        'aido/dto-alias': 'error',
+        'aido/time-constant-unit': 'error',
+        'aido/no-return-type-of-hook': 'error',
+        'aido/query-data-alias': 'error',
+        'aido/logger-event-constant': 'error',
+        'aido/no-tracking-in-effect': 'error',
+        'react/forbid-elements': [
+          'error',
+          {
+            forbid: [
+              {
+                element: 'Chip.Label',
+                message: 'Chip.Label은 앱 글꼴을 따르지 않습니다. 글자는 자식 <Text>로 넣으세요.',
+              },
+            ],
+          },
+        ],
+        'aido/error-boundary-fallback': 'error',
+        'aido/forward-on-press': 'error',
+        'aido/namespace-part-name': 'error',
+        'aido/no-inline-query-options': 'error',
+        'aido/no-route-id-props': 'error',
+        'aido/policy-model-parameter': 'error',
+        'aido/props-interface': 'error',
+        'aido/query-client-location': 'error',
+        'aido/storage-key-location': 'error',
+        'aido/http-status-literal': 'error',
+        'aido/app-state-location': 'error',
+        'aido/back-handler-location': 'error',
+        'aido/no-classname-concat': 'error',
+        'aido/shared-value-accessor': 'error',
+        'aido/menu-item-title-text': 'error',
       },
     },
     {
@@ -139,6 +214,7 @@ export default defineConfig({
       excludeFiles: TEST_FILES,
       rules: {
         'no-restricted-imports': restrictedImports(...APP_IMPORTS, 'storedValueIn'),
+        'aido/route-params-guard': 'error',
       },
     },
     {
@@ -152,6 +228,12 @@ export default defineConfig({
           'apiError',
           'codedError',
         ),
+        'no-restricted-properties': restrictedProperties(
+          ...APP_PROPERTIES,
+          'routerSetParams',
+          'hasCode',
+          'keyboardListener',
+        ),
       },
     },
     {
@@ -159,6 +241,7 @@ export default defineConfig({
       excludeFiles: TEST_FILES,
       rules: {
         'no-restricted-imports': restrictedImports(...APP_IMPORTS, 'storedValueIn', 'analytics'),
+        'no-restricted-properties': restrictedProperties(...APP_PROPERTIES, 'routerSetParams'),
       },
     },
     {
@@ -172,6 +255,33 @@ export default defineConfig({
       files: JEST_FILES,
       rules: {
         'no-restricted-imports': restrictedImports('herouiWrapped', 'testQueryClient'),
+        'aido/no-jest-module-mock': 'error',
+        'jest/no-restricted-jest-methods': [
+          'error',
+          {
+            useFakeTimers:
+              'fake timer는 setupFakeTimersPerTest(config)로만 켭니다. 화면을 내리고 남은 타이머를 흘린 뒤 진짜 타이머로 되돌립니다.',
+            useRealTimers:
+              '진짜 타이머로 되돌리는 일은 setupFakeTimersPerTest의 afterEach가 합니다. 바로 부르면 화면을 내릴 때 생긴 타이머가 남습니다.',
+          },
+        ],
+        'jest/no-restricted-matchers': [
+          'error',
+          {
+            toMatchSnapshot:
+              '스냅숏을 쓰지 않습니다. 사용자 결과(문구·동작·캐시 상태)를 단언합니다.',
+            toMatchInlineSnapshot:
+              '스냅숏을 쓰지 않습니다. 사용자 결과(문구·동작·캐시 상태)를 단언합니다.',
+            toThrowErrorMatchingSnapshot: '스냅숏을 쓰지 않습니다. 오류 종류·코드를 단언합니다.',
+            toThrowErrorMatchingInlineSnapshot:
+              '스냅숏을 쓰지 않습니다. 오류 종류·코드를 단언합니다.',
+          },
+        ],
+        'aido/test-spy-target': 'error',
+        'aido/no-real-sleep': 'error',
+        'aido/no-style-assertion': 'error',
+        'aido/test-gwt-comments': 'error',
+        'aido/await-fire-event': 'error',
       },
     },
     {
@@ -184,38 +294,6 @@ export default defineConfig({
       files: ['src/testing/query-client.ts'],
       rules: {
         'no-restricted-imports': restrictedImports('herouiWrapped'),
-      },
-    },
-    {
-      files: ['src/**', 'app/**'],
-      rules: {
-        'no-restricted-properties': restrictedProperties('toSorted', 'arrayFromAsync'),
-      },
-    },
-    {
-      files: ['src/**', 'app/**'],
-      excludeFiles: TEST_FILES,
-      rules: {
-        'no-restricted-properties': restrictedProperties(...APP_PROPERTIES, 'routerSetParams'),
-      },
-    },
-    {
-      files: ['src/features/**'],
-      excludeFiles: TEST_FILES,
-      rules: {
-        'no-restricted-properties': restrictedProperties(
-          ...APP_PROPERTIES,
-          'routerSetParams',
-          'hasCode',
-          'keyboardListener',
-        ),
-      },
-    },
-    {
-      files: ['src/features/**/*.error.ts'],
-      excludeFiles: TEST_FILES,
-      rules: {
-        'no-restricted-properties': restrictedProperties(...APP_PROPERTIES, 'routerSetParams'),
       },
     },
     {
@@ -244,18 +322,10 @@ export default defineConfig({
       },
     },
     {
-      files: ['src/**', 'app/**'],
-      rules: {
-        'aido/no-strict-nullish': 'error',
-        'aido/range-comparison-order': 'error',
-        'aido/predicate-name': 'error',
-        'aido/icon-prop-name': 'error',
-      },
-    },
-    {
       files: ['src/**/*.d.ts'],
       rules: {
         'aido/no-strict-nullish': 'off',
+        'aido/function-declaration': 'off',
       },
     },
     {
@@ -313,49 +383,6 @@ export default defineConfig({
       },
     },
     {
-      files: ['src/**', 'app/**'],
-      excludeFiles: TEST_FILES,
-      rules: {
-        'aido/function-declaration': 'error',
-        'aido/policy-facade': 'error',
-        'aido/function-name': 'error',
-        'aido/type-name': 'error',
-        'aido/worklet-param-default': 'error',
-        'aido/no-render-call': 'error',
-        'aido/tabs-label-text': 'error',
-        'aido/form-shape': 'error',
-        'aido/no-role-comparison': 'error',
-        'aido/query-key-location': 'error',
-        'aido/namespace-function-name': 'error',
-        'aido/no-destructured-search-params': 'error',
-        'aido/no-class-method': 'error',
-        'aido/no-object-method-shorthand': 'error',
-        'aido/dto-alias': 'error',
-        'aido/time-constant-unit': 'error',
-        'aido/no-return-type-of-hook': 'error',
-        'aido/query-data-alias': 'error',
-        'aido/logger-event-constant': 'error',
-        'aido/no-tracking-in-effect': 'error',
-        'react/forbid-elements': [
-          'error',
-          {
-            forbid: [
-              {
-                element: 'Chip.Label',
-                message: 'Chip.Label은 앱 글꼴을 따르지 않습니다. 글자는 자식 <Text>로 넣으세요.',
-              },
-            ],
-          },
-        ],
-      },
-    },
-    {
-      files: ['src/**/*.d.ts'],
-      rules: {
-        'aido/function-declaration': 'off',
-      },
-    },
-    {
       files: ['src/**/domains/**'],
       rules: {
         'aido/no-role-comparison': 'off',
@@ -365,32 +392,10 @@ export default defineConfig({
       files: ['src/features/**', 'app/**'],
       excludeFiles: TEST_FILES,
       rules: {
-        // 위치·틀만 말하는 이름. 옵션이 기본 목록을 대신하므로 기본 10개(Body~Wrappers)도 함께 적는다
         'aido/component-name': [
           'error',
           {
-            suffixes: [
-              'Body',
-              'Bodies',
-              'Frame',
-              'Frames',
-              'Section',
-              'Sections',
-              'Block',
-              'Blocks',
-              'Wrapper',
-              'Wrappers',
-              'Detail',
-              'Details',
-              'Content',
-              'Contents',
-              'Panel',
-              'Panels',
-              'Area',
-              'Areas',
-              'Info',
-              'Inner',
-            ],
+            suffixes: POSITION_SUFFIXES,
             standaloneNames: ['Header', 'Footer'],
           },
         ],
@@ -404,28 +409,7 @@ export default defineConfig({
         'aido/component-name': [
           'error',
           {
-            suffixes: [
-              'Body',
-              'Bodies',
-              'Frame',
-              'Frames',
-              'Section',
-              'Sections',
-              'Block',
-              'Blocks',
-              'Wrapper',
-              'Wrappers',
-              'Detail',
-              'Details',
-              'Content',
-              'Contents',
-              'Panel',
-              'Panels',
-              'Area',
-              'Areas',
-              'Info',
-              'Inner',
-            ],
+            suffixes: POSITION_SUFFIXES,
             standaloneNames: ['Header', 'Footer'],
             allowNames: [
               'ReadableContent',
@@ -459,13 +443,7 @@ export default defineConfig({
       excludeFiles: TEST_FILES,
       rules: {
         'aido/model-exports': 'error',
-      },
-    },
-    {
-      // 테스트에서도 메서드를 값으로 넘기면 this가 끊긴다
-      files: ['src/**', 'app/**'],
-      rules: {
-        'aido/no-unbound-policy-method': 'error',
+        'aido/model-function-exports': 'error',
       },
     },
     {
@@ -496,13 +474,6 @@ export default defineConfig({
       },
     },
     {
-      files: ['app/**'],
-      excludeFiles: TEST_FILES,
-      rules: {
-        'aido/route-params-guard': 'error',
-      },
-    },
-    {
       files: ['src/features/**/*-card.tsx', 'src/shared/ui/**/*-card.tsx'],
       excludeFiles: TEST_FILES,
       rules: {
@@ -513,12 +484,6 @@ export default defineConfig({
       files: ['src/features/**/components/**'],
       rules: {
         'aido/my-page-menu-navigation': 'error',
-      },
-    },
-    {
-      files: JEST_FILES,
-      rules: {
-        'aido/no-jest-module-mock': 'error',
       },
     },
     {
@@ -613,26 +578,6 @@ export default defineConfig({
     // 앱 구조 규칙(docs/architecture/guardrails.md). 켜는 블록 뒤의 "래칫" off 블록은 아직 고치지 않은 기능 폴더다.
     // 기능 층이 그 폴더의 위반을 고치면 그 줄을 지운다. 새 폴더는 처음부터 켜진다
     {
-      files: ['src/**', 'app/**'],
-      excludeFiles: TEST_FILES,
-      rules: {
-        'aido/error-boundary-fallback': 'error',
-        'aido/forward-on-press': 'error',
-        'aido/namespace-part-name': 'error',
-        'aido/no-inline-query-options': 'error',
-        'aido/no-route-id-props': 'error',
-        'aido/policy-model-parameter': 'error',
-        'aido/props-interface': 'error',
-      },
-    },
-    {
-      files: ['src/**/*.model.ts'],
-      excludeFiles: TEST_FILES,
-      rules: {
-        'aido/model-function-exports': 'error',
-      },
-    },
-    {
       files: ['src/features/**/components/**'],
       excludeFiles: TEST_FILES,
       rules: {
@@ -690,20 +635,6 @@ export default defineConfig({
       },
     },
     // 규칙이 처음 나오는 블록이 켜는 자리이고 뒤따르는 같은 규칙의 off 블록은 허용 경로다.
-    {
-      files: ['src/**', 'app/**'],
-      excludeFiles: TEST_FILES,
-      rules: {
-        'aido/query-client-location': 'error',
-        'aido/storage-key-location': 'error',
-        'aido/http-status-literal': 'error',
-        'aido/app-state-location': 'error',
-        'aido/back-handler-location': 'error',
-        'aido/no-classname-concat': 'error',
-        'aido/shared-value-accessor': 'error',
-        'aido/menu-item-title-text': 'error',
-      },
-    },
     {
       files: ['src/**/queries/*-cache.ts', 'src/bootstrap/**', 'src/shared/query/**'],
       rules: {
@@ -848,37 +779,6 @@ export default defineConfig({
             vocabularyParams: { source: 'AnalyticsSource', surface: 'AnalyticsSurface' },
           },
         ],
-      },
-    },
-    {
-      files: JEST_FILES,
-      rules: {
-        'jest/no-restricted-jest-methods': [
-          'error',
-          {
-            useFakeTimers:
-              'fake timer는 setupFakeTimersPerTest(config)로만 켭니다. 화면을 내리고 남은 타이머를 흘린 뒤 진짜 타이머로 되돌립니다.',
-            useRealTimers:
-              '진짜 타이머로 되돌리는 일은 setupFakeTimersPerTest의 afterEach가 합니다. 바로 부르면 화면을 내릴 때 생긴 타이머가 남습니다.',
-          },
-        ],
-        'jest/no-restricted-matchers': [
-          'error',
-          {
-            toMatchSnapshot:
-              '스냅숏을 쓰지 않습니다. 사용자 결과(문구·동작·캐시 상태)를 단언합니다.',
-            toMatchInlineSnapshot:
-              '스냅숏을 쓰지 않습니다. 사용자 결과(문구·동작·캐시 상태)를 단언합니다.',
-            toThrowErrorMatchingSnapshot: '스냅숏을 쓰지 않습니다. 오류 종류·코드를 단언합니다.',
-            toThrowErrorMatchingInlineSnapshot:
-              '스냅숏을 쓰지 않습니다. 오류 종류·코드를 단언합니다.',
-          },
-        ],
-        'aido/test-spy-target': 'error',
-        'aido/no-real-sleep': 'error',
-        'aido/no-style-assertion': 'error',
-        'aido/test-gwt-comments': 'error',
-        'aido/await-fire-event': 'error',
       },
     },
     {

@@ -13,6 +13,3 @@ export const JEST_FILES = [
 
 /** 서버 테스트. 서버는 .test.ts를 쓰지 않는다 */
 export const SERVER_TEST_FILES = ['**/*.spec.ts', '**/*.integration-spec.ts'];
-
-/** 서버와 공유 계약의 단위 테스트 */
-export const UNIT_TEST_FILES = ['**/*.spec.ts', '**/*.test.ts'];

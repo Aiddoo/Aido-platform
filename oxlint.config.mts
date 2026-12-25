@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { defineConfig } from 'oxlint';
 
-import { SERVER_TEST_FILES, UNIT_TEST_FILES } from './tooling/oxlint-plugin-aido/config/globs.mjs';
+import { SERVER_TEST_FILES } from './tooling/oxlint-plugin-aido/config/globs.mjs';
 import { MODERN_SYNTAX } from './tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
 import {
   restrictedImports,
@@ -19,7 +19,7 @@ export default defineConfig({
     denyWarnings: true,
     reportUnusedDisableDirectives: 'error',
   },
-  ignorePatterns: ['**/*.generated.*', '**/dist/**', '**/build/**', '**/coverage/**'],
+  ignorePatterns: ['**/dist/**', '**/build/**', '**/coverage/**'],
   rules: {
     'eslint/eqeqeq': [
       'error',
@@ -63,6 +63,12 @@ export default defineConfig({
       files: ['apps/api/**/*.{ts,tsx}'],
       rules: {
         'typescript/consistent-type-imports': 'off',
+        'typescript/parameter-properties': [
+          'error',
+          {
+            prefer: 'class-property',
+          },
+        ],
       },
     },
     {
@@ -84,7 +90,7 @@ export default defineConfig({
     },
     {
       files: ['apps/api/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
-      excludeFiles: ['**/*.d.ts', '**/generated/**'],
+      excludeFiles: ['**/*.d.ts'],
       rules: {
         'aido/no-strict-nullish': 'error',
       },
@@ -104,7 +110,7 @@ export default defineConfig({
     },
     {
       files: ['apps/api/src/**/*.{ts,tsx}', 'packages/*/src/**/*.ts'],
-      excludeFiles: [...SERVER_TEST_FILES, '**/*.test.ts'],
+      excludeFiles: SERVER_TEST_FILES,
       rules: {
         'aido/time-constant-unit': 'error',
         'aido/no-locale-literal-comparison': 'error',
@@ -310,7 +316,6 @@ export default defineConfig({
       files: [
         '**/*.spec.ts',
         '**/*.test.ts',
-        '**/*.test.tsx',
         '**/*.e2e-spec.ts',
         '**/*.integration-spec.ts',
         'apps/api/test/**/*.ts',
@@ -348,81 +353,6 @@ export default defineConfig({
             multipleFileExtensions: false,
           },
         ],
-      },
-    },
-    {
-      files: ['packages/api/src/**/*.ts'],
-      excludeFiles: UNIT_TEST_FILES,
-      rules: {
-        'no-restricted-imports': restrictedImports('contractRuntime'),
-      },
-    },
-    {
-      files: ['packages/api/src/vocabulary/**/*.ts'],
-      rules: {
-        'no-restricted-imports': restrictedImports('vocabularyRuntime'),
-      },
-    },
-    {
-      files: ['apps/api/src/shared/domain/**/*.ts', 'apps/api/src/shared/application/**/*.ts'],
-      excludeFiles: UNIT_TEST_FILES,
-      rules: {
-        'no-restricted-imports': restrictedImports('sharedLayers', 'vendorSdk'),
-      },
-    },
-    {
-      files: ['apps/api/src/shared/domain/**/*.ts', 'apps/api/src/shared/application/**/*.ts'],
-      excludeFiles: UNIT_TEST_FILES,
-      rules: {
-        'typescript/consistent-type-imports': 'error',
-      },
-    },
-    {
-      files: ['apps/api/src/**/*.providers.ts'],
-      rules: {
-        'eslint/object-shorthand': 'error',
-      },
-    },
-    {
-      files: ['apps/api/src/modules/*/*/domain/**/*.ts', 'apps/api/src/modules/*/shared/**/*.ts'],
-      excludeFiles: UNIT_TEST_FILES,
-      rules: {
-        'no-restricted-imports': restrictedImports(
-          'domainFramework',
-          'domainOuterLayers',
-          'vendorSdk',
-          'contractTypes',
-        ),
-        'typescript/consistent-type-imports': 'error',
-      },
-    },
-    {
-      files: ['apps/api/src/modules/*/*/application/**/*.ts'],
-      excludeFiles: UNIT_TEST_FILES,
-      rules: {
-        'no-restricted-imports': restrictedImports(
-          'applicationFramework',
-          'applicationOuterLayers',
-          'vendorSdk',
-          'contractTypes',
-        ),
-        'typescript/consistent-type-imports': 'error',
-      },
-    },
-    {
-      files: ['apps/api/**/*.{ts,tsx}'],
-      rules: {
-        'typescript/parameter-properties': [
-          'error',
-          {
-            prefer: 'class-property',
-          },
-        ],
-      },
-    },
-    {
-      files: ['apps/api/**/*.{ts,tsx}', 'packages/api/**/*.ts'],
-      rules: {
         'unicorn/numeric-separators-style': [
           'error',
           {
@@ -444,8 +374,60 @@ export default defineConfig({
       },
     },
     {
+      files: ['packages/api/src/**/*.ts'],
+      rules: {
+        'no-restricted-imports': restrictedImports('contractRuntime'),
+      },
+    },
+    {
+      files: ['packages/api/src/vocabulary/**/*.ts'],
+      rules: {
+        'no-restricted-imports': restrictedImports('vocabularyRuntime'),
+      },
+    },
+    {
+      files: ['apps/api/src/shared/domain/**/*.ts', 'apps/api/src/shared/application/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'no-restricted-imports': restrictedImports('sharedLayers', 'vendorSdk'),
+        'typescript/consistent-type-imports': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.providers.ts'],
+      rules: {
+        'eslint/object-shorthand': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/modules/*/*/domain/**/*.ts', 'apps/api/src/modules/*/shared/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'no-restricted-imports': restrictedImports(
+          'domainFramework',
+          'domainOuterLayers',
+          'vendorSdk',
+          'contractTypes',
+        ),
+        'typescript/consistent-type-imports': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/modules/*/*/application/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'no-restricted-imports': restrictedImports(
+          'applicationFramework',
+          'applicationOuterLayers',
+          'vendorSdk',
+          'contractTypes',
+        ),
+        'typescript/consistent-type-imports': 'error',
+      },
+    },
+    {
       files: ['apps/api/src/**/*.{ts,tsx}', 'packages/api/src/**/*.ts'],
-      excludeFiles: [...SERVER_TEST_FILES, '**/*.test.ts'],
+      excludeFiles: SERVER_TEST_FILES,
       rules: {
         ...MODERN_SYNTAX,
         'aido/no-switch-statement': 'error',
