@@ -3,6 +3,7 @@ import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { cn } from '@src/shared/utils/cn';
 import { PressableFeedback } from 'heroui-native';
+import type { ComponentProps } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -22,7 +23,7 @@ const CHECK_SLOT_WIDTH = 22;
 const CHECK_SLOT_GAP = 6;
 const CHECK_SIZE = 18;
 
-interface StepsButtonsProps {
+interface StepsButtonsProps extends Omit<ComponentProps<typeof View>, 'children' | 'onLayout'> {
   index: number;
   isLast: boolean;
   backLabel: string;
@@ -39,6 +40,8 @@ export function StepsButtons({
   nextLabel,
   onBack,
   onNext,
+  style,
+  ...props
 }: StepsButtonsProps) {
   const isReducedMotion = useIsReduceMotionEnabled();
   const fontScaledSize = useFontScaledSize();
@@ -81,7 +84,7 @@ export function StepsButtons({
   };
 
   return (
-    <View onLayout={handleLayout} style={styles.row}>
+    <View {...props} onLayout={handleLayout} style={[styles.row, style]}>
       <Animated.View
         pointerEvents={canGoBack ? 'auto' : 'none'}
         accessibilityElementsHidden={!canGoBack}

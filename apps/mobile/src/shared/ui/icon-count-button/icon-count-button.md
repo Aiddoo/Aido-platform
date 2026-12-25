@@ -37,11 +37,12 @@ import { ICON_COUNT_BUTTON_ICON_SIZE, IconCountButton } from '@src/shared/ui';
 `PressableFeedback`의 props를 그대로 받습니다(`children` 제외). `className`과 `hitSlop`으로
 화면 밀도에 맞게 터치 상자를 조정할 수 있습니다.
 
-| Prop           | Type                    | Description                                                     |
-| -------------- | ----------------------- | --------------------------------------------------------------- |
-| `icon`         | `ReactNode`             | 왼쪽에 놓일 글리프. 크기는 `ICON_COUNT_BUTTON_ICON_SIZE`를 쓴다 |
-| `count`        | `number`                | 표시는 `countDisplay`가 정한다                                  |
-| `countDisplay` | `'capped' \| 'compact'` | 기본 `capped`. [아래](#countdisplay)를 본다                     |
+| Prop                 | Type                    | Description                                                     |
+| -------------------- | ----------------------- | --------------------------------------------------------------- |
+| `icon`               | `ReactNode`             | 왼쪽에 놓일 글리프. 크기는 `ICON_COUNT_BUTTON_ICON_SIZE`를 쓴다 |
+| `count`              | `number`                | 표시는 `countDisplay`가 정한다                                  |
+| `accessibilityLabel` | `string`                | 버튼 이름(필수). 보이는 글자는 숫자뿐이다                       |
+| `countDisplay`       | `'capped' \| 'compact'` | 기본 `capped`. [아래](#countdisplay)를 본다                     |
 
 ### 내보내는 상수
 

@@ -25,6 +25,8 @@ import { Button, Result } from '@src/shared/ui';
 
 ## Props
 
+바깥 `VStack`의 props를 그대로 받는다(`children` 제외).
+
 | Prop          | 타입                         | 기본값      | 설명                                                        |
 | ------------- | ---------------------------- | ----------- | ----------------------------------------------------------- |
 | `title`       | `string`                     | -           | 제목 한 줄(필수)                                            |
@@ -34,8 +36,6 @@ import { Button, Result } from '@src/shared/ui';
 | `placement`   | `'screen' \| 'inline'`       | `'screen'`  | 화면 하나를 채우면 `screen`, 카드·시트·키보드 위면 `inline` |
 | `offsetTop`   | `number`                     | `0`         | `screen`에서 헤더와 이 안내 사이에 있는 탭·검색칸의 높이    |
 | `tone`        | `'neutral' \| 'onSky'`       | `'neutral'` | 하늘 장면 위 안내는 `onSky`                                 |
-| `className`   | `string`                     | -           | 추가 클래스                                                 |
-| `testID`      | `string`                     | -           | 바깥 `VStack`의 testID                                      |
 
 ## 자리
 

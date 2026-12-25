@@ -17,7 +17,4 @@ import { Barcode, DashedDivider, ScallopedContainer } from '@src/shared/ui';
 
 ## Props
 
-| Prop      | 타입     | 기본값 | 설명                           |
-| --------- | -------- | ------ | ------------------------------ |
-| height    | `number` | `32`   | 막대 높이(pt). 레이아웃 고정용 |
-| className | `string` | -      | 여백 등 배치만 조정한다        |
+`HStack`의 props를 그대로 받는다(`children` 제외). `className`으로는 여백 등 배치만 조정한다. 막대 모양은 장식이라 고정이다.

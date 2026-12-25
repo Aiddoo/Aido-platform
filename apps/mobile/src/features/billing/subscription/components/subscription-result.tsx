@@ -1,5 +1,5 @@
 import { useTranslation } from '@src/shared/i18n';
-import { Box, QueryErrorActions, Result, type ResultProps } from '@src/shared/ui';
+import { QueryErrorActions, Result, type ResultProps } from '@src/shared/ui';
 import { useEffect } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
@@ -28,9 +28,13 @@ export function SubscriptionResult({
   }, [isAlert, title, description]);
 
   return (
-    <Box flex={1} accessibilityRole={isAlert ? 'alert' : undefined}>
-      <Result title={title} description={description} {...props} />
-    </Box>
+    <Result
+      flex={1}
+      accessibilityRole={isAlert ? 'alert' : undefined}
+      title={title}
+      description={description}
+      {...props}
+    />
   );
 }
 
