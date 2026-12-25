@@ -62,7 +62,7 @@ export default defineConfig({
       reportsDirectory: "./coverage",
       reporter: ["text", "lcov", "html", "json-summary"],
       include: ["src/**/*.ts"],
-      exclude: ["src/**/*.spec.ts", "src/generated/**", "src/**/*.d.ts"],
+      exclude: ["src/**/*.spec.ts", "src/**/*.d.ts"],
     },
     projects: [
       {
