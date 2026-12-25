@@ -77,8 +77,8 @@ export function FinishedTodos({ todos, expandedById, ...rowProps }: FinishedTodo
       </HeightReveal>
       {firstFoldedTodo != null && (
         <TodoFoldRow
+          left={isOpen ? undefined : <StampPile color={firstFoldedTodo.category.color} />}
           label={isOpen ? t('list.fold') : t('list.finished', { count: foldedTodos.length })}
-          leading={isOpen ? undefined : <StampPile color={firstFoldedTodo.category.color} />}
           isExpanded={isOpen}
           onPress={() => setIsOpen(!isOpen)}
         />
