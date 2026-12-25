@@ -66,6 +66,17 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ['apps/api/**/*.{ts,tsx}', 'packages/api/**/*.ts'],
+      rules: {
+        'import/no-cycle': [
+          'error',
+          {
+            ignoreTypes: false,
+          },
+        ],
+      },
+    },
+    {
       files: ['apps/api/**/*.{ts,tsx}'],
       rules: {
         'typescript/consistent-type-imports': 'off',

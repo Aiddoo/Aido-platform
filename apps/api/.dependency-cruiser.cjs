@@ -22,10 +22,30 @@ module.exports = {
     },
     {
       name: "no-circular",
-      comment: "파일 import 순환은 ESM에서 부팅 실패로 이어진다. 포트나 이벤트로 끊는다.",
+      comment:
+        "파일 import 순환은 ESM에서 부팅 실패로 이어진다. 타입만 도는 순환도 import 한 줄을 고치면 실행 순환이 된다. 포트나 이벤트로 끊는다.",
       severity: "error",
       from: { path: "^src/" },
-      to: { circular: true, dependencyTypesNot: ["type-only"] },
+      to: { circular: true },
+    },
+    {
+      name: "platform-knows-no-module",
+      comment:
+        "platform은 업무 slice를 모른다. DB schema가 읽는 domain의 값 목록·VO 타입만 연다. health는 app.module만 import해 순환할 수 없어 @Public을 쓴다.",
+      severity: "error",
+      from: { path: "^src/platform/", pathNot: "^src/platform/health/" },
+      to: {
+        path: "^src/modules/",
+        pathNot: "^src/modules/[^/]+/[^/]+/domain/[^/]+\\.(?:constants|vo)\\.ts$",
+      },
+    },
+    {
+      name: "db-enum-source-is-leaf",
+      comment:
+        "DB enum의 원본은 값 목록 파일에서 끝난다. 다른 파일을 끌어오면 schema가 순환하고, drizzle-kit은 #api 별칭을 따라가지 못한다.",
+      severity: "error",
+      from: { path: "^src/platform/database/schema/enums\\.schema\\.ts$" },
+      to: { path: "^src/", pathNot: "\\.constants\\.ts$", reachable: true },
     },
     {
       name: "cross-context-only-via-public",
