@@ -173,6 +173,10 @@ export const DailyCompletionPolicy = {
     return completion.completedTodos === 0 ? 'untouched' : 'partial';
   },
 
+  getRemainingCount(completion: DailyCompletionSummary): number {
+    return completion.totalTodos - completion.completedTodos;
+  },
+
   /** 할 일이 많은 순서이고, 같으면 categoryId 순서다 */
   getCategoriesByTodoCount(completion: DailyCompletionSummary): CategoryCompletion[] {
     return orderBy(

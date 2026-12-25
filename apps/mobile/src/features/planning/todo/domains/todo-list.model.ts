@@ -51,6 +51,10 @@ export const TodoListPolicy = {
     );
   },
 
+  getCarryOverTodos(list: TodoListResult, todayKey: DateKey): Todo[] {
+    return list.todos.filter((todo) => TodoPolicy.isCarryOver(todo, todayKey));
+  },
+
   // 완료 전이고 시간이 있으며 아직 지나지 않은 할 일이 있는가
   hasUpcomingTimedTodo(list: TodoListResult, now: WallClockNow): boolean {
     return list.todos.some((todo) => {

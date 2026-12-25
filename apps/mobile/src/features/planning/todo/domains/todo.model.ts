@@ -162,6 +162,16 @@ export const TodoPolicy = {
     return startDate <= date && date <= endDate;
   },
 
+  // 끝난 날이 지났는데 끝내지 못한 할 일. 반복은 다음 회차가 따로 오고 임시 행은 서버가 아직 모른다
+  isCarryOver(todo: Todo, todayKey: DateKey): boolean {
+    return (
+      !todo.completed &&
+      !this.isRecurringTodo(todo) &&
+      !this.isOptimisticTodo(todo) &&
+      this.getDateSpan(todo).endDate < todayKey
+    );
+  },
+
   findShiftedEndDate(todo: Todo, startDate: DateKey): DateKey | null {
     return findShiftedEndDate(todo, startDate);
   },

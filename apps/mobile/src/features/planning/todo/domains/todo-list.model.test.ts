@@ -26,6 +26,35 @@ describe('TodoListPolicy', () => {
     });
   });
 
+  describe('getCarryOverTodos', () => {
+    const YESTERDAY = createDateKey('2026-12-25');
+    const TODAY = createDateKey('2026-12-26');
+
+    it.each([
+      { title: '할 일이 없던 날은 비어 있다', todos: [], expected: [] },
+      {
+        title: '끝낸 일·반복·오늘까지 걸친 일을 빼고 목록 순서대로 남긴다',
+        todos: [
+          createParentTodo({ id: 5, startDate: YESTERDAY }),
+          createParentTodo({ id: 4, startDate: YESTERDAY, completed: true }),
+          createParentTodo({ id: 3, startDate: YESTERDAY, recurrenceGroupId: 'group-1' }),
+          createParentTodo({ id: 2, startDate: YESTERDAY, endDate: TODAY }),
+          createParentTodo({ id: 1, startDate: YESTERDAY }),
+        ],
+        expected: [5, 1],
+      },
+    ])('$title', ({ todos, expected }) => {
+      // Given
+      const list = createTodoListResult({ todos });
+
+      // When
+      const carryOverTodos = TodoListPolicy.getCarryOverTodos(list, TODAY);
+
+      // Then
+      expect(carryOverTodos.map(({ id }) => id)).toEqual(expected);
+    });
+  });
+
   describe('isLastOpenTodo', () => {
     it('할 일이 하나뿐인 날도 그 하나를 끝내면 다 끝낸 날이다', () => {
       // Given

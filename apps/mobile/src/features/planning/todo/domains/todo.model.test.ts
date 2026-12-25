@@ -244,6 +244,63 @@ describe('TodoPolicy', () => {
     });
   });
 
+  describe('isCarryOver', () => {
+    const TODAY = createDateKey('2027-01-01');
+
+    it.each([
+      { title: '어제가 끝이면 넘어온 일이다', overrides: {}, expected: true },
+      {
+        title: '그제가 끝이어도 넘어온 일이다',
+        overrides: { startDate: createDateKey('2026-12-30') },
+        expected: true,
+      },
+      {
+        title: '어제 시작해 오늘까지 걸치면 아직 오늘 일이다',
+        overrides: { endDate: TODAY },
+        expected: false,
+      },
+      {
+        title: '며칠에 걸쳐 어제 끝났으면 넘어온 일이다',
+        overrides: {
+          startDate: createDateKey('2026-12-28'),
+          endDate: createDateKey('2026-12-31'),
+        },
+        expected: true,
+      },
+      {
+        title: '오늘 시작하면 넘어온 일이 아니다',
+        overrides: { startDate: TODAY },
+        expected: false,
+      },
+      { title: '끝냈으면 넘어온 일이 아니다', overrides: { completed: true }, expected: false },
+      {
+        title: '할 일을 끝냈으면 하위 할 일이 남아 있어도 넘어온 일이 아니다',
+        overrides: { completed: true, subTodos: [createSubTodo({ completed: false })] },
+        expected: false,
+      },
+      {
+        title: '하위 할 일을 다 끝냈어도 할 일이 남았으면 넘어온 일이다',
+        overrides: { subTodos: [createSubTodo({ completed: true })] },
+        expected: true,
+      },
+      {
+        title: '반복 회차는 넘어오지 않는다',
+        overrides: { recurrenceGroupId: 'group-1' },
+        expected: false,
+      },
+      { title: '저장 중인 임시 행은 넘어오지 않는다', overrides: { id: -1 }, expected: false },
+    ])('$title', ({ overrides, expected }) => {
+      // Given
+      const todo = createParentTodo({ startDate: createDateKey('2026-12-31'), ...overrides });
+
+      // When
+      const result = TodoPolicy.isCarryOver(todo, TODAY);
+
+      // Then
+      expect(result).toBe(expected);
+    });
+  });
+
   describe('isOptimisticTodo', () => {
     it.each([
       { title: 'id가 음수이면 서버 응답 전의 임시 행이다', id: -1, expected: true },

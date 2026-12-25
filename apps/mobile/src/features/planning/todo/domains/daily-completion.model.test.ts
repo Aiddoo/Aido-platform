@@ -147,6 +147,34 @@ describe('DailyCompletionPolicy', () => {
     );
   });
 
+  describe('getRemainingCount', () => {
+    it.each([
+      { title: '할 일이 없던 날', categoryBreakdown: [], expected: 0 },
+      {
+        title: '모두 끝낸 날',
+        categoryBreakdown: [createCategoryCompletion({ totalTodos: 2, completedTodos: 2 })],
+        expected: 0,
+      },
+      {
+        title: '카테고리 하나에 하나 남은 날',
+        categoryBreakdown: [
+          createCategoryCompletion({ categoryId: 1, totalTodos: 2, completedTodos: 2 }),
+          createCategoryCompletion({ categoryId: 2, totalTodos: 3, completedTodos: 2 }),
+        ],
+        expected: 1,
+      },
+    ])('$title은 $expected개 남았다', ({ categoryBreakdown, expected }) => {
+      // Given
+      const completion = createDailyCompletion({ date: '2026-11-05', categoryBreakdown });
+
+      // When
+      const remainingCount = DailyCompletionPolicy.getRemainingCount(completion);
+
+      // Then
+      expect(remainingCount).toBe(expected);
+    });
+  });
+
   describe('getCategoriesByTodoCount', () => {
     it('할 일이 많은 순서이고, 같으면 categoryId 순서다. 하나도 못 끝낸 카테고리도 센다', () => {
       // Given
