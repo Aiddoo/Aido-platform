@@ -192,4 +192,20 @@ describe("QuotaCharge — 차감 한 건", () => {
     // Then
     expect(results).toEqual([true, false, false, false]);
   });
+
+  it.each([
+    { status: "RESERVED", accepted: true },
+    { status: "COMMITTED", accepted: true },
+    { status: "REFUNDED", accepted: false },
+  ] as const)("$status인 같은 요청은 받아 준 요청=$accepted다", ({ status, accepted }) => {
+    // Given
+    const charge = createQuotaChargeFixture({ status, requestHash: "hash-a" });
+
+    // When
+    const same = charge.isAcceptedRequest({ reason: "voice-note-digest", requestHash: "hash-a" });
+    const other = charge.isAcceptedRequest({ reason: "voice-note-digest", requestHash: "hash-b" });
+
+    // Then
+    expect([same, other]).toEqual([accepted, false]);
+  });
 });

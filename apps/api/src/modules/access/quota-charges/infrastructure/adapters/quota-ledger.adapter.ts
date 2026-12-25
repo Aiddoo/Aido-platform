@@ -4,6 +4,7 @@ import { Injectable } from "@nestjs/common";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import {
+  type AcceptedChargeQuery,
   QuotaLedgerPort,
   type QuotaReserveInput,
 } from "../../application/ports/quota-ledger.port.js";
@@ -12,6 +13,7 @@ import {
   type MeteredFeatureQuotaReadModel,
 } from "../../application/read-models/metered-feature-quota.read-model.js";
 import type { QuotaReservationReadModel } from "../../application/read-models/quota-reservation.read-model.js";
+import { CheckAcceptedChargeUseCase } from "../../application/use-cases/check-accepted-charge.use-case.js";
 import { CommitQuotaReservationUseCase } from "../../application/use-cases/commit-quota-reservation.use-case.js";
 import { GetMeteredFeatureQuotaUseCase } from "../../application/use-cases/get-metered-feature-quota.use-case.js";
 import { RefundQuotaReservationUseCase } from "../../application/use-cases/refund-quota-reservation.use-case.js";
@@ -26,6 +28,7 @@ export class QuotaLedgerAdapter implements QuotaLedgerPort {
   readonly #reopenQuotaReservation: Pick<ReopenQuotaReservationUseCase, "execute">;
   readonly #commitQuotaReservation: Pick<CommitQuotaReservationUseCase, "execute">;
   readonly #refundQuotaReservation: Pick<RefundQuotaReservationUseCase, "execute">;
+  readonly #checkAcceptedCharge: Pick<CheckAcceptedChargeUseCase, "execute">;
   readonly #getMeteredFeatureQuota: Pick<GetMeteredFeatureQuotaUseCase, "execute">;
 
   constructor(
@@ -33,12 +36,14 @@ export class QuotaLedgerAdapter implements QuotaLedgerPort {
     reopenQuotaReservation: ReopenQuotaReservationUseCase,
     commitQuotaReservation: CommitQuotaReservationUseCase,
     refundQuotaReservation: RefundQuotaReservationUseCase,
+    checkAcceptedCharge: CheckAcceptedChargeUseCase,
     getMeteredFeatureQuota: GetMeteredFeatureQuotaUseCase,
   ) {
     this.#reserveQuota = reserveQuota;
     this.#reopenQuotaReservation = reopenQuotaReservation;
     this.#commitQuotaReservation = commitQuotaReservation;
     this.#refundQuotaReservation = refundQuotaReservation;
+    this.#checkAcceptedCharge = checkAcceptedCharge;
     this.#getMeteredFeatureQuota = getMeteredFeatureQuota;
   }
 
@@ -56,6 +61,10 @@ export class QuotaLedgerAdapter implements QuotaLedgerPort {
 
   refund(reservation: QuotaReservationReadModel, reason: QuotaRefundReason): Promise<boolean> {
     return this.#refundQuotaReservation.execute({ reservation, reason });
+  }
+
+  hasAcceptedCharge(query: AcceptedChargeQuery): Promise<boolean> {
+    return this.#checkAcceptedCharge.execute(query);
   }
 
   async read(userId: UserId, feature: MeteredFeatureKey): Promise<MeteredFeatureQuotaReadModel> {
