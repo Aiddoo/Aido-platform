@@ -34,13 +34,14 @@ function classifyInvalidCharacter(character: string): InvalidCharacterKind {
   return CONFUSABLE_CHARACTERS.has(character) ? 'confusable' : 'unused';
 }
 
-// 입력 칸에 보이는 값(정규화·대문자) 기준으로 찾는다. 입력 정규화는 폼 스키마(normalizeInviteCodeInput)가 한다
+// 입력 칸에 보이는 값(정규화·대문자) 기준으로 찾는다. 입력 정규화는 폼 스키마(normalizeInviteCodeInput)가 한다.
+// 이모지를 반쪽 둘로 나누지 않게 글자로 읽고, index는 입력 칸 번호와 같은 UTF-16 자리다
 export function getInvalidCharacters(typedCode: string): InvalidInviteCodeCharacter[] {
-  return typedCode
-    .split('')
-    .flatMap((character, index) =>
-      INVITE_CODE_CHARACTERS.has(character)
-        ? []
-        : [{ character, index, kind: classifyInvalidCharacter(character) }],
-    );
+  return [...typedCode.matchAll(/./gsu)]
+    .filter(([character]) => !INVITE_CODE_CHARACTERS.has(character))
+    .map(({ 0: character, index }) => ({
+      character,
+      index,
+      kind: classifyInvalidCharacter(character),
+    }));
 }
