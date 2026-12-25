@@ -2,7 +2,7 @@ import { basename } from 'node:path';
 
 import { getCalleeName, getImportedName, unwrap } from '../ast.mjs';
 
-// 정해진 층·파일에서만 쓰는 것. 규칙은 쓰임만 찾고 허용 경로는 .oxlintrc.json의 overrides가 끈다
+// 정해진 층·파일에서만 쓰는 것. 규칙은 쓰임만 찾고 허용 경로는 oxlint.config.mts의 overrides가 끈다
 
 function isTypeImport(declaration, specifier) {
   return declaration.importKind === 'type' || specifier.importKind === 'type';

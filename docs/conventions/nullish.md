@@ -18,7 +18,7 @@ if (todo === null || todo === undefined) { … } // `== null` 한 번이면 된�
 if (todo == undefined) { … }      // lint 예외는 `null` 리터럴만 허용한다
 ```
 
-Oxlint `eslint/eqeqeq: ["error", "always", { "null": "ignore" }]`가 root `.oxlintrc.json`에서 강제한다.
+Oxlint `eslint/eqeqeq: ["error", "always", { "null": "ignore" }]`가 root `oxlint.config.mts`에서 강제한다.
 
 ## 2. `=== null` / `=== undefined`는 뜻이 다를 때만
 
