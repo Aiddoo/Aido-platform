@@ -36,8 +36,8 @@ interface ReminderTimeInputProps extends Omit<
   ComponentProps<typeof SettingsTimeInput>,
   | 'value'
   | 'onChange'
-  | 'minimumTime'
-  | 'maximumTime'
+  | 'minimum'
+  | 'maximum'
   | 'timeFormat'
   | 'isDisabled'
   | 'accessory'

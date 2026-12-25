@@ -1,4 +1,4 @@
-import { SettingsListGroup, type StyledIcon } from '@src/shared/ui';
+import { SettingsListGroup } from '@src/shared/ui';
 import type { ComponentProps } from 'react';
 
 import {
@@ -7,22 +7,20 @@ import {
   useMyPageMenuNavigate,
 } from '../hooks/use-my-page-menu-navigation';
 
-type MyPageMenuRowProps = Omit<
+interface MyPageMenuRowProps extends Omit<
   ComponentProps<typeof SettingsListGroup.Item>,
-  'className' | 'icon' | 'right' | 'isSelected'
-> & {
+  'isSelected' | 'right'
+> {
   pathname: MyPageMenuPathname;
-  Icon: StyledIcon;
-};
+}
 
-export function MyPageMenuRow({ pathname, Icon, onPress, ...props }: MyPageMenuRowProps) {
+export function MyPageMenuRow({ pathname, onPress, ...props }: MyPageMenuRowProps) {
   const navigate = useMyPageMenuNavigate();
   const isSelected = useIsMyPageMenuItemSelected(pathname);
 
   return (
     <SettingsListGroup.Item
       {...props}
-      icon={<SettingsListGroup.Icon Icon={Icon} />}
       isSelected={isSelected}
       onPress={(event) => {
         navigate(pathname);

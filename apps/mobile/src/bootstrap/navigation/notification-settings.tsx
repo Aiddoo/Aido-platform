@@ -68,7 +68,7 @@ export function NotificationSettings() {
           >
             <MarketingConsentSettings
               label={t('settings.sections.marketing')}
-              marketingPushDescription={MarketingPushDescription}
+              marketingPushDescription={<MarketingPushDescription />}
             />
           </Suspense>
         </QueryErrorBoundary>

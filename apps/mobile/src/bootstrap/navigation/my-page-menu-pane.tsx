@@ -96,14 +96,14 @@ export function MyPageMenuPane() {
 
           <SettingsListGroup label={t('mypage.sections.friends')}>
             <MyPageMenuRow
-              Icon={FriendsDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={FriendsDuoIcon} />}
               label={t('mypage.items.friends')}
               pathname="/friends"
               value={<FriendCountValue />}
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              Icon={BlockedDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={BlockedDuoIcon} />}
               label={t('mypage.items.blockedUsers')}
               pathname="/settings/blocked-users"
             />
@@ -111,20 +111,20 @@ export function MyPageMenuPane() {
 
           <SettingsListGroup label={t('mypage.sections.todos')}>
             <MyPageMenuRow
-              Icon={CategoryDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={CategoryDuoIcon} />}
               label={t('mypage.items.categories')}
               pathname="/settings/category-settings"
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              Icon={BellDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={BellDuoIcon} />}
               label={t('mypage.items.notifications')}
               pathname="/settings/notifications"
               value={<PushStatusValue />}
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              Icon={CalendarImportDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={CalendarImportDuoIcon} />}
               label={t('todoImport:entry.menu')}
               pathname="/todo-import"
               value={<ActiveTodoImportValue />}
@@ -132,7 +132,7 @@ export function MyPageMenuPane() {
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              Icon={VoiceDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={VoiceDuoIcon} />}
               label={t('settings:titles.voiceStorage')}
               pathname="/settings/voice-storage"
             />
@@ -146,28 +146,28 @@ export function MyPageMenuPane() {
 
           <SettingsListGroup label={t('mypage.sections.display')}>
             <MyPageMenuRow
-              Icon={ThemeDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={ThemeDuoIcon} />}
               label={t('mypage.items.theme')}
               pathname="/settings/theme"
               value={<ThemeValue />}
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              Icon={FontSizeDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={FontSizeDuoIcon} />}
               label={t('mypage.items.fontSize')}
               pathname="/settings/font-size"
               value={<FontScaleValue />}
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              Icon={LanguageDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={LanguageDuoIcon} />}
               label={t('settings:titles.language')}
               pathname="/settings/language"
               value={<LanguageValue />}
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              Icon={AppIconDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={AppIconDuoIcon} />}
               label={t('mypage.items.appIcon')}
               pathname="/settings/app-icon"
               value={<AppIconValue />}
@@ -176,7 +176,7 @@ export function MyPageMenuPane() {
 
           <SettingsListGroup label={t('mypage.sections.support')}>
             <MyPageMenuRow
-              Icon={CrownDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={CrownDuoIcon} />}
               label={t('mypage.items.subscription')}
               pathname="/settings/subscription"
               value={<PlanTypeValue />}
@@ -185,13 +185,13 @@ export function MyPageMenuPane() {
             <WhatsNewMenuRow />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              Icon={InquiryDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={InquiryDuoIcon} />}
               label={t('mypage.items.inquiry')}
               pathname="/settings/inquiry"
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              Icon={TermsDuoIcon}
+              icon={<SettingsListGroup.Icon Icon={TermsDuoIcon} />}
               label={t('mypage.items.terms')}
               pathname="/settings/terms"
             />

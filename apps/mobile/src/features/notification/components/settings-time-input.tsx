@@ -22,8 +22,8 @@ interface SettingsTimeInputProps extends Omit<
 > {
   value: TimeOfDay;
   onChange: (value: TimeOfDay) => void;
-  minimumTime: TimeOfDay;
-  maximumTime: TimeOfDay;
+  minimum: TimeOfDay;
+  maximum: TimeOfDay;
   timeFormat: TimeFormat;
   /** 시각 앞에 붙는 표시. 프리미엄 기능이면 왕관을 둔다 */
   accessory?: ReactNode;
@@ -34,8 +34,8 @@ interface SettingsTimeInputProps extends Omit<
 export function SettingsTimeInput({
   value,
   onChange,
-  minimumTime,
-  maximumTime,
+  minimum,
+  maximum,
   onBeforeOpen,
   timeFormat,
   accessory,
@@ -49,11 +49,11 @@ export function SettingsTimeInput({
 
   // Android 시각 선택기는 최소·최대 시각을 지원하지 않아 확인할 때 범위를 본다
   const commitInRange = (time: TimeOfDay) => {
-    if (!isTimeOfDayInRange(time, { minimumTime, maximumTime })) {
+    if (!isTimeOfDayInRange(time, { minimum, maximum })) {
       toast.warning(
         t('settings.timeOutOfRange', {
-          start: formatTimeOfDay(minimumTime, timeFormat, dateFormatContext),
-          end: formatTimeOfDay(maximumTime, timeFormat, dateFormatContext),
+          start: formatTimeOfDay(minimum, timeFormat, dateFormatContext),
+          end: formatTimeOfDay(maximum, timeFormat, dateFormatContext),
         }),
       );
       return;
@@ -77,10 +77,10 @@ export function SettingsTimeInput({
     const picked = await openSheet<TimeOfDay>((close) => (
       <ConfirmableTimeSpinner
         title={itemProps.label}
-        initialValue={value}
+        defaultValue={value}
         timeFormat={timeFormat}
-        minimum={minimumTime}
-        maximum={maximumTime}
+        minimum={minimum}
+        maximum={maximum}
         onCancel={() => close()}
         onConfirm={close}
       />
@@ -115,7 +115,7 @@ interface ConfirmableTimeSpinnerProps extends Pick<
   'timeFormat' | 'minimum' | 'maximum'
 > {
   title: string;
-  initialValue: TimeOfDay;
+  defaultValue: TimeOfDay;
   onCancel: () => void;
   onConfirm: (time: TimeOfDay) => void;
 }
@@ -123,12 +123,12 @@ interface ConfirmableTimeSpinnerProps extends Pick<
 /** 시트 안 iOS 휠. 돌리는 값은 초안이고 확인을 눌러야 바뀐다 */
 function ConfirmableTimeSpinner({
   title,
-  initialValue,
+  defaultValue,
   onCancel,
   onConfirm,
   ...spinnerProps
 }: ConfirmableTimeSpinnerProps) {
-  const [draft, setDraft] = useState(initialValue);
+  const [draft, setDraft] = useState(defaultValue);
 
   return (
     <VStack gap={24}>

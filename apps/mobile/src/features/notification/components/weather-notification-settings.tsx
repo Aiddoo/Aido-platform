@@ -40,7 +40,7 @@ const WEATHER_TIME = {
 
 interface WeatherTimeInputProps extends Omit<
   ComponentProps<typeof SettingsTimeInput>,
-  'value' | 'onChange' | 'minimumTime' | 'maximumTime' | 'timeFormat' | 'isDisabled'
+  'value' | 'onChange' | 'minimum' | 'maximum' | 'timeFormat' | 'isDisabled'
 > {
   period: keyof typeof WEATHER_TIME;
 }
