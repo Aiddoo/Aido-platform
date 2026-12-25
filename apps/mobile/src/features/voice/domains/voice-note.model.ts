@@ -1,4 +1,4 @@
-import { MEMO_LIMITS, SPEECH_LOCALES, VOICE_NOTE_RETENTION_DAYS } from '@aido/api/vocabulary';
+import { MEMO_LIMITS, SPEECH_LOCALES, VOICE_RECORDING_RETENTION_DAYS } from '@aido/api/vocabulary';
 import { DAY_MS, HOUR_MS } from '@src/shared/constants/time-units';
 import { type Instant, instantSchema, toEpochMs } from '@src/shared/date/instant';
 import { maxBy, orderBy, sumBy } from 'es-toolkit';
@@ -114,7 +114,7 @@ type VoiceNotePlanStatus =
   | { status: 'lost' }
   | { status: 'reviewable'; planDraft: PlanReviewDraft };
 
-const RETENTION_MS = VOICE_NOTE_RETENTION_DAYS * DAY_MS;
+const RETENTION_MS = VOICE_RECORDING_RETENTION_DAYS * DAY_MS;
 
 /** 글자 없이 실패한 채 앱을 끄면 남는 고아 녹음 파일의 보관 시간. 쓰는 중인 파일만 피하면 되어 짧다 */
 const VOICE_RECORDING_ORPHAN_RETENTION_MS = HOUR_MS;

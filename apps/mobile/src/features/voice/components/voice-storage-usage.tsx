@@ -1,4 +1,4 @@
-import { VOICE_NOTE_RETENTION_DAYS } from '@aido/api/vocabulary';
+import { VOICE_RECORDING_RETENTION_DAYS } from '@aido/api/vocabulary';
 import { FlashList } from '@shopify/flash-list';
 import { useVoiceNoteStorageService } from '@src/bootstrap/providers/di-context';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
@@ -66,7 +66,7 @@ export function VoiceStorageUsage() {
                     {formatFileSize(usage.totalBytes, dateFormatContext.locale)}
                   </Text>
                   <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
-                    {t('voiceStorage.description', { count: VOICE_NOTE_RETENTION_DAYS })}
+                    {t('voiceStorage.description', { count: VOICE_RECORDING_RETENTION_DAYS })}
                   </Text>
                 </SettingsListGroup.Custom>
               </SettingsListGroup>
