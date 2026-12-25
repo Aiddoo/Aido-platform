@@ -154,6 +154,29 @@ describe("AI 제안 E2E", () => {
     return suggestion.id;
   }
 
+  async function seedActiveSeries(userId: string, categoryId: number, count: number) {
+    await testContext.testDatabase
+      .getClient()
+      .insert(todoSeries)
+      .values(
+        Array.from({ length: count }, () => {
+          const id = createEntityId();
+          return {
+            id,
+            originSeriesId: id,
+            userId,
+            categoryId,
+            title: "시드",
+            timezone: "UTC",
+            repeatFrequency: "DAILY" as const,
+            startDate: todayUtc(),
+            nextOccurrenceDate: todayUtc(),
+            updatedAt: nowInstant(),
+          };
+        }),
+      );
+  }
+
   describe("GET /ai/suggestions", () => {
     it("200: 할 일을 적지 않은 사용자는 빈 제안 목록과 할 일을 적어 달라는 분석 상태를 받는다", async () => {
       // Given
@@ -202,26 +225,11 @@ describe("AI 제안 E2E", () => {
       const user = await createPremiumUser("ai-suggestion-cap@example.com", "Test1234!");
       const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
       const suggestionId = await seedPendingSuggestion(user.userId);
-      await testContext.testDatabase
-        .getClient()
-        .insert(todoSeries)
-        .values(
-          Array.from({ length: TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER_LEGACY }, () => {
-            const id = createEntityId();
-            return {
-              id,
-              originSeriesId: id,
-              userId: user.userId,
-              categoryId,
-              title: "시드",
-              timezone: "UTC",
-              repeatFrequency: "DAILY" as const,
-              startDate: todayUtc(),
-              nextOccurrenceDate: todayUtc(),
-              updatedAt: nowInstant(),
-            };
-          }),
-        );
+      await seedActiveSeries(
+        user.userId,
+        categoryId,
+        TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER_LEGACY,
+      );
 
       // When
       const response = await request(testContext.app.getHttpServer())
@@ -233,6 +241,58 @@ describe("AI 제안 E2E", () => {
       // Then
       expect(response.status).toBe(403);
       expect(response.body.error.code).toBe(ErrorCode.TODO_0813);
+    });
+
+    it("진행 중인 반복이 30개면 끝없는 반복은 TODO_0842로 거절하고, repeatEnd를 모르는 앱의 수락은 4주 반복이 된다", async () => {
+      // Given
+      const user = await createPremiumUser("ai-suggestion-never@example.com", "Test1234!");
+      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
+      const suggestionId = await seedPendingSuggestion(user.userId);
+      await seedActiveSeries(user.userId, categoryId, TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER);
+      const accept = (body: object) =>
+        request(testContext.app.getHttpServer())
+          .patch(`/v1/ai/suggestions/${suggestionId}`)
+          .set("Authorization", `Bearer ${user.accessToken}`)
+          .set("X-Timezone", "UTC")
+          .send({ action: "accept", categoryId, ...body });
+
+      // When
+      const rejected = await accept({ repeatEnd: "NEVER" });
+      const accepted = await accept({});
+
+      // Then
+      expect(rejected.status).toBe(403);
+      expect(rejected.body.error).toMatchObject({
+        code: ErrorCode.TODO_0842,
+        details: {
+          limit: TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER,
+          activeCount: TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER,
+        },
+      });
+      expect(accepted.status).toBe(200);
+      const [created] = await testContext.testDatabase
+        .getClient()
+        .select({ repeatUntil: todoSeries.repeatUntil })
+        .from(todoSeries)
+        .where(eq(todoSeries.title, "팀 미팅"));
+      expect(created?.repeatUntil).toEqual(todayUtc().add({ weeks: 4 }));
+    });
+
+    it("끝없는 반복에 종료 날짜를 함께 보내면 400 SYS_0002다", async () => {
+      // Given
+      const user = await createPremiumUser("ai-suggestion-end@example.com", "Test1234!");
+      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
+      const suggestionId = await seedPendingSuggestion(user.userId);
+
+      // When
+      const response = await request(testContext.app.getHttpServer())
+        .patch(`/v1/ai/suggestions/${suggestionId}`)
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .send({ action: "accept", categoryId, repeatEnd: "NEVER", endDate: "2099-01-01" });
+
+      // Then
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe(ErrorCode.SYS_0002);
     });
 
     it("200(dismiss): 제안 거절 시 DISMISSED로 전이되고 할 일은 생성되지 않는다", async () => {

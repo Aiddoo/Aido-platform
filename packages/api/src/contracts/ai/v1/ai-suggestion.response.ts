@@ -70,12 +70,21 @@ export type SuggestionAnalysisResponse = z.infer<typeof suggestionAnalysisRespon
 
 // 제안 액션 (수락/거절)
 
-export const suggestionActionSchema = z.object({
-  action: z.enum(SUGGESTION_ACTIONS),
-  categoryId: z.int().positive().optional(),
-  startDate: dateSchema.optional(),
-  endDate: dateSchema.optional(),
-});
+export const suggestionActionSchema = z
+  .object({
+    action: z.enum(SUGGESTION_ACTIONS),
+    categoryId: z.int().positive().optional(),
+    startDate: dateSchema.optional(),
+    endDate: dateSchema.optional(),
+    repeatEnd: z.literal("NEVER").optional().meta({
+      description:
+        "NEVER면 끝없이 반복한다. 생략하면 endDate까지이고 둘 다 없으면 4주다. endDate와 함께 보낼 수 없다",
+    }),
+  })
+  .refine((action) => action.repeatEnd == null || action.endDate == null, {
+    error: "끝없는 반복에는 종료 날짜를 보낼 수 없습니다",
+    path: ["endDate"],
+  });
 
 export type SuggestionAction = z.infer<typeof suggestionActionSchema>;
 

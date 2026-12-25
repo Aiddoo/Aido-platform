@@ -1,4 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
+import { TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
 import {
   Body,
   Controller,
@@ -89,6 +90,7 @@ const SUGGESTION_ACTION_DESCRIPTION = `제안을 수락하거나 거절합니다
 | \`categoryId\` | accept일 때 | 반복 할 일을 만들 카테고리. 없으면 400(SYS_0002) |
 | \`startDate\` | X | 반복 시작일(YYYY-MM-DD). 기본은 사용자 현지 오늘 |
 | \`endDate\` | X | 반복 종료일(YYYY-MM-DD). 기본은 시작 기준 4주 뒤 |
+| \`repeatEnd\` | X | \`NEVER\`면 끝없이 반복한다. \`endDate\`와 함께 보내면 400(SYS_0002) |
 
 ## 동작
 - \`accept\`: 제안의 요일마다 매주 반복하는 할 일을 만들고 \`createdTodosCount\`에 만든 개수를 줍니다. 제안은 \`ACCEPTED\`가 됩니다.
@@ -101,7 +103,8 @@ const SUGGESTION_ACTION_DESCRIPTION = `제안을 수락하거나 거절합니다
 | AI_1305 | 404 | 제안이 없거나 내 제안이 아님 |
 | AI_1306 | 409 | 이미 처리한 제안 |
 | AI_1307 | 410 | 만료된 제안 |
-| AI_1309 | 403 | 프리미엄이 아님 |`;
+| AI_1309 | 403 | 프리미엄이 아님 |
+| TODO_0842 | 403 | \`repeatEnd\`를 보냈고 진행 중인 반복이 ${TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER}개임 |`;
 
 @ApiTags(SWAGGER_TAGS.AI)
 @ApiBearerAuth()
@@ -171,6 +174,7 @@ export class AiSuggestionController {
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1309 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1305 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0842 })
   async handleSuggestion(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: SuggestionIdParamDto }) params: SuggestionIdParamDto,
@@ -184,6 +188,7 @@ export class AiSuggestionController {
       categoryId: body.categoryId,
       startDate: body.startDate,
       endDate: body.endDate,
+      repeatEnd: body.repeatEnd,
       timezone: tz,
     });
 
