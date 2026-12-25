@@ -139,7 +139,7 @@ function InviteWelcomeBottomSheetWelcome({ redemption }: WelcomeProps) {
   const isRequested = InviteRedemptionPolicy.isFriendRequestOnly(redemption);
 
   return (
-    <VStack testID="invite-welcome-sheet" align="center" px={20} pb={8}>
+    <VStack testID="invite-welcome-sheet" align="center" className="px-5 pb-2">
       <WelcomeCat />
 
       <Spacing size={8} />
@@ -173,7 +173,7 @@ function InviteWelcomeBottomSheetWelcome({ redemption }: WelcomeProps) {
       </Text>
 
       {premiumDays > 0 && (
-        <HStack align="center" className="mt-4 w-full gap-2.5 rounded-2xl bg-highlight px-4 py-3">
+        <HStack align="center" gap={10} className="mt-4 w-full rounded-2xl bg-highlight px-4 py-3">
           <FillTicketIcon width={32} height={32} />
           <VStack gap={1} className="flex-1">
             <Text size="b2" weight="bold" color="accent">
@@ -218,7 +218,7 @@ function InviteWelcomeBottomSheetActions({
   const isRequested = InviteRedemptionPolicy.isFriendRequestOnly(redemption);
 
   return (
-    <VStack gap={4} px={20}>
+    <VStack gap={4} className="px-5">
       <Button onPress={onCreateFirstTodo}>{t('welcome.createFirstTodo')}</Button>
       <Button
         testID={isRequested ? 'invite-welcome-later' : 'invite-welcome-open-friend-feed'}

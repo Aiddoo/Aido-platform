@@ -291,14 +291,14 @@ function VoiceNoteResultLoading({ planTodos }: Pick<VoiceNoteResultProps, 'planT
 
   return (
     <VStack flex={1} gap={12} testID="voice-note-screen-loading">
-      <VStack className="gap-1">
+      <VStack gap={4}>
         <TextSkeleton size="t3" className="w-2/3" />
         <TextSkeleton size="e1" className="w-1/2" />
       </VStack>
       <HStack className="items-center rounded-2xl bg-gray-1 px-3 py-3">
         <Skeleton className="size-9 rounded-full" />
       </HStack>
-      <HStack className="gap-5" flex={1}>
+      <HStack gap={20} flex={1}>
         <VStack flex={1} gap={12}>
           <Tabs value="summary" onValueChange={noop} accessibilityState={{ busy: true }}>
             <Tabs.List>

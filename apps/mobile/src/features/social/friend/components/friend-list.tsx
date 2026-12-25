@@ -116,7 +116,7 @@ export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
       keyExtractor={(item) => item.followId}
       ListHeaderComponent={
         totalCount > 0 ? (
-          <HStack py={12} align="center" justify="between">
+          <HStack className="py-3" align="center" justify="between">
             <Text size="b4" color="muted">
               {t('list.friendCount', { count: totalCount })}
             </Text>
@@ -351,7 +351,7 @@ function FriendListLoading() {
   return (
     <UserList.Loading
       ListHeaderComponent={
-        <HStack py={12} align="center" justify="between">
+        <HStack className="py-3" align="center" justify="between">
           <TextSkeleton size="b4" className="w-16" />
           <Skeleton
             className="rounded-full"

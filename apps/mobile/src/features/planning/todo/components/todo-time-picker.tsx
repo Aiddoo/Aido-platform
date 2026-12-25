@@ -466,7 +466,7 @@ function ReminderSettings({
             </Box>
           )}
           {(editingIndex == null || !IS_IOS) && (
-            <HStack className="flex-wrap justify-between gap-2 px-2" align="center">
+            <HStack gap={8} className="flex-wrap justify-between px-2" align="center">
               {draft != null && (
                 <PressableFeedback
                   className="min-h-11 justify-center"

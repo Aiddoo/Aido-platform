@@ -138,7 +138,7 @@ export function WeatherRescheduleBottomSheet() {
 
 function WeatherRescheduleBottomSheetLoading() {
   return (
-    <VStack px={20} gap={12} pb={8}>
+    <VStack className="px-5 pb-2" gap={12}>
       <TextSkeleton size="t3" className="w-40" />
       <TextSkeleton size="b3" className="w-56" />
       {range(LOADING_TODO_COUNT).map((index) => (
@@ -197,7 +197,7 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
     return <Result icon={<TodoIllustration size="block" />} title={t('reschedule.todoNotFound')} />;
   }
   return (
-    <VStack px={20} pb={8}>
+    <VStack className="px-5 pb-2">
       <Text size="t3" weight="bold">
         {t(copy.title)}
       </Text>

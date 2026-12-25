@@ -66,7 +66,7 @@ export function SubscriptionReceipt() {
       )}
 
       <Box className="px-5 pt-5" testID={`subscription-receipt-${variant}`}>
-        <HStack className="items-center gap-4">
+        <HStack gap={16} className="items-center">
           <FillTicketIcon width={40} height={40} />
 
           {/* 도장 자리를 비워 두어 긴 제목이 도장 아래로 들어가지 않게 한다 */}
@@ -117,7 +117,7 @@ export function SubscriptionReceipt() {
           {t('subscriber.benefitsTitle')}
         </Text>
 
-        <VStack className="gap-0.5">
+        <VStack gap={2}>
           <ReceiptBenefitRow title={t('benefits.aiParsing.title')} />
           <ReceiptBenefitRow
             title={t('benefits.voiceNote.title', {
@@ -180,7 +180,7 @@ function SubscriptionReceiptLoading() {
 
       <Box className="px-5">
         <TextSkeleton size="b3" className="mb-3 w-32" />
-        <VStack className="gap-0.5">
+        <VStack gap={2}>
           {range(BENEFIT_ROW_COUNT).map((index) => (
             <ListRow
               key={index}

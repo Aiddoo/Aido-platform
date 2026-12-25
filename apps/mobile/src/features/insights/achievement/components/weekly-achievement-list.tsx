@@ -191,7 +191,7 @@ function WeeklyAchievementListError({
   return (
     <VStack flex={1} className="px-4">
       {header}
-      <VStack flex={1} p={24} justify="center">
+      <VStack flex={1} className="p-6" justify="center">
         <QueryErrorFallback reset={reset} />
       </VStack>
     </VStack>

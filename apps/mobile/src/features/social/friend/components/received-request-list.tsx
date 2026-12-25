@@ -46,7 +46,7 @@ export function ReceivedRequestList() {
       contentContainerStyle={USER_LIST_CONTENT_STYLE}
       ListHeaderComponent={
         totalCount > 0 ? (
-          <Box py={12}>
+          <Box className="py-3">
             <Text size="b4" color="muted">
               {t('list.requestCount', { count: totalCount })}
             </Text>
@@ -113,7 +113,7 @@ function ReceivedRequestListLoading() {
   return (
     <UserList.Loading
       ListHeaderComponent={
-        <Box py={12}>
+        <Box className="py-3">
           <TextSkeleton size="b4" className="w-16" />
         </Box>
       }

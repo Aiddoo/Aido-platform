@@ -91,7 +91,8 @@ export function TextArea({
   return (
     <Box
       ref={fieldRef}
-      className={cn('gap-2', variant === 'bare' && 'flex-1')}
+      gap={8}
+      className={cn(variant === 'bare' && 'flex-1')}
       onLayout={() => {
         // 내용에 맞춰 자라거나 오류 문구가 늘면 칸 전체를 다시 알린다
         if (isFocused) {
@@ -163,7 +164,7 @@ export function TextArea({
           />
         </Box>
         {(shouldPreserveErrorSpace || errorMessage != null || counter != null) && (
-          <HStack className="gap-2">
+          <HStack gap={8}>
             <Text size="e1" color="danger" className={cn('flex-1', !errorMessage && 'opacity-0')}>
               {errorMessage ?? ' '}
             </Text>

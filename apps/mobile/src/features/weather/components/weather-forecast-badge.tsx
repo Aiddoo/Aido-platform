@@ -68,7 +68,7 @@ function WeatherForecastBadgeContents({
       hitSlop={4}
       className="min-h-11 min-w-16 justify-center"
     >
-      <HStack align="center" gap={6} px={4}>
+      <HStack align="center" gap={6} className="px-1">
         <WeatherIcon
           condition={current.condition}
           isDaylight={current.isDaylight}
@@ -109,7 +109,7 @@ function WeatherForecastBadgeEmpty() {
       hitSlop={4}
       className="min-h-11 min-w-16 justify-center"
     >
-      <HStack align="center" gap={6} px={4}>
+      <HStack align="center" gap={6} className="px-1">
         <WeatherIcon
           condition="PARTLY_CLOUDY"
           isDaylight

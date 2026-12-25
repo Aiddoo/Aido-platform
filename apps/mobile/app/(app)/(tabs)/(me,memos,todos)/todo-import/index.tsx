@@ -324,7 +324,7 @@ function CalendarsStep({ form, progress, onNext }: CalendarsAndCategoriesStepPro
       progress={progress}
       footer={
         // 위 간격은 스크롤에 잘린 목록 끝과 요약 글을 떼어 놓는다
-        <VStack className="gap-2 pt-3">
+        <VStack gap={8} className="pt-3">
           {/* 버튼이 왜 꺼졌는지 목록 끝까지 내리지 않아도 버튼 바로 위에서 보인다 */}
           <StyledSafeAreaView edges={['left', 'right']} className="px-4">
             <CalendarSelectionSummary
@@ -449,7 +449,7 @@ function CategoriesStep({ form, progress, onNext }: CalendarsAndCategoriesStepPr
       title={t('categories.title')}
       progress={progress}
       footer={
-        <VStack className="gap-2 pt-3">
+        <VStack gap={8} className="pt-3">
           <StyledSafeAreaView edges={['left', 'right']} className="px-4">
             {/* 넣을 곳 카드·캘린더 줄이 같은 조회의 오류와 다시 시도를 보여 요약 자리는 비운다 */}
             <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>

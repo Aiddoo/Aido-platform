@@ -61,7 +61,7 @@ function PlanSummaryPremium() {
       testID="plan-summary-premium"
     >
       <VStack gap={12}>
-        <HStack className="gap-3" align="center">
+        <HStack gap={12} align="center">
           <SettingsListGroup.Icon Icon={CrownDuoIcon} />
 
           <VStack flex={1} gap={2}>
@@ -169,7 +169,7 @@ function ViewPremiumButton() {
 function PremiumSkeleton() {
   return (
     <Box className="rounded-2xl bg-gray-1 p-4" accessibilityState={{ busy: true }}>
-      <HStack className="gap-3" align="center">
+      <HStack gap={12} align="center">
         <SettingsListGroup.Icon Icon={CrownDuoIcon} />
         <VStack flex={1} gap={2}>
           <TextSkeleton size="b2" className="w-28" />

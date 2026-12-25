@@ -85,7 +85,7 @@ export function InfiniteListFooter({
 
   if (isFetchingNextPage) {
     return (
-      <HStack py={16} align="center">
+      <HStack className="py-4" align="center">
         <Spinner size="sm" />
       </HStack>
     );
@@ -93,7 +93,7 @@ export function InfiniteListFooter({
 
   if (isFetchNextPageError) {
     return (
-      <HStack py={8} align="center">
+      <HStack className="py-2" align="center">
         <PressableFeedback
           accessibilityRole="button"
           accessibilityLabel={t('infiniteList.loadMoreFailedLabel')}

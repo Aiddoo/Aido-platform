@@ -413,7 +413,7 @@ function MemoListMore({
   const { t } = useTranslation(['memo', 'common']);
 
   return (
-    <VStack align="center" gap={8} pb={12}>
+    <VStack align="center" gap={8} className="pb-3">
       {hasError && (
         <Text size="b4" color="muted" align="center">
           {t('memo:list.nextPageFailed')}
@@ -434,7 +434,7 @@ function MemoListLoading() {
 
   return (
     <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
-      <Box className="flex-1 gap-4 px-4">
+      <Box gap={16} className="flex-1 px-4">
         <VoiceNoteDrafts />
         <HStack gap={CARD_GAP} align="start">
           {range(columnCount).map((column) => (
@@ -461,7 +461,7 @@ function MemoListError({ reset }: QueryErrorFallbackProps) {
 
   return (
     <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
-      <Box className="flex-1 gap-4 px-4">
+      <Box gap={16} className="flex-1 px-4">
         <VoiceNoteDrafts />
         <ScreenCenter>
           <QueryErrorFallback title={t('memo:list.loadFailed')} reset={reset} />

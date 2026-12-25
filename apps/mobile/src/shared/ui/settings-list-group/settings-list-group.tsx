@@ -172,7 +172,7 @@ function SettingsListGroupToggle({
       {...props}
     >
       {icon}
-      <Box className="flex-1 gap-0.5">
+      <Box gap={2} className="flex-1">
         <Text size="b2">{label}</Text>
         {description != null && (
           <Text size="b4" color="muted">
@@ -251,7 +251,7 @@ function SettingsListGroupRadio({
       {...props}
     >
       {icon}
-      <Box className="flex-1 gap-0.5">
+      <Box gap={2} className="flex-1">
         <Text size="b2">{label}</Text>
         {description != null && (
           <Text size="b4" color="muted">

@@ -68,7 +68,7 @@ export function WeatherAttribution({ background }: WeatherAttributionProps) {
   const tone = attributionTone({ background });
 
   return (
-    <VStack align="center" gap={4} pt={14} pb={6}>
+    <VStack align="center" gap={4} className="pt-3.5 pb-1.5">
       <WeatherAttribution.Mark
         attribution={attribution}
         background={background}
@@ -146,7 +146,7 @@ WeatherAttribution.Mark = WeatherAttributionMark;
 
 function WeatherAttributionLoading() {
   return (
-    <VStack align="center" gap={4} pt={14} pb={6}>
+    <VStack align="center" gap={4} className="pt-3.5 pb-1.5">
       <TextSkeleton size="e1" className="w-16 opacity-40" />
       <TextSkeleton size="e1" className="w-32 opacity-40" />
       <TextSkeleton size="e1" className="w-20 opacity-40" />

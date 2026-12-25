@@ -57,14 +57,14 @@ export function AddTodoRequestEntry() {
 
   return match(createEntryStatus)
     .with('loading', () => (
-      <Box px={16} py={8}>
+      <Box className="px-4 py-2">
         <Text size="b4" color="muted">
           {t('widget:entry.loading')}
         </Text>
       </Box>
     ))
     .with('error', () => (
-      <Box px={16} py={8}>
+      <Box className="px-4 py-2">
         <QueryErrorFallback
           title={t('widget:entry.loadError')}
           illustrationSize="block"
@@ -73,7 +73,7 @@ export function AddTodoRequestEntry() {
       </Box>
     ))
     .with('empty', () => (
-      <Box px={16} py={8}>
+      <Box className="px-4 py-2">
         <Result
           icon={<TodoIllustration size="block" />}
           title={t('widget:entry.emptyCategory')}

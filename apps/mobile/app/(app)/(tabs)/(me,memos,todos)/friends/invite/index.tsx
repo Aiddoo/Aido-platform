@@ -58,7 +58,7 @@ export default function MyInviteScreen() {
         }
       >
         <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
-          <ReadableContent px={16} pt={8} pb={32}>
+          <ReadableContent className="px-4 pt-2 pb-8">
             <VStack gap={20}>
               <Box className="min-h-[168px] overflow-hidden rounded-3xl bg-highlight px-5 pt-5.5 pb-5">
                 {/* 고양이를 먼저 그려 글자 아래에 깔고, 제목은 고양이가 보이는 폭(98pt)만큼 비켜 선다 */}
@@ -115,7 +115,7 @@ export default function MyInviteScreen() {
               </QueryErrorBoundary>
 
               {/* 사용 시작 조건과 상한 안내. 이 화면에서만 보여 준다 */}
-              <VStack className="gap-1 px-0.5">
+              <VStack gap={4} className="px-0.5">
                 <Text size="b4" weight="semibold" color="muted" accessibilityRole="header">
                   {t('myInvite.notice.title')}
                 </Text>

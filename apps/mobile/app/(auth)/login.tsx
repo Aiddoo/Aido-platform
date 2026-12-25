@@ -26,7 +26,7 @@ export default function LoginScreen() {
 
   return (
     <StyledSafeAreaView className="flex-1 bg-white">
-      <ReadableContent flex={1} px={16}>
+      <ReadableContent flex={1} className="px-4">
         <VStack flex={1} align="center" justify="center" gap={8}>
           <Avatar alt={t('login.logoAlt')} size="lg" className="rounded-xl">
             <Avatar.Image source={appIconImage} />

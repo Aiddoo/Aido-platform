@@ -116,7 +116,7 @@ export function ReportList({ trend, thisWeekRecord }: ReportListProps) {
       />
 
       {pastReports.length > 0 && (
-        <VStack className="gap-1">
+        <VStack gap={4}>
           <Text size="b3" weight="semibold">
             {t('report.list.pastReports')}
           </Text>
@@ -150,7 +150,7 @@ function ReportListMore({
   const { t } = useTranslation(['ai', 'common']);
 
   return (
-    <VStack align="center" gap={8} pt={8}>
+    <VStack align="center" gap={8} className="pt-2">
       {hasError && (
         <Text size="b4" color="muted" align="center">
           {t('ai:report.loadFailed.more')}
@@ -186,7 +186,7 @@ function ReportListLatest({ report, href, trend, testID }: ReportListLatestProps
         {/* 카드를 한 접근성 요소로 묶으면 안의 추세 차트에서 주를 고를 수 없다. 스크린리더는 [자세히 보기]로 연다 */}
         <PressableFeedback className="rounded-2xl" accessible={false} testID={testID}>
           <PressableFeedback.Highlight className="rounded-2xl" />
-          <VStack className="gap-4 rounded-2xl bg-white p-4">
+          <VStack gap={16} className="rounded-2xl bg-white p-4">
             <HStack align="center" gap={8} className="flex-wrap">
               <ReportTypeChip type={report.type} pointerEvents="none" />
 
@@ -338,7 +338,7 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
 
       <DashedDivider />
 
-      <VStack className="gap-1">
+      <VStack gap={4}>
         <HStack align="center" gap={6}>
           <Text size="b3" weight="semibold">
             {t('report.sample.title')}
@@ -365,7 +365,7 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
         testID="report-sample-latest"
       />
 
-      <VStack className="gap-1">
+      <VStack gap={4}>
         <Text size="b3" weight="semibold">
           {t('report.list.pastReports')}
         </Text>
@@ -393,7 +393,7 @@ ReportList.Free = ReportListFree;
 function ReportListLoading() {
   return (
     <VStack gap={20}>
-      <VStack className="gap-4 rounded-2xl bg-white p-4">
+      <VStack gap={16} className="rounded-2xl bg-white p-4">
         <HStack align="center" gap={8}>
           <Skeleton className="h-6 w-12 rounded-full" />
           <TextSkeleton size="b2" className="w-24" />
@@ -406,7 +406,7 @@ function ReportListLoading() {
         </Box>
       </VStack>
 
-      <VStack className="gap-1">
+      <VStack gap={4}>
         <TextSkeleton size="b3" className="w-24" />
         {range(LOADING_CARD_COUNT).map((cardIndex) => (
           <Box key={cardIndex}>

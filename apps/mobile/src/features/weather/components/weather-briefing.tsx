@@ -142,8 +142,8 @@ function WeatherBriefingContents({ view, kind, timeFormat }: WeatherBriefingCont
       className="gap-0 p-4"
     >
       <Spacing size={10} />
-      <HStack className="gap-3" align="start">
-        <VStack className="gap-1.5" flex={1}>
+      <HStack gap={12} align="start">
+        <VStack gap={6} flex={1}>
           <WordWrapText
             size="t3"
             weight="semibold"
@@ -441,8 +441,8 @@ function WeatherBriefingLoading() {
     <WeatherCard className="gap-0 p-4">
       <TextSkeleton size="b4" className="w-24 opacity-40" />
       <Spacing size={10} />
-      <HStack className="gap-3" align="start">
-        <VStack className="gap-1.5" flex={1}>
+      <HStack gap={12} align="start">
+        <VStack gap={6} flex={1}>
           <TextSkeleton size="t3" className="w-full opacity-40" />
           <TextSkeleton size="b3" className="w-3/4 opacity-40" />
         </VStack>

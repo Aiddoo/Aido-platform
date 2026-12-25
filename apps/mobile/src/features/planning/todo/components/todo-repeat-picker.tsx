@@ -496,7 +496,7 @@ function RepeatCalendar({
 
           return (
             // 주 순서는 고정되어 index가 안정적인 key다.
-            <Box key={weekIndex} px={8}>
+            <Box key={weekIndex} className="px-2">
               <HStack className="relative">
                 {/* 칸마다 나눠 그리면 폭이 소수점인 칸 경계에 세로선이 생겨 한 주에 띠 하나로 그린다 */}
                 {band != null && (

@@ -38,7 +38,8 @@ export function OfflineBanner() {
       <StyledSafeAreaView edges={['top', 'left', 'right']} className="bg-gray-2">
         <HStack
           align="center"
-          className="gap-1.5 px-4 py-2"
+          gap={6}
+          className="px-4 py-2"
           accessible
           accessibilityRole="text"
           accessibilityLabel={message}

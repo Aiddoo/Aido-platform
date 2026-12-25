@@ -53,7 +53,8 @@ function ImportSourceListItem({ group }: ItemProps) {
         group.calendarNames,
         count,
       ]).join(', ')}
-      className="min-h-12 gap-2 px-4 py-3"
+      gap={8}
+      className="min-h-12 px-4 py-3"
     >
       <CalendarSourceBadge provider={group.provider} />
       <VStack flex={1} gap={2}>

@@ -62,7 +62,7 @@ export function TodoImportResult() {
       </VStack>
 
       <ScallopedContainer>
-        <VStack className="gap-1 px-5 pt-5">
+        <VStack gap={4} className="px-5 pt-5">
           <Count label={t('result.counts.created')} count={counts.created} isShownWhenZero />
           <Count label={t('result.counts.skippedDuplicate')} count={counts.skippedDuplicate} />
           <Count label={t('result.counts.skippedCapacity')} count={counts.skippedCapacity} />
@@ -75,7 +75,7 @@ export function TodoImportResult() {
         {status === 'UNDONE' && (
           <>
             <DashedDivider className="mx-5 my-4" />
-            <VStack className="gap-1 px-5">
+            <VStack gap={4} className="px-5">
               <Count label={t('result.counts.undone')} count={counts.undone} />
               <Count label={t('result.counts.keptCompleted')} count={counts.keptCompleted} />
             </VStack>

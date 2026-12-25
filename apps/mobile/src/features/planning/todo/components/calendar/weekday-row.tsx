@@ -16,7 +16,7 @@ export function WeekdayRow() {
   const { i18n } = useTranslation();
 
   return (
-    <HStack px={8}>
+    <HStack className="px-2">
       {CALENDAR_DAYS_OF_WEEK.map((day) => (
         <Box key={day} className="flex-1 items-center py-2">
           <Text size="b4" color={getWeekdayColor(day)}>

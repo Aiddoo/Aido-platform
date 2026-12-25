@@ -94,7 +94,8 @@ export function WeatherSunMoon() {
         align="baseline"
         justify="between"
 
-        className="mt-1.5 gap-2"
+        gap={8}
+        className="mt-1.5"
         accessible
         accessibilityLabel={
           headline.label == null
@@ -126,7 +127,7 @@ export function WeatherSunMoon() {
         isNight={isSunBelowHorizon(today, now)}
       />
       {sunEvents.kind === 'regular' && (
-        <HStack className="mt-2 gap-1">
+        <HStack gap={4} className="mt-2">
           <WeatherSunMoon.Fact
             label={t('sunMoon.sunrise')}
             value={sunEvents.sunrise == null ? t('details.noValue') : formatTime(sunEvents.sunrise)}
@@ -147,7 +148,7 @@ export function WeatherSunMoon() {
         </HStack>
       )}
       <Separator thickness={0.5} className="mt-3.5 bg-on-sky/[0.18]" />
-      <HStack align="center" className="mt-3.5 gap-3">
+      <HStack align="center" gap={12} className="mt-3.5">
         <WeatherMoonIcon phase={today.moonPhase} latitude={weather.latitude} />
         <VStack className="min-w-0 flex-1" accessible>
           <Text size="b2" weight="semibold" color="onSky" className="leading-[22px]">
@@ -211,7 +212,7 @@ function WeatherSunMoonLoading() {
       <TextSkeleton size="b4" className="w-16 opacity-40" />
       <TextSkeleton size="t2" className="mt-1.5 w-24 opacity-40" />
       <Box style={{ height: SUN_ARC_VIEWBOX.height }} />
-      <HStack className="mt-2 gap-1">
+      <HStack gap={4} className="mt-2">
         {range(SUN_FACT_COUNT).map((index) => (
           <VStack key={index} className="min-w-0 flex-1">
             <TextSkeleton size="b4" className="w-3/5 opacity-40" />
@@ -220,7 +221,7 @@ function WeatherSunMoonLoading() {
         ))}
       </HStack>
       <Separator thickness={0.5} className="mt-3.5 bg-on-sky/[0.18]" />
-      <HStack align="center" className="mt-3.5 gap-3">
+      <HStack align="center" gap={12} className="mt-3.5">
         <Box className="size-[46px] rounded-full bg-on-sky/[0.12]" />
         <VStack className="min-w-0 flex-1">
           <TextSkeleton size="b2" className="w-24 opacity-40" />

@@ -38,7 +38,7 @@ export function ProfileAvatarButton({ iconInput }: ProfileAvatarButtonProps) {
 
   return (
     <>
-      <VStack align="center" py={32}>
+      <VStack align="center" className="py-8">
         <PressableFeedback
           accessibilityRole="button"
           accessibilityLabel={t('profile.changeImage')}
@@ -73,7 +73,7 @@ export function ProfileAvatarButton({ iconInput }: ProfileAvatarButtonProps) {
 
 function ProfileAvatarButtonLoading() {
   return (
-    <VStack align="center" py={32}>
+    <VStack align="center" className="py-8">
       <Skeleton className="size-24 rounded-full" />
     </VStack>
   );

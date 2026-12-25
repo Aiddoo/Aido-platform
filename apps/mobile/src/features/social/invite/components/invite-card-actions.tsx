@@ -68,7 +68,7 @@ function InviteCardActionsGuest({
 
   return (
     <StyledSafeAreaView edges={['left', 'right', 'bottom']}>
-      <ReadableContent px={20} pt={12} pb={12} gap={4}>
+      <ReadableContent className="px-5 pt-3 pb-3" gap={4}>
         <Button testID="invite-card-signup" onPress={() => continueAsGuest('/sign-up')}>
           {t('card.signUp')}
         </Button>
@@ -138,7 +138,7 @@ function InviteCardActionsRedeem({ inviteCode }: { inviteCode: InviteCode }) {
 
   return (
     <StyledSafeAreaView edges={['left', 'right', 'bottom']}>
-      <ReadableContent px={20} pt={12} pb={12} gap={12}>
+      <ReadableContent className="px-5 pt-3 pb-3" gap={12}>
         {!isRewardExpected && (
           <SurfaceCard className="px-4 py-3">
             <Text size="b4" color="muted" align="center">

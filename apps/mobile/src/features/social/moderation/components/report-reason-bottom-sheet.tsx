@@ -120,7 +120,7 @@ export function ReportReasonBottomSheet({
         />
       }
     >
-      <VStack gap={16} pb={16} testID="report-reason-sheet">
+      <VStack gap={16} className="pb-4" testID="report-reason-sheet">
         <VStack gap={2}>
           <Text size="b3" color="muted">
             {t(TARGET_CAPTION_KEYS[target.targetType])}

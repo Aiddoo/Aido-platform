@@ -12,7 +12,7 @@ export default function BlockedUsersScreen() {
       <Stack.Screen options={{ title: t('titles.blockedUsers') }} />
 
       <StyledSafeAreaView edges={['left', 'right']} className="flex-1 bg-white">
-        <ReadableContent flex={1} px={16}>
+        <ReadableContent flex={1} className="px-4">
           <QueryErrorBoundary fallback={BlockedUserList.Error}>
             <Suspense fallback={<BlockedUserList.Loading />}>
               <BlockedUserList />

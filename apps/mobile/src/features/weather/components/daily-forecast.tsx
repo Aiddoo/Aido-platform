@@ -269,7 +269,7 @@ DailyForecast.Item = memo(function Item({
         animation={{ entering: { value: EXPAND_ENTERING } }}
         className="gap-2 px-0 pt-0.5 pb-3.5"
       >
-        <HStack className="gap-2">
+        <HStack gap={8}>
           {day.daytime != null && (
             <PartCard
               title={t('daily.daytime', {

@@ -172,7 +172,7 @@ ImportDestinationInput.Card = ImportDestinationInputCard;
 /** 받은 뒤와 같은 테두리·두 줄 높이 */
 function ImportDestinationInputLoading() {
   return (
-    <VStack className="gap-1 rounded-2xl border-2 border-gray-3 bg-gray-1 px-4 py-3">
+    <VStack gap={4} className="rounded-2xl border-2 border-gray-3 bg-gray-1 px-4 py-3">
       <HStack align="center" gap={8}>
         <Skeleton className="size-4 rounded-sm" />
         <TextSkeleton size="b2" className="w-24" />

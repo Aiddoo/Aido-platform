@@ -337,7 +337,7 @@ function VoiceNoteRecorderStoppedControls({
             )}
         </Text>
       </SurfaceCard>
-      <HStack className="gap-2">
+      <HStack gap={8}>
         <Box flex={1}>
           {hasHeard ? (
             <Button

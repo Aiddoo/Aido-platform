@@ -46,7 +46,7 @@ export function TodoDetailSummary() {
 
       <TodoDetailSummary.Task />
 
-      <VStack className="ms-9 gap-2.5">
+      <VStack gap={10} className="ms-9">
         <TodoDetailSchedule />
 
         <TodoDetailSummary.SubTodos />
@@ -233,14 +233,14 @@ function TodoDetailSummaryLoading() {
 
   return (
     <VStack gap={12} testID="todo-detail-card-loading">
-      <HStack className="gap-3" align="start">
+      <HStack gap={12} align="start">
         <Box className="justify-center" style={{ height: fontScaledSize(TITLE_LINE_HEIGHT) }}>
           <Skeleton className="size-6 rounded-md" />
         </Box>
         <TextSkeleton size="t3" className="w-3/5" />
       </HStack>
 
-      <VStack className="ms-9 gap-2.5">
+      <VStack gap={10} className="ms-9">
         <VStack gap={6}>
           <HStack gap={8} align="center">
             <CategoryHeaderPill.Loading className="self-start" />
@@ -276,7 +276,7 @@ function TodoDetailSummaryUnavailable({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(['todo', 'common']);
 
   return (
-    <Box flex={1} px={32} testID="todo-unavailable">
+    <Box flex={1} className="px-8" testID="todo-unavailable">
       <Result
         icon={<TodoIllustration />}
         title={t('todo:detail.unavailableTitle')}

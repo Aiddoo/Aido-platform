@@ -166,7 +166,7 @@ export function DatePickerCalendar({
       <VStack style={{ height: PICKER_MONTH_HEIGHT }}>
         {weeks.map((week, weekIndex) => (
           // 주 순서는 고정되어 index가 안정적인 key다.
-          <HStack key={weekIndex} px={8}>
+          <HStack key={weekIndex} className="px-2">
             {week.map(({ dateKey, dayNumber, label, dayOfWeek, isOutsideMonth }) => {
               if (isOutsideMonth) {
                 return <PickerDateCell.Placeholder key={dateKey} />;

@@ -61,7 +61,7 @@ export function NudgeThanksBottomSheet(props: NudgeThanksBottomSheetProps) {
       onOpenChange={handleClose}
       onExit={() => sheet.onOpenChange(false)}
     >
-      <VStack gap={20} pb={16}>
+      <VStack gap={20} className="pb-4">
         <HStack align="center" gap={8}>
           <HeartFilledIcon
             width={fontScaledSize(20)}
@@ -109,7 +109,7 @@ function NudgeThanksBottomSheetRecipients({ onClose }: { onClose: () => void }) 
 
   if (sendThanks.isSuccess) {
     return (
-      <VStack gap={24} py={16}>
+      <VStack gap={24} className="py-4">
         <HStack align="center" gap={12}>
           <HeartFilledIcon
             width={fontScaledSize(28)}
@@ -180,7 +180,7 @@ function NudgeThanksBottomSheetRecipient({ recipient }: { recipient: NudgeThanks
   const name = formatNudgeUserName(recipient.name, recipient.userTag);
 
   return (
-    <HStack align="center" gap={12} py={12}>
+    <HStack align="center" gap={12} className="py-3">
       <UserAvatar alt={name} className="size-10" profileImage={recipient.profileImage} />
       <Text size="b3" className="shrink" numberOfLines={2}>
         {name}
@@ -193,7 +193,7 @@ NudgeThanksBottomSheet.Recipient = NudgeThanksBottomSheetRecipient;
 function NudgeThanksBottomSheetEmpty() {
   const { t } = useTranslation('todo');
   return (
-    <VStack py={24}>
+    <VStack className="py-6">
       <Result
         icon={<FriendIllustration size="block" />}
         title={t('interaction.thanksEmpty')}
@@ -213,7 +213,7 @@ function NudgeThanksBottomSheetError({
   const { t } = useTranslation(['todo', 'common']);
 
   return (
-    <VStack py={24}>
+    <VStack className="py-6">
       {isNudgeUnavailableError(error) ? (
         <Result
           icon={<FriendIllustration size="block" />}
@@ -238,7 +238,7 @@ function NudgeThanksBottomSheetLoading() {
     <VStack gap={20}>
       <TextSkeleton size="b3" className="w-full" />
       <Box style={{ height: LIST_MIN_HEIGHT }}>
-        <HStack align="center" gap={12} py={12}>
+        <HStack align="center" gap={12} className="py-3">
           <Skeleton className="size-10 rounded-full" />
           <TextSkeleton size="b3" className="w-24" />
         </HStack>

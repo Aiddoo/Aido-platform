@@ -135,7 +135,7 @@ export function PlanReview({
 
   return (
     <VStack className={className} style={style}>
-      <VStack className="gap-1 pb-4">
+      <VStack gap={4} className="pb-4">
         <Text size="t3" weight="bold">
           {match(headline)
             .with({ kind: 'todos' }, ({ count }) => t('voicePlan:plan.title', { count }))
@@ -192,7 +192,7 @@ export function PlanReview({
         </ScrollView>
       </ScrollFade>
 
-      <HStack className="gap-2 pt-3">
+      <HStack gap={8} className="pt-3">
         {secondaryAction}
         <Box className="flex-1">
           <Button
@@ -215,7 +215,7 @@ export function PlanReview({
 function PlanReviewLoading({ className, style }: Pick<PlanReviewProps, 'className' | 'style'>) {
   return (
     <VStack className={className} style={style}>
-      <VStack className="gap-4" flex={1}>
+      <VStack gap={16} flex={1}>
         <VStack gap={4}>
           <TextSkeleton size="t3" className="w-2/3" />
           <TextSkeleton size="e2" className="w-1/2" />
@@ -366,7 +366,7 @@ function PlanReviewTodoItem({
             />
             <TodoScheduleSummary value={todo} size="e1" color="muted" />
             {isDuplicate && (
-              <HStack className="gap-1" align="center">
+              <HStack gap={4} align="center">
                 <InfoIcon
                   width={fontScaledSize(DUPLICATE_ICON_SIZE)}
                   height={fontScaledSize(DUPLICATE_ICON_SIZE)}
@@ -378,7 +378,7 @@ function PlanReviewTodoItem({
               </HStack>
             )}
             {todo.items.length > 0 && (
-              <VStack className="mt-1 gap-0.5 border-l border-gray-3 pl-3">
+              <VStack gap={2} className="mt-1 border-l border-gray-3 pl-3">
                 {todo.items.map((item, itemIndex) => (
                   <Text key={itemIndex} size="b4" color="muted" className={cn(unselectedClassName)}>
                     {item.title}
