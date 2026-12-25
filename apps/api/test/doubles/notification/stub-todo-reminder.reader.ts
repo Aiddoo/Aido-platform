@@ -1,4 +1,4 @@
-import { TodoReminderReaderPort } from "#api/modules/notification/reminders/application/ports/todo-reminder-reader.port";
+import { TodoReminderReaderPort } from "#api/modules/notification/reminders/application/ports/todo-reminder.reader.port";
 import type { ActiveTodoReadModel } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
 import type { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 

@@ -2,7 +2,7 @@ import type { RecipientPage } from "#api/modules/notification/reminders/applicat
 import {
   WeeklyAchievementStatsReaderPort,
   type WeeklyStatsParams,
-} from "#api/modules/notification/reminders/application/ports/weekly-achievement-stats-reader.port";
+} from "#api/modules/notification/reminders/application/ports/weekly-achievement-stats.reader.port";
 import type { UserTodoCountReadModel } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import type { WeeklyStatsUserSeed } from "#test/contracts/notification/weekly-achievement-stats-reader.contract";

@@ -20,7 +20,7 @@ import {
   NOTIFICATION_SCHEDULE,
   REMINDER_LATE_SKIP_REASON,
 } from "../../domain/notification-schedule.domain-service.js";
-import type { SchedulerPreferenceReaderPort } from "../ports/scheduler-preference-reader.port.js";
+import type { SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderEnqueuerPort } from "../ports/timezone-reminder-enqueuer.port.js";
 import { ReminderAlerts } from "../reminders.alerts.js";
 import { ReminderLockKeys } from "../reminders.lock-keys.js";

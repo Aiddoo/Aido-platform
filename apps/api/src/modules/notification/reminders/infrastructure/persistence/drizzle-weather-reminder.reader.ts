@@ -14,7 +14,7 @@ import type { RecipientPage } from "../../application/ports/recipient-page.port.
 import type {
   WeatherReminderParams,
   WeatherReminderReaderPort,
-} from "../../application/ports/weather-reminder-reader.port.js";
+} from "../../application/ports/weather-reminder.reader.port.js";
 import type {
   WeatherFallbackUserReadModel,
   WeatherReminderUserReadModel,

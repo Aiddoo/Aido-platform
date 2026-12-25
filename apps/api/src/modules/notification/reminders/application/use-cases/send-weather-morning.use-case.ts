@@ -36,7 +36,7 @@ import { readRecipientPages } from "../ports/recipient-page.port.js";
 import type { ReminderWeatherReportReaderPort } from "../ports/reminder-weather-report.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { WeatherBriefingTodoReaderPort } from "../ports/weather-briefing-todo.reader.port.js";
-import { type WeatherReminderReaderPort } from "../ports/weather-reminder-reader.port.js";
+import { type WeatherReminderReaderPort } from "../ports/weather-reminder.reader.port.js";
 import type {
   WeatherReminderTodoReadModel,
   WeatherReminderUserReadModel,

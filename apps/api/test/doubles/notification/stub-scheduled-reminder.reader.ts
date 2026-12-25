@@ -4,7 +4,7 @@ import {
   type FixedTimeReminderParams,
   type PeriodReportParams,
   ScheduledReminderReaderPort,
-} from "#api/modules/notification/reminders/application/ports/scheduled-reminder-reader.port";
+} from "#api/modules/notification/reminders/application/ports/scheduled-reminder.reader.port";
 import type {
   EveningReminderUserReadModel,
   ReminderCountUserReadModel,

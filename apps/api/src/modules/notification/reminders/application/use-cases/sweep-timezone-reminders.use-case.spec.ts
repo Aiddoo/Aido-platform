@@ -13,7 +13,7 @@ import {
   recipientLocaleOf,
 } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
-import { SchedulerPreferenceReaderPort } from "../ports/scheduler-preference-reader.port.js";
+import { SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import {
   type SocialDigestEnqueueRequest,
   TimezoneReminderEnqueuerPort,

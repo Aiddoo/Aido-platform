@@ -10,7 +10,7 @@ import type {
   TodoConversationScope,
 } from "../../domain/todo-comments.constants.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
-import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block-reader.port.js";
+import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block.reader.port.js";
 import type {
   TodoCommentCursorCodecPort,
   TodoConversationCursor,

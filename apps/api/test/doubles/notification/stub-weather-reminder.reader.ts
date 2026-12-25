@@ -2,7 +2,7 @@ import type { RecipientPage } from "#api/modules/notification/reminders/applicat
 import {
   type WeatherReminderParams,
   WeatherReminderReaderPort,
-} from "#api/modules/notification/reminders/application/ports/weather-reminder-reader.port";
+} from "#api/modules/notification/reminders/application/ports/weather-reminder.reader.port";
 import type {
   WeatherFallbackUserReadModel,
   WeatherReminderUserReadModel,

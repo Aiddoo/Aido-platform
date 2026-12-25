@@ -25,7 +25,7 @@ import type {
   FixedTimeReminderParams,
   PeriodReportParams,
   ScheduledReminderReaderPort,
-} from "../../application/ports/scheduled-reminder-reader.port.js";
+} from "../../application/ports/scheduled-reminder.reader.port.js";
 import type {
   EveningReminderUserReadModel,
   ReminderCountUserReadModel,

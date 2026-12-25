@@ -17,7 +17,7 @@ import type {
 } from "../../shared/domain/notification-draft.constants.js";
 import { resolveRecipientLocale } from "../../shared/domain/recipient-locale.domain-service.js";
 import type { TimezoneContext } from "../domain/local-clock.domain-service.js";
-import type { WeatherReminderParams } from "./ports/weather-reminder-reader.port.js";
+import type { WeatherReminderParams } from "./ports/weather-reminder.reader.port.js";
 import type {
   WeatherFallbackUserReadModel,
   WeatherReminderUserReadModel,

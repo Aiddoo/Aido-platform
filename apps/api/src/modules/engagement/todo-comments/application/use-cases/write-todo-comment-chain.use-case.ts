@@ -24,7 +24,7 @@ import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import { TodoCommentRequestId } from "../../domain/todo-comment-request-id.vo.js";
 import { TodoComment } from "../../domain/todo-comment.aggregate.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
-import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block-reader.port.js";
+import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block.reader.port.js";
 import type { TodoCommentNotificationPort } from "../ports/todo-comment-notification.port.js";
 import type { TodoCommentReaderPort } from "../ports/todo-comment.reader.port.js";
 import type { TodoCommentRepositoryPort } from "../ports/todo-comment.repository.port.js";

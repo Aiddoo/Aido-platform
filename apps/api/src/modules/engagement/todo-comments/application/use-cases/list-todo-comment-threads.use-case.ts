@@ -8,7 +8,7 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import type { TodoCommentPageDirection } from "../../domain/todo-comments.constants.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
-import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block-reader.port.js";
+import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block.reader.port.js";
 import type { TodoCommentCursorCodecPort } from "../ports/todo-comment-cursor-codec.port.js";
 import type {
   ListTodoCommentThreadsParams,
