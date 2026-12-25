@@ -6,14 +6,14 @@
 
 행동 하나를, 그것을 증명할 수 있는 가장 싼 층에서, 한 번만 테스트한다. 개수나 커버리지를 목표로 하지 않는다.
 
-| 쓴다                                                                           | 층                                                                    |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Entity·VO 불변식, 상태 전이(바뀜·안 바뀜), 도메인 서비스 판정                  | Unit(순수)                                                            |
-| UseCase 업무 분기: 권한·한도·멱등·오류 우선순위·부수효과 순서·건너뜀           | Unit + InMemory 포트·`FixedClock`                                     |
-| SQL 의미: keyset 순서, 잠금·원자 claim·rollback, constraint·충돌, 마이그레이션 | Integration(실제 PostgreSQL) + 포트 계약 suite                        |
-| 출시 앱 계약: route·status·validation·envelope·OpenAPI 지문·구 헤더            | E2E + released fixture                                                |
-| 외부 공급자 wire: 요청 모양·오류 분류·schema 거절                              | Unit(`globalThis.fetch` spy + 같은 `*.wire.ts` schema)                |
-| 날짜 경계                                                                      | Unit([날짜 규칙](../../../docs/conventions/dates.md#4-테스트할-경계)) |
+| 쓴다                                                                           | 층                                                                          |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Entity·VO 불변식, 상태 전이(바뀜·안 바뀜), 도메인 서비스 판정                  | Unit(순수)                                                                  |
+| UseCase 업무 분기: 권한·한도·멱등·오류 우선순위·부수효과 순서·건너뜀           | Unit + InMemory 포트·`FixedClock`                                           |
+| SQL 의미: keyset 순서, 잠금·원자 claim·rollback, constraint·충돌, 마이그레이션 | Integration(실제 PostgreSQL) + 포트 계약 suite                              |
+| 출시 앱 계약: route·status·validation·envelope·OpenAPI 지문·구 헤더            | E2E + released fixture                                                      |
+| 외부 공급자 wire: 요청 모양·오류 분류·schema 거절                              | Unit(`StubHttpFetch` 또는 `globalThis.fetch` spy + 같은 `*.wire.ts` schema) |
+| 날짜 경계                                                                      | Unit([날짜 규칙](../../../docs/conventions/dates.md#4-테스트할-경계))       |
 
 **쓰지 않는다**: 전달만 하는 Controller·UseCase, provider 조립(E2E 부팅이 증명), 필드 복사 매퍼, 상수, private 메서드, 로그 문구(개인정보 비노출만 예외), mock 호출 횟수(호출 자체가 계약일 때만 예외), 구현을 복사한 기대값.
 
@@ -47,6 +47,8 @@ test/
 - 테스트 더블은 손으로 쓴 InMemory·Fake·Stub·Recording이다. Nest가 주는 실제 객체(`ExecutionContextHost`, `TransactionHost`)가 있으면 그것을 쓴다. mock 라이브러리(`vitest-mock-extended`·`@suites/*`)와 깊은 mock을 쓰지 않는다. 실패를 주입하거나 호출 자체가 계약일 때도 작은 기록용 double(`RecordingOperationalAlert`·`RecordingMutationLock`)로 본다.
 - 모듈 mock(`vi.mock`)은 외부 SDK만 쓴다. 우리 모듈(`#api/`·`#test/`·상대 경로)은 포트로 받아 double을 넣는다(`aido/no-vitest-mock`).
 - 테스트 모양은 Vitest 공식 규칙([묶음](../../../tooling/oxlint-plugin-aido/config/vitest.mjs))이 본다. `it`만 쓰고, 단언 없는 테스트·건너뛴 테스트·같은 제목을 막는다. `.only`는 로컬에서도 실패한다(`allowOnly: false`).
+- `HttpClient`를 쓰는 어댑터는 `new HttpClient(…, new StubHttpFetch([jsonResponse(본문), networkFailure]).fetch)`로 답을 순서대로 정하고 `requests`로 보낸 요청을 본다. 준비하지 않은 요청은 실패한다.
+- Nest `Logger`를 끌 때는 `suppressLogger()`, 남은 로그를 볼 때는 `Logger.overrideLogger(new RecordingNestLogger())`다. `compile()`이 logger를 바꾸므로 그 뒤에 부른다.
 - UseCase spec(`*.use-case.spec.ts`)과 그 spec이 쓰는 `test/fixtures`·`test/doubles`는 Oxlint `aido/no-vitest-mock`이 `vi.fn`·`vi.spyOn`·`vi.useFakeTimers`·`vi.setSystemTime`을 막는다. 실패 주입은 double의 `failNext…`·`failWith`, 시각은 `FixedClock`(시나리오 fixture는 `createAiAssistanceFixture({ now })`처럼 시각을 인자로 받고, 캐시 만료는 `InMemoryCacheStore`의 `nowMs`), 조회 조건은 double이 남긴 기록으로 본다.
 - `pnpm gen:api-slice`가 fixture·InMemory 저장소·계약·integration spec 뼈대를 함께 만든다.
 
