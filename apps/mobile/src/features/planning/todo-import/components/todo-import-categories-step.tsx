@@ -36,8 +36,8 @@ interface TodoImportCategoriesStepProps {
   /** 서버가 넣을 곳을 받지 않은 캘린더의 사유. 키는 캘린더 키다 */
   errorMessages: Readonly<Record<string, string>>;
   onCategoryModeChange: (categoryMode: TodoImportCategoryMode) => void;
-  onDestinationChange: (target: TodoImportTarget) => void;
-  onCollectionTargetChange: (collectionKey: string, target: TodoImportTarget) => void;
+  onSingleTargetChange: (target: TodoImportTarget) => void;
+  onTargetsChange: (targets: TodoImportPlan['targets']) => void;
 }
 
 /** 고른 캘린더를 한 곳에, 또는 캘린더마다 다른 곳에 넣는다 */
@@ -45,8 +45,8 @@ export function TodoImportCategoriesStep({
   plan,
   errorMessages,
   onCategoryModeChange,
-  onDestinationChange,
-  onCollectionTargetChange,
+  onSingleTargetChange,
+  onTargetsChange,
 }: TodoImportCategoriesStepProps) {
   const { t } = useTranslation('todoImport');
   const fontScaledSize = useFontScaledSize();
@@ -98,7 +98,7 @@ export function TodoImportCategoriesStep({
                     <ImportDestinationInput
                       plan={plan}
                       errorMessage={firstErrorMessage}
-                      onChange={onDestinationChange}
+                      onChange={onSingleTargetChange}
                     />
                   </CoachmarkPopover>
                 </Suspense>
@@ -115,7 +115,7 @@ export function TodoImportCategoriesStep({
                 <CategoryMappingList
                   plan={plan}
                   errorMessages={errorMessages}
-                  onItemChange={onCollectionTargetChange}
+                  onChange={onTargetsChange}
                 />
               </Suspense>
             </QueryErrorBoundary>

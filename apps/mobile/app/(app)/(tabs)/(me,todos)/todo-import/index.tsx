@@ -5,9 +5,9 @@ import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { toTodoImportSelection } from '@src/features/planning/todo-import/apis/todo-import.mapper';
 import { CalendarPermissionPrompt } from '@src/features/planning/todo-import/components/calendar-permission-prompt';
+import { ImportReviewSummary } from '@src/features/planning/todo-import/components/import-review-summary';
 import { TodoImportCalendarsStep } from '@src/features/planning/todo-import/components/todo-import-calendars-step';
 import { TodoImportCategoriesStep } from '@src/features/planning/todo-import/components/todo-import-categories-step';
-import { TodoImportOptionsStep } from '@src/features/planning/todo-import/components/todo-import-options-step';
 import type { TodoImportStep } from '@src/features/planning/todo-import/constants/todo-import.events';
 import {
   type TodoImportCollection,
@@ -56,12 +56,15 @@ import {
   InlineAlert,
   QueryErrorBoundary,
   ReadableContent,
+  SettingsListGroup,
+  Spacing,
   STACK_BACK_ICON,
   Steps,
   Text,
   useAppToast,
   usePaneSizeClass,
   VStack,
+  WordWrapText,
 } from '@src/shared/ui';
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
@@ -75,6 +78,7 @@ import {
 } from 'expo-router';
 import { Suspense, useState } from 'react';
 import {
+  Controller,
   type FieldErrors,
   FormState,
   type UseFormReturn,
@@ -176,18 +180,20 @@ function TodoImportSetup() {
   };
 
   // 서버가 거절한 표시는 그곳을 바꾸면 지운다
-  const chooseDestination = (target: TodoImportTarget) => {
+  const changeSingleTarget = (target: TodoImportTarget) => {
     form.clearErrors('targets');
     form.setValue('singleTarget', target, { shouldDirty: true });
   };
 
   // 다른 캘린더의 표시는 그 캘린더를 바꿀 때까지 남기고, 같은 곳을 다시 고른 캘린더의 표시도 남긴다
-  const chooseCollectionTarget = (collectionKey: string, target: TodoImportTarget) => {
+  const changeTargets = (nextTargets: TodoImportPlan['targets']) => {
     const targets = form.getValues('targets');
-    if (targets[collectionKey] !== target) {
-      form.clearErrors(`targets.${collectionKey}`);
+    for (const [collectionKey, target] of Object.entries(nextTargets)) {
+      if (targets[collectionKey] !== target) {
+        form.clearErrors(`targets.${collectionKey}`);
+      }
     }
-    form.setValue('targets', { ...targets, [collectionKey]: target }, { shouldDirty: true });
+    form.setValue('targets', nextTargets, { shouldDirty: true });
   };
 
   return (
@@ -280,8 +286,8 @@ function TodoImportSetup() {
                       onCategoryModeChange={(next) =>
                         form.setValue('categoryMode', next, { shouldDirty: true })
                       }
-                      onDestinationChange={chooseDestination}
-                      onCollectionTargetChange={chooseCollectionTarget}
+                      onSingleTargetChange={changeSingleTarget}
+                      onTargetsChange={changeTargets}
                     />
                   )}
                 />
@@ -309,33 +315,59 @@ function TodoImportSetup() {
           >
             <Watch
               control={form.control}
-              name={[...PLAN_FIELDS, 'range', 'timeMode', 'visibility']}
-              render={([
-                collections,
-                categoryMode,
-                singleTarget,
-                targets,
-                range,
-                timeMode,
-                visibility,
-              ]) => (
-                <TodoImportOptionsStep
-                  plan={{ collections, categoryMode, singleTarget, targets }}
-                  range={range}
-                  onRangePress={() => history.backTo('calendars')}
-                  onCalendarsPress={() => history.backTo('calendars')}
-                  onDestinationPress={() => history.backTo('categories')}
-                  timeMode={timeMode}
-                  onTimeModeChange={(next) =>
-                    form.setValue('timeMode', next, { shouldDirty: true })
-                  }
-                  visibility={visibility}
-                  onVisibilityChange={(next) =>
-                    form.setValue('visibility', next, { shouldDirty: true })
-                  }
-                />
+              name={[...PLAN_FIELDS, 'range']}
+              render={([collections, categoryMode, singleTarget, targets, range]) => (
+                <QueryErrorBoundary fallback={ImportReviewSummary.Error}>
+                  <Suspense fallback={<ImportReviewSummary.Loading />}>
+                    <ImportReviewSummary
+                      plan={{ collections, categoryMode, singleTarget, targets }}
+                      range={range}
+                      onRangePress={() => history.backTo('calendars')}
+                      onCalendarsPress={() => history.backTo('calendars')}
+                      onDestinationPress={() => history.backTo('categories')}
+                    />
+                  </Suspense>
+                </QueryErrorBoundary>
               )}
             />
+
+            <Spacing size={12} />
+
+            <SettingsListGroup>
+              <Controller
+                control={form.control}
+                name="timeMode"
+                render={({ field }) => (
+                  <SettingsListGroup.Toggle
+                    label={t('options.includeTime')}
+                    isSelected={field.value === 'TIME'}
+                    onSelectedChange={(isSelected) =>
+                      field.onChange(isSelected ? 'TIME' : 'DATE_ONLY')
+                    }
+                  />
+                )}
+              />
+              <SettingsListGroup.Separator />
+              <Controller
+                control={form.control}
+                name="visibility"
+                render={({ field }) => (
+                  <SettingsListGroup.Toggle
+                    label={t('options.shareWithFriends')}
+                    isSelected={field.value === 'PUBLIC'}
+                    onSelectedChange={(isSelected) =>
+                      field.onChange(isSelected ? 'PUBLIC' : 'PRIVATE')
+                    }
+                  />
+                )}
+              />
+            </SettingsListGroup>
+
+            <Spacing size={12} />
+
+            <WordWrapText size="b4" color="muted">
+              {t('options.disclosure')}
+            </WordWrapText>
           </FormStepLayout>
         )}
       />

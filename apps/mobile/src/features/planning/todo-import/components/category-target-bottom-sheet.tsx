@@ -65,14 +65,12 @@ type CategoryTargetSubject =
 export interface CategoryTargetBottomSheetProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  /** 닫힘 애니메이션을 시작한다. 다 내려간 뒤 `onOpenChange(false)`가 온다 */
-  close: () => void;
   subject: CategoryTargetSubject;
   /** 지금 넣을 곳. 새로 만들 카테고리면 맨 위에 골라진 채 보인다 */
-  current: TodoImportTarget;
+  value: TodoImportTarget;
   /** 다른 캘린더가 가리키는 곳. 새 카테고리를 더 만들 수 있는지 셀 때 함께 센다 */
   otherTargets: readonly TodoImportTarget[];
-  onChoose: (target: TodoImportTarget) => void;
+  onChange: (target: TodoImportTarget) => void;
   /** 새 카테고리를 더 만들 수 없는데 눌렀다. 이 시트를 먼저 내리고 부른 쪽이 안내를 띄운다 */
   onLocked: () => void;
 }
@@ -88,11 +86,10 @@ const ICON_SIZE = 18;
 export function CategoryTargetBottomSheet({
   isOpen,
   onOpenChange,
-  close,
   subject,
-  current,
+  value,
   otherTargets,
-  onChoose,
+  onChange,
   onLocked,
 }: CategoryTargetBottomSheetProps) {
   const { t } = useTranslation(['todoImport', 'common']);
@@ -111,7 +108,7 @@ export function CategoryTargetBottomSheet({
     )
     .with({ kind: 'allCalendars' }, () => createMergedCategoryTarget(newCategoryDefaults))
     .exhaustive();
-  const newCategory = current.kind === 'NEW_CATEGORY' ? current : suggestedCategory;
+  const newCategory = value.kind === 'NEW_CATEGORY' ? value : suggestedCategory;
   const newCategoryAvailability = TodoImportTargetPolicy.getNewCategoryAvailability(newCategory, {
     otherTargets,
     remainingCategoryCount: EntitlementPolicy.findRemainingCount(snapshot, 'TODO_CATEGORY'),
@@ -127,17 +124,13 @@ export function CategoryTargetBottomSheet({
     mode: 'onChange',
   });
 
-  const choose = (target: TodoImportTarget) => {
-    onChoose(target);
-    close();
-  };
   // 이름을 바꿔 이미 있는 카테고리와 같아지면 새로 만들지 않고 그 카테고리에 넣는다
   const confirmNewCategory = () => {
     form
       .handleSubmit(({ name, color }) => {
         const created = { kind: 'NEW_CATEGORY', name, color } as const;
         const sameNameCategory = TodoImportTargetPolicy.findSameNameCategory(created, categories);
-        choose(
+        onChange(
           sameNameCategory == null
             ? created
             : { kind: 'EXISTING_CATEGORY', categoryId: sameNameCategory.id },
@@ -164,8 +157,8 @@ export function CategoryTargetBottomSheet({
             <CategoryTargetBottomSheet.Title subject={subject} />
             <CategoryTargetBottomSheet.Choices
               categories={categories}
-              current={current}
-              onChoose={choose}
+              value={value}
+              onChange={onChange}
             />
             <CategoryTargetBottomSheet.NewCategoryOption
               newCategoryName={newCategory.name}
@@ -174,7 +167,7 @@ export function CategoryTargetBottomSheet({
               }
               availability={newCategoryAvailability}
               freeCategoryLimit={freeCategoryLimit}
-              onChooseExisting={(categoryId) => choose({ kind: 'EXISTING_CATEGORY', categoryId })}
+              onChooseExisting={(categoryId) => onChange({ kind: 'EXISTING_CATEGORY', categoryId })}
               onCreate={() => setView('create')}
               onLocked={onLocked}
             />
@@ -252,30 +245,30 @@ CategoryTargetBottomSheet.Title = CategoryTargetBottomSheetTitle;
 
 interface ChoicesProps {
   categories: readonly TodoCategory[];
-  current: TodoImportTarget;
-  onChoose: (target: TodoImportTarget) => void;
+  value: TodoImportTarget;
+  onChange: (target: TodoImportTarget) => void;
 }
 
 /** 남은 자리는 고른 뒤 넣을 곳 카드가 서버 값으로 알려 줄마다 묻지 않는다 */
-function CategoryTargetBottomSheetChoices({ categories, current, onChoose }: ChoicesProps) {
+function CategoryTargetBottomSheetChoices({ categories, value, onChange }: ChoicesProps) {
   const { t } = useTranslation('todoImport');
   const [query, setQuery] = useState('');
 
   const visibleCategories = categories.filter((category) => filterByName(category, query));
-  const currentValue = match(current)
+  const selectedKey = match(value)
     .with({ kind: 'NEW_CATEGORY' }, () => NEW_CATEGORY_VALUE)
     .with({ kind: 'EXISTING_CATEGORY' }, ({ categoryId }) => String(categoryId))
     .exhaustive();
 
   // 고른 줄을 다시 눌러도 고른 것으로 보고 시트를 닫는다
-  const handleValueChange = (value: string) => {
-    if (value === currentValue) {
-      onChoose(current);
+  const handleKeyChange = (key: string) => {
+    if (key === selectedKey) {
+      onChange(value);
       return;
     }
-    const category = categories.find(({ id }) => String(id) === value);
+    const category = categories.find(({ id }) => String(id) === key);
     if (category != null) {
-      onChoose({ kind: 'EXISTING_CATEGORY', categoryId: category.id });
+      onChange({ kind: 'EXISTING_CATEGORY', categoryId: category.id });
     }
   };
 
@@ -292,16 +285,16 @@ function CategoryTargetBottomSheetChoices({ categories, current, onChoose }: Cho
         {t('categories.sheet.existingTitle')}
       </Text>
       <SettingsListGroup>
-        <RadioGroup value={currentValue} onValueChange={handleValueChange} className="gap-0">
-          {current.kind === 'NEW_CATEGORY' && (
+        <RadioGroup value={selectedKey} onValueChange={handleKeyChange} className="gap-0">
+          {value.kind === 'NEW_CATEGORY' && (
             <SettingsListGroup.Radio
               value={NEW_CATEGORY_VALUE}
-              label={current.name}
+              label={value.name}
               description={t('categories.sheet.pendingNew')}
               icon={
                 <CategoryIcon
-                  icon={getSuggestedCategoryIcon(current.name)}
-                  color={current.color}
+                  icon={getSuggestedCategoryIcon(value.name)}
+                  color={value.color}
                   size="sm"
                 />
               }
@@ -309,7 +302,7 @@ function CategoryTargetBottomSheetChoices({ categories, current, onChoose }: Cho
           )}
           {visibleCategories.map((category, index) => (
             <Fragment key={category.id}>
-              {(index > 0 || current.kind === 'NEW_CATEGORY') && <SettingsListGroup.Separator />}
+              {(index > 0 || value.kind === 'NEW_CATEGORY') && <SettingsListGroup.Separator />}
               <SettingsListGroup.Radio
                 value={String(category.id)}
                 label={category.name}

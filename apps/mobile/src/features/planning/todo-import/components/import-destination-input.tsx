@@ -76,9 +76,9 @@ export function ImportDestinationInput({
       subject: TodoImportPlanPolicy.canSplit(plan)
         ? { kind: 'allCalendars', collections: plan.collections }
         : { kind: 'calendar', collection: firstCollection },
-      current: destination,
+      value: destination,
       otherTargets: [],
-      onChoose: onChange,
+      onChange,
     });
   };
 

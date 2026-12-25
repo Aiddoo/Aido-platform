@@ -11,7 +11,7 @@ import {
 
 type OpenCategoryTargetSheetOptions = Omit<
   CategoryTargetBottomSheetProps,
-  'isOpen' | 'onOpenChange' | 'close' | 'onLocked'
+  'isOpen' | 'onOpenChange' | 'onLocked'
 >;
 
 /** 새 카테고리 이름·색은 같은 시트 안에서 받아, 내려가는 시트 위에 다른 시트를 띄워 얼지 않게 한다 */
@@ -35,6 +35,10 @@ export function useOpenCategoryTargetSheet(): (options: OpenCategoryTargetSheetO
           categoryGate.promptLimit();
         }
       };
+      const handleChange: CategoryTargetBottomSheetProps['onChange'] = (target) => {
+        options.onChange(target);
+        close();
+      };
       const handleLocked = () => {
         isLockedPressed = true;
         close();
@@ -56,7 +60,7 @@ export function useOpenCategoryTargetSheet(): (options: OpenCategoryTargetSheetO
               {...options}
               isOpen={isOpen}
               onOpenChange={handleOpenChange}
-              close={close}
+              onChange={handleChange}
               onLocked={handleLocked}
             />
           </Suspense>
