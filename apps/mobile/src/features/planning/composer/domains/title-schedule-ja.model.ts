@@ -12,19 +12,22 @@ import {
 } from '@src/shared/date/date-key';
 
 import {
-  calculateWeekdayDateKey,
+  calculateDateKeyInWeek,
+  calculateNearestWeekdayDateKey,
   createDailyRepeat,
   createFullDateRule,
   createWeeklyRepeat,
   findAmPmTime,
   findDateKeyOnWeekday,
   findMonthDayDateKey,
-  findMonthlyDateKey,
   findMonthlyRepeat,
+  findNearestMonthlyDateKey,
   findSlashDateKey,
   findTimeMeridiem,
   findTitleWord,
   findUpcomingDateKey,
+  findUpcomingDateKeyInMonth,
+  getDaytimeMeridiem,
   getNightMeridiem,
   isClockNotation,
   isTwentyFourHourText,
@@ -77,8 +80,6 @@ const MONTHS_AHEAD_BY_WORD = new Map<string, number>([
   ['来月', 1],
   ['再来月', 2],
 ]);
-// "昼11時"는 오전이다
-const FIRST_DAYTIME_HOUR = 10;
 const HALF_HOUR_MINUTES = 30;
 const NOON_HOUR = 12;
 
@@ -226,7 +227,11 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
     expression: word(`(\\d{4})年(\\d{1,2})月(\\d{1,2})日(?:${WEEKDAY_NOTE})?${PARTICLE}`),
     read: ([year, month, day, note], todayKey) =>
       findDateKeyOnWeekday(
-        findUpcomingDateKey(todayKey, Number(year), Number(month), Number(day)),
+        findUpcomingDateKey(todayKey, {
+          year: Number(year),
+          month: Number(month),
+          day: Number(day),
+        }),
         findWeekday(note),
       ),
   },
@@ -236,18 +241,20 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
     ),
     read: ([month, day, note, name], todayKey) =>
       findDateKeyOnWeekday(
-        findMonthDayDateKey(todayKey, Number(month), Number(day)),
+        findMonthDayDateKey(todayKey, { month: Number(month), day: Number(day) }),
         findWeekday(note ?? name),
       ),
   },
   {
     expression: word(`(再来月|来月|今月)の?(\\d{1,2})日(?:${WEEKDAY_NOTE})?${PARTICLE}`),
     read: ([monthWord = '', day, note], todayKey) => {
-      const monthsAhead = MONTHS_AHEAD_BY_WORD.get(monthWord) ?? null;
-      const dateKey = findMonthlyDateKey(todayKey, Number(day), monthsAhead);
-      return dateKey != null && todayKey <= dateKey
-        ? findDateKeyOnWeekday(dateKey, findWeekday(note))
-        : null;
+      const monthsAhead = MONTHS_AHEAD_BY_WORD.get(monthWord);
+      return monthsAhead == null
+        ? null
+        : findDateKeyOnWeekday(
+            findUpcomingDateKeyInMonth(todayKey, { day: Number(day), monthsAhead }),
+            findWeekday(note),
+          );
     },
   },
   {
@@ -256,7 +263,7 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
       `(?<![\\d年月/.])(\\d{1,2})日(?:${WEEKDAY_NOTE}${PARTICLE}|の?${TIME_AHEAD}|に(?!\\s?(?:[\\d一二三]|わたり)))`,
     ),
     read: ([day, note], todayKey) =>
-      findDateKeyOnWeekday(findMonthlyDateKey(todayKey, Number(day), null), findWeekday(note)),
+      findDateKeyOnWeekday(findNearestMonthlyDateKey(todayKey, Number(day)), findWeekday(note)),
   },
   {
     expression: word(
@@ -285,7 +292,7 @@ const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
       const weeksAhead = WEEKS_AHEAD_BY_WORD.get(weekWord);
       return weekday == null || weeksAhead == null
         ? null
-        : calculateWeekdayDateKey(todayKey, weekday, weeksAhead);
+        : calculateDateKeyInWeek(todayKey, { weekday, weeksAhead });
     },
   },
   {
@@ -293,7 +300,7 @@ const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
     isNearestWeekday: true,
     read: ([letter], todayKey) => {
       const weekday = findWeekday(letter);
-      return weekday == null ? null : calculateWeekdayDateKey(todayKey, weekday, null);
+      return weekday == null ? null : calculateNearestWeekdayDateKey(todayKey, weekday);
     },
   },
 ];
@@ -336,7 +343,7 @@ function findMeridiem(period: string | undefined, hour: number): TitleMeridiem |
     return getNightMeridiem(hour);
   }
   if (/昼/u.test(period)) {
-    return FIRST_DAYTIME_HOUR <= hour && hour < NOON_HOUR ? 'AM' : 'PM';
+    return getDaytimeMeridiem(hour);
   }
   return /PM|午後|夕/u.test(period) ? 'PM' : null;
 }

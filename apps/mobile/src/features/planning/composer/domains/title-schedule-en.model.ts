@@ -4,7 +4,7 @@ import {
   WEEKDAYS,
   WEEKEND_DAYS,
 } from '@aido/api/vocabulary';
-import { DAYS_PER_WEEK, MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
+import { DAYS_PER_WEEK, MINUTES_PER_HOUR, MONTHS_PER_YEAR } from '@src/shared/constants/time-units';
 import {
   addDaysToDateKey,
   addMonthsToDateKey,
@@ -13,14 +13,15 @@ import {
 } from '@src/shared/date/date-key';
 
 import {
-  calculateWeekdayDateKey,
+  calculateDateKeyInWeek,
+  calculateNearestWeekdayDateKey,
   createDailyRepeat,
   createFullDateRule,
   createWeeklyRepeat,
   findDateKeyOnWeekday,
   findMonthDayDateKey,
-  findMonthlyDateKey,
   findMonthlyRepeat,
+  findNearestMonthlyDateKey,
   findTimeMeridiem,
   findTitleWord,
   findUpcomingDateKey,
@@ -105,7 +106,6 @@ const NOON_HOUR = 12;
 const LAST_NIGHT_HOUR_AFTER_MIDNIGHT = 4;
 // "today at 2 in the morning"은 새벽이고 "8 in the morning"은 아침이다
 const LAST_DAWN_HOUR = 5;
-const MONTHS_PER_YEAR = 12;
 
 // 줄임말만으로는 낱말과 헷갈린다("sat", "sun", "wed"). on·next·every 뒤에서만 줄임말을 읽는다
 const FULL_WEEKDAY = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday';
@@ -204,13 +204,17 @@ function toWeekdays(names: string): DayOfWeek[] {
   });
 }
 
-function findWeekdayDateKey(
+function findDateKeyInWeek(
   name: string | undefined,
-  todayKey: DateKey,
-  weeksAhead: number | null,
+  { todayKey, weeksAhead }: { todayKey: DateKey; weeksAhead: number },
 ): DateKey | null {
   const weekday = findWeekday(name);
-  return weekday == null ? null : calculateWeekdayDateKey(todayKey, weekday, weeksAhead);
+  return weekday == null ? null : calculateDateKeyInWeek(todayKey, { weekday, weeksAhead });
+}
+
+function findNearestWeekdayDateKey(name: string | undefined, todayKey: DateKey): DateKey | null {
+  const weekday = findWeekday(name);
+  return weekday == null ? null : calculateNearestWeekdayDateKey(todayKey, weekday);
 }
 
 interface NamedMonthDate {
@@ -228,18 +232,18 @@ function findNamedMonthDateKey(written: NamedMonthDate, todayKey: DateKey): Date
   const day = Number(written.day);
   const dateKey =
     written.year == null
-      ? findMonthDayDateKey(todayKey, month, day)
-      : findUpcomingDateKey(todayKey, Number(written.year), month, day);
+      ? findMonthDayDateKey(todayKey, { month, day })
+      : findUpcomingDateKey(todayKey, { year: Number(written.year), month, day });
   return findDateKeyOnWeekday(dateKey, findWeekday(written.weekday));
 }
 
 // 나라마다 월·일 차례가 달라 한쪽이 달일 수 없는 수일 때만 읽는다("12/25"·"25/12")
 function findCertainSlashDateKey(first: number, second: number, todayKey: DateKey): DateKey | null {
   if (first <= MONTHS_PER_YEAR && MONTHS_PER_YEAR < second) {
-    return findMonthDayDateKey(todayKey, first, second);
+    return findMonthDayDateKey(todayKey, { month: first, day: second });
   }
   return second <= MONTHS_PER_YEAR && MONTHS_PER_YEAR < first
-    ? findMonthDayDateKey(todayKey, second, first)
+    ? findMonthDayDateKey(todayKey, { month: second, day: first })
     : null;
 }
 
@@ -356,7 +360,7 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
   {
     // "on the 5th floor"는 날짜가 아니다
     expression: word(`on\\sthe\\s(\\d{1,2})${ORDINAL}${NOT_A_NAME}`),
-    read: ([day], todayKey) => findMonthlyDateKey(todayKey, Number(day), null),
+    read: ([day], todayKey) => findNearestMonthlyDateKey(todayKey, Number(day)),
   },
   {
     expression: word('(?:at\\s|on\\s)?(?:the\\s)?end\\sof\\s(?:the|this)\\smonth'),
@@ -367,25 +371,25 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
 const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
   {
     expression: word(`(?:on\\s)?(${WEEKDAY})\\safter\\snext`),
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, 2),
+    read: ([name], todayKey) => findDateKeyInWeek(name, { todayKey, weeksAhead: 2 }),
   },
   {
     expression: word(`(?:on\\s)?next\\s(${WEEKDAY})${DAY_PART}`),
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, 1),
+    read: ([name], todayKey) => findDateKeyInWeek(name, { todayKey, weeksAhead: 1 }),
   },
   {
     expression: word(`(?:on\\s)?this\\s(?:coming\\s)?(${WEEKDAY})${DAY_PART}`),
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, null),
+    read: ([name], todayKey) => findNearestWeekdayDateKey(name, todayKey),
   },
   {
     expression: word(`on\\s(${WEEKDAY})${DAY_PART}`),
     isNearestWeekday: true,
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, null),
+    read: ([name], todayKey) => findNearestWeekdayDateKey(name, todayKey),
   },
   {
     expression: word(`${NAMED_DAY}(${FULL_WEEKDAY})${DAY_PART}(?:${NOT_A_NAME}|${TIMED})`),
     isNearestWeekday: true,
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, null),
+    read: ([name], todayKey) => findNearestWeekdayDateKey(name, todayKey),
   },
   {
     // 줄임말은 시각이 바로 붙었을 때만 요일이다("Fri 3pm", "3pm Fri")
@@ -393,7 +397,7 @@ const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
       `${NAMED_DAY}(?:(${WEEKDAY})\\.?${TIME_AHEAD}|(?<=\\d\\s?[ap]\\.?m\\.?,?\\s)(${WEEKDAY}))`,
     ),
     isNearestWeekday: true,
-    read: ([before, after], todayKey) => findWeekdayDateKey(before ?? after, todayKey, null),
+    read: ([before, after], todayKey) => findNearestWeekdayDateKey(before ?? after, todayKey),
   },
 ];
 

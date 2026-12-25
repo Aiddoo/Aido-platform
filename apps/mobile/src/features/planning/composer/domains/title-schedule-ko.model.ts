@@ -12,19 +12,22 @@ import {
 } from '@src/shared/date/date-key';
 
 import {
-  calculateWeekdayDateKey,
+  calculateDateKeyInWeek,
+  calculateNearestWeekdayDateKey,
   createDailyRepeat,
   createFullDateRule,
   createWeeklyRepeat,
   findAmPmTime,
   findDateKeyOnWeekday,
   findMonthDayDateKey,
-  findMonthlyDateKey,
   findMonthlyRepeat,
+  findNearestMonthlyDateKey,
   findSlashDateKey,
   findTimeMeridiem,
   findTitleWord,
   findUpcomingDateKey,
+  findUpcomingDateKeyInMonth,
+  getDaytimeMeridiem,
   getNightMeridiem,
   isClockNotation,
   isTwentyFourHourText,
@@ -90,20 +93,24 @@ const WEEKS_AHEAD_BY_WORD = new Map<string, number>([
   ['다다음주', 2],
   ['다담주', 2],
 ]);
+const MONTHS_AHEAD_BY_WORD = new Map<string, number>([
+  ['이번달', 0],
+  ['다음달', 1],
+  ['담달', 1],
+]);
 const MORNING_PERIODS = new Set(['오전', '새벽', '아침']);
 const NIGHT_PART_BY_PERIOD = new Map<string, TitleNightPart>([
   ['밤', 'NIGHT'],
   ['새벽', 'DAWN'],
 ]);
-// "낮 11시"는 오전이다
-const FIRST_DAYTIME_HOUR = 10;
 const HALF_HOUR_MINUTES = 30;
 const NOON_HOUR = 12;
 
 const WEEKDAY = '[일월화수목금토](?:요일|욜)';
 const WEEKDAY_LETTER = '([일월화수목금토])(?:요일|욜)';
+const WEEKDAY_IN_PARENTHESES = '\\s?\\(([일월화수목금토])(?:요일)?\\)';
 // "12월 25일(금)", "12월 25일 금요일"
-const WEEKDAY_NOTE = `(?:\\s?\\(([일월화수목금토])(?:요일)?\\)|\\s${WEEKDAY_LETTER})?`;
+const WEEKDAY_NOTE = `(?:${WEEKDAY_IN_PARENTHESES}|\\s${WEEKDAY_LETTER})?`;
 const WEEKDAY_LIST =
   '([일월화수목금토](?:요일|욜)?(?:(?:[,·/\\s]{0,2}|\\s?(?:이?랑|하고|[과와])\\s?)[일월화수목금토](?:요일|욜)?)*)';
 const NUMBER_WORD = '열한|열두|다섯|여섯|일곱|여덟|아홉|한|두|세|네|열';
@@ -173,6 +180,10 @@ function findWeekday(...letters: (string | undefined)[]): DayOfWeek | null {
   return toWeekdays(letters.join('')).at(0) ?? null;
 }
 
+function findMonthsAhead(monthWord: string): number | null {
+  return MONTHS_AHEAD_BY_WORD.get(monthWord.replaceAll(/\s/gu, '')) ?? null;
+}
+
 const REPEAT_RULES: readonly WrittenRepeatRule[] = [
   { expression: word('매일(?:마다)?|날마다'), read: () => createDailyRepeat() },
   {
@@ -236,7 +247,11 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
     expression: word(`(\\d{4})년\\s?(\\d{1,2})월\\s?(\\d{1,2})일${WEEKDAY_NOTE}에?`),
     read: ([year, month, day, note, name], todayKey) =>
       findDateKeyOnWeekday(
-        findUpcomingDateKey(todayKey, Number(year), Number(month), Number(day)),
+        findUpcomingDateKey(todayKey, {
+          year: Number(year),
+          month: Number(month),
+          day: Number(day),
+        }),
         findWeekday(note, name),
       ),
   },
@@ -244,35 +259,35 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
     expression: word(`(?<!년\\s?)(\\d{1,2})월\\s?(\\d{1,2})일${WEEKDAY_NOTE}${PARTICLE}`),
     read: ([month, day, note, name], todayKey) =>
       findDateKeyOnWeekday(
-        findMonthDayDateKey(todayKey, Number(month), Number(day)),
+        findMonthDayDateKey(todayKey, { month: Number(month), day: Number(day) }),
         findWeekday(note, name),
       ),
   },
   {
     expression: word(`(다음\\s?달|담달|이번\\s?달)\\s?(\\d{1,2})일${WEEKDAY_NOTE}${PARTICLE}`),
     read: ([monthWord = '', day, note, name], todayKey) => {
-      const monthsAhead = monthWord.startsWith('이번') ? 0 : 1;
-      const dateKey = findMonthlyDateKey(todayKey, Number(day), monthsAhead);
-      return dateKey != null && todayKey <= dateKey
-        ? findDateKeyOnWeekday(dateKey, findWeekday(note, name))
-        : null;
+      const monthsAhead = findMonthsAhead(monthWord);
+      return monthsAhead == null
+        ? null
+        : findDateKeyOnWeekday(
+            findUpcomingDateKeyInMonth(todayKey, { day: Number(day), monthsAhead }),
+            findWeekday(note, name),
+          );
     },
   },
   {
     // 날수("3일 연휴", "3일에 한 번")와 헷갈려 요일·시각·"에"가 붙은 날만 읽는다
     expression: word(
-      `(?<![년월달]\\s?)(\\d{1,2})일(?:\\s?\\(([일월화수목금토])(?:요일)?\\)|\\s${WEEKDAY_LETTER}|날에?|(?:에|엔)(?!\\s?(?:한|두|세|네|\\d|걸쳐))|${TIME_AHEAD})`,
+      `(?<![년월달]\\s?)(\\d{1,2})일(?:${WEEKDAY_IN_PARENTHESES}|\\s${WEEKDAY_LETTER}|날에?|(?:에|엔)(?!\\s?(?:한|두|세|네|\\d|걸쳐))|${TIME_AHEAD})`,
     ),
     read: ([day, note, name], todayKey) =>
       findDateKeyOnWeekday(
-        findMonthlyDateKey(todayKey, Number(day), null),
+        findNearestMonthlyDateKey(todayKey, Number(day)),
         findWeekday(note, name),
       ),
   },
   {
-    expression: word(
-      `(\\d{1,2})/(\\d{1,2})(?:\\s?\\(([일월화수목금토])(?:요일)?\\)|\\s${WEEKDAY_LETTER})?(${TIME_AHEAD})?에?`,
-    ),
+    expression: word(`(\\d{1,2})/(\\d{1,2})${WEEKDAY_NOTE}(${TIME_AHEAD})?에?`),
     read: ([month, day, note, name, timed], todayKey) =>
       findSlashDateKey(todayKey, {
         month: Number(month),
@@ -282,17 +297,17 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
       }),
   },
   {
-    expression: word('(\\d{1,2})\\.(\\d{1,2})\\.?\\s?\\(([일월화수목금토])(?:요일)?\\)'),
+    expression: word(`(\\d{1,2})\\.(\\d{1,2})\\.?${WEEKDAY_IN_PARENTHESES}`),
     read: ([month, day, note], todayKey) =>
       findDateKeyOnWeekday(
-        findMonthDayDateKey(todayKey, Number(month), Number(day)),
+        findMonthDayDateKey(todayKey, { month: Number(month), day: Number(day) }),
         findWeekday(note),
       ),
   },
   {
     expression: word('(다음\\s?달|이번\\s?달)\\s?말일?에?|말일에?'),
     read: ([monthWord = ''], todayKey) =>
-      getMonthEndDateKey(monthWord.startsWith('다음') ? addMonthsToDateKey(todayKey, 1) : todayKey),
+      getMonthEndDateKey(addMonthsToDateKey(todayKey, findMonthsAhead(monthWord) ?? 0)),
   },
 ];
 
@@ -306,7 +321,7 @@ const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
       const weeksAhead = WEEKS_AHEAD_BY_WORD.get(weekWord.replaceAll(/\s/gu, ''));
       return weekday == null || weeksAhead == null
         ? null
-        : calculateWeekdayDateKey(todayKey, weekday, weeksAhead);
+        : calculateDateKeyInWeek(todayKey, { weekday, weeksAhead });
     },
   },
   {
@@ -314,7 +329,7 @@ const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
     isNearestWeekday: true,
     read: ([letter], todayKey) => {
       const weekday = findWeekday(letter);
-      return weekday == null ? null : calculateWeekdayDateKey(todayKey, weekday, null);
+      return weekday == null ? null : calculateNearestWeekdayDateKey(todayKey, weekday);
     },
   },
 ];
@@ -345,10 +360,10 @@ function findMeridiem(period: string | undefined, hour: number): TitleMeridiem |
   if (period === '밤') {
     return getNightMeridiem(hour);
   }
-  const isMorning =
-    MORNING_PERIODS.has(period) ||
-    (period === '낮' && FIRST_DAYTIME_HOUR <= hour && hour < NOON_HOUR);
-  return isMorning ? 'AM' : 'PM';
+  if (period === '낮') {
+    return getDaytimeMeridiem(hour);
+  }
+  return MORNING_PERIODS.has(period) ? 'AM' : 'PM';
 }
 
 function findNightPart(period: string | undefined): TitleNightPart | null {
