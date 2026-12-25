@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 2,
+  "releaseVersion": "2.0.0",
+  "patchNotes": {
+    "appStore": {
+      "ko": [
+        "하루에 끝낸 일이 카테고리 색 실타래로 달력에 감겨요.",
+        "한 해를 한 화면에서 보는 연간 달력이 생겼어요.",
+        "할 일 화면의 고양이를 누르고 말하면 할 일이 만들어져요.",
+        "어제 못 끝낸 할 일을 한 번에 오늘로 옮길 수 있어요.",
+        "꾸준히 기록하면 고양이 배지 아홉 개를 모을 수 있어요.",
+        "홈 화면에 달력 위젯을 둘 수 있어요.",
+        "모든 화면을 새 디자인으로 바꿨어요.",
+        "녹음은 화면을 닫아도 정리되고, 끝나면 알려 드려요.",
+        "메모 탭은 없어졌어요. 쓰던 메모는 그대로 있고, 마이에서 글로 내보낼 수 있어요."
+      ],
+      "en": [
+        "Finished to-dos wind into yarn on your calendar, in each category's color.",
+        "See your whole year on one screen.",
+        "Tap the cat in To-dos and talk to add to-dos.",
+        "Move yesterday's unfinished to-dos to today in one tap.",
+        "Keep going to collect nine cat badges.",
+        "Add the calendar widget to your Home Screen.",
+        "Every screen has a new design.",
+        "Recordings finish even after you leave, and we'll let you know.",
+        "The Memos tab is gone. Your memos are safe. Export them as text from Me."
+      ],
+      "en-GB": [
+        "Finished to-dos wind into yarn on your calendar, in each category's colour.",
+        "See your whole year on one screen.",
+        "Tap the cat in To-dos and talk to add to-dos.",
+        "Move yesterday's unfinished to-dos to today in one tap.",
+        "Keep going to collect nine cat badges.",
+        "Add the calendar widget to your Home Screen.",
+        "Every screen has a new design.",
+        "Recordings finish even after you leave, and we'll let you know.",
+        "The Memos tab is gone. Your memos are safe. Export them as text from Me."
+      ]
+    },
+    "googlePlay": {
+      "ko": [
+        "하루에 끝낸 일이 카테고리 색 실타래로 달력에 감겨요.",
+        "한 해를 한 화면에서 보는 연간 달력이 생겼어요.",
+        "할 일 화면의 고양이를 누르고 말하면 할 일이 만들어져요.",
+        "어제 못 끝낸 할 일을 한 번에 오늘로 옮길 수 있어요.",
+        "꾸준히 기록하면 고양이 배지 아홉 개를 모을 수 있어요.",
+        "홈 화면에 달력 위젯을 둘 수 있어요.",
+        "모든 화면을 새 디자인으로 바꿨어요.",
+        "녹음은 화면을 닫아도 정리되고, 끝나면 알려 드려요.",
+        "메모 탭은 없어졌어요. 쓰던 메모는 그대로 있고, 마이에서 글로 내보낼 수 있어요."
+      ],
+      "en": [
+        "Finished to-dos wind into yarn on your calendar, in each category's color.",
+        "See your whole year on one screen.",
+        "Tap the cat in To-dos and talk to add to-dos.",
+        "Move yesterday's unfinished to-dos to today in one tap.",
+        "Keep going to collect nine cat badges.",
+        "Add the calendar widget to your home screen.",
+        "Every screen has a new design.",
+        "Recordings finish even after you leave, and we'll let you know.",
+        "The Memos tab is gone. Your memos are safe. Export them as text from Me."
+      ]
+    }
+  }
+}
