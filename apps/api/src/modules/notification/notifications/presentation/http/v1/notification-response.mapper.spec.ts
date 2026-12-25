@@ -1,5 +1,8 @@
 import { toIsoString } from "#api/shared/domain/time/instant";
-import { createInboxNotificationFixture } from "#test/fixtures/notification/notification.fixture";
+import {
+  createInboxNotificationFixture,
+  createNotificationSenderFixture,
+} from "#test/fixtures/notification/notification.fixture";
 
 import { createFollowAcceptedNotificationMessage } from "../../../../shared/application/messages/social-notification.messages.js";
 import {
@@ -236,18 +239,43 @@ describe("notification-response.mapper — 알림 응답", () => {
   describe("toNotificationInboxResponse", () => {
     it("페이지 항목과 미읽음 수·다음 커서를 함께 싣는다", () => {
       // Given
-      const items = [1, 2, 3].map((id) => createInboxNotificationFixture({ userId: "user-1", id }));
+      const items = [1, 2, 3].map((id) => ({
+        ...createInboxNotificationFixture({ userId: "user-1", id }),
+        sender: null,
+      }));
 
       // When
       const result = toNotificationInboxResponse(
         { items, pagination: { hasNext: true, nextCursor: 3, size: 3 } },
         5,
-        "ko",
+        { locale: "ko", appVersion: "2.0.0" },
       );
 
       // Then
       expect(result.notifications).toHaveLength(3);
       expect(result).toMatchObject({ unreadCount: 5, hasMore: true, nextCursor: 3 });
+    });
+
+    it("보낸 친구를 싣고 없으면 null로 준다", () => {
+      // Given
+      const sender = createNotificationSenderFixture();
+      const items = [
+        { ...createInboxNotificationFixture({ id: 2, type: "NUDGE_RECEIVED" }), sender },
+        { ...createInboxNotificationFixture({ id: 1, type: "SYSTEM_NOTICE" }), sender: null },
+      ];
+
+      // When
+      const result = toNotificationInboxResponse(
+        { items, pagination: { hasNext: false, nextCursor: null, size: 2 } },
+        0,
+        { locale: "ko", appVersion: "2.0.0" },
+      );
+
+      // Then
+      expect(result.notifications.map((notification) => notification.sender)).toEqual([
+        sender,
+        null,
+      ]);
     });
   });
 });

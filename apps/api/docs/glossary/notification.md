@@ -46,6 +46,7 @@ slice 사이도 같은 공개 면으로 잇는다. 아래 slice가 위 slice를 
 | -------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | 알림           | `Notification`(Aggregate, `notifications` slice), `NotificationId`          | 한 사용자의 알림함 항목 하나. 푸시가 막혀도 알림함 기록은 남는다                                                                       |
 | 알림함         | `ListNotificationsUseCase`, `InboxNotificationReadModel`                    | 최신순 목록과 카테고리(`ALL`·`NOTICE`·`TODO`·`SOCIAL`)·안 읽음 필터. 앱 버전이 해석하지 못하는 종류는 뺀다(`visibleNotificationTypes`) |
+| 보낸 친구      | `sender`, `FRIEND_SENT_NOTIFICATION_TYPES`                                  | 친구가 한 일로 온 알림에 붙이는 사람. `friendId`나 `metadata.senderId`로 찾고 없으면 `null`이다. 서버가 권하는 `NUDGE_SUGGEST`는 뺀다  |
 | 안 읽은 수     | `GetUnreadNotificationCountUseCase`, `NotificationInboxScope`               | 배지 숫자. 앱 버전 범위마다 따로 캐시하고 읽음·발행이 바뀌면 비운다                                                                    |
 | 읽음           | `markRead`, `MarkNotificationReadUseCase`                                   | 받은 사람만 읽음으로 바꾼다                                                                                                            |
 | 모두 읽기      | `MarkAllNotificationsReadUseCase`                                           | 이 앱 버전이 보는 종류만 읽음으로 바꾼다. 새 앱으로 올리면 못 보던 알림은 안 읽음으로 보인다                                           |

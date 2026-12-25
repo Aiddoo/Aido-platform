@@ -11,7 +11,7 @@ import {
 import { NotificationId } from "../../domain/notification-id.vo.js";
 import { NotificationLogEvent } from "../notifications.log-events.js";
 import type { NotificationInboxReaderPort } from "../ports/notification-inbox.reader.port.js";
-import type { InboxNotificationReadModel } from "../read-models/inbox-notification.read-model.js";
+import type { InboxNotificationItemReadModel } from "../read-models/inbox-notification.read-model.js";
 
 export interface ListNotificationsQuery {
   readonly userId: string;
@@ -36,7 +36,7 @@ export class ListNotificationsUseCase {
 
   async execute(
     query: ListNotificationsQuery,
-  ): Promise<CursorPage<InboxNotificationReadModel, number>> {
+  ): Promise<CursorPage<InboxNotificationItemReadModel, number>> {
     const { notificationInboxReader, logger } = this.#dependencies;
     const size = clampPageSize(query.size);
     const categoryTypes =

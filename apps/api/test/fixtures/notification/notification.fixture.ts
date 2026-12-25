@@ -1,4 +1,7 @@
-import type { InboxNotificationReadModel } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
+import type {
+  InboxNotificationReadModel,
+  NotificationSenderReadModel,
+} from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
 import type { CreateNotificationData } from "#api/modules/notification/shared/domain/notification-draft.constants";
 
 export const NOTIFICATION_FIXTURE_NOW = Temporal.Instant.from("2026-11-10T00:00:00Z");
@@ -33,6 +36,18 @@ export function createInboxNotificationFixture(
     variantId: null,
     purpose: "TRANSACTIONAL",
     openedAt: null,
+    ...overrides,
+  };
+}
+
+export function createNotificationSenderFixture(
+  overrides: Partial<NotificationSenderReadModel> = {},
+): NotificationSenderReadModel {
+  return {
+    id: NOTIFICATION_FIXTURE_ACTOR_ID,
+    name: "민지",
+    profileImage: "russian_blue",
+    userTag: "MINJI001",
     ...overrides,
   };
 }

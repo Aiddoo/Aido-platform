@@ -2,7 +2,6 @@ import type { NotificationInboxItem } from '@aido/api/contracts/notification/v1'
 import {
   markReadResponseSchema,
   notificationInboxResponseSchema,
-  notificationListResponseSchema,
   pushDeviceResponseSchema,
   unreadCountResponseSchema,
 } from '@aido/api/contracts/notification/v1';
@@ -21,7 +20,7 @@ import { pushNotificationSchema } from '../domains/push-notification.model';
 import { pushPermissionSchema } from '../domains/push-permission.model';
 import { pushRegistrationSchema } from '../domains/push-registration.model';
 
-export const createNotificationListResponseDto = defineFixture(notificationListResponseSchema, {
+export const createNotificationListResponseDto = defineFixture(notificationInboxResponseSchema, {
   notifications: [
     {
       id: 1,
@@ -32,6 +31,7 @@ export const createNotificationListResponseDto = defineFixture(notificationListR
       isRead: false,
       metadata: null,
       context: { friendId: 'friend-1' },
+      sender: null,
       createdAt: '2026-03-08T10:00:00.000Z',
       readAt: null,
     },
@@ -44,6 +44,7 @@ export const createNotificationListResponseDto = defineFixture(notificationListR
       isRead: true,
       metadata: null,
       context: undefined,
+      sender: null,
       createdAt: '2026-03-07T09:00:00.000Z',
       readAt: '2026-03-07T10:00:00.000Z',
     },

@@ -17,8 +17,13 @@ import {
   NotificationRepositoryPort,
 } from "#api/modules/notification/notifications/application/ports/notification.repository.port";
 import type { UnreadNotificationCountReaderPort } from "#api/modules/notification/notifications/application/ports/unread-notification-count.reader.port";
-import type { InboxNotificationReadModel } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
+import type {
+  InboxNotificationItemReadModel,
+  InboxNotificationReadModel,
+  NotificationSenderReadModel,
+} from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
 import type { NotificationId } from "#api/modules/notification/notifications/domain/notification-id.vo";
+import { FRIEND_SENT_NOTIFICATION_TYPES } from "#api/modules/notification/notifications/domain/notification-sender.constants";
 import { Notification } from "#api/modules/notification/notifications/domain/notification.aggregate";
 import type { CreateNotificationData } from "#api/modules/notification/shared/domain/notification-draft.constants";
 import {
@@ -71,6 +76,8 @@ export class InMemoryNotificationRepository
     NotificationHistoryReaderPort,
     UnreadNotificationCountReaderPort
 {
+  // 알림함 줄에 붙일 사용자. id로 찾는다
+  readonly users = new Map<string, NotificationSenderReadModel>();
   readonly #rows = new Map<number, InboxNotificationReadModel>();
   readonly #reminderOccurrenceKeys = new Set<string>();
   readonly #now: () => Date;
@@ -228,7 +235,20 @@ export class InMemoryNotificationRepository
     };
   }
 
-  async listByUser(query: ListInboxNotificationsQuery): Promise<InboxNotificationReadModel[]> {
+  async listByUser(query: ListInboxNotificationsQuery): Promise<InboxNotificationItemReadModel[]> {
+    const page = this.#listPage(query);
+    return page.map((row) => ({ ...row, sender: this.#senderOf(row) }));
+  }
+
+  #senderOf(row: InboxNotificationReadModel): NotificationSenderReadModel | null {
+    if (!isOfTypes(row, FRIEND_SENT_NOTIFICATION_TYPES)) {
+      return null;
+    }
+    const senderId = row.friendId ?? metadataField(row, "senderId");
+    return typeof senderId === "string" ? (this.users.get(senderId) ?? null) : null;
+  }
+
+  #listPage(query: ListInboxNotificationsQuery): InboxNotificationReadModel[] {
     const visible = [...this.#rows.values()]
       .filter(
         (row) =>

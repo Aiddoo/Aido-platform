@@ -108,9 +108,9 @@ export class NotificationController {
       }),
       this.#getUnreadNotificationCount.execute({ userId: user.userId }),
     ]);
-    // 옛 앱 계약이라 알림함 전용 필드(navigation)와 새 타입은 parse가 걸러 낸다
+    // 옛 앱 계약이라 알림함 전용 필드(navigation·sender)와 새 타입은 parse가 걸러 낸다
     return NotificationListResponseDto.parse(
-      toNotificationInboxResponse(page, unreadCount, client.locale),
+      toNotificationInboxResponse(page, unreadCount, client),
     );
   }
 
