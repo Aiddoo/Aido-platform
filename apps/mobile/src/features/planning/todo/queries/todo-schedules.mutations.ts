@@ -6,6 +6,7 @@ import { t } from '@src/shared/i18n';
 import { useAppToast } from '@src/shared/ui';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
+import type { TodoScheduleMoveResult } from '../domains/todo-schedule.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import type { TodoSchedulesChange } from '../schemas/todo-request.schema';
 import { findCachedTodo, moveCachedTodos, settleTodoBatchWrite } from './todo-cache';
@@ -21,6 +22,12 @@ export interface UpdateTodoSchedulesVariables {
 
 type TodoMove = UpdateTodoSchedulesVariables['moves'][number];
 
+export interface TodoMovesResult {
+  /** 실제로 옮긴 것. 되돌릴 때 이대로 넘긴다 */
+  moved: UpdateTodoSchedulesVariables['moves'];
+  skipped: TodoScheduleMoveResult['skipped'];
+}
+
 function toSchedulesChange(todos: readonly Todo[], timezone: string): TodoSchedulesChange {
   return {
     items: todos.map((todo) => ({
@@ -32,7 +39,7 @@ function toSchedulesChange(todos: readonly Todo[], timezone: string): TodoSchedu
   };
 }
 
-/** 여러 할 일의 일정을 요청 하나로 옮긴다. 옮긴 것만 돌려주고 그사이 지운 할 일은 빠진다 */
+/** 여러 할 일의 일정을 요청 하나로 옮긴다. 그사이 지워 못 옮긴 할 일은 까닭과 함께 돌려준다 */
 export function useUpdateTodoSchedulesMutationOptions() {
   const todoApi = useTodoApi();
   const queryClient = useQueryClient();
@@ -42,8 +49,8 @@ export function useUpdateTodoSchedulesMutationOptions() {
     // 오프라인에 멈춰 두면 한참 뒤 연결되는 순간 날짜가 바뀐다. 바로 실패해 안내한다
     networkMode: 'always',
     mutationKey: TODO_MUTATION_KEYS.batchSchedule(),
-    mutationFn: async ({ moves }: UpdateTodoSchedulesVariables): Promise<TodoMove[]> => {
-      const movedTodoIds = unwrap(
+    mutationFn: async ({ moves }: UpdateTodoSchedulesVariables): Promise<TodoMovesResult> => {
+      const { movedTodoIds, skipped } = unwrap(
         await todoApi.updateTodoSchedules(
           toSchedulesChange(
             moves.map(({ after }) => after),
@@ -51,16 +58,16 @@ export function useUpdateTodoSchedulesMutationOptions() {
           ),
         ),
       );
-      return moves.filter(({ after }) => movedTodoIds.includes(after.id));
+      return { moved: moves.filter(({ after }) => movedTodoIds.includes(after.id)), skipped };
     },
-    onSuccess: (moved) => {
+    onSuccess: ({ moved }) => {
       moveCachedTodos(
         queryClient,
         moved.map(({ after }) => after),
       );
     },
     // 옮긴 자리의 순서와 옮기지 못한 까닭은 서버만 안다
-    onSettled: (_moved, error) => {
+    onSettled: (_result, error) => {
       if (error == null) {
         settleTodoBatchWrite(queryClient);
       }
@@ -94,10 +101,10 @@ export function useRestoreTodoSchedulesMutationOptions() {
       if (restorable.length === 0) {
         return [];
       }
-      const restoredIds = unwrap(
+      const { movedTodoIds } = unwrap(
         await todoApi.updateTodoSchedules(toSchedulesChange(restorable, timezone)),
       );
-      return restorable.filter((todo) => restoredIds.includes(todo.id));
+      return restorable.filter((todo) => movedTodoIds.includes(todo.id));
     },
     onSuccess: (restored) => {
       if (restored.length === 0) {
