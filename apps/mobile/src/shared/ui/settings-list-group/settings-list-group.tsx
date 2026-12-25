@@ -1,4 +1,5 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { cn } from '@src/shared/utils/cn';
 import { compact, range } from 'es-toolkit';
 import {
@@ -8,6 +9,9 @@ import {
   RadioGroup,
   Separator as HeroSeparator,
   Skeleton,
+  Switch,
+  useRadioGroup,
+  useThemeColor,
 } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
 import type { ScrollView } from 'react-native';
@@ -37,7 +41,11 @@ export function SettingsListGroup({
   ...props
 }: SettingsListGroupProps) {
   return (
-    <ListGroup variant="transparent" className={cn('rounded-2xl bg-gray-1', className)} {...props}>
+    <ListGroup
+      variant="transparent"
+      className={cn('rounded-3xl bg-surface py-1.5', className)}
+      {...props}
+    >
       {label != null && <SettingsListGroupLabel label={label} />}
       {children}
     </ListGroup>
@@ -46,7 +54,13 @@ export function SettingsListGroup({
 
 function SettingsListGroupLabel({ label }: { label: string }) {
   return (
-    <Text size="b2" weight="semibold" accessibilityRole="header" className="px-4 pt-4 pb-1">
+    <Text
+      size="b4"
+      weight="bold"
+      color="muted"
+      accessibilityRole="header"
+      className="px-4 pt-2.5 pb-0.5"
+    >
       {label}
     </Text>
   );
@@ -88,16 +102,18 @@ function SettingsListGroupItem({
       accessibilityState={{ selected: isSelected, disabled: isDisabled, ...accessibilityState }}
       disabled={isDisabled}
       className={cn(
-        'min-h-12 py-3 active:bg-gray-3 dark:active:bg-gray-2',
-        isSelected && 'bg-gray-3 dark:bg-gray-2',
-        isDisabled && 'opacity-40',
+        'min-h-13.5 py-2 active:bg-default',
+        isSelected && 'mx-1.5 rounded-field bg-default px-2.5',
+        isDisabled && 'opacity-disabled',
         className,
       )}
       {...props}
     >
       {icon != null && <ListGroup.ItemPrefix>{icon}</ListGroup.ItemPrefix>}
-      <ListGroup.ItemContent className="gap-0.5">
-        <Text size="b2">{label}</Text>
+      <ListGroup.ItemContent>
+        <Text size="b2" weight="semibold">
+          {label}
+        </Text>
         {description != null && (
           <Text size="b4" color="muted">
             {description}
@@ -109,7 +125,7 @@ function SettingsListGroupItem({
         {right ?? (
           <HStack align="center" gap={4} className="shrink">
             <Box className="shrink">{value}</Box>
-            <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-gray-6" />
+            <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-muted" />
           </HStack>
         )}
       </ListGroup.ItemSuffix>
@@ -130,8 +146,8 @@ function SettingsListGroupItemLoading({
   const arrowSize = fontScaledSize(ARROW_ICON_SIZE);
 
   return (
-    <HStack align="center" gap={12} className="min-h-12 p-4 py-3">
-      <VStack flex={1} gap={2}>
+    <HStack align="center" gap={12} className="min-h-13.5 px-4 py-2">
+      <VStack flex={1}>
         <TextSkeleton size="b2" className="w-28" />
         {range(descriptionLines).map((line) => (
           <TextSkeleton key={line} size="b4" className="w-44" />
@@ -139,7 +155,7 @@ function SettingsListGroupItemLoading({
       </VStack>
       <HStack align="center" gap={4}>
         {hasValue && <TextSkeleton size="b3" className="w-12" />}
-        <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-gray-3" />
+        <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-track" />
       </HStack>
     </HStack>
   );
@@ -163,24 +179,32 @@ function SettingsListGroupToggle({
   className,
   ...props
 }: SettingsListGroupToggleProps) {
+  // heroui의 꺼진 바탕(default)은 카드 색과 거의 같아 안 보이고, 애니메이션 값이라 className으로 못 바꾼다
+  const offColor = useResolvedColor('text-outline');
+  const onColor = useThemeColor('accent');
+
   return (
     <ControlField
-      className={cn('min-h-12 px-4 py-3', className)}
+      className={cn('min-h-13.5 px-4 py-2', className)}
       // heroui ControlField 뿌리는 역할이 없어 스크린 리더가 켬·끔을 읽도록 스위치로 알린다
       accessibilityRole="switch"
       accessibilityState={{ checked: props.isSelected, disabled: props.isDisabled }}
       {...props}
     >
       {icon}
-      <Box gap={2} className="flex-1">
-        <Text size="b2">{label}</Text>
+      <Box className="flex-1">
+        <Text size="b2" weight="semibold">
+          {label}
+        </Text>
         {description != null && (
           <Text size="b4" color="muted">
             {description}
           </Text>
         )}
       </Box>
-      <ControlField.Indicator />
+      <ControlField.Indicator>
+        <Switch animation={{ backgroundColor: { value: [offColor, onColor] } }} />
+      </ControlField.Indicator>
     </ControlField>
   );
 }
@@ -193,8 +217,8 @@ function SettingsListGroupToggleLoading({
   hasDescription = false,
 }: SettingsListGroupToggleLoadingProps) {
   return (
-    <HStack align="center" gap={12} className="min-h-12 px-4 py-3">
-      <VStack flex={1} gap={2}>
+    <HStack align="center" gap={12} className="min-h-13.5 px-4 py-2">
+      <VStack flex={1}>
         <TextSkeleton size="b2" className="w-24" />
         {hasDescription && <TextSkeleton size="b4" className="w-48" />}
       </VStack>
@@ -213,7 +237,7 @@ function SettingsListGroupIcon({ Icon: Glyph }: { Icon: StyledIcon }) {
   return (
     <Box accessible={false} importantForAccessibility="no">
       {/* 선은 글자색이라야 다크의 진한 주황 면 위에서 안쪽 그림이 읽힌다 */}
-      <Glyph width={iconSize} height={iconSize} colorClassName="text-gray-9" />
+      <Glyph width={iconSize} height={iconSize} colorClassName="text-foreground" />
     </Box>
   );
 }
@@ -240,19 +264,20 @@ function SettingsListGroupRadio({
   accessibilityLabel,
   ...props
 }: SettingsListGroupRadioProps) {
+  const { value: selectedValue } = useRadioGroup();
+
   return (
     <RadioGroup.Item
       // 라디오 루트가 글자를 묶어 읽지 않는 기기에서도 줄 이름이 읽히게 한다
       accessibilityLabel={accessibilityLabel ?? compact([label, description]).join(', ')}
-      className={cn(
-        'min-h-12 px-4 py-3 active:bg-gray-3 disabled:opacity-40 dark:active:bg-gray-2',
-        className,
-      )}
+      className={cn('min-h-13.5 px-4 py-2 active:bg-default disabled:opacity-disabled', className)}
       {...props}
     >
       {icon}
-      <Box gap={2} className="flex-1">
-        <Text size="b2">{label}</Text>
+      <Box className="flex-1">
+        <Text size="b2" weight={selectedValue === props.value ? 'bold' : 'semibold'}>
+          {label}
+        </Text>
         {description != null && (
           <Text size="b4" color="muted">
             {description}
@@ -267,7 +292,7 @@ function SettingsListGroupRadio({
 
 function SettingsListGroupRadioLoading({ icon }: { icon?: ReactNode }) {
   return (
-    <HStack align="center" gap={12} className="min-h-12 px-4 py-3">
+    <HStack align="center" gap={12} className="min-h-13.5 px-4 py-2">
       {icon}
       <VStack flex={1}>
         <TextSkeleton size="b2" className="w-24" />
@@ -294,7 +319,13 @@ function SettingsListGroupSegment({
   children,
 }: SettingsListGroupSegmentProps) {
   return (
-    <Box className={cn('bg-gray-1', isFirst && 'rounded-t-2xl', isLast && 'rounded-b-2xl')}>
+    <Box
+      className={cn(
+        'overflow-hidden bg-surface',
+        isFirst && 'rounded-t-3xl pt-1.5',
+        isLast && 'rounded-b-3xl pb-1.5',
+      )}
+    >
       {isFirst && label != null && <SettingsListGroupLabel label={label} />}
       {!isFirst && <SettingsListGroup.Separator />}
       {children}
@@ -343,7 +374,7 @@ SettingsListGroup.Error = SettingsListGroupError;
 
 function SettingsListGroupEmpty(props: ComponentProps<typeof Result>) {
   return (
-    <Box className="rounded-2xl border border-dashed border-gray-3 bg-gray-1 px-5 py-7">
+    <Box className="rounded-3xl border border-dashed border-separator bg-surface px-5 py-7">
       <Result {...props} />
     </Box>
   );
@@ -351,7 +382,7 @@ function SettingsListGroupEmpty(props: ComponentProps<typeof Result>) {
 SettingsListGroup.Empty = SettingsListGroupEmpty;
 
 function SettingsListGroupSeparator() {
-  return <HeroSeparator className="mx-4 bg-gray-3" />;
+  return <HeroSeparator className="mx-4" />;
 }
 SettingsListGroup.Separator = SettingsListGroupSeparator;
 
@@ -361,7 +392,7 @@ export interface SettingsScreenLayoutProps extends ComponentProps<typeof ScrollV
 
 export function SettingsScreenLayout({ gap = 12, children, ...props }: SettingsScreenLayoutProps) {
   return (
-    <SafeAreaScrollView className="flex-1 bg-white" {...props}>
+    <SafeAreaScrollView className="flex-1 bg-background" {...props}>
       <ReadableContent gap={gap} className="px-4 pt-5 pb-4">
         {children}
       </ReadableContent>

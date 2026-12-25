@@ -1,6 +1,6 @@
 # SettingsListGroup
 
-설정 화면의 카드와 행을 한 모양으로 맞추는 Compound Component예요. heroui-native `ListGroup`·`ControlField`·`Separator` 위에 글자 크기 설정(`Text`)과 선택·비활성 표시만 더해요. `SettingsScreenLayout`은 설정 화면의 스크롤 틀이에요.
+설정 화면의 카드와 행을 한 모양으로 맞추는 Compound Component예요. heroui-native `ListGroup`·`ControlField`·`Separator` 위에 줄 높이(최소 54)와 글자, 선택·비활성 표시만 더해요. 카드 면은 `surface`, 모서리는 20이에요. `SettingsScreenLayout`은 설정 화면의 스크롤 틀이에요.
 
 ## 사용법
 
@@ -98,15 +98,15 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 
 `ListGroup.Item` props와 같아요(`onPress`, `testID` 등). `disabled` 대신 `isDisabled`를 써요.
 
-| Prop          | Type        | Default | Description                                                                                                                                  |
-| ------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`       | `string`    | -       | 항목 제목                                                                                                                                    |
-| `description` | `string`    | -       | 제목 아래 보조 설명                                                                                                                          |
-| `icon`        | `ReactNode` | -       | 앞 아이콘. 메뉴는 `<SettingsListGroup.Icon Icon={XDuoIcon} />`(바탕 없는 듀오톤 아이콘 24, 글꼴 배율을 따른다). 선은 `gray-9`, 면은 주황이다 |
-| `value`       | `ReactNode` | -       | 화살표 앞에 두는 현재 값                                                                                                                     |
-| `right`       | `ReactNode` | 화살표  | 오른쪽 전체를 바꿀 때                                                                                                                        |
-| `isSelected`  | `boolean`   | `false` | 넓은 화면의 선택 표시                                                                                                                        |
-| `isDisabled`  | `boolean`   | `false` | 누를 수 없음                                                                                                                                 |
+| Prop          | Type        | Default | Description                                                                                                                                      |
+| ------------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `label`       | `string`    | -       | 항목 제목                                                                                                                                        |
+| `description` | `string`    | -       | 제목 아래 보조 설명                                                                                                                              |
+| `icon`        | `ReactNode` | -       | 앞 아이콘. 메뉴는 `<SettingsListGroup.Icon Icon={XDuoIcon} />`(바탕 없는 듀오톤 아이콘 24, 글꼴 배율을 따른다). 선은 `foreground`, 면은 주황이다 |
+| `value`       | `ReactNode` | -       | 화살표 앞에 두는 현재 값                                                                                                                         |
+| `right`       | `ReactNode` | 화살표  | 오른쪽 전체를 바꿀 때                                                                                                                            |
+| `isSelected`  | `boolean`   | `false` | 넓은 화면의 선택 표시                                                                                                                            |
+| `isDisabled`  | `boolean`   | `false` | 누를 수 없음                                                                                                                                     |
 
 ### SettingsListGroup.Item.Loading
 
@@ -118,6 +118,8 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 ### SettingsListGroup.Toggle
 
 `ControlField` props를 그대로 받아요(`isSelected`, `onSelectedChange`, `isDisabled` 등). `children`만 이 컴포넌트가 채워요. 스크린 리더가 켬·끔을 읽도록 `accessibilityRole="switch"`와 `isSelected`·`isDisabled`로 만든 `accessibilityState`를 기본으로 넣어요. 호출부가 같은 prop을 주면 그 값을 써요.
+
+꺼진 스위치 바탕은 `outline`이에요. heroui 기본값(`default`)은 카드 색과 거의 같아 보이지 않아요. 막혀도 스위치만 흐려져요. 저장하는 동안 잠깐 막는 곳이 많아 줄을 통째로 흐리면 누를 때마다 깜빡여요.
 
 | Prop          | Type        | Default | Description                                                                                  |
 | ------------- | ----------- | ------- | -------------------------------------------------------------------------------------------- |
@@ -133,7 +135,7 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 
 ### SettingsListGroup.Radio
 
-`RadioGroup.Item` props와 같아요(`value`, `isDisabled`, `testID` 등). `.Item`과 같은 글자·여백에 오른쪽 화살표 자리만 heroui `Radio`예요. `children`은 이 컴포넌트가 채워요.
+`RadioGroup.Item` props와 같아요(`value`, `isDisabled`, `testID` 등). `.Item`과 같은 글자·여백에 오른쪽 화살표 자리만 heroui `Radio`이고, 고른 줄은 이름이 굵어져요. `children`은 이 컴포넌트가 채워요.
 
 | Prop          | Type        | Default | Description                                                                           |
 | ------------- | ----------- | ------- | ------------------------------------------------------------------------------------- |
