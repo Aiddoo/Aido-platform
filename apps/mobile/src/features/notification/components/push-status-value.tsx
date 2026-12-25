@@ -4,7 +4,7 @@ import { QueryErrorBoundary, QueryErrorFallback, SettingsListGroup } from '@src/
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { Suspense } from 'react';
 
-import { type PushSummary, PushPermissionPolicy } from '../domains/push-permission.model';
+import { type PushDeliveryStatus, PushPermissionPolicy } from '../domains/push-permission.model';
 import { useGetPushPermissionQueryOptions } from '../queries/push-permission.queries';
 
 /** 알림 설정 행의 현재 값. 알림 설정 화면의 푸시 값과 같은 말을 쓴다. 못 읽으면 값 없이 둔다 */
@@ -24,14 +24,14 @@ function PushStatus() {
     queries: [useGetPushPermissionQueryOptions(), useGetPreferenceQueryOptions()],
   });
   const labelKeys = {
-    on: 'settings.on',
+    receiving: 'settings.on',
     off: 'settings.off',
-    deviceOff: 'settings.deviceOff',
-  } as const satisfies Record<PushSummary, string>;
+    'blocked-by-device': 'settings.deviceOff',
+  } as const satisfies Record<PushDeliveryStatus, string>;
 
   return (
     <SettingsListGroup.Value testID="push-status-value">
-      {t(labelKeys[PushPermissionPolicy.getSummary(permission, preference)])}
+      {t(labelKeys[PushPermissionPolicy.getDeliveryStatus(permission, preference)])}
     </SettingsListGroup.Value>
   );
 }

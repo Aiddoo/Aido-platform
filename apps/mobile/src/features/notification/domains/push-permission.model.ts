@@ -10,8 +10,6 @@ import {
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import type { PushPermissionPrompt } from './push-permission-prompt.model';
-
 /** 홈 알림 안내를 닫으면 이 날수 동안 다시 보이지 않는다 */
 const PUSH_PROMPT_SNOOZE_DAYS = 14;
 /** 가입 뒤 이 날수 안에만 알림 화면을 보여 준다. 그 뒤에는 할 일 시간을 정할 때 묻는다 */
@@ -31,31 +29,15 @@ export type PushPermissionStep =
   | 'ENABLE_IN_APP'
   | 'NONE';
 type PushDeviceStep = Exclude<PushPermissionStep, 'ENABLE_IN_APP'>;
-/** 알림 설정 줄에 보일 지금 상태. 기기에서 꺼짐은 앱에서 켰는데 기기가 거절해 닿지 않는 때다 */
-export type PushSummary = 'on' | 'off' | 'deviceOff';
-/** 알림을 어떻게 물을지. 코드에서 부르는 이름은 constants의 PUSH_ASK_MOMENT */
-export type PushAskMoment = 'ONBOARDING_SCREEN' | 'SYSTEM_DIALOG' | 'DENIED_NOTICE';
-
-type PushAskContext =
-  | {
-      surface: 'onboarding';
-      signedUpAt: Instant;
-      prompt: Pick<PushPermissionPrompt, 'deferredAt'>;
-      now: Instant;
-    }
-  | { surface: 'todo_time' }
-  | {
-      surface: 'feed';
-      hasUpcomingTimedTodo: boolean;
-      prompt: Pick<PushPermissionPrompt, 'noticeDismissedAt'>;
-      now: Instant;
-    };
+/** 할 일 알림이 지금 닿는가. blocked-by-device는 앱에서 켰는데 기기가 거절했다는 뜻이다 */
+export type PushDeliveryStatus = 'receiving' | 'off' | 'blocked-by-device';
 
 function isSettingsRequired(permission: PushPermission): boolean {
   return !PushPermissionPolicy.isPushDeliverable(permission) && !permission.canAskAgain;
 }
 
-function isPromptSnoozed(dismissedAt: Instant | null, now: Instant): boolean {
+/** 꺼짐 안내를 닫은 지 아직 정한 날수가 지나지 않았다 */
+export function isPromptSnoozed(dismissedAt: Instant | null, now: Instant): boolean {
   if (dismissedAt == null) {
     return false;
   }
@@ -73,13 +55,6 @@ function isRecentSignup(signedUpAt: Instant, now: Instant): boolean {
   );
 }
 
-function isDenied(permission: PushPermission): boolean {
-  return (
-    !PushPermissionPolicy.isPushDeliverable(permission) &&
-    !PushPermissionPolicy.isUndecided(permission)
-  );
-}
-
 export const PushPermissionPolicy = {
   isPushDeliverable(permission: PushPermission): boolean {
     return isDeliverablePushPermission(permission.status);
@@ -93,29 +68,21 @@ export const PushPermissionPolicy = {
     return !this.isPushDeliverable(permission) && permission.canAskAgain;
   },
 
-  /** 가입 직후 알림 화면은 한 번, 할 일 시간을 정하면 시스템 창, 거절한 뒤에는 알림이 갈 할 일이 있을 때만 꺼짐 안내다 */
-  findAskMoment(permission: PushPermission, context: PushAskContext): PushAskMoment | null {
-    if (this.isPushDeliverable(permission)) {
-      return null;
-    }
+  /** 사용자가 거절해 알림이 오지 않는다. 아직 묻지 않은 권한은 거절이 아니다 */
+  isDenied(permission: PushPermission): boolean {
+    return !this.isPushDeliverable(permission) && !this.isUndecided(permission);
+  },
 
-    return match(context)
-      .with({ surface: 'onboarding' }, ({ signedUpAt, prompt, now }) =>
-        this.isUndecided(permission) && prompt.deferredAt == null && isRecentSignup(signedUpAt, now)
-          ? 'ONBOARDING_SCREEN'
-          : null,
-      )
-      .with({ surface: 'todo_time' }, () =>
-        this.isUndecided(permission) ? 'SYSTEM_DIALOG' : 'DENIED_NOTICE',
-      )
-      .with({ surface: 'feed' }, ({ hasUpcomingTimedTodo, prompt, now }) =>
-        isDenied(permission) &&
-        hasUpcomingTimedTodo &&
-        !isPromptSnoozed(prompt.noticeDismissedAt, now)
-          ? 'DENIED_NOTICE'
-          : null,
-      )
-      .exhaustive();
+  /** 가입 직후 한 번만 묻는다. 묻기를 미뤘거나 가입한 지 하루가 지나면 할 일 시간을 정할 때 묻는다 */
+  canAskAfterSignup(
+    permission: PushPermission,
+    {
+      signedUpAt,
+      deferredAt,
+      now,
+    }: { signedUpAt: Instant; deferredAt: Instant | null; now: Instant },
+  ): boolean {
+    return this.isUndecided(permission) && deferredAt == null && isRecentSignup(signedUpAt, now);
   },
 
   /** OS가 허용했고 앱 푸시 설정도 켜져 있어야 할 일 알림이 닿는다 */
@@ -139,12 +106,18 @@ export const PushPermissionPolicy = {
       .otherwise(() => 'REQUEST_SYSTEM');
   },
 
-  /** 앱에서 켰는데 기기에서 거절해 닿지 않으면 그 이유를 따로 보이고, 아직 묻지 않은 기기는 꺼짐으로 둔다 */
-  getSummary(permission: PushPermission, { pushEnabled }: { pushEnabled: boolean }): PushSummary {
-    if (this.isPushDeliverable(permission)) {
-      return pushEnabled ? 'on' : 'off';
+  /** 앱에서 켰는데 기기가 거절해 닿지 않으면 꺼짐과 구분하고, 아직 묻지 않은 기기는 꺼짐이다 */
+  getDeliveryStatus(
+    permission: PushPermission,
+    { pushEnabled }: { pushEnabled: boolean },
+  ): PushDeliveryStatus {
+    if (!pushEnabled) {
+      return 'off';
     }
-    return pushEnabled && !this.isUndecided(permission) ? 'deviceOff' : 'off';
+    if (this.isPushDeliverable(permission)) {
+      return 'receiving';
+    }
+    return this.isDenied(permission) ? 'blocked-by-device' : 'off';
   },
 
   /** 알림을 받으려면 사용자가 다음에 무엇을 해야 하는지 정한다. 문구·화면은 컴포넌트가 정한다 */

@@ -2,7 +2,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { HStack, Text, TextButton } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 
-import { PUSH_ASK_MOMENT, PUSH_PERMISSION_STEP } from '../constants/notification.constants';
+import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
 import { PushPermissionPolicy } from '../domains/push-permission.model';
 import { usePushPermissionAction } from '../hooks/use-push-permission-action';
 import { useGetPushPermissionQueryOptions } from '../queries/push-permission.queries';
@@ -19,12 +19,7 @@ export function TodoTimePushNotice({ isTimed }: TodoTimePushNoticeProps) {
   const { data: permission } = useQuery(useGetPushPermissionQueryOptions());
   const { runStep, isPending } = usePushPermissionAction({ source: 'todo_time' });
 
-  if (
-    !isTimed ||
-    permission == null ||
-    PushPermissionPolicy.findAskMoment(permission, { surface: 'todo_time' }) !==
-      PUSH_ASK_MOMENT.DENIED_NOTICE
-  ) {
+  if (!isTimed || permission == null || !PushPermissionPolicy.isDenied(permission)) {
     return null;
   }
 

@@ -14,9 +14,9 @@ import { Button, InlineAlert } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { match } from 'ts-pattern';
 
-import { PUSH_ASK_MOMENT, PUSH_PERMISSION_STEP } from '../constants/notification.constants';
+import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
 import type { PushPermissionPromptSource } from '../constants/notification.events';
-import { PushPermissionPolicy } from '../domains/push-permission.model';
+import { isPromptSnoozed, PushPermissionPolicy } from '../domains/push-permission.model';
 import { usePushPermissionAction } from '../hooks/use-push-permission-action';
 import { useGetPushPermissionQueryOptions } from '../queries/push-permission.queries';
 import { pushNoticeDismissedAtStoredValue } from '../schemas/push-notice-dismissed-at-storage.schema';
@@ -46,17 +46,15 @@ export function PushPermissionNotice({ className }: PushPermissionNoticeProps) {
   const { timezone } = useDateFormatContext();
   const now = useMinuteNow();
   const { trackEvent } = useTrack();
+  const hasUpcomingTimedTodo = TodoListPolicy.hasUpcomingTimedTodo(todayTodos, {
+    dateKey: todayKey,
+    time: toHHmm(now, timezone),
+    timezone,
+  });
   const isVisible =
-    PushPermissionPolicy.findAskMoment(permission, {
-      surface: 'feed',
-      hasUpcomingTimedTodo: TodoListPolicy.hasUpcomingTimedTodo(todayTodos, {
-        dateKey: todayKey,
-        time: toHHmm(now, timezone),
-        timezone,
-      }),
-      prompt: { noticeDismissedAt },
-      now,
-    }) === PUSH_ASK_MOMENT.DENIED_NOTICE;
+    PushPermissionPolicy.isDenied(permission) &&
+    hasUpcomingTimedTodo &&
+    !isPromptSnoozed(noticeDismissedAt, now);
   const step = PushPermissionPolicy.getNextStep(permission, preference);
 
   // 할 일 시각이 지나 숨었다 다음 할 일로 다시 보여도 같은 단계는 한 번만 센다

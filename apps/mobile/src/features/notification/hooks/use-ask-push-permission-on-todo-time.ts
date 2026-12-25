@@ -4,7 +4,7 @@ import { getErrorMessage } from '@src/shared/errors';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { NOTIFICATION_LOG_EVENT } from '../constants/notification-log-events';
-import { PUSH_ASK_MOMENT, PUSH_PERMISSION_STEP } from '../constants/notification.constants';
+import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
 import type { PushPermissionPromptSource } from '../constants/notification.events';
 import { PushPermissionPolicy } from '../domains/push-permission.model';
 import { ensurePushPermission } from '../queries/push-permission-cache';
@@ -23,10 +23,7 @@ export function useAskPushPermissionOnTodoTime() {
 
   const askIfUndetermined = async () => {
     const permission = await ensurePushPermission(queryClient, permissionQueryOptions);
-    if (
-      PushPermissionPolicy.findAskMoment(permission, { surface: 'todo_time' }) !==
-      PUSH_ASK_MOMENT.SYSTEM_DIALOG
-    ) {
+    if (!PushPermissionPolicy.isUndecided(permission)) {
       return;
     }
     trackEvent('push_permission_prompt_shown', {

@@ -131,7 +131,8 @@ function useFinishResponse() {
   return (response: PushNotificationResponse) => {
     store.settle(response.id);
     clearLastResponse(gateway, logger);
-    if (PushNotificationResponsePolicy.shouldDismissNotification(response)) {
+    // Android 알림 버튼은 알림을 닫지 않아, 남기면 다른 버튼을 다시 눌러 이미 끝낸 할 일 안내만 받는다
+    if (PushNotificationResponsePolicy.isNotificationActionResponse(response)) {
       gateway.dismissNotification(response.notificationIdentifier).catch((error: unknown) =>
         logger.warn(NOTIFICATION_LOG_EVENT.ACTION_NOTIFICATION_DISMISS_FAILED, {
           error: getErrorMessage(error),
