@@ -1,4 +1,5 @@
 import {
+  type InviteRewardProgram,
   invitedFriendResponseSchema,
   invitePreviewResponseSchema,
   myInviteResponseSchema,
@@ -19,8 +20,25 @@ export const createPendingRedemption = defineFixture(pendingRedemptionSchema, {
   savedAt: '2028-02-23T00:00:00Z',
 });
 
+const REWARD_PROGRAM: InviteRewardProgram = {
+  inviteeRewards: [{ rewardType: 'PREMIUM_DAYS', quantity: 7 }],
+  inviterRewardMilestones: [
+    {
+      qualifiedCount: 1,
+      repeatEvery: 1,
+      rewards: [
+        { rewardType: 'PREMIUM_DAYS', quantity: 7 },
+        { rewardType: 'FRIEND_SLOT', quantity: 1 },
+      ],
+    },
+  ],
+  minActiveDays: 2,
+  rewardCaps: { premiumDaysPer30Days: 30, premiumDaysTotal: 90 },
+};
+
 export const createInvitePreviewDto = defineFixture(invitePreviewResponseSchema, {
   inviter: { name: '민지', profileImage: 'orange_tabby' },
+  rewardProgram: REWARD_PROGRAM,
 });
 
 export function createInviteApiError({
@@ -52,6 +70,7 @@ export const createInviteDto = defineFixture(myInviteResponseSchema, {
     { rewardType: 'FRIEND_SLOT', quantity: 2 },
   ],
   createdAt: '2026-11-01T09:00:00.000Z',
+  rewardProgram: REWARD_PROGRAM,
 });
 
 export const createInvite = defineFixture(inviteSchema, {
@@ -80,6 +99,8 @@ export const createInvitedFriendDto = defineFixture(invitedFriendResponseSchema,
   joinedAt: '2026-11-02T10:30:00.000Z',
   qualifiedAt: null,
   rejectionReason: null,
+  expiresAt: '2026-11-16T10:30:00.000Z',
+  remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
 });
 
 export const createInvitedFriend = defineFixture(invitedFriendSchema, {

@@ -12,6 +12,7 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import {
   activeDaysOf,
   createInviteRedemptionFixture,
+  INVITE_REDEMPTION_FIXTURE_EXPIRES_AT,
 } from "#test/fixtures/social/invite-redemption.fixture";
 import {
   INVITE_FIXTURE_INVITEES,
@@ -197,6 +198,7 @@ export function describeInviteRedemptionRepositoryContract(
         joinedAt: minutesAfter(2),
         qualifiedAt: null,
         rejectionReason: null,
+        expiresAt: INVITE_REDEMPTION_FIXTURE_EXPIRES_AT,
       });
     });
 

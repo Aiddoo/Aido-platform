@@ -3,6 +3,7 @@ import { Timezone } from "#api/shared/domain/time/timezone.vo";
 import {
   hasEnoughActiveDays,
   localActivityDate,
+  pendingQualificationDeadline,
   qualificationExpiresAt,
 } from "./invite-qualification.domain-service.js";
 
@@ -63,5 +64,21 @@ describe("invite-qualification — 사용 시작 판정", () => {
 
     // Then
     expect(expiresAt.toString()).toBe("2028-03-15T03:00:00Z");
+  });
+
+  it.each([
+    { status: "JOINED", isWaiting: true },
+    { status: "QUALIFIED", isWaiting: false },
+    { status: "REWARDED", isWaiting: false },
+    { status: "REJECTED", isWaiting: false },
+  ] as const)("$status 수락의 마감이 남아 있는지는 $isWaiting다", ({ status, isWaiting }) => {
+    // Given
+    const expiresAt = Temporal.Instant.from("2028-03-13T03:00:00Z");
+
+    // When
+    const deadline = pendingQualificationDeadline({ status, expiresAt });
+
+    // Then
+    expect(deadline).toEqual(isWaiting ? expiresAt : null);
   });
 });

@@ -2,6 +2,7 @@ import type { RedemptionStatus } from "@aido/api/vocabulary";
 
 import { InvitedFriendReaderPort } from "#api/modules/social/invite-redemptions/application/ports/invited-friend.reader.port";
 import type { InvitedFriendReadModel } from "#api/modules/social/invite-redemptions/application/read-models/invited-friend.read-model";
+import { pendingQualificationDeadline } from "#api/modules/social/invite-redemptions/domain/invite-qualification.domain-service";
 import type { InviteRedemption } from "#api/modules/social/invite-redemptions/domain/invite-redemption.aggregate";
 import {
   type CursorPage,
@@ -87,6 +88,7 @@ export class InMemoryInvitedFriendReader extends InvitedFriendReaderPort {
       joinedAt: redemption.joinedAt,
       qualifiedAt: redemption.qualifiedAt,
       rejectionReason: redemption.rejectionReason,
+      expiresAt: pendingQualificationDeadline(redemption),
     };
   }
 }
