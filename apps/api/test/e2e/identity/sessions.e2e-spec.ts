@@ -114,7 +114,7 @@ describe("인증 E2E", () => {
         .expect(201);
 
       const code = testContext.fakeEmailService.getLastCode(testEmail);
-      expect(code).toBeTruthy();
+      expect(code).toMatch(/\S/);
 
       // When
       const response = await request(testContext.app.getHttpServer())
@@ -1063,7 +1063,7 @@ describe("인증 E2E", () => {
         expect(response.headers.location).toBeDefined();
         const location = new URL(response.headers.location ?? "");
         expect(`${location.protocol}//${location.host}${location.pathname}`).toBe(redirectUri);
-        expect(location.searchParams.get("code")).toBeTruthy();
+        expect(location.searchParams.get("code")).toMatch(/\S/);
         expect(location.searchParams.get("state")).toBe(state);
         expect(fetchSpy).not.toHaveBeenCalled();
       } finally {
@@ -1556,8 +1556,8 @@ describe("인증 E2E", () => {
         throw new Error("latestAttempt is undefined");
       }
       expect(latestAttempt.success).toBe(true);
-      expect(latestAttempt.ipAddress).toBeTruthy();
-      expect(latestAttempt.userAgent).toBeTruthy();
+      expect(latestAttempt.ipAddress).toMatch(/\S/);
+      expect(latestAttempt.userAgent).toMatch(/\S/);
     });
 
     it("여러 번 OAuth 로그인 시 각각 LoginAttempt 기록", async () => {
@@ -2801,7 +2801,7 @@ describe("인증 E2E", () => {
         .expect(200);
 
       const code = testContext.fakeEmailService.getLastCode(email);
-      expect(code).toBeTruthy();
+      expect(code).toMatch(/\S/);
 
       // When
       const response = await request(testContext.app.getHttpServer())

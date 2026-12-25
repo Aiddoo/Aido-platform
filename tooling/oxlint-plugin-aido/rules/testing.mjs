@@ -54,15 +54,51 @@ const noJestModuleMock = {
 };
 
 const VITEST_MOCK_METHODS = new Set(['fn', 'spyOn', 'useFakeTimers', 'setSystemTime']);
+const VITEST_MODULE_MOCK_METHODS = new Set(['mock', 'doMock']);
 
-// UseCase spec과 그 spec이 쓰는 fixture·double은 손으로 쓴 InMemory·Stub·Recording과 FixedClock으로 상태를 확인한다
+function isServerModule(moduleName) {
+  return (
+    moduleName.startsWith('.') || moduleName.startsWith('#api/') || moduleName.startsWith('#test/')
+  );
+}
+
+/** `vi.mock('../x')`와 `vi.mock(import('../x'))`의 모듈 이름 */
+function getMockedModuleName(argument) {
+  return getStringValue(argument?.type === 'ImportExpression' ? argument.source : argument);
+}
+
+// UseCase spec과 그 spec이 쓰는 fixture·double은 손으로 쓴 InMemory·Stub·Recording과 FixedClock으로 상태를 확인한다.
+// 모듈 mock은 어댑터 테스트의 외부 SDK만 쓴다. onlyModuleMock이면 우리 모듈을 mock하는 것만 본다
 const noVitestMock = {
-  meta: { type: 'suggestion' },
+  meta: {
+    type: 'suggestion',
+    schema: [
+      {
+        type: 'object',
+        properties: { onlyModuleMock: { type: 'boolean' } },
+        additionalProperties: false,
+      },
+    ],
+  },
   create(context) {
+    const onlyModuleMock = context.options[0]?.onlyModuleMock ?? false;
     return {
       CallExpression(node) {
         const names = getMemberNames(node.callee);
-        if (names?.[0] !== 'vi' || !VITEST_MOCK_METHODS.has(names[1])) {
+        if (names?.[0] !== 'vi') {
+          return;
+        }
+        if (VITEST_MODULE_MOCK_METHODS.has(names[1])) {
+          const moduleName = getMockedModuleName(node.arguments[0]);
+          if (moduleName != null && isServerModule(moduleName)) {
+            context.report({
+              node,
+              message: `${moduleName}를 vi.${names[1]}하지 않습니다. 포트로 받아 test/doubles의 double을 넣습니다. 모듈 mock은 외부 SDK만 씁니다.`,
+            });
+          }
+          return;
+        }
+        if (onlyModuleMock || !VITEST_MOCK_METHODS.has(names[1])) {
           return;
         }
         context.report({

@@ -1,4 +1,4 @@
-import { test, expect, describe } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   getTodosQuerySchema,
@@ -6,10 +6,10 @@ import {
   type UpdateTodoInput,
 } from "../src/contracts/todo/v1/index.js";
 
-const fixtureTest = test.extend<{ patch: UpdateTodoInput }>({ patch: {} });
+const itWithPatch = it.extend<{ patch: UpdateTodoInput }>({ patch: {} });
 
 describe("공유 REST PATCH presence", () => {
-  fixtureTest("미제공 nullable 필드를 null로 바꾸지 않는다", ({ patch }) => {
+  itWithPatch("미제공 nullable 필드를 null로 바꾸지 않는다", ({ patch }) => {
     // Given
     const input = patch;
     // When
@@ -20,7 +20,7 @@ describe("공유 REST PATCH presence", () => {
     expect(result).not.toHaveProperty("completed");
   });
 
-  fixtureTest("nullable 필드의 null과 false를 그대로 유지한다", ({ patch }) => {
+  itWithPatch("nullable 필드의 null과 false를 그대로 유지한다", ({ patch }) => {
     // Given
     const input = {
       ...patch,
@@ -35,7 +35,7 @@ describe("공유 REST PATCH presence", () => {
     expect(result).toEqual(input);
   });
 
-  fixtureTest("nullable이 아닌 제목의 null을 허용하지 않는다", ({ patch }) => {
+  itWithPatch("nullable이 아닌 제목의 null을 허용하지 않는다", ({ patch }) => {
     // Given
     const input = { ...patch, title: null };
     // When
@@ -44,7 +44,7 @@ describe("공유 REST PATCH presence", () => {
     expect(result.success).toBe(false);
   });
 
-  test("cursor 0과 completed false query를 누락으로 처리하지 않는다", () => {
+  it("cursor 0과 completed false query를 누락으로 처리하지 않는다", () => {
     // Given
     const input = { cursor: "0", completed: "false" };
     // When

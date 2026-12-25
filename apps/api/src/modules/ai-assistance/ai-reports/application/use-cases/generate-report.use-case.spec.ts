@@ -380,7 +380,7 @@ describe("GenerateReportUseCase", () => {
       // Then
       expect(result).not.toBeNull();
       expect(f.reportRepository.saved[0]?.locale).toBe(locale);
-      expect(f.reportRepository.saved[0]?.aiSummary).toBeTruthy();
+      expect(f.reportRepository.saved[0]?.aiSummary).toMatch(/\S/);
       expect(f.reportRepository.saved[0]?.aiSummary).not.toBe(
         createReportAiResponse(locale).insight,
       );
@@ -405,7 +405,7 @@ describe("GenerateReportUseCase", () => {
     ).not.toBeNull();
     // Then
     expect(f.reportRepository.saved[0]).toMatchObject({ contentSource: "FALLBACK" });
-    expect(f.reportRepository.saved[0]?.aiSummary).toBeTruthy();
+    expect(f.reportRepository.saved[0]?.aiSummary).toMatch(/\S/);
   });
 
   it("AI 데이터 처리를 거부한 사용자는 AI 없이 기록 통계로 요약을 저장한다", async () => {

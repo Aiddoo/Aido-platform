@@ -125,7 +125,7 @@ describe("LoginWithOAuthToken — 공급자 인증과 사용자 생명주기", (
       expect(result.userId).toBe(fixture.user.id);
       expect(result.name).toBe("사용자");
       expect(result.isNewUser).toBe(false);
-      expect(result.sessionId).toBeTruthy();
+      expect(result.sessionId).toMatch(/\S/);
       expect(fixture.tokenService.issued).toMatchObject([
         {
           userId: fixture.user.id,

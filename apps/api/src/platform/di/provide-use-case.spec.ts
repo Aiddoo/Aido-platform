@@ -28,8 +28,6 @@ class StampUseCase {
   }
 }
 
-type StampTokens = Parameters<typeof provideUseCase<StampUseCase, StampDependencies>>[1];
-
 describe("provideUseCase — 타입 검사되는 UseCase 조립", () => {
   it("의존성 키와 토큰 타입이 맞을 때만 받는다", () => {
     // Given
@@ -51,16 +49,13 @@ describe("provideUseCase — 타입 검사되는 UseCase 조립", () => {
     };
 
     // When
-    const validTokens = expectTypeOf<ValidTokens>();
-    const missingKey = expectTypeOf<MissingKey>();
-    const wrongClassToken = expectTypeOf<WrongClassToken>();
-    const loggerInClockSlot = expectTypeOf<LoggerInClockSlot>();
+    type StampTokens = Parameters<typeof provideUseCase<StampUseCase, StampDependencies>>[1];
 
     // Then
-    validTokens.toExtend<StampTokens>();
-    missingKey.not.toExtend<StampTokens>();
-    wrongClassToken.not.toExtend<StampTokens>();
-    loggerInClockSlot.not.toExtend<StampTokens>();
+    expectTypeOf<ValidTokens>().toExtend<StampTokens>();
+    expectTypeOf<MissingKey>().not.toExtend<StampTokens>();
+    expectTypeOf<WrongClassToken>().not.toExtend<StampTokens>();
+    expectTypeOf<LoggerInClockSlot>().not.toExtend<StampTokens>();
   });
 
   it("abstract class 토큰과 logger를 이름대로 넣어 UseCase를 만든다", async () => {

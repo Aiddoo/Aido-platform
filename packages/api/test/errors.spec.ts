@@ -22,8 +22,8 @@ describe("@aido/api/errors", () => {
       // Then
       for (const code of codes) {
         expect(Errors[code].code).toBe(code);
-        expect(Errors[code].message).toBeTruthy();
-        expect(Errors[code].description).toBeTruthy();
+        expect(Errors[code].message).toMatch(/\S/);
+        expect(Errors[code].description).toMatch(/\S/);
       }
     });
 

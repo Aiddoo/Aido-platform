@@ -8,6 +8,7 @@ import {
   restrictedImports,
   restrictedProperties,
 } from './tooling/oxlint-plugin-aido/config/restrictions.mjs';
+import { VITEST_RULES } from './tooling/oxlint-plugin-aido/config/vitest.mjs';
 
 export default defineConfig({
   plugins: ['import', 'typescript', 'unicorn', 'node'],
@@ -187,6 +188,21 @@ export default defineConfig({
       ],
       rules: {
         'aido/test-gwt-comments': 'error',
+      },
+    },
+    {
+      files: [
+        'apps/api/**/*.spec.ts',
+        'apps/api/**/*.integration-spec.ts',
+        'apps/api/**/*.e2e-spec.ts',
+        'apps/api/**/*.performance-spec.ts',
+        'apps/api/test/contracts/**/*.contract.ts',
+        'packages/api/test/**/*.ts',
+      ],
+      plugins: ['vitest'],
+      rules: {
+        ...VITEST_RULES,
+        'aido/no-vitest-mock': ['error', { onlyModuleMock: true }],
       },
     },
     {

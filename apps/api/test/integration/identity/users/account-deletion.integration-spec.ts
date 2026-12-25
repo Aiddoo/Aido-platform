@@ -556,7 +556,7 @@ describe("회원 탈퇴 통합 테스트 (실제 DB)", () => {
       const verifications = await client.query.verification.findMany({
         where: { userId, type: "PASSWORD_RESET" },
       });
-      expect(verifications.length).toBe(0);
+      expect(verifications).toHaveLength(0);
     });
   });
 });

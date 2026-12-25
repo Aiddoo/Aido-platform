@@ -116,6 +116,7 @@ describe("AI 유료 실행·저장·수락 정합성 (실제 PostgreSQL)", () =>
     await database.cleanup();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(CURRENT_TIME);
+    registeredAfterCommit.length = 0;
     fixture = createDatabaseTransactionFixture(client);
     memory = new InMemoryCacheStore({ defaultTtlMs: 600_000, maxItems: 20 });
     entitlement = new EntitlementReaderAdapter(
@@ -627,10 +628,6 @@ describe("AI 유료 실행·저장·수락 정합성 (실제 PostgreSQL)", () =>
       };
     },
   };
-
-  beforeEach(() => {
-    registeredAfterCommit.length = 0;
-  });
 
   it("동시 수락 두 요청이 실제 잠금에서 대기해도 한 요청만 성공하고 Todo 한 개다", async () => {
     // Given
