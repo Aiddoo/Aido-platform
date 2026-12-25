@@ -27,14 +27,17 @@ export function ProfileHeader(props: ProfileHeaderProps) {
       />
       <VStack align="center">
         <H4 align="center">{user.name}</H4>
-        <CopyTagButton userTag={user.userTag} />
+        <CopyTagButton />
       </VStack>
     </VStack>
   );
 }
 
-function CopyTagButton({ userTag }: { userTag: string }) {
+function CopyTagButton() {
   const { t } = useTranslation('user');
+  const {
+    data: { userTag },
+  } = useSuspenseQuery(useGetMeQueryOptions());
   const fontScaledSize = useFontScaledSize();
   const copy = useCopyToClipboard();
 

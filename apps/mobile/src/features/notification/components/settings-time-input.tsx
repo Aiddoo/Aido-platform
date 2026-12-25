@@ -1,5 +1,6 @@
+import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { PickerTitleBar } from '@src/features/planning/todo/components/picker-title-bar';
-import { formatTimeOfDay, type TimeFormat } from '@src/shared/date/format/date-format';
+import { formatTimeOfDay } from '@src/shared/date/format/date-format';
 import { isTimeOfDayInRange, type TimeOfDay } from '@src/shared/date/time-of-day';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
@@ -14,6 +15,7 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 
 interface SettingsTimeInputProps extends Omit<
@@ -24,7 +26,6 @@ interface SettingsTimeInputProps extends Omit<
   onChange: (value: TimeOfDay) => void;
   minimum: TimeOfDay;
   maximum: TimeOfDay;
-  timeFormat: TimeFormat;
   /** 시각 앞에 붙는 표시. 프리미엄 기능이면 왕관을 둔다 */
   accessory?: ReactNode;
   /** false를 돌려주면 피커를 열지 않는다. 프리미엄 안내처럼 열기 전 확인이 필요할 때 쓴다. */
@@ -37,13 +38,15 @@ export function SettingsTimeInput({
   minimum,
   maximum,
   onBeforeOpen,
-  timeFormat,
   accessory,
   onPress,
   ...itemProps
 }: SettingsTimeInputProps) {
   const { t } = useTranslation('notification');
   const dateFormatContext = useDateFormatContext();
+  const {
+    data: { timeFormat },
+  } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const toast = useAppToast();
   const openSheet = useOpenSheet();
 

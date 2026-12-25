@@ -40,7 +40,7 @@ const WEATHER_TIME = {
 
 interface WeatherTimeInputProps extends Omit<
   ComponentProps<typeof SettingsTimeInput>,
-  'value' | 'onChange' | 'minimum' | 'maximum' | 'timeFormat' | 'isDisabled'
+  'value' | 'onChange' | 'minimum' | 'maximum' | 'isDisabled'
 > {
   period: keyof typeof WEATHER_TIME;
 }
@@ -110,7 +110,6 @@ function WeatherTimeInput({ period, ...props }: WeatherTimeInputProps) {
       value={time.read(preference)}
       onChange={(value) => updatePreference.mutate(time.toInput(value))}
       {...time.range}
-      timeFormat={preference.timeFormat}
       isDisabled={!PreferencePolicy.canDeliverWeather(preference) || updatePreference.isPending}
     />
   );
