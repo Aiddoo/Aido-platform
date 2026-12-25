@@ -11,6 +11,7 @@ import {
 } from '@aido/api/contracts/todo/v1';
 import { dateKeySchema } from '@src/shared/date/date-key';
 import { toNullableInstant } from '@src/shared/date/instant';
+import { pick } from 'es-toolkit';
 
 import {
   type DailyCompletionsResult,
@@ -43,7 +44,7 @@ export function toTodo(dto: TodoResponse): Todo {
     title: dto.title,
     startDate: dateKeySchema.parse(dto.startDate),
     endDate: dto.endDate == null ? null : dateKeySchema.parse(dto.endDate),
-    category: { id: dto.category.id, name: dto.category.name, color: dto.category.color },
+    category: pick(dto.category, ['id', 'name', 'color', 'icon']),
     completed: dto.completed,
     localTime: dto.scheduledLocalTime,
     scheduledAt: toNullableInstant(dto.scheduledTime),

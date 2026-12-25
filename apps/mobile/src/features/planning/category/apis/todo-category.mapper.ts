@@ -21,6 +21,7 @@ export function toTodoCategoryWithCount(dto: TodoCategoryWithCountDto): TodoCate
     id: dto.id,
     name: dto.name,
     color: dto.color,
+    icon: dto.icon,
     sortOrder: dto.sortOrder,
     todoCount: dto.todoCount,
   };
@@ -37,6 +38,7 @@ export function toTodoCategory(dto: TodoCategoryDto): TodoCategory {
     id: dto.id,
     name: dto.name,
     color: dto.color,
+    icon: dto.icon,
     sortOrder: dto.sortOrder,
   };
 }

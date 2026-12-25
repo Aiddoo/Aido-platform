@@ -437,6 +437,7 @@ export default defineConfig({
         'src/features/device/widget/components/widgets.ios.tsx',
         'src/features/voice/constants/voice.constants.ts',
         'src/features/planning/category/constants/todo-category.constants.ts',
+        'src/features/planning/category/utils/category-color.view-model.ts',
         'src/shared/infra/notification/expo-push-notification-gateway.ts',
         ...TEST_FILES,
       ],

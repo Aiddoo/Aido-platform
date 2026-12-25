@@ -19,6 +19,7 @@ import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { useAppToast } from '@src/shared/ui';
 import { createOptimisticId } from '@src/shared/utils/create-optimistic-id';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
+import { pick } from 'es-toolkit';
 
 import { TodoListPolicy } from '../domains/todo-list.model';
 import { TodoOverviewPolicy } from '../domains/todo-overview.model';
@@ -421,7 +422,7 @@ export function useCreateTodoMutationOptions() {
         title: values.title,
         startDate: values.startDate,
         endDate: values.endDate,
-        category: { id: category.id, name: category.name, color: category.color },
+        category: pick(category, ['id', 'name', 'color', 'icon']),
         completed: false,
         localTime: TodoSchedulePolicy.findScheduledTime(values),
         scheduledAt: null,

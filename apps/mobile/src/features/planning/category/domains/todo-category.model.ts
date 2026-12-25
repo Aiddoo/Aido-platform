@@ -1,3 +1,4 @@
+import { TODO_CATEGORY_ICONS } from '@aido/api/vocabulary';
 import { isOptimisticId } from '@src/shared/domains/optimistic-id.model';
 import { canReorderItems } from '@src/shared/domains/reorderable-list.model';
 import { minBy } from 'es-toolkit';
@@ -8,6 +9,8 @@ export const todoCategorySchema = z.object({
   id: z.int(),
   name: z.string(),
   color: z.string(),
+  /** 사용자가 고른 그림. 아직 고르지 않았으면 null이다 */
+  icon: z.enum(TODO_CATEGORY_ICONS).nullable(),
   sortOrder: z.int(),
 });
 export type TodoCategory = z.infer<typeof todoCategorySchema>;
@@ -17,6 +20,7 @@ export const todoCategorySummarySchema = todoCategorySchema.pick({
   id: true,
   name: true,
   color: true,
+  icon: true,
 });
 
 /** 이름 찾기. 이름 어디에든 들어 있으면 남기고 앞뒤 공백·대소문자는 가리지 않는다. 빈 검색어는 모두 남긴다 */
