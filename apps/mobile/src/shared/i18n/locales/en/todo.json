@@ -364,7 +364,9 @@
     "unavailableDescription": "It may have been deleted, or your friendship may have changed",
     "open": "Comments",
     "pageTitle": "To-do details",
-    "unknownOwner": "User"
+    "unknownOwner": "User",
+    "viewCount_one": "{{count}} view",
+    "viewCount_other": "{{count}} views"
   },
   "interaction": {
     "detailTitle": "A little encouragement",
