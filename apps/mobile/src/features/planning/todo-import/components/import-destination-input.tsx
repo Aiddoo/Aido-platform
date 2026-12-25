@@ -15,6 +15,7 @@ import { compact } from 'es-toolkit';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
+import type { TodoImportCollection } from '../domains/todo-import-collection.model';
 import { TodoImportPlacementPolicy } from '../domains/todo-import-placement.model';
 import { type TodoImportPlan, TodoImportPlanPolicy } from '../domains/todo-import-plan.model';
 import { createDefaultTarget, type TodoImportTarget } from '../domains/todo-import-target.model';
@@ -29,7 +30,9 @@ interface ImportDestinationInputProps extends Omit<
   ComponentProps<typeof PressableFeedback>,
   'children' | 'accessibilityLabel' | 'accessibilityRole'
 > {
-  plan: TodoImportPlan;
+  collections: readonly TodoImportCollection[];
+  // null은 아직 고르지 않아 기본 넣을 곳이다
+  value: TodoImportTarget | null;
   // 서버가 이곳을 받지 않은 이유
   errorMessage: string | null;
   onChange: (target: TodoImportTarget) => void;
@@ -38,7 +41,8 @@ interface ImportDestinationInputProps extends Omit<
 // 가져온 일정을 모두 넣을 아이두 카테고리. 누르면 넣을 곳을 고르게 하고, 이 카테고리의 서버 한도만 읽어 몇 개가 들어가는지 센다.
 // 넘쳐도 막지 않고 몇 개를 건너뛰는지 경고로 알린다(서버가 가까운 날짜부터 넣는다)
 export function ImportDestinationInput({
-  plan,
+  collections,
+  value,
   errorMessage,
   onChange,
   onPress,
@@ -50,6 +54,13 @@ export function ImportDestinationInput({
   const formatTargetName = useFormatImportTargetName();
   const formatPlacementStatus = useFormatPlacementStatus();
   const openTargetSheet = useOpenCategoryTargetSheet();
+
+  const plan: TodoImportPlan = {
+    collections: [...collections],
+    categoryMode: 'single',
+    singleTarget: value,
+    targets: {},
+  };
 
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
   const placements = useSuspenseTodoImportPlacements({ plan });
@@ -66,7 +77,7 @@ export function ImportDestinationInput({
     appearance == null || placement == null
       ? null
       : formatPlacementStatus(placement, appearance.name);
-  const [firstCollection] = plan.collections;
+  const [firstCollection] = collections;
 
   const openDestinationSheet = () => {
     if (firstCollection == null) {
@@ -74,7 +85,7 @@ export function ImportDestinationInput({
     }
     openTargetSheet({
       subject: TodoImportPlanPolicy.canSplit(plan)
-        ? { kind: 'allCalendars', collections: plan.collections }
+        ? { kind: 'allCalendars', collections }
         : { kind: 'calendar', collection: firstCollection },
       value: destination,
       otherTargets: [],

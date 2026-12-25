@@ -72,7 +72,7 @@ export interface CategoryTargetBottomSheetProps {
   otherTargets: readonly TodoImportTarget[];
   onChange: (target: TodoImportTarget) => void;
   /** 새 카테고리를 더 만들 수 없는데 눌렀다. 이 시트를 먼저 내리고 부른 쪽이 안내를 띄운다 */
-  onLocked: () => void;
+  onLockedPress: () => void;
 }
 
 type SheetView = 'pick' | 'create';
@@ -90,7 +90,7 @@ export function CategoryTargetBottomSheet({
   value,
   otherTargets,
   onChange,
-  onLocked,
+  onLockedPress,
 }: CategoryTargetBottomSheetProps) {
   const { t } = useTranslation(['todoImport', 'common']);
   const [{ data: categoriesResult }, { data: snapshot }] = useSuspenseQueries({
@@ -169,7 +169,7 @@ export function CategoryTargetBottomSheet({
               freeCategoryLimit={freeCategoryLimit}
               onChooseExisting={(categoryId) => onChange({ kind: 'EXISTING_CATEGORY', categoryId })}
               onCreate={() => setView('create')}
-              onLocked={onLocked}
+              onLockedPress={onLockedPress}
             />
           </VStack>
         ))
@@ -335,7 +335,7 @@ interface NewCategoryOptionProps {
   freeCategoryLimit: number | null;
   onChooseExisting: (categoryId: number) => void;
   onCreate: () => void;
-  onLocked: () => void;
+  onLockedPress: () => void;
 }
 
 /** 누르면 늘 무언가 보인다: 이름·색 입력, 같은 이름의 카테고리 고르기, 또는 왜 더 만들 수 없는지 알리는 안내 */
@@ -346,14 +346,14 @@ function CategoryTargetBottomSheetNewCategoryOption({
   freeCategoryLimit,
   onChooseExisting,
   onCreate,
-  onLocked,
+  onLockedPress,
 }: NewCategoryOptionProps) {
   const { t } = useTranslation('todoImport');
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(ICON_SIZE);
 
   const creatable = { isLocked: false, onPress: onCreate };
-  const locked = { isLocked: true, onPress: onLocked };
+  const locked = { isLocked: true, onPress: onLockedPress };
   // 무료 문구는 무료 사용자(freeCategoryLimit가 있음)에게만 보인다
   const option = match({ sameNameCategoryId, availability, freeCategoryLimit })
     .returnType<{ description: string; isLocked: boolean; onPress: () => void }>()

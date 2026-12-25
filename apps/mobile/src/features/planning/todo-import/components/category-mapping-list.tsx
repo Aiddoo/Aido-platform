@@ -36,7 +36,7 @@ import {
 import { CalendarColorDot } from './calendar-color-dot';
 
 interface CategoryMappingListProps {
-  plan: TodoImportPlan;
+  value: TodoImportPlan;
   // 서버가 넣을 곳을 받지 않은 캘린더의 사유. 키는 캘린더 키다
   errorMessages: Readonly<Record<string, string>>;
   // 시트를 연 동안 계획이 바뀌어도 덮지 않게 바뀐 줄만 알리고, 부르는 쪽이 그때의 계획에 넣는다
@@ -51,7 +51,7 @@ const ARROW_SIZE = 16;
 // 고른 카테고리의 서버 한도만 읽어, 자리가 모자라 일정을 건너뛰는 줄에 경고를 단다.
 // 캘린더가 많으면 출처 계정마다 묶어 줄마다 적던 계정을 묶음 이름으로 알린다
 export function CategoryMappingList({
-  plan,
+  value: plan,
   errorMessages,
   onItemChange,
 }: CategoryMappingListProps) {

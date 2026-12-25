@@ -11,7 +11,7 @@ import {
 
 type OpenCategoryTargetSheetOptions = Omit<
   CategoryTargetBottomSheetProps,
-  'isOpen' | 'onOpenChange' | 'onLocked'
+  'isOpen' | 'onOpenChange' | 'onLockedPress'
 >;
 
 /** 새 카테고리 이름·색은 같은 시트 안에서 받아, 내려가는 시트 위에 다른 시트를 띄워 얼지 않게 한다 */
@@ -61,7 +61,7 @@ export function useOpenCategoryTargetSheet(): (options: OpenCategoryTargetSheetO
               isOpen={isOpen}
               onOpenChange={handleOpenChange}
               onChange={handleChange}
-              onLocked={handleLocked}
+              onLockedPress={handleLocked}
             />
           </Suspense>
         </QueryErrorBoundary>

@@ -19,18 +19,11 @@ import { noop } from 'es-toolkit';
 import { Suspense } from 'react';
 
 import { createTodoImportCollection } from '../__tests__/todo-import.fixtures';
-import type { TodoImportPlan } from '../domains/todo-import-plan.model';
 import { ImportDestinationInput } from './import-destination-input';
 
 const COACHMARK_KIND = 'todo-import-destination';
 /** 말풍선은 포커스 뒤 450ms를 기다렸다가 연다 */
 const POPOVER_WAIT = { timeout: 2_000 };
-const PLAN: TodoImportPlan = {
-  collections: [createTodoImportCollection()],
-  categoryMode: 'single',
-  singleTarget: null,
-  targets: {},
-};
 
 /** 화면처럼 처음 한 번 넣을 곳을 짚는 코치마크로 감싼 넣을 곳 칸 */
 async function renderDestinationWithCoachmark() {
@@ -50,7 +43,12 @@ async function renderDestinationWithCoachmark() {
     <QueryErrorBoundary>
       <Suspense fallback={null}>
         <CoachmarkPopover kind={COACHMARK_KIND} description="안내 설명" isPassThrough>
-          <ImportDestinationInput plan={PLAN} errorMessage={null} onChange={noop} />
+          <ImportDestinationInput
+            collections={[createTodoImportCollection()]}
+            value={null}
+            errorMessage={null}
+            onChange={noop}
+          />
         </CoachmarkPopover>
       </Suspense>
     </QueryErrorBoundary>,

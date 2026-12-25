@@ -96,7 +96,8 @@ export function TodoImportCategoriesStep({
                     isPassThrough
                   >
                     <ImportDestinationInput
-                      plan={plan}
+                      collections={plan.collections}
+                      value={plan.singleTarget}
                       errorMessage={firstErrorMessage}
                       onChange={onSingleTargetChange}
                     />
@@ -113,7 +114,7 @@ export function TodoImportCategoriesStep({
                 fallback={<CategoryMappingList.Loading rowCount={plan.collections.length} />}
               >
                 <CategoryMappingList
-                  plan={plan}
+                  value={plan}
                   errorMessages={errorMessages}
                   onItemChange={onCollectionTargetChange}
                 />

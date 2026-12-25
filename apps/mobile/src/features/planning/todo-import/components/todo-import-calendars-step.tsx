@@ -1,4 +1,3 @@
-import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
   QueryErrorBoundary,
@@ -30,8 +29,6 @@ export function TodoImportCalendarsStep({
   collectionKeys,
   onCollectionKeysChange,
 }: TodoImportCalendarsStepProps) {
-  const { t } = useTranslation('todoImport');
-
   return (
     <>
       {/* 지난 가져오기가 없으면 줄도 간격도 없다 */}
@@ -42,11 +39,7 @@ export function TodoImportCalendarsStep({
           {/* 기간 안내를 읽지 못해도 서버가 시작할 때 기간을 다시 확인해 칩만 숨긴다 */}
           <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
             <Suspense fallback={<ImportEndDateChips.Loading />}>
-              <ImportEndDateChips
-                value={range}
-                onChange={onRangeChange}
-                accessibilityLabel={t('range.title')}
-              />
+              <ImportEndDateChips value={range} onChange={onRangeChange} />
             </Suspense>
           </QueryErrorBoundary>
         </SettingsListGroup.Custom>
