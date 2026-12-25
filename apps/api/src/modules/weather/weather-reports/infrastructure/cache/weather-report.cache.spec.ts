@@ -1,6 +1,6 @@
 import { GeoCell } from "#api/modules/weather/shared/domain/geo-cell.vo";
-import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { FakeTimerClock } from "#test/doubles/platform/fake-timer-clock";
+import { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 import { StubWeatherProviderBudget } from "#test/doubles/weather/stub-weather-provider-budget";
 import { createWeatherReportFixture } from "#test/fixtures/weather/weather-report.fixture";
 import { suppressLogger } from "#test/setup/suppress-logger";
@@ -30,7 +30,7 @@ function rainyInOneHour(overrides: Partial<WeatherReportPrimitives> = {}) {
 }
 
 describe("WeatherReportCache — 리포트 보관 시간과 만료 시각", () => {
-  let memory: InMemoryCacheStore;
+  let memory: InspectableCacheStore;
   let budget: StubWeatherProviderBudget;
   let cache: WeatherReportCache;
 
@@ -38,7 +38,7 @@ describe("WeatherReportCache — 리포트 보관 시간과 만료 시각", () =
     suppressLogger();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW.epochMilliseconds);
-    memory = new InMemoryCacheStore({ defaultTtlMs: MINUTE_MS, maxItems: 100 });
+    memory = new InspectableCacheStore({ defaultTtlMs: MINUTE_MS, maxItems: 100 });
     budget = new StubWeatherProviderBudget();
     cache = new WeatherReportCache(memory, new FakeTimerClock(), budget);
   });
@@ -161,7 +161,7 @@ describe("WeatherReportCache — 리포트 보관 시간과 만료 시각", () =
 });
 
 describe("WeatherReportCache — 대기질", () => {
-  let memory: InMemoryCacheStore;
+  let memory: InspectableCacheStore;
   let cache: WeatherReportCache;
   let loads: number;
 
@@ -169,7 +169,7 @@ describe("WeatherReportCache — 대기질", () => {
     suppressLogger();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW.epochMilliseconds);
-    memory = new InMemoryCacheStore({ defaultTtlMs: MINUTE_MS, maxItems: 100 });
+    memory = new InspectableCacheStore({ defaultTtlMs: MINUTE_MS, maxItems: 100 });
     cache = new WeatherReportCache(memory, new FakeTimerClock(), new StubWeatherProviderBudget());
     loads = 0;
   });

@@ -1,7 +1,7 @@
 import { HttpClient } from "@nestjs/http-client";
 
-import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { FakeTimerClock } from "#test/doubles/platform/fake-timer-clock";
+import { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 import { createWeatherOutbound } from "#test/doubles/weather/weather-outbound";
 import { suppressLogger } from "#test/setup/suppress-logger";
 
@@ -49,14 +49,14 @@ function createRecordingFetch(responses: readonly StubResponse[]) {
 }
 
 describe("AirkoreaAirQualityAdapter — 측정소 캐시와 측정값 없음·실패 구분", () => {
-  let memory: InMemoryCacheStore;
+  let memory: InspectableCacheStore;
   let config: { kmaApiKey: string | undefined; weatherKit: null };
 
   beforeEach(() => {
     suppressLogger();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Temporal.Instant.from("2026-11-02T06:20:00Z").epochMilliseconds);
-    memory = new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
+    memory = new InspectableCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
     config = { kmaApiKey: "test-api-key", weatherKit: null };
   });
 

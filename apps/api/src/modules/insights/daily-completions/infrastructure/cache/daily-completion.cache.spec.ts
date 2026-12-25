@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import type { CacheValueSchema } from "#api/platform/cache/cache-store.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 import {
   calendarDate,
   createDailyCompletionFixture,
@@ -26,7 +26,7 @@ const RANGE = createDateRangeFixture(START_DATE, END_DATE);
 const VALUE = createDailyCompletionRangeFixture({ range: RANGE, completions: [] });
 
 // 지정한 키를 읽거나 쓰는 도중에 멈춰 무효화와 겹치는 순서를 재현한다
-class GatedCacheStore extends InMemoryCacheStore {
+class GatedCacheStore extends InspectableCacheStore {
   #gate: {
     readonly key: string;
     readonly entered: () => void;

@@ -6,7 +6,6 @@ import { PlatformLogEvent } from "#api/platform/logging/platform.log-events";
 import { RedisErrorLogSampler } from "../../redis/redis-error-log-sampler.js";
 import { CacheSingleflight } from "../cache-singleflight.js";
 import {
-  type CacheEntry,
   type CacheStats,
   CacheStorePort,
   type CacheValueSchema,
@@ -14,10 +13,9 @@ import {
 } from "../cache-store.port.js";
 
 const KEY_PREFIX = "cache:";
-const SCAN_COUNT = 100;
 
 /**
- * Redis·Valkey 캐시. 값은 JSON 문자열로 `cache:` 아래에 두고 패턴 삭제는 KEYS 대신 SCAN으로 한다.
+ * Redis·Valkey 캐시. 값은 JSON 문자열로 `cache:` 아래에 둔다.
  * 장애는 fail-open이고 오류 로그는 RedisErrorLogSampler로 시간 창마다 한 번만 남긴다.
  */
 export class RedisCacheStore extends CacheStorePort {
@@ -82,43 +80,6 @@ export class RedisCacheStore extends CacheStorePort {
     );
   }
 
-  async mset<T>(entries: readonly CacheEntry<T>[]): Promise<void> {
-    const writes = entries
-      .map(({ key, value, ttlMs = this.#defaultTtlMs }) => ({ key, value, ttlMs }))
-      .filter(({ ttlMs }) => ttlMs > 0);
-    if (writes.length === 0) {
-      return;
-    }
-    await this.#failOpen(
-      "MSET",
-      async () => {
-        const pipeline = this.#redis.pipeline();
-        for (const { key, value, ttlMs } of writes) {
-          pipeline.set(KEY_PREFIX + key, JSON.stringify(value), "PX", ttlMs);
-        }
-        await pipeline.exec();
-      },
-      undefined,
-    );
-  }
-
-  async delByPattern(pattern: string): Promise<number> {
-    const progress = { deleted: 0 };
-    try {
-      await this.#deleteMatching(KEY_PREFIX + pattern, progress);
-    } catch (error) {
-      // 지운 만큼만 돌려준다. 남은 키는 TTL로 사라진다
-      this.#errorSampler.warn("DEL_PATTERN", error);
-      return progress.deleted;
-    }
-    this.#logger.debug({
-      event: PlatformLogEvent.CACHE_PATTERN_DELETED,
-      pattern,
-      count: progress.deleted,
-    });
-    return progress.deleted;
-  }
-
   wrap<T>(request: CacheWrapRequest<T>): Promise<T> {
     return this.#singleflight.wrap(this, request);
   }
@@ -131,50 +92,8 @@ export class RedisCacheStore extends CacheStorePort {
     );
   }
 
-  ttl(key: string): Promise<number> {
-    return this.#failOpen("PTTL", () => this.#redis.pttl(KEY_PREFIX + key), -2);
-  }
-
-  touch(key: string, ttlMs: number): Promise<boolean> {
-    return this.#failOpen(
-      "PEXPIRE",
-      async () => (await this.#redis.pexpire(KEY_PREFIX + key, ttlMs)) === 1,
-      false,
-    );
-  }
-
-  async reset(): Promise<void> {
-    await this.#failOpen(
-      "RESET",
-      async () => {
-        await this.#deleteMatching(`${KEY_PREFIX}*`, { deleted: 0 });
-        this.#hits = 0;
-        this.#misses = 0;
-        this.#logger.debug({ event: PlatformLogEvent.CACHE_RESET });
-      },
-      undefined,
-    );
-  }
-
   getStats(): CacheStats {
     return { hits: this.#hits, misses: this.#misses, keys: -1 };
-  }
-
-  async #deleteMatching(fullPattern: string, progress: { deleted: number }): Promise<void> {
-    let cursor = "0";
-    do {
-      const [next, keys] = await this.#redis.scan(
-        cursor,
-        "MATCH",
-        fullPattern,
-        "COUNT",
-        SCAN_COUNT,
-      );
-      cursor = next;
-      if (keys.length > 0) {
-        progress.deleted += await this.#redis.del(...keys);
-      }
-    } while (cursor !== "0");
   }
 
   #decode<T>(key: string, data: string | null, schema: CacheValueSchema<T>): T | undefined {

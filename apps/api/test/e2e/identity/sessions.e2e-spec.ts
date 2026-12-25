@@ -10,7 +10,6 @@ import { EntitlementCacheKey } from "#api/modules/access/feature-grants/infrastr
 import { TokenIssuerPort } from "#api/modules/identity/sessions/application/ports/token-issuer.port";
 import { REVOKE_REASON } from "#api/modules/identity/sessions/domain/sessions.constants";
 import { SessionCacheKey } from "#api/modules/identity/sessions/infrastructure/cache/session-cache.keyspace";
-import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import {
   loginAttempt,
@@ -18,6 +17,7 @@ import {
   session as sessionTable,
   user as userTable,
 } from "#api/platform/database/schema/index";
+import type { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 import {
   createE2eApp,
   destroyE2eApp,
@@ -26,12 +26,12 @@ import {
 
 describe("인증 E2E", () => {
   let testContext: E2eTestContext;
-  let cacheService: CacheStorePort;
+  let cacheService: InspectableCacheStore;
 
   beforeAll(async () => {
     testContext = await createE2eApp();
 
-    cacheService = testContext.module.get(CacheStorePort);
+    cacheService = testContext.cacheStore;
   }, 60_000);
 
   afterAll(async () => {

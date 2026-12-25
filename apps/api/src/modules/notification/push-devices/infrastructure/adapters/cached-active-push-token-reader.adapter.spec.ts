@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { InMemoryPushTokenRepository } from "#test/doubles/notification/in-memory-push-token.repository";
+import { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 import { createPushTokenFixture } from "#test/fixtures/notification/push-token.fixture";
 
 import { PushTokenCacheAdapter } from "../cache/push-token-cache.adapter.js";
@@ -27,7 +27,7 @@ function expoToken(
 }
 
 function createFixture(tokens: Parameters<typeof createPushTokenFixture>[0][] = []) {
-  const cache = new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
+  const cache = new InspectableCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
   const pushTokenRepository = new InMemoryPushTokenRepository(
     tokens.map((overrides, index) => createPushTokenFixture({ id: index + 1, ...overrides })),
   );
@@ -167,7 +167,7 @@ describe("CachedActivePushTokenReaderAdapter - 활성 푸시 토큰 cache-aside"
     ]);
     await cache.set(PushTokenCacheKey.pushTokens("user-without-token"), []);
     const findActive = vi.spyOn(pushTokenRepository, "listActivePushTokensByUsers");
-    const mset = vi.spyOn(cache, "mset");
+    const setCache = vi.spyOn(cache, "set");
 
     // When
     const result = await reader.listByUserIds([
@@ -178,7 +178,7 @@ describe("CachedActivePushTokenReaderAdapter - 활성 푸시 토큰 cache-aside"
     // Then
     expect([...result]).toEqual([["user-with-token", [expoToken("ExponentPushToken[cached]")]]]);
     expect(findActive).not.toHaveBeenCalled();
-    expect(mset).not.toHaveBeenCalled();
+    expect(setCache).not.toHaveBeenCalled();
   });
 
   it("토큰 문자열만 담은 이전 캐시 값은 미스로 보고 저장소에서 채널·앱 버전과 함께 다시 읽는다", async () => {

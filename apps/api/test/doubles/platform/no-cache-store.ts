@@ -1,5 +1,4 @@
 import {
-  type CacheEntry,
   type CacheStats,
   CacheStorePort,
   type CacheValueSchema,
@@ -32,12 +31,6 @@ export class NoCacheStore extends CacheStorePort {
     return keys.map(() => undefined);
   }
 
-  async mset<T>(_entries: readonly CacheEntry<T>[]): Promise<void> {}
-
-  async delByPattern(): Promise<number> {
-    return 0;
-  }
-
   wrap<T>(request: CacheWrapRequest<T>): Promise<T> {
     return request.factory();
   }
@@ -45,16 +38,6 @@ export class NoCacheStore extends CacheStorePort {
   async has(): Promise<boolean> {
     return false;
   }
-
-  async ttl(): Promise<number> {
-    return -2;
-  }
-
-  async touch(): Promise<boolean> {
-    return false;
-  }
-
-  async reset(): Promise<void> {}
 
   getStats(): CacheStats {
     return { hits: 0, misses: 0, keys: 0 };
