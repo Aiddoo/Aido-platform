@@ -17,7 +17,7 @@ export function Input({
   isInvalid = false,
   errorMessage,
   hasErrorMessage = true,
-  rightContent,
+  right,
   className,
   onChange,
   onFocus,
@@ -73,7 +73,7 @@ export function Input({
               onBlur?.(event);
             }}
           />
-          {rightContent != null && <Box className="ml-3">{rightContent}</Box>}
+          {right != null && <Box className="ml-3">{right}</Box>}
         </Box>
       </Box>
       {hasErrorMessage && <FieldMessage message={errorMessage} />}

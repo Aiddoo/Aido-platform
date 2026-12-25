@@ -389,7 +389,7 @@ function PasswordStep({ form, step, onNext, terms, onSubmit }: PasswordStepProps
             <KeyboardAdaptiveButton
               onPress={openNextStepOrTerms}
               isDisabled={!isNextEnabled}
-              enabled={!terms.isOpen}
+              isSticky={!terms.isOpen}
             >
               {t('signUp.next')}
             </KeyboardAdaptiveButton>
