@@ -170,7 +170,7 @@ export function useEntitlementGate(
             onLater={() => close('dismiss')}
           />
         ),
-        dismissValue: 'dismiss',
+        dismissedValue: 'dismiss',
       },
     ).then((choice) => {
       if (choice != null) {
