@@ -5,7 +5,9 @@ import type {
   AiGeneratorPort,
 } from "#api/modules/ai-assistance/ai-generations/application/ports/ai-generator.port";
 import { CheckScheduledAiConsentUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/check-scheduled-ai-consent.use-case";
+import { ResolveRequestLocaleUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/resolve-request-locale.use-case";
 import type { AiGeneration } from "#api/modules/ai-assistance/ai-generations/domain/ai-generation.aggregate";
+import { CreateFirstReportUseCase } from "#api/modules/ai-assistance/ai-reports/application/use-cases/create-first-report.use-case";
 import { DraftReportUseCase } from "#api/modules/ai-assistance/ai-reports/application/use-cases/draft-report.use-case";
 import { GenerateReportUseCase } from "#api/modules/ai-assistance/ai-reports/application/use-cases/generate-report.use-case";
 import {
@@ -34,6 +36,7 @@ import {
   StubAiGenerationUnitOfWork,
   StubAiTodoStatsReader,
 } from "#test/doubles/ai-assistance/stub-ai-generation-ports";
+import { StubUserLocalePreferenceReader } from "#test/doubles/ai-assistance/stub-ai-parsing-readers";
 import { StubRepeatingTodoTitleReader } from "#test/doubles/ai-assistance/stub-repeating-todo-title.reader";
 import { StubSingleTodoCountReader } from "#test/doubles/ai-assistance/stub-single-todo-count.reader";
 import { StubSuggestionActivityReader } from "#test/doubles/ai-assistance/stub-suggestion-activity.reader";
@@ -183,6 +186,16 @@ export function createAiAssistanceFixture({ now = AI_ASSISTANCE_TIME } = {}) {
     unitOfWork,
     userMutationLock: access,
   });
+  const localePreferenceReader = new StubUserLocalePreferenceReader();
+  const createFirstReport = new CreateFirstReportUseCase({
+    aiReportRepository: reportRepository,
+    draftReport,
+    requestLocaleResolver: new ResolveRequestLocaleUseCase({ localePreferenceReader }),
+    userMutationLock: access,
+    unitOfWork,
+    clock,
+    logger,
+  });
   return {
     userId,
     access,
@@ -208,6 +221,8 @@ export function createAiAssistanceFixture({ now = AI_ASSISTANCE_TIME } = {}) {
     request,
     dispatch,
     generateReport,
+    localePreferenceReader,
+    createFirstReport,
   };
 }
 

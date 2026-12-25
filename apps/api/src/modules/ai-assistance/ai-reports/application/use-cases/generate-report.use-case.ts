@@ -113,6 +113,7 @@ export class GenerateReportUseCase {
       window,
       localToday,
       locale,
+      taskClass: "background",
     });
     const content = this.#resolveContent(draft, { userId, type, locale, isFinalAttempt });
 

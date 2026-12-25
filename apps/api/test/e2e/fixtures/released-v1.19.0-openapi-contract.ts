@@ -33,6 +33,10 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     UpdateTodoCategoryResponseDto: "0745d02430bf184f9bee317c7288003a3aefcde290e7698e7641e667dcf56012",
     UpdateTodoResponseDto: "a5b5d02162f000d27910fb9e78f086ca9ad5f3f9a72e32760d6c83f9c65ba71f",
   },
+  /** 2.0.0: 리포트 상태(ReportStatusResponseDto)에 늘 보내는 firstReport(state·reportId)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. 무료 사용자의 AI_1308은 X-App-Version 2.0.0 미만에서 그대로다. test/e2e/ai-assistance/ai-reports.e2e-spec.ts·test/e2e/platform/released-client-compatibility.e2e-spec.ts가 증명한다. */
+  preFirstReportSchemasFingerprint: {
+    ReportStatusResponseDto: "41dba5aff33db5d9c91822a1f696a1d631efa76fe68d76125509d3a962eeb106",
+  },
   schemaFingerprints: {
     AcceptFriendRequestResponseDto: "d3a0dbe8d624c4f9086eb5964307e18f4f6b04173712f97d57b2dc88db80ea1d",
     ActiveTodoImportResponseDto: "317f3e55264fa7c938b5e8f5d68f3f5287deb27ed20336a9c4097c19051824f7",
@@ -163,7 +167,8 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     ReorderTodoResponseDto: "36bfc4b35a53665371aac6516e7ea52a0932ee029ab1f193f545fecbc77a8cda",
     ReplyToNudgeDto: "2c07738c97d43c4014654c370c50a553c83864cb71ee3a12197f8795f63e2fb8",
     ReportPushDeviceDto: "724ef93ed58cf74a223a44c25387a4ea4e3be1e6e0cf523c79d4535877c0bd7d",
-    ReportStatusResponseDto: "41dba5aff33db5d9c91822a1f696a1d631efa76fe68d76125509d3a962eeb106",
+    /** 2.0.0: 늘 보내는 firstReport(state·reportId)만 추가. 이전 값 41dba5aff33db5d9c91822a1f696a1d631efa76fe68d76125509d3a962eeb106 */
+    ReportStatusResponseDto: "54dcfba326f025a1ae46febdfb1bbb1929cf41b6e3e0df74025ad9c08d6f6527",
     ResendVerificationDto: "09a114eaed54059d449a719a175af973a3ff98afae77165cf27a752534d44c30",
     ResetPasswordDto: "887284c0e1d4c9c5d74d719827e244fa9f6baa16deaa7ff4e11ca4fe4a31bbdb",
     ResolveUserReportDto: "af6da92def54d053a6e17b03921c6e5935c5fc740c538fa9b71ac55a4577f053",

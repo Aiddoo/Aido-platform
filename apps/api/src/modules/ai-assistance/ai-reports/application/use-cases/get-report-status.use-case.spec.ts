@@ -1,4 +1,6 @@
-import { ApplicationException } from "#api/shared/application/application.exception";
+import { ErrorCode } from "@aido/api/errors";
+
+import type { AiReport } from "#api/modules/ai-assistance/ai-reports/domain/ai-report.aggregate";
 import { InMemoryAiReportRepository } from "#test/doubles/ai-assistance/in-memory-ai-report.repository";
 import { StubUserLocalePreferenceReader } from "#test/doubles/ai-assistance/stub-ai-parsing-readers";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
@@ -8,10 +10,13 @@ import { GetReportStatusUseCase } from "./get-report-status.use-case.js";
 
 const USER_ID = "clz7x5p8k0001qz0z8z8z8z8z";
 
-function setup(at: string, options: { readonly entitled?: boolean } = {}) {
-  const aiReportRepository = new InMemoryAiReportRepository([
-    createAiReportFixture({ userId: USER_ID, type: "WEEKLY" }),
-  ]);
+function setup(
+  at: string,
+  options: { readonly entitled?: boolean; readonly reports?: readonly AiReport[] } = {},
+) {
+  const aiReportRepository = new InMemoryAiReportRepository(
+    options.reports ?? [createAiReportFixture({ userId: USER_ID, type: "WEEKLY" })],
+  );
   const localePreferenceReader = new StubUserLocalePreferenceReader();
   const useCase = new GetReportStatusUseCase({
     aiReportRepository,
@@ -23,15 +28,57 @@ function setup(at: string, options: { readonly entitled?: boolean } = {}) {
 }
 
 describe("GetReportStatusUseCase", () => {
-  it("프리미엄이 아니면 리포트를 읽지 않고 거절한다", async () => {
+  it.each([undefined, "1.19.0"])(
+    "앱 버전이 %s인 무료 사용자는 지금처럼 AI_1308이다",
+    async (appVersion) => {
+      // Given
+      const { useCase } = setup("2026-03-08T14:00:00Z", { entitled: false });
+
+      // When
+      const status = useCase.execute({ userId: USER_ID, timezone: "Asia/Seoul", appVersion });
+
+      // Then
+      await expect(status).rejects.toMatchObject({ errorCode: ErrorCode.AI_1308 });
+    },
+  );
+
+  it("리포트가 없는 무료 사용자는 첫 리포트를 만들 수 있다고 본다", async () => {
     // Given
-    const { useCase } = setup("2026-03-08T14:00:00Z", { entitled: false });
+    const { useCase } = setup("2026-03-08T14:00:00Z", { entitled: false, reports: [] });
 
     // When
-    const status = useCase.execute({ userId: USER_ID, timezone: "Asia/Seoul" });
+    const status = await useCase.execute({
+      userId: USER_ID,
+      timezone: "Asia/Seoul",
+      appVersion: "2.0.0",
+    });
 
     // Then
-    await expect(status).rejects.toBeInstanceOf(ApplicationException);
+    expect(status.firstReport).toEqual({ state: "AVAILABLE", reportId: null });
+  });
+
+  it("구독이 끝난 사용자는 최신 리포트 대신 가장 이른 리포트만 안내받는다", async () => {
+    // Given
+    const { useCase } = setup("2026-03-08T14:00:00Z", {
+      entitled: false,
+      reports: [
+        createAiReportFixture({ id: 3, userId: USER_ID, period: 9 }),
+        createAiReportFixture({ id: 4, userId: USER_ID, period: 10 }),
+      ],
+    });
+
+    // When
+    const status = await useCase.execute({
+      userId: USER_ID,
+      timezone: "Asia/Seoul",
+      appVersion: "2.0.0",
+    });
+
+    // Then
+    expect(status.latestWeekly).toBeNull();
+    expect(status.latestMonthly).toBeNull();
+    expect(status.firstReport.state).toBe("USED");
+    expect(status.firstReport.reportId?.value).toBe(3);
   });
 
   it("남은 날은 시간이 아니라 사용자 달력 날짜로 센다", async () => {
@@ -40,7 +87,11 @@ describe("GetReportStatusUseCase", () => {
     const { useCase } = setup("2026-03-08T14:00:00Z");
 
     // When
-    const status = await useCase.execute({ userId: USER_ID, timezone: "Asia/Seoul" });
+    const status = await useCase.execute({
+      userId: USER_ID,
+      timezone: "Asia/Seoul",
+      appVersion: "2.0.0",
+    });
 
     // Then
     expect(status.daysUntilWeekly).toBe(1);
@@ -54,7 +105,11 @@ describe("GetReportStatusUseCase", () => {
     const { useCase } = setup("2026-10-26T01:00:00Z");
 
     // When
-    const status = await useCase.execute({ userId: USER_ID, timezone: "America/Los_Angeles" });
+    const status = await useCase.execute({
+      userId: USER_ID,
+      timezone: "America/Los_Angeles",
+      appVersion: "2.0.0",
+    });
 
     // Then
     expect(status.nextWeeklyAt.toString()).toBe("2026-10-26T18:30:00Z");
@@ -69,7 +124,11 @@ describe("GetReportStatusUseCase", () => {
     const { useCase } = setup("2026-11-01T20:00:00Z");
 
     // When
-    const status = await useCase.execute({ userId: USER_ID, timezone: "America/Los_Angeles" });
+    const status = await useCase.execute({
+      userId: USER_ID,
+      timezone: "America/Los_Angeles",
+      appVersion: "2.0.0",
+    });
 
     // Then
     expect(status.nextWeeklyAt.toString()).toBe("2026-11-02T19:30:00Z");
@@ -83,7 +142,11 @@ describe("GetReportStatusUseCase", () => {
     localePreferenceReader.preferences.set(USER_ID, { timezone: "Asia/Seoul", locale: "ko" });
 
     // When
-    const status = await useCase.execute({ userId: USER_ID, timezone: undefined });
+    const status = await useCase.execute({
+      userId: USER_ID,
+      timezone: undefined,
+      appVersion: "2.0.0",
+    });
 
     // Then
     expect(status.nextWeeklyAt.toString()).toBe("2026-10-26T02:30:00Z");

@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 
 import { ErrorCode } from "@aido/api/errors";
+import { eq } from "drizzle-orm";
 import request from "supertest";
 import { z } from "zod";
 
-import { notification } from "#api/platform/database/schema/index";
+import { notification, user as userTable } from "#api/platform/database/schema/index";
 import {
   createE2eApp,
   destroyE2eApp,
@@ -73,6 +74,16 @@ const releasedDailyCompletionsSchema = z.object({
   totalCompleteDays: z.int().min(0),
   multiDayTodos: z.array(z.unknown()).optional(),
   dateRange: z.object({ startDate: z.string(), endDate: z.string() }),
+});
+
+// 1.19.0 앱의 상태 조회. 새 계정이라 최신 리포트는 null이다
+const releasedReportStatusSchema = z.object({
+  nextWeeklyAt: z.iso.datetime(),
+  nextMonthlyAt: z.iso.datetime(),
+  daysUntilWeekly: z.int().nonnegative(),
+  daysUntilMonthly: z.int().nonnegative(),
+  latestWeekly: z.null(),
+  latestMonthly: z.null(),
 });
 
 function releasedSuccess<T>(data: z.ZodType<T>) {
@@ -355,5 +366,31 @@ describe("배포된 구 클라이언트 HTTP 호환성", () => {
       multiDayTodos: [],
       dateRange: { startDate: "2024-02-01", endDate: "2024-03-09" },
     });
+  });
+
+  it("1.19.0 앱의 프리미엄 사용자는 리포트 상태를 출시 때 모양으로 읽는다", async () => {
+    // Given
+    const user = await testContext.helpers.createVerifiedUser(
+      "released-report-status@example.com",
+      "Test1234!",
+    );
+    await testContext.testDatabase
+      .getClient()
+      .update(userTable)
+      .set({ subscriptionStatus: "ACTIVE" })
+      .where(eq(userTable.id, user.userId));
+
+    // When
+    const response = await request(testContext.app.getHttpServer())
+      .get("/v1/ai/reports/status")
+      .set("Authorization", `Bearer ${user.accessToken}`)
+      .set("X-App-Version", "1.19.0")
+      .expect(200);
+
+    // Then
+    const { status } = releasedSuccess(z.object({ status: releasedReportStatusSchema })).parse(
+      response.body,
+    ).data;
+    expect(status).toMatchObject({ latestWeekly: null, latestMonthly: null });
   });
 });

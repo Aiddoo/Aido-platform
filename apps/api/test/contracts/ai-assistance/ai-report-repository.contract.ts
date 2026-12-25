@@ -114,6 +114,31 @@ export function describeAiReportRepositoryContract(
       ]);
     });
 
+    it("가장 이른 리포트는 종류를 가리지 않고 분석 시각, id가 작은 순서로 고르며 남의 것은 보지 않는다", async () => {
+      // Given
+      const repository = await createRepository();
+      const early = AI_REPORT_FIXTURE_NOW.subtract({ hours: 1 });
+      await saveReport(repository, { period: 8 });
+      const tiedLow = await saveReport(repository, {
+        type: "MONTHLY",
+        period: 2,
+        generatedAt: early,
+      });
+      await saveReport(repository, { period: 9, generatedAt: early });
+
+      // When
+      const earliest = await repository.findEarliest(USER_ID);
+      const earliestId = await repository.findEarliestId(USER_ID);
+      const none = await repository.findEarliest(OTHER_USER_ID);
+      const noneId = await repository.findEarliestId(OTHER_USER_ID);
+
+      // Then
+      expect(earliest?.id.value).toBe(tiedLow.id.value);
+      expect(earliestId?.value).toBe(tiedLow.id.value);
+      expect(none).toBeNull();
+      expect(noneId).toBeNull();
+    });
+
     it("커서 뒤 목록은 같은 분석 시각도 빠뜨리거나 되풀이하지 않고 잇고, 남의 커서면 비어 있다", async () => {
       // Given
       const repository = await createRepository();

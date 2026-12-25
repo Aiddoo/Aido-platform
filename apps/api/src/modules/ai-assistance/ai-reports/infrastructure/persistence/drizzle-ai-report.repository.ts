@@ -61,6 +61,23 @@ export class DrizzleAiReportRepository extends AiReportRepositoryPort {
     return row == null ? null : toAiReport(row);
   }
 
+  async findEarliest(userId: UserId): Promise<AiReport | null> {
+    const row = await this.#db.query.aiReport.findFirst({
+      where: { userId: userId.value },
+      orderBy: { generatedAt: "asc", id: "asc" },
+    });
+    return row == null ? null : toAiReport(row);
+  }
+
+  async findEarliestId(userId: UserId): Promise<AiReportId | null> {
+    const row = await this.#db.query.aiReport.findFirst({
+      columns: { id: true },
+      where: { userId: userId.value },
+      orderBy: { generatedAt: "asc", id: "asc" },
+    });
+    return row == null ? null : AiReportId.reconstitute(row.id);
+  }
+
   async listByUserId(params: {
     readonly userId: UserId;
     readonly type: ReportType | null;

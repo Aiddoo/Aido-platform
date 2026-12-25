@@ -8,6 +8,7 @@ import { buildGenerationCompletedLog } from "../../../ai-generations/application
 import { generateWithPrompt } from "../../../ai-generations/application/messages/prompt-definition.messages.js";
 import type { AiGeneratorPort } from "../../../ai-generations/application/ports/ai-generator.port.js";
 import type { CheckScheduledAiConsentUseCase } from "../../../ai-generations/application/use-cases/check-scheduled-ai-consent.use-case.js";
+import type { AiTaskClass } from "../../../ai-generations/domain/ai-spend.domain-service.js";
 import type { AiReport } from "../../domain/ai-report.aggregate.js";
 import type {
   ReportAggregation,
@@ -31,6 +32,8 @@ export interface DraftReportCommand {
   readonly window: ReportWindow;
   readonly localToday: Temporal.PlainDate;
   readonly locale: SupportedLocale;
+  /** 사용자가 앱에서 기다리는 첫 리포트는 배경 작업 자리·배경 중단 스위치와 나눠 interactive로 보낸다 */
+  readonly taskClass: AiTaskClass;
 }
 
 interface DraftReportDependencies {
@@ -118,11 +121,11 @@ export class DraftReportUseCase {
   }
 
   async #writeContent(
-    { owner, locale }: DraftReportCommand,
+    { owner, locale, taskClass }: DraftReportCommand,
     context: ReportContext,
     agreedConsentVersion: AiDataSharingConsentVersion | null,
   ): Promise<ReportContent> {
-    const definition = reportPrompt;
+    const definition = { ...reportPrompt, taskClass };
     const { value, meta } = await generateWithPrompt(this.#dependencies.generator, definition, {
       built: definition.build(context, locale),
       context: { context, locale },
