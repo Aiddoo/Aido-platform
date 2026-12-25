@@ -1,3 +1,4 @@
+import { TODO_COMMENT_LIMITS } from '@aido/api/vocabulary';
 import { useDraftService, useIdGenerator, useLogger } from '@src/bootstrap/providers/di-context';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
@@ -47,6 +48,7 @@ import {
 import {
   findTodoCommentErrorStatus,
   isTodoCommentRejectedError,
+  isTodoCommentUnavailableError,
 } from '../domains/todo-comment.error';
 import { useIsTodoCommentSubmitting } from '../hooks/use-is-todo-comment-submitting';
 import { useExpandThread } from '../hooks/use-todo-comment-expansion';
@@ -214,6 +216,22 @@ function useTodoCommentSubmit({ userId }: { userId: string }) {
     dismissKeyboard();
   };
 
+  /** 답할 댓글이 그사이 지워져 쓴 글을 새 댓글로 돌린다. 따로 쓰다 둔 새 댓글이 있으면 그 뒤에 잇는다 */
+  const keepAsNewComment = ({ mode, items }: TodoCommentFormValues) => {
+    const newCommentKey = createTodoCommentDraftKey({ userId, todoId, mode: { type: 'new' } });
+    const newCommentDraft = draftService.restore(newCommentKey);
+    const draftItems = newCommentDraft.status === 'restored' ? newCommentDraft.value.items : [];
+    const keptItems = [
+      ...draftItems.slice(0, TODO_COMMENT_LIMITS.CHAIN_MAX_SIZE - items.length),
+      ...items,
+    ];
+
+    // 새 댓글로 바뀌면 입력칸이 새 댓글의 초안을 읽으므로 먼저 적어 둔다
+    draftService.save(newCommentKey, { items: keptItems });
+    draftService.remove(createTodoCommentDraftKey({ userId, todoId, mode }));
+    reset({ mode: { type: 'new' }, items: keptItems });
+  };
+
   return () =>
     handleSubmit(async ({ mode, items }) => {
       const contents = toTrimmedContents(items);
@@ -255,6 +273,9 @@ function useTodoCommentSubmit({ userId }: { userId: string }) {
       } catch (error) {
         if (isTodoCommentRejectedError(error)) {
           submissionRef.current = null;
+        }
+        if (mode.type === 'reply' && isTodoCommentUnavailableError(error)) {
+          keepAsNewComment({ mode, items });
         }
         logger.info(TODO_COMMENT_LOG_EVENT.SUBMIT_FAILED, {
           status: findTodoCommentErrorStatus(error),

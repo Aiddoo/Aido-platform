@@ -442,6 +442,40 @@ describe('TodoDetailRoute', () => {
     });
   });
 
+  describe('답글 대상이 사라진 때', () => {
+    it('답을 쓰는 사이 그 댓글이 지워지면 까닭을 알리고 쓴 글을 새 댓글로 남긴다', async () => {
+      // Given
+      const { httpClient } = await renderTodoDetail();
+      httpClient.post.mockResolvedValue(
+        fail(createApiError(ErrorCode.TODO_0833, { message: '삭제된 댓글' })),
+      );
+      await fireEvent.press(screen.getByTestId(`todo-comment-reply-${COMMENT_ID}`));
+      await screen.findByTestId('todo-comment-composer-target');
+      await fireEvent.changeText(screen.getByTestId('todo-comment-input-0'), '힘내!');
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-comment-submit'));
+
+      // Then
+      expect(
+        await screen.findByText('답글을 달 댓글이 삭제됐어요. 쓴 글은 새 댓글로 남겨뒀어요'),
+      ).toBeOnTheScreen();
+      await waitFor(() => expect(screen.queryByTestId('todo-comment-composer-target')).toBeNull());
+      expect(screen.queryByTestId(`todo-comment-body-${COMMENT_ID}`)).toBeNull();
+      expect(screen.getByTestId('todo-comment-input-0').props.value).toBe('힘내!');
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-comment-submit'));
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(2));
+      expect(httpClient.post).toHaveBeenLastCalledWith(`v1/todos/${TODO_ID}/comments`, {
+        parentId: null,
+        items: [expect.objectContaining({ content: '힘내!' })],
+      });
+    });
+  });
+
   describe('할 일 상세 카드', () => {
     it('친구 할 일은 작성자 줄이 보이고 체크박스는 읽기 전용이다', async () => {
       // Given
