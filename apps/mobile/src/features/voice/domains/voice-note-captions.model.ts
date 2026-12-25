@@ -1,7 +1,7 @@
 import type { SpeechSegment } from '@aido/api/vocabulary';
 import { type Instant } from '@src/shared/date/instant';
 import { splitIntoSentences } from '@src/shared/domains/sentence.model';
-import { clamp, isEqual, range, sumBy } from 'es-toolkit';
+import { clamp, isEqual, range } from 'es-toolkit';
 import { z } from 'zod';
 
 import {
@@ -64,30 +64,20 @@ function removeSpaces(text: string) {
   return text.replaceAll(/\s/g, '');
 }
 
-// 공백을 뺀 글자 수로 센 각 조각의 시작 위치
-function getStartOffsets(texts: readonly string[]): number[] {
-  return texts.map((_text, index) =>
-    sumBy(texts.slice(0, index), (text) => removeSpaces(text).length),
-  );
+interface CharacterRange {
+  startCharacter: number;
+  endCharacter: number;
 }
 
-function findSegmentStartMs(segments: readonly SpeechSegment[], offset: number): number | null {
-  const startOffsets = getStartOffsets(segments.map(({ text }) => text));
-  const segment = segments.find(
-    ({ text }, index) => offset < (startOffsets[index] ?? 0) + removeSpaces(text).length,
-  );
-  return (segment ?? segments.at(-1))?.startMs ?? null;
-}
-
-function getSegmentsWithin(
-  segments: readonly SpeechSegment[],
-  fromOffset: number,
-  toOffset: number,
-): SpeechSegment[] {
-  const startOffsets = getStartOffsets(segments.map(({ text }) => text));
-  return segments.filter((_segment, index) => {
-    const startOffset = startOffsets[index] ?? 0;
-    return fromOffset <= startOffset && startOffset < toOffset;
+// 공백을 뺀 글자 수로 센 자리. 인식기 조각과 문장은 띄어쓰기가 달라 공백을 빼야 맞는다
+function withCharacterRange<TItem extends { text: string }>(
+  items: readonly TItem[],
+): (TItem & CharacterRange)[] {
+  let endCharacter = 0;
+  return items.map((item) => {
+    const startCharacter = endCharacter;
+    endCharacter += removeSpaces(item.text).length;
+    return { ...item, startCharacter, endCharacter };
   });
 }
 
@@ -105,29 +95,34 @@ function toTimedSentences(
     segmentStartMs: number;
   },
 ): VoiceNoteSentence[] {
-  const total = sumBy(pieces, (piece) => removeSpaces(piece).length);
-  const startOffsets = getStartOffsets(pieces);
+  const locatedSegments = withCharacterRange(segments);
+  const locatedPieces = withCharacterRange(pieces.map((text) => ({ text })));
+  const characterCount = locatedPieces.at(-1)?.endCharacter ?? 0;
 
-  const ranges = pieces.map((piece, index) => {
-    const offset = startOffsets[index] ?? 0;
-    const segmentStart = findSegmentStartMs(segments, offset);
+  const timedPieces = locatedPieces.map((piece) => {
+    const segment =
+      locatedSegments.find(({ endCharacter }) => piece.startCharacter < endCharacter) ??
+      locatedSegments.at(-1);
     const startMs =
-      segmentStart == null
-        ? fromMs + Math.round(((toMs - fromMs) * offset) / Math.max(total, 1))
-        : segmentStartMs + segmentStart;
-    return { startMs, fromOffset: offset, toOffset: offset + removeSpaces(piece).length };
+      segment == null
+        ? fromMs +
+          Math.round(((toMs - fromMs) * piece.startCharacter) / Math.max(characterCount, 1))
+        : segmentStartMs + segment.startMs;
+    return { ...piece, startMs };
   });
 
-  return pieces.map((text, index) => {
-    const range = ranges[index];
-    const startMs = clamp(range?.startMs ?? fromMs, 0, toMs);
+  return timedPieces.map((piece, index) => {
+    const startMs = clamp(piece.startMs, 0, toMs);
     return {
-      text,
+      text: piece.text,
       startMs,
-      endMs: Math.max(startMs, ranges[index + 1]?.startMs ?? toMs),
+      endMs: Math.max(startMs, timedPieces[index + 1]?.startMs ?? toMs),
       isBookmarked: false,
       lowConfidenceWords: getLowConfidenceWords(
-        getSegmentsWithin(segments, range?.fromOffset ?? 0, range?.toOffset ?? 0),
+        locatedSegments.filter(
+          ({ startCharacter }) =>
+            piece.startCharacter <= startCharacter && startCharacter < piece.endCharacter,
+        ),
       ),
     };
   });

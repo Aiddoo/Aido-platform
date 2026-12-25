@@ -487,7 +487,7 @@ function useEmptyRecordingNotice({ state, intake, onEmpty }: UseEmptyRecordingNo
   const notifyIfEndedEmpty = useEffectEvent(() => {
     const previous = previousStateRef.current;
     previousStateRef.current = state;
-    if (VoiceCapturePolicy.hasEndedEmpty(state, previous) && !intake.isDiscarded()) {
+    if (VoiceCapturePolicy.hasEndedEmpty(state, { previous }) && !intake.isDiscarded()) {
       intake.discard();
       onEmpty();
     }

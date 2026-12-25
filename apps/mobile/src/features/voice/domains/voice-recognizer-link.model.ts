@@ -60,6 +60,12 @@ export interface VoiceRecognizerLink {
   stallWatch: VoiceStallWatch;
 }
 
+/** 음량 표본 하나. `level`은 0..1, `at`은 받은 시각이다 */
+export interface VolumeSample {
+  level: number;
+  at: number;
+}
+
 export type VoiceRecognizerLinkEvent =
   /** 준비를 마치고 인식기에 시작을 맡겼다. 재시작 횟수와 멈춤 감시를 새로 센다 */
   | { type: 'start-requested'; at: number }
@@ -73,7 +79,7 @@ export type VoiceRecognizerLinkEvent =
   | { type: 'aborted' }
   | { type: 'ended' }
   | { type: 'text-heard'; transcript: string; at: number }
-  | { type: 'volume-sampled'; level: number; at: number };
+  | ({ type: 'volume-sampled' } & VolumeSample);
 
 export function createVoiceRecognizerLink(): VoiceRecognizerLink {
   return {
@@ -96,15 +102,15 @@ function getQuickEndCount(
 }
 
 export const VoiceRecognizerLinkPolicy = {
-  withVolumeSample(watch: VoiceStallWatch, level: number, now: number): VoiceStallWatch {
+  withVolumeSample(watch: VoiceStallWatch, { level, at }: VolumeSample): VoiceStallWatch {
     const isVoiceAudible = level >= SPEAKING_VOLUME_THRESHOLD;
-    const gapMs = watch.lastSampleAt == null ? 0 : Math.max(0, now - watch.lastSampleAt);
+    const gapMs = watch.lastSampleAt == null ? 0 : Math.max(0, at - watch.lastSampleAt);
     return {
       ...watch,
       voicedMs:
         watch.voicedMs +
         (isVoiceAudible && gapMs <= VOICE_STALL_RESTART.maxSampleGapMs ? gapMs : 0),
-      lastSampleAt: now,
+      lastSampleAt: at,
       isVoiceAudible,
     };
   },
@@ -145,10 +151,10 @@ export const VoiceRecognizerLinkPolicy = {
   },
 
   // 음량이 말소리만큼 크고, 글자가 아직 없거나 방금 왔으면 말하는 중이다. 글자가 끊긴 큰 소리는 주변 소리다
-  isSpeaking({ lastTextAt }: VoiceRecognizerLink, level: number, now: number): boolean {
+  isSpeaking({ lastTextAt }: VoiceRecognizerLink, { level, at }: VolumeSample): boolean {
     return (
       level >= SPEAKING_VOLUME_THRESHOLD &&
-      (lastTextAt == null || now - lastTextAt < SPEECH_TEXT_GRACE_MS)
+      (lastTextAt == null || at - lastTextAt < SPEECH_TEXT_GRACE_MS)
     );
   },
 
@@ -205,7 +211,7 @@ export const VoiceRecognizerLinkPolicy = {
       }))
       .with({ type: 'volume-sampled' }, ({ level, at }) => ({
         ...link,
-        stallWatch: this.withVolumeSample(link.stallWatch, level, at),
+        stallWatch: this.withVolumeSample(link.stallWatch, { level, at }),
       }))
       .exhaustive();
   },

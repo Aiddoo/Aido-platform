@@ -384,7 +384,12 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
   };
 
   const finishIfStillSilent = (silentMs: number) => {
-    if (VoiceCapturePolicy.shouldAutoFinish(machine.getState(), silentMs, AUTO_FINISH_SILENCE_MS)) {
+    if (
+      VoiceCapturePolicy.shouldAutoFinish(machine.getState(), {
+        silentMs,
+        silenceLimitMs: AUTO_FINISH_SILENCE_MS,
+      })
+    ) {
       finishCapture(parts);
     }
   };
@@ -392,8 +397,9 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
   const handleVolume = (nextLevel: number) => {
     const now = Date.now();
     level.set(nextLevel);
-    silence.noteVolume(recognizer.isSpeaking(nextLevel, now), finishIfStillSilent);
-    recognizer.sampleVolume(nextLevel, now);
+    const sample = { level: nextLevel, at: now };
+    silence.noteVolume(recognizer.isSpeaking(sample), finishIfStillSilent);
+    recognizer.sampleVolume(sample);
     if (recognizer.isStalled(machine.getState(), now)) {
       telemetry.stalled(recognizer.getStartOptions()?.isOnDevice ?? false);
       recognizer.closeStalledSegment(now);
@@ -534,11 +540,10 @@ function useCaptureLimit({
     getDelayMs: () =>
       maxSeconds == null
         ? null
-        : VoiceCapturePolicy.getRemainingCaptureMs(
-            parts.machine.getState(),
+        : VoiceCapturePolicy.getRemainingCaptureMs(parts.machine.getState(), {
             maxSeconds,
-            Date.now(),
-          ),
+            now: Date.now(),
+          }),
     onTimeout: () => {
       if (onLimitReached == null) {
         finishCapture(parts);

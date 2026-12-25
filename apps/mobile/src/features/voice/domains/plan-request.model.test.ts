@@ -1,3 +1,4 @@
+import { NetworkError } from '@src/shared/errors';
 import { createApiError } from '@src/testing/core';
 
 import { PlanRequestPolicy } from './plan-request.model';
@@ -61,10 +62,10 @@ describe('PlanRequestPolicy', () => {
       expect(next).toBeNull();
     });
 
-    it('처리 중(AI_1314)·네트워크 오류 뒤에는 같은 키를 다시 쓴다', () => {
-      // Given
-      const error = createApiError('AI_1314', { message: '처리 중' });
-
+    it.each([
+      { name: '처리 중(AI_1314)', error: createApiError('AI_1314', { message: '처리 중' }) },
+      { name: '네트워크 오류', error: new NetworkError() },
+    ])('$name 뒤에는 같은 키를 다시 쓴다', ({ error }) => {
       // When
       const next = PlanRequestPolicy.findRequestToRetry(previous, error);
 

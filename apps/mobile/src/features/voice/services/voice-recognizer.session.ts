@@ -8,6 +8,7 @@ import type { VoiceCaptureState } from '../domains/voice-capture.model';
 import {
   type VoiceRecognizerLinkEvent,
   VoiceRecognizerLinkPolicy,
+  type VolumeSample,
   createVoiceRecognizerLink,
 } from '../domains/voice-recognizer-link.model';
 
@@ -55,8 +56,8 @@ export class VoiceRecognizerSession {
   /** 지금 구간에 앱이 stop을 불렀다. 그 구간의 오류는 실패가 아니라 멈춤 응답일 수 있다 */
   isStopRequested = (): boolean => this.#link.isStopRequested;
 
-  isSpeaking = (level: number, now: number): boolean =>
-    VoiceRecognizerLinkPolicy.isSpeaking(this.#link, level, now);
+  isSpeaking = (sample: VolumeSample): boolean =>
+    VoiceRecognizerLinkPolicy.isSpeaking(this.#link, sample);
 
   shouldAcceptStart = (): boolean => VoiceRecognizerLinkPolicy.shouldAcceptStart(this.#link);
 
@@ -150,8 +151,8 @@ export class VoiceRecognizerSession {
     return true;
   };
 
-  sampleVolume = (level: number, at: number): void => {
-    this.#update({ type: 'volume-sampled', level, at });
+  sampleVolume = (sample: VolumeSample): void => {
+    this.#update({ type: 'volume-sampled', ...sample });
   };
 
   /** 파형은 움직이는데 글자가 오지 않아 구간을 다시 열 때다 */

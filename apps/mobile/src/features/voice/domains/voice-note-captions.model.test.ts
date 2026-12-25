@@ -103,6 +103,28 @@ describe('createVoiceNoteCaptions', () => {
 
 describe('VoiceNoteCaptionsPolicy', () => {
   describe('applyCaptionResult', () => {
+    it('인식기 조각과 띄어쓰기가 달라도 문장 시작을 조각 시각으로 잡는다', () => {
+      // Given
+      const segments = [
+        { text: '장', startMs: 0, endMs: 400, confidence: 0.9 },
+        { text: '보기.', startMs: 500, endMs: 900, confidence: 0.9 },
+        { text: '치과', startMs: 1_000, endMs: 1_400, confidence: 0.9 },
+      ];
+
+      // When
+      const captions = VoiceNoteCaptionsPolicy.applyCaptionResult(
+        createVoiceNoteCaptions(),
+        final('장보기. 치과', segments),
+        clock(2_000),
+      );
+
+      // Then
+      expect(captions.sentences.map(({ text, startMs }) => ({ text, startMs }))).toEqual([
+        { text: '장보기.', startMs: 0 },
+        { text: '치과', startMs: 1_000 },
+      ]);
+    });
+
     it('Android처럼 문장마다 final이 오면 문장을 차례로 쌓는다', () => {
       // Given
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(

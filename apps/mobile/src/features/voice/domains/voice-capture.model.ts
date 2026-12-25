@@ -184,7 +184,7 @@ export const VoiceCapturePolicy = {
   },
 
   // 열려 있던 세션이 정리(planning)를 거치지 않고 처음으로 돌아왔다. 글자를 넘긴 끝내기는 planning을 거치므로 들은 글자 없이 끝난 것이다
-  hasEndedEmpty(state: VoiceCaptureState, previous: VoiceCaptureState): boolean {
+  hasEndedEmpty(state: VoiceCaptureState, { previous }: { previous: VoiceCaptureState }): boolean {
     return state.status === 'idle' && previous.status !== 'idle' && previous.status !== 'planning';
   },
 
@@ -371,7 +371,10 @@ export const VoiceCapturePolicy = {
     );
   },
 
-  shouldAutoFinish(state: VoiceCaptureState, silentMs: number, silenceLimitMs: number): boolean {
+  shouldAutoFinish(
+    state: VoiceCaptureState,
+    { silentMs, silenceLimitMs }: { silentMs: number; silenceLimitMs: number },
+  ): boolean {
     return this.canFinish(state) && silentMs >= silenceLimitMs;
   },
 
@@ -381,7 +384,10 @@ export const VoiceCapturePolicy = {
   },
 
   // 일시정지를 지나도 앞서 들은 시간을 뺀 만큼만 더 듣는다
-  getRemainingCaptureMs(state: VoiceCaptureState, maxSeconds: number, now: number): number {
+  getRemainingCaptureMs(
+    state: VoiceCaptureState,
+    { maxSeconds, now }: { maxSeconds: number; now: number },
+  ): number {
     return Math.max(0, maxSeconds * SECOND_MS - this.getElapsedMs(state, now));
   },
 

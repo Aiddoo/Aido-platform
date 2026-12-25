@@ -583,9 +583,9 @@ describe('VoiceCapturePolicy', () => {
 
       // When
       const results = [
-        VoiceCapturePolicy.shouldAutoFinish(spoken, 2_499, silenceLimitMs),
-        VoiceCapturePolicy.shouldAutoFinish(spoken, 2_500, silenceLimitMs),
-        VoiceCapturePolicy.shouldAutoFinish(empty, 5_000, silenceLimitMs),
+        VoiceCapturePolicy.shouldAutoFinish(spoken, { silentMs: 2_499, silenceLimitMs }),
+        VoiceCapturePolicy.shouldAutoFinish(spoken, { silentMs: 2_500, silenceLimitMs }),
+        VoiceCapturePolicy.shouldAutoFinish(empty, { silentMs: 5_000, silenceLimitMs }),
       ];
 
       // Then
@@ -712,10 +712,27 @@ describe('VoiceCapturePolicy', () => {
       });
 
       // When
-      const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, 10, NOW + 1_000);
+      const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, {
+        maxSeconds: 10,
+        now: NOW + 1_000,
+      });
 
       // Then
       expect(remainingMs).toBe(5_000);
+    });
+
+    it('한도를 딱 채웠으면 남은 시간은 0이다', () => {
+      // Given
+      const state = createCaptureState({ status: 'listening', listeningSince: NOW });
+
+      // When
+      const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, {
+        maxSeconds: 10,
+        now: NOW + 10_000,
+      });
+
+      // Then
+      expect(remainingMs).toBe(0);
     });
 
     it('한도를 넘겼으면 0이다', () => {
@@ -723,7 +740,10 @@ describe('VoiceCapturePolicy', () => {
       const state = createCaptureState({ status: 'paused', cause: 'limit', elapsedMs: 12_000 });
 
       // When
-      const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, 10, NOW);
+      const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, {
+        maxSeconds: 10,
+        now: NOW,
+      });
 
       // Then
       expect(remainingMs).toBe(0);
@@ -921,7 +941,7 @@ describe('VoiceCapturePolicy', () => {
           const state = createCaptureState(to);
 
           // When
-          const result = VoiceCapturePolicy.hasEndedEmpty(state, previous);
+          const result = VoiceCapturePolicy.hasEndedEmpty(state, { previous });
 
           // Then
           expect(result).toBe(expected);
