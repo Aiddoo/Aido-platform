@@ -123,7 +123,6 @@ function selectInvitedFriendSummary(
   return {
     invitedFriends: invitedFriends.slice(0, INVITED_FRIEND_SUMMARY_LIMIT),
     totalCount,
-    hasMore: totalCount > INVITED_FRIEND_SUMMARY_LIMIT,
   };
 }
 

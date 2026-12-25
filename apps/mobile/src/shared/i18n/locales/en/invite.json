@@ -61,37 +61,48 @@
   },
   "myInvite": {
     "title": "Invite friends",
-    "rewardInviteeLabel": "Your friend",
-    "rewardInvitee": "{{days}} days of Premium right when they join",
-    "rewardInviterLabel": "You",
     "rewardLineLabel": "{{label}}, {{value}}",
-    "rewardInviter": "{{days}} days of Premium + 1 more friend once they complete to-dos on {{activeDays}} days",
     "heroTitle": "Invite a friend and\ncheer each other on",
     "codeLabel": "My invite code",
     "copy": "Copy",
     "copyLink": "Copy invite link",
     "rotate": {
-      "button": "Make a new link",
+      "button": "Make a new invite link",
       "title": "Make a new link?",
       "description": "Your current link will stop working.",
       "confirm": "Make a new link"
     },
     "notice": {
       "title": "Good to know",
-      "qualification_one": "You get a paw print when your friend completes to-dos on {{count}} day within {{days}} days of signing up",
-      "qualification_other": "You get a paw print when your friend completes to-dos on {{count}} days within {{days}} days of signing up. Several to-dos on the same day count as 1 day",
-      "cap": "You can earn up to {{monthly}} days of Premium every {{windowDays}} days, and up to {{total}} days in total",
-      "subscription": "If you're subscribed, your reward Premium starts after your subscription ends"
+      "qualification_one": "They need to complete to-dos on {{count}} day within {{days}} days of joining",
+      "qualification_other": "They need to complete to-dos on {{count}} different days within {{days}} days of joining",
+      "friendSlots_one": "Each paw print lets you add {{count}} more friend",
+      "friendSlots_other": "Each paw print lets you add {{count}} more friends",
+      "cap": "You can get up to {{monthly}} days of Premium every {{windowDays}} days, {{total}} days in total",
+      "subscription": "If you're subscribed, it starts after your subscription ends"
     },
     "unavailable": {
       "title": "Invites aren't available right now",
-      "description": "Please try again later.\nRewards you've received stay with you"
+      "description": "You can keep collecting paw prints when invites are back"
+    },
+    "offer": {
+      "both_one": "You and your friend each get\n{{count}} day of Premium",
+      "both_other": "You and your friend each get\n{{count}} days of Premium",
+      "each": "Your friend gets {{inviteeDays}} days and\nyou get {{inviterDays}} days of Premium",
+      "inviteeOnly_one": "Your friend still gets\n{{count}} day of Premium",
+      "inviteeOnly_other": "Your friend still gets\n{{count}} days of Premium",
+      "inviteeLabel": "Your friend",
+      "inviteeWhen": "Right when they join",
+      "inviterLabel": "You",
+      "inviterWhen_one": "When they complete to-dos on {{count}} day",
+      "inviterWhen_other": "When they complete to-dos on {{count}} days",
+      "inviterMonthlyCapReached": "You've got it all for these {{windowDays}} days",
+      "inviterTotalCapReached_one": "You've got all {{count}} day",
+      "inviterTotalCapReached_other": "You've got all {{count}} days"
     }
   },
   "pawPrintBoard": {
-    "title": "Collect paw prints",
-    "rewardRule_one": "When a friend completes to-dos on {{activeDays}} days, you get a paw print. Each one gives you {{days}} days of Premium and lets you add {{slots}} more friend",
-    "rewardRule_other": "When a friend completes to-dos on {{activeDays}} days, you get a paw print. Each one gives you {{days}} days of Premium and lets you add {{slots}} more friends",
+    "title": "Paw prints",
     "cellLabel": "Paw print {{number}}, {{state}}",
     "state": {
       "stamped": "added",
@@ -99,24 +110,17 @@
       "empty": "empty",
       "milestone": "fish reward"
     },
-    "progress": {
-      "notStarted": "Invite your first friend. You'll be friends as soon as they join",
-      "monthlyCapReached": "You've earned the most Premium for this {{windowDays}}-day period ({{days}} days). You can still collect paw prints, and each one lets you add 1 more friend",
-      "totalCapReached": "You've received all {{days}} days of invite Premium. Each new paw print still lets you add 1 more friend",
-      "next_one": "{{count}} more friend to your next reward",
-      "next_other": "{{count}} more friends to your next reward"
-    },
-    "header_one": "Board {{boardNumber}} · {{total}} paw print so far",
-    "header_other": "Board {{boardNumber}} · {{total}} paw prints so far",
-    "firstHint": "Your first paw print appears here once a friend completes to-dos on {{activeDays}} days",
     "complete": "You filled board {{boardNumber}}! A new board opens next time",
     "rewardsSummary_one": "{{count}} day of Premium · +{{slots}} friend limit",
     "rewardsSummary_other": "{{count}} days of Premium · +{{slots}} friend limit",
-    "unavailable": "You can keep collecting paw prints when invites are back",
     "keepPremium": "Keep Premium",
     "keepPremiumHint": "Opens the subscription screen",
     "waitingOverflow_one": "{{count}} more friend is on the way",
-    "waitingOverflow_other": "{{count}} more friends are on their way"
+    "waitingOverflow_other": "{{count}} more friends are on their way",
+    "titleWithCount_one": "<total>{{total}}</total> paw print",
+    "titleWithCount_other": "<total>{{total}}</total> paw prints",
+    "rewardsLabel": "Rewards so far",
+    "capReached": "You've got all the Premium you can for now. You can keep collecting paw prints"
   },
   "friendList": {
     "title": "Invited friends",
@@ -134,14 +138,12 @@
     },
     "seeAll": "See all {{count}}",
     "emptyWaitingTitle": "No friends waiting for a paw print",
-    "unavailable": "You'll see the friends you invited when invites are back",
     "loadFailed": "Couldn't load invited friends"
   },
   "share": {
     "kakao": "Invite via KakaoTalk",
     "copyLink": "Copy link",
     "system": "Share",
-    "toolbarLabel": "Share invite link",
     "kakaoTitle": "{{name}} invited you to Aido",
     "kakaoDescription": "Join to become friends and get {{days}} days of Premium",
     "kakaoButton": "Accept invite",

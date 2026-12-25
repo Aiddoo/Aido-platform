@@ -1,10 +1,5 @@
 import '@src/shared/i18n/init';
-import {
-  INVITE_QUALIFICATION,
-  INVITEE_REWARDS,
-  INVITER_REWARD_MILESTONES,
-  REWARD_TYPE,
-} from '@aido/api/vocabulary';
+import { INVITEE_REWARDS, REWARD_TYPE } from '@aido/api/vocabulary';
 import type { ApiError } from '@src/core/errors/api-error';
 import { fail, ok, type Result } from '@src/core/errors/result';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
@@ -169,43 +164,26 @@ describe('MyInviteScreen', () => {
     await waitFor(() => expect(clipboard.copy).toHaveBeenCalledWith(MY_INVITE.link));
   });
 
-  it('툴바 공유 버튼은 OS 공유 시트로 같은 내용을 넘긴다', async () => {
-    // Given
-    const { systemShare } = await renderMyInvite();
-
-    // When
-    await fireEvent.press(await screen.findByRole('button', { name: '초대 링크 공유' }));
-
-    // Then
-    await waitFor(() =>
-      expect(systemShare.share).toHaveBeenCalledWith(
-        expect.objectContaining({ url: MY_INVITE.link }),
-      ),
-    );
-  });
-
-  it('보상 줄과 발자국 판은 정해 둔 보상과 서버가 센 발자국 수를 보인다', async () => {
+  it('받는 것과 발자국 판은 서버가 준 보상과 발자국 수를 보인다', async () => {
     // When
     await renderMyInvite();
 
     // Then
-    expect(screen.getByText(`가입하면 바로 프리미엄 ${INVITEE_PREMIUM_DAYS}일`)).toBeOnTheScreen();
     expect(
-      screen.getByText(
-        `친구가 ${INVITE_QUALIFICATION.MIN_ACTIVE_DAYS}일 동안 할 일을 끝내면 프리미엄 ${sumPremiumDays(INVITER_REWARD_MILESTONES[0].rewards)}일 + 친구 1⁠명 더`,
+      screen.getByText(`친구도 나도\n프리미엄 ${INVITEE_PREMIUM_DAYS}일을 받아요`),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('친구, 가입하면 바로')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        `나, 친구가 ${MY_INVITE.rewardProgram.minActiveDays}일 동안 할 일을 끝내면`,
       ),
     ).toBeOnTheScreen();
-    expect(
-      await screen.findByText(`1번째 판 · 지금까지 발자국 ${MY_INVITE.qualifiedCount}개`),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        `친구가 ${INVITE_QUALIFICATION.MIN_ACTIVE_DAYS}일 동안 할 일을 끝내면 발자국이 찍혀요. 발자국마다 나는 프리미엄 ${sumPremiumDays(MY_INVITE.nextMilestone?.rewards ?? [])}일을 받고, 친구를 1명 더 추가할 수 있어요`,
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/번째 발자국, 찍혔어요$/)).toHaveLength(
+      MY_INVITE.qualifiedCount,
+    );
   });
 
-  it('초대가 꺼져 있으면 코드·공유·발자국 자리마다 쓸 수 없음을 알리고 공유를 막는다', async () => {
+  it('초대가 꺼져 있으면 쓸 수 없음을 한 번 알리고 공유를 막는다', async () => {
     // Given
     const httpClient = createMyInviteServer({
       invite: fail(createApiError('INVITE_2105', { status: 403 })),

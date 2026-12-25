@@ -84,4 +84,9 @@ export const InvitePolicy = {
       .with({ hasPawPrint: true }, () => 'in-progress' as const)
       .exhaustive();
   },
+
+  // 지금은 초대로 프리미엄을 더 받지 못한다. 친구 자리는 발자국마다 계속 늘어난다
+  isPremiumCapReached(invite: Invite): boolean {
+    return invite.premiumCapState !== PREMIUM_CAP_STATE.AVAILABLE;
+  },
 };
