@@ -328,15 +328,6 @@ export const TodoRepeatPolicy = {
     return isEqual(normalizeRepeat(repeat), normalizeRepeat(other));
   },
 
-  // from~to(포함) 안의 회차 날짜. 시작일 전이거나 종료 조건 뒤는 포함하지 않는다
-  getRepeatOccurrenceDateKeys(
-    repeat: TodoRepeat,
-    startDate: DateKey,
-    { from, to }: { from: DateKey; to: DateKey },
-  ): DateKey[] {
-    return [...walkOccurrenceDateKeys(repeat, startDate, to)].filter((date) => date >= from);
-  },
-
   // 시작일 이후 첫 회차(서버가 처음 만드는 할 일 날짜). 종료 조건 안에 회차가 없으면 null
   findFirstRepeatOccurrenceDateKey(repeat: TodoRepeat, startDate: DateKey): DateKey | null {
     const [first] = walkOccurrenceDateKeys(
@@ -369,19 +360,5 @@ export const TodoRepeatPolicy = {
     return isEndless
       ? { dateKeys, lastDateKey: null, count: null }
       : { dateKeys, lastDateKey, count };
-  },
-
-  findLastRepeatOccurrenceDateKey(repeat: TodoRepeat, startDate: DateKey): DateKey | null {
-    const limit = match(repeat.end)
-      .with({ type: 'NEVER' }, () => null)
-      .with({ type: 'UNTIL' }, ({ date }) => date)
-      .with({ type: 'COUNT' }, ({ count }) =>
-        addDaysToDateKey(startDate, count * TODO_REPEAT_OCCURRENCE_SEARCH_DAYS),
-      )
-      .exhaustive();
-    if (limit == null) {
-      return null;
-    }
-    return [...walkOccurrenceDateKeys(repeat, startDate, limit)].at(-1) ?? null;
   },
 };

@@ -317,7 +317,7 @@ describe('TodoEditSheetRoute', () => {
 
     // When
     await userEvent.press(await screen.findByRole('button', { name: '매일' }));
-    await userEvent.press(await screen.findByText('확인'));
+    await userEvent.press(await screen.findByRole('radio', { name: '매일' }));
     await save();
     await act(() => jest.advanceTimersByTimeAsync(1_000));
 
@@ -340,7 +340,6 @@ describe('TodoEditSheetRoute', () => {
     // When
     await userEvent.press(await screen.findByRole('button', { name: '매일' }));
     await userEvent.press(await screen.findByText('주말'));
-    await userEvent.press(await screen.findByText('확인'));
     await save();
     await userEvent.press(await screen.findByRole('button', { name: '이 할 일과 이후 할 일' }));
 

@@ -1,115 +1,78 @@
-import {
-  DAYS_OF_WEEK,
-  type DayOfWeek,
-  TODO_REPEAT_END_TYPES,
-  TODO_REPEAT_INTERVALS,
-  TODO_REPEAT_MONTH_DAY_MAX,
-} from '@aido/api/vocabulary';
+import { DAYS_OF_WEEK, TODO_REPEAT_MONTH_DAY_MAX } from '@aido/api/vocabulary';
 import { type DateKey, dateKeyFieldSchema, getDayOfMonth } from '@src/shared/date/date-key';
-import {
-  getDateKeyDayOfWeek,
-  hasSameDaysOfWeek,
-  sortDaysOfWeek,
-} from '@src/shared/date/day-of-week';
-import { without } from 'es-toolkit';
+import { getDateKeyDayOfWeek, sortDaysOfWeek } from '@src/shared/date/day-of-week';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import { TODO_REPEAT_DEFAULT_COUNT } from '../constants/todo-repeat.constants';
 import {
-  getWeeklyRepeatKind,
   type TodoRepeat,
-  todoRepeatCountSchema,
-  type TodoRepeatEnd,
+  todoRepeatEndSchema,
   TodoRepeatPolicy,
 } from '../domains/todo-repeat.model';
 
+/** 직접 고르기의 네 갈래. 2주마다는 규칙에서 매주의 간격이지만 고를 때는 따로 고른다 */
+export const TODO_REPEAT_FORM_FREQUENCIES = ['DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY'] as const;
+
 const todoRepeatFormShape = z.object({
+  /** 회차를 세기 시작하는 날. 고르기에서 바꾸지 않는다 */
   startDate: dateKeyFieldSchema,
+  frequency: z.enum(TODO_REPEAT_FORM_FREQUENCIES),
+  /** 매일이나 매월로 바꿔도 남아 있어 매주로 돌아오면 고른 요일이 그대로다 */
   weekdays: z.array(z.enum(DAYS_OF_WEEK)),
-  interval: z.literal(TODO_REPEAT_INTERVALS),
-  isMonthly: z.boolean(),
-  /** 규칙이 가진 매월 며칠. 시작일을 옮기기 전까지 유지해 2월 28일 회차에서 열어도 31일 규칙이 그대로다. 없으면 시작일을 따른다 */
-  monthDay: z.int().min(1).max(TODO_REPEAT_MONTH_DAY_MAX).nullable(),
-  endType: z.enum(TODO_REPEAT_END_TYPES),
-  untilDate: dateKeyFieldSchema.nullable(),
-  count: todoRepeatCountSchema,
+  monthDay: z.int().min(1).max(TODO_REPEAT_MONTH_DAY_MAX),
+  end: todoRepeatEndSchema,
 });
 
 export type TodoRepeatFormValues = z.input<typeof todoRepeatFormShape>;
 
-/** 반복을 처음 정할 때의 값. 시작일의 요일에 매주 하고 끝 날짜는 아직 고르지 않았다 */
+/** 처음 고를 때의 값. 시작일의 요일과 날짜를 따르고 끝없이 반복한다 */
 export function createTodoRepeatFormValues(startDate: DateKey): TodoRepeatFormValues {
   return {
     startDate,
+    frequency: 'WEEKLY',
     weekdays: [getDateKeyDayOfWeek(startDate)],
-    interval: 1,
-    isMonthly: false,
-    monthDay: null,
-    endType: 'UNTIL',
-    untilDate: null,
-    count: TODO_REPEAT_DEFAULT_COUNT,
+    monthDay: getDayOfMonth(startDate),
+    end: { type: 'NEVER' },
   };
 }
 
-export function getTodoRepeatFormMonthDay({
-  monthDay,
-  startDate,
-}: Pick<TodoRepeatFormValues, 'monthDay' | 'startDate'>): number {
-  return monthDay ?? getDayOfMonth(startDate);
-}
-
-function toTodoRepeatEnd(values: TodoRepeatFormValues): TodoRepeatEnd | null {
-  return match(values.endType)
-    .returnType<TodoRepeatEnd | null>()
-    .with('NEVER', () => ({ type: 'NEVER' }))
-    .with('UNTIL', () =>
-      values.untilDate == null ? null : { type: 'UNTIL', date: values.untilDate },
-    )
-    .with('COUNT', () => ({ type: 'COUNT', count: values.count }))
-    .exhaustive();
+function toWeeklyRepeat(
+  { weekdays, end }: TodoRepeatFormValues,
+  interval: 1 | 2,
+): TodoRepeat | null {
+  if (weekdays.length === 0) {
+    return null;
+  }
+  const weekly: TodoRepeat = {
+    frequency: 'WEEKLY',
+    interval,
+    weekdays: sortDaysOfWeek(weekdays),
+    end,
+  };
+  return TodoRepeatPolicy.isEveryDay(weekly) ? { frequency: 'DAILY', end } : weekly;
 }
 
 // 폼 검사(.check)가 규칙으로 바뀌는지로 판정해 스키마 옆에 둔다. mapper로 옮기면 스키마가 apis를 본다
 export function toTodoRepeat(values: TodoRepeatFormValues): TodoRepeat | null {
-  const end = toTodoRepeatEnd(values);
-  if (end == null) {
-    return null;
-  }
-
-  if (values.isMonthly) {
-    return {
+  return match(values.frequency)
+    .returnType<TodoRepeat | null>()
+    .with('DAILY', () => ({ frequency: 'DAILY', end: values.end }))
+    .with('WEEKLY', () => toWeeklyRepeat(values, 1))
+    .with('BIWEEKLY', () => toWeeklyRepeat(values, 2))
+    .with('MONTHLY', () => ({
       frequency: 'MONTHLY',
-      monthDay: getTodoRepeatFormMonthDay(values),
-      end,
-    };
-  }
-
-  if (values.weekdays.length === 0) {
-    return null;
-  }
-
-  if (getWeeklyRepeatKind(values) === 'DAILY') {
-    return { frequency: 'DAILY', end };
-  }
-
-  return {
-    frequency: 'WEEKLY',
-    interval: values.interval,
-    weekdays: sortDaysOfWeek(values.weekdays),
-    end,
-  };
+      monthDay: values.monthDay,
+      end: values.end,
+    }))
+    .exhaustive();
 }
 
-export type TodoRepeatFormIssue = 'no-weekdays' | 'until-required' | 'no-occurrence';
+export type TodoRepeatFormIssue = 'no-weekdays' | 'no-occurrence';
 
 export function findTodoRepeatFormIssue(values: TodoRepeatFormValues): TodoRepeatFormIssue | null {
-  if (!values.isMonthly && values.weekdays.length === 0) {
-    return 'no-weekdays';
-  }
   const repeat = toTodoRepeat(values);
   if (repeat == null) {
-    return 'until-required';
+    return 'no-weekdays';
   }
   return TodoRepeatPolicy.findFirstRepeatOccurrenceDateKey(repeat, values.startDate) == null
     ? 'no-occurrence'
@@ -118,8 +81,7 @@ export function findTodoRepeatFormIssue(values: TodoRepeatFormValues): TodoRepea
 
 const ISSUE_PATH = {
   'no-weekdays': 'weekdays',
-  'until-required': 'untilDate',
-  'no-occurrence': 'untilDate',
+  'no-occurrence': 'end',
 } as const satisfies Record<TodoRepeatFormIssue, keyof TodoRepeatFormValues>;
 
 export const todoRepeatFormSchema = todoRepeatFormShape.check(({ value, issues }) => {
@@ -128,106 +90,3 @@ export const todoRepeatFormSchema = todoRepeatFormShape.check(({ value, issues }
     issues.push({ code: 'custom', input: value, message: issue, path: [ISSUE_PATH[issue]] });
   }
 });
-
-function withTodoRepeatFormStartDate(
-  values: TodoRepeatFormValues,
-  nextStartDate: DateKey,
-): TodoRepeatFormValues {
-  const next = { ...values, startDate: nextStartDate, monthDay: null };
-  const repeat = toTodoRepeat(values);
-  if (repeat == null) {
-    return next;
-  }
-
-  const adjusted = TodoRepeatPolicy.withRepeatStartDate(repeat, {
-    previousStartDate: values.startDate,
-    nextStartDate,
-  });
-
-  return {
-    ...next,
-    weekdays: adjusted.frequency === 'WEEKLY' ? adjusted.weekdays : next.weekdays,
-    untilDate: adjusted.end.type === 'UNTIL' ? adjusted.end.date : next.untilDate,
-  };
-}
-
-export function isTodoRepeatFormPreset(
-  values: Pick<TodoRepeatFormValues, 'isMonthly' | 'interval' | 'weekdays'>,
-  days: readonly DayOfWeek[],
-): boolean {
-  return !values.isMonthly && values.interval === 1 && hasSameDaysOfWeek(values.weekdays, days);
-}
-
-export function withTodoRepeatFormPreset(
-  values: TodoRepeatFormValues,
-  days: readonly DayOfWeek[],
-): TodoRepeatFormValues {
-  return {
-    ...values,
-    isMonthly: false,
-    interval: 1,
-    weekdays: isTodoRepeatFormPreset(values, days) ? [] : [...days],
-  };
-}
-
-export function withTodoRepeatFormBiweeklyToggled(
-  values: TodoRepeatFormValues,
-): TodoRepeatFormValues {
-  return { ...values, isMonthly: false, interval: values.interval === 2 ? 1 : 2 };
-}
-
-export function withTodoRepeatFormMonthlyToggled(
-  values: TodoRepeatFormValues,
-): TodoRepeatFormValues {
-  return { ...values, isMonthly: !values.isMonthly, interval: 1 };
-}
-
-export function withTodoRepeatFormDayToggled(
-  values: TodoRepeatFormValues,
-  day: DayOfWeek,
-): TodoRepeatFormValues {
-  if (values.isMonthly) {
-    return { ...values, isMonthly: false, weekdays: [day] };
-  }
-  return {
-    ...values,
-    weekdays: values.weekdays.includes(day)
-      ? without(values.weekdays, day)
-      : [...values.weekdays, day],
-  };
-}
-
-/** 날짜 종료를 아직 안 골랐어도 첫 회차는 알 수 있으므로 끝이 없는 규칙으로 계산한다. 첫 할 일이 실제로 생기는 날이다 */
-export function findTodoRepeatFormFirstOccurrenceKey(values: TodoRepeatFormValues): DateKey | null {
-  const repeat = toTodoRepeat({ ...values, endType: 'NEVER' });
-  return repeat == null
-    ? null
-    : TodoRepeatPolicy.findFirstRepeatOccurrenceDateKey(repeat, values.startDate);
-}
-
-interface PickedCalendarDate {
-  dateKey: DateKey;
-  todayKey: DateKey;
-}
-
-export function withTodoRepeatFormCalendarDate(
-  values: TodoRepeatFormValues,
-  { dateKey, todayKey }: PickedCalendarDate,
-): TodoRepeatFormValues {
-  if (dateKey < todayKey) {
-    return values;
-  }
-
-  const startDateKey = values.startDate;
-  const isFirstOccurrence =
-    dateKey === findTodoRepeatFormFirstOccurrenceKey(values) && dateKey !== startDateKey;
-  const hasPickedPeriod = values.endType === 'UNTIL' && values.untilDate != null;
-
-  if (isFirstOccurrence || hasPickedPeriod) {
-    return { ...withTodoRepeatFormStartDate(values, dateKey), untilDate: null };
-  }
-  if (dateKey > startDateKey) {
-    return { ...values, endType: 'UNTIL', untilDate: dateKey };
-  }
-  return dateKey < startDateKey ? withTodoRepeatFormStartDate(values, dateKey) : values;
-}

@@ -229,8 +229,6 @@ describe('TodoCreateSheetScreen', () => {
     // When
     await openMoreOption('반복');
     await press('매일');
-    await press('계속 반복');
-    await press('확인');
     await save();
 
     // Then
@@ -356,8 +354,6 @@ describe('TodoCreateSheetScreen', () => {
       await typeTitle('물 마시기');
       await openMoreOption('반복');
       await press('매일');
-      await press('계속 반복');
-      await press('확인');
 
       // When
       await save();
@@ -378,16 +374,13 @@ describe('TodoCreateSheetScreen', () => {
       await typeTitle('물 마시기');
       await openMoreOption('반복');
       await press('매일');
-      await press('계속 반복');
-      await press('확인');
 
       // When
       await save();
       await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
 
       // Then
-      expect(await screen.findByText('매일 반복')).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: '계속 반복' })).toBeSelected();
+      expect(await screen.findByRole('radio', { name: '매일' })).toBeChecked();
       expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('물 마시기');
     });
   });

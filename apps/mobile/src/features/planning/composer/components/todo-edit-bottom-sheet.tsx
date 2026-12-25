@@ -87,7 +87,10 @@ function TodoEditForm({ todo }: TodoEditFormProps) {
 
   const reopenRepeatPicker = async () => {
     const values = form.getValues();
-    const next = await openRepeatPicker(values, { onCloseStart: focusTitle });
+    const next = await openRepeatPicker(
+      { ...values, occurrenceDate: todo.occurrenceDate },
+      { onCloseStart: focusTitle },
+    );
     if (next != null) {
       changeChosenFields({ ...values, ...TodoSchedulePolicy.withRepeat(values, next) });
     }
@@ -207,7 +210,7 @@ function TodoEditForm({ todo }: TodoEditFormProps) {
           compute={({ title: _title, ...value }) => value}
           render={(value) => (
             <TodoComposerChips
-              value={value}
+              value={{ ...value, occurrenceDate: todo.occurrenceDate }}
               rejectedField={findRejectedTodoField(updateTodo.error)}
               onChange={changeChosenFields}
               onPickerCloseStart={focusTitle}

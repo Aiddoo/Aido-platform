@@ -2,11 +2,14 @@ import type {
   TodoRepeat as TodoRepeatDto,
   TodoRepeatEnd as TodoRepeatEndDto,
 } from '@aido/api/contracts/todo/v1';
-import { DAYS_OF_WEEK } from '@aido/api/vocabulary';
 import { type DateKey, dateKeySchema } from '@src/shared/date/date-key';
 import { match } from 'ts-pattern';
 
-import type { TodoRepeat, TodoRepeatEnd } from '../domains/todo-repeat.model';
+import {
+  type TodoRepeat,
+  type TodoRepeatEnd,
+  TodoRepeatPolicy,
+} from '../domains/todo-repeat.model';
 import {
   createTodoRepeatFormValues,
   type TodoRepeatFormValues,
@@ -76,21 +79,25 @@ export function toTodoRepeatFormValues(
     return base;
   }
 
-  const withEnd = {
-    ...base,
-    endType: repeat.end.type,
-    untilDate: repeat.end.type === 'UNTIL' ? repeat.end.date : null,
-    count: repeat.end.type === 'COUNT' ? repeat.end.count : base.count,
-  };
+  const { end } = repeat;
+  // 매주 7요일도 매일로 연다
+  if (repeat.frequency === 'DAILY' || TodoRepeatPolicy.isEveryDay(repeat)) {
+    return { ...base, frequency: 'DAILY', end };
+  }
 
   return match(repeat)
     .returnType<TodoRepeatFormValues>()
-    .with({ frequency: 'DAILY' }, () => ({ ...withEnd, weekdays: [...DAYS_OF_WEEK] }))
     .with({ frequency: 'WEEKLY' }, ({ weekdays, interval }) => ({
-      ...withEnd,
+      ...base,
+      frequency: interval === 2 ? 'BIWEEKLY' : 'WEEKLY',
       weekdays: [...weekdays],
-      interval,
+      end,
     }))
-    .with({ frequency: 'MONTHLY' }, ({ monthDay }) => ({ ...withEnd, isMonthly: true, monthDay }))
+    .with({ frequency: 'MONTHLY' }, ({ monthDay }) => ({
+      ...base,
+      frequency: 'MONTHLY',
+      monthDay,
+      end,
+    }))
     .exhaustive();
 }

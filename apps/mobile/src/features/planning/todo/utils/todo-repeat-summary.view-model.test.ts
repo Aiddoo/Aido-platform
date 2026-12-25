@@ -1,9 +1,14 @@
 import { createDateKey } from '@src/testing/date-key';
 import '@src/shared/i18n/init';
 
-import type { TodoRepeat } from '../domains/todo-repeat.model';
+import {
+  type TodoRepeat,
+  type TodoRepeatEnd,
+  TodoRepeatPolicy,
+} from '../domains/todo-repeat.model';
 import {
   formatRepeatCadence,
+  formatRepeatEnd,
   formatRepeatRuleLabel,
   formatRepeatSummary,
 } from './todo-repeat-summary.view-model';
@@ -33,7 +38,7 @@ describe('formatRepeatCadence', () => {
     ],
     [{ frequency: 'WEEKLY', interval: 1, weekdays: ['SAT', 'SUN'], end: NEVER }, '주말'],
     [{ frequency: 'WEEKLY', interval: 1, weekdays: ['MON', 'THU'], end: NEVER }, '매주 월·목'],
-    [{ frequency: 'WEEKLY', interval: 2, weekdays: ['TUE'], end: NEVER }, '격주 화'],
+    [{ frequency: 'WEEKLY', interval: 2, weekdays: ['TUE'], end: NEVER }, '2주마다 화'],
     [{ frequency: 'MONTHLY', monthDay: 15, end: { type: 'COUNT', count: 10 } }, '매월 15일'],
   ];
 
@@ -90,5 +95,39 @@ describe('formatRepeatRuleLabel', () => {
 
     // Then
     expect(label).toBe('매일');
+  });
+});
+
+describe('formatRepeatEnd', () => {
+  it.each<{ name: string; end: TodoRepeatEnd; expected: string }>([
+    { name: '끝이 없으면 계속', end: NEVER, expected: '계속 반복' },
+    {
+      name: '끝나는 날은 몇 번인지도',
+      end: { type: 'UNTIL', date: createDateKey('2026-11-19') },
+      expected: '11월 19일까지 · 3번',
+    },
+    {
+      name: '그 안에 회차가 없으면 날짜만',
+      end: { type: 'UNTIL', date: createDateKey('2026-11-04') },
+      expected: '11월 4일까지',
+    },
+    { name: '횟수는 한 번만', end: { type: 'COUNT', count: 10 }, expected: '10번' },
+  ])('$name 적는다', ({ end, expected }) => {
+    // Given
+    const startDate = createDateKey('2026-11-05');
+    const preview = TodoRepeatPolicy.getPreview(
+      { frequency: 'WEEKLY', interval: 1, weekdays: ['THU'], end },
+      startDate,
+      5,
+    );
+
+    // When
+    const label = formatRepeatEnd(end, preview, {
+      todayDateKey: startDate,
+      context: { locale: 'ko-KR', timezone: 'Asia/Seoul' },
+    });
+
+    // Then
+    expect(label).toBe(expected);
   });
 });

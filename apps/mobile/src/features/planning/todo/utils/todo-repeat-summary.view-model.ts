@@ -10,6 +10,7 @@ import { compact } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import {
+  type RepeatPreview,
   type TodoRepeat,
   type TodoRepeatEnd,
   TodoRepeatPolicy,
@@ -70,5 +71,21 @@ export function formatRepeatSummary(
   return compact([
     formatRepeatCadence(repeat, toLanguageOfIntlLocale(context.locale)),
     formatEnd(repeat.end, todayDateKey, context),
+  ]).join(SUMMARY_SEPARATOR);
+}
+
+/** "언제까지" 줄의 값. 끝나는 날 옆에 몇 번인지도 적는다. 그 안에 회차가 없으면 날짜만 남긴다 */
+export function formatRepeatEnd(
+  end: TodoRepeatEnd,
+  preview: RepeatPreview | null,
+  { todayDateKey, context }: { todayDateKey: DateKey; context: DateFormatContext },
+): string {
+  if (end.type === 'NEVER') {
+    return t('todo:picker.repeatForever');
+  }
+  const count = end.type === 'UNTIL' ? preview?.count : null;
+  return compact([
+    formatEnd(end, todayDateKey, context),
+    count != null && 0 < count && t('todo:repeat.summary.countSuffix', { count }),
   ]).join(SUMMARY_SEPARATOR);
 }
