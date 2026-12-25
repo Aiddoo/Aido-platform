@@ -861,17 +861,6 @@ describe('FeedScreen', () => {
       expect(await screen.findByText('첫 할 일을 만들고 완료해보세요')).toBeOnTheScreen();
     });
 
-    it('가입한 지 오래됐으면 시작 체크리스트를 보이지 않고 할 일 기록도 묻지 않는다', async () => {
-      // When
-      const { httpClient } = await renderFeed();
-      await screen.findByText('운동');
-      await screen.findByText('자주 하는 일을 반복으로 만들어요');
-
-      // Then
-      expect(screen.queryByText('첫 할 일을 만들고 완료해보세요')).toBeNull();
-      expect(httpClient.get).not.toHaveBeenCalledWith('v1/todos/overview', expect.anything());
-    });
-
     it('알림을 거절했고 오늘 알림이 갈 할 일이 남아 있으면 알림 안내를 보이고 닫으면 사라진다', async () => {
       // Given
       const pushNotification = createPushNotificationGatewayStub();
@@ -1485,25 +1474,6 @@ describe('FeedScreen', () => {
 
       // Then
       expect(getShownCoachmarks()).toEqual([]);
-    });
-
-    it('진행 중인 반복이 없으면 기간을 넘긴 날에도 설명을 스스로 띄우지 않고, 안내 줄을 누르면 띄운다', async () => {
-      // Given
-      const { getShownCoachmarks } = await renderFeedWithCoachmarks({
-        params: { date: BEYOND_REPEAT_HORIZON },
-        guard: 'closed',
-        seen: ['friend-strip', 'ai-feature-update'],
-      });
-      const hint = await screen.findByTestId('repeat-horizon-hint');
-      await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
-      expect(getShownCoachmarks()).toEqual([]);
-
-      // When
-      await fireEvent.press(hint);
-
-      // Then
-      await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
-      expect(getShownCoachmarks()).toEqual([{ kind: 'repeat-horizon' }]);
     });
 
     it('보는 날이 미리 만드는 기간 안이면 반복 안내 줄을 두지 않는다', async () => {

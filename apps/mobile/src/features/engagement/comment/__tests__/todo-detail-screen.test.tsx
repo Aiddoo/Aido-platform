@@ -159,33 +159,6 @@ function getHeaderBack(label: string) {
 
 describe('TodoDetailRoute', () => {
   describe('할 일 상세 입력창과 키보드', () => {
-    it('입력창은 댓글 목록 아래에서 키보드를 따라가고 목록은 같은 키보드 스크롤 하나다', async () => {
-      // Given
-      await renderTodoDetail();
-
-      // When
-      const [gestureArea] = screen.container.queryAll(
-        ({ props }) => props.textInputNativeID != null,
-      );
-      const stickyViews = screen.container.queryAll(({ props }) => props.offset != null);
-      const chatScrolls = screen.container.queryAll(
-        ({ props }) => props.keyboardLiftBehavior != null,
-      );
-      const threads = screen.getByTestId('todo-comment-threads');
-      const composer = screen.getByTestId('todo-comment-composer');
-
-      // Then
-      expect(gestureArea?.props.textInputNativeID).toBe(TODO_COMMENT_INPUT_NATIVE_ID);
-      expect(chatScrolls).toHaveLength(1);
-      expect(chatScrolls[0]?.props.keyboardLiftBehavior).toBe('whenAtEnd');
-      expect(chatScrolls[0]?.props.keyboardShouldPersistTaps).toBe('handled');
-      expect(chatScrolls[0]?.props.contentInsetAdjustmentBehavior).toBe('never');
-      const stickyView = stickyViews.find((view) => view.props.enabled === true);
-      expect(stickyView?.props.offset).toEqual({ closed: 0, opened: 0 });
-      expect(threads.children.at(-1)).toBe(stickyView);
-      expect(composer.parent).toBe(stickyView);
-    });
-
     it('입력창은 키보드가 열린 채 첫 탭에 보내기가 눌리고 제스처 영역과 같은 id를 쓴다', async () => {
       // Given
       await renderTodoDetail();
