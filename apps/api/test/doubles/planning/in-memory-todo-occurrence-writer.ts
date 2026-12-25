@@ -91,6 +91,8 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
         seriesId: record.seriesId ?? "",
         occurrenceDate: (record.occurrenceDate ?? record.startDate).toString(),
         startDate: record.startDate.toString(),
+        reminderMinutes: record.reminderMinutes,
+        scheduledTime: record.scheduledTime,
         completed: record.completed,
       }))
       .sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
@@ -101,10 +103,8 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
     fromDate: string,
     patch: TodoOccurrencePatch,
   ): Promise<number> {
-    const values = omitBy(
-      { title: patch.title, categoryId: patch.categoryId?.value, visibility: patch.visibility },
-      isUndefined,
-    );
+    const { categoryId, ...fields } = patch;
+    const values = omitBy({ ...fields, categoryId: categoryId?.value }, isUndefined);
     if (isEmptyObject(values)) {
       return 0;
     }
