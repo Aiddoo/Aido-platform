@@ -412,7 +412,7 @@ export function TodoCreateForm({
                 ref={subTodoEntry.inputRef}
                 value={subTodoTitles}
                 onChange={(titles) => form.setValue('subTodoTitles', titles, { shouldDirty: true })}
-                isFocusedOnMount={subTodoEntry.isOpened}
+                autoFocus={subTodoEntry.isOpened}
                 onLeave={subTodoEntry.close}
               />
             )
@@ -441,7 +441,7 @@ export function TodoCreateForm({
 
                     return (
                       <TodoComposerSubmitButton
-                        isDisabled={!isValid || isSaving}
+                        isDisabled={!isValid}
                         isSubmitting={isSaving}
                         onPress={() => handleSavePress()}
                         testID="todo-add-submit"

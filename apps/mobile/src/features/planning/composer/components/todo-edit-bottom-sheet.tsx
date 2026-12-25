@@ -235,7 +235,7 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
           control={form.control}
           render={({ isValid, isSubmitting }) => (
             <TodoComposerSubmitButton
-              isDisabled={!isValid || isSubmitting}
+              isDisabled={!isValid}
               isSubmitting={isSubmitting}
               onPress={() => handleSavePress()}
             />

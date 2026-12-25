@@ -48,7 +48,7 @@ interface SubTodoTitlesInputProps {
   value: readonly string[];
   onChange: (titles: string[]) => void;
   /** "더 보기"에서 골라 처음 보일 때 새 칸에 커서를 둔다. 초안·복제로 채워 열 때는 제목 칸이 먼저다 */
-  isFocusedOnMount: boolean;
+  autoFocus: boolean;
   /** 첫 칸이 빈 채로 지우기를 눌렀다. 작성 창은 제목 칸으로 돌아간다 */
   onLeave: () => void;
 }
@@ -58,12 +58,12 @@ export function SubTodoTitlesInput({
   ref,
   value,
   onChange,
-  isFocusedOnMount,
+  autoFocus,
   onLeave,
 }: SubTodoTitlesInputProps) {
   const { t } = useTranslation('todo');
   const inputsRef = useRef(new Map<number, TextInputInstance>());
-  const pendingFocusIndexRef = useRef<number | null>(isFocusedOnMount ? value.length : null);
+  const pendingFocusIndexRef = useRef<number | null>(autoFocus ? value.length : null);
   // 마지막 빈 칸에 쓰기 시작하면 그 칸이 그대로 하위 할 일이 된다. 칸을 새로 만들지 않아 커서와 키보드가 튀지 않는다
   const rows = hasSubTodoRoom(value.length) ? [...value, ''] : value;
 
@@ -154,7 +154,7 @@ export function SubTodoTitlesInput({
                 inputsRef.current.set(index, input);
               }
             }}
-            title={title}
+            value={title}
             position={index + 1}
             isNewRow={isNewRow}
             hasMore={index < rows.length - 1}
@@ -181,7 +181,7 @@ export function SubTodoTitlesInput({
 
 interface SubTodoTitlesInputItemProps {
   ref: Ref<TextInputInstance>;
-  title: string;
+  value: string;
   /** 스크린리더가 읽는 순서(1부터) */
   position: number;
   isNewRow: boolean;
@@ -195,7 +195,7 @@ interface SubTodoTitlesInputItemProps {
 
 function SubTodoTitlesInputItem({
   ref,
-  title,
+  value,
   position,
   isNewRow,
   hasMore,
@@ -248,7 +248,7 @@ function SubTodoTitlesInputItem({
             accessibilityLabel={
               isNewRow ? t('subTodo.addItem') : t('subTodo.inputLabel', { position })
             }
-            value={title}
+            value={value}
             onChange={onChange}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
@@ -257,7 +257,7 @@ function SubTodoTitlesInputItem({
             onSubmitEditing={onSubmit}
             onKeyPress={({ nativeEvent }) => {
               // 글자가 남아 있을 때의 지우기는 칸이 처리한다. 이미 빈 칸에서 누른 지우기만 앞 칸으로 간다
-              if (nativeEvent.key === 'Backspace' && title === '') {
+              if (nativeEvent.key === 'Backspace' && value === '') {
                 onEmptyBackspace();
               }
             }}

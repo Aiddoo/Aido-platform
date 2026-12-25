@@ -9,6 +9,7 @@ interface TodoComposerSubmitButtonProps extends Omit<
   IconButtonProps,
   'icon' | 'accessibilityLabel'
 > {
+  /** 보내는 동안에는 눌리지 않는다 */
   isSubmitting: boolean;
 }
 
@@ -22,13 +23,14 @@ export function TodoComposerSubmitButton({
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const spinnerColor = useResolvedColor('text-accent-foreground');
+  const isLocked = isDisabled || isSubmitting;
   // 보내는 동안에는 눌리지 않아도 누른 버튼의 색을 지킨다
   const hasDisabledFace = isDisabled && !isSubmitting;
 
   return (
     <IconButton
       accessibilityLabel={t('add.save')}
-      accessibilityState={{ disabled: isDisabled, busy: isSubmitting }}
+      accessibilityState={{ disabled: isLocked, busy: isSubmitting }}
       icon={
         isSubmitting ? (
           <Spinner size="sm" color={spinnerColor} />
@@ -43,7 +45,7 @@ export function TodoComposerSubmitButton({
           />
         )
       }
-      isDisabled={isDisabled}
+      isDisabled={isLocked}
       className={cn(
         'size-11 rounded-full',
         hasDisabledFace && 'bg-track',

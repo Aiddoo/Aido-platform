@@ -190,7 +190,7 @@ export function TodoReminderPicker({
                 time={formatReminderTime(minutes)}
                 offset={formatReminderOffset(minutes)}
                 isPast={isPastReminder({ startsAtMs, minutes, nowMs })}
-                isPicking={picking?.index === index}
+                isSelected={picking?.index === index}
                 isDisabled={!canEditReminder(minutes, { selected, maxMinutes })}
                 onPress={() => openSlot(index)}
                 onRemove={() => removeSlot(index)}
@@ -258,7 +258,7 @@ interface TodoReminderPickerItemProps {
   offset: string;
   isPast: boolean;
   /** 바퀴가 이 칸을 바꾸고 있다 */
-  isPicking: boolean;
+  isSelected: boolean;
   isDisabled: boolean;
   onPress: () => void;
   onRemove: () => void;
@@ -268,7 +268,7 @@ function TodoReminderPickerItem({
   time,
   offset,
   isPast,
-  isPicking,
+  isSelected,
   isDisabled,
   onPress,
   onRemove,
@@ -281,13 +281,13 @@ function TodoReminderPickerItem({
       align="center"
       className={cn(
         'min-h-15 flex-1 rounded-3xl border-2 border-transparent bg-default',
-        isPicking && 'border-accent bg-accent-soft',
+        isSelected && 'border-accent bg-accent-soft',
       )}
     >
       <PressableFeedback
         accessibilityRole="button"
         accessibilityLabel={t('reminders.edit', { time, before: offset })}
-        accessibilityState={{ disabled: isDisabled, selected: isPicking }}
+        accessibilityState={{ disabled: isDisabled, selected: isSelected }}
         isDisabled={isDisabled}
         onPress={onPress}
         className="flex-1 justify-center py-2 pl-3"
@@ -295,7 +295,7 @@ function TodoReminderPickerItem({
         <Text
           size="b2"
           weight="bold"
-          color={isPicking ? 'accent' : 'default'}
+          color={isSelected ? 'accent' : 'default'}
           className="tabular-nums"
         >
           {time}

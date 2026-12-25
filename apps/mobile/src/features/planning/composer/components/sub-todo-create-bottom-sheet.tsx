@@ -152,7 +152,7 @@ function SubTodoCreateForm({ todo, isOpen, onOpenChange, onClose }: SubTodoCreat
             render={({ isValid }) => (
               <TodoComposerSubmitButton
                 testID="sub-todo-submit"
-                isDisabled={!isValid || addSubTodo.isPending}
+                isDisabled={!isValid}
                 isSubmitting={addSubTodo.isPending}
                 onPress={() => saveOnce(false)}
               />
