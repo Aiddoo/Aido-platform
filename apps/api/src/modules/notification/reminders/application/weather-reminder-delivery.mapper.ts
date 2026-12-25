@@ -3,10 +3,6 @@ import type { SupportedLocale } from "@aido/api/vocabulary";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
-  NotificationHistoryReaderPort,
-  PublishNotificationBatchUseCase,
-} from "../../notifications/notification-notifications.public.js";
-import type {
   NotificationMessage,
   NotificationVariantContext,
 } from "../../shared/application/messages/notification-copy-catalog.messages.js";
@@ -18,22 +14,9 @@ import type {
 import { resolveRecipientLocale } from "../../shared/domain/recipient-locale.domain-service.js";
 import type { TimezoneContext } from "../domain/local-clock.domain-service.js";
 import type { WeatherReminderParams } from "./ports/weather-reminder.reader.port.js";
-import type {
-  WeatherFallbackUserReadModel,
-  WeatherReminderUserReadModel,
-} from "./read-models/scheduler.read-model.js";
-
-/** 아침·저녁 날씨 알림이 함께 쓰는 수신자 필터·기록 조립·위치 없음 안내 발송. */
+import type { WeatherReminderUserReadModel } from "./read-models/scheduler.read-model.js";
 
 export type WeatherNotificationType = "WEATHER_MORNING" | "WEATHER_EVENING";
-
-export interface WeatherReminderDeliveryDependencies {
-  readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
-  readonly notificationHistoryReader: Pick<
-    NotificationHistoryReaderPort,
-    "listAlreadyNotifiedUserIds"
-  >;
-}
 
 interface WeatherReminderRecipient {
   readonly id: string;
@@ -68,7 +51,7 @@ export function weatherVariantContext(
   };
 }
 
-type LocatedWeatherReminderUser = WeatherReminderUserReadModel & {
+export type LocatedWeatherReminderUser = WeatherReminderUserReadModel & {
   readonly location: NonNullable<WeatherReminderUserReadModel["location"]>;
 };
 
@@ -77,30 +60,6 @@ export function withWeatherLocation(
   rows: readonly WeatherReminderUserReadModel[],
 ): LocatedWeatherReminderUser[] {
   return rows.flatMap(({ location, ...user }) => (location == null ? [] : [{ ...user, location }]));
-}
-
-/** 오늘 같은 종류의 날씨 알림을 이미 받은 사용자를 뺀다. */
-export async function filterUnnotifiedWeatherUsers<TUser extends { readonly id: string }>(
-  historyReader: WeatherReminderDeliveryDependencies["notificationHistoryReader"],
-  {
-    users,
-    type,
-    today,
-  }: {
-    readonly users: readonly TUser[];
-    readonly type: WeatherNotificationType;
-    readonly today: Temporal.PlainDate;
-  },
-): Promise<TUser[]> {
-  if (users.length === 0) {
-    return [];
-  }
-  const alreadyNotified = await historyReader.listAlreadyNotifiedUserIds({
-    userIds: users.map((user) => UserId.reconstitute(user.id)),
-    type,
-    notificationDate: today,
-  });
-  return users.filter((user) => !alreadyNotified.has(user.id));
 }
 
 export function buildWeatherNotification(input: {
@@ -124,43 +83,4 @@ export function buildWeatherNotification(input: {
     ...(action != null && { action }),
     notificationDate: today,
   };
-}
-
-/** 위치가 없는 사용자에게 위치 설정 안내를 보낸다. 보낸 수를 돌려준다. */
-export async function sendWeatherFallbackNotifications(
-  dependencies: WeatherReminderDeliveryDependencies,
-  input: {
-    readonly users: readonly WeatherFallbackUserReadModel[];
-    readonly type: WeatherNotificationType;
-    readonly today: Temporal.PlainDate;
-    readonly createMessage: (input: {
-      readonly locale: SupportedLocale;
-      readonly variantContext: NotificationVariantContext;
-    }) => NotificationMessage;
-  },
-): Promise<number> {
-  const { users, type, today, createMessage } = input;
-  const targets = await filterUnnotifiedWeatherUsers(dependencies.notificationHistoryReader, {
-    users,
-    type,
-    today,
-  });
-  if (targets.length === 0) {
-    return 0;
-  }
-
-  const notifications = targets.map((user) =>
-    buildWeatherNotification({
-      userId: user.id,
-      type,
-      message: createMessage({
-        locale: weatherRecipientLocale(user),
-        variantContext: weatherVariantContext(type, user.id, today),
-      }),
-      action: null,
-      today,
-    }),
-  );
-  await dependencies.notificationPublisher.execute(notifications);
-  return notifications.length;
 }

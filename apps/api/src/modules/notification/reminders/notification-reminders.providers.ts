@@ -39,6 +39,7 @@ import { SendOnboardingUseCase } from "./application/use-cases/send-onboarding.u
 import { SendSocialDigestUseCase } from "./application/use-cases/send-social-digest.use-case.js";
 import { SendStreakAtRiskUseCase } from "./application/use-cases/send-streak-at-risk.use-case.js";
 import { SendWeatherEveningUseCase } from "./application/use-cases/send-weather-evening.use-case.js";
+import { SendWeatherLocationNoticeUseCase } from "./application/use-cases/send-weather-location-notice.use-case.js";
 import { SendWeatherMorningUseCase } from "./application/use-cases/send-weather-morning.use-case.js";
 import { SendWeeklyAchievementUseCase } from "./application/use-cases/send-weekly-achievement.use-case.js";
 import { SendWeeklyReportUseCase } from "./application/use-cases/send-weekly-report.use-case.js";
@@ -175,11 +176,16 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     notificationHistoryReader: NotificationHistoryReaderPort,
     logger: loggerFor(SendStreakAtRiskUseCase),
   }),
+  provideUseCase(SendWeatherLocationNoticeUseCase, {
+    notificationPublisher: PublishNotificationBatchUseCase,
+    notificationHistoryReader: NotificationHistoryReaderPort,
+  }),
   provideUseCase(SendWeatherMorningUseCase, {
     reader: WeatherReminderReaderPort,
     todoReader: WeatherBriefingTodoReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,
+    locationNotice: SendWeatherLocationNoticeUseCase,
     weatherReportReader: ReminderWeatherReportReaderPort,
     clock: ClockPort,
     logger: loggerFor(SendWeatherMorningUseCase),
@@ -188,6 +194,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     reader: WeatherReminderReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,
+    locationNotice: SendWeatherLocationNoticeUseCase,
     weatherReportReader: ReminderWeatherReportReaderPort,
     clock: ClockPort,
     logger: loggerFor(SendWeatherEveningUseCase),

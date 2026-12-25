@@ -1,6 +1,7 @@
 import { decideEveningWeatherBriefing } from "#api/modules/weather/weather-reports/weather-weather-reports.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
 
 import type {
@@ -8,12 +9,11 @@ import type {
   PublishNotificationBatchUseCase,
 } from "../../../notifications/notification-notifications.public.js";
 import {
-  createWeatherEveningFallbackNotificationMessage,
   createWeatherEveningNotificationMessage,
   createWeatherEveningUnavailableNotificationMessage,
 } from "../../../shared/application/messages/weather-notification.messages.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
-import { readRecipientPages } from "../ports/recipient-page.port.js";
+import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import type { ReminderWeatherReportReaderPort } from "../ports/reminder-weather-report.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import { type WeatherReminderReaderPort } from "../ports/weather-reminder.reader.port.js";
@@ -21,13 +21,13 @@ import type { WeatherReminderUserReadModel } from "../read-models/scheduler.read
 import { ReminderLogEvent } from "../reminders.log-events.js";
 import {
   buildWeatherNotification,
-  filterUnnotifiedWeatherUsers,
-  sendWeatherFallbackNotifications,
+  type LocatedWeatherReminderUser,
   weatherRecipientLocale,
   weatherReminderParamsOf,
   weatherVariantContext,
   withWeatherLocation,
 } from "../weather-reminder-delivery.mapper.js";
+import type { SendWeatherLocationNoticeUseCase } from "./send-weather-location-notice.use-case.js";
 
 const NOTIFICATION_TYPE = "WEATHER_EVENING";
 
@@ -41,6 +41,7 @@ interface WeatherEveningStrategyDependencies {
     NotificationHistoryReaderPort,
     "listAlreadyNotifiedUserIds"
   >;
+  readonly locationNotice: Pick<SendWeatherLocationNoticeUseCase, "execute">;
   readonly weatherReportReader: Pick<ReminderWeatherReportReaderPort, "readReports">;
   readonly clock: Pick<ClockPort, "now">;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
@@ -105,10 +106,7 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
     users: readonly WeatherReminderUserReadModel[],
     today: Temporal.PlainDate,
   ): Promise<{ sent: number; unavailable: number }> {
-    const targets = await filterUnnotifiedWeatherUsers(
-      this.#dependencies.notificationHistoryReader,
-      { users: withWeatherLocation(users), type: NOTIFICATION_TYPE, today },
-    );
+    const targets = await this.#findTargets(users, today);
     if (targets.length === 0) {
       return { sent: 0, unavailable: 0 };
     }
@@ -156,23 +154,36 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
     return { sent: notifications.length, unavailable };
   }
 
+  // 위치가 있고 오늘 같은 알림을 받지 않은 사용자
+  async #findTargets(
+    users: readonly WeatherReminderUserReadModel[],
+    today: Temporal.PlainDate,
+  ): Promise<LocatedWeatherReminderUser[]> {
+    const locatedUsers = withWeatherLocation(users);
+    if (locatedUsers.length === 0) {
+      return [];
+    }
+    const alreadyNotified =
+      await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
+        userIds: locatedUsers.map(({ id }) => UserId.reconstitute(id)),
+        type: NOTIFICATION_TYPE,
+        notificationDate: today,
+      });
+    return locatedUsers.filter(({ id }) => !alreadyNotified.has(id));
+  }
+
   async #sendFallbackNotifications(
     timezoneContext: TimezoneContext,
     today: Temporal.PlainDate,
   ): Promise<number> {
     const params = weatherReminderParamsOf(timezoneContext);
-    let sent = 0;
-    for await (const users of readRecipientPages(
-      (page) => this.#dependencies.reader.listWeatherEveningFallbackUsers(params, page),
-      ({ id }) => id,
-    )) {
-      sent += await sendWeatherFallbackNotifications(this.#dependencies, {
-        users,
-        type: NOTIFICATION_TYPE,
-        today,
-        createMessage: createWeatherEveningFallbackNotificationMessage,
-      });
-    }
-    return sent;
+    return sendRecipientPages(
+      readRecipientPages(
+        (page) => this.#dependencies.reader.listWeatherEveningFallbackUsers(params, page),
+        ({ id }) => id,
+      ),
+      (users) =>
+        this.#dependencies.locationNotice.execute({ users, type: NOTIFICATION_TYPE, today }),
+    );
   }
 }
