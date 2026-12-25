@@ -69,7 +69,6 @@ describe('TodoCategoryDeleteSheetRoute', () => {
     // When
     await user.press(screen.getByRole('button', { name: '옮길 카테고리: 개인' }));
     await user.press(await screen.findByRole('radio', { name: '공부' }));
-    await user.press(screen.getByTestId('category-select-submit'));
     await screen.findByRole('button', { name: '옮길 카테고리: 공부' });
     await user.press(screen.getByTestId('category-delete-submit'));
 

@@ -6,7 +6,6 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
   BottomSheet,
-  Box,
   Button,
   ButtonGroup,
   ChoiceOption,
@@ -40,7 +39,9 @@ import {
   useGetTodoCategoriesQueryOptions,
   useGetTodoCategoryDeletionPreviewQueryOptions,
 } from '../queries/todo-category.queries';
+import { getCategoryIcon } from '../utils/category-icon.view-model';
 import { toTodoCountBucket } from '../utils/todo-category-analytics';
+import { CategoryIcon } from './category-icon';
 import { CategoryPickForm } from './category-pick-form';
 
 // 누를 때 미리 받은 미리보기는 대개 이 안에 와서, 확인만 받고 끝날 카테고리에 빈 시트가 잠깐 비치지 않는다
@@ -117,8 +118,8 @@ function CategoryDeleteBottomSheetLoading() {
           <TextSkeleton size="b3" className="w-1/2" />
         </VStack>
         <VStack gap={12}>
-          <Skeleton className="h-32 rounded-2xl" />
-          <Skeleton className="h-24 rounded-2xl" />
+          <Skeleton className="h-32 rounded-3xl" />
+          <Skeleton className="h-24 rounded-3xl" />
         </VStack>
       </VStack>
     </BottomSheet>
@@ -376,7 +377,7 @@ function MoveTargetRow({
   className,
   ...props
 }: MoveTargetRowProps) {
-  const { t } = useTranslation(['todo', 'common']);
+  const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const openSheet = useOpenSheet();
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
@@ -396,7 +397,6 @@ function MoveTargetRow({
           <CategoryPickForm
             defaultValue={moveTargetCategoryId}
             filters={(candidate) => TodoCategoryPolicy.isMoveTarget(candidate, deletingCategory)}
-            submitLabel={t('common:actions.confirm')}
             onSubmit={close}
           />
         </Suspense>
@@ -418,7 +418,9 @@ function MoveTargetRow({
     >
       <PressableFeedback.Highlight className="rounded-field" />
       <ListRow
-        left={<Box className="size-2 rounded-full" style={{ backgroundColor: moveTarget.color }} />}
+        left={
+          <CategoryIcon icon={getCategoryIcon(moveTarget)} color={moveTarget.color} size="sm" />
+        }
         contents={
           <Text size="b3" numberOfLines={1}>
             {moveTarget.name}
@@ -428,7 +430,7 @@ function MoveTargetRow({
           <ArrowRightIcon
             width={fontScaledSize(16)}
             height={fontScaledSize(16)}
-            colorClassName="text-gray-6"
+            colorClassName="text-muted"
           />
         }
         horizontalPadding="medium"

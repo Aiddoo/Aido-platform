@@ -25,14 +25,14 @@ async function renderSelect(
   });
   await renderScreen(
     <Suspense fallback={null}>
-      <CategoryPickForm defaultValue={1} onSubmit={onSubmit} submitLabel="확인" filters={filters} />
+      <CategoryPickForm defaultValue={1} onSubmit={onSubmit} filters={filters} />
     </Suspense>,
     { di: createTestDi({ ports: { queryClient } }) },
   );
 }
 
 describe('CategoryPickForm', () => {
-  it('카테고리를 라디오로 알리고 고른 카테고리를 제출한다', async () => {
+  it('카테고리를 라디오로 알리고 누르는 즉시 고른 카테고리를 제출한다', async () => {
     // Given
     const user = userEvent.setup();
     const onSubmit = jest.fn();
@@ -40,7 +40,6 @@ describe('CategoryPickForm', () => {
 
     // When
     await user.press(await screen.findByRole('radio', { name: '운동' }));
-    await user.press(screen.getByRole('button', { name: '확인' }));
 
     // Then
     expect(screen.getByRole('radio', { name: '운동' }).props.accessibilityState).toMatchObject({
@@ -49,6 +48,7 @@ describe('CategoryPickForm', () => {
     expect(screen.getByRole('radio', { name: '개인' }).props.accessibilityState).toMatchObject({
       checked: false,
     });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith(2);
   });
 
