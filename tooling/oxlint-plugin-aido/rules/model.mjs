@@ -778,12 +778,12 @@ const noThisOutsideClass = {
 
 const CLOCK_CALLS = new Set(['Date.now', 'performance.now']);
 
-// 모델·mapper는 시각을 인자(now)로 받는다. 안에서 시계를 읽으면 같은 입력이 다른 결과를 내 테스트와 캐시가 흔들린다
+// 시계는 한 곳에서만 읽는다. 여기저기서 읽으면 같은 입력이 다른 결과를 내고 자정·시간대·테스트가 흔들린다
 const noClockRead = {
   meta: { type: 'suggestion' },
   createOnce(context) {
     const message =
-      '모델·mapper는 시계를 읽지 않습니다. 지금·오늘은 인자(now: Instant, today: DateKey)로 받습니다.';
+      '시계를 바로 읽지 않습니다. 모델·mapper·유틸은 지금·오늘을 인자(now: Instant, today: DateKey)로 받고, 훅·컴포넌트는 useMinuteNow·useNow, 이벤트는 getNowInstant를 씁니다(shared/date/clock).';
     return {
       CallExpression(node) {
         const names = getMemberNames(node.callee);

@@ -772,8 +772,15 @@ export default defineConfig({
       },
     },
     {
-      files: ['src/**/domains/*.model.ts', 'src/**/*.mapper.ts'],
-      excludeFiles: TEST_SOURCES,
+      files: ['src/**', 'app/**'],
+      excludeFiles: [
+        'src/shared/date/clock.ts',
+        // 지금이 아니라 녹음이 흐른 시간을 잰다. 새 말하기 화면(D07·D08)이 다시 쓰며 세 줄을 지운다
+        'src/features/voice/hooks/use-voice-capture-session.ts',
+        'src/features/voice/hooks/use-voice-capture-telemetry.ts',
+        'src/features/voice/services/voice-recognizer.session.ts',
+        ...TEST_FILES,
+      ],
       rules: {
         'aido/no-clock-read': 'error',
       },
