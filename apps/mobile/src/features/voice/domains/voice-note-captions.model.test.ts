@@ -61,7 +61,7 @@ describe('createVoiceNoteCaptions', () => {
     createdAt: toInstant('2026-11-05T00:00:00.000Z'),
   } as const;
 
-  it('저장된 초안에서 이어 가면 문장과 깃발이 그대로다', () => {
+  it('저장된 초안에서 이어 가면 문장이 그대로다', () => {
     // Given
     const note = createTranscribedVoiceNote({
       ...input,
@@ -75,6 +75,29 @@ describe('createVoiceNoteCaptions', () => {
     // Then
     expect(captions.sentences).toEqual(note.sentences);
     expect(captions.provisional).toEqual([]);
+  });
+
+  it('이어 듣는 초안의 중요 표시를 그 문장에 둔다', () => {
+    // Given
+    const { sentences } = createTranscribedVoiceNote({
+      ...input,
+      transcript: { sentences: ['첫 문장.', '둘째 문장.'], interim: '' },
+      durationMs: 2_000,
+    });
+    const marked = sentences.map((sentence, index) => ({
+      ...sentence,
+      isBookmarked: index === 1,
+    }));
+
+    // When
+    const captions = createVoiceNoteCaptions(marked);
+
+    // Then
+    expect(
+      VoiceNoteCaptionsPolicy.getCaptionSentences(captions, 2_000).map(
+        ({ isBookmarked }) => isBookmarked,
+      ),
+    ).toEqual([false, true]);
   });
 });
 
@@ -171,6 +194,28 @@ describe('VoiceNoteCaptionsPolicy', () => {
       // Then
       expect(restarted.sentences.map(({ text }) => text)).toEqual([long]);
       expect(VoiceNoteCaptionsPolicy.getCaptionInterimText(restarted)).toBe('새 말');
+    });
+
+    it.each([
+      { scenario: '짧아져도 앞 글자가 같으면', next: '오늘 회의' },
+      { scenario: '앞 글자가 달라도 길이가 딱 절반이면', next: '내일은 다른 말하기' },
+    ])('$scenario 인식을 처음부터 다시 한 것이 아니다', ({ next }) => {
+      // Given
+      const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
+        createVoiceNoteCaptions(),
+        interim('오늘 회의에서 정한 내용을 정리해요.'),
+        clock(1_000),
+      );
+
+      // When
+      const captions = VoiceNoteCaptionsPolicy.applyCaptionResult(
+        heard,
+        interim(next),
+        clock(9_000),
+      );
+
+      // Then
+      expect(captions.sentences).toEqual([]);
     });
 
     it('단어 구간이 있으면 구간 시작 시각을 더해 문장 시각을 찾는다', () => {
@@ -382,6 +427,29 @@ describe('VoiceNoteCaptionsPolicy', () => {
           ({ isBookmarked }) => isBookmarked,
         ),
       ).toEqual([false, true]);
+    });
+  });
+
+  describe('getCaptionSentences', () => {
+    it('다음 문장이 시작하는 순간의 표시는 다음 문장에 붙는다', () => {
+      // Given
+      const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
+        createVoiceNoteCaptions(),
+        final('첫 문장. 둘째 문장.', [
+          { text: '첫 문장.', startMs: 0, endMs: 900, confidence: 1 },
+          { text: '둘째 문장.', startMs: 1_000, endMs: 1_900, confidence: 1 },
+        ]),
+        clock(2_000),
+      );
+
+      // When
+      const sentences = VoiceNoteCaptionsPolicy.getCaptionSentences(
+        VoiceNoteCaptionsPolicy.withBookmark(heard, 1_000),
+        2_000,
+      );
+
+      // Then
+      expect(sentences.map(({ isBookmarked }) => isBookmarked)).toEqual([false, true]);
     });
   });
 
