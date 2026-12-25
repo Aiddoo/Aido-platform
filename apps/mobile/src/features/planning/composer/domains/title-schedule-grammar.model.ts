@@ -17,6 +17,9 @@ import { getDateKeyDayOfWeek, sortDaysOfWeek } from '@src/shared/date/day-of-wee
 const CLOCK_ONLY_MINUTES = new Set(['00', '30']);
 // "3/4"·"1/2"는 분수일 수 있다. 달보다 큰 수가 와야 날짜로만 읽힌다
 const LAST_MONTH = 12;
+const NOON_HOUR = 12;
+// "밤 5시"는 새벽이고 "밤 6시"는 저녁이다
+const NIGHT_END_HOUR = 6;
 
 /** 제목에서 날짜·시각·반복으로 읽은 글 한 덩어리 */
 export interface TitleWord {
@@ -28,6 +31,9 @@ export interface TitleWord {
 
 export type TitleMeridiem = 'AM' | 'PM';
 
+/** 자정을 넘긴 시각이 어느 날인지 가르는 말. 언어 파일은 썼는지만 알리고 날은 `written-schedule`이 정한다 */
+export type TitleNightPart = 'NIGHT' | 'DAWN';
+
 type WordGroups = readonly (string | undefined)[];
 
 /** 언어 파일이 순서대로 적는 규칙 한 줄. 앞 규칙이 먼저 읽힌다 */
@@ -38,6 +44,7 @@ export interface WrittenRepeatRule {
 
 export interface WrittenDateRule {
   expression: RegExp;
+  isToday?: true;
   isNearestWeekday?: true;
   read: (groups: WordGroups, todayKey: DateKey) => DateKey | null;
 }
@@ -58,6 +65,7 @@ export interface SpokenTime {
   hour: number;
   minute: number;
   meridiem: TitleMeridiem | null;
+  nightPart: TitleNightPart | null;
 }
 
 /** 오전·오후를 안 쓴 시각의 때를 알려 주는 말. "7시 저녁 약속"은 오후 7시다 */
@@ -140,6 +148,16 @@ export function findTimeMeridiem({
   return written ?? (isTwentyFourHour ? 'AM' : null);
 }
 
+/** 저녁에 시작한 밤이 자정을 넘긴 시(0~23)인지 */
+export function isNightHourAfterMidnight(hour: number): boolean {
+  return hour < NIGHT_END_HOUR;
+}
+
+/** "밤 1시"는 새벽이고 "밤 12시"는 자정이다 */
+export function getNightMeridiem(hour: number): TitleMeridiem {
+  return isNightHourAfterMidnight(hour % NOON_HOUR) ? 'AM' : 'PM';
+}
+
 const AM_PM_TIME = '(\\d{1,2})(?::(\\d{2}))?\\s?([ap])\\.?m\\.?(?![a-z])';
 
 /** 한국어·일본어 제목에도 쓰는 "3pm"·"3:30 PM" */
@@ -154,6 +172,7 @@ export function findAmPmTime(title: string): SpokenTime | null {
     hour: Number(hourText),
     minute: Number(minuteText),
     meridiem: letter.toLowerCase() === 'a' ? 'AM' : 'PM',
+    nightPart: null,
   };
 }
 

@@ -9,7 +9,7 @@ import {
   TodoSchedulePolicy,
 } from '@src/features/planning/todo/domains/todo-schedule.model';
 import { MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
-import { addDaysToDateKey, type DateKey, dateKeyFieldSchema } from '@src/shared/date/date-key';
+import { type DateKey, dateKeyFieldSchema } from '@src/shared/date/date-key';
 import { timeOfDayToHHmm, toTimeOfDay } from '@src/shared/date/time-of-day';
 import { isNotNil, sortBy, uniqBy } from 'es-toolkit';
 import { z } from 'zod';
@@ -181,10 +181,7 @@ function findStartDate({ repeat, date, time }: WrittenSchedule, todayKey: DateKe
       todayKey,
     );
   }
-  if (date != null) {
-    return date.dateKey;
-  }
-  return time?.isNextDay === true ? addDaysToDateKey(todayKey, 1) : null;
+  return time?.movedDateKey ?? date?.dateKey ?? null;
 }
 
 function toHHmm(minutes: number): string {
