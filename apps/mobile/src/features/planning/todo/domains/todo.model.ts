@@ -8,7 +8,7 @@ import {
 } from '@aido/api/vocabulary';
 import { todoCategorySummarySchema } from '@src/features/planning/category/domains/todo-category.model';
 import { dateKeySchema, type DateKey } from '@src/shared/date/date-key';
-import { instantSchema } from '@src/shared/date/instant';
+import { type Instant, instantSchema } from '@src/shared/date/instant';
 import { toHHmm } from '@src/shared/date/zoned';
 import { isOptimisticId } from '@src/shared/domains/optimistic-id.model';
 import { truncateGraphemes } from '@src/shared/domains/text-limit.model';
@@ -241,6 +241,19 @@ export const TodoPolicy = {
 
   withDatesMovedTo(todo: Todo, startDate: DateKey): Todo {
     return { ...todo, ...this.getDatesMovedTo(todo, startDate) };
+  },
+
+  // 날짜는 두고 시각만 옮긴다. 종일이었으면 시간 있는 할 일이 된다
+  withTimeMovedTo(
+    todo: Todo,
+    { startsAt, timezone }: { startsAt: Instant; timezone: string },
+  ): Todo {
+    return {
+      ...todo,
+      isAllDay: false,
+      localTime: toHHmm(startsAt, timezone),
+      scheduledAt: startsAt,
+    };
   },
 
   // 옮긴 뒤 바꾼 제목과 완료는 두고 일정만 옮기기 전으로 돌린다

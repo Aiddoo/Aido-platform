@@ -1,19 +1,14 @@
 import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLogger } from '@src/bootstrap/providers/di-context';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
-import type { Todo } from '@src/features/planning/todo/domains/todo.model';
-import { settleTodoBatchWrite } from '@src/features/planning/todo/queries/todo-cache';
 import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
-import { useTrack } from '@src/shared/analytics';
 import { getNowInstant } from '@src/shared/date/clock';
 import {
   formatClockTime,
   formatHHmmTime,
   type TimeFormat,
 } from '@src/shared/date/format/date-format';
-import { toEpochMs } from '@src/shared/date/instant';
-import { getErrorMessage } from '@src/shared/errors';
+import { type Instant, toEpochMs } from '@src/shared/date/instant';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
@@ -21,7 +16,6 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
-import { useMutationErrorFeedback } from '@src/shared/query/use-mutation-error-feedback';
 import {
   Box,
   Button,
@@ -39,13 +33,7 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import {
-  useMutation,
-  usePrefetchQuery,
-  useQueryClient,
-  useSuspenseQueries,
-  useSuspenseQuery,
-} from '@tanstack/react-query';
+import { usePrefetchQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Chip, RadioGroup, Separator } from 'heroui-native';
 import { type ComponentProps, Fragment, type ReactNode, Suspense } from 'react';
@@ -53,13 +41,7 @@ import { Controller, useForm, type UseFormReturn, useFormState, useWatch } from 
 import { match } from 'ts-pattern';
 
 import { toWeatherBriefingTodo } from '../apis/weather-briefing.mapper';
-import {
-  toMovedScheduleRequest,
-  toOriginalScheduleRequest,
-  toRescheduleOutcome,
-  toScheduleChanges,
-} from '../apis/weather-reschedule.mapper';
-import { WEATHER_LOG_EVENT } from '../constants/weather-log-events';
+import { toScheduleChanges } from '../apis/weather-reschedule.mapper';
 import {
   filterByLocalDate,
   type ForecastHour,
@@ -73,13 +55,12 @@ import {
   type WeatherRescheduleOption,
 } from '../domains/weather-report-briefing.model';
 import { WeatherReschedulePolicy } from '../domains/weather-reschedule.model';
+import { useRescheduleTodos } from '../hooks/use-reschedule-todos';
 import { useTemperatureUnit } from '../hooks/use-temperature-unit';
 import {
   useWeatherRescheduleReason,
   useWeatherRescheduleTodoIds,
 } from '../hooks/use-weather-reschedule-params';
-import { invalidateWeatherReports } from '../queries/weather-cache';
-import { useRescheduleTodoMutationOptions } from '../queries/weather.mutations';
 import { useGetWeatherReportQueryOptions, WeatherReportSelect } from '../queries/weather.queries';
 import {
   toSelectionKey,
@@ -95,9 +76,6 @@ const WEATHER_HREF = '/weather';
 const LOADING_TODO_COUNT = 2;
 const CHART_HEIGHT = 40;
 const MIN_BAR_HEIGHT = 2;
-
-/** 하나도 옮기지 않고 끝난 제출(지난 후보를 다음 후보로 바꿨거나 모두 실패). 안내는 이미 했다 */
-const NOT_MOVED = new Error('weather reschedule: nothing moved');
 
 type RescheduleForm = UseFormReturn<WeatherRescheduleFormValues>;
 
@@ -410,17 +388,12 @@ interface RescheduleSubmitButtonProps {
   onDone: () => void;
 }
 
-/** 할 일마다 뜨는 저장 토스트 대신 한 번에 옮긴 결과와 되돌리기를 보여 준다. 실패도 이 버튼이 모아 한 번만 알린다. */
+/** 고른 시각이 아직 남았는지 확인해 옮긴다. 옮긴 결과와 되돌리기는 `useRescheduleTodos`가 알린다 */
 function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
-  const { t } = useTranslation(['weather', 'todo']);
+  const { t } = useTranslation('weather');
   const toast = useAppToast();
-  const queryClient = useQueryClient();
-  const { timezone } = useDateFormatContext();
-  const showMutationError = useMutationErrorFeedback();
-  const logger = useLogger();
+  const rescheduleTodos = useRescheduleTodos();
   const reportUnexpectedError = useReportUnexpectedError('weather');
-  const { trackEvent } = useTrack();
-  const [reason] = useWeatherRescheduleReason();
   const todayKey = useTodayKey();
   // 시트 목록이 같은 조회를 먼저 받아 두어 보통은 바로 읽힌다
   const [{ data: reportBriefing }, { data: todoList }] = useSuspenseQueries({
@@ -429,7 +402,6 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
       useGetTodosByDateQueryOptions({ date: todayKey }),
     ],
   });
-  const updateSchedule = useMutation(useRescheduleTodoMutationOptions());
   const { isSubmitting, isSubmitSuccessful } = useFormState({ control: form.control });
   const todayTodos = todoList.todos;
   // shouldUnregister 폼은 남은 선택이 없으면 selections 자체를 지운다.
@@ -441,41 +413,20 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
     todayTodos,
   ).length;
 
-  const refreshAndReportFailures = (failures: unknown[]) => {
-    settleTodoBatchWrite(queryClient);
-    // 영향받는 할 일은 서버가 고르므로 옮긴 할 일이 브리핑에서 빠지려면 리포트를 다시 받는다
-    invalidateWeatherReports(queryClient);
-    // 여러 할 일을 한 번에 옮겨 실패는 첫 번째 하나로 한 번만 알린다
-    const [firstFailure] = failures;
-    if (firstFailure != null) {
-      showMutationError(firstFailure, {
-        feature: 'weather',
-        fallbackKey: 'todo:toast.scheduleUpdateFailed',
-      });
+  /** 시트를 연 채 정시를 넘긴 선택을 다음 유효 후보로 바꾼다 */
+  const selectNextOption = (todoId: number, now: Instant) => {
+    const next =
+      reportBriefing == null
+        ? null
+        : WeatherReportBriefingPolicy.findNextOption(reportBriefing, todoId, now);
+    if (next != null) {
+      form.setValue(`selections.${toSelectionKey(todoId)}`, next.startsAt);
     }
   };
 
-  const handleUndo = async (todos: Todo[]) => {
-    const results = await Promise.allSettled(
-      todos.map((todo) =>
-        updateSchedule.mutateAsync({
-          todoId: todo.id,
-          input: toOriginalScheduleRequest(todo, timezone),
-        }),
-      ),
-    );
-    const { moved: restored, failures } = toRescheduleOutcome(
-      todos.map((todo) => ({ todo })),
-      results,
-    );
-    refreshAndReportFailures(failures);
-    if (restored.length > 0) {
-      trackEvent('weather_reschedule_undone', { moved_count: restored.length, reason });
-      toast.success(t('weather:reschedule.undone'));
-    }
-  };
+  // 옮기지 못한 제출은 오류로 남긴다. 그래야 isSubmitSuccessful이 꺼진 채 남아 다시 누를 수 있다. 안내는 이미 했다
+  const keepOpen = () => form.setError('root', { type: 'notMoved' });
 
-  // 옮기지 못한 제출은 던진다. RHF가 실패로 알아야 isSubmitSuccessful이 꺼진 채 남아 다시 누를 수 있다
   const submitReschedule = form.handleSubmit(async (values) => {
     const targets = ScheduleChangePolicy.getTargets(
       toScheduleChanges(values, affectedTodoIds),
@@ -484,55 +435,24 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
     const now = getNowInstant();
     const expired = ScheduleChangePolicy.getExpired(targets, now);
     if (expired.length > 0) {
-      // 시트를 연 채 정시를 넘겼다. 지난 시각으로 옮기지 않고 다음 유효 후보로 바꿔 다시 확인받는다
-      for (const { todo } of expired) {
-        const next =
-          reportBriefing == null
-            ? null
-            : WeatherReportBriefingPolicy.findNextOption(reportBriefing, todo.id, now);
-        if (next != null) {
-          form.setValue(`selections.${toSelectionKey(todo.id)}`, next.startsAt);
-        }
+      // 지난 시각으로 옮기지 않고 바뀐 시각을 다시 확인받는다
+      for (const { todoId } of expired) {
+        selectNextOption(todoId, now);
       }
-      toast.warning(t('weather:reschedule.expired'));
-      throw NOT_MOVED;
+      toast.warning(t('reschedule.expired'));
+      keepOpen();
+      return;
     }
-    const results = await Promise.allSettled(
-      targets.map(({ todo, startsAt }) =>
-        updateSchedule.mutateAsync({
-          todoId: todo.id,
-          input: toMovedScheduleRequest(todo, startsAt, timezone),
-        }),
-      ),
-    );
-    const { moved, failures } = toRescheduleOutcome(targets, results);
-    refreshAndReportFailures(failures);
-    if (moved.length === 0) {
-      throw NOT_MOVED;
+    const movedCount = await rescheduleTodos(targets);
+    if (movedCount === 0) {
+      keepOpen();
+      return;
     }
-    trackEvent('weather_reschedule_applied', { moved_count: moved.length, reason });
-    toast.success(t('weather:reschedule.moved', { count: moved.length }), {
-      action: {
-        label: t('weather:reschedule.undo'),
-        onPress: () => {
-          handleUndo(moved).catch((error) => {
-            logger.warn(WEATHER_LOG_EVENT.RESCHEDULE_UNDO_FAILED, {
-              error: getErrorMessage(error),
-            });
-          });
-        },
-      },
-    });
     onDone();
   });
   // 같은 프레임의 두 번째 탭은 isSubmitting이 다음 렌더에야 켜져 여기서 막는다
   const handleMovePress = useSingleTap(() => {
-    submitReschedule().catch((error: unknown) => {
-      // 옮기지 못한 제출은 안에서 이미 알렸다. 시트와 고른 시각은 그대로 남긴다
-      if (error !== NOT_MOVED) {
-        reportUnexpectedError(error);
-      }
-    });
+    submitReschedule().catch(reportUnexpectedError);
   });
 
   return (
@@ -542,7 +462,7 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
       isDisabled={targetCount === 0 || isSubmitSuccessful}
       onPress={handleMovePress}
     >
-      {t('weather:reschedule.submit', { count: targetCount })}
+      {t('reschedule.submit', { count: targetCount })}
     </Button>
   );
 }

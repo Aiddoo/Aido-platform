@@ -392,9 +392,10 @@
     "submit_other": "Move {{count}} to-dos",
     "moved_one": "Moved {{count}} to-do",
     "moved_other": "Moved {{count}} to-dos",
-    "undo": "Undo",
+    "movedPartly": "Moved {{movedCount}}, couldn't move {{skippedCount}}",
     "expired": "That time has passed, so we picked another one. Check it and tap again",
     "undone": "Moved back to the original time",
+    "undonePartly": "Restored {{movedCount}}, couldn't restore {{skippedCount}}",
     "chartLabel": "Hourly chance of precipitation for the rest of today",
     "todoNotFound": "Couldn't find the to-dos to move",
     "heat": {

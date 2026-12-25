@@ -57,7 +57,7 @@ async function renderClosingSheet() {
     }),
   });
   const httpClient = createWeatherHttpClient({ report: ok(report), todos: [WALK] });
-  httpClient.patch.mockResolvedValue(ok({ message: '수정했어요', todo: WALK }));
+  httpClient.patch.mockResolvedValue(ok({ movedTodoIds: [WALK.id], skipped: [] }));
   const analytics = createAnalyticsStub();
   createRouteParamsFake({ todoIds: String(WALK.id), reason: 'rain' });
   await renderScreen(

@@ -383,9 +383,10 @@
     "exclude": "이 할 일은 그대로 두기",
     "submit": "{{count}}개 옮기기",
     "moved": "할 일 {{count}}개를 옮겼어요",
-    "undo": "되돌리기",
+    "movedPartly": "할 일 {{movedCount}}개를 옮기고 {{skippedCount}}개는 못 옮겼어요",
     "expired": "시간이 지나서 다른 시간으로 바꿨어요. 확인하고 다시 눌러주세요",
     "undone": "원래 시간으로 되돌렸어요",
+    "undonePartly": "{{movedCount}}개는 되돌리고 {{skippedCount}}개는 못 되돌렸어요",
     "chartLabel": "오늘 남은 시간의 시간별 강수 확률 그래프",
     "todoNotFound": "옮길 할 일을 찾지 못했어요",
     "heat": {
