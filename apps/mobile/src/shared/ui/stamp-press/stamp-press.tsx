@@ -15,22 +15,12 @@ import Animated, {
 
 import { Box } from '../box/box';
 
-/** `stamp`는 크게 떠 있다가 쿵 찍히고, `rise`는 살짝 작게 있다가 부드럽게 떠오른다(결제 완료 왕관) */
-const STAMP_MOTIONS = {
-  stamp: {
-    spring: { duration: 400, dampingRatio: 0.55 },
-    scale: 1.7,
-    rotateDeg: -20,
-    rotateTravelDeg: 14,
-  },
-  rise: {
-    spring: { duration: 400, dampingRatio: 0.8 },
-    scale: 0.9,
-    rotateDeg: 0,
-    rotateTravelDeg: 0,
-  },
+const STAMP_PRESS = {
+  spring: { duration: 400, dampingRatio: 0.55 },
+  scale: 1.7,
+  rotateDeg: -20,
+  rotateTravelDeg: 14,
 } as const;
-type StampMotion = keyof typeof STAMP_MOTIONS;
 const STAMP_BURST = {
   delayMs: 120,
   durationMs: 480,
@@ -49,21 +39,12 @@ export interface StampPressProps extends ComponentProps<typeof Box> {
   children: ReactNode;
   /** 여러 도장을 차례로 찍을 때 늦출 시간(ms) */
   delay?: number;
-  /** 찍히는 모양. 기본은 쿵 찍히는 `stamp` */
-  motion?: StampMotion;
   /** 퍼지는 테두리 모양. 기본은 main 색 둥근 테두리 */
   burstClassName?: string;
 }
 
 /** 도장이 쿵 찍히고 테두리가 한 번 퍼진다. transform·opacity만 UI 스레드에서 바꾸고, 사라지면 멈춘다 */
-export function StampPress({
-  children,
-  delay = 0,
-  motion = 'stamp',
-  burstClassName,
-  ...props
-}: StampPressProps) {
-  const { spring, scale, rotateDeg, rotateTravelDeg } = STAMP_MOTIONS[motion];
+export function StampPress({ children, delay = 0, burstClassName, ...props }: StampPressProps) {
   const isReducedMotion = useIsReduceMotionEnabled();
   const press = useSharedValue(getStampPressStartProgress(isReducedMotion));
   const burst = useSharedValue(getStampPressStartProgress(isReducedMotion));
@@ -75,7 +56,9 @@ export function StampPress({
       return;
     }
 
-    press.set(withDelay(delay, withSpring(1, { ...spring, reduceMotion: ReduceMotion.System })));
+    press.set(
+      withDelay(delay, withSpring(1, { ...STAMP_PRESS.spring, reduceMotion: ReduceMotion.System })),
+    );
     burst.set(
       withDelay(
         delay + STAMP_BURST.delayMs,
@@ -91,13 +74,13 @@ export function StampPress({
       cancelAnimation(press);
       cancelAnimation(burst);
     };
-  }, [burst, delay, isReducedMotion, press, spring]);
+  }, [burst, delay, isReducedMotion, press]);
 
   const stampStyle = useAnimatedStyle(() => ({
     opacity: Math.min(press.get() * 2, 1),
     transform: [
-      { scale: scale - press.get() * (scale - 1) },
-      { rotate: `${rotateDeg + press.get() * rotateTravelDeg}deg` },
+      { scale: STAMP_PRESS.scale - press.get() * (STAMP_PRESS.scale - 1) },
+      { rotate: `${STAMP_PRESS.rotateDeg + press.get() * STAMP_PRESS.rotateTravelDeg}deg` },
     ],
   }));
   const burstStyle = useAnimatedStyle(() => ({

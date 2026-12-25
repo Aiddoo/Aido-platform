@@ -18,5 +18,5 @@ import { Image } from '@src/shared/ui';
 
 ## 규칙
 
-- 비율을 먼저 잡아야 하는 원격 이미지는 `FeatureMedia`(로딩·실패 대체 포함)를 쓴다.
+- 비율을 먼저 잡아야 하는 이미지는 `AspectRatio` 안에 둔다.
 - feature에서 `expo-image`와 `withUniwind(Image)`를 직접 조합하지 않고 이 부품을 쓴다. `ImageSource` 같은 타입만 `expo-image`에서 가져온다.

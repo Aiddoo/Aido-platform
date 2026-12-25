@@ -33,7 +33,6 @@ export { ChoiceOption } from './choice-option/choice-option';
 export { ConfirmBottomSheet } from './confirm-bottom-sheet/confirm-bottom-sheet';
 export { useConfirmBottomSheet } from './confirm-bottom-sheet/use-confirm-bottom-sheet';
 export { DashedDivider } from './dashed-divider/dashed-divider';
-export { FeatureMedia, type FeatureMediaProps } from './feature-media/feature-media';
 export { Flex } from './flex/flex';
 export { FormScrollView } from './form-step-layout/form-scroll-view';
 export { FormStepLayout } from './form-step-layout/form-step-layout';
