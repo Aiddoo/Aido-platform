@@ -71,21 +71,7 @@ function CategoryEditBottomSheetForm(props: CategoryEditBottomSheetProps) {
     return null;
   }
 
-  return (
-    <CategoryEditForm
-      {...props}
-      category={category}
-      isOpen={sheet.isOpen}
-      onOpenChange={sheet.onOpenChange}
-      onClose={() => sheet.close()}
-      onDeletePress={() =>
-        sheet.close({
-          type: 'replace',
-          href: { pathname: '/todo-categories/[categoryId]/delete', params: { categoryId } },
-        })
-      }
-    />
-  );
+  return <CategoryEditForm {...props} category={category} />;
 }
 CategoryEditBottomSheet.Form = CategoryEditBottomSheetForm;
 
@@ -104,17 +90,13 @@ function CategoryEditBottomSheetError({ reset }: QueryErrorFallbackProps) {
 }
 CategoryEditBottomSheet.Error = CategoryEditBottomSheetError;
 
-interface CategoryEditFormProps extends Omit<
-  ComponentProps<typeof KeyboardBottomSheet>,
-  'children'
-> {
+interface CategoryEditFormProps extends CategoryEditBottomSheetProps {
   category: TodoCategory;
-  onClose: () => void;
-  onDeletePress: () => void;
 }
 
-function CategoryEditForm({ category, onClose, onDeletePress, ...props }: CategoryEditFormProps) {
+function CategoryEditForm({ category, ...props }: CategoryEditFormProps) {
   const { t } = useTranslation(['todo', 'common']);
+  const sheet = useSheetRoute('/settings/category-settings');
   const queryClient = useQueryClient();
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
   const deletionPreviewOptions = useGetTodoCategoryDeletionPreviewQueryOptions({
@@ -133,14 +115,14 @@ function CategoryEditForm({ category, onClose, onDeletePress, ...props }: Catego
   // 실패는 호출부가 받는다. 시트와 입력값은 그대로 둔다
   const submitCategory = form.handleSubmit(async (values) => {
     if (!TodoCategoryPolicy.hasChanges(category, values)) {
-      onClose();
+      sheet.close();
 
       return;
     }
 
     await updateCategory.mutateAsync(
       { id: category.id, input: toTodoCategoryChange(values) },
-      { onSuccess: onClose },
+      { onSuccess: () => sheet.close() },
     );
   });
   const handleSubmitError = (error: unknown) => {
@@ -155,12 +137,20 @@ function CategoryEditForm({ category, onClose, onDeletePress, ...props }: Catego
   // 삭제 시트가 미리보기를 기다리지 않게 이 시트가 내려가는 동안 받는다
   const handleDeletePress = useSingleTap(() => {
     prefetchDeletionPreview(queryClient, deletionPreviewOptions);
-    onDeletePress();
+    sheet.close({
+      type: 'replace',
+      href: {
+        pathname: '/todo-categories/[categoryId]/delete',
+        params: { categoryId: category.id },
+      },
+    });
   });
 
   return (
     <KeyboardBottomSheet
       {...props}
+      isOpen={sheet.isOpen}
+      onOpenChange={sheet.onOpenChange}
       onOpenStart={() => form.setFocus('name')}
       footer={
         <FormState
