@@ -13,7 +13,7 @@ trustPolicyIgnoreAfter: 43200
 blockExoticSubdeps: true
 
 catalogMode: prefer
-# Knip 6.57.0이 catalog.entries 아래의 기본 catalog 참조를 찾지 못해 지원 전까지 기존 형식을 쓴다.
+# Knip 6.58.0도 catalog.entries 아래의 기본 catalog 참조를 찾지 못해 지원 전까지 기존 형식을 쓴다.
 catalogPrune: true
 
 permissions:
@@ -110,7 +110,7 @@ catalog:
   'google-auth-library': '11.4.1'
   'ioredis': '6.2.0'
   'jose': '6.3.1'
-  'knip': '6.57.0'
+  'knip': '6.58.0'
   'lru-cache': '11.6.6'
   'ms': '2.1.3'
   'ngeohash': '0.6.4'
