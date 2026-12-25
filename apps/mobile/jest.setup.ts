@@ -18,8 +18,6 @@ jest.mock('expo-constants', () => {
           extra: {
             env: 'development',
             apiUrl: 'http://localhost:3000',
-            isDevelopment: true,
-            isProduction: false,
           },
         },
       },

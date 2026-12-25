@@ -372,7 +372,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             forceStaticLinking: ['RNFBApp', 'RNFBAnalytics'],
           },
           android: {
-            // WorkManager restores mergers by reflection, including work saved before an update.
+            // WorkManager가 저장해 둔 작업의 merger를 리플렉션으로 되살린다. 줄이면 Release에서 위젯이 불러오는 중에 멈춘다(#864)
             extraProguardRules:
               '-keep class * extends androidx.work.InputMerger { public <init>(); }',
             ...(isDevelopment && { usesCleartextTraffic: true }),
@@ -574,9 +574,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       env,
       apiUrl: envConfig.apiUrl,
       devMachineIp: process.env.EXPO_PUBLIC_DEV_MACHINE_IP,
-      // 앱은 env만 읽지만 fingerprint가 평가된 extra를 해시해 지우면 runtimeVersion이 바뀐다
-      isDevelopment,
-      isProduction,
       revenueCatAppleApiKey: process.env.REVENUECAT_APPLE_API_KEY,
       revenueCatGoogleApiKey: process.env.REVENUECAT_GOOGLE_API_KEY,
       // 테스트 키는 개발 빌드에서만 쓴다. 운영·프리뷰 번들에 싣지 않는다
