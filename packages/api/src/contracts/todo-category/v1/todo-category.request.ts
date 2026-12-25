@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   CATEGORY_TODO_HANDLINGS,
   hexColorRegex,
+  TODO_CATEGORY_ICONS,
   TODO_CATEGORY_LIMITS,
 } from "../../../vocabulary/todo-category.constants.js";
 import { reorderPositionSchema } from "./todo-category.common.js";
@@ -23,6 +24,10 @@ export const createTodoCategorySchema = z.object({
     .string()
     .regex(hexColorRegex, "HEX 색상 코드 형식이 아닙니다 (예: #FF5733)")
     .meta({ description: "카테고리 색상 (HEX 7자, 예: #FF5733)" }),
+  icon: z
+    .enum(TODO_CATEGORY_ICONS)
+    .optional()
+    .meta({ description: "카테고리 그림의 key (선택, 생략하면 그림을 고르지 않은 카테고리)" }),
 });
 
 export const updateTodoCategorySchema = z
@@ -44,9 +49,15 @@ export const updateTodoCategorySchema = z
       .regex(hexColorRegex, "HEX 색상 코드 형식이 아닙니다 (예: #FF5733)")
       .optional()
       .meta({ description: "카테고리 색상 (선택, HEX 7자, 예: #FF5733)" }),
+    icon: z
+      .enum(TODO_CATEGORY_ICONS)
+      .nullable()
+      .optional()
+      .meta({ description: "카테고리 그림의 key (선택, null이면 지우고 생략하면 그대로 둔다)" }),
   })
-  .refine((data) => data.name != null || data.color != null, {
-    error: "카테고리명 또는 색상 중 하나는 입력해야 합니다",
+  // 그림 지우기(null)도 바꾸는 요청이라 값이 아니라 보냈는지를 본다
+  .refine((data) => data.name != null || data.color != null || Object.hasOwn(data, "icon"), {
+    error: "카테고리명, 색상, 그림 중 하나는 입력해야 합니다",
   });
 
 // todoHandling을 생략하면 출시 앱(1.15.0까지)의 규칙 그대로다: 할 일이 있으면 moveToCategoryId가 필요하다

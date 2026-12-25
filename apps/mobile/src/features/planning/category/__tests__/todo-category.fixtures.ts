@@ -14,7 +14,13 @@ import { todoCategoryDeletionPreviewSchema } from '../domains/todo-category-dele
 import { todoCategorySchema, todoCategorySummarySchema } from '../domains/todo-category.model';
 
 // 카테고리 기본값은 여기 한 곳이다. 모델과 DTO fixture가 함께 쓴다
-const TODO_CATEGORY = { id: 1, name: '기본', color: '#3B82F6', sortOrder: 0 } as const;
+const TODO_CATEGORY = {
+  id: 1,
+  name: '기본',
+  color: '#3B82F6',
+  icon: null,
+  sortOrder: 0,
+} as const;
 
 export const createTodoCategory = defineFixture(todoCategorySchema, TODO_CATEGORY);
 

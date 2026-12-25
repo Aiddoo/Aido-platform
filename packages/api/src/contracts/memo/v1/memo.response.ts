@@ -129,7 +129,7 @@ export const convertMemoToTodoResponseSchema = z
         isAllDay: true,
         visibility: "PUBLIC",
         recurrenceGroupId: null,
-        category: { id: 1, name: "기본", color: "#4A90D9", sortOrder: 0 },
+        category: { id: 1, name: "기본", color: "#4A90D9", icon: null, sortOrder: 0 },
         items: [],
         itemStats: { total: 0, completed: 0 },
         createdAt: "2026-01-17T10:00:00.000Z",
