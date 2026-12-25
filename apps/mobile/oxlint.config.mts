@@ -400,6 +400,7 @@ export default defineConfig({
         'src/shared/ui/{input,text-area,search-field,checkbox,choice-option,list-row,settings-list-group,tab-trigger,meter}/**',
         'src/shared/ui/{bottom-sheet,confirm-bottom-sheet,route-bottom-sheet,toast}/**',
         'src/shared/ui/{mascot,result,query-error-boundary}/**',
+        'src/features/planning/todo/components/calendar/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
