@@ -12,6 +12,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { useStoredValue } from '@src/shared/storage/use-stored-value';
 import { Button, InlineAlert } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { match } from 'ts-pattern';
 
 import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
@@ -25,10 +26,12 @@ const SOURCE: PushPermissionPromptSource = 'feed_card';
 
 interface PushPermissionNoticeProps {
   className?: string;
+  /** 보일 것이 없을 때 이 자리에 그릴 다음 차례의 안내 */
+  fallback?: ReactNode;
 }
 
 /** 알림을 거절했고 오늘 알림이 갈 할 일이 남아 있을 때만 보인다. 닫으면 계정마다 14일 동안 숨긴다 */
-export function PushPermissionNotice({ className }: PushPermissionNoticeProps) {
+export function PushPermissionNotice({ className, fallback }: PushPermissionNoticeProps) {
   const todayKey = useTodayKey();
   const [{ data: permission }, { data: preference }, { data: me }, { data: todayTodos }] =
     useSuspenseQueries({
@@ -64,7 +67,7 @@ export function PushPermissionNotice({ className }: PushPermissionNoticeProps) {
   );
 
   if (!isVisible) {
-    return null;
+    return fallback;
   }
 
   const dismiss = () => {

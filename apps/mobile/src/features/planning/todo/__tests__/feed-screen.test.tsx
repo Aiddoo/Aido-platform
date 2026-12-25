@@ -54,6 +54,7 @@ import FeedScreen from '../../../../../app/(app)/(tabs)/(todos)/feed/index';
 import { TODO_HIGHLIGHT_DURATION_MS } from '../constants/todo.constants';
 import { settleTodoBatchWrite } from '../queries/todo-cache';
 import { useCreateTodoMutationOptions } from '../queries/todo.mutations';
+import { createCategoryCompletion, createDailyCompletion } from './daily-completion.fixtures';
 import {
   createFriendTodoDto,
   createFriendTodoListResponseDto,
@@ -158,6 +159,14 @@ function getTodoRequestDates(httpClient: Awaited<ReturnType<typeof renderFeed>>[
   return httpClient.get.mock.calls
     .filter(([path]) => path === 'v1/todos')
     .map(([, config]) => config?.params?.startDate);
+}
+
+function getFeedScroll() {
+  const [feedScroll] = screen.container.queryAll(({ props }) => props.refreshControl != null);
+  if (feedScroll == null) {
+    throw new Error('피드 스크롤이 없습니다');
+  }
+  return feedScroll;
 }
 
 describe('FeedScreen', () => {
@@ -337,6 +346,196 @@ describe('FeedScreen', () => {
     });
   });
 
+  describe('어제 남은 할 일', () => {
+    const YESTERDAY = createDateKey('2026-11-10');
+    const LAUNDRY = createTodoDto({
+      id: 21,
+      title: '빨래',
+      startDate: YESTERDAY,
+      scheduledTime: null,
+    });
+    const LETTER = createTodoDto({
+      id: 22,
+      title: '편지',
+      startDate: YESTERDAY,
+      scheduledTime: null,
+    });
+    const MOVE_LABEL = '오늘로 가져오기';
+
+    /** 어제 할 일 둘이 남은 서버. 목록을 고쳐 쓰면 다음 조회부터 바뀐 값을 준다 */
+    function createYesterdayServer() {
+      const todosByDate: Record<string, ReturnType<typeof createTodoDto>[]> = {
+        [YESTERDAY]: [LAUNDRY, LETTER],
+        [TODAY]: [WORKOUT],
+      };
+      const completions = createPendingResponse(
+        ok({
+          completions: [
+            createDailyCompletion({
+              date: YESTERDAY,
+              categoryBreakdown: [createCategoryCompletion({ totalTodos: 2 })],
+            }),
+          ],
+          totalCompleteDays: 0,
+          dateRange: { startDate: '2026-11-01', endDate: '2026-12-05' },
+        }),
+      );
+      return {
+        todosByDate,
+        completions,
+        get: { 'v1/daily-completions': () => completions.response },
+      };
+    }
+
+    function toSchedule(todoId: number, startDate: string) {
+      return { todoId, startDate, endDate: null, scheduledTime: null };
+    }
+
+    it('가져오기를 같은 프레임에 두 번 눌러도 요청 한 번으로 오늘에 옮기고, 되돌리기 한 번으로 어제에 돌려놓는다', async () => {
+      // Given
+      const analytics = createAnalyticsStub();
+      const server = createYesterdayServer();
+      server.completions.settle();
+      const { httpClient } = await renderFeed({ ports: { analytics }, server });
+      httpClient.patch.mockResolvedValue(ok({ movedTodoIds: [21, 22], skipped: [] }));
+      expect(await screen.findByText('어제 남은 할 일 2개')).toBeOnTheScreen();
+      expect(screen.queryByTestId('todo-row-21')).toBeNull();
+
+      // When
+      server.todosByDate[YESTERDAY] = [];
+      server.todosByDate[TODAY] = [
+        { ...LAUNDRY, startDate: TODAY },
+        { ...LETTER, startDate: TODAY },
+        WORKOUT,
+      ];
+      await pressTwiceInSameFrame(screen.getByRole('button', { name: MOVE_LABEL }));
+
+      // Then
+      expect(await screen.findByText('2개를 오늘로 옮겼어요')).toBeOnTheScreen();
+      expect(await screen.findByTestId('todo-row-21')).toBeOnTheScreen();
+      expect(screen.getByTestId('todo-row-22')).toBeOnTheScreen();
+      await waitFor(() => expect(screen.queryByTestId('todo-carry-over')).toBeNull());
+      expect(httpClient.patch).toHaveBeenCalledTimes(1);
+      expect(httpClient.patch).toHaveBeenCalledWith('v1/todos/schedules', {
+        items: [toSchedule(21, TODAY), toSchedule(22, TODAY)],
+      });
+      expect(getTrackedEvents(analytics, 'todo_carry_over_completed')).toEqual([{ todo_count: 2 }]);
+
+      // When
+      server.todosByDate[YESTERDAY] = [LAUNDRY, LETTER];
+      server.todosByDate[TODAY] = [WORKOUT];
+      await fireEvent.press(screen.getByRole('button', { name: '되돌리기' }));
+
+      // Then
+      await waitFor(() => expect(screen.queryByTestId('todo-row-21')).toBeNull());
+      expect(httpClient.patch).toHaveBeenCalledTimes(2);
+      expect(httpClient.patch).toHaveBeenLastCalledWith('v1/todos/schedules', {
+        items: [toSchedule(21, YESTERDAY), toSchedule(22, YESTERDAY)],
+      });
+      await waitFor(() =>
+        expect(getTrackedEvents(analytics, 'todo_undo_completed')).toEqual([
+          { kind: 'reschedule', todo_count: 2 },
+        ]),
+      );
+    });
+
+    it('그사이 지운 할 일이 있으면 옮긴 수만 말하고 옮기지 못한 할 일은 카드에 남긴다', async () => {
+      // Given
+      const server = createYesterdayServer();
+      server.completions.settle();
+      const { httpClient } = await renderFeed({ server });
+      httpClient.patch.mockResolvedValue(
+        ok({ movedTodoIds: [21], skipped: [{ todoId: 22, code: ErrorCode.TODO_0801 }] }),
+      );
+      const move = await screen.findByRole('button', { name: MOVE_LABEL });
+
+      // When
+      server.todosByDate[YESTERDAY] = [LETTER];
+      server.todosByDate[TODAY] = [{ ...LAUNDRY, startDate: TODAY }, WORKOUT];
+      await fireEvent.press(move);
+
+      // Then
+      expect(await screen.findByText('1개를 오늘로 옮겼어요')).toBeOnTheScreen();
+      expect(await screen.findByText('어제 남은 할 일 1개')).toBeOnTheScreen();
+    });
+
+    it('옮기지 못하면 이유를 알리고 카드를 그대로 둔다', async () => {
+      // Given
+      silenceConsole('error');
+      const server = createYesterdayServer();
+      server.completions.settle();
+      const { httpClient } = await renderFeed({ server });
+      httpClient.patch.mockResolvedValue(fail(createApiError(ErrorCode.SYS_0001)));
+      const move = await screen.findByRole('button', { name: MOVE_LABEL });
+
+      // When
+      await fireEvent.press(move);
+
+      // Then
+      expect(await screen.findByText('날짜와 시간을 변경하지 못했어요')).toBeOnTheScreen();
+      expect(screen.getByText('어제 남은 할 일 2개')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: MOVE_LABEL })).toBeEnabled();
+      expect(screen.queryByTestId('todo-row-21')).toBeNull();
+    });
+
+    it('닫으면 아무것도 옮기지 않고, 피드를 다시 열어도 그날은 뜨지 않는다', async () => {
+      // Given
+      const analytics = createAnalyticsStub();
+      const server = createYesterdayServer();
+      server.completions.settle();
+      const { httpClient, di, unmount } = await renderFeed({ ports: { analytics }, server });
+      const close = await screen.findByRole('button', { name: '그대로 두기' });
+
+      // When
+      await fireEvent.press(close);
+      await waitFor(() => expect(screen.queryByTestId('todo-carry-over')).toBeNull());
+      await unmount();
+      await renderScreen(<FeedScreen />, { withLocalDate: true, withOverlay: true, di });
+      await screen.findByText('운동');
+
+      // Then
+      expect(screen.queryByTestId('todo-carry-over')).toBeNull();
+      expect(httpClient.patch).not.toHaveBeenCalled();
+      expect(getTrackedEvents(analytics, 'todo_carry_over_dismissed')).toHaveLength(1);
+    });
+
+    it('오늘이 아닌 날을 볼 때는 권하지 않고 어제 목록도 받지 않는다', async () => {
+      // Given
+      const server = createYesterdayServer();
+      server.completions.settle();
+
+      // When
+      const { httpClient } = await renderFeed({ params: { date: TOMORROW }, server });
+      await screen.findByTestId('todo-add-1');
+      await screen.findByText('자주 하는 일을 반복으로 만들어요');
+
+      // Then
+      expect(screen.queryByTestId('todo-carry-over')).toBeNull();
+      expect(getTodoRequestDates(httpClient)).not.toContain(YESTERDAY);
+    });
+
+    it('할 일보다 늦게 알면 줄을 밀지 않고, 새로고침할 때 권한다', async () => {
+      // Given
+      const server = createYesterdayServer();
+      const { httpClient } = await renderFeed({ server });
+      await screen.findByText('운동');
+
+      // When
+      await act(async () => server.completions.settle());
+      await waitFor(() => expect(getTodoRequestDates(httpClient)).toContain(YESTERDAY));
+      await act(() => jest.advanceTimersByTimeAsync(0));
+
+      // Then
+      expect(screen.queryByTestId('todo-carry-over')).toBeNull();
+
+      // When
+      await act(async () => getFeedScroll().props.refreshControl.props.onRefresh());
+
+      // Then
+      expect(await screen.findByText('어제 남은 할 일 2개')).toBeOnTheScreen();
+    });
+  });
+
   describe('완료', () => {
     it('할 일을 체크하면 응답 전에 완료로 보이고 완료 요청을 보낸다', async () => {
       // Given
@@ -424,8 +623,13 @@ describe('FeedScreen', () => {
 
       // Then
       await waitFor(() => expect(screen.getByTestId('sub-todo-checkbox-5')).toBeChecked());
-      expect(screen.getByText('1/1')).toBeOnTheScreen();
       expect(httpClient.patch).toHaveBeenCalledWith('v1/todos/1/items/5', { completed: true });
+
+      // When
+      await fireEvent.press(screen.getByText('운동'));
+
+      // Then
+      expect(await screen.findByText('1/1')).toBeOnTheScreen();
       await act(async () => pending.settle());
     });
 
@@ -1437,14 +1641,6 @@ describe('FeedScreen', () => {
       };
     }
 
-    function getFeedScroll() {
-      const [feedScroll] = screen.container.queryAll(({ props }) => props.refreshControl != null);
-      if (feedScroll == null) {
-        throw new Error('피드 스크롤이 없습니다');
-      }
-      return feedScroll;
-    }
-
     it('앞서 뜰 알림 화면이 없다고 정해지면 친구가 없는 계정에 친구 줄 안내를 띄우고, 피드를 내리면 닫는다', async () => {
       // Given
       const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({ guard: 'closed' });
@@ -1472,10 +1668,11 @@ describe('FeedScreen', () => {
       expect(getShownCoachmarks()).toEqual([]);
     });
 
-    it('친구 줄 안내가 남은 동안에는 AI 안내를 띄우지 않고, 닫은 뒤에 띄운다', async () => {
+    it('친구 줄 안내가 남은 동안에는 월 보기를 열어도 년 보기 안내를 미루고, 닫은 뒤에 띄운다', async () => {
       // Given
       const { getShownCoachmarks } = await renderFeedWithCoachmarks({ guard: 'closed' });
       await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
+      await fireEvent.press(screen.getByRole('tab', { name: '월 보기' }));
       await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
       expect(getShownCoachmarks()).toEqual([{ kind: 'friend-strip' }]);
 
@@ -1488,27 +1685,28 @@ describe('FeedScreen', () => {
         () =>
           expect(getShownCoachmarks()).toEqual([
             { kind: 'friend-strip' },
-            { kind: 'ai-feature-update' },
+            { kind: 'calendar-year' },
           ]),
         POPOVER_WAIT,
       );
     });
 
-    it('피드가 움직이는 동안에는 AI 안내를 내렸다가 멈추면 다시 띄우고 본 것으로 남기지 않는다', async () => {
+    it('피드가 움직이는 동안에는 년 보기 안내를 내렸다가 멈추면 다시 띄우고 본 것으로 남기지 않는다', async () => {
       // Given
       const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({
         guard: 'closed',
         seen: ['friend-strip'],
       });
+      await fireEvent.press(await screen.findByRole('tab', { name: '월 보기' }));
       await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
-      expect(getShownCoachmarks()).toEqual([{ kind: 'ai-feature-update' }]);
+      expect(getShownCoachmarks()).toEqual([{ kind: 'calendar-year' }]);
 
       // When
       await fireEvent(getFeedScroll(), 'momentumScrollBegin');
 
       // Then
       await waitFor(() => expect(screen.queryByTestId('hint-popover')).toBeNull());
-      expect(records.hasSeen({ accountId: ME_ID, kind: 'ai-feature-update' })).toBe(false);
+      expect(records.hasSeen({ accountId: ME_ID, kind: 'calendar-year' })).toBe(false);
 
       // When
       await fireEvent(getFeedScroll(), 'momentumScrollEnd');
@@ -1517,34 +1715,12 @@ describe('FeedScreen', () => {
       expect(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT)).toBeOnTheScreen();
     });
 
-    it('위의 할 일이 지워져 입구가 옮겨 가면 AI 안내를 내렸다가 새 자리에서 다시 띄운다', async () => {
-      // Given
-      const { records } = await renderFeedWithCoachmarks({
-        guard: 'closed',
-        seen: ['friend-strip'],
-      });
-      const moveEntryTo = (y: number) =>
-        fireEvent(screen.getByTestId('feed-suggestion-entry'), 'layout', {
-          nativeEvent: { layout: { x: 0, y, width: 402, height: 56 } },
-        });
-      await moveEntryTo(600);
-      await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
-
-      // When
-      await moveEntryTo(520);
-
-      // Then
-      await waitFor(() => expect(screen.queryByTestId('hint-popover')).toBeNull());
-      expect(records.hasSeen({ accountId: ME_ID, kind: 'ai-feature-update' })).toBe(false);
-      expect(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT)).toBeOnTheScreen();
-    });
-
     it('반복을 미리 만드는 기간을 넘긴 날을 보면 안내 줄을 두고, 진행 중인 반복이 있으면 설명을 스스로 띄운다', async () => {
       // When
       const { httpClient, getShownCoachmarks } = await renderFeedWithCoachmarks({
         params: { date: BEYOND_REPEAT_HORIZON },
         guard: 'closed',
-        seen: ['friend-strip', 'ai-feature-update'],
+        seen: ['friend-strip'],
         server: { get: { 'v1/todos/overview': ok(ACTIVE_REPEAT_OVERVIEW) } },
       });
 
@@ -1560,7 +1736,7 @@ describe('FeedScreen', () => {
       const { getShownCoachmarks } = await renderFeedWithCoachmarks({
         params: { date: BEYOND_REPEAT_HORIZON },
         guard: 'pending',
-        seen: ['friend-strip', 'ai-feature-update'],
+        seen: ['friend-strip'],
         server: { get: { 'v1/todos/overview': ok(ACTIVE_REPEAT_OVERVIEW) } },
       });
       await screen.findByTestId('repeat-horizon-hint');
@@ -1576,7 +1752,7 @@ describe('FeedScreen', () => {
       // Given
       const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({
         guard: 'closed',
-        seen: ['friend-strip', 'ai-feature-update'],
+        seen: ['friend-strip'],
       });
       await screen.findByText('운동');
       await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
@@ -1595,23 +1771,6 @@ describe('FeedScreen', () => {
       // Then
       await waitFor(() => expect(screen.queryByTestId('hint-popover')).toBeNull());
       expect(records.hasSeen({ accountId: ME_ID, kind: 'calendar-year' })).toBe(true);
-    });
-
-    it('AI 제안 입구 안내가 남은 동안에는 월 보기를 열어도 년 보기 안내를 미룬다', async () => {
-      // Given
-      const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({
-        guard: 'closed',
-        seen: ['friend-strip'],
-      });
-      await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
-
-      // When
-      await fireEvent.press(screen.getByRole('tab', { name: '월 보기' }));
-      await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
-
-      // Then
-      expect(getShownCoachmarks()).toEqual([{ kind: 'ai-feature-update' }]);
-      expect(records.hasSeen({ accountId: ME_ID, kind: 'calendar-year' })).toBe(false);
     });
 
     it('보는 날이 미리 만드는 기간 안이면 반복 안내 줄을 두지 않는다', async () => {
@@ -1675,13 +1834,9 @@ describe('FeedScreen', () => {
       // Given
       const { httpClient } = await renderFeed();
       await screen.findByText('운동');
-      const [feedScroll] = screen.container.queryAll(({ props }) => props.refreshControl != null);
-      if (feedScroll == null) {
-        throw new Error('피드 스크롤이 없습니다');
-      }
 
       // When
-      await act(async () => feedScroll.props.refreshControl.props.onRefresh());
+      await act(async () => getFeedScroll().props.refreshControl.props.onRefresh());
 
       // Then
       await waitFor(() => expect(getTodoRequestDates(httpClient)).toEqual([TODAY, TODAY]));

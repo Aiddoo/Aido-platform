@@ -5,11 +5,13 @@ import { useWhatsNewFeed } from '@src/features/app-config/whats-new/hooks/use-wh
 import { SuggestionEntry } from '@src/features/assistant/suggestion/components/suggestion-entry';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import { ActivationChecklist } from '@src/features/device/activation/components/activation-checklist';
+import { useActivationChecklist } from '@src/features/device/activation/hooks/use-activation-checklist';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { TodoCommentPane } from '@src/features/engagement/comment/components/todo-comment-pane';
 import { TodoCommentTitleBar } from '@src/features/engagement/comment/components/todo-comment-title-bar';
 import { TodoDetailSummary } from '@src/features/engagement/comment/components/todo-detail-summary';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
+import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { MemoExportNotice } from '@src/features/notes/memo/components/memo-export-notice';
 import { NotificationBellToolbar } from '@src/features/notification/components/notification-bell-toolbar';
 import { PushPermissionNotice } from '@src/features/notification/components/push-permission-notice';
@@ -24,7 +26,9 @@ import { FriendCalendar } from '@src/features/planning/todo/components/calendar/
 import { MyCalendar } from '@src/features/planning/todo/components/calendar/my-calendar';
 import { RepeatHorizonHint } from '@src/features/planning/todo/components/calendar/repeat-horizon-hint';
 import { FriendTodoList } from '@src/features/planning/todo/components/friend-todo-list';
+import { TodoCarryOverCard } from '@src/features/planning/todo/components/todo-carry-over-card';
 import { TodoList } from '@src/features/planning/todo/components/todo-list';
+import { useCarryOverTodos } from '@src/features/planning/todo/hooks/use-carry-over-todos';
 import {
   useFeedDateKey,
   useFeedFriendId,
@@ -37,13 +41,18 @@ import {
   refreshFeedTodos,
   refreshFriendTodos,
 } from '@src/features/planning/todo/queries/todo-cache';
-import { useGetFriendTodosQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
+import {
+  useGetFriendTodosQueryOptions,
+  useGetTodosByDateQueryOptions,
+} from '@src/features/planning/todo/queries/todo.queries';
+import { getTopFeedGuide } from '@src/features/planning/todo/utils/feed-guide.view-model';
 import { FriendStrip } from '@src/features/social/friend/components/friend-strip';
 import type { FriendUser } from '@src/features/social/friend/domains/friend.model';
 import {
   type RouteFriend,
   useSuspenseRouteFriend,
 } from '@src/features/social/friend/hooks/use-suspense-route-friend';
+import { refreshFriends } from '@src/features/social/friend/queries/friend-cache';
 import { useGetFriendsInfiniteQueryOptions } from '@src/features/social/friend/queries/friend.queries';
 import { InviteEntryBanner } from '@src/features/social/invite/components/invite-entry-banner';
 import { useIsInviteAvailable } from '@src/features/social/invite/hooks/use-is-invite-available';
@@ -70,9 +79,14 @@ import {
   StyledSafeAreaView,
   TintedRefreshControl,
 } from '@src/shared/ui';
-import { useInfiniteQuery, usePrefetchQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  usePrefetchQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useIsFocused, useRouter } from 'expo-router';
 import {
   type ComponentProps,
   type ComponentRef,
@@ -158,7 +172,7 @@ export default function FeedScreen() {
                 <MyFeed
                   onScrollBeginDrag={() => setHasScrolledFeed(true)}
                   shouldShowHint={shouldShowCoachmarks}
-                  shouldShowSuggestionHint={shouldShowCoachmarks && !shouldFriendHintGoFirst}
+                  shouldShowYearHint={shouldShowCoachmarks && !shouldFriendHintGoFirst}
                 />
               ))
               .exhaustive()}
@@ -198,37 +212,25 @@ interface MyFeedProps extends Pick<
 > {
   /** 먼저 뜰 자동 화면(알림 화면·새로운 기능)이 남았으면 false라 말풍선을 미룬다 */
   shouldShowHint: boolean;
-  /** 위의 친구 줄 안내가 남아 있으면 false라 AI 안내를 미룬다. 말풍선은 한 번에 하나다 */
-  shouldShowSuggestionHint: boolean;
+  /** 위의 친구 줄 안내가 남아 있으면 false라 년 보기 안내를 미룬다. 말풍선은 한 번에 하나다 */
+  shouldShowYearHint: boolean;
 }
 
-function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }: MyFeedProps) {
+function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowYearHint }: MyFeedProps) {
   const [selectedDateKey] = useFeedDateKey();
-
   // 라이브러리가 ref를 컴포넌트 타입으로 적어 두었지만 실제로 오는 값은 ScrollView 노드다
-  const scrollRef = useRef<
-    ComponentRef<typeof ScrollViewContainer> & ComponentRef<typeof ScrollView>
-  >(null);
-
-  const queryClient = useQueryClient();
-  const isPushOff = useIsPushReminderOff();
+  const scrollRef = useRef<FeedScrollNode>(null);
+  // 말풍선은 열 때 잰 자리에 머물러 피드가 움직이는 동안 내렸다가 멈춘 자리에서 다시 잰다
+  const [isScrolling, setIsScrolling] = useState(false);
   // 줄을 집어 든 동안 Android의 당겨서 새로고침이 끌기를 가로채지 않게 끈다
   const [isRowHeld, setIsRowHeld] = useState(false);
+  const [isRefreshing, handleRefresh] = useRefreshMyFeed();
 
-  // 말풍선은 열 때 잰 자리에 머물러 피드가 움직이는 동안 AI 제안 입구 안내를 내렸다가 멈춘 자리에서 다시 잰다
-  const [isScrolling, setIsScrolling] = useState(false);
-  // 년 보기 안내는 맨 뒤라 AI 제안 입구 안내까지 끝낸 뒤에 연다
-  const [isSuggestionHintPending] = useMyPendingCoachmark('ai-feature-update');
-  const shouldShowYearHint = shouldShowSuggestionHint && !isSuggestionHintPending;
-  // 할 일을 지우거나 카드가 접히면 스크롤 없이도 입구가 옮겨 간다
-  const [suggestionEntryTop, setSuggestionEntryTop] = useState<number>();
-
-  const whatsNew = useFirstFeedGuides();
-  const [isRefreshing, handleRefresh] = useRefresh(() => {
-    // 날씨는 위치부터 다시 읽어 늦을 수 있다. 당김 표시는 할 일만 기다리고 날씨 실패는 날씨 칸이 보인다
-    refreshWeather(queryClient).catch(noop);
-    return refreshFeedTodos(queryClient);
+  const isPushOff = useIsPushReminderOff();
+  const { topGuide, isTopGuideDeciding, carryOverTodos, dismissCarryOver } = useTopGuide({
+    isRefreshing,
   });
+  const whatsNew = useFirstFeedGuides();
 
   return (
     <ScrollViewContainer
@@ -260,68 +262,134 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
 
         <Spacing size={12} />
 
-        {/* 스스로 숨는 안내는 숨을 때 간격도 함께 사라지게 아래 12를 자기 className으로 가진다 */}
-        <ActivationChecklist className="mx-4 mb-3" />
+        {match(topGuide)
+          .with('carryOver', () => (
+            <TodoCarryOverCard
+              className="mx-2 mb-3"
+              todos={carryOverTodos}
+              onDismiss={dismissCarryOver}
+            />
+          ))
+          .with('activation', () => <ActivationChecklist className="mx-4 mb-3" />)
+          .with(null, () => null)
+          .exhaustive()}
 
         <QueryErrorBoundary resetKeys={[selectedDateKey]} fallback={TodoList.Error}>
           <Suspense fallback={<TodoList.Loading />}>
-            <TodoRevealProvider scrollRef={scrollRef}>
-              <TodoList
-                key={selectedDateKey}
-                isPushOff={isPushOff}
-                onRowHeldChange={setIsRowHeld}
-              />
-            </TodoRevealProvider>
+            {isTopGuideDeciding ? (
+              <TodoList.Loading />
+            ) : (
+              <TodoRevealProvider scrollRef={scrollRef}>
+                <TodoList
+                  key={selectedDateKey}
+                  isPushOff={isPushOff}
+                  onRowHeldChange={setIsRowHeld}
+                />
+              </TodoRevealProvider>
+            )}
           </Suspense>
         </QueryErrorBoundary>
 
         <Spacing size={20} />
 
-        <MemoExportNotice className="mx-4 mb-3" />
-
-        {/* 할 일이 없는 계정만 보는 안내라 로딩·실패 때 자리를 잡지 않는다 */}
+        {/* 목록 아래 안내는 한 번에 하나다. 앞의 안내가 보일 것이 없을 때만 다음 안내를 그려 묻지도 세지도 않는다.
+            대부분 안 보여 로딩·실패 때 자리를 잡지 않는다 */}
         <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
           <Suspense fallback={null}>
-            <TodoImportEntryNotice className="mx-4 mb-3" />
+            <MemoExportNotice
+              className="mx-4 mb-3"
+              fallback={
+                <PushPermissionNotice
+                  className="mx-4 mb-3"
+                  fallback={
+                    <TodoImportEntryNotice
+                      className="mx-4 mb-3"
+                      fallback={
+                        <InviteEntryBanner
+                          className="mx-4 mb-3"
+                          fallback={
+                            whatsNew.isReentryVisible && (
+                              <WhatsNewEntryNotice
+                                className="mx-4 mb-3"
+                                onPress={whatsNew.openFromReentry}
+                                onClose={whatsNew.dismissReentry}
+                              />
+                            )
+                          }
+                        />
+                      }
+                    />
+                  }
+                />
+              }
+            />
           </Suspense>
         </QueryErrorBoundary>
 
-        <InviteEntryBanner className="mx-4 mb-3" />
-
-        {whatsNew.isReentryVisible && (
-          <WhatsNewEntryNotice
-            className="mx-4 mb-3"
-            onPress={whatsNew.openFromReentry}
-            onDismiss={whatsNew.dismissReentry}
-          />
-        )}
-
-        {/* 조회해야 보일지 아는 안내 카드라 로딩·실패 때 자리를 잡지 않는다. 대부분 안 보여 자리를 잡으면 아래가 밀린다 */}
-        <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
-          <Suspense fallback={null}>
-            <PushPermissionNotice className="mx-4 mb-3" />
+        <QueryErrorBoundary fallback={SuggestionEntry.Error}>
+          <Suspense fallback={<SuggestionEntry.Loading />}>
+            <SuggestionEntry />
           </Suspense>
         </QueryErrorBoundary>
-
-        <Box
-          className="px-4"
-          testID="feed-suggestion-entry"
-          onLayout={(event) => setSuggestionEntryTop(event.nativeEvent.layout.y)}
-        >
-          <QueryErrorBoundary fallback={SuggestionEntry.Error}>
-            <Suspense fallback={<SuggestionEntry.Loading />}>
-              <SuggestionEntry
-                shouldShowHint={shouldShowSuggestionHint && !isScrolling}
-                hintDismissKey={suggestionEntryTop?.toString()}
-              />
-            </Suspense>
-          </QueryErrorBoundary>
-        </Box>
 
         <Spacing size={20} />
       </StyledSafeAreaView>
     </ScrollViewContainer>
   );
+}
+
+type FeedScrollNode = ComponentRef<typeof ScrollViewContainer> & ComponentRef<typeof ScrollView>;
+
+function useRefreshMyFeed() {
+  const queryClient = useQueryClient();
+
+  return useRefresh(() => {
+    // 날씨는 위치부터 다시 읽어 늦을 수 있다. 당김 표시는 할 일만 기다리고 날씨·친구 줄의 실패는 그 칸이 보인다
+    refreshWeather(queryClient).catch(noop);
+    refreshFriends(queryClient).catch(noop);
+    return refreshFeedTodos(queryClient);
+  });
+}
+
+/** 목록 위 안내 한 칸. 할 일 줄과 같은 순간에 정하고, 날짜를 바꾸거나 새로고침하거나 돌아올 때만 다시 정해 줄을 밀지 않는다 */
+function useTopGuide({ isRefreshing }: { isRefreshing: boolean }) {
+  const [selectedDateKey] = useFeedDateKey();
+  const visitCount = useVisitCount();
+  const { carryOverTodos, dismissCarryOver } = useCarryOverTodos();
+  const { isVisible: isActivationVisible, isDeciding } = useActivationChecklist();
+  // 시작 체크리스트를 띄울지 정하는 동안에도 할 일을 함께 받아 둘이 같은 순간에 뜬다
+  const { isSuccess: hasTodos } = useQuery(
+    useGetTodosByDateQueryOptions({ date: selectedDateKey }),
+  );
+  usePrefetchQuery(useGetPreferenceQueryOptions());
+
+  const guide = getTopFeedGuide({
+    hasCarryOverTodos: 0 < carryOverTodos.length,
+    isActivationVisible,
+  });
+  const decisionKey = [selectedDateKey, visitCount, isRefreshing, hasTodos && !isDeciding].join();
+  const [decided, setDecided] = useState({ decisionKey, guide });
+  if (decided.decisionKey !== decisionKey) {
+    setDecided({ decisionKey, guide });
+  }
+
+  return {
+    topGuide: decided.guide,
+    isTopGuideDeciding: isDeciding,
+    carryOverTodos,
+    dismissCarryOver,
+  };
+}
+
+/** 이 화면을 보기 시작한 횟수. 다른 화면에 다녀오면 는다 */
+function useVisitCount(): number {
+  const isFocused = useIsFocused();
+  const [visit, setVisit] = useState({ isFocused, count: 0 });
+  if (visit.isFocused !== isFocused) {
+    setVisit({ isFocused, count: visit.count + (isFocused ? 1 : 0) });
+  }
+
+  return visit.count;
 }
 
 function FriendFeed() {
@@ -460,7 +528,7 @@ function useShouldShowCoachmarks(): boolean {
   return shouldShowCoachmarks;
 }
 
-/** 말풍선은 한 번에 하나다. 친구가 없어 친구 줄 안내가 남았으면 그 안내를 닫거나 피드를 내린 뒤에 AI 개편 안내를 연다 */
+/** 말풍선은 한 번에 하나다. 친구가 없어 친구 줄 안내가 남았으면 그 안내를 닫거나 피드를 내린 뒤에 다음 안내를 연다 */
 function useShouldFriendHintGoFirst({ hasScrolledFeed }: { hasScrolledFeed: boolean }): boolean {
   const [isFriendHintPending] = useMyPendingCoachmark('friend-strip');
   const { data: friends } = useInfiniteQuery(useGetFriendsInfiniteQueryOptions());

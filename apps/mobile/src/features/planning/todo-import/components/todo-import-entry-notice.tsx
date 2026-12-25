@@ -18,7 +18,7 @@ import { CalendarImportDuoIcon, InlineAlert } from '@src/shared/ui';
 import { getOsPermissionAccess } from '@src/shared/utils/get-os-permission-access';
 import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { type ComponentProps, useEffect } from 'react';
+import { type ComponentProps, type ReactNode, useEffect } from 'react';
 
 import { type TodoImportOffer, TodoImportOfferPolicy } from '../domains/todo-import-offer.model';
 import { useGetCalendarPermissionQueryOptions } from '../queries/todo-import-source.queries';
@@ -26,10 +26,16 @@ import { todoImportFeedEntryStoredValue } from '../schemas/todo-import-feed-entr
 
 const ICON_SIZE = 24;
 
-type TodoImportEntryNoticeProps = Pick<ComponentProps<typeof InlineAlert>, 'className' | 'testID'>;
+interface TodoImportEntryNoticeProps extends Pick<
+  ComponentProps<typeof InlineAlert>,
+  'className' | 'testID'
+> {
+  /** 보일 것이 없을 때 이 자리에 그릴 다음 차례의 안내 */
+  fallback?: ReactNode;
+}
 
 /** 할 일이 하나도 없는 계정에 캘린더 일정 가져오기를 권한다. 닫거나 할 일이 있다고 확인되면 그 계정에서 다시 띄우지 않는다 */
-export function TodoImportEntryNotice(props: TodoImportEntryNoticeProps) {
+export function TodoImportEntryNotice({ fallback, ...props }: TodoImportEntryNoticeProps) {
   const { t } = useTranslation('todoImport');
   const router = useRouter();
   const todayKey = useTodayKey();
@@ -51,14 +57,14 @@ export function TodoImportEntryNotice(props: TodoImportEntryNoticeProps) {
     hasTodayTodo,
     hasTodoRecord: null,
   };
-  const { data: hasTodoRecord } = useQuery({
+  const { data: hasTodoRecord, isLoading: isAskingTodoRecord } = useQuery({
     ...useGetTodoOverviewQueryOptions(),
     select: selectHasTodo,
     enabled: TodoImportOfferPolicy.shouldAskTodoRecord(offerBeforeRecord),
   });
 
   const offer: TodoImportOffer = { ...offerBeforeRecord, hasTodoRecord: hasTodoRecord ?? null };
-  // 기록을 읽는 동안·읽지 못했으면 자리를 잡지 않는다
+  // 읽지 못했으면 권하지 않는다
   const isVisible = TodoImportOfferPolicy.isOffered(offer);
   const shouldRememberHasTodo = TodoImportOfferPolicy.shouldRememberHasTodo(offer);
 
@@ -80,8 +86,11 @@ export function TodoImportEntryNotice(props: TodoImportEntryNoticeProps) {
     router.push('/todo-import');
   });
 
-  if (!isVisible) {
+  if (isAskingTodoRecord) {
     return null;
+  }
+  if (!isVisible) {
+    return fallback;
   }
 
   const dismiss = () => {
@@ -95,7 +104,7 @@ export function TodoImportEntryNotice(props: TodoImportEntryNoticeProps) {
         <CalendarImportDuoIcon
           width={fontScaledSize(ICON_SIZE)}
           height={fontScaledSize(ICON_SIZE)}
-          colorClassName="text-gray-9"
+          colorClassName="text-foreground"
         />
       }
       title={t('entry.feedTitle')}

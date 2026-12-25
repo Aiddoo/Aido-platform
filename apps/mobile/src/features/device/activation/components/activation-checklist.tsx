@@ -1,34 +1,17 @@
 import { INVITEE_REWARDS } from '@aido/api/vocabulary';
-import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
-import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
-import { useGetTodoOverviewQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { InviteRewardPolicy } from '@src/features/social/invite/domains/invite-reward.model';
 import { InvitePolicy } from '@src/features/social/invite/domains/invite.model';
 import { useIsInviteAvailable } from '@src/features/social/invite/hooks/use-is-invite-available';
 import { useOpenMyInvite } from '@src/features/social/invite/hooks/use-open-my-invite';
 import { useGetInviteQueryOptions } from '@src/features/social/invite/queries/invite.queries';
-import { ANIMATION } from '@src/shared/constants/animation';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
-import { useStoredValue } from '@src/shared/storage/use-stored-value';
-import { Box, CheckmarkIcon, HStack, Text, VStack } from '@src/shared/ui';
+import { Box, CheckmarkIcon, HeightReveal, HStack, Text, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
-import { Chip, PressableFeedback } from 'heroui-native';
-import { type ReactNode, useEffect, useState } from 'react';
-import type { LayoutChangeEvent } from 'react-native';
-import Animated, {
-  ReduceMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { Chip, PressableFeedback, Surface } from 'heroui-native';
 
-import { ActivationPolicy } from '../domains/activation.model';
-import { selectActivationTodoRecord } from '../queries/activation.queries';
-import { activationProgressStoredValue } from '../schemas/activation-progress-storage.schema';
+import { useActivationChecklist } from '../hooks/use-activation-checklist';
 
 interface ActivationChecklistProps {
   className?: string;
@@ -38,35 +21,18 @@ export function ActivationChecklist({ className }: ActivationChecklistProps) {
   const { t } = useTranslation(['todo', 'invite']);
   const { steps, isVisible } = useActivationChecklist();
   const isInviteAvailable = useIsInviteAvailable();
-  // 초대 요약은 기능이 켜진 걸 확인한 뒤에만 부른다(꺼져 있으면 서버가 거절한다)
+  // 초대 요약은 카드가 보이고 기능이 켜진 걸 확인한 뒤에만 부른다(꺼져 있으면 서버가 거절한다)
   const { data: invite } = useQuery({
     ...useGetInviteQueryOptions(),
-    enabled: isInviteAvailable,
+    enabled: isInviteAvailable && isVisible,
     throwOnError: false,
   });
   const openMyInvite = useOpenMyInvite();
-  // 끝나서 숨길 때도 접히는 동안은 그려 두어 아래 목록이 한 번에 뛰지 않게 한다
-  const [isMounted, setIsMounted] = useState(isVisible);
-  // 첫 화면부터 보이던 카드는 그대로 두고, 조회가 끝난 뒤 늦게 나타나는 카드만 펼치며 보여 아래 목록이 뛰지 않게 한다
-  const [isRevealedLate] = useState(!isVisible);
-  if (isVisible && !isMounted) {
-    setIsMounted(true);
-  }
-  const handleCollapsed = () => setIsMounted(false);
-
-  if (!isMounted) {
-    return null;
-  }
 
   return (
-    <ActivationChecklistCollapse
-      isOpen={isVisible}
-      isRevealedLate={isRevealedLate}
-      onCollapsed={handleCollapsed}
-    >
-      <VStack
-        gap={12}
-        className={cn('rounded-2xl border border-gray-2 bg-gray-1 p-4', className)}
+    <HeightReveal isOpen={isVisible}>
+      <Surface
+        className={cn('gap-3', className)}
         accessibilityLabel={t('activation.accessibilityLabel')}
       >
         <VStack gap={2}>
@@ -86,62 +52,8 @@ export function ActivationChecklist({ className }: ActivationChecklistProps) {
             onPress={() => openMyInvite('activation_checklist')}
           />
         )}
-      </VStack>
-    </ActivationChecklistCollapse>
-  );
-}
-
-interface ActivationChecklistCollapseProps {
-  isOpen: boolean;
-  isRevealedLate: boolean;
-  onCollapsed: () => void;
-  children: ReactNode;
-}
-
-function ActivationChecklistCollapse({
-  isOpen,
-  isRevealedLate,
-  onCollapsed,
-  children,
-}: ActivationChecklistCollapseProps) {
-  const contentHeight = useSharedValue(0);
-  const progress = useSharedValue(isRevealedLate ? 0 : 1);
-
-  useEffect(() => {
-    if (isOpen) {
-      progress.set(
-        withTiming(1, { duration: ANIMATION.durationMs.slow, reduceMotion: ReduceMotion.System }),
-      );
-      return;
-    }
-    progress.set(
-      withTiming(
-        0,
-        { duration: ANIMATION.durationMs.slow, reduceMotion: ReduceMotion.System },
-        (isFinished) => {
-          if (isFinished) {
-            scheduleOnRN(onCollapsed);
-          }
-        },
-      ),
-    );
-  }, [isOpen, onCollapsed, progress]);
-
-  // Reanimated는 빠진 키를 되돌리지 않아 height를 명시해야 애니메이션 값이 굳지 않는다
-  const animatedStyle = useAnimatedStyle(() =>
-    progress.get() === 1
-      ? { height: 'auto', opacity: 1 }
-      : { height: contentHeight.get() * progress.get(), opacity: progress.get() },
-  );
-
-  const handleLayout = (event: LayoutChangeEvent) => {
-    contentHeight.set(event.nativeEvent.layout.height);
-  };
-
-  return (
-    <Animated.View style={[{ overflow: 'hidden' }, animatedStyle]}>
-      <Box onLayout={handleLayout}>{children}</Box>
-    </Animated.View>
+      </Surface>
+    </HeightReveal>
   );
 }
 
@@ -222,7 +134,7 @@ interface ActivationStepIndicatorProps {
   isCompleted: boolean;
 }
 
-// white 토큰은 다크 모드에서 어두워져 체크는 Avatar 선택 배지 색을 쓰고, 두 상태 크기·테두리를 같게 둬 행이 움직이지 않는다
+// 두 상태의 크기와 테두리를 같게 둬 행이 움직이지 않는다
 function ActivationStepIndicator({ isCompleted }: ActivationStepIndicatorProps) {
   const fontScaledSize = useFontScaledSize();
   const size = fontScaledSize(24);
@@ -233,49 +145,16 @@ function ActivationStepIndicator({ isCompleted }: ActivationStepIndicatorProps) 
       style={{ width: size, height: size }}
       className={cn(
         'items-center justify-center rounded-full border-[1.5px]',
-        isCompleted ? 'border-main bg-main' : 'border-gray-5',
+        isCompleted ? 'border-accent bg-accent' : 'border-outline',
       )}
     >
       {isCompleted && (
         <CheckmarkIcon
           width={checkSize}
           height={checkSize}
-          colorClassName="text-white dark:text-gray-9"
+          colorClassName="text-accent-foreground"
         />
       )}
     </Box>
   );
-}
-
-function useActivationChecklist() {
-  const isAuthenticated = useAuthStatus() === 'authenticated';
-  const { data: user } = useQuery({ ...useGetMeQueryOptions(), enabled: isAuthenticated });
-  // 진행은 기기 저장소가 원본이다. 할 일 저장이 기록하면 구독으로 바로 따라간다
-  const [progress] = useStoredValue(
-    activationProgressStoredValue,
-    isAuthenticated ? user?.id : undefined,
-  );
-  const now = useMinuteNow();
-  const isActivationPending =
-    isAuthenticated &&
-    user != null &&
-    ActivationPolicy.isActivationPending(progress, { signedUpAt: user.createdAt, now });
-  // 재설치·다른 기기에서도 같은 진행을 보이도록 서버의 할 일 기록을 함께 본다. 대상 사용자에게만 부른다
-  const todoRecordQuery = useQuery({
-    ...useGetTodoOverviewQueryOptions(),
-    select: selectActivationTodoRecord,
-    enabled: isActivationPending,
-  });
-  const todoRecord = todoRecordQuery.data ?? null;
-  // 끝낸 사용자에게 카드가 잠깐 보였다 사라지지 않게 서버 기록을 읽은 뒤 띄우고, 실패하면 기기 기록만 본다.
-  // 실패 뒤 다른 화면이 다시 읽는 동안 isError가 풀려 카드가 접혔다 펴지지 않게 한 번 끝났는지로 가른다
-  const hasSettledTodoRecord = todoRecordQuery.isFetched;
-
-  return {
-    steps: ActivationPolicy.getChecklistSteps(progress, todoRecord),
-    isVisible:
-      isActivationPending &&
-      hasSettledTodoRecord &&
-      !ActivationPolicy.hasFinishedRequiredSteps(progress, todoRecord),
-  };
 }
