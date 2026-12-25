@@ -37,11 +37,6 @@ import {
   type WrittenDelayRule,
   type WrittenRepeatRule,
 } from './title-schedule-grammar.model';
-import {
-  findWrittenSchedule,
-  type TitleScheduleClock,
-  type WrittenSchedule,
-} from './written-schedule.model';
 
 interface ClockReading {
   hour: number;
@@ -167,6 +162,18 @@ const TIME_RANGE = {
   before: /\d\s*(?:-|–|to)\s*$/iu,
   after: new RegExp(`^\\s*(?:-|–|to|until|till)\\s*(?:\\d|noon|${WEEKDAY})`, 'iu'),
 };
+const CLOCK_HOUR = '\\d{1,2}(?::\\d{2})?(?:\\s?[ap]\\.?m\\.?)?';
+const TIME_SPAN = new RegExp(
+  `(^|\\s)((?:from\\s)?${CLOCK_HOUR}\\s?(?:-|–|to|until|till)\\s?${CLOCK_HOUR}|between\\s${CLOCK_HOUR}\\sand\\s${CLOCK_HOUR})(?=[\\s,.!?]|$)`,
+  'iu',
+);
+const HOLIDAY =
+  "christmas|thanksgiving|halloween|easter|new\\syear(?:[’']?s)?|valentine[’']?s|(?:mother|father)[’']?s\\sday|(?:labor|memorial|independence)\\sday";
+// 이름으로도 쓰는 말이라 때를 나타내는 전치사가 붙었을 때만 본다("buy Christmas gifts"는 언제인지 쓴 글이 아니다)
+const VAGUE_DAY = new RegExp(
+  `(^|\\s)((?:this|next|last)\\s(?:week(?:end)?|month|year|spring|summer|fall|autumn|winter)|(?:in|by|before|until|early|late|mid)\\s(?:${MONTH})|(?:on|at|by|before|after|for|until)\\s(?:${HOLIDAY})(?:\\s(?:eve|day))?|(?:on|over)\\sthe\\sweekend)(?=[\\s,.!?]|$)`,
+  'iu',
+);
 
 const CONNECTORS =
   `at with for on in and from around noon to this next every today tonight ${TOMORROW.replaceAll('|', ' ')}`.split(
@@ -555,7 +562,7 @@ function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | 
   };
 }
 
-const GRAMMAR: TitleGrammar = {
+const ENGLISH_TITLE_GRAMMAR: TitleGrammar = {
   repeatRules: REPEAT_RULES,
   dateRules: [...RELATIVE_DATE_RULES, ...CALENDAR_DATE_RULES, ...WEEKDAY_DATE_RULES],
   delayRules: DELAY_RULES,
@@ -564,11 +571,18 @@ const GRAMMAR: TitleGrammar = {
   isDateLeftUnread: (title) => UNREAD_DATE.test(title) || UNREAD_SHORT_WEEKDAY.test(title),
   neighborDates: NEIGHBOR_DATES,
   timeRange: TIME_RANGE,
+  timeSpan: TIME_SPAN,
+  spanJoin: /^\s*(?:-|–|to|through|until|till)\s*$/iu,
+  vagueDay: VAGUE_DAY,
   dayPartHints: {
     morning: /\b(?:breakfast|wake|sunrise|morning)\b/iu,
     evening: /\b(?:dinner|supper|drinks|evening)\b/iu,
   },
 };
+
+export function getEnglishTitleGrammar(): TitleGrammar {
+  return ENGLISH_TITLE_GRAMMAR;
+}
 
 // 줄임말로 이미 읽은 요일을 마저 쓰는 중("on frid"), "3:"·"3:3", "7p"
 const UNFINISHED_WEEKDAY = new RegExp(
@@ -600,12 +614,4 @@ export function findEnglishTextBeforeUnfinishedWord(
   return letters != null && CONNECTORS.some((name) => name !== typed && name.startsWith(typed))
     ? { text: title.slice(0, letters.index), isPartOfLastWord: false }
     : null;
-}
-
-/** 영어 제목에서 날짜·시각·반복을 읽는다. 애매하면 읽지 않는다 */
-export function findEnglishWrittenSchedule(
-  title: string,
-  clock: TitleScheduleClock,
-): WrittenSchedule | null {
-  return findWrittenSchedule(title, clock, GRAMMAR);
 }

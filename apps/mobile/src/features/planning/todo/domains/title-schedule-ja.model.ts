@@ -42,11 +42,6 @@ import {
   type WrittenDelayRule,
   type WrittenRepeatRule,
 } from './title-schedule-grammar.model';
-import {
-  findWrittenSchedule,
-  type TitleScheduleClock,
-  type WrittenSchedule,
-} from './written-schedule.model';
 
 const WEEKDAY_BY_LETTER = new Map<string, DayOfWeek>([
   ['日', 'SUN'],
@@ -134,6 +129,13 @@ const TIME_RANGE = {
   before: /\d(?:時半?|分|:\d{2})\s*[〜～~–-]\s*$/u,
   after: /^\s*(?:まで|迄|以降|以前|[〜～~–-])|^\s*(?:午前|午後)?\d{1,2}(?:時(?!間)|:\d)/u,
 };
+const CLOCK_HOUR = '(?:午前|午後)?\\d{1,2}(?:時半?(?:\\d{1,2}分)?|:\\d{2})';
+const TIME_SPAN = new RegExp(
+  `()(${CLOCK_HOUR}(?:から|\\s*[〜～~–-]\\s*)${CLOCK_HOUR}(?:まで|迄)?)`,
+  'u',
+);
+const VAGUE_DAY =
+  /()((?:[先今来]週末?|再来週|[先今来]月|[昨今来]年|週末|平日|月末|年末|年始|\d{1,2}月|クリスマス|お?正月|お盆|ゴールデンウィーク|連休|祝日)(?:には?|まで|から|中に))/u;
 
 function word(pattern: string): RegExp {
   return new RegExp(`(\\s*)(${pattern})`, 'u');
@@ -423,7 +425,7 @@ function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | 
   return amPmTime == null ? null : { ...amPmTime, nightPart: findNightPart(undefined, dayWord) };
 }
 
-const GRAMMAR: TitleGrammar = {
+const JAPANESE_TITLE_GRAMMAR: TitleGrammar = {
   repeatRules: REPEAT_RULES,
   dateRules: [...RELATIVE_DATE_RULES, ...CALENDAR_DATE_RULES, ...WEEKDAY_DATE_RULES],
   delayRules: DELAY_RULES,
@@ -432,11 +434,18 @@ const GRAMMAR: TitleGrammar = {
   isDateLeftUnread: (title) => UNREAD_DATE.test(title),
   neighborDates: NEIGHBOR_DATES,
   timeRange: TIME_RANGE,
+  timeSpan: TIME_SPAN,
+  spanJoin: /^\s*(?:から|[〜～~–-])\s*$/u,
+  vagueDay: VAGUE_DAY,
   dayPartHints: {
     morning: /朝食|朝ご飯|朝ごはん|朝活|起床|起きる|モーニング/u,
     evening: /夕食|夕飯|晩ご飯|晩ごはん|夜ご飯|夜ごはん|飲み会|ディナー/u,
   },
 };
+
+export function getJapaneseTitleGrammar(): TitleGrammar {
+  return JAPANESE_TITLE_GRAMMAR;
+}
 
 /** 로마자로 치는 중인 마지막 글자("明日k"). 가나로 바뀌기 전에는 새 낱말의 첫소리다 */
 export function findJapaneseTextBeforeUnfinishedWord(
@@ -444,12 +453,4 @@ export function findJapaneseTextBeforeUnfinishedWord(
 ): TextBeforeUnfinishedWord | null {
   const text = title.replace(/[a-zａ-ｚ]{1,3}$/iu, '');
   return text === title ? null : { text, isPartOfLastWord: false };
-}
-
-/** 일본어 제목에서 날짜·시각·반복을 읽는다. 애매하면 읽지 않는다 */
-export function findJapaneseWrittenSchedule(
-  title: string,
-  clock: TitleScheduleClock,
-): WrittenSchedule | null {
-  return findWrittenSchedule(title, clock, GRAMMAR);
 }

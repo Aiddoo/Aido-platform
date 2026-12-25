@@ -6,21 +6,33 @@ import { isNotNil, sortBy, uniqBy } from 'es-toolkit';
 import { z } from 'zod';
 
 import {
+  getEnglishTitleGrammar,
   findEnglishTextBeforeUnfinishedWord,
-  findEnglishWrittenSchedule,
 } from './title-schedule-en.model';
-import type { TextBeforeUnfinishedWord, TitleWord } from './title-schedule-grammar.model';
+import {
+  createMaskedText,
+  type TextBeforeUnfinishedWord,
+  type TitleGrammar,
+  type TitleWord,
+} from './title-schedule-grammar.model';
 import {
   findJapaneseTextBeforeUnfinishedWord,
-  findJapaneseWrittenSchedule,
+  getJapaneseTitleGrammar,
 } from './title-schedule-ja.model';
 import {
   findKoreanTextBeforeUnfinishedWord,
-  findKoreanWrittenSchedule,
+  getKoreanTitleGrammar,
 } from './title-schedule-ko.model';
 import { type TodoRepeat, TodoRepeatPolicy, todoRepeatSchema } from './todo-repeat.model';
 import { type TodoSchedule, TodoSchedulePolicy } from './todo-schedule.model';
-import type { TitleScheduleClock, WrittenSchedule } from './written-schedule.model';
+import {
+  findWrittenSchedule,
+  hasSeparateSchedules,
+  hasUnreadDate,
+  hideScheduleWords,
+  type TitleScheduleClock,
+  type WrittenSchedule,
+} from './written-schedule.model';
 
 /** 제목에서 읽은 일정. 글에 쓰지 않은 칸은 null이고 직접 고른 값이 그대로 남는다 */
 export const titleScheduleSchema = z.object({
@@ -34,23 +46,27 @@ export const titleScheduleSchema = z.object({
 });
 export type TitleSchedule = z.infer<typeof titleScheduleSchema>;
 
-interface TitleScheduleReading {
+/** 글을 읽는 때 */
+export interface TitleReadingMoment {
   todayKey: DateKey;
   /** 지금의 벽시계(HH:mm). "3시"의 오전·오후와 "2시간 뒤"를 정한다 */
   nowTime: string;
   /** 글에 날짜가 없을 때 할 일이 놓이는 날 */
   startDate: DateKey;
+}
+
+interface TitleScheduleReading extends TitleReadingMoment {
   /** 직접 고른 값이 있어 더는 읽지 않는 글 */
   ignoredTexts: readonly string[];
 }
 
 interface TitleLanguage {
-  find: (title: string, clock: TitleScheduleClock) => WrittenSchedule | null;
+  grammar: TitleGrammar;
   findTextBeforeUnfinishedWord: (title: string) => TextBeforeUnfinishedWord | null;
 }
 
 const ENGLISH: TitleLanguage = {
-  find: findEnglishWrittenSchedule,
+  grammar: getEnglishTitleGrammar(),
   findTextBeforeUnfinishedWord: findEnglishTextBeforeUnfinishedWord,
 };
 // 앱 언어와 다른 말로도 제목을 쓴다. 쓴 글자로 언어를 고르고, 언어를 더하면 규칙 파일 하나와 이 표 한 줄이 는다
@@ -58,14 +74,14 @@ const LANGUAGES_BY_SCRIPT = [
   {
     script: /[ㄱ-ㅎㅏ-ㅣ가-힣]/u,
     language: {
-      find: findKoreanWrittenSchedule,
+      grammar: getKoreanTitleGrammar(),
       findTextBeforeUnfinishedWord: findKoreanTextBeforeUnfinishedWord,
     },
   },
   {
     script: /[ぁ-ヿ々一-鿿]/u,
     language: {
-      find: findJapaneseWrittenSchedule,
+      grammar: getJapaneseTitleGrammar(),
       findTextBeforeUnfinishedWord: findJapaneseTextBeforeUnfinishedWord,
     },
   },
@@ -100,10 +116,10 @@ interface ReadSchedule {
  * 칩과 형광펜이 꺼졌다 켜지지 않는다("내일 3시" → "내일 3싱" → "내일 3시에")
  */
 function findScheduleWhileTyping(title: string, clock: TitleScheduleClock): ReadSchedule | null {
-  const { find, findTextBeforeUnfinishedWord } = getLanguage(title);
-  const written = find(title, clock);
+  const { grammar, findTextBeforeUnfinishedWord } = getLanguage(title);
+  const written = findWrittenSchedule(title, clock, grammar);
   const unfinished = findTextBeforeUnfinishedWord(title);
-  const before = unfinished == null ? null : find(unfinished.text, clock);
+  const before = unfinished == null ? null : findWrittenSchedule(unfinished.text, clock, grammar);
   if (
     unfinished != null &&
     before != null &&
@@ -128,14 +144,8 @@ function toHalfWidthDigits(title: string): string {
   );
 }
 
-// 자리를 지켜야 읽은 글의 위치가 원래 제목과 맞는다
-const IGNORED_TEXT_FILLER = '□';
-
 function hideIgnoredTexts(title: string, ignoredTexts: readonly string[]): string {
-  return ignoredTexts.reduce(
-    (hidden, text) => hidden.replace(text, IGNORED_TEXT_FILLER.repeat(text.length)),
-    title,
-  );
+  return ignoredTexts.reduce((hidden, text) => hidden.replace(text, createMaskedText(text)), title);
 }
 
 function getWrittenWords({ repeat, date, time }: WrittenSchedule): TitleWord[] {
@@ -186,8 +196,17 @@ function toHHmm(minutes: number): string {
 
 // 뒤에 무슨 말을 쓰느냐에 따라 이름이 되는 날("Monday" 뒤의 "meeting")은 할 일을 쓸 때까지 기다린다
 function isReadBeforeAnyWord({ written, readText }: ReadSchedule, clock: TitleScheduleClock) {
-  const followed = getLanguage(readText).find(`${readText} ${IGNORED_TEXT_FILLER}`, clock);
+  const followed = findWrittenSchedule(
+    `${readText} ${createMaskedText('할')}`,
+    clock,
+    getLanguage(readText).grammar,
+  );
   return countWrittenFields(followed) === countWrittenFields(written);
+}
+
+function toClock({ todayKey, nowTime, startDate }: TitleReadingMoment): TitleScheduleClock {
+  const now = toTimeOfDay(nowTime);
+  return { todayKey, nowMinutes: now.hour * MINUTES_PER_HOUR + now.minute, startDate };
 }
 
 /**
@@ -199,12 +218,7 @@ export function findTitleSchedule(
   title: string,
   { todayKey, nowTime, startDate, ignoredTexts }: TitleScheduleReading,
 ): TitleSchedule | null {
-  const now = toTimeOfDay(nowTime);
-  const clock = {
-    todayKey,
-    nowMinutes: now.hour * MINUTES_PER_HOUR + now.minute,
-    startDate,
-  };
+  const clock = toClock({ todayKey, nowTime, startDate });
   const read = findScheduleWhileTyping(
     toHalfWidthDigits(hideIgnoredTexts(title, ignoredTexts)),
     clock,
@@ -224,6 +238,21 @@ export function findTitleSchedule(
     scheduledTime: written.time == null ? null : toHHmm(written.time.minutes),
     repeat: written.repeat?.repeat ?? null,
     spans: words.map(({ start, end }) => ({ start, end, text: title.slice(start, end) })),
+  };
+}
+
+/** 다 쓴 글 하나에서 `findTitleSchedule`이 읽지 못하고 넘긴 일정을 알아본다. 읽는 규칙은 같다 */
+export function readScheduleGaps(title: string, moment: TitleReadingMoment) {
+  const text = toHalfWidthDigits(title);
+  const clock = toClock(moment);
+  const { grammar } = getLanguage(text);
+  return {
+    /** 언제인지 썼는데 날짜나 시각으로 옮기지 못했다("금요일까지", "다음 주에") */
+    hasUnreadDate: hasUnreadDate(text, clock, grammar),
+    /** 떨어뜨려 쓴 날짜나 시각이 둘이다("내일 치과 모레 미용실") */
+    hasSeparateSchedules: hasSeparateSchedules(text, clock, grammar),
+    /** 일정으로 읽은 글을 같은 길이로 가린 글 */
+    textWithoutSchedule: hideScheduleWords(text, clock, grammar),
   };
 }
 
