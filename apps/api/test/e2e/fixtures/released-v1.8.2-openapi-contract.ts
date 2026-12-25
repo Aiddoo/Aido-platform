@@ -121,8 +121,11 @@ export const RELEASED_V1_8_2_OPENAPI_CONTRACT = {
 	/** 1.19.0: /me(CurrentUserResponseDto)에 선택 칸 premiumBillingGraceEndsAt(스토어 결제 유예의 끝, 유예 중이 아니면 null), 리포트 목록 응답(AiReportListResponseDto)에 늘 보내는 pagination(nextCursor·hasNext·size)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/ai-assistance/ai-reports.e2e-spec.ts가 출시 앱 요청 모양(type·limit)으로 같은 목록이 나오는 것을 증명한다. */
 	preBillingGraceReportPageSchemasFingerprint:
 		"88661a7ef3bd6330ed57b8aa4f0c1cf5ac641924827bbe08cfa4e576d7d08f14",
-	schemasFingerprint:
+	/** 2.0.0: 일일 완료 조회 응답(DailyCompletionsRangeResponseDto)의 날짜마다 늘 보내는 categoryBreakdown(categoryId·color·totalTodos·completedTodos)만 추가. 기존 칸·필수 여부·categoryColors 값과 순서는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/platform/released-client-compatibility.e2e-spec.ts가 1.19.0 달력 요청으로 증명한다. */
+	preCategoryBreakdownSchemasFingerprint:
 		"c8cd43f41e809ce91404323bdac96246276d3b9756a639905a4f73ee03267ae1",
+	schemasFingerprint:
+		"07a3b6d45523d6f48bf7bc34035ba63b957c21bc0fd0e4a381bdd04781382851",
 	/** 1.13.0: GET /todos/summary에 선택 date 쿼리(오늘·내일)만 추가. 생략 시 기존 응답과 같아 구버전 앱은 영향이 없다. */
 	preTodoSummaryDatePathsFingerprint:
 		"dbd292400174ee0cd55f6679b006be195dae5e39fbc1f7dde0e275e13d5bc184",

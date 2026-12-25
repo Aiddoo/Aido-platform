@@ -8668,6 +8668,14 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
       "example": {
         "completions": [
           {
+            "categoryBreakdown": [
+              {
+                "categoryId": 12,
+                "color": "#FF6B43",
+                "completedTodos": 3,
+                "totalTodos": 3,
+              },
+            ],
             "categoryColors": [
               "#FF6B43",
             ],
@@ -8678,6 +8686,20 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "totalTodos": 3,
           },
           {
+            "categoryBreakdown": [
+              {
+                "categoryId": 12,
+                "color": "#FF6B43",
+                "completedTodos": 1,
+                "totalTodos": 1,
+              },
+              {
+                "categoryId": 31,
+                "color": "#4A90D9",
+                "completedTodos": 1,
+                "totalTodos": 3,
+              },
+            ],
             "categoryColors": [
               "#4A90D9",
               "#FF6B43",
@@ -8689,6 +8711,14 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "totalTodos": 4,
           },
           {
+            "categoryBreakdown": [
+              {
+                "categoryId": 31,
+                "color": "#4A90D9",
+                "completedTodos": 5,
+                "totalTodos": 5,
+              },
+            ],
             "categoryColors": [
               "#4A90D9",
             ],
@@ -8710,6 +8740,20 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "description": "기간 내 일별 달성 요약 배열",
           "items": {
             "example": {
+              "categoryBreakdown": [
+                {
+                  "categoryId": 12,
+                  "color": "#FF6B43",
+                  "completedTodos": 2,
+                  "totalTodos": 2,
+                },
+                {
+                  "categoryId": 31,
+                  "color": "#4A90D9",
+                  "completedTodos": 3,
+                  "totalTodos": 3,
+                },
+              ],
               "categoryColors": [
                 "#4A90D9",
                 "#FF6B43",
@@ -8721,6 +8765,44 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "totalTodos": 5,
             },
             "properties": {
+              "categoryBreakdown": {
+                "description": "그날 할 일이 있는 카테고리마다 센 개수 (categoryId 오름차순). 더하면 totalTodos·completedTodos와 같고, 색이 같은 카테고리도 합치지 않는다",
+                "items": {
+                  "properties": {
+                    "categoryId": {
+                      "description": "카테고리 ID",
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer",
+                    },
+                    "color": {
+                      "description": "카테고리 색상 (HEX)",
+                      "type": "string",
+                    },
+                    "completedTodos": {
+                      "description": "그중 완료한 할 일 개수 (0 이상)",
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer",
+                    },
+                    "totalTodos": {
+                      "description": "이 카테고리의 그날 할 일 개수 (1 이상)",
+                      "maximum": 9007199254740991,
+                      "minimum": 1,
+                      "type": "integer",
+                    },
+                  },
+                  "required": [
+                    "categoryId",
+                    "color",
+                    "totalTodos",
+                    "completedTodos",
+                  ],
+                  "type": "object",
+                },
+                "type": "array",
+              },
               "categoryColors": {
                 "description": "해당 날짜 할 일의 카테고리 색상 (HEX, 중복 제거, 오름차순)",
                 "items": {
@@ -8762,6 +8844,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "isComplete",
               "completionRate",
               "categoryColors",
+              "categoryBreakdown",
             ],
             "type": "object",
           },
@@ -44250,6 +44333,7 @@ GET /daily-completions?startDate=2026-01-01&endDate=2026-01-31
 - \`isComplete: true\` → 물고기 아이콘 표시
 - \`totalTodos - completedTodos > 0\` → 미완료 개수 표시 (+N)
 - \`categoryColors\` → 날짜 아래 색상 점(dot) 표시
+- \`categoryBreakdown\` → 카테고리마다 전체·완료 개수 표시
 - \`totalTodos === 0\` → 응답에 해당 날짜 미포함
 
 ### 성능 최적화

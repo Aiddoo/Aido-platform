@@ -48,6 +48,23 @@ const releasedNotificationsSchema = z.object({
   nextCursor: z.number().int().nullable(),
 });
 
+// 1.19.0 앱의 달력이 읽는 칸이다
+const releasedDailyCompletionsSchema = z.object({
+  completions: z.array(
+    z.object({
+      date: z.string(),
+      totalTodos: z.int().min(0),
+      completedTodos: z.int().min(0),
+      isComplete: z.boolean(),
+      completionRate: z.number().min(0).max(100),
+      categoryColors: z.array(z.string()),
+    }),
+  ),
+  totalCompleteDays: z.int().min(0),
+  multiDayTodos: z.array(z.unknown()).optional(),
+  dateRange: z.object({ startDate: z.string(), endDate: z.string() }),
+});
+
 function releasedSuccess<T>(data: z.ZodType<T>) {
   return z.object({ success: z.literal(true), data, timestamp: z.number().int() });
 }
@@ -229,5 +246,63 @@ describe("배포된 구 클라이언트 HTTP 호환성", () => {
       }),
     ).parse(conversation.body).data;
     expect(read.items[0]?.comment.id).toBe(comments[0]?.id);
+  });
+
+  it("1.19.0 달력 요청은 categoryBreakdown이 더해져도 같은 합계와 색 순서를 읽는다", async () => {
+    // Given
+    const user = await testContext.helpers.createVerifiedUser(
+      "legacy-calendar@example.com",
+      "Test1234!",
+    );
+    const authorization = `Bearer ${user.accessToken}`;
+    const [first, second] = await testContext.testDatabase.getClient().query.todoCategory.findMany({
+      columns: { id: true },
+      where: { userId: user.userId },
+      orderBy: { id: "asc" },
+    });
+    if (first == null || second == null) {
+      throw new Error("서로 다른 기본 카테고리가 필요합니다.");
+    }
+    for (const { id, color } of [
+      { id: first.id, color: "#FFB3B3" },
+      { id: second.id, color: "#00AA00" },
+    ]) {
+      await request(testContext.app.getHttpServer())
+        .patch(`/v1/todo-categories/${id}`)
+        .set("Authorization", authorization)
+        .send({ color })
+        .expect(200);
+      await request(testContext.app.getHttpServer())
+        .post("/v1/todos")
+        .set("Authorization", authorization)
+        .send({ title: "달력의 할 일", categoryId: id, startDate: "2024-02-29" })
+        .expect(201);
+    }
+
+    // When
+    const response = await request(testContext.app.getHttpServer())
+      .get("/v1/daily-completions")
+      .set("Authorization", authorization)
+      .set("X-App-Version", "1.19.0")
+      .query({ startDate: "2024-02-01", endDate: "2024-03-09" })
+      .expect(200);
+
+    // Then
+    const calendar = releasedSuccess(releasedDailyCompletionsSchema).parse(response.body).data;
+    expect(calendar).toEqual({
+      completions: [
+        {
+          date: "2024-02-29",
+          totalTodos: 2,
+          completedTodos: 0,
+          isComplete: false,
+          completionRate: 0,
+          categoryColors: ["#00AA00", "#FFB3B3"],
+        },
+      ],
+      totalCompleteDays: 0,
+      multiDayTodos: [],
+      dateRange: { startDate: "2024-02-01", endDate: "2024-03-09" },
+    });
   });
 });

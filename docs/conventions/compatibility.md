@@ -35,6 +35,7 @@
 - `POST /v1/memos`의 `Idempotency-Key` 생략: 출시 앱 1.15.1 이하와 서버 안 음성 계획 저장 경로(`PlanMemoWriterPort`). 헤더가 없으면 요청마다 메모를 만든다. 1.15.2 앱은 새 메모 저장마다 보내고, 같은 키로 글이 다르면 409 `MEMO_2004`다. 앱 쪽 생략을 막는 것은 1.15.1 이하 사용자가 사라진 뒤에 판단하고, 음성 계획 경로는 계속 키 없이 만든다.
 - 메모 변환의 `isRecurring`·`recurrence`: 마지막 지원 앱 1.14.x. 서버가 Presentation에서 같은 `repeat`로 바꾼다. `/recurring`과 같은 기준으로 함께 판단한다.
 - 파싱 응답의 `recurrence`(요일 + 종료일): 마지막 지원 앱 1.14.x. 새 앱은 `repeat`를 쓴다. `/recurring`과 같은 기준으로 함께 판단한다.
+- `GET /v1/daily-completions`·`/friends/{userId}`의 `categoryColors`: 마지막으로 읽는 앱 1.19.x. 2.0.0 앱은 `categoryBreakdown`에서 색을 읽는다. `/recurring`과 같은 방법으로 릴리스마다 다시 보고, 7일 활성 중 1.19.x 이하가 5% 아래면 지운다.
 - `POST /v1/notifications/token`: 마지막 지원 앱 1.14.1. 1.14.2 앱부터 `PUT /v1/notifications/push-devices/{deviceId}`를 쓴다. 같은 UseCase로 위임한다. deviceId 없는 등록의 기본 기기 id `default`(`LEGACY_DEFAULT_DEVICE_ID`)와 `X-Device-Type` 플랫폼 추정(`legacyPlatformHint`)도 이 경로에만 있다. `/recurring`과 같은 방법으로 릴리스마다 다시 보고, 7일 활성 중 1.14.1 이하가 5% 아래면 경로와 두 대체를 함께 지운다. 2026-12-23 확인은 기준 위다. 같은 경로의 `DELETE /v1/notifications/token?deviceId=`는 구 앱 경로가 아니다. 1.15.x 앱이 로그인한 채 로그아웃할 때 이 기기를 푸는 현행 경로(`PushDeviceApi.unregister`)이고, 세션이 끝난 기기는 인증 없이 `POST /v1/notifications/push-devices/unregister`로 푼다.
 - `Todo.recurrenceGroupId`(DB 칸·응답): 영구. 출시 앱 응답의 필수 칸이다.
 - `RetentionExperimentAssignment.assignedAt`(DB 칸): 영구. 코드는 읽지 않지만 DB 기본값으로 남는 배정 시각이고 다른 칸에 없다.

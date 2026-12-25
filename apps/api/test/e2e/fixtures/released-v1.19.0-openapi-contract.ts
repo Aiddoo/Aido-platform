@@ -6,6 +6,10 @@
 export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
   releasedClientVersion: "1.19.0",
   sourceCommit: "a1cacbf6f6f73e6e56c0b340b9d32eb938ba28d2",
+  /** 2.0.0: 일일 완료 조회 응답(DailyCompletionsRangeResponseDto)의 날짜마다 늘 보내는 categoryBreakdown(categoryId·color·totalTodos·completedTodos)만 추가. 기존 칸·필수 여부·categoryColors 값과 순서는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/platform/released-client-compatibility.e2e-spec.ts가 1.19.0 달력 요청으로 증명한다. */
+  preCategoryBreakdownSchemasFingerprint: {
+    DailyCompletionsRangeResponseDto: "de889cb01055b0f06c374e8e35d9b12e9770f17005f36cc64f77ea531a806dbf",
+  },
   schemaFingerprints: {
     AcceptFriendRequestResponseDto: "d3a0dbe8d624c4f9086eb5964307e18f4f6b04173712f97d57b2dc88db80ea1d",
     ActiveTodoImportResponseDto: "317f3e55264fa7c938b5e8f5d68f3f5287deb27ed20336a9c4097c19051824f7",
@@ -52,7 +56,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     CreateUserReportDto: "556fc61f6379d03f446b051ba0d27daf5e9ce036ff534430586bd694ebcd3481",
     CreateUserReportResponseDto: "8db7c0c052ec7387b0ded11354dc08fab114d67b2c328a4c093f74afebc0dd42",
     CurrentUserDto: "7cfa22cd1c31772ffc4bceef3a8b14d706a941b09e54c0f3899399401cea6e53",
-    DailyCompletionsRangeResponseDto: "de889cb01055b0f06c374e8e35d9b12e9770f17005f36cc64f77ea531a806dbf",
+    DailyCompletionsRangeResponseDto: "a91bd1fc69302024a31acb7f6f41aa85b2f19e39d2ee2bbe122c40dd1b13ec58",
     DeleteAccountDto: "7e0f294008f4be9958f74b90e981ca126a08e0df8c40d162ae7458efd62e3d7b",
     DeleteAccountResponseDto: "d42533a865f970ec151cb3596ad9bfc541aad858b76afeea3597f25749aae49f",
     DeleteTodoCategoryResponseDto: "91124bb8c3ad2c0c06344a48751ec11247f5d4c6a86a080f758715bc2fc0855f",
