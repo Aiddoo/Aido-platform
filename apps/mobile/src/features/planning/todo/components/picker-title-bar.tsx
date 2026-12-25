@@ -15,7 +15,8 @@ const CONFIRM_HIT_SLOP = {
 interface PickerTitleBarProps {
   title: string;
   onCancel: () => void;
-  onConfirm: () => void;
+  /** 누르면 바로 정해지는 고르기는 비운다 */
+  onConfirm?: () => void;
   isConfirmDisabled?: boolean;
 }
 
@@ -49,15 +50,17 @@ export function PickerTitleBar({
         {title}
       </Text>
       <Box className="flex-1 items-end">
-        <PressableFeedback
-          onPress={onConfirm}
-          isDisabled={isConfirmDisabled}
-          hitSlop={CONFIRM_HIT_SLOP}
-        >
-          <Text size="b2" color={isConfirmDisabled ? 'muted' : 'accent'}>
-            {t('actions.confirm')}
-          </Text>
-        </PressableFeedback>
+        {onConfirm != null && (
+          <PressableFeedback
+            onPress={onConfirm}
+            isDisabled={isConfirmDisabled}
+            hitSlop={CONFIRM_HIT_SLOP}
+          >
+            <Text size="b2" color={isConfirmDisabled ? 'muted' : 'accent'}>
+              {t('actions.confirm')}
+            </Text>
+          </PressableFeedback>
+        )}
       </Box>
     </HStack>
   );

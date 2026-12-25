@@ -35,9 +35,8 @@ function TodoDateBottomSheetDateForm({ onClose }: { onClose: () => void }) {
     <TodoDatePicker
       value={todo.startDate}
       onCancel={onClose}
-      isConfirmDisabled={moveTodo.isPending}
       onChange={(startDateKey) => {
-        // 빠른 날짜 행도 같은 길로 오므로 저장 중에는 다시 보내지 않는다
+        // 저장하는 중에 다른 날을 눌러도 다시 보내지 않는다
         if (moveTodo.isPending) {
           return;
         }

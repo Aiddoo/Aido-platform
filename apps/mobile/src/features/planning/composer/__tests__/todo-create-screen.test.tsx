@@ -242,6 +242,27 @@ describe('TodoCreateSheetScreen', () => {
     });
   });
 
+  it('달력에서 날짜를 누르면 확인 없이 정해지고, 저장하기 전에는 보내지 않는다', async () => {
+    // Given
+    const { httpClient } = await renderCreateRoute();
+    await typeTitle('병원 가기');
+    await openPicker('오늘');
+
+    // When
+    await userEvent.press(await screen.findByRole('button', { name: /10월 30일/ }));
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+    // Then
+    expect(httpClient.post).not.toHaveBeenCalled();
+
+    // When
+    await save();
+
+    // Then
+    await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+    expect(httpClient.post.mock.calls[0]?.[1]).toMatchObject({ startDate: '2026-10-30' });
+  });
+
   it('카테고리 고르기 시트에서 고른 카테고리와 비공개로 바꾼 공개 범위를 보낸다', async () => {
     // Given
     const { httpClient } = await renderCreateRoute();

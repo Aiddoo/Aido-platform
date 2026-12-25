@@ -20,36 +20,26 @@ interface TodoDatePickerProps {
   value: DateKey;
   onChange: (dateKey: DateKey) => void;
   onCancel: () => void;
-  isConfirmDisabled?: boolean;
 }
 
-export function TodoDatePicker({
-  value,
-  onChange,
-  onCancel,
-  isConfirmDisabled = false,
-}: TodoDatePickerProps) {
+/** 어디를 눌러도 그 날짜로 바로 정해진다 */
+export function TodoDatePicker({ value, onChange, onCancel }: TodoDatePickerProps) {
   const picker = useDatePicker({ initialDateKey: value });
   const { t } = useTranslation('todo');
 
-  const handleConfirm = () => {
-    onChange(picker.selectedDateKey);
+  // 저장하고 닫히는 시트에서도 누른 날이 바로 칠해진다
+  const selectDate = (dateKey: DateKey) => {
+    picker.selectDate(dateKey);
+    onChange(dateKey);
   };
 
   return (
     <SheetHeaderLayout
       gap={20}
-      header={
-        <PickerTitleBar
-          title={t('picker.dateTitle')}
-          onCancel={onCancel}
-          onConfirm={handleConfirm}
-          isConfirmDisabled={isConfirmDisabled}
-        />
-      }
+      header={<PickerTitleBar title={t('picker.dateTitle')} onCancel={onCancel} />}
     >
       <VStack gap={20}>
-        <QuickDateOptions selectedDateKey={picker.selectedDateKey} onSelect={onChange} />
+        <QuickDateOptions selectedDateKey={picker.selectedDateKey} onSelect={selectDate} />
 
         <DatePickerCalendar
           displayMonthKey={picker.displayMonthKey}
@@ -57,7 +47,7 @@ export function TodoDatePicker({
           selectedDateKey={picker.selectedDateKey}
           onPreviousMonth={picker.goToPreviousMonth}
           onNextMonth={picker.goToNextMonth}
-          onSelect={picker.selectDate}
+          onSelect={selectDate}
         />
       </VStack>
     </SheetHeaderLayout>
