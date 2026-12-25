@@ -1,5 +1,6 @@
 import { isDeliverablePushPermission, PUSH_PERMISSION_STATUS } from '@aido/api/vocabulary';
 import { DAY_MS } from '@src/shared/constants/time-units';
+import type { DateKey } from '@src/shared/date/date-key';
 import {
   diffMs,
   fromEpochMs,
@@ -12,7 +13,7 @@ import { z } from 'zod';
 
 /** 홈 알림 안내를 닫으면 이 날수 동안 다시 보이지 않는다 */
 const PUSH_PROMPT_SNOOZE_DAYS = 14;
-/** 가입 뒤 이 날수 안에만 알림 화면을 보여 준다. 그 뒤에는 할 일 시간을 정할 때 묻는다 */
+/** 첫 할 일을 적고 이 날수 안에만 알림 화면을 보여 준다. 그 뒤에는 할 일 시간을 정할 때 묻는다 */
 const PUSH_ONBOARDING_WINDOW_DAYS = 1;
 
 export const pushPermissionSchema = z.object({
@@ -31,6 +32,18 @@ export type PushPermissionStep =
 type PushDeviceStep = Exclude<PushPermissionStep, 'ENABLE_IN_APP'>;
 /** 할 일 알림이 지금 닿는가. blocked-by-device는 앱에서 켰는데 기기가 거절했다는 뜻이다 */
 export type PushDeliveryStatus = 'receiving' | 'off' | 'blocked-by-device';
+/** 알림 화면을 열 때인가. if-no-todo는 서버에 할 일이 하나도 없을 때만 연다는 뜻이다 */
+export type PushOnboardingTiming = 'now' | 'if-no-todo' | 'not-now';
+
+interface PushOnboardingContext {
+  /** 이 기기에서 첫 할 일을 적은 때. 적은 기록이 없으면 null이다 */
+  firstTodoCreatedAt: Instant | null;
+  /** 알림 화면을 답 없이 닫은 때 */
+  deferredAt: Instant | null;
+  signedUpDate: DateKey;
+  today: DateKey;
+  now: Instant;
+}
 
 function isSettingsRequired(permission: PushPermission): boolean {
   return !PushPermissionPolicy.isPushDeliverable(permission) && !permission.canAskAgain;
@@ -44,14 +57,15 @@ export function isPromptSnoozed(dismissedAt: Instant | null, now: Instant): bool
   return diffMs(now, dismissedAt) < PUSH_PROMPT_SNOOZE_DAYS * DAY_MS;
 }
 
-/** 가입 직후 알림 화면을 보여 줄 수 있는 마지막 순간. 이 시각부터는 할 일 시간을 정할 때 묻는다 */
-export function getOnboardingWindowEndsAt(signedUpAt: Instant): Instant {
-  return fromEpochMs(toEpochMs(signedUpAt) + PUSH_ONBOARDING_WINDOW_DAYS * DAY_MS);
+/** 첫 할 일 직후의 알림 화면을 보여 줄 수 있는 마지막 순간. 이 시각부터는 할 일 시간을 정할 때 묻는다 */
+export function getOnboardingWindowEndsAt(firstTodoCreatedAt: Instant): Instant {
+  return fromEpochMs(toEpochMs(firstTodoCreatedAt) + PUSH_ONBOARDING_WINDOW_DAYS * DAY_MS);
 }
 
-function isRecentSignup(signedUpAt: Instant, now: Instant): boolean {
+function isRightAfterFirstTodo(firstTodoCreatedAt: Instant, now: Instant): boolean {
   return (
-    0 <= diffMs(now, signedUpAt) && !hasInstantPassed(getOnboardingWindowEndsAt(signedUpAt), now)
+    0 <= diffMs(now, firstTodoCreatedAt) &&
+    !hasInstantPassed(getOnboardingWindowEndsAt(firstTodoCreatedAt), now)
   );
 }
 
@@ -73,16 +87,18 @@ export const PushPermissionPolicy = {
     return !this.isPushDeliverable(permission) && !this.isUndecided(permission);
   },
 
-  /** 가입 직후 한 번만 묻는다. 묻기를 미뤘거나 가입한 지 하루가 지나면 할 일 시간을 정할 때 묻는다 */
-  canAskAfterSignup(
+  /** 첫 할 일을 적은 직후에 묻고, 적지 않고 떠난 사람에게는 다른 날 다시 왔을 때 묻는다. 답했거나 닫았으면 묻지 않는다 */
+  getOnboardingTiming(
     permission: PushPermission,
-    {
-      signedUpAt,
-      deferredAt,
-      now,
-    }: { signedUpAt: Instant; deferredAt: Instant | null; now: Instant },
-  ): boolean {
-    return this.isUndecided(permission) && deferredAt == null && isRecentSignup(signedUpAt, now);
+    { firstTodoCreatedAt, deferredAt, signedUpDate, today, now }: PushOnboardingContext,
+  ): PushOnboardingTiming {
+    if (!this.isUndecided(permission) || deferredAt != null) {
+      return 'not-now';
+    }
+    if (firstTodoCreatedAt != null) {
+      return isRightAfterFirstTodo(firstTodoCreatedAt, now) ? 'now' : 'not-now';
+    }
+    return signedUpDate < today ? 'if-no-todo' : 'not-now';
   },
 
   /** OS가 허용했고 앱 푸시 설정도 켜져 있어야 할 일 알림이 닿는다 */

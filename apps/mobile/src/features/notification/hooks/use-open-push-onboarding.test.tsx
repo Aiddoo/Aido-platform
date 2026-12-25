@@ -1,10 +1,12 @@
 import { MyPageStack } from '@src/bootstrap/navigation/my-page-stack';
 import { ok } from '@src/core/errors/result';
 import type { PushPermissionResponse } from '@src/core/ports/push-notification-gateway';
+import { activationProgressStoredValue } from '@src/features/device/activation/schemas/activation-progress-storage.schema';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
-import { readStoredValue } from '@src/shared/storage/define-stored-value';
+import { getNowInstant } from '@src/shared/date/clock';
+import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
 import {
   createHttpClientStub,
   createMemoryObservableSyncStorage,
@@ -111,7 +113,6 @@ async function renderAppRoutes({
 }) {
   const queryClient = createTestQueryClient();
   const httpClient = createHttpClientStub();
-  // 다시 조회해도 가입 시각이 같아야 한다. 조회마다 새로 만들면 가입이 화면의 지금보다 뒤가 되어 답하지 않아도 화면이 닫힌다
   const me = createCurrentUserDto({ createdAt: new Date().toISOString() });
   httpClient.get.mockImplementation(async () => ok(me));
   const pushNotification = createPushNotificationGatewayStub();
@@ -122,6 +123,13 @@ async function renderAppRoutes({
       : Promise.reject(requestError),
   );
   const syncStorage = createMemoryObservableSyncStorage();
+  // 첫 할 일을 방금 적었다
+  writeStoredValue(
+    syncStorage,
+    activationProgressStoredValue,
+    { todoCreatedAt: getNowInstant(), activatedAt: null },
+    me.userId,
+  );
   const di = createTestDi({
     ports: { queryClient, httpClient, pushNotification, syncStorage },
     seeds: { authSessionStore: createAuthSessionStoreStub('authenticated') },
@@ -192,7 +200,7 @@ function recordUnhandledNavigationErrors() {
 }
 
 describe('useOpenPushOnboarding', () => {
-  describe('가입 직후 알림 화면 — 실제 라우터', () => {
+  describe('첫 할 일 직후 알림 화면 — 실제 라우터', () => {
     setupIdleCallbackPerTest();
 
     describe.each(WINDOW_WIDTHS)('%s', (_label, width) => {
