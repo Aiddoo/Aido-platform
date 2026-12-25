@@ -40,6 +40,21 @@ async function renderLogin() {
 
 describe('LoginScreen', () => {
   describe('소셜 로그인', () => {
+    it('iOS에는 네 곳을 Apple, 카카오, Google, 네이버 순서로 보인다', async () => {
+      // Given
+      const providers = ['Apple', '카카오', 'Google', '네이버'];
+
+      // When
+      await renderLogin();
+
+      // Then
+      const buttons = screen.getAllByRole('button', { name: /로 계속하기$/ });
+      expect(buttons).toHaveLength(providers.length);
+      for (const [index, provider] of providers.entries()) {
+        expect(buttons[index]).toBe(screen.getByRole('button', { name: `${provider}로 계속하기` }));
+      }
+    });
+
     it.each([
       ['카카오', 'kakao'],
       ['Google', 'google'],
