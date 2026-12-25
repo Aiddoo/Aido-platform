@@ -340,7 +340,9 @@ describe('createQueryPersistOptions', () => {
           completedTodos: 0,
           isComplete: false,
           completionRate: 0,
-          categoryColors: ['#FF0000'],
+          categoryBreakdown: [
+            { categoryId: 1, color: '#FF0000', totalTodos: 1, completedTodos: 0 },
+          ],
         },
       ],
       totalCompleteDays: 0,

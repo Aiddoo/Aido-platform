@@ -48,11 +48,13 @@ export function hideDeletedTodos(queryClient: QueryClient, target: TodoDeletionT
     removeTodoFromSearches(queryClient, { todoId });
     removeTodoPage(queryClient, { todoId });
   }
-  queryClient.setQueriesData<DailyCompletionsResult>(
-    { queryKey: TODO_QUERY_KEYS.completionMonths() },
-    (old) => old && DailyCompletionPolicy.withoutDeletedTodos(old, [{ ...target, removedTodos }]),
-  );
-  // 받아 둔 목록이 있는 날은 남은 할 일로 다시 세어 색까지 맞춘다
+  for (const queryKey of [TODO_QUERY_KEYS.completionMonths(), TODO_QUERY_KEYS.completionYears()]) {
+    queryClient.setQueriesData<DailyCompletionsResult>(
+      { queryKey },
+      (old) => old && DailyCompletionPolicy.withoutDeletedTodos(old, [{ ...target, removedTodos }]),
+    );
+  }
+  // 받아 둔 목록이 있는 날은 남은 할 일로 다시 센다
   syncDailyCompletions(queryClient, changedListKeys);
   ageHeldData(queryClient, changedListKeys);
 

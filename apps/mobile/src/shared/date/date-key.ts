@@ -183,6 +183,10 @@ export function getMonthStartDateKey(dateKey: DateKey): DateKey {
   return formatDateKey({ ...toCivilDate(dateKey), day: 1 });
 }
 
+export function getYearStartDateKey(dateKey: DateKey): DateKey {
+  return formatDateKey({ ...toCivilDate(dateKey), month: 1, day: 1 });
+}
+
 /** 두 YYYY-MM-DD의 달 차이 (to - from). 일은 보지 않고 달만 센다. */
 export function diffDateKeysInMonths(from: DateKey, to: DateKey): number {
   const fromDate = toCivilDate(from);
@@ -305,14 +309,14 @@ export function getWeekDateKeys(weekStartDateKey: DateKey): DateKey[] {
   return range(DAYS_PER_WEEK).map((index) => addDaysToDateKey(weekStartDateKey, index));
 }
 
-/** 그 날이 속한 달이 걸친 일요일 시작 주의 첫날들. `minWeekCount`보다 적으면 뒤로 주를 더 붙인다 */
-export function getMonthCalendarWeekStartDateKeys(dateKey: DateKey, minWeekCount = 0): DateKey[] {
+/** 그 날이 속한 달이 걸친 일요일 시작 주의 첫날들 */
+export function getMonthCalendarWeekStartDateKeys(dateKey: DateKey): DateKey[] {
   const firstWeekStartDateKey = getCalendarWeek(getMonthStartDateKey(dateKey)).startDateKey;
   const lastWeekStartDateKey = getCalendarWeek(getMonthEndDateKey(dateKey)).startDateKey;
   const weekCount =
     diffDateKeysInDays(firstWeekStartDateKey, lastWeekStartDateKey) / DAYS_PER_WEEK + 1;
 
-  return range(Math.max(weekCount, minWeekCount)).map((weekIndex) =>
+  return range(weekCount).map((weekIndex) =>
     addDaysToDateKey(firstWeekStartDateKey, weekIndex * DAYS_PER_WEEK),
   );
 }
