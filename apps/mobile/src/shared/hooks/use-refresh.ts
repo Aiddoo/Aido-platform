@@ -1,13 +1,17 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 export function useRefresh(refetch: () => Promise<unknown>) {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // React Compiler가 건너뛰는 try…finally 대신 Promise의 finally다
-  const handleRefresh = async () => {
+  // React Compiler가 catch 없는 try를 다루지 못해 이 훅을 건너뛰므로 손으로 메모한다
+  const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
-    await refetch().finally(() => setIsRefreshing(false));
-  };
+    try {
+      await refetch();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [refetch]);
 
   return [isRefreshing, handleRefresh] as const;
 }
