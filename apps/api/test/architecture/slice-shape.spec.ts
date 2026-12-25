@@ -30,20 +30,8 @@ interface SliceShapeViolation {
   readonly path: string;
 }
 
-// 이유를 적은 예외. 순환을 푸는 층에서 남길지 정하고, 이유가 사라지면 지운다
+// 이유를 적은 예외. 이유가 사라지면 지운다
 const DOCUMENTED_EXCEPTIONS: readonly (SliceShapeViolation & { readonly reason: string })[] = [
-  {
-    rule: "slice의 Module·providers·public은 slice 루트의 <context>-<slice> 이름 셋뿐이다",
-    path: "notification/notifications/notification-notifications-jobs.public.ts",
-    reason:
-      "네 Context가 쓰는 구체 큐 어댑터를 열고, 기능 Module을 열면 identity 설정과 파일이 순환한다",
-  },
-  {
-    rule: "slice의 Module·providers·public은 slice 루트의 <context>-<slice> 이름 셋뿐이다",
-    path: "notification/notifications/infrastructure/jobs/notification-queue.module.ts",
-    reason:
-      "jobs public이 여는 큐 Module이다. 포트가 아닌 큐 어댑터를 내보내고 PushReceiptScheduler를 둔다",
-  },
   {
     rule: "slice의 Module·providers·public은 slice 루트의 <context>-<slice> 이름 셋뿐이다",
     path: "planning/todos/planning-todo-ports.module.ts",

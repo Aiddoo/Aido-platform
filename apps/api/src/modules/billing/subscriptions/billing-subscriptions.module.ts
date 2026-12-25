@@ -4,6 +4,7 @@ import { HttpClientModule } from "@nestjs/http-client";
 
 import { BillingPremiumGrantsModule } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
+import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.public";
 import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.public";
 import { NotificationPushDispatchesModule } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
 import { OperationsAdminNoticesModule } from "#api/modules/operations/admin-notices/operations-admin-notices.public";
@@ -22,6 +23,7 @@ import { RevenueCatWebhookController } from "./presentation/http/v1/revenuecat-w
     IdentityUsersQueriesModule,
     OperationsAdminNoticesModule,
     NotificationNotificationsModule,
+    NotificationNotificationsQueriesModule,
     NotificationPushDispatchesModule,
     ConfigModule.forFeature(billingSubscriptionsConfig),
     HttpClientModule.register({

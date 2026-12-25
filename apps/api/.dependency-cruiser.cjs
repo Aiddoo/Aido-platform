@@ -9,9 +9,43 @@ const CACHED_READ_IN_PERSISTENCE = [
   "^src/modules/notification/retention-assignments/infrastructure/persistence/drizzle-retention-assignment\\.repository\\.ts$",
 ];
 
+// 아래에서 위로 쌓은 Context 층. 위층은 아래층의 public을 부르고, 아래층은 위층의 -queries만 부른다
+const CONTEXT_LAYERS = [
+  ["identity"],
+  ["access", "weather", "app-config"],
+  ["notification"],
+  ["operations", "support"],
+  ["billing"],
+  ["social"],
+  ["planning"],
+  ["insights", "engagement", "ai-assistance", "notes"],
+  ["voice"],
+];
+
+// 가입·내 정보·탈퇴·이용 한도처럼 여러 Context를 모아 한 요청을 끝내는 slice다. 이 밖의 slice는 위층 Module에 닿지 않는다
+const COMPOSER_SLICES =
+  "^src/modules/(?:identity/(?:users|sessions|linked-accounts|oauth-states|verifications)|access/feature-grants)/";
+const QUERIES_MODULE = "-queries\\.module\\.ts$";
+
+const contextLayerRules = CONTEXT_LAYERS.slice(0, -1).map((contexts, index) => ({
+  name: `context-layer-${index + 1}-not-to-upper-module`,
+  comment:
+    "아래층이 위층의 기능 Module에 닿으면 순환이 한 줄 앞이다. 위층의 값이 필요하면 -queries Module만 부른다.",
+  severity: "error",
+  from: { path: `^src/modules/(?:${contexts.join("|")})/[^/]+/`, pathNot: COMPOSER_SLICES },
+  to: {
+    path: `^src/modules/(?:${CONTEXT_LAYERS.slice(index + 1)
+      .flat()
+      .join("|")})/[^/]+/.*\\.module\\.ts$`,
+    pathNot: QUERIES_MODULE,
+    reachable: true,
+  },
+}));
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    ...contextLayerRules,
     {
       name: "aido-api-subpath-only",
       comment:
@@ -47,7 +81,7 @@ module.exports = {
       from: { path: "-queries\\.(?:module|public)\\.ts$" },
       to: {
         path: "^src/modules/[^/]+/[^/]+/.*\\.module\\.ts$",
-        pathNot: "-queries\\.module\\.ts$",
+        pathNot: QUERIES_MODULE,
         reachable: true,
       },
     },

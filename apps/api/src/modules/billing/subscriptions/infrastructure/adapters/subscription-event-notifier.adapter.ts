@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
-import { NotificationQueueAdapter } from "#api/modules/notification/notifications/notification-notifications-jobs.public";
+import { NotificationEventQueuePort } from "#api/modules/notification/notifications/notification-notifications-queries.public";
 import {
   AdminEventNotifierPort,
   type SubscriptionNoticeInput,
@@ -31,18 +31,18 @@ import { StoreSubscriptionId } from "../../domain/store-subscription-id.vo.js";
 @Injectable()
 export class SubscriptionEventNotifierAdapter implements SubscriptionEventNotifierPort {
   readonly #adminEventNotifier: AdminEventNotifierPort;
-  readonly #notificationQueueService: NotificationQueueAdapter;
+  readonly #notificationEventQueue: NotificationEventQueuePort;
   readonly #alert: OperationalAlertPort;
   readonly #customerConsole: StoreCustomerConsolePort;
 
   constructor(
     adminEventNotifier: AdminEventNotifierPort,
-    notificationQueueService: NotificationQueueAdapter,
+    notificationEventQueue: NotificationEventQueuePort,
     alert: OperationalAlertPort,
     customerConsole: StoreCustomerConsolePort,
   ) {
     this.#adminEventNotifier = adminEventNotifier;
-    this.#notificationQueueService = notificationQueueService;
+    this.#notificationEventQueue = notificationEventQueue;
     this.#alert = alert;
     this.#customerConsole = customerConsole;
   }
@@ -54,7 +54,7 @@ export class SubscriptionEventNotifierAdapter implements SubscriptionEventNotifi
   }
 
   recordBillingIssue(userId: UserId, at: Temporal.Instant): Promise<void> {
-    return this.#notificationQueueService.enqueueBillingIssue({ userId: userId.value }, at);
+    return this.#notificationEventQueue.enqueueBillingIssue({ userId, occurredAt: at });
   }
 
   reportWebhookFailure(error: unknown, context: StoreSubscriptionEventFailureContext): void {

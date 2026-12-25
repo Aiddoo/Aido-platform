@@ -2,7 +2,10 @@ import { type SupportedLocale } from "@aido/api/vocabulary";
 import { Inject, Injectable } from "@nestjs/common";
 import { match } from "ts-pattern";
 
-import { NotificationQueueAdapter } from "#api/modules/notification/notifications/notification-notifications-jobs.public";
+import {
+  NotificationEventQueuePort,
+  SentNudgeId,
+} from "#api/modules/notification/notifications/notification-notifications-queries.public";
 import {
   type CreateNotificationData,
   createNudgeReplyNotificationMessage,
@@ -21,32 +24,32 @@ import {
 
 @Injectable()
 export class NudgeNotifierAdapter extends NudgeNotifierPort {
-  readonly #notificationQueue: NotificationQueueAdapter;
+  readonly #notificationEventQueue: NotificationEventQueuePort;
   readonly #notificationPublisher: PublishNotificationUseCase;
   readonly #notificationBatchPublisher: PublishNotificationBatchUseCase;
   readonly #notificationRecipientLocaleReader: NotificationRecipientLocaleReaderPort;
 
   constructor(
-    notificationQueue: NotificationQueueAdapter,
+    notificationEventQueue: NotificationEventQueuePort,
     notificationPublisher: PublishNotificationUseCase,
     notificationBatchPublisher: PublishNotificationBatchUseCase,
     @Inject(NotificationRecipientLocaleReaderPort)
     notificationRecipientLocaleReader: NotificationRecipientLocaleReaderPort,
   ) {
     super();
-    this.#notificationQueue = notificationQueue;
+    this.#notificationEventQueue = notificationEventQueue;
     this.#notificationPublisher = notificationPublisher;
     this.#notificationBatchPublisher = notificationBatchPublisher;
     this.#notificationRecipientLocaleReader = notificationRecipientLocaleReader;
   }
 
   notifyNudgeSent(notification: NudgeSentNotification): Promise<void> {
-    return this.#notificationQueue.enqueueNudgeSent({
-      nudgeId: notification.nudgeId.value,
-      senderId: notification.senderId.value,
-      receiverId: notification.receiverId.value,
+    return this.#notificationEventQueue.enqueueNudgeSent({
+      nudgeId: SentNudgeId.reconstitute(notification.nudgeId.value),
+      senderId: notification.senderId,
+      receiverId: notification.receiverId,
       senderName: notification.senderName,
-      todoId: notification.todoId.value,
+      todoId: notification.todoId,
       todoTitle: notification.todoTitle,
       message: notification.message,
     });

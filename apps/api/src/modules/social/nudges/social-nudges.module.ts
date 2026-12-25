@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 
 import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
+import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.public";
 import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.public";
 import { NotificationPushDispatchesModule } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
 import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.public";
@@ -22,6 +23,7 @@ import { SOCIAL_NUDGES_PROVIDERS } from "./social-nudges.providers.js";
     PlanningTodosQueriesModule,
     SocialFriendshipsModule,
     NotificationNotificationsModule,
+    NotificationNotificationsQueriesModule,
     NotificationPushDispatchesModule,
     ConfigModule.forFeature(socialNudgesConfig),
   ],

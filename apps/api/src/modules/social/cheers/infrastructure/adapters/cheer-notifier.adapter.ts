@@ -1,6 +1,9 @@
 import { Injectable } from "@nestjs/common";
 
-import { NotificationQueueAdapter } from "#api/modules/notification/notifications/notification-notifications-jobs.public";
+import {
+  NotificationEventQueuePort,
+  SentCheerId,
+} from "#api/modules/notification/notifications/notification-notifications-queries.public";
 
 import {
   CheerNotifierPort,
@@ -9,18 +12,18 @@ import {
 
 @Injectable()
 export class CheerNotifierAdapter extends CheerNotifierPort {
-  readonly #queue: NotificationQueueAdapter;
+  readonly #notificationEventQueue: NotificationEventQueuePort;
 
-  constructor(queue: NotificationQueueAdapter) {
+  constructor(notificationEventQueue: NotificationEventQueuePort) {
     super();
-    this.#queue = queue;
+    this.#notificationEventQueue = notificationEventQueue;
   }
 
   notifyCheerSent(notification: CheerSentNotification): Promise<void> {
-    return this.#queue.enqueueCheerSent({
-      cheerId: notification.cheerId.value,
-      senderId: notification.senderId.value,
-      receiverId: notification.receiverId.value,
+    return this.#notificationEventQueue.enqueueCheerSent({
+      cheerId: SentCheerId.reconstitute(notification.cheerId.value),
+      senderId: notification.senderId,
+      receiverId: notification.receiverId,
       senderName: notification.senderName,
       message: notification.message,
     });
