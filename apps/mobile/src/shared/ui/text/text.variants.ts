@@ -1,6 +1,7 @@
 import { tv } from '@src/shared/utils/tv';
 
-import type { TextShade, TextSize } from './text.types';
+import type { TextSize } from './text-metrics';
+import type { TextShade } from './text.types';
 
 export const TEXT_SIZE_CLASSES = {
   display: 'text-display',

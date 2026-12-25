@@ -30,7 +30,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 ### import
 
-- `shared/ui` 밖은 `@src/shared/ui`(입구 `shared/ui/index.ts`) 하나로 import한다. 부품 폴더에는 `index.ts`를 두지 않고(ls-lint), `shared/ui` 안의 부품끼리는 실제 파일을 import한다. 타입만 가져오는 `shared/hooks`·`shared/providers`도 입구를 쓴다. 예외는 입구에 내지 않는 테스트 전용 값(`OverlayStateContext`, `PaneAreaSize`)을 읽는 테스트와 `src/testing`이다.
+- `shared/ui` 밖은 `@src/shared/ui`(입구 `shared/ui/index.ts`) 하나로 import한다. 부품 폴더에는 `index.ts`를 두지 않고(ls-lint), `shared/ui` 안의 부품끼리는 실제 파일을 import한다. 타입만 가져오는 `shared/hooks`·`shared/providers`도 입구를 쓴다. 예외는 입구에 내지 않는 테스트 전용 값(`OverlayStateContext`, `PaneAreaSize`)을 읽는 테스트와 `src/testing`, 입구를 거치면 순환이 되는 `text-metrics`(`FontScaleProvider`와 글꼴 훅)다.
 
 ## 역할별 부품
 
@@ -38,7 +38,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 | 역할                | 쓸 것                                                                                                                                                                                               | 판정                                                                                                                                                              |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 레이아웃·글자       | `Box`·`HStack`·`VStack`·`Flex`(방향이 값으로 바뀔 때만)·`Grid`·`Spacing`·`ReadableContent`·`AdaptivePane`·`SafeAreaScrollView`·`StyledSafeAreaView`, `Text`·`H1`~`H4`·`TextSkeleton`·`WordWrapText` | 유지. heroui Typography는 앱 11단계 크기 × 글꼴 5단계를 대신하지 못한다                                                                                           |
+| 레이아웃·글자       | `Box`·`HStack`·`VStack`·`Flex`(방향이 값으로 바뀔 때만)·`Grid`·`Spacing`·`ReadableContent`·`AdaptivePane`·`SafeAreaScrollView`·`StyledSafeAreaView`, `Text`·`H3`·`H4`·`TextSkeleton`·`WordWrapText` | 유지. heroui Typography는 앱 10단계 크기 × 글꼴 5단계를 대신하지 못한다                                                                                           |
 | 버튼·아이콘·닫기    | `Button`·`IconButton`·`TextButton`(heroui 확장), `IconCountButton`(아이콘 + 개수), `KeyboardAdaptiveButton`, heroui `CloseButton`                                                                   | 유지                                                                                                                                                              |
 | 누르는 영역         | `getTouchTargetInset`·`MIN_TOUCH_TARGET_PT`(`touch-target`)                                                                                                                                         | 44pt보다 작은 모양의 `hitSlop`을 숫자로 적지 않는다([ui](./ui.md#글꼴과-기기))                                                                                    |
 | 목록·설정 행        | `ListRow`, `SettingsListGroup`(`ListGroup` 확장, 빈 카드 `.Empty`), `InfiniteList`, `FlashList`를 직접 그리면 `TintedRefreshControl`                                                                | 유지. 빈 상태를 다시 그리지 않는다                                                                                                                                |
@@ -89,7 +89,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 | `Input`, `TextArea`       | `TextField`·`Input`·`TextArea`·`FieldError` | `FieldError`가 자리를 잡지 않아 오류가 뜨면 아래가 밀린다, heroui `TextArea`는 높이 고정이다. 시트 안 키보드는 네이티브 시트(1.1.1)가 맡아 시트 전용 입력이 없다 |
 | `PasswordInput`           | `InputGroup`                                | `InputGroup.Input`이 heroui `Input`이라 위 차이를 갖고, `Suffix`가 묶음 높이에 절대 위치라 라벨·오류 줄을 다시 만들어야 한다. `Input`과 함께 옮긴다              |
 | `HintPopoverContent`      | `Popover`의 `avoidCollisions`               | heroui는 위아래를 뒤집지 않고 위치만 자른다. `getHintPlacement`는 자리가 많은 쪽으로 뒤집고, 왼쪽 폭 계산(`getHintWidth`)도 heroui에 없다                        |
-| `AppToast`                | `Toast.Title`·`.Description`·`.Action`      | heroui 글자가 고정 크기라 앱 글꼴 5단계를 따르지 않는다                                                                                                          |
+| `AppToast`                | `Toast.Title`·`.Description`·`.Action`      | 글자를 따로 그리던 이유(앱 글꼴 5단계)는 `FontScaleProvider`가 heroui 글자까지 맡으면서 없어졌다. 토스트를 고칠 때 원본 자리로 옮긴다                            |
 | `ActionButton`, 누르는 칩 | heroui `Chip`                               | `Chip`은 `PressableFeedback`이 아니라 눌림 크기 변화가 사라진다                                                                                                  |
 | `ListRow`                 | `ListGroup.Item`                            | `ListGroup.Item`은 RN `Pressable`이라 눌림 효과(`PressableFeedback`)가 없고, `ListRow`는 `ListGroup` 밖(목록·시트·영수증)에서도 쓴다                             |
 | 요금제 선택 카드          | heroui `Card`                               | 고른 테두리(`border-2`)가 UI 스레드에서 전환되고 `SurfaceCard`와 역할·모서리가 달라 `AnimatedCard`로 둔다(`plan-picker`의 요금제 칸과 로딩)                      |
@@ -100,7 +100,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 - 겹 구조를 지킨다(`Tabs.List` → `Tabs.Trigger`, `Menu.Portal` → `Menu.Content`). 다른 누름 부품에 맡길 때는 `asChild`를 쓰고 감싸는 `View`를 더하지 않는다.
 - variant는 뜻으로 고른다: `primary`는 맥락마다 주 동작 하나, `secondary` 대안, `tertiary`·`ghost` 낮은 강조, `danger` 파괴 동작. `className`은 배치와 위 표에 정한 덮어쓰기만 준다.
-- 글자 부품(`Chip.Label`, `Tabs.Label`, `Menu.ItemTitle`)에 날글자를 넘기지 않는다. 앱 `Text`를 자식으로 둔다. heroui 글자는 앱 글꼴 5단계를 따르지 않는다.
+- 글자 부품(`Chip.Label`, `Tabs.Label`, `Menu.ItemTitle`)에 날글자를 넘기지 않는다. 앱 `Text`를 자식으로 둔다(`aido/tabs-label-text`, `aido/menu-item-title-text`).
 
 ```tsx
 <Chip size="sm" variant="soft" color="accent">

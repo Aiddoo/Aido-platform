@@ -24,8 +24,8 @@ import {
 /** Apple 지침: 로고는 1x 크기(높이 14pt) 그대로 그린다. 폭은 언어마다 달라 원본 비율을 따른다. */
 const LOGO_HEIGHT = 14;
 const LOGO_DEFAULT_ASPECT_RATIO = 38 / 14;
-/** 링크 글자 줄(가장 작은 글꼴 단계에서 e1이 바뀌는 e2의 16pt). 시안 간격 그대로 두고 터치 영역만 44pt로 넓힌다. */
-const LINK_LINE_HEIGHT = 16;
+/** 링크 글자 줄(가장 작은 글꼴 단계에서 e1이 바뀌는 e2의 17pt). 시안 간격 그대로 두고 터치 영역만 44pt로 넓힌다. */
+const LINK_LINE_HEIGHT = 17;
 const LINK_HIT_SLOP = {
   top: getTouchTargetInset(LINK_LINE_HEIGHT),
   bottom: getTouchTargetInset(LINK_LINE_HEIGHT),

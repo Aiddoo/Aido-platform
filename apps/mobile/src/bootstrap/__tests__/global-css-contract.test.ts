@@ -1,6 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { TEXT_METRICS } from '@src/shared/ui/text/text-metrics';
+import { mapValues } from 'es-toolkit';
+
 const APP_ROOT = join(__dirname, '../../..');
 const HEROUI_COMPONENT_STYLES = join(
   APP_ROOT,
@@ -19,6 +22,10 @@ function readClassNames(css: string) {
   return new Set(
     Array.from(css.matchAll(/^\s*\.([\w-]+) \{/gm), ([, className = '']) => className),
   );
+}
+
+function readPixels(name: string) {
+  return Number(new RegExp(`${name}: ([\\d.]+)px;`).exec(globalCss)?.[1]);
 }
 
 /** 최상위 블록은 줄 맨 앞의 `}`로 끝난다(Oxfmt) */
@@ -55,5 +62,19 @@ describe('global.css', () => {
 
     // Then
     expect(mixedColors.filter((name) => !staticTheme.includes(`${name}: `))).toEqual([]);
+  });
+
+  it('글자 크기와 줄 높이는 칸을 재는 TEXT_METRICS와 같다', () => {
+    // Given
+    const metrics = TEXT_METRICS;
+
+    // When
+    const cssMetrics = mapValues(metrics, (_, size) => ({
+      fontSize: readPixels(`--text-${size}`),
+      lineHeight: readPixels(`--text-${size}--line-height`),
+    }));
+
+    // Then
+    expect(cssMetrics).toEqual(metrics);
   });
 });

@@ -76,7 +76,7 @@
 ## TextSkeleton
 
 같은 `size`의 `Text`가 현재 글꼴 배율에서 차지하는 줄 높이만큼 자리를 잡는 스켈레톤입니다. 높이는
-`useFontScale().resolveSize`로 바뀐 크기의 토큰(`text-b2` 등) 줄 높이를 읽어 정하므로 로딩이 끝나도 높이가 같습니다.
+`getTextMetrics`로 지금 글자 크기 설정의 줄 높이를 읽어 정하므로 로딩이 끝나도 높이가 같습니다.
 
 ```tsx
 <TextSkeleton size="b2" className="w-24" />

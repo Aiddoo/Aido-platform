@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { TextProps as RNTextProps } from 'react-native';
 
+import type { TextSize } from './text-metrics';
+
 export type TextTone =
   | 'neutral'
   | 'brand'
@@ -12,7 +14,6 @@ export type TextTone =
   | 'onSky';
 export type TextShade = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 type TextWeight = 'normal' | 'medium' | 'semibold' | 'bold';
-export type TextSize = 'display' | 'h1' | 't2' | 't3' | 'b1' | 'b2' | 'b3' | 'b4' | 'e1' | 'e2';
 type TextAlign = 'left' | 'center' | 'right';
 
 export interface TextProps extends Omit<RNTextProps, 'style'> {

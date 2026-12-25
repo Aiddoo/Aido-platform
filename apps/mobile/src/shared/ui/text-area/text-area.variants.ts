@@ -1,6 +1,6 @@
 import { tv } from '@src/shared/utils/tv';
 
-import type { TextSize } from '../text/text.types';
+import type { TextSize } from '../text/text-metrics';
 import { INPUT_FONT_SIZE_CLASSES } from '../text/text.variants';
 import type { TextAreaVariant } from './text-area.types';
 

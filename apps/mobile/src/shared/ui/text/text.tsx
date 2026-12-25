@@ -1,4 +1,3 @@
-import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { cn } from '@src/shared/utils/cn';
 import { Text as RNText } from 'react-native';
 
@@ -17,15 +16,13 @@ export function Text({
   children,
   ...props
 }: TextProps) {
-  const { resolveSize } = useFontScale();
-  const resolvedSize = resolveSize(size ?? 'b3');
   const isNeutralTone = tone === 'neutral' || tone == null;
   const shadeClass = isNeutralTone && shade ? TEXT_SHADE_CLASSES[shade] : '';
 
   return (
     <RNText
       className={cn(
-        textVariants({ tone, size: resolvedSize, weight, align, strikethrough, underline }),
+        textVariants({ tone, size, weight, align, strikethrough, underline }),
         shadeClass,
         className,
       )}

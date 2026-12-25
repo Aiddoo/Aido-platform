@@ -29,7 +29,7 @@ import {
 import { TodoRowHighlight } from './todo-row-highlight';
 
 /** `TodoRow.Label`의 b3 한 줄 높이. 체크박스·우선순위·잠금 아이콘을 첫 줄 가운데에 맞춘다 */
-const TITLE_LINE_HEIGHT = 20;
+const TITLE_LINE_HEIGHT = 21;
 const REPEAT_ICON_SIZE = 13;
 const SPOKEN_WEEKDAY_SEPARATOR = ', ';
 

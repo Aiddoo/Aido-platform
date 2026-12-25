@@ -3,8 +3,8 @@ import { useTranslation } from '@src/shared/i18n';
 import { Box, CloseIcon, getTouchTargetInset, HStack, Text } from '@src/shared/ui';
 import { CloseButton, PressableFeedback } from 'heroui-native';
 
-/** 확인 글자 줄(가장 작은 글꼴 단계에서 b2가 바뀌는 b4의 줄 19). 아래 내용과는 20 이상 떨어져 있다 */
-const CONFIRM_LINE_HEIGHT = 19;
+/** 확인 글자 줄(가장 작은 글꼴 단계에서 b2가 바뀌는 b4의 줄 20). 아래 내용과는 20 이상 떨어져 있다 */
+const CONFIRM_LINE_HEIGHT = 20;
 const CONFIRM_HIT_SLOP = {
   top: getTouchTargetInset(CONFIRM_LINE_HEIGHT),
   bottom: getTouchTargetInset(CONFIRM_LINE_HEIGHT),

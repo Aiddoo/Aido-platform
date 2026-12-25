@@ -24,7 +24,7 @@ const LINE_BREAK = /\r?\n/u;
 const ROW_ICON_SIZE = 18;
 const REMOVE_ICON_SIZE = 16;
 /** `text-b3`의 줄 높이 */
-const TITLE_LINE_HEIGHT = 20;
+const TITLE_LINE_HEIGHT = 21;
 const REMOVE_HIT_SLOP = 12;
 
 export interface SubTodoTitlesInputHandle {

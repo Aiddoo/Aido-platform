@@ -59,11 +59,10 @@ export function TextArea({
     inputHeight?: number;
   }>({});
   const hasMeasuredVerticalChromeRef = useRef(false);
-  const { resolveSize } = useFontScale();
-  const resolvedTextSize = textSize == null ? undefined : resolveSize(textSize);
+  const { fontScale } = useFontScale();
   const textClassName = cn(
-    textAreaTextVariants({ variant, fontSize: resolveSize(TEXT_AREA_TEXT_SIZES[variant]) }),
-    resolvedTextSize == null ? undefined : TEXT_SIZE_CLASSES[resolvedTextSize],
+    textAreaTextVariants({ variant, fontSize: TEXT_AREA_TEXT_SIZES[variant] }),
+    textSize != null && TEXT_SIZE_CLASSES[textSize],
   );
   const growingContainerStyle =
     shouldGrowWithContent && contentHeight != null && verticalChromeHeight != null
@@ -119,7 +118,7 @@ export function TextArea({
           {highlights.length > 0 && (
             <TextHighlighter
               // 글자 크기가 바뀌면 재어 둔 폭을 버린다
-              key={textClassName}
+              key={`${fontScale} ${textClassName}`}
               text={value}
               ranges={highlights}
               className={textClassName}
