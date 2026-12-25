@@ -1,4 +1,4 @@
-import { RELEASE_1_19_0 } from '@src/features/app-config/whats-new/constants/releases.constants';
+import { RELEASE_2_0_0 } from '@src/features/app-config/whats-new/constants/releases.constants';
 import { createCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
@@ -15,7 +15,7 @@ import { act, waitFor } from '@testing-library/react-native';
 import { useIsTitleScheduleHintShown } from './use-is-title-schedule-hint-shown';
 
 const USER_ID = 'user-1';
-const CAMPAIGN_ID = RELEASE_1_19_0.campaignId;
+const CAMPAIGN_ID = RELEASE_2_0_0.campaignId;
 const CAMPAIGN_CONFIG = {
   enabled: true,
   campaignId: CAMPAIGN_ID,

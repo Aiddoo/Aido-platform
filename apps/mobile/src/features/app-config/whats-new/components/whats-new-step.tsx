@@ -39,6 +39,8 @@ interface WhatsNewStepProps {
   media: ReactNode;
   title: string;
   description: string;
+  /** 설명과 다른 이야기를 덧붙이는 한 줄 */
+  note?: string;
   /** 그림만 있는 장면은 더 줄여 작은 화면에서도 제목이 아래 버튼에 밀리지 않게 한다 */
   mediaMinHeight?: number;
 }
@@ -48,6 +50,7 @@ export function WhatsNewStep({
   media,
   title,
   description,
+  note,
   mediaMinHeight = MEDIA_MIN_HEIGHT,
 }: WhatsNewStepProps) {
   const isReducedMotion = useIsReduceMotionEnabled();
@@ -75,6 +78,16 @@ export function WhatsNewStep({
         <Text size="b3" color="muted" textBreakStrategy="highQuality">
           {description}
         </Text>
+
+        {note != null && (
+          <>
+            <Spacing size={8} />
+
+            <Text size="b4" color="muted" textBreakStrategy="highQuality">
+              {note}
+            </Text>
+          </>
+        )}
 
         <Spacing size={4} />
       </ScrollView>
