@@ -2,6 +2,8 @@ import { todoDetailsResponseSchema } from '@aido/api/contracts/todo-comment/v1';
 import {
   createTodoBatchResponseSchema,
   createTodoResponseSchema,
+  friendTodoListResponseSchema,
+  friendTodoSchema,
   reorderTodoResponseSchema,
   searchTodosResponseSchema,
   todoListResponseSchema,
@@ -13,14 +15,24 @@ import { z } from 'zod';
 
 /** 새 서버의 모르는 반복 빈도 하나로 응답을 버리지 않고 규칙 모르는 회차(`repeat: null`, 화면은 `↻ 반복`)로 읽는다 */
 const lenientRepeatSchema = todoRepeatSchema.nullable().optional().catch(null);
-const lenientTodoSchema = todoSchema.extend({ repeat: lenientRepeatSchema });
+/** 계약은 선택 칸이지만 지금 서버는 벽시계 시각(종일이면 null)을 항상 보낸다 */
+export const lenientTodoSchema = todoSchema
+  .extend({ repeat: lenientRepeatSchema })
+  .required({ scheduledLocalTime: true });
+export type TodoResponse = z.output<typeof lenientTodoSchema>;
 
 export const todoListEnvelopeSchema = todoListResponseSchema.extend({
   items: z.array(lenientTodoSchema),
 });
+export type TodoListEnvelope = z.output<typeof todoListEnvelopeSchema>;
+export const friendTodoListEnvelopeSchema = friendTodoListResponseSchema.extend({
+  items: z.array(friendTodoSchema.required({ scheduledLocalTime: true })),
+});
+export type FriendTodoListEnvelope = z.output<typeof friendTodoListEnvelopeSchema>;
 export const searchTodosEnvelopeSchema = searchTodosResponseSchema.extend({
   items: z.array(lenientTodoSchema),
 });
+export type SearchTodosEnvelope = z.output<typeof searchTodosEnvelopeSchema>;
 export const createTodoEnvelopeSchema = createTodoResponseSchema.extend({
   todo: lenientTodoSchema,
 });

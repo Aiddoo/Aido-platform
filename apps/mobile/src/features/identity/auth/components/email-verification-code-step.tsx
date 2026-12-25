@@ -26,8 +26,8 @@ interface EmailVerificationCodeStepProps extends Pick<
   isResending?: boolean;
   /** 코드를 모두 입력하면 호출한다. reject하면 입력을 비우고 오류 상태로 표시한다. */
   onComplete: (code: string) => Promise<unknown>;
-  /** 코드를 다시 보낸다. 성공하면 retryAfterSeconds(null이면 기본값)만큼 재발송을 막는다. */
-  onResend: () => Promise<{ retryAfterSeconds: number | null }>;
+  /** 코드를 다시 보낸다. 성공하면 재발송 대기 시간만큼 막는다. */
+  onResend: () => Promise<unknown>;
 }
 
 /** 검증과 발송 mutation은 화면이 소유한다 */
@@ -71,8 +71,8 @@ export function EmailVerificationCodeStep({
     }
 
     onResend()
-      .then(({ retryAfterSeconds }) => {
-        startCooldown(retryAfterSeconds ?? VERIFICATION_CODE.RESEND_COOLDOWN_SECONDS);
+      .then(() => {
+        startCooldown(VERIFICATION_CODE.RESEND_COOLDOWN_SECONDS);
         setIsInvalid(false);
         clearCode();
       })

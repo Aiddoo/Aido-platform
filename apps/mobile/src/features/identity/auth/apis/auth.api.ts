@@ -23,7 +23,7 @@ import type { ApiError } from '@src/core/errors/api-error';
 import { ok, type Result } from '@src/core/errors/result';
 import type { HttpClient, RequestConfig } from '@src/core/ports/http-client';
 import { parseApiResponse } from '@src/shared/errors/parse-api-response';
-import { identity } from 'es-toolkit';
+import { identity, noop } from 'es-toolkit';
 
 import { type OAuthProvider } from '../domains/oauth.model';
 import { authTokensEnvelopeSchema, registerEnvelopeSchema } from '../schemas/auth-response.schema';
@@ -34,7 +34,6 @@ import {
   toForgotPasswordResult,
   toLinkedAccounts,
   toRegisterResult,
-  toResendVerificationResult,
   toResetPasswordResult,
 } from './auth.mapper';
 
@@ -98,7 +97,7 @@ export class AuthApi {
     parseApiResponse(
       await this.#publicHttpClient.post('v1/auth/resend-verification', input),
       resendVerificationResponseSchema,
-      toResendVerificationResult,
+      noop,
       '[AuthApi] Invalid resendVerification response',
     );
 

@@ -1,11 +1,12 @@
-import {
-  recurringSuggestionSchema,
-  suggestionAnalysisSchema,
-  suggestionListResponseSchema,
-} from '@aido/api/contracts/ai/v1';
+import { suggestionAnalysisSchema } from '@aido/api/contracts/ai/v1';
 import { defineFixture } from '@src/testing/fixture';
 
-export const createSuggestionDto = defineFixture(recurringSuggestionSchema, {
+import {
+  suggestionListEnvelopeSchema,
+  suggestionSchema,
+} from '../schemas/suggestion-response.schema';
+
+export const createSuggestionDto = defineFixture(suggestionSchema, {
   id: 1,
   title: '아침 스트레칭',
   daysOfWeek: ['MON', 'WED'],
@@ -25,7 +26,7 @@ export const createSuggestionAnalysisDto = defineFixture(suggestionAnalysisSchem
   nextAnalysisAt: '2026-11-17T07:00:00.000Z',
 });
 
-export const createSuggestionListDto = defineFixture(suggestionListResponseSchema, {
+export const createSuggestionListDto = defineFixture(suggestionListEnvelopeSchema, {
   suggestions: [createSuggestionDto()],
   analysis: createSuggestionAnalysisDto({ state: 'HAS_SUGGESTIONS', canRequestNow: false }),
 });

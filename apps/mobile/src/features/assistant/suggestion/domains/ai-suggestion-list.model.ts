@@ -5,7 +5,7 @@ import { suggestionAnalysisSchema, type SuggestionAnalysis } from './suggestion-
 
 const aiSuggestionListSchema = z.object({
   suggestions: z.array(aiSuggestionSchema),
-  analysis: suggestionAnalysisSchema.nullable(),
+  analysis: suggestionAnalysisSchema,
 });
 export type AiSuggestionList = z.infer<typeof aiSuggestionListSchema>;
 
@@ -18,7 +18,7 @@ export const AiSuggestionListPolicy = {
     if (list.suggestions.length > 0) {
       return 'HAS_SUGGESTIONS';
     }
-    if (list.analysis == null || list.analysis.state === 'UNKNOWN') {
+    if (list.analysis.state === 'UNKNOWN') {
       return 'WAITING_FOR_NEXT_RUN';
     }
     return list.analysis.state;

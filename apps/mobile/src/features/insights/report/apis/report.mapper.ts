@@ -1,8 +1,4 @@
-import type {
-  AiReport as AiReportDto,
-  AiReportListResponse,
-  ReportStatus as ReportStatusDto,
-} from '@aido/api/contracts/ai/v1';
+import type { ReportStatus as ReportStatusDto } from '@aido/api/contracts/ai/v1';
 import { dateKeySchema } from '@src/shared/date/date-key';
 import { toInstant } from '@src/shared/date/instant';
 import { pick } from 'es-toolkit';
@@ -10,8 +6,9 @@ import { pick } from 'es-toolkit';
 import type { AiReportPage } from '../domains/report-page.model';
 import type { ReportStatus } from '../domains/report-status.model';
 import type { AiReport } from '../domains/report.model';
+import type { ReportPageEnvelope, ReportResponse } from '../schemas/report-response.schema';
 
-export function toAiReport(dto: AiReportDto): AiReport {
+export function toAiReport(dto: ReportResponse): AiReport {
   return {
     ...pick(dto, ['id', 'year', 'period', 'aiSummary', 'aiTips', 'hasActivity']),
     type: dto.type,
@@ -37,18 +34,15 @@ export function toAiReport(dto: AiReportDto): AiReport {
         ...pick(day, ['total', 'completed']),
         date: dateKeySchema.parse(day.date),
       })) ?? null,
-    aiContentSource: dto.aiContentSource ?? null,
+    aiContentSource: dto.aiContentSource,
     generatedAt: toInstant(dto.generatedAt),
   };
 }
 
-export function toAiReportPage({
-  reports,
-  pagination,
-}: Pick<AiReportListResponse, 'reports'> & Partial<AiReportListResponse>): AiReportPage {
+export function toAiReportPage({ reports, pagination }: ReportPageEnvelope): AiReportPage {
   return {
     items: reports.map(toAiReport),
-    nextCursor: pagination?.hasNext === true ? pagination.nextCursor : null,
+    nextCursor: pagination.hasNext ? pagination.nextCursor : null,
   };
 }
 

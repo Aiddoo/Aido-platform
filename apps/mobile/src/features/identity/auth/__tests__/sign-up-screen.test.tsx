@@ -487,21 +487,19 @@ describe('SignUpScreen', () => {
       },
     );
 
-    it('코드를 다시 보내면 가입한 주소로 요청하고 알린 뒤 서버가 준 시간만큼 다시 보낼 수 없다', async () => {
+    it('코드를 다시 보내면 가입한 주소로 요청하고 알린 뒤 1분 동안 다시 보낼 수 없다', async () => {
       // Given
       await renderSignUp(httpClient);
       await goToVerificationStep(httpClient);
       httpClient.post.mockImplementation(
-        respondByPath({
-          [RESEND_PATH]: ok(createResendVerificationDto({ retryAfterSeconds: 30 })),
-        }),
+        respondByPath({ [RESEND_PATH]: ok(createResendVerificationDto()) }),
       );
 
       // When
       await fireEvent.press(screen.getByText('코드 다시 보내기'));
 
       // Then
-      expect(await screen.findByText('30초 뒤에 다시 보낼 수 있어요')).toBeTruthy();
+      expect(await screen.findByText('60초 뒤에 다시 보낼 수 있어요')).toBeTruthy();
       expect(await screen.findAllByText('인증 코드를 다시 보냈어요')).toHaveLength(1);
       expect(httpClient.post).toHaveBeenLastCalledWith(RESEND_PATH, { email: EMAIL });
     });

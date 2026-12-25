@@ -47,19 +47,6 @@ describe('AiSuggestionListPolicy', () => {
       expect(result).toBe('WAITING_FOR_NEXT_RUN');
     });
 
-    it('분석 정보가 없으면 다음 분석을 기다리는 상태로 그린다', () => {
-      // Given
-      const list = toAiSuggestionList(
-        createSuggestionListDto({ suggestions: [], analysis: undefined }),
-      );
-
-      // When
-      const result = AiSuggestionListPolicy.getStatus(list);
-
-      // Then
-      expect(result).toBe('WAITING_FOR_NEXT_RUN');
-    });
-
     it.each([
       'NEEDS_AI_CONSENT',
       'NEEDS_MORE_TODOS',

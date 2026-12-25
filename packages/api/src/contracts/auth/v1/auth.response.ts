@@ -377,8 +377,6 @@ export const resendVerificationResponseSchema = z
     },
   });
 
-export type ResendVerificationResponse = z.infer<typeof resendVerificationResponseSchema>;
-
 export const updateProfileResponseSchema = z
   .object({
     message: z.string().meta({ description: "응답 메시지" }),

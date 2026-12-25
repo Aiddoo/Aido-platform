@@ -5,10 +5,6 @@ import {
 import {
   type CreateTodoBatchInput,
   type CreateTodoInput,
-  type FriendTodoListResponse,
-  type SearchTodosResponse,
-  type Todo as TodoDto,
-  type TodoListResponse,
   type TodoOverviewResponse,
   type TodoSummaryResponse,
   type UpdateTodoInput,
@@ -31,12 +27,18 @@ import type { TodoSummary } from '../domains/todo-summary.model';
 import { type Todo, type TodoFieldChanges, TodoPolicy } from '../domains/todo.model';
 import type { TodoComposerFormValues, TodoFormValues } from '../schemas/todo-form.schema';
 import type { TodoBatch } from '../schemas/todo-request.schema';
-import type { TodoDetailsEnvelope } from '../schemas/todo-response.schema';
+import type {
+  FriendTodoListEnvelope,
+  SearchTodosEnvelope,
+  TodoDetailsEnvelope,
+  TodoListEnvelope,
+  TodoResponse,
+} from '../schemas/todo-response.schema';
 import type { TodoSeriesEditOptions } from '../schemas/todo-series-request.schema';
 import { toSubTodo } from './sub-todo.mapper';
 import { toRepeat, toRepeatDto } from './todo-repeat.mapper';
 
-export function toTodo(dto: TodoDto): Todo {
+export function toTodo(dto: TodoResponse): Todo {
   return {
     id: dto.id,
     title: dto.title,
@@ -44,7 +46,7 @@ export function toTodo(dto: TodoDto): Todo {
     endDate: dto.endDate == null ? null : dateKeySchema.parse(dto.endDate),
     category: { id: dto.category.id, name: dto.category.name, color: dto.category.color },
     completed: dto.completed,
-    localTime: dto.scheduledLocalTime ?? null,
+    localTime: dto.scheduledLocalTime,
     scheduledAt: toNullableInstant(dto.scheduledTime),
     isAllDay: dto.isAllDay,
     // 친구 할 일에는 두 키가 없다
@@ -138,7 +140,7 @@ export function toTodoDetails(dto: TodoDetailsEnvelope): TodoDetails {
 }
 
 /** 친구 응답에는 규칙(`repeat`)과 회차 날짜가 없다 */
-export function toFriendTodoListResult(dto: FriendTodoListResponse): TodoListResult {
+export function toFriendTodoListResult(dto: FriendTodoListEnvelope): TodoListResult {
   return {
     todos: dto.items.map(toTodo),
     hasNext: dto.pagination.hasNext,
@@ -146,11 +148,11 @@ export function toFriendTodoListResult(dto: FriendTodoListResponse): TodoListRes
   };
 }
 
-export function toTodoSearchPage(dto: SearchTodosResponse): TodoSearchPage {
+export function toTodoSearchPage(dto: SearchTodosEnvelope): TodoSearchPage {
   return { items: dto.items.map(toTodo), nextCursor: dto.pagination.nextCursor };
 }
 
-export function toTodoListResult(dto: TodoListResponse): TodoListResult {
+export function toTodoListResult(dto: TodoListEnvelope): TodoListResult {
   return {
     todos: dto.items.map(toTodo),
     hasNext: dto.pagination.hasNext,

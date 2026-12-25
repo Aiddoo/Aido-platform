@@ -165,8 +165,6 @@ export const todoListResponseSchema = cursorPageSchema(todoSchema, z.int()).meta
   },
 });
 
-export type TodoListResponse = z.infer<typeof todoListResponseSchema>;
-
 export const friendTodoListResponseSchema = cursorPageSchema(friendTodoSchema, z.int());
 
 export const searchTodosResponseSchema = cursorPageSchema(todoSchema, z.int(), {
@@ -176,8 +174,6 @@ export const searchTodosResponseSchema = cursorPageSchema(todoSchema, z.int(), {
 });
 
 export type SearchTodosResponse = z.infer<typeof searchTodosResponseSchema>;
-
-export type FriendTodoListResponse = z.infer<typeof friendTodoListResponseSchema>;
 
 export const createTodoResponseSchema = z
   .object({

@@ -70,16 +70,12 @@ describe('InviteApi', () => {
       ]);
     });
 
-    it.each([
-      ['상한 상태가 없는 이전 서버', undefined],
-      ['앱이 모르는 새 상한 상태', 'PAUSED'],
-    ])('%s 응답이면 상한을 AVAILABLE로 읽어 반환한다', async (_case, premiumCapState) => {
+    it('앱이 모르는 새 상한 상태면 상한을 AVAILABLE로 읽어 반환한다', async () => {
       // Given
       const { api, authHttpClient } = createApi();
-      const { premiumCapState: _omitted, ...previousDto } = createInviteDto();
       authHttpClient.get.mockResolvedValue({
         ok: true,
-        value: premiumCapState == null ? previousDto : { ...previousDto, premiumCapState },
+        value: { ...createInviteDto(), premiumCapState: 'PAUSED' },
       });
 
       // When

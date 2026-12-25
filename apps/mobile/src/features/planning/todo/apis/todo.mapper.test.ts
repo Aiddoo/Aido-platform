@@ -1,9 +1,5 @@
 import { dailyCompletionsRangeResponseSchema } from '@aido/api/contracts/daily-completion/v1';
-import {
-  todoListResponseSchema,
-  todoSummaryResponseSchema,
-  updateTodoSchema,
-} from '@aido/api/contracts/todo/v1';
+import { todoSummaryResponseSchema, updateTodoSchema } from '@aido/api/contracts/todo/v1';
 import { toInstant } from '@src/shared/date/instant';
 import { createTestQueryClient } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
@@ -23,7 +19,7 @@ import { todoListResultSchema } from '../domains/todo-list.model';
 import type { TodoRepeat } from '../domains/todo-repeat.model';
 import { todoSummarySchema } from '../domains/todo-summary.model';
 import { TodoPolicy, todoSchema } from '../domains/todo.model';
-import { todoDetailsEnvelopeSchema } from '../schemas/todo-response.schema';
+import { todoDetailsEnvelopeSchema, todoListEnvelopeSchema } from '../schemas/todo-response.schema';
 import {
   toUpdateTodoRequest,
   toCreateTodoRequest,
@@ -132,7 +128,7 @@ describe('toTodo', () => {
     });
   });
 
-  it('구 서버·친구 응답처럼 키가 없으면 규칙은 null이다', () => {
+  it('친구 응답처럼 키가 없으면 규칙은 null이다', () => {
     // Given
     const { repeat: _repeat, ...dto } = createTodoDto({ recurrenceGroupId: 'series-1' });
 
@@ -149,7 +145,7 @@ describe('todo.mapper', () => {
   describe('계약 응답과 앱 스키마', () => {
     it('계약을 통과한 할 일 목록을 매핑하면 앱 목록 스키마를 통과한다', () => {
       // Given
-      const dto = todoListResponseSchema.parse(
+      const dto = todoListEnvelopeSchema.parse(
         createTodoListResponseDto({
           items: [
             createTodoDto({

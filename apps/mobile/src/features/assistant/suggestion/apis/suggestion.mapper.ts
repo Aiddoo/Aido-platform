@@ -1,20 +1,24 @@
-import type {
-  RecurringSuggestion,
-  SuggestionAnalysis as SuggestionAnalysisDto,
-  SuggestionListResponse,
-} from '@aido/api/contracts/ai/v1';
+import type { SuggestionAnalysis as SuggestionAnalysisDto } from '@aido/api/contracts/ai/v1';
 import { toInstant } from '@src/shared/date/instant';
 import { pick } from 'es-toolkit';
 
 import type { AiSuggestionList } from '../domains/ai-suggestion-list.model';
 import type { AiSuggestion } from '../domains/ai-suggestion.model';
 import type { SuggestionAnalysis } from '../domains/suggestion-analysis.model';
+import type {
+  SuggestionListEnvelope,
+  SuggestionResponse,
+} from '../schemas/suggestion-response.schema';
 
-export function toAiSuggestion(dto: RecurringSuggestion): AiSuggestion {
-  return {
-    ...pick(dto, ['id', 'title', 'daysOfWeek', 'scheduledTime', 'suggestedCategoryId']),
-    evidence: dto.evidence ?? null,
-  };
+export function toAiSuggestion(dto: SuggestionResponse): AiSuggestion {
+  return pick(dto, [
+    'id',
+    'title',
+    'daysOfWeek',
+    'scheduledTime',
+    'suggestedCategoryId',
+    'evidence',
+  ]);
 }
 
 export function toSuggestionAnalysis(dto: SuggestionAnalysisDto): SuggestionAnalysis {
@@ -24,9 +28,9 @@ export function toSuggestionAnalysis(dto: SuggestionAnalysisDto): SuggestionAnal
   };
 }
 
-export function toAiSuggestionList(dto: SuggestionListResponse): AiSuggestionList {
+export function toAiSuggestionList(dto: SuggestionListEnvelope): AiSuggestionList {
   return {
     suggestions: dto.suggestions.map(toAiSuggestion),
-    analysis: dto.analysis == null ? null : toSuggestionAnalysis(dto.analysis),
+    analysis: toSuggestionAnalysis(dto.analysis),
   };
 }

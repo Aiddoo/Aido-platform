@@ -1,7 +1,6 @@
 import { dailyCompletionsRangeResponseSchema } from '@aido/api/contracts/daily-completion/v1';
 import {
   deleteTodoResponseSchema,
-  friendTodoListResponseSchema,
   type GetTodosQuery,
   todoOverviewResponseSchema,
   todoResourceLimitResponseSchema,
@@ -35,6 +34,7 @@ import {
   createRepeatingTodoEnvelopeSchema,
   createTodoBatchEnvelopeSchema,
   createTodoEnvelopeSchema,
+  friendTodoListEnvelopeSchema,
   reorderTodoEnvelopeSchema,
   searchTodosEnvelopeSchema,
   todoDetailsEnvelopeSchema,
@@ -147,7 +147,7 @@ export class TodoApi {
 
     return parseApiResponse(
       result,
-      friendTodoListResponseSchema,
+      friendTodoListEnvelopeSchema,
       toFriendTodoListResult,
       '[TodoApi] Invalid getFriendTodos response',
     );

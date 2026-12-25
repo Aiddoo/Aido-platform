@@ -1,4 +1,3 @@
-import type { AiReport as AiReportDto } from '@aido/api/contracts/ai/v1';
 import type { AccessTier } from '@aido/api/vocabulary';
 import type { ApiError } from '@src/core/errors/api-error';
 import { ok, type Result } from '@src/core/errors/result';
@@ -10,6 +9,7 @@ import { createWeeklyAchievementListDto } from '@src/features/insights/achieveme
 import { createTodoServer } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { createHttpClientStub } from '@src/testing/core';
 
+import type { ReportResponse } from '../schemas/report-response.schema';
 import { createAiReportDto, createReportListDto, createReportStatusDto } from './report.fixtures';
 
 /** 서울 수요일 11월 25일 12:00. 이번 주는 11월 23일(월)~29일(일)이다 */
@@ -44,12 +44,12 @@ type GetResponse =
 interface ReportServerOptions {
   tier?: AccessTier;
   /** 종류마다 목록 응답. 실패를 보려면 응답을 넘긴다 */
-  reports?: { WEEKLY?: AiReportDto[] | GetResponse; MONTHLY?: AiReportDto[] | GetResponse };
+  reports?: { WEEKLY?: ReportResponse[] | GetResponse; MONTHLY?: ReportResponse[] | GetResponse };
   /** path마다 덮어쓰는 GET 응답 */
   get?: Record<string, GetResponse>;
 }
 
-function isReportList(reports: AiReportDto[] | GetResponse): reports is AiReportDto[] {
+function isReportList(reports: ReportResponse[] | GetResponse): reports is ReportResponse[] {
   return Array.isArray(reports);
 }
 

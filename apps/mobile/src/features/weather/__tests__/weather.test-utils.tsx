@@ -1,4 +1,3 @@
-import type { Todo as TodoDto } from '@aido/api/contracts/todo/v1';
 import { updateWeatherLocationSchema } from '@aido/api/contracts/weather/v2';
 import type { ApiError } from '@src/core/errors/api-error';
 import type { Result } from '@src/core/errors/result';
@@ -6,6 +5,7 @@ import type { HttpClient } from '@src/core/ports/http-client';
 import type { LocationGateway } from '@src/core/ports/location-gateway';
 import { createTodoDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { createTodoServer } from '@src/features/planning/todo/__tests__/todo.test-utils';
+import type { TodoResponse } from '@src/features/planning/todo/schemas/todo-response.schema';
 import { ok } from '@src/shared/errors';
 import {
   createAnalyticsStub,
@@ -32,7 +32,7 @@ type Response = Result<unknown, ApiError> | (() => Promise<Result<unknown, ApiEr
 interface WeatherResponses {
   report?: Response;
   /** 오늘 목록의 할 일. 조회 실패를 보려면 응답을 넘긴다 */
-  todos?: readonly TodoDto[] | Response;
+  todos?: readonly TodoResponse[] | Response;
 }
 
 /** 기본 리포트와 같은 격자(서울 중구)에 있어 위치를 등록해도 리포트를 다시 받지 않는다 */
@@ -44,7 +44,7 @@ export function createSeoulLocationStub() {
   });
 }
 
-function isTodoList(todos: WeatherResponses['todos']): todos is readonly TodoDto[] {
+function isTodoList(todos: WeatherResponses['todos']): todos is readonly TodoResponse[] {
   return Array.isArray(todos);
 }
 

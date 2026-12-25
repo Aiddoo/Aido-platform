@@ -84,7 +84,7 @@ describe('getFriendLimit', () => {
     expect(limit).toBe(6);
   });
 
-  it('내 정보에도 한도가 없는 구버전 서버면 카탈로그의 무료 한도를 반환한다', () => {
+  it('내 정보의 한도도 아직 모르면 카탈로그의 무료 한도를 반환한다', () => {
     // Given
     const input = { serverLimit: null, knownLimit: null };
 
