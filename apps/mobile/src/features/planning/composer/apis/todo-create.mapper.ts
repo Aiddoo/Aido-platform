@@ -64,7 +64,8 @@ export function toWrittenTodoFormValues({
   };
 }
 
-type ChosenTodoFields = TodoSchedule &
+/** 칩으로 고르는 칸 */
+export type ChosenTodoFields = TodoSchedule &
   Pick<TodoComposerFormValues, 'visibility' | 'categoryId' | 'priority' | 'reminderMinutes'>;
 
 const SCHEDULE_FIELDS = ['startDate', 'endDate', 'scheduledTime', 'isAllDay', 'repeat'] as const;

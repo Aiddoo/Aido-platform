@@ -16,42 +16,29 @@ import type {
   TodoFormValues,
 } from '@src/features/planning/todo/schemas/todo-form.schema';
 import { VStack } from '@src/shared/ui';
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, useRef } from 'react';
 import type { UseFormSetValue } from 'react-hook-form';
+import type { ScrollViewInstance } from 'react-native';
 
-// 제목을 뺀 할 일 폼의 모든 칸이다. 칩 줄 값과 같은 순서로 읽는다
-export const TODO_COMPOSER_CHIP_FIELDS = [
-  'startDate',
-  'endDate',
-  'scheduledTime',
-  'isAllDay',
-  'repeat',
-  'visibility',
-  'priority',
-  'reminderMinutes',
-  'categoryId',
-] as const;
-
-interface TodoComposerChipsProps<TValue extends TodoScheduleChipsValue> extends ComponentProps<
-  typeof TodoScheduleChips<TValue>
+interface TodoComposerChipsProps<TValue extends TodoScheduleChipsValue> extends Omit<
+  ComponentProps<typeof TodoScheduleChips<TValue>>,
+  'onRejectedChipReveal'
 > {
   /** 하위 할 일을 함께 쓸 수 있는 창이다. "더 보기"에서 고르면 부른다 */
   onSubTodosPress?: () => void;
-  /** 줄 끝의 저장·말하기 버튼 */
-  children: ReactNode;
 }
 
-/** 할 일을 쓰고 고치는 창의 맨 아래 줄. 시간을 정하면 알림 권한을 묻고, 꺼져 있으면 줄 위에 알린다 */
+/** 할 일을 쓰고 고치는 창의 칩 줄. 시간을 정하면 알림 권한을 묻고, 꺼져 있으면 줄 위에 알린다 */
 export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
   onPickerCloseStart,
-  isSeriesOccurrence,
   canChangeRepeat = true,
   onSubTodosPress,
-  children,
+  ...chips
 }: TodoComposerChipsProps<TValue>) {
   const askPushPermission = useAskPushPermissionOnTodoTime();
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const handleChange = (next: TValue) => {
     onChange(next);
@@ -76,11 +63,13 @@ export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
     <VStack gap={8}>
       <TodoTimePushNotice isTimed={hasTimedReminder(value)} />
       <TodoComposerBar
+        scrollRef={scrollRef}
         chips={
           <TodoScheduleChips
+            {...chips}
             {...field}
-            isSeriesOccurrence={isSeriesOccurrence}
             canChangeRepeat={canChangeRepeat}
+            onRejectedChipReveal={(x) => scrollRef.current?.scrollTo({ x })}
           />
         }
         more={
@@ -90,9 +79,7 @@ export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
             onSubTodosPress={onSubTodosPress}
           />
         }
-      >
-        {children}
-      </TodoComposerBar>
+      />
     </VStack>
   );
 }

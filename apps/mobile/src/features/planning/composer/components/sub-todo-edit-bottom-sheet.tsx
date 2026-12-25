@@ -13,7 +13,7 @@ import { SERVER_VALUES_RESET_OPTIONS } from '@src/shared/constants/server-values
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, HStack, IconButton, TrashIcon, useSheetRoute } from '@src/shared/ui';
+import { IconButton, TrashIcon, useSheetRoute } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import type { ComponentProps } from 'react';
@@ -121,26 +121,39 @@ function SubTodoEditForm({ todo, subTodo, isOpen, onOpenChange, onClose }: SubTo
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       onOpenStart={() => form.setFocus('title')}
-      footer={
-        <HStack gap={8} align="center">
+      title={
+        <Controller
+          control={form.control}
+          name="title"
+          render={({ field }) => (
+            <TodoTitleInput
+              ref={field.ref}
+              testID="sub-todo-input"
+              placeholder={t('subTodo.placeholder')}
+              value={field.value}
+              onChange={field.onChange}
+              onSubmitEditing={() => handleTitleSubmit(field.value)}
+            />
+          )}
+        />
+      }
+      save={
+        <>
           <IconButton
             testID="sub-todo-delete"
             accessibilityLabel={t('actions.delete')}
             icon={
               <TrashIcon
-                width={fontScaledSize(18)}
-                height={fontScaledSize(18)}
-                colorClassName="text-error"
+                width={fontScaledSize(20)}
+                height={fontScaledSize(20)}
+                colorClassName="text-danger"
               />
             }
-            hitSlop={4}
-            className="size-9 min-h-0 min-w-0 rounded-full bg-error/10"
+            // 저장과 잘못 누르지 않게 줄의 반대쪽 끝에 둔다
+            className="mr-auto rounded-full bg-default"
             isDisabled={isSaving}
             onPress={handleDelete}
           />
-
-          <Box className="flex-1" />
-
           <Watch
             control={form.control}
             name="title"
@@ -165,23 +178,8 @@ function SubTodoEditForm({ todo, subTodo, isOpen, onOpenChange, onClose }: SubTo
               />
             )}
           />
-        </HStack>
+        </>
       }
-    >
-      <Controller
-        control={form.control}
-        name="title"
-        render={({ field }) => (
-          <TodoTitleInput
-            ref={field.ref}
-            testID="sub-todo-input"
-            placeholder={t('subTodo.placeholder')}
-            value={field.value}
-            onChange={field.onChange}
-            onSubmitEditing={() => handleTitleSubmit(field.value)}
-          />
-        )}
-      />
-    </TodoComposerBottomSheet>
+    />
   );
 }

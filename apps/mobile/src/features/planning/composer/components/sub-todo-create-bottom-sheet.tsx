@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TodoComposerBottomSheet } from '@src/features/planning/todo/components/todo-composer-bottom-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
+import { TodoStamp } from '@src/features/planning/todo/components/todo-stamp';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
 import { hasSubTodoRoom } from '@src/features/planning/todo/domains/sub-todo.model';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
@@ -8,12 +9,20 @@ import { useSuspenseSheetTodo } from '@src/features/planning/todo/hooks/use-susp
 import { useTodoSheetDateKey } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useAddSubTodoMutationOptions } from '@src/features/planning/todo/queries/sub-todo.mutations';
 import { subTodoFormSchema } from '@src/features/planning/todo/schemas/sub-todo-form.schema';
+import {
+  getFirstLineInset,
+  SUB_TODO_INDENT_PT,
+  SUB_TODO_THREAD,
+  TODO_FIRST_LINE_HEIGHT_PT,
+  TODO_STAMP_GAP_PT,
+} from '@src/features/planning/todo/utils/todo-row.geometry';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, HStack, useSheetRoute } from '@src/shared/ui';
+import { useFontScale } from '@src/shared/providers/font-scale-provider';
+import { Box, getTextMetrics, HStack, Text, ThreadLine, useSheetRoute } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, PropsWithChildren } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
 import { SubTodoDictation } from './sub-todo-dictation';
@@ -105,10 +114,26 @@ function SubTodoCreateForm({ todo, isOpen, onOpenChange, onClose }: SubTodoCreat
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       onOpenStart={() => form.setFocus('title')}
-      footer={
-        <HStack gap={8} align="center">
-          <Box className="flex-1" />
-
+      title={
+        <UnderParentTodo todo={todo}>
+          <Controller
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <TodoTitleInput
+                ref={field.ref}
+                testID="sub-todo-input"
+                placeholder={t('subTodo.placeholder')}
+                value={field.value}
+                onChange={field.onChange}
+                onSubmitEditing={() => handleTitleSubmit(field.value)}
+              />
+            )}
+          />
+        </UnderParentTodo>
+      }
+      save={
+        <>
           <Watch
             control={form.control}
             name="title"
@@ -133,23 +158,50 @@ function SubTodoCreateForm({ todo, isOpen, onOpenChange, onClose }: SubTodoCreat
               />
             )}
           />
-        </HStack>
+        </>
       }
-    >
-      <Controller
-        control={form.control}
-        name="title"
-        render={({ field }) => (
-          <TodoTitleInput
-            ref={field.ref}
-            testID="sub-todo-input"
-            placeholder={t('subTodo.placeholder')}
-            value={field.value}
-            onChange={field.onChange}
-            onSubmitEditing={() => handleTitleSubmit(field.value)}
-          />
-        )}
-      />
-    </TodoComposerBottomSheet>
+    />
+  );
+}
+
+const FIRST_LINE_HEIGHT_PT = TODO_FIRST_LINE_HEIGHT_PT.sm;
+const { x, top, toX, y } = SUB_TODO_THREAD;
+
+/** 쓰는 칸이 어느 할 일에 딸리는지. 부모의 도장에서 내려온 실이 칸에 닿는다 */
+function UnderParentTodo({ todo, children }: PropsWithChildren<{ todo: Todo }>) {
+  const { fontScale } = useFontScale();
+  const inputLineHeight = getTextMetrics('t3', fontScale).lineHeight;
+
+  return (
+    <Box>
+      <Box>
+        <ThreadLine.Trunk x={x} top={top} />
+        <HStack
+          gap={TODO_STAMP_GAP_PT}
+          align="center"
+          style={{ minHeight: TODO_FIRST_LINE_HEIGHT_PT.md }}
+        >
+          <TodoStamp isDone={todo.completed} color={todo.category.color} priority={todo.priority} />
+          <Text size="b3" weight="semibold" color="muted" numberOfLines={1} className="flex-1">
+            {todo.title}
+          </Text>
+        </HStack>
+      </Box>
+
+      <Box>
+        <ThreadLine.Branch x={x} toX={toX} y={y} hasMore={false} />
+        <HStack gap={TODO_STAMP_GAP_PT} align="start" style={{ paddingLeft: SUB_TODO_INDENT_PT }}>
+          <Box className="justify-center" style={{ height: FIRST_LINE_HEIGHT_PT }}>
+            <TodoStamp size="sm" isDone={false} />
+          </Box>
+          <Box
+            flex={1}
+            style={{ paddingTop: getFirstLineInset(FIRST_LINE_HEIGHT_PT, inputLineHeight) }}
+          >
+            {children}
+          </Box>
+        </HStack>
+      </Box>
+    </Box>
   );
 }
