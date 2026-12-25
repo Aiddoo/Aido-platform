@@ -178,7 +178,7 @@ function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
   return (
     <VStack gap={20} testID="ai-consent-sheet">
       <VStack gap={12} align="center">
-        <Mascot name="catSuggestion" size={72} />
+        <Mascot pose="seated" className="h-20" />
         <VStack gap={6} align="center">
           <H4 align="center" textBreakStrategy="highQuality">
             {t('consent.title')}

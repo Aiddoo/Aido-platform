@@ -73,7 +73,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 - **`Checkbox`**: heroui `Checkbox` 확장. 고르지 않은 칸의 테두리만 다르고 `isSelected`/`onSelectedChange`를 그대로 쓴다. features에서 heroui `Checkbox`를 직접 import하지 않는다.
 - **`ScrollFade`**: `surface: 'screen' | 'sheet'`. 화면·시트 스크롤의 잘리는 쪽을 흐리게 덮는다.
 - **`TextHighlighter`**: `text`, `ranges`, `className`. 글 뒤에 둥근 형광펜을 칠한다. 입력칸은 `TextArea`의 `highlights`로 쓴다([TextHighlighter](../../src/shared/ui/text-highlighter/text-highlighter.md)).
-- **`Mascot`**: `name`, `size?`, `isCentered`. 고양이 이미지를 직접 import하지 않는다.
+- **`Mascot`**: `pose`(`seated`·`disconnected`·`holding`)와 높이 클래스만 준다. `holding`은 `coat`도 받는다. 고양이 이미지를 직접 import하지 않는다.
 - **`TimeSpinner`**: `value`·`onChange`(`TimeOfDay`), `timeFormat`, `minimum`, `maximum`. iOS 휠이고 Android 시스템 피커는 `openAndroidTimePicker({ value, timeFormat })`(`Promise<TimeOfDay | null>`)다.
 - **`RouteBottomSheet`**: `fallbackHref`, `loading`, `children`·`footer`는 `(sheet) => ReactNode`. 대상이 있는 시트 route의 껍데기 하나(떠나기·경계·문의)이고 대상은 `useSuspenseSheetTodo` 같은 route 훅으로 읽는다. 입력이 있는 시트는 폼이 시트와 `footer`를 함께 가지므로 `useSheetRoute` + `KeyboardBottomSheet`다.
 - **`useOpenSheet()`**: `openSheet(render, options)`. route 문맥이 없는 시트(폼에 묶인 피커)를 띄우고 고른 값을 돌려준다(취소는 `undefined`). 폼이 `footer`를 가진 입력 시트는 `useOpenKeyboardSheet()`다([overlay](../../src/shared/ui/overlay/overlay.md)).

@@ -24,14 +24,12 @@ import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { useNavigation, useRouter } from 'expo-router';
 import { Controller, FormState, useForm } from 'react-hook-form';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function EmailLoginScreen() {
   const { t } = useTranslation('auth');
   const router = useRouter();
   const navigation = useNavigation();
   const pushOnce = useSingleTap(router.push);
-  const { right: rightInset } = useSafeAreaInsets();
   const [viewportSize, handleViewportLayout] = useLayoutSize();
   const emailLogin = useMutation(useEmailLoginMutationOptions());
   const form = useForm({
@@ -58,16 +56,7 @@ export default function EmailLoginScreen() {
   });
 
   return (
-    <Box className="flex-1 overflow-hidden bg-white">
-      <Mascot
-        name="catHi"
-        size={100}
-        className="absolute top-0 z-10"
-        style={{
-          right: rightInset,
-          transform: [{ translateX: 20 }, { translateY: 20 }, { rotate: '-60deg' }],
-        }}
-      />
+    <Box className="flex-1 bg-white">
       <ReadableContent flex={1}>
         <FormScrollView
           contentContainerStyle={{ paddingHorizontal: 16 }}
@@ -94,10 +83,13 @@ export default function EmailLoginScreen() {
             className="justify-center pb-10"
             style={{ minHeight: viewportSize?.height ?? 0 }}
           >
+            <Mascot pose="seated" className="h-24 self-center" />
+
+            <Spacing size={16} />
+
             <H3 align="center">{t('emailLogin.title')}</H3>
 
-            {/* oxlint-disable-next-line aido/spacing-scale -- 제목과 이메일 입력 사이 한 화면 전용 구역. 규격 단계 밖 60px을 쓴다 */}
-            <Spacing size={60} />
+            <Spacing size={32} />
 
             <Controller
               control={form.control}

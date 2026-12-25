@@ -37,7 +37,7 @@ export function InviteEntryBanner({
   return (
     <InlineAlert
       className={className}
-      image={<Mascot name="catHi" size={72} />}
+      image={<Mascot pose="seated" className="h-16" />}
       title={
         <Trans
           t={t}

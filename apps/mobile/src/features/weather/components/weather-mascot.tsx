@@ -1,5 +1,6 @@
 import type { WeatherCondition } from '@aido/api/vocabulary';
-import { Box, Mascot } from '@src/shared/ui';
+import mascotSuggestionImage from '@assets/images/weather/mascot-suggestion.webp';
+import { Box, Image } from '@src/shared/ui';
 import { type ComponentProps, useState } from 'react';
 
 import { WeatherIcon } from './weather-icon';
@@ -7,8 +8,8 @@ import { WeatherIcon } from './weather-icon';
 const FALLBACK_ICON_SIZE = 40;
 
 interface WeatherMascotProps extends Omit<
-  ComponentProps<typeof Mascot>,
-  'name' | 'onError' | 'accessible'
+  ComponentProps<typeof Image>,
+  'source' | 'onError' | 'accessible'
 > {
   /** 이미지를 불러오지 못했을 때 대신 그릴 날씨 아이콘 */
   fallbackCondition: WeatherCondition;
@@ -33,8 +34,10 @@ export function WeatherMascot({ fallbackCondition, className, ...props }: Weathe
     );
   }
   return (
-    <Mascot
-      name="weatherSuggestion"
+    <Image
+      source={mascotSuggestionImage}
+      contentFit="contain"
+      accessibilityIgnoresInvertColors
       className={className}
       accessible={false}
       onError={() => setHasFailed(true)}
