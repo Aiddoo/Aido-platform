@@ -83,6 +83,7 @@ import {
 import {
   registerProvider,
   restoreAccountProvider,
+  publishAccountRestoredProvider,
   provisionUserProvider,
 } from "../../../../src/modules/identity/users/identity-users.providers.js";
 import {
@@ -135,6 +136,7 @@ describe("회원 탈퇴 통합 테스트 (실제 DB)", () => {
         deleteAccountProvider,
         purgeDeletedAccountsProvider,
         restoreAccountProvider,
+        publishAccountRestoredProvider,
         {
           provide: AccountNotificationCleanupPort,
           useValue: {

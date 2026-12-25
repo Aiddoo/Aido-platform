@@ -1,8 +1,11 @@
 import { ErrorCode } from "@aido/api/errors";
 
 import type { LinkedAccounts } from "#api/modules/identity/linked-accounts/domain/linked-accounts.aggregate";
+import type { UserRepositoryPort } from "#api/modules/identity/users/application/ports/user.repository.port";
+import { User } from "#api/modules/identity/users/domain/user.aggregate";
 import { SECURITY_EVENT } from "#api/modules/identity/users/domain/users.constants";
 import type { ApplicationLogMessage } from "#api/shared/application/ports/application-logger.port";
+import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { InMemoryLinkedAccountsRepository } from "#test/doubles/identity/in-memory-linked-accounts.repository";
 import { STUB_DUMMY_HASH, StubPasswordHasher } from "#test/doubles/identity/stub-auth-credentials";
 import type { FixedClock } from "#test/doubles/platform/fixed-clock";
@@ -77,6 +80,26 @@ class ClockAdvancingUnitOfWork extends ImmediateUnitOfWork {
   override run<T>(work: () => Promise<T>): Promise<T> {
     this.#clock.advanceBy({ milliseconds: 2 });
     return super.run(work);
+  }
+}
+
+type LoginUserReader = Pick<UserRepositoryPort, "findByEmail" | "findById">;
+
+// 역할을 바꾸는 저장소 API가 없어, 이메일로 읽은 뒤 다시 읽으면 ADMIN으로 바뀐 행을 돌려준다
+class PromotedOnRereadUserRepository implements LoginUserReader {
+  readonly #source: LoginUserReader;
+
+  constructor(source: LoginUserReader) {
+    this.#source = source;
+  }
+
+  findByEmail(email: string): Promise<User | null> {
+    return this.#source.findByEmail(email);
+  }
+
+  async findById(id: UserId): Promise<User | null> {
+    const user = await this.#source.findById(id);
+    return user == null ? null : User.reconstitute({ ...user.toPrimitives(), role: "ADMIN" });
   }
 }
 
@@ -342,6 +365,26 @@ describe("LoginWithPassword — 이메일 로그인과 계정 보호", () => {
       );
     },
   );
+
+  it("비밀번호를 확인하는 사이 역할이 바뀐 계정을 되살리면 최신 역할로 토큰을 만든다", async () => {
+    // Given
+    const fixture = createAuthCredentialFixture();
+    await markDeleted(fixture, AUTH_CREDENTIAL_NOW.subtract({ hours: 24 * 29 }));
+    const useCase = new LoginWithPasswordUseCase({
+      ...fixture,
+      userRepository: new PromotedOnRereadUserRepository(fixture.userRepository),
+    });
+
+    // When
+    const result = await useCase.execute({
+      email: fixture.user.email,
+      password: AUTH_CREDENTIAL_PASSWORD,
+    });
+
+    // Then
+    expect(result.accountRestored).toBe(true);
+    expect(fixture.tokenService.issued.map(({ role }) => role)).toEqual(["ADMIN"]);
+  });
 
   it("복구 유예가 끝난 계정은 저장·발급 없이 USER_0606으로 거부한다", async () => {
     // Given

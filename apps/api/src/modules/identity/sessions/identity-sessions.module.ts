@@ -2,7 +2,6 @@ import { Module } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 
-import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { NotificationPushDevicesQueriesModule } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
 import { jwtConfig } from "#api/platform/config/jwt.config";
 
@@ -32,7 +31,6 @@ import { SessionController } from "./presentation/http/v1/session.controller.js"
     IdentityUsersModule,
     IdentityLinkedAccountsModule,
     IdentityVerificationsModule,
-    AccessFeatureGrantsQueriesModule,
     NotificationPushDevicesQueriesModule,
   ],
   controllers: [LoginController, MobileOAuthLoginController, SessionController],

@@ -16,6 +16,7 @@ import type {
 import { CreateSessionUseCase } from "#api/modules/identity/sessions/application/use-cases/create-session.use-case";
 import { IssueLoginUseCase } from "#api/modules/identity/sessions/application/use-cases/issue-login.use-case";
 import { ProvisionUserUseCase } from "#api/modules/identity/users/application/use-cases/provision-user.use-case";
+import { PublishAccountRestoredUseCase } from "#api/modules/identity/users/application/use-cases/publish-account-restored.use-case";
 import { RestoreAccountUseCase } from "#api/modules/identity/users/application/use-cases/restore-account.use-case";
 import { ConsumeVerificationCodeUseCase } from "#api/modules/identity/verifications/application/use-cases/consume-verification-code.use-case";
 import { IssueVerificationCodeUseCase } from "#api/modules/identity/verifications/application/use-cases/issue-verification-code.use-case";
@@ -141,6 +142,12 @@ export function createAuthCredentialFixture(
     clock,
   });
   const restoreAccount = new RestoreAccountUseCase({ userRepository, securityLogRepository });
+  const entitlementCache = new InMemoryEntitlementCache();
+  const publishAccountRestored = new PublishAccountRestoredUseCase({
+    userProfileCache: cacheService,
+    entitlementCache,
+    logger,
+  });
   return {
     user,
     userRepository,
@@ -155,7 +162,7 @@ export function createAuthCredentialFixture(
     verificationRepository,
     verificationCodeSecurity,
     cacheService,
-    entitlementCache: new InMemoryEntitlementCache(),
+    entitlementCache,
     pushDevices,
     emailSender,
     adminEventNotifier,
@@ -175,6 +182,7 @@ export function createAuthCredentialFixture(
     provisionUserUseCase,
     issueLoginUseCase,
     restoreAccount,
+    publishAccountRestored,
     premiumAccessReader: new StubPremiumAccessReader(),
     entitlementReader: new StubCurrentUserAccess(),
     quotaLedger: new StubCurrentUserQuotaLedger(),

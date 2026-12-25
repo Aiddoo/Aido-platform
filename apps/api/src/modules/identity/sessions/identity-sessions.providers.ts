@@ -1,6 +1,5 @@
 import type { Provider } from "@nestjs/common";
 
-import { EntitlementCacheInvalidatorPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -17,6 +16,7 @@ import { UserProfileInvalidatorPort } from "../users/application/ports/user-prof
 import { UserRepositoryPort } from "../users/application/ports/user.repository.port.js";
 import { NotifyOAuthSignupUseCase } from "../users/application/use-cases/notify-oauth-signup.use-case.js";
 import { ProvisionUserUseCase } from "../users/application/use-cases/provision-user.use-case.js";
+import { PublishAccountRestoredUseCase } from "../users/application/use-cases/publish-account-restored.use-case.js";
 import { RestoreAccountUseCase } from "../users/application/use-cases/restore-account.use-case.js";
 import { ConsumeVerificationCodeUseCase } from "../verifications/application/use-cases/consume-verification-code.use-case.js";
 import { LoginAttemptRepositoryPort } from "./application/ports/login-attempt.repository.port.js";
@@ -77,8 +77,7 @@ export const loginWithPasswordProvider = provideUseCase(LoginWithPasswordUseCase
   securityLogRepository: SecurityLogRepositoryPort,
   issueLoginUseCase: IssueLoginUseCase,
   restoreAccount: RestoreAccountUseCase,
-  cacheService: UserProfileInvalidatorPort,
-  entitlementCache: EntitlementCacheInvalidatorPort,
+  publishAccountRestored: PublishAccountRestoredUseCase,
   unitOfWork: UnitOfWorkPort,
   clock: ClockPort,
   logger: loggerFor(LoginWithPasswordUseCase),
@@ -106,11 +105,11 @@ export const loginWithOAuthTokenProvider = provideUseCase(LoginWithOAuthTokenUse
   loginAttemptRepository: LoginAttemptRepositoryPort,
   unitOfWork: UnitOfWorkPort,
   cacheService: UserProfileInvalidatorPort,
-  entitlementCache: EntitlementCacheInvalidatorPort,
   issueLoginUseCase: IssueLoginUseCase,
   registerSocialUser: RegisterSocialUserUseCase,
   autoLinkOAuthAccount: AutoLinkOAuthAccountUseCase,
   restoreAccount: RestoreAccountUseCase,
+  publishAccountRestored: PublishAccountRestoredUseCase,
   clock: ClockPort,
   logger: loggerFor(LoginWithOAuthTokenUseCase),
 });

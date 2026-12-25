@@ -1,6 +1,9 @@
 import type { FactoryProvider, Provider } from "@nestjs/common";
 
-import { EntitlementReaderPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
+import {
+  EntitlementCacheInvalidatorPort,
+  EntitlementReaderPort,
+} from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { QuotaLedgerPort } from "#api/modules/access/quota-charges/access-quota-charges.public";
 import { PremiumAccessReaderPort } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import { TodoCommentAccountCleanupPort } from "#api/modules/engagement/todo-comments/engagement-todo-comments.public";
@@ -50,6 +53,7 @@ import { GetCurrentUserUseCase } from "./application/use-cases/get-current-user.
 import { GetGrowthSummaryUseCase } from "./application/use-cases/get-growth-summary.use-case.js";
 import { NotifyOAuthSignupUseCase } from "./application/use-cases/notify-oauth-signup.use-case.js";
 import { ProvisionUserUseCase } from "./application/use-cases/provision-user.use-case.js";
+import { PublishAccountRestoredUseCase } from "./application/use-cases/publish-account-restored.use-case.js";
 import { PurgeDeletedAccountsUseCase } from "./application/use-cases/purge-deleted-accounts.use-case.js";
 import { PurgeExpiredIdentityRecordsUseCase } from "./application/use-cases/purge-expired-identity-records.use-case.js";
 import { RegisterUseCase } from "./application/use-cases/register.use-case.js";
@@ -135,6 +139,12 @@ export const restoreAccountProvider = provideUseCase(RestoreAccountUseCase, {
   securityLogRepository: SecurityLogRepositoryPort,
 });
 
+export const publishAccountRestoredProvider = provideUseCase(PublishAccountRestoredUseCase, {
+  userProfileCache: UserProfileInvalidatorPort,
+  entitlementCache: EntitlementCacheInvalidatorPort,
+  logger: loggerFor(PublishAccountRestoredUseCase),
+});
+
 const getCurrentUserProvider = provideUseCase(GetCurrentUserUseCase, {
   userRepository: UserRepositoryPort,
   cacheService: UserProfileCachePort,
@@ -203,6 +213,7 @@ export const IDENTITY_USERS_PROVIDERS = [
   registerProvider,
   oauthSignupNotifierProvider,
   restoreAccountProvider,
+  publishAccountRestoredProvider,
   getCurrentUserProvider,
   updateProfileProvider,
   deleteAccountProvider,

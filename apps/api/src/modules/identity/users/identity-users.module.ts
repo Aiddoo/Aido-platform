@@ -20,6 +20,7 @@ import { IdentityVerificationsModule } from "../verifications/identity-verificat
 import { RetentionEnrollerPort } from "./application/ports/retention-enroller.port.js";
 import { NotifyOAuthSignupUseCase } from "./application/use-cases/notify-oauth-signup.use-case.js";
 import { ProvisionUserUseCase } from "./application/use-cases/provision-user.use-case.js";
+import { PublishAccountRestoredUseCase } from "./application/use-cases/publish-account-restored.use-case.js";
 import { RestoreAccountUseCase } from "./application/use-cases/restore-account.use-case.js";
 import { IdentityUsersQueriesModule } from "./identity-users-queries.module.js";
 import { IDENTITY_USERS_PROVIDERS } from "./identity-users.providers.js";
@@ -65,6 +66,7 @@ import { UserAccountController } from "./presentation/http/v1/user-account.contr
   exports: [
     ProvisionUserUseCase,
     RestoreAccountUseCase,
+    PublishAccountRestoredUseCase,
     NotifyOAuthSignupUseCase,
     RetentionEnrollerPort,
     LastActiveInterceptor,
