@@ -97,9 +97,7 @@ export function createFirebaseAnalytics(logger: AppLogger): Analytics {
         resetAnalyticsData(firebaseAnalytics),
       );
     },
-    getAnalyticsId: (): Promise<string | null> => {
-      return getAppInstanceId(firebaseAnalytics);
-    },
+    getAnalyticsId: (): Promise<string | null> => getAppInstanceId(firebaseAnalytics),
   };
 }
 

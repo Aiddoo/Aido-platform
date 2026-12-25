@@ -86,7 +86,7 @@ function toCalendarEventFields(event: CalendarEvent): CalendarEventFields {
 export function createExpoCalendarTodoImportSource(logger: AppLogger): TodoImportSource {
   let calendarIdsByCollectionKey = new Map<string, string>();
 
-  async function listCollections() {
+  const listCollections = async () => {
     const calendars = await Calendar.getAll(EntityTypes.EVENT);
     const entries = await Promise.all(
       calendars.filter(isReadable).map(async (calendar) => {
@@ -104,10 +104,10 @@ export function createExpoCalendarTodoImportSource(logger: AppLogger): TodoImpor
       entries.map(({ calendarId, record }) => [record.collectionKey, calendarId]),
     );
     return entries.map(({ record }) => record);
-  }
+  };
 
   // 앱을 다시 켜 이어 가져오면 목록을 읽기 전이라 모르는 키가 있으면 한 번 다시 읽는다
-  async function resolveCalendars(collectionKeys: readonly string[]) {
+  const resolveCalendars = async (collectionKeys: readonly string[]) => {
     if (collectionKeys.some((key) => !calendarIdsByCollectionKey.has(key))) {
       await listCollections();
     }
@@ -115,9 +115,9 @@ export function createExpoCalendarTodoImportSource(logger: AppLogger): TodoImpor
       const calendarId = calendarIdsByCollectionKey.get(collectionKey);
       return calendarId == null ? [] : [{ collectionKey, calendarId }];
     });
-  }
+  };
 
-  async function listEventFields({ collectionKeys, startsAt, endsAt }: ReadEventsInput) {
+  const listEventFields = async ({ collectionKeys, startsAt, endsAt }: ReadEventsInput) => {
     const calendars = await resolveCalendars(collectionKeys);
     // 빈 목록을 넘기면 Android는 모든 캘린더의 일정을 돌려준다
     if (calendars.length === 0) {
@@ -136,17 +136,17 @@ export function createExpoCalendarTodoImportSource(logger: AppLogger): TodoImpor
       return collectionKey == null ? [] : [{ event: toCalendarEventFields(event), collectionKey }];
     });
     return { entries, allDayTimezone: getAllDayTimezone() };
-  }
+  };
 
   // 일정 하나를 읽지 못해도 나머지는 가져온다. 로그에는 개수만 남긴다
-  function dropUnreadable<T>(records: readonly (T | null)[]): T[] {
+  const dropUnreadable = <T>(records: readonly (T | null)[]): T[] => {
     const readable = compact(records);
     const skippedCount = records.length - readable.length;
     if (skippedCount > 0) {
       logger.warn(CALENDAR_LOG_EVENT.UNREADABLE_EVENTS_SKIPPED, { total: skippedCount });
     }
     return readable;
-  }
+  };
 
   return {
     getPermission: async () => {

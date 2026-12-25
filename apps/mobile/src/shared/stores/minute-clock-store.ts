@@ -17,29 +17,29 @@ export function createAppMinuteClock({
   let timer: ReturnType<typeof setTimeout> | null = null;
   let stopListening: (() => void) | null = null;
 
-  function cancel() {
+  const cancel = () => {
     if (timer != null) {
       clearTimeout(timer);
       timer = null;
     }
-  }
+  };
 
-  function schedule() {
+  const schedule = () => {
     cancel();
     if (listeners.size === 0 || appLifecycle.getCurrentState() !== 'active') {
       return;
     }
     const current = toEpochMs(now());
     timer = setTimeout(tick, toMinuteStart(current) + MINUTE_MS - current);
-  }
+  };
 
-  function tick() {
+  const tick = () => {
     // 알림 중 마지막 구독이 끝나도 다음 타이머를 취소할 수 있게 먼저 예약한다.
     schedule();
     for (const listener of listeners) {
       listener();
     }
-  }
+  };
 
   return {
     subscribe: (onStoreChange: () => void) => {

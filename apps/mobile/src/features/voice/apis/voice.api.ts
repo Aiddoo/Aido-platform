@@ -106,8 +106,8 @@ export class VoiceApi {
       fallbackCategoryId: number;
     },
     idempotencyKey: string,
-  ): Promise<Result<AppliedPlanResult, ApiError>> => {
-    return parseApiResponse(
+  ): Promise<Result<AppliedPlanResult, ApiError>> =>
+    parseApiResponse(
       await this.#httpClient.post(
         'v1/action-plans/apply',
         toApplyActionPlanRequest({ source, actions, fallbackCategoryId, sourceMemoId }),
@@ -117,7 +117,6 @@ export class VoiceApi {
       toAppliedPlanResult,
       '[VoiceApi] Invalid applyActionPlan response',
     );
-  };
 
   /** 너그러운 스키마 뒤 mapper 실패도 응답 계약 위반이라 보고·재시도·문구가 ParseError 하나로 간다 */
   #map = <T>(method: string, map: () => T): T => {

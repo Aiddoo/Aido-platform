@@ -101,9 +101,7 @@ export async function renderRouteHook<T>(
       const pairs = query.split('&').filter((pair) => pair !== '' && !pair.endsWith('=undefined'));
       return pairs.length === 0 ? path : `${path}?${pairs.join('&')}`;
     },
-    run: (step: (current: T) => void) => {
-      return act(async () => step(hook()));
-    },
+    run: (step: (current: T) => void) => act(async () => step(hook())),
   };
 }
 

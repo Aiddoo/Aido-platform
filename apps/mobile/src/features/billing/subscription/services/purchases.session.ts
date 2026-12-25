@@ -132,9 +132,7 @@ export class PurchasesSession {
     return next;
   };
 
-  isConfigured = (): boolean => {
-    return this.#configured;
-  };
+  isConfigured = (): boolean => this.#configured;
 
   /** 루트 "다시 시도"가 만든 새 세션과 겹치지 않게 SDK를 더 부르지 않고, 다시 configure하면 처음처럼 쓴다(StrictMode) */
   dispose = (): void => {

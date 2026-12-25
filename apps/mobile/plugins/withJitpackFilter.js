@@ -6,8 +6,8 @@ const { withProjectBuildGradle } = require('expo/config-plugins');
  * 1. JitPack repository에 content filter를 추가하여 com.github.* 그룹만 조회
  * 2. bouncycastle 버전을 강제 고정하여 버전 범위 해소(metadata 조회)를 방지
  */
-const withJitpackFilter = (config) => {
-  return withProjectBuildGradle(config, (config) => {
+const withJitpackFilter = (config) =>
+  withProjectBuildGradle(config, (config) => {
     let buildGradle = config.modResults.contents;
 
     // 1) JitPack content filter
@@ -36,6 +36,5 @@ allprojects {
     config.modResults.contents = buildGradle;
     return config;
   });
-};
 
 module.exports = withJitpackFilter;

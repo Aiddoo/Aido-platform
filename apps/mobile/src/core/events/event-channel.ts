@@ -24,14 +24,14 @@ export function setEventListenerErrorHandler(handler: EventListenerErrorHandler)
 export function createEventChannel<T = void>(name: string): EventChannel<T> {
   const listeners = new Set<(event: T) => void>();
 
-  function subscribe(listener: (event: T) => void): () => void {
+  const subscribe = (listener: (event: T) => void): (() => void) => {
     listeners.add(listener);
     return () => {
       listeners.delete(listener);
     };
-  }
+  };
 
-  function emit(event: T): void {
+  const emit = (event: T): void => {
     const currentListeners = [...listeners];
     for (const listener of currentListeners) {
       try {
@@ -40,7 +40,7 @@ export function createEventChannel<T = void>(name: string): EventChannel<T> {
         reportListenerError(error, name);
       }
     }
-  }
+  };
 
   return { subscribe, emit };
 }

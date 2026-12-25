@@ -91,14 +91,15 @@ export function useDictation({ onResult, onEnd }: UseDictationOptions): Dictatio
       .exhaustive();
   });
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       if (isSessionOwnerRef.current) {
         isSessionOwnerRef.current = false;
         speechRecognizer.abort();
       }
-    };
-  }, [speechRecognizer]);
+    },
+    [speechRecognizer],
+  );
 
   const beginListening = async () => {
     const locale = speechLocale;
