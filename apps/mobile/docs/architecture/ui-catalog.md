@@ -98,7 +98,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 ## heroui 쓰는 법
 
 - 겹 구조를 지킨다(`Tabs.List` → `Tabs.Trigger`, `Menu.Portal` → `Menu.Content`). 다른 누름 부품에 맡길 때는 `asChild`를 쓰고 감싸는 `View`를 더하지 않는다.
-- variant는 뜻으로 고른다: `primary`는 맥락마다 주 동작 하나, `secondary` 대안, `tertiary`·`ghost` 낮은 강조, `danger` 파괴 동작. `className`은 배치와 위 표에 정한 덮어쓰기만 준다.
+- variant는 뜻으로 고른다: `primary`는 맥락마다 주 동작 하나, `secondary` 대안, `tertiary`·`ghost` 낮은 강조, `danger` 되돌릴 수 없는 일의 마지막 확인. 거절과 목록의 지우기는 `tertiary`다. `className`은 배치와 위 표에 정한 덮어쓰기만 준다.
 - heroui의 글자 자리(`Chip.Label`, `Menu.ItemTitle`, `Alert.Title`)에는 글자를 바로 넣는다. 글꼴과 글꼴 크기 설정은 `FontScaleProvider`가 heroui 글자에도 건다. 앱 `Text`를 안에 겹치면 줄바꿈 규칙이 바깥 것만 먹고 색과 크기를 두 번 정하게 된다. 한 문장 안에서 일부만 강조할 때만 `Text`를 넣는다. `Tabs.Label`은 자식 `Text`로 넣는다(`aido/tabs-label-text`).
 - 글자 자리의 `className`에 앱 크기(`text-b3`)와 글자색(`text-muted`)을 함께 주지 않는다. heroui의 tailwind-merge는 앱 크기 이름을 색으로 읽어 하나를 지운다. 색은 `variant`·`color`·`status`로 고른다.
 
@@ -111,7 +111,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 - JS 색 문자열이 필요하면 heroui 토큰(`accent`, `muted`, `separator`)은 heroui `useThemeColor('accent')`, 우리가 더한 토큰(`track`, `outline`, `on-sky`)은 `useResolvedColor('text-outline')`이다. 같은 일을 하는 기능 훅을 만들지 않는다.
 - **Portal.** `HeroUINativeProvider`가 기본 `PortalHost`를 그리지만 Query·DI provider 바깥이다. `Popover`·`Menu` 내용 안에서 조회·DI 훅을 부르지 않고 그 부품을 두는 컴포넌트에서 읽어 넘긴다. 시트·다이얼로그의 `*.Portal`은 `usePortalTarget()`을 펼쳐 `OverlayProvider`의 호스트에 그린다.
 - **Portal 안 상태.** 띄운 내용은 열 때의 클로저를 붙잡는다. 부모의 `isPending` 같은 반응형 값을 넘기면 열린 순간 값에 얼어붙는다. 진행 상태는 내용이 스스로 갖고(`mutateAsync`를 안에서 기다린다), 여는 쪽은 열 때 정해지는 값(대상, 초기값)만 넘긴다.
-- Uniwind는 구체성으로 클래스를 고른다. `disabled:`처럼 variant가 붙은 기본값은 같은 variant(`disabled:opacity-40`)로만 덮인다.
+- Uniwind는 구체성으로 클래스를 고른다. `disabled:`처럼 variant가 붙은 기본값은 같은 variant(`disabled:opacity-100`)로만 덮인다.
 
 ## 시트
 
