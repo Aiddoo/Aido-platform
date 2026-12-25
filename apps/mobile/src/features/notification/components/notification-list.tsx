@@ -305,7 +305,7 @@ const KIND_ICONS = {
   SOCIAL_DIGEST: FriendsDuoIcon,
 } as const satisfies Record<NotificationType, StyledIcon>;
 
-// 목록이 한 번 부르고 행에 넘겨 행마다 게이트·mutation을 만들지 않는다
+// 여는 곳이 창 크기로 갈린다. 창 크기는 네이티브 구독이라 행마다 읽지 않고 목록이 한 번 불러 넘긴다
 function useOpenNotification() {
   const resolveInboxDestination = useResolveInboxDestination();
   const router = useRouter();

@@ -48,7 +48,7 @@ export function SentNudgeList() {
   });
   const queryClient = useQueryClient();
   const [isRefreshing, handleRefresh] = useRefresh(() => refreshNudges(queryClient));
-  // 알림 행과 같이 좁은 화면에서만 길게 눌러 미리본다
+  // 알림 행과 같이 좁은 화면에서만 길게 눌러 미리본다. 창 크기는 네이티브 구독이라 행마다 읽지 않는다
   const hasPreview = useWindowSizeClass() === 'compact';
 
   return (

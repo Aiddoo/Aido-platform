@@ -5,7 +5,6 @@ import {
   formatDateKeyLabel,
   formatHourLabel,
   type DateFormatContext,
-  type TimeFormat,
 } from '@src/shared/date/format/date-format';
 import { formatRangeLabel } from '@src/shared/date/format/date-labels';
 import { type Instant } from '@src/shared/date/instant';
@@ -15,7 +14,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { CalendarIcon } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { useQueries, useSuspenseQueries } from '@tanstack/react-query';
+import { useQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { range, round, zip } from 'es-toolkit';
 import { Accordion, PressableFeedback } from 'heroui-native';
 import { memo, type PropsWithChildren, useMemo } from 'react';
@@ -71,11 +70,9 @@ export function DailyForecast() {
   const { t } = useTranslation(['weather', 'common']);
   // select가 지금 시각으로 예보 위치의 오늘을 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const [{ data: weather }, { data: preference }] = useSuspenseQueries({
-    queries: [
-      { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.daily(now) },
-      useGetPreferenceQueryOptions(),
-    ],
+  const { data: weather } = useSuspenseQuery({
+    ...useGetWeatherReportQueryOptions(),
+    select: WeatherReportSelect.daily(now),
   });
   const completions = useQueries(useGetForecastCompletionsQueriesOptions());
   const { locale, timezone } = useLocationDateFormat(weather.timezone);
@@ -110,7 +107,6 @@ export function DailyForecast() {
               }
               hasTodo={todoCount != null && todoCount > 0}
               dateFormat={dateFormat}
-              timeFormat={preference.timeFormat}
             />
           );
         })}
@@ -160,7 +156,6 @@ interface DailyForecastItemProps {
   nowPosition: number | null;
   hasTodo: boolean;
   dateFormat: DateFormatContext;
-  timeFormat: TimeFormat;
 }
 
 DailyForecast.Item = memo(function Item({
@@ -170,10 +165,11 @@ DailyForecast.Item = memo(function Item({
   nowPosition,
   hasTodo,
   dateFormat,
-  timeFormat,
 }: DailyForecastItemProps) {
   const { t } = useTranslation('weather');
   const unit = useTemperatureUnit();
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { timeFormat } = preference;
   const high = getDisplayTemperature(day.temperatureMax, unit);
   const low = getDisplayTemperature(day.temperatureMin, unit);
   // 글자 배율에 맞춰 고정 폭 열을 늘린다

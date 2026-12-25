@@ -1,7 +1,5 @@
-import type { Preference } from '@src/features/identity/preference/domains/preference.model';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useTrack } from '@src/shared/analytics';
-import type { DateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
@@ -19,7 +17,12 @@ import {
   Text,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
-import { useMutation, useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  usePrefetchQuery,
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { compact, range } from 'es-toolkit';
 import { Link, useRouter } from 'expo-router';
 import { useDeferredValue } from 'react';
@@ -52,13 +55,12 @@ export function TodoSearchList({ term, sort }: TodoSearchListProps) {
   // 새 검색어나 순서의 결과를 받는 동안 앞 결과를 그대로 두어 깜박이지 않는다
   const loadedTerm = useDeferredValue(term);
   const loadedSort = useDeferredValue(sort);
-  const todayKey = useTodayKey();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  // 줄이 읽는 시간 표기도 함께 받기 시작해 줄을 그릴 때 다시 기다리지 않는다
+  usePrefetchQuery(useGetPreferenceQueryOptions());
   const search = useSuspenseInfiniteQuery(
     useGetTodoSearchInfiniteQueryOptions({ term: loadedTerm, sort: loadedSort }),
   );
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const [_terms, { addTerm }] = useTodoSearchHistory();
   const { trackEvent } = useTrack();
 
@@ -67,12 +69,6 @@ export function TodoSearchList({ term, sort }: TodoSearchListProps) {
     trackEvent('todo_search_result_tapped', { result_count: search.data.length });
     router.push({ pathname: '/todo/[todoId]', params: { todoId } });
   });
-
-  const openActions = (todo: Todo) =>
-    push({
-      pathname: '/todo/[todoId]/actions',
-      params: { todoId: todo.id, date: getOptimisticListDate(todo, todayKey) },
-    });
 
   return (
     <InfiniteList
@@ -85,14 +81,7 @@ export function TodoSearchList({ term, sort }: TodoSearchListProps) {
       data={search.data}
       keyExtractor={(todo) => String(todo.id)}
       renderItem={({ item: todo }) => (
-        <TodoSearchList.Item
-          todo={todo}
-          term={loadedTerm}
-          todayKey={todayKey}
-          timeFormat={preference.timeFormat}
-          onOpenDetail={openDetail}
-          onOpenActions={openActions}
-        />
+        <TodoSearchList.Item todo={todo} term={loadedTerm} onOpenDetail={openDetail} />
       )}
       ListEmptyComponent={<TodoSearchList.Empty term={loadedTerm} />}
       hasNextPage={search.hasNextPage}
@@ -105,23 +94,19 @@ export function TodoSearchList({ term, sort }: TodoSearchListProps) {
 
 interface TodoSearchListItemProps {
   todo: Todo;
+  /** 제목에 표시할 말. 치는 중인 검색어가 아니라 이 결과를 찾은 검색어다 */
   term: string;
-  todayKey: DateKey;
-  timeFormat: Preference['timeFormat'];
+  /** 검색어를 최근 검색어에 남기고 결과 수를 세는 일은 목록만 할 수 있다 */
   onOpenDetail: (todoId: number) => void;
-  onOpenActions: (todo: Todo) => void;
 }
 
 /** 할 일 화면과 같은 줄. 여러 날짜가 섞여 있어 둘째 줄이 날짜로 시작한다 */
-function TodoSearchListItem({
-  todo,
-  term,
-  todayKey,
-  timeFormat,
-  onOpenDetail,
-  onOpenActions,
-}: TodoSearchListItemProps) {
+function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProps) {
   const { t, i18n } = useTranslation('todo');
+  const todayKey = useTodayKey();
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const router = useRouter();
+  const push = useSingleTap(router.push);
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
   const isHighlighted = useIsTodoHighlighted(todo.id);
@@ -129,16 +114,14 @@ function TodoSearchListItem({
   // 목록이 줄을 재활용해도 앞 할 일의 처리 중이 이 할 일로 넘어오지 않는다
   const isToggling = toggleTodo.isPending && toggleTodo.variables.todoId === todo.id;
 
+  const date = getOptimisticListDate(todo, todayKey);
   const period = formatTodoPeriod(todo, todayKey, dateFormatContext);
-  const timeLabel = formatTodoTime(todo, timeFormat, dateFormatContext);
+  const timeLabel = formatTodoTime(todo, preference.timeFormat, dateFormatContext);
   const openDetail = () => onOpenDetail(todo.id);
-  const openActions = () => onOpenActions(todo);
+  const openActions = () =>
+    push({ pathname: '/todo/[todoId]/actions', params: { todoId: todo.id, date } });
   const toggleCompleted = () =>
-    toggleTodo.mutate({
-      todoId: todo.id,
-      body: { completed: !todo.completed },
-      date: getOptimisticListDate(todo, todayKey),
-    });
+    toggleTodo.mutate({ todoId: todo.id, body: { completed: !todo.completed }, date });
 
   return (
     <Link

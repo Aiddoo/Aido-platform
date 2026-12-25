@@ -5,11 +5,7 @@ import { CategoryIcon } from '@src/features/planning/category/components/categor
 import { getCategoryIcon } from '@src/features/planning/category/utils/category-icon.view-model';
 import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { getNowInstant } from '@src/shared/date/clock';
-import {
-  formatClockTime,
-  formatHHmmTime,
-  type TimeFormat,
-} from '@src/shared/date/format/date-format';
+import { formatClockTime, formatHHmmTime } from '@src/shared/date/format/date-format';
 import type { Instant } from '@src/shared/date/instant';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -153,9 +149,9 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   const reportOptions = useGetWeatherReportQueryOptions();
   // 리포트의 select가 오늘 할 일을 받아 할 일 조회 뒤에 구독한다. 할 일을 기다리는 동안 리포트도 함께 받기 시작한다
   usePrefetchQuery(reportOptions);
-  const [{ data: todoList }, { data: preference }] = useSuspenseQueries({
-    queries: [useGetTodosByDateQueryOptions({ date: todayKey }), useGetPreferenceQueryOptions()],
-  });
+  // 줄이 읽는 시간 표기도 함께 받기 시작해 줄을 그릴 때 다시 기다리지 않는다
+  usePrefetchQuery(useGetPreferenceQueryOptions());
+  const { data: todoList } = useSuspenseQuery(useGetTodosByDateQueryOptions({ date: todayKey }));
   const todos = todoList.todos.map((todo) =>
     toWeatherBriefingTodo(todo, { date: todayKey, timezone }),
   );
@@ -195,11 +191,7 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
           const [recommended] = options;
           return (
             <VStack key={todo.todoId} gap={12}>
-              <RescheduleTodoList.Item
-                todo={todo}
-                reason={reason}
-                timeFormat={preference.timeFormat}
-              />
+              <RescheduleTodoList.Item todo={todo} reason={reason} />
               {recommended == null ? (
                 <Text size="b3" color="muted">
                   {t(copy.noTime)}
@@ -217,7 +209,6 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
                       onKeep={() => keepTodo(todo.todoId)}
                       options={options}
                       reason={reason}
-                      timeFormat={preference.timeFormat}
                     />
                   )}
                 />
@@ -233,18 +224,18 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
 interface RescheduleTodoListItemProps {
   todo: WeatherForecastTodo;
   reason: WeatherRescheduleReason;
-  timeFormat: TimeFormat;
 }
 
 /** 옮길 할 일과 지금 시각. 왜 옮기는지는 그 시각의 날씨 그림과 숫자 하나로만 말한다 */
-function RescheduleTodoListItem({ todo, reason, timeFormat }: RescheduleTodoListItemProps) {
+function RescheduleTodoListItem({ todo, reason }: RescheduleTodoListItemProps) {
   const { t } = useTranslation('weather');
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const dateFormat = useDateFormatContext();
   const fontScaledSize = useFontScaledSize();
   const unit = useTemperatureUnit();
   const describeForecast = useDescribeForecast(reason);
   const { category, hour } = todo;
-  const time = formatHHmmTime(todo.localTime, timeFormat, dateFormat);
+  const time = formatHHmmTime(todo.localTime, preference.timeFormat, dateFormat);
   const { condition, value } = match(reason)
     .with('rain', () => ({
       condition: toPrecipitationCondition(hour.precipitationType),
@@ -304,7 +295,6 @@ interface RescheduleTimeInputProps extends Omit<
   onKeep: () => void;
   options: WeatherRescheduleOption[];
   reason: WeatherRescheduleReason;
-  timeFormat: TimeFormat;
 }
 
 /** 옮길 시각 칸. 값은 후보 정시의 ISO 문자열이고, 첫 후보가 추천이라 처음부터 골라져 있다 */
@@ -314,10 +304,10 @@ function RescheduleTimeInput({
   onKeep,
   options,
   reason,
-  timeFormat,
   ...props
 }: RescheduleTimeInputProps) {
   const { t } = useTranslation('weather');
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const dateFormat = useDateFormatContext();
   const describeForecast = useDescribeForecast(reason);
   const { width } = useAppWindow();
@@ -331,7 +321,7 @@ function RescheduleTimeInput({
           <GridItem key={option.startsAt}>
             <RescheduleTimeInput.Item
               value={option.startsAt}
-              label={formatClockTime(option.startsAt, timeFormat, dateFormat)}
+              label={formatClockTime(option.startsAt, preference.timeFormat, dateFormat)}
               description={describeForecast(option)}
             />
           </GridItem>

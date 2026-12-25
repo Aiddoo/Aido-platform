@@ -7,7 +7,6 @@ import {
   formatClockTime,
   formatHHmmTime,
   formatInstantHour,
-  type TimeFormat,
 } from '@src/shared/date/format/date-format';
 import { toHHmm } from '@src/shared/date/zoned';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -34,7 +33,7 @@ import {
   VStack,
   WordWrapText,
 } from '@src/shared/ui';
-import { useMutation, useQuery, useSuspenseQueries } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { mapValues } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { Surface } from 'heroui-native';
@@ -102,24 +101,17 @@ export function WeatherBriefing() {
     formatChance: (percent) => t('details.percentValue', { value: percent }),
   });
 
-  return (
-    <WeatherBriefing.Contents
-      view={view}
-      kind={toWeatherBriefingKind(briefing.kind)}
-      timeFormat={timeFormat}
-    />
-  );
+  return <WeatherBriefing.Contents view={view} kind={toWeatherBriefingKind(briefing.kind)} />;
 }
 
 interface WeatherBriefingContentsProps {
   view: BriefingView;
   /** 이 열기에서 처음 보인 브리핑의 종류(분석 값) */
   kind: WeatherBriefingKind;
-  timeFormat: TimeFormat;
 }
 
 /** 브리핑이 있을 때만 그린다. 무엇을 알릴지는 서버 머리글과 view-model이 정하고 여기서는 제목, 할 일, 버튼 하나만 그린다 */
-function WeatherBriefingContents({ view, kind, timeFormat }: WeatherBriefingContentsProps) {
+function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
   const { t } = useTranslation('weather');
   const translate = useTranslateBriefingCopy();
   const [openKey] = useWeatherOpenKey();
@@ -160,7 +152,7 @@ function WeatherBriefingContents({ view, kind, timeFormat }: WeatherBriefingCont
           <Spacing size={12} />
           <VStack>
             {visibleRows.map((row) => (
-              <WeatherBriefing.Item key={row.todo.todoId} row={row} timeFormat={timeFormat} />
+              <WeatherBriefing.Item key={row.todo.todoId} row={row} />
             ))}
           </VStack>
         </>
@@ -194,8 +186,9 @@ function WeatherBriefingContents({ view, kind, timeFormat }: WeatherBriefingCont
 WeatherBriefing.Contents = WeatherBriefingContents;
 
 /** 할 일 시각은 어디서든 그 시각이라 벽시계 그대로 보인다. 서머타임 시작일 02:30도 02:30이다 */
-function WeatherBriefingItem({ row, timeFormat }: { row: BriefingRow; timeFormat: TimeFormat }) {
+function WeatherBriefingItem({ row }: { row: BriefingRow }) {
   const { t } = useTranslation(['todo', 'weather']);
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const fontScaledSize = useFontScaledSize();
   const translate = useTranslateBriefingCopy();
   const dateFormat = useDateFormatContext();
@@ -206,7 +199,7 @@ function WeatherBriefingItem({ row, timeFormat }: { row: BriefingRow; timeFormat
   // 가장 큰 글자에서는 제목 옆에 날씨 자리가 남지 않아 제목 아래에 둔다
   const isForecastBelow = useFontScale().fontScale === 'xlarge';
   const { todo, value } = row;
-  const time = formatHHmmTime(todo.localTime, timeFormat, dateFormat);
+  const time = formatHHmmTime(todo.localTime, preference.timeFormat, dateFormat);
   const advice = translate(row.advice);
   const openActions = () =>
     push({ pathname: '/todo/[todoId]/actions', params: { todoId: todo.todoId, date: todayKey } });

@@ -12,7 +12,7 @@ import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, Spacing, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Separator } from 'heroui-native';
 import { memo } from 'react';
@@ -149,12 +149,7 @@ export function HourlyForecast() {
       <WeatherCard className="gap-0 px-0 py-3.5">
         {summary != null && (
           <>
-            <HourlyForecast.Summary
-              summary={summary}
-              dateFormat={dateFormat}
-              timeFormat={timeFormat}
-              now={now}
-            />
+            <HourlyForecast.Summary summary={summary} dateFormat={dateFormat} now={now} />
             <Separator thickness={0.5} className="mx-4 mt-3 bg-on-sky/[0.18]" />
           </>
         )}
@@ -184,18 +179,19 @@ export function HourlyForecast() {
 function HourlyForecastSummary({
   summary,
   dateFormat,
-  timeFormat,
   now,
 }: {
   summary: HourlySummary;
   dateFormat: DateFormatContext;
-  timeFormat: TimeFormat;
+  /** 부모가 조회에서 고를 때 쓴 시각. 1분 시계를 따로 구독하지 않고 같은 시각으로 글을 만든다 */
   now: Instant;
 }) {
   const { t } = useTranslation('weather');
   const unit = useTemperatureUnit();
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const localTime = useFormatLocalTime(dateFormat.timezone, now);
-  const hourLabel = (date: Instant) => localTime(formatInstantHour(date, timeFormat, dateFormat));
+  const hourLabel = (date: Instant) =>
+    localTime(formatInstantHour(date, preference.timeFormat, dateFormat));
 
   const sentence = match(summary)
     .with({ kind: 'precipitationOngoing' }, ({ precipitationType, endsAt, isEndingOnLaterDay }) => {
