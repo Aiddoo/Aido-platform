@@ -94,6 +94,7 @@ import { todoImportFeedEntryStoredValue } from '@src/features/planning/todo-impo
 import { TodoImportUploadSession } from '@src/features/planning/todo-import/services/todo-import-upload.session';
 import { SubTodoApi } from '@src/features/planning/todo/apis/sub-todo.api';
 import { TodoApi } from '@src/features/planning/todo/apis/todo.api';
+import { carryOverDismissedDateStoredValue } from '@src/features/planning/todo/schemas/todo-carry-over-storage.schema';
 import { TodoDeletionSession } from '@src/features/planning/todo/services/todo-deletion.session';
 import { createTodoHighlightStore } from '@src/features/planning/todo/stores/todo-highlight.store';
 import { FriendApi } from '@src/features/social/friend/apis/friend.api';
@@ -403,6 +404,10 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
           'todo-import-feed-entry': {
             clear: (userId) =>
               removeStoredValue(syncStorage, todoImportFeedEntryStoredValue, userId),
+          },
+          'todo-carry-over': {
+            clear: (userId) =>
+              removeStoredValue(syncStorage, carryOverDismissedDateStoredValue, userId),
           },
           'memo-export-notice': {
             clear: (userId) => removeStoredValue(syncStorage, memoExportNoticeStoredValue, userId),

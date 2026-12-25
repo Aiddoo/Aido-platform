@@ -114,6 +114,17 @@ export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
   return todosByDateQueryOptions(ports, { date, todayKey });
 }
 
+/** 어제 목록에서 오늘로 가져올 할 일만 고른다. 어제 목록과 같은 키이고, 권하는 카드라 읽지 못해도 경계로 보내지 않는다 */
+export function useGetCarryOverTodosQueryOptions() {
+  const todayKey = useTodayKey();
+
+  return {
+    ...useGetTodosByDateQueryOptions({ date: addDaysToDateKey(todayKey, -1) }),
+    throwOnError: false,
+    select: (list: TodoListResult) => TodoListPolicy.getCarryOverTodos(list, todayKey),
+  };
+}
+
 /** 날짜가 누를 때 정해지는 곳(달력 칸)의 목록 조회 옵션. 화면의 목록 조회와 같은 옵션이다 */
 export function useGetTodosByDateQueryOptionsFactory() {
   const ports = useTodoReadPorts();

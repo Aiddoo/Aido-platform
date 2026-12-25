@@ -1,0 +1,96 @@
+import { TODO_SCHEDULES_LIMITS } from '@aido/api/vocabulary';
+import { useTrack } from '@src/shared/analytics';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useTodayKey } from '@src/shared/hooks/use-today-key';
+import { useTranslation } from '@src/shared/i18n';
+import { Button, CloseIcon, HeightReveal, HStack, Text, VStack } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
+import { useMutation } from '@tanstack/react-query';
+import { take } from 'es-toolkit';
+import { CloseButton, Surface } from 'heroui-native';
+import { useState } from 'react';
+
+import { type Todo, TodoPolicy } from '../domains/todo.model';
+import { useMoveCarryOverTodosMutationOptions } from '../hooks/use-move-carry-over-todos-mutation-options';
+
+const CLOSE_ICON_SIZE = 18;
+const TITLE_SEPARATOR = ', ';
+
+interface TodoCarryOverCardProps {
+  /** 어제 끝내지 못한 할 일. 비면 접힌다 */
+  todos: readonly Todo[];
+  onDismiss: () => void;
+  className?: string;
+}
+
+/** 어제 남은 할 일을 오늘로 가져오길 권한다. 그대로 두면 할 일은 어제에 남는다 */
+export function TodoCarryOverCard({ todos, onDismiss, className }: TodoCarryOverCardProps) {
+  const { t } = useTranslation('todo');
+  const fontScaledSize = useFontScaledSize();
+  const todayKey = useTodayKey();
+  const { trackEvent } = useTrack();
+  const moveTodos = useMutation(useMoveCarryOverTodosMutationOptions());
+
+  const moveToToday = useSingleTap(() =>
+    moveTodos.mutate({
+      moves: take(todos, TODO_SCHEDULES_LIMITS.MAX_TODOS).map((todo) => ({
+        before: todo,
+        after: TodoPolicy.withDatesMovedTo(todo, todayKey),
+      })),
+    }),
+  );
+
+  // 접히는 동안 빈 목록으로 그리지 않게 마지막으로 보인 할 일을 둔다
+  const [shownTodos, setShownTodos] = useState(todos);
+  if (0 < todos.length && todos !== shownTodos) {
+    setShownTodos(todos);
+  }
+
+  const dismiss = () => {
+    trackEvent('todo_carry_over_dismissed');
+    onDismiss();
+  };
+
+  return (
+    <HeightReveal isOpen={0 < todos.length}>
+      <Surface
+        className={cn('flex-row flex-wrap items-center gap-1 py-2 pr-1 pl-4', className)}
+        testID="todo-carry-over"
+      >
+        <VStack flex={1} className="min-w-40" gap={2}>
+          <Text size="b2" weight="bold">
+            {t('carryOver.title', { count: shownTodos.length })}
+          </Text>
+          <Text size="b4" color="muted" numberOfLines={1}>
+            {shownTodos.map((todo) => todo.title).join(TITLE_SEPARATOR)}
+          </Text>
+        </VStack>
+        <HStack align="center" className="ml-auto">
+          <Button
+            size="sm"
+            variant="secondary"
+            accessibilityLabel={t('carryOver.moveLabel')}
+            isLoading={moveTodos.isPending}
+            onPress={moveToToday}
+          >
+            {t('carryOver.move')}
+          </Button>
+          <CloseButton
+            variant="ghost"
+            className="size-11"
+            aria-label={t('carryOver.dismiss')}
+            isDisabled={moveTodos.isPending}
+            onPress={dismiss}
+          >
+            <CloseIcon
+              width={fontScaledSize(CLOSE_ICON_SIZE)}
+              height={fontScaledSize(CLOSE_ICON_SIZE)}
+              colorClassName="text-muted"
+            />
+          </CloseButton>
+        </HStack>
+      </Surface>
+    </HeightReveal>
+  );
+}

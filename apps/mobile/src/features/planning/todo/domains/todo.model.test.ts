@@ -450,6 +450,53 @@ describe('TodoPolicy', () => {
     });
   });
 
+  describe('withDatesMovedTo', () => {
+    it('날짜만 옮기고 시각과 나머지 값은 그대로 둔다', () => {
+      // Given
+      const todo = createParentTodo({
+        startDate: createDateKey('2026-03-05'),
+        endDate: createDateKey('2026-03-07'),
+        localTime: '09:00',
+      });
+
+      // When
+      const moved = TodoPolicy.withDatesMovedTo(todo, createDateKey('2026-03-08'));
+
+      // Then
+      expect(moved).toEqual({ ...todo, startDate: '2026-03-08', endDate: null });
+    });
+  });
+
+  describe('withScheduleRestored', () => {
+    it('옮긴 뒤 바꾼 제목과 완료는 두고 일정만 옮기기 전으로 돌린다', () => {
+      // Given
+      const before = createParentTodo({
+        title: '옛 제목',
+        startDate: createDateKey('2026-03-05'),
+        endDate: createDateKey('2026-03-06'),
+        localTime: '09:00',
+      });
+      const current = createParentTodo({
+        title: '새 제목',
+        completed: true,
+        startDate: createDateKey('2026-03-08'),
+        localTime: '10:00',
+      });
+
+      // When
+      const restored = TodoPolicy.withScheduleRestored(current, { before });
+
+      // Then
+      expect(restored).toMatchObject({
+        title: '새 제목',
+        completed: true,
+        startDate: '2026-03-05',
+        endDate: '2026-03-06',
+        localTime: '09:00',
+      });
+    });
+  });
+
   describe('canRestoreSchedule', () => {
     const timezone = 'Asia/Seoul';
     const moved = createParentTodo({

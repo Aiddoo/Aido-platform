@@ -7,6 +7,8 @@
     "movedToToday": "Moved to today",
     "movedToTomorrow": "Moved to tomorrow",
     "movedToDate": "Moved to {{date}}",
+    "todosMovedToToday_one": "Moved {{count}} to-do to today",
+    "todosMovedToToday_other": "Moved {{count}} to-dos to today",
     "moveUndoOutdated": "The date or time changed since then, so we left it as is",
     "categoryAdded": "Category added",
     "categoryUpdated": "Category updated",
@@ -222,6 +224,13 @@
     "editCategory": "Edit the {{name}} category",
     "allDone": "All done",
     "categoryCount": "{{completed}}/{{total}}"
+  },
+  "carryOver": {
+    "title_one": "{{count}} to-do left from yesterday",
+    "title_other": "{{count}} to-dos left from yesterday",
+    "move": "Move",
+    "moveLabel": "Move to today",
+    "dismiss": "Leave as is"
   },
   "friendTodo": {
     "emptyTitle": "Your friend has no to-dos yet",

@@ -263,6 +263,27 @@ export function removeTodoFromList(
   );
 }
 
+/** 일정을 옮긴 할 일을 받아 둔 날짜 목록과 달력에 바로 반영한다. 순서는 뒤이어 서버 값으로 맞춘다 */
+export function moveCachedTodos(queryClient: QueryClient, movedTodos: readonly Todo[]) {
+  const lists = queryClient.getQueriesData<TodoListResult>({ queryKey: TODO_QUERY_KEYS.lists() });
+  for (const [queryKey, list] of lists) {
+    const date = getKeyDate(queryKey);
+    if (date == null || list == null) {
+      continue;
+    }
+    const isAffected = movedTodos.some(
+      (todo) =>
+        TodoPolicy.isTodoOnDate(todo, date) || TodoListPolicy.findTodo(list, todo.id) != null,
+    );
+    if (isAffected) {
+      updateCachedTodoList(queryClient, { date }, (old) =>
+        TodoListPolicy.withTodosMoved(old, { date, movedTodos }),
+      );
+      syncDailyCompletionWithList(queryClient, { date });
+    }
+  }
+}
+
 export function setTodoOverviewInCache(
   queryClient: QueryClient,
   update: (overview: TodoOverview) => TodoOverview,

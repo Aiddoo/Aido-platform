@@ -12,15 +12,24 @@ interface DayCompletion {
   isLoaded: boolean;
 }
 
+interface UseDayCompletionOptions {
+  /** 달력이 아직 받지 않은 달의 날이면 꺼서 묻지 않는다 */
+  isEnabled?: boolean;
+}
+
 /** 그날의 완료 기록. 달력이 받는 달과 같은 키라 요청이 늘지 않는다 */
-export function useDayCompletion(date: DateKey): DayCompletion {
+export function useDayCompletion(
+  date: DateKey,
+  { isEnabled = true }: UseDayCompletionOptions = {},
+): DayCompletion {
   const [view] = useCalendarView();
-  const { data: completions } = useQuery(
-    useGetDailyCompletionsQueryOptions({
+  const { data: completions } = useQuery({
+    ...useGetDailyCompletionsQueryOptions({
       month: getSelectedPageMonth(view === 'year' ? 'month' : view, date),
       range: { startDate: date, endDate: date },
     }),
-  );
+    enabled: isEnabled,
+  });
 
   return { completion: completions?.[date] ?? null, isLoaded: completions != null };
 }

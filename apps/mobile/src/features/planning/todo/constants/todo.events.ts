@@ -35,6 +35,9 @@ declare module '@src/shared/analytics/event-map' {
     todo_deleted: { todo_id: number };
     /** 이어서 지운 것을 한 번에 되돌리면 한 번이고 `todo_count`에 개수를 싣는다 */
     todo_undo_completed: { kind: TodoUndoKind; todo_count: number };
+    /** 어제 남은 할 일을 오늘로 가져왔다. 옮긴 수만 싣는다 */
+    todo_carry_over_completed: { todo_count: number };
+    todo_carry_over_dismissed: undefined;
     todo_edited: { todo_id: number; field?: TodoEditedFields } & Partial<TodoPreferenceMetrics>;
     todo_series_edited: { scope: TodoEditScope };
     todo_series_deleted: { scope: TodoEditScope };

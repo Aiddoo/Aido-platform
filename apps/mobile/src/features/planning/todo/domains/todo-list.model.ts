@@ -1,6 +1,6 @@
 import type { TodoCategory } from '@src/features/planning/category/domains/todo-category.model';
 import type { DateKey } from '@src/shared/date/date-key';
-import { compact, groupBy } from 'es-toolkit';
+import { compact, groupBy, keyBy, partition } from 'es-toolkit';
 import { z } from 'zod';
 
 import { type TodoDeletionTarget, TodoDeletionPolicy } from './todo-deletion.model';
@@ -117,6 +117,26 @@ export const TodoListPolicy = {
       todos: list.todos.map((todo) =>
         orderedIds.has(todo.id) ? (next.next().value ?? todo) : todo,
       ),
+    };
+  },
+
+  // 일정이 바뀐 할 일을 그 날짜 목록에 맞춘다. 새로 온 할 일은 먼저 만든 것이라 대개 앞이고, 정확한 순서는 서버가 준다
+  withTodosMoved(
+    list: TodoListResult,
+    { date, movedTodos }: { date: DateKey; movedTodos: readonly Todo[] },
+  ): TodoListResult {
+    const [staying, leaving] = partition(movedTodos, (todo) => TodoPolicy.isTodoOnDate(todo, date));
+    const arriving = staying.filter((todo) => this.findTodo(list, todo.id) == null);
+    const leavingIds = new Set(leaving.map((todo) => todo.id));
+    const stayingById = keyBy(staying, (todo) => todo.id);
+    return {
+      ...list,
+      todos: [
+        ...arriving,
+        ...list.todos
+          .filter((todo) => !leavingIds.has(todo.id))
+          .map((todo) => stayingById[todo.id] ?? todo),
+      ],
     };
   },
 

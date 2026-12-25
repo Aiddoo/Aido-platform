@@ -12,7 +12,7 @@ import { instantSchema } from '@src/shared/date/instant';
 import { toHHmm } from '@src/shared/date/zoned';
 import { isOptimisticId } from '@src/shared/domains/optimistic-id.model';
 import { truncateGraphemes } from '@src/shared/domains/text-limit.model';
-import { isEqual } from 'es-toolkit';
+import { isEqual, pick } from 'es-toolkit';
 import { z } from 'zod';
 
 import { type SubTodo, subTodoSchema } from './sub-todo.model';
@@ -223,6 +223,18 @@ export const TodoPolicy = {
     return {
       startDate,
       endDate: todo.endDate != null && todo.endDate < startDate ? null : todo.endDate,
+    };
+  },
+
+  withDatesMovedTo(todo: Todo, startDate: DateKey): Todo {
+    return { ...todo, ...this.getDatesMovedTo(todo, startDate) };
+  },
+
+  // 옮긴 뒤 바꾼 제목과 완료는 두고 일정만 옮기기 전으로 돌린다
+  withScheduleRestored(todo: Todo, { before }: { before: Todo }): Todo {
+    return {
+      ...todo,
+      ...pick(before, ['startDate', 'endDate', 'isAllDay', 'localTime', 'scheduledAt']),
     };
   },
 

@@ -55,6 +55,44 @@ describe('TodoListPolicy', () => {
     });
   });
 
+  describe('withTodosMoved', () => {
+    const YESTERDAY = createDateKey('2026-12-25');
+    const TODAY = createDateKey('2026-12-26');
+    const moved = createParentTodo({ id: 1, startDate: TODAY });
+    const kept = createParentTodo({ id: 2, startDate: TODAY });
+
+    it.each([
+      {
+        title: '새로 온 할 일은 앞에 넣는다',
+        date: TODAY,
+        todos: [kept],
+        expected: [1, 2],
+      },
+      {
+        title: '이미 있던 할 일은 그 자리에서 값만 바꾼다',
+        date: TODAY,
+        todos: [kept, createParentTodo({ id: 1, startDate: YESTERDAY, endDate: TODAY })],
+        expected: [2, 1],
+      },
+      {
+        title: '다른 날로 간 할 일은 뺀다',
+        date: YESTERDAY,
+        todos: [createParentTodo({ id: 1, startDate: YESTERDAY }), kept],
+        expected: [2],
+      },
+    ])('$title', ({ date, todos, expected }) => {
+      // Given
+      const list = createTodoListResult({ todos });
+
+      // When
+      const result = TodoListPolicy.withTodosMoved(list, { date, movedTodos: [moved] });
+
+      // Then
+      expect(result.todos.map(({ id }) => id)).toEqual(expected);
+      expect(TodoListPolicy.findTodo(result, 1)).toEqual(date === TODAY ? moved : null);
+    });
+  });
+
   describe('isLastOpenTodo', () => {
     it('할 일이 하나뿐인 날도 그 하나를 끝내면 다 끝낸 날이다', () => {
       // Given
