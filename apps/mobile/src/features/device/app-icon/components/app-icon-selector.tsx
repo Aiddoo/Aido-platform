@@ -153,7 +153,7 @@ function AppIconSelectorError({ reset }: QueryErrorFallbackProps) {
     <SettingsListGroup.Custom>
       <QueryErrorFallback
         className="py-4"
-        illustrationSize="block"
+        placement="inline"
         title={t('loadError')}
         reset={reset}
       />

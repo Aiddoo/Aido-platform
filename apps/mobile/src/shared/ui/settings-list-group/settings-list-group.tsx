@@ -365,7 +365,7 @@ function SettingsListGroupError({ reset }: QueryErrorFallbackProps) {
   return (
     <SettingsListGroup>
       <SettingsListGroup.Custom>
-        <QueryErrorFallback className="py-4" illustrationSize="block" reset={reset} />
+        <QueryErrorFallback className="py-4" placement="inline" reset={reset} />
       </SettingsListGroup.Custom>
     </SettingsListGroup>
   );

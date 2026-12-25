@@ -22,7 +22,6 @@ import {
   type QueryErrorFallbackProps,
   Button,
   IconButton,
-  MemoIllustration,
   TrashIcon,
   useConfirmDialog,
 } from '@src/shared/ui';
@@ -77,7 +76,6 @@ export function VoiceStorageUsage() {
           <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
             <ReadableContent className="px-4">
               <SettingsListGroup.Empty
-                icon={<MemoIllustration size="block" />}
                 title={t('voiceStorage.empty')}
                 description={t('voiceStorage.emptyDescription')}
                 testID="voice-storage-empty"

@@ -22,7 +22,6 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
   Button,
-  ErrorIllustration,
   QueryErrorBoundary,
   type QueryErrorFallbackProps,
   ReadableContent,
@@ -91,7 +90,7 @@ function TodoImportScreenStage() {
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
         <Result
-          icon={<ErrorIllustration />}
+          pose="disconnected"
           title={t('result.undoFailedTitle')}
           description={t('result.undoFailedDescription')}
           button={<TodoImportUndoButton>{t('result.undoAgain')}</TodoImportUndoButton>}
@@ -102,7 +101,7 @@ function TodoImportScreenStage() {
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
         <Result
-          icon={<ErrorIllustration />}
+          pose="disconnected"
           title={t('result.failedTitle')}
           description={t('result.failedDescription', { count: todoImport.counts.created })}
           button={
@@ -119,7 +118,7 @@ function TodoImportScreenStage() {
         <Stack.Screen options={{ title: t('titles.result') }} />
         <TodoImportFailureAlert hasSetUpAgain={false} className="mb-4" />
         <Result
-          icon={<ErrorIllustration />}
+          pose="disconnected"
           title={t('result.canceledTitle')}
           description={t('result.canceledDescription')}
           button={<StartAgainButton />}
@@ -151,7 +150,7 @@ function TodoImportScreenError({ error, reset }: QueryErrorFallbackProps) {
 
   return (
     <Result
-      icon={<ErrorIllustration />}
+      pose="disconnected"
       title={t('result.notFoundTitle')}
       description={t('result.notFoundDescription')}
       button={<Button onPress={() => replaceOnce('/todo-import')}>{t('result.startNew')}</Button>}

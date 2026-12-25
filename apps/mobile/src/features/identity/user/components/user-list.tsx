@@ -4,7 +4,6 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  ScreenCenter,
 } from '@src/shared/ui';
 import { range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
@@ -96,19 +95,11 @@ function UserListLoading({
 UserList.Loading = UserListLoading;
 
 function UserListError({ reset }: QueryErrorFallbackProps) {
-  return (
-    <ScreenCenter>
-      <QueryErrorFallback reset={reset} />
-    </ScreenCenter>
-  );
+  return <QueryErrorFallback reset={reset} />;
 }
 UserList.Error = UserListError;
 
 function UserListEmpty(props: ComponentProps<typeof Result>) {
-  return (
-    <ScreenCenter>
-      <Result {...props} />
-    </ScreenCenter>
-  );
+  return <Result {...props} />;
 }
 UserList.Empty = UserListEmpty;

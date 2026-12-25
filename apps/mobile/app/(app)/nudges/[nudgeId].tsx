@@ -9,7 +9,6 @@ import { useRouteParamsOrRedirect } from '@src/shared/hooks/use-route-params-or-
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import {
-  FriendIllustration,
   QueryErrorBoundary,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
@@ -17,6 +16,7 @@ import {
   Result,
   Spacing,
   StyledSafeAreaView,
+  Button,
 } from '@src/shared/ui';
 import { Suspense } from 'react';
 import { ScrollView } from 'react-native';
@@ -88,13 +88,12 @@ function NudgeDetailScreenError({ error, reset }: QueryErrorFallbackProps) {
     return (
       <StyledSafeAreaView edges={['left', 'right']} className="flex-1 px-4 py-6">
         <Result
-          icon={<FriendIllustration />}
           title={t('todo:interaction.unavailableNudge')}
           description={t('todo:interaction.unavailableDescription')}
           button={
-            <Result.Button onPress={() => dismissToTab('/notifications')}>
+            <Button onPress={() => dismissToTab('/notifications')}>
               {t('common:actions.goBack')}
-            </Result.Button>
+            </Button>
           }
         />
       </StyledSafeAreaView>

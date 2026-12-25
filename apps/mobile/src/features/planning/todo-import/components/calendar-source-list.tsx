@@ -1,7 +1,6 @@
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  CalendarIllustration,
   Checkbox,
   HStack,
   ListRow,
@@ -223,7 +222,6 @@ function CalendarSourceListEmpty() {
 
   return (
     <SettingsListGroup.Empty
-      icon={<CalendarIllustration size="block" />}
       title={t('calendars.emptyTitle')}
       description={t('calendars.emptyDescription')}
     />

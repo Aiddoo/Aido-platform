@@ -14,7 +14,6 @@ import { useLanguage } from '@src/shared/providers/language-provider';
 import {
   ArrowRightIcon,
   Box,
-  CommentIllustration,
   HeartFilledIcon,
   HStack,
   InfiniteList,
@@ -470,7 +469,7 @@ function TodoCommentThreadListEmpty() {
 
   return (
     <Box className="px-4 py-6">
-      <Result icon={<CommentIllustration size="block" />} title={t('list.emptyDescription')} />
+      <Result placement="inline" title={t('list.emptyDescription')} />
     </Box>
   );
 }

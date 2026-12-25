@@ -18,7 +18,6 @@ import {
   Spacing,
   Text,
   TextSkeleton,
-  TodoIllustration,
   VStack,
 } from '@src/shared/ui';
 import { formatPercent } from '@src/shared/utils/number-format';
@@ -205,11 +204,7 @@ function WeeklyAchievementListEmpty() {
   return (
     <Box className="flex-1 justify-center">
       <Spacing size={32} />
-      <Result
-        icon={<TodoIllustration />}
-        title={t('list.emptyRecordTitle')}
-        description={t('list.emptyRecordDescription')}
-      />
+      <Result title={t('list.emptyRecordTitle')} description={t('list.emptyRecordDescription')} />
     </Box>
   );
 }

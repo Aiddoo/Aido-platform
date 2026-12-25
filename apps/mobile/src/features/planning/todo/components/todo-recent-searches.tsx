@@ -9,11 +9,9 @@ import {
   IconButton,
   ListRow,
   Result,
-  SearchIllustration,
   Text,
   TextButton,
   VStack,
-  ScreenCenter,
   useConfirmDialog,
 } from '@src/shared/ui';
 import { ScrollView } from 'react-native';
@@ -44,13 +42,7 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
         {...TODO_SEARCH_SCROLL_PROPS}
         contentContainerStyle={TODO_SEARCH_EMPTY_CONTENT_STYLE}
       >
-        <ScreenCenter>
-          <Result
-            icon={<SearchIllustration />}
-            title={t('guide.title')}
-            description={t('guide.description')}
-          />
-        </ScreenCenter>
+        <Result title={t('guide.title')} description={t('guide.description')} />
       </ScrollView>
     );
   }

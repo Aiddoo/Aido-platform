@@ -4,18 +4,17 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  FriendIllustration,
   H3,
   HStack,
   PawIcon,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  SearchIllustration,
   Spacing,
   Text,
   TextSkeleton,
   VStack,
+  Button,
 } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -95,7 +94,6 @@ function InvitePreviewEmpty() {
 
   return (
     <InviteResult
-      icon={<SearchIllustration />}
       title={t('result.notFound.title')}
       description={t('result.notFound.description')}
       testID="invite-result-not-found"
@@ -111,9 +109,9 @@ function EnterCodeButton() {
   const replace = useSingleTap(router.replace);
 
   return (
-    <Result.Button testID="invite-result-enter-code" onPress={() => replace('/invite')}>
+    <Button testID="invite-result-enter-code" onPress={() => replace('/invite')}>
       {t('result.enterCode')}
-    </Result.Button>
+    </Button>
   );
 }
 
@@ -123,7 +121,6 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
     .with('not_found', () => <InvitePreview.Empty />)
     .with('rotated', () => (
       <InviteResult
-        icon={<FriendIllustration />}
         title={t('result.rotated.title')}
         description={t('result.rotated.description')}
         testID="invite-result-rotated"
@@ -132,7 +129,6 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
     ))
     .with('disabled', () => (
       <InviteResult
-        icon={<FriendIllustration />}
         title={t('result.disabled.title')}
         description={t('result.disabled.description')}
         testID="invite-result-disabled"

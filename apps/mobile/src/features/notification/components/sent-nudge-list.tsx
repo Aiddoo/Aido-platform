@@ -12,11 +12,9 @@ import { useTranslation } from '@src/shared/i18n';
 import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
   InfiniteList,
-  NotificationIllustration,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  ScreenCenter,
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
@@ -133,14 +131,12 @@ function SentNudgeListError({ error, reset }: QueryErrorFallbackProps) {
   const isListDisabled = isNudgeDisabledError(error);
 
   return (
-    <ScreenCenter>
-      <QueryErrorFallback
-        title={t(
-          isListDisabled ? 'notification:sentNudges.disabled' : 'notification:sentNudges.loadError',
-        )}
-        reset={reset}
-      />
-    </ScreenCenter>
+    <QueryErrorFallback
+      title={t(
+        isListDisabled ? 'notification:sentNudges.disabled' : 'notification:sentNudges.loadError',
+      )}
+      reset={reset}
+    />
   );
 }
 SentNudgeList.Error = SentNudgeListError;
@@ -148,10 +144,6 @@ SentNudgeList.Error = SentNudgeListError;
 function SentNudgeListEmpty() {
   const { t } = useTranslation('notification');
 
-  return (
-    <ScreenCenter>
-      <Result icon={<NotificationIllustration />} title={t('sentNudges.empty')} />
-    </ScreenCenter>
-  );
+  return <Result title={t('sentNudges.empty')} />;
 }
 SentNudgeList.Empty = SentNudgeListEmpty;

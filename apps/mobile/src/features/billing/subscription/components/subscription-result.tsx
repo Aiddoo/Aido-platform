@@ -1,11 +1,5 @@
 import { useTranslation } from '@src/shared/i18n';
-import {
-  Box,
-  ErrorIllustration,
-  OfflineIllustration,
-  QueryErrorActions,
-  Result,
-} from '@src/shared/ui';
+import { Box, QueryErrorActions, Result } from '@src/shared/ui';
 import { type ComponentProps, useEffect } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
@@ -50,7 +44,7 @@ function SubscriptionResultOffline({ target }: SubscriptionOfflineResultProps) {
 
   return (
     <SubscriptionResult
-      icon={<OfflineIllustration />}
+      pose="disconnected"
       title={t(target === 'receipt' ? 'offline.receiptTitle' : 'offline.plansTitle')}
       description={t('offline.description')}
       testID="subscription-offline"
@@ -72,7 +66,7 @@ function SubscriptionResultFailure({ failure, onRetry }: SubscriptionFailureResu
   return (
     <SubscriptionResult
       isAlert
-      icon={<ErrorIllustration />}
+      pose="disconnected"
       title={t(failure.titleKey)}
       description={t(failure.descriptionKey)}
       testID="subscription-load-failure"

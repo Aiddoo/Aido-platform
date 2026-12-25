@@ -12,13 +12,11 @@ import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
   Box,
   InfiniteList,
-  NotificationIllustration,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
   Text,
   TextSkeleton,
-  ScreenCenter,
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
@@ -197,22 +195,14 @@ NotificationList.Loading = NotificationListLoading;
 function NotificationListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['notification', 'common']);
 
-  return (
-    <ScreenCenter>
-      <QueryErrorFallback title={t('notification:list.loadError')} reset={reset} />
-    </ScreenCenter>
-  );
+  return <QueryErrorFallback title={t('notification:list.loadError')} reset={reset} />;
 }
 NotificationList.Error = NotificationListError;
 
 function NotificationListEmpty() {
   const { t } = useTranslation('notification');
 
-  return (
-    <ScreenCenter>
-      <Result icon={<NotificationIllustration />} title={t('list.empty')} />
-    </ScreenCenter>
-  );
+  return <Result title={t('list.empty')} />;
 }
 NotificationList.Empty = NotificationListEmpty;
 

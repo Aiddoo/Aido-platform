@@ -23,8 +23,8 @@ import {
   Result,
   Text,
   TextSkeleton,
-  TodoIllustration,
   VStack,
+  Button,
 } from '@src/shared/ui';
 import { getTouchTargetInset } from '@src/shared/ui';
 import { formatCompactCount } from '@src/shared/utils/number-format';
@@ -260,11 +260,7 @@ function TodoDetailSummaryEmpty() {
 
   return (
     <Box flex={1} className="bg-white px-8">
-      <Result
-        icon={<TodoIllustration />}
-        title={t('detail.emptyTitle')}
-        description={t('detail.selectPrompt')}
-      />
+      <Result title={t('detail.emptyTitle')} description={t('detail.selectPrompt')} />
     </Box>
   );
 }
@@ -277,10 +273,9 @@ function TodoDetailSummaryUnavailable({ onClose }: { onClose: () => void }) {
   return (
     <Box flex={1} className="px-8" testID="todo-unavailable">
       <Result
-        icon={<TodoIllustration />}
         title={t('todo:detail.unavailableTitle')}
         description={t('todo:detail.unavailableDescription')}
-        button={<Result.Button onPress={onClose}>{t('common:actions.goBack')}</Result.Button>}
+        button={<Button onPress={onClose}>{t('common:actions.goBack')}</Button>}
       />
     </Box>
   );

@@ -4,7 +4,6 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   Button,
   CopyIcon,
-  FriendIllustration,
   HStack,
   Result,
   Text,
@@ -128,7 +127,7 @@ function MyInviteCodeUnavailable() {
   return (
     <MyInviteCodeSurface className="min-h-[136px] justify-center">
       <Result
-        icon={<FriendIllustration size="block" />}
+        placement="inline"
         title={t('myInvite.unavailable.title')}
         description={t('myInvite.unavailable.description')}
       />

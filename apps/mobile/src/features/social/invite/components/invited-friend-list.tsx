@@ -6,7 +6,8 @@ import {
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { FriendIllustration, InfiniteList, Result } from '@src/shared/ui';
+import type { Result } from '@src/shared/ui';
+import { InfiniteList, Button } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
@@ -81,7 +82,7 @@ function InvitedFriendListEmpty(props: Partial<ComponentProps<typeof Result>>) {
 
   return (
     <UserList.Empty
-      icon={<FriendIllustration size="block" />}
+      placement="inline"
       title={t('friendList.emptyTitle')}
       description={t('friendList.emptyDescription')}
       button={<InviteFriendsButton />}
@@ -96,5 +97,5 @@ function InviteFriendsButton() {
   const router = useRouter();
   const openInvite = useSingleTap(() => router.navigate('/friends/invite'));
 
-  return <Result.Button onPress={openInvite}>{t('entry.inviteFriends')}</Result.Button>;
+  return <Button onPress={openInvite}>{t('entry.inviteFriends')}</Button>;
 }

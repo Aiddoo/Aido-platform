@@ -122,7 +122,7 @@ function InviteWelcomeBottomSheetError({
   reset,
   onInquiry,
 }: QueryErrorFallbackProps & { onInquiry: (href: Href) => void }) {
-  return <QueryErrorFallback reset={reset} illustrationSize="block" onInquiry={onInquiry} />;
+  return <QueryErrorFallback reset={reset} placement="inline" onInquiry={onInquiry} />;
 }
 InviteWelcomeBottomSheet.Error = InviteWelcomeBottomSheetError;
 

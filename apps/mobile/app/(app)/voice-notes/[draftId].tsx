@@ -12,13 +12,7 @@ import { useRouteParamsOrRedirect } from '@src/shared/hooks/use-route-params-or-
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
-import {
-  MemoIllustration,
-  QueryErrorBoundary,
-  Result,
-  StyledSafeAreaView,
-  VStack,
-} from '@src/shared/ui';
+import { QueryErrorBoundary, Result, StyledSafeAreaView, VStack, Button } from '@src/shared/ui';
 import { Stack } from 'expo-router';
 import { Suspense } from 'react';
 import { match } from 'ts-pattern';
@@ -101,10 +95,9 @@ function VoiceNoteScreenNotFound() {
     <>
       <Stack.Screen options={{ title: '' }} />
       <Result
-        icon={<MemoIllustration />}
         title={t('result.notFound')}
         description={t('result.notFoundDescription')}
-        button={<Result.Button onPress={leaveToMemos}>{t('result.goToMemos')}</Result.Button>}
+        button={<Button onPress={leaveToMemos}>{t('result.goToMemos')}</Button>}
         testID="voice-note-not-found"
       />
     </>

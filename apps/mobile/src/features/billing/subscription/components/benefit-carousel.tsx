@@ -305,6 +305,6 @@ function BenefitCarouselLoading() {
 BenefitCarousel.Loading = BenefitCarouselLoading;
 
 function BenefitCarouselError({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback className="py-4" illustrationSize="block" reset={reset} />;
+  return <QueryErrorFallback className="py-4" placement="inline" reset={reset} />;
 }
 BenefitCarousel.Error = BenefitCarouselError;

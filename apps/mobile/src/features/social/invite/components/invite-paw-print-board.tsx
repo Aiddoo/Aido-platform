@@ -14,7 +14,6 @@ import {
   Box,
   Button,
   FishIcon,
-  FriendIllustration,
   HStack,
   PawIcon,
   READABLE_CONTENT_MAX_WIDTH,
@@ -363,7 +362,7 @@ function InvitePawPrintBoardUnavailable() {
 
   return (
     <Box className="min-h-[220px] items-center justify-center">
-      <Result icon={<FriendIllustration size="block" />} title={t('pawPrintBoard.unavailable')} />
+      <Result placement="inline" title={t('pawPrintBoard.unavailable')} />
     </Box>
   );
 }

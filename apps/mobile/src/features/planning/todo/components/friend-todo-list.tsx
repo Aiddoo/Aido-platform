@@ -14,9 +14,9 @@ import {
   type QueryErrorFallbackProps,
   Result,
   Text,
-  TodoIllustration,
   usePaneSizeClass,
   VStack,
+  Button,
 } from '@src/shared/ui';
 import { useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
@@ -282,13 +282,13 @@ function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
       <HStack flex={1} justify="center" align="center">
         <Result
           testID="friend-feed-unavailable"
-          icon={<TodoIllustration />}
+
           title={t('todo:friendTodo.unavailableTitle')}
           description={t('todo:friendTodo.unavailableDescription')}
           button={
-            <Result.Button onPress={() => selectFriend(undefined)}>
+            <Button onPress={() => selectFriend(undefined)}>
               {t('todo:friendTodo.backToMyFeed')}
-            </Result.Button>
+            </Button>
           }
         />
       </HStack>
@@ -311,7 +311,6 @@ function FriendTodoListEmpty({ action }: { action: ReactNode }) {
   return (
     <HStack flex={1} justify="center" align="center">
       <Result
-        icon={<TodoIllustration />}
         title={t('friendTodo.emptyTitle')}
         description={isToday ? t('friendTodo.emptyDescription') : undefined}
         button={isToday ? action : undefined}

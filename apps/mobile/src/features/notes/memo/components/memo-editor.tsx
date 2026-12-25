@@ -34,7 +34,6 @@ import {
   HStack,
   IconButton,
   type IconButtonProps,
-  MemoIllustration,
   MenuActionItem,
   MoreIcon,
   PinFilledIcon,
@@ -51,6 +50,7 @@ import {
   useStackBackToolbar,
   VStack,
   MenuContent,
+  Button,
 } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -468,11 +468,7 @@ function MemoPaneEditorEmpty() {
 
   return (
     <Box flex={1} className="px-8">
-      <Result
-        icon={<MemoIllustration />}
-        title={t('detail.emptyTitle')}
-        description={t('detail.selectPrompt')}
-      />
+      <Result title={t('detail.emptyTitle')} description={t('detail.selectPrompt')} />
     </Box>
   );
 }
@@ -490,10 +486,9 @@ function MemoUnavailableResult({
       {match(error)
         .when(isMemoUnavailableError, () => (
           <Result
-            icon={<MemoIllustration />}
             title={t('memo:detail.unavailableTitle')}
             description={t('memo:detail.unavailableDescription')}
-            button={<Result.Button onPress={onLeave}>{t('common:actions.goBack')}</Result.Button>}
+            button={<Button onPress={onLeave}>{t('common:actions.goBack')}</Button>}
           />
         ))
         .otherwise(() => (

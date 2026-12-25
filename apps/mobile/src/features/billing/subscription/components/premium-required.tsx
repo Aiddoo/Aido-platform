@@ -2,13 +2,12 @@ import type { PlanFlagFeatureKey } from '@aido/api/vocabulary';
 import { useTrack, useTrackView } from '@src/shared/analytics';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { Result } from '@src/shared/ui';
+import { Result, Button } from '@src/shared/ui';
 import { type Href, useRouter } from 'expo-router';
 
 import type { EntitlementGateSurface } from '../constants/subscription.events';
 import { getPremiumGateAnalyticsFeature } from '../utils/subscription-analytics';
 import { getGateTitleKey, getLockedDescriptionKey } from '../utils/upsell.view-model';
-import { PremiumFeatureIcon } from './premium-feature-icon';
 
 interface PremiumRequiredProps {
   feature: PlanFlagFeatureKey;
@@ -44,13 +43,13 @@ export function PremiumRequired({ feature, surface, onSubscribe }: PremiumRequir
   return (
     <Result
       testID="premium-required"
-      icon={<PremiumFeatureIcon feature={feature} size="large" />}
+
       title={t(getGateTitleKey(feature))}
       description={t(getLockedDescriptionKey(feature))}
       button={
-        <Result.Button testID="premium-required-cta" onPress={handlePress}>
+        <Button testID="premium-required-cta" onPress={handlePress}>
           {t('upsell.viewPremium')}
-        </Result.Button>
+        </Button>
       }
     />
   );

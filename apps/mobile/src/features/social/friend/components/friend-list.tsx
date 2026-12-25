@@ -12,7 +12,6 @@ import {
   BlockIcon,
   Button,
   FlagIcon,
-  FriendIllustration,
   HintPopoverContent,
   HStack,
   IconButton,
@@ -22,7 +21,6 @@ import {
   MenuActionItem,
   MenuIcon,
   MoreIcon,
-  Result,
   Text,
   TextButton,
   TextSkeleton,
@@ -372,16 +370,15 @@ function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
   if (onInvite != null) {
     return (
       <UserList.Empty
-        icon={<FriendIllustration />}
         title={t('invite:entry.friendsEmptyTitle')}
         description={t('invite:entry.friendsEmptyDescription', {
           days: inviteWelcomeDays,
         })}
         button={
           <VStack align="center" gap={4}>
-            <Result.Button testID="friends-empty-invite" onPress={onInvite}>
+            <Button testID="friends-empty-invite" onPress={onInvite}>
               {t('invite:entry.inviteFriends')}
-            </Result.Button>
+            </Button>
             <TextButton size="sm" variant="underline" onPress={() => push('/friends/add')}>
               {t('invite:entry.findByTag')}
             </TextButton>
@@ -391,13 +388,7 @@ function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
     );
   }
 
-  return (
-    <UserList.Empty
-      icon={<FriendIllustration />}
-      title={t('list.emptyTitle')}
-      description={t('list.emptyDescription')}
-    />
-  );
+  return <UserList.Empty title={t('list.emptyTitle')} description={t('list.emptyDescription')} />;
 }
 FriendList.Empty = FriendListEmpty;
 

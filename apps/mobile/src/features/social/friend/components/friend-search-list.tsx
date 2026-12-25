@@ -13,8 +13,6 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  SearchIllustration,
-  ScreenCenter,
 } from '@src/shared/ui';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -161,9 +159,7 @@ function FriendSearchListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['friend', 'common']);
   return (
     <SearchScroll>
-      <ScreenCenter>
-        <QueryErrorFallback title={t('friend:search.loadError')} reset={reset} />
-      </ScreenCenter>
+      <QueryErrorFallback title={t('friend:search.loadError')} reset={reset} />
     </SearchScroll>
   );
 }
@@ -172,11 +168,7 @@ FriendSearchList.Error = FriendSearchListError;
 function FriendSearchListEmpty({ query }: { query: string }) {
   const { t } = useTranslation('friend');
   return (
-    <UserList.Empty
-      icon={<SearchIllustration />}
-      title={t('search.empty.noResults', { query })}
-      button={<AddByTagButton />}
-    />
+    <UserList.Empty title={t('search.empty.noResults', { query })} button={<AddByTagButton />} />
   );
 }
 FriendSearchList.Empty = FriendSearchListEmpty;
@@ -185,14 +177,11 @@ function FriendSearchListPrompt() {
   const { t } = useTranslation('friend');
   return (
     <SearchScroll>
-      <ScreenCenter>
-        <Result
-          icon={<SearchIllustration />}
-          title={t('search.empty.prompt')}
-          description={t('search.empty.tagHint', { count: USER_TAG_LENGTH })}
-          button={<AddByTagButton />}
-        />
-      </ScreenCenter>
+      <Result
+        title={t('search.empty.prompt')}
+        description={t('search.empty.tagHint', { count: USER_TAG_LENGTH })}
+        button={<AddByTagButton />}
+      />
     </SearchScroll>
   );
 }
@@ -203,7 +192,7 @@ function AddByTagButton() {
   const router = useRouter();
   const openAddFriend = useSingleTap(() => router.navigate('/friends/add'));
 
-  return <Result.Button onPress={openAddFriend}>{t('search.empty.addByTag')}</Result.Button>;
+  return <Button onPress={openAddFriend}>{t('search.empty.addByTag')}</Button>;
 }
 
 function SearchScroll({ children }: { children: ReactNode }) {

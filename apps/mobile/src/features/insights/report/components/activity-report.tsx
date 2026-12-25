@@ -18,11 +18,11 @@ import {
   type QueryErrorFallbackProps,
   Result,
   ScallopedContainer,
-  SearchIllustration,
   Text,
   TextSkeleton,
   VStack,
   WordWrapText,
+  Button,
 } from '@src/shared/ui';
 import { formatPercent } from '@src/shared/utils/number-format';
 import { useSuspenseQueries } from '@tanstack/react-query';
@@ -391,13 +391,13 @@ function ActivityReportError({ error, reset }: QueryErrorFallbackProps) {
   return (
     <Result
       testID="report-unavailable"
-      icon={<SearchIllustration />}
+
       title={t('report.unavailable.title')}
       description={t('report.unavailable.description')}
       button={
-        <Result.Button onPress={() => router.dismissTo('/reports')}>
+        <Button onPress={() => router.dismissTo('/reports')}>
           {t('report.unavailable.backToList')}
-        </Result.Button>
+        </Button>
       }
     />
   );

@@ -9,7 +9,6 @@ import { selectPageItems } from '@src/shared/query/cursor-page';
 import {
   Box,
   Button,
-  FriendIllustration,
   HeartFilledIcon,
   HStack,
   InfiniteList,
@@ -194,7 +193,7 @@ function NudgeThanksBottomSheetEmpty() {
   return (
     <VStack className="py-6">
       <Result
-        icon={<FriendIllustration size="block" />}
+        placement="inline"
         title={t('interaction.thanksEmpty')}
         description={t('interaction.thanksEmptyDescription')}
       />
@@ -215,14 +214,14 @@ function NudgeThanksBottomSheetError({
     <VStack className="py-6">
       {isNudgeUnavailableError(error) ? (
         <Result
-          icon={<FriendIllustration size="block" />}
+          placement="inline"
           title={getUserFacingMessage(error) ?? t('todo:interaction.thanksLoadError')}
-          button={<Result.Button onPress={onClose}>{t('common:actions.close')}</Result.Button>}
+          button={<Button onPress={onClose}>{t('common:actions.close')}</Button>}
         />
       ) : (
         <QueryErrorFallback
           title={t('todo:interaction.thanksLoadError')}
-          illustrationSize="block"
+          placement="inline"
           reset={reset}
           onInquiry={onInquiry}
         />

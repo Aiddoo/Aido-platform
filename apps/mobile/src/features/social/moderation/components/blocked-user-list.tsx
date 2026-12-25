@@ -9,7 +9,6 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Button,
-  FriendIllustration,
   InfiniteList,
   ListRow,
   SettingsListGroup,
@@ -165,7 +164,6 @@ function BlockedUserListEmpty() {
 
   return (
     <UserList.Empty
-      icon={<FriendIllustration />}
       title={t('blockedUsers.emptyTitle')}
       description={t('blockedUsers.emptyDescription')}
       testID="blocked-users-empty"

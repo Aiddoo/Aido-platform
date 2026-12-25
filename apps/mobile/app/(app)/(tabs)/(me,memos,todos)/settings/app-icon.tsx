@@ -1,12 +1,7 @@
 import { useAppIconService } from '@src/bootstrap/providers/di-context';
 import { AppIconSelector } from '@src/features/device/app-icon/components/app-icon-selector';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  AppIconDuoIcon,
-  QueryErrorBoundary,
-  SettingsListGroup,
-  SettingsScreenLayout,
-} from '@src/shared/ui';
+import { QueryErrorBoundary, SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 import { Stack } from 'expo-router';
 import { Suspense } from 'react';
 import { match } from 'ts-pattern';
@@ -22,12 +17,7 @@ export default function AppIconScreen() {
 
       <SettingsScreenLayout>
         {match(isAvailable)
-          .with(false, () => (
-            <SettingsListGroup.Empty
-              icon={<SettingsListGroup.Icon Icon={AppIconDuoIcon} />}
-              title={t('screen.unsupported')}
-            />
-          ))
+          .with(false, () => <SettingsListGroup.Empty title={t('screen.unsupported')} />)
           .with(true, () => (
             <SettingsListGroup label={t('screen.label')}>
               <QueryErrorBoundary fallback={AppIconSelector.Error}>

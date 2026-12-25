@@ -11,12 +11,12 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import {
-  ErrorIllustration,
   MemoIllustration,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
   TodoIllustration,
+  Button,
 } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
@@ -57,22 +57,19 @@ export function VoiceNotePlanTodos({ onMemoChanged, className }: VoiceNotePlanTo
   return match(VoiceNotePolicy.getPlanStatus(note))
     .with({ status: 'applied' }, () => <VoiceNotePlanTodos.Applied />)
     .with({ status: 'no-todos' }, () => (
-      <Result
-        icon={<TodoIllustration size="block" />}
-        title={t('result.noTodos')}
-        testID="voice-note-no-todos"
-      />
+      <Result placement="inline" title={t('result.noTodos')} testID="voice-note-no-todos" />
     ))
     .with({ status: 'lost' }, () => (
       <Result
-        icon={<ErrorIllustration size="block" />}
+        pose="disconnected"
+        placement="inline"
         title={t('result.planLost')}
         testID="voice-note-plan-lost"
       />
     ))
     .with({ status: 'reviewable' }, ({ planDraft }) =>
       fallbackCategoryId == null ? (
-        <Result icon={<TodoIllustration size="block" />} title={t('result.noTodos')} />
+        <Result placement="inline" title={t('result.noTodos')} />
       ) : (
         <VoiceNotePlanTodos.Contents
           planDraft={planDraft}
@@ -208,9 +205,9 @@ function VoiceNotePlanTodosApplied() {
         .with(null, () => t('result.applied'))
         .otherwise((count) => t('voicePlan:applied.todos', { count }))}
       button={
-        <Result.Button onPress={leave}>
+        <Button onPress={leave}>
           {hasOnlyMemo ? t('result.goToMemos') : t('result.goToTodos')}
-        </Result.Button>
+        </Button>
       }
       testID="voice-note-applied"
     />

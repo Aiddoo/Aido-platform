@@ -2,7 +2,6 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  FriendIllustration,
   H4,
   HStack,
   QueryErrorFallback,
@@ -86,9 +85,7 @@ function InvitedFriendSummaryError({ error, reset }: QueryErrorFallbackProps) {
     return <InvitedFriendSummary.Unavailable />;
   }
 
-  return (
-    <QueryErrorFallback title={t('friendList.loadFailed')} reset={reset} illustrationSize="block" />
-  );
+  return <QueryErrorFallback title={t('friendList.loadFailed')} reset={reset} placement="inline" />;
 }
 InvitedFriendSummary.Error = InvitedFriendSummaryError;
 
@@ -97,7 +94,7 @@ function InvitedFriendSummaryUnavailable() {
 
   return (
     <VStack gap={8} className="min-h-[200px] justify-center">
-      <Result icon={<FriendIllustration size="block" />} title={t('friendList.unavailable')} />
+      <Result placement="inline" title={t('friendList.unavailable')} />
     </VStack>
   );
 }
@@ -108,7 +105,6 @@ function InvitedFriendSummaryEmpty() {
 
   return (
     <SettingsListGroup.Empty
-      icon={<FriendIllustration size="block" />}
       title={t('friendList.emptyTitle')}
       description={t('friendList.emptyDescription')}
     />
