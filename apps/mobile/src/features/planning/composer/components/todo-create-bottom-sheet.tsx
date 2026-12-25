@@ -28,26 +28,22 @@ import { createTodoCreateDraftKey, hasTodoCreateDraftText } from '../utils/todo-
 import { TodoCreateForm } from './todo-create-form';
 import { TodoFormSheetBoundary } from './todo-form-sheet-boundary';
 
-interface TodoCreateBottomSheetProps {
-  onMemoChanged: () => void;
-}
-
 /** 기본 카테고리가 폼 기본값을 정하므로, 카테고리를 읽는 동안에는 시트를 띄우지 않아 폼이 열린 뒤 바뀌지 않게 한다. */
-export function TodoCreateBottomSheet({ onMemoChanged }: TodoCreateBottomSheetProps) {
+export function TodoCreateBottomSheet() {
   const [{ copyTodoId }] = useRouteParams(todoCreateParamsSchema);
 
   return (
     <TodoFormSheetBoundary>
       {copyTodoId == null ? (
-        <TodoCreateBottomSheet.Form onMemoChanged={onMemoChanged} />
+        <TodoCreateBottomSheet.Form />
       ) : (
-        <TodoCreateBottomSheet.CopyForm copyTodoId={copyTodoId} onMemoChanged={onMemoChanged} />
+        <TodoCreateBottomSheet.CopyForm copyTodoId={copyTodoId} />
       )}
     </TodoFormSheetBoundary>
   );
 }
 
-function TodoCreateBottomSheetForm({ onMemoChanged }: TodoCreateBottomSheetProps) {
+function TodoCreateBottomSheetForm() {
   const sheet = useSheetRoute('/feed');
   const findTitleSchedule = useFindTitleSchedule();
   const [date] = useTodoSheetDateKey();
@@ -117,18 +113,17 @@ function TodoCreateBottomSheetForm({ onMemoChanged }: TodoCreateBottomSheetProps
       onOpenChange={sheet.onOpenChange}
       onClose={() => sheet.close()}
       onExit={() => sheet.exit()}
-      onMemoChanged={onMemoChanged}
     />
   );
 }
 TodoCreateBottomSheet.Form = TodoCreateBottomSheetForm;
 
-interface TodoCopyFormProps extends TodoCreateBottomSheetProps {
+interface TodoCopyFormProps {
   copyTodoId: number;
 }
 
 /** "하나 더 만들기". 같은 내용이 채워진 창을 열고 쓰던 초안은 건드리지 않는다 */
-function TodoCreateBottomSheetCopyForm({ copyTodoId, onMemoChanged }: TodoCopyFormProps) {
+function TodoCreateBottomSheetCopyForm({ copyTodoId }: TodoCopyFormProps) {
   const sheet = useSheetRoute('/feed');
   const todayKey = useTodayKey();
   const { timezone } = useDateFormatContext();
@@ -167,7 +162,6 @@ function TodoCreateBottomSheetCopyForm({ copyTodoId, onMemoChanged }: TodoCopyFo
       onOpenChange={sheet.onOpenChange}
       onClose={() => sheet.close()}
       onExit={() => sheet.exit()}
-      onMemoChanged={onMemoChanged}
     />
   );
 }

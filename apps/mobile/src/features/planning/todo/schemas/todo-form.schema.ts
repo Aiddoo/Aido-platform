@@ -8,7 +8,7 @@ import { todoRepeatSchema } from '../domains/todo-repeat.model';
 const { title, categoryId, scheduledTime, isAllDay, priority, reminderMinutes, visibility } =
   createTodoSchema.shape;
 
-/** 할 일 만들기·고치기·메모 옮기기 폼. 날짜는 앱 시간대의 날짜 key이고 반복은 앱 모델이다 */
+/** 할 일 만들기·고치기 폼. 날짜는 앱 시간대의 날짜 key이고 반복은 앱 모델이다 */
 export const todoFormSchema = z.object({
   title: trimmed(title),
   categoryId,

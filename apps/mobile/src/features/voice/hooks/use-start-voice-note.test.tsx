@@ -24,7 +24,6 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
 
 import { useStartVoiceNote } from './use-start-voice-note';
 
@@ -40,13 +39,17 @@ beforeEach(() => {
   logger = createAppLoggerStub();
 });
 
-function StartProbe() {
+function StartProbe({ onReadyToRecord }: { onReadyToRecord: () => void }) {
   const start = useStartVoiceNote();
 
   return (
     <Button
       onPress={() => {
-        start().catch(jest.fn());
+        start({
+          entry: 'quick_voice_upgrade',
+          onSubscribe: jest.fn(),
+          onReadyToRecord,
+        }).catch(jest.fn());
       }}
     >
       시작
@@ -83,7 +86,9 @@ async function renderStart({
     );
   }
 
-  await renderScreen(<StartProbe />, {
+  const onReadyToRecord = jest.fn();
+
+  await renderScreen(<StartProbe onReadyToRecord={onReadyToRecord} />, {
     di: createTestDi({
       ports: {
         httpClient,
@@ -99,16 +104,12 @@ async function renderStart({
     withOverlay: true,
   });
 
-  return { speechRecognizer, analytics, httpClient };
+  return { speechRecognizer, analytics, httpClient, onReadyToRecord };
 }
 
 describe('useStartVoiceNote', () => {
   // 화면을 떠난 뒤 오는 응답·동의 결과가 토스트를 띄워도 타이머가 테스트 밖에 남지 않게 한다
   setupFakeTimersPerTest({ now: ENTITLEMENT_NOW, advanceTimers: true });
-
-  beforeEach(() => {
-    jest.mocked(router.push).mockClear();
-  });
 
   it('한도를 다 썼으면 한도 안내에서 멈추고 동의와 마이크를 묻지 않는다', async () => {
     // Given
@@ -132,10 +133,12 @@ describe('useStartVoiceNote', () => {
     expect(speechRecognizer.getPermission).not.toHaveBeenCalled();
   });
 
-  it('이전 안내에 동의한 사람은 재안내를 닫은 뒤에야 마이크 권한을 묻고 녹음 화면으로 간다', async () => {
+  it('이전 안내에 동의한 사람은 재안내를 닫은 뒤에야 마이크 권한을 묻고 녹음을 시작한다', async () => {
     // Given
     const user = userEvent.setup();
-    const { speechRecognizer } = await renderStart({ consent: PREVIOUS_AGREEMENT });
+    const { speechRecognizer, onReadyToRecord } = await renderStart({
+      consent: PREVIOUS_AGREEMENT,
+    });
 
     // When
     await user.press(screen.getByRole('button', { name: '시작' }));
@@ -148,13 +151,13 @@ describe('useStartVoiceNote', () => {
     await waitFor(() =>
       expect(speechRecognizer.getPermission).toHaveBeenCalledWith('note', 'ko-KR'),
     );
-    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onReadyToRecord).toHaveBeenCalledTimes(1));
   });
 
   it('처음 쓰는 사람이 나중에를 누르면 마이크 권한을 묻지 않고 AI에도 보내지 않은 채 멈춘다', async () => {
     // Given
     const user = userEvent.setup();
-    const { speechRecognizer, httpClient } = await renderStart({ consent: {} });
+    const { speechRecognizer, httpClient, onReadyToRecord } = await renderStart({ consent: {} });
     await user.press(screen.getByRole('button', { name: '시작' }));
     await screen.findByTestId('ai-consent-sheet');
     expect(screen.queryByText(RENEWAL_SUBTITLE)).toBeNull();
@@ -166,7 +169,7 @@ describe('useStartVoiceNote', () => {
     expect(await screen.findAllByText(CONSENT_REQUIRED_TOAST)).not.toHaveLength(0);
     expect(screen.queryByTestId('ai-consent-sheet')).toBeNull();
     expect(speechRecognizer.getPermission).not.toHaveBeenCalled();
-    expect(router.push).not.toHaveBeenCalled();
+    expect(onReadyToRecord).not.toHaveBeenCalled();
     expect(httpClient.post).not.toHaveBeenCalled();
   });
 
@@ -203,10 +206,10 @@ describe('useStartVoiceNote', () => {
     expect(screen.queryByTestId('ai-consent-sheet')).toBeNull();
   });
 
-  it('마이크 권한을 얻지 못하면 녹음 화면으로 가지 않는다', async () => {
+  it('마이크 권한을 얻지 못하면 녹음을 시작하지 않는다', async () => {
     // Given
     const user = userEvent.setup();
-    const { speechRecognizer } = await renderStart({
+    const { speechRecognizer, onReadyToRecord } = await renderStart({
       consent: PREVIOUS_AGREEMENT,
       seenCoachmarks: ['ai-consent-renewal'],
     });
@@ -226,6 +229,6 @@ describe('useStartVoiceNote', () => {
 
     // Then
     await waitFor(() => expect(speechRecognizer.requestPermission).toHaveBeenCalled());
-    expect(router.push).not.toHaveBeenCalled();
+    expect(onReadyToRecord).not.toHaveBeenCalled();
   });
 });

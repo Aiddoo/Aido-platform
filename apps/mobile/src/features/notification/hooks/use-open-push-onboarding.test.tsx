@@ -46,7 +46,6 @@ const APP_STACK_SCREENS = [
   'weather',
   'whats-new/index',
   'paywall',
-  'memo',
   'voice-notes',
   'todo/new',
   'todo/[todoId]/actions',
@@ -86,10 +85,6 @@ function FeedScreen() {
   useOpenPushOnboarding({ isStable: true });
   useEffect(() => feedMounted(), []);
   return <Text testID="feed">Feed</Text>;
-}
-
-function MemoScreen() {
-  return <Text testID="memo">Memo</Text>;
 }
 
 function MyPageScreen() {
@@ -139,8 +134,6 @@ async function renderAppRoutes({
       '(app)/(tabs)/_layout': TabsLayoutRoute,
       '(app)/(tabs)/(todos)/_layout': TabStackLayout,
       '(app)/(tabs)/(todos)/feed/index': feedScreen,
-      '(app)/(tabs)/(memos)/_layout': TabStackLayout,
-      '(app)/(tabs)/(memos)/memo/index': MemoScreen,
       // 메뉴 칸은 이 테스트의 관심이 아니라 글자로 대신한다. 넓은 화면의 칸 나누기는 그대로 탄다
       '(app)/(tabs)/(me)/_layout': {
         default: () => <MyPageStack menu={<Text>menu</Text>} />,
@@ -260,7 +253,7 @@ describe('useOpenPushOnboarding', () => {
 
     it('다른 탭에서 링크로 열린 알림 화면은 답한 뒤 그 탭으로 돌아온다', async () => {
       // Given
-      const { route } = await renderAppRoutes({ permission: UNDETERMINED, initialUrl: '/memo' });
+      const { route } = await renderAppRoutes({ permission: UNDETERMINED, initialUrl: '/mypage' });
       await act(() => router.push('/onboarding/notifications'));
       await waitFor(() => expect(route.getPathname()).toBe('/onboarding/notifications'));
 
@@ -268,8 +261,8 @@ describe('useOpenPushOnboarding', () => {
       await pressClose();
 
       // Then
-      await waitFor(() => expect(route.getPathname()).toBe('/memo'));
-      expect(screen.getByTestId('memo')).toBeTruthy();
+      await waitFor(() => expect(route.getPathname()).toBe('/mypage'));
+      expect(screen.getByTestId('mypage')).toBeTruthy();
 
       // When
       await act(() => router.back());

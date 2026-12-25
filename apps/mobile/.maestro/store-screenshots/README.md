@@ -87,7 +87,6 @@ pnpm --filter mobile store:screens:capture -- ... --out ~/Desktop/Aido-Screens-a
 | 10·12·홈 미래 날짜의 AI 할 일 4개 | `POST /v1/ai/parse-todo`로 자연어 문장을 해석해 할 일로 저장                   | 그 문장을 건너뜀(`AI_PARSE_TODO=n/4`)                                                                            |
 | 31·32 주간, 33 월간 리포트        | pg-boss `ai-report-generation.v1`에 `generate-report` job → 서버 worker가 생성 | 시간 초과면 집계 + 사람이 쓴 요약 행(`fallback-row`), 서버가 기본 문구를 저장했으면 요약만 교체(`fallback-text`) |
 | 34 반복 제안                      | `ai-suggestion-analysis.v1`에 `analyze-suggestion` job                         | 제안 2개 행(`fallback-row`)                                                                                      |
-| 23 메모 AI 분석 결과              | 캡처 중 앱에서 `할 일로 변환 → 시작하기`(실제 parse-memo). 저장하지 않는다     | 실패하면 그 장만 빠진다                                                                                          |
 
 어떤 화면이 대체됐는지는 `status`와 결과 폴더 `README.md`의 'AI로 만든 화면'에 남는다. 프리미엄은 AI 한도가 없고,
 무료 계정은 일부러 이번 달 횟수를 다 쓴 상태라 AI를 부르지 않는다. 리포트는 서버 규칙대로 지난주·지난달 하나씩만 생긴다.
@@ -142,9 +141,6 @@ testID가 없어 문구(ko|en 정규식)로 누르는 곳. 추가하면 언어�
 | 제안 testID              | 위치                                             | 흐름         |
 | ------------------------ | ------------------------------------------------ | ------------ |
 | `todo-ai-parse`          | 추가 시트 마이크 버튼(무료 한도 안내)            | 미사용(수동) |
-| `memo-convert-to-todo`   | 메모 상세 `할 일로 변환`                         | 20-memo      |
-| `memo-ai-start`          | AI 변환 확인 `시작하기`                          | 20-memo      |
-| `memo-ai-review`         | AI 분석 결과 화면                                | 20-memo      |
 | `friends-tab-received`   | 친구 목록 받은 요청 탭                           | 40-friends   |
 | `friend-search-add`      | 친구 찾기 추가(입력은 헤더 검색창 문구로 찾는다) | 40-friends   |
 | `whats-new-screen`       | 새로운 기능 소개 화면(헤더의 닫기로 닫는다)      | login·settle |

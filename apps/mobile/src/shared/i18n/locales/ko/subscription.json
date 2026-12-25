@@ -237,7 +237,7 @@
   "quota": {
     "summaryTitle": "이번 달 AI 사용량",
     "aiParse": "AI 할 일 만들기",
-    "aiParseHint": "말로 할 일 만들기와 메모 나누기에 함께 써요",
+    "aiParseHint": "말로 할 일을 만들 때 써요",
     "voiceNote": "말로 메모 정리",
     "remaining": "{{amount}}번 남음",
     "usedUpMonth": "이번 달 다 썼어요",

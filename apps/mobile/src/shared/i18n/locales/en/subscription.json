@@ -245,7 +245,7 @@
   "quota": {
     "summaryTitle": "AI usage this month",
     "aiParse": "AI to-dos",
-    "aiParseHint": "Shared by speaking to add and splitting memos",
+    "aiParseHint": "Used when you add to-dos by speaking",
     "voiceNote": "Voice note summaries",
     "remaining": "{{amount}} left",
     "usedUpMonth": "Used up this month",

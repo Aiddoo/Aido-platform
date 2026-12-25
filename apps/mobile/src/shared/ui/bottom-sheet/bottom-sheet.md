@@ -63,7 +63,7 @@ import { KeyboardBottomSheet } from '@src/shared/ui';
 </KeyboardBottomSheet>;
 ```
 
-- 내용과 `footer`를 나누는 규칙은 [시트 규칙](../../../../docs/architecture/ui-catalog.md#시트)을 따른다. `footer`를 쓰는 키보드 시트는 할 일·하위 할 일 만들기·고치기, 메모를 할 일로 바꾸기, 카테고리 만들기·고치기, 콕 찌르기, 계획 할 일 고치기, 신고다. 할 일 창은 칩 줄과 저장 버튼이 한 줄(`TodoComposerBar`)이라 함께 `footer`에 둔다.
+- 내용과 `footer`를 나누는 규칙은 [시트 규칙](../../../../docs/architecture/ui-catalog.md#시트)을 따른다. `footer`를 쓰는 키보드 시트는 할 일·하위 할 일 만들기·고치기, 카테고리 만들기·고치기, 콕 찌르기, 계획 할 일 고치기, 신고다. 할 일 창은 칩 줄과 저장 버튼이 한 줄(`TodoComposerBar`)이라 함께 `footer`에 둔다.
 - 내용이 안쪽 스크롤을 직접 두면(빠른 말하기 자막) `isDraggable={false}`로 시트를 끌어 움직이지 않게 하고, 높이는 `useKeyboardSheetBodyMaxHeight()`를 넘지 않게 고정한다. 시트 면 위·내용 뒤의 장식은 `backgroundDecoration`이다(시트 밖은 네이티브 시트가 잘라 그리지 않는다).
 - 닫기 전에 할 일이 있으면(빠른 말하기의 듣기 취소·계획 버리기 확인) `onDismissRequest`를 넘긴다. 그러면 시트가 스스로 닫히지 않고(`dismissible={false}`) 끌어내림·Android 뒤로 가기가 이 핸들러로 온다. 바깥 탭은 네이티브가 알리지 않아 아무 일도 없다. 넘기지 않으면 그대로 닫힌다.
 - 말풍선(`HintPopoverContent`)은 내용과 `footer` 어느 쪽 요소에 붙여도 시트가 화면 좌표로 바꿔 그 옆에 뜬다. 스스로 뜨는 안내(`CoachmarkPopover`)는 시트가 다 올라온 뒤(`useIsSheetPresented`) 연다.

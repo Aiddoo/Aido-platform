@@ -32,7 +32,6 @@ import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Pressable, Text } from 'react-native';
 
 import { unstable_settings as meTabSettings } from '../../../app/(app)/(tabs)/(me)/_layout';
-import { unstable_settings as memosTabSettings } from '../../../app/(app)/(tabs)/(memos)/_layout';
 import { unstable_settings as todosTabSettings } from '../../../app/(app)/(tabs)/(todos)/_layout';
 import { unstable_settings as tabsSettings } from '../../../app/(app)/(tabs)/_layout';
 import * as NativeIntent from '../../../app/+native-intent';
@@ -152,7 +151,6 @@ async function setup({
       default: () => (
         <Tabs backBehavior="initialRoute" screenOptions={{ headerShown: false, lazy: false }}>
           <Tabs.Screen name="(todos)" />
-          <Tabs.Screen name="(memos)" />
           <Tabs.Screen name="(me)" />
         </Tabs>
       ),
@@ -162,16 +160,11 @@ async function setup({
       default: () => <Stack screenOptions={{ animation: 'none' }} />,
       unstable_settings: todosTabSettings,
     },
-    '(app)/(tabs)/(memos)/_layout': {
-      default: () => <Stack screenOptions={{ animation: 'none' }} />,
-      unstable_settings: memosTabSettings,
-    },
     '(app)/(tabs)/(me)/_layout': {
       default: () => <Stack screenOptions={{ animation: 'none' }} />,
       unstable_settings: meTabSettings,
     },
     '(app)/(tabs)/(todos)/feed/index': FeedScreen,
-    '(app)/(tabs)/(memos)/memo/index': createScreen('memo'),
     '(app)/(tabs)/(me)/mypage/index': createScreen('mypage'),
     '(app)/(tabs)/(me,todos)/friends/index': createScreen('friends'),
     '(app)/(tabs)/(me,todos)/friends/invite/index': createScreen('my-invite'),
@@ -416,8 +409,6 @@ describe('초대 링크로 들어온 흐름', () => {
 const WARM_STARTS = [
   ['/feed', '(todos)', null],
   ['/feed', '(todos)', '/todo/new'],
-  ['/memo', '(memos)', null],
-  ['/memo', '(memos)', '/todo/new'],
   ['/mypage', '(me)', null],
   ['/mypage', '(me)', '/todo/new'],
 ] as const;

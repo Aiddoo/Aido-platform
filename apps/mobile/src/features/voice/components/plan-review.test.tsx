@@ -52,7 +52,6 @@ const BIWEEKLY = createTodoAction({
 const PLAN: VoicePlan = {
   planId: voicePlanIdSchema.parse('plan-1'),
   source: 'quick-voice',
-  sourceMemoId: null,
   omittedTodoCount: 0,
   actions: [BIWEEKLY, GROCERIES],
 };
@@ -79,7 +78,6 @@ function PlanReviewScreen({
     plan,
     fallbackCategoryId: 1,
     requestStore,
-    onMemoChanged: jest.fn(),
     onApplied: jest.fn(),
   });
   useEffect(() => {

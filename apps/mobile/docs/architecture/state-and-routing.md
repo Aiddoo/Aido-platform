@@ -47,7 +47,7 @@ const [todoId] = useTodoId(); // 읽기 전용도 튜플
 ```
 
 - route 값은 공용 `useRouteParams(schema)`(`shared/hooks/use-route-params.ts`)와 `useView(key, schema)`(`shared/hooks/use-view.ts`)로만 읽고 쓴다. 둘이 `expo-router`의 params를 감싸고, 읽기와 쓰기 모두 그 훅을 부른 화면의 params다. 그래서 비동기 뒤에 setter를 불러도 지금 focus된 다른 화면에 쓰지 않아 호출부가 `isFocused()`를 확인하지 않는다. 반환이 nuqs 같은 튜플이라 원천을 `useState`나 저장 값으로 바꿔도 훅 반환만 고친다.
-- 값 하나는 `[value, setValue]`, 여러 값은 `[{ a, b }, setValues]`, 읽기 전용은 `[value]`다. 이름은 값을 드러낸다(`[selectedMemoId, setSelectedMemoId]`). 쓰지 않는 요소는 `_`를 붙인다.
+- 값 하나는 `[value, setValue]`, 여러 값은 `[{ a, b }, setValues]`, 읽기 전용은 `[value]`다. 이름은 값을 드러낸다(`[selectedTodoId, setSelectedTodoId]`). 쓰지 않는 요소는 `_`를 붙인다.
 - 스키마는 `schemas/{name}-params.schema.ts`의 `{name}ParamsSchema`, 탭·보기 값은 `{name}ViewSchema`다. 훅 파일에 `z.object`를 두지 않는다.
 - 쓰는 필드는 URL 문자열과 값을 오가는 `z.codec`이다(`routeIdSchema`). `.transform`은 `z.encode`에서 터지고 `z.coerce`는 숫자로 남아 조용히 지워지므로 읽기 전용 필드에만 쓴다. 없거나 잘못된 값의 기본값은 `.catch`다.
 - 값을 지우면 `undefined`를 넘긴다. boolean은 끌 때 `undefined`라 `?isEditing=false`가 남지 않는다.
@@ -55,14 +55,14 @@ const [todoId] = useTodoId(); // 읽기 전용도 튜플
 - **검증은 route 파일이 한다.** `useRouteParamsOrRedirect(schema, { fallbackHref })`가 틀린 주소를 `<Redirect>`로 돌려주고 route는 그것만 그린다. route는 `params`를 읽지 않고, 안쪽 화면(같은 파일의 지역 컴포넌트)이 같은 스키마의 튜플 훅으로 좁혀진 값을 읽어 `resetKeys`·`key`도 정한다. 리다이렉트를 직접 만들지 않는다.
 
 ```tsx
-export default function MemoDetailRoute() {
-  const route = useRouteParamsOrRedirect(memoParamsSchema, { fallbackHref: '/memo' });
+export default function VoiceNoteRoute() {
+  const route = useRouteParamsOrRedirect(voiceNoteParamsSchema, { fallbackHref: '/feed' });
 
   if (route.redirect != null) {
     return route.redirect;
   }
 
-  return <MemoDetailScreen />;
+  return <VoiceNoteScreen />;
 }
 ```
 
@@ -89,11 +89,11 @@ Expo Router 권장 방식을 따른다. 라우터 교체는 route 전체를 바�
 
 - `app/`에는 route 파일만 둔다. route 화면 테스트는 `src/features/{feature}/__tests__/{route}-screen.test.tsx`다.
 - 리소스는 폴더 route다. 세그먼트는 kebab-case, 동적 세그먼트는 `[{entity}Id]`다(`/todo/[todoId]`). `[id]`는 쓰지 않는다.
-- 같은 화면의 보기 상태는 camelCase query param이다(`/feed?friendId=…&date=…`, `/memo?memoId=…`). 피드는 `/feed` 한 화면이고 친구 전환은 세터라 pane이 다시 마운트되지 않고 history가 쌓이지 않는다.
+- 같은 화면의 보기 상태는 camelCase query param이다(`/feed?friendId=…&date=…`). 피드는 `/feed` 한 화면이고 친구 전환은 세터라 pane이 다시 마운트되지 않고 history가 쌓이지 않는다.
 - 이동은 호출부에서 typed routes `router.push({ pathname, params })`로 쓴다. 컴파일 때 `pathname`과 동적 세그먼트를 검사하므로 href 래퍼를 만들지 않고 경로 문자열을 잇지 않는다.
 - 컴포넌트·훅의 `router`는 `useRouter()`나 공용 이동 훅(`useGoBack`, `useSingleTap`으로 감싼 이동)에서 얻는다. 모듈 `router`(`import { router } from 'expo-router'`)는 React 밖(`+native-intent`, 앱 트리 밖 콜백)에서만 쓴다.
 - Expo Router의 비공개 API(`router.linkTo`, `__internal__popToNavigator`)는 `shared/navigation` 한 곳에서만 쓰고, 그 API가 없어질 때의 공개 대체 경로를 테스트로 묶는다(`open-entry-href.test.tsx`).
-- 저장·AI·조회를 기다린 뒤 이동하면 그 사이 떠났는지 먼저 본다. 화면은 `navigation.isFocused()`, 화면 안에서 바뀌는 조각(pane의 메모 편집기)은 마운트 여부도 본다. 떠났으면 지금 보는 화면 위로 끌고 가지 않는다. 메모 AI 정리 결과는 mutation이 초안에 남겨, 그 메모에서 다시 누르면 차감 없이 바로 결과 화면으로 간다.
+- 저장·AI·조회를 기다린 뒤 이동하면 그 사이 떠났는지 먼저 본다. 화면은 `navigation.isFocused()`, 화면 안에서 바뀌는 조각(pane의 상세)은 마운트 여부도 본다. 떠났으면 지금 보는 화면 위로 끌고 가지 않는다.
 - 목적지를 계산하는 곳은 하나다. 알림은 `features/notification/utils/notification-destination.view-model.ts`, 위젯은 `toWidgetEntry`(`features/device/widget/apis/widget-navigation.mapper.ts`, 명령 유효성은 `WidgetNavigationCommandPolicy`)다.
 - 켜진 앱에 앱 밖에서 들어온 이동(누른 푸시, 인증 뒤 여는 위젯 목적지)은 `openEntryHref(href)`(`shared/navigation/open-entry-href.ts`)로 OS가 같은 URL을 연 것처럼 연다. Stack에 그 화면이 있으면 그리로 돌아가고 없으면 쌓는다. `router.navigate`는 탭 위 화면(할 일 상세·시트·결제 모달)에서 탭 화면을 열면 탭 묶음을 하나 더 쌓는다.
 - 탭 위 화면(시트·결제 모달·새 기능 소개·콕 상세·초대 카드)이 탭 화면으로 떠날 때는 `dismissToTab(href)`(같은 파일)다. 시트는 `close({ type: 'dismiss-to', href })`, 결제 모달은 `useCheckoutRoute().leaveTo`가 이것을 부른다. 탭 안과 탭 위에서 함께 도는 코드(오류 화면 문의하기)는 `openEntryHref`다. 탭 화면으로 `push`·`replace`하면 탭 바가 두 겹이 된다. `router.dismissTo`를 바로 쓰면 함께 쓰는 화면이 마이 탭에 열린다(아래 표).
@@ -103,10 +103,10 @@ Expo Router 권장 방식을 따른다. 라우터 교체는 route 전체를 바�
 
 ### 내비게이터
 
-- 탭은 `NativeTabs`(`expo-router/native-tabs`)이고 탭마다 `Stack`을 둔다. 헤더는 네이티브 헤더만 쓰고 버튼은 `Stack.Toolbar`로 단다. 피드·메모 탭은 화면과 무관한 왼쪽 날씨 배지를 레이아웃의 `Stack.Screen`에, 화면이 그리는 오른쪽 알림 종(`NotificationBellToolbar`)은 화면에 둔다. 오른쪽 툴바는 화면마다 하나라 피드의 돋보기도 그 `children`으로 넣는다. 한쪽으로 모으면 레이아웃이 화면 params를 구독하거나 화면이 바뀔 때 배지가 다시 그려진다.
-- 탭 그룹은 `(todos)`·`(memos)`·`(me)`이고 여러 탭에서 여는 화면은 shared routes `(me,todos)`에 한 번 둔다. 탭 안에서 연 화면은 누른 탭에 쌓이므로 호출부는 그룹 없는 경로로 연다. 구조, 링크·푸시가 어느 탭에 열리는지, 화면 더하는 법은 [아래](#탭과-함께-쓰는-화면)에 있다.
+- 탭은 `NativeTabs`(`expo-router/native-tabs`)이고 탭마다 `Stack`을 둔다. 헤더는 네이티브 헤더만 쓰고 버튼은 `Stack.Toolbar`로 단다. 피드는 화면과 무관한 왼쪽 날씨 배지를 레이아웃의 `Stack.Screen`에, 화면이 그리는 오른쪽 알림 종(`NotificationBellToolbar`)은 화면에 둔다. 오른쪽 툴바는 화면마다 하나라 피드의 돋보기도 그 `children`으로 넣는다. 한쪽으로 모으면 레이아웃이 화면 params를 구독하거나 화면이 바뀔 때 배지가 다시 그려진다.
+- 탭 그룹은 `(todos)`·`(me)`이고 여러 탭에서 여는 화면은 shared routes `(me,todos)`에 한 번 둔다. 탭 안에서 연 화면은 누른 탭에 쌓이므로 호출부는 그룹 없는 경로로 연다. 구조, 링크·푸시가 어느 탭에 열리는지, 화면 더하는 법은 [아래](#탭과-함께-쓰는-화면)에 있다.
 - 조건이 있는 화면은 `Stack.Protected guard`로 막는다(인증 게이트, 푸시 온보딩, 관리자 화면).
-- 메모와 말로 메모(`voice-notes`) 스택은 `slide_from_bottom`이다. `voice-notes`는 녹음을 실수로 잃지 않게 `gestureEnabled: false`다. 시스템 모달은 토스트·한도 안내를 가려 쓰지 않는다.
+- 말로 메모(`voice-notes`) 스택은 `slide_from_bottom`이고 녹음을 실수로 잃지 않게 `gestureEnabled: false`다. 시스템 모달은 토스트·한도 안내를 가려 쓰지 않는다.
 - `@react-navigation/*`를 직접 import하지 않는다. 테마와 `useHeaderHeight`도 `expo-router`·`expo-router/react-navigation`에서 가져온다.
 - 플랫폼 분기는 컴포넌트·스크린의 UI 모양에서만 `process.env.EXPO_OS`로 한다. `Platform.OS`는 lint가 막고, service·model·utils에는 플랫폼 분기를 두지 않는다.
 
@@ -116,34 +116,32 @@ Expo Router 권장 방식을 따른다. 라우터 교체는 route 전체를 바�
 
 ```text
 app/(app)/(tabs)/
-  _layout.tsx               NativeTabs. 트리거 (todos)·(memos)·(me), anchor (todos)
+  _layout.tsx               NativeTabs. 트리거 (todos)·(me), anchor (todos)
   (todos)/_layout.tsx       할 일 탭 Stack, anchor feed/index
   (todos)/feed/index.tsx    /feed
   (todos)/search/index.tsx  /search. 피드 헤더의 돋보기로 연다
-  (memos)/_layout.tsx       메모 탭 Stack, anchor memo/index
-  (memos)/memo/index.tsx    /memo
   (me)/_layout.tsx          마이 탭 Stack(MyPageStack + 넓은 화면 메뉴 칸), anchor mypage/index
   (me)/mypage/index.tsx     /mypage
   (me,todos)/… 알림함·친구·배지·리포트·설정·캘린더 가져오기·새 기능 목록. 모든 탭 Stack에 있다
 ```
 
-- 그룹 이름은 URL에 들어가지 않는다. 그래서 `/friends/invite`·`/settings/…` 같은 공개 경로와 `screen_view` 이름이 탭 구조와 상관없이 같다. 탭 그룹 이름은 탭의 영어 이름(To-dos·Memos·Me)이다.
-- 탭 첫 화면은 그 탭 그룹에만 둔다. 다른 탭에서 `/feed`·`/memo`·`/mypage`로 가면 그 탭으로 바뀐다(친구 목록 → 친구 피드).
-- 넓은 화면(iPad·폴더블·Duo 펼침)은 마이 탭에서만 화면마다 왼쪽 메뉴 칸을 둔다([adaptive-pane](../../src/shared/ui/adaptive-pane/adaptive-pane.md#내-정보-메뉴-전체-폭-헤더--화면마다-메뉴-칸)). 할 일·메모 탭에서 연 같은 화면은 메뉴 칸 없이 그 탭 안 전체 폭에 일반 push로 쌓인다.
+- 그룹 이름은 URL에 들어가지 않는다. 그래서 `/friends/invite`·`/settings/…` 같은 공개 경로와 `screen_view` 이름이 탭 구조와 상관없이 같다. 탭 그룹 이름은 탭의 영어 이름(To-dos·Me)이다.
+- 탭 첫 화면은 그 탭 그룹에만 둔다. 다른 탭에서 `/feed`·`/mypage`로 가면 그 탭으로 바뀐다(친구 목록 → 친구 피드).
+- 넓은 화면(iPad·폴더블·Duo 펼침)은 마이 탭에서만 화면마다 왼쪽 메뉴 칸을 둔다([adaptive-pane](../../src/shared/ui/adaptive-pane/adaptive-pane.md#내-정보-메뉴-전체-폭-헤더--화면마다-메뉴-칸)). 할 일 탭에서 연 같은 화면은 메뉴 칸 없이 그 탭 안 전체 폭에 일반 push로 쌓인다.
 - 보고 있는 탭을 다시 누르면 iOS NativeTabs가 그 탭 Stack을 첫 화면으로 되돌린다(`disablePopToTop` 기본값, iOS 전용). 탭마다 기록은 따로라 다른 탭에 갔다 오면 쌓아 둔 화면이 그대로다.
 
-**어디에 열리나.** 함께 쓰는 화면은 모든 탭에 있어 그룹을 골라야 한다. Expo Router는 그룹 없는 경로를 지금 focus route의 그룹으로 고르고, focus가 탭 밖 route(시트·결제 모달·탭 위 상세·초대 카드)이면 글자 순 첫 그룹인 마이 탭 `(me)`를 고른다. 그래서 켜진 앱에 들어온 이동과 탭 위 화면에서 떠나는 이동은 한 곳(`shared/navigation/selected-tab-path.ts`의 `toSelectedTabPath`)이 지금 고른 탭을 읽어 경로에 그룹을 적는다(`/friends` → `/(app)/(tabs)/(memos)/friends`, Expo 문서의 "include the group name"). 고른 탭 Stack에 그 화면이 없거나 탭 묶음이 없으면(콜드·로그인 전) 경로를 그대로 둔다. 따로 적는 화면 목록은 없고 탭 Stack의 route 이름과 견준다.
+**어디에 열리나.** 함께 쓰는 화면은 모든 탭에 있어 그룹을 골라야 한다. Expo Router는 그룹 없는 경로를 지금 focus route의 그룹으로 고르고, focus가 탭 밖 route(시트·결제 모달·탭 위 상세·초대 카드)이면 글자 순 첫 그룹인 마이 탭 `(me)`를 고른다. 그래서 켜진 앱에 들어온 이동과 탭 위 화면에서 떠나는 이동은 한 곳(`shared/navigation/selected-tab-path.ts`의 `toSelectedTabPath`)이 지금 고른 탭을 읽어 경로에 그룹을 적는다(`/friends` → `/(app)/(tabs)/(todos)/friends`, Expo 문서의 "include the group name"). 고른 탭 Stack에 그 화면이 없거나 탭 묶음이 없으면(콜드·로그인 전) 경로를 그대로 둔다. 따로 적는 화면 목록은 없고 탭 Stack의 route 이름과 견준다.
 
-| 여는 곳                                                            | 함께 쓰는 화면(`/notifications`, `/friends/invite`, `/settings/…`)                       | 한 탭에만 있는 화면                                                                          |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 탭 안에서 누름                                                     | 누른 탭 Stack 위. 탭 바가 그대로이고 뒤로 가면 누른 화면이다                             | 그 탭으로 바뀐다                                                                             |
-| 켜진 앱에 들어온 링크·푸시·위젯(웜)                                | 보던 탭 Stack 위. 시트·탭 위 화면을 연 채여도 그 아래 탭이다. 뒤로 가면 보던 탭 화면이다 | 그 탭으로 바뀐다                                                                             |
-| 꺼진 앱으로 들어온 딥링크·푸시·위젯·초대 링크(콜드)                | 마이 탭. 아래에 내 정보 메뉴가 깔려 뒤로 가면 메뉴다                                     | 탭 첫 화면은 그 탭. 탭 위 화면(`/todo/[todoId]`·`/memo/[memoId]`)은 아래에 할 일 탭이 깔린다 |
-| 탭 위 화면(결제 모달·시트·상세·초대 카드)에서 떠남(`dismissToTab`) | 그 화면을 닫고 아래 보던 탭. 탭 묶음은 한 겹이다                                         | 그 탭                                                                                        |
+| 여는 곳                                                            | 함께 쓰는 화면(`/notifications`, `/friends/invite`, `/settings/…`)                       | 한 탭에만 있는 화면                                                         |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 탭 안에서 누름                                                     | 누른 탭 Stack 위. 탭 바가 그대로이고 뒤로 가면 누른 화면이다                             | 그 탭으로 바뀐다                                                            |
+| 켜진 앱에 들어온 링크·푸시·위젯(웜)                                | 보던 탭 Stack 위. 시트·탭 위 화면을 연 채여도 그 아래 탭이다. 뒤로 가면 보던 탭 화면이다 | 그 탭으로 바뀐다                                                            |
+| 꺼진 앱으로 들어온 딥링크·푸시·위젯·초대 링크(콜드)                | 마이 탭. 아래에 내 정보 메뉴가 깔려 뒤로 가면 메뉴다                                     | 탭 첫 화면은 그 탭. 탭 위 화면(`/todo/[todoId]`)은 아래에 할 일 탭이 깔린다 |
+| 탭 위 화면(결제 모달·시트·상세·초대 카드)에서 떠남(`dismissToTab`) | 그 화면을 닫고 아래 보던 탭. 탭 묶음은 한 겹이다                                         | 그 탭                                                                       |
 
 - 새 탭 그룹을 더할 때는 `(me)`보다 글자 순으로 앞서지 않는 이름을 쓴다. 앞서면 콜드 링크가 그 탭에 열린다. `src/bootstrap/navigation/tab-stack-routing.test.tsx`가 출시한 공개 경로와 함께 쓰는 화면 파일마다 이 표를 확인한다.
-- 알림함은 할 일·메모·마이 탭의 종에서 열어 함께 쓰는 화면이다. 행이 여는 탭 화면은 같은 탭에 쌓이고 뒤로 가면 알림함이다. 넓은 화면의 마이 탭에서는 메뉴 칸 옆 첫 상세로 열려 뒤로 가기 없이 메뉴로 떠난다.
-- 탭 위 화면의 되돌리기 fallback(`useGoBack`·`Redirect`의 `/feed`·`/memo`)은 돌아갈 화면이 없을 때만 쓴다. (app)·탭 anchor로 탭 위 화면 아래에는 늘 탭 묶음이 있어 실제로 닿지 않아 그대로 둔다.
+- 알림함은 할 일·마이 탭의 종에서 열어 함께 쓰는 화면이다. 행이 여는 탭 화면은 같은 탭에 쌓이고 뒤로 가면 알림함이다. 넓은 화면의 마이 탭에서는 메뉴 칸 옆 첫 상세로 열려 뒤로 가기 없이 메뉴로 떠난다.
+- 탭 위 화면의 되돌리기 fallback(`useGoBack`·`Redirect`의 `/feed`)은 돌아갈 화면이 없을 때만 쓴다. (app)·탭 anchor로 탭 위 화면 아래에는 늘 탭 묶음이 있어 실제로 닿지 않아 그대로 둔다.
 - 앱 밖 링크를 다른 탭에 꼭 열어야 하면 보내는 쪽 href에 그룹을 적는다(`/(app)/(tabs)/(todos)/…`). 그룹이 적힌 경로는 고른 탭과 견주지 않아 그대로 열린다. 지금은 그런 화면이 없다.
 - `toSelectedTabPath`는 React 밖(`+native-intent`)에서도 불려 루트 레이아웃(`AuthGateLayout`)이 `useBindSelectedTabPath()`로 내비게이션 컨테이너를 묶는다. 앱과 같은 탭 트리를 그리는 테스트도 루트 레이아웃에서 이 훅을 부른다.
 
@@ -151,7 +149,7 @@ app/(app)/(tabs)/
 
 - 제목은 화면이 `<Stack.Screen options={{ title: t('…') }} />`로 정한다. 레이아웃에 화면 목록을 두지 않는다. 제목을 정하지 않은 화면은 빈 제목이다. `Stack.Title`은 `style`로 `headerTitleStyle`을 통째로 바꾸므로, 쓸 때는 `style`에 스택 공통 옵션(`useStackScreenOptions`)과 같은 글꼴·크기·색을 넘긴다.
 - 마이 탭 메뉴에서 열 항목이면 `MyPageMenuPane`에 줄을 더한다.
-- 한 탭에서만 여는 화면은 그 탭 그룹 폴더(`(todos)`·`(memos)`·`(me)`)에 둔다.
+- 한 탭에서만 여는 화면은 그 탭 그룹 폴더(`(todos)`·`(me)`)에 둔다.
 
 ### 앱 밖에서 들어오는 길
 
@@ -184,15 +182,15 @@ app/(app)/(tabs)/
 
 ### Link
 
-- 상세로 가는 행은 모두 `<Link>` + `Link.Preview` + `Link.Menu`다(친구 할 일, 메모 카드, 친구(피드), 알림·보낸 콕, 리포트, 주간 성취, 말로 남긴 메모). 길게 누르기 동작은 `Link.MenuAction`으로 둔다.
+- 상세로 가는 행은 모두 `<Link>` + `Link.Preview` + `Link.Menu`다(친구 할 일, 친구(피드), 알림·보낸 콕, 리포트, 주간 성취, 말로 남긴 메모). 길게 누르기 동작은 `Link.MenuAction`으로 둔다.
 - 제안 행과 댓글 행은 상세 route가 없어 Link를 붙이지 않는다. 제안은 수락·거절 버튼, 댓글은 길게 누르기 메뉴를 그대로 둔다.
 - Link로 여는 것은 좁은 화면(compact)뿐이다. 넓은 화면의 pane 선택은 기존 `onPress`로 한다.
 - 미리보기는 행과 같은 Stack이나 탭 위 루트 Stack의 화면만 붙인다. 탭(`(tabs)`)이나 안쪽 Stack(`weather`)의 화면은 미리보기가 그 navigator에 화면을 미리 넣어 params가 남을 수 있어 탭으로만 연다. 알림함은 탭 위 상세(`/todo/[todoId]`·`/nudges/[nudgeId]`)만 미리본다(`findRootStackDetailHref`).
 - 끌기(재정렬) 모드의 행에는 Menu를 붙이지 않는다. 친구 목록은 평소에는 친구 피드(다른 탭)로 가는 Link + Menu(피드 보기·콕 찌르기·신고·차단)이고, 편집 모드에서는 Menu를 빼고 Link 안 누름을 꺼 바깥 행이 끌기를 받는다. 행 모양(바깥 누름·손잡이·내용 `LinearTransition`)은 두 모드에서 같게 둬 편집 전환 때 다시 그리지 않는다. iOS는 Menu가 있는 Link만 네이티브 감싸개를 써 Link 안쪽(`ListRow`)만 다시 그린다.
 - 내 할 일 행은 상세로 가는 행이 아니라 Link를 붙이지 않는다. 길게 누르기는 끌어서 순서 바꾸기, 탭은 하위 할 일 펼치기이고 상세는 댓글 버튼으로 연다.
-- 탭으로 여는 길은 두 가지다. ① 열 때 함께 할 일(읽음·추적·고르기)이 있거나 탭이 상황마다 다른 행은 행 `onPress`(`useSingleTap`)가 열고 Link의 `onPress`는 `event.preventDefault()`다(알림 `NotificationListRow.Link`, 메모 카드, 친구 할 일). ② 그 밖은 Link가 `navigate`로 연다(친구, 음성 메모, 성취, 리포트). `navigate`는 맨 위가 같은 화면이면 새로 쌓지 않아 연타에도 한 번이고, 행 안 버튼·`Link.MenuAction`도 같은 동사(`useSingleTap(router.navigate)`)로 연다. 어느 쪽이든 미리보기를 눌러 가는 이동은 Link가 맡는다. expo-router 58은 미리보기 탭 콜백을 공개하지 않아 이 길은 행 `onPress`를 거치지 않는다.
+- 탭으로 여는 길은 두 가지다. ① 열 때 함께 할 일(읽음·추적·고르기)이 있거나 탭이 상황마다 다른 행은 행 `onPress`(`useSingleTap`)가 열고 Link의 `onPress`는 `event.preventDefault()`다(알림 `NotificationListRow.Link`, 친구 할 일). ② 그 밖은 Link가 `navigate`로 연다(친구, 음성 메모, 성취, 리포트). `navigate`는 맨 위가 같은 화면이면 새로 쌓지 않아 연타에도 한 번이고, 행 안 버튼·`Link.MenuAction`도 같은 동사(`useSingleTap(router.navigate)`)로 연다. 어느 쪽이든 미리보기를 눌러 가는 이동은 Link가 맡는다. expo-router 58은 미리보기 탭 콜백을 공개하지 않아 이 길은 행 `onPress`를 거치지 않는다.
 - 그래서 알림 행은 읽은 알림이고 게이트(프리미엄 안내 등)가 없을 때만 Link다. 안 읽은 알림을 미리보기로 열면 읽음이 빠지고, 게이트가 있으면 미리보기로 건너뛴다. 남는 빈틈은 미리보기로 연 읽은 알림의 `notification_center_opened` 추적뿐이다.
-- `Link.Preview`·`Link.Menu`는 iOS에서만 그려진다. 메뉴에만 있는 동작(메모 카드 고정·삭제, 음성 메모 삭제)은 행의 `accessibilityActions`로 플랫폼과 상관없이 스크린리더에 두고, Android 손가락 길은 상세 화면의 ⋯ 메뉴·툴바다(새 길게 누르기 메뉴를 만들지 않는다). 길게 누르기로 하는 동작(받은 응원 신고, 댓글 메뉴)은 행 `onLongPress`로 남기고 `accessibilityActions`도 함께 둔다.
+- `Link.Preview`·`Link.Menu`는 iOS에서만 그려진다. 메뉴에만 있는 동작(음성 메모 삭제)은 행의 `accessibilityActions`로 플랫폼과 상관없이 스크린리더에 두고, Android 손가락 길은 상세 화면의 ⋯ 메뉴·툴바다(새 길게 누르기 메뉴를 만들지 않는다). 길게 누르기로 하는 동작(받은 응원 신고, 댓글 메뉴)은 행 `onLongPress`로 남기고 `accessibilityActions`도 함께 둔다.
 - 두 번 탭, Preview, Menu는 RNTL을 통과한 뒤 기기에서 확인한다([testing](../testing.md)). Jest의 `expo-router` 목은 `Link`를 행 `onPress` → Link `onPress` → 막지 않았으면 `router.navigate` 순서로 흉내 낸다. `Link.Preview`(`testID="link-preview"`)·`Link.Menu`·`Link.MenuAction`(`menuitem` 버튼)은 실제처럼 iOS에서만 그린다.
 
 ### 검색

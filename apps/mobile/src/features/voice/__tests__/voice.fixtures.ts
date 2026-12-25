@@ -70,7 +70,6 @@ export function createVoicePlan(...actions: VoicePlan['actions']): VoicePlan {
   return {
     planId: voicePlanIdSchema.parse('plan-1'),
     source: 'quick-voice',
-    sourceMemoId: null,
     actions,
     omittedTodoCount: 0,
   };

@@ -82,7 +82,6 @@ export function TextArea({
     <Box
       ref={fieldRef}
       gap={8}
-      className={cn(variant === 'bare' && 'flex-1')}
       onLayout={() => {
         // 내용에 맞춰 자라거나 오류 문구가 늘면 칸 전체를 다시 알린다
         if (isFocused) {
@@ -90,7 +89,7 @@ export function TextArea({
         }
       }}
     >
-      <Box gap={6} className={cn(variant === 'bare' && 'flex-1')}>
+      <Box gap={6}>
         {label != null && (
           <FieldLabel isFocused={isFocused} isInvalid={isInvalid}>
             {label}

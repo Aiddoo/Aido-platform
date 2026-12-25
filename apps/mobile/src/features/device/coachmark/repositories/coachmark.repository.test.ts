@@ -16,20 +16,21 @@ describe('createCoachmarkRepository', () => {
     const storage = createStorageWith({
       'aido_coachmark_v1:user-1:ai-consent-notice': 'seen',
       'aido_coachmark_v1:user-1:voice-note-start': 'seen',
+      'aido_coachmark_v1:user-1:voice-note-mark': 'seen',
     });
 
     // When
     createCoachmarkRepository(storage).removeRetiredKeys();
 
     // Then
-    expect(storage.keys()).toEqual(['aido_coachmark_v1:user-1:voice-note-start']);
+    expect(storage.keys()).toEqual(['aido_coachmark_v1:user-1:voice-note-mark']);
   });
 
   it('탈퇴한 계정의 키만 지운다', () => {
     // Given
     const storage = createStorageWith({
       'aido_coachmark_v1:user-1:friend-strip': 'seen',
-      'aido_coachmark_v1:user-1:voice-note-start': 'seen',
+      'aido_coachmark_v1:user-1:voice-note-mark': 'seen',
       'aido_coachmark_v1:user-10:friend-strip': 'seen',
     });
 

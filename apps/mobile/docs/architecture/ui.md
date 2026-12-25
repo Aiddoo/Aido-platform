@@ -6,13 +6,13 @@
 
 기능 컴포넌트는 자기 데이터를 조회하고 그리고 동작한다. 조회, mutation 옵션, 오류 판별, 시트 열기는 기능 컴포넌트·훅이 갖고 화면은 그것을 나열한다. 레이아웃은 모른다.
 
-- **데이터는 쓰는 컴포넌트가 조회한다.** 화면이 조회해 내리면 경계를 블록 단위로 나눌 수 없다. 지역 부속에 좁힌 값을 넘기는 것은 괜찮다(`MemoList.Item`의 `memo`).
+- **데이터는 쓰는 컴포넌트가 조회한다.** 화면이 조회해 내리면 경계를 블록 단위로 나눌 수 없다. 지역 부속에 좁힌 값을 넘기는 것은 괜찮다(`VoiceNoteDraftList.Item`의 `note`).
 - **화면 id는 route 튜플 훅에서 읽는다**(`const [todoId] = useTodoId()`). id·search param을 Props로 내리지 않는다. 예외는 목록 행의 id다(`aido/no-route-id-props`).
 - **바깥 여백을 모른다.** 루트에 margin·`self-*`·위치·safe area를 두지 않는다. 자기 모양(`rounded-3xl bg-surface`)과 안쪽 여백만 컴포넌트 몫이고, 바깥 간격은 화면의 `Spacing`이나 화면이 원본 `className`으로 넘긴 값이다(`<UnreadNotificationCard className="mx-4 my-2" />`).
 - **입력은 `value`/`onChange`다.** 값은 모델 값이다. 누르면 시트를 열어 고르게 하는 입력도 고른 값을 `onChange`로 준다. heroui 원본을 넓힌 부품만 원본 이름을 따른다: shared `Input`·`TextArea`는 `value`/`onChange`, `Checkbox`·`Switch`·`ControlField`는 `isSelected`/`onSelectedChange`, `RadioGroup`·`Tabs`는 `value`/`onValueChange`, 시트·다이얼로그는 `isOpen`/`onOpenChange`, 비활성은 `isDisabled`다. `disabled`·`selected`·`onToggle`을 새로 만들지 않는다.
 - **목록은 `filters`·`orderBy`·`limit`를 받는다.** 타입은 모델의 `Filter{X}`·`OrderBy{X}`이고 거르기·정렬은 쿼리 `select`가 한다([data](./data.md#흐름-mapper--캐시--select--view-model)). 거르기·정렬을 바꿀 곳이 생긴 목록만 연다(`CategoryPickForm`의 `filters`). 쓰는 화면이 하나인 목록은 인자 없이 자기 조회를 부른다(`CategoryList`, `SuggestionsList`).
 - **누름을 스스로 처리하는 부품도 받은 `onPress`를 이어 부른다.** `Popover.Trigger asChild`·`Link asChild`·코치마크가 자식에 `onPress`를 넣는다. 나머지 props를 펼친 뒤 `onPress`를 덮으면 그 누름이 조용히 사라지므로, `onPress`를 꺼내 자기 동작 뒤에 부른다(`aido/forward-on-press`).
-- **받지 않는 것.** 폼(`form`·`control`, [forms](./forms.md)), 단계(`stepper`), 내비게이션 객체, 화면 하나만 쓰는 boolean 모드. 자리는 같고 구현이 갈리면 `mode` 대신 컴포넌트를 prop으로 넘긴다(`toolbar={MemoEditor.StackToolbar}`).
+- **받지 않는 것.** 폼(`form`·`control`, [forms](./forms.md)), 단계(`stepper`), 내비게이션 객체, 화면 하나만 쓰는 boolean 모드. 자리는 같고 구현이 갈리면 `mode` 대신 컴포넌트를 prop으로 넘긴다(`fallback={VoiceNoteResult.Error}`).
 - **원본을 확장하면 원본 Props를 지킨다.** `interface XProps extends Omit<ComponentProps<typeof X>, …>`로 적고 남은 Props는 `...props`로 원본에 넘긴다. 직접 구현하는 prop만 `Omit`하고 `className`·`style`·`testID`·접근성 prop·`hitSlop`은 남긴다. Props는 `interface`이고 더할 것 없는 별칭만 `type`이다. `ReturnType<typeof useX>`로 만들지 않는다.
 - 레이아웃 원시(`Box`·`HStack`·`VStack`·`Flex`)를 감쌀 때는 `ComponentProps<typeof Box>`를 펼치지 않고 쓰는 prop(`children`, `className`, 필요한 접근성 prop)만 적는다.
 - 래퍼는 자기 일(단위·포맷·도메인 문구·저장)이 있을 때만 만든다. 없으면 원본을 쓴다.
@@ -34,14 +34,14 @@ export function UserAvatar({ profileImage, ...props }: UserAvatarProps) {
 
 ```tsx
 // 목표 모양: route id가 없으면 빈 조각, 좁힌 id는 .Contents가 조회한다
-export function MemoSummary() {
-  const [selectedMemoId] = useSelectedMemoId();
+export function CategorySummary() {
+  const [selectedCategoryId] = useSelectedCategoryId();
 
-  if (selectedMemoId == null) {
-    return <MemoSummary.Empty />;
+  if (selectedCategoryId == null) {
+    return <CategorySummary.Empty />;
   }
 
-  return <MemoSummary.Contents memoId={selectedMemoId} />;
+  return <CategorySummary.Contents categoryId={selectedCategoryId} />;
 }
 ```
 
@@ -152,7 +152,7 @@ route 파일이 화면을 조립한다. 제목, 경계, 문구, `Spacing`, `matc
 - **기기.** iPhone, iPad, 폴더블(접음·펼침), iPhone Duo, Android 휴대폰·태블릿을 지원한다. 칸 수는 사이드바·레일 inset을 뺀 탭 안 내용 폭(Android는 시스템 바·컷아웃 inset을 빼지 않은 폭) `usePaneSizeClass()`(`compact`·`medium`·`expanded`), 창 전체 정책(방향·시트 배치)은 `useWindowSizeClass()`로 정한다. 기기 이름·힌지로 나누지 않는다. 플랫폼 분기는 `process.env.EXPO_OS`다(`Platform.OS`는 `no-restricted-properties`. 개발 빌드에서도 글자로 바뀌는 `process.env.EXPO_OS` 하나로 맞춘다).
 - 2열은 `AdaptivePane` 하나라 접고 펴도 다시 마운트되지 않는다. 폭마다 다시 만드는 무거운 부품은 `useDeferredValue`로 늦춘다. 배치 규칙(짧은 창, 방향 잠금, 칸 나누기, 접힘선)은 `shared/ui/adaptive-pane/window-layout.ts`의 순수 함수다. Mac(Designed for iPad)은 늘 `compact`다.
 - Duo 세로 레일(84pt)은 safe area로 피한다. 탭 Stack 페이지 스크롤은 `SafeAreaScrollView`, 고정 헤더·하단 버튼·가상 목록 화면은 루트 `edges`에 `left`·`right`를 더한다. 세로 스크롤의 `automatic` 안에서 `StyledSafeAreaView`가 필요하면 `edges={AUTOMATIC_SCROLL_EDGES}`로 iOS가 이미 적용한 좌우 여백을 뺀다. 같은 축을 두 번 감싸지 않는다. 헤더는 네이티브 Stack 헤더와 `Stack.Toolbar`만 쓴다.
-- 탭 안 스크롤 목록은 루트 `edges`에 `bottom`을 넣지 않고 목록에 `contentInsetAdjustmentBehavior="automatic"`을 준다(피드·메모·알림함·배지·녹음 저장 공간). 아래 inset에 떠 있는 탭 막대가 들어 있어 `bottom`을 넣으면 목록이 막대 위에서 잘리고 막대 뒤가 빈 띠로 남는다. 내용 칸 `flexGrow`는 빈 안내를 그릴 때만 준다. 행이 있을 때도 주면 짧은 목록이 자동 inset만큼 끌려 올라간 채 머문다. Android 탭은 내용을 막대 위에 놓아 따로 띄우지 않는다.
+- 탭 안 스크롤 목록은 루트 `edges`에 `bottom`을 넣지 않고 목록에 `contentInsetAdjustmentBehavior="automatic"`을 준다(피드·알림함·배지·녹음 저장 공간). 아래 inset에 떠 있는 탭 막대가 들어 있어 `bottom`을 넣으면 목록이 막대 위에서 잘리고 막대 뒤가 빈 띠로 남는다. 내용 칸 `flexGrow`는 빈 안내를 그릴 때만 준다. 행이 있을 때도 주면 짧은 목록이 자동 inset만큼 끌려 올라간 채 머문다. Android 탭은 내용을 막대 위에 놓아 따로 띄우지 않는다.
 
 ## 모션과 Skia
 

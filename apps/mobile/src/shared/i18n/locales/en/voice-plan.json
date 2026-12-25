@@ -72,11 +72,7 @@
     },
     "memo-limit": {
       "title": "You can't add more memos",
-      "description": "Delete a memo you don't need, then save again."
-    },
-    "source-memo-missing": {
-      "title": "We couldn't find this memo",
-      "description": "It was already deleted, so nothing was saved."
+      "description": "Leave out the memo card to save your to-dos."
     }
   }
 }

@@ -68,14 +68,6 @@ output.ids = {
     pickOption: (categoryId) => 'category-select-option-' + categoryId,
     pickSubmit: 'category-select-submit',
   },
-  // src/features/notes/memo/components/memo-create-button.tsx, app/(app)/memo/create.tsx,
-  // src/features/notes/memo/components/memo-editor.tsx, src/features/notes/memo/components/memo-list.tsx
-  memo: {
-    createButton: 'memo-create-button',
-    createInput: 'memo-create-input',
-    editorInput: 'memo-editor-input',
-    item: (memoId) => 'memo-item-' + memoId,
-  },
   // app/(app)/onboarding/notifications.tsx, app/(app)/(tabs)/(me,todos)/notifications/index.tsx,
   // src/features/notification/components/notification-list.tsx(행, 알림 type마다),
   // src/features/notification/components/push-permission-settings.tsx(기기 권한 줄의 값·버튼)

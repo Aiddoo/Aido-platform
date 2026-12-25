@@ -1,5 +1,4 @@
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
-import { useRefreshMemos } from '@src/features/notes/memo/hooks/use-refresh-memos';
 import { VoiceNoteDigest } from '@src/features/voice/components/voice-note-digest';
 import { VoiceNoteOffline } from '@src/features/voice/components/voice-note-offline';
 import { VoiceNotePlanTodos } from '@src/features/voice/components/voice-note-result/voice-note-plan-todos';
@@ -18,7 +17,7 @@ import { Suspense } from 'react';
 import { match } from 'ts-pattern';
 
 export default function VoiceNoteRoute() {
-  const route = useRouteParamsOrRedirect(voiceNoteParamsSchema, { fallbackHref: '/memo' });
+  const route = useRouteParamsOrRedirect(voiceNoteParamsSchema, { fallbackHref: '/feed' });
 
   if (route.redirect != null) {
     return route.redirect;
@@ -44,20 +43,18 @@ function VoiceNoteScreen() {
 function VoiceNoteScreenStage() {
   const accountId = useSuspenseMyAccountId();
   const stage = useCurrentVoiceNoteStage(accountId);
-  const refreshMemos = useRefreshMemos();
 
   return (
     <VStack flex={1} className="px-4 pt-2">
       {match(stage)
         .with('missing', () => <VoiceNoteScreen.NotFound />)
-        .with('recorded', () => <VoiceNoteDigest onMemoChanged={refreshMemos} />)
+        .with('recorded', () => <VoiceNoteDigest />)
         .with('digested', () => (
           <VoiceNoteResult
-            onMemoChanged={refreshMemos}
             planTodos={
               <QueryErrorBoundary fallback={VoiceNotePlanTodos.Error}>
                 <Suspense fallback={<VoiceNotePlanTodos.Loading className="flex-1 pb-3" />}>
-                  <VoiceNotePlanTodos className="flex-1 pb-3" onMemoChanged={refreshMemos} />
+                  <VoiceNotePlanTodos className="flex-1 pb-3" />
                 </Suspense>
               </QueryErrorBoundary>
             }
@@ -89,7 +86,7 @@ VoiceNoteScreen.Loading = VoiceNoteScreenLoading;
 
 function VoiceNoteScreenNotFound() {
   const { t } = useTranslation('voiceNote');
-  const leaveToMemos = useSingleTap(() => dismissToTab('/memo'));
+  const leaveToTodos = useSingleTap(() => dismissToTab('/feed'));
 
   return (
     <>
@@ -98,7 +95,7 @@ function VoiceNoteScreenNotFound() {
         pose="disconnected"
         title={t('result.notFound')}
         description={t('result.notFoundDescription')}
-        button={<Button onPress={leaveToMemos}>{t('result.goToMemos')}</Button>}
+        button={<Button onPress={leaveToTodos}>{t('result.goToTodos')}</Button>}
         testID="voice-note-not-found"
       />
     </>

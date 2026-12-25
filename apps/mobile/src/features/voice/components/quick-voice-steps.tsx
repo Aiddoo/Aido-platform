@@ -221,7 +221,6 @@ export function QuickVoicePlanning({
 
 interface ReviewProps extends CapturedPlan {
   fallbackCategoryId: number;
-  onMemoChanged: () => void;
   onApplied: () => void;
   onRestart: () => void;
   onTypeInstead: () => void;
@@ -232,7 +231,6 @@ export function QuickVoiceReview({
   plan,
   isCharged,
   fallbackCategoryId,
-  onMemoChanged,
   onApplied,
   onRestart,
   onTypeInstead,
@@ -245,7 +243,7 @@ export function QuickVoiceReview({
     mode: 'onChange',
   });
   const bodyMaxHeight = useKeyboardSheetBodyMaxHeight();
-  const planApply = usePlanApply({ plan, fallbackCategoryId, onMemoChanged, onApplied });
+  const planApply = usePlanApply({ plan, fallbackCategoryId, onApplied });
 
   // 고친 카드의 자리만 쓴다. 배열을 통째로 바꾸면 그 사이 다른 카드에 생긴 변경을 덮는다
   const changeAction = (index: number, action: SelectablePlannedAction) =>
