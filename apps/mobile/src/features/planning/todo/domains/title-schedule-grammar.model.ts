@@ -67,6 +67,8 @@ export interface SpokenTime {
   minute: number;
   meridiem: TitleMeridiem | null;
   nightPart: TitleNightPart | null;
+  /** 시각과 떨어뜨려 쓴 때("오늘 밤 축구 1시"의 "밤"). 시각에 붙여 썼으면 `word`에 들어 있어 null이다 */
+  periodWord: TitleWord | null;
 }
 
 /** 오전·오후를 안 쓴 시각의 때를 알려 주는 말. "7시 저녁 약속"은 오후 7시다 */
@@ -106,6 +108,26 @@ export function findTitleWord(title: string, expression: RegExp): TitleWord | nu
   const [, lead = '', text = '', ...groups] = found;
   const start = found.index + lead.length;
   return { start, end: start + text.length, text, groups };
+}
+
+interface SeparatePeriodExpressions {
+  /** 날짜나 반복 바로 뒤의 때 */
+  afterDay: RegExp;
+  /** 날짜가 없어도 조사가 붙어 때로만 읽히는 말("밤에") */
+  withParticle: RegExp;
+}
+
+/** 시각과 떨어뜨려 쓴 때를 찾는다 */
+export function findSeparatePeriod(
+  title: string,
+  dayWord: TitleWord | null,
+  { afterDay, withParticle }: SeparatePeriodExpressions,
+): TitleWord | null {
+  const dayEnd = dayWord?.end ?? 0;
+  const found = dayWord == null ? null : findTitleWord(title.slice(dayEnd), afterDay);
+  return found == null
+    ? findTitleWord(title, withParticle)
+    : { ...found, start: found.start + dayEnd, end: found.end + dayEnd };
 }
 
 function isNextToWord(title: string, word: TitleWord, other: TitleWord): boolean {
@@ -179,6 +201,7 @@ export function findAmPmTime(title: string): SpokenTime | null {
     minute: Number(minuteText),
     meridiem: letter.toLowerCase() === 'a' ? 'AM' : 'PM',
     nightPart: null,
+    periodWord: null,
   };
 }
 

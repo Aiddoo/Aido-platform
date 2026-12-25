@@ -53,6 +53,7 @@ interface WrittenDate {
 
 interface WrittenTime {
   word: TitleWord;
+  periodWord: TitleWord | null;
   minutes: number;
   /** 시각까지 보고 옮긴 날("오늘 밤 1시"의 내일). 글에 쓴 날이나 할 일이 놓이는 날 그대로면 null이다 */
   movedDateKey: DateKey | null;
@@ -221,7 +222,7 @@ function findWrittenTime(
   if (spoken == null) {
     return null;
   }
-  const { word, hour, minute, nightPart } = spoken;
+  const { word, hour, minute, nightPart, periodWord } = spoken;
   const minutes = findClockMinutes(hour, {
     minute,
     meridiem:
@@ -235,6 +236,7 @@ function findWrittenTime(
   if (repeat == null) {
     return {
       word,
+      periodWord,
       minutes,
       movedDateKey: findMovedDateKey({ minutes, nightPart }, { date, clock }),
     };
@@ -243,7 +245,7 @@ function findWrittenTime(
   const isDayChanged =
     isNightAfterMidnight({ minutes, nightPart }) &&
     TodoRepeatPolicy.getRepeatKind(repeat.repeat) !== 'DAILY';
-  return isDayChanged ? null : { word, minutes, movedDateKey: null };
+  return isDayChanged ? null : { word, periodWord, minutes, movedDateKey: null };
 }
 
 // "2시간 뒤"처럼 지금부터 센 시각. 자정을 넘기면 날짜도 넘어간다
@@ -270,7 +272,7 @@ function findDelayedSchedule(
       return {
         repeat: null,
         date: { word, dateKey, isNearestWeekday: false, isToday: false },
-        time: { word, minutes, movedDateKey: null },
+        time: { word, periodWord: null, minutes, movedDateKey: null },
       };
     }
   }

@@ -139,7 +139,7 @@ function hideIgnoredTexts(title: string, ignoredTexts: readonly string[]): strin
 }
 
 function getWrittenWords({ repeat, date, time }: WrittenSchedule): TitleWord[] {
-  const words = [repeat?.word, date?.word, time?.word].flatMap((word) =>
+  const words = [repeat?.word, date?.word, time?.periodWord, time?.word].flatMap((word) =>
     word == null ? [] : [word],
   );
   return sortBy(

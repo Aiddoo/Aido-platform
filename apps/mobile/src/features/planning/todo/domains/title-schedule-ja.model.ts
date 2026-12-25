@@ -22,6 +22,7 @@ import {
   findMonthDayDateKey,
   findMonthlyRepeat,
   findNearestMonthlyDateKey,
+  findSeparatePeriod,
   findSlashDateKey,
   findTimeMeridiem,
   findTitleWord,
@@ -329,6 +330,15 @@ const DIGITAL_TIME = word(
   `(?:(${PERIOD})の?)?(?<![\\d/:.])(\\d{1,2}):(\\d{2})(?![\\d:])(?:(頃に?|ごろに?|に(?!対))|から|の|[〜～~](?!\\s?(?:午前|午後)?\\d))?`,
 );
 const NOON = word(`(?:お?昼の?)?正午${TIME_PARTICLE}`);
+const SEPARATE_PERIOD = '深夜|夜中|夜|晩|未明|明け方|早朝|午後';
+const SEPARATE_PERIODS = {
+  // 띄어 쓰지 않아 뒤 글자로 가른다. "夜ご飯"·"夜勤"의 夜는 할 일의 이름이다
+  afterDay: new RegExp(
+    `^(\\s?)((${SEPARATE_PERIOD})(?:(?:には|に)[、,]?|[、,]|(?=\\s|$|[ァ-ヿ])))`,
+    'u',
+  ),
+  withParticle: new RegExp(`(^|[\\s、,])((${SEPARATE_PERIOD})(?:には|に)[、,]?)`, 'u'),
+};
 // "一時停止"·"一時帰国"의 一時는 "잠시"다
 const TEMPORARILY = /^一時(?!半|に|から|頃|ごろ)/u;
 
@@ -362,7 +372,14 @@ function findNightPart(
 function findWrittenTime(title: string, dayWord: TitleWord | null): SpokenTime | null {
   const noon = findTitleWord(title, NOON);
   if (noon != null) {
-    return { word: noon, hour: NOON_HOUR, minute: 0, meridiem: 'PM', nightPart: null };
+    return {
+      word: noon,
+      hour: NOON_HOUR,
+      minute: 0,
+      meridiem: 'PM',
+      nightPart: null,
+      periodWord: null,
+    };
   }
   const spoken = findTitleWord(title, SPOKEN_TIME);
   const digital = findTitleWord(title, DIGITAL_TIME);
@@ -379,7 +396,9 @@ function findWrittenTime(title: string, dayWord: TitleWord | null): SpokenTime |
     isClockNotation(title, found, { hourText, minuteText, dayWord });
   const hour = toNumber(hourText);
   // "今夜8時"처럼 날짜에 붙은 말도 오전·오후를 알려 준다
-  const meridiem = findMeridiem(period ?? dayWord?.text, hour);
+  const periodWord = period == null ? findSeparatePeriod(title, dayWord, SEPARATE_PERIODS) : null;
+  const writtenPeriod = period ?? periodWord?.groups[0];
+  const meridiem = findMeridiem(writtenPeriod ?? dayWord?.text, hour);
   return isTime
     ? {
         word: found,
@@ -389,7 +408,8 @@ function findWrittenTime(title: string, dayWord: TitleWord | null): SpokenTime |
           written: meridiem,
           isTwentyFourHour: isTwentyFourHourText(hourText),
         }),
-        nightPart: findNightPart(period, dayWord),
+        nightPart: findNightPart(writtenPeriod, dayWord),
+        periodWord,
       }
     : null;
 }

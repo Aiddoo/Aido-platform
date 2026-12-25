@@ -425,15 +425,16 @@ const CLOCK_RULES: readonly ClockRule[] = [
     read: () => ({ hour: NOON_HOUR, minute: 0, dayPart: 'pm' }),
   },
   {
-    expression: word(`${AT}(\\d{1,2})(?::(\\d{2}))?\\s?([ap]\\.?m\\.?)(?!\\sclub)`),
-    read: ([hour, minute, dayPart]) => toDigitalTime(hour, minute, dayPart),
+    // 반복은 요일까지만 읽어 그 뒤의 때를 시각과 함께 읽는다("every Friday night at 8pm"). at이 없으면 am·pm이 있어야 시각이다
+    expression: word(
+      `(?<=\\bevery\\s.*(?:${WEEKDAY})\\s)(morning|afternoon|evening|night)\\s(?:at\\s|@\\s?|(?=[\\d:]+\\s?[ap]\\.?m\\b))(\\d{1,2})(?::(\\d{2}))?(?:\\s?([ap]\\.?m\\.?))?`,
+    ),
+    read: ([period, hour, minute, meridiem]) =>
+      toDigitalTime(hour, minute, meridiem == null ? period : `${meridiem} ${period}`),
   },
   {
-    // 반복은 요일까지만 읽어 그 뒤의 밤을 시각과 함께 읽는다("every Friday night at 8")
-    expression: word(
-      `(?<=\\bevery\\s.*(?:${WEEKDAY})\\s)night\\s(?:at\\s|@\\s?)(\\d{1,2})(?::(\\d{2}))?`,
-    ),
-    read: ([hour, minute]) => toDigitalTime(hour, minute, 'night'),
+    expression: word(`${AT}(\\d{1,2})(?::(\\d{2}))?\\s?([ap]\\.?m\\.?)(?!\\sclub)`),
+    read: ([hour, minute, dayPart]) => toDigitalTime(hour, minute, dayPart),
   },
   {
     expression: word(`(?:at\\s|@\\s?)(\\d{1,2}):(\\d{2})${TIME_DAY_PART}`),
@@ -550,6 +551,7 @@ function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | 
       isTwentyFourHour: time.isTwentyFourHour === true,
     }),
     nightPart: findNightPart(time, dayWord),
+    periodWord: null,
   };
 }
 
