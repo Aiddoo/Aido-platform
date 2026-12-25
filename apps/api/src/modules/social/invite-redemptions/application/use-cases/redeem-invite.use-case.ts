@@ -248,7 +248,9 @@ export class RedeemInviteUseCase {
         inviter,
       }))
       .with({ kind: "connect" }, async (): Promise<InviteRedeemResultReadModel> => {
-        const established = await this.#establish(inviteeId, inviterId, true);
+        const established = await this.#establish(inviteeId, inviterId, {
+          shouldNotifyFriends: true,
+        });
         if (established === REDEEM_OUTCOME.ALREADY_FRIENDS) {
           return { outcome: REDEEM_OUTCOME.ALREADY_FRIENDS, inviter };
         }
@@ -273,7 +275,9 @@ export class RedeemInviteUseCase {
       now: context.now,
     });
     // 수락·보상은 이미 기록했으므로 그 사이 친구가 됐어도 REDEEMED로 답해 replay와 맞춘다
-    const established = await this.#establish(inviteeId, inviterId, false);
+    const established = await this.#establish(inviteeId, inviterId, {
+      shouldNotifyFriends: false,
+    });
     return {
       outcome: REDEEM_OUTCOME.REDEEMED,
       inviter,
@@ -293,7 +297,9 @@ export class RedeemInviteUseCase {
       throw inviteAlreadyRedeemed();
     }
     const grants = await this.#dependencies.rewardGrantRepository.listByRedemptionId(previous.id);
-    const established = await this.#establish(inviteeId, context.inviterId, false);
+    const established = await this.#establish(inviteeId, context.inviterId, {
+      shouldNotifyFriends: false,
+    });
     return {
       outcome: REDEEM_OUTCOME.REDEEMED,
       inviter: context.inviter,
@@ -310,7 +316,7 @@ export class RedeemInviteUseCase {
   async #establish(
     inviteeId: UserId,
     inviterId: UserId,
-    shouldNotifyFriends: boolean,
+    { shouldNotifyFriends }: { readonly shouldNotifyFriends: boolean },
   ): Promise<Exclude<FriendshipEstablishment, "UNAVAILABLE">> {
     const established = await this.#dependencies.friendshipEstablisher.establish({
       requesterId: inviteeId,

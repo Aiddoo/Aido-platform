@@ -117,7 +117,7 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
   }
 
   async listByUserId(params: ListTodosParams): Promise<TodoReadModel[]> {
-    const ids = await this.#findPageIds(params, false);
+    const ids = await this.#findPageIds(params, { publicOnly: false });
     if (ids.length === 0) {
       return [];
     }
@@ -129,7 +129,10 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
   }
 
   async listPublicTodosByUserId(params: ListFriendTodosParams): Promise<FriendTodoReadModel[]> {
-    const ids = await this.#findPageIds({ ...params, userId: params.friendUserId }, true);
+    const ids = await this.#findPageIds(
+      { ...params, userId: params.friendUserId },
+      { publicOnly: true },
+    );
     if (ids.length === 0) {
       return [];
     }
@@ -289,7 +292,10 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
       : [requireRecord(anchor.category).sortOrder, anchor.sortOrder, anchor.id];
   }
 
-  async #findPageIds(params: ListTodosParams, publicOnly: boolean): Promise<number[]> {
+  async #findPageIds(
+    params: ListTodosParams,
+    { publicOnly }: { readonly publicOnly: boolean },
+  ): Promise<number[]> {
     const { userId, cursor, size, completed, categoryId, startDate, endDate } = params;
     const anchor = cursor == null ? null : await this.#findPageAnchor(cursor, userId);
     // 다른 사용자의 할 일 id는 없는 커서와 같게 빈 페이지다
