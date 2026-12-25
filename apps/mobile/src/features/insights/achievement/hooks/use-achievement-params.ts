@@ -5,12 +5,19 @@ import { type AchievementYears, AchievementYearsPolicy } from '../domains/achiev
 import {
   achievementListParamsSchema,
   achievementParamsSchema,
+  catBadgeParamsSchema,
 } from '../schemas/achievement-params.schema';
 
 export function useAchievementWeek() {
   const [{ year, week }] = useRouteParams(achievementParamsSchema);
 
   return [{ year, week }] as const;
+}
+
+export function useCatBadgeId() {
+  const [{ catBadgeId }] = useRouteParams(catBadgeParamsSchema);
+
+  return [catBadgeId] as const;
 }
 
 /** 배지 화면 URL에서 고른 해(`year`). 고르지 않았으면 undefined다 */

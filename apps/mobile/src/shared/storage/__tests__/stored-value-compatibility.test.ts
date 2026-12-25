@@ -3,6 +3,7 @@ import { upsellDismissalStoredValue } from '@src/features/billing/subscription/s
 import { activationProgressStoredValue } from '@src/features/device/activation/schemas/activation-progress-storage.schema';
 import { coachmarkCompletedAtStoredValue } from '@src/features/device/coachmark/schemas/coachmark-storage.schema';
 import { widgetHeadlessFailureStoredValue } from '@src/features/device/widget/schemas/widget-headless-failure-storage.schema';
+import { catBadgeCelebrationStoredValue } from '@src/features/insights/achievement/schemas/cat-badge-celebration-storage.schema';
 import { deviceTimezoneStoredValue } from '@src/features/notification/schemas/device-timezone-storage.schema';
 import { pushNoticeDismissedAtStoredValue } from '@src/features/notification/schemas/push-notice-dismissed-at-storage.schema';
 import { pushPermissionDeferredAtStoredValue } from '@src/features/notification/schemas/push-permission-deferred-at-storage.schema';
@@ -100,6 +101,15 @@ const RELEASED_VALUES = [
       key: 'aido_invite_paw_print_celebrated_v1:user-1',
       raw: '3',
       value: 3,
+      area: 'device',
+    }),
+  },
+  {
+    name: 'catBadgeCelebrationStoredValue',
+    ...releasedValue(catBadgeCelebrationStoredValue, ['user-1'], {
+      key: 'aido_cat_badge_celebrated_v1:user-1',
+      raw: '["default","black_cat"]',
+      value: ['default', 'black_cat'],
       area: 'device',
     }),
   },

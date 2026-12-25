@@ -3,8 +3,9 @@ import {
   weeklyAchievementListResponseSchema,
 } from '@aido/api/contracts/weekly-achievement/v1';
 
+import { createCatBadgeDto } from '../__tests__/achievement.fixtures';
 import { weeklyAchievementPageSchema } from '../domains/weekly-achievement-page.model';
-import { toWeeklyAchievementPage } from './achievement.mapper';
+import { toCatBadges, toWeeklyAchievementPage } from './achievement.mapper';
 
 const dto = weeklyAchievementDetailResponseSchema.parse({
   id: 42,
@@ -40,5 +41,23 @@ describe('toWeeklyAchievementPage', () => {
     expect(weeklyAchievementPageSchema.parse(page)).toEqual(page);
     expect(page).toMatchObject({ nextCursor: 21, summary: { perfectWeeks: 3 } });
     expect(page.items).toHaveLength(1);
+  });
+});
+
+describe('toCatBadges', () => {
+  it('앱이 모르는 고양이나 기준이 섞여 있어도 나머지 배지는 남긴다', () => {
+    // Given
+    const known = createCatBadgeDto({ id: 'siamese' });
+    const items = [
+      createCatBadgeDto({ id: 'UNKNOWN' }),
+      createCatBadgeDto({ goalType: 'UNKNOWN' }),
+      known,
+    ];
+
+    // When
+    const badges = toCatBadges({ items });
+
+    // Then
+    expect(badges).toEqual([known]);
   });
 });
