@@ -94,7 +94,7 @@
     "react": "catalog:expo59",
     "react-error-boundary": "6.1.7",
     "react-hook-form": "7.94.0",
-    "react-i18next": "18.0.4",
+    "react-i18next": "18.0.5",
     "react-native": "catalog:expo59",
     "react-native-android-widget": "catalog:expo59",
     "react-native-gesture-handler": "catalog:expo59",
