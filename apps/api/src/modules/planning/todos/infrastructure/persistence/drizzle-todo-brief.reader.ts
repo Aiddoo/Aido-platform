@@ -1,6 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { todo } from "#api/platform/database/schema/index";
@@ -9,6 +9,7 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import type { TodoBriefReaderPort } from "../../application/ports/todo-brief.reader.port.js";
 import type { TodoBriefReadModel } from "../../application/read-models/todo-brief.read-model.js";
 import { TodoId } from "../../domain/todo-id.vo.js";
+import { isTodoOnDay } from "./todo-period.query-fragment.js";
 
 const TODO_BRIEF_COLUMNS = {
   id: todo.id,
@@ -71,16 +72,7 @@ export class DrizzleTodoBriefReader implements TodoBriefReaderPort {
   }
 
   countTodosOn(ownerId: UserId, date: Temporal.PlainDate): Promise<number> {
-    return this.#db.$count(
-      todo,
-      and(
-        eq(todo.userId, ownerId.value),
-        or(
-          and(lte(todo.startDate, date), gte(todo.endDate, date)),
-          and(eq(todo.startDate, date), isNull(todo.endDate)),
-        ),
-      ),
-    );
+    return this.#db.$count(todo, and(eq(todo.userId, ownerId.value), isTodoOnDay(date)));
   }
 
   get #db() {

@@ -34,6 +34,7 @@ export {
 } from "./infrastructure/persistence/todo-range.query-fragment.js";
 export {
   nonRepeatingTodosStartingWithin,
+  todoCountsOnDayByUser,
   todosOnDay,
   todosStartingBetween,
 } from "./infrastructure/persistence/todo-period.query-fragment.js";

@@ -1,4 +1,17 @@
-import { and, eq, gte, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 
 import { todo, todoCategory } from "#api/platform/database/schema/index";
@@ -6,21 +19,39 @@ import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 // 다른 Context가 한 사람의 기간 안 할 일을 집계·분석하는 하위 질의다. PG가 펼쳐 바로 읽으므로 실행 계획은 테이블 조회와 같다
 
-// 그날에 걸친 할 일의 완료 여부다. 종료일 유무로 갈라야 두 갈래가 각각 날짜 인덱스 범위 조회가 된다
+// 기간 할 일은 시작~종료일, 하루 할 일은 시작일에 그날 할 일이다. 종료일 유무로 갈라야 두 갈래가 각각 날짜 인덱스 범위 조회가 된다
+export function isTodoOnDay(date: Temporal.PlainDate): SQL | undefined {
+  return or(
+    and(isNotNull(todo.endDate), lte(todo.startDate, date), gte(todo.endDate, date)),
+    and(isNull(todo.endDate), eq(todo.startDate, date)),
+  );
+}
+
+// 그날에 걸친 할 일의 완료 여부다
 export function todosOnDay(userId: UserId, date: Temporal.PlainDate) {
   return new QueryBuilder()
     .select({ completed: todo.completed })
     .from(todo)
+    .where(and(eq(todo.userId, userId.value), isTodoOnDay(date)))
+    .as("todos_on_day");
+}
+
+// 사람마다 그날 할 일 수다. 그날 할 일이 없는 사람은 행이 없다
+export function todoCountsOnDayByUser(userIds: readonly UserId[], date: Temporal.PlainDate) {
+  return new QueryBuilder()
+    .select({ userId: todo.userId, count: count().as("day_count") })
+    .from(todo)
     .where(
       and(
-        eq(todo.userId, userId.value),
-        or(
-          and(isNotNull(todo.endDate), lte(todo.startDate, date), gte(todo.endDate, date)),
-          and(isNull(todo.endDate), eq(todo.startDate, date)),
+        inArray(
+          todo.userId,
+          userIds.map((userId) => userId.value),
         ),
+        isTodoOnDay(date),
       ),
     )
-    .as("todos_on_day");
+    .groupBy(todo.userId)
+    .as("todo_counts_on_day");
 }
 
 // 시작일이 [from, until) 안인 할 일이다
