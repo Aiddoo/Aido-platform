@@ -69,8 +69,8 @@ test('React Compiler가 건너뛰는 파일이 정해진 목록과 같다', () =
   const bailouts = files
     .filter(hasCompilerBailout)
     .map((file) => path.relative(APP_ROOT, file))
-    .sort();
+    .toSorted();
 
   // Then
-  assert.deepEqual(bailouts, [...KNOWN_BAILOUTS].sort());
+  assert.deepEqual(bailouts, KNOWN_BAILOUTS.toSorted());
 });

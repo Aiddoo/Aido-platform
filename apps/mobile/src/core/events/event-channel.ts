@@ -32,7 +32,8 @@ export function createEventChannel<T = void>(name: string): EventChannel<T> {
   }
 
   function emit(event: T): void {
-    for (const listener of Array.from(listeners)) {
+    const currentListeners = [...listeners];
+    for (const listener of currentListeners) {
       try {
         listener(event);
       } catch (error) {

@@ -449,15 +449,6 @@ export default defineConfig({
       rules: {
         ...MODERN_SYNTAX,
         'aido/no-switch-statement': 'error',
-        'eslint/no-var': 'error',
-        'unicorn/no-array-reverse': 'error',
-        'unicorn/no-array-sort': 'error',
-        'unicorn/prefer-array-flat': 'error',
-        'unicorn/prefer-math-trunc': 'error',
-        'unicorn/prefer-modern-math-apis': 'error',
-        'unicorn/prefer-regexp-test': 'error',
-        'unicorn/prefer-spread': 'error',
-        'unicorn/prefer-string-slice': 'error',
       },
     },
     {
@@ -491,9 +482,6 @@ export default defineConfig({
       ],
       rules: {
         ...MODERN_SYNTAX,
-        'unicorn/prefer-spread': 'error',
-        'eslint/no-var': 'error',
-        'unicorn/prefer-import-meta-properties': 'error',
         'aido/no-abbreviation': 'error',
       },
     },

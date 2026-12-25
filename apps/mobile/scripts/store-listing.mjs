@@ -279,8 +279,8 @@ export function checkListings() {
     }
 
     for (const [left, right] of config.pairs) {
-      const a = Object.keys(loaded[left] ?? {}).sort();
-      const b = Object.keys(loaded[right] ?? {}).sort();
+      const a = Object.keys(loaded[left] ?? {}).toSorted();
+      const b = Object.keys(loaded[right] ?? {}).toSorted();
       if (JSON.stringify(a) !== JSON.stringify(b)) {
         errors.push(`${store}: ${left}(${a.join(',')})와 ${right}(${b.join(',')})의 필드가 다르다`);
       }

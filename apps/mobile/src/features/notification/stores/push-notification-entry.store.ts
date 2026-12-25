@@ -54,7 +54,8 @@ export function createPushNotificationEntryStore(): PushNotificationEntryStore {
 
   function setState(next: PushNotificationEntryState) {
     state = next;
-    for (const listener of Array.from(listeners)) {
+    const currentListeners = [...listeners];
+    for (const listener of currentListeners) {
       listener();
     }
   }

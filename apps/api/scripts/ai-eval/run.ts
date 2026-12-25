@@ -805,7 +805,7 @@ async function main(): Promise<number> {
   };
   const latencies = results
     .flatMap((result) => (result.latencyMs === null ? [] : [result.latencyMs]))
-    .sort((left, right) => left - right);
+    .toSorted((left, right) => left - right);
   const sum = (pick: (usage: NonNullable<CaseResult["usage"]>) => number) =>
     results.reduce((total, result) => total + (result.usage === null ? 0 : pick(result.usage)), 0);
   const recalls = results.flatMap((result) =>

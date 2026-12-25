@@ -56,16 +56,12 @@ export default defineConfig({
   },
   overrides: [
     {
-      // 현대 문법은 Hermes V1에 있는 것만 건다. 스크립트·Maestro는 Node 도구라 따로 고친다
       files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}', 'jest.setup.ts'],
       rules: {
         ...MODERN_SYNTAX,
+        // toSorted로 고치라고 하는데 앱의 Hermes에 없다. 도구 스크립트는 Node라 루트 묶음이 건다
+        'unicorn/no-array-sort': 'off',
         'aido/no-abbreviation': 'error',
-        'unicorn/no-array-reverse': 'error',
-        'unicorn/prefer-array-flat': 'error',
-        'unicorn/prefer-regexp-test': 'error',
-        'unicorn/prefer-math-trunc': 'error',
-        'unicorn/prefer-modern-math-apis': 'error',
       },
     },
     {

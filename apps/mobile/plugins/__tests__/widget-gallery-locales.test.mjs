@@ -30,7 +30,7 @@ const pluginWidgets = (name) => {
 test('iOS 위젯 이름·설명은 ko·en Localizable.strings 키이고 ko는 원문, en은 영어다', () => {
   const koStrings = ko.ios['Localizable.strings'];
   const enStrings = en.ios['Localizable.strings'];
-  assert.deepEqual(Object.keys(enStrings).sort(), Object.keys(koStrings).sort());
+  assert.deepEqual(Object.keys(enStrings).toSorted(), Object.keys(koStrings).toSorted());
 
   for (const widget of pluginWidgets('expo-widgets')) {
     for (const key of [widget.displayName, widget.description]) {
@@ -58,7 +58,7 @@ test('iOS 첫 동기화 전 로그인 안내는 앱 카탈로그 위젯 문구�
 });
 
 test('Android 위젯 label·description은 ko·en에 모두 있는 문자열 리소스다', () => {
-  assert.deepEqual(Object.keys(en.android).sort(), Object.keys(ko.android).sort());
+  assert.deepEqual(Object.keys(en.android).toSorted(), Object.keys(ko.android).toSorted());
 
   for (const widget of pluginWidgets('react-native-android-widget')) {
     const prefix = `widget_${widget.name.toLowerCase()}`;

@@ -303,7 +303,7 @@ function findLongFeatureCycles(edges) {
       onStack.delete(member);
       group.push(member);
     }
-    groups.push(group.sort());
+    groups.push(group.toSorted());
   };
   for (const feature of edges.keys()) {
     if (!order.has(feature)) {
