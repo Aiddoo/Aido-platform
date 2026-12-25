@@ -494,9 +494,7 @@ function SubmitButton({
   return (
     <Button
       testID="todo-comment-submit"
-      size="medium"
-      display="inline"
-      radius="full"
+      size="md"
       className="min-h-11 min-w-11 shrink-0 px-0"
       isDisabled={!hasContent || !isValid || isSubmitting}
       isLoading={isSubmitting}

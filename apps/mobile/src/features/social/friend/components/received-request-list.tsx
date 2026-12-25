@@ -85,20 +85,16 @@ function ReceivedRequestListActions({ requestId }: { requestId: string }) {
   return (
     <HStack gap={8}>
       <Button
-        variant="weak"
-        color="dark"
-        size="small"
-        display="inline"
+        variant="tertiary"
+        size="sm"
         onPress={() => accept.mutate(requestId)}
         isDisabled={isProcessing}
       >
         {t('list.accept')}
       </Button>
       <Button
-        variant="weak"
-        color="danger"
-        size="small"
-        display="inline"
+        variant="tertiary"
+        size="sm"
         onPress={() => reject.mutate(requestId)}
         isDisabled={isProcessing}
       >

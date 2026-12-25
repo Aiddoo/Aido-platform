@@ -81,7 +81,7 @@ export default function DeleteAccountScreen() {
                   control={form.control}
                   render={({ isValid }) => (
                     <KeyboardAdaptiveButton
-                      color="danger"
+                      variant="danger"
                       onPress={handleDeletePress}
                       isDisabled={!isValid}
                       isLoading={deleteAccount.isPending}

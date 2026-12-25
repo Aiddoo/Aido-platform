@@ -177,9 +177,8 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
         ))
         .with({ isPending: false, isLinked: true }, () => (
           <Button
-            size="small"
-            display="inline"
-            variant="weak"
+            size="sm"
+            variant="secondary"
             onPress={requestUnlink}
             isDisabled={isLastLoginMethod}
             accessibilityHint={isLastLoginMethod ? t('linkedAccounts.lastLoginMethod') : undefined}
@@ -189,8 +188,7 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
         ))
         .with({ isPending: false, isLinked: false }, () => (
           <Button
-            size="small"
-            display="inline"
+            size="sm"
             onPress={() =>
               link({
                 provider: toOAuthProviderSlug(provider),

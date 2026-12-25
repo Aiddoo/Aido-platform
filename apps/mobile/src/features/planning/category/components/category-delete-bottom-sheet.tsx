@@ -263,14 +263,7 @@ function TodoHandlingBottomSheet({
       footer={
         <DeleteActions
           cancel={
-            <Button
-              variant="weak"
-              color="dark"
-              size="large"
-              display="full"
-              isDisabled={isDeletePending}
-              onPress={onClose}
-            >
+            <Button variant="tertiary" isDisabled={isDeletePending} onPress={onClose}>
               {t('common:actions.cancel')}
             </Button>
           }

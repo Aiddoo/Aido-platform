@@ -259,7 +259,7 @@ function AchievementSummaryEmpty() {
 
       <Spacing size={14} />
 
-      <Button size="medium" variant="weak" display="block" onPress={handleStartPress}>
+      <Button size="md" variant="secondary" onPress={handleStartPress}>
         {t('list.startNow')}
       </Button>
     </Certificate>

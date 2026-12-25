@@ -419,7 +419,7 @@ function MemoListMore({
           {t('memo:list.nextPageFailed')}
         </Text>
       )}
-      <Button variant="weak" display="inline" {...props}>
+      <Button variant="secondary" {...props}>
         {t(hasError ? 'common:actions.retry' : 'memo:list.loadMore')}
       </Button>
     </VStack>

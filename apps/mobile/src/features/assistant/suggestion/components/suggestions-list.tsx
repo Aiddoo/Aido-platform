@@ -135,17 +135,10 @@ function SuggestionsListItem({
       <Spacing size={12} />
 
       <HStack gap={8} justify="end">
-        <Button
-          size="small"
-          display="inline"
-          variant="weak"
-          color="dark"
-          isLoading={isDismissing}
-          onPress={onDismiss}
-        >
+        <Button size="sm" variant="tertiary" isLoading={isDismissing} onPress={onDismiss}>
           {t('suggestions.item.dismiss')}
         </Button>
-        <Button size="small" display="inline" isDisabled={isDismissing} onPress={onMake}>
+        <Button size="sm" isDisabled={isDismissing} onPress={onMake}>
           {t('suggestions.item.make')}
         </Button>
       </HStack>
@@ -265,7 +258,7 @@ function SuggestionsListFree() {
         </Box>
       </ScallopedContainer>
 
-      <Button size="medium" onPress={handleSubscribePress}>
+      <Button size="md" onPress={handleSubscribePress}>
         {t('suggestions.paywall.subscribeCta')}
       </Button>
     </VStack>

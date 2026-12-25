@@ -166,7 +166,7 @@ function SuggestionStatusNeedsMoreTodos() {
       })}
     >
       <SuggestionStatus.ActionRow>
-        <Button size="small" display="inline" onPress={handleAddTodoPress}>
+        <Button size="sm" onPress={handleAddTodoPress}>
           {t('suggestions.status.addTodo')}
         </Button>
       </SuggestionStatus.ActionRow>
@@ -192,7 +192,7 @@ function SuggestionStatusNeedsAiConsent() {
       description={t('suggestions.status.needsAiConsentDescription')}
     >
       <SuggestionStatus.ActionRow>
-        <Button size="small" display="inline" onPress={() => aiConsent.requestAgreement()}>
+        <Button size="sm" onPress={() => aiConsent.requestAgreement()}>
           {t('consent.notice.action')}
         </Button>
       </SuggestionStatus.ActionRow>
@@ -221,12 +221,7 @@ function SuggestionStatusWaitingForNextRun({
       nextAnalysisAt={nextAnalysisAt}
     >
       {canRequestNow && (
-        <Button
-          size="small"
-          display="inline"
-          isLoading={requestAnalysis.isPending}
-          onPress={handleRequestPress}
-        >
+        <Button size="sm" isLoading={requestAnalysis.isPending} onPress={handleRequestPress}>
           {t('suggestions.status.requestNow')}
         </Button>
       )}

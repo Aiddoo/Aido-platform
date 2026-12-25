@@ -100,7 +100,7 @@ export function TodoImportProgress() {
           status="danger"
           title={t('progress.paused')}
           action={
-            <Button size="small" variant="weak" display="inline" onPress={handleResumePress}>
+            <Button size="sm" variant="secondary" onPress={handleResumePress}>
               {t('progress.resume')}
             </Button>
           }
@@ -115,7 +115,7 @@ export function TodoImportProgress() {
           description={appSettings.canOpen ? undefined : t('permission.deniedDescriptionMac')}
           action={
             appSettings.canOpen ? (
-              <Button size="small" variant="weak" display="inline" onPress={appSettings.open}>
+              <Button size="sm" variant="secondary" onPress={appSettings.open}>
                 {t('permission.openSettings')}
               </Button>
             ) : undefined

@@ -340,41 +340,25 @@ function VoiceNoteRecorderStoppedControls({
       <HStack gap={8}>
         <Box flex={1}>
           {hasHeard ? (
-            <Button
-              size="large"
-              variant="weak"
-              color="dark"
-              onPress={onSummarize}
-              testID="voice-note-summarize"
-            >
+            <Button variant="tertiary" onPress={onSummarize} testID="voice-note-summarize">
               {t('record.summarize')}
             </Button>
           ) : (
-            <Button
-              size="large"
-              variant="weak"
-              color="dark"
-              onPress={onClose}
-              testID="voice-note-stopped-close"
-            >
+            <Button variant="tertiary" onPress={onClose} testID="voice-note-stopped-close">
               {t('common:actions.close')}
             </Button>
           )}
         </Box>
         {canResume && (
           <Box flex={1}>
-            <Button size="large" onPress={onResume} testID="voice-note-resume">
+            <Button onPress={onResume} testID="voice-note-resume">
               {t('record.resume')}
             </Button>
           </Box>
         )}
         {isBlockedByPermission && speechSettings.canOpen && (
           <Box flex={1}>
-            <Button
-              size="large"
-              onPress={speechSettings.open}
-              testID="voice-note-permission-settings"
-            >
+            <Button onPress={speechSettings.open} testID="voice-note-permission-settings">
               {t('common:permissions.openSettings')}
             </Button>
           </Box>

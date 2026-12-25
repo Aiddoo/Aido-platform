@@ -114,7 +114,7 @@ function SuggestionsPreviewItem({ suggestion, timeFormat, isLast }: SuggestionsP
       <Spacing size={12} />
 
       <HStack justify="end">
-        <Button size="small" display="inline" onPress={handleMakePress}>
+        <Button size="sm" onPress={handleMakePress}>
           {t('suggestions.item.make')}
         </Button>
       </HStack>

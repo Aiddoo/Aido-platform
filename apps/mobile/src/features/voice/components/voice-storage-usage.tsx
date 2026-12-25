@@ -200,7 +200,7 @@ function RemoveRecordingButton({ draftId, onRemoved }: RemoveRecordingButtonProp
 
   if (draftId == null) {
     return (
-      <Button variant="weak" color="danger" onPress={remove} testID="voice-storage-remove-all">
+      <Button variant="tertiary" onPress={remove} testID="voice-storage-remove-all">
         {t('voiceStorage.removeAll')}
       </Button>
     );

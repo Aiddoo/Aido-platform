@@ -264,7 +264,7 @@ function SubscriptionCheckoutReceipt() {
             </Button>
           ))
           .with('manage', () => (
-            <Button onPress={openSubscriptionManagement} variant="weak" color="dark">
+            <Button onPress={openSubscriptionManagement} variant="tertiary">
               {t('subscriber.manageButton')}
             </Button>
           ))

@@ -155,7 +155,7 @@ function ReportListMore({
           {t('ai:report.loadFailed.more')}
         </Text>
       )}
-      <Button variant="weak" size="medium" display="inline" testID="report-list-more" {...props}>
+      <Button variant="secondary" size="md" testID="report-list-more" {...props}>
         {t(hasError ? 'common:actions.retry' : 'ai:report.list.loadMore')}
       </Button>
     </VStack>
@@ -378,7 +378,7 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
         ))}
       </VStack>
 
-      <Button size="medium" testID="report-free-subscribe" onPress={handleSubscribePress}>
+      <Button size="md" testID="report-free-subscribe" onPress={handleSubscribePress}>
         {t('report.list.subscribeCta')}
       </Button>
     </VStack>

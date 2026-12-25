@@ -128,10 +128,8 @@ function BlockedUserListUnblockButton({
 
   return (
     <Button
-      variant="weak"
-      color="dark"
-      size="small"
-      display="inline"
+      variant="tertiary"
+      size="sm"
       hitSlop={UNBLOCK_BUTTON_HIT_SLOP}
       isLoading={unblockUser.isPending}
       onPress={handleUnblock}

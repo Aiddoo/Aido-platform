@@ -45,9 +45,7 @@ export function WeatherLocationPrompt({
         </VStack>
 
         <Box className="px-4 pb-4">
-          <Button size="large" onPress={onAction}>
-            {actionLabel}
-          </Button>
+          <Button onPress={onAction}>{actionLabel}</Button>
         </Box>
       </ReadableContent>
     </StyledSafeAreaView>

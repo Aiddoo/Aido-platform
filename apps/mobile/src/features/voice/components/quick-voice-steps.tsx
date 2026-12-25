@@ -126,13 +126,11 @@ export function QuickVoiceListening({
         .with({ isOverLimit: true, canFinish: true }, () => (
           <VStack gap={8} testID="quick-voice-limit">
             <LimitMessage title={t('limit.title')} description={t('limit.description')} />
-            <Button size="large" onPress={onFinish} testID="quick-voice-finish">
+            <Button onPress={onFinish} testID="quick-voice-finish">
               {t('limit.finish')}
             </Button>
             <Button
-              size="large"
-              variant="weak"
-              color="dark"
+              variant="tertiary"
               onPress={onContinueAsVoiceNote}
               testID="quick-voice-continue-as-note"
             >
@@ -143,11 +141,7 @@ export function QuickVoiceListening({
         .with({ isOverLimit: true, canFinish: false }, () => (
           <VStack gap={8} testID="quick-voice-limit">
             <LimitMessage title={t('limit.titleEmpty')} description={t('limit.descriptionEmpty')} />
-            <Button
-              size="large"
-              onPress={onContinueAsVoiceNote}
-              testID="quick-voice-continue-as-note"
-            >
+            <Button onPress={onContinueAsVoiceNote} testID="quick-voice-continue-as-note">
               {t('limit.continueAsNote')}
             </Button>
           </VStack>
@@ -160,19 +154,13 @@ export function QuickVoiceListening({
             <HStack gap={8} align="center">
               {canFinish && (
                 <Box flex={1}>
-                  <Button
-                    size="large"
-                    variant="weak"
-                    color="dark"
-                    onPress={onFinish}
-                    testID="quick-voice-finish"
-                  >
+                  <Button variant="tertiary" onPress={onFinish} testID="quick-voice-finish">
                     {t('listening.done')}
                   </Button>
                 </Box>
               )}
               <Box flex={1}>
-                <Button size="large" onPress={onResume} testID="quick-voice-resume">
+                <Button onPress={onResume} testID="quick-voice-resume">
                   {t('listening.resume')}
                 </Button>
               </Box>
@@ -185,12 +173,7 @@ export function QuickVoiceListening({
               {t('listening.autoFinishHint')}
             </Text>
             <Box className="overflow-hidden rounded-xl">
-              <Button
-                size="large"
-                isDisabled={!canFinish}
-                onPress={onFinish}
-                testID="quick-voice-finish"
-              >
+              <Button isDisabled={!canFinish} onPress={onFinish} testID="quick-voice-finish">
                 {t('listening.done')}
               </Button>
               <SilenceFill isQuiet={isQuiet && canFinish} />
@@ -276,7 +259,7 @@ export function QuickVoiceReview({
 
   const restartButton = (
     <Box className="flex-1">
-      <Button variant="weak" color="dark" onPress={onRestart} testID="quick-voice-restart">
+      <Button variant="tertiary" onPress={onRestart} testID="quick-voice-restart">
         {t('review.restart')}
       </Button>
     </Box>
@@ -439,8 +422,7 @@ function QuickVoiceFailedPermissionOff({ canFinish, onFinish }: QuickVoicePermis
           )}
           {speechSettings.canOpen && (
             <Button
-              size="small"
-              display="inline"
+              size="sm"
               onPress={speechSettings.open}
               testID="quick-voice-permission-settings"
             >

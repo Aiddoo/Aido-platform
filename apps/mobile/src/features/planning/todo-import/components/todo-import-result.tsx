@@ -91,7 +91,6 @@ export function TodoImportResult() {
 
       <VStack gap={8}>
         <Button
-          size="large"
           onPress={() =>
             leaveToFeed(
               firstDate == null ? '/feed' : { pathname: '/feed', params: { date: firstDate } },

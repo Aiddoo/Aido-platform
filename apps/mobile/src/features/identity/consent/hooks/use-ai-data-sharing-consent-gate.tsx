@@ -257,10 +257,7 @@ function AiConsentPromptActions({ onAgree, onLater }: AiConsentPromptActionsProp
 
   const later = (
     <Button
-      variant="weak"
-      color="dark"
-      size="large"
-      display="full"
+      variant="tertiary"
       onPress={onLater}
       isDisabled={updateConsent.isPending}
       testID="ai-consent-later"
@@ -270,9 +267,6 @@ function AiConsentPromptActions({ onAgree, onLater }: AiConsentPromptActionsProp
   );
   const agree = (
     <Button
-      color="primary"
-      size="large"
-      display="full"
       onPress={() => updateConsent.mutate({ agreed: true }, { onSuccess: () => onAgree() })}
       isLoading={updateConsent.isPending}
       testID="ai-consent-agree"

@@ -538,8 +538,6 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
 
   return (
     <Button
-      display="full"
-      size="xlarge"
       isLoading={isSubmitting}
       // 옮기고 닫히는 동안에도 값이 남아 다시 눌리므로 성공한 뒤에는 꺼 둔다
       isDisabled={targetCount === 0 || isSubmitSuccessful}
@@ -553,10 +551,6 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
 function RescheduleSubmitButtonLoading() {
   const { t } = useTranslation('weather');
 
-  return (
-    <Button display="full" size="xlarge" isDisabled>
-      {t('reschedule.submit', { count: 0 })}
-    </Button>
-  );
+  return <Button isDisabled>{t('reschedule.submit', { count: 0 })}</Button>;
 }
 RescheduleSubmitButton.Loading = RescheduleSubmitButtonLoading;

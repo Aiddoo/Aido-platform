@@ -129,10 +129,8 @@ function FriendSearchListAction({
     ))
     .with('pending', () => (
       <Button
-        variant="weak"
-        color="danger"
-        size="small"
-        display="inline"
+        variant="tertiary"
+        size="sm"
         isDisabled={isProcessing}
         onPress={() => cancelRequest.mutate(user.id)}
       >
@@ -140,14 +138,7 @@ function FriendSearchListAction({
       </Button>
     ))
     .with('none', () => (
-      <Button
-        variant="fill"
-        color="primary"
-        size="small"
-        display="inline"
-        isDisabled={isProcessing}
-        onPress={() => sendRequest.mutate(user.userTag)}
-      >
+      <Button size="sm" isDisabled={isProcessing} onPress={() => sendRequest.mutate(user.userTag)}>
         {t('search.action.add')}
       </Button>
     ))

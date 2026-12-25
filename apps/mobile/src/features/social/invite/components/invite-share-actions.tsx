@@ -169,7 +169,7 @@ function InviteSecondaryShareButton({
   ...props
 }: InviteSecondaryShareButtonProps) {
   return (
-    <Button variant="weak" color="dark" className={cn('h-[50px] bg-gray-2', className)} {...props}>
+    <Button variant="tertiary" className={cn('h-[50px] bg-gray-2', className)} {...props}>
       <HStack align="center" gap={6}>
         {icon}
         <Text size="b3" weight="semibold">

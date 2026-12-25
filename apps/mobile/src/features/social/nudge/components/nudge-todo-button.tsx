@@ -29,8 +29,7 @@ export function NudgeTodoButton() {
 
   return (
     <Button
-      variant="weak"
-      color="dark"
+      variant="tertiary"
       isDisabled={nudge.todoTitle == null}
       className="p-4"
       onPress={openTodo}

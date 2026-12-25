@@ -207,10 +207,8 @@ function FriendListItem({ friend, isEditing, onDelete }: FriendListItemProps) {
                   >
                     <Button
                       testID="friend-delete"
-                      variant="weak"
-                      color="danger"
-                      size="small"
-                      display="inline"
+                      variant="tertiary"
+                      size="sm"
                       onPress={() => onDelete({ userId: friend.id, displayName })}
                     >
                       {t('actions.delete')}

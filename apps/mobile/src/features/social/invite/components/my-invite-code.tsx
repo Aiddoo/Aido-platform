@@ -70,10 +70,8 @@ export function MyInviteCode() {
 
         <Button
           className="shrink-0"
-          size="medium"
-          variant="weak"
-          display="inline"
-          radius="md"
+          size="md"
+          variant="secondary"
           accessibilityLabel={t('myInvite.copyLink')}
           isDisabled={share.isPending}
           onPress={() =>

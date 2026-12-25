@@ -154,10 +154,8 @@ function CategoryListEditItem({ category }: CategoryListItemProps) {
         right={
           <HStack align="center" gap={4}>
             <Button
-              variant="weak"
-              color="dark"
-              size="small"
-              display="inline"
+              variant="tertiary"
+              size="sm"
               isDisabled={isOptimistic}
               onPress={() =>
                 push({
@@ -169,10 +167,8 @@ function CategoryListEditItem({ category }: CategoryListItemProps) {
               {t('actions.edit')}
             </Button>
             <Button
-              variant="weak"
-              color="danger"
-              size="small"
-              display="inline"
+              variant="tertiary"
+              size="sm"
               isDisabled={isOptimistic}
               onPress={handleDeletePress}
               testID={`category-delete-${category.id}`}

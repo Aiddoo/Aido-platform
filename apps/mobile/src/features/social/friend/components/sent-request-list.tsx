@@ -71,10 +71,8 @@ function SentRequestListCancelButton({ requestId }: { requestId: string }) {
 
   return (
     <Button
-      variant="weak"
-      color="danger"
-      size="small"
-      display="inline"
+      variant="tertiary"
+      size="sm"
       onPress={() => cancel.mutate(requestId)}
       isDisabled={cancel.isPending}
     >
