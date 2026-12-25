@@ -270,6 +270,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
   // 말로 메모의 녹음은 기기 밖으로 나가지 않는다. 초안은 암호화 초안 저장소, 녹음은 문서 폴더에 둔다
   const voiceNoteDraftRepository = createVoiceNoteDraftRepository({
     storage: draftStorage,
+    isStorageOpen: isEncryptedStorageOpen,
     logger,
   });
   const voiceRecordingRepository = createVoiceRecordingRepository(ports.localFileSystem, logger);

@@ -35,7 +35,7 @@ export function useClaimDeviceDataForUser(): void {
       draftService.removeAllExceptOwner(accountId);
       queryCacheStorage.setOwner(accountId);
       voiceNoteStorageService.removeAllExceptOwner(accountId);
-      voiceNoteStorageService.removeExpired(accountId);
+      voiceNoteStorageService.removeExpiredRecordings(accountId);
     }
   }, [accountId, draftService, queryCacheStorage, voiceNoteStorageService]);
 }

@@ -25,7 +25,14 @@ const voiceCaptureFailureReasonSchema = z.enum([
 ]);
 export type VoiceCaptureFailureReason = z.infer<typeof voiceCaptureFailureReasonSchema>;
 
-const voicePauseCauseSchema = z.enum(['app-background', 'interrupted', 'user', 'limit']);
+const voicePauseCauseSchema = z.enum([
+  'app-background',
+  'interrupted',
+  'user',
+  'limit',
+  // 기기에 자리가 없어 들은 글자를 저장하지 못했다
+  'storage-full',
+]);
 export type VoicePauseCause = z.infer<typeof voicePauseCauseSchema>;
 
 const captureBaseSchema = z.object({

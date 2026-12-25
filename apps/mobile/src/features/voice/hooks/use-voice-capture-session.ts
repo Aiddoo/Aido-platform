@@ -89,6 +89,8 @@ export interface VoiceCaptureControls {
   pause: () => void;
   /** 다른 화면이 올라와 듣기를 멈춘다 */
   interrupt: () => void;
+  /** 들은 글자를 저장할 자리가 없어 듣기를 멈춘다 */
+  pauseForStorage: () => void;
   resume: () => void;
   cancel: () => void;
   /** 들은 글자를 말로 메모하기로 넘겼다. 취소와 달리 이어 가는 것이라 따로 남긴다 */
@@ -160,6 +162,7 @@ export function useVoiceCaptureSession({
     finish: () => finishCapture(parts),
     pause: () => pauseCapture(parts, 'user'),
     interrupt: () => pauseCapture(parts, 'interrupted'),
+    pauseForStorage: () => pauseCapture(parts, 'storage-full'),
     resume,
     cancel: () => resetCapture(parts, 'cancelled'),
     handOff: () => resetCapture(parts, 'upgraded'),

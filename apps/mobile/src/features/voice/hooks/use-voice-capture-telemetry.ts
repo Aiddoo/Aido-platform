@@ -25,6 +25,7 @@ const PAUSE_CAUSE_PARAMS = {
   interrupted: 'interrupted',
   user: 'user',
   limit: 'limit',
+  'storage-full': 'storage_full',
 } as const satisfies Record<VoicePauseCause, string>;
 
 interface UseVoiceCaptureTelemetryOptions {

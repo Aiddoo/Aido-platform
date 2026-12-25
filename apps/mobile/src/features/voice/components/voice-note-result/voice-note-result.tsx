@@ -43,6 +43,7 @@ import { match } from 'ts-pattern';
 import type { VoiceNoteKeyPoint } from '../../domains/voice-note-digest.model';
 import { VoiceNotePolicy } from '../../domains/voice-note.model';
 import { useCurrentVoiceNote } from '../../hooks/use-current-voice-note';
+import { useHoldRecordings } from '../../hooks/use-hold-recordings';
 import { useVoiceNotePlayback } from '../../hooks/use-voice-note-playback';
 import { useVoiceNotePlayer, type VoiceNotePlayer } from '../../hooks/use-voice-note-player';
 import { type VoiceNoteTab, voiceNoteTabSchema } from '../../schemas/voice-note-params.schema';
@@ -474,6 +475,7 @@ function useSuspenseVoiceNoteResultPlayer() {
     }),
   );
   const player = useVoiceNotePlayer({ parts, durationMs: note.durationMs });
+  useHoldRecordings(note.draftId);
 
   useOnScreenBlur(() => {
     if (player.getPlayback().isPlaying) {

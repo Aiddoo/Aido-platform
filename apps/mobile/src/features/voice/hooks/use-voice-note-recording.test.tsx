@@ -1075,6 +1075,44 @@ describe('useVoiceNoteRecording', () => {
     expect(saved?.recordings).toEqual([]);
   });
 
+  it('저장 공간이 차 글자를 쓰지 못하면 마이크를 끄고, 마지막 소리 조각을 지운 자리에 글자를 남긴다', async () => {
+    // Given
+    const files = createLocalFileSystemFake();
+    const offlineModelDeclines = createOfflineModelDeclines();
+    const { draftStorage } = offlineModelDeclines;
+    const { speechRecognizer, di } = await renderRecording({ files, offlineModelDeclines });
+    const writeDraft = draftStorage.set.getMockImplementation();
+    const uri = files.addFile(RECORDING_DIRECTORY, 'recording_a.wav');
+    draftStorage.set.mockImplementation((key, value) => {
+      if (files.listFiles(RECORDING_DIRECTORY).length > 0) {
+        throw new Error('disk full');
+      }
+      writeDraft?.(key, value);
+    });
+    await start(speechRecognizer);
+    await act(async () => speechRecognizer.emit({ type: 'recording-started', uri }));
+
+    // When
+    await say(speechRecognizer, '꼭 남아야 하는 말');
+    await act(async () => jest.advanceTimersByTimeAsync(1_000));
+
+    // Then
+    expect(speechRecognizer.stop).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('status')).toHaveTextContent('paused');
+
+    // When
+    await act(async () => speechRecognizer.emit({ type: 'recording-saved', uri }));
+    await act(async () => speechRecognizer.emit({ type: 'end' }));
+    await act(async () => jest.advanceTimersByTimeAsync(5_000));
+
+    // Then
+    const [note] = di.voiceNoteDraftRepository.findAll(ACCOUNT_ID);
+    expect(note?.sentences.map(({ text }) => text)).toEqual(['꼭 남아야 하는 말']);
+    expect(note?.recordings).toEqual([]);
+    expect(files.listFiles(RECORDING_DIRECTORY)).toEqual([]);
+    expect(speechRecognizer.abort).not.toHaveBeenCalled();
+  });
+
   it('녹음 폴더를 만들지 못하면 파일 없이 글자만 받으며 듣는다', async () => {
     // Given
     const files = createLocalFileSystemFake();
