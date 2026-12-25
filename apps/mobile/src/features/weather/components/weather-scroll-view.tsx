@@ -7,7 +7,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { type PropsWithChildren } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Canvas, LinearGradient, Mask, Rect, vec } from 'react-native-skia';
+import { Canvas, LinearGradient, Mask, mix, Rect, vec } from 'react-native-skia';
 import { useUniwind } from 'uniwind';
 
 import { useWeatherScene } from '../hooks/use-weather-scene';
@@ -117,9 +117,7 @@ function TopFade({ solidHeight, height }: TopFadeProps) {
                 ]}
                 positions={[
                   0,
-                  ...FADE_STOPS.map(
-                    ([offset]) => (solidHeight + (height - solidHeight) * offset) / height,
-                  ),
+                  ...FADE_STOPS.map(([offset]) => mix(offset, solidHeight, height) / height),
                 ]}
               />
             </Rect>
