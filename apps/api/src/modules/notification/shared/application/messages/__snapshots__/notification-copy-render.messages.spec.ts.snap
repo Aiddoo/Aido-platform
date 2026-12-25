@@ -913,7 +913,7 @@ exports[`en 푸시 문구 렌더 스냅샷 > 마일스톤 FIRST_FRIEND 1`] = `
 exports[`en 푸시 문구 렌더 스냅샷 > 마일스톤 STREAK_3 1`] = `
 [
   {
-    "body": "Tomorrow makes 4",
+    "body": "You finished every to-do, every day",
     "title": "3 days in a row",
     "variantId": "default",
   },
@@ -5523,7 +5523,7 @@ exports[`ko 푸시 문구 렌더 스냅샷 > 마일스톤 FIRST_FRIEND 1`] = `
 exports[`ko 푸시 문구 렌더 스냅샷 > 마일스톤 STREAK_3 1`] = `
 [
   {
-    "body": "내일이면 4일째예요",
+    "body": "하루도 거르지 않고 이어왔어요",
     "title": "3일 연속 모두 끝냈어요",
     "variantId": "default",
   },
