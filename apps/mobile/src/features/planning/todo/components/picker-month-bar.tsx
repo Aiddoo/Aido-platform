@@ -1,30 +1,27 @@
-import type { DateKey } from '@src/shared/date/date-key';
+import { addMonthsToDateKey, type DateKey } from '@src/shared/date/date-key';
 import { formatDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { ArrowLeftIcon, ArrowRightIcon, HStack, IconButton, Text } from '@src/shared/ui';
+import type { ComponentProps } from 'react';
 
-interface PickerMonthBarProps {
-  /** 보이는 달의 아무 날(YYYY-MM-DD) */
-  displayMonthKey: DateKey;
-  onPreviousMonth: () => void;
-  onNextMonth: () => void;
+interface PickerMonthBarProps extends Omit<ComponentProps<typeof HStack>, 'children'> {
+  /** 보이는 달의 1일 */
+  value: DateKey;
+  onChange: (monthKey: DateKey) => void;
 }
 
-export function PickerMonthBar({
-  displayMonthKey,
-  onPreviousMonth,
-  onNextMonth,
-}: PickerMonthBarProps) {
+/** 보이는 달의 이름과 이전·다음 달 버튼 */
+export function PickerMonthBar({ value, onChange, ...props }: PickerMonthBarProps) {
   const { t } = useTranslation('common');
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
 
   return (
-    <HStack align="center">
+    <HStack align="center" {...props}>
       <Text size="b2" weight="bold" className="flex-1 px-2">
-        {formatDateKeyLabel(displayMonthKey, 'yearMonth', dateFormatContext)}
+        {formatDateKeyLabel(value, 'yearMonth', dateFormatContext)}
       </Text>
       <IconButton
         accessibilityLabel={t('calendar.previousMonth')}
@@ -35,7 +32,7 @@ export function PickerMonthBar({
             colorClassName="text-muted"
           />
         }
-        onPress={onPreviousMonth}
+        onPress={() => onChange(addMonthsToDateKey(value, -1))}
       />
       <IconButton
         accessibilityLabel={t('calendar.nextMonth')}
@@ -46,7 +43,7 @@ export function PickerMonthBar({
             colorClassName="text-muted"
           />
         }
-        onPress={onNextMonth}
+        onPress={() => onChange(addMonthsToDateKey(value, 1))}
       />
     </HStack>
   );

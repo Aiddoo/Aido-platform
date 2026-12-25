@@ -475,15 +475,11 @@ function RepeatCalendar({
   occurrenceKeys,
   onValueChange,
 }: RepeatCalendarProps) {
-  const { displayMonthKey, weeks, goToPreviousMonth, goToNextMonth } = picker;
+  const { displayMonthKey, weeks, showMonth } = picker;
 
   return (
     <VStack gap={16}>
-      <PickerMonthBar
-        displayMonthKey={displayMonthKey}
-        onPreviousMonth={goToPreviousMonth}
-        onNextMonth={goToNextMonth}
-      />
+      <PickerMonthBar value={displayMonthKey} onChange={showMonth} />
 
       <WeekdayRow />
 
