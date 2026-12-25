@@ -253,8 +253,8 @@ describe('FeedScreen', () => {
           'v1/todo-categories': 1,
           'v1/todos': 1,
           'v1/todos/summary': 1,
-          // 고른 달과 앞뒤 달
-          'v1/daily-completions': 3,
+          // 보고 있는 주를 덮는 달. 옆 주는 달이 다를 때만 더 받는다
+          'v1/daily-completions': 1,
         }),
       );
       expect(getTodoRequestDates(httpClient)).toEqual([TODAY]);

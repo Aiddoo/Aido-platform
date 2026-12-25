@@ -25,10 +25,13 @@
   },
   "daysOfWeekSeparator": "·",
   "calendar": {
+    "goToToday": "오늘로 가기",
     "nextMonth": "다음 달",
     "nextWeek": "다음 주",
+    "nextYear": "다음 해",
     "previousMonth": "이전 달",
     "previousWeek": "이전 주",
+    "previousYear": "이전 해",
     "weekHeader": "{{month}} {{week}}주차"
   },
   "relativeDay": {

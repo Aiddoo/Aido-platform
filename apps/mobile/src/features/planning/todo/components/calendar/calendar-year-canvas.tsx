@@ -32,7 +32,7 @@ interface CalendarYearCanvasProps {
 
 /** 열두 달의 숫자와 표시를 Canvas 하나에 그린다. 숫자는 기록과 상관없어 하루를 체크해도 다시 그리지 않는다 */
 export function CalendarYearCanvas({ layout, months, marks }: CalendarYearCanvasProps) {
-  const todayColor = useResolvedColor('text-main');
+  const todayColor = useResolvedColor('text-accent');
   const onTodayColor = useResolvedColor('text-accent-foreground');
   const pastColor = useResolvedColor('text-foreground');
   const upcomingColor = useResolvedColor('text-muted');

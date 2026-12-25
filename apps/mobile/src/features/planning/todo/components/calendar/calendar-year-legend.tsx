@@ -18,10 +18,10 @@ interface CalendarYearLegendProps {
 /** 표시를 읽는 법. 날짜마다 정확한 수는 월 보기의 칸이 읽어 준다 */
 export function CalendarYearLegend({ color }: CalendarYearLegendProps) {
   const { t } = useTranslation('todo');
-  const brandColor = useResolvedColor('text-main');
+  const accentColor = useResolvedColor('text-accent');
   const [paperColor, paperRatio] = useCompleteDayPaper();
   const shapes = getYearDayShapes(LEGEND_CELL_WIDTH);
-  const markColor = color ?? brandColor;
+  const markColor = color ?? accentColor;
 
   return (
     <HStack
@@ -69,7 +69,7 @@ function LegendItem({ name, children }: { name: string; children: ReactNode }) {
       >
         {children}
       </Svg>
-      <Text size="e1" weight="semibold" shade={6}>
+      <Text size="e1" weight="semibold" color="muted">
         {name}
       </Text>
     </HStack>

@@ -61,7 +61,7 @@ export function RepeatHorizonHint({ shouldShowHint = true }: RepeatHorizonHintPr
             <InfoIcon
               width={fontScaledSize(16)}
               height={fontScaledSize(16)}
-              colorClassName="text-gray-6"
+              colorClassName="text-muted"
             />
           }
         >

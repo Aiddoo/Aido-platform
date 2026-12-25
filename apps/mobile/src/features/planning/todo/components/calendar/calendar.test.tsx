@@ -164,13 +164,13 @@ describe('Calendar', () => {
       setupFakeTimersPerTest({ now: new Date(2026, 10, 13, 9) });
 
       it.each<{ viewMode: CalendarViewMode; date: string }>([
-        { viewMode: 'week', date: '2026-11-25' },
-        { viewMode: 'month', date: '2027-01-15' },
+        { viewMode: 'week', date: '2026-11-18' },
+        { viewMode: 'month', date: '2026-12-15' },
       ])(
         "$viewMode 보기에서 '오늘'로 넘기는 사이 폭이 바뀌어도 오늘이 있는 쪽을 보인다",
         async ({ viewMode, date }) => {
           // Given
-          // 오늘 쪽이 고른 쪽보다 두 쪽 앞이라 '오늘'은 넘기는 애니메이션으로 간다
+          // 오늘 쪽이 고른 쪽의 바로 앞이라 '오늘'은 넘기는 애니메이션으로 간다
           await renderCalendar(viewMode, { date });
           await layoutPager(FULL_SCREEN_PAGE_WIDTH_PT);
 
@@ -178,18 +178,18 @@ describe('Calendar', () => {
           // 넘기기가 이미 좁아진 뷰포트에서 끝나 옛 폭 목록이 스크롤 끝을 보낸 뒤 새 폭으로 바뀐다
           await fireEvent.press(screen.getByText('오늘'));
           await resizePagerAfterStaleScrollEnd({
-            page: CALENDAR_CENTER_PAGE - 2,
+            page: CALENDAR_CENTER_PAGE - 1,
             fromWidth: FULL_SCREEN_PAGE_WIDTH_PT,
             toWidth: WINDOWED_PAGE_WIDTH_PT,
           });
 
           // Then
-          // 고치기 전에는 258 × 400 ÷ 320 → 323쪽을 골랐다
+          // 고치기 전에는 259 × 400 ÷ 320 → 324쪽을 골랐다
           expect(screen.getByRole('button', { name: '2026년 11월 13일' })).toBeSelected();
         },
       );
 
-      it("윈도우형으로 바꾸는 사이 옛 목록이 알린 쪽이 반영되지 않아도 '오늘'을 누르면 오늘이 있는 주를 보인다", async () => {
+      it('윈도우형으로 바꾸는 사이 옛 목록이 알린 쪽이 반영되지 않아도 오늘이 있는 주를 보인다', async () => {
         // Given
         // iPad QA처럼 오늘을 보던 400 폭 목록이 사이드바를 연 목록 폭(680) 뷰포트에서 스크롤 끝을 보내고,
         // 같은 순간 피드 링크가 날짜를 오늘로 다시 열어 고른 날짜는 그대로 오늘이다
@@ -204,10 +204,9 @@ describe('Calendar', () => {
           );
           router.setParams({ date: undefined });
         });
-        await layoutPager(WINDOWED_PAGE_WIDTH_PT);
 
         // When
-        await fireEvent.press(screen.getByText('오늘'));
+        await layoutPager(WINDOWED_PAGE_WIDTH_PT);
 
         // Then
         // 고치기 전에는 머리가 '11월 2주차'인 채 260 × 400 ÷ 680 → 153쪽(2024-10-20 주)이 남았다

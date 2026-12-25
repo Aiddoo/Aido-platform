@@ -1,33 +1,9 @@
 import { ANIMATION } from '@src/shared/constants/animation';
-import { DAYS_PER_WEEK } from '@src/shared/constants/time-units';
-import {
-  addDaysToDateKey,
-  addMonthsToDateKey,
-  diffDateKeysInCalendarWeeks,
-  diffDateKeysInMonths,
-  getCalendarWeek,
-  getDayOfWeek,
-  getMonthStartDateKey,
-  type DateKey,
-} from '@src/shared/date/date-key';
-import { getDaysSinceCalendarWeekStart } from '@src/shared/date/week-start';
-import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
+import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
-import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { useStoredValue } from '@src/shared/storage/use-stored-value';
-import {
-  Box,
-  FishIcon,
-  HStack,
-  QueryErrorFallback,
-  Text,
-  usePaneColumns,
-  VStack,
-} from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
-import { PressableFeedback } from 'heroui-native';
-import { memo, type ReactNode, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Box, QueryErrorFallback, usePaneColumns, VStack } from '@src/shared/ui';
+import { type ComponentType, type ReactNode, useDeferredValue, useEffect } from 'react';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -36,31 +12,21 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
-import type { DailyCompletionSummary } from '../../domains/daily-completion.model';
+import { useCalendarView } from '../../hooks/use-calendar-view';
 import { useFeedDateKey } from '../../hooks/use-feed-params';
-import type { CompletionsByDate } from '../../queries/todo.queries';
-import { calendarViewModeStoredValue } from '../../schemas/calendar-view-mode-storage.schema';
-import {
-  type CalendarDayType,
-  DAY_TYPE_COLOR,
-  getMonthViewDayState,
-} from '../../utils/calendar-day.view-model';
-import {
-  type CalendarDayCell,
-  FEED_MONTH_WEEK_COUNT,
-  getFeedMonthWeeks,
-  getFeedWeekCells,
-} from '../../utils/calendar-month.view-model';
-import { clampCalendarPage } from '../../utils/calendar-pager.geometry';
-import { CALENDAR_CENTER_PAGE, CALENDAR_TOTAL_PAGES, CalendarPager } from './calendar-pager';
+import type { CalendarView } from '../../schemas/feed-params.schema';
+import { CALENDAR_ROW_METRICS } from '../../utils/calendar-grid.geometry';
+import { getCalendarPageKey, getCalendarPageWeekCount } from '../../utils/calendar-grid.view-model';
+import { getCalendarYearLayout } from '../../utils/calendar-year.geometry';
+import { CalendarGrid, type CalendarPageProps } from './calendar-grid';
+import { CalendarMonthPager } from './calendar-month-pager';
 import { CalendarTitleBar } from './calendar-title-bar';
+import { CalendarWeekPager } from './calendar-week-pager';
+import { CalendarYearPager, type CalendarYearProps } from './calendar-year-pager';
 import { WeekdayRow } from './weekday-row';
 
-const CALENDAR_DATE_CELL_HEIGHT = 56;
-const MAX_CATEGORY_INDICATOR_COUNT = 3;
-const EMPTY_COMPLETIONS: CompletionsByDate = {};
 const PAGER_HEIGHT_TIMING = {
   duration: ANIMATION.durationMs.normal,
   easing: Easing.out(Easing.cubic),
@@ -68,39 +34,39 @@ const PAGER_HEIGHT_TIMING = {
 };
 
 interface CalendarProps {
-  completions?: CompletionsByDate;
+  /** 주나 달 한 쪽. 자기 날의 완료 기록을 읽어 CalendarGrid로 그린다. 없으면 표시 없는 달력이다 */
+  page?: ComponentType<CalendarPageProps>;
+  /** 한 해. 자기 해의 완료 기록을 읽어 CalendarYearPager로 그린다 */
+  year?: ComponentType<CalendarYearProps>;
   status?: ReactNode;
 }
 
-export function Calendar({ completions = EMPTY_COMPLETIONS, status }: CalendarProps) {
-  const [viewMode] = useStoredValue(calendarViewModeStoredValue);
+export function Calendar({
+  page = CalendarGrid,
+  year: Year = CalendarYearPager,
+  status,
+}: CalendarProps) {
+  const [view] = useCalendarView();
   const [pageWidth, handlePagerLayout] = useCalendarPageWidth();
-
-  const pagerHeight = match(viewMode)
-    .with('week', () => CALENDAR_DATE_CELL_HEIGHT)
-    .with('month', () => FEED_MONTH_WEEK_COUNT * CALENDAR_DATE_CELL_HEIGHT)
-    .exhaustive();
+  const pagerHeight = useCalendarPagerHeight({ view, pageWidth });
 
   return (
-    <VStack className="bg-white" gap={8}>
+    <VStack className="bg-background">
       <CalendarTitleBar />
 
-      <WeekdayRow />
+      {view !== 'year' && <WeekdayRow />}
 
       <CalendarHeightTransition height={pagerHeight}>
         {/* 높이가 바뀌는 바깥이 아니라 내용에서 재어 애니메이션 동안 layout 이벤트가 이어지지 않는다 */}
         <Box onLayout={handlePagerLayout}>
-          {match(viewMode)
-            .with('week', () => (
-              <CalendarWeekPager pageWidth={pageWidth} completions={completions} />
-            ))
-            .with('month', () => (
-              <CalendarMonthPager pageWidth={pageWidth} completions={completions} />
-            ))
+          {match(view)
+            .with('week', () => <CalendarWeekPager page={page} pageWidth={pageWidth} />)
+            .with('month', () => <CalendarMonthPager page={page} pageWidth={pageWidth} />)
+            .with('year', () => <Year pageWidth={pageWidth} />)
             .exhaustive()}
         </Box>
       </CalendarHeightTransition>
-      {status != null && <Box className="px-4">{status}</Box>}
+      {status != null && <Box className="px-4 pt-2">{status}</Box>}
     </VStack>
   );
 }
@@ -132,6 +98,27 @@ function useCalendarPageWidth() {
   return [pageWidth, handleLayout] as const;
 }
 
+interface CalendarPagerHeightInput {
+  view: CalendarView;
+  pageWidth: number;
+}
+
+/** 기록을 기다리지 않고 날짜와 폭만으로 정해, 받기 전과 뒤의 높이가 같다. 월 보기는 그 달이 걸친 주만큼이다 */
+function useCalendarPagerHeight({ view, pageWidth }: CalendarPagerHeightInput): number {
+  const [selectedDateKey] = useFeedDateKey();
+  const fontScaleRatio = useFontScaleRatio();
+
+  return match(view)
+    .with('year', () => getCalendarYearLayout({ pageWidth, fontScaleRatio }).height)
+    .with(
+      P.union('week', 'month'),
+      (viewMode) =>
+        CALENDAR_ROW_METRICS[viewMode].height *
+        getCalendarPageWeekCount(viewMode, getCalendarPageKey(viewMode, selectedDateKey)),
+    )
+    .exhaustive();
+}
+
 interface CalendarHeightTransitionProps {
   height: number;
   children: ReactNode;
@@ -148,279 +135,4 @@ function CalendarHeightTransition({ height, children }: CalendarHeightTransition
   const animatedStyle = useAnimatedStyle(() => ({ height: animatedHeight.get() }));
 
   return <Animated.View style={[{ overflow: 'hidden' }, animatedStyle]}>{children}</Animated.View>;
-}
-
-interface CalendarWeekPagerProps {
-  pageWidth: number;
-  completions: CompletionsByDate;
-}
-
-function CalendarWeekPager({ pageWidth, completions }: CalendarWeekPagerProps) {
-  const [selectedDateKey, setSelectedDateKey] = useFeedDateKey();
-  const todayKey = useTodayKey();
-  // 처음 연 날의 주를 가운데 쪽으로 고정한다. 이후 날짜를 골라도 바뀌지 않는다
-  const [baseWeekKey] = useState(() => getCalendarWeek(selectedDateKey).startDateKey);
-
-  const getWeekKeyAtPage = (page: number) =>
-    addDaysToDateKey(baseWeekKey, (page - CALENDAR_CENTER_PAGE) * DAYS_PER_WEEK);
-
-  const handleChange = (page: number) => {
-    setSelectedDateKey(
-      addDaysToDateKey(
-        getWeekKeyAtPage(page),
-        getDaysSinceCalendarWeekStart(getDayOfWeek(selectedDateKey)),
-      ),
-    );
-  };
-
-  return (
-    <CalendarPager
-      value={clampCalendarPage(
-        diffDateKeysInCalendarWeeks(baseWeekKey, selectedDateKey) + CALENDAR_CENTER_PAGE,
-        CALENDAR_TOTAL_PAGES,
-      )}
-      pageWidth={pageWidth}
-      onChange={handleChange}
-    >
-      {(page) => (
-        <WeekRow
-          weekKey={getWeekKeyAtPage(page)}
-          selectedDateKey={selectedDateKey}
-          todayKey={todayKey}
-          completions={completions}
-          onSelect={setSelectedDateKey}
-        />
-      )}
-    </CalendarPager>
-  );
-}
-
-interface CalendarMonthPagerProps {
-  pageWidth: number;
-  completions: CompletionsByDate;
-}
-
-function CalendarMonthPager({ pageWidth, completions }: CalendarMonthPagerProps) {
-  const [selectedDateKey, setSelectedDateKey] = useFeedDateKey();
-  const todayKey = useTodayKey();
-  // 처음 연 날의 달을 가운데 쪽으로 고정한다. 이후 날짜를 골라도 바뀌지 않는다
-  const [baseMonthKey] = useState(() => getMonthStartDateKey(selectedDateKey));
-
-  const getMonthKeyAtPage = (page: number) =>
-    addMonthsToDateKey(baseMonthKey, page - CALENDAR_CENTER_PAGE);
-
-  // 달만 옮기고 일은 고른 날의 일을 쓴다. 그 달에 없는 일은 마지막 날이다
-  const handleChange = (page: number) => {
-    setSelectedDateKey(
-      addMonthsToDateKey(
-        selectedDateKey,
-        diffDateKeysInMonths(selectedDateKey, getMonthKeyAtPage(page)),
-      ),
-    );
-  };
-
-  return (
-    <CalendarPager
-      value={clampCalendarPage(
-        diffDateKeysInMonths(baseMonthKey, selectedDateKey) + CALENDAR_CENTER_PAGE,
-        CALENDAR_TOTAL_PAGES,
-      )}
-      pageWidth={pageWidth}
-      onChange={handleChange}
-    >
-      {(page) => (
-        <MonthGrid
-          monthKey={getMonthKeyAtPage(page)}
-          selectedDateKey={selectedDateKey}
-          todayKey={todayKey}
-          completions={completions}
-          onSelect={setSelectedDateKey}
-        />
-      )}
-    </CalendarPager>
-  );
-}
-
-interface CalendarPageProps {
-  selectedDateKey: DateKey;
-  todayKey: DateKey;
-  completions: CompletionsByDate;
-  onSelect: (dateKey: DateKey) => void;
-}
-
-interface WeekRowProps extends CalendarPageProps {
-  weekKey: DateKey;
-}
-
-function WeekRow({ weekKey, selectedDateKey, todayKey, completions, onSelect }: WeekRowProps) {
-  const { locale, timezone } = useDateFormatContext();
-  // 주·언어가 같으면 칸 글자와 요일을 다시 만들지 않는다. 날짜를 골라도 Intl을 부르지 않는다
-  const days = useMemo(
-    () => getFeedWeekCells(weekKey, { locale, timezone }),
-    [weekKey, locale, timezone],
-  );
-
-  return (
-    <HStack className="px-2">
-      {days.map((day) => (
-        <CalendarDay
-          key={day.dateKey}
-          day={day}
-          selectedDateKey={selectedDateKey}
-          todayKey={todayKey}
-          completions={completions}
-          onSelect={onSelect}
-        />
-      ))}
-    </HStack>
-  );
-}
-
-interface MonthGridProps extends CalendarPageProps {
-  monthKey: DateKey;
-}
-
-function MonthGrid({ monthKey, selectedDateKey, todayKey, completions, onSelect }: MonthGridProps) {
-  const { locale, timezone } = useDateFormatContext();
-  // 다시 만들지 않는 이유는 WeekRow의 days와 같다
-  const weeks = useMemo(
-    () => getFeedMonthWeeks(monthKey, { locale, timezone }),
-    [monthKey, locale, timezone],
-  );
-
-  return (
-    <VStack>
-      {weeks.map((week, weekIndex) => (
-        // 주 순서는 고정되어 index가 안정적인 key다.
-        <HStack key={weekIndex} className="px-2">
-          {week.map((day) => (
-            <CalendarDay
-              key={day.dateKey}
-              day={day}
-              selectedDateKey={selectedDateKey}
-              todayKey={todayKey}
-              completions={completions}
-              onSelect={onSelect}
-            />
-          ))}
-        </HStack>
-      ))}
-    </VStack>
-  );
-}
-
-interface CalendarDayProps extends CalendarPageProps {
-  day: CalendarDayCell;
-}
-
-/** 쪽에서 미리 구한 칸 값과 선택·오늘을 메모된 칸의 파생 값으로 바꾼다 */
-function CalendarDay({ day, selectedDateKey, todayKey, completions, onSelect }: CalendarDayProps) {
-  const { dateKey, dayNumber, label, dayOfWeek, isOutsideMonth } = day;
-
-  return (
-    <CalendarDateCell
-      dateKey={dateKey}
-      dayNumber={dayNumber}
-      label={label}
-      {...getMonthViewDayState({ dateKey, dayOfWeek, selectedDateKey, todayKey })}
-      isOutsideMonth={isOutsideMonth}
-      completion={completions[dateKey]}
-      onSelect={onSelect}
-    />
-  );
-}
-
-interface CalendarDateCellProps {
-  dateKey: DateKey;
-  dayNumber: string;
-  /** 읽어 줄 날짜. 쪽마다 한 번 만들어 칸이 다시 그려질 때 Intl을 부르지 않는다 */
-  label: string;
-  isSelected: boolean;
-  dayType: CalendarDayType;
-  isTodayHighlighted: boolean;
-  isOutsideMonth: boolean;
-  completion: DailyCompletionSummary | undefined;
-  onSelect: (dateKey: DateKey) => void;
-}
-
-/** 칸이 많아 pager가 route를 한 번 읽고 파생 값만 넘긴다. 날짜를 바꾸면 선택이 바뀐 칸만 다시 그린다 */
-const CalendarDateCell = memo(function CalendarDateCell({
-  dateKey,
-  dayNumber,
-  label,
-  isSelected,
-  dayType,
-  isTodayHighlighted,
-  isOutsideMonth,
-  completion,
-  onSelect,
-}: CalendarDateCellProps) {
-  return (
-    <PressableFeedback
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: isSelected }}
-      onPress={() => onSelect(dateKey)}
-      style={{ height: CALENDAR_DATE_CELL_HEIGHT }}
-      className={cn('flex-1 items-center justify-between py-1', isOutsideMonth && 'opacity-20')}
-    >
-      <Box
-        className={cn(
-          'size-7.5 items-center justify-center overflow-hidden rounded-2xl',
-          isSelected && 'bg-main',
-          isTodayHighlighted && 'bg-main/10 dark:bg-main/20',
-        )}
-      >
-        <Text size="b4" color={DAY_TYPE_COLOR[dayType]}>
-          {dayNumber}
-        </Text>
-      </Box>
-      <Box className="h-3 items-center justify-center">
-        <CompletionIndicator completion={completion} />
-      </Box>
-    </PressableFeedback>
-  );
-});
-
-interface CompletionIndicatorProps {
-  completion: DailyCompletionSummary | undefined;
-}
-
-function CompletionIndicator({ completion }: CompletionIndicatorProps) {
-  if (completion == null) {
-    return null;
-  }
-  if (completion.isComplete) {
-    return <FishIcon width={16} height={12} colorClassName="text-fish" />;
-  }
-  if (completion.totalTodos > 0) {
-    return <CategoryIndicator colors={completion.categoryColors} />;
-  }
-
-  return null;
-}
-
-interface CategoryIndicatorProps {
-  colors: string[];
-}
-
-function CategoryIndicator({ colors }: CategoryIndicatorProps) {
-  const [firstColor] = colors;
-
-  if (colors.length <= 1) {
-    return (
-      <Box
-        className={cn('size-1.5 rounded-2xl', firstColor == null && 'bg-gray-5')}
-        style={firstColor == null ? undefined : { backgroundColor: firstColor }}
-      />
-    );
-  }
-
-  return (
-    <HStack className="h-1.5 w-4 overflow-hidden rounded-2xl">
-      {colors.slice(0, MAX_CATEGORY_INDICATOR_COUNT).map((color) => (
-        <Box key={color} style={{ backgroundColor: color }} className="flex-1" />
-      ))}
-    </HStack>
-  );
 }

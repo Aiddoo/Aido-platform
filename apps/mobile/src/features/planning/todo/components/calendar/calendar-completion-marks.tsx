@@ -61,7 +61,7 @@ export function CalendarCompletionMarks({
   selectedDateKey,
 }: CalendarCompletionMarksProps) {
   const effectLevel = useEffectLevel();
-  const restColor = useResolvedColor('text-gray-5');
+  const restColor = useResolvedColor('text-outline');
   const grooveColor = useResolvedColor('text-overlay');
   const windingMark = useWindingMark({
     placedMarks,
