@@ -256,5 +256,22 @@ describe('TodoList', () => {
       // Then
       expect(countDraws()).toEqual({});
     });
+
+    it('시간 표기가 아닌 설정이 바뀌면 어느 줄도 다시 그리지 않는다', async () => {
+      // Given
+      const { queryClient, countDraws } = await renderCountedRows();
+
+      // When
+      await act(async () => {
+        queryClient.setQueryData(
+          PREFERENCE_QUERY_KEYS.current(),
+          createPreference({ timeFormat: 'TWELVE_HOUR', pushEnabled: false }),
+        );
+        await deliverQueryNotifications();
+      });
+
+      // Then
+      expect(countDraws()).toEqual({});
+    });
   });
 });

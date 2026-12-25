@@ -1,5 +1,4 @@
 import { ReorderCoachmark } from '@src/features/device/coachmark/components/reorder-coachmark';
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { canReorderItems } from '@src/shared/domains/reorderable-list.model';
 import { useTranslation } from '@src/shared/i18n';
@@ -11,7 +10,6 @@ import { DailyCompletionPolicy } from '../domains/daily-completion.model';
 import { TodoListPolicy } from '../domains/todo-list.model';
 import { useDayCompletion } from '../hooks/use-day-completion';
 import { useFeedDateKey } from '../hooks/use-feed-params';
-import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
 import { useGetTodosByDateQueryOptions } from '../queries/todo.queries';
 import { getInitialRowCounts, getLoadingRowCount } from '../utils/todo-group.view-model';
 import { TodoGroup } from './todo-group';
@@ -31,22 +29,15 @@ interface TodoListProps {
 
 export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoListProps) {
   const [date] = useFeedDateKey();
-  // 행마다 route 훅을 부르면 URL이 바뀔 때마다 행 수만큼 params를 다시 파싱한다. 목록이 한 번 읽어 넘긴다
-  const openTodoDetail = useOpenFeedTodoDetail();
 
-  const { categoryGroups, isDayCut, timeFormat } = useSuspenseQueries({
-    queries: [
-      useGetTodoCategoriesQueryOptions(),
-      useGetTodosByDateQueryOptions({ date }),
-      useGetPreferenceQueryOptions(),
-    ],
-    combine: ([categories, todosByDate, preference]) => ({
+  const { categoryGroups, isDayCut } = useSuspenseQueries({
+    queries: [useGetTodoCategoriesQueryOptions(), useGetTodosByDateQueryOptions({ date })],
+    combine: ([categories, todosByDate]) => ({
       categoryGroups: TodoListPolicy.groupByCategories(
         todosByDate.data,
         categories.data.categories,
       ),
       isDayCut: todosByDate.data.hasNext,
-      timeFormat: preference.data.timeFormat,
     }),
   });
   // 끝까지 읽지 못한 날은 목록으로 세면 틀려 서버가 센 수를 쓴다
@@ -68,9 +59,7 @@ export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoList
               : DailyCompletionPolicy.findCategory(serverCounts, group.category.id)
           }
           date={date}
-          timeFormat={timeFormat}
           isPushOff={isPushOff}
-          onOpenDetail={openTodoDetail}
           initialRowCount={initialRowCounts[index] ?? 0}
           onRowHeldChange={onRowHeldChange}
         />

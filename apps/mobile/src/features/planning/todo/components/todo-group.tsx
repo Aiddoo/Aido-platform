@@ -52,10 +52,7 @@ const PLUS_ICON_SIZE = 16;
 /** 카테고리 머리의 수. 넘으면 "999+"라 이름이 밀리지 않는다 */
 const MAX_SHOWN_COUNT = 999;
 
-interface TodoGroupProps extends Pick<
-  MyTodoRowProps,
-  'date' | 'timeFormat' | 'isPushOff' | 'onOpenDetail'
-> {
+interface TodoGroupProps extends Pick<MyTodoRowProps, 'date' | 'isPushOff'> {
   group: TodoCategoryGroup<TodoCategoryWithCount>;
   /** 하루를 끝까지 읽지 못했을 때 서버가 센 수. 다 읽었으면 없고 목록으로 센다 */
   serverCount: CategoryCompletion | null;
@@ -69,9 +66,7 @@ export function TodoGroup({
   group,
   serverCount,
   date,
-  timeFormat,
   isPushOff,
-  onOpenDetail,
   initialRowCount,
   onRowHeldChange,
 }: TodoGroupProps) {
@@ -146,9 +141,7 @@ export function TodoGroup({
             <DraggableTodoRow
               todo={item}
               date={date}
-              timeFormat={timeFormat}
               isPushOff={isPushOff}
-              onOpenDetail={onOpenDetail}
               isExpanded={isTodoExpanded(item, expandedById)}
               onExpandedChange={setExpanded}
               shouldTakeFocus={item.id === firstShownTodoId}
@@ -164,9 +157,7 @@ export function TodoGroup({
         <FinishedTodos
           todos={finishedTodos}
           date={date}
-          timeFormat={timeFormat}
           isPushOff={isPushOff}
-          onOpenDetail={onOpenDetail}
           expandedById={expandedById}
           onExpandedChange={setExpanded}
         />
@@ -318,9 +309,7 @@ interface DraggableTodoRowProps extends Omit<MyTodoRowProps, 'onLongPress' | 'mo
 function DraggableTodoRow({
   todo,
   date,
-  timeFormat,
   isPushOff,
-  onOpenDetail,
   isExpanded,
   onExpandedChange,
   shouldTakeFocus,
@@ -339,9 +328,7 @@ function DraggableTodoRow({
       <MyTodoRow
         todo={todo}
         date={date}
-        timeFormat={timeFormat}
         isPushOff={isPushOff}
-        onOpenDetail={onOpenDetail}
         isExpanded={isExpanded}
         onExpandedChange={onExpandedChange}
         shouldTakeFocus={shouldTakeFocus}

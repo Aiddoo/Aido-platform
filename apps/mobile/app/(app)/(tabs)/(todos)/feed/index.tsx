@@ -367,6 +367,7 @@ function useTopGuide({ isRefreshing }: { isRefreshing: boolean }) {
   const { isSuccess: hasTodos } = useQuery(
     useGetTodosByDateQueryOptions({ date: selectedDateKey }),
   );
+  // 할 일 줄이 읽는 시간 표기도 함께 받아 할 일 뒤에 이어 기다리지 않는다
   usePrefetchQuery(useGetPreferenceQueryOptions());
 
   const guide = getTopFeedGuide({

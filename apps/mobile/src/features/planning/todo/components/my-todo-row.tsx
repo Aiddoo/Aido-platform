@@ -1,4 +1,7 @@
-import type { Preference } from '@src/features/identity/preference/domains/preference.model';
+import {
+  selectTimeFormat,
+  useGetPreferenceQueryOptions,
+} from '@src/features/identity/preference/queries/preference.queries';
 import { ANIMATION } from '@src/shared/constants/animation';
 import type { DateKey } from '@src/shared/date/date-key';
 import { useAccessibilityFocus } from '@src/shared/hooks/use-accessibility-focus';
@@ -22,7 +25,7 @@ import {
   getAccessibilityActionProps,
   type NamedAccessibilityAction,
 } from '@src/shared/utils/accessibility-actions';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
@@ -30,6 +33,7 @@ import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-r
 
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
+import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
 import { useRevealTodoRow } from '../hooks/use-todo-reveal';
 import { useToggleTodoWithReviewMutationOptions } from '../hooks/use-toggle-todo-with-review-mutation-options';
 import { SUB_TODO_THREAD } from '../utils/todo-row.geometry';
@@ -44,10 +48,8 @@ export interface MyTodoRowProps {
   todo: Todo;
   /** 보고 있는 날짜. 여러 날 할 일은 시작일이 아니라 이 날짜 목록을 고친다 */
   date: DateKey;
-  timeFormat: Preference['timeFormat'];
   /** 알림이 꺼진 기기. 시간 옆에 종 꺼짐을 그린다 */
   isPushOff: boolean;
-  onOpenDetail: (todoId: number) => void;
   isExpanded: boolean;
   onExpandedChange: (todoId: number, isExpanded: boolean) => void;
   /** "더 보기"로 새로 보인 첫 줄이라 스크린리더 초점을 받는다 */
@@ -61,9 +63,7 @@ export interface MyTodoRowProps {
 export function MyTodoRow({
   todo,
   date,
-  timeFormat,
   isPushOff,
-  onOpenDetail,
   isExpanded,
   onExpandedChange,
   shouldTakeFocus = false,
@@ -73,7 +73,11 @@ export function MyTodoRow({
   const { t, i18n } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
-  const openDetailOnce = useSingleTap(onOpenDetail);
+  const { data: timeFormat } = useSuspenseQuery({
+    ...useGetPreferenceQueryOptions(),
+    select: selectTimeFormat,
+  });
+  const openDetailOnce = useSingleTap(useOpenFeedTodoDetail());
   const router = useRouter();
   const push = useSingleTap(router.push);
   const isHighlighted = useIsTodoHighlighted(todo.id);

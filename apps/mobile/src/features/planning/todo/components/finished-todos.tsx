@@ -24,7 +24,7 @@ const SETTLED_ENTERING = {
 
 interface FinishedTodosProps extends Pick<
   MyTodoRowProps,
-  'date' | 'timeFormat' | 'isPushOff' | 'onOpenDetail' | 'onExpandedChange'
+  'date' | 'isPushOff' | 'onExpandedChange'
 > {
   /** 한 카테고리의 끝낸 할 일 */
   todos: Todo[];
@@ -91,9 +91,7 @@ export function FinishedTodos({ todos, expandedById, ...rowProps }: FinishedTodo
 function FinishedTodoRow({
   todo,
   date,
-  timeFormat,
   isPushOff,
-  onOpenDetail,
   isExpanded,
   onExpandedChange,
   shouldTakeFocus,
@@ -102,9 +100,7 @@ function FinishedTodoRow({
     <MyTodoRow
       todo={todo}
       date={date}
-      timeFormat={timeFormat}
       isPushOff={isPushOff}
-      onOpenDetail={onOpenDetail}
       isExpanded={isExpanded}
       onExpandedChange={onExpandedChange}
       shouldTakeFocus={shouldTakeFocus}
