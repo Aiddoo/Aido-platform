@@ -19,7 +19,7 @@ function VerifyEmailScreen() {
   const { t } = useTranslation('auth');
 
   return (
-    <Box className="flex-1 bg-white">
+    <Box className="flex-1 bg-background">
       <Stack.Screen options={{ title: t('verifyEmail.title') }} />
 
       <ReadableContent flex={1}>

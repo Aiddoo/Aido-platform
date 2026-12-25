@@ -95,6 +95,7 @@ export function EmailVerificationCodeStep({
             onChange={setCode}
             onComplete={handleComplete}
             isInvalid={isInvalid}
+            textInputProps={{ autoFocus: true }}
           />
 
           {/* 확인 중 줄이 생겼다 사라지며 아래 재발송 줄이 밀리지 않게 자리를 항상 둔다 */}

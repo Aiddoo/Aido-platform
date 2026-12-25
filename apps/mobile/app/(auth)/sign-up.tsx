@@ -6,7 +6,10 @@ import { PasswordInput } from '@src/features/identity/auth/components/password-i
 import { PasswordStrengthIndicator } from '@src/features/identity/auth/components/password-strength-indicator';
 import { RevealedField } from '@src/features/identity/auth/components/revealed-field';
 import { SuggestedEmailDomainList } from '@src/features/identity/auth/components/suggested-email-domain-list';
-import { TermsAgreementBottomSheet } from '@src/features/identity/auth/components/terms-agreement-bottom-sheet';
+import {
+  type TermsAgreement,
+  TermsAgreementBottomSheet,
+} from '@src/features/identity/auth/components/terms-agreement-bottom-sheet';
 import { useFocusOnStepBack } from '@src/features/identity/auth/hooks/use-focus-on-step-back';
 import {
   useRegisterMutationOptions,
@@ -43,7 +46,6 @@ import {
   useForm,
   type UseFormReturn,
   useFormState,
-  useWatch,
   Watch,
 } from 'react-hook-form';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -81,8 +83,6 @@ const FIELD_STEPS = [
   'password',
   'passwordConfirm',
 ] as const satisfies readonly (SignUpStep & keyof SignUpFormValues)[];
-
-const AGREEMENT_SET_VALUE_OPTIONS = { shouldDirty: true, shouldValidate: true } as const;
 
 export default function SignUpScreen() {
   const { t } = useTranslation(['auth', 'invite']);
@@ -159,7 +159,7 @@ export default function SignUpScreen() {
   );
 
   return (
-    <Box className="flex-1 bg-white">
+    <Box className="flex-1 bg-background">
       <Stack.Screen options={{ title: t(SIGN_UP_STEP_TITLE_KEYS[stepper.step]) }} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
@@ -327,7 +327,7 @@ function useTermsSheet(): TermsSheet {
   const closeTermsThen = (next: () => void) => {
     const sheet = termsSheet.current;
     if (sheet == null) {
-      // 가입 응답보다 먼저 끌어 닫은 경우
+      // 칸을 다시 검사하는 사이 끌어 닫은 경우. 저장이 시작되면 시트를 내릴 수 없다
       next();
       return;
     }
@@ -352,7 +352,6 @@ function PasswordStep({ form, step, onNext, terms, onSubmit }: PasswordStepProps
   const { t } = useTranslation('auth');
   const { control } = form;
   const formState = useFormState({ control, name: ['password', 'passwordConfirm'] });
-  const passwordValue = useWatch({ control, name: 'password' });
 
   useFocusOnStepBack({ step, firstStep: 'password', focus: () => form.setFocus('password') });
 
@@ -378,6 +377,12 @@ function PasswordStep({ form, step, onNext, terms, onSubmit }: PasswordStepProps
         terms.onOpenChange(true);
       })
       .exhaustive();
+  };
+
+  // 칸마다 검사하면 한 번 누를 때 세 번 돈다. 값을 모두 넣고 한 번만 검사한다
+  const changeAgreement = (agreement: TermsAgreement) => {
+    form.setValues(agreement, { shouldDirty: true });
+    form.trigger();
   };
 
   return (
@@ -454,7 +459,7 @@ function PasswordStep({ form, step, onNext, terms, onSubmit }: PasswordStepProps
                       onSubmitEditing={openNextStepOrTerms}
                     />
 
-                    <PasswordStrengthIndicator password={passwordValue} />
+                    <PasswordStrengthIndicator password={value} />
                   </VStack>
                 );
               }}
@@ -475,15 +480,7 @@ function PasswordStep({ form, step, onNext, terms, onSubmit }: PasswordStepProps
                 isOpen={terms.isOpen}
                 onOpenChange={terms.onOpenChange}
                 value={{ termsAgreed, privacyAgreed, isMarketingAgreed }}
-                onChange={(value) => {
-                  form.setValue('termsAgreed', value.termsAgreed, AGREEMENT_SET_VALUE_OPTIONS);
-                  form.setValue('privacyAgreed', value.privacyAgreed, AGREEMENT_SET_VALUE_OPTIONS);
-                  form.setValue(
-                    'isMarketingAgreed',
-                    value.isMarketingAgreed,
-                    AGREEMENT_SET_VALUE_OPTIONS,
-                  );
-                }}
+                onChange={changeAgreement}
                 isSubmitDisabled={!isValid || !terms.isOpen}
                 isSubmitting={isSubmitting}
                 onSubmit={onSubmit}

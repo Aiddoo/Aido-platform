@@ -20,7 +20,10 @@ import type { ComponentProps } from 'react';
 
 import type { SignUpFormValues } from '../schemas/sign-up-form.schema';
 
-type TermsAgreement = Pick<SignUpFormValues, 'termsAgreed' | 'privacyAgreed' | 'isMarketingAgreed'>;
+export type TermsAgreement = Pick<
+  SignUpFormValues,
+  'termsAgreed' | 'privacyAgreed' | 'isMarketingAgreed'
+>;
 
 /** 약관 보기 화살표 칸(size-4) */
 const LINK_BUTTON_SIZE = 16;
@@ -34,7 +37,7 @@ const LINK_HIT_SLOP = {
 
 interface TermsAgreementBottomSheetProps extends Omit<
   ComponentProps<typeof BottomSheet>,
-  'children' | 'onOpenChange'
+  'children' | 'onOpenChange' | 'isDismissible'
 > {
   value: TermsAgreement;
   onChange: (value: TermsAgreement) => void;
@@ -66,7 +69,7 @@ export function TermsAgreementBottomSheet({
   };
 
   return (
-    <BottomSheet {...sheetProps} onOpenChange={onOpenChange}>
+    <BottomSheet {...sheetProps} onOpenChange={onOpenChange} isDismissible={!isSubmitting}>
       <VStack gap={24}>
         <H4>{t('terms.title')}</H4>
 
@@ -146,7 +149,7 @@ function TermsAgreementBottomSheetItem({ label, onPressLink, ...props }: TermsAg
               <ArrowRightIcon
                 width={fontScaledSize(16)}
                 height={fontScaledSize(16)}
-                colorClassName="text-gray-5"
+                colorClassName="text-outline"
               />
             }
             className="size-4 min-h-0 min-w-0"

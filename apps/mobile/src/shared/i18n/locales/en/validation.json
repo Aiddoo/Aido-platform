@@ -5,7 +5,8 @@
   },
   "password": {
     "required": "Please enter your password",
-    "mismatch": "Passwords don't match"
+    "mismatch": "Passwords don't match",
+    "incorrect": "Please check your email or password"
   },
   "nickname": {
     "required": "Please enter a nickname",

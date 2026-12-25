@@ -65,6 +65,7 @@ type TestDiSeeds = Partial<
   Pick<
     DIContainer,
     | 'authSessionStore'
+    | 'loginEmailHandoffStore'
     | 'pushNotificationEntryStore'
     | 'pushOnboardingGuardStore'
     | 'myPagePaneLayoutStore'

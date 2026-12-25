@@ -31,6 +31,7 @@ import type { SessionCleanupService } from '@src/features/identity/auth/services
 import type { SessionRevocationService } from '@src/features/identity/auth/services/session-revocation.service';
 import type { SignInService } from '@src/features/identity/auth/services/sign-in.service';
 import type { AuthSessionStore } from '@src/features/identity/auth/stores/auth-session.store';
+import type { LoginEmailHandoffStore } from '@src/features/identity/auth/stores/login-email-handoff.store';
 import type { ConsentApi } from '@src/features/identity/consent/apis/consent.api';
 import type { PreferenceApi } from '@src/features/identity/preference/apis/preference.api';
 import type { UserApi } from '@src/features/identity/user/apis/user.api';
@@ -96,6 +97,7 @@ export interface DIContainer extends SharedDependencies {
 
   authApi: AuthApi;
   authSessionStore: AuthSessionStore;
+  loginEmailHandoffStore: LoginEmailHandoffStore;
   signInService: SignInService;
   sessionCleanupService: SessionCleanupService;
   /** 오프라인 로그아웃 뒤 온라인이 되면 서버 세션과 푸시 기기를 푼다 */
@@ -273,6 +275,9 @@ export function useAuthApi() {
 }
 export function useAuthSessionStore() {
   return useDI().authSessionStore;
+}
+export function useLoginEmailHandoffStore() {
+  return useDI().loginEmailHandoffStore;
 }
 export function useSignInService() {
   return useDI().signInService;
