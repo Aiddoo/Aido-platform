@@ -51,8 +51,8 @@ export const NudgeInteractionPolicy = {
       .returnType<NudgeInteractionStatus>()
       .with({ isAvailable: false }, () => 'UNAVAILABLE')
       .with({ isThanked: true }, () => 'THANKED')
-      .with({ isTodoCompleted: true }, () => 'COMPLETED')
       .with({ hasReply: true }, () => 'REPLIED')
+      .with({ isTodoCompleted: true }, () => 'COMPLETED')
       .with({ hasReply: false }, () => 'WAITING')
       .exhaustive();
   },

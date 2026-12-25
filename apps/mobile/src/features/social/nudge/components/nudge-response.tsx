@@ -71,11 +71,14 @@ export function NudgeResponse() {
     .with('thanked', () => <ThanksStatus />)
     .with('status', () => (
       <Text size="b3" shade={6}>
-        {match(nudge)
-          .with({ replyKind: P.nonNullable }, ({ replyKind }) =>
+        {match({
+          status: NudgeInteractionPolicy.getNudgeInteractionStatus(nudge),
+          replyKind: nudge.replyKind,
+        })
+          .with({ status: 'REPLIED', replyKind: P.nonNullable }, ({ replyKind }) =>
             t('interaction.replyStatus', { reply: t(NUDGE_REPLY_LABEL_KEYS[replyKind]) }),
           )
-          .with({ isTodoCompleted: true }, () => t('interaction.completed'))
+          .with({ status: 'COMPLETED' }, () => t('interaction.completed'))
           .otherwise(() => t('interaction.waiting'))}
       </Text>
     ))
