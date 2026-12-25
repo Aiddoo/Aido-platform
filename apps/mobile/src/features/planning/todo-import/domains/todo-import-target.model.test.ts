@@ -232,11 +232,10 @@ describe('TodoImportTargetPolicy', () => {
       },
     ])('$scenario', ({ otherTargets, remainingCategoryCount, expected }) => {
       // When
-      const availability = TodoImportTargetPolicy.getNewCategoryAvailability(
-        SCHOOL,
+      const availability = TodoImportTargetPolicy.getNewCategoryAvailability(SCHOOL, {
         otherTargets,
         remainingCategoryCount,
-      );
+      });
 
       // Then
       expect(availability).toEqual(expected);

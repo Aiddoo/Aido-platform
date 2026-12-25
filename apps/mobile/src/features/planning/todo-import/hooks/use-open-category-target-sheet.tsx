@@ -164,11 +164,10 @@ function CategoryTargetSheet({
     .with({ kind: 'allCalendars' }, () => createMergedCategoryTarget(newCategoryDefaults))
     .exhaustive();
   const newCategory = current.kind === 'NEW_CATEGORY' ? current : suggestedCategory;
-  const newCategoryAvailability = TodoImportTargetPolicy.getNewCategoryAvailability(
-    newCategory,
+  const newCategoryAvailability = TodoImportTargetPolicy.getNewCategoryAvailability(newCategory, {
     otherTargets,
-    EntitlementPolicy.findRemainingCount(snapshot, 'TODO_CATEGORY'),
-  );
+    remainingCategoryCount: EntitlementPolicy.findRemainingCount(snapshot, 'TODO_CATEGORY'),
+  });
   // 초대로 늘어난 한도도 서버가 준 값이다
   const freeCategoryLimit = EntitlementPolicy.hasFullAccess(snapshot)
     ? null

@@ -54,24 +54,29 @@ export function CategoryMappingList({
   const defaultTarget = createDefaultTarget(categories, newCategoryDefaults);
 
   const handleItemPress = (collection: TodoImportCollection) => {
-    const current = TodoImportPlanPolicy.findTarget(plan, defaultTarget, collection.collectionKey);
+    const current = TodoImportPlanPolicy.findTarget(plan, {
+      defaultTarget,
+      collectionKey: collection.collectionKey,
+    });
     if (current == null) {
       return;
     }
     openTargetSheet({
       subject: { kind: 'calendar', collection },
       current,
-      otherTargets: TodoImportPlanPolicy.getOtherTargets(
-        plan,
+      otherTargets: TodoImportPlanPolicy.getOtherTargets(plan, {
         defaultTarget,
-        collection.collectionKey,
-      ),
+        collectionKey: collection.collectionKey,
+      }),
       onChoose: (target) => onItemChange(collection.collectionKey, target),
     });
   };
 
   const getItemProps = (collection: TodoImportCollection) => {
-    const target = TodoImportPlanPolicy.findTarget(plan, defaultTarget, collection.collectionKey);
+    const target = TodoImportPlanPolicy.findTarget(plan, {
+      defaultTarget,
+      collectionKey: collection.collectionKey,
+    });
     const appearance = target == null ? null : findTargetAppearance(target, categories);
     const placement =
       target == null ? null : TodoImportPlacementPolicy.findByTarget(placements, target);

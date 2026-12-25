@@ -180,8 +180,10 @@ export const TodoImportTargetPolicy = {
   // 남은 자리(서버 값, null은 무제한)를 다른 캘린더가 고른 새 카테고리가 먼저 쓰고, 이름이 같으면 한 자리를 함께 쓴다
   getNewCategoryAvailability(
     newCategory: TodoImportTarget,
-    otherTargets: readonly TodoImportTarget[],
-    remainingCategoryCount: number | null,
+    {
+      otherTargets,
+      remainingCategoryCount,
+    }: { otherTargets: readonly TodoImportTarget[]; remainingCategoryCount: number | null },
   ): NewCategoryAvailability {
     if (remainingCategoryCount == null) {
       return { kind: 'unlimited' };

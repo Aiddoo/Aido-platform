@@ -38,11 +38,10 @@ export function ConfirmImportPlanButton({
     <KeyboardAdaptiveButton
       {...props}
       // 고른 카테고리를 그사이 삭제했으면 다시 고를 때까지 넘기지 않는다
-      isDisabled={TodoImportPlanPolicy.hasMissingCategory(
-        plan,
+      isDisabled={TodoImportPlanPolicy.hasMissingCategory(plan, {
         defaultTarget,
-        categoriesResult.categories,
-      )}
+        categories: categoriesResult.categories,
+      })}
       onPress={(event) => {
         onConfirm(TodoImportPlanPolicy.getDestination(plan, defaultTarget));
         // asChild 트리거·코치마크가 자식에 넣은 onPress를 이어 불러 그 누름이 사라지지 않게 한다
