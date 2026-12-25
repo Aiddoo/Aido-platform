@@ -28,6 +28,7 @@ onFlowComplete:
       TODO_TITLE: ${output.todoTitle}
 - tapOn:
     id: ${output.ids.todo.submitButton}
+- runFlow: ../../subflows/notification/dismiss-push-onboarding.yaml
 # 접은 Duo처럼 낮은 화면에서는 새 할 일이 화면 아래로 밀려 있어 스크롤해 찾는다
 - scrollUntilVisible:
     element: ${output.todoTitle}
