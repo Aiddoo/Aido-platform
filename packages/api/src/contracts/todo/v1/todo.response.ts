@@ -12,6 +12,7 @@ import {
   TODAY_SUMMARY_TOP_TODOS_MAX,
   TODO_SERIES_LIMITS,
 } from "../../../vocabulary/todo.constants.js";
+import { nudgeAvailabilitySchema } from "../../nudge/v1/nudge.common.js";
 import { todoCategorySummarySchema } from "../../todo-category/v1/todo-category.response.js";
 import { todoSeriesResponseSchema } from "./todo-series.response.js";
 import { todoPreferenceFields, todoRepeatSchema, todoVisibilitySchema } from "./todo.common.js";
@@ -133,6 +134,20 @@ export const friendTodoSchema = todoSchema
 
 export type FriendTodo = z.infer<typeof friendTodoSchema>;
 
+/** 친구의 할 일 목록 한 줄. 콕 상태는 보는 사람마다 달라 모두가 함께 쓰는 friendTodoSchema에 넣지 않는다. */
+export const friendTodoListItemSchema = friendTodoSchema
+  .extend({
+    nudgeAvailability: nudgeAvailabilitySchema.meta({
+      description:
+        "이 할 일에 콕을 찌를 수 있는지. 끝낸 일이거나 X-Timezone의 오늘 할 일이 아니면 UNAVAILABLE이다. 하루 횟수는 담지 않는다",
+    }),
+  })
+  .meta({
+    example: { ...todoExample, nudgeAvailability: { state: "AVAILABLE", availableAt: null } },
+  });
+
+export type FriendTodoListItem = z.infer<typeof friendTodoListItemSchema>;
+
 export const todoListResponseSchema = cursorPageSchema(todoSchema, z.int()).meta({
   example: {
     items: [
@@ -167,7 +182,7 @@ export const todoListResponseSchema = cursorPageSchema(todoSchema, z.int()).meta
   },
 });
 
-export const friendTodoListResponseSchema = cursorPageSchema(friendTodoSchema, z.int());
+export const friendTodoListResponseSchema = cursorPageSchema(friendTodoListItemSchema, z.int());
 
 export const searchTodosResponseSchema = cursorPageSchema(todoSchema, z.int(), {
   items:

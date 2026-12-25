@@ -4,8 +4,8 @@ import { ok, type Result } from '@src/core/errors/result';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
 import { createPushOnboardingGuardStore } from '@src/features/notification/stores/push-onboarding-guard.store';
 import {
-  createTodoDto,
-  createTodoListResponseDto,
+  createFriendTodoDto,
+  createFriendTodoListResponseDto,
 } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import {
   createTodoServer,
@@ -40,13 +40,13 @@ function createFriendServer({
   friendTodos,
   cooldown = ok(createNudgeCooldownInfoDto()),
 }: {
-  friendTodos: ReturnType<typeof createTodoDto>[];
+  friendTodos: ReturnType<typeof createFriendTodoDto>[];
   cooldown?: Result<unknown, ApiError>;
 }) {
   return createTodoServer({
     get: {
       'v1/follows/friends': ok(createFriendsListDto()),
-      [FRIEND_TODOS_PATH]: ok(createTodoListResponseDto({ items: friendTodos })),
+      [FRIEND_TODOS_PATH]: ok(createFriendTodoListResponseDto({ items: friendTodos })),
       [`v1/daily-completions/friends/${FRIEND_ID}`]: ok({
         completions: [],
         totalCompleteDays: 0,
@@ -84,7 +84,9 @@ describe('친구 피드의 콕', () => {
   it('친구의 오늘 할 일에 콕을 누르면 시트에서 그 할 일로 메시지를 보내고 시트를 닫는다', async () => {
     // Given
     const httpClient = createFriendServer({
-      friendTodos: [createTodoDto({ id: FRIEND_TODO_ID, title: '친구 독서', startDate: TODAY })],
+      friendTodos: [
+        createFriendTodoDto({ id: FRIEND_TODO_ID, title: '친구 독서', startDate: TODAY }),
+      ],
     });
     httpClient.post.mockResolvedValue(ok(createSendNudgeResponseDto()));
     const { analytics } = await renderFriendFeed(httpClient);

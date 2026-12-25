@@ -4,6 +4,7 @@ import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-gr
 import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.public";
 import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.public";
+import { SocialNudgesQueriesModule } from "#api/modules/social/nudges/social-nudges-queries.public";
 
 import { PlanningTodoSeriesModule } from "../todo-series/planning-todo-series.module.js";
 import { StagedTodoBatchCreatorPort } from "./application/ports/staged-todo-batch-creator.port.js";
@@ -24,6 +25,7 @@ import { TodoController } from "./presentation/http/v1/todo.controller.js";
     PlanningTodoPortsModule,
     PlanningTodoSeriesModule,
     SocialFriendshipsModule,
+    SocialNudgesQueriesModule,
     NotificationNotificationsQueriesModule,
     IdentityUserPreferencesModule,
     AccessFeatureGrantsQueriesModule,

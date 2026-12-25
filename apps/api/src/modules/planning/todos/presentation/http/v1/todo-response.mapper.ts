@@ -1,8 +1,10 @@
-import type { FriendTodo, Todo } from "@aido/api/contracts/todo/v1";
+import type { FriendTodo, FriendTodoListItem, Todo } from "@aido/api/contracts/todo/v1";
 import { sumBy } from "es-toolkit";
 
 import { toTodoRepeat } from "#api/modules/planning/todo-series/planning-todo-series.public";
+import { toIsoString } from "#api/shared/domain/time/instant";
 
+import type { FriendTodoListItemReadModel } from "../../../application/read-models/friend-todo-list-item.read-model.js";
 import type {
   FriendTodoReadModel,
   TodoReadModel,
@@ -47,6 +49,19 @@ export function toFriendTodoResponse(todo: FriendTodoReadModel): FriendTodo {
     commentCount: todo.commentCount,
     createdAt: todo.createdAt,
     updatedAt: todo.updatedAt,
+  };
+}
+
+export function toFriendTodoListItemResponse(
+  todo: FriendTodoListItemReadModel,
+): FriendTodoListItem {
+  const { state, availableAt } = todo.nudgeAvailability;
+  return {
+    ...toFriendTodoResponse(todo),
+    nudgeAvailability: {
+      state,
+      availableAt: availableAt == null ? null : toIsoString(availableAt),
+    },
   };
 }
 
