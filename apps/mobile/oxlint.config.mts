@@ -450,6 +450,8 @@ export default defineConfig({
         'src/bootstrap/navigation/subscription-checkout.tsx',
         'src/features/identity/auth/**',
         'app/(auth)/**',
+        'src/features/planning/todo-import/**',
+        'app/(app)/(tabs)/(me,todos)/todo-import/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
