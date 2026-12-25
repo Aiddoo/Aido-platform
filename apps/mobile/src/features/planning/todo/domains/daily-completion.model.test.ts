@@ -289,6 +289,20 @@ describe('DailyCompletionPolicy', () => {
       expect(next.totalCompleteDays).toBe(1);
     });
 
+    it('서버가 센 것보다 끝낸 할 일을 많이 지워도 끝낸 수는 음수가 되지 않는다', () => {
+      // Given
+      const todo = createParentTodo({ startDate: FIRST_DAY, completed: true });
+      const counted = { ...result, completions: [summary(FIRST_DAY, 3, 0)] };
+
+      // When
+      const next = DailyCompletionPolicy.withoutDeletedTodos(counted, [
+        { todo, removedTodos: [todo] },
+      ]);
+
+      // Then
+      expect(next.completions).toEqual([summary(FIRST_DAY, 2, 0)]);
+    });
+
     it('끝낸 할 일을 빼면 완료 개수도 함께 준다', () => {
       // Given
       const todo = createParentTodo({ startDate: FIRST_DAY, completed: true });

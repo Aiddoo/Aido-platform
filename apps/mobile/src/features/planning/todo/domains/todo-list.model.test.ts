@@ -1,11 +1,9 @@
 import { createTodoCategoryWithCount } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { createDateKey } from '@src/testing/date-key';
 
-import { createParentTodo } from '../__tests__/sub-todo.fixtures';
-import { TodoListPolicy, type TodoListResult } from './todo-list.model';
-import type { Todo } from './todo.model';
+import { createParentTodo, createTodoListResult } from '../__tests__/sub-todo.fixtures';
+import { TodoListPolicy } from './todo-list.model';
 
-const toList = (todos: Todo[]): TodoListResult => ({ todos, hasNext: false, nextCursor: null });
 const first = createParentTodo({ id: 1 });
 const second = createParentTodo({ id: 2 });
 
@@ -16,8 +14,8 @@ describe('TodoListPolicy', () => {
       const todos = [createParentTodo({ id: 1 }), createParentTodo({ id: 2 })];
 
       // When
-      const found = TodoListPolicy.findTodo(toList(todos), 2);
-      const deleted = TodoListPolicy.findTodo(toList(todos), 9);
+      const found = TodoListPolicy.findTodo(createTodoListResult({ todos }), 2);
+      const deleted = TodoListPolicy.findTodo(createTodoListResult({ todos }), 9);
 
       // Then
       expect(found?.id).toBe(2);
@@ -31,7 +29,7 @@ describe('TodoListPolicy', () => {
       const todos = [createParentTodo({ id: 1, completed: true })];
 
       // When
-      const result = TodoListPolicy.isLastOpenTodo(toList(todos), 1);
+      const result = TodoListPolicy.isLastOpenTodo(createTodoListResult({ todos }), 1);
 
       // Then
       expect(result).toBe(true);
@@ -49,8 +47,14 @@ describe('TodoListPolicy', () => {
       const oneMoreOpen = [...lastOpen, createParentTodo({ id: 2, completed: false })];
 
       // When
-      const lastOpenResult = TodoListPolicy.isLastOpenTodo(toList(lastOpen), 7);
-      const oneMoreOpenResult = TodoListPolicy.isLastOpenTodo(toList(oneMoreOpen), 7);
+      const lastOpenResult = TodoListPolicy.isLastOpenTodo(
+        createTodoListResult({ todos: lastOpen }),
+        7,
+      );
+      const oneMoreOpenResult = TodoListPolicy.isLastOpenTodo(
+        createTodoListResult({ todos: oneMoreOpen }),
+        7,
+      );
 
       // Then
       // 낙관적 갱신은 시작일 목록에만 반영돼 오늘 목록에는 아직 미완료다
@@ -63,8 +67,8 @@ describe('TodoListPolicy', () => {
       const todos = [createParentTodo({ id: 1, completed: true })];
 
       // When
-      const notInList = TodoListPolicy.isLastOpenTodo(toList(todos), 9);
-      const emptyDay = TodoListPolicy.isLastOpenTodo(toList([]), 1);
+      const notInList = TodoListPolicy.isLastOpenTodo(createTodoListResult({ todos }), 9);
+      const emptyDay = TodoListPolicy.isLastOpenTodo(createTodoListResult(), 1);
 
       // Then
       expect(notInList).toBe(false);
@@ -91,6 +95,7 @@ describe('TodoListPolicy', () => {
         { startDate: createDateKey('2026-11-05'), localTime: '11:59' },
         false,
       ],
+      ['지금과 같은 시각', { startDate: createDateKey('2026-11-05'), localTime: '12:00' }, false],
       ['어제 시각', { startDate: createDateKey('2026-11-04'), localTime: '23:00' }, false],
       ['종일 할 일', { startDate: createDateKey('2026-11-06'), localTime: null }, false],
       [
@@ -103,7 +108,7 @@ describe('TodoListPolicy', () => {
       const todos = [createParentTodo({ completed: false, ...overrides })];
 
       // When
-      const result = TodoListPolicy.hasUpcomingTimedTodo(toList(todos), now);
+      const result = TodoListPolicy.hasUpcomingTimedTodo(createTodoListResult({ todos }), now);
 
       // Then
       expect(result).toBe(expected);
@@ -120,7 +125,9 @@ describe('TodoListPolicy', () => {
       const swim = createParentTodo({ id: 3, category: workout });
 
       // When
-      const groups = TodoListPolicy.groupByCategory(toList([run, read, swim]));
+      const groups = TodoListPolicy.groupByCategory(
+        createTodoListResult({ todos: [run, read, swim] }),
+      );
 
       // Then
       expect(groups).toEqual([
@@ -131,7 +138,7 @@ describe('TodoListPolicy', () => {
 
     it('할 일이 없으면 묶음도 없다', () => {
       // When
-      const groups = TodoListPolicy.groupByCategory(toList([]));
+      const groups = TodoListPolicy.groupByCategory(createTodoListResult());
 
       // Then
       expect(groups).toEqual([]);
@@ -147,7 +154,10 @@ describe('TodoListPolicy', () => {
       const swim = createParentTodo({ id: 2, category: { id: 7, name: '운동', color: '#51CF66' } });
 
       // When
-      const groups = TodoListPolicy.groupByCategories(toList([run, swim]), [workout, study]);
+      const groups = TodoListPolicy.groupByCategories(
+        createTodoListResult({ todos: [run, swim] }),
+        [workout, study],
+      );
 
       // Then
       expect(groups).toEqual([
@@ -165,7 +175,9 @@ describe('TodoListPolicy', () => {
       });
 
       // When
-      const groups = TodoListPolicy.groupByCategories(toList([orphan]), [workout]);
+      const groups = TodoListPolicy.groupByCategories(createTodoListResult({ todos: [orphan] }), [
+        workout,
+      ]);
 
       // Then
       expect(groups).toEqual([{ category: workout, todos: [] }]);
@@ -175,7 +187,7 @@ describe('TodoListPolicy', () => {
   describe('withTodoAdded', () => {
     it('더하면 끝에 붙고 원래 목록은 바뀌지 않는다', () => {
       // Given
-      const list = toList([first]);
+      const list = createTodoListResult({ todos: [first] });
 
       // When
       const next = TodoListPolicy.withTodoAdded(list, second);
@@ -189,7 +201,7 @@ describe('TodoListPolicy', () => {
   describe('withTodoRemoved', () => {
     it('지우면 그 할 일만 빠진다', () => {
       // Given
-      const list = toList([first, second]);
+      const list = createTodoListResult({ todos: [first, second] });
 
       // When
       const removed = TodoListPolicy.withTodoRemoved(list, 1);
@@ -202,7 +214,7 @@ describe('TodoListPolicy', () => {
   describe('withTodoUpdated', () => {
     it('고치면 그 할 일만 바뀐다', () => {
       // Given
-      const list = toList([first, second]);
+      const list = createTodoListResult({ todos: [first, second] });
 
       // When
       const updated = TodoListPolicy.withTodoUpdated(list, 2, (todo) => ({
@@ -219,8 +231,8 @@ describe('TodoListPolicy', () => {
   describe('withTodoRestored', () => {
     it('되돌리면 빠진 할 일은 원래 자리로, 남은 할 일은 값만 돌아온다', () => {
       // Given
-      const list = toList([second]);
-      const changed = toList([{ ...first, completed: true }, second]);
+      const list = createTodoListResult({ todos: [second] });
+      const changed = createTodoListResult({ todos: [{ ...first, completed: true }, second] });
 
       // When
       const reinserted = TodoListPolicy.withTodoRestored(list, { todo: first, index: 0 });
@@ -251,7 +263,7 @@ describe('TodoListPolicy', () => {
       },
     ])('$title', ({ todos, expectedIds }) => {
       // Given
-      const list = toList(todos);
+      const list = createTodoListResult({ todos });
 
       // When
       const next = TodoListPolicy.withTodoSaved(list, -7, second);

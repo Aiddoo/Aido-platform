@@ -13,7 +13,11 @@ import { renderScreen } from '@src/testing/render';
 import { useMutation } from '@tanstack/react-query';
 import { act } from '@testing-library/react-native';
 
-import { createParentTodo, createSubTodo } from '../__tests__/sub-todo.fixtures';
+import {
+  createParentTodo,
+  createSubTodo,
+  createTodoListResult,
+} from '../__tests__/sub-todo.fixtures';
 import {
   createTodoApiError,
   createTodoDto,
@@ -51,7 +55,6 @@ const CATEGORY = { id: 1, name: '기본', color: RED };
 
 const respondWith = (overrides: Parameters<typeof createTodoDto>[0]) =>
   createPendingResponse(ok({ message: 'ok', todo: createTodoDto(overrides) }));
-const toList = (todos: Todo[]): TodoListResult => ({ todos, hasNext: false, nextCursor: null });
 const createCompletions = (totalTodos: number, completedTodos: number): DailyCompletionsResult => ({
   completions: [
     {
@@ -126,7 +129,7 @@ describe('useTodoMutations', () => {
       // Given
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
       const multiDay = createParentTodo({ startDate: DAY_1, endDate: DAY_3 });
-      queryClient.setQueryData(LIST_DAY_2, toList([multiDay]));
+      queryClient.setQueryData(LIST_DAY_2, createTodoListResult({ todos: [multiDay] }));
       const response = respondWith({ id: 1 });
       httpClient.post.mockReturnValue(response.response);
 
@@ -146,7 +149,7 @@ describe('useTodoMutations', () => {
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
       queryClient.setQueryData(
         LIST_DAY_1,
-        toList([createParentTodo({ startDate: DAY_1, completed: true })]),
+        createTodoListResult({ todos: [createParentTodo({ startDate: DAY_1, completed: true })] }),
       );
       queryClient.setQueryData(MONTH_COMPLETIONS, createCompletions(1, 1));
       const response = respondWith({ id: 1 });
@@ -172,7 +175,7 @@ describe('useTodoMutations', () => {
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
       queryClient.setQueryData(
         LIST_DAY_1,
-        toList([createParentTodo({ startDate: DAY_1, completed: true })]),
+        createTodoListResult({ todos: [createParentTodo({ startDate: DAY_1, completed: true })] }),
       );
       httpClient.post.mockRejectedValue(new Error('network'));
 
@@ -220,7 +223,9 @@ describe('useTodoMutations', () => {
         const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
         queryClient.setQueryData(
           LIST_DAY_1,
-          toList([createParentTodo({ startDate: DAY_1, completed: true })]),
+          createTodoListResult({
+            todos: [createParentTodo({ startDate: DAY_1, completed: true })],
+          }),
         );
         const respond = (result: 'ok' | 'fail') =>
           result === 'ok'
@@ -253,7 +258,10 @@ describe('useTodoMutations', () => {
     it('응답이 오면 임시 id를 서버 id로 바꿔 다시 받기 전에도 행을 누를 수 있다', async () => {
       // Given
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
-      queryClient.setQueryData(LIST_DAY_1, toList([createParentTodo({ startDate: DAY_1 })]));
+      queryClient.setQueryData(
+        LIST_DAY_1,
+        createTodoListResult({ todos: [createParentTodo({ startDate: DAY_1 })] }),
+      );
       httpClient.post.mockResolvedValue(
         ok({
           message: 'ok',
@@ -288,12 +296,14 @@ describe('useTodoMutations', () => {
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
       queryClient.setQueryData(
         LIST_DAY_1,
-        toList([
-          createParentTodo({
-            startDate: DAY_1,
-            subTodos: [createSubTodo({ id: 5 })],
-          }),
-        ]),
+        createTodoListResult({
+          todos: [
+            createParentTodo({
+              startDate: DAY_1,
+              subTodos: [createSubTodo({ id: 5 })],
+            }),
+          ],
+        }),
       );
       const failedAdd = createPendingResponse(fail(createTodoApiError()));
       const pendingToggle = respondWith({ id: 1 });
@@ -330,12 +340,14 @@ describe('useTodoMutations', () => {
         await renderMutations();
       queryClient.setQueryData(
         LIST_DAY_1,
-        toList([
-          createParentTodo({
-            startDate: DAY_1,
-            subTodos: [createSubTodo({ id: 5 }), createSubTodo({ id: 6 })],
-          }),
-        ]),
+        createTodoListResult({
+          todos: [
+            createParentTodo({
+              startDate: DAY_1,
+              subTodos: [createSubTodo({ id: 5 }), createSubTodo({ id: 6 })],
+            }),
+          ],
+        }),
       );
       const first = respondWith({ id: 1 });
       const second = respondWith({ id: 1 });
@@ -379,13 +391,15 @@ describe('useTodoMutations', () => {
         await renderMutations();
       queryClient.setQueryData(
         LIST_DAY_1,
-        toList([
-          createParentTodo({
-            startDate: DAY_1,
-            subTodos: [createSubTodo({ id: 5 })],
-          }),
-          createParentTodo({ id: 2, startDate: DAY_1 }),
-        ]),
+        createTodoListResult({
+          todos: [
+            createParentTodo({
+              startDate: DAY_1,
+              subTodos: [createSubTodo({ id: 5 })],
+            }),
+            createParentTodo({ id: 2, startDate: DAY_1 }),
+          ],
+        }),
       );
       queryClient.setQueryData(MONTH_COMPLETIONS, createCompletions(2, 0));
       const subToggle = respondWith({ id: 1 });
@@ -430,8 +444,8 @@ describe('useTodoMutations', () => {
         endDate: DAY_3,
         subTodos: [createSubTodo({ id: 5 })],
       });
-      queryClient.setQueryData(LIST_DAY_1, toList([multiDay]));
-      queryClient.setQueryData(LIST_DAY_2, toList([multiDay]));
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [multiDay] }));
+      queryClient.setQueryData(LIST_DAY_2, createTodoListResult({ todos: [multiDay] }));
       httpClient.patch.mockResolvedValue(ok({ message: 'ok', todo: createTodoDto({ id: 1 }) }));
 
       // When
@@ -455,8 +469,8 @@ describe('useTodoMutations', () => {
         startDate: DAY_1,
         subTodos: [createSubTodo({ id: 5 })],
       });
-      queryClient.setQueryData(LIST_DAY_1, toList([todo]));
-      const staleRefetch = createPendingResponse(toList([todo]));
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
+      const staleRefetch = createPendingResponse(createTodoListResult({ todos: [todo] }));
       queryClient
         .query({ queryKey: LIST_DAY_1, queryFn: () => staleRefetch.response })
         .catch(() => undefined);
@@ -486,12 +500,14 @@ describe('useTodoMutations', () => {
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
       queryClient.setQueryData(
         LIST_DAY_1,
-        toList([
-          createParentTodo({
-            startDate: DAY_1,
-            subTodos: [createSubTodo({ id: 5, title: '이전' }), createSubTodo({ id: 6 })],
-          }),
-        ]),
+        createTodoListResult({
+          todos: [
+            createParentTodo({
+              startDate: DAY_1,
+              subTodos: [createSubTodo({ id: 5, title: '이전' }), createSubTodo({ id: 6 })],
+            }),
+          ],
+        }),
       );
       const failedTitle = createPendingResponse(fail(createTodoApiError()));
       const pendingToggle = respondWith({ id: 1 });
@@ -528,12 +544,14 @@ describe('useTodoMutations', () => {
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
       queryClient.setQueryData(
         LIST_DAY_1,
-        toList([
-          createParentTodo({
-            startDate: DAY_1,
-            subTodos: [createSubTodo({ id: 5 })],
-          }),
-        ]),
+        createTodoListResult({
+          todos: [
+            createParentTodo({
+              startDate: DAY_1,
+              subTodos: [createSubTodo({ id: 5 })],
+            }),
+          ],
+        }),
       );
       const failedDelete = createPendingResponse(fail(createTodoApiError()));
       httpClient.delete.mockReturnValue(failedDelete.response);
@@ -560,12 +578,14 @@ describe('useTodoMutations', () => {
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
       queryClient.setQueryData(
         LIST_DAY_1,
-        toList([
-          createParentTodo({
-            startDate: DAY_1,
-            subTodos: [createSubTodo({ id: 5 })],
-          }),
-        ]),
+        createTodoListResult({
+          todos: [
+            createParentTodo({
+              startDate: DAY_1,
+              subTodos: [createSubTodo({ id: 5 })],
+            }),
+          ],
+        }),
       );
       const pending = respondWith({ id: 1 });
       httpClient.patch.mockReturnValue(pending.response);
@@ -592,12 +612,14 @@ describe('useTodoMutations', () => {
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
       queryClient.setQueryData(
         LIST_DAY_1,
-        toList([
-          createParentTodo({
-            startDate: DAY_1,
-            subTodos: [createSubTodo({ id: 5 }), createSubTodo({ id: 6 })],
-          }),
-        ]),
+        createTodoListResult({
+          todos: [
+            createParentTodo({
+              startDate: DAY_1,
+              subTodos: [createSubTodo({ id: 5 }), createSubTodo({ id: 6 })],
+            }),
+          ],
+        }),
       );
       const failedReorder = createPendingResponse(fail(createTodoApiError()));
       const pendingToggle = respondWith({ id: 1 });
@@ -634,7 +656,10 @@ describe('useTodoMutations', () => {
     it('체크하면 달력의 그날 숫자가 바로 바뀌고 실패하면 돌아온다', async () => {
       // Given
       const { httpClient, queryClient, mutations } = await renderMutations();
-      queryClient.setQueryData(LIST_DAY_1, toList([createParentTodo({ startDate: DAY_1 })]));
+      queryClient.setQueryData(
+        LIST_DAY_1,
+        createTodoListResult({ todos: [createParentTodo({ startDate: DAY_1 })] }),
+      );
       queryClient.setQueryData(MONTH_COMPLETIONS, createCompletions(1, 0));
       const failed = createPendingResponse(fail(createTodoApiError()));
       httpClient.patch.mockReturnValue(failed.response);
@@ -667,10 +692,12 @@ describe('useTodoMutations', () => {
       const { httpClient, queryClient, mutations } = await renderMutations();
       queryClient.setQueryData(
         LIST_DAY_1,
-        toList([
-          createParentTodo({ startDate: DAY_1 }),
-          createParentTodo({ id: 2, startDate: createDateKey('2026-03-07'), endDate: DAY_1 }),
-        ]),
+        createTodoListResult({
+          todos: [
+            createParentTodo({ startDate: DAY_1 }),
+            createParentTodo({ id: 2, startDate: createDateKey('2026-03-07'), endDate: DAY_1 }),
+          ],
+        }),
       );
       queryClient.setQueryData(MONTH_COMPLETIONS, createCompletions(1, 0));
       const pending = respondWith({ id: 1 });
@@ -697,8 +724,11 @@ describe('useTodoMutations', () => {
         recurrenceGroupId: 'series-1',
         repeat: { frequency: 'DAILY', end: { type: 'NEVER' } },
       });
-      queryClient.setQueryData(LIST_DAY_1, toList([occurrence]));
-      queryClient.setQueryData(LIST_DAY_2, toList([{ ...occurrence, id: 2, startDate: DAY_2 }]));
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [occurrence] }));
+      queryClient.setQueryData(
+        LIST_DAY_2,
+        createTodoListResult({ todos: [{ ...occurrence, id: 2, startDate: DAY_2 }] }),
+      );
       const pending = respondWith({ id: 1 });
       httpClient.patch.mockReturnValue(pending.response);
 
@@ -723,7 +753,7 @@ describe('useTodoMutations', () => {
         subTodos: [createSubTodo({ id: 5 })],
       });
       const detailsKey = TODO_QUERY_KEYS.detail({ todoId: 1 });
-      queryClient.setQueryData(LIST_DAY_1, toList([todo]));
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
       queryClient.setQueryData<TodoDetails>(detailsKey, {
         todo,
         owner: { id: 'u', name: null, profileImage: null },
@@ -755,7 +785,7 @@ describe('useTodoMutations', () => {
     it('만들면 임시 행과 달력 숫자가 바로 늘고 실패하면 행이 빠지고 서버 값으로 다시 맞춘다', async () => {
       // Given
       const { httpClient, queryClient, mutations, isInvalidated } = await renderMutations();
-      queryClient.setQueryData(LIST_DAY_1, toList([]));
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult());
       queryClient.setQueryData(MONTH_COMPLETIONS, createCompletions(0, 0));
       queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
         categories: [{ ...CATEGORY, sortOrder: 0, todoCount: 0 }],
@@ -804,8 +834,8 @@ describe('useTodoMutations', () => {
       // Given
       const { httpClient, queryClient, mutations, cachedTodo, isInvalidated } =
         await renderMutations();
-      queryClient.setQueryData(LIST_DAY_1, toList([]));
-      queryClient.setQueryData(LIST_DAY_3, toList([]));
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult());
+      queryClient.setQueryData(LIST_DAY_3, createTodoListResult());
       queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
         categories: [{ ...CATEGORY, sortOrder: 0, todoCount: 0 }],
       });
@@ -835,7 +865,7 @@ describe('useTodoMutations', () => {
     it('만드는 동안의 임시 행도 서버 응답도 고른 벽시계를 그대로 보여 준다', async () => {
       // Given
       const { httpClient, queryClient, mutations } = await renderMutations();
-      queryClient.setQueryData(LIST_DAY_1, toList([]));
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult());
       queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
         categories: [{ ...CATEGORY, sortOrder: 0, todoCount: 0 }],
       });

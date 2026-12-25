@@ -5,12 +5,11 @@ import { createDateKey } from '@src/testing/date-key';
 import { type InfiniteData, QueryObserver, type QueryClient } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 
-import { createParentTodo } from '../__tests__/sub-todo.fixtures';
+import { createParentTodo, createTodoListResult } from '../__tests__/sub-todo.fixtures';
 import {
   type DailyCompletionsResult,
   getCompletionMonthRange,
 } from '../domains/daily-completion.model';
-import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
 import type { Todo } from '../domains/todo.model';
@@ -41,7 +40,6 @@ const NEXT_DAY = createDateKey('2026-07-15');
 const MONTH = createDateKey('2026-07-01');
 const NEXT_MONTH = createDateKey('2026-08-01');
 
-const toList = (todos: Todo[]): TodoListResult => ({ todos, hasNext: false, nextCursor: null });
 const toCompletions = (month: DateKey): DailyCompletionsResult => ({
   completions: [],
   totalCompleteDays: 0,
@@ -228,8 +226,8 @@ describe('todo-cache', () => {
   describe('할 일 쓰기 정리', () => {
     function createSeededClient() {
       const client = createTestQueryClient();
-      client.setQueryData(TODO_QUERY_KEYS.listByDate({ date: DAY }), toList([]));
-      client.setQueryData(TODO_QUERY_KEYS.listByDate({ date: NEXT_DAY }), toList([]));
+      client.setQueryData(TODO_QUERY_KEYS.listByDate({ date: DAY }), createTodoListResult());
+      client.setQueryData(TODO_QUERY_KEYS.listByDate({ date: NEXT_DAY }), createTodoListResult());
       client.setQueryData(
         TODO_QUERY_KEYS.completionsByMonth({ month: MONTH }),
         toCompletions(MONTH),
@@ -355,7 +353,7 @@ describe('todo-cache', () => {
     it('낡음 표시를 기다리는 사이 이 쓰기가 끝나도 다른 쓰기가 남아 있으면 다시 받지 않는다', async () => {
       // Given
       const client = createSeededClient();
-      const fetchList = jest.fn(async () => toList([]));
+      const fetchList = jest.fn(async () => createTodoListResult());
       const unsubscribe = new QueryObserver(client, {
         queryKey: TODO_QUERY_KEYS.listByDate({ date: DAY }),
         queryFn: fetchList,
@@ -414,8 +412,8 @@ describe('todo-cache', () => {
     }
 
     function observeList(client: QueryClient) {
-      const fetchList = jest.fn(async () => toList([]));
-      client.setQueryData(TODO_QUERY_KEYS.listByDate({ date: DAY }), toList([]));
+      const fetchList = jest.fn(async () => createTodoListResult());
+      client.setQueryData(TODO_QUERY_KEYS.listByDate({ date: DAY }), createTodoListResult());
       const unsubscribe = new QueryObserver(client, {
         queryKey: TODO_QUERY_KEYS.listByDate({ date: DAY }),
         queryFn: fetchList,
@@ -462,9 +460,9 @@ describe('todo-cache', () => {
 
     function createSeededClient() {
       const client = createTestQueryClient();
-      client.setQueryData(listKey, toList([createParentTodo({ id: 7 })]));
+      client.setQueryData(listKey, createTodoListResult({ todos: [createParentTodo({ id: 7 })] }));
       client.setQueryData(completionKey, toCompletions(MONTH));
-      client.setQueryData(friendKey, toList([]));
+      client.setQueryData(friendKey, createTodoListResult());
       client.setQueryData(categoryKey, { categories: [] });
 
       return client;
@@ -488,7 +486,10 @@ describe('todo-cache', () => {
       // Given
       const client = createSeededClient();
       const otherListKey = TODO_QUERY_KEYS.listByDate({ date: NEXT_DAY });
-      client.setQueryData(otherListKey, toList([createParentTodo({ id: 8 })]));
+      client.setQueryData(
+        otherListKey,
+        createTodoListResult({ todos: [createParentTodo({ id: 8 })] }),
+      );
 
       // When
       await invalidateTodoSummaries(client, { todoId: 7 });
@@ -550,7 +551,7 @@ describe('todo-cache', () => {
       const nextMonth = toCompletions(NEXT_MONTH);
       client.setQueryData(widgetKey, widgetSummary);
       client.setQueryData(TODO_QUERY_KEYS.overview(), overview);
-      client.setQueryData(TODO_QUERY_KEYS.listByDate({ date: DAY }), toList([]));
+      client.setQueryData(TODO_QUERY_KEYS.listByDate({ date: DAY }), createTodoListResult());
       client.setQueryData(TODO_QUERY_KEYS.completionsByMonth({ month: NEXT_MONTH }), nextMonth);
       client.setQueryData(TODO_QUERY_KEYS.completionsByMonth({ month: MONTH }), {
         ...toCompletions(MONTH),

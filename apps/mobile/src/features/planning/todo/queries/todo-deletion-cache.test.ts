@@ -5,9 +5,8 @@ import { createHttpClientStub, createTestDi, createTestQueryClient } from '@src/
 import { createDateKey } from '@src/testing/date-key';
 import { noop } from 'es-toolkit';
 
-import { createParentTodo } from '../__tests__/sub-todo.fixtures';
+import { createParentTodo, createTodoListResult } from '../__tests__/sub-todo.fixtures';
 import { getCompletionMonthRange } from '../domains/daily-completion.model';
-import type { Todo } from '../domains/todo.model';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
 
 const DAY_1 = createDateKey('2026-03-08');
@@ -22,8 +21,6 @@ const MULTI_DAY = createParentTodo({ id: 1, startDate: DAY_1, endDate: DAY_3 });
 const DAY_1_TODO = createParentTodo({ id: 2, startDate: DAY_1 });
 const DAY_2_TODO = createParentTodo({ id: 3, startDate: DAY_2, completed: true });
 
-const toList = (todos: Todo[]) => ({ todos, hasNext: false, nextCursor: null });
-
 function createDeletion() {
   const httpClient = createHttpClientStub();
   const queryClient = createTestQueryClient({
@@ -37,8 +34,8 @@ function createDeletion() {
     completionRate: 0,
     categoryColors: [MULTI_DAY.category.color],
   });
-  queryClient.setQueryData(LIST_DAY_1, toList([MULTI_DAY, DAY_1_TODO]));
-  queryClient.setQueryData(LIST_DAY_2, toList([DAY_2_TODO, MULTI_DAY]));
+  queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [MULTI_DAY, DAY_1_TODO] }));
+  queryClient.setQueryData(LIST_DAY_2, createTodoListResult({ todos: [DAY_2_TODO, MULTI_DAY] }));
   queryClient.setQueryData(MONTH_KEY, {
     completions: [summary(DAY_1, 2, 0), summary(DAY_2, 2, 1), summary(DAY_3, 1, 0)],
     totalCompleteDays: 0,

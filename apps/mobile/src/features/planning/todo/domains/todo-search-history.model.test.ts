@@ -26,7 +26,6 @@ describe('TodoSearchHistoryPolicy', () => {
       (history, term) => TodoSearchHistoryPolicy.withTermAdded(history, term),
       { terms: [] },
     );
-    expect(full.terms).toHaveLength(10);
 
     // When
     const history = TodoSearchHistoryPolicy.withTermAdded(full, '새 검색어');
@@ -35,6 +34,14 @@ describe('TodoSearchHistoryPolicy', () => {
     expect(history.terms).toHaveLength(10);
     expect(history.terms[0]).toBe('새 검색어');
     expect(history.terms).not.toContain('검색어 0');
+  });
+
+  it('대소문자만 다른 검색어도 같은 말로 보고 지운다', () => {
+    // When
+    const history = TodoSearchHistoryPolicy.withTermRemoved({ terms: ['Milk'] }, 'milk');
+
+    // Then
+    expect(history.terms).toEqual([]);
   });
 
   it('고른 검색어만 지운다', () => {

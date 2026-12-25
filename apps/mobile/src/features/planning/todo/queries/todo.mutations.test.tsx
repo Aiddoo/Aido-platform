@@ -20,9 +20,8 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { useMutation } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react-native';
 
-import { createParentTodo } from '../__tests__/sub-todo.fixtures';
+import { createParentTodo, createTodoListResult } from '../__tests__/sub-todo.fixtures';
 import { createTodoApiError, createTodoDto } from '../__tests__/todo.fixtures';
-import type { TodoListResult } from '../domains/todo-list.model';
 import type { Todo } from '../domains/todo.model';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
 import {
@@ -61,7 +60,7 @@ async function renderToggle() {
     });
   };
   const givenList = (date: DateKey, todos: Todo[]) =>
-    queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date }), toList(todos));
+    queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date }), createTodoListResult({ todos }));
   // 관찰자가 없는 조회라 무효화돼도 다시 받지 않고 무효 표시만 남는다
   const givenCached = (queryKey: readonly unknown[]) =>
     queryClient.getQueryCache().build(queryClient, { queryKey });
@@ -79,7 +78,6 @@ async function renderToggle() {
   };
 }
 
-const toList = (todos: Todo[]): TodoListResult => ({ todos, hasNext: false, nextCursor: null });
 const respondWithTodo = (id: number) => ok({ message: 'ok', todo: createTodoDto({ id }) });
 
 describe('useToggleTodoMutationOptions', () => {
