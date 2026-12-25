@@ -313,7 +313,7 @@ flowchart LR
     P1["PR 01 → main"] --> P2["PR 02"] --> P3["…"] --> Tip["tip PR"]
   end
   P1 --> PRCI["PR CI<br/>맨 아래 PR diff"]
-  Tip --> Push["로컬 pre-push<br/>누적 tree · typecheck · unit · integration · contract · build"]
+  Tip --> Push["로컬 pre-push<br/>누적 tree · lint · typecheck · unit · integration · contract · build"]
   Stack --> Merge["gh stack merge 한 번 → main"]
   Push -- Turbo 원격 캐시 --> MainCI
   Merge --> MainCI["main CI<br/>lint · 캐시 재사용 테스트 · build"]
@@ -398,7 +398,7 @@ pnpm dev                                       # API + Expo Metro
 
 - 실행마다 `aido_test_<run-id>` DB에 마이그레이션을 한 번 적용하고 worker별로 나눈다. 순서를 섞어 순서 의존을 드러내고, 여러 러너가 함께 돌면 `AIDO_TEST_WORKERS`·`AIDO_TEST_DB_WORKERS`로 줄인다.
 - 푸시·메일·AI·날씨는 Fake나 고정 원문으로 격리한다. 유료 AI 평가(`ai:eval`)와 `test:performance`는 CI 밖이다.
-- lefthook: pre-commit은 staged 파일 lint·format·이름 검사와 문서 검사(`pnpm docs:check`), pre-push는 `turbo run typecheck test test:node build` → 통합 → 계약(결과는 원격 캐시로), 전체 E2E는 직접 실행해 PR에 적는다.
+- lefthook: pre-commit은 staged 파일 lint·format·이름 검사와 문서 검사(`pnpm docs:check`), pre-push는 정적 검사(lint·format·이름·의존·미사용) → `turbo run typecheck test test:node build` → 통합 → 계약(결과는 원격 캐시로), 전체 E2E는 직접 실행해 PR에 적는다.
 - CI(main을 향한 PR·main push)는 lint·typecheck·build와 함께 단위·통합·계약 테스트를 같은 원격 캐시로 다시 확인하고, 캐시에 없는 작업만 러너에서 한 번에 하나씩 돈다.
 - `main`은 같은 run의 검증이 성공하면 ARM64 이미지를 만들고 Trivy 검사 뒤 GHCR에 올린다. 배포는 Blue-Green이다. migrate가 끝난 뒤 새 API를 쉬는 슬롯에 띄우고 healthy가 되면 Nginx를 넘긴다. 실패하면 살아 있는 API를 건드리지 않고 끝난다.
 
