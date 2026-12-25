@@ -149,6 +149,12 @@ export const TodoPolicy = {
     return isReminderTurnedOff(todo.reminderMinutes);
   },
 
+  // 시각이 있는 남은 할 일이 울리지 않는지. 끝낸 일과 종일은 울릴 것이 없어 알리지 않는다
+  isReminderSilent(todo: Todo, isPushOff: boolean): boolean {
+    const hasTime = !todo.isAllDay && (todo.localTime != null || todo.scheduledAt != null);
+    return hasTime && !todo.completed && (isPushOff || this.isReminderTurnedOff(todo));
+  },
+
   isPrivateTodo(todo: Todo): boolean {
     return isPrivateVisibility(todo.visibility);
   },

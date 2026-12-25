@@ -87,7 +87,7 @@ export function MyTodoRow({
 
   const isOptimistic = TodoPolicy.isOptimisticTodo(todo);
   const timeLabel = formatTodoTime(todo, timeFormat, dateFormatContext);
-  const isReminderSilent = !todo.completed && (isPushOff || TodoPolicy.isReminderTurnedOff(todo));
+  const isReminderSilent = TodoPolicy.isReminderSilent(todo, isPushOff);
 
   const openDetail = () => openDetailOnce(todo.id);
 
