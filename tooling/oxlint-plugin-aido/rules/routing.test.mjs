@@ -286,3 +286,38 @@ tester.run('form-shape', rules['form-shape'], {
     { code: 'const formMethods = createForm();', errors: 1 },
   ],
 });
+
+const PARAMS_FILE =
+  '/repo/apps/mobile/src/features/insights/report/schemas/report-params.schema.ts';
+
+tester.run('route-param-name', rules['route-param-name'], {
+  valid: [
+    {
+      code: 'export const friendParamsSchema = z.object({ view: friendListViewSchema, isEditing: z.stringbool().catch(false) });',
+      filename: PARAMS_FILE,
+    },
+    // 고른 칸만 꺼내는 pick과 표의 key는 새 파라미터가 아니다
+    { code: "const LABELS = { type: '종류' };", filename: PARAMS_FILE },
+    {
+      code: 'export const reportSchema = z.object({ type: reportTypeSchema });',
+      filename: '/repo/apps/mobile/src/features/insights/report/domains/report.model.ts',
+    },
+  ],
+  invalid: [
+    {
+      code: 'export const reportParamsSchema = z.object({ type: reportTypeSchema, tab: tabSchema });',
+      filename: PARAMS_FILE,
+      errors: [{ message: /^type: .*view/ }, { message: /^tab: .*view/ }],
+    },
+    {
+      code: 'export const weatherParamsSchema = baseSchema.extend({ entry: z.enum(ENTRIES) });',
+      filename: PARAMS_FILE,
+      errors: [{ message: /^entry: .*source/ }],
+    },
+    {
+      code: "export const todoParamsSchema = z.object({ startVoice: z.literal('1').optional() });",
+      filename: PARAMS_FILE,
+      errors: [{ message: /stringbool/ }],
+    },
+  ],
+});

@@ -223,6 +223,7 @@ export default defineConfig({
             ],
           },
         ],
+        'aido/route-param-name': 'error',
         'aido/http-status-literal': 'error',
         'aido/app-state-location': 'error',
         'aido/back-handler-location': 'error',

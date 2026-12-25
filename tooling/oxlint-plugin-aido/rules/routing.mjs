@@ -664,7 +664,58 @@ const formOwner = {
   },
 };
 
+const ZOD_SHAPE_METHODS = new Set(['object', 'strictObject', 'looseObject', 'extend']);
+
+/** `z.object({ … })`·`schema.extend({ … })`에 넘긴 모양 */
+function isZodObjectShape(node) {
+  return (
+    node.type === 'ObjectExpression' &&
+    node.parent.type === 'CallExpression' &&
+    ZOD_SHAPE_METHODS.has(getCalleeName(node.parent.callee))
+  );
+}
+
+const ROUTE_PARAM_REPLACEMENTS = new Map([
+  ['tab', '보기는 view'],
+  ['mode', '보기는 view'],
+  ['type', '보기는 view, 종류는 무엇의 종류인지 붙인 이름(reportType)'],
+  ['entry', '온 곳은 source'],
+  ['from', '온 곳은 source'],
+]);
+const ROUTE_PARAMS_FILE = /-params\.schema\.ts$/u;
+
+// 주소의 값은 화면마다 같은 이름으로 쓴다. 이미 나간 주소는 바꿀 수 없어 그 줄에서 이유와 함께 끈다
+const routeParamName = {
+  meta: { type: 'suggestion' },
+  create(context) {
+    if (!ROUTE_PARAMS_FILE.test(context.filename)) {
+      return {};
+    }
+    return {
+      Property(node) {
+        const replacement = ROUTE_PARAM_REPLACEMENTS.get(getKeyName(node));
+        if (replacement != null && isZodObjectShape(node.parent)) {
+          context.report({
+            node: node.key,
+            message: `${getKeyName(node)}: 새 주소 파라미터 이름이 아닙니다. ${replacement}입니다.`,
+          });
+        }
+      },
+      Literal(node) {
+        if (node.value === '1') {
+          context.report({
+            node,
+            message:
+              "참·거짓 파라미터는 '1' 대신 z.stringbool()로 읽고 is·has로 이름 짓습니다(isEditing).",
+          });
+        }
+      },
+    };
+  },
+};
+
 export default {
+  'route-param-name': routeParamName,
   'form-owner': formOwner,
   'no-module-router': noModuleRouter,
   'route-params-guard': routeParamsGuard,
