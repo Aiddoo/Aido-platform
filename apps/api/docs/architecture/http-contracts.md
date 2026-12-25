@@ -93,7 +93,7 @@ endpoint는 던질 수 있는 코드마다 `@ApiErrorResponse({ errorCode })`를
 출시된 operation의 상태 코드·필수 입력·기존 필드는 바꾸지 않는다. released OpenAPI fixture(`test/e2e/fixtures/released-*-openapi-contract.ts`)와 [OpenAPI 계약 테스트](../../test/e2e/platform/openapi-contract.e2e-spec.ts)(`test:contract`)가 막는다. 필드·파라미터를 더해야 하면:
 
 1. 요청 칸·파라미터는 생략했을 때 동작이 지금과 정확히 같은 optional만 더한다. 응답 칸은 서버가 모든 경로에서 늘 보내면 필수로 둘 수 있다. 앱이 그 칸을 필수로 읽기 시작하면 서버를 그 칸이 없는 SHA로 되돌리지 않는다.
-2. fixture에 이전 지문을 `pre<변경>SchemasFingerprint`·`pre<변경>PathsFingerprint`로 사유 주석과 함께 남기고 현재 지문을 갱신한다.
+2. fixture에 이전 지문을 `pre<변경>SchemasFingerprint`·`pre<변경>PathsFingerprint`로 사유 주석과 함께 남기고 현재 지문을 갱신한다. 1.19.0 fixture는 schema·operation마다 지문이 따로 있어 바뀐 이름의 값만 갱신한다.
 3. 출시 앱 요청 모양으로 보낸 E2E로 동작을 증명한다.
 
 고정된 released fixture를 현재 schema로 재생성하지 않는다. 서버는 `@aido/api`의 `dist` 타입을 읽으므로 `packages/api`를 바꾸면 서버 타입 검사 전에 `pnpm --filter @aido/api build`를 돌린다. Swagger 설명은 지문에서 빠지므로 코드와 다른 설명(정렬 방향 등)은 바로 고친다.
