@@ -1,0 +1,55 @@
+appId: ${MAESTRO_APP_ID}
+name: 년 보기에서 달을 누르면 그 달의 월 보기가 열린다
+tags:
+  - regression
+  - todo
+onFlowStart:
+  - runFlow: ../../subflows/app/load-helpers.yaml
+  - evalScript: ${output.main = output.api.signIn('main')}
+  - runFlow: ../../subflows/app/launch-fresh.yaml
+---
+# 지키는 것: 년 보기를 열고 닫는 두 길(달 누르기, Android 뒤로 가기).
+# src/features/planning/todo/components/calendar/my-calendar.tsx
+# Given: 주 보기로 할 일 화면을 연 계정이다
+- runFlow:
+    file: ../../subflows/auth/sign-in.yaml
+    env:
+      EMAIL: ${output.main.email}
+      PASSWORD: ${output.main.password}
+
+# When: 년 보기를 연다
+- tapOn:
+    id: ${output.ids.calendar.viewTab('year')}
+# Then: 올해의 달이 보인다
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.calendar.yearMonth(1)}
+    timeout: 10000
+
+# When: 첫 달을 누른다
+- tapOn:
+    id: ${output.ids.calendar.yearMonth(1)}
+# Then: 주 보기를 쓰던 사람도 그 달의 월 보기를 본다
+- extendedWaitUntil:
+    visible: ${output.labels.calendar.nextMonth}
+    timeout: 10000
+- assertNotVisible:
+    id: ${output.ids.calendar.yearMonth(1)}
+
+- runFlow:
+    label: Android는 년 보기에서 뒤로 가면 앱을 떠나지 않고 월 보기로 돌아온다
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: ${output.ids.calendar.viewTab('year')}
+      - extendedWaitUntil:
+          visible:
+            id: ${output.ids.calendar.yearMonth(1)}
+          timeout: 10000
+      - back
+      - extendedWaitUntil:
+          visible: ${output.labels.calendar.nextMonth}
+          timeout: 10000
+      - assertVisible:
+          id: ${output.ids.feed.screen}

@@ -77,6 +77,7 @@ export function CalendarYearPager({ pageWidth, completions }: CalendarYearPagerP
                 count === 0 ? name : t('todo:calendar.monthCompleteDays', { month: name, count })
               }
               onPress={() => openMonth(month.monthKey)}
+              testID={`calendar-year-month-${month.monthKey}`}
             />
           </Box>
         );
@@ -111,7 +112,13 @@ function CalendarYearPagerMonth({
           {name}
         </Text>
         {completeDaysText != null && (
-          <Text size="e1" weight="semibold" color="muted" numberOfLines={1} className="tabular-nums">
+          <Text
+            size="e1"
+            weight="semibold"
+            color="muted"
+            numberOfLines={1}
+            className="tabular-nums"
+          >
             {completeDaysText}
           </Text>
         )}

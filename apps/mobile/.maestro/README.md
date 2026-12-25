@@ -33,6 +33,7 @@
 | `todo/complete-toggle-matches-server`          | regression                                                   | 체크박스가 바로 바뀌고 연타 뒤에도 화면 = 서버                    |
 | `todo/delete-undo-keeps-todo`                  | regression                                                   | 지우고 되돌리기 → 화면·서버에 그대로                              |
 | `todo/search-opens-detail`                     | regression                                                   | 검색 → 지난 할 일의 더 보기 시트 → 상세                           |
+| `todo/calendar-year-opens-month`               | regression                                                   | 년 보기 → 달 누르기 → 그 달의 월 보기, Android 뒤로 가기          |
 | `todo/complete-offline-rolls-back`             | regression, android-only                                     | 비행기 모드 완료 → 연결 안내 + 되돌림, 서버 그대로 → 연결 뒤 완료 |
 | `todo-import/import-undo-removes-todos`        | regression, ios-only                                         | 캘린더 앱에 심은 일정 가져오기 → 할 일 생김 → 되돌리기 → 사라짐   |
 | `todo-import/permission-denied-shows-settings` | regression, ios-only                                         | 캘린더 거절이면 설정 열기만, 계속 없음                            |

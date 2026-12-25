@@ -309,7 +309,12 @@ interface CalendarViewModeTriggerProps extends Pick<
 
 function CalendarViewModeTrigger({ children, ...props }: CalendarViewModeTriggerProps) {
   return (
-    <Tabs.Trigger hitSlop={VIEW_TAB_HIT_SLOP} className="min-h-0 p-0" {...props}>
+    <Tabs.Trigger
+      hitSlop={VIEW_TAB_HIT_SLOP}
+      className="min-h-0 p-0"
+      testID={`calendar-view-${props.value}`}
+      {...props}
+    >
       {({ isSelected }) => (
         // 저장된 보기로 앱을 켜면 Tabs.Indicator가 그려지지 않을 때가 있어 선택 배경을 칸에도 둔다
         <Box
