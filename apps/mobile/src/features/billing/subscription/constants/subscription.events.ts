@@ -1,4 +1,7 @@
-import type { AnalyticsSurface } from '@src/shared/analytics/event-vocabulary';
+import type {
+  AnalyticsSurface,
+  AnalyticsSurfaceValue,
+} from '@src/shared/analytics/event-vocabulary';
 import type { PlanType } from '@src/shared/domains/plan-type.model';
 
 import type { SubscriptionPlan } from '../domains/subscription.model';
@@ -9,22 +12,7 @@ import type {
 } from '../utils/subscription-analytics';
 import type { UpsellPresentation } from '../utils/upsell.view-model';
 
-export type EntitlementGateSurface =
-  | 'add_todo_sheet'
-  | 'memo_detail'
-  | 'category_create'
-  | 'friend_request'
-  | 'poke_banner'
-  | 'todo_nudge'
-  | 'suggestions'
-  | 'notification_center'
-  | 'app_icon_settings'
-  | 'reminder_settings'
-  | 'voice_note'
-  | 'report_detail'
-  | 'report_list'
-  | 'report_sample'
-  | 'todo_import';
+export type EntitlementGateSurface = AnalyticsSurfaceValue;
 
 /** inline은 화면 안에 늘 보이는 잠금 카드다 */
 type PremiumGatePresentation = UpsellPresentation | 'inline';

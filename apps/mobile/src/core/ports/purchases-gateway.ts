@@ -16,7 +16,8 @@ export interface PurchaseStatus {
 
 export type PurchasePackageType = SubscriptionPlanType | 'OTHER';
 
-export type PurchasePeriodUnit = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
+export const PURCHASE_PERIOD_UNITS = ['DAY', 'WEEK', 'MONTH', 'YEAR'] as const;
+export type PurchasePeriodUnit = (typeof PURCHASE_PERIOD_UNITS)[number];
 
 /** 스토어 무료 체험 기간. 기간만 싣고 날짜는 스토어가 결제 때 정한다 */
 interface PurchaseFreeTrial {

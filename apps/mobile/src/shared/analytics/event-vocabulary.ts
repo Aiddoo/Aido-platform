@@ -71,7 +71,7 @@ const ANALYTICS_VIEW_TABS = [
 ] as const;
 
 type AnalyticsSourceValue = (typeof ANALYTICS_SOURCES)[number];
-type AnalyticsSurfaceValue = (typeof ANALYTICS_SURFACES)[number];
+export type AnalyticsSurfaceValue = (typeof ANALYTICS_SURFACES)[number];
 export type AnalyticsViewTab = (typeof ANALYTICS_VIEW_TABS)[number];
 
 /** 이벤트의 `source`. 목록 밖 값을 고르면 typecheck가 실패한다(`AnalyticsSource<'settings'>`) */
