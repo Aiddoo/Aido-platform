@@ -15,6 +15,5 @@ export const TodoLogEvent = {
   ITEMS_REORDERED: "planning.todo.items.reordered",
   FRIEND_COMPLETED_ENQUEUED: "planning.todo.friend-completed.enqueued",
   TIMEZONE_REBASED: "planning.todo.timezone-rebase.completed",
-  TIMEZONE_REBASE_INVALID: "planning.todo.timezone-rebase.invalid",
   TIMEZONE_REBASE_FAILED: "planning.todo.timezone-rebase.failed",
 } as const;

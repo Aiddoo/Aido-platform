@@ -8,9 +8,6 @@ export const KMA_BASE_URL = "https://apis.data.go.kr/1360000/VilageFcstInfoServi
 export const KMA_ENDPOINTS = {
   /** 단기예보 조회 (3일, 3시간 간격) */
   VILLAGE_FORECAST: "/getVilageFcst",
-  /** 초단기예보 조회 (6시간, 1시간 간격) */
-  ULTRA_SHORT_FORECAST: "/getUltraSrtFcst",
-  ULTRA_SHORT_LIVE: "/getUltraSrtNcst",
 } as const;
 
 /**
