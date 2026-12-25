@@ -1,6 +1,6 @@
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useTranslation } from '@src/shared/i18n';
-import { useConfirmDialog } from '@src/shared/ui';
+import { useConfirmBottomSheet } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { createContext, type PropsWithChildren, use } from 'react';
 import { match } from 'ts-pattern';
@@ -20,14 +20,14 @@ const TodoCommentDeleteContext = createContext<ConfirmTodoCommentDelete | null>(
 export function TodoCommentDeleteProvider({ children }: PropsWithChildren) {
   const { t } = useTranslation(['todoComment', 'common']);
   const [todoId] = useTodoId();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const { reset, getValues } = useTodoCommentForm();
   const { mutateAsync: deleteComment } = useMutation(
     useDeleteTodoCommentMutationOptions({ todoId }),
   );
 
   const confirmDelete = async (comment: TodoComment) => {
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('deleteConfirm.title'),
       description: match(comment)
         .when(
@@ -40,7 +40,7 @@ export function TodoCommentDeleteProvider({ children }: PropsWithChildren) {
         )
         .otherwise(() => t('deleteConfirm.description')),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
       onConfirm: async () => {
         // 답글이나 수정 대상으로 고른 글을 지우면 작성기가 지운 글에 보내지 않게 비운다

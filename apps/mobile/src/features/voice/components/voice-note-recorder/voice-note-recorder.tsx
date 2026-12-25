@@ -28,7 +28,7 @@ import {
   STACK_CLOSE_ICON,
   StopIcon,
   Text,
-  useConfirmDialog,
+  useConfirmBottomSheet,
   VStack,
 } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
@@ -488,7 +488,7 @@ interface RecordCloseOptions {
 function useRecordClose({ state, hasText, discard, finish }: RecordCloseOptions) {
   const { t } = useTranslation('voiceNote');
   const logger = useLogger();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
 
   const router = useRouter();
   const handleClose = async () => {
@@ -505,7 +505,7 @@ function useRecordClose({ state, hasText, discard, finish }: RecordCloseOptions)
       router.back();
       return;
     }
-    const shouldFinish = await confirmDialog.openAsync({
+    const shouldFinish = await confirmBottomSheet.openAsync({
       title: t('record.leaveTitle'),
       description: t('record.leaveDescription'),
       confirmLabel: t('record.leaveConfirm'),
@@ -543,14 +543,14 @@ interface RecordFinishOptions {
 function useRecordFinish({ state, finish }: RecordFinishOptions) {
   const { t } = useTranslation('voiceNote');
   const logger = useLogger();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
 
   const handleFinish = async () => {
     if (VoiceCapturePolicy.canFinish(state)) {
       finish();
       return;
     }
-    const shouldFinish = await confirmDialog.openAsync({
+    const shouldFinish = await confirmBottomSheet.openAsync({
       title: t('record.finishEmptyTitle'),
       description: t('record.finishEmptyDescription'),
       confirmLabel: t('record.leaveConfirm'),

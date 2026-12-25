@@ -30,7 +30,7 @@ import {
   TextSkeleton,
   TintedRefreshControl,
   useFetchNextPage,
-  useConfirmDialog,
+  useConfirmBottomSheet,
   VStack,
   MenuContent,
   getTouchTargetInset,
@@ -441,15 +441,15 @@ function EditModeGuideTooltip() {
 /** 행이 띄운 다이얼로그는 낙관적으로 빠지는 행과 함께 내려가므로 행보다 오래 사는 목록이 띄운다 */
 function useConfirmRemoveFriend() {
   const { t } = useTranslation(['common', 'friend']);
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const { mutateAsync: removeFriend } = useMutation(useRemoveFriendMutationOptions());
 
   return async ({ userId, displayName }: FriendRemovalTarget) => {
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('friend:deleteDialog.title', { name: displayName }),
       description: t('friend:deleteDialog.description'),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       confirmTestID: 'friend-delete-confirm',
       cancelLabel: t('common:actions.cancel'),
       onConfirm: () => removeFriend(userId),

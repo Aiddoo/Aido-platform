@@ -19,7 +19,7 @@ import {
   KeyboardAdaptiveButton,
   ReadableContent,
   Spacing,
-  useConfirmDialog,
+  useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -29,7 +29,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 export default function DeleteAccountScreen() {
   const { t } = useTranslation(['auth', 'settings', 'common']);
   const dismissKeyboard = useDismissKeyboard();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const deleteAccount = useMutation(useDeleteAccountMutationOptions());
   const form = useForm({
     resolver: zodResolver(deleteAccountFormSchema),
@@ -39,12 +39,12 @@ export default function DeleteAccountScreen() {
 
   const submitAccountDeletion = form.handleSubmit(async ({ password }) => {
     dismissKeyboard();
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('deleteAccount.dialogTitle'),
       description: t('deleteAccount.dialogMessage', { days: ACCOUNT_DELETION.GRACE_PERIOD_DAYS }),
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('deleteAccount.confirm'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       onConfirm: async () => {
         try {
           await deleteAccount.mutateAsync({ password });

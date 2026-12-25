@@ -9,7 +9,7 @@ import {
   Text,
   TextButton,
   TextSkeleton,
-  useConfirmDialog,
+  useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
@@ -33,10 +33,10 @@ export function MyInviteCode() {
   });
   const share = useMutation(useShareInviteMutationOptions());
   const rotate = useMutation(useRotateInviteCodeMutationOptions());
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
 
   const handleRotatePress = async () => {
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('myInvite.rotate.title'),
       description: t('myInvite.rotate.description'),
       cancelLabel: t('common:actions.cancel'),

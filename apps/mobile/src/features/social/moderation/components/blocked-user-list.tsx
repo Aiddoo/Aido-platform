@@ -16,7 +16,7 @@ import {
   type QueryErrorFallbackProps,
   Result,
   TextSkeleton,
-  useConfirmDialog,
+  useConfirmBottomSheet,
   VStack,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseInfiniteQuery } from '@tanstack/react-query';
@@ -110,11 +110,11 @@ function BlockedUserListUnblockButton({
   displayName: string;
 }) {
   const { t } = useTranslation(['moderation', 'common']);
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const unblockUser = useMutation(useUnblockUserMutationOptions());
 
   const handleUnblock = async () => {
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('moderation:unblock.confirmTitle', { name: displayName }),
       description: t('moderation:unblock.confirmDescription'),
       confirmLabel: t('moderation:unblock.confirm'),

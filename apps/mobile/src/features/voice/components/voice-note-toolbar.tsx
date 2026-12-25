@@ -11,7 +11,7 @@ import { useTrack } from '@src/shared/analytics';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useTranslation } from '@src/shared/i18n';
-import { STACK_MORE_ICON, useConfirmDialog } from '@src/shared/ui';
+import { STACK_MORE_ICON, useConfirmBottomSheet } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useRef } from 'react';
@@ -42,7 +42,7 @@ export function VoiceNoteToolbar({ onMemoChanged }: VoiceNoteToolbarProps) {
   const [draftId] = useVoiceNoteDraftId();
   const note = useCurrentVoiceNote(accountId);
   const storage = useVoiceNoteStorageService();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const closeScreen = useGoBack({ fallbackHref: '/memo' });
   const { saveMemo, canSaveMemo, isMemoSaved, isSavingMemo } = useSuspenseVoiceNoteSaveMemo({
     onMemoChanged,
@@ -50,11 +50,11 @@ export function VoiceNoteToolbar({ onMemoChanged }: VoiceNoteToolbarProps) {
   const saveMemoLabel = isMemoSaved ? t('result.memoSaved') : t('result.saveMemo');
 
   const handleDelete = async () => {
-    const isConfirmed = await confirmDialog.openAsync({
+    const isConfirmed = await confirmBottomSheet.openAsync({
       title: t('result.deleteTitle'),
       description: t('result.deleteDescription'),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
     });
     if (isConfirmed) {

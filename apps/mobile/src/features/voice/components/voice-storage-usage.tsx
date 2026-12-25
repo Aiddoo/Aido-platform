@@ -23,7 +23,7 @@ import {
   Button,
   IconButton,
   TrashIcon,
-  useConfirmDialog,
+  useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { formatFileSize } from '@src/shared/utils/number-format';
 import { useState } from 'react';
@@ -166,16 +166,16 @@ interface RemoveRecordingButtonProps {
 function RemoveRecordingButton({ draftId, onRemoved }: RemoveRecordingButtonProps) {
   const { t } = useTranslation(['settings', 'common']);
   const { trackEvent } = useTrack();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const storage = useVoiceNoteStorageService();
   const accountId = useSuspenseMyAccountId();
 
   const handleRemove = async () => {
-    const isConfirmed = await confirmDialog.openAsync({
+    const isConfirmed = await confirmBottomSheet.openAsync({
       title: draftId == null ? t('voiceStorage.removeAllTitle') : t('voiceStorage.removeOneTitle'),
       description: t('voiceStorage.removeDescription'),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
     });
     if (!isConfirmed) {

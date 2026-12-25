@@ -16,7 +16,7 @@ import {
   TomorrowDuoIcon,
   TrashDuoIcon,
   useActionToastDurationMs,
-  useConfirmDialog,
+  useConfirmBottomSheet,
   VStack,
 } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
@@ -71,7 +71,7 @@ function TodoActionsBottomSheetActionList({ summary: Summary, onClose }: TodoAct
   const stopTodoSeries = useMutation(useStopTodoSeriesMutationOptions());
   const scopeSelector = useSelectTodoScope();
   const { selectDeleteScope } = scopeSelector;
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const dateFormatContext = useDateFormatContext();
 
   if (todo == null) {
@@ -99,14 +99,14 @@ function TodoActionsBottomSheetActionList({ summary: Summary, onClose }: TodoAct
     );
 
   const confirmMultiDayDelete = () =>
-    confirmDialog.openAsync({
+    confirmBottomSheet.openAsync({
       title: t('multiDayDelete.title'),
       description: t('multiDayDelete.description', {
         period: formatTodoPeriod(todo, todayKey, dateFormatContext),
       }),
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('multiDayDelete.confirm'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
     });
 
   const handleDelete = async () => {

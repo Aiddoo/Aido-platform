@@ -18,7 +18,7 @@ import {
   TextSkeleton,
   VStack,
   type QueryErrorFallbackProps,
-  useConfirmDialog,
+  useConfirmBottomSheet,
   QueryErrorFallback,
 } from '@src/shared/ui';
 import { range } from 'es-toolkit';
@@ -200,14 +200,14 @@ function useSuspenseDeleteVoiceNoteDraft(note: VoiceNote) {
   const { trackEvent } = useTrack();
   const accountId = useSuspenseMyAccountId();
   const storage = useVoiceNoteStorageService();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
 
   return async () => {
-    const isConfirmed = await confirmDialog.openAsync({
+    const isConfirmed = await confirmBottomSheet.openAsync({
       title: t('result.deleteTitle'),
       description: t('result.deleteDescription'),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
     });
     if (isConfirmed) {

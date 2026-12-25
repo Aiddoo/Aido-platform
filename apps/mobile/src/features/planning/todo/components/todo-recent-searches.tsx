@@ -12,7 +12,7 @@ import {
   Text,
   TextButton,
   VStack,
-  useConfirmDialog,
+  useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { ScrollView } from 'react-native';
 
@@ -77,14 +77,14 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
 
 function TodoRecentSearchesRemoveAll() {
   const { t } = useTranslation(['todoSearch', 'common']);
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const [_terms, { clearTerms }] = useTodoSearchHistory();
 
   const handleRemoveAll = async () => {
-    const isConfirmed = await confirmDialog.openAsync({
+    const isConfirmed = await confirmBottomSheet.openAsync({
       title: t('todoSearch:recent.removeAllTitle'),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
     });
     if (isConfirmed) {

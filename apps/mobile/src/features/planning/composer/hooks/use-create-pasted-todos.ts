@@ -7,7 +7,7 @@ import {
 } from '@src/features/planning/todo/queries/todo-batch.mutations';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useTranslation } from '@src/shared/i18n';
-import { useConfirmDialog } from '@src/shared/ui';
+import { useConfirmBottomSheet } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { isEqual } from 'es-toolkit';
 import { useRef } from 'react';
@@ -41,7 +41,7 @@ export function useCreatePastedTodos({
   onKeptAsOne,
 }: UseCreatePastedTodosOptions): PastedTodosActions {
   const { t } = useTranslation('todo');
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const dismissKeyboard = useDismissKeyboard();
   const idGenerator = useIdGenerator();
   const createTodoBatch = useMutation(useCreateTodoBatchMutationOptions());
@@ -78,7 +78,7 @@ export function useCreatePastedTodos({
     isOfferingRef.current = true;
     // 다이얼로그는 화면 가운데라 키보드가 버튼을 가린다
     dismissKeyboard();
-    const isCreated = await confirmDialog
+    const isCreated = await confirmBottomSheet
       .openAsync({
         title: t('paste.title', { count }),
         description: formatPasteOfferDescription(pasted),
