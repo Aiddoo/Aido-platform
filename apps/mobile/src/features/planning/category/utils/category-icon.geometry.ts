@@ -2,6 +2,8 @@ import type { TodoCategoryIcon } from '@aido/api/vocabulary';
 
 /** 그림을 그리는 좌표계의 한 변 */
 export const CATEGORY_ICON_VIEW_SIZE = 24;
+/** 100×100 물결 도장 안에서 그림이 놓이는 자리와 한 변 */
+export const CATEGORY_ICON_IN_SCALLOP = { offset: 19, size: 62 } as const;
 
 /** ink는 그림 색, hole은 파낸 자리라 바탕(카테고리) 색이다 */
 type CategoryIconTone = 'ink' | 'hole';
