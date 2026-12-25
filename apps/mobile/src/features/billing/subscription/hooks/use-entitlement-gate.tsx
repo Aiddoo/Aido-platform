@@ -370,8 +370,8 @@ function Usage({ feature }: { feature: PlanLimitFeatureKey }) {
     <VStack gap={8}>
       <Meter
         value={used}
-        max={limit}
-        size="medium"
+        maximum={limit}
+        size="md"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       />
