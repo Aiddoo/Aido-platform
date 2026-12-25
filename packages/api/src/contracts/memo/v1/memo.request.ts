@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { timeOfDaySchema } from "../../../common/datetime.js";
 import { MEMO_LIMITS } from "../../../vocabulary/memo.constants.js";
+import { PAGE_SIZE } from "../../../vocabulary/pagination.constants.js";
 import { TODO_ITEM_LIMITS } from "../../../vocabulary/todo.constants.js";
 import { reorderPositionSchema } from "../../todo-category/v1/todo-category.common.js";
 import {
@@ -46,9 +47,9 @@ export const getMemosQuerySchema = z.object({
     .number()
     .int()
     .min(1, "최소 1개 이상 조회해야 합니다")
-    .max(200, "최대 200개까지 조회 가능합니다")
-    .default(20)
-    .meta({ description: "조회할 개수 (1-200, 기본값: 20)" }),
+    .max(PAGE_SIZE.MAX, `최대 ${PAGE_SIZE.MAX}개까지 조회 가능합니다`)
+    .default(PAGE_SIZE.DEFAULT)
+    .meta({ description: `조회할 개수 (1-${PAGE_SIZE.MAX}, 기본값: ${PAGE_SIZE.DEFAULT})` }),
 });
 
 export const memoIdParamSchema = z.object({

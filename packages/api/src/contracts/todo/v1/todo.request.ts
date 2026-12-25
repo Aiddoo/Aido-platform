@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 import { dateSchema, timeOfDaySchema } from "../../../common/datetime.js";
+import { cursorPageQuerySchema } from "../../../common/pagination.js";
 import {
   RECURRING_TODO_LIMITS,
   TODO_BATCH_LIMITS,
   TODO_ITEM_LIMITS,
   TODO_LIMITS,
-  TODO_PAGE_SIZE,
   TODO_SCHEDULES_LIMITS,
   TODO_SEARCH_LIMITS,
   TODO_SEARCH_SORTS,
@@ -166,19 +166,13 @@ export const updateTodoSchema = z
 export type UpdateTodoInput = z.infer<typeof updateTodoSchema>;
 
 export const getTodosQuerySchema = z.object({
-  cursor: z.coerce
-    .number()
-    .int()
-    .nonnegative()
-    .optional()
-    .meta({ description: "페이지네이션 커서 (마지막 조회 Todo ID, 0 이상)" }),
-  size: z.coerce
-    .number()
-    .int()
-    .min(1, "페이지 크기는 1 이상이어야 합니다")
-    .max(TODO_PAGE_SIZE.MAX, "페이지 크기는 200 이하여야 합니다")
-    .default(TODO_PAGE_SIZE.DEFAULT)
-    .meta({ description: "페이지 크기 (1-200, 기본값: 20)" }),
+  ...cursorPageQuerySchema(
+    z.coerce
+      .number()
+      .int()
+      .nonnegative()
+      .meta({ description: "페이지네이션 커서 (마지막 조회 Todo ID, 0 이상)" }),
+  ).shape,
   completed: z
     .preprocess((value) => {
       if (value === "true") {

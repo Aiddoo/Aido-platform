@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { entityIdSchemaWithMessage } from "../../../common/entity-id.js";
 import { CHEER_LIMITS } from "../../../vocabulary/cheer.constants.js";
+import { PAGE_SIZE } from "../../../vocabulary/pagination.constants.js";
 
 export const createCheerSchema = z.object({
   receiverId: entityIdSchemaWithMessage("유효하지 않은 사용자 ID입니다").meta({
@@ -30,9 +31,9 @@ export const getCheersQuerySchema = z.object({
     .number()
     .int()
     .min(1, "최소 1개 이상 조회해야 합니다")
-    .max(50, "최대 50개까지 조회 가능합니다")
-    .default(20)
-    .meta({ description: "조회할 개수 (1-50, 기본값: 20)" }),
+    .max(PAGE_SIZE.SOCIAL_MAX, `최대 ${PAGE_SIZE.SOCIAL_MAX}개까지 조회 가능합니다`)
+    .default(PAGE_SIZE.DEFAULT)
+    .meta({ description: `조회할 개수 (1-${PAGE_SIZE.SOCIAL_MAX}, 기본값: ${PAGE_SIZE.DEFAULT})` }),
   cursor: z.coerce
     .number()
     .int()

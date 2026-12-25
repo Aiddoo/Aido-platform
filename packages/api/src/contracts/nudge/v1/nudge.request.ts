@@ -6,6 +6,7 @@ import {
   NUDGE_LIMITS,
   REMIND_NUDGE_LIMITS,
 } from "../../../vocabulary/nudge.constants.js";
+import { PAGE_SIZE } from "../../../vocabulary/pagination.constants.js";
 import { nudgeReplyKindSchema } from "./nudge.common.js";
 
 export const createNudgeSchema = z.object({
@@ -31,9 +32,9 @@ export const getNudgesQuerySchema = z.object({
     .number()
     .int()
     .min(1, "최소 1개 이상 조회해야 합니다")
-    .max(50, "최대 50개까지 조회 가능합니다")
-    .default(20)
-    .meta({ description: "조회할 개수 (1-50, 기본값: 20)" }),
+    .max(PAGE_SIZE.SOCIAL_MAX, `최대 ${PAGE_SIZE.SOCIAL_MAX}개까지 조회 가능합니다`)
+    .default(PAGE_SIZE.DEFAULT)
+    .meta({ description: `조회할 개수 (1-${PAGE_SIZE.SOCIAL_MAX}, 기본값: ${PAGE_SIZE.DEFAULT})` }),
   cursor: z.coerce
     .number()
     .int()
@@ -79,7 +80,7 @@ export const getNudgeThanksPreviewQuerySchema = z
       .number()
       .int()
       .min(1)
-      .max(50)
+      .max(PAGE_SIZE.SOCIAL_MAX)
       .optional()
       .meta({ description: "미리보기 페이지 크기" }),
     cursor: z.coerce

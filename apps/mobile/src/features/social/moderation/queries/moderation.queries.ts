@@ -1,4 +1,4 @@
-import { USER_BLOCK_LIMITS } from '@aido/api/vocabulary';
+import { PAGE_SIZE } from '@aido/api/vocabulary';
 import { useModerationApi } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import { getNextCursor, selectPageItems } from '@src/shared/query/cursor-page';
@@ -24,7 +24,7 @@ export function useGetBlockedUsersInfiniteQueryOptions() {
     queryFn: async ({ pageParam, signal }) =>
       unwrap(
         await moderationApi.getBlockedUsers(
-          { cursor: pageParam, limit: USER_BLOCK_LIMITS.DEFAULT_PAGE_SIZE },
+          { cursor: pageParam, limit: PAGE_SIZE.DEFAULT },
           signal,
         ),
       ),

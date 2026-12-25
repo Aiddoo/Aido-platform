@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { entityIdSchema, entityIdSchemaWithMessage } from "../../../common/entity-id.js";
 import { USER_SEARCH_QUERY_LENGTH, USER_TAG_LENGTH } from "../../../vocabulary/follow.constants.js";
+import { PAGE_SIZE } from "../../../vocabulary/pagination.constants.js";
 import { reorderPositionSchema } from "../../todo-category/v1/todo-category.common.js";
 
 export const userIdParamSchema = z.object({
@@ -18,28 +19,23 @@ export const userTagParamSchema = z.object({
     .meta({ description: "사용자 태그 (8자 영숫자 대문자, 예: JOHN2026)" }),
 });
 
+const followPageLimitSchema = z
+  .string()
+  .regex(/^\d+$/, "숫자만 입력 가능합니다")
+  .transform(Number)
+  .pipe(z.int().min(1).max(PAGE_SIZE.SOCIAL_MAX))
+  .optional()
+  .default(PAGE_SIZE.DEFAULT)
+  .meta({ description: `페이지 크기 (1-${PAGE_SIZE.SOCIAL_MAX}, 기본값: ${PAGE_SIZE.DEFAULT})` });
+
 export const getFollowsQuerySchema = z.object({
   cursor: entityIdSchema.optional().meta({ description: "페이지네이션 커서 (선택)" }),
-  limit: z
-    .string()
-    .regex(/^\d+$/, "숫자만 입력 가능합니다")
-    .transform(Number)
-    .pipe(z.int().min(1).max(50))
-    .optional()
-    .default(20)
-    .meta({ description: "페이지 크기 (1-50, 기본값: 20)" }),
+  limit: followPageLimitSchema,
 });
 
 export const getFriendsQuerySchema = z.object({
   cursor: entityIdSchema.optional().meta({ description: "페이지네이션 커서 (선택)" }),
-  limit: z
-    .string()
-    .regex(/^\d+$/, "숫자만 입력 가능합니다")
-    .transform(Number)
-    .pipe(z.int().min(1).max(50))
-    .optional()
-    .default(20)
-    .meta({ description: "페이지 크기 (1-50, 기본값: 20)" }),
+  limit: followPageLimitSchema,
   search: z
     .string()
     .max(50, "검색어는 50자 이내여야 합니다")
@@ -61,14 +57,7 @@ export const searchUsersQuerySchema = z.object({
     }),
   // 관련도 랭킹 keyset을 인코딩한 불투명 커서. 다른 팔로우 쿼리와 달리 엔티티 ID가 아니다.
   cursor: z.string().optional().meta({ description: "페이지네이션 커서 (불투명 문자열, 선택)" }),
-  limit: z
-    .string()
-    .regex(/^\d+$/, "숫자만 입력 가능합니다")
-    .transform(Number)
-    .pipe(z.int().min(1).max(50))
-    .optional()
-    .default(20)
-    .meta({ description: "페이지 크기 (1-50, 기본값: 20)" }),
+  limit: followPageLimitSchema,
 });
 
 export const reorderFriendSchema = z.object({
