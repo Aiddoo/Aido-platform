@@ -520,7 +520,6 @@ export default defineConfig({
             // *BottomSheet·*Row로 바꿀 이름. 그 화면을 고치는 PR이 자기 줄을 지우고 D16에서 빈 목록이 된다
             allowNames: [
               'TodoCommentItem', // D05
-              'NudgeMessageSheet', // D09
               'ProfileAvatarButtonImageSheet', // D11
               'MyPageMenuItem', // D11
               'WhatsNewMenuItem', // D11
