@@ -5,19 +5,22 @@ import { useTranslation } from '@src/shared/i18n';
 import { CopyIcon, H4, HStack, SettingsListGroup, TextSkeleton, VStack } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { PressableFeedback, Skeleton } from 'heroui-native';
+import type { ComponentProps } from 'react';
 
 import { USER_LOG_EVENT } from '../constants/user-log-events';
 import { useGetMeQueryOptions } from '../queries/user.queries';
 import { UserHashtag } from './user-hashtag';
 import { UserMascot } from './user-mascot';
 
+type ProfileHeaderProps = Omit<ComponentProps<typeof VStack>, 'children'>;
+
 /** 프로필 화면 맨 위의 고양이, 이름, 해시태그. 마이 첫 화면에서 줄인 이름도 여기서는 끝까지 보인다 */
-export function ProfileHeader() {
+export function ProfileHeader(props: ProfileHeaderProps) {
   const { t } = useTranslation('user');
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
 
   return (
-    <VStack align="center" gap={8}>
+    <VStack align="center" gap={8} {...props}>
       <UserMascot
         alt={t('profile.avatarAlt', { name: user.name })}
         profileImage={user.profileImage}
@@ -62,9 +65,9 @@ function CopyTagButton({ userTag }: { userTag: string }) {
   );
 }
 
-function ProfileHeaderLoading() {
+function ProfileHeaderLoading(props: ProfileHeaderProps) {
   return (
-    <VStack align="center" gap={8}>
+    <VStack align="center" gap={8} {...props}>
       <Skeleton className="size-28 rounded-full" />
       <VStack align="center">
         <TextSkeleton size="t3" className="w-24" />

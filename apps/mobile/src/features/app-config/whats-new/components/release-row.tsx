@@ -5,19 +5,24 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { Text, VStack } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useRouter } from 'expo-router';
 import { Chip, PressableFeedback } from 'heroui-native';
+import type { ComponentProps } from 'react';
 
 import { WhatsNewPolicy } from '../domains/whats-new.model';
 import { useUnseenCampaignReleaseId } from '../hooks/use-unseen-campaign-release-id';
 import type { ReleaseEntry } from '../schemas/release-entry.schema';
 
-interface ReleaseRowProps {
+interface ReleaseRowProps extends Omit<
+  ComponentProps<typeof PressableFeedback>,
+  'children' | 'onPress' | 'isDisabled'
+> {
   release: ReleaseEntry;
 }
 
 /** 기능이 주인공이고 버전·날짜는 조용히 아래에 둔다 */
-export function ReleaseRow({ release }: ReleaseRowProps) {
+export function ReleaseRow({ release, className, ...props }: ReleaseRowProps) {
   const { t } = useTranslation('whatsNew');
   const { trackEvent } = useTrack();
   const todayKey = useTodayKey();
@@ -52,9 +57,10 @@ export function ReleaseRow({ release }: ReleaseRowProps) {
       accessibilityRole={isPressable ? 'button' : 'text'}
       accessibilityLabel={isNew ? `${label}, ${t('list.unseenLabel')}` : label}
       testID={`whats-new-release-${release.id}`}
-      className="rounded-3xl bg-surface p-4"
+      className={cn('rounded-3xl bg-surface p-4', className)}
       isDisabled={!isPressable}
       onPress={handlePress}
+      {...props}
     >
       <VStack gap={8}>
         {/* Chip도 Pressable이라 그대로 두면 칩 자리 탭을 가로채 줄이 눌리지 않는다 */}

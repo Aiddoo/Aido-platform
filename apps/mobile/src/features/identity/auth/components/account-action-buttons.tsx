@@ -13,6 +13,7 @@ import {
 } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { Separator } from 'heroui-native';
+import type { ComponentProps } from 'react';
 
 import { useFormatLastRestorableDate } from '../hooks/use-format-last-restorable-date';
 import {
@@ -20,7 +21,9 @@ import {
   useLogoutMutationOptions,
 } from '../queries/auth.mutations';
 
-export function AccountActionButtons() {
+type AccountActionButtonsProps = Omit<ComponentProps<typeof HStack>, 'children'>;
+
+export function AccountActionButtons(props: AccountActionButtonsProps) {
   const navigate = useMyPageMenuNavigate();
   const { t } = useTranslation(['user', 'common']);
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
@@ -60,7 +63,7 @@ export function AccountActionButtons() {
   };
 
   return (
-    <HStack justify="center" align="center" gap={8}>
+    <HStack justify="center" align="center" gap={8} {...props}>
       <TextButton onPress={handleLogoutPress} isDisabled={isPending}>
         {t('logout.action')}
       </TextButton>

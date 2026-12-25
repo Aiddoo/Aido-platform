@@ -1,6 +1,7 @@
 import { useTranslation } from '@src/shared/i18n';
 import { SettingsListGroup, Text } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import type { ComponentProps } from 'react';
 import { match } from 'ts-pattern';
 
 import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
@@ -10,10 +11,12 @@ import { usePushPermissionAction } from '../hooks/use-push-permission-action';
 import { useOpenPushSettingsMutationOptions } from '../queries/push-permission.mutations';
 import { useGetPushPermissionQueryOptions } from '../queries/push-permission.queries';
 
+type PushPermissionSettingsProps = Omit<ComponentProps<typeof SettingsListGroup>, 'children'>;
+
 const SOURCE: PushPermissionPromptSource = 'settings';
 
 /** 알림 설정 맨 위. 기기 알림이 꺼져 있으면 아래 토글이 소용없다는 것과 켜는 한 단계를 먼저 보여 준다 */
-export function PushPermissionSettings() {
+export function PushPermissionSettings(props: PushPermissionSettingsProps) {
   const { t } = useTranslation('notification');
   const { data: permission } = useSuspenseQuery(useGetPushPermissionQueryOptions());
   const { runStep, isPending } = usePushPermissionAction({ source: SOURCE });
@@ -21,7 +24,7 @@ export function PushPermissionSettings() {
   const openSettings = useMutation(useOpenPushSettingsMutationOptions());
 
   return (
-    <SettingsListGroup>
+    <SettingsListGroup {...props}>
       {match(PushPermissionPolicy.getDeviceStep(permission))
         .with(PUSH_PERMISSION_STEP.NONE, () => (
           <SettingsListGroup.Item
@@ -66,9 +69,9 @@ export function PushPermissionSettings() {
   );
 }
 
-function PushPermissionSettingsLoading() {
+function PushPermissionSettingsLoading(props: PushPermissionSettingsProps) {
   return (
-    <SettingsListGroup>
+    <SettingsListGroup {...props}>
       <SettingsListGroup.Item.Loading hasValue />
     </SettingsListGroup>
   );
