@@ -18,7 +18,6 @@ import {
   TextSkeleton,
   VStack,
   SurfaceCard,
-  LabelChip,
   type QueryErrorFallbackProps,
   useConfirmDialog,
   ScreenCenter,
@@ -27,7 +26,7 @@ import {
 } from '@src/shared/ui';
 import { range } from 'es-toolkit';
 import { Link, useRouter } from 'expo-router';
-import { PressableFeedback, Skeleton } from 'heroui-native';
+import { Chip, PressableFeedback, Skeleton } from 'heroui-native';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { VOICE_NOTE_PREVIEW_COUNT } from '../constants/voice-note.constants';
@@ -151,7 +150,9 @@ function VoiceNoteDraftListItem({ note }: { note: VoiceNote }) {
             </VStack>
             {/* Chip도 Pressable이라 그대로 두면 칩 자리 탭을 가로채 줄이 눌리지 않는다 */}
             {note.digest == null && (
-              <LabelChip color="accent" label={t('drafts.notDigested')} pointerEvents="none" />
+              <Chip size="sm" variant="soft" pointerEvents="none">
+                <Chip.Label>{t('drafts.notDigested')}</Chip.Label>
+              </Chip>
             )}
           </HStack>
         </PressableFeedback>

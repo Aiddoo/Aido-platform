@@ -26,7 +26,6 @@ import {
   Box,
   Button,
   HStack,
-  LabelChip,
   QueryErrorBoundary,
   QueryErrorFallback,
   Result,
@@ -49,7 +48,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
-import { RadioGroup, Separator } from 'heroui-native';
+import { Chip, RadioGroup, Separator } from 'heroui-native';
 import { type ComponentProps, Fragment, type ReactNode, Suspense } from 'react';
 import { Controller, useForm, type UseFormReturn, useFormState, useWatch } from 'react-hook-form';
 import { match } from 'ts-pattern';
@@ -360,7 +359,9 @@ function RescheduleTimeInputItem({
       description={description}
       badge={
         option.isRecommended && (
-          <LabelChip color="accent" label={t('reschedule.recommended')} pointerEvents="none" />
+          <Chip size="sm" variant="soft" pointerEvents="none">
+            <Chip.Label>{t('reschedule.recommended')}</Chip.Label>
+          </Chip>
         )
       }
       {...props}

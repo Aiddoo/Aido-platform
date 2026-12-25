@@ -165,7 +165,6 @@ export { InfiniteList, InfiniteListFooter } from './infinite-list/infinite-list'
 export { useFetchNextPage } from './infinite-list/use-fetch-next-page';
 export { InlineAlert } from './inline-alert/inline-alert';
 export { Input } from './input/input';
-export { LabelChip } from './label-chip/label-chip';
 export { ListRow, type ListRowProps } from './list-row/list-row';
 export { Mascot } from './mascot/mascot';
 export { MenuActionItem } from './menu-action-item/menu-action-item';

@@ -2,13 +2,9 @@ import { EntitlementPolicy } from '@src/features/billing/subscription/domains/en
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
 import { APP_ICONS } from '@src/shared/constants/app-icons';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  LabelChip,
-  QueryErrorBoundary,
-  QueryErrorFallback,
-  SettingsListGroup,
-} from '@src/shared/ui';
+import { QueryErrorBoundary, QueryErrorFallback, SettingsListGroup } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
+import { Chip } from 'heroui-native';
 import { Suspense } from 'react';
 
 import { useGetCurrentAppIconQueryOptions } from '../queries/app-icon.queries';
@@ -32,7 +28,11 @@ function AppIcon() {
 
   if (!EntitlementPolicy.canUseFeature(entitlements, 'APP_ICON')) {
     // 행 누름을 가로채지 않게 표시만 한다
-    return <LabelChip color="accent" label={t('subscription:tier.premium')} pointerEvents="none" />;
+    return (
+      <Chip size="sm" variant="soft" pointerEvents="none">
+        <Chip.Label>{t('subscription:tier.premium')}</Chip.Label>
+      </Chip>
+    );
   }
 
   return currentIcon == null ? null : (

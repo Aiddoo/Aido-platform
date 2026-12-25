@@ -20,7 +20,6 @@ import {
   HStack,
   IconButton,
   InfoIcon,
-  LabelChip,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Text,
@@ -39,7 +38,7 @@ import {
 } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { type Href, Link, useRouter } from 'expo-router';
-import { Popover, PressableFeedback, Skeleton } from 'heroui-native';
+import { Chip, Popover, PressableFeedback, Skeleton } from 'heroui-native';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { match } from 'ts-pattern';
 
@@ -343,12 +342,9 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
           <Text size="b3" weight="semibold">
             {t('report.sample.title')}
           </Text>
-          <LabelChip
-            color="warning"
-            label={t('report.sample.badge')}
-            labelProps={{ numberOfLines: 1 }}
-            pointerEvents="none"
-          />
+          <Chip size="sm" variant="soft" color="warning" pointerEvents="none">
+            <Chip.Label numberOfLines={1}>{t('report.sample.badge')}</Chip.Label>
+          </Chip>
         </HStack>
         <Text size="b4" color="muted">
           {t('report.sample.listDescription')}

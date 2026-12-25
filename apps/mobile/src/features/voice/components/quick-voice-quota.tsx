@@ -5,18 +5,10 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useLocaleContext } from '@src/shared/hooks/use-locale-context';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  AiFilledIcon,
-  HintPopoverContent,
-  HStack,
-  InfoIcon,
-  LabelChip,
-  Text,
-  VStack,
-} from '@src/shared/ui';
+import { AiFilledIcon, HintPopoverContent, HStack, InfoIcon, Text, VStack } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
 import { useQuery } from '@tanstack/react-query';
-import { Popover, PressableFeedback, Separator } from 'heroui-native';
+import { Chip, Popover, PressableFeedback, Separator } from 'heroui-native';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
@@ -100,12 +92,11 @@ export function QuickVoiceQuota() {
         </HintPopoverContent>
       </Popover>
       {label != null && (
-        <LabelChip
-          color="accent"
-          label={label}
-          size="sm"
-          labelProps={{ weight: 'semibold', numberOfLines: 1, className: 'shrink tabular-nums' }}
-        />
+        <Chip size="sm" variant="soft">
+          <Chip.Label numberOfLines={1} className="shrink tabular-nums">
+            {label}
+          </Chip.Label>
+        </Chip>
       )}
     </HStack>
   );

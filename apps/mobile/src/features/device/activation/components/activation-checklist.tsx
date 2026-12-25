@@ -12,10 +12,10 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
 import { useStoredValue } from '@src/shared/storage/use-stored-value';
-import { Box, CheckmarkIcon, HStack, LabelChip, Text, VStack } from '@src/shared/ui';
+import { Box, CheckmarkIcon, HStack, Text, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
-import { PressableFeedback } from 'heroui-native';
+import { Chip, PressableFeedback } from 'heroui-native';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import Animated, {
@@ -203,17 +203,15 @@ function ActivationStep({ label, isCompleted, reward }: ActivationStepProps) {
         </Text>
         {/* 초대 단계는 PressableFeedback 안이라 Pressable인 Chip이 탭을 가로채지 않게 한다 */}
         {hasReward && (
-          <LabelChip
-            color="accent"
-            label={reward}
-            labelProps={{
-              weight: 'semibold',
-              textBreakStrategy: 'highQuality',
-              className: 'shrink',
-            }}
-            className="max-w-full"
-            pointerEvents="none"
-          />
+          <Chip size="sm" variant="soft" pointerEvents="none" className="max-w-full">
+            <Chip.Label
+              lineBreakStrategyIOS="hangul-word"
+              textBreakStrategy="highQuality"
+              className="shrink"
+            >
+              {reward}
+            </Chip.Label>
+          </Chip>
         )}
       </VStack>
     </HStack>

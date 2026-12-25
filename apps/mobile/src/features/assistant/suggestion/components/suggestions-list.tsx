@@ -16,7 +16,6 @@ import {
   Button,
   DashedDivider,
   HStack,
-  LabelChip,
   type QueryErrorFallbackProps,
   ScallopedContainer,
   Spacing,
@@ -25,6 +24,7 @@ import {
 } from '@src/shared/ui';
 import { useMutation, usePrefetchQuery, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter, useIsFocused } from 'expo-router';
+import { Chip } from 'heroui-native';
 
 import { type AiSuggestion, AiSuggestionPolicy } from '../domains/ai-suggestion.model';
 import { isSuggestionsPremiumRequiredError } from '../domains/suggestion.error';
@@ -189,12 +189,9 @@ function SuggestionsListFree() {
         <DashedDivider className="mx-5" />
         <Box className="px-5 pt-4 pb-2">
           <Box className="items-start">
-            <LabelChip
-              color="warning"
-              label={t('suggestions.paywall.exampleBadge')}
-              labelProps={{ numberOfLines: 1 }}
-              pointerEvents="none"
-            />
+            <Chip size="sm" variant="soft" color="warning" pointerEvents="none">
+              <Chip.Label numberOfLines={1}>{t('suggestions.paywall.exampleBadge')}</Chip.Label>
+            </Chip>
           </Box>
           <SuggestionsList.Item
             suggestion={{
