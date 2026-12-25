@@ -36,10 +36,10 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
     const fourth = await reserve(4);
 
     // Then
-    expect(first).toBe(false);
-    expect(second).toBe(true);
-    expect(third).toBe(false);
-    expect(fourth).toBe(true);
+    expect(first).toBe("reserved");
+    expect(second).toBe("limited");
+    expect(third).toBe("reserved");
+    expect(fourth).toBe("limited");
   });
 
   it("48시간 지난 날짜별 참여 유도 카운터는 만료된다", async () => {
@@ -51,15 +51,15 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
         localDate: "2026-07-15",
         dispatchId: PushDispatchId.reconstitute(dispatchId),
       });
-    expect(await reserve(1)).toBe(false);
+    expect(await reserve(1)).toBe("reserved");
     vi.advanceTimersByTime(4 * 60 * 60 * 1000);
-    expect(await reserve(2)).toBe(false);
+    expect(await reserve(2)).toBe("reserved");
 
     // When
     vi.advanceTimersByTime(49 * 60 * 60 * 1000);
 
     // Then
-    expect(await reserve(3)).toBe(false);
+    expect(await reserve(3)).toBe("reserved");
   });
 
   it("배치 요청의 입력 순서를 보존하고 참여 유도 정책을 함께 적용한다", async () => {
@@ -85,8 +85,8 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
     ]);
 
     // Then
-    expect(firstBatch).toEqual([false, false]);
-    expect(secondBatch).toEqual([true, false]);
+    expect(firstBatch).toEqual(["reserved", "reserved"]);
+    expect(secondBatch).toEqual(["limited", "reserved"]);
   });
 
   it("같은 dispatch 예약은 재시도와 새 publication generation에서도 한 번만 소비한다", async () => {
@@ -106,9 +106,9 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
     ]);
 
     // Then
-    expect(first).toEqual([false]);
-    expect(retry).toEqual([false]);
-    expect(otherDispatch).toEqual([true]);
+    expect(first).toEqual(["reserved"]);
+    expect(retry).toEqual(["reserved"]);
+    expect(otherDispatch).toEqual(["limited"]);
   });
 
   it("engagement 제한은 Redis 계약과 동일하게 general quota를 소비하지 않는다", async () => {
@@ -131,21 +131,21 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
     ]);
 
     // Then
-    expect(limited).toEqual([true]);
+    expect(limited).toEqual(["limited"]);
     for (let index = 0; index < 15; index += 1) {
       await expect(
         limiter.reserveGeneral({
           userId: UserId.reconstitute(USER_ID),
           dispatchId: PushDispatchId.reconstitute(100 + index),
         }),
-      ).resolves.toBe(false);
+      ).resolves.toBe("reserved");
     }
     await expect(
       limiter.reserveGeneral({
         userId: UserId.reconstitute(USER_ID),
         dispatchId: PushDispatchId.reconstitute(200),
       }),
-    ).resolves.toBe(true);
+    ).resolves.toBe("limited");
   });
 
   it("단건 일반·engagement 단계도 같은 dispatch 예약을 각각 재사용한다", async () => {
@@ -164,10 +164,10 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
     const retriedEngagement = await limiter.reserveEngagement(engagement);
 
     // Then
-    expect(firstGeneral).toBe(false);
-    expect(firstEngagement).toBe(false);
-    expect(retriedGeneral).toBe(false);
-    expect(retriedEngagement).toBe(false);
+    expect(firstGeneral).toBe("reserved");
+    expect(firstEngagement).toBe("reserved");
+    expect(retriedGeneral).toBe("reserved");
+    expect(retriedEngagement).toBe("reserved");
   });
 
   it("batch 예약 marker는 general window와 현지 날짜가 바뀌어도 같은 dispatch를 재사용한다", async () => {
@@ -178,7 +178,7 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
       engagementLocalDate: "2026-07-15",
       dispatchId: PushDispatchId.reconstitute(701),
     };
-    await expect(limiter.reserveBatch([original])).resolves.toEqual([false]);
+    await expect(limiter.reserveBatch([original])).resolves.toEqual(["reserved"]);
 
     // When
     vi.advanceTimersByTime(5 * 60 * 60 * 1000);
@@ -190,7 +190,7 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
           dispatchId: PushDispatchId.reconstitute(702),
         },
       ]),
-    ).resolves.toEqual([false]);
+    ).resolves.toEqual(["reserved"]);
     vi.advanceTimersByTime(4 * 60 * 60 * 1000);
     await expect(
       limiter.reserveBatch([
@@ -200,12 +200,12 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
           dispatchId: PushDispatchId.reconstitute(703),
         },
       ]),
-    ).resolves.toEqual([false]);
+    ).resolves.toEqual(["reserved"]);
 
     // Then
     await expect(
       limiter.reserveBatch([{ ...original, engagementLocalDate: "2026-07-16" }]),
-    ).resolves.toEqual([false]);
+    ).resolves.toEqual(["reserved"]);
     await expect(
       limiter.reserveBatch([
         {
@@ -214,7 +214,7 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
           dispatchId: PushDispatchId.reconstitute(704),
         },
       ]),
-    ).resolves.toEqual([true]);
+    ).resolves.toEqual(["limited"]);
   });
 
   it("단건 general 예약 직후 crash한 재시도는 window가 지나도 quota를 다시 쓰지 않는다", async () => {
@@ -224,7 +224,7 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
       userId: UserId.reconstitute(USER_ID),
       dispatchId: PushDispatchId.reconstitute(801),
     };
-    await expect(limiter.reserveGeneral(reserved)).resolves.toBe(false);
+    await expect(limiter.reserveGeneral(reserved)).resolves.toBe("reserved");
 
     // When
     vi.advanceTimersByTime(2 * 60 * 60 * 1000);
@@ -234,7 +234,7 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
           userId: UserId.reconstitute(USER_ID),
           dispatchId: PushDispatchId.reconstitute(900 + index),
         }),
-      ).resolves.toBe(false);
+      ).resolves.toBe("reserved");
     }
 
     // Then
@@ -243,10 +243,10 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
         userId: UserId.reconstitute(USER_ID),
         dispatchId: PushDispatchId.reconstitute(999),
       }),
-    ).resolves.toBe(true);
-    await expect(limiter.reserveGeneral(reserved)).resolves.toBe(false);
+    ).resolves.toBe("limited");
+    await expect(limiter.reserveGeneral(reserved)).resolves.toBe("reserved");
     await expect(limiter.reserveEngagement({ ...reserved, localDate: "2026-07-16" })).resolves.toBe(
-      false,
+      "reserved",
     );
   });
 
@@ -278,12 +278,12 @@ describe("InMemoryPushRateLimiterAdapter — 참여 알림 발송 한도 정책"
         userId: UserId.reconstitute("oldest"),
         dispatchId: PushDispatchId.reconstitute(60_000),
       }),
-    ).resolves.toBe(false);
+    ).resolves.toBe("reserved");
     await expect(
       limiter.reserveGeneral({
         userId: UserId.reconstitute("newest"),
         dispatchId: PushDispatchId.reconstitute(60_001),
       }),
-    ).resolves.toBe(true);
+    ).resolves.toBe("limited");
   });
 });

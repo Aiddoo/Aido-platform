@@ -216,9 +216,11 @@ class StubDeliveryEligibility {
   ): Promise<readonly PushDeliveryEligibilityDecision<TCandidate>[]> {
     this.#callOrder.push("reserveBatch");
     this.reserveBatchCount += 1;
-    const limited =
+    const reservations =
       this.rateLimiter == null
-        ? candidates.map((candidate) => this.rateLimitedUserIds.has(candidate.data.userId))
+        ? candidates.map((candidate) =>
+            this.rateLimitedUserIds.has(candidate.data.userId) ? "limited" : "reserved",
+          )
         : await this.rateLimiter.reserveBatch(
             candidates.map((candidate) => ({
               dispatchId: PushDispatchId.reconstitute(candidate.rateLimitDispatchId),
@@ -227,7 +229,7 @@ class StubDeliveryEligibility {
             })),
           );
     return candidates.map((candidate, index) =>
-      limited[index] === true
+      reservations[index] === "limited"
         ? { status: "skipped", candidate, reason: "RATE_LIMITED" }
         : { status: "eligible", candidate },
     );

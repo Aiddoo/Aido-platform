@@ -43,8 +43,8 @@ describe("WeatherKitUsageMeterAdapter — 월 호출 예산", () => {
     clock.advanceBy({ hours: 24 });
     const nextMonth = await adapter.reserveCall();
     // Then
-    expect(sameMonth).toBe(false);
-    expect(nextMonth).toBe(true);
+    expect(sameMonth).toBe("exhausted");
+    expect(nextMonth).toBe("reserved");
     expect(meter.reservationCount).toBe(2);
     expect(adapter.currentState()).toBe("normal");
   });

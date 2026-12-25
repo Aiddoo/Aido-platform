@@ -12,7 +12,10 @@ import { OperationalAlertPort } from "#api/shared/application/ports/operational-
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
 import { instantToDate } from "#api/shared/domain/time/instant";
 
-import type { WeatherProviderBudgetPort } from "../../application/ports/weather-provider-budget.port.js";
+import type {
+  WeatherProviderBudgetPort,
+  WeatherProviderCallReservation,
+} from "../../application/ports/weather-provider-budget.port.js";
 import { WeatherReportAlerts } from "../../application/weather-reports.alerts.js";
 import {
   assessWeatherProviderBudget,
@@ -54,11 +57,11 @@ export class WeatherKitUsageMeterAdapter implements WeatherProviderBudgetPort {
     return this.#state;
   }
 
-  async reserveCall(): Promise<boolean> {
+  async reserveCall(): Promise<WeatherProviderCallReservation> {
     const period = usagePeriod.month(instantToDate(this.#clock.now()));
     // 한도에 닿은 달에는 거절될 예약으로 요청마다 DB를 부르지 않는다. 달이 바뀌면 다시 예약해 상태를 새로 읽는다
     if (this.#state === "exhausted" && this.#statePeriod === period) {
-      return false;
+      return "exhausted";
     }
     const key: UsageKey = {
       meter: WEATHERKIT_CALL_METER,
@@ -79,13 +82,13 @@ export class WeatherKitUsageMeterAdapter implements WeatherProviderBudgetPort {
       if (isAccepted) {
         this.#alertCrossings(period, total);
       }
-      return isAccepted;
+      return isAccepted ? "reserved" : "exhausted";
     } catch (error) {
       this.#logger.warn({
         event: WeatherKitLogEvent.USAGE_RECORD_FAILED,
         errorType: toErrorType(error),
       });
-      return true;
+      return "reserved";
     }
   }
 

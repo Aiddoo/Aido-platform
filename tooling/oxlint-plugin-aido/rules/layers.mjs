@@ -418,7 +418,31 @@ function isCollection(type, localTypes, visited = new Set()) {
   }
 }
 
-// find*는 "없으면 null" 한 모양이다. undefined와 섞이면 호출부가 == null과 ===를 오가며 판단이 갈린다(architecture/conventions.md#repository-메서드)
+const RESERVE_NAME = /^reserve(?:[A-Z]|$)/u;
+
+/** boolean이거나 boolean을 담은 묶음인지 */
+function isBooleanAnswer(type) {
+  switch (type?.type) {
+    case 'TSBooleanKeyword':
+      return true;
+    case 'TSUnionType':
+      return type.types.some(isBooleanAnswer);
+    case 'TSArrayType':
+      return isBooleanAnswer(type.elementType);
+    case 'TSTypeOperator':
+      return isBooleanAnswer(type.typeAnnotation);
+    case 'TSTypeReference':
+      return (
+        COLLECTION_TYPE_NAMES.has(getReferenceName(type)) &&
+        getTypeArgumentList(type).some(isBooleanAnswer)
+      );
+    default:
+      return false;
+  }
+}
+
+// find*는 "없으면 null" 한 모양이다. undefined와 섞이면 호출부가 == null과 ===를 오가며 판단이 갈린다(architecture/conventions.md#repository-메서드).
+// reserve*의 true는 "예약됨"으로도 "막힘"으로도 읽혀 이름 있는 값을 돌려준다
 const portReturnShape = {
   meta: { type: 'suggestion' },
   create(context) {
@@ -430,10 +454,20 @@ const portReturnShape = {
       TSAbstractMethodDefinition(node) {
         const name = getMemberName(node);
         const returnType = getReturnType(node.value);
-        if (!FIND_NAME.test(name) || returnType == null) {
+        if (returnType == null) {
           return;
         }
         const resolved = unwrapPromise(returnType);
+        if (RESERVE_NAME.test(name) && isBooleanAnswer(resolved)) {
+          context.report({
+            node: node.value.returnType,
+            message: `${name}: reserve*는 boolean이 아니라 "reserved" | "limited"처럼 무슨 일이 있었는지 말하는 값을 돌려준다.`,
+          });
+          return;
+        }
+        if (!FIND_NAME.test(name)) {
+          return;
+        }
         const members = resolved.type === 'TSUnionType' ? resolved.types : [resolved];
         if (members.some((member) => ABSENT_TYPES.has(member.type))) {
           context.report({

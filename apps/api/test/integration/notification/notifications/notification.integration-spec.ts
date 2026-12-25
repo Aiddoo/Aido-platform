@@ -74,6 +74,7 @@ import { MutationLockPort } from "#api/shared/application/ports/mutation-lock.po
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { StubPushRateLimiter } from "#test/doubles/notification/stub-push-rate-limiter";
 import { NoCacheStore } from "#test/doubles/platform/no-cache-store";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 import { createUserPreferenceRowFixture } from "#test/fixtures/identity/user-preference-row.fixture";
@@ -310,16 +311,7 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
             addMembers: vi.fn().mockResolvedValue(undefined),
           },
         },
-        {
-          provide: PushRateLimiterPort,
-          useValue: {
-            reserveGeneral: vi.fn().mockResolvedValue(false),
-            reserveEngagement: vi.fn().mockResolvedValue(false),
-            reserveBatch: vi
-              .fn()
-              .mockImplementation(async (requests: unknown[]) => requests.map(() => false)),
-          },
-        },
+        { provide: PushRateLimiterPort, useValue: new StubPushRateLimiter() },
       ],
     }).compile();
     suppressLogger();

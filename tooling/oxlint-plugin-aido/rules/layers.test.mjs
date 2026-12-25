@@ -193,6 +193,14 @@ export abstract class MemoRepositoryPort {
       filename: PORT_FILENAME,
     },
     { code: 'export abstract class ClockPort { abstract findNow(): Temporal.Instant | null; }' },
+    {
+      code: `export abstract class PushRateLimiterPort {
+  abstract reserveGeneral(request: PushRequest): Promise<PushRateLimitReservation>;
+  abstract reserveBatch(requests: readonly PushRequest[]): Promise<readonly PushRateLimitReservation[]>;
+  abstract exists(request: PushRequest): Promise<boolean>;
+}`,
+      filename: PORT_FILENAME,
+    },
   ],
   invalid: [
     {
@@ -209,6 +217,16 @@ export abstract class MemoRepositoryPort {
       code: 'export abstract class MemoReaderPort { abstract findSummary(userId: UserId): Promise<MemoSummary>; }',
       filename: PORT_FILENAME,
       errors: [{ message: /findSummary: find\*는 T \| null을 돌려준다/ }],
+    },
+    {
+      code: 'export abstract class WeatherProviderBudgetPort { abstract reserveCall(): Promise<boolean>; }',
+      filename: PORT_FILENAME,
+      errors: [{ message: /reserveCall: reserve\*는 boolean이 아니라/ }],
+    },
+    {
+      code: 'export abstract class PushRateLimiterPort { abstract reserveBatch(requests: readonly PushRequest[]): Promise<readonly boolean[]>; }',
+      filename: PORT_FILENAME,
+      errors: [{ message: /reserveBatch: reserve\*는 boolean이 아니라/ }],
     },
   ],
 });

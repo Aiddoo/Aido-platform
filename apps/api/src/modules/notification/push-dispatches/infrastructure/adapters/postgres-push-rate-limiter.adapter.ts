@@ -10,6 +10,7 @@ import type {
   EngagementPushRateLimitRequest,
   GeneralPushRateLimitRequest,
   PushRateLimitRequest,
+  PushRateLimitReservation,
   PushRateLimiterPort,
 } from "../../application/ports/push-rate-limiter.port.js";
 import { PUSH_RATE_LIMIT_POLICY } from "../../domain/push-rate-limit.constants.js";
@@ -49,6 +50,13 @@ interface ReservationRecord {
   readonly reservedAt: Temporal.Instant;
 }
 
+interface ReservationDecisions {
+  /** 요청 순서 그대로의 결과 */
+  readonly reservations: readonly PushRateLimitReservation[];
+  /** 이번에 새로 저장할 행 */
+  readonly newRecords: readonly ReservationRecord[];
+}
+
 /** Drizzle ORM과 Serializable 트랜잭션으로 구현한 영속 푸시 rate limiter. */
 export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
   readonly #db: Database;
@@ -59,19 +67,21 @@ export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
     this.#clock = clock;
   }
 
-  async reserveGeneral(request: GeneralPushRateLimitRequest): Promise<boolean> {
-    const [limited] = await this.#reserve([
+  async reserveGeneral(request: GeneralPushRateLimitRequest): Promise<PushRateLimitReservation> {
+    const [reservation] = await this.#reserve([
       {
         dispatchId: request.dispatchId.value,
         userId: request.userId.value,
         reserveGeneral: true,
       },
     ]);
-    return this.#requiredDecision(limited, request.dispatchId.value);
+    return this.#requiredReservation(reservation, request.dispatchId.value);
   }
 
-  async reserveEngagement(request: EngagementPushRateLimitRequest): Promise<boolean> {
-    const [limited] = await this.#reserve([
+  async reserveEngagement(
+    request: EngagementPushRateLimitRequest,
+  ): Promise<PushRateLimitReservation> {
+    const [reservation] = await this.#reserve([
       {
         dispatchId: request.dispatchId.value,
         userId: request.userId.value,
@@ -79,10 +89,12 @@ export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
         engagementLocalDate: request.localDate,
       },
     ]);
-    return this.#requiredDecision(limited, request.dispatchId.value);
+    return this.#requiredReservation(reservation, request.dispatchId.value);
   }
 
-  async reserveBatch(requests: readonly PushRateLimitRequest[]): Promise<readonly boolean[]> {
+  async reserveBatch(
+    requests: readonly PushRateLimitRequest[],
+  ): Promise<readonly PushRateLimitReservation[]> {
     return this.#reserve(
       requests.map((request) => ({
         dispatchId: request.dispatchId.value,
@@ -95,7 +107,9 @@ export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
     );
   }
 
-  async #reserve(requests: readonly ReservationRequest[]): Promise<readonly boolean[]> {
+  async #reserve(
+    requests: readonly ReservationRequest[],
+  ): Promise<readonly PushRateLimitReservation[]> {
     if (requests.length === 0) {
       return [];
     }
@@ -157,12 +171,10 @@ export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
               { requests, existing, generalStats, engagementStats },
               now,
             );
-            if (decisions.reservations.length > 0) {
-              await transaction
-                .insert(pushRateLimitReservation)
-                .values([...decisions.reservations]);
+            if (decisions.newRecords.length > 0) {
+              await transaction.insert(pushRateLimitReservation).values([...decisions.newRecords]);
             }
-            return decisions.limited;
+            return decisions.reservations;
           },
           { isolationLevel: "serializable" },
         ),
@@ -192,7 +204,7 @@ export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
       }[];
     },
     now: Temporal.Instant,
-  ): { readonly limited: readonly boolean[]; readonly reservations: readonly ReservationRecord[] } {
+  ): ReservationDecisions {
     const existingKeys = new Set(existing.map(({ dispatchId, phase }) => `${dispatchId}:${phase}`));
     const generalByUser = new Map(generalStats.map((row) => [row.userId, row.count]));
     const engagementByUserDate = new Map(
@@ -201,8 +213,8 @@ export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
         { count: row.count, lastReservedAt: row.lastReservedAt },
       ]),
     );
-    const reservations: ReservationRecord[] = [];
-    const limited = requests.map((request) => {
+    const newRecords: ReservationRecord[] = [];
+    const reservations = requests.map((request): PushRateLimitReservation => {
       const generalReserved = existingKeys.has(`${request.dispatchId}:GENERAL`);
       const engagementReserved = existingKeys.has(`${request.dispatchId}:ENGAGEMENT`);
       const localDate = request.engagementLocalDate
@@ -222,12 +234,12 @@ export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
               now.epochMilliseconds - engagement.lastReservedAt.epochMilliseconds <
                 ENGAGEMENT.MIN_INTERVAL_MS)));
       if (isLimited) {
-        return true;
+        return "limited";
       }
 
       // 한 묶음에 같은 사용자가 여럿이면 앞 요청의 예약을 세어 차례로 판단한다
       if (request.reserveGeneral && !generalReserved) {
-        reservations.push({
+        newRecords.push({
           dispatchId: request.dispatchId,
           phase: "GENERAL",
           userId: request.userId,
@@ -237,7 +249,7 @@ export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
         generalByUser.set(request.userId, (generalByUser.get(request.userId) ?? 0) + 1);
       }
       if (localDate && !engagementReserved) {
-        reservations.push({
+        newRecords.push({
           dispatchId: request.dispatchId,
           phase: "ENGAGEMENT",
           userId: request.userId,
@@ -249,9 +261,9 @@ export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
           lastReservedAt: now,
         });
       }
-      return false;
+      return "reserved";
     });
-    return { limited, reservations };
+    return { reservations, newRecords };
   }
 
   #assertRequests(requests: readonly ReservationRequest[]): void {
@@ -286,10 +298,13 @@ export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
     return `${userId}:${localDate == null ? "none" : localDate.toString()}`;
   }
 
-  #requiredDecision(value: boolean | undefined, dispatchId: number): boolean {
-    if (value == null) {
+  #requiredReservation(
+    reservation: PushRateLimitReservation | undefined,
+    dispatchId: number,
+  ): PushRateLimitReservation {
+    if (reservation == null) {
       throw new Error(`Push rate limit reservation result missing: dispatchId=${dispatchId}`);
     }
-    return value;
+    return reservation;
   }
 }

@@ -45,12 +45,14 @@ export class ReserveBatchPushRateLimitsUseCase {
     const reservable = candidates.filter(
       (candidate) => !isGeneralRateLimitExemptNotification(candidate.data.type),
     );
-    const limited = await this.#dependencies.rateLimiter.reserveBatch(
+    const reservations = await this.#dependencies.rateLimiter.reserveBatch(
       reservable.map((candidate) =>
         this.#createRateLimitRequest(candidate, recipients.get(candidate.data.userId)),
       ),
     );
-    const limitedCandidates = new Set(reservable.filter((_, index) => limited[index]));
+    const limitedCandidates = new Set(
+      reservable.filter((_, index) => reservations[index] === "limited"),
+    );
 
     return candidates.map((candidate) =>
       limitedCandidates.has(candidate)

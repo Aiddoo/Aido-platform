@@ -17,12 +17,18 @@ export interface PushRateLimitRequest extends GeneralPushRateLimitRequest {
   readonly engagementLocalDate?: string;
 }
 
-// 사용자별 푸시 발송 빈도 제한(PostgreSQL·Redis·인메모리). 반환값 true는 제한을 넘어 발송을 막는다는 뜻이다
+const PUSH_RATE_LIMIT_RESERVATIONS = ["reserved", "limited"] as const;
+export type PushRateLimitReservation = (typeof PUSH_RATE_LIMIT_RESERVATIONS)[number];
+
+/** 사용자별 푸시 발송 빈도 제한. 제한을 넘지 않았을 때만 횟수를 올린다 */
 export abstract class PushRateLimiterPort {
-  // 제한을 넘지 않았으면 카운터를 올린다(check-and-increment)
-  abstract reserveGeneral(request: GeneralPushRateLimitRequest): Promise<boolean>;
-  // 자동 참여 유도 푸시는 사용자 현지 날짜 기준 하루 2회, 최소 4시간 간격이다
-  abstract reserveEngagement(request: EngagementPushRateLimitRequest): Promise<boolean>;
-  // 반환 배열은 입력 순서를 지킨다
-  abstract reserveBatch(requests: readonly PushRateLimitRequest[]): Promise<readonly boolean[]>;
+  abstract reserveGeneral(request: GeneralPushRateLimitRequest): Promise<PushRateLimitReservation>;
+  /** 하루 2회, 최소 4시간 간격. 날짜는 사용자 현지 기준이다 */
+  abstract reserveEngagement(
+    request: EngagementPushRateLimitRequest,
+  ): Promise<PushRateLimitReservation>;
+  /** 결과는 입력 순서를 지킨다 */
+  abstract reserveBatch(
+    requests: readonly PushRateLimitRequest[],
+  ): Promise<readonly PushRateLimitReservation[]>;
 }

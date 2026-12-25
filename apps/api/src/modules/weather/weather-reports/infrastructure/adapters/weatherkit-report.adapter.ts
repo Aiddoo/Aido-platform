@@ -325,7 +325,7 @@ export class WeatherKitReportAdapter implements WeatherReportProviderPort {
   /** 공용 회로·동시성 정책 안에서 월 예산을 하나 예약하고 부른다. 예산을 다 썼으면 보내지 않는다. */
   #call<T>(send: (signal: AbortSignal) => Promise<T>, signal: AbortSignal | undefined): Promise<T> {
     return this.#policy.execute(async (inner) => {
-      if (!(await this.#budget.reserveCall())) {
+      if ((await this.#budget.reserveCall()) === "exhausted") {
         throw new WeatherKitRequestError("budget_exhausted");
       }
       return send(inner);

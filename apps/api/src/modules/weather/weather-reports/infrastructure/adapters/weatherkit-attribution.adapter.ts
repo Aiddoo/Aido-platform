@@ -93,7 +93,7 @@ export class WeatherKitAttributionAdapter {
         schema: attributionLogoSchema,
         factory: async () => {
           const outcome = await this.#policy.execute(async (signal) => {
-            if (!(await this.#budget.reserveCall())) {
+            if ((await this.#budget.reserveCall()) === "exhausted") {
               throw new WeatherKitAttributionRequestError(null);
             }
             return requestVendorJson(this.#http, {
