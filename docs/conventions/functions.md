@@ -13,7 +13,7 @@
 | 앱 class의 멤버                   | 화살표 필드 `load = async () => {}`                   | `aido/no-class-method`               |
 | 서버 class의 멤버                 | 메서드, 비공개는 `#name`                              | `#`만 `aido/no-member-accessibility` |
 | 생성자·getter, React·Error 재정의 | 메서드                                                | `aido/no-class-method`가 뺀다        |
-| 일반 객체의 멤버                  | 화살표 속성 `{ of: (id) => … }`                       | 앱 `aido/no-object-method-shorthand` |
+| 일반 객체의 멤버                  | 화살표 속성 `{ of: (id) => … }`                       | `aido/no-object-method-shorthand`    |
 | 앱의 `XPolicy` 객체               | 메서드 축약과 `this`                                  | `aido/policy-facade`                 |
 | generator, overload, 타입 가드    | 함수 안에서도 `function` 선언                         | 리뷰                                 |
 | 테스트                            | 화살표 콜백, 도우미는 `function` 선언                 | 리뷰                                 |

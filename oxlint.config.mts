@@ -126,6 +126,7 @@ export default defineConfig({
       excludeFiles: SERVER_TEST_FILES,
       rules: {
         'aido/function-declaration': 'error',
+        'aido/no-object-method-shorthand': 'error',
       },
     },
     {

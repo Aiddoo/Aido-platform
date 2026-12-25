@@ -251,7 +251,7 @@ function parseTodoCase(golden: ParseTodoGoldenCase): EvalCase {
     id: golden.id,
     metrics:
       golden.draft.intent === "NO_ACTION" ? ["date", "title", "noAction"] : ["date", "title"],
-    async generate(generator) {
+    generate: async (generator) => {
       const now = new Date(golden.now);
       const built = parseTodoPrompt.build(
         { text: golden.input, timezone: golden.timezone, now, categories: [] },
@@ -300,7 +300,7 @@ function parseMemoCase(golden: ParseMemoGoldenCase): EvalCase {
   return {
     id: golden.id,
     metrics: ["date", "title"],
-    async generate(generator) {
+    generate: async (generator) => {
       const now = new Date(golden.now);
       const built = parseMemoPrompt.build(
         {
@@ -360,7 +360,7 @@ function quickPlanCase(golden: QuickPlanGoldenCase): EvalCase {
   return {
     id: golden.id,
     metrics: PLAN_METRICS,
-    async generate(generator) {
+    generate: async (generator) => {
       const now = new Date(golden.now);
       const built = quickPlanPrompt.build(
         { text: golden.input, now, timezone: golden.timezone, ...golden.context },
@@ -393,7 +393,7 @@ function voiceNoteDigestCase(golden: VoiceNoteDigestGoldenCase): EvalCase {
   return {
     id: golden.id,
     metrics: PLAN_METRICS,
-    async generate(generator) {
+    generate: async (generator) => {
       const now = new Date(golden.now);
       const built = voiceNoteDigestPrompt.build(
         {
@@ -473,7 +473,7 @@ function suggestionCase(golden: SuggestionGoldenCase): EvalCase {
   return {
     id: golden.id,
     metrics: golden.expected.expectNone ? ["noneWhenWeak"] : [],
-    async generate(generator) {
+    generate: async (generator) => {
       const context = toSuggestionContext(golden);
       // 서버 정리 전의 모델 선택을 재려고 정규화 없이 받는다
       const { value, meta } = await generateWithPrompt(
@@ -606,7 +606,7 @@ function reportCase(golden: ReportGoldenCase): EvalCase {
   return {
     id: golden.id,
     metrics: REPORT_METRICS,
-    async generate(generator) {
+    generate: async (generator) => {
       const context = buildReportContext(golden.input, golden.locale);
       const { value, meta } = await generateWithPrompt(
         generator,
