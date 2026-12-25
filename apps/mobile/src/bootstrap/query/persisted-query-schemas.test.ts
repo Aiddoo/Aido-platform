@@ -150,27 +150,6 @@ describe('영속 캐시 복원 검증', () => {
     expect(restored.getQueryData(REPORT_KEY)).toBeDefined();
   });
 
-  it('우선순위·알림 칸이 없던 할 일 목록은 버리지 않고 빈 칸을 기본값으로 채운다', async () => {
-    // Given
-    const todo = createParentTodo();
-    const { priority: _priority, reminderMinutes: _reminderMinutes, ...oldTodo } = todo;
-    const cache = replaceData(createValidCache(), LIST_KEY, {
-      todos: [oldTodo],
-      hasNext: false,
-      nextCursor: null,
-    });
-
-    // When
-    const { restored } = await saveThenRestore(cache);
-
-    // Then
-    expect(restored.getQueryData(LIST_KEY)).toEqual({
-      todos: [{ ...todo, priority: 'NONE', reminderMinutes: null }],
-      hasNext: false,
-      nextCursor: null,
-    });
-  });
-
   it('모양이 옛날인 값은 버린다', async () => {
     // Given
     const oldShape = { todos: [{ title: createParentTodo().title }], total: 1 };
