@@ -63,10 +63,10 @@ export default function WeatherScreen() {
     <>
       {match(location)
         .with({ status: 'needsPermission' }, ({ request }) => (
-          <WeatherLocationPrompt.Ask onContinue={request} />
+          <WeatherLocationPrompt status="needsPermission" onPress={request} />
         ))
         .with({ status: 'denied' }, ({ openSettings }) => (
-          <WeatherLocationPrompt.Denied onOpenSettings={openSettings} />
+          <WeatherLocationPrompt status="denied" onPress={openSettings} />
         ))
         .with({ status: 'checking' }, { status: 'unavailable' }, { status: 'ready' }, () => (
           <>

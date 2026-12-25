@@ -1,5 +1,4 @@
 import type { NudgeReplyKind } from '@aido/api/vocabulary';
-import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
 import { NudgeInteractionPolicy } from '@src/features/social/nudge/domains/nudge-interaction.model';
 import type { NudgeInteraction } from '@src/features/social/nudge/domains/nudge-interaction.model';
 import { isNudgeDisabledError } from '@src/features/social/nudge/domains/todo-nudge.error';
@@ -114,10 +113,9 @@ function SentNudgeListItem({
   return (
     <NotificationListRow.Link href={hasPreview ? detailHref : null}>
       <NotificationListRow
-        figure={
-          <UserAvatar
+        left={
+          <NotificationListRow.Avatar
             alt={receiverName}
-            className="size-11"
             profileImage={nudge.receiverProfileImage}
           />
         }

@@ -1,12 +1,10 @@
 import { NOTIFICATION_CATEGORY } from '@aido/api/vocabulary';
 import { useLogger } from '@src/bootstrap/providers/di-context';
 import { useEntitlementGate } from '@src/features/billing/subscription/hooks/use-entitlement-gate';
-import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
 import { createCheerMessageReportTarget } from '@src/features/social/moderation/domains/user-report.model';
 import { useTrack } from '@src/shared/analytics';
 import { DEFAULT_PAGE_SIZE } from '@src/shared/constants/page-size';
 import { getErrorMessage } from '@src/shared/errors';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
@@ -16,7 +14,6 @@ import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
   BadgeDuoIcon,
   BellDuoIcon,
-  Box,
   Button,
   ChecklistDuoIcon,
   CrownDuoIcon,
@@ -158,7 +155,17 @@ function NotificationListItem({ notification, href, onOpen }: NotificationItemPr
   return (
     <NotificationListRow.Link href={href}>
       <NotificationListRow
-        figure={<NotificationFigure notification={notification} />}
+        // 탈퇴한 친구는 이름 없는 고양이로 남는다
+        left={
+          NotificationPolicy.isFromFriend(notification) ? (
+            <NotificationListRow.Avatar
+              alt={notification.title}
+              profileImage={notification.sender?.profileImage ?? null}
+            />
+          ) : (
+            <NotificationListRow.Icon Icon={KIND_ICONS[notification.type]} />
+          )
+        }
         kindLabel={t(`categories.${getNotificationLabelKey(notification.type)}`)}
         title={notification.title}
         body={notification.body}
@@ -263,7 +270,6 @@ function NotificationListEmpty() {
 }
 NotificationList.Empty = NotificationListEmpty;
 
-const KIND_ICON_SIZE = 24;
 /** 알림 종류의 그림. 서버가 종류를 더하면 여기서 정해야 빌드가 된다 */
 const KIND_ICONS = {
   WEATHER_MORNING: WeatherDuoIcon,
@@ -298,28 +304,6 @@ const KIND_ICONS = {
   CHEER_RECEIVED: FriendsDuoIcon,
   SOCIAL_DIGEST: FriendsDuoIcon,
 } as const satisfies Record<NotificationType, StyledIcon>;
-
-/** 친구가 한 일이면 그 친구의 얼굴, 아니면 알림 종류의 그림이다. 탈퇴한 친구는 이름 없는 고양이로 남는다 */
-function NotificationFigure({ notification }: { notification: Notification }) {
-  const fontScaledSize = useFontScaledSize();
-  const iconSize = fontScaledSize(KIND_ICON_SIZE);
-  const KindIcon = KIND_ICONS[notification.type];
-
-  if (NotificationPolicy.isFromFriend(notification)) {
-    return (
-      <UserAvatar
-        alt={notification.title}
-        className="size-11"
-        profileImage={notification.sender?.profileImage ?? null}
-      />
-    );
-  }
-  return (
-    <Box className="size-11 items-center justify-center rounded-full bg-default">
-      <KindIcon width={iconSize} height={iconSize} colorClassName="text-foreground" />
-    </Box>
-  );
-}
 
 // 목록이 한 번 부르고 행에 넘겨 행마다 게이트·mutation을 만들지 않는다
 function useOpenNotification() {

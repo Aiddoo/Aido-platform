@@ -318,6 +318,8 @@ function RescheduleTimeInput({
   ...props
 }: RescheduleTimeInputProps) {
   const { t } = useTranslation('weather');
+  const dateFormat = useDateFormatContext();
+  const describeForecast = useDescribeForecast(reason);
   const { width } = useAppWindow();
   const isLargeText = useFontScale().fontScale === 'xlarge';
   const columns = isLargeText || width < THREE_SLOT_MIN_WIDTH ? 2 : 3;
@@ -327,7 +329,11 @@ function RescheduleTimeInput({
       <Grid columns={columns} gap={8}>
         {options.map((option) => (
           <GridItem key={option.startsAt}>
-            <RescheduleTimeInput.Item option={option} reason={reason} timeFormat={timeFormat} />
+            <RescheduleTimeInput.Item
+              value={option.startsAt}
+              label={formatClockTime(option.startsAt, timeFormat, dateFormat)}
+              description={describeForecast(option)}
+            />
           </GridItem>
         ))}
         <GridItem>
@@ -347,25 +353,29 @@ function RescheduleTimeInput({
   );
 }
 
-interface RescheduleTimeInputItemProps {
-  option: WeatherRescheduleOption;
-  reason: WeatherRescheduleReason;
-  timeFormat: TimeFormat;
+interface RescheduleTimeInputItemProps extends Omit<
+  ComponentProps<typeof RadioGroup.Item>,
+  'children' | 'accessibilityLabel'
+> {
+  label: string;
+  /** 보이지 않고 화면 읽기가 시각에 이어 읽는다 */
+  description: string;
 }
 
-/** 시각만 적는다. 그 시각의 강수 확률이나 체감 온도는 화면 읽기가 이름에 이어 읽는다 */
-function RescheduleTimeInputItem({ option, reason, timeFormat }: RescheduleTimeInputItemProps) {
-  const dateFormat = useDateFormatContext();
-  const describeForecast = useDescribeForecast(reason);
-  const { value: selectedStartsAt } = useRadioGroup();
-  const isSelected = selectedStartsAt === option.startsAt;
-  const time = formatClockTime(option.startsAt, timeFormat, dateFormat);
+function RescheduleTimeInputItem({
+  label,
+  description,
+  className,
+  ...props
+}: RescheduleTimeInputItemProps) {
+  const { value: selectedValue } = useRadioGroup();
+  const isSelected = selectedValue === props.value;
 
   return (
     <RadioGroup.Item
-      value={option.startsAt}
-      accessibilityLabel={`${time}, ${describeForecast(option)}`}
-      className={cn(TIME_SLOT_CLASS, isSelected && 'bg-accent-soft')}
+      accessibilityLabel={`${label}, ${description}`}
+      className={cn(TIME_SLOT_CLASS, isSelected && 'bg-accent-soft', className)}
+      {...props}
     >
       <Text
         size="b3"
@@ -374,7 +384,7 @@ function RescheduleTimeInputItem({ option, reason, timeFormat }: RescheduleTimeI
         align="center"
         className="tabular-nums"
       >
-        {time}
+        {label}
       </Text>
     </RadioGroup.Item>
   );

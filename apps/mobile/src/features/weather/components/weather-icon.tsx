@@ -246,29 +246,29 @@ function toGlyphName({
     .exhaustive();
 }
 
-type WeatherIconVariant = 'color' | 'paper' | 'mono';
-
-interface GlyphIconProps extends Omit<
+/** color는 하늘 카드 위 채움형(기본), paper는 흰 종이와 시트 위 채움형, mono는 테마 표면 위 단색 선형이다. 색은 mono만 고른다 */
+type GlyphIconProps = Omit<
   ComponentProps<typeof StyledSvg>,
-  'color' | 'viewBox' | 'children'
-> {
-  /** color는 하늘 카드 위 채움형(기본), paper는 흰 종이와 시트 위 채움형, mono는 테마 표면 위 colorClassName 단색 선형이다 */
-  variant?: WeatherIconVariant;
-}
+  'color' | 'viewBox' | 'children' | 'colorClassName'
+> &
+  (
+    | { variant?: 'color' | 'paper'; colorClassName?: never }
+    | { variant: 'mono'; colorClassName: string }
+  );
 
-interface WeatherIconProps extends GlyphIconProps {
+type WeatherIconProps = GlyphIconProps & {
   condition: WeatherCondition;
   isDaylight: boolean;
-}
+};
 
 /** 상태 이름은 옆 글자가 읽어 주므로 보조 기술에서 숨기고, 움직임은 배경 장면이 맡아 정지 아이콘이다 */
 export function WeatherIcon({ condition, isDaylight, ...props }: WeatherIconProps) {
   return <GlyphIcon glyph={GLYPHS[toGlyphName({ condition, isDaylight })]} {...props} />;
 }
 
-interface NamedGlyphIconProps extends GlyphIconProps {
+type NamedGlyphIconProps = GlyphIconProps & {
   glyph: Extract<GlyphName, 'sunrise' | 'sunset' | 'warning'>;
-}
+};
 
 /** 날씨 상태가 아닌 그림(일출·일몰·특보)은 쓰는 곳이 이름으로 고른다 */
 function WeatherIconGlyph({ glyph, ...props }: NamedGlyphIconProps) {
@@ -323,7 +323,7 @@ function GlyphIcon({
   variant = 'color',
   width = GLYPH_ICON_SIZE,
   height = GLYPH_ICON_SIZE,
-  colorClassName = 'text-on-sky',
+  colorClassName,
   ...props
 }: GlyphIconProps & { glyph: Glyph }) {
   const { theme } = useUniwind();
