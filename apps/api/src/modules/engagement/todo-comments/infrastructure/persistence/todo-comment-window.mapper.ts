@@ -1,4 +1,4 @@
-import type { TodoConversationPageMode } from "../../application/todo-comment-page.constants.js";
+import type { TodoConversationPageMode } from "../../domain/todo-comments.constants.js";
 
 const TODO_COMMENT_ROW_MARKERS = ["PAGE", "PREVIOUS", "NEXT", "BEFORE", "FOCUS", "AFTER"] as const;
 type TodoCommentRowMarker = (typeof TODO_COMMENT_ROW_MARKERS)[number];

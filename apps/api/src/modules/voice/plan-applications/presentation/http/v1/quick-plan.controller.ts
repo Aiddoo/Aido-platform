@@ -21,8 +21,8 @@ import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-re
 import { RateLimit } from "#api/platform/throttle/rate-limits";
 
 import { CreateQuickPlanUseCase } from "../../../application/use-cases/create-quick-plan.use-case.js";
+import { ApiPlanningLocaleHeaders } from "../decorators/plan-request.decorator.js";
 import { PlanApplicationRateLimits } from "../plan-applications.rate-limits.js";
-import { ApiPlanningLocaleHeaders } from "../plan-request.decorator.js";
 import { toQuickPlanResponse } from "./action-plan-response.mapper.js";
 import { QuickPlanRequestDto, QuickPlanResponseDto } from "./action-plan.dto.js";
 

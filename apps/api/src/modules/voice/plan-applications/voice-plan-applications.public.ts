@@ -7,6 +7,6 @@ export {
   countPlannedActions,
   toActionPlanReadModel,
 } from "./application/read-models/action-plan.read-model.js";
-export { ApiPlanningLocaleHeaders } from "./presentation/http/plan-request.decorator.js";
+export { ApiPlanningLocaleHeaders } from "./presentation/http/decorators/plan-request.decorator.js";
 export { toActionPlanResponse } from "./presentation/http/v1/action-plan-response.mapper.js";
 export { VoicePlanApplicationsModule } from "./voice-plan-applications.module.js";

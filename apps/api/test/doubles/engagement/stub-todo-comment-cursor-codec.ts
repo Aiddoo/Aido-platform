@@ -10,11 +10,11 @@ import type {
   TodoCommentReadModel,
   TodoConversationReadModel,
 } from "#api/modules/engagement/todo-comments/application/read-models/todo-comment.read-model";
+import { invalidCommentRequest } from "#api/modules/engagement/todo-comments/application/todo-comments.errors";
 import type {
   TodoCommentPageDirection,
   TodoConversationScope,
-} from "#api/modules/engagement/todo-comments/application/todo-comment-page.constants";
-import { invalidCommentRequest } from "#api/modules/engagement/todo-comments/application/todo-comments.errors";
+} from "#api/modules/engagement/todo-comments/domain/todo-comments.constants";
 
 /** 읽은 cursor는 테스트가 정하고, 만든 cursor는 무엇을 담았는지 읽을 수 있는 문자열로 돌려준다 */
 export class StubTodoCommentCursorCodec extends TodoCommentCursorCodecPort {

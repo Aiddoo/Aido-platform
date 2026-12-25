@@ -18,14 +18,14 @@ import type {
   TodoCommentThreadReadModel,
   TodoConversationReadModel,
 } from "../../application/read-models/todo-comment.read-model.js";
+import { invalidCommentRequest } from "../../application/todo-comments.errors.js";
+import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import {
   TODO_COMMENT_PAGE_DIRECTIONS,
   TODO_CONVERSATION_SCOPES,
   type TodoCommentPageDirection,
   type TodoConversationScope,
-} from "../../application/todo-comment-page.constants.js";
-import { invalidCommentRequest } from "../../application/todo-comments.errors.js";
-import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
+} from "../../domain/todo-comments.constants.js";
 import {
   type EngagementTodoCommentsConfig,
   engagementTodoCommentsConfig,

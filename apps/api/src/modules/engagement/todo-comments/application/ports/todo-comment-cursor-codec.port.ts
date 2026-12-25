@@ -4,15 +4,15 @@ import type { TodoId } from "#api/modules/planning/todos/planning-todos-queries.
 
 import type { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import type {
+  TodoCommentPageDirection,
+  TodoConversationScope,
+} from "../../domain/todo-comments.constants.js";
+import type {
   TodoCommentReadModel,
   TodoCommentRootPositionReadModel,
   TodoCommentThreadReadModel,
   TodoConversationReadModel,
 } from "../read-models/todo-comment.read-model.js";
-import type {
-  TodoCommentPageDirection,
-  TodoConversationScope,
-} from "../todo-comment-page.constants.js";
 
 /** 대화 cursor는 화면에 드러나지 않는 정렬의 바뀌지 않는 행 위치를 가리킨다 */
 export interface TodoConversationCursor {
