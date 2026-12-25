@@ -77,6 +77,20 @@ describe('TodoListPolicy', () => {
       expect(notInList).toBe(false);
       expect(emptyDay).toBe(false);
     });
+
+    it('다 읽지 못한 날은 보이는 할 일을 모두 끝내도 다 끝낸 날이 아니다', () => {
+      // Given
+      const list = createTodoListResult({
+        todos: [createParentTodo({ id: 1, completed: true })],
+        hasNext: true,
+      });
+
+      // When
+      const result = TodoListPolicy.isLastOpenTodo(list, 1);
+
+      // Then
+      expect(result).toBe(false);
+    });
   });
 
   describe('withTodosOrdered', () => {

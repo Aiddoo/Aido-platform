@@ -42,9 +42,10 @@ export const TodoListPolicy = {
     return list.todos.find((todo) => todo.id === todoId) ?? null;
   },
 
-  // 여러 날 할 일은 시작일 목록만 낙관적으로 바뀌어 방금 끝낸 것은 완료로 본다
+  // 여러 날 할 일은 시작일 목록만 낙관적으로 바뀌어 방금 끝낸 것은 완료로 본다. 다 읽지 못한 날은 남은 할 일을 몰라 아니다
   isLastOpenTodo(list: TodoListResult, completedTodoId: number): boolean {
     return (
+      !list.hasNext &&
       list.todos.some((todo) => todo.id === completedTodoId) &&
       list.todos.every((todo) => todo.id === completedTodoId || todo.completed)
     );
