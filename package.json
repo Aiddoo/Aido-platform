@@ -24,7 +24,6 @@
     "postinstall": "turbo run build --filter=./packages/*",
     "prepare": "lefthook install",
     "test": "turbo run test test:node --concurrency=1",
-    "test:all": "turbo run test test:node test:integration test:contract test:e2e --concurrency=1",
     "test:cov": "turbo run test:cov",
     "test:e2e": "turbo run test:e2e --filter=@aido/server",
     "test:contract": "turbo run test:contract --filter=@aido/server",
