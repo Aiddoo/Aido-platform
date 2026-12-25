@@ -14,7 +14,6 @@ export const nudgeThanksPreviewSchema = cursorPageSchema(
   userSummarySchema,
   nudgeThanksCursorSchema,
 ).extend({
-  todoId: z.number(),
   throughNudgeId: z.number().nullable(),
   totalRecipients: z.int().nonnegative(),
   thankedRecipientCount: z.int().nonnegative(),

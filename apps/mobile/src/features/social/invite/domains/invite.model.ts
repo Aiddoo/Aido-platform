@@ -1,5 +1,4 @@
 import { PREMIUM_CAP_STATE } from '@aido/api/vocabulary';
-import { instantSchema } from '@src/shared/date/instant';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
@@ -11,22 +10,15 @@ export const inviteSchema = z.object({
   link: z.url(),
   waitingCount: z.int().nonnegative(),
   qualifiedCount: z.int().nonnegative(),
-  premiumDaysInWindow: z.int().nonnegative(),
-  totalPremiumDays: z.int().nonnegative(),
   premiumCapState: z.enum(PREMIUM_CAP_STATE),
   // 서버는 다음 단계의 반복 주기를 싣지 않는다
   nextMilestone: inviteMilestoneSchema.omit({ repeatEvery: true }).nullable(),
   rewardsEarned: z.array(inviteRewardSchema),
-  createdAt: instantSchema,
 });
 export type Invite = z.infer<typeof inviteSchema>;
 
 function calculateRemainingInvites(qualifiedCount: number, targetCount: number) {
   return Math.max(targetCount - qualifiedCount, 0);
-}
-
-function calculateInvitedCount(qualifiedCount: number, waitingCount: number) {
-  return qualifiedCount + waitingCount;
 }
 
 export const InvitePolicy = {
@@ -57,9 +49,13 @@ export const InvitePolicy = {
     return InviteRewardPolicy.getFriendSlots(invite.rewardsEarned);
   },
 
-  // 시작 체크리스트 완료 기준: 가입까지 마친 초대 친구가 한 명이라도 있다
+  /** 가입까지 마친 친구. 발자국을 찍은 친구와 기다리는 친구를 함께 센다 */
+  getInvitedCount(invite: Invite): number {
+    return invite.qualifiedCount + invite.waitingCount;
+  },
+
   hasInvitedAnyone(invite: Invite): boolean {
-    return calculateInvitedCount(invite.qualifiedCount, invite.waitingCount) > 0;
+    return 0 < this.getInvitedCount(invite);
   },
 
   hasNewPawPrints(invite: Invite, celebratedCount: number): boolean {

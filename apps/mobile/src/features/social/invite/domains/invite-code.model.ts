@@ -24,9 +24,16 @@ export interface InvalidInviteCodeCharacter {
   kind: InvalidCharacterKind;
 }
 
-// 한글 키보드의 전각 영숫자·하이픈(ＫＡ－７)을 반각으로 바꾼 뒤 서버와 같이 검증한다. 코드가 아니면 null
+/** 한글 키보드의 전각 영숫자·하이픈(ＫＡ－７)을 반각으로 바꾼 뒤 서버와 같이 정규화한다 */
+export function normalizeTypedInviteCode(raw: string) {
+  return normalizeInviteCode(raw.normalize('NFKC'));
+}
+
+/** 코드가 아니면 null */
 export function parseInviteCode(raw: unknown): InviteCode | null {
-  const parsed = inviteCodeSchema.safeParse(typeof raw === 'string' ? raw.normalize('NFKC') : raw);
+  const parsed = inviteCodeSchema.safeParse(
+    typeof raw === 'string' ? normalizeTypedInviteCode(raw) : raw,
+  );
   return parsed.success ? parsed.data : null;
 }
 

@@ -78,15 +78,18 @@ describe('InvitedFriendPolicy', () => {
       expect(result).toBe(2);
     });
 
-    it('필요한 날을 넘겨 썼으면 0을 반환한다', () => {
+    it.each([
+      ['딱 채웠으면', 2],
+      ['넘겨 썼으면', 3],
+    ])('필요한 날을 %s 0을 반환한다', (_case, activeDayCount) => {
       // Given
-      const friend = createInvitedFriend({ activeDayCount: 3 });
+      const friend = createInvitedFriend({ activeDayCount });
 
       // When
       const result = InvitedFriendPolicy.getActiveDaysLeft(friend);
 
       // Then
-      // max(2 - 3, 0) = 0
+      // 2일을 채운 뒤로는 max(2 - n, 0) = 0
       expect(result).toBe(0);
     });
   });

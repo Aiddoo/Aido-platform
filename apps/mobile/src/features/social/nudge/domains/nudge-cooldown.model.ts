@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 export const nudgeCooldownSchema = z.object({
   canNudge: z.boolean(),
-  remainingSeconds: z.int().nonnegative().nullable(),
   cooldownEndsAt: instantSchema.nullable(),
 });
 export type NudgeCooldown = z.infer<typeof nudgeCooldownSchema>;

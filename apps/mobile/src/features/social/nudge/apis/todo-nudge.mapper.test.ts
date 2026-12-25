@@ -21,7 +21,6 @@ describe('toNudgeCooldown', () => {
     // Then
     expect(result.canNudge).toBe(false);
     expect(result.cooldownEndsAt).toBe('2026-03-08T10:00:00.000Z');
-    expect(result.remainingSeconds).toBe(300);
   });
 
   it('cooldownEndsAt이 null이면 null이다', () => {
@@ -33,7 +32,6 @@ describe('toNudgeCooldown', () => {
 
     // Then
     expect(result.cooldownEndsAt).toBeNull();
-    expect(result.remainingSeconds).toBeNull();
   });
 });
 

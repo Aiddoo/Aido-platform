@@ -72,7 +72,6 @@ export function createNudgeThanksRecipientDtos(count: number) {
 }
 
 export const createNudgeThanksPreview = defineFixture(nudgeThanksPreviewSchema, {
-  todoId: 1,
   throughNudgeId: 1,
   totalRecipients: 0,
   nextCursor: null,

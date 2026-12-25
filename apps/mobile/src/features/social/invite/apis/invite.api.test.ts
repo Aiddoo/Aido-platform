@@ -33,7 +33,7 @@ describe('InviteApi', () => {
   });
 
   describe('getInvite', () => {
-    it('발급 시각을 순간으로 바꾼 내 초대 요약을 반환한다', async () => {
+    it('내 초대 요약을 앱 모델로 바꿔 반환한다', async () => {
       // Given
       const { api, authHttpClient } = createApi();
       authHttpClient.get.mockResolvedValue({ ok: true, value: createInviteDto() });
@@ -43,7 +43,10 @@ describe('InviteApi', () => {
 
       // Then
       expect(authHttpClient.get).toHaveBeenCalledWith('v1/invites/me', { signal: undefined });
-      expect(result.ok && result.value.createdAt).toEqual(toInstant('2026-11-01T09:00:00.000Z'));
+      expect(result).toEqual({
+        ok: true,
+        value: expect.objectContaining({ code: 'K7M2QX', waitingCount: 1, qualifiedCount: 2 }),
+      });
     });
 
     it('모르는 보상 종류가 오면 UNKNOWN으로 바꿔 반환한다', async () => {

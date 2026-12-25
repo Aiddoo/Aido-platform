@@ -61,7 +61,7 @@ export const UserPolicy = {
 
   /** 가입한 지 며칠 안 된 계정만 초대 보상을 기대할 수 있다. 최종 판정은 서버다 */
   isInviteRewardExpected(user: User, now: Instant): boolean {
-    return isWithinInviteRedeemWindow(user.createdAt, now);
+    return isWithinInviteRedeemWindow({ startedAt: user.createdAt, now });
   },
 
   /** 역할·프리미엄 효력·기간이 바뀌면 서버가 주는 한도·사용량도 달라진다 */

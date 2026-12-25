@@ -71,10 +71,9 @@ export const NudgeInteractionPolicy = {
     if (isReceived && !nudge.isTodoCompleted) {
       return 'reply';
     }
-    if (isReceived && nudge.isTodoCompleted) {
-      return status === 'THANKED' ? 'thanked' : 'thanksPrompt';
+    if (status === 'THANKED') {
+      return 'thanked';
     }
-
-    return status === 'THANKED' ? 'thanked' : 'status';
+    return isReceived ? 'thanksPrompt' : 'status';
   },
 };
