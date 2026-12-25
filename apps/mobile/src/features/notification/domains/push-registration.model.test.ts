@@ -72,7 +72,7 @@ describe('PushRegistrationPolicy', () => {
       const registration = createPushRegistration({ reportedToken: REPORTED_TOKEN });
 
       // When
-      const requested = PushRegistrationPolicy.requestRelease(registration, REQUESTED_AT);
+      const requested = PushRegistrationPolicy.withReleaseRequested(registration, REQUESTED_AT);
 
       // Then
       expect(PushRegistrationPolicy.hasPendingRelease(requested)).toBe(true);
@@ -87,7 +87,7 @@ describe('PushRegistrationPolicy', () => {
       });
 
       // When
-      const reported = PushRegistrationPolicy.recordReported(registration, CURRENT_TOKEN);
+      const reported = PushRegistrationPolicy.withReported(registration, CURRENT_TOKEN);
 
       // Then
       expect(reported).toEqual({ reportedToken: CURRENT_TOKEN, releaseRequestedAt: null });
@@ -101,7 +101,7 @@ describe('PushRegistrationPolicy', () => {
       });
 
       // When
-      const released = PushRegistrationPolicy.recordReleased(registration);
+      const released = PushRegistrationPolicy.withReleased(registration);
 
       // Then
       expect(released).toEqual({ reportedToken: null, releaseRequestedAt: null });

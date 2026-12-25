@@ -30,11 +30,11 @@ export const PushRegistrationPolicy = {
     return issuedToken ?? registration.reportedToken;
   },
 
-  recordReported(registration: PushRegistration, token: string | null): PushRegistration {
+  withReported(registration: PushRegistration, token: string | null): PushRegistration {
     return { ...registration, reportedToken: token, releaseRequestedAt: null };
   },
 
-  requestRelease(registration: PushRegistration, requestedAt: Instant): PushRegistration {
+  withReleaseRequested(registration: PushRegistration, requestedAt: Instant): PushRegistration {
     return { ...registration, releaseRequestedAt: requestedAt };
   },
 
@@ -50,7 +50,7 @@ export const PushRegistrationPolicy = {
     return uniq(compact([registration.reportedToken, currentToken]));
   },
 
-  recordReleased(registration: PushRegistration): PushRegistration {
+  withReleased(registration: PushRegistration): PushRegistration {
     return { ...registration, reportedToken: null, releaseRequestedAt: null };
   },
 };

@@ -191,7 +191,7 @@ export class PushRegistrationService {
     const device = result.value;
     this.#lastReported = { report, device };
     await this.#updateRegistration((registration) =>
-      PushRegistrationPolicy.recordReported(registration, token),
+      PushRegistrationPolicy.withReported(registration, token),
     ).catch((error: unknown) =>
       this.#logger.warn(NOTIFICATION_LOG_EVENT.PUSH_REGISTRATION_SAVE_FAILED, {
         error: getErrorMessage(error),
@@ -226,7 +226,7 @@ export class PushRegistrationService {
     }
 
     await this.#updateRegistration((registration) =>
-      PushRegistrationPolicy.recordReleased(registration),
+      PushRegistrationPolicy.withReleased(registration),
     ).catch((error: unknown) =>
       this.#logger.warn(NOTIFICATION_LOG_EVENT.PUSH_REGISTRATION_SAVE_FAILED, {
         error: getErrorMessage(error),
@@ -239,7 +239,7 @@ export class PushRegistrationService {
   requestRelease = (): Promise<void> => {
     this.#lastReported = null;
     return this.#updateRegistration((registration) =>
-      PushRegistrationPolicy.requestRelease(registration, this.#now()),
+      PushRegistrationPolicy.withReleaseRequested(registration, this.#now()),
     ).then(
       () => this.flushRelease(),
       (error: unknown) =>
@@ -300,7 +300,7 @@ export class PushRegistrationService {
     }
     if (this.#releaseCancelCount === cancelCount) {
       await this.#updateRegistration((registration) =>
-        PushRegistrationPolicy.recordReleased(registration),
+        PushRegistrationPolicy.withReleased(registration),
       );
     }
     return 'done';
