@@ -363,7 +363,7 @@ function SettingsListGroupEmpty(props: ComponentProps<typeof Result>) {
 SettingsListGroup.Empty = SettingsListGroupEmpty;
 
 function SettingsListGroupSeparator() {
-  return <HeroSeparator className="mx-4 bg-gray-3 dark:bg-gray-2" />;
+  return <HeroSeparator className="mx-4 bg-gray-3" />;
 }
 SettingsListGroup.Separator = SettingsListGroupSeparator;
 

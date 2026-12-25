@@ -354,7 +354,7 @@ function InvitePawPrintBoardLoading() {
         ))}
       </VStack>
       <Box className="h-5" />
-      <Skeleton className="h-[66px] rounded-2xl dark:bg-gray-2" />
+      <Skeleton className="h-[66px] rounded-2xl" />
     </VStack>
   );
 }

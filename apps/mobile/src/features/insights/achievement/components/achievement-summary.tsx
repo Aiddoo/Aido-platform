@@ -318,7 +318,7 @@ function AchievementSummaryLoading() {
         <Spacing size={14} />
 
         <HStack align="center" gap={12}>
-          <Skeleton className="size-20 rounded-full dark:bg-gray-2" />
+          <Skeleton className="size-20 rounded-full" />
           {range(LOADING_STAT_COUNT).map((index) => (
             <VStack key={index} align="center" gap={1} className="flex-1">
               <TextSkeleton size="e1" className="w-10" />

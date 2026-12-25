@@ -120,7 +120,7 @@ function MyInviteCodeLoading() {
       <TextSkeleton size="b4" className="w-20" />
       <HStack align="center" justify="between">
         <TextSkeleton size="h1" className="w-44" />
-        <Skeleton className="h-10 w-[72px] rounded-lg dark:bg-gray-2" />
+        <Skeleton className="h-10 w-[72px] rounded-lg" />
       </HStack>
       <TextSkeleton size="b3" className="w-36" />
     </MyInviteCodeSurface>

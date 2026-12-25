@@ -159,7 +159,7 @@ function WeeklyAchievementCertificateLoading() {
         <Spacing size={16} />
 
         <VStack align="center">
-          <Skeleton className="size-20 rounded-full dark:bg-gray-2" />
+          <Skeleton className="size-20 rounded-full" />
         </VStack>
 
         <Spacing size={16} />

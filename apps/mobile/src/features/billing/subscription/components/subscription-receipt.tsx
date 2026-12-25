@@ -167,7 +167,7 @@ function SubscriptionReceiptLoading() {
     <ScallopedContainer>
       <Box className="px-5 pt-5">
         <HStack gap={16} className="items-center">
-          <Skeleton className="size-10 rounded-lg dark:bg-gray-2" />
+          <Skeleton className="size-10 rounded-lg" />
           <VStack gap={2} className="flex-1">
             <TextSkeleton size="t3" className="w-40" />
             <TextSkeleton size="b4" className="w-52" />
@@ -197,7 +197,7 @@ function SubscriptionReceiptLoading() {
             <ListRow
               key={index}
               verticalPadding="small"
-              left={<Skeleton className="size-5 rounded-full dark:bg-gray-2" />}
+              left={<Skeleton className="size-5 rounded-full" />}
               contents={<TextSkeleton size="b3" className="w-44" />}
             />
           ))}

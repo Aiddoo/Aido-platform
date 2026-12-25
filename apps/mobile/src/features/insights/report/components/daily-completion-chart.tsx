@@ -202,7 +202,7 @@ function DailyCompletionChartLoading({ className }: { className?: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT} className={className}>
       <AspectRatio ratio={DAILY_CHART_ASPECT_RATIO}>
-        <Skeleton className="flex-1 rounded-xl dark:bg-gray-2" />
+        <Skeleton className="flex-1 rounded-xl" />
       </AspectRatio>
       <TextSkeleton size="e1" />
     </VStack>

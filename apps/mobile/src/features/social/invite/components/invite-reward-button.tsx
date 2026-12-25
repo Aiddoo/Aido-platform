@@ -121,7 +121,7 @@ function InviteRewardButtonLoading({ className }: { className?: string }) {
         <TextSkeleton size="b2" className="w-40" />
         <TextSkeleton size="b4" className="w-32" />
       </VStack>
-      <Skeleton className="h-11 rounded-full dark:bg-gray-2" />
+      <Skeleton className="h-11 rounded-full" />
     </SurfaceCard>
   );
 }

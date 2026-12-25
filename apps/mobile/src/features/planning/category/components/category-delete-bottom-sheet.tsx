@@ -123,8 +123,8 @@ function CategoryDeleteBottomSheetLoading() {
           <TextSkeleton size="b3" className="w-1/2" />
         </VStack>
         <VStack gap={12}>
-          <Skeleton className="h-32 rounded-2xl dark:bg-gray-2" />
-          <Skeleton className="h-24 rounded-2xl dark:bg-gray-2" />
+          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="h-24 rounded-2xl" />
         </VStack>
       </VStack>
     </BottomSheet>
