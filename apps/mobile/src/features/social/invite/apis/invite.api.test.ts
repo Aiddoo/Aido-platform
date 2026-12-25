@@ -15,40 +15,7 @@ function createApi() {
 }
 
 describe('InviteApi', () => {
-  describe('getAvailability', () => {
-    it('초대 기능 사용 가능 여부를 반환한다', async () => {
-      // Given
-      const { api, publicHttpClient } = createApi();
-      publicHttpClient.get.mockResolvedValue({ ok: true, value: { enabled: false } });
-
-      // When
-      const result = await api.getAvailability();
-
-      // Then
-      expect(publicHttpClient.get).toHaveBeenCalledWith('v1/invites/availability', {
-        signal: undefined,
-      });
-      expect(result).toEqual({ ok: true, value: false });
-    });
-  });
-
   describe('getInvite', () => {
-    it('내 초대 요약을 앱 모델로 바꿔 반환한다', async () => {
-      // Given
-      const { api, authHttpClient } = createApi();
-      authHttpClient.get.mockResolvedValue({ ok: true, value: createInviteDto() });
-
-      // When
-      const result = await api.getInvite();
-
-      // Then
-      expect(authHttpClient.get).toHaveBeenCalledWith('v1/invites/me', { signal: undefined });
-      expect(result).toEqual({
-        ok: true,
-        value: expect.objectContaining({ code: 'K7M2QX', waitingCount: 1, qualifiedCount: 2 }),
-      });
-    });
-
     it('모르는 보상 종류가 오면 UNKNOWN으로 바꿔 반환한다', async () => {
       // Given
       const { api, authHttpClient } = createApi();

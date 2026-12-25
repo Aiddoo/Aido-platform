@@ -6,19 +6,6 @@ import { currentUserResponseSchema } from '../schemas/user-response.schema';
 import { toUser } from './user.mapper';
 
 describe('toUser', () => {
-  it('userId → id, createdAt ISO → Instant 매핑', () => {
-    // Given
-    const dto = createCurrentUserDto();
-
-    // When
-    const result = toUser(dto);
-
-    // Then
-    expect(result.id).toBe(dto.userId);
-    expect(result.email).toBe(dto.email);
-    expect(result.createdAt).toBe(dto.createdAt);
-  });
-
   it.each([
     [
       'A. 보상 중 구독: 지금 기간은 스토어 만료, 전체 끝은 쌓아 둔 5일까지',

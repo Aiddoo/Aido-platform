@@ -3,7 +3,7 @@ import { cursorPageSchema } from '@src/shared/domains/cursor-page.model';
 import { userSummarySchema } from '@src/shared/domains/user-summary.model';
 import { z } from 'zod';
 
-export const friendRequestSchema = userSummarySchema.extend({
+const friendRequestSchema = userSummarySchema.extend({
   requestedAt: instantSchema,
 });
 export type FriendRequest = z.infer<typeof friendRequestSchema>;

@@ -1,7 +1,7 @@
 import { hasInstantPassed, type Instant, instantSchema } from '@src/shared/date/instant';
 import { z } from 'zod';
 
-export const nudgeCooldownSchema = z.object({
+const nudgeCooldownSchema = z.object({
   canNudge: z.boolean(),
   cooldownEndsAt: instantSchema.nullable(),
 });

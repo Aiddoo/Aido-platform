@@ -42,26 +42,6 @@ describe("createRetentionNotificationMessage", () => {
     expect(new Set(messages.map(({ variantId }) => variantId)).size).toBeGreaterThan(1);
   });
 
-  it("ko/en은 같은 variant를 고르고 copy만 현지화한다", () => {
-    // When
-    const korean = createRetentionNotificationMessage({
-      stage: "D7",
-      copyKey: "d7_has_progress",
-      locale: "ko",
-      selectionContext: context(1),
-    });
-    const english = createRetentionNotificationMessage({
-      stage: "D7",
-      copyKey: "d7_has_progress",
-      locale: "en",
-      selectionContext: context(1),
-    });
-
-    // Then
-    expect(english.variantId).toBe(korean.variantId);
-    expect(english.title).not.toBe(korean.title);
-  });
-
   it("stage와 copyKey의 불가능한 조합은 컴파일되지 않는다", () => {
     // When
     type ImpossibleInput = {

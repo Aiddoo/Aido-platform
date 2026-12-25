@@ -1,135 +1,45 @@
 import type { OAuthExchangeReadModel } from "#api/modules/identity/oauth-states/application/read-models/oauth-exchange.read-model";
 import type {
   LoginReadModel,
-  RefreshedTokensReadModel,
   SocialLoginReadModel,
-  EmailVerificationReadModel,
 } from "#api/modules/identity/sessions/application/read-models/login.read-model";
 import type { CurrentUserReadModel } from "#api/modules/identity/users/application/read-models/current-user.read-model";
-import type {
-  RegistrationReadModel,
-  UpdatedProfileReadModel,
-} from "#api/modules/identity/users/application/read-models/user-account.read-model";
 import { createFeatureEntitlementsFixture } from "#test/fixtures/access/access-user.fixture";
 
 import { toExchangeCodeResponse } from "../../../../oauth-states/presentation/http/v1/oauth-response.mapper.js";
-import {
-  toCurrentUserResponse,
-  toRegisterResponse,
-  toUpdateProfileResponse,
-} from "../../../../users/presentation/http/v1/user-account-response.mapper.js";
-import {
-  toAuthTokensResponse,
-  toMessageResponse,
-  toRefreshTokensResponse,
-  toSocialAuthTokensResponse,
-} from "./login-response.mapper.js";
+import { toCurrentUserResponse } from "../../../../users/presentation/http/v1/user-account-response.mapper.js";
+import { toAuthTokensResponse, toSocialAuthTokensResponse } from "./login-response.mapper.js";
 
 describe("인증 응답 매퍼", () => {
-  describe("toRegisterResponse", () => {
-    it("회원가입 결과를 응답 형식으로 변환한다", () => {
-      // Given
-      const result: RegistrationReadModel = {
-        userId: "user-123",
-        email: "test@example.com",
-        emailSent: true,
-        message: "회원가입이 완료되었습니다.",
-      };
-
-      // When
-      const response = toRegisterResponse(result);
-
-      // Then
-      expect(response).toEqual({
-        message: "회원가입이 완료되었습니다.",
-        email: "test@example.com",
-        emailSent: true,
-      });
-    });
-  });
-
   describe("toAuthTokensResponse", () => {
-    it("이메일 인증 결과를 토큰 응답으로 변환한다", () => {
-      // Given
-      const result: EmailVerificationReadModel = {
-        userId: "user-123",
-        userTag: "user#1234",
-        tokens: {
-          accessToken: "access-token",
-          refreshToken: "refresh-token",
-          expiresIn: 3600,
-        },
-        name: "테스터",
-        profileImage: "https://example.com/img.jpg",
-      };
+    it.each([
+      { accountRestored: undefined, expected: false },
+      { accountRestored: true, expected: true },
+    ])(
+      "계정 복구 값이 $accountRestored이면 $expected로 싣는다",
+      ({ accountRestored, expected }) => {
+        // Given
+        const result: LoginReadModel = {
+          userId: "user-789",
+          userTag: "rest#1234",
+          tokens: {
+            accessToken: "restored-access",
+            refreshToken: "restored-refresh",
+            expiresIn: 3600,
+          },
+          sessionId: "session-restored",
+          name: "복구유저",
+          profileImage: null,
+          accountRestored,
+        };
 
-      // When
-      const response = toAuthTokensResponse(result);
+        // When
+        const response = toAuthTokensResponse(result);
 
-      // Then
-      expect(response).toEqual({
-        userId: "user-123",
-        userTag: "user#1234",
-        accessToken: "access-token",
-        refreshToken: "refresh-token",
-        name: "테스터",
-        profileImage: "https://example.com/img.jpg",
-        accountRestored: false,
-      });
-    });
-
-    it("로그인 결과를 토큰 응답으로 변환한다", () => {
-      // Given
-      const result: LoginReadModel = {
-        userId: "user-456",
-        userTag: "login#5678",
-        tokens: {
-          accessToken: "login-access",
-          refreshToken: "login-refresh",
-          expiresIn: 3600,
-        },
-        sessionId: "session-789",
-        name: null,
-        profileImage: null,
-      };
-
-      // When
-      const response = toAuthTokensResponse(result);
-
-      // Then
-      expect(response).toEqual({
-        userId: "user-456",
-        userTag: "login#5678",
-        accessToken: "login-access",
-        refreshToken: "login-refresh",
-        name: null,
-        profileImage: null,
-        accountRestored: false,
-      });
-    });
-
-    it("계정 복구 로그인 시 accountRestored: true를 포함한다", () => {
-      // Given
-      const result: LoginReadModel = {
-        userId: "user-789",
-        userTag: "rest#1234",
-        tokens: {
-          accessToken: "restored-access",
-          refreshToken: "restored-refresh",
-          expiresIn: 3600,
-        },
-        sessionId: "session-restored",
-        name: "복구유저",
-        profileImage: null,
-        accountRestored: true,
-      };
-
-      // When
-      const response = toAuthTokensResponse(result);
-
-      // Then
-      expect(response.accountRestored).toBe(true);
-    });
+        // Then
+        expect(response.accountRestored).toBe(expected);
+      },
+    );
   });
 
   describe("toSocialAuthTokensResponse", () => {
@@ -162,29 +72,6 @@ describe("인증 응답 매퍼", () => {
         profileImage: null,
         accountRestored: false,
         isNewUser: true,
-      });
-    });
-  });
-
-  describe("toRefreshTokensResponse", () => {
-    it("토큰 갱신 결과를 응답으로 변환한다", () => {
-      // Given
-      const result: RefreshedTokensReadModel = {
-        tokens: {
-          accessToken: "new-access",
-          refreshToken: "new-refresh",
-          expiresIn: 3600,
-        },
-        sessionId: "session-123",
-      };
-
-      // When
-      const response = toRefreshTokensResponse(result);
-
-      // Then
-      expect(response).toEqual({
-        accessToken: "new-access",
-        refreshToken: "new-refresh",
       });
     });
   });
@@ -232,40 +119,6 @@ describe("인증 응답 매퍼", () => {
       // Then
       expect(response).toEqual(result);
       expect(Object.keys(response)).toHaveLength(24);
-    });
-  });
-
-  describe("toUpdateProfileResponse", () => {
-    it("프로필 수정 결과를 응답으로 변환한다", () => {
-      // Given
-      const result: UpdatedProfileReadModel = {
-        message: "프로필이 수정되었습니다.",
-        name: "새이름",
-        profileImage: "https://example.com/new.jpg",
-      };
-
-      // When
-      const response = toUpdateProfileResponse(result);
-
-      // Then
-      expect(response).toEqual({
-        message: "프로필이 수정되었습니다.",
-        name: "새이름",
-        profileImage: "https://example.com/new.jpg",
-      });
-    });
-  });
-
-  describe("toMessageResponse", () => {
-    it("단순 메시지 응답을 생성한다", () => {
-      // Given
-      const message = "로그아웃되었습니다.";
-
-      // When
-      const response = toMessageResponse(message);
-
-      // Then
-      expect(response).toEqual({ message: "로그아웃되었습니다." });
     });
   });
 

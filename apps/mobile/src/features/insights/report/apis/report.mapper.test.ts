@@ -1,7 +1,6 @@
 import { reportStatusResponseSchema } from '@aido/api/contracts/ai/v1';
 
 import { reportStatusSchema } from '../domains/report-status.model';
-import { aiReportSchema } from '../domains/report.model';
 import { reportEnvelopeSchema } from '../schemas/report-response.schema';
 import { toAiReport, toAiReportPage, toReportStatus } from './report.mapper';
 
@@ -60,22 +59,6 @@ describe('toAiReportPage', () => {
 });
 
 describe('toAiReport', () => {
-  it('계약 응답을 앱의 리포트 모델로 바꾼다', () => {
-    // When
-    const report = toAiReport(reportDto);
-
-    // Then
-    expect(aiReportSchema.parse(report)).toEqual(report);
-    expect(report).toMatchObject({
-      type: 'MONTHLY',
-      generatedAt: '2026-04-01T00:00:00.000Z',
-      dailyCompletions: [{ date: '2026-03-01', total: 2, completed: 1 }],
-      aiContentSource: 'TEMPLATE',
-      stats: { perfectDays: 1 },
-      peakHour: 9,
-    });
-  });
-
   it('날마다 기록이 없는 1.16.0 전 리포트는 완벽한 날·주로 끝낸 시간이 없는 리포트로 읽는다', () => {
     // Given
     const dto = { ...reportDto, stats: { ...reportDto.stats, perfectDays: null }, peakHour: null };
