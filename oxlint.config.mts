@@ -262,6 +262,7 @@ export default defineConfig({
         'apps/api/**/*.integration-spec.ts',
         'apps/api/**/*.e2e-spec.ts',
         'apps/api/**/*.performance-spec.ts',
+        'apps/api/test/contracts/**/*.contract.ts',
         'packages/api/test/**/*.ts',
       ],
       rules: {

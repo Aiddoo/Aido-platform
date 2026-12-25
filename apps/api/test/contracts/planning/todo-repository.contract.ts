@@ -189,7 +189,8 @@ export function describeTodoRepositoryContract(
     });
 
     it("save는 engagement가 고친 댓글·조회 수를 덮어쓰지 않는다", async () => {
-      // Given: 할 일을 읽은 뒤 다른 요청이 댓글·조회 수를 바꿨다
+      // Given
+      // 할 일을 읽은 뒤 다른 요청이 댓글·조회 수를 바꿨다
       const context = await createContext();
       const todo = await load(context, await insertTodo(context));
       await context.engagementCounts.write(todo.id, { commentCount: 3, viewCount: 7 });
@@ -248,7 +249,8 @@ export function describeTodoRepositoryContract(
     });
 
     it("이웃·끝 순서는 그 사용자 할 일을 (sortOrder, id)로 보고 옮기는 할 일은 건너뛴다", async () => {
-      // Given: 같은 sortOrder 둘(20)은 id 순서로 줄 선다
+      // Given
+      // 같은 sortOrder 둘(20)은 id 순서로 줄 선다
       const context = await createContext();
       const first = await insertTodo(context, { sortOrder: 10 });
       const tieLow = await insertTodo(context, { sortOrder: 20 });
@@ -301,7 +303,8 @@ export function describeTodoRepositoryContract(
       // When
       await context.todoRepository.renumberSortOrders(OWNER_ID);
 
-      // Then: (3, 앞 id) → (3, 뒤 id) → 4 → 5 순서다
+      // Then
+      // (3, 앞 id) → (3, 뒤 id) → 4 → 5 순서다
       const sortOrders = [];
       for (const todo of [...todos, other]) {
         sortOrders.push((await findPrimitives(context, todo))?.sortOrder);

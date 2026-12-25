@@ -74,23 +74,26 @@ export function describeTodoCategoryRepositoryContract(
         name: "업무",
       });
 
-      // When & Then: 거부 처리기를 만들 때 바로 걸어 먼저 끝난 거부가 처리되지 않은 채 남지 않게 한다
-      await expect(
+      // When
+      const [inserted] = await Promise.allSettled([
         insertCategory(categoryRepository, { name: "업무", sortOrder: 2 }),
-      ).rejects.toMatchObject({
-        errorCode: ErrorCode.TODO_CATEGORY_0853,
-      });
+      ]);
       other.updateDetails({ name: "업무" }, LATER);
-      await expect(categoryRepository.save(other)).rejects.toMatchObject({
-        errorCode: ErrorCode.TODO_CATEGORY_0853,
-      });
-      expect(
-        await categoryRepository.existsByUserIdAndName(
-          UserId.reconstitute(TODO_FIXTURE_USER_ID),
-          "업무",
-          other.id,
-        ),
-      ).toBe(true);
+      const [renamed] = await Promise.allSettled([categoryRepository.save(other)]);
+      const isNameTaken = await categoryRepository.existsByUserIdAndName(
+        UserId.reconstitute(TODO_FIXTURE_USER_ID),
+        "업무",
+        other.id,
+      );
+
+      // Then
+      const duplicated = {
+        status: "rejected",
+        reason: { errorCode: ErrorCode.TODO_CATEGORY_0853 },
+      };
+      expect(inserted).toMatchObject(duplicated);
+      expect(renamed).toMatchObject(duplicated);
+      expect(isNameTaken).toBe(true);
     });
 
     it("save는 이름·색·순서·수정 시각을 쓰고 다시 읽으면 같은 값이다", async () => {

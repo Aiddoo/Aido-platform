@@ -90,9 +90,13 @@ export function describeBroadcastCampaignRepositoryContract(
       const repository = await createRepository();
       const missing = await repository.nextId();
 
+      // When
+      const found = await repository.findById(missing);
+      const foundForUpdate = await repository.findByIdForUpdate(missing);
+
       // Then
-      expect(await repository.findById(missing)).toBeNull();
-      expect(await repository.findByIdForUpdate(missing)).toBeNull();
+      expect(found).toBeNull();
+      expect(foundForUpdate).toBeNull();
     });
 
     it("진행 상태를 저장하면 같은 캠페인을 다음에 이어서 읽는다", async () => {
