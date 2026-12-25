@@ -6,15 +6,14 @@ import { toErrorType } from "#api/shared/application/utils/error-message.util";
 import { ErrorCodedException } from "#api/shared/domain/exceptions/error-coded.exception";
 import { instantFromDate, toIsoString } from "#api/shared/domain/time/instant";
 
-import type { UserRepositoryPort } from "../../../users/application/ports/user.repository.port.js";
 import { assertStatusAllowsLogin } from "../../../users/domain/account-status.domain-service.js";
 import { SessionId } from "../../domain/session-id.vo.js";
 import {
   getSessionValidity,
   type SessionValidity,
 } from "../../domain/session-validity.domain-service.js";
+import type { SessionAuthenticationReaderPort } from "../ports/session-authentication.reader.port.js";
 import type { CachedSession, SessionCachePort } from "../ports/session-cache.port.js";
-import type { SessionRepositoryPort } from "../ports/session.repository.port.js";
 import { invalidAccessToken, sessionNotFound, sessionRejection } from "../sessions.errors.js";
 import { SessionLogEvent } from "../sessions.log-events.js";
 
@@ -35,8 +34,7 @@ export interface AuthenticatedUser {
 }
 
 export interface AuthenticateSessionDependencies {
-  readonly sessionRepository: Pick<SessionRepositoryPort, "findById">;
-  readonly userRepository: Pick<UserRepositoryPort, "findById">;
+  readonly sessionReader: Pick<SessionAuthenticationReaderPort, "findById">;
   readonly clock: ClockPort;
   readonly cache: Pick<SessionCachePort, "wrapSession">;
   readonly logger: Pick<ApplicationLoggerPort, "warn">;
@@ -103,19 +101,20 @@ export class AuthenticateSessionUseCase {
 
   // 쓸 수 없는 세션·사용자는 캐시에 두지 않도록 저장 전에 거절한다
   async #loadUsableSession(sessionId: SessionId): Promise<CachedSession> {
-    const session = await this.#dependencies.sessionRepository.findById(sessionId);
+    const { sessionReader, clock } = this.#dependencies;
+    const session = await sessionReader.findById(sessionId);
     if (session == null) {
       throw sessionNotFound(sessionId.value);
     }
-    this.#assertValid(session.validityAt(this.#dependencies.clock.now()), sessionId);
+    const { userId, expiresAt, revokedAt, userStatus, userDeletedAt } = session;
+    this.#assertValid(getSessionValidity({ expiresAt, revokedAt, now: clock.now() }), sessionId);
 
-    const user = await this.#dependencies.userRepository.findById(session.userId);
     const loaded: CachedSession = {
-      userId: session.userId,
-      expiresAt: toIsoString(session.expiresAt),
-      revokedAt: session.revokedAt == null ? null : toIsoString(session.revokedAt),
-      userStatus: user?.status,
-      userDeletedAt: user?.deletedAt == null ? null : toIsoString(user.deletedAt),
+      userId,
+      expiresAt: toIsoString(expiresAt),
+      revokedAt: revokedAt == null ? null : toIsoString(revokedAt),
+      userStatus,
+      userDeletedAt: userDeletedAt == null ? null : toIsoString(userDeletedAt),
     };
     assertUserAllowed(loaded);
     return loaded;

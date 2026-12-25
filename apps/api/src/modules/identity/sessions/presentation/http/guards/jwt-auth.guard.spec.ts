@@ -20,8 +20,7 @@ import {
   AUTH_FIXTURE_NOW,
   AUTH_FIXTURE_SESSION_ID,
   AUTH_FIXTURE_USER_ID,
-  createSessionFixture,
-  createUserFixture,
+  createSessionAuthenticationFixture,
 } from "#test/fixtures/identity/session.fixture";
 
 import { Public } from "../decorators/public.decorator.js";
@@ -81,12 +80,13 @@ function contextFor(
 }
 
 function createAccessGuard(
-  sessionLookup: () => Promise<never> | ReturnType<typeof createSessionFixture> = () =>
-    createSessionFixture(),
+  sessionLookup: () =>
+    | Promise<never>
+    | ReturnType<typeof createSessionAuthenticationFixture> = () =>
+    createSessionAuthenticationFixture(),
 ) {
   const authenticateSession = new AuthenticateSessionUseCase({
-    sessionRepository: { findById: async () => sessionLookup() },
-    userRepository: { findById: async () => createUserFixture() },
+    sessionReader: { findById: async () => sessionLookup() },
     cache: { wrapSession: async (_sessionId, factory) => factory() },
     clock: new FixedClock(Temporal.Now.instant()),
     logger: new SilentLogger(),
@@ -107,7 +107,9 @@ describe("JwtAuthGuard — access 토큰 검증(Passport 대체)", () => {
   const sessionValidUntil = AUTH_FIXTURE_NOW.add({ hours: 24 * 3650 });
 
   function validSessionGuard() {
-    return createAccessGuard(() => createSessionFixture({ expiresAt: sessionValidUntil }));
+    return createAccessGuard(() =>
+      createSessionAuthenticationFixture({ expiresAt: sessionValidUntil }),
+    );
   }
 
   it("발급자·대상이 맞는 access 토큰을 받아 req.user에 사용자를 둔다", async () => {
@@ -208,7 +210,10 @@ describe("JwtAuthGuard — access 토큰 검증(Passport 대체)", () => {
     // Given
     const token = signJwtWithAlgorithm(ACCESS_CLAIMS, JWT.secret, "HS256");
     const guard = createAccessGuard(() =>
-      createSessionFixture({ expiresAt: sessionValidUntil, revokedAt: AUTH_FIXTURE_NOW }),
+      createSessionAuthenticationFixture({
+        expiresAt: sessionValidUntil,
+        revokedAt: AUTH_FIXTURE_NOW,
+      }),
     );
 
     // When

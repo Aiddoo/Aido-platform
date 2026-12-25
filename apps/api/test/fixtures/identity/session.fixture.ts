@@ -1,8 +1,10 @@
+import type { SessionAuthenticationReadModel } from "#api/modules/identity/sessions/application/read-models/session-authentication.read-model";
 import {
   Session,
   type SessionPrimitives,
 } from "#api/modules/identity/sessions/domain/session.aggregate";
 import { User, type UserPrimitives } from "#api/modules/identity/users/domain/user.aggregate";
+import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 export const AUTH_FIXTURE_NOW = Temporal.Instant.from("2026-11-10T00:00:00Z");
 export const AUTH_FIXTURE_USER_ID = "clz7x5p8k0001qz0z8z8z8z8z";
@@ -28,6 +30,19 @@ export function createSessionFixture(overrides: Partial<SessionPrimitives> = {})
     revokedReason: null,
     ...overrides,
   });
+}
+
+export function createSessionAuthenticationFixture(
+  overrides: Partial<SessionAuthenticationReadModel> = {},
+): SessionAuthenticationReadModel {
+  return {
+    userId: UserId.reconstitute(AUTH_FIXTURE_USER_ID),
+    expiresAt: AUTH_FIXTURE_NOW.add({ hours: 24 * 7 }),
+    revokedAt: null,
+    userStatus: "ACTIVE",
+    userDeletedAt: null,
+    ...overrides,
+  };
 }
 
 export function createUserFixture(overrides: Partial<UserPrimitives> = {}): User {
