@@ -1,22 +1,34 @@
-import { MEMO_LIMITS, SPEECH_LOCALES, VOICE_RECORDING_RETENTION_DAYS } from '@aido/api/vocabulary';
-import { DAY_MS, HOUR_MS } from '@src/shared/constants/time-units';
 import {
+  PLAN_APPLICATION_RETENTION_DAYS,
+  SPEECH_LOCALES,
+  VOICE_RECORDING_RETENTION_DAYS,
+} from '@aido/api/vocabulary';
+import { DAY_MS, HOUR_MS, SECOND_MS } from '@src/shared/constants/time-units';
+import type { DateKey } from '@src/shared/date/date-key';
+import {
+  diffMs,
   fromEpochMs,
   hasInstantPassed,
   type Instant,
   instantSchema,
   toEpochMs,
 } from '@src/shared/date/instant';
+import { toDateKey } from '@src/shared/date/zoned';
 import { maxBy, orderBy, sumBy } from 'es-toolkit';
 import { z } from 'zod';
 
-import { type PlanRequestKey, planRequestKeySchema } from './plan-request.model';
+import { planRequestKeySchema } from './plan-request.model';
 import {
+  createPlanReviewDraft,
   type PlanReviewDraft,
   PlanReviewDraftPolicy,
   planReviewDraftSchema,
 } from './plan-review-draft.model';
-import type { PlannedMemo } from './planned-action.model';
+import {
+  type PlannedAction,
+  PlannedActionPolicy,
+  plannedActionSchema,
+} from './planned-action.model';
 import type { VoiceCaptureSeed } from './voice-capture.model';
 import {
   type VoiceNoteDigestResult,
@@ -48,16 +60,42 @@ const voiceNoteRecordingSchema = z.object({
 });
 export type VoiceNoteRecording = z.infer<typeof voiceNoteRecordingSchema>;
 
-// 앱을 다시 켜도 같은 멱등 키를 써 차감이 겹치지 않는다
+const digestStopReasonSchema = z.enum([
+  'ai',
+  'too-long',
+  'quota',
+  'consent',
+  'rate-limited',
+  'no-answer',
+]);
+/** 스스로 다시 묻기를 그친 까닭 */
+export type DigestStopReason = z.infer<typeof digestStopReasonSchema>;
+
+// 앱을 다시 켜도 같은 멱등 키를 써 차감이 겹치지 않는다. 1.19.0까지는 키만 남겨 나머지는 기본값으로 읽는다
 const voiceNoteDigestRequestSchema = z.object({
   idempotencyKey: z.string().min(1),
+  /** `sent`는 답을 몰라 스스로 다시 묻고, `failed`는 사람이 누를 때까지 보내지 않는다 */
+  status: z.enum(['sent', 'failed']).default('failed'),
+  sentAt: instantSchema.nullable().default(null),
+  failure: digestStopReasonSchema.nullable().default(null),
+  /** 서버가 차감하지 않았다고 알렸을 때만 true다 */
+  isFreeOfCharge: z.boolean().default(false),
+  isAnnounced: z.boolean().default(false),
 });
-export type VoiceNoteDigestRequest = z.infer<typeof voiceNoteDigestRequestSchema>;
+
+/** 보낸 그대로 적는다. 1.19.0까지는 키와 지문만 남겨 나머지는 null이고 스스로 다시 보내지 않는다 */
+const voiceNotePlanApplyRequestSchema = planRequestKeySchema.extend({
+  actions: z.array(plannedActionSchema).min(1).nullable().default(null),
+  fallbackCategoryId: z.int().positive().nullable().default(null),
+  sentAt: instantSchema.nullable().default(null),
+  /** 답을 모르면 `sent`, 서버가 거절했으면 `failed` */
+  status: z.enum(['sent', 'failed']).nullable().default(null),
+});
+export type VoiceNotePlanApplyRequest = z.infer<typeof voiceNotePlanApplyRequestSchema>;
 
 const voiceNoteMemoSaveRequestSchema = z.object({
   idempotencyKey: z.string().min(1),
 });
-export type VoiceNoteMemoSaveRequest = z.infer<typeof voiceNoteMemoSaveRequestSchema>;
 
 // 녹음 파일은 폴더를 바꿔도 찾도록 파일 이름만 가진다
 export const voiceNoteSchema = z.object({
@@ -70,10 +108,13 @@ export const voiceNoteSchema = z.object({
   digest: voiceNoteDigestSchema.nullable(),
   digestRequest: voiceNoteDigestRequestSchema.nullable(),
   planDraft: planReviewDraftSchema.nullable(),
-  planApplyRequest: planRequestKeySchema.nullable(),
+  // 1.19.0까지의 정리한 노트에는 이 칸이 없다. 이제 와서 끝났다고 알리지 않는다
+  isDigestAnnounced: z.boolean().default(true),
+  planApplyRequest: voiceNotePlanApplyRequestSchema.nullable(),
   appliedAt: instantSchema.nullable(),
   // 이 칸이 생기기 전에 저장한 초안은 null이다
   appliedTodoCount: z.int().nonnegative().nullable(),
+  // 메모로 저장하던 1.19.0까지의 기록이다. 읽기만 한다
   memoSaveRequest: voiceNoteMemoSaveRequestSchema.nullable(),
   memoSavedAt: instantSchema.nullable(),
 });
@@ -96,6 +137,7 @@ export function createVoiceNote({ draftId, locale, createdAt }: CreateVoiceNoteI
     digest: null,
     digestRequest: null,
     planDraft: null,
+    isDigestAnnounced: true,
     planApplyRequest: null,
     appliedAt: null,
     appliedTodoCount: null,
@@ -108,11 +150,45 @@ function isSentenceAtKeyPoint(sentence: VoiceNoteSentence, startMs: number) {
   return sentence.startMs <= startMs && startMs < sentence.endMs;
 }
 
+/** `sound-only`는 글자로 옮긴 말이 없어 정리할 수 없는 노트다 */
+export type VoiceNoteStatus =
+  | 'sound-only'
+  | 'not-digested'
+  | 'digesting'
+  | 'digest-failed'
+  | 'digested';
+
+/** 다시 들을 소리. `expired`는 보관 기한이 지나 지웠고, `missing`은 사람이 지웠거나 파일을 찾지 못했다 */
+export type VoiceNoteSound = 'playable' | 'expired' | 'missing';
+
+/** 답을 모르는 요청을 스스로 이어 가는 시간. 서버가 정리 결과를 기억하는 시간과 같다 */
+const DIGEST_RESEND_WINDOW_MS = 24 * HOUR_MS;
+
+/** 답을 모르는 저장을 스스로 한 번 더 보내는 시간 */
+const APPLY_RESEND_WINDOW_MS = DAY_MS;
+/** 서버가 저장 키를 기억하는 시간. 지나면 같은 키로 보내도 할 일이 또 생긴다 */
+const APPLY_RETENTION_MS = PLAN_APPLICATION_RETENTION_DAYS * DAY_MS;
+
+/** `resend`는 같은 키로 한 번 더 보낸다, `may-have-applied`는 이미 추가됐을 수 있어 사람이 고른다 */
+type VoiceNoteApplyRecovery =
+  | { type: 'none' }
+  | { type: 'may-have-applied' }
+  | {
+      type: 'resend';
+      request: Pick<VoiceNotePlanApplyRequest, 'idempotencyKey' | 'fingerprint'> & {
+        actions: PlannedAction[];
+        fallbackCategoryId: number;
+      };
+    };
+
 type VoiceNotePlanStatus =
   | { status: 'applied' }
   | { status: 'no-todos' }
   | { status: 'lost' }
   | { status: 'reviewable'; planDraft: PlanReviewDraft };
+
+/** 한도에서 멈춘 녹음은 마지막 확인과 멈춤 사이만큼 짧게 남는다 */
+const LIMIT_STOP_TOLERANCE_MS = SECOND_MS;
 
 const RECORDING_RETENTION_MS = VOICE_RECORDING_RETENTION_DAYS * DAY_MS;
 
@@ -147,19 +223,119 @@ export const VoiceNotePolicy = {
     return { ...note, recordings: [...recordings] };
   },
 
-  withDigestRequest(note: VoiceNote, digestRequest: VoiceNoteDigestRequest | null): VoiceNote {
-    return { ...note, digestRequest };
+  /** 보내기 전에 적는다. 앞서 보낸 키가 있으면 그 키를 이어 써 두 번 차감되지 않는다 */
+  withDigestSent(
+    note: VoiceNote,
+    { newIdempotencyKey, now }: { newIdempotencyKey: string; now: Instant },
+  ): VoiceNote {
+    return {
+      ...note,
+      digestRequest: {
+        idempotencyKey: note.digestRequest?.idempotencyKey ?? newIdempotencyKey,
+        status: 'sent',
+        sentAt: now,
+        failure: null,
+        isFreeOfCharge: false,
+        isAnnounced: false,
+      },
+    };
+  },
+
+  withDigestStopped(
+    note: VoiceNote,
+    { reason, isFreeOfCharge }: { reason: DigestStopReason; isFreeOfCharge: boolean },
+  ): VoiceNote {
+    return note.digestRequest == null
+      ? note
+      : {
+          ...note,
+          digestRequest: {
+            ...note.digestRequest,
+            status: 'failed',
+            failure: reason,
+            isFreeOfCharge,
+          },
+        };
+  },
+
+  /** 키를 버리면 다음에 누를 때 새로 차감한다. 서버가 그 키를 모른다고 답했을 때만 쓴다 */
+  withoutDigestRequest(note: VoiceNote): VoiceNote {
+    return { ...note, digestRequest: null };
+  },
+
+  /** 답을 모르는 정리만 24시간 동안 스스로 이어 간다. 처음 보낸 때부터 잰다 */
+  canResumeDigest(note: VoiceNote, now: Instant): boolean {
+    const sentAt = note.digestRequest?.sentAt;
+    return (
+      this.getStatus(note) === 'digesting' &&
+      sentAt != null &&
+      diffMs(now, sentAt) < DIGEST_RESEND_WINDOW_MS
+    );
+  },
+
+  getStatus(note: VoiceNote): VoiceNoteStatus {
+    if (note.digest != null) {
+      return 'digested';
+    }
+    if (!this.hasText(note)) {
+      return 'sound-only';
+    }
+    if (note.digestRequest?.status === 'sent') {
+      return 'digesting';
+    }
+    // 까닭이 없는 `failed`는 1.19.0이 남긴 키다. 횟수나 동의에서 멈춘 것은 아직 정리를 시작하지 않은 것이다
+    const failure = note.digestRequest?.failure ?? null;
+    return failure == null || failure === 'quota' || failure === 'consent'
+      ? 'not-digested'
+      : 'digest-failed';
+  },
+
+  /** 앱 안에서 한 번 알릴 것. 정리가 끝났거나 실패했는데 아직 보이지 않았다 */
+  findDigestNotice(note: VoiceNote): 'ready' | 'failed' | null {
+    const status = this.getStatus(note);
+    if (status === 'digested') {
+      return note.isDigestAnnounced ? null : 'ready';
+    }
+    return status === 'digest-failed' && note.digestRequest?.isAnnounced === false
+      ? 'failed'
+      : null;
+  },
+
+  withDigestAnnounced(note: VoiceNote): VoiceNote {
+    return {
+      ...note,
+      isDigestAnnounced: true,
+      digestRequest:
+        note.digestRequest == null ? null : { ...note.digestRequest, isAnnounced: true },
+    };
+  },
+
+  /** 보낸 키에 글자를 더하면 서버가 다른 내용으로 보고 거절한다(AI_1318) */
+  canContinueRecording(note: VoiceNote): boolean {
+    return note.digest == null && note.digestRequest == null;
+  },
+
+  /** 무료 길이를 채워 끝난 녹음을, 구독해 길어진 한도까지 이어 녹음할 수 있다. 한도가 null이면 끝이 없다 */
+  canContinuePastFreeLimit(
+    note: VoiceNote,
+    { freeMaxSeconds, maxSeconds }: { freeMaxSeconds: number | null; maxSeconds: number | null },
+  ): boolean {
+    if (freeMaxSeconds == null || !this.canContinueRecording(note)) {
+      return false;
+    }
+    const wasStoppedByFreeLimit =
+      freeMaxSeconds * SECOND_MS - LIMIT_STOP_TOLERANCE_MS <= note.durationMs;
+    const hasTimeLeft = maxSeconds == null || note.durationMs < maxSeconds * SECOND_MS;
+    const isLimitRaised = maxSeconds == null || freeMaxSeconds < maxSeconds;
+    return wasStoppedByFreeLimit && isLimitRaised && hasTimeLeft;
   },
 
   withPlanDraft(note: VoiceNote, planDraft: PlanReviewDraft | null): VoiceNote {
     return { ...note, planDraft };
   },
 
-  withDigestResult(
-    note: VoiceNote,
-    result: VoiceNoteDigestResult,
-    planDraft: PlanReviewDraft,
-  ): VoiceNote {
+  /** `today`는 결과를 받은 날이다. 녹음한 뒤 지나간 날짜의 할 일은 꺼 둔다 */
+  withDigestResult(note: VoiceNote, result: VoiceNoteDigestResult, today: DateKey): VoiceNote {
     const keyPoints = result.keyPoints.map(({ text, startMs }, index) => ({
       id: `key-point-${index + 1}`,
       text,
@@ -175,31 +351,53 @@ export const VoiceNotePolicy = {
       ...note,
       digest: { title: result.title, summary: result.summary, keyPoints },
       digestRequest: null,
-      planDraft,
+      isDigestAnnounced: false,
+      planDraft: PlanReviewDraftPolicy.withPastTodosDeselected(
+        createPlanReviewDraft({
+          ...result.plan,
+          actions: result.plan.actions.map((action) => PlannedActionPolicy.toTodo(action, today)),
+        }),
+        today,
+      ),
     };
   },
 
-  withPlanApplyRequest(note: VoiceNote, planApplyRequest: PlanRequestKey | null): VoiceNote {
+  withPlanApplyRequest(
+    note: VoiceNote,
+    planApplyRequest: VoiceNotePlanApplyRequest | null,
+  ): VoiceNote {
     return { ...note, planApplyRequest };
+  },
+
+  /** 서버가 거절했다. 저장되지 않은 것이 분명해 스스로 다시 보내지 않는다 */
+  withPlanApplyRefused(note: VoiceNote): VoiceNote {
+    return note.planApplyRequest == null
+      ? note
+      : { ...note, planApplyRequest: { ...note.planApplyRequest, status: 'failed' } };
+  },
+
+  getApplyRecovery(note: VoiceNote, now: Instant): VoiceNoteApplyRecovery {
+    const request = note.planApplyRequest;
+    if (request == null || request.status === 'failed') {
+      return { type: 'none' };
+    }
+    const elapsedMs = diffMs(now, request.sentAt ?? note.createdAt);
+    // 메모 카드를 뺀 요청은 앞의 요청과 내용이 달라 같은 키로 물을 수 없다
+    const hasLostMemo =
+      request.status == null &&
+      note.planDraft != null &&
+      PlanReviewDraftPolicy.hasMemo(note.planDraft);
+    if (APPLY_RETENTION_MS <= elapsedMs || hasLostMemo) {
+      return { type: 'may-have-applied' };
+    }
+    const { idempotencyKey, fingerprint, actions, fallbackCategoryId } = request;
+    return elapsedMs < APPLY_RESEND_WINDOW_MS && actions != null && fallbackCategoryId != null
+      ? { type: 'resend', request: { idempotencyKey, fingerprint, actions, fallbackCategoryId } }
+      : { type: 'none' };
   },
 
   withAppliedAt(note: VoiceNote, appliedAt: Instant, appliedTodoCount: number): VoiceNote {
     return { ...note, appliedAt, appliedTodoCount, planDraft: null, planApplyRequest: null };
-  },
-
-  hasAppliedOnlyMemo(note: VoiceNote): boolean {
-    return note.appliedAt != null && note.appliedTodoCount === 0;
-  },
-
-  withMemoSaveRequest(
-    note: VoiceNote,
-    memoSaveRequest: VoiceNoteMemoSaveRequest | null,
-  ): VoiceNote {
-    return { ...note, memoSaveRequest };
-  },
-
-  withMemoSavedAt(note: VoiceNote, memoSavedAt: Instant): VoiceNote {
-    return { ...note, memoSavedAt, memoSaveRequest: null };
   },
 
   // 정리했는데 저장할 할 일이 없다. 요약은 남았고 횟수는 썼다. 카드를 읽지 못한 경우(`planDraft`가 null)와 구분한다
@@ -208,20 +406,25 @@ export const VoiceNotePolicy = {
       note.digest != null &&
       note.appliedAt == null &&
       note.planDraft != null &&
-      !PlanReviewDraftPolicy.hasTodo(note.planDraft)
+      PlanReviewDraftPolicy.getTodoCount(note.planDraft) === 0
     );
   },
 
-  getPlanStatus(note: VoiceNote): VoiceNotePlanStatus {
+  getPlanStatus(note: VoiceNote, timezone: string): VoiceNotePlanStatus {
     if (note.appliedAt != null) {
       return { status: 'applied' };
     }
-    if (this.hasEmptyPlan(note) && (note.planDraft?.form.actions.length ?? 0) === 0) {
+    if (note.planDraft == null) {
+      return { status: 'lost' };
+    }
+    if (this.hasEmptyPlan(note)) {
       return { status: 'no-todos' };
     }
-    return note.planDraft == null
-      ? { status: 'lost' }
-      : { status: 'reviewable', planDraft: note.planDraft };
+    const spokenDate = toDateKey(note.createdAt, timezone);
+    return {
+      status: 'reviewable',
+      planDraft: PlanReviewDraftPolicy.withoutMemos(note.planDraft, spokenDate),
+    };
   },
 
   /** 추가하기 전에는 카드 중 할 일 수, 추가한 뒤에는 추가한 수다. 수를 남기기 전에 추가한 노트는 알 수 없어 null이다 */
@@ -230,10 +433,6 @@ export const VoiceNotePolicy = {
       return note.appliedTodoCount;
     }
     return note.planDraft == null ? 0 : PlanReviewDraftPolicy.getTodoCount(note.planDraft);
-  },
-
-  getCharacterCount(note: VoiceNote): number {
-    return sumBy(note.sentences, ({ text }) => text.length);
   },
 
   getMarkCount(note: VoiceNote): number {
@@ -245,20 +444,17 @@ export const VoiceNotePolicy = {
     return note.sentences.findLastIndex(({ startMs }) => startMs <= positionMs);
   },
 
-  // 정리한 내용을 메모 한 장으로 만든다. 제목이 비면 서버가 제목 없는 메모로 저장한다
-  findDigestMemo(note: VoiceNote): PlannedMemo | null {
+  /** 다른 앱으로 내보내는 글. 제목, 요약, 핵심을 줄로 잇는다 */
+  findDigestText(note: VoiceNote): string | null {
     if (note.digest == null) {
       return null;
     }
     const { title, summary, keyPoints } = note.digest;
-    const content = [summary, ...keyPoints.map((keyPoint) => `- ${keyPoint.text}`)]
+    const text = [title, summary, ...keyPoints.map((keyPoint) => `- ${keyPoint.text}`)]
       .filter((line) => line.trim() !== '')
-      .join('\n')
-      .slice(0, MEMO_LIMITS.MAX_CONTENT_LENGTH);
+      .join('\n');
 
-    return content === ''
-      ? null
-      : { type: 'create-memo', actionId: 'voice-note-memo', title, content };
+    return text === '' ? null : text;
   },
 
   findDigestTitle(note: VoiceNote): string | null {
@@ -282,12 +478,12 @@ export const VoiceNotePolicy = {
     return note.sentences.some((sentence) => sentence.text.trim() !== '');
   },
 
-  // 글자가 있는 노트만 최근에 만든 것부터 보인다
+  /** 글자나 소리가 있는 노트. 정리할 것이 위, 그 안에서는 최근에 만든 것부터다 */
   getListedNotes(notes: readonly VoiceNote[]): VoiceNote[] {
     return orderBy(
-      notes.filter((note) => this.hasText(note)),
-      [(note) => toEpochMs(note.createdAt)],
-      ['desc'],
+      notes.filter((note) => this.hasText(note) || note.recordings.length > 0),
+      [(note) => (this.canDigest(note) ? 0 : 1), (note) => toEpochMs(note.createdAt)],
+      ['asc', 'desc'],
     );
   },
 
@@ -298,6 +494,16 @@ export const VoiceNotePolicy = {
   // 다시 듣기 파일이 남아 있고 길이를 아는 노트. 파일이 실제로 있는지는 저장소가 확인한다
   canPlayRecording(note: VoiceNote): boolean {
     return note.recordings.length > 0 && note.durationMs > 0;
+  },
+
+  /** 파일이 실제로 있는지(`hasFile`)는 부르는 쪽이 기기에서 확인한다 */
+  getSound(note: VoiceNote, { hasFile, now }: { hasFile: boolean; now: Instant }): VoiceNoteSound {
+    if (hasFile && this.canPlayRecording(note)) {
+      return 'playable';
+    }
+    return note.recordings.length === 0 && hasInstantPassed(this.getRecordingExpiresAt(note), now)
+      ? 'expired'
+      : 'missing';
   },
 
   findKeyPointAt(note: VoiceNote, positionMs: number): VoiceNoteKeyPoint | null {

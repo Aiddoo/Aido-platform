@@ -2,7 +2,7 @@ import type { ErrorCodeType } from '@aido/api/errors';
 import { NetworkError, ParseError, ServerError, TimeoutError } from '@src/shared/errors';
 import { createApiError } from '@src/testing/core';
 
-import { canRetryPlanFailure, getVoicePlanFailure } from './voice.error';
+import { canRetryPlanFailure, getVoicePlanFailure, toDigestFailure } from './voice.error';
 
 describe('getVoicePlanFailure', () => {
   const serverError = (serverCode: ErrorCodeType | null) =>
@@ -82,5 +82,73 @@ describe('canRetryPlanFailure', () => {
 
     // Then
     expect(result).toBe(true);
+  });
+});
+
+describe('toDigestFailure', () => {
+  const notCharged = { charged: false };
+  const serverError = (
+    serverCode: ErrorCodeType | null,
+    details: Record<string, unknown> | null = null,
+  ) => new ServerError(503, { serverCode, details, requestId: null, request: null });
+  const unfinished = { type: 'unfinished' } as const;
+  const failed = { type: 'refused', reason: 'ai' } as const;
+
+  it.each([
+    { name: '답 없음', error: new NetworkError(), expected: unfinished },
+    { name: '시간 초과', error: new TimeoutError(), expected: unfinished },
+    {
+      name: '아직 만드는 중(차감 안 함이 함께 와도)',
+      error: createApiError('AI_1314', { details: notCharged }),
+      expected: unfinished,
+    },
+    { name: 'AI 코드가 없는 5xx', error: serverError(null), expected: unfinished },
+    { name: '환불을 말하지 않은 AI 장애', error: serverError('AI_1301'), expected: unfinished },
+    { name: '환불한 AI 장애', error: serverError('AI_1301', notCharged), expected: failed },
+    {
+      name: '환불한 AI 결과 거절',
+      error: createApiError('AI_1302', { details: notCharged }),
+      expected: failed,
+    },
+    {
+      name: '환불한 AI 요청 한도',
+      error: createApiError('AI_1310', { details: notCharged }),
+      expected: failed,
+    },
+    { name: '환불을 말하지 않은 AI 거절', error: createApiError('AI_1302'), expected: unfinished },
+    {
+      name: '녹음 횟수 없음',
+      error: createApiError('AI_1313'),
+      expected: { type: 'refused', reason: 'quota' },
+    },
+    {
+      name: '동의 필요',
+      error: createApiError('AI_1311'),
+      expected: { type: 'refused', reason: 'consent' },
+    },
+    {
+      name: '요금제보다 긴 글',
+      error: createApiError('AI_1312', { details: notCharged }),
+      expected: { type: 'refused', reason: 'too-long' },
+    },
+    {
+      name: '모르는 키(차감 안 함이 함께 와도)',
+      error: createApiError('AI_1318', { details: notCharged }),
+      expected: { type: 'stale-key' },
+    },
+    {
+      name: '너무 자주 물음',
+      error: createApiError('SYS_0001', { status: 429, retryAfterMs: 30_000 }),
+      expected: { type: 'rate-limited', retryAfterMs: 30_000 },
+    },
+    { name: '세션 만료', error: createApiError('SYS_0001', { status: 401 }), expected: unfinished },
+    { name: '읽지 못한 답', error: new ParseError(), expected: failed },
+    { name: '그 밖의 4xx', error: createApiError('SYS_0001', { status: 400 }), expected: failed },
+  ])('$name', ({ error, expected }) => {
+    // When
+    const failure = toDigestFailure(error);
+
+    // Then
+    expect(failure).toEqual(expected);
   });
 });

@@ -239,7 +239,7 @@ describe('VoiceNoteDraftRepository', () => {
     expect(storage.get('aido_draft_v1:user-1:memo')).toBe('keep');
   });
 
-  it('기기에 저장된 초안의 고친 카드를 그대로 읽고 같은 형식으로 다시 쓴다', () => {
+  it('기기에 저장된 초안의 고친 카드를 그대로 읽고 있던 칸을 바꾸지 않고 다시 쓴다', () => {
     // Given
     const { storage, repository } = createRepository();
     const key = 'aido_voice_note_draft_v1:user-1:draft-1';
@@ -256,11 +256,11 @@ describe('VoiceNoteDraftRepository', () => {
       title: '보고서 쓰기',
       startDate: '2026-11-10',
     });
-    expect(JSON.parse(storage.get(key) ?? '')).toEqual(STORED_NOTE);
+    expect(JSON.parse(storage.get(key) ?? '')).toMatchObject(STORED_NOTE);
   });
 
   it.each(Object.entries(RELEASED_VOICE_NOTE_DRAFTS))(
-    '1.15.1부터 1.19.0까지가 남긴 말로 메모 초안(%s)을 빠진 칸 없이 그대로 읽고 다시 써도 원문이 같다',
+    '1.15.1부터 1.19.0까지가 남긴 말로 메모 초안(%s)을 빠진 칸 없이 그대로 읽고 다시 써도 있던 칸이 그대로다',
     (_name, released) => {
       // Given
       const { storage, repository } = createRepository();
@@ -274,8 +274,8 @@ describe('VoiceNoteDraftRepository', () => {
       }
 
       // Then
-      expect(note).toEqual(released);
-      expect(JSON.parse(storage.get(key) ?? '')).toEqual(released);
+      expect(note).toMatchObject(released);
+      expect(JSON.parse(storage.get(key) ?? '')).toMatchObject(released);
     },
   );
 
