@@ -275,7 +275,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
           <WhatsNewEntryNotice
             className="mx-4 mb-3"
             onPress={whatsNew.openFromReentry}
-            onClose={whatsNew.dismissReentry}
+            onDismiss={whatsNew.dismissReentry}
           />
         )}
 

@@ -113,8 +113,8 @@ function PushPermissionNoticeRequestSystem({ className, onDismiss }: StepNoticeP
           {t('permission.turnOn')}
         </Button>
       }
-      onClose={onDismiss}
-      closeLabel={t('permission.card.dismiss')}
+      onDismiss={onDismiss}
+      dismissLabel={t('permission.card.dismiss')}
     />
   );
 }
@@ -140,8 +140,8 @@ function PushPermissionNoticeOpenSettings({ className, onDismiss }: StepNoticePr
           {t('permission.card.openSettings')}
         </Button>
       }
-      onClose={onDismiss}
-      closeLabel={t('permission.card.dismiss')}
+      onDismiss={onDismiss}
+      dismissLabel={t('permission.card.dismiss')}
     />
   );
 }
