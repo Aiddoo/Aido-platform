@@ -24,7 +24,7 @@ export interface TodoConversationCursor {
   readonly position: TodoCommentRootPositionReadModel;
 }
 
-/** 방향이 없으면 1.14.0 이하 앱이 가진 cursor다 */
+/** 방향이 없으면 1.14.0 이하 앱이 가진 cursor다. 그 앱의 활성 비율이 기준 아래면 지운다(compatibility.md) */
 export interface TodoCommentThreadCursor {
   readonly sort: TodoCommentSort;
   readonly todoId: TodoId;

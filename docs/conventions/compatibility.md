@@ -53,9 +53,14 @@
 - 날씨 v1(`GET /v1/weather/forecast`·`GET /v1/weather/conditions`·`PUT /v1/weather/location`, `weather-forecast.controller.ts`·`location.controller.ts`): 마지막 지원 앱 1.13.1. 1.14.0 앱부터 `/v2/weather`를 쓴다. 지우는 기준은 `/recurring`과 같은 방법으로 본 7일 활성 중 1.13.1 이하인 사용자가 5% 아래다.
 - 관리자 동기 broadcast(`POST /v1/admin/notifications/broadcast`, `BroadcastNotificationUseCase`): 앱이 아니라 관리자 도구가 부른다. 접수는 v2와 같은 캠페인 작업이다. 지우는 기준은 관리자 도구가 `POST /v2/admin/notifications/broadcasts`로 옮긴 것이다(옮겼는지는 확인 필요).
 - `Todo.content`(응답, `todo-response.mapper.ts`): 늘 `null`이다. 계약은 nullable·optional이고 지금 앱은 읽지 않는다. 이 칸을 필수로 읽는 출시 앱이 있는지는 확인 필요이고, 확인 전에는 남긴다.
-- 서버가 던지지 않는 오류 코드: `@aido/api/errors`의 `ErrorCode`에는 지금 서버가 던지지 않는 코드가 남아 있다(소셜 로그인 공급자 코드 묶음과 인증·이메일·인증 코드·그 밖 몇 개, 일부는 Swagger 오류 목록에만 있다). 세는 방법은 `ErrorCode` 키마다 `apps/api/src`에서 i18n·spec 밖 참조가 0인지 본다. 옛 서버 응답에 실렸을 수 있고 출시 앱이 문구와 분기로 아는 계약 값이라, 위 표의 REST 오류 코드 규칙대로 지우지 않는다. 앱의 `token-refresh-hook.ts` `ACCESS_TOKEN_REJECTED_CODES`도 이 가운데 `AUTH_0102`·`AUTH_0103`·`AUTH_0105`·`AUTH_0106`을 재발급 조건으로 본다(지금 JWT 가드는 `AUTH_0101` 하나로 낸다). 앱에서 뺄 시점은 확인 필요다.
+- 서버가 던지지 않는 오류 코드: `@aido/api/errors`의 `ErrorCode`에는 지금 서버가 던지지 않는 코드가 남아 있다(소셜 로그인 공급자 코드 묶음과 인증·이메일·인증 코드·그 밖 몇 개, 일부는 Swagger 오류 목록에만 있다). 세는 방법은 `ErrorCode` 키마다 `apps/api/src`에서 i18n·spec 밖 참조가 0인지 본다. 옛 서버 응답에 실렸을 수 있고 출시 앱이 문구와 분기로 아는 계약 값이라, 위 표의 REST 오류 코드 규칙대로 지우지 않는다. 앱은 2.0.0부터 이 코드의 문구와 분기를 두지 않는다. 재발급 조건(`token-refresh-hook.ts` `ACCESS_TOKEN_REJECTED_CODES`)도 지금 JWT 가드가 내는 코드만 본다.
+- 댓글 v1의 요약·대화 조회(`GET /v1/todos/{todoId}/comments/overview`·`GET /v1/todos/{todoId}/conversation`)와 방향 없는 댓글 cursor: 마지막 지원 앱 1.14.0. 1.14.1 앱부터 `/v2/todos/{todoId}/comments`를 쓴다. 지우는 기준은 `/recurring`과 같은 방법으로 본 7일 활성 중 1.14.0 이하인 사용자가 5% 아래이고, 그때 두 경로·쿼리 schema·`GetTodoConversationUseCase`·`TodoCommentThreadCursor.direction`의 빈 값을 함께 지운다.
+- `GET /v1/nudges/limit`: 마지막 지원 앱 1.16.x 무렵(태그로 확인한 마지막은 1.15.3이다). `GET /v1/nudges/cooldown/{userId}`: 마지막 지원 앱 1.11.0. 지우는 기준은 `/recurring`과 같은 방법으로 본 7일 활성 중 그 버전 이하인 사용자가 5% 아래다.
+- 알림함 v1(`GET /v1/notifications`·`GET /v1/notifications/unread-count`·`PATCH /v1/notifications/read-all`): 마지막 지원 앱 1.10.1. 1.11.0 앱부터 `/v1/notifications/inbox`를 쓴다. 지우는 기준은 `/recurring`과 같은 방법으로 본 7일 활성 중 1.10.1 이하인 사용자가 5% 아래다.
+- 한 번 상한보다 긴 녹음(`VoiceTranscript.exceedsDuration`, 경보 `voice.note-digest.duration.exceeded`): 마지막 지원 앱 1.15.1. 그 앱의 녹음을 잃지 않게 거절하지 않고 경보만 올리며, 지금은 모든 앱에 같다. 7일 활성 중 1.15.1 이하인 사용자가 5% 아래면 경보 기록을 보고 거절로 바꿀지 정한다.
+- 세션 버전(`tokenVersion`)이 없는 refresh token(`VerifiedRefreshPayload.tokenVersion`): 2026-12-23 전에 로그인하고 그 뒤로 토큰을 갱신하지 않은 기기. 비어 있으면 오래된 세대 검사만 건너뛴다. 그날부터 refresh token 수명이 한 번 지나면 지운다. 기본 수명 30일이면 2027-01-22 이후이고, 운영의 `JWT_REFRESH_EXPIRES_IN`을 보고 날짜를 확정한다(확인 필요).
 
-모바일은 최신 출시 코드만 둔다. 앱은 옛 앱·옛 서버를 위한 분기와 대체 경로, mapper 기본값을 두지 않고 지금 서버가 주는 값만 받는다. 남기는 것은 셋이다.
+모바일은 최신 출시 코드만 둔다. 앱은 옛 앱·옛 서버를 위한 분기와 대체 경로, mapper 기본값을 두지 않고 지금 서버가 주는 값만 받는다. 2.0.0 앱이 기대하는 서버의 바닥은 1.19.0이다. 1.19.0 서버가 늘 보내는 값은 앱 schema에서 필수다. 남기는 것은 셋이다.
 
 1. 업그레이드한 기기의 저장 값: 아래 표의 코드로 한 번 옮기거나 읽는다.
 2. 이미 퍼진 링크: 초대 링크, 위젯 URI, 공개 딥링크.

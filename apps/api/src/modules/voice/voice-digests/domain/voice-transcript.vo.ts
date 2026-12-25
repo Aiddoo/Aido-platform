@@ -61,7 +61,7 @@ export class VoiceTranscript extends ValueObject<VoiceTranscriptValue> {
 
   /**
    * 앱이 보낸 녹음 길이가 한 번 녹음 상한을 허용 오차보다 넘었는지. 길이는 앱 타이머가 막으므로
-   * 넘었다면 우회 의심이다. 1.15.1은 경보만 올리고 거절하지 않는다(1.15.2부터 거절).
+   * 넘었다면 우회 의심이다. 1.15.1 이하 앱이 있는 동안은 경보만 올린다. 그 앱의 활성 비율이 기준 아래면 이 예외를 지운다(compatibility.md)
    */
   exceedsDuration(limit: {
     readonly maxSeconds: number;

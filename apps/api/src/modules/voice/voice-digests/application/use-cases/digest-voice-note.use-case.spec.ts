@@ -60,7 +60,7 @@ function setup(ledgerInput: Parameters<typeof createPlanFlowFixture>[0] = {}) {
 }
 
 describe("DigestVoiceNoteUseCase", () => {
-  describe("녹음 길이 확인(1.15.1은 경보만)", () => {
+  describe("녹음 길이 확인(거절하지 않고 경보만)", () => {
     const { maxSeconds } = PLAN_CATALOG.VOICE_NOTE.perUse;
 
     it("등급 상한을 허용 오차보다 넘긴 녹음은 거절하지 않고 운영 경보를 올린다", async () => {

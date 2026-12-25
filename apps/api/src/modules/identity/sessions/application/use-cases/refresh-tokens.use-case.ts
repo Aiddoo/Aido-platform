@@ -34,7 +34,7 @@ export interface VerifiedRefreshPayload {
   readonly email: string;
   readonly sessionId: string;
   readonly role: UserRole;
-  /** 발급 때의 세션 버전. 이 claim이 없는 옛 토큰은 비어 있다 */
+  /** 발급 때의 세션 버전. 2026-12-23 전에 낸 토큰에는 없고, 그 토큰이 모두 만료된 뒤 빈 값을 지운다(compatibility.md) */
   readonly tokenVersion?: number;
 }
 

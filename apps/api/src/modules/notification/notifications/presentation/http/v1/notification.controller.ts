@@ -61,7 +61,10 @@ export class NotificationController {
   @ApiDoc({
     summary: "알림 목록 조회",
     operationId: "getNotifications",
-    description: `알림 목록을 커서 기반 페이지네이션으로 조회합니다.
+    deprecated: true,
+    description: `지원하는 마지막 앱 버전: 1.10.1. 새 앱은 \`GET /v1/notifications/inbox\`를 씁니다.
+
+알림 목록을 커서 기반 페이지네이션으로 조회합니다.
 
 **쿼리 파라미터**
 - \`limit\` (기본값: 20): 조회할 알림 수 (1-50)
@@ -115,7 +118,10 @@ export class NotificationController {
   @ApiDoc({
     summary: "읽지 않은 알림 수 조회",
     operationId: "getUnreadCount",
-    description: `읽지 않은 알림 개수를 반환합니다. 앱 배지 카운트 갱신에 사용됩니다.`,
+    deprecated: true,
+    description: `지원하는 마지막 앱 버전: 1.10.1. 새 앱은 \`GET /v1/notifications/inbox/unread-count\`를 씁니다.
+
+읽지 않은 알림 개수를 반환합니다. 앱 배지 카운트 갱신에 사용됩니다.`,
   })
   @ApiSuccessResponse({ type: UnreadCountResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
@@ -173,7 +179,10 @@ export class NotificationController {
   @ApiDoc({
     summary: "모든 알림 읽음 처리",
     operationId: "markAllNotificationsAsRead",
-    description: `모든 읽지 않은 알림을 읽음 상태로 변경합니다.`,
+    deprecated: true,
+    description: `지원하는 마지막 앱 버전: 1.10.1. 새 앱은 \`PATCH /v1/notifications/inbox/read-all\`을 씁니다.
+
+모든 읽지 않은 알림을 읽음 상태로 변경합니다.`,
   })
   @ApiSuccessResponse({ type: MarkReadResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
