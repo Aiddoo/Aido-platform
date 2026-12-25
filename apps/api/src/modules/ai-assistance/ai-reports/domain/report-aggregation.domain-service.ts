@@ -31,8 +31,9 @@ function sumCountsBy<K extends PropertyKey>(
 /** 지운 카테고리의 집계에 쓰는 색. 이름은 리포트 언어에 맞게 호출자가 넘긴다 */
 export const FALLBACK_CATEGORY_COLOR = "#808080";
 
-const toDayOfWeek = (group: DailyTodoGroup): DayOfWeek =>
-  dayOfWeekOf(plainDateFromDate(group.startDate));
+function toDayOfWeek(group: DailyTodoGroup): DayOfWeek {
+  return dayOfWeekOf(plainDateFromDate(group.startDate));
+}
 
 /** 전체·완료 할 일 수 묶음 */
 interface TodoGroups<TGroup> {

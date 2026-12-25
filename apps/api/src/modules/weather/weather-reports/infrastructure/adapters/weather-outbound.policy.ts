@@ -11,21 +11,25 @@ import {
 const MINUTE_MS = 60_000;
 
 /** 공급자 전체 장애(시간 초과·네트워크·5xx)만 센다. 4xx·응답 형식 오류는 그 요청의 문제다. */
-const createHealthBreaker = (consecutiveFailures: number): OutboundBreakerSpec => ({
-  name: "health",
-  consecutiveFailures,
-  halfOpenAfterMs: MINUTE_MS,
-  handles: isTransportFailure,
-  handlesResult: isServerFailureOutcome,
-});
+function createHealthBreaker(consecutiveFailures: number): OutboundBreakerSpec {
+  return {
+    name: "health",
+    consecutiveFailures,
+    halfOpenAfterMs: MINUTE_MS,
+    handles: isTransportFailure,
+    handlesResult: isServerFailureOutcome,
+  };
+}
 
 /** 재시도는 두지 않는다(요청 경로라 실패하면 캐시 폴백으로 넘긴다). 시도별 timeout은 http-client가 건다. */
-const createVendorPolicy = (name: string, consecutiveFailures: number): OutboundPolicySpec => ({
-  name,
-  bulkhead: { limit: 4, queue: 100 },
-  breakers: [createHealthBreaker(consecutiveFailures)],
-  describeFailure: describeVendorFailure,
-});
+function createVendorPolicy(name: string, consecutiveFailures: number): OutboundPolicySpec {
+  return {
+    name,
+    bulkhead: { limit: 4, queue: 100 },
+    breakers: [createHealthBreaker(consecutiveFailures)],
+    describeFailure: describeVendorFailure,
+  };
+}
 
 /**
  * WeatherKit 리포트·가용성·표기. 여러 칸이 연달아 실패하면 칸별 차단만으로는 알림 순회가

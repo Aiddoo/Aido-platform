@@ -4,7 +4,9 @@ import type { NotificationType } from "../../../shared/domain/notification-type.
 
 export const NOTIFICATION_DEDUPLICATION_TTL_MS = 25 * 60 * 60_000;
 
-export const notificationDeduplicationKey = (
+export function notificationDeduplicationKey(
   type: NotificationType,
   notificationDate: Temporal.PlainDate,
-): string => cacheKey("notification", "dedup-notified", type, notificationDate.toString());
+): string {
+  return cacheKey("notification", "dedup-notified", type, notificationDate.toString());
+}

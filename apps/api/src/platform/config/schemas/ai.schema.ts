@@ -13,17 +13,30 @@ export type AiThinking = (typeof AI_THINKING_LEVELS)[number];
 /** 킬 스위치. interactive-only는 리포트·제안 같은 배경 생성만 멈춘다. 바꾸면 재시작해야 반영된다. */
 const AI_GENERATION_MODES = ["on", "interactive-only", "off"] as const;
 
-const thinkingLevel = (fallback: AiThinking) => z.enum(AI_THINKING_LEVELS).default(fallback);
-const milliseconds = (fallback: number) => z.coerce.number().int().positive().default(fallback);
-const usd = (fallback: number) => z.coerce.number().nonnegative().default(fallback);
-const modelId = (fallback: string) => z.string().trim().min(1).default(fallback);
-const secretApiKey = (name: string) =>
-  z
+function thinkingLevel(fallback: AiThinking) {
+  return z.enum(AI_THINKING_LEVELS).default(fallback);
+}
+
+function milliseconds(fallback: number) {
+  return z.coerce.number().int().positive().default(fallback);
+}
+
+function usd(fallback: number) {
+  return z.coerce.number().nonnegative().default(fallback);
+}
+
+function modelId(fallback: string) {
+  return z.string().trim().min(1).default(fallback);
+}
+
+function secretApiKey(name: string) {
+  return z
     .string()
     .optional()
     .refine((value) => !value || SECRET_API_KEY_PATTERN.test(value), {
       error: `${name} must be at least 20 characters without whitespace`,
     });
+}
 
 const DEFAULT_PROVIDER_ORDER = AI_PROVIDER_IDS.join(",");
 
@@ -141,9 +154,14 @@ interface AiBudgetSettings {
 }
 
 const MICRO_USD_PER_USD = 1_000_000;
-const toMicroUsd = (value: number) => Math.round(value * MICRO_USD_PER_USD);
 
-const toApiKey = (value: string | undefined) => (value == null || value === "" ? null : value);
+function toMicroUsd(value: number) {
+  return Math.round(value * MICRO_USD_PER_USD);
+}
+
+function toApiKey(value: string | undefined) {
+  return value == null || value === "" ? null : value;
+}
 
 export function toAiSettings(env: AiConfig): AiSettings {
   return {

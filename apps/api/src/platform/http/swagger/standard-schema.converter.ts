@@ -1,4 +1,4 @@
-import type { SwaggerDocumentOptions } from "@nestjs/swagger";
+import type { StandardSchemaConverter } from "@nestjs/swagger";
 import { z } from "zod";
 
 type JsonSchema = z.core.JSONSchema.BaseSchema;
@@ -93,9 +93,9 @@ function unwrapRootDefinition(schema: JsonSchema): {
   return { root: rootDefinition, definitions: rest };
 }
 
-export const convertStandardSchema: NonNullable<
-  SwaggerDocumentOptions["standardSchemaConverter"]
-> = (schema) => {
+export function convertStandardSchema(
+  ...[schema]: Parameters<StandardSchemaConverter>
+): ReturnType<StandardSchemaConverter> {
   if (!(schema instanceof z.ZodType)) {
     return undefined;
   }
@@ -120,4 +120,4 @@ export const convertStandardSchema: NonNullable<
     schema: { $ref: `#/components/schemas/${id}` },
     components: { ...components, [id]: converted },
   };
-};
+}

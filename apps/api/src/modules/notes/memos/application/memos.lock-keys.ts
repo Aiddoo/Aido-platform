@@ -3,9 +3,13 @@ import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { MemoId } from "../domain/memo-id.vo.js";
 
-const memoKey = (memoId: MemoId): string => `${MUTATION_KEY_PREFIX}:memo:${memoId.value}`;
-const sortOrderKey = (userId: UserId): string =>
-  `${MUTATION_KEY_PREFIX}:memo-sort-order:${userId.value}`;
+function memoKey(memoId: MemoId): string {
+  return `${MUTATION_KEY_PREFIX}:memo:${memoId.value}`;
+}
+
+function sortOrderKey(userId: UserId): string {
+  return `${MUTATION_KEY_PREFIX}:memo-sort-order:${userId.value}`;
+}
 
 // voice 계획 저장과 같은 잠금을 잡고, 문자열을 바꾸면 배포가 겹치는 동안 이전 버전과 다른 잠금을 잡는다
 export const MemoLockKeys = {

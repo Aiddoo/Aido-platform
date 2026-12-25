@@ -121,6 +121,14 @@ export default defineConfig({
       },
     },
     {
+      // 함수 모양(docs/conventions/functions.md). 테스트는 화살표 콜백만 맞춘다
+      files: ['apps/api/src/**/*.{ts,tsx}', 'apps/api/scripts/**/*.ts', 'packages/api/src/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/function-declaration': 'error',
+      },
+    },
+    {
       files: ['apps/api/src/platform/database/schema/*.ts'],
       rules: {
         'aido/no-pg-enum-literal': 'error',

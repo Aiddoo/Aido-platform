@@ -4,9 +4,9 @@
 
 | 자리                              | 모양                                                  | 검사                                 |
 | --------------------------------- | ----------------------------------------------------- | ------------------------------------ |
-| 모듈 맨 바깥                      | `function` 선언                                       | 앱 `aido/function-declaration`       |
+| 모듈 맨 바깥                      | `function` 선언                                       | `aido/function-declaration`          |
 | 앱 컴포넌트 조각                  | `function CardItem() {}` 뒤에 `Card.Item = CardItem;` | `aido/namespace-function-name`       |
-| `memo` 같은 함수로 감쌀 때        | `memo(function Item() {})`                            | 앱 `aido/function-declaration`       |
+| `memo` 같은 함수로 감쌀 때        | `memo(function Item() {})`                            | `aido/function-declaration`          |
 | 함수 안의 함수(핸들러 등)         | `const` 화살표                                        | 앱 `aido/function-declaration`       |
 | 콜백 인자                         | 화살표                                                | `eslint/prefer-arrow-callback`       |
 | 값만 돌려주는 화살표              | 중괄호 없이 식으로                                    | `eslint/arrow-body-style`            |

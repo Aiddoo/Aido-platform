@@ -13,10 +13,12 @@ import type { AiTaskClass } from "../../domain/ai-spend.domain-service.js";
 
 const AI_AUTH_CIRCUIT_THRESHOLD = 3;
 
-const isFailureForBreaker = (kind: AiCircuitBreakerKind) => (error: unknown) =>
-  error instanceof AiAttemptFailure &&
-  error.countsAgainstProvider &&
-  resolveAiFailureRule(error.kind).breaker === kind;
+function isFailureForBreaker(kind: AiCircuitBreakerKind) {
+  return (error: unknown) =>
+    error instanceof AiAttemptFailure &&
+    error.countsAgainstProvider &&
+    resolveAiFailureRule(error.kind).breaker === kind;
+}
 
 /**
  * 업체별 회로. 결제 실패는 한 번에, 인증 실패와 일시 장애는 연속으로 쌓이면 연다. 열리면 운영 경보를 올린다.

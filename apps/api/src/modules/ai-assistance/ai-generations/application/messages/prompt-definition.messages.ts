@@ -75,7 +75,9 @@ export interface SystemSections {
   readonly examples: string;
 }
 
-const renderBlock = (tag: string, body: string) => `<${tag}>\n${body.trim()}\n</${tag}>`;
+function renderBlock(tag: string, body: string) {
+  return `<${tag}>\n${body.trim()}\n</${tag}>`;
+}
 
 /** 캐시 친화 순서: role → security → language_policy → output_contract → rules → examples. */
 export function composeSystem(sections: SystemSections): string {

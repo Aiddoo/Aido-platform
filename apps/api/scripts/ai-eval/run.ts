@@ -186,15 +186,24 @@ interface EvalCase {
   ): Promise<{ readonly score: CaseScore; readonly meta: AiGenerationMeta }>;
 }
 
-const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
+function same(left: unknown, right: unknown) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 /** 관사·소유격 유무("Fix the copy"·"Fix copy")는 같은 답이고 제목 규칙도 짧게 쓰라고 한다. */
-const titleKey = (title: string) =>
-  title
+function titleKey(title: string) {
+  return title
     .toLowerCase()
     .replaceAll(/\b(a|an|the|my)\b/g, "")
     .replaceAll(/[\s\p{P}]/gu, "");
-const titleMatches = (expected: string, actual: string) =>
-  titleKey(actual).includes(titleKey(expected)) || titleKey(expected).includes(titleKey(actual));
+}
+
+function titleMatches(expected: string, actual: string) {
+  return (
+    titleKey(actual).includes(titleKey(expected)) || titleKey(expected).includes(titleKey(actual))
+  );
+}
+
 const options = { agreedConsentVersion: AI_DATA_SHARING_CONSENT.VERSION, userId: null } as const;
 
 function planContext(golden: Pick<QuickPlanGoldenCase, "context">) {
