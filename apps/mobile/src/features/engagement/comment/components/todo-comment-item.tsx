@@ -486,6 +486,7 @@ function CommentText({ comment, actions, likeButtonScale, onLike, onLongPress }:
   const gesture = useCommentBodyGesture({
     burst,
     likeButtonScale,
+    testID: `todo-comment-double-tap-${comment.id}`,
     canLike: TodoCommentPolicy.canLikeComment(comment),
     onDoubleTap: () => {
       if (isHintPending) {
@@ -735,6 +736,7 @@ interface CommentActions {
 }
 
 interface CommentBodyGestureOptions {
+  testID: string;
   burst: TodoCommentHeartBurstValues;
   likeButtonScale: SharedValue<number>;
   canLike: boolean;
@@ -744,6 +746,7 @@ interface CommentBodyGestureOptions {
 
 /** 애니메이션은 shared value로 UI 스레드에서만 돌고, 좋아요 요청과 진동만 JS로 넘긴다 */
 function useCommentBodyGesture({
+  testID,
   burst,
   likeButtonScale,
   canLike,
@@ -755,6 +758,7 @@ function useCommentBodyGesture({
   const lightImpact = () => haptics.impact('light');
 
   const doubleTap = useTapGesture({
+    testID,
     numberOfTaps: 2,
     maxDelay: DOUBLE_TAP_MAX_DELAY_MS,
     enabled: canLike,

@@ -37,6 +37,8 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { KeyboardController } from 'react-native-keyboard-controller';
 
 import TodoDetailRoute from '../../../../../app/(app)/todo/[todoId]';
@@ -339,8 +341,87 @@ describe('TodoDetailRoute', () => {
     });
   });
 
+  describe('댓글 이어 쓰기', () => {
+    it('다섯 개까지 이어 쓰면 더하기가 사라지고 한 번의 요청에 쓴 순서대로 보낸다', async () => {
+      // Given
+      const { httpClient } = await renderTodoDetail();
+      httpClient.post.mockResolvedValue(fail(createApiError('SYS_0002', { message: '거절' })));
+      const contents = ['하나', '둘', '셋', '넷', '다섯'];
+
+      // When
+      for (const [index, content] of contents.entries()) {
+        if (index > 0) {
+          await fireEvent.press(await screen.findByRole('button', { name: '댓글 더 이어 쓰기' }));
+        }
+        await fireEvent.changeText(
+          await screen.findByTestId(`todo-comment-input-${index}`),
+          content,
+        );
+      }
+
+      // Then
+      await waitFor(() => expect(screen.getByTestId('todo-comment-submit')).toBeEnabled());
+      expect(screen.queryByRole('button', { name: '댓글 더 이어 쓰기' })).toBeNull();
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-comment-submit'));
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+      expect(httpClient.post).toHaveBeenCalledWith(
+        `v1/todos/${TODO_ID}/comments`,
+        expect.objectContaining({
+          items: contents.map((content) => expect.objectContaining({ content })),
+        }),
+      );
+    });
+  });
+
   describe('댓글 초안', () => {
     setupFakeTimersPerTest({ advanceTimers: true });
+
+    it('고치다 만 댓글이 그사이 다른 곳에서 바뀌었으면 낡은 초안을 버리고 새 글과 까닭을 보인다', async () => {
+      // Given
+      const draftStorage = createMemorySyncStorage();
+      const editableComment = { ...COMMENT_DTO, viewer: { ...COMMENT_DTO.viewer, canEdit: true } };
+      const toThreadItems = (comment: typeof COMMENT_DTO) => [
+        {
+          comment,
+          previewReply: null,
+          replySummary: { totalCount: 0, hiddenCount: 0, participantAuthors: [] },
+        },
+      ];
+      const startEditing = () =>
+        fireEvent(screen.getByTestId(`todo-comment-body-${COMMENT_ID}`), 'accessibilityAction', {
+          nativeEvent: { actionName: 'edit' },
+        });
+      const { unmount } = await renderTodoDetail({
+        draftStorage,
+        threadItems: toThreadItems(editableComment),
+      });
+      await startEditing();
+      await fireEvent.changeText(screen.getByTestId('todo-comment-input-0'), '고치다 만 글');
+      await act(() => jest.advanceTimersByTimeAsync(DRAFT_SAVE_DELAY_MS));
+      await unmount();
+
+      // When
+      await renderTodoDetail({
+        draftStorage,
+        threadItems: toThreadItems({
+          ...editableComment,
+          content: '다른 기기에서 고친 글',
+          isEdited: true,
+          editedAt: '2026-08-15T10:00:00.000Z',
+        }),
+      });
+      await startEditing();
+
+      // Then
+      expect(
+        await screen.findByText('댓글이 다른 곳에서 수정되어 저장하지 않은 내용은 삭제했어요'),
+      ).toBeOnTheScreen();
+      expect(screen.getByTestId('todo-comment-input-0').props.value).toBe('다른 기기에서 고친 글');
+    });
 
     it('새 댓글을 쓰다 화면을 떠난 뒤 앱을 다시 열어 같은 할 일을 열면 쓰던 글이 입력창에 돌아온다', async () => {
       // Given
@@ -951,6 +1032,34 @@ describe('TodoDetailRoute', () => {
       // Then
       expect(screen.queryByText('댓글을 삭제할까요?')).toBeNull();
       expect(screen.queryByText('오늘도 화이팅!')).toBeNull();
+    });
+  });
+
+  describe('댓글 두 번 누르기', () => {
+    const doubleTapBody = () =>
+      act(async () =>
+        fireGestureHandler(getByGestureTestId(`todo-comment-double-tap-${COMMENT_ID}`), [
+          { state: State.BEGAN, x: 40, y: 10 },
+          { state: State.ACTIVE, x: 40, y: 10 },
+          { state: State.END, x: 40, y: 10 },
+        ]),
+      );
+
+    it('좋아요를 켜고, 이미 켠 글을 다시 두 번 눌러도 끄거나 또 보내지 않는다', async () => {
+      // Given
+      const { httpClient } = await renderTodoDetail();
+      httpClient.put.mockResolvedValue(ok({ commentId: COMMENT_ID, isLiked: true, likeCount: 1 }));
+      const heart = () => screen.getByTestId(`todo-comment-like-${COMMENT_ID}`);
+
+      // When
+      await doubleTapBody();
+      await waitFor(() => expect(heart()).toBeSelected());
+      await doubleTapBody();
+
+      // Then
+      expect(heart()).toBeSelected();
+      expect(httpClient.put).toHaveBeenCalledTimes(1);
+      expect(httpClient.delete).not.toHaveBeenCalled();
     });
   });
 

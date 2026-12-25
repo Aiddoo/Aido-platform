@@ -299,6 +299,36 @@ describe('TodoActionsSheetRoute', () => {
     );
   });
 
+  it('반복 할 일을 지울 때 이후 할 일까지 고르면 그 범위로 지운다', async () => {
+    // Given
+    const repeating = {
+      ...WORKOUT,
+      recurrenceGroupId: 'series-1',
+      repeat: { frequency: 'DAILY' as const, end: { type: 'NEVER' as const } },
+    };
+    const { httpClient, getTodayTitles } = await renderTodoActions({ todos: [repeating, MEETING] });
+    httpClient.delete.mockResolvedValue(ok({ message: '할 일이 삭제되었습니다.' }));
+
+    // When
+    // 누른 동작은 범위를 고를 때까지 끝나지 않는다
+    const deleting = fireEvent.press(await screen.findByTestId('todo-action-delete'));
+    await screen.findByTestId('todo-scope-select');
+
+    // Then
+    expect(getTodayTitles()).toEqual(['운동', '회의']);
+
+    // When
+    await fireEvent.press(screen.getByLabelText('이 할 일과 이후 할 일'));
+    await deleting;
+
+    // Then
+    expect(getTodayTitles()).toEqual(['회의']);
+    await act(() => jest.advanceTimersByTimeAsync(ACTION_TOAST_MS));
+    expect(httpClient.delete.mock.calls).toEqual([
+      ['v1/todos/1', { params: { scope: 'THIS_AND_FOLLOWING' } }],
+    ]);
+  });
+
   it('그날 목록에 없는 할 일로 열면 동작을 보이지 않고 시트를 닫는다', async () => {
     // When
     await renderTodoActions({ todoId: 99 });
