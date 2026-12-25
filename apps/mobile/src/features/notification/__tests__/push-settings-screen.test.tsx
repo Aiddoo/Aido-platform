@@ -1,4 +1,5 @@
 import { ok } from '@src/core/errors/result';
+import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { createConsentDto } from '@src/features/identity/consent/__tests__/consent.fixtures';
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import {
@@ -28,6 +29,7 @@ async function renderPushSettings({ pushEnabled }: { pushEnabled: boolean }) {
     respondByPath({
       [PREFERENCE_PATH]: ok(createPreferenceDto({ pushEnabled })),
       'v1/auth/consent': ok(createConsentDto()),
+      'v1/entitlements': ok(createEntitlementSnapshotDto()),
     }),
   );
   httpClient.patch.mockImplementation(

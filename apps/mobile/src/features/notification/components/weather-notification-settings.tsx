@@ -6,14 +6,9 @@ import { useUpdatePreferenceMutationOptions } from '@src/features/identity/prefe
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import type { TimeOfDay } from '@src/shared/date/time-of-day';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  QueryErrorBoundary,
-  SettingsListGroup,
-  SettingsScreenLayout,
-  WeatherDuoIcon,
-} from '@src/shared/ui';
+import { SettingsListGroup, WeatherDuoIcon } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { type ComponentProps, Suspense } from 'react';
+import type { ComponentProps } from 'react';
 
 import { SETTINGS_TIME_RANGE } from '../constants/notification.constants';
 import { SettingsTimeInput } from './settings-time-input';
@@ -50,41 +45,37 @@ interface WeatherTimeInputProps extends Omit<
   period: keyof typeof WEATHER_TIME;
 }
 
-/** 마이 탭 알림 설정과 날씨 화면 종 버튼이 같은 화면을 각자의 Stack에 연다. 날씨에서 열면 뒤로 가기가 날씨로 돌아간다 */
-export function WeatherNotificationSettings() {
+type WeatherNotificationSettingsProps = Omit<ComponentProps<typeof SettingsListGroup>, 'children'>;
+
+/** 켜고 끄기와 오늘·내일 날씨를 받을 두 시각. 합친 알림 설정과 날씨 화면의 종 버튼이 함께 쓴다 */
+export function WeatherNotificationSettings(props: WeatherNotificationSettingsProps) {
   const { t } = useTranslation('notification');
 
   return (
-    <SettingsScreenLayout>
-      <QueryErrorBoundary fallback={WeatherNotificationSettings.Error}>
-        <Suspense fallback={<WeatherNotificationSettings.Loading />}>
-          <SettingsListGroup>
-            <WeatherNotificationSettings.EnabledToggle />
-          </SettingsListGroup>
-
-          <SettingsListGroup label={t('settings.sections.times')}>
-            <WeatherNotificationSettings.TimeInput
-              label={t('settings.weatherMorningLabel')}
-              description={t('settings.weatherMorningDescription')}
-              period="morning"
-            />
-            <SettingsListGroup.Separator />
-            <WeatherNotificationSettings.TimeInput
-              label={t('settings.weatherEveningLabel')}
-              description={t('settings.weatherEveningDescription')}
-              period="evening"
-            />
-          </SettingsListGroup>
-        </Suspense>
-      </QueryErrorBoundary>
-    </SettingsScreenLayout>
+    <SettingsListGroup {...props}>
+      <WeatherToggle />
+      <SettingsListGroup.Separator />
+      <WeatherTimeInput
+        label={t('settings.weatherMorningLabel')}
+        description={t('settings.weatherMorningDescription')}
+        period="morning"
+      />
+      <SettingsListGroup.Separator />
+      <WeatherTimeInput
+        label={t('settings.weatherEveningLabel')}
+        description={t('settings.weatherEveningDescription')}
+        period="evening"
+      />
+    </SettingsListGroup>
   );
 }
 
-function WeatherNotificationSettingsEnabledToggle() {
+function WeatherToggle() {
   const { t } = useTranslation(['notification', 'auth']);
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
-  const updatePreference = useMutation(useUpdatePreferenceMutationOptions());
+  const updatePreference = useMutation(
+    useUpdatePreferenceMutationOptions({ toggle: 'weatherEnabled' }),
+  );
 
   return (
     <SettingsListGroup.Toggle
@@ -103,13 +94,12 @@ function WeatherNotificationSettingsEnabledToggle() {
           trackAs: { setting: 'weatherEnabled', value: enabled },
         })
       }
-      isDisabled={!preference.pushEnabled || updatePreference.isPending}
+      isDisabled={!preference.pushEnabled}
     />
   );
 }
-WeatherNotificationSettings.EnabledToggle = WeatherNotificationSettingsEnabledToggle;
 
-function WeatherNotificationSettingsTimeInput({ period, ...props }: WeatherTimeInputProps) {
+function WeatherTimeInput({ period, ...props }: WeatherTimeInputProps) {
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const updatePreference = useMutation(useUpdatePreferenceMutationOptions());
   const time = WEATHER_TIME[period];
@@ -125,25 +115,16 @@ function WeatherNotificationSettingsTimeInput({ period, ...props }: WeatherTimeI
     />
   );
 }
-WeatherNotificationSettings.TimeInput = WeatherNotificationSettingsTimeInput;
 
-function WeatherNotificationSettingsLoading() {
-  const { t } = useTranslation('notification');
-
+function WeatherNotificationSettingsLoading(props: WeatherNotificationSettingsProps) {
   return (
-    <>
-      <SettingsListGroup>
-        <SettingsListGroup.Toggle.Loading hasDescription />
-      </SettingsListGroup>
-
-      <SettingsListGroup label={t('settings.sections.times')}>
-        <SettingsListGroup.Item.Loading descriptionLines={1} hasValue />
-        <SettingsListGroup.Separator />
-        <SettingsListGroup.Item.Loading descriptionLines={1} hasValue />
-      </SettingsListGroup>
-    </>
+    <SettingsListGroup {...props}>
+      <SettingsListGroup.Toggle.Loading hasDescription />
+      <SettingsListGroup.Separator />
+      <SettingsListGroup.Item.Loading descriptionLines={1} hasValue />
+      <SettingsListGroup.Separator />
+      <SettingsListGroup.Item.Loading descriptionLines={1} hasValue />
+    </SettingsListGroup>
   );
 }
 WeatherNotificationSettings.Loading = WeatherNotificationSettingsLoading;
-
-WeatherNotificationSettings.Error = SettingsListGroup.Error;

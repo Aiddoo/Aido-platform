@@ -12,7 +12,7 @@ import { useGetPushPermissionQueryOptions } from '../queries/push-permission.que
 
 const SOURCE: PushPermissionPromptSource = 'settings';
 
-/** 푸시 알림 화면 맨 위. 기기 알림이 꺼져 있으면 아래 토글이 소용없다는 것과 켜는 한 단계를 먼저 보여 준다 */
+/** 알림 설정 맨 위. 기기 알림이 꺼져 있으면 아래 토글이 소용없다는 것과 켜는 한 단계를 먼저 보여 준다 */
 export function PushPermissionSettings() {
   const { t } = useTranslation('notification');
   const { data: permission } = useSuspenseQuery(useGetPushPermissionQueryOptions());
@@ -54,7 +54,7 @@ export function PushPermissionSettings() {
             description={t('permission.deviceOff.description')}
             value={
               <Text size="b3" weight="semibold" color="accent" testID="push-permission-status">
-                {t('permission.card.openSettings')}
+                {t('permission.deviceOff.openSettings')}
               </Text>
             }
             onPress={() => runStep(PUSH_PERMISSION_STEP.OPEN_SETTINGS)}
