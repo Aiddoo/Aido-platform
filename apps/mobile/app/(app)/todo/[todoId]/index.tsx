@@ -19,7 +19,11 @@ function TodoDetailScreen() {
   const goBack = useGoBack({ fallbackHref: '/feed' });
 
   return (
-    <StyledSafeAreaView className="flex-1 bg-white" edges={['left', 'right']} testID="todo-detail">
+    <StyledSafeAreaView
+      className="flex-1 bg-background"
+      edges={['left', 'right']}
+      testID="todo-detail"
+    >
       <TodoCommentPane titleBar={<TodoCommentTitleBar.StackHeader />} onClose={goBack} />
     </StyledSafeAreaView>
   );

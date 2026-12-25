@@ -18,6 +18,7 @@ import { DRAFT_SAVE_DELAY_MS } from '@src/shared/draft/use-form-draft-autosave';
 import { NetworkError, ServerError } from '@src/shared/errors/infra-error';
 import {
   createAnalyticsStub,
+  createAppLifecycleGatewayStub,
   createClipboardGatewayStub,
   createHttpClientStub,
   createMemorySyncStorage,
@@ -51,6 +52,9 @@ const FRIEND_ID = 'clz7x5p8k0002qz0z8z8z8z8z';
 const CREATED_AT = '2026-08-15T09:00:00.000Z';
 /** 새 댓글은 연결 실패를 두 번 더 시도해 1.5초 뒤에 실패로 끝난다 */
 const RETRY_WAIT = { timeout: 4_000 };
+
+/** 하트는 꾸밈이라 스크린리더에 숨겨져 있다 */
+const HIDDEN = { includeHiddenElements: true };
 
 const PAGINATION = {
   previousCursor: null,
@@ -93,6 +97,7 @@ interface RenderTodoDetailOptions {
   thanksPreview?: () => ReturnType<HttpClient['get']>;
   /** 기기 초안 저장소. 같은 저장소로 다시 그리면 앱을 다시 연 것과 같다 */
   draftStorage?: ReturnType<typeof createMemorySyncStorage>;
+  appLifecycle?: ReturnType<typeof createAppLifecycleGatewayStub>;
 }
 
 async function renderTodoDetail({
@@ -102,6 +107,7 @@ async function renderTodoDetail({
   analytics = createAnalyticsStub(),
   thanksPreview,
   draftStorage,
+  appLifecycle = createAppLifecycleGatewayStub(),
 }: RenderTodoDetailOptions = {}) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockImplementation(async (path: string) => {
@@ -139,7 +145,13 @@ async function renderTodoDetail({
 
   const view = await renderScreen(<TodoDetailRoute />, {
     di: createTestDi({
-      ports: { httpClient, analytics, clipboard: createClipboardGatewayStub(), draftStorage },
+      ports: {
+        httpClient,
+        analytics,
+        clipboard: createClipboardGatewayStub(),
+        draftStorage,
+        appLifecycle,
+      },
     }),
     withLocalDate: true,
     withOverlay: true,
@@ -1070,6 +1082,9 @@ describe('TodoDetailRoute', () => {
   });
 
   describe('댓글 두 번 누르기', () => {
+    // 하트가 날 길은 누른 자리와 단추의 자리를 재서 정한다
+    setupViewMeasurePerTest({ measureInWindow: [0, 0, 320, 640] });
+
     const doubleTapBody = () =>
       act(async () =>
         fireGestureHandler(getByGestureTestId(`todo-comment-double-tap-${COMMENT_ID}`), [
@@ -1094,6 +1109,26 @@ describe('TodoDetailRoute', () => {
       expect(heart()).toBeSelected();
       expect(httpClient.put).toHaveBeenCalledTimes(1);
       expect(httpClient.delete).not.toHaveBeenCalled();
+    });
+
+    it('하트는 화면에 하나만 날고, 나는 동안 앱을 벗어나면 캔버스가 바로 없어진다', async () => {
+      // Given
+      const appLifecycle = createAppLifecycleGatewayStub();
+      const { httpClient } = await renderTodoDetail({ appLifecycle });
+      httpClient.put.mockResolvedValue(ok({ commentId: COMMENT_ID, isLiked: true, likeCount: 1 }));
+
+      // When
+      await doubleTapBody();
+      await doubleTapBody();
+
+      // Then
+      expect(await screen.findAllByTestId('todo-comment-heart-flight', HIDDEN)).toHaveLength(1);
+
+      // When
+      await act(async () => appLifecycle.emit('background'));
+
+      // Then
+      expect(screen.queryByTestId('todo-comment-heart-flight', HIDDEN)).toBeNull();
     });
   });
 

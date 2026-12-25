@@ -1,69 +1,65 @@
-import { TODO_COMMENT_SORT, type TodoCommentSort } from '@aido/api/vocabulary';
-import { useDeviceTraits } from '@src/bootstrap/providers/di-context';
+import type { TodoCommentSort } from '@aido/api/vocabulary';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import { invalidateTodoDetails } from '@src/features/planning/todo/queries/todo-cache';
-import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { useTrack } from '@src/shared/analytics';
+import { ANIMATION } from '@src/shared/constants/animation';
+import { useEffectLevel } from '@src/shared/hooks/use-effect-level';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTranslation } from '@src/shared/i18n';
-import { useKeyboardBottomGap } from '@src/shared/providers/keyboard-bottom-gap-provider';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import {
-  ArrowRightIcon,
   Box,
   HeartFilledIcon,
-  HStack,
   InfiniteList,
   InlineAlert,
-  MenuContent,
-  QueryErrorFallback,
-  type QueryErrorFallbackProps,
   Result,
   Text,
-  TextSkeleton,
+  ThreadLine,
+  useAppToast,
   VStack,
 } from '@src/shared/ui';
-import { useAppToast } from '@src/shared/ui';
 import { formatCompactCount } from '@src/shared/utils/number-format';
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  useSuspenseInfiniteQuery,
-} from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { noop, range } from 'es-toolkit';
-import { useIsFocused } from 'expo-router';
-import { Menu, type MenuKey, PressableFeedback, Separator, Spinner } from 'heroui-native';
-import { type ComponentProps, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { type ScrollViewProps, StyleSheet } from 'react-native';
-import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
-import type Reanimated from 'react-native-reanimated';
+import { PressableFeedback, Spinner } from 'heroui-native';
+import {
+  type ComponentProps,
+  type ComponentRef,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+} from 'react';
+import { type ScrollViewProps, StyleSheet, type View } from 'react-native';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
-  useDerivedValue,
   useSharedValue,
   withDelay,
   withRepeat,
   withSequence,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
+import { TODO_COMMENT_HIGHLIGHT_DURATION_MS } from '../constants/todo-comment.constants';
 import {
   type TodoCommentThread,
   type TodoCommentThreadAnchor,
   TodoCommentThreadPolicy,
 } from '../domains/todo-comment-thread.model';
 import { useThreadExpansion } from '../hooks/use-todo-comment-expansion';
-import { useTodoCommentParams, useTodoCommentSort } from '../hooks/use-todo-comment-params';
-import { useTodoCommentReveal } from '../hooks/use-todo-comment-reveal';
+import { useTodoCommentParams } from '../hooks/use-todo-comment-params';
+import {
+  useIsTodoCommentHighlighted,
+  useTodoCommentReveal,
+} from '../hooks/use-todo-comment-reveal';
 import { ensureTodoCommentReplies, invalidateTodoComments } from '../queries/todo-comment-cache';
-import { usePrefetchTodoCommentThreadsMutationOptions } from '../queries/todo-comment.mutations';
 import {
   useGetTodoCommentRepliesInfiniteQueryOptions,
   useGetTodoCommentThreadsInfiniteQueryOptions,
@@ -72,20 +68,27 @@ import {
   getCollapsedHiddenReplyCount,
   getReplyFooter,
 } from '../utils/todo-comment-replies.view-model';
-import { TodoCommentItem } from './todo-comment-item';
-import { TodoDetailSummary } from './todo-detail-summary';
+import {
+  MORE_REPLIES_ROW_HEIGHT_PT,
+  TODO_COMMENT_ROW_INSET,
+  TODO_COMMENT_THREAD,
+} from '../utils/todo-comment-row.geometry';
+import { TodoCommentRow } from './todo-comment-row';
+import { TodoCommentScrollView } from './todo-comment-scroll-view';
 
-const SORT_MENU_WIDTH = 208;
 const LOADING_ROW_COUNT = 3;
 const ANCHOR_VIEW_POSITION = 0.2;
 const HINT_HEART_SIZE = 20;
 const HINT_PULSE = { delayMs: 1_200, peakScale: 1.28 } as const;
 
-const styles = StyleSheet.create({ fallbackScrollView: { flex: 1 } });
+const HIGHLIGHT_FADE_IN_MS = 120;
+const HIGHLIGHT_FADE_OUT_MS = ANIMATION.durationMs.emphasis;
+/** 알림으로 연 묶음으로 목록이 먼저 옮겨 간 뒤 강조한 줄을 작성 바 위로 올린다 */
+const HIGHLIGHT_REVEAL_DELAY_MS = 450;
 
 type ThreadListProps = ComponentProps<typeof InfiniteList<TodoCommentThread>>;
 
-type TodoCommentThreadListProps = Omit<
+interface TodoCommentThreadListProps extends Omit<
   ThreadListProps,
   | 'data'
   | 'keyExtractor'
@@ -100,10 +103,13 @@ type TodoCommentThreadListProps = Omit<
   | 'ListEmptyComponent'
   | 'ListHeaderComponent'
   | 'extraData'
->;
+> {
+  /** 댓글 위에서 함께 스크롤되는 것 */
+  header: ReactNode;
+}
 
 /** 바깥 스크롤은 키보드를 따라가는 하나뿐이고 묶음 행만 가상화한다 */
-export function TodoCommentThreadList(props: TodoCommentThreadListProps) {
+export function TodoCommentThreadList({ header, ...props }: TodoCommentThreadListProps) {
   const { t } = useTranslation('todoComment');
   const [todoId] = useTodoId();
   const [{ sort, comment }] = useTodoCommentParams();
@@ -125,9 +131,8 @@ export function TodoCommentThreadList(props: TodoCommentThreadListProps) {
   );
   useScrollToAnchor({ threads, anchor });
   useScrollToTopOnSortChange(sort);
-  // 강조는 행이 자기 댓글 것만 구독해, 켜지고 꺼져도 이 함수와 목록은 그대로다
   const renderItem = ({ item }: { item: TodoCommentThread }) => (
-    <TodoCommentThreadList.Item thread={item} anchor={anchor} />
+    <Thread thread={item} anchor={anchor} />
   );
 
   return (
@@ -143,11 +148,10 @@ export function TodoCommentThreadList(props: TodoCommentThreadListProps) {
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={
         <>
-          <TodoCommentThreadList.Header />
+          {header}
           {threads.length > 0 && <DoubleTapHint className="mx-4 mt-3 mb-1" />}
           {threadsQuery.hasPreviousPage && (
-            <TodoCommentItem.More
-              label={t('list.loadPrevious')}
+            <PreviousThreadsButton
               isLoading={threadsQuery.isFetchingPreviousPage}
               onPress={() => {
                 // 실패는 조회 캐시가 보고하고 버튼이 그대로 남아 다시 누를 수 있다
@@ -157,7 +161,7 @@ export function TodoCommentThreadList(props: TodoCommentThreadListProps) {
           )}
         </>
       }
-      ListEmptyComponent={TodoCommentThreadList.Empty}
+      ListEmptyComponent={<Result placement="inline" title={t('list.emptyDescription')} />}
       hasNextPage={threadsQuery.hasNextPage}
       isFetchingNextPage={threadsQuery.isFetchingNextPage}
       isFetchNextPageError={threadsQuery.isFetchNextPageError}
@@ -168,142 +172,67 @@ export function TodoCommentThreadList(props: TodoCommentThreadListProps) {
   );
 }
 
-/** 할 일 본문과 댓글 수·정렬. 댓글과 함께 스크롤된다. 상세를 기다리는 동안은 목록을 감싼 경계 하나(`TodoCommentPane`)가 받는다 */
-function TodoCommentThreadListHeader() {
+function TodoCommentThreadListLoading() {
   return (
-    <>
-      <Box className="px-4 py-4.5">
-        <TodoDetailSummary />
-      </Box>
-
-      <Separator />
-
-      <TodoCommentThreadList.Toolbar />
-    </>
+    <VStack testID="todo-comment-thread-list-loading">
+      {range(LOADING_ROW_COUNT).map((index) => (
+        <TodoCommentRow.Loading key={index} />
+      ))}
+    </VStack>
   );
 }
-TodoCommentThreadList.Header = TodoCommentThreadListHeader;
+TodoCommentThreadList.Loading = TodoCommentThreadListLoading;
 
-/** 댓글 수와 정렬. 상세를 기다리지 않아 로딩 중에도 같은 자리에 그린다 */
-function TodoCommentThreadListToolbar() {
-  const [todoId] = useTodoId();
-  const [sort, setSort] = useTodoCommentSort();
-  const { trackEvent } = useTrack();
-  const sortChange = useSortChange();
-
-  return (
-    <HStack justify="between" align="center" gap={12} className="px-4 py-1">
-      <CommentCount />
-      <TodoCommentThreadList.SortBar
-        value={sort}
-        isLoading={sortChange.isPending}
-        onChange={(next) =>
-          sortChange.prefetchThenCommit(next, () => {
-            setSort(next);
-            trackEvent('todo_comment_sorted', { todo_id: todoId, sort: next });
-          })
-        }
-      />
-    </HStack>
-  );
-}
-TodoCommentThreadList.Toolbar = TodoCommentThreadListToolbar;
-
-interface TodoCommentThreadListSortBarProps {
-  value: TodoCommentSort;
-  onChange: (value: TodoCommentSort) => void;
-  isLoading?: boolean;
-}
-
-function TodoCommentThreadListSortBar({
-  value,
-  onChange,
-  isLoading = false,
-}: TodoCommentThreadListSortBarProps) {
+function PreviousThreadsButton({
+  isLoading,
+  onPress,
+}: {
+  isLoading: boolean;
+  onPress: () => void;
+}) {
   const { t } = useTranslation('todoComment');
-  const fontScaledSize = useFontScaledSize();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const currentLabel = match(value)
-    .with(TODO_COMMENT_SORT.POPULAR, () => t('sort.popular'))
-    .with(TODO_COMMENT_SORT.LATEST, () => t('sort.latest'))
-    .exhaustive();
 
   return (
-    <Menu isOpen={isMenuOpen} onOpenChange={setIsMenuOpen}>
-      <Menu.Trigger asChild>
-        <PressableFeedback
-          className="min-h-11 flex-row items-center gap-1 ps-3"
-          isDisabled={isLoading}
-          accessibilityRole="button"
-          accessibilityLabel={t('sort.label', { value: currentLabel })}
-          accessibilityState={{ expanded: isMenuOpen, busy: isLoading, disabled: isLoading }}
-        >
-          <Text size="b4" color="muted">
-            {currentLabel}
-          </Text>
-          {isLoading ? (
-            <Spinner size="sm" />
-          ) : (
-            <HStack className="rotate-90">
-              <ArrowRightIcon
-                width={fontScaledSize(13)}
-                height={fontScaledSize(13)}
-                colorClassName="text-gray-6"
-              />
-            </HStack>
-          )}
-        </PressableFeedback>
-      </Menu.Trigger>
-      <MenuContent width={SORT_MENU_WIDTH}>
-        <Menu.Group
-          selectionMode="single"
-          selectedKeys={new Set([value])}
-          onSelectionChange={(selectedKeys) => {
-            const [selected] = selectedKeys;
-            const next = toSort(selected);
-            if (next != null && next !== value) {
-              onChange(next);
-            }
-          }}
-          shouldCloseOnSelect
-        >
-          <Menu.Item id={TODO_COMMENT_SORT.LATEST}>
-            <Menu.ItemIndicator />
-            <Menu.ItemTitle>{t('sort.latest')}</Menu.ItemTitle>
-          </Menu.Item>
-          <Menu.Item id={TODO_COMMENT_SORT.POPULAR}>
-            <Menu.ItemIndicator />
-            <Menu.ItemTitle>{t('sort.popular')}</Menu.ItemTitle>
-          </Menu.Item>
-        </Menu.Group>
-      </MenuContent>
-    </Menu>
+    <PressableFeedback
+      className="min-h-11 flex-row items-center justify-center gap-2"
+      isDisabled={isLoading}
+      accessibilityRole="button"
+      accessibilityState={{ busy: isLoading }}
+      onPress={onPress}
+    >
+      {isLoading && <Spinner size="sm" />}
+      <Text size="e1" weight="semibold" color="muted">
+        {t('list.loadPrevious')}
+      </Text>
+    </PressableFeedback>
   );
 }
-TodoCommentThreadList.SortBar = TodoCommentThreadListSortBar;
 
-interface TodoCommentThreadListItemProps {
+interface ThreadProps {
   thread: TodoCommentThread;
   anchor: TodoCommentThreadAnchor | null;
 }
 
-/** 한 묶음: 댓글과 그 답글. 목록이 행을 재활용해도 메뉴·좋아요 상태가 다른 댓글로 넘어가지 않게 댓글마다 key로 새로 만든다. 연결선은 댓글 아바타 아래에서 마지막 답글(또는 더 보기)까지 이어진다 */
-function TodoCommentThreadListItem({ thread, anchor }: TodoCommentThreadListItemProps) {
+/** 한 묶음: 댓글과 그 답글. 목록이 줄을 재활용해도 메뉴·좋아요 상태가 다른 댓글로 넘어가지 않게 댓글마다 key로 새로 만든다 */
+function Thread({ thread, anchor }: ThreadProps) {
+  const { comment } = thread;
   const hasReplies = TodoCommentThreadPolicy.hasReplies(thread);
+  const isAnchored = anchor?.threadCommentId === comment.id && anchor.replyId == null;
 
   return (
-    <VStack className="pb-2" testID={`todo-comment-thread-${thread.comment.id}`}>
-      <TodoCommentItem key={thread.comment.id} comment={thread.comment} hasReplies={hasReplies} />
-      {hasReplies && (
-        <TodoCommentThreadList.Replies key={thread.comment.id} thread={thread} anchor={anchor} />
+    <VStack className="pb-2" testID={`todo-comment-thread-${comment.id}`}>
+      {isAnchored ? (
+        <AnchoredCommentRow key={comment.id} comment={comment} hasMore={hasReplies} />
+      ) : (
+        <TodoCommentRow key={comment.id} comment={comment} hasMore={hasReplies} />
       )}
+      {hasReplies && <Replies key={`${comment.id}-replies`} thread={thread} anchor={anchor} />}
     </VStack>
   );
 }
-TodoCommentThreadList.Item = TodoCommentThreadListItem;
 
 /** 펼치면 그 자리에서 답글 페이지를 이어 붙여 위 행은 움직이지 않고 아래로만 늘어난다 */
-function TodoCommentThreadListReplies({ thread, anchor }: TodoCommentThreadListItemProps) {
+function Replies({ thread, anchor }: ThreadProps) {
   const { t } = useTranslation('todoComment');
   const { resolvedLanguage } = useLanguage();
   const { todoId } = thread.comment;
@@ -339,11 +268,10 @@ function TodoCommentThreadListReplies({ thread, anchor }: TodoCommentThreadListI
     return (
       <VStack>
         {preview != null && (
-          <TodoCommentItem key={preview.id} comment={preview} isLast={hiddenCount === 0} />
+          <TodoCommentRow key={preview.id} comment={preview} hasMore={hiddenCount > 0} />
         )}
         {hiddenCount > 0 && (
-          <TodoCommentItem.More
-            isReply
+          <MoreRepliesRow
             label={t(
               preview == null ? 'replies.view' : 'replies.viewMore',
               formatCount(hiddenCount),
@@ -363,8 +291,7 @@ function TodoCommentThreadListReplies({ thread, anchor }: TodoCommentThreadListI
 
   if (replies == null) {
     return repliesQuery.isError ? (
-      <TodoCommentItem.More
-        isReply
+      <MoreRepliesRow
         label={t('replies.retry')}
         onPress={() => {
           // 실패는 조회 캐시가 보고하고 다시 시도 줄이 그대로 남는다
@@ -372,7 +299,7 @@ function TodoCommentThreadListReplies({ thread, anchor }: TodoCommentThreadListI
         }}
       />
     ) : (
-      <TodoCommentItem.Loading isReply />
+      <TodoCommentRow.Loading isReply />
     );
   }
 
@@ -387,9 +314,8 @@ function TodoCommentThreadListReplies({ thread, anchor }: TodoCommentThreadListI
   return (
     <VStack>
       {hasPreviousPage && (
-        <TodoCommentItem.More
-          isReply
-          isConnectedBelow
+        <MoreRepliesRow
+          hasMore
           label={viewMoreLabel}
           onPress={() => {
             // 실패는 조회 캐시가 보고하고 버튼이 그대로 남아 다시 누를 수 있다
@@ -397,16 +323,19 @@ function TodoCommentThreadListReplies({ thread, anchor }: TodoCommentThreadListI
           }}
         />
       )}
-      {replies.map((reply) => (
-        <TodoCommentItem key={reply.id} comment={reply} isLast={reply.id === lastReplyId} />
-      ))}
+      {replies.map((reply) =>
+        reply.id === anchoredReplyId ? (
+          <AnchoredCommentRow key={reply.id} comment={reply} hasMore={reply.id !== lastReplyId} />
+        ) : (
+          <TodoCommentRow key={reply.id} comment={reply} hasMore={reply.id !== lastReplyId} />
+        ),
+      )}
       {isFetchingNextPage ? (
-        <TodoCommentItem.Loading isReply />
+        <TodoCommentRow.Loading isReply />
       ) : (
         match(footer)
           .with('viewMore', () => (
-            <TodoCommentItem.More
-              isReply
+            <MoreRepliesRow
               label={viewMoreLabel}
               onPress={() => {
                 repliesQuery
@@ -418,8 +347,7 @@ function TodoCommentThreadListReplies({ thread, anchor }: TodoCommentThreadListI
             />
           ))
           .with('hide', () => (
-            <TodoCommentItem.More
-              isReply
+            <MoreRepliesRow
               label={t('replies.hide')}
               onPress={() => setExpansion({ isExpanded: false, source: 'user' })}
             />
@@ -430,63 +358,98 @@ function TodoCommentThreadListReplies({ thread, anchor }: TodoCommentThreadListI
     </VStack>
   );
 }
-TodoCommentThreadList.Replies = TodoCommentThreadListReplies;
 
-function TodoCommentThreadListLoading() {
-  return (
-    <KeyboardScrollView style={styles.fallbackScrollView} showsVerticalScrollIndicator={false}>
-      <Box className="px-4 py-4.5">
-        <TodoDetailSummary.Loading />
-      </Box>
-      <Separator />
-      <TodoCommentThreadList.Toolbar />
-      <VStack testID="todo-comment-thread-list-loading">
-        {range(LOADING_ROW_COUNT).map((index) => (
-          <TodoCommentItem.Loading key={index} />
-        ))}
-      </VStack>
-    </KeyboardScrollView>
-  );
+interface MoreRepliesRowProps extends Pick<ComponentProps<typeof PressableFeedback>, 'onPress'> {
+  label: string;
+  /** 앞 답글을 더 받는 줄처럼 아래에 답글이 이어지는지 */
+  hasMore?: boolean;
 }
-TodoCommentThreadList.Loading = TodoCommentThreadListLoading;
 
-function TodoCommentThreadListError({ reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation('todoComment');
-
+/** 실 끝에 매달린 더 보기·숨기기·다시 시도. 글자가 커져도 높이가 그대로라 실이 어긋나지 않는다 */
+function MoreRepliesRow({ label, hasMore = false, onPress }: MoreRepliesRowProps) {
   return (
-    <KeyboardScrollView style={styles.fallbackScrollView} showsVerticalScrollIndicator={false}>
-      <TodoCommentThreadList.Header />
-      <QueryErrorFallback placement="inline" title={t('list.loadFailed')} reset={reset} />
-    </KeyboardScrollView>
-  );
-}
-TodoCommentThreadList.Error = TodoCommentThreadListError;
-
-function TodoCommentThreadListEmpty() {
-  const { t } = useTranslation('todoComment');
-
-  return <Result placement="inline" title={t('list.emptyDescription')} />;
-}
-TodoCommentThreadList.Empty = TodoCommentThreadListEmpty;
-
-function CommentCount() {
-  const { t } = useTranslation('todoComment');
-  const [todoId] = useTodoId();
-  const { resolvedLanguage } = useLanguage();
-  const { data: detail, isPending } = useQuery(useGetTodoDetailsQueryOptions({ todoId }));
-
-  return (
-    <HStack gap={4} align="center" className="shrink">
-      <Text size="b3" weight="semibold">
-        {t('list.heading')}
-      </Text>
-      {isPending && <TextSkeleton size="b3" className="w-4" />}
-      {detail != null && (
-        <Text size="b3" weight="semibold" testID="todo-comment-count">
-          {formatCompactCount(detail.metrics.commentCount, resolvedLanguage)}
+    <Box
+      className="pr-4"
+      style={{ height: MORE_REPLIES_ROW_HEIGHT_PT, paddingLeft: TODO_COMMENT_ROW_INSET.reply.left }}
+    >
+      <ThreadLine.Branch
+        x={TODO_COMMENT_THREAD.x}
+        {...TODO_COMMENT_THREAD.moreReplies}
+        hasMore={hasMore}
+      />
+      <PressableFeedback
+        className="h-full justify-center self-start pe-3"
+        accessibilityRole="button"
+        // 한 줄로 잘려도 다 읽히게 이름을 따로 준다
+        accessibilityLabel={label}
+        onPress={onPress}
+      >
+        <Text size="e1" weight="semibold" color="muted" numberOfLines={1}>
+          {label}
         </Text>
-      )}
-    </HStack>
+      </PressableFeedback>
+    </Box>
+  );
+}
+
+/** 알림이나 링크로 연 글. 이 줄만 강조를 구독해 작성 바 위로 올라오고 잠깐 물든다 */
+function AnchoredCommentRow(
+  props: Pick<ComponentProps<typeof TodoCommentRow>, 'comment' | 'hasMore'>,
+) {
+  const rowRef = useRef<ComponentRef<typeof View>>(null);
+  const { showAboveComposer } = useTodoCommentReveal();
+  const isHighlighted = useIsTodoCommentHighlighted(props.comment.id);
+  const showRow = useEffectEvent(() => showAboveComposer(rowRef));
+
+  useEffect(() => {
+    if (!isHighlighted) {
+      return;
+    }
+    const timer = setTimeout(() => showRow(), HIGHLIGHT_REVEAL_DELAY_MS);
+
+    return () => clearTimeout(timer);
+  }, [isHighlighted]);
+
+  return (
+    <Box ref={rowRef} collapsable={false}>
+      {isHighlighted && <RowHighlight />}
+      <TodoCommentRow {...props} />
+    </Box>
+  );
+}
+
+function RowHighlight() {
+  // 동작 줄이기는 서서히 바뀌지 않고 강조가 끝날 때까지 그대로 보인다
+  const isStill = useEffectLevel() === 'still';
+  const opacity = useSharedValue(isStill ? 1 : 0);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+
+  useEffect(() => {
+    if (isStill) {
+      opacity.set(1);
+      return;
+    }
+    opacity.set(
+      withSequence(
+        withTiming(1, { duration: HIGHLIGHT_FADE_IN_MS }),
+        withDelay(
+          TODO_COMMENT_HIGHLIGHT_DURATION_MS - HIGHLIGHT_FADE_IN_MS - HIGHLIGHT_FADE_OUT_MS,
+          withTiming(0, { duration: HIGHLIGHT_FADE_OUT_MS }),
+        ),
+      ),
+    );
+
+    return () => cancelAnimation(opacity);
+  }, [isStill, opacity]);
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, style]}
+      testID="todo-comment-highlight"
+    >
+      <Box className="mx-2 flex-1 rounded-field bg-accent-soft" />
+    </Animated.View>
   );
 }
 
@@ -545,80 +508,10 @@ function PulsingHeart() {
       <HeartFilledIcon
         width={fontScaledSize(HINT_HEART_SIZE)}
         height={fontScaledSize(HINT_HEART_SIZE)}
-        colorClassName="text-error"
+        colorClassName="text-danger"
       />
     </Animated.View>
   );
-}
-
-interface KeyboardScrollViewProps extends Omit<
-  ComponentProps<typeof KeyboardChatScrollView>,
-  | 'ref'
-  | 'automaticallyAdjustContentInsets'
-  | 'contentInsetAdjustmentBehavior'
-  | 'keyboardDismissMode'
-  | 'keyboardShouldPersistTaps'
-  | 'freeze'
-  | 'extraContentPadding'
-  | 'blankSpace'
-> {
-  ref?: Ref<Reanimated.ScrollView>;
-}
-
-/** 목록과 받기 전·실패 화면이 함께 쓰는 스크롤. 키보드를 따라 올라가고 작성기가 커진 만큼 끝을 더 올린다 */
-function KeyboardScrollView({
-  keyboardLiftBehavior = 'whenAtEnd',
-  onLayout,
-  onContentSizeChange,
-  ...props
-}: KeyboardScrollViewProps) {
-  const keyboardBottomGap = useKeyboardBottomGap();
-  const { hasKeyboardInsetAnimation } = useDeviceTraits();
-  const { extraContentPadding } = useTodoCommentReveal();
-  // 대화를 push한 동안 아래에 남은 개요가 위 화면의 키보드에 반응하면 돌아왔을 때 스크롤 위치가 밀린다.
-  const isScreenFocused = useIsFocused();
-  const viewportHeight = useSharedValue(0);
-  const contentHeight = useSharedValue(0);
-  // 내용이 짧으면 아래 빈자리가 키보드를 받아 내, 첫 댓글을 쓸 때 할 일이 화면 밖으로 밀리지 않는다.
-  const blankSpace = useDerivedValue(() => Math.max(0, viewportHeight.get() - contentHeight.get()));
-
-  return (
-    <KeyboardChatScrollView
-      {...props}
-      onLayout={(event) => {
-        viewportHeight.set(event.nativeEvent.layout.height);
-        onLayout?.(event);
-      }}
-      onContentSizeChange={(width, height) => {
-        contentHeight.set(height);
-        onContentSizeChange?.(width, height);
-      }}
-      blankSpace={blankSpace}
-      automaticallyAdjustContentInsets={false}
-      contentInsetAdjustmentBehavior="never"
-      keyboardDismissMode={getKeyboardDismissMode(hasKeyboardInsetAnimation)}
-      keyboardShouldPersistTaps="handled"
-      keyboardLiftBehavior={keyboardLiftBehavior}
-      offset={keyboardBottomGap}
-      extraContentPadding={extraContentPadding}
-      freeze={!isScreenFocused}
-    />
-  );
-}
-
-/** 새 정렬의 첫 페이지를 먼저 받아 두고 바꿔 목록이 skeleton으로 깜박이지 않게 한다 */
-function useSortChange() {
-  const [todoId] = useTodoId();
-  // useIsFetching은 지금 정렬 목록의 배경 재조회에도 켜져 정렬 버튼이 꺼진다. 고른 정렬을 받는 동안만 켠다
-  const prefetch = useMutation(usePrefetchTodoCommentThreadsMutationOptions({ todoId }));
-
-  // mutate의 onSettled는 화면이 내려간 뒤에는 불리지 않는다
-  const prefetchThenCommit = (sort: TodoCommentSort, commit: () => void) =>
-    prefetch.mutate(sort, {
-      onSettled: commit,
-    });
-
-  return { isPending: prefetch.isPending, prefetchThenCommit };
 }
 
 /** 다시 마운트하지 않아 FlashList가 첫 행 자리를 지키려 스크롤을 옮기므로 그 보정이 끝난 같은 커밋에서 맨 위로 올린다 */
@@ -679,23 +572,5 @@ function getThreadKey(thread: TodoCommentThread) {
 }
 
 function renderThreadListScrollView(props: ScrollViewProps) {
-  return <KeyboardScrollView {...props} />;
-}
-
-/** iOS는 목록을 끄는 손가락을 키보드가 따라 내려간다. Android는 제스처 영역이 맡고, 인셋 애니메이션이 없는 기기는 끌기 시작하면 닫는다 */
-function getKeyboardDismissMode(
-  hasKeyboardInsetAnimation: boolean,
-): 'interactive' | 'on-drag' | 'none' {
-  if (process.env.EXPO_OS === 'ios') {
-    return 'interactive';
-  }
-
-  return hasKeyboardInsetAnimation ? 'none' : 'on-drag';
-}
-
-function toSort(key: MenuKey | undefined): TodoCommentSort | null {
-  return match(key)
-    .with(TODO_COMMENT_SORT.POPULAR, () => TODO_COMMENT_SORT.POPULAR)
-    .with(TODO_COMMENT_SORT.LATEST, () => TODO_COMMENT_SORT.LATEST)
-    .otherwise(() => null);
+  return <TodoCommentScrollView {...props} />;
 }
