@@ -2,34 +2,25 @@ import type { DateKey } from '@src/shared/date/date-key';
 
 import { type SubscriptionPlan, SubscriptionPlanPolicy } from '../domains/subscription-plan.model';
 
-export type TrialStampState = 'stamped' | 'waiting' | 'empty';
+export interface TrialSchedule {
+  /** 알림일이 오늘이거나 지났으면 null이다 */
+  reminderDateKey: DateKey | null;
+  chargeDateKey: DateKey;
+}
 
-export type TrialScheduleStep =
-  | { kind: 'start'; stamp: 'stamped' }
-  | { kind: 'reminder'; dateKey: DateKey; stamp: 'waiting' }
-  | { kind: 'charge'; dateKey: DateKey; stamp: 'empty' };
-
-/** 체험 일정 도장 줄. 체험이 없으면 null이고, 알림일이 오늘이거나 지났으면 알림 도장을 빼고 둘이다 */
-export function getTrialScheduleSteps(
-  plan: SubscriptionPlan,
-  todayKey: DateKey,
-): TrialScheduleStep[] | null {
-  const endDateKey = SubscriptionPlanPolicy.findFreeTrialEndDateKey(plan, todayKey);
-  if (endDateKey == null) {
+/** 오늘 시작하는 체험의 알림일과 첫 결제일. 체험이 없으면 null이다 */
+export function findTrialSchedule(plan: SubscriptionPlan, todayKey: DateKey): TrialSchedule | null {
+  const chargeDateKey = SubscriptionPlanPolicy.findFreeTrialEndDateKey(plan, todayKey);
+  if (chargeDateKey == null) {
     return null;
   }
-  const reminderDateKey = SubscriptionPlanPolicy.findFreeTrialReminderDateKey(plan, todayKey);
-
-  return [
-    { kind: 'start', stamp: 'stamped' },
-    ...(reminderDateKey == null
-      ? []
-      : [{ kind: 'reminder', dateKey: reminderDateKey, stamp: 'waiting' } as const]),
-    { kind: 'charge', dateKey: endDateKey, stamp: 'empty' },
-  ];
+  return {
+    reminderDateKey: SubscriptionPlanPolicy.findFreeTrialReminderDateKey(plan, todayKey),
+    chargeDateKey,
+  };
 }
 
 /** 체험 요금제로 바꿔 일정이 새로 나타날 때만 손끝으로 알린다. `wasVisible`이 null이면 처음 확인하는 때다 */
-export function shouldBuzzOnTrialStamp(wasVisible: boolean | null, isVisible: boolean): boolean {
+export function shouldBuzzOnTrialSchedule(wasVisible: boolean | null, isVisible: boolean): boolean {
   return wasVisible === false && isVisible;
 }

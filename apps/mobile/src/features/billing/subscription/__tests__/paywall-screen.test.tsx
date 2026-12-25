@@ -106,29 +106,32 @@ describe('PaywallScreen', () => {
   });
 
   it.each([
-    ['녹음', { feature: 'VOICE_NOTE' }],
-    ['AI 할 일', { feature: 'AI_PARSE' }],
-    ['리포트', { feature: 'AI_REPORT' }],
-    ['친구 추가', { feature: 'FRIEND' }],
-    ['막힌 일 없이', {}],
-  ])('%s에서 왔으면 산 뒤 하던 화면으로 한 번 돌아간다', async (_case, routeParams) => {
-    // Given
-    const user = userEvent.setup();
-    const { purchases } = await renderPaywallScreen(routeParams);
-    purchases.purchase.mockResolvedValue(PURCHASED);
-    await user.press(await screen.findByRole('button', { name: '연간으로 시작하기' }));
-    const welcome = await screen.findByTestId('subscription-welcome');
+    ['녹음', { feature: 'VOICE_NOTE' }, '녹음 정리하러 가기'],
+    ['AI 할 일', { feature: 'AI_PARSE' }, '할 일 이어서 만들기'],
+    ['리포트', { feature: 'AI_REPORT' }, 'AI 리포트 보러 가기'],
+    ['친구 추가', { feature: 'FRIEND' }, '친구 추가하러 가기'],
+    ['막힌 일 없이', {}, '확인'],
+  ])(
+    '%s에서 왔으면 산 뒤 하던 화면으로 한 번 돌아간다',
+    async (_case, routeParams, resumeLabel) => {
+      // Given
+      const user = userEvent.setup();
+      const { purchases } = await renderPaywallScreen(routeParams);
+      purchases.purchase.mockResolvedValue(PURCHASED);
+      await user.press(await screen.findByRole('button', { name: '연간으로 시작하기' }));
+      const welcome = await screen.findByTestId('subscription-welcome');
 
-    // When
-    await user.press(screen.getByTestId('subscription-welcome-done'));
+      // When
+      await user.press(screen.getByRole('button', { name: resumeLabel }));
 
-    // Then
-    expect(within(welcome).getByText('연 ₩29,900')).toBeTruthy();
-    expect(router.back).toHaveBeenCalledTimes(1);
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.navigate).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
-  });
+      // Then
+      expect(within(welcome).getByText('연 ₩29,900')).toBeTruthy();
+      expect(router.back).toHaveBeenCalledTimes(1);
+      expect(router.push).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(router.replace).not.toHaveBeenCalled();
+    },
+  );
 
   it('사지 않고 닫으면 하던 화면으로 돌아가고 결제 창을 열지 않는다', async () => {
     // Given

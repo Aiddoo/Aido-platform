@@ -42,7 +42,7 @@ export function PremiumUpsell({ feature, title, description }: PremiumUpsellProp
   return (
     <VStack gap={20} testID="premium-upsell-sheet">
       <VStack gap={12} align="center">
-        <PremiumFeatureIcon feature={feature} size="large" />
+        <PremiumFeatureIcon feature={feature} />
         <H4 align="center" textBreakStrategy="highQuality">
           {title}
         </H4>

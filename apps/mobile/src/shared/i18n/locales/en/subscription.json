@@ -29,48 +29,37 @@
   },
   "benefits": {
     "aiParsing": {
-      "title": "More AI to-dos",
-      "description": "{{free}} a month on Free, up to {{premium}} a month with Premium"
+      "title": "More AI to-dos"
     },
     "voiceNote": {
-      "title": "Voice notes: {{premium}} a month, {{premiumMinutes}} min each",
-      "description": "{{free}} a month, {{freeMinutes}} min each on Free. {{premium}} a month, {{premiumMinutes}} min each with Premium"
+      "title": "Voice notes: {{premium}} a month, {{premiumMinutes}} min each"
     },
     "nudge": {
-      "title": "Unlimited nudges",
-      "description": "{{free}} a day on Free, unlimited with Premium"
+      "title": "Unlimited nudges"
     },
     "cheer": {
-      "title": "Unlimited cheers",
-      "description": "{{free}} a day on Free, unlimited with Premium"
+      "title": "Unlimited cheers"
     },
     "reminder": {
-      "title": "Choose your reminder times",
-      "description": "Free uses set times. With Premium, get reminders when you want"
+      "title": "Choose your reminder times"
     },
     "appIcon": {
-      "title": "Change the app icon",
-      "description": "Free uses the default icon. With Premium, pick the one you like"
+      "title": "Change the app icon"
     },
     "calendarImport": {
-      "title": "Import calendar events further ahead",
-      "description": "Free: next {{free}} days · Premium: up to {{premium}} days"
+      "title": "Import calendar events further ahead"
     },
     "friends": {
-      "title": "Unlimited friends",
-      "description": "{{free}} on Free, unlimited with Premium"
+      "title": "Unlimited friends"
     },
     "categories": {
-      "title": "Up to {{premium}} categories",
-      "description": "{{free}} on Free, up to {{premium}} with Premium"
+      "title": "Up to {{premium}} categories"
     },
     "aiRepeat": {
-      "title": "AI suggestions",
-      "description": "AI suggests the to-dos you keep repeating"
+      "title": "AI suggestions"
     },
     "aiReport": {
-      "title": "AI weekly and monthly reports",
-      "description": "See your completion rate and patterns at a glance"
+      "title": "AI weekly and monthly reports"
     },
     "future": "All future Premium features"
   },
@@ -79,14 +68,12 @@
     "manageButton": "Manage subscription (store settings)",
     "manageOpenFailed": "Couldn't open subscription management. Check Subscriptions in the store app",
     "restoreButton": "Restore purchases",
-    "subscribeAfterGrantButton": "Subscribe to keep Premium"
+    "subscribeAfterGrantButton": "Subscribe to keep Premium",
+    "manageInStore": "Manage or cancel in the store"
   },
   "paywall": {
     "title": "Upgrade to Premium",
-    "subtitle": "Get more out of every feature",
     "grantEnded": "Your invite reward Premium ended on {{date}}. Subscribe to get every feature back",
-    "blockedLimit": "Just ran out",
-    "blockedLocked": "Premium feature",
     "subscribeButton": "Subscribe",
     "startAnnual": "Start annual plan",
     "startMonthly": "Start monthly plan",
@@ -98,14 +85,13 @@
       "googlePlay": "Subscriptions renew automatically at the same price at the end of each period unless canceled. You can cancel anytime in your Google Play subscription settings."
     },
     "terms": "By purchasing, you agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
-    "amountDueToday": "Due today",
-    "benefitChip": "Benefit {{index}}",
     "benefitQuota": "Free {{free}} → Premium {{premium}}",
-    "premiumOnly": "Premium only"
+    "premiumOnly": "Premium only",
+    "perUseLimit": "Free recordings run up to {{amount}} min"
   },
   "trialTimeline": {
     "title": "Your free trial",
-    "start": "Trial starts",
+    "start": "Trial starts · {{amount}}",
     "reminder": "Reminder {{days}} days before",
     "charge": "First charge {{price}}",
     "cancelHint": "Cancel before {{date}} and you won't be charged"
@@ -269,38 +255,15 @@
       "perDay": "{{amount}} a day",
       "people": "{{amount}} friends",
       "items": "{{amount}} categories",
-      "days": "{{amount}} days"
-    }
-  },
-  "benefitSlides": {
-    "aiParse": {
-      "title": "More AI to-dos",
-      "description": "Turn what you say or type into several to-dos"
-    },
-    "aiReport": {
-      "title": "AI weekly and monthly reports",
-      "description": "See your completion rate and daily progress in charts"
-    },
-    "aiSuggestion": {
-      "title": "AI suggestions",
-      "description": "Get suggestions to repeat the to-dos you do often"
-    },
-    "voiceNote": {
-      "title": "AI voice note summaries",
-      "description": "Record and get a summary and the to-dos you mentioned"
+      "days": "{{amount}} days",
+      "minutes": "{{amount}} min"
     }
   },
   "planComparison": {
     "title": "Free vs Premium",
     "hint": "Tap a name to see what it means",
-    "benefit": "Benefit",
     "included": "Included",
     "excluded": "Not included",
-    "groups": {
-      "ai": "AI features",
-      "limits": "Higher limits",
-      "reminderAndLooks": "Reminders and looks"
-    },
     "rows": {
       "aiParse": {
         "label": "AI to-dos",
@@ -342,7 +305,8 @@
         "label": "Import calendar events",
         "term": "How many days ahead you can bring device calendar events in as to-dos."
       }
-    }
+    },
+    "premiumOnly": "Only with Premium"
   },
   "welcome": {
     "title": "You're on Premium",
@@ -369,7 +333,20 @@
         "description": "Pick one of the cat icons"
       }
     },
-    "rewardContinues": "Your remaining invite reward continues after your subscription ends"
+    "rewardContinues": "Your remaining invite reward continues after your subscription ends",
+    "resume": {
+      "aiParse": "Keep adding to-dos",
+      "voiceNote": "Go to your recording",
+      "cheer": "Send a cheer",
+      "nudge": "Send a nudge",
+      "friend": "Add a friend",
+      "category": "Create a category",
+      "aiReport": "See your AI report",
+      "aiSuggestion": "See AI suggestions",
+      "reminderTime": "Set your reminder times",
+      "appIcon": "Change the app icon",
+      "calendarImport": "Import your events"
+    }
   },
   "planSummary": {
     "annual": "Annual plan",
@@ -379,5 +356,72 @@
     "firstBilling": "Billing starts on {{date}}",
     "endsOn": "Ends on {{date}}",
     "paymentUnconfirmed": "Payment not confirmed. Confirm it by {{date}}"
+  },
+  "scene": {
+    "spoken": {
+      "quote": "“Meeting notes tomorrow at 10, gym Thursday, groceries Saturday”",
+      "meeting": "Meeting notes",
+      "meetingWhen": "Tomorrow 10:00 AM",
+      "gym": "Gym",
+      "gymWhen": "Thu",
+      "groceries": "Groceries",
+      "groceriesWhen": "Sat"
+    },
+    "recording": {
+      "title": "Weekly meeting · 24 min",
+      "summary": "Revise the draft by Friday. The next meeting is tomorrow at 2",
+      "draft": "Revise the draft",
+      "draftWhen": "Fri",
+      "room": "Book a room",
+      "roomWhen": "Tomorrow 2:00 PM"
+    },
+    "weekday": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
+    "report": {
+      "best": "You got the most done on Wednesday"
+    },
+    "repeat": {
+      "title": "20-minute walk after lunch",
+      "rule": "Every Mon, Tue, Thu at 12:40 PM"
+    },
+    "people": {
+      "first": "Alex",
+      "second": "Sam",
+      "third": "Jamie",
+      "fourth": "Taylor",
+      "sent": "Sent"
+    },
+    "category": {
+      "work": "Work",
+      "workout": "Workout",
+      "home": "Home",
+      "study": "Study",
+      "hobby": "Hobby",
+      "family": "Family",
+      "travel": "Travel"
+    },
+    "calendar": {
+      "trip": "Family trip",
+      "tripWhen": "Mar 14",
+      "checkup": "Health checkup",
+      "checkupWhen": "Jun 2",
+      "birthday": "Mom's birthday",
+      "birthdayWhen": "Nov 21"
+    },
+    "reminder": {
+      "morning": "Today's to-dos",
+      "morningBefore": "8:00 AM",
+      "morningAfter": "6:30 AM",
+      "evening": "To-dos left",
+      "eveningBefore": "7:00 PM",
+      "eveningAfter": "9:10 PM"
+    }
   }
 }

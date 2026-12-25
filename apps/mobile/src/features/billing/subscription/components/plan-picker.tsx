@@ -2,19 +2,16 @@ import { useErrorReporter, useHaptics, useLogger } from '@src/bootstrap/provider
 import { ERROR_REPORT_MESSAGES } from '@src/core/observability/telemetry-keys';
 import type { ErrorReporter } from '@src/core/ports/error-reporter';
 import { useTrack, useTrackView } from '@src/shared/analytics';
-import { ANIMATION } from '@src/shared/constants/animation';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
-import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
 import { HStack, type QueryErrorFallbackProps, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { formatPercent } from '@src/shared/utils/number-format';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { range } from 'es-toolkit';
-import { Chip, Radio, RadioGroup, Surface } from 'heroui-native';
+import { compact } from 'es-toolkit';
+import { Chip, Radio, RadioGroup, Skeleton, useRadioGroup } from 'heroui-native';
 import { type ComponentProps, useEffect } from 'react';
-import Animated from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
 import { SUBSCRIPTION_LOG_EVENT } from '../constants/subscription-log-events';
@@ -35,9 +32,9 @@ import {
 import { getFreeTrialPeriodLabelKey } from '../utils/subscription-label.view-model';
 import { SubscriptionResult } from './subscription-result';
 
-const PLAN_ROW_COUNT = 2;
-
-const AnimatedSurface = Animated.createAnimatedComponent(Surface);
+/** 고르기 전후와 받는 동안 테두리 두께가 같아 칸 크기가 바뀌지 않는다 */
+const PLAN_OPTION_CLASS_NAME =
+  'min-h-18 flex-row items-center gap-3 rounded-3xl border-2 border-transparent bg-surface px-4 py-3';
 
 // 다시 시도·재진입마다 같은 설정 문제를 쌓지 않게 앱 실행마다 코드별로 한 번만 남긴다(보고자별로 센다)
 const reportedStoreUnavailableCodes = new WeakMap<ErrorReporter, Set<string>>();
@@ -98,7 +95,7 @@ function PlanPickerPlans({ offering, ...props }: PlanPickerPlansProps) {
 
   return (
     <RadioGroup
-      className="gap-3"
+      className="gap-2"
       value={selectedPlan?.identifier}
       onValueChange={handleValueChange}
       {...props}
@@ -109,7 +106,7 @@ function PlanPickerPlans({ offering, ...props }: PlanPickerPlansProps) {
           discountPercent={SubscriptionOfferingPolicy.findAnnualDiscountPercent(offering)}
         />
       )}
-      {monthlyPlan != null && <PlanOption plan={monthlyPlan} discountPercent={null} />}
+      {monthlyPlan != null && <PlanOption plan={monthlyPlan} />}
     </RadioGroup>
   );
 }
@@ -117,23 +114,14 @@ PlanPicker.Plans = PlanPickerPlans;
 
 /** 오프라인이면 조회가 멈춰 스켈레톤이 끝나지 않는다. 연결되면 멈춘 조회가 이어서 요금제를 채운다 */
 function PlanPickerLoading() {
+  const { t } = useTranslation('subscription');
   const isOnline = useIsOnline();
-  // 다크에서 카드 바탕(gray-2)과 기본 글 스켈레톤 색이 같아 한 단계 밝은 색으로 그린다
-  const color = useResolvedColor('text-gray-3');
-
   return match(isOnline)
     .with(false, () => <SubscriptionResult.Offline target="plans" />)
     .with(true, () => (
-      <VStack gap={12} accessibilityState={{ busy: true }} testID="subscription-paywall-loading">
-        {range(PLAN_ROW_COUNT).map((index) => (
-          <Surface key={index} className="flex-1 border-2 border-gray-2 bg-white dark:bg-gray-2">
-            <VStack gap={8}>
-              <TextSkeleton size="b3" color={color} className="w-16" />
-              <TextSkeleton size="t2" color={color} className="w-28" />
-              <TextSkeleton size="b4" color={color} className="w-24" />
-            </VStack>
-          </Surface>
-        ))}
+      <VStack gap={8} accessibilityState={{ busy: true }} testID="subscription-paywall-loading">
+        <PlanOption.Loading label={t('plan.annual')} />
+        <PlanOption.Loading label={t('plan.monthly')} />
       </VStack>
     ))
     .exhaustive();
@@ -153,20 +141,21 @@ PlanPicker.Error = PlanPickerError;
 
 interface PlanOptionProps {
   plan: SubscriptionPlan;
-  /** 연간 요금제가 월간보다 싼 정도(%). 싸지 않거나 견줄 월간이 없으면, 또는 월간이면 null이다 */
-  discountPercent: number | null;
+  /** 연간 요금제가 월간보다 싼 정도(%). 싸지 않거나 견줄 월간이 없으면 null이고, 월간에는 넘기지 않는다 */
+  discountPercent?: number | null;
 }
 
 function PlanOption({ plan, discountPercent }: PlanOptionProps) {
   const { t } = useTranslation('subscription');
   const { locale } = useDateFormatContext();
-  const selectedBorderColor = useResolvedColor('text-main');
-  const idleBorderColor = useResolvedColor('text-gray-2');
+  const { value: selectedPlanId } = useRadioGroup();
   const { label, periodLabel, monthlyEquivalent } = match(plan.planType)
     .with('annual', () => ({
       label: t('plan.annual'),
       periodLabel: t('plan.perYear'),
-      monthlyEquivalent: SubscriptionPlanPolicy.getMonthlyPrice(plan),
+      monthlyEquivalent: t('plan.monthlyEquivalent', {
+        price: formatPlanAmount(plan, SubscriptionPlanPolicy.getMonthlyPrice(plan)),
+      }),
     }))
     .with('monthly', () => ({
       label: t('plan.monthly'),
@@ -174,72 +163,82 @@ function PlanOption({ plan, discountPercent }: PlanOptionProps) {
       monthlyEquivalent: null,
     }))
     .exhaustive();
+  const discountLabel =
+    discountPercent != null
+      ? t('plan.discount', { percent: formatPercent(discountPercent, locale) })
+      : null;
+  const freeTrialLabel =
+    plan.freeTrial == null
+      ? null
+      : t('plan.freeTrial', {
+          period: t(getFreeTrialPeriodLabelKey(plan.freeTrial.periodUnit), {
+            count: plan.freeTrial.periodNumberOfUnits,
+          }),
+        });
 
   return (
-    <RadioGroup.Item value={plan.identifier} className="rounded-2xl">
-      {({ isSelected }) => (
-        // heroui Surface가 style·ref를 넘겨 그대로 애니메이션 컴포넌트로 감싸고, 고른 테두리 색만 UI 스레드 CSS 전환으로 바꾼다
-        <AnimatedSurface
-          className="flex-1 border-2 bg-white dark:bg-gray-2"
-          style={{
-            borderColor: isSelected ? selectedBorderColor : idleBorderColor,
-            transitionProperty: 'borderColor',
-            transitionDuration: ANIMATION.durationMs.fast,
-            transitionTimingFunction: ANIMATION.easing.easeOut,
-          }}
-        >
-          <VStack gap={8}>
-            <HStack className="items-center justify-between">
-              <HStack gap={8} className="items-center">
-                <Text size="b3" weight="bold">
-                  {label}
-                </Text>
-                {discountPercent != null && (
-                  <PlanChip>
-                    {t('plan.discount', { percent: formatPercent(discountPercent, locale) })}
-                  </PlanChip>
-                )}
-                {plan.freeTrial != null && (
-                  <PlanChip testID="subscription-plan-free-trial">
-                    {t('plan.freeTrial', {
-                      period: t(getFreeTrialPeriodLabelKey(plan.freeTrial.periodUnit), {
-                        count: plan.freeTrial.periodNumberOfUnits,
-                      }),
-                    })}
-                  </PlanChip>
-                )}
-              </HStack>
-              <Radio />
-            </HStack>
-
-            <HStack className="items-baseline" gap={4}>
-              <Text size="t2" weight="bold">
-                {plan.priceString}
-              </Text>
-              <Text size="b4" color="muted">
-                {periodLabel}
-              </Text>
-            </HStack>
-
-            {/* 가장 큰 가격은 실제 청구액이어야 해서(App Store 3.1.2) 월 환산가는 그 아래 강조로만 둔다 */}
-            <Text
-              size="b4"
-              weight="semibold"
-              color="accent"
-              className={cn(monthlyEquivalent == null && 'opacity-0')}
-            >
-              {monthlyEquivalent != null
-                ? t('plan.monthlyEquivalent', {
-                    price: formatPlanAmount(plan, monthlyEquivalent),
-                  })
-                : '\u00A0'}
+    <RadioGroup.Item
+      value={plan.identifier}
+      // 라디오 루트가 글자를 묶어 읽지 않는 기기에서도 값까지 읽히게 한다
+      accessibilityLabel={compact([
+        label,
+        discountLabel,
+        freeTrialLabel,
+        `${plan.priceString}${periodLabel}`,
+        monthlyEquivalent,
+      ]).join(', ')}
+      className={cn(PLAN_OPTION_CLASS_NAME, selectedPlanId === plan.identifier && 'border-accent')}
+    >
+      {/* 이름 아래 값이 제 줄을 갖는다. 긴 통화 표시와 큰 글자도 이름을 밀지 않는다 */}
+      <VStack flex={1} gap={2}>
+        <HStack align="center" className="min-h-6 flex-wrap gap-x-2 gap-y-1">
+          <Text size="b2" weight="bold">
+            {label}
+          </Text>
+          {discountLabel != null && <PlanChip>{discountLabel}</PlanChip>}
+          {freeTrialLabel != null && (
+            <PlanChip testID="subscription-plan-free-trial">{freeTrialLabel}</PlanChip>
+          )}
+        </HStack>
+        <HStack align="baseline" className="flex-wrap gap-x-2">
+          <HStack align="baseline" gap={2}>
+            {/* 가장 큰 가격은 실제 청구액이어야 한다(App Store 3.1.2) */}
+            <Text size="t3" weight="bold" className="tabular-nums">
+              {plan.priceString}
             </Text>
-          </VStack>
-        </AnimatedSurface>
-      )}
+            <Text size="b4" color="muted">
+              {periodLabel}
+            </Text>
+          </HStack>
+          {monthlyEquivalent != null && (
+            <Text size="b4" color="muted" className="tabular-nums">
+              {monthlyEquivalent}
+            </Text>
+          )}
+        </HStack>
+      </VStack>
+      <Radio />
     </RadioGroup.Item>
   );
 }
+
+/** 이름은 바로 보이고 값 자리만 비운다. 두 줄의 높이가 받은 뒤와 같다 */
+function PlanOptionLoading({ label }: { label: string }) {
+  return (
+    <HStack className={PLAN_OPTION_CLASS_NAME}>
+      <VStack flex={1} gap={2}>
+        <HStack align="center" className="min-h-6">
+          <Text size="b2" weight="bold">
+            {label}
+          </Text>
+        </HStack>
+        <TextSkeleton size="t3" className="w-28" />
+      </VStack>
+      <Skeleton className="size-6 rounded-full" />
+    </HStack>
+  );
+}
+PlanOption.Loading = PlanOptionLoading;
 
 /** Chip도 Pressable이라 그대로 두면 칩 자리 탭을 가로채 요금제가 골라지지 않는다 */
 function PlanChip({

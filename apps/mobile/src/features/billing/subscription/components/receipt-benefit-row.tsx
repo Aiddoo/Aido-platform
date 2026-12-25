@@ -12,11 +12,11 @@ export function ReceiptBenefitRow({ title }: ReceiptBenefitRowProps) {
     <ListRow
       verticalPadding="small"
       left={
-        <Box className="size-5 items-center justify-center rounded-full bg-main">
+        <Box className="size-5 items-center justify-center rounded-full bg-accent">
           <CheckmarkIcon
             width={fontScaledSize(12)}
             height={fontScaledSize(12)}
-            colorClassName="text-white dark:text-gray-9"
+            colorClassName="text-accent-foreground"
           />
         </Box>
       }

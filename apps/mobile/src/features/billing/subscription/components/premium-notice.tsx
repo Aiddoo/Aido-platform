@@ -103,7 +103,7 @@ function EndingNotice({ badge, message, className }: EndingNoticeProps) {
     <InlineAlert
       status="accent"
       accessibilityRole="summary"
-      className={cn('rounded-2xl bg-main/10', className)}
+      className={className}
       testID="subscription-ending-notice"
       image={
         <Chip size="sm" pointerEvents="none" className="self-center">
@@ -128,7 +128,7 @@ function PremiumNoticePaymentUnconfirmed({
     <InlineAlert
       status="danger"
       accessibilityRole="alert"
-      className={cn('items-start rounded-2xl', className)}
+      className={cn('items-start', className)}
       testID="subscription-payment-unconfirmed"
       title={t('paymentUnconfirmed.title')}
       description={t('paymentUnconfirmed.description', { date: formatDate(date) })}

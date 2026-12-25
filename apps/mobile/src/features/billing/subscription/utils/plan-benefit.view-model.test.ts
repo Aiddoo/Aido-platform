@@ -6,49 +6,23 @@ import {
 } from '../__tests__/entitlement.fixtures';
 import { toFeatureQuota } from '../apis/entitlement.mapper';
 import { EntitlementPolicy } from '../domains/entitlement.model';
-import { getPlanBenefitAmounts, getBenefitQuotaLabel } from './plan-benefit.view-model';
+import { getBenefitQuotaLabel, getPremiumBenefitAmounts } from './plan-benefit.view-model';
 
-describe('getPlanBenefitAmounts', () => {
-  it('무료 사용자의 친구 수는 초대로 늘어난 서버 한도를 쓰고 프리미엄 양은 서버 요금제 값을 쓴다', () => {
-    // Given
-    const snapshot = EntitlementPolicy.withFeatureQuota(
-      createEntitlementSnapshot(),
-      toFeatureQuota({ ...createFeatureQuotaDto('FRIEND'), limit: 7 }),
-    );
-
-    // When
-    const amounts = getPlanBenefitAmounts(snapshot);
-
-    // Then
-    expect(amounts.free.friend).toBe(7);
-    expect(amounts.premium).toEqual({
-      aiParse: PLAN_CATALOG.AI_PARSE.fairUse.premium,
-      voiceNote: PLAN_CATALOG.VOICE_NOTE.fairUse.premium,
-      voiceNoteMinutes: 30,
-      category: PLAN_CATALOG.TODO_CATEGORY.premium,
-      calendarImportDays: PLAN_CATALOG.CALENDAR_IMPORT.premium,
-    });
-  });
-
-  it.each(['PREMIUM', 'ADMIN'] as const)(
-    '%s에게도 무료 쪽은 서버의 무료 요금제 양을 보여 준다',
+describe('getPremiumBenefitAmounts', () => {
+  it.each(['FREE', 'PREMIUM', 'ADMIN'] as const)(
+    '%s에게 서버의 프리미엄 요금제 숫자를 보여 준다',
     (tier) => {
       // Given
       const snapshot = createEntitlementSnapshot({ tier });
 
       // When
-      const amounts = getPlanBenefitAmounts(snapshot);
+      const amounts = getPremiumBenefitAmounts(snapshot);
 
       // Then
-      expect(amounts.free).toEqual({
-        aiParse: PLAN_CATALOG.AI_PARSE.free,
-        voiceNote: PLAN_CATALOG.VOICE_NOTE.free,
-        voiceNoteMinutes: 3,
-        nudge: PLAN_CATALOG.NUDGE.free,
-        cheer: PLAN_CATALOG.CHEER.free,
-        friend: PLAN_CATALOG.FRIEND.free,
-        category: PLAN_CATALOG.TODO_CATEGORY.free,
-        calendarImportDays: PLAN_CATALOG.CALENDAR_IMPORT.free,
+      expect(amounts).toEqual({
+        voiceNote: PLAN_CATALOG.VOICE_NOTE.fairUse.premium,
+        voiceNoteMinutes: 30,
+        category: PLAN_CATALOG.TODO_CATEGORY.premium,
       });
     },
   );
@@ -70,11 +44,11 @@ describe('운영 중 바뀐 요금제 값', () => {
     });
 
     // When
-    const amounts = getPlanBenefitAmounts(snapshot);
+    const amounts = getPremiumBenefitAmounts(snapshot);
     const comparison = EntitlementPolicy.getPlanFeatureComparison(snapshot, 'TODO_CATEGORY');
 
     // Then
-    expect([amounts.free.category, amounts.premium.category]).toEqual([5, 50]);
+    expect(amounts.category).toBe(50);
     expect(comparison).toEqual({
       free: { type: 'amount', unit: 'items', amount: 5 },
       premium: { type: 'amount', unit: 'items', amount: 50 },

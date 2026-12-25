@@ -90,8 +90,7 @@ describe('SubscriptionScreen', () => {
     const { analytics } = await renderSubscriptionScreen(FREE, () => Promise.resolve(offering));
 
     // Then
-    const amountDueToday = await screen.findByTestId('subscription-amount-due-today');
-    expect(within(amountDueToday).getByText('₩68,000')).toBeTruthy();
+    expect(await screen.findByText('₩68,000')).toBeTruthy();
     expect(
       screen.getByTestId('subscription-purchase').props.accessibilityState.disabled,
     ).toBeFalsy();
@@ -113,7 +112,7 @@ describe('SubscriptionScreen', () => {
       // Then
       expect(await screen.findByTestId('subscription-load-failure')).toBeTruthy();
       expect(screen.getByTestId('subscription-paywall')).toBeTruthy();
-      expect(screen.queryByTestId('subscription-amount-due-today')).toBeNull();
+      expect(screen.queryByText(/₩/)).toBeNull();
       expect(screen.queryByTestId('subscription-trial-timeline')).toBeNull();
       expect(screen.queryByText('체험 끝나기 전 알림')).toBeNull();
       expect(screen.queryByTestId('subscription-purchase')).toBeNull();
@@ -195,8 +194,10 @@ describe('SubscriptionScreen', () => {
 
     // Then
     expect(await screen.findByRole('button', { name: '월간으로 시작하기' })).toBeTruthy();
-    const amountDueToday = screen.getByTestId('subscription-amount-due-today');
-    expect(within(amountDueToday).getByText('₩3,900')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /^월간 구독/ })).toBeChecked();
+    expect(screen.getByTestId('subscription-renewal-disclosure').props.children).toMatch(
+      /^월\u00A0₩3,900 정기결제/,
+    );
   });
 
   it('결제 창에서 취소하면 고른 요금제로 취소를 한 번만 센다', async () => {
@@ -308,7 +309,7 @@ describe('SubscriptionScreen', () => {
         type: 'purchased',
         status: { activeEntitlements: [], managementUrl: null },
       });
-      await user.press(await screen.findByText('월간 구독'));
+      await user.press(await screen.findByRole('radio', { name: /^월간 구독/ }));
 
       // When
       await user.press(await screen.findByRole('button', { name: '월간으로 시작하기' }));
@@ -360,14 +361,12 @@ describe('SubscriptionScreen', () => {
       expect(screen.getByText('2주 무료')).toBeTruthy();
       // 가장 큰 가격은 체험 뒤 실제 청구액이고, 오늘은 결제되지 않는다
       expect(screen.getByText('₩29,900')).toBeTruthy();
-      const amountDueToday = screen.getByTestId('subscription-amount-due-today');
-      expect(within(amountDueToday).getByText('₩0')).toBeTruthy();
       expect(screen.getByRole('button', { name: '2주 무료로 시작하기' })).toBeTruthy();
       expect(screen.getByTestId('subscription-trial-disclosure').props.children).toMatch(
         /부터 연\u00A0₩29,900 정기결제 · 언제든 해지할 수 있어요$/,
       );
       const timeline = screen.getByTestId('subscription-trial-timeline');
-      expect(within(timeline).getByText('체험 시작')).toBeTruthy();
+      expect(within(timeline).getByText('체험 시작 · ₩0')).toBeTruthy();
       expect(within(timeline).getByText('3일 전 알림')).toBeTruthy();
       expect(within(timeline).getByText('첫 결제 연 ₩29,900')).toBeTruthy();
       expect(await within(timeline).findByText('체험 끝나기 전 알림')).toBeTruthy();
