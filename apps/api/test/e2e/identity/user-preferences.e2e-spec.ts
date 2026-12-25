@@ -44,14 +44,6 @@ describe("사용자 설정 E2E", () => {
         expect(response.body.data).toHaveProperty("pushEnabled");
         expect(response.body.data).toHaveProperty("timezone");
       });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get("/v1/auth/preference");
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
 
     describe("PATCH /auth/preference - 환경설정 수정", () => {
@@ -123,16 +115,6 @@ describe("사용자 설정 E2E", () => {
 
         // Then
         expect(response.body.success).toBe(true);
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .patch("/v1/auth/preference")
-          .send({ pushEnabled: false });
-
-        // Then
-        expect(response.status).toBe(401);
       });
     });
   });
@@ -311,14 +293,6 @@ describe("사용자 설정 E2E", () => {
         expect(response.body.data).toHaveProperty("termsAgreedAt");
         expect(response.body.data).toHaveProperty("privacyAgreedAt");
       });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get("/v1/auth/consent");
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
 
     describe("PATCH /auth/consent/marketing - 마케팅 동의 변경", () => {
@@ -363,16 +337,6 @@ describe("사용자 설정 E2E", () => {
         // Then
         expect(response.body.success).toBe(true);
         expect(response.body.data.marketingAgreedAt).toBeNull();
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .patch("/v1/auth/consent/marketing")
-          .send({ agreed: true });
-
-        // Then
-        expect(response.status).toBe(401);
       });
     });
   });

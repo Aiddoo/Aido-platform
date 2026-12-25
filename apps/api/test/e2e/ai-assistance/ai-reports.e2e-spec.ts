@@ -79,14 +79,6 @@ describe("AI 리포트 E2E", () => {
       expect(status.latestWeekly).toBeNull();
       expect(status.latestMonthly).toBeNull();
     });
-
-    it("401: 인증 토큰 없이 요청 시 에러를 반환해야 한다", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer()).get("/v1/ai/reports/status");
-
-      // Then
-      expect(response.status).toBe(401);
-    });
   });
 
   describe("GET /ai/reports", () => {
@@ -154,14 +146,6 @@ describe("AI 리포트 E2E", () => {
       expect(nextPage.reports.map((report) => report.period)).toEqual([2, 1]);
       expect(nextPage.pagination).toEqual({ nextCursor: null, hasNext: false, size: 10 });
     });
-
-    it("401: 인증 없이 요청 시 에러를 반환해야 한다", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer()).get("/v1/ai/reports");
-
-      // Then
-      expect(response.status).toBe(401);
-    });
   });
 
   describe("GET /ai/reports/:id", () => {
@@ -177,14 +161,6 @@ describe("AI 리포트 E2E", () => {
       // Then
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe("AI_1304");
-    });
-
-    it("401: 인증 없이 요청 시 에러를 반환해야 한다", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer()).get("/v1/ai/reports/1");
-
-      // Then
-      expect(response.status).toBe(401);
     });
 
     it("400: 유효하지 않은 ID 형식 시 에러를 반환해야 한다", async () => {

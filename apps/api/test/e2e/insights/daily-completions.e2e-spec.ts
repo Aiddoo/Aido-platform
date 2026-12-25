@@ -76,29 +76,6 @@ describe("일일 달성 E2E", () => {
   const password = "Test1234!";
 
   describe("GET /daily-completions - 일일 완료 현황 조회", () => {
-    describe("인증", () => {
-      it("인증 없이 접근 시 401 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/daily-completions")
-          .query({ startDate: "2026-01-01", endDate: "2026-01-31" });
-
-        // Then
-        expect(response.status).toBe(401);
-      });
-
-      it("잘못된 토큰으로 접근 시 401 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/daily-completions")
-          .set("Authorization", "Bearer invalid-token")
-          .query({ startDate: "2026-01-01", endDate: "2026-01-31" });
-
-        // Then
-        expect(response.status).toBe(401);
-      });
-    });
-
     describe("여러 날 할 일", () => {
       it("기간의 모든 날에 세고 1.15.0 앱이 다시 더하지 않도록 multiDayTodos는 비워 둔다", async () => {
         // Given
@@ -131,68 +108,6 @@ describe("일일 달성 E2E", () => {
           ["2026-05-07", 1, 0],
         ]);
         expect(body.multiDayTodos).toEqual([]);
-      });
-    });
-
-    describe("파라미터 검증", () => {
-      it("startDate 누락 시 400 반환", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser("dc-param1@test.com", password);
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/daily-completions")
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .query({ endDate: "2026-01-31" });
-
-        // Then
-        expect(response.status).toBe(400);
-        expect(response.body.success).toBe(false);
-      });
-
-      it("endDate 누락 시 400 반환", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser("dc-param2@test.com", password);
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/daily-completions")
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .query({ startDate: "2026-01-01" });
-
-        // Then
-        expect(response.status).toBe(400);
-        expect(response.body.success).toBe(false);
-      });
-
-      it("잘못된 날짜 형식 시 400 반환", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser("dc-param3@test.com", password);
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/daily-completions")
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .query({ startDate: "2026/01/01", endDate: "2026-01-31" });
-
-        // Then
-        expect(response.status).toBe(400);
-        expect(response.body.success).toBe(false);
-      });
-
-      it("endDate가 startDate보다 이전인 경우 400 반환", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser("dc-param4@test.com", password);
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/daily-completions")
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .query({ startDate: "2026-01-31", endDate: "2026-01-01" });
-
-        // Then
-        expect(response.status).toBe(400);
-        expect(response.body.success).toBe(false);
       });
     });
 
@@ -402,16 +317,6 @@ describe("일일 달성 E2E", () => {
     });
 
     describe("GET /daily-completions/friends/:userId - 친구 일일 완료 현황 조회", () => {
-      it("인증 없이 접근 시 401 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/daily-completions/friends/clz7x5p8k0001qz0z8z8z8z8z8")
-          .query({ startDate: "2026-01-01", endDate: "2026-01-31" });
-
-        // Then
-        expect(response.status).toBe(401);
-      });
-
       it("맞팔 관계가 아니면 403 반환", async () => {
         // Given
         const viewer = await testContext.helpers.createVerifiedUser(

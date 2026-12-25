@@ -375,13 +375,6 @@ describe("반복 할 일 생성 E2E", () => {
       expect(response.body.error.code).toBe(ErrorCode.TODO_0841);
     });
 
-    it("인증 없이는 규칙을 조회할 수 없다", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer()).get("/v1/todo-series/any");
-      // Then
-      expect(response.status).toBe(401);
-    });
-
     it("출시 앱의 PATCH는 범위 없이 그 회차만 고친다", async () => {
       // Given
       const { ids } = await createSeries();

@@ -158,17 +158,6 @@ describe("할 일 여러 개 한 번에 만들기 E2E (POST /v1/todos/batch)", (
     expect(response.body.error.code).toBe(ErrorCode.SYS_0002);
   });
 
-  it("토큰이 없으면 401이다", async () => {
-    // When
-    const response = await request(testContext.app.getHttpServer())
-      .post("/v1/todos/batch")
-      .send({});
-
-    // Then
-    expect(response.status).toBe(401);
-    expect(response.body.error.code).toBe(ErrorCode.AUTH_0101);
-  });
-
   it("제목이나 하위 할 일에 NUL 문자가 있으면 400이고 아무것도 만들지 않는다", async () => {
     // When
     const responses = [

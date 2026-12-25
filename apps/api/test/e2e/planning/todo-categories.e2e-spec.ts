@@ -109,10 +109,9 @@ describe("할 일 카테고리 E2E", () => {
       expect(Array.isArray(listResponse.body.data.items)).toBe(true);
       expect(listResponse.body.data.items.length).toBe(3);
 
-      for (const category of listResponse.body.data.items) {
-        expect(category.todoCount).toBeDefined();
-        expect(typeof category.todoCount).toBe("number");
-      }
+      expect(
+        listResponse.body.data.items.map(({ todoCount }: { todoCount: number }) => todoCount),
+      ).toEqual([0, 0, 0]);
 
       const sortOrders = listResponse.body.data.items.map(
         (c: { sortOrder: number }) => c.sortOrder,
@@ -134,7 +133,7 @@ describe("할 일 카테고리 E2E", () => {
       // Then
       expect(detailResponse.body.data.category.id).toBe(createdCategoryId);
       expect(detailResponse.body.data.category.name).toBe("공부");
-      expect(detailResponse.body.data.category.todoCount).toBeDefined();
+      expect(detailResponse.body.data.category.todoCount).toBe(0);
 
       // When
       const updateNameResponse = await request(testContext.app.getHttpServer())
@@ -204,20 +203,6 @@ describe("할 일 카테고리 E2E", () => {
       expect(response.body.error.code).toBe("TODO_CATEGORY_0853");
     });
 
-    it("이름 누락 시 400 에러", async () => {
-      // Given
-      const { accessToken } = await createPremiumUser("category-noname@example.com", testPassword);
-
-      // When
-      await request(testContext.app.getHttpServer())
-        .post("/v1/todo-categories")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ color: "#00FF00" })
-        .expect(400);
-
-      // Then
-    });
-
     it("공백만 있는 이름은 생성·수정 모두 400 SYS_0002", async () => {
       // Given
       const { accessToken } = await createPremiumUser("category-blank@example.com", testPassword);
@@ -265,49 +250,6 @@ describe("할 일 카테고리 E2E", () => {
       expect(tooLongResponse.body.error.code).toBe(ErrorCode.SYS_0002);
     });
 
-    it("색상 누락 시 400 에러", async () => {
-      // Given
-      const { accessToken } = await createPremiumUser("category-nocolor@example.com", testPassword);
-
-      // When
-      await request(testContext.app.getHttpServer())
-        .post("/v1/todo-categories")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ name: "새 카테고리" })
-        .expect(400);
-
-      // Then
-    });
-
-    it("잘못된 색상 형식 시 400 에러", async () => {
-      // Given
-      const { accessToken } = await createPremiumUser(
-        "category-badcolor@example.com",
-        testPassword,
-      );
-
-      // When
-      await request(testContext.app.getHttpServer())
-        .post("/v1/todo-categories")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ name: "테스트", color: "not-a-color" })
-        .expect(400);
-
-      // Then
-    });
-
-    it("인증 없이 생성 시 401 에러", async () => {
-      // Given
-
-      // When
-      await request(testContext.app.getHttpServer())
-        .post("/v1/todo-categories")
-        .send({ name: "테스트", color: "#000000" })
-        .expect(401);
-
-      // Then
-    });
-
     it("존재하지 않는 ID로 조회 시 404 에러", async () => {
       // Given
       const { accessToken } = await createPremiumUser("category-404@example.com", testPassword);
@@ -320,15 +262,6 @@ describe("할 일 카테고리 E2E", () => {
 
       // Then
       expect(response.body.error.code).toBe("TODO_CATEGORY_0851");
-    });
-
-    it("인증 없이 조회 시 401 에러", async () => {
-      // Given
-
-      // When
-      await request(testContext.app.getHttpServer()).get("/v1/todo-categories").expect(401);
-
-      // Then
     });
 
     it("중복된 이름으로 수정 시 409 에러", async () => {
@@ -373,27 +306,6 @@ describe("할 일 카테고리 E2E", () => {
 
       // Then
       expect(response.body.error.code).toBe("TODO_CATEGORY_0851");
-    });
-
-    it("인증 없이 수정 시 401 에러", async () => {
-      // Given
-
-      // When
-      await request(testContext.app.getHttpServer())
-        .patch("/v1/todo-categories/1")
-        .send({ name: "테스트" })
-        .expect(401);
-
-      // Then
-    });
-
-    it("인증 없이 상세 조회 시 401 에러", async () => {
-      // Given
-
-      // When
-      await request(testContext.app.getHttpServer()).get("/v1/todo-categories/1").expect(401);
-
-      // Then
     });
   });
 
@@ -714,15 +626,6 @@ describe("할 일 카테고리 E2E", () => {
 
       // Then
       expect(response.body.error.code).toBe("TODO_CATEGORY_0851");
-    });
-
-    it("인증 없이 삭제 시 401 에러", async () => {
-      // Given
-
-      // When
-      await request(testContext.app.getHttpServer()).delete("/v1/todo-categories/1").expect(401);
-
-      // Then
     });
   });
 

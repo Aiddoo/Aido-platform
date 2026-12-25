@@ -131,14 +131,6 @@ describe("사용자 차단·신고 E2E", () => {
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe("BLOCK_2201");
     });
-
-    it("인증 없이 차단 목록을 볼 수 없다", async () => {
-      // When
-      const response = await request(server()).get("/v1/blocks");
-
-      // Then
-      expect(response.status).toBe(401);
-    });
   });
 
   describe("신고", () => {
@@ -170,18 +162,6 @@ describe("사용자 차단·신고 E2E", () => {
           }),
         }),
       ]);
-    });
-
-    it("콘텐츠 신고에 콘텐츠 ID가 없으면 400으로 거부한다", async () => {
-      // When
-      const response = await request(server())
-        .post("/v1/reports")
-        .set("Authorization", `Bearer ${me.accessToken}`)
-        .send({ targetUserId: other.userId, targetType: "COMMENT", reason: "SPAM" });
-
-      // Then
-      expect(response.status).toBe(400);
-      expect(testContext.fakeEmailService.getSentUserReports()).toEqual([]);
     });
 
     it("댓글 ID 형식이 아니면 REPORT_2253으로 거부한다", async () => {

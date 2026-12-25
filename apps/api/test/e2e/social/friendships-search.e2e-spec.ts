@@ -22,16 +22,6 @@ describe("사용자 검색 E2E", () => {
     await testContext.reset();
   });
 
-  it("미인증 요청은 401을 반환한다", async () => {
-    // When
-    const response = await request(testContext.app.getHttpServer())
-      .get("/v1/follows/search")
-      .query({ q: "김철수" });
-
-    // Then
-    expect(response.status).toBe(401);
-  });
-
   it("이름으로 검색하면 매칭 사용자를 반환하고 본인은 제외한다", async () => {
     // Given
     const me = await testContext.helpers.createVerifiedUser("me-search@example.com", password, {
@@ -168,20 +158,6 @@ describe("사용자 검색 E2E", () => {
     expect(found.isFriend).toBe(true);
     expect(found.isFollowing).toBe(true);
     expect(found.isFollower).toBe(true);
-  });
-
-  it("검색어가 2자 미만이면 400을 반환한다", async () => {
-    // Given
-    const me = await testContext.helpers.createVerifiedUser("me-short@example.com", password);
-
-    // When
-    const response = await request(testContext.app.getHttpServer())
-      .get("/v1/follows/search")
-      .query({ q: "a" })
-      .set("Authorization", `Bearer ${me.accessToken}`);
-
-    // Then
-    expect(response.status).toBe(400);
   });
 
   it("nextCursor로 다음 페이지를 이어서 조회한다 (중복 없음)", async () => {

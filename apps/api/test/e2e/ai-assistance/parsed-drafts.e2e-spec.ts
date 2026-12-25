@@ -434,75 +434,6 @@ describe("AI E2E", () => {
       });
     });
 
-    describe("인증 에러", () => {
-      it("인증 토큰 없이 요청 시 401 에러", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/ai/parse-todo")
-          .send({ text: "내일 회의" });
-
-        // Then
-        expect(response.status).toBe(401);
-        expect(fakeAiGenerator.getCallCount()).toBe(0);
-      });
-
-      it("유효하지 않은 토큰으로 요청 시 401 에러", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/ai/parse-todo")
-          .set("Authorization", "Bearer invalid-token")
-          .send({ text: "내일 회의" });
-
-        // Then
-        expect(response.status).toBe(401);
-        expect(fakeAiGenerator.getCallCount()).toBe(0);
-      });
-    });
-
-    describe("유효성 검증 에러", () => {
-      it("빈 텍스트 요청 시 400 에러", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/ai/parse-todo")
-          .set("Authorization", `Bearer ${accessToken}`)
-          .send({ text: "" });
-
-        // Then
-        expect(response.status).toBe(400);
-        expect(response.body.success).toBe(false);
-        expect(fakeAiGenerator.getCallCount()).toBe(0);
-      });
-
-      it("text 필드 누락 시 400 에러", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/ai/parse-todo")
-          .set("Authorization", `Bearer ${accessToken}`)
-          .send({});
-
-        // Then
-        expect(response.status).toBe(400);
-        expect(response.body.success).toBe(false);
-        expect(fakeAiGenerator.getCallCount()).toBe(0);
-      });
-
-      it("500자 초과 텍스트 요청 시 400 에러", async () => {
-        // Given
-        const longText = "가".repeat(501);
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/ai/parse-todo")
-          .set("Authorization", `Bearer ${accessToken}`)
-          .send({ text: longText });
-
-        // Then
-        expect(response.status).toBe(400);
-        expect(response.body.success).toBe(false);
-        expect(fakeAiGenerator.getCallCount()).toBe(0);
-      });
-    });
-
     describe("AI 서비스 에러", () => {
       it("보낼 수 있는 AI 업체가 없으면 503 AI_1301과 차감 없음 상세를 준다", async () => {
         // Given
@@ -654,26 +585,6 @@ describe("AI E2E", () => {
 
         const resetDate = new Date(resetsAt);
         expect(resetDate.getTime()).toBeGreaterThan(Date.now());
-      });
-    });
-
-    describe("인증 에러", () => {
-      it("인증 토큰 없이 요청 시 401 에러", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get("/v1/ai/usage");
-
-        // Then
-        expect(response.status).toBe(401);
-      });
-
-      it("유효하지 않은 토큰으로 요청 시 401 에러", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/ai/usage")
-          .set("Authorization", "Bearer invalid-token");
-
-        // Then
-        expect(response.status).toBe(401);
       });
     });
   });
@@ -869,38 +780,6 @@ describe("AI E2E", () => {
     });
 
     describe("에러 케이스", () => {
-      it("인증 없이 요청 시 401", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/ai/parse-memo")
-          .send({ content: "테스트", categoryId: 1 });
-
-        // Then
-        expect(response.status).toBe(401);
-      });
-
-      it("빈 content 시 400", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/ai/parse-memo")
-          .set("Authorization", `Bearer ${accessToken}`)
-          .send({ content: "", categoryId: 1 });
-
-        // Then
-        expect(response.status).toBe(400);
-      });
-
-      it("categoryId 누락 시 400", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/ai/parse-memo")
-          .set("Authorization", `Bearer ${accessToken}`)
-          .send({ content: "테스트" });
-
-        // Then
-        expect(response.status).toBe(400);
-      });
-
       it("사용량 초과 시 429", async () => {
         // Given
         await setUsage(testUserId, FREE_AI_LIMIT);

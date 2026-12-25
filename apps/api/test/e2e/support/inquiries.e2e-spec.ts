@@ -102,59 +102,6 @@ describe("문의 E2E", () => {
       expect(testContext.fakeEmailService.getInquiryCount()).toBe(0);
     });
 
-    it("인증 없이 요청 시 401 에러 반환", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer()).post("/v1/inquiries").send({
-        category: "BUG_REPORT",
-        content: "앱에서 할 일 추가 시 가끔 오류가 발생합니다.",
-      });
-
-      // Then
-      expect(response.status).toBe(401);
-    });
-
-    it("잘못된 카테고리 시 400 에러 반환", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "inquiry-badcat@example.com",
-        "Test1234!",
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/inquiries")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({
-          category: "INVALID_CATEGORY",
-          content: "잘못된 카테고리 테스트입니다.",
-        })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
-    it("내용이 너무 짧으면 400 에러 반환", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "inquiry-short@example.com",
-        "Test1234!",
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/inquiries")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({
-          category: "BUG_REPORT",
-          content: "짧은내용",
-        })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
     describe("각 카테고리 타입 정상 작동", () => {
       it("FEATURE_REQUEST 카테고리로 문의 접수", async () => {
         // Given

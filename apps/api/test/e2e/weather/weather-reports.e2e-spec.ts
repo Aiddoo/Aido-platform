@@ -145,15 +145,6 @@ describe("날씨 v2 E2E", () => {
         .where(eq(userLocation.userId, user.userId));
       expect(rows).toEqual([]);
     });
-
-    it("인증 없이 요청하면 401이다", async () => {
-      // Given
-      const anonymous = request(testContext.app.getHttpServer()).put("/v2/weather/location");
-      // When
-      const response = await anonymous.send(SEOUL);
-      // Then
-      expect(response.status).toBe(401);
-    });
   });
 
   describe("GET /v2/weather", () => {

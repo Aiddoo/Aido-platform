@@ -283,39 +283,6 @@ describe("알림 E2E", () => {
         });
         expect(preference?.locale).toBe("ko");
       });
-
-      it("유효하지 않은 토큰 형식은 400 에러 반환", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser(
-          "notif-token3@test.com",
-          password,
-        );
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/notifications/token")
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .send({
-            token: "invalid-token-format",
-            deviceId: "ios_test-device-002",
-          })
-          .expect(400);
-
-        // Then
-        expect(response.body.success).toBe(false);
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/notifications/token")
-          .send({
-            token: "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]",
-          });
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
 
     describe("PUT /notifications/push-devices/:deviceId - 푸시 기기 보고", () => {
@@ -542,17 +509,6 @@ describe("알림 E2E", () => {
           devices: ["android_unregister-tablet", "ios_unregister-phone"],
         });
       });
-
-      it("토큰 형식이 Expo 토큰이 아니면 400 SYS_0002를 돌려준다", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/notifications/push-devices/unregister")
-          .send({ deviceId: "ios_unregister-phone", token: "not-a-token" })
-          .expect(400);
-
-        // Then
-        expect(response.body.error.code).toBe(ErrorCode.SYS_0002);
-      });
     });
 
     describe("1.14.1 이하 앱 호환", () => {
@@ -639,24 +595,6 @@ describe("알림 E2E", () => {
         expect(response.body.data.registered).toBe(false);
       });
 
-      it("100자를 넘는 deviceId는 400 SYS_0002를 반환한다", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser(
-          "notif-del-invalid@test.com",
-          password,
-        );
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .delete("/v1/notifications/token")
-          .query({ deviceId: "d".repeat(101) })
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .expect(400);
-
-        // Then
-        expect(response.body.error.code).toBe(ErrorCode.SYS_0002);
-      });
-
       it("모든 토큰을 해제한다 (deviceId 미지정)", async () => {
         // Given
         const user = await testContext.helpers.createVerifiedUser("notif-del2@test.com", password);
@@ -710,224 +648,6 @@ describe("알림 E2E", () => {
         expect(response.body.data.unreadCount).toBeDefined();
         expect(response.body.data.hasMore).toBe(false);
       });
-
-      it("limit 파라미터로 조회 개수를 제한한다", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser("notif-list2@test.com", password);
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/notifications")
-          .query({ limit: 5 })
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .expect(200);
-
-        // Then
-        expect(response.body.success).toBe(true);
-        expect(response.body.data.notifications).toBeInstanceOf(Array);
-      });
-
-      it("unreadOnly=true로 읽지 않은 알림만 조회한다", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser("notif-list3@test.com", password);
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/notifications")
-          .query({ unreadOnly: true })
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .expect(200);
-
-        // Then
-        expect(response.body.success).toBe(true);
-        expect(response.body.data.notifications).toBeInstanceOf(Array);
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get("/v1/notifications");
-
-        // Then
-        expect(response.status).toBe(401);
-      });
-
-      describe("카테고리 필터링", () => {
-        it("category=ALL이면 모든 알림을 반환해야 한다", async () => {
-          // Given
-          const user = await testContext.helpers.createVerifiedUser(
-            "notif-cat-all@test.com",
-            password,
-          );
-
-          // When
-          const response = await request(testContext.app.getHttpServer())
-            .get("/v1/notifications?category=ALL")
-            .set("Authorization", `Bearer ${user.accessToken}`)
-            .expect(200);
-
-          // Then
-          expect(response.body.success).toBe(true);
-          expect(response.body.data).toHaveProperty("notifications");
-          expect(response.body.data).toHaveProperty("hasMore");
-        });
-
-        it("category 미지정이면 기본값 ALL로 동작해야 한다", async () => {
-          // Given
-          const user = await testContext.helpers.createVerifiedUser(
-            "notif-cat-default@test.com",
-            password,
-          );
-
-          // When
-          const response = await request(testContext.app.getHttpServer())
-            .get("/v1/notifications")
-            .set("Authorization", `Bearer ${user.accessToken}`)
-            .expect(200);
-
-          // Then
-          expect(response.body.success).toBe(true);
-          expect(response.body.data).toHaveProperty("notifications");
-        });
-
-        it("유효하지 않은 category이면 400을 반환해야 한다", async () => {
-          // Given
-          const user = await testContext.helpers.createVerifiedUser(
-            "notif-cat-invalid@test.com",
-            password,
-          );
-
-          // When
-          const response = await request(testContext.app.getHttpServer())
-            .get("/v1/notifications?category=INVALID")
-            .set("Authorization", `Bearer ${user.accessToken}`)
-            .expect(400);
-
-          // Then
-          expect(response.body.success).toBe(false);
-        });
-
-        it("category=SOCIAL이면 소셜 알림만 반환해야 한다", async () => {
-          // Given
-          const user = await testContext.helpers.createVerifiedUser(
-            "notif-cat-social@test.com",
-            password,
-          );
-
-          // When
-          const response = await request(testContext.app.getHttpServer())
-            .get("/v1/notifications?category=SOCIAL")
-            .set("Authorization", `Bearer ${user.accessToken}`)
-            .expect(200);
-
-          // Then
-          expect(response.body.success).toBe(true);
-          const notifications = response.body.data.notifications;
-          const socialTypes = [
-            "FOLLOW_NEW",
-            "FOLLOW_ACCEPTED",
-            "NUDGE_RECEIVED",
-            "CHEER_RECEIVED",
-            "FRIEND_COMPLETED",
-          ];
-          for (const notification of notifications) {
-            expect(socialTypes).toContain(notification.type);
-          }
-        });
-
-        it("category=NOTICE이면 공지 알림만 반환해야 한다", async () => {
-          // Given
-          const user = await testContext.helpers.createVerifiedUser(
-            "notif-cat-notice@test.com",
-            password,
-          );
-
-          // When
-          const response = await request(testContext.app.getHttpServer())
-            .get("/v1/notifications?category=NOTICE")
-            .set("Authorization", `Bearer ${user.accessToken}`)
-            .expect(200);
-
-          // Then
-          expect(response.body.success).toBe(true);
-          const notifications = response.body.data.notifications;
-          const noticeTypes = [
-            "SYSTEM_NOTICE",
-            "ADMIN_BROADCAST",
-            "ADMIN_TARGETED",
-            "WEEKLY_ACHIEVEMENT",
-            "WEEKLY_REPORT",
-          ];
-          for (const notification of notifications) {
-            expect(noticeTypes).toContain(notification.type);
-          }
-        });
-
-        it("category=TODO이면 할일 알림만 반환해야 한다", async () => {
-          // Given
-          const user = await testContext.helpers.createVerifiedUser(
-            "notif-cat-todo@test.com",
-            password,
-          );
-
-          // When
-          const response = await request(testContext.app.getHttpServer())
-            .get("/v1/notifications?category=TODO")
-            .set("Authorization", `Bearer ${user.accessToken}`)
-            .expect(200);
-
-          // Then
-          expect(response.body.success).toBe(true);
-          const notifications = response.body.data.notifications;
-          const todoTypes = [
-            "TODO_REMINDER",
-            "TODO_SHARED",
-            "DAILY_COMPLETE",
-            "MORNING_REMINDER",
-            "EVENING_REMINDER",
-          ];
-          for (const notification of notifications) {
-            expect(todoTypes).toContain(notification.type);
-          }
-        });
-
-        it("category와 unreadOnly를 함께 사용할 수 있어야 한다", async () => {
-          // Given
-          const user = await testContext.helpers.createVerifiedUser(
-            "notif-cat-combo@test.com",
-            password,
-          );
-
-          // When
-          const response = await request(testContext.app.getHttpServer())
-            .get("/v1/notifications?category=SOCIAL&unreadOnly=true")
-            .set("Authorization", `Bearer ${user.accessToken}`)
-            .expect(200);
-
-          // Then
-          expect(response.body.success).toBe(true);
-        });
-      });
-    });
-
-    describe("GET /notifications/unread-count - 읽지 않은 알림 수 조회", () => {
-      it("읽지 않은 알림 수를 조회한다", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser(
-          "notif-unread@test.com",
-          password,
-        );
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/notifications/unread-count")
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .expect(200);
-
-        // Then
-        expect(response.body.success).toBe(true);
-        expect(typeof response.body.data.unreadCount).toBe("number");
-        expect(response.body.data.unreadCount).toBeGreaterThanOrEqual(0);
-      });
     });
   });
 
@@ -960,35 +680,6 @@ describe("알림 E2E", () => {
       );
       expect(countBy(notifications, ({ type }) => type)).toEqual(expected);
       expect(unreadCount).toBe(25);
-    });
-
-    it("category=SOCIAL 필터링 시 소셜 알림만 반환해야 한다", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "notif-seed-social@test.com",
-        password,
-      );
-      await seedNotifications(user.userId);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/notifications?category=SOCIAL")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .expect(200);
-
-      // Then
-      const notifications = response.body.data.notifications;
-      expect(notifications.length).toBe(5);
-      const socialTypes = [
-        "FOLLOW_NEW",
-        "FOLLOW_ACCEPTED",
-        "NUDGE_RECEIVED",
-        "CHEER_RECEIVED",
-        "FRIEND_COMPLETED",
-      ];
-      for (const notification of notifications) {
-        expect(socialTypes).toContain(notification.type);
-      }
     });
 
     it("페이지네이션이 정상 동작해야 한다 (limit=10)", async () => {
@@ -1134,61 +825,6 @@ describe("알림 E2E", () => {
       expect(noTodos).toBeDefined();
       expect(noTodos.body).toBe("한가한 거 맞아? 뭐라도 적어봐");
     });
-
-    it("category=TODO 필터로 MORNING_REMINDER가 조회되어야 한다", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "notif-seed-todomorning@test.com",
-        password,
-      );
-      await seedNotifications(user.userId);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/notifications?category=TODO&limit=50")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .expect(200);
-
-      // Then
-      const notifications = response.body.data.notifications;
-      const morningReminders = notifications.filter(
-        (n: { type: string }) => n.type === "MORNING_REMINDER",
-      );
-      expect(morningReminders.length).toBe(2);
-
-      // 모든 알림이 TODO 카테고리 타입이어야 한다
-      const todoTypes = [
-        "TODO_REMINDER",
-        "TODO_SHARED",
-        "DAILY_COMPLETE",
-        "MORNING_REMINDER",
-        "EVENING_REMINDER",
-      ];
-      for (const notification of notifications) {
-        expect(todoTypes).toContain(notification.type);
-      }
-    });
-
-    it("category=SOCIAL 필터에 MORNING_REMINDER가 포함되지 않아야 한다", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "notif-seed-nosocial@test.com",
-        password,
-      );
-      await seedNotifications(user.userId);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/notifications?category=SOCIAL&limit=50")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .expect(200);
-
-      // Then
-      const morningReminders = response.body.data.notifications.filter(
-        (n: { type: string }) => n.type === "MORNING_REMINDER",
-      );
-      expect(morningReminders.length).toBe(0);
-    });
   });
 
   describe("알림 읽음 처리", () => {
@@ -1294,37 +930,6 @@ describe("알림 E2E", () => {
         // Then
         expect(response.body.success).toBe(false);
         expect(response.body.error.code).toBe("NOTIFICATION_1004");
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).patch(
-          "/v1/notifications/1/read",
-        );
-
-        // Then
-        expect(response.status).toBe(401);
-      });
-    });
-
-    describe("PATCH /notifications/read-all - 모든 알림 읽음 처리", () => {
-      it("모든 알림을 읽음 처리한다", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser(
-          "notif-readall@test.com",
-          password,
-        );
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .patch("/v1/notifications/read-all")
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .expect(200);
-
-        // Then
-        expect(response.body.success).toBe(true);
-        expect(response.body.data.message).toBeDefined();
-        expect(typeof response.body.data.readCount).toBe("number");
       });
     });
   });

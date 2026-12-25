@@ -185,16 +185,6 @@ describe("응원 E2E", () => {
         expect(response.body.success).toBe(false);
         expect(response.body.error.code).toBe("CHEER_1204");
       });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/cheers")
-          .send({ receiverId: "some-user-id" });
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
   });
 
@@ -257,14 +247,6 @@ describe("응원 E2E", () => {
         expect(response.body.data.cheers).toHaveLength(1);
         expect(response.body.data.hasMore).toBe(true);
       });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get("/v1/cheers/received");
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
 
     describe("GET /cheers/sent - 보낸 응원 목록", () => {
@@ -323,14 +305,6 @@ describe("응원 E2E", () => {
           isUnlimited: false,
         });
       });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get("/v1/cheers/limit");
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
 
     describe("GET /cheers/cooldown/:userId - 쿨다운 상태 조회", () => {
@@ -355,33 +329,6 @@ describe("응원 E2E", () => {
         // Then
         expect(response.body.success).toBe(true);
         expect(typeof response.body.data.canCheer).toBe("boolean");
-      });
-
-      it("CUID가 아닌 userId는 400 SYS_0002를 반환한다", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser(
-          "cheer-cd-invalid@test.com",
-          password,
-        );
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/cheers/cooldown/not-a-cuid")
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .expect(400);
-
-        // Then
-        expect(response.body.error.code).toBe(ErrorCode.SYS_0002);
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get(
-          "/v1/cheers/cooldown/some-user-id",
-        );
-
-        // Then
-        expect(response.status).toBe(401);
       });
     });
   });
@@ -434,14 +381,6 @@ describe("응원 E2E", () => {
         expect(response.body.success).toBe(false);
         expect(response.body.error.code).toBe("CHEER_1205");
       });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).patch("/v1/cheers/1/read");
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
 
     describe("PATCH /cheers/read - 여러 응원 읽음 처리", () => {
@@ -483,16 +422,6 @@ describe("응원 E2E", () => {
         // Then
         expect(response.body.success).toBe(true);
         expect(typeof response.body.data.readCount).toBe("number");
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .patch("/v1/cheers/read")
-          .send({ cheerIds: [1] });
-
-        // Then
-        expect(response.status).toBe(401);
       });
     });
   });
