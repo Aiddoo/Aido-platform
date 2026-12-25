@@ -10,3 +10,8 @@ export interface UserSearchResultReadModel {
   readonly isRequestPending: boolean;
   readonly rank: number;
 }
+
+export interface UserSearchFirstPageReadModel {
+  readonly results: readonly UserSearchResultReadModel[];
+  readonly totalCount: number;
+}

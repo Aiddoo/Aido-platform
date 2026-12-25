@@ -28,7 +28,7 @@ function setup(results: readonly UserSearchResultReadModel[] = [], totalCount?: 
 }
 
 describe("SearchUsersUseCase — 사용자 검색", () => {
-  it("정리한 검색어와 대문자 태그로 size+1개를 찾고 전체 개수를 함께 준다", async () => {
+  it("첫 쪽은 정리한 검색어와 대문자 태그로 size+1명을 찾고 전체 수를 따로 세지 않고 함께 준다", async () => {
     // Given
     const { useCase, searchReader } = setup([searchResult("first", 0)], 1);
 
@@ -41,6 +41,7 @@ describe("SearchUsersUseCase — 사용자 검색", () => {
     ]);
     expect(result.page.items.map((item) => item.user.id)).toEqual(["first"]);
     expect(result.totalCount).toBe(1);
+    expect(searchReader.countCalls).toBe(0);
     expect(result.page.pagination).toMatchObject({ hasNext: false, nextCursor: null });
   });
 

@@ -62,8 +62,8 @@ describe("DrizzleUserSearchReader (실제 PostgreSQL)", () => {
     const criteria = criteriaExcluding(() => sql`true`);
 
     // When
-    const [matches, count] = await Promise.all([
-      reader.searchActiveUsers({ criteria, after: null, limit: 10 }),
+    const [{ matches, totalCount }, count] = await Promise.all([
+      reader.searchFirstPage({ criteria, limit: 10 }),
       reader.countActiveUsers(criteria),
     ]);
 
@@ -72,7 +72,7 @@ describe("DrizzleUserSearchReader (실제 PostgreSQL)", () => {
       [FIRST_MATCH_ID, 1],
       [SECOND_MATCH_ID, 1],
     ]);
-    expect(count).toBe(2);
+    expect([totalCount, count]).toEqual([2, 2]);
   });
 
   it("부르는 쪽이 넘긴 제외 조건에 걸린 사용자는 결과와 개수에서 빠진다", async () => {
@@ -80,14 +80,33 @@ describe("DrizzleUserSearchReader (실제 PostgreSQL)", () => {
     const criteria = criteriaExcluding((userIdColumn) => ne(userIdColumn, FIRST_MATCH_ID));
 
     // When
-    const [matches, count] = await Promise.all([
-      reader.searchActiveUsers({ criteria, after: null, limit: 10 }),
+    const [{ matches, totalCount }, count] = await Promise.all([
+      reader.searchFirstPage({ criteria, limit: 10 }),
       reader.countActiveUsers(criteria),
     ]);
 
     // Then
     expect(matches.map((match) => match.user.userId.value)).toEqual([SECOND_MATCH_ID]);
-    expect(count).toBe(1);
+    expect([totalCount, count]).toEqual([1, 1]);
+  });
+
+  it("첫 쪽의 전체 수는 자른 결과 수가 아니라 찾은 사람 수이고, 없으면 0이다", async () => {
+    // Given
+    const criteria = criteriaExcluding(() => sql`true`);
+
+    // When
+    const [cut, none] = await Promise.all([
+      reader.searchFirstPage({ criteria, limit: 1 }),
+      reader.searchFirstPage({
+        criteria: { ...criteria, tag: "NOBODY", name: "nobody" },
+        limit: 1,
+      }),
+    ]);
+
+    // Then
+    expect(cut.matches.map((match) => match.user.userId.value)).toEqual([FIRST_MATCH_ID]);
+    expect(cut.totalCount).toBe(2);
+    expect(none).toEqual({ matches: [], totalCount: 0 });
   });
 
   it("검색어의 %와 _는 와일드카드가 아니라 글자 그대로 찾는다", async () => {
@@ -106,10 +125,10 @@ describe("DrizzleUserSearchReader (실제 PostgreSQL)", () => {
           tag: fragment,
           name: fragment,
         };
-        const matches = await reader.searchActiveUsers({ criteria, after: null, limit: 10 });
+        const { matches, totalCount } = await reader.searchFirstPage({ criteria, limit: 10 });
         return {
           ranks: matches.map((match) => [match.user.userId.value, match.rank]),
-          count: await reader.countActiveUsers(criteria),
+          count: totalCount,
         };
       }),
     );
