@@ -20,7 +20,7 @@ export function useShareCertificateMutationOptions() {
     // 공유는 기기 안의 일이라 오프라인에도 멈추지 않는다
     networkMode: 'always',
     mutationFn: async (certificate: ViewCaptureHandle | null): Promise<ShareOutcome> => {
-      if (!(await systemShare.isImageShareAvailable())) {
+      if (!(await systemShare.isFileShareAvailable())) {
         return 'unsupported';
       }
       const uri = await viewCapture.capture(certificate);

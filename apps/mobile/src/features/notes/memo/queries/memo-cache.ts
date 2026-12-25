@@ -1,0 +1,7 @@
+import type { QueryClient } from '@tanstack/react-query';
+
+import { MEMO_QUERY_KEYS } from './memo-query-keys';
+
+export function invalidateMemos(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: MEMO_QUERY_KEYS.all });
+}

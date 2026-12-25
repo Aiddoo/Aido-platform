@@ -1,5 +1,7 @@
 import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
+import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
+import { createMemoDto, createMemoListDto } from '@src/features/notes/memo/__tests__/memo.fixtures';
 import { MINUTE_MS } from '@src/shared/constants/time-units';
 import { ThemeProvider } from '@src/shared/providers/theme-provider';
 import {
@@ -140,6 +142,43 @@ describe('MyPageMenuPane', () => {
       expect(getTrackedEvents(analytics, 'todo_import_entry_tapped')).toEqual([
         { source: 'mypage' },
       ]);
+    });
+  });
+
+  describe('메모 내보내기 줄', () => {
+    async function renderMenuWithMemos(items: ReturnType<typeof createMemoDto>[]) {
+      const httpClient = createHttpClientStub();
+      const responses: Record<string, unknown> = {
+        'v1/auth/me': createCurrentUserDto(),
+        'v1/memos': createMemoListDto(items),
+      };
+      // 다른 칸의 조회는 이 테스트와 상관없어 받는 중으로 둔다
+      httpClient.get.mockImplementation((path) =>
+        path in responses
+          ? Promise.resolve(ok(responses[path]))
+          : new Promise<never>(() => undefined),
+      );
+      await renderMenu(createTestDi({ ports: { httpClient } }));
+      await waitFor(() =>
+        expect(httpClient.get).toHaveBeenCalledWith('v1/memos', expect.anything()),
+      );
+      await act(() => jest.advanceTimersByTimeAsync(0));
+    }
+
+    it('메모가 있으면 보인다', async () => {
+      // When
+      await renderMenuWithMemos([createMemoDto()]);
+
+      // Then
+      expect(screen.getByText('메모 내보내기')).toBeOnTheScreen();
+    });
+
+    it('메모가 없으면 보이지 않는다', async () => {
+      // When
+      await renderMenuWithMemos([]);
+
+      // Then
+      expect(screen.queryByText('메모 내보내기')).toBeNull();
     });
   });
 });

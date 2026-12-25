@@ -76,4 +76,17 @@ export const expoLocalFileSystem: LocalFileSystem = {
       target.delete();
     }
   },
+
+  writeCacheTextFile: async (name, text) => {
+    const file = new File(Paths.cache, name);
+    await file.write(text);
+    return file.uri;
+  },
+
+  removeCacheFile: (name) => {
+    const file = new File(Paths.cache, name);
+    if (file.exists) {
+      file.delete();
+    }
+  },
 };

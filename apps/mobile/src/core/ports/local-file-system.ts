@@ -6,7 +6,7 @@ export interface LocalFileEntry {
   modifiedAtMs: number | null;
 }
 
-/** 시스템이 지우는 캐시 폴더가 아니라 앱이 지울 때까지 남는 문서 폴더다. 지우기는 이미 없어도 성공으로 본다 */
+/** 이름에 Cache가 없으면 시스템이 지우는 캐시 폴더가 아니라 앱이 지울 때까지 남는 문서 폴더다. 지우기는 이미 없어도 성공으로 본다 */
 export interface LocalFileSystem {
   /** 폴더를 만들고(이미 있으면 그대로) `file://` URI를 돌려준다 */
   ensureDirectory(directory: readonly string[]): string;
@@ -19,4 +19,7 @@ export interface LocalFileSystem {
   /** 앱이 이름을 정하지 않은 파일(인식기가 쓴 녹음 등)을 URI로 지운다 */
   removeFileAt(uri: string): void;
   removeDirectory(directory: readonly string[]): void;
+  /** 다른 앱에 건넬 글 파일. 시스템이 지울 수 있는 캐시 폴더에 쓰고, 같은 이름이 있으면 덮어쓴다 */
+  writeCacheTextFile(name: string, text: string): Promise<string>;
+  removeCacheFile(name: string): void;
 }

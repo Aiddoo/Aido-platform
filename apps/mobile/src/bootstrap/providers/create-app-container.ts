@@ -74,6 +74,8 @@ import { createMyPagePaneLayoutStore } from '@src/features/identity/user/stores/
 import { AchievementApi } from '@src/features/insights/achievement/apis/achievement.api';
 import { ReportApi } from '@src/features/insights/report/apis/report.api';
 import { MemoApi } from '@src/features/notes/memo/apis/memo.api';
+import { memoExportNoticeStoredValue } from '@src/features/notes/memo/schemas/memo-export-notice-storage.schema';
+import { MemoExportService } from '@src/features/notes/memo/services/memo-export.service';
 import { NotificationApi } from '@src/features/notification/apis/notification.api';
 import { PushDeviceApi } from '@src/features/notification/apis/push-device.api';
 import { createPushRegistrationRepository } from '@src/features/notification/repositories/push-registration.repository';
@@ -176,7 +178,7 @@ export interface AppContainerPorts {
   installationId: InstallationIdGateway;
   vendorId: VendorIdGateway;
   deviceIdStore: DeviceIdStore;
-  /** 말로 메모 녹음 파일. 기기 밖으로 나가지 않는다 */
+  /** 말로 메모 녹음 파일(기기 밖으로 나가지 않는다)과 다른 앱에 건넬 메모 글 */
   localFileSystem: LocalFileSystem;
   widgetBridge: WidgetBridge;
   /** 위젯 진입 명령과 위젯만 깨어난 프로세스의 실패 기록 */
@@ -278,6 +280,15 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     isDraftStorageOpen: isEncryptedStorageOpen,
   });
 
+  const memoApi = new MemoApi(authHttpClient);
+  const memoExportService = new MemoExportService({
+    memoApi,
+    drafts: draftService,
+    files: ports.localFileSystem,
+    systemShare: ports.systemShare,
+    readSignOutEpoch: signOutEpoch.current,
+  });
+
   const weatherApi = new WeatherApi(authHttpClient, logger);
 
   const todoImportApi = new TodoImportApi(authHttpClient);
@@ -348,6 +359,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
           },
       heldTodoDeletions: todoDeletionSession,
       voiceNotes: voiceNoteStorageService,
+      memoExport: memoExportService,
       deviceTimezone: { clear: () => removeStoredValue(syncStorage, deviceTimezoneStoredValue) },
       pendingRedemption: {
         clear: () => removeStoredValue(syncStorage, pendingRedemptionStoredValue),
@@ -389,6 +401,9 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
           'todo-import-feed-entry': {
             clear: (userId) =>
               removeStoredValue(syncStorage, todoImportFeedEntryStoredValue, userId),
+          },
+          'memo-export-notice': {
+            clear: (userId) => removeStoredValue(syncStorage, memoExportNoticeStoredValue, userId),
           },
           'feature-attribution': {
             clear: (userId) => clearFeatureAttributions(syncStorage, userId),
@@ -479,7 +494,8 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
       random: Math.random,
     }),
 
-    memoApi: new MemoApi(authHttpClient),
+    memoApi,
+    memoExportService,
 
     weatherApi,
     weatherLocationService: new WeatherLocationService({

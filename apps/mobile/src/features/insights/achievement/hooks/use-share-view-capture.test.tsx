@@ -39,7 +39,7 @@ describe('useShareViewCapture', () => {
   it('이미지 공유가 안 되는 기기에서는 찍지 않는다', async () => {
     // Given
     const { result, systemShare, viewCapture } = await setup();
-    systemShare.isImageShareAvailable.mockResolvedValue(false);
+    systemShare.isFileShareAvailable.mockResolvedValue(false);
 
     // When
     await act(async () => result.current.shareCapture());

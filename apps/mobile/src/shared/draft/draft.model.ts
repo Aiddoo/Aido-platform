@@ -42,6 +42,21 @@ export function isDraftOwnedBy({ draftKeyId, ownerId }: { draftKeyId: string; ow
   return encodedOwnerId === encodeURIComponent(ownerId);
 }
 
+/** 그 사용자의 그 범위에서 만든 키인지. 대상(메모 번호 등)은 가리지 않는다 */
+export function isDraftInScope({
+  draftKeyId,
+  ownerId,
+  scope,
+}: {
+  draftKeyId: string;
+  ownerId: string;
+  scope: string;
+}) {
+  const [, encodedScope] = draftKeyId.split(DRAFT_KEY_SEPARATOR);
+
+  return isDraftOwnedBy({ draftKeyId, ownerId }) && encodedScope === encodeURIComponent(scope);
+}
+
 export const draftEntrySchema = z.object({
   value: z.unknown(),
   savedAt: z.number(),

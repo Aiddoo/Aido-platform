@@ -1,22 +1,21 @@
 import { useMemoApi } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
-import { DEFAULT_PAGE_SIZE } from '@src/shared/constants/page-size';
-import { getNextCursor, selectPageItems } from '@src/shared/query/cursor-page';
-import { infiniteQueryOptions } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 
+import type { MemoPage } from '../domains/memo.model';
 import { MEMO_QUERY_KEYS } from './memo-query-keys';
 
-const FIRST_PAGE_CURSOR: number | undefined = undefined;
+export function selectHasMemo(page: MemoPage): boolean {
+  return page.items.length > 0;
+}
 
-export function useGetMemosInfiniteQueryOptions() {
+/** 내보낼 메모가 있는지만 본다. 글은 내보낼 때마다 새로 받는다 */
+export function useGetFirstMemoPageQueryOptions() {
   const memoApi = useMemoApi();
 
-  return infiniteQueryOptions({
-    queryKey: MEMO_QUERY_KEYS.list(),
-    queryFn: async ({ pageParam, signal }) =>
-      unwrap(await memoApi.getMemos({ cursor: pageParam, size: DEFAULT_PAGE_SIZE }, signal)),
-    initialPageParam: FIRST_PAGE_CURSOR,
-    getNextPageParam: getNextCursor,
-    select: selectPageItems,
+  return queryOptions({
+    queryKey: MEMO_QUERY_KEYS.firstPage(),
+    queryFn: async ({ signal }) =>
+      unwrap(await memoApi.getMemos({ cursor: undefined, size: 1 }, signal)),
   });
 }

@@ -9,6 +9,8 @@ interface SystemShareContent {
 export interface SystemShareGateway {
   /** OS 공유 시트를 연다. iOS는 사용자가 닫으면 false이고, Android는 닫아도 true다(OS 한계) */
   share(content: SystemShareContent): Promise<boolean>;
-  isImageShareAvailable(): Promise<boolean>;
+  isFileShareAvailable(): Promise<boolean>;
   shareImage(fileUri: string): Promise<void>;
+  /** 공유 시트를 닫으면 끝난다. 실제로 보냈는지는 알 수 없다(OS 한계) */
+  shareTextFile(fileUri: string, options: { dialogTitle: string }): Promise<void>;
 }

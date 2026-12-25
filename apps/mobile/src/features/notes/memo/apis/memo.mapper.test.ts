@@ -45,14 +45,11 @@ describe('toMemoPage', () => {
     it('서버 값이 같으면 재조회해도 메모 항목의 참조가 그대로라 행이 다시 그려지지 않는다', async () => {
       // Given
       const client = createTestQueryClient();
-      const queryKey = MEMO_QUERY_KEYS.list();
+      const queryKey = MEMO_QUERY_KEYS.firstPage();
       const fetchPage = async () => {
         await client.query({
           queryKey,
-          queryFn: () => ({
-            pages: [toMemoPage(createMemoListResponse())],
-            pageParams: [undefined],
-          }),
+          queryFn: () => toMemoPage(createMemoListResponse()),
           staleTime: 0,
         });
         return client.getQueryData(queryKey);
@@ -64,8 +61,7 @@ describe('toMemoPage', () => {
 
       // Then
       const keptCount =
-        second?.pages[0]?.items.filter((item, index) => item === first?.pages[0]?.items[index])
-          .length ?? 0;
+        second?.items.filter((item, index) => item === first?.items[index]).length ?? 0;
       expect(keptCount).toBe(MEMO_COUNT);
     });
   });

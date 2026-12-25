@@ -78,7 +78,7 @@ describe('AchievementDetailRoute', () => {
   it('이미지 공유를 못 하는 기기는 상장을 찍지 않고 알린다', async () => {
     // Given
     const { systemShare } = await renderDetail({ params: { year: '2026', week: '47' } });
-    systemShare.isImageShareAvailable.mockResolvedValue(false);
+    systemShare.isFileShareAvailable.mockResolvedValue(false);
     await screen.findByText('아깝다 한 끗');
 
     // When
@@ -87,7 +87,7 @@ describe('AchievementDetailRoute', () => {
     });
 
     // Then
-    await waitFor(() => expect(systemShare.isImageShareAvailable).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(systemShare.isFileShareAvailable).toHaveBeenCalledTimes(1));
     expect(systemShare.shareImage).not.toHaveBeenCalled();
   });
 

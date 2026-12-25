@@ -1,11 +1,10 @@
-import { type InfiniteData, queryOptions } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 
 import type { MemoPage } from '../domains/memo.model';
 
 export const MEMO_QUERY_KEYS = {
   all: ['memo'] as const,
-  list: () =>
-    queryOptions<InfiniteData<MemoPage, number | undefined>>({
-      queryKey: [...MEMO_QUERY_KEYS.all, 'list'],
-    }).queryKey,
+  /** 메모가 있는지 알 만큼만 받은 첫 쪽 */
+  firstPage: () =>
+    queryOptions<MemoPage>({ queryKey: [...MEMO_QUERY_KEYS.all, 'first-page'] }).queryKey,
 } as const;
