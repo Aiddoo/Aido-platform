@@ -1,29 +1,22 @@
 # Spacing
 
-컴포넌트 사이에 고정 간격을 추가하는 유틸리티 컴포넌트입니다.
+컴포넌트 사이에 고정 세로 간격을 추가하는 유틸리티 컴포넌트입니다.
 
 ## 사용법
 
 ```tsx
 import { Spacing } from '@src/shared/ui';
 
-// 세로 간격 (기본)
-<Spacing size={16} />
-
-// 가로 간격
-<Spacing size={8} direction="horizontal" />
+<Spacing size={16} />;
 ```
 
 ## Props
 
-| Prop        | 타입                         | 기본값       | 설명           |
-| ----------- | ---------------------------- | ------------ | -------------- |
-| `size`      | `number`                     | -            | 간격 크기 (px) |
-| `direction` | `'vertical' \| 'horizontal'` | `'vertical'` | 간격 방향      |
+| Prop   | 타입     | 기본값 | 설명           |
+| ------ | -------- | ------ | -------------- |
+| `size` | `number` | -      | 간격 높이 (px) |
 
 ## 예시
-
-### 세로 간격
 
 ```tsx
 <VStack>
@@ -31,16 +24,6 @@ import { Spacing } from '@src/shared/ui';
   <Spacing size={16} />
   <Text>두 번째</Text>
 </VStack>
-```
-
-### 가로 간격
-
-```tsx
-<HStack>
-  <Button>취소</Button>
-  <Spacing size={8} direction="horizontal" />
-  <Button>확인</Button>
-</HStack>
 ```
 
 ## 언제 사용하나요?
