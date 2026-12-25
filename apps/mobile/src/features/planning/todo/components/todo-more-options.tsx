@@ -129,7 +129,7 @@ function TodoMoreOptionsMenu({ rows, onRowPress }: TodoMoreOptionsMenuProps) {
               icon={<SettingsListGroup.Icon Icon={Icon} />}
               label={t(labelKey)}
               // 하위 할 일은 다음 고르기 없이 작성 창으로 돌아가 화살표가 없다
-              right={row === 'subTodos' ? false : undefined}
+              hasArrow={row !== 'subTodos'}
               onPress={() => onRowPress(row)}
               testID={testID}
             />
