@@ -63,7 +63,8 @@ function CategoryEditBottomSheetForm(props: CategoryEditBottomSheetProps) {
 
   useEffect(() => {
     if (category == null) {
-      sheet.close();
+      // 띄운 시트가 없어 닫힘 애니메이션을 기다리면 투명한 route가 화면을 막는다
+      sheet.exit();
     }
   }, [category, sheet]);
 
