@@ -116,13 +116,13 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 ## 시트
 
-| 부품                  | 쓰임                                                                 |
-| --------------------- | -------------------------------------------------------------------- |
-| `KeyboardBottomSheet` | 입력이 있는 폼                                                       |
-| `BottomSheet`         | 키보드가 필요 없는 피커·액션 시트                                    |
-| `ModalBottomSheet`    | 시트 위 시트(`useOpenSheet`). 열릴 때 키보드를 스스로 내린다         |
-| `RouteBottomSheet`    | 대상이 있는 시트(`transparentModal` route, id는 route 훅으로 읽는다) |
-| `TodoComposerSheet`   | 할 일 제목을 쓰는 창(고치기·하위 할 일)                              |
+| 부품                      | 쓰임                                                                 |
+| ------------------------- | -------------------------------------------------------------------- |
+| `KeyboardBottomSheet`     | 입력이 있는 폼                                                       |
+| `BottomSheet`             | 키보드가 필요 없는 피커·액션 시트                                    |
+| `ModalBottomSheet`        | 시트 위 시트(`useOpenSheet`). 열릴 때 키보드를 스스로 내린다         |
+| `RouteBottomSheet`        | 대상이 있는 시트(`transparentModal` route, id는 route 훅으로 읽는다) |
+| `TodoComposerBottomSheet` | 할 일 제목을 쓰는 창(고치기·하위 할 일)                              |
 
 - 내용은 `children` 흐름에 두고, 작은 화면·큰 글자·키보드에도 보여야 할 주 버튼만 `footer`에 둔다. 시트 안에 세로 스크롤을 또 두지 않는다.
 - 제목은 `BottomSheet.Title`, 그 아래 한 줄은 `BottomSheet.Description`이다. 묻는 시트(확인·동의)만 그 위에 `BottomSheet.Decoration`(고른 고양이)을 둔다. 저장 중에는 `isDismissible={false}`로 닫히지 않게 한다.

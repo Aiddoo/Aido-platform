@@ -1,7 +1,7 @@
 import { TODO_UPDATE_SCOPES } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toTodoFormValues } from '@src/features/planning/todo/apis/todo.mapper';
-import { TodoComposerSheet } from '@src/features/planning/todo/components/todo-composer-sheet';
+import { TodoComposerBottomSheet } from '@src/features/planning/todo/components/todo-composer-bottom-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { TodoScopeSelect } from '@src/features/planning/todo/components/todo-scope-select';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
@@ -184,7 +184,7 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
   };
 
   return (
-    <TodoComposerSheet
+    <TodoComposerBottomSheet
       testID="todo-add-sheet"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
@@ -248,6 +248,6 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
           />
         )}
       />
-    </TodoComposerSheet>
+    </TodoComposerBottomSheet>
   );
 }

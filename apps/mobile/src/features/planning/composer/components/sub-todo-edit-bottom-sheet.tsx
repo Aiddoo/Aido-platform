@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { TodoComposerSheet } from '@src/features/planning/todo/components/todo-composer-sheet';
+import { TodoComposerBottomSheet } from '@src/features/planning/todo/components/todo-composer-bottom-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
 import { type SubTodo, SubTodoPolicy } from '@src/features/planning/todo/domains/sub-todo.model';
@@ -22,15 +22,15 @@ import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 import { SubTodoDictation } from './sub-todo-dictation';
 import { TodoFormSheetBoundary } from './todo-form-sheet-boundary';
 
-export function EditSubTodoBottomSheet() {
+export function SubTodoEditBottomSheet() {
   return (
     <TodoFormSheetBoundary>
-      <EditSubTodoBottomSheet.Form />
+      <SubTodoEditBottomSheet.Form />
     </TodoFormSheetBoundary>
   );
 }
 
-function EditSubTodoBottomSheetForm() {
+function SubTodoEditBottomSheetForm() {
   const sheet = useSheetRoute('/feed');
   const target = useSuspenseSheetSubTodo({ onMissing: () => sheet.exit() });
 
@@ -39,7 +39,7 @@ function EditSubTodoBottomSheetForm() {
   }
 
   return (
-    <EditSubTodoForm
+    <SubTodoEditForm
       {...target}
       isOpen={sheet.isOpen}
       onOpenChange={sheet.onOpenChange}
@@ -47,10 +47,10 @@ function EditSubTodoBottomSheetForm() {
     />
   );
 }
-EditSubTodoBottomSheet.Form = EditSubTodoBottomSheetForm;
+SubTodoEditBottomSheet.Form = SubTodoEditBottomSheetForm;
 
-interface EditSubTodoFormProps extends Pick<
-  ComponentProps<typeof TodoComposerSheet>,
+interface SubTodoEditFormProps extends Pick<
+  ComponentProps<typeof TodoComposerBottomSheet>,
   'isOpen' | 'onOpenChange'
 > {
   todo: Todo;
@@ -58,7 +58,7 @@ interface EditSubTodoFormProps extends Pick<
   onClose: () => void;
 }
 
-function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditSubTodoFormProps) {
+function SubTodoEditForm({ todo, subTodo, isOpen, onOpenChange, onClose }: SubTodoEditFormProps) {
   const { t } = useTranslation('todo');
   const [date] = useTodoSheetDateKey();
   const fontScaledSize = useFontScaledSize();
@@ -117,7 +117,7 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
   };
 
   return (
-    <TodoComposerSheet
+    <TodoComposerBottomSheet
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       onOpenStart={() => form.setFocus('title')}
@@ -182,6 +182,6 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
           />
         )}
       />
-    </TodoComposerSheet>
+    </TodoComposerBottomSheet>
   );
 }
