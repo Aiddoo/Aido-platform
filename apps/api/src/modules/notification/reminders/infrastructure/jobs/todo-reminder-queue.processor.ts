@@ -33,6 +33,7 @@ import {
 } from "../../application/todo-reminder-notification.mapper.js";
 import { RecordReminderLateSkipUseCase } from "../../application/use-cases/record-reminder-late-skip.use-case.js";
 import {
+  isReminderStillPlanned,
   reminderFireAt,
   reminderLateSkipReason,
 } from "../../domain/reminder-plan.domain-service.js";
@@ -195,32 +196,37 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
       return null;
     }
 
-    const scheduledMs = todo.scheduledAt.epochMilliseconds;
-    const reminder = Reminder.reconstitute(scheduledMs, stageLabel);
+    const now = this.#clock.now();
+    const { scheduledAt, reminderMinutes } = todo;
+    const reminder = Reminder.reconstitute(scheduledAt.epochMilliseconds, stageLabel);
     if (
       reminder == null ||
-      !reminder.isSelected(todo.reminderMinutes) ||
-      (scheduledAtMs != null && scheduledAtMs !== scheduledMs) ||
-      reminder.fireAtMs > this.#clock.now().epochMilliseconds ||
-      this.#skipIfLate(todo.scheduledAt, { todoId, userId, stageLabel })
+      !isReminderStillPlanned({
+        reminder,
+        reminderMinutes,
+        scheduledAt,
+        plannedAtMs: scheduledAtMs,
+        now,
+      })
     ) {
+      return null;
+    }
+
+    const lateReason = reminderLateSkipReason({
+      scheduledAt,
+      stageLabel,
+      now,
+      limitMinutes: REMINDER_LATE_LIMIT_MINUTES,
+    });
+    if (lateReason != null) {
+      const fireAt = reminderFireAt(scheduledAt, stageLabel);
+      this.#lateSkips.execute({ todoId, userId, stage, reason: lateReason, fireAt, now });
       return null;
     }
 
     const dormantSince = todo.seriesId == null ? null : await context.dormantSince(userId);
     if (dormantSince != null) {
-      // 운영에서 세므로 debug가 아닌 info다. 단계·식별자만 남긴다.
-      this.#logger.log({
-        event: ReminderJobLogEvent.TODO_REMINDER_DORMANT_OWNER_SKIPPED,
-        todoId,
-        userId,
-        stage,
-      });
-      await this.#jobQueue.enqueue(
-        TODO_SERIES_PAUSED_QUEUE,
-        { name: TODO_SERIES_PAUSED_JOB_NAME, data: { todoId, userId } },
-        { idempotencyKey: todoSeriesPausedJobKey(userId, dormantSince) },
-      );
+      await this.#enqueueSeriesPausedNotice({ todoId, userId, stage, dormantSince });
       return null;
     }
 
@@ -338,30 +344,29 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
     this.#logger.log({ event: NotificationJobLogEvent.JOB_COMPLETED, todoId, userId, stage });
   }
 
-  // true면 늦어서 보내지 않는다
-  #skipIfLate(
-    scheduledAt: Temporal.Instant,
-    { todoId, userId, stageLabel }: ReminderJobData,
-  ): boolean {
-    const now = this.#clock.now();
-    const reason = reminderLateSkipReason({
-      scheduledAt,
-      stageLabel,
-      now,
-      limitMinutes: REMINDER_LATE_LIMIT_MINUTES,
-    });
-    if (reason == null) {
-      return false;
-    }
-    this.#lateSkips.execute({
+  async #enqueueSeriesPausedNotice({
+    todoId,
+    userId,
+    stage,
+    dormantSince,
+  }: {
+    readonly todoId: number;
+    readonly userId: string;
+    readonly stage: string;
+    readonly dormantSince: string;
+  }): Promise<void> {
+    // 운영에서 세므로 debug가 아닌 info다. 단계·식별자만 남긴다.
+    this.#logger.log({
+      event: ReminderJobLogEvent.TODO_REMINDER_DORMANT_OWNER_SKIPPED,
       todoId,
       userId,
-      stage: stageLabel,
-      reason,
-      fireAt: reminderFireAt(scheduledAt, stageLabel),
-      now,
+      stage,
     });
-    return true;
+    await this.#jobQueue.enqueue(
+      TODO_SERIES_PAUSED_QUEUE,
+      { name: TODO_SERIES_PAUSED_JOB_NAME, data: { todoId, userId } },
+      { idempotencyKey: todoSeriesPausedJobKey(userId, dormantSince) },
+    );
   }
 
   async #sendSeriesPausedNotice(

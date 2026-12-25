@@ -33,6 +33,23 @@ export function planReminderJobs(
   });
 }
 
+/** 예약한 뒤에도 그 단계가 그대로 골라져 있고 할 일 시각이 같으며 울릴 시각이 되었는지 */
+export function isReminderStillPlanned(params: {
+  readonly reminder: Reminder;
+  readonly reminderMinutes: readonly number[] | null | undefined;
+  readonly scheduledAt: Temporal.Instant;
+  /** 예약할 때의 할 일 시각. 이 값이 없던 때 예약한 작업은 견주지 않는다 */
+  readonly plannedAtMs: number | undefined;
+  readonly now: Temporal.Instant;
+}): boolean {
+  const { reminder, reminderMinutes, scheduledAt, plannedAtMs, now } = params;
+  return (
+    reminder.isSelected(reminderMinutes) &&
+    (plannedAtMs == null || plannedAtMs === scheduledAt.epochMilliseconds) &&
+    reminder.fireAtMs <= now.epochMilliseconds
+  );
+}
+
 export function reminderFireAt(
   scheduledAt: Temporal.Instant,
   stageLabel: string,
