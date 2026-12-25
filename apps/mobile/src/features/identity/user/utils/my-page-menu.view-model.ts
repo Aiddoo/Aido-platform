@@ -4,6 +4,7 @@ const STANDALONE_PATHNAMES = ['/friends/invite'];
 // 경로가 겹치지 않지만 프로필 화면에서 들어가는 화면. 왼쪽에서 프로필 카드를 선택 상태로 둔다
 const PROFILE_PATHNAME = '/settings/profile';
 const PROFILE_CHILD_PATHNAMES: ReadonlySet<string> = new Set([
+  '/settings/profile-image',
   '/settings/edit-name',
   '/settings/change-password',
   '/settings/linked-accounts',

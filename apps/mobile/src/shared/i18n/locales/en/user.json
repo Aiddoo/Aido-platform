@@ -40,16 +40,12 @@
     "copyTag": "Copy hashtag",
     "defaultName": "Motivated User",
     "avatarAlt": "{{name}}'s profile",
-    "changeImage": "Change profile image",
     "tagCopied": "Hashtag copied",
     "tagCopiedDescription": "Share your {{count}}-character hashtag to receive friend requests",
     "tagCopyFailed": "Couldn't copy the hashtag",
     "updateFailed": "Couldn't update your profile",
-    "imageSheet": {
-      "title": "Choose profile image",
-      "selectedAlt": "Selected profile image",
-      "clear": "Clear"
-    }
+    "clearImage": "Clear",
+    "selectedImageAlt": "Selected profile image"
   },
   "editName": {
     "header": "Enter your name",

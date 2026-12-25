@@ -1,57 +1,35 @@
-import { USER_TAG_LENGTH } from '@aido/api/vocabulary';
-import { useCopyToClipboard } from '@src/shared/hooks/use-copy-to-clipboard';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  ArrowRightIcon,
-  CopyIcon,
-  H4,
-  HStack,
-  IconButton,
-  TextSkeleton,
-  VStack,
-  SettingsListGroup,
-} from '@src/shared/ui';
+import { ArrowRightIcon, H4, HStack, SettingsListGroup, TextSkeleton } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { ReactNode } from 'react';
 
-import { USER_LOG_EVENT } from '../constants/user-log-events';
 import {
   useIsMyPageMenuItemSelected,
   useMyPageMenuNavigate,
 } from '../hooks/use-my-page-menu-navigation';
 import { useGetMeQueryOptions } from '../queries/user.queries';
 import { UserAvatar } from './user-avatar';
-import { UserHashtag } from './user-hashtag';
 
 interface ProfileRowProps {
   /** 구독 기능을 모르도록 route가 조립해 넘긴다. 같은 경계 안이라 함께 로딩하고 함께 실패한다 */
   tierChip: ReactNode;
 }
 
+/** 마이 맨 위의 프로필 한 줄. 긴 이름은 끝을 줄이고, 끝까지는 프로필 화면이 보인다 */
 export function ProfileRow({ tierChip }: ProfileRowProps) {
-  const fontScaledSize = useFontScaledSize();
+  const { t } = useTranslation('user');
   const navigate = useMyPageMenuNavigate();
   const isSelected = useIsMyPageMenuItemSelected('/settings/profile');
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
-  const { t } = useTranslation('user');
-  const copy = useCopyToClipboard();
-
-  const handleCopyUserTag = () =>
-    copy(user.userTag, {
-      successMessage: t('profile.tagCopied'),
-      successDescription: t('profile.tagCopiedDescription', { count: USER_TAG_LENGTH }),
-      failureMessage: t('profile.tagCopyFailed'),
-      failureLogEvent: USER_LOG_EVENT.TAG_COPY_FAILED,
-    });
 
   return (
     <PressableFeedback
       accessibilityRole="button"
+      accessibilityState={{ selected: isSelected }}
       onPress={() => navigate('/settings/profile')}
-      className={cn('rounded-2xl px-4 py-3', isSelected && 'bg-gray-2')}
+      className={cn('rounded-3xl px-4 py-3', isSelected && 'bg-default')}
     >
       <HStack gap={12} align="center">
         <UserAvatar
@@ -59,51 +37,24 @@ export function ProfileRow({ tierChip }: ProfileRowProps) {
           alt={t('profile.avatarAlt', { name: user.name })}
           profileImage={user.profileImage}
         />
-
-        <VStack className="flex-1">
-          <HStack align="center" gap={6}>
-            <H4 numberOfLines={1} className="shrink">
-              {user.name}
-            </H4>
-            {tierChip}
-          </HStack>
-
-          <HStack align="center" gap={2}>
-            <UserHashtag userTag={user.userTag} size="b4" color="muted" />
-            <IconButton
-              accessibilityLabel={t('profile.copyTag')}
-              icon={
-                <CopyIcon
-                  width={fontScaledSize(12)}
-                  height={fontScaledSize(12)}
-                  colorClassName="text-gray-5"
-                />
-              }
-              className="size-5 min-h-0 min-w-0"
-              hitSlop={8}
-              onPress={(event) => {
-                event.stopPropagation();
-                handleCopyUserTag();
-              }}
-            />
-          </HStack>
-        </VStack>
-
-        <ArrowRightIcon colorClassName="text-gray-6" />
+        <HStack flex={1} align="center" gap={6}>
+          <H4 numberOfLines={1} className="shrink">
+            {user.name}
+          </H4>
+          {tierChip}
+        </HStack>
+        <ArrowRightIcon colorClassName="text-muted" />
       </HStack>
-      <PressableFeedback.Highlight className="rounded-2xl" />
+      <PressableFeedback.Highlight className="rounded-3xl" />
     </PressableFeedback>
   );
 }
 
 function ProfileRowLoading() {
   return (
-    <HStack gap={12} align="center" className="rounded-2xl px-4 py-3">
+    <HStack gap={12} align="center" className="rounded-3xl px-4 py-3">
       <Skeleton className="size-12 rounded-full" />
-      <VStack className="flex-1">
-        <TextSkeleton size="t3" className="w-24" />
-        <TextSkeleton size="b4" className="w-20" />
-      </VStack>
+      <TextSkeleton size="t3" className="w-24" />
     </HStack>
   );
 }

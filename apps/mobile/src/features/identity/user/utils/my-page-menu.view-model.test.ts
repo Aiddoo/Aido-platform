@@ -28,9 +28,14 @@ describe('isMyPageMenuItemSelected', () => {
     expect(result).toBe(false);
   });
 
-  it('프로필에서 들어간 화면에서는 프로필이 선택된다', () => {
+  it.each([
+    '/settings/profile-image',
+    '/settings/edit-name',
+    '/settings/change-password',
+    '/settings/linked-accounts',
+  ])('프로필에서 들어간 %s에서는 프로필이 선택된다', (pathname) => {
     // When
-    const result = isMyPageMenuItemSelected('/settings/edit-name', '/settings/profile');
+    const result = isMyPageMenuItemSelected(pathname, '/settings/profile');
 
     // Then
     expect(result).toBe(true);
