@@ -4,7 +4,6 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const TEXT_INPUT_SIZE_CLASSES = [
   'text-input-display',
   'text-input-h1',
-  'text-input-t1',
   'text-input-t2',
   'text-input-t3',
   'text-input-b1',
@@ -19,7 +18,7 @@ const TEXT_INPUT_SIZE_CLASSES = [
 export const mergeClasses = extendTailwindMerge<'text-input'>({
   extend: {
     theme: {
-      text: ['display', 'h1', 't1', 't2', 't3', 'b1', 'b2', 'b3', 'b4', 'e1', 'e2'],
+      text: ['display', 'h1', 't2', 't3', 'b1', 'b2', 'b3', 'b4', 'e1', 'e2'],
       radius: ['field'],
     },
     classGroups: { 'text-input': [...TEXT_INPUT_SIZE_CLASSES] },

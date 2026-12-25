@@ -8,7 +8,6 @@ import { Trans, useTranslation } from '@src/shared/i18n';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import {
   Avatar,
-  H1,
   HStack,
   ReadableContent,
   Spacing,
@@ -33,7 +32,9 @@ export default function LoginScreen() {
             <Avatar.Image source={appIconImage} />
           </Avatar>
           <VStack align="center">
-            <H1>{t('login.appName')}</H1>
+            <Text size="h1" weight="bold" accessibilityRole="header">
+              {t('login.appName')}
+            </Text>
             <Text size="b4" shade={6}>
               {t('login.slogan')}
             </Text>

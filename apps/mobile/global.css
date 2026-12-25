@@ -267,9 +267,6 @@
 @theme {
   --radius-xl: 14px;
   --radius-2xl: 20px;
-  --text-t1: 24px;
-  --text-t1--line-height: 33px;
-  --text-t1--letter-spacing: var(--letter-tracking);
 }
 
 @utility text-input-display {
@@ -278,10 +275,6 @@
 
 @utility text-input-h1 {
   font-size: var(--text-h1);
-}
-
-@utility text-input-t1 {
-  font-size: var(--text-t1);
 }
 
 @utility text-input-t2 {

@@ -2,7 +2,7 @@ import { getLegalUrl } from '@src/shared/constants/legal-urls';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { useLanguage } from '@src/shared/providers/language-provider';
-import { H2, HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { H3, HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Chip, Skeleton } from 'heroui-native';
@@ -49,7 +49,7 @@ export function Paywall() {
 
   return (
     <VStack gap={4} align="center">
-      <H2>{t('paywall.title')}</H2>
+      <H3>{t('paywall.title')}</H3>
 
       <Text size="b3" shade={6} lineBreakStrategyIOS="hangul-word">
         {t('paywall.subtitle')}

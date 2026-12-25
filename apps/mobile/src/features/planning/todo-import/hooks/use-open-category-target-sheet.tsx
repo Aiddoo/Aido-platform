@@ -237,9 +237,7 @@ function CategoryTargetSheet({
         .with('create', () => (
           <VStack gap={20}>
             <HStack align="center" justify="between" gap={12}>
-              <H4 accessibilityRole="header" className="shrink">
-                {t('categories.sheet.newTitle')}
-              </H4>
+              <H4 className="shrink">{t('categories.sheet.newTitle')}</H4>
               <TextButton onPress={() => setView('pick')}>{t('common:actions.back')}</TextButton>
             </HStack>
             <VStack gap={20}>
@@ -279,7 +277,7 @@ function CategoryTargetSheetTitle({ subject }: { subject: CategoryTargetSubject 
 
   return (
     <VStack gap={6}>
-      <H4 accessibilityRole="header">{t('categories.sheet.title')}</H4>
+      <H4>{t('categories.sheet.title')}</H4>
       {match(subject)
         .with({ kind: 'calendar' }, ({ collection }) => (
           <HStack align="center" gap={6}>

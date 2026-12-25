@@ -5,7 +5,6 @@ import type { TextShade, TextSize } from './text.types';
 export const TEXT_SIZE_CLASSES = {
   display: 'text-display',
   h1: 'text-h1',
-  t1: 'text-t1',
   t2: 'text-t2',
   t3: 'text-t3',
   b1: 'text-b1',
@@ -20,7 +19,6 @@ export const TEXT_SIZE_CLASSES = {
 export const INPUT_FONT_SIZE_CLASSES = {
   display: 'text-input-display',
   h1: 'text-input-h1',
-  t1: 'text-input-t1',
   t2: 'text-input-t2',
   t3: 'text-input-t3',
   b1: 'text-input-b1',

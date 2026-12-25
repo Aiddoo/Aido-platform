@@ -209,7 +209,7 @@ function WeatherSunMoonLoading() {
   return (
     <WeatherCard className="gap-0 px-4 pt-3.5 pb-4">
       <TextSkeleton size="b4" className="w-16 opacity-40" />
-      <TextSkeleton size="t1" className="mt-1.5 w-24 opacity-40" />
+      <TextSkeleton size="t2" className="mt-1.5 w-24 opacity-40" />
       <Box style={{ height: SUN_ARC_VIEWBOX.height }} />
       <HStack className="mt-2 gap-1">
         {range(SUN_FACT_COUNT).map((index) => (

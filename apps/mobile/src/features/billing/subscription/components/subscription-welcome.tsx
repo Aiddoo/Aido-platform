@@ -8,7 +8,7 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
   CrownFilledIcon,
-  H2,
+  H3,
   HStack,
   IconCircle,
   StampPress,
@@ -77,7 +77,7 @@ export function SubscriptionWelcome({
           />
         </StampPress>
         <VStack gap={4} align="center">
-          <H2 align="center">{t('welcome.title')}</H2>
+          <H3 align="center">{t('welcome.title')}</H3>
           <Text size="b3" shade={7} align="center" lineBreakStrategyIOS="hangul-word">
             {chargeStep == null
               ? t('welcome.subtitle')

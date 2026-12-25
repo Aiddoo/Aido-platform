@@ -7,13 +7,11 @@ import type { TextSize } from '@src/shared/ui';
 import { noop } from 'es-toolkit';
 import { createContext, type PropsWithChildren, use } from 'react';
 
-// t2↔t1 간 6px 점프를 피하기 위해 해당 구간은 리매핑하지 않음
-// display(날씨 큰 온도)는 이미 충분히 커서 앱 글자 크기 설정과 무관하게 유지함
+// display·h1은 이미 커서 설정과 무관하게 둔다
 const SCALE_MAP: Record<Exclude<FontScale, 'medium'>, Record<TextSize, TextSize>> = {
   xsmall: {
     display: 'display',
-    h1: 't1',
-    t1: 't1',
+    h1: 'h1',
     t2: 't3',
     t3: 'b1',
     b1: 'b3',
@@ -25,8 +23,7 @@ const SCALE_MAP: Record<Exclude<FontScale, 'medium'>, Record<TextSize, TextSize>
   },
   small: {
     display: 'display',
-    h1: 't1',
-    t1: 't1',
+    h1: 'h1',
     t2: 't3',
     t3: 'b1',
     b1: 'b2',
@@ -39,7 +36,6 @@ const SCALE_MAP: Record<Exclude<FontScale, 'medium'>, Record<TextSize, TextSize>
   large: {
     display: 'display',
     h1: 'h1',
-    t1: 'h1',
     t2: 't2',
     t3: 't2',
     b1: 't3',
@@ -52,7 +48,6 @@ const SCALE_MAP: Record<Exclude<FontScale, 'medium'>, Record<TextSize, TextSize>
   xlarge: {
     display: 'display',
     h1: 'h1',
-    t1: 'h1',
     t2: 't2',
     t3: 't2',
     b1: 't3',

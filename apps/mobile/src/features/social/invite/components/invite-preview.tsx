@@ -5,7 +5,7 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
   FriendIllustration,
-  H2,
+  H3,
   HStack,
   PawIcon,
   QueryErrorFallback,
@@ -63,7 +63,7 @@ function InvitePreviewInviter({ inviteCode }: { inviteCode: InviteCode }) {
 
       <Spacing size={14} />
 
-      <H2 className="text-center">{t('card.title', { name: inviterName })}</H2>
+      <H3 className="text-center">{t('card.title', { name: inviterName })}</H3>
 
       <Spacing size={8} />
 
@@ -86,8 +86,8 @@ function InvitePreviewLoading() {
     <VStack align="center" accessibilityState={{ busy: true }}>
       <Skeleton className="size-[104px] rounded-full" />
       <Spacing size={14} />
-      <TextSkeleton size="t1" className="w-56" />
-      <TextSkeleton size="t1" className="w-40" />
+      <TextSkeleton size="t2" className="w-56" />
+      <TextSkeleton size="t2" className="w-40" />
       <Spacing size={8} />
       <TextSkeleton size="b3" className="w-64" />
     </VStack>

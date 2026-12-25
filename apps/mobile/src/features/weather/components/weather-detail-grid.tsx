@@ -488,7 +488,7 @@ function WeatherTileLoading({ minHeight }: Pick<WeatherTileProps, 'minHeight'>) 
     <WeatherCard density="tile">
       <VStack gap={8} style={{ minHeight }}>
         <TextSkeleton size="b4" className="w-16 opacity-40" />
-        <TextSkeleton size="t1" className="w-12 opacity-40" />
+        <TextSkeleton size="t2" className="w-12 opacity-40" />
       </VStack>
     </WeatherCard>
   );

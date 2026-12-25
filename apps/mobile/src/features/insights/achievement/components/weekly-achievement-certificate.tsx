@@ -80,12 +80,7 @@ export function WeeklyAchievementCertificate() {
               {t('card.nameLabel')}
             </Text>
             <Box className="border-b border-gray-3 px-8 pb-1">
-              <H4
-                weight="bold"
-                align="center"
-                lineBreakStrategyIOS="hangul-word"
-                textBreakStrategy="highQuality"
-              >
+              <H4 align="center" lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
                 {user.name}
               </H4>
             </Box>
