@@ -41,7 +41,7 @@ export function ImportRangeInput({ value, onChange, ...props }: ImportRangeInput
 
   const handleStartPress = async () => {
     const startDate = await openSheet<DateKey>((close) => (
-      <ImportDateSheet
+      <ImportDateBottomSheet
         title={t('range.start')}
         value={value.startDate}
         onChange={close}
@@ -56,7 +56,7 @@ export function ImportRangeInput({ value, onChange, ...props }: ImportRangeInput
 
   const handleEndPress = async () => {
     const endDate = await openSheet<DateKey>((close) => (
-      <ImportDateSheet
+      <ImportDateBottomSheet
         title={t('range.end')}
         value={value.endDate}
         onChange={close}
@@ -88,7 +88,7 @@ export function ImportRangeInput({ value, onChange, ...props }: ImportRangeInput
   );
 }
 
-interface ImportDateSheetProps {
+interface ImportDateBottomSheetProps {
   // 첫날·끝 날 중 무엇을 고르는지
   title: string;
   value: DateKey;
@@ -99,7 +99,13 @@ interface ImportDateSheetProps {
 }
 
 // 날을 누르면 확인 없이 바로 고른다. 무료 플랜이면 고를 수 없는 날이 왜 막혔는지 아래에 적는다
-function ImportDateSheet({ title, value, onChange, minimum, maximum }: ImportDateSheetProps) {
+function ImportDateBottomSheet({
+  title,
+  value,
+  onChange,
+  minimum,
+  maximum,
+}: ImportDateBottomSheetProps) {
   return (
     <VStack gap={16}>
       <H4>{title}</H4>
