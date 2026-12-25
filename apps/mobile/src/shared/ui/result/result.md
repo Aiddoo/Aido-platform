@@ -1,83 +1,53 @@
 # Result
 
-상태 결과를 표시하는 전체 화면 컴포넌트입니다. 에러, 빈 상태 등 다양한 결과 화면에 사용합니다.
+비었거나, 못 찾았거나, 못 불러온 화면의 한 가지 틀이다. 고양이 하나, 제목 한 줄, 다음에 할 일 하나를 같은 자리에 그린다.
 
 ## 사용법
 
 ```tsx
-import { Result } from '@src/shared/ui';
+import { Button, Result } from '@src/shared/ui';
 
-// 기본 사용
+// 비어 있다. 탭이 있는 화면은 탭 높이를 알려 준다
+<Result title={t('list.emptyReceived')} offsetTop={LINE_TABS_HEIGHT} />
+
+// 못 찾았다
 <Result
-  title="다시 접속해주세요"
-  description={`페이지를 불러오지 못했어요\n다시 시도해주세요`}
-  button={<Result.Button onPress={handleRetry}>다시 시도</Result.Button>}
+  pose="disconnected"
+  title={t('notFound.title')}
+  button={<Button onPress={goBack}>{t('actions.goBack')}</Button>}
 />
 
-// 아이콘 포함
-<Result
-  icon={<CustomIcon />}
-  title="검색 결과가 없어요"
-  description="다른 검색어로 시도해보세요"
-/>
-
-// 버튼 없이
-<Result
-  title="준비 중입니다"
-  description="곧 만나요!"
-/>
+// 카드·시트 안, 키보드가 올라온 검색
+<Result placement="inline" title={t('empty.title', { term })} />
 ```
+
+조회 실패는 직접 그리지 않고 [`QueryErrorFallback`](../query-error-boundary/query-error-boundary.md)을 쓴다. 다시 시도와 문의가 함께 있다.
 
 ## Props
 
-| Prop          | 타입                   | 기본값      | 설명                             |
-| ------------- | ---------------------- | ----------- | -------------------------------- |
-| `icon`        | `ReactNode`            | -           | 상단 아이콘                      |
-| `title`       | `string`               | -           | 제목 (필수)                      |
-| `description` | `string`               | -           | 설명 (줄바꿈 `\n` 지원)          |
-| `button`      | `ReactNode`            | -           | 하단 버튼 (`Result.Button` 사용) |
-| `tone`        | `'neutral' \| 'onSky'` | `'neutral'` | 하늘 장면 위 안내는 `onSky`      |
-| `className`   | `string`               | -           | 추가 스타일                      |
-| `testID`      | `string`               | -           | 바깥 `VStack`의 testID           |
+| Prop          | 타입                         | 기본값      | 설명                                                        |
+| ------------- | ---------------------------- | ----------- | ----------------------------------------------------------- |
+| `title`       | `string`                     | -           | 제목 한 줄(필수)                                            |
+| `description` | `string`                     | -           | 제목만으로 알 수 없는 사실이 있을 때만 준다                 |
+| `button`      | `ReactNode`                  | -           | 다음에 할 일 하나. 둘이면 `Button`과 `TextButton`           |
+| `pose`        | `'seated' \| 'disconnected'` | `'seated'`  | 비었으면 앉은 고양이, 못 찾았거나 못 불러왔으면 끊긴 실     |
+| `placement`   | `'screen' \| 'inline'`       | `'screen'`  | 화면 하나를 채우면 `screen`, 카드·시트·키보드 위면 `inline` |
+| `offsetTop`   | `number`                     | `0`         | `screen`에서 헤더와 이 안내 사이에 있는 탭·검색칸의 높이    |
+| `tone`        | `'neutral' \| 'onSky'`       | `'neutral'` | 하늘 장면 위 안내는 `onSky`                                 |
+| `className`   | `string`                     | -           | 추가 클래스                                                 |
+| `testID`      | `string`                     | -           | 바깥 `VStack`의 testID                                      |
 
-## Result.Button
+## 자리
 
-Result 내부에서 사용하는 버튼 서브컴포넌트입니다.
+- `screen`은 부모의 남은 높이가 아니라 창 높이와 헤더 높이로 위쪽 여백을 정한다(`getResultOffset`). 그래서 빈 화면과 실패 화면을 오가도, 탭이 있어도 고양이가 같은 높이에 있다.
+- 부모에서 가운데로 맞추지 않는다. 안쪽 여백도 이 부품이 갖는다.
+- 버튼은 폭 240까지 채운다. 글자에 맞춘 폭을 따로 주지 않는다.
 
-```tsx
-<Result.Button onPress={handlePress}>버튼 텍스트</Result.Button>
+## 글
 
-// 색상 변경
-<Result.Button color="primary" onPress={handlePress}>확인</Result.Button>
-```
-
-### Props
-
-| Prop       | 타입                              | 기본값   | 설명                           |
-| ---------- | --------------------------------- | -------- | ------------------------------ |
-| `children` | `ReactNode`                       | -        | 버튼 내용                      |
-| `color`    | `'primary' \| 'danger' \| 'dark'` | `'dark'` | 버튼 색상                      |
-| `onPress`  | `() => void`                      | -        | 클릭 핸들러                    |
-| `...rest`  | `ButtonProps`                     | -        | Button 컴포넌트의 나머지 props |
-
-## 레이아웃
-
-```
-┌─────────────────────────────┐
-│                             │
-│         [아이콘]            │
-│                             │
-│     다시 접속해주세요        │  ← title
-│                             │
-│   페이지를 불러올 수 없습니다  │  ← description
-│   다시 시도해주세요          │
-│                             │
-│       [ 재시도 ]            │  ← button
-│                             │
-└─────────────────────────────┘
-```
+- 제목은 무엇이 없는지 또는 무엇을 하면 되는지 한 줄로 적는다.
+- 버튼이 말하는 것을 설명에 되풀이하지 않는다("잠시 뒤 다시 시도해주세요").
 
 ## 접근성
 
-- 아이콘은 장식용으로 처리됨 (`accessible={false}`)
-- 스크린 리더는 title과 description만 읽음
+- 고양이는 장식이라 읽지 않는다. 제목은 heading이고, 화면이 이 안내로 바뀌면 Android에서 제목을 알린다.

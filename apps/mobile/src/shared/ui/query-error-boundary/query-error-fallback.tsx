@@ -4,46 +4,36 @@ import type { Href } from 'expo-router';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import { HStack } from '../h-stack/h-stack';
-import { ErrorIllustration, type IllustrationSize } from '../illustration/illustration';
 import { Result } from '../result/result';
+import type { ResultProps } from '../result/result.types';
 import { Text } from '../text/text';
 import type { TextProps } from '../text/text.types';
 import { VStack } from '../v-stack/v-stack';
 import { QueryErrorActions } from './query-error-actions';
 import type { QueryErrorFallbackProps as BoundaryFallbackProps } from './query-error-boundary';
 
-interface QueryErrorFallbackProps extends Pick<BoundaryFallbackProps, 'reset'> {
+interface QueryErrorFallbackProps
+  extends
+    Pick<BoundaryFallbackProps, 'reset'>,
+    Pick<ResultProps, 'description' | 'placement' | 'offsetTop' | 'className'> {
   /** 무엇을 못 불러왔는지 알리는 제목. 없으면 "문제가 생겼어요" */
   title?: string;
-  /** 없으면 "잠시 후 다시 시도해주세요. 계속되면 알려주세요" */
-  description?: string;
-  /** 시트·다이얼로그 안에서는 먼저 닫고 받은 href로 간다 */
+  /** 시트 안에서는 먼저 닫고 받은 href로 간다 */
   onInquiry?: (href: Href) => void;
-  /** 카드 같은 블록 안에서는 그림을 줄인다 */
-  illustrationSize?: IllustrationSize;
-  className?: string;
 }
 
 /** 404처럼 예상한 상태는 기능 fallback이 "없음" 안내를 따로 그린다 */
-export function QueryErrorFallback({
-  reset,
-  title,
-  description,
-  onInquiry,
-  illustrationSize = 'screen',
-  className,
-}: QueryErrorFallbackProps) {
+export function QueryErrorFallback({ reset, title, onInquiry, ...props }: QueryErrorFallbackProps) {
   const { t } = useTranslation('common');
 
   return (
     <Result
-      className={className}
-      icon={<ErrorIllustration size={illustrationSize} />}
+      pose="disconnected"
       title={title ?? t('errorBoundary.title')}
-      description={description ?? t('errorBoundary.description')}
       button={
         <QueryErrorActions testID="query-error-retry" onRetry={reset} onInquiry={onInquiry} />
       }
+      {...props}
     />
   );
 }
@@ -54,7 +44,7 @@ interface QueryErrorFallbackInlineProps extends Pick<BoundaryFallbackProps, 'res
   className?: string;
   style?: StyleProp<ViewStyle>;
   messageProps?: Omit<TextProps, 'children'>;
-  /** 문의하기를 함께 보일 때. 시트·다이얼로그 안에서는 `onInquiry`로 먼저 닫고 받은 href로 간다 */
+  /** 문의하기를 함께 보일 때. 시트 안에서는 `onInquiry`로 먼저 닫고 받은 href로 간다 */
   hasInquiry?: boolean;
   onInquiry?: (href: Href) => void;
 }
@@ -80,16 +70,21 @@ function QueryErrorFallbackInline({
       </Text>
       {hasInquiry ? (
         <VStack align="center" gap={2}>
-          <QueryErrorActions.Retry onPress={reset} />
+          <InlineRetryButton onPress={reset} />
           <QueryErrorActions.Inquiry onPress={onInquiry} />
         </VStack>
       ) : (
-        <QueryErrorActions.Retry onPress={reset} />
+        <InlineRetryButton onPress={reset} />
       )}
     </HStack>
   );
 }
 QueryErrorFallback.Inline = QueryErrorFallbackInline;
+
+/** 글 옆에 놓여 폭을 글자에 맞춘다 */
+function InlineRetryButton({ onPress }: { onPress: () => void }) {
+  return <QueryErrorActions.Retry size="sm" variant="secondary" onPress={onPress} />;
+}
 
 /** 실패하면 아무것도 그리지 않는 값 조각(설정 줄 끝 값·개수 배지)의 fallback. 오류 보고는 경계가 한다 */
 function QueryErrorFallbackHidden() {
