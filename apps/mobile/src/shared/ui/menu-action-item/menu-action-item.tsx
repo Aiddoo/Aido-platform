@@ -27,7 +27,7 @@ export function MenuActionItem({
   const isDanger = variant === 'danger';
   const titleElement = (
     <Menu.ItemTitle>
-      <Text size="b2" weight="medium" className={cn(isDanger ? 'text-danger' : 'text-foreground')}>
+      <Text size="b2" className={cn(isDanger ? 'text-danger' : 'text-foreground')}>
         {title}
       </Text>
     </Menu.ItemTitle>

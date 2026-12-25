@@ -58,7 +58,7 @@ export function ImportFreePlanNotice({
 
   if (onPremiumPress == null) {
     return (
-      <WordWrapText size="b4" shade={6} className={className} {...props}>
+      <WordWrapText size="b4" color="muted" className={className} {...props}>
         {noticeParts}
       </WordWrapText>
     );
@@ -71,7 +71,7 @@ export function ImportFreePlanNotice({
       onPress={onPremiumPress}
       className={className}
     >
-      <WordWrapText size="b4" shade={6} {...props}>
+      <WordWrapText size="b4" color="muted" {...props}>
         {noticeParts}
       </WordWrapText>
     </PressableFeedback>

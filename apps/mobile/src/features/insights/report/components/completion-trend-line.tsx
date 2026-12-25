@@ -273,7 +273,7 @@ export function CompletionTrendLine({
                 isLast: highlightedIndex === pointCount - 1,
               })}
             >
-              <Text size="b4" weight="bold" shade={9} numberOfLines={1} className="tabular-nums">
+              <Text size="b4" weight="bold" numberOfLines={1} className="tabular-nums">
                 {highlightedRate}
               </Text>
             </Box>
@@ -310,7 +310,7 @@ function CompletionTrendLineEmpty({ message }: { message: string }) {
     <VStack gap={CHART_LABEL_GAP_PT}>
       <AspectRatio ratio={COMPLETION_TREND_ASPECT_RATIO}>
         <Box className="flex-1 items-center justify-center rounded-xl bg-gray-1">
-          <Text size="b4" shade={6}>
+          <Text size="b4" color="muted">
             {message}
           </Text>
         </Box>

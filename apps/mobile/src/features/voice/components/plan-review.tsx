@@ -136,7 +136,7 @@ export function PlanReview({
   return (
     <VStack className={className} style={style}>
       <VStack className="gap-1 pb-4">
-        <Text size="t3" weight="bold" lineBreakStrategyIOS="hangul-word">
+        <Text size="t3" weight="bold">
           {match(headline)
             .with({ kind: 'todos' }, ({ count }) => t('voicePlan:plan.title', { count }))
             .with({ kind: 'memo' }, () => t('voicePlan:plan.titleMemoOnly'))
@@ -145,7 +145,7 @@ export function PlanReview({
         </Text>
         <PlanReview.Guide />
         {plan.omittedTodoCount > 0 && (
-          <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+          <Text size="b4" color="muted">
             {t('voicePlan:plan.omitted', { count: plan.omittedTodoCount })}
           </Text>
         )}
@@ -260,7 +260,7 @@ function PlanReviewGuide() {
               height={fontScaledSize(GUIDE_AI_ICON_SIZE)}
               colorClassName="text-main"
             />
-            <Text size="e2" weight="medium" shade={6} className="shrink">
+            <Text size="e2" color="muted" className="shrink">
               {t('plan.guide.label')}
             </Text>
             <InfoIcon
@@ -278,11 +278,11 @@ function PlanReviewGuide() {
         align="start"
       >
         <VStack gap={8}>
-          <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+          <Text size="b4" color="muted">
             {t('plan.guide.description')}
           </Text>
           <Separator thickness={1} className="bg-border" />
-          <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
+          <Text size="b4" color="muted">
             {t('plan.guide.note')}
           </Text>
         </VStack>
@@ -376,7 +376,7 @@ function PlanReviewTodoItem({
                   height={fontScaledSize(DUPLICATE_ICON_SIZE)}
                   colorClassName="text-gray-7"
                 />
-                <Text size="e1" shade={7} className="shrink">
+                <Text size="e1" color="muted" className="shrink">
                   {t('plan.duplicate')}
                 </Text>
               </HStack>
@@ -384,13 +384,7 @@ function PlanReviewTodoItem({
             {todo.items.length > 0 && (
               <VStack className="mt-1 gap-0.5 border-l border-gray-3 pl-3">
                 {todo.items.map((item, itemIndex) => (
-                  <Text
-                    key={itemIndex}
-                    size="b4"
-                    shade={7}
-                    lineBreakStrategyIOS="hangul-word"
-                    className={cn(unselectedClassName)}
-                  >
+                  <Text key={itemIndex} size="b4" color="muted" className={cn(unselectedClassName)}>
                     {item.title}
                   </Text>
                 ))}
@@ -435,7 +429,7 @@ function PlanReviewMemoItem({ memo, onChange }: PlanReviewMemoItemProps) {
         >
           {label}
         </TodoRow.Label>
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           {t('plan.memoCaption')}
         </Text>
       </VStack>

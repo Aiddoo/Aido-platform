@@ -100,7 +100,7 @@ export function TextArea({
       }}
     >
       {label != null && label.length > 0 && (
-        <Text size="e1" weight="medium" className={textAreaLabelVariants({ isFocused, isInvalid })}>
+        <Text size="e1" className={textAreaLabelVariants({ isFocused, isInvalid })}>
           {label}
         </Text>
       )}

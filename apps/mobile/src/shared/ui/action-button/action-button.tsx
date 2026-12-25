@@ -58,7 +58,6 @@ export function ActionButton({
       {!isIconOnly && (
         <Text
           size="e1"
-          weight="medium"
           tone={isActive ? 'brand' : 'neutral'}
           shade={variant === 'filled' ? 8 : 6}
           className={labelClassName}

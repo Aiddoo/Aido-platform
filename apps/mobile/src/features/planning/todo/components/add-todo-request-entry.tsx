@@ -58,7 +58,7 @@ export function AddTodoRequestEntry() {
   return match(createEntryStatus)
     .with('loading', () => (
       <Box px={16} py={8}>
-        <Text size="b4" shade={6}>
+        <Text size="b4" color="muted">
           {t('widget:entry.loading')}
         </Text>
       </Box>

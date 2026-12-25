@@ -141,7 +141,7 @@ function InviteCardActionsRedeem({ inviteCode }: { inviteCode: InviteCode }) {
       <ReadableContent px={20} pt={12} pb={12} gap={12}>
         {!isRewardExpected && (
           <SurfaceCard className="px-4 py-3">
-            <Text size="b4" shade={7} align="center">
+            <Text size="b4" color="muted" align="center">
               {t('card.existingAccountNote')}
             </Text>
           </SurfaceCard>

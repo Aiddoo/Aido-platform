@@ -85,7 +85,7 @@ function AchievementOverview() {
       <Spacing size={24} />
 
       <Box className="px-1">
-        <Text size="b2" shade={8} weight="bold">
+        <Text size="b2" color="muted" weight="bold">
           {t('list.sectionTitle')}
         </Text>
       </Box>

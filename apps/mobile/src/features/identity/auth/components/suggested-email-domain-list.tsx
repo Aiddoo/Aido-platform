@@ -25,7 +25,7 @@ export function SuggestedEmailDomainList({ value = '', onChange }: SuggestedEmai
             size="md"
             onPress={() => onChange?.(suggestion.value)}
           >
-            <Text size="b3" weight="medium" className="text-default-soft-foreground">
+            <Text size="b3" className="text-default-soft-foreground">
               @{suggestion.domain}
             </Text>
           </Chip>

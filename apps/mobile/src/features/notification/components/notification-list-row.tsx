@@ -50,13 +50,12 @@ export function NotificationListRow({
                   size="b4"
                   tone={isUnread ? 'brand' : 'neutral'}
                   shade={isUnread ? undefined : 5}
-                  weight="medium"
                   numberOfLines={1}
                   className="shrink"
                 >
                   {label}
                 </Text>
-                <Text size="b4" shade={5}>
+                <Text size="b4" color="muted">
                   {formatRelativeTimeLabel(createdAt, now, dateFormatContext)}
                 </Text>
               </HStack>

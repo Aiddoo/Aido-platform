@@ -229,7 +229,7 @@ function TodoCommentItemMore({
     >
       {isLoading && <Spinner size="sm" />}
       {/* 답글 줄은 들여쓴 폭에서 한 줄로 자르고, 목록 가운데의 댓글 줄은 줄바꿈을 그대로 둔다 */}
-      <Text size="e1" shade={7} weight="medium" numberOfLines={isReply ? 1 : undefined}>
+      <Text size="e1" color="muted" numberOfLines={isReply ? 1 : undefined}>
         {label}
       </Text>
     </PressableFeedback>
@@ -437,7 +437,7 @@ function AuthorLine({ comment, menu }: { comment: TodoComment; menu: ReactNode }
         </Text>
         {userTag != null && <Meta text={`#${userTag}`} isShrinkable />}
         {comment.author?.isTodoOwner === true && (
-          <Text size="e2" tone="brand" className="shrink-0">
+          <Text size="e2" color="accent" className="shrink-0">
             {t('list.authorBadge')}
           </Text>
         )}
@@ -452,7 +452,7 @@ function Meta({ text, isShrinkable = false }: { text: string; isShrinkable?: boo
   return (
     <Text
       size="e1"
-      shade={7}
+      color="muted"
       numberOfLines={1}
       ellipsizeMode="tail"
       className={cn(isShrinkable ? 'min-w-0 shrink' : 'shrink-0 tabular-nums')}
@@ -523,8 +523,8 @@ function CommentText({ comment, actions, likeButtonScale, onLike, onLongPress }:
         }}
         testID={`todo-comment-body-${comment.id}`}
       >
-        <Text size="b3" shade={9}>
-          {mention != null && <Text size="b3" tone="brand">{`@${mention} `}</Text>}
+        <Text size="b3">
+          {mention != null && <Text size="b3" color="accent">{`@${mention} `}</Text>}
           {comment.content}
         </Text>
         <TodoCommentHeartBurst burst={burst} />
@@ -538,7 +538,7 @@ function Placeholder({ state }: { state: 'deleted' | 'blockedAuthor' }) {
 
   return (
     <Box className="min-h-9 justify-center">
-      <Text size="b4" shade={6}>
+      <Text size="b4" color="muted">
         {match(state)
           .with('deleted', () => t('list.deleted'))
           .with('blockedAuthor', () => t('list.blockedAuthor'))
@@ -627,7 +627,7 @@ function ReplyButton({ comment, rowRef }: ActiveCommentProps) {
         reveal(rowRef);
       }}
     >
-      <Text size="e1" shade={7} weight="medium">
+      <Text size="e1" color="muted">
         {t('actions.reply')}
       </Text>
     </PressableFeedback>

@@ -58,7 +58,6 @@ const MemoizedDateCell = memo(function DateCell({
       >
         <Text
           size="b3"
-          weight="medium"
           tone={isDisabled || isDimmed ? 'neutral' : DAY_TYPE_TONE[dayType]}
           shade={match({ isSelected, isDimmed })
             .with({ isSelected: true }, () => undefined)

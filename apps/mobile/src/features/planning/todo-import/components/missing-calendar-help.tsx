@@ -48,7 +48,7 @@ function MissingCalendarHelpGuide() {
     <VStack gap={16}>
       <VStack gap={6}>
         <H4>{t('calendars.missingHelp.title')}</H4>
-        <WordWrapText size="b3" shade={7}>
+        <WordWrapText size="b3" color="muted">
           {t('calendars.missingHelp.description')}
         </WordWrapText>
       </VStack>
@@ -110,10 +110,10 @@ interface StepProps {
 function Step({ order, text }: StepProps) {
   return (
     <HStack gap={10} align="start">
-      <Text size="b3" weight="semibold" tone="brand" className="tabular-nums">
+      <Text size="b3" weight="semibold" color="accent" className="tabular-nums">
         {order}
       </Text>
-      <WordWrapText size="b3" shade={8} className="flex-1">
+      <WordWrapText size="b3" color="muted" className="flex-1">
         {text}
       </WordWrapText>
     </HStack>

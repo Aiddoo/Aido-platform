@@ -172,9 +172,8 @@ function PurchaseDisclosure({ plan, trialEndDateKey, isPlanLoading }: PurchaseDi
   return (
     <Text
       size={DISCLOSURE_TEXT_SIZE}
-      shade={6}
+      color="muted"
       align="center"
-      lineBreakStrategyIOS="hangul-word"
       className="pt-2"
       testID={
         trialEndDateKey == null

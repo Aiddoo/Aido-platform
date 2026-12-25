@@ -126,9 +126,8 @@ export function WeatherHero() {
             />
           )}
           <Text
-            weight="medium"
             align="center"
-            tone="onSky"
+            color="onSky"
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={PLACE_MINIMUM_FONT_SCALE}
@@ -138,16 +137,11 @@ export function WeatherHero() {
             {title}
           </Text>
           <WeatherHero.Temperature reading={reading} />
-          <Text
-            weight="medium"
-            align="center"
-            className="mt-0.5 text-on-sky/[0.92]"
-            style={lineStyle}
-          >
+          <Text align="center" className="mt-0.5 text-on-sky/[0.92]" style={lineStyle}>
             {condition}
           </Text>
           {today != null && (
-            <Text weight="medium" align="center" tone="onSky" style={lineStyle}>
+            <Text align="center" color="onSky" style={lineStyle}>
               {t('hero.highLow', {
                 high: formatTemperature(today.temperatureMax, unit),
                 low: formatTemperature(today.temperatureMin, unit),
@@ -184,7 +178,6 @@ function WeatherHeroLocationLabel({
       <WeatherIcon.Card glyph="location" size={11} colorClassName="text-on-sky/[0.78]" />
       <Text
         size="b4"
-        weight="medium"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={minimumFontScale}
@@ -230,7 +223,7 @@ function WeatherHeroTemperature({ reading }: { reading: TemperatureReading }) {
       </Box>
       <Text
         size="display"
-        tone="onSky"
+        color="onSky"
         weight="normal"
         style={{ ...style, letterSpacing: fontSize * TEMPERATURE_LETTER_SPACING_EM }}
       >
@@ -256,7 +249,7 @@ function WeatherHeroTemperatureSymbol({
 }) {
   return (
     <Text
-      tone="onSky"
+      color="onSky"
       weight="normal"
       style={{
         ...HERO_TEXT_SHADOW,

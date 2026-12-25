@@ -65,7 +65,7 @@ function PlanSummaryPremium() {
           <SettingsListGroup.Icon Icon={CrownDuoIcon} />
 
           <VStack flex={1} gap={2}>
-            <Text size="b2" weight="bold" shade={9} lineBreakStrategyIOS="hangul-word">
+            <Text size="b2" weight="bold">
               {match(headline)
                 .with({ type: 'subscription', planType: 'annual' }, () => t('planSummary.annual'))
                 .with({ type: 'subscription', planType: 'monthly' }, () => t('planSummary.monthly'))
@@ -77,7 +77,7 @@ function PlanSummaryPremium() {
             </Text>
 
             {period != null && (
-              <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
+              <Text size="b4" color="muted">
                 {match(period)
                   .with({ type: 'paymentUnconfirmed' }, ({ date }) =>
                     t('planSummary.paymentUnconfirmed', { date: formatDate(date) }),
@@ -101,12 +101,7 @@ function PlanSummaryPremium() {
         </HStack>
 
         {note != null && (
-          <Text
-            size="b4"
-            shade={8}
-            lineBreakStrategyIOS="hangul-word"
-            className="rounded-xl bg-white px-3 py-2.5 dark:bg-gray-2"
-          >
+          <Text size="b4" color="muted" className="rounded-xl bg-white px-3 py-2.5 dark:bg-gray-2">
             {match(note)
               .with({ type: 'rewardStartsAfterSubscription' }, ({ days }) =>
                 t('receipt.footnote.rewardStartsAfterSubscription', { count: days }),
@@ -220,7 +215,7 @@ function QuotaHeader({ action }: QuotaProps) {
         height={fontScaledSize(16)}
         colorClassName="text-main"
       />
-      <Text size="b4" weight="semibold" shade={7} className="flex-1">
+      <Text size="b4" weight="semibold" color="muted" className="flex-1">
         {t('quota.summaryTitle')}
       </Text>
       {action}
@@ -290,7 +285,7 @@ function QuotaRowLayout({ label, hint, usage, meter, refill }: QuotaRowLayoutPro
   return (
     <VStack gap={6}>
       <HStack gap={12} align="center">
-        <Text size="b3" weight="medium" className="flex-1">
+        <Text size="b3" className="flex-1">
           {label}
         </Text>
         {usage}
@@ -303,12 +298,12 @@ function QuotaRowLayout({ label, hint, usage, meter, refill }: QuotaRowLayoutPro
         importantForAccessibility="no-hide-descendants"
       />
       {refill != null && (
-        <Text size="e1" weight="semibold" shade={7}>
+        <Text size="e1" weight="semibold" color="muted">
           {refill}
         </Text>
       )}
       {hint != null && (
-        <WordWrapText size="e1" shade={6}>
+        <WordWrapText size="e1" color="muted">
           {hint}
         </WordWrapText>
       )}

@@ -98,7 +98,7 @@ export default function InviteCodeEntryScreen() {
 
             <Spacing size={8} />
 
-            <Text size="b3" shade={7}>
+            <Text size="b3" color="muted">
               {t('codeEntry.description', { count: INVITE_CODE.LENGTH })}
             </Text>
 

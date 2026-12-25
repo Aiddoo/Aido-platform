@@ -48,7 +48,7 @@ export function Input({
       }}
     >
       {label != null && label.length > 0 && (
-        <Text size="e1" weight="medium" className={inputLabelVariants({ isFocused, isInvalid })}>
+        <Text size="e1" className={inputLabelVariants({ isFocused, isInvalid })}>
           {label}
         </Text>
       )}

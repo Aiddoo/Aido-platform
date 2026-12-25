@@ -56,7 +56,7 @@ export function TodoImportResult() {
     <VStack gap={20}>
       <VStack align="center" gap={12}>
         <Mascot name="catHi" size={MASCOT_SIZE} isCentered accessibilityElementsHidden />
-        <H3 align="center" lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+        <H3 align="center" textBreakStrategy="highQuality">
           {title}
         </H3>
       </VStack>
@@ -82,7 +82,7 @@ export function TodoImportResult() {
           </>
         )}
         <DashedDivider className="mx-5 my-4" />
-        <WordWrapText size="b4" shade={6} className="px-5 pb-5">
+        <WordWrapText size="b4" color="muted" className="px-5 pb-5">
           {canUndo
             ? t('result.undoNotice', { count: TODO_IMPORT_LIMITS.UNDO_WINDOW_DAYS })
             : t('result.duplicateNotice')}
@@ -124,10 +124,10 @@ function Count({ label, count, isShownWhenZero = false }: CountProps) {
 
   return (
     <HStack align="center" justify="between" gap={12} className="py-1">
-      <WordWrapText size="b3" shade={8} className="flex-1">
+      <WordWrapText size="b3" color="muted" className="flex-1">
         {label}
       </WordWrapText>
-      <Text size="b3" weight="semibold" shade={9} className="tabular-nums">
+      <Text size="b3" weight="semibold" className="tabular-nums">
         {formatCount(count, locale)}
       </Text>
     </HStack>

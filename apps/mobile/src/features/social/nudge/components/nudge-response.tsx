@@ -57,7 +57,7 @@ export function NudgeResponse() {
     .with('reply', () => <ReplyActions selectedKind={nudge.replyKind} />)
     .with('thanksPrompt', () => (
       <VStack gap={12}>
-        <Text size="b3" shade={6}>
+        <Text size="b3" color="muted">
           {t('interaction.completedThanksHint')}
         </Text>
         <QueryErrorBoundary resetKeys={[nudge.todoId]} fallback={ThanksSummaryRow.Error}>
@@ -70,7 +70,7 @@ export function NudgeResponse() {
     ))
     .with('thanked', () => <ThanksStatus />)
     .with('status', () => (
-      <Text size="b3" shade={6}>
+      <Text size="b3" color="muted">
         {match({
           status: NudgeInteractionPolicy.getNudgeInteractionStatus(nudge),
           replyKind: nudge.replyKind,
@@ -100,7 +100,7 @@ function ReplyActions({ selectedKind }: { selectedKind: NudgeReplyKind | null })
       <Text size="b2" weight="bold">
         {t('interaction.replyTitle')}
       </Text>
-      <Text size="b4" shade={5}>
+      <Text size="b4" color="muted">
         {t('interaction.replyHint')}
       </Text>
       <ReplyButton
@@ -122,14 +122,14 @@ function ReplyActions({ selectedKind }: { selectedKind: NudgeReplyKind | null })
         onPress={() => sendReply('LATER')}
       />
       {reply.isSuccess && (
-        <Text size="b4" tone="brand" accessibilityLiveRegion="polite">
+        <Text size="b4" color="accent" accessibilityLiveRegion="polite">
           {t('interaction.replySent')}
         </Text>
       )}
-      <Text size="e1" shade={5}>
+      <Text size="e1" color="muted">
         {t('interaction.replyChangedHint')}
       </Text>
-      <Text size="e1" shade={5}>
+      <Text size="e1" color="muted">
         {t('interaction.replyCompletionHint')}
       </Text>
     </VStack>
@@ -147,7 +147,7 @@ function ThanksStatus() {
         height={fontScaledSize(20)}
         colorClassName="text-main"
       />
-      <Text size="b3" tone="brand" className="shrink">
+      <Text size="b3" color="accent" className="shrink">
         {t('interaction.thanked')}
       </Text>
     </HStack>
@@ -181,11 +181,7 @@ function ReplyButton({ value, isSelected, ...props }: ReplyButtonProps) {
     >
       <HStack gap={12} align="center" className={cn('w-full', props.isDisabled && 'opacity-40')}>
         <Icon width={fontScaledSize(20)} height={fontScaledSize(20)} colorClassName="text-main" />
-        <Text
-          size="b3"
-          weight="medium"
-          className={cn('flex-1', isSelected ? 'text-main' : 'text-gray-9')}
-        >
+        <Text size="b3" className={cn('flex-1', isSelected ? 'text-main' : 'text-gray-9')}>
           {t(NUDGE_REPLY_LABEL_KEYS[value])}
         </Text>
         {isSelected && (

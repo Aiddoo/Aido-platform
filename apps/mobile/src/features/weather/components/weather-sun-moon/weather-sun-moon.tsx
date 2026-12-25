@@ -103,7 +103,7 @@ export function WeatherSunMoon() {
         }
       >
         <Text
-          tone="onSky"
+          color="onSky"
           numberOfLines={isPolar ? 2 : 1}
           className={cn(
             'shrink',
@@ -150,7 +150,7 @@ export function WeatherSunMoon() {
       <HStack align="center" className="mt-3.5 gap-3">
         <WeatherMoonIcon phase={today.moonPhase} latitude={weather.latitude} />
         <VStack className="min-w-0 flex-1" accessible>
-          <Text size="b2" weight="semibold" tone="onSky" className="leading-[22px]">
+          <Text size="b2" weight="semibold" color="onSky" className="leading-[22px]">
             {t(MOON_PHASE_LABEL_KEYS[today.moonPhase])}
           </Text>
           {hasMoonFacts && (
@@ -193,7 +193,7 @@ function WeatherSunMoonFact({
       <Text
         size="b4"
         weight="semibold"
-        tone="onSky"
+        color="onSky"
         align={align}
         className="leading-[18px] tabular-nums"
       >

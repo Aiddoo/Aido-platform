@@ -231,7 +231,7 @@ function VoiceNoteRecorderControls({
             />
           </Box>
         ))}
-      <Text size="e1" shade={5} align="center" lineBreakStrategyIOS="hangul-word">
+      <Text size="e1" color="muted" align="center">
         {t('record.privacy')}
       </Text>
     </VStack>
@@ -306,7 +306,7 @@ function VoiceNoteRecorderStoppedControls({
   return (
     <VStack gap={12}>
       <SurfaceCard className="gap-1 px-4 py-3">
-        <Text size="b3" weight="semibold" lineBreakStrategyIOS="hangul-word">
+        <Text size="b3" weight="semibold">
           {match(state)
             .with({ status: 'paused' }, () => t('record.pausedTitle'))
             .when(
@@ -315,7 +315,7 @@ function VoiceNoteRecorderStoppedControls({
             )
             .otherwise(() => t('record.failedTitle'))}
         </Text>
-        <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+        <Text size="b4" color="muted">
           {match(state)
             .with({ status: 'paused' }, ({ cause }) =>
               hasHeard

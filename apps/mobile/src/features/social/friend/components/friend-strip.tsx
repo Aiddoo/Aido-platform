@@ -501,7 +501,7 @@ function ActionCell({ icon, label }: { icon: ReactNode; label: string }) {
         </AvatarRing>
       }
       label={
-        <Text size="e1" shade={6} align="center" numberOfLines={1} className="w-full">
+        <Text size="e1" color="muted" align="center" numberOfLines={1} className="w-full">
           {label}
         </Text>
       }

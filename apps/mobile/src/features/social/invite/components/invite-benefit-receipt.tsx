@@ -49,13 +49,13 @@ function InviteBenefitReceiptReceipt({ inviteCode }: { inviteCode: InviteCode })
           <FillTicketIcon width={40} height={40} />
 
           <VStack gap={2} className="flex-1">
-            <Text size="t3" weight="bold" tone="brand">
+            <Text size="t3" weight="bold" color="accent">
               {t('card.receipt.title', {
                 count: InviteRewardPolicy.getPremiumDays(INVITEE_REWARDS),
               })}
             </Text>
 
-            <Text size="b4" shade={7}>
+            <Text size="b4" color="muted">
               {t('card.receipt.description')}
             </Text>
           </VStack>
@@ -72,12 +72,7 @@ function InviteBenefitReceiptReceipt({ inviteCode }: { inviteCode: InviteCode })
           <ReceiptBenefitRow shade={9} title={t('card.receipt.benefitFriends')} />
         </VStack>
 
-        <Text
-          size="b4"
-          shade={6}
-          lineBreakStrategyIOS="hangul-word"
-          textBreakStrategy="highQuality"
-        >
+        <Text size="b4" color="muted" textBreakStrategy="highQuality">
           {t('card.receipt.inviterReward', {
             name: inviterName,
             activeDays: INVITE_QUALIFICATION.MIN_ACTIVE_DAYS,
@@ -88,7 +83,7 @@ function InviteBenefitReceiptReceipt({ inviteCode }: { inviteCode: InviteCode })
         <DashedDivider />
 
         <HStack justify="between" align="center">
-          <Text size="b4" shade={7}>
+          <Text size="b4" color="muted">
             {t('card.receipt.codeLabel')}
           </Text>
           <Text size="b2" weight="bold" className="tracking-[3px] tabular-nums" selectable>

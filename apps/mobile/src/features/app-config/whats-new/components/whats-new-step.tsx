@@ -68,18 +68,11 @@ export function WhatsNewStep({
 
         <Spacing size={24} />
 
-        <H3 lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
-          {title}
-        </H3>
+        <H3 textBreakStrategy="highQuality">{title}</H3>
 
         <Spacing size={6} />
 
-        <Text
-          size="b3"
-          shade={6}
-          lineBreakStrategyIOS="hangul-word"
-          textBreakStrategy="highQuality"
-        >
+        <Text size="b3" color="muted" textBreakStrategy="highQuality">
           {description}
         </Text>
 
@@ -112,12 +105,12 @@ function WhatsNewStepHeader({ isNew, version, onClose }: HeaderProps) {
       <HStack align="center" gap={8}>
         {isNew && (
           <Chip size="sm" className="bg-highlight">
-            <Text size="e1" weight="semibold" tone="brand">
+            <Text size="e1" weight="semibold" color="accent">
               {t('list.newBadge')}
             </Text>
           </Chip>
         )}
-        <Text size="e1" shade={6} accessibilityLabel={t('list.versionLabel', { version })}>
+        <Text size="e1" color="muted" accessibilityLabel={t('list.versionLabel', { version })}>
           {t('list.version', { version })}
         </Text>
       </HStack>
@@ -140,7 +133,7 @@ function WhatsNewStepStage({ children, className, ...boxProps }: StageProps) {
       {...boxProps}
     >
       <Chip size="sm" variant="secondary" className="self-start bg-white/70">
-        <Text size="e2" weight="semibold" shade={7}>
+        <Text size="e2" weight="semibold" color="muted">
           {t('stage.badge')}
         </Text>
       </Chip>
@@ -224,15 +217,10 @@ function WhatsNewStepFeatureCard({
           }
         />
         <VStack flex={1} gap={4}>
-          <Text
-            size="b3"
-            weight="semibold"
-            lineBreakStrategyIOS="hangul-word"
-            textBreakStrategy="highQuality"
-          >
+          <Text size="b3" weight="semibold" textBreakStrategy="highQuality">
             {title}
           </Text>
-          <WordWrapText size="e1" shade={6}>
+          <WordWrapText size="e1" color="muted">
             {description}
           </WordWrapText>
         </VStack>

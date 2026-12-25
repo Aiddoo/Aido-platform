@@ -67,13 +67,7 @@ function InvitePreviewInviter({ inviteCode }: { inviteCode: InviteCode }) {
 
       <Spacing size={8} />
 
-      <Text
-        size="b3"
-        shade={7}
-        align="center"
-        lineBreakStrategyIOS="hangul-word"
-        textBreakStrategy="highQuality"
-      >
+      <Text size="b3" color="muted" align="center" textBreakStrategy="highQuality">
         {t('card.subtitle')}
       </Text>
     </VStack>

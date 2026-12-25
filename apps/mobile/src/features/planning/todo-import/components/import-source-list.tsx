@@ -57,16 +57,16 @@ function ImportSourceListItem({ group }: ItemProps) {
     >
       <CalendarSourceBadge provider={group.provider} />
       <VStack flex={1} gap={2}>
-        <Text size="b3" shade={8} numberOfLines={1}>
+        <Text size="b3" color="muted" numberOfLines={1}>
           {group.calendarNames}
         </Text>
         {group.accountLabel != null && (
-          <Text size="b4" shade={6} numberOfLines={1}>
+          <Text size="b4" color="muted" numberOfLines={1}>
             {group.accountLabel}
           </Text>
         )}
       </VStack>
-      <Text size="b3" shade={7} className="tabular-nums">
+      <Text size="b3" color="muted" className="tabular-nums">
         {count}
       </Text>
     </HStack>

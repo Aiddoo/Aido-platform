@@ -72,7 +72,7 @@ function TodoDetailSummaryOwner() {
   return (
     <HStack gap={6} align="center" testID="todo-detail-owner">
       <UserAvatar alt={ownerName} className="size-5" profileImage={detail.owner.profileImage} />
-      <Text size="e1" shade={6} numberOfLines={1} className="shrink">
+      <Text size="e1" color="muted" numberOfLines={1} className="shrink">
         {ownerName}
       </Text>
     </HStack>
@@ -115,7 +115,6 @@ function TodoDetailSummaryTask() {
         weight="bold"
         strikethrough={todo.completed}
         shade={todo.completed ? 5 : undefined}
-        lineBreakStrategyIOS="hangul-word"
         className="flex-1 shrink"
       >
         {todo.title}
@@ -295,7 +294,7 @@ function Metric({ icon, count }: { icon: ReactNode; count: number }) {
   return (
     <HStack gap={4} align="center">
       {icon}
-      <Text size="e1" shade={5}>
+      <Text size="e1" color="muted">
         {formatCompactCount(count, resolvedLanguage)}
       </Text>
     </HStack>

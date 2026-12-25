@@ -54,7 +54,7 @@ export function IconCountButton({
 
 function CappedCount({ count }: { count: number }) {
   return (
-    <Text size="e1" shade={6}>
+    <Text size="e1" color="muted">
       {formatCappedCount(count)}
     </Text>
   );
@@ -64,7 +64,7 @@ function CompactCount({ count }: { count: number }) {
   const { resolvedLanguage } = useLanguage();
 
   return (
-    <Text size="e1" shade={7} className="min-w-[4ch] text-left tabular-nums">
+    <Text size="e1" color="muted" className="min-w-[4ch] text-left tabular-nums">
       {count > 0 ? formatCompactCount(count, resolvedLanguage) : ''}
     </Text>
   );

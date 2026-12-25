@@ -49,7 +49,7 @@ export function MyInviteCode() {
 
   return (
     <MyInviteCodeSurface>
-      <Text size="b4" weight="semibold" shade={6}>
+      <Text size="b4" weight="semibold" color="muted">
         {t('myInvite.codeLabel')}
       </Text>
 
@@ -89,7 +89,7 @@ export function MyInviteCode() {
               height={fontScaledSize(16)}
               colorClassName="text-main"
             />
-            <Text size="b4" weight="semibold" tone="brand">
+            <Text size="b4" weight="semibold" color="accent">
               {t('myInvite.copy')}
             </Text>
           </HStack>
@@ -97,7 +97,7 @@ export function MyInviteCode() {
       </HStack>
 
       <HStack align="center" justify="between" gap={8}>
-        <Text size="b3" shade={7} numberOfLines={1} className="flex-1" selectable>
+        <Text size="b3" color="muted" numberOfLines={1} className="flex-1" selectable>
           {myInvite.link.replace(/^https?:\/\//, '')}
         </Text>
 

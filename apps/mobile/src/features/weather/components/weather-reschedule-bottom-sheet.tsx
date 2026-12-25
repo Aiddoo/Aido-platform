@@ -202,7 +202,7 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
         {t(copy.title)}
       </Text>
       <Spacing size={4} />
-      <Text size="b3" shade={6}>
+      <Text size="b3" color="muted">
         {t(copy.description)}
       </Text>
       <Spacing size={16} />
@@ -226,7 +226,7 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
               onExclude={() => handleExclude(todo.todoId)}
             >
               {recommended == null ? (
-                <Text size="b3" shade={6}>
+                <Text size="b3" color="muted">
                   {t(copy.noTime)}
                 </Text>
               ) : (
@@ -276,7 +276,7 @@ function RescheduleTodoListItem({
         <Text size="b2" weight="semibold" className="shrink" numberOfLines={2}>
           {todo.title}
         </Text>
-        <Text size="b4" shade={6}>
+        <Text size="b4" color="muted">
           {formatHHmmTime(todo.localTime, timeFormat, dateFormat)}
         </Text>
       </HStack>

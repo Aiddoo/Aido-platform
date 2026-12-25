@@ -179,7 +179,7 @@ function PremiumNoticeGrantEnded({ className }: PremiumNoticeProps) {
 
   return (
     <SurfaceCard className={cn('px-4 py-3', className)}>
-      <Text size="b4" shade={7} align="center" lineBreakStrategyIOS="hangul-word">
+      <Text size="b4" color="muted" align="center">
         {t('paywall.grantEnded', {
           date: formatYearAwareDateLabel(grantEndedAt, todayKey, dateFormatContext),
         })}

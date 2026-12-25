@@ -63,7 +63,7 @@ function DisallowedCharacterNotice() {
         width={fontScaledSize(14)}
         height={fontScaledSize(14)}
       />
-      <Text size="b4" tone="danger" lineBreakStrategyIOS="hangul-word" className="flex-1">
+      <Text size="b4" color="danger" className="flex-1">
         {t('passwordRules.disallowedCharacter', { symbols: PASSWORD_ALLOWED_SYMBOLS })}
       </Text>
     </HStack>

@@ -192,14 +192,7 @@ TodoRow.Checkbox = TodoRowCheckbox;
 
 function TodoRowLabel({ isCompleted, children, ...props }: TodoLabelProps) {
   return (
-    <Text
-      size="b3"
-      weight="medium"
-      strikethrough={isCompleted}
-      shade={isCompleted ? 5 : undefined}
-      lineBreakStrategyIOS="hangul-word"
-      {...props}
-    >
+    <Text size="b3" strikethrough={isCompleted} shade={isCompleted ? 5 : undefined} {...props}>
       {children}
     </Text>
   );
@@ -256,7 +249,7 @@ function TodoRowScheduleLine({
   return (
     <HStack gap={4} align="center" className="flex-wrap" accessibilityLabel={spokenLabel}>
       {timeLabel != null && (
-        <Text size="e1" shade={6} className="tabular-nums">
+        <Text size="e1" color="muted" className="tabular-nums">
           {timeLabel}
         </Text>
       )}
@@ -264,14 +257,14 @@ function TodoRowScheduleLine({
         <BellOffIcon width={repeatIconSize} height={repeatIconSize} colorClassName="text-gray-5" />
       )}
       {timeLabel != null && isRepeating && (
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           ·
         </Text>
       )}
       {isRepeating && (
         <HStack gap={2} align="center" className="shrink">
           <RepeatIcon width={repeatIconSize} height={repeatIconSize} colorClassName="text-gray-6" />
-          <Text size="e1" shade={6} className="shrink">
+          <Text size="e1" color="muted" className="shrink">
             {ruleLabel}
           </Text>
         </HStack>

@@ -12,7 +12,7 @@ export default function LinkedAccountsScreen() {
       <Stack.Screen options={{ title: t('settings:titles.linkedAccounts') }} />
 
       <SettingsScreenLayout gap={8}>
-        <Text size="b4" shade={6} className="px-2">
+        <Text size="b4" color="muted" className="px-2">
           {t('linkedAccounts.description')}
         </Text>
 

@@ -130,7 +130,7 @@ export default function InquiryScreen() {
                     byType: { too_big: 'inquiryContent.tooLong' },
                   })}
                   counter={
-                    <Text size="e1" weight="medium" className="text-gray-5">
+                    <Text size="e1" className="text-gray-5">
                       {formatCount(value.length, locale)}/
                       {formatCount(INQUIRY_CONTENT_LIMITS.MAX_LENGTH, locale)}
                     </Text>

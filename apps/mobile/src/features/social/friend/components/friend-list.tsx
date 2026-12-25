@@ -117,7 +117,7 @@ export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
       ListHeaderComponent={
         totalCount > 0 ? (
           <HStack py={12} align="center" justify="between">
-            <Text size="b4" shade={6}>
+            <Text size="b4" color="muted">
               {t('list.friendCount', { count: totalCount })}
             </Text>
             <EditModeGuideTooltip />

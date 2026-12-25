@@ -350,7 +350,7 @@ function CalendarsStep({ form, progress, onNext }: CalendarsAndCategoriesStepPro
       {/* 지난 가져오기가 없으면 줄도 간격도 없다 */}
       <LastTodoImportRow className="mb-5" />
 
-      <WordWrapText size="b3" shade={6}>
+      <WordWrapText size="b3" color="muted">
         {t('calendars.description')}
       </WordWrapText>
 
@@ -464,7 +464,7 @@ function CategoriesStep({ form, progress, onNext }: CalendarsAndCategoriesStepPr
         </VStack>
       }
     >
-      <WordWrapText size="b3" shade={6}>
+      <WordWrapText size="b3" color="muted">
         {t('categories.description')}
       </WordWrapText>
       {hasRejectedTargets && (
@@ -660,7 +660,7 @@ function OptionsStep({ form, progress, onStarted, onTargetsRejected }: OptionsSt
       footer={
         <VStack gap={8}>
           <StyledSafeAreaView edges={['left', 'right']} className="px-4">
-            <WordWrapText size="b4" shade={6} align="center">
+            <WordWrapText size="b4" color="muted" align="center">
               {t('options.disclosure')}
             </WordWrapText>
           </StyledSafeAreaView>
@@ -743,7 +743,7 @@ interface FieldTitleProps {
 
 function FieldTitle({ children }: FieldTitleProps) {
   return (
-    <Text size="b2" weight="semibold" shade={9} accessibilityRole="header">
+    <Text size="b2" weight="semibold" accessibilityRole="header">
       {children}
     </Text>
   );

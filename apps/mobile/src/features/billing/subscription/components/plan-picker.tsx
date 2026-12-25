@@ -231,7 +231,7 @@ function PlanOption({ plan, discountPercent }: PlanOptionProps) {
             <Text
               size="b4"
               weight="semibold"
-              tone="brand"
+              color="accent"
               className={cn(monthlyEquivalent == null && 'opacity-0')}
             >
               {monthlyEquivalent != null

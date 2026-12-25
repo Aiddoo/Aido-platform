@@ -46,13 +46,7 @@ export function SettingsListGroup({
 
 function SettingsListGroupLabel({ label }: { label: string }) {
   return (
-    <Text
-      size="b2"
-      weight="semibold"
-      shade={9}
-      accessibilityRole="header"
-      className="px-4 pt-4 pb-1"
-    >
+    <Text size="b2" weight="semibold" accessibilityRole="header" className="px-4 pt-4 pb-1">
       {label}
     </Text>
   );
@@ -103,11 +97,11 @@ function SettingsListGroupItem({
     >
       {icon != null && <ListGroup.ItemPrefix>{icon}</ListGroup.ItemPrefix>}
       <ListGroup.ItemContent className="gap-0.5">
-        <Text size="b2" shade={8} lineBreakStrategyIOS="hangul-word">
+        <Text size="b2" color="muted">
           {label}
         </Text>
         {description != null && (
-          <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+          <Text size="b4" color="muted">
             {description}
           </Text>
         )}
@@ -181,11 +175,11 @@ function SettingsListGroupToggle({
     >
       {icon}
       <Box className="flex-1 gap-0.5">
-        <Text size="b2" shade={8} lineBreakStrategyIOS="hangul-word">
+        <Text size="b2" color="muted">
           {label}
         </Text>
         {description != null && (
-          <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+          <Text size="b4" color="muted">
             {description}
           </Text>
         )}
@@ -262,11 +256,11 @@ function SettingsListGroupRadio({
     >
       {icon}
       <Box className="flex-1 gap-0.5">
-        <Text size="b2" shade={8} lineBreakStrategyIOS="hangul-word">
+        <Text size="b2" color="muted">
           {label}
         </Text>
         {description != null && (
-          <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+          <Text size="b4" color="muted">
             {description}
           </Text>
         )}
@@ -322,7 +316,7 @@ SettingsListGroup.Radio = SettingsListGroupRadio;
 
 /** 행 오른쪽 값 글자(현재 설정·개수·상태). 화살표 앞에 같은 크기·색으로 놓인다 */
 function SettingsListGroupValue(props: Omit<TextProps, 'size' | 'shade'>) {
-  return <Text size="b3" shade={7} lineBreakStrategyIOS="hangul-word" {...props} />;
+  return <Text size="b3" color="muted" {...props} />;
 }
 SettingsListGroup.Value = SettingsListGroupValue;
 

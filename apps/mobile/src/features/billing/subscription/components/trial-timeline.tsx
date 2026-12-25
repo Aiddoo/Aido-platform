@@ -99,7 +99,7 @@ export function TrialTimeline({ reminder: Reminder, className, ...props }: Trial
         testID="subscription-trial-timeline"
         {...props}
       >
-        <Text size="b4" weight="semibold" tone="brand" className="px-1">
+        <Text size="b4" weight="semibold" color="accent" className="px-1">
           {t('trialTimeline.title')}
         </Text>
 
@@ -128,7 +128,7 @@ export function TrialTimeline({ reminder: Reminder, className, ...props }: Trial
         </HStack>
 
         {chargeStep != null && (
-          <Text size="e1" shade={6} align="center" lineBreakStrategyIOS="hangul-word">
+          <Text size="e1" color="muted" align="center">
             {t('trialTimeline.cancelHint', { date: formatDate(chargeStep.dateKey) })}
           </Text>
         )}
@@ -247,7 +247,7 @@ function Stamp({ state, label, description, hasLineBefore, hasLineAfter }: Stamp
       >
         {label}
       </Text>
-      <Text size="e1" shade={6} align="center" lineBreakStrategyIOS="hangul-word">
+      <Text size="e1" color="muted" align="center">
         {description}
       </Text>
     </VStack>

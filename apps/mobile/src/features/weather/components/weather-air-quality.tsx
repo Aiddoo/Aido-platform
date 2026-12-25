@@ -93,7 +93,7 @@ function WeatherAirQualityPollutant({
         {label}
       </Text>
       <Text
-        tone="onSky"
+        color="onSky"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={gradeMinScale}

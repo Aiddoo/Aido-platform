@@ -36,7 +36,7 @@ function SpeechTooltip() {
       <Popover.Trigger asChild>
         <PressableFeedback onPress={() => setIsOpen(true)} className="items-center justify-center">
           <HStack gap={4} align="center">
-            <Text size="e2" weight="medium" shade={6}>
+            <Text size="e2" color="muted">
               {t('subTodo.voiceInput')}
             </Text>
 

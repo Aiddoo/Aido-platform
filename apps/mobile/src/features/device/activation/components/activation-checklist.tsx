@@ -73,7 +73,7 @@ export function ActivationChecklist({ className }: ActivationChecklistProps) {
           <Text size="b2" weight="semibold">
             {t('activation.title')}
           </Text>
-          <Text size="b4" shade={6}>
+          <Text size="b4" color="muted">
             {t('activation.description')}
           </Text>
         </VStack>
@@ -202,7 +202,6 @@ function ActivationStep({ label, isCompleted, reward }: ActivationStepProps) {
           size="b3"
           weight={isCompleted ? 'medium' : 'normal'}
           shade={isCompleted ? 5 : 8}
-          lineBreakStrategyIOS="hangul-word"
           textBreakStrategy="highQuality"
         >
           {label}

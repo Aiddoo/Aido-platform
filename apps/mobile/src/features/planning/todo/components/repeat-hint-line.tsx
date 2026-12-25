@@ -32,7 +32,6 @@ export function RepeatHintLine({
         size="b4"
         tone={isHighlighted ? 'brand' : 'neutral'}
         shade={isHighlighted ? undefined : 6}
-        lineBreakStrategyIOS="hangul-word"
         className="shrink"
       >
         {children}

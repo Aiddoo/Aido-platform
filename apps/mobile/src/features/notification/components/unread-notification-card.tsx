@@ -30,10 +30,10 @@ export function UnreadNotificationCard(props: UnreadNotificationCardProps) {
             colorClassName="text-main"
           />
           <HStack align="baseline" gap={4}>
-            <Text size="b3" shade={7} weight="medium">
+            <Text size="b3" color="muted">
               {t('list.unreadTitle')}
             </Text>
-            <Text size="b3" tone="brand" weight="bold">
+            <Text size="b3" color="accent" weight="bold">
               {t('list.unreadCount', { count: unreadCount })}
             </Text>
           </HStack>

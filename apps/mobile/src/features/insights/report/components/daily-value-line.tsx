@@ -5,7 +5,7 @@ export function DailyValueLine({ children }: { children: string | null }) {
   return (
     <Text
       size="b4"
-      shade={7}
+      color="muted"
       className="tabular-nums"
       accessibilityElementsHidden={children == null}
       importantForAccessibility={children == null ? 'no' : 'auto'}

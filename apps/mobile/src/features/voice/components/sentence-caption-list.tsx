@@ -55,13 +55,7 @@ export function SentenceCaptionList({
   return (
     <Box className={className}>
       {hasLowConfidenceWords && (
-        <Text
-          size="e1"
-          shade={6}
-          lineBreakStrategyIOS="hangul-word"
-          className="mb-2"
-          testID="caption-low-confidence-hint"
-        >
+        <Text size="e1" color="muted" className="mb-2" testID="caption-low-confidence-hint">
           {t('captions.lowConfidenceHint')}
         </Text>
       )}
@@ -86,7 +80,7 @@ export function SentenceCaptionList({
           }
           ItemSeparatorComponent={CaptionSeparator}
           ListEmptyComponent={
-            <Text size="b3" shade={5} align="center" lineBreakStrategyIOS="hangul-word">
+            <Text size="b3" color="muted" align="center">
               {t('captions.empty')}
             </Text>
           }
@@ -101,7 +95,7 @@ export function SentenceCaptionList({
               ))
               .with({ type: 'interim' }, ({ text }) => (
                 <Box className="rounded-xl bg-gray-1 px-3 py-3">
-                  <WordWrapText size="b3" shade={5}>
+                  <WordWrapText size="b3" color="muted">
                     {text}
                   </WordWrapText>
                 </Box>
@@ -148,7 +142,7 @@ function SentenceCaptionListCard({
       {...pressableProps}
     >
       <HStack gap={8} className="items-start">
-        <Text size="e1" shade={6} className="tabular-nums">
+        <Text size="e1" color="muted" className="tabular-nums">
           {time}
         </Text>
         <WordWrapText size="b3" className="flex-1">

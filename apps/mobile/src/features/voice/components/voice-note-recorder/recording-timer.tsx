@@ -87,7 +87,7 @@ export function RecordingTimer({ elapsedMs, limitMs, label }: RecordingTimerProp
       {(label != null || remainingTime != null) && (
         <Text
           size="b4"
-          shade={6}
+          color="muted"
           align="center"
           numberOfLines={1}
           adjustsFontSizeToFit

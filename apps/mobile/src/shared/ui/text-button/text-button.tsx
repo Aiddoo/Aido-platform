@@ -62,7 +62,7 @@ export function TextButton({
       className={cn('flex-row items-center justify-center gap-0 disabled:opacity-40', className)}
       {...props}
     >
-      <Text size={TEXT_SIZE_MAP[size]} shade={6} underline={variant === 'underline'}>
+      <Text size={TEXT_SIZE_MAP[size]} color="muted" underline={variant === 'underline'}>
         {children}
       </Text>
       {variant === 'arrow' && (

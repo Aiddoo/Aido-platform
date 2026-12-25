@@ -24,7 +24,7 @@ export function WeekdayRow() {
 
         return (
           <Box key={day} className="flex-1 items-center py-2">
-            <Text size="b4" weight="medium" shade={style.shade} tone={style.tone}>
+            <Text size="b4" shade={style.shade} tone={style.tone}>
               {getDayOfWeekLabel(day, i18n.language)}
             </Text>
           </Box>

@@ -109,7 +109,7 @@ function SocialLoginButton({
     <Button {...props} className={className}>
       <HStack align="center" gap={8}>
         {icon}
-        <Text size="b4" weight="semibold" shade={9} className={labelClassName}>
+        <Text size="b4" weight="semibold" className={labelClassName}>
           {label}
         </Text>
       </HStack>

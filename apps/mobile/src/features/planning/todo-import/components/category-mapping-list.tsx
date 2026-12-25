@@ -141,7 +141,7 @@ function CategoryMappingListNote({ plan, ...props }: NoteProps) {
   );
 
   return (
-    <WordWrapText size="b4" shade={6} {...props}>
+    <WordWrapText size="b4" color="muted" {...props}>
       {t('categories.separate.note', {
         // 문장 안에서는 "새 · " 표시 없이 이름만 쓴다
         name:
@@ -216,7 +216,7 @@ function CategoryMappingListItem({
             </WordWrapText>
           )}
           {errorMessage != null && (
-            <WordWrapText size="b4" tone="danger">
+            <WordWrapText size="b4" color="danger">
               {errorMessage}
             </WordWrapText>
           )}

@@ -35,7 +35,7 @@ export default function LoginScreen() {
             <Text size="h1" weight="bold" accessibilityRole="header">
               {t('login.appName')}
             </Text>
-            <Text size="b4" shade={6}>
+            <Text size="b4" color="muted">
               {t('login.slogan')}
             </Text>
           </VStack>
@@ -46,7 +46,7 @@ export default function LoginScreen() {
         <Spacing size={12} />
 
         {/* 소셜 가입은 약관 화면 없이 이어져 버튼 아래에서 동의 내용을 먼저 보여 준다 */}
-        <Text size="e1" shade={6} align="center">
+        <Text size="e1" color="muted" align="center">
           <Trans
             t={t}
             i18nKey="login.legal"
@@ -95,7 +95,7 @@ function LegalLink({ document, children }: { document: LegalDocument; children?:
   return (
     <Text
       size="e1"
-      shade={7}
+      color="muted"
       underline
       accessibilityRole="link"
       onPress={() => openUrl(getLegalUrl(document, resolvedLanguage))}

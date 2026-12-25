@@ -58,7 +58,7 @@ export function WeeklyAchievementCertificate() {
       <CapturableView ref={viewShotRef}>
         <Certificate
           subtitle={
-            <Text size="b4" shade={6} weight="medium">
+            <Text size="b4" color="muted">
               {t(getBadgeNameKey(badgeType))}
             </Text>
           }
@@ -76,11 +76,11 @@ export function WeeklyAchievementCertificate() {
           <Spacing size={16} />
 
           <VStack align="center" gap={4}>
-            <Text size="e1" shade={5}>
+            <Text size="e1" color="muted">
               {t('card.nameLabel')}
             </Text>
             <Box className="border-b border-gray-3 px-8 pb-1">
-              <H4 align="center" lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+              <H4 align="center" textBreakStrategy="highQuality">
                 {user.name}
               </H4>
             </Box>
@@ -88,14 +88,7 @@ export function WeeklyAchievementCertificate() {
 
           <Spacing size={16} />
 
-          <Text
-            size="b3"
-            shade={7}
-            align="center"
-            weight="medium"
-            lineBreakStrategyIOS="hangul-word"
-            textBreakStrategy="highQuality"
-          >
+          <Text size="b3" color="muted" align="center" textBreakStrategy="highQuality">
             {t('card.certificate', {
               weekLabel: formatIsoWeekLabel(
                 achievement.dateRange.startDate,
@@ -115,7 +108,7 @@ export function WeeklyAchievementCertificate() {
           <Spacing size={14} />
 
           <VStack align="center" gap={2}>
-            <Text size="e1" shade={5}>
+            <Text size="e1" color="muted">
               {formatDateKeyRange(
                 achievement.dateRange.startDate,
                 achievement.dateRange.endDate,
@@ -134,7 +127,7 @@ export function WeeklyAchievementCertificate() {
         isDisabled={isSharing}
         className="flex-row items-center gap-1.5 self-end py-1"
       >
-        <Text size="b3" shade={6} weight="medium">
+        <Text size="b3" color="muted">
           {t('card.share')}
         </Text>
         <ShareIcon

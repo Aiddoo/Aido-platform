@@ -37,12 +37,12 @@ export function AmountDueToday(props: Omit<ComponentProps<typeof HStack>, 'child
       testID="subscription-amount-due-today"
       {...props}
     >
-      <Text size="b3" weight="semibold" shade={8}>
+      <Text size="b3" weight="semibold" color="muted">
         {t('paywall.amountDueToday')}
       </Text>
       {/* 요금제를 바꿔 금액이 달라지면 새 금액이 짧게 비치며 들어온다 */}
       <Animated.View key={amount} entering={AMOUNT_ENTERING}>
-        <Text size="t2" weight="bold" shade={9} className="tabular-nums">
+        <Text size="t2" weight="bold" className="tabular-nums">
           {amount}
         </Text>
       </Animated.View>

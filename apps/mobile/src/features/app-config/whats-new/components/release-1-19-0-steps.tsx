@@ -202,10 +202,10 @@ function TitleScheduleDemo() {
             className="font-medium text-t3"
           />
           {/* 아직 쓰지 않은 글도 투명하게 그려 자리를 잡는다. 글이 늘어도 줄이 바뀌거나 칩이 밀리지 않는다 */}
-          <Text size="t3" weight="medium">
+          <Text size="t3">
             {title.slice(0, writtenLength)}
             <View className="h-5 w-0.5 rounded-full bg-main" />
-            <Text size="t3" weight="medium" className="text-transparent">
+            <Text size="t3" className="text-transparent">
               {title.slice(writtenLength)}
             </Text>
           </Text>
@@ -312,7 +312,7 @@ function DemoFoundTodo({ title, term, summary, isCompleted }: DemoFoundTodoProps
         </TodoRow.Label>
       }
       middle={
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           {summary}
         </Text>
       }

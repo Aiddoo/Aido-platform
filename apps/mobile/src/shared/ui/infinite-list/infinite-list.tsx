@@ -106,7 +106,7 @@ export function InfiniteListFooter({
               height={retryIconSize}
               colorClassName="text-gray-6"
             />
-            <Text size="b4" shade={6}>
+            <Text size="b4" color="muted">
               {t('actions.retry')}
             </Text>
           </HStack>

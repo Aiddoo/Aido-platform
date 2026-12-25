@@ -128,7 +128,7 @@ export function TodoScopeSelect<TScope extends TodoEditScope>({
             />
           )}
         </Box>
-        <Text size="b2" weight="semibold" tone="neutral" shade={8} align="center">
+        <Text size="b2" weight="semibold" color="muted" align="center">
           {action === 'edit' ? t('scope.editTitle') : t('scope.deleteTitle')}
         </Text>
         <Box className="flex-1" />

@@ -159,7 +159,7 @@ export function SubTodoTitlesInput({
         );
       })}
       {!hasSubTodoRoom(value.length) && (
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           {t('subTodo.limitReached', { limit: TODO_ITEM_LIMITS.MAX_PER_TODO })}
         </Text>
       )}

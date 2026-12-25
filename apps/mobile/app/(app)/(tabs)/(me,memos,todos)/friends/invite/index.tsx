@@ -69,12 +69,7 @@ export default function MyInviteScreen() {
                   className="absolute -right-[18px] -bottom-[30px]"
                 />
 
-                <Text
-                  size="t2"
-                  weight="bold"
-                  lineBreakStrategyIOS="hangul-word"
-                  className="mr-24.5"
-                >
+                <Text size="t2" weight="bold" className="mr-24.5">
                   {t('myInvite.heroTitle')}
                 </Text>
               </Box>
@@ -121,7 +116,7 @@ export default function MyInviteScreen() {
 
               {/* 사용 시작 조건과 상한 안내. 이 화면에서만 보여 준다 */}
               <VStack className="gap-1 px-0.5">
-                <Text size="b4" weight="semibold" shade={7} accessibilityRole="header">
+                <Text size="b4" weight="semibold" color="muted" accessibilityRole="header">
                   {t('myInvite.notice.title')}
                 </Text>
                 <VStack gap={4} accessibilityRole="list">
@@ -179,13 +174,11 @@ function RewardLine({ label, value }: { label: string; value: string }) {
   return (
     <VStack gap={6} accessible accessibilityLabel={t('myInvite.rewardLineLabel', { label, value })}>
       <Chip size="sm" variant="soft" className="bg-main/10">
-        <Text size="e1" weight="bold" tone="brand">
+        <Text size="e1" weight="bold" color="accent">
           {label}
         </Text>
       </Chip>
-      <WordWrapText size="b3" shade={9}>
-        {value}
-      </WordWrapText>
+      <WordWrapText size="b3">{value}</WordWrapText>
     </VStack>
   );
 }
@@ -209,7 +202,7 @@ function NoticeRow({ children }: { children: string }) {
   return (
     <HStack align="start" gap={8}>
       <Box className="mt-2.25 size-[3px] rounded-full bg-gray-5" />
-      <Text size="b4" shade={6} className="flex-1">
+      <Text size="b4" color="muted" className="flex-1">
         {children}
       </Text>
     </HStack>

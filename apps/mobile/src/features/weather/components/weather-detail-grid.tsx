@@ -421,7 +421,7 @@ function WeatherTextTile({
     >
       <VStack className="mt-1.5 flex-1">
         <Text
-          tone="onSky"
+          color="onSky"
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={valueMinScale}
@@ -432,7 +432,7 @@ function WeatherTextTile({
         <Text
           size="b1"
           weight="semibold"
-          tone="onSky"
+          color="onSky"
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={subMinScale}

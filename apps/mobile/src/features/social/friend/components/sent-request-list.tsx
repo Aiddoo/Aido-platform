@@ -36,7 +36,7 @@ export function SentRequestList() {
       ListHeaderComponent={
         totalCount > 0 ? (
           <Box py={12}>
-            <Text size="b4" shade={6}>
+            <Text size="b4" color="muted">
               {t('list.requestCount', { count: totalCount })}
             </Text>
           </Box>

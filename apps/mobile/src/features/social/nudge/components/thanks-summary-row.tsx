@@ -245,7 +245,7 @@ function ThanksSummaryCard({ tone, left, title, description, action }: ThanksSum
 
 function CardTitle({ children }: { children: string }) {
   return (
-    <Text size="b3" weight="semibold" shade={9} numberOfLines={2}>
+    <Text size="b3" weight="semibold" numberOfLines={2}>
       {children}
     </Text>
   );
@@ -253,7 +253,7 @@ function CardTitle({ children }: { children: string }) {
 
 function CardDescription({ children }: { children: string }) {
   return (
-    <Text size="e1" shade={7}>
+    <Text size="e1" color="muted">
       {children}
     </Text>
   );

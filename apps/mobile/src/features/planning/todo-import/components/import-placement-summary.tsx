@@ -58,7 +58,7 @@ export function ImportPlacementSummary({ plan, ...props }: ImportPlacementSummar
   }
 
   return (
-    <WordWrapText size="b4" shade={6} align="center" className="tabular-nums" {...props}>
+    <WordWrapText size="b4" color="muted" align="center" className="tabular-nums" {...props}>
       {text}
     </WordWrapText>
   );

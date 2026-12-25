@@ -371,7 +371,7 @@ const CalendarDateCell = memo(function CalendarDateCell({
           isTodayHighlighted && 'bg-main/10 dark:bg-main/20',
         )}
       >
-        <Text size="b4" weight="medium" tone={DAY_TYPE_TONE[dayType]} shade={7}>
+        <Text size="b4" tone={DAY_TYPE_TONE[dayType]} shade={7}>
           {dayNumber}
         </Text>
       </Box>

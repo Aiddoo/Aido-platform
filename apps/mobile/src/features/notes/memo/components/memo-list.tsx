@@ -227,7 +227,7 @@ function MemoListHeader({ isSavedTitleShown }: { isSavedTitleShown: boolean }) {
       {isSavedTitleShown && (
         <>
           <Spacing size={HEADER_GAP} />
-          <Text size="b4" weight="semibold" shade={6}>
+          <Text size="b4" weight="semibold" color="muted">
             {t('list.savedTitle')}
           </Text>
           <Spacing size={TITLE_GAP} />
@@ -335,7 +335,6 @@ function MemoListItem({
                 numberOfLines={
                   body.length > 0 ? TITLE_LINE_COUNT_WITH_BODY : TITLE_LINE_COUNT_ALONE
                 }
-                lineBreakStrategyIOS="hangul-word"
               >
                 {title}
               </Text>
@@ -349,16 +348,11 @@ function MemoListItem({
               )}
             </HStack>
             {body.length > 0 && (
-              <Text
-                size="b4"
-                shade={6}
-                numberOfLines={BODY_LINE_COUNT}
-                lineBreakStrategyIOS="hangul-word"
-              >
+              <Text size="b4" color="muted" numberOfLines={BODY_LINE_COUNT}>
                 {body}
               </Text>
             )}
-            <Text size="e1" shade={5}>
+            <Text size="e1" color="muted">
               {formatYearAwareDateLabel(memo.createdAt, todayKey, dateFormatContext)}
             </Text>
           </VStack>
@@ -421,7 +415,7 @@ function MemoListMore({
   return (
     <VStack align="center" gap={8} pb={12}>
       {hasError && (
-        <Text size="b4" shade={6} align="center">
+        <Text size="b4" color="muted" align="center">
           {t('memo:list.nextPageFailed')}
         </Text>
       )}

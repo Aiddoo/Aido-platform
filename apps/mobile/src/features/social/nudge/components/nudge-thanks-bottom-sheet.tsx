@@ -135,7 +135,7 @@ function NudgeThanksBottomSheetRecipients({ onClose }: { onClose: () => void }) 
 
   return (
     <VStack gap={20}>
-      <Text size="b3" shade={6}>
+      <Text size="b3" color="muted">
         {t('todo:interaction.thanksDescription', { count: preview.totalRecipients })}
       </Text>
       <Box
@@ -157,7 +157,7 @@ function NudgeThanksBottomSheetRecipients({ onClose }: { onClose: () => void }) 
           fetchNextPage={thanksPreviewQuery.fetchNextPage}
         />
       </Box>
-      <Text size="e1" shade={5}>
+      <Text size="e1" color="muted">
         {t('todo:interaction.thanksSelectionHint')}
       </Text>
       <Button

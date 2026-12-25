@@ -244,14 +244,14 @@ function MarketingPushOptInBottomSheet({
       <VStack gap={12} align="center">
         <NotificationIllustration size="block" />
         <VStack gap={6} align="center">
-          <H4 align="center" lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+          <H4 align="center" textBreakStrategy="highQuality">
             {t('marketingOptIn.title')}
           </H4>
-          <Text size="b3" shade={7} align="center">
+          <Text size="b3" color="muted" align="center">
             {t('marketingOptIn.description')}
           </Text>
         </VStack>
-        <Text size="e1" shade={6} align="center">
+        <Text size="e1" color="muted" align="center">
           {t('marketingOptIn.notice')}
         </Text>
       </VStack>

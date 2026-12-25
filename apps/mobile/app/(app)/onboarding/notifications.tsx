@@ -23,13 +23,13 @@ export default function NotificationOnboardingScreen() {
 
           <Spacing size={20} />
 
-          <H3 align="center" lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+          <H3 align="center" textBreakStrategy="highQuality">
             {t('permission.onboarding.title')}
           </H3>
 
           <Spacing size={8} />
 
-          <Text size="b3" shade={6} align="center">
+          <Text size="b3" color="muted" align="center">
             {t('permission.onboarding.description')}
           </Text>
         </VStack>

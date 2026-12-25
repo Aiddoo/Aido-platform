@@ -139,11 +139,11 @@ function ImportDestinationInputCard({
         <HStack align="center" gap={8}>
           <AidoDestinationMark />
           {appearance != null && <CategoryColorDot color={appearance.color} />}
-          <Text size="b2" weight="semibold" shade={9} numberOfLines={1} className="shrink grow">
+          <Text size="b2" weight="semibold" numberOfLines={1} className="shrink grow">
             {name}
           </Text>
           <HStack align="center" gap={2}>
-            <Text size="b3" shade={6}>
+            <Text size="b3" color="muted">
               {t('categories.change')}
             </Text>
             <ArrowRightIcon
@@ -158,14 +158,13 @@ function ImportDestinationInputCard({
             size="b4"
             shade={6}
             tone={status.isWarning ? 'warning' : 'neutral'}
-            lineBreakStrategyIOS="hangul-word"
             className="tabular-nums"
           >
             {status.message}
           </Text>
         )}
         {errorMessage != null && (
-          <Text size="b4" tone="danger" lineBreakStrategyIOS="hangul-word">
+          <Text size="b4" color="danger">
             {errorMessage}
           </Text>
         )}

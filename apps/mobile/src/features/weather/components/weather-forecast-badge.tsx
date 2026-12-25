@@ -77,7 +77,7 @@ function WeatherForecastBadgeContents({
           variant="mono"
           colorClassName="text-gray-6"
         />
-        <Text size="b4" weight="semibold" shade={8} className="tabular-nums">
+        <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
           {formatDegrees(temperature)}
         </Text>
       </HStack>
@@ -118,7 +118,7 @@ function WeatherForecastBadgeEmpty() {
           variant="mono"
           colorClassName="text-gray-6"
         />
-        <Text size="b4" shade={6}>
+        <Text size="b4" color="muted">
           {t('badge.entry')}
         </Text>
       </HStack>

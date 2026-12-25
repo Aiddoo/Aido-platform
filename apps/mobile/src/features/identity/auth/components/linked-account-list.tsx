@@ -150,9 +150,7 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
       left={<IconCircle tone="plain" icon={icon} className={cn('size-10', iconClassName)} />}
       contents={
         <VStack gap={2}>
-          <Text size="b3" weight="medium">
-            {t(getOAuthProviderLabelKey(provider))}
-          </Text>
+          <Text size="b3">{t(getOAuthProviderLabelKey(provider))}</Text>
           <Chip
             size="sm"
             variant="soft"
@@ -162,7 +160,6 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
           >
             <Text
               size="e2"
-              weight="medium"
               className={cn(
                 isLinked ? 'text-accent-soft-foreground' : 'text-default-soft-foreground',
               )}
@@ -171,7 +168,7 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
             </Text>
           </Chip>
           {isLastLoginMethod && (
-            <Text size="e1" shade={6} lineBreakStrategyIOS="hangul-word">
+            <Text size="e1" color="muted">
               {t('linkedAccounts.lastLoginMethod')}
             </Text>
           )}

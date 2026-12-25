@@ -124,7 +124,7 @@ export function InvitePawPrintBoard() {
 
   return (
     <VStack gap={16}>
-      <Text size="b4" weight="semibold" tone="brand" className="tabular-nums">
+      <Text size="b4" weight="semibold" color="accent" className="tabular-nums">
         {t('pawPrintBoard.header', {
           boardNumber: board.boardNumber,
           count: board.totalPawPrints,
@@ -132,7 +132,7 @@ export function InvitePawPrintBoard() {
         })}
       </Text>
 
-      <Text size="b3" shade={7} lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+      <Text size="b3" color="muted" textBreakStrategy="highQuality">
         {t('pawPrintBoard.rewardRule', {
           activeDays: INVITE_QUALIFICATION.MIN_ACTIVE_DAYS,
           days: InvitePolicy.getNextPremiumDays(myInvite),
@@ -193,16 +193,14 @@ function InvitePawPrintBoardCaption({ board }: { board: PawPrintBoard }) {
   return (
     <Text
       size="b4"
-      weight="medium"
-      shade={6}
+      color="muted"
       align="center"
       className="min-h-5"
-      lineBreakStrategyIOS="hangul-word"
       textBreakStrategy="highQuality"
     >
       {match(board)
         .with({ isComplete: true }, () => (
-          <Text size="b4" weight="bold" tone="brand">
+          <Text size="b4" weight="bold" color="accent">
             {t('pawPrintBoard.complete', { boardNumber: board.boardNumber })}
           </Text>
         ))
@@ -479,18 +477,13 @@ function InviteProgressMessage() {
 
   return match(InvitePolicy.getProgress(myInvite))
     .with('not-started', () => (
-      <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+      <Text size="b4" color="muted" textBreakStrategy="highQuality">
         {t('pawPrintBoard.progress.notStarted')}
       </Text>
     ))
     .with('monthly-cap-reached', () => (
       <VStack gap={12}>
-        <Text
-          size="b4"
-          shade={7}
-          lineBreakStrategyIOS="hangul-word"
-          textBreakStrategy="highQuality"
-        >
+        <Text size="b4" color="muted" textBreakStrategy="highQuality">
           {t('pawPrintBoard.progress.monthlyCapReached', {
             windowDays: INVITE_REWARD_CAPS.WINDOW_DAYS,
             days: INVITE_REWARD_CAPS.PREMIUM_DAYS_PER_30_DAYS,
@@ -501,12 +494,7 @@ function InviteProgressMessage() {
     ))
     .with('total-cap-reached', () => (
       <VStack gap={12}>
-        <Text
-          size="b4"
-          shade={7}
-          lineBreakStrategyIOS="hangul-word"
-          textBreakStrategy="highQuality"
-        >
+        <Text size="b4" color="muted" textBreakStrategy="highQuality">
           {t('pawPrintBoard.progress.totalCapReached', {
             days: INVITE_REWARD_CAPS.PREMIUM_DAYS_TOTAL,
           })}
@@ -516,19 +504,14 @@ function InviteProgressMessage() {
     ))
     .with('in-progress', () => (
       <VStack gap={2}>
-        <Text size="b4" weight="semibold" shade={8} className="tabular-nums">
+        <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
           {t('pawPrintBoard.rewardsSummary', {
             count: InvitePolicy.getEarnedPremiumDays(myInvite),
             slots: InvitePolicy.getEarnedFriendSlots(myInvite),
           })}
         </Text>
         {remaining != null && (
-          <Text
-            size="b4"
-            shade={6}
-            lineBreakStrategyIOS="hangul-word"
-            textBreakStrategy="highQuality"
-          >
+          <Text size="b4" color="muted" textBreakStrategy="highQuality">
             {t('pawPrintBoard.progress.next', { count: remaining })}
           </Text>
         )}

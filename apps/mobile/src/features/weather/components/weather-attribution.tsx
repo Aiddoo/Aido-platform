@@ -88,7 +88,7 @@ export function WeatherAttribution({ background }: WeatherAttributionProps) {
         onPress={() => openUrl(attribution.legalPageUrl)}
         hitSlop={LINK_HIT_SLOP}
       >
-        <Text size="e1" weight="medium" className={tone.mark()}>
+        <Text size="e1" className={tone.mark()}>
           {t('attribution.sources')}
         </Text>
       </PressableFeedback>

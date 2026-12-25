@@ -430,10 +430,10 @@ function PlanComparisonHeading() {
 
   return (
     <VStack gap={2}>
-      <Text size="b2" weight="bold" shade={9}>
+      <Text size="b2" weight="bold">
         {t('planComparison.title')}
       </Text>
-      <Text size="e1" shade={6} lineBreakStrategyIOS="hangul-word">
+      <Text size="e1" color="muted">
         {t('planComparison.hint')}
       </Text>
     </VStack>

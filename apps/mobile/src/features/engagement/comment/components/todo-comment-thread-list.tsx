@@ -240,7 +240,7 @@ function TodoCommentThreadListSortBar({
           accessibilityLabel={t('sort.label', { value: currentLabel })}
           accessibilityState={{ expanded: isMenuOpen, busy: isLoading, disabled: isLoading }}
         >
-          <Text size="b4" shade={6}>
+          <Text size="b4" color="muted">
             {currentLabel}
           </Text>
           {isLoading ? (
@@ -272,7 +272,7 @@ function TodoCommentThreadListSortBar({
           <Menu.Item id={TODO_COMMENT_SORT.LATEST}>
             <Menu.ItemIndicator />
             <Menu.ItemTitle>
-              <Text size="b2" weight="medium" className="text-foreground">
+              <Text size="b2" className="text-foreground">
                 {t('sort.latest')}
               </Text>
             </Menu.ItemTitle>
@@ -280,7 +280,7 @@ function TodoCommentThreadListSortBar({
           <Menu.Item id={TODO_COMMENT_SORT.POPULAR}>
             <Menu.ItemIndicator />
             <Menu.ItemTitle>
-              <Text size="b2" weight="medium" className="text-foreground">
+              <Text size="b2" className="text-foreground">
                 {t('sort.popular')}
               </Text>
             </Menu.ItemTitle>

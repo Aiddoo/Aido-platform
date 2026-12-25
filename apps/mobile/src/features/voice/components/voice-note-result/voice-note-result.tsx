@@ -124,10 +124,10 @@ function VoiceNoteResultTitle() {
 
   return (
     <VStack gap={4}>
-      <Text size="t3" weight="bold" lineBreakStrategyIOS="hangul-word">
+      <Text size="t3" weight="bold">
         {VoiceNotePolicy.findDigestTitle(note) ?? t('result.defaultTitle')}
       </Text>
-      <Text size="e1" shade={6} className="tabular-nums">
+      <Text size="e1" color="muted" className="tabular-nums">
         {markCount > 0
           ? t('result.metaMarks', { date, duration, amount: markCount })
           : t('result.meta', { date, duration })}
@@ -216,13 +216,13 @@ function VoiceNoteResultSummary({ children }: PropsWithChildren) {
         <WordWrapText size="b2">{note.digest?.summary ?? ''}</WordWrapText>
         {/* 넓은 화면은 할 일 칸이 늘 보여 거기서 알린다 */}
         {isCompact && VoiceNotePolicy.hasEmptyPlan(note) && (
-          <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word" testID="voice-note-no-todos">
+          <Text size="b4" color="muted" testID="voice-note-no-todos">
             {t('result.noTodos')}
           </Text>
         )}
         {(note.digest?.keyPoints.length ?? 0) > 0 && (
           <VStack gap={4}>
-            <Text size="b4" weight="semibold" shade={6}>
+            <Text size="b4" weight="semibold" color="muted">
               {t('keyPoints.title')}
             </Text>
             {children}
@@ -405,7 +405,7 @@ function KeyPointListItem({
       <Text
         size="e1"
         weight="bold"
-        tone="brand"
+        color="accent"
         accessibilityElementsHidden={isSameTimeAsPrevious}
         importantForAccessibility={isSameTimeAsPrevious ? 'no-hide-descendants' : 'auto'}
         className={cn(

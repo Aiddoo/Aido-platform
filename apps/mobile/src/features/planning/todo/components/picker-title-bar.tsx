@@ -45,7 +45,7 @@ export function PickerTitleBar({
           />
         </CloseButton>
       </Box>
-      <Text size="b2" weight="semibold" tone="neutral" shade={8}>
+      <Text size="b2" weight="semibold" color="muted">
         {title}
       </Text>
       <Box className="flex-1 items-end">
@@ -56,7 +56,6 @@ export function PickerTitleBar({
         >
           <Text
             size="b2"
-            weight="medium"
             tone={isConfirmDisabled ? 'neutral' : 'brand'}
             shade={isConfirmDisabled ? 4 : undefined}
           >

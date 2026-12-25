@@ -33,13 +33,13 @@ export function WeatherLocationPrompt({
 
           <Spacing size={20} />
 
-          <H3 align="center" lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+          <H3 align="center" textBreakStrategy="highQuality">
             {title}
           </H3>
 
           <Spacing size={8} />
 
-          <Text size="b3" shade={6} align="center">
+          <Text size="b3" color="muted" align="center">
             {description}
           </Text>
         </VStack>

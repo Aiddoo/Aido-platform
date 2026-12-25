@@ -294,9 +294,7 @@ function TodoHandlingBottomSheet({
     >
       <VStack gap={20} testID="category-delete-sheet">
         <VStack gap={6}>
-          <H4 lineBreakStrategyIOS="hangul-word">
-            {t('categoryDelete.title', { name: category.name })}
-          </H4>
+          <H4>{t('categoryDelete.title', { name: category.name })}</H4>
           <DeletionSummaryText
             todoCount={preview.todoCount}
             completedTodoCount={preview.completedTodoCount}
@@ -375,7 +373,7 @@ function DeletionSummaryText({
     .exhaustive();
 
   return (
-    <Text size="b3" shade={6} lineBreakStrategyIOS="hangul-word">
+    <Text size="b3" color="muted">
       {summary}
     </Text>
   );
@@ -432,18 +430,13 @@ function TodoHandlingOption({
       <VStack gap={4} className="flex-1">
         <HStack align="center" gap={12}>
           <Box className="flex-1">
-            <Text
-              size="b2"
-              weight="semibold"
-              tone={isDanger ? 'danger' : 'neutral'}
-              lineBreakStrategyIOS="hangul-word"
-            >
+            <Text size="b2" weight="semibold" tone={isDanger ? 'danger' : 'neutral'}>
               {title}
             </Text>
           </Box>
           <ChoiceRadio />
         </HStack>
-        <WordWrapText size="b4" shade={6}>
+        <WordWrapText size="b4" color="muted">
           {description}
         </WordWrapText>
       </VStack>
@@ -512,7 +505,7 @@ function MoveTargetRow({
       <ListRow
         left={<Box className="size-2 rounded-full" style={{ backgroundColor: moveTarget.color }} />}
         contents={
-          <Text size="b3" weight="medium" numberOfLines={1}>
+          <Text size="b3" numberOfLines={1}>
             {moveTarget.name}
           </Text>
         }

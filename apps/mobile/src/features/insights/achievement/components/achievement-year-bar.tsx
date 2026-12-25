@@ -52,7 +52,7 @@ export function AchievementYearBar({
         targetYear={previousYear}
         onSelectYear={setYear}
       />
-      <Text size="b2" weight="semibold" shade={9}>
+      <Text size="b2" weight="semibold">
         {formatYearLabel(year, dateFormatContext)}
       </Text>
       <AchievementYearBar.Step

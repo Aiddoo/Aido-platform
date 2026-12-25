@@ -45,7 +45,7 @@ export function NudgeTodoButton() {
           <Text size="b3" weight="semibold" numberOfLines={3}>
             {nudge.todoTitle ?? t('interaction.unavailableTodo')}
           </Text>
-          <Text size="e1" shade={5}>
+          <Text size="e1" color="muted">
             {t(nudge.isTodoCompleted ? 'interaction.completed' : 'interaction.openTodo')}
           </Text>
         </VStack>

@@ -94,7 +94,7 @@ export function StepsButtons({
             onPress={handleBack}
             className={cn(BUTTON_CLASS, 'bg-gray-9/5 dark:bg-gray-9/20')}
           >
-            <Text size="b3" weight="semibold" shade={9}>
+            <Text size="b3" weight="semibold">
               {backLabel}
             </Text>
           </PressableFeedback>

@@ -104,7 +104,7 @@ export function EmailVerificationCodeStep({
 
           {/* 다시 보낼 수 있을 때까지의 안내가 좁은 화면·큰 글꼴에서 넘치지 않게 줄을 바꾼다 */}
           <HStack gap={8} justify="center" wrap="wrap">
-            <Text size="b4" shade={7}>
+            <Text size="b4" color="muted">
               {t('verification.didNotReceive')}
             </Text>
             <TextButton

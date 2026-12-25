@@ -113,7 +113,7 @@ function WeatherAlertsItem({
             <Text
               size="b2"
               weight="semibold"
-              tone="onSky"
+              color="onSky"
               className="leading-[22px] tracking-[-0.3px]"
             >
               {title}

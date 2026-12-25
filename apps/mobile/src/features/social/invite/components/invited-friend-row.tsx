@@ -69,13 +69,7 @@ export function InvitedFriendRow({ friend, ...props }: InvitedFriendRowProps) {
             />
           </HStack>
 
-          <Text
-            size="b4"
-            shade={6}
-            numberOfLines={2}
-            lineBreakStrategyIOS="hangul-word"
-            textBreakStrategy="highQuality"
-          >
+          <Text size="b4" color="muted" numberOfLines={2} textBreakStrategy="highQuality">
             {match(InvitedFriendPolicy.getPawPrintState(friend))
               .with('stamped', () =>
                 t('friendList.stamped', {
@@ -163,7 +157,7 @@ function InvitedFriendPawPrintChip({ friend }: { friend: InvitedFriend }) {
             colorClassName="text-white dark:text-gray-9"
           />
         </Box>
-        <Text size="e1" weight="bold" tone="brand">
+        <Text size="e1" weight="bold" color="accent">
           {t('friendList.chipDone')}
         </Text>
       </Box>
@@ -180,7 +174,7 @@ function InvitedFriendPawPrintChip({ friend }: { friend: InvitedFriend }) {
           height={fontScaledSize(10)}
           colorClassName="text-main"
         />
-        <Text size="e1" weight="bold" tone="brand" numberOfLines={1} className="tabular-nums">
+        <Text size="e1" weight="bold" color="accent" numberOfLines={1} className="tabular-nums">
           {t('friendList.chipWaiting', { count: InvitedFriendPolicy.getActiveDaysLeft(friend) })}
         </Text>
       </Box>
