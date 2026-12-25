@@ -21,4 +21,18 @@ export const TodoSearchHistoryPolicy = {
   withTermRemoved(history: TodoSearchHistory, term: string): TodoSearchHistory {
     return { terms: history.terms.filter((saved) => !isSameTerm(saved, term)) };
   },
+
+  // 지운 말을 있던 자리에 되돌린다. 그사이 다시 찾았으면 새 자리를 그대로 둔다
+  withTermRestored(
+    history: TodoSearchHistory,
+    { term, index }: { term: string; index: number },
+  ): TodoSearchHistory {
+    const { terms } = history;
+    if (terms.some((saved) => isSameTerm(saved, term))) {
+      return history;
+    }
+    return {
+      terms: [...terms.slice(0, index), term, ...terms.slice(index)].slice(0, MAX_TERM_COUNT),
+    };
+  },
 };

@@ -2,19 +2,25 @@
   "title": "검색",
   "openLabel": "할 일 검색",
   "placeholder": "할 일 제목으로 검색",
+  "termLimit": "검색어는 {{limit}}자까지 적을 수 있어요",
+  "sort": {
+    "label": "정렬, {{value}}",
+    "latest": "최근에 만든 순",
+    "scheduledDate": "날짜순"
+  },
   "guide": {
-    "title": "할 일을 제목으로 찾아보세요",
-    "description": "지난 할 일과 완료한 할 일도 찾을 수 있어요"
+    "title": "할 일을 제목으로 찾아보세요"
   },
   "recent": {
     "title": "최근 검색어",
     "remove": "최근 검색어 ‘{{term}}’ 삭제",
     "removeAll": "모두 삭제",
-    "removeAllTitle": "최근 검색어를 모두 삭제할까요?"
+    "removeAllTitle": "최근 검색어를 모두 삭제할까요?",
+    "removed": "최근 검색어를 지웠어요"
   },
   "empty": {
     "title": "‘{{term}}’ 검색 결과가 없어요",
-    "description": "제목에 들어간 다른 말로 찾아보세요"
+    "create": "할 일로 추가하기"
   },
   "loadError": "검색 결과를 불러오지 못했어요"
 }

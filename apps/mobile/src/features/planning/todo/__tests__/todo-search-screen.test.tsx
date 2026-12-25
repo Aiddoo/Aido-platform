@@ -77,7 +77,7 @@ describe('TodoSearchScreen', () => {
     expect(countGetRequests(httpClient)[SEARCH_PATH]).toBe(1);
     expect(httpClient.get).toHaveBeenCalledWith(
       SEARCH_PATH,
-      expect.objectContaining({ params: { q: '장보', cursor: undefined } }),
+      expect.objectContaining({ params: { q: '장보', sort: 'LATEST', cursor: undefined } }),
     );
   });
 
@@ -111,6 +111,87 @@ describe('TodoSearchScreen', () => {
 
     // Then
     expect(await screen.findByText('‘운동’ 검색 결과가 없어요')).toBeOnTheScreen();
+  });
+
+  it('앞 검색어의 답을 받기 전에 다시 치면 앞 요청을 멈추고, 늦게 온 답이 새 결과를 덮지 않는다', async () => {
+    // Given
+    const late = createPendingResponse(ok(createSearchDto([GROCERY])));
+    const workout = createTodoDto({ id: 2, title: '운동', startDate: TODAY });
+    const responses = [() => late.response, async () => ok(createSearchDto([workout]))];
+    const httpClient = createTodoServer({
+      get: {
+        [SEARCH_PATH]: () => responses.shift()?.() ?? Promise.resolve(ok(createSearchDto([]))),
+      },
+    });
+    await renderSearch({ httpClient });
+    await typeQuery('장');
+    await waitForDebounce();
+
+    // When
+    await typeQuery('운동');
+    await waitForDebounce();
+    await screen.findByTestId('todo-search-result-2');
+    await act(async () => late.settle());
+
+    // Then
+    const [first, second] = httpClient.get.mock.calls.filter(([path]) => path === SEARCH_PATH);
+    expect(first?.[1]?.signal?.aborted).toBe(true);
+    expect(second?.[1]?.signal?.aborted).toBe(false);
+    expect(screen.getByTestId('todo-search-result-2')).toBeOnTheScreen();
+    expect(screen.queryByTestId('todo-search-result-1')).toBeNull();
+  });
+
+  it('순서를 바꾸면 고른 순서로 첫 쪽부터 다시 받아 서버가 준 차례대로 보인다', async () => {
+    // Given
+    const { httpClient } = await renderSearch();
+    await typeQuery('장');
+    await waitForDebounce();
+    await screen.findByTestId('todo-search-result-1');
+
+    // When
+    await fireEvent.press(screen.getByRole('button', { name: '정렬, 최근에 만든 순' }));
+    await fireEvent.press(await screen.findByText('날짜순'));
+
+    // Then
+    expect(await screen.findByRole('button', { name: '정렬, 날짜순' })).toBeOnTheScreen();
+    await waitFor(() => expect(countGetRequests(httpClient)[SEARCH_PATH]).toBe(2));
+    expect(httpClient.get).toHaveBeenLastCalledWith(
+      SEARCH_PATH,
+      expect.objectContaining({
+        params: { q: '장', sort: 'SCHEDULED_DATE', cursor: undefined },
+      }),
+    );
+  });
+
+  it('검색어 100자를 넘는 글자는 칸에 담지 않고 한 줄로 알린다', async () => {
+    // Given
+    await renderSearch();
+    await typeQuery('가'.repeat(99));
+    expect(screen.queryByText('검색어는 100자까지 적을 수 있어요')).toBeNull();
+
+    // When
+    await typeQuery('가'.repeat(101));
+
+    // Then
+    expect(screen.getByRole('search').props.value).toBe('가'.repeat(100));
+    expect(screen.getByText('검색어는 100자까지 적을 수 있어요')).toBeOnTheScreen();
+  });
+
+  it('찾은 할 일이 없으면 찾던 말을 제목으로 채워 할 일 추가를 연다', async () => {
+    // Given
+    const httpClient = createTodoServer({ get: { [SEARCH_PATH]: ok(createSearchDto([])) } });
+    await renderSearch({ httpClient });
+    await typeQuery('비행기');
+    await waitForDebounce();
+
+    // When
+    await fireEvent.press(await screen.findByRole('button', { name: '할 일로 추가하기' }));
+
+    // Then
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/todo/new',
+      params: { date: TODAY, title: '비행기' },
+    });
   });
 
   it('목록 끝에 닿으면 앞 쪽의 커서로 다음 쪽을 한 번 받아 아래에 붙인다', async () => {
@@ -173,6 +254,16 @@ describe('TodoSearchScreen', () => {
 
     // Then
     expect(screen.getByText('할 일을 제목으로 찾아보세요')).toBeOnTheScreen();
+
+    // When
+    const [undo] = await screen.findAllByText('되돌리기');
+    if (undo == null) {
+      throw new Error('되돌리기 버튼이 없습니다');
+    }
+    await fireEvent.press(undo);
+
+    // Then
+    expect(await screen.findByRole('button', { name: '장보기' })).toBeOnTheScreen();
   });
 
   it('최근 검색어가 둘 이상일 때만 모두 삭제를 두고, 확인한 뒤에 지운다', async () => {

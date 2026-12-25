@@ -12,6 +12,7 @@ import {
   Text,
   TextButton,
   VStack,
+  useAppToast,
   useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { ScrollView } from 'react-native';
@@ -32,8 +33,17 @@ interface TodoRecentSearchesProps {
 
 /** 검색어를 넣기 전 화면. 무엇을 찾을 수 있는지 알려 주고 이 계정의 최근 검색어를 보인다 */
 export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
-  const { t } = useTranslation('todoSearch');
-  const [terms, { removeTerm }] = useTodoSearchHistory();
+  const { t } = useTranslation(['todoSearch', 'common']);
+  const [terms, { removeTerm, restoreTerm }] = useTodoSearchHistory();
+  const toast = useAppToast();
+
+  const removeWithUndo = (term: string) => {
+    const index = terms.indexOf(term);
+    removeTerm(term);
+    toast.success(t('todoSearch:recent.removed'), {
+      action: { label: t('common:actions.undo'), onPress: () => restoreTerm({ term, index }) },
+    });
+  };
 
   if (terms.length === 0) {
     return (
@@ -42,7 +52,7 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
         {...TODO_SEARCH_SCROLL_PROPS}
         contentContainerStyle={TODO_SEARCH_EMPTY_CONTENT_STYLE}
       >
-        <Result placement="inline" title={t('guide.title')} description={t('guide.description')} />
+        <Result placement="inline" title={t('todoSearch:guide.title')} />
       </ScrollView>
     );
   }
@@ -55,8 +65,8 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
     >
       <VStack>
         <HStack justify="between" align="center" gap={12} className="min-h-11">
-          <Text size="b4" weight="semibold" accessibilityRole="header" className="shrink">
-            {t('recent.title')}
+          <Text size="b4" weight="bold" color="muted" accessibilityRole="header" className="shrink">
+            {t('todoSearch:recent.title')}
           </Text>
           {/* 하나뿐이면 그 줄의 지우기와 같은 일이라 두지 않는다 */}
           {terms.length > 1 && <TodoRecentSearches.RemoveAll />}
@@ -67,7 +77,7 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
             key={term}
             term={term}
             onSelect={() => onTermSelect(term)}
-            onRemove={() => removeTerm(term)}
+            onRemove={() => removeWithUndo(term)}
           />
         ))}
       </VStack>
@@ -120,11 +130,11 @@ function TodoRecentSearchesItem({ term, onSelect, onRemove }: TodoRecentSearches
             <ClockIcon
               width={fontScaledSize(TERM_ICON_SIZE)}
               height={fontScaledSize(TERM_ICON_SIZE)}
-              colorClassName="text-gray-5"
+              colorClassName="text-muted"
             />
           }
           contents={
-            <Text size="b3" numberOfLines={1}>
+            <Text size="b2" weight="semibold" numberOfLines={1}>
               {term}
             </Text>
           }
@@ -136,7 +146,7 @@ function TodoRecentSearchesItem({ term, onSelect, onRemove }: TodoRecentSearches
           <CloseIcon
             width={fontScaledSize(REMOVE_ICON_SIZE)}
             height={fontScaledSize(REMOVE_ICON_SIZE)}
-            colorClassName="text-gray-5"
+            colorClassName="text-muted"
           />
         }
         onPress={onRemove}
