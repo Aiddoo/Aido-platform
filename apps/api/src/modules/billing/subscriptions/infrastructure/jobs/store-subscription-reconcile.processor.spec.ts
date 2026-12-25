@@ -5,10 +5,7 @@ import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 
 import { SubscriptionLogEvent } from "../../application/subscriptions.log-events.js";
-import {
-  ReconcileStoreSubscriptionsUseCase,
-  type ReconcileStoreSubscriptionsResult,
-} from "../../application/use-cases/reconcile-store-subscriptions.use-case.js";
+import type { ReconcileStoreSubscriptionsResult } from "../../application/use-cases/reconcile-store-subscriptions.use-case.js";
 import { StoreSubscriptionReconcileProcessor } from "./store-subscription-reconcile.processor.js";
 import {
   STORE_SUBSCRIPTION_RECONCILE_JOB_NAME,
@@ -26,32 +23,22 @@ const job = (
   attempt,
 });
 
-// UseCase 의존성은 만들지 않고 execute만 대신하는 인스턴스다
-function stubReconcileUseCase(
-  results: Readonly<Record<string, ReconcileStoreSubscriptionsResult | Error>>,
-  receivedNows: Temporal.Instant[],
-): ReconcileStoreSubscriptionsUseCase {
-  const useCase: ReconcileStoreSubscriptionsUseCase = Object.create(
-    ReconcileStoreSubscriptionsUseCase.prototype,
-  );
-  vi.spyOn(useCase, "execute").mockImplementation(async ({ userId, now }) => {
-    receivedNows.push(now);
-    const result = results[userId] ?? new Error("unknown user");
-    if (result instanceof Error) {
-      throw result;
-    }
-    return result;
-  });
-  return useCase;
-}
-
 function createProcessor(
   results: Readonly<Record<string, ReconcileStoreSubscriptionsResult | Error>>,
 ) {
   const alert = new RecordingOperationalAlert();
   const receivedNows: Temporal.Instant[] = [];
   const processor = new StoreSubscriptionReconcileProcessor(
-    stubReconcileUseCase(results, receivedNows),
+    {
+      execute: async ({ userId, now }) => {
+        receivedNows.push(now);
+        const result = results[userId] ?? new Error("unknown user");
+        if (result instanceof Error) {
+          throw result;
+        }
+        return result;
+      },
+    },
     alert,
     new InMemoryJobQueue(),
     new FixedClock(NOW),

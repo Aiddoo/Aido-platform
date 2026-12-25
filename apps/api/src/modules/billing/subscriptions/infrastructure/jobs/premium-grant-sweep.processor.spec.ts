@@ -2,10 +2,6 @@ import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { suppressLogger } from "#test/setup/suppress-logger";
 
-import { NotifyEndingPremiumGrantsUseCase } from "../../../premium-grants/application/use-cases/notify-ending-premium-grants.use-case.js";
-import { SweepPremiumGrantsUseCase } from "../../../premium-grants/application/use-cases/sweep-premium-grants.use-case.js";
-import { NotifyEndingTrialsUseCase } from "../../application/use-cases/notify-ending-trials.use-case.js";
-import { NotifyUpcomingRenewalsUseCase } from "../../application/use-cases/notify-upcoming-renewals.use-case.js";
 import { PremiumGrantSweepProcessor } from "./premium-grant-sweep.processor.js";
 
 const NOW = Temporal.Instant.from("2027-01-04T12:00:00.000Z");
@@ -20,13 +16,6 @@ const SWEEP_RESULT = {
   hasRemainingLapsed: false,
 };
 
-// UseCase 의존성은 만들지 않고 execute만 대신하는 인스턴스를 만든다
-function useCaseInstance<TUseCase extends object>(type: {
-  readonly prototype: TUseCase;
-}): TUseCase {
-  return Object.create(type.prototype);
-}
-
 function createProcessor(failing: { readonly step: string; readonly error: Error } | null) {
   const ran: string[] = [];
   const nows: Temporal.Instant[] = [];
@@ -38,32 +27,23 @@ function createProcessor(failing: { readonly step: string; readonly error: Error
     }
   };
 
-  const sweep = useCaseInstance(SweepPremiumGrantsUseCase);
-  vi.spyOn(sweep, "execute").mockImplementation(async ({ now }) => {
-    await run("sweep", now);
-    return SWEEP_RESULT;
-  });
-  const ending = useCaseInstance(NotifyEndingPremiumGrantsUseCase);
-  vi.spyOn(ending, "execute").mockImplementation(async ({ now }) => {
-    await run("premium-grant-ending", now);
-    return NOTICE_RESULT;
-  });
-  const trials = useCaseInstance(NotifyEndingTrialsUseCase);
-  vi.spyOn(trials, "execute").mockImplementation(async ({ now }) => {
-    await run("trial-ending", now);
-    return NOTICE_RESULT;
-  });
-  const renewals = useCaseInstance(NotifyUpcomingRenewalsUseCase);
-  vi.spyOn(renewals, "execute").mockImplementation(async ({ now }) => {
-    await run("renewal-upcoming", now);
-    return NOTICE_RESULT;
+  const noticeStep = (step: string) => ({
+    execute: async ({ now }: { readonly now: Temporal.Instant }) => {
+      await run(step, now);
+      return NOTICE_RESULT;
+    },
   });
 
   const processor = new PremiumGrantSweepProcessor(
-    sweep,
-    ending,
-    trials,
-    renewals,
+    {
+      execute: async ({ now }) => {
+        await run("sweep", now);
+        return SWEEP_RESULT;
+      },
+    },
+    noticeStep("premium-grant-ending"),
+    noticeStep("trial-ending"),
+    noticeStep("renewal-upcoming"),
     new InMemoryJobQueue(),
     new FixedClock(NOW),
   );
