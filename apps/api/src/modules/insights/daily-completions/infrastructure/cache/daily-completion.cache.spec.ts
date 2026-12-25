@@ -1,10 +1,13 @@
 import { z } from "zod";
 
+import { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { CacheValueSchema } from "#api/platform/cache/cache-store.port";
+import { cacheKey } from "#api/platform/cache/keyspace/cache-key";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 import {
   calendarDate,
+  createCategoryCompletionFixture,
   createDailyCompletionFixture,
   createDailyCompletionRangeFixture,
   createDateRangeFixture,
@@ -104,7 +107,7 @@ describe("DailyCompletionCache — 완료 집계 세대 캐시", () => {
     );
   });
 
-  it("배포 사이 이전·다음 버전이 같은 키를 읽도록 응답 계약과 같은 JSON으로 담는다", async () => {
+  it("날짜와 카테고리별 수를 JSON으로 담았다가 같은 값으로 읽는다", async () => {
     // Given
     const read = await cache.readRange(USER, RANGE);
     const value = createDailyCompletionRangeFixture({
@@ -112,9 +115,15 @@ describe("DailyCompletionCache — 완료 집계 세대 캐시", () => {
       completions: [
         createDailyCompletionFixture({
           date: calendarDate("2028-03-01"),
-          totalTodos: 4,
-          completedTodos: 3,
-          categoryColors: ["#123456", "#654321"],
+          categoryBreakdown: [
+            createCategoryCompletionFixture(),
+            createCategoryCompletionFixture({
+              categoryId: TodoCategoryId.reconstitute(2),
+              color: "#654321",
+              totalTodos: 1,
+              completedTodos: 0,
+            }),
+          ],
         }),
       ],
     });
@@ -139,31 +148,55 @@ describe("DailyCompletionCache — 완료 집계 세대 캐시", () => {
           isComplete: false,
           completionRate: 75,
           categoryColors: ["#123456", "#654321"],
+          categoryBreakdown: [
+            { categoryId: 1, color: "#123456", totalTodos: 3, completedTodos: 3 },
+            { categoryId: 2, color: "#654321", totalTodos: 1, completedTodos: 0 },
+          ],
         },
       ],
       totalCompleteDays: 0,
+      dateRange: { startDate: START_DATE, endDate: END_DATE },
+    });
+    expect((await cache.readRange(USER, RANGE)).value).toEqual(value);
+  });
+
+  it.each([
+    {
+      name: "이전 배포가 range-v3에 담은 값",
+      keyOf: (generation: string) =>
+        cacheKey(
+          "daily-completion",
+          "range-v3",
+          USER.value,
+          generation,
+          "own",
+          START_DATE,
+          END_DATE,
+        ),
+    },
+    {
+      name: "지금 키에 남은 categoryBreakdown 없는 값",
+      keyOf: (generation: string) =>
+        DailyCompletionCacheKey.range(USER.value, generation, { start: START_DATE, end: END_DATE }),
+    },
+  ])("$name은 새 모양으로 읽지 않고 다시 센다", async ({ keyOf }) => {
+    // Given
+    const read = await cache.readRange(USER, RANGE);
+    await backend.set(keyOf(read.generation), {
+      completions: [
+        {
+          date: START_DATE,
+          totalTodos: 1,
+          completedTodos: 1,
+          isComplete: true,
+          completionRate: 100,
+          categoryColors: ["#123456"],
+        },
+      ],
+      totalCompleteDays: 1,
       multiDayTodos: [],
       dateRange: { startDate: START_DATE, endDate: END_DATE },
     });
-  });
-
-  it("여러 날 할 일을 시작일에만 세던 이전 배포의 값(기간이 남은 값)은 미스로 보고 다시 센다", async () => {
-    // Given
-    const read = await cache.readRange(USER, RANGE);
-    await backend.set(
-      DailyCompletionCacheKey.range(USER.value, read.generation, {
-        start: START_DATE,
-        end: END_DATE,
-      }),
-      {
-        completions: [],
-        totalCompleteDays: 0,
-        multiDayTodos: [
-          { startDate: "2028-02-28", endDate: "2028-03-01", completed: false, categoryColor: "#1" },
-        ],
-        dateRange: { startDate: START_DATE, endDate: END_DATE },
-      },
-    );
 
     // When
     const reread = await cache.readRange(USER, RANGE);
@@ -171,6 +204,24 @@ describe("DailyCompletionCache — 완료 집계 세대 캐시", () => {
     // Then
     expect(reread.generation).toBe(read.generation);
     expect(reread.value).toBeNull();
+  });
+
+  it.each([
+    { days: 62, end: "2028-04-30", isStored: true },
+    { days: 63, end: "2028-05-01", isStored: false },
+  ])("$days일 구간을 담는지: $isStored", async ({ end, isStored }) => {
+    // Given
+    const range = createDateRangeFixture("2028-02-29", end);
+    const { generation } = await cache.readRange(USER, range);
+    const value = createDailyCompletionRangeFixture({ range });
+
+    // When
+    await cache.storeRangeIfCurrent(USER, generation, value);
+    await cache.storePublicRangeIfCurrent(USER, generation, value);
+
+    // Then
+    expect((await cache.readRange(USER, range)).value != null).toBe(isStored);
+    expect((await cache.readPublicRange(USER, range)).value != null).toBe(isStored);
   });
 
   it("DB 조회 중 무효화되면 늦게 끝난 이전 결과를 현재 세대에 저장하지 않는다", async () => {

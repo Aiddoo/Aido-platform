@@ -19,15 +19,14 @@ import {
 
 const USER = UserId.reconstitute(DAILY_COMPLETION_FIXTURE_USER_ID);
 
-// 같은 날 색 순서는 저장소마다 다를 수 있어(SQL GROUP BY) 정렬해 비교한다
 function summariesOf(completions: readonly DailyCompletion[]) {
   return completions.map((completion) => {
-    const { date, totalTodos, completedTodos, categoryColors } = completion.toPrimitives();
+    const { date, totalTodos, completedTodos, categoryBreakdown } = completion.toPrimitives();
     return {
       date: date.toString(),
       totalTodos,
       completedTodos,
-      categoryColors: categoryColors.toSorted(),
+      categoryBreakdown,
     };
   });
 }
@@ -66,12 +65,12 @@ export function describeCompletionGroupReaderContract(
       const counter = countByDay(
         await createReader([
           todo("2026-01-31", { completed: true }),
-          todo("2026-01-31", { categoryColor: "#4A90D9" }),
+          todo("2026-01-31", { categoryId: 2, categoryColor: "#4A90D9" }),
           todo("2026-01-01", { completed: true }),
           todo("2026-01-01", { completed: true }),
           todo("2025-12-31", { completed: true }),
           todo("2026-02-01", { completed: true }),
-          todo("2026-01-15", { userId: DAILY_COMPLETION_FIXTURE_FRIEND_ID }),
+          todo("2026-01-15", { userId: DAILY_COMPLETION_FIXTURE_FRIEND_ID, categoryId: 9 }),
         ]),
       );
 
@@ -83,12 +82,22 @@ export function describeCompletionGroupReaderContract(
 
       // Then
       expect(summariesOf(completions)).toEqual([
-        { date: "2026-01-01", totalTodos: 2, completedTodos: 2, categoryColors: ["#FF6B43"] },
+        {
+          date: "2026-01-01",
+          totalTodos: 2,
+          completedTodos: 2,
+          categoryBreakdown: [
+            { categoryId: 1, color: "#FF6B43", totalTodos: 2, completedTodos: 2 },
+          ],
+        },
         {
           date: "2026-01-31",
           totalTodos: 2,
           completedTodos: 1,
-          categoryColors: ["#4A90D9", "#FF6B43"],
+          categoryBreakdown: [
+            { categoryId: 1, color: "#FF6B43", totalTodos: 1, completedTodos: 1 },
+            { categoryId: 2, color: "#4A90D9", totalTodos: 1, completedTodos: 0 },
+          ],
         },
       ]);
     });
@@ -110,8 +119,40 @@ export function describeCompletionGroupReaderContract(
 
       // Then
       expect(summariesOf(completions)).toEqual([
-        { date: "2026-01-15", totalTodos: 1, completedTodos: 1, categoryColors: ["#FF6B43"] },
+        {
+          date: "2026-01-15",
+          totalTodos: 1,
+          completedTodos: 1,
+          categoryBreakdown: [
+            { categoryId: 1, color: "#FF6B43", totalTodos: 1, completedTodos: 1 },
+          ],
+        },
       ]);
+    });
+
+    it("색이 같은 두 카테고리의 할 일은 카테고리마다 따로 센다", async () => {
+      // Given
+      const counter = countByDay(
+        await createReader([
+          todo("2026-01-15", { categoryId: 2 }),
+          todo("2026-01-15", { categoryId: 1, completed: true }),
+        ]),
+      );
+
+      // When
+      const completions = await counter.listByDateRange({
+        userId: USER,
+        range: createDateRangeFixture("2026-01-15", "2026-01-15"),
+      });
+
+      // Then
+      expect(completions[0]?.toPrimitives()).toMatchObject({
+        categoryColors: ["#FF6B43"],
+        categoryBreakdown: [
+          { categoryId: 1, color: "#FF6B43", totalTodos: 1, completedTodos: 1 },
+          { categoryId: 2, color: "#FF6B43", totalTodos: 1, completedTodos: 0 },
+        ],
+      });
     });
 
     it("할 일이 없는 구간은 빈 목록이다", async () => {
@@ -239,7 +280,10 @@ export function describeCompletionGroupReaderContract(
         await createReader([
           span("2026-01-05", "2026-01-06", { completed: true }),
           span("2026-01-05", "2026-01-07", { isPublic: false }),
-          span("2026-01-05", "2026-01-06", { userId: DAILY_COMPLETION_FIXTURE_FRIEND_ID }),
+          span("2026-01-05", "2026-01-06", {
+            userId: DAILY_COMPLETION_FIXTURE_FRIEND_ID,
+            categoryId: 9,
+          }),
         ]),
       );
 

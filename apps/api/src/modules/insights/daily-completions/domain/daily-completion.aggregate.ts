@@ -1,7 +1,25 @@
+import { sortBy, sumBy, uniq } from "es-toolkit";
+
+import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
 
 import { TodoCompletionCount } from "../../shared/domain/todo-completion-count.vo.js";
+
+/** 하루에 한 카테고리의 할 일 수와 그중 끝낸 수 */
+export interface CategoryCompletion {
+  readonly categoryId: TodoCategoryId;
+  readonly color: string;
+  readonly totalTodos: number;
+  readonly completedTodos: number;
+}
+
+export interface CategoryCompletionPrimitives {
+  readonly categoryId: number;
+  readonly color: string;
+  readonly totalTodos: number;
+  readonly completedTodos: number;
+}
 
 export interface DailyCompletionPrimitives {
   readonly userId: string;
@@ -9,21 +27,20 @@ export interface DailyCompletionPrimitives {
   readonly totalTodos: number;
   readonly completedTodos: number;
   readonly categoryColors: readonly string[];
+  readonly categoryBreakdown: readonly CategoryCompletionPrimitives[];
 }
 
 interface DailyCompletionProps {
   readonly userId: UserId;
   readonly date: Temporal.PlainDate;
   readonly todoCount: TodoCompletionCount;
-  readonly categoryColors: readonly string[];
+  readonly categoryBreakdown: readonly CategoryCompletion[];
 }
 
 interface CreateDailyCompletionParams {
   readonly userId: UserId;
   readonly date: Temporal.PlainDate;
-  readonly totalTodos: number;
-  readonly completedTodos: number;
-  readonly categoryColors: readonly string[];
+  readonly categoryBreakdown: readonly CategoryCompletion[];
 }
 
 // 저장하지 않는다. 조회마다 planning 할 일 묶음을 세어 할 일이 있는 날만 만든다
@@ -32,8 +49,13 @@ export class DailyCompletion extends AggregateRoot<null, DailyCompletionProps> {
     return new DailyCompletion(null, {
       userId: params.userId,
       date: params.date,
-      todoCount: TodoCompletionCount.create(params.totalTodos, params.completedTodos),
-      categoryColors: [...params.categoryColors],
+      todoCount: TodoCompletionCount.create(
+        sumBy(params.categoryBreakdown, (category) => category.totalTodos),
+        sumBy(params.categoryBreakdown, (category) => category.completedTodos),
+      ),
+      categoryBreakdown: sortBy(params.categoryBreakdown, [
+        (category) => category.categoryId.value,
+      ]),
     });
   }
 
@@ -52,7 +74,14 @@ export class DailyCompletion extends AggregateRoot<null, DailyCompletionProps> {
       date: this.props.date,
       totalTodos: this.props.todoCount.total,
       completedTodos: this.props.todoCount.completed,
-      categoryColors: [...this.props.categoryColors],
+      // 앱의 정렬(uniq 후 문자열 오름차순)과 같은 순서로 내려준다
+      categoryColors: uniq(
+        this.props.categoryBreakdown.map((category) => category.color),
+      ).toSorted(),
+      categoryBreakdown: this.props.categoryBreakdown.map((category) => ({
+        ...category,
+        categoryId: category.categoryId.value,
+      })),
     };
   }
 }
