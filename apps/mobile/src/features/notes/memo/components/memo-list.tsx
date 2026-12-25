@@ -26,7 +26,6 @@ import {
   Result,
   Spacing,
   StyledSafeAreaView,
-  SurfaceCard,
   Text,
   TextSkeleton,
   usePaneSizeClass,
@@ -44,7 +43,7 @@ import {
 } from '@tanstack/react-query';
 import { noop, range } from 'es-toolkit';
 import { Link, useRouter } from 'expo-router';
-import { PressableFeedback } from 'heroui-native';
+import { PressableFeedback, Surface } from 'heroui-native';
 import {
   type ComponentProps,
   type PropsWithChildren,
@@ -440,11 +439,11 @@ function MemoListLoading() {
           {range(columnCount).map((column) => (
             <VStack key={column} flex={1} gap={CARD_GAP}>
               {range(LOADING_ITEMS_PER_COLUMN).map((row) => (
-                <SurfaceCard key={row} className="gap-2">
+                <Surface key={row} className="gap-2">
                   <TextSkeleton size="b3" className="w-full" />
                   <TextSkeleton size="b3" className="w-3/4" />
                   <TextSkeleton size="e1" className="w-1/2" />
-                </SurfaceCard>
+                </Surface>
               ))}
             </VStack>
           ))}

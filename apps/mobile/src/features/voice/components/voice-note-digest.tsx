@@ -9,7 +9,6 @@ import {
   Button,
   CheckmarkIcon,
   HStack,
-  SurfaceCard,
   Text,
   TextSkeleton,
   VStack,
@@ -17,7 +16,7 @@ import {
 import { cn } from '@src/shared/utils/cn';
 import { formatCount } from '@src/shared/utils/number-format';
 import { Stack } from 'expo-router';
-import { Spinner } from 'heroui-native';
+import { Spinner, Surface } from 'heroui-native';
 import type { ComponentProps } from 'react';
 import { match } from 'ts-pattern';
 
@@ -95,7 +94,7 @@ function VoiceNoteDigestFailureCard({ failure }: { failure: VoiceNoteDigestFailu
   const { t } = useTranslation(['voiceNote', 'voicePlan']);
 
   return (
-    <SurfaceCard className="gap-1 px-4 py-3" testID="voice-note-digest-failure">
+    <Surface className="gap-1 px-4 py-3" testID="voice-note-digest-failure">
       <Text size="b3" weight="semibold">
         {t(`voicePlan:failure.${failure.cause}.title`)}
       </Text>
@@ -105,7 +104,7 @@ function VoiceNoteDigestFailureCard({ failure }: { failure: VoiceNoteDigestFailu
         {t('voiceNote:digest.kept')}
         {failure.isFreeOfCharge ? ` ${t('voiceNote:digest.notCharged')}` : ''}
       </Text>
-    </SurfaceCard>
+    </Surface>
   );
 }
 VoiceNoteDigest.Failure = VoiceNoteDigestFailureCard;

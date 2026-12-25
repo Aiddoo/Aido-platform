@@ -9,10 +9,11 @@ import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import { writeStoredValue } from '@src/shared/storage/define-stored-value';
 import { useStoredValueStorage } from '@src/shared/storage/use-stored-value';
-import { ActionBar, Button, Text, TextButton, SurfaceCard } from '@src/shared/ui';
+import { ActionBar, Button, Text, TextButton } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
+import { Surface } from 'heroui-native';
 
 import type { InviteCode } from '../domains/invite-code.model';
 import { InviteRedemptionPolicy } from '../domains/invite-redemption.model';
@@ -127,11 +128,11 @@ function InviteCardActionsRedeem({ inviteCode }: { inviteCode: InviteCode }) {
   return (
     <ActionBar gap={12}>
       {!isRewardExpected && (
-        <SurfaceCard className="px-4 py-3">
+        <Surface className="px-4 py-3">
           <Text size="b4" color="muted" align="center">
             {t('card.existingAccountNote')}
           </Text>
-        </SurfaceCard>
+        </Surface>
       )}
 
       <Button

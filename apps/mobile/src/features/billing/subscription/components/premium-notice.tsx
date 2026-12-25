@@ -6,10 +6,10 @@ import type { PlanType } from '@src/shared/domains/plan-type.model';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { Button, InlineAlert, SurfaceCard, Text } from '@src/shared/ui';
+import { Button, InlineAlert, Text } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Chip } from 'heroui-native';
+import { Chip, Surface } from 'heroui-native';
 import type { ComponentProps } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -176,13 +176,13 @@ function PremiumNoticeGrantEnded({ className }: PremiumNoticeProps) {
   }
 
   return (
-    <SurfaceCard className={cn('px-4 py-3', className)}>
+    <Surface className={cn('px-4 py-3', className)}>
       <Text size="b4" color="muted" align="center">
         {t('paywall.grantEnded', {
           date: formatYearAwareDateLabel(grantEndedAt, todayKey, dateFormatContext),
         })}
       </Text>
-    </SurfaceCard>
+    </Surface>
   );
 }
 PremiumNotice.GrantEnded = PremiumNoticeGrantEnded;

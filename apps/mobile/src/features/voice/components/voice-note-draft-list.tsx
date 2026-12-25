@@ -17,7 +17,6 @@ import {
   TextButton,
   TextSkeleton,
   VStack,
-  SurfaceCard,
   type QueryErrorFallbackProps,
   useConfirmDialog,
   ScreenCenter,
@@ -26,7 +25,7 @@ import {
 } from '@src/shared/ui';
 import { range } from 'es-toolkit';
 import { Link, useRouter } from 'expo-router';
-import { Chip, PressableFeedback, Skeleton } from 'heroui-native';
+import { Chip, PressableFeedback, Skeleton, Surface } from 'heroui-native';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { VOICE_NOTE_PREVIEW_COUNT } from '../constants/voice-note.constants';
@@ -180,13 +179,13 @@ function VoiceNoteDraftListLoading() {
     >
       {range(VOICE_NOTE_PREVIEW_COUNT).map((index) => (
         <Box key={index} className="pb-2">
-          <SurfaceCard className="flex-row items-center gap-3 px-3 py-3">
+          <Surface className="flex-row items-center gap-3 px-3 py-3">
             <Skeleton className="size-10 rounded-full" />
             <VStack flex={1} gap={4}>
               <TextSkeleton size="b3" className="w-1/2" />
               <TextSkeleton size="e1" className="w-1/3" />
             </VStack>
-          </SurfaceCard>
+          </Surface>
         </Box>
       ))}
     </ScrollView>

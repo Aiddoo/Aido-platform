@@ -16,12 +16,11 @@ import {
   TextButton,
   TextSkeleton,
   VStack,
-  SurfaceCard,
   WordWrapText,
 } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { PressableFeedback } from 'heroui-native';
+import { PressableFeedback, Surface } from 'heroui-native';
 import type { ReactNode } from 'react';
 import { match } from 'ts-pattern';
 
@@ -128,11 +127,11 @@ function PlanSummaryQuota({ action }: QuotaProps) {
   }
 
   return (
-    <SurfaceCard className="gap-4" testID="quota-summary">
+    <Surface className="gap-4" testID="quota-summary">
       <QuotaHeader action={action} />
       <QuotaRow feature="AI_PARSE" label={t('quota.aiParse')} hint={t('quota.aiParseHint')} />
       <QuotaRow feature="VOICE_NOTE" label={t('quota.voiceNote')} />
-    </SurfaceCard>
+    </Surface>
   );
 }
 PlanSummary.Quota = PlanSummaryQuota;
@@ -185,7 +184,7 @@ function QuotaSkeleton() {
   const { t } = useTranslation('subscription');
 
   return (
-    <SurfaceCard className="gap-4" accessibilityState={{ busy: true }}>
+    <Surface className="gap-4" accessibilityState={{ busy: true }}>
       <QuotaHeader action={<ViewPremiumButton />} />
       <QuotaRowLayout
         label={t('quota.aiParse')}
@@ -200,7 +199,7 @@ function QuotaSkeleton() {
         meter={{ used: 0, limit: 1 }}
         refill={null}
       />
-    </SurfaceCard>
+    </Surface>
   );
 }
 
