@@ -167,6 +167,13 @@ export default defineConfig({
     },
     {
       files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/drizzle-write-requires-where': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
       excludeFiles: [...SERVER_TEST_FILES, ...RAW_SQL_FILES],
       rules: {
         'aido/raw-sql-location': 'error',
