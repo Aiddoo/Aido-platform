@@ -53,6 +53,15 @@ const PUBLIC_TAB_ROOT_PATHS = [
   ['/mypage', 'mypage/index', '(me)'],
 ] as const;
 
+/** 1.19.x까지 열리던 메모 주소와 이제 여는 화면. 이미 나간 링크라 줄을 지우지 않는다 */
+const RETIRED_MEMO_PATHS = [
+  ['memo', '/feed', 'feed'],
+  ['memo/create', '/feed', 'feed'],
+  ['memo/12', '/feed', 'feed'],
+  ['memo/12/ai-review', '/feed', 'feed'],
+  ['memo?startVoiceNote=1', '/voice-notes/record', 'voice-note-record'],
+] as const;
+
 /**
  * 1.15.1까지 공개한, 탭마다 함께 쓰는 화면 경로. 외부 계약이라 줄을 지우거나 바꾸지 않는다.
  * 앱 밖에서 열면 1.15.1처럼 이 화면을 가진 마이 탭에 열리고 뒤로 가면 내 정보 메뉴다
@@ -278,6 +287,7 @@ async function renderApp(initialUrl: string) {
     '(app)/todo/[todoId]/index': createScreen('todo'),
     '(app)/nudges/[nudgeId]': createScreen('nudge'),
     '(app)/whats-new/index': createScreen('whats-new'),
+    '(app)/voice-notes/record': createScreen('voice-note-record'),
     '(app)/paywall': PaywallScreen,
     '(app)/todo/new': InquirySheet,
     '(app)/todo/[todoId]/edit': InquirySheet,
@@ -482,6 +492,30 @@ describe('탭 Stack 라우팅', () => {
       },
     );
 
+    it.each(RETIRED_MEMO_PATHS)(
+      '없어진 메모 주소 %s는 %s를 열고 뒤로 가도 할 일 화면이다',
+      async (url, pathname, routeName) => {
+        // When
+        const route = await renderApp(
+          NativeIntent.redirectSystemPath({ path: `${ENV.SCHEME}://${url}`, initial: true }),
+        );
+
+        // Then
+        expect(route.getPathname()).toBe(pathname);
+        expect(screen.getByTestId(routeName)).toBeTruthy();
+
+        // When
+        await act(async () => {
+          if (router.canGoBack()) {
+            router.back();
+          }
+        });
+
+        // Then
+        expect(route.getPathname()).toBe('/feed');
+      },
+    );
+
     it.each(PUBLIC_SHARED_TAB_PATHS)(
       '%s는 URL 그대로 마이 탭에 열리고 뒤로 가면 내 정보 메뉴다',
       async (url, routeName) => {
@@ -541,6 +575,23 @@ describe('탭 Stack 라우팅', () => {
       // Then
       expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(todos)', 'friends', 'search']);
     });
+
+    it.each(RETIRED_MEMO_PATHS)(
+      '없어진 메모 주소 %s는 마이 탭 시트 위에서 열어도 %s를 열고 탭 묶음을 두 겹 쌓지 않는다',
+      async (url, pathname, routeName) => {
+        // Given
+        const route = await renderApp('/mypage');
+        await act(() => router.push('/todo/new'));
+
+        // When
+        await act(async () => emitSystemUrl(`${ENV.SCHEME}://${url}`));
+
+        // Then
+        expect(route.getPathname()).toBe(pathname);
+        expect(screen.getByTestId(routeName)).toBeTruthy();
+        expect(countTabBundles(route.getRouterState()?.routes ?? [])).toBe(1);
+      },
+    );
 
     it.each(WARM_CASES)(
       '%s 탭(%s, 시트 %s)에서 %s로 연 함께 쓰는 화면은 그 탭에 열리고 뒤로 가면 탭 첫 화면이다',
