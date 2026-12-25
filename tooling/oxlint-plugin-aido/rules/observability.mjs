@@ -161,6 +161,7 @@ const LOG_EVENT_KEY =
 const LOG_EVENT_FILE = /log-events\.ts$/u;
 const QUOTED_VALUE = /:\s*['"]([^'"]+)['"]/gu;
 const fileKeysCache = new Map();
+const logEventFilesCache = new Map();
 
 function findPackageRoot(filename) {
   let directory = dirname(filename);
@@ -174,7 +175,11 @@ function findPackageRoot(filename) {
 }
 
 function readFileKeys(path) {
-  const modifiedAt = statSync(path).mtimeMs;
+  const modifiedAt = statSync(path, { throwIfNoEntry: false })?.mtimeMs;
+  // 편집기는 프로세스를 오래 쓰므로 목록을 읽은 뒤 지워진 파일이 있을 수 있다
+  if (modifiedAt == null) {
+    return [];
+  }
   const cached = fileKeysCache.get(path);
   if (cached?.modifiedAt === modifiedAt) {
     return cached.keys;
@@ -182,6 +187,19 @@ function readFileKeys(path) {
   const keys = [...readFileSync(path, 'utf8').matchAll(QUOTED_VALUE)].map(([, key]) => key);
   fileKeysCache.set(path, { modifiedAt, keys });
   return keys;
+}
+
+// 패키지마다 한 번만 훑는다. 편집기를 켠 채 더한 파일은 그 파일을 검사할 때 겹침이 나온다
+function listLogEventFiles(sourceRoot) {
+  const cached = logEventFilesCache.get(sourceRoot);
+  if (cached != null) {
+    return cached;
+  }
+  const files = readdirSync(sourceRoot, { recursive: true, encoding: 'utf8' }).filter(
+    (relativePath) => LOG_EVENT_FILE.test(relativePath),
+  );
+  logEventFilesCache.set(sourceRoot, files);
+  return files;
 }
 
 /** 같은 패키지 src/의 다른 로그 키 파일이 쓰는 키 → 그 파일(패키지 기준 경로) */
@@ -193,9 +211,9 @@ function collectOtherFileKeys(filename) {
   }
   const current = resolve(filename);
   const owners = new Map();
-  for (const relativePath of readdirSync(sourceRoot, { recursive: true, encoding: 'utf8' })) {
+  for (const relativePath of listLogEventFiles(sourceRoot)) {
     const path = join(sourceRoot, relativePath);
-    if (!LOG_EVENT_FILE.test(relativePath) || path === current) {
+    if (path === current) {
       continue;
     }
     for (const key of readFileKeys(path)) {
