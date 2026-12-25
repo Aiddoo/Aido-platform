@@ -29,6 +29,7 @@ import type { TodoImportCollectionPrimitives } from "../../../modules/planning/t
 import type { TodoImportTargetPrimitives } from "../../../modules/planning/todo-imports/domain/todo-import-target.vo.js";
 import { instant, plainDate } from "../columns/temporal-columns.js";
 import {
+  todoCategoryIcon,
   todoImportItemStatus,
   todoImportSource,
   todoImportStatus,
@@ -156,6 +157,8 @@ export const todoCategory = pgTable(
     createdAt: instant()
       .default(sql`now()`)
       .notNull(),
+    // 그림을 고르지 않았거나 그림을 모르는 앱이 만든 카테고리는 null이다
+    icon: todoCategoryIcon(),
     id: serial().primaryKey(),
     name: varchar({ length: TODO_CATEGORY_LIMITS.NAME_MAX_LENGTH }).notNull(),
     sortOrder: integer().default(0).notNull(),
