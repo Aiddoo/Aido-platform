@@ -318,7 +318,8 @@ describe('TodoActionsSheetRoute', () => {
     expect(getTodayTitles()).toEqual(['운동', '회의']);
 
     // When
-    await fireEvent.press(screen.getByLabelText('이 할 일과 이후 할 일'));
+    await fireEvent.press(screen.getByTestId('todo-scope-this-and-following'));
+    await fireEvent.press(screen.getByTestId('todo-scope-submit'));
     await deleting;
 
     // Then
