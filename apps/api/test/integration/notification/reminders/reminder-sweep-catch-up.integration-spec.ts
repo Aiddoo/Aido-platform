@@ -15,6 +15,7 @@ import { DrizzleNotificationRepository } from "#api/modules/notification/notific
 import { DrizzlePushDispatchRepository } from "#api/modules/notification/push-dispatches/infrastructure/persistence/drizzle-push-dispatch.repository";
 import { RECIPIENT_PAGE_SIZE } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import { ReminderLogEvent } from "#api/modules/notification/reminders/application/reminders.log-events";
+import { DispatchDueRemindersUseCase } from "#api/modules/notification/reminders/application/use-cases/dispatch-due-reminders.use-case";
 import { RecordReminderLateSkipUseCase } from "#api/modules/notification/reminders/application/use-cases/record-reminder-late-skip.use-case";
 import { SendMorningReminderUseCase } from "#api/modules/notification/reminders/application/use-cases/send-morning-reminder.use-case";
 import {
@@ -177,15 +178,8 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
       }),
       logger: new SilentLogger(),
     });
-    const sweep = new SweepTimezoneRemindersUseCase({
-      preferenceReader: reader.schedulerPreference,
+    const dueReminders = new DispatchDueRemindersUseCase({
       enqueuer: { enqueueSocialDigest: () => undefined },
-      sweepCursor: cursor,
-      exclusiveRunner: new ClsExclusiveRunner(
-        transaction.transactionHost,
-        new PostgresMutationLockAdapter(transaction.transactionHost),
-      ),
-      clock,
       morningReminder: {
         execute: async (context: TimezoneContext) => {
           sweptMinutes.push(`${context.localHour}:${String(context.localMinute).padStart(2, "0")}`);
@@ -204,6 +198,16 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
       onboarding: idleStrategy,
       weatherMorning: idleStrategy,
       weatherEvening: idleStrategy,
+    });
+    const sweep = new SweepTimezoneRemindersUseCase({
+      preferenceReader: reader.schedulerPreference,
+      dueReminders,
+      sweepCursor: cursor,
+      exclusiveRunner: new ClsExclusiveRunner(
+        transaction.transactionHost,
+        new PostgresMutationLockAdapter(transaction.transactionHost),
+      ),
+      clock,
       logger,
       alert: { raise: () => undefined },
     });
