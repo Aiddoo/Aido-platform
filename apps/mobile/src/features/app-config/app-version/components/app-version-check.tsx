@@ -36,12 +36,10 @@ export function AppVersionCheck() {
       return;
     }
 
-    if (!result.data.enabled) {
-      toast.toast(t('noUpdateInfo'));
-      return;
-    }
-
     await match(AppVersionPolicy.getUpdateStatus(result.data, installation))
+      .with('disabled', () => {
+        toast.toast(t('noUpdateInfo'));
+      })
       .with('unknown', () => {
         toast.error(t('checkFailed'));
       })

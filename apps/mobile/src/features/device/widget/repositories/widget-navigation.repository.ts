@@ -4,8 +4,8 @@ import { parseStoredJson } from '@src/shared/utils/parse-stored-json';
 
 import {
   type WidgetNavigationCommand,
-  WidgetNavigationPolicy,
-} from '../domains/widget-navigation.model';
+  WidgetNavigationCommandPolicy,
+} from '../domains/widget-navigation-command.model';
 import { widgetNavigationCommandStorageSchema } from '../schemas/widget-navigation-command-storage.schema';
 
 export const WIDGET_NAVIGATION_COMMAND_KEY = 'aido_widget_pending_navigation_v1';
@@ -53,7 +53,7 @@ export function createWidgetNavigationRepository(
     },
     clearIfCurrent: (command) => {
       const current = findPendingCommand();
-      if (current == null || !WidgetNavigationPolicy.isSameCommand(command, current)) {
+      if (current == null || !WidgetNavigationCommandPolicy.isSame(command, current)) {
         return false;
       }
       storage.remove(WIDGET_NAVIGATION_COMMAND_KEY);

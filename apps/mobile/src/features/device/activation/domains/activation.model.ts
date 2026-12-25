@@ -17,32 +17,29 @@ interface ActivationChecklistSteps {
   hasCompletedTodo: boolean;
 }
 
-interface ChecklistWindowContext {
+interface SignupClock {
   signedUpAt: Instant;
   now: Instant;
 }
 
-/** 가입하고 이 기간 동안만 시작 체크리스트를 보이고 활성화를 센다 */
-const ACTIVATION_CHECKLIST_WINDOW_MS = 7 * DAY_MS;
+/** 가입하고 이 기간 동안만 활성화를 세고 시작 체크리스트를 권한다 */
+const ACTIVATION_WINDOW_MS = 7 * DAY_MS;
 
 /** 서버 캠페인과 상관없이 가입 시각만 본다. 기기 시계가 가입보다 앞서면 창 밖이다 */
-export function isInChecklistWindow(signedUpAt: Instant, now: Instant): boolean {
+export function isInActivationWindow({ signedUpAt, now }: SignupClock): boolean {
   const elapsedMs = diffMs(now, signedUpAt);
-  return 0 <= elapsedMs && elapsedMs < ACTIVATION_CHECKLIST_WINDOW_MS;
+  return 0 <= elapsedMs && elapsedMs < ACTIVATION_WINDOW_MS;
 }
 
 /** 달력 날짜가 아니라 지난 시간으로 세고, 기기 시계가 가입보다 앞서도 0일이다 */
-export function calculateDaysSinceSignup(signedUpAt: Instant, now: Instant): number {
+export function calculateDaysSinceSignup({ signedUpAt, now }: SignupClock): number {
   return Math.max(0, Math.floor(diffMs(now, signedUpAt) / DAY_MS));
 }
 
 export const ActivationPolicy = {
   /** 가입 초기라 활성화를 아직 기다리는 계정 */
-  isActivationPending(
-    progress: ActivationProgress,
-    { signedUpAt, now }: ChecklistWindowContext,
-  ): boolean {
-    return progress.activatedAt == null && isInChecklistWindow(signedUpAt, now);
+  isActivationPending(progress: ActivationProgress, signupClock: SignupClock): boolean {
+    return progress.activatedAt == null && isInActivationWindow(signupClock);
   },
 
   // 재설치·다른 기기·웹에서 만든 할 일도 세도록 서버 기록과 기기 기록 중 하나라도 있으면 끝이다(서버를 못 읽었으면 기기만 본다)

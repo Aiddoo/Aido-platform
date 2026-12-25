@@ -1,7 +1,10 @@
 import { useStoredValue } from '@src/shared/storage/use-stored-value';
 
-import { type Coachmark, type CoachmarkInput, CoachmarkPolicy } from '../domains/coachmark.model';
-import { coachmarkCompletedAtStoredValue } from '../schemas/coachmark-storage.schema';
+import { type Coachmark, CoachmarkPolicy } from '../domains/coachmark.model';
+import {
+  coachmarkCompletedAtStoredValue,
+  type CoachmarkInput,
+} from '../schemas/coachmark-storage.schema';
 import { useCompleteCoachmark } from './use-complete-coachmark';
 
 interface PendingCoachmarkInput extends Omit<CoachmarkInput, 'accountId'> {

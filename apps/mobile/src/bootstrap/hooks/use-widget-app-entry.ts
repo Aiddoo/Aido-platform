@@ -4,8 +4,9 @@ import {
 } from '@src/features/device/widget/apis/widget-navigation.mapper';
 import {
   type WidgetNavigationCommand,
-  WidgetNavigationPolicy,
-} from '@src/features/device/widget/domains/widget-navigation.model';
+  WidgetNavigationCommandPolicy,
+} from '@src/features/device/widget/domains/widget-navigation-command.model';
+import { WidgetNavigationDestinationPolicy } from '@src/features/device/widget/domains/widget-navigation-destination.model';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
@@ -81,7 +82,7 @@ export function useWidgetAppEntry() {
     if (
       restoredAt != null &&
       destination != null &&
-      WidgetNavigationPolicy.isWakeDestination(destination) &&
+      WidgetNavigationDestinationPolicy.isWakeDestination(destination) &&
       toEpochMs(getNowInstant()) - restoredAt < WAKE_LINK_AFTER_COMMAND_MS
     ) {
       commandRestoredAtRef.current = null;
@@ -99,12 +100,12 @@ export function useWidgetAppEntry() {
       const isCommandCurrent =
         command == null
           ? currentCommand == null
-          : currentCommand != null && WidgetNavigationPolicy.isSameCommand(command, currentCommand);
+          : currentCommand != null && WidgetNavigationCommandPolicy.isSame(command, currentCommand);
       if (!isCommandCurrent) {
         return;
       }
       if (command != null) {
-        const commandState = WidgetNavigationPolicy.getCommandState(command, {
+        const commandState = WidgetNavigationCommandPolicy.getState(command, {
           userId: getCachedMe(queryClient)?.id ?? null,
           now: getNowInstant(),
         });
@@ -183,7 +184,7 @@ export function useWidgetAppEntry() {
     const commandState =
       pendingCommand == null
         ? null
-        : WidgetNavigationPolicy.getCommandState(pendingCommand, {
+        : WidgetNavigationCommandPolicy.getState(pendingCommand, {
             userId: accountId,
             now: getNowInstant(),
           });

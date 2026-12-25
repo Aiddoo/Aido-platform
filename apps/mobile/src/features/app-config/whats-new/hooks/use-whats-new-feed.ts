@@ -56,7 +56,8 @@ export function useWhatsNewFeed({
     return () => cancelIdleCallback(task);
   }, [shouldAutoOpen, identity, isStable, isOnboardingSettled, push, release, repository]);
 
-  const isReentryVisible = identity != null && isWithinReentryWindow(reentryOpenedAt, now);
+  const isReentryVisible =
+    identity != null && reentryOpenedAt != null && isWithinReentryWindow(reentryOpenedAt, now);
 
   const openFromReentry = () => {
     if (release != null) {

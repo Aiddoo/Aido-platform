@@ -19,7 +19,7 @@ export const aiSuggestionSchema = z.object({
 export type AiSuggestion = z.infer<typeof aiSuggestionSchema>;
 
 export const AiSuggestionPolicy = {
-  /** 제안은 끝나는 날을 정하지 않아 일정 줄이 주기만 그리도록 끝없이 반복한다 */
+  /** 제안은 끝나는 날을 정하지 않으므로 끝없이 반복한다 */
   getTodoRepeat(suggestion: AiSuggestion): TodoRepeat {
     return {
       frequency: 'WEEKLY',

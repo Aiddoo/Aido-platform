@@ -5,7 +5,7 @@ import {
   type WidgetNavigationDestination,
   widgetFeedActionSchema,
   widgetFeedDateSchema,
-} from '../domains/widget-navigation.model';
+} from '../domains/widget-navigation-destination.model';
 
 /** 피드 주소의 칸. 모르는 칸(목적지 종류 포함)이 섞인 주소는 받지 않는다 */
 const widgetFeedParametersSchema = z.strictObject({

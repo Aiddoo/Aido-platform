@@ -17,7 +17,7 @@ type TourReleaseId = z.infer<typeof tourReleaseIdSchema>;
 /** 소개가 없는 출시나 잘못된 값은 최신 소개로 읽는다 */
 export const tourReleaseIdOrLatestSchema = tourReleaseIdSchema.catch(TOUR_RELEASE_IDS[0]);
 
-/** 처음 본 뒤 피드 카드로 다시 열 수 있는 기간 */
+/** 처음 본 뒤 다시 열 수 있는 기간. 지나면 연 기록도 지운다 */
 const REENTRY_WINDOW_MS = 14 * DAY_MS;
 
 export const releaseSchema = z.object({
@@ -35,8 +35,8 @@ interface CampaignDueContext {
 }
 
 /** 현재 시각은 분 단위 시계라 방금 연 시각보다 앞설 수 있다. 그래도 바로 보이도록 아래 경계를 두지 않는다 */
-export function isWithinReentryWindow(openedAt: Instant | null, now: Instant): boolean {
-  return openedAt != null && diffMs(now, openedAt) < REENTRY_WINDOW_MS;
+export function isWithinReentryWindow(openedAt: Instant, now: Instant): boolean {
+  return diffMs(now, openedAt) < REENTRY_WINDOW_MS;
 }
 
 export const WhatsNewPolicy = {

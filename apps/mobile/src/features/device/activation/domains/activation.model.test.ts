@@ -183,7 +183,7 @@ describe('calculateDaysSinceSignup', () => {
 
   it('가입한 순간에는 0일이다', () => {
     // When
-    const days = calculateDaysSinceSignup(signedUpAt, signedUpAt);
+    const days = calculateDaysSinceSignup({ signedUpAt, now: signedUpAt });
 
     // Then
     expect(days).toBe(0);
@@ -194,7 +194,7 @@ describe('calculateDaysSinceSignup', () => {
     const now = toInstant('2026-08-02T08:59:59.999Z');
 
     // When
-    const days = calculateDaysSinceSignup(signedUpAt, now);
+    const days = calculateDaysSinceSignup({ signedUpAt, now });
 
     // Then
     // 23:59:59.999 / 24h → 내림 0일
@@ -206,7 +206,7 @@ describe('calculateDaysSinceSignup', () => {
     const now = toInstant('2026-08-02T09:00:00.000Z');
 
     // When
-    const days = calculateDaysSinceSignup(signedUpAt, now);
+    const days = calculateDaysSinceSignup({ signedUpAt, now });
 
     // Then
     expect(days).toBe(1);
@@ -217,7 +217,7 @@ describe('calculateDaysSinceSignup', () => {
     const now = toInstant('2026-08-08T08:59:59.999Z');
 
     // When
-    const days = calculateDaysSinceSignup(signedUpAt, now);
+    const days = calculateDaysSinceSignup({ signedUpAt, now });
 
     // Then
     // 7일 - 1ms → 내림 6일
@@ -229,7 +229,7 @@ describe('calculateDaysSinceSignup', () => {
     const now = toInstant('2026-08-01T08:00:00.000Z');
 
     // When
-    const days = calculateDaysSinceSignup(signedUpAt, now);
+    const days = calculateDaysSinceSignup({ signedUpAt, now });
 
     // Then
     expect(days).toBe(0);

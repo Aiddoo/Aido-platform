@@ -1,10 +1,15 @@
 import { defineStoredValue } from '@src/shared/storage/define-stored-value';
 import { z } from 'zod';
 
-import type { CoachmarkInput } from '../domains/coachmark.model';
+import type { CoachmarkKind } from '../domains/coachmark.model';
 
 /** 계정·종류가 뒤에 붙는다. repository가 계정 정리·은퇴 정리에 같은 앞부분을 쓴다 */
 export const COACHMARK_KEY_PREFIX = 'aido_coachmark_v1';
+
+export interface CoachmarkInput {
+  accountId: string;
+  kind: CoachmarkKind;
+}
 
 /** 출시된 키처럼 계정 id를 인코딩하지 않는다 */
 function toCoachmarkKey({ accountId, kind }: CoachmarkInput): string {

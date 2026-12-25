@@ -18,13 +18,6 @@ export const coachmarkKindSchema = z.enum([
 
 export type CoachmarkKind = z.infer<typeof coachmarkKindSchema>;
 
-const coachmarkInputSchema = z.object({
-  accountId: z.string(),
-  kind: coachmarkKindSchema,
-});
-
-export type CoachmarkInput = z.infer<typeof coachmarkInputSchema>;
-
 /** 계정이 안내 하나를 끝낸 기록. 끝낸 시각 원문만 안다 */
 const coachmarkSchema = z.object({
   kind: coachmarkKindSchema,
@@ -33,7 +26,7 @@ const coachmarkSchema = z.object({
 export type Coachmark = z.infer<typeof coachmarkSchema>;
 
 export const CoachmarkPolicy = {
-  /** 한 번 끝낸 안내는 되돌아오지 않는다. 재정렬·AI 동의 갱신은 보인 순간(claim), 나머지는 쓰거나 닫은 순간(complete)에 끝난다 */
+  /** 재정렬·AI 동의 갱신은 보인 순간(claim), 나머지는 쓰거나 닫은 순간(complete)에 끝난다. 1.14.x부터 남긴 시각 원문이라 모양은 보지 않는다 */
   isCompleted(coachmark: Coachmark): boolean {
     return coachmark.completedAt != null;
   },

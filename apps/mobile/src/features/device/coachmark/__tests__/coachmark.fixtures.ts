@@ -2,8 +2,11 @@ import type { SyncStorage } from '@src/core/ports/sync-storage';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
 import { createMemoryObservableSyncStorage } from '@src/testing/core';
 
-import { type CoachmarkInput, coachmarkKindSchema } from '../domains/coachmark.model';
-import { coachmarkCompletedAtStoredValue } from '../schemas/coachmark-storage.schema';
+import { coachmarkKindSchema } from '../domains/coachmark.model';
+import {
+  coachmarkCompletedAtStoredValue,
+  type CoachmarkInput,
+} from '../schemas/coachmark-storage.schema';
 
 /** 1.14.x부터 남긴 원문 모양(ISO 시각) */
 const COACHMARK_COMPLETED_AT_RAW = '2026-10-01T00:00:00.000Z';
