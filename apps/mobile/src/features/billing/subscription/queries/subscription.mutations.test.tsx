@@ -21,7 +21,7 @@ import { renderScreenHook } from '@src/testing/render';
 import { type QueryClient, useMutation, useQuery } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react-native';
 
-import { type SubscriptionPlan } from '../domains/subscription.model';
+import { type SubscriptionPlan } from '../domains/subscription-plan.model';
 import {
   syncMeUntilStorePremium,
   usePurchaseMutationOptions,
@@ -36,8 +36,6 @@ const ANNUAL_STORE_FIELDS = {
   priceString: '₩68,000',
   price: 68_000,
   currencyCode: 'KRW',
-  title: '연간',
-  description: null,
 } as const;
 
 const ANNUAL_TRIAL_PLAN = {

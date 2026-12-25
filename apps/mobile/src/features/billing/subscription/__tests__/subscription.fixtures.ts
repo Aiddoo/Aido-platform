@@ -1,6 +1,6 @@
 import { defineFixture } from '@src/testing/fixture';
 
-import { subscriptionPlanSchema } from '../domains/subscription.model';
+import { type SubscriptionPlan, subscriptionPlanSchema } from '../domains/subscription-plan.model';
 
 export const createSubscriptionPlan = defineFixture(subscriptionPlanSchema, {
   identifier: 'annual',
@@ -8,7 +8,16 @@ export const createSubscriptionPlan = defineFixture(subscriptionPlanSchema, {
   priceString: '₩29,900',
   price: 29_900,
   currencyCode: 'KRW',
-  title: '연간',
-  description: null,
   freeTrial: { periodUnit: 'week', periodNumberOfUnits: 2 },
 });
+
+export function createMonthlyPlan(overrides?: Partial<SubscriptionPlan>): SubscriptionPlan {
+  return createSubscriptionPlan({
+    identifier: 'monthly',
+    planType: 'monthly',
+    priceString: '₩8,900',
+    price: 8_900,
+    freeTrial: null,
+    ...overrides,
+  });
+}

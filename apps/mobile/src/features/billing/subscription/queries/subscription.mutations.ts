@@ -14,11 +14,11 @@ import { mutationOptions, type QueryClient, useQueryClient } from '@tanstack/rea
 import { delay, noop } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
+import { type SubscriptionPlan, SubscriptionPlanPolicy } from '../domains/subscription-plan.model';
 import {
   getSubscriptionDiagnosticCode,
   getSubscriptionFailure,
 } from '../domains/subscription.error';
-import { type SubscriptionPlan, SubscriptionPolicy } from '../domains/subscription.model';
 import { toPurchaseFailedReason } from '../utils/subscription-analytics';
 import { SUBSCRIPTION_MUTATION_KEYS } from './subscription-mutation-keys';
 
@@ -94,7 +94,7 @@ export function usePurchaseMutationOptions() {
       trackEvent('subscription_started', {
         product_id: plan.identifier,
         plan_type: plan.planType,
-        is_trial: SubscriptionPolicy.hasFreeTrial(plan),
+        is_trial: SubscriptionPlanPolicy.hasFreeTrial(plan),
       });
       haptics.notify('success');
       if (!isReflected) {
@@ -107,7 +107,7 @@ export function usePurchaseMutationOptions() {
         .with('purchaseCancelled', () => {
           trackEvent('purchase_cancelled', {
             plan_type: plan.planType,
-            is_trial: SubscriptionPolicy.hasFreeTrial(plan),
+            is_trial: SubscriptionPlanPolicy.hasFreeTrial(plan),
           });
         })
         .with('paymentPending', () => toast.toast(t('subscription:toast.paymentPending')))
@@ -119,7 +119,7 @@ export function usePurchaseMutationOptions() {
             trackEvent('purchase_failed', {
               reason,
               plan_type: plan.planType,
-              is_trial: SubscriptionPolicy.hasFreeTrial(plan),
+              is_trial: SubscriptionPlanPolicy.hasFreeTrial(plan),
             });
           }
           errorReporter.captureMessage(ERROR_REPORT_MESSAGES.SUBSCRIPTION_PURCHASE_FAILED, {

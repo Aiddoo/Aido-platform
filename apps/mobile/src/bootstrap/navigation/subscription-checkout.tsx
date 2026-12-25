@@ -12,7 +12,7 @@ import { SubscriptionResult } from '@src/features/billing/subscription/component
 import { SubscriptionWelcome } from '@src/features/billing/subscription/components/subscription-welcome';
 import { TrialTimeline } from '@src/features/billing/subscription/components/trial-timeline';
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
-import type { SubscriptionPlan } from '@src/features/billing/subscription/domains/subscription.model';
+import type { SubscriptionPlan } from '@src/features/billing/subscription/domains/subscription-plan.model';
 import { useCheckoutRoute } from '@src/features/billing/subscription/hooks/use-checkout-route';
 import { useOpenSubscriptionManagement } from '@src/features/billing/subscription/hooks/use-open-subscription-management';
 import { useSubscriptionParams } from '@src/features/billing/subscription/hooks/use-subscription-params';

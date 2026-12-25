@@ -1,6 +1,6 @@
 import type { PlanType } from '@src/shared/domains/plan-type.model';
 
-import type { FreeTrial } from '../domains/subscription.model';
+import type { FreeTrial } from '../domains/subscription-plan.model';
 
 const PLAN_NAME_KEYS = {
   annual: 'plan.annual',

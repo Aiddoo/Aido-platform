@@ -1,4 +1,4 @@
-import type { SubscriptionPlan } from '../domains/subscription.model';
+import type { SubscriptionPlan } from '../domains/subscription-plan.model';
 
 /** 숫자로 시작하고 끝나며 사이에 구분 기호(쉼표·점·공백·작은따옴표·스위스식 ’)가 낄 수 있다 */
 const STORE_NUMBER_PATTERN = /\d(?:[\d.,\s'’]*\d)?/;

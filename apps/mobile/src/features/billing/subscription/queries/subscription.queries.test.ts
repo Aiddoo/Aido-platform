@@ -4,7 +4,7 @@ import type { SubscriptionOffering } from '../domains/subscription-offering.mode
 import { SubscriptionErrors } from '../domains/subscription.error';
 import { toOfferingsAvailability } from './subscription.queries';
 
-const offering: SubscriptionOffering = { identifier: 'default', plans: [] };
+const offering: SubscriptionOffering = { plans: [] };
 
 describe('toOfferingsAvailability', () => {
   it('요금제를 받으면 바로 보여 줄 수 있는 상태가 된다', () => {
