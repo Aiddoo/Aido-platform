@@ -14,6 +14,7 @@ import {
   max,
   sql,
 } from "drizzle-orm";
+import { omit } from "es-toolkit";
 
 import {
   requireRecord,
@@ -72,17 +73,16 @@ export class DrizzleTodoCategoryRepository implements TodoCategoryRepositoryPort
   }
 
   async save(category: TodoCategory): Promise<void> {
-    const { name, color, sortOrder, updatedAt } = toTodoCategoryRow(category);
     try {
       const [row] = await this.#db
         .update(todoCategory)
-        .set({ name, color, sortOrder, updatedAt })
+        .set(omit(toTodoCategoryRow(category), ["id", "userId", "createdAt"]))
         .where(eq(todoCategory.id, category.id.value))
         .returning({ id: todoCategory.id });
       requireRecord(row);
     } catch (error) {
       if (isUniqueConstraintViolation(error)) {
-        throw duplicateCategoryName(name);
+        throw duplicateCategoryName(category.name.value);
       }
       throw error;
     }

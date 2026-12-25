@@ -16,6 +16,14 @@ import {
 
 const LATER = TODO_FIXTURE_NOW.add({ minutes: 1 });
 
+// 고칠 수 있는 칸이 늘었는데 여기서 빠뜨리면 컴파일이 실패한다
+const CHANGED_COLUMNS = {
+  name: "운동",
+  color: "#000000",
+  sortOrder: 3,
+  updatedAt: LATER,
+} satisfies Omit<TodoCategoryPrimitives, "id" | "userId" | "createdAt">;
+
 export interface TodoCategoryRepositoryContractContext {
   readonly categoryRepository: TodoCategoryRepositoryPort;
   /** 그 카테고리에 사용자의 할 일 하나를 만든다. 개수·옮기기를 확인할 때만 쓴다. */
@@ -115,6 +123,23 @@ export function describeTodoCategoryRepositoryContract(
         sortOrder: 3,
         updatedAt: LATER,
       });
+    });
+
+    it("save는 고칠 수 있는 칸을 한 번에 모두 쓰고 주인과 만든 시각은 그대로 둔다", async () => {
+      // Given
+      const { categoryRepository } = await createContext();
+      const inserted = await insertCategory(categoryRepository, { name: "업무", color: "#FFB3B3" });
+      const category = createTodoCategoryFixture({
+        ...inserted.toPrimitives(),
+        ...CHANGED_COLUMNS,
+      });
+
+      // When
+      await categoryRepository.save(category);
+
+      // Then
+      const saved = await categoryRepository.findByIdAndUserId(category.id, category.userId);
+      expect(saved?.toPrimitives()).toEqual({ ...inserted.toPrimitives(), ...CHANGED_COLUMNS });
     });
 
     it("목록은 정렬 순서·id 순이고 할 일 개수를 함께 준다", async () => {
