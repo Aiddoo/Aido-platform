@@ -63,17 +63,17 @@ export const NudgeInteractionPolicy = {
 
   // 받은 사람은 끝나지 않은 할 일이면 답장이 먼저고, 완료된 뒤에는 고맙다고 했는지로 가른다
   getResponseStage(nudge: NudgeInteraction, userId: string): NudgeResponseStage {
-    const status = this.getNudgeInteractionStatus(nudge);
-    if (status === 'UNAVAILABLE') {
-      return 'unavailable';
-    }
-    const isReceived = this.isReceivedBy(nudge, userId);
-    if (isReceived && !nudge.isTodoCompleted) {
-      return 'reply';
-    }
-    if (status === 'THANKED') {
-      return 'thanked';
-    }
-    return isReceived ? 'thanksPrompt' : 'status';
+    return match({
+      status: this.getNudgeInteractionStatus(nudge),
+      isReceived: this.isReceivedBy(nudge, userId),
+      isTodoCompleted: nudge.isTodoCompleted === true,
+    })
+      .returnType<NudgeResponseStage>()
+      .with({ status: 'UNAVAILABLE' }, () => 'unavailable')
+      .with({ isReceived: true, isTodoCompleted: false }, () => 'reply')
+      .with({ status: 'THANKED' }, () => 'thanked')
+      .with({ isReceived: true }, () => 'thanksPrompt')
+      .with({ isReceived: false }, () => 'status')
+      .exhaustive();
   },
 };
