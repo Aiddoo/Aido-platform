@@ -14,6 +14,7 @@ import { ClientAbortSignal } from "#api/platform/http/decorators/client-abort-si
 import { IdempotencyKey } from "#api/platform/http/decorators/idempotency-key.decorator";
 import { Locale } from "#api/platform/http/decorators/locale.decorator";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
+import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiIdempotencyKeyHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
@@ -75,6 +76,7 @@ export class VoiceNoteController {
     @IdempotencyKey() idempotencyKey: string,
     @Timezone({ preserveIfMissing: true }) timezone: string | undefined,
     @Locale() requestedLocale: SupportedLocale | null,
+    @AppVersion() appVersion: string | undefined,
     @ClientAbortSignal() signal: AbortSignal,
   ): Promise<VoiceNoteDigestResponseDto> {
     const digested = await this.#digestVoiceNote.execute({
@@ -85,6 +87,8 @@ export class VoiceNoteController {
       idempotencyKey,
       timezone,
       requestedLocale,
+      spokenAt: dto.spokenAt == null ? null : Temporal.Instant.from(dto.spokenAt),
+      appVersion,
       signal,
     });
     return toVoiceNoteDigestResponse(digested);

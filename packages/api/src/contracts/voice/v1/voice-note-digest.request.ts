@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ACTION_PLAN_LIMITS } from "../../../vocabulary/ai.constants.js";
 import { PLAN_CATALOG } from "../../../vocabulary/plan-catalog.constants.js";
+import { spokenAtSchema } from "./voice.common.js";
 
 const voiceNoteSegmentSchema = z.object({
   startMs: z.int().nonnegative().meta({ description: "녹음 시작부터 이 문장까지의 시간 (밀리초)" }),
@@ -28,6 +29,7 @@ export const voiceNoteDigestRequestSchema = z.object({
     .meta({
       description: `문장 단위 전사 (최대 ${ACTION_PLAN_LIMITS.DIGEST_MAX_SEGMENTS}개). 핵심 포인트의 시각을 이 값에서 찾는다. 없으면 빈 배열`,
     }),
+  spokenAt: spokenAtSchema.optional(),
 });
 
 export type VoiceNoteDigestRequest = z.infer<typeof voiceNoteDigestRequestSchema>;

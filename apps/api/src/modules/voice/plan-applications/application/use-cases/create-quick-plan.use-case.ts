@@ -31,6 +31,10 @@ export interface CreateQuickPlanCommand {
   readonly timezone: string | undefined;
   /** Accept-Language 헤더가 고른 언어. null이면 저장된 사용자 언어를 쓴다(ResolveRequestLocaleUseCase). */
   readonly requestedLocale: SupportedLocale | null;
+  /** 앱이 보낸 말한 시각. 날짜를 이 시각으로 읽는다. 없으면 요청을 받은 시각이다. */
+  readonly spokenAt: Temporal.Instant | null;
+  /** X-App-Version. 메모 카드를 줄지 정한다. */
+  readonly appVersion: string | undefined;
   /** 앱이 연결을 끊으면 AI 호출을 멈추고 환불한다. */
   readonly signal?: AbortSignal;
 }
@@ -86,6 +90,8 @@ export class CreateQuickPlanUseCase {
             locale,
             categories: context.categories,
             upcomingTodos: context.upcomingTodos,
+            spokenAt: input.spokenAt,
+            appVersion: input.appVersion,
             signal: input.signal,
           });
           return {

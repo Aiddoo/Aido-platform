@@ -52,6 +52,8 @@ function setup(ledgerInput: Parameters<typeof createPlanFlowFixture>[0] = {}) {
       idempotencyKey: "key-1",
       timezone: "Asia/Seoul",
       requestedLocale: "ko",
+      spokenAt: null,
+      appVersion: undefined,
       ...overrides,
     });
   const used = async () =>

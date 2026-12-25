@@ -210,6 +210,8 @@ function planContext(golden: Pick<QuickPlanGoldenCase, "context">) {
   return {
     ownedCategoryIds: new Set(golden.context.categories.map(({ id }) => id)),
     upcomingTodoIds: new Set(golden.context.upcomingTodos.map(({ id }) => id)),
+    // golden의 기대값은 모델이 낸 메모를 그대로 본다
+    keepsMemoCard: true,
   };
 }
 

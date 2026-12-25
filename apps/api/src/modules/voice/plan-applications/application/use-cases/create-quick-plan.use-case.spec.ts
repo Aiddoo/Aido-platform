@@ -42,6 +42,8 @@ function setup(ledgerInput: Parameters<typeof createPlanFlowFixture>[0] = {}) {
       idempotencyKey: "key-1",
       timezone: "Asia/Seoul",
       requestedLocale: "ko",
+      spokenAt: null,
+      appVersion: undefined,
       ...overrides,
     });
   const used = async () =>
@@ -172,6 +174,20 @@ describe("CreateQuickPlanUseCase", () => {
     expect(usedAfterLeaving).toBe(0);
     expect(second.charged).toBe(true);
     expect(aiGenerator.getCallCount()).toBe(1);
+    expect(await used()).toBe(1);
+  });
+
+  it("메모가 없는 앱에서는 메모만 말해도 할 일 한 줄이 되어 한 번 차감한다", async () => {
+    // Given
+    const { aiGenerator, execute, used } = setup();
+    aiGenerator.setRawResponse({ todos: [], memo: memoActionDraft() });
+
+    // When
+    const response = await execute({ appVersion: "2.0.0" });
+
+    // Then
+    expect(response.plan.actions.map(({ key }) => key)).toEqual(["todo-0"]);
+    expect(response.charged).toBe(true);
     expect(await used()).toBe(1);
   });
 

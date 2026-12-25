@@ -50,6 +50,10 @@ export interface DigestVoiceNoteCommand {
   readonly timezone: string | undefined;
   /** Accept-Language 헤더가 고른 언어. null이면 저장된 사용자 언어를 쓴다(ResolveRequestLocaleUseCase). */
   readonly requestedLocale: SupportedLocale | null;
+  /** 앱이 보낸 말한 시각. 날짜를 이 시각으로 읽는다. 없으면 요청을 받은 시각이다. */
+  readonly spokenAt: Temporal.Instant | null;
+  /** X-App-Version. 메모 카드를 줄지 정한다. */
+  readonly appVersion: string | undefined;
   /** 앱이 연결을 끊으면 AI 호출을 멈추고 환불한다. */
   readonly signal?: AbortSignal;
 }
@@ -111,11 +115,14 @@ export class DigestVoiceNoteUseCase {
           idempotencyKey,
           requestHash: fingerprintRequest(userId, { text, durationSeconds, segments }),
           replay: this.#dependencies.replay,
+          signal: input.signal,
           generate: () =>
             this.#generate(transcript, {
               userId: owner,
               timezone,
               locale,
+              spokenAt: input.spokenAt,
+              appVersion: input.appVersion,
               signal: input.signal,
             }),
         });
@@ -176,11 +183,13 @@ export class DigestVoiceNoteUseCase {
       readonly userId: UserId;
       readonly timezone: string;
       readonly locale: SupportedLocale;
+      readonly spokenAt: Temporal.Instant | null;
+      readonly appVersion: string | undefined;
       readonly signal?: AbortSignal;
     },
   ): Promise<ChargedGeneration<VoiceDigestResult>> {
     const { contextReader, generator } = this.#dependencies;
-    const { userId, timezone, locale, signal } = request;
+    const { userId, timezone, locale, spokenAt, appVersion, signal } = request;
     const context = await contextReader.read(userId, timezone);
     const generation = await generator.digestVoiceNote({
       userId,
@@ -190,6 +199,8 @@ export class DigestVoiceNoteUseCase {
       sentences: transcript.segments,
       categories: context.categories,
       upcomingTodos: context.upcomingTodos,
+      spokenAt,
+      appVersion,
       signal,
     });
     const { title, summary, keyPoints } = VoiceDigest.create({

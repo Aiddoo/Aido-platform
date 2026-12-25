@@ -121,6 +121,8 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
       idempotencyKey,
       timezone: "Asia/Seoul",
       requestedLocale: "ko",
+      spokenAt: null,
+      appVersion: undefined,
     });
   }
 
@@ -295,6 +297,8 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
         idempotencyKey,
         timezone: "Asia/Seoul",
         requestedLocale: "ko",
+        spokenAt: null,
+        appVersion: undefined,
       });
     }
 
