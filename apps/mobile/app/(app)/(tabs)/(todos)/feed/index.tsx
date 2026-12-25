@@ -13,13 +13,16 @@ import { TodoDetailSummary } from '@src/features/engagement/comment/components/t
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { MemoExportNotice } from '@src/features/notes/memo/components/memo-export-notice';
+import { useIsMemoExportOffered } from '@src/features/notes/memo/hooks/use-is-memo-export-offered';
 import { NotificationBellToolbar } from '@src/features/notification/components/notification-bell-toolbar';
 import { PushPermissionNotice } from '@src/features/notification/components/push-permission-notice';
+import { useIsPushPermissionOffered } from '@src/features/notification/hooks/use-is-push-permission-offered';
 import { useIsPushReminderOff } from '@src/features/notification/hooks/use-is-push-reminder-off';
 import { useOpenPushOnboarding } from '@src/features/notification/hooks/use-open-push-onboarding';
 import { useHasPendingPushNotificationEntry } from '@src/features/notification/hooks/use-push-notification-entry';
 import { usePushOnboardingGuardState } from '@src/features/notification/hooks/use-push-onboarding-guard';
 import { TodoImportEntryNotice } from '@src/features/planning/todo-import/components/todo-import-entry-notice';
+import { useIsTodoImportOffered } from '@src/features/planning/todo-import/hooks/use-is-todo-import-offered';
 import { AddTodoRequestEntry } from '@src/features/planning/todo/components/add-todo-request-entry';
 import { CalendarYearHint } from '@src/features/planning/todo/components/calendar/calendar-year-hint';
 import { FriendCalendar } from '@src/features/planning/todo/components/calendar/friend-calendar';
@@ -45,7 +48,10 @@ import {
   useGetFriendTodosQueryOptions,
   useGetTodosByDateQueryOptions,
 } from '@src/features/planning/todo/queries/todo.queries';
-import { getTopFeedGuide } from '@src/features/planning/todo/utils/feed-guide.view-model';
+import {
+  getBottomFeedGuide,
+  getTopFeedGuide,
+} from '@src/features/planning/todo/utils/feed-guide.view-model';
 import { FriendStrip } from '@src/features/social/friend/components/friend-strip';
 import type { FriendUser } from '@src/features/social/friend/domains/friend.model';
 import {
@@ -56,6 +62,7 @@ import { refreshFriends } from '@src/features/social/friend/queries/friend-cache
 import { useGetFriendsInfiniteQueryOptions } from '@src/features/social/friend/queries/friend.queries';
 import { InviteEntryBanner } from '@src/features/social/invite/components/invite-entry-banner';
 import { useIsInviteAvailable } from '@src/features/social/invite/hooks/use-is-invite-available';
+import { useIsInviteOffered } from '@src/features/social/invite/hooks/use-is-invite-offered';
 import { useOpenMyInvite } from '@src/features/social/invite/hooks/use-open-my-invite';
 import { FriendRemindNudgeAction } from '@src/features/social/nudge/components/friend-remind-nudge-action';
 import { FriendTodoNudgeAction } from '@src/features/social/nudge/components/friend-todo-nudge-action';
@@ -231,6 +238,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowYearHint }: MyFee
     isRefreshing,
   });
   const whatsNew = useFirstFeedGuides();
+  const bottomGuide = useBottomGuide({ isWhatsNewOffered: whatsNew.isReentryVisible });
 
   return (
     <ScrollViewContainer
@@ -276,6 +284,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowYearHint }: MyFee
 
         <QueryErrorBoundary resetKeys={[selectedDateKey]} fallback={TodoList.Error}>
           <Suspense fallback={<TodoList.Loading />}>
+            {/* 가입 첫 주에 시작 체크리스트를 띄울지 정하는 동안만 기다린다. 쓰던 사람은 처음부터 목록이다 */}
             {isTopGuideDeciding ? (
               <TodoList.Loading />
             ) : (
@@ -292,37 +301,23 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowYearHint }: MyFee
 
         <Spacing size={20} />
 
-        {/* 목록 아래 안내는 한 번에 하나다. 앞의 안내가 보일 것이 없을 때만 다음 안내를 그려 묻지도 세지도 않는다.
-            대부분 안 보여 로딩·실패 때 자리를 잡지 않는다 */}
+        {/* 대부분 안 보여 로딩·실패 때 자리를 잡지 않는다 */}
         <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
           <Suspense fallback={null}>
-            <MemoExportNotice
-              className="mx-4 mb-3"
-              fallback={
-                <PushPermissionNotice
+            {match(bottomGuide)
+              .with('memoExport', () => <MemoExportNotice className="mx-4 mb-3" />)
+              .with('pushPermission', () => <PushPermissionNotice className="mx-4 mb-3" />)
+              .with('todoImport', () => <TodoImportEntryNotice className="mx-4 mb-3" />)
+              .with('invite', () => <InviteEntryBanner className="mx-4 mb-3" />)
+              .with('whatsNew', () => (
+                <WhatsNewEntryNotice
                   className="mx-4 mb-3"
-                  fallback={
-                    <TodoImportEntryNotice
-                      className="mx-4 mb-3"
-                      fallback={
-                        <InviteEntryBanner
-                          className="mx-4 mb-3"
-                          fallback={
-                            whatsNew.isReentryVisible && (
-                              <WhatsNewEntryNotice
-                                className="mx-4 mb-3"
-                                onPress={whatsNew.openFromReentry}
-                                onClose={whatsNew.dismissReentry}
-                              />
-                            )
-                          }
-                        />
-                      }
-                    />
-                  }
+                  onPress={whatsNew.openFromReentry}
+                  onClose={whatsNew.dismissReentry}
                 />
-              }
-            />
+              ))
+              .with(null, () => null)
+              .exhaustive()}
           </Suspense>
         </QueryErrorBoundary>
 
@@ -379,6 +374,26 @@ function useTopGuide({ isRefreshing }: { isRefreshing: boolean }) {
     carryOverTodos,
     dismissCarryOver,
   };
+}
+
+/** 목록 아래 안내 한 칸. 앞 차례가 없다고 정해진 뒤에만 다음 차례를 물어 조회를 늘리지 않는다 */
+function useBottomGuide({ isWhatsNewOffered }: { isWhatsNewOffered: boolean }) {
+  const isMemoExportOffered = useIsMemoExportOffered();
+  const isPushPermissionOffered = useIsPushPermissionOffered({
+    isEnabled: isMemoExportOffered === false,
+  });
+  const isTodoImportOffered = useIsTodoImportOffered({
+    isEnabled: isPushPermissionOffered === false,
+  });
+  const isInviteOffered = useIsInviteOffered({ isEnabled: isTodoImportOffered === false });
+
+  return getBottomFeedGuide({
+    memoExport: isMemoExportOffered,
+    pushPermission: isPushPermissionOffered,
+    todoImport: isTodoImportOffered,
+    invite: isInviteOffered,
+    whatsNew: isWhatsNewOffered,
+  });
 }
 
 /** 이 화면을 보기 시작한 횟수. 다른 화면에 다녀오면 는다 */

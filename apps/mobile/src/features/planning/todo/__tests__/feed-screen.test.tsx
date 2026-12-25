@@ -7,6 +7,7 @@ import { createCoachmarkStorage } from '@src/features/device/coachmark/__tests__
 import type { CoachmarkKind } from '@src/features/device/coachmark/domains/coachmark.model';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
+import { createMemoDto, createMemoListDto } from '@src/features/notes/memo/__tests__/memo.fixtures';
 import { createPushPermissionResponse } from '@src/features/notification/__tests__/notification.fixtures';
 import {
   createPushOnboardingGuardStore,
@@ -22,6 +23,7 @@ import { Button } from '@src/shared/ui';
 import {
   createAnalyticsStub,
   createApiError,
+  createHttpClientStub,
   createJsonFetcherStub,
   createMemoryObservableSyncStorage,
   createPendingResponse,
@@ -1225,6 +1227,79 @@ describe('FeedScreen', () => {
       );
     });
 
+    describe('목록 아래의 차례', () => {
+      const INVITE_TITLE = '친구와 같이 하면 더 오래 이어가요';
+      const MEMO_TITLE = '메모 탭이 없어졌어요';
+      const ALL_DONE_SERVER = {
+        'v1/invites/availability': ok({ enabled: true }),
+        'v1/todos/summary': ok(
+          createTodoSummaryDto({ completedTodos: 2, completionRate: 100, isComplete: true }),
+        ),
+      };
+
+      it('앞의 안내가 있으면 뒤의 안내는 묻지도 띄우지도 않고, 닫으면 다음 안내가 뜬다', async () => {
+        // When
+        const { httpClient } = await renderFeed({
+          server: {
+            get: {
+              ...ALL_DONE_SERVER,
+              'v1/memos': ok(createMemoListDto([createMemoDto({ content: '장보기' })])),
+            },
+          },
+        });
+
+        // Then
+        expect(await screen.findByText(MEMO_TITLE)).toBeOnTheScreen();
+        expect(screen.queryByText(INVITE_TITLE)).toBeNull();
+        expect(countGetRequests(httpClient)['v1/todos/summary']).toBeUndefined();
+
+        // When
+        await fireEvent.press(screen.getByLabelText('메모 내보내기 안내 닫기'));
+
+        // Then
+        expect(await screen.findByText(INVITE_TITLE)).toBeOnTheScreen();
+        expect(screen.queryByText(MEMO_TITLE)).toBeNull();
+      });
+
+      it('앞의 안내를 정하는 동안에는 뒤의 안내를 먼저 띄우지 않는다', async () => {
+        // Given
+        const memos = createPendingResponse(ok(createMemoListDto([])));
+
+        // When
+        await renderFeed({
+          server: { get: { ...ALL_DONE_SERVER, 'v1/memos': () => memos.response } },
+        });
+        await screen.findByText('운동');
+
+        // Then
+        expect(screen.queryByText(INVITE_TITLE)).toBeNull();
+
+        // When
+        await act(async () => memos.settle());
+
+        // Then
+        expect(await screen.findByText(INVITE_TITLE)).toBeOnTheScreen();
+      });
+
+      it('앞의 안내를 읽지 못하면 다음 안내로 넘어가고 할 일은 그대로 보인다', async () => {
+        // When
+        await renderFeed({
+          server: {
+            get: {
+              ...ALL_DONE_SERVER,
+              'v1/memos': async () => {
+                throw new ServerError(500);
+              },
+            },
+          },
+        });
+
+        // Then
+        expect(await screen.findByText(INVITE_TITLE)).toBeOnTheScreen();
+        expect(screen.getByText('운동')).toBeOnTheScreen();
+      });
+    });
+
     it('프리미엄이면 AI 제안을 받아 온다', async () => {
       // When
       const premium = await renderFeed({
@@ -1784,6 +1859,23 @@ describe('FeedScreen', () => {
   });
 
   describe('로딩과 오류', () => {
+    it('이미 쓰던 사람은 서버를 기다리지 않고 기기에 남은 할 일을 바로 본다', async () => {
+      // Given
+      const lastVisit = await renderFeed();
+      await screen.findByText('운동');
+      await lastVisit.unmount();
+      const offlineServer = createHttpClientStub();
+      offlineServer.get.mockImplementation(() => new Promise<never>(noop));
+
+      // When
+      await renderFeed({
+        ports: { httpClient: offlineServer, queryClient: lastVisit.queryClient },
+      });
+
+      // Then
+      expect(screen.getByText('운동')).toBeOnTheScreen();
+    });
+
     it('목록을 받는 동안에는 할 일 대신 자리 표시를 보이고 받은 뒤 할 일을 보인다', async () => {
       // Given
       const todos = createPendingResponse(ok(createTodoListResponseDto({ items: [WORKOUT] })));

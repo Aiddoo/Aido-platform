@@ -17,7 +17,7 @@ export function useHasExportableMemo({ isEnabled = true }: UseHasExportableMemoO
   | null {
   const accountId = useMyAccountId();
   const drafts = useDraftService();
-  const { data: hasMemo = false, isLoading } = useQuery({
+  const { data: hasMemo = false, isFetched } = useQuery({
     ...useGetFirstMemoPageQueryOptions(),
     enabled: isEnabled && accountId != null,
     throwOnError: false,
@@ -37,5 +37,6 @@ export function useHasExportableMemo({ isEnabled = true }: UseHasExportableMemoO
   if (hasDraft || hasMemo) {
     return true;
   }
-  return isLoading ? null : false;
+  // 한 번 끝났는지로 가른다. 실패했거나 연결이 돌아와 다시 묻는 동안 답이 null로 돌아가지 않는다
+  return isFetched ? false : null;
 }

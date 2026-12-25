@@ -30,6 +30,7 @@ import {
   type TodoListResult,
 } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
+import type { TodoSummary } from '../domains/todo-summary.model';
 import { createTodoUnavailableError } from '../domains/todo.error';
 import type { Todo } from '../domains/todo.model';
 import type { TodoDeletionSession } from '../services/todo-deletion.session';
@@ -362,6 +363,11 @@ export function useGetTodoResourceLimitQueryOptionsFactory() {
       // 할 일 하나를 쓸 때마다 무효화하지 않는 대신 넣을 곳을 볼 때마다 서버 수로 다시 맞춘다
       staleTime: 0,
     });
+}
+
+/** 그날 할 일을 다 끝냈는지만 고른다. 하나를 끝낼 때마다 수가 바뀌어도 다시 그리지 않는다 */
+export function selectIsDayComplete(summary: TodoSummary): boolean {
+  return summary.isComplete;
 }
 
 interface TodoSummaryQueryInput {
