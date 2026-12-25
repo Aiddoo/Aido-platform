@@ -64,6 +64,6 @@ function TodoDateBottomSheetDateForm({ onClose }: { onClose: () => void }) {
 TodoDateBottomSheet.DateForm = TodoDateBottomSheetDateForm;
 
 function TodoDateBottomSheetLoading() {
-  return <Skeleton className="h-96 w-full rounded-xl" />;
+  return <Skeleton className="h-96 w-full rounded-3xl" />;
 }
 TodoDateBottomSheet.Loading = TodoDateBottomSheetLoading;
