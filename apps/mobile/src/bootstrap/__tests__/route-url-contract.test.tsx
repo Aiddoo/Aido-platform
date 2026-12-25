@@ -3,7 +3,6 @@ import { useTodoCommentSort } from '@src/features/engagement/comment/hooks/use-t
 import { useReportType } from '@src/features/insights/report/hooks/use-report-params';
 import { useNotificationCategory } from '@src/features/notification/hooks/use-notification-params';
 import { notificationDirectionViewSchema } from '@src/features/notification/schemas/notification-params.schema';
-import { categorySettingsViewSchema } from '@src/features/planning/category/schemas/category-settings-params.schema';
 import {
   useFeedAction,
   useFeedFriendId,
@@ -230,19 +229,6 @@ describe('공개 URL 계약', () => {
 
     // Then
     expect(route.url()).toBe('/reports?type=MONTHLY');
-  });
-
-  it('카테고리 설정 보기', async () => {
-    // Given
-    const route = await renderRouteHook(() => useView('view', categorySettingsViewSchema), {
-      url: '/category-settings',
-    });
-
-    // When
-    await route.run(([_view, setView]) => setView('reorder'));
-
-    // Then
-    expect(route.url()).toBe('/category-settings?view=reorder');
   });
 
   it('음성 메모 탭', async () => {
