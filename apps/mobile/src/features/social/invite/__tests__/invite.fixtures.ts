@@ -10,6 +10,7 @@ import { createApiError } from '@src/testing/api-error';
 import { defineFixture } from '@src/testing/fixture';
 
 import { redemptionResultSchema } from '../domains/invite-redemption.model';
+import { inviteRewardProgramSchema } from '../domains/invite-reward-program.model';
 import { inviteSchema } from '../domains/invite.model';
 import { invitedFriendSchema } from '../domains/invited-friend.model';
 import { pendingRedemptionSchema } from '../domains/pending-redemption.model';
@@ -35,6 +36,8 @@ const REWARD_PROGRAM: InviteRewardProgram = {
   minActiveDays: 2,
   rewardCaps: { premiumDaysPer30Days: 30, premiumDaysTotal: 90 },
 };
+
+export const createInviteRewardProgram = defineFixture(inviteRewardProgramSchema, REWARD_PROGRAM);
 
 export const createInvitePreviewDto = defineFixture(invitePreviewResponseSchema, {
   inviter: { name: '민지', profileImage: 'orange_tabby' },
@@ -87,6 +90,7 @@ export const createInvite = defineFixture(inviteSchema, {
     ],
   },
   rewardsEarned: [],
+  rewardProgram: REWARD_PROGRAM,
 });
 
 export const createInvitedFriendDto = defineFixture(invitedFriendResponseSchema, {
@@ -113,6 +117,7 @@ export const createInvitedFriend = defineFixture(invitedFriendSchema, {
   rejectionReason: null,
   joinedAt: '2026-11-02T10:30:00.000Z',
   qualifiedAt: null,
+  expiresAt: '2026-11-16T10:30:00.000Z',
   remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
 });
 

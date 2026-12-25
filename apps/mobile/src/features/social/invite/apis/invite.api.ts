@@ -1,7 +1,6 @@
 import {
   type GetInvitedFriendsQuery,
   inviteAvailabilityResponseSchema,
-  invitePreviewResponseSchema,
 } from '@aido/api/contracts/invite/v1';
 import type { ApiError } from '@src/core/errors/api-error';
 import type { Result } from '@src/core/errors/result';
@@ -14,6 +13,7 @@ import type { RedemptionResult } from '../domains/invite-redemption.model';
 import type { Invite } from '../domains/invite.model';
 import type { InvitedFriendPage } from '../domains/invited-friend.model';
 import {
+  invitePreviewWithRewardsResponseSchema,
   inviteResponseSchema,
   invitedFriendsResponseSchema,
   redeemResponseSchema,
@@ -54,7 +54,7 @@ export class InviteApi {
   ): Promise<Result<InvitePreview, ApiError>> =>
     parseApiResponse(
       await this.#publicHttpClient.get(`v1/invites/${inviteCode}`, { signal }),
-      invitePreviewResponseSchema,
+      invitePreviewWithRewardsResponseSchema,
       toInvitePreview,
       '[InviteApi] Invalid getPreview response',
     );

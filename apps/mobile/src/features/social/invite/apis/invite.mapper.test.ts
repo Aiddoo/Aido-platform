@@ -83,7 +83,7 @@ describe('toInvitePreview', () => {
     const preview = toInvitePreview(dto);
 
     // Then
-    expect(preview).toEqual({ inviter: { name: '민지', profileImage: 'orange_tabby' } });
+    expect(preview.inviter).toEqual({ name: '민지', profileImage: 'orange_tabby' });
     expect(invitePreviewSchema.parse(preview)).toEqual(preview);
   });
 });

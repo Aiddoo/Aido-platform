@@ -1,5 +1,3 @@
-import { INVITER_REWARD_MILESTONES } from '@aido/api/vocabulary';
-
 import { type InviteMilestone, InviteMilestonePolicy } from './invite-milestone.model';
 
 function createMilestone(overrides: Partial<InviteMilestone> = {}): InviteMilestone {
@@ -48,17 +46,6 @@ describe('InviteMilestonePolicy', () => {
 
       // When
       const days = InviteMilestonePolicy.getPremiumDays(milestone);
-
-      // Then
-      expect(days).toBe(7);
-    });
-
-    it('앱에 묶은 첫 단계 카탈로그도 같은 모양으로 읽는다', () => {
-      // Given
-      const [firstMilestone] = INVITER_REWARD_MILESTONES;
-
-      // When
-      const days = InviteMilestonePolicy.getPremiumDays(firstMilestone);
 
       // Then
       expect(days).toBe(7);

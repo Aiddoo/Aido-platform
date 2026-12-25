@@ -1,4 +1,4 @@
-import { INVITE_FRIENDSHIP, INVITEE_REWARDS } from '@aido/api/vocabulary';
+import { INVITE_FRIENDSHIP } from '@aido/api/vocabulary';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
 import { UserPolicy } from '@src/features/identity/user/domains/user.model';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
@@ -17,7 +17,7 @@ import { Surface } from 'heroui-native';
 
 import type { InviteCode } from '../domains/invite-code.model';
 import { InviteRedemptionPolicy } from '../domains/invite-redemption.model';
-import { InviteRewardPolicy } from '../domains/invite-reward.model';
+import { InviteRewardProgramPolicy } from '../domains/invite-reward-program.model';
 import { getRedeemFailure } from '../domains/invite.error';
 import type { InviteLinkSource } from '../domains/pending-redemption.model';
 import { useInviteParams } from '../hooks/use-invite-params';
@@ -143,7 +143,7 @@ function InviteCardActionsRedeem({ inviteCode }: { inviteCode: InviteCode }) {
       >
         {isRewardExpected
           ? t('card.redeemWithReward', {
-              count: InviteRewardPolicy.getPremiumDays(INVITEE_REWARDS),
+              count: InviteRewardProgramPolicy.getInviteePremiumDays(preview.rewardProgram),
             })
           : t('card.connect', { name: inviterName })}
       </Button>

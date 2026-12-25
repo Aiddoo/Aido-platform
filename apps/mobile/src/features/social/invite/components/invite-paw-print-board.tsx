@@ -1,4 +1,4 @@
-import { INVITE_QUALIFICATION, INVITE_REWARD_CAPS } from '@aido/api/vocabulary';
+import { INVITE_REWARD_CAPS } from '@aido/api/vocabulary';
 import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { useStoreReviewMoment } from '@src/features/device/store-review/hooks/use-store-review-moment';
 import { UserPolicy } from '@src/features/identity/user/domains/user.model';
@@ -133,7 +133,7 @@ export function InvitePawPrintBoard() {
 
       <Text size="b3" color="muted" textBreakStrategy="highQuality">
         {t('pawPrintBoard.rewardRule', {
-          activeDays: INVITE_QUALIFICATION.MIN_ACTIVE_DAYS,
+          activeDays: myInvite.rewardProgram.minActiveDays,
           days: InvitePolicy.getNextPremiumDays(myInvite),
           slots: InvitePolicy.getNextFriendSlots(myInvite),
           count: InvitePolicy.getNextFriendSlots(myInvite),
@@ -177,7 +177,10 @@ export function InvitePawPrintBoard() {
         ))}
       </VStack>
 
-      <InvitePawPrintBoard.Caption board={board} />
+      <InvitePawPrintBoard.Caption
+        board={board}
+        minActiveDays={myInvite.rewardProgram.minActiveDays}
+      />
 
       <Box className="rounded-2xl bg-white px-3.5 py-3">
         <InviteProgressMessage />
@@ -186,7 +189,13 @@ export function InvitePawPrintBoard() {
   );
 }
 
-function InvitePawPrintBoardCaption({ board }: { board: PawPrintBoard }) {
+function InvitePawPrintBoardCaption({
+  board,
+  minActiveDays,
+}: {
+  board: PawPrintBoard;
+  minActiveDays: number;
+}) {
   const { t } = useTranslation('invite');
 
   return (
@@ -207,7 +216,7 @@ function InvitePawPrintBoardCaption({ board }: { board: PawPrintBoard }) {
           t('pawPrintBoard.waitingOverflow', { count: waitingOverflowCount }),
         )
         .with({ totalPawPrints: 0 }, () =>
-          t('pawPrintBoard.firstHint', { activeDays: INVITE_QUALIFICATION.MIN_ACTIVE_DAYS }),
+          t('pawPrintBoard.firstHint', { activeDays: minActiveDays }),
         )
         .with({ isComplete: false }, () => null)
         .exhaustive()}
@@ -485,7 +494,7 @@ function InviteProgressMessage() {
         <Text size="b4" color="muted" textBreakStrategy="highQuality">
           {t('pawPrintBoard.progress.monthlyCapReached', {
             windowDays: INVITE_REWARD_CAPS.WINDOW_DAYS,
-            days: INVITE_REWARD_CAPS.PREMIUM_DAYS_PER_30_DAYS,
+            days: myInvite.rewardProgram.rewardCaps.premiumDaysPer30Days,
           })}
         </Text>
         <KeepPremiumButton />
@@ -495,7 +504,7 @@ function InviteProgressMessage() {
       <VStack gap={12}>
         <Text size="b4" color="muted" textBreakStrategy="highQuality">
           {t('pawPrintBoard.progress.totalCapReached', {
-            days: INVITE_REWARD_CAPS.PREMIUM_DAYS_TOTAL,
+            days: myInvite.rewardProgram.rewardCaps.premiumDaysTotal,
           })}
         </Text>
         <KeepPremiumButton />

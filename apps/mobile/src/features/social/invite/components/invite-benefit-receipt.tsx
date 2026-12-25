@@ -1,8 +1,3 @@
-import {
-  INVITE_QUALIFICATION,
-  INVITEE_REWARDS,
-  INVITER_REWARD_MILESTONES,
-} from '@aido/api/vocabulary';
 import { ReceiptBenefitRow } from '@src/features/billing/subscription/components/receipt-benefit-row';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -21,8 +16,7 @@ import { range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
 
 import type { InviteCode } from '../domains/invite-code.model';
-import { InviteMilestonePolicy } from '../domains/invite-milestone.model';
-import { InviteRewardPolicy } from '../domains/invite-reward.model';
+import { InviteRewardProgramPolicy } from '../domains/invite-reward-program.model';
 import { useInviteParams } from '../hooks/use-invite-params';
 import { useGetInvitePreviewQueryOptions } from '../queries/invite.queries';
 
@@ -51,7 +45,7 @@ function InviteBenefitReceiptReceipt({ inviteCode }: { inviteCode: InviteCode })
           <VStack gap={2} className="flex-1">
             <Text size="t3" weight="bold" color="accent">
               {t('card.receipt.title', {
-                count: InviteRewardPolicy.getPremiumDays(INVITEE_REWARDS),
+                count: InviteRewardProgramPolicy.getInviteePremiumDays(preview.rewardProgram),
               })}
             </Text>
 
@@ -72,8 +66,8 @@ function InviteBenefitReceiptReceipt({ inviteCode }: { inviteCode: InviteCode })
         <Text size="b4" color="muted" textBreakStrategy="highQuality">
           {t('card.receipt.inviterReward', {
             name: inviterName,
-            activeDays: INVITE_QUALIFICATION.MIN_ACTIVE_DAYS,
-            days: InviteMilestonePolicy.getPremiumDays(INVITER_REWARD_MILESTONES[0]),
+            activeDays: preview.rewardProgram.minActiveDays,
+            days: InviteRewardProgramPolicy.getInviterPremiumDays(preview.rewardProgram),
           })}
         </Text>
 

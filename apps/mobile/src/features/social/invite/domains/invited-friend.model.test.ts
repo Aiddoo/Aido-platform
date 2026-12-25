@@ -1,4 +1,5 @@
-import { toInstant } from '@src/shared/date/instant';
+import { DAY_MS } from '@src/shared/constants/time-units';
+import { fromEpochMs, toEpochMs, toInstant } from '@src/shared/date/instant';
 import { orderBy } from 'es-toolkit';
 
 import { createInvitedFriend } from '../__tests__/invite.fixtures';
@@ -91,6 +92,39 @@ describe('InvitedFriendPolicy', () => {
       // Then
       // 2일을 채운 뒤로는 max(2 - n, 0) = 0
       expect(result).toBe(0);
+    });
+  });
+
+  describe('findDaysUntilExpiry', () => {
+    const EXPIRES_AT = toInstant('2026-11-16T10:30:00.000Z');
+
+    it.each([
+      { name: '마감 1ms 전이면 1일을 반환한다', remainingMs: 1, expected: 1 },
+      { name: '꼭 하루가 남았으면 1일을 반환한다', remainingMs: DAY_MS, expected: 1 },
+      { name: '하루에서 1ms가 더 남았으면 2일을 반환한다', remainingMs: DAY_MS + 1, expected: 2 },
+      { name: '마감 순간에는 0일을 반환한다', remainingMs: 0, expected: 0 },
+      { name: '마감이 지났으면 0일을 반환한다', remainingMs: -DAY_MS, expected: 0 },
+    ])('$name', ({ remainingMs, expected }) => {
+      // Given
+      const friend = createInvitedFriend({ expiresAt: EXPIRES_AT });
+      const now = fromEpochMs(toEpochMs(EXPIRES_AT) - remainingMs);
+
+      // When
+      const result = InvitedFriendPolicy.findDaysUntilExpiry(friend, now);
+
+      // Then
+      expect(result).toBe(expected);
+    });
+
+    it('마감이 없으면 null을 반환한다', () => {
+      // Given
+      const friend = createInvitedFriend({ status: 'REWARDED', expiresAt: null });
+
+      // When
+      const result = InvitedFriendPolicy.findDaysUntilExpiry(friend, EXPIRES_AT);
+
+      // Then
+      expect(result).toBeNull();
     });
   });
 
