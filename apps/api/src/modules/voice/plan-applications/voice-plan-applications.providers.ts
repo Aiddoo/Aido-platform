@@ -29,6 +29,7 @@ import { PurgePlanApplicationsUseCase } from "./application/use-cases/purge-plan
 import { InMemoryPlanResultReplayFactoryAdapter } from "./infrastructure/adapters/in-memory-plan-result-replay.adapter.js";
 import { PlanningContextReaderAdapter } from "./infrastructure/adapters/planning-context-reader.adapter.js";
 import { QuotaChargedPlanRunnerAdapter } from "./infrastructure/adapters/quota-charged-plan-runner.adapter.js";
+import { QUICK_PLAN_REPLAY } from "./infrastructure/cache/plan-result-replay.keyspace.js";
 import { PlanApplicationCleanupProcessor } from "./infrastructure/jobs/plan-application-cleanup.processor.js";
 import { PlanApplicationCleanupScheduler } from "./infrastructure/jobs/plan-application-cleanup.scheduler.js";
 import { DrizzlePlanApplicationRepository } from "./infrastructure/persistence/drizzle-plan-application.repository.js";
@@ -37,10 +38,10 @@ const quickPlanResultReplayProvider: FactoryProvider<QuickPlanResultReplayPort> 
   provide: QuickPlanResultReplayPort,
   inject: [PlanResultReplayFactoryPort],
   useFactory: (replayFactory: PlanResultReplayFactoryPort) =>
-    replayFactory.forNamespace(
-      "quick-plan",
-      quickPlanResponseSchema.pick({ plan: true }).extend({ model: z.string() }),
-    ),
+    replayFactory.forNamespace({
+      ...QUICK_PLAN_REPLAY,
+      schema: quickPlanResponseSchema.pick({ plan: true }).extend({ model: z.string() }),
+    }),
 };
 
 const chargedPlanRunnerProvider: FactoryProvider<ChargedPlanRunnerPort> = {

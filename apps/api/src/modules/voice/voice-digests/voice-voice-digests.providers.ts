@@ -16,17 +16,18 @@ import { OperationalAlertPort } from "#api/shared/application/ports/operational-
 
 import { VoiceDigestResultReplayPort } from "./application/ports/voice-digest-result-replay.port.js";
 import { DigestVoiceNoteUseCase } from "./application/use-cases/digest-voice-note.use-case.js";
+import { VOICE_DIGEST_REPLAY } from "./infrastructure/cache/voice-digest-replay.keyspace.js";
 
 const voiceDigestResultReplayProvider: FactoryProvider<VoiceDigestResultReplayPort> = {
   provide: VoiceDigestResultReplayPort,
   inject: [PlanResultReplayFactoryPort],
   useFactory: (replayFactory: PlanResultReplayFactoryPort) =>
-    replayFactory.forNamespace(
-      "voice-note-digest",
-      voiceNoteDigestResponseSchema
+    replayFactory.forNamespace({
+      ...VOICE_DIGEST_REPLAY,
+      schema: voiceNoteDigestResponseSchema
         .omit({ featureQuota: true, charged: true })
         .extend({ model: z.string() }),
-    ),
+    }),
 };
 
 export const VOICE_VOICE_DIGESTS_PROVIDERS = [
