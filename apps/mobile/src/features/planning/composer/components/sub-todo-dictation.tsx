@@ -42,7 +42,7 @@ function SpeechTooltip() {
             <InfoIcon
               width={fontScaledSize(16)}
               height={fontScaledSize(16)}
-              colorClassName="text-gray-6"
+              colorClassName="text-muted"
             />
           </HStack>
         </PressableFeedback>
