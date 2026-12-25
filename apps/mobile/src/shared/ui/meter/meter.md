@@ -12,7 +12,7 @@ import { Meter } from '@src/shared/ui';
 <Meter value={used} max={limit} size="medium" />
 ```
 
-채운 부분은 늘 브랜드 색(`bg-main`)이다.
+채운 부분은 늘 브랜드 색(`accent`)이고 바탕은 `track`이다.
 
 ## Props
 
