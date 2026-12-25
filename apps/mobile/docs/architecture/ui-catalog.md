@@ -89,7 +89,6 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 | `Input`, `TextArea`  | `TextField`·`Input`·`TextArea`·`FieldError` | `FieldError`가 자리를 잡지 않아 오류가 뜨면 아래가 밀리고, heroui `TextArea`는 높이 고정이다. heroui `Input`은 Android에서 누르기 전 테두리가 없고 면에 그림자가 붙는다 |
 | `PasswordInput`      | `InputGroup`                                | `InputGroup.Input`이 heroui `Input`이라 위 차이를 갖고, `Suffix`가 묶음 높이에 절대 위치라 라벨·오류 줄을 다시 만들어야 한다. `Input`과 함께 옮긴다                     |
 | `HintPopoverContent` | `Popover`의 `avoidCollisions`               | heroui는 위아래를 뒤집지 않고 위치만 자른다. `getHintPlacement`는 자리가 많은 쪽으로 뒤집고, 왼쪽 폭 계산(`getHintWidth`)도 heroui에 없다                               |
-| `AppToast`           | `Toast.Title`·`.Description`·`.Action`      | 글자를 따로 그리던 이유(앱 글꼴 5단계)는 `FontScaleProvider`가 heroui 글자까지 맡으면서 없어졌다. 토스트를 고칠 때 원본 자리로 옮긴다                                   |
 | `ListRow`            | `ListGroup.Item`                            | `ListGroup.Item`은 RN `Pressable`이라 눌림 효과(`PressableFeedback`)가 없고, `ListRow`는 `ListGroup` 밖(목록·시트·영수증)에서도 쓴다                                    |
 
 - 입력의 초점·선택 색은 테마([design-tokens](../design-tokens.md#색))로 맞출 수 있어 유지 이유가 아니다. `maxLength`가 있으면 글자 수를 자동으로 보인다.

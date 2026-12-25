@@ -340,11 +340,16 @@ function UndoDemo() {
         </Box>
         <WhatsNewStep.Reveal isVisible={frame >= 1}>
           <Box className="max-w-full self-center">
-            <AppToast.Surface
-              label={t('todo:toast.todoDeleted')}
-              action={{ label: t('common:actions.undo') }}
-              onHide={noop}
-            />
+            <AppToast.Surface>
+              <Text size="b2" weight="semibold">
+                {t('todo:toast.todoDeleted')}
+              </Text>
+              <Box className="-mr-3 rounded-full bg-accent-soft px-3 py-1.5">
+                <Text size="b4" weight="semibold" color="accent">
+                  {t('common:actions.undo')}
+                </Text>
+              </Box>
+            </AppToast.Surface>
           </Box>
         </WhatsNewStep.Reveal>
       </VStack>
