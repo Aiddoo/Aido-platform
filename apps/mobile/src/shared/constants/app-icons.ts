@@ -1,4 +1,4 @@
-import { PROFILE_ICON_KEYS } from '@aido/api/vocabulary';
+import { PROFILE_ICON_KEYS, type ProfileIconKey } from '@aido/api/vocabulary';
 import black_cat from '@assets/images/profile-icons/black-cat.webp';
 import cream_cat from '@assets/images/profile-icons/cream-cat.webp';
 import defaultIcon from '@assets/images/profile-icons/default.webp';
@@ -21,9 +21,6 @@ const ICON_PREVIEWS = {
   russian_blue: { labelKey: 'icons.russianBlue', preview: russian_blue },
   cream_cat: { labelKey: 'icons.creamCat', preview: cream_cat },
   tuxedo_cat: { labelKey: 'icons.tuxedoCat', preview: tuxedo_cat },
-} as const satisfies Record<
-  (typeof PROFILE_ICON_KEYS)[number],
-  { labelKey: string; preview: ImageSourcePropType }
->;
+} as const satisfies Record<ProfileIconKey, { labelKey: string; preview: ImageSourcePropType }>;
 
 export const APP_ICONS = PROFILE_ICON_KEYS.map((key) => ({ key, ...ICON_PREVIEWS[key] }));

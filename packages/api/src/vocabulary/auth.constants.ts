@@ -72,6 +72,7 @@ export const PROFILE_ICON_KEYS = [
   "cream_cat",
   "tuxedo_cat",
 ] as const;
+export type ProfileIconKey = (typeof PROFILE_ICON_KEYS)[number];
 
 export const OAUTH_PROVIDERS = ["APPLE", "GOOGLE", "KAKAO", "NAVER"] as const;
 
