@@ -279,12 +279,42 @@ function isIconComponentType(type, sourceCode) {
   }
 }
 
-// 아이콘 컴포넌트를 받는 prop은 `Icon: StyledIcon`, 그려 둔 요소는 `icon: ReactNode`다
-const iconPropName = {
+// heroui-native가 쓰는 이름. onValueChange는 글자·숫자 입력도 쓰는 이름이라 넣지 않는다
+const HEROUI_PROP_NAMES = new Map([
+  ['disabled', 'isDisabled'],
+  ['selected', 'isSelected'],
+  ['checked', 'isSelected'],
+  ['open', 'isOpen'],
+  ['visible', 'isOpen'],
+  ['onToggle', 'onSelectedChange'],
+  ['onCheckedChange', 'onSelectedChange'],
+]);
+
+function isPropsMember(signature) {
+  const { parent } = signature;
+  if (parent.type === 'TSInterfaceBody') {
+    return parent.parent.id.name.endsWith('Props');
+  }
+  let declaration = parent;
+  while (['TSTypeLiteral', 'TSIntersectionType'].includes(declaration.type)) {
+    declaration = declaration.parent;
+  }
+  return declaration.type === 'TSTypeAliasDeclaration' && declaration.id.name.endsWith('Props');
+}
+
+// 아이콘 컴포넌트를 받는 prop은 `Icon: StyledIcon`, 그려 둔 요소는 `icon: ReactNode`이고, 상태와 콜백은 heroui-native와 같은 이름이다
+const propName = {
   meta: { type: 'suggestion' },
   createOnce(context) {
     return {
       TSPropertySignature(node) {
+        const herouiName = HEROUI_PROP_NAMES.get(getKeyName(node));
+        if (herouiName != null && isPropsMember(node)) {
+          context.report({
+            node: node.key,
+            message: `${getKeyName(node)}: prop 이름은 heroui-native와 같은 ${herouiName}입니다(docs/architecture/ui.md).`,
+          });
+        }
         if (
           !node.computed &&
           node.key.type === 'Identifier' &&
@@ -632,7 +662,7 @@ export default {
   'function-name': functionName,
   'predicate-name': predicateName,
   'type-name': typeName,
-  'icon-prop-name': iconPropName,
+  'prop-name': propName,
   'namespace-part-name': namespacePartName,
   'namespace-function-name': namespaceFunctionName,
   'no-abbreviation': noAbbreviation,

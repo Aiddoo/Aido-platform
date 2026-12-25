@@ -150,7 +150,7 @@ export default defineConfig({
         'aido/no-strict-nullish': 'error',
         'aido/range-comparison-order': 'error',
         'aido/predicate-name': 'error',
-        'aido/icon-prop-name': 'error',
+        'aido/prop-name': 'error',
         // 테스트에서도 메서드를 값으로 넘기면 this가 끊긴다
         'aido/no-unbound-policy-method': 'error',
       },

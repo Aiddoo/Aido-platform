@@ -140,17 +140,30 @@ tester.run('type-name', rules['type-name'], {
   ],
 });
 
-tester.run('icon-prop-name', rules['icon-prop-name'], {
+tester.run('prop-name', rules['prop-name'], {
   valid: [
     'type Props = { Icon: StyledIcon };',
     'type Props = { LeadingIcon?: StyledIcon | null };',
     'type Props = { icon: ReactNode };',
     'type Props = { trailing: ReactNode };',
+    'interface TodoCheckProps { isSelected: boolean; onSelectedChange: (isSelected: boolean) => void }',
+    // Props 밖의 칸과 글자를 바꾸는 콜백은 heroui 상태 이름이 아니다
+    'interface CalendarSource { id: string; selected: boolean }',
+    'interface TodoSearchProps { value: string; onValueChange: (value: string) => void }',
   ],
   invalid: [
     { code: 'type Props = { icon: StyledIcon };', errors: 1 },
     { code: 'type Props = { leading: typeof CheckIcon };', errors: 1 },
     { code: 'interface Props { badge?: StyledIcon | undefined }', errors: 1 },
+    {
+      code: 'interface TodoCheckProps { selected: boolean; onToggle: () => void }',
+      errors: [{ message: /selected: .*isSelected/ }, { message: /onToggle: .*onSelectedChange/ }],
+    },
+    {
+      code: 'type SaveButtonProps = ButtonProps & { disabled?: boolean };',
+      errors: [{ message: /isDisabled/ }],
+    },
+    { code: 'interface HintProps { visible: boolean }', errors: [{ message: /isOpen/ }] },
   ],
 });
 
