@@ -115,6 +115,24 @@
       "status": "Couldn't load the next report date",
       "trend": "Couldn't load your recent completion",
       "thisWeek": "Couldn't load this week's record"
+    },
+    "first": {
+      "badge": "Your first report is free",
+      "title": "We'll make a report from your last week",
+      "description": "We'll send last week's to-dos to AI to make it",
+      "creating": "Looking through your last week. This can take about a minute.",
+      "create": "Make my first report",
+      "readyTitle": "Your first report is ready",
+      "open": "View my first report",
+      "createFailed": "Couldn't make your first report",
+      "statusFailed": "Couldn't check whether you can make your first report",
+      "failure": {
+        "noTodosLastWeek": "You had no to-dos last week, so we can't make it yet. Your free report is still available.",
+        "consentRequired": "We can make it only if you agree to send data to AI. Your free report is still available.",
+        "aiFailed": "We couldn't finish the report. Your free report is still available, so please try again.",
+        "aiUnavailable": "AI isn't available right now. Your free report is still available, so please try again in a moment.",
+        "unconfirmed": "We couldn't confirm whether your report was made. Trying again won't make a second one."
+      }
     }
   },
   "suggestions": {

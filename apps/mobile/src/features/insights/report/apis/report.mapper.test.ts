@@ -1,5 +1,6 @@
 import { reportStatusResponseSchema } from '@aido/api/contracts/ai/v1';
 
+import { createReportStatusDto } from '../__tests__/report.fixtures';
 import { reportStatusSchema } from '../domains/report-status.model';
 import { reportEnvelopeSchema } from '../schemas/report-response.schema';
 import { toAiReport, toAiReportPage, toReportStatus } from './report.mapper';
@@ -83,7 +84,7 @@ describe('toReportStatus', () => {
         daysUntilMonthly: 23,
         latestWeekly: null,
         latestMonthly: reportDto,
-        firstReport: { state: 'USED', reportId: reportDto.id },
+        firstReport: { state: 'AVAILABLE', reportId: null },
       },
     });
 
@@ -95,6 +96,28 @@ describe('toReportStatus', () => {
     expect(reportStatus).toEqual({
       nextWeeklyAt: '2026-03-09T00:00:00.000Z',
       nextMonthlyAt: '2026-04-01T00:00:00.000Z',
+      firstReport: { state: 'available' },
     });
+  });
+
+  it.each([
+    [
+      { state: 'USED', reportId: 11 },
+      { state: 'created', reportId: 11 },
+    ],
+    [{ state: 'USED', reportId: null }, { state: 'used' }],
+    // 앱이 모르는 상태에서는 무료 만들기를 권하지 않는다
+    [{ state: 'PAUSED', reportId: null }, { state: 'used' }],
+  ])('첫 리포트 %j는 %j로 읽는다', (firstReport, expected) => {
+    // Given
+    const { status } = reportStatusResponseSchema.parse({
+      status: { ...createReportStatusDto(), firstReport },
+    });
+
+    // When
+    const reportStatus = toReportStatus(status);
+
+    // Then
+    expect(reportStatus.firstReport).toEqual(expected);
   });
 });

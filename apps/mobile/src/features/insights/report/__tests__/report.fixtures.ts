@@ -92,5 +92,5 @@ export const createReportStatusDto = defineFixture(reportStatusSchema, {
   daysUntilMonthly: 6,
   latestWeekly: null,
   latestMonthly: null,
-  firstReport: { state: 'USED', reportId: 11 },
+  firstReport: { state: 'USED', reportId: null },
 });
