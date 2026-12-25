@@ -1,6 +1,7 @@
+import { givenAndroidBack } from '@src/testing/android-back';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { useEffect, useState } from 'react';
-import { BackHandler, TextInput } from 'react-native';
+import { TextInput } from 'react-native';
 
 import { type Stepper, useStepper } from './use-stepper';
 
@@ -11,21 +12,6 @@ type Contexts = {
 };
 
 const INITIAL = { step: 'email', context: { email: '' } } as const;
-
-type BackListener = Parameters<typeof BackHandler.addEventListener>[1];
-type BackEvent = Parameters<BackListener>[0];
-
-function givenBackHandler() {
-  const listeners: BackListener[] = [];
-  const remove = jest.fn();
-  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
-    listeners.push(listener);
-    return { remove };
-  });
-  return { press: (event: BackEvent) => listeners.at(-1)?.(event), remove };
-}
-
-const BACK_EVENT = { type: 'hardwareBackPress', timeStamp: 0 };
 
 describe('useStepper', () => {
   afterEach(() => {
@@ -174,7 +160,7 @@ describe('useStepper', () => {
 
   it('Android 뒤로 가기는 앞 단계가 있으면 되돌리고 첫 단계에서는 넘긴다', async () => {
     // Given
-    const backHandler = givenBackHandler();
+    const backHandler = givenAndroidBack();
     const { result } = await renderHook(() =>
       useStepper<Contexts>({ id: 'signup', initial: INITIAL }),
     );
@@ -183,14 +169,8 @@ describe('useStepper', () => {
     });
 
     // When
-    let handledOnSecond: boolean | null | undefined;
-    let handledOnFirst: boolean | null | undefined;
-    await act(async () => {
-      handledOnSecond = backHandler.press(BACK_EVENT);
-    });
-    await act(async () => {
-      handledOnFirst = backHandler.press(BACK_EVENT);
-    });
+    const handledOnSecond = await backHandler.press();
+    const handledOnFirst = await backHandler.press();
 
     // Then
     expect(handledOnSecond).toBe(true);
@@ -200,7 +180,7 @@ describe('useStepper', () => {
 
   it('화면이 사라지면 뒤로 가기 구독을 해제한다', async () => {
     // Given
-    const backHandler = givenBackHandler();
+    const backHandler = givenAndroidBack();
     const { unmount } = await renderHook(() =>
       useStepper<Contexts>({ id: 'signup', initial: INITIAL }),
     );

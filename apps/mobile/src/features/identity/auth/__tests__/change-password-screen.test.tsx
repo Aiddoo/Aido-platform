@@ -2,6 +2,7 @@ import '@src/shared/i18n/init';
 import { fail, ok } from '@src/core/errors/result';
 import { NetworkError } from '@src/shared/errors';
 import { i18n } from '@src/shared/i18n';
+import { givenAndroidBack } from '@src/testing/android-back';
 import { createHttpClientStub, createPendingResponse, createTestDi } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
@@ -9,7 +10,6 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useNavigation } from 'expo-router';
 
 import ChangePasswordScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/settings/change-password';
-import { givenAndroidBack } from './auth-step.test-utils';
 import { createAuthApiError, createChangePasswordDto } from './auth.fixtures';
 
 const CURRENT_PASSWORD = 'fake-current1';
