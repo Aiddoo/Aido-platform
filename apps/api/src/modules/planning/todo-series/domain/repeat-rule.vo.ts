@@ -56,7 +56,7 @@ function assertRule(condition: boolean, field: string): void {
 function assertEnd(end: RepeatEnd): void {
   if (end.type === "COUNT") {
     assertRule(
-      Number.isInteger(end.count) && end.count >= 1 && end.count <= TODO_SERIES_LIMITS.MAX_COUNT,
+      Number.isInteger(end.count) && 1 <= end.count && end.count <= TODO_SERIES_LIMITS.MAX_COUNT,
       "end.count",
     );
   }

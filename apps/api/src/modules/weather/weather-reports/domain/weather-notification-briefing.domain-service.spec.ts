@@ -17,7 +17,7 @@ function hourAt(
   return {
     startsAt: NOW.add({ hours: kstHour - 7 }),
     condition: "CLEAR",
-    isDaylight: kstHour >= 6 && kstHour < 20,
+    isDaylight: 6 <= kstHour && kstHour < 20,
     apparentTemperature: 25,
     precipitationChance: 10,
     precipitationType: "NONE",

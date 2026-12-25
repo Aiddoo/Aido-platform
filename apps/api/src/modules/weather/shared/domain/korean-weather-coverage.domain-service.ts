@@ -7,9 +7,9 @@ import { coordinateOutsideKoreanWeather } from "./weather.errors.js";
 export function isKoreanWeatherCovered(coordinate: Coordinate): boolean {
   const { latitude, longitude } = coordinate;
   return (
-    latitude >= LATITUDE_RANGE.MIN &&
+    LATITUDE_RANGE.MIN <= latitude &&
     latitude <= LATITUDE_RANGE.MAX &&
-    longitude >= LONGITUDE_RANGE.MIN &&
+    LONGITUDE_RANGE.MIN <= longitude &&
     longitude <= LONGITUDE_RANGE.MAX
   );
 }

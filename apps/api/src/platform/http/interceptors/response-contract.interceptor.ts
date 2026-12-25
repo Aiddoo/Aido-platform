@@ -18,7 +18,7 @@ import { ResponseContractViolationError } from "./response-contract.errors.js";
 import { toSuccessResponse } from "./response-transform.interceptor.js";
 
 function isSuccessStatus(statusCode: number): boolean {
-  return statusCode >= 200 && statusCode < 300;
+  return 200 <= statusCode && statusCode < 300;
 }
 
 /** `@ApiSuccessResponse`·`@ApiCreatedSuccessResponse`가 Swagger에 등록한 상태별 Zod schema */

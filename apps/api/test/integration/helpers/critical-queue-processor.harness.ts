@@ -466,7 +466,7 @@ function findDaytimeTimezone(now: Date): string {
         .formatToParts(now)
         .find((part) => part.type === "hour")?.value ?? "0",
     );
-    if (hour >= 9 && hour < 20) {
+    if (9 <= hour && hour < 20) {
       return timezone;
     }
   }

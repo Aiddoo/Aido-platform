@@ -8,7 +8,7 @@ export class TodoCommentContent extends ValueObject<string> {
   static create(raw: string): TodoCommentContent {
     const normalized = raw.trim();
     const isWithinLimit =
-      normalized.length > 0 && normalized.length <= TODO_COMMENT_LIMITS.CONTENT_MAX_LENGTH;
+      0 < normalized.length && normalized.length <= TODO_COMMENT_LIMITS.CONTENT_MAX_LENGTH;
     if (!isWithinLimit) {
       throw commentContentLengthOutOfRange(normalized.length);
     }

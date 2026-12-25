@@ -18,5 +18,5 @@ export function crossedThresholds(
   amount: number,
   thresholds: readonly number[],
 ): number[] {
-  return thresholds.filter((threshold) => total >= threshold && total - amount < threshold);
+  return thresholds.filter((threshold) => total - amount < threshold && threshold <= total);
 }

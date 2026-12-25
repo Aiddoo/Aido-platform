@@ -128,6 +128,12 @@ export default defineConfig({
       },
     },
     {
+      files: ['apps/api/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+      rules: {
+        'aido/range-comparison-order': 'error',
+      },
+    },
+    {
       files: ['apps/api/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
       excludeFiles: ['**/*.d.ts'],
       rules: {

@@ -48,7 +48,7 @@ export async function requestVendorJson(
 }
 
 function isSuccessStatus(status: number): boolean {
-  return status >= 200 && status < 300;
+  return 200 <= status && status < 300;
 }
 
 /** 회로가 실패로 세는 응답: 공급자 쪽 장애(5xx). 4xx는 그 요청의 문제다. */
