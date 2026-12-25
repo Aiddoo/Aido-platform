@@ -1,4 +1,4 @@
-import { getYearStartDateKey } from '@src/shared/date/date-key';
+import { type DateKey, getYearStartDateKey } from '@src/shared/date/date-key';
 import { formatDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
@@ -6,15 +6,12 @@ import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Text, type TextColor } from '@src/shared/ui';
-import { useQuery } from '@tanstack/react-query';
 import { PressableFeedback } from 'heroui-native';
 import { type ComponentProps, type ReactNode, useMemo } from 'react';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { useCalendarView } from '../../hooks/use-calendar-view';
+import type { CompletionsByDate } from '../../domains/daily-completion.model';
 import { useCompleteDayPaper } from '../../hooks/use-complete-day-paper';
-import { useFeedDateKey } from '../../hooks/use-feed-params';
-import { useGetYearlyCompletionsQueryOptions } from '../../queries/todo.queries';
 import { GROOVE_TILT_DEGREES } from '../../utils/calendar-completion-mark.geometry';
 import {
   getCalendarYearLayout,
@@ -36,21 +33,31 @@ const MONTH_NAME_COLORS = {
 } as const satisfies Record<YearPeriod, TextColor>;
 const LEGEND_CELL_WIDTH = 17;
 
-interface CalendarYearPagerProps {
+/** 한 해가 받는 값 */
+export interface CalendarYearPage {
+  viewMode: 'year';
+  value: DateKey;
   pageWidth: number;
+  onMonthPress: (monthKey: DateKey) => void;
 }
 
-/** 고른 날의 내 한 해. 날짜 숫자는 장식이고 누르는 자리는 달 하나다. 해는 제목 줄의 이전·다음으로 넘긴다 */
-export function CalendarYearPager({ pageWidth }: CalendarYearPagerProps) {
+interface CalendarYearPagerProps extends Omit<CalendarYearPage, 'viewMode'> {
+  /** 아직 받지 못했으면 없다. 날짜는 먼저 보이고 표시는 받은 뒤 같은 자리에 나타난다 */
+  completions?: CompletionsByDate;
+}
+
+/** 고른 날의 해. 날짜 숫자는 장식이고 누르는 자리는 달 하나다. 해는 제목 줄의 이전·다음으로 넘긴다 */
+export function CalendarYearPager({
+  value,
+  pageWidth,
+  onMonthPress,
+  completions,
+}: CalendarYearPagerProps) {
   const { t } = useTranslation(['todo', 'common']);
   const dateFormatContext = useDateFormatContext();
-  const [selectedDateKey] = useFeedDateKey();
-  const [, { openMonth }] = useCalendarView();
   const todayKey = useTodayKey();
   const fontScaleRatio = useFontScaleRatio();
-  const yearKey = getYearStartDateKey(selectedDateKey);
-  // 받기 전에도 날짜는 먼저 보이고, 표시는 받은 뒤 같은 자리에 나타난다
-  const { data: completions } = useQuery(useGetYearlyCompletionsQueryOptions({ year: yearKey }));
+  const yearKey = getYearStartDateKey(value);
   // 아래 셋이 바뀌면 네이티브 그림을 새로 만든다. 입력이 같으면 같은 값임을 고정한다
   const layout = useMemo(
     () => getCalendarYearLayout({ pageWidth, fontScaleRatio }),
@@ -82,7 +89,7 @@ export function CalendarYearPager({ pageWidth }: CalendarYearPagerProps) {
               accessibilityLabel={
                 count === 0 ? name : t('todo:calendar.monthCompleteDays', { month: name, count })
               }
-              onPress={() => openMonth(month.monthKey)}
+              onPress={() => onMonthPress(month.monthKey)}
               testID={`calendar-year-month-${month.monthKey}`}
             />
           </Box>

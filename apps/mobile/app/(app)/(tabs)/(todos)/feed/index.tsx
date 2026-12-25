@@ -19,7 +19,6 @@ import { useHasPendingPushNotificationEntry } from '@src/features/notification/h
 import { usePushOnboardingGuardState } from '@src/features/notification/hooks/use-push-onboarding-guard';
 import { TodoImportEntryNotice } from '@src/features/planning/todo-import/components/todo-import-entry-notice';
 import { AddTodoRequestEntry } from '@src/features/planning/todo/components/add-todo-request-entry';
-import { Calendar } from '@src/features/planning/todo/components/calendar/calendar';
 import { CalendarYearHint } from '@src/features/planning/todo/components/calendar/calendar-year-hint';
 import { FriendCalendar } from '@src/features/planning/todo/components/calendar/friend-calendar';
 import { MyCalendar } from '@src/features/planning/todo/components/calendar/my-calendar';
@@ -353,7 +352,7 @@ function FriendFeedContents({ view }: { view: FriendFeedView }) {
       {/* 친구인지 확인한 뒤에만 친구의 달력을 받는다. 그 전에는 빈 달력이 같은 자리를 잡는다 */}
       {match(view)
         .with({ status: 'ready' }, () => <FriendCalendar />)
-        .with({ status: P.union('loading', 'error') }, () => <Calendar />)
+        .with({ status: P.union('loading', 'error') }, () => <FriendCalendar.Empty />)
         .exhaustive()}
 
       <Spacing size={8} />

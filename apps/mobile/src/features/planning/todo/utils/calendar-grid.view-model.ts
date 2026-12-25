@@ -15,8 +15,7 @@ import {
   getCompletionMonthRange,
   getCompletionMonthsCovering,
 } from '../domains/daily-completion.model';
-import type { CalendarViewMode } from '../schemas/calendar-view-mode-storage.schema';
-import type { CalendarView } from '../schemas/feed-params.schema';
+import type { CalendarView, CalendarViewMode } from '../schemas/calendar-view-mode-storage.schema';
 import { type CalendarDayCell, getMonthWeeks, getWeekCells } from './calendar-month.view-model';
 
 /** 그날이 있는 쪽. 주 보기는 그 주의 일요일, 월 보기는 그 달 1일이 쪽의 이름이다 */

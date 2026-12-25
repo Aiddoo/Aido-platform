@@ -1,5 +1,6 @@
 import type { DateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
+import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { HStack, VStack } from '@src/shared/ui';
 import { compact, mapValues } from 'es-toolkit';
@@ -20,19 +21,19 @@ import { CalendarDateCell } from './calendar-date-cell';
 
 const NO_COMPLETIONS: CompletionsByDate = {};
 
-export interface CalendarPageProps {
+/** 주나 달 한 쪽이 받는 값 */
+export interface CalendarGridPage {
   viewMode: CalendarViewMode;
   /** 주 보기는 그 주의 일요일, 월 보기는 그 달 1일 */
   pageKey: DateKey;
   pageWidth: number;
-  selectedDateKey: DateKey;
-  todayKey: DateKey;
+  value: DateKey;
   /** 지금 보이거나 곧 보일 쪽인지. 아니면 날짜만 그리고 표시의 Canvas는 올리지 않는다 */
   isShown: boolean;
-  onSelect: (dateKey: DateKey) => void;
+  onChange: (value: DateKey) => void;
 }
 
-interface CalendarGridProps extends CalendarPageProps {
+interface CalendarGridProps extends CalendarGridPage {
   /** 아직 받지 못했으면 없다. 날짜는 먼저 보이고 표시는 받은 뒤 같은 자리에 나타난다 */
   completions?: CompletionsByDate;
   /** 손을 떼기 전, 누른 순간의 날짜. 그날 할 일을 미리 받는 데 쓴다. 칸이 memo라 바뀌지 않는 함수여야 한다 */
@@ -44,15 +45,15 @@ export function CalendarGrid({
   viewMode,
   pageKey,
   pageWidth,
-  selectedDateKey,
-  todayKey,
+  value,
   isShown,
-  onSelect,
+  onChange,
   completions,
   onPrefetch,
 }: CalendarGridProps) {
   const { t } = useTranslation(['todo', 'common']);
   const { locale, timezone } = useDateFormatContext();
+  const todayKey = useTodayKey();
   const cellWidth = getCalendarCellWidth(pageWidth);
   // 쪽·언어가 같으면 칸 글자와 요일을 다시 만들지 않는다. 날짜를 골라도 Intl을 부르지 않는다
   const weeks = useMemo(
@@ -74,7 +75,7 @@ export function CalendarGrid({
       <CalendarCompletionMarks
         placedMarks={isShown ? placedMarks : undefined}
         scale={getMarkScale(viewMode, cellWidth)}
-        selectedDateKey={selectedDateKey}
+        selectedDateKey={value}
       />
       {weeks.map((week, weekIndex) => (
         // 주 순서는 고정되어 index가 안정적인 key다.
@@ -87,13 +88,18 @@ export function CalendarGrid({
                 key={dateKey}
                 viewMode={viewMode}
                 day={day}
-                {...getMonthViewDayState({ dateKey, dayOfWeek, selectedDateKey, todayKey })}
+                {...getMonthViewDayState({
+                  dateKey,
+                  dayOfWeek,
+                  selectedDateKey: value,
+                  todayKey,
+                })}
                 valueText={
                   dateKey === todayKey
                     ? compact([progressText, todayText]).join(', ')
                     : progressText
                 }
-                onSelect={onSelect}
+                onSelect={onChange}
                 onPrefetch={onPrefetch}
               />
             );

@@ -376,7 +376,7 @@ describe('MyCalendar', () => {
       await settle();
 
       // Then
-      expect(router.setParams).toHaveBeenLastCalledWith({ view: undefined, date: '2026-11-01' });
+      expect(router.setParams).toHaveBeenCalledWith({ date: '2026-11-01' });
       expect(getDay('2026년 11월 1일')).toBeSelected();
       expect(getDay('2026년 11월 18일')).toBeOnTheScreen();
     });
@@ -390,7 +390,7 @@ describe('MyCalendar', () => {
       await settle();
 
       // Then
-      expect(router.setParams).toHaveBeenLastCalledWith({ view: undefined, date: undefined });
+      expect(router.setParams).not.toHaveBeenCalledWith({ date: TODAY });
       expect(getDay(TODAY_LABEL)).toBeSelected();
     });
 

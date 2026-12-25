@@ -21,7 +21,8 @@ import {
   getSelectedPageMonth,
 } from '../../utils/calendar-grid.view-model';
 import { Calendar } from './calendar';
-import { CalendarGrid, type CalendarPageProps } from './calendar-grid';
+import { CalendarGrid, type CalendarGridPage } from './calendar-grid';
+import { type CalendarYearPage, CalendarYearPager } from './calendar-year-pager';
 
 interface MyCalendarProps {
   /** 반복을 미리 만드는 기간을 넘긴 날에 달력 아래에 두는 안내. 스스로 열 차례는 화면이 정해 안내에 넘긴다 */
@@ -31,8 +32,8 @@ interface MyCalendarProps {
 }
 
 export function MyCalendar({ repeatHorizonHint, yearHint }: MyCalendarProps) {
-  const [view, { closeYear }] = useCalendarView();
-  const [selectedDateKey] = useFeedDateKey();
+  const [selectedDateKey, setSelectedDateKey] = useFeedDateKey();
+  const [view, { setView, closeYear }] = useCalendarView();
   const todayKey = useTodayKey();
   const { isError, refetch } = useShownCompletionsQuery();
   // 월 보기는 그 달이 일부라도 넘어가면(표시가 끊겨 보인다), 주와 한 해 보기는 고른 날이 넘어가면 안내한다
@@ -60,8 +61,23 @@ export function MyCalendar({ repeatHorizonHint, yearHint }: MyCalendarProps) {
   });
 
   return (
-    <Calendar viewTabsHint={isHorizonHintVisible ? undefined : yearHint} status={status}>
-      {(page) => <MyCalendar.Page {...page} />}
+    <Calendar
+      value={selectedDateKey}
+      onChange={setSelectedDateKey}
+      view={view}
+      onViewChange={setView}
+      views={['week', 'month', 'year']}
+      viewTabsHint={isHorizonHintVisible ? undefined : yearHint}
+      status={status}
+    >
+      {(page) =>
+        match(page)
+          .with({ viewMode: P.union('week', 'month') }, (gridPage) => (
+            <MyCalendar.Page {...gridPage} />
+          ))
+          .with({ viewMode: 'year' }, (yearPage) => <MyCalendar.Year {...yearPage} />)
+          .exhaustive()
+      }
     </Calendar>
   );
 }
@@ -85,10 +101,10 @@ function useShownCompletionsQuery() {
 }
 
 /** 쪽마다 자기 날만 읽어, 하루를 체크하면 그날이 있는 쪽만 다시 그린다. 옆 쪽이 미리 붙으며 자기 달을 받아 두어 넘긴 쪽의 표시가 비지 않는다 */
-function MyCalendarPage(page: CalendarPageProps) {
-  const { viewMode, pageKey, selectedDateKey } = page;
+function MyCalendarPage(page: CalendarGridPage) {
+  const { viewMode, pageKey, value } = page;
   const month = getCalendarPageMonth(viewMode, pageKey);
-  const selectedMonth = getSelectedPageMonth(viewMode, selectedDateKey);
+  const selectedMonth = getSelectedPageMonth(viewMode, value);
   const queryClient = useQueryClient();
   const getTodosByDateQueryOptions = useGetTodosByDateQueryOptionsFactory();
   const { isSuccess: isSelectedMonthLoaded } = useQuery(
@@ -110,3 +126,12 @@ function MyCalendarPage(page: CalendarPageProps) {
   return <CalendarGrid {...page} completions={completions} onPrefetch={prefetchTodos} />;
 }
 MyCalendar.Page = MyCalendarPage;
+
+function MyCalendarYear(page: CalendarYearPage) {
+  const { data: completions } = useQuery(
+    useGetYearlyCompletionsQueryOptions({ year: getYearStartDateKey(page.value) }),
+  );
+
+  return <CalendarYearPager {...page} completions={completions} />;
+}
+MyCalendar.Year = MyCalendarYear;

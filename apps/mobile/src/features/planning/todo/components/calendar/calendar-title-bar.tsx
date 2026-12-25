@@ -1,6 +1,7 @@
 import { MONTHS_PER_YEAR } from '@src/shared/constants/time-units';
 import {
   addMonthsToDateKey,
+  type DateKey,
   getMonthStartDateKey,
   isSameYearDateKey,
 } from '@src/shared/date/date-key';
@@ -42,9 +43,10 @@ import {
 import type { HostInstance, LayoutChangeEvent } from 'react-native';
 import { match } from 'ts-pattern';
 
-import { useCalendarView } from '../../hooks/use-calendar-view';
-import { useFeedDateKey, useFeedFriendId } from '../../hooks/use-feed-params';
-import { type CalendarView, calendarViewSchema } from '../../schemas/feed-params.schema';
+import {
+  type CalendarView,
+  calendarViewSchema,
+} from '../../schemas/calendar-view-mode-storage.schema';
 import { shiftCalendarDateKey } from '../../utils/calendar-grid.view-model';
 import {
   type CalendarTitleBarLayout,
@@ -64,23 +66,32 @@ const ARROW_BUTTON_SIZE = 32;
 const ARROW_HIT_SLOP = getTouchTargetInset(ARROW_BUTTON_SIZE);
 
 interface CalendarTitleBarProps {
+  value: DateKey;
+  onChange: (value: DateKey) => void;
+  view: CalendarView;
+  onViewChange: (view: CalendarView) => void;
+  /** 고를 수 있는 보기 */
+  views: readonly CalendarView[];
   /** 보기 전환 탭에 붙는 처음 안내 */
   viewTabsHint?: ReactNode;
 }
 
-export function CalendarTitleBar({ viewTabsHint }: CalendarTitleBarProps) {
+export function CalendarTitleBar({
+  value,
+  onChange,
+  view,
+  onViewChange,
+  views,
+  viewTabsHint,
+}: CalendarTitleBarProps) {
   const { t } = useTranslation('common');
-  const [selectedDateKey, setSelectedDateKey] = useFeedDateKey();
   const todayKey = useTodayKey();
-  const [view] = useCalendarView();
   const { layout, rowRef, headingSampleRef, viewModeTabsRef, navigationRef, handleRowLayout } =
-    useCalendarTitleBarLayout();
+    useCalendarTitleBarLayout(view);
   const isInline = layout === 'inline';
 
-  const handlePrevious = () =>
-    setSelectedDateKey(shiftCalendarDateKey({ view, dateKey: selectedDateKey, step: -1 }));
-  const handleNext = () =>
-    setSelectedDateKey(shiftCalendarDateKey({ view, dateKey: selectedDateKey, step: 1 }));
+  const handlePrevious = () => onChange(shiftCalendarDateKey({ view, dateKey: value, step: -1 }));
+  const handleNext = () => onChange(shiftCalendarDateKey({ view, dateKey: value, step: 1 }));
 
   return (
     <Box className="pr-1.5 pb-0.5 pl-4">
@@ -94,12 +105,12 @@ export function CalendarTitleBar({ viewTabsHint }: CalendarTitleBarProps) {
         gap={isInline ? HEADER_GAP : 0}
       >
         <HStack gap={HEADER_GAP} align="center" className="min-h-11 min-w-0 shrink">
-          <CalendarTitleText />
-          {selectedDateKey !== todayKey && (
+          <CalendarTitleText view={view} value={value} />
+          {value !== todayKey && (
             <PressableFeedback
               accessibilityRole="button"
               accessibilityLabel={t('calendar.goToToday')}
-              onPress={() => setSelectedDateKey(todayKey)}
+              onPress={() => onChange(todayKey)}
               hitSlop={TODAY_CHIP_HIT_SLOP}
             >
               <TodayChip />
@@ -109,20 +120,29 @@ export function CalendarTitleBar({ viewTabsHint }: CalendarTitleBarProps) {
 
         <HStack align="center" justify="between" className="min-h-11">
           <Box>
-            <CalendarViewModeTabs ref={viewModeTabsRef} />
+            <CalendarViewModeTabs
+              ref={viewModeTabsRef}
+              view={view}
+              onViewChange={onViewChange}
+              views={views}
+            />
             {viewTabsHint}
           </Box>
-          <CalendarNavigation ref={navigationRef} onPrevious={handlePrevious} onNext={handleNext} />
+          <CalendarNavigation
+            ref={navigationRef}
+            view={view}
+            onPrevious={handlePrevious}
+            onNext={handleNext}
+          />
         </HStack>
       </Flex>
-      <CalendarHeadingSample ref={headingSampleRef} />
+      <CalendarHeadingSample ref={headingSampleRef} view={view} />
     </Box>
   );
 }
 
 /** 보이는 제목이 아니라 이 언어·보기에서 가장 긴 제목으로 정해, 주·달을 넘겨도 한 줄·두 줄이 바뀌지 않는다 */
-function useCalendarTitleBarLayout() {
-  const [view] = useCalendarView();
+function useCalendarTitleBarLayout(view: CalendarView) {
   const { i18n } = useTranslation();
   const { fontScale } = useFontScale();
   const [layout, setLayout] = useState<CalendarTitleBarLayout>('inline');
@@ -189,9 +209,13 @@ function measureWidth(node: Pick<HostInstance, 'measure'> | null): number | null
   return width;
 }
 
+interface CalendarHeadingSampleProps {
+  ref: Ref<ComponentRef<typeof HStack>>;
+  view: CalendarView;
+}
+
 /** 이 언어가 지금 보기에서 보일 수 있는 제목을 달마다 쌓고 '오늘'을 붙여, 묶음 폭이 가장 넓은 머리의 폭이다 */
-function CalendarHeadingSample({ ref }: { ref: Ref<ComponentRef<typeof HStack>> }) {
-  const [view] = useCalendarView();
+function CalendarHeadingSample({ ref, view }: CalendarHeadingSampleProps) {
   const todayDateKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
   const monthStartDateKey = getMonthStartDateKey(todayDateKey);
@@ -233,22 +257,20 @@ function CalendarHeadingSample({ ref }: { ref: Ref<ComponentRef<typeof HStack>> 
   );
 }
 
-function CalendarTitleText() {
-  const [view] = useCalendarView();
-  const [selectedDateKey] = useFeedDateKey();
+function CalendarTitleText({ view, value }: Pick<CalendarTitleBarProps, 'view' | 'value'>) {
   const todayDateKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
 
   const headerText = match(view)
-    .with('week', () => formatCalendarWeekLabel(selectedDateKey, todayDateKey, dateFormatContext))
+    .with('week', () => formatCalendarWeekLabel(value, todayDateKey, dateFormatContext))
     .with('month', () =>
       formatDateKeyLabel(
-        selectedDateKey,
-        isSameYearDateKey(selectedDateKey, todayDateKey) ? 'month' : 'yearShortMonth',
+        value,
+        isSameYearDateKey(value, todayDateKey) ? 'month' : 'yearShortMonth',
         dateFormatContext,
       ),
     )
-    .with('year', () => formatDateKeyLabel(selectedDateKey, 'year', dateFormatContext))
+    .with('year', () => formatDateKeyLabel(value, 'year', dateFormatContext))
     .exhaustive();
 
   return (
@@ -274,22 +296,35 @@ function TodayChip() {
   );
 }
 
-function CalendarViewModeTabs({ ref }: Pick<ComponentProps<typeof Tabs>, 'ref'>) {
+interface CalendarViewModeTabsProps extends Pick<
+  CalendarTitleBarProps,
+  'view' | 'onViewChange' | 'views'
+> {
+  ref: ComponentProps<typeof Tabs>['ref'];
+}
+
+function CalendarViewModeTabs({ ref, view, onViewChange, views }: CalendarViewModeTabsProps) {
   const { t } = useTranslation('todo');
-  const [friendId] = useFeedFriendId();
-  const [view, { setView }] = useCalendarView();
 
   return (
-    <Tabs ref={ref} value={view} onValueChange={(next) => setView(calendarViewSchema.parse(next))}>
+    <Tabs
+      ref={ref}
+      value={view}
+      onValueChange={(next) => onViewChange(calendarViewSchema.parse(next))}
+    >
       <Tabs.List className="gap-0">
         <Tabs.Indicator />
-        <CalendarViewModeTrigger value="week" accessibilityLabel={t('calendar.weekView')}>
-          {t('calendar.week')}
-        </CalendarViewModeTrigger>
-        <CalendarViewModeTrigger value="month" accessibilityLabel={t('calendar.monthView')}>
-          {t('calendar.month')}
-        </CalendarViewModeTrigger>
-        {friendId == null && (
+        {views.includes('week') && (
+          <CalendarViewModeTrigger value="week" accessibilityLabel={t('calendar.weekView')}>
+            {t('calendar.week')}
+          </CalendarViewModeTrigger>
+        )}
+        {views.includes('month') && (
+          <CalendarViewModeTrigger value="month" accessibilityLabel={t('calendar.monthView')}>
+            {t('calendar.month')}
+          </CalendarViewModeTrigger>
+        )}
+        {views.includes('year') && (
           <CalendarViewModeTrigger value="year" accessibilityLabel={t('calendar.yearView')}>
             {t('calendar.year')}
           </CalendarViewModeTrigger>
@@ -333,14 +368,14 @@ function CalendarViewModeTrigger({ children, ...props }: CalendarViewModeTrigger
 
 interface CalendarNavigationProps {
   ref: Ref<ComponentRef<typeof HStack>>;
+  view: CalendarView;
   onPrevious: () => void;
   onNext: () => void;
 }
 
-function CalendarNavigation({ ref, onPrevious, onNext }: CalendarNavigationProps) {
+function CalendarNavigation({ ref, view, onPrevious, onNext }: CalendarNavigationProps) {
   const { t } = useTranslation('common');
   const fontScaledSize = useFontScaledSize();
-  const [view] = useCalendarView();
   const labels = match(view)
     .with('week', () => ({
       previous: t('calendar.previousWeek'),

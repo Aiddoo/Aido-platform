@@ -1,4 +1,4 @@
-import { type DateKey, isSameMonthDateKey } from '@src/shared/date/date-key';
+import type { DateKey } from '@src/shared/date/date-key';
 import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 
@@ -30,17 +30,10 @@ export function useFeedFriendId() {
 /** 내 달력의 한 해 보기. 친구의 피드에는 없다 */
 export function useFeedYearView() {
   const [{ view, friendId }, setParams] = useRouteParams(feedParamsSchema);
-  const todayKey = useTodayKey();
   const isYearView = friendId == null && view === 'year';
   const setIsYearView = (next: boolean) => setParams({ view: next ? 'year' : undefined });
-  /** 한 해를 닫고 그 달을 고른다. 이번 달은 날짜를 지워 오늘을 고른다. 남기면 자정이 지나도 새 오늘을 따라가지 않는다 */
-  const closeYearAtMonth = (monthKey: DateKey) =>
-    setParams({
-      view: undefined,
-      date: isSameMonthDateKey(monthKey, todayKey) ? undefined : monthKey,
-    });
 
-  return [isYearView, { setIsYearView, closeYearAtMonth }] as const;
+  return [isYearView, setIsYearView] as const;
 }
 
 /** 위젯·딥링크가 피드에 보낸 요청 */
