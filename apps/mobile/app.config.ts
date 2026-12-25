@@ -64,7 +64,6 @@ const KAKAO_QUERY_SCHEMES = ['kakaokompassauth', 'kakaolink', 'kakaoplus'];
 const ICON = './assets/images/icon.png';
 const ADAPTIVE_ICON = './assets/images/adaptive-icon.png';
 const SPLASH = './assets/images/splash-icon.png';
-const SPLASH_ANDROID = './assets/images/splash-icon-android.png';
 const NOTIFICATION_ICON = './assets/images/notification-icon.png';
 
 // Android 위젯의 시스템 갱신 주기. Android가 허용하는 최소값(30분)이다
@@ -400,19 +399,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         'expo-splash-screen',
         {
-          ios: {
-            image: SPLASH,
-            resizeMode: 'contain',
-            backgroundColor: BRAND_COLOR,
-            // 플러그인 기본 100pt 로고 대신 전체 화면 스플래시를 유지한다
-            enableFullScreenImage_legacy: true,
-          },
-          android: {
-            image: SPLASH_ANDROID,
-            imageWidth: 288,
-            resizeMode: 'contain',
-            backgroundColor: BRAND_COLOR,
-          },
+          image: SPLASH,
+          imageWidth: 288,
+          backgroundColor: BRAND_COLOR,
         },
       ],
 

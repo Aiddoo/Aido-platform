@@ -361,7 +361,7 @@ async function setup({
     { url: initialUrl, di, withLocalDate: true, withOverlay: todoScreen != null },
   );
 
-  jest.mocked(SplashScreen.hideAsync).mockImplementation(async () => {
+  jest.mocked(SplashScreen.hide).mockImplementation(() => {
     hideLog.push(route.getPathname());
   });
 
@@ -590,7 +590,7 @@ describe('AuthGateLayout', () => {
     const user = userEvent.setup();
     const { route } = await setup({ status: 'locked', lastResponse: TODO_RESPONSE });
     await waitFor(() => expect(route.getPathname()).toBe('/loading'));
-    await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled());
+    await waitFor(() => expect(SplashScreen.hide).toHaveBeenCalled());
 
     // When
     await user.press(screen.getByRole('button', { name: 'boot-authenticated' }));
