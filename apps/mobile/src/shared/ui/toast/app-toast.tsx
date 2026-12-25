@@ -6,8 +6,7 @@ import { FadeIn } from 'react-native-reanimated';
 
 import { Box } from '../box/box';
 import { HStack } from '../h-stack/h-stack';
-import type { StyledIcon } from '../icon/create-styled-icon';
-import { ToastErrorIcon, ToastWarningIcon } from '../icon/icons';
+import { ToastErrorIcon } from '../icon/icons';
 import { getTouchTargetInset } from '../touch-target/touch-target';
 import { VStack } from '../v-stack/v-stack';
 
@@ -43,14 +42,6 @@ const MOVED_TOAST_ANIMATION = {
   entering: { top: FadeIn.duration(0), bottom: FadeIn.duration(0) },
 } satisfies ToastRootProps['animation'];
 
-/** 끝난 일은 글만 보이고, 안 됐거나 할 일이 남았을 때만 아이콘을 둔다 */
-const VARIANT_ICONS = {
-  default: null,
-  success: null,
-  warning: { Icon: ToastWarningIcon, colorClassName: 'text-warning' },
-  danger: { Icon: ToastErrorIcon, colorClassName: 'text-danger-soft-foreground' },
-} as const satisfies Record<AppToastVariant, { Icon: StyledIcon; colorClassName: string } | null>;
-
 export function AppToast({
   label,
   description,
@@ -62,17 +53,18 @@ export function AppToast({
 }: AppToastProps) {
   const { t } = useTranslation('common');
   const fontScaledSize = useFontScaledSize();
-  const variantIcon = VARIANT_ICONS[variant];
   const iconSize = fontScaledSize(ICON_SIZE);
+  // 끝난 일은 글만 보이고, 안 됐거나 할 일이 남았을 때만 아이콘을 둔다
+  const needsAttention = variant === 'warning' || variant === 'danger';
   const resolvedIcon =
     icon ??
-    (variantIcon == null ? null : (
-      <variantIcon.Icon
+    (needsAttention ? (
+      <ToastErrorIcon
         width={iconSize}
         height={iconSize}
-        colorClassName={variantIcon.colorClassName}
+        colorClassName="text-danger-soft-foreground"
       />
-    ));
+    ) : null);
 
   return (
     <Toast

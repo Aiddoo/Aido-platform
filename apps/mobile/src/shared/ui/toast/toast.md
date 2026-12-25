@@ -29,7 +29,7 @@ toast.success(t('profile.tagCopied'), { description: t('profile.tagCopiedDescrip
 
 `AppToast.Surface`는 글자 없는 면입니다. HeroUI 글자 자리는 띄운 토스트 밖에서 오류를 던져, 띄우지 않고 보여 주기만 하는 새 기능 소개 장면은 이 면에 우리 `Text`를 얹습니다.
 
-성공은 아이콘 없이 글만 보입니다. 안 됐거나 사용자가 할 일이 남았을 때만 아이콘을 둡니다.
+성공은 아이콘 없이 글만 보입니다. 안 됐거나 사용자가 할 일이 남았을 때만 같은 느낌표 아이콘(`danger-soft-foreground`)을 둡니다.
 
 ## 표시 시간
 
