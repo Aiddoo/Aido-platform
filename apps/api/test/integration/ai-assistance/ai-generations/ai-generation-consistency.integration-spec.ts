@@ -13,6 +13,7 @@ import type {
 } from "#api/modules/ai-assistance/ai-generations/application/ports/ai-generator.port";
 import { CheckScheduledAiConsentUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/check-scheduled-ai-consent.use-case";
 import type { AiGeneration } from "#api/modules/ai-assistance/ai-generations/domain/ai-generation.aggregate";
+import { DraftReportUseCase } from "#api/modules/ai-assistance/ai-reports/application/use-cases/draft-report.use-case";
 import { GenerateReportUseCase } from "#api/modules/ai-assistance/ai-reports/application/use-cases/generate-report.use-case";
 import { AiReportJobName } from "#api/modules/ai-assistance/ai-reports/infrastructure/jobs/ai-report.queue";
 import { ReportGenerationProcessor } from "#api/modules/ai-assistance/ai-reports/infrastructure/jobs/report-generation.processor";
@@ -210,11 +211,17 @@ describe("AI 유료 실행·저장·수락 정합성 (실제 PostgreSQL)", () =>
       userMutationLock,
       logger,
     });
-    const report = new GenerateReportUseCase({
+    const draftReport = new DraftReportUseCase({
       aiReportRepository: reports,
       todoStatsReader: new DrizzleTodoStatsReader(fixture.transactionHost),
       generator: provider,
       scheduledAiConsent,
+      clock,
+      logger,
+    });
+    const report = new GenerateReportUseCase({
+      aiReportRepository: reports,
+      draftReport,
       clock,
       entitlementReader: entitlement,
       unitOfWork: fixture.uow,

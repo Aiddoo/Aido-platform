@@ -6,6 +6,7 @@ import type {
 } from "#api/modules/ai-assistance/ai-generations/application/ports/ai-generator.port";
 import { CheckScheduledAiConsentUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/check-scheduled-ai-consent.use-case";
 import type { AiGeneration } from "#api/modules/ai-assistance/ai-generations/domain/ai-generation.aggregate";
+import { DraftReportUseCase } from "#api/modules/ai-assistance/ai-reports/application/use-cases/draft-report.use-case";
 import { GenerateReportUseCase } from "#api/modules/ai-assistance/ai-reports/application/use-cases/generate-report.use-case";
 import {
   type AnalyzeAndCreateSuggestionsCommand,
@@ -165,11 +166,17 @@ export function createAiAssistanceFixture({ now = AI_ASSISTANCE_TIME } = {}) {
     mutationLock,
     clock,
   });
-  const generateReport = new GenerateReportUseCase({
+  const draftReport = new DraftReportUseCase({
     aiReportRepository: reportRepository,
     todoStatsReader,
     generator,
     scheduledAiConsent,
+    clock,
+    logger,
+  });
+  const generateReport = new GenerateReportUseCase({
+    aiReportRepository: reportRepository,
+    draftReport,
     clock,
     logger,
     entitlementReader: access,
