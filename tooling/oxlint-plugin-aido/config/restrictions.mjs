@@ -4,6 +4,18 @@ const IMPORT_BANS = {
     importNames: ['forwardRef'],
     message: 'forwardRef 순환 의존. 좁은 Port를 public으로 열고 반대 방향은 이벤트로 바꾼다.',
   },
+  nestRequest: {
+    regex: '^@nestjs/common$',
+    importNamePattern: '^(?:Headers|Req|Request|Res|Response|Next|Session)$',
+    message:
+      '요청은 @CurrentRequestClient()·@AppVersion()·@CurrentUser()로 읽습니다. @Res()는 응답 계약 검사를 건너뜁니다.',
+  },
+  nestException: {
+    regex: '^@nestjs/common$',
+    importNamePattern: 'Exception$',
+    message:
+      'Nest 예외에는 ErrorCode가 없습니다. <slice>.errors.ts의 이름 있는 생성 함수로 던집니다.',
+  },
   repositoryLogger: {
     name: '@nestjs/common',
     importNames: ['Logger'],
@@ -252,6 +264,21 @@ const PROPERTY_BANS = {
     message: 'route 파라미터 스키마는 훅 파일이 아니라 schemas/{name}-params.schema.ts에 둡니다.',
   },
 };
+
+/** 업무 코드에서 막는 전역. 바깥 호출은 어댑터가, 기다림은 작업 큐와 abort signal이 맡는다 */
+export const RESTRICTED_SERVER_GLOBALS = [
+  'error',
+  {
+    name: 'fetch',
+    message:
+      'requestVendorJson이나 OutboundPolicy를 거칩니다. 맨 fetch에는 시간 제한과 재시도가 없습니다.',
+  },
+  {
+    name: 'setTimeout',
+    message: '늦출 일은 작업 큐에, 시간 제한은 AbortSignal.timeout에 맡깁니다.',
+  },
+  { name: 'setInterval', message: '되풀이할 일은 작업 큐의 schedule에 맡깁니다.' },
+];
 
 /**
  * 뒤의 override가 앞 목록을 통째로 바꾸므로 층마다 전체 목록을 만들어 준다

@@ -1,4 +1,5 @@
 import { userRoleSchema } from "@aido/api/contracts/auth/v1";
+// oxlint-disable-next-line no-restricted-imports -- 던지지 않고, 잡은 오류가 의도한 HTTP 거절인지 보기만 한다
 import { type CanActivate, type ExecutionContext, HttpException, Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { z } from "zod";

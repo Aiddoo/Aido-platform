@@ -24,7 +24,7 @@ Controller·DTO·Zod schema·응답 매퍼·페이지네이션·Swagger·요청 
 
 ## 요청 헤더와 throttle
 
-앱 헤더는 요청마다 한 번 `RequestClient`(`platform/http/request-client`)로 정규화한다. Controller에서 `@Headers("x-…")`를 쓰지 않는다. 새 헤더는 `RequestClient`에 정규화 규칙과 함께 더한다.
+앱 헤더는 요청마다 한 번 `RequestClient`(`platform/http/request-client`)로 정규화한다. Controller에서 `@Headers("x-…")`를 쓰지 않는다. 새 헤더는 `RequestClient`에 정규화 규칙과 함께 더한다. 업무 코드는 `@Req()`·`@Res()`·Nest 예외·맨 `fetch`·타이머도 쓰지 않는다(Oxlint `no-restricted-imports`·`no-restricted-globals`).
 
 | 필요한 값                     | 사용                                                                                     |
 | ----------------------------- | ---------------------------------------------------------------------------------------- |

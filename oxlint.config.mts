@@ -5,6 +5,7 @@ import { defineConfig } from 'oxlint';
 import { SERVER_TEST_FILES } from './tooling/oxlint-plugin-aido/config/globs.mjs';
 import { MODERN_SYNTAX } from './tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
 import {
+  RESTRICTED_SERVER_GLOBALS,
   restrictedImports,
   restrictedProperties,
 } from './tooling/oxlint-plugin-aido/config/restrictions.mjs';
@@ -88,10 +89,36 @@ export default defineConfig({
       },
     },
     {
+      files: ['apps/api/src/modules/**/*.{ts,tsx}'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'no-restricted-imports': restrictedImports('forwardRef', 'nestRequest', 'nestException'),
+      },
+    },
+    {
+      files: ['apps/api/src/modules/**/*.{ts,tsx}', 'apps/api/src/shared/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'eslint/no-restricted-globals': RESTRICTED_SERVER_GLOBALS,
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'eslint/no-console': 'error',
+      },
+    },
+    {
       files: ['apps/api/src/modules/*/*/infrastructure/persistence/**/*.ts'],
       excludeFiles: SERVER_TEST_FILES,
       rules: {
-        'no-restricted-imports': restrictedImports('forwardRef', 'repositoryLogger'),
+        'no-restricted-imports': restrictedImports(
+          'forwardRef',
+          'nestRequest',
+          'nestException',
+          'repositoryLogger',
+        ),
       },
     },
     {
