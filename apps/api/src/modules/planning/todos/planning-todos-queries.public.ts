@@ -27,10 +27,13 @@ export {
   hasCompletedTodoBetween,
   hasOpenTodoBetween,
   hasTodoBetween,
+  openTodoCountEndingOn,
   todoActivityRowsOf,
   todoCompletionsBetween,
   todoCountBetween,
+  todoDayAgendaOf,
   todoDaysInPeriodByUser,
+  todoProgressByUser,
 } from "./infrastructure/persistence/todo-range.query-fragment.js";
 export {
   nonRepeatingTodosStartingWithin,
