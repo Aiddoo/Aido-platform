@@ -238,11 +238,13 @@ function SubTodosDemo() {
       <VStack className="flex-1 justify-center" pointerEvents="none">
         <TodoRow
           left={<TodoRow.Checkbox isSelected={false} onSelectedChange={noop} />}
-          top={<TodoRow.Label isCompleted={false}>{t('v1_19_0.demo.parent')}</TodoRow.Label>}
-          bottom={
-            <WhatsNewStep.Reveal isVisible={frame >= 1}>
-              <TodoRow.Progress value={0} total={Math.max(frame, 1)} />
-            </WhatsNewStep.Reveal>
+          contents={
+            <>
+              <TodoRow.Label isCompleted={false}>{t('v1_19_0.demo.parent')}</TodoRow.Label>
+              <WhatsNewStep.Reveal isVisible={frame >= 1}>
+                <TodoRow.Progress value={0} total={Math.max(frame, 1)} />
+              </WhatsNewStep.Reveal>
+            </>
           }
         />
         <WhatsNewStep.Reveal isVisible={frame >= 1}>
@@ -263,7 +265,7 @@ function DemoSubTodo({ label }: { label: string }) {
     <TodoRow
       size="sm"
       left={<TodoRow.Checkbox size="sm" isSelected={false} onSelectedChange={noop} />}
-      top={
+      contents={
         <TodoRow.Label size="sm" isCompleted={false}>
           {label}
         </TodoRow.Label>
@@ -313,15 +315,15 @@ function DemoFoundTodo({ title, term, summary, isCompleted }: DemoFoundTodoProps
   return (
     <TodoRow
       left={<TodoRow.Checkbox isSelected={isCompleted} onSelectedChange={noop} />}
-      top={
-        <TodoRow.Label isCompleted={isCompleted}>
-          <TodoSearchList.Title title={title} term={term} />
-        </TodoRow.Label>
-      }
-      middle={
-        <Text size="e1" color="muted">
-          {summary}
-        </Text>
+      contents={
+        <>
+          <TodoRow.Label isCompleted={isCompleted}>
+            <TodoSearchList.Title title={title} term={term} />
+          </TodoRow.Label>
+          <Text size="e1" color="muted">
+            {summary}
+          </Text>
+        </>
       }
     />
   );
@@ -338,7 +340,7 @@ function UndoDemo() {
         <Box className="opacity-40">
           <TodoRow
             left={<TodoRow.Checkbox isSelected={false} onSelectedChange={noop} />}
-            top={
+            contents={
               <TodoRow.Label isCompleted={false}>
                 {t('whatsNew:v1_19_0.demo.deleted')}
               </TodoRow.Label>

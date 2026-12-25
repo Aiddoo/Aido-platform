@@ -135,14 +135,16 @@ export function MyTodoRow({
               isDisabled={toggleTodo.isPending}
             />
           }
-          top={<TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>}
-          middle={
-            <TodoRow.MetaLine
-              todo={todo}
-              timeLabel={timeLabel}
-              isReminderSilent={isReminderSilent}
-              isExpanded={isExpanded}
-            />
+          contents={
+            <>
+              <TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>
+              <TodoRow.MetaLine
+                todo={todo}
+                timeLabel={timeLabel}
+                isReminderSilent={isReminderSilent}
+                isExpanded={isExpanded}
+              />
+            </>
           }
           right={
             <HStack align="center">

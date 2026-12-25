@@ -140,79 +140,79 @@ function FriendTodoListItem({
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const dateFormatContext = useDateFormatContext();
   const formattedTime = formatTodoTime(todo, preference.timeFormat, dateFormatContext);
-  const shouldShowTime = formattedTime != null;
 
   const openComments = () => selectTodo(todo.id);
   const hasSubTodos = SubTodoPolicy.hasSubTodos(todo.subTodos);
 
   return (
-    <FriendTodoList.Link
-      todo={todo}
-      isLinked={isLinked}
-      isTapOpening={!hasSubTodos}
-      menuAction={menuAction}
-      onOpen={openComments}
-    >
-      <TodoRow
-        left={<TodoRow.Checkbox isSelected={todo.completed} color={todo.category.color} />}
-        top={<TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>}
-        middle={
-          shouldShowTime && (
-            <Text size="e1" color="muted">
-              {formattedTime}
-            </Text>
-          )
-        }
-        bottom={
-          SubTodoPolicy.hasSubTodos(todo.subTodos) && (
-            <TodoRow.Progress value={subTodoStats.completed} total={subTodoStats.total} />
-          )
-        }
-        right={
-          <HStack gap={4} align="center">
-            <IconCountButton
-              className="min-h-0"
-              icon={
-                <ChatBubbleIcon
-                  width={ICON_COUNT_BUTTON_ICON_SIZE}
-                  height={ICON_COUNT_BUTTON_ICON_SIZE}
-                  colorClassName="text-gray-6"
-                />
-              }
-              count={todo.commentCount}
-              onPress={openComments}
-              accessibilityRole="button"
-              accessibilityLabel={t('detail.open')}
-            />
-            {renderAction(todo)}
-          </HStack>
-        }
-        onPress={hasSubTodos ? () => setUserExpanded(!isExpanded) : undefined}
+    <Box>
+      <FriendTodoList.Link
+        todo={todo}
+        isLinked={isLinked}
+        isTapOpening={!hasSubTodos}
+        menuAction={menuAction}
+        onOpen={openComments}
       >
-        {isExpanded && (
-          <VStack className="ml-9 border-l border-gray-2 pl-4" gap={0}>
-            {todo.subTodos.map((subTodo) => (
-              <TodoRow
-                key={subTodo.id}
-                size="sm"
-                left={
-                  <TodoRow.Checkbox
-                    size="sm"
-                    isSelected={subTodo.completed}
-                    color={todo.category.color}
+        <TodoRow
+          left={<TodoRow.Checkbox isSelected={todo.completed} color={todo.category.color} />}
+          contents={
+            <>
+              <TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>
+              {formattedTime != null && (
+                <Text size="e1" color="muted">
+                  {formattedTime}
+                </Text>
+              )}
+              {hasSubTodos && (
+                <TodoRow.Progress value={subTodoStats.completed} total={subTodoStats.total} />
+              )}
+            </>
+          }
+          right={
+            <HStack gap={4} align="center">
+              <IconCountButton
+                className="min-h-0"
+                icon={
+                  <ChatBubbleIcon
+                    width={ICON_COUNT_BUTTON_ICON_SIZE}
+                    height={ICON_COUNT_BUTTON_ICON_SIZE}
+                    colorClassName="text-gray-6"
                   />
                 }
-                top={
-                  <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
-                    {subTodo.title}
-                  </TodoRow.Label>
-                }
+                count={todo.commentCount}
+                onPress={openComments}
+                accessibilityRole="button"
+                accessibilityLabel={t('detail.open')}
               />
-            ))}
-          </VStack>
-        )}
-      </TodoRow>
-    </FriendTodoList.Link>
+              {renderAction(todo)}
+            </HStack>
+          }
+          onPress={hasSubTodos ? () => setUserExpanded(!isExpanded) : undefined}
+        />
+      </FriendTodoList.Link>
+      {isExpanded && (
+        <VStack className="ml-9 border-l border-gray-2 pl-4" gap={0}>
+          {todo.subTodos.map((subTodo) => (
+            <TodoRow
+              key={subTodo.id}
+              size="sm"
+              left={
+                <TodoRow.Checkbox
+                  size="sm"
+                  isSelected={subTodo.completed}
+                  color={todo.category.color}
+                />
+              }
+              contents={
+                <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
+                  {subTodo.title}
+                </TodoRow.Label>
+              }
+            />
+          ))}
+        </VStack>
+      )}
+    </Box>
   );
 }
 FriendTodoList.Item = FriendTodoListItem;

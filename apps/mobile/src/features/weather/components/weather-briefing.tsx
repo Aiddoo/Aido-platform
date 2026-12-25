@@ -256,42 +256,40 @@ function WeatherBriefingItem({ row, timeFormat }: { row: BriefingRow; timeFormat
           tone="onSky"
         />
       }
-      top={
-        <Text
-          size="b2"
-          color="onSky"
-          numberOfLines={1}
-          strikethrough={todo.completed}
-          className="leading-[22px]"
-        >
-          {todo.title}
-        </Text>
-      }
-      middle={
-        <Text
-          size="b4"
-          numberOfLines={2}
-          className="leading-[18px] text-on-sky/[0.62] tabular-nums"
-        >
-          {`${time} · `}
-          <Text size="b4" className={cn('leading-[18px]', BRIEFING_ROW_TONES[tone].advice)}>
-            {advice}
+      contents={
+        <>
+          <Text
+            size="b2"
+            color="onSky"
+            numberOfLines={1}
+            strikethrough={todo.completed}
+            className="leading-[22px]"
+          >
+            {todo.title}
           </Text>
-        </Text>
-      }
-      bottom={
-        todo.subTodoProgress == null && !isChipStacked ? undefined : (
-          <VStack gap={6} className="mt-1">
-            {todo.subTodoProgress != null && (
-              <TodoRow.Progress
-                tone="onSky"
-                value={todo.subTodoProgress.completed}
-                total={todo.subTodoProgress.total}
-              />
-            )}
-            {isChipStacked && chip}
-          </VStack>
-        )
+          <Text
+            size="b4"
+            numberOfLines={2}
+            className="leading-[18px] text-on-sky/[0.62] tabular-nums"
+          >
+            {`${time} · `}
+            <Text size="b4" className={cn('leading-[18px]', BRIEFING_ROW_TONES[tone].advice)}>
+              {advice}
+            </Text>
+          </Text>
+          {(todo.subTodoProgress != null || isChipStacked) && (
+            <VStack gap={6} className="mt-1">
+              {todo.subTodoProgress != null && (
+                <TodoRow.Progress
+                  tone="onSky"
+                  value={todo.subTodoProgress.completed}
+                  total={todo.subTodoProgress.total}
+                />
+              )}
+              {isChipStacked && chip}
+            </VStack>
+          )}
+        </>
       }
       right={
         <HStack gap={8} align="center">

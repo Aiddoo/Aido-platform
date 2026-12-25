@@ -56,14 +56,12 @@ const TITLE_TEXT = {
 
 interface TodoRowProps extends Omit<ComponentProps<typeof PressableFeedback>, 'children'> {
   left?: ReactNode;
-  top: ReactNode;
-  middle?: ReactNode;
-  bottom?: ReactNode;
+  /** 제목 줄부터 아래로 쌓인다. 첫 조각이 제목이라 도장이 그 첫 줄에 맞는다 */
+  contents: ReactNode;
   right?: ReactNode;
   size?: TodoRowSize;
   /** 방금 바뀐 줄에 빛이 번진다. 끄면 천천히 사라진다 */
   isHighlighted?: boolean;
-  children?: ReactNode;
 }
 
 interface TodoLabelProps extends Omit<
@@ -101,16 +99,13 @@ interface TodoProgressProps {
 /** 할 일 한 줄. 도장과 오른쪽 버튼은 제목 첫 줄에 맞고, 제목은 끝까지 줄을 바꾼다 */
 export function TodoRow({
   left,
-  top,
-  middle,
-  bottom,
+  contents,
   right,
   size = 'md',
   onPress,
   onLongPress,
   isHighlighted = false,
   isDisabled,
-  children,
   className,
   ...pressableProps
 }: TodoRowProps) {
@@ -119,40 +114,35 @@ export function TodoRow({
   const { lineHeight } = getTextMetrics(TITLE_TEXT[size].size, fontScale);
 
   return (
-    <>
-      <PressableFeedback
-        {...pressableProps}
-        onPress={onPress}
-        onLongPress={onLongPress}
-        isDisabled={isDisabled || (onPress == null && onLongPress == null)}
-        className={cn(isDisabled && 'opacity-50', className)}
-      >
-        {isHighlighted && <TodoRowHighlight />}
-        <HStack gap={TODO_STAMP_GAP_PT} align="start" style={{ minHeight: firstLineHeight }}>
-          {left != null && (
-            <Box className="justify-center" style={{ height: firstLineHeight }}>
-              {left}
-            </Box>
-          )}
-          <VStack
-            flex={1}
-            gap={2}
-            className="pb-1.5"
-            style={{ paddingTop: getFirstLineInset(firstLineHeight, lineHeight) }}
-          >
-            {top}
-            {middle}
-            {bottom}
-          </VStack>
-          {right != null && (
-            <Box className="justify-center" style={{ minHeight: firstLineHeight }}>
-              {right}
-            </Box>
-          )}
-        </HStack>
-      </PressableFeedback>
-      {children}
-    </>
+    <PressableFeedback
+      {...pressableProps}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      isDisabled={isDisabled || (onPress == null && onLongPress == null)}
+      className={cn(isDisabled && 'opacity-50', className)}
+    >
+      {isHighlighted && <TodoRowHighlight />}
+      <HStack gap={TODO_STAMP_GAP_PT} align="start" style={{ minHeight: firstLineHeight }}>
+        {left != null && (
+          <Box className="justify-center" style={{ height: firstLineHeight }}>
+            {left}
+          </Box>
+        )}
+        <VStack
+          flex={1}
+          gap={2}
+          className="pb-1.5"
+          style={{ paddingTop: getFirstLineInset(firstLineHeight, lineHeight) }}
+        >
+          {contents}
+        </VStack>
+        {right != null && (
+          <Box className="justify-center" style={{ minHeight: firstLineHeight }}>
+            {right}
+          </Box>
+        )}
+      </HStack>
+    </PressableFeedback>
   );
 }
 
@@ -343,7 +333,7 @@ function TodoRowLoading({ size = 'md' }: TodoRowLoadingProps) {
     <TodoRow
       size={size}
       left={<Skeleton className="rounded-full" style={{ width: stampSize, height: stampSize }} />}
-      top={<TextSkeleton size={TITLE_TEXT[size].size} className="w-3/4" />}
+      contents={<TextSkeleton size={TITLE_TEXT[size].size} className="w-3/4" />}
     />
   );
 }

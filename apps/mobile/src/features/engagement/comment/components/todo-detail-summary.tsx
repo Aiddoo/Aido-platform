@@ -160,7 +160,7 @@ function TodoDetailSummarySubTodos() {
                 }
               />
             }
-            top={
+            contents={
               <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
                 {subTodo.title}
               </TodoRow.Label>

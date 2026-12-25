@@ -105,7 +105,7 @@ export function SubTodoRow({
         accessibilityState={{ checked: subTodo.completed, disabled: isOptimistic }}
         {...getAccessibilityActionProps(isOptimistic ? [] : accessibilityActions)}
         left={<TodoStamp size="sm" isDone={subTodo.completed} color={color} />}
-        top={
+        contents={
           <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
             {subTodo.title}
           </TodoRow.Label>
@@ -156,7 +156,7 @@ function SubTodoRowAdd({ onPress }: { onPress: () => void }) {
             />
           </Box>
         }
-        top={
+        contents={
           <Text size="b3" color="muted">
             {t('subTodo.addItem')}
           </Text>
