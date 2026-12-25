@@ -19,13 +19,17 @@ import {
   todoVisibilitySchema,
 } from "./todo.common.js";
 
+const todoTitleSchema = z
+  .string()
+  .min(1, "제목을 입력해주세요")
+  .max(
+    TODO_LIMITS.TITLE_MAX_LENGTH,
+    `제목은 ${TODO_LIMITS.TITLE_MAX_LENGTH}자 이하로 입력해주세요`,
+  );
+
 export const createTodoSchema = z
   .object({
-    title: z
-      .string()
-      .min(1, "제목을 입력해주세요")
-      .max(TODO_LIMITS.TITLE_MAX_LENGTH, "제목은 200자 이하로 입력해주세요")
-      .meta({ description: "할 일 제목 (1-200자, 예: 운동하기)" }),
+    title: todoTitleSchema.meta({ description: "할 일 제목 (1-200자, 예: 운동하기)" }),
     categoryId: z
       .int()
       .positive("유효하지 않은 카테고리 ID입니다")
@@ -48,11 +52,7 @@ export const createTodoSchema = z
     items: z
       .array(
         z.object({
-          title: z
-            .string()
-            .min(1, "제목을 입력해주세요")
-            .max(TODO_LIMITS.TITLE_MAX_LENGTH, "제목은 200자 이하로 입력해주세요")
-            .meta({ description: "하위 항목 제목" }),
+          title: todoTitleSchema.meta({ description: "하위 항목 제목" }),
         }),
       )
       .max(
@@ -101,12 +101,7 @@ export type CreateTodoBatchInput = z.infer<typeof createTodoBatchSchema>;
 
 export const updateTodoSchema = z
   .object({
-    title: z
-      .string()
-      .min(1, "제목을 입력해주세요")
-      .max(TODO_LIMITS.TITLE_MAX_LENGTH, "제목은 200자 이하로 입력해주세요")
-      .optional()
-      .meta({ description: "할 일 제목 (선택, 1-200자)" }),
+    title: todoTitleSchema.optional().meta({ description: "할 일 제목 (선택, 1-200자)" }),
     categoryId: z
       .int()
       .positive("유효하지 않은 카테고리 ID입니다")
@@ -139,11 +134,7 @@ export const updateTodoSchema = z
     checklist: z
       .array(
         z.object({
-          title: z
-            .string()
-            .min(1, "제목을 입력해주세요")
-            .max(TODO_LIMITS.TITLE_MAX_LENGTH, "제목은 200자 이하로 입력해주세요")
-            .meta({ description: "하위 항목 제목" }),
+          title: todoTitleSchema.meta({ description: "하위 항목 제목" }),
         }),
       )
       .max(
@@ -305,11 +296,7 @@ export const updateTodoScheduleSchema = z
   );
 
 export const updateTodoTitleSchema = z.object({
-  title: z
-    .string()
-    .min(1, "제목을 입력해주세요")
-    .max(TODO_LIMITS.TITLE_MAX_LENGTH, "제목은 200자 이하로 입력해주세요")
-    .meta({ description: "할 일 제목 (1-200자)" }),
+  title: todoTitleSchema.meta({ description: "할 일 제목 (1-200자)" }),
 });
 
 export const reorderTodoSchema = z.object({
@@ -325,11 +312,7 @@ export const reorderTodoSchema = z.object({
 
 export const createRecurringTodoSchema = z
   .object({
-    title: z
-      .string()
-      .min(1, "제목을 입력해주세요")
-      .max(TODO_LIMITS.TITLE_MAX_LENGTH, "제목은 200자 이하로 입력해주세요")
-      .meta({ description: "할 일 제목 (1-200자, 예: 약먹기)" }),
+    title: todoTitleSchema.meta({ description: "할 일 제목 (1-200자, 예: 약먹기)" }),
     categoryId: z
       .int()
       .positive("유효하지 않은 카테고리 ID입니다")
@@ -387,23 +370,14 @@ export const getTodoSummaryQuerySchema = z.object({
 });
 
 export const createTodoItemSchema = z.object({
-  title: z
-    .string()
-    .min(1, "제목을 입력해주세요")
-    .max(TODO_LIMITS.TITLE_MAX_LENGTH, "제목은 200자 이하로 입력해주세요")
-    .meta({ description: "하위 항목 제목 (1-200자)" }),
+  title: todoTitleSchema.meta({ description: "하위 항목 제목 (1-200자)" }),
 });
 
 export type CreateTodoItemInput = z.infer<typeof createTodoItemSchema>;
 
 export const updateTodoItemSchema = z
   .object({
-    title: z
-      .string()
-      .min(1, "제목을 입력해주세요")
-      .max(TODO_LIMITS.TITLE_MAX_LENGTH, "제목은 200자 이하로 입력해주세요")
-      .optional()
-      .meta({ description: "하위 항목 제목 (선택)" }),
+    title: todoTitleSchema.optional().meta({ description: "하위 항목 제목 (선택)" }),
     completed: z.boolean().optional().meta({ description: "완료 상태 (선택)" }),
   })
   .refine((data) => data.title != null || data.completed != null, {
