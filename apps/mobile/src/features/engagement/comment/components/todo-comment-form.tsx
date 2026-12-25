@@ -12,15 +12,16 @@ import { resolveValidationMessage } from '@src/shared/i18n/validation-message';
 import {
   Box,
   Button,
+  CheckIcon,
   CloseIcon,
   HStack,
   ArrowUpIcon,
   Text,
   TextArea,
   TextButton,
+  useAppToast,
   VStack,
 } from '@src/shared/ui';
-import { useAppToast } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
@@ -71,8 +72,6 @@ import { TodoCommentAuthorAvatar } from './todo-comment-author-avatar';
 
 const SEND_ICON_SIZE = 18;
 const CLOSE_ICON_SIZE = 16;
-const CLOSE_HIT_SLOP = 12;
-const TARGET_CONTENT_MAX_LINES = 1;
 
 type TodoCommentFormProps = Omit<
   ComponentProps<typeof ScrollView>,
@@ -148,9 +147,9 @@ export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormPr
         restoreItems={replace}
         key={createTodoCommentDraftKey({ userId: user.id, todoId, mode }).id}
       />
-      <VStack gap={6}>
-        <TargetBanner mode={mode} isSubmitting={isSubmitting} />
-        <HStack gap={10} align="end" className="min-w-0 rounded-3xl bg-gray-2 py-1.5 ps-3 pe-1.5">
+      <VStack className="rounded-3xl bg-surface">
+        <ReplyTarget mode={mode} isSubmitting={isSubmitting} />
+        <HStack gap={10} align="end" className="min-w-0 py-1.5 ps-3 pe-1.5">
           <Box className="self-start pt-2">
             <TodoCommentAuthorAvatar author={user} size="sm" />
           </Box>
@@ -333,13 +332,8 @@ function TodoCommentDraftAutosave({
   return null;
 }
 
-function TargetBanner({
-  mode,
-  isSubmitting,
-}: {
-  mode: TodoCommentComposer;
-  isSubmitting: boolean;
-}) {
+/** 누구에게 답하는지, 또는 고치는 중인지 한 줄. 닫으면 새 댓글로 돌아간다 */
+function ReplyTarget({ mode, isSubmitting }: { mode: TodoCommentComposer; isSubmitting: boolean }) {
   const { t } = useTranslation('todoComment');
   const fontScaledSize = useFontScaledSize();
   const dismissKeyboard = useDismissKeyboard();
@@ -357,20 +351,18 @@ function TargetBanner({
     .exhaustive();
 
   return (
-    <HStack align="center" gap={8} className="min-w-0 px-2" testID="todo-comment-composer-target">
-      <VStack flex={1} className="min-w-0">
-        <Text size="e1" color="muted" numberOfLines={1}>
-          {label}
-        </Text>
-        {mode.type === 'reply' && mode.target.content != null && (
-          <Text size="e1" color="muted" numberOfLines={TARGET_CONTENT_MAX_LINES}>
-            {mode.target.content}
-          </Text>
-        )}
-      </VStack>
+    <HStack
+      align="center"
+      gap={8}
+      className="min-w-0 ps-4 pt-1"
+      testID="todo-comment-composer-target"
+    >
+      <Text size="b4" weight="semibold" color="accent" numberOfLines={1} className="flex-1">
+        {label}
+      </Text>
       <CloseButton
         variant="ghost"
-        hitSlop={CLOSE_HIT_SLOP}
+        className="size-11"
         isDisabled={isSubmitting}
         aria-label={t('actions.closeComposer')}
         onPress={() => {
@@ -381,7 +373,7 @@ function TargetBanner({
         <CloseIcon
           width={fontScaledSize(CLOSE_ICON_SIZE)}
           height={fontScaledSize(CLOSE_ICON_SIZE)}
-          colorClassName="text-gray-6"
+          colorClassName="text-muted"
         />
       </CloseButton>
     </HStack>
@@ -434,6 +426,7 @@ function CommentField({
             .with({ type: 'reply' }, () => t('input.replyPlaceholder'))
             .otherwise(() => t('input.placeholder'))}
           accessibilityLabel={t('form.inputLabel', { index: index + 1, count: fieldCount })}
+          // 네 줄까지 커지고 그 뒤로는 안에서 스크롤한다
           className="max-h-28 min-h-11"
         />
       )}
@@ -512,12 +505,13 @@ function SubmitButton({
   });
   const { isValid } = useFormState({ control });
   const isDisabled = !hasContent || !isValid;
+  const Icon = mode.type === 'edit' ? CheckIcon : ArrowUpIcon;
 
   return (
     <Button
       testID="todo-comment-submit"
       size="md"
-      className="min-w-11 shrink-0 px-0"
+      className="size-11 shrink-0 rounded-full px-0"
       isDisabled={isDisabled}
       isLoading={isSubmitting}
       onPress={() => {
@@ -526,7 +520,7 @@ function SubmitButton({
       }}
       accessibilityLabel={mode.type === 'edit' ? t('common:actions.save') : t('form.post')}
     >
-      <ArrowUpIcon
+      <Icon
         width={fontScaledSize(SEND_ICON_SIZE)}
         height={fontScaledSize(SEND_ICON_SIZE)}
         colorClassName={cn(isDisabled ? 'text-muted' : 'text-accent-foreground')}
