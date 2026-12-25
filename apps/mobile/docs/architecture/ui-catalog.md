@@ -50,7 +50,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 | 시트                | `ConfirmBottomSheet`(`useConfirmBottomSheet().openAsync({ onConfirm })`, route가 그리면 `isOpen`·`onOpenChange`·`onFinish`), `useOpenSheet`, `RouteBottomSheet`                                                            | [시트](#시트)                                                                                                                                                     |
 | 팝오버·메뉴         | heroui `Popover` + `HintPopoverContent`, heroui `Menu` + `MenuActionItem` + `MenuContent`                                                                                                                                  | 위험 항목 빨강은 하나                                                                                                                                             |
 | 토스트·안내         | `useAppToast`, `InlineAlert`, `OfflineBanner`, `QueryErrorFallback.Inline`·`.Hidden`                                                                                                                                       | 흐름 안 배너는 `InlineAlert` 하나                                                                                                                                 |
-| 오류·빈 상태        | `QueryErrorBoundary`, `Result` + `shared/ui/illustration`의 그림, 화면 전체 안내는 `ScreenCenter`로 감싼다                                                                                                                 | 톤은 [design](../design.md#일러스트와-캐릭터)                                                                                                                     |
+| 오류·빈 상태        | `QueryErrorBoundary`(조회 실패), `Result`(비었거나 못 찾음)                                                                                                                                                                | 화면을 채우면 `placement="screen"`, 카드·시트 안은 `inline`. 톤은 [design](../design.md#고양이)                                                                   |
 | 스켈레톤·스피너     | heroui `Skeleton`·`Spinner`, `TextSkeleton`(`Omit<ComponentProps<typeof Skeleton>, …>`)                                                                                                                                    | 스피너 색은 `useResolvedColor`                                                                                                                                    |
 | 탭·구분선·스크롤 끝 | `ViewTabs` + 나란한 알약은 `PillTabList`·`PillTabTrigger`, 칸이 나뉜 탭은 heroui `Tabs.Trigger`·`Tabs.Label`, heroui `Accordion`, heroui `Separator` + `DashedDivider`, `ScrollFade`                                       | 실선 구분선은 토큰 하나                                                                                                                                           |
 | 이미지·비율·캐릭터  | `Image`, `FeatureMedia`, `AspectRatio`, `Mascot`                                                                                                                                                                           | 비율을 직접 계산하지 않는다                                                                                                                                       |
@@ -107,7 +107,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 ```
 
 - JS 색 문자열이 필요하면 heroui 토큰(`accent`, `muted`, `separator`)은 heroui `useThemeColor('accent')`, 우리가 더한 토큰(`track`, `outline`, `on-sky`)은 `useResolvedColor('text-outline')`이다. 같은 일을 하는 기능 훅을 만들지 않는다.
-- **Portal.** `HeroUINativeProvider`가 기본 `PortalHost`를 그리지만 Query·DI provider 바깥이다. `Popover`·`Menu` 내용 안에서 조회·DI 훅을 부르지 않고 그 부품을 두는 컴포넌트에서 읽어 넘긴다. 시트·다이얼로그의 `*.Portal`은 `usePortalTarget()`을 펼쳐 `OverlayProvider`의 호스트에 그린다.
+- **Portal.** `HeroUINativeProvider`가 기본 `PortalHost`를 그리지만 Query·DI provider 바깥이다. `Popover`·`Menu` 내용 안에서 조회·DI 훅을 부르지 않고 그 부품을 두는 컴포넌트에서 읽어 넘긴다.
 - **Portal 안 상태.** 띄운 내용은 열 때의 클로저를 붙잡는다. 부모의 `isPending` 같은 반응형 값을 넘기면 열린 순간 값에 얼어붙는다. 진행 상태는 내용이 스스로 갖고(`mutateAsync`를 안에서 기다린다), 여는 쪽은 열 때 정해지는 값(대상, 초기값)만 넘긴다.
 - Uniwind는 구체성으로 클래스를 고른다. `disabled:`처럼 variant가 붙은 기본값은 같은 variant(`disabled:opacity-100`)로만 덮인다.
 
@@ -135,7 +135,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 ## 새 부품 추가
 
-- `shared/ui`에는 도메인 뜻이 없는 틀만 둔다. 세 번째 쓰임이 생길 때 올리고, 그 전에는 기능 안에 두고 아이콘·토큰으로 모양을 맞춘다. 기능 장식은 공용 틀의 `icon` 슬롯에 기능이 넣는다(`IconCircle`, `Result`).
+- `shared/ui`에는 도메인 뜻이 없는 틀만 둔다. 세 번째 쓰임이 생길 때 올리고, 그 전에는 기능 안에 두고 아이콘·토큰으로 모양을 맞춘다. 기능 장식은 공용 틀의 `icon` 슬롯에 기능이 넣는다(`IconCircle`).
 - 원본이 있으면 확장한다(`interface XProps extends Omit<ComponentProps<typeof X>, …>` + `...props`, [ui](./ui.md#컴포넌트-계약)의 `UserAvatar`).
 - 같은 PR에 `src/shared/ui/{name}/{name}.tsx`, `{name}.md`, 순수 로직이 있으면 테스트, 위 역할표 한 줄을 넣는다. `{name}.md`는 이 틀을 따른다.
 

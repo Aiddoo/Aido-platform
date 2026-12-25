@@ -360,11 +360,6 @@ ls:
     .webp: regex:[^\s\S]
     .svg: regex:ic_[a-z0-9]+(?:_[a-z0-9]+)*
 
-  apps/mobile/assets/illustrations:
-    .png: regex:[^\s\S]
-    .webp: regex:[^\s\S]
-    .svg: regex:il_[a-z0-9]+(?:_[a-z0-9]+)*
-
   # 뒤의 @2x~@4x는 화면 배율이다
   apps/mobile/assets/{tab-icons,toolbar-icons}:
     .svg: regex:[^\s\S]

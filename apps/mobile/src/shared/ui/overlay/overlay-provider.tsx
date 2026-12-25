@@ -1,15 +1,5 @@
-import { PortalHost } from 'heroui-native';
-import {
-  createContext,
-  Fragment,
-  type ReactNode,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, Fragment, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
-import { PortalTargetContext } from '../bottom-sheet/portal-target';
 import { ToastLayerClosingContext } from '../toast/toast-layer';
 import { OverlayStateContext } from './overlay-state-context';
 
@@ -25,17 +15,12 @@ type OverlayEntry = { element: ReactNode; version: number };
 export function OverlayProvider({
   children,
   resetKey,
-  disableFullWindowOverlay = false,
 }: {
   children: ReactNode;
   resetKey?: string;
-  /** 시트 route처럼 이미 네이티브 모달 안이면 켠다 */
-  disableFullWindowOverlay?: boolean;
 }) {
   const [overlays, setOverlays] = useState<Map<string, OverlayEntry>>(new Map());
   const versionRef = useRef(0);
-  const hostName = useId();
-  const portalTarget = { hostName, disableFullWindowOverlay };
 
   useLayoutEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- resetKey(화면 경로)가 바뀌면 떠 있던 오버레이를 한 번에 걷는다
@@ -65,16 +50,13 @@ export function OverlayProvider({
   return (
     <OverlayContext value={controller}>
       <OverlayStateContext value={state}>
-        <PortalTargetContext value={portalTarget}>
-          {children}
-          {/* overlay로 띄운 시트는 route 시트가 아니라, 닫혀도 route의 토스트 면을 닫지 않는다 */}
-          <ToastLayerClosingContext value={null}>
-            {[...overlays.entries()].map(([id, { element, version }]) => (
-              <Fragment key={`${id}-${version}`}>{element}</Fragment>
-            ))}
-            <PortalHost name={hostName} />
-          </ToastLayerClosingContext>
-        </PortalTargetContext>
+        {children}
+        {/* overlay로 띄운 시트는 route 시트가 아니라, 닫혀도 route의 토스트 면을 닫지 않는다 */}
+        <ToastLayerClosingContext value={null}>
+          {[...overlays.entries()].map(([id, { element, version }]) => (
+            <Fragment key={`${id}-${version}`}>{element}</Fragment>
+          ))}
+        </ToastLayerClosingContext>
       </OverlayStateContext>
     </OverlayContext>
   );

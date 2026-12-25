@@ -60,7 +60,7 @@ const choice = await openSheet<UpsellChoice>(
 
 | 항목                                       | 설명                                                                                                        |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `OverlayProvider`                          | 앱 루트와 시트 route에 둔다. 열린 overlay와 시트·다이얼로그의 PortalHost를 그린다                           |
+| `OverlayProvider`                          | 앱 루트와 시트 route에 둔다. 열린 overlay를 Query·DI provider 안에 그린다                                   |
 | `useOpenSheet()`                           | `openSheet(render, { hasFixedHeader?, onCloseStart?, footer?, dismissValue? })` → `Promise<T \| undefined>` |
 | `useOpenKeyboardSheet()`                   | `openKeyboardSheet(({ isOpen, onOpenChange, close }) => …)`                                                 |
 | `useOverlay()`                             | `{ open, openAsync }`. Provider 밖에서는 오류를 던진다                                                      |
