@@ -1,5 +1,6 @@
 import { ACCOUNT_DELETION } from "@aido/api/vocabulary";
 import { TransactionHost } from "@nestjs-cls/transactional";
+// oxlint-disable-next-line no-restricted-imports -- 태그 충돌 횟수를 돌려주는 칸이 포트에 없다. 이 저장소를 고칠 때 UseCase로 옮긴다
 import { Injectable, Logger } from "@nestjs/common";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 

@@ -4,6 +4,15 @@ const IMPORT_BANS = {
     importNames: ['forwardRef'],
     message: 'forwardRef 순환 의존. 좁은 Port를 public으로 열고 반대 방향은 이벤트로 바꾼다.',
   },
+  repositoryLogger: {
+    name: '@nestjs/common',
+    importNames: ['Logger'],
+    message: '저장소·매퍼는 로그를 남기지 않습니다. 결과를 돌려주고 UseCase가 남깁니다.',
+  },
+  newerContract: {
+    regex: '(?:^|/)v(?:[2-9]|\\d{2,})/',
+    message: '출시된 v1 계약은 새 버전을 모릅니다. v2가 v1을 넓혀 씁니다.',
+  },
   contractRuntime: {
     regex:
       '^@nestjs/|^drizzle-orm(?:/|$)|^@aido/(?:server|mobile)(?:/|$)|^node:|^pg(?:/|$)|^react-native(?:/|$)',

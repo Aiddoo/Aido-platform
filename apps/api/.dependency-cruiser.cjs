@@ -1,3 +1,14 @@
+// 아래 두 목록은 줄어들기만 한다. 그 파일을 고칠 때 옮기고 줄을 지운다
+const DRIZZLE_OUTSIDE_PERSISTENCE = [
+  "^src/modules/ai-assistance/ai-reports/infrastructure/jobs/report-generation\\.scheduler\\.ts$",
+  "^src/modules/ai-assistance/suggestions/infrastructure/jobs/suggestion-analysis\\.scheduler\\.ts$",
+  "^src/modules/notification/push-dispatches/infrastructure/adapters/postgres-push-rate-limiter\\.adapter\\.ts$",
+];
+const CACHED_READ_IN_PERSISTENCE = [
+  "^src/modules/notification/reminders/infrastructure/persistence/drizzle-scheduler-preference\\.reader\\.ts$",
+  "^src/modules/notification/retention-assignments/infrastructure/persistence/drizzle-retention-assignment\\.repository\\.ts$",
+];
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -63,6 +74,41 @@ module.exports = {
       severity: "error",
       from: { path: "^src/", pathNot: "^src/platform/http/" },
       to: { path: "node_modules/@nestjs/platform-node/" },
+    },
+    {
+      name: "version-folders-independent",
+      comment:
+        "HTTP 버전 폴더는 서로 import하지 않는다. v2를 고치다 출시된 v1 응답이 바뀐다. 함께 쓰는 규칙은 application·domain에 둔다.",
+      severity: "error",
+      from: { path: "^src/modules/.+/presentation/http/v([0-9]+)/" },
+      to: {
+        path: "^src/modules/.+/presentation/http/v[0-9]+/",
+        pathNot: "/presentation/http/v$1/",
+      },
+    },
+    {
+      name: "drizzle-only-in-persistence",
+      comment:
+        "Drizzle 쿼리는 infrastructure/persistence에만 둔다. scheduler와 어댑터는 Reader·Repository 포트를 부른다.",
+      severity: "error",
+      from: {
+        path: "^src/modules/",
+        pathNot: ["/infrastructure/persistence/", ...DRIZZLE_OUTSIDE_PERSISTENCE],
+      },
+      to: { path: "node_modules/drizzle-orm/" },
+    },
+    {
+      name: "persistence-no-side-effects",
+      comment:
+        "저장소·매퍼는 캐시·작업 등록·이벤트 발행을 하지 않는다. 결과를 돌려주고 UseCase나 Cached 어댑터가 한다.",
+      severity: "error",
+      from: {
+        path: "^src/modules/.+/infrastructure/persistence/",
+        pathNot: CACHED_READ_IN_PERSISTENCE,
+      },
+      to: {
+        path: "^src/(?:platform/(?:cache|jobs|events|redis)/|shared/application/ports/(?:job-queue|domain-event-publisher)\\.port\\.ts$)",
+      },
     },
     {
       name: "react-only-in-email-templates",

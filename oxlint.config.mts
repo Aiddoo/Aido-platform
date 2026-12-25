@@ -88,6 +88,13 @@ export default defineConfig({
       },
     },
     {
+      files: ['apps/api/src/modules/*/*/infrastructure/persistence/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'no-restricted-imports': restrictedImports('forwardRef', 'repositoryLogger'),
+      },
+    },
+    {
       files: ['apps/api/src/shared/domain/**/*.ts'],
       rules: {
         'aido/no-member-accessibility': ['error', { allowProtected: true }],
@@ -407,6 +414,12 @@ export default defineConfig({
       files: ['packages/api/src/**/*.ts'],
       rules: {
         'no-restricted-imports': restrictedImports('contractRuntime'),
+      },
+    },
+    {
+      files: ['packages/api/src/contracts/*/v1/**/*.ts'],
+      rules: {
+        'no-restricted-imports': restrictedImports('contractRuntime', 'newerContract'),
       },
     },
     {
