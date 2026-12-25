@@ -104,7 +104,7 @@ errorFeedback: { feature, fallbackKey?, isHandledByFeature?, describe? } | false
 | `isHandledByFeature(error)`가 true인 오류 | 아무것도 하지 않는다. 기능 `onError`(코드별 안내·이동·한도 시트)나 호출부 `form.setError`가 보인다                                         |
 | `false`                                   | 전역은 아무것도 하지 않는다. 실패 이유마다 안내가 다르거나(결제·복원, 음성 계획) 화면 뒤 작업(로그아웃, 푸시 기기 보고)이다                |
 
-`false`인 mutation과 여러 요청을 묶은 일괄 작업(날씨 일괄 옮기기)은 전역과 같은 본체 `useMutationErrorFeedback()`(`shared/query/use-mutation-error-feedback.ts`)로 햅틱·토스트·보고를 한 번에 한다. 토스트만 직접 띄우면 예상하지 못한 실패가 Sentry에 남지 않는다.
+`false`인 mutation과 여러 요청을 묶은 일괄 작업(모아 보내는 할 일 삭제)은 전역과 같은 본체 `useMutationErrorFeedback()`(`shared/query/use-mutation-error-feedback.ts`)로 햅틱·토스트·보고를 한 번에 한다. 토스트만 직접 띄우면 예상하지 못한 실패가 Sentry에 남지 않는다.
 
 ```typescript
 const showMutationError = useMutationErrorFeedback();
