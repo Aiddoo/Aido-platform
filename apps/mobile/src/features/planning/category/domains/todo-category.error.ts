@@ -5,8 +5,6 @@ import { isApiError } from '@src/shared/errors';
 export function isDeletionPreviewOutdatedError(error: unknown) {
   return (
     isApiError(error) &&
-    (error.hasCode(ErrorCode.TODO_CATEGORY_0854) ||
-      error.hasCode(ErrorCode.TODO_CATEGORY_0855) ||
-      error.hasCode(ErrorCode.TODO_CATEGORY_0856))
+    (error.hasCode(ErrorCode.TODO_CATEGORY_0854) || error.hasCode(ErrorCode.TODO_CATEGORY_0855))
   );
 }

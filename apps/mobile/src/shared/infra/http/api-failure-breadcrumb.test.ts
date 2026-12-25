@@ -97,7 +97,7 @@ describe('실패 응답 관측 훅 (분류·throw는 KyHttpClient의 몫)', () =
   it('auth 훅은 401을 건너뛴다 (갱신 흐름의 소음 방지)', async () => {
     // Given
     // 401 처리는 token-refresh-hook의 책임
-    const response = createErrorResponse('AUTH_0102', 'expired', 401);
+    const response = createErrorResponse('AUTH_0101', 'expired', 401);
 
     // When
     await runHook(recordApiFailureBreadcrumb, response);
