@@ -10,7 +10,7 @@ export function useOpenFriendRequests() {
 
   return async () => {
     const choice = await openSheet<'all'>((close) => (
-      <FriendRequestBottomSheet onFinish={() => close()} onSeeAll={() => close('all')} />
+      <FriendRequestBottomSheet onClose={() => close()} onSeeAll={() => close('all')} />
     ));
 
     if (choice === 'all') {

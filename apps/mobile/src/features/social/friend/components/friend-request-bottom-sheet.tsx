@@ -8,22 +8,22 @@ import { ReceivedRequestList } from './received-request-list';
 
 interface FriendRequestBottomSheetProps {
   /** 마지막 요청까지 답했을 때 */
-  onFinish: () => void;
+  onClose: () => void;
   onSeeAll: () => void;
 }
 
 /** 받은 친구 요청에 그 자리에서 답하는 시트 내용 */
-export function FriendRequestBottomSheet({ onFinish, onSeeAll }: FriendRequestBottomSheetProps) {
+export function FriendRequestBottomSheet({ onClose, onSeeAll }: FriendRequestBottomSheetProps) {
   const { t } = useTranslation('friend');
   const { data: requests, hasNextPage } = useInfiniteQuery(
     useGetReceivedRequestsInfiniteQueryOptions(),
   );
   const isFinished = requests?.items.length === 0;
-  const finish = useEffectEvent(onFinish);
+  const close = useEffectEvent(onClose);
 
   useEffect(() => {
     if (isFinished) {
-      finish();
+      close();
     }
   }, [isFinished]);
 
