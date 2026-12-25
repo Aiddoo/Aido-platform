@@ -34,9 +34,9 @@ function listSourceFiles(directory) {
   });
 }
 
-function hasCompilerBailout(file) {
+function compile(file) {
   const events = [];
-  babel.transformSync(readFileSync(file, 'utf8'), {
+  const { code } = babel.transformSync(readFileSync(file, 'utf8'), {
     filename: file,
     configFile: false,
     babelrc: false,
@@ -55,22 +55,46 @@ function hasCompilerBailout(file) {
       supportsReactCompiler: true,
     },
   });
-  return events.some(({ kind }) => kind === 'CompileError' || kind === 'PipelineError');
+  return { file: path.relative(APP_ROOT, file), events, code };
 }
 
-test('React Compiler가 건너뛰는 파일이 정해진 목록과 같다', () => {
-  // Given
-  const files = [
-    ...listSourceFiles(path.join(APP_ROOT, 'src')),
-    ...listSourceFiles(path.join(APP_ROOT, 'app')),
-  ];
+// 워클릿 플러그인은 UI 스레드로 보낼 본문을 `_worklet_…_init_data`의 `code` 문자열로 남긴다
+function getWorkletBodies(code) {
+  return Array.from(
+    code.matchAll(/_worklet_\d+_init_data\s*=\s*\{\s*code:\s*"((?:[^"\\]|\\.)*)"/g),
+    ([, body]) => body,
+  );
+}
 
+const compiledFiles = [
+  ...listSourceFiles(path.join(APP_ROOT, 'src')),
+  ...listSourceFiles(path.join(APP_ROOT, 'app')),
+].map(compile);
+
+test('React Compiler가 건너뛰는 파일이 정해진 목록과 같다', () => {
   // When
-  const bailouts = files
-    .filter(hasCompilerBailout)
-    .map((file) => path.relative(APP_ROOT, file))
+  const bailouts = compiledFiles
+    .filter(({ events }) =>
+      events.some(({ kind }) => kind === 'CompileError' || kind === 'PipelineError'),
+    )
+    .map(({ file }) => file)
     .toSorted();
 
   // Then
   assert.deepEqual(bailouts, KNOWN_BAILOUTS.toSorted());
+});
+
+// 컴파일러는 아무것도 잡지 않는 콜백을 모듈 함수 `_temp`로 빼낸다. worklet이 아니라 UI 스레드에서 부르면 멈춘다
+test('worklet은 React Compiler가 빼낸 함수를 부르지 않는다', () => {
+  // When
+  const worklets = compiledFiles.flatMap(({ file, code }) =>
+    getWorkletBodies(code).map((body) => ({ file, body })),
+  );
+  const filesCallingOutlined = worklets
+    .filter(({ body }) => /\b_temp\d*\b/.test(body))
+    .map(({ file }) => file);
+
+  // Then
+  assert.notEqual(worklets.length, 0);
+  assert.deepEqual(filesCallingOutlined, []);
 });
