@@ -130,7 +130,7 @@ export function WeatherSunMoon() {
           <WeatherSunMoon.Fact
             label={t('sunMoon.sunrise')}
             value={sunEvents.sunrise == null ? t('details.noValue') : formatTime(sunEvents.sunrise)}
-            align="left"
+            align="start"
           />
           <WeatherSunMoon.Fact
             label={t('sunMoon.daylight')}
@@ -142,7 +142,7 @@ export function WeatherSunMoon() {
           <WeatherSunMoon.Fact
             label={t('sunMoon.sunset')}
             value={sunEvents.sunset == null ? t('details.noValue') : formatTime(sunEvents.sunset)}
-            align="right"
+            align="end"
           />
         </HStack>
       )}
@@ -183,7 +183,7 @@ function WeatherSunMoonFact({
 }: {
   label: string;
   value: string;
-  align: 'left' | 'center' | 'right';
+  align: 'start' | 'center' | 'end';
 }) {
   return (
     <VStack className="min-w-0 flex-1" accessible>

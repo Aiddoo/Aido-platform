@@ -380,7 +380,7 @@ function Usage({ feature }: { feature: PlanLimitFeatureKey }) {
           })}
         </Text>
         {refill != null && (
-          <Text size="e1" weight="semibold" shade={7} align="right" className="flex-1">
+          <Text size="e1" weight="semibold" shade={7} align="end" className="flex-1">
             {refill}
           </Text>
         )}

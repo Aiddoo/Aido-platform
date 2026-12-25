@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
 import type { TextProps as RNTextProps } from 'react-native';
+import type { VariantProps } from 'tailwind-variants';
 
-import type { TextSize } from './text-metrics';
+import type { textVariants } from './text.variants';
 
 export type TextTone =
   | 'neutral'
@@ -13,20 +13,13 @@ export type TextTone =
   | 'white'
   | 'onSky';
 export type TextShade = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
-type TextWeight = 'normal' | 'medium' | 'semibold' | 'bold';
-type TextAlign = 'left' | 'center' | 'right';
 
-export interface TextProps extends Omit<RNTextProps, 'style'> {
+export interface TextProps
+  extends Omit<RNTextProps, 'allowFontScaling'>, VariantProps<typeof textVariants> {
+  className?: string;
   tone?: TextTone;
   shade?: TextShade;
-  weight?: TextWeight;
-  size?: TextSize;
-  align?: TextAlign;
-  strikethrough?: boolean;
-  underline?: boolean;
-  className?: string;
-  style?: RNTextProps['style'];
-  children?: ReactNode;
 }
 
+export type TextColor = NonNullable<TextProps['color']>;
 export type HeadingProps = Omit<TextProps, 'size' | 'weight' | 'accessibilityRole'>;

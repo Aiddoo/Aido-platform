@@ -144,7 +144,7 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
       <Text size="b4" shade={7}>
         {label}
       </Text>
-      <Text size="b4" weight="semibold" shade={9} align="right" className="shrink tabular-nums">
+      <Text size="b4" weight="semibold" shade={9} align="end" className="shrink tabular-nums">
         {value}
       </Text>
     </HStack>

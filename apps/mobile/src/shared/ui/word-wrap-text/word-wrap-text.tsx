@@ -34,7 +34,7 @@ export function WordWrapText({ children, className, ...textProps }: WordWrapText
 
   if (process.env.EXPO_OS !== 'android') {
     return (
-      <Text {...textProps} className={className} lineBreakStrategyIOS="hangul-word">
+      <Text {...textProps} className={className}>
         <WordRuns {...textProps} runs={runs} />
       </Text>
     );
