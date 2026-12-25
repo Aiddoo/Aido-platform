@@ -305,7 +305,7 @@ TodoRow.Progress = TodoRowProgress;
 function TodoRowLoading() {
   return (
     <TodoRow
-      left={<Skeleton className="size-5 rounded-md" />}
+      left={<Skeleton className="size-6 rounded-lg" />}
       top={<TextSkeleton size="b3" className="w-3/4" />}
       right={
         <Box className="px-2 py-1.5">

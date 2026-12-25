@@ -7,9 +7,8 @@
 ```tsx
 import { getTouchTargetInset } from '@src/shared/ui';
 
-/** 체크 칸(size-5) */
-const CHECKBOX_SIZE_PT = 20;
-const CHECKBOX_HIT_SLOP = getTouchTargetInset(CHECKBOX_SIZE_PT); // 12
+const CHECKBOX_SIZE_PT = 24;
+const CHECKBOX_HIT_SLOP = getTouchTargetInset(CHECKBOX_SIZE_PT); // 10
 
 <TodoRow.Checkbox hitSlop={CHECKBOX_HIT_SLOP} />;
 ```

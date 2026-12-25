@@ -110,7 +110,7 @@ export function TermsAgreementBottomSheet({
                 onChange({ ...value, isMarketingAgreed: isSelected })
               }
             />
-            <Text size="e1" color="muted" className="pl-7">
+            <Text size="e1" color="muted" className="pl-9">
               {t('terms.marketingHint')}
             </Text>
           </VStack>

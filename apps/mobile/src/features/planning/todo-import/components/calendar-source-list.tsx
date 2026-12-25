@@ -191,7 +191,7 @@ function CalendarSourceListItemLoading() {
       className="min-h-12"
       left={<Skeleton className="size-2.5 rounded-full" />}
       contents={<TextSkeleton size="b2" className="w-28" />}
-      right={<Skeleton className="size-5 rounded-md" />}
+      right={<Skeleton className="size-6 rounded-lg" />}
     />
   );
 }

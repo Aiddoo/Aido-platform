@@ -65,10 +65,9 @@ const DUPLICATE_ICON_SIZE = 13;
 const GUIDE_AI_ICON_SIZE = 14;
 const GUIDE_INFO_ICON_SIZE = 16;
 const EDIT_ICON_SIZE = 16;
-/** 체크와 카드 사이 간격. 체크의 터치 여백과 같아 두 누름 영역이 겹치지 않는다 */
+/** 체크와 카드 사이 간격. 체크의 터치 여백(10)보다 넓어 두 누름 영역이 겹치지 않는다 */
 const SELECT_GAP = 12;
-/** 체크 칸(`Checkbox`의 size-5) */
-const SELECT_CHECKBOX_SIZE = 20;
+const SELECT_CHECKBOX_SIZE = 24;
 const SELECT_HIT_SLOP = getTouchTargetInset(SELECT_CHECKBOX_SIZE);
 /** 고르지 않은 카드의 글자. 카드 면 위에서 라이트·다크 모두 4.5:1 이상이라 흐려도 읽힌다 */
 const UNSELECTED_TITLE_CLASS_NAME = 'text-gray-8 dark:text-gray-6';
@@ -223,7 +222,7 @@ function PlanReviewLoading({ className, style }: Pick<PlanReviewProps, 'classNam
         <VStack gap={8}>
           {range(LOADING_ROW_COUNT).map((index) => (
             <HStack key={index} gap={SELECT_GAP} align="center">
-              <Skeleton className="size-5 rounded-md" />
+              <Skeleton className="size-6 rounded-lg" />
               <Box className={cn('flex-1 rounded-2xl px-4 py-3', TODO_CARD_CLASS_NAME.screen)}>
                 <TextSkeleton size="b3" className="w-3/4" />
               </Box>
