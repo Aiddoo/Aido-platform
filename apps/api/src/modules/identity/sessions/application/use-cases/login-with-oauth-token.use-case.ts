@@ -22,9 +22,9 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { unsupportedOAuthProvider } from "../../../linked-accounts/application/linked-accounts.errors.js";
 import type { LinkedAccountsRepositoryPort } from "../../../linked-accounts/application/ports/linked-accounts.repository.port.js";
 import type {
+  OAuthIdentityProviderPort,
   OAuthIdentityProviderRegistryPort,
   SocialLoginOptions,
-  VerifiedProfile,
 } from "../../../linked-accounts/application/ports/oauth-identity-provider.port.js";
 import type { RequestMetadata } from "../../../shared/domain/request-metadata.constants.js";
 import type { SecurityLogRepositoryPort } from "../../../users/application/ports/security-log.repository.port.js";
@@ -93,39 +93,42 @@ export class LoginWithOAuthTokenUseCase {
     if (strategy == null) {
       throw unsupportedOAuthProvider(input.provider);
     }
-    let profile: VerifiedProfile;
-    let options: SocialLoginOptions;
+    const request: SocialLoginRequest = {
+      ip: input.metadata?.ip ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_IP,
+      userAgent: input.metadata?.userAgent ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_USER_AGENT,
+      provider: input.provider,
+    };
+    return this.#handleSocialLogin(await this.#verifyIdentity(strategy, input, request), request);
+  }
+
+  async #verifyIdentity(
+    strategy: OAuthIdentityProviderPort,
+    input: LoginWithOAuthTokenCommand,
+    request: SocialLoginRequest,
+  ): Promise<SocialIdentity> {
     try {
-      profile = await strategy.verifyToken(
+      const profile = await strategy.verifyToken(
         input.token,
         input.provider === "APPLE" ? input.nonce : undefined,
       );
-      options = strategy.buildLoginOptions(profile, input.userName);
+      return {
+        providerAccountId: profile.id,
+        email: profile.email ?? undefined,
+        options: strategy.buildLoginOptions(profile, input.userName),
+        metadata: input.metadata,
+      };
     } catch (error) {
       await this.#dependencies.loginAttemptRepository.create({
         email: strategy.failureEmail,
-        provider: input.provider,
-        ipAddress: input.metadata?.ip ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_IP,
-        userAgent: input.metadata?.userAgent ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_USER_AGENT,
+        provider: request.provider,
+        ipAddress: request.ip,
+        userAgent: request.userAgent,
         success: false,
         failureReason: LOGIN_FAILURE_REASON.OAUTH_TOKEN_INVALID,
         attemptedAt: this.#dependencies.clock.now(),
       });
       throw error;
     }
-    return this.#handleSocialLogin(
-      {
-        providerAccountId: profile.id,
-        email: profile.email ?? undefined,
-        options,
-        metadata: input.metadata,
-      },
-      {
-        ip: input.metadata?.ip ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_IP,
-        userAgent: input.metadata?.userAgent ?? REQUEST_ORIGIN_DEFAULTS.UNKNOWN_USER_AGENT,
-        provider: input.provider,
-      },
-    );
   }
 
   async #handleSocialLogin(
@@ -171,33 +174,40 @@ export class LoginWithOAuthTokenUseCase {
     const effectiveEmail =
       identity.email ??
       `${provider.toLowerCase()}_${identity.providerAccountId.value}@social.aido.kr`;
-    let newUser: { id: string };
+    const { userId, isNew } = await this.#registerOrFindLinked(effectiveEmail, identity, request);
+    if (!isNew) {
+      return this.#loginLinkedUser(userId, request);
+    }
+    this.#dependencies.logger.log({ event: UserLogEvent.USER_REGISTERED, userId, provider });
+
+    const loginResult = await this.#createSessionAndTokens(userId, effectiveEmail, request);
+    return { ...loginResult, isNewUser: true };
+  }
+
+  async #registerOrFindLinked(
+    email: string,
+    identity: SocialIdentity,
+    request: SocialLoginRequest,
+  ): Promise<{ readonly userId: string; readonly isNew: boolean }> {
     try {
-      newUser = await this.#dependencies.registerSocialUser.execute({
-        email: effectiveEmail,
-        provider,
+      const newUser = await this.#dependencies.registerSocialUser.execute({
+        email,
+        provider: request.provider,
         providerAccountId: identity.providerAccountId,
         userName: identity.options.userName,
         profileImage: identity.options.profileImage,
         // 언어를 보내지 않은 가입 요청은 옛 앱이라 한국어 카테고리로 시작한다
         locale: resolveSupportedLocale(identity.metadata?.locale),
       });
+      return { userId: newUser.id, isNew: true };
     } catch (error) {
       const linkedMeanwhile = await this.#findUserLinkedMeanwhile(error, identity, request);
       if (linkedMeanwhile == null) {
         // 그사이 다른 가입이 이메일을 가져갔다. 1.15.0이 User_email_key 제약에 주던 응답이다
-        throw emailAlreadyRegistered(effectiveEmail);
+        throw emailAlreadyRegistered(email);
       }
-      return this.#loginLinkedUser(linkedMeanwhile.value, request);
+      return { userId: linkedMeanwhile.value, isNew: false };
     }
-    this.#dependencies.logger.log({
-      event: UserLogEvent.USER_REGISTERED,
-      userId: newUser.id,
-      provider,
-    });
-
-    const loginResult = await this.#createSessionAndTokens(newUser.id, effectiveEmail, request);
-    return { ...loginResult, isNewUser: true };
   }
 
   async #loginLinkedUser(

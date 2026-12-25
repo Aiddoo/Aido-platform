@@ -297,24 +297,26 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
     return this.#transactionHost.tx;
   }
 
+  async #findPageAnchor(
+    cursor: number,
+    userId: UserId,
+  ): Promise<[categoryOrder: number, sortOrder: number, id: number] | null> {
+    const anchor = await this.#db.query.todo.findFirst({
+      columns: { id: true, sortOrder: true },
+      where: { id: cursor, userId: userId.value },
+      with: { category: { columns: { sortOrder: true } } },
+    });
+    return anchor == null
+      ? null
+      : [requireRecord(anchor.category).sortOrder, anchor.sortOrder, anchor.id];
+  }
+
   async #findPageIds(params: ListTodosParams, publicOnly: boolean): Promise<number[]> {
     const { userId, cursor, size, completed, categoryId, startDate, endDate } = params;
-    let anchorCondition;
-    if (cursor != null) {
-      // 다른 사용자의 할 일 id는 없는 커서와 같게 빈 페이지다
-      const anchor = await this.#db.query.todo.findFirst({
-        columns: { id: true, sortOrder: true },
-        where: { id: cursor, userId: userId.value },
-        with: { category: { columns: { sortOrder: true } } },
-      });
-      if (anchor == null) {
-        return [];
-      }
-      const categoryOrder = requireRecord(anchor.category).sortOrder;
-      anchorCondition = tupleGreaterThan(
-        [todoCategory.sortOrder, todo.sortOrder, todo.id],
-        [categoryOrder, anchor.sortOrder, anchor.id],
-      );
+    const anchor = cursor == null ? null : await this.#findPageAnchor(cursor, userId);
+    // 다른 사용자의 할 일 id는 없는 커서와 같게 빈 페이지다
+    if (cursor != null && anchor == null) {
+      return [];
     }
 
     const ids = await this.#db
@@ -328,7 +330,9 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
           categoryId == null ? undefined : eq(todo.categoryId, categoryId.value),
           publicOnly ? eq(todo.visibility, "PUBLIC") : undefined,
           todoDateCondition(startDate, endDate),
-          anchorCondition,
+          anchor == null
+            ? undefined
+            : tupleGreaterThan([todoCategory.sortOrder, todo.sortOrder, todo.id], anchor),
         ),
       )
       .orderBy(asc(todoCategory.sortOrder), asc(todo.sortOrder), asc(todo.id))

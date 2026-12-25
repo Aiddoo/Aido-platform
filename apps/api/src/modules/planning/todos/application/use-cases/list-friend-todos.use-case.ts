@@ -56,21 +56,17 @@ export class ListFriendTodosUseCase {
     const cursor = input.cursor;
     const size = clampPageSize(input.size);
 
-    const isFirstPage = cursor == null;
     const pageKey = {
       ownerUserId: friendId,
       startDate: input.startDate?.toString() ?? "-",
       endDate: input.endDate?.toString() ?? "-",
       size,
     };
-    let cacheGeneration: string | undefined;
-
-    if (isFirstPage) {
-      const cached = await this.#dependencies.todoCache.readFriendTodosFirstPage(pageKey);
-      cacheGeneration = cached.generation;
-      if (cached.page != null) {
-        return cached.page;
-      }
+    // 첫 페이지만 캐시한다
+    const cached =
+      cursor == null ? await this.#dependencies.todoCache.readFriendTodosFirstPage(pageKey) : null;
+    if (cached?.page != null) {
+      return cached.page;
     }
 
     const repositoryQuery: ListFriendTodosParams = {
@@ -86,10 +82,10 @@ export class ListFriendTodosUseCase {
 
     const response = toCursorPage({ rows, size, toCursor: (todo) => todo.id });
 
-    if (isFirstPage && cacheGeneration != null) {
+    if (cached != null) {
       await this.#dependencies.todoCache.storeFriendTodosFirstPageIfCurrent(
         pageKey,
-        cacheGeneration,
+        cached.generation,
         response,
       );
     }

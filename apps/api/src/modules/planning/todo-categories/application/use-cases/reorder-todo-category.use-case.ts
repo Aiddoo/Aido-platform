@@ -51,7 +51,7 @@ export class ReorderTodoCategoryUseCase {
   }
 
   async execute(input: ReorderTodoCategoryInput): Promise<TodoCategory> {
-    const { categoryId, targetCategoryId, position } = input;
+    const { categoryId, targetCategoryId } = input;
     const userId = UserId.reconstitute(input.userId);
 
     const result = await this.#dependencies.unitOfWork.run(async () => {
@@ -71,29 +71,7 @@ export class ReorderTodoCategoryUseCase {
         return category;
       }
 
-      let plan: SortOrderMovePlan;
-      if (targetCategoryId != null) {
-        const target = await this.#dependencies.repository.findByIdAndUserId(
-          TodoCategoryId.reconstitute(targetCategoryId),
-          userId,
-        );
-        if (target == null) {
-          throw todoCategoryNotFound(TodoCategoryId.reconstitute(targetCategoryId));
-        }
-        plan = planMoveRelativeTo({
-          currentSortOrder: category.sortOrder,
-          targetSortOrder: target.sortOrder,
-          position,
-        });
-      } else {
-        const maxSortOrder = await this.#dependencies.repository.getMaxSortOrder(userId);
-        plan = planMoveToEdge({
-          currentSortOrder: category.sortOrder,
-          position,
-          maxSortOrder,
-        });
-      }
-
+      const plan = await this.#planMove(category, userId, input);
       await this.#dependencies.repository.shiftSortOrders(userId, plan.shift);
       this.#dependencies.afterCommit.register(() =>
         this.#dependencies.todoCache.invalidateFriendTodos(userId),
@@ -111,5 +89,29 @@ export class ReorderTodoCategoryUseCase {
       categoryId: categoryId,
     });
     return result;
+  }
+
+  async #planMove(
+    { sortOrder: currentSortOrder }: TodoCategory,
+    userId: UserId,
+    { targetCategoryId, position }: ReorderTodoCategoryInput,
+  ): Promise<SortOrderMovePlan> {
+    const { repository } = this.#dependencies;
+    if (targetCategoryId == null) {
+      const maxSortOrder = await repository.getMaxSortOrder(userId);
+      return planMoveToEdge({ currentSortOrder, position, maxSortOrder });
+    }
+    const target = await repository.findByIdAndUserId(
+      TodoCategoryId.reconstitute(targetCategoryId),
+      userId,
+    );
+    if (target == null) {
+      throw todoCategoryNotFound(TodoCategoryId.reconstitute(targetCategoryId));
+    }
+    return planMoveRelativeTo({
+      currentSortOrder,
+      targetSortOrder: target.sortOrder,
+      position,
+    });
   }
 }

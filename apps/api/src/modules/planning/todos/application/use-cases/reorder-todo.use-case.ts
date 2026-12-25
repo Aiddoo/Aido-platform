@@ -67,26 +67,12 @@ export class ReorderTodoUseCase {
         TodoLockKeys.todo(id),
         ...(targetTodoId == null ? [] : [TodoLockKeys.todo(targetTodoId)]),
       ]);
-      let todo = await this.#lockTodo(todoId, ownerId);
+      const locked = await this.#lockTodo(todoId, ownerId);
       if (targetTodoId === id) {
         return;
       }
 
-      const target = targetTodoId == null ? null : await this.#findTarget(targetTodoId, ownerId);
-
-      // 이웃 사이 값 한 행만 쓰고, 사이가 없을 때만 그 사용자 순서를 간격 있게 다시 매긴 뒤 다시 계산한다
-      let sortOrder = await this.#planSortOrder(todo, target, position);
-      if (sortOrder == null) {
-        await this.#dependencies.todoRepository.renumberSortOrders(ownerId);
-        // 다시 매기면 옮길 할 일과 기준 할 일의 값도 바뀐다. 옛 값과 새 자리가 같아도 저장을 건너뛰지 않게 다시 읽는다
-        todo = await this.#lockTodo(todoId, ownerId);
-        const renumberedTarget =
-          targetTodoId == null ? null : await this.#findTarget(targetTodoId, ownerId);
-        sortOrder = await this.#planSortOrder(todo, renumberedTarget, position);
-      }
-      if (sortOrder == null) {
-        throw todoSortOrderExhausted();
-      }
+      const { todo, sortOrder } = await this.#findPlace(locked, targetTodoId, position);
       if (todo.moveTo(sortOrder, this.#dependencies.clock.now())) {
         await this.#dependencies.todoRepository.save(todo);
       }
@@ -106,6 +92,26 @@ export class ReorderTodoUseCase {
       throw todoNotFound(id);
     }
     return response;
+  }
+
+  // 이웃 사이 값 한 행만 쓰고, 사이가 없을 때만 그 사용자 순서를 간격 있게 다시 매긴 뒤 다시 계산한다
+  async #findPlace(
+    locked: Todo,
+    targetTodoId: number | undefined,
+    position: ReorderPosition,
+  ): Promise<{ readonly todo: Todo; readonly sortOrder: number }> {
+    const sortOrder = await this.#planSortOrder(locked, targetTodoId, position);
+    if (sortOrder != null) {
+      return { todo: locked, sortOrder };
+    }
+    await this.#dependencies.todoRepository.renumberSortOrders(locked.userId);
+    // 다시 매기면 옮길 할 일과 기준 할 일의 값도 바뀐다. 옛 값과 새 자리가 같아도 저장을 건너뛰지 않게 다시 읽는다
+    const renumbered = await this.#lockTodo(locked.id, locked.userId);
+    const renumberedSortOrder = await this.#planSortOrder(renumbered, targetTodoId, position);
+    if (renumberedSortOrder == null) {
+      throw todoSortOrderExhausted();
+    }
+    return { todo: renumbered, sortOrder: renumberedSortOrder };
   }
 
   async #lockTodo(todoId: TodoId, ownerId: UserId): Promise<Todo> {
@@ -129,12 +135,12 @@ export class ReorderTodoUseCase {
 
   async #planSortOrder(
     moving: Todo,
-    target: Todo | null,
+    targetTodoId: number | undefined,
     position: ReorderPosition,
   ): Promise<number | null> {
     const { userId: ownerId, id: todoId } = moving;
     const { todoRepository } = this.#dependencies;
-    if (target == null) {
+    if (targetTodoId == null) {
       const edge = await todoRepository.findEdgeSortOrder(
         ownerId,
         position === "before" ? "first" : "last",
@@ -142,6 +148,7 @@ export class ReorderTodoUseCase {
       );
       return planReorderToEdge(position, edge);
     }
+    const target = await this.#findTarget(targetTodoId, ownerId);
     const beyond = await todoRepository.findAdjacentSortOrder(ownerId, {
       from: { id: target.id, sortOrder: target.sortOrder },
       direction: position === "before" ? "previous" : "next",

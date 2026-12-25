@@ -13,19 +13,28 @@ export type JobSettler<TPayload extends object> = (
   onFailure: JobFailureReporter<TPayload>,
 ) => Promise<JobResult[]>;
 
-export async function settleWholeBatch<TPayload extends object>(
+// 묶음 통째의 실패는 작업마다 보고한 뒤 다시 던져 pg-boss가 묶음을 실패로 적게 한다
+async function runBatch<TPayload extends object, TResult>(
   jobs: readonly JobEnvelope<TPayload>[],
-  handler: (jobs: readonly JobEnvelope<TPayload>[]) => Promise<void>,
+  handler: (jobs: readonly JobEnvelope<TPayload>[]) => Promise<TResult>,
   onFailure: JobFailureReporter<TPayload>,
-): Promise<JobResult[]> {
+): Promise<TResult> {
   try {
-    await handler(jobs);
+    return await handler(jobs);
   } catch (error) {
     for (const job of jobs) {
       onFailure(job, error);
     }
     throw error;
   }
+}
+
+export async function settleWholeBatch<TPayload extends object>(
+  jobs: readonly JobEnvelope<TPayload>[],
+  handler: (jobs: readonly JobEnvelope<TPayload>[]) => Promise<void>,
+  onFailure: JobFailureReporter<TPayload>,
+): Promise<JobResult[]> {
+  await runBatch(jobs, handler, onFailure);
   return jobs.map(({ id }) => ({ id, status: "completed" }));
 }
 
@@ -34,15 +43,7 @@ export async function settleBatchFailures<TPayload extends object>(
   handler: (jobs: readonly JobEnvelope<TPayload>[]) => Promise<JobBatchFailures>,
   onFailure: JobFailureReporter<TPayload>,
 ): Promise<JobResult[]> {
-  let failures: JobBatchFailures;
-  try {
-    failures = await handler(jobs);
-  } catch (error) {
-    for (const job of jobs) {
-      onFailure(job, error);
-    }
-    throw error;
-  }
+  const failures = await runBatch(jobs, handler, onFailure);
   return jobs.map((job): JobResult => {
     if (!failures.has(job.id)) {
       return { id: job.id, status: "completed" };

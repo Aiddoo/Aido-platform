@@ -41,15 +41,8 @@ export class QuotaChargedGenerationAdapter extends ChargedGenerationPort {
 
   async settle<T>(input: SettleChargedGenerationInput<T>): Promise<ChargedGenerationResult<T>> {
     const { quota } = this.#dependencies;
-    const { reservation, generate, beforeCommit } = input;
-    let generated: ChargedGeneration<T>;
-    try {
-      generated = await generate();
-    } catch (error) {
-      const refunded = await quota.refund(reservation, "FAILED");
-      throw refunded ? error : withoutChargedClaim(error);
-    }
-    const { result, outcome } = generated;
+    const { reservation, beforeCommit } = input;
+    const { result, outcome } = await this.#generateOrRefund(input);
     return match(outcome)
       .with("EMPTY", async () => {
         const refunded = await quota.refund(reservation, "NO_ACTION");
@@ -101,6 +94,18 @@ export class QuotaChargedGenerationAdapter extends ChargedGenerationPort {
         errorType: toErrorType(error),
       });
       return null;
+    }
+  }
+
+  async #generateOrRefund<T>({
+    reservation,
+    generate,
+  }: SettleChargedGenerationInput<T>): Promise<ChargedGeneration<T>> {
+    try {
+      return await generate();
+    } catch (error) {
+      const refunded = await this.#dependencies.quota.refund(reservation, "FAILED");
+      throw refunded ? error : withoutChargedClaim(error);
     }
   }
 }

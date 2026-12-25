@@ -18,6 +18,26 @@
 | generator, overload, 타입 가드    | 함수 안에서도 `function` 선언                         | 리뷰                              |
 | 테스트                            | 화살표 콜백, 도우미는 `function` 선언                 | 리뷰                              |
 
+## `let`을 쓰는 자리
+
+기본은 `const`다. 다시 대입하지 않는 `let`은 `prefer-const`가 막고, 아래는 리뷰로 본다.
+
+- 쓴다: 쪽 넘기기 위치, 글자·해시를 훑는 계산, 구독·타이머처럼 시간이 지나며 바뀌는 상태.
+- 쓰지 않는다: 합계 모으기(`sum`·`sumBy`), 갈래나 `try` 안에서 값 채우기. 값을 돌려주는 함수·메서드로 뺀다.
+
+```ts
+// 나쁨: 어느 갈래가 값을 채웠는지 끝까지 읽어야 안다
+let plan: SortOrderMovePlan;
+if (targetId == null) {
+  plan = planMoveToEdge(…);
+} else {
+  plan = planMoveRelativeTo(…);
+}
+
+// 좋음: 갈래마다 바로 돌려준다
+const plan = await this.#planMove(category, userId, input);
+```
+
 ## 앱 class와 서버 class가 다른 이유
 
 - 서버: Nest 데코레이터는 prototype 메서드에 붙는다. Entity는 행마다 만들어져 필드로 함수를 두면 그만큼 메모리를 쓴다.

@@ -48,7 +48,7 @@ export class ReorderFriendUseCase {
   }
 
   async execute(command: ReorderFriendCommand): Promise<FriendReadModel> {
-    const { unitOfWork, mutationLock, friendshipRepository, friendReader, clock, logger } =
+    const { unitOfWork, mutationLock, friendshipRepository, friendReader, logger } =
       this.#dependencies;
     const userId = UserId.reconstitute(command.userId);
     const friendshipId = FriendshipId.reconstitute(command.friendshipId);
@@ -64,16 +64,7 @@ export class ReorderFriendUseCase {
         throw reorderFriendNotFound(friendshipId);
       }
 
-      let hasMoved = false;
-      if (command.targetFriendshipId !== command.friendshipId) {
-        const plan = await this.#planMove(friendship, userId, command);
-        const now = clock.now();
-        await friendshipRepository.shiftFriendSortOrders(userId, plan.shift, now);
-        hasMoved = friendship.moveTo(plan.sortOrder, now);
-        if (hasMoved) {
-          await friendshipRepository.save(friendship);
-        }
-      }
+      const hasMoved = await this.#move(friendship, userId, command);
 
       const found = await friendReader.findFriendById(friendshipId);
       if (found == null) {
@@ -91,6 +82,25 @@ export class ReorderFriendUseCase {
       });
     }
     return friend;
+  }
+
+  async #move(
+    friendship: Friendship,
+    userId: UserId,
+    command: ReorderFriendCommand,
+  ): Promise<boolean> {
+    if (command.targetFriendshipId === command.friendshipId) {
+      return false;
+    }
+    const { friendshipRepository, clock } = this.#dependencies;
+    const plan = await this.#planMove(friendship, userId, command);
+    const now = clock.now();
+    await friendshipRepository.shiftFriendSortOrders(userId, plan.shift, now);
+    const hasMoved = friendship.moveTo(plan.sortOrder, now);
+    if (hasMoved) {
+      await friendshipRepository.save(friendship);
+    }
+    return hasMoved;
   }
 
   async #planMove(
