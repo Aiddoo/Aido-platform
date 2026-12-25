@@ -15,7 +15,6 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, IconButton, PlusIcon, Text, TextSkeleton } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { formatCappedCount } from '@src/shared/utils/number-format';
 import { useMutation } from '@tanstack/react-query';
 import { range, take } from 'es-toolkit';
 import { useRouter } from 'expo-router';
@@ -32,6 +31,7 @@ import { LIFTED_ROW_ANIMATIONS, TODO_FIRST_LINE_HEIGHT_PT } from '../constants/t
 import type { CategoryCompletion } from '../domains/daily-completion.model';
 import type { TodoCategoryGroup } from '../domains/todo-list.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
+import { useFormatGroupCount } from '../hooks/use-format-group-count';
 import { useVisibleTodos } from '../hooks/use-visible-todos';
 import { useReorderTodoMutationOptions } from '../queries/todo.mutations';
 import {
@@ -48,8 +48,6 @@ import { TodoRow } from './todo-row';
 /** 끝낸 줄이 제자리에 머무는 시간. 잘못 눌렀으면 이 사이에 다시 누른다 */
 const SETTLE_DELAY_MS = 1_100;
 const PLUS_ICON_SIZE = 16;
-/** 카테고리 머리의 수. 넘으면 "999+"라 이름이 밀리지 않는다 */
-const MAX_SHOWN_COUNT = 999;
 
 interface TodoGroupProps extends Pick<MyTodoRowProps, 'date' | 'isPushOff'> {
   group: TodoCategoryGroup<TodoCategoryWithCount>;
@@ -212,13 +210,8 @@ function TodoGroupHeader({ category, date, totalCount, completedCount }: TodoGro
   const router = useRouter();
   const push = useSingleTap(router.push);
   const isOptimistic = TodoCategoryPolicy.isOptimisticCategory(category);
-  const countLabel =
-    completedCount === totalCount
-      ? t('list.allDone')
-      : t('list.categoryCount', {
-          completed: formatCappedCount(completedCount, MAX_SHOWN_COUNT),
-          total: formatCappedCount(totalCount, MAX_SHOWN_COUNT),
-        });
+  const formatGroupCount = useFormatGroupCount();
+  const countLabel = formatGroupCount({ completedCount, totalCount });
 
   return (
     <HStack align="center" className="pl-1" style={{ minHeight: TODO_FIRST_LINE_HEIGHT_PT.md }}>

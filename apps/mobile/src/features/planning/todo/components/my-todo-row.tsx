@@ -2,11 +2,9 @@ import {
   selectTimeFormat,
   useGetPreferenceQueryOptions,
 } from '@src/features/identity/preference/queries/preference.queries';
-import { ANIMATION } from '@src/shared/constants/animation';
 import type { DateKey } from '@src/shared/date/date-key';
 import { useAccessibilityFocus } from '@src/shared/hooks/use-accessibility-focus';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { type EffectLevel, useEffectLevel } from '@src/shared/hooks/use-effect-level';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -19,7 +17,6 @@ import {
   IconButton,
   IconCountButton,
   MoreIcon,
-  ThreadLine,
 } from '@src/shared/ui';
 import {
   getAccessibilityActionProps,
@@ -27,9 +24,6 @@ import {
 } from '@src/shared/utils/accessibility-actions';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import type { ComponentProps } from 'react';
-import { StyleSheet } from 'react-native';
-import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { SUB_TODO_THREAD } from '../constants/todo-row.constants';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
@@ -39,6 +33,7 @@ import { useRevealTodoRow } from '../hooks/use-todo-reveal';
 import { useToggleTodoWithReviewMutationOptions } from '../hooks/use-toggle-todo-with-review-mutation-options';
 import { getTodoRowLabel } from '../utils/todo-row.view-model';
 import { formatTodoTime } from '../utils/todo-time.view-model';
+import { SubTodoTrunk } from './sub-todo-trunk';
 import { SubTodos } from './sub-todos';
 import { TODO_ROW_ACCESSIBILITY_ACTION, TodoRow } from './todo-row';
 
@@ -188,42 +183,5 @@ export function MyTodoRow({
         <SubTodos todo={todo} date={date} />
       </HeightReveal>
     </>
-  );
-}
-
-/** 실이 하위 줄의 높이와 함께 옅어지고 짙어진다. 처음부터 펼친 줄은 움직임 없이 그린다 */
-const TRUNK_FADE = {
-  full: {
-    entering: FadeIn.duration(ANIMATION.durationMs.normal),
-    exiting: FadeOut.duration(ANIMATION.durationMs.normal),
-  },
-  light: {},
-  still: {},
-} as const satisfies Record<
-  EffectLevel,
-  Pick<ComponentProps<typeof Animated.View>, 'entering' | 'exiting'>
->;
-
-/** 부모 도장에서 하위 할 일로 내려가는 실. 하위 할 일을 하나라도 끝내면 카테고리 색으로 물든다 */
-function SubTodoTrunk({ todo, isVisible }: { todo: Todo; isVisible: boolean }) {
-  const effectLevel = useEffectLevel();
-
-  return (
-    <LayoutAnimationConfig skipEntering>
-      {isVisible && (
-        <Animated.View
-          {...TRUNK_FADE[effectLevel]}
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-        >
-          <ThreadLine.Trunk
-            x={SUB_TODO_THREAD.x}
-            top={SUB_TODO_THREAD.top}
-            color={todo.category.color}
-            isDone={todo.subTodos.some((subTodo) => subTodo.completed)}
-          />
-        </Animated.View>
-      )}
-    </LayoutAnimationConfig>
   );
 }
