@@ -249,7 +249,7 @@ export const PremiumAccessPolicy = {
     return access.endsAt == null ? null : { type: 'free', date: access.endsAt };
   },
 
-  /** 서버가 다시 계산한 값이 하나라도 바뀌면 한도·사용량 같은 프리미엄 의존 데이터도 달라진다 */
+  /** 한도·사용량을 다시 받아야 하는 변화인지. 요금제 종류와 지난 보상이 끝난 시각은 한도를 바꾸지 않아 견주지 않는다 */
   hasChanged(previous: PremiumAccess, next: PremiumAccess): boolean {
     return (
       previous.source !== next.source ||

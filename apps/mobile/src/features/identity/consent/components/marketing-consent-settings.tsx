@@ -3,6 +3,7 @@ import { SettingsListGroup } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import type { ComponentProps, ComponentType } from 'react';
 
+import { ConsentPolicy } from '../domains/consent.model';
 import {
   useUpdateMarketingConsentMutationOptions,
   useUpdateMarketingPushConsentMutationOptions,
@@ -31,7 +32,7 @@ export function MarketingConsentSettings({
       <SettingsListGroup.Toggle
         label={t('settings.marketingLabel')}
         description={t('settings.marketingDescription')}
-        isSelected={consent.marketingAgreedAt != null}
+        isSelected={ConsentPolicy.hasAgreedToMarketing(consent)}
         onSelectedChange={(agreed) => updateMarketingConsent.mutate({ agreed })}
         isDisabled={updateMarketingConsent.isPending}
       />
@@ -45,7 +46,7 @@ export function MarketingConsentSettings({
             <MarketingPushDescription />
           )
         }
-        isSelected={consent.marketingPushAgreedAt != null}
+        isSelected={ConsentPolicy.hasAgreedToMarketingPush(consent)}
         onSelectedChange={(agreed) =>
           updateMarketingPushConsent.mutate({ agreed, source: 'settings' })
         }

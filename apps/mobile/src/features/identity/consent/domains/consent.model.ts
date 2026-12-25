@@ -44,6 +44,14 @@ export type UpdateAiDataSharingConsentResult = z.infer<
 >;
 
 export const ConsentPolicy = {
+  hasAgreedToMarketing(consent: Consent): boolean {
+    return consent.marketingAgreedAt != null;
+  },
+
+  hasAgreedToMarketingPush(consent: Consent): boolean {
+    return consent.marketingPushAgreedAt != null;
+  },
+
   /** 이전 안내 버전 동의도 AGREED다. 서버가 그 버전의 처리 업체만 쓰므로 기능은 그대로 동작한다 */
   hasAgreedToAiDataSharing(consent: Consent): boolean {
     return consent.aiDataSharingDecision === AI_DATA_SHARING_DECISION.AGREED;
