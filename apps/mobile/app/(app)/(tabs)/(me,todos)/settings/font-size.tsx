@@ -51,13 +51,15 @@ function TodoPreview() {
         accessible
         pointerEvents="none"
         left={<TodoRow.Checkbox isSelected={false} onSelectedChange={noop} />}
-        top={<TodoRow.Label isCompleted={false}>{t('fontSize.previewTodo')}</TodoRow.Label>}
-        bottom={
-          <TodoRow.ScheduleLine
-            repeat={null}
-            isRepeating={false}
-            timeLabel={t('fontSize.previewTime')}
-          />
+        contents={
+          <>
+            <TodoRow.Label isCompleted={false}>{t('fontSize.previewTodo')}</TodoRow.Label>
+            <TodoRow.ScheduleLine
+              repeat={null}
+              isRepeating={false}
+              timeLabel={t('fontSize.previewTime')}
+            />
+          </>
         }
       />
     </SettingsListGroup.Custom>
