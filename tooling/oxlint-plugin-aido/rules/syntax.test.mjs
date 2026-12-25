@@ -71,11 +71,52 @@ tester.run('worklet-param-default', rules['worklet-param-default'], {
   ],
 });
 
-tester.run('no-role-comparison', rules['no-role-comparison'], {
-  valid: ['const isAdmin = UserPolicy.isAdmin(user);', 'const same = role == USER_ROLE.ADMIN;'],
+const LIMITS_IMPORT = "import { TODO_LIMITS } from '@aido/api/vocabulary';\n";
+const MODEL_FIELDS = [{ modelFields: true }];
+
+tester.run('no-business-comparison', rules['no-business-comparison'], {
+  valid: [
+    'const isAdmin = UserPolicy.isAdmin(user);',
+    'const same = role == USER_ROLE.ADMIN;',
+    // modelFields를 켜지 않은 자리(domains 밖의 훅·view-model)는 역할과 출처만 본다
+    "const isWeekly = repeat.frequency === 'WEEKLY';",
+    `${LIMITS_IMPORT}const isFull = TODO_LIMITS.TITLE_MAX_LENGTH <= title.length;`,
+    { code: 'hasTodoPriority(value.priority);', options: MODEL_FIELDS },
+    // 판별 유니온의 갈래, 폼 칸이 고른 값, 고르는 중인 화면 상태
+    { code: "const isNew = current.kind === 'NEW_CATEGORY';", options: MODEL_FIELDS },
+    { code: "const isTime = field.value === 'TIME';", options: MODEL_FIELDS },
+    { code: "const isEndless = endType === 'NEVER';", options: MODEL_FIELDS },
+    { code: "const isDark = theme.mode === 'dark';", options: MODEL_FIELDS },
+    // 한도를 값으로 넘기는 것과 화면 상수 비교
+    {
+      code: `${LIMITS_IMPORT}const input = <Input maxLength={TODO_LIMITS.TITLE_MAX_LENGTH} />;`,
+      options: MODEL_FIELDS,
+    },
+    { code: 'const isWide = SHEET_LIMITS.MAX_WIDTH < width;', options: MODEL_FIELDS },
+  ],
   invalid: [
     { code: 'const isAdmin = user.role === USER_ROLE.ADMIN;', errors: 1 },
     { code: 'const isTrial = PREMIUM_SOURCE.TRIAL !== source;', errors: 1 },
+    {
+      code: 'const isAdmin = user.role === USER_ROLE.ADMIN;',
+      options: MODEL_FIELDS,
+      errors: [{ message: /역할과 프리미엄 출처/ }],
+    },
+    {
+      code: "const hasPriority = value.priority != null && value.priority !== 'NONE';",
+      options: MODEL_FIELDS,
+      errors: [{ message: /업무 값과 비교/ }],
+    },
+    {
+      code: "const isOn = 'TWENTY_FOUR_HOUR' === preference?.timeFormat;",
+      options: MODEL_FIELDS,
+      errors: 1,
+    },
+    {
+      code: `${LIMITS_IMPORT}const isTooLong = value.trim().length > TODO_LIMITS.TITLE_MAX_LENGTH;`,
+      options: MODEL_FIELDS,
+      errors: [{ message: /업무 한도/ }],
+    },
   ],
 });
 

@@ -1,4 +1,4 @@
-import { getCalleeName, getMemberNames, isFunction, unwrap } from '../ast.mjs';
+import { getCalleeName, getImportedName, getMemberNames, isFunction, unwrap } from '../ast.mjs';
 
 const STRICT_EQUALITY = new Set(['===', '!==']);
 
@@ -213,17 +213,92 @@ const workletParamDefault = {
 
 const ROLE_CONSTANTS = new Set(['USER_ROLE', 'PREMIUM_SOURCE']);
 
-// 역할과 프리미엄 출처 판별은 domains의 Policy가 한다
-const noRoleComparison = {
-  meta: { type: 'suggestion' },
-  createOnce(context) {
+const COMPARISON = new Set(['===', '!==', '<', '<=', '>', '>=']);
+// kind는 판별 유니온의 갈래를 좁히고, value는 폼 칸이 고른 값(`field.value === 'TIME'`)이라 업무 규칙이 아니다
+const UI_STATE_FIELDS = new Set(['kind', 'value']);
+const VOCABULARY_VALUE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u;
+const LIMIT_CONSTANT = /_(?:LIMITS|RULES)$/u;
+
+function isVocabularyLiteral(node) {
+  const target = unwrap(node);
+  return (
+    target?.type === 'Literal' &&
+    typeof target.value === 'string' &&
+    VOCABULARY_VALUE.test(target.value)
+  );
+}
+
+function isModelField(node) {
+  const target = unwrap(node);
+  return (
+    target?.type === 'MemberExpression' &&
+    !target.computed &&
+    !UI_STATE_FIELDS.has(target.property.name)
+  );
+}
+
+// 역할과 프리미엄 출처는 어디서든 Policy가 판별한다. modelFields를 켠 컴포넌트와 route에서는
+// 모델 칸을 업무 값과, 값을 업무 한도(`TODO_LIMITS.…`)와 견주는 식도 모델에 둔다
+const noBusinessComparison = {
+  meta: {
+    type: 'suggestion',
+    schema: [
+      {
+        type: 'object',
+        properties: { modelFields: { type: 'boolean' } },
+        additionalProperties: false,
+      },
+    ],
+  },
+  create(context) {
+    const checksModelFields = context.options[0]?.modelFields ?? false;
+    const limitNames = new Set();
     return {
+      ImportDeclaration(node) {
+        if (node.source.value !== '@aido/api/vocabulary') {
+          return;
+        }
+        for (const specifier of node.specifiers) {
+          if (
+            specifier.type === 'ImportSpecifier' &&
+            LIMIT_CONSTANT.test(getImportedName(specifier))
+          ) {
+            limitNames.add(specifier.local.name);
+          }
+        }
+      },
       BinaryExpression(node) {
+        if (!COMPARISON.has(node.operator)) {
+          return;
+        }
+        const sides = [node.left, node.right];
         if (
           STRICT_EQUALITY.has(node.operator) &&
-          [node.left, node.right].some((side) => ROLE_CONSTANTS.has(getMemberNames(side)?.[0]))
+          sides.some((side) => ROLE_CONSTANTS.has(getMemberNames(side)?.[0]))
         ) {
           context.report({ node, message: '역할과 프리미엄 출처 판별은 Policy에 둡니다.' });
+          return;
+        }
+        if (!checksModelFields) {
+          return;
+        }
+        if (
+          STRICT_EQUALITY.has(node.operator) &&
+          sides.some(isVocabularyLiteral) &&
+          sides.some(isModelField)
+        ) {
+          context.report({
+            node,
+            message:
+              '컴포넌트에서 모델 칸을 업무 값과 비교하지 않습니다. 모델이 있으면 Policy 메서드로, 폼처럼 값만 있으면 모델 파일의 순수 함수로 옮기세요(hasTodoPriority(value.priority)).',
+          });
+        }
+        if (sides.some((side) => limitNames.has(getMemberNames(side)?.[0]))) {
+          context.report({
+            node,
+            message:
+              '컴포넌트에서 업무 한도를 다시 판정하지 않습니다. 모델 파일의 함수나 폼 스키마의 오류를 쓰세요(isTodoTitleTooLong(title)). maxLength와 글자 수 표시로 넘기는 것은 됩니다.',
+          });
         }
       },
     };
@@ -301,5 +376,5 @@ export default {
   'range-comparison-order': rangeComparisonOrder,
   'function-declaration': functionDeclaration,
   'worklet-param-default': workletParamDefault,
-  'no-role-comparison': noRoleComparison,
+  'no-business-comparison': noBusinessComparison,
 };

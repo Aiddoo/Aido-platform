@@ -5,7 +5,13 @@ import { createDateKey } from '@src/testing/date-key';
 import { createParentTodo, createSubTodo } from '../__tests__/sub-todo.fixtures';
 import { SubTodoPolicy } from './sub-todo.model';
 import type { TodoRepeat } from './todo-repeat.model';
-import { createSingleLineTitle, createTodoTitle, TodoPolicy } from './todo.model';
+import {
+  createSingleLineTitle,
+  createTodoTitle,
+  hasTodoPriority,
+  isTodoTitleTooLong,
+  TodoPolicy,
+} from './todo.model';
 
 function createParentOf(subTodos: ReturnType<typeof createSubTodo>[]) {
   return createParentTodo({ subTodos });
@@ -69,6 +75,42 @@ const REPEAT_RULE: TodoRepeat = {
 const RULE_OCCURRENCE = createParentTodo({ recurrenceGroupId: 'series-1', repeat: REPEAT_RULE });
 const RULELESS_OCCURRENCE = createParentTodo({ recurrenceGroupId: 'old-group', repeat: null });
 const SINGLE_TODO = createParentTodo({ recurrenceGroupId: null, repeat: null });
+
+describe('isTodoTitleTooLong', () => {
+  it.each([
+    { name: '한도와 같은 글', title: '가'.repeat(TODO_LIMITS.TITLE_MAX_LENGTH), expected: false },
+    {
+      name: '한도보다 한 글자 긴 글',
+      title: '가'.repeat(TODO_LIMITS.TITLE_MAX_LENGTH + 1),
+      expected: true,
+    },
+    {
+      name: '앞뒤 공백을 빼면 한도 안인 글',
+      title: ` ${'가'.repeat(TODO_LIMITS.TITLE_MAX_LENGTH)} `,
+      expected: false,
+    },
+  ])('$name이면 $expected다', ({ title, expected }) => {
+    // When
+    const result = isTodoTitleTooLong(title);
+
+    // Then
+    expect(result).toBe(expected);
+  });
+});
+
+describe('hasTodoPriority', () => {
+  it.each([
+    { priority: undefined, expected: false },
+    { priority: 'NONE', expected: false },
+    { priority: 'LOW', expected: true },
+  ] as const)('우선순위가 $priority이면 $expected다', ({ priority, expected }) => {
+    // When
+    const result = hasTodoPriority(priority);
+
+    // Then
+    expect(result).toBe(expected);
+  });
+});
 
 describe('TodoPolicy', () => {
   describe('findLocalTime', () => {

@@ -1,5 +1,6 @@
 import { TODO_LIMITS } from '@aido/api/vocabulary';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
+import { isTodoTitleTooLong } from '@src/features/planning/todo/domains/todo.model';
 import { useTranslation } from '@src/shared/i18n';
 import type { ComponentProps } from 'react';
 
@@ -16,8 +17,8 @@ interface TodoCreateTitleInputProps extends Omit<
 /** 새 할 일의 제목 칸. 한도를 넘은 글을 지우지 않고 알리며, 붙여넣은 여러 줄은 나눌지 묻게 넘긴다 */
 export function TodoCreateTitleInput({ value, onLinesPaste, ...props }: TodoCreateTitleInputProps) {
   const { t } = useTranslation('validation');
-  // 폼 스키마와 같이 앞뒤 공백을 빼고 센다. 저장이 꺼진 이유를 칸 아래에 바로 보인다
-  const isTooLong = value.trim().length > TODO_LIMITS.TITLE_MAX_LENGTH;
+  // 저장이 꺼진 이유를 칸 아래에 바로 보인다
+  const isTooLong = isTodoTitleTooLong(value);
 
   return (
     // maxLength는 붙여넣은 여러 줄과 말한 글의 200자 뒤를 지워 쓰지 않는다

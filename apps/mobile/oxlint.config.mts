@@ -169,7 +169,7 @@ export default defineConfig({
         'aido/no-render-call': 'error',
         'aido/tabs-label-text': 'error',
         'aido/form-shape': 'error',
-        'aido/no-role-comparison': 'error',
+        'aido/no-business-comparison': 'error',
         'aido/query-key-location': 'error',
         'aido/namespace-function-name': 'error',
         'aido/no-destructured-search-params': 'error',
@@ -427,9 +427,16 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/**/components/**', 'app/**'],
+      excludeFiles: TEST_FILES,
+      rules: {
+        'aido/no-business-comparison': ['error', { modelFields: true }],
+      },
+    },
+    {
       files: ['src/**/domains/**'],
       rules: {
-        'aido/no-role-comparison': 'off',
+        'aido/no-business-comparison': 'off',
       },
     },
     {

@@ -38,6 +38,7 @@ import { match } from 'ts-pattern';
 import { isReminderTurnedOff } from '../domains/todo-reminder.model';
 import { type TodoSchedule, TodoSchedulePolicy } from '../domains/todo-schedule.model';
 import { getToggledVisibility, isPrivateVisibility } from '../domains/todo-visibility.model';
+import { hasTodoPriority } from '../domains/todo.model';
 import { useOpenTodoRepeatPicker } from '../hooks/use-open-todo-repeat-picker';
 import type { TodoFormValues } from '../schemas/todo-form.schema';
 import { formatTodoPeriod } from '../utils/todo-period.view-model';
@@ -97,7 +98,7 @@ export function TodoScheduleChips<TValue extends TodoScheduleChipsValue>({
           <TodoScheduleChips.Repeat {...field} />
         </ChipSlot>
       )}
-      {value.priority != null && value.priority !== 'NONE' && (
+      {hasTodoPriority(value.priority) && (
         <ChipSlot>
           <TodoScheduleChips.Priority {...field} />
         </ChipSlot>

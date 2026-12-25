@@ -4,6 +4,7 @@ import {
   TODO_LIMITS,
   TODO_PRIORITIES,
   TODO_REMINDER_LIMITS,
+  type TodoPriority,
 } from '@aido/api/vocabulary';
 import { todoCategorySchema } from '@src/features/planning/category/domains/todo-category.model';
 import { dateKeySchema, type DateKey } from '@src/shared/date/date-key';
@@ -85,6 +86,16 @@ export function splitTodoTitleLines(text: string): string[] {
 /** 제목은 한 줄이다. 붙여넣은 줄은 글자를 잃지 않게 빈칸으로 잇고, 한 줄이면 쓰는 중인 앞뒤 빈칸까지 그대로 둔다 */
 export function createSingleLineTitle(text: string): string {
   return LINE_BREAK.test(text) ? splitTodoTitleLines(text).join(' ') : text;
+}
+
+// 폼 스키마·서버와 같이 앞뒤 공백을 빼고 센다
+export function isTodoTitleTooLong(title: string): boolean {
+  return TODO_LIMITS.TITLE_MAX_LENGTH < title.trim().length;
+}
+
+// 할 일이 아직 없는 작성 폼도 묻는다. 고르지 않은 칸과 '없음'은 같다
+export function hasTodoPriority(priority: TodoPriority | undefined): boolean {
+  return priority != null && priority !== 'NONE';
 }
 
 function withSubTodos(todo: Todo, subTodos: SubTodo[]): Todo {
