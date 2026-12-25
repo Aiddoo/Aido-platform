@@ -68,7 +68,6 @@ describe("이메일 발송 큐 (실제 pg-boss + PostgreSQL)", () => {
   const alerts = new RecordingOperationalAlert();
 
   beforeAll(async () => {
-    suppressLogger();
     testDatabase = new TestDatabase();
     const client = await testDatabase.start();
     const connectionString = testDatabase.getConnectionUri();
@@ -131,6 +130,7 @@ describe("이메일 발송 큐 (실제 pg-boss + PostgreSQL)", () => {
       .overrideProvider(notificationEmailMessagesConfig.KEY)
       .useValue(FIXTURE_EMAIL_CONFIG)
       .compile();
+    suppressLogger();
     await module.init();
     sendCodeEmail = module.get(SendCodeEmailUseCase);
     sendUserReportEmail = module.get(SendUserReportEmailUseCase);
