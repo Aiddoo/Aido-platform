@@ -193,6 +193,17 @@ export default defineConfig({
       },
     },
     {
+      files: [
+        'apps/api/src/modules/*/*/{domain,application}/**/*.ts',
+        'apps/api/src/modules/*/shared/**/*.ts',
+        'apps/api/src/shared/**/*.ts',
+      ],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/no-clock-read': ['error', { allowElapsed: true }],
+      },
+    },
+    {
       files: ['apps/api/src/modules/**/*.controller.ts'],
       rules: {
         'aido/controller-contract': 'error',

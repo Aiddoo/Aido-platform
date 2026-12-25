@@ -153,7 +153,7 @@ export const NOTES_MEMOS_PROVIDERS = [
 ] satisfies Provider[];
 ```
 
-- **Clock**: `ClockPort.now(): Temporal.Instant`(운영 `SystemClock`, 테스트 `FixedClock`). Domain·UseCase에서 `new Date()`·`Date.now()`를 쓰지 않는다.
+- **Clock**: `ClockPort.now(): Temporal.Instant`(운영 `SystemClock`, 테스트 `FixedClock`). Domain·UseCase에서 `new Date()`·`Date.now()`를 쓰지 않는다(Oxlint `aido/no-clock-read`. 걸린 시간을 재는 `performance.now()`는 된다).
 - **페이지네이션**: Application은 `shared/application/cursor-page.ts`의 `CursorPage<TItem, TCursor>`와 순수 함수 `toCursorPage` 하나를 쓴다. 클래스·DI로 감싸지 않는다.
 
 ## 트랜잭션과 외부 작업
