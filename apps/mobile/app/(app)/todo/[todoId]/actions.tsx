@@ -13,7 +13,9 @@ export default function TodoActionsSheetRoute() {
 
   return (
     <SheetRouteScreen>
-      <TodoActionsBottomSheet summary={TodoThanksSummary} />
+      <TodoActionsBottomSheet>
+        {(sheet) => <TodoThanksSummary onClose={sheet.close} />}
+      </TodoActionsBottomSheet>
     </SheetRouteScreen>
   );
 }

@@ -1,4 +1,3 @@
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ChecklistDuoIcon,
@@ -110,7 +109,6 @@ interface TodoMoreOptionsMenuProps {
 
 function TodoMoreOptionsMenu({ rows, onRowPress }: TodoMoreOptionsMenuProps) {
   const { t } = useTranslation('todo');
-  const fontScaledSize = useFontScaledSize();
 
   return (
     <SheetHeaderLayout
@@ -121,20 +119,14 @@ function TodoMoreOptionsMenu({ rows, onRowPress }: TodoMoreOptionsMenuProps) {
         </Text>
       }
     >
-      <SettingsListGroup>
+      <SettingsListGroup className="-mx-4 bg-transparent py-0">
         {rows.map((row) => {
           const { labelKey, Icon, testID } = TODO_MORE_OPTION_ROWS[row];
 
           return (
             <SettingsListGroup.Item
               key={row}
-              icon={
-                <Icon
-                  width={fontScaledSize(24)}
-                  height={fontScaledSize(24)}
-                  colorClassName="text-foreground"
-                />
-              }
+              icon={<SettingsListGroup.Icon Icon={Icon} />}
               label={t(labelKey)}
               // 하위 할 일은 다음 고르기 없이 작성 창으로 돌아가 화살표가 없다
               right={row === 'subTodos' ? false : undefined}

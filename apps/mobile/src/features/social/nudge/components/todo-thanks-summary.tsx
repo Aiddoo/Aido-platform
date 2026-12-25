@@ -1,4 +1,4 @@
-import type { Todo } from '@src/features/planning/todo/domains/todo.model';
+import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { QueryErrorBoundary, type SheetRouteExit } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -8,15 +8,15 @@ import { selectCanThank } from '../queries/todo-nudge.queries';
 import { ThanksSummaryRow } from './thanks-summary-row';
 
 interface TodoThanksSummaryProps {
-  todo: Todo;
   onClose: (next?: SheetRouteExit) => void;
 }
 
-/** 내 완료한 공개 할 일에 받은 콕이 있으면 감사 요약 줄을 보여 준다. 할 일 동작 시트가 슬롯으로 받는다 */
-export function TodoThanksSummary({ todo, onClose }: TodoThanksSummaryProps) {
+/** 내 완료한 공개 할 일에 받은 콕이 있으면 감사 요약 줄을 보여 준다. 할 일 메뉴 시트의 자식으로 놓는다 */
+export function TodoThanksSummary({ onClose }: TodoThanksSummaryProps) {
+  const [todoId] = useTodoId();
   // 받기 전·실패하면 줄을 보이지 않는다
   const { data: canThank = false } = useQuery({
-    ...useGetTodoDetailsQueryOptions({ todoId: todo.id }),
+    ...useGetTodoDetailsQueryOptions({ todoId }),
     select: selectCanThank,
     throwOnError: false,
   });
@@ -26,7 +26,7 @@ export function TodoThanksSummary({ todo, onClose }: TodoThanksSummaryProps) {
 
   return (
     <QueryErrorBoundary
-      resetKeys={[todo.id]}
+      resetKeys={[todoId]}
       fallback={(fallbackProps) => (
         <ThanksSummaryRow.Error
           {...fallbackProps}
@@ -39,11 +39,11 @@ export function TodoThanksSummary({ todo, onClose }: TodoThanksSummaryProps) {
       {/* 보낼 대상이 있는지 조회해야 보일지 아는 줄이라 로딩 때 자리를 잡지 않는다(ThanksSummaryRow 머리 주석) */}
       <Suspense fallback={null}>
         <ThanksSummaryRow
-          todoId={todo.id}
+          todoId={todoId}
           onOpenThanks={() =>
             onClose({
               type: 'replace',
-              href: { pathname: '/todo/[todoId]/thanks', params: { todoId: todo.id } },
+              href: { pathname: '/todo/[todoId]/thanks', params: { todoId } },
             })
           }
         />
