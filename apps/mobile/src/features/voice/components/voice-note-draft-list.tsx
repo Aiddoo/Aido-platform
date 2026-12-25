@@ -58,7 +58,7 @@ export function VoiceNoteDraftList({ limit }: VoiceNoteDraftListProps) {
         </Text>
         {notes.length > limit && (
           <TextButton
-            size="small"
+            size="sm"
             variant="arrow"
             hitSlop={12}
             onPress={() => push('/voice-notes')}

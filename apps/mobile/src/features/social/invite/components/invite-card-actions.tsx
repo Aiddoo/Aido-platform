@@ -66,7 +66,6 @@ function InviteCardActionsGuest({
 
       <TextButton
         testID="invite-card-login"
-        size="medium"
         className="self-center"
         onPress={() => continueAsGuest('/login')}
       >

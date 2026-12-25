@@ -266,7 +266,7 @@ function WelcomeNotificationPrompt({ className }: { className?: string }) {
       </Text>
       {!isTurnedOn && (
         <TextButton
-          size="small"
+          size="sm"
           onPress={() => {
             setHasAsked(true);
             runStep(PUSH_PERMISSION_STEP.REQUEST_SYSTEM);

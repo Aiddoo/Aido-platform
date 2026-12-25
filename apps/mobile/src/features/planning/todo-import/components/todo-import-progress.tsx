@@ -127,7 +127,6 @@ export function TodoImportProgress() {
       )}
       {view.canStop && (
         <TextButton
-          size="medium"
           className="self-center"
           isDisabled={cancelImport.isPending}
           onPress={handleCancelPress}

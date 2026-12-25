@@ -208,7 +208,7 @@ export function QuickVoicePlanning({
       </Box>
       <QuickVoiceReview.Loading />
       <TextButton
-        size="small"
+        size="sm"
         className="self-center"
         onPress={onCancel}
         testID="quick-voice-planning-cancel"
@@ -385,12 +385,12 @@ export function QuickVoiceFailed({
           .otherwise(() => t('failed.keptText'))}
       </Text>
       {canResume && (
-        <TextButton size="small" onPress={onResume}>
+        <TextButton size="sm" onPress={onResume}>
           {t('failed.resume')}
         </TextButton>
       )}
       {canRetryPlanning && (
-        <TextButton size="small" onPress={onRetryPlanning}>
+        <TextButton size="sm" onPress={onRetryPlanning}>
           {isConsentRequired ? t('ai:consent.notice.action') : t('failed.retry')}
         </TextButton>
       )}
@@ -416,7 +416,7 @@ function QuickVoiceFailedPermissionOff({ canFinish, onFinish }: QuickVoicePermis
       {(canFinish || speechSettings.canOpen) && (
         <HStack gap={16} align="center" justify="end">
           {canFinish && (
-            <TextButton size="small" onPress={onFinish} testID="quick-voice-finish-heard">
+            <TextButton size="sm" onPress={onFinish} testID="quick-voice-finish-heard">
               {t('limit.finish')}
             </TextButton>
           )}

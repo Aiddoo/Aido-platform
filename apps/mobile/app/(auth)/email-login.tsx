@@ -162,10 +162,8 @@ export default function EmailLoginScreen() {
             <Spacing size={24} />
 
             <AuthLinkRow>
-              <TextButton size="medium" onPress={() => pushOnce('/sign-up')}>
-                {t('emailLogin.signUp')}
-              </TextButton>
-              <TextButton size="medium" onPress={() => pushOnce('/(auth)/forgot-password')}>
+              <TextButton onPress={() => pushOnce('/sign-up')}>{t('emailLogin.signUp')}</TextButton>
+              <TextButton onPress={() => pushOnce('/(auth)/forgot-password')}>
                 {t('emailLogin.forgotPassword')}
               </TextButton>
             </AuthLinkRow>

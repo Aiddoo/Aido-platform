@@ -281,7 +281,7 @@ function RescheduleTodoListItem({
       </HStack>
       {children}
       <Box className="items-start">
-        <TextButton size="small" onPress={onExclude}>
+        <TextButton size="sm" onPress={onExclude}>
           {t('reschedule.exclude')}
         </TextButton>
       </Box>

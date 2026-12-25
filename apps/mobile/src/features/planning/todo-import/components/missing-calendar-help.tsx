@@ -30,7 +30,7 @@ export function MissingCalendarHelp(props: MissingCalendarHelpProps) {
   };
 
   return (
-    <TextButton size="medium" onPress={handlePress} {...props}>
+    <TextButton onPress={handlePress} {...props}>
       {t('calendars.missingHelp.open')}
     </TextButton>
   );

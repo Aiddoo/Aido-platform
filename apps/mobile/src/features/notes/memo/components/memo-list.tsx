@@ -491,7 +491,7 @@ function MemoListEmpty() {
             <Result.Button onPress={() => push('/memo/create')} testID="memo-empty-create">
               {t('list.emptyCreate')}
             </Result.Button>
-            <TextButton size="small" onPress={() => startVoiceNote()}>
+            <TextButton size="sm" onPress={() => startVoiceNote()}>
               {tVoiceNote('start.label')}
             </TextButton>
           </VStack>

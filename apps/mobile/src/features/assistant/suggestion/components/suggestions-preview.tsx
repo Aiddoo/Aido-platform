@@ -55,7 +55,7 @@ export function SuggestionsPreview({ className }: SuggestionsPreviewProps) {
         <Text size="b3" weight="semibold">
           {t('suggestions.preview.title')}
         </Text>
-        <TextButton size="small" variant="arrow" onPress={() => push('/suggestions')}>
+        <TextButton size="sm" variant="arrow" onPress={() => push('/suggestions')}>
           {t('suggestions.preview.viewAll')}
         </TextButton>
       </HStack>

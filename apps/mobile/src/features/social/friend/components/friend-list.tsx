@@ -382,7 +382,7 @@ function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
             <Result.Button testID="friends-empty-invite" onPress={onInvite}>
               {t('invite:entry.inviteFriends')}
             </Result.Button>
-            <TextButton size="small" variant="underline" onPress={() => push('/friends/add')}>
+            <TextButton size="sm" variant="underline" onPress={() => push('/friends/add')}>
               {t('invite:entry.findByTag')}
             </TextButton>
           </VStack>

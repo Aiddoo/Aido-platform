@@ -101,7 +101,7 @@ function TodoRecentSearchesRemoveAll() {
   };
 
   return (
-    <TextButton size="small" onPress={useSingleTap(handleRemoveAll)}>
+    <TextButton size="sm" onPress={useSingleTap(handleRemoveAll)}>
       {t('todoSearch:recent.removeAll')}
     </TextButton>
   );

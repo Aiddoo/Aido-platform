@@ -226,7 +226,6 @@ function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
       </VStack>
 
       <TextButton
-        size="medium"
         variant="underline"
         accessibilityRole="link"
         style={{ minHeight: PRIVACY_LINK_MIN_HEIGHT }}

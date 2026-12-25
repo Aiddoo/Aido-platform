@@ -97,7 +97,7 @@ export function MyInviteCode() {
 
         <TextButton
           testID="my-invite-rotate"
-          size="small"
+          size="sm"
           onPress={handleRotatePress}
           isDisabled={rotate.isPending}
         >

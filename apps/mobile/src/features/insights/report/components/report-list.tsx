@@ -208,7 +208,7 @@ function ReportListLatest({ report, href, trend, testID }: ReportListLatestProps
             {trend}
 
             <Box className="items-end">
-              <TextButton size="small" variant="arrow" onPress={() => navigate(href)}>
+              <TextButton size="sm" variant="arrow" onPress={() => navigate(href)}>
                 {t('report.card.viewDetail')}
               </TextButton>
             </Box>
@@ -289,7 +289,7 @@ function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
               )}
 
               <Box className="items-end">
-                <TextButton size="small" variant="arrow" onPress={() => navigate(href)}>
+                <TextButton size="sm" variant="arrow" onPress={() => navigate(href)}>
                   {t('report.card.viewDetail')}
                 </TextButton>
               </Box>

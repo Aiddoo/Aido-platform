@@ -60,14 +60,8 @@ export default function LoginScreen() {
         <Spacing size={24} />
 
         <AuthLinkRow>
-          <TextButton size="medium" onPress={() => pushOnce('/sign-up')}>
-            {t('login.signUp')}
-          </TextButton>
-          <TextButton
-            size="medium"
-            onPress={() => pushOnce('/email-login')}
-            testID="login-email-entry"
-          >
+          <TextButton onPress={() => pushOnce('/sign-up')}>{t('login.signUp')}</TextButton>
+          <TextButton onPress={() => pushOnce('/email-login')} testID="login-email-entry">
             {t('login.emailLogin')}
           </TextButton>
         </AuthLinkRow>
@@ -76,7 +70,7 @@ export default function LoginScreen() {
 
         {/* iOS는 설치 전 링크의 코드를 넘길 수 없어 웹에서 본 코드를 여기서 입력한다 */}
         <HStack justify="center">
-          <TextButton size="small" variant="underline" onPress={() => pushOnce('/invite')}>
+          <TextButton size="sm" variant="underline" onPress={() => pushOnce('/invite')}>
             {t('invite:entry.haveInviteCode')}
           </TextButton>
         </HStack>

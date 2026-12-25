@@ -167,7 +167,7 @@ function ThanksSummaryRowError({ reset, onInquiry, className }: ThanksSummaryRow
       description={t('todo:interaction.thanksLoadFailed')}
       action={
         <HStack align="center" gap={16}>
-          <TextButton size="small" testID="thanks-summary-retry" onPress={reset}>
+          <TextButton size="sm" testID="thanks-summary-retry" onPress={reset}>
             {t('common:actions.retry')}
           </TextButton>
           <QueryErrorActions.Inquiry onPress={onInquiry} />
