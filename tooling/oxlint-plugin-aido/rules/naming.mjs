@@ -29,6 +29,22 @@ function getMemberPropertyName(node) {
 // 네임스페이스 조각으로 단 이름이 정확히 이것일 때만 접미사 금지에서 뺀다
 const NARROWED_PART_NAME = 'Contents';
 
+/** `X.Contents = XContents;`로 단 함수의 이름 */
+function collectNarrowedPartFunctionNames(program) {
+  const names = new Set();
+  for (const { type, expression } of program.body) {
+    if (
+      type === 'ExpressionStatement' &&
+      expression.type === 'AssignmentExpression' &&
+      expression.right.type === 'Identifier' &&
+      getMemberPropertyName(expression.left) === NARROWED_PART_NAME
+    ) {
+      names.add(expression.right.name);
+    }
+  }
+  return names;
+}
+
 // 역할이 드러나지 않는 조각 이름(Body, Frame, Section, Blocks, Wrapper)을 막는다.
 // standaloneNames는 네임스페이스 조각(`X.Header`)이 아닌 선언에만 건다. allowNames는 공용 카탈로그가 정한 이름이라 예외다
 const componentName = {
@@ -50,8 +66,9 @@ const componentName = {
     const allowNames = new Set(context.options[0]?.allowNames ?? []);
     const suffixes = context.options[0]?.suffixes ?? DEFAULT_FORBIDDEN_SUFFIXES;
     const standaloneNames = new Set(context.options[0]?.standaloneNames ?? []);
+    let narrowedPartFunctionNames = new Set();
     function check(node, name, isStandalone) {
-      if (!isComponentName(name) || allowNames.has(name)) {
+      if (!isComponentName(name) || allowNames.has(name) || narrowedPartFunctionNames.has(name)) {
         return;
       }
       if (!isStandalone && name === NARROWED_PART_NAME) {
@@ -66,6 +83,9 @@ const componentName = {
       }
     }
     return {
+      Program(program) {
+        narrowedPartFunctionNames = collectNarrowedPartFunctionNames(program);
+      },
       FunctionDeclaration(node) {
         check(node, node.id?.name ?? null, true);
       },

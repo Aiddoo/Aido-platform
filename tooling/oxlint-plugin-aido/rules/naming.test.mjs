@@ -35,8 +35,17 @@ tester.run('component-name (위치 이름)', rules['component-name'], {
       code: 'MemoSummary.Contents = function Contents() { return null; };',
       options: [CONTENTS_NAMES],
     },
+    {
+      code: 'function MemoSummaryContents() { return null; }\nMemoSummary.Contents = MemoSummaryContents;',
+      options: [CONTENTS_NAMES],
+    },
   ],
   invalid: [
+    {
+      code: 'function SheetContents() { return null; }\nSheet.Header = SheetContents;',
+      options: [CONTENTS_NAMES],
+      errors: 1,
+    },
     { code: 'function SettingsPanel() { return null; }', options: [POSITION_NAMES], errors: 1 },
     { code: 'function Contents() { return null; }', options: [CONTENTS_NAMES], errors: 1 },
     { code: 'function MemoContents() { return null; }', options: [CONTENTS_NAMES], errors: 1 },
