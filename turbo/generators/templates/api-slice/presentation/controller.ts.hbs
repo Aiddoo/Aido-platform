@@ -59,7 +59,7 @@ export class {{pascalCase aggregate}}Controller {
   })
   @ApiSuccessResponse({ type: {{pascalCase aggregate}}ListResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
-  async findMany(
+  async get{{pascalCase slice}}(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: Get{{pascalCase slice}}QueryDto }) query: Get{{pascalCase slice}}QueryDto,
   ): Promise<{{pascalCase aggregate}}ListResponseDto> {
