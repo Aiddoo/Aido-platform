@@ -4,6 +4,7 @@ import {
   isComponentName,
   isFunction,
   splitIdentifierWords,
+  topLevelDeclarations,
 } from '../ast.mjs';
 
 const DEFAULT_FORBIDDEN_SUFFIXES = [
@@ -334,7 +335,7 @@ function isComponentObject(node) {
   );
 }
 
-// 조각은 `X.Part = function Part`로 달고 이름은 Item·Loading·Error·Empty·Link·Contents다. 객체로 묶은 네임스페이스는 쓰지 않는다
+// 조각은 `X.Part = XPart`로 달고 이름은 Item·Loading·Error·Empty·Link·Contents다. 객체로 묶은 네임스페이스는 쓰지 않는다
 const namespacePartName = {
   meta: { type: 'suggestion' },
   createOnce(context) {
@@ -361,7 +362,7 @@ const namespacePartName = {
         ) {
           context.report({
             node: node.id,
-            message: `${node.id.name}: 컴포넌트를 객체로 묶지 않습니다. 본체 함수에 \`${node.id.name}.Item = function Item\`처럼 조각을 답니다.`,
+            message: `${node.id.name}: 컴포넌트를 객체로 묶지 않습니다. 본체 함수에 \`${node.id.name}.Item = ${node.id.name}Item\`처럼 조각을 답니다.`,
           });
         }
       },
@@ -369,33 +370,54 @@ const namespacePartName = {
   },
 };
 
-// `X.Y = function Z`에서 Z는 Y와 같다. `.Error`는 ErrorFallback, 가져온 이름을 가리면 다른 이름을 쓴다
+/** `X.Item.Loading`이면 `XItemLoading`. 식별자로만 이어진 이름이 아니면 null */
+function getPartFunctionName(node) {
+  if (node.type === 'Identifier') {
+    return node.name;
+  }
+  const property = getMemberPropertyName(node);
+  const parentName = property == null ? null : getPartFunctionName(node.object);
+  return parentName == null ? null : `${parentName}${property}`;
+}
+
+// 조각은 `function XPart() {}` 뒤에 `X.Part = XPart;`로 단다. React Compiler는 대입식 오른쪽의 함수를 컴포넌트로
+// 보지 않아 메모를 넣지 않는다. 가져온 이름이 `XPart`를 이미 쓰면 다른 이름을 쓴다
 const namespaceFunctionName = {
   meta: { type: 'suggestion' },
   create(context) {
     let importedNames = new Set();
+    let declaredFunctionNames = new Set();
     return {
       Program(program) {
         importedNames = collectImportedNames(program);
+        declaredFunctionNames = new Set(
+          [...topLevelDeclarations(program)]
+            .filter((declaration) => declaration.type === 'FunctionDeclaration')
+            .map((declaration) => declaration.id?.name),
+        );
       },
       AssignmentExpression(node) {
         const property = node.operator === '=' ? getMemberPropertyName(node.left) : null;
-        if (
-          !isComponentName(property) ||
-          node.right.type !== 'FunctionExpression' ||
-          node.right.id == null
-        ) {
+        const expectedName = isComponentName(property) ? getPartFunctionName(node.left) : null;
+        if (expectedName == null) {
           return;
         }
-        const functionName = node.right.id.name;
-        const isAllowed =
-          functionName === property ||
-          (property === 'Error' && functionName === 'ErrorFallback') ||
-          importedNames.has(property);
-        if (!isAllowed) {
+        if (isFunction(node.right)) {
           context.report({
-            node: node.right.id,
-            message: `${functionName}: 네임스페이스 조각의 함수 이름은 속성 이름(\`${property}\`)과 같게 쓰세요. \`.Error\`는 \`ErrorFallback\`, 가져온 이름을 가리면 다른 이름을 씁니다.`,
+            node: node.right,
+            message: `네임스페이스 조각은 \`function ${expectedName}() {}\`로 선언한 뒤 \`${context.sourceCode.getText(node.left)} = ${expectedName};\`로 다세요. 대입식의 함수는 React Compiler가 건너뜁니다.`,
+          });
+          return;
+        }
+        const isMisnamed =
+          node.right.type === 'Identifier' &&
+          node.right.name !== expectedName &&
+          declaredFunctionNames.has(node.right.name) &&
+          !importedNames.has(expectedName);
+        if (isMisnamed) {
+          context.report({
+            node: node.right,
+            message: `${node.right.name}: 네임스페이스 조각의 함수 이름은 부모와 조각 이름을 이은 \`${expectedName}\`입니다. 가져온 이름과 겹치면 다른 이름을 씁니다.`,
           });
         }
       },
