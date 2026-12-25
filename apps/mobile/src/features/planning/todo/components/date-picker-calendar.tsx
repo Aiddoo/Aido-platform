@@ -44,8 +44,6 @@ export function DatePickerCalendar({ value, onChange, minimum, maximum }: DatePi
               if (isOutsideMonth) {
                 return <PickerDateCell.Placeholder key={dateKey} />;
               }
-              const isSelected = dateKey === value;
-              const isToday = dateKey === todayKey;
               const isInRange =
                 (minimum == null || minimum <= dateKey) && (maximum == null || dateKey <= maximum);
 
@@ -55,9 +53,11 @@ export function DatePickerCalendar({ value, onChange, minimum, maximum }: DatePi
                   dateKey={dateKey}
                   dayNumber={dayNumber}
                   label={label}
-                  dayType={getPickerDayType({ dayOfWeek, isSelected, isToday })}
-                  isSelected={isSelected}
-                  isTodayHighlighted={!isSelected && isToday}
+                  dayType={getPickerDayType({
+                    dayOfWeek,
+                    isSelected: dateKey === value,
+                    isToday: dateKey === todayKey,
+                  })}
                   isDisabled={!isInRange}
                   onPress={onChange}
                 />
