@@ -111,7 +111,7 @@ pg-boss를 import하는 파일은 `platform/jobs`뿐이라 slice는 바뀌지 �
 
 ## 크론 주기와 `missed` 정책
 
-`defineQueue` 스케줄은 `missed`가 필수다. `skip`은 배포로 내려간 사이의 실행을 버리고, `once`는 놓친 실행 중 마지막 하나를 보낸다. 재시도를 다 쓴 실패·늦거나 계속 실패하는 스케줄·DLQ 유입·worker 정지는 [작업 실패 경보](../observability.md#작업-실패-경보)가 알린다.
+`defineQueue` 스케줄은 `missed`가 필수다. `skip`은 배포로 내려간 사이의 실행을 버리고, `once`는 놓친 실행 중 마지막 하나를 서버가 다시 켜질 때 한 번 보낸다. 켤 때 놓친 실행을 직접 넣는 코드를 따로 두지 않는다. 재시도를 다 쓴 실패·늦거나 계속 실패하는 스케줄·DLQ 유입·worker 정지는 [작업 실패 경보](../observability.md#작업-실패-경보)가 알린다.
 
 | 스케줄 key                                     | 큐                                            | 주기                              | `missed`·보완                         |
 | ---------------------------------------------- | --------------------------------------------- | --------------------------------- | ------------------------------------- |
@@ -128,10 +128,10 @@ pg-boss를 import하는 파일은 `platform/jobs`뿐이라 slice는 바뀌지 �
 | `quota-abandoned-refund-scheduler`             | `quota-abandoned-refund.v1`                   | 10분                              | `skip`                                |
 | `todo-import-reconcile-scheduler`              | `planning.todo-import-reconcile.v1`           | 10분                              | `skip`(상태 기준 재조정)              |
 | `daily-signup-summary-scheduler`               | `admin-notification.v1`                       | 00:10 KST                         | `once`                                |
-| `daily-account-purge-scheduler`                | `account-purge.v1`                            | 03:00 KST                         | `skip`                                |
-| `daily-todo-series-materialization-scheduler`  | `todo-series-materialization.v1`              | 03:10 KST                         | `once` + 실행일 키                    |
+| `daily-account-purge-scheduler`                | `account-purge.v1`                            | 03:00 KST                         | `once`                                |
+| `daily-todo-series-materialization-scheduler`  | `todo-series-materialization.v1`              | 03:10 KST                         | `once`                                |
 | `daily-plan-application-cleanup-scheduler`     | `voice-plan-application-cleanup.v1`           | 03:20 KST                         | `once`                                |
-| `daily-invite-maintenance-scheduler`           | `invite-maintenance.v1`                       | 03:30 KST                         | `skip`                                |
+| `daily-invite-maintenance-scheduler`           | `invite-maintenance.v1`                       | 03:30 KST                         | `once`                                |
 | `daily-expired-record-purge-scheduler`         | `identity.expired-record-purge.v1`            | 03:40 KST                         | `skip`                                |
 | `daily-notification-history-purge-scheduler`   | `notification.history-purge.v1`               | 03:50 KST                         | `skip`                                |
 | `daily-stale-push-token-prune-scheduler`       | `notification.stale-push-token-prune.v1`      | 04:10 KST                         | `skip`                                |

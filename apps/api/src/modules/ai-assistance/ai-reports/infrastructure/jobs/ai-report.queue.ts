@@ -7,7 +7,6 @@ import { DAY_SECONDS } from "#api/shared/domain/time/time-units";
 import type { ReportType } from "../../domain/ai-reports.constants.js";
 
 export const AiReportJobKey = {
-  dispatch: (type: ReportType, periodId: string) => `dispatch_${type}_${periodId}`,
   generate: (type: ReportType, userId: string, periodId: string) =>
     `report_${type}_${userId}_${periodId}`,
 } as const;

@@ -6,20 +6,13 @@ import { DAY_SECONDS } from "#api/shared/domain/time/time-units";
 
 const TODO_SERIES_MATERIALIZATION_JOB_NAME = "materialize-due-series";
 
-/** 사용자 시간대와 무관한 운영 배치로, 한국 새벽 저트래픽 시간에 돈다 */
-export const TODO_SERIES_MATERIALIZATION_SCHEDULE_TIME = {
-  timezone: JOB_SCHEDULE_TIMEZONE,
-  hour: 3,
-  minute: 10,
-} as const;
-
 // 옛 스케줄이 넣은 작업이 { name, data: {} } 모양이라 그대로 받는다
 const todoSeriesMaterializationPayloadSchema = z.object({
   name: z.literal(TODO_SERIES_MATERIALIZATION_JOB_NAME),
   data: z.object({}),
 });
 
-export const TODO_SERIES_MATERIALIZATION_PAYLOAD = {
+const TODO_SERIES_MATERIALIZATION_PAYLOAD = {
   name: TODO_SERIES_MATERIALIZATION_JOB_NAME,
   data: {},
 } as const;
@@ -41,13 +34,9 @@ export const TODO_SERIES_MATERIALIZATION_QUEUE = defineQueue({
     {
       key: "daily-todo-series-materialization-scheduler",
       cron: "10 3 * * *",
-      timezone: TODO_SERIES_MATERIALIZATION_SCHEDULE_TIME.timezone,
+      timezone: JOB_SCHEDULE_TIMEZONE,
       missed: "once",
       payload: TODO_SERIES_MATERIALIZATION_PAYLOAD,
     },
   ],
 });
-
-export const TodoSeriesMaterializationJobKey = {
-  catchUp: (localDate: string): string => `materialize_series_${localDate}`,
-};

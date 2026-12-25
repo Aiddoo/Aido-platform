@@ -33,7 +33,6 @@ export const AiGenerationLogEvent = {
   JOB_SCHEDULED: "ai-assistance.job.scheduled",
   JOB_DISPATCH_STARTED: "ai-assistance.job.dispatch.started",
   JOB_DISPATCH_COMPLETED: "ai-assistance.job.dispatch.completed",
-  JOB_CATCH_UP: "ai-assistance.job.catch-up.dispatched",
 } as const;
 
 const AI_GENERATION_OUTCOMES = ["SUCCESS", "NO_ACTION", "FALLBACK", "RETRYING", "FAILED"] as const;

@@ -5,10 +5,6 @@ import { defineQueue, JOB_POLLING_SECONDS } from "#api/shared/application/ports/
 import { DAY_SECONDS } from "#api/shared/domain/time/time-units";
 
 export const ACCOUNT_PURGE_JOB_NAME = "purge-accounts";
-export const ACCOUNT_PURGE_SCHEDULE = {
-  timezone: JOB_SCHEDULE_TIMEZONE,
-  catchUpHour: 3,
-} as const;
 
 // payload는 실행 신호일 뿐이라 이전 일정의 `{ name, data }`와 빈 payload를 모두 받는다
 export const ACCOUNT_PURGE_QUEUE = defineQueue({
@@ -28,12 +24,8 @@ export const ACCOUNT_PURGE_QUEUE = defineQueue({
       key: "daily-account-purge-scheduler",
       cron: "0 3 * * *",
       timezone: JOB_SCHEDULE_TIMEZONE,
-      missed: "skip",
+      missed: "once",
       payload: { name: ACCOUNT_PURGE_JOB_NAME },
     },
   ],
 });
-
-export const AccountPurgeJobKey = {
-  catchUp: (localDate: string): string => `purge_${localDate}`,
-};
