@@ -16,8 +16,8 @@
 | 잠깐 쓰는 UI 값(열림, 측정값)                  | `useState`·`useReducer`                                             | 나머지 전부                                                                                               |
 
 - 원천은 하나다. 같은 값을 두 저장소에 복사하지 않고, 계산할 수 있는 값은 상태로 두지 않는다.
-- 앱이 만드는 Context는 DI, 루트에 한 번 끼우는 앱 설정(`shared/providers`의 테마·언어·글꼴·로컬 날짜), UI 내부 구현(시트, 오버레이, 입력 포커스, 레이아웃 측정)과 아래 두 예외에만 쓴다. 나머지는 props → 컴포넌트 prop → Query 캐시 → route 훅 → 외부 저장소 순서로 고른다.
-  - 할 일 댓글 세션: 작성기(`useTodoCommentForm`), 펼친 묶음, 대상 행 위치 맞춤, 삭제 확인을 가상 목록 깊은 행과 작성 바가 함께 쓴다([todo-comments](../todo-comments.md#상태와-소유자)).
+- 앱이 만드는 Context는 DI, 루트에 한 번 끼우는 앱 설정(`shared/providers`의 테마·언어·글꼴·로컬 날짜), UI 내부 구현(시트, 오버레이, 입력 포커스, 레이아웃 측정)과 아래 예외에만 쓴다. 나머지는 props → 컴포넌트 prop → Query 캐시 → route 훅 → 외부 저장소 순서로 고른다.
+  - 할 일 댓글 세션: 작성기(`useTodoCommentForm`), 펼친 묶음, 대상 행 위치 맞춤, 삭제 확인을 가상 목록 깊은 행과 작성 바가 함께 쓴다([todo-comments](../todo-comments.md#상태와-소유자)). 할 일 목록의 `TodoRevealContext`(`use-todo-reveal.tsx`)도 같다. 밝힌 줄이 화면 밖에 있으면 깊은 행이 화면의 스크롤을 움직여야 한다.
   - route 상태를 감싼 Context·store는 두지 않는다. 예외는 마이 메뉴 칸의 `MyPageMenuNavigationProvider` 하나다. 경로 원천은 router이고, 이 Context는 메뉴 칸의 행(`MyPageMenuItem` 15개와 프로필·새 기능·초대 줄)이 함께 쓰는 이동(연타 가드 하나, 넓은 화면의 상세 걷기)과 경로를 칸에서 한 번 받아 선택이 바뀐 행만 다시 그리게 하는 store(`createEventChannel`)를 내린다. 넓은 화면에서 상세 칸이 깊어질 때마다 메뉴 행이 모두 다시 그려지지 않게 하는 것이 이유이고 `use-my-page-menu-navigation.test.tsx`가 지킨다.
 
 라이브러리가 주는 상태를 다시 만들지 않고, 그 훅을 한 번 더 감싸지도 않는다.

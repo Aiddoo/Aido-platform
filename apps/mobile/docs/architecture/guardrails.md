@@ -133,26 +133,30 @@
 
 규칙은 준비했거나 측정만 했고 아직 걸지 않았다. 위반은 규칙을 잠시 `error`로 바꿔 센다. 켜는 PR이 위반을 같은 PR에서 고치고 행을 위 규칙 표로 옮긴다.
 
-`file-export-name`·`no-double-nullish`는 걸지 않는 동안 플러그인에서 지웠다. 규칙 코드와 RuleTester는 git 이력에 있다. `git log -S fileExportName -- tooling/oxlint-plugin-aido/rules/conventions.mjs`로 지운 커밋을 찾아 그 부모의 `rules/{conventions,testing}(.test).mjs`에서 되살린다.
-
-| 규칙                                                                    | 켜지 않은 이유                                                                                                                                                                                         |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `aido/file-export-name` (`hooks/use-*`, `components/*.tsx`)             | 묶음 파일(Provider+훅, 여러 단계 컴포넌트, 플랫폼별 위젯 목록)이 있어 나누기·네임스페이스·이름 바꾸기 중 구조 결정이 먼저다                                                                            |
-| `aido/no-double-nullish` 앱·서버                                        | PATCH 의미(`repeat?: TodoRepeat \| null`)와 경계 입력(저장소·OS 값을 받는 helper, 모델 `null`을 받는 선택 prop)이 섞였다. nullish 표의 "props `?:`"와 "모델 `null`"이 만나는 자리의 규칙을 먼저 정한다 |
-| `aido/no-clock-read` 앱 전체 (지금은 모델·mapper만)                     | 시계 자체(`shared/date/clock`) 밖에서는 음성 녹음 경과 시간이 `Date.now()`를 읽는다. 경과 ms를 허용하는 방식(시계 포트 또는 예외)을 먼저 정한다                                                        |
-| `@tanstack/eslint-plugin-query`                                         | Oxlint JS 플러그인으로 불러지고 `exhaustive-deps`도 돈다. 하지만 런타임에 `eslint`를 peer로 요구해 의존성이 둘이 되고, `exhaustive-deps`가 DI 값을 쓰는 클로저(`logger`·보고 함수)를 키 누락으로 본다  |
-| `eslint/no-nested-ternary` 서버                                         | 알림·제안 문구(`*.messages.ts`)가 섞여 문구 테스트와 함께 고친다                                                                                                                                       |
-| `aido/range-comparison-order` 서버                                      | 한 PR로 고치기에 많다. 비교 뒤집기라 동작 위험은 없다                                                                                                                                                  |
-| `aido/test-gwt-comments` 서버·패키지 (앱 `src`·`app`은 켰다)            | 서버 테스트 정리 층에서 고치고 켠다                                                                                                                                                                    |
-| `no-restricted-imports` `useMemo`·`useCallback` 앱                      | [UI](ui.md#컴포넌트-계약)는 직접 메모를 이유가 있을 때만 둔다(가상 목록·캘린더 칸의 `memo`). 이유 있는 메모까지 막는 import 금지와 맞지 않는다                                                         |
-| `no-restricted-imports` RN `Text`·`View`·`Pressable` (`features`·`app`) | 남은 곳이 모두 네이티브 뷰가 필요한 자리(`GestureDetector` 자식, 접근성 덮개, Provider 전 루트 오류 화면)라 예외만 있는 규칙이 된다                                                                    |
-| 모델 스키마 `.optional()` 금지 (`domains/*.model.ts`)                   | `.nullable()`로 바꾸면 위젯 URI·신고 대상·출시 목록의 파싱 결과가 달라진다                                                                                                                             |
-| `helpers`·`utils`·`common` 파일 이름 앱                                 | ls-lint 정규식(RE2)에 부정 전방탐색이 없어 `utils/` 접미사 규칙으로 대신한다. 폴더 밖까지 막으려면 플러그인 규칙이 필요하다                                                                            |
-| `unicorn/no-array-sort` 앱                                              | 자동 수정이 Hermes에 없는 `toSorted`를 쓰고, es-toolkit `orderBy`·`sortBy`는 객체 배열만 받아 원시 값(요일·색·키)은 복사본 `[...x].sort`가 가장 짧다                                                   |
-| `unicorn/prefer-spread` 앱                                              | 모두 알림 중 구독이 바뀌어도 그때 목록을 도는 `for (… of Array.from(listeners))` 복사본이고, 펼침으로 바꾸면 `unicorn/no-useless-spread`가 걸린다                                                      |
+| 규칙                                                                    | 켜지 않은 이유                                                                                                                                                                                        |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aido/no-clock-read` 앱 전체 (지금은 모델·mapper만)                     | 시계 자체(`shared/date/clock`) 밖에서는 음성 녹음 경과 시간이 `Date.now()`를 읽는다. 경과 ms를 허용하는 방식(시계 포트 또는 예외)을 먼저 정한다                                                       |
+| `@tanstack/eslint-plugin-query`                                         | Oxlint JS 플러그인으로 불러지고 `exhaustive-deps`도 돈다. 하지만 런타임에 `eslint`를 peer로 요구해 의존성이 둘이 되고, `exhaustive-deps`가 DI 값을 쓰는 클로저(`logger`·보고 함수)를 키 누락으로 본다 |
+| `aido/range-comparison-order` 서버                                      | 한 PR로 고치기에 많다. 비교 뒤집기라 동작 위험은 없다                                                                                                                                                 |
+| `no-restricted-imports` `useMemo`·`useCallback` 앱                      | [UI](ui.md#컴포넌트-계약)는 직접 메모를 이유가 있을 때만 둔다(가상 목록·캘린더 칸의 `memo`). 이유 있는 메모까지 막는 import 금지와 맞지 않는다                                                        |
+| `no-restricted-imports` RN `Text`·`View`·`Pressable` (`features`·`app`) | 남은 곳이 모두 네이티브 뷰가 필요한 자리(`GestureDetector` 자식, 접근성 덮개, Provider 전 루트 오류 화면)라 예외만 있는 규칙이 된다                                                                   |
+| 모델 스키마 `.optional()` 금지 (`domains/*.model.ts`)                   | `.nullable()`로 바꾸면 위젯 URI·신고 대상·출시 목록의 파싱 결과가 달라진다                                                                                                                            |
+| `helpers`·`utils`·`common` 파일 이름 앱                                 | ls-lint 정규식(RE2)에 부정 전방탐색이 없어 `utils/` 접미사 규칙으로 대신한다. 폴더 밖까지 막으려면 플러그인 규칙이 필요하다                                                                           |
+| `unicorn/no-array-sort` 앱                                              | 자동 수정이 Hermes에 없는 `toSorted`를 쓰고, es-toolkit `orderBy`·`sortBy`는 객체 배열만 받아 원시 값(요일·색·키)은 복사본 `[...x].sort`가 가장 짧다                                                  |
+| `unicorn/prefer-spread` 앱                                              | 모두 알림 중 구독이 바뀌어도 그때 목록을 도는 `for (… of Array.from(listeners))` 복사본이고, 펼침으로 바꾸면 `unicorn/no-useless-spread`가 걸린다                                                     |
 
 ## 리뷰로 지키는 것
 
 이 검사가 막지 않는 규칙이다: 밖에서 부르지 않는 Policy 메서드, 한 파일에 섞인 여러 엔티티(파일·타입·Policy 이름 맞춤), 메모 밖 feature의 계약 import, 쿼리·utils 파일 위치, feature 파일 접두사(`nudge`→`todo-nudge`처럼 feature 이름이 entity 이름을 줄인 경우), 댓글 단계별 Stack route(`todo/[todoId]` 아래 `_layout`·`comment`·`comments/[commentId]`), 다른 파일에서 받은 shared value의 `.value`, 변수로 먼저 만든 `className` 문자열, 서로 모르는 `await`의 연속과 화면 대기에 물린 백그라운드 보고(`no-await-in-loop`은 운영 대상이 백오프 재조회 하나뿐이라 켜지 않는다).
 
 도구가 못 막는 설계 경계도 리뷰로 본다: view-model과 Policy의 경계, 통과만 하는 service, 반복 UI의 개별 나열.
+
+리뷰할 때 이렇게 묻는다.
+
+- 이 갈래들이 함께 실행되는 때가 있나
+- 장면이 유니온 하나에서 나오고 `.exhaustive()`로 끝나나
+- 이름이 쓰기·스크롤·발송까지 말하나
+- 같은 prop 이름이 아래에서도 같은 뜻인가
+- 다른 파일의 크기를 복사했나
+- prop을 두 단계 넘기기 전에 `children`을 써 봤나
+- 마지막 인자가 맨 `true`인가
