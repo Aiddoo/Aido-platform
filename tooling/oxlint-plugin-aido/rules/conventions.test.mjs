@@ -20,6 +20,20 @@ tester.run('no-class-method', rules['no-class-method'], {
   ],
 });
 
+tester.run('no-class-arrow-field', rules['no-class-arrow-field'], {
+  valid: [
+    'class A { run() {} #save() {} static create() {} }',
+    'class A { readonly #clock; count = 0; }',
+    'class A { handlers = { run: () => {} }; }',
+  ],
+  invalid: [
+    { code: 'class A { run = () => {}; }', errors: 1 },
+    { code: 'class A { readonly #save = async () => {}; }', errors: 1 },
+    { code: 'class A { static create = function () {}; }', errors: 1 },
+    { code: 'class A { run = ((input) => input) satisfies Handler; }', errors: 1 },
+  ],
+});
+
 tester.run('no-object-method-shorthand', rules['no-object-method-shorthand'], {
   valid: [
     'const a = { run: () => {} };',

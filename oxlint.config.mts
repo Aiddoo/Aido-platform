@@ -127,6 +127,7 @@ export default defineConfig({
       rules: {
         'aido/function-declaration': 'error',
         'aido/no-object-method-shorthand': 'error',
+        'aido/no-class-arrow-field': 'error',
       },
     },
     {

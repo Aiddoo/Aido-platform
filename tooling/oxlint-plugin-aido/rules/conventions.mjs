@@ -1,4 +1,4 @@
-import { getCalleeName, getPolicyNameOfObject, unwrap } from '../ast.mjs';
+import { getCalleeName, getPolicyNameOfObject, isFunction, unwrap } from '../ast.mjs';
 
 const REACT_BASE_CLASS = /^(?:React\.)?(?:Pure)?Component$/u;
 const ERROR_BASE_CLASS = /Error$/u;
@@ -40,6 +40,24 @@ const noClassMethod = {
           message:
             '클래스 메서드를 쓰지 않는다. 화살표 필드(`name = () => {}`)로 쓴다. React Component·Error 하위 클래스가 재정의하는 메서드만 예외다.',
         });
+      },
+    };
+  },
+};
+
+// Nest 데코레이터는 prototype 메서드에 붙고, Entity는 행마다 만들어져 필드 함수가 그만큼 메모리를 쓴다
+const noClassArrowField = {
+  meta: { type: 'suggestion' },
+  createOnce(context) {
+    return {
+      PropertyDefinition(node) {
+        if (isFunction(unwrap(node.value))) {
+          context.report({
+            node: node.key,
+            message:
+              '서버 클래스에 함수 필드(`name = () => {}`)를 쓰지 않는다. 메서드(`name() {}`)로, 비공개면 `#name() {}`으로 쓴다. (docs/conventions/functions.md)',
+          });
+        }
       },
     };
   },
@@ -287,6 +305,7 @@ export default {
   'disable-needs-reason': disableNeedsReason,
   'no-restating-comment': noRestatingComment,
   'no-class-method': noClassMethod,
+  'no-class-arrow-field': noClassArrowField,
   'no-object-method-shorthand': noObjectMethodShorthand,
   'dto-alias': dtoAlias,
   'time-constant-unit': timeConstantUnit,
