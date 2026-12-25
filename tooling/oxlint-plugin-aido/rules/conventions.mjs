@@ -255,7 +255,36 @@ const noRestatingComment = {
   },
 };
 
+// `oxlint-disable-next-line 규칙 -- 이유`에서 지시문 뒤
+const DISABLE_DIRECTIVE = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?(?=\s|$)(.*)$/su;
+
+// 끄는 곳마다 왜 껐는지 남지 않으면 새 규칙이 늘 때 예외가 먼저 는다. 규칙 이름 없는 지시문은 앞으로 생길 규칙까지 끈다
+const disableNeedsReason = {
+  meta: { type: 'problem' },
+  createOnce(context) {
+    return {
+      Program() {
+        for (const comment of context.sourceCode.getAllComments()) {
+          const directive = DISABLE_DIRECTIVE.exec(comment.value)?.[1];
+          if (directive == null) {
+            continue;
+          }
+          const [ruleNames, ...reason] = directive.split(/\s-{2,}(?:\s|$)/u);
+          if (ruleNames.trim() === '' || reason.join('').trim() === '') {
+            context.report({
+              node: comment,
+              message:
+                '린트를 끄는 주석에는 규칙 이름과 이유를 함께 적는다(`// oxlint-disable-next-line aido/no-strict-nullish -- null은 비우기다`).',
+            });
+          }
+        }
+      },
+    };
+  },
+};
+
 export default {
+  'disable-needs-reason': disableNeedsReason,
   'no-restating-comment': noRestatingComment,
   'no-class-method': noClassMethod,
   'no-object-method-shorthand': noObjectMethodShorthand,

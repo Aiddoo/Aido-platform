@@ -117,3 +117,20 @@ tester.run('no-restating-comment', rules['no-restating-comment'], {
     { code: '// ─── 조회 ───\nconst b = 1;', errors: 1 },
   ],
 });
+
+tester.run('disable-needs-reason', rules['disable-needs-reason'], {
+  valid: [
+    '// oxlint-disable-next-line aido/no-strict-nullish -- null은 비우기다\nconst x = 1;',
+    'const y = 2; // oxlint-disable-line no-console, eqeqeq -- CLI 출력이다',
+    '/* oxlint-disable aido/spacing-scale -- 글줄 간격이다 */\nconst z = 3;',
+    '<Box>{/* oxlint-disable-next-line aido/spacing-scale -- 글줄 간격이다 */}<Spacing size={3} /></Box>;',
+    '// oxlint-disable 주석은 이유와 함께 쓴다 -- 문서 문장\nconst a = 1;',
+    '// 규칙을 끄려면 oxlint-disable-next-line을 쓴다\nconst b = 1;',
+  ],
+  invalid: [
+    { code: '// oxlint-disable-next-line aido/no-strict-nullish\nconst x = 1;', errors: 1 },
+    { code: '// oxlint-disable-next-line aido/no-strict-nullish --\nconst x = 1;', errors: 1 },
+    { code: '// oxlint-disable-next-line -- 이유만 있다\nconst x = 1;', errors: 1 },
+    { code: '/* eslint-disable */\nconst x = 1;', errors: 1 },
+  ],
+});
