@@ -153,7 +153,17 @@ describe("유효 프리미엄 SQL 조건과 스케줄러 대상 (실제 PostgreS
       Object.values(userIds).map((userId) => UserId.reconstitute(userId)),
     );
     const premiumMorning = await reader.scheduledReminder.listPremiumMorningReminderUsers(
-      { timezones: ["UTC"], times: [{ hour: 8, minute: 0 }], today: TODAY, tomorrow: TOMORROW },
+      {
+        timezones: ["UTC"],
+        times: [{ hour: 8, minute: 0 }],
+        today: TODAY,
+        tomorrow: TOMORROW,
+        localTime: "08:00",
+        lastUse: {
+          since: Temporal.Instant.from("2000-01-01T00:00:00Z"),
+          until: Temporal.Instant.from("2100-01-01T00:00:00Z"),
+        },
+      },
       { afterUserId: null, limit: 100 },
     );
 

@@ -2,19 +2,29 @@ import { USER_PREFERENCE_DEFAULTS } from "@aido/api/vocabulary";
 
 import { computeEffectiveStreak } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
   NotificationHistoryReaderPort,
   PublishNotificationBatchUseCase,
 } from "../../../notifications/notification-notifications.public.js";
-import { createEveningReminderNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
-import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
-import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
+import {
+  decideEveningReminder,
+  type EveningReminderBriefing,
+} from "../../domain/daily-reminder.domain-service.js";
 import {
   isReminderTimeDue,
+  localTimeOf,
   type TimezoneContext,
 } from "../../domain/local-clock.domain-service.js";
+import { RECIPIENT_ACTIVITY_MAX_DAYS } from "../../domain/recipient-activity.constants.js";
+import {
+  hasUsedAppRecently,
+  lastUseRangeWithin,
+  recipientActivityStatusOf,
+} from "../../domain/recipient-activity.domain-service.js";
+import { toEveningReminderNotification } from "../daily-reminder-notification.mapper.js";
 import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
@@ -31,6 +41,7 @@ interface EveningReminderStrategyDependencies {
     NotificationHistoryReaderPort,
     "listAlreadyNotifiedUserIds"
   >;
+  readonly clock: Pick<ClockPort, "now">;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
@@ -77,14 +88,20 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
   ): AsyncGenerator<readonly EveningReminderUserReadModel[]> {
     const { timezones, reminderTimes, userId, today, tomorrow } = timezoneContext;
     const { reader } = this.#dependencies;
+    const lastUse = lastUseRangeWithin(timezones, today, {
+      min: 0,
+      max: RECIPIENT_ACTIVITY_MAX_DAYS.FADING_AFTER_LAST_USE,
+    });
+    if (lastUse == null) {
+      return;
+    }
+    const daily = { timezones, today, tomorrow, lastUse, localTime: localTimeOf(timezoneContext) };
 
     // 가을 DST로 두 번째 오는 시각처럼 울릴 시각이 없는 분은 조회하지 않는다
     if (reminderTimes.length > 0) {
       const params = {
-        timezones,
+        ...daily,
         times: reminderTimes,
-        today,
-        tomorrow,
         userId: userId == null ? undefined : UserId.reconstitute(userId),
       };
       yield* readRecipientPages(
@@ -103,7 +120,7 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
 
     if (!userId && isFreeReminderTime) {
       yield* readRecipientPages(
-        (page) => reader.listFreeEveningReminderUsers({ timezones, today, tomorrow }, page),
+        (page) => reader.listFreeEveningReminderUsers(daily, page),
         ({ id }) => id,
       );
     }
@@ -113,69 +130,64 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
     users: readonly EveningReminderUserReadModel[],
     today: Temporal.PlainDate,
   ): Promise<EveningReminderRecipient[]> {
-    const alreadyNotified =
-      await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
-        userIds: users.map((u) => UserId.reconstitute(u.id)),
-        type: "EVENING_REMINDER",
-        notificationDate: today,
-      });
-
-    const filteredUsers = users.filter((u) => !alreadyNotified.has(u.id));
-
-    if (filteredUsers.length === 0) {
+    const now = this.#dependencies.clock.now();
+    const targets = users.filter((user) => !hasUsedAppRecently(user.lastActiveAt, now));
+    if (targets.length === 0) {
       return [];
     }
 
-    const notifications = filteredUsers.map((user) => toEveningReminderNotification(user, today));
+    const userIds = targets.map(({ id }) => UserId.reconstitute(id));
+    const { notificationHistoryReader } = this.#dependencies;
+    const [alreadyNotified, alreadyWarned] = await Promise.all([
+      notificationHistoryReader.listAlreadyNotifiedUserIds({
+        userIds,
+        type: "EVENING_REMINDER",
+        notificationDate: today,
+      }),
+      // 저녁 시각을 늦게 고른 사람은 연속 위기 알림을 먼저 받았을 수 있다. 같은 말을 되풀이하지 않는다
+      notificationHistoryReader.listAlreadyNotifiedUserIds({
+        userIds,
+        type: "STREAK_AT_RISK",
+        notificationDate: today,
+      }),
+    ]);
 
-    await this.#dependencies.notificationPublisher.execute(notifications);
-    return filteredUsers.map(({ id, timezone }) => ({ userId: id, timezone }));
+    const sending = targets.flatMap((user) => {
+      if (alreadyNotified.has(user.id)) {
+        return [];
+      }
+      const briefing = briefingOf(user, today, { isStreakWarned: alreadyWarned.has(user.id) });
+      return briefing == null ? [] : [{ user, briefing }];
+    });
+    if (sending.length === 0) {
+      return [];
+    }
+
+    await this.#dependencies.notificationPublisher.execute(
+      sending.map(({ user, briefing }) => toEveningReminderNotification(user, briefing, today)),
+    );
+    return sending.map(({ user }) => ({ userId: user.id, timezone: user.timezone }));
   }
 }
 
-// identity의 스트릭 판정은 아직 UTC 자정 Date로 계산한다
-
-function toEveningReminderNotification(
+function briefingOf(
   user: EveningReminderUserReadModel,
   today: Temporal.PlainDate,
-) {
-  const total = user.todos.length;
-  const completed = user.todos.filter((t) => t.completed).length;
-
-  const { streak, isAtRisk: isStreakAtRisk } = computeEffectiveStreak({
-    currentStreak: user.preference?.currentStreak ?? 0,
-    lastCompletedDate: user.preference?.lastCompletedDate ?? null,
-    todosCompleted: completed,
-    todosTotal: total,
+  { isStreakWarned }: { readonly isStreakWarned: boolean },
+): EveningReminderBriefing | null {
+  const { totalCount, openCount } = user.today;
+  const { streak, isAtRisk } = computeEffectiveStreak({
+    currentStreak: user.preference.currentStreak,
+    lastCompletedDate: user.preference.lastCompletedDate,
+    todosCompleted: totalCount - openCount,
+    todosTotal: totalCount,
     today,
   });
-
-  const message = createEveningReminderNotificationMessage({
-    completed,
-    total,
+  return decideEveningReminder({
+    status: recipientActivityStatusOf(user, today),
+    today: user.today,
+    tomorrow: user.tomorrow,
     streak,
-    isStreakAtRisk,
-    locale: resolveRecipientLocale({
-      storedLocale: user.preference?.locale ?? null,
-      lastRequestLocale: null,
-    }),
-    variantContext: {
-      campaignKey: SCHEDULER_CAMPAIGN_KEY.EVENING_REMINDER,
-      recipientId: user.id,
-      occurrenceKey: today.toString(),
-    },
+    isStreakAtRisk: isAtRisk && !isStreakWarned,
   });
-
-  return {
-    userId: user.id,
-    type: "EVENING_REMINDER" as const,
-    purpose: "SCHEDULED_SERVICE" as const,
-    campaignKey: SCHEDULER_CAMPAIGN_KEY.EVENING_REMINDER,
-    variantId: message.variantId,
-    title: message.title,
-    body: message.body,
-    copyKey: message.copyKey,
-    copyFacts: message.copyFacts,
-    notificationDate: today,
-  };
 }

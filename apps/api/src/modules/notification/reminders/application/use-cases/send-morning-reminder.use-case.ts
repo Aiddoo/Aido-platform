@@ -1,26 +1,30 @@
 import { USER_PREFERENCE_DEFAULTS } from "@aido/api/vocabulary";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
   NotificationHistoryReaderPort,
   PublishNotificationBatchUseCase,
 } from "../../../notifications/notification-notifications.public.js";
-import {
-  createMorningNoTodoNotificationMessage,
-  createMorningReminderNotificationMessage,
-} from "../../../shared/application/messages/scheduler-notification.messages.js";
-import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
-import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
+import { decideMorningReminder } from "../../domain/daily-reminder.domain-service.js";
 import {
   isReminderTimeDue,
+  localTimeOf,
   type TimezoneContext,
 } from "../../domain/local-clock.domain-service.js";
+import { RESTING_FIRST_DAY } from "../../domain/recipient-activity.constants.js";
+import {
+  hasUsedAppRecently,
+  lastUseRangeWithin,
+  recipientActivityStatusOf,
+} from "../../domain/recipient-activity.domain-service.js";
+import { toMorningReminderNotification } from "../daily-reminder-notification.mapper.js";
 import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
-import type { ReminderCountUserReadModel } from "../read-models/scheduler.read-model.js";
+import type { MorningReminderUserReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface MorningReminderStrategyDependencies {
@@ -33,6 +37,7 @@ interface MorningReminderStrategyDependencies {
     NotificationHistoryReaderPort,
     "listAlreadyNotifiedUserIds"
   >;
+  readonly clock: Pick<ClockPort, "now">;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
@@ -63,18 +68,22 @@ export class SendMorningReminderUseCase implements TimezoneReminderStrategyPort 
 
   async *#recipientPages(
     timezoneContext: TimezoneContext,
-  ): AsyncGenerator<readonly ReminderCountUserReadModel[]> {
+  ): AsyncGenerator<readonly MorningReminderUserReadModel[]> {
     const { timezones, reminderTimes, userId, today, tomorrow } = timezoneContext;
     const { reader } = this.#dependencies;
+    // 쉬는 첫날 아침에 쉼 안내 한 번을 보내고 그 뒤로는 읽지 않는다
+    const lastUse = lastUseRangeWithin(timezones, today, { min: 0, max: RESTING_FIRST_DAY });
+    if (lastUse == null) {
+      return;
+    }
+    const daily = { timezones, today, tomorrow, lastUse, localTime: localTimeOf(timezoneContext) };
 
     // 프리미엄 사용자: 커스텀 시간에 리마인더 발송
     // 가을 DST로 두 번째 오는 시각처럼 울릴 시각이 없는 분은 조회하지 않는다
     if (reminderTimes.length > 0) {
       const params = {
-        timezones,
+        ...daily,
         times: reminderTimes,
-        today,
-        tomorrow,
         userId: userId == null ? undefined : UserId.reconstitute(userId),
       };
       yield* readRecipientPages(
@@ -93,66 +102,47 @@ export class SendMorningReminderUseCase implements TimezoneReminderStrategyPort 
 
     if (!userId && isFreeReminderTime) {
       yield* readRecipientPages(
-        (page) => reader.listFreeMorningReminderUsers({ timezones, today, tomorrow }, page),
+        (page) => reader.listFreeMorningReminderUsers(daily, page),
         ({ id }) => id,
       );
     }
   }
 
   async #sendPage(
-    users: readonly ReminderCountUserReadModel[],
+    users: readonly MorningReminderUserReadModel[],
     today: Temporal.PlainDate,
   ): Promise<number> {
-    // 중복 방지: 이미 오늘 아침 리마인더를 받은 사용자 제외
-    const alreadyNotified =
-      await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
-        userIds: users.map((u) => UserId.reconstitute(u.id)),
-        type: "MORNING_REMINDER",
-        notificationDate: today,
+    const now = this.#dependencies.clock.now();
+    const candidates = users.flatMap((user) => {
+      if (hasUsedAppRecently(user.lastActiveAt, now)) {
+        return [];
+      }
+      const briefing = decideMorningReminder({
+        status: recipientActivityStatusOf(user, today),
+        today: user.today,
+        leftoverCount: user.leftoverCount,
       });
-
-    const filteredUsers = users.filter((u) => !alreadyNotified.has(u.id));
-
-    if (filteredUsers.length === 0) {
+      return briefing == null ? [] : [{ user, briefing }];
+    });
+    if (candidates.length === 0) {
       return 0;
     }
 
-    const notifications = filteredUsers.map((user) => toMorningReminderNotification(user, today));
+    // 중복 방지: 이미 오늘 아침 리마인더를 받은 사용자 제외
+    const alreadyNotified =
+      await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
+        userIds: candidates.map(({ user }) => UserId.reconstitute(user.id)),
+        type: "MORNING_REMINDER",
+        notificationDate: today,
+      });
+    const notifications = candidates
+      .filter(({ user }) => !alreadyNotified.has(user.id))
+      .map(({ user, briefing }) => toMorningReminderNotification(user, briefing, today));
+    if (notifications.length === 0) {
+      return 0;
+    }
 
     await this.#dependencies.notificationPublisher.execute(notifications);
     return notifications.length;
   }
-}
-
-function toMorningReminderNotification(
-  user: ReminderCountUserReadModel,
-  today: Temporal.PlainDate,
-) {
-  const count = user._count.todos;
-  const locale = resolveRecipientLocale({
-    storedLocale: user.preference?.locale ?? null,
-    lastRequestLocale: null,
-  });
-  const variantContext = {
-    campaignKey: SCHEDULER_CAMPAIGN_KEY.MORNING_REMINDER,
-    recipientId: user.id,
-    occurrenceKey: today.toString(),
-  };
-  const message =
-    count > 0
-      ? createMorningReminderNotificationMessage({ count, locale, variantContext })
-      : createMorningNoTodoNotificationMessage({ locale, variantContext });
-
-  return {
-    userId: user.id,
-    type: "MORNING_REMINDER" as const,
-    purpose: "SCHEDULED_SERVICE" as const,
-    campaignKey: SCHEDULER_CAMPAIGN_KEY.MORNING_REMINDER,
-    variantId: message.variantId,
-    title: message.title,
-    body: message.body,
-    copyKey: message.copyKey,
-    copyFacts: message.copyFacts,
-    notificationDate: today,
-  };
 }

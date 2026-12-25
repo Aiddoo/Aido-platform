@@ -1,8 +1,4 @@
-import {
-  type NudgeReplyKind,
-  type SupportedLocale,
-  type TodoCommentKind,
-} from "@aido/api/vocabulary";
+import type { NudgeReplyKind, SupportedLocale, TodoCommentKind } from "@aido/api/vocabulary";
 
 import { notificationCommentCountInvalid } from "../notification-copy.errors.js";
 import type {
@@ -88,18 +84,14 @@ export interface FriendCompletedNotificationInput extends LocalizedVariantInput 
 
 interface TodoCommentNotificationBase extends LocalizedVariantInput {
   readonly senderName: string | null;
+  /** 받는 사람이 볼 수 있는 할 일의 제목. 볼 수 없으면 null이고 제목 없는 본문을 쓴다 */
+  readonly todoTitle: string | null;
 }
 
 export type TodoCommentNotificationCopyInput =
   | (TodoCommentNotificationBase & {
-      readonly activityKind: "COMMENT";
+      readonly activityKind: TodoCommentKind;
       readonly commentCount: number;
-    })
-  | (TodoCommentNotificationBase & {
-      readonly activityKind: "REPLY";
-      readonly commentCount: number;
-      /** 답한 글이 답글이면 "내 답글에"로 말한다 */
-      readonly replyTarget: TodoCommentKind;
     })
   | (TodoCommentNotificationBase & {
       readonly activityKind: "LIKE";
@@ -312,51 +304,46 @@ export function createTodoCommentNotificationMessage(
 ): NotificationMessage {
   const { locale } = input;
   const options = { locale, variantContext: input.variantContext };
-  const senderName = toNameFact(input.senderName?.trim() ?? null, locale);
+  const facts = {
+    senderName: toNameFact(input.senderName?.trim() ?? null, locale),
+    todoTitle: input.todoTitle,
+  };
 
   if (input.activityKind === "LIKE") {
     return renderNotificationTemplate(SOCIAL_COPY.TODO_COMMENT_LIKE, {
       ...options,
-      facts: { senderName },
+      facts,
       templateKey: "todo_comment.like",
     });
   }
-  if (!Number.isSafeInteger(input.commentCount) || input.commentCount < 1) {
+  const { activityKind, commentCount } = input;
+  if (!Number.isSafeInteger(commentCount) || commentCount < 1) {
     throw notificationCommentCountInvalid();
   }
 
-  const isChain = input.commentCount > 1;
-  if (input.activityKind === "COMMENT") {
-    return isChain
+  if (commentCount > 1) {
+    const chainFacts = { ...facts, count: commentCount };
+    return activityKind === "COMMENT"
       ? renderNotificationTemplate(SOCIAL_COPY.TODO_COMMENT_CHAIN, {
           ...options,
-          facts: { senderName, count: input.commentCount },
+          facts: chainFacts,
           templateKey: "todo_comment.comment_chain",
         })
-      : renderNotificationTemplate(SOCIAL_COPY.TODO_COMMENT, {
+      : renderNotificationTemplate(SOCIAL_COPY.TODO_COMMENT_REPLY_CHAIN, {
           ...options,
-          facts: { senderName },
-          templateKey: "todo_comment.comment",
+          facts: chainFacts,
+          templateKey: "todo_comment.reply_chain",
         });
   }
-
-  if (isChain) {
-    return renderNotificationTemplate(SOCIAL_COPY.TODO_COMMENT_REPLY_CHAIN, {
-      ...options,
-      facts: { senderName, count: input.commentCount },
-      templateKey: "todo_comment.reply_chain",
-    });
-  }
-
-  return input.replyTarget === "REPLY"
-    ? renderNotificationTemplate(SOCIAL_COPY.TODO_COMMENT_REPLY_TO_REPLY, {
+  return activityKind === "COMMENT"
+    ? renderNotificationTemplate(SOCIAL_COPY.TODO_COMMENT, {
         ...options,
-        facts: { senderName },
-        templateKey: "todo_comment.reply_to_reply",
+        facts,
+        templateKey: "todo_comment.comment",
       })
     : renderNotificationTemplate(SOCIAL_COPY.TODO_COMMENT_REPLY, {
         ...options,
-        facts: { senderName },
+        facts,
         templateKey: "todo_comment.reply",
       });
 }

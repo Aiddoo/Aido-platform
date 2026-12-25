@@ -23,7 +23,7 @@ import {
 import { SuggestionAnalysisScheduler } from "./suggestion-analysis.scheduler.js";
 
 /** AI 제안 푸시의 카피 성과를 이전 문구와 분리한다. */
-const AI_SUGGESTION_NOTIFICATION_CAMPAIGN_KEY = "ai_suggestion_v2";
+const AI_SUGGESTION_NOTIFICATION_CAMPAIGN_KEY = "ai_suggestion_v3";
 
 @Injectable()
 export class SuggestionAnalysisProcessor implements OnModuleInit {

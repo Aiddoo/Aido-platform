@@ -3,14 +3,37 @@ import type { TimeFormat } from "@aido/api/vocabulary";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { NotificationType } from "../../../shared/domain/notification-type.constants.js";
+import type { TodoDayAgenda } from "../../domain/daily-reminder.domain-service.js";
 
-export interface ReminderCountUserReadModel {
+/** 유저 상태를 정하는 재료. 날수는 이 사용자의 현지 달력으로 센다 */
+interface RecipientActivityReadModel {
   readonly id: string;
-  readonly preference: { readonly locale: string } | null;
-  readonly _count: { readonly todos: number };
+  readonly lastActiveAt: Temporal.Instant | null;
+  readonly createdAt: Temporal.Instant;
+  readonly timezone: string;
 }
 
-/** 저녁/스트릭 판정 수신자 (오늘 투두 완료 상태 + 스트릭 정보) */
+/** 아침 리마인더 수신자. 문구의 시각은 사용자가 고른 12·24시간 표기를 따른다 */
+export interface MorningReminderUserReadModel extends RecipientActivityReadModel {
+  readonly preference: { readonly locale: string; readonly timeFormat: TimeFormat };
+  readonly today: TodoDayAgenda;
+  /** 어제가 마지막 날이었는데 끝내지 않은 할 일 수 */
+  readonly leftoverCount: number;
+}
+
+/** 저녁 리마인더 수신자. 소셜 다이제스트도 이 사용자의 시간대로 예약한다 */
+export interface EveningReminderUserReadModel extends RecipientActivityReadModel {
+  readonly preference: {
+    readonly locale: string;
+    readonly timeFormat: TimeFormat;
+    readonly currentStreak: number;
+    readonly lastCompletedDate: Temporal.PlainDate | null;
+  };
+  readonly today: TodoDayAgenda;
+  readonly tomorrow: TodoDayAgenda;
+}
+
+/** 스트릭 위기 판정 수신자 (오늘 투두 완료 상태 + 스트릭 정보) */
 export interface UserWithTodosAndStreakReadModel {
   readonly id: string;
   readonly todos: ReadonlyArray<{ readonly completed: boolean }>;
@@ -21,22 +44,16 @@ export interface UserWithTodosAndStreakReadModel {
   } | null;
 }
 
-/** 저녁 리마인더 수신자. 소셜 다이제스트를 사용자 시간대마다 예약하려고 시간대를 싣는다 */
-export interface EveningReminderUserReadModel extends UserWithTodosAndStreakReadModel {
-  readonly timezone: string;
-}
-
-/** ID만 필요한 수신자 (점심 넛지·주간/월간 리포트·활성 유저 목록) */
+/** ID만 필요한 수신자 (주간/월간 리포트) */
 export interface UserIdReadModel {
   readonly id: string;
 }
 
-export interface WinbackUserReadModel {
-  readonly id: string;
-  readonly lastActiveAt: Temporal.Instant | null;
-  /** 비활성 일수를 이 사용자의 현지 달력으로 센다 */
-  readonly timezone: string;
-}
+/** 점심 넛지 대상 */
+export interface LunchNudgeUserReadModel extends RecipientActivityReadModel {}
+
+/** Win-back 대상 */
+export interface WinbackUserReadModel extends RecipientActivityReadModel {}
 
 export interface OnboardingCandidateReadModel {
   readonly id: string;
@@ -49,6 +66,13 @@ export interface OnboardingCandidateReadModel {
 export interface ActiveUserReadModel {
   readonly id: string;
   readonly timezone: string;
+}
+
+/** 온보딩 대상이 적은 할 일과 끝낸 할 일 수. 적은 적이 없으면 행이 없다 */
+export interface UserTodoProgressReadModel {
+  readonly userId: string;
+  readonly todoCount: number;
+  readonly completedCount: number;
 }
 
 export interface UserTodoCountReadModel {
@@ -87,10 +111,7 @@ export interface FriendWithTodosReadModel {
 }
 
 /** 날씨 알림 수신자 (위치 있음 — 위치·KMA 격자는 조회 후 필터로 non-null 확정. 해외 위치는 격자가 없다) */
-export interface WeatherReminderUserReadModel {
-  readonly id: string;
-  /** 브리핑 시각·오늘 할 일은 사용자 시간대로 정한다 */
-  readonly timezone: string;
+export interface WeatherReminderUserReadModel extends RecipientActivityReadModel {
   /** 문구의 시각은 사용자가 고른 12·24시간 표기를 따른다 */
   readonly preference: {
     readonly locale: string;
@@ -111,8 +132,7 @@ export interface WeatherReminderTodoReadModel {
 }
 
 /** 날씨 폴백 수신자 (위치 없음) */
-export interface WeatherFallbackUserReadModel {
-  readonly id: string;
+export interface WeatherFallbackUserReadModel extends RecipientActivityReadModel {
   readonly preference: { readonly locale: string } | null;
 }
 

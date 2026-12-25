@@ -8,11 +8,16 @@ import type {
 import { createLunchNudgeNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
+import { RECIPIENT_ACTIVITY_MAX_DAYS } from "../../domain/recipient-activity.constants.js";
+import {
+  lastUseRangeWithin,
+  recipientActivityStatusOf,
+} from "../../domain/recipient-activity.domain-service.js";
 import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
-import type { UserIdReadModel } from "../read-models/scheduler.read-model.js";
+import type { LunchNudgeUserReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface LunchNudgeStrategyDependencies {
@@ -26,7 +31,7 @@ interface LunchNudgeStrategyDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
-/** 오늘 할 일이 있는데 하나도 끝내지 않은 사람에게 12:30에 보낸다. 프리미엄이 고른 시각은 받지 않는다 */
+/** 앱을 쓰는 중이지만 오늘은 아직 열지 않은 사람 가운데, 오늘 할 일을 하나도 끝내지 않은 사람에게 12:30에 보낸다. 프리미엄이 고른 시각은 받지 않는다 */
 export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
   readonly #dependencies: LunchNudgeStrategyDependencies;
 
@@ -36,11 +41,21 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
 
   async execute(timezoneContext: TimezoneContext): Promise<{ sent: number }> {
     const { timezones, today, tomorrow } = timezoneContext;
+    const lastUse = lastUseRangeWithin(timezones, today, {
+      min: 1,
+      max: RECIPIENT_ACTIVITY_MAX_DAYS.ACTIVE_AFTER_LAST_USE,
+    });
+    if (lastUse == null) {
+      return { sent: 0 };
+    }
 
     const sent = await sendRecipientPages(
       readRecipientPages(
         (page) =>
-          this.#dependencies.reader.listLunchNudgeUsers({ timezones, today, tomorrow }, page),
+          this.#dependencies.reader.listLunchNudgeUsers(
+            { timezones, today, tomorrow, lastUse },
+            page,
+          ),
         ({ id }) => id,
       ),
       (users) => this.#sendPage(users, today),
@@ -55,15 +70,26 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
     return { sent };
   }
 
-  async #sendPage(users: readonly UserIdReadModel[], today: Temporal.PlainDate): Promise<number> {
+  async #sendPage(
+    users: readonly LunchNudgeUserReadModel[],
+    today: Temporal.PlainDate,
+  ): Promise<number> {
+    const targets = users.filter((user) => {
+      const { state, daysSinceLastUse } = recipientActivityStatusOf(user, today);
+      return state === "active" && daysSinceLastUse > 0;
+    });
+    if (targets.length === 0) {
+      return 0;
+    }
+
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
-        userIds: users.map((u) => UserId.reconstitute(u.id)),
+        userIds: targets.map((u) => UserId.reconstitute(u.id)),
         type: "LUNCH_NUDGE",
         notificationDate: today,
       });
 
-    const filteredUsers = users.filter((u) => !alreadyNotified.has(u.id));
+    const filteredUsers = targets.filter((u) => !alreadyNotified.has(u.id));
 
     if (filteredUsers.length === 0) {
       return 0;

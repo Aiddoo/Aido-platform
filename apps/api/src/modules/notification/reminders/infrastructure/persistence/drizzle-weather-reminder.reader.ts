@@ -19,7 +19,7 @@ import type {
   WeatherFallbackUserReadModel,
   WeatherReminderUserReadModel,
 } from "../../application/read-models/scheduler.read-model.js";
-import { afterRecipient } from "./scheduler.query-fragment.js";
+import { afterRecipient, lastUsedWithin } from "./scheduler.query-fragment.js";
 
 type WeatherPreference = ReturnType<typeof userWeatherPreference>;
 
@@ -89,9 +89,11 @@ export class DrizzleWeatherReminderReader implements WeatherReminderReaderPort {
     const rows = await this.#db
       .select({
         id: recipients.userId,
+        lastActiveAt: recipients.lastActiveAt,
+        createdAt: recipients.createdAt,
+        timezone: preference.timezone,
         locale: preference.locale,
         timeFormat: preference.timeFormat,
-        timezone: preference.timezone,
         latitude: coordinates.latitude,
         longitude: coordinates.longitude,
       })
@@ -106,11 +108,10 @@ export class DrizzleWeatherReminderReader implements WeatherReminderReaderPort {
       )
       .orderBy(asc(recipients.userId))
       .limit(page.limit);
-    return rows.map(({ id, locale, timeFormat, timezone, latitude, longitude }) => ({
-      id,
+    return rows.map(({ locale, timeFormat, latitude, longitude, ...row }) => ({
+      ...row,
       preference: { locale, timeFormat },
       location: { latitude, longitude },
-      timezone,
     }));
   }
 
@@ -125,7 +126,13 @@ export class DrizzleWeatherReminderReader implements WeatherReminderReaderPort {
     const recipients = userRecipients();
     const preference = userWeatherPreference();
     const rows = await this.#db
-      .select({ id: recipients.userId, locale: preference.locale })
+      .select({
+        id: recipients.userId,
+        lastActiveAt: recipients.lastActiveAt,
+        createdAt: recipients.createdAt,
+        timezone: preference.timezone,
+        locale: preference.locale,
+      })
       .from(recipients.table)
       .innerJoin(preference, eq(preference.userId, recipients.userId))
       .where(
@@ -137,7 +144,7 @@ export class DrizzleWeatherReminderReader implements WeatherReminderReaderPort {
       )
       .orderBy(asc(recipients.userId))
       .limit(page.limit);
-    return rows.map(({ id, locale }) => ({ id, preference: { locale } }));
+    return rows.map(({ locale, ...row }) => ({ ...row, preference: { locale } }));
   }
 
   #recipientCondition(
@@ -151,6 +158,7 @@ export class DrizzleWeatherReminderReader implements WeatherReminderReaderPort {
       params.userId == null ? undefined : eq(recipients.userId, params.userId.value),
       recipients.active,
       eq(columns.enabled, true),
+      lastUsedWithin(recipients, params.lastUse),
       inArray(preference.timezone, [...params.timezones]),
       or(
         ...params.times.map(({ hour, minute }) =>

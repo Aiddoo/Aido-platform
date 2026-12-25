@@ -24,16 +24,6 @@ function startsBetween(from: Temporal.PlainDate, until: Temporal.PlainDate): SQL
   return and(gte(todo.startDate, from), lt(todo.startDate, until));
 }
 
-export function todoCountBetween(
-  userIdColumn: AnyPgColumn,
-  from: Temporal.PlainDate,
-  until: Temporal.PlainDate,
-): SQL<number> {
-  return sql<number>`(select count(*) from ${todo} where ${and(eq(todo.userId, userIdColumn), startsBetween(from, until))})`.mapWith(
-    Number,
-  );
-}
-
 // 구간 안 할 일마다 완료 여부 하나다. 순서는 정하지 않는다
 export function todoCompletionsBetween(
   userIdColumn: AnyPgColumn,
@@ -86,24 +76,6 @@ export function hasNonRepeatingTodoFrom(userIdColumn: AnyPgColumn, from: Tempora
       .from(todo)
       .where(and(eq(todo.userId, userIdColumn), gte(todo.startDate, from), isNull(todo.seriesId))),
   );
-}
-
-// 사람마다 끝낸 할 일 수다. 끝낸 할 일이 없는 사람은 행이 없다
-export function completedTodoCountsByUser(userIds: readonly UserId[]) {
-  return new QueryBuilder()
-    .select({ userId: todo.userId, count: count().as("completed_count") })
-    .from(todo)
-    .where(
-      and(
-        inArray(
-          todo.userId,
-          userIds.map((userId) => userId.value),
-        ),
-        eq(todo.completed, true),
-      ),
-    )
-    .groupBy(todo.userId)
-    .as("completed_todo_counts");
 }
 
 // 사람마다 적은 할 일과 끝낸 할 일 수다. 할 일을 적은 적이 없는 사람은 행이 없다

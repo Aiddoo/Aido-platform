@@ -1,3 +1,5 @@
+import type { TodoDayAgenda } from "../../domain/daily-reminder.domain-service.js";
+
 // 구간 안 할 일마다 완료 여부 하나를 읽은 모양으로 바꾼다
 export function toTodoCompletions(
   completions: readonly boolean[],
@@ -5,27 +7,22 @@ export function toTodoCompletions(
   return completions.map((completed) => ({ completed }));
 }
 
-export function toReminderCountUser(row: {
-  readonly id: string;
-  readonly locale: string;
-  readonly todoCount: number;
-}) {
-  return { id: row.id, preference: { locale: row.locale }, _count: { todos: row.todoCount } };
-}
-
-export function toEveningReminderUser(row: {
-  readonly id: string;
-  readonly completions: readonly boolean[];
-  readonly currentStreak: number;
-  readonly lastCompletedDate: Temporal.PlainDate | null;
-  readonly locale: string;
-  readonly timezone: string;
-}) {
-  const { id, completions, timezone, ...preference } = row;
+// lateral 하위 질의 todoDayAgendaOf의 행을 바꾼다
+export function toTodoDayAgenda(row: {
+  readonly totalCount: number;
+  readonly openCount: number;
+  readonly nextTimedTitle: string | null;
+  readonly nextTimedLocalTime: string | null;
+  readonly firstOpenTitle: string | null;
+}): TodoDayAgenda {
+  const { totalCount, openCount, nextTimedTitle, nextTimedLocalTime, firstOpenTitle } = row;
   return {
-    id,
-    todos: toTodoCompletions(completions),
-    preference: { ...preference, timezone },
-    timezone,
+    totalCount,
+    openCount,
+    nextTimed:
+      nextTimedTitle == null || nextTimedLocalTime == null
+        ? null
+        : { title: nextTimedTitle, localTime: nextTimedLocalTime },
+    firstOpenTitle,
   };
 }

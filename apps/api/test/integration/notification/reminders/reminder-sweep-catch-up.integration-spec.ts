@@ -58,6 +58,11 @@ import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database
 const SEOUL = "Asia/Seoul";
 /** 서울 2026-11-10 07:56. 무료 아침 리마인더는 08:00에 울린다 */
 const BEFORE_MORNING = Temporal.Instant.from("2026-11-09T22:56:00Z");
+/** 어제 낮에 앱을 쓴 사람. 할 일이 없어도 아침 알림을 받는 1일째다 */
+const USED_YESTERDAY = {
+  createdAt: Temporal.Instant.from("2026-01-01T00:00:00Z"),
+  lastActiveAt: Temporal.Instant.from("2026-11-09T03:00:00Z"),
+};
 
 // 한 번만 커서 기록을 실패시켜 "분을 처리한 뒤 커서를 쓰기 전에 멈춘" worker를 흉내 낸다
 class InterruptibleSweepCursor extends SweepCursorPort {
@@ -145,6 +150,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
       id: createEntityId(),
       email: "catch-up@example.com",
       userTag: "CATCHUP1",
+      ...USED_YESTERDAY,
     });
     await client.insert(userTable).values(user);
     await client.insert(userPreference).values({ userId: user.id, timezone: SEOUL });
@@ -180,6 +186,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
         databaseReader: new DrizzleNotificationReader(transaction.transactionHost),
         logger: new SilentLogger(),
       }),
+      clock,
       logger: new SilentLogger(),
     });
     const dueReminders = new DispatchDueRemindersUseCase({
@@ -341,6 +348,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
           id: createEntityId(),
           email: `catch-up-${index}@example.com`,
           userTag: `P${String(index).padStart(7, "0")}`,
+          ...USED_YESTERDAY,
         }),
       );
       await client.insert(userTable).values(others);

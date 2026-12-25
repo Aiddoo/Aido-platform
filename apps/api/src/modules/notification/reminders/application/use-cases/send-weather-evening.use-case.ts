@@ -8,10 +8,7 @@ import type {
   NotificationHistoryReaderPort,
   PublishNotificationBatchUseCase,
 } from "../../../notifications/notification-notifications.public.js";
-import {
-  createWeatherEveningNotificationMessage,
-  createWeatherEveningUnavailableNotificationMessage,
-} from "../../../shared/application/messages/weather-notification.messages.js";
+import { createWeatherEveningNotificationMessage } from "../../../shared/application/messages/weather-notification.messages.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import type { ReminderWeatherReportReaderPort } from "../ports/reminder-weather-report.reader.port.js";
@@ -25,7 +22,7 @@ import {
   weatherRecipientLocale,
   weatherReminderParamsOf,
   weatherVariantContext,
-  withWeatherLocation,
+  weatherRecipientsOf,
 } from "../weather-reminder-delivery.mapper.js";
 import type { SendWeatherLocationNoticeUseCase } from "./send-weather-location-notice.use-case.js";
 
@@ -65,18 +62,20 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
     }
     const { timezones, localHour, localMinute, today } = timezoneContext;
 
+    // 1단계: 위치 있는 유저 → 날씨 알림 (예보를 받지 못하면 보내지 않는다)
     const weather = await this.#sendWeatherNotifications(timezoneContext, today);
 
     const fallbackSent = await this.#sendFallbackNotifications(timezoneContext, today);
 
     const total = weather.sent + fallbackSent;
-    if (total > 0) {
+    // 공급자 장애로 한 건도 못 보낸 날도 몇 명이 못 받았는지 남긴다
+    if (total > 0 || weather.unavailable > 0) {
       this.#dependencies.logger.log({
         event: ReminderLogEvent.WEATHER_EVENING_SENT,
         timezones,
         localHour,
         localMinute,
-        weatherCount: weather.sent - weather.unavailable,
+        weatherCount: weather.sent,
         unavailableCount: weather.unavailable,
         fallbackCount: fallbackSent,
       });
@@ -88,7 +87,10 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
     timezoneContext: TimezoneContext,
     today: Temporal.PlainDate,
   ): Promise<{ sent: number; unavailable: number }> {
-    const params = weatherReminderParamsOf(timezoneContext);
+    const params = weatherReminderParamsOf(timezoneContext, "located");
+    if (params == null) {
+      return { sent: 0, unavailable: 0 };
+    }
     let sent = 0;
     let unavailable = 0;
     for await (const users of readRecipientPages(
@@ -122,8 +124,7 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
       now,
     );
 
-    let unavailable = 0;
-    const notifications = targets.map((user) => {
+    const notifications = targets.flatMap((user) => {
       const locale = weatherRecipientLocale(user);
       const variantContext = weatherVariantContext(NOTIFICATION_TYPE, user.id, today);
       const located = reports.get(user.id);
@@ -135,23 +136,25 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
               timezone: resolveDeliveryTimezone(user.timezone),
               locationTimezone: located.timezone,
             });
+      // 틀린 날씨나 빈 안내를 보내느니 하루 쉰다
       if (briefing == null) {
-        unavailable += 1;
+        return [];
       }
-      return buildWeatherNotification({
-        userId: user.id,
-        type: NOTIFICATION_TYPE,
-        message:
-          briefing == null
-            ? createWeatherEveningUnavailableNotificationMessage({ locale, variantContext })
-            : createWeatherEveningNotificationMessage({ briefing, locale, variantContext }),
-        action: null,
-        today,
-      });
+      return [
+        buildWeatherNotification({
+          userId: user.id,
+          type: NOTIFICATION_TYPE,
+          message: createWeatherEveningNotificationMessage({ briefing, locale, variantContext }),
+          action: null,
+          today,
+        }),
+      ];
     });
 
-    await this.#dependencies.notificationPublisher.execute(notifications);
-    return { sent: notifications.length, unavailable };
+    if (notifications.length > 0) {
+      await this.#dependencies.notificationPublisher.execute(notifications);
+    }
+    return { sent: notifications.length, unavailable: targets.length - notifications.length };
   }
 
   // 위치가 있고 오늘 같은 알림을 받지 않은 사용자
@@ -159,7 +162,7 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
     users: readonly WeatherReminderUserReadModel[],
     today: Temporal.PlainDate,
   ): Promise<LocatedWeatherReminderUser[]> {
-    const locatedUsers = withWeatherLocation(users);
+    const locatedUsers = weatherRecipientsOf(users, today);
     if (locatedUsers.length === 0) {
       return [];
     }
@@ -176,7 +179,10 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
     timezoneContext: TimezoneContext,
     today: Temporal.PlainDate,
   ): Promise<number> {
-    const params = weatherReminderParamsOf(timezoneContext);
+    const params = weatherReminderParamsOf(timezoneContext, "unlocated");
+    if (params == null) {
+      return 0;
+    }
     return sendRecipientPages(
       readRecipientPages(
         (page) => this.#dependencies.reader.listWeatherEveningFallbackUsers(params, page),

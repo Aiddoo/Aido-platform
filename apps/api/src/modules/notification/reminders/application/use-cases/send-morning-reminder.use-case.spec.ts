@@ -2,15 +2,15 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubScheduledReminderReader } from "#test/doubles/notification/stub-scheduled-reminder.reader";
+import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { TEST_CUID } from "#test/fixtures/identity/user-id.fixture";
+import {
+  createMorningReminderUserFixture,
+  createTodoDayAgendaFixture,
+} from "#test/fixtures/notification/reminder-recipient.fixture";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
-import {
-  createMorningNoTodoNotificationMessage,
-  createMorningReminderNotificationMessage,
-} from "../../../shared/application/messages/scheduler-notification.messages.js";
-import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { SendMorningReminderUseCase } from "./send-morning-reminder.use-case.js";
 
@@ -19,12 +19,6 @@ describe("SendMorningReminderUseCase — 아침 리마인더 전략", () => {
   let publisher: RecordingNotificationPublisher;
   let history: StubNotificationHistoryReader;
   let strategy: SendMorningReminderUseCase;
-
-  const VARIANT_CONTEXT = {
-    campaignKey: SCHEDULER_CAMPAIGN_KEY.MORNING_REMINDER,
-    recipientId: TEST_CUID.USER_1,
-    occurrenceKey: "2024-01-16",
-  } as const;
 
   const makeTimezoneContext = (overrides: Partial<TimezoneContext> = {}): TimezoneContext =>
     createTimezoneContextFixture({ date: "2024-01-16", localHour: 8, ...overrides });
@@ -39,6 +33,8 @@ describe("SendMorningReminderUseCase — 아침 리마인더 전략", () => {
       reader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,
+      // 서울 2024-01-16 08:00
+      clock: new FixedClock(Temporal.Instant.from("2024-01-15T23:00:00Z")),
       logger: new SilentLogger(),
     });
   });
@@ -46,7 +42,7 @@ describe("SendMorningReminderUseCase — 아침 리마인더 전략", () => {
   it("프리미엄 사용자에게 고른 시각에 아침 리마인더를 발송한다", async () => {
     // Given
     const timezoneContext = makeTimezoneContext({ localHour: 9, localMinute: 30 });
-    reader.premiumMorningUsers = [{ id: TEST_CUID.USER_1, preference: null, _count: { todos: 3 } }];
+    reader.premiumMorningUsers = [createMorningReminderUserFixture({ id: TEST_CUID.USER_1 })];
 
     // When
     const result = await strategy.execute(timezoneContext);
@@ -69,7 +65,7 @@ describe("SendMorningReminderUseCase — 아침 리마인더 전략", () => {
   it("무료 사용자에게는 08:00에 아침 리마인더를 발송한다", async () => {
     // Given
     const timezoneContext = makeTimezoneContext({ localHour: 8, localMinute: 0 });
-    reader.freeMorningUsers = [{ id: TEST_CUID.USER_2, preference: null, _count: { todos: 2 } }];
+    reader.freeMorningUsers = [createMorningReminderUserFixture({ id: TEST_CUID.USER_2 })];
 
     // When
     const result = await strategy.execute(timezoneContext);
@@ -86,7 +82,7 @@ describe("SendMorningReminderUseCase — 아침 리마인더 전략", () => {
   it("무료 사용자는 08:00이 아니면 조회하지도 보내지도 않는다", async () => {
     // Given
     const timezoneContext = makeTimezoneContext({ localHour: 9, localMinute: 30 });
-    reader.freeMorningUsers = [{ id: TEST_CUID.USER_2, preference: null, _count: { todos: 2 } }];
+    reader.freeMorningUsers = [createMorningReminderUserFixture({ id: TEST_CUID.USER_2 })];
 
     // When
     const result = await strategy.execute(timezoneContext);
@@ -103,7 +99,7 @@ describe("SendMorningReminderUseCase — 아침 리마인더 전략", () => {
       localMinute: 0,
       userId: TEST_CUID.USER_1,
     });
-    reader.freeMorningUsers = [{ id: TEST_CUID.USER_2, preference: null, _count: { todos: 2 } }];
+    reader.freeMorningUsers = [createMorningReminderUserFixture({ id: TEST_CUID.USER_2 })];
 
     // When
     const result = await strategy.execute(timezoneContext);
@@ -118,64 +114,84 @@ describe("SendMorningReminderUseCase — 아침 리마인더 전략", () => {
     ]);
   });
 
-  it("할 일이 있는 사용자에게 개수를 담은 아침 메시지를 발송한다", async () => {
+  it("첫 일정의 시각과 제목을 고른 시간 표기와 저장한 언어로 알린다", async () => {
     // Given
-    const timezoneContext = makeTimezoneContext();
-    reader.premiumMorningUsers = [{ id: TEST_CUID.USER_1, preference: null, _count: { todos: 5 } }];
-
-    // When
-    await strategy.execute(timezoneContext);
-
-    // Then
-    const expected = createMorningReminderNotificationMessage({
-      count: 5,
-      locale: "ko",
-      variantContext: VARIANT_CONTEXT,
+    const today = createTodoDayAgendaFixture({
+      totalCount: 3,
+      openCount: 3,
+      nextTimed: { title: "Walk", localTime: "15:00" },
+      firstOpenTitle: "Walk",
     });
-    expect(sent()[0]).toMatchObject({ title: expected.title, body: expected.body });
-  });
-
-  it("할 일이 없는 사용자에게 할 일 없음 메시지를 발송한다", async () => {
-    // Given
-    const timezoneContext = makeTimezoneContext();
-    reader.premiumMorningUsers = [{ id: TEST_CUID.USER_1, preference: null, _count: { todos: 0 } }];
-
-    // When
-    await strategy.execute(timezoneContext);
-
-    // Then
-    const expected = createMorningNoTodoNotificationMessage({
-      locale: "ko",
-      variantContext: VARIANT_CONTEXT,
-    });
-    expect(sent()[0]).toMatchObject({ title: expected.title, body: expected.body });
-  });
-
-  it("저장한 언어로 보내고 지원하지 않는 언어는 영어로 보낸다", async () => {
-    // Given
-    const timezoneContext = makeTimezoneContext();
     reader.premiumMorningUsers = [
-      { id: TEST_CUID.USER_1, preference: { locale: "ja" }, _count: { todos: 5 } },
+      createMorningReminderUserFixture({
+        id: TEST_CUID.USER_1,
+        preference: { locale: "ko", timeFormat: "TWELVE_HOUR" },
+        today,
+      }),
+      createMorningReminderUserFixture({
+        id: TEST_CUID.USER_2,
+        // 지원하지 않는 언어는 영어로 보낸다
+        preference: { locale: "ja", timeFormat: "TWENTY_FOUR_HOUR" },
+        today,
+      }),
     ];
 
     // When
-    await strategy.execute(timezoneContext);
+    await strategy.execute(makeTimezoneContext());
 
     // Then
-    const expected = createMorningReminderNotificationMessage({
-      count: 5,
-      locale: "en",
-      variantContext: VARIANT_CONTEXT,
+    expect(sent().map(({ title, body }) => [title, body])).toEqual([
+      ["오늘 할 일 3개", "오후 3시 ‘Walk’부터 시작해요"],
+      ["3 to-dos today", "First up: “Walk” at 15:00"],
+    ]);
+  });
+
+  it("쉬는 첫날 아침에는 할 일이 있어도 쉼 안내를 보낸다", async () => {
+    // Given
+    reader.premiumMorningUsers = [
+      createMorningReminderUserFixture({
+        id: TEST_CUID.USER_1,
+        lastActiveAt: Temporal.Instant.from("2024-01-08T03:00:00Z"),
+      }),
+    ];
+
+    // When
+    await strategy.execute(makeTimezoneContext());
+
+    // Then
+    // 9일째인 사람을 읽지 않도록 서울 현지 01-08 자정부터 읽는다
+    expect(reader.queries[0]?.params).toMatchObject({
+      lastUse: {
+        since: Temporal.Instant.from("2024-01-07T15:00:00Z"),
+        until: Temporal.Instant.from("2024-01-16T15:00:00Z"),
+      },
     });
-    expect(sent()[0]).toMatchObject({ title: expected.title, body: expected.body });
+    expect(sent()[0]?.copyKey).toContain("MORNING_PAUSED");
+  });
+
+  it.each([
+    { name: "보내기 20분 전에 앱을 쓴", lastActiveAt: "2024-01-15T22:40:00Z" },
+    { name: "마지막 활동 뒤 9일째인", lastActiveAt: "2024-01-07T03:00:00Z" },
+  ])("$name 사용자에게는 보내지 않는다", async ({ lastActiveAt }) => {
+    // Given
+    reader.premiumMorningUsers = [
+      createMorningReminderUserFixture({ lastActiveAt: Temporal.Instant.from(lastActiveAt) }),
+    ];
+
+    // When
+    const result = await strategy.execute(makeTimezoneContext());
+
+    // Then
+    expect(result).toEqual({ sent: 0 });
+    expect(publisher.published).toEqual([]);
   });
 
   it("오늘 이미 아침 리마인더를 받은 사용자를 제외한다", async () => {
     // Given
     const timezoneContext = makeTimezoneContext();
     reader.premiumMorningUsers = [
-      { id: TEST_CUID.USER_1, preference: null, _count: { todos: 3 } },
-      { id: TEST_CUID.USER_2, preference: null, _count: { todos: 2 } },
+      createMorningReminderUserFixture({ id: TEST_CUID.USER_1 }),
+      createMorningReminderUserFixture({ id: TEST_CUID.USER_2 }),
     ];
     history.notified("MORNING_REMINDER", [TEST_CUID.USER_1], timezoneContext.today);
 

@@ -52,10 +52,8 @@ import {
   NOTIFICATION_PUSH_DISPATCHES_PERSISTENCE_PROVIDERS,
   NOTIFICATION_PUSH_DISPATCHES_USE_CASE_PROVIDERS,
 } from "#api/modules/notification/push-dispatches/notification-push-dispatches.providers";
-import {
-  createMorningNoTodoNotificationMessage,
-  createMorningReminderNotificationMessage,
-} from "#api/modules/notification/shared/application/messages/scheduler-notification.messages";
+import { morningReminderMessageOf } from "#api/modules/notification/reminders/application/daily-reminder-notification.mapper";
+import type { MorningReminderBriefing } from "#api/modules/notification/reminders/domain/daily-reminder.domain-service";
 import { UserNotificationSettingsPort } from "#api/modules/notification/shared/application/ports/user-notification-settings.port";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { PostgresMutationLockAdapter } from "#api/platform/database/postgres-mutation-lock.adapter";
@@ -131,6 +129,18 @@ function buildNotificationTestApi(module: TestingModule) {
 }
 
 const GRANTED_PERMISSION = { status: "GRANTED", canAskAgain: false } as const;
+
+function morningMessageOf(briefing: MorningReminderBriefing) {
+  return morningReminderMessageOf(briefing, {
+    locale: "ko",
+    timeFormat: "TWELVE_HOUR",
+    variantContext: {
+      campaignKey: "morning_reminder_test",
+      recipientId: "user-1",
+      occurrenceKey: "2026-12-26",
+    },
+  });
+}
 
 describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
   let module: TestingModule;
@@ -979,7 +989,7 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
 
     it("MORNING_REMINDER publishBatch 시 title에 {count}가 치환된 값이 저장되어야 함", async () => {
       // Given
-      const message = createMorningReminderNotificationMessage({ locale: "ko", count: 3 });
+      const message = morningMessageOf({ kind: "untimed", count: 3, todoTitle: null });
       const dataList = [
         {
           userId: mockUserId,
@@ -1007,7 +1017,7 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
 
     it("할일 없는 사용자에게 MORNING_NO_TODO 메시지로 알림이 정상 생성되어야 함", async () => {
       // Given
-      const message = createMorningNoTodoNotificationMessage({ locale: "ko" });
+      const message = morningMessageOf({ kind: "empty" });
       await seedPreference(mockUserId, { pushEnabled: true, nightPushEnabled: true });
       await seedPushToken(mockUserId, mockPushToken);
 
@@ -1038,8 +1048,8 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
       // Given
       const userWithTodos = "user-with-todos";
       const userWithoutTodos = "user-without-todos";
-      const messageWithTodos = createMorningReminderNotificationMessage({ locale: "ko", count: 5 });
-      const messageNoTodos = createMorningNoTodoNotificationMessage({ locale: "ko" });
+      const messageWithTodos = morningMessageOf({ kind: "untimed", count: 5, todoTitle: null });
+      const messageNoTodos = morningMessageOf({ kind: "empty" });
       const dataList = [
         {
           userId: userWithTodos,

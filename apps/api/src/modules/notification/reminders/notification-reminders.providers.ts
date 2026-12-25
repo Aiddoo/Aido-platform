@@ -106,12 +106,14 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     reader: ScheduledReminderReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,
+    clock: ClockPort,
     logger: loggerFor(SendMorningReminderUseCase),
   }),
   provideUseCase(SendEveningReminderUseCase, {
     reader: ScheduledReminderReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,
+    clock: ClockPort,
     logger: loggerFor(SendEveningReminderUseCase),
   }),
   provideUseCase(SendLunchNudgeUseCase, {

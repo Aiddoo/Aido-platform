@@ -18,18 +18,15 @@ interface LocalizedVariantInput {
 }
 
 export interface WinbackNotificationInput extends LocalizedVariantInput {
-  readonly inactiveDays: number;
+  readonly stage: "day14" | "day30";
 }
 
-type OnboardingNotificationInput =
-  | (LocalizedVariantInput & {
-      readonly day: 0 | 1 | 2 | 3;
-      readonly completedCount?: never;
-    })
-  | (LocalizedVariantInput & {
-      readonly day: 5 | 7;
-      readonly completedCount: number;
-    });
+type OnboardingNotificationInput = LocalizedVariantInput &
+  (
+    | { readonly day: 0 | 2 | 3 }
+    | { readonly day: 1; readonly hasTodo: boolean }
+    | { readonly day: 5 | 7; readonly completedCount: number }
+  );
 
 export interface MilestoneNotificationInput {
   readonly milestone: NotificationMilestone;
@@ -158,26 +155,25 @@ export function createMarketingConsentReconfirmNotificationMessage(input: {
 }
 
 export function createWinbackNotificationMessage({
-  inactiveDays,
+  stage,
   locale,
   variantContext,
 }: WinbackNotificationInput): NotificationMessage {
-  const stages = [
-    { minimumInactiveDays: 30, template: SYSTEM_COPY.WINBACK_DAY30, templateKey: "winback.day_30" },
-    { minimumInactiveDays: 21, template: SYSTEM_COPY.WINBACK_DAY21, templateKey: "winback.day_21" },
-    { minimumInactiveDays: 14, template: SYSTEM_COPY.WINBACK_DAY14, templateKey: "winback.day_14" },
-    { minimumInactiveDays: 7, template: SYSTEM_COPY.WINBACK_DAY7, templateKey: "winback.day_7" },
-  ];
-  const dayThreeStage = { template: SYSTEM_COPY.WINBACK_DAY3, templateKey: "winback.day_3" };
-  const selection =
-    stages.find((stage) => inactiveDays >= stage.minimumInactiveDays) ?? dayThreeStage;
-
-  return renderNotificationTemplate(selection.template, {
-    facts: {},
-    locale,
-    variantContext,
-    templateKey: selection.templateKey,
-  });
+  const options = { facts: {}, locale, variantContext };
+  return match(stage)
+    .with("day14", () =>
+      renderNotificationTemplate(SYSTEM_COPY.WINBACK_DAY14, {
+        ...options,
+        templateKey: "winback.day_14",
+      }),
+    )
+    .with("day30", () =>
+      renderNotificationTemplate(SYSTEM_COPY.WINBACK_DAY30, {
+        ...options,
+        templateKey: "winback.day_30",
+      }),
+    )
+    .exhaustive();
 }
 
 export function createOnboardingNotificationMessage(
@@ -193,7 +189,14 @@ export function createOnboardingNotificationMessage(
         templateKey: "onboarding.day_0",
       }),
     )
-    .with({ day: 1 }, () =>
+    .with({ day: 1, hasTodo: true }, () =>
+      renderNotificationTemplate(SYSTEM_COPY.ONBOARDING_DAY1_HAS_TODO, {
+        ...options,
+        facts: {},
+        templateKey: "onboarding.day_1_has_todo",
+      }),
+    )
+    .with({ day: 1, hasTodo: false }, () =>
       renderNotificationTemplate(SYSTEM_COPY.ONBOARDING_DAY1, {
         ...options,
         facts: {},

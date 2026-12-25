@@ -78,6 +78,7 @@ describe("TodoCommentNotificationAdapter — 배포 앱 알림 이동 호환", (
       activityKind: "COMMENT",
       commentCount: input.commentCount,
       senderName: input.senderName,
+      todoTitle: input.todoTitle,
       locale: "ko",
       variantContext,
     });

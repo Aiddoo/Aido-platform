@@ -1,5 +1,6 @@
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import type { LastUseRange } from "../../domain/recipient-activity.domain-service.js";
 import type {
   FollowPairReadModel,
   FriendWithTodosReadModel,
@@ -7,16 +8,16 @@ import type {
   ActiveUserReadModel,
   OnboardingCandidateReadModel,
   SocialDigestCandidateReadModel,
-  UserTodoCountReadModel,
+  UserTodoProgressReadModel,
   UserWithTodosAndStreakReadModel,
   WinbackUserReadModel,
 } from "../read-models/scheduler.read-model.js";
 import type { RecipientPage } from "./recipient-page.port.js";
 
-export interface InactiveWindowParams {
+export interface WinbackParams {
   readonly timezones: readonly string[];
-  readonly inactiveSince: Temporal.Instant;
-  readonly inactiveUntil: Temporal.Instant;
+  /** 마지막 활동(앱을 연 적이 없으면 가입)이 이 범위인 사람만 읽는다 */
+  readonly lastUse: LastUseRange;
 }
 
 export interface TodayRangeParams {
@@ -32,18 +33,15 @@ export interface SocialDigestCandidateParams extends TodayRangeParams {
 
 // Win-back·온보딩·넛지 추천·소셜 다이제스트·스트릭 위기 대상 조회
 export abstract class ReEngagementReaderPort {
-  /** 3~30일 미접속 사용자 */
   abstract listWinbackUsers(
-    params: InactiveWindowParams,
+    params: WinbackParams,
     page: RecipientPage,
   ): Promise<WinbackUserReadModel[]>;
   abstract listOnboardingCandidates(
     params: { timezones: readonly string[]; createdSince: Temporal.Instant },
     page: RecipientPage,
   ): Promise<OnboardingCandidateReadModel[]>;
-  abstract countCompletedTodosByUsers(
-    userIds: readonly UserId[],
-  ): Promise<UserTodoCountReadModel[]>;
+  abstract listTodoProgress(userIds: readonly UserId[]): Promise<UserTodoProgressReadModel[]>;
   abstract listActiveUsersInTimezones(
     timezones: readonly string[],
     page: RecipientPage,

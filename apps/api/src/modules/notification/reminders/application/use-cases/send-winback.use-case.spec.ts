@@ -5,6 +5,7 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubReEngagementReader } from "#test/doubles/notification/stub-re-engagement.reader";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createReminderRecipientFixture } from "#test/fixtures/notification/reminder-recipient.fixture";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
 import { CachedNotificationHistoryAdapter } from "../../../notifications/infrastructure/adapters/cached-notification-history.adapter.js";
@@ -36,7 +37,7 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
     });
   });
 
-  it("3~30일 미접속 구간으로 대상을 조회한다", async () => {
+  it("14~30일 미접속 구간으로 대상을 조회한다", async () => {
     // When
     await strategy.execute(timezoneContext);
 
@@ -46,30 +47,29 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
         method: "listWinbackUsers",
         params: {
           timezones: ["Asia/Seoul"],
-          // 서울 현지 2023-12-17 자정부터 2024-01-14 자정까지(그 경계 순간은 2일이라 거른다)
-          inactiveSince: Temporal.Instant.from("2023-12-16T15:00:00Z"),
-          inactiveUntil: Temporal.Instant.from("2024-01-13T15:00:00Z"),
+          // 서울 현지 2023-12-17 자정부터 2024-01-03 자정까지
+          lastUse: {
+            since: Temporal.Instant.from("2023-12-16T15:00:00Z"),
+            until: Temporal.Instant.from("2024-01-02T15:00:00Z"),
+          },
         },
       },
     ]);
   });
 
   it.each([
-    { lastActive: "2024-01-13", inactiveDays: 3, stage: "day3" },
-    { lastActive: "2024-01-09", inactiveDays: 7, stage: "day7" },
     { lastActive: "2024-01-02", inactiveDays: 14, stage: "day14" },
-    { lastActive: "2023-12-26", inactiveDays: 21, stage: "day21" },
+    { lastActive: "2023-12-18", inactiveDays: 29, stage: "day14" },
     { lastActive: "2023-12-17", inactiveDays: 30, stage: "day30" },
   ] as const)(
     "$inactiveDays일 미접속 사용자에게 $stage 단계 Win-back을 보낸다",
-    async ({ lastActive, inactiveDays, stage }) => {
+    async ({ lastActive, stage }) => {
       // Given
       reader.winbackUsers = [
-        {
+        createReminderRecipientFixture({
           id: "user-1",
           lastActiveAt: Temporal.Instant.from(`${lastActive}T00:00:00Z`),
-          timezone: "Asia/Seoul",
-        },
+        }),
       ];
 
       // When
@@ -78,7 +78,7 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
       // Then
       expect(result).toEqual({ sent: 1 });
       const expected = createWinbackNotificationMessage({
-        inactiveDays,
+        stage,
         locale: "ko",
         variantContext: {
           campaignKey: `${SCHEDULER_CAMPAIGN_KEY.WINBACK}.${stage}`,
@@ -104,11 +104,10 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
   it("저장한 언어로 보내고 지원하지 않는 언어는 영어로 보낸다", async () => {
     // Given
     reader.winbackUsers = [
-      {
+      createReminderRecipientFixture({
         id: "user-1",
-        lastActiveAt: Temporal.Instant.from("2024-01-09T00:00:00Z"),
-        timezone: "Asia/Seoul",
-      },
+        lastActiveAt: Temporal.Instant.from("2024-01-02T00:00:00Z"),
+      }),
     ];
     await preferences.givenPreference({ timezone: "Asia/Seoul", locale: "fr" }, "user-1");
 
@@ -117,10 +116,10 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
 
     // Then
     const expected = createWinbackNotificationMessage({
-      inactiveDays: 7,
+      stage: "day14",
       locale: "en",
       variantContext: {
-        campaignKey: `${SCHEDULER_CAMPAIGN_KEY.WINBACK}.day7`,
+        campaignKey: `${SCHEDULER_CAMPAIGN_KEY.WINBACK}.day14`,
         recipientId: "user-1",
         occurrenceKey: "2024-01-16",
       },
@@ -131,31 +130,28 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
   it("여러 사용자의 마지막 활동 뒤 단계 알림을 한 번에 보고 이미 같은 단계를 받은 사용자만 뺀다", async () => {
     // Given
     reader.winbackUsers = [
-      {
+      createReminderRecipientFixture({
         id: "user-1",
-        lastActiveAt: Temporal.Instant.from("2024-01-09T00:00:00Z"),
-        timezone: "Asia/Seoul",
-      },
-      {
-        id: "user-2",
-        lastActiveAt: Temporal.Instant.from("2024-01-09T00:00:00Z"),
-        timezone: "Asia/Seoul",
-      },
-      {
-        id: "user-3",
         lastActiveAt: Temporal.Instant.from("2024-01-02T00:00:00Z"),
-        timezone: "Asia/Seoul",
-      },
+      }),
+      createReminderRecipientFixture({
+        id: "user-2",
+        lastActiveAt: Temporal.Instant.from("2024-01-02T00:00:00Z"),
+      }),
+      createReminderRecipientFixture({
+        id: "user-3",
+        lastActiveAt: Temporal.Instant.from("2023-12-17T00:00:00Z"),
+      }),
     ];
     history.winbackSent({
       userId: "user-1",
-      stage: "day7",
+      stage: "day14",
       createdAt: Temporal.Instant.from("2024-01-15T07:00:00Z"),
     });
     history.winbackSent({
       userId: "user-3",
-      stage: "day7",
-      createdAt: Temporal.Instant.from("2024-01-09T07:00:00Z"),
+      stage: "day14",
+      createdAt: Temporal.Instant.from("2024-01-01T07:00:00Z"),
     });
 
     // When
@@ -165,23 +161,22 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
     expect(result).toEqual({ sent: 2 });
     expect(history.winbackStageQueries).toHaveLength(1);
     expect(sent().map(({ userId, metadata }) => [userId, metadata])).toEqual([
-      ["user-2", { stage: "day7" }],
-      ["user-3", { stage: "day14" }],
+      ["user-2", { stage: "day14" }],
+      ["user-3", { stage: "day30" }],
     ]);
   });
 
   it("이미 같은 단계를 보낸 사용자는 건너뛴다", async () => {
     // Given
     reader.winbackUsers = [
-      {
+      createReminderRecipientFixture({
         id: "user-1",
-        lastActiveAt: Temporal.Instant.from("2024-01-09T00:00:00Z"),
-        timezone: "Asia/Seoul",
-      },
+        lastActiveAt: Temporal.Instant.from("2024-01-02T00:00:00Z"),
+      }),
     ];
     history.winbackSent({
       userId: "user-1",
-      stage: "day7",
+      stage: "day14",
       createdAt: Temporal.Instant.from("2024-01-15T07:00:00Z"),
     });
 
@@ -196,16 +191,15 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
   it("마지막 활동 전에 받은 같은 단계는 세지 않아 다시 쉬기 시작하면 그 단계를 다시 보낸다", async () => {
     // Given
     reader.winbackUsers = [
-      {
+      createReminderRecipientFixture({
         id: "user-1",
-        lastActiveAt: Temporal.Instant.from("2024-01-09T00:00:00Z"),
-        timezone: "Asia/Seoul",
-      },
+        lastActiveAt: Temporal.Instant.from("2024-01-02T00:00:00Z"),
+      }),
     ];
     history.winbackSent({
       userId: "user-1",
-      stage: "day7",
-      createdAt: Temporal.Instant.from("2024-01-02T07:00:00Z"),
+      stage: "day14",
+      createdAt: Temporal.Instant.from("2023-12-20T07:00:00Z"),
     });
 
     // When
@@ -213,7 +207,7 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
 
     // Then
     expect(result).toEqual({ sent: 1 });
-    expect(sent()[0]?.metadata).toEqual({ stage: "day7" });
+    expect(sent()[0]?.metadata).toEqual({ stage: "day14" });
   });
 
   it("다시 시작해 메모리가 비어도 알림 행으로 이미 보낸 단계를 알아 다음 날 다시 보내지 않는다", async () => {
@@ -239,11 +233,10 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
         logger: new SilentLogger(),
       });
     reader.winbackUsers = [
-      {
+      createReminderRecipientFixture({
         id: "user-1",
-        lastActiveAt: Temporal.Instant.from("2024-01-09T00:00:00Z"),
-        timezone: "Asia/Seoul",
-      },
+        lastActiveAt: Temporal.Instant.from("2024-01-02T00:00:00Z"),
+      }),
     ];
     await startProcess().execute(timezoneContext);
 
@@ -254,29 +247,38 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
 
     // Then
     expect(afterRestart).toEqual({ sent: 0 });
-    expect(notifications.rows().map((row) => row.metadata)).toEqual([{ stage: "day7" }]);
+    expect(notifications.rows().map((row) => row.metadata)).toEqual([{ stage: "day14" }]);
   });
 
-  it("마지막 접속 기록이 없는 사용자는 단계를 정할 수 없어 보내지 않는다", async () => {
+  it("앱을 연 기록이 없는 사용자는 가입일부터 세고, 가입 뒤 받은 단계는 되풀이하지 않는다", async () => {
     // Given
-    reader.winbackUsers = [{ id: "user-1", lastActiveAt: null, timezone: "Asia/Seoul" }];
+    const joined = { lastActiveAt: null, createdAt: Temporal.Instant.from("2024-01-02T00:00:00Z") };
+    reader.winbackUsers = [
+      createReminderRecipientFixture({ ...joined, id: "user-1" }),
+      createReminderRecipientFixture({ ...joined, id: "user-2" }),
+    ];
+    history.winbackSent({
+      userId: "user-1",
+      stage: "day14",
+      createdAt: Temporal.Instant.from("2024-01-15T07:00:00Z"),
+    });
 
     // When
-    const result = await strategy.execute(timezoneContext);
+    await strategy.execute(timezoneContext);
 
     // Then
-    expect(result).toEqual({ sent: 0 });
-    expect(publisher.published).toEqual([]);
+    expect(sent().map(({ userId, metadata }) => [userId, metadata])).toEqual([
+      ["user-2", { stage: "day14" }],
+    ]);
   });
 
   it("오늘 이미 WINBACK을 받은 사용자는 제외한다", async () => {
     // Given
     reader.winbackUsers = [
-      {
+      createReminderRecipientFixture({
         id: "user-1",
-        lastActiveAt: Temporal.Instant.from("2024-01-09T00:00:00Z"),
-        timezone: "Asia/Seoul",
-      },
+        lastActiveAt: Temporal.Instant.from("2024-01-02T00:00:00Z"),
+      }),
     ];
     history.notified("WINBACK", ["user-1"], timezoneContext.today);
 

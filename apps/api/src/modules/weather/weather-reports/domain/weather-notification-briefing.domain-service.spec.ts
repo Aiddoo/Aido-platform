@@ -250,6 +250,22 @@ describe("날씨 브리핑 정책 — 저녁", () => {
     expect(result).toMatchObject({ kind: "tomorrowSummary", isChilly: true });
   });
 
+  it.each([
+    { precipitationType: "NONE", precipitationChance: 20, isDry: true },
+    { precipitationType: "NONE", precipitationChance: 21, isDry: false },
+    { precipitationType: "RAIN", precipitationChance: 10, isDry: false },
+  ] as const)(
+    "내일 강수가 $precipitationType $precipitationChance%면 우산이 필요 없는지는 $isDry다",
+    ({ isDry, ...tomorrow }) => {
+      // Given
+      const report = eveningForecast({}, tomorrow);
+      // When
+      const result = decideEveningWeatherBriefing(report, EVENING);
+      // Then
+      expect(result).toMatchObject({ kind: "tomorrowSummary", isDry });
+    },
+  );
+
   it("내일 일별 예보가 없으면 판단하지 않는다", () => {
     // Given
     const report = { ...eveningForecast(), daily: [day("2026-07-16")] };

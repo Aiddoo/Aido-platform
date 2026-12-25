@@ -23,7 +23,6 @@ export { TodoTimezoneRebaseQueuePort } from "./application/ports/todo-timezone-r
 export { TodoId } from "./domain/todo-id.vo.js";
 // 사람 id 칸 옆에 그 사람의 할 일을 붙이는 다른 Context의 한 SQL이 할 일 테이블을 직접 읽지 않게 한다
 export {
-  completedTodoCountsByUser,
   hasNonRepeatingTodoFrom,
   hasCompletedTodoBetween,
   hasOpenTodoBetween,
@@ -31,7 +30,6 @@ export {
   openTodoCountEndingOn,
   todoActivityRowsOf,
   todoCompletionsBetween,
-  todoCountBetween,
   todoDayAgendaOf,
   todoDaysInPeriodByUser,
   todoProgressByUser,

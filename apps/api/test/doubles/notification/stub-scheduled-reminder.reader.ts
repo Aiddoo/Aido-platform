@@ -1,13 +1,15 @@
 import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import {
   type CustomTimeReminderParams,
+  type DailyReminderParams,
   type FixedTimeReminderParams,
   type PeriodReportParams,
   ScheduledReminderReaderPort,
 } from "#api/modules/notification/reminders/application/ports/scheduled-reminder.reader.port";
 import type {
   EveningReminderUserReadModel,
-  ReminderCountUserReadModel,
+  LunchNudgeUserReadModel,
+  MorningReminderUserReadModel,
   UserIdReadModel,
 } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
 import { recipientPageOf } from "#test/doubles/notification/recipient-page-of";
@@ -19,11 +21,11 @@ export interface ScheduledReminderQuery {
 
 // 조회마다 넣어 둔 대상을 그대로 주고 조회 조건을 남긴다. 유료·무료 구분과 시각 조건은 SQL이 맡는다
 export class StubScheduledReminderReader extends ScheduledReminderReaderPort {
-  premiumMorningUsers: ReminderCountUserReadModel[] = [];
-  freeMorningUsers: ReminderCountUserReadModel[] = [];
+  premiumMorningUsers: MorningReminderUserReadModel[] = [];
+  freeMorningUsers: MorningReminderUserReadModel[] = [];
   premiumEveningUsers: EveningReminderUserReadModel[] = [];
   freeEveningUsers: EveningReminderUserReadModel[] = [];
-  lunchNudgeUsers: UserIdReadModel[] = [];
+  lunchNudgeUsers: LunchNudgeUserReadModel[] = [];
   weeklyReportRecipients: UserIdReadModel[] = [];
   monthlyReportRecipients: UserIdReadModel[] = [];
   readonly queries: ScheduledReminderQuery[] = [];
@@ -31,15 +33,15 @@ export class StubScheduledReminderReader extends ScheduledReminderReaderPort {
   async listPremiumMorningReminderUsers(
     params: CustomTimeReminderParams,
     page: RecipientPage,
-  ): Promise<ReminderCountUserReadModel[]> {
+  ): Promise<MorningReminderUserReadModel[]> {
     this.queries.push({ method: "listPremiumMorningReminderUsers", params });
     return recipientPageOf(this.premiumMorningUsers, page, ({ id }) => id);
   }
 
   async listFreeMorningReminderUsers(
-    params: FixedTimeReminderParams,
+    params: DailyReminderParams,
     page: RecipientPage,
-  ): Promise<ReminderCountUserReadModel[]> {
+  ): Promise<MorningReminderUserReadModel[]> {
     this.queries.push({ method: "listFreeMorningReminderUsers", params });
     return recipientPageOf(this.freeMorningUsers, page, ({ id }) => id);
   }
@@ -53,7 +55,7 @@ export class StubScheduledReminderReader extends ScheduledReminderReaderPort {
   }
 
   async listFreeEveningReminderUsers(
-    params: FixedTimeReminderParams,
+    params: DailyReminderParams,
     page: RecipientPage,
   ): Promise<EveningReminderUserReadModel[]> {
     this.queries.push({ method: "listFreeEveningReminderUsers", params });
@@ -63,7 +65,7 @@ export class StubScheduledReminderReader extends ScheduledReminderReaderPort {
   async listLunchNudgeUsers(
     params: FixedTimeReminderParams,
     page: RecipientPage,
-  ): Promise<UserIdReadModel[]> {
+  ): Promise<LunchNudgeUserReadModel[]> {
     this.queries.push({ method: "listLunchNudgeUsers", params });
     return recipientPageOf(this.lunchNudgeUsers, page, ({ id }) => id);
   }

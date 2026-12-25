@@ -12,6 +12,7 @@ import { createStreakAtRiskNotificationMessage } from "../../../shared/applicati
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
+import { EVENING_STREAK_COPY_KEY_PREFIX } from "../daily-reminder-notification.mapper.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
 import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
@@ -23,7 +24,7 @@ interface StreakAtRiskStrategyDependencies {
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
   readonly notificationHistoryReader: Pick<
     NotificationHistoryReaderPort,
-    "listAlreadyNotifiedUserIds"
+    "listAlreadyNotifiedUserIds" | "listUserIdsNotifiedWithCopy"
   >;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
@@ -70,14 +71,26 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
       return 0;
     }
 
-    const alreadyNotified =
-      await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
-        userIds: atRiskUsers.map((u) => UserId.reconstitute(u.id)),
+    const userIds = atRiskUsers.map((u) => UserId.reconstitute(u.id));
+    const { notificationHistoryReader } = this.#dependencies;
+    const [alreadyNotified, toldInEvening] = await Promise.all([
+      notificationHistoryReader.listAlreadyNotifiedUserIds({
+        userIds,
         type: "STREAK_AT_RISK",
         notificationDate: today,
-      });
+      }),
+      // 오늘 저녁 알림이 이미 연속 기록을 말했으면 같은 부탁을 되풀이하지 않는다
+      notificationHistoryReader.listUserIdsNotifiedWithCopy({
+        userIds,
+        types: ["EVENING_REMINDER"],
+        copyKeyPrefixes: [EVENING_STREAK_COPY_KEY_PREFIX],
+        since: today,
+      }),
+    ]);
 
-    const filteredUsers = atRiskUsers.filter((u) => !alreadyNotified.has(u.id));
+    const filteredUsers = atRiskUsers.filter(
+      ({ id }) => !alreadyNotified.has(id) && !toldInEvening.has(id),
+    );
 
     if (filteredUsers.length === 0) {
       return 0;

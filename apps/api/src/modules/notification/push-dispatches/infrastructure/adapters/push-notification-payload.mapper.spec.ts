@@ -242,7 +242,7 @@ describe("PushNotificationPayloadMapper — 푸시 payload 조립", () => {
       userId: "user-1",
       type: "WEATHER_MORNING" as const,
       purpose: "SCHEDULED_SERVICE" as const,
-      title: "오후 3시 ‘한강 산책’ 때 비 소식이 있어요 ☔",
+      title: "오후 3시 ‘한강 산책’ 때 비 소식이 있어요",
       body: "강수 확률 70% · 시간 옮기기",
       action: { type: "DEEP_LINK" as const, url: "/weather/reschedule?todoIds=12,15&reason=rain" },
     };

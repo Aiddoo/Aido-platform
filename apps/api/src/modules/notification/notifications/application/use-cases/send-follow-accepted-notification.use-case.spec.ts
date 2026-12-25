@@ -26,7 +26,7 @@ describe("SendFollowAcceptedNotificationUseCase — 친구 요청 수락 알림"
           type: "FOLLOW_ACCEPTED",
           friendId: "u2",
           campaignKey: TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY.FOLLOW_ACCEPTED,
-          variantId: expect.stringMatching(/^follow_accepted_v3\./),
+          variantId: expect.stringMatching(/^follow_accepted_v4\./),
         }),
       },
     ]);

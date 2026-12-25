@@ -100,6 +100,8 @@ export type EveningWeatherBriefing =
       readonly kind: "tomorrowSummary";
       readonly day: WeatherBriefingDay;
       readonly isChilly: boolean;
+      /** 우산이 필요 없다고 말해도 되는 날 */
+      readonly isDry: boolean;
     };
 
 type AffectedTodo<TTodo extends WeatherBriefingTodo> = ForecastTodo<
@@ -117,6 +119,15 @@ function isFrozen(precipitationType: WeatherPrecipitationType): boolean {
 
 function isChilly(day: WeatherBriefingDay): boolean {
   return day.temperatureMin <= WEATHER_BRIEFING_RULES.CHILLY_TEMPERATURE;
+}
+
+// 비로 보지 않는 확률(WET_HOUR_CHANCE 미만)에도 비가 올 수 있어, 우산이 필요 없다는 말은 더 낮은 확률에서만 한다
+const DRY_DAY_MAX_PRECIPITATION_CHANCE = 20;
+
+function isDry(day: WeatherBriefingDay): boolean {
+  return (
+    day.precipitationType === "NONE" && day.precipitationChance <= DRY_DAY_MAX_PRECIPITATION_CHANCE
+  );
 }
 
 function toDayPart(instant: Temporal.Instant, timezone: string): WeatherDayPart {
@@ -284,5 +295,10 @@ export function decideEveningWeatherBriefing(
       isChilly: isChilly(tomorrow),
     };
   }
-  return { kind: "tomorrowSummary", day: tomorrow, isChilly: isChilly(tomorrow) };
+  return {
+    kind: "tomorrowSummary",
+    day: tomorrow,
+    isChilly: isChilly(tomorrow),
+    isDry: isDry(tomorrow),
+  };
 }

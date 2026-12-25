@@ -5,6 +5,7 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubScheduledReminderReader } from "#test/doubles/notification/stub-scheduled-reminder.reader";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createReminderRecipientFixture } from "#test/fixtures/notification/reminder-recipient.fixture";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
 import { createLunchNudgeNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
@@ -41,7 +42,10 @@ describe("SendLunchNudgeUseCase — 점심 찔러보기 전략", () => {
 
   it("오늘 할 일이 있지만 하나도 끝내지 않은 사용자에게 점심 넛지를 발송한다", async () => {
     // Given
-    reader.lunchNudgeUsers = [{ id: "user-1" }, { id: "user-2" }];
+    reader.lunchNudgeUsers = [
+      createReminderRecipientFixture({ id: "user-1" }),
+      createReminderRecipientFixture({ id: "user-2" }),
+    ];
 
     // When
     const result = await strategy.execute(timezoneContext);
@@ -55,6 +59,11 @@ describe("SendLunchNudgeUseCase — 점심 찔러보기 전략", () => {
           timezones: ["Asia/Seoul"],
           today: timezoneContext.today,
           tomorrow: timezoneContext.tomorrow,
+          // 서울 현지 01-13 자정부터 01-16 자정까지. 오늘 앱을 연 사람은 읽지 않는다
+          lastUse: {
+            since: Temporal.Instant.from("2024-01-12T15:00:00Z"),
+            until: Temporal.Instant.from("2024-01-15T15:00:00Z"),
+          },
         },
       },
     ]);
@@ -66,7 +75,10 @@ describe("SendLunchNudgeUseCase — 점심 찔러보기 전략", () => {
 
   it("설정이 없으면 한국어, 있으면 저장한 언어의 점심 넛지 문구와 변형을 쓴다", async () => {
     // Given
-    reader.lunchNudgeUsers = [{ id: "user-1" }, { id: "user-2" }];
+    reader.lunchNudgeUsers = [
+      createReminderRecipientFixture({ id: "user-1" }),
+      createReminderRecipientFixture({ id: "user-2" }),
+    ];
     await preferences.givenPreference({ timezone: "Asia/Seoul", locale: "en" }, "user-2");
 
     // When
@@ -95,9 +107,33 @@ describe("SendLunchNudgeUseCase — 점심 찔러보기 전략", () => {
     ]);
   });
 
+  it.each([
+    { name: "가입 뒤 7일째인 처음", createdAt: "2024-01-09T03:00:00Z" },
+    { name: "마지막 활동 뒤 4일째인 뜸해짐", lastActiveAt: "2024-01-12T03:00:00Z" },
+    { name: "오늘 이미 앱을 연", lastActiveAt: "2024-01-16T01:00:00Z" },
+  ])("$name 사용자는 조회에 섞여 와도 보내지 않는다", async ({ createdAt, lastActiveAt }) => {
+    // Given
+    reader.lunchNudgeUsers = [
+      createReminderRecipientFixture({
+        ...(createdAt != null && { createdAt: Temporal.Instant.from(createdAt) }),
+        ...(lastActiveAt != null && { lastActiveAt: Temporal.Instant.from(lastActiveAt) }),
+      }),
+    ];
+
+    // When
+    const result = await strategy.execute(timezoneContext);
+
+    // Then
+    expect(result).toEqual({ sent: 0 });
+    expect(publisher.published).toEqual([]);
+  });
+
   it("오늘 이미 점심 넛지를 받은 사용자를 제외한다", async () => {
     // Given
-    reader.lunchNudgeUsers = [{ id: "user-1" }, { id: "user-2" }];
+    reader.lunchNudgeUsers = [
+      createReminderRecipientFixture({ id: "user-1" }),
+      createReminderRecipientFixture({ id: "user-2" }),
+    ];
     history.notified("LUNCH_NUDGE", ["user-1"], timezoneContext.today);
 
     // When
@@ -110,7 +146,7 @@ describe("SendLunchNudgeUseCase — 점심 찔러보기 전략", () => {
 
   it("모든 사용자가 이미 받았으면 발송하지 않는다", async () => {
     // Given
-    reader.lunchNudgeUsers = [{ id: "user-1" }];
+    reader.lunchNudgeUsers = [createReminderRecipientFixture({ id: "user-1" })];
     history.notified("LUNCH_NUDGE", ["user-1"], timezoneContext.today);
 
     // When

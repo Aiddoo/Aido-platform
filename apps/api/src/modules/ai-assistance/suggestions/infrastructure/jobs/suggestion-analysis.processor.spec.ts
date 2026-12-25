@@ -87,7 +87,7 @@ describe("SuggestionAnalysisProcessor", () => {
       userId: "user-1",
       type: "AI_SUGGESTION",
       purpose: "SCHEDULED_SERVICE",
-      campaignKey: "ai_suggestion_v2",
+      campaignKey: "ai_suggestion_v3",
       copyKey: expect.any(String),
     });
   });
