@@ -17,6 +17,7 @@ Controller·DTO·Zod schema·응답 매퍼·페이지네이션·Swagger·요청 
 
 - Controller는 guard·Swagger·DTO 검증, 원시값의 Command 변환, 결과의 HTTP 매핑만 한다. Repository·SDK·트랜잭션·업무 판단을 두지 않는다. UseCase를 직접 주입한다.
 - `@Controller({ path, version: API_VERSION.V1 })`처럼 v1도 명시한다. v2는 계약이 갈라질 때만 `http/v2/`에 둔다. 버전은 폴더로만 나누고 클래스·Swagger 태그·상수 이름에 넣지 않으며, 버전 폴더끼리 import하지 않는다. 사례: [MemoController](../../src/modules/notes/memos/presentation/http/v1/memo.controller.ts).
+- route마다 `@ApiDoc`과 성공 응답 decorator를 붙이고 `@Body`·`@Query`·`@Param`은 `{ schema }`를 받는다. schema가 없으면 검증 없이 들어온다. class의 `@ApiTags`, 폴더와 같은 `version`까지 Oxlint `aido/controller-contract`가 본다. 문서에서 뺀 route(`@ApiExcludeEndpoint`)는 제외다.
 - 공용 데코레이터는 `platform/http/decorators`(`@Timezone`·`@Locale`·`@IdempotencyKey`·`@RawResponse`·`@RedirectResponse`·`@ClientAbortSignal`)와 `platform/http/request-client`(`@AppVersion`·`@CurrentRequestClient`)에 있다. 인증(`@CurrentUser`·`@Public`·`@Admin`)은 identity sessions가 `identity-sessions.public.ts`로 연다.
 - redirect는 `@RedirectResponse()`(Nest `@Redirect()`, 302)를 붙이고 handler가 `{ url }`을 돌려준다. `@Res()`로 응답을 직접 보내지 않는다.
 - guard·interceptor·decorator가 읽는 요청·응답 타입은 `platform/http/http-request.ts`의 `HttpRequest`·`HttpResponse`다. HTTP 어댑터(`@nestjs/platform-node`) API(`trustProxy`·`maxParamLength`, route별 본문 한도)는 `platform/http` 안에만 둔다(`lint:deps`의 `http-adapter-only-in-platform-http`).

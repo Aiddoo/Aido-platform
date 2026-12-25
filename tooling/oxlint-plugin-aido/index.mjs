@@ -5,6 +5,7 @@ import conventions from './rules/conventions.mjs';
 import drizzle from './rules/drizzle.mjs';
 import effects from './rules/effects.mjs';
 import errors from './rules/errors.mjs';
+import http from './rules/http.mjs';
 import layers from './rules/layers.mjs';
 import location from './rules/location.mjs';
 import model from './rules/model.mjs';
@@ -27,6 +28,7 @@ export default {
     ...drizzle,
     ...effects,
     ...errors,
+    ...http,
     ...layers,
     ...location,
     ...model,

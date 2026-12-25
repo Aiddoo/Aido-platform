@@ -180,6 +180,12 @@ export default defineConfig({
       },
     },
     {
+      files: ['apps/api/src/modules/**/*.controller.ts'],
+      rules: {
+        'aido/controller-contract': 'error',
+      },
+    },
+    {
       files: ['apps/api/src/platform/database/schema/*.ts'],
       rules: {
         'aido/no-pg-enum-literal': 'error',
