@@ -68,10 +68,13 @@ tester.run('no-render-call', rules['no-render-call'], {
 
 tester.run('card-uses-heroui-card', rules['card-uses-heroui-card'], {
   valid: [
-    "import { Card } from 'heroui-native';\nexport function TodoCard() { return <Card />; }",
-    "import { Surface } from 'heroui-native';\nexport function SurfaceCard() { return <Surface />; }",
+    "import { Surface } from 'heroui-native';\nexport function TodoCard() { return <Surface />; }",
   ],
   invalid: [
+    {
+      code: "import { Card } from 'heroui-native';\nexport function TodoCard() { return <Card />; }",
+      errors: 1,
+    },
     {
       code: "import { View } from 'react-native';\nexport function TodoCard() { return <View />; }",
       errors: 1,

@@ -12,7 +12,7 @@ import { cn } from '@src/shared/utils/cn';
 import { formatPercent } from '@src/shared/utils/number-format';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
-import { Card, Chip, Radio, RadioGroup } from 'heroui-native';
+import { Chip, Radio, RadioGroup, Surface } from 'heroui-native';
 import { type ComponentProps, useEffect } from 'react';
 import Animated from 'react-native-reanimated';
 import { match } from 'ts-pattern';
@@ -37,7 +37,7 @@ import { SubscriptionResult } from './subscription-result';
 
 const PLAN_ROW_COUNT = 2;
 
-const AnimatedCard = Animated.createAnimatedComponent(Card);
+const AnimatedSurface = Animated.createAnimatedComponent(Surface);
 
 // 다시 시도·재진입마다 같은 설정 문제를 쌓지 않게 앱 실행마다 코드별로 한 번만 남긴다(보고자별로 센다)
 const reportedStoreUnavailableCodes = new WeakMap<ErrorReporter, Set<string>>();
@@ -126,13 +126,13 @@ function PlanPickerLoading() {
     .with(true, () => (
       <VStack gap={12} accessibilityState={{ busy: true }} testID="subscription-paywall-loading">
         {range(PLAN_ROW_COUNT).map((index) => (
-          <Card key={index} className="flex-1 border-2 border-gray-2 bg-white dark:bg-gray-2">
+          <Surface key={index} className="flex-1 border-2 border-gray-2 bg-white dark:bg-gray-2">
             <VStack gap={8}>
               <TextSkeleton size="b3" color={color} className="w-16" />
               <TextSkeleton size="t2" color={color} className="w-28" />
               <TextSkeleton size="b4" color={color} className="w-24" />
             </VStack>
-          </Card>
+          </Surface>
         ))}
       </VStack>
     ))
@@ -177,8 +177,8 @@ function PlanOption({ plan, discountPercent }: PlanOptionProps) {
   return (
     <RadioGroup.Item value={plan.identifier} className="rounded-2xl">
       {({ isSelected }) => (
-        // heroui Card가 style·ref를 넘겨 그대로 애니메이션 컴포넌트로 감싸고, 고른 테두리 색만 UI 스레드 CSS 전환으로 바꾼다
-        <AnimatedCard
+        // heroui Surface가 style·ref를 넘겨 그대로 애니메이션 컴포넌트로 감싸고, 고른 테두리 색만 UI 스레드 CSS 전환으로 바꾼다
+        <AnimatedSurface
           className="flex-1 border-2 bg-white dark:bg-gray-2"
           style={{
             borderColor: isSelected ? selectedBorderColor : idleBorderColor,
@@ -234,7 +234,7 @@ function PlanOption({ plan, discountPercent }: PlanOptionProps) {
                 : '\u00A0'}
             </Text>
           </VStack>
-        </AnimatedCard>
+        </AnimatedSurface>
       )}
     </RadioGroup.Item>
   );

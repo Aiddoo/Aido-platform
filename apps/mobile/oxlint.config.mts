@@ -12,9 +12,9 @@ import {
   restrictedProperties,
 } from '../../tooling/oxlint-plugin-aido/config/restrictions.mjs';
 
-// shared/ui는 heroui-native와 react-native의 부품을 감싸는 곳이라 herouiWrapped·reactNativePrimitives만 빠진다
+// shared/ui는 heroui-native와 react-native의 부품을 감싸는 곳이라 heroui 금지 목록 둘과 reactNativePrimitives가 빠진다
 const UI_IMPORTS = ['reactNativeWrapped', 'formContext', 'diContext', 'formField'];
-const APP_IMPORTS = ['herouiWrapped', 'reactNativePrimitives', ...UI_IMPORTS];
+const APP_IMPORTS = ['herouiWrapped', 'herouiReplaced', 'reactNativePrimitives', ...UI_IMPORTS];
 
 // routerSetParams는 params 훅만 풀려 있어 층마다 따로 더한다
 const APP_PROPERTIES = [

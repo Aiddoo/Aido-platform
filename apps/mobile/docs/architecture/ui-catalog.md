@@ -14,7 +14,7 @@
 | 4    | 기능 폴더의 부품          | 할 일·카테고리·친구처럼 업무 말이 들어가는 것. 위 셋을 조합해 만든다                                                                      |
 
 - React Native 원본은 `ScrollView`·`TextInput`·`Animated.*`처럼 위에 없는 것만 쓴다. `View`·`Text`·`Pressable`은 `shared/ui` 안과 `app/_layout.tsx`의 최상위 오류 화면에서만 쓴다.
-- 우리 부품과 이름이 같은 heroui 부품은 `shared/ui` 밖에서 import하지 못한다(`tooling/oxlint-plugin-aido/config/restrictions.mjs`의 `herouiWrapped`). 감싼 부품을 더하면 그 목록에도 넣는다.
+- 우리 부품과 이름이 같은 heroui 부품(`herouiWrapped`)과 다른 것으로 쓰기로 한 `Card`·`Label`·`Switch`(`herouiReplaced`)는 `shared/ui` 밖에서 import하지 못한다(`tooling/oxlint-plugin-aido/config/restrictions.mjs`). 감싼 부품을 더하면 그 목록에도 넣는다.
 
 ### heroui-native를 넓혀 쓰는 세 가지 방법
 
@@ -42,7 +42,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 | 버튼·아이콘·닫기    | `Button`·`IconButton`·`TextButton`(heroui 확장), `IconCountButton`(아이콘 + 개수), heroui `CloseButton`. 두 개를 나란히 두면 `ButtonGroup`, 화면 아래는 `ActionBar`, 입력 칸이 있는 화면의 아래는 `KeyboardAdaptiveButton` | 화면마다 가장 큰 글자에서 쌓는 코드와 아래 여백을 다시 만들지 않는다                                                                                              |
 | 누르는 영역         | `getTouchTargetInset`·`MIN_TOUCH_TARGET_PT`(`touch-target`)                                                                                                                                                                | 44pt보다 작은 모양의 `hitSlop`을 숫자로 적지 않는다([ui](./ui.md#글꼴과-기기))                                                                                    |
 | 목록·설정 행        | `ListRow`, `SettingsListGroup`(`ListGroup` 확장, 빈 카드 `.Empty`), `InfiniteList`, `FlashList`를 직접 그리면 `TintedRefreshControl`                                                                                       | 유지. 빈 상태를 다시 그리지 않는다                                                                                                                                |
-| 카드                | `SurfaceCard`                                                                                                                                                                                                              | 카드를 직접 만들거나 heroui `Card`를 바로 쓰지 않는다                                                                                                             |
+| 카드                | heroui `Surface`, 시트 위에서는 `variant="secondary"`                                                                                                                                                                      | 면 색·모서리·안쪽 여백은 heroui 기본값이다. 카드를 직접 만들거나 heroui `Card`를 쓰지 않는다                                                                      |
 | 영수증 카드         | `ScallopedContainer`, 아래 장식 `Barcode`                                                                                                                                                                                  | 위아래 물결 가장자리 카드. AI 제안·리포트·구독·초대 혜택. 한 흐름은 영수증 하나에 담고 머리와 줄은 `DashedDivider`로 잇는다                                       |
 | 입력                | `Input`·`TextArea`(시트 안에서도 같다), `PasswordInput`(auth 기능), 검색 화면은 `ScreenSearchInput`, 화면 안 검색칸은 `SearchField`(heroui 확장)                                                                           | 유지([이유](#직접-만든-부품을-둔-이유))                                                                                                                           |
 | OTP·선택·체크·토글  | heroui `InputOTP`, `RadioGroup` + `Radio`, 까닭을 읽고 고르면 `ChoiceOption`, `Checkbox`(shared 확장), `ControlField`(`SettingsListGroup.Toggle`)                                                                          | 고르는 입력은 `RadioGroup.Item`                                                                                                                                   |
@@ -67,7 +67,6 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 ## 새 공용 부품의 인터페이스
 
-- **`SurfaceCard`**: `Omit<ComponentProps<typeof Surface>, 'variant'>` + `surface: 'screen' | 'sheet'`. `variant="transparent"`로 그려 `SurfaceContext`를 만들지 않고, 카드 면(`surface`)이다.
 - **`MenuContent`**: `Menu.Portal` + `Menu.Overlay` + 앱 겉모양을 한 번에 둔 `Menu.Content` 확장이다. 항목은 `MenuActionItem`(위험하면 `variant="danger"`), 고르는 메뉴는 `Menu.Item` + `Menu.ItemIndicator`다.
 - **`ChoiceOption`**: heroui `RadioGroup.Item` 확장. `title`, `description`, `tone`(`danger`), 골랐을 때만 보이는 `children`. 이름만 보고 고르는 설정 줄은 `SettingsListGroup.Radio`다([ChoiceOption](../../src/shared/ui/choice-option/choice-option.md)).
 - **`Checkbox`**: heroui `Checkbox` 확장. 고르지 않은 칸의 테두리만 다르고 `isSelected`/`onSelectedChange`를 그대로 쓴다. features에서 heroui `Checkbox`를 직접 import하지 않는다.
@@ -91,7 +90,6 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 | `HintPopoverContent` | `Popover`의 `avoidCollisions`               | heroui는 위아래를 뒤집지 않고 위치만 자른다. `getHintPlacement`는 자리가 많은 쪽으로 뒤집고, 왼쪽 폭 계산(`getHintWidth`)도 heroui에 없다                               |
 | `AppToast`           | `Toast.Title`·`.Description`·`.Action`      | 글자를 따로 그리던 이유(앱 글꼴 5단계)는 `FontScaleProvider`가 heroui 글자까지 맡으면서 없어졌다. 토스트를 고칠 때 원본 자리로 옮긴다                                   |
 | `ListRow`            | `ListGroup.Item`                            | `ListGroup.Item`은 RN `Pressable`이라 눌림 효과(`PressableFeedback`)가 없고, `ListRow`는 `ListGroup` 밖(목록·시트·영수증)에서도 쓴다                                    |
-| 요금제 선택 카드     | heroui `Card`                               | 고른 테두리(`border-2`)가 UI 스레드에서 전환되고 `SurfaceCard`와 역할·모서리가 달라 `AnimatedCard`로 둔다(`plan-picker`의 요금제 칸과 로딩)                             |
 
 - 입력의 초점·선택 색은 테마([design-tokens](../design-tokens.md#색))로 맞출 수 있어 유지 이유가 아니다. `maxLength`가 있으면 글자 수를 자동으로 보인다.
 
@@ -129,8 +127,8 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 ## 이름
 
-- 원본을 확장하면 원본 이름으로 끝난다. 파일은 `{역할}-{원본}.tsx`, 컴포넌트는 `{역할}{원본}`이다(`unread-notification-card.tsx` → `UnreadNotificationCard`). 원본 이름: `Card`, `Chip`, `Popover`, `Dialog`, `Alert`, `Tabs`, `Menu`, `Avatar`, `Skeleton`, `Separator`, `Button`, `BottomSheet`.
-- `*-card`는 `SurfaceCard`를 쓴다. 예외: `unread-notification-card`는 화면 톤을 지키려 heroui `Card`(`rounded-3xl`, 라이트 `shadow-surface`)를 그대로 쓴다. 목록 행은 `{역할}-row.tsx`, 동작만 주는 `PressableFeedback`은 `{역할}-button.tsx`다.
+- 원본을 확장하면 원본 이름으로 끝난다. 파일은 `{역할}-{원본}.tsx`, 컴포넌트는 `{역할}{원본}`이다(`unread-notification-card.tsx` → `UnreadNotificationCard`). 원본 이름: `Surface`(파일은 `-card`), `Chip`, `Popover`, `Dialog`, `Alert`, `Tabs`, `Menu`, `Avatar`, `Skeleton`, `Separator`, `Button`, `BottomSheet`.
+- `*-card`는 heroui `Surface`를 쓴다(`aido/card-uses-heroui-card`). 목록 행은 `{역할}-row.tsx`, 동작만 주는 `PressableFeedback`은 `{역할}-button.tsx`다.
 - 값을 고르는 부품(`RadioGroup`, `InputOTP`)은 `{역할}-input.tsx`이고 `value`/`onValueChange`다. 피커는 `{대상}Picker`(`TodoDatePicker`)다.
 - 아이콘 prop은 둘이다. 크기·색을 부품이 정하면 `Icon: StyledIcon`(`<MenuActionItem Icon={TrashIcon} />`), 호출부가 그려 넘기면 `icon: ReactNode`(`<IconButton icon={<CloseIcon />} />`)다.
 

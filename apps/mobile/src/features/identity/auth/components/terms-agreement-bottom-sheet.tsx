@@ -15,7 +15,7 @@ import {
   Checkbox,
   getTouchTargetInset,
 } from '@src/shared/ui';
-import { ControlField, Label, Separator } from 'heroui-native';
+import { ControlField, Separator } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
 import type { SignUpFormValues } from '../schemas/sign-up-form.schema';
@@ -78,11 +78,9 @@ export function TermsAgreementBottomSheet({
             <ControlField.Indicator>
               <Checkbox />
             </ControlField.Indicator>
-            <Label>
-              <Text size="b2" weight="semibold">
-                {t('terms.agreeAll')}
-              </Text>
-            </Label>
+            <Text size="b2" weight="semibold" className="flex-1">
+              {t('terms.agreeAll')}
+            </Text>
           </ControlField>
 
           <Separator />
@@ -138,9 +136,9 @@ function TermsAgreementBottomSheetItem({ label, onPressLink, ...props }: TermsAg
         <Checkbox />
       </ControlField.Indicator>
       <HStack flex={1} justify="between" align="center">
-        <Label>
-          <Text size="b4">{label}</Text>
-        </Label>
+        <Text size="b4" className="shrink">
+          {label}
+        </Text>
         {onPressLink && (
           <IconButton
             accessibilityLabel={label}

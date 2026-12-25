@@ -88,6 +88,12 @@ const IMPORT_BANS = {
     message:
       'heroui-native의 부품 대신 그것을 감싼 @src/shared/ui의 부품을 씁니다(Dialog는 useConfirmDialog, Toast는 useAppToast, Alert는 InlineAlert).',
   },
+  herouiReplaced: {
+    regex: '^heroui-native$',
+    importNames: ['Card', 'Label', 'Switch'],
+    message:
+      '카드는 heroui-native의 Card 대신 Surface를, 글자는 Label 대신 @src/shared/ui의 Text를, 켜고 끄는 줄은 Switch 대신 SettingsListGroup.Toggle을 씁니다.',
+  },
   reactNativeWrapped: {
     name: 'react-native',
     importNames: ['Image', 'ActivityIndicator'],
