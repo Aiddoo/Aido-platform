@@ -1,12 +1,12 @@
 import { PROFILE_ICON_KEYS } from '@aido/api/vocabulary';
 import defaultProfileIconImage from '@assets/images/profile-icons/default.webp';
-import { APP_ICONS } from '@src/shared/constants/app-icons';
+import { PROFILE_ICONS } from '@src/shared/constants/profile-icons';
 import type { MascotCoat } from '@src/shared/ui';
 import { keyBy } from 'es-toolkit';
 import type { ImageSourcePropType } from 'react-native';
 
 const ICONS_BY_KEY: Readonly<Record<string, { preview: ImageSourcePropType }>> = keyBy(
-  APP_ICONS,
+  PROFILE_ICONS,
   (icon) => icon.key,
 );
 
