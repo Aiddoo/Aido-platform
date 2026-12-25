@@ -346,14 +346,14 @@ ls:
     .webp: kebab-case
     .svg: regex:[^\s\S]
 
-  # 새 그림은 images/{주제}/{주제}-{변형}.webp다. 밑줄 이름 여섯은 바꾸거나 지울 때까지만 둔다(aido_*banner D09, badge_* D12)
+  # 새 그림은 images/{주제}/{주제}-{변형}.webp다. 밑줄 이름 둘은 바꾸거나 지울 때까지만 둔다(aido_*banner D09)
   apps/mobile/assets/images:
     .jpg: regex:[^\s\S]
     .jpeg: regex:[^\s\S]
     .gif: regex:[^\s\S]
     .svg: regex:[^\s\S]
     .png: regex:(?:icon|adaptive-icon|notification-icon|splash-icon|splash-icon-android)
-    .webp: kebab-case | regex:(?:aido_banner|aido_no_banner|badge_almost|badge_completed|badge_empty|badge_perfect)
+    .webp: kebab-case | regex:(?:aido_banner|aido_no_banner)
 
   apps/mobile/assets/icons:
     .png: regex:[^\s\S]

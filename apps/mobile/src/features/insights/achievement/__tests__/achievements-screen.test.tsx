@@ -3,27 +3,38 @@
  * @time-zone Asia/Seoul
  */
 import '@src/shared/i18n/init';
+import type { CatBadgeListResponse } from '@aido/api/contracts/cat-badge/v1';
 import {
   type WeeklyAchievementListResponse,
   weeklyAchievementListResponseSchema,
   weeklyAchievementYearsResponseSchema,
 } from '@aido/api/contracts/weekly-achievement/v1';
-import { ok } from '@src/core/errors/result';
+import { ErrorCode } from '@aido/api/errors';
+import type { ApiError } from '@src/core/errors/api-error';
+import { fail, ok, type Result } from '@src/core/errors/result';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
+import { createDailyCompletionsDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
+import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
 import {
   createAnalyticsStub,
+  createApiError,
   createHttpClientStub,
+  createMemoryObservableSyncStorage,
   createRouteParamsFake,
   createSystemShareGatewayStub,
   createTestDi,
   getTrackedEvents,
   setupFakeTimersPerTest,
+  silenceConsole,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import AchievementsScreen from '../../../../../app/(app)/(tabs)/(me,todos)/achievements/index';
+import type { CatBadge } from '../domains/cat-badge.model';
+import { catBadgeCelebrationStoredValue } from '../schemas/cat-badge-celebration-storage.schema';
+import { createCatBadgeDto, createCatBadgeListDto } from './achievement.fixtures';
 
 // 서울 2027-01-04 월요일 09:30. 주간 리마인더가 2026년 53주를 남기고 알림을 보낸 뒤다
 setupFakeTimersPerTest({ now: new Date('2027-01-04T00:30:00.000Z'), doNotFake: ['nextTick'] });
@@ -76,12 +87,19 @@ async function renderAchievements({
   params = {},
   listsByYear = LISTS_BY_YEAR,
   respondNextPage = () => EMPTY_LIST,
+  respondCatBadges = () => ok(createCatBadgeListDto()),
+  completions = [],
+  syncStorage = createMemoryObservableSyncStorage(),
 }: {
   recordedYears: number[];
   params?: Record<string, string>;
   listsByYear?: Map<unknown, WeeklyAchievementListResponse>;
   /** 커서를 넘긴 다음 쪽 요청의 응답 */
   respondNextPage?: (cursor: unknown) => WeeklyAchievementListResponse;
+  respondCatBadges?: () => Result<CatBadgeListResponse, ApiError>;
+  /** 이번 주 날짜별 완료 현황 */
+  completions?: NonNullable<Parameters<typeof createDailyCompletionsDto>[0]>['completions'];
+  syncStorage?: ReturnType<typeof createMemoryObservableSyncStorage>;
 }) {
   createRouteParamsFake(params);
   const httpClient = createHttpClientStub();
@@ -91,6 +109,12 @@ async function renderAchievements({
     }
     if (url === 'v1/weekly-achievements/years') {
       return ok(weeklyAchievementYearsResponseSchema.parse({ years: recordedYears }));
+    }
+    if (url === 'v1/cat-badges') {
+      return respondCatBadges();
+    }
+    if (url === 'v1/daily-completions') {
+      return ok(createDailyCompletionsDto({ completions }));
     }
     if (url !== 'v1/weekly-achievements') {
       throw new Error(`정하지 않은 요청: ${url}`);
@@ -103,8 +127,9 @@ async function renderAchievements({
   const analytics = createAnalyticsStub();
   const systemShare = createSystemShareGatewayStub();
   await renderScreen(<AchievementsScreen />, {
-    di: createTestDi({ ports: { httpClient, analytics, systemShare } }),
+    di: createTestDi({ ports: { httpClient, analytics, systemShare, syncStorage } }),
     withLocalDate: true,
+    withOverlay: true,
   });
   const requestedListYears = () =>
     httpClient.get.mock.calls
@@ -199,7 +224,7 @@ describe('AchievementsScreen', () => {
     ).toEqual([undefined, 2]);
   });
 
-  it('지난 주 행을 누르면 그 주 상장을 열고 한 번 남긴다', async () => {
+  it('지난 주 행을 누르면 목록 위 시트로 뜻을 보이고, 시트의 버튼으로 그 주 상장을 연다', async () => {
     // Given
     const { analytics } = await renderAchievements({ recordedYears: [2026] });
     const row = await screen.findByText('2026년 12월 4주차');
@@ -208,16 +233,23 @@ describe('AchievementsScreen', () => {
     await act(async () => {
       await fireEvent.press(row);
     });
+    const meaning = await screen.findByText('할 일을 모두 끝낸 주예요');
 
     // Then
+    expect(meaning).toBeOnTheScreen();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(getTrackedEvents(analytics, 'badge_item_tapped')).toEqual([
+      { badge_type: 'perfect', completion_rate: 100, year: 2026, week: 52 },
+    ]);
+
+    await act(async () => {
+      await fireEvent.press(screen.getByRole('button', { name: '상장 보고 공유하기' }));
+    });
     expect(router.navigate).toHaveBeenCalledTimes(1);
     expect(router.navigate).toHaveBeenCalledWith({
       pathname: '/achievements/[year]/[week]',
       params: { year: '2026', week: '52' },
     });
-    expect(getTrackedEvents(analytics, 'badge_item_tapped')).toEqual([
-      { badge_type: 'perfect', completion_rate: 100, year: 2026, week: 52 },
-    ]);
   });
 
   it('공유하기를 같은 프레임에 두 번 눌러도 상장 그림을 한 번 공유한다', async () => {
@@ -253,5 +285,121 @@ describe('AchievementsScreen', () => {
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith('/feed');
     expect(getTrackedEvents(analytics, 'badge_empty_cta_tapped')).toHaveLength(1);
+  });
+
+  it('고양이 배지를 받지 못해도 주간 상장과 기록은 그대로 보이고, 다시 시도하면 고양이 배지만 채운다', async () => {
+    // Given
+    silenceConsole('error');
+    let isServerReady = false;
+    await renderAchievements({
+      recordedYears: [2026],
+      respondCatBadges: () =>
+        isServerReady ? ok(createCatBadgeListDto()) : fail(createApiError(ErrorCode.SYS_0001)),
+    });
+    await screen.findByText('고양이 배지를 불러오지 못했어요');
+    const certificate = screen.getByText(/2026년 12월 5주차\(/);
+
+    // When
+    isServerReady = true;
+    await fireEvent.press(screen.getByRole('button', { name: '다시 시도' }));
+
+    // Then
+    expect(await screen.findByText('주간 배지 1개 더')).toBeOnTheScreen();
+    expect(certificate).toBeOnTheScreen();
+    expect(screen.getByText('2026년 12월 4주차')).toBeOnTheScreen();
+  });
+
+  it('이번 주에 끝낸 할 일로 다음 배지까지 남은 수를 보인다', async () => {
+    // When
+    await renderAchievements({
+      recordedYears: [2026],
+      completions: [
+        {
+          date: '2027-01-04',
+          totalTodos: 10,
+          completedTodos: 7,
+          isComplete: false,
+          completionRate: 70,
+          categoryBreakdown: [],
+        },
+      ],
+    });
+
+    // Then
+    expect(await screen.findByText(/2개 더 끝내면/)).toBeOnTheScreen();
+    expect(screen.getByText('6일 남았어요')).toBeOnTheScreen();
+  });
+
+  describe('새 고양이를 만났을 때', () => {
+    const ACCOUNT_ID = createCurrentUserDto().userId;
+    const ACHIEVED_AT = '2026-11-01T15:00:00.000Z';
+
+    async function renderWithCats(
+      achievedIds: CatBadge['id'][],
+      celebratedIds: CatBadge['id'][] | null,
+    ) {
+      const syncStorage = createMemoryObservableSyncStorage();
+      writeStoredValue(syncStorage, catBadgeCelebrationStoredValue, celebratedIds, ACCOUNT_ID);
+      await renderAchievements({
+        recordedYears: [2026],
+        syncStorage,
+        respondCatBadges: () =>
+          ok(
+            createCatBadgeListDto({
+              items: [
+                ...achievedIds.map((id) => createCatBadgeDto({ id, achievedAt: ACHIEVED_AT })),
+                createCatBadgeDto({ id: 'white_cat' }),
+              ],
+            }),
+          ),
+      });
+      // 목록을 받으면 목록 머리가 다시 만들어진다. 그 뒤에도 시트와 한 줄이 남아야 한다
+      await screen.findByText(/2026년 12월 5주차\(/);
+      await screen.findByText('고양이 배지');
+
+      return () => readStoredValue(syncStorage, catBadgeCelebrationStoredValue, ACCOUNT_ID);
+    }
+
+    it('본 기록이 없고 둘 이상 만났으면 시트 없이 한 줄로 알리고 모두 본 것으로 적는다', async () => {
+      // When
+      const readCelebratedIds = await renderWithCats(['default', 'orange_tabby'], null);
+
+      // Then
+      expect(screen.getByText('그동안 고양이 2마리를 만났어요')).toBeOnTheScreen();
+      expect(screen.queryByText(/새 고양이/)).not.toBeOnTheScreen();
+      expect(readCelebratedIds()).toEqual(['default', 'orange_tabby']);
+    });
+
+    it('본 기록이 없고 딱 하나 만났으면 시트로 축하한다', async () => {
+      // When
+      const readCelebratedIds = await renderWithCats(['default'], null);
+
+      // Then
+      expect(await screen.findByText('새 고양이를 만났어요')).toBeOnTheScreen();
+      expect(readCelebratedIds()).toEqual(['default']);
+    });
+
+    it('본 기록이 빈 목록이면 둘을 시트 하나에 함께 축하하고, 닫으면 다시 뜨지 않는다', async () => {
+      // Given
+      const readCelebratedIds = await renderWithCats(['default', 'orange_tabby'], []);
+      await screen.findByText('새 고양이 2마리를 만났어요');
+
+      // When
+      await act(async () => {
+        await fireEvent.press(screen.getByRole('button', { name: '모음에 붙이기' }));
+      });
+
+      // Then
+      await waitFor(() => expect(screen.queryByText(/새 고양이/)).not.toBeOnTheScreen());
+      expect(readCelebratedIds()).toEqual(['default', 'orange_tabby']);
+    });
+
+    it('만난 고양이가 없어도 빈 목록을 적어 다음에 여럿을 만나면 축하할 수 있다', async () => {
+      // When
+      const readCelebratedIds = await renderWithCats([], null);
+
+      // Then
+      expect(readCelebratedIds()).toEqual([]);
+    });
   });
 });
