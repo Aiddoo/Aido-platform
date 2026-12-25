@@ -114,6 +114,13 @@ async function renderImport(
   return { analytics, unmount: view.unmount };
 }
 
+/** 줄바꿈을 막는 문자를 걷어 내고 화면에 그려진 글자를 찾는다 */
+function stripUnbreakableMarks(content: string) {
+  return content
+    .replaceAll(String.fromCodePoint(0x2060), '')
+    .replaceAll(String.fromCodePoint(0x00a0), ' ');
+}
+
 async function pollNext() {
   await act(() => jest.advanceTimersByTimeAsync(NEXT_POLL_MS));
 }
@@ -151,6 +158,18 @@ describe('TodoImportRoute', () => {
     expect(getTrackedEvents(analytics, 'todo_import_failed')).toEqual([]);
     await pollNext();
     expect(getTrackedEvents(analytics, 'todo_import_completed')).toHaveLength(1);
+  });
+
+  it('되돌릴 수 있는 동안에는 며칠 안인지 대신 마지막 날짜를 알린다', async () => {
+    // When
+    await renderImport(createImportServer(COMPLETED));
+
+    // Then
+    expect(
+      await screen.findByText('12월 1일까지 되돌릴 수 있어요. 완료한 할 일은 남겨둬요', {
+        normalizer: stripUnbreakableMarks,
+      }),
+    ).toBeOnTheScreen();
   });
 
   it('끝난 결과에서 할 일 보러 가기를 누르면 처음 가져온 날의 피드로 간다', async () => {

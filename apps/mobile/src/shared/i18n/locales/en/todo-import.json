@@ -234,8 +234,7 @@
       "undone": "To-dos removed",
       "keptCompleted": "Kept because completed"
     },
-    "undoNotice_one": "You can undo this within {{count}} day. Completed to-dos stay",
-    "undoNotice_other": "You can undo this within {{count}} days. Completed to-dos stay",
+    "undoNotice": "You can undo this until {{date}}. Completed to-dos stay",
     "duplicateNotice": "Importing the same events again won't add them twice",
     "viewTodos": "See to-dos",
     "undo": "Undo",

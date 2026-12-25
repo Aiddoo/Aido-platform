@@ -219,7 +219,7 @@
       "undone": "되돌린 할 일",
       "keptCompleted": "완료해서 남겨둔 할 일"
     },
-    "undoNotice": "{{count}}일 안에는 한 번에 되돌릴 수 있어요. 완료한 할 일은 남겨둬요",
+    "undoNotice": "{{date}}까지 되돌릴 수 있어요. 완료한 할 일은 남겨둬요",
     "duplicateNotice": "같은 일정을 다시 가져와도 두 번 들어오지 않아요",
     "viewTodos": "할 일 보러 가기",
     "undo": "되돌리기",

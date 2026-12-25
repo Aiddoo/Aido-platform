@@ -1,7 +1,8 @@
-import { TODO_IMPORT_LIMITS } from '@aido/api/vocabulary';
+import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Button,
@@ -22,12 +23,15 @@ import { match } from 'ts-pattern';
 import { TodoImportPolicy } from '../domains/todo-import.model';
 import { useTodoImportId } from '../hooks/use-todo-import-params';
 import { useGetTodoImportQueryOptions } from '../queries/todo-import.queries';
+import { formatUnbreakableLabel } from '../utils/todo-import.view-model';
 import { TodoImportUndoButton } from './todo-import-undo-button';
 
 export function TodoImportResult() {
   const { t } = useTranslation(['todoImport', 'common']);
   const [importId] = useTodoImportId();
   const now = useMinuteNow();
+  const todayKey = useTodayKey();
+  const dateFormatContext = useDateFormatContext();
   const { data: todoImport } = useSuspenseQuery(useGetTodoImportQueryOptions({ importId }));
 
   const router = useRouter();
@@ -40,7 +44,9 @@ export function TodoImportResult() {
   });
 
   const { counts, status, firstDate } = todoImport;
-  const canUndo = TodoImportPolicy.canUndo(todoImport, now);
+  const lastUndoDate = TodoImportPolicy.canUndo(todoImport, now)
+    ? TodoImportPolicy.findLastUndoDate(todoImport, dateFormatContext.timezone)
+    : null;
   const title = match(status)
     .with('UNDOING', () => t('result.undoingTitle'))
     .with('UNDONE', () => t('result.undoneTitle', { count: counts.undone }))
@@ -81,9 +87,13 @@ export function TodoImportResult() {
         )}
         <DashedDivider className="mx-5 my-4" />
         <WordWrapText size="b4" color="muted" className="px-5 pb-5">
-          {canUndo
-            ? t('result.undoNotice', { count: TODO_IMPORT_LIMITS.UNDO_WINDOW_DAYS })
-            : t('result.duplicateNotice')}
+          {lastUndoDate == null
+            ? t('result.duplicateNotice')
+            : t('result.undoNotice', {
+                date: formatUnbreakableLabel(
+                  formatYearAwareDateKeyLabel(lastUndoDate, todayKey, dateFormatContext),
+                ),
+              })}
         </WordWrapText>
       </ScallopedContainer>
 
