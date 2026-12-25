@@ -1,11 +1,11 @@
-// Claude Code PostToolUse hook: 서버·공유 계약·모바일 파일을 고친 직후 oxlint로 lint와 관례(aido 플러그인)를 검사한다.
-// 위반이면 stderr에 내고 exit 2로 Claude에게 되돌린다. 대상이 아니거나 통과면 exit 0이다.
+// Claude Code PostToolUse hook: 코드 파일을 고친 직후 oxlint(aido 관례 포함)와 oxfmt로 검사한다.
+// 위반이거나 시간을 넘기면 stderr에 내고 exit 2로 Claude에게 되돌린다. 대상이 아니거나 통과면 exit 0이다.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 const repositoryRoot = resolve(import.meta.dirname, '../..');
-const TARGET = /^(?:(?:apps|packages)\/api\/src\/.+\.tsx?|apps\/mobile\/(?:src|app)\/.+\.tsx?)$/;
+const TARGET = /^(?:apps|packages|tooling|scripts|turbo)\/.+\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 
 function readFilePath() {
   try {
@@ -17,7 +17,6 @@ function readFilePath() {
   }
 }
 
-// 3초 안에 끝낸다. 시간 초과·실행 오류는 통과로 본다.
 const TIMEOUT_MS = 3000;
 
 function run(command, commandArguments) {
@@ -26,8 +25,11 @@ function run(command, commandArguments) {
     encoding: 'utf8',
     timeout: TIMEOUT_MS,
   });
+  const isTimedOut = result.error?.code === 'ETIMEDOUT';
   return {
-    ok: result.status === 0 || result.error != null,
+    isTimedOut,
+    // node_modules가 없는 새 worktree처럼 실행하지 못한 경우는 고친 파일 탓이 아니라 통과로 본다
+    ok: result.status === 0 || (result.error != null && !isTimedOut),
     output: `${result.stdout ?? ''}${result.stderr ?? ''}`.trim(),
   };
 }
@@ -43,8 +45,21 @@ if (!TARGET.test(relativePath) || !existsSync(absolute)) {
   process.exit(0);
 }
 
-const lint = run(join(repositoryRoot, 'node_modules/.bin/oxlint'), [relativePath]);
-if (!lint.ok) {
-  console.error(`${relativePath} 검사 실패. 고친 뒤 다시 저장한다.\n${lint.output}`);
-  process.exit(2);
+// 설정이 무시하는 파일(생성 타입·템플릿)은 검사할 것이 없어도 실패가 아니다
+const checks = [
+  ['oxlint', ['--no-error-on-unmatched-pattern', relativePath]],
+  ['oxfmt', ['--check', '--no-error-on-unmatched-pattern', relativePath]],
+];
+for (const [command, commandArguments] of checks) {
+  const result = run(join(repositoryRoot, 'node_modules/.bin', command), commandArguments);
+  if (result.isTimedOut) {
+    console.error(
+      `${command}가 ${TIMEOUT_MS / 1000}초 안에 끝나지 않았다. pnpm exec ${command} ${commandArguments.join(' ')}로 직접 확인한다.`,
+    );
+    process.exit(2);
+  }
+  if (!result.ok) {
+    console.error(`${relativePath} ${command} 검사 실패. 고친 뒤 다시 저장한다.\n${result.output}`);
+    process.exit(2);
+  }
 }
