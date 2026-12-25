@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
 import { CategoryColorInput } from '@src/features/planning/category/components/category-color-input';
+import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import {
   CategoryNameInput,
   getCategoryNameErrorMessage,
@@ -13,6 +14,10 @@ import {
 } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { todoCategoryFormSchema } from '@src/features/planning/category/schemas/todo-category-form.schema';
+import {
+  getCategoryIcon,
+  getSuggestedCategoryIcon,
+} from '@src/features/planning/category/utils/category-icon.view-model';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -50,8 +55,7 @@ import {
   TodoImportTargetPolicy,
 } from '../domains/todo-import-target.model';
 import { useNewCategoryDefaults } from '../hooks/use-new-category-defaults';
-import { CalendarSourceBadge } from './calendar-source-badge';
-import { CategoryColorDot } from './category-color-dot';
+import { CalendarColorDot } from './calendar-color-dot';
 
 /** 무엇을 넣는지. 캘린더 하나, 또는 고른 캘린더 모두다 */
 type CategoryTargetSubject =
@@ -213,17 +217,17 @@ export function CategoryTargetBottomSheet({
   );
 }
 
-/** 질문과 무엇을 넣는지. 캘린더 하나면 출처 배지를 함께 둔다 */
+/** 질문과 무엇을 넣는지. 캘린더 하나면 그 캘린더의 색 점을 함께 둔다 */
 function CategoryTargetBottomSheetTitle({ subject }: { subject: CategoryTargetSubject }) {
   const { t } = useTranslation('todoImport');
 
   return (
-    <VStack gap={6}>
-      <H4>{t('categories.sheet.title')}</H4>
+    <VStack gap={4}>
+      <BottomSheet.Title>{t('categories.sheet.title')}</BottomSheet.Title>
       {match(subject)
         .with({ kind: 'calendar' }, ({ collection }) => (
-          <HStack align="center" gap={6}>
-            <CalendarSourceBadge provider={collection.accountProvider} />
+          <HStack align="center" justify="center" gap={6}>
+            <CalendarColorDot color={collection.color} />
             <Text size="b3" color="muted" numberOfLines={2} className="shrink tabular-nums">
               {t('categories.sheet.calendar', {
                 name: collection.title,
@@ -233,12 +237,12 @@ function CategoryTargetBottomSheetTitle({ subject }: { subject: CategoryTargetSu
           </HStack>
         ))
         .with({ kind: 'allCalendars' }, ({ collections }) => (
-          <Text size="b3" color="muted">
+          <BottomSheet.Description>
             {t('categories.sheet.allCalendars', {
               calendarCount: collections.length,
               count: TodoImportCollectionPolicy.calculateItemCount(collections),
             })}
-          </Text>
+          </BottomSheet.Description>
         ))
         .exhaustive()}
     </VStack>
@@ -294,7 +298,13 @@ function CategoryTargetBottomSheetChoices({ categories, current, onChoose }: Cho
               value={NEW_CATEGORY_VALUE}
               label={current.name}
               description={t('categories.sheet.pendingNew')}
-              icon={<CategoryColorDot color={current.color} />}
+              icon={
+                <CategoryIcon
+                  icon={getSuggestedCategoryIcon(current.name)}
+                  color={current.color}
+                  size="sm"
+                />
+              }
             />
           )}
           {visibleCategories.map((category, index) => (
@@ -303,7 +313,9 @@ function CategoryTargetBottomSheetChoices({ categories, current, onChoose }: Cho
               <SettingsListGroup.Radio
                 value={String(category.id)}
                 label={category.name}
-                icon={<CategoryColorDot color={category.color} />}
+                icon={
+                  <CategoryIcon icon={getCategoryIcon(category)} color={category.color} size="sm" />
+                }
               />
             </Fragment>
           ))}
@@ -401,9 +413,9 @@ function CategoryTargetBottomSheetNewCategoryOption({
         description={option.description}
         icon={
           option.isLocked ? (
-            <LockIcon width={iconSize} height={iconSize} colorClassName="text-gray-6" />
+            <LockIcon width={iconSize} height={iconSize} colorClassName="text-muted" />
           ) : (
-            <PlusIcon width={iconSize} height={iconSize} colorClassName="text-main" />
+            <PlusIcon width={iconSize} height={iconSize} colorClassName="text-accent" />
           )
         }
         onPress={option.onPress}

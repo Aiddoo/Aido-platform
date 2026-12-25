@@ -21,11 +21,9 @@
   "permission": {
     "title": "Bring your calendar events into Aido",
     "facts": {
-      "sources": "Works with the iCloud, Google, and Outlook calendars on this device",
-      "read": "Aido saves only the title, date, and time of the events you choose, as to-dos",
-      "noAccountInfo": "Your calendar account details, like your email, are never sent to Aido",
-      "oneTime": "It copies your events once. Your calendar stays exactly as it is",
-      "optional": "Everything else works even if you don't allow access"
+      "sources": "Works with iCloud, Google, and Outlook",
+      "saved": "Aido saves only the title, date, and time",
+      "oneTime": "Your calendar stays exactly as it is"
     },
     "deniedTitle": "Calendar access is off",
     "deniedDescription": "Turn on calendar access in Settings to import events",
@@ -45,15 +43,13 @@
       "year": "1 year"
     },
     "lockedPreset": "{{label}}, Premium only",
-    "freeUntil_one": "The free plan imports events for the next {{count}} day (through {{date}}).",
-    "freeUntil_other": "The free plan imports events for the next {{count}} days (through {{date}}).",
-    "freeUntilPremium": "Go Premium for events further ahead",
+    "freeUntil_one": "The free plan covers {{count}} day (through {{date}}).",
+    "freeUntil_other": "The free plan covers {{count}} days (through {{date}}).",
+    "freeUntilPremium": "Import further ahead",
     "freeUntilHint": "Opens Premium info"
   },
   "calendars": {
-    "title": "Choose calendars to import",
-    "description": "Holiday, birthday, and subscribed calendars are unchecked. Pick them if you need them",
-    "listTitle": "Calendars",
+    "title": "What should we import?",
     "otherAccount": "Other",
     "accounts": {
       "icloud": "iCloud",
@@ -66,15 +62,13 @@
     },
     "receivedTitle_one": "Holiday, birthday & subscribed calendar ({{count}})",
     "receivedTitle_other": "Holiday, birthday & subscribed calendars ({{count}})",
-    "itemCount_one": "{{count}} event",
-    "itemCount_other": "{{count}} events",
+    "itemCount_one": "{{count, number}} event",
+    "itemCount_other": "{{count, number}} events",
     "noEventsInRange": "No events",
     "emptyTitle": "No events to import in this range",
     "emptyDescription": "Try a longer range, or check that your calendar app has events",
     "tooMany": "You can import up to {{limit}} events at once. Choose a shorter range or fewer calendars",
     "collectionLimit": "You can choose up to {{limit}} calendars at once",
-    "selectedCount_one": "{{count}} event will be imported",
-    "selectedCount_other": "{{count}} events will be imported",
     "missingHelp": {
       "open": "Missing a calendar?",
       "title": "Missing a calendar?",
@@ -99,7 +93,10 @@
         "turnOnSync": "In your calendar app, turn on and sync that account's calendars"
       },
       "comeBack": "Come back to Aido and it shows up in the list"
-    }
+    },
+    "noneSelected": "No events to import yet",
+    "nextWithCount_one": "Next · {{count, number}} event",
+    "nextWithCount_other": "Next · {{count, number}} events"
   },
   "sources": {
     "icloud": "iCloud",
@@ -112,13 +109,7 @@
   },
   "categories": {
     "title": "Where should they go?",
-    "description": "Imported events go into an Aido category. You can move them anytime later",
-    "sourceLabel": "Events to import",
-    "sourceHintLabel": "About events to import",
-    "sourceHint": "These are calendars from accounts connected to the calendar app on this device. If an account is missing, go back and tap '{{missingHelp}}'",
     "destinationLabel": "Put them in",
-    "destinationHintLabel": "About where they go",
-    "destinationHint": "You can move imported to-dos to another Aido category later. Change names and colors in Me › Manage categories",
     "coachmark": "Imported events go here. Tap to change it",
     "change": "Change",
     "roomLeft_one": "Room for {{count}} more",
@@ -130,19 +121,11 @@
     "newTarget": "New · {{name}}",
     "newCategoryName": "Calendar events",
     "unassigned": "Not chosen",
-    "splitLink": "Put each calendar somewhere else",
-    "eventCount_one": "{{count}} event",
-    "eventCount_other": "{{count}} events",
-    "eventCountPartial_one": "{{count}} of {{total}} events",
-    "eventCountPartial_other": "{{count}} of {{total}} events",
-    "summary": "Putting {{events}} into '{{name}}'",
-    "summarySeparate_one": "Putting {{events}} into {{count}} Aido category",
-    "summarySeparate_other": "Putting {{events}} into {{count}} Aido categories",
-    "separate": {
-      "title": "Where each calendar goes",
-      "joinAll": "Put all in one place",
-      "note": "All start in '{{name}}'. Tap only the rows you want to change"
-    },
+    "eventCount_one": "{{count, number}} event",
+    "eventCount_other": "{{count, number}} events",
+    "eventCountPartial_one": "{{count, number}} of {{total, number}} events",
+    "eventCountPartial_other": "{{count, number}} of {{total, number}} events",
+    "separate": "Put each calendar somewhere else",
     "rowLabel": "Put events from '{{calendar}}' ({{source}}) into the Aido category '{{target}}'",
     "rowHint": "Changes where it goes",
     "loadFailed": "Couldn't load your categories",
@@ -170,15 +153,15 @@
       "nameTaken": "A category with this name already exists. Rename it or choose that category",
       "notFound": "This category was deleted. Choose another one",
       "summary": "Some categories can't be used. Choose again where it's marked"
-    }
+    },
+    "moreCalendars_one": "+{{count}} more",
+    "moreCalendars_other": "+{{count}} more"
   },
   "options": {
-    "title": "One last check",
+    "title": "Here's what we'll import",
     "includeTime": "Include times",
-    "includeTimeDescription": "When off, only dates come in, so you won't get time reminders",
     "shareWithFriends": "Share with friends",
-    "shareWithFriendsDescription": "When off, only you can see them",
-    "disclosure": "When you tap Import, the title, date, and time of the events you chose are saved to Aido as to-dos",
+    "disclosure": "Aido saves only the title, date, and time",
     "import": "Import",
     "rangeLabel": "Dates",
     "rangeSpoken": "{{start}} to {{end}}",
@@ -195,9 +178,7 @@
     "creating": "Creating to-dos",
     "queued": "Starting soon",
     "stageStatus": {
-      "pending": "waiting",
-      "active": "in progress",
-      "done": "done"
+      "active": "in progress"
     },
     "leaveNotice": "The import keeps going if you leave the app",
     "offline": "The import continues when you're back online",
@@ -208,7 +189,12 @@
     "cancelConfirmTitle": "Stop this import?",
     "cancelConfirmDescription": "Events that aren't to-dos yet won't be imported.",
     "resume": "Resume import",
-    "keepGoing": "Keep importing"
+    "keepGoing": "Keep importing",
+    "totalCount_one": "{{count, number}} event",
+    "processedCount_one": "{{count, number}} of {{total, number}} events",
+    "totalCount_other": "{{count, number}} events",
+    "processedCount_other": "{{count, number}} of {{total, number}} events",
+    "stopped": "The import is on hold"
   },
   "failure": {
     "tooManyItems": "You can import up to {{limit}} events at once. Choose a shorter range or fewer calendars and try again",

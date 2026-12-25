@@ -1,8 +1,20 @@
+import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { HStack, SettingsListGroup, TextSkeleton, VStack, WordWrapText } from '@src/shared/ui';
+import {
+  ArrowRightIcon,
+  HStack,
+  SettingsListGroup,
+  Text,
+  TextSkeleton,
+  VStack,
+  WordWrapText,
+} from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { compact, range } from 'es-toolkit';
+import { PressableFeedback, Skeleton } from 'heroui-native';
 import { type ComponentProps, Fragment } from 'react';
 
 import type { TodoImportCollection } from '../domains/todo-import-collection.model';
@@ -18,11 +30,10 @@ import {
   findTargetAppearance,
   getCalendarSourceLabelKey,
   groupCollectionsBySource,
+  type TodoImportSourceGroup,
   type TodoImportTargetAppearance,
 } from '../utils/todo-import.view-model';
-import { AidoDestinationMark } from './aido-destination-mark';
-import { CalendarSourceBadge } from './calendar-source-badge';
-import { CategoryColorDot } from './category-color-dot';
+import { CalendarColorDot } from './calendar-color-dot';
 
 interface CategoryMappingListProps {
   plan: TodoImportPlan;
@@ -33,10 +44,11 @@ interface CategoryMappingListProps {
 
 // 캘린더가 이보다 많으면 출처 계정마다 나눠 묶는다
 const GROUP_THRESHOLD_COUNT = 8;
+const ARROW_SIZE = 16;
 
-// 캘린더마다 넣을 곳. 줄마다 "다른 서비스의 캘린더 → 아이두 카테고리"로 읽히고, 누르면 그 줄의 넣을 곳을 고르게 한다.
+// 캘린더마다 넣을 곳. 줄마다 "캘린더 → 아이두 카테고리"로 읽히고, 누르면 그 줄의 넣을 곳을 고르게 한다.
 // 고른 카테고리의 서버 한도만 읽어, 자리가 모자라 일정을 건너뛰는 줄에 경고를 단다.
-// 캘린더가 많으면 출처 계정마다 묶어 배지 대신 묶음 이름으로 알린다
+// 캘린더가 많으면 출처 계정마다 묶어 줄마다 적던 계정을 묶음 이름으로 알린다
 export function CategoryMappingList({
   plan,
   errorMessages,
@@ -52,31 +64,28 @@ export function CategoryMappingList({
 
   const { categories } = categoriesResult;
   const defaultTarget = createDefaultTarget(categories, newCategoryDefaults);
+  const groups = groupCollectionsBySource(plan.collections);
+
+  const formatSource = ({ provider, accountLabel }: TodoImportSourceGroup) =>
+    compact([t(getCalendarSourceLabelKey(provider)), accountLabel]).join(' · ');
 
   const handleItemPress = (collection: TodoImportCollection) => {
-    const current = TodoImportPlanPolicy.findTarget(plan, {
-      defaultTarget,
-      collectionKey: collection.collectionKey,
-    });
+    const { collectionKey } = collection;
+    const current = TodoImportPlanPolicy.findTarget(plan, { defaultTarget, collectionKey });
     if (current == null) {
       return;
     }
     openTargetSheet({
       subject: { kind: 'calendar', collection },
       current,
-      otherTargets: TodoImportPlanPolicy.getOtherTargets(plan, {
-        defaultTarget,
-        collectionKey: collection.collectionKey,
-      }),
-      onChoose: (target) => onItemChange(collection.collectionKey, target),
+      otherTargets: TodoImportPlanPolicy.getOtherTargets(plan, { defaultTarget, collectionKey }),
+      onChoose: (target) => onItemChange(collectionKey, target),
     });
   };
 
   const getItemProps = (collection: TodoImportCollection) => {
-    const target = TodoImportPlanPolicy.findTarget(plan, {
-      defaultTarget,
-      collectionKey: collection.collectionKey,
-    });
+    const { collectionKey } = collection;
+    const target = TodoImportPlanPolicy.findTarget(plan, { defaultTarget, collectionKey });
     const appearance = target == null ? null : findTargetAppearance(target, categories);
     const placement =
       target == null ? null : TodoImportPlacementPolicy.findByTarget(placements, target);
@@ -89,7 +98,7 @@ export function CategoryMappingList({
       collection,
       appearance,
       warningMessage: status?.isWarning === true ? status.message : null,
-      errorMessage: errorMessages[collection.collectionKey] ?? null,
+      errorMessage: errorMessages[collectionKey] ?? null,
       onPress: () => handleItemPress(collection),
     };
   };
@@ -97,29 +106,29 @@ export function CategoryMappingList({
   if (plan.collections.length <= GROUP_THRESHOLD_COUNT) {
     return (
       <SettingsListGroup>
-        {plan.collections.map((collection, index) => (
-          <Fragment key={collection.collectionKey}>
-            {index > 0 && <SettingsListGroup.Separator />}
-            <CategoryMappingList.Item {...getItemProps(collection)} isBadgeShown />
-          </Fragment>
-        ))}
+        {groups.map((group, groupIndex) =>
+          group.collections.map((collection, index) => (
+            <Fragment key={collection.collectionKey}>
+              {(groupIndex > 0 || index > 0) && <SettingsListGroup.Separator />}
+              <CategoryMappingList.Item
+                {...getItemProps(collection)}
+                sourceLabel={formatSource(group)}
+              />
+            </Fragment>
+          )),
+        )}
       </SettingsListGroup>
     );
   }
 
   return (
     <VStack gap={12}>
-      {groupCollectionsBySource(plan.collections).map((group) => (
-        <SettingsListGroup
-          key={group.sourceKey}
-          label={compact([t(getCalendarSourceLabelKey(group.provider)), group.accountLabel]).join(
-            ' · ',
-          )}
-        >
+      {groups.map((group) => (
+        <SettingsListGroup key={group.sourceKey} label={formatSource(group)}>
           {group.collections.map((collection, index) => (
             <Fragment key={collection.collectionKey}>
               {index > 0 && <SettingsListGroup.Separator />}
-              <CategoryMappingList.Item {...getItemProps(collection)} isBadgeShown={false} />
+              <CategoryMappingList.Item {...getItemProps(collection)} sourceLabel={null} />
             </Fragment>
           ))}
         </SettingsListGroup>
@@ -128,43 +137,13 @@ export function CategoryMappingList({
   );
 }
 
-interface NoteProps extends Omit<ComponentProps<typeof WordWrapText>, 'children'> {
-  plan: TodoImportPlan;
-}
-
-// 따로 고르지 않은 캘린더가 들어갈 곳. 목록과 같은 경계 안에서 같은 카테고리 캐시를 읽는다
-function CategoryMappingListNote({ plan, ...props }: NoteProps) {
-  const { t } = useTranslation('todoImport');
-  const newCategoryDefaults = useNewCategoryDefaults();
-  const formatTargetName = useFormatImportTargetName();
-
-  const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
-
-  const destination = TodoImportPlanPolicy.getDestination(
-    plan,
-    createDefaultTarget(categoriesResult.categories, newCategoryDefaults),
-  );
-
-  return (
-    <WordWrapText size="b4" color="muted" {...props}>
-      {t('categories.separate.note', {
-        // 문장 안에서는 "새 · " 표시 없이 이름만 쓴다
-        name:
-          findTargetAppearance(destination, categoriesResult.categories)?.name ??
-          formatTargetName(null),
-      })}
-    </WordWrapText>
-  );
-}
-CategoryMappingList.Note = CategoryMappingListNote;
-
 interface ItemProps extends Omit<
-  ComponentProps<typeof SettingsListGroup.Item>,
-  'label' | 'description' | 'icon' | 'value' | 'right' | 'accessibilityLabel'
+  ComponentProps<typeof PressableFeedback>,
+  'children' | 'accessibilityLabel' | 'accessibilityRole'
 > {
   collection: TodoImportCollection;
-  // 묶음 이름이 출처를 알리면 줄마다 배지를 두지 않는다
-  isBadgeShown: boolean;
+  // 이름과 색이 같은 캘린더를 가리는 서비스·계정. 묶음 이름이 이미 알리면 null이다
+  sourceLabel: string | null;
   // 넣을 아이두 카테고리. 고른 카테고리가 삭제됐으면 null이다
   appearance: TodoImportTargetAppearance | null;
   // 자리가 모자라 이 줄의 일정 일부를 건너뛸 때의 안내
@@ -172,84 +151,109 @@ interface ItemProps extends Omit<
   errorMessage: string | null;
 }
 
-/** 왼쪽은 다른 서비스의 캘린더, 오른쪽은 넣을 아이두 카테고리다. 이름이 길면 줄임표로 줄고 사라지지 않는다 */
+/** 왼쪽은 기기의 캘린더, 오른쪽은 넣을 아이두 카테고리다. 이름이 길면 두 줄까지 보이고 끝을 줄인다 */
 function CategoryMappingListItem({
   collection,
-  isBadgeShown,
+  sourceLabel,
   appearance,
   warningMessage,
   errorMessage,
+  className,
   ...props
 }: ItemProps) {
   const { t } = useTranslation('todoImport');
+  const fontScaledSize = useFontScaledSize();
   const formatTargetName = useFormatImportTargetName();
+  const arrowSize = fontScaledSize(ARROW_SIZE);
   const targetName = formatTargetName(appearance);
 
   return (
-    <VStack>
-      <SettingsListGroup.Item
-        label={collection.title}
-        icon={
-          isBadgeShown ? <CalendarSourceBadge provider={collection.accountProvider} /> : undefined
-        }
-        value={
-          <HStack align="center" gap={6} className="shrink">
-            <AidoDestinationMark />
-            {appearance != null && <CategoryColorDot color={appearance.color} />}
-            <SettingsListGroup.Value numberOfLines={1} className="shrink">
-              {targetName}
-            </SettingsListGroup.Value>
-          </HStack>
-        }
-        accessibilityLabel={compact([
-          t('categories.rowLabel', {
-            source: t(getCalendarSourceLabelKey(collection.accountProvider)),
-            calendar: collection.title,
-            target: appearance?.name ?? targetName,
-          }),
-          warningMessage,
-          errorMessage,
-        ]).join(', ')}
-        accessibilityHint={t('categories.rowHint')}
-        {...props}
-      />
-      {(warningMessage != null || errorMessage != null) && (
-        <VStack gap={2} className="px-4 pb-3">
-          {warningMessage != null && (
-            <WordWrapText size="b4" color="danger" className="tabular-nums">
-              {warningMessage}
-            </WordWrapText>
-          )}
-          {errorMessage != null && (
-            <WordWrapText size="b4" color="danger">
-              {errorMessage}
-            </WordWrapText>
-          )}
+    <PressableFeedback
+      accessibilityRole="button"
+      accessibilityLabel={compact([
+        t('categories.rowLabel', {
+          source: t(getCalendarSourceLabelKey(collection.accountProvider)),
+          calendar: collection.title,
+          target: appearance?.name ?? targetName,
+        }),
+        warningMessage,
+        errorMessage,
+      ]).join(', ')}
+      accessibilityHint={t('categories.rowHint')}
+      className={cn('min-h-16 justify-center gap-1 px-4 py-2', className)}
+      {...props}
+    >
+      <PressableFeedback.Highlight />
+      <HStack align="center" gap={10}>
+        <CalendarColorDot color={collection.color} />
+        <VStack flex={1}>
+          <Text size="b2" weight="semibold" numberOfLines={2}>
+            {collection.title}
+          </Text>
+          <Text size="b4" color="muted" numberOfLines={1} className="tabular-nums">
+            {compact([sourceLabel, t('calendars.itemCount', { count: collection.itemCount })]).join(
+              ' · ',
+            )}
+          </Text>
         </VStack>
+        <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-muted" />
+        <HStack flex={1} align="center" gap={8}>
+          {appearance != null && (
+            <CategoryIcon icon={appearance.icon} color={appearance.color} size="sm" />
+          )}
+          <Text size="b2" weight="semibold" numberOfLines={2} className="shrink">
+            {targetName}
+          </Text>
+        </HStack>
+      </HStack>
+      {warningMessage != null && (
+        <WordWrapText size="b4" color="danger" className="tabular-nums">
+          {warningMessage}
+        </WordWrapText>
       )}
-    </VStack>
+      {errorMessage != null && (
+        <WordWrapText size="b4" color="danger">
+          {errorMessage}
+        </WordWrapText>
+      )}
+    </PressableFeedback>
   );
 }
+
+function CategoryMappingListItemLoading() {
+  return (
+    <HStack align="center" gap={10} className="min-h-16 px-4 py-2">
+      <Skeleton className="size-3 rounded-full" />
+      <VStack flex={1}>
+        <TextSkeleton size="b2" className="w-20" />
+        <TextSkeleton size="b4" className="w-12" />
+      </VStack>
+      <HStack flex={1} align="center" gap={8}>
+        <Skeleton className="size-6 rounded-full" />
+        <TextSkeleton size="b2" className="w-16" />
+      </HStack>
+    </HStack>
+  );
+}
+CategoryMappingListItem.Loading = CategoryMappingListItemLoading;
+
 CategoryMappingList.Item = CategoryMappingListItem;
 
 interface LoadingProps {
   rowCount: number;
 }
 
-// 고른 캘린더 수만큼 같은 높이의 행을 그리고, 받은 뒤 목록 아래에 나타나는 안내 글(`.Note`) 한 줄 자리를 함께 잡는다
+/** 고른 캘린더 수만큼 받은 뒤와 같은 높이의 줄을 그린다 */
 function CategoryMappingListLoading({ rowCount }: LoadingProps) {
   return (
-    <VStack gap={8}>
-      <SettingsListGroup>
-        {range(Math.min(rowCount, GROUP_THRESHOLD_COUNT)).map((index) => (
-          <Fragment key={index}>
-            {index > 0 && <SettingsListGroup.Separator />}
-            <SettingsListGroup.Item.Loading hasValue />
-          </Fragment>
-        ))}
-      </SettingsListGroup>
-      <TextSkeleton size="b4" className="w-48" />
-    </VStack>
+    <SettingsListGroup>
+      {range(Math.min(rowCount, GROUP_THRESHOLD_COUNT)).map((index) => (
+        <Fragment key={index}>
+          {index > 0 && <SettingsListGroup.Separator />}
+          <CategoryMappingList.Item.Loading />
+        </Fragment>
+      ))}
+    </SettingsListGroup>
   );
 }
 CategoryMappingList.Loading = CategoryMappingListLoading;

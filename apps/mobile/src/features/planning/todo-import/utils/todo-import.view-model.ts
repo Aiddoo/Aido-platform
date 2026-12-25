@@ -1,5 +1,10 @@
+import type { TodoCategoryIcon } from '@aido/api/vocabulary';
 import type { OsPermission } from '@src/core/ports/os-permission';
 import type { TodoCategory } from '@src/features/planning/category/domains/todo-category.model';
+import {
+  getCategoryIcon,
+  getSuggestedCategoryIcon,
+} from '@src/features/planning/category/utils/category-icon.view-model';
 import type { DateKey } from '@src/shared/date/date-key';
 import {
   type DateFormatContext,
@@ -67,12 +72,8 @@ export interface TodoImportSourceGroup {
   // 같은 서비스의 계정이 둘 이상일 때 가려 보일 계정 이메일·이름. 하나뿐이면 null이다
   accountLabel: string | null;
   collections: TodoImportCollection[];
-  // 캘린더 이름을 " · "로 이은 한 줄
-  calendarNames: string;
-  itemCount: number;
 }
 
-const CALENDAR_NAME_SEPARATOR = ' · ';
 const MIN_AMBIGUOUS_ACCOUNT_COUNT = 2;
 
 // 공휴일·생일·구독 캘린더는 계정과 상관없이 종류 하나로 묶는다
@@ -103,28 +104,39 @@ export function groupCollectionsBySource(
       ? TodoImportCollectionPolicy.findAccountName(account)
       : null,
     collections: group,
-    calendarNames: group.map(({ title }) => title).join(CALENDAR_NAME_SEPARATOR),
-    itemCount: TodoImportCollectionPolicy.calculateItemCount(group),
   }));
 }
 
 export interface TodoImportTargetAppearance {
   name: string;
   color: string;
+  icon: TodoCategoryIcon;
   // 가져오기를 확정할 때 새로 만든다
   isNew: boolean;
 }
 
-// 넣을 곳의 이름·색. 고른 카테고리가 목록에서 사라졌으면(삭제) null이다
+// 넣을 곳의 이름·색·그림. 고른 카테고리가 목록에서 사라졌으면(삭제) null이다
 export function findTargetAppearance(
   target: TodoImportTarget,
   categories: readonly TodoCategory[],
 ): TodoImportTargetAppearance | null {
   if (target.kind === 'NEW_CATEGORY') {
-    return { name: target.name, color: target.color, isNew: true };
+    return {
+      name: target.name,
+      color: target.color,
+      icon: getSuggestedCategoryIcon(target.name),
+      isNew: true,
+    };
   }
   const category = categories.find(({ id }) => id === target.categoryId);
-  return category == null ? null : { name: category.name, color: category.color, isNew: false };
+  return category == null
+    ? null
+    : {
+        name: category.name,
+        color: category.color,
+        icon: getCategoryIcon(category),
+        isNew: false,
+      };
 }
 
 const NO_BREAK_SPACE = '\u00A0';
