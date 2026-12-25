@@ -49,8 +49,8 @@ export const ConsentPolicy = {
     return consent.aiDataSharingDecision === AI_DATA_SHARING_DECISION.AGREED;
   },
 
-  /** 이전 안내에 동의한 사람에게 바뀐 안내를 보여 줘야 하는지. 버전을 모르면 묻지 않는다 */
-  shouldShowAiConsentRenewal(consent: Consent): boolean {
+  /** 동의한 안내가 지금 버전보다 낡았다. 동의한 버전을 모르면 낡았다고 보지 않는다 */
+  isAiDataSharingConsentOutdated(consent: Consent): boolean {
     return (
       this.hasAgreedToAiDataSharing(consent) &&
       consent.aiDataSharingConsentVersion != null &&

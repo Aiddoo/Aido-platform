@@ -23,6 +23,9 @@ export type User = z.infer<typeof userSchema>;
 const updateProfileResultSchema = userSummarySchema.pick({ name: true, profileImage: true });
 export type UpdateProfileResult = z.infer<typeof updateProfileResultSchema>;
 
+/** 지금 프리미엄을 주는 것. 겹치면 관리자 > 초대 보상 > 스토어 무료 체험 > 스토어 결제 순이다 */
+type MembershipSource = 'admin' | 'reward' | 'trial' | 'paid';
+
 export const UserPolicy = {
   hasCredential(user: User): boolean {
     return user.providers.includes('CREDENTIAL');
@@ -40,6 +43,20 @@ export const UserPolicy = {
   /** 구독을 새로 시작할 수 있나. 초대 보상 기간인 계정도 보상 뒤로 이어지는 구독을 시작할 수 있다 */
   canStartSubscription(user: User): boolean {
     return !this.isAdmin(user) && !PremiumAccessPolicy.isStoreSubscribed(user.premiumAccess);
+  },
+
+  /** 관리자도 아니고 보상·구독도 없으면 null이다 */
+  findMembershipSource(user: User): MembershipSource | null {
+    if (this.isAdmin(user)) {
+      return 'admin';
+    }
+    if (PremiumAccessPolicy.isGrantOnly(user.premiumAccess)) {
+      return 'reward';
+    }
+    if (!PremiumAccessPolicy.isStoreSubscribed(user.premiumAccess)) {
+      return null;
+    }
+    return PremiumAccessPolicy.isTrial(user.premiumAccess) ? 'trial' : 'paid';
   },
 
   /** 가입한 지 며칠 안 된 계정만 초대 보상을 기대할 수 있다. 최종 판정은 서버다 */

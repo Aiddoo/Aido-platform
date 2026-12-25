@@ -17,7 +17,6 @@ import {
   featureQuotaSchema,
   FeatureQuotaPolicy,
   perUseLimitSchema,
-  type QuotaResetNotice,
   type QuotaStatus,
 } from './feature-quota.model';
 
@@ -134,13 +133,14 @@ export const EntitlementPolicy = {
     return quota == null ? { type: 'untracked' } : FeatureQuotaPolicy.getStatus(quota, now);
   },
 
-  findResetNotice(
+  /** 이 기능의 횟수가 다시 차는 순간. 횟수를 세지 않거나 이미 지난 시각(오래된 스냅샷)이면 null이다 */
+  findUpcomingResetAt(
     snapshot: EntitlementSnapshot,
     feature: EntitlementFeature,
-    clock: { now: Instant; timezone: string },
-  ): QuotaResetNotice | null {
+    now: Instant,
+  ): Instant | null {
     const quota = this.findFeatureQuota(snapshot, feature);
-    return quota == null ? null : FeatureQuotaPolicy.findResetNotice(quota, clock);
+    return quota == null ? null : FeatureQuotaPolicy.findUpcomingResetAt(quota, now);
   },
 
   /** 남은 횟수가 바뀌는 다음 순간. 아직 오지 않은 초기화 중 가장 이른 것이고 없으면 null이다 */
@@ -234,8 +234,8 @@ export const EntitlementPolicy = {
     return { ...snapshot, features: { ...snapshot.features, [quota.feature]: quota } };
   },
 
-  /** 프리미엄·관리자가 공정 사용 한도에 닿으면 구독을 권하지 않는다. 스냅샷을 모르면 권한다 */
-  shouldOfferPremium(snapshot: EntitlementSnapshot | undefined): boolean {
-    return snapshot == null || !this.hasFullAccess(snapshot);
+  /** 프리미엄·관리자가 공정 사용 한도에 닿으면 구독을 권하지 않는다 */
+  shouldOfferPremium(snapshot: EntitlementSnapshot): boolean {
+    return !this.hasFullAccess(snapshot);
   },
 };

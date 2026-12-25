@@ -30,9 +30,6 @@ export const premiumAccessSchema = z.object({
 });
 export type PremiumAccess = z.infer<typeof premiumAccessSchema>;
 
-/** 영수증 출처. 관리자 > 초대 보상만 > 스토어 무료 체험 > 스토어 결제 순으로 고른다 */
-type PremiumReceiptKind = 'admin' | 'reward' | 'trial' | 'paid';
-
 /** 지금 기간 끝에 일어나는 결제. 자동 갱신 중인데 끝이 지났으면 스토어 갱신이 서버에 아직 반영되지 않았다(최대 유예 3시간) */
 export type PremiumBilling =
   /** 결제가 확인되지 않았다. 이 시각까지 결제 수단을 고치면 구독이 이어진다 */
@@ -211,16 +208,6 @@ export const PremiumAccessPolicy = {
         () => 'after-current-reward' as const,
       )
       .otherwise(() => 'now' as const);
-  },
-
-  getReceiptKind(access: PremiumAccess, { isAdmin }: { isAdmin: boolean }): PremiumReceiptKind {
-    if (isAdmin) {
-      return 'admin';
-    }
-    if (this.isGrantOnly(access)) {
-      return 'reward';
-    }
-    return this.isTrial(access) ? 'trial' : 'paid';
   },
 
   /** 스토어 구독(체험 포함) 기간 끝의 결제. 결제가 실패했으면 갱신·종료보다 먼저다. 기간을 모르면 null이다 */

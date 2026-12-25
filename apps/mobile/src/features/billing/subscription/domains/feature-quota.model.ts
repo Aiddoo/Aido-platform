@@ -1,6 +1,5 @@
 import { PLAN_FEATURE_KEYS, PLAN_QUOTA_PERIODS } from '@aido/api/vocabulary';
 import { hasInstantPassed, type Instant, instantSchema } from '@src/shared/date/instant';
-import { calculateCalendarDaysLeft } from '@src/shared/date/zoned';
 import { z } from 'zod';
 
 export const entitlementFeatureSchema = z.enum(PLAN_FEATURE_KEYS);
@@ -38,11 +37,6 @@ export type QuotaStatus =
   | { type: 'remaining'; count: number; period: QuotaPeriod }
   | { type: 'used-up'; period: QuotaPeriod };
 
-export type QuotaResetNotice =
-  | { type: 'today' }
-  | { type: 'tomorrow' }
-  | { type: 'date'; date: Instant };
-
 export const FeatureQuotaPolicy = {
   /** 초기화 시각이 지난 값은 오래된 스냅샷이다. 그 사이 횟수가 다시 찼다 */
   hasResetPassed(quota: FeatureQuota, now: Instant): boolean {
@@ -79,22 +73,5 @@ export const FeatureQuotaPolicy = {
     return quota.remaining === 0
       ? { type: 'used-up', period: quota.period }
       : { type: 'remaining', count: quota.remaining, period: quota.period };
-  },
-
-  /** 기기 시간대 달력으로 오늘·내일·날짜를 고르고, 이미 지난 초기화 시각(오래된 스냅샷)은 믿지 않는다 */
-  findResetNotice(
-    quota: FeatureQuota,
-    { now, timezone }: { now: Instant; timezone: string },
-  ): QuotaResetNotice | null {
-    const resetsAt = this.findUpcomingResetAt(quota, now);
-    if (quota.limit == null || resetsAt == null) {
-      return null;
-    }
-
-    const daysLeft = calculateCalendarDaysLeft(resetsAt, now, timezone);
-    if (daysLeft === 0) {
-      return { type: 'today' };
-    }
-    return daysLeft === 1 ? { type: 'tomorrow' } : { type: 'date', date: resetsAt };
   },
 };

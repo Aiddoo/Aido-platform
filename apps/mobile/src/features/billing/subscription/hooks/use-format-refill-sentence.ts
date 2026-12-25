@@ -9,6 +9,7 @@ import { match } from 'ts-pattern';
 import { type EntitlementSnapshot } from '../domains/entitlement.model';
 import { EntitlementPolicy } from '../domains/entitlement.model';
 import { type EntitlementFeature } from '../domains/feature-quota.model';
+import { getQuotaResetDay } from '../utils/quota-reset.view-model';
 
 /** 한도가 다시 차는 때를 문장으로 쓴다. 지금은 부르는 쪽이 넘긴다(화면은 분 시계, 누름은 누른 순간) */
 export function useFormatRefillSentence() {
@@ -25,21 +26,18 @@ export function useFormatRefillSentence() {
       return null;
     }
     const limit = EntitlementPolicy.findLimit(snapshot, feature);
-    const notice = EntitlementPolicy.findResetNotice(snapshot, feature, {
-      now,
-      timezone: dateFormatContext.timezone,
-    });
-    if (limit == null || notice == null) {
+    const resetsAt = EntitlementPolicy.findUpcomingResetAt(snapshot, feature, now);
+    if (limit == null || resetsAt == null) {
       return null;
     }
     const amount = formatCount(limit, dateFormatContext.locale);
-    return match(notice)
-      .with({ type: 'today' }, () => t('gate.refillToday', { amount }))
-      .with({ type: 'tomorrow' }, () => t('gate.refillTomorrow', { amount }))
-      .with({ type: 'date' }, ({ date }) =>
+    return match(getQuotaResetDay(resetsAt, { now, timezone: dateFormatContext.timezone }))
+      .with('today', () => t('gate.refillToday', { amount }))
+      .with('tomorrow', () => t('gate.refillTomorrow', { amount }))
+      .with('later', () =>
         t('gate.refillOn', {
           amount,
-          date: formatYearAwareDateLabel(date, todayKey, dateFormatContext),
+          date: formatYearAwareDateLabel(resetsAt, todayKey, dateFormatContext),
         }),
       )
       .exhaustive();

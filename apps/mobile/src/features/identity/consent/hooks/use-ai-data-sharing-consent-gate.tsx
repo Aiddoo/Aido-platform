@@ -105,7 +105,7 @@ export function useAiDataSharingConsentGate({
 
   /** [나중에]를 눌러도 서버로 보내지 않아 이전 동의가 남고 하던 일은 이어진다. 철회는 설정 화면에서만 한다 */
   const promptRenewalOnce = async (consent: Consent, accountId?: string): Promise<boolean> => {
-    if (accountId == null || !ConsentPolicy.shouldShowAiConsentRenewal(consent)) {
+    if (accountId == null || !ConsentPolicy.isAiDataSharingConsentOutdated(consent)) {
       return false;
     }
     if (claimRenewalPrompt?.(accountId) !== true) {

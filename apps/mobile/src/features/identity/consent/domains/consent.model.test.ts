@@ -20,8 +20,8 @@ describe('ConsentPolicy', () => {
     });
   });
 
-  describe('shouldShowAiConsentRenewal', () => {
-    it('이전 안내 버전에 동의했으면 바뀐 안내를 보여 준다', () => {
+  describe('isAiDataSharingConsentOutdated', () => {
+    it('이전 안내 버전에 동의했으면 낡은 동의다', () => {
       // Given
       const consent = createConsent({
         aiDataSharingDecision: 'AGREED',
@@ -29,7 +29,7 @@ describe('ConsentPolicy', () => {
       });
 
       // When
-      const result = ConsentPolicy.shouldShowAiConsentRenewal(consent);
+      const result = ConsentPolicy.isAiDataSharingConsentOutdated(consent);
 
       // Then
       expect(result).toBe(true);
@@ -41,10 +41,10 @@ describe('ConsentPolicy', () => {
       ['거부했으면', 'DECLINED', '2026-10-26'],
       ['아직 답하지 않았으면', 'UNDECIDED', null],
     ] as const)(
-      '%s 다시 묻지 않는다',
+      '%s 낡은 동의가 아니다',
       (_label, aiDataSharingDecision, aiDataSharingConsentVersion) => {
         // When
-        const result = ConsentPolicy.shouldShowAiConsentRenewal(
+        const result = ConsentPolicy.isAiDataSharingConsentOutdated(
           createConsent({ aiDataSharingDecision, aiDataSharingConsentVersion }),
         );
 

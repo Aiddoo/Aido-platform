@@ -346,10 +346,13 @@ export function getSubscriptionReceiptViewModel(
 ): SubscriptionReceiptViewModel {
   const access = user.premiumAccess;
 
-  return match(PremiumAccessPolicy.getReceiptKind(access, { isAdmin: UserPolicy.isAdmin(user) }))
-    .with('admin', () => toAdminReceipt(access))
-    .with('reward', () => toRewardReceipt(access, context))
-    .with('trial', () => toTrialReceipt(access, context))
-    .with('paid', () => toPaidReceipt(access, context))
-    .exhaustive();
+  return (
+    match(UserPolicy.findMembershipSource(user))
+      .with('admin', () => toAdminReceipt(access))
+      .with('reward', () => toRewardReceipt(access, context))
+      .with('trial', () => toTrialReceipt(access, context))
+      // 구독 상태만 ACTIVE이고 출처를 아직 모르는 계정도 결제 영수증을 본다
+      .with('paid', null, () => toPaidReceipt(access, context))
+      .exhaustive()
+  );
 }
