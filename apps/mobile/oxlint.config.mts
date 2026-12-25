@@ -207,6 +207,36 @@ export default defineConfig({
         'aido/no-classname-concat': 'error',
         'aido/shared-value-accessor': 'error',
         'aido/menu-item-title-text': 'error',
+        'aido/no-switch-statement': 'error',
+        'aido/no-locale-literal-comparison': 'error',
+        'aido/no-restating-comment': 'error',
+        // 문구는 t()로만 그린다. 허용한 것은 값 사이의 기호다
+        'react/jsx-no-literals': [
+          'error',
+          { allowedStrings: ['·', '•', '/', '✓', '@', '.', '(', ')', '-'] },
+        ],
+      },
+    },
+    {
+      // route 파일(app/)은 default export로 내보내야 한다. Jest가 갈아 끼우는 mock도 원본처럼 default다
+      files: ['src/**'],
+      excludeFiles: TEST_FILES,
+      rules: {
+        'import/no-default-export': 'error',
+      },
+    },
+    {
+      // route 파일은 [todoId].tsx처럼 params 이름을 따른다
+      files: ['src/**'],
+      rules: {
+        'unicorn/filename-case': ['error', { case: 'kebabCase', multipleFileExtensions: false }],
+      },
+    },
+    {
+      files: ['src/**/domains/**', 'src/**/*.model.ts', 'src/**/*.mapper.ts'],
+      excludeFiles: TEST_FILES,
+      rules: {
+        'eslint/no-param-reassign': ['error', { props: true }],
       },
     },
     {
