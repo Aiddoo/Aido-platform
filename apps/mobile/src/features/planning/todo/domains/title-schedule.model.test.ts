@@ -1,6 +1,4 @@
 import type { DayOfWeek } from '@aido/api/vocabulary';
-import type { TodoRepeat } from '@src/features/planning/todo/domains/todo-repeat.model';
-import type { TodoSchedule } from '@src/features/planning/todo/domains/todo-schedule.model';
 import enWhatsNew from '@src/shared/i18n/locales/en/whats-new.json';
 import koWhatsNew from '@src/shared/i18n/locales/ko/whats-new.json';
 import { createDateKey } from '@src/testing/date-key';
@@ -11,6 +9,8 @@ import {
   type TitleSchedule,
   TitleSchedulePolicy,
 } from './title-schedule.model';
+import type { TodoRepeat } from './todo-repeat.model';
+import type { TodoSchedule } from './todo-schedule.model';
 
 interface ReadingMoment {
   today: string;

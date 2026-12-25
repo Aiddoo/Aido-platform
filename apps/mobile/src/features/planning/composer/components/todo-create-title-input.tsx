@@ -1,10 +1,12 @@
 import { TODO_LIMITS } from '@aido/api/vocabulary';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
+import {
+  findPastedTodoTitles,
+  type PastedTodoTitles,
+} from '@src/features/planning/todo/domains/pasted-todo-titles.model';
 import { isTodoTitleTooLong } from '@src/features/planning/todo/domains/todo.model';
 import { useTranslation } from '@src/shared/i18n';
 import type { ComponentProps } from 'react';
-
-import { findPastedTodoTitles, type PastedTodoTitles } from '../domains/pasted-todo-titles.model';
 
 interface TodoCreateTitleInputProps extends Omit<
   ComponentProps<typeof TodoTitleInput>,

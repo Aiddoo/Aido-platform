@@ -7,6 +7,7 @@ import { TodoComposerSubmitButton } from '@src/features/planning/todo/components
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import { isRepeatRuleRejected } from '@src/features/planning/todo/domains/todo-series.error';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
+import { useFindTitleSchedule } from '@src/features/planning/todo/hooks/use-find-title-schedule';
 import { useOpenTodoRepeatPicker } from '@src/features/planning/todo/hooks/use-open-todo-repeat-picker';
 import { useTodoSheetDateKey } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useCreateRecurringTodoMutationOptions } from '@src/features/planning/todo/queries/todo-series.mutations';
@@ -44,7 +45,6 @@ import {
 } from '../apis/todo-create.mapper';
 import { useAddTodoQuickVoice } from '../hooks/use-add-todo-quick-voice';
 import { useCreatePastedTodos } from '../hooks/use-create-pasted-todos';
-import { useFindTitleSchedule } from '../hooks/use-find-title-schedule';
 import { useFocusTodoTitle } from '../hooks/use-focus-todo-title';
 import { useIsTitleScheduleHintShown } from '../hooks/use-is-title-schedule-hint-shown';
 import { useQuickVoiceDismiss } from '../hooks/use-quick-voice-dismiss';

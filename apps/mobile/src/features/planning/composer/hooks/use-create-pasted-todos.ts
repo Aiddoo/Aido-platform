@@ -1,4 +1,5 @@
 import { useIdGenerator } from '@src/bootstrap/providers/di-context';
+import type { PastedTodoTitles } from '@src/features/planning/todo/domains/pasted-todo-titles.model';
 import { createSubTodoTitles } from '@src/features/planning/todo/domains/sub-todo.model';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import {
@@ -12,7 +13,6 @@ import { isEqual } from 'es-toolkit';
 import { useRef } from 'react';
 
 import { toTodoCreation } from '../apis/todo-create.mapper';
-import type { PastedTodoTitles } from '../domains/pasted-todo-titles.model';
 import type { TodoCreateFormValues } from '../schemas/todo-create-form.schema';
 import { formatPasteOfferDescription } from '../utils/pasted-todo-titles.view-model';
 

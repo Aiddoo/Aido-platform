@@ -1,7 +1,3 @@
-import {
-  type TodoRepeat,
-  TodoRepeatPolicy,
-} from '@src/features/planning/todo/domains/todo-repeat.model';
 import { DAYS_PER_WEEK, HOURS_PER_DAY, MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
 import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
 
@@ -18,6 +14,7 @@ import {
   type WrittenDelayRule,
   type WrittenRepeatRule,
 } from './title-schedule-grammar.model';
+import { type TodoRepeat, TodoRepeatPolicy } from './todo-repeat.model';
 
 const MINUTES_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR;
 const MINUTES_PER_HALF_DAY = MINUTES_PER_DAY / 2;

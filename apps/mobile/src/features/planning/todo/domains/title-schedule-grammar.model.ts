@@ -1,5 +1,4 @@
 import { DAYS_OF_WEEK, type DayOfWeek, TODO_REPEAT_MONTH_DAY_MAX } from '@aido/api/vocabulary';
-import type { TodoRepeat } from '@src/features/planning/todo/domains/todo-repeat.model';
 import { DAYS_PER_WEEK, MONTHS_PER_YEAR } from '@src/shared/constants/time-units';
 import {
   addDaysToDateKey,
@@ -12,6 +11,8 @@ import {
   isDateKey,
 } from '@src/shared/date/date-key';
 import { getDateKeyDayOfWeek, sortDaysOfWeek } from '@src/shared/date/day-of-week';
+
+import type { TodoRepeat } from './todo-repeat.model';
 
 // "3:16"은 성경 구절·비율·점수일 수 있다. 정각과 30분은 시각으로만 쓴다
 const CLOCK_ONLY_MINUTES = new Set(['00', '30']);

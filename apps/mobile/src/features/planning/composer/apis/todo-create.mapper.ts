@@ -1,5 +1,9 @@
 import { createSubTodoTitles } from '@src/features/planning/todo/domains/sub-todo.model';
 import {
+  type TitleSchedule,
+  TitleSchedulePolicy,
+} from '@src/features/planning/todo/domains/title-schedule.model';
+import {
   type TodoSchedule,
   TodoSchedulePolicy,
 } from '@src/features/planning/todo/domains/todo-schedule.model';
@@ -8,7 +12,6 @@ import type { TodoComposition } from '@src/features/planning/todo/schemas/todo-r
 import type { DateKey } from '@src/shared/date/date-key';
 import { isEqual, pick } from 'es-toolkit';
 
-import { type TitleSchedule, TitleSchedulePolicy } from '../domains/title-schedule.model';
 import type { TodoCopy } from '../domains/todo-copy.model';
 import type { TodoCreateFormValues } from '../schemas/todo-create-form.schema';
 

@@ -1,13 +1,4 @@
 import { timeOfDaySchema } from '@aido/api/common';
-import {
-  type TodoRepeat,
-  TodoRepeatPolicy,
-  todoRepeatSchema,
-} from '@src/features/planning/todo/domains/todo-repeat.model';
-import {
-  type TodoSchedule,
-  TodoSchedulePolicy,
-} from '@src/features/planning/todo/domains/todo-schedule.model';
 import { MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
 import { type DateKey, dateKeyFieldSchema } from '@src/shared/date/date-key';
 import { timeOfDayToHHmm, toTimeOfDay } from '@src/shared/date/time-of-day';
@@ -27,6 +18,8 @@ import {
   findKoreanTextBeforeUnfinishedWord,
   findKoreanWrittenSchedule,
 } from './title-schedule-ko.model';
+import { type TodoRepeat, TodoRepeatPolicy, todoRepeatSchema } from './todo-repeat.model';
+import { type TodoSchedule, TodoSchedulePolicy } from './todo-schedule.model';
 import type { TitleScheduleClock, WrittenSchedule } from './written-schedule.model';
 
 /** 제목에서 읽은 일정. 글에 쓰지 않은 칸은 null이고 직접 고른 값이 그대로 남는다 */
