@@ -37,7 +37,8 @@ interface KeyboardBottomSheetProps {
 /** 포커스한 입력이 오류 문구 한 줄까지 키보드·footer 위에 보이는 간격 */
 const FOCUSED_INPUT_KEYBOARD_GAP = 24;
 const SHEET_TOP_GAP = 24;
-const ANDROID_GRABBER_INSET = 32;
+/** heroui `BottomSheet.Content`의 위 여백. Android는 손잡이가 내용 위에 그려져 더 넓다 */
+const CONTENT_PADDING_TOP = process.env.EXPO_OS === 'android' ? 32 : 20;
 
 /** 키보드 컨트롤러는 전역이라 마지막으로 닫히는 시트만 다시 켠다 */
 let openSheetCount = 0;
@@ -137,14 +138,12 @@ export function KeyboardBottomSheet({
 export function useKeyboardSheetBodyMaxHeight(): number {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useAppWindow();
-  const contentPaddingTop =
-    process.env.EXPO_OS === 'android' ? ANDROID_GRABBER_INSET : SHEET_CONTENT_PADDING;
 
   return (
     windowHeight -
     insets.top -
     SHEET_TOP_GAP -
-    contentPaddingTop -
+    CONTENT_PADDING_TOP -
     SHEET_CONTENT_PADDING -
     insets.bottom
   );

@@ -21,6 +21,7 @@ export {
 } from './bottom-sheet/keyboard-bottom-sheet';
 export { ModalBottomSheet } from './bottom-sheet/modal-bottom-sheet';
 export { SheetChipRow } from './bottom-sheet/sheet-chip-row';
+export { SheetDecorationProvider } from './bottom-sheet/sheet-decoration';
 export { SheetHeaderLayout } from './bottom-sheet/sheet-header-layout';
 export { SHEET_ROUTE_SCREEN_OPTIONS, type SheetRouteExit } from './bottom-sheet/sheet-route';
 export { SheetRouteScreen } from './bottom-sheet/sheet-route-screen';

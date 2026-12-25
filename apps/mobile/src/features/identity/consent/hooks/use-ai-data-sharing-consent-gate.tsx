@@ -10,11 +10,11 @@ import { useTranslation } from '@src/shared/i18n';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import { readWithoutBlocking } from '@src/shared/query/read-without-blocking';
 import {
+  BottomSheet,
   Box,
   Button,
   ButtonGroup,
   CheckmarkIcon,
-  H4,
   HStack,
   AiIcon,
   ArrowUpIcon,
@@ -23,7 +23,6 @@ import {
   useOpenSheet,
   VStack,
   WordWrapText,
-  Mascot,
 } from '@src/shared/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useRef } from 'react';
@@ -177,15 +176,13 @@ function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
 
   return (
     <VStack gap={20} testID="ai-consent-sheet">
-      <VStack gap={12} align="center">
-        <Mascot pose="seated" className="h-20" />
-        <VStack gap={6} align="center">
-          <H4 align="center" textBreakStrategy="highQuality">
-            {t('consent.title')}
-          </H4>
-          <Text size="b3" color="muted" align="center">
+      <VStack gap={12}>
+        <BottomSheet.Decoration />
+        <VStack gap={6}>
+          <BottomSheet.Title>{t('consent.title')}</BottomSheet.Title>
+          <BottomSheet.Description>
             {isRenewal ? t('consent.renewal.subtitle') : t('consent.subtitle')}
-          </Text>
+          </BottomSheet.Description>
         </VStack>
       </VStack>
 

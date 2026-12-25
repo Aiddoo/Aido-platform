@@ -123,6 +123,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 | `TodoComposerSheet`   | 할 일 제목을 쓰는 창(고치기·하위 할 일·메모 전환)                    |
 
 - 내용은 `children` 흐름에 두고, 작은 화면·큰 글자·키보드에도 보여야 할 주 버튼만 `footer`에 둔다. 시트 안에 세로 스크롤을 또 두지 않는다.
+- 제목은 `BottomSheet.Title`, 그 아래 한 줄은 `BottomSheet.Description`이다. 묻는 시트(확인·동의)만 그 위에 `BottomSheet.Decoration`(고른 고양이)을 둔다. 저장 중에는 `isDismissible={false}`로 닫히지 않게 한다.
 - 아래 시트 입력으로 포커스를 돌릴 때는 `onCloseStart`에서 한다. "확인"이 머리글에 있으면 `hasFixedHeader` + `SheetHeaderLayout`이다. 시트는 heroui-native 1.1.2 네이티브 시트(TrueSheet)라 배치·키보드·끌기는 네이티브가 정한다.
 - 상세 계약은 `src/shared/ui/bottom-sheet/bottom-sheet.md`에 있다.
 
