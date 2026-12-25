@@ -174,7 +174,8 @@ function CalendarSourceListItem({
               {countLabel}
             </Text>
             <ControlField.Indicator>
-              <Checkbox />
+              {/* 막히면 줄이 통째로 흐려져 칸이 한 번 더 흐려지지 않게 한다 */}
+              <Checkbox className="disabled:opacity-100" />
             </ControlField.Indicator>
           </HStack>
         }

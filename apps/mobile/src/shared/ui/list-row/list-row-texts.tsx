@@ -5,57 +5,30 @@ import { TextSkeleton, type TextSkeletonProps } from '../text/text-skeleton';
 import { type TextProps } from '../text/text.types';
 import { VStack } from '../v-stack/v-stack';
 
-interface ListRowTexts1RowType {
+interface ListRowTexts1RowTypeA {
+  type: '1RowTypeA';
   top: ReactNode;
   topProps?: Omit<TextProps, 'children'>;
 }
 
-interface ListRowTexts1RowTypeA extends ListRowTexts1RowType {
-  type: '1RowTypeA';
-}
-
-interface ListRowTexts2RowType extends ListRowTexts1RowType {
+interface ListRowTexts2RowTypeA extends Omit<ListRowTexts1RowTypeA, 'type'> {
+  type: '2RowTypeA';
   bottom: ReactNode;
   bottomProps?: Omit<TextProps, 'children'>;
 }
 
-interface ListRowTexts2RowTypeA extends ListRowTexts2RowType {
-  type: '2RowTypeA';
-}
-
-interface ListRowTexts3RowType extends ListRowTexts2RowType {
-  middle: ReactNode;
-  middleProps?: Omit<TextProps, 'children'>;
-}
-
-interface ListRowTexts3RowTypeA extends ListRowTexts3RowType {
-  type: '3RowTypeA';
-}
-
-export type ListRowTextsProps =
-  | ListRowTexts1RowTypeA
-  | ListRowTexts2RowTypeA
-  | ListRowTexts3RowTypeA;
+type ListRowTextsProps = ListRowTexts1RowTypeA | ListRowTexts2RowTypeA;
 
 export function ListRowTexts(props: ListRowTextsProps) {
-  const { type, top, topProps } = props;
-
   return (
     <VStack gap={2} align="start">
-      <Text size="b2" {...topProps}>
-        {top}
+      <Text size="b2" {...props.topProps}>
+        {props.top}
       </Text>
-      {(type === '2RowTypeA' || type === '3RowTypeA') && (
-        <>
-          {type === '3RowTypeA' && (
-            <Text size="b3" color="muted" {...props.middleProps}>
-              {props.middle}
-            </Text>
-          )}
-          <Text size="e1" color="muted" {...props.bottomProps}>
-            {props.bottom}
-          </Text>
-        </>
+      {props.type === '2RowTypeA' && (
+        <Text size="e1" color="muted" {...props.bottomProps}>
+          {props.bottom}
+        </Text>
       )}
     </VStack>
   );
@@ -64,21 +37,14 @@ export function ListRowTexts(props: ListRowTextsProps) {
 interface ListRowTextsLoadingProps {
   type: ListRowTextsProps['type'];
   topProps?: TextSkeletonProps;
-  middleProps?: TextSkeletonProps;
   bottomProps?: TextSkeletonProps;
 }
 
-function ListRowTextsLoading({
-  type,
-  topProps,
-  middleProps,
-  bottomProps,
-}: ListRowTextsLoadingProps) {
+function ListRowTextsLoading({ type, topProps, bottomProps }: ListRowTextsLoadingProps) {
   return (
     <VStack gap={2} align="start">
       <TextSkeleton size="b2" className="w-24" {...topProps} />
-      {type === '3RowTypeA' && <TextSkeleton size="b3" className="w-32" {...middleProps} />}
-      {type !== '1RowTypeA' && <TextSkeleton size="e1" className="w-16" {...bottomProps} />}
+      {type === '2RowTypeA' && <TextSkeleton size="e1" className="w-16" {...bottomProps} />}
     </VStack>
   );
 }

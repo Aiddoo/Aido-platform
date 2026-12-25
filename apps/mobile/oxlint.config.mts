@@ -398,7 +398,7 @@ export default defineConfig({
         'src/shared/ui/{readable-content,word-wrap-text}/**',
         'src/shared/ui/{button,text-button,icon-button,icon-count-button}/**',
         'src/shared/ui/{inline-alert,menu-action-item}/**',
-        'src/shared/ui/{input,text-area,search-field,checkbox,choice-option}/**',
+        'src/shared/ui/{input,text-area,search-field,checkbox,choice-option,list-row}/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
