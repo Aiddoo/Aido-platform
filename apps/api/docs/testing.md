@@ -48,7 +48,7 @@ test/
 - 모듈 mock(`vi.mock`)은 외부 SDK만 쓴다. 우리 모듈(`#api/`·`#test/`·상대 경로)은 포트로 받아 double을 넣는다(`aido/no-vitest-mock`).
 - 테스트 모양은 Vitest 공식 규칙([묶음](../../../tooling/oxlint-plugin-aido/config/vitest.mjs))이 본다. `it`만 쓰고, 단언 없는 테스트·건너뛴 테스트·같은 제목을 막는다. `.only`는 로컬에서도 실패한다(`allowOnly: false`).
 - `HttpClient`를 쓰는 어댑터는 `new HttpClient(…, new StubHttpFetch([jsonResponse(본문), networkFailure]).fetch)`로 답을 순서대로 정하고 `requests`로 보낸 요청을 본다. 준비하지 않은 요청은 실패한다.
-- Nest `Logger`를 끌 때는 `suppressLogger()`, 남은 로그를 볼 때는 `Logger.overrideLogger(new RecordingNestLogger())`다. `compile()`이 logger를 바꾸므로 그 뒤에 부른다.
+- Nest `Logger`를 끌 때는 `suppressLogger()`, 남은 로그를 볼 때는 `Logger.overrideLogger(new RecordingNestLogger())`다. `compile()`이 logger를 바꾸므로 그 뒤에 부른다. `Logger.prototype`은 바꾸지 않는다(`aido/no-logger-prototype`, 먼저 있던 파일은 `oxlint.config.mts`의 예외 목록에서 줄여 간다).
 - UseCase spec(`*.use-case.spec.ts`)과 그 spec이 쓰는 `test/fixtures`·`test/doubles`는 Oxlint `aido/no-vitest-mock`이 `vi.fn`·`vi.spyOn`·`vi.useFakeTimers`·`vi.setSystemTime`을 막는다. 실패 주입은 double의 `failNext…`·`failWith`, 시각은 `FixedClock`(시나리오 fixture는 `createAiAssistanceFixture({ now })`처럼 시각을 인자로 받고, 캐시 만료는 `InMemoryCacheStore`의 `nowMs`), 조회 조건은 double이 남긴 기록으로 본다.
 - `pnpm gen:api-slice`가 fixture·InMemory 저장소·계약·integration spec 뼈대를 함께 만든다.
 

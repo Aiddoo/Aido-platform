@@ -42,6 +42,18 @@ tester.run('no-vitest-mock', rules['no-vitest-mock'], {
   ],
 });
 
+tester.run('no-logger-prototype', rules['no-logger-prototype'], {
+  valid: [
+    'Logger.overrideLogger(logs);',
+    "vi.spyOn(logger, 'warn');",
+    'Object.keys(Reader.prototype);',
+  ],
+  invalid: [
+    { code: "vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);", errors: 1 },
+    { code: 'const { prototype } = { prototype: Logger.prototype };', errors: 1 },
+  ],
+});
+
 tester.run('todo-comment-test-location', rules['todo-comment-test-location'], {
   valid: [
     {
