@@ -1,7 +1,7 @@
 {
   "toast": {
     "todoUpdated": "할 일을 수정했어요",
-    "followingUpdated": "이번부터 다음 회차까지 바꿨어요",
+    "followingUpdated": "이번 회차부터 모두 바꿨어요",
     "todoDeleted": "할 일을 삭제했어요",
     "todosDeleted": "할 일 {{count}}개를 삭제했어요",
     "subTodoDeleted": "하위 할 일을 삭제했어요",

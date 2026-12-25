@@ -353,6 +353,6 @@ describe('TodoEditSheetRoute', () => {
         end: { type: 'NEVER' },
       },
     });
-    expect(await screen.findByText('이번부터 다음 회차까지 바꿨어요')).toBeOnTheScreen();
+    expect(await screen.findByText('이번 회차부터 모두 바꿨어요')).toBeOnTheScreen();
   });
 });
