@@ -282,7 +282,27 @@
     "nameLabel": "Category name",
     "namePlaceholder": "Enter a category name",
     "select": "Choose a category",
-    "add": "Add"
+    "add": "Add",
+    "changeOwnColor": "Change your own color",
+    "pickOwnColor": "Pick your own color",
+    "hue": "Color",
+    "tone": "Depth",
+    "useThisColor": "Use this color",
+    "delete": "Delete category",
+    "icon": {
+      "bone": "Fish bone",
+      "cat": "Cat",
+      "paw": "Paw",
+      "yarn": "Yarn ball",
+      "bell": "Bell",
+      "bowl": "Food bowl",
+      "can": "Canned food",
+      "milk": "Milk",
+      "box": "Box",
+      "mouse": "Toy mouse",
+      "wand": "Cat wand",
+      "comb": "Comb"
+    }
   },
   "categoryDelete": {
     "title": "Delete the \"{{name}}\" category?",

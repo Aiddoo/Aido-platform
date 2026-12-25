@@ -82,23 +82,95 @@ describe('TodoCategoryPolicy', () => {
     });
   });
 
-  describe('hasChanges', () => {
-    it('이름과 색이 그대로면 바뀐 값이 없다', () => {
+  describe('isNameTaken', () => {
+    const work = createTodoCategoryWithCount({ id: 3, name: 'Work' });
+    const saving = createTodoCategoryWithCount({ id: -1, name: '저장 중' });
+
+    it.each([
+      { title: '같은 이름이 있으면 겹친다', name: 'Work', editingCategoryId: null, expected: true },
+      { title: '앞뒤 공백은 빼고 견준다', name: ' Work ', editingCategoryId: null, expected: true },
+      {
+        title: '대소문자가 다르면 다른 이름이다',
+        name: 'work',
+        editingCategoryId: null,
+        expected: false,
+      },
+      {
+        title: '고치는 카테고리 자신의 이름은 겹치지 않는다',
+        name: 'Work',
+        editingCategoryId: 3,
+        expected: false,
+      },
+      {
+        title: '저장 중인 임시 행과는 견주지 않는다',
+        name: '저장 중',
+        editingCategoryId: null,
+        expected: false,
+      },
+      { title: '빈 이름은 겹치지 않는다', name: '', editingCategoryId: null, expected: false },
+    ])('$title', ({ name, editingCategoryId, expected }) => {
       // When
-      const changed = TodoCategoryPolicy.hasChanges(WORK, { name: WORK.name, color: WORK.color });
+      const isTaken = TodoCategoryPolicy.isNameTaken([work, saving], name, editingCategoryId);
 
       // Then
-      expect(changed).toBe(false);
+      expect(isTaken).toBe(expected);
     });
+  });
 
-    it('이름이나 색 하나라도 다르면 바뀐 값이 있다', () => {
+  describe('getNewCategoryColor', () => {
+    const palette = ['#FF6B43', '#51CF66', '#339AF0'] as const;
+
+    it.each([
+      { title: '카테고리가 없으면 첫 색이다', usedColors: [], expected: '#FF6B43' },
+      {
+        title: '이미 쓴 색은 대소문자를 가리지 않고 건너뛴다',
+        usedColors: ['#ff6b43', '#339AF0'],
+        expected: '#51CF66',
+      },
+      {
+        title: '직접 고른 색만 썼으면 첫 색이다',
+        usedColors: ['#123456'],
+        expected: '#FF6B43',
+      },
+      {
+        title: '모두 썼으면 처음 색부터 다시 쓴다',
+        usedColors: ['#FF6B43', '#51CF66', '#339AF0'],
+        expected: '#FF6B43',
+      },
+    ])('$title', ({ usedColors, expected }) => {
+      // Given
+      const categories = usedColors.map((color, index) =>
+        createTodoCategoryWithCount({ id: index + 1, color }),
+      );
+
       // When
-      const renamed = TodoCategoryPolicy.hasChanges(WORK, { name: '개인 일', color: WORK.color });
-      const recolored = TodoCategoryPolicy.hasChanges(WORK, { name: WORK.name, color: '#51CF66' });
+      const color = TodoCategoryPolicy.getNewCategoryColor(categories, palette);
 
       // Then
-      expect(renamed).toBe(true);
-      expect(recolored).toBe(true);
+      expect(color).toBe(expected);
+    });
+  });
+
+  describe('hasChanges', () => {
+    const category = createTodoCategoryWithCount({ name: '업무', color: '#3B82F6', icon: 'box' });
+
+    it.each([
+      { title: '그대로면 바뀐 값이 없다', change: {}, expected: false },
+      { title: '이름만 달라도 바뀐 값이 있다', change: { name: '개인 일' }, expected: true },
+      { title: '색만 달라도 바뀐 값이 있다', change: { color: '#51CF66' }, expected: true },
+      { title: '그림만 달라도 바뀐 값이 있다', change: { icon: 'cat' as const }, expected: true },
+      { title: '고르지 않은 그림은 바뀐 값이 아니다', change: { icon: null }, expected: false },
+    ])('$title', ({ change, expected }) => {
+      // When
+      const hasChanges = TodoCategoryPolicy.hasChanges(category, {
+        name: category.name,
+        color: category.color,
+        icon: category.icon,
+        ...change,
+      });
+
+      // Then
+      expect(hasChanges).toBe(expected);
     });
   });
 
