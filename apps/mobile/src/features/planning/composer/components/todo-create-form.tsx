@@ -4,6 +4,7 @@ import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quo
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
+import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import { isRepeatRuleRejected } from '@src/features/planning/todo/domains/todo-series.error';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
@@ -57,7 +58,6 @@ import { hasTodoCreateDraftText } from '../utils/todo-create-draft';
 import { QuickVoiceHint, TitleScheduleHint } from './composer-hint';
 import { SubTodoTitlesInput, type SubTodoTitlesInputHandle } from './sub-todo-titles-input';
 import { TODO_COMPOSER_CHIP_FIELDS, TodoComposerChips } from './todo-composer-chips';
-import { TodoCreateTitleInput } from './todo-create-title-input';
 
 // 칩 줄은 고른 칸과 제목에서 읽은 일정이 바뀔 때만 다시 그린다. 글자를 칠 때마다 그리지 않는다
 const TODO_CREATE_CHIP_FIELDS = [...TODO_COMPOSER_CHIP_FIELDS, 'titleSchedule'] as const;
@@ -464,16 +464,17 @@ export function TodoCreateForm({
                   control={form.control}
                   name="title"
                   render={({ field, formState: { isSubmitting, isSubmitSuccessful } }) => (
-                    <TodoCreateTitleInput
+                    <TodoTitleInput
                       ref={field.ref}
+                      testID="todo-add-title-input"
                       value={field.value}
                       highlights={titleSchedule?.spans}
                       onChange={(title) => {
                         field.onChange(title);
                         readTitle(title);
                       }}
-                      onLinesPaste={(pasted) => {
-                        pastedTodos.offer(pasted).catch(reportUnexpectedError);
+                      onPastedLines={(text) => {
+                        pastedTodos.offer(text).catch(reportUnexpectedError);
                       }}
                       // 열릴 때는 시트가 포커스한다. 열린 뒤 듣기를 마치고 돌아온 칸만 스스로 포커스한다
                       autoFocus={

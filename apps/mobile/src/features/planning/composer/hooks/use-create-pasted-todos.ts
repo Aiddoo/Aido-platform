@@ -1,5 +1,5 @@
 import { useIdGenerator } from '@src/bootstrap/providers/di-context';
-import type { PastedTodoTitles } from '@src/features/planning/todo/domains/pasted-todo-titles.model';
+import { findPastedTodoTitles } from '@src/features/planning/todo/domains/pasted-todo-titles.model';
 import { createSubTodoTitles } from '@src/features/planning/todo/domains/sub-todo.model';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import {
@@ -26,8 +26,8 @@ interface UseCreatePastedTodosOptions {
 }
 
 interface PastedTodosActions {
-  /** 줄마다 할 일로 만들지 묻고, 그러자고 하면 한 번에 만든다. 실패하면 확인 시트가 남아 다시 누를 수 있다 */
-  offer: (pasted: PastedTodoTitles) => Promise<void>;
+  /** 여러 줄이면 줄마다 할 일로 만들지 묻고, 그러자고 하면 한 번에 만든다. 실패하면 확인 시트가 남아 다시 누를 수 있다 */
+  offer: (text: string) => Promise<void>;
   /** 만들었다. 시트가 내려가는 동안 같은 글을 다시 저장하지 않게 막는 데 쓴다 */
   isCreated: boolean;
 }
@@ -58,10 +58,15 @@ export function useCreatePastedTodos({
     return attempt;
   };
 
-  const offer = async (pasted: PastedTodoTitles) => {
+  const offer = async (text: string) => {
+    const pasted = findPastedTodoTitles(text);
     const values = getValues();
     // 하위 할 일을 쓰던 창은 할 일 하나를 만드는 중이다. 나누면 하위 할 일이 갈 곳이 없다
-    if (isOfferingRef.current || createSubTodoTitles(values.subTodoTitles).length > 0) {
+    if (
+      pasted == null ||
+      isOfferingRef.current ||
+      createSubTodoTitles(values.subTodoTitles).length > 0
+    ) {
       return;
     }
     const attempt = startAttempt(

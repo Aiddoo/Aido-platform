@@ -1,4 +1,4 @@
-import { TODO_LIMITS, TODO_UPDATE_SCOPES } from '@aido/api/vocabulary';
+import { TODO_UPDATE_SCOPES } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toTodoFormValues } from '@src/features/planning/todo/apis/todo.mapper';
 import { TodoComposerSheet } from '@src/features/planning/todo/components/todo-composer-sheet';
@@ -100,20 +100,30 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
     date: DateKey,
     scopes: readonly TodoUpdateScope[],
   ): Promise<EditScopeChoice> => {
-    const scope = await openSheet<TodoUpdateScope>((close) => (
-      <TodoScopeSelect
-        action="edit"
-        date={date}
-        scopes={scopes}
-        onChange={(selected) => close(selected)}
-        onBack={() => close()}
-      />
-    ));
-    if (scope == null) {
-      focusTitle();
-      return { kind: 'cancelled' };
-    }
-    return { kind: 'scoped', scope };
+    let isPicked = false;
+    const scope = await openSheet<TodoUpdateScope>(
+      (close) => (
+        <TodoScopeSelect
+          action="edit"
+          date={date}
+          scopes={scopes}
+          onChange={(selected) => {
+            isPicked = true;
+            close(selected);
+          }}
+          onBack={() => close()}
+        />
+      ),
+      {
+        // 고르면 이 창도 곧 닫힌다. 취소했을 때만 커서를 돌려 키보드가 튀어 오르지 않게 한다
+        onCloseStart: () => {
+          if (!isPicked) {
+            focusTitle();
+          }
+        },
+      },
+    );
+    return scope == null ? { kind: 'cancelled' } : { kind: 'scoped', scope };
   };
 
   // 실패는 여기서 받지 않고 호출부가 받는다. 안내는 mutation 토스트가 맡고 시트와 입력값은 그대로 남긴다
@@ -161,11 +171,11 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
   });
 
   // 저장 중에는 아무 일도 하지 않는다. 시트를 닫으면 저장 결과를 볼 수 없다. 빈 제목은 저장 대신 닫는다
-  const handleTitleSubmit = (isSubmitting: boolean, isValid: boolean) => {
+  const handleTitleSubmit = (title: string, isSubmitting: boolean) => {
     if (isSubmitting) {
       return;
     }
-    if (!isValid) {
+    if (title.trim() === '') {
       onClose();
 
       return;
@@ -229,13 +239,12 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
       <Controller
         control={form.control}
         name="title"
-        render={({ field, formState: { isSubmitting, isValid } }) => (
+        render={({ field, formState: { isSubmitting } }) => (
           <TodoTitleInput
             ref={field.ref}
             value={field.value}
             onChange={field.onChange}
-            maxLength={TODO_LIMITS.TITLE_MAX_LENGTH}
-            onSubmitEditing={() => handleTitleSubmit(isSubmitting, isValid)}
+            onSubmitEditing={() => handleTitleSubmit(field.value, isSubmitting)}
           />
         )}
       />
