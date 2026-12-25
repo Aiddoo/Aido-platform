@@ -368,6 +368,28 @@ describe('TodoCreateSheetScreen', () => {
       expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('물 마시기');
       expect(screen.getByRole('button', { name: /매일/ })).toBeOnTheScreen();
     });
+
+    it('서버가 고른 반복을 받지 않으면 고른 값 그대로 반복 고르기를 다시 연다', async () => {
+      // Given
+      const { httpClient } = await renderCreateRoute();
+      httpClient.post.mockResolvedValue(
+        fail(createTodoApiError({ code: ErrorCode.TODO_0843, status: 400 })),
+      );
+      await typeTitle('물 마시기');
+      await openMoreOption('반복');
+      await press('매일');
+      await press('계속 반복');
+      await press('확인');
+
+      // When
+      await save();
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+
+      // Then
+      expect(await screen.findByText('매일 반복')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: '계속 반복' })).toBeSelected();
+      expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('물 마시기');
+    });
   });
 
   describe('하위 할 일', () => {

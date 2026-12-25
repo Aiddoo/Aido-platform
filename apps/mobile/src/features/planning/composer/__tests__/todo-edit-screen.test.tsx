@@ -302,4 +302,58 @@ describe('TodoEditSheetRoute', () => {
     });
     expect(getTrackedEvents(analytics, 'todo_series_edited')).toHaveLength(1);
   });
+
+  it('반복을 열었다가 바꾸지 않고 정하면 요청을 보내지 않는다', async () => {
+    // Given
+    const { httpClient } = await renderEditRoute(
+      createParentTodo({
+        id: 5,
+        title: '물 마시기',
+        startDate: TODAY,
+        isAllDay: true,
+        ...DAILY_SERIES,
+      }),
+    );
+
+    // When
+    await userEvent.press(await screen.findByRole('button', { name: '매일' }));
+    await userEvent.press(await screen.findByText('확인'));
+    await save();
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+    // Then
+    expect(httpClient.patch).not.toHaveBeenCalled();
+  });
+
+  it('반복을 바꾸면 이후 할 일까지로 묻고 새 규칙을 한 번 보낸다', async () => {
+    // Given
+    const { httpClient } = await renderEditRoute(
+      createParentTodo({
+        id: 5,
+        title: '물 마시기',
+        startDate: TODAY,
+        isAllDay: true,
+        ...DAILY_SERIES,
+      }),
+    );
+
+    // When
+    await userEvent.press(await screen.findByRole('button', { name: '매일' }));
+    await userEvent.press(await screen.findByText('주말'));
+    await userEvent.press(await screen.findByText('확인'));
+    await save();
+    await userEvent.press(await screen.findByRole('button', { name: '이 할 일과 이후 할 일' }));
+
+    // Then
+    await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
+    expect(httpClient.patch).toHaveBeenCalledWith('v1/todos/5', {
+      scope: 'THIS_AND_FOLLOWING',
+      repeat: {
+        frequency: 'WEEKLY',
+        interval: 1,
+        weekdays: ['SAT', 'SUN'],
+        end: { type: 'NEVER' },
+      },
+    });
+  });
 });
