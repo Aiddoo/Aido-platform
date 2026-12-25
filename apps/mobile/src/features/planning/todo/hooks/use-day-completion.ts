@@ -6,7 +6,7 @@ import { useGetDailyCompletionsQueryOptions } from '../queries/todo.queries';
 import { getSelectedPageMonth } from '../utils/calendar-grid.view-model';
 import { useCalendarView } from './use-calendar-view';
 
-interface DayCompletion {
+export interface DayCompletion {
   /** 할 일이 없는 날과 아직 받지 못한 날은 null이다 */
   completion: DailyCompletionSummary | null;
   isLoaded: boolean;

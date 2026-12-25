@@ -31,10 +31,6 @@ export const FriendTodoListPolicy = {
     });
   },
 
-  getRemainingCount(list: FriendTodoListResult): number {
-    return list.todos.filter((todo) => !todo.completed).length;
-  },
-
   findNudgeAvailability(list: FriendTodoListResult, todoId: number): NudgeAvailability | null {
     return list.todos.find((todo) => todo.id === todoId)?.nudgeAvailability ?? null;
   },

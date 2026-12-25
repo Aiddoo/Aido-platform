@@ -246,6 +246,15 @@
     "completeOn": "All done on {{date}}",
     "empty": "Nothing planned"
   },
+  "friendDaySummary": {
+    "remaining": "<name/><lead>:</lead><count/><tail>left</tail>",
+    "remainingLabel_one": "{{name}}: {{count}} to-do left",
+    "remainingLabel_other": "{{name}}: {{count}} to-dos left",
+    "complete": "<name/><lead>:</lead><unit>all done</unit>",
+    "completeLabel": "{{name}}: all done",
+    "day": "<name/><unit>'s day</unit>",
+    "dayLabel": "{{name}}'s day"
+  },
   "carryOver": {
     "title_one": "{{count}} to-do left from yesterday",
     "title_other": "{{count}} to-dos left from yesterday",

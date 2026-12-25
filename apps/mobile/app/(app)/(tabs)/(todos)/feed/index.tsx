@@ -57,7 +57,10 @@ import { hasRoomForTemperature } from '@src/features/planning/todo/utils/todo-da
 import { FriendStrip } from '@src/features/social/friend/components/friend-strip';
 import { useRouteFriend } from '@src/features/social/friend/hooks/use-route-friend';
 import { refreshFriends } from '@src/features/social/friend/queries/friend-cache';
-import { useGetFriendsInfiniteQueryOptions } from '@src/features/social/friend/queries/friend.queries';
+import {
+  useGetFriendInfiniteQueryOptions,
+  useGetFriendsInfiniteQueryOptions,
+} from '@src/features/social/friend/queries/friend.queries';
 import { InviteEntryBanner } from '@src/features/social/invite/components/invite-entry-banner';
 import { useIsInviteAvailable } from '@src/features/social/invite/hooks/use-is-invite-available';
 import { useIsInviteOffered } from '@src/features/social/invite/hooks/use-is-invite-offered';
@@ -119,9 +122,14 @@ export default function FeedScreen() {
   const pushOnce = useSingleTap(router.push);
   const { t } = useTranslation('todoSearch');
 
+  const friendName = useFeedFriendName();
   const isInviteAvailable = useIsInviteAvailable();
   const { width } = useAppWindow();
-  const hasTemperature = hasRoomForTemperature({ width, fontScaleRatio: useFontScaleRatio() });
+  const hasTemperature = hasRoomForTemperature({
+    width,
+    fontScaleRatio: useFontScaleRatio(),
+    isFriend: friendId != null,
+  });
 
   // 피드를 내리기 시작하면 위에 떠 있는 친구 줄 안내가 내용을 가리지 않게 닫는다
   const [hasScrolledFeed, setHasScrolledFeed] = useState(false);
@@ -147,7 +155,7 @@ export default function FeedScreen() {
           onPress={() => pushOnce('/search')}
         />
       </NotificationBellToolbar>
-      <TodoDaySummary />
+      <TodoDaySummary friendName={friendName} />
       <AdaptivePane
         primary={
           <Box flex={1} className="bg-background" testID="feed-screen">
@@ -413,6 +421,17 @@ function useBottomGuide({ isWhatsNewOffered }: { isWhatsNewOffered: boolean }) {
     invite: isInviteOffered,
     whatsNew: isWhatsNewOffered,
   });
+}
+
+/** 보고 있는 친구의 이름. 내 피드이거나 아직 친구인지 모르면 null이다 */
+function useFeedFriendName(): string | null {
+  const { t } = useTranslation('friend');
+  const [friendId] = useFeedFriendId();
+  const { data: friend } = useInfiniteQuery(
+    useGetFriendInfiniteQueryOptions({ friendId: friendId ?? '' }),
+  );
+
+  return friend == null ? null : (friend.name ?? t('fallbackName'));
 }
 
 /** 이 화면을 보기 시작한 횟수. 다른 화면에 다녀오면 는다 */

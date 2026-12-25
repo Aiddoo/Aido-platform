@@ -368,6 +368,21 @@ describe('FeedScreen', () => {
       expect(await screen.findByText('친구 독서')).toBeOnTheScreen();
       expect(screen.queryByRole('header', { name: /남은 할 일/ })).toBeNull();
     });
+
+    it('친구의 피드에서는 그 친구의 이름과 그날 남은 수를 말한다', async () => {
+      // When
+      await renderFeed({
+        params: { friendId: FRIEND_ID },
+        server: {
+          get: { ...FRIEND_SERVER, [FRIEND_COMPLETIONS_PATH]: createTodayCompletions(1) },
+        },
+      });
+
+      // Then
+      expect(
+        await screen.findByRole('header', { name: '홍길동님, 남은 할 일 1개' }),
+      ).toBeOnTheScreen();
+    });
   });
 
   describe('날짜', () => {

@@ -35,27 +35,6 @@ describe('FriendTodoListPolicy', () => {
     });
   });
 
-  describe('getRemainingCount', () => {
-    it.each([
-      { name: '끝내지 않은 할 일만 센다', completed: [false, true, false], expected: 2 },
-      { name: '모두 끝냈으면 0이다', completed: [true, true], expected: 0 },
-      { name: '할 일이 없으면 0이다', completed: [], expected: 0 },
-    ])('$name', ({ completed, expected }) => {
-      // Given
-      const list = createFriendTodoListResult({
-        todos: completed.map((isDone, index) =>
-          createFriendTodo({ id: index + 1, completed: isDone }),
-        ),
-      });
-
-      // When
-      const remainingCount = FriendTodoListPolicy.getRemainingCount(list);
-
-      // Then
-      expect(remainingCount).toBe(expected);
-    });
-  });
-
   describe('withNudgeAvailability', () => {
     it('그 할 일의 상태만 바꾸고 나머지 줄은 같은 객체로 둔다', () => {
       // Given

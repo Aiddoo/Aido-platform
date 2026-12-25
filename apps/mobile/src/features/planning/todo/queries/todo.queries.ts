@@ -273,11 +273,6 @@ export function selectFriendTodoGroups(list: FriendTodoListResult): FriendTodoCa
   return FriendTodoListPolicy.groupByCategory(list);
 }
 
-/** 친구의 하루 머리에 적는 남은 수만 고른다 */
-export function selectFriendRemainingCount(list: FriendTodoListResult): number {
-  return FriendTodoListPolicy.getRemainingCount(list);
-}
-
 export function useGetFriendTodosQueryOptions({
   friendUserId,
   date,
