@@ -1,6 +1,7 @@
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 
+import { AttachTodoTargetsUseCase } from "./attach-todo-targets.use-case.js";
 import { PublishNotificationBatchUseCase } from "./publish-notification-batch.use-case.js";
 
 const notice = {
@@ -15,10 +16,12 @@ function createUseCase() {
   const sent = new RecordingNotificationPublisher();
   const useCase = new PublishNotificationBatchUseCase({
     sendBatchNotification: sent.batch,
-    todoTargetReader: {
-      listTodoTargets: async () =>
-        new Map([[42, { ownerId: UserId.reconstitute("owner-1"), date: "2026-10-27" }]]),
-    },
+    attachTodoTargets: new AttachTodoTargetsUseCase({
+      todoTargetReader: {
+        listTodoTargets: async () =>
+          new Map([[42, { ownerId: UserId.reconstitute("owner-1"), date: "2026-10-27" }]]),
+      },
+    }),
   });
   return { useCase, sent };
 }

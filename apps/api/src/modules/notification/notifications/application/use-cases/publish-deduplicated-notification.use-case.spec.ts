@@ -1,6 +1,7 @@
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 
+import { AttachTodoTargetsUseCase } from "./attach-todo-targets.use-case.js";
 import { PublishDeduplicatedNotificationUseCase } from "./publish-deduplicated-notification.use-case.js";
 
 const nudge = {
@@ -18,10 +19,12 @@ describe("PublishDeduplicatedNotificationUseCase", () => {
     const sent = new RecordingNotificationPublisher();
     const useCase = new PublishDeduplicatedNotificationUseCase({
       sendNotificationWithDeduplication: sent.deduplicated,
-      todoTargetReader: {
-        listTodoTargets: async () =>
-          new Map([[42, { ownerId: UserId.reconstitute("owner-1"), date: "2026-10-27" }]]),
-      },
+      attachTodoTargets: new AttachTodoTargetsUseCase({
+        todoTargetReader: {
+          listTodoTargets: async () =>
+            new Map([[42, { ownerId: UserId.reconstitute("owner-1"), date: "2026-10-27" }]]),
+        },
+      }),
     });
 
     // When

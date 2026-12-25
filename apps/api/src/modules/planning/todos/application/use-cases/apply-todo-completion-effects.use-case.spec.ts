@@ -35,7 +35,6 @@ function setUp(options: {
     listInIdOrder: unused,
     listByUserId: unused,
     listPublicTodosByUserId: unused,
-    countCategoryUsage: unused,
     existsByUserId: unused,
     existsCompletedByUserId: unused,
     listTodayTopTodos: unused,
