@@ -1,5 +1,5 @@
 import { CATEGORY_COLORS } from '../constants/todo-category.constants';
-import type { TodoCategoryDeletionRequest } from '../domains/todo-category-deletion.model';
+import type { TodoCategoryDeletionPlan } from '../domains/todo-category-deletion.model';
 import type { TodoCategory } from '../domains/todo-category.model';
 import type { TodoCategoryFormValues } from '../schemas/todo-category-form.schema';
 
@@ -39,7 +39,7 @@ export function toTodoCountBucket(todoCount: number): TodoCountBucket {
 }
 
 export function getCategoryDeletedTodoHandling(
-  deletion: TodoCategoryDeletionRequest,
+  deletion: TodoCategoryDeletionPlan,
 ): CategoryDeletedTodoHandling {
   return deletion.todoHandling ?? 'empty';
 }

@@ -8,7 +8,7 @@ import {
 import type { HttpClient } from '@src/core/ports/http-client';
 import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 
-import type { TodoCategoryDeletionRequest } from '../domains/todo-category-deletion.model';
+import type { TodoCategoryDeletionPlan } from '../domains/todo-category-deletion.model';
 import type { TodoCategoryFormValues } from '../schemas/todo-category-form.schema';
 import type {
   TodoCategoryChange,
@@ -62,7 +62,7 @@ export class TodoCategoryApi {
       '[TodoCategoryApi] Invalid getDeletionPreview response',
     );
 
-  deleteCategory = async (id: number, deletion: TodoCategoryDeletionRequest) =>
+  deleteCategory = async (id: number, deletion: TodoCategoryDeletionPlan) =>
     parseApiResponse(
       await this.#httpClient.delete(`v1/todo-categories/${id}`, {
         params: toTodoCategoryRemoval(deletion),

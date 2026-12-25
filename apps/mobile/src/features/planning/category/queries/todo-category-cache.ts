@@ -62,7 +62,7 @@ export function changeCachedCategoryTodoCount(
   { categoryId, delta }: { categoryId: number; delta: number },
 ) {
   setTodoCategoriesInCache(queryClient, (result) =>
-    TodoCategoriesPolicy.withTodoCountChanged(result, categoryId, delta),
+    TodoCategoriesPolicy.withTodoCountChanged(result, { categoryId, delta }),
   );
 }
 

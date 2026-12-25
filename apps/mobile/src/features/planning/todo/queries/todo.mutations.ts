@@ -380,7 +380,7 @@ export function useCreateTodoMutationOptions() {
       });
 
       const category = TodoCategoryPolicy.findCategory(
-        getCachedTodoCategories(queryClient)?.categories,
+        getCachedTodoCategories(queryClient)?.categories ?? [],
         values.categoryId,
       );
 

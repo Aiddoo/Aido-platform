@@ -18,31 +18,27 @@ export function filterByName(category: TodoCategory, query: string): boolean {
   return keyword === '' || category.name.toLocaleLowerCase().includes(keyword);
 }
 
-// 목록 규칙은 카테고리 목록을 받는다. 아직 불러오지 않은 목록(undefined)은 빈 목록과 같다
 export const TodoCategoryPolicy = {
-  // id가 가리키는 카테고리(시트 route, 칩, 분석이 쓴다). 목록에서 사라졌으면(삭제된 뒤) null
-  findCategory<T extends TodoCategory>(
-    categories: readonly T[] | undefined,
-    categoryId: number,
-  ): T | null {
-    return categories?.find((category) => category.id === categoryId) ?? null;
+  // 목록에서 사라졌으면(삭제된 뒤) null
+  findCategory<T extends TodoCategory>(categories: readonly T[], categoryId: number): T | null {
+    return categories.find((category) => category.id === categoryId) ?? null;
   },
 
   // 요청한 카테고리가 아직 있으면 그것을, 없으면 첫 카테고리를 처음 선택값으로 쓴다
   findInitialCategoryId(
-    categories: readonly TodoCategory[] | undefined,
+    categories: readonly TodoCategory[],
     requestedCategoryId: number | null,
   ): number | null {
     if (requestedCategoryId != null && this.findCategory(categories, requestedCategoryId) != null) {
       return requestedCategoryId;
     }
 
-    return categories?.[0]?.id ?? null;
+    return categories[0]?.id ?? null;
   },
 
   // 새 카테고리는 목록 맨 뒤에 붙는다. 서버가 순서를 줄 때까지 임시 행이 쓰는 값이다
-  calculateNextSortOrder(categories: readonly TodoCategory[] | undefined): number {
-    const last = categories?.at(-1);
+  calculateNextSortOrder(categories: readonly TodoCategory[]): number {
+    const last = categories.at(-1);
     return last == null ? 1 : last.sortOrder + 1;
   },
 
@@ -71,11 +67,11 @@ export const TodoCategoryPolicy = {
 
   /** 할 일을 옮길 곳. 고른 곳이 아직 옮길 수 있으면 그것을, 아니면 정렬 순서가 가장 앞인 카테고리를 쓴다 */
   findMoveTarget<T extends TodoCategory>(
-    category: TodoCategory,
+    deletingCategory: TodoCategory,
     categories: readonly T[],
     pickedCategoryId: number | null,
   ): T | null {
-    const moveTargets = categories.filter((target) => this.isMoveTarget(target, category));
+    const moveTargets = categories.filter((target) => this.isMoveTarget(target, deletingCategory));
     const pickedMoveTarget =
       pickedCategoryId == null ? null : this.findCategory(moveTargets, pickedCategoryId);
 

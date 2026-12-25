@@ -162,7 +162,7 @@ function CategoryDeleteConfirmDialog({
 }: CategoryDeleteConfirmDialogProps) {
   const { t } = useTranslation(['todo', 'common']);
   const deleteCategory = useMutation(useDeleteTodoCategoryMutationOptions());
-  const deletionRequest = TodoCategoryDeletionPolicy.toDeletionRequest(preview, null);
+  const deletionPlan = TodoCategoryDeletionPolicy.findDeletionPlan(preview, null);
 
   return (
     <ConfirmDialog
@@ -177,11 +177,11 @@ function CategoryDeleteConfirmDialog({
       confirmLabel={t('common:actions.delete')}
       confirmColor="danger"
       confirmTestID="category-delete-confirm"
-      isConfirmDisabled={deletionRequest == null}
+      isConfirmDisabled={deletionPlan == null}
       onConfirm={
-        deletionRequest == null
+        deletionPlan == null
           ? undefined
-          : () => deleteCategory.mutateAsync({ id: category.id, deletion: deletionRequest })
+          : () => deleteCategory.mutateAsync({ id: category.id, deletion: deletionPlan })
       }
     />
   );
@@ -216,7 +216,7 @@ function TodoHandlingBottomSheet({
     categoriesResult.categories,
     pickedMoveTargetCategoryId,
   );
-  const deletionRequest = TodoCategoryDeletionPolicy.toDeletionRequest(preview, {
+  const deletionPlan = TodoCategoryDeletionPolicy.findDeletionPlan(preview, {
     todoHandling,
     moveToCategoryId: moveTarget?.id ?? null,
   });
@@ -250,10 +250,10 @@ function TodoHandlingBottomSheet({
   };
 
   const handleDelete = () => {
-    if (deletionRequest == null || isDeletePending) {
+    if (deletionPlan == null || isDeletePending) {
       return;
     }
-    deleteCategory.mutate({ id: category.id, deletion: deletionRequest }, { onSuccess: onClose });
+    deleteCategory.mutate({ id: category.id, deletion: deletionPlan }, { onSuccess: onClose });
   };
 
   return (
@@ -280,7 +280,7 @@ function TodoHandlingBottomSheet({
               color={isDeletingTodos ? 'danger' : 'primary'}
               size="large"
               display="full"
-              isDisabled={deletionRequest == null}
+              isDisabled={deletionPlan == null}
               isLoading={isDeletePending}
               onPress={handleDelete}
             >

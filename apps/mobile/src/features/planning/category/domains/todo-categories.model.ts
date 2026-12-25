@@ -67,8 +67,7 @@ export const TodoCategoriesPolicy = {
   // 할 일을 만들거나 지운 만큼 그 카테고리의 개수만 바꾼다. 개수는 서버가 세는 카테고리의 할 일 수와 같다
   withTodoCountChanged(
     result: TodoCategoriesResult,
-    categoryId: number,
-    delta: number,
+    { categoryId, delta }: { categoryId: number; delta: number },
   ): TodoCategoriesResult {
     return {
       ...result,
@@ -92,10 +91,9 @@ export const TodoCategoriesPolicy = {
       return remaining;
     }
 
-    return this.withTodoCountChanged(
-      remaining,
-      deletionResult.moveToCategoryId,
-      deletionResult.todoCount,
-    );
+    return this.withTodoCountChanged(remaining, {
+      categoryId: deletionResult.moveToCategoryId,
+      delta: deletionResult.todoCount,
+    });
   },
 };

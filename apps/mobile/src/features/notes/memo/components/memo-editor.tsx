@@ -695,7 +695,7 @@ function useIsMemoParsing() {
 function useMemoDefaultCategoryId() {
   const { data: categoriesResult } = useQuery(useGetTodoCategoriesQueryOptions());
 
-  return TodoCategoryPolicy.findInitialCategoryId(categoriesResult?.categories, null);
+  return TodoCategoryPolicy.findInitialCategoryId(categoriesResult?.categories ?? [], null);
 }
 
 function useIsMemoAiParseDisabled() {

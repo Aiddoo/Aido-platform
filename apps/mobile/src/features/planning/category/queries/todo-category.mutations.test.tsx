@@ -19,7 +19,7 @@ import { screen, waitFor } from '@testing-library/react-native';
 
 import { createTodoCategoryDto } from '../__tests__/todo-category.fixtures';
 import type { TodoCategoriesResult } from '../domains/todo-categories.model';
-import type { TodoCategoryDeletionRequest } from '../domains/todo-category-deletion.model';
+import type { TodoCategoryDeletionPlan } from '../domains/todo-category-deletion.model';
 import { changeCachedCategoryTodoCount } from './todo-category-cache';
 import { TODO_CATEGORY_QUERY_KEYS } from './todo-category-query-keys';
 import {
@@ -34,7 +34,7 @@ const CATEGORIES: TodoCategoriesResult = {
     { id: 2, name: '업무', color: '#EF4444', sortOrder: 1, todoCount: 0 },
   ],
 };
-const MOVE_TO_WORK: TodoCategoryDeletionRequest = { todoHandling: 'move', moveToCategoryId: 2 };
+const MOVE_TO_WORK: TodoCategoryDeletionPlan = { todoHandling: 'move', moveToCategoryId: 2 };
 
 async function renderMutations() {
   const httpClient = createHttpClientStub();
@@ -75,7 +75,7 @@ async function renderMutations() {
     create: (input: { name: string; color: string }) => actions.create?.mutateAsync(input),
     update: (id: number, input: { name: string; color?: string }) =>
       actions.update?.mutateAsync({ id, input }),
-    remove: (id: number, deletion: TodoCategoryDeletionRequest = MOVE_TO_WORK) =>
+    remove: (id: number, deletion: TodoCategoryDeletionPlan = MOVE_TO_WORK) =>
       actions.remove?.mutateAsync({ id, deletion }),
   };
 }
