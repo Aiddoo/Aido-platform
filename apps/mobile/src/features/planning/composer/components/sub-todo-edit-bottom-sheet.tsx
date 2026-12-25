@@ -16,7 +16,6 @@ import { useTranslation } from '@src/shared/i18n';
 import { IconButton, TrashIcon, useSheetRoute } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
-import type { ComponentProps } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
 import { SubTodoDictation } from './sub-todo-dictation';
@@ -34,31 +33,17 @@ function SubTodoEditBottomSheetForm() {
   const sheet = useSheetRoute('/feed');
   const target = useSuspenseSheetSubTodo({ onMissing: () => sheet.exit() });
 
-  if (target == null) {
-    return null;
-  }
-
-  return (
-    <SubTodoEditForm
-      {...target}
-      isOpen={sheet.isOpen}
-      onOpenChange={sheet.onOpenChange}
-      onClose={() => sheet.close()}
-    />
-  );
+  return target != null && <SubTodoEditForm {...target} />;
 }
 SubTodoEditBottomSheet.Form = SubTodoEditBottomSheetForm;
 
-interface SubTodoEditFormProps extends Pick<
-  ComponentProps<typeof TodoComposerBottomSheet>,
-  'isOpen' | 'onOpenChange'
-> {
+interface SubTodoEditFormProps {
   todo: Todo;
   subTodo: SubTodo;
-  onClose: () => void;
 }
 
-function SubTodoEditForm({ todo, subTodo, isOpen, onOpenChange, onClose }: SubTodoEditFormProps) {
+function SubTodoEditForm({ todo, subTodo }: SubTodoEditFormProps) {
+  const sheet = useSheetRoute('/feed');
   const { t } = useTranslation('todo');
   const [date] = useTodoSheetDateKey();
   const fontScaledSize = useFontScaledSize();
@@ -77,7 +62,7 @@ function SubTodoEditForm({ todo, subTodo, isOpen, onOpenChange, onClose }: SubTo
       return;
     }
     if (!SubTodoPolicy.hasTitleChanged(subTodo, title)) {
-      onClose();
+      sheet.close();
 
       return;
     }
@@ -87,7 +72,7 @@ function SubTodoEditForm({ todo, subTodo, isOpen, onOpenChange, onClose }: SubTo
       title,
       date,
     });
-    onClose();
+    sheet.close();
   });
 
   // isPending은 다음 렌더에야 켜져 같은 프레임의 두 번째 탭·완료 키가 한 번 더 보낸다
@@ -101,7 +86,7 @@ function SubTodoEditForm({ todo, subTodo, isOpen, onOpenChange, onClose }: SubTo
       return;
     }
     if (title.trim() === '') {
-      onClose();
+      sheet.close();
 
       return;
     }
@@ -113,13 +98,13 @@ function SubTodoEditForm({ todo, subTodo, isOpen, onOpenChange, onClose }: SubTo
       return;
     }
     deleteTodo({ kind: 'sub-todo', todo, subTodo });
-    onClose();
+    sheet.close();
   };
 
   return (
     <TodoComposerBottomSheet
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
+      isOpen={sheet.isOpen}
+      onOpenChange={sheet.onOpenChange}
       onOpenStart={() => form.setFocus('title')}
       title={
         <Controller

@@ -15,6 +15,7 @@ import { useOpenTodoRepeatPicker } from '@src/features/planning/todo/hooks/use-o
 import { useTodoSheetDateKey } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useCreateRecurringTodoMutationOptions } from '@src/features/planning/todo/queries/todo-series.mutations';
 import { useCreateTodoMutationOptions } from '@src/features/planning/todo/queries/todo.mutations';
+import { todoCreateParamsSchema } from '@src/features/planning/todo/schemas/todo-params.schema';
 import { QuickVoiceButton } from '@src/features/voice/components/quick-voice-button';
 import {
   QuickVoiceFailed,
@@ -28,13 +29,14 @@ import { useFormDraftAutosave } from '@src/shared/draft/use-form-draft-autosave'
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
+import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
-import { Box, QueryErrorBoundary, useAppToast } from '@src/shared/ui';
+import { Box, QueryErrorBoundary, useAppToast, useSheetRoute } from '@src/shared/ui';
 import { useMutation, usePrefetchQuery } from '@tanstack/react-query';
-import { isEqual, pick } from 'es-toolkit';
+import { isEqual, noop, pick } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { type RefObject, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
@@ -66,39 +68,25 @@ interface TodoCreateDraft {
   blankValues: TodoCreateFormValues;
   saveDraft: (values: TodoCreateFormValues) => void;
   clearDraft: () => void;
-  /** 닫은 뒤 다시 열면 쓰던 값이 돌아온다. 값을 채워 연 창("하나 더 만들기"·링크)은 초안을 남기지 않는다 */
-  isResumable: boolean;
 }
 
 interface TodoCreateFormProps {
   defaultValues: TodoCreateFormValues;
-  draft: TodoCreateDraft;
-  /** "하나 더 만들기"로 다른 할 일을 채워 열었다 */
-  isCopy: boolean;
-  /** 새 기능 소개처럼 말하기를 권한 화면에서 왔다. 열리면 바로 동의·마이크를 거쳐 듣기 시작한다 */
-  isVoiceStartRequested: boolean;
-  isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
-  onClose: () => void;
-  /** 닫기 애니메이션 없이 바로 다른 화면으로 떠날 때(구독 화면 이동) */
-  onExit: () => void;
+  /** 닫은 뒤 다시 열면 이어 쓰는 창에만 있다. 값을 채워 연 창("하나 더 만들기"·링크)은 초안을 남기지 않는다 */
+  draft?: TodoCreateDraft | null;
 }
 
-export function TodoCreateForm({
-  defaultValues,
-  draft,
-  isCopy,
-  isVoiceStartRequested,
-  isOpen,
-  onOpenChange,
-  onClose,
-  onExit,
-}: TodoCreateFormProps) {
+export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
+  const sheet = useSheetRoute('/feed');
   const { t } = useTranslation('todo');
   const reportUnexpectedError = useReportUnexpectedError('todo');
   const toast = useAppToast();
   const router = useRouter();
   const [date] = useTodoSheetDateKey();
+  const [{ copyTodoId, startVoice: startVoiceParam }] = useRouteParams(todoCreateParamsSchema);
+  const isCopy = copyTodoId != null;
+  // 새 기능 소개처럼 말하기를 권한 화면에서 왔다. 열리면 바로 동의·마이크를 거쳐 듣기 시작한다
+  const isVoiceStartRequested = !isCopy && startVoiceParam != null;
 
   const [isVoiceHintPending] = useMyPendingCoachmark('voice-quick-start');
   const { type: aiParseQuotaType } = useQuotaStatus('AI_PARSE');
@@ -108,9 +96,9 @@ export function TodoCreateForm({
     defaultValues,
   });
   const discardDraft = useFormDraftAutosave(form.subscribe, {
-    initialValues: draft.blankValues,
-    saveDraft: draft.saveDraft,
-    clearDraft: draft.clearDraft,
+    initialValues: draft?.blankValues ?? defaultValues,
+    saveDraft: draft?.saveDraft ?? noop,
+    clearDraft: draft?.clearDraft ?? noop,
   });
   const [isTitleFocused, setIsTitleFocused] = useState(false);
   const [hasTouchedForm, setHasTouchedForm] = useState(false);
@@ -152,10 +140,11 @@ export function TodoCreateForm({
   };
 
   const [voice, voiceControls] = useAddTodoQuickVoice({
-    isRecoverable: draft.isResumable,
+    isRecoverable: draft != null,
     getTitle: () => form.getValues('title'),
     onTitleChange: changeTitle,
-    onExit,
+    // 구독 화면으로 갈 때는 닫힘 애니메이션을 기다리지 않는다
+    onExit: () => sheet.exit(),
   });
   useResendQuickVoiceAdd();
   const startRequestedVoice = useEffectEvent(() => {
@@ -181,24 +170,24 @@ export function TodoCreateForm({
     onCancelPlanning: voiceControls.cancelPlanning,
     onDiscardPlan: () => {
       voiceControls.discardHeard();
-      onClose();
+      sheet.close();
     },
   });
 
   useOnScreenBlur(voiceControls.interrupt);
   // 시트가 다 열린 뒤 한 번만 시작한다. 동의·마이크를 거절하면 시트에 남아 마이크로 다시 시도한다
   useEffect(() => {
-    if (!isVoiceStartRequested || !isOpen || hasStartedRequestedVoiceRef.current) {
+    if (!isVoiceStartRequested || !sheet.isOpen || hasStartedRequestedVoiceRef.current) {
       return;
     }
     hasStartedRequestedVoiceRef.current = true;
     startRequestedVoice();
-  }, [isVoiceStartRequested, isOpen]);
+  }, [isVoiceStartRequested, sheet.isOpen]);
 
   const finish = () => {
     discardDraft();
     voiceControls.settle();
-    onClose();
+    sheet.close();
   };
 
   // 닫는 동안에도 불려 토스트가 닫히는 시트가 아니라 아래 화면에 뜬다
@@ -256,7 +245,7 @@ export function TodoCreateForm({
       return;
     }
     if (title.trim().length === 0) {
-      onClose();
+      sheet.close();
 
       return;
     }
@@ -284,7 +273,7 @@ export function TodoCreateForm({
       voiceControls.discardHeard();
     }
     if (
-      !draft.isResumable ||
+      draft == null ||
       !isWriting ||
       !hasTodoCreateDraftText(values) ||
       isEqual(values, form.formState.defaultValues)
@@ -306,8 +295,8 @@ export function TodoCreateForm({
   return (
     <TodoComposerBottomSheet
       testID="todo-add-sheet"
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
+      isOpen={sheet.isOpen}
+      onOpenChange={sheet.onOpenChange}
       onOpenStart={() => {
         setHasOpenStarted(true);
         if (shouldFocusTitleOnOpen) {

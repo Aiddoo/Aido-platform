@@ -50,29 +50,16 @@ function TodoEditBottomSheetForm() {
   const sheet = useSheetRoute('/feed');
   const todo = useSuspenseSheetTodo({ onMissing: () => sheet.exit() });
 
-  if (todo == null) {
-    return null;
-  }
-
-  return (
-    <TodoEditForm
-      todo={todo}
-      isOpen={sheet.isOpen}
-      onOpenChange={sheet.onOpenChange}
-      onClose={() => sheet.close()}
-    />
-  );
+  return todo != null && <TodoEditForm todo={todo} />;
 }
 TodoEditBottomSheet.Form = TodoEditBottomSheetForm;
 
 interface TodoEditFormProps {
   todo: Todo;
-  isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
-  onClose: () => void;
 }
 
-function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps) {
+function TodoEditForm({ todo }: TodoEditFormProps) {
+  const sheet = useSheetRoute('/feed');
   const { timezone } = useDateFormatContext();
   const openSheet = useOpenSheet();
   const reportUnexpectedError = useReportUnexpectedError('todo');
@@ -141,7 +128,7 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
   const submitTodo = form.handleSubmit(async (values) => {
     const changes = createTodoChange({ edited: values, saved: savedValues });
     if (!TodoChangePolicy.hasTodoUpdateChanges(changes)) {
-      onClose();
+      sheet.close();
 
       return;
     }
@@ -167,7 +154,7 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
           ...(changes.repeat !== undefined && { repeat: changes.repeat }),
         },
       },
-      { onSuccess: onClose },
+      { onSuccess: () => sheet.close() },
     );
   });
 
@@ -187,7 +174,7 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
       return;
     }
     if (title.trim() === '') {
-      onClose();
+      sheet.close();
 
       return;
     }
@@ -197,8 +184,8 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
   return (
     <TodoComposerBottomSheet
       testID="todo-add-sheet"
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
+      isOpen={sheet.isOpen}
+      onOpenChange={sheet.onOpenChange}
       onOpenStart={() => form.setFocus('title')}
       title={
         <Controller

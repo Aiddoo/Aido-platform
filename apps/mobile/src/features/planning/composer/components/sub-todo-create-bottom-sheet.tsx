@@ -22,7 +22,7 @@ import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { Box, getTextMetrics, HStack, Text, ThreadLine, useSheetRoute } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
-import type { ComponentProps, PropsWithChildren } from 'react';
+import type { PropsWithChildren } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
 import { SubTodoDictation } from './sub-todo-dictation';
@@ -40,30 +40,16 @@ function SubTodoCreateBottomSheetForm() {
   const sheet = useSheetRoute('/feed');
   const todo = useSuspenseSheetTodo({ onMissing: () => sheet.exit() });
 
-  if (todo == null) {
-    return null;
-  }
-
-  return (
-    <SubTodoCreateForm
-      todo={todo}
-      isOpen={sheet.isOpen}
-      onOpenChange={sheet.onOpenChange}
-      onClose={() => sheet.close()}
-    />
-  );
+  return todo != null && <SubTodoCreateForm todo={todo} />;
 }
 SubTodoCreateBottomSheet.Form = SubTodoCreateBottomSheetForm;
 
-interface SubTodoCreateFormProps extends Pick<
-  ComponentProps<typeof TodoComposerBottomSheet>,
-  'isOpen' | 'onOpenChange'
-> {
+interface SubTodoCreateFormProps {
   todo: Todo;
-  onClose: () => void;
 }
 
-function SubTodoCreateForm({ todo, isOpen, onOpenChange, onClose }: SubTodoCreateFormProps) {
+function SubTodoCreateForm({ todo }: SubTodoCreateFormProps) {
+  const sheet = useSheetRoute('/feed');
   const { t } = useTranslation('todo');
   const [date] = useTodoSheetDateKey();
   const form = useForm({
@@ -78,7 +64,7 @@ function SubTodoCreateForm({ todo, isOpen, onOpenChange, onClose }: SubTodoCreat
       await addSubTodo.mutateAsync({ todoId: todo.id, title, date });
       if (!isContinuing || !hasSubTodoRoom(todo.subTodos.length + 1)) {
         form.reset();
-        onClose();
+        sheet.close();
 
         return;
       }
@@ -102,7 +88,7 @@ function SubTodoCreateForm({ todo, isOpen, onOpenChange, onClose }: SubTodoCreat
       return;
     }
     if (title.trim() === '') {
-      onClose();
+      sheet.close();
 
       return;
     }
@@ -111,8 +97,8 @@ function SubTodoCreateForm({ todo, isOpen, onOpenChange, onClose }: SubTodoCreat
 
   return (
     <TodoComposerBottomSheet
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
+      isOpen={sheet.isOpen}
+      onOpenChange={sheet.onOpenChange}
       onOpenStart={() => form.setFocus('title')}
       title={
         <UnderParentTodo todo={todo}>

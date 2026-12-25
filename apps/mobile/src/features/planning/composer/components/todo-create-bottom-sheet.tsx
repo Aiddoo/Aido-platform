@@ -17,7 +17,6 @@ import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useSheetRoute } from '@src/shared/ui';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { noop } from 'es-toolkit';
 import { useEffect, useState } from 'react';
 
 import { toResumedTodoCreateFormValues, toTodoCreateFormValues } from '../apis/todo-create.mapper';
@@ -57,7 +56,7 @@ function TodoCreateBottomSheetForm() {
   );
   // 다른 화면이 제목·시각을 채웠거나 바로 말하기로 열었으면 쓰던 초안을 꺼내지 않는다
   const isPrefilled = title != null || time != null || startVoice != null;
-  const { restoredDraft, saveDraft, clearDraft, isResumable } = useTodoCreateDraft({ isPrefilled });
+  const draft = useTodoCreateDraft({ isPrefilled });
 
   useEffect(() => {
     if (categoryId == null) {
@@ -85,34 +84,28 @@ function TodoCreateBottomSheetForm() {
     ignoredTitleTexts: [],
   };
 
-  const resumeDraft = (draft: TodoCreateFormValues): TodoCreateFormValues => {
-    const startDate = getResumedStartDate(draft.startDate, { openedDate: date, todayKey });
+  const resumeDraft = (restored: TodoCreateFormValues): TodoCreateFormValues => {
+    const startDate = getResumedStartDate(restored.startDate, { openedDate: date, todayKey });
 
-    return toResumedTodoCreateFormValues(draft, {
+    return toResumedTodoCreateFormValues(restored, {
       startDate,
       // 카테고리를 골라 열었으면 그것, 아니면 초안의 것. 없어졌으면 지금 고를 수 있는 카테고리다
       categoryId:
         TodoCategoryPolicy.findInitialCategoryId(
           categoriesResult.categories,
-          requestedCategoryId ?? draft.categoryId,
+          requestedCategoryId ?? restored.categoryId,
         ) ?? categoryId,
-      titleSchedule: findTitleSchedule(draft.title, {
+      titleSchedule: findTitleSchedule(restored.title, {
         startDate,
-        ignoredTexts: draft.ignoredTitleTexts,
+        ignoredTexts: restored.ignoredTitleTexts,
       }),
     });
   };
 
   return (
     <TodoCreateForm
-      defaultValues={restoredDraft == null ? blankValues : resumeDraft(restoredDraft)}
-      draft={{ blankValues, saveDraft, clearDraft, isResumable }}
-      isCopy={false}
-      isVoiceStartRequested={startVoice != null}
-      isOpen={sheet.isOpen}
-      onOpenChange={sheet.onOpenChange}
-      onClose={() => sheet.close()}
-      onExit={() => sheet.exit()}
+      defaultValues={draft?.restoredDraft == null ? blankValues : resumeDraft(draft.restoredDraft)}
+      draft={draft == null ? null : { ...draft, blankValues }}
     />
   );
 }
@@ -152,35 +145,26 @@ function TodoCreateBottomSheetCopyForm({ copyTodoId }: TodoCopyFormProps) {
     categoryId,
   };
 
-  return (
-    <TodoCreateForm
-      defaultValues={copiedValues}
-      draft={{ blankValues: copiedValues, saveDraft: noop, clearDraft: noop, isResumable: false }}
-      isCopy
-      isVoiceStartRequested={false}
-      isOpen={sheet.isOpen}
-      onOpenChange={sheet.onOpenChange}
-      onClose={() => sheet.close()}
-      onExit={() => sheet.exit()}
-    />
-  );
+  return <TodoCreateForm defaultValues={copiedValues} />;
 }
 TodoCreateBottomSheet.CopyForm = TodoCreateBottomSheetCopyForm;
 
 interface TodoCreateDraftActions {
-  /** 이어 쓸 초안. 없거나 초안을 쓰지 않는 창이면 undefined다 */
+  /** 이어 쓸 초안. 없으면 undefined다 */
   restoredDraft: TodoCreateFormValues | undefined;
   saveDraft: (values: TodoCreateFormValues) => void;
   clearDraft: () => void;
-  /** 닫은 뒤 다시 열면 쓰던 값이 돌아온다 */
-  isResumable: boolean;
 }
 
 /**
  * 쓰다 닫은 새 할 일을 계정마다 하나 기억한다.
- * 링크·"하나 더 만들기"로 값을 채워 연 창은 초안을 읽지도 쓰지도 않아 채운 값과 쓰던 초안이 서로 덮지 않는다
+ * 링크로 값을 채워 연 창은 null이다. 초안을 읽지도 쓰지도 않아 채운 값과 쓰던 초안이 서로 덮지 않는다
  */
-function useTodoCreateDraft({ isPrefilled }: { isPrefilled: boolean }): TodoCreateDraftActions {
+function useTodoCreateDraft({
+  isPrefilled,
+}: {
+  isPrefilled: boolean;
+}): TodoCreateDraftActions | null {
   // 내 정보를 기다리거나 실패로 막지 않는다. 열 때 계정을 모르면 그 창은 초안 없이 쓴다
   const [accountId] = useState(useMyAccountId());
   const { restoredDraft, saveDraft, clearDraft } = useDraftStorage(
@@ -188,7 +172,7 @@ function useTodoCreateDraft({ isPrefilled }: { isPrefilled: boolean }): TodoCrea
   );
 
   if (isPrefilled || accountId == null) {
-    return { restoredDraft: undefined, saveDraft: noop, clearDraft: noop, isResumable: false };
+    return null;
   }
 
   return {
@@ -202,7 +186,6 @@ function useTodoCreateDraft({ isPrefilled }: { isPrefilled: boolean }): TodoCrea
       clearDraft();
     },
     clearDraft,
-    isResumable: true,
   };
 }
 
