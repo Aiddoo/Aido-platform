@@ -101,6 +101,10 @@
       "title": "Pick up where yesterday left off",
       "description": "If anything is left from yesterday, you'll see it in To-dos. Tap Move to bring it all to today."
     },
+    "catBadges": {
+      "title": "Collect cat badges",
+      "description": "Keep at your to-dos and meet the cats one by one. There are nine in all."
+    },
     "quickVoice": {
       "title": "Just tell the cat",
       "description": "Tap the cat in To-dos and say what's on your mind. It becomes to-dos, with dates and times filled in.",

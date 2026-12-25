@@ -1,16 +1,22 @@
 import { completionRate, isAllCompleted } from '@aido/api/vocabulary';
+import { useMyMascotCoat } from '@src/features/identity/user/hooks/use-my-mascot-coat';
+import { CatBadgeList } from '@src/features/insights/achievement/components/cat-badge-list';
+import type { CatBadge } from '@src/features/insights/achievement/domains/cat-badge.model';
 import { CATEGORY_COLORS } from '@src/features/planning/category/constants/todo-category.constants';
 import { CalendarGrid } from '@src/features/planning/todo/components/calendar/calendar-grid';
 import { WeekdayRow } from '@src/features/planning/todo/components/calendar/weekday-row';
 import { TodoCarryOverCard } from '@src/features/planning/todo/components/todo-carry-over-card';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import type { DailyCompletionSummary } from '@src/features/planning/todo/domains/daily-completion.model';
+import { HeardWords } from '@src/features/voice/components/heard-words';
+import { QuickVoiceBubble } from '@src/features/voice/components/quick-voice-bubble';
+import { QuickVoiceButton } from '@src/features/voice/components/quick-voice-button';
 import { dateKeySchema } from '@src/shared/date/date-key';
+import { toInstant } from '@src/shared/date/instant';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
 import { useStepper } from '@src/shared/hooks/use-stepper';
-import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, Button, Mascot, MicIcon, Spacing, Steps, Text, VStack } from '@src/shared/ui';
+import { Box, Button, Grid, Mascot, Spacing, Steps, VStack } from '@src/shared/ui';
 import { keyBy, noop, sumBy } from 'es-toolkit';
 // oxlint-disable-next-line no-restricted-imports -- GestureDetector는 네이티브 View 자식 하나에 제스처를 붙인다
 import { View } from 'react-native';
@@ -55,6 +61,7 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
   const [{ source }] = useWhatsNewParams();
   const { t } = useTranslation(['whatsNew', 'common']);
   const flow = useWhatsNewFlow({ release: RELEASE_2_0_0, source });
+  const coat = useMyMascotCoat();
   const stepper = useStepper<Release200StepContexts>({
     id: 'whats-new-2.0.0',
     initial: { step: 'calendar' },
@@ -110,6 +117,13 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
                 description={t('whatsNew:v2_0_0.carryOver.description')}
               />
             )}
+            catBadges={() => (
+              <WhatsNewStep
+                media={<CatBadgesDemo />}
+                title={t('whatsNew:v2_0_0.catBadges.title')}
+                description={t('whatsNew:v2_0_0.catBadges.description')}
+              />
+            )}
             quickVoice={() => (
               <WhatsNewStep
                 media={<QuickVoiceDemo />}
@@ -128,7 +142,7 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
       {step === 'quickVoice' ? (
         <>
           <WhatsNewStep.FeatureCard
-            Icon={MicIcon}
+            icon={<Mascot pose="holding" coat={coat} className="h-10" />}
             title={t('whatsNew:v2_0_0.quickVoice.action')}
             description={t('whatsNew:v2_0_0.quickVoice.card')}
             onPress={() => {
@@ -146,9 +160,7 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
         </>
       ) : (
         <>
-          <Box className="items-center">
-            <Steps.Dots index={position} count={RELEASE_2_0_0_STEPS.length} />
-          </Box>
+          <Steps.Dots index={position} count={RELEASE_2_0_0_STEPS.length} className="self-center" />
 
           <Spacing size={16} />
 
@@ -237,7 +249,6 @@ const DEMO_COMPLETIONS = {
 /** 남은 할 일을 끝낸 순간 그날의 실이 감긴다 */
 function CalendarDemo() {
   const [size, handleLayout] = useLayoutSize();
-  const todayKey = useTodayKey();
   const frame = useDemoScript({ frameCount: 1, frameMs: DEMO_FRAME_MS });
 
   return (
@@ -249,10 +260,9 @@ function CalendarDemo() {
             viewMode="month"
             pageKey={DEMO_MONTH_KEY}
             pageWidth={size.width}
-            selectedDateKey={DEMO_WINDING_DATE_KEY}
-            todayKey={todayKey}
+            value={DEMO_WINDING_DATE_KEY}
             isShown
-            onSelect={noop}
+            onChange={noop}
             completions={frame >= 1 ? DEMO_COMPLETIONS.finished : DEMO_COMPLETIONS.unfinished}
           />
         )}
@@ -287,23 +297,75 @@ function CarryOverDemo() {
   );
 }
 
-/** 한 번에 말한 두 가지가 날짜와 시간이 채워진 할 일로 나뉜다 */
+const DEMO_MET_AT = toInstant('2026-02-08T15:00:00.000Z');
+const DEMO_CAT_BADGES = [
+  {
+    id: 'default',
+    goalType: 'RECORDED_WEEKS',
+    targetCount: 1,
+    currentCount: 1,
+    achievedAt: DEMO_MET_AT,
+  },
+  {
+    id: 'orange_tabby',
+    goalType: 'PERFECT_WEEKS',
+    targetCount: 1,
+    currentCount: 1,
+    achievedAt: DEMO_MET_AT,
+  },
+] as const satisfies readonly CatBadge[];
+const DEMO_NEXT_CAT_BADGE = {
+  waiting: {
+    id: 'scottish_fold',
+    goalType: 'RECORDED_WEEKS',
+    targetCount: 4,
+    currentCount: 3,
+    achievedAt: null,
+  },
+  met: {
+    id: 'scottish_fold',
+    goalType: 'RECORDED_WEEKS',
+    targetCount: 4,
+    currentCount: 4,
+    achievedAt: DEMO_MET_AT,
+  },
+} as const satisfies Record<string, CatBadge>;
+
+/** 한 주가 남았던 고양이를 만난다 */
+function CatBadgesDemo() {
+  const frame = useDemoScript({ frameCount: 1, frameMs: DEMO_FRAME_MS });
+  const nextStatus = frame >= 1 ? 'met' : 'waiting';
+
+  return (
+    <WhatsNewStep.Stage accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <VStack className="flex-1 justify-center" pointerEvents="none">
+        <Grid columns={3} gap={8}>
+          {DEMO_CAT_BADGES.map((badge) => (
+            <Grid.Item key={badge.id}>
+              <CatBadgeList.Item badge={badge} onPress={noop} />
+            </Grid.Item>
+          ))}
+          <Grid.Item>
+            <WhatsNewStep.Reveal key={nextStatus} isVisible>
+              <CatBadgeList.Item badge={DEMO_NEXT_CAT_BADGE[nextStatus]} onPress={noop} />
+            </WhatsNewStep.Reveal>
+          </Grid.Item>
+        </Grid>
+      </VStack>
+    </WhatsNewStep.Stage>
+  );
+}
+
+/** 한 번에 말한 두 가지가 날짜와 시간이 채워진 할 일로 나뉜다. 할 일 화면처럼 목록 위에 말풍선과 고양이가 뜬다 */
 function QuickVoiceDemo() {
   const { t } = useTranslation('whatsNew');
   const frame = useDemoScript({ frameCount: 3, frameMs: DEMO_FRAME_MS });
 
   return (
     <WhatsNewStep.Stage accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <VStack gap={12} className="flex-1 justify-center" pointerEvents="none">
-        <VStack gap={8} align="center">
-          <Mascot pose="seated" className="h-16" />
-          <WhatsNewStep.Reveal isVisible={frame >= 1}>
-            <Text size="b3" weight="semibold" align="center">
-              {t('v2_0_0.demo.spoken')}
-            </Text>
-          </WhatsNewStep.Reveal>
-        </VStack>
-        <VStack>
+      <VStack flex={1} gap={14} className="pb-3" pointerEvents="none">
+        {/* 작은 화면에서는 목록이 먼저 잘리고 말풍선과 고양이가 남는다 */}
+        <Box flex={1} className="overflow-hidden">
           <WhatsNewStep.Reveal isVisible={frame >= 2}>
             <TodoRow
               left={
@@ -339,7 +401,21 @@ function QuickVoiceDemo() {
               }
             />
           </WhatsNewStep.Reveal>
-        </VStack>
+        </Box>
+        <QuickVoiceBubble>
+          {frame >= 1 ? (
+            <HeardWords.Lines>{t('v2_0_0.demo.spoken')}</HeardWords.Lines>
+          ) : (
+            <HeardWords.Prompt />
+          )}
+        </QuickVoiceBubble>
+        <Box className="self-end">
+          <QuickVoiceButton
+            action={frame >= 1 ? 'finish' : 'stop'}
+            onPress={noop}
+            onLongPress={noop}
+          />
+        </Box>
       </VStack>
     </WhatsNewStep.Stage>
   );
