@@ -132,6 +132,14 @@ tester.run('no-route-id-props', rules['no-route-id-props'], {
       errors: 1,
     },
     {
+      code: 'export function InviteWelcome({ inviteCode }: { inviteCode: string }) { return null; }',
+      errors: 1,
+    },
+    {
+      code: 'export function MoveTodos(props: MoveTodosProps) { return null; }\ninterface MoveTodosProps { todoIds: number[]; targetId: string }',
+      errors: 2,
+    },
+    {
       code: 'export function MemoConvertBottomSheet({ categoryId }: { categoryId: number }) { return null; }',
       errors: 1,
     },

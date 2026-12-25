@@ -119,6 +119,9 @@ tester.run('form-owner', rules['form-owner'], {
     "import type { Control } from './control';\ninterface Props { control: Control }",
     'const name = useWatch({ control, name: "title" });',
     'const subscription = store.watch(listener);',
+    // 값과 콜백만 받는다. 검색어 이름 query는 훅 결과가 아니다
+    "import type { UseQueryResult } from '@tanstack/react-query';\ninterface FriendSearchListProps { query: string; onSelect: (friendId: string) => void }",
+    "import type { Router } from './router';\ninterface MenuProps { router: Router }",
   ],
   invalid: [
     {
@@ -131,6 +134,22 @@ tester.run('form-owner', rules['form-owner'], {
     },
     {
       code: "import type { UseFormReturn } from 'react-hook-form';\ninterface ButtonProps { form: Pick<UseFormReturn<Values>, 'handleSubmit'> }",
+      errors: 1,
+    },
+    {
+      code: "import type { UseQueryResult } from '@tanstack/react-query';\ninterface TodoListProps { query: UseQueryResult<Todo[]> }",
+      errors: [{ message: /query·mutation·router·stepper/ }],
+    },
+    {
+      code: "import { type UseMutationResult as Mutation } from '@tanstack/react-query';\nexport function SaveButton({ save }: { save: Mutation<Todo> }) { return null; }",
+      errors: 1,
+    },
+    {
+      code: "import type { Router } from 'expo-router';\ninterface MenuProps { router: Router }",
+      errors: 1,
+    },
+    {
+      code: "import type { Stepper } from '@src/shared/hooks/use-stepper';\ninterface PermissionStepProps { stepper: Pick<Stepper<Steps>, 'history'> }",
       errors: 1,
     },
     { code: 'const form = useFormContext();', errors: 1 },
