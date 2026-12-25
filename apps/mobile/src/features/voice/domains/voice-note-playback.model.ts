@@ -33,8 +33,7 @@ export function getRecordingIndexAt(
 /** 노트 시계의 위치가 어느 조각의 몇 초인지 찾는다. 조각이 없으면 null이다 */
 export function findPartSeek(
   parts: readonly { startMs: number }[],
-  targetMs: number,
-  durationMs: number,
+  { targetMs, durationMs }: { targetMs: number; durationMs: number },
 ): { index: number; offsetSeconds: number } | null {
   const index = getRecordingIndexAt(parts, targetMs);
   const part = parts[index];

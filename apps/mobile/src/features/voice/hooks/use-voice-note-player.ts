@@ -88,7 +88,10 @@ function createVoiceNotePlayer({ playlist, parts, durationMs, logger }: CreatePl
   };
 
   const moveTo = async (target: number, shouldPlay: boolean) => {
-    const seek = findPartSeek(parts, target, memory.resolvedDurationMs);
+    const seek = findPartSeek(parts, {
+      targetMs: target,
+      durationMs: memory.resolvedDurationMs,
+    });
     if (seek == null) {
       return;
     }

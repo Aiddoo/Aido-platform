@@ -13,7 +13,7 @@ import {
 } from './voice-note.model';
 import { getLowConfidenceWords, type VoiceTranscript } from './voice-transcript.model';
 
-/** 자막 한 카드의 최대 글자 수. 문장부호가 없어도 카드가 끝없이 길어지지 않게 끊는다 */
+/** 자막 한 문장의 최대 글자 수. 문장부호가 없어도 문장이 끝없이 길어지지 않게 끊는다 */
 const VOICE_NOTE_SENTENCE_MAX_LENGTH = 120;
 
 // 아직 인식 중인 꼬리를 문장으로 나눈 것. 시작 시각은 그 문장을 처음 본 때다
@@ -32,7 +32,7 @@ const voiceNoteCaptionsSchema = z.object({
 });
 export type VoiceNoteCaptions = z.infer<typeof voiceNoteCaptionsSchema>;
 
-interface SpeechResultInput {
+export interface CaptionResult {
   transcript: string;
   isFinal: boolean;
   segments: readonly SpeechSegment[];
@@ -56,7 +56,6 @@ export function createVoiceNoteCaptions(
   };
 }
 
-// 자막 카드 한 장의 글자 수를 넘지 않게 문장으로 나눈다
 function splitIntoCaptionSentences(text: string): string[] {
   return splitIntoSentences(text, VOICE_NOTE_SENTENCE_MAX_LENGTH);
 }
@@ -180,7 +179,7 @@ function countRepeatedPieces(sentences: readonly VoiceNoteSentence[], pieces: re
 
 function applyFinal(
   captions: VoiceNoteCaptions,
-  { transcript, segments }: SpeechResultInput,
+  { transcript, segments }: CaptionResult,
   { nowMs, segmentStartMs }: CaptionClock,
 ): VoiceNoteCaptions {
   const pieces = splitIntoCaptionSentences(transcript);
@@ -246,7 +245,7 @@ export const VoiceNoteCaptionsPolicy = {
 
   applyCaptionResult(
     captions: VoiceNoteCaptions,
-    result: SpeechResultInput,
+    result: CaptionResult,
     clock: CaptionClock,
   ): VoiceNoteCaptions {
     return result.isFinal
@@ -272,7 +271,7 @@ export const VoiceNoteCaptionsPolicy = {
     });
   },
 
-  // 녹음 중 카드로 그릴 문장. 아직 바뀔 수 있는 마지막 문장은 빼고, 남은 문장은 그 다음 문장이 시작할 때 끝난다
+  // 더 바뀌지 않을 문장. 아직 바뀔 수 있는 마지막 문장은 빼고, 남은 문장은 그 다음 문장이 시작할 때 끝난다
   getSettledSentences(captions: VoiceNoteCaptions): VoiceNoteSentence[] {
     const settling = captions.provisional.at(-1);
 
