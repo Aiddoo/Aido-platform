@@ -7,19 +7,12 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  ChoiceRadio,
-  HStack,
-  type QueryErrorFallbackProps,
-  Text,
-  TextSkeleton,
-  VStack,
-} from '@src/shared/ui';
+import { HStack, type QueryErrorFallbackProps, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { formatPercent } from '@src/shared/utils/number-format';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
-import { Card, Chip, RadioGroup } from 'heroui-native';
+import { Card, Chip, Radio, RadioGroup } from 'heroui-native';
 import { type ComponentProps, useEffect } from 'react';
 import Animated from 'react-native-reanimated';
 import { match } from 'ts-pattern';
@@ -215,7 +208,7 @@ function PlanOption({ plan, discountPercent }: PlanOptionProps) {
                   </PlanChip>
                 )}
               </HStack>
-              <ChoiceRadio />
+              <Radio />
             </HStack>
 
             <HStack className="items-baseline" gap={4}>

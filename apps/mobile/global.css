@@ -198,6 +198,7 @@
   }
 
   .radio__indicator--variant-primary {
+    border-width: 2px;
     border-color: var(--color-outline);
     background-color: transparent;
     box-shadow: 0 0 #0000;

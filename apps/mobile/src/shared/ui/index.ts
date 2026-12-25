@@ -32,7 +32,7 @@ export { Button } from './button/button';
 export { ButtonGroup } from './button/button-group';
 export { KeyboardAdaptiveButton } from './button/keyboard-adaptive-button';
 export { Checkbox } from './checkbox/checkbox';
-export { ChoiceRadio } from './choice-radio/choice-radio';
+export { ChoiceOption } from './choice-option/choice-option';
 export { ConfirmDialog } from './confirm-dialog/confirm-dialog';
 export { useConfirmDialog } from './confirm-dialog/use-confirm-dialog';
 export { DashedDivider } from './dashed-divider/dashed-divider';

@@ -1,14 +1,7 @@
 import { TODO_PRIORITIES, type TodoPriority } from '@aido/api/vocabulary';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  ChoiceRadio,
-  FlagFilledIcon,
-  FlagIcon,
-  HStack,
-  SheetHeaderLayout,
-  Text,
-} from '@src/shared/ui';
-import { RadioGroup } from 'heroui-native';
+import { FlagFilledIcon, FlagIcon, HStack, SheetHeaderLayout, Text } from '@src/shared/ui';
+import { Radio, RadioGroup } from 'heroui-native';
 import { useState } from 'react';
 
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
@@ -58,7 +51,7 @@ export function TodoPriorityPicker({ value, onChange, onCancel }: TodoPriorityPi
                 <Text size="b2" className="flex-1">
                   {t(`priority.${priority}`)}
                 </Text>
-                <ChoiceRadio />
+                <Radio />
               </HStack>
             </RadioGroup.Item>
           );

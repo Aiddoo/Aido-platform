@@ -76,7 +76,6 @@ const IMPORT_BANS = {
       'Input',
       'LinkButton',
       'ListGroup',
-      'Radio',
       'ScrollShadow',
       'SearchField',
       'Text',

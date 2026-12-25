@@ -4,6 +4,7 @@ import { compact, range } from 'es-toolkit';
 import {
   ControlField,
   ListGroup,
+  Radio,
   RadioGroup,
   Separator as HeroSeparator,
   Skeleton,
@@ -12,7 +13,6 @@ import type { ComponentProps, ReactNode } from 'react';
 import type { ScrollView } from 'react-native';
 
 import { Box } from '../box/box';
-import { ChoiceRadio } from '../choice-radio/choice-radio';
 import { HStack } from '../h-stack/h-stack';
 import { type StyledIcon } from '../icon/create-styled-icon';
 import { ArrowRightIcon } from '../icon/icons';
@@ -260,7 +260,7 @@ function SettingsListGroupRadio({
         )}
       </Box>
       {badge}
-      <ChoiceRadio />
+      <Radio />
     </RadioGroup.Item>
   );
 }

@@ -1,8 +1,6 @@
 import { CATEGORY_TODO_HANDLINGS, type CategoryTodoHandling } from '@aido/api/vocabulary';
 import { useTrack, useTrackView } from '@src/shared/analytics';
-import { ANIMATION } from '@src/shared/constants/animation';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useRetainedValue } from '@src/shared/hooks/use-retained-value';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -11,10 +9,9 @@ import {
   Box,
   Button,
   ButtonGroup,
-  ChoiceRadio,
+  ChoiceOption,
   ConfirmDialog,
   H4,
-  HStack,
   ListRow,
   QueryErrorBoundary,
   QueryErrorFallback,
@@ -24,13 +21,11 @@ import {
   useOpenSheet,
   useSheetRoute,
   VStack,
-  WordWrapText,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
-import { Card, PressableFeedback, RadioGroup, Skeleton } from 'heroui-native';
+import { PressableFeedback, RadioGroup, Skeleton } from 'heroui-native';
 import { type ComponentProps, Suspense, useEffect, useState } from 'react';
-import Animated from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
 import type { TodoCategoryWithCount } from '../domains/todo-categories.model';
@@ -47,8 +42,6 @@ import {
 } from '../queries/todo-category.queries';
 import { toTodoCountBucket } from '../utils/todo-category-analytics';
 import { CategoryPickForm } from './category-pick-form';
-
-const AnimatedCard = Animated.createAnimatedComponent(Card);
 
 // 누를 때 미리 받은 미리보기는 대개 이 안에 와서, 다이얼로그로 끝날 카테고리에 빈 시트가 잠깐 비치지 않는다
 const LOADING_SHEET_DELAY_MS = 300;
@@ -244,11 +237,6 @@ function TodoHandlingBottomSheet({
     }
   };
 
-  const handleMoveTargetChange = (categoryId: number) => {
-    setPickedMoveTargetCategoryId(categoryId);
-    setTodoHandling('move');
-  };
-
   const handleDelete = () => {
     if (deletionPlan == null || isDeletePending) {
       return;
@@ -299,34 +287,33 @@ function TodoHandlingBottomSheet({
           isDisabled={isDeletePending}
           className="gap-3"
         >
-          <TodoHandlingCard isSelected={todoHandling === 'move'}>
-            <TodoHandlingOption
-              value="move"
-              title={t('categoryDelete.move.title')}
-              description={t('categoryDelete.move.description')}
-            />
+          <ChoiceOption
+            testID="category-delete-handling-move"
+            value="move"
+            title={t('categoryDelete.move.title')}
+            description={t('categoryDelete.move.description')}
+          >
             {moveTarget != null && (
               <MoveTargetRow
                 deletingCategory={category}
                 moveTargetCategoryId={moveTarget.id}
-                onMoveTargetChange={handleMoveTargetChange}
+                onMoveTargetChange={setPickedMoveTargetCategoryId}
                 isDisabled={isDeletePending}
               />
             )}
-          </TodoHandlingCard>
+          </ChoiceOption>
 
-          <TodoHandlingCard isSelected={isDeletingTodos} isDanger>
-            <TodoHandlingOption
-              isDanger
-              value="delete"
-              title={t('categoryDelete.deleteAll.title')}
-              description={
-                TodoCategoryDeletionPolicy.hasCompletionHistory(preview)
-                  ? t('categoryDelete.deleteAll.descriptionWithHistory')
-                  : t('categoryDelete.deleteAll.description')
-              }
-            />
-          </TodoHandlingCard>
+          <ChoiceOption
+            testID="category-delete-handling-delete"
+            tone="danger"
+            value="delete"
+            title={t('categoryDelete.deleteAll.title')}
+            description={
+              TodoCategoryDeletionPolicy.hasCompletionHistory(preview)
+                ? t('categoryDelete.deleteAll.descriptionWithHistory')
+                : t('categoryDelete.deleteAll.description')
+            }
+          />
         </RadioGroup>
       </VStack>
     </BottomSheet>
@@ -367,71 +354,6 @@ function DeletionSummaryText({
     <Text size="b3" color="muted">
       {summary}
     </Text>
-  );
-}
-
-interface TodoHandlingCardProps extends Omit<ComponentProps<typeof Card>, 'style'> {
-  isSelected: boolean;
-  isDanger?: boolean;
-}
-
-/** 고른 처리의 테두리만 UI 스레드 CSS 전환으로 바꾼다(요금제 고르기와 같은 모양). 옮길 곳 행이 라디오 누름 안에 겹치지 않게 카드가 둘을 나란히 담는다 */
-function TodoHandlingCard({
-  isSelected,
-  isDanger = false,
-  className,
-  ...props
-}: TodoHandlingCardProps) {
-  const selectedBorderColor = useResolvedColor(isDanger ? 'text-error' : 'text-main');
-  const idleBorderColor = useResolvedColor('text-gray-2');
-
-  return (
-    <AnimatedCard
-      {...props}
-      className={cn('gap-3 border-2 bg-white dark:bg-gray-2', className)}
-      style={{
-        borderColor: isSelected ? selectedBorderColor : idleBorderColor,
-        transitionProperty: 'borderColor',
-        transitionDuration: ANIMATION.durationMs.fast,
-        transitionTimingFunction: ANIMATION.easing.easeOut,
-      }}
-    />
-  );
-}
-
-interface TodoHandlingOptionProps extends Omit<
-  ComponentProps<typeof RadioGroup.Item>,
-  'children' | 'value'
-> {
-  value: CategoryTodoHandling;
-  title: string;
-  description: string;
-  isDanger?: boolean;
-}
-
-function TodoHandlingOption({
-  value,
-  title,
-  description,
-  isDanger = false,
-  ...props
-}: TodoHandlingOptionProps) {
-  return (
-    <RadioGroup.Item value={value} testID={`category-delete-handling-${value}`} {...props}>
-      <VStack gap={4} className="flex-1">
-        <HStack align="center" gap={12}>
-          <Box className="flex-1">
-            <Text size="b2" weight="semibold" color={isDanger ? 'danger' : 'default'}>
-              {title}
-            </Text>
-          </Box>
-          <ChoiceRadio />
-        </HStack>
-        <WordWrapText size="b4" color="muted">
-          {description}
-        </WordWrapText>
-      </VStack>
-    </RadioGroup.Item>
   );
 }
 
@@ -488,11 +410,11 @@ function MoveTargetRow({
       testID="category-delete-move-target"
       accessibilityRole="button"
       accessibilityLabel={t('categoryDelete.move.target', { name: moveTarget.name })}
-      className={cn('rounded-xl', className)}
+      className={cn('rounded-field', className)}
       onPress={openMoveTargetPicker}
       {...props}
     >
-      <PressableFeedback.Highlight className="rounded-xl" />
+      <PressableFeedback.Highlight className="rounded-field" />
       <ListRow
         left={<Box className="size-2 rounded-full" style={{ backgroundColor: moveTarget.color }} />}
         contents={
@@ -508,7 +430,7 @@ function MoveTargetRow({
           />
         }
         horizontalPadding="medium"
-        className="rounded-xl bg-gray-1 dark:bg-gray-3"
+        className="rounded-field bg-overlay"
       />
     </PressableFeedback>
   );
