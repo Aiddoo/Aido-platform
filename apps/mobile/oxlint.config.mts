@@ -173,7 +173,6 @@ export default defineConfig({
         'aido/type-name': 'error',
         'aido/worklet-param-default': 'error',
         'aido/no-render-call': 'error',
-        'aido/tabs-label-text': 'error',
         'aido/form-shape': 'error',
         'aido/no-business-comparison': 'error',
         'aido/query-key-location': 'error',
@@ -398,7 +397,7 @@ export default defineConfig({
         'src/shared/ui/{readable-content,word-wrap-text}/**',
         'src/shared/ui/{button,text-button,icon-button,icon-count-button}/**',
         'src/shared/ui/{inline-alert,menu-action-item}/**',
-        'src/shared/ui/{input,text-area,search-field,checkbox,choice-option,list-row,settings-list-group}/**',
+        'src/shared/ui/{input,text-area,search-field,checkbox,choice-option,list-row,settings-list-group,tab-trigger}/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',

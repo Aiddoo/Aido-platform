@@ -3,18 +3,6 @@ import rules from './react.mjs';
 
 const tester = createRuleTester();
 
-tester.run('tabs-label-text', rules['tabs-label-text'], {
-  valid: [
-    '<Tabs.Label><Text>오늘</Text></Tabs.Label>',
-    '<Tabs.Label>\n  <Text>오늘</Text>\n</Tabs.Label>',
-    '<Tabs.Trigger>오늘</Tabs.Trigger>',
-  ],
-  invalid: [
-    { code: '<Tabs.Label>오늘</Tabs.Label>', errors: 1 },
-    { code: '<Tabs.Label>{label}</Tabs.Label>', errors: 1 },
-  ],
-});
-
 tester.run('no-classname-concat', rules['no-classname-concat'], {
   valid: [
     '<View className="flex-1 px-4" />',

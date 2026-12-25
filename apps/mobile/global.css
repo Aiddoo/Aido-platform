@@ -177,10 +177,19 @@
     @apply font-bold;
   }
 
+  /* 칸 탭 한 줄이 안쪽 여백 3씩과 함께 누르는 높이 44가 된다 */
+  .tabs__trigger {
+    min-height: 38px;
+  }
+
   .tabs__label {
     font-size: var(--text-b3);
     line-height: var(--text-b3--line-height);
     @apply font-semibold;
+  }
+
+  .tabs__label--is-selected {
+    @apply font-bold;
   }
 
   .tag-group__tag-label {

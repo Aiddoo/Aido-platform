@@ -276,7 +276,7 @@ function CalendarViewModeTrigger({
   children: string;
 }) {
   return (
-    <Tabs.Trigger value={value} hitSlop={4} className="p-0">
+    <Tabs.Trigger value={value} hitSlop={4} className="min-h-0 p-0">
       {({ isSelected }) => (
         // 저장된 보기로 앱을 켜면 Tabs.Indicator가 그려지지 않을 때가 있어 선택 배경을 칸에도 둔다
         <Box className={cn('h-[22px] justify-center rounded-md px-2.5', isSelected && 'bg-white')}>

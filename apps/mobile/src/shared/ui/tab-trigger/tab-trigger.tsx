@@ -1,52 +1,84 @@
+import { cn } from '@src/shared/utils/cn';
 import { Tabs } from 'heroui-native';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
+import { HStack } from '../h-stack/h-stack';
 import { Text } from '../text/text';
-import type { TextProps } from '../text/text.types';
+import { TextSkeleton } from '../text/text-skeleton';
 
-interface TextTabTriggerProps
-  extends
-    Omit<ComponentProps<typeof Tabs.Trigger>, 'children' | 'className'>,
-    Pick<ComponentProps<typeof Tabs.Label>, 'numberOfLines'> {
+/** `PillTabTrigger`를 나란히 놓는 줄. 글자가 커지거나 길어져 넘치면 옆으로 밀린다 */
+export function PillTabList({ children, className, ...props }: ComponentProps<typeof Tabs.List>) {
+  return (
+    <Tabs.List className={cn('self-stretch bg-transparent p-0', className)} {...props}>
+      <Tabs.ScrollView
+        // 넘치지 않을 때는 줄이 튕기지 않게 한다
+        alwaysBounceHorizontal={false}
+        className="my-0 rounded-none"
+        contentContainerClassName="gap-1 px-4 py-0"
+      >
+        {children}
+      </Tabs.ScrollView>
+    </Tabs.List>
+  );
+}
+
+interface PillTabTriggerProps extends Omit<ComponentProps<typeof Tabs.Trigger>, 'children'> {
   children: string;
+  count?: number;
 }
 
-interface SegmentTabTriggerProps extends TextTabTriggerProps, Pick<TextProps, 'size'> {}
-
-/** 밑줄 탭(`Tabs variant="secondary"`)의 글자 탭. heroui 라벨은 앱 글꼴을 따르지 않아 자식 Text로 넣는다 */
-export function LineTabTrigger({ children, numberOfLines, ...props }: TextTabTriggerProps) {
+export function PillTabTrigger({ children, count, className, ...props }: PillTabTriggerProps) {
   return (
-    <Tabs.Trigger {...props} className="py-3">
+    <Tabs.Trigger className={cn('min-h-11 p-0', className)} {...props}>
       {({ isSelected }) => (
-        <Tabs.Label allowFontScaling={false} numberOfLines={numberOfLines}>
-          <Text weight={isSelected ? 'semibold' : 'medium'} color={isSelected ? 'accent' : 'muted'}>
-            {children}
-          </Text>
-        </Tabs.Label>
+        <Pill isSelected={isSelected}>
+          <Tabs.Label>{children}</Tabs.Label>
+          {count != null && (
+            <Text
+              size="b4"
+              weight="bold"
+              color={isSelected ? 'accent' : 'muted'}
+              className="tabular-nums"
+            >
+              {count}
+            </Text>
+          )}
+        </Pill>
       )}
     </Tabs.Trigger>
   );
 }
 
-export function SegmentTabTrigger({
-  children,
-  numberOfLines,
-  size = 'b4',
-  ...props
-}: SegmentTabTriggerProps) {
+/** 누르는 자리(44)보다 낮은 36짜리 알약. 고른 바탕을 `Tabs.Indicator` 대신 여기서 칠해 재기 전 첫 프레임에도 보인다 */
+function Pill({ isSelected, children }: { isSelected: boolean; children: ReactNode }) {
   return (
-    <Tabs.Trigger {...props}>
+    <HStack
+      align="center"
+      gap={4}
+      className={cn('min-h-9 rounded-full px-3.5', isSelected && 'bg-default')}
+    >
+      {children}
+    </HStack>
+  );
+}
+
+interface PillTabTriggerLoadingProps extends Omit<
+  ComponentProps<typeof Tabs.Trigger>,
+  'children' | 'className'
+> {
+  /** 글자 자리의 폭 */
+  className: string;
+}
+
+function PillTabTriggerLoading({ className, ...props }: PillTabTriggerLoadingProps) {
+  return (
+    <Tabs.Trigger {...props} className="min-h-11 p-0">
       {({ isSelected }) => (
-        <Tabs.Label allowFontScaling={false} numberOfLines={numberOfLines}>
-          <Text
-            size={size}
-            weight={isSelected ? 'bold' : 'medium'}
-            color={isSelected ? 'default' : 'muted'}
-          >
-            {children}
-          </Text>
-        </Tabs.Label>
+        <Pill isSelected={isSelected}>
+          <TextSkeleton size="b3" className={className} />
+        </Pill>
       )}
     </Tabs.Trigger>
   );
 }
+PillTabTrigger.Loading = PillTabTriggerLoading;

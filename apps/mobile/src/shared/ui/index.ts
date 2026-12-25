@@ -204,7 +204,7 @@ export {
   AUTOMATIC_SCROLL_EDGES,
   StyledSafeAreaView,
 } from './styled-safe-area-view/styled-safe-area-view';
-export { LineTabTrigger, SegmentTabTrigger } from './tab-trigger/tab-trigger';
+export { PillTabList, PillTabTrigger } from './tab-trigger/tab-trigger';
 export { TextArea } from './text-area/text-area';
 export { TextHighlighter } from './text-highlighter/text-highlighter';
 export { TextButton } from './text-button/text-button';

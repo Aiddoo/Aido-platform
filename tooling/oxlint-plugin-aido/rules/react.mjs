@@ -8,48 +8,6 @@ import {
   unwrap,
 } from '../ast.mjs';
 
-function isJsxMemberName(name, object, property) {
-  return (
-    name.type === 'JSXMemberExpression' &&
-    name.object.type === 'JSXIdentifier' &&
-    name.object.name === object &&
-    name.property.name === property
-  );
-}
-
-function isMeaningfulChild(child) {
-  return (
-    child.type === 'JSXExpressionContainer' ||
-    child.type === 'JSXSpreadChild' ||
-    (child.type === 'JSXText' && child.value.trim() !== '')
-  );
-}
-
-function createRawTextRule(object, property, message) {
-  return {
-    meta: { type: 'problem' },
-    createOnce(context) {
-      return {
-        JSXElement(node) {
-          if (
-            isJsxMemberName(node.openingElement.name, object, property) &&
-            node.children.some(isMeaningfulChild)
-          ) {
-            context.report({ node, message });
-          }
-        },
-      };
-    },
-  };
-}
-
-// heroui 글자 부품의 날글자는 앱 글꼴과 글꼴 크기 설정을 따르지 않는다
-const tabsLabelText = createRawTextRule(
-  'Tabs',
-  'Label',
-  'Tabs.Label의 날글자는 앱 글꼴을 따르지 않습니다. SegmentTabTrigger, LineTabTrigger를 쓰거나 자식 <Text>로 넣으세요.',
-);
-
 function isStringNode(node) {
   return (
     (node.type === 'Literal' && typeof node.value === 'string') || node.type === 'TemplateLiteral'
@@ -556,7 +514,6 @@ export default {
   'forward-on-press': forwardOnPress,
   'error-boundary-fallback': errorBoundaryFallback,
   'props-interface': propsInterface,
-  'tabs-label-text': tabsLabelText,
   'no-classname-concat': noClassNameConcat,
   'shared-value-accessor': sharedValueAccessor,
   'no-render-call': noRenderCall,
