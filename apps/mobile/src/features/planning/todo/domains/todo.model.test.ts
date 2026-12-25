@@ -1,4 +1,5 @@
 import { TODO_LIMITS } from '@aido/api/vocabulary';
+import { createTodoCategorySummary } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { toInstant } from '@src/shared/date/instant';
 import { createDateKey } from '@src/testing/date-key';
 
@@ -572,6 +573,34 @@ describe('TodoPolicy', () => {
 
       // Then
       expect(canRestore).toBe(false);
+    });
+  });
+
+  describe('canRestoreCategory', () => {
+    const moved = createParentTodo({
+      category: createTodoCategorySummary({ id: 2 }),
+    });
+
+    it.each([
+      [
+        '옮긴 카테고리에 그대로 있으면 제목이 바뀌었어도 되돌릴 수 있다',
+        { title: '새 제목' },
+        true,
+      ],
+      [
+        '그사이 다른 카테고리로 또 옮겼으면 되돌리지 않는다',
+        { category: createTodoCategorySummary({ id: 3 }) },
+        false,
+      ],
+    ])('%s', (_name, change, expected) => {
+      // Given
+      const current = createParentTodo({ ...moved, ...change });
+
+      // When
+      const canRestore = TodoPolicy.canRestoreCategory(current, moved);
+
+      // Then
+      expect(canRestore).toBe(expected);
     });
   });
 
