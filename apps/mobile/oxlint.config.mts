@@ -396,12 +396,6 @@ export default defineConfig({
       },
     },
     {
-      files: ['src/**/*.tsx', 'app/**/*.tsx'],
-      rules: {
-        'aido/spacing-props-with-classname': 'error',
-      },
-    },
-    {
       // app/_layout.tsx의 오류 화면은 Provider 밖이라 RN Text를 쓴다
       files: ['src/**/*.tsx', 'app/**/*.tsx'],
       excludeFiles: ['app/_layout.tsx'],
@@ -433,7 +427,7 @@ export default defineConfig({
           },
         ],
         'aido/no-arbitrary-spacing-class': 'error',
-        'aido/one-spacing-notation': ['error', { ignoreClassNameFrom: ['heroui-native'] }],
+        'aido/one-spacing-notation': 'error',
       },
     },
     {

@@ -8,28 +8,14 @@ import {
   unwrap,
 } from '../ast.mjs';
 
-// Box·Flex·HStack·VStack·Grid가 style로 바꾸는 여백 prop(값은 px 숫자)
-const PADDING_MARGIN_PROP_NAMES = new Set([
-  'p',
-  'px',
-  'py',
-  'pt',
-  'pb',
-  'pl',
-  'pr',
-  'm',
-  'mx',
-  'my',
-  'mt',
-  'mb',
-  'ml',
-  'mr',
-]);
-const LAYOUT_SPACING_PROP_NAMES = new Set([
-  ...PADDING_MARGIN_PROP_NAMES,
-  'gap',
-  'rowGap',
-  'columnGap',
+// 간격을 `gap` prop으로 받는 레이아웃 부품
+const LAYOUT_ELEMENT_NAMES = new Set([
+  'Box',
+  'Flex',
+  'HStack',
+  'VStack',
+  'Grid',
+  'ReadableContent',
 ]);
 
 // apps/mobile/docs/design.md의 간격 규격(px). Tailwind의 이름 붙은 간격 단계(0~96)와 같다
@@ -56,28 +42,7 @@ function* spacingClassTokens(text) {
   }
 }
 
-// 여백은 className으로 쓴다. 한 태그에 spacing prop과 className을 섞지 않는다(gap·flex prop은 대상이 아니다)
-const spacingPropsWithClassName = {
-  meta: { type: 'suggestion' },
-  createOnce(context) {
-    return {
-      JSXOpeningElement(node) {
-        const names = node.attributes
-          .filter((attribute) => attribute.type === 'JSXAttribute')
-          .map((attribute) => context.sourceCode.getText(attribute.name));
-        const spacingNames = names.filter((name) => PADDING_MARGIN_PROP_NAMES.has(name));
-        if (spacingNames.length > 0 && names.includes('className')) {
-          context.report({
-            node,
-            message: `spacing prop(${spacingNames.join(', ')})과 className을 한 태그에 섞지 않습니다. 여백은 className으로 씁니다.`,
-          });
-        }
-      },
-    };
-  },
-};
-
-// 레이아웃 prop과 <Spacing size>의 숫자는 간격 규격 안이다. 같은 파일 const는 따라가고 다른 파일 상수는 리뷰한다
+// `gap` prop과 <Spacing size>의 숫자는 간격 규격 안이다. 같은 파일 const는 따라가고 다른 파일 상수는 리뷰한다
 const spacingScale = {
   meta: {
     type: 'suggestion',
@@ -134,10 +99,7 @@ const spacingScale = {
       JSXAttribute(node) {
         const name = getAttributeName(node);
         const isSpacingSize = name === 'size' && getRootElementName(node.parent.name) === 'Spacing';
-        if (
-          (isSpacingSize || LAYOUT_SPACING_PROP_NAMES.has(name)) &&
-          node.value?.type === 'JSXExpressionContainer'
-        ) {
+        if ((isSpacingSize || name === 'gap') && node.value?.type === 'JSXExpressionContainer') {
           attributes.push({ node, name });
         }
       },
@@ -195,148 +157,36 @@ const noArbitrarySpacingClass = {
   },
 };
 
-const NOTATION_LABELS = { prop: '레이아웃 prop', className: 'className 클래스' };
-const JSX_PARENT_TYPES = new Set(['JSXElement', 'JSXFragment']);
-const JSX_CHILD_WRAPPER_TYPES = new Set([
-  'JSXExpressionContainer',
-  'LogicalExpression',
-  'ConditionalExpression',
-  'ParenthesizedExpression',
-]);
+// gap-x·gap-y와 `md:gap-4`처럼 접두사가 붙은 것은 prop으로 적을 수 없어 보지 않는다
+const GAP_CLASS = /(?<=^|\s)gap-(\d+(?:\.\d+)?)(?=\s|$)/u;
 
-/** 부모 아래에 같이 그려지는 자식 태그. Fragment·조건부 자식(`{a && <X />}`)은 펼친다 */
-function* renderedChildElements(node) {
-  const target = unwrap(node);
-  switch (target?.type) {
-    case 'JSXElement':
-      yield target;
-      return;
-    case 'JSXFragment':
-      for (const child of target.children) {
-        yield* renderedChildElements(child);
-      }
-      return;
-    case 'JSXExpressionContainer':
-      yield* renderedChildElements(target.expression);
-      return;
-    case 'LogicalExpression':
-      yield* renderedChildElements(target.left);
-      yield* renderedChildElements(target.right);
-      return;
-    case 'ConditionalExpression':
-      yield* renderedChildElements(target.consequent);
-      yield* renderedChildElements(target.alternate);
-      return;
-    default:
-      return;
-  }
-}
-
-/** 바깥 JSX 부모의 자식으로 펼쳐지는 Fragment면 그 부모가 판정한다 */
-function isFlattenedFragment(node) {
-  let current = node.parent;
-  while (current != null && JSX_CHILD_WRAPPER_TYPES.has(current.type)) {
-    current = current.parent;
-  }
-  return current != null && JSX_PARENT_TYPES.has(current.type);
-}
-
-// 형제끼리는 여백 표기 하나다. 같은 부모 아래 자식이 레이아웃 prop(`gap={8}`)과 className 클래스(`gap-2`)를 섞지 않는다.
-// 부모·자식 사이와 다른 부모 아래는 섞어도 된다. ignoreClassNameFrom 모듈(heroui-native 등 레이아웃 prop이 없는 부품)의
-// 태그와 `*ClassName` 슬롯은 prop으로 바꿀 수 없어 세지 않는다
+// 레이아웃 부품의 사이 간격은 `gap` prop, 안쪽 여백은 className 하나로 쓴다. 같은 값을 적는 곳이 둘이면 서로 덮는다
 const oneSpacingNotation = {
-  meta: {
-    type: 'suggestion',
-    schema: [
-      {
-        type: 'object',
-        properties: { ignoreClassNameFrom: { type: 'array', items: { type: 'string' } } },
-        additionalProperties: false,
-      },
-    ],
-  },
-  create(context) {
-    const ignoredSources = new Set(context.options[0]?.ignoreClassNameFrom ?? []);
-    const ignoredNames = new Set();
-
-    /** 이 태그가 쓰는 표기마다 처음 보인 예 */
-    function getNotations(element) {
-      const notations = new Map();
-      const opening = element.openingElement;
-      if (ignoredNames.has(getRootElementName(opening.name))) {
-        return notations;
-      }
-      for (const attribute of opening.attributes) {
-        const name = getAttributeName(attribute);
-        if (LAYOUT_SPACING_PROP_NAMES.has(name) && !notations.has('prop')) {
-          notations.set('prop', context.sourceCode.getText(attribute));
-        } else if (name === 'className' && attribute.value != null && !notations.has('className')) {
-          const [token] = [...classNameTexts(attribute.value)].flatMap((text) =>
-            [...spacingClassTokens(text)].map(([classToken]) => classToken),
-          );
-          if (token != null) {
-            notations.set('className', token);
-          }
-        }
-      }
-      return notations;
-    }
-
-    // 한 태그 안에서 두 표기를 함께 쓰는 것은 형제 섞임이 아니라 다른 자식끼리만 짝짓는다
-    function findMixedPair(uses, firstNotation, secondNotation) {
-      const first = uses[firstNotation][0];
-      const second = uses[secondNotation].find((use) => use.child !== first.child);
-      return second == null ? null : { firstNotation, first, secondNotation, second };
-    }
-
-    function checkSiblings(parentName, children) {
-      const uses = { prop: [], className: [] };
-      for (const child of children) {
-        for (const [notation, example] of getNotations(child)) {
-          uses[notation].push({ child, example });
-        }
-      }
-      if (uses.prop.length === 0 || uses.className.length === 0) {
-        return;
-      }
-      const [earlier, later] =
-        children.indexOf(uses.prop[0].child) <= children.indexOf(uses.className[0].child)
-          ? ['prop', 'className']
-          : ['className', 'prop'];
-      const pair = findMixedPair(uses, earlier, later) ?? findMixedPair(uses, later, earlier);
-      if (pair == null) {
-        return;
-      }
-      const { firstNotation, first, secondNotation, second } = pair;
-      context.report({
-        node: second.child.openingElement,
-        message: `${parentName}의 자식들이 여백 표기를 섞습니다: ${NOTATION_LABELS[firstNotation]}(${first.example}), ${NOTATION_LABELS[secondNotation]}(${second.example}). 형제는 한 표기로 맞추세요(prop 자식 ${uses.prop.length}개, 클래스 자식 ${uses.className.length}개).`,
-      });
-    }
-
+  meta: { type: 'suggestion' },
+  createOnce(context) {
     return {
-      ImportDeclaration(node) {
-        if (ignoredSources.has(node.source.value)) {
-          for (const specifier of node.specifiers) {
-            ignoredNames.add(specifier.local.name);
-          }
+      JSXAttribute(node) {
+        if (
+          getAttributeName(node) !== 'className' ||
+          node.parent.name.type !== 'JSXIdentifier' ||
+          !LAYOUT_ELEMENT_NAMES.has(node.parent.name.name)
+        ) {
+          return;
         }
-      },
-      JSXElement(node) {
-        const children = node.children.flatMap((child) => [...renderedChildElements(child)]);
-        checkSiblings(`<${context.sourceCode.getText(node.openingElement.name)}>`, children);
-      },
-      JSXFragment(node) {
-        if (!isFlattenedFragment(node)) {
-          const children = node.children.flatMap((child) => [...renderedChildElements(child)]);
-          checkSiblings('<>', children);
+        for (const text of classNameTexts(node.value)) {
+          const match = GAP_CLASS.exec(text);
+          if (match != null) {
+            context.report({
+              node,
+              message: `${match[0]}: ${node.parent.name.name}의 사이 간격은 className이 아니라 gap={${Number(match[1]) * SPACING_STEP_PX}}로 씁니다.`,
+            });
+          }
         }
       },
     };
   },
 };
 
-const MARGIN_PROP_NAMES = new Set(['m', 'mx', 'my', 'mt', 'mb', 'ml', 'mr']);
 // 바깥 여백(margin)과 부모 안 정렬(self-*). auto도 바깥 위치라 함께 본다
 const OUTER_LAYOUT_CLASS = /^-?(?:m[xytblrse]?-|self-)/u;
 
@@ -395,7 +245,7 @@ function* outerLayoutOf(element) {
   }
   for (const attribute of element.openingElement.attributes) {
     const name = getAttributeName(attribute);
-    if (name === 'edges' || MARGIN_PROP_NAMES.has(name)) {
+    if (name === 'edges') {
       yield `${name} prop`;
     } else if (name === 'className' && attribute.value != null) {
       for (const text of classNameTexts(attribute.value)) {
@@ -433,7 +283,6 @@ const componentOuterSpacing = {
 
 export default {
   'component-outer-spacing': componentOuterSpacing,
-  'spacing-props-with-classname': spacingPropsWithClassName,
   'spacing-scale': spacingScale,
   'no-arbitrary-spacing-class': noArbitrarySpacingClass,
   'one-spacing-notation': oneSpacingNotation,

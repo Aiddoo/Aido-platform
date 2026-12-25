@@ -115,7 +115,7 @@ route 파일이 화면을 조립한다. 제목, 경계, 문구, `Spacing`, `matc
 
 1. **컴포넌트 몸체.** `t`·DI → route params → 쿼리·prefetch → 지역 상태·ref → mutation·동작 훅 → 파생 값 → effect → 조기 반환 → 핸들러 → JSX. 그룹 사이에 빈 줄 하나, 그룹 안에는 두지 않는다. 데이터 의존으로 순서를 바꾸면 주석을 단다.
 2. **스크린 JSX.** 형제 구역은 빈 줄로 나눈다. 세로 간격은 `<Spacing>`만 쓰고 위아래에 빈 줄을 둔다. 블록에 `mb`·`pb`를 주지 않는다(스스로 숨는 카드는 예외).
-3. **여백 표기.** 레이아웃 prop(`p`, `gap`)과 `className` 여백을 한 태그에, 형제끼리 섞지 않는다(`aido/spacing-props-with-classname`, `aido/one-spacing-notation`).
+3. **여백 표기.** 사이 간격은 `gap` prop, 안쪽 여백은 `className`이다(`aido/one-spacing-notation`, [간격](../design.md#간격)).
 4. **파일 순서.** 상수·타입 → 기본 export → 네임스페이스 부속 → `.Loading` → `.Error` → `.Empty` → 지역 컴포넌트 → 지역 훅 → 순수 helper. route 파일도 같아 화면 컴포넌트 아래에 단계 화면·지역 훅이 온다.
 
 ## 사용성 (구조보다 먼저)
