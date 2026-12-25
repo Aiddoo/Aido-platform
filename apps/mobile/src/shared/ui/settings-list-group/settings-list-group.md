@@ -107,10 +107,11 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 
 ### SettingsListGroup.Item.Loading
 
-| Prop               | Type      | Default | Description             |
-| ------------------ | --------- | ------- | ----------------------- |
-| `descriptionLines` | `number`  | `0`     | 보조 설명 줄 수         |
-| `hasValue`         | `boolean` | `false` | 현재 값 자리까지 잡을지 |
+| Prop               | Type        | Default | Description             |
+| ------------------ | ----------- | ------- | ----------------------- |
+| `icon`             | `ReactNode` | -       | 앞 아이콘 자리          |
+| `descriptionLines` | `number`    | `0`     | 보조 설명 줄 수         |
+| `hasValue`         | `boolean`   | `false` | 현재 값 자리까지 잡을지 |
 
 ### SettingsListGroup.Toggle
 

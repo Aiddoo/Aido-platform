@@ -152,11 +152,13 @@ function SettingsListGroupItem({
 }
 
 interface SettingsListGroupItemLoadingProps {
+  icon?: ReactNode;
   descriptionLines?: number;
   hasValue?: boolean;
 }
 
 function SettingsListGroupItemLoading({
+  icon,
   descriptionLines = 0,
   hasValue = false,
 }: SettingsListGroupItemLoadingProps) {
@@ -165,6 +167,7 @@ function SettingsListGroupItemLoading({
 
   return (
     <HStack align="center" gap={12} className="min-h-13.5 px-4 py-2">
+      {icon}
       <VStack flex={1}>
         <TextSkeleton size="b2" className="w-28" />
         {range(descriptionLines).map((line) => (
