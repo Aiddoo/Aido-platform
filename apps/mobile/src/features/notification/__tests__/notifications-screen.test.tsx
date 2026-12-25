@@ -7,6 +7,7 @@ import { ok } from '@src/core/errors/result';
 import { createEntitlementSnapshot } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { createNudgeInteractionDto } from '@src/features/social/nudge/__tests__/nudge-interaction.fixtures';
 import { NetworkError } from '@src/shared/errors';
 import { createHttpClientStub, createTestDi, createTestQueryClient } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
@@ -411,6 +412,53 @@ describe('NotificationsScreen', () => {
       // Then
       expect(screen.queryByTestId('link-preview')).toBeNull();
       expect(router.push).toHaveBeenCalledWith(REPORT_ROUTE);
+    });
+
+    it('스크린리더에서는 동작 목록의 신고하기로 같은 화면을 연다', async () => {
+      // Given
+      stubWindowDimensions(COMPACT_WIDTH);
+      const item = await renderCheer();
+
+      // When
+      await fireEvent(item, 'accessibilityAction', { nativeEvent: { actionName: 'report' } });
+
+      // Then
+      expect(router.push).toHaveBeenCalledWith(REPORT_ROUTE);
+    });
+  });
+
+  describe('친구 탭의 보낸 콕', () => {
+    it('보낸 콕마다 받는 사람과 상태를 보이고, 누르면 그 콕을 연다', async () => {
+      // Given
+      jest.mocked(useLocalSearchParams).mockReturnValue({
+        category: NOTIFICATION_CATEGORY.SOCIAL,
+        direction: 'sent',
+      });
+      const nudge = createNudgeInteractionDto();
+      const httpClient = createHttpClientStub();
+      httpClient.get.mockImplementation(async (path) => {
+        if (path === 'v1/nudges/interactions/availability') {
+          return ok({ enabled: true });
+        }
+        return path === 'v1/nudges/interactions'
+          ? ok({ items: [nudge], pagination: { nextCursor: null, hasNext: false, size: 20 } })
+          : new Promise(() => undefined);
+      });
+
+      // When
+      await renderScreen(<NotificationsScreen />, {
+        di: createTestDi({ ports: { httpClient } }),
+        withLocalDate: true,
+        withOverlay: true,
+      });
+      await fireEvent.press(await screen.findByText('산책하기'));
+
+      // Then
+      expect(screen.getByText(/시작냥/)).toBeOnTheScreen();
+      expect(router.navigate).toHaveBeenCalledWith({
+        pathname: '/nudges/[nudgeId]',
+        params: { nudgeId: nudge.id },
+      });
     });
   });
 });

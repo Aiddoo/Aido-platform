@@ -113,6 +113,36 @@ describe('TodoSearchScreen', () => {
     expect(await screen.findByText('‘운동’ 검색 결과가 없어요')).toBeOnTheScreen();
   });
 
+  it('목록 끝에 닿으면 앞 쪽의 커서로 다음 쪽을 한 번 받아 아래에 붙인다', async () => {
+    // Given
+    const pages = [
+      searchTodosResponseSchema.parse({
+        items: [GROCERY],
+        pagination: { nextCursor: GROCERY.id, hasNext: true, size: 20 },
+      }),
+      createSearchDto([createTodoDto({ id: 2, title: '장난감 정리', startDate: TODAY })]),
+    ];
+    const httpClient = createTodoServer({
+      get: { [SEARCH_PATH]: async () => ok(pages.shift() ?? createSearchDto([])) },
+    });
+    await renderSearch({ httpClient });
+    await typeQuery('장');
+    await waitForDebounce();
+    const firstRow = await screen.findByTestId('todo-search-result-1');
+
+    // When
+    await fireEvent(firstRow, 'endReached');
+
+    // Then
+    expect(await screen.findByTestId('todo-search-result-2')).toBeOnTheScreen();
+    expect(screen.getByTestId('todo-search-result-1')).toBeOnTheScreen();
+    expect(countGetRequests(httpClient)[SEARCH_PATH]).toBe(2);
+    expect(httpClient.get).toHaveBeenLastCalledWith(
+      SEARCH_PATH,
+      expect.objectContaining({ params: expect.objectContaining({ q: '장', cursor: 1 }) }),
+    );
+  });
+
   it('검색을 누른 말만 최근 검색어로 남고, 누르면 바로 다시 찾고 지울 수 있다', async () => {
     // Given
     const { httpClient } = await renderSearch();
