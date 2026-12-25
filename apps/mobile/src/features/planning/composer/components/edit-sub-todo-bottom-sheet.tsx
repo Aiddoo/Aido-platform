@@ -3,12 +3,10 @@ import { TodoComposerSheet } from '@src/features/planning/todo/components/todo-c
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { type SubTodo, SubTodoPolicy } from '@src/features/planning/todo/domains/sub-todo.model';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
+import { useDeleteTodo } from '@src/features/planning/todo/hooks/use-delete-todo';
 import { useSuspenseSheetSubTodo } from '@src/features/planning/todo/hooks/use-suspense-sheet-todo';
 import { useTodoSheetDateKey } from '@src/features/planning/todo/hooks/use-todo-params';
-import {
-  useDeleteSubTodoMutationOptions,
-  useUpdateSubTodoMutationOptions,
-} from '@src/features/planning/todo/queries/sub-todo.mutations';
+import { useUpdateSubTodoMutationOptions } from '@src/features/planning/todo/queries/sub-todo.mutations';
 import { subTodoFormSchema } from '@src/features/planning/todo/schemas/sub-todo-form.schema';
 import { SERVER_VALUES_RESET_OPTIONS } from '@src/shared/constants/server-values-reset-options';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
@@ -71,11 +69,11 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
     resetOptions: SERVER_VALUES_RESET_OPTIONS,
   });
   const updateSubTodo = useMutation(useUpdateSubTodoMutationOptions());
-  const deleteSubTodo = useMutation(useDeleteSubTodoMutationOptions());
-  const isBusy = updateSubTodo.isPending || deleteSubTodo.isPending;
+  const isSaving = updateSubTodo.isPending;
+  const deleteTodo = useDeleteTodo();
 
   const submitSubTodo = form.handleSubmit(async ({ title }) => {
-    if (isBusy) {
+    if (isSaving) {
       return;
     }
     if (!SubTodoPolicy.hasTitleChanged(subTodo, title)) {
@@ -99,7 +97,7 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
 
   // 저장 중에는 아무 일도 하지 않는다. 시트를 닫으면 저장 결과를 볼 수 없다. 빈 제목은 저장 대신 닫는다
   const handleTitleSubmit = (isValid: boolean) => {
-    if (isBusy) {
+    if (isSaving) {
       return;
     }
     if (!isValid) {
@@ -110,15 +108,12 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
     handleSavePress();
   };
 
-  // 실패 안내와 보고는 mutation의 meta.errorFeedback이 맡는다
   const handleDelete = () => {
-    if (isBusy) {
+    if (isSaving) {
       return;
     }
-    deleteSubTodo
-      .mutateAsync({ todoId: todo.id, subTodoId: subTodo.id, date })
-      .then(() => onClose())
-      .catch(noop);
+    deleteTodo({ kind: 'sub-todo', todo, subTodo });
+    onClose();
   };
 
   return (
@@ -140,7 +135,7 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
             }
             hitSlop={4}
             className="size-9 min-h-0 min-w-0 rounded-full bg-error/10"
-            isDisabled={isBusy}
+            isDisabled={isSaving}
             onPress={handleDelete}
           />
 
@@ -164,8 +159,8 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
             render={({ isValid }) => (
               <TodoComposerSubmitButton
                 testID="sub-todo-submit"
-                isDisabled={!isValid || isBusy}
-                isSubmitting={updateSubTodo.isPending}
+                isDisabled={!isValid || isSaving}
+                isSubmitting={isSaving}
                 onPress={() => handleSavePress()}
               />
             )}

@@ -3,6 +3,7 @@
     "todoUpdated": "할 일을 수정했어요",
     "todoDeleted": "할 일을 삭제했어요",
     "todosDeleted": "할 일 {{count}}개를 삭제했어요",
+    "subTodoDeleted": "하위 할 일을 삭제했어요",
     "movedToToday": "오늘로 옮겼어요",
     "movedToTomorrow": "내일로 옮겼어요",
     "movedToDate": "{{date}}로 옮겼어요",
@@ -189,7 +190,6 @@
   "actions": {
     "edit": "수정하기",
     "delete": "삭제하기",
-    "deleting": "삭제 중…",
     "changeDate": "날짜 변경",
     "changeTime": "시간 및 알림",
     "changeCategory": "카테고리 변경",

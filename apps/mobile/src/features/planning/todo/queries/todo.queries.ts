@@ -23,7 +23,7 @@ import {
   getCompletionYearRange,
 } from '../domains/daily-completion.model';
 import { type TodoDeletion, TodoDeletionPolicy } from '../domains/todo-deletion.model';
-import type { TodoDetails } from '../domains/todo-details.model';
+import { type TodoDetails, TodoDetailsPolicy } from '../domains/todo-details.model';
 import {
   type TodoCategoryGroup,
   TodoListPolicy,
@@ -296,12 +296,15 @@ export function useGetFriendTodosQueryOptions({
   });
 }
 
-/** 지우기로 한 할 일의 상세는 서버가 지운 뒤처럼 볼 수 없음으로 답한다. 보던 상세의 값은 캐시에 남는다 */
+/** 지우기로 한 할 일의 상세는 서버가 지운 뒤처럼 볼 수 없음으로 답하고, 지우기로 한 하위 할 일은 뺀다. 보던 상세의 값은 캐시에 남는다 */
 function requireUndeletedDetails(details: TodoDetails, deletions: readonly TodoDeletion[]) {
   if (deletions.some((deletion) => TodoDeletionPolicy.isDeleted(deletion, details.todo))) {
     throw createTodoUnavailableError(t('errors:TODO_0801'));
   }
-  return details;
+  return TodoDetailsPolicy.withTodo(
+    details,
+    TodoDeletionPolicy.withoutDeletedSubTodos(deletions, details.todo),
+  );
 }
 
 function todoDetailsQueryOptions({ todoApi, todoDeletionSession }: TodoReadPorts, todoId: number) {

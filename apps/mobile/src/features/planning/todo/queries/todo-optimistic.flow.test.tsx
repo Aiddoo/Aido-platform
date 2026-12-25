@@ -42,7 +42,6 @@ import type { TodoListResult } from '../domains/todo-list.model';
 import type { Todo } from '../domains/todo.model';
 import {
   useAddSubTodoMutationOptions,
-  useDeleteSubTodoMutationOptions,
   useReorderSubTodosMutationOptions,
   useToggleSubTodoMutationOptions,
   useUpdateSubTodoMutationOptions,
@@ -124,7 +123,6 @@ function useTodoMutations() {
   return {
     addSubTodo: useMutation(useAddSubTodoMutationOptions()),
     updateSubTodo: useMutation(useUpdateSubTodoMutationOptions()),
-    deleteSubTodo: useMutation(useDeleteSubTodoMutationOptions()),
     toggleSubTodo: useMutation(useToggleSubTodoMutationOptions()),
     reorderSubTodos: useMutation(useReorderSubTodosMutationOptions()),
     toggleTodo: useMutation(useToggleTodoMutationOptions()),
@@ -618,40 +616,6 @@ describe('useTodoMutations', () => {
       ]);
       pendingToggle.settle();
       await flush();
-    });
-
-    it('마지막 항목을 지우면 막대가 사라지고 실패하면 제자리로 돌아온다', async () => {
-      // Given
-      const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
-      queryClient.setQueryData(
-        LIST_DAY_1,
-        createTodoListResult({
-          todos: [
-            createParentTodo({
-              startDate: DAY_1,
-              subTodos: [createSubTodo({ id: 5 })],
-            }),
-          ],
-        }),
-      );
-      const failedDelete = createPendingResponse(fail(createTodoApiError()));
-      httpClient.delete.mockReturnValue(failedDelete.response);
-
-      // When
-      await act(async () => {
-        mutations().deleteSubTodo.mutate({ todoId: 1, subTodoId: 5, date: DAY_1 });
-      });
-
-      // Then
-      expect(progress(cachedTodo(LIST_DAY_1))).toEqual({ total: 0, completed: 0 });
-
-      // When
-      failedDelete.settle();
-      await flush();
-
-      // Then
-      expect(cachedTodo(LIST_DAY_1)?.subTodos.map((subTodo) => subTodo.id)).toEqual([5]);
-      expect(progress(cachedTodo(LIST_DAY_1))).toEqual({ total: 1, completed: 0 });
     });
 
     it('모두 체크해도 부모 할 일 완료는 그대로다(서버 규칙과 같다)', async () => {

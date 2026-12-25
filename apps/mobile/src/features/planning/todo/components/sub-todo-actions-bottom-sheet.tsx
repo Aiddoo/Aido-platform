@@ -6,14 +6,13 @@ import {
   TrashDuoIcon,
   VStack,
 } from '@src/shared/ui';
-import { useMutation } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
+import { useDeleteTodo } from '../hooks/use-delete-todo';
 import { useSuspenseSheetSubTodo } from '../hooks/use-suspense-sheet-todo';
 import { useTodoSheetDateKey } from '../hooks/use-todo-params';
-import { useDeleteSubTodoMutationOptions } from '../queries/sub-todo.mutations';
 import { TodoActionRow } from './todo-action-row';
 
 type SubTodoActionsBottomSheetProps = Omit<
@@ -41,25 +40,16 @@ function SubTodoActionsBottomSheetActionList({ onClose }: SubTodoActionListProps
   const { t } = useTranslation('todo');
   const [date] = useTodoSheetDateKey();
   const target = useSuspenseSheetSubTodo({ onMissing: onClose });
-  const deleteSubTodo = useMutation(useDeleteSubTodoMutationOptions());
-  const isDeleting = deleteSubTodo.isPending;
+  const deleteTodo = useDeleteTodo();
 
   if (target == null) {
     return null;
   }
   const { todo, subTodo } = target;
 
-  const handleDelete = async () => {
-    if (isDeleting) {
-      return;
-    }
-
-    try {
-      await deleteSubTodo.mutateAsync({ todoId: todo.id, subTodoId: subTodo.id, date });
-      onClose();
-    } catch {
-      // 실패 안내와 보고는 mutation의 meta.errorFeedback이 맡는다
-    }
+  const handleDelete = () => {
+    deleteTodo({ kind: 'sub-todo', todo, subTodo });
+    onClose();
   };
 
   return (
@@ -68,7 +58,6 @@ function SubTodoActionsBottomSheetActionList({ onClose }: SubTodoActionListProps
         Icon={EditDuoIcon}
         label={t('actions.edit')}
         hasArrow
-        isDisabled={isDeleting}
         onPress={() =>
           onClose({
             type: 'replace',
@@ -82,9 +71,8 @@ function SubTodoActionsBottomSheetActionList({ onClose }: SubTodoActionListProps
 
       <TodoActionRow
         Icon={TrashDuoIcon}
-        label={isDeleting ? t('actions.deleting') : t('actions.delete')}
+        label={t('actions.delete')}
         isDanger
-        isDisabled={isDeleting}
         onPress={handleDelete}
       />
     </VStack>

@@ -297,8 +297,10 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
   const todoImportApi = new TodoImportApi(authHttpClient);
 
   const todoApi = new TodoApi(authHttpClient);
+  const subTodoApi = new SubTodoApi(authHttpClient);
   const todoDeletionSession = new TodoDeletionSession({
     todoApi,
+    subTodoApi,
     queryCache: createTodoDeletionQueryCache(ports.queryClient),
     appLifecycle: ports.appLifecycle,
     sessionEpoch,
@@ -449,7 +451,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     appIconService: new AppIconService(ports.appIcon),
 
     todoApi,
-    subTodoApi: new SubTodoApi(authHttpClient),
+    subTodoApi,
     todoDeletionSession,
     todoHighlightStore: createTodoHighlightStore(),
 

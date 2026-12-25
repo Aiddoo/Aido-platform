@@ -4,6 +4,7 @@
     "todoDeleted": "Deleted your to-do",
     "todosDeleted_one": "Deleted {{count}} to-do",
     "todosDeleted_other": "Deleted {{count}} to-dos",
+    "subTodoDeleted": "Deleted the subtask",
     "movedToToday": "Moved to today",
     "movedToTomorrow": "Moved to tomorrow",
     "movedToDate": "Moved to {{date}}",
@@ -199,7 +200,6 @@
   "actions": {
     "edit": "Edit",
     "delete": "Delete",
-    "deleting": "Deleting…",
     "changeDate": "Change date",
     "changeTime": "Time & reminders",
     "changeCategory": "Change category",
