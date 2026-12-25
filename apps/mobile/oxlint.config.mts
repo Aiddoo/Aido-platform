@@ -435,7 +435,7 @@ export default defineConfig({
         'src/features/app-config/whats-new/components/{release-row,whats-new-menu-row}.tsx',
         'src/features/identity/auth/components/account-action-buttons.tsx',
         'src/features/notification/components/{push-delivery-settings,push-permission-settings,reminder-time-input,time-format-setting,weather-notification-settings}.tsx',
-        'src/features/billing/subscription/components/{access-tier-chip,plan-summary}.tsx',
+        'src/features/billing/subscription/components/{access-tier-chip,plan-summary,remaining-quota}.tsx',
         'src/bootstrap/navigation/{my-page-menu-pane,my-page-record-tiles,my-page-stack,notification-settings}.tsx',
         'app/+not-found.tsx',
         'app/(app)/(tabs)/(me,todos)/whats-new/releases.tsx',

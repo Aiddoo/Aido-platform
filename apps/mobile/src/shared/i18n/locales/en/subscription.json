@@ -243,8 +243,10 @@
     "notCharged": "This didn't count"
   },
   "quota": {
-    "summaryTitle": "Left this month",
+    "summaryTitle": "AI usage this month",
+    "remainingTitle": "Left this month",
     "aiParse": "AI to-dos",
+    "aiParseHint": "Used when you add to-dos by speaking",
     "voiceNote": "Organize recordings",
     "remaining": "{{amount}} left",
     "usedUpMonth": "Used up this month",

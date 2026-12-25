@@ -235,8 +235,10 @@
     "notCharged": "횟수는 차감되지 않았어요"
   },
   "quota": {
-    "summaryTitle": "이번 달 남은 횟수",
+    "summaryTitle": "이번 달 AI 사용량",
+    "remainingTitle": "이번 달 남은 횟수",
     "aiParse": "AI 할 일 만들기",
+    "aiParseHint": "말로 할 일을 만들 때 써요",
     "voiceNote": "녹음 정리",
     "remaining": "{{amount}}번 남음",
     "usedUpMonth": "이번 달 다 썼어요",
