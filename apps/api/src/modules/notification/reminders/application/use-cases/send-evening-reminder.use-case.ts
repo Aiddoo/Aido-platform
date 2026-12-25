@@ -145,7 +145,6 @@ function toEveningReminderNotification(
   const total = user.todos.length;
   const completed = user.todos.filter((t) => t.completed).length;
 
-  // 스트릭 정보 계산 (StreakService 순수 함수에 위임)
   const { streak, isAtRisk: isStreakAtRisk } = computeEffectiveStreak({
     currentStreak: user.preference?.currentStreak ?? 0,
     lastCompletedDate: user.preference?.lastCompletedDate ?? null,

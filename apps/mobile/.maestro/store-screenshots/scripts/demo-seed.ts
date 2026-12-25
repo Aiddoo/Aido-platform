@@ -12,7 +12,7 @@
  * - reset-newbie  초대 카드·환영 시트 캡처로 소비한 신규 계정의 수락·보상·친구 관계를 되돌린다.
  * - status        계정별 프리미엄·리포트·제안 상태만 출력한다.
  *
- * 안전장치: maestro-accounts.ts와 같은 규칙이다. API_BASE_URL과 DATABASE_URL의 host가 로컬이 아니거나
+ * 안전장치: apps/mobile/.maestro/scripts/accounts.ts와 같은 규칙이다. API_BASE_URL과 DATABASE_URL의 host가 로컬이 아니거나
  * NODE_ENV=production, DB 이름에 prod가 있으면 어떤 요청도 보내기 전에 멈춘다. 대상은 host:port/db만 출력한다.
  * AI 키는 서버 환경 변수에만 있고 이 스크립트는 읽지 않는다.
  */
@@ -180,7 +180,7 @@ function log(message: string): void {
   process.stdout.write(`[demo-seed] ${message}\n`);
 }
 
-/** maestro-accounts.ts와 같은 로컬 전용 확인. 어떤 변경보다 먼저 호출한다. */
+/** apps/mobile/.maestro/scripts/accounts.ts와 같은 로컬 전용 확인. 어떤 변경보다 먼저 호출한다. */
 function resolveTarget(): Target {
   if (process.env.NODE_ENV === 'production') {
     fail('NODE_ENV=production에서는 실행하지 않습니다.');
@@ -510,7 +510,7 @@ async function findUserId(db: PgClient, email: string): Promise<string | null> {
   return typeof id === 'string' ? id : null;
 }
 
-/** "User"를 참조하는 FK 테이블을 따라 지운다. maestro-accounts.ts의 삭제와 같은 방식이다 */
+/** "User"를 참조하는 FK 테이블을 따라 지운다. apps/mobile/.maestro/scripts/accounts.ts의 삭제와 같은 방식이다 */
 async function deleteUsersCascade(db: PgClient, userIds: string[]): Promise<void> {
   if (userIds.length === 0) {
     return;

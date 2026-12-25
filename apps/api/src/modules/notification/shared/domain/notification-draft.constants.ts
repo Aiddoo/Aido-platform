@@ -5,66 +5,14 @@ import type { NotificationType } from "./notification-type.constants.js";
 /** 알림 메타데이터 입력 (DB jsonb 컬럼에 저장) */
 type NotificationMetadataInput = Record<string, unknown>;
 
-/**
- * 푸시 알림 액션 정보
- *
- * 푸시 알림 탭 시 수행할 액션을 정의합니다.
- * 기본값은 DEEP_LINK (앱 내부 이동, 클라이언트가 라우팅 결정)
- */
 export interface NotificationAction {
-  /**
-   * 액션 타입
-   *
-   * | type | 용도 | url 필수 여부 |
-   * |------|------|---------------|
-   * | DEEP_LINK | 앱 내부 화면 이동 (기본값) | 선택 (없으면 클라이언트가 결정) |
-   * | BROWSER | 외부 브라우저로 열기 | 필수 |
-   * | WEBVIEW | 인앱 브라우저로 열기 | 필수 |
-   * | NONE | 액션 없음 (알림만 표시) | 불필요 |
-   */
   type: NotificationActionType;
-
-  /**
-   * 액션 URL
-   *
-   * - BROWSER/WEBVIEW: 필수 (외부 URL)
-   * - DEEP_LINK: 선택 (없으면 클라이언트가 type+context로 결정)
-   * - NONE: 불필요
-   */
+  /** BROWSER·WEBVIEW에는 꼭 있어야 한다 */
   url?: string;
 }
 
-/**
- * 알림 생성 데이터
- *
- * 푸시 알림을 생성하고 발송할 때 사용하는 데이터 구조입니다.
- * **클라이언트 중심 라우팅 방식**으로, 서버는 context만 전달하고
- * 클라이언트가 type + context 기반으로 라우트를 결정합니다.
- */
 export interface CreateNotificationData {
   userId: string;
-
-  /**
-   * 알림 타입
-   *
-   * 클라이언트가 이 타입을 기반으로 라우팅을 결정합니다.
-   *
-   * | 타입 | 설명 | 필요한 context |
-   * |------|------|----------------|
-   * | FOLLOW_NEW | 새 친구 요청 | friendId |
-   * | FOLLOW_ACCEPTED | 친구 요청 수락됨 | friendId |
-   * | NUDGE_RECEIVED | 콕 찌르기 받음 | todoId?, friendId, nudgeId |
-   * | CHEER_RECEIVED | 응원받음 | friendId, cheerId |
-   * | DAILY_COMPLETE | 오늘 할일 전체 완료 | - |
-   * | FRIEND_COMPLETED | 친구가 할일 완료 | friendId |
-   * | TODO_REMINDER | 할일 리마인더 | todoId |
-   * | TODO_SHARED | 할일 공유됨 | todoId |
-   * | MORNING_REMINDER | 아침 리마인더 | - |
-   * | EVENING_REMINDER | 저녁 리마인더 | - |
-   * | WEEKLY_ACHIEVEMENT | 주간 달성 | - |
-   * | WEEKLY_REPORT | 주간 AI 리포트 | - |
-   * | SYSTEM_NOTICE | 시스템 공지 | action.url 필요 |
-   */
   type: NotificationType;
 
   title: string;
@@ -75,20 +23,7 @@ export interface CreateNotificationData {
   copyKey?: string;
   copyFacts?: Record<string, unknown>;
 
-  /**
-   * 푸시 알림 액션 (선택)
-   *
-   * 기본값: `{ type: "DEEP_LINK" }` (클라이언트가 type+context로 라우트 결정)
-   *
-   * | type | 용도 | url 필수 여부 |
-   * |------|------|---------------|
-   * | DEEP_LINK | 앱 내부 화면 이동 (기본값) | 선택 |
-   * | BROWSER | 외부 브라우저로 열기 | 필수 |
-   * | WEBVIEW | 인앱 브라우저로 열기 | 필수 |
-   * | NONE | 액션 없음 (알림만 표시) | 불필요 |
-   *
-   * @default { type: "DEEP_LINK" }
-   */
+  /** 없으면 DEEP_LINK다. 열 화면은 앱이 정한다 */
   action?: NotificationAction;
 
   /** 발송 정책과 분석을 위한 알림 목적. 미지정 시 트랜잭션 알림입니다. */
@@ -114,47 +49,14 @@ export interface CreateNotificationData {
    */
   reminderOccurrenceKey?: string | null;
 
-  /**
-   * 할일 ID (context)
-   *
-   * 사용 타입: TODO_REMINDER, TODO_SHARED, NUDGE_RECEIVED
-   * 클라이언트가 `/todos/{todoId}`로 라우팅 결정에 사용
-   */
   todoId?: number | null;
-
-  /**
-   * 친구 ID (context)
-   *
-   * 사용 타입: FOLLOW_NEW, FOLLOW_ACCEPTED, NUDGE_RECEIVED,
-   *           CHEER_RECEIVED, FRIEND_COMPLETED
-   * 클라이언트가 `/feed/friend/{friendId}`로 라우팅 결정에 사용
-   */
   friendId?: string | null;
-
-  /**
-   * 콕 찌르기 ID (context)
-   *
-   * 사용 타입: NUDGE_RECEIVED
-   * 콕 찌르기 관련 추가 정보 조회에 사용
-   */
   nudgeId?: number | null;
-
-  /**
-   * 응원 ID (context)
-   *
-   * 사용 타입: CHEER_RECEIVED
-   * 응원 메시지 조회에 사용
-   */
   cheerId?: number | null;
 
-  /**
-   * 추가 메타데이터 (선택)
-   *
-   * DB에 저장되는 추가 정보. 알림 상세 조회 시 활용됩니다.
-   * 푸시 페이로드에는 포함되지 않습니다.
-   */
+  /** DB에 저장한다. 푸시에는 통째로 싣지 않고 routing에 쓰는 값만 꺼낸다 */
   metadata?: NotificationMetadataInput | null;
 
-  /** 중복 방지용 알림 날짜 (DAILY_COMPLETE, FRIEND_COMPLETED에서 사용) */
+  /** 같은 날 같은 알림을 두 번 만들지 않게 하는 날짜 */
   notificationDate?: Temporal.PlainDate | null;
 }

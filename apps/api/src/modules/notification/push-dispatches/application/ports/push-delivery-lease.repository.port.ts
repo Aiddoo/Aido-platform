@@ -3,7 +3,7 @@ import type { PushDeliveryFenceReadModel } from "../read-models/push-delivery-fe
 export interface ReleasePushDeliveryInput {
   readonly fence: PushDeliveryFenceReadModel;
   readonly error: string;
-  // JobRuntime의 마지막 attempt일 때만 새 publication generation을 열어 둔다.
+  // 작업 큐의 마지막 시도일 때만 새 publication generation을 열어 둔다.
   readonly reopenOutbox: boolean;
   readonly availableAt: Temporal.Instant;
 }

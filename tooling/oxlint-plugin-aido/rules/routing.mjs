@@ -117,7 +117,7 @@ const routeSetterLocation = {
   },
 };
 
-// 댓글 위치는 use-todo-comment-params가 search로만 바꾼다(.claude/todo-comments.md)
+// 댓글 위치는 use-todo-comment-params가 search로만 바꾼다(apps/mobile/docs/todo-comments.md)
 const noRouterPush = {
   meta: { type: 'suggestion' },
   createOnce(context) {

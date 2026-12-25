@@ -16,7 +16,7 @@ export function defaultEmailProvider(
 }
 
 export const emailSchema = z.object({
-  /** 발송 어댑터. log는 보내지 않고 로그만 남긴다. 비우면 배포 환경이 정한다(notification-email.config.ts) */
+  /** 발송 어댑터. log는 보내지 않고 로그만 남긴다. 비우면 defaultEmailProvider가 배포 환경으로 정한다 */
   EMAIL_PROVIDER: z.enum(EMAIL_PROVIDERS).optional(),
 
   RESEND_API_KEY: z.string().optional(),
