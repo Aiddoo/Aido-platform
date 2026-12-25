@@ -316,8 +316,8 @@ catalogs:
       specifier: 13.2.0
       version: 13.2.0
     react-email:
-      specifier: 6.11.21
-      version: 6.11.21
+      specifier: 6.11.23
+      version: 6.11.23
     react-native-reorderable-list:
       specifier: 0.18.3
       version: 0.18.3
@@ -829,7 +829,7 @@ importers:
         version: 19.3.0(react@19.3.0)
       react-email:
         specifier: 'catalog:'
-        version: 6.11.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@9.4.0)
+        version: 6.11.23(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@9.4.0)
       reflect-metadata:
         specifier: 'catalog:'
         version: 0.2.2
@@ -10170,8 +10170,8 @@ packages:
     peerDependencies:
       react: ^19.3.0
 
-  react-email@6.11.21:
-    resolution: {integrity: sha512-QtBVpSK8HG/vj5oOYpufHGHvO5MEFaarYKxzPWVnaATm/5EzhooeWknWkeW7neyDCdPINilfnNY2VEje+CJO7A==}
+  react-email@6.11.23:
+    resolution: {integrity: sha512-gFHc3FDxXlOzLeF2r4sjIoWDEgd6cSIdOu2F2LByNcRhzySiXBJlKkB4P0y07krXkbj/wdRVcZsJ5Np4Kk4gSQ==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
@@ -20941,7 +20941,7 @@ snapshots:
       react: 19.3.0
       scheduler: 0.28.0
 
-  react-email@6.11.21(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@9.4.0):
+  react-email@6.11.23(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@9.4.0):
     dependencies:
       '@babel/parser': 7.29.2
       '@babel/traverse': 7.29.0(supports-color@9.4.0)
