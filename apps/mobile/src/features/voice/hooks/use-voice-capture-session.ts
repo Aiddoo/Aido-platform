@@ -57,8 +57,12 @@ interface UseVoiceCaptureSessionOptions {
   mode?: VoiceCaptureMode;
   /** 한 번에 들을 수 있는 길이(초). null이면 끝이 없다 */
   maxSeconds: number | null;
+  /** 앱이 꺼지기 전에 남긴 기록에서 이어 간다. 처음 그릴 때 한 번만 읽는다 */
+  createInitialState?: () => VoiceCaptureState;
   /** 길이 한도에 닿았을 때. 없으면 바로 끝낸다 */
   onLimitReached?: () => void;
+  /** 말이 들릴 때마다 렌더를 기다리지 않고 부른다. 앱이 꺼져도 남길 곳에 적는다 */
+  onHeard?: (transcript: VoiceTranscript) => void;
   /** 계획을 돌려주면 고르는 단계, null이면 처음으로 간다. 거절하면 글자를 남긴 채 실패 상태다 */
   onCaptured: (transcript: string) => Promise<CapturedPlan | null>;
   /** 실패 상태를 그리기 전에 부른다. 렌더 뒤 effect에서 옮기면 Android에서 칸이 잠깐 비어 보인다 */
@@ -105,14 +109,16 @@ export function useVoiceCaptureSession({
   entry,
   mode = 'quick',
   maxSeconds,
+  createInitialState = createVoiceCaptureState,
   onLimitReached,
+  onHeard,
   onCaptured,
   onFailed,
 }: UseVoiceCaptureSessionOptions) {
   const speechRecognizer = useSpeechRecognizer();
   const haptics = useHaptics();
   const telemetry = useVoiceCaptureTelemetry({ entry, mode });
-  const [state, machine] = useVoiceCaptureState();
+  const [state, machine] = useVoiceCaptureState(createInitialState);
   const [recognizer] = useState(
     () =>
       new VoiceRecognizerSession({
@@ -134,6 +140,7 @@ export function useVoiceCaptureSession({
     telemetry,
     haptics,
     releaseAfterMs: RELEASE_AFTER_MS[mode],
+    onHeard,
     onFailed,
   };
 
@@ -186,8 +193,10 @@ interface VoiceCaptureMachine {
   };
 }
 
-function useVoiceCaptureState(): [VoiceCaptureState, VoiceCaptureMachine] {
-  const [state, setState] = useState<VoiceCaptureState>(createVoiceCaptureState);
+function useVoiceCaptureState(
+  createInitialState: () => VoiceCaptureState,
+): [VoiceCaptureState, VoiceCaptureMachine] {
+  const [state, setState] = useState<VoiceCaptureState>(createInitialState);
   const stateRef = useRef(state);
 
   // 계획 요청 effect의 deps라 정체가 바뀌면 받던 계획을 버리고 다시 요청한다. 컴파일러 메모에 맡기지 않고 고정한다
@@ -216,6 +225,7 @@ interface VoiceCaptureParts {
   haptics: HapticsGateway;
   /** 닫은 구간의 `end`를 이만큼 기다린 뒤 마이크를 놓는다 */
   releaseAfterMs: number;
+  onHeard?: (transcript: VoiceTranscript) => void;
   onFailed?: (transcript: VoiceTranscript) => void;
 }
 
@@ -365,10 +375,11 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
   };
 
   const handleResult = ({ transcript, isFinal }: SpeechResult) => {
-    machine.dispatch({ type: 'result', result: { transcript, isFinal } });
+    const { next } = machine.dispatch({ type: 'result', result: { transcript, isFinal } });
     if (isSpokenText(transcript)) {
       recognizer.noteTextHeard(transcript, Date.now());
       silence.cancelQuiet();
+      parts.onHeard?.(next.transcript);
     }
   };
 

@@ -10,6 +10,7 @@ import {
 import { maxBy, orderBy, sumBy } from 'es-toolkit';
 import { z } from 'zod';
 
+import { type PlanRequestKey, planRequestKeySchema } from './plan-request.model';
 import {
   type PlanReviewDraft,
   PlanReviewDraftPolicy,
@@ -53,13 +54,6 @@ const voiceNoteDigestRequestSchema = z.object({
 });
 export type VoiceNoteDigestRequest = z.infer<typeof voiceNoteDigestRequestSchema>;
 
-// 카드를 고쳐서 보내면 새 키를 쓰도록 내용 지문을 함께 든다
-const voiceNotePlanApplyRequestSchema = z.object({
-  idempotencyKey: z.string().min(1),
-  fingerprint: z.string(),
-});
-export type VoiceNotePlanApplyRequest = z.infer<typeof voiceNotePlanApplyRequestSchema>;
-
 const voiceNoteMemoSaveRequestSchema = z.object({
   idempotencyKey: z.string().min(1),
 });
@@ -76,7 +70,7 @@ export const voiceNoteSchema = z.object({
   digest: voiceNoteDigestSchema.nullable(),
   digestRequest: voiceNoteDigestRequestSchema.nullable(),
   planDraft: planReviewDraftSchema.nullable(),
-  planApplyRequest: voiceNotePlanApplyRequestSchema.nullable(),
+  planApplyRequest: planRequestKeySchema.nullable(),
   appliedAt: instantSchema.nullable(),
   // 이 칸이 생기기 전에 저장한 초안은 null이다
   appliedTodoCount: z.int().nonnegative().nullable(),
@@ -185,10 +179,7 @@ export const VoiceNotePolicy = {
     };
   },
 
-  withPlanApplyRequest(
-    note: VoiceNote,
-    planApplyRequest: VoiceNotePlanApplyRequest | null,
-  ): VoiceNote {
+  withPlanApplyRequest(note: VoiceNote, planApplyRequest: PlanRequestKey | null): VoiceNote {
     return { ...note, planApplyRequest };
   },
 

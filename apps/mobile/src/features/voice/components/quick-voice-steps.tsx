@@ -58,7 +58,7 @@ import {
 import { VoiceTranscriptPolicy, type VoiceTranscript } from '../domains/voice-transcript.model';
 import { useCaptureElapsedMs } from '../hooks/use-capture-elapsed-ms';
 import { useOpenSpeechSettings } from '../hooks/use-open-speech-settings';
-import { usePlanApply } from '../hooks/use-plan-apply';
+import { type PlanApplyRequestStore, usePlanApply } from '../hooks/use-plan-apply';
 import { planReviewFormSchema } from '../schemas/plan-review-form.schema';
 import { formatMediaTime } from '../utils/media-time.view-model';
 import { PlanReview } from './plan-review';
@@ -221,6 +221,10 @@ export function QuickVoicePlanning({
 
 interface ReviewProps extends CapturedPlan {
   fallbackCategoryId: number;
+  /** 저장 요청을 화면 밖에 남길 곳. 앱이 꺼져도 같은 할 일을 두 번 저장하지 않는다 */
+  requestStore: PlanApplyRequestStore;
+  /** 저장이 끝났다. 화면이 내려간 뒤에 응답이 와도 불린다 */
+  onSaved: () => void;
   onApplied: () => void;
   onRestart: () => void;
   onTypeInstead: () => void;
@@ -231,6 +235,8 @@ export function QuickVoiceReview({
   plan,
   isCharged,
   fallbackCategoryId,
+  requestStore,
+  onSaved,
   onApplied,
   onRestart,
   onTypeInstead,
@@ -243,7 +249,13 @@ export function QuickVoiceReview({
     mode: 'onChange',
   });
   const bodyMaxHeight = useKeyboardSheetBodyMaxHeight();
-  const planApply = usePlanApply({ plan, fallbackCategoryId, onApplied });
+  const planApply = usePlanApply({
+    plan,
+    fallbackCategoryId,
+    requestStore,
+    onSaved,
+    onApplied,
+  });
 
   // 고친 카드의 자리만 쓴다. 배열을 통째로 바꾸면 그 사이 다른 카드에 생긴 변경을 덮는다
   const changeAction = (index: number, action: SelectablePlannedAction) =>

@@ -10,7 +10,9 @@ import {
   createUser,
 } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
+import { createSpokenDraft } from '@src/features/voice/__tests__/voice.fixtures';
 import { HOUR_MS } from '@src/shared/constants/time-units';
+import { getNowInstant } from '@src/shared/date/clock';
 import { createDraftKey } from '@src/shared/draft/draft.model';
 import { KeychainLockedError } from '@src/shared/errors';
 import { openEncryptedStorage } from '@src/shared/infra/storage/encrypted-draft-storage';
@@ -71,6 +73,20 @@ describe('useClaimDeviceDataForUser', () => {
       status: 'restored',
       value: { content: '내 초안' },
     });
+  });
+
+  it('로그인한 사용자의 빠른 말하기 기록은 남기고 이전 사용자의 것은 지운다', async () => {
+    // Given
+    const spokenAt = getNowInstant();
+    di.quickVoiceDraftService.save(CURRENT_USER_ID, createSpokenDraft({ text: '내 말', spokenAt }));
+    di.quickVoiceDraftService.save('user-2', createSpokenDraft({ spokenAt }));
+
+    // When
+    await renderScreenHook(useClaimDeviceDataForUser, { di });
+
+    // Then
+    await waitFor(() => expect(di.quickVoiceDraftService.find('user-2')).toBeNull());
+    expect(di.quickVoiceDraftService.find(CURRENT_USER_ID)?.text).toBe('내 말');
   });
 
   it('로그인한 사용자를 오프라인 캐시 주인으로 정하고 이전 사용자의 캐시는 지운다', async () => {

@@ -21,6 +21,7 @@ import {
   createHttpClientStub,
   createMemoryObservableSyncStorage,
   createMemoryKeyValueStorage,
+  createPendingResponse,
   createSpeechRecognizerStub,
   createVoiceNoteStorageFake,
   createTestQueryClient,
@@ -87,6 +88,7 @@ function QuickVoiceProbe({
   const { isValid } = useFormState({ control: form.control });
   // 시트처럼 제목 칸을 값과 콜백으로 잇는다
   const [quickVoice, controls] = useAddTodoQuickVoice({
+    isRecoverable: true,
     getTitle: () => form.getValues('title'),
     onTitleChange: (heard) =>
       form.setValue('title', heard, { shouldDirty: true, shouldValidate: true }),
@@ -128,6 +130,7 @@ function QuickVoiceProbe({
           controls.start().catch(jest.fn());
         }}
       />
+      <Pressable accessibilityRole="button" accessibilityLabel="settle" onPress={controls.settle} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="continue-as-note"
@@ -156,11 +159,19 @@ async function renderQuickVoice({
   consent,
   isCoachmarkSeen = true,
   aiParseUsed,
-}: { consent?: Partial<Consent>; isCoachmarkSeen?: boolean; aiParseUsed?: number } = {}) {
+  voice = createVoiceNoteStorageFake(),
+  isStorageOpen = true,
+}: {
+  consent?: Partial<Consent>;
+  isCoachmarkSeen?: boolean;
+  aiParseUsed?: number;
+  /** 앱을 껐다 켠 것은 같은 저장소로 새로 그린 것이다 */
+  voice?: ReturnType<typeof createVoiceNoteStorageFake>;
+  isStorageOpen?: boolean;
+} = {}) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockReturnValue(new Promise(() => undefined));
   const speechRecognizer = createSpeechRecognizerStub();
-  const voice = createVoiceNoteStorageFake();
   const onExit = jest.fn();
   const analytics = createAnalyticsStub();
   const queryClient = createTestQueryClient();
@@ -187,6 +198,7 @@ async function renderQuickVoice({
       queryClient,
       httpClient,
       ...voice.ports,
+      ...(!isStorageOpen && { queryCacheStorage: null }),
       syncStorage,
       speechRecognizer,
       analytics,
@@ -206,6 +218,7 @@ async function renderQuickVoice({
     httpClient,
     speechRecognizer,
     di,
+    voice,
     onExit,
     analytics,
     queryClient,
@@ -627,6 +640,125 @@ describe('useAddTodoQuickVoice', () => {
     expect(screen.getByTestId('title')).toHaveTextContent('말한 내용');
   });
 
+  describe('들은 말의 기록', () => {
+    const hear = async (
+      speechRecognizer: ReturnType<typeof createSpeechRecognizerStub>,
+      transcript: string,
+      isFinal: boolean,
+    ) => {
+      await userEvent.press(screen.getByRole('button', { name: 'begin' }));
+      await act(async () => speechRecognizer.emit({ type: 'start' }));
+      await act(async () =>
+        speechRecognizer.emit({ type: 'result', transcript, isFinal, segments: [] }),
+      );
+    };
+
+    it('듣다가 앱이 꺼지면 다음에 열 때 확정되지 않은 글자까지 제목 칸에 돌아온다', async () => {
+      // Given
+      const { speechRecognizer, voice, closeSheet } = await renderQuickVoice();
+      await hear(speechRecognizer, '내일 장보', false);
+      await act(async () => closeSheet());
+
+      // When
+      const { httpClient } = await renderQuickVoice({ voice });
+
+      // Then
+      expect(screen.getByTestId('status')).toHaveTextContent('failed');
+      expect(screen.getByTestId('title')).toHaveTextContent('내일 장보');
+      expect(httpClient.post).not.toHaveBeenCalled();
+    });
+
+    it('나누다가 앱이 꺼져도 다시 정리는 처음 키로 보내 한 번만 차감된다', async () => {
+      // Given
+      const user = userEvent.setup();
+      const first = await renderQuickVoice();
+      first.httpClient.post.mockReturnValue(new Promise(() => undefined));
+      await speak(first.speechRecognizer);
+      await waitFor(() => expect(first.httpClient.post).toHaveBeenCalledTimes(1));
+      await act(async () => first.closeSheet());
+      const { httpClient } = await renderQuickVoice({ voice: first.voice });
+      httpClient.post.mockResolvedValue(ok(createQuickPlanDto([WORKOUT_ACTION])));
+
+      // When
+      await user.press(screen.getByRole('button', { name: 'retry' }));
+
+      // Then
+      await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('review'));
+      expect(getIdempotencyKey(httpClient, 0)).toBe(getIdempotencyKey(first.httpClient, 0));
+    });
+
+    it('이미 차감한 결과를 고르다가 앱이 꺼지면 다시 묻지 않고 고르던 결과를 보인다', async () => {
+      // Given
+      const first = await renderQuickVoice();
+      first.httpClient.post.mockResolvedValue(ok(createQuickPlanDto([WORKOUT_ACTION])));
+      await speak(first.speechRecognizer);
+      await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('review'));
+      await act(async () => first.closeSheet());
+
+      // When
+      const { httpClient } = await renderQuickVoice({ voice: first.voice });
+
+      // Then
+      expect(screen.getByTestId('status')).toHaveTextContent('review');
+      expect(screen.getByTestId('plan')).toHaveTextContent('운동');
+      expect(httpClient.post).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { scenario: '저장 공간이 없어 키를 쓰지 못하면', isStorageOpen: true, isDiskFull: true },
+      { scenario: '암호화 저장소를 열지 못한 실행이면', isStorageOpen: false, isDiskFull: false },
+    ])(
+      '$scenario 두 번 차감될 수 있는 요청을 보내지 않고 말을 제목 칸에 남긴다',
+      async ({ isStorageOpen, isDiskFull }) => {
+        // Given
+        const { httpClient, speechRecognizer, voice } = await renderQuickVoice({ isStorageOpen });
+        if (isDiskFull) {
+          voice.ports.draftStorage.set.mockImplementation(() => {
+            throw new Error('disk full');
+          });
+        }
+
+        // When
+        await speak(speechRecognizer);
+
+        // Then
+        await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('failed'));
+        expect(screen.getByTestId('title')).toHaveTextContent('말한 내용');
+        expect(httpClient.post).not.toHaveBeenCalled();
+      },
+    );
+
+    it('할 일이 됐거나 사용자가 그만두면 기록을 지운다', async () => {
+      // Given
+      const user = userEvent.setup();
+      const { speechRecognizer, di } = await renderQuickVoice();
+      await hear(speechRecognizer, '내일 장보기', true);
+      expect(di.quickVoiceDraftService.find(ACCOUNT_ID)?.text).toBe('내일 장보기');
+
+      // When
+      await user.press(screen.getByRole('button', { name: 'settle' }));
+
+      // Then
+      expect(di.quickVoiceDraftService.find(ACCOUNT_ID)).toBeNull();
+    });
+
+    it('나누는 사이 로그아웃하면 늦게 온 결과가 지운 기록을 되살리지 않는다', async () => {
+      // Given
+      const { httpClient, speechRecognizer, di } = await renderQuickVoice();
+      const plan = createPendingResponse(ok(createQuickPlanDto([WORKOUT_ACTION])));
+      httpClient.post.mockReturnValue(plan.response);
+      await speak(speechRecognizer);
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+
+      // When
+      await act(async () => di.sessionCleanupService.afterSignedOut());
+      await act(async () => plan.settle());
+
+      // Then
+      expect(di.quickVoiceDraftService.find(ACCOUNT_ID)).toBeNull();
+    });
+  });
+
   describe('90초 제안', () => {
     async function listenUntilLimit(
       speechRecognizer: ReturnType<typeof createSpeechRecognizerStub>,
@@ -690,6 +822,7 @@ describe('useAddTodoQuickVoice', () => {
       await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
       const [note] = di.voiceNoteDraftRepository.findAll(ACCOUNT_ID);
       expect(note?.sentences.map(({ text }) => text)).toEqual(['길게 말한 내용.']);
+      expect(di.quickVoiceDraftService.find(ACCOUNT_ID)).toBeNull();
       expect(onExit).toHaveBeenCalledTimes(1);
       expect(router.push).toHaveBeenCalledWith({
         pathname: '/voice-notes/record',

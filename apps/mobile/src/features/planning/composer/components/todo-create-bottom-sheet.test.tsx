@@ -1,8 +1,11 @@
 import '@src/shared/i18n/init';
 import { AI_DATA_SHARING_DECISION } from '@aido/api/vocabulary';
 import { fail, ok } from '@src/core/errors/result';
+import { createAllSeenCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
 import { createConsent } from '@src/features/identity/consent/__tests__/consent.fixtures';
 import { CONSENT_QUERY_KEYS } from '@src/features/identity/consent/queries/consent-query-keys';
+import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
+import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import {
   createTodoApiError,
@@ -32,6 +35,7 @@ import { View } from 'react-native';
 import { TodoCreateBottomSheet } from './todo-create-bottom-sheet';
 
 const PLACEHOLDER = '무엇을 하고 싶나요?';
+const ACCOUNT_ID = 'user-1';
 
 async function renderCreateSheet(
   routeParams: Record<string, string> = {},
@@ -54,6 +58,10 @@ async function renderCreateSheet(
         })
       : createConsent(),
   );
+  // AI에 보내는 요청은 키를 계정 기록에 남긴 다음에만 나간다
+  if (hasAgreedToAi) {
+    queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ id: ACCOUNT_ID }));
+  }
   const speechRecognizer = createSpeechRecognizerStub();
   const errorReporter = createErrorReporterStub();
 
@@ -77,6 +85,7 @@ async function renderCreateSheet(
         ...createVoiceNoteStorageFake().ports,
         speechRecognizer,
         errorReporter,
+        syncStorage: createAllSeenCoachmarkStorage(ACCOUNT_ID).syncStorage,
         storage: createMemoryKeyValueStorage(),
       },
     }),

@@ -55,7 +55,7 @@ interface ApplyActionPlanMutationOptionsInput {
 /** 차감 없이 저장하고 같은 키면 서버가 저장한 결과를 준다 */
 export function useApplyActionPlanMutationOptions({
   onSaved,
-}: ApplyActionPlanMutationOptionsInput) {
+}: ApplyActionPlanMutationOptionsInput = {}) {
   const haptics = useHaptics();
   const voiceApi = useVoiceApi();
   const queryClient = useQueryClient();
