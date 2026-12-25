@@ -32,6 +32,7 @@ import { PressableFeedback, Tabs } from 'heroui-native';
 import {
   type ComponentProps,
   type ComponentRef,
+  type ReactNode,
   type Ref,
   useEffectEvent,
   useLayoutEffect,
@@ -62,19 +63,18 @@ const ARROW_ICON_SIZE = 20;
 const ARROW_BUTTON_SIZE = 32;
 const ARROW_HIT_SLOP = getTouchTargetInset(ARROW_BUTTON_SIZE);
 
-export function CalendarTitleBar() {
+interface CalendarTitleBarProps {
+  /** 보기 전환 탭에 붙는 처음 안내 */
+  viewTabsHint?: ReactNode;
+}
+
+export function CalendarTitleBar({ viewTabsHint }: CalendarTitleBarProps) {
   const { t } = useTranslation('common');
   const [selectedDateKey, setSelectedDateKey] = useFeedDateKey();
   const todayKey = useTodayKey();
   const [view] = useCalendarView();
-  const {
-    layout,
-    rowRef,
-    headingSampleRef,
-    viewModeTabsRef,
-    navigationRef,
-    handleRowLayout,
-  } = useCalendarTitleBarLayout();
+  const { layout, rowRef, headingSampleRef, viewModeTabsRef, navigationRef, handleRowLayout } =
+    useCalendarTitleBarLayout();
   const isInline = layout === 'inline';
 
   const handlePrevious = () =>
@@ -108,7 +108,10 @@ export function CalendarTitleBar() {
         </HStack>
 
         <HStack align="center" justify="between" className="min-h-11">
-          <CalendarViewModeTabs ref={viewModeTabsRef} />
+          <Box>
+            <CalendarViewModeTabs ref={viewModeTabsRef} />
+            {viewTabsHint}
+          </Box>
           <CalendarNavigation ref={navigationRef} onPrevious={handlePrevious} onNext={handleNext} />
         </HStack>
       </Flex>

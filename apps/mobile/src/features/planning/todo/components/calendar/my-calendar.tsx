@@ -22,14 +22,17 @@ import {
 } from '../../utils/calendar-grid.view-model';
 import { Calendar } from './calendar';
 import { CalendarGrid, type CalendarPageProps } from './calendar-grid';
+import { CalendarTitleBar } from './calendar-title-bar';
 import { CalendarYearPager, type CalendarYearProps } from './calendar-year-pager';
 
 interface MyCalendarProps {
   /** 반복을 미리 만드는 기간을 넘긴 날에 달력 아래에 두는 안내. 스스로 열 차례는 화면이 정해 안내에 넘긴다 */
   repeatHorizonHint: ReactNode;
+  /** 년 보기를 알리는 처음 안내. 기간 안내가 보이는 동안에는 두지 않는다 */
+  yearHint: ReactNode;
 }
 
-export function MyCalendar({ repeatHorizonHint }: MyCalendarProps) {
+export function MyCalendar({ repeatHorizonHint, yearHint }: MyCalendarProps) {
   const [view, { closeYear }] = useCalendarView();
   const [selectedDateKey] = useFeedDateKey();
   const todayKey = useTodayKey();
@@ -37,7 +40,9 @@ export function MyCalendar({ repeatHorizonHint }: MyCalendarProps) {
   // 월 보기는 그 달이 일부라도 넘어가면(표시가 끊겨 보인다), 주와 한 해 보기는 고른 날이 넘어가면 안내한다
   const isHorizonHintVisible = match(view)
     .with('month', () => isMonthBeyondRepeatHorizon({ dateKey: selectedDateKey, todayKey }))
-    .with(P.union('week', 'year'), () => isBeyondRepeatHorizon({ dateKey: selectedDateKey, todayKey }))
+    .with(P.union('week', 'year'), () =>
+      isBeyondRepeatHorizon({ dateKey: selectedDateKey, todayKey }),
+    )
     .exhaustive();
 
   const status = match({ isError, isHorizonHintVisible })
@@ -56,7 +61,14 @@ export function MyCalendar({ repeatHorizonHint }: MyCalendarProps) {
     },
   });
 
-  return <Calendar page={MyCalendar.Page} year={MyCalendar.Year} status={status} />;
+  return (
+    <Calendar
+      page={MyCalendar.Page}
+      year={MyCalendar.Year}
+      titleBar={<CalendarTitleBar viewTabsHint={isHorizonHintVisible ? undefined : yearHint} />}
+      status={status}
+    />
+  );
 }
 
 /** 보고 있는 달이나 해를 받았는지. 쪽이 읽는 것과 같은 키라 요청이 늘지 않는다 */

@@ -1477,6 +1477,48 @@ describe('FeedScreen', () => {
       expect(getShownCoachmarks()).toEqual([]);
     });
 
+    it('월 보기를 처음 열면 년 보기 안내를 띄우고, 년 보기를 열면 끝낸다', async () => {
+      // Given
+      const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({
+        guard: 'closed',
+        seen: ['friend-strip', 'ai-feature-update'],
+      });
+      await screen.findByText('운동');
+      await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
+      expect(getShownCoachmarks()).toEqual([]);
+
+      // When
+      await fireEvent.press(screen.getByRole('tab', { name: '월 보기' }));
+
+      // Then
+      await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
+      expect(getShownCoachmarks()).toEqual([{ kind: 'calendar-year' }]);
+
+      // When
+      await fireEvent.press(screen.getByRole('tab', { name: '년 보기' }));
+
+      // Then
+      await waitFor(() => expect(screen.queryByTestId('hint-popover')).toBeNull());
+      expect(records.hasSeen({ accountId: ME_ID, kind: 'calendar-year' })).toBe(true);
+    });
+
+    it('AI 제안 입구 안내가 남은 동안에는 월 보기를 열어도 년 보기 안내를 미룬다', async () => {
+      // Given
+      const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({
+        guard: 'closed',
+        seen: ['friend-strip'],
+      });
+      await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
+
+      // When
+      await fireEvent.press(screen.getByRole('tab', { name: '월 보기' }));
+      await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
+
+      // Then
+      expect(getShownCoachmarks()).toEqual([{ kind: 'ai-feature-update' }]);
+      expect(records.hasSeen({ accountId: ME_ID, kind: 'calendar-year' })).toBe(false);
+    });
+
     it('보는 날이 미리 만드는 기간 안이면 반복 안내 줄을 두지 않는다', async () => {
       // When
       await renderFeed();

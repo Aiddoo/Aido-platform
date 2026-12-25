@@ -4,6 +4,7 @@ import { getNowInstant } from '@src/shared/date/clock';
 import type { Instant } from '@src/shared/date/instant';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import {
+  Box,
   HintPopoverContent,
   type HintPopoverContentProps,
   MicIcon,
@@ -51,8 +52,7 @@ interface CoachmarkPopoverProps
   description: string;
   /** 대상이 지금 안내할 상태인지. false면 바로 감추고 본 것으로 남기지 않는다 */
   isEnabled?: boolean;
-  isForced?: boolean;
-  /** false면 먼저 뜰 화면(알림 화면·새로운 기능)이 남아 자동으로 열지 않는다. 사용자가 연 안내(`isForced`)는 기다리지 않는다 */
+  /** false면 먼저 뜰 화면(알림 화면·새로운 기능)이 남아 자동으로 열지 않는다 */
   shouldAutoOpen?: boolean;
   onDismiss?: () => void;
   /** 대상이 지금 눌리지 않을 때. `Popover.Trigger`가 대상의 비활성을 덮어써 여기로 받는다 */
@@ -72,7 +72,6 @@ export function CoachmarkPopover({
   title,
   description,
   isEnabled = true,
-  isForced = false,
   shouldAutoOpen = true,
   onDismiss,
   isTargetDisabled = false,
@@ -97,11 +96,11 @@ export function CoachmarkPopover({
   const targetRef = useRef<ComponentRef<typeof View>>(null);
   const isSettled = useIsCoachmarkSettled({
     // 시트·다이얼로그는 route가 아니라 포커스를 가져가지 않아, 가려진 대상의 말풍선이 그 위에 뜨지 않게 닫아 두고 걷히면 다시 연다
-    isVisible: isFocused && isSheetPresented && !hasActiveOverlay && (shouldAutoOpen || isForced),
+    isVisible: isFocused && isSheetPresented && !hasActiveOverlay && shouldAutoOpen,
     restartKey: dismissKey,
     onScreenTargetRef: shouldWaitUntilOnScreen ? targetRef : undefined,
   });
-  const isOpen = accountId != null && (isPending || isForced) && isEnabled && isSettled;
+  const isOpen = accountId != null && isPending && isEnabled && isSettled;
   const shownDismissKeyRef = useRef(dismissKey);
   /** 대상이 움직여 닫았다 다시 여는 것은 같은 노출이다. 사용자가 닫아야 끝난다 */
   const hasTrackedShownRef = useRef(false);
@@ -119,7 +118,7 @@ export function CoachmarkPopover({
   }, [isOpen, kind, trackEvent]);
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen && (isPending || isForced)) {
+    if (!nextOpen && isPending) {
       // 말풍선을 연 적 없이 닫히면 shown 없는 dismissed로 지표가 부풀지 않게 센다
       if (hasTrackedShownRef.current) {
         trackEvent('coachmark_dismissed', { kind });
@@ -133,7 +132,7 @@ export function CoachmarkPopover({
   const closeForMovedTarget = useEffectEvent(() => {
     // 스쳐 지나간 자동 안내는 그대로 남긴다. 닫는 일은 위 기다림이 맡고, 멈추면 새 자리에서 다시 열린다
     const openedAt = openedAtRef.current;
-    if (isOpen && (isForced || (openedAt != null && isReadLongEnough(openedAt, getNowInstant())))) {
+    if (isOpen && openedAt != null && isReadLongEnough(openedAt, getNowInstant())) {
       handleOpenChange(false);
     }
   });
@@ -170,6 +169,22 @@ export function CoachmarkPopover({
     </Popover>
   );
 }
+
+/** 대상 위에 겹쳐 말풍선이 잴 자리만 잡는다. 대상이 스스로 누름을 받는 부품일 때 대상 대신 넣는다 */
+function CoachmarkPopoverAnchor(props: ComponentProps<typeof Box>) {
+  return (
+    <Box
+      // Android가 빈 View를 합치면 말풍선이 자리를 잴 수 없다
+      collapsable={false}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      className="absolute inset-0"
+      {...props}
+    />
+  );
+}
+CoachmarkPopover.Anchor = CoachmarkPopoverAnchor;
 
 interface UseIsCoachmarkSettledOptions {
   isVisible: boolean;

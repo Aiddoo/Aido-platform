@@ -38,12 +38,15 @@ interface CalendarProps {
   page?: ComponentType<CalendarPageProps>;
   /** 한 해. 자기 해의 완료 기록을 읽어 CalendarYearPager로 그린다 */
   year?: ComponentType<CalendarYearProps>;
+  /** 제목 줄. 안내를 붙일 때만 넘긴다 */
+  titleBar?: ReactNode;
   status?: ReactNode;
 }
 
 export function Calendar({
   page = CalendarGrid,
   year: Year = CalendarYearPager,
+  titleBar = <CalendarTitleBar />,
   status,
 }: CalendarProps) {
   const [view] = useCalendarView();
@@ -52,7 +55,7 @@ export function Calendar({
 
   return (
     <VStack className="bg-background">
-      <CalendarTitleBar />
+      {titleBar}
 
       {view !== 'year' && <WeekdayRow />}
 

@@ -46,8 +46,7 @@ async function renderHint({
   );
   const userHttpClient = createHttpClientStub();
   userHttpClient.get.mockResolvedValue(ok(createCurrentUserDto()));
-  // 내 정보가 오면 CoachmarkPopover가 대상을 Popover 안으로 옮겨 다시 마운트한다.
-  // 그 전에 찾은 줄은 떨어져 나가 눌러도 아무 일이 없으므로, 앱처럼 캐시에 넣고 시작한다.
+  // 처음 안내는 계정을 알아야 열린다. 앱처럼 내 정보를 캐시에 넣고 시작한다
   const queryClient = createTestQueryClient();
   const { userApi } = createTestDi({ ports: { httpClient: userHttpClient } });
   queryClient.setQueryData(USER_QUERY_KEYS.me(), unwrap(await userApi.getCurrentUser()));

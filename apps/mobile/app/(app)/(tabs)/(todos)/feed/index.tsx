@@ -20,6 +20,7 @@ import { usePushOnboardingGuardState } from '@src/features/notification/hooks/us
 import { TodoImportEntryNotice } from '@src/features/planning/todo-import/components/todo-import-entry-notice';
 import { AddTodoRequestEntry } from '@src/features/planning/todo/components/add-todo-request-entry';
 import { Calendar } from '@src/features/planning/todo/components/calendar/calendar';
+import { CalendarYearHint } from '@src/features/planning/todo/components/calendar/calendar-year-hint';
 import { FriendCalendar } from '@src/features/planning/todo/components/calendar/friend-calendar';
 import { MyCalendar } from '@src/features/planning/todo/components/calendar/my-calendar';
 import { RepeatHorizonHint } from '@src/features/planning/todo/components/calendar/repeat-horizon-hint';
@@ -215,6 +216,9 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
 
   // 말풍선은 열 때 잰 자리에 머물러 피드가 움직이는 동안 AI 제안 입구 안내를 내렸다가 멈춘 자리에서 다시 잰다
   const [isScrolling, setIsScrolling] = useState(false);
+  // 년 보기 안내는 맨 뒤라 AI 제안 입구 안내까지 끝낸 뒤에 연다
+  const [isSuggestionHintPending] = useMyPendingCoachmark('ai-feature-update');
+  const shouldShowYearHint = shouldShowSuggestionHint && !isSuggestionHintPending;
   // 할 일을 지우거나 카드가 접히면 스크롤 없이도 입구가 옮겨 간다
   const [suggestionEntryTop, setSuggestionEntryTop] = useState<number>();
 
@@ -241,7 +245,10 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
     >
       <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
         <AddTodoRequestEntry />
-        <MyCalendar repeatHorizonHint={<RepeatHorizonHint shouldShowHint={shouldShowHint} />} />
+        <MyCalendar
+          repeatHorizonHint={<RepeatHorizonHint shouldShowHint={shouldShowHint} />}
+          yearHint={<CalendarYearHint shouldShowHint={shouldShowYearHint && !isScrolling} />}
+        />
 
         <Spacing size={12} />
 

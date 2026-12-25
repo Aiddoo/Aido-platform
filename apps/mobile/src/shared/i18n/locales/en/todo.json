@@ -281,6 +281,10 @@
     "weekView": "Week view",
     "monthView": "Month view",
     "yearView": "Year view",
+    "yearHint": {
+      "title": "See your whole year",
+      "description": "Tap Y to see all twelve months on one screen."
+    },
     "progress": "{{completed}} of {{total}} to-dos done",
     "monthCompleteDays_one": "{{month}}, {{count}} day cleared",
     "monthCompleteDays_other": "{{month}}, {{count}} days cleared",

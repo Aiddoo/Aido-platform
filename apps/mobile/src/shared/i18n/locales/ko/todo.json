@@ -268,6 +268,10 @@
     "weekView": "주 보기",
     "monthView": "월 보기",
     "yearView": "년 보기",
+    "yearHint": {
+      "title": "한 해를 한눈에 볼 수 있어요",
+      "description": "‘년’을 누르면 열두 달을 한 화면에서 봐요."
+    },
     "progress": "할 일 {{total}}개 중 {{completed}}개 완료",
     "monthCompleteDays": "{{month}}, 다 한 날 {{count}}일",
     "legend": {

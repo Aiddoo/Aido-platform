@@ -100,7 +100,7 @@ async function renderMyCalendar({
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: 5 * MINUTE_MS } },
   });
-  const view = await renderScreen(<MyCalendar repeatHorizonHint={null} />, {
+  const view = await renderScreen(<MyCalendar repeatHorizonHint={null} yearHint={null} />, {
     di: createTestDi({
       ports: {
         httpClient,
