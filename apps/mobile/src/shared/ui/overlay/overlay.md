@@ -47,7 +47,7 @@ const choice = await openSheet<UpsellChoice>(
     footer: (close) => (
       <PremiumUpsell.Actions
         onSubscribe={() => close('subscribe')}
-        onLater={() => close('dismiss')}
+        onClose={() => close('dismiss')}
       />
     ),
     dismissedValue: 'dismiss',

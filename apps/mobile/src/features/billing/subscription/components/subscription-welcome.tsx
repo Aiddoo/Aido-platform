@@ -8,9 +8,9 @@ import { H3, HStack, Mascot, SettingsListGroup, Text, VStack } from '@src/shared
 import type { Href } from 'expo-router';
 
 import type { PremiumQuickstartAction } from '../constants/subscription.events';
-import type { EntitlementFeature } from '../domains/feature-quota.model';
 import type { SubscriptionPlan } from '../domains/subscription-plan.model';
 import { useCheckoutRoute } from '../hooks/use-checkout-route';
+import { useResumableFeature } from '../hooks/use-resumable-feature';
 import { getPlanPriceLabelKey } from '../utils/subscription-label.view-model';
 import { findTrialSchedule } from '../utils/trial-schedule.view-model';
 
@@ -79,16 +79,13 @@ export function SubscriptionWelcome({
   );
 }
 
-interface SubscriptionWelcomeQuickstartProps {
-  /** 아래 버튼이 이어 줄 기능. 같은 일을 또 두지 않는다 */
-  resumableFeature: EntitlementFeature | null;
-}
-
 /** 산 뒤 바로 해 볼 만한 일 */
-function SubscriptionWelcomeQuickstart({ resumableFeature }: SubscriptionWelcomeQuickstartProps) {
+function SubscriptionWelcomeQuickstart() {
   const { t } = useTranslation('subscription');
   const { trackEvent } = useTrack();
   const [, leaveTo] = useCheckoutRoute();
+  // 아래 버튼이 이어 줄 기능이라 같은 일을 또 두지 않는다
+  const resumableFeature = useResumableFeature();
   const open = (action: PremiumQuickstartAction, href: Href) => {
     trackEvent('premium_quickstart_tapped', { action });
     leaveTo(href);

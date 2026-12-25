@@ -11,17 +11,14 @@ import { useFormatReceiptDate } from '../hooks/use-format-receipt-date';
 import { useSuspenseSubscriptionReceipt } from '../hooks/use-suspense-subscription-receipt';
 import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
 import { getPlanFeatureLabelKeys, type PlanFeature } from '../utils/plan-feature-label.view-model';
-import {
-  getReceiptDateLabel,
-  type SubscriptionReceiptViewModel,
-} from '../utils/subscription-receipt.view-model';
+import { getReceiptDateLabel } from '../utils/subscription-receipt.view-model';
 import { PlanSummary } from './plan-summary';
 import { SubscriptionBillingList } from './subscription-billing-list';
 
 /** 이용 중인 구독. 지금 상태와 다음 결제, 이번 달 쓴 만큼, 쓸 수 있는 혜택 순서다 */
 export function SubscriptionReceipt() {
   const { t } = useTranslation('subscription');
-  const { variant, footnote } = useSuspenseSubscriptionReceipt();
+  const { variant } = useSuspenseSubscriptionReceipt();
 
   return (
     <VStack gap={12}>
@@ -40,7 +37,7 @@ export function SubscriptionReceipt() {
 
         <VStack gap={4}>
           <SubscriptionBillingList />
-          {footnote != null && <Footnote variant={variant} footnote={footnote} />}
+          <Footnote />
         </VStack>
       </Surface>
 
@@ -77,14 +74,14 @@ function SubscriptionReceiptLoading() {
 }
 SubscriptionReceipt.Loading = SubscriptionReceiptLoading;
 
-interface FootnoteProps {
-  variant: SubscriptionReceiptViewModel['variant'];
-  footnote: NonNullable<SubscriptionReceiptViewModel['footnote']>;
-}
-
-function Footnote({ variant, footnote }: FootnoteProps) {
+function Footnote() {
   const { t } = useTranslation('subscription');
+  const { variant, footnote } = useSuspenseSubscriptionReceipt();
   const formatDate = useFormatReceiptDate(getReceiptDateLabel(variant));
+
+  if (footnote == null) {
+    return null;
+  }
 
   return (
     <Text size="b4" color="muted">

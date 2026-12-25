@@ -10,10 +10,10 @@ import { SubscriptionResult } from '@src/features/billing/subscription/component
 import { SubscriptionWelcome } from '@src/features/billing/subscription/components/subscription-welcome';
 import { TrialTimeline } from '@src/features/billing/subscription/components/trial-timeline';
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
-import { PurchaseOriginPolicy } from '@src/features/billing/subscription/domains/purchase-origin.model';
 import type { SubscriptionPlan } from '@src/features/billing/subscription/domains/subscription-plan.model';
 import { useCheckoutRoute } from '@src/features/billing/subscription/hooks/use-checkout-route';
 import { useOpenSubscriptionManagement } from '@src/features/billing/subscription/hooks/use-open-subscription-management';
+import { useResumableFeature } from '@src/features/billing/subscription/hooks/use-resumable-feature';
 import { useSubscriptionParams } from '@src/features/billing/subscription/hooks/use-subscription-params';
 import { useSuspenseSubscriptionReceipt } from '@src/features/billing/subscription/hooks/use-suspense-subscription-receipt';
 import {
@@ -187,12 +187,7 @@ function SubscriptionCheckoutWelcome({
   onDone,
 }: WelcomeProps) {
   const { t } = useTranslation('subscription');
-  const [{ feature }] = useSubscriptionParams();
-  const router = useRouter();
-  const resumableFeature = PurchaseOriginPolicy.findResumableFeature({
-    blockedFeature: feature ?? null,
-    canReturn: router.canGoBack(),
-  });
+  const resumableFeature = useResumableFeature();
   const reminderDateKey = findTrialSchedule(plan, purchasedOn)?.reminderDateKey;
 
   return (
@@ -211,7 +206,7 @@ function SubscriptionCheckoutWelcome({
 
               {reminderDateKey != null && <TrialReminderToggle reminderDateKey={reminderDateKey} />}
 
-              <SubscriptionWelcome.Quickstart resumableFeature={resumableFeature} />
+              <SubscriptionWelcome.Quickstart />
             </VStack>
           </ReadableContent>
         </StyledSafeAreaView>

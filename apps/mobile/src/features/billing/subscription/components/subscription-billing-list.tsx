@@ -16,11 +16,7 @@ import { getReceiptDateLabel } from '../utils/subscription-receipt.view-model';
 export function SubscriptionBillingList() {
   const { t } = useTranslation(['subscription', 'common']);
   const receipt = useSuspenseSubscriptionReceipt();
-  const formatDate = useFormatReceiptDate(getReceiptDateLabel(receipt.variant));
-  const planPrices = usePlanPrices({
-    isEnabled:
-      (receipt.variant === 'paid' || receipt.variant === 'trial') && receipt.details != null,
-  });
+  const formatDate = useFormatBillingDate();
 
   return match(receipt)
     .with({ variant: 'admin' }, ({ details }) => (
@@ -49,7 +45,7 @@ export function SubscriptionBillingList() {
     .with({ variant: 'paid', details: null }, { variant: 'trial', details: null }, () => null)
     .with({ variant: 'paid', details: P.nonNullable }, ({ details }) => (
       <VStack>
-        <PlanRow planType={details.planType} planPrices={planPrices} />
+        <PlanRow planType={details.planType} />
         {match(details.billing)
           .with({ type: 'paymentUnconfirmed' }, ({ date }) => (
             <Row
@@ -91,42 +87,26 @@ export function SubscriptionBillingList() {
             () => <AutoRenewalRow willRenew={details.willRenew} />,
           )
           .exhaustive()}
-        {details.banked != null && (
-          <BankedRewardRow banked={details.banked} formatDate={formatDate} />
-        )}
+        {details.banked != null && <BankedRewardRow banked={details.banked} />}
       </VStack>
     ))
     .with({ variant: 'trial', details: P.nonNullable }, ({ details }) => (
       <VStack>
-        <PlanRow planType={details.planType} planPrices={planPrices} />
+        <PlanRow planType={details.planType} />
         <Row
           type="trialEndsOn"
           label={t('receipt.rows.trialEndsOn')}
           value={formatDate(details.trialEndsOn)}
         />
         {match(details.billing)
-          .with({ type: 'firstBillingDate' }, ({ date }) => {
-            const price = planPrices[details.planType ?? TRIAL_FALLBACK_PLAN_TYPE];
-
-            return (
-              <Row
-                type="firstBillingDate"
-                label={t('receipt.rows.firstBillingDate')}
-                value={
-                  price == null
-                    ? formatDate(date)
-                    : t('receipt.rows.dateWithPrice', { date: formatDate(date), price })
-                }
-              />
-            );
-          })
+          .with({ type: 'firstBillingDate' }, ({ date }) => (
+            <FirstBillingDateRow date={date} planType={details.planType} />
+          ))
           .with({ type: 'renewalPending' }, () => <RenewalPendingRow />)
           .with(null, () => null)
           .exhaustive()}
         <AutoRenewalRow willRenew={details.willRenew} />
-        {details.banked != null && (
-          <BankedRewardRow banked={details.banked} formatDate={formatDate} />
-        )}
+        {details.banked != null && <BankedRewardRow banked={details.banked} />}
       </VStack>
     ))
     .with({ variant: 'reward', details: null }, () => null)
@@ -222,15 +202,9 @@ function SubscriptionBillingListLoading() {
 }
 SubscriptionBillingList.Loading = SubscriptionBillingListLoading;
 
-function PlanRow({
-  planType,
-  planPrices,
-}: {
-  planType: PlanType | null;
-  planPrices: Record<PlanType, string | null>;
-}) {
+function PlanRow({ planType }: { planType: PlanType | null }) {
   const { t } = useTranslation('subscription');
-  const price = planType == null ? null : planPrices[planType];
+  const price = usePlanPrice(planType);
   const name = t(planType == null ? 'receipt.rows.planUnknown' : getPlanNameLabelKey(planType));
 
   return (
@@ -238,6 +212,24 @@ function PlanRow({
       type="plan"
       label={t('receipt.rows.plan')}
       value={price == null ? name : t('receipt.rows.planWithPrice', { plan: name, price })}
+    />
+  );
+}
+
+function FirstBillingDateRow({ date, planType }: { date: Instant; planType: PlanType | null }) {
+  const { t } = useTranslation('subscription');
+  const formatDate = useFormatBillingDate();
+  const price = usePlanPrice(planType ?? TRIAL_FALLBACK_PLAN_TYPE);
+
+  return (
+    <Row
+      type="firstBillingDate"
+      label={t('receipt.rows.firstBillingDate')}
+      value={
+        price == null
+          ? formatDate(date)
+          : t('receipt.rows.dateWithPrice', { date: formatDate(date), price })
+      }
     />
   );
 }
@@ -268,14 +260,9 @@ function AutoRenewalRow({ willRenew }: { willRenew: boolean }) {
   );
 }
 
-function BankedRewardRow({
-  banked,
-  formatDate,
-}: {
-  banked: { days: number; endsAt: Instant | null };
-  formatDate: (date: Instant) => string;
-}) {
+function BankedRewardRow({ banked }: { banked: { days: number; endsAt: Instant | null } }) {
   const { t } = useTranslation('subscription');
+  const formatDate = useFormatBillingDate();
 
   return (
     <Row
@@ -290,20 +277,24 @@ function BankedRewardRow({
   );
 }
 
+/** 출처마다 날짜 표기가 달라 줄이 지금 영수증에 맞는 표기를 읽는다 */
+function useFormatBillingDate() {
+  const { variant } = useSuspenseSubscriptionReceipt();
+  return useFormatReceiptDate(getReceiptDateLabel(variant));
+}
+
 /** 서버는 금액을 몰라(국가별 스토어 가격) 스토어에서 붙이고, 영수증은 서버 값으로 그려야 해 못 받아도 던지지 않는다 */
-function usePlanPrices({ isEnabled }: { isEnabled: boolean }): Record<PlanType, string | null> {
+function usePlanPrice(planType: PlanType | null): string | null {
   const { t } = useTranslation('subscription');
   const { data: availability } = useQuery({
     ...useGetOfferingsQueryOptions(),
-    enabled: isEnabled,
     throwOnError: false,
   });
-  const offering = availability?.status === 'available' ? availability.offering : null;
-  const formatPlanPrice = (planType: PlanType) => {
-    const plan =
-      offering == null ? null : SubscriptionOfferingPolicy.findPlanByType(offering, planType);
-    return plan == null ? null : t(getPlanPriceLabelKey(planType), { price: plan.priceString });
-  };
 
-  return { annual: formatPlanPrice('annual'), monthly: formatPlanPrice('monthly') };
+  if (planType == null || availability?.status !== 'available') {
+    return null;
+  }
+
+  const plan = SubscriptionOfferingPolicy.findPlanByType(availability.offering, planType);
+  return plan == null ? null : t(getPlanPriceLabelKey(planType), { price: plan.priceString });
 }
