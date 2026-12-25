@@ -428,6 +428,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           dark: { backgroundColor: SPLASH_COLORS.dark },
         },
       ],
+      './plugins/withIosSplashBundleImages',
 
       [
         'expo-font',
