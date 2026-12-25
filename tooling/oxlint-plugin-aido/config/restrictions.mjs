@@ -234,7 +234,7 @@ const PROPERTY_BANS = {
   alert: {
     object: 'Alert',
     property: 'alert',
-    message: 'Alert.alert 대신 useConfirmDialog를 씁니다.',
+    message: 'Alert.alert 대신 useConfirmBottomSheet를 씁니다.',
   },
   objectAssign: {
     object: 'Object',

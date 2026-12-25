@@ -27,7 +27,7 @@ async function renderMultiDayTodoActions() {
     withOverlay: true,
     di: createTestDi({ ports: { httpClient: createHttpClientStub(), queryClient } }),
   });
-  // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않는다
+  // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않는다
   const opening = fireEvent.press(screen.getByTestId('todo-action-delete'));
   await screen.findByText(DIALOG_TITLE);
 

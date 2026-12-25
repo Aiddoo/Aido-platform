@@ -133,7 +133,7 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
 - 본문: `@멘션`을 중첩 Text로 한 문단에 그린다. `replyTo.authorName`이 null이면(탈퇴·차단) 멘션 없이 본문만.
 - 묘비(`deleted`)·차단(`blockedAuthor`): 흐린 아바타 + 안내 문구. 좋아요·답글·`⋯` 없음.
 - `⋯`와 길게 누르기: 같은 heroui-native `Menu`에 `MenuActionItem`을 넣는다. 내 글은 수정·복사 / 삭제, 남의 글은 복사 / 신고·차단,
-  내 할 일의 남의 글은 삭제도 보인다. 삭제는 항상 `useConfirmDialog`로 확인하고, 답글이 남는 댓글이면 묘비로 남는다고 안내한다.
+  내 할 일의 남의 글은 삭제도 보인다. 삭제는 항상 `useConfirmBottomSheet`로 확인하고, 답글이 남는 댓글이면 묘비로 남는다고 안내한다.
   복사는 공용 `useCopyToClipboard`(성공·실패 토스트와 실패 로그 키)를 쓴다. 길게 누르기 메뉴의 동작은 본문의 `accessibilityActions`에도 같은 이름으로 두어 스크린리더가 쓴다([Link](./architecture/state-and-routing.md#link)).
 
 ### 더블탭 하트

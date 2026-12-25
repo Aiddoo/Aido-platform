@@ -13,7 +13,7 @@ import { CONSENT_QUERY_KEYS } from '../queries/consent-query-keys';
 import { AiDataSharingSetting } from './ai-data-sharing-setting';
 
 describe('AiDataSharingSetting', () => {
-  it('동의 철회가 실패하면 토글을 되돌리고 확인 다이얼로그를 남겨 다시 누르거나 취소할 수 있다', async () => {
+  it('동의 철회가 실패하면 토글을 되돌리고 확인 시트를 남겨 다시 누르거나 취소할 수 있다', async () => {
     // Given
     const httpClient = createHttpClientStub();
     const withdrawal = Promise.withResolvers<Result<unknown, ApiError>>();
@@ -34,7 +34,7 @@ describe('AiDataSharingSetting', () => {
       withOverlay: true,
       di: createTestDi({ ports: { httpClient, queryClient } }),
     });
-    // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않는다
+    // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않는다
     const opening = fireEvent(
       screen.getByTestId('ai-data-sharing-toggle'),
       'selectedChange',

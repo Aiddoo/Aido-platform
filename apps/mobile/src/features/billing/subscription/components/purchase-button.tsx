@@ -191,7 +191,7 @@ function PurchaseDisclosure({ plan, trialEndDateKey, isPlanLoading }: PurchaseDi
   );
 }
 
-/** 돈이 빠져나갔을 수도 있는 결제 실패는 지나가는 토스트 대신 다이얼로그로 문의할 길을 남긴다 */
+/** 돈이 빠져나갔을 수도 있는 결제 실패는 지나가는 토스트 대신 확인 시트로 문의할 길을 남긴다 */
 function useOfferPurchaseInquiry() {
   const { t } = useTranslation(['subscription', 'common']);
   const confirmBottomSheet = useConfirmBottomSheet();
@@ -202,7 +202,7 @@ function useOfferPurchaseInquiry() {
     if (failure.type !== 'contactSupport') {
       return;
     }
-    // 다이얼로그가 닫힐 때까지 구매 버튼이 돌지 않게 기다리지 않는다
+    // 확인 시트가 닫힐 때까지 구매 버튼이 돌지 않게 기다리지 않는다
     confirmBottomSheet
       .openAsync({
         title: t(failure.titleKey),

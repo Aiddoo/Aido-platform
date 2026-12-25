@@ -340,7 +340,7 @@ describe('SubscriptionScreen', () => {
     expect(purchases.purchase).toHaveBeenCalledTimes(1);
   });
 
-  it('스토어 연결이 끊겨 결제를 마치지 못하면 문의할 수 있는 다이얼로그를 띄운다', async () => {
+  it('스토어 연결이 끊겨 결제를 마치지 못하면 문의할 수 있는 확인 시트를 띄운다', async () => {
     // Given
     const user = userEvent.setup();
     const { purchases, analytics } = await renderSubscriptionScreen(FREE, () =>

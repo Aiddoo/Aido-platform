@@ -100,8 +100,7 @@ route 시트 안에서는 시트를 먼저 닫고 문의 화면을 엽니다. `o
 >
 ```
 
-`ConfirmDialog` 같은 다이얼로그는 버튼 배치를 그대로 두고 설명 자리에 `QueryErrorActions.Inquiry`를 둡니다.
-`onPress`를 넘기지 않으면 바로 문의 화면으로 이동하고, 먼저 닫아야 하는 곳은 받은 `href`로 닫은 뒤 이동하는 `onPress`를 넘깁니다.
+`QueryErrorActions.Inquiry`만 따로 둘 때 `onPress`를 넘기지 않으면 바로 문의 화면으로 이동하고, 먼저 닫아야 하는 곳은 받은 `href`로 닫은 뒤 이동하는 `onPress`를 넘깁니다.
 
 ## 예상한 상태(404·403)
 

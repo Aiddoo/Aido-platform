@@ -438,7 +438,7 @@ function EditModeGuideTooltip() {
   );
 }
 
-/** 행이 띄운 다이얼로그는 낙관적으로 빠지는 행과 함께 내려가므로 행보다 오래 사는 목록이 띄운다 */
+/** 행이 띄운 확인 시트는 낙관적으로 빠지는 행과 함께 내려가므로 행보다 오래 사는 목록이 띄운다 */
 function useConfirmRemoveFriend() {
   const { t } = useTranslation(['common', 'friend']);
   const confirmBottomSheet = useConfirmBottomSheet();

@@ -5,7 +5,6 @@ import {
   type CreateTodoBatchVariables,
   useCreateTodoBatchMutationOptions,
 } from '@src/features/planning/todo/queries/todo-batch.mutations';
-import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useTranslation } from '@src/shared/i18n';
 import { useConfirmBottomSheet } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
@@ -27,7 +26,7 @@ interface UseCreatePastedTodosOptions {
 }
 
 interface PastedTodosActions {
-  /** 줄마다 할 일로 만들지 묻고, 그러자고 하면 한 번에 만든다. 실패하면 다이얼로그가 남아 다시 누를 수 있다 */
+  /** 줄마다 할 일로 만들지 묻고, 그러자고 하면 한 번에 만든다. 실패하면 확인 시트가 남아 다시 누를 수 있다 */
   offer: (pasted: PastedTodoTitles) => Promise<void>;
   /** 만들었다. 시트가 내려가는 동안 같은 글을 다시 저장하지 않게 막는 데 쓴다 */
   isCreated: boolean;
@@ -42,7 +41,6 @@ export function useCreatePastedTodos({
 }: UseCreatePastedTodosOptions): PastedTodosActions {
   const { t } = useTranslation('todo');
   const confirmBottomSheet = useConfirmBottomSheet();
-  const dismissKeyboard = useDismissKeyboard();
   const idGenerator = useIdGenerator();
   const createTodoBatch = useMutation(useCreateTodoBatchMutationOptions());
   const isOfferingRef = useRef(false);
@@ -76,8 +74,6 @@ export function useCreatePastedTodos({
     let created: readonly Todo[] = [];
 
     isOfferingRef.current = true;
-    // 다이얼로그는 화면 가운데라 키보드가 버튼을 가린다
-    dismissKeyboard();
     const isCreated = await confirmBottomSheet
       .openAsync({
         title: t('paste.title', { count }),
@@ -88,14 +84,17 @@ export function useCreatePastedTodos({
         onConfirm: async () => {
           created = await createTodoBatch.mutateAsync(attempt);
         },
+        onCloseStart: () => {
+          if (created.length === 0) {
+            onKeptAsOne();
+          }
+        },
       })
       .finally(() => {
         isOfferingRef.current = false;
       });
     if (isCreated) {
       onCreated(created);
-    } else {
-      onKeptAsOne();
     }
   };
 

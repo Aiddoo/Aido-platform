@@ -16,7 +16,7 @@ type ConfirmTodoCommentDelete = (comment: TodoComment) => Promise<void>;
 
 const TodoCommentDeleteContext = createContext<ConfirmTodoCommentDelete | null>(null);
 
-/** 지운 행은 낙관적 갱신으로 바로 빠져 행이 띄운 다이얼로그도 사라지므로 행보다 오래 사는 세션이 띄운다 */
+/** 지운 행은 낙관적 갱신으로 바로 빠져 행이 띄운 확인 시트도 사라지므로 행보다 오래 사는 세션이 띄운다 */
 export function TodoCommentDeleteProvider({ children }: PropsWithChildren) {
   const { t } = useTranslation(['todoComment', 'common']);
   const [todoId] = useTodoId();
@@ -50,7 +50,7 @@ export function TodoCommentDeleteProvider({ children }: PropsWithChildren) {
         try {
           await deleteComment({ comment });
         } catch (error) {
-          // 이미 지워졌으면 지운 것과 같아 다이얼로그를 닫는다. 안내는 mutation이 했다
+          // 이미 지워졌으면 지운 것과 같아 확인 시트를 닫는다. 안내는 mutation이 했다
           if (!isTodoCommentUnavailableError(error)) {
             throw error;
           }
