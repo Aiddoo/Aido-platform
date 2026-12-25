@@ -33,7 +33,7 @@
   "withdraw": {
     "action": "Delete account",
     "confirmTitle": "Delete your account?",
-    "confirmDescription": "You can restore it within {{days}} days.",
+    "confirmDescription": "Sign in again by {{date}} to restore it.",
     "confirmAction": "Delete"
   },
   "profile": {

@@ -33,7 +33,7 @@
   "withdraw": {
     "action": "탈퇴하기",
     "confirmTitle": "탈퇴할까요?",
-    "confirmDescription": "탈퇴한 뒤 {{days}}일 이내에 복구할 수 있어요.",
+    "confirmDescription": "{{date}}까지 다시 로그인하면 되돌릴 수 있어요.",
     "confirmAction": "탈퇴하기"
   },
   "profile": {
