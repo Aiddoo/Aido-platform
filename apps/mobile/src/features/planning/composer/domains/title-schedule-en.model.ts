@@ -21,6 +21,7 @@ import {
   findMonthDayDateKey,
   findMonthlyDateKey,
   findMonthlyRepeat,
+  findTimeMeridiem,
   findTitleWord,
   findUpcomingDateKey,
   isClockNotation,
@@ -515,7 +516,10 @@ function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | 
     word: found,
     hour: time.hour,
     minute: time.minute,
-    meridiem: findMeridiem(dayPart) ?? (time.isTwentyFourHour === true ? 'AM' : null),
+    meridiem: findTimeMeridiem({
+      written: findMeridiem(dayPart),
+      isTwentyFourHour: time.isTwentyFourHour === true,
+    }),
   };
 }
 

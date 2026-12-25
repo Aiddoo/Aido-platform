@@ -22,6 +22,7 @@ import {
   findMonthlyDateKey,
   findMonthlyRepeat,
   findSlashDateKey,
+  findTimeMeridiem,
   findTitleWord,
   findUpcomingDateKey,
   isClockNotation,
@@ -88,7 +89,7 @@ const WEEKS_AHEAD_BY_WORD = new Map<string, number>([
   ['다담주', 2],
 ]);
 const MORNING_PERIODS = new Set(['오전', '새벽', '아침']);
-// "밤 1시"는 새벽이다. 밤 12시는 오늘 밤인지 자정인지 갈려 읽지 않는다
+// "밤 1시"는 새벽이다
 const LAST_NIGHT_HOUR_AFTER_MIDNIGHT = 5;
 // "낮 11시"는 오전이다
 const FIRST_DAYTIME_HOUR = 10;
@@ -325,7 +326,7 @@ const SPOKEN_TIME = timeWord(
   `(?:이따가?\\s?)?(?:(${PERIOD})\\s?)?(\\d{1,2}|${NUMBER_WORD})\\s?시(?!\\s바삐)(?:\\s?(반|\\d{1,2}분))?(?:쯤에?|경에?|부터|에|${OPEN_END})?`,
 );
 const DIGITAL_TIME = timeWord(
-  `(이따가?\\s?)?(?:(오전|오후)\\s?)?(\\d{1,2}):(\\d{2})(?:(쯤에?|경에?|에)|부터|${OPEN_END})?`,
+  `(이따가?\\s?)?(?:(${PERIOD})\\s?)?(\\d{1,2}):(\\d{2})(?:(쯤에?|경에?|에)|부터|${OPEN_END})?`,
 );
 const NOON = timeWord('(?:낮\\s?)?정오에?');
 
@@ -340,6 +341,11 @@ function findMeridiem(period: string | undefined, hour: number): TitleMeridiem |
   return isMorning ? 'AM' : 'PM';
 }
 
+// 오늘 밤인지 자정인지 갈려 읽지 않는다
+function isTwelveAtNight(period: string | undefined, hour: number): boolean {
+  return period === '밤' && hour === NOON_HOUR;
+}
+
 function findDigitalTime(title: string, dayWord: TitleWord | null): SpokenTime | null {
   const found = findTitleWord(title, DIGITAL_TIME);
   if (found == null) {
@@ -351,11 +357,17 @@ function findDigitalTime(title: string, dayWord: TitleWord | null): SpokenTime |
     return null;
   }
   const hour = Number(hourText);
+  if (isTwelveAtNight(period, hour)) {
+    return null;
+  }
   return {
     word: found,
     hour,
     minute: Number(minuteText),
-    meridiem: isTwentyFourHourText(hourText) ? 'AM' : findMeridiem(period, hour),
+    meridiem: findTimeMeridiem({
+      written: findMeridiem(period, hour),
+      isTwentyFourHour: isTwentyFourHourText(hourText),
+    }),
   };
 }
 
@@ -370,14 +382,17 @@ function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | 
   }
   const [period, hourText = '', minuteText] = found.groups;
   const hour = toNumber(hourText);
-  if (period === '밤' && hour === NOON_HOUR) {
+  if (isTwelveAtNight(period, hour)) {
     return null;
   }
   return {
     word: found,
     hour,
     minute: toMinute(minuteText),
-    meridiem: isTwentyFourHourText(hourText) ? 'AM' : findMeridiem(period, hour),
+    meridiem: findTimeMeridiem({
+      written: findMeridiem(period, hour),
+      isTwentyFourHour: isTwentyFourHourText(hourText),
+    }),
   };
 }
 

@@ -129,6 +129,17 @@ export function isTwentyFourHourText(hourText: string): boolean {
   return /^0\d$/u.test(hourText);
 }
 
+/** 글에 쓴 때가 먼저다. 안 썼으면 "08:30"처럼 0을 붙인 시각만 오전이다 */
+export function findTimeMeridiem({
+  written,
+  isTwentyFourHour,
+}: {
+  written: TitleMeridiem | null;
+  isTwentyFourHour: boolean;
+}): TitleMeridiem | null {
+  return written ?? (isTwentyFourHour ? 'AM' : null);
+}
+
 const AM_PM_TIME = '(\\d{1,2})(?::(\\d{2}))?\\s?([ap])\\.?m\\.?(?![a-z])';
 
 /** 한국어·일본어 제목에도 쓰는 "3pm"·"3:30 PM" */

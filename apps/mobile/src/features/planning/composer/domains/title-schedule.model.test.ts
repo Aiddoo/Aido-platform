@@ -307,6 +307,55 @@ describe('findTitleSchedule', () => {
     });
   });
 
+  describe('때를 쓴 숫자 시각', () => {
+    const wednesday = { today: '2026-10-28', now: '10:00' };
+
+    it.each<[string, Expected]>([
+      ['오후 08:30 회의', read('회의', null, '20:30')],
+      ['오후 03시 회의', read('회의', null, '15:00')],
+      ['午後08:30 会議', read('会議', null, '20:30')],
+      ['今夜08:30 会議', read('会議', '2026-10-28', '20:30')],
+      ['Meet tonight at 08:30', read('Meet', '2026-10-28', '20:30')],
+    ])('0을 붙여 썼어도 글에 쓴 오후가 먼저다: %s', (title, expected) => {
+      // When
+      const reading = findReading(title, wednesday);
+
+      // Then
+      expect(reading).toEqual(expected);
+    });
+
+    it('때를 안 쓰고 0을 붙이면 24시간제다', () => {
+      // When
+      const reading = findReading('내일 08:30 회의', wednesday);
+
+      // Then
+      expect(reading).toEqual(read('회의', '2026-10-29', '08:30'));
+    });
+
+    it.each<[string, Expected]>([
+      ['내일 밤 11:30 영화', read('영화', '2026-10-29', '23:30')],
+      ['새벽 2:30 축구', read('축구', '2026-10-29', '02:30')],
+      ['밤 08:30 회의', read('회의', null, '20:30')],
+      ['내일 밤 9:16 영화', read('영화', '2026-10-29', '21:16')],
+      ['아침 7:30 러닝', read('러닝', '2026-10-29', '07:30')],
+      ['내일 낮 11:30 브런치', read('브런치', '2026-10-29', '11:30')],
+    ])('한국어 숫자 시각도 밤·새벽·낮을 따른다: %s', (title, expected) => {
+      // When
+      const reading = findReading(title, wednesday);
+
+      // Then
+      expect(reading).toEqual(expected);
+    });
+
+    it('밤 12:00는 밤 12시처럼 날짜만 읽는다', () => {
+      // When
+      const reading = findReading('오늘 밤 12:00 영화', wednesday);
+
+      // Then
+      expect(reading).toEqual(read('밤 12:00 영화', '2026-10-28'));
+    });
+  });
+
   describe('날짜', () => {
     // 2026-10-28은 수요일이다
     const wednesday = { today: '2026-10-28', now: '10:00' };
