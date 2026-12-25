@@ -2,6 +2,13 @@ import { join } from 'node:path';
 
 import { defineConfig } from 'oxlint';
 
+import { SERVER_TEST_FILES, UNIT_TEST_FILES } from './tooling/oxlint-plugin-aido/config/globs.mjs';
+import { MODERN_SYNTAX } from './tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
+import {
+  restrictedImports,
+  restrictedProperties,
+} from './tooling/oxlint-plugin-aido/config/restrictions.mjs';
+
 export default defineConfig({
   plugins: ['import', 'typescript', 'unicorn', 'node'],
   jsPlugins: [join(import.meta.dirname, 'tooling/oxlint-plugin-aido/index.mjs')],
@@ -66,19 +73,7 @@ export default defineConfig({
       files: ['apps/api/src/**/*.{ts,tsx}', 'apps/api/test/**/*.ts', 'apps/api/scripts/**/*.ts'],
       rules: {
         'aido/no-member-accessibility': 'error',
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: '@nestjs/common',
-                importNames: ['forwardRef'],
-                message:
-                  'forwardRef 순환 의존. 좁은 Port를 public으로 열고 반대 방향은 이벤트로 바꾼다.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports('forwardRef'),
       },
     },
     {
@@ -97,40 +92,19 @@ export default defineConfig({
     {
       files: ['apps/api/src/**/*.{ts,tsx}', 'packages/*/src/**/*.ts'],
       rules: {
-        'no-restricted-properties': [
-          'error',
-          {
-            object: 'z',
-            property: 'nativeEnum',
-            message: 'Zod 4에서 z.nativeEnum은 옛 문법입니다. z.enum을 씁니다.',
-          },
-          {
-            property: 'passthrough',
-            message: 'Zod 4에서 .passthrough()는 옛 문법입니다. z.looseObject를 씁니다.',
-          },
-          {
-            property: 'strict',
-            message: 'Zod 4에서 .strict()는 옛 문법입니다. z.strictObject를 씁니다.',
-          },
-          {
-            property: 'merge',
-            message:
-              'Zod 4에서 .merge()는 옛 문법입니다. .extend(other.shape)나 펼친 shape로 합칩니다.',
-          },
-          {
-            property: 'superRefine',
-            message: 'Zod 4에서 .superRefine()은 옛 문법입니다. .check()나 .refine()을 씁니다.',
-          },
-          {
-            property: 'errorMap',
-            message: 'Zod 4에서 errorMap은 옛 문법입니다. error 옵션을 씁니다.',
-          },
-        ],
+        'no-restricted-properties': restrictedProperties(
+          'zodNativeEnum',
+          'zodPassthrough',
+          'zodStrict',
+          'zodMerge',
+          'zodSuperRefine',
+          'zodErrorMap',
+        ),
       },
     },
     {
       files: ['apps/api/src/**/*.{ts,tsx}', 'packages/*/src/**/*.ts'],
-      excludeFiles: ['**/*.spec.ts', '**/*.integration-spec.ts', '**/*.test.ts'],
+      excludeFiles: [...SERVER_TEST_FILES, '**/*.test.ts'],
       rules: {
         'aido/time-constant-unit': 'error',
         'aido/no-locale-literal-comparison': 'error',
@@ -207,14 +181,14 @@ export default defineConfig({
     },
     {
       files: ['apps/api/src/**/*.{ts,tsx}'],
-      excludeFiles: ['**/*.errors.ts', '**/*.spec.ts', '**/*.integration-spec.ts'],
+      excludeFiles: ['**/*.errors.ts', ...SERVER_TEST_FILES],
       rules: {
         'aido/no-inline-coded-exception': 'error',
       },
     },
     {
       files: ['apps/api/src/**/*.{ts,tsx}'],
-      excludeFiles: ['**/*.spec.ts', '**/*.integration-spec.ts'],
+      excludeFiles: SERVER_TEST_FILES,
       rules: {
         'aido/aggregate-shape': 'error',
         'aido/member-order': 'error',
@@ -224,8 +198,7 @@ export default defineConfig({
     {
       files: ['apps/api/src/**/*.{ts,tsx}'],
       excludeFiles: [
-        '**/*.spec.ts',
-        '**/*.integration-spec.ts',
+        ...SERVER_TEST_FILES,
         '**/*.messages.ts',
         'apps/api/src/platform/database/schema/**',
       ],
@@ -258,8 +231,7 @@ export default defineConfig({
       excludeFiles: [
         '**/*.errors.ts',
         'apps/api/src/shared/**/*.exception.ts',
-        '**/*.spec.ts',
-        '**/*.integration-spec.ts',
+        ...SERVER_TEST_FILES,
       ],
       rules: {
         'aido/error-class-location': 'error',
@@ -270,8 +242,7 @@ export default defineConfig({
       excludeFiles: [
         '**/*.errors.ts',
         'apps/api/src/shared/**/*.exception.ts',
-        '**/*.spec.ts',
-        '**/*.integration-spec.ts',
+        ...SERVER_TEST_FILES,
       ],
       rules: {
         'aido/error-class-location': ['error', { inlineThrow: true }],
@@ -279,7 +250,7 @@ export default defineConfig({
     },
     {
       files: ['apps/api/src/**/application/**/*.ts'],
-      excludeFiles: ['**/*.spec.ts', '**/*.integration-spec.ts'],
+      excludeFiles: SERVER_TEST_FILES,
       rules: {
         'aido/read-model-suffix': 'error',
       },
@@ -294,8 +265,7 @@ export default defineConfig({
       files: ['apps/api/src/**/*.{ts,tsx}'],
       excludeFiles: [
         'apps/api/src/modules/*/*/presentation/http/*.rate-limits.ts',
-        '**/*.spec.ts',
-        '**/*.integration-spec.ts',
+        ...SERVER_TEST_FILES,
       ],
       rules: {
         'aido/rate-limit-location': 'error',
@@ -382,65 +352,27 @@ export default defineConfig({
     },
     {
       files: ['packages/api/src/**/*.ts'],
-      excludeFiles: ['**/*.spec.ts', '**/*.test.ts'],
+      excludeFiles: UNIT_TEST_FILES,
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: [
-              {
-                regex:
-                  '^@nestjs/|^drizzle-orm(?:/|$)|^@aido/(?:server|mobile)(?:/|$)|^node:|^pg(?:/|$)|^react-native(?:/|$)',
-                message: '공유 REST 계약은 서버·네이티브 runtime에 의존할 수 없습니다.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports('contractRuntime'),
       },
     },
     {
       files: ['packages/api/src/vocabulary/**/*.ts'],
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: [
-              {
-                regex:
-                  '^@nestjs/|^drizzle-orm(?:/|$)|^@aido/(?:server|mobile)(?:/|$)|^node:|^pg(?:/|$)|^react-native(?:/|$)|^zod(?:/|$)|(?:^|/)(?:contracts|errors)(?:/|$)',
-                message: '공유 vocabulary는 runtime·Zod·REST 스키마에 의존할 수 없습니다.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports('vocabularyRuntime'),
       },
     },
     {
       files: ['apps/api/src/shared/domain/**/*.ts', 'apps/api/src/shared/application/**/*.ts'],
-      excludeFiles: ['**/*.spec.ts', '**/*.test.ts'],
+      excludeFiles: UNIT_TEST_FILES,
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: [
-              {
-                regex: '^@nestjs/|(?:^|/)(?:platform|infrastructure|presentation|modules)(?:/|$)',
-                message:
-                  'Shared Domain/Application은 framework·구현·개별 Context에 의존할 수 없습니다.',
-              },
-              {
-                regex:
-                  '^(?:pg|pg-boss|drizzle-orm|drizzle-kit|ioredis|jose|ai|google-auth-library|expo-server-sdk)(?:/|$)|^@(?:ai-sdk|sentry)/',
-                message: '외부 I/O·vendor SDK는 Infrastructure Adapter가 소유합니다.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports('sharedLayers', 'vendorSdk'),
       },
     },
     {
       files: ['apps/api/src/shared/domain/**/*.ts', 'apps/api/src/shared/application/**/*.ts'],
-      excludeFiles: ['**/*.spec.ts', '**/*.test.ts'],
+      excludeFiles: UNIT_TEST_FILES,
       rules: {
         'typescript/consistent-type-imports': 'error',
       },
@@ -453,63 +385,27 @@ export default defineConfig({
     },
     {
       files: ['apps/api/src/modules/*/*/domain/**/*.ts', 'apps/api/src/modules/*/shared/**/*.ts'],
-      excludeFiles: ['**/*.spec.ts', '**/*.test.ts'],
+      excludeFiles: UNIT_TEST_FILES,
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: [
-              {
-                regex: '^@nestjs/|(?:^|/)platform(?:/|$)',
-                message: 'Domain은 framework·ORM·platform 구현에 의존할 수 없습니다.',
-              },
-              {
-                regex: '(?:^|/)(?:application|infrastructure|presentation)(?:/|$)',
-                message: 'Domain은 Application·Infrastructure·Presentation에 의존할 수 없습니다.',
-              },
-              {
-                regex:
-                  '^(?:pg|pg-boss|drizzle-orm|drizzle-kit|ioredis|jose|ai|google-auth-library|expo-server-sdk)(?:/|$)|^@(?:ai-sdk|sentry)/',
-                message: '외부 I/O·vendor SDK는 Infrastructure Adapter가 소유합니다.',
-              },
-              {
-                regex: '^@aido/api/(?:contracts|common)(?:/|$)',
-                message: 'Domain·Application은 계약 타입을 쓰지 않는다. vocabulary·errors만 허용',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports(
+          'domainFramework',
+          'domainOuterLayers',
+          'vendorSdk',
+          'contractTypes',
+        ),
         'typescript/consistent-type-imports': 'error',
       },
     },
     {
       files: ['apps/api/src/modules/*/*/application/**/*.ts'],
-      excludeFiles: ['**/*.spec.ts', '**/*.test.ts'],
+      excludeFiles: UNIT_TEST_FILES,
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: [
-              {
-                regex: '^@nestjs/|(?:^|/)platform(?:/|$)',
-                message: 'Application은 framework·ORM·platform 구현에 의존할 수 없습니다.',
-              },
-              {
-                regex: '(?:^|/)(?:infrastructure|presentation)(?:/|$)',
-                message: 'Application은 Infrastructure·Presentation 구현에 의존할 수 없습니다.',
-              },
-              {
-                regex:
-                  '^(?:pg|pg-boss|drizzle-orm|drizzle-kit|ioredis|jose|ai|google-auth-library|expo-server-sdk)(?:/|$)|^@(?:ai-sdk|sentry)/',
-                message: '외부 I/O·vendor SDK는 Infrastructure Adapter가 소유합니다.',
-              },
-              {
-                regex: '^@aido/api/(?:contracts|common)(?:/|$)',
-                message: 'Domain·Application은 계약 타입을 쓰지 않는다. vocabulary·errors만 허용',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports(
+          'applicationFramework',
+          'applicationOuterLayers',
+          'vendorSdk',
+          'contractTypes',
+        ),
         'typescript/consistent-type-imports': 'error',
       },
     },
@@ -549,31 +445,18 @@ export default defineConfig({
     },
     {
       files: ['apps/api/src/**/*.{ts,tsx}', 'packages/api/src/**/*.ts'],
-      excludeFiles: ['**/*.spec.ts', '**/*.integration-spec.ts', '**/*.test.ts'],
+      excludeFiles: [...SERVER_TEST_FILES, '**/*.test.ts'],
       rules: {
+        ...MODERN_SYNTAX,
         'aido/no-switch-statement': 'error',
         'eslint/no-var': 'error',
-        'eslint/prefer-object-has-own': 'error',
-        'eslint/prefer-object-spread': 'error',
-        'unicorn/no-array-for-each': 'error',
         'unicorn/no-array-reverse': 'error',
         'unicorn/no-array-sort': 'error',
-        'unicorn/prefer-array-find': 'error',
         'unicorn/prefer-array-flat': 'error',
-        'unicorn/prefer-array-flat-map': 'error',
-        'unicorn/prefer-array-some': 'error',
-        'unicorn/prefer-at': 'error',
-        'unicorn/prefer-date-now': 'error',
-        'unicorn/prefer-includes': 'error',
         'unicorn/prefer-math-trunc': 'error',
         'unicorn/prefer-modern-math-apis': 'error',
-        'unicorn/prefer-node-protocol': 'error',
-        'unicorn/prefer-object-from-entries': 'error',
-        'unicorn/prefer-optional-catch-binding': 'error',
         'unicorn/prefer-regexp-test': 'error',
-        'unicorn/prefer-set-has': 'error',
         'unicorn/prefer-spread': 'error',
-        'unicorn/prefer-string-replace-all': 'error',
         'unicorn/prefer-string-slice': 'error',
       },
     },
@@ -607,23 +490,10 @@ export default defineConfig({
         '.maestro/**/scripts/*.{js,ts}',
       ],
       rules: {
-        'unicorn/prefer-string-replace-all': 'error',
+        ...MODERN_SYNTAX,
         'unicorn/prefer-spread': 'error',
-        'unicorn/prefer-at': 'error',
-        'unicorn/prefer-node-protocol': 'error',
         'eslint/no-var': 'error',
-        'eslint/prefer-object-spread': 'error',
         'unicorn/prefer-import-meta-properties': 'error',
-        'unicorn/no-array-for-each': 'error',
-        'unicorn/prefer-set-has': 'error',
-        'unicorn/prefer-includes': 'error',
-        'unicorn/prefer-array-find': 'error',
-        'unicorn/prefer-array-some': 'error',
-        'unicorn/prefer-array-flat-map': 'error',
-        'unicorn/prefer-object-from-entries': 'error',
-        'unicorn/prefer-date-now': 'error',
-        'unicorn/prefer-optional-catch-binding': 'error',
-        'eslint/prefer-object-has-own': 'error',
         'aido/no-abbreviation': 'error',
       },
     },

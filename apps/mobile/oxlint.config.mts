@@ -1,6 +1,34 @@
 import { defineConfig } from 'oxlint';
 
 import rootConfig from '../../oxlint.config.mts';
+import {
+  JEST_FILES,
+  TEST_FILES,
+  TEST_SOURCES,
+} from '../../tooling/oxlint-plugin-aido/config/globs.mjs';
+import { MODERN_SYNTAX } from '../../tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
+import {
+  restrictedImports,
+  restrictedProperties,
+} from '../../tooling/oxlint-plugin-aido/config/restrictions.mjs';
+
+// shared/ui는 heroui-native를 감싸는 곳이라 herouiWrapped만 빠진다
+const UI_IMPORTS = ['reactNativeWrapped', 'formContext', 'diContext', 'formField'];
+const APP_IMPORTS = ['herouiWrapped', ...UI_IMPORTS];
+
+// routerSetParams는 params 훅만 풀려 있어 층마다 따로 더한다
+const APP_PROPERTIES = [
+  'toSorted',
+  'arrayFromAsync',
+  'promiseWithResolvers',
+  'platformOs',
+  'alert',
+  'objectAssign',
+  'zodNativeEnum',
+  'zodPassthrough',
+  'zodSuperRefine',
+  'zodStrip',
+];
 
 export default defineConfig({
   extends: [rootConfig],
@@ -31,26 +59,13 @@ export default defineConfig({
       // 현대 문법은 Hermes V1에 있는 것만 건다. 스크립트·Maestro는 Node 도구라 따로 고친다
       files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}', 'jest.setup.ts'],
       rules: {
+        ...MODERN_SYNTAX,
         'aido/no-abbreviation': 'error',
-        'unicorn/no-array-for-each': 'error',
-        'unicorn/prefer-string-replace-all': 'error',
         'unicorn/no-array-reverse': 'error',
-        'eslint/prefer-object-spread': 'error',
-        'unicorn/prefer-set-has': 'error',
-        'unicorn/prefer-at': 'error',
-        'unicorn/prefer-node-protocol': 'error',
-        'unicorn/prefer-includes': 'error',
-        'unicorn/prefer-array-find': 'error',
-        'unicorn/prefer-array-some': 'error',
         'unicorn/prefer-array-flat': 'error',
-        'unicorn/prefer-array-flat-map': 'error',
-        'unicorn/prefer-object-from-entries': 'error',
-        'unicorn/prefer-date-now': 'error',
         'unicorn/prefer-regexp-test': 'error',
-        'unicorn/prefer-optional-catch-binding': 'error',
         'unicorn/prefer-math-trunc': 'error',
         'unicorn/prefer-modern-math-apis': 'error',
-        'eslint/prefer-object-has-own': 'error',
       },
     },
     {
@@ -113,872 +128,123 @@ export default defineConfig({
     {
       files: ['src/**', 'app/**'],
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: 'heroui-native',
-                importNames: [
-                  'Avatar',
-                  'BottomSheet',
-                  'Button',
-                  'Checkbox',
-                  'Input',
-                  'Text',
-                  'TextArea',
-                ],
-                message:
-                  'heroui-native의 같은 이름 대신 @src/shared/ui의 부품을 씁니다. 앱 안에서 같은 이름은 하나의 뜻만 갖습니다.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports('herouiWrapped'),
       },
     },
     {
       files: ['src/**', 'app/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: 'heroui-native',
-                importNames: [
-                  'Avatar',
-                  'BottomSheet',
-                  'Button',
-                  'Checkbox',
-                  'Input',
-                  'Text',
-                  'TextArea',
-                ],
-                message:
-                  'heroui-native의 같은 이름 대신 @src/shared/ui의 부품을 씁니다. 앱 안에서 같은 이름은 하나의 뜻만 갖습니다.',
-              },
-              {
-                name: 'react-native',
-                importNames: ['Image', 'ActivityIndicator'],
-                message:
-                  'react-native의 Image 대신 @src/shared/ui의 Image를, ActivityIndicator 대신 heroui-native의 Spinner를 씁니다.',
-              },
-              {
-                name: 'react-hook-form',
-                importNames: ['FormProvider', 'useFormContext'],
-                message:
-                  '폼은 변수 form, useForm 제네릭 없이, Controller로 씁니다. FormProvider, useFormContext, FormField, methods, formMethods를 쓰지 않고 form을 props로 넘기세요.',
-              },
-            ],
-            patterns: [
-              {
-                regex: '/di-context$',
-                importNames: ['DIContext'],
-                message:
-                  'DIContext는 src/testing의 Skia mock만 값을 비우려고 읽습니다. 앱 코드는 di-context의 use{X} 훅으로 꺼내세요(직접 읽으면 누락 검사를 건너뜁니다).',
-              },
-              {
-                regex: '^@src/shared/ui$|/form-field$',
-                importNames: ['FormField'],
-                message:
-                  '폼은 변수 form, useForm 제네릭 없이, Controller로 씁니다. FormProvider, useFormContext, FormField, methods, formMethods를 쓰지 않고 form을 props로 넘기세요.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports(...APP_IMPORTS),
       },
     },
     {
       files: ['app/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: 'heroui-native',
-                importNames: [
-                  'Avatar',
-                  'BottomSheet',
-                  'Button',
-                  'Checkbox',
-                  'Input',
-                  'Text',
-                  'TextArea',
-                ],
-                message:
-                  'heroui-native의 같은 이름 대신 @src/shared/ui의 부품을 씁니다. 앱 안에서 같은 이름은 하나의 뜻만 갖습니다.',
-              },
-              {
-                name: 'react-native',
-                importNames: ['Image', 'ActivityIndicator'],
-                message:
-                  'react-native의 Image 대신 @src/shared/ui의 Image를, ActivityIndicator 대신 heroui-native의 Spinner를 씁니다.',
-              },
-              {
-                name: 'react-hook-form',
-                importNames: ['FormProvider', 'useFormContext'],
-                message:
-                  '폼은 변수 form, useForm 제네릭 없이, Controller로 씁니다. FormProvider, useFormContext, FormField, methods, formMethods를 쓰지 않고 form을 props로 넘기세요.',
-              },
-            ],
-            patterns: [
-              {
-                regex: '/di-context$',
-                importNames: ['DIContext'],
-                message:
-                  'DIContext는 src/testing의 Skia mock만 값을 비우려고 읽습니다. 앱 코드는 di-context의 use{X} 훅으로 꺼내세요(직접 읽으면 누락 검사를 건너뜁니다).',
-              },
-              {
-                regex: '^@src/shared/ui$|/form-field$',
-                importNames: ['FormField'],
-                message:
-                  '폼은 변수 form, useForm 제네릭 없이, Controller로 씁니다. FormProvider, useFormContext, FormField, methods, formMethods를 쓰지 않고 form을 props로 넘기세요.',
-              },
-              {
-                regex: '(?:^@src/|/)shared/storage/use-stored-value$',
-                importNames: ['useStoredValueIn'],
-                message:
-                  'useStoredValueIn은 DI 위 설정 Provider만 저장소를 직접 넘겨 씁니다. 기기 값은 schemas/{name}-storage.schema.ts의 저장 값 정의를 useStoredValue로 구독하세요.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports(...APP_IMPORTS, 'storedValueIn'),
       },
     },
     {
       files: ['src/features/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: 'heroui-native',
-                importNames: [
-                  'Avatar',
-                  'BottomSheet',
-                  'Button',
-                  'Checkbox',
-                  'Input',
-                  'Text',
-                  'TextArea',
-                ],
-                message:
-                  'heroui-native의 같은 이름 대신 @src/shared/ui의 부품을 씁니다. 앱 안에서 같은 이름은 하나의 뜻만 갖습니다.',
-              },
-              {
-                name: 'react-native',
-                importNames: ['Image', 'ActivityIndicator'],
-                message:
-                  'react-native의 Image 대신 @src/shared/ui의 Image를, ActivityIndicator 대신 heroui-native의 Spinner를 씁니다.',
-              },
-              {
-                name: 'react-hook-form',
-                importNames: ['FormProvider', 'useFormContext'],
-                message:
-                  '폼은 변수 form, useForm 제네릭 없이, Controller로 씁니다. FormProvider, useFormContext, FormField, methods, formMethods를 쓰지 않고 form을 props로 넘기세요.',
-              },
-            ],
-            patterns: [
-              {
-                regex: '/di-context$',
-                importNames: ['DIContext'],
-                message:
-                  'DIContext는 src/testing의 Skia mock만 값을 비우려고 읽습니다. 앱 코드는 di-context의 use{X} 훅으로 꺼내세요(직접 읽으면 누락 검사를 건너뜁니다).',
-              },
-              {
-                regex: '^@src/shared/ui$|/form-field$',
-                importNames: ['FormField'],
-                message:
-                  '폼은 변수 form, useForm 제네릭 없이, Controller로 씁니다. FormProvider, useFormContext, FormField, methods, formMethods를 쓰지 않고 form을 props로 넘기세요.',
-              },
-              {
-                regex: '(?:^@src/|/)shared/storage/use-stored-value$',
-                importNames: ['useStoredValueIn'],
-                message:
-                  'useStoredValueIn은 DI 위 설정 Provider만 저장소를 직접 넘겨 씁니다. 기기 값은 schemas/{name}-storage.schema.ts의 저장 값 정의를 useStoredValue로 구독하세요.',
-              },
-              {
-                regex:
-                  '(?:^@src/|/)(?:shared/di/shared-di-context|bootstrap/providers/di-context)$',
-                importNames: ['useAnalytics'],
-                message: 'feature는 useAnalytics를 직접 쓰지 않습니다. useTrack을 쓰세요.',
-              },
-              {
-                regex: '(?:^@src/|/)(?:core/errors/api-error|shared/errors)$',
-                importNames: ['isApiError'],
-                message:
-                  '서버 오류는 domains/{feature}.error.ts의 이름 있는 판별 함수로만 읽으세요. isApiError와 hasCode를 이 파일에서 직접 쓰지 않습니다.',
-              },
-              {
-                regex: '(?:^@src/|/)(?:core/errors/result|shared/errors)$',
-                importNames: ['isCodedError'],
-                message:
-                  '코드 판별은 domains/{feature}.error.ts의 이름 있는 판별 함수로만 하세요. 예상한 오류인지는 shared/errors의 classifyError로 봅니다.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports(
+          ...APP_IMPORTS,
+          'storedValueIn',
+          'analytics',
+          'apiError',
+          'codedError',
+        ),
       },
     },
     {
       files: ['src/features/**/*.error.ts'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: 'heroui-native',
-                importNames: [
-                  'Avatar',
-                  'BottomSheet',
-                  'Button',
-                  'Checkbox',
-                  'Input',
-                  'Text',
-                  'TextArea',
-                ],
-                message:
-                  'heroui-native의 같은 이름 대신 @src/shared/ui의 부품을 씁니다. 앱 안에서 같은 이름은 하나의 뜻만 갖습니다.',
-              },
-              {
-                name: 'react-native',
-                importNames: ['Image', 'ActivityIndicator'],
-                message:
-                  'react-native의 Image 대신 @src/shared/ui의 Image를, ActivityIndicator 대신 heroui-native의 Spinner를 씁니다.',
-              },
-              {
-                name: 'react-hook-form',
-                importNames: ['FormProvider', 'useFormContext'],
-                message:
-                  '폼은 변수 form, useForm 제네릭 없이, Controller로 씁니다. FormProvider, useFormContext, FormField, methods, formMethods를 쓰지 않고 form을 props로 넘기세요.',
-              },
-            ],
-            patterns: [
-              {
-                regex: '/di-context$',
-                importNames: ['DIContext'],
-                message:
-                  'DIContext는 src/testing의 Skia mock만 값을 비우려고 읽습니다. 앱 코드는 di-context의 use{X} 훅으로 꺼내세요(직접 읽으면 누락 검사를 건너뜁니다).',
-              },
-              {
-                regex: '^@src/shared/ui$|/form-field$',
-                importNames: ['FormField'],
-                message:
-                  '폼은 변수 form, useForm 제네릭 없이, Controller로 씁니다. FormProvider, useFormContext, FormField, methods, formMethods를 쓰지 않고 form을 props로 넘기세요.',
-              },
-              {
-                regex: '(?:^@src/|/)shared/storage/use-stored-value$',
-                importNames: ['useStoredValueIn'],
-                message:
-                  'useStoredValueIn은 DI 위 설정 Provider만 저장소를 직접 넘겨 씁니다. 기기 값은 schemas/{name}-storage.schema.ts의 저장 값 정의를 useStoredValue로 구독하세요.',
-              },
-              {
-                regex:
-                  '(?:^@src/|/)(?:shared/di/shared-di-context|bootstrap/providers/di-context)$',
-                importNames: ['useAnalytics'],
-                message: 'feature는 useAnalytics를 직접 쓰지 않습니다. useTrack을 쓰세요.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports(...APP_IMPORTS, 'storedValueIn', 'analytics'),
       },
     },
     {
       files: ['src/shared/ui/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: 'react-native',
-                importNames: ['Image', 'ActivityIndicator'],
-                message:
-                  'react-native의 Image 대신 @src/shared/ui의 Image를, ActivityIndicator 대신 heroui-native의 Spinner를 씁니다.',
-              },
-              {
-                name: 'react-hook-form',
-                importNames: ['FormProvider', 'useFormContext'],
-                message:
-                  '폼은 변수 form, useForm 제네릭 없이, Controller로 씁니다. FormProvider, useFormContext, FormField, methods, formMethods를 쓰지 않고 form을 props로 넘기세요.',
-              },
-            ],
-            patterns: [
-              {
-                regex: '/di-context$',
-                importNames: ['DIContext'],
-                message:
-                  'DIContext는 src/testing의 Skia mock만 값을 비우려고 읽습니다. 앱 코드는 di-context의 use{X} 훅으로 꺼내세요(직접 읽으면 누락 검사를 건너뜁니다).',
-              },
-              {
-                regex: '^@src/shared/ui$|/form-field$',
-                importNames: ['FormField'],
-                message:
-                  '폼은 변수 form, useForm 제네릭 없이, Controller로 씁니다. FormProvider, useFormContext, FormField, methods, formMethods를 쓰지 않고 form을 props로 넘기세요.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports(...UI_IMPORTS),
       },
     },
     {
-      files: [
-        'src/**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        'src/**/__tests__/**',
-        'src/testing/**',
-      ],
+      files: JEST_FILES,
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: 'heroui-native',
-                importNames: [
-                  'Avatar',
-                  'BottomSheet',
-                  'Button',
-                  'Checkbox',
-                  'Input',
-                  'Text',
-                  'TextArea',
-                ],
-                message:
-                  'heroui-native의 같은 이름 대신 @src/shared/ui의 부품을 씁니다. 앱 안에서 같은 이름은 하나의 뜻만 갖습니다.',
-              },
-              {
-                name: '@tanstack/react-query',
-                importNames: ['QueryClient'],
-                allowTypeImports: true,
-                message:
-                  '테스트에서 new QueryClient를 직접 만들지 말고 @src/testing의 createTestQueryClient를 쓰세요. 각 테스트가 만들면 정리 타이머가 남아 Jest 종료를 붙잡습니다.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports('herouiWrapped', 'testQueryClient'),
       },
     },
     {
       files: ['src/shared/ui/**/*.{spec,test}.{ts,tsx}'],
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: '@tanstack/react-query',
-                importNames: ['QueryClient'],
-                allowTypeImports: true,
-                message:
-                  '테스트에서 new QueryClient를 직접 만들지 말고 @src/testing의 createTestQueryClient를 쓰세요. 각 테스트가 만들면 정리 타이머가 남아 Jest 종료를 붙잡습니다.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports('testQueryClient'),
       },
     },
     {
       files: ['src/testing/query-client.ts'],
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: 'heroui-native',
-                importNames: [
-                  'Avatar',
-                  'BottomSheet',
-                  'Button',
-                  'Checkbox',
-                  'Input',
-                  'Text',
-                  'TextArea',
-                ],
-                message:
-                  'heroui-native의 같은 이름 대신 @src/shared/ui의 부품을 씁니다. 앱 안에서 같은 이름은 하나의 뜻만 갖습니다.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': restrictedImports('herouiWrapped'),
       },
     },
     {
       files: ['src/**', 'app/**'],
       rules: {
-        'no-restricted-properties': [
-          'error',
-          {
-            property: 'toSorted',
-            message:
-              'toSorted는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. es-toolkit의 sortBy를 쓰세요.',
-          },
-          {
-            object: 'Array',
-            property: 'fromAsync',
-            message:
-              'fromAsync는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. for await를 쓰세요.',
-          },
-        ],
+        'no-restricted-properties': restrictedProperties('toSorted', 'arrayFromAsync'),
       },
     },
     {
       files: ['src/**', 'app/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
-        'no-restricted-properties': [
-          'error',
-          {
-            property: 'toSorted',
-            message:
-              'toSorted는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. es-toolkit의 sortBy를 쓰세요.',
-          },
-          {
-            object: 'Array',
-            property: 'fromAsync',
-            message:
-              'fromAsync는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. for await를 쓰세요.',
-          },
-          {
-            object: 'Promise',
-            property: 'withResolvers',
-            message:
-              '앱의 Hermes에서 확인하지 않은 API라 테스트 도구에서만 씁니다. new Promise로 resolve를 받으세요.',
-          },
-          {
-            object: 'Platform',
-            property: 'OS',
-            message:
-              'Platform.OS는 운영 빌드에서만 글자로 바뀌어, 개발 빌드에서도 바뀌는 process.env.EXPO_OS 하나로 씁니다.',
-          },
-          {
-            object: 'router',
-            property: 'setParams',
-            message:
-              'router.setParams는 use-*-params.ts 훅과 공용 훅에서만 부릅니다. useRouteParams의 setParams를 쓰세요.',
-          },
-          {
-            object: 'Alert',
-            property: 'alert',
-            message: 'Alert.alert 대신 useConfirmDialog를 씁니다.',
-          },
-          {
-            object: 'Object',
-            property: 'assign',
-            message:
-              'Object.assign을 쓰지 않습니다. 네임스페이스 조각은 X.Part = function Part로 달고, 객체 합치기는 펼침({ ...a, ...b })으로 씁니다.',
-          },
-          {
-            object: 'z',
-            property: 'nativeEnum',
-            message: 'Zod 4에서 z.nativeEnum은 옛 문법입니다. z.enum을 씁니다.',
-          },
-          {
-            property: 'passthrough',
-            message: 'Zod 4에서 .passthrough()는 옛 문법입니다. z.looseObject를 씁니다.',
-          },
-          {
-            property: 'superRefine',
-            message: 'Zod 4에서 .superRefine()은 옛 문법입니다. .refine()이나 .check()를 씁니다.',
-          },
-          {
-            property: 'strip',
-            message: 'Zod 4의 z.object는 모르는 키를 이미 버립니다. .strip()을 쓰지 않습니다.',
-          },
-        ],
+        'no-restricted-properties': restrictedProperties(...APP_PROPERTIES, 'routerSetParams'),
       },
     },
     {
       files: ['src/features/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
-        'no-restricted-properties': [
-          'error',
-          {
-            property: 'toSorted',
-            message:
-              'toSorted는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. es-toolkit의 sortBy를 쓰세요.',
-          },
-          {
-            object: 'Array',
-            property: 'fromAsync',
-            message:
-              'fromAsync는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. for await를 쓰세요.',
-          },
-          {
-            object: 'Promise',
-            property: 'withResolvers',
-            message:
-              '앱의 Hermes에서 확인하지 않은 API라 테스트 도구에서만 씁니다. new Promise로 resolve를 받으세요.',
-          },
-          {
-            object: 'Platform',
-            property: 'OS',
-            message:
-              'Platform.OS는 운영 빌드에서만 글자로 바뀌어, 개발 빌드에서도 바뀌는 process.env.EXPO_OS 하나로 씁니다.',
-          },
-          {
-            object: 'router',
-            property: 'setParams',
-            message:
-              'router.setParams는 use-*-params.ts 훅과 공용 훅에서만 부릅니다. useRouteParams의 setParams를 쓰세요.',
-          },
-          {
-            object: 'Alert',
-            property: 'alert',
-            message: 'Alert.alert 대신 useConfirmDialog를 씁니다.',
-          },
-          {
-            object: 'Object',
-            property: 'assign',
-            message:
-              'Object.assign을 쓰지 않습니다. 네임스페이스 조각은 X.Part = function Part로 달고, 객체 합치기는 펼침({ ...a, ...b })으로 씁니다.',
-          },
-          {
-            object: 'z',
-            property: 'nativeEnum',
-            message: 'Zod 4에서 z.nativeEnum은 옛 문법입니다. z.enum을 씁니다.',
-          },
-          {
-            property: 'passthrough',
-            message: 'Zod 4에서 .passthrough()는 옛 문법입니다. z.looseObject를 씁니다.',
-          },
-          {
-            property: 'superRefine',
-            message: 'Zod 4에서 .superRefine()은 옛 문법입니다. .refine()이나 .check()를 씁니다.',
-          },
-          {
-            property: 'strip',
-            message: 'Zod 4의 z.object는 모르는 키를 이미 버립니다. .strip()을 쓰지 않습니다.',
-          },
-          {
-            property: 'hasCode',
-            message:
-              '서버 오류는 domains/{feature}.error.ts의 이름 있는 판별 함수로만 읽으세요. isApiError와 hasCode를 이 파일에서 직접 쓰지 않습니다.',
-          },
-          {
-            object: 'Keyboard',
-            property: 'addListener',
-            message:
-              '키보드 위치는 react-native-keyboard-controller로 따라갑니다. Keyboard.addListener 타이밍으로 흉내 내지 않습니다(docs/architecture/ui.md).',
-          },
-        ],
+        'no-restricted-properties': restrictedProperties(
+          ...APP_PROPERTIES,
+          'routerSetParams',
+          'hasCode',
+          'keyboardListener',
+        ),
       },
     },
     {
       files: ['src/features/**/*.error.ts'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
-        'no-restricted-properties': [
-          'error',
-          {
-            property: 'toSorted',
-            message:
-              'toSorted는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. es-toolkit의 sortBy를 쓰세요.',
-          },
-          {
-            object: 'Array',
-            property: 'fromAsync',
-            message:
-              'fromAsync는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. for await를 쓰세요.',
-          },
-          {
-            object: 'Promise',
-            property: 'withResolvers',
-            message:
-              '앱의 Hermes에서 확인하지 않은 API라 테스트 도구에서만 씁니다. new Promise로 resolve를 받으세요.',
-          },
-          {
-            object: 'Platform',
-            property: 'OS',
-            message:
-              'Platform.OS는 운영 빌드에서만 글자로 바뀌어, 개발 빌드에서도 바뀌는 process.env.EXPO_OS 하나로 씁니다.',
-          },
-          {
-            object: 'router',
-            property: 'setParams',
-            message:
-              'router.setParams는 use-*-params.ts 훅과 공용 훅에서만 부릅니다. useRouteParams의 setParams를 쓰세요.',
-          },
-          {
-            object: 'Alert',
-            property: 'alert',
-            message: 'Alert.alert 대신 useConfirmDialog를 씁니다.',
-          },
-          {
-            object: 'Object',
-            property: 'assign',
-            message:
-              'Object.assign을 쓰지 않습니다. 네임스페이스 조각은 X.Part = function Part로 달고, 객체 합치기는 펼침({ ...a, ...b })으로 씁니다.',
-          },
-          {
-            object: 'z',
-            property: 'nativeEnum',
-            message: 'Zod 4에서 z.nativeEnum은 옛 문법입니다. z.enum을 씁니다.',
-          },
-          {
-            property: 'passthrough',
-            message: 'Zod 4에서 .passthrough()는 옛 문법입니다. z.looseObject를 씁니다.',
-          },
-          {
-            property: 'superRefine',
-            message: 'Zod 4에서 .superRefine()은 옛 문법입니다. .refine()이나 .check()를 씁니다.',
-          },
-          {
-            property: 'strip',
-            message: 'Zod 4의 z.object는 모르는 키를 이미 버립니다. .strip()을 쓰지 않습니다.',
-          },
-        ],
+        'no-restricted-properties': restrictedProperties(...APP_PROPERTIES, 'routerSetParams'),
       },
     },
     {
       files: ['src/shared/hooks/use-view.ts'],
       rules: {
-        'no-restricted-properties': [
-          'error',
-          {
-            property: 'toSorted',
-            message:
-              'toSorted는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. es-toolkit의 sortBy를 쓰세요.',
-          },
-          {
-            object: 'Array',
-            property: 'fromAsync',
-            message:
-              'fromAsync는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. for await를 쓰세요.',
-          },
-          {
-            object: 'Promise',
-            property: 'withResolvers',
-            message:
-              '앱의 Hermes에서 확인하지 않은 API라 테스트 도구에서만 씁니다. new Promise로 resolve를 받으세요.',
-          },
-          {
-            object: 'Platform',
-            property: 'OS',
-            message:
-              'Platform.OS는 운영 빌드에서만 글자로 바뀌어, 개발 빌드에서도 바뀌는 process.env.EXPO_OS 하나로 씁니다.',
-          },
-          {
-            object: 'Alert',
-            property: 'alert',
-            message: 'Alert.alert 대신 useConfirmDialog를 씁니다.',
-          },
-          {
-            object: 'Object',
-            property: 'assign',
-            message:
-              'Object.assign을 쓰지 않습니다. 네임스페이스 조각은 X.Part = function Part로 달고, 객체 합치기는 펼침({ ...a, ...b })으로 씁니다.',
-          },
-          {
-            object: 'z',
-            property: 'nativeEnum',
-            message: 'Zod 4에서 z.nativeEnum은 옛 문법입니다. z.enum을 씁니다.',
-          },
-          {
-            property: 'passthrough',
-            message: 'Zod 4에서 .passthrough()는 옛 문법입니다. z.looseObject를 씁니다.',
-          },
-          {
-            property: 'superRefine',
-            message: 'Zod 4에서 .superRefine()은 옛 문법입니다. .refine()이나 .check()를 씁니다.',
-          },
-          {
-            property: 'strip',
-            message: 'Zod 4의 z.object는 모르는 키를 이미 버립니다. .strip()을 쓰지 않습니다.',
-          },
-        ],
+        'no-restricted-properties': restrictedProperties(...APP_PROPERTIES),
       },
     },
     {
       files: ['**/hooks/use-*-params.{ts,tsx}'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
-        'no-restricted-properties': [
-          'error',
-          {
-            property: 'toSorted',
-            message:
-              'toSorted는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. es-toolkit의 sortBy를 쓰세요.',
-          },
-          {
-            object: 'Array',
-            property: 'fromAsync',
-            message:
-              'fromAsync는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. for await를 쓰세요.',
-          },
-          {
-            object: 'Promise',
-            property: 'withResolvers',
-            message:
-              '앱의 Hermes에서 확인하지 않은 API라 테스트 도구에서만 씁니다. new Promise로 resolve를 받으세요.',
-          },
-          {
-            object: 'Platform',
-            property: 'OS',
-            message:
-              'Platform.OS는 운영 빌드에서만 글자로 바뀌어, 개발 빌드에서도 바뀌는 process.env.EXPO_OS 하나로 씁니다.',
-          },
-          {
-            object: 'Alert',
-            property: 'alert',
-            message: 'Alert.alert 대신 useConfirmDialog를 씁니다.',
-          },
-          {
-            object: 'Object',
-            property: 'assign',
-            message:
-              'Object.assign을 쓰지 않습니다. 네임스페이스 조각은 X.Part = function Part로 달고, 객체 합치기는 펼침({ ...a, ...b })으로 씁니다.',
-          },
-          {
-            object: 'z',
-            property: 'nativeEnum',
-            message: 'Zod 4에서 z.nativeEnum은 옛 문법입니다. z.enum을 씁니다.',
-          },
-          {
-            property: 'passthrough',
-            message: 'Zod 4에서 .passthrough()는 옛 문법입니다. z.looseObject를 씁니다.',
-          },
-          {
-            property: 'superRefine',
-            message: 'Zod 4에서 .superRefine()은 옛 문법입니다. .refine()이나 .check()를 씁니다.',
-          },
-          {
-            property: 'strip',
-            message: 'Zod 4의 z.object는 모르는 키를 이미 버립니다. .strip()을 쓰지 않습니다.',
-          },
-          {
-            object: 'z',
-            property: 'object',
-            message:
-              'route 파라미터 스키마는 훅 파일이 아니라 schemas/{name}-params.schema.ts에 둡니다.',
-          },
-        ],
+        'no-restricted-properties': restrictedProperties(...APP_PROPERTIES, 'zodObject'),
       },
     },
     {
       files: ['src/features/**/hooks/use-*-params.{ts,tsx}'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
-        'no-restricted-properties': [
-          'error',
-          {
-            property: 'toSorted',
-            message:
-              'toSorted는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. es-toolkit의 sortBy를 쓰세요.',
-          },
-          {
-            object: 'Array',
-            property: 'fromAsync',
-            message:
-              'fromAsync는 앱의 Hermes에 없어 호출하면 앱에서만 죽습니다. for await를 쓰세요.',
-          },
-          {
-            object: 'Promise',
-            property: 'withResolvers',
-            message:
-              '앱의 Hermes에서 확인하지 않은 API라 테스트 도구에서만 씁니다. new Promise로 resolve를 받으세요.',
-          },
-          {
-            object: 'Platform',
-            property: 'OS',
-            message:
-              'Platform.OS는 운영 빌드에서만 글자로 바뀌어, 개발 빌드에서도 바뀌는 process.env.EXPO_OS 하나로 씁니다.',
-          },
-          {
-            object: 'Alert',
-            property: 'alert',
-            message: 'Alert.alert 대신 useConfirmDialog를 씁니다.',
-          },
-          {
-            object: 'Object',
-            property: 'assign',
-            message:
-              'Object.assign을 쓰지 않습니다. 네임스페이스 조각은 X.Part = function Part로 달고, 객체 합치기는 펼침({ ...a, ...b })으로 씁니다.',
-          },
-          {
-            object: 'z',
-            property: 'nativeEnum',
-            message: 'Zod 4에서 z.nativeEnum은 옛 문법입니다. z.enum을 씁니다.',
-          },
-          {
-            property: 'passthrough',
-            message: 'Zod 4에서 .passthrough()는 옛 문법입니다. z.looseObject를 씁니다.',
-          },
-          {
-            property: 'superRefine',
-            message: 'Zod 4에서 .superRefine()은 옛 문법입니다. .refine()이나 .check()를 씁니다.',
-          },
-          {
-            property: 'strip',
-            message: 'Zod 4의 z.object는 모르는 키를 이미 버립니다. .strip()을 쓰지 않습니다.',
-          },
-          {
-            property: 'hasCode',
-            message:
-              '서버 오류는 domains/{feature}.error.ts의 이름 있는 판별 함수로만 읽으세요. isApiError와 hasCode를 이 파일에서 직접 쓰지 않습니다.',
-          },
-          {
-            object: 'Keyboard',
-            property: 'addListener',
-            message:
-              '키보드 위치는 react-native-keyboard-controller로 따라갑니다. Keyboard.addListener 타이밍으로 흉내 내지 않습니다(docs/architecture/ui.md).',
-          },
-          {
-            object: 'z',
-            property: 'object',
-            message:
-              'route 파라미터 스키마는 훅 파일이 아니라 schemas/{name}-params.schema.ts에 둡니다.',
-          },
-        ],
+        'no-restricted-properties': restrictedProperties(
+          ...APP_PROPERTIES,
+          'hasCode',
+          'keyboardListener',
+          'zodObject',
+        ),
       },
     },
     {
@@ -1052,11 +318,7 @@ export default defineConfig({
     },
     {
       files: ['src/**', 'app/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/function-declaration': 'error',
         'aido/policy-facade': 'error',
@@ -1105,11 +367,7 @@ export default defineConfig({
     },
     {
       files: ['src/features/**', 'app/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         // 위치·틀만 말하는 이름. 옵션이 기본 목록을 대신하므로 기본 10개(Body~Wrappers)도 함께 적는다
         'aido/component-name': [
@@ -1144,7 +402,7 @@ export default defineConfig({
     },
     {
       files: ['src/shared/**/*.{ts,tsx}'],
-      excludeFiles: ['**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}', '**/__tests__/**'],
+      excludeFiles: TEST_SOURCES,
       rules: {
         // allowNames는 shared/ui 카탈로그가 정한 이름(heroui와 같은 TextArea, 칸 영역 PaneArea)이다
         'aido/component-name': [
@@ -1188,11 +446,7 @@ export default defineConfig({
     },
     {
       files: ['src/**/domains/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/no-this-outside-class': 'error',
       },
@@ -1206,11 +460,7 @@ export default defineConfig({
     },
     {
       files: ['src/**/*.model.ts'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/model-exports': 'error',
       },
@@ -1224,11 +474,7 @@ export default defineConfig({
     },
     {
       files: ['src/**/queries/*.mutations.ts'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/type-name': [
           'error',
@@ -1240,11 +486,7 @@ export default defineConfig({
     },
     {
       files: ['src/**/queries/*.mutations.{ts,tsx}'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/mutation-error-feedback': 'error',
       },
@@ -1252,33 +494,21 @@ export default defineConfig({
     {
       // 서버 오류의 상태·details·5xx 코드는 *.error.ts의 이름 있는 판별 함수로만 읽는다
       files: ['src/features/**', 'app/**'],
-      excludeFiles: [
-        'src/features/**/*.error.ts',
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-      ],
+      excludeFiles: ['src/features/**/*.error.ts', ...TEST_SOURCES],
       rules: {
         'aido/no-error-field-access': 'error',
       },
     },
     {
       files: ['app/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/route-params-guard': 'error',
       },
     },
     {
       files: ['src/features/**/*-card.tsx', 'src/shared/ui/**/*-card.tsx'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/card-uses-heroui-card': 'error',
       },
@@ -1290,11 +520,7 @@ export default defineConfig({
       },
     },
     {
-      files: [
-        'src/**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        'src/**/__tests__/**',
-        'src/testing/**',
-      ],
+      files: JEST_FILES,
       rules: {
         'aido/no-jest-module-mock': 'error',
       },
@@ -1317,9 +543,7 @@ export default defineConfig({
         'src/shared/{i18n,errors,analytics}/index.ts',
         'src/shared/infra/{analytics,logger}/index.ts',
         'src/bootstrap/providers/di-context.tsx',
-        'src/testing/**',
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
+        ...TEST_FILES,
       ],
       rules: {
         'aido/no-re-export': [
@@ -1339,12 +563,7 @@ export default defineConfig({
     {
       // 원시 setParams는 params 훅에서만 꺼낸다
       files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
-      excludeFiles: [
-        '**/hooks/use-*-params.{ts,tsx}',
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: ['**/hooks/use-*-params.{ts,tsx}', ...TEST_FILES],
       rules: {
         'aido/route-setter-location': 'error',
       },
@@ -1399,11 +618,7 @@ export default defineConfig({
     // 기능 층이 그 폴더의 위반을 고치면 그 줄을 지운다. 새 폴더는 처음부터 켜진다
     {
       files: ['src/**', 'app/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/error-boundary-fallback': 'error',
         'aido/forward-on-press': 'error',
@@ -1416,22 +631,14 @@ export default defineConfig({
     },
     {
       files: ['src/**/*.model.ts'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/model-function-exports': 'error',
       },
     },
     {
       files: ['src/features/**/components/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/form-owner': 'error',
         'aido/component-outer-spacing': 'error',
@@ -1439,11 +646,7 @@ export default defineConfig({
     },
     {
       files: ['app/**', 'src/features/**/components/**', 'src/**/hooks/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/no-module-router': 'error',
       },
@@ -1493,11 +696,7 @@ export default defineConfig({
     // 규칙이 처음 나오는 블록이 켜는 자리이고 뒤따르는 같은 규칙의 off 블록은 허용 경로다.
     {
       files: ['src/**', 'app/**'],
-      excludeFiles: [
-        '**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        '**/__tests__/**',
-        'src/testing/**',
-      ],
+      excludeFiles: TEST_FILES,
       rules: {
         'aido/query-client-location': 'error',
         'aido/storage-key-location': 'error',
@@ -1555,14 +754,14 @@ export default defineConfig({
         'src/**/*.model.ts',
         'src/**/*-cache.ts',
       ],
-      excludeFiles: ['**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}', '**/__tests__/**'],
+      excludeFiles: TEST_SOURCES,
       rules: {
         'aido/track-location': 'error',
       },
     },
     {
       files: ['src/**/domains/*.model.ts', 'src/**/*.mapper.ts'],
-      excludeFiles: ['**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}', '**/__tests__/**'],
+      excludeFiles: TEST_SOURCES,
       rules: {
         'aido/no-clock-read': 'error',
       },
@@ -1576,7 +775,7 @@ export default defineConfig({
     },
     {
       files: ['src/**/*log-events.ts'],
-      excludeFiles: ['**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}', '**/__tests__/**'],
+      excludeFiles: TEST_SOURCES,
       rules: {
         'aido/log-event-key': 'error',
       },
@@ -1656,11 +855,7 @@ export default defineConfig({
       },
     },
     {
-      files: [
-        'src/**/*.{spec,test}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}',
-        'src/**/__tests__/**',
-        'src/testing/**',
-      ],
+      files: JEST_FILES,
       rules: {
         'jest/no-restricted-jest-methods': [
           'error',
