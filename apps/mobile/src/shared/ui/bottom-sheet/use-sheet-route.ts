@@ -22,6 +22,7 @@ export function useSheetRoute(fallbackHref: Href): SheetRouteActions {
   const [isOpen, setIsOpen] = useState(true);
   const pendingExitRef = useRef<SheetRouteExit>(BACK);
   const hasExitedRef = useRef(false);
+  const isCloseRequestedRef = useRef(false);
 
   const exit = (next: SheetRouteExit = pendingExitRef.current) => {
     if (hasExitedRef.current) {
@@ -46,16 +47,17 @@ export function useSheetRoute(fallbackHref: Href): SheetRouteActions {
   // 닫힘 애니메이션을 기다리지 않고 알려, 같은 흐름이 방금 띄운 토스트가 닫히는 시트에 그려졌다 사라지지 않게 한다
   const close = (next: SheetRouteExit = BACK) => {
     pendingExitRef.current = next;
+    isCloseRequestedRef.current = true;
     toastLayerClosing?.start();
     setIsOpen(false);
   };
 
   // 알림·위젯 링크가 시트 위에 화면을 쌓으면 iOS가 새 화면을 띄우려고 이 시트를 내린다. 그 사이 스택을 바꾸면 새 화면이
-  // 뜨지 못하고 앱이 멈추므로, 돌아왔을 때 쓰던 시트를 다시 연다
-  const waitForReturn = ({ isClosedByUser }: { isClosedByUser: boolean }) => {
+  // 뜨지 못하고 앱이 멈추므로, 돌아왔을 때 쓰던 시트를 다시 연다. 차단처럼 기다리던 일이 그 사이 끝나 닫기로 했으면 떠난다
+  const waitForReturn = () => {
     const unsubscribe = navigation.addListener('focus', () => {
       unsubscribe();
-      if (isClosedByUser) {
+      if (isCloseRequestedRef.current) {
         exit();
         return;
       }
@@ -73,7 +75,7 @@ export function useSheetRoute(fallbackHref: Href): SheetRouteActions {
       exit();
       return;
     }
-    waitForReturn({ isClosedByUser: !isOpen });
+    waitForReturn();
   };
 
   return { isOpen, close, exit, onOpenChange: handleOpenChange };

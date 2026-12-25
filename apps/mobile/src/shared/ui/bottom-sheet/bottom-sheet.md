@@ -127,7 +127,7 @@ export default function TodoActionsSheetRoute() {
 
 - Stack 레이아웃에 `SHEET_ROUTE_SCREEN_OPTIONS`(`transparentModal`, `animation: 'none'`, 투명 배경)로 등록한다. TrueSheet의 Expo Router `Sheet` 레이아웃으로 옮기는 것은 route 구조가 바뀌는 일이라 하지 않았다.
 - `sheet.close(next?)`는 닫기 애니메이션을 시작하고, 애니메이션이 끝나 `onOpenChange(false)`가 오면 route를 한 번만 떠난다. 기본은 그 시트 화면만 빼는 `navigation.goBack()`이고 돌아갈 화면이 없으면(콜드 딥링크) fallback으로 `replace`한다.
-- 시트가 열린 채 알림·위젯 링크가 다른 화면을 열면 iOS가 시트를 내린다. 이때는 route를 떠나지 않고 남겨, 돌아오면 쓰던 글 그대로 다시 연다.
+- 시트가 열린 채 알림·위젯 링크가 다른 화면을 열면 iOS가 시트를 내린다. 이때는 route를 떠나지 않고 남겨, 돌아오면 쓰던 글 그대로 다시 연다. 그 사이 `close()`를 불렀으면(기다리던 차단이 끝남) 다시 열지 않고 떠난다.
 - 다음 시트로 이어질 때는 `close({ type: 'replace', href })`로 바꿔 뒤로가기 기록을 쌓지 않는다. 탭 화면(피드·문의)으로 떠날 때는 `close({ type: 'dismiss-to', href })`다. 시트와 그 아래 탭 위 화면을 닫고 탭 묶음 하나 안, 시트 아래 보던 탭에서 연다(`dismissToTab`). 탭 화면으로 `replace`하면 탭 묶음이 두 겹 쌓인다.
 - 구독 화면 이동처럼 애니메이션 없이 바로 떠날 때는 `sheet.exit()`를 쓴다.
 - `SheetRouteScreen`은 제스처 루트와 `OverlayProvider`·토스트 면을 route 안에 다시 둔다. iOS transparentModal은 루트 위에 따로 표시되므로, 그 위의 피커·다이얼로그가 이 모달 안의 Query·DI를 쓰게 하기 위해서다. 이 호스트는 `disableFullWindowOverlay`다. iOS FullWindowOverlay는 모달 바깥 창에 붙어 화면에는 보여도 VoiceOver·XCUITest가 읽지 못한다.

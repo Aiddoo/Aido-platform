@@ -34,6 +34,8 @@ export { ButtonGroup } from './button/button-group';
 export { KeyboardAdaptiveButton } from './button/keyboard-adaptive-button';
 export { Checkbox } from './checkbox/checkbox';
 export { ChoiceOption } from './choice-option/choice-option';
+export { ConfirmBottomSheet } from './confirm-bottom-sheet/confirm-bottom-sheet';
+export { useConfirmBottomSheet } from './confirm-bottom-sheet/use-confirm-bottom-sheet';
 export { ConfirmDialog } from './confirm-dialog/confirm-dialog';
 export { useConfirmDialog } from './confirm-dialog/use-confirm-dialog';
 export { DashedDivider } from './dashed-divider/dashed-divider';
