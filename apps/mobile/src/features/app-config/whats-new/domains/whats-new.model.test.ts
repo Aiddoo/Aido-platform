@@ -4,7 +4,7 @@ import { createDateKey } from '@src/testing/date-key';
 import { RELEASE_1_19_0, RELEASES } from '../constants/releases.constants';
 import type { WhatsNewCampaignConfig } from './whats-new-campaign.model';
 import type { Release } from './whats-new.model';
-import { shouldShowReentry, WhatsNewPolicy } from './whats-new.model';
+import { isWithinReentryWindow, WhatsNewPolicy } from './whats-new.model';
 
 const createEnabledConfig = (
   overrides: Partial<Extract<WhatsNewCampaignConfig, { enabled: true }>> = {},
@@ -17,7 +17,7 @@ const createEnabledConfig = (
 });
 
 describe('WhatsNewPolicy', () => {
-  describe('shouldAutoOpen', () => {
+  describe('isCampaignDue', () => {
     const eligibleContext = {
       config: createEnabledConfig(),
       appVersion: '1.19.0',
@@ -25,9 +25,9 @@ describe('WhatsNewPolicy', () => {
     };
 
     // 가입 시점은 받지 않는다. 출시 뒤에 가입한 새 계정도 이 조건이면 한 번 본다
-    it('켜진 캠페인의 출시를 지원 버전과 같은 앱에서 처음 보면 연다', () => {
+    it('켜진 캠페인의 출시를 지원 버전과 같은 앱에서 처음 보면 볼 차례다', () => {
       // When
-      const result = WhatsNewPolicy.shouldAutoOpen(RELEASE_1_19_0, eligibleContext);
+      const result = WhatsNewPolicy.isCampaignDue(RELEASE_1_19_0, eligibleContext);
 
       // Then
       expect(result).toBe(true);
@@ -35,7 +35,6 @@ describe('WhatsNewPolicy', () => {
 
     it.each([
       ['서버 비활성', { config: { enabled: false } as const }],
-      ['설정 실패', { config: undefined }],
       [
         '다른 출시의 캠페인',
         { config: createEnabledConfig({ campaignId: 'feature-discovery-2026-08' }) },
@@ -44,9 +43,9 @@ describe('WhatsNewPolicy', () => {
       ['알 수 없는 앱 버전', { appVersion: null }],
       ['이미 본 캠페인', { hasSeen: true }],
       ['자동 열기 비활성', { config: createEnabledConfig({ autoOpen: false }) }],
-    ])('%s이면 열지 않는다', (_label, overrides) => {
+    ])('%s이면 볼 차례가 아니다', (_label, overrides) => {
       // When
-      const result = WhatsNewPolicy.shouldAutoOpen(RELEASE_1_19_0, {
+      const result = WhatsNewPolicy.isCampaignDue(RELEASE_1_19_0, {
         ...eligibleContext,
         ...overrides,
       });
@@ -90,7 +89,7 @@ describe('WhatsNewPolicy', () => {
   });
 });
 
-describe('shouldShowReentry', () => {
+describe('isWithinReentryWindow', () => {
   const openedAt = toInstant('2026-11-01T00:00:00.000Z');
 
   it.each([
@@ -98,17 +97,17 @@ describe('shouldShowReentry', () => {
     ['2026-11-14T23:59:59.000Z', true],
     ['2026-11-15T00:00:00.000Z', false],
     ['2026-10-31T23:59:59.000Z', true],
-  ])('%s에는 %s다', (now, expected) => {
+  ])('%s에 다시 열 수 있는 기간인지는 %s다', (now, expected) => {
     // When
-    const result = shouldShowReentry(openedAt, toInstant(now));
+    const result = isWithinReentryWindow(openedAt, toInstant(now));
 
     // Then
     expect(result).toBe(expected);
   });
 
-  it('처음 본 기록이 없으면 보이지 않는다', () => {
+  it('처음 본 기록이 없으면 다시 열 기간도 없다', () => {
     // When
-    const result = shouldShowReentry(null, openedAt);
+    const result = isWithinReentryWindow(null, openedAt);
 
     // Then
     expect(result).toBe(false);

@@ -1,5 +1,5 @@
 import { createAiReport } from '../__tests__/report.fixtures';
-import { findPeakHour, ReportPolicy } from './report.model';
+import { ReportPolicy } from './report.model';
 
 function createStats(completionRate: number, prevCompletionRate: number | null) {
   return {
@@ -12,37 +12,8 @@ function createStats(completionRate: number, prevCompletionRate: number | null) 
   };
 }
 
-describe('findPeakHour', () => {
-  it.each([
-    {
-      scenario: '가장 많이 끝낸 시각',
-      hourlyCounts: [
-        { hour: 21, count: 4 },
-        { hour: 7, count: 6 },
-      ],
-      expected: 7,
-    },
-    {
-      scenario: '같은 수면 이른 시각',
-      hourlyCounts: [
-        { hour: 21, count: 5 },
-        { hour: 7, count: 5 },
-      ],
-      expected: 7,
-    },
-    { scenario: '끝낸 할 일이 없으면 null', hourlyCounts: [{ hour: 9, count: 0 }], expected: null },
-    { scenario: '기록이 없으면 null', hourlyCounts: [], expected: null },
-  ])('$scenario이다', ({ hourlyCounts, expected }) => {
-    // When
-    const peakHour = findPeakHour(hourlyCounts);
-
-    // Then
-    expect(peakHour).toBe(expected);
-  });
-});
-
 describe('ReportPolicy', () => {
-  describe('getHeadline', () => {
+  describe('getCompletionTrend', () => {
     it.each([
       {
         scenario: '할 일이 없던 기간은 활동 없음이다',
@@ -81,10 +52,10 @@ describe('ReportPolicy', () => {
       },
     ])('$scenario', ({ report, expected }) => {
       // When
-      const headline = ReportPolicy.getHeadline(report);
+      const trend = ReportPolicy.getCompletionTrend(report);
 
       // Then
-      expect(headline).toEqual(expected);
+      expect(trend).toEqual(expected);
     });
   });
 

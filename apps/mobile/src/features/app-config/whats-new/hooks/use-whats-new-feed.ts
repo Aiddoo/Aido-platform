@@ -6,7 +6,7 @@ import { noop } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { shouldShowReentry } from '../domains/whats-new.model';
+import { isWithinReentryWindow } from '../domains/whats-new.model';
 import { useWhatsNewAutoOpen } from './use-whats-new-auto-open';
 
 interface WhatsNewFeedInput {
@@ -56,7 +56,7 @@ export function useWhatsNewFeed({
     return () => cancelIdleCallback(task);
   }, [shouldAutoOpen, identity, isStable, isOnboardingSettled, push, release, repository]);
 
-  const isReentryVisible = identity != null && shouldShowReentry(reentryOpenedAt, now);
+  const isReentryVisible = identity != null && isWithinReentryWindow(reentryOpenedAt, now);
 
   const openFromReentry = () => {
     if (release != null) {

@@ -265,15 +265,15 @@ function useActivationChecklist() {
     isAuthenticated ? user?.id : undefined,
   );
   const now = useMinuteNow();
-  const shouldOfferChecklist =
+  const isActivationPending =
     isAuthenticated &&
     user != null &&
-    ActivationPolicy.shouldOfferChecklist(progress, { signedUpAt: user.createdAt, now });
+    ActivationPolicy.isActivationPending(progress, { signedUpAt: user.createdAt, now });
   // 재설치·다른 기기에서도 같은 진행을 보이도록 서버의 할 일 기록을 함께 본다. 대상 사용자에게만 부른다
   const todoRecordQuery = useQuery({
     ...useGetTodoOverviewQueryOptions(),
     select: selectActivationTodoRecord,
-    enabled: shouldOfferChecklist,
+    enabled: isActivationPending,
   });
   const todoRecord = todoRecordQuery.data ?? null;
   // 끝낸 사용자에게 카드가 잠깐 보였다 사라지지 않게 서버 기록을 읽은 뒤 띄우고, 실패하면 기기 기록만 본다.
@@ -283,7 +283,7 @@ function useActivationChecklist() {
   return {
     steps: ActivationPolicy.getChecklistSteps(progress, todoRecord),
     isVisible:
-      shouldOfferChecklist &&
+      isActivationPending &&
       hasSettledTodoRecord &&
       !ActivationPolicy.hasFinishedRequiredSteps(progress, todoRecord),
   };

@@ -55,7 +55,7 @@ describe('ActivationPolicy', () => {
     });
   });
 
-  describe('shouldOfferChecklist', () => {
+  describe('isActivationPending', () => {
     const signedUpAt = toInstant('2026-08-01T09:00:00.000Z');
 
     // 서버 캠페인·출시 시각과 상관없이 가입 시각만 본다
@@ -64,9 +64,9 @@ describe('ActivationPolicy', () => {
       ['7일이 되기 1ms 전(6.99일)', '2026-08-08T08:59:59.999Z', true],
       ['7일이 되는 순간', '2026-08-08T09:00:00.000Z', false],
       ['기기 시계가 가입보다 앞섬', '2026-08-01T08:59:59.999Z', false],
-    ])('아직 활성화하지 않은 계정은 %s에 보이는지 %s다', (_label, now, expected) => {
+    ])('아직 활성화하지 않은 계정을 %s에 기다리는지는 %s다', (_label, now, expected) => {
       // When
-      const result = ActivationPolicy.shouldOfferChecklist(createProgress(), {
+      const result = ActivationPolicy.isActivationPending(createProgress(), {
         signedUpAt,
         now: toInstant(now),
       });
@@ -75,9 +75,9 @@ describe('ActivationPolicy', () => {
       expect(result).toBe(expected);
     });
 
-    it('가입 7일 안이어도 활성화한 계정에는 보이지 않는다', () => {
+    it('가입 7일 안이어도 활성화한 계정은 더 기다리지 않는다', () => {
       // When
-      const result = ActivationPolicy.shouldOfferChecklist(
+      const result = ActivationPolicy.isActivationPending(
         createProgress({
           todoCreatedAt: toInstant('2026-08-02T00:00:00.000Z'),
           activatedAt: toInstant('2026-08-02T00:01:00.000Z'),

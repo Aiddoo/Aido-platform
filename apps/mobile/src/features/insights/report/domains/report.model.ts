@@ -3,7 +3,7 @@ import { HOURS_PER_DAY } from '@src/shared/constants/time-units';
 import { dateKeySchema } from '@src/shared/date/date-key';
 import { instantSchema } from '@src/shared/date/instant';
 import { completionRateSchema } from '@src/shared/domains/completion-rate.model';
-import { keyBy, orderBy, range } from 'es-toolkit';
+import { keyBy, range } from 'es-toolkit';
 import { z } from 'zod';
 
 export const reportTypeSchema = z.enum(AI_REPORT_TYPES);
@@ -61,24 +61,12 @@ export const aiReportSchema = z.object({
 export type AiReport = z.infer<typeof aiReportSchema>;
 
 /** 달성률이 지난 기간보다 오르고 내렸는지. 할 일이 없던 기간과 첫 리포트는 비교하지 않는다 */
-type ReportHeadline =
+type CompletionTrend =
   | { kind: 'noActivity' }
   | { kind: 'firstReport'; completionRate: number }
   | { kind: 'improved'; completionRate: number; changePoints: number }
   | { kind: 'declined'; completionRate: number; changePoints: number }
   | { kind: 'unchanged'; completionRate: number };
-
-/** 서버 findPeakHour와 같은 규칙이다. 가장 많이 끝낸 시각, 같으면 이른 시각이고 끝낸 할 일이 없으면 null이다 */
-export function findPeakHour(
-  hourlyCounts: readonly { hour: number; count: number }[],
-): number | null {
-  const [peak] = orderBy(
-    hourlyCounts.filter(({ count }) => count > 0),
-    ['count', 'hour'],
-    ['desc', 'asc'],
-  );
-  return peak?.hour ?? null;
-}
 
 export const ReportPolicy = {
   // 지난 기간 완료율이 없으면(첫 리포트) 비교할 값이 없다
@@ -87,7 +75,7 @@ export const ReportPolicy = {
     return prevCompletionRate != null ? completionRate - prevCompletionRate : null;
   },
 
-  getHeadline(report: AiReport): ReportHeadline {
+  getCompletionTrend(report: AiReport): CompletionTrend {
     if (!report.hasActivity) {
       return { kind: 'noActivity' };
     }
