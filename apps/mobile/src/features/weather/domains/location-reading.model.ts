@@ -95,8 +95,7 @@ export const LocationReadingPolicy = {
   /** 리포트와 같은 격자면 리비전을 유지해 같은 요청을 두 번 보내지 않고, 비교할 리포트가 없으면 새 리비전이다 */
   getNextRevision(
     previous: LocationReading | undefined,
-    registered: Coordinates,
-    reportLocation: Coordinates | null,
+    { registered, reportLocation }: { registered: Coordinates; reportLocation: Coordinates | null },
   ): number {
     const revision = this.getRevision(previous);
     return shouldRelocate(registered, reportLocation) ? revision + 1 : revision;
