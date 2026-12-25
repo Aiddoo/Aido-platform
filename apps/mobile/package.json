@@ -38,7 +38,7 @@
     "@babel/runtime": "7.29.20",
     "@expo/metro-runtime": "catalog:expo59",
     "@expo/ui": "catalog:expo59",
-    "@hookform/resolvers": "7.0.25",
+    "@hookform/resolvers": "7.0.29",
     "@lodev09/react-native-true-sheet": "catalog:expo59",
     "@react-native-community/datetimepicker": "catalog:expo59",
     "@react-native-firebase/analytics": "26.4.2",
