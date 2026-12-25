@@ -1,5 +1,6 @@
 import '@src/shared/i18n/init';
-import { ok } from '@src/core/errors/result';
+import { ErrorCode } from '@aido/api/errors';
+import { fail, ok } from '@src/core/errors/result';
 import {
   createAnalyticsStub,
   createHttpClientStub,
@@ -16,7 +17,11 @@ import { useLocalSearchParams } from 'expo-router';
 import TodoCategoryEditSheetRoute from '../../../../../app/(app)/todo-categories/[categoryId]/edit';
 import { CATEGORY_COLORS } from '../constants/todo-category.constants';
 import { TODO_CATEGORY_QUERY_KEYS } from '../queries/todo-category-query-keys';
-import { createTodoCategoryDto, createTodoCategoryWithCount } from './todo-category.fixtures';
+import {
+  createTodoCategoryApiError,
+  createTodoCategoryDto,
+  createTodoCategoryWithCount,
+} from './todo-category.fixtures';
 
 const CATEGORY_ID = 3;
 
@@ -84,5 +89,37 @@ describe('TodoCategoryEditSheetRoute', () => {
 
     // Then
     expect(httpClient.patch).not.toHaveBeenCalled();
+  });
+
+  it('같은 이름이 있어 거절되면 안내하고 시트와 적은 이름이 남아 고쳐 다시 보낼 수 있다', async () => {
+    // Given
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const { httpClient } = await renderEditRoute();
+    httpClient.patch.mockResolvedValueOnce(
+      fail(
+        createTodoCategoryApiError({
+          code: ErrorCode.TODO_CATEGORY_0853,
+          message: '같은 이름의 카테고리가 있어요',
+          status: 409,
+        }),
+      ),
+    );
+    await user.type(screen.getByDisplayValue('운동'), ' 기록');
+
+    // When
+    await user.press(screen.getByRole('button', { name: '저장' }));
+
+    // Then
+    expect(await screen.findAllByText('같은 이름의 카테고리가 있어요')).not.toHaveLength(0);
+    expect(screen.getByDisplayValue('운동 기록')).toBeOnTheScreen();
+
+    // When
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await user.type(screen.getByDisplayValue('운동 기록'), '2');
+    await user.press(screen.getByRole('button', { name: '저장' }));
+
+    // Then
+    await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(2));
+    expect(httpClient.patch.mock.calls[1]?.[1]).toMatchObject({ name: '운동 기록2' });
   });
 });
