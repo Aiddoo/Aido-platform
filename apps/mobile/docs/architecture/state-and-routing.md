@@ -104,7 +104,7 @@ Expo Router 권장 방식을 따른다. 라우터 교체는 route 전체를 바�
 ### 내비게이터
 
 - 탭은 `NativeTabs`(`expo-router/native-tabs`)이고 탭마다 `Stack`을 둔다. 헤더는 네이티브 헤더만 쓰고 버튼은 `Stack.Toolbar`로 단다. 피드·메모 탭은 화면과 무관한 왼쪽 날씨 배지를 레이아웃의 `Stack.Screen`에, 화면이 그리는 오른쪽 알림 종(`NotificationBellToolbar`)은 화면에 둔다. 오른쪽 툴바는 화면마다 하나라 피드의 돋보기도 그 `children`으로 넣는다. 한쪽으로 모으면 레이아웃이 화면 params를 구독하거나 화면이 바뀔 때 배지가 다시 그려진다.
-- 탭 그룹은 `(todos)`·`(memos)`·`(me)`이고 여러 탭에서 여는 화면은 shared routes `(me,memos,todos)`에 한 번 둔다. 탭 안에서 연 화면은 누른 탭에 쌓이므로 호출부는 그룹 없는 경로로 연다. 구조, 링크·푸시가 어느 탭에 열리는지, 화면 더하는 법은 [아래](#탭과-함께-쓰는-화면)에 있다.
+- 탭 그룹은 `(todos)`·`(memos)`·`(me)`이고 여러 탭에서 여는 화면은 shared routes `(me,todos)`에 한 번 둔다. 탭 안에서 연 화면은 누른 탭에 쌓이므로 호출부는 그룹 없는 경로로 연다. 구조, 링크·푸시가 어느 탭에 열리는지, 화면 더하는 법은 [아래](#탭과-함께-쓰는-화면)에 있다.
 - 조건이 있는 화면은 `Stack.Protected guard`로 막는다(인증 게이트, 푸시 온보딩, 관리자 화면).
 - 메모와 말로 메모(`voice-notes`) 스택은 `slide_from_bottom`이다. `voice-notes`는 녹음을 실수로 잃지 않게 `gestureEnabled: false`다. 시스템 모달은 토스트·한도 안내를 가려 쓰지 않는다.
 - `@react-navigation/*`를 직접 import하지 않는다. 테마와 `useHeaderHeight`도 `expo-router`·`expo-router/react-navigation`에서 가져온다.
@@ -124,7 +124,7 @@ app/(app)/(tabs)/
   (memos)/memo/index.tsx    /memo
   (me)/_layout.tsx          마이 탭 Stack(MyPageStack + 넓은 화면 메뉴 칸), anchor mypage/index
   (me)/mypage/index.tsx     /mypage
-  (me,memos,todos)/… 알림함·친구·배지·리포트·설정·캘린더 가져오기·새 기능 목록. 모든 탭 Stack에 있다
+  (me,todos)/… 알림함·친구·배지·리포트·설정·캘린더 가져오기·새 기능 목록. 모든 탭 Stack에 있다
 ```
 
 - 그룹 이름은 URL에 들어가지 않는다. 그래서 `/friends/invite`·`/settings/…` 같은 공개 경로와 `screen_view` 이름이 탭 구조와 상관없이 같다. 탭 그룹 이름은 탭의 영어 이름(To-dos·Memos·Me)이다.
@@ -147,7 +147,7 @@ app/(app)/(tabs)/
 - 앱 밖 링크를 다른 탭에 꼭 열어야 하면 보내는 쪽 href에 그룹을 적는다(`/(app)/(tabs)/(todos)/…`). 그룹이 적힌 경로는 고른 탭과 견주지 않아 그대로 열린다. 지금은 그런 화면이 없다.
 - `toSelectedTabPath`는 React 밖(`+native-intent`)에서도 불려 루트 레이아웃(`AuthGateLayout`)이 `useBindSelectedTabPath()`로 내비게이션 컨테이너를 묶는다. 앱과 같은 탭 트리를 그리는 테스트도 루트 레이아웃에서 이 훅을 부른다.
 
-**함께 쓰는 화면 더하기.** `app/(app)/(tabs)/(me,memos,todos)/` 아래에 route 파일 하나를 만든다. 레이아웃·링크 표·테스트는 고치지 않는다.
+**함께 쓰는 화면 더하기.** `app/(app)/(tabs)/(me,todos)/` 아래에 route 파일 하나를 만든다. 레이아웃·링크 표·테스트는 고치지 않는다.
 
 - 제목은 화면이 `<Stack.Screen options={{ title: t('…') }} />`로 정한다. 레이아웃에 화면 목록을 두지 않는다. 제목을 정하지 않은 화면은 빈 제목이다. `Stack.Title`은 `style`로 `headerTitleStyle`을 통째로 바꾸므로, 쓸 때는 `style`에 스택 공통 옵션(`useStackScreenOptions`)과 같은 글꼴·크기·색을 넘긴다.
 - 마이 탭 메뉴에서 열 항목이면 `MyPageMenuPane`에 줄을 더한다.

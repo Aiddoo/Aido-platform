@@ -344,10 +344,7 @@ async function setup({
     '(app)/(tabs)/(memos)/memo/index': createScreen('memo'),
     '(app)/(tabs)/(me)/mypage/index': createScreen('mypage'),
     ...Object.fromEntries(
-      SHARED_TAB_SCREENS.map((name) => [
-        `(app)/(tabs)/(me,memos,todos)/${name}`,
-        createScreen(name),
-      ]),
+      SHARED_TAB_SCREENS.map((name) => [`(app)/(tabs)/(me,todos)/${name}`, createScreen(name)]),
     ),
     '(app)/nudges/[nudgeId]': createScreen('nudge'),
     '(app)/suggestions/index': createScreen('suggestions'),

@@ -15,7 +15,7 @@ onFlowComplete:
   - evalScript: ${output.second && output.main && output.main.removeFriendship(output.second.userId)}
 ---
 # 지키는 것: 보내기는 useSingleTap(600ms)과 isSubmitSuccessful로, 보내고 화면이 닫히는 동안의 두 번째 탭을 막는다
-# (app/(app)/(tabs)/(me,memos,todos)/friends/add.tsx handleSavePress). 두 번째 요청이 가면 서버가
+# (app/(app)/(tabs)/(me,todos)/friends/add.tsx handleSavePress). 두 번째 요청이 가면 서버가
 # FOLLOW_0901로 거절해 "이미 친구 요청을 보냈어요" 토스트가 뜬다. 서버가 같은 요청을 두 번 저장하지 않아 받은 요청 수는
 # 연타를 가르지 못하고, 요청이 실제로 갔는지만 확인한다
 

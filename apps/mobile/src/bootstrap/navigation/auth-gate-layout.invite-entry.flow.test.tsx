@@ -173,8 +173,8 @@ async function setup({
     '(app)/(tabs)/(todos)/feed/index': FeedScreen,
     '(app)/(tabs)/(memos)/memo/index': createScreen('memo'),
     '(app)/(tabs)/(me)/mypage/index': createScreen('mypage'),
-    '(app)/(tabs)/(me,memos,todos)/friends/index': createScreen('friends'),
-    '(app)/(tabs)/(me,memos,todos)/friends/invite/index': createScreen('my-invite'),
+    '(app)/(tabs)/(me,todos)/friends/index': createScreen('friends'),
+    '(app)/(tabs)/(me,todos)/friends/invite/index': createScreen('my-invite'),
     '(app)/invite-welcome/[friendId]': () => <InviteWelcomeBottomSheet />,
     '(app)/todo/new': createScreen('todo-new'),
   };

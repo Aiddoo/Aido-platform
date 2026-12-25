@@ -51,7 +51,7 @@ onFlowComplete:
   - evalScript: ${output.main && output.main.removeTodosStartingWith(output.eventPrefix)}
 ---
 # 지키는 것: 1.17.0 가져오기 4단계(권한을 이미 주면 캘린더부터) → 진행·결과 → 되돌리기가 서버에 그대로 반영된다
-# (app/(app)/(tabs)/(me,memos,todos)/todo-import/index.tsx·[importId].tsx)
+# (app/(app)/(tabs)/(me,todos)/todo-import/index.tsx·[importId].tsx)
 - runFlow:
     label: iOS에서만 확인한다(Android 에뮬레이터는 기기 캘린더에 일정을 심을 방법이 없어 수동 확인)
     when:

@@ -42,7 +42,7 @@ iPadOS 26+에서 NativeTabs(`sidebarAdaptable`) 사이드바는 탭 폭을 줄�
 
 마이 탭은 `AdaptivePane`을 쓰지 않는다. 오른쪽 칸 안에 Stack을 두면 네이티브 헤더가 목록 폭(400pt)에서 시작하는데, iPadOS 세로에서는 떠 있는 탭 바가 헤더 가운데에 놓여 2단계 화면의 뒤로 가기가 탭 바 밑에 가려진다. 그래서 헤더를 전체 폭으로 두고 메뉴를 각 화면 본문 왼쪽 칸에 그린다.
 
-- 마이 탭 첫 화면은 `app/(app)/(tabs)/(me)/mypage/index.tsx`, 하위 화면은 탭마다 함께 쓰는 그룹 `app/(app)/(tabs)/(me,memos,todos)`에 둔다([탭과 함께 쓰는 화면](../../../../docs/architecture/state-and-routing.md#탭과-함께-쓰는-화면)). 그룹 이름은 URL에 들어가지 않아 `/mypage`·`/settings/…`·`/friends…`·`/achievements…`·`/reports…`·`/whats-new/releases`가 그대로다. 탭 안 Stack이라 하위 화면에서도 탭 바(넓은 iPad·iOS 27 큰 iPhone에서는 사이드바)가 남는다.
+- 마이 탭 첫 화면은 `app/(app)/(tabs)/(me)/mypage/index.tsx`, 하위 화면은 탭마다 함께 쓰는 그룹 `app/(app)/(tabs)/(me,todos)`에 둔다([탭과 함께 쓰는 화면](../../../../docs/architecture/state-and-routing.md#탭과-함께-쓰는-화면)). 그룹 이름은 URL에 들어가지 않아 `/mypage`·`/settings/…`·`/friends…`·`/achievements…`·`/reports…`·`/whats-new/releases`가 그대로다. 탭 안 Stack이라 하위 화면에서도 탭 바(넓은 iPad·iOS 27 큰 iPhone에서는 사이드바)가 남는다.
 - `(me)/_layout`은 첫 화면 제목만 두고, 조립은 `bootstrap/navigation/my-page-stack.tsx`의 `MyPageStack`이 한다. `menu` slot에 `MyPageMenuPane`을 받는다. 하위 화면 제목은 화면이 정한다. 할 일·메모 탭에서 연 같은 화면은 그 탭 Stack에 메뉴 칸 없이 쌓인다. 메뉴 칸은 마이 탭 메뉴에서 고른 화면을 보여 주는 자리라서다.
   - Stack `screenLayout`이 모든 화면을 같은 두 칸 틀로 감싼다. 좁은 화면은 화면만, 넓은 화면은 메뉴 칸(320/400, 접힘선이 있으면 그 위치)과 상세 칸이다. 화면은 size class와 무관하게 같은 트리 슬롯이라 접고 펴도 다시 마운트되지 않는다.
   - 탭을 감싼 `PaneArea`의 `SafeAreaProvider`가 탭 안 영역의 inset을 한 번 재고, 넓은 화면의 두 칸에는 닿는 가장자리의 inset만 `SafeAreaInsetsContext`로 넘긴다(`getPaneEdgeInsets`, RTL 포함). 칸마다 네이티브로 다시 재지 않아 헤더 아래 화면에서도 위 inset이 예전과 같다. 이 값은 JS context뿐이라 칸 안은 [칸 안의 safe area](#칸-안의-safe-area) 규칙으로 피한다.

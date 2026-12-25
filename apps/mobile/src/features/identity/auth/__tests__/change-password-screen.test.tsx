@@ -9,7 +9,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useNavigation } from 'expo-router';
 
-import ChangePasswordScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/settings/change-password';
+import ChangePasswordScreen from '../../../../../app/(app)/(tabs)/(me,todos)/settings/change-password';
 import { createAuthApiError, createChangePasswordDto } from './auth.fixtures';
 
 const CURRENT_PASSWORD = 'fake-current1';

@@ -83,7 +83,7 @@ const facts = compact([t('daily.precipitation', …), wind == null ? null : t('d
 route 파일이 화면을 조립한다. 제목, 경계, 문구, `Spacing`, `match(view)`, 단계(`<stepper.Render>`, [useStepper](./hooks.md#usestepper)), 폼([forms](./forms.md))이 위에서 아래로 보인다.
 
 ```tsx
-// app/(app)/(tabs)/(me,memos,todos)/notifications/index.tsx 발췌
+// app/(app)/(tabs)/(me,todos)/notifications/index.tsx 발췌
 <Stack.Screen options={{ title: t('titles.notifications') }} />
 
 {match(visibleDirection)

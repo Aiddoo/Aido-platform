@@ -8,7 +8,7 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import FontSizeSettingsScreen from '../../../../app/(app)/(tabs)/(me,memos,todos)/settings/font-size';
+import FontSizeSettingsScreen from '../../../../app/(app)/(tabs)/(me,todos)/settings/font-size';
 
 const renderFontSizeSettings = async ({
   storage = createMemoryObservableSyncStorage(),

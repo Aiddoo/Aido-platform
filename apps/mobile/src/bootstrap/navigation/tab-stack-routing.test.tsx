@@ -36,7 +36,7 @@ Object.assign(jest.requireMock<Record<string, unknown>>('expo-linking'), {
   },
 });
 
-const SHARED_TAB_DIRECTORY = join(__dirname, '../../../app/(app)/(tabs)/(me,memos,todos)');
+const SHARED_TAB_DIRECTORY = join(__dirname, '../../../app/(app)/(tabs)/(me,todos)');
 
 /** 탭마다 함께 쓰는 화면 파일. 화면을 더해도 이 테스트를 고치지 않게 폴더에서 읽는다 */
 const SHARED_ROUTES = findRouteFiles(SHARED_TAB_DIRECTORY)
@@ -261,7 +261,7 @@ function toPathname(url: string) {
 
 async function renderApp(initialUrl: string) {
   const sharedScreens = Object.fromEntries(
-    SHARED_ROUTES.map((name) => [`(app)/(tabs)/(me,memos,todos)/${name}`, createScreen(name)]),
+    SHARED_ROUTES.map((name) => [`(app)/(tabs)/(me,todos)/${name}`, createScreen(name)]),
   );
   const routes = {
     '+native-intent': NativeIntent,
