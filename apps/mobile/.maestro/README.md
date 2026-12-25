@@ -83,8 +83,7 @@
 4. 계정: `pnpm e2e:accounts create`가 main·second를 실제 가입 API로 만들고 로컬 DB에서 메일 인증만 표시한 뒤
    `.maestro/.env.maestro`에 쓴다(비밀번호는 무작위, 출력하지 않는다). 처음이면 `cp .maestro/.env.maestro.example .maestro/.env.maestro`.
 
-안전장치: `config.js`는 앱 ID가 운영(`com.aido.mobile`)이거나 `MAESTRO_API_URL`이 http 로컬·사설망 주소가 아니면 첫 요청 전에 멈춘다.
-`accounts.ts`는 API·DB가 로컬이 아니거나 DB 이름에 `prod`가 있으면 멈춘다.
+안전장치: `config.js`는 앱 ID가 운영(`com.aido.mobile`)이거나 `MAESTRO_API_URL`이 http 로컬·사설망 주소가 아니면 첫 요청 전에 멈춘다. `accounts.ts`는 API·DB가 로컬이 아니거나 DB 이름에 `prod`가 있으면 멈춘다.
 
 ## 실행
 
@@ -108,8 +107,7 @@ MAESTRO_APP_ID=com.aido.mobile.dev maestro check-syntax apps/mobile/.maestro/flo
 ```
 
 iOS 시뮬레이터는 영어 키보드를 첫 번째로 둔다(`xcrun simctl spawn <udid> defaults write -g AppleKeyboards -array "en_US@sw=QWERTY;hw=Automatic" "ko_KR@sw=Korean;hw=Automatic"` 뒤 재부팅). 병음·한글 입력기가 앞에 있으면 넣은 영문이 조합 중으로 남는다. 알림 권한은 iOS 시뮬레이터에서 `launchApp`으로 미리 줄 수 없어 새 계정은 알림
-안내와 새로운 기능 소개가 한 번씩 피드를 덮는다. 로그인 하위 흐름이 부르는 `subflows/app/dismiss-hints.yaml`이 둘 다 닫는다. 할 일을 만들고 피드를 이어 쓰는 흐름은 저장 뒤에 `subflows/notification/dismiss-push-onboarding.yaml`을 한 번 더 부른다. 화면이 없으면 그냥 지나간다.
-푸시를 받아야 하는 흐름은 `subflows/notification/allow-push.yaml`이 알림 설정에서 시스템 창을 허용한다.
+안내와 새로운 기능 소개가 한 번씩 피드를 덮는다. 로그인 하위 흐름이 부르는 `subflows/app/dismiss-hints.yaml`이 둘 다 닫는다. 할 일을 만들고 피드를 이어 쓰는 흐름은 저장 뒤에 `subflows/notification/dismiss-push-onboarding.yaml`을 한 번 더 부른다. 화면이 없으면 그냥 지나간다. 푸시를 받아야 하는 흐름은 `subflows/notification/allow-push.yaml`이 알림 설정에서 시스템 창을 허용한다.
 
 앱 탓이 아닌 실패: `iOS driver not ready in time`은 `MAESTRO_DRIVER_STARTUP_TIMEOUT=300000`으로 다시 돌린다(MCP와 CLI를 한 기기에 함께 쓰지 않는다). 준비 단계의 카테고리 `403`은 계정에 손으로 만든 카테고리가 남아 무료 한도(3개)를 넘은 것이라 `e2e:accounts delete` 뒤 `create`로 새로 만든다. 체크박스 연타 흐름은 iOS에서 Maestro가 체크 상태를 읽지 못해 실패하고, 오프라인 되돌림 흐름은 `adb reverse`로 로컬 API에 닿는 에뮬레이터에서 볼 수 없다.
 
@@ -176,8 +174,7 @@ onFlowComplete:
 
 ## 빌드에 들어가지 않는 이유
 
-`.maestro/`는 앱 코드가 import하지 않아 Metro 번들에 없고, EAS 업로드에서는 루트 `.easignore`가 `/apps/mobile/.maestro/`와 `/apps/mobile/maestro-output/`을 뺀다
-([.easignore](https://docs.expo.dev/build-reference/easignore/)). EAS Workflows `type: maestro` job은 로컬 DB·개발 서버에 기대는 지금 흐름과 맞지 않아 두지 않는다.
+`.maestro/`는 앱 코드가 import하지 않아 Metro 번들에 없고, EAS 업로드에서는 루트 `.easignore`가 `/apps/mobile/.maestro/`와 `/apps/mobile/maestro-output/`을 뺀다([.easignore](https://docs.expo.dev/build-reference/easignore/)). EAS Workflows `type: maestro` job은 로컬 DB·개발 서버에 기대는 지금 흐름과 맞지 않아 두지 않는다.
 
 ## 자동화하지 않는 것 (수동 확인)
 
@@ -197,5 +194,4 @@ Maestro는 기기 밖 서비스와 시간 경과를 흉내 내지 못한다. 출
 
 ## 버전
 
-Maestro CLI 2.12.1(Homebrew `mobile-dev-inc/tap/maestro`). 흐름 문법은 설치된 CLI(`maestro check-syntax`, Maestro MCP cheat sheet)를 기준으로 한다.
-업데이트: [Update the Maestro CLI](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli/update-the-maestro-cli), [CHANGELOG](https://github.com/mobile-dev-inc/maestro/blob/main/CHANGELOG.md).
+Maestro CLI 2.12.1(Homebrew `mobile-dev-inc/tap/maestro`). 흐름 문법은 설치된 CLI(`maestro check-syntax`, Maestro MCP cheat sheet)를 기준으로 한다. 업데이트: [Update the Maestro CLI](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli/update-the-maestro-cli), [CHANGELOG](https://github.com/mobile-dev-inc/maestro/blob/main/CHANGELOG.md).
