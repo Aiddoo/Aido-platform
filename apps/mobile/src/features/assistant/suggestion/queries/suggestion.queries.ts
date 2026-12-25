@@ -48,6 +48,8 @@ export const SuggestionListSelect = {
     count: list.suggestions.length,
   }),
 
+  nextAnalysisAt: (list: AiSuggestionList) => list.analysis.nextAnalysisAt,
+
   preview: (list: AiSuggestionList) => take(list.suggestions, PREVIEW_SUGGESTION_COUNT),
 };
 

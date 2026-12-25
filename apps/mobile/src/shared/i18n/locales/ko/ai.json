@@ -156,6 +156,7 @@
       "requestNow": "지금 분석 받기"
     },
     "expiryNotice": "제안은 {{period}} 뒤에 사라져요",
+    "manageRepeats": "반복 정리하러 가기",
     "paywall": {
       "title": "자주 하는 할 일을 찾아드려요",
       "description": "구독하면 내 할 일 기록으로 이렇게 제안해요",

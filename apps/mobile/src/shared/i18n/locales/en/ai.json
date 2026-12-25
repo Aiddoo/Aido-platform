@@ -161,6 +161,7 @@
       "requestNow": "Check now"
     },
     "expiryNotice": "Suggestions go away after {{period}}",
+    "manageRepeats": "Manage repeats",
     "paywall": {
       "title": "We'll find to-dos you do often",
       "description": "Subscribe to get these from your own to-dos",
