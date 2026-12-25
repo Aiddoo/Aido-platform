@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-export type HttpResponseStep = (request: Request) => Response | Promise<Response>;
+import type { HttpResponseStep } from "#test/doubles/platform/stub-http-fetch";
 
 export function createResendResponseFixture(fileName: string, status = 200): () => Response {
   const body = readFileSync(
@@ -35,7 +35,7 @@ export class StubResendHttp {
       this.unexpectedRequests.push(`${request.method} ${request.url}`);
       throw new Error("준비되지 않은 Resend HTTP 요청입니다.");
     }
-    return response(request);
+    return response(request, init?.signal);
   };
 
   request(index = 0): Request {

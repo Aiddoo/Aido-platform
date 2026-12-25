@@ -6,6 +6,13 @@ import { GeoCell } from "#api/modules/weather/shared/domain/geo-cell.vo";
 import { WeatherReportCacheKey } from "#api/modules/weather/weather-reports/infrastructure/cache/weather-report.keyspace";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { FakeTimerClock } from "#test/doubles/platform/fake-timer-clock";
+import {
+  type HttpResponseStep,
+  jsonResponse,
+  networkFailure,
+  neverResponds,
+  StubHttpFetch,
+} from "#test/doubles/platform/stub-http-fetch";
 import { StubWeatherKitAttributionResolver } from "#test/doubles/weather/stub-weatherkit-attribution-resolver";
 import { StubWeatherKitTokenResolver } from "#test/doubles/weather/stub-weatherkit-token-resolver";
 import { createWeatherOutbound } from "#test/doubles/weather/weather-outbound";
@@ -33,40 +40,6 @@ const ALL_DATA_SETS = [
   "forecastDaily",
   "weatherAlerts",
 ] as const;
-
-type StubResponse = (signal: AbortSignal | null | undefined) => Response | Promise<Response>;
-
-/** 준비한 순서대로 응답하고, 준비하지 않은 요청은 네트워크로 보내지 않고 실패시킨다. */
-function createStubFetch(responses: readonly StubResponse[]) {
-  const requests: Request[] = [];
-  const queue = [...responses];
-  const fetch: typeof globalThis.fetch = async (input, init) => {
-    requests.push(new Request(input, init));
-    const next = queue.shift();
-    if (next == null) {
-      throw new Error("준비되지 않은 요청입니다.");
-    }
-    return next(init?.signal);
-  };
-  return { fetch, requests };
-}
-
-function jsonResponse(body: unknown, status = 200): StubResponse {
-  return () =>
-    new Response(JSON.stringify(body), {
-      status,
-      headers: { "content-type": "application/json" },
-    });
-}
-
-const networkFailure: StubResponse = () => {
-  throw new TypeError("fetch failed");
-};
-
-const neverResponds: StubResponse = (signal) =>
-  new Promise<Response>((_resolve, reject) => {
-    signal?.addEventListener("abort", () => reject(signal.reason));
-  });
 
 function round4(value: number): number {
   return Math.round(value * 10_000) / 10_000;
@@ -98,8 +71,8 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     vi.useRealTimers();
   });
 
-  function createProvider(responses: readonly StubResponse[]) {
-    const stub = createStubFetch(responses);
+  function createProvider(responses: readonly HttpResponseStep[]) {
+    const stub = new StubHttpFetch(responses);
     const http = new HttpClient({ retry: false, throwOnHttpError: false, fetch: stub.fetch });
     const outbound = createWeatherOutbound(new FakeTimerClock());
     const provider = new WeatherKitReportAdapter(
@@ -479,11 +452,11 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     );
 
     /** 장애 중에는 가용성 조회와 리포트 호출이 함께 실패한다. */
-    function failingCell(response: StubResponse): StubResponse[] {
+    function failingCell(response: HttpResponseStep): HttpResponseStep[] {
       return [response, response];
     }
 
-    function healthyCell(): StubResponse[] {
+    function healthyCell(): HttpResponseStep[] {
       return [
         jsonResponse(createWeatherKitAvailabilityFixture()),
         jsonResponse(createSeoulRainWeatherKitReportFixture()),

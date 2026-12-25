@@ -17,7 +17,6 @@ import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import {
-  type HttpResponseStep,
   createResendResponseFixture,
   StubResendHttp,
 } from "#test/doubles/notification/stub-resend-http";
@@ -25,6 +24,7 @@ import { DateClock } from "#test/doubles/platform/date-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { InMemoryUsageMeterAdapter } from "#test/doubles/platform/in-memory-usage-meter.adapter";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import type { HttpResponseStep } from "#test/doubles/platform/stub-http-fetch";
 import { suppressLogger } from "#test/setup/suppress-logger";
 
 const FIXTURE_EMAIL_CONFIG = notificationEmailMessagesConfig.parse({
@@ -79,7 +79,6 @@ describe("이메일 발송 큐 통합 테스트 — 운영 NotificationEmailMess
   let http: StubResendHttp;
 
   beforeEach(async () => {
-    suppressLogger();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     givenResponses([]);
     jobQueue.clear();
@@ -90,6 +89,7 @@ describe("이메일 발송 큐 통합 테스트 — 운영 NotificationEmailMess
       .overrideProvider(notificationEmailMessagesConfig.KEY)
       .useValue(FIXTURE_EMAIL_CONFIG)
       .compile();
+    suppressLogger();
     sendCodeEmail = module.get(SendCodeEmailUseCase);
     sendInquiryEmail = module.get(SendInquiryEmailUseCase);
     processor = module.get(EmailDeliveryQueueProcessor);
