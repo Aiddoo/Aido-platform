@@ -12,7 +12,7 @@ export {
 export {
   notChargedErrorDetailsSchema,
   quotaErrorDetailsSchema,
-} from "../contracts/entitlement/v1/quota-error.details.js";
+} from "../contracts/entitlement/v1/quota.error-details.js";
 export {
   todoImportInvalidErrorDetailsSchema,
   todoImportReferenceErrorDetailsSchema,

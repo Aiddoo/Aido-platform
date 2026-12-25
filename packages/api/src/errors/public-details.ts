@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   notChargedErrorDetailsSchema,
   quotaErrorDetailsSchema,
-} from "../contracts/entitlement/v1/quota-error.details.js";
+} from "../contracts/entitlement/v1/quota.error-details.js";
 import {
   todoImportInvalidErrorDetailsSchema,
   todoImportReferenceErrorDetailsSchema,
@@ -24,7 +24,7 @@ import {
 import {
   actionPlanRejectedErrorDetailsSchema,
   voiceNoteTooLongErrorDetailsSchema,
-} from "../contracts/voice/v1/voice-error.details.js";
+} from "../contracts/voice/v1/voice.error-details.js";
 import { ErrorCode, type ErrorCodeType } from "./errors.js";
 
 /** 친구 한도 초과(FOLLOW_0909)일 때 앱이 한도 안내에 쓰는 값 */

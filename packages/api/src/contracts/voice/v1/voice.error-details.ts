@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { ACTION_PLAN_REJECTION_REASONS } from "../../../vocabulary/voice.constants.js";
-import { quotaErrorDetailsSchema } from "../../entitlement/v1/quota-error.details.js";
+import { quotaErrorDetailsSchema } from "../../entitlement/v1/quota.error-details.js";
 
 /** AI_1312 공개 상세 */
 export const voiceNoteTooLongErrorDetailsSchema = quotaErrorDetailsSchema

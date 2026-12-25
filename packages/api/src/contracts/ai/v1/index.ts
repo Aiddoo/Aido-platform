@@ -1,3 +1,4 @@
+export * from "./ai-report.request.js";
 export * from "./ai-report.response.js";
 export * from "./ai-suggestion.response.js";
 export * from "./ai-usage.response.js";
