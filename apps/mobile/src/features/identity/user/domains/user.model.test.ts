@@ -163,6 +163,17 @@ describe('UserPolicy', () => {
       // Then
       expect(source).toBe(expected);
     });
+
+    it('구독 상태만 ACTIVE이고 출처를 아직 모르면 null이다', () => {
+      // Given
+      const user = createUser({ subscriptionStatus: 'ACTIVE' });
+
+      // When
+      const source = UserPolicy.findMembershipSource(user);
+
+      // Then
+      expect(source).toBeNull();
+    });
   });
 
   describe('hasEntitlementChanged', () => {

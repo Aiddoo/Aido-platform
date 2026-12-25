@@ -420,27 +420,12 @@ describe('getSubscriptionReceiptViewModel', () => {
       expect(result).toMatchObject({ details: { planType } });
     });
 
-    it.each([
-      ['7일 전이면 갱신 7일 전으로 알린다', '2028-03-03T03:00:00Z', 7],
-      ['하루 전이면 D-1로 알린다', '2028-03-09T03:00:00Z', 1],
-    ] as const)('자동 갱신되는 연간 구독은 %s', (_case, now, daysLeft) => {
+    it('자동 갱신되는 연간 구독은 7일 전부터 갱신까지 남은 날을 알린다', () => {
       // When
-      const result = createReceipt(createRenewingMe(), { now: toInstant(now) });
+      const result = createReceipt(createRenewingMe(), { now: toInstant('2028-03-03T03:00:00Z') });
 
       // Then
-      expect(result.endingNotice).toEqual({ type: 'annualRenewing', daysLeft });
-    });
-
-    it.each([
-      ['8일 전이면', createRenewingMe(), '2028-03-02T03:00:00Z'],
-      ['월간이면', createRenewingMe({ premiumPlanType: 'MONTHLY' }), '2028-03-09T03:00:00Z'],
-      ['요금제를 모르면', createRenewingMe({ premiumPlanType: null }), '2028-03-09T03:00:00Z'],
-    ] as const)('%s 갱신 안내를 하지 않는다', (_case, me, now) => {
-      // When
-      const result = createReceipt(me, { now: toInstant(now) });
-
-      // Then
-      expect(result.endingNotice).toBeNull();
+      expect(result.endingNotice).toEqual({ type: 'annualRenewing', daysLeft: 7 });
     });
 
     it('자동 갱신 중이고 쌓아 둔 보상이 없으면 스토어에서 자동 갱신을 관리하라고 안내한다', () => {

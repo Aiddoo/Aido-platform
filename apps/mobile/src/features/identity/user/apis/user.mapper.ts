@@ -14,7 +14,6 @@ export function toUser(dto: CurrentUserResponse): User {
     userTag: dto.userTag,
     role: dto.role,
     subscriptionStatus: dto.subscriptionStatus,
-    subscriptionExpiresAt: toNullableInstant(dto.subscriptionExpiresAt),
     providers: dto.providers,
     premiumAccess: {
       source: dto.premiumSource,

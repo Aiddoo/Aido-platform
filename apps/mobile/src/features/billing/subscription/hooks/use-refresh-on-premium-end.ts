@@ -19,7 +19,7 @@ export function useRefreshOnPremiumEnd(access: PremiumAccess) {
   useEffect(() => {
     const lastCheckedAt = lastCheckedAtRef.current;
     lastCheckedAtRef.current = now;
-    if (!PremiumAccessPolicy.hasEndedSince(access, lastCheckedAt, now)) {
+    if (!PremiumAccessPolicy.hasEndedSince(access, { lastCheckedAt, now })) {
       return;
     }
 
