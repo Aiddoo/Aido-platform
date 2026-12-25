@@ -1,7 +1,7 @@
 import type { Provider } from "@nestjs/common";
 
 import { EntitlementCacheInvalidatorPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices.public";
+import { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";

@@ -7,7 +7,7 @@ import {
   type TodoId,
   TodoDetailsReaderPort,
 } from "#api/modules/planning/todos/planning-todos-queries.public";
-import { acceptedFriendshipsOf } from "#api/modules/social/friendships/social-friendships.public";
+import { acceptedFriendshipsOf } from "#api/modules/social/friendships/social-friendships-queries.public";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";

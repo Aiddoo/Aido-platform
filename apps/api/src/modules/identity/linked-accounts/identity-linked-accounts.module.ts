@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { HttpClientModule } from "@nestjs/http-client";
 
-import { NotificationPushDevicesQueriesModule } from "#api/modules/notification/push-devices/notification-push-devices.public";
+import { NotificationPushDevicesQueriesModule } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
 
 import { IdentitySessionsQueriesModule } from "../sessions/identity-sessions-queries.module.js";
 import { IdentityUsersQueriesModule } from "../users/identity-users-queries.module.js";

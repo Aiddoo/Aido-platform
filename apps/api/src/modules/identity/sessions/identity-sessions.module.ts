@@ -3,7 +3,7 @@ import type { ConfigType } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 
 import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { NotificationPushDevicesQueriesModule } from "#api/modules/notification/push-devices/notification-push-devices.public";
+import { NotificationPushDevicesQueriesModule } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
 import { jwtConfig } from "#api/platform/config/jwt.config";
 
 import { IdentityLinkedAccountsModule } from "../linked-accounts/identity-linked-accounts.module.js";

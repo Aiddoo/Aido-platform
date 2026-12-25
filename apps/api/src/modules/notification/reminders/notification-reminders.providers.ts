@@ -1,6 +1,6 @@
 import type { Provider } from "@nestjs/common";
 
-import { WeeklyAchievementWriterPort as InsightsWeeklyAchievementWriterPort } from "#api/modules/insights/weekly-achievements/insights-weekly-achievements.public";
+import { WeeklyAchievementWriterPort as InsightsWeeklyAchievementWriterPort } from "#api/modules/insights/weekly-achievements/insights-weekly-achievements-queries.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { ExclusiveRunnerPort } from "#api/shared/application/ports/exclusive-runner.port";

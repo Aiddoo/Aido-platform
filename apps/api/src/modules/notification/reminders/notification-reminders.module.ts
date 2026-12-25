@@ -3,7 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 
 import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { InsightsWeeklyAchievementsModule } from "#api/modules/insights/weekly-achievements/insights-weekly-achievements.public";
+import { InsightsWeeklyAchievementsQueriesModule } from "#api/modules/insights/weekly-achievements/insights-weekly-achievements-queries.public";
 import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.public";
 import { DatabaseModule } from "#api/platform/database/database.module";
 
@@ -29,7 +29,7 @@ import { TodoReminderController } from "./presentation/http/v1/todo-reminder.con
     NotificationNotificationsModule,
     NotificationPushDispatchesModule,
     WeatherWeatherReportsModule,
-    InsightsWeeklyAchievementsModule,
+    InsightsWeeklyAchievementsQueriesModule,
     AccessFeatureGrantsQueriesModule,
     IdentityUsersQueriesModule,
     PlanningTodosQueriesModule,

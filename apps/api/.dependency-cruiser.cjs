@@ -40,6 +40,18 @@ module.exports = {
       },
     },
     {
+      name: "queries-face-is-a-leaf",
+      comment:
+        "조회용 공개 파일(-queries)은 어느 층에서나 열 수 있어 기능 Module에 닿지 않는다. 닿으면 여는 쪽이 모두 순환 한 줄 앞에 선다.",
+      severity: "error",
+      from: { path: "-queries\\.(?:module|public)\\.ts$" },
+      to: {
+        path: "^src/modules/[^/]+/[^/]+/.*\\.module\\.ts$",
+        pathNot: "-queries\\.module\\.ts$",
+        reachable: true,
+      },
+    },
+    {
       name: "db-enum-source-is-leaf",
       comment:
         "DB enum의 원본은 값 목록 파일에서 끝난다. 다른 파일을 끌어오면 schema가 순환하고, drizzle-kit은 #api 별칭을 따라가지 못한다.",
