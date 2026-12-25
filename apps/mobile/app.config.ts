@@ -368,6 +368,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'expo-build-properties',
         {
           ios: {
+            // 켜면 TrueSheet가 RNScreens의 비공개 헤더를 찾아 isDismissible이 늘 NO가 되고, 시트가 떠 있을 때 위젯·알림 주소가 열리지 않는다
+            usePrecompiledModules: false,
             useFrameworks: 'static',
             forceStaticLinking: ['RNFBApp', 'RNFBAnalytics'],
           },
