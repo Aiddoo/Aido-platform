@@ -6,9 +6,9 @@ import { match } from 'ts-pattern';
 /** 이보다 크면 자릿수가 계속 늘어 옆 요소를 밀어낸다 */
 export const COUNT_BADGE_MAX = 99;
 
-/** 100부터는 "99+"로 접어, 숫자가 아무리 커져도 폭이 세 글자를 넘지 않는다 */
-export function formatCappedCount(count: number): string {
-  return count > COUNT_BADGE_MAX ? `${COUNT_BADGE_MAX}+` : `${count}`;
+/** 최대를 넘으면 "99+"처럼 접어, 숫자가 아무리 커져도 폭이 정해진 글자를 넘지 않는다 */
+export function formatCappedCount(count: number, max: number = COUNT_BADGE_MAX): string {
+  return count > max ? `${max}+` : `${count}`;
 }
 
 const ONE_DECIMAL = 10;

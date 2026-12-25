@@ -730,8 +730,8 @@ export default defineConfig({
       },
     },
     {
-      // 래칫
-      files: ['src/shared/ui/steps/**'],
+      // 래칫. 실은 부모 줄과 딸린 줄이 한 조각씩 그려 홀로 그리는 본체가 없다
+      files: ['src/shared/ui/steps/**', 'src/shared/ui/thread-line/**'],
       rules: {
         'aido/namespace-part-name': 'off',
       },
