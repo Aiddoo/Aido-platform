@@ -41,7 +41,9 @@ export class InMemoryFriendReader extends FriendReaderPort {
     readonly size: number;
   }): Promise<CursorPage<FriendReadModel, string>> {
     const { userId, afterFriendshipId, tagSearch, size } = params;
-    const all = this.#friendshipRepository.listAll();
+    const all = this.#friendshipRepository
+      .listAll()
+      .filter((friendship) => friendship.followerId.equals(userId));
     const anchor = afterFriendshipId == null ? null : this.#findById(all, afterFriendshipId);
     if (afterFriendshipId != null && anchor == null) {
       return emptyCursorPage(size);
@@ -49,12 +51,7 @@ export class InMemoryFriendReader extends FriendReaderPort {
 
     const rows: Friendship[] = [];
     const candidates = all
-      .filter(
-        (friendship) =>
-          friendship.followerId.equals(userId) &&
-          friendship.isAccepted() &&
-          !friendship.followingId.equals(userId),
-      )
+      .filter((friendship) => friendship.isAccepted() && !friendship.followingId.equals(userId))
       .toSorted((left, right) => left.sortOrder - right.sortOrder || compareIds(left, right))
       .filter(
         (friendship) =>
@@ -152,14 +149,16 @@ export class InMemoryFriendReader extends FriendReaderPort {
     params: { readonly afterFriendshipId: FriendshipId | null; readonly size: number },
     toSide: (friendship: Friendship) => { isOwned: boolean; counterpartId: string },
   ): Promise<CursorPage<FriendRequestReadModel, string>> {
-    const all = this.#friendshipRepository.listAll();
+    const all = this.#friendshipRepository
+      .listAll()
+      .filter((friendship) => toSide(friendship).isOwned);
     const anchor =
       params.afterFriendshipId == null ? null : this.#findById(all, params.afterFriendshipId);
     if (params.afterFriendshipId != null && anchor == null) {
       return Promise.resolve(emptyCursorPage(params.size));
     }
     const rows = all
-      .filter((friendship) => friendship.isPending() && toSide(friendship).isOwned)
+      .filter((friendship) => friendship.isPending())
       .toSorted(
         (left, right) =>
           Temporal.Instant.compare(right.createdAt, left.createdAt) || compareIds(right, left),

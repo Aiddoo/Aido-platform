@@ -64,7 +64,7 @@ export class InMemoryCheerReader extends CheerReaderPort {
     params: ListCheersParams,
     isOwned: (cheer: Cheer) => boolean,
   ): Promise<CursorPage<CheerReadModel, number>> {
-    const cheers = this.#cheerRepository.listAll();
+    const cheers = this.#cheerRepository.listAll().filter(isOwned);
     const anchor =
       params.afterCheerId == null
         ? null
@@ -74,7 +74,6 @@ export class InMemoryCheerReader extends CheerReaderPort {
     }
     return toMappedCursorPage({
       rows: cheers
-        .filter(isOwned)
         .filter((cheer) => anchor == null || compareListOrder(anchor, cheer) < 0)
         .toSorted(compareListOrder),
       size: params.size,

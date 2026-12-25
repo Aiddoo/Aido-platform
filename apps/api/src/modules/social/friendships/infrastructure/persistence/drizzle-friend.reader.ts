@@ -65,7 +65,7 @@ export class DrizzleFriendReader implements FriendReaderPort {
         ? null
         : await this.#db.query.friendship.findFirst({
             columns: { id: true, sortOrder: true },
-            where: { id: afterFriendshipId.value },
+            where: { id: afterFriendshipId.value, followerId: userId.value },
           });
     if (afterFriendshipId != null && anchor == null) {
       return emptyCursorPage(size);
@@ -120,7 +120,9 @@ export class DrizzleFriendReader implements FriendReaderPort {
     readonly afterFriendshipId: FriendshipId | null;
     readonly size: number;
   }): Promise<CursorPage<FriendRequestReadModel, string>> {
-    const anchor = await this.#findRequestAnchor(params.afterFriendshipId);
+    const anchor = await this.#findRequestAnchor(params.afterFriendshipId, {
+      followingId: params.userId.value,
+    });
     if (params.afterFriendshipId != null && anchor == null) {
       return emptyCursorPage(params.size);
     }
@@ -141,7 +143,9 @@ export class DrizzleFriendReader implements FriendReaderPort {
     readonly afterFriendshipId: FriendshipId | null;
     readonly size: number;
   }): Promise<CursorPage<FriendRequestReadModel, string>> {
-    const anchor = await this.#findRequestAnchor(params.afterFriendshipId);
+    const anchor = await this.#findRequestAnchor(params.afterFriendshipId, {
+      followerId: params.userId.value,
+    });
     if (params.afterFriendshipId != null && anchor == null) {
       return emptyCursorPage(params.size);
     }
@@ -255,13 +259,14 @@ export class DrizzleFriendReader implements FriendReaderPort {
 
   async #findRequestAnchor(
     afterFriendshipId: FriendshipId | null,
+    owner: { readonly followingId: string } | { readonly followerId: string },
   ): Promise<FriendshipAnchor | null> {
     if (afterFriendshipId == null) {
       return null;
     }
     const anchor = await this.#db.query.friendship.findFirst({
       columns: { id: true, createdAt: true },
-      where: { id: afterFriendshipId.value },
+      where: { id: afterFriendshipId.value, ...owner },
     });
     return anchor ?? null;
   }

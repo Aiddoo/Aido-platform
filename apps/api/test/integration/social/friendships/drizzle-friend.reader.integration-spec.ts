@@ -130,6 +130,28 @@ describe("친구 목록·요청·프로필 조회 (실제 PostgreSQL)", () => {
     expect(afterMissing.items).toEqual([]);
   });
 
+  it("남의 관계를 after로 보내면 친구 목록도 요청 목록도 빈 목록이다", async () => {
+    // Given
+    await befriend(ALPHA, 5);
+    await save({ followerId: BRAVO, followingId: ME });
+    await save({ followerId: ME, followingId: ONE_WAY });
+    const foreign = await save({
+      followerId: ALPHA,
+      followingId: UNDERSCORE,
+      createdAt: FRIENDSHIP_FIXTURE_NOW.add({ minutes: 1 }),
+      sortOrder: 0,
+    });
+    const page = { userId: UserId.reconstitute(ME), afterFriendshipId: foreign.id, size: 10 };
+
+    // When
+    const friends = await friendReader.listFriends({ ...page, tagSearch: null });
+    const received = await friendReader.listReceivedRequests(page);
+    const sent = await friendReader.listSentRequests(page);
+
+    // Then
+    expect([friends.items, received.items, sent.items]).toEqual([[], [], []]);
+  });
+
   it("태그 검색은 대소문자를 무시하고 %·_를 글자 그대로 찾는다", async () => {
     // Given
     await befriend(ALPHA, 0);

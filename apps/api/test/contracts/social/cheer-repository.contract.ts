@@ -179,7 +179,7 @@ export function describeCheerRepositoryContract(
       expect(counts).toEqual({ received: 3, unread: 2 });
     });
 
-    it("보낸 응원은 보낸 사람 것만 나열·세고 after 응원이 없으면 빈 목록이다", async () => {
+    it("보낸 응원은 보낸 사람 것만 나열·세고 after 응원이 없거나 남의 것이면 빈 목록이다", async () => {
       // Given
       const { repository, reader } = await createSubject();
       const first = await saveCheer(repository, { createdAt: CHEER_FIXTURE_NOW });
@@ -187,9 +187,10 @@ export function describeCheerRepositoryContract(
         receiverId: CHEER_FIXTURE_OTHER_USER_ID,
         createdAt: LATER,
       });
-      await saveCheer(repository, {
+      const foreign = await saveCheer(repository, {
         senderId: CHEER_FIXTURE_OTHER_USER_ID,
         receiverId: CHEER_FIXTURE_SENDER_ID,
+        createdAt: LATER,
       });
 
       // When
@@ -199,12 +200,18 @@ export function describeCheerRepositoryContract(
         afterCheerId: await repository.nextId(),
         size: 5,
       });
+      const afterForeign = await reader.listSent({
+        userId: SENDER_ID,
+        afterCheerId: foreign.id,
+        size: 5,
+      });
 
       // Then
       expect(idsOf(sent)).toEqual([second.id.value, first.id.value]);
       expect(await reader.countSent(SENDER_ID)).toBe(2);
       expect(await reader.countSent(OTHER_USER_ID)).toBe(1);
       expect(afterMissing.items).toEqual([]);
+      expect(afterForeign.items).toEqual([]);
     });
   });
 }
