@@ -9,7 +9,12 @@ import type { DateKey } from '@src/shared/date/date-key';
 import { canReorderItems } from '@src/shared/domains/reorderable-list.model';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useReorderableList } from '@src/shared/hooks/use-reorderable-list';
+import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
+import {
+  type MovedPosition,
+  type MoveOffset,
+  useReorderableList,
+} from '@src/shared/hooks/use-reorderable-list';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -25,25 +30,26 @@ import {
   type QueryErrorFallbackProps,
   MIN_TOUCH_TARGET_PT,
   Text,
+  TextButton,
   VStack,
 } from '@src/shared/ui';
+import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
-import { noop, range } from 'es-toolkit';
+import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
 import { type ComponentProps, useState } from 'react';
-import type { AccessibilityActionEvent } from 'react-native';
 import {
   NestedReorderableList,
   useIsActive,
   useReorderableDrag,
 } from 'react-native-reorderable-list';
-import { match } from 'ts-pattern';
 
 import { type SubTodo, SubTodoPolicy } from '../domains/sub-todo.model';
 import { TodoListPolicy } from '../domains/todo-list.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useFeedDateKey } from '../hooks/use-feed-params';
+import { useHighlightedTodoIndex } from '../hooks/use-highlighted-todo-index';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
 import { useRevealTodoRow } from '../hooks/use-todo-reveal';
@@ -54,6 +60,7 @@ import {
 } from '../queries/sub-todo.mutations';
 import { useReorderTodoMutationOptions } from '../queries/todo.mutations';
 import { useGetTodosByDateQueryOptions } from '../queries/todo.queries';
+import { getVisibleTodos, VISIBLE_ROWS_STEP } from '../utils/todo-group.view-model';
 import { formatTodoTime } from '../utils/todo-time.view-model';
 import { TODO_ROW_ACCESSIBILITY_ACTION, TodoRow } from './todo-row';
 
@@ -122,9 +129,21 @@ interface TodoListItemProps {
   timeFormat: Preference['timeFormat'];
   isReminderOff: boolean;
   onOpenDetail: (todoId: number) => void;
+  isFirst: boolean;
+  isLast: boolean;
+  onMove: (todoId: number, offset: MoveOffset) => MovedPosition | null;
 }
 
-function TodoListItem({ todo, date, timeFormat, isReminderOff, onOpenDetail }: TodoListItemProps) {
+function TodoListItem({
+  todo,
+  date,
+  timeFormat,
+  isReminderOff,
+  onOpenDetail,
+  isFirst,
+  isLast,
+  onMove,
+}: TodoListItemProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
@@ -160,30 +179,32 @@ function TodoListItem({ todo, date, timeFormat, isReminderOff, onOpenDetail }: T
       date,
     });
 
+  const moveActions = useMoveItemActions({ id: todo.id, isFirst, isLast, onMove });
   /** 행이 하나의 접근성 요소로 읽히므로 안쪽 체크박스·댓글·더보기를 VoiceOver/TalkBack 동작으로 제공한다. */
-  const handleAccessibilityAction = (event: AccessibilityActionEvent) =>
-    match(event.nativeEvent.actionName)
-      .with(TODO_ROW_ACCESSIBILITY_ACTION.toggleCompleted, handleCompletedToggle)
-      .with(TODO_ROW_ACCESSIBILITY_ACTION.comments, handleCommentsPress)
-      .with(TODO_ROW_ACCESSIBILITY_ACTION.more, handleActionsPress)
-      .otherwise(noop);
+  const accessibilityActions = [
+    {
+      name: TODO_ROW_ACCESSIBILITY_ACTION.toggleCompleted,
+      label: t(todo.completed ? 'actions.uncomplete' : 'actions.complete'),
+      onAction: handleCompletedToggle,
+    },
+    {
+      name: TODO_ROW_ACCESSIBILITY_ACTION.comments,
+      label: t('detail.open'),
+      onAction: handleCommentsPress,
+    },
+    {
+      name: TODO_ROW_ACCESSIBILITY_ACTION.more,
+      label: t('actions.more'),
+      onAction: handleActionsPress,
+    },
+    ...moveActions,
+  ];
 
   return (
     <TodoRow
       ref={rowRef}
-      accessibilityActions={
-        isOptimistic
-          ? undefined
-          : [
-              {
-                name: TODO_ROW_ACCESSIBILITY_ACTION.toggleCompleted,
-                label: t(todo.completed ? 'actions.uncomplete' : 'actions.complete'),
-              },
-              { name: TODO_ROW_ACCESSIBILITY_ACTION.comments, label: t('detail.open') },
-              { name: TODO_ROW_ACCESSIBILITY_ACTION.more, label: t('actions.more') },
-            ]
-      }
-      onAccessibilityAction={handleAccessibilityAction}
+      testID={`todo-row-${todo.id}`}
+      {...getAccessibilityActionProps(isOptimistic ? [] : accessibilityActions)}
       isHighlighted={isHighlighted}
       left={
         <TodoRow.Checkbox
@@ -338,9 +359,12 @@ function TodoReorderableList({
   isReminderOff,
   onOpenDetail,
 }: TodoReorderableListProps) {
+  const { t } = useTranslation('todo');
   const reorderTodo = useMutation(useReorderTodoMutationOptions());
-  const reorderableList = useReorderableList({
-    items,
+  const { visibleTodos, showMore } = useVisibleTodos(items);
+  const hiddenTodoCount = items.length - visibleTodos.length;
+  const { moveItem, ...reorderableList } = useReorderableList({
+    items: visibleTodos,
     isPending: reorderTodo.isPending,
     error: reorderTodo.error,
     getItemId: (todo) => todo.id,
@@ -356,24 +380,51 @@ function TodoReorderableList({
   });
 
   return (
-    <NestedReorderableList
-      {...reorderableList}
-      // 켜지 않으면 React Native가 렌더마다 행 함수를 새로 만들어 모든 행이 다시 그려진다
-      strictMode
-      shouldUpdateActiveItem
-      scrollEnabled={false}
-      keyExtractor={(item) => String(item.id)}
-      renderItem={({ item }) => (
-        <TodoList.Item
-          todo={item}
-          date={date}
-          timeFormat={timeFormat}
-          isReminderOff={isReminderOff}
-          onOpenDetail={onOpenDetail}
-        />
+    <>
+      <NestedReorderableList
+        {...reorderableList}
+        // 켜지 않으면 React Native가 렌더마다 행 함수를 새로 만들어 모든 행이 다시 그려진다
+        strictMode
+        shouldUpdateActiveItem
+        scrollEnabled={false}
+        initialNumToRender={visibleTodos.length}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={({ item, index }) => (
+          <TodoList.Item
+            todo={item}
+            date={date}
+            timeFormat={timeFormat}
+            isReminderOff={isReminderOff}
+            onOpenDetail={onOpenDetail}
+            isFirst={index === 0}
+            isLast={index === visibleTodos.length - 1}
+            onMove={moveItem}
+          />
+        )}
+      />
+      {0 < hiddenTodoCount && (
+        <TextButton size="sm" className="self-start" onPress={showMore}>
+          {t('list.showMore', { count: hiddenTodoCount })}
+        </TextButton>
       )}
-    />
+    </>
   );
+}
+
+/** 접힌 곳의 할 일을 밝히면 거기까지 편다. 빛이 꺼져도 다시 접지 않는다 */
+function useVisibleTodos(todos: Todo[]) {
+  const [rowLimit, setRowLimit] = useState(VISIBLE_ROWS_STEP);
+  const [revealedRowCount, setRevealedRowCount] = useState(0);
+  const highlightedRowCount = useHighlightedTodoIndex(todos) + 1;
+
+  if (revealedRowCount < highlightedRowCount) {
+    setRevealedRowCount(highlightedRowCount);
+  }
+
+  return {
+    visibleTodos: getVisibleTodos(todos, { rowLimit, revealedRowCount }),
+    showMore: () => setRowLimit((current) => current + VISIBLE_ROWS_STEP),
+  };
 }
 
 interface SubTodosProps {
@@ -389,7 +440,7 @@ function SubTodos({ todo, date }: SubTodosProps) {
   const push = useSingleTap(router.push);
   const toggleSubTodo = useMutation(useToggleSubTodoMutationOptions());
   const reorderSubTodos = useMutation(useReorderSubTodosMutationOptions());
-  const reorderableList = useReorderableList({
+  const { moveItem, ...reorderableList } = useReorderableList({
     items: todo.subTodos,
     isPending: reorderSubTodos.isPending,
     error: reorderSubTodos.error,
@@ -422,8 +473,12 @@ function SubTodos({ todo, date }: SubTodosProps) {
         shouldUpdateActiveItem
         scrollEnabled={false}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <SubTodoItem
+            subTodoId={item.id}
+            isFirst={index === 0}
+            isLast={index === todo.subTodos.length - 1}
+            onMove={moveItem}
             testID={`sub-todo-checkbox-${item.id}`}
             label={item.title}
             isSelected={item.completed}
@@ -460,6 +515,10 @@ function SubTodos({ todo, date }: SubTodosProps) {
 }
 
 interface SubTodoItemProps extends Omit<ComponentProps<typeof TodoRow.Checkbox>, 'children'> {
+  subTodoId: number;
+  isFirst: boolean;
+  isLast: boolean;
+  onMove: (subTodoId: number, offset: MoveOffset) => MovedPosition | null;
   label: string;
   isSelected: boolean;
   onSelectedChange: (checked: boolean) => void;
@@ -468,6 +527,10 @@ interface SubTodoItemProps extends Omit<ComponentProps<typeof TodoRow.Checkbox>,
 
 /** 끌어서 순서를 바꾸는 목록의 칸이라 끌기 훅을 스스로 읽는다 */
 function SubTodoItem({
+  subTodoId,
+  isFirst,
+  isLast,
+  onMove,
   label,
   isSelected,
   onSelectedChange,
@@ -480,26 +543,20 @@ function SubTodoItem({
   const drag = useReorderableDrag();
   const isActive = useIsActive();
 
-  const handleAccessibilityAction = (event: AccessibilityActionEvent) =>
-    match(event.nativeEvent.actionName)
-      .with(TODO_ROW_ACCESSIBILITY_ACTION.toggleCompleted, () => onSelectedChange(!isSelected))
-      .with(TODO_ROW_ACCESSIBILITY_ACTION.more, onMorePress)
-      .otherwise(noop);
+  const moveActions = useMoveItemActions({ id: subTodoId, isFirst, isLast, onMove });
+  const accessibilityActions = [
+    {
+      name: TODO_ROW_ACCESSIBILITY_ACTION.toggleCompleted,
+      label: t(isSelected ? 'actions.uncomplete' : 'actions.complete'),
+      onAction: () => onSelectedChange(!isSelected),
+    },
+    { name: TODO_ROW_ACCESSIBILITY_ACTION.more, label: t('actions.more'), onAction: onMorePress },
+    ...moveActions,
+  ];
 
   return (
     <TodoRow
-      accessibilityActions={
-        isDisabled
-          ? undefined
-          : [
-              {
-                name: TODO_ROW_ACCESSIBILITY_ACTION.toggleCompleted,
-                label: t(isSelected ? 'actions.uncomplete' : 'actions.complete'),
-              },
-              { name: TODO_ROW_ACCESSIBILITY_ACTION.more, label: t('actions.more') },
-            ]
-      }
-      onAccessibilityAction={handleAccessibilityAction}
+      {...getAccessibilityActionProps(isDisabled ? [] : accessibilityActions)}
       left={
         <TodoRow.Checkbox
           {...checkboxProps}

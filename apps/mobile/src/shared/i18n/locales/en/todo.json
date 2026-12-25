@@ -212,7 +212,8 @@
   },
   "list": {
     "loadError": "Couldn't load your to-dos",
-    "reminderOff": "Notifications off"
+    "reminderOff": "Notifications off",
+    "showMore": "Show {{count}} more"
   },
   "friendTodo": {
     "emptyTitle": "Your friend has no to-dos yet",

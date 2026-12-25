@@ -112,6 +112,7 @@ describe('TodoListPolicy', () => {
         ids: [3, 1, 2],
         expected: [3, 11, 1, 12, 2],
       },
+      { name: '첫 할 일을 끝으로 옮긴다', ids: [2, 3, 1], expected: [2, 11, 3, 12, 1] },
       { name: '목록에 없는 할 일은 건너뛴다', ids: [3, 9, 1, 2], expected: [3, 11, 1, 12, 2] },
       { name: '받지 않은 할 일은 자리를 지킨다', ids: [3, 1], expected: [3, 11, 2, 12, 1] },
       { name: '받은 것이 없으면 그대로다', ids: [], expected: [1, 11, 2, 12, 3] },

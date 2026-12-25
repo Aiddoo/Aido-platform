@@ -41,11 +41,17 @@ import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { useMutation } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { noop } from 'es-toolkit';
+import { noop, range } from 'es-toolkit';
 import { router } from 'expo-router';
-import { type MeasureLayoutOnSuccessCallback, ScrollView, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  type MeasureLayoutOnSuccessCallback,
+  ScrollView,
+  View,
+} from 'react-native';
 
 import FeedScreen from '../../../../../app/(app)/(tabs)/(todos)/feed/index';
+import { TODO_HIGHLIGHT_DURATION_MS } from '../constants/todo.constants';
 import { settleTodoBatchWrite } from '../queries/todo-cache';
 import { useCreateTodoMutationOptions } from '../queries/todo.mutations';
 import {
@@ -514,6 +520,95 @@ describe('FeedScreen', () => {
         pathname: '/todo/[todoId]/sub-todos/[subTodoId]/actions',
         params: { todoId: 1, subTodoId: 5, date: TODAY },
       });
+    });
+  });
+
+  describe('스크린리더로 옮기기', () => {
+    const READING = createTodoDto({ id: 3, title: '독서', startDate: TODAY, sortOrder: 1 });
+
+    function getActionNames(todoId: number): string[] {
+      const { accessibilityActions = [] } = screen.getByTestId(`todo-row-${todoId}`).props;
+      return accessibilityActions.map(({ name }: { name: string }) => name);
+    }
+
+    it('아래로 옮기면 끌어 놓은 것과 같은 요청을 한 번 보내고 새 자리를 말한다', async () => {
+      // Given
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+      const { httpClient } = await renderFeed({
+        server: { todosByDate: { [TODAY]: [WORKOUT, READING] } },
+      });
+      httpClient.patch.mockReturnValue(new Promise<never>(noop));
+      await screen.findByText('운동');
+
+      // When
+      await fireEvent(screen.getByTestId('todo-row-1'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'moveDown' },
+      });
+
+      // Then
+      await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
+      expect(httpClient.patch).toHaveBeenCalledWith('v1/todos/1/reorder', {
+        targetTodoId: 3,
+        position: 'after',
+      });
+      expect(announce).toHaveBeenCalledWith('2번째, 모두 2개', { queue: true });
+    });
+
+    it('맨 위 할 일에는 위로 옮기기가, 맨 아래 할 일에는 아래로 옮기기가 없다', async () => {
+      // When
+      await renderFeed({ server: { todosByDate: { [TODAY]: [WORKOUT, READING] } } });
+      await screen.findByText('운동');
+
+      // Then
+      expect(getActionNames(1)).not.toContain('moveUp');
+      expect(getActionNames(1)).toContain('moveDown');
+      expect(getActionNames(3)).toContain('moveUp');
+      expect(getActionNames(3)).not.toContain('moveDown');
+    });
+  });
+
+  describe('할 일이 많은 카테고리', () => {
+    const MANY_TODOS = range(26).map((index) =>
+      createTodoDto({
+        id: index + 1,
+        title: `할 일 ${index + 1}`,
+        startDate: TODAY,
+        sortOrder: index,
+      }),
+    );
+
+    it('20줄까지 보이고 "더 보기"를 누르면 나머지가 이어 보인다', async () => {
+      // Given
+      await renderFeed({ server: { todosByDate: { [TODAY]: MANY_TODOS } } });
+      await screen.findByText('할 일 20');
+      expect(screen.queryByText('할 일 21')).toBeNull();
+
+      // When
+      await fireEvent.press(screen.getByText('6개 더 보기'));
+
+      // Then
+      expect(await screen.findByText('할 일 21')).toBeOnTheScreen();
+      expect(screen.getByText('할 일 26')).toBeOnTheScreen();
+      expect(screen.queryByText(/개 더 보기/)).toBeNull();
+    });
+
+    it('접힌 곳에 생긴 할 일은 거기까지 펴서 보이고, 빛이 꺼져도 접지 않는다', async () => {
+      // Given
+      const { di } = await renderFeed({ server: { todosByDate: { [TODAY]: MANY_TODOS } } });
+      await screen.findByText('할 일 20');
+
+      // When
+      await act(() => di.todoHighlightStore.highlight(24));
+
+      // Then
+      expect(screen.getByText('할 일 24')).toBeOnTheScreen();
+      expect(screen.getByText('2개 더 보기')).toBeOnTheScreen();
+
+      // When
+      await act(() => jest.advanceTimersByTimeAsync(TODO_HIGHLIGHT_DURATION_MS));
+
+      // Then
+      expect(screen.getByText('할 일 24')).toBeOnTheScreen();
     });
   });
 

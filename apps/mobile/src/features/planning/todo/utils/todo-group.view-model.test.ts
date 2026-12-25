@@ -1,0 +1,134 @@
+import { range, sum } from 'es-toolkit';
+
+import { createParentTodo } from '../__tests__/sub-todo.fixtures';
+import {
+  getFoldedTodoIds,
+  getInitialRowCounts,
+  getVisibleTodos,
+  hasTodosToSettle,
+  splitFinishedTodos,
+} from './todo-group.view-model';
+
+function createTodos(count: number) {
+  return range(count).map((index) => createParentTodo({ id: index + 1 }));
+}
+
+/** 앞의 `completedCount`개를 끝낸 목록 */
+function createTodosWithCompleted(count: number, completedCount: number) {
+  return createTodos(count).map((todo, index) => ({
+    ...todo,
+    completed: index < completedCount,
+  }));
+}
+
+describe('getVisibleTodos', () => {
+  it.each([
+    { name: '25개는 접지 않는다', count: 25, rowLimit: 20, revealedRowCount: 0, expected: 25 },
+    { name: '26개부터 20줄로 접는다', count: 26, rowLimit: 20, revealedRowCount: 0, expected: 20 },
+    {
+      name: '접힌 24번째 할 일을 밝히면 거기까지 편다',
+      count: 26,
+      rowLimit: 20,
+      revealedRowCount: 24,
+      expected: 24,
+    },
+    {
+      name: '보이는 할 일을 밝히면 그대로다',
+      count: 26,
+      rowLimit: 20,
+      revealedRowCount: 3,
+      expected: 20,
+    },
+    {
+      name: '한 번 더 보면 20줄이 더 나온다',
+      count: 1_204,
+      rowLimit: 40,
+      revealedRowCount: 0,
+      expected: 40,
+    },
+    { name: '할 일이 없으면 비어 있다', count: 0, rowLimit: 20, revealedRowCount: 0, expected: 0 },
+  ])('$name', ({ count, rowLimit, revealedRowCount, expected }) => {
+    // When
+    const visibleTodos = getVisibleTodos(createTodos(count), { rowLimit, revealedRowCount });
+
+    // Then
+    expect(visibleTodos).toHaveLength(expected);
+  });
+});
+
+describe('getInitialRowCounts', () => {
+  it.each([
+    { name: '앞에서부터 24줄은 모두 그린다', rowCounts: [10, 10, 10], expected: [10, 10, 4] },
+    { name: '첫 화면 아래 카테고리는 네 줄로 시작한다', rowCounts: [24, 20], expected: [24, 4] },
+    { name: '카테고리 하나가 첫 화면을 넘치면 24줄이다', rowCounts: [40], expected: [24] },
+  ])('$name', ({ rowCounts, expected }) => {
+    // When
+    const initialRowCounts = getInitialRowCounts(rowCounts);
+
+    // Then
+    expect(initialRowCounts).toEqual(expected);
+  });
+
+  it('하루에 1,204개여도 처음에는 40줄을 넘지 않는다', () => {
+    // Given
+    const rowCounts = [20, 20, 20, 20, 20];
+
+    // When
+    const initialRowCounts = getInitialRowCounts(rowCounts);
+
+    // Then
+    expect(sum(initialRowCounts)).toBeLessThanOrEqual(40);
+  });
+});
+
+describe('splitFinishedTodos', () => {
+  it('내려간 줄만 아래로 나누고 순서는 그대로 둔다', () => {
+    // Given
+    const todos = createTodosWithCompleted(4, 2);
+
+    // When
+    const { activeTodos, finishedTodos } = splitFinishedTodos(todos, new Set([1]));
+
+    // Then
+    expect(activeTodos.map((todo) => todo.id)).toEqual([2, 3, 4]);
+    expect(finishedTodos.map((todo) => todo.id)).toEqual([1]);
+  });
+});
+
+describe('hasTodosToSettle', () => {
+  it.each([
+    { name: '방금 끝낸 줄이 있으면 내려간다', completed: 1, finishedIds: [], expected: true },
+    { name: '이미 내려간 줄뿐이면 그대로다', completed: 1, finishedIds: [1], expected: false },
+    {
+      name: '체크를 푼 줄이 아래에 있으면 올라온다',
+      completed: 0,
+      finishedIds: [1],
+      expected: true,
+    },
+    { name: '모두 끝냈으면 옮기지 않는다', completed: 3, finishedIds: [1], expected: false },
+    { name: '끝낸 것이 없으면 그대로다', completed: 0, finishedIds: [], expected: false },
+  ])('$name', ({ completed, finishedIds, expected }) => {
+    // Given
+    const todos = createTodosWithCompleted(3, completed);
+
+    // When
+    const result = hasTodosToSettle(todos, new Set(finishedIds));
+
+    // Then
+    expect(result).toBe(expected);
+  });
+});
+
+describe('getFoldedTodoIds', () => {
+  it.each([
+    { name: '끝낸 줄 2개는 접지 않는다', completed: 2, expected: [] },
+    { name: '끝낸 줄 3개부터 접는다', completed: 3, expected: [1, 2, 3] },
+    { name: '모두 끝낸 카테고리도 접는다', completed: 5, expected: [1, 2, 3, 4, 5] },
+  ])('$name', ({ completed, expected }) => {
+    // When
+    const foldedTodoIds = getFoldedTodoIds(createTodosWithCompleted(5, completed));
+
+    // Then
+    expect([...foldedTodoIds]).toEqual(expected);
+  });
+});
