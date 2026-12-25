@@ -302,40 +302,40 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	/** 1.15.0: 반복 할 일 범위 수정. UpdateTodoDto에 optional scope·repeat·checklist만 추가. 생략하면 THIS_ONLY·변경 없음으로 동작이 같고 구버전 Zod는 strip 모드라 모르는 키를 버린다. */
 	preTodoSeriesScopeSchemasFingerprint:
 		"09265fd250a568883c771f60696823e1dea865be4572785410714784fbd74fd6",
-	/** 1.15.0: 할 일 목록 반복 정보. 소유자가 보는 할 일 응답(TodoResponseDto·TodoListResponseDto·CreateTodoResponseDto 등 todo를 담은 응답)에 optional repeat·occurrenceDate만 추가했다. 구버전 Zod는 strip 모드라 모르는 키를 버리고, 친구에게 보이는 응답에는 넣지 않는다. test/e2e/todo-list-repeat.e2e-spec.ts가 출시 앱 응답 스키마 파싱으로 증명한다. */
+	/** 1.15.0: 할 일 목록 반복 정보. 소유자가 보는 할 일 응답(TodoResponseDto·TodoListResponseDto·CreateTodoResponseDto 등 todo를 담은 응답)에 optional repeat·occurrenceDate만 추가했다. 구버전 Zod는 strip 모드라 모르는 키를 버리고, 친구에게 보이는 응답에는 넣지 않는다. test/e2e/planning/todos-list-repeat.e2e-spec.ts가 출시 앱 응답 스키마 파싱으로 증명한다. */
 	preTodoListRepeatSchemasFingerprint:
 		"3aac5ad1ccef735e82558836423631077517f9017ea1f62906ce6858f2d30544",
-	/** 1.15.0: 할 일 응답(소유자·친구·댓글 상세)에 선택 칸 scheduledLocalTime(HH:mm)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/todo-floating-time.e2e-spec.ts가 출시 앱 응답 모양을 고정한다. */
+	/** 1.15.0: 할 일 응답(소유자·친구·댓글 상세)에 선택 칸 scheduledLocalTime(HH:mm)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/planning/todos-floating-time.e2e-spec.ts가 출시 앱 응답 모양을 고정한다. */
 	preFloatingTimeSchemasFingerprint:
 		"35ccdb921f3151cb1420e75f83483e115975071ff3a8997fb6af1fbaad4cff0f",
 	/** 1.15.0: 메모 나누기 응답(ParseMemoResponseDto)의 할 일에 선택 칸 duplicateOfTodoId만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. */
 	preMemoDuplicateSchemasFingerprint:
 		"203cca850be8bee02f0b729eaef5b539fa6c40d269ec60d6b8204031024980d3",
-	/** 1.15.0: 일일 완료 조회 응답에 선택 칸 multiDayTodos만 추가. completions는 전과 같이 시작일에만 세고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/daily-completion.e2e-spec.ts가 출시 앱이 읽는 값을 고정한다. */
+	/** 1.15.0: 일일 완료 조회 응답에 선택 칸 multiDayTodos만 추가. completions는 전과 같이 시작일에만 세고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/insights/daily-completions.e2e-spec.ts가 출시 앱이 읽는 값을 고정한다. */
 	preMultiDayCalendarSchemasFingerprint:
 		"61f12446eb24a60db84ac9c7af0fb318abd28d766431c2a20fbaeb4ab3533af4",
-	/** 1.15.0: /me(CurrentUserResponseDto)에 선택 칸 premiumIsTrial(스토어 무료 체험 중인지)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/subscription.e2e-spec.ts가 공유 스키마 파싱으로 확인한다. */
+	/** 1.15.0: /me(CurrentUserResponseDto)에 선택 칸 premiumIsTrial(스토어 무료 체험 중인지)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/billing/subscriptions.e2e-spec.ts가 공유 스키마 파싱으로 확인한다. */
 	preStoreTrialSchemasFingerprint:
 		"808205645551c8b0030137499cddf95e63782645cc6fe9cd9fd27a5cc7052c56",
-	/** 1.15.0: 광고성 동의 변경 응답(UpdateMarketingConsentResponseDto·UpdateMarketingPushConsentResponseDto)에 선택 칸 marketingWithdrawnAt·marketingPushWithdrawnAt(철회 처리 서버 시각)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/consent-records.e2e-spec.ts가 공유 스키마 파싱으로 확인한다. */
+	/** 1.15.0: 광고성 동의 변경 응답(UpdateMarketingConsentResponseDto·UpdateMarketingPushConsentResponseDto)에 선택 칸 marketingWithdrawnAt·marketingPushWithdrawnAt(철회 처리 서버 시각)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/identity/users-consent-records.e2e-spec.ts가 공유 스키마 파싱으로 확인한다. */
 	preMarketingWithdrawnSchemasFingerprint:
 		"0be330447e0fccab4294698ba69a64e4c5418d2ddb4c3f3631199454e813ea88",
-	/** 1.15.0: 광고성 푸시 수신 거부 응답(MarketingPushOptOutResponseDto)에 선택 칸 marketingPushWithdrawnAt(요청을 처리한 서버 시각)만 추가. 토큰 유효 여부와 상관없이 항상 줘 유효성을 드러내지 않는다. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/notification.e2e-spec.ts가 공유 스키마 파싱으로 확인한다. */
+	/** 1.15.0: 광고성 푸시 수신 거부 응답(MarketingPushOptOutResponseDto)에 선택 칸 marketingPushWithdrawnAt(요청을 처리한 서버 시각)만 추가. 토큰 유효 여부와 상관없이 항상 줘 유효성을 드러내지 않는다. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/notification/notifications.e2e-spec.ts가 공유 스키마 파싱으로 확인한다. */
 	preMarketingPushOptOutProcessedAtSchemasFingerprint:
 		"94854f7143e4150eb621cd55280d8f51e7c9329197b97155a2c2baef3cbe1f39",
-	/** 1.15.0: /me(CurrentUserResponseDto)에 선택 칸 premiumPlanType(지금 기간을 정하는 스토어 구독의 요금제 ANNUAL·MONTHLY, 모르면 null)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/subscription.e2e-spec.ts가 공유 스키마 파싱으로 확인한다. */
+	/** 1.15.0: /me(CurrentUserResponseDto)에 선택 칸 premiumPlanType(지금 기간을 정하는 스토어 구독의 요금제 ANNUAL·MONTHLY, 모르면 null)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/billing/subscriptions.e2e-spec.ts가 공유 스키마 파싱으로 확인한다. */
 	prePremiumPlanTypeSchemasFingerprint:
 		"9884b465b5620978687c2933e8d3e76a6e29987249d441fe999f461d2df29f1b",
 	/** 1.15.1: 엔티티 ID를 z.cuid()(format cuid, pattern ^[cC][0-9a-z]{6,}$) 대신 공유 ENTITY_ID_PATTERN(^c[0-9a-z]{8,63}$)으로 검증한다. 서버가 발급한 ID(c + 24 hex, CUID v1 25자, 29자 옛 사용자 ID)는 모두 통과하고 필드·필수 여부·상태 코드는 같다. packages/api/test/entity-id.spec.ts가 출시 앱 요청(세션 해제·관리자 캠페인·대상 사용자 ID)으로 증명한다. */
 	preEntityIdPatternSchemasFingerprint:
 		"ee973e126a930fb9002180abe69f7985b1cee60191cebcc619b962abdebfa6f7",
-	/** 1.15.1: 카테고리 삭제 응답(DeleteTodoCategoryResponseDto)에 선택 칸 result(todoHandling·todoCount·seriesCount·moveToCategoryId)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/todo-category-deletion.e2e-spec.ts가 출시 앱 요청·응답 모양을 고정한다. */
+	/** 1.15.1: 카테고리 삭제 응답(DeleteTodoCategoryResponseDto)에 선택 칸 result(todoHandling·todoCount·seriesCount·moveToCategoryId)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/planning/todo-categories-deletion.e2e-spec.ts가 출시 앱 요청·응답 모양을 고정한다. */
 	preCategoryDeletionChoiceSchemasFingerprint:
 		"f9cdd86be7d22600eb61ec5d78f38f86cd51e1a369723615896b42741fee34a9",
-	/** 1.16.0: AI 제안 응답(SuggestionListResponseDto·SuggestionActionResponseDto)의 제안에 선택 칸 evidence(nullable), 제안 목록에 선택 칸 analysis, 리포트 응답(AiReportResponseDto·AiReportListResponseDto·ReportStatusResponseDto)에 선택 칸 dailyCompletions(nullable)·aiContentSource만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/ai-suggestion.e2e-spec.ts·ai-report.e2e-spec.ts가 응답 계약 검사로 응답 모양을 확인한다. */
+	/** 1.16.0: AI 제안 응답(SuggestionListResponseDto·SuggestionActionResponseDto)의 제안에 선택 칸 evidence(nullable), 제안 목록에 선택 칸 analysis, 리포트 응답(AiReportResponseDto·AiReportListResponseDto·ReportStatusResponseDto)에 선택 칸 dailyCompletions(nullable)·aiContentSource만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/ai-assistance/suggestions.e2e-spec.ts·ai-reports.e2e-spec.ts가 응답 계약 검사로 응답 모양을 확인한다. */
 	preAiSuggestionAnalysisSchemasFingerprint:
 		"e69d9a25e4ed7fec5107bb9ca71a838eb143c1ce3849992b82103601da30f050",
-	/** 1.16.0: 사용자 설정 응답(PreferenceResponseDto·UpdatePreferenceResponseDto)에 항상 값을 주는 aiPushEnabled, 수정 요청(UpdatePreferenceDto)에 선택 칸 aiPushEnabled만 추가. 요청에서 생략하면 그 값을 바꾸지 않고(기본 true), 출시 앱의 Zod는 strip 모드라 새 응답 키를 버린다. test/e2e/user-settings.e2e-spec.ts가 출시 앱 요청 모양(nightPushEnabled만)으로 값이 남는 것을 증명한다. */
+	/** 1.16.0: 사용자 설정 응답(PreferenceResponseDto·UpdatePreferenceResponseDto)에 항상 값을 주는 aiPushEnabled, 수정 요청(UpdatePreferenceDto)에 선택 칸 aiPushEnabled만 추가. 요청에서 생략하면 그 값을 바꾸지 않고(기본 true), 출시 앱의 Zod는 strip 모드라 새 응답 키를 버린다. test/e2e/identity/user-preferences.e2e-spec.ts가 출시 앱 요청 모양(nightPushEnabled만)으로 값이 남는 것을 증명한다. */
 	preAiPushPreferenceSchemasFingerprint:
 		"6c943965c90bb85386453df3d8a799e2511f5854cd0e733edf031386fa9ce0ab",
 	/** 1.16.1: AI 리포트 응답(AiReportResponseDto·AiReportListResponseDto·ReportStatusResponseDto)의 stats에 선택 칸 perfectDays(nullable), 리포트에 선택 칸 peakHour(nullable)만 추가. 둘 다 저장된 dailyCompletions·timePatterns에서 서버가 정하고 기존 칸·필수 여부는 같으며 출시 앱의 Zod는 strip 모드라 새 키를 버린다. ai-report-response.mapper.spec.ts가 값을, test:contract가 모양을 확인한다. */
@@ -400,10 +400,10 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	/** 1.15.1: path·query의 엔티티 ID(세션·사용자·팔로우·캠페인)를 같은 ENTITY_ID_PATTERN으로 검증한다. 서버가 발급한 ID는 모두 통과하고 경로·응답·상태 코드는 같다. */
 	preEntityIdPatternPathsFingerprint:
 		"2a18ce7a5e5781a06d09e3f61be42b73a0b95932ff8dbf0e1e3f79e2070fc930",
-	/** 1.15.1: DELETE /todo-categories/{id}에 선택 query todoHandling(move·delete)만 추가. 생략하면 할 일이 있을 때 moveToCategoryId가 필요한 지금 규칙과 응답(0855 details 포함) 그대로다. 상태 코드·오류 코드는 같고, 새 400은 todoHandling을 보낸 요청에서만 닿는다. test/e2e/todo-category-deletion.e2e-spec.ts가 출시 앱 요청 모양으로 동작을 증명한다. */
+	/** 1.15.1: DELETE /todo-categories/{id}에 선택 query todoHandling(move·delete)만 추가. 생략하면 할 일이 있을 때 moveToCategoryId가 필요한 지금 규칙과 응답(0855 details 포함) 그대로다. 상태 코드·오류 코드는 같고, 새 400은 todoHandling을 보낸 요청에서만 닿는다. test/e2e/planning/todo-categories-deletion.e2e-spec.ts가 출시 앱 요청 모양으로 동작을 증명한다. */
 	preCategoryDeletionChoicePathsFingerprint:
 		"0cd87a71195aea7edbb8f2e16bd449f40fbea6d519947fa076dde204d6698622",
-	/** 1.16.0: 웹 OAuth start·web-callback query와 PATCH /follows/friends/{followId}/reorder path를 @aido/api schema로 검증한다. start의 state, web-callback의 code·state는 원래 생략해도 받던 값이라 required: false로 문서를 고쳤고(취소한 공급자 redirect는 code가 없다), mode는 login·link, user_hint·followId는 ENTITY_ID_PATTERN이다. 출시 앱은 redirect_uri·mode(login·link)와 서버가 준 followId만 보내 같은 응답을 받고, web-callback 실패는 그대로 앱 딥링크 error로 돌아간다. 형식이 틀린 mode·user_hint·followId만 400 SYS_0002가 된다. test/e2e/auth.e2e-spec.ts·social-friend-state.e2e-spec.ts가 출시 앱 요청 모양으로 증명한다. */
+	/** 1.16.0: 웹 OAuth start·web-callback query와 PATCH /follows/friends/{followId}/reorder path를 @aido/api schema로 검증한다. start의 state, web-callback의 code·state는 원래 생략해도 받던 값이라 required: false로 문서를 고쳤고(취소한 공급자 redirect는 code가 없다), mode는 login·link, user_hint·followId는 ENTITY_ID_PATTERN이다. 출시 앱은 redirect_uri·mode(login·link)와 서버가 준 followId만 보내 같은 응답을 받고, web-callback 실패는 그대로 앱 딥링크 error로 돌아간다. 형식이 틀린 mode·user_hint·followId만 400 SYS_0002가 된다. test/e2e/identity/sessions.e2e-spec.ts·test/e2e/social/friendships-state.e2e-spec.ts가 출시 앱 요청 모양으로 증명한다. */
 	preOAuthQueryValidationPathsFingerprint:
 		"a6928801cfc6cd81229c68710fde31c4bcb7d6bfed5ad417e85904028bedc087",
 	/** 1.16.0: GET /todos(cursor·size·completed·categoryId·startDate·endDate)와 GET /weekly-achievements(year·cursor·size)·/{year}/{week}의 손으로 쓴 @ApiQuery·@ApiParam을 지우고 이미 검증에 쓰던 @aido/api query·path schema에서 문서를 유도한다. 정수 칸이 number에서 integer와 실제 min·max로, 날짜 칸이 format date로 바뀌는 문서 정정이다. 검증 schema·응답·상태 코드는 같다. */
