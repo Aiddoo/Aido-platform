@@ -1,17 +1,35 @@
 # UI 부품 카탈로그
 
-UI는 `shared/ui` → heroui-native → React Native 순서로 고른다. 같은 역할의 부품은 앱에 하나다. 컴포넌트를 짜는 법은 [ui](./ui.md), 색·글꼴은 [design](../design.md)을 본다. heroui 부품 이름·props는 `node .claude/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 확인한다.
+같은 역할의 부품은 앱에 하나다. 컴포넌트를 짜는 법은 [ui](./ui.md), 색·글꼴은 [design](../design.md)을 본다. heroui 부품 이름·props는 `node .claude/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 확인한다.
 
 ## 고르는 순서
 
-| 순서 | 어디서        | 언제                                                                                                       |
-| ---- | ------------- | ---------------------------------------------------------------------------------------------------------- |
-| 1    | `shared/ui`   | 같은 역할의 공용 부품이 있으면 원본 대신 이것을 쓴다                                                       |
-| 2    | heroui-native | 공용 부품이 없고 원본이 있을 때(`Chip`, `Popover`, `Menu`, `PressableFeedback`, `Skeleton`, `Separator` …) |
-| 3    | 새 래퍼       | 원본에 앱 고유 역할(단위·포맷·도메인 문구·토큰 조합)이 더해질 때만                                         |
-| 4    | React Native  | 위에 없을 때만(`ScrollView` 등)                                                                            |
+위에서부터 찾고, 있으면 거기서 멈춘다.
 
-- 글자와 레이아웃은 `shared/ui`가 먼저다. RN `Text`·`View`·`Pressable`을 직접 쓰지 않는다. 예외는 `shared/ui` 내부 구현과 native ref·Animated가 필요한 곳이다.
+| 순서 | 어디서                    | 무엇                                                                                                                                      |
+| ---- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | 우리 글자와 레이아웃      | `Text`, `H3`, `H4`, `Box`, `HStack`, `VStack`, `Flex`, `Grid`, `Spacing`                                                                  |
+| 2    | 우리 공용 부품(shared/ui) | `Button`, `Result`, `BottomSheet`, `SettingsListGroup`, `ListRow` 같은 것. 아래 역할 표에 모두 있다                                       |
+| 3    | heroui-native 원본        | `shared/ui`에 같은 이름이 없는 것만. `Surface`, `Chip`, `Tabs`, `RadioGroup`, `TagGroup`, `Separator`, `Skeleton`, `PressableFeedback` 등 |
+| 4    | 기능 폴더의 부품          | 할 일·카테고리·친구처럼 업무 말이 들어가는 것. 위 셋을 조합해 만든다                                                                      |
+
+- React Native 원본은 `ScrollView`·`TextInput`·`Animated.*`처럼 위에 없는 것만 쓴다. `View`·`Text`·`Pressable`은 `shared/ui` 안과 `app/_layout.tsx`의 최상위 오류 화면에서만 쓴다.
+- 우리 부품과 이름이 같은 heroui 부품은 `shared/ui` 밖에서 import하지 못한다(`tooling/oxlint-plugin-aido/config/restrictions.mjs`의 `herouiWrapped`). 감싼 부품을 더하면 그 목록에도 넣는다.
+
+### heroui-native를 넓혀 쓰는 세 가지 방법
+
+heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법을 쓴다.
+
+| 방법                                | 언제                                                                             | 예                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 토큰 값을 바꾼다                    | 색·모서리·글자 크기만 다를 때                                                    | `--accent`를 바꾸면 Checkbox·Radio·Tabs·Spinner가 함께 바뀐다          |
+| `global.css`의 부품 구역에서 고친다 | 감싼 부품이 없고 쓰는 자리가 모두 같게 바뀔 때                                   | `.chip__label`의 굵기, `.radio__indicator`의 테두리 색                 |
+| `shared/ui`에서 감싼다              | 속성이나 동작이 더 필요할 때. 원본 props 타입을 그대로 이어받고 더한 것만 적는다 | `Button`의 `isLoading`, `ViewTabs`의 값 검사, `SettingsListGroup`의 줄 |
+
+감싼 부품은 heroui가 쓰는 이름을 그대로 쓴다(`variant`, `size`, `isDisabled`, `isSelected`·`onSelectedChange`, `isOpen`·`onOpenChange`).
+
+### import
+
 - `shared/ui` 밖은 `@src/shared/ui`(입구 `shared/ui/index.ts`) 하나로 import한다. 부품 폴더에는 `index.ts`를 두지 않고(ls-lint), `shared/ui` 안의 부품끼리는 실제 파일을 import한다. 타입만 가져오는 `shared/hooks`·`shared/providers`도 입구를 쓴다. 예외는 입구에 내지 않는 테스트 전용 값(`OverlayStateContext`, `PaneAreaSize`)을 읽는 테스트와 `src/testing`이다.
 
 ## 역할별 부품

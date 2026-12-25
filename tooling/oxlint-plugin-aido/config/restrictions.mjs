@@ -81,6 +81,7 @@ const IMPORT_BANS = {
       'SearchField',
       'Text',
       'TextArea',
+      'TextField',
       'Toast',
       'ToastProvider',
       'useToast',
