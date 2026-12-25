@@ -415,6 +415,7 @@ export default defineConfig({
         'src/features/planning/todo/components/{todo,sub-todo}-actions-bottom-sheet.tsx',
         'src/features/planning/todo/components/todo-category-bottom-sheet.tsx',
         'src/features/engagement/comment/**',
+        'src/features/planning/category/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
