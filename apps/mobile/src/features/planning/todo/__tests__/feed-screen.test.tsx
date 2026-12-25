@@ -17,7 +17,11 @@ import {
 } from '@src/features/notification/stores/push-onboarding-guard.store';
 import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { todoImportFeedEntryStoredValue } from '@src/features/planning/todo-import/schemas/todo-import-feed-entry-storage.schema';
-import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
+import {
+  createAcceptFriendRequestDto,
+  createFriendsListDto,
+  createReceivedRequestsDto,
+} from '@src/features/social/friend/__tests__/friend.fixtures';
 import { invalidateAfterBlockChange } from '@src/features/social/moderation/queries/moderation-cache';
 import { MINUTE_MS } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
@@ -301,6 +305,7 @@ describe('FeedScreen', () => {
           'v1/notifications/inbox/unread-count': 1,
           'v1/invites/availability': 1,
           'v1/follows/friends': 1,
+          'v1/follows/requests/received': 1,
           'v1/memos': 1,
           'v1/todo-categories': 1,
           'v1/todos': 1,
@@ -1285,6 +1290,7 @@ describe('FeedScreen', () => {
           'v1/notifications/inbox/unread-count': 1,
           'v1/invites/availability': 1,
           'v1/follows/friends': 1,
+          'v1/follows/requests/received': 1,
           [FRIEND_TODOS_PATH]: 1,
           [FRIEND_COMPLETIONS_PATH]: 3,
           // 헤더의 날씨는 친구의 피드에서도 보인다
@@ -1312,6 +1318,36 @@ describe('FeedScreen', () => {
       // Then
       await waitFor(() => expect(screen.queryByRole('button', { name: '콕 찌르기' })).toBeNull());
       expect(screen.getByText('친구가 아직 할 일을 만들지 않았어요')).toBeOnTheScreen();
+    });
+
+    it('받은 친구 요청에 친구 줄에서 바로 답하고, 마지막 요청까지 답하면 시트와 요청 칸이 사라진다', async () => {
+      // Given
+      let isPending = true;
+      const { httpClient } = await renderFeed({
+        server: {
+          get: {
+            'v1/follows/requests/received': async () =>
+              ok(createReceivedRequestsDto(isPending ? {} : { requests: [], totalCount: 0 })),
+          },
+        },
+      });
+      httpClient.patch.mockImplementation(async () => {
+        isPending = false;
+        return ok(createAcceptFriendRequestDto());
+      });
+
+      // When
+      await fireEvent.press(
+        await screen.findByRole('button', { name: '받은 친구 요청 1개에 답하기' }),
+      );
+      await fireEvent.press(await screen.findByRole('button', { name: '수락' }));
+
+      // Then
+      await waitFor(() => expect(screen.queryByRole('button', { name: '수락' })).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId('friend-strip-requests')).toBeNull());
+      expect(httpClient.patch.mock.calls.map(([path]) => path)).toEqual([
+        `v1/follows/${createReceivedRequestsDto().requests[0]?.id}/accept`,
+      ]);
     });
 
     it('친구 피드에서 나를 누르면 내 피드로 돌아온다', async () => {

@@ -15,6 +15,7 @@ import {
 } from '@src/shared/ui';
 import { useMutation, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { Skeleton } from 'heroui-native';
+import type { ComponentProps } from 'react';
 
 import type { FriendRequest } from '../domains/friend-request.model';
 import { refreshFriends } from '../queries/friend-cache';
@@ -58,10 +59,18 @@ export function ReceivedRequestList({ onInvite }: ReceivedRequestListProps) {
   );
 }
 
+interface ReceivedRequestListItemProps extends Omit<
+  ComponentProps<typeof UserList.Item>,
+  'displayName' | 'profileImage' | 'actions'
+> {
+  request: FriendRequest;
+}
+
 /** 할 일 화면의 받은 요청 시트도 같은 줄을 쓴다 */
-function ReceivedRequestListItem({ request }: { request: FriendRequest }) {
+function ReceivedRequestListItem({ request, ...props }: ReceivedRequestListItemProps) {
   return (
     <UserList.Item
+      {...props}
       displayName={request.name ?? request.userTag}
       profileImage={request.profileImage}
       // 목록이 행을 재활용해도 처리 중 상태가 다른 요청으로 넘어가지 않게 요청마다 새로 만든다
