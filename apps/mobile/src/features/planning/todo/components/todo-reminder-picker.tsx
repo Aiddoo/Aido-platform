@@ -1,7 +1,7 @@
 import { TODO_REMINDER_LIMITS } from '@aido/api/vocabulary';
+import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { MINUTE_MS } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
-import type { TimeFormat } from '@src/shared/date/format/date-format';
 import { fromEpochMs } from '@src/shared/date/instant';
 import { type TimeOfDay, toTimeOfDay } from '@src/shared/date/time-of-day';
 import { getZoneOffsetMs, toDateKey, toHHmm } from '@src/shared/date/zoned';
@@ -23,6 +23,7 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { PressableFeedback } from 'heroui-native';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
@@ -57,7 +58,6 @@ interface TodoReminderPickerProps {
   /** 할 일의 시각(HH:mm) */
   time: string;
   isRecurring: boolean;
-  timeFormat: TimeFormat;
   /** null은 기본 알림이다 */
   value: number[] | null;
   onChange: (value: number[] | null) => void;
@@ -69,14 +69,16 @@ export function TodoReminderPicker({
   value,
   onChange,
   onCancel,
-  timeFormat,
   ...schedule
 }: TodoReminderPickerProps) {
   const { t } = useTranslation('todo');
   const { timezone } = useDateFormatContext();
   const { height } = useAppWindow();
+  const {
+    data: { timeFormat },
+  } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const { startsAtMs, nowMs, maxMinutes, startLabel, formatReminderTime, formatReminderOffset } =
-    useTodoReminderClock({ ...schedule, timeFormat });
+    useTodoReminderClock(schedule);
   const [draft, setDraft] = useState(value);
   const selected = getEffectiveReminderMinutes(draft);
   const [picking, setPicking] = useState<PickingSlot | null>(() => {

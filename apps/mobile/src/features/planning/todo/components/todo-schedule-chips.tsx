@@ -43,7 +43,6 @@ import {
   useRef,
 } from 'react';
 import Animated, { FadeIn, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
-import { match } from 'ts-pattern';
 
 import type { TitleSchedule } from '../domains/title-schedule.model';
 import { isReminderTurnedOff } from '../domains/todo-reminder.model';
@@ -58,10 +57,11 @@ import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
 import { formatRepeatSummary } from '../utils/todo-repeat-summary.view-model';
 import { TodoDatePicker } from './todo-date-picker';
 import {
+  getTodoMoreRows,
   TODO_MORE_OPTION_ROWS,
-  type TodoMoreChange,
   type TodoMoreOption,
   TodoMoreOptions,
+  type TodoMoreValue,
 } from './todo-more-options';
 import { TodoPriorityPicker } from './todo-priority-picker';
 import { TodoTimePicker, type TodoTimeValue } from './todo-time-picker';
@@ -337,6 +337,7 @@ function TodoScheduleChipsTime<TValue extends TodoScheduleChipsValue>({
         <QueryErrorBoundary fallback={TodoTimePicker.Error}>
           <Suspense fallback={<TodoTimePicker.Loading />}>
             <TodoTimePicker
+              startDate={value.startDate}
               isRecurring={value.repeat != null}
               value={{ ...value, reminderMinutes: value.reminderMinutes ?? null }}
               onChange={close}
@@ -475,6 +476,7 @@ TodoScheduleChips.Category = TodoScheduleChipsCategory;
 interface MoreProps<TValue extends TodoScheduleChipsValue> extends ScheduleChipFieldProps<TValue> {
   /** 이 창에서 고를 수 있는 값 */
   options: readonly TodoMoreOption[];
+  /** 하위 할 일을 함께 쓰는 창에서만 넘긴다 */
   onSubTodosPress?: () => void;
 }
 
@@ -491,7 +493,7 @@ function TodoScheduleChipsMore<TValue extends TodoScheduleChipsValue>({
   const openSheet = useOpenSheet();
 
   const handlePress = async () => {
-    const change = await openSheet<TodoMoreChange>(
+    const next = await openSheet<TodoMoreValue>(
       (close) => (
         <TodoMoreOptions
           options={options}
@@ -501,21 +503,22 @@ function TodoScheduleChipsMore<TValue extends TodoScheduleChipsValue>({
             reminderMinutes: value.reminderMinutes ?? null,
           }}
           onChange={close}
+          onSubTodosPress={
+            onSubTodosPress == null
+              ? undefined
+              : () => {
+                  // 시트가 닫히기 시작하면 커서가 갈 칸을 정하므로 먼저 알린다
+                  onSubTodosPress();
+                  close();
+                }
+          }
         />
       ),
       { onCloseStart: onPickerCloseStart, hasFixedHeader: true },
     );
-    if (change == null) {
-      return;
+    if (next != null) {
+      onChange({ ...value, ...next });
     }
-    match(change)
-      .with({ type: 'time' }, ({ time }) => onChange({ ...value, ...time }))
-      .with({ type: 'repeat' }, ({ repeat }) =>
-        onChange({ ...value, ...TodoSchedulePolicy.withRepeat(value, repeat) }),
-      )
-      .with({ type: 'priority' }, ({ priority }) => onChange({ ...value, priority }))
-      .with({ type: 'subTodos' }, () => onSubTodosPress?.())
-      .exhaustive();
   };
 
   return (
@@ -528,8 +531,8 @@ function TodoScheduleChipsMore<TValue extends TodoScheduleChipsValue>({
         />
       }
       accessibilityLabel={t('chip.more')}
-      accessibilityHint={options
-        .map((option) => t(TODO_MORE_OPTION_ROWS[option].labelKey))
+      accessibilityHint={getTodoMoreRows(options, { hasSubTodos: onSubTodosPress != null })
+        .map((row) => t(TODO_MORE_OPTION_ROWS[row].labelKey))
         .join(', ')}
       hitSlop={4}
       className="size-9 min-h-0 min-w-0 rounded-full"

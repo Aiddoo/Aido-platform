@@ -62,8 +62,10 @@ export interface TodoTimeValue {
 }
 
 interface TodoTimePickerProps {
+  /** 이 날 기준으로 울릴 수 있는 알림을 센다 */
+  startDate: DateKey;
   isRecurring: boolean;
-  value: TodoTimeValue & { startDate: DateKey };
+  value: TodoTimeValue;
   onChange: (value: TodoTimeValue) => void;
   onCancel: () => void;
   isConfirmDisabled?: boolean;
@@ -72,6 +74,7 @@ interface TodoTimePickerProps {
 /** 시각과 미리 알림을 한 화면에서 고른다. 알림은 들어가지 않고 여기서 바로 켜고 끈다 */
 export function TodoTimePicker({
   value,
+  startDate,
   isRecurring,
   onChange,
   onCancel,
@@ -87,7 +90,7 @@ export function TodoTimePicker({
   const [isPickingReminders, setIsPickingReminders] = useState(false);
 
   const { timeFormat } = preference;
-  const schedule = { startDate: value.startDate, time, isRecurring, timeFormat };
+  const schedule = { startDate, time, isRecurring };
 
   const pickTime = (picked: TimeOfDay) => {
     setTime(timeOfDayToHHmm(picked));

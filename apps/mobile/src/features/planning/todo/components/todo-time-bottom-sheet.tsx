@@ -62,9 +62,9 @@ function TodoTimeBottomSheetTimeForm({
   return (
     <TodoScopeStep step={scopeSelector}>
       <TodoTimePicker
+        startDate={todo.startDate}
         isRecurring={TodoPolicy.hasRepeatRule(todo)}
         value={{
-          startDate: todo.startDate,
           scheduledTime: localTime,
           isAllDay: todo.isAllDay,
           reminderMinutes: todo.reminderMinutes,

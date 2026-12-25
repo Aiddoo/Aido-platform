@@ -56,7 +56,6 @@ export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
     'time',
     ...(canChangeRepeat ? (['repeat'] as const) : []),
     'priority',
-    ...(onSubTodosPress == null ? [] : (['subTodos'] as const)),
   ];
 
   return (
