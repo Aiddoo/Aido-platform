@@ -17,7 +17,7 @@
 | 차감 실행   | `ChargedPlanRunnerPort`                                          | 사용량을 Idempotency-Key로 예약하고 결과에 따라 확정·환불한다. 같은 키는 한 번만 차감하고 처리 중이면 `AI_1314`                                  |
 | 결과 재생   | `PlanResultReplay`                                               | 응답을 받지 못한 재요청에 돌려줄 결과. 프로세스 메모리에 10분만 두고, 없으면 추가 차감 없이 다시 만든다                                          |
 | 확인한 계획 | `ActionPlan`(VO), `PlannedTodo`·`PlannedMemo`                    | 사용자가 확인해 적용 API로 보낸 행동. 메모 제목은 내용 첫 줄이 된다(`memoContent`)                                                               |
-| 계획 적용   | `ApplyActionPlanUseCase`                                         | 확인한 행동을 손으로 만든 것과 같은 경로로 한 UoW에서 저장한다. 차감하지 않고 내 카테고리가 아니면 `AI_1315`                                     |
+| 계획 적용   | `ApplyActionPlanUseCase`                                         | 확인한 행동을 `POST /v1/todos` 묶음과 같은 `StageTodoLinesUseCase`로 한 UoW에서 저장한다. 차감하지 않고 내 카테고리가 아니면 `AI_1315`           |
 | 출처        | `ActionPlanSource`                                               | 계획이 나온 곳(`QUICK_VOICE`·`QUICK_TEXT`·`VOICE_NOTE`·`MEMO`). `MEMO`면 적용에 성공할 때 원본 메모를 지운다                                     |
 | 적용 기록   | `PlanApplication`(Aggregate), `isSameRequest`                    | 적용 한 번의 멱등 기록. 요청 해시(`fingerprintRequest`)와 만든 할 일·메모 id(`TodoId`·`MemoId`)만 두고 만든 뒤 바뀌지 않는다                     |
 | 기록 정리   | `PurgePlanApplicationsUseCase`, `planApplicationRetentionCutoff` | 앱이 말로 메모를 두는 기간(`VOICE_NOTE_RETENTION_DAYS`, 30일)이 지난 적용 기록을 매일 03:20(Asia/Seoul) 한 문장으로 지운다(`purgeCreatedBefore`) |

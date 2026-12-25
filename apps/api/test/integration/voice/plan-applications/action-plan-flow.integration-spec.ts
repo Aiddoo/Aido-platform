@@ -41,6 +41,7 @@ const FREE_AI_LIMIT = PLAN_CATALOG.AI_PARSE.free;
 const AT = new Date("2027-01-04T03:00:00.000Z");
 
 describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
+  const statements: string[] = [];
   let database: TestDatabase;
   let client: TestDatabaseClient;
   let context: E2eTestContext;
@@ -53,7 +54,9 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
   let categoryId: number;
 
   beforeAll(async () => {
-    database = new TestDatabase({ createClient: (url) => createTestClient(url, { max: 10 }) });
+    database = new TestDatabase({
+      createClient: (url) => createTestClient(url, { max: 10 }, (query) => statements.push(query)),
+    });
     client = await database.start();
     aiGenerator = new FakeAiGenerator();
     context = await createE2eApp({
@@ -196,6 +199,19 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
 
   async function userTodos() {
     return client.select().from(todoTable).where(eq(todoTable.userId, userId));
+  }
+
+  async function seedOpenTodos(count: number) {
+    await client.insert(todoTable).values(
+      Array.from({ length: count }, (_, index) => ({
+        userId,
+        categoryId,
+        title: `할 일 ${index}`,
+        startDate: plainDateFromDate(AT),
+        sortOrder: index,
+        updatedAt: instantFromDate(AT),
+      })),
+    );
   }
 
   describe("예약·환불", () => {
@@ -497,6 +513,121 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
       expect(await userTodos()).toHaveLength(occurrences.length);
     });
 
+    it("단일과 반복을 섞어 보내면 보낸 차례로 저장하고 반복은 첫 회차만 돌려준다", async () => {
+      // Given
+      const repeat = { frequency: "DAILY", end: { type: "COUNT", count: 3 } } as const;
+      const actions = [
+        todoAction("todo-0", "장보기"),
+        { ...todoAction("todo-1", "물 마시기"), repeat },
+        { ...todoAction("todo-2", "회의"), scheduledTime: null, items: [] },
+        todoAction("todo-3", "운동"),
+      ];
+
+      // When
+      const result = await runApply(actions);
+
+      // Then
+      expect(
+        result.todos.map((todo) => [todo.title, todo.occurrenceDate, todo.items.length]),
+      ).toEqual([
+        ["장보기", null, 1],
+        ["물 마시기", "2027-01-05", 1],
+        ["회의", null, 0],
+        ["운동", null, 1],
+      ]);
+      const stored = await userTodos();
+      expect(
+        stored
+          .toSorted((left, right) => left.sortOrder - right.sortOrder)
+          .map((todo) => [todo.title, todo.scheduledLocalTime]),
+      ).toEqual([
+        ["장보기", "09:00"],
+        ["물 마시기", "09:00"],
+        ["물 마시기", "09:00"],
+        ["물 마시기", "09:00"],
+        ["회의", null],
+        ["운동", "09:00"],
+      ]);
+    });
+
+    it("단일 할 일은 1개든 10개든 같은 수의 쿼리로 저장한다", async () => {
+      // Given
+      const planOf = (count: number) =>
+        Array.from({ length: count }, (_, index) => todoAction(`todo-${index}`, `할 일 ${index}`));
+      const countStatements = async (count: number) => {
+        statements.length = 0;
+        await runApply(planOf(count), `query-count-${count}`);
+        return statements.length;
+      };
+
+      // When
+      const forOne = await countStatements(1);
+      const forTen = await countStatements(10);
+
+      // Then
+      expect(forTen).toBe(forOne);
+      expect(await userTodos()).toHaveLength(11);
+    });
+
+    describe("여러 줄이 막힐 때", () => {
+      const REPEAT = { frequency: "DAILY", end: { type: "COUNT", count: 3 } } as const;
+
+      function planned(title: string, overrides: { endDate?: string; repeat?: TodoRepeat } = {}) {
+        return { ...todoAction(title, title), ...overrides };
+      }
+
+      it.each([
+        {
+          name: "자리가 없는 줄이 먼저면 센 개수를 실은 TODO_0811",
+          lines: () => [
+            planned("들어감"),
+            planned("넘침"),
+            planned("종료일 있는 반복", { endDate: "2027-01-06", repeat: REPEAT }),
+          ],
+          error: {
+            errorCode: ErrorCode.TODO_0811,
+            details: {
+              activeCount: TODO_LIMITS.MAX_PER_CATEGORY,
+              maxPerCategory: TODO_LIMITS.MAX_PER_CATEGORY,
+            },
+          },
+        },
+        {
+          name: "종료일이 빠른 줄이 먼저면 두 날짜를 실은 SYS_0002",
+          lines: () => [
+            planned("들어감"),
+            planned("거꾸로", { endDate: "2027-01-04" }),
+            planned("넘침"),
+          ],
+          error: {
+            errorCode: ErrorCode.SYS_0002,
+            details: { startDate: "2027-01-05", endDate: "2027-01-04" },
+          },
+        },
+        {
+          name: "반복 줄이 먼저면 막힌 칸을 실은 TODO_0845",
+          lines: () => [
+            planned("종료일 있는 반복", { endDate: "2027-01-06", repeat: REPEAT }),
+            planned("거꾸로", { endDate: "2027-01-04" }),
+          ],
+          error: { errorCode: ErrorCode.TODO_0845, details: { field: "endDate" } },
+        },
+      ])("$name이고 하나도 남지 않는다", async ({ lines, error }) => {
+        // Given
+        const existing = TODO_LIMITS.MAX_PER_CATEGORY - 1;
+        await seedOpenTodos(existing);
+
+        // When
+        const failure = runApply(lines());
+
+        // Then
+        await expect(failure).rejects.toMatchObject(error);
+        expect(await userTodos()).toHaveLength(existing);
+        expect(await client.$count(todoSeries)).toBe(0);
+        expect(await client.$count(planApplication)).toBe(0);
+      });
+    });
+
     it("다른 사용자의 카테고리는 AI_1315로 거절한다", async () => {
       // Given
       const action = { ...todoAction(), categoryId: categoryId + 1000 };
@@ -529,16 +660,7 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
     it("할 일 생성에 실패하면 앞서 만든 할 일을 되돌리고 메모가 남는다", async () => {
       // Given
       const memoId = await insertMemo(userId);
-      await client.insert(todoTable).values(
-        Array.from({ length: TODO_LIMITS.MAX_PER_CATEGORY - 1 }, (_, index) => ({
-          userId,
-          categoryId,
-          title: `할 일 ${index}`,
-          startDate: plainDateFromDate(AT),
-          sortOrder: index,
-          updatedAt: instantFromDate(AT),
-        })),
-      );
+      await seedOpenTodos(TODO_LIMITS.MAX_PER_CATEGORY - 1);
 
       // When
       const failure = runApplyFromMemo(memoId, [todoAction("todo-0"), todoAction("todo-1")]);

@@ -4,7 +4,7 @@ import type { TodoCategoryId } from "#api/modules/planning/todo-categories/plann
 import type { AfterCommitTask } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import type { TodoBatchRejectionReason } from "../../domain/todo-batch-admission.domain-service.js";
+import type { TodoBatchRejection } from "../../domain/todo-batch-admission.domain-service.js";
 import type { TodoId } from "../../domain/todo-id.vo.js";
 
 export interface TodoBatchDraft {
@@ -22,7 +22,7 @@ export interface TodoBatchDraft {
 
 export type TodoBatchOutcome =
   | { readonly kind: "created"; readonly key: string; readonly todoId: TodoId }
-  | { readonly kind: "rejected"; readonly key: string; readonly reason: TodoBatchRejectionReason };
+  | ({ readonly kind: "rejected"; readonly key: string } & TodoBatchRejection);
 
 export interface StagedTodoBatch {
   // 초안과 같은 순서다

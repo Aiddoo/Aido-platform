@@ -11,4 +11,6 @@ export abstract class TodoPlanReaderPort {
     input: { readonly fromDate: Temporal.PlainDate; readonly limit: number },
   ): Promise<UpcomingTodoReadModel[]>;
   abstract listByIds(userId: UserId, ids: readonly TodoId[]): Promise<TodoReadModel[]>;
+  /** 받은 id 차례대로 준다 */
+  abstract listInIdOrder(userId: UserId, ids: readonly TodoId[]): Promise<TodoReadModel[]>;
 }

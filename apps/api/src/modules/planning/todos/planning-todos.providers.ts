@@ -70,6 +70,7 @@ import { SearchTodosUseCase } from "./application/use-cases/search-todos.use-cas
 import { SetTodoCompletedUseCase } from "./application/use-cases/set-todo-completed.use-case.js";
 import { StageTodoBatchCreationUseCase } from "./application/use-cases/stage-todo-batch-creation.use-case.js";
 import { StageTodoCreationUseCase } from "./application/use-cases/stage-todo-creation.use-case.js";
+import { StageTodoLinesUseCase } from "./application/use-cases/stage-todo-lines.use-case.js";
 import { UpdateTodoItemUseCase } from "./application/use-cases/update-todo-item.use-case.js";
 import { UpdateTodoScheduleUseCase } from "./application/use-cases/update-todo-schedule.use-case.js";
 import { UpdateTodoSchedulesUseCase } from "./application/use-cases/update-todo-schedules.use-case.js";
@@ -156,13 +157,16 @@ export const PLANNING_TODOS_PROVIDERS = [
     clock: ClockPort,
   }),
   { provide: StagedTodoBatchCreatorPort, useClass: StagedTodoBatchCreatorAdapter },
+  provideUseCase(StageTodoLinesUseCase, {
+    stageBatch: StageTodoBatchCreationUseCase,
+    writeSeries: WriteTodoSeriesUseCase,
+    publishBatchCreated: PublishTodoBatchCreatedUseCase,
+  }),
   provideUseCase(CreateTodoBatchUseCase, {
     ...MUTATION,
     afterCommit: AfterCommitTaskRegistryPort,
     receiptRepository: TodoBatchReceiptRepositoryPort,
-    stageBatch: StageTodoBatchCreationUseCase,
-    writeSeries: WriteTodoSeriesUseCase,
-    publishBatchCreated: PublishTodoBatchCreatedUseCase,
+    stageLines: StageTodoLinesUseCase,
     todoReadRepository: TodoReadRepositoryPort,
     timezoneResolver: ResolveTodoTimezoneUseCase,
     clock: ClockPort,

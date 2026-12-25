@@ -1,8 +1,6 @@
-import { ErrorCode, type ErrorCodeType } from "@aido/api/errors";
-import { sum } from "es-toolkit";
+import { ErrorCode } from "@aido/api/errors";
 
 import { TodoCategoryLockKeys } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import type { RepeatSpec } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
@@ -10,29 +8,21 @@ import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.
 import { isBusinessRejection } from "#api/shared/application/utils/business-rejection";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import type { TodoBatchRejectionReason } from "../../domain/todo-batch-admission.domain-service.js";
 import { TodoBatchReceipt } from "../../domain/todo-batch-receipt.vo.js";
 import { TodoBatchRequest } from "../../domain/todo-batch-request.vo.js";
 import type { TodoId } from "../../domain/todo-id.vo.js";
 import { TODO_BATCH_RECEIPT_RETENTION_DAYS } from "../../domain/todos.constants.js";
-import type { TodoBatchDraft } from "../ports/staged-todo-batch-creator.port.js";
-import type { CreateTodoData } from "../ports/staged-todo-creator.port.js";
 import type { TodoBatchReceiptRepositoryPort } from "../ports/todo-batch-receipt.repository.port.js";
 import type { TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
 import type { TodoReadModel } from "../read-models/todo.read-model.js";
-import {
-  createdTodoMissing,
-  todoBatchLineRejected,
-  todoBatchRequestMismatch,
-} from "../todos.errors.js";
+import { todoBatchLineRejected, todoBatchRequestMismatch } from "../todos.errors.js";
 import { TodoLockKeys } from "../todos.lock-keys.js";
-import type { PublishTodoBatchCreatedUseCase } from "./publish-todo-batch-created.use-case.js";
 import type { ResolveTodoTimezoneUseCase } from "./resolve-todo-timezone.use-case.js";
-import type { StageTodoBatchCreationUseCase } from "./stage-todo-batch-creation.use-case.js";
-import type { WriteTodoSeriesUseCase } from "./write-todo-series.use-case.js";
-
-/** 묶음의 한 줄. 할 일 하나를 만드는 입력과 같다 */
-export type TodoBatchLine = Omit<CreateTodoData, "userId" | "timezone" | "usesLegacySeriesLimit">;
+import type {
+  StageTodoLinesCommand,
+  StageTodoLinesUseCase,
+  TodoBatchLine,
+} from "./stage-todo-lines.use-case.js";
 
 export interface CreateTodoBatchCommand {
   readonly userId: UserId;
@@ -41,30 +31,12 @@ export interface CreateTodoBatchCommand {
   readonly lines: readonly TodoBatchLine[];
 }
 
-interface IndexedLine {
-  readonly index: number;
-  readonly line: TodoBatchLine;
-}
-
-interface LineOwner {
-  readonly userId: UserId;
-  readonly timezone: string;
-}
-
-/** 이어진 줄을 만든 결과. 반복 줄의 createdCount는 회차 수다 */
-interface CreatedLines {
-  readonly todoIds: readonly TodoId[];
-  readonly createdCount: number;
-}
-
 interface CreateTodoBatchDependencies {
   readonly unitOfWork: UnitOfWorkPort;
   readonly mutationLock: MutationLockPort;
   readonly afterCommit: Pick<AfterCommitTaskRegistryPort, "register">;
   readonly receiptRepository: TodoBatchReceiptRepositoryPort;
-  readonly stageBatch: Pick<StageTodoBatchCreationUseCase, "execute">;
-  readonly writeSeries: Pick<WriteTodoSeriesUseCase, "execute">;
-  readonly publishBatchCreated: Pick<PublishTodoBatchCreatedUseCase, "execute">;
+  readonly stageLines: Pick<StageTodoLinesUseCase, "execute">;
   readonly todoReadRepository: Pick<TodoReadRepositoryPort, "listInIdOrder">;
   readonly timezoneResolver: Pick<ResolveTodoTimezoneUseCase, "execute">;
   readonly clock: ClockPort;
@@ -103,114 +75,35 @@ export class CreateTodoBatchUseCase {
         throw todoBatchRequestMismatch();
       }
       const todoIds =
-        receipt?.todoIds ?? (await this.#createOnce({ userId, timezone }, request, lines));
+        receipt?.todoIds ?? (await this.#createOnce({ userId, timezone, lines }, request));
       return todoReadRepository.listInIdOrder(userId, todoIds);
     });
   }
 
   async #createOnce(
-    owner: LineOwner,
+    command: StageTodoLinesCommand,
     request: TodoBatchRequest,
-    lines: readonly TodoBatchLine[],
   ): Promise<readonly TodoId[]> {
-    const { receiptRepository, publishBatchCreated, afterCommit, clock } = this.#dependencies;
-    const { userId } = owner;
-    const created = await this.#createLines(owner, lines);
+    const { receiptRepository, stageLines, afterCommit, clock } = this.#dependencies;
+    const { userId } = command;
+    const staged = await stageLines.execute(command);
+    if (staged.kind === "rejected") {
+      const { index, error } = staged;
+      const code = isBusinessRejection(error) ? error.errorCode : ErrorCode.SYS_0002;
+      throw todoBatchLineRejected(index, code, error);
+    }
+    const { todoIds } = staged;
     const now = clock.now();
     await receiptRepository.deleteCreatedBefore(
       userId,
       now.subtract({ hours: 24 * TODO_BATCH_RECEIPT_RETENTION_DAYS }),
     );
     await receiptRepository.insert(
-      TodoBatchReceipt.create({ userId, request, todoIds: created.todoIds, createdAt: now }),
+      TodoBatchReceipt.create({ userId, request, todoIds, createdAt: now }),
     );
-    // 줄마다 돌려받은 커밋 뒤 효과 대신 묶음에 한 번만 기록하고 캐시를 비운다
-    afterCommit.register(() =>
-      publishBatchCreated.execute({ userId, count: created.createdCount }),
-    );
-    return created.todoIds;
+    afterCommit.register(staged.afterCommit);
+    return todoIds;
   }
-
-  // 반복 줄 사이의 단일 줄은 모아서 한 번에 만든다. 줄 순서가 곧 목록 순서라 앞 줄을 먼저 만든다
-  async #createLines(owner: LineOwner, lines: readonly TodoBatchLine[]): Promise<CreatedLines> {
-    const created: CreatedLines[] = [];
-    let singles: IndexedLine[] = [];
-    for (const [index, line] of lines.entries()) {
-      if (line.repeat == null) {
-        singles.push({ index, line });
-        continue;
-      }
-      created.push(await this.#createSingles(owner, singles));
-      singles = [];
-      created.push(await this.#createSeries(owner, { index, line }, line.repeat));
-    }
-    created.push(await this.#createSingles(owner, singles));
-    return {
-      todoIds: created.flatMap(({ todoIds }) => todoIds),
-      createdCount: sum(created.map(({ createdCount }) => createdCount)),
-    };
-  }
-
-  async #createSingles(owner: LineOwner, singles: readonly IndexedLine[]): Promise<CreatedLines> {
-    if (singles.length === 0) {
-      return { todoIds: [], createdCount: 0 };
-    }
-    const { outcomes } = await this.#dependencies.stageBatch.execute({
-      ...owner,
-      drafts: singles.map(toBatchDraft),
-    });
-    const todoIds = outcomes.map((outcome) => {
-      if (outcome.kind === "rejected") {
-        throw todoBatchLineRejected(Number(outcome.key), REJECTION_CODES[outcome.reason]);
-      }
-      return outcome.todoId;
-    });
-    return { todoIds, createdCount: todoIds.length };
-  }
-
-  async #createSeries(
-    owner: LineOwner,
-    { index, line }: IndexedLine,
-    repeat: RepeatSpec,
-  ): Promise<CreatedLines> {
-    try {
-      const { occurrenceIds } = await this.#dependencies.writeSeries.execute({
-        data: { ...line, ...owner },
-        repeat,
-      });
-      const firstOccurrenceId = occurrenceIds.at(0);
-      if (firstOccurrenceId == null) {
-        throw createdTodoMissing();
-      }
-      return { todoIds: [firstOccurrenceId], createdCount: occurrenceIds.length };
-    } catch (error) {
-      if (isBusinessRejection(error)) {
-        throw todoBatchLineRejected(index, error.errorCode, error);
-      }
-      throw error;
-    }
-  }
-}
-
-const REJECTION_CODES = {
-  CATEGORY_MISSING: ErrorCode.TODO_CATEGORY_0851,
-  CAPACITY: ErrorCode.TODO_0811,
-  INVALID: ErrorCode.SYS_0002,
-} as const satisfies Record<TodoBatchRejectionReason, ErrorCodeType>;
-
-function toBatchDraft({ index, line }: IndexedLine): TodoBatchDraft {
-  return {
-    key: String(index),
-    categoryId: line.categoryId,
-    title: line.title,
-    startDate: line.startDate,
-    endDate: line.endDate ?? null,
-    scheduledLocalTime: line.scheduledTime ?? null,
-    visibility: line.visibility ?? "PUBLIC",
-    priority: line.priority,
-    reminderMinutes: line.reminderMinutes,
-    items: line.items,
-  };
 }
 
 // 칸을 더하고 여기에 빠뜨리면 그 칸만 다른 재전송이 처음 결과를 받는다. 빠진 칸은 컴파일이 막는다

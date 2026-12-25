@@ -16,7 +16,8 @@ import {
   type TodoPlanReaderPort,
 } from "#api/modules/planning/todos/planning-todos-queries.public";
 import {
-  type StagedTodoCreatorPort,
+  type ResolveTodoTimezoneUseCase,
+  type StageTodoLinesUseCase,
   TodoLockKeys,
   type TodoReadModel,
 } from "#api/modules/planning/todos/planning-todos.public";
@@ -27,7 +28,7 @@ import type { MutationLockPort } from "#api/shared/application/ports/mutation-lo
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { ActionPlan, type PlannedAction } from "../../domain/action-plan.vo.js";
+import { ActionPlan, type PlannedAction, type PlannedTodo } from "../../domain/action-plan.vo.js";
 import { PlanApplication } from "../../domain/plan-application.aggregate.js";
 import { planRequestMismatch, sourceMemoNotFound } from "../plan-applications.errors.js";
 import { PlanApplicationLogEvent } from "../plan-applications.log-events.js";
@@ -59,8 +60,9 @@ interface ApplyActionPlanDependencies {
     "findByIdempotencyKey" | "save"
   >;
   readonly contextReader: Pick<PlanningContextReaderPort, "listOwnedCategoryIds">;
-  readonly todoCreator: Pick<StagedTodoCreatorPort, "stage">;
-  readonly todoReader: Pick<TodoPlanReaderPort, "listByIds">;
+  readonly timezoneResolver: Pick<ResolveTodoTimezoneUseCase, "execute">;
+  readonly stageTodoLines: Pick<StageTodoLinesUseCase, "execute">;
+  readonly todoReader: Pick<TodoPlanReaderPort, "listByIds" | "listInIdOrder">;
   readonly memoWriter: Pick<PlanMemoWriterPort, "create" | "findById" | "delete">;
   readonly clock: ClockPort;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
@@ -132,30 +134,10 @@ export class ApplyActionPlanUseCase {
     command: ApplyActionPlanCommand,
     requestHash: string,
   ): Promise<AppliedActionPlan> {
-    const { todoCreator, memoWriter, afterCommit, planApplicationRepository, clock } =
-      this.#dependencies;
-    const { userId, timezone, source, sourceMemoId, idempotencyKey } = command;
-    const owner = UserId.reconstitute(userId);
-
-    const todos: TodoReadModel[] = [];
-    for (const todo of plan.todos) {
-      const staged = await todoCreator.stage({
-        userId: owner,
-        title: todo.title,
-        categoryId: TodoCategoryId.reconstitute(todo.categoryId),
-        startDate: Temporal.PlainDate.from(todo.startDate),
-        endDate: todo.endDate == null ? null : Temporal.PlainDate.from(todo.endDate),
-        scheduledTime: todo.scheduledTime,
-        timezone,
-        isAllDay: todo.scheduledTime == null,
-        visibility: todo.visibility ?? "PUBLIC",
-        items: todo.items,
-        repeat: todo.repeat,
-      });
-      afterCommit.register(staged.afterCommit);
-      // 반복은 90일 치 회차를 만들지만 응답에는 맨 앞의 첫 회차만 싣는다.
-      todos.push(...staged.todos.slice(0, 1));
-    }
+    const { memoWriter, planApplicationRepository, clock } = this.#dependencies;
+    const { source, sourceMemoId, idempotencyKey } = command;
+    const owner = UserId.reconstitute(command.userId);
+    const todos = await this.#createTodos(owner, plan, command.timezone);
 
     // 새 메모보다 먼저 지워 원본 메모가 개수 상한을 채우고 있어도 저장할 수 있게 한다.
     if (sourceMemoId != null) {
@@ -179,6 +161,28 @@ export class ApplyActionPlanUseCase {
     return { todos, memo };
   }
 
+  async #createTodos(
+    owner: UserId,
+    plan: ActionPlan,
+    requestedTimezone: string | undefined,
+  ): Promise<readonly TodoReadModel[]> {
+    if (plan.todos.length === 0) {
+      return [];
+    }
+    const { timezoneResolver, stageTodoLines, todoReader, afterCommit } = this.#dependencies;
+    const staged = await stageTodoLines.execute({
+      userId: owner,
+      timezone: await timezoneResolver.execute(owner.value, requestedTimezone),
+      lines: plan.todos.map(toTodoLine),
+    });
+    // 할 일 하나를 만들 때와 같은 오류를 그대로 준다. 던져야 앞에서 만든 줄까지 되돌아간다
+    if (staged.kind === "rejected") {
+      throw staged.error;
+    }
+    afterCommit.register(staged.afterCommit);
+    return todoReader.listInIdOrder(owner, staged.todoIds);
+  }
+
   /** 메모를 할 일로 바꾸는 기존 흐름과 같게, 없거나 남의 메모면 만들기 전에 MEMO_2001로 거절한다. */
   async #assertSourceMemoExists(owner: UserId, memoId: MemoId | null): Promise<void> {
     if (memoId == null) {
@@ -199,4 +203,17 @@ export class ApplyActionPlanUseCase {
     const memo = memoId == null ? null : await memoWriter.findById(memoId, application.userId);
     return { todos, memo };
   }
+}
+
+function toTodoLine(todo: PlannedTodo) {
+  return {
+    title: todo.title,
+    categoryId: TodoCategoryId.reconstitute(todo.categoryId),
+    startDate: Temporal.PlainDate.from(todo.startDate),
+    endDate: todo.endDate == null ? null : Temporal.PlainDate.from(todo.endDate),
+    scheduledTime: todo.scheduledTime,
+    visibility: todo.visibility ?? "PUBLIC",
+    items: todo.items,
+    repeat: todo.repeat,
+  };
 }

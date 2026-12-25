@@ -3,8 +3,9 @@ import { ErrorCode } from "@aido/api/errors";
 
 import type { PlanMemoReadModel } from "#api/modules/notes/memos/notes-memos.public";
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
+import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import type {
-  StagedTodoCreatorPort,
+  StageTodoLinesUseCase,
   TodoReadModel,
 } from "#api/modules/planning/todos/planning-todos.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -47,12 +48,16 @@ function todoResponse(id: number): TodoReadModel {
   return createTodoReadModelFixture({ id, userId: USER_ID });
 }
 
-type StagedInput = Parameters<StagedTodoCreatorPort["stage"]>[0];
+type StageCommand = Parameters<StageTodoLinesUseCase["execute"]>[0];
+type RejectedLine = Extract<
+  Awaited<ReturnType<StageTodoLinesUseCase["execute"]>>,
+  { readonly kind: "rejected" }
+>;
 
-function setup(ownedCategoryIds: readonly number[] = [1]) {
+function setup(ownedCategoryIds: readonly number[] = [1], rejection: RejectedLine | null = null) {
   const order: string[] = [];
   const repository = new InMemoryPlanApplicationRepository();
-  const stagedInputs: StagedInput[] = [];
+  const stagedCommands: StageCommand[] = [];
   const registered: (() => Promise<void>)[] = [];
   const createdMemos: { userId: string; content: string }[] = [];
   const deletedMemoIds: number[] = [];
@@ -92,19 +97,21 @@ function setup(ownedCategoryIds: readonly number[] = [1]) {
         return new Set(ownedCategoryIds);
       },
     },
-    todoCreator: {
-      stage: async (input) => {
+    timezoneResolver: { execute: async (_userId, requested) => requested ?? "UTC" },
+    stageTodoLines: {
+      execute: async (command) => {
         order.push("stage");
-        stagedInputs.push(input);
-        nextTodoId += 1;
-        const first = todoResponse(nextTodoId);
-        nextTodoId += 1;
-        return {
-          // 반복이면 회차 여러 개를 날짜순으로 돌려준다.
-          todos: input.repeat == null ? [first] : [first, todoResponse(nextTodoId)],
-          series: null,
-          afterCommit: async () => undefined,
-        };
+        stagedCommands.push(command);
+        return (
+          rejection ?? {
+            kind: "staged",
+            todoIds: command.lines.map(() => {
+              nextTodoId += 1;
+              return TodoId.reconstitute(nextTodoId);
+            }),
+            afterCommit: async () => undefined,
+          }
+        );
       },
     },
     memoWriter: {
@@ -121,6 +128,7 @@ function setup(ownedCategoryIds: readonly number[] = [1]) {
     },
     todoReader: {
       listByIds: async (_userId, ids) => ids.map((id) => todoResponse(id.value)),
+      listInIdOrder: async (_userId, ids) => ids.map((id) => todoResponse(id.value)),
     },
     clock: new FixedClock(Temporal.Instant.from("2027-01-04T00:00:00Z")),
     logger: new SilentLogger(),
@@ -146,7 +154,7 @@ function setup(ownedCategoryIds: readonly number[] = [1]) {
   return {
     order,
     repository,
-    stagedInputs,
+    stagedCommands,
     registered,
     createdMemos,
     deletedMemoIds,
@@ -168,9 +176,9 @@ describe("ApplyActionPlanUseCase", () => {
     expect(order).toEqual(["lock", "findByKey", "categories", "stage", "memo", "insert"]);
   });
 
-  it("손으로 만든 할 일과 같은 입력으로 생성 포트를 부르고 효과는 커밋 뒤로 등록한다", async () => {
+  it("할 일을 줄 순서대로 한 번에 만들고 효과는 묶음에 하나만 커밋 뒤로 등록한다", async () => {
     // Given
-    const { stagedInputs, registered, execute } = setup();
+    const { stagedCommands, registered, execute } = setup();
     const scheduled = todoAction({
       scheduledTime: "15:30",
       endDate: "2027-01-06",
@@ -182,25 +190,26 @@ describe("ApplyActionPlanUseCase", () => {
     const result = await execute([scheduled, todoAction({ key: "todo-1" })]);
 
     // Then
-    expect(stagedInputs[0]).toMatchObject({
-      userId: UserId.reconstitute(USER_ID),
-      timezone: "Asia/Seoul",
-      title: "회의록 보내기",
-      categoryId: TodoCategoryId.reconstitute(1),
-      startDate: Temporal.PlainDate.from("2027-01-04"),
-      endDate: Temporal.PlainDate.from("2027-01-06"),
-      scheduledTime: "15:30",
-      isAllDay: false,
-      visibility: "PRIVATE",
-      items: [{ title: "슬라이드" }],
-    });
-    expect(stagedInputs[1]).toMatchObject({
-      endDate: null,
-      scheduledTime: null,
-      isAllDay: true,
-      visibility: "PUBLIC",
-    });
-    expect(registered).toHaveLength(2);
+    expect(stagedCommands).toEqual([
+      {
+        userId: UserId.reconstitute(USER_ID),
+        timezone: "Asia/Seoul",
+        lines: [
+          {
+            title: "회의록 보내기",
+            categoryId: TodoCategoryId.reconstitute(1),
+            startDate: Temporal.PlainDate.from("2027-01-04"),
+            endDate: Temporal.PlainDate.from("2027-01-06"),
+            scheduledTime: "15:30",
+            visibility: "PRIVATE",
+            items: [{ title: "슬라이드" }],
+            repeat: null,
+          },
+          expect.objectContaining({ endDate: null, scheduledTime: null, visibility: "PUBLIC" }),
+        ],
+      },
+    ]);
+    expect(registered).toHaveLength(1);
     expect(result.todos).toHaveLength(2);
   });
 
@@ -233,9 +242,23 @@ describe("ApplyActionPlanUseCase", () => {
     expect(order).not.toContain("insert");
   });
 
+  it("막힌 줄의 오류를 그대로 던지고 적용 기록과 커밋 뒤 효과를 남기지 않는다", async () => {
+    // Given
+    const error = new RangeError("endDate must not be before startDate");
+    const { order, registered, execute } = setup([1], { kind: "rejected", index: 0, error });
+
+    // When
+    const failure = execute([todoAction(), memoAction]);
+
+    // Then
+    await expect(failure).rejects.toBe(error);
+    expect(order).toEqual(["lock", "findByKey", "categories", "stage"]);
+    expect(registered).toEqual([]);
+  });
+
   it("같은 키의 재요청은 새로 만들지 않고 처음 저장한 결과를 돌려준다", async () => {
     // Given
-    const { stagedInputs, createdMemos, execute } = setup();
+    const { stagedCommands, createdMemos, execute } = setup();
     const first = await execute([todoAction(), memoAction]);
 
     // When
@@ -244,13 +267,13 @@ describe("ApplyActionPlanUseCase", () => {
     // Then
     expect(second.todos.map((todo) => todo.id)).toEqual(first.todos.map((todo) => todo.id));
     expect(second.memo).toMatchObject({ id: 7 });
-    expect(stagedInputs).toHaveLength(1);
+    expect(stagedCommands).toHaveLength(1);
     expect(createdMemos).toHaveLength(1);
   });
 
   it("같은 키로 고친 내용을 보내면 AI_1318이고 만들지 않는다", async () => {
     // Given
-    const { stagedInputs, execute } = setup();
+    const { stagedCommands, execute } = setup();
     await execute([todoAction()]);
 
     // When
@@ -261,7 +284,7 @@ describe("ApplyActionPlanUseCase", () => {
       errorCode: ErrorCode.AI_1318,
       details: { charged: false },
     });
-    expect(stagedInputs).toHaveLength(1);
+    expect(stagedCommands).toHaveLength(1);
   });
 
   it("멱등 기록에는 사용자 글자 없이 id와 해시만 남긴다", async () => {
@@ -310,7 +333,7 @@ describe("ApplyActionPlanUseCase", () => {
 
     it("같은 키의 재요청은 메모를 다시 지우지 않고 처음 결과를 돌려준다", async () => {
       // Given
-      const { deletedMemoIds, stagedInputs, executeFromMemo } = setup();
+      const { deletedMemoIds, stagedCommands, executeFromMemo } = setup();
       const first = await executeFromMemo(7, [todoAction()]);
 
       // When
@@ -319,13 +342,13 @@ describe("ApplyActionPlanUseCase", () => {
       // Then
       expect(second.todos.map((todo) => todo.id)).toEqual(first.todos.map((todo) => todo.id));
       expect(deletedMemoIds).toEqual([7]);
-      expect(stagedInputs).toHaveLength(1);
+      expect(stagedCommands).toHaveLength(1);
     });
   });
 
-  it("반복은 규칙을 그대로 넘기고 응답에는 첫 회차만 담는다", async () => {
+  it("반복 규칙을 줄에 그대로 넘긴다", async () => {
     // Given
-    const { stagedInputs, execute } = setup();
+    const { stagedCommands, execute } = setup();
     const repeat: TodoRepeat = {
       frequency: "WEEKLY",
       interval: 2,
@@ -334,10 +357,9 @@ describe("ApplyActionPlanUseCase", () => {
     };
 
     // When
-    const result = await execute([todoAction({ repeat })]);
+    await execute([todoAction({ repeat })]);
 
     // Then
-    expect(stagedInputs[0]).toMatchObject({ repeat });
-    expect(result.todos).toHaveLength(1);
+    expect(stagedCommands[0]?.lines).toEqual([expect.objectContaining({ repeat })]);
   });
 });

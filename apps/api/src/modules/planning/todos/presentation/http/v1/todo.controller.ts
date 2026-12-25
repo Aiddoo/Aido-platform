@@ -33,13 +33,11 @@ import { DomainException } from "#api/shared/domain/exceptions/domain.exception"
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { createdTodoMissing, recurringTodoHasNoDates } from "../../../application/todos.errors.js";
-import {
-  CreateTodoBatchUseCase,
-  type TodoBatchLine,
-} from "../../../application/use-cases/create-todo-batch.use-case.js";
+import { CreateTodoBatchUseCase } from "../../../application/use-cases/create-todo-batch.use-case.js";
 import { CreateTodoUseCase } from "../../../application/use-cases/create-todo.use-case.js";
 import { DeleteTodoUseCase } from "../../../application/use-cases/delete-todo.use-case.js";
 import { EditTodoUseCase } from "../../../application/use-cases/edit-todo.use-case.js";
+import type { TodoBatchLine } from "../../../application/use-cases/stage-todo-lines.use-case.js";
 import { toTodoResponse } from "./todo-response.mapper.js";
 import {
   CreateRecurringTodoDto,

@@ -1,14 +1,22 @@
-import type { TodoCategoryId } from "../../todo-categories/domain/todo-category-id.vo.js";
-import type { TODO_BATCH_REJECTION_REASONS } from "./todos.constants.js";
+import type { DomainException } from "#api/shared/domain/exceptions/domain.exception";
 
-export type TodoBatchRejectionReason = (typeof TODO_BATCH_REJECTION_REASONS)[number];
+import type { TodoCategoryId } from "../../todo-categories/domain/todo-category-id.vo.js";
+
+type TodoBatchAdmissionRejection =
+  | { readonly reason: "CATEGORY_MISSING" }
+  // activeCount는 저장된 할 일에 앞선 초안까지 더한 수다
+  | { readonly reason: "CAPACITY"; readonly activeCount: number };
+
+export type TodoBatchRejection =
+  | TodoBatchAdmissionRejection
+  | { readonly reason: "INVALID"; readonly error: DomainException | RangeError };
 
 export type TodoBatchAdmission<TEntry> =
   | { readonly kind: "admitted"; readonly entry: TEntry }
   | {
       readonly kind: "rejected";
       readonly entry: TEntry;
-      readonly reason: Exclude<TodoBatchRejectionReason, "INVALID">;
+      readonly rejection: TodoBatchAdmissionRejection;
     };
 
 export interface TodoBatchAdmissionInput<TEntry extends { readonly categoryId: TodoCategoryId }> {
@@ -26,12 +34,12 @@ export function admitTodoBatch<TEntry extends { readonly categoryId: TodoCategor
   return input.entries.map((entry): TodoBatchAdmission<TEntry> => {
     const categoryId = entry.categoryId.value;
     if (!input.ownedCategoryIds.has(categoryId)) {
-      return { kind: "rejected", entry, reason: "CATEGORY_MISSING" };
+      return { kind: "rejected", entry, rejection: { reason: "CATEGORY_MISSING" } };
     }
     const admitted = admittedByCategory.get(categoryId) ?? 0;
-    const usage = input.usageByCategory.get(categoryId) ?? 0;
-    if (usage + admitted >= input.limitPerCategory) {
-      return { kind: "rejected", entry, reason: "CAPACITY" };
+    const activeCount = (input.usageByCategory.get(categoryId) ?? 0) + admitted;
+    if (activeCount >= input.limitPerCategory) {
+      return { kind: "rejected", entry, rejection: { reason: "CAPACITY", activeCount } };
     }
     admittedByCategory.set(categoryId, admitted + 1);
     return { kind: "admitted", entry };

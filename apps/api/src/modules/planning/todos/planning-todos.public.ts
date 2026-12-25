@@ -29,6 +29,8 @@ export { RemoveCategoryTodosUseCase } from "./application/use-cases/remove-categ
 export { RemoveTodosUseCase } from "./application/use-cases/remove-todos.use-case.js";
 // 가져오기가 할 일 쓰기와 같은 벽시계 해석 규칙(요청 → 저장값 → 서울)으로 시간대를 한 번 정한다
 export { ResolveTodoTimezoneUseCase } from "./application/use-cases/resolve-todo-timezone.use-case.js";
+// 음성 계획 적용이 할 일 여러 줄을 POST /todos 묶음과 같은 길로 한 번에 만든다
+export { StageTodoLinesUseCase } from "./application/use-cases/stage-todo-lines.use-case.js";
 // 다른 Context가 할 일을 응답에 담을 때 planning과 같은 계약 모양을 만든다
 export {
   toFriendTodoResponse,
