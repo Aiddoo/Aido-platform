@@ -422,6 +422,7 @@ export function useCreateTodoMutationOptions() {
         title: values.title,
         startDate: values.startDate,
         endDate: values.endDate,
+        occurrenceDate: null,
         category: pick(category, ['id', 'name', 'color', 'icon']),
         completed: false,
         localTime: TodoSchedulePolicy.findScheduledTime(values),

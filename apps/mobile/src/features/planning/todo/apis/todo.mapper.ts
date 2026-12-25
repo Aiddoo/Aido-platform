@@ -44,6 +44,8 @@ export function toTodo(dto: TodoResponse): Todo {
     title: dto.title,
     startDate: dateKeySchema.parse(dto.startDate),
     endDate: dto.endDate == null ? null : dateKeySchema.parse(dto.endDate),
+    // 친구 할 일에는 키가 없다
+    occurrenceDate: dto.occurrenceDate == null ? null : dateKeySchema.parse(dto.occurrenceDate),
     category: pick(dto.category, ['id', 'name', 'color', 'icon']),
     completed: dto.completed,
     localTime: dto.scheduledLocalTime,

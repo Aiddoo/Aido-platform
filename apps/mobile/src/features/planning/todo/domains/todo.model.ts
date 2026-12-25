@@ -47,6 +47,8 @@ export const todoSchema = z.object({
   commentCount: z.int().nonnegative(),
   startDate: dateKeySchema,
   endDate: dateKeySchema.nullable(),
+  /** 반복이 정한 원래 날짜. 다른 날로 옮겨도 남는다. 반복이 아니거나 친구 할 일이면 null */
+  occurrenceDate: dateKeySchema.nullable(),
   category: todoCategorySummarySchema,
   /** 사용자가 고른 벽시계(HH:mm). 어디서든 이 시각이라 표시와 수정 기본값은 이 값만 쓴다. 종일은 null */
   localTime: timeOfDaySchema.nullable(),
