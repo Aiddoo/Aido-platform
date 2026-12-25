@@ -12,15 +12,12 @@ const babel = require(require.resolve('@babel/core', { paths: [PRESET_PATH] }));
 
 // React Compiler가 건너뛰는 파일. 이 파일의 메모(useMemo·useCallback)는 이유 주석과 함께 손으로 둔다
 const KNOWN_BAILOUTS = [
-  // try…finally, catch 없는 try, try 안 조건식
-  'src/shared/hooks/use-refresh.ts',
   // 훅을 prop 값으로 받는 DI
   'src/shared/providers/language-provider.tsx',
   'src/shared/providers/local-date-provider.tsx',
-  // 매개변수 기본값에 둔 멤버 접근·JSX·함수
+  // 매개변수 기본값에 둔 멤버 접근
   'src/features/device/widget/components/widgets.android.tsx',
   'src/shared/ui/bottom-sheet/use-sheet-route.ts',
-  'src/shared/ui/inline-alert/inline-alert.tsx',
 ];
 
 function listSourceFiles(directory) {

@@ -59,7 +59,7 @@ type UpsellChoice = 'subscribe' | 'alternative' | 'dismiss';
 
 type EntitlementGatePromptOptions = Partial<
   Pick<ComponentProps<typeof PremiumUpsell>, 'title' | 'description'> &
-    Pick<ComponentProps<typeof PremiumUpsell.Actions>, 'alternativeAction'>
+    Pick<PremiumUpsellActionsProps, 'alternativeAction'>
 > & {
   /** 프리미엄 보기를 고르면 페이월로 가기 전에 불린다(아래 시트를 닫는 등) */
   onSubscribe?: () => void;
