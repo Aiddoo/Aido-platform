@@ -154,7 +154,7 @@ function FriendTodoListItem({
       onOpen={openComments}
     >
       <TodoRow
-        left={<TodoRow.Checkbox isSelected={todo.completed} />}
+        left={<TodoRow.Checkbox isSelected={todo.completed} color={todo.category.color} />}
         top={<TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>}
         middle={
           shouldShowTime && (
@@ -194,8 +194,19 @@ function FriendTodoListItem({
             {todo.subTodos.map((subTodo) => (
               <TodoRow
                 key={subTodo.id}
-                left={<TodoRow.Checkbox isSelected={subTodo.completed} />}
-                top={<TodoRow.Label isCompleted={subTodo.completed}>{subTodo.title}</TodoRow.Label>}
+                size="sm"
+                left={
+                  <TodoRow.Checkbox
+                    size="sm"
+                    isSelected={subTodo.completed}
+                    color={todo.category.color}
+                  />
+                }
+                top={
+                  <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
+                    {subTodo.title}
+                  </TodoRow.Label>
+                }
               />
             ))}
           </VStack>

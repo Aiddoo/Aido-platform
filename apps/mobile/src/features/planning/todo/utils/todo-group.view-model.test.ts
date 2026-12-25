@@ -1,11 +1,17 @@
 import { range, sum } from 'es-toolkit';
 
-import { createParentTodo } from '../__tests__/sub-todo.fixtures';
+import {
+  createCategoryCompletion,
+  createDailyCompletion,
+} from '../__tests__/daily-completion.fixtures';
+import { createParentTodo, createSubTodo } from '../__tests__/sub-todo.fixtures';
 import {
   getFoldedTodoIds,
   getInitialRowCounts,
+  getLoadingRowCount,
   getVisibleTodos,
   hasTodosToSettle,
+  isTodoExpanded,
   splitFinishedTodos,
 } from './todo-group.view-model';
 
@@ -130,5 +136,74 @@ describe('getFoldedTodoIds', () => {
 
     // Then
     expect([...foldedTodoIds]).toEqual(expected);
+  });
+});
+
+describe('getLoadingRowCount', () => {
+  it.each([
+    { name: '남은 줄을 그 수만큼 잡는다', total: 5, completed: 0, expected: 5 },
+    { name: '끝낸 줄이 둘이면 접지 않아 모두 잡는다', total: 5, completed: 2, expected: 5 },
+    { name: '끝낸 줄이 셋이면 접힌 한 줄로 잡는다', total: 5, completed: 3, expected: 3 },
+    { name: '남은 줄 25개는 모두 보인다', total: 25, completed: 0, expected: 25 },
+    { name: '남은 줄 26개는 20줄과 더 보기 한 줄이다', total: 26, completed: 0, expected: 21 },
+  ])('$name', ({ total, completed, expected }) => {
+    // Given
+    const completion = createDailyCompletion({
+      date: '2026-03-08',
+      categoryBreakdown: [
+        createCategoryCompletion({ categoryId: 7, totalTodos: total, completedTodos: completed }),
+      ],
+    });
+
+    // When
+    const rowCount = getLoadingRowCount(7, completion);
+
+    // Then
+    expect(rowCount).toBe(expected);
+  });
+
+  it.each([
+    { name: '그날 기록을 모르면', completion: null },
+    {
+      name: '할 일이 없는 카테고리면',
+      completion: createDailyCompletion({ date: '2026-03-08' }),
+    },
+  ])('$name 줄을 잡지 않는다', ({ completion }) => {
+    // When
+    const rowCount = getLoadingRowCount(7, completion);
+
+    // Then
+    expect(rowCount).toBe(0);
+  });
+});
+
+describe('isTodoExpanded', () => {
+  it.each([
+    {
+      name: '하위 할 일이 있으면 처음부터 펼친다',
+      subTodoCount: 1,
+      expandedById: {},
+      expected: true,
+    },
+    { name: '하위 할 일이 없으면 접어 둔다', subTodoCount: 0, expandedById: {}, expected: false },
+    {
+      name: '사람이 접었으면 접는다',
+      subTodoCount: 1,
+      expandedById: { 1: false },
+      expected: false,
+    },
+    { name: '사람이 폈으면 편다', subTodoCount: 0, expandedById: { 1: true }, expected: true },
+  ])('$name', ({ subTodoCount, expandedById, expected }) => {
+    // Given
+    const todo = createParentTodo({
+      id: 1,
+      subTodos: range(subTodoCount).map((index) => createSubTodo({ id: index + 1 })),
+    });
+
+    // When
+    const isExpanded = isTodoExpanded(todo, expandedById);
+
+    // Then
+    expect(isExpanded).toBe(expected);
   });
 });

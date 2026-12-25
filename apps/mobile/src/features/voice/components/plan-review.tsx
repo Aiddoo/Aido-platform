@@ -22,6 +22,7 @@ import {
   AiFilledIcon,
   Box,
   Button,
+  Checkbox,
   EditIcon,
   HintPopoverContent,
   HStack,
@@ -340,7 +341,7 @@ function PlanReviewTodoItem({
 
   return (
     <HStack gap={SELECT_GAP} align="center">
-      <TodoRow.Checkbox
+      <Checkbox
         accessibilityLabel={t('plan.select', { title: todo.title })}
         hitSlop={SELECT_HIT_SLOP}
         isSelected={todo.isSelected}
@@ -409,7 +410,7 @@ function PlanReviewMemoItem({ memo, onChange }: PlanReviewMemoItemProps) {
 
   return (
     <HStack gap={SELECT_GAP} align="center">
-      <TodoRow.Checkbox
+      <Checkbox
         accessibilityLabel={t('plan.select', { title: label })}
         hitSlop={SELECT_HIT_SLOP}
         isSelected={memo.isSelected}

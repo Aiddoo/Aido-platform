@@ -204,7 +204,15 @@
   "list": {
     "loadError": "할 일을 불러오지 못했어요",
     "reminderOff": "알림 꺼짐",
-    "showMore": "{{count}}개 더 보기"
+    "showMore": "{{count}}개 더 보기",
+    "privateOnly": "나만 보기",
+    "subTodoProgress": "하위 할 일 {{total}}개 중 {{completed}}개 완료",
+    "finished": "끝낸 일 {{count}}개",
+    "fold": "접기",
+    "addToCategory": "{{name}}에 할 일 추가",
+    "editCategory": "{{name}} 카테고리 수정",
+    "allDone": "다 했어요",
+    "categoryCount": "{{completed}}/{{total}}"
   },
   "friendTodo": {
     "emptyTitle": "친구가 아직 할 일을 만들지 않았어요",

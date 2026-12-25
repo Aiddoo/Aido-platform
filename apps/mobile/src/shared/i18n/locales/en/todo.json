@@ -213,7 +213,15 @@
   "list": {
     "loadError": "Couldn't load your to-dos",
     "reminderOff": "Notifications off",
-    "showMore": "Show {{count}} more"
+    "showMore": "Show {{count}} more",
+    "privateOnly": "Only you",
+    "subTodoProgress": "{{completed}} of {{total}} subtasks done",
+    "finished": "{{count}} done",
+    "fold": "Show less",
+    "addToCategory": "Add a to-do to {{name}}",
+    "editCategory": "Edit the {{name}} category",
+    "allDone": "All done",
+    "categoryCount": "{{completed}}/{{total}}"
   },
   "friendTodo": {
     "emptyTitle": "Your friend has no to-dos yet",

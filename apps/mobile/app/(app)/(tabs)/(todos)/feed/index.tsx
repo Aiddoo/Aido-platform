@@ -211,7 +211,9 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
   >(null);
 
   const queryClient = useQueryClient();
-  const isReminderOff = useIsPushReminderOff();
+  const isPushOff = useIsPushReminderOff();
+  // 줄을 집어 든 동안 Android의 당겨서 새로고침이 끌기를 가로채지 않게 끈다
+  const [isRowHeld, setIsRowHeld] = useState(false);
 
   // 말풍선은 열 때 잰 자리에 머물러 피드가 움직이는 동안 AI 제안 입구 안내를 내렸다가 멈춘 자리에서 다시 잰다
   const [isScrolling, setIsScrolling] = useState(false);
@@ -240,7 +242,14 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
       onScrollEndDrag={() => setIsScrolling(false)}
       onMomentumScrollBegin={() => setIsScrolling(true)}
       onMomentumScrollEnd={() => setIsScrolling(false)}
-      refreshControl={<TintedRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
+      refreshControl={
+        <TintedRefreshControl
+          refreshing={isRefreshing}
+          onRefresh={handleRefresh}
+          // 새로고침하는 중에 끄면 돌아가던 표시가 멈춘다
+          enabled={isRefreshing || !isRowHeld}
+        />
+      }
     >
       <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
         <AddTodoRequestEntry />
@@ -254,15 +263,17 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
         {/* 스스로 숨는 안내는 숨을 때 간격도 함께 사라지게 아래 12를 자기 className으로 가진다 */}
         <ActivationChecklist className="mx-4 mb-3" />
 
-        <Box className="px-4">
-          <QueryErrorBoundary resetKeys={[selectedDateKey]} fallback={TodoList.Error}>
-            <Suspense fallback={<TodoList.Loading />}>
-              <TodoRevealProvider scrollRef={scrollRef}>
-                <TodoList key={selectedDateKey} isReminderOff={isReminderOff} />
-              </TodoRevealProvider>
-            </Suspense>
-          </QueryErrorBoundary>
-        </Box>
+        <QueryErrorBoundary resetKeys={[selectedDateKey]} fallback={TodoList.Error}>
+          <Suspense fallback={<TodoList.Loading />}>
+            <TodoRevealProvider scrollRef={scrollRef}>
+              <TodoList
+                key={selectedDateKey}
+                isPushOff={isPushOff}
+                onRowHeldChange={setIsRowHeld}
+              />
+            </TodoRevealProvider>
+          </Suspense>
+        </QueryErrorBoundary>
 
         <Spacing size={20} />
 

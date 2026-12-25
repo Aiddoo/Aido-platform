@@ -26,7 +26,6 @@ import {
   VStack,
   Button,
 } from '@src/shared/ui';
-import { getTouchTargetInset } from '@src/shared/ui';
 import { formatCompactCount } from '@src/shared/utils/number-format';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -35,9 +34,6 @@ import { type ReactNode, Suspense } from 'react';
 
 /** 제목(t3) 한 줄 높이. 여러 줄 제목에서도 체크박스를 첫 줄 가운데에 맞춘다 */
 const TITLE_LINE_HEIGHT = 28;
-/** 체크박스 칸(size-6) */
-const CHECKBOX_SIZE = 24;
-const CHECKBOX_HIT_SLOP = getTouchTargetInset(CHECKBOX_SIZE);
 
 export function TodoDetailSummary() {
   return (
@@ -93,8 +89,8 @@ function TodoDetailSummaryTask() {
       <Box className="justify-center" style={{ height: fontScaledSize(TITLE_LINE_HEIGHT) }}>
         <TodoRow.Checkbox
           testID="todo-detail-checkbox"
+          color={todo.category.color}
           accessibilityLabel={todo.title}
-          hitSlop={CHECKBOX_HIT_SLOP}
           isSelected={todo.completed}
           isDisabled={toggleTodo.isPending}
           onSelectedChange={
@@ -142,9 +138,12 @@ function TodoDetailSummarySubTodos() {
         {todo.subTodos.map((subTodo) => (
           <TodoRow
             key={subTodo.id}
+            size="sm"
             left={
               <TodoRow.Checkbox
                 testID={`todo-detail-sub-todo-checkbox-${subTodo.id}`}
+                size="sm"
+                color={todo.category.color}
                 accessibilityLabel={subTodo.title}
                 isSelected={subTodo.completed}
                 isDisabled={toggleSubTodo.isPending}
@@ -161,7 +160,11 @@ function TodoDetailSummarySubTodos() {
                 }
               />
             }
-            top={<TodoRow.Label isCompleted={subTodo.completed}>{subTodo.title}</TodoRow.Label>}
+            top={
+              <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
+                {subTodo.title}
+              </TodoRow.Label>
+            }
           />
         ))}
       </VStack>

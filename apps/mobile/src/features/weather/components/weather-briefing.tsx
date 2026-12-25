@@ -252,8 +252,8 @@ function WeatherBriefingItem({ row, timeFormat }: { row: BriefingRow; timeFormat
               date: todayKey,
             })
           }
-          // 기본 체크박스(20에 6)와 같은 비율을 22 칸에 맞춘 값이라 모서리 단계로 옮기지 않는다
-          className="size-[22px] rounded-[7px] border-[1.5px] border-on-sky/60"
+          size="sm"
+          tone="onSky"
         />
       }
       top={

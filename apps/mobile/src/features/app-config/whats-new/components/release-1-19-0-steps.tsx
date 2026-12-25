@@ -261,8 +261,13 @@ function SubTodosDemo() {
 function DemoSubTodo({ label }: { label: string }) {
   return (
     <TodoRow
-      left={<TodoRow.Checkbox isSelected={false} onSelectedChange={noop} />}
-      top={<TodoRow.Label isCompleted={false}>{label}</TodoRow.Label>}
+      size="sm"
+      left={<TodoRow.Checkbox size="sm" isSelected={false} onSelectedChange={noop} />}
+      top={
+        <TodoRow.Label size="sm" isCompleted={false}>
+          {label}
+        </TodoRow.Label>
+      }
     />
   );
 }

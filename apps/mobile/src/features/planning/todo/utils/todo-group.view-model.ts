@@ -1,5 +1,7 @@
 import { partition, take } from 'es-toolkit';
 
+import type { DailyCompletionSummary } from '../domains/daily-completion.model';
+import { SubTodoPolicy } from '../domains/sub-todo.model';
 import type { Todo } from '../domains/todo.model';
 
 /** 카테고리마다 처음 보이는 줄 수. "더 보기"를 누를 때마다 이만큼 더 보인다 */
@@ -40,6 +42,27 @@ export function getInitialRowCounts(rowCounts: readonly number[]): number[] {
   });
 }
 
+export function getCompletedTodoIds(todos: readonly Todo[]): Set<number> {
+  return new Set(todos.filter((todo) => todo.completed).map((todo) => todo.id));
+}
+
+/** 불러오는 동안 그 카테고리에 잡아 둘 줄 수. 받은 뒤에 접히는 것까지 세어 아래가 밀리지 않는다 */
+export function getLoadingRowCount(
+  categoryId: number,
+  completion: DailyCompletionSummary | null,
+): number {
+  const counts = completion?.categoryBreakdown.find((count) => count.categoryId === categoryId);
+  if (counts == null) {
+    return 0;
+  }
+  const { totalTodos, completedTodos } = counts;
+  const activeCount = totalTodos - completedTodos;
+  const activeRows =
+    activeCount <= VISIBLE_ROWS_STEP + VISIBLE_ROWS_SLACK ? activeCount : VISIBLE_ROWS_STEP + 1;
+  const finishedRows = completedTodos < MIN_FOLDED_ROWS ? completedTodos : 1;
+  return activeRows + finishedRows;
+}
+
 interface TodoGroupRows {
   /** 순서를 옮길 수 있는 위쪽 줄. 방금 끝낸 줄은 내려가기 전까지 여기 있다 */
   activeTodos: Todo[];
@@ -68,6 +91,14 @@ export function hasTodosToSettle(
 
 /** 화면을 열 때 이미 끝나 있어 "끝낸 일 n개"로 접을 할 일. 방금 끝낸 줄은 눈앞에서 사라지지 않게 접지 않는다 */
 export function getFoldedTodoIds(todosAtOpen: readonly Todo[]): Set<number> {
-  const completedIds = todosAtOpen.filter((todo) => todo.completed).map((todo) => todo.id);
-  return new Set(completedIds.length < MIN_FOLDED_ROWS ? [] : completedIds);
+  const completedIds = getCompletedTodoIds(todosAtOpen);
+  return completedIds.size < MIN_FOLDED_ROWS ? new Set() : completedIds;
+}
+
+/** 접거나 펴기 전에는 하위 할 일이 있으면 펼친다. 처음 값으로만 두면 나중에 생긴 하위 할 일이 접힌 채 남는다 */
+export function isTodoExpanded(
+  todo: Todo,
+  expandedById: Readonly<Record<number, boolean>>,
+): boolean {
+  return expandedById[todo.id] ?? SubTodoPolicy.hasSubTodos(todo.subTodos);
 }

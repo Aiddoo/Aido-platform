@@ -153,6 +153,7 @@ function TodoSearchListItem({ todo, term, todayKey, onOpenDetail }: TodoSearchLi
             <TodoRow.Checkbox
               testID={`todo-checkbox-${todo.id}`}
               priority={todo.priority}
+              color={todo.category.color}
               accessibilityLabel={todo.title}
               isSelected={todo.completed}
               onSelectedChange={toggleCompleted}
