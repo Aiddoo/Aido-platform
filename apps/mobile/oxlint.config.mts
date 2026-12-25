@@ -181,6 +181,7 @@ export default defineConfig({
         'aido/query-data-alias': 'error',
         'aido/logger-event-constant': 'error',
         'aido/no-tracking-in-effect': 'error',
+        'aido/effect-cleanup': 'error',
         'react/forbid-elements': [
           'error',
           {
