@@ -334,7 +334,7 @@ function DraggableTodoRow({
 
   return (
     // 집은 줄은 열린 하위 할 일까지 흰 종이로 덮어 지나가는 줄과 겹쳐 보이지 않는다
-    <Box className={cn(isHeld && 'rounded-md bg-background')}>
+    <Box className={cn(isHeld && 'rounded-field bg-background')}>
       {/* 받은 값을 하나씩 적어야 바뀐 것이 없는 줄이 다시 그려지지 않는다 */}
       <MyTodoRow
         todo={todo}
