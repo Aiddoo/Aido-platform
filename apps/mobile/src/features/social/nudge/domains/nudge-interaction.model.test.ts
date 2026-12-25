@@ -83,6 +83,18 @@ describe('NudgeInteractionPolicy', () => {
         'me',
         'thanked',
       ],
+      [
+        '고맙다고 한 뒤 완료를 풀면 받은 사람은 다시 답장할 수 있어 reply',
+        { ...nudge, thankedAt: toInstant('2026-03-01T00:00:00.000Z') },
+        'me',
+        'reply',
+      ],
+      [
+        '보낸 사람도 고맙다는 말을 받았으면 thanked',
+        { ...nudge, thankedAt: toInstant('2026-03-01T00:00:00.000Z') },
+        'sender',
+        'thanked',
+      ],
     ] as const)('%s', (_title, input, userId, expected) => {
       // When
       const stage = NudgeInteractionPolicy.getResponseStage(input, userId);
