@@ -287,7 +287,9 @@ describe('TodoCreateBottomSheet', () => {
       return jest.mocked(useIsFocused).mock.calls.length;
     }
 
-    it('제목을 칠 때 시트 맨 위는 다시 그려지지 않고 제목 칸만 바뀐다', async () => {
+    const TEN_LETTER_TITLE = '우유랑 계란 사러가';
+
+    it('제목 열 글자를 치는 동안 시트 맨 위는 다시 그려지지 않고 제목 칸만 바뀐다', async () => {
       // Given
       const { queryClient } = await renderCreateSheet();
       const input = await screen.findByPlaceholderText(PLACEHOLDER);
@@ -297,12 +299,12 @@ describe('TodoCreateBottomSheet', () => {
       const renderCountBeforeTyping = countSheetRenders();
 
       // When
-      await fireEvent.changeText(input, '우');
-      await fireEvent.changeText(input, '우유');
-      await fireEvent.changeText(input, '우유 사기');
+      for (let length = 1; length <= TEN_LETTER_TITLE.length; length += 1) {
+        await fireEvent.changeText(input, TEN_LETTER_TITLE.slice(0, length));
+      }
 
       // Then
-      expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('우유 사기');
+      expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue(TEN_LETTER_TITLE);
       expect(countSheetRenders()).toBe(renderCountBeforeTyping);
     });
   });
