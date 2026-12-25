@@ -54,7 +54,7 @@ function createTodoCommentDto(overrides: Partial<TodoCommentDto> = {}): TodoComm
 }
 
 describe('todo comment mapper', () => {
-  it('묶음 페이지의 날짜만 Date로 바꾸고 서버 집계·anchor는 그대로 둔다', () => {
+  it('묶음 페이지의 날짜만 Date로 바꾸고 답글 수·anchor는 그대로 둔다', () => {
     // Given
     const dto = todoCommentThreadsResponseSchema.parse({
       items: [
@@ -85,8 +85,29 @@ describe('todo comment mapper', () => {
     // Then
     expect(page.items[0]?.comment.createdAt).toBe('2026-08-26T00:00:00.000Z');
     expect(page.items[0]?.previewReply?.editedAt).toBe('2026-08-26T00:02:00.000Z');
-    expect(page.items[0]?.replySummary).toEqual({ totalCount: 4, participantAuthors: [] });
+    expect(page.items[0]?.replySummary).toEqual({ totalCount: 4 });
     expect(page.anchor).toEqual(dto.anchor);
+  });
+
+  it('다음 쪽이 없다고 하면 커서가 실려 와도 마지막 쪽이다', () => {
+    // Given
+    const dto = todoCommentThreadsResponseSchema.parse({
+      items: [],
+      pagination: {
+        previousCursor: 'prev',
+        nextCursor: 'next',
+        hasPrevious: true,
+        hasNext: false,
+        size: 30,
+      },
+      anchor: null,
+    });
+
+    // When
+    const page = toTodoCommentThreadPage(dto);
+
+    // Then
+    expect(page).toMatchObject({ nextCursor: null, previousCursor: 'prev' });
   });
 
   it('계약을 통과한 묶음 페이지는 앱 댓글 모델도 통과한다', () => {

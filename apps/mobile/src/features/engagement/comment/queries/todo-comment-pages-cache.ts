@@ -3,7 +3,6 @@ import type { InfiniteData } from '@tanstack/react-query';
 import { compact, uniqBy } from 'es-toolkit';
 
 import {
-  type TodoCommentPagination,
   type TodoCommentReplyPage,
   type TodoCommentThread,
   type TodoCommentThreadPage,
@@ -15,20 +14,6 @@ import type { TodoComment } from '../domains/todo-comment.model';
 export type TodoCommentPageParam = string | null;
 
 export const INITIAL_TODO_COMMENT_PAGE_PARAM: TodoCommentPageParam = null;
-
-export function getNextTodoCommentPageParam({
-  hasNext,
-  nextCursor,
-}: Pick<TodoCommentPagination, 'hasNext' | 'nextCursor'>) {
-  return hasNext && nextCursor != null ? nextCursor : undefined;
-}
-
-export function getPreviousTodoCommentPageParam({
-  hasPrevious,
-  previousCursor,
-}: Pick<TodoCommentPagination, 'hasPrevious' | 'previousCursor'>) {
-  return hasPrevious && previousCursor != null ? previousCursor : undefined;
-}
 
 export type TodoCommentThreadPages = InfiniteData<TodoCommentThreadPage, TodoCommentPageParam>;
 export type TodoCommentReplyPages = InfiniteData<TodoCommentReplyPage, TodoCommentPageParam>;

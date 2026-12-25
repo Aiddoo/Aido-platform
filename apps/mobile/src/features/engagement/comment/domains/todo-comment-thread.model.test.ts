@@ -37,7 +37,23 @@ describe('TodoCommentThreadPolicy', () => {
       // Then
       expect(next.previewReply).toBe(reply);
       expect(next.comment.replyCount).toBe(1);
-      expect(next.replySummary.totalCount).toBe(1);
+      expect(next.replySummary).toEqual({ totalCount: 1 });
+    });
+
+    it('대표 답글이 있는 묶음에 답글 둘을 달면 대표는 그대로고 수만 2 는다', () => {
+      // Given
+      const thread = createTodoCommentThread({ comment: createTodoComment({ replyCount: 1 }) });
+      const replies = ['reply-a', 'reply-b'].map((id) =>
+        createTodoCommentReply(thread.comment, { id }),
+      );
+
+      // When
+      const next = TodoCommentThreadPolicy.withReplyAdded(thread, replies);
+
+      // Then
+      expect(next.previewReply).toBe(thread.previewReply);
+      expect(next.comment.replyCount).toBe(3);
+      expect(next.replySummary).toEqual({ totalCount: 3 });
     });
   });
 
@@ -89,6 +105,20 @@ describe('TodoCommentThreadPolicy', () => {
 
       // Then
       expect(next).toBeNull();
+    });
+
+    it('대표 답글을 지우면 대표가 비고 수가 1 준다', () => {
+      // Given
+      const head = createTodoComment({ replyCount: 2 });
+      const reply = createTodoCommentReply(head);
+      const thread = createTodoCommentThread({ comment: head, previewReply: reply });
+
+      // When
+      const next = TodoCommentThreadPolicy.withCommentRemoved(thread, reply);
+
+      // Then
+      expect(next?.previewReply).toBeNull();
+      expect(next?.replySummary).toEqual({ totalCount: 1 });
     });
 
     it('다른 묶음의 답글을 지워도 이 묶음은 같은 참조로 남는다', () => {

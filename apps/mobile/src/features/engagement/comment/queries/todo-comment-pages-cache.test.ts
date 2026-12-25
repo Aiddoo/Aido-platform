@@ -13,8 +13,6 @@ import {
   findThreadPlacement,
   flattenReplyPages,
   flattenThreadPages,
-  getNextTodoCommentPageParam,
-  getPreviousTodoCommentPageParam,
   patchCommentInThreadPages,
   removeCommentFromReplyPages,
   removeCommentFromThreadPages,
@@ -23,49 +21,25 @@ import {
   type TodoCommentThreadPages,
 } from './todo-comment-pages-cache';
 
-const pagination = (hasNext: boolean) => ({
-  previousCursor: null,
-  nextCursor: hasNext ? 'next' : null,
-  hasPrevious: false,
-  hasNext,
-  size: 10,
-});
-
 function threadPages(...pages: TodoCommentThread[][]): TodoCommentThreadPages {
   return {
-    pages: pages.map((items) => ({ items, pagination: pagination(false), anchor: null })),
+    pages: pages.map((items) => ({ items, nextCursor: null, previousCursor: null, anchor: null })),
     pageParams: pages.map((_page, index) => (index === 0 ? null : `cursor-${index}`)),
   };
 }
 
 function replyPages(hasNext: boolean, ...pages: TodoComment[][]): TodoCommentReplyPages {
   return {
-    pages: pages.map((items) => ({ items, pagination: pagination(hasNext) })),
+    pages: pages.map((items) => ({
+      items,
+      nextCursor: hasNext ? 'next' : null,
+      previousCursor: null,
+    })),
     pageParams: pages.map((_page, index) => (index === 0 ? null : `cursor-${index}`)),
   };
 }
 
 describe('todo-comment-pages-cache', () => {
-  it('서버가 준 cursor를 방향 그대로 다음·이전 페이지 값으로 쓴다', () => {
-    // Given
-    const pagination = {
-      previousCursor: 'prev',
-      nextCursor: 'next',
-      hasPrevious: true,
-      hasNext: false,
-      size: 30,
-    };
-
-    // When
-    const params = [
-      getNextTodoCommentPageParam(pagination),
-      getPreviousTodoCommentPageParam(pagination),
-    ];
-
-    // Then
-    expect(params).toEqual([undefined, 'prev']);
-  });
-
   it('여러 페이지에 걸친 같은 묶음은 한 번만 보인다', () => {
     // Given
     const thread = createTodoCommentThread();

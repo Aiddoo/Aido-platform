@@ -2,14 +2,13 @@ import { TODO_COMMENT_SORT, type TodoCommentSort } from '@aido/api/vocabulary';
 import { useTodoCommentApi } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
+import { getNextCursor } from '@src/shared/query/cursor-page';
 import { infiniteQueryOptions } from '@tanstack/react-query';
 
 import { toRepliesQuery, toThreadsQuery } from '../apis/todo-comment.mapper';
 import {
   flattenReplyPages,
   flattenThreadPages,
-  getNextTodoCommentPageParam,
-  getPreviousTodoCommentPageParam,
   INITIAL_TODO_COMMENT_PAGE_PARAM,
   type TodoCommentReplyPages,
   type TodoCommentThreadPages,
@@ -65,8 +64,8 @@ export function useGetTodoCommentThreadsInfiniteQueryOptions({
           signal,
         ),
       ),
-    getNextPageParam: (lastPage) => getNextTodoCommentPageParam(lastPage.pagination),
-    getPreviousPageParam: (firstPage) => getPreviousTodoCommentPageParam(firstPage.pagination),
+    getNextPageParam: getNextCursor,
+    getPreviousPageParam: (firstPage) => firstPage.previousCursor ?? undefined,
     staleTime:
       sort === TODO_COMMENT_SORT.POPULAR
         ? TODO_COMMENT_QUERY_TIMING.popularStaleTimeMs
@@ -97,8 +96,8 @@ export function useGetTodoCommentRepliesInfiniteQueryOptions({
           signal,
         ),
       ),
-    getNextPageParam: (lastPage) => getNextTodoCommentPageParam(lastPage.pagination),
-    getPreviousPageParam: (firstPage) => getPreviousTodoCommentPageParam(firstPage.pagination),
+    getNextPageParam: getNextCursor,
+    getPreviousPageParam: (firstPage) => firstPage.previousCursor ?? undefined,
     enabled: isEnabled,
     staleTime: TODO_COMMENT_QUERY_TIMING.latestStaleTimeMs,
     gcTime: TODO_COMMENT_QUERY_TIMING.gcTimeMs,

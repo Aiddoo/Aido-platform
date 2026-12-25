@@ -13,13 +13,8 @@ function threadPages(...pages: TodoCommentThread[][]): TodoCommentThreadPages {
   return {
     pages: pages.map((items) => ({
       items,
-      pagination: {
-        previousCursor: null,
-        nextCursor: null,
-        hasPrevious: false,
-        hasNext: false,
-        size: 10,
-      },
+      nextCursor: null,
+      previousCursor: null,
       anchor: null,
     })),
     pageParams: pages.map((_page, index) => (index === 0 ? null : `cursor-${index}`)),

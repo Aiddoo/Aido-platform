@@ -29,10 +29,8 @@ export function expandThread(
 
 /** 접힌 묶음이 보이는 답글은 대표 답글 하나뿐이다 */
 export function getCollapsedHiddenReplyCount(thread: TodoCommentThread): number {
-  return TodoCommentThreadPolicy.getRemainingReplyCount(
-    thread,
-    thread.previewReply == null ? 0 : COLLAPSED_VISIBLE_REPLY_COUNT,
-  );
+  const visibleCount = thread.previewReply == null ? 0 : COLLAPSED_VISIBLE_REPLY_COUNT;
+  return TodoCommentThreadPolicy.getRemainingReplyCount(thread, visibleCount);
 }
 
 /** 답글을 올려 앱이 펼친 묶음은 사용자가 숨기기를 누를 이유가 없어 줄을 그리지 않는다 */

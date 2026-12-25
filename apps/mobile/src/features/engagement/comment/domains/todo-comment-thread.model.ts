@@ -1,23 +1,13 @@
-import { TODO_COMMENT_LIMITS } from '@aido/api/vocabulary';
+import { cursorPageSchema } from '@src/shared/domains/cursor-page.model';
 import { z } from 'zod';
 
-import {
-  type TodoComment,
-  todoCommentAuthorSchema,
-  TodoCommentPolicy,
-  todoCommentSchema,
-} from './todo-comment.model';
+import { type TodoComment, TodoCommentPolicy, todoCommentSchema } from './todo-comment.model';
 
 /** 한 묶음: 댓글 하나와 그 답글. 답글의 답글도 같은 묶음에 붙어 깊이는 두 단이다 */
 export const todoCommentThreadSchema = z.object({
   comment: todoCommentSchema,
   previewReply: todoCommentSchema.nullable(),
-  replySummary: z.object({
-    totalCount: z.int().nonnegative(),
-    participantAuthors: z
-      .array(todoCommentAuthorSchema)
-      .max(TODO_COMMENT_LIMITS.OVERVIEW_PARTICIPANT_MAX_SIZE),
-  }),
+  replySummary: z.object({ totalCount: z.int().nonnegative() }),
 });
 export type TodoCommentThread = z.infer<typeof todoCommentThreadSchema>;
 
@@ -27,35 +17,28 @@ const todoCommentThreadAnchorSchema = z.object({
 });
 export type TodoCommentThreadAnchor = z.infer<typeof todoCommentThreadAnchorSchema>;
 
-const todoCommentPaginationSchema = z.object({
+/** 알림이 가리킨 자리에서 열 수 있어 앞쪽으로도 이어 받는다. 첫 쪽이면 `previousCursor`가 null이다 */
+export const todoCommentThreadPageSchema = cursorPageSchema(
+  todoCommentThreadSchema,
+  z.string(),
+).extend({
   previousCursor: z.string().nullable(),
-  nextCursor: z.string().nullable(),
-  hasPrevious: z.boolean(),
-  hasNext: z.boolean(),
-  size: z.int().positive(),
-});
-export type TodoCommentPagination = z.infer<typeof todoCommentPaginationSchema>;
-
-export const todoCommentThreadPageSchema = z.object({
-  items: z.array(todoCommentThreadSchema),
-  pagination: todoCommentPaginationSchema,
   anchor: todoCommentThreadAnchorSchema.nullable(),
 });
 export type TodoCommentThreadPage = z.infer<typeof todoCommentThreadPageSchema>;
 
-const todoCommentReplyPageSchema = z.object({
-  items: z.array(todoCommentSchema),
-  pagination: todoCommentPaginationSchema,
+const todoCommentReplyPageSchema = cursorPageSchema(todoCommentSchema, z.string()).extend({
+  previousCursor: z.string().nullable(),
 });
 export type TodoCommentReplyPage = z.infer<typeof todoCommentReplyPageSchema>;
 
-function withReplyCount(thread: TodoCommentThread, totalCount: number): TodoCommentThread {
-  const visibleCount = Math.max(0, totalCount);
+function withReplyCount(thread: TodoCommentThread, replyCount: number): TodoCommentThread {
+  const totalCount = Math.max(0, replyCount);
 
   return {
     ...thread,
-    comment: { ...thread.comment, replyCount: visibleCount },
-    replySummary: { ...thread.replySummary, totalCount: visibleCount },
+    comment: { ...thread.comment, replyCount: totalCount },
+    replySummary: { totalCount },
   };
 }
 

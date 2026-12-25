@@ -37,7 +37,7 @@ describe('TodoCommentPolicy', () => {
     });
   });
 
-  describe('isActive', () => {
+  describe('지운 글의 동작', () => {
     it.each([
       ['canLikeComment', (comment: TodoComment) => TodoCommentPolicy.canLikeComment(comment)],
       ['canReplyToComment', (comment: TodoComment) => TodoCommentPolicy.canReplyToComment(comment)],
@@ -261,6 +261,19 @@ describe('TodoCommentPolicy', () => {
 
       // Then
       expect(same).toBe(liked);
+    });
+
+    it('좋아요를 누르면 1 늘고, 풀면 1 준다', () => {
+      // Given
+      const comment = createTodoComment({ likeCount: 1 });
+
+      // When
+      const liked = TodoCommentPolicy.withLiked(comment, true);
+      const unliked = TodoCommentPolicy.withLiked(liked, false);
+
+      // Then
+      expect(liked.likeCount).toBe(2);
+      expect(unliked.likeCount).toBe(1);
     });
 
     it('좋아요 수는 0 아래로 내려가지 않는다', () => {

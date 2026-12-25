@@ -82,20 +82,27 @@ function toTodoCommentThread(dto: TodoCommentThreadDto): TodoCommentThread {
   return {
     comment: toTodoComment(dto.comment),
     previewReply: dto.previewReply == null ? null : toTodoComment(dto.previewReply),
-    replySummary: pick(dto.replySummary, ['totalCount', 'participantAuthors']),
+    replySummary: { totalCount: dto.replySummary.totalCount },
+  };
+}
+
+function toPageCursors({ pagination }: Pick<TodoCommentThreadsResponse, 'pagination'>) {
+  return {
+    nextCursor: pagination.hasNext ? pagination.nextCursor : null,
+    previousCursor: pagination.hasPrevious ? pagination.previousCursor : null,
   };
 }
 
 export function toTodoCommentThreadPage(dto: TodoCommentThreadsResponse): TodoCommentThreadPage {
   return {
     items: dto.items.map(toTodoCommentThread),
-    pagination: dto.pagination,
+    ...toPageCursors(dto),
     anchor: dto.anchor,
   };
 }
 
 export function toTodoCommentReplyPage(dto: TodoCommentRepliesResponse): TodoCommentReplyPage {
-  return { items: dto.items.map(toTodoComment), pagination: dto.pagination };
+  return { items: dto.items.map(toTodoComment), ...toPageCursors(dto) };
 }
 
 export function toTodoCommentChain(
