@@ -14,8 +14,10 @@ import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 
+import { VoiceDigestNotifierPort } from "./application/ports/voice-digest-notifier.port.js";
 import { VoiceDigestResultReplayPort } from "./application/ports/voice-digest-result-replay.port.js";
 import { DigestVoiceNoteUseCase } from "./application/use-cases/digest-voice-note.use-case.js";
+import { VoiceDigestNotifierAdapter } from "./infrastructure/adapters/voice-digest-notifier.adapter.js";
 import { VOICE_DIGEST_REPLAY } from "./infrastructure/cache/voice-digest-replay.keyspace.js";
 
 const voiceDigestResultReplayProvider: FactoryProvider<VoiceDigestResultReplayPort> = {
@@ -32,6 +34,7 @@ const voiceDigestResultReplayProvider: FactoryProvider<VoiceDigestResultReplayPo
 
 export const VOICE_VOICE_DIGESTS_PROVIDERS = [
   voiceDigestResultReplayProvider,
+  { provide: VoiceDigestNotifierPort, useClass: VoiceDigestNotifierAdapter },
   provideUseCase(DigestVoiceNoteUseCase, {
     runner: ChargedPlanRunnerPort,
     quota: QuotaLedgerPort,
@@ -39,6 +42,7 @@ export const VOICE_VOICE_DIGESTS_PROVIDERS = [
     contextReader: PlanningContextReaderPort,
     requestLocaleResolver: ResolveRequestLocaleUseCase,
     replay: VoiceDigestResultReplayPort,
+    notifier: VoiceDigestNotifierPort,
     clock: ClockPort,
     alert: OperationalAlertPort,
     logger: loggerFor(DigestVoiceNoteUseCase),

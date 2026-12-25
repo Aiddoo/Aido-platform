@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { ACTION_PLAN_LIMITS } from "../../../vocabulary/ai.constants.js";
 import { PLAN_CATALOG } from "../../../vocabulary/plan-catalog.constants.js";
-import { spokenAtSchema } from "./voice.common.js";
+import { spokenAtSchema, voiceNoteIdSchema } from "./voice.common.js";
 
 const voiceNoteSegmentSchema = z.object({
   startMs: z.int().nonnegative().meta({ description: "녹음 시작부터 이 문장까지의 시간 (밀리초)" }),
@@ -30,6 +30,17 @@ export const voiceNoteDigestRequestSchema = z.object({
       description: `문장 단위 전사 (최대 ${ACTION_PLAN_LIMITS.DIGEST_MAX_SEGMENTS}개). 핵심 포인트의 시각을 이 값에서 찾는다. 없으면 빈 배열`,
     }),
   spokenAt: spokenAtSchema.optional(),
+  notifyWhenDone: z
+    .object({
+      noteId: voiceNoteIdSchema.meta({
+        description: "앱이 기기에 둔 녹음의 id. 알림을 누르면 이 녹음을 연다",
+      }),
+    })
+    .optional()
+    .meta({
+      description:
+        "보내면 앱이 연결을 끊어도 끝까지 정리하고, 처음 끝났을 때 VOICE_NOTE_DIGEST_READY 알림을 보낸다 (2.0.0+). 생략하면 연결이 끊길 때 멈추고 환불한다",
+    }),
 });
 
 export type VoiceNoteDigestRequest = z.infer<typeof voiceNoteDigestRequestSchema>;

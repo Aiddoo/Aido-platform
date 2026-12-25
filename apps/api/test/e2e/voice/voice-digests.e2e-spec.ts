@@ -1,3 +1,4 @@
+import { notificationInboxResponseSchema } from "@aido/api/contracts/notification/v1";
 import { voiceNoteDigestResponseSchema } from "@aido/api/contracts/voice/v1";
 import { ErrorCode } from "@aido/api/errors";
 import { PLAN_CATALOG } from "@aido/api/vocabulary";
@@ -6,7 +7,7 @@ import request from "supertest";
 
 import { AiGeneratorPort } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
 import { VoiceDigestRateLimits } from "#api/modules/voice/voice-digests/presentation/http/voice-digests.rate-limits";
-import { user } from "#api/platform/database/schema/index";
+import { quotaCharge, user } from "#api/platform/database/schema/index";
 import { FakeAiGenerator } from "#test/doubles/ai-assistance/fake-ai.generator";
 import {
   createE2eApp,
@@ -16,6 +17,8 @@ import {
 import { digestDraft } from "#test/fixtures/voice/voice-plan.fixture";
 
 const { maxCharacters } = PLAN_CATALOG.VOICE_NOTE.perUse;
+// 연결이 끊긴 뒤의 정리는 응답으로 알 수 없어 저장된 상태를 기다린다
+const SETTLE_WAIT = { timeout: 5000 };
 
 describe("녹음 정리 E2E", () => {
   let testContext: E2eTestContext;
@@ -94,6 +97,95 @@ describe("녹음 정리 E2E", () => {
       limit: PLAN_CATALOG.VOICE_NOTE.free,
     });
     expect(parsed.charged).toBe(true);
+  });
+
+  async function readInbox(accessToken: string, appVersion: string) {
+    const response = await request(testContext.app.getHttpServer())
+      .get("/v1/notifications/inbox")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .set("X-App-Version", appVersion)
+      .expect(200);
+    return notificationInboxResponseSchema.parse(response.body.data);
+  }
+
+  /** 앱이 정리를 기다리다 화면을 닫은 것처럼 AI가 답하기 전에 연결을 끊고 차감이 끝날 때까지 기다린다. */
+  async function digestThenLeave(accessToken: string, userId: string, body: object, key: string) {
+    aiGenerator.setRawResponse(digestDraft()).setDelay(500);
+    const pending = post("/v1/voice-notes/digest", accessToken, body, key);
+    pending.end(() => {});
+    await vi.waitFor(() => expect(aiGenerator.getCallCount()).toBe(1), SETTLE_WAIT);
+    pending.abort();
+    return vi.waitFor(async () => {
+      const [charge] = await testContext.testDatabase
+        .getClient()
+        .select({ status: quotaCharge.status })
+        .from(quotaCharge)
+        .where(eq(quotaCharge.userId, userId));
+      expect(["COMMITTED", "REFUNDED"]).toContain(charge?.status);
+      return charge?.status;
+    }, SETTLE_WAIT);
+  }
+
+  it("알림을 부탁하고 떠나면 끝까지 정리해 알리고, 같은 키로 돌아오면 다시 차감하지 않고 결과를 준다", async () => {
+    // Given
+    const { accessToken, userId } = await createUser("voice-leave-notify@test.com");
+    const key = nextKey();
+    const body = { ...digestBody(), notifyWhenDone: { noteId: "note-e2e" } };
+
+    // When
+    const status = await digestThenLeave(accessToken, userId, body, key);
+    const inbox = await vi.waitFor(async () => {
+      const read = await readInbox(accessToken, "2.0.0");
+      expect(read.unreadCount).toBe(1);
+      return read;
+    }, SETTLE_WAIT);
+    const returned = await post("/v1/voice-notes/digest", accessToken, body, key).expect(200);
+
+    // Then
+    expect(status).toBe("COMMITTED");
+    expect(inbox.notifications).toEqual([
+      expect.objectContaining({
+        type: "VOICE_NOTE_DIGEST_READY",
+        navigation: { kind: "VOICE_NOTE", noteId: "note-e2e" },
+      }),
+    ]);
+    expect(JSON.stringify(inbox)).not.toContain("회의록");
+    const parsed = voiceNoteDigestResponseSchema.parse(returned.body.data);
+    expect(parsed).toMatchObject({ charged: true, featureQuota: { used: 1 } });
+    expect(aiGenerator.getCallCount()).toBe(1);
+    expect((await readInbox(accessToken, "2.0.0")).unreadCount).toBe(1);
+    expect(await readInbox(accessToken, "1.19.0")).toMatchObject({
+      notifications: [],
+      unreadCount: 0,
+    });
+  });
+
+  it("알림을 부탁하지 않고 떠나면 환불하고 알리지 않는다", async () => {
+    // Given
+    const { accessToken, userId } = await createUser("voice-leave@test.com");
+
+    // When
+    const status = await digestThenLeave(accessToken, userId, digestBody(), nextKey());
+
+    // Then
+    expect(status).toBe("REFUNDED");
+    expect((await readInbox(accessToken, "2.0.0")).notifications).toEqual([]);
+  });
+
+  it("기기 시계가 앞서 말한 시각이 서버보다 늦어도 400이 아니라 정리해 준다", async () => {
+    // Given
+    const { accessToken } = await createUser("voice-clock@test.com");
+    aiGenerator.setRawResponse(digestDraft());
+    const spokenAt = Temporal.Now.instant().add({ minutes: 10 }).toString();
+
+    // When
+    const response = await post("/v1/voice-notes/digest", accessToken, {
+      ...digestBody(),
+      spokenAt,
+    });
+
+    // Then
+    expect(response.status).toBe(200);
   });
 
   it.each([

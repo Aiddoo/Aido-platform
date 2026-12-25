@@ -2,4 +2,5 @@
 export const VoiceDigestLogEvent = {
   DIGEST_COMPLETED: "voice.note-digest.completed",
   DIGEST_FAILED: "voice.note-digest.failed",
+  READY_NOTICE_FAILED: "voice.note-digest.ready-notice.failed",
 } as const;

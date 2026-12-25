@@ -299,6 +299,7 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
         requestedLocale: "ko",
         spokenAt: null,
         appVersion: undefined,
+        notifyWhenDone: null,
       });
     }
 

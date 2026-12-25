@@ -8,6 +8,7 @@ import {
 import { ErrorCode } from "../src/errors/errors.js";
 import { toPublicErrorDetails } from "../src/errors/public-details.js";
 import { ACTION_PLAN_LIMITS } from "../src/vocabulary/ai.constants.js";
+import { VOICE_NOTE_ID_MAX_LENGTH } from "../src/vocabulary/voice.constants.js";
 
 const todoAction = (key: string) => ({
   type: "CREATE_TODO" as const,
@@ -101,6 +102,29 @@ describe("voice 계약", () => {
     });
     // Then
     expect(parsed.success).toBe(true);
+  });
+
+  it.each([
+    { name: "1.19.0처럼 두 칸이 없으면", extra: {}, valid: true },
+    {
+      name: "말한 시각과 녹음 id가 있으면",
+      extra: { spokenAt: "2026-12-26T01:00:00.000Z", notifyWhenDone: { noteId: "note-1" } },
+      valid: true,
+    },
+    { name: "녹음 id가 비면", extra: { notifyWhenDone: { noteId: "" } }, valid: false },
+    {
+      name: "녹음 id가 상한보다 길면",
+      extra: { notifyWhenDone: { noteId: "a".repeat(VOICE_NOTE_ID_MAX_LENGTH + 1) } },
+      valid: false,
+    },
+    { name: "말한 시각에 날짜만 있으면", extra: { spokenAt: "2026-12-26" }, valid: false },
+  ])("녹음 정리 요청은 $name 유효=$valid다", ({ extra, valid }) => {
+    // Given
+    const request = { text: "회의", durationSeconds: 60, segments: [], ...extra };
+    // When
+    const parsed = voiceNoteDigestRequestSchema.safeParse(request);
+    // Then
+    expect(parsed.success).toBe(valid);
   });
 
   it("AI_1312·AI_1315·AI_1318 공개 상세는 정해진 칸만 싣는다", () => {
