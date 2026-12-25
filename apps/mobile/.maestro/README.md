@@ -40,6 +40,7 @@
 | `comment/write-and-like-saves`                 | regression, needs-second-account                             | 친구 할 일에 댓글 → 목록·서버, 친구 댓글 하트 → 바로 켜짐·서버    |
 | `category/delete-moves-todos`                  | regression                                                   | 할 일이 든 카테고리 삭제 시 고른 카테고리로 옮김                  |
 | `category/delete-removes-todos`                | regression                                                   | 할 일과 함께 삭제                                                 |
+| `category/edit-changes-icon`                   | regression                                                   | 수정 시트에서 그림을 골라 저장 → 서버에 남음                      |
 | `friend/add-double-tap-sends-once`             | regression, needs-second-account                             | 친구 추가 연타에도 중복 요청 안내 없이 요청 하나                  |
 | `invite/already-friend-skips-reward`           | regression, needs-second-account                             | 이미 친구면 환영 시트·수락 기록 없이 친구 피드                    |
 | `invite/code-redeem-makes-friends`             | regression, needs-second-account                             | 코드 입력 → 초대 카드 → 수락 → 환영 시트, 친구가 됨               |
@@ -63,7 +64,7 @@
 | 흐름 `name`   | "…하면 …한다" 한 문장. `flowsOrder`가 이 이름으로 찾는다                                                                  | `할 일이 있는 카테고리를 지우며 …`      |
 | 하위 흐름     | `subflows/<기능>/<동작>.yaml`, 입력은 머리 `# env:` 주석의 UPPER_SNAKE                                                    | `subflows/todo/write-new.yaml`          |
 | 실행 설정     | `.env.maestro`의 `MAESTRO_` 접두 UPPER_SNAKE                                                                              | `MAESTRO_APP_ID`, `MAESTRO_MAIN_EMAIL`  |
-| testID        | `<feature>-<element>[-<action>]`, 목록 행은 끝에 id                                                                       | `todo-add-submit`, `category-delete-42` |
+| testID        | `<feature>-<element>[-<action>]`, 목록 행은 끝에 id                                                                       | `todo-add-submit`, `todo-checkbox-4200` |
 | API 도우미    | 준비 `create*`·`send*`·`accept*`·`complete*`, 정리 `remove*`, 조회 `find*`, 확인 `has*`·`is*`·`count*`, 기다림 `waitFor*` | `waitForTodo`                           |
 | 테스트 데이터 | `E2E ` 접두 + `output.config.runId`(실행마다 새로), Android 입력이라 ASCII                                                | `E2E todo k3x9a1`                       |
 
