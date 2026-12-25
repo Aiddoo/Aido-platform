@@ -64,7 +64,7 @@ export function createPlanningTodoFixture(
   const sequence = new InMemoryTodoSequence();
   const todoRepository = new InMemoryTodoRepository(records, seriesStore, sequence);
   const occurrenceWriter = new InMemoryTodoOccurrenceWriter(records, sequence);
-  const todoReadRepository = new InMemoryTodoReadRepository(records, categories, seriesStore);
+  const todoReadRepository = new InMemoryTodoReadRepository(records, categories);
   const todoSeriesRepository = new InMemoryTodoSeriesRepository(seriesStore);
   const seriesOwner = new StubTodoSeriesOwner();
   const todoReminder = new RecordingTodoReminderScheduler();

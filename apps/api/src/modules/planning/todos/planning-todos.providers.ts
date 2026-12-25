@@ -338,7 +338,7 @@ export const PLANNING_TODOS_PROVIDERS = [
     friendPort: FriendPort,
     todoCache: TodoCachePort,
   }),
-  provideUseCase(GetTodoResourceLimitUseCase, { todoReadRepository: TodoReadRepositoryPort }),
+  provideUseCase(GetTodoResourceLimitUseCase, { todoRepository: TodoRepositoryPort }),
   provideUseCase(GetTodoSummaryUseCase, {
     todoReadRepository: TodoReadRepositoryPort,
     streakPort: StreakPort,

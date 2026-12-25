@@ -16,11 +16,10 @@ import {
 } from "drizzle-orm";
 import { sumBy } from "es-toolkit";
 
-import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { tupleGreaterThan } from "#api/platform/database/keyset";
-import { todo, todoCategory, todoSeries } from "#api/platform/database/schema/index";
+import { todo, todoCategory } from "#api/platform/database/schema/index";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { TodoSeriesId } from "../../../todo-series/domain/todo-series-id.vo.js";
@@ -270,27 +269,6 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
       startDate: row.startDate.toString(),
       isRepeating: row.seriesId != null,
     }));
-  }
-
-  async countCategoryUsage(userId: UserId, categoryId: TodoCategoryId): Promise<number> {
-    const todos = await this.#db.$count(
-      todo,
-      and(
-        eq(todo.userId, userId.value),
-        eq(todo.categoryId, categoryId.value),
-        eq(todo.completed, false),
-        isNull(todo.seriesId),
-      ),
-    );
-    const series = await this.#db.$count(
-      todoSeries,
-      and(
-        eq(todoSeries.userId, userId.value),
-        eq(todoSeries.categoryId, categoryId.value),
-        isNotNull(todoSeries.nextOccurrenceDate),
-      ),
-    );
-    return todos + series;
   }
 
   get #db() {
