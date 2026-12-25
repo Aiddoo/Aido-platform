@@ -480,6 +480,17 @@ export default defineConfig({
           {
             suffixes: POSITION_SUFFIXES,
             standaloneNames: ['Header', 'Footer'],
+            // *BottomSheet·*Row로 바꿀 이름. 그 화면을 고치는 PR이 자기 줄을 지우고 D16에서 빈 목록이 된다
+            allowNames: [
+              'TodoComposerSheet', // D03
+              'TodoCommentItem', // D05
+              'NudgeMessageSheet', // D09
+              'ProfileAvatarButtonImageSheet', // D11
+              'MyPageMenuItem', // D11
+              'WhatsNewMenuItem', // D11
+              'ImportDateSheet', // D15
+              'CategoryTargetSheet', // D15
+            ],
           },
         ],
       },
@@ -502,6 +513,10 @@ export default defineConfig({
               'BottomSheetTextArea',
               'PaneArea',
               'MeasuredPaneArea',
+              // *Row로 바꾸거나 지울 이름. MenuActionItem은 C05·D05·D09가 쓰는 곳을 옮기고, 셋 다 D16까지 지운다
+              'MenuActionItem',
+              'GridItem',
+              'OverlayItem',
             ],
           },
         ],

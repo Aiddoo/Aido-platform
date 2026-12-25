@@ -46,7 +46,26 @@ function collectNarrowedPartFunctionNames(program) {
   return names;
 }
 
-// 역할이 드러나지 않는 조각 이름(Body, Frame, Section, Blocks, Wrapper)을 막는다.
+function isExportedDeclaration(node) {
+  const statement = node.type === 'VariableDeclarator' ? node.parent.parent : node.parent;
+  return ['ExportNamedDeclaration', 'ExportDefaultDeclaration'].includes(statement.type);
+}
+
+const BARE_SHEET_NAME = /(?<!Bottom)Sheet$/u;
+const LIST_ITEM_NAME = /[a-z0-9]Item$/u;
+
+/** 원본 부품과 다른 말로 끝나는 이름이면 고칠 방향 */
+function findPartNameProblem(name, node) {
+  if (BARE_SHEET_NAME.test(name)) {
+    return '바닥 시트는 원본 이름대로 *BottomSheet로 끝냅니다(NudgeMessageBottomSheet).';
+  }
+  if (LIST_ITEM_NAME.test(name) && isExportedDeclaration(node)) {
+    return '밖에서 쓰는 목록의 줄은 *Row입니다(TodoCommentRow). Item은 부모의 조각 X.Item에만 씁니다.';
+  }
+  return null;
+}
+
+// 역할이 드러나지 않는 조각 이름(Body, Frame, Section, Blocks, Wrapper)과 원본 부품과 다른 끝말을 막는다.
 // standaloneNames는 네임스페이스 조각(`X.Header`)이 아닌 선언에만 건다. allowNames는 공용 카탈로그가 정한 이름이라 예외다
 const componentName = {
   meta: {
@@ -83,12 +102,22 @@ const componentName = {
         });
       }
     }
+    function checkPartName(node, name) {
+      if (!isComponentName(name) || allowNames.has(name)) {
+        return;
+      }
+      const problem = findPartNameProblem(name, node);
+      if (problem != null) {
+        context.report({ node, message: `${name}: ${problem}` });
+      }
+    }
     return {
       Program(program) {
         narrowedPartFunctionNames = collectNarrowedPartFunctionNames(program);
       },
       FunctionDeclaration(node) {
         check(node, node.id?.name ?? null, true);
+        checkPartName(node, node.id?.name ?? null);
       },
       VariableDeclarator(node) {
         if (
@@ -96,6 +125,7 @@ const componentName = {
           (isFunction(node.init) || node.init?.type === 'CallExpression')
         ) {
           check(node, node.id.name, true);
+          checkPartName(node, node.id.name);
         }
       },
       AssignmentExpression(node) {

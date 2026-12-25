@@ -18,6 +18,36 @@ tester.run('component-name', rules['component-name'], {
   ],
 });
 
+tester.run('component-name (원본 부품의 끝말)', rules['component-name'], {
+  valid: [
+    'export function NudgeMessageBottomSheet() { return null; }',
+    'export function TodoCommentRow() { return null; }',
+    // 부모의 조각과 그 함수는 Item이다
+    'function TodoListItem() { return null; }\nTodoList.Item = TodoListItem;',
+    'export function toTodoItem(dto) { return dto; }',
+    'export const SheetRouteScreen = memo(() => null);',
+    {
+      code: 'export function TodoCommentItem() { return null; }',
+      options: [{ allowNames: ['TodoCommentItem'] }],
+    },
+  ],
+  invalid: [
+    {
+      code: 'function NudgeMessageSheet() { return null; }',
+      errors: [{ message: /BottomSheet/ }],
+    },
+    {
+      code: 'export const TodoComposerSheet = memo(() => null);',
+      errors: [{ message: /BottomSheet/ }],
+    },
+    {
+      code: 'export function TodoCommentItem() { return null; }',
+      errors: [{ message: /\*Row/ }],
+    },
+    { code: 'export const FriendListItem = memo(() => null);', errors: [{ message: /\*Row/ }] },
+  ],
+});
+
 const POSITION_NAMES = {
   suffixes: ['Section', 'Detail', 'Content', 'Panel', 'Area', 'Info'],
   standaloneNames: ['Header', 'Footer'],
