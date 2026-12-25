@@ -7,6 +7,7 @@ import {
   todoSummaryResponseSchema,
   updateTodoSchedulesResponseSchema,
 } from '@aido/api/contracts/todo/v1';
+import type { TodoSummarySort } from '@aido/api/vocabulary';
 import type { ApiError } from '@src/core/errors/api-error';
 import type { Result } from '@src/core/errors/result';
 import type { HttpClient } from '@src/core/ports/http-client';
@@ -301,7 +302,12 @@ export class TodoApi {
     date: string,
     signal?: AbortSignal,
   ): Promise<Result<TodoSummary, ApiError>> => {
-    const result = await this.#httpClient.get('v1/todos/summary', { signal, params: { date } });
+    // 위젯은 앞의 몇 개만 보여 다음에 할 일이 먼저 와야 한다
+    const sort: TodoSummarySort = 'SCHEDULED_TIME';
+    const result = await this.#httpClient.get('v1/todos/summary', {
+      signal,
+      params: { date, sort },
+    });
 
     return parseApiResponse(
       result,
