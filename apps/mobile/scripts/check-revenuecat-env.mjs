@@ -1,14 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
+import { APP_ENVIRONMENTS } from '../src/shared/config/app-environment.ts';
+
 /** RevenueCat 공개 SDK 키 접두사. 다른 플랫폼 키가 들어가면 스토어가 상품을 주지 않는다 */
 const KEY_RULES = [
   { name: 'revenueCatAppleApiKey', env: 'REVENUECAT_APPLE_API_KEY', prefix: 'appl_' },
   { name: 'revenueCatGoogleApiKey', env: 'REVENUECAT_GOOGLE_API_KEY', prefix: 'goog_' },
   { name: 'revenueCatTestApiKey', env: 'REVENUECAT_TEST_API_KEY', prefix: 'test_' },
 ];
-
-export const APP_ENVIRONMENTS = ['development', 'preview', 'production'];
 
 /** 값은 접두사와 길이만 보여 준다. 키 전체를 터미널·CI 로그에 남기지 않는다 */
 export function maskKey(value) {

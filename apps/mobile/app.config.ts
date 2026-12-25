@@ -8,14 +8,10 @@ import { z } from 'zod';
 import enNativeLocale from './native-locales/en.json';
 import koNativeLocale from './native-locales/ko.json';
 import { version } from './package.json';
-// 설정 파일은 Node가 바로 읽어 src의 TS 값을 import할 수 없다. 타입만 가져와 앱과 같은 목록인지 확인한다
-import type { AppEnvironment } from './src/shared/config/env';
+// 설정 파일은 Node가 바로 읽어 확장자를 적어야 하고, 다른 파일을 import하지 않는 src 파일만 가져올 수 있다
+import { APP_ENVIRONMENTS, type AppEnvironment } from './src/shared/config/app-environment.ts';
 
-const appEnvironmentSchema = z.enum([
-  'development',
-  'preview',
-  'production',
-] as const satisfies readonly AppEnvironment[]);
+const appEnvironmentSchema = z.enum(APP_ENVIRONMENTS);
 // APP_ENV가 없을 때만 본다. Jest는 test, expo start는 development, 번들 내보내기는 production을 넣는다
 const nodeEnvironmentSchema = z.enum(['development', 'test', 'production']);
 

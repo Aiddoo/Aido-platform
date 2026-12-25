@@ -1,4 +1,5 @@
-import { type AppEnvironment, resolveTelemetryGates, type TelemetryGates } from './env';
+import type { AppEnvironment } from './app-environment';
+import { resolveTelemetryGates, type TelemetryGates } from './env';
 
 describe('resolveTelemetryGates', () => {
   it.each<[AppEnvironment, boolean, TelemetryGates]>([
