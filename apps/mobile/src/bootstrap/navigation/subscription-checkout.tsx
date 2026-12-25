@@ -185,7 +185,7 @@ function SubscriptionCheckoutPlans({ onPurchased }: PurchaseFlowProps) {
       <VStack gap={8} className="items-center">
         <Paywall.RenewalNotice />
         <Paywall.Terms />
-        <RestorePurchaseButton size="small" />
+        <RestorePurchaseButton size="sm" />
       </VStack>
     </PlansScaffold>
   );
@@ -273,7 +273,7 @@ function SubscriptionCheckoutReceipt() {
         <Spacing size={16} />
 
         <VStack gap={8} className="items-center">
-          <RestorePurchaseButton size="medium" />
+          <RestorePurchaseButton />
           {!isOnline && <SubscriptionOfflineActionsNotice />}
         </VStack>
 

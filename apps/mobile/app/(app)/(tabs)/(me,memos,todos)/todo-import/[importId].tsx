@@ -94,7 +94,7 @@ function TodoImportScreenStage() {
           icon={<ErrorIllustration />}
           title={t('result.undoFailedTitle')}
           description={t('result.undoFailedDescription')}
-          button={<TodoImportUndoButton size="large">{t('result.undoAgain')}</TodoImportUndoButton>}
+          button={<TodoImportUndoButton>{t('result.undoAgain')}</TodoImportUndoButton>}
         />
       </>
     ))
@@ -108,9 +108,7 @@ function TodoImportScreenStage() {
           button={
             <VStack gap={8}>
               <StartAgainButton />
-              <TodoImportUndoButton size="large" variant="weak">
-                {t('result.undo')}
-              </TodoImportUndoButton>
+              <TodoImportUndoButton variant="secondary">{t('result.undo')}</TodoImportUndoButton>
             </VStack>
           }
         />
