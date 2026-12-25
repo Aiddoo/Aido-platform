@@ -32,7 +32,6 @@ export abstract class EntitlementReaderPort {
     feature: PlanLimitFeatureKey,
   ): Promise<number | null>;
   /** 오늘부터 며칠 뒤까지 쓸 수 있는지(일). 날짜 계산은 부르는 쪽이 자기 시간대로 한다. */
-  abstract getHorizonDays(userId: UserId, feature: PlanHorizonFeatureKey): Promise<number>;
   abstract getHorizonDaysInTransaction(
     userId: UserId,
     feature: PlanHorizonFeatureKey,
