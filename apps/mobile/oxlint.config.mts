@@ -396,6 +396,8 @@ export default defineConfig({
       files: [
         'src/shared/ui/{box,flex,grid,h-stack,v-stack,spacing}/**',
         'src/shared/ui/{readable-content,word-wrap-text}/**',
+        'src/shared/ui/{button,text-button,icon-button,icon-count-button}/**',
+        'src/shared/ui/{inline-alert,menu-action-item}/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
