@@ -92,22 +92,18 @@ export class MaterializeTodoImportUseCase {
     if (found == null) {
       return { kind: "stopped" };
     }
-    let progress: RoundProgress = {
-      importId,
-      round: command.round,
-      startedAt: clock.now(),
-      processedCount: 0,
-    };
+    const round = { importId, round: command.round, startedAt: clock.now() };
+    let processedCount = 0;
     for (;;) {
-      const current = progress;
-      const result = await unitOfWork.run(() => this.#runBatch(found.userId, current), {
+      const progress: RoundProgress = { ...round, processedCount };
+      const result = await unitOfWork.run(() => this.#runBatch(found.userId, progress), {
         statementTimeoutMs: BATCH_STATEMENT_TIMEOUT_MS,
       });
       if (result.kind !== "batched") {
         this.#logEnd(found, result);
         return result;
       }
-      progress = { ...progress, processedCount: progress.processedCount + result.count };
+      processedCount += result.count;
     }
   }
 

@@ -70,16 +70,12 @@ export class UndoTodoImportUseCase {
     if (found == null) {
       return { kind: "stopped" };
     }
-    let progress: UndoProgress = {
-      importId,
-      round: command.round,
-      afterTodoId: command.afterTodoId == null ? null : TodoId.reconstitute(command.afterTodoId),
-      startedAt: clock.now(),
-      processedCount: 0,
-    };
+    const round = { importId, round: command.round, startedAt: clock.now() };
+    let afterTodoId = command.afterTodoId == null ? null : TodoId.reconstitute(command.afterTodoId);
+    let processedCount = 0;
     for (;;) {
-      const current = progress;
-      const result = await unitOfWork.run(() => this.#runBatch(found.userId, current), {
+      const progress: UndoProgress = { ...round, afterTodoId, processedCount };
+      const result = await unitOfWork.run(() => this.#runBatch(found.userId, progress), {
         statementTimeoutMs: BATCH_STATEMENT_TIMEOUT_MS,
       });
       if (result.kind !== "batched") {
@@ -88,11 +84,8 @@ export class UndoTodoImportUseCase {
         }
         return result;
       }
-      progress = {
-        ...progress,
-        afterTodoId: result.lastTodoId,
-        processedCount: progress.processedCount + result.count,
-      };
+      afterTodoId = result.lastTodoId;
+      processedCount += result.count;
     }
   }
 

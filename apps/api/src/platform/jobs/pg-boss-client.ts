@@ -207,6 +207,7 @@ export class LazyPgBossClient implements PgBossClient {
       try {
         await client.stop({ graceful: false, close: true });
       } catch (cleanupError) {
+        // oxlint-disable-next-line preserve-caught-error -- AggregateError의 errors가 두 원인을 모두 담는다
         throw new AggregateError(
           [startupError, cleanupError],
           "pg-boss startup and cleanup failed",

@@ -128,6 +128,17 @@ export default defineConfig({
       },
     },
     {
+      // 켜면 늘 거짓인 비교 같은 oxc의 correctness 규칙도 함께 돈다
+      files: ['apps/api/**/*.{ts,tsx}', 'packages/api/**/*.ts'],
+      plugins: ['oxc'],
+      rules: {
+        'eslint/preserve-caught-error': 'error',
+        'oxc/no-accumulating-spread': 'error',
+        'import/first': 'error',
+        'unicorn/no-useless-promise-resolve-reject': 'error',
+      },
+    },
+    {
       files: ['apps/api/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
       rules: {
         'aido/range-comparison-order': 'error',
