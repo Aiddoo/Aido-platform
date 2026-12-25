@@ -195,6 +195,28 @@ describe('DailyCompletionPolicy', () => {
     });
   });
 
+  describe('findCategory', () => {
+    it.each([
+      { name: '그날 할 일이 있는 카테고리는 그 수를', categoryId: 2, expected: 3 },
+      { name: '할 일이 없는 카테고리는 없음을', categoryId: 9, expected: null },
+    ])('$name 돌려준다', ({ categoryId, expected }) => {
+      // Given
+      const completion = createDailyCompletion({
+        date: '2026-11-05',
+        categoryBreakdown: [
+          createCategoryCompletion({ categoryId: 1 }),
+          createCategoryCompletion({ categoryId: 2, totalTodos: 3 }),
+        ],
+      });
+
+      // When
+      const category = DailyCompletionPolicy.findCategory(completion, categoryId);
+
+      // Then
+      expect(category?.totalTodos ?? null).toBe(expected);
+    });
+  });
+
   describe('findLargestCategory', () => {
     it.each([
       { name: '할 일이 없는 날', counts: [], expected: null },

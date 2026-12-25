@@ -1,6 +1,9 @@
 import { partition, take } from 'es-toolkit';
 
-import type { DailyCompletionSummary } from '../domains/daily-completion.model';
+import {
+  DailyCompletionPolicy,
+  type DailyCompletionSummary,
+} from '../domains/daily-completion.model';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
 import type { Todo } from '../domains/todo.model';
 
@@ -51,7 +54,8 @@ export function getLoadingRowCount(
   categoryId: number,
   completion: DailyCompletionSummary | null,
 ): number {
-  const counts = completion?.categoryBreakdown.find((count) => count.categoryId === categoryId);
+  const counts =
+    completion == null ? null : DailyCompletionPolicy.findCategory(completion, categoryId);
   if (counts == null) {
     return 0;
   }

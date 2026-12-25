@@ -23,8 +23,13 @@ import { Suspense } from 'react';
 import { Text } from 'react-native';
 import { ScrollViewContainer } from 'react-native-reorderable-list';
 
+import {
+  createCategoryCompletion,
+  createDailyCompletion,
+} from '../__tests__/daily-completion.fixtures';
 import { createParentTodo, createSubTodo } from '../__tests__/sub-todo.fixtures';
 import { createTodoDto } from '../__tests__/todo.fixtures';
+import { getCompletionMonthRange } from '../domains/daily-completion.model';
 import type { Todo } from '../domains/todo.model';
 import { updateCachedTodo } from '../queries/todo-cache';
 import { TODO_QUERY_KEYS } from '../queries/todo-query-keys';
@@ -160,6 +165,45 @@ describe('TodoList', () => {
       });
       pending.settle();
     });
+  });
+
+  it('하루를 끝까지 읽지 못하면 카테고리 옆에 서버가 센 수를 보인다', async () => {
+    // Given
+    const todo = createParentTodo({ startDate: DATE });
+    const { queryClient } = await renderTodoList(todo);
+    expect(screen.getByText('0/1')).toBeOnTheScreen();
+
+    // When
+    await act(async () => {
+      queryClient.setQueryData(
+        TODO_QUERY_KEYS.completionsByMonth({ month: createDateKey('2026-03-01') }),
+        {
+          completions: [
+            createDailyCompletion({
+              date: DATE,
+              categoryBreakdown: [
+                createCategoryCompletion({
+                  categoryId: todo.category.id,
+                  totalTodos: 30,
+                  completedTodos: 12,
+                }),
+              ],
+            }),
+          ],
+          totalCompleteDays: 0,
+          dateRange: getCompletionMonthRange(createDateKey('2026-03-01')),
+        },
+      );
+      queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date: DATE }), {
+        todos: [todo],
+        hasNext: true,
+        nextCursor: 1,
+      });
+      await deliverQueryNotifications();
+    });
+
+    // Then
+    expect(await screen.findByText('12/30')).toBeOnTheScreen();
   });
 
   // 화면 테스트는 렌더 횟수를 보지 않지만, 긴 목록에서 바뀐 줄만 그린다는 규칙은 이 사례만 지킨다

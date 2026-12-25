@@ -7,6 +7,7 @@ import { Box, QueryErrorFallback, type QueryErrorFallbackProps, VStack } from '@
 import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 
+import { DailyCompletionPolicy } from '../domains/daily-completion.model';
 import { TodoListPolicy } from '../domains/todo-list.model';
 import { useDayCompletion } from '../hooks/use-day-completion';
 import { useFeedDateKey } from '../hooks/use-feed-params';
@@ -33,7 +34,7 @@ export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoList
   // 행마다 route 훅을 부르면 URL이 바뀔 때마다 행 수만큼 params를 다시 파싱한다. 목록이 한 번 읽어 넘긴다
   const openTodoDetail = useOpenFeedTodoDetail();
 
-  const { categoryGroups, timeFormat } = useSuspenseQueries({
+  const { categoryGroups, isDayCut, timeFormat } = useSuspenseQueries({
     queries: [
       useGetTodoCategoriesQueryOptions(),
       useGetTodosByDateQueryOptions({ date }),
@@ -44,9 +45,13 @@ export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoList
         todosByDate.data,
         categories.data.categories,
       ),
+      isDayCut: todosByDate.data.hasNext,
       timeFormat: preference.data.timeFormat,
     }),
   });
+  // 끝까지 읽지 못한 날은 목록으로 세면 틀려 서버가 센 수를 쓴다
+  const { completion } = useDayCompletion(date, { isEnabled: isDayCut });
+  const serverCounts = isDayCut ? completion : null;
 
   const initialRowCounts = getInitialRowCounts(categoryGroups.map((group) => group.todos.length));
   const canReorderTodos = categoryGroups.some((group) => canReorderItems(group.todos.length));
@@ -57,6 +62,11 @@ export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoList
         <TodoGroup
           key={group.category.id}
           group={group}
+          serverCount={
+            serverCounts == null
+              ? null
+              : DailyCompletionPolicy.findCategory(serverCounts, group.category.id)
+          }
           date={date}
           timeFormat={timeFormat}
           isPushOff={isPushOff}

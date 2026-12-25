@@ -177,6 +177,13 @@ export const DailyCompletionPolicy = {
     return completion.totalTodos - completion.completedTodos;
   },
 
+  // 할 일이 없는 카테고리는 없음이다
+  findCategory(completion: DailyCompletionSummary, categoryId: number): CategoryCompletion | null {
+    return (
+      completion.categoryBreakdown.find((category) => category.categoryId === categoryId) ?? null
+    );
+  },
+
   /** 할 일이 많은 순서이고, 같으면 categoryId 순서다 */
   getCategoriesByTodoCount(completion: DailyCompletionSummary): CategoryCompletion[] {
     return orderBy(

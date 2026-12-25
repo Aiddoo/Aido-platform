@@ -27,7 +27,9 @@ import {
   useIsActive,
   useReorderableDrag,
 } from 'react-native-reorderable-list';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { CategoryCompletion } from '../domains/daily-completion.model';
 import type { TodoCategoryGroup } from '../domains/todo-list.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useVisibleTodos } from '../hooks/use-visible-todos';
@@ -55,6 +57,8 @@ interface TodoGroupProps extends Pick<
   'date' | 'timeFormat' | 'isPushOff' | 'onOpenDetail'
 > {
   group: TodoCategoryGroup<TodoCategoryWithCount>;
+  /** 하루를 끝까지 읽지 못했을 때 서버가 센 수. 다 읽었으면 없고 목록으로 센다 */
+  serverCount: CategoryCompletion | null;
   /** 처음에 그릴 줄 수. 나머지는 첫 화면이 보인 뒤에 이어 그린다 */
   initialRowCount: number;
   onRowHeldChange: (isHeld: boolean) => void;
@@ -63,6 +67,7 @@ interface TodoGroupProps extends Pick<
 /** 카테고리 하나의 할 일. 남은 줄은 끌어 옮기고, 끝낸 줄은 잠깐 뒤 아래로 내려간다 */
 export function TodoGroup({
   group,
+  serverCount,
   date,
   timeFormat,
   isPushOff,
@@ -73,6 +78,8 @@ export function TodoGroup({
   const { t } = useTranslation('todo');
   const { category, todos } = group;
   const reorderTodo = useMutation(useReorderTodoMutationOptions());
+  // 탭 화면의 아래 안전 영역에는 떠 있는 탭 막대가 들어 있다
+  const { bottom: tabBarInset } = useSafeAreaInsets();
   const [isRowHeld, setIsRowHeld] = useState(false);
   // 줄이 끝낸 일로 옮겨 가거나 라이브러리가 줄을 새로 만들어도 펼침이 남게 묶음이 갖는다
   const [expandedById, setExpandedById] = useState<Readonly<Record<number, boolean>>>({});
@@ -120,8 +127,8 @@ export function TodoGroup({
       <TodoGroup.Header
         category={category}
         date={date}
-        totalCount={todos.length}
-        completedCount={getCompletedTodoIds(todos).size}
+        totalCount={serverCount?.totalTodos ?? todos.length}
+        completedCount={serverCount?.completedTodos ?? getCompletedTodoIds(todos).size}
       />
       <Box className="pl-3">
         <NestedReorderableList
@@ -130,6 +137,8 @@ export function TodoGroup({
           strictMode
           shouldUpdateActiveItem
           scrollEnabled={false}
+          // 탭 막대에 가린 자리까지 끌지 않아도 스크롤이 시작된다
+          autoscrollThresholdOffset={{ end: tabBarInset }}
           cellAnimations={LIFTED_ROW_ANIMATIONS}
           initialNumToRender={drawnTodos.length}
           keyExtractor={(todo) => String(todo.id)}
