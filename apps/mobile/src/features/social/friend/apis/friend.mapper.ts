@@ -33,7 +33,10 @@ function toFriendRequest(dto: FriendRequestUser): FriendRequest {
 }
 
 function toSearchedUser(dto: SearchUser): SearchedUser {
-  return pick(dto, ['id', 'userTag', 'name', 'profileImage', 'isFriend', 'requestPending']);
+  return {
+    ...pick(dto, ['id', 'userTag', 'name', 'profileImage', 'isFriend']),
+    isRequestPending: dto.requestPending,
+  };
 }
 
 // 친구·요청 목록은 마지막 항목의 id가 다음 커서다
@@ -65,5 +68,5 @@ export function toSearchedUsersPage(dto: SearchUsersResponse): SearchedUserPage 
 }
 
 export function toSendFriendRequestResult(dto: SendFriendRequestResponse): SendFriendRequestResult {
-  return pick(dto, ['autoAccepted']);
+  return { isAutoAccepted: dto.autoAccepted };
 }

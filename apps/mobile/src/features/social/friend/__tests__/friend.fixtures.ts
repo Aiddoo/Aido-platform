@@ -182,5 +182,5 @@ export const createSearchedUser = defineFixture(searchedUserSchema, {
   name: '홍길동',
   profileImage: null,
   isFriend: false,
-  requestPending: false,
+  isRequestPending: false,
 });

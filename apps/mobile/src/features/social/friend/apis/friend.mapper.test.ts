@@ -153,6 +153,6 @@ describe('toSendFriendRequestResult', () => {
     const result = toSendFriendRequestResult(dto);
 
     // Then
-    expect(result).toEqual({ autoAccepted: true });
+    expect(result).toEqual({ isAutoAccepted: true });
   });
 });
