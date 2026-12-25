@@ -104,6 +104,7 @@
 | 콕 대상 할 일  | `NudgeTargetTodo`(VO), `canNudgeTodoOn`, `TodoBriefReaderPort`              | 받는 친구가 소유한 공개 할 일. 끝내지 않았고 요청 시간대 오늘이 기간(하루 할 일은 시작일) 안일 때만 찌른다(아니면 `NUDGE_1106`). 할 일 상세 `canNudge`도 같은 함수에 보내기와 같은 맞팔 판정(`MutualFriendReaderPort.isMutualFriend`)을 더한다. 답장·감사는 그 할 일 행을 planning 포트로 잠근다 |
 | 콕 한도        | `NudgeLimitReaderPort`, `GetNudgeLimitUseCase`, `GetDailyNudgeUsageUseCase` | 요청 시간대 하루에 보낸 콕 수(리마인드 콕은 세지 않는다). null은 무제한                                                                                                                                                                                                                          |
 | 콕 쿨다운      | `evaluateNudgeCooldown`, `NudgeLockKeys.dailyQuota`·`cooldown`              | 같은 할 일에 24시간. 조회 API(`GetNudgeCooldownUseCase`)는 그 친구에게 마지막으로 보낸 콕 기준이다(출시 계약)                                                                                                                                                                                    |
+| 콕 상태        | `resolveNudgeAvailability`, `NudgeAvailabilityReaderPort`                   | 친구 할 일 목록 줄의 `nudgeAvailability`. 보는 사람이 보낸 콕만 세고 `canNudgeTodoOn`과 쿨다운을 그대로 쓴다. 하루 한도는 담지 않는다. 친구 할 일 캐시를 읽은 뒤에 붙인다                                                                                                                        |
 | 답장           | `reply(kind)`, `ReplyToNudgeUseCase`, `NUDGE_REPLY_KINDS`                   | STARTING·THANKFUL·LATER. 첫 답장 시각은 남기고 변경 시각만 바꾸며 읽음도 겸한다. 알림은 첫 답장에만 간다                                                                                                                                                                                         |
 | 감사           | `markThanked`, `SendNudgeThanksUseCase`                                     | 완료한 공개 할 일에서 받은 콕 중 지금 친구이고 아직 감사받지 않은 보낸 사람마다 가장 최근 콕 하나에 남긴다. 100명씩 저장·알림                                                                                                                                                                    |
 | 답장·감사 가능 | `isNudgeInteractionAvailable`, `NudgeInteractionConfigPort`                 | 지금 친구이고 받은 사람의 공개 할 일일 때만. 서버 설정으로 끄면 `NUDGE_1111`(1.15.1 이하 앱에는 `NUDGE_1105`로 바꿔 보낸다)                                                                                                                                                                      |
@@ -123,25 +124,26 @@
 
 ## reminder-nudges
 
-| 용어            | 코드                                                                      | 뜻                                                                                                                        |
-| --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 리마인드 콕     | `ReminderNudge`(Aggregate), `ReminderNudgeId`, `SendReminderNudgeUseCase` | 오늘 할 일을 만들지 않은 친구에게 보내는 독촉. 할 일이 없고 만든 뒤 바뀌지 않는다. 하루 한도가 없고 콕 한도에 세지 않는다 |
-| 리마인드 쿨다운 | `evaluateReminderNudgeCooldown`, `ReminderNudgeLockKeys.cooldown`         | 같은 친구에게 1시간. 잠금 문자열 `mutation:v1:remind-nudge:cooldown:*`은 바꾸지 않는다                                    |
-| 리마인드 대상   | `ReminderTargetReaderPort.countTodosOn`                                   | 받는 친구에게 보낸 사람 요청 시간대의 오늘 할 일이 있으면 `NUDGE_1107`. planning `TodoBriefReaderPort`로 센다             |
+| 용어            | 코드                                                                      | 뜻                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 리마인드 콕     | `ReminderNudge`(Aggregate), `ReminderNudgeId`, `SendReminderNudgeUseCase` | 오늘 할 일을 만들지 않은 친구에게 보내는 독촉. 할 일이 없고 만든 뒤 바뀌지 않는다. 하루 한도가 없고 콕 한도에 세지 않는다           |
+| 리마인드 쿨다운 | `evaluateReminderNudgeCooldown`, `ReminderNudgeLockKeys.cooldown`         | 같은 친구에게 1시간. 잠금 문자열 `mutation:v1:remind-nudge:cooldown:*`은 바꾸지 않는다                                              |
+| 리마인드 대상   | `ReminderTargetReaderPort.countTodosOn`                                   | 받는 친구에게 보낸 사람 요청 시간대의 오늘 할 일이 있으면 `NUDGE_1107`. planning `TodoBriefReaderPort`로 센다                       |
+| 리마인드 상태   | `resolveReminderNudgeAvailability`, `ReminderNudgeAvailabilityReaderPort` | 친구·초대한 친구 목록 줄의 `remindNudgeAvailability`. 친구 → 오늘 할 일 → 쿨다운 순서로 보고, 사람 수와 상관없이 두 문장으로 읽는다 |
 
 리마인드 콕 오류 순서: 자기 자신 `NUDGE_1104` → 친구 아님 `NUDGE_1103` → 메시지 길이 `SYS_0002` → 오늘 할 일 있음 `NUDGE_1107` → 쿨다운 `NUDGE_1108`. 알림은 할 일 없는 콕 알림으로 같은 트랜잭션에서 넣는다. 상태 전이는 없다(`ReminderNudge.create`뿐).
 
 ## invites
 
-| 용어             | 코드                                             | 뜻                                                                                                                                           |
-| ---------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 초대             | `Invite`(Aggregate), `InviteId`(`invites`)       | 초대한 사람의 코드 하나. 한 사람에게 ACTIVE 초대는 하나다                                                                                    |
-| 초대 코드        | `InviteCode`(VO, `social/shared`), `INVITE_CODE` | `23456789BCDFGHJKMNPQRSTVWXZ` 중 6자. 공백·하이픈·소문자는 맞춰 읽고 그 밖은 `SYS_0002`                                                      |
-| 내 초대 열기     | `IssueMyInviteUseCase`, `InviteLockKeys.invite`  | 처음 열면 초대 잠금 아래에서 코드를 발급하고 그 뒤로는 같은 코드와 진행 요약을 준다                                                          |
-| 코드 발급        | `IssueInviteCodeUseCase`, `saveIfCodeUnused`     | 코드가 겹치면 새 코드로 5번까지 다시 만들고 넘으면 `SYS_0001`                                                                                |
-| 코드 바꾸기      | `RotateInviteCodeUseCase`, `revoke`              | 지금 코드를 폐기(REVOKED)하고 새 코드를 발급한다. 폐기한 코드는 행을 남겨 다시 쓰지 않는다                                                   |
-| 초대 미리보기    | `PreviewInviteUseCase`                           | 로그인 전 화면이라 이름·프로필 이미지만 준다(이름이 없으면 null, Aido ID는 싣지 않는다). 없는 코드·탈퇴 중 `INVITE_2101`, 폐기 `INVITE_2102` |
-| 초대 기능 스위치 | `InviteConfigPort`                               | 꺼지면 초대 기능 전체가 `INVITE_2105`이고 지급은 원장에만 남는다                                                                             |
+| 용어             | 코드                                             | 뜻                                                                                                                                                         |
+| ---------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 초대             | `Invite`(Aggregate), `InviteId`(`invites`)       | 초대한 사람의 코드 하나. 한 사람에게 ACTIVE 초대는 하나다                                                                                                  |
+| 초대 코드        | `InviteCode`(VO, `social/shared`), `INVITE_CODE` | `23456789BCDFGHJKMNPQRSTVWXZ` 중 6자. 공백·하이픈·소문자는 맞춰 읽고 그 밖은 `SYS_0002`                                                                    |
+| 내 초대 열기     | `IssueMyInviteUseCase`, `InviteLockKeys.invite`  | 처음 열면 초대 잠금 아래에서 코드를 발급하고 그 뒤로는 같은 코드와 진행 요약을 준다                                                                        |
+| 코드 발급        | `IssueInviteCodeUseCase`, `saveIfCodeUnused`     | 코드가 겹치면 새 코드로 5번까지 다시 만들고 넘으면 `SYS_0001`                                                                                              |
+| 코드 바꾸기      | `RotateInviteCodeUseCase`, `revoke`              | 지금 코드를 폐기(REVOKED)하고 새 코드를 발급한다. 폐기한 코드는 행을 남겨 다시 쓰지 않는다                                                                 |
+| 초대 미리보기    | `PreviewInviteUseCase`                           | 로그인 전 화면이라 초대한 사람은 이름·프로필 이미지만 준다(이름이 없으면 null, Aido ID는 싣지 않는다). 없는 코드·탈퇴 중 `INVITE_2101`, 폐기 `INVITE_2102` |
+| 초대 기능 스위치 | `InviteConfigPort`                               | 꺼지면 초대 기능 전체가 `INVITE_2105`이고 지급은 원장에만 남는다                                                                                           |
 
 | 상태   | 행동                                      | 다음               | 다시·금지                    |
 | ------ | ----------------------------------------- | ------------------ | ---------------------------- |
@@ -155,7 +157,7 @@
 | 용어           | 코드                                                                                  | 뜻                                                                                                                                                                           |
 | -------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 초대 수락      | `InviteRedemption`(Aggregate), `RedeemInviteUseCase`, `RecordInviteRedemptionUseCase` | 초대받은 사람 한 명이 코드를 입력한 기록. 한 사람에 하나이고 수락 때 시간대를 고정한다. 기록과 초대받은 사람 보상 적립은 수락 잠금 안의 `RecordInviteRedemptionUseCase`다    |
-| 초대한 친구    | `InvitedFriendReaderPort`                                                             | 초대한 사람의 수락 목록. 수락·활동일 수는 한 문장, 프로필은 identity에서 한 번 더 읽는다                                                                                     |
+| 초대한 친구    | `InvitedFriendReaderPort`                                                             | 초대한 사람의 수락 목록. 수락·활동일 수는 한 문장, 프로필은 identity에서 한 번 더 읽는다. `expiresAt`은 사용 시작을 기다리는(JOINED) 수락의 마감이다                         |
 | 수락 판단      | `decideInviteRedemption`                                                              | 내 코드 `INVITE_2103` → 차단 `BLOCK_2204` → 같은 초대 재요청은 처음 결과 → 폐기 `INVITE_2102` → 이미 친구 → 다른 초대 수락 `INVITE_2104` → 가입 7일 지남은 친구만(보상 없음) |
 | 바로 친구      | `FriendshipEstablisherPort`                                                           | 수락하면 요청 없이 친구를 맺는다. 내 자리가 꽉 차면 `INVITE_2106`, 초대한 사람 자리가 꽉 차면 친구 요청만 보낸다                                                             |
 | 남용 막기      | `RewardClaim`(Entity), `ClaimHasherPort`                                              | 기기(INSTALLATION)·신원(IDENTITY) 해시. 같은 기기·신원이 이미 보상받았으면 두 사람 모두 보상 없이 친구만 된다. 탈퇴해도 남는다                                               |
@@ -164,6 +166,7 @@
 | 사용 시작 알림 | `isQualifyReminderDue`, `SendInviteQualifyReminderUseCase`                            | 하루만 더 하면 되고 마감이 3일 안이면 초대받은 사람 시간대 18:00에 한 번 알린다. 야간이면 미룬다                                                                             |
 | 보상 지급      | `RewardGrant`(Entity), `GrantInviteRewardsUseCase`, `invite-reward.v1`                | (출처, 받는 사람, 종류)마다 한 번. 초대받은 사람 7일 프리미엄, 사용 시작한 사람마다 초대한 사람 7일 프리미엄 + 친구 자리 1                                                   |
 | 보상 상한      | `INVITE_REWARD_CAPS`, `InviteRedemptionLockKeys.rewardLedger`                         | 초대한 사람 프리미엄은 최근 30일 30일·누적 90일까지. 보상 원장 잠금 아래에서 센다                                                                                            |
+| 보상 안내      | `rewardProgram`(`inviteRewardProgramSchema`)                                          | 내 초대와 미리보기에 싣는, 모두에게 같은 보상 규칙. 지급 계산이 쓰는 상수(`INVITER_REWARD_MILESTONES`·`INVITE_REWARD_CAPS`)에서 만든다                                       |
 | 혜택 반영      | `RewardApplierPort`, `benefitSourceKey`                                               | 지급 한 건을 보상 기간·친구 자리로 바꾼다. 출처 키 `reward-grant:<id>`로 한 번만 반영된다                                                                                    |
 
 | 상태                | 행동                            | 다음                       | 다시·금지                                                                     |
