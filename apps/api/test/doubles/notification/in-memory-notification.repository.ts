@@ -5,6 +5,7 @@ import type {
   ExistsRecentNotificationQuery,
   ListAlreadyNotifiedUserIdsQuery,
   ListNudgeSuggestedFriendsQuery,
+  ListUserIdsNotifiedWithCopyQuery,
   ListWinbackStagesSinceQuery,
   NotificationHistoryReaderPort,
 } from "#api/modules/notification/notifications/application/ports/notification-history.reader.port";
@@ -309,6 +310,23 @@ export class InMemoryNotificationRepository
             (query.friendId == null || row.friendId === query.friendId.value),
         )
         .map((row) => row.userId),
+    );
+  }
+
+  async listUserIdsNotifiedWithCopy(
+    query: ListUserIdsNotifiedWithCopyQuery,
+  ): Promise<ReadonlySet<string>> {
+    return new Set(
+      [...this.#rows.values()]
+        .filter(
+          ({ userId, type, notificationDate, copyKey }) =>
+            query.userIds.some(({ value }) => value === userId) &&
+            query.types.includes(type) &&
+            notificationDate != null &&
+            Temporal.PlainDate.compare(query.since, notificationDate) <= 0 &&
+            query.copyKeyPrefixes.some((prefix) => copyKey?.startsWith(prefix) === true),
+        )
+        .map(({ userId }) => userId),
     );
   }
 
