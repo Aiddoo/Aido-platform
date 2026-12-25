@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-import { widgetRenderStateSchema } from '../domains/widget-snapshot.model';
+import { widgetSnapshotStatusSchema } from '../domains/widget-snapshot.model';
 
 const widgetPropsSchema = z.object({
-  state: widgetRenderStateSchema,
+  state: widgetSnapshotStatusSchema,
   maxRows: z.number(),
   totalTodos: z.number(),
   completedTodos: z.number(),

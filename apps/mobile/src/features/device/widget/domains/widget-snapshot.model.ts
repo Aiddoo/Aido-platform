@@ -2,13 +2,13 @@ import { dateKeySchema, type DateKey } from '@src/shared/date/date-key';
 import { z } from 'zod';
 
 /** 위젯 렌더 시점의 표시 상태 — 스냅샷 상태에 자정 경과(stale)를 더한 판정 결과 */
-export const widgetRenderStateSchema = z.enum(['data', 'empty', 'loggedOut', 'stale']);
-export type WidgetRenderState = z.infer<typeof widgetRenderStateSchema>;
+export const widgetSnapshotStatusSchema = z.enum(['data', 'empty', 'loggedOut', 'stale']);
+export type WidgetSnapshotStatus = z.infer<typeof widgetSnapshotStatusSchema>;
 
 /** 하루치 위젯 표시. 어느 날을 보일지 고르는 데 쓰는 칸만 둔다(표시 문구·숫자는 저장 모양이 더한다) */
 export const widgetSnapshotDaySchema = z.object({
   /** data: 그날 할 일 있음 · empty: 로그인했으나 그날 할 일 없음 · loggedOut: 비로그인 */
-  state: widgetRenderStateSchema.exclude(['stale']),
+  state: widgetSnapshotStatusSchema.exclude(['stale']),
   /** 이 day가 설명하는 로컬 날짜 — 렌더 시점 오늘 key와 비교한다 */
   date: dateKeySchema,
 });
@@ -25,7 +25,7 @@ export type WidgetSnapshot = z.infer<typeof widgetSnapshotSchema>;
 
 interface WidgetDaySelection<Day extends WidgetSnapshotDay> {
   day: Day;
-  renderState: WidgetRenderState;
+  status: WidgetSnapshotStatus;
 }
 
 export const WidgetSnapshotPolicy = {
@@ -40,14 +40,14 @@ export const WidgetSnapshotPolicy = {
     const days: readonly Snapshot['days'][number][] = snapshot.days;
     const [firstDay] = snapshot.days;
     if (this.isLoggedOut(snapshot)) {
-      return { day: firstDay, renderState: 'loggedOut' };
+      return { day: firstDay, status: 'loggedOut' };
     }
 
     const today = days.find((day) => day.date === todayLocalDate);
     if (today == null) {
-      return { day: firstDay, renderState: 'stale' };
+      return { day: firstDay, status: 'stale' };
     }
-    return { day: today, renderState: today.state };
+    return { day: today, status: today.state };
   },
 
   /** 소유자를 모르는 개인 목록은 추측해 보여주지 않고 stale로 표시한다. */
@@ -57,7 +57,7 @@ export const WidgetSnapshotPolicy = {
     ownerId: string | null,
   ): WidgetDaySelection<Snapshot['days'][number]> {
     if (ownerId == null && !this.isLoggedOut(snapshot)) {
-      return { day: snapshot.days[0], renderState: 'stale' };
+      return { day: snapshot.days[0], status: 'stale' };
     }
     return this.getDay(snapshot, todayLocalDate);
   },

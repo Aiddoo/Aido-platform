@@ -447,6 +447,14 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/**/domains/**', 'src/**/*.model.ts'],
+      excludeFiles: TEST_FILES,
+      rules: {
+        // 새 스타일의 그림 말(실타래 달력·말풍선·고양이 자세)도 화면 말이다
+        'aido/model-no-presentation': ['error', { words: ['yarn', 'bubble', 'pose'] }],
+      },
+    },
+    {
       files: ['src/**/queries/*.mutations.ts'],
       excludeFiles: TEST_FILES,
       rules: {

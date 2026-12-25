@@ -46,14 +46,11 @@ describe('WidgetSnapshotPolicy', () => {
       const snapshot = createWidgetSnapshot({}, { state: 'empty', totalTodos: 0 });
 
       // When
-      const { day, renderState } = WidgetSnapshotPolicy.getDay(
-        snapshot,
-        createDateKey('2026-07-12'),
-      );
+      const { day, status } = WidgetSnapshotPolicy.getDay(snapshot, createDateKey('2026-07-12'));
 
       // Then
       expect(day.date).toBe('2026-07-12');
-      expect(renderState).toBe('data');
+      expect(status).toBe('data');
     });
 
     it('서울 23:59:59에는 오늘, 00:00:00에는 저장해 둔 내일 day를 고른다', () => {
@@ -67,8 +64,8 @@ describe('WidgetSnapshotPolicy', () => {
       const after = WidgetSnapshotPolicy.getDay(snapshot, atMidnight);
 
       // Then
-      expect([before.day.date, before.renderState]).toEqual(['2026-07-12', 'data']);
-      expect([after.day.date, after.renderState]).toEqual(['2026-07-13', 'empty']);
+      expect([before.day.date, before.status]).toEqual(['2026-07-12', 'data']);
+      expect([after.day.date, after.status]).toEqual(['2026-07-13', 'empty']);
     });
 
     it('저장한 어느 day와도 날짜가 맞지 않으면 stale을 표시한다', () => {
@@ -76,10 +73,10 @@ describe('WidgetSnapshotPolicy', () => {
       const snapshot = createWidgetSnapshot({}, {});
 
       // When
-      const { renderState } = WidgetSnapshotPolicy.getDay(snapshot, createDateKey('2026-07-14'));
+      const { status } = WidgetSnapshotPolicy.getDay(snapshot, createDateKey('2026-07-14'));
 
       // Then
-      expect(renderState).toBe('stale');
+      expect(status).toBe('stale');
     });
 
     it('loggedOut 스냅샷은 날짜가 지나도 loggedOut을 유지한다', () => {
@@ -90,10 +87,10 @@ describe('WidgetSnapshotPolicy', () => {
       });
 
       // When
-      const { renderState } = WidgetSnapshotPolicy.getDay(snapshot, createDateKey('2026-07-12'));
+      const { status } = WidgetSnapshotPolicy.getDay(snapshot, createDateKey('2026-07-12'));
 
       // Then
-      expect(renderState).toBe('loggedOut');
+      expect(status).toBe('loggedOut');
     });
   });
 
@@ -103,14 +100,14 @@ describe('WidgetSnapshotPolicy', () => {
       const snapshot = createWidgetSnapshot({});
 
       // When
-      const { renderState } = WidgetSnapshotPolicy.getDayForOwner(
+      const { status } = WidgetSnapshotPolicy.getDayForOwner(
         snapshot,
         createDateKey('2026-07-12'),
         null,
       );
 
       // Then
-      expect(renderState).toBe('stale');
+      expect(status).toBe('stale');
     });
 
     it('소유자를 모르는 loggedOut 스냅샷은 loggedOut을 유지한다', () => {
@@ -118,14 +115,14 @@ describe('WidgetSnapshotPolicy', () => {
       const snapshot = createWidgetSnapshot({ state: 'loggedOut' });
 
       // When
-      const { renderState } = WidgetSnapshotPolicy.getDayForOwner(
+      const { status } = WidgetSnapshotPolicy.getDayForOwner(
         snapshot,
         createDateKey('2026-07-12'),
         null,
       );
 
       // Then
-      expect(renderState).toBe('loggedOut');
+      expect(status).toBe('loggedOut');
     });
 
     it('소유자가 있으면 오늘 key와 같은 day를 고른다', () => {
@@ -133,14 +130,14 @@ describe('WidgetSnapshotPolicy', () => {
       const snapshot = createWidgetSnapshot({});
 
       // When
-      const { day, renderState } = WidgetSnapshotPolicy.getDayForOwner(
+      const { day, status } = WidgetSnapshotPolicy.getDayForOwner(
         snapshot,
         createDateKey('2026-07-12'),
         'user-1',
       );
 
       // Then
-      expect([day.date, renderState]).toEqual(['2026-07-12', 'data']);
+      expect([day.date, status]).toEqual(['2026-07-12', 'data']);
     });
   });
 });

@@ -102,11 +102,11 @@ export class AndroidWidgetService implements WidgetBridge {
     userId: string | null,
     appScheme: string,
   ) => {
-    const { day, renderState } = WidgetSnapshotPolicy.getDayForOwner(
+    const { day, status } = WidgetSnapshotPolicy.getDayForOwner(
       snapshot,
       this.#readLocalDateKey(),
       userId,
     );
-    return toWidgetProps(day, renderState, appScheme);
+    return toWidgetProps(day, status, appScheme);
   };
 }
