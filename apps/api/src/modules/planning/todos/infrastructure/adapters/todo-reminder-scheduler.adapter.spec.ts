@@ -12,7 +12,7 @@ describe("ReminderSchedulerAdapter — scheduler 경계 위임", () => {
 
   beforeEach(() => {
     scheduler = {
-      scheduleReminder: vi.fn(),
+      rescheduleReminders: vi.fn(),
       scheduleReminders: vi.fn(),
       cancelReminders: vi.fn(),
     };
@@ -24,14 +24,16 @@ describe("ReminderSchedulerAdapter — scheduler 경계 위임", () => {
     const error = new Error("runtime unavailable");
     const rejected = Promise.reject(error);
     void rejected.catch(() => undefined);
-    vi.mocked(scheduler.scheduleReminder).mockReturnValue(rejected);
+    vi.mocked(scheduler.rescheduleReminders).mockReturnValue(rejected);
 
     // When
-    const result = adapter.scheduleReminder({
-      todoId: TodoId.reconstitute(42),
-      scheduledTime: Temporal.Instant.from("2026-03-01T06:00:00Z"),
-      userId: UserId.reconstitute("user-123"),
-    });
+    const result = adapter.rescheduleReminders([
+      {
+        todoId: TodoId.reconstitute(42),
+        scheduledTime: Temporal.Instant.from("2026-03-01T06:00:00Z"),
+        userId: UserId.reconstitute("user-123"),
+      },
+    ]);
 
     // Then
     await expect(result).rejects.toBe(error);

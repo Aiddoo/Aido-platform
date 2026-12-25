@@ -291,11 +291,13 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
       })
       .returning();
     const id = row?.id ?? 0;
-    await reminderAdapter.scheduleReminder({
-      todoId: TodoId.reconstitute(id),
-      scheduledTime,
-      userId: UserId.reconstitute(userId),
-    });
+    await reminderAdapter.rescheduleReminders([
+      {
+        todoId: TodoId.reconstitute(id),
+        scheduledTime,
+        userId: UserId.reconstitute(userId),
+      },
+    ]);
     return id;
   }
 

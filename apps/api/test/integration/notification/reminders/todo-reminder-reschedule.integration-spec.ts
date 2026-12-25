@@ -92,12 +92,12 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
     const todoId = nextTodoId;
     const scheduledTime = nowInstant().add({ hours: 3 });
     const reminder = { todoId: todo(todoId), scheduledTime, userId: USER };
-    await scheduler.scheduleReminder({ ...reminder, reminderMinutes: [90, 17] });
+    await scheduler.rescheduleReminders([{ ...reminder, reminderMinutes: [90, 17] }]);
     // When
-    await scheduler.scheduleReminder({ ...reminder, reminderMinutes: [37] });
+    await scheduler.rescheduleReminders([{ ...reminder, reminderMinutes: [37] }]);
     const starts = await queuedStarts(todoId, "60min");
     const second = await queuedStarts(todoId, "10min");
-    await scheduler.scheduleReminder({ ...reminder, reminderMinutes: [] });
+    await scheduler.rescheduleReminders([{ ...reminder, reminderMinutes: [] }]);
     // Then
     expect(starts).toHaveLength(1);
     expect(
@@ -113,10 +113,14 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
     const todoId = nextTodoId;
     const first = nowInstant().add({ milliseconds: 5 * HOUR_MS });
     const moved = nowInstant().add({ milliseconds: 8 * HOUR_MS });
-    await scheduler.scheduleReminder({ todoId: todo(todoId), scheduledTime: first, userId: USER });
+    await scheduler.rescheduleReminders([
+      { todoId: todo(todoId), scheduledTime: first, userId: USER },
+    ]);
 
     // When
-    await scheduler.scheduleReminder({ todoId: todo(todoId), scheduledTime: moved, userId: USER });
+    await scheduler.rescheduleReminders([
+      { todoId: todo(todoId), scheduledTime: moved, userId: USER },
+    ]);
 
     // Then
     const starts = await queuedStarts(todoId, "60min");
@@ -156,11 +160,13 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
     // Given
     const todoId = nextTodoId;
     const key = `reminder_${todoId}_10min`;
-    await scheduler.scheduleReminder({
-      todoId: todo(todoId),
-      scheduledTime: nowInstant().add({ milliseconds: 10 * MINUTE_MS + 500 }),
-      userId: USER,
-    });
+    await scheduler.rescheduleReminders([
+      {
+        todoId: todo(todoId),
+        scheduledTime: nowInstant().add({ milliseconds: 10 * MINUTE_MS + 500 }),
+        userId: USER,
+      },
+    ]);
     await jobQueue.work(FAST_TODO_REMINDER_QUEUE, vi.fn().mockResolvedValue(undefined));
     const finished = await vi.waitFor(
       async () => {
@@ -171,11 +177,13 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
       { timeout: 15_000, interval: 200 },
     );
     // When
-    await scheduler.scheduleReminder({
-      todoId: todo(todoId),
-      scheduledTime: nowInstant().add({ milliseconds: 10 * MINUTE_MS + 500 }),
-      userId: USER,
-    });
+    await scheduler.rescheduleReminders([
+      {
+        todoId: todo(todoId),
+        scheduledTime: nowInstant().add({ milliseconds: 10 * MINUTE_MS + 500 }),
+        userId: USER,
+      },
+    ]);
     // Then
     await vi.waitFor(
       async () => {
@@ -217,7 +225,9 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
     // Given
     const todoId = nextTodoId;
     const first = nowInstant().add({ milliseconds: 5 * HOUR_MS });
-    await scheduler.scheduleReminder({ todoId: todo(todoId), scheduledTime: first, userId: USER });
+    await scheduler.rescheduleReminders([
+      { todoId: todo(todoId), scheduledTime: first, userId: USER },
+    ]);
     const before = await queuedStarts(todoId, "60min");
 
     // When

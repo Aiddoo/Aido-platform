@@ -199,6 +199,26 @@ describe("ApplyTodoEventsUseCase — 트랜잭션 안 리마인더·이벤트", 
     ]);
   });
 
+  it("이어지는 일정 변경은 한 번에 다시 예약하고 시각이 없어진 것만 취소한다", async () => {
+    // Given
+    const { useCase, reminders, published } = createUseCase();
+    const events = [
+      { todoId: 1, scheduledTime: TEN_AM },
+      { todoId: 2, scheduledTime: null },
+      { todoId: 3, scheduledTime: TEN_AM },
+    ].map(
+      (change) => new TodoRescheduledEvent({ ...change, userId: "user-1", reminderMinutes: null }),
+    );
+
+    // When
+    await useCase.execute(events);
+
+    // Then
+    expect(reminders.scheduleBatches).toEqual([[1, 3]]);
+    expect(reminders.cancelled).toEqual([2]);
+    expect(published).toHaveLength(3);
+  });
+
   it("알릴 사실이 없으면 publish를 부르지 않는다", async () => {
     // Given
     const { useCase, published } = createUseCase();

@@ -69,7 +69,7 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
 
   it("2시간 뒤 마감은 60분·10분 작업을 고유 키와 단계 시각으로 등록한다", async () => {
     // When
-    await adapter.scheduleReminder({ todoId: todo(1), scheduledTime: at(120), userId: USER });
+    await adapter.rescheduleReminders([{ todoId: todo(1), scheduledTime: at(120), userId: USER }]);
     // Then
     expect(jobQueue.jobsIn(TODO_REMINDER_QUEUE)).toEqual([
       {
@@ -103,14 +103,14 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
 
   it("30분 뒤 마감은 지난 60분 단계를 건너뛰고 10분 단계만 등록한다", async () => {
     // When
-    await adapter.scheduleReminder({ todoId: todo(1), scheduledTime: at(30), userId: USER });
+    await adapter.rescheduleReminders([{ todoId: todo(1), scheduledTime: at(30), userId: USER }]);
     // Then
     expect(keys()).toEqual(["reminder_1_10min"]);
   });
 
   it("5분 뒤 마감은 모든 단계가 지나 아무것도 등록하지 않는다", async () => {
     // When
-    await adapter.scheduleReminder({ todoId: todo(1), scheduledTime: at(5), userId: USER });
+    await adapter.rescheduleReminders([{ todoId: todo(1), scheduledTime: at(5), userId: USER }]);
     // Then
     expect(jobQueue.jobs).toHaveLength(0);
     expect(jobQueue.cancelledKeys.flat()).toHaveLength(REMINDER_STAGES.length);
@@ -119,7 +119,9 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
   it("10분 안쪽으로 시간을 다섯 번 고쳐도 알림 작업은 하나도 생기지 않는다", async () => {
     // When
     for (const minutes of [9, 8, 7, 6, 5]) {
-      await adapter.scheduleReminder({ todoId: todo(1), scheduledTime: at(minutes), userId: USER });
+      await adapter.rescheduleReminders([
+        { todoId: todo(1), scheduledTime: at(minutes), userId: USER },
+      ]);
     }
     // Then
     expect(jobQueue.jobs).toHaveLength(0);
@@ -130,11 +132,13 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
     const infrastructureError = new Error("postgres unavailable");
     vi.spyOn(jobQueue, "cancel").mockRejectedValueOnce(infrastructureError);
     // When
-    const scheduling = adapter.scheduleReminder({
-      todoId: todo(42),
-      scheduledTime: at(120),
-      userId: USER,
-    });
+    const scheduling = adapter.rescheduleReminders([
+      {
+        todoId: todo(42),
+        scheduledTime: at(120),
+        userId: USER,
+      },
+    ]);
     // Then
     await expect(scheduling).rejects.toMatchObject({
       message: "Reminder cancellation failed: todoCount=1, runtime=job-runtime",
@@ -148,20 +152,22 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
     const infrastructureError = new Error("queue unavailable");
     vi.spyOn(jobQueue, "enqueueMany").mockRejectedValueOnce(infrastructureError);
     // When
-    const scheduling = adapter.scheduleReminder({
-      todoId: todo(42),
-      scheduledTime: at(120),
-      userId: USER,
-    });
+    const scheduling = adapter.rescheduleReminders([
+      {
+        todoId: todo(42),
+        scheduledTime: at(120),
+        userId: USER,
+      },
+    ]);
     // Then
     await expect(scheduling).rejects.toBe(infrastructureError);
   });
 
   it("같은 할 일을 다시 예약하면 옛 작업을 지우고 새 시각의 작업만 남긴다", async () => {
     // Given
-    await adapter.scheduleReminder({ todoId: todo(42), scheduledTime: at(120), userId: USER });
+    await adapter.rescheduleReminders([{ todoId: todo(42), scheduledTime: at(120), userId: USER }]);
     // When
-    await adapter.scheduleReminder({ todoId: todo(42), scheduledTime: at(300), userId: USER });
+    await adapter.rescheduleReminders([{ todoId: todo(42), scheduledTime: at(300), userId: USER }]);
     // Then
     expect(jobQueue.jobsIn(TODO_REMINDER_QUEUE).map((job) => job.options.startAfter)).toEqual([
       NOW.add({ minutes: 240 }),
@@ -171,7 +177,7 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
 
   it("과거 일정은 기존 키를 취소하고 새 작업을 만들지 않는다", async () => {
     // When
-    await adapter.scheduleReminder({ todoId: todo(1), scheduledTime: at(-1), userId: USER });
+    await adapter.rescheduleReminders([{ todoId: todo(1), scheduledTime: at(-1), userId: USER }]);
     // Then
     expect(jobQueue.jobs).toHaveLength(0);
     expect(jobQueue.cancelledKeys.flat()).toHaveLength(REMINDER_STAGES.length);
