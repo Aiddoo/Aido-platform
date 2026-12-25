@@ -139,7 +139,7 @@ export function useEntitlementGate(
                 : { label: alternativeAction.label, onPress: () => close('alternative') }
             }
             onSubscribe={() => close('subscribe')}
-            onLater={() => close('dismiss')}
+            onClose={() => close('dismiss')}
           />
         ),
         dismissedValue: 'dismiss',

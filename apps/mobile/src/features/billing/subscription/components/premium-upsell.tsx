@@ -74,13 +74,13 @@ export interface PremiumUpsellActionsProps {
   /** 무료로 할 수 있는 다른 길. 있으면 주 버튼이 되고 프리미엄 보기는 글자 버튼으로 내려간다 */
   alternativeAction?: PremiumUpsellAlternativeAction;
   onSubscribe: () => void;
-  onLater: () => void;
+  onClose: () => void;
 }
 
 function PremiumUpsellActions({
   alternativeAction,
   onSubscribe,
-  onLater,
+  onClose,
 }: PremiumUpsellActionsProps) {
   const { t } = useTranslation('subscription');
 
@@ -90,7 +90,7 @@ function PremiumUpsellActions({
         <Button onPress={onSubscribe} testID="premium-upsell-cta">
           {t('upsell.viewPremium')}
         </Button>
-        <TextButton onPress={onLater}>{t('upsell.later')}</TextButton>
+        <TextButton onPress={onClose}>{t('upsell.later')}</TextButton>
       </VStack>
     );
   }

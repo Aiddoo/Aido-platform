@@ -1,11 +1,12 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { Box, CheckmarkIcon, ListRow, Text } from '@src/shared/ui';
+import type { ComponentProps } from 'react';
 
-interface ReceiptBenefitRowProps {
+interface ReceiptBenefitRowProps extends Omit<ComponentProps<typeof ListRow>, 'left' | 'contents'> {
   title: string;
 }
 
-export function ReceiptBenefitRow({ title }: ReceiptBenefitRowProps) {
+export function ReceiptBenefitRow({ title, ...props }: ReceiptBenefitRowProps) {
   const fontScaledSize = useFontScaledSize();
 
   return (
@@ -21,6 +22,7 @@ export function ReceiptBenefitRow({ title }: ReceiptBenefitRowProps) {
         </Box>
       }
       contents={<Text size="b3">{title}</Text>}
+      {...props}
     />
   );
 }

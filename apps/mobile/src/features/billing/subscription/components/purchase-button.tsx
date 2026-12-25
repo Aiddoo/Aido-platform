@@ -7,7 +7,7 @@ import { useScreenName } from '@src/shared/hooks/use-screen-name';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, Button, Text, TextSkeleton, useConfirmBottomSheet } from '@src/shared/ui';
+import { Button, Text, TextSkeleton, useConfirmBottomSheet } from '@src/shared/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { match } from 'ts-pattern';
@@ -77,11 +77,7 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
 
   return (
     <>
-      {!isOnline && (
-        <Box className="pb-2">
-          <SubscriptionOfflineActionsNotice />
-        </Box>
-      )}
+      {!isOnline && <SubscriptionOfflineActionsNotice className="pb-2" />}
       <Button
         onPress={handlePurchase}
         isLoading={purchase.isPending}
