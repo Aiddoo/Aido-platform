@@ -6,10 +6,9 @@
     "header": "내 정보",
     "sections": {
       "friends": "친구",
-      "records": "기록",
-      "subscription": "구독",
-      "settings": "설정",
-      "support": "도움말"
+      "todos": "할 일",
+      "display": "화면",
+      "support": "구독과 도움말"
     },
     "items": {
       "friends": "친구 관리",
@@ -24,6 +23,10 @@
       "inquiry": "문의하기",
       "terms": "약관 및 정책",
       "blockedUsers": "차단한 사용자"
+    },
+    "week": {
+      "label": "이번 주",
+      "empty": "할 일 없음"
     }
   },
   "logout": {

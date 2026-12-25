@@ -243,13 +243,13 @@
     "notCharged": "This didn't count"
   },
   "quota": {
-    "summaryTitle": "AI usage this month",
+    "summaryTitle": "Left this month",
     "aiParse": "AI to-dos",
-    "aiParseHint": "Used when you add to-dos by speaking",
-    "voiceNote": "Voice note summaries",
+    "voiceNote": "Organize recordings",
     "remaining": "{{amount}} left",
     "usedUpMonth": "Used up this month",
-    "usedUpDay": "Used up today"
+    "usedUpDay": "Used up today",
+    "loadFailed": "Couldn't load what's left"
   },
   "tier": {
     "admin": "Admin",

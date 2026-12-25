@@ -6,10 +6,9 @@
     "header": "My account",
     "sections": {
       "friends": "Friends",
-      "records": "Records",
-      "subscription": "Subscription",
-      "settings": "Settings",
-      "support": "Help"
+      "todos": "To-dos",
+      "display": "Display",
+      "support": "Subscription & help"
     },
     "items": {
       "friends": "Manage friends",
@@ -24,6 +23,10 @@
       "inquiry": "Contact us",
       "terms": "Terms & policies",
       "blockedUsers": "Blocked users"
+    },
+    "week": {
+      "label": "This week",
+      "empty": "No to-dos"
     }
   },
   "logout": {
