@@ -7,12 +7,12 @@ import { getErrorMessage } from '@src/shared/errors';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { useTranslation } from '@src/shared/i18n';
-import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import { readWithoutBlocking } from '@src/shared/query/read-without-blocking';
 import {
   Box,
   Button,
+  ButtonGroup,
   CheckmarkIcon,
   H4,
   HStack,
@@ -252,44 +252,30 @@ interface AiConsentPromptActionsProps {
 /** 동의 저장은 버튼이 맡고, 실패하면 토스트로 알리고 시트를 그대로 둔다 */
 function AiConsentPromptActions({ onAgree, onLater }: AiConsentPromptActionsProps) {
   const { t } = useTranslation('ai');
-  const { fontScale } = useFontScale();
   const updateConsent = useMutation(useUpdateAiDataSharingConsentMutationOptions());
 
-  const later = (
-    <Button
-      variant="tertiary"
-      onPress={onLater}
-      isDisabled={updateConsent.isPending}
-      testID="ai-consent-later"
-    >
-      {t('consent.later')}
-    </Button>
-  );
-  const agree = (
-    <Button
-      onPress={() => updateConsent.mutate({ agreed: true }, { onSuccess: () => onAgree() })}
-      isLoading={updateConsent.isPending}
-      testID="ai-consent-agree"
-    >
-      {t('consent.agree')}
-    </Button>
-  );
-
-  // 가장 큰 글자 크기에서는 두 버튼을 나란히 두면 라벨이 잘려 세로로 쌓고 동의를 위에 둔다
-  if (fontScale === 'xlarge') {
-    return (
-      <VStack gap={8}>
-        {agree}
-        {later}
-      </VStack>
-    );
-  }
-
   return (
-    <HStack gap={8}>
-      <Box className="flex-1">{later}</Box>
-      <Box className="flex-1">{agree}</Box>
-    </HStack>
+    <ButtonGroup
+      primary={
+        <Button
+          onPress={() => updateConsent.mutate({ agreed: true }, { onSuccess: () => onAgree() })}
+          isLoading={updateConsent.isPending}
+          testID="ai-consent-agree"
+        >
+          {t('consent.agree')}
+        </Button>
+      }
+      secondary={
+        <Button
+          variant="tertiary"
+          onPress={onLater}
+          isDisabled={updateConsent.isPending}
+          testID="ai-consent-later"
+        >
+          {t('consent.later')}
+        </Button>
+      }
+    />
   );
 }
 AiConsentPrompt.Actions = AiConsentPromptActions;

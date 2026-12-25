@@ -47,6 +47,34 @@ heroui `Button`의 속성을 그대로 받는다. 누르는 느낌(`animation`, 
 - 기다리는 동안은 눌리지 않고 스크린 리더에 바쁨으로 읽힌다.
 - 누를 수 없는 버튼은 면이 `track`으로 바뀌고 글자만 흐려진다. 글자 대비는 라이트 5.43:1, 다크 6.08:1이다.
 
+## ButtonGroup
+
+버튼 두 개를 같은 폭으로 둔다. 권하는 버튼이 오른쪽이고, 가장 큰 글자에서는 위아래로 쌓으며 권하는 버튼이 위로 온다.
+
+```tsx
+<ButtonGroup
+  primary={<Button onPress={save}>{t('actions.save')}</Button>}
+  secondary={
+    <Button variant="tertiary" onPress={close}>
+      {t('actions.cancel')}
+    </Button>
+  }
+/>
+```
+
+## ActionBar
+
+읽고 누르기만 하는 화면의 아래 버튼 자리다. 버튼, `ButtonGroup`, 버튼과 `TextButton`을 넣는다. 스크롤 밖 아래에 둔다. `Box`의 속성을 그대로 받고 `gap`의 기본값은 8이다.
+
+```tsx
+<ActionBar>
+  <Button onPress={done}>{t('welcome.done')}</Button>
+</ActionBar>
+```
+
+- 옆 16, 아래는 안전 영역 + 8을 띄운다. 안전 영역이 없으면 16이다. `KeyboardAdaptiveButton`과 같은 자리에 온다.
+- 넓은 화면에서는 읽기 폭(`ReadableContent`)에서 멈춘다. 부모에 아래와 가로 `SafeAreaView`를 두지 않는다.
+
 ## KeyboardAdaptiveButton
 
 입력 칸이 있는 화면의 아래 버튼이다. `Button`의 속성에서 모양(`size`, `className`, `style`)만 뺐다. `FormScrollView`와 `FormStepLayout`의 `footer`로 넘긴다.

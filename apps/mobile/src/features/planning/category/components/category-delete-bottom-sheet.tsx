@@ -5,12 +5,12 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useRetainedValue } from '@src/shared/hooks/use-retained-value';
 import { useTranslation } from '@src/shared/i18n';
-import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
   ArrowRightIcon,
   BottomSheet,
   Box,
   Button,
+  ButtonGroup,
   ChoiceRadio,
   ConfirmDialog,
   H4,
@@ -29,7 +29,7 @@ import {
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { Card, PressableFeedback, RadioGroup, Skeleton } from 'heroui-native';
-import { type ComponentProps, type ReactNode, Suspense, useEffect, useState } from 'react';
+import { type ComponentProps, Suspense, useEffect, useState } from 'react';
 import Animated from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
@@ -261,13 +261,13 @@ function TodoHandlingBottomSheet({
       isOpen={isOpen}
       onOpenChange={handleOpenChange}
       footer={
-        <DeleteActions
-          cancel={
+        <ButtonGroup
+          secondary={
             <Button variant="tertiary" isDisabled={isDeletePending} onPress={onClose}>
               {t('common:actions.cancel')}
             </Button>
           }
-          submit={
+          primary={
             <Button
               testID="category-delete-submit"
               variant={isDeletingTodos ? 'danger' : 'primary'}
@@ -511,26 +511,5 @@ function MoveTargetRow({
         className="rounded-xl bg-gray-1 dark:bg-gray-3"
       />
     </PressableFeedback>
-  );
-}
-
-/** 가장 큰 글자에서는 나란히 두면 라벨이 잘려 세로로 쌓고 삭제를 위에 둔다(AI 동의 시트와 같다) */
-function DeleteActions({ cancel, submit }: { cancel: ReactNode; submit: ReactNode }) {
-  const { fontScale } = useFontScale();
-
-  if (fontScale === 'xlarge') {
-    return (
-      <VStack gap={8}>
-        {submit}
-        {cancel}
-      </VStack>
-    );
-  }
-
-  return (
-    <HStack gap={8}>
-      <Box className="flex-1">{cancel}</Box>
-      <Box className="flex-1">{submit}</Box>
-    </HStack>
   );
 }

@@ -19,10 +19,9 @@ import { getErrorMessage } from '@src/shared/errors';
 import { useTranslation } from '@src/shared/i18n';
 import { readWithoutBlocking } from '@src/shared/query/read-without-blocking';
 import {
-  Box,
   Button,
+  ButtonGroup,
   H4,
-  HStack,
   ModalBottomSheet,
   NotificationIllustration,
   Text,
@@ -212,8 +211,8 @@ function MarketingPushOptInBottomSheet({
         }
       }}
       footer={
-        <HStack gap={8}>
-          <Box flex={1}>
+        <ButtonGroup
+          secondary={
             <Button
               variant="tertiary"
               isDisabled={agree.isPending}
@@ -221,8 +220,8 @@ function MarketingPushOptInBottomSheet({
             >
               {t('marketingOptIn.later')}
             </Button>
-          </Box>
-          <Box flex={1}>
+          }
+          primary={
             <Button
               isLoading={agree.isPending}
               onPress={() =>
@@ -234,8 +233,8 @@ function MarketingPushOptInBottomSheet({
             >
               {t('marketingOptIn.agree')}
             </Button>
-          </Box>
-        </HStack>
+          }
+        />
       }
     >
       <VStack gap={12} align="center">

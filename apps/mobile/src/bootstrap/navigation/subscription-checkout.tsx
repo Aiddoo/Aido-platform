@@ -40,6 +40,7 @@ import { useStepper } from '@src/shared/hooks/use-stepper';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
+  ActionBar,
   Box,
   Button,
   DashedDivider,
@@ -218,13 +219,11 @@ function SubscriptionCheckoutWelcome({ plan, purchasedOn, hadRewardOnly, onDone 
         </StyledSafeAreaView>
       </ScrollView>
 
-      <StyledSafeAreaView edges={['left', 'right', 'bottom']} className="px-4 pt-2 pb-4">
-        <ReadableContent>
-          <Button onPress={onDone} testID="subscription-welcome-done">
-            {t('welcome.done')}
-          </Button>
-        </ReadableContent>
-      </StyledSafeAreaView>
+      <ActionBar>
+        <Button onPress={onDone} testID="subscription-welcome-done">
+          {t('welcome.done')}
+        </Button>
+      </ActionBar>
     </Box>
   );
 }
@@ -395,9 +394,7 @@ function PlansScaffold({ children, footer, isScrollEnabled = true, testID }: Pla
         </StyledSafeAreaView>
       </ScrollView>
 
-      <StyledSafeAreaView edges={['left', 'right', 'bottom']} className="px-4 pt-2 pb-4">
-        <ReadableContent>{footer}</ReadableContent>
-      </StyledSafeAreaView>
+      <ActionBar>{footer}</ActionBar>
     </Box>
   );
 }

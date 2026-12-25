@@ -172,7 +172,7 @@ export function QuickVoiceListening({
             <Text size="e1" color="muted" align="center">
               {t('listening.autoFinishHint')}
             </Text>
-            <Box className="overflow-hidden rounded-xl">
+            <Box className="overflow-hidden rounded-field">
               <Button isDisabled={!canFinish} onPress={onFinish} testID="quick-voice-finish">
                 {t('listening.done')}
               </Button>
