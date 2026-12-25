@@ -18,13 +18,6 @@ import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-st
 import type { UserWithTodosAndStreakReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
-/**
- * 스트릭 위기 Strategy (20:15)
- *
- * 스트릭 3일 이상인 유저 중 오늘 할일을 아직 다 완료하지 못한 유저에게
- * 스트릭 위기 알림을 발송합니다.
- * 고정 시간(20:15) 전용 — 야간(21:00) 시작 전 마지막 넛지.
- */
 interface StreakAtRiskStrategyDependencies {
   readonly reader: Pick<ReEngagementReaderPort, "listStreakAtRiskUsers">;
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
@@ -35,6 +28,7 @@ interface StreakAtRiskStrategyDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
+/** 야간(21:00)이 시작되기 전 마지막 알림이라 20:15에 고정한다 */
 export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
   readonly #dependencies: StreakAtRiskStrategyDependencies;
 

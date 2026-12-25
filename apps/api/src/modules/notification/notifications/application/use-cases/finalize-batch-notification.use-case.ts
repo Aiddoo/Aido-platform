@@ -10,7 +10,6 @@ import { type NotificationDeduplicationPort } from "../ports/notification-dedupl
 
 const CACHE_INVALIDATION_CONCURRENCY = 5;
 
-/** 커밋된 배치 알림의 cache와 날짜 dedup 후처리를 관찰 가능한 방식으로 정리한다. */
 interface FinalizeBatchNotificationDependencies {
   readonly cache: Pick<NotificationCachePort, "invalidateUnreadCount">;
   readonly notificationDeduplication: Pick<NotificationDeduplicationPort, "recordNotifiedUsers">;

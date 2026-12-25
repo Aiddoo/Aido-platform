@@ -10,9 +10,6 @@ import {
 const MAX_GROWTH_QUERY_DAYS = 90;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
-/**
- * 관리자 성장 지표 요약 조회
- */
 export const growthSummaryQuerySchema = z
   .object({
     cohortFrom: z.iso
@@ -62,9 +59,6 @@ export const growthSummaryQuerySchema = z
   })
   .meta({ description: "관리자 성장 지표 요약 조회" });
 
-/**
- * 전체/조건부 알림 브로드캐스트 요청
- */
 export const broadcastNotificationSchema = z
   .object({
     title: z
@@ -105,9 +99,6 @@ export const broadcastNotificationSchema = z
     },
   });
 
-/**
- * 특정 사용자 대상 알림 요청
- */
 export const targetedNotificationSchema = z
   .object({
     title: z

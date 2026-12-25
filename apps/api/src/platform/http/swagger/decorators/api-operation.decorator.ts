@@ -63,19 +63,6 @@ function ApiValidationErrorResponse(): MethodDecorator {
   };
 }
 
-/**
- * API 문서화를 위한 통합 데코레이터
- *
- * 기능:
- * - ApiOperation (summary, description, deprecated) 설정
- * - Zod로 검증하는 입력이 있으면 400에 SYS_0002 추가
- * - 공통 에러 응답 (400, 500) 자동 추가 (옵션)
- *
- * @Get(':id')
- * @ApiDoc({ summary: 'Todo 상세 조회' })
- * findById(@Param('id') id: number) { ... }
- * ```
- */
 export function ApiDoc(options: ApiDocOptions): MethodDecorator {
   const { summary, description, operationId, deprecated, includeCommonErrors = true } = options;
 

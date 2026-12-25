@@ -18,7 +18,6 @@ import { type NotificationCachePort } from "../ports/notification-cache.port.js"
 import { type NotificationRepositoryPort } from "../ports/notification.repository.port.js";
 import type { InboxNotificationReadModel } from "../read-models/inbox-notification.read-model.js";
 
-/** 알림과 일반 push outbox를 한 transaction으로 만들고 부수효과는 commit 뒤 시작한다. */
 interface SendNotificationDependencies {
   readonly notificationRepository: Pick<NotificationRepositoryPort, "createNotification">;
   readonly pushDispatchRepository: Pick<PushDispatchRepositoryPort, "nextIds" | "saveAll">;
@@ -30,6 +29,7 @@ interface SendNotificationDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "debug" | "warn">;
 }
 
+/** 알림과 push outbox를 한 트랜잭션으로 만들고 부수효과는 커밋 뒤에 시작한다 */
 export class SendNotificationUseCase {
   readonly #dependencies: SendNotificationDependencies;
 

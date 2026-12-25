@@ -28,12 +28,6 @@ export interface ReorderTodoCategoryInput {
   position: ReorderPosition;
 }
 
-/**
- * 카테고리 재배치 use-case.
- *
- * 트랜잭션 안에서 이동 계획(사이 카테고리 시프트 + 새 순번)을 계산·적용한다. 자기 자신 대상이면 no-op.
- * 커밋 후 목록 캐시와 친구 화면 할 일 캐시를 무효화한다.
- */
 interface ReorderTodoCategoryDependencies {
   readonly repository: Pick<
     TodoCategoryRepositoryPort,

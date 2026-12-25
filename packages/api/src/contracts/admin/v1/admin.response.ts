@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import { dateSchema, nullableDatetimeSchema } from "../../../common/datetime.js";
 
-/** 성장/리텐션 cohort 달성 지표 */
 export const growthCohortMetricSchema = z
   .object({
     eligible: z.int().nonnegative().meta({ description: "측정 가능한 cohort 사용자 수" }),

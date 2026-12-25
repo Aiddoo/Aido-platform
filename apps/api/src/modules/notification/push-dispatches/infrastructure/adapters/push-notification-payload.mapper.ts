@@ -53,7 +53,6 @@ function pushCategoryIdOf(
   return null;
 }
 
-/** 모바일 라우팅·컨텍스트·마케팅 메타데이터를 푸시 provider payload로 변환한다. */
 interface PushNotificationPayloadFactoryDependencies {
   readonly marketingOptOutTokens: Pick<MarketingPushOptOutTokenPort, "issue">;
 }

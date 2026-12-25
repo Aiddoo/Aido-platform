@@ -1,14 +1,6 @@
 import type { NotificationType } from "../../shared/domain/notification-type.constants.js";
 
 /**
- * 푸시 발송 자격 정책 (순수 도메인).
- *
- * 어떤 알림 타입이 마케팅 동의를 요구하는지, 야간(21:00-08:00)에도 예외적으로
- * 발송되는지, 사용자가 종류별로 끈 푸시인지를 소유한다. 실제 발송 오케스트레이션(설정/rate-limit/동의 조회)은
- * 애플리케이션 서비스가 이 정책을 사용해 수행한다.
- */
-
-/**
  * 서비스 이용을 직접 수행한 결과가 아닌 재방문/참여 유도 알림.
  * 보상·체험 종료와 연간 갱신 안내(PREMIUM_GRANT_ENDING·PREMIUM_TRIAL_ENDING·PREMIUM_RENEWAL_UPCOMING)는
  * 이용 중인 혜택의 거래 정보라 넣지 않는다. 구독한 AI 제안의 결과(AI_SUGGESTION)도 이용 중인 서비스 정보라 넣지 않는다.

@@ -1,7 +1,5 @@
 import { isMatching, P } from 'ts-pattern';
 
-/** RN 브릿지·서드파티는 Error가 아닌 값을 던지므로 `instanceof Error`가 아니라 내용으로 판단한다 */
-
 /** 순환 참조·getter 예외에도 죽지 않는 최선의 문자열화. */
 function stringify(value: unknown): string {
   try {
@@ -15,6 +13,7 @@ function stringify(value: unknown): string {
   return String(value);
 }
 
+/** RN 브릿지·서드파티는 Error가 아닌 값을 던지므로 `instanceof Error`가 아니라 내용으로 판단한다 */
 function getMessage(value: unknown): string | undefined {
   return isMatching({ message: P.string.minLength(1) }, value) ? value.message : undefined;
 }

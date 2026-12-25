@@ -1,11 +1,5 @@
 import { NOTICE_DEEP_LINK_PATH, type NoticeDeepLinkPath } from "@aido/api/vocabulary";
 
-/**
- * 온보딩 알림 발송 정책 (순수 도메인).
- *
- * 가입 후 경과일이 지정 day에 해당할 때만 온보딩 알림을 발송한다.
- */
-
 /** 온보딩 알림 발송 대상 day (가입 후 경과일) */
 const ONBOARDING_DAYS = [0, 1, 2, 3, 5, 7] as const;
 export type OnboardingDay = (typeof ONBOARDING_DAYS)[number];

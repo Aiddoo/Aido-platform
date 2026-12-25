@@ -8,7 +8,6 @@ import type { PublishPushDeliveryOutboxUseCase } from "./publish-push-delivery-o
 
 const FAST_PATH_TIMEOUT_MS = 2000;
 
-/** 커밋된 dispatch ID만 캡처해 durable outbox 발행 fast path를 등록한다. */
 interface PushDeliveryAfterCommitPublisherDependencies {
   readonly afterCommit: Pick<AfterCommitTaskRegistryPort, "register">;
   readonly publishOutbox: Pick<PublishPushDeliveryOutboxUseCase, "execute">;

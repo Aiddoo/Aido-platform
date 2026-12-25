@@ -115,10 +115,16 @@ tester.run('no-return-type-of-hook', rules['no-return-type-of-hook'], {
 
 tester.run('no-restating-comment', rules['no-restating-comment'], {
   valid: [
+    '/** null은 반복 끝내기 */\n// oxlint-disable-next-line no-restricted-properties -- 생략과 뜻이 다르다\nconst x = 1;',
     '// 잠금 순서가 바뀌면 교착이 난다\nconst x = 1;',
     '/** 출시 앱 1.14 이하가 이 칸을 필수로 읽는다 */\nconst y = 2;',
     'const email = "user@example.com";',
     '// a - b 비교\nconst z = 3;',
+    'interface RunDependencies { clock: Clock }\n/** 야간 전 마지막 알림이라 20:15에 고정한다 */\nclass Run {}',
+    '/** 저장하지 않는 값 */\ninterface Draft { title: string }',
+    '/** 못 찾으면 null */\nconst message = "할 일을 찾을 수 없습니다";',
+    '/** null */\nconst text = "null";',
+    'const x = {\n  /** 첫 칸은 비울 수 없다 */\n  a: 1, // 출시 앱이 읽는다\n};',
   ],
   invalid: [
     {
@@ -129,6 +135,15 @@ tester.run('no-restating-comment', rules['no-restating-comment'], {
     { code: '/**\n * @example\n * create()\n */\nfunction create() {}', errors: 1 },
     { code: '// ========================\nconst a = 1;', errors: 1 },
     { code: '// ─── 조회 ───\nconst b = 1;', errors: 1 },
+    { code: '/* ── 격리 대상 ───── */\nconst c = 1;', errors: 1 },
+    { code: '/** 할 일을 만든다 */\ninterface CreateDependencies { clock: Clock }', errors: 1 },
+    { code: '/** 할 일을 만든다 */\nexport interface CreateDependencies {}', errors: 1 },
+    { code: '/** 만들기 정책 */\n/** 최대 개수 */\nconst d = 1;', errors: 1 },
+    { code: '/** 만들기 정책 */\n\n// 최대 개수\nconst e = 1;', errors: 1 },
+    { code: '/**\n * | 시각 | 알림 |\n * | 08:00 | 아침 |\n */\nconst f = 1;', errors: 1 },
+    { code: '/**\n * ### 세션 관리\n */\nclass Session {}', errors: 1 },
+    { code: '/** 관리자 권한이 필요합니다. */\nconst g = "관리자 권한이 필요합니다";', errors: 1 },
+    { code: '// 관리자 권한이 필요합니다\nconst h = `관리자 권한이 필요합니다.`;', errors: 1 },
   ],
 });
 

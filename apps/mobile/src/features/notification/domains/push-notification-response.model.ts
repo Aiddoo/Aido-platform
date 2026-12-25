@@ -25,9 +25,9 @@ export const pushNotificationResponseSchema = z.object({
   receivedAt: instantSchema,
   /** 시작할 때 읽은 마지막 응답이면 true. 꺼진 앱이 이 탭으로 켜졌다 */
   isLaunchResponse: z.boolean(),
-  /** 응답을 받을 때 앱 상태와, 앞에 있었다면 앞으로 온 시각 */
-  // 모델은 포트를 import하지 못해 포트의 AppLifecycleState 값을 다시 적는다. 어긋나면 mapper의 대입이 타입 오류로 알린다
+  /** 응답을 받을 때 앱 상태. 모델은 포트를 import하지 못해 포트의 AppLifecycleState 값을 다시 적는다. 어긋나면 mapper의 대입이 타입 오류로 알린다 */
   appState: z.enum(['active', 'inactive', 'background', 'unknown']),
+  /** 그때 앱이 앞에 있었다면 앞으로 온 시각 */
   activeSince: instantSchema.nullable(),
 });
 export type PushNotificationResponse = z.infer<typeof pushNotificationResponseSchema>;
