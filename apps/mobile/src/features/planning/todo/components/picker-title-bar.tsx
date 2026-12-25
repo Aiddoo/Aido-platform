@@ -3,15 +3,19 @@ import { useTranslation } from '@src/shared/i18n';
 import { ArrowLeftIcon, Box, CloseIcon, HStack, IconButton, Text } from '@src/shared/ui';
 import { PressableFeedback } from 'heroui-native';
 
-interface PickerTitleBarProps {
+interface PickerTitleProps {
   title: string;
   onCancel: () => void;
-  /** 누르면 바로 정해지는 고르기는 비운다 */
-  onConfirm?: () => void;
-  isConfirmDisabled?: boolean;
   /** 한 단계 들어온 고르기. 닫지 않고 앞 단계로 돌아가므로 화살표를 그린다 */
   isNested?: boolean;
 }
+
+/** 누르면 바로 정해지는 고르기는 확인이 없다 */
+type PickerConfirmProps =
+  | { onConfirm: () => void; isConfirmDisabled?: boolean }
+  | { onConfirm?: undefined; isConfirmDisabled?: undefined };
+
+type PickerTitleBarProps = PickerTitleProps & PickerConfirmProps;
 
 /** 고르기 시트의 머리. 왼쪽은 고르지 않고 나가기, 오른쪽은 고른 값 정하기다 */
 export function PickerTitleBar({

@@ -2,7 +2,7 @@ import { type DateKey, getMonthStartDateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { HStack, VStack } from '@src/shared/ui';
-import { type ComponentProps, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { PICKER_MONTH_HEIGHT } from '../constants/todo.constants';
 import { getPickerDayType } from '../utils/calendar-day.view-model';
@@ -11,7 +11,7 @@ import { WeekdayRow } from './calendar/weekday-row';
 import { PickerDateCell } from './picker-date-cell';
 import { PickerMonthBar } from './picker-month-bar';
 
-interface DatePickerCalendarProps extends Omit<ComponentProps<typeof VStack>, 'children'> {
+interface DatePickerCalendarProps {
   value: DateKey;
   onChange: (dateKey: DateKey) => void;
   /** 그날을 포함해 고를 수 있다. 없으면 막지 않는다 */
@@ -20,13 +20,7 @@ interface DatePickerCalendarProps extends Omit<ComponentProps<typeof VStack>, 'c
 }
 
 /** 날짜 하나를 고르는 한 달 달력. 처음에는 고른 날의 달을 보인다 */
-export function DatePickerCalendar({
-  value,
-  onChange,
-  minimum,
-  maximum,
-  ...props
-}: DatePickerCalendarProps) {
+export function DatePickerCalendar({ value, onChange, minimum, maximum }: DatePickerCalendarProps) {
   const todayKey = useTodayKey();
   const { locale, timezone } = useDateFormatContext();
   const [monthKey, setMonthKey] = useState(() => getMonthStartDateKey(value));
@@ -37,7 +31,7 @@ export function DatePickerCalendar({
   );
 
   return (
-    <VStack gap={4} {...props}>
+    <VStack gap={4}>
       <PickerMonthBar value={monthKey} onChange={setMonthKey} />
 
       <WeekdayRow />

@@ -4,22 +4,21 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { ArrowLeftIcon, ArrowRightIcon, HStack, IconButton, Text } from '@src/shared/ui';
-import type { ComponentProps } from 'react';
 
-interface PickerMonthBarProps extends Omit<ComponentProps<typeof HStack>, 'children'> {
+interface PickerMonthBarProps {
   /** 보이는 달의 1일 */
   value: DateKey;
   onChange: (monthKey: DateKey) => void;
 }
 
 /** 보이는 달의 이름과 이전·다음 달 버튼 */
-export function PickerMonthBar({ value, onChange, ...props }: PickerMonthBarProps) {
+export function PickerMonthBar({ value, onChange }: PickerMonthBarProps) {
   const { t } = useTranslation('common');
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
 
   return (
-    <HStack align="center" {...props}>
+    <HStack align="center">
       <Text size="b2" weight="bold" className="flex-1 px-2">
         {formatDateKeyLabel(value, 'yearMonth', dateFormatContext)}
       </Text>
