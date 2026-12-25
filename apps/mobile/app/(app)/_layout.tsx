@@ -8,6 +8,7 @@ import { useOfferMarketingPushAfterCompletion } from '@src/features/notification
 import { useMarkPushOnboardingGuardRendered } from '@src/features/notification/hooks/use-push-onboarding-guard';
 import { useRefreshWhenTodoImportFinishes } from '@src/features/planning/todo-import/hooks/use-refresh-when-todo-import-finishes';
 import { useResumeTodoImportUpload } from '@src/features/planning/todo-import/hooks/use-resume-todo-import-upload';
+import { useRefreshNudgesOnNewDay } from '@src/features/social/nudge/hooks/use-refresh-nudges-on-new-day';
 import { classifyError, getErrorReportTags } from '@src/shared/errors';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -126,6 +127,7 @@ export default function AppLayout() {
       </Stack>
       <TodoEventWatchers />
       <TodoImportWatchers />
+      <NudgeWatcher />
     </>
   );
 }
@@ -143,6 +145,13 @@ function TodoEventWatchers() {
 function TodoImportWatchers() {
   useResumeTodoImportUpload();
   useRefreshWhenTodoImportFinishes();
+
+  return null;
+}
+
+/** 자정에 콕 상태를 다시 받는 감시. 날짜가 바뀔 때 레이아웃이 다시 그려지지 않게 null을 그리는 형제에 둔다 */
+function NudgeWatcher() {
+  useRefreshNudgesOnNewDay();
 
   return null;
 }

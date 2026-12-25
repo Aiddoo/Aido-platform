@@ -4,6 +4,7 @@ import {
 } from '@src/features/planning/category/queries/todo-category-cache';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { addDaysToDateKey, type DateKey, diffDateKeysInMonths } from '@src/shared/date/date-key';
+import type { NudgeAvailability } from '@src/shared/domains/nudge-availability.model';
 import { mapInfiniteItems } from '@src/shared/query/cursor-page';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { getExponentialBackoffMs } from '@src/shared/utils/get-exponential-backoff-ms';
@@ -27,6 +28,7 @@ import {
   getCompletionMonthRange,
   getCompletionYearRange,
 } from '../domains/daily-completion.model';
+import { FriendTodoListPolicy, type FriendTodoListResult } from '../domains/friend-todo.model';
 import type { TodoDeletion } from '../domains/todo-deletion.model';
 import { type TodoDetails, TodoDetailsPolicy } from '../domains/todo-details.model';
 import { type TodoListResult, TodoListPolicy } from '../domains/todo-list.model';
@@ -718,6 +720,34 @@ export async function invalidateTodoSummaries(
     queryClient.invalidateQueries(listsShowingTodoFilter(TODO_QUERY_KEYS.lists(), todoId)),
     queryClient.invalidateQueries(listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId)),
   ]);
+}
+
+/** 콕은 할 일마다 하나라 그 할 일을 보여 주는 친구 목록 모두에서 상태를 함께 바꾸고, 바꾸기 전 상태를 돌려준다 */
+export function setFriendTodoNudgeInCache(
+  queryClient: QueryClient,
+  { todoId, nudgeAvailability }: { todoId: number; nudgeAvailability: NudgeAvailability },
+): NudgeAvailability | null {
+  const lists = queryClient.getQueriesData<FriendTodoListResult>(
+    listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId),
+  );
+  let previous: NudgeAvailability | null = null;
+  for (const [queryKey, list] of lists) {
+    if (list != null) {
+      previous ??= FriendTodoListPolicy.findNudgeAvailability(list, todoId);
+      queryClient.setQueryData(
+        queryKey,
+        FriendTodoListPolicy.withNudgeAvailability(list, { todoId, nudgeAvailability }),
+      );
+    }
+  }
+  return previous;
+}
+
+/** 콕을 보내거나 거절된 뒤 그 할 일을 보여 주는 친구 목록만 서버 값으로 맞춘다 */
+export function invalidateFriendTodo(queryClient: QueryClient, { todoId }: { todoId: number }) {
+  return queryClient.invalidateQueries(
+    listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId),
+  );
 }
 
 /** 친구 피드 당겨서 새로고침. 보이는 친구 할 일·완료 기록은 바로, 이미 받은 다른 날짜는 다시 볼 때 받는다 */

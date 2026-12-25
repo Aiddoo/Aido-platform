@@ -32,10 +32,6 @@ interface RemovedTodo {
   index: number;
 }
 
-function groupTodosByCategoryId(todos: readonly Todo[]) {
-  return groupBy(todos, (todo) => todo.category.id);
-}
-
 export const TodoListPolicy = {
   // 목록에서 사라졌으면(삭제·다른 날짜) null
   findTodo(list: TodoListResult, todoId: number): Todo | null {
@@ -67,20 +63,12 @@ export const TodoListPolicy = {
     });
   },
 
-  // 친구의 카테고리 목록은 받지 않아 할 일이 가진 카테고리로 묶는다. 할 일이 있는 카테고리만 나온다
-  groupByCategory(list: TodoListResult): TodoCategoryGroup<Todo['category']>[] {
-    return Object.values(groupTodosByCategoryId(list.todos)).flatMap((todos) => {
-      const [first] = todos;
-      return first == null ? [] : [{ category: first.category, todos }];
-    });
-  },
-
   // 내 카테고리 순서대로 묶는다. 할 일이 없는 카테고리도 빈 묶음으로 남아 그 카테고리에 바로 더할 수 있다
   groupByCategories<TCategory extends TodoCategory>(
     list: TodoListResult,
     categories: readonly TCategory[],
   ): TodoCategoryGroup<TCategory>[] {
-    const grouped = groupTodosByCategoryId(list.todos);
+    const grouped = groupBy(list.todos, (todo) => todo.category.id);
     return categories.map((category) => ({ category, todos: grouped[category.id] ?? [] }));
   },
 

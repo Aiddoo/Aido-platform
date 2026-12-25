@@ -2,8 +2,13 @@ import { useHaptics, useTodoNudgeApi } from '@src/bootstrap/providers/di-context
 import { emitNotificationsChanged } from '@src/core/events/notifications-changed';
 import { isLimitedFeatureError } from '@src/features/billing/subscription/domains/entitlement.error';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
-import { invalidateTodoDetails } from '@src/features/planning/todo/queries/todo-cache';
+import {
+  invalidateFriendTodo,
+  invalidateTodoDetails,
+  setFriendTodoNudgeInCache,
+} from '@src/features/planning/todo/queries/todo-cache';
 import { useTrack } from '@src/shared/analytics';
+import { createSentNudgeAvailability } from '@src/shared/domains/nudge-availability.model';
 import { unwrap } from '@src/shared/errors';
 import { t } from '@src/shared/i18n';
 import { useAppToast } from '@src/shared/ui';
@@ -17,11 +22,13 @@ import type {
   SendNudgeThanksInput,
 } from '../schemas/nudge-request.schema';
 import {
+  cancelRemindNudgeLists,
   invalidateNudgeInteraction,
   invalidateNudgeInteractionLists,
   invalidateNudgeInteractions,
-  invalidateRemindNudgeCooldown,
+  invalidateRemindNudgeLists,
   setNudgeInteractionInCache,
+  setRemindNudgeInCache,
 } from './todo-nudge-cache';
 import { TODO_NUDGE_MUTATION_KEYS } from './todo-nudge-mutation-keys';
 
@@ -87,17 +94,36 @@ export function useSendRemindNudgeMutationOptions() {
 
   return mutationOptions({
     mutationKey: TODO_NUDGE_MUTATION_KEYS.sendRemindNudge(),
-    // 저장 후 떠나는 시트라 오프라인에서도 멈춰 기다리지 않고 바로 실패해 안내한다
+    // 누른 자리에서 바로 체크로 바뀐다. 오프라인에 멈춰 두면 연결되는 순간 몰래 보내므로 바로 실패해 되돌린다
     networkMode: 'always',
     mutationFn: async (input: CreateRemindNudgeInput) =>
       unwrap(await todoNudgeApi.sendRemindNudge(input)),
+    onMutate: async ({ receiverId }) => {
+      await cancelRemindNudgeLists(queryClient);
+      const previous = setRemindNudgeInCache(queryClient, {
+        userId: receiverId,
+        remindNudgeAvailability: createSentNudgeAvailability(),
+      });
+      return { previous };
+    },
     onSuccess: () => {
       haptics.notify('success');
       toast.success(t('todo:toast.remindNudgeSent'));
       trackEvent('remind_nudge_sent');
     },
-    onSettled: (_data, _error, { receiverId }) =>
-      invalidateRemindNudgeCooldown(queryClient, { userId: receiverId }),
+    // 목록을 통째로 되돌리면 함께 보낸 다른 친구의 상태가 돌아온다. 이 친구만 되돌린다
+    onError: (_error, { receiverId }, context) => {
+      if (context?.previous != null) {
+        setRemindNudgeInCache(queryClient, {
+          userId: receiverId,
+          remindNudgeAvailability: context.previous,
+        });
+      }
+    },
+    // 다시 보낼 시각과 거절된 까닭(그사이 할 일이 생김)은 서버만 안다. 화면은 이미 바뀌어 다시 받기를 기다리지 않는다
+    onSettled: () => {
+      invalidateRemindNudgeLists(queryClient);
+    },
     meta: { errorFeedback: { feature: 'todo_nudge', fallbackKey: 'todo:toast.nudgeFailed' } },
   });
 }
@@ -114,6 +140,12 @@ export function useSendTodoNudgeMutationOptions() {
     mutationKey: TODO_NUDGE_MUTATION_KEYS.sendTodoNudge(),
     networkMode: 'always',
     mutationFn: async (input: CreateNudgeInput) => unwrap(await todoNudgeApi.sendNudge(input)),
+    onMutate: ({ todoId }) => ({
+      previous: setFriendTodoNudgeInCache(queryClient, {
+        todoId,
+        nudgeAvailability: createSentNudgeAvailability(),
+      }),
+    }),
     // 남은 횟수는 보낸 뒤에만 바뀐다. 한도에 막힌 실패는 한도 시트가 받은 한도로 스냅샷을 맞춘다
     onSuccess: () => {
       haptics.notify('success');
@@ -121,8 +153,16 @@ export function useSendTodoNudgeMutationOptions() {
       toast.success(t('todo:toast.nudgeSent'));
       trackEvent('nudge_sent');
     },
-    // 할 일 상세의 콕 버튼은 서버가 계산한 permissions.canNudge를 따른다
-    onSettled: (_data, _error, { todoId }) => invalidateTodoDetails(queryClient, { todoId }),
+    onError: (_error, { todoId }, context) => {
+      if (context?.previous != null) {
+        setFriendTodoNudgeInCache(queryClient, { todoId, nudgeAvailability: context.previous });
+      }
+    },
+    // 다시 보낼 시각과 거절된 까닭(친구가 끝냈거나 지움)은 서버만 안다. 할 일 상세의 콕 버튼도 서버가 준 permissions.canNudge다
+    onSettled: (_data, _error, { todoId }) => {
+      invalidateTodoDetails(queryClient, { todoId });
+      invalidateFriendTodo(queryClient, { todoId });
+    },
     meta: {
       errorFeedback: {
         feature: 'todo_nudge',

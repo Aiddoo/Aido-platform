@@ -1,14 +1,10 @@
 import { INVITE_QUALIFICATION, REDEMPTION_REJECTION_REASON } from '@aido/api/vocabulary';
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
 import { UserHashtag } from '@src/features/identity/user/components/user-hashtag';
-import { useGetFriendInfiniteQueryOptions } from '@src/features/social/friend/queries/friend.queries';
 import { NudgePawButton } from '@src/features/social/nudge/components/nudge-paw-button';
-import { NudgeCooldownPolicy } from '@src/features/social/nudge/domains/nudge-cooldown.model';
-import { useGetRemindNudgeCooldownQueryOptions } from '@src/features/social/nudge/queries/todo-nudge.queries';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useNow } from '@src/shared/hooks/use-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -23,7 +19,6 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { tv } from '@src/shared/utils/tv';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Skeleton } from 'heroui-native';
 import { match, P } from 'ts-pattern';
@@ -43,9 +38,11 @@ const invitedFriendChipVariants = tv({
 
 interface InvitedFriendRowProps extends Omit<ListRowProps, 'left' | 'contents' | 'right'> {
   friend: InvitedFriend;
+  /** 목록이 한 번 읽은 지금으로 정한다. 아니면 콕 대신 남은 일수 칩을 둔다 */
+  canNudge: boolean;
 }
 
-export function InvitedFriendRow({ friend, ...props }: InvitedFriendRowProps) {
+export function InvitedFriendRow({ friend, canNudge, ...props }: InvitedFriendRowProps) {
   const { t } = useTranslation('invite');
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
@@ -114,8 +111,8 @@ export function InvitedFriendRow({ friend, ...props }: InvitedFriendRowProps) {
       right={
         // 행마다 끝에는 하나만 둔다. 폭을 같게 잡아 칩·버튼이 바뀌어도 설명 줄바꿈과 행 높이가 그대로다
         <Box className="min-w-[84px] items-end">
-          {InvitedFriendPolicy.getPawPrintState(friend) === 'waiting' ? (
-            <InvitedFriendWaitingAction friend={friend} />
+          {canNudge && InvitedFriendPolicy.getPawPrintState(friend) === 'waiting' ? (
+            <InvitedFriendNudgeButton friend={friend} />
           ) : (
             <InvitedFriendPawPrintChip friend={friend} />
           )}
@@ -183,28 +180,7 @@ function InvitedFriendPawPrintChip({ friend }: { friend: InvitedFriend }) {
     .exhaustive();
 }
 
-/** 친구 목록에 없음·친구 끊김·차단, 독촉 쿨다운, 불러오는 중이면 콕 대신 남은 일수 칩을 둔다 */
-function InvitedFriendWaitingAction({ friend }: { friend: InvitedFriend }) {
-  const { data: myFriend } = useInfiniteQuery(
-    useGetFriendInfiniteQueryOptions({ friendId: friend.userId }),
-  );
-  const { data: cooldownInfo } = useQuery({
-    ...useGetRemindNudgeCooldownQueryOptions({ userId: friend.userId }),
-    enabled: myFriend != null,
-  });
-
-  const now = useNow({ until: cooldownInfo?.cooldownEndsAt ?? null });
-  const canNudge =
-    cooldownInfo != null && NudgeCooldownPolicy.canNudgeAfterCooldown(cooldownInfo, now);
-
-  return canNudge ? (
-    <InvitedFriendNudgeButton friend={friend} />
-  ) : (
-    <InvitedFriendPawPrintChip friend={friend} />
-  );
-}
-
-/** 보내고 나면 기존 콕 캐시가 쿨다운을 다시 읽어 칩으로 바뀐다 */
+/** 보내고 나면 목록의 콕 상태가 바뀌어 칩이 된다 */
 function InvitedFriendNudgeButton({ friend }: { friend: InvitedFriend }) {
   const { t } = useTranslation('invite');
   const router = useRouter();
@@ -220,7 +196,7 @@ function InvitedFriendNudgeButton({ friend }: { friend: InvitedFriend }) {
       onPress={() =>
         push({
           pathname: '/users/[userId]/nudge',
-          params: { userId: friend.userId, name: displayName },
+          params: { userId: friend.id, name: displayName },
         })
       }
     />

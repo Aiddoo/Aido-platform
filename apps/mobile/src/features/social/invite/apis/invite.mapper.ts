@@ -1,6 +1,7 @@
 import type { InvitePreviewResponse } from '@aido/api/contracts/invite/v1';
 import { INVITE_LINK_BASE_URL, REDEEM_OUTCOME } from '@aido/api/vocabulary';
 import { toInstant, toNullableInstant } from '@src/shared/date/instant';
+import { nudgeAvailabilitySchema } from '@src/shared/domains/nudge-availability.model';
 import { stripQueryAndHash } from '@src/shared/utils/strip-query-and-hash';
 import { pick } from 'es-toolkit';
 import { match } from 'ts-pattern';
@@ -68,10 +69,12 @@ export function toInvitePreview(dto: InvitePreviewResponse): InvitePreview {
 
 function toInvitedFriend(dto: InvitedFriendResponse): InvitedFriend {
   return {
-    ...pick(dto, ['userId', 'name', 'userTag', 'profileImage', 'status', 'activeDayCount']),
+    id: dto.userId,
+    ...pick(dto, ['name', 'userTag', 'profileImage', 'status', 'activeDayCount']),
     joinedAt: toInstant(dto.joinedAt),
     qualifiedAt: toNullableInstant(dto.qualifiedAt),
     rejectionReason: dto.rejectionReason,
+    remindNudgeAvailability: nudgeAvailabilitySchema.parse(dto.remindNudgeAvailability),
   };
 }
 
@@ -80,7 +83,7 @@ export function toInvitedFriendsPage(dto: InvitedFriendsResponse): InvitedFriend
   const items = dto.items.map(toInvitedFriend);
   return {
     items,
-    nextCursor: dto.hasMore ? (items.at(-1)?.userId ?? null) : null,
+    nextCursor: dto.hasMore ? (items.at(-1)?.id ?? null) : null,
     totalCount: dto.totalCount,
   };
 }

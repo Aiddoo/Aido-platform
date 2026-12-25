@@ -259,7 +259,11 @@
     "alreadyNudged": "Already nudged",
     "unavailableTitle": "This feed isn't available right now",
     "unavailableDescription": "Your friendship may have changed",
-    "backToMyFeed": "Go to my feed"
+    "backToMyFeed": "Go to my feed",
+    "nudgeLabel": {
+      "AVAILABLE": "{{title}}, nudge",
+      "SENT": "{{title}}, already nudged"
+    }
   },
   "nudge": {
     "limitSpentTitle": "You've used all your nudges today",

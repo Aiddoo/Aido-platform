@@ -231,36 +231,6 @@ describe('TodoListPolicy', () => {
     });
   });
 
-  describe('groupByCategory', () => {
-    it('할 일이 가진 카테고리로 묶고 카테고리 id 순으로 놓는다', () => {
-      // Given
-      const workout = createTodoCategorySummary({ id: 7, name: '운동' });
-      const study = createTodoCategorySummary({ id: 3, name: '공부' });
-      const run = createParentTodo({ id: 1, category: workout });
-      const read = createParentTodo({ id: 2, category: study });
-      const swim = createParentTodo({ id: 3, category: workout });
-
-      // When
-      const groups = TodoListPolicy.groupByCategory(
-        createTodoListResult({ todos: [run, read, swim] }),
-      );
-
-      // Then
-      expect(groups).toEqual([
-        { category: study, todos: [read] },
-        { category: workout, todos: [run, swim] },
-      ]);
-    });
-
-    it('할 일이 없으면 묶음도 없다', () => {
-      // When
-      const groups = TodoListPolicy.groupByCategory(createTodoListResult());
-
-      // Then
-      expect(groups).toEqual([]);
-    });
-  });
-
   describe('groupByCategories', () => {
     it('내 카테고리 순서대로 묶고 할 일이 없는 카테고리는 빈 묶음으로 둔다', () => {
       // Given

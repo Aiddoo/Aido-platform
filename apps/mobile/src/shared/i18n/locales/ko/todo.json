@@ -247,7 +247,11 @@
     "alreadyNudged": "이미 콕 찔렀어요",
     "unavailableTitle": "지금은 볼 수 없는 피드예요",
     "unavailableDescription": "친구 관계가 바뀌었을 수 있어요",
-    "backToMyFeed": "내 피드로 가기"
+    "backToMyFeed": "내 피드로 가기",
+    "nudgeLabel": {
+      "AVAILABLE": "{{title}}, 콕 찌르기",
+      "SENT": "{{title}}, 이미 콕 찔렀어요"
+    }
   },
   "nudge": {
     "limitSpentTitle": "오늘 콕 찌르기를 다 썼어요",

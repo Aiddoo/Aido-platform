@@ -1,5 +1,6 @@
 import {
   acceptFriendRequestResponseSchema,
+  friendListItemSchema,
   friendsListResponseSchema,
   receivedRequestsResponseSchema,
   searchUsersResponseSchema,
@@ -9,6 +10,7 @@ import {
 import type { ErrorCodeType } from '@aido/api/errors';
 import { createApiError } from '@src/testing/api-error';
 import { defineFixture } from '@src/testing/fixture';
+import type { z } from 'zod';
 
 import { friendUserSchema } from '../domains/friend.model';
 import { searchedUserSchema } from '../domains/searched-user.model';
@@ -26,17 +28,21 @@ export const createSendFriendRequestDto = defineFixture(sendFriendRequestRespons
   autoAccepted: false,
 });
 
+const FRIEND_DTO: z.input<typeof friendListItemSchema> = {
+  id: 'clz7x5p8k0005qz0z8z8z8z8z',
+  userTag: 'ABCD1234',
+  name: '홍길동',
+  profileImage: 'https://example.com/avatar1.jpg',
+  followId: 'clz7x5p8k0010qz0z8z8z8z8z',
+  friendsSince: '2026-01-15T00:00:00.000Z',
+  remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
+};
+
+export const createFriendDto = defineFixture(friendListItemSchema, FRIEND_DTO);
+
 export const createFriendsListDto = defineFixture(friendsListResponseSchema, {
   friends: [
-    {
-      id: 'clz7x5p8k0005qz0z8z8z8z8z',
-      userTag: 'ABCD1234',
-      name: '홍길동',
-      profileImage: 'https://example.com/avatar1.jpg',
-      followId: 'clz7x5p8k0010qz0z8z8z8z8z',
-      friendsSince: '2026-01-15T00:00:00.000Z',
-      remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
-    },
+    FRIEND_DTO,
     {
       id: 'clz7x5p8k0007qz0z8z8z8z8z',
       userTag: 'EFGH5678',
@@ -159,6 +165,7 @@ const friendUser = defineFixture(friendUserSchema, {
   name: '친구',
   profileImage: null,
   friendsSince: '2026-10-03T00:00:00.000Z',
+  remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
 });
 
 export function createFriendUser(id: string) {

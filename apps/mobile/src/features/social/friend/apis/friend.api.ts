@@ -22,7 +22,6 @@ import type {
 import {
   toFriendRequestsPage,
   toFriendsPage,
-  toFriendUser,
   toSearchedUsersPage,
   toSendFriendRequestResult,
 } from './friend.mapper';
@@ -119,7 +118,7 @@ export class FriendApi {
         input,
       ),
       reorderFriendResponseSchema,
-      (dto) => toFriendUser(dto.friend),
+      noop,
       '[FriendApi] Invalid reorderFriend response',
     );
 

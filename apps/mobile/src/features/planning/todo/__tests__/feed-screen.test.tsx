@@ -19,7 +19,6 @@ import { createTodoCategoryListDto } from '@src/features/planning/category/__tes
 import { todoImportFeedEntryStoredValue } from '@src/features/planning/todo-import/schemas/todo-import-feed-entry-storage.schema';
 import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
 import { invalidateAfterBlockChange } from '@src/features/social/moderation/queries/moderation-cache';
-import { createNudgeCooldownInfoDto } from '@src/features/social/nudge/__tests__/todo-nudge.fixtures';
 import { MINUTE_MS } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
 import { ServerError } from '@src/shared/errors/infra-error';
@@ -96,7 +95,6 @@ const FRIEND_ID = 'clz7x5p8k0005qz0z8z8z8z8z';
 const FORMER_FRIEND_ID = 'clz7x5p8k0009qz0z8z8z8z8z';
 const FRIEND_TODOS_PATH = `v1/todos/friends/${FRIEND_ID}`;
 const FRIEND_COMPLETIONS_PATH = `v1/daily-completions/friends/${FRIEND_ID}`;
-const FRIEND_COOLDOWN_PATH = `v1/nudges/remind/cooldown/${FRIEND_ID}`;
 const LOAD_ERROR = '할 일을 불러오지 못했어요';
 /** 말풍선은 포커스 뒤 450ms를 기다렸다가 연다 */
 const POPOVER_WAIT = { timeout: 2_000 };
@@ -118,7 +116,13 @@ const FRIEND_SERVER = {
     createFriendTodoListResponseDto({
       items: [
         createFriendTodoDto({ id: 31, title: '친구 독서', startDate: TODAY }),
-        createFriendTodoDto({ id: 32, title: '친구 산책', startDate: TODAY, completed: true }),
+        createFriendTodoDto({
+          id: 32,
+          title: '친구 산책',
+          startDate: TODAY,
+          completed: true,
+          nudgeAvailability: { state: 'UNAVAILABLE', availableAt: null },
+        }),
       ],
     }),
   ),
@@ -127,7 +131,6 @@ const FRIEND_SERVER = {
     totalCompleteDays: 0,
     dateRange: { startDate: '2026-11-01', endDate: '2026-12-05' },
   }),
-  [FRIEND_COOLDOWN_PATH]: ok(createNudgeCooldownInfoDto()),
 };
 
 /** 할 일 둘이 있는 하루의 달력 응답 */
@@ -1255,7 +1258,8 @@ describe('FeedScreen', () => {
       for (const checkbox of screen.getAllByRole('checkbox')) {
         expect(checkbox).toBeDisabled();
       }
-      expect(screen.getAllByLabelText('콕 찌르기')).toHaveLength(1);
+      expect(screen.getAllByLabelText(/콕 찌르기$/u)).toHaveLength(1);
+      expect(screen.getByLabelText('친구 독서, 콕 찌르기')).toBeOnTheScreen();
       expect(httpClient.get).toHaveBeenCalledWith(
         FRIEND_TODOS_PATH,
         expect.objectContaining({

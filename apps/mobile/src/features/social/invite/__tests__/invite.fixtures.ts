@@ -104,7 +104,7 @@ export const createInvitedFriendDto = defineFixture(invitedFriendResponseSchema,
 });
 
 export const createInvitedFriend = defineFixture(invitedFriendSchema, {
-  userId: 'clz7x5p8k0005qz0z8z8z8z8z',
+  id: 'clz7x5p8k0005qz0z8z8z8z8z',
   name: '준호',
   userTag: 'B7TZ2NPD',
   profileImage: 'russian_blue',
@@ -113,6 +113,7 @@ export const createInvitedFriend = defineFixture(invitedFriendSchema, {
   rejectionReason: null,
   joinedAt: '2026-11-02T10:30:00.000Z',
   qualifiedAt: null,
+  remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
 });
 
 const INVITER = {

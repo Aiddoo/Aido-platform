@@ -1,5 +1,7 @@
 import type { RedemptionStatus } from '@aido/api/vocabulary';
 import { USER_LIST_CONTENT_STYLE } from '@src/features/identity/user/components/user-list';
+import { NudgeAvailabilityPolicy } from '@src/shared/domains/nudge-availability.model';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -32,6 +34,7 @@ interface InvitedFriendListProps {
 /** 내가 초대한 친구 전체. 늘어날 수 있어 친구 목록과 같은 무한 스크롤 FlashList를 쓴다 */
 export function InvitedFriendList({ status, ListEmptyComponent }: InvitedFriendListProps) {
   const queryClient = useQueryClient();
+  const now = useMinuteNow();
   const {
     data: invitedFriends,
     hasNextPage,
@@ -46,7 +49,12 @@ export function InvitedFriendList({ status, ListEmptyComponent }: InvitedFriendL
     <InfiniteList
       data={invitedFriends}
       keyExtractor={keyExtractor}
-      renderItem={renderItem}
+      renderItem={({ item }) => (
+        <InvitedFriendRow
+          friend={item}
+          canNudge={NudgeAvailabilityPolicy.canNudge(item.remindNudgeAvailability, now)}
+        />
+      )}
       contentContainerStyle={USER_LIST_CONTENT_STYLE}
       ListEmptyComponent={ListEmptyComponent}
       hasNextPage={hasNextPage}
@@ -60,11 +68,7 @@ export function InvitedFriendList({ status, ListEmptyComponent }: InvitedFriendL
 }
 
 function keyExtractor(friend: InvitedFriend) {
-  return friend.userId;
-}
-
-function renderItem({ item }: { item: InvitedFriend }) {
-  return <InvitedFriendRow friend={item} />;
+  return friend.id;
 }
 
 function InvitedFriendListLoading() {

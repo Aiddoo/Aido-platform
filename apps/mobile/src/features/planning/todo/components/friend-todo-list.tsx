@@ -1,6 +1,12 @@
+import type { Preference } from '@src/features/identity/preference/domains/preference.model';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryHeaderPill } from '@src/features/planning/category/components/category-header-pill';
+import {
+  NudgeAvailabilityPolicy,
+  type NudgeAvailabilityState,
+} from '@src/shared/domains/nudge-availability.model';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -18,66 +24,43 @@ import {
   VStack,
   Button,
 } from '@src/shared/ui';
-import { useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
+import { useSuspenseQueries } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Link } from 'expo-router';
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
+import type { FriendTodo } from '../domains/friend-todo.model';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
 import { isFriendFeedUnavailableError } from '../domains/todo.error';
-import type { Todo } from '../domains/todo.model';
 import { useFeedDateKey, useFeedFriendId } from '../hooks/use-feed-params';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
-import { selectTodoCategoryGroups, useGetFriendTodosQueryOptions } from '../queries/todo.queries';
+import { selectFriendTodoGroups, useGetFriendTodosQueryOptions } from '../queries/todo.queries';
 import { formatTodoTime } from '../utils/todo-time.view-model';
 import { TodoRow } from './todo-row';
 
-/** Link.Menu는 감싼 컴포넌트를 버려 메뉴 동작을 요소가 아닌 값으로 받는다 */
-export interface FriendTodoMenuAction extends Required<
-  Pick<ComponentProps<typeof Link.MenuAction>, 'icon' | 'onPress'>
-> {
-  label: string;
-}
-
 interface FriendTodoListProps {
-  /** 할 일 줄 오른쪽에 붙는 행동(콕 등). 친구·날짜 같은 화면 값은 부모가 한 번 읽어 담는다 */
-  renderRowAction: (todo: Todo) => ReactNode;
-  /** 길게 누른 메뉴의 열기 다음 동작(콕 등). 없으면 null */
-  findMenuAction: (todo: Todo) => FriendTodoMenuAction | null;
+  /** 피드가 친구임을 확인한 사람. route의 friendId는 더는 친구가 아닌 사람일 수 있다 */
+  friend: { id: string };
+  /** 길게 누른 메뉴에서 콕을 고르면 부른다. 찌를 수 있는 할 일에만 그 메뉴가 있다 */
+  onNudge: (todo: FriendTodo) => void;
   /** 친구에게 할 일이 없는 오늘 빈 화면에 붙는 행동(독촉 콕 등) */
   emptyAction: ReactNode;
+  /** 줄 끝의 콕 자리. 콕은 위층 기능이라 화면이 그린다 */
+  children: (todo: FriendTodo, nudgeState: NudgeAvailabilityState) => ReactNode;
 }
 
-/** 친구의 그날 할 일. route의 친구는 더는 친구가 아닌 사람일 수 있어, 피드가 친구임을 확인한 뒤에만 그린다 */
-export function FriendTodoList(props: FriendTodoListProps) {
-  const [friendId] = useFeedFriendId();
-
-  if (friendId == null) {
-    return null;
-  }
-
-  return <FriendTodoList.Contents friendId={friendId} {...props} />;
-}
-
-interface FriendTodoListContentsProps extends FriendTodoListProps {
-  friendId: string;
-}
-
-function FriendTodoListContents({
-  friendId,
-  renderRowAction,
-  findMenuAction,
-  emptyAction,
-}: FriendTodoListContentsProps) {
+/** 친구의 그날 할 일 */
+export function FriendTodoList({ friend, onNudge, emptyAction, children }: FriendTodoListProps) {
   // 행마다 route 훅을 부르면 URL이 바뀔 때마다 행 수만큼 params를 다시 파싱한다. 목록이 한 번 읽어 넘긴다
   const [dateKey] = useFeedDateKey();
   const openTodoDetail = useOpenFeedTodoDetail();
   const paneSizeClass = usePaneSizeClass();
-  const [{ data: categoryGroups }] = useSuspenseQueries({
+  const now = useMinuteNow();
+  const [{ data: categoryGroups }, { data: preference }] = useSuspenseQueries({
     queries: [
       {
-        ...useGetFriendTodosQueryOptions({ friendUserId: friendId, date: dateKey }),
-        select: selectTodoCategoryGroups,
+        ...useGetFriendTodosQueryOptions({ friendUserId: friend.id, date: dateKey }),
+        select: selectFriendTodoGroups,
       },
       useGetPreferenceQueryOptions(),
     ],
@@ -101,11 +84,14 @@ function FriendTodoListContents({
               <FriendTodoList.Item
                 key={todo.id}
                 todo={todo}
+                nudgeState={NudgeAvailabilityPolicy.getState(todo.nudgeAvailability, now)}
+                timeFormat={preference.timeFormat}
                 isLinked={paneSizeClass === 'compact'}
-                renderAction={renderRowAction}
-                menuAction={findMenuAction(todo)}
+                onNudge={onNudge}
                 onOpenDetail={openTodoDetail}
-              />
+              >
+                {children}
+              </FriendTodoList.Item>
             ))}
           </Box>
         </VStack>
@@ -113,23 +99,24 @@ function FriendTodoListContents({
     </Box>
   );
 }
-FriendTodoList.Contents = FriendTodoListContents;
 
-interface FriendTodoListItemProps {
-  todo: Todo;
+interface FriendTodoListItemProps extends Pick<FriendTodoListProps, 'onNudge' | 'children'> {
+  todo: FriendTodo;
+  nudgeState: NudgeAvailabilityState;
+  timeFormat: Preference['timeFormat'];
   /** 접힌 화면에서만 Link다. 펼친 화면은 같은 화면의 칸을 바꿔 미리볼 상세 화면이 없다 */
   isLinked: boolean;
-  renderAction: (todo: Todo) => ReactNode;
-  menuAction: FriendTodoMenuAction | null;
   onOpenDetail: (todoId: number) => void;
 }
 
 function FriendTodoListItem({
   todo,
+  nudgeState,
+  timeFormat,
   isLinked,
-  renderAction,
-  menuAction,
+  onNudge,
   onOpenDetail,
+  children,
 }: FriendTodoListItemProps) {
   const { t } = useTranslation('todo');
   const selectTodo = useSingleTap(onOpenDetail);
@@ -137,9 +124,8 @@ function FriendTodoListItem({
   const [userExpanded, setUserExpanded] = useState<boolean | null>(null);
   const isExpanded = userExpanded ?? SubTodoPolicy.hasSubTodos(todo.subTodos);
   const subTodoStats = SubTodoPolicy.getSubTodoStats(todo.subTodos);
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const dateFormatContext = useDateFormatContext();
-  const formattedTime = formatTodoTime(todo, preference.timeFormat, dateFormatContext);
+  const formattedTime = formatTodoTime(todo, timeFormat, dateFormatContext);
 
   const openComments = () => selectTodo(todo.id);
   const hasSubTodos = SubTodoPolicy.hasSubTodos(todo.subTodos);
@@ -150,7 +136,7 @@ function FriendTodoListItem({
         todo={todo}
         isLinked={isLinked}
         isTapOpening={!hasSubTodos}
-        menuAction={menuAction}
+        onNudge={nudgeState === 'AVAILABLE' ? () => onNudge(todo) : undefined}
         onOpen={openComments}
       >
         <TodoRow
@@ -184,7 +170,7 @@ function FriendTodoListItem({
                 accessibilityRole="button"
                 accessibilityLabel={t('detail.open')}
               />
-              {renderAction(todo)}
+              {children(todo, nudgeState)}
             </HStack>
           }
           onPress={hasSubTodos ? () => setUserExpanded(!isExpanded) : undefined}
@@ -218,11 +204,12 @@ function FriendTodoListItem({
 FriendTodoList.Item = FriendTodoListItem;
 
 interface FriendTodoListLinkProps {
-  todo: Todo;
+  todo: FriendTodo;
   isLinked: boolean;
   /** 하위 항목이 없는 행은 탭으로 상세를 연다. 하위 항목이 있으면 탭은 펼치기다 */
   isTapOpening: boolean;
-  menuAction: FriendTodoMenuAction | null;
+  /** 찌를 수 있는 할 일에만 있다 */
+  onNudge?: () => void;
   onOpen: () => void;
   children: ReactNode;
 }
@@ -232,7 +219,7 @@ function FriendTodoListLink({
   todo,
   isLinked,
   isTapOpening,
-  menuAction,
+  onNudge,
   onOpen,
   children,
 }: FriendTodoListLinkProps) {
@@ -259,9 +246,9 @@ function FriendTodoListLink({
         <Link.MenuAction icon="text.bubble" onPress={onOpen}>
           {t('detail.open')}
         </Link.MenuAction>
-        {menuAction != null && (
-          <Link.MenuAction icon={menuAction.icon} onPress={menuAction.onPress}>
-            {menuAction.label}
+        {onNudge != null && (
+          <Link.MenuAction icon="hand.point.up.left" onPress={onNudge}>
+            {t('friendTodo.nudge')}
           </Link.MenuAction>
         )}
       </Link.Menu>

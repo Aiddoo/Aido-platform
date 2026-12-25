@@ -46,7 +46,11 @@ export function useGetFriendsInfiniteQueryOptions() {
     getNextPageParam: getNextCursor,
     select: selectItemsWithTotal,
     ...PERSISTED_QUERY_OPTIONS,
-    meta: { ...PERSISTED_QUERY_OPTIONS.meta, refreshOnBlockChange: true },
+    meta: {
+      ...PERSISTED_QUERY_OPTIONS.meta,
+      refreshOnBlockChange: true,
+      refreshOnRemindNudge: true,
+    },
   });
 }
 

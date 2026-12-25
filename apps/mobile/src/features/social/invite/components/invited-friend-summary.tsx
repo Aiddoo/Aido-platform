@@ -1,3 +1,5 @@
+import { NudgeAvailabilityPolicy } from '@src/shared/domains/nudge-availability.model';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -27,6 +29,7 @@ export function InvitedFriendSummary() {
   const { data: invitedFriendSummary } = useSuspenseInfiniteQuery(
     useGetInvitedFriendSummaryInfiniteQueryOptions(),
   );
+  const now = useMinuteNow();
   const router = useRouter();
   const openInvitedFriends = useSingleTap(() =>
     router.push({
@@ -56,7 +59,12 @@ export function InvitedFriendSummary() {
       ) : (
         <VStack accessibilityRole="list">
           {invitedFriendSummary.invitedFriends.map((friend) => (
-            <InvitedFriendRow key={friend.userId} friend={friend} horizontalPadding="none" />
+            <InvitedFriendRow
+              key={friend.id}
+              friend={friend}
+              canNudge={NudgeAvailabilityPolicy.canNudge(friend.remindNudgeAvailability, now)}
+              horizontalPadding="none"
+            />
           ))}
         </VStack>
       )}

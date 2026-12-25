@@ -1,45 +1,58 @@
-import type { FriendUser } from '@src/features/social/friend/domains/friend.model';
+import {
+  type NudgeAvailability,
+  NudgeAvailabilityPolicy,
+} from '@src/shared/domains/nudge-availability.model';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNow } from '@src/shared/hooks/use-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { Button, PawIcon } from '@src/shared/ui';
+import { Button, CheckIcon, PawIcon } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 
-import { NudgeCooldownPolicy } from '../domains/nudge-cooldown.model';
-import { useGetRemindNudgeCooldownQueryOptions } from '../queries/todo-nudge.queries';
+import type { NudgeReceiver } from './nudge-bottom-sheet';
 
-/** 오늘 할 일이 없는 친구에게 독촉 시트를 여는 버튼. 쿨다운 중이면 눌러지지 않고, 쿨다운이 끝나는 순간 다시 눌린다 */
-export function FriendRemindNudgeAction({ friend }: { friend: FriendUser }) {
-  const { t } = useTranslation(['todo', 'friend']);
+const ICON_SIZE = 18;
+
+interface FriendRemindNudgeActionProps {
+  receiver: NudgeReceiver;
+  availability: NudgeAvailability;
+}
+
+/** 오늘 할 일이 없는 친구에게 독촉 시트를 여는 버튼. 이미 보냈으면 눌러지지 않고, 다시 보낼 수 있는 순간 다시 눌린다 */
+export function FriendRemindNudgeAction({ receiver, availability }: FriendRemindNudgeActionProps) {
+  const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
-  const { data: cooldownInfo } = useQuery(
-    useGetRemindNudgeCooldownQueryOptions({ userId: friend.id }),
-  );
   const router = useRouter();
   const push = useSingleTap(router.push);
-  const now = useNow({ until: cooldownInfo?.cooldownEndsAt ?? null });
-  const canNudge =
-    cooldownInfo == null || NudgeCooldownPolicy.canNudgeAfterCooldown(cooldownInfo, now);
+  const now = useNow({ until: availability.availableAt });
+  const state = NudgeAvailabilityPolicy.getState(availability, now);
 
-  const openRemindNudgeSheet = () =>
-    push({
-      pathname: '/users/[userId]/nudge',
-      params: { userId: friend.id, name: friend.name ?? t('friend:fallbackName') },
-    });
+  // 비공개 할 일만 있는 친구처럼 보이는 할 일이 없어도 보낼 수 없을 때가 있다
+  if (state === 'UNAVAILABLE') {
+    return null;
+  }
+
+  const isSent = state === 'SENT';
+  const Icon = isSent ? CheckIcon : PawIcon;
+  const iconSize = fontScaledSize(ICON_SIZE);
 
   return (
-    <Button variant="secondary" onPress={openRemindNudgeSheet} isDisabled={!canNudge}>
-      <Button.Label>
-        {canNudge ? t('todo:friendTodo.nudge') : t('todo:friendTodo.alreadyNudged')}
-      </Button.Label>
-      <PawIcon
-        width={fontScaledSize(16)}
-        height={fontScaledSize(16)}
-        colorClassName={cn(canNudge ? 'text-accent-soft-foreground' : 'text-muted')}
+    <Button
+      isDisabled={isSent}
+      onPress={() =>
+        push({
+          pathname: '/users/[userId]/nudge',
+          params: { userId: receiver.id, name: receiver.displayName },
+        })
+      }
+    >
+      <Icon
+        width={iconSize}
+        height={iconSize}
+        colorClassName={cn('text-accent-foreground', isSent && 'text-muted')}
       />
+      <Button.Label>{t(isSent ? 'friendTodo.alreadyNudged' : 'friendTodo.nudge')}</Button.Label>
     </Button>
   );
 }
