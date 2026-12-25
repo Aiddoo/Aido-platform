@@ -52,12 +52,13 @@ import {
   View,
 } from 'react-native';
 
-import FeedScreen from '../../../../../app/(app)/(tabs)/(todos)/feed/index';
 import { TODO_HIGHLIGHT_DURATION_MS } from '../constants/todo.constants';
 import { settleTodoBatchWrite } from '../queries/todo-cache';
 import { useCreateTodoMutationOptions } from '../queries/todo.mutations';
 import { createCategoryCompletion, createDailyCompletion } from './daily-completion.fixtures';
+import { FeedScreenInStack } from './feed-screen-in-stack';
 import {
+  createDailyCompletionsDto,
   createFriendTodoDto,
   createFriendTodoListResponseDto,
   createTodoDto,
@@ -142,7 +143,7 @@ async function renderFeed({
   const httpClient = createTodoServer({ todosByDate: { [TODAY]: [WORKOUT, MEETING] }, ...server });
   const pushOnboardingGuardStore = createPushOnboardingGuardStore();
   pushOnboardingGuardStore.markRendered(guard);
-  const rendered = await renderScreen(<FeedScreen />, {
+  const rendered = await renderScreen(<FeedScreenInStack />, {
     withLocalDate: true,
     withOverlay: true,
     di: createTestDi({
@@ -272,9 +273,78 @@ describe('FeedScreen', () => {
           'v1/todos/summary': 1,
           // 보고 있는 주를 덮는 달. 옆 주는 달이 다를 때만 더 받는다
           'v1/daily-completions': 1,
+          'v2/weather': 1,
         }),
       );
       expect(getTodoRequestDates(httpClient)).toEqual([TODAY]);
+    });
+  });
+
+  describe('머리의 남은 할 일', () => {
+    /** 오늘의 할 일 둘 가운데 끝낸 수만 다른 달력 기록 */
+    function createTodayCompletions(completedTodos: number) {
+      return ok(
+        createDailyCompletionsDto({
+          completions: [
+            {
+              date: TODAY,
+              totalTodos: 2,
+              completedTodos,
+              isComplete: completedTodos === 2,
+              completionRate: completedTodos * 50,
+              categoryColors: [WORKOUT.category.color, MEETING.category.color],
+              categoryBreakdown: [],
+            },
+          ],
+        }),
+      );
+    }
+
+    it('끝내면 응답 전에 남은 수가 줄고, 다 끝내면 수 대신 다 했다고 말한다', async () => {
+      // Given
+      const { httpClient } = await renderFeed({
+        server: { get: { 'v1/daily-completions': createTodayCompletions(0) } },
+      });
+      httpClient.patch.mockReturnValue(createPendingResponse(ok(null)).response);
+      expect(await screen.findByRole('header', { name: '남은 할 일 2개' })).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(await screen.findByTestId('todo-checkbox-1'));
+
+      // Then
+      expect(await screen.findByRole('header', { name: '남은 할 일 1개' })).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-checkbox-2'));
+
+      // Then
+      expect(await screen.findByRole('header', { name: '오늘 다 했어요' })).toBeOnTheScreen();
+    });
+
+    it('받지 못하면 틀린 수를 말하지 않고 목록은 그대로 보인다', async () => {
+      // Given
+      silenceConsole('error');
+
+      // When
+      await renderFeed({
+        server: { get: { 'v1/daily-completions': fail(createApiError(ErrorCode.SYS_0001)) } },
+      });
+
+      // Then
+      expect(await screen.findByText('운동')).toBeOnTheScreen();
+      expect(screen.queryByText(/남은 할 일|다 했어요|비어 있어요/)).toBeNull();
+    });
+
+    it('친구의 피드에서는 내 남은 할 일을 보이지 않는다', async () => {
+      // When
+      await renderFeed({
+        params: { friendId: FRIEND_ID },
+        server: { get: { ...FRIEND_SERVER, 'v1/daily-completions': createTodayCompletions(0) } },
+      });
+
+      // Then
+      expect(await screen.findByText('친구 독서')).toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: /남은 할 일/ })).toBeNull();
     });
   });
 
@@ -492,7 +562,7 @@ describe('FeedScreen', () => {
       await fireEvent.press(close);
       await waitFor(() => expect(screen.queryByTestId('todo-carry-over')).toBeNull());
       await unmount();
-      await renderScreen(<FeedScreen />, { withLocalDate: true, withOverlay: true, di });
+      await renderScreen(<FeedScreenInStack />, { withLocalDate: true, withOverlay: true, di });
       await screen.findByText('운동');
 
       // Then
@@ -1387,7 +1457,7 @@ describe('FeedScreen', () => {
       await fireEvent.press(screen.getByLabelText('캘린더 가져오기 안내 닫기'));
       await waitFor(() => expect(screen.queryByText(IMPORT_TITLE)).toBeNull());
       await unmount();
-      await renderScreen(<FeedScreen />, { withLocalDate: true, withOverlay: true, di });
+      await renderScreen(<FeedScreenInStack />, { withLocalDate: true, withOverlay: true, di });
       await screen.findByText('자주 하는 일을 반복으로 만들어요');
 
       // Then
@@ -1414,7 +1484,7 @@ describe('FeedScreen', () => {
 
       // When
       await unmount();
-      await renderScreen(<FeedScreen />, { withLocalDate: true, withOverlay: true, di });
+      await renderScreen(<FeedScreenInStack />, { withLocalDate: true, withOverlay: true, di });
       await screen.findByText('자주 하는 일을 반복으로 만들어요');
       await act(() => jest.advanceTimersByTimeAsync(0));
 
@@ -1509,7 +1579,7 @@ describe('FeedScreen', () => {
         await rendered.unmount();
         await renderScreen(
           <>
-            <FeedScreen />
+            <FeedScreenInStack />
             <CreateFirstTodoButton />
           </>,
           { withLocalDate: true, withOverlay: true, di: rendered.di },
@@ -1544,7 +1614,7 @@ describe('FeedScreen', () => {
 
         // When
         await rendered.unmount();
-        await renderScreen(<FeedScreen />, {
+        await renderScreen(<FeedScreenInStack />, {
           withLocalDate: true,
           withOverlay: true,
           di: rendered.di,

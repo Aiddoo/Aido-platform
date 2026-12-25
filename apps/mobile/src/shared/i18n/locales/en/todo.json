@@ -225,6 +225,15 @@
     "allDone": "All done",
     "categoryCount": "{{completed}}/{{total}}"
   },
+  "daySummary": {
+    "remaining_one": "<count/><tail>to-do left</tail>",
+    "remaining_other": "<count/><tail>to-dos left</tail>",
+    "remainingLabel_one": "{{count}} to-do left",
+    "remainingLabel_other": "{{count}} to-dos left",
+    "completeToday": "All done today",
+    "completeOn": "All done on {{date}}",
+    "empty": "Nothing planned"
+  },
   "carryOver": {
     "title_one": "{{count}} to-do left from yesterday",
     "title_other": "{{count}} to-dos left from yesterday",

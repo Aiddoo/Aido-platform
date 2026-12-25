@@ -3,10 +3,12 @@ import { toEpochMs } from '@src/shared/date/instant';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { HStack, Text, TextSkeleton } from '@src/shared/ui';
+import { Box, HStack, Text } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
 import { useIsFocused, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
+import type { ReactNode } from 'react';
 import { match } from 'ts-pattern';
 
 import type { CurrentWeather } from '../domains/current-weather.model';
@@ -19,10 +21,21 @@ import { formatDegrees, getDisplayTemperature } from '../utils/weather-temperatu
 import { WeatherIcon } from './weather-icon';
 
 // 날씨 카드가 아니라 피드 머리 도구 막대에 있어 앱 기본 비율(useFontScaledSize)로 키운다
-const BADGE_ICON_SIZE = 18;
+const BADGE_ICON_SIZE = 20;
+/** 받기 전에도 기온이 없어도 같은 자리를 잡아 옆의 버튼이 밀리지 않는다 */
+const BADGE_SLOT = {
+  withTemperature: 'min-h-11 min-w-16',
+  iconOnly: 'min-h-11 min-w-11',
+} as const;
 
-/** 헤더라 경계 대신 상태별로 그리고, 위치·리포트가 없어도 날씨 화면(권한 안내·다시 시도)으로 갈 배지를 남긴다 */
-export function WeatherForecastBadge() {
+interface WeatherForecastBadgeProps {
+  /** 좁은 화면과 큰 글자에서 헤더의 남은 할 일이 잘리지 않게 기온을 뺀다 */
+  isTemperatureHidden?: boolean;
+}
+
+/** 헤더라 경계 대신 상태별로 그리고, 위치·리포트가 없어도 날씨 화면(권한 안내·다시 시도)으로 갈 배지를 남긴다. 주황 머리 위라 흰색이다 */
+export function WeatherForecastBadge({ isTemperatureHidden = false }: WeatherForecastBadgeProps) {
+  const slot = isTemperatureHidden ? BADGE_SLOT.iconOnly : BADGE_SLOT.withTemperature;
   const location = useWeatherLocation();
   // 리포트 만료마다 다시 받는 폴링이 다른 탭·화면에 가려진 동안 돌지 않게 구독을 끊는다. 다시 보이면 낡은 리포트를 바로 받는다
   const isFocused = useIsFocused();
@@ -34,70 +47,101 @@ export function WeatherForecastBadge() {
   });
 
   return match(location)
-    .with({ status: 'needsPermission' }, { status: 'denied' }, () => <WeatherForecastBadge.Empty />)
+    .with({ status: 'needsPermission' }, { status: 'denied' }, () => (
+      <WeatherForecastBadge.Empty className={slot} />
+    ))
     .with({ status: 'checking' }, { status: 'unavailable' }, { status: 'ready' }, () => {
       if (badge == null) {
-        return isPending ? <WeatherForecastBadge.Loading /> : <WeatherForecastBadge.Empty />;
+        return isPending ? (
+          <WeatherForecastBadge.Loading className={slot} />
+        ) : (
+          <WeatherForecastBadge.Empty className={slot} />
+        );
       }
       return (
-        <WeatherForecastBadge.Contents current={badge.current} serviceName={badge.serviceName} />
+        <WeatherForecastBadge.Contents
+          current={badge.current}
+          serviceName={badge.serviceName}
+          isTemperatureHidden={isTemperatureHidden}
+          className={slot}
+        />
       );
     })
     .exhaustive();
+}
+
+interface BadgeSlotProps {
+  className: string;
+}
+
+interface WeatherForecastBadgeContentsProps extends BadgeSlotProps {
+  current: CurrentWeather;
+  serviceName: string;
+  isTemperatureHidden: boolean;
 }
 
 /** 헤더 폭에는 로고(1x 38pt)를 줄이지 않고 넣을 수 없어 날씨 화면으로 보내고 접근성 이름에 공급자를 밝힌다 */
 function WeatherForecastBadgeContents({
   current,
   serviceName,
-}: {
-  current: CurrentWeather;
-  serviceName: string;
-}) {
+  isTemperatureHidden,
+  className,
+}: WeatherForecastBadgeContentsProps) {
   const { t } = useTranslation('weather');
-  const fontScaledSize = useFontScaledSize();
-  const openWeather = useOpenBadgeWeather();
   const unit = useTemperatureUnit();
   const temperature = getDisplayTemperature(current.temperature, unit);
 
   return (
-    <PressableFeedback
-      onPress={openWeather}
-      accessibilityRole="button"
+    <BadgeButton
+      condition={current.condition}
+      isDaylight={current.isDaylight}
       accessibilityLabel={t('badge.temperature', { temperature, serviceName })}
-      hitSlop={4}
-      className="min-h-11 min-w-16 justify-center"
+      className={className}
     >
-      <HStack align="center" gap={6} className="px-1">
-        <WeatherIcon
-          condition={current.condition}
-          isDaylight={current.isDaylight}
-          width={fontScaledSize(BADGE_ICON_SIZE)}
-          height={fontScaledSize(BADGE_ICON_SIZE)}
-          variant="mono"
-          colorClassName="text-gray-6"
-        />
-        <Text size="b4" weight="semibold" className="tabular-nums">
+      {!isTemperatureHidden && (
+        <Text size="b2" weight="bold" color="onSky" className="tabular-nums">
           {formatDegrees(temperature)}
         </Text>
-      </HStack>
-    </PressableFeedback>
+      )}
+    </BadgeButton>
   );
 }
 WeatherForecastBadge.Contents = WeatherForecastBadgeContents;
 
-function WeatherForecastBadgeLoading() {
-  return (
-    <HStack align="center" className="min-h-11 min-w-16 px-1">
-      <TextSkeleton size="b4" className="w-8" />
-    </HStack>
-  );
+/** 무엇이 올지 모르는 짧은 동안은 자리만 잡는다 */
+function WeatherForecastBadgeLoading({ className }: BadgeSlotProps) {
+  return <Box className={className} />;
 }
 WeatherForecastBadge.Loading = WeatherForecastBadgeLoading;
 
 /** 받은 리포트가 없을 때(권한 안내 중·조회 실패) 기온 없이 날씨 화면으로 가는 길만 남긴다 */
-function WeatherForecastBadgeEmpty() {
+function WeatherForecastBadgeEmpty({ className }: BadgeSlotProps) {
   const { t } = useTranslation('weather');
+
+  return (
+    <BadgeButton
+      condition="PARTLY_CLOUDY"
+      isDaylight
+      accessibilityLabel={t('badge.entry')}
+      className={className}
+    />
+  );
+}
+WeatherForecastBadge.Empty = WeatherForecastBadgeEmpty;
+
+interface BadgeButtonProps
+  extends BadgeSlotProps, Pick<CurrentWeather, 'condition' | 'isDaylight'> {
+  accessibilityLabel: string;
+  children?: ReactNode;
+}
+
+function BadgeButton({
+  condition,
+  isDaylight,
+  accessibilityLabel,
+  className,
+  children,
+}: BadgeButtonProps) {
   const fontScaledSize = useFontScaledSize();
   const openWeather = useOpenBadgeWeather();
 
@@ -105,27 +149,24 @@ function WeatherForecastBadgeEmpty() {
     <PressableFeedback
       onPress={openWeather}
       accessibilityRole="button"
-      accessibilityLabel={t('badge.entry')}
+      accessibilityLabel={accessibilityLabel}
       hitSlop={4}
-      className="min-h-11 min-w-16 justify-center"
+      className={cn('items-end justify-center', className)}
     >
       <HStack align="center" gap={6} className="px-1">
         <WeatherIcon
-          condition="PARTLY_CLOUDY"
-          isDaylight
+          condition={condition}
+          isDaylight={isDaylight}
           width={fontScaledSize(BADGE_ICON_SIZE)}
           height={fontScaledSize(BADGE_ICON_SIZE)}
           variant="mono"
-          colorClassName="text-gray-6"
+          colorClassName="text-on-sky"
         />
-        <Text size="b4" color="muted">
-          {t('badge.entry')}
-        </Text>
+        {children}
       </HStack>
     </PressableFeedback>
   );
 }
-WeatherForecastBadge.Empty = WeatherForecastBadgeEmpty;
 
 function useOpenBadgeWeather() {
   const router = useRouter();

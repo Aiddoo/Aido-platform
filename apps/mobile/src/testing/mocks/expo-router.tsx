@@ -141,6 +141,16 @@ Toolbar.MenuAction = function ToolbarMenuAction({
   ) : null;
 };
 
+Toolbar.View = function ToolbarView({
+  hidden,
+  children,
+}: {
+  hidden?: boolean;
+  children: ReactNode;
+}) {
+  return hidden ? null : children;
+};
+
 interface LinkPressEvent {
   defaultPrevented: boolean;
   preventDefault: () => void;

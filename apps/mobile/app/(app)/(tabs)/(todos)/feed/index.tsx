@@ -30,6 +30,7 @@ import { MyCalendar } from '@src/features/planning/todo/components/calendar/my-c
 import { RepeatHorizonHint } from '@src/features/planning/todo/components/calendar/repeat-horizon-hint';
 import { FriendTodoList } from '@src/features/planning/todo/components/friend-todo-list';
 import { TodoCarryOverCard } from '@src/features/planning/todo/components/todo-carry-over-card';
+import { TodoDaySummary } from '@src/features/planning/todo/components/todo-day-summary/todo-day-summary';
 import { TodoList } from '@src/features/planning/todo/components/todo-list';
 import { useCarryOverTodos } from '@src/features/planning/todo/hooks/use-carry-over-todos';
 import {
@@ -52,6 +53,7 @@ import {
   getBottomFeedGuide,
   getTopFeedGuide,
 } from '@src/features/planning/todo/utils/feed-guide.view-model';
+import { hasRoomForTemperature } from '@src/features/planning/todo/utils/todo-day-summary.geometry';
 import { FriendStrip } from '@src/features/social/friend/components/friend-strip';
 import type { FriendUser } from '@src/features/social/friend/domains/friend.model';
 import {
@@ -69,7 +71,10 @@ import { FriendTodoNudgeAction } from '@src/features/social/nudge/components/fri
 import { NudgeLimitBanner } from '@src/features/social/nudge/components/nudge-limit-banner';
 import { useFriendTodoNudgeMenuAction } from '@src/features/social/nudge/hooks/use-friend-todo-nudge-menu-action';
 import { refreshNudges } from '@src/features/social/nudge/queries/todo-nudge-cache';
+import { WeatherForecastBadge } from '@src/features/weather/components/weather-forecast-badge';
 import { refreshWeather } from '@src/features/weather/queries/weather-cache';
+import { useAppWindow } from '@src/shared/hooks/use-app-window';
+import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -120,6 +125,8 @@ export default function FeedScreen() {
   const { t } = useTranslation('todoSearch');
 
   const isInviteAvailable = useIsInviteAvailable();
+  const { width } = useAppWindow();
+  const hasTemperature = hasRoomForTemperature({ width, fontScaleRatio: useFontScaleRatio() });
 
   // 피드를 내리기 시작하면 위에 떠 있는 친구 줄 안내가 내용을 가리지 않게 닫는다
   const [hasScrolledFeed, setHasScrolledFeed] = useState(false);
@@ -135,7 +142,10 @@ export default function FeedScreen() {
 
   return (
     <>
-      <NotificationBellToolbar>
+      <NotificationBellToolbar isOnColor>
+        <Stack.Toolbar.View hidesSharedBackground>
+          <WeatherForecastBadge isTemperatureHidden={!hasTemperature} />
+        </Stack.Toolbar.View>
         {/* 내 할 일만 찾아 친구 피드에서는 감춘다 */}
         <Stack.Toolbar.Button
           hidden={friendId != null}
@@ -144,9 +154,10 @@ export default function FeedScreen() {
           onPress={() => pushOnce('/search')}
         />
       </NotificationBellToolbar>
+      <TodoDaySummary />
       <AdaptivePane
         primary={
-          <Box flex={1} className="bg-white" testID="feed-screen">
+          <Box flex={1} className="bg-background" testID="feed-screen">
             {/* 친구 줄은 세로 레일 밑까지 밀리고 내용만 레일을 피해 스스로 inset을 둔다 */}
             <QueryErrorBoundary fallback={FriendStrip.Error}>
               <Suspense fallback={<FriendStrip.Loading />}>
@@ -187,7 +198,7 @@ export default function FeedScreen() {
         }
         secondary={match(selectedTodoId)
           .with(undefined, () => (
-            <StyledSafeAreaView edges={['left', 'right']} className="flex-1 bg-white">
+            <StyledSafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
               <TodoDetailSummary.Empty />
             </StyledSafeAreaView>
           ))
@@ -195,7 +206,7 @@ export default function FeedScreen() {
             <KeyboardBottomGapProvider key={id}>
               <StyledSafeAreaView
                 edges={['left', 'right']}
-                className="flex-1 bg-white"
+                className="flex-1 bg-background"
                 testID="todo-detail"
               >
                 {/* 펼친 피드의 오른쪽 칸이라 네이티브 헤더가 없어 제목 줄을 직접 두고, 뒤로가기는 선택만 푼다 */}

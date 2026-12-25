@@ -215,6 +215,13 @@
     "allDone": "다 했어요",
     "categoryCount": "{{completed}}/{{total}}"
   },
+  "daySummary": {
+    "remaining": "<lead>남은 할 일</lead><count/><unit>개</unit>",
+    "remainingLabel": "남은 할 일 {{count}}개",
+    "completeToday": "오늘 다 했어요",
+    "completeOn": "{{date}} 다 했어요",
+    "empty": "비어 있어요"
+  },
   "carryOver": {
     "title": "어제 남은 할 일 {{count}}개",
     "move": "가져오기",
