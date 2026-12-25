@@ -12,8 +12,10 @@ import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useStat
 import { type SharedValue, useSharedValue } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
+import { VOICE_RECORDING_SAVE_WAIT_MS } from '../constants/voice-note.constants';
 import {
   AUTO_FINISH_SILENCE_MS,
+  RECOGNIZER_END_TIMEOUT_MS,
   VOICE_NO_VOLUME_GAP_MS,
   VOICE_PREPARING_TIMEOUT_MS,
 } from '../constants/voice.constants';
@@ -36,11 +38,18 @@ import {
 } from '../domains/voice-transcript.model';
 import { VoiceRecognizerSession } from '../services/voice-recognizer.session';
 import { toAbandonedCaptureOutcome, toCaptureOutcome } from '../utils/voice-analytics';
+import { useOnMicrophoneLeave } from './use-on-microphone-leave';
 import { useSpeechEvent } from './use-speech-event';
 import {
   useVoiceCaptureTelemetry,
   type VoiceCaptureTelemetry,
 } from './use-voice-capture-telemetry';
+
+/** 닫은 구간의 답을 기다리는 시간. 녹음은 마지막 글자와 파일이 늦게 와 더 기다린 뒤 놓는다 */
+const RELEASE_AFTER_MS = {
+  quick: RECOGNIZER_END_TIMEOUT_MS,
+  note: VOICE_RECORDING_SAVE_WAIT_MS,
+} as const satisfies Record<VoiceCaptureMode, number>;
 
 interface UseVoiceCaptureSessionOptions {
   entry: VoiceCaptureEntry;
@@ -89,7 +98,7 @@ export interface VoiceCaptureControls {
   getElapsedMs: () => number;
 }
 
-/** 시트가 세션을 소유해 회전에도 끊기지 않고, 백그라운드로 가면 글자를 확정하고 멈춰 이어 들을 수 있게 둔다 */
+/** 시트가 세션을 소유해 회전에도 끊기지 않고, 앱이 뒤로 가면 마이크를 놓고 멈춰 이어 들을 수 있게 둔다 */
 export function useVoiceCaptureSession({
   entry,
   mode = 'quick',
@@ -107,8 +116,6 @@ export function useVoiceCaptureSession({
       new VoiceRecognizerSession({
         speechRecognizer,
         isAwaitingStart: () => VoiceCapturePolicy.isAwaitingStart(machine.getState()),
-        isListening: () => VoiceCapturePolicy.shouldRestartSegment(machine.getState()),
-        isActive: () => VoiceCapturePolicy.isActive(machine.getState()),
       }),
   );
   const level = useSharedValue(0);
@@ -124,11 +131,14 @@ export function useVoiceCaptureSession({
     level,
     telemetry,
     haptics,
+    releaseAfterMs: RELEASE_AFTER_MS[mode],
     onFailed,
   };
 
   useRecognizerEvents(parts);
-  usePauseOnBackground(() => pauseCapture(parts, 'app-background'));
+  useOnMicrophoneLeave((reason) =>
+    leaveCapture(parts, reason === 'app-background' ? 'app-background' : 'interrupted'),
+  );
   const isUnmountedRef = useIsUnmountedRef();
   // 인식기 이벤트 구독을 먼저 푼 뒤에 끊어야 abort가 보낸 `end`가 내려가는 화면의 상태를 바꾸지 않는다
   useReleaseOnUnmount(() => releaseCapture(parts));
@@ -201,6 +211,8 @@ interface VoiceCaptureParts {
   level: SharedValue<number>;
   telemetry: VoiceCaptureTelemetry;
   haptics: HapticsGateway;
+  /** 닫은 구간의 `end`를 이만큼 기다린 뒤 마이크를 놓는다 */
+  releaseAfterMs: number;
   onFailed?: (transcript: VoiceTranscript) => void;
 }
 
@@ -222,7 +234,7 @@ function finalizeCapture({ machine, telemetry }: VoiceCaptureParts) {
 }
 
 function finishCapture(parts: VoiceCaptureParts) {
-  const { machine, recognizer, silence, telemetry } = parts;
+  const { machine, recognizer, silence, telemetry, releaseAfterMs } = parts;
   silence.cancelQuiet();
   recognizer.cancelDeferredStart();
   const { previous, next } = machine.dispatch({ type: 'finish', at: Date.now() });
@@ -230,21 +242,38 @@ function finishCapture(parts: VoiceCaptureParts) {
     return;
   }
   if (next.status === 'finalizing') {
-    recognizer.stopAndAwaitEnd(() => finalizeCapture(parts));
+    recognizer.close({ releaseAfterMs, onUnanswered: () => finalizeCapture(parts) });
     return;
   }
   telemetry.finished(toCaptureOutcome(next), next);
 }
 
 function pauseCapture(parts: VoiceCaptureParts, cause: VoicePauseCause) {
-  const { machine, recognizer, telemetry } = parts;
+  const { machine, recognizer, telemetry, releaseAfterMs } = parts;
   const { previous, next } = machine.dispatch({ type: 'pause', cause, at: Date.now() });
   if (previous === next) {
     return;
   }
   clearCaptureTimers(parts);
-  recognizer.stop();
+  recognizer.close({ releaseAfterMs });
   telemetry.paused(cause);
+}
+
+/** 기다리지 않고 마이크를 놓는다. 이미 닫는 중이어도 놓고, 끝내던 말은 지금까지 들은 글자로 마무리한다 */
+function leaveCapture(
+  parts: VoiceCaptureParts,
+  cause: Extract<VoicePauseCause, 'app-background' | 'interrupted'>,
+) {
+  const { machine, recognizer, telemetry } = parts;
+  const { previous, next } = machine.dispatch({ type: 'pause', cause, at: Date.now() });
+  clearCaptureTimers(parts);
+  recognizer.releaseNow();
+  if (previous !== next) {
+    telemetry.paused(cause);
+  }
+  if (next.status === 'finalizing') {
+    finalizeCapture(parts);
+  }
 }
 
 function resetCapture(parts: VoiceCaptureParts, outcome: 'cancelled' | 'upgraded') {
@@ -252,9 +281,7 @@ function resetCapture(parts: VoiceCaptureParts, outcome: 'cancelled' | 'upgraded
   const previous = machine.getState();
   clearCaptureTimers(parts);
   machine.dispatch({ type: 'cancel' });
-  if (VoiceCapturePolicy.isActive(previous)) {
-    recognizer.abort();
-  }
+  recognizer.releaseNow();
   if (VoiceCapturePolicy.shouldReportCancel(previous)) {
     telemetry.finished(toAbandonedCaptureOutcome(previous, outcome), previous);
   }
@@ -266,6 +293,7 @@ function settleFailure(
 ) {
   parts.onFailed?.(failed.transcript);
   clearCaptureTimers(parts);
+  parts.recognizer.releaseAfter(parts.releaseAfterMs);
   parts.haptics.notify('error');
   parts.telemetry.failed(failed.reason);
 }
@@ -297,6 +325,7 @@ function applyRecognizerError(parts: VoiceCaptureParts, code: SpeechErrorCode) {
   }
   if (next.status === 'paused') {
     clearCaptureTimers(parts);
+    recognizer.releaseAfter(parts.releaseAfterMs);
     telemetry.paused('interrupted');
   }
 }
@@ -326,9 +355,9 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
     const now = Date.now();
     machine.dispatch({ type: 'start', at: now });
     recognizer.noteStarted(now);
-    // 준비 중에는 멈출 수 없어 백그라운드 전환이 무시된다. 뒤늦은 시작 신호로 몰래 듣지 않는다
+    // 권한을 묻는 사이 이미 뒤로 갔으면 여는 동안 알림이 없다. 뒤늦은 시작 신호로 몰래 듣지 않는다
     if (appLifecycle.getCurrentState() === 'background') {
-      pauseCapture(parts, 'app-background');
+      leaveCapture(parts, 'app-background');
     }
   };
 
@@ -377,8 +406,8 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
   };
 
   useSpeechEvent((event) => {
-    if (event.type === 'end') {
-      recognizer.noteEnded();
+    if (event.type === 'end' && !recognizer.noteEnded()) {
+      return;
     }
     if (!VoiceCapturePolicy.isActive(machine.getState())) {
       return;
@@ -473,21 +502,6 @@ function useReleaseOnUnmount(release: () => void) {
   useEffect(() => () => releaseOnUnmount(), []);
 }
 
-function usePauseOnBackground(onBackground: () => void) {
-  const appLifecycle = useAppLifecycle();
-  const handleBackground = useEffectEvent(onBackground);
-
-  useEffect(
-    () =>
-      appLifecycle.subscribe((nextState) => {
-        if (nextState === 'background') {
-          handleBackground();
-        }
-      }),
-    [appLifecycle],
-  );
-}
-
 interface UseCaptureLimitOptions {
   parts: VoiceCaptureParts;
   isListening: boolean;
@@ -535,7 +549,7 @@ function usePreparingTimeout({ parts, isPreparing }: UsePreparingTimeoutOptions)
     getDelayMs: () => VOICE_PREPARING_TIMEOUT_MS,
     restartKey: null,
     onTimeout: () => {
-      parts.recognizer.abort();
+      parts.recognizer.releaseNow();
       applyRecognizerUnresponsive(parts, 'preparing-timeout');
     },
   });
@@ -712,7 +726,7 @@ function useChangeCaptureLocale({
       telemetry.localeChanged(locale, canRecognizeOnDevice);
     }
     if (VoiceCapturePolicy.shouldRestartSegment(machine.getState())) {
-      recognizer.stop();
+      recognizer.close({ releaseAfterMs: parts.releaseAfterMs });
     }
   };
 

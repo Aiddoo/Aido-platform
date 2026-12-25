@@ -51,6 +51,8 @@ export interface VoiceRecognizerLink {
   isRunning: boolean;
   /** 지금 구간에 앱이 stop을 불렀다. 그 구간의 `end`나 다음 시작까지 유지한다 */
   isStopRequested: boolean;
+  /** abort로 끊은 구간의 `end`가 아직 오지 않았다. 바로 새 구간을 열면 그 `end`가 새 구간의 시작보다 먼저 온다 */
+  isAbortEndPending: boolean;
   lastStartedAt: number;
   quickEndCount: number;
   lastTextAt: number | null;
@@ -67,7 +69,8 @@ export type VoiceRecognizerLinkEvent =
   | { type: 'stop-requested' }
   /** 글자 없이 말소리만 들려 구간을 닫는다 */
   | { type: 'stall-restarted'; at: number }
-  /** `end`를 받았거나 abort로 끝난 것으로 본다 */
+  /** abort로 마이크를 놓았다. `end`를 기다리지 않고 끝난 것으로 본다 */
+  | { type: 'aborted' }
   | { type: 'ended' }
   | { type: 'text-heard'; transcript: string; at: number }
   | { type: 'volume-sampled'; level: number; at: number };
@@ -76,6 +79,7 @@ export function createVoiceRecognizerLink(): VoiceRecognizerLink {
   return {
     isRunning: false,
     isStopRequested: false,
+    isAbortEndPending: false,
     lastStartedAt: 0,
     quickEndCount: 0,
     lastTextAt: null,
@@ -131,6 +135,11 @@ export const VoiceRecognizerLinkPolicy = {
     return link.isRunning;
   },
 
+  // 새 구간은 시작을 먼저 알린다. 시작 전에 온 `end`는 앞에서 끊은 구간의 것이라 새 구간을 닫지 않는다
+  isEndOfAbortedSegment(link: VoiceRecognizerLink): boolean {
+    return link.isRunning && link.isAbortEndPending;
+  },
+
   isRestartLooping(link: VoiceRecognizerLink, now: number): boolean {
     return getQuickEndCount(link, now) >= VOICE_RESTART_LOOP.limit;
   },
@@ -166,6 +175,7 @@ export const VoiceRecognizerLinkPolicy = {
       }))
       .with({ type: 'started' }, ({ at }) => ({
         ...link,
+        isAbortEndPending: false,
         stallWatch: createVoiceStallWatch(at, link.stallWatch.lastRestartAt),
       }))
       .with({ type: 'stop-requested' }, () => ({ ...link, isStopRequested: true }))
@@ -173,7 +183,17 @@ export const VoiceRecognizerLinkPolicy = {
         ...link,
         stallWatch: createVoiceStallWatch(at, at),
       }))
-      .with({ type: 'ended' }, () => ({ ...link, isRunning: false, isStopRequested: false }))
+      .with({ type: 'aborted' }, () => ({
+        ...link,
+        isRunning: false,
+        isStopRequested: false,
+        isAbortEndPending: true,
+      }))
+      .with({ type: 'ended' }, () =>
+        this.isEndOfAbortedSegment(link)
+          ? link
+          : { ...link, isRunning: false, isStopRequested: false, isAbortEndPending: false },
+      )
       .with({ type: 'text-heard' }, ({ transcript, at }) => ({
         ...link,
         lastTranscript: transcript,

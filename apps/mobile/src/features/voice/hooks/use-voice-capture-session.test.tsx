@@ -75,6 +75,11 @@ function SessionProbe({
       />
       <Pressable accessibilityRole="button" accessibilityLabel="finish" onPress={session.finish} />
       <Pressable accessibilityRole="button" accessibilityLabel="pause" onPress={session.pause} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="interrupt"
+        onPress={session.interrupt}
+      />
       <Pressable accessibilityRole="button" accessibilityLabel="resume" onPress={session.resume} />
       <Pressable
         accessibilityRole="button"
@@ -106,6 +111,9 @@ async function renderSession({
   const analytics = createAnalyticsStub();
   const errorReporter = createErrorReporterStub();
   const onCaptured = jest.fn().mockResolvedValue(null);
+  const di = createTestDi({
+    ports: { speechRecognizer, appLifecycle, analytics, logger, errorReporter },
+  });
   const { unmount } = await renderScreen(
     <SessionProbe
       onCaptured={onCaptured}
@@ -113,13 +121,9 @@ async function renderSession({
       maxSeconds={maxSeconds}
       onLimitReached={onLimitReached}
     />,
-    {
-      di: createTestDi({
-        ports: { speechRecognizer, appLifecycle, analytics, logger, errorReporter },
-      }),
-    },
+    { di },
   );
-  return { speechRecognizer, appLifecycle, analytics, errorReporter, onCaptured, unmount };
+  return { speechRecognizer, appLifecycle, analytics, errorReporter, onCaptured, unmount, di };
 }
 
 describe('useVoiceCaptureSession', () => {
@@ -554,19 +558,25 @@ describe('useVoiceCaptureSession', () => {
         expect(screen.getByTestId('status')).toHaveTextContent('listening');
       });
 
-      it('끝내는 중에는 답이 없어도 abort로 끊지 않는다', async () => {
+      it('멈춘 구간을 닫는 사이 끝내면 마지막 글자를 3초까지 기다린 뒤에 놓는다', async () => {
         // Given
-        const user = userEvent.setup();
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
         const { speechRecognizer } = await beginNote();
         await hearText(speechRecognizer, '남길 말');
         await hearVolume(speechRecognizer, VOICE, 6_100);
 
         // When
         await user.press(screen.getByRole('button', { name: 'finish' }));
-        await act(async () => jest.advanceTimersByTimeAsync(1_000));
+        await act(async () => jest.advanceTimersByTimeAsync(2_900));
 
         // Then
         expect(speechRecognizer.abort).not.toHaveBeenCalled();
+
+        // When
+        await act(async () => jest.advanceTimersByTimeAsync(200));
+
+        // Then
+        expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
       });
 
       it('글자가 계속 오면 말소리가 길어도 다시 열지 않는다', async () => {
@@ -759,20 +769,19 @@ describe('useVoiceCaptureSession', () => {
   });
 
   describe('앱이 백그라운드로 갈 때', () => {
-    it('시작 준비 중에 내려갔다면 시작 신호가 와도 듣지 않고 멈춘 채 기다린다', async () => {
+    it('시작 준비 중에 뒤로 가면 바로 놓고 늦은 시작 신호가 와도 듣지 않는다. 돌아와 누르면 이어 듣는다', async () => {
       // Given
       const user = userEvent.setup();
       const { speechRecognizer, appLifecycle } = await renderSession({ mode: 'note' });
       await user.press(screen.getByRole('button', { name: 'begin' }));
-      await act(async () => appLifecycle.emit('background'));
-      expect(screen.getByTestId('status')).toHaveTextContent('preparing');
 
       // When
+      await act(async () => appLifecycle.emit('background'));
       await act(async () => speechRecognizer.emit({ type: 'start' }));
 
       // Then
       expect(screen.getByTestId('status')).toHaveTextContent('paused');
-      expect(speechRecognizer.stop).toHaveBeenCalledTimes(1);
+      expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
 
       // When
       await act(async () => speechRecognizer.emit({ type: 'end' }));
@@ -785,20 +794,45 @@ describe('useVoiceCaptureSession', () => {
       expect(screen.getByTestId('status')).toHaveTextContent('listening');
     });
 
-    it('시작 신호 전에 돌아왔다면 그대로 듣는다', async () => {
+    it('권한을 묻는 사이 이미 뒤로 갔으면 시작 신호가 와도 듣지 않고 바로 놓는다', async () => {
       // Given
       const user = userEvent.setup();
-      const { speechRecognizer, appLifecycle } = await renderSession({ mode: 'note' });
-      await user.press(screen.getByRole('button', { name: 'begin' }));
+      const { speechRecognizer, appLifecycle } = await renderSession();
       await act(async () => appLifecycle.emit('background'));
-      await act(async () => appLifecycle.emit('active'));
+      await user.press(screen.getByRole('button', { name: 'begin' }));
 
       // When
       await act(async () => speechRecognizer.emit({ type: 'start' }));
 
       // Then
-      expect(screen.getByTestId('status')).toHaveTextContent('listening');
-      expect(speechRecognizer.stop).not.toHaveBeenCalled();
+      expect(screen.getByTestId('status')).toHaveTextContent('paused');
+      expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
+    });
+
+    it('끝내는 중에 뒤로 가면 답을 기다리지 않고 놓고 지금까지 들은 글자를 한 번만 넘긴다', async () => {
+      // Given
+      const user = userEvent.setup();
+      const { speechRecognizer, appLifecycle, onCaptured } = await renderSession();
+      await user.press(screen.getByRole('button', { name: 'begin' }));
+      await act(async () => speechRecognizer.emit({ type: 'start' }));
+      await act(async () =>
+        speechRecognizer.emit({
+          type: 'result',
+          transcript: '듣던 말',
+          isFinal: false,
+          segments: [],
+        }),
+      );
+      await user.press(screen.getByRole('button', { name: 'finish' }));
+
+      // When
+      await act(async () => appLifecycle.emit('background'));
+      await act(async () => speechRecognizer.emit({ type: 'end' }));
+
+      // Then
+      expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
+      expect(onCaptured).toHaveBeenCalledTimes(1);
+      expect(onCaptured).toHaveBeenCalledWith('듣던 말');
     });
 
     it('듣던 구간을 멈추고 돌아와 이어 들으면 같은 옵션으로 다시 연다', async () => {
@@ -816,7 +850,7 @@ describe('useVoiceCaptureSession', () => {
 
       // Then
       expect(screen.getByTestId('status')).toHaveTextContent('paused');
-      expect(speechRecognizer.stop).toHaveBeenCalledTimes(1);
+      expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
       expect(errorReporter.addBreadcrumb).toHaveBeenCalledWith({
         category: 'voice',
         message: 'capture.paused',
@@ -1092,6 +1126,163 @@ describe('useVoiceCaptureSession', () => {
 
       // Then
       await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalledTimes(1));
+    });
+  });
+
+  describe('듣기를 떠나는 길마다 마이크를 놓는다', () => {
+    setupFakeTimersPerTest();
+
+    /** 녹음이 답을 기다리는 가장 긴 시간(3초)보다 길다 */
+    const LONGEST_WAIT_MS = 3_100;
+    const LIMIT_SECONDS = 20;
+
+    type Session = Awaited<ReturnType<typeof renderSession>>;
+    const press = (name: string) =>
+      userEvent
+        .setup({ advanceTimers: jest.advanceTimersByTime })
+        .press(screen.getByRole('button', { name }));
+
+    const beginListening = async (mode: 'quick' | 'note') => {
+      const session = await renderSession({
+        mode,
+        maxSeconds: LIMIT_SECONDS,
+        onLimitReached: jest.fn(),
+      });
+      await press('begin');
+      await act(async () => jest.advanceTimersByTimeAsync(0));
+      await act(async () => session.speechRecognizer.emit({ type: 'start' }));
+      return session;
+    };
+
+    /** `isImmediate`는 답을 기다릴 수 없어 그 자리에서 놓아야 하는 길이다 */
+    const LEAVES: {
+      way: string;
+      leave: (session: Session) => Promise<void>;
+      isImmediate?: boolean;
+    }[] = [
+      { way: '다 말했어요를 누른다', leave: () => press('finish') },
+      { way: '일시정지한다', leave: () => press('pause') },
+      { way: '그만둔다', leave: () => press('cancel') },
+      { way: '탭을 바꾸거나 다른 화면이 올라온다', leave: () => press('interrupt') },
+      {
+        way: '뒤로 가 화면이 내려간다',
+        leave: async ({ unmount }) => {
+          await act(async () => unmount());
+        },
+        isImmediate: true,
+      },
+      {
+        way: '홈으로 가거나 화면을 잠근다',
+        leave: ({ appLifecycle }) => act(async () => appLifecycle.emit('background')),
+        isImmediate: true,
+      },
+      {
+        way: '로그아웃한다',
+        leave: ({ di }) => act(async () => di.signOutEpoch.advance()),
+        isImmediate: true,
+      },
+      {
+        way: '전화가 온다',
+        leave: ({ speechRecognizer }) =>
+          act(async () => speechRecognizer.emit({ type: 'error', code: 'interrupted' })),
+      },
+      {
+        way: '이어폰이 빠지거나 다른 앱이 마이크를 가져간다',
+        leave: ({ speechRecognizer }) =>
+          act(async () => speechRecognizer.emit({ type: 'error', code: 'audio-capture' })),
+      },
+      {
+        way: '설정에서 권한을 거둔다',
+        leave: ({ speechRecognizer }) =>
+          act(async () => speechRecognizer.emit({ type: 'error', code: 'not-allowed' })),
+      },
+      {
+        way: '시간 한도가 된다',
+        leave: () => act(() => jest.advanceTimersByTimeAsync(LIMIT_SECONDS * 1_000)),
+      },
+    ];
+
+    it.each(
+      LEAVES.flatMap(({ way, leave }) => [
+        { way, leave, mode: 'quick' as const },
+        { way, leave, mode: 'note' as const },
+      ]),
+    )(
+      '$mode: $way. 인식기가 끝내 답하지 않아도 abort가 꼭 한 번 가고 타이머와 구독이 남지 않는다',
+      async ({ mode, leave }) => {
+        // Given
+        const session = await beginListening(mode);
+        const { speechRecognizer, appLifecycle, unmount } = session;
+
+        // When
+        await leave(session);
+        await act(async () => jest.advanceTimersByTimeAsync(LONGEST_WAIT_MS));
+
+        // Then
+        expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
+        expect(speechRecognizer.start).toHaveBeenCalledTimes(1);
+        expect(jest.getTimerCount()).toBe(0);
+
+        // When
+        await act(async () => unmount());
+
+        // Then
+        expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
+        expect(speechRecognizer.getListenerCount()).toBe(0);
+        expect(appLifecycle.getListenerCount()).toBe(0);
+      },
+    );
+
+    it.each(LEAVES.filter(({ isImmediate }) => isImmediate === true))(
+      '$way. 답을 기다리지 않고 그 자리에서 놓는다',
+      async ({ leave }) => {
+        // Given
+        const session = await beginListening('note');
+
+        // When
+        await leave(session);
+
+        // Then
+        expect(session.speechRecognizer.abort).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('여는 사이에 다른 화면이 올라오면 늦은 시작 신호가 와도 듣지 않는다', async () => {
+      // Given
+      const { speechRecognizer } = await renderSession();
+      await press('begin');
+      await act(async () => jest.advanceTimersByTimeAsync(0));
+
+      // When
+      await press('interrupt');
+      await act(async () => speechRecognizer.emit({ type: 'start' }));
+      await act(async () => jest.advanceTimersByTimeAsync(LONGEST_WAIT_MS));
+
+      // Then
+      expect(screen.getByTestId('status')).toHaveTextContent('paused');
+      expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('멈추고 0.5초 뒤 이어 들으면 앞 인식기가 답하지 않아도 놓은 다음에 한 번만 연다', async () => {
+      // Given
+      const { speechRecognizer } = await beginListening('note');
+      const commands: string[] = [];
+      speechRecognizer.abort.mockImplementation(() => commands.push('abort'));
+      speechRecognizer.start.mockImplementation(() => commands.push('start'));
+      await press('pause');
+      await act(async () => jest.advanceTimersByTimeAsync(500));
+
+      // When
+      await press('resume');
+      await act(async () => jest.advanceTimersByTimeAsync(LONGEST_WAIT_MS));
+      // 놓은 앞 구간의 end는 새 구간의 시작 신호보다 먼저 온다
+      await act(async () => speechRecognizer.emit({ type: 'end' }));
+      await act(async () => speechRecognizer.emit({ type: 'start' }));
+
+      // Then
+      expect(commands).toEqual(['abort', 'start']);
+      expect(screen.getByTestId('status')).toHaveTextContent('listening');
     });
   });
 

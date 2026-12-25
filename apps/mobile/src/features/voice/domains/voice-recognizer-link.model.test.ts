@@ -203,6 +203,29 @@ describe('VoiceRecognizerLinkPolicy', () => {
       expect(next).toMatchObject({ isRunning: false, isStopRequested: false });
     });
 
+    it('놓자마자 새 구간을 열었으면 시작 신호 전에 온 end는 앞 구간의 것이라 새 구간을 닫지 않는다', () => {
+      // Given
+      const reopened = VoiceRecognizerLinkPolicy.reduceRecognizerLink(
+        VoiceRecognizerLinkPolicy.reduceRecognizerLink(createVoiceRecognizerLink(), {
+          type: 'aborted',
+        }),
+        { type: 'start-requested', at: NOW },
+      );
+
+      // When
+      const afterStaleEnd = VoiceRecognizerLinkPolicy.reduceRecognizerLink(reopened, {
+        type: 'ended',
+      });
+      const afterOwnEnd = VoiceRecognizerLinkPolicy.reduceRecognizerLink(
+        VoiceRecognizerLinkPolicy.reduceRecognizerLink(afterStaleEnd, { type: 'started', at: NOW }),
+        { type: 'ended' },
+      );
+
+      // Then
+      expect(afterStaleEnd.isRunning).toBe(true);
+      expect(afterOwnEnd.isRunning).toBe(false);
+    });
+
     it('같은 글자가 다시 오면 마지막 글자 시각을 옮기지 않는다', () => {
       // Given
       const heard = VoiceRecognizerLinkPolicy.reduceRecognizerLink(createVoiceRecognizerLink(), {

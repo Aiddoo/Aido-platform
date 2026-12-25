@@ -1,6 +1,5 @@
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import { useTranslation } from '@src/shared/i18n';
 import { IconButton, type IconButtonProps, MicIcon, PauseIcon } from '@src/shared/ui';
 import { useRef } from 'react';
@@ -25,13 +24,8 @@ export function DictationButton({
   const { t } = useTranslation('voice');
   const fontScaledSize = useFontScaledSize();
   const baseTextRef = useRef('');
-  const { isListening, start, stop } = useDictation({
+  const [{ isListening }, { start, stop }] = useDictation({
     onResult: (transcript) => onChange(`${baseTextRef.current}${transcript}`),
-  });
-  useOnScreenBlur(() => {
-    if (isListening) {
-      stop();
-    }
   });
 
   const handlePress = () => {

@@ -220,12 +220,16 @@ export const VoiceCapturePolicy = {
             transcript: VoiceTranscriptPolicy.applyResult(current.transcript, result),
           }),
         )
-        .with([{ status: 'listening' }, { type: 'pause' }], ([current, { cause, at }]) => ({
-          ...toFinishedSegment(current, at),
-          pauseCount: current.pauseCount + 1,
-          status: 'paused',
-          cause,
-        }))
+        // 여는 사이에 떠나도 멈춘다. 그대로 두면 떠난 뒤에 마이크가 열린다
+        .with(
+          [{ status: P.union('preparing', 'listening') }, { type: 'pause' }],
+          ([current, { cause, at }]) => ({
+            ...toFinishedSegment(current, at),
+            pauseCount: current.pauseCount + 1,
+            status: 'paused',
+            cause,
+          }),
+        )
         .with(
           [{ status: P.union('preparing', 'listening') }, { type: 'finish' }],
           ([current, { at }]) => ({
@@ -374,8 +378,8 @@ export const VoiceCapturePolicy = {
     return Math.max(0, maxSeconds * SECOND_MS - this.getElapsedMs(state, now));
   },
 
-  // 빠른 말하기의 한 번 길이를 다 썼다. 멈춘 원인과 무관하게 이어 들을 시간이 없어 말로 메모하기로 넘긴다
-  shouldOfferVoiceNote(state: VoiceCaptureState, maxSeconds: number): boolean {
+  // 한 번에 들을 수 있는 길이를 다 썼다. 멈춘 원인과 무관하게 이어 들을 시간이 없다
+  hasReachedCaptureLimit(state: VoiceCaptureState, maxSeconds: number): boolean {
     return state.status === 'paused' && state.elapsedMs >= maxSeconds * SECOND_MS;
   },
 };

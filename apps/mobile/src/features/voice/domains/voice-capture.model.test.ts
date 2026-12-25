@@ -68,6 +68,26 @@ describe('VoiceCapturePolicy', () => {
       expect(state.transcript.sentences).toEqual(['장보기']);
     });
 
+    it('여는 사이에 떠나면 멈추고 뒤늦은 시작 신호로 듣지 않는다', () => {
+      // Given
+      const preparing = createCaptureState({ status: 'preparing', elapsedMs: 2_000 });
+
+      // When
+      const paused = VoiceCapturePolicy.reduceVoiceCapture(preparing, {
+        type: 'pause',
+        cause: 'interrupted',
+        at: NOW,
+      });
+      const afterLateStart = VoiceCapturePolicy.reduceVoiceCapture(paused, {
+        type: 'start',
+        at: NOW + 100,
+      });
+
+      // Then
+      expect(paused).toMatchObject({ status: 'paused', cause: 'interrupted', elapsedMs: 2_000 });
+      expect(afterLateStart).toBe(paused);
+    });
+
     it('일시정지 중 늦게 도착한 마지막 결과도 받는다', () => {
       // Given
       const paused = createCaptureState({ status: 'paused', cause: 'app-background' });
@@ -573,7 +593,7 @@ describe('VoiceCapturePolicy', () => {
     });
   });
 
-  describe('shouldOfferVoiceNote', () => {
+  describe('hasReachedCaptureLimit', () => {
     const LIMIT_SECONDS = 90;
     const causes = ['limit', 'user', 'interrupted', 'app-background'] as const;
 
@@ -590,7 +610,7 @@ describe('VoiceCapturePolicy', () => {
         const paused = createCaptureState({ status: 'paused', cause, elapsedMs });
 
         // When
-        const offers = VoiceCapturePolicy.shouldOfferVoiceNote(paused, LIMIT_SECONDS);
+        const offers = VoiceCapturePolicy.hasReachedCaptureLimit(paused, LIMIT_SECONDS);
 
         // Then
         expect(offers).toBe(expected);
@@ -606,7 +626,7 @@ describe('VoiceCapturePolicy', () => {
       });
 
       // When
-      const offers = VoiceCapturePolicy.shouldOfferVoiceNote(listening, LIMIT_SECONDS);
+      const offers = VoiceCapturePolicy.hasReachedCaptureLimit(listening, LIMIT_SECONDS);
 
       // Then
       expect(offers).toBe(false);

@@ -15,16 +15,23 @@ interface VoiceRecognizerSessionPorts {
   speechRecognizer: Pick<SpeechRecognizer, 'start' | 'stop' | 'abort'>;
   /** 인식기의 시작을 아직 기다리는가. 미뤄 둔 시작은 그 사이 그만두지 않았을 때만 연다 */
   isAwaitingStart: () => boolean;
-  /** 사용자가 끝내지 않은 구간을 아직 듣는가. stop에 답이 없을 때의 abort는 이때만 보낸다 */
-  isListening: () => boolean;
-  /** 놓을 때 끊을 듣기가 열려 있는가 */
-  isActive: () => boolean;
+}
+
+interface CloseOptions {
+  /** 이 안에 `end`가 오지 않으면 abort로 마이크를 놓는다 */
+  releaseAfterMs: number;
+  /** `end`가 오지 않아 끝난 것으로 볼 때 부른다. 열린 구간이 없으면 기다리지 않고 바로 부른다 */
+  onUnanswered?: () => void;
 }
 
 /** stop 뒤 `end`를 기다리는 일. 이름 하나에 타이머 하나라 다시 걸면 앞의 것을 지운다 */
-type EndWait = 'finalize' | 'deferredStart' | 'stallAbort';
+type EndWait = 'finalize' | 'release' | 'deferredStart';
 
-/** 인식기 명령과 그리지 않는 연결 상태, `end` 대기 타이머를 React 밖에 둔다. 놓은 뒤에도 막지 않아 effect가 다시 돌아 붙은 훅이 이어 쓴다 */
+/**
+ * 마이크를 한 번 여닫는 일. 인식기 명령과 그리지 않는 연결 상태, `end` 대기 타이머를 React 밖에 둔다.
+ * 마이크를 닫는 길은 `close`(답을 기다린다)와 `releaseNow`(바로 놓는다) 둘뿐이다.
+ * 놓은 뒤에도 막지 않아 effect가 다시 돌아 붙은 훅이 이어 쓴다
+ */
 export class VoiceRecognizerSession {
   readonly #ports: VoiceRecognizerSessionPorts;
   readonly #endWaits = createTimerSlots<EndWait>();
@@ -41,6 +48,9 @@ export class VoiceRecognizerSession {
   setStartOptions = (options: SpeechStartOptions | null): void => {
     this.#startOptions = options;
   };
+
+  /** 인식기에 맡긴 구간이 아직 끝나지 않았다. 마이크를 쥐고 있을 수 있는 동안이다 */
+  isRunning = (): boolean => this.#link.isRunning;
 
   /** 지금 구간에 앱이 stop을 불렀다. 그 구간의 오류는 실패가 아니라 멈춤 응답일 수 있다 */
   isStopRequested = (): boolean => this.#link.isStopRequested;
@@ -68,6 +78,8 @@ export class VoiceRecognizerSession {
     if (options == null || !this.#ports.isAwaitingStart()) {
       return;
     }
+    // 앞 구간이 끝내 답하지 않았으면 먼저 놓는다. 그대로 열면 앞 인식기가 마이크를 쥔 채 둘이 된다
+    this.releaseNow();
     this.#update({ type: 'start-requested', at: Date.now() });
     this.#open(options);
   };
@@ -88,22 +100,35 @@ export class VoiceRecognizerSession {
     return true;
   };
 
-  /** 지금 구간을 닫는다. 그 구간의 `end`가 오면 실패가 아니라 멈춤 응답으로 본다 */
-  stop = (): void => {
+  /** 지금 구간을 닫고 마지막 글자와 파일을 기다린다. stop에 답하지 않는 Android 기기가 있어 시간이 지나면 놓는다 */
+  close = ({ releaseAfterMs, onUnanswered }: CloseOptions): void => {
+    if (!this.#link.isRunning) {
+      onUnanswered?.();
+      return;
+    }
     this.#update({ type: 'stop-requested' });
     this.#ports.speechRecognizer.stop();
+    if (onUnanswered != null) {
+      this.#endWaits.set('finalize', onUnanswered, RECOGNIZER_END_TIMEOUT_MS);
+    }
+    this.releaseAfter(releaseAfterMs);
   };
 
-  /** 구간을 닫고 `end`를 기다린다. 답이 없는 기기에서는 잠시 뒤 끝난 것으로 보고 `onUnanswered`를 부른다 */
-  stopAndAwaitEnd = (onUnanswered: () => void): void => {
-    this.stop();
-    this.#endWaits.set('finalize', onUnanswered, RECOGNIZER_END_TIMEOUT_MS);
+  /** 인식기가 스스로 멈췄다고 알린 뒤에도 `end`가 없으면 놓는다 */
+  releaseAfter = (delayMs: number): void => {
+    if (this.#link.isRunning) {
+      this.#endWaits.set('release', this.releaseNow, delayMs);
+    }
   };
 
-  // abort는 바로 끝난 것으로 본다. 다음 시작은 어댑터가 abort 뒤에 차례로 처리한다
-  abort = (): void => {
+  /** 답을 기다리지 않고 마이크를 놓는다. 앱이 뒤로 가면 Android가 JS 타이머를 멈춰 기다릴 수 없다. 쓰던 녹음 파일은 그때까지 쓴 만큼 온다 */
+  releaseNow = (): void => {
+    this.#endWaits.clear('release');
+    if (!this.#link.isRunning) {
+      return;
+    }
     this.#ports.speechRecognizer.abort();
-    this.#update({ type: 'ended' });
+    this.#update({ type: 'aborted' });
   };
 
   noteStarted = (at: number): void => {
@@ -114,11 +139,15 @@ export class VoiceRecognizerSession {
     this.#update({ type: 'text-heard', transcript, at });
   };
 
-  /** `end`를 받았다. stop의 답을 기다리던 끝내기·abort 타이머는 더 필요 없다. 미뤄 둔 시작은 부른 쪽이 연다 */
-  noteEnded = (): void => {
+  /** `end`를 받았다. 새 구간을 연 뒤에 온, 앞에서 끊은 구간의 것이면 false다. 미뤄 둔 시작은 부른 쪽이 연다 */
+  noteEnded = (): boolean => {
+    if (VoiceRecognizerLinkPolicy.isEndOfAbortedSegment(this.#link)) {
+      return false;
+    }
     this.#update({ type: 'ended' });
     this.#endWaits.clear('finalize');
-    this.#endWaits.clear('stallAbort');
+    this.#endWaits.clear('release');
+    return true;
   };
 
   sampleVolume = (level: number, at: number): void => {
@@ -129,31 +158,20 @@ export class VoiceRecognizerSession {
   isStalled = (state: Pick<VoiceCaptureState, 'status'>, now: number): boolean =>
     VoiceRecognizerLinkPolicy.shouldRestartStalledRecognizer(this.#link, state, now);
 
-  /** 멈춘 인식기는 stop에 답하지 않을 수 있어 잠시 뒤 abort로 end를 받고, 곧바로 새로 열면 Android가 파일을 버려 그 end 뒤에 연다 */
+  /** 글자가 멈춘 구간을 닫는다. 곧바로 새로 열면 Android가 파일을 버려 그 `end` 뒤에 부른 쪽이 연다 */
   closeStalledSegment = (now: number): void => {
     this.#update({ type: 'stall-restarted', at: now });
-    this.stop();
-    this.#endWaits.set(
-      'stallAbort',
-      () => {
-        if (this.#ports.isListening()) {
-          this.#ports.speechRecognizer.abort();
-        }
-      },
-      RECOGNIZER_END_TIMEOUT_MS,
-    );
+    this.close({ releaseAfterMs: RECOGNIZER_END_TIMEOUT_MS });
   };
 
   cancelEndWaits = (): void => {
     this.#endWaits.clearAll();
   };
 
-  /** 타이머를 지우고 듣던 구간이 있으면 끊는다. 명령과 이벤트는 막지 않아 다시 붙은 훅이 이어 쓴다 */
+  /** 타이머를 지우고 쥐고 있던 마이크를 놓는다. 명령과 이벤트는 막지 않아 다시 붙은 훅이 이어 쓴다 */
   dispose = (): void => {
     this.cancelEndWaits();
-    if (this.#ports.isActive()) {
-      this.#ports.speechRecognizer.abort();
-    }
+    this.releaseNow();
   };
 
   #update = (event: VoiceRecognizerLinkEvent): void => {

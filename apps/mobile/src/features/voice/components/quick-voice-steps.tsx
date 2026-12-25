@@ -96,7 +96,7 @@ export function QuickVoiceListening({
   const { t } = useTranslation('voice');
   const isPaused = state.status === 'paused';
   const isListening = state.status === 'listening';
-  const isOverLimit = VoiceCapturePolicy.shouldOfferVoiceNote(state, QUICK_CAPTURE_MAX_SECONDS);
+  const isOverLimit = VoiceCapturePolicy.hasReachedCaptureLimit(state, QUICK_CAPTURE_MAX_SECONDS);
   const canFinish = VoiceCapturePolicy.canFinish(state);
 
   return (
