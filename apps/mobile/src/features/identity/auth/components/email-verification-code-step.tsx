@@ -20,8 +20,9 @@ interface EmailVerificationCodeStepProps extends Pick<
   'isSeparated'
 > {
   email: string;
-  /** 서버가 이 코드를 거절해 돌아왔다. 칸을 오류로 보이고 비운 채 연다 */
+  /** 서버가 이 코드를 거절해 돌아왔다. 칸을 오류로 보이고 비운 채 연다. 처음 열 때만 읽는다 */
   isRejected?: boolean;
+  /** 다시 보내는 중에도 코드를 적으면 확인이 시작된다. 두 요청은 서로 막지 않아 함께 참일 수 있다 */
   isVerifying?: boolean;
   isResending?: boolean;
   /** 코드를 모두 입력하면 호출한다. reject하면 입력을 비우고 오류 상태로 표시한다. */

@@ -112,6 +112,7 @@ export default function SignUpScreen() {
   const signUp = useMutation(useRegisterMutationOptions());
 
   const terms = useTermsSheet();
+  const dismissKeyboard = useDismissKeyboard();
 
   const isUserInfoStep = stepper.step === 'name' || stepper.step === 'email';
 
@@ -148,14 +149,48 @@ export default function SignUpScreen() {
     />
   );
 
+  // 칸마다 검사하면 한 번 누를 때 세 번 돈다. 값을 모두 넣고 한 번만 검사한다
+  const changeAgreement = (agreement: TermsAgreement) => {
+    form.setValues(agreement, { shouldDirty: true });
+    form.trigger();
+  };
+
+  const openTerms = () => {
+    dismissKeyboard();
+    terms.onOpenChange(true);
+  };
+
   const renderPassword = ({ step }: { step: PasswordStepName }) => (
-    <PasswordStep
-      form={form}
-      step={step}
-      onNext={() => stepper.history.push('passwordConfirm')}
-      terms={terms}
-      onSubmit={handleSignUpPress}
-    />
+    <>
+      <PasswordStep
+        form={form}
+        step={step}
+        isTermsOpen={terms.isOpen}
+        onNext={step === 'password' ? () => stepper.history.push('passwordConfirm') : openTerms}
+      />
+
+      {/* 동의 칸과 시작 버튼만 그 값을 구독해 시트를 누를 때 화면은 다시 그려지지 않는다 */}
+      <Watch
+        control={form.control}
+        name={['termsAgreed', 'privacyAgreed', 'isMarketingAgreed']}
+        render={([termsAgreed, privacyAgreed, isMarketingAgreed]) => (
+          <FormState
+            control={form.control}
+            render={({ isValid, isSubmitting }) => (
+              <TermsAgreementBottomSheet
+                isOpen={terms.isOpen}
+                onOpenChange={terms.onOpenChange}
+                value={{ termsAgreed, privacyAgreed, isMarketingAgreed }}
+                onChange={changeAgreement}
+                isSubmitDisabled={!isValid}
+                isSubmitting={isSubmitting}
+                onSubmit={handleSignUpPress}
+              />
+            )}
+          />
+        )}
+      />
+    </>
   );
 
   return (
@@ -342,13 +377,12 @@ interface PasswordStepProps {
   form: SignUpForm;
   /** 비밀번호 단계 다음 확인 단계는 비밀번호 칸 위에 확인 칸을 더한다 */
   step: PasswordStepName;
+  /** 약관 시트가 덮는 동안 다음 버튼은 키보드를 따라 움직이지 않는다 */
+  isTermsOpen: boolean;
   onNext: () => void;
-  terms: TermsSheet;
-  onSubmit: () => void;
 }
 
-function PasswordStep({ form, step, onNext, terms, onSubmit }: PasswordStepProps) {
-  const dismissKeyboard = useDismissKeyboard();
+function PasswordStep({ form, step, isTermsOpen, onNext }: PasswordStepProps) {
   const { t } = useTranslation('auth');
   const { control } = form;
   const formState = useFormState({ control, name: ['password', 'passwordConfirm'] });
@@ -366,130 +400,93 @@ function PasswordStep({ form, step, onNext, terms, onSubmit }: PasswordStepProps
     )
     .exhaustive();
 
-  const openNextStepOrTerms = () => {
-    if (!isNextEnabled) {
-      return;
+  const openNextStep = () => {
+    if (isNextEnabled) {
+      onNext();
     }
-    match(step)
-      .with('password', onNext)
-      .with('passwordConfirm', () => {
-        dismissKeyboard();
-        terms.onOpenChange(true);
-      })
-      .exhaustive();
-  };
-
-  // 칸마다 검사하면 한 번 누를 때 세 번 돈다. 값을 모두 넣고 한 번만 검사한다
-  const changeAgreement = (agreement: TermsAgreement) => {
-    form.setValues(agreement, { shouldDirty: true });
-    form.trigger();
   };
 
   return (
-    <>
-      <Box className="flex-1">
-        <FormStepLayout
-          title={t('signUp.passwordTitle')}
-          footer={
-            <KeyboardAdaptiveButton
-              onPress={openNextStepOrTerms}
-              isDisabled={!isNextEnabled}
-              isSticky={!terms.isOpen}
-            >
-              {t('signUp.next')}
-            </KeyboardAdaptiveButton>
-          }
-        >
-          {step === 'passwordConfirm' && (
-            <RevealedField onRevealed={() => form.setFocus('passwordConfirm')}>
-              <Controller
-                control={control}
-                name="passwordConfirm"
-                render={({ field: { ref, onChange, onBlur, value }, fieldState }) => {
-                  // 다음 버튼이 꺼진 이유를 칸을 벗어나기 전에 알린다(비밀번호 바꾸기·재설정 확인 칸과 같은 시점)
-                  const error = fieldState.isDirty ? fieldState.error : undefined;
-                  return (
-                    <PasswordInput
-                      ref={ref}
-                      label={t('signUp.passwordConfirmLabel')}
-                      placeholder={t('signUp.passwordConfirmPlaceholder')}
-                      value={value}
-                      onChange={onChange}
-                      onBlur={onBlur}
-                      textContentType="newPassword"
-                      autoComplete="new-password"
-                      returnKeyType="done"
-                      isInvalid={error != null}
-                      errorMessage={resolveValidationMessage(error, {
-                        default: 'password.mismatch',
-                      })}
-                      onSubmitEditing={openNextStepOrTerms}
-                    />
-                  );
-                }}
-              />
-              <Spacing size={20} />
-            </RevealedField>
-          )}
-
-          <Animated.View entering={FadeIn.duration(ANIMATION.durationMs.normal)}>
+    <Box className="flex-1">
+      <FormStepLayout
+        title={t('signUp.passwordTitle')}
+        footer={
+          <KeyboardAdaptiveButton
+            onPress={openNextStep}
+            isDisabled={!isNextEnabled}
+            isSticky={!isTermsOpen}
+          >
+            {t('signUp.next')}
+          </KeyboardAdaptiveButton>
+        }
+      >
+        {step === 'passwordConfirm' && (
+          <RevealedField onRevealed={() => form.setFocus('passwordConfirm')}>
             <Controller
               control={control}
-              name="password"
-              // 비밀번호를 고치면 이미 적은 확인 칸의 일치 여부도 다시 본다
-              rules={{ deps: 'passwordConfirm' }}
+              name="passwordConfirm"
               render={({ field: { ref, onChange, onBlur, value }, fieldState }) => {
-                const error = fieldState.isTouched ? fieldState.error : undefined;
+                // 다음 버튼이 꺼진 이유를 칸을 벗어나기 전에 알린다(비밀번호 바꾸기·재설정 확인 칸과 같은 시점)
+                const error = fieldState.isDirty ? fieldState.error : undefined;
                 return (
-                  <VStack gap={8}>
-                    <PasswordInput
-                      ref={ref}
-                      label={t('signUp.passwordLabel')}
-                      placeholder={t('signUp.passwordPlaceholder')}
-                      value={value}
-                      onChange={onChange}
-                      onBlur={onBlur}
-                      textContentType="newPassword"
-                      autoComplete="new-password"
-                      autoFocus={step === 'password'}
-                      submitBehavior="submit"
-                      returnKeyType="next"
-                      isInvalid={error != null}
-                      hasErrorMessage={false}
-                      onSubmitEditing={openNextStepOrTerms}
-                    />
-
-                    <PasswordStrengthIndicator password={value} />
-                  </VStack>
+                  <PasswordInput
+                    ref={ref}
+                    label={t('signUp.passwordConfirmLabel')}
+                    placeholder={t('signUp.passwordConfirmPlaceholder')}
+                    value={value}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                    textContentType="newPassword"
+                    autoComplete="new-password"
+                    returnKeyType="done"
+                    isInvalid={error != null}
+                    errorMessage={resolveValidationMessage(error, {
+                      default: 'password.mismatch',
+                    })}
+                    onSubmitEditing={openNextStep}
+                  />
                 );
               }}
             />
-          </Animated.View>
-        </FormStepLayout>
-      </Box>
-
-      {/* 동의 칸과 시작 버튼만 그 값을 구독해 시트를 누를 때 비밀번호 단계는 다시 그려지지 않는다 */}
-      <Watch
-        control={control}
-        name={['termsAgreed', 'privacyAgreed', 'isMarketingAgreed']}
-        render={([termsAgreed, privacyAgreed, isMarketingAgreed]) => (
-          <FormState
-            control={control}
-            render={({ isValid, isSubmitting }) => (
-              <TermsAgreementBottomSheet
-                isOpen={terms.isOpen}
-                onOpenChange={terms.onOpenChange}
-                value={{ termsAgreed, privacyAgreed, isMarketingAgreed }}
-                onChange={changeAgreement}
-                isSubmitDisabled={!isValid || !terms.isOpen}
-                isSubmitting={isSubmitting}
-                onSubmit={onSubmit}
-              />
-            )}
-          />
+            <Spacing size={20} />
+          </RevealedField>
         )}
-      />
-    </>
+
+        <Animated.View entering={FadeIn.duration(ANIMATION.durationMs.normal)}>
+          <Controller
+            control={control}
+            name="password"
+            // 비밀번호를 고치면 이미 적은 확인 칸의 일치 여부도 다시 본다
+            rules={{ deps: 'passwordConfirm' }}
+            render={({ field: { ref, onChange, onBlur, value }, fieldState }) => {
+              const error = fieldState.isTouched ? fieldState.error : undefined;
+              return (
+                <VStack gap={8}>
+                  <PasswordInput
+                    ref={ref}
+                    label={t('signUp.passwordLabel')}
+                    placeholder={t('signUp.passwordPlaceholder')}
+                    value={value}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                    textContentType="newPassword"
+                    autoComplete="new-password"
+                    autoFocus={step === 'password'}
+                    submitBehavior="submit"
+                    returnKeyType="next"
+                    isInvalid={error != null}
+                    hasErrorMessage={false}
+                    onSubmitEditing={openNextStep}
+                  />
+
+                  <PasswordStrengthIndicator password={value} />
+                </VStack>
+              );
+            }}
+          />
+        </Animated.View>
+      </FormStepLayout>
+    </Box>
   );
 }
 

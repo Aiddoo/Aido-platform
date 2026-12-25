@@ -51,6 +51,7 @@ interface TermsAgreementBottomSheetProps extends Omit<
 
 /** 필수(이용약관·개인정보)와 선택(혜택·소식)을 묶음으로 나눈다. 모두 동의는 둘 다 켜고, 선택은 따로 끌 수 있다 */
 export function TermsAgreementBottomSheet({
+  isOpen,
   value,
   onChange,
   onOpenChange,
@@ -69,7 +70,12 @@ export function TermsAgreementBottomSheet({
   };
 
   return (
-    <BottomSheet {...sheetProps} onOpenChange={onOpenChange} isDismissible={!isSubmitting}>
+    <BottomSheet
+      {...sheetProps}
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      isDismissible={!isSubmitting}
+    >
       <VStack gap={24}>
         <H4>{t('terms.title')}</H4>
 
@@ -117,7 +123,12 @@ export function TermsAgreementBottomSheet({
           </VStack>
         </VStack>
 
-        <Button onPress={onSubmit} isLoading={isSubmitting} isDisabled={isSubmitDisabled}>
+        {/* 가입한 뒤 시트가 내려가는 동안 다시 누르지 못하게 한다 */}
+        <Button
+          onPress={onSubmit}
+          isLoading={isSubmitting}
+          isDisabled={isSubmitDisabled || !isOpen}
+        >
           {t('terms.submit')}
         </Button>
       </VStack>
