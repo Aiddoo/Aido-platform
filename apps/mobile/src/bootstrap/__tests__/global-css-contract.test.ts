@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { TEXT_METRICS } from '@src/shared/ui/text/text-metrics';
-import { mapValues } from 'es-toolkit';
+import { difference, mapValues } from 'es-toolkit';
 
 const APP_ROOT = join(__dirname, '../../..');
 const HEROUI_COMPONENT_STYLES = join(
@@ -42,11 +42,11 @@ describe('global.css', () => {
     const provided = readClassNames(readHeroUIComponentCss());
 
     // When
-    const missing = overridden.difference(provided);
+    const missing = difference([...overridden], [...provided]);
 
     // Then
     expect(overridden.size).toBeGreaterThan(0);
-    expect([...missing]).toEqual([]);
+    expect(missing).toEqual([]);
   });
 
   it('heroui가 섞어 만드는 색은 useThemeColor가 읽는 static 구역에서 덮는다', () => {

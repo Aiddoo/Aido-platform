@@ -262,7 +262,7 @@ function ReceiptRows({ receipt, formatDate, planPrices }: ReceiptRowsProps) {
               type="paymentCheckBy"
               label={t('receipt.rows.paymentCheckBy')}
               value={t('receipt.rows.until', { date: formatDate(date) })}
-              tone="brand"
+              valueColor="accent"
             />
           ))
           .with({ type: 'nextBillingDate' }, ({ date }) => (
@@ -287,7 +287,7 @@ function ReceiptRows({ receipt, formatDate, planPrices }: ReceiptRowsProps) {
               type="paymentUnconfirmed"
               label={t('receipt.rows.subscriptionStatus')}
               value={t('receipt.rows.paymentUnconfirmed')}
-              tone="brand"
+              valueColor="accent"
             />
           ))
           .with(
