@@ -64,6 +64,11 @@ export class IsoWeek extends ValueObject<IsoWeekValue> {
     return this.startDate.add({ days: 6 });
   }
 
+  /** 이 주가 끝난 순간. 그 시간대의 다음 월요일이 시작하는 때다 */
+  closedAtIn(timezone: string): Temporal.Instant {
+    return this.endDate.add({ days: 1 }).toZonedDateTime(timezone).toInstant();
+  }
+
   /** next가 바로 다음 주인지(연말 52·53주 → 다음 해 1주 포함) */
   isFollowedBy(next: IsoWeek): boolean {
     if (next.year === this.year) {
