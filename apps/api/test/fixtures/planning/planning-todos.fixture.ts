@@ -6,6 +6,7 @@ import { MaterializeTodoOccurrencesUseCase } from "#api/modules/planning/todo-se
 import { PublishTodoSeriesEditUseCase } from "#api/modules/planning/todo-series/application/use-cases/publish-todo-series-edit.use-case";
 import { RemapFollowingOccurrencesUseCase } from "#api/modules/planning/todo-series/application/use-cases/remap-following-occurrences.use-case";
 import type { TodoSeries } from "#api/modules/planning/todo-series/domain/todo-series.aggregate";
+import { ApplyOwnedTodoChangeUseCase } from "#api/modules/planning/todos/application/use-cases/apply-owned-todo-change.use-case";
 import { ApplyTodoEventsUseCase } from "#api/modules/planning/todos/application/use-cases/apply-todo-events.use-case";
 import { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/resolve-todo-timezone.use-case";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -85,6 +86,16 @@ export function createPlanningTodoFixture(
   const mutationLock = new RecordingMutationLock();
   const categoryOwnership = createStubCategoryOwnership(categories, categoryOwners);
   const unitOfWork = new ImmediateUnitOfWork();
+  const applyOwnedTodoChange = new ApplyOwnedTodoChangeUseCase({
+    todoRepository,
+    todoReadRepository,
+    unitOfWork,
+    applyTodoEvents,
+    mutationLock,
+    clock,
+    todoCache,
+    logger,
+  });
   const ownerTimezone = new StubTodoOwnerTimezone(new Map([[userId, "Asia/Seoul"]]));
   const timezoneResolver = new ResolveTodoTimezoneUseCase({ ownerTimezone });
   const seriesCatchUp = { execute: async (_userId: string) => undefined };
@@ -138,6 +149,7 @@ export function createPlanningTodoFixture(
     todoSeriesRepository,
     todoReminder,
     applyTodoEvents,
+    applyOwnedTodoChange,
     clock,
     seriesRepository: todoSeriesRepository,
     seriesOwner,

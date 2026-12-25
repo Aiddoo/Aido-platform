@@ -4,6 +4,7 @@ import { PgBoss } from "pg-boss";
 
 import { TodoReminderSchedulerAdapter } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder-scheduler.adapter";
 import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/notification-reminders.public";
+import { ApplyOwnedTodoChangeUseCase } from "#api/modules/planning/todos/application/use-cases/apply-owned-todo-change.use-case";
 import { ApplyTodoEventsUseCase } from "#api/modules/planning/todos/application/use-cases/apply-todo-events.use-case";
 import { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/resolve-todo-timezone.use-case";
 import { SetTodoCompletedUseCase } from "#api/modules/planning/todos/application/use-cases/set-todo-completed.use-case";
@@ -94,17 +95,19 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
       clock: new FixedClock(Temporal.Instant.from("2026-11-10T00:00:00Z")),
     });
     updateSchedule = new UpdateTodoScheduleUseCase({
-      todoRepository,
-      todoReadRepository,
-      unitOfWork: uow,
-      applyTodoEvents,
-      mutationLock,
-      clock: new FixedClock(Temporal.Instant.from("2026-11-10T00:00:00Z")),
       timezoneResolver: new ResolveTodoTimezoneUseCase({
         ownerTimezone: { findTimezone: async () => SEOUL },
       }),
-      todoCache,
-      logger: new SilentLogger(),
+      applyOwnedTodoChange: new ApplyOwnedTodoChangeUseCase({
+        todoRepository,
+        todoReadRepository,
+        unitOfWork: uow,
+        applyTodoEvents,
+        mutationLock,
+        clock: new FixedClock(Temporal.Instant.from("2026-11-10T00:00:00Z")),
+        todoCache,
+        logger: new SilentLogger(),
+      }),
     });
     setCompleted = new SetTodoCompletedUseCase({
       clock: new FixedClock(Temporal.Instant.from("2026-11-10T00:00:00Z")),

@@ -39,6 +39,7 @@ import { TodoSearchReaderPort } from "./application/ports/todo-search.reader.por
 import { TodoViewCacheInvalidatorPort } from "./application/ports/todo-view-cache-invalidator.port.js";
 import { TodoRepositoryPort } from "./application/ports/todo.repository.port.js";
 import { AddTodoItemUseCase } from "./application/use-cases/add-todo-item.use-case.js";
+import { ApplyOwnedTodoChangeUseCase } from "./application/use-cases/apply-owned-todo-change.use-case.js";
 import { ApplyTodoCompletionEffectsUseCase } from "./application/use-cases/apply-todo-completion-effects.use-case.js";
 import { ApplyTodoEventsUseCase } from "./application/use-cases/apply-todo-events.use-case.js";
 import { ApplyTodoUpdateUseCase } from "./application/use-cases/apply-todo-update.use-case.js";
@@ -232,6 +233,15 @@ export const PLANNING_TODOS_PROVIDERS = [
     completionEffects: ApplyTodoCompletionEffectsUseCase,
     logger: loggerFor(AddTodoItemUseCase),
   }),
+  provideUseCase(ApplyOwnedTodoChangeUseCase, {
+    clock: ClockPort,
+    todoRepository: TodoRepositoryPort,
+    todoReadRepository: TodoReadRepositoryPort,
+    ...MUTATION,
+    applyTodoEvents: ApplyTodoEventsUseCase,
+    todoCache: TodoCachePort,
+    logger: loggerFor(ApplyOwnedTodoChangeUseCase),
+  }),
   provideUseCase(ChangeTodoCategoryUseCase, {
     clock: ClockPort,
     todoRepository: TodoRepositoryPort,
@@ -242,13 +252,7 @@ export const PLANNING_TODOS_PROVIDERS = [
     todoCache: TodoCachePort,
     logger: loggerFor(ChangeTodoCategoryUseCase),
   }),
-  provideUseCase(DeleteTodoItemUseCase, {
-    todoRepository: TodoRepositoryPort,
-    todoReadRepository: TodoReadRepositoryPort,
-    ...MUTATION,
-    todoCache: TodoCachePort,
-    logger: loggerFor(DeleteTodoItemUseCase),
-  }),
+  provideUseCase(DeleteTodoItemUseCase, { applyOwnedTodoChange: ApplyOwnedTodoChangeUseCase }),
   provideUseCase(ReorderTodoUseCase, {
     clock: ClockPort,
     todoRepository: TodoRepositoryPort,
@@ -257,14 +261,7 @@ export const PLANNING_TODOS_PROVIDERS = [
     todoCache: TodoCachePort,
     logger: loggerFor(ReorderTodoUseCase),
   }),
-  provideUseCase(ReorderTodoItemsUseCase, {
-    clock: ClockPort,
-    todoRepository: TodoRepositoryPort,
-    todoReadRepository: TodoReadRepositoryPort,
-    ...MUTATION,
-    todoCache: TodoCachePort,
-    logger: loggerFor(ReorderTodoItemsUseCase),
-  }),
+  provideUseCase(ReorderTodoItemsUseCase, { applyOwnedTodoChange: ApplyOwnedTodoChangeUseCase }),
   provideUseCase(SetTodoCompletedUseCase, {
     clock: ClockPort,
     todoRepository: TodoRepositoryPort,
@@ -275,41 +272,14 @@ export const PLANNING_TODOS_PROVIDERS = [
     completionEffects: ApplyTodoCompletionEffectsUseCase,
     logger: loggerFor(SetTodoCompletedUseCase),
   }),
-  provideUseCase(UpdateTodoItemUseCase, {
-    clock: ClockPort,
-    todoRepository: TodoRepositoryPort,
-    todoReadRepository: TodoReadRepositoryPort,
-    ...MUTATION,
-    todoCache: TodoCachePort,
-    logger: loggerFor(UpdateTodoItemUseCase),
-  }),
+  provideUseCase(UpdateTodoItemUseCase, { applyOwnedTodoChange: ApplyOwnedTodoChangeUseCase }),
   provideUseCase(UpdateTodoScheduleUseCase, {
-    clock: ClockPort,
-    todoRepository: TodoRepositoryPort,
-    todoReadRepository: TodoReadRepositoryPort,
-    ...MUTATION,
-    applyTodoEvents: ApplyTodoEventsUseCase,
+    applyOwnedTodoChange: ApplyOwnedTodoChangeUseCase,
     timezoneResolver: ResolveTodoTimezoneUseCase,
-    todoCache: TodoCachePort,
-    logger: loggerFor(UpdateTodoScheduleUseCase),
   }),
-  provideUseCase(UpdateTodoTitleUseCase, {
-    clock: ClockPort,
-    todoRepository: TodoRepositoryPort,
-    todoReadRepository: TodoReadRepositoryPort,
-    ...MUTATION,
-    applyTodoEvents: ApplyTodoEventsUseCase,
-    todoCache: TodoCachePort,
-    logger: loggerFor(UpdateTodoTitleUseCase),
-  }),
+  provideUseCase(UpdateTodoTitleUseCase, { applyOwnedTodoChange: ApplyOwnedTodoChangeUseCase }),
   provideUseCase(UpdateTodoVisibilityUseCase, {
-    clock: ClockPort,
-    todoRepository: TodoRepositoryPort,
-    todoReadRepository: TodoReadRepositoryPort,
-    ...MUTATION,
-    applyTodoEvents: ApplyTodoEventsUseCase,
-    todoCache: TodoCachePort,
-    logger: loggerFor(UpdateTodoVisibilityUseCase),
+    applyOwnedTodoChange: ApplyOwnedTodoChangeUseCase,
   }),
   provideUseCase(RebaseTodoTimezoneUseCase, {
     clock: ClockPort,
