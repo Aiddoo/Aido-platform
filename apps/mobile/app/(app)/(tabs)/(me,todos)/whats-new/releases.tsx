@@ -27,7 +27,7 @@ export default function WhatsNewReleasesScreen() {
     <>
       <Stack.Screen options={{ title: t('list.title') }} />
 
-      <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
+      <StyledSafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
         <ScrollView contentInsetAdjustmentBehavior="automatic">
           <ReadableContent className="px-4 pt-2 pb-6">
             {/* 지금 쓸 수 있는 기능을 출시마다 한 줄씩 쌓는다. 최신이 위다 */}

@@ -52,7 +52,7 @@ export function ReleaseRow({ release }: ReleaseRowProps) {
       accessibilityRole={isPressable ? 'button' : 'text'}
       accessibilityLabel={isNew ? `${label}, ${t('list.unseenLabel')}` : label}
       testID={`whats-new-release-${release.id}`}
-      className="rounded-2xl bg-gray-1 p-4"
+      className="rounded-3xl bg-surface p-4"
       isDisabled={!isPressable}
       onPress={handlePress}
     >

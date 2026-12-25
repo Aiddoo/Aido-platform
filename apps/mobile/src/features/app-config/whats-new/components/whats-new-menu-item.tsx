@@ -26,7 +26,7 @@ export function WhatsNewMenuItem() {
       isSelected={isSelected}
       value={
         hasUnseenRelease ? (
-          <Box testID="whats-new-unseen-dot" className="size-2 rounded-full bg-main" />
+          <Box testID="whats-new-unseen-dot" className="size-2 rounded-full bg-accent" />
         ) : undefined
       }
       onPress={() => navigate(RELEASES_PATHNAME)}

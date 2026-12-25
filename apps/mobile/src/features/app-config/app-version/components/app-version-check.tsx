@@ -82,7 +82,7 @@ export function AppVersionCheck() {
             {query.isFetching ? (
               <Spinner size="sm" color={spinnerColor} />
             ) : (
-              <ArrowRightIcon colorClassName="text-gray-6" />
+              <ArrowRightIcon colorClassName="text-muted" />
             )}
           </HStack>
         }
