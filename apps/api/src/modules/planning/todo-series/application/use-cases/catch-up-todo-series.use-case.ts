@@ -5,6 +5,7 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
 import type { TodoSeriesId } from "../../domain/todo-series-id.vo.js";
+import type { TodoSeriesCatchUpThrottlePort } from "../ports/todo-series-catch-up-throttle.port.js";
 import type { TodoSeriesOwnerPort } from "../ports/todo-series-owner.port.js";
 import type { TodoSeriesRepositoryPort } from "../ports/todo-series.repository.port.js";
 import { TodoSeriesLogEvent } from "../todo-series.log-events.js";
@@ -20,6 +21,7 @@ export const TODO_SERIES_CATCH_UP_BUDGET = {
 interface TodoSeriesCatchUpDependencies {
   readonly seriesRepository: Pick<TodoSeriesRepositoryPort, "listIdsBehind">;
   readonly seriesOwner: Pick<TodoSeriesOwnerPort, "listOperatingOwners">;
+  readonly throttle: TodoSeriesCatchUpThrottlePort;
   readonly clock: ClockPort;
   readonly dueRunner: Pick<MaterializeTodoSeriesUseCase, "execute">;
   readonly logger: Pick<ApplicationLoggerPort, "log" | "warn">;
@@ -30,48 +32,57 @@ interface TodoSeriesCatchUpDependencies {
  * 복귀 후 첫 목록에 오늘 회차가 있게 한다. 판단은 규칙 커서로 한다: 커서가 오늘을 넘지 못했으면 오늘 회차가 없는 것이다.
  * lastActiveAt은 인터셉터가 먼저 갱신해 이 시점에는 휴면 여부를 알 수 없다.
  *
- * 사용자·UTC 날짜마다 한 번만 조회하고 그 뒤 요청은 메모리만 본다. 프로세스가 바뀌어도 커서를 다시 읽을 뿐이다.
+ * 사용자·UTC 날짜마다 한 번만 조회하고 그 뒤 요청은 확인 기록만 본다. 기록을 잃어도 커서를 다시 읽을 뿐이다.
  * 조회 상한을 UTC 내일로 잡아 어떤 시간대의 오늘도 포함한다. 어떤 실패도 요청으로 전파하지 않으며 밤 작업이 이어받는다.
  */
 export class CatchUpTodoSeriesUseCase {
   readonly #dependencies: TodoSeriesCatchUpDependencies;
-  /** userId → 다음에 조회해도 되는 시각(ms). 날짜가 바뀌면 통째로 비워 활동 사용자 수만큼만 남는다. */
-  readonly #nextCheckAt = new Map<string, number>();
+  /** 같은 순간의 요청을 하나로 묶는다. 이 프로세스 안에서만 뜻이 있어 캐시에 두지 않는다. */
   readonly #inFlight = new Map<string, Promise<void>>();
-  #checkedDate = "";
 
   constructor(dependencies: TodoSeriesCatchUpDependencies) {
     this.#dependencies = dependencies;
   }
 
   execute(userId: string): Promise<void> {
-    const at = this.#dependencies.clock.now();
-    // 날짜가 바뀌는 기준은 지금처럼 UTC 달력이다
-    const todayDate = localDateIn(at, "UTC");
-    const today = todayDate.toString();
-    if (today !== this.#checkedDate) {
-      this.#checkedDate = today;
-      this.#nextCheckAt.clear();
-    }
     const inFlight = this.#inFlight.get(userId);
     if (inFlight != null) {
       return inFlight;
     }
-    if ((this.#nextCheckAt.get(userId) ?? 0) > at.epochMilliseconds) {
-      return Promise.resolve();
-    }
-    const run = this.#catchUp(userId, todayDate.add({ days: 1 })).finally(() => {
+    const run = this.#catchUpIfDue(UserId.reconstitute(userId)).finally(() => {
       this.#inFlight.delete(userId);
     });
     this.#inFlight.set(userId, run);
     return run;
   }
 
-  async #catchUp(userId: string, through: Temporal.PlainDate): Promise<void> {
+  async #catchUpIfDue(userId: UserId): Promise<void> {
+    const { clock, throttle } = this.#dependencies;
+    const at = clock.now();
+    // 날짜가 바뀌는 기준은 지금처럼 UTC 달력이다
+    const today = localDateIn(at, "UTC");
+    const tomorrow = today.add({ days: 1 });
+    const check = { userId, date: today };
+
+    const nextCheckAt = await throttle.findNextCheckAt(check);
+    if (nextCheckAt != null && Temporal.Instant.compare(at, nextCheckAt) < 0) {
+      return;
+    }
+    const isSettled = await this.#catchUp(userId, tomorrow);
+    await throttle.storeNextCheckAt(
+      check,
+      isSettled
+        ? tomorrow.toZonedDateTime("UTC").toInstant()
+        : clock.now().add({ milliseconds: TODO_SERIES_CATCH_UP_BUDGET.RETRY_AFTER_MS }),
+    );
+  }
+
+  /** 뒤처진 규칙을 모두 채웠으면 true. 실패나 시간 초과가 있으면 false다. */
+  async #catchUp(ownerId: UserId, through: Temporal.PlainDate): Promise<boolean> {
     const startedAt = performance.now();
     const { seriesRepository, seriesOwner, logger } = this.#dependencies;
+    const userId = ownerId.value;
     try {
-      const ownerId = UserId.reconstitute(userId);
       const behindIds = await seriesRepository.listIdsBehind(ownerId, through);
       // 세션 캐시(30초) 동안은 정지·탈퇴 대기 계정의 토큰도 통과한다.
       const seriesIds =
@@ -79,14 +90,6 @@ export class CatchUpTodoSeriesUseCase {
           ? behindIds
           : [];
       const { createdCount, failedCount, timedOut } = await this.#materializeAll(userId, seriesIds);
-      const settled = failedCount === 0 && !timedOut;
-      this.#nextCheckAt.set(
-        userId,
-        settled
-          ? Number.POSITIVE_INFINITY
-          : this.#dependencies.clock.now().epochMilliseconds +
-              TODO_SERIES_CATCH_UP_BUDGET.RETRY_AFTER_MS,
-      );
       if (seriesIds.length > 0) {
         logger.log({
           event: TodoSeriesLogEvent.CATCH_UP_COMPLETED,
@@ -98,17 +101,14 @@ export class CatchUpTodoSeriesUseCase {
           durationMs: performance.now() - startedAt,
         });
       }
+      return failedCount === 0 && !timedOut;
     } catch (error) {
-      this.#nextCheckAt.set(
-        userId,
-        this.#dependencies.clock.now().epochMilliseconds +
-          TODO_SERIES_CATCH_UP_BUDGET.RETRY_AFTER_MS,
-      );
       logger.warn({
         event: TodoSeriesLogEvent.CATCH_UP_FAILED,
         userId,
         errorType: toErrorType(error),
       });
+      return false;
     }
   }
 

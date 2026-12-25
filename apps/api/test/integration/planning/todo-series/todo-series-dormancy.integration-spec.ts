@@ -30,6 +30,7 @@ import {
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { instantFromDate } from "#api/shared/domain/time/instant";
+import { InMemoryTodoSeriesCatchUpThrottle } from "#test/doubles/planning/in-memory-todo-series-catch-up-throttle";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
@@ -189,6 +190,7 @@ describe("반복 할 일 휴면·복귀 (실제 PostgreSQL)", () => {
       clock: new DateClock(),
       seriesRepository: new DrizzleTodoSeriesRepository(fixture.transactionHost, new DateClock()),
       seriesOwner: seriesOwner(),
+      throttle: new InMemoryTodoSeriesCatchUpThrottle(),
       dueRunner: dueRunner(),
       logger: new Logger("DormancyIntegration"),
     });
@@ -561,6 +563,7 @@ describe("반복 할 일 휴면·복귀 (실제 PostgreSQL)", () => {
         clock: new DateClock(),
         seriesRepository: new DrizzleTodoSeriesRepository(fixture.transactionHost, new DateClock()),
         seriesOwner: seriesOwner(),
+        throttle: new InMemoryTodoSeriesCatchUpThrottle(),
         dueRunner: {
           execute: async () => {
             throw new Error("쓰기 실패");

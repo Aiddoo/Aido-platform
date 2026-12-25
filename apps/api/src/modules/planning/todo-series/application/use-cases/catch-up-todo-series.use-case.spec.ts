@@ -1,6 +1,7 @@
 import { TodoTitle } from "#api/modules/planning/shared/domain/todo-title.vo";
 import { TodoSeriesId } from "#api/modules/planning/todo-series/domain/todo-series-id.vo";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { InMemoryTodoSeriesCatchUpThrottle } from "#test/doubles/planning/in-memory-todo-series-catch-up-throttle";
 import { createPlanningTodoFixture } from "#test/fixtures/planning/planning-todos.fixture";
 
 import { RepeatRule } from "../../domain/repeat-rule.vo.js";
@@ -18,11 +19,13 @@ const LAST_MOVED_AT = new Date("2026-06-01T00:00:00.000Z");
 describe("복귀 회차 채우기", () => {
   let fixture: ReturnType<typeof createPlanningTodoFixture>;
   let dueRunner: MaterializeTodoSeriesUseCase;
+  let throttle: InMemoryTodoSeriesCatchUpThrottle;
 
   beforeEach(() => {
     fixture = createPlanningTodoFixture({
       now: Temporal.Instant.fromEpochMilliseconds(AT.getTime()),
     });
+    throttle = new InMemoryTodoSeriesCatchUpThrottle();
     dueRunner = new MaterializeTodoSeriesUseCase({
       clock: fixture.clock,
       seriesRepository: fixture.todoSeriesRepository,
@@ -38,6 +41,7 @@ describe("복귀 회차 채우기", () => {
       clock: fixture.clock,
       seriesRepository: fixture.todoSeriesRepository,
       seriesOwner: fixture.seriesOwner,
+      throttle,
       dueRunner,
       logger: fixture.logger,
       ...overrides,
@@ -95,6 +99,43 @@ describe("복귀 회차 채우기", () => {
     expect(fixture.todoSeriesRepository.behindQueries).toHaveLength(1);
     expect(fixture.records.size).toBe(0);
     expect(fixture.logger.messages).toEqual([]);
+  });
+
+  it("서버 두 대가 기록을 함께 쓰면 한 사람을 하루에 한 번만 조회한다", async () => {
+    // Given
+    const firstServer = catchUp();
+    const secondServer = catchUp();
+    // When
+    await firstServer.execute(fixture.userId);
+    await secondServer.execute(fixture.userId);
+    // Then
+    expect(fixture.todoSeriesRepository.behindQueries).toHaveLength(1);
+  });
+
+  it("기록은 사람마다 따로라 다른 사람은 조회한다", async () => {
+    // Given
+    const service = catchUp();
+    // When
+    await service.execute(fixture.userId);
+    await service.execute("another-user");
+    // Then
+    expect(fixture.todoSeriesRepository.behindQueries.map(({ userId }) => userId.value)).toEqual([
+      fixture.userId,
+      "another-user",
+    ]);
+  });
+
+  it("캐시가 죽으면 요청마다 조회하지만 오늘 회차는 그대로 채운다", async () => {
+    // Given
+    await seedStale("series-1");
+    throttle.isDown = true;
+    const service = catchUp();
+    // When
+    await service.execute(fixture.userId);
+    await service.execute(fixture.userId);
+    // Then
+    expect(fixture.todoSeriesRepository.behindQueries).toHaveLength(2);
+    expect(fixture.records.size).toBe(91);
   });
 
   it("UTC 날짜가 바뀌면 다시 한 번 조회한다", async () => {
