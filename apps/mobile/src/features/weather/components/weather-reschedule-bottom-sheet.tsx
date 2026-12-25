@@ -109,12 +109,12 @@ export function WeatherRescheduleBottomSheet() {
             </Suspense>
           </QueryErrorBoundary>
           <Suspense fallback={<RescheduleSubmitButton.Loading />}>
-            <RescheduleSubmitButton form={form} onDone={() => sheet.close()} />
+            <RescheduleSubmitButton form={form} onClose={() => sheet.close()} />
           </Suspense>
         </VStack>
       )}
     >
-      {(sheet) => sheet.isOpen && <RescheduleTodoList form={form} onEmpty={() => sheet.close()} />}
+      {(sheet) => sheet.isOpen && <RescheduleTodoList form={form} onClose={() => sheet.close()} />}
     </RouteBottomSheet>
   );
 }
@@ -139,11 +139,11 @@ WeatherRescheduleBottomSheet.Loading = WeatherRescheduleBottomSheetLoading;
 
 interface RescheduleTodoListProps {
   form: RescheduleForm;
-  onEmpty: () => void;
+  onClose: () => void;
 }
 
 /** 옮길 시각 칸은 후보가 있는 할 일에만 잇는다. 기본 선택(추천 시간)은 Controller의 defaultValue로 처음 그릴 때 한 번 정한다 */
-function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
+function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   const { t } = useTranslation('weather');
   const [todoIds, setTodoIds] = useWeatherRescheduleTodoIds();
   const [linkReason] = useWeatherRescheduleReason();
@@ -174,7 +174,7 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
   const keepTodo = (todoId: number) => {
     const remaining = WeatherReschedulePolicy.getTodoIdsWithout(reschedule, todoId);
     if (remaining.length === 0) {
-      onEmpty();
+      onClose();
       return;
     }
     setTodoIds(remaining);
@@ -411,11 +411,11 @@ function useDescribeForecast(reason: WeatherRescheduleReason) {
 
 interface RescheduleSubmitButtonProps {
   form: RescheduleForm;
-  onDone: () => void;
+  onClose: () => void;
 }
 
 /** 고른 시각이 아직 남았는지 확인해 옮긴다. 옮긴 결과와 되돌리기는 `useRescheduleTodos`가 알린다 */
-function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
+function RescheduleSubmitButton({ form, onClose }: RescheduleSubmitButtonProps) {
   const { t } = useTranslation('weather');
   const toast = useAppToast();
   const rescheduleTodos = useRescheduleTodos();
@@ -474,7 +474,7 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
       keepOpen();
       return;
     }
-    onDone();
+    onClose();
   });
   // 같은 프레임의 두 번째 탭은 isSubmitting이 다음 렌더에야 켜져 여기서 막는다
   const handleMovePress = useSingleTap(() => {

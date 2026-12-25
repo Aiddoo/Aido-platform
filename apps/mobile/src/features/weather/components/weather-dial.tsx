@@ -3,12 +3,12 @@ import { useTranslation } from '@src/shared/i18n';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 
 import {
-  type CompassDial,
   DIAL_CENTER,
   DIAL_VIEWBOX_SIZE,
   type DialTicks,
   PRESSURE_GAUGE_LABELS,
-  type PressureGauge,
+  toCompassDial,
+  toPressureGauge,
 } from '../utils/weather-dial.geometry';
 import { getCompassShortLabelKey } from '../utils/weather-labels.view-model';
 
@@ -92,22 +92,24 @@ function DialCenter({ value, unit }: { value: string; unit: string }) {
 
 interface WeatherCompassProps {
   size: number;
-  dial: CompassDial;
+  /** 바람이 불어오는 방위(도). 바람이 없으면 null이라 바늘을 그리지 않는다 */
+  direction: number | null;
   value: string;
   unit: string;
 }
 
 /** 풍향 나침반. 꼬리는 바람이 불어오는 쪽, 화살촉은 불어 가는 쪽이다. */
-export function WeatherCompass({ size, dial, value, unit }: WeatherCompassProps) {
+export function WeatherCompass({ size, direction, value, unit }: WeatherCompassProps) {
   const { t } = useTranslation('weather');
+  const dial = toCompassDial(direction);
   const needleColor = useResolvedColor('text-on-sky');
 
   return (
     <Svg width={size} height={size} viewBox={DIAL_VIEWBOX} accessible={false}>
       <DialTicksPaths {...dial} />
-      {dial.cardinals.map(({ direction, position }) => (
-        <DialLabel key={direction} x={position.x} y={position.y}>
-          {t(getCompassShortLabelKey(direction))}
+      {dial.cardinals.map(({ direction: cardinal, position }) => (
+        <DialLabel key={cardinal} x={position.x} y={position.y}>
+          {t(getCompassShortLabelKey(cardinal))}
         </DialLabel>
       ))}
       {dial.needle != null && (
@@ -130,28 +132,20 @@ export function WeatherCompass({ size, dial, value, unit }: WeatherCompassProps)
 
 interface WeatherPressureGaugeProps {
   size: number;
-  gauge: PressureGauge;
-  value: string;
-  unit: string;
-  lowLabel: string;
-  highLabel: string;
+  /** 해면 기압(hPa) */
+  pressure: number;
 }
 
-export function WeatherPressureGauge({
-  size,
-  gauge,
-  value,
-  unit,
-  lowLabel,
-  highLabel,
-}: WeatherPressureGaugeProps) {
+export function WeatherPressureGauge({ size, pressure }: WeatherPressureGaugeProps) {
+  const { t } = useTranslation('weather');
+  const gauge = toPressureGauge(pressure);
   const needleColor = useResolvedColor('text-on-sky');
 
   return (
     <Svg width={size} height={size} viewBox={DIAL_VIEWBOX} accessible={false}>
       <DialTicksPaths {...gauge} />
-      <DialLabel {...PRESSURE_GAUGE_LABELS.low}>{lowLabel}</DialLabel>
-      <DialLabel {...PRESSURE_GAUGE_LABELS.high}>{highLabel}</DialLabel>
+      <DialLabel {...PRESSURE_GAUGE_LABELS.low}>{t('details.pressureLow')}</DialLabel>
+      <DialLabel {...PRESSURE_GAUGE_LABELS.high}>{t('details.pressureHigh')}</DialLabel>
       <Path
         d={gauge.needle}
         stroke={needleColor}
@@ -160,7 +154,7 @@ export function WeatherPressureGauge({
         fill="none"
       />
       <Path d={gauge.head} fill={needleColor} />
-      <DialCenter value={value} unit={unit} />
+      <DialCenter value={String(Math.round(pressure))} unit={t('details.pressureUnit')} />
     </Svg>
   );
 }

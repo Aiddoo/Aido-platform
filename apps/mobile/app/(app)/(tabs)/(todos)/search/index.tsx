@@ -85,7 +85,7 @@ export default function TodoSearchScreen() {
         )}
 
         {term == null ? (
-          <TodoRecentSearches onTermSelect={selectRecentTerm} />
+          <TodoRecentSearches onTermPress={selectRecentTerm} />
         ) : (
           <>
             <Box className="items-end px-4">

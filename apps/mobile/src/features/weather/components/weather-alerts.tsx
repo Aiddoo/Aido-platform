@@ -39,7 +39,6 @@ export function WeatherAlerts() {
   return (
     <WeatherAlerts.Item
       alert={mostSevere}
-      isInEffect={WeatherAlertPolicy.isInEffect(mostSevere, now)}
       otherCount={rest.length}
       timezone={weather.timezone}
       timeFormat={preference.timeFormat}
@@ -50,7 +49,6 @@ export function WeatherAlerts() {
 
 interface WeatherAlertItemProps {
   alert: WeatherAlert;
-  isInEffect: boolean;
   otherCount: number;
   timezone: string;
   timeFormat: TimeFormat;
@@ -59,7 +57,6 @@ interface WeatherAlertItemProps {
 
 function WeatherAlertsItem({
   alert,
-  isInEffect,
   otherCount,
   timezone,
   timeFormat,
@@ -72,7 +69,7 @@ function WeatherAlertsItem({
   const dateFormat = useLocationDateFormat(timezone);
   const localTime = useFormatLocalTime(timezone, now);
   const time = (date: Instant) => localTime(formatClockTime(date, timeFormat, dateFormat));
-  const period = isInEffect
+  const period = WeatherAlertPolicy.isInEffect(alert, now)
     ? t('alerts.until', { time: time(alert.expiresAt) })
     : t('alerts.startsAt', { time: time(alert.effectiveAt) });
   const title = t('alerts.period', { title: alert.title, period });

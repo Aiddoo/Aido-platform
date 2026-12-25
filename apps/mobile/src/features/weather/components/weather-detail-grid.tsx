@@ -31,7 +31,6 @@ import { useLocationDateFormat } from '../hooks/use-location-date-format';
 import { useTemperatureUnit } from '../hooks/use-temperature-unit';
 import { useGetWeatherReportQueryOptions, WeatherReportSelect } from '../queries/weather.queries';
 import { toUvMeterPosition } from '../utils/weather-bar.geometry';
-import { toCompassDial, toPressureGauge } from '../utils/weather-dial.geometry';
 import { getCompassShortLabelKey } from '../utils/weather-labels.view-model';
 import {
   formatDegrees,
@@ -136,7 +135,7 @@ function getCloudCoverNoteKey(current: CurrentWeather) {
 export function WeatherDetailGrid() {
   const { t } = useTranslation('weather');
   const unit = useTemperatureUnit();
-  const { columns, bodyMinHeight } = useTileLayout();
+  const { columns } = useTileLayout();
   // select가 지금 시각으로 남은 시간을 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
   const [{ data: weather }, { data: preference }] = useSuspenseQueries({
@@ -167,7 +166,6 @@ export function WeatherDetailGrid() {
     <Grid columns={columns} gap={TILE_GRID_GAP}>
       <GridItem>
         <WeatherTextTile
-          minHeight={bodyMinHeight}
           icon="thermo"
           title={t('details.feelsLike')}
           value={formatTemperature(current.apparentTemperature, unit)}
@@ -179,7 +177,6 @@ export function WeatherDetailGrid() {
       </GridItem>
       <GridItem>
         <WeatherTextTile
-          minHeight={bodyMinHeight}
           icon="uv"
           title={t('details.uv')}
           value={String(current.uvIndex)}
@@ -200,7 +197,6 @@ export function WeatherDetailGrid() {
       </GridItem>
       <GridItem>
         <WeatherDialTile
-          minHeight={bodyMinHeight}
           icon="wind"
           title={t('details.wind')}
           accessibilityValue={
@@ -220,7 +216,7 @@ export function WeatherDetailGrid() {
           {(size) => (
             <WeatherCompass
               size={size}
-              dial={toCompassDial(current.windDirection)}
+              direction={current.windDirection}
               value={windSpeed}
               unit={
                 direction == null
@@ -236,7 +232,6 @@ export function WeatherDetailGrid() {
       {nextDayPrecipitation != null && (
         <GridItem>
           <WeatherTextTile
-            minHeight={bodyMinHeight}
             icon="drop"
             title={t('details.precipitation')}
             value={t('details.millimeterValue', { value: nextDayPrecipitation })}
@@ -253,7 +248,6 @@ export function WeatherDetailGrid() {
       )}
       <GridItem>
         <WeatherTextTile
-          minHeight={bodyMinHeight}
           icon="humidity"
           title={t('details.humidity')}
           value={t('details.percentValue', { value: current.humidity })}
@@ -267,7 +261,6 @@ export function WeatherDetailGrid() {
       </GridItem>
       <GridItem>
         <WeatherTextTile
-          minHeight={bodyMinHeight}
           icon="eye"
           title={t('details.visibility')}
           value={t('details.kilometerValue', {
@@ -283,27 +276,16 @@ export function WeatherDetailGrid() {
       </GridItem>
       <GridItem>
         <WeatherDialTile
-          minHeight={bodyMinHeight}
           icon="gauge"
           title={t('details.pressure')}
           accessibilityValue={t('details.pressureValue', { value: pressure })}
           note={t(PRESSURE_TREND_LABEL_KEYS[current.pressureTrend])}
         >
-          {(size) => (
-            <WeatherPressureGauge
-              size={size}
-              gauge={toPressureGauge(current.pressure)}
-              value={pressure}
-              unit={t('details.pressureUnit')}
-              lowLabel={t('details.pressureLow')}
-              highLabel={t('details.pressureHigh')}
-            />
-          )}
+          {(size) => <WeatherPressureGauge size={size} pressure={current.pressure} />}
         </WeatherDialTile>
       </GridItem>
       <GridItem>
         <WeatherTextTile
-          minHeight={bodyMinHeight}
           icon="cloud"
           title={t('details.cloudCover')}
           value={t('details.percentValue', { value: current.cloudCover })}
@@ -318,13 +300,13 @@ export function WeatherDetailGrid() {
 }
 
 function WeatherDetailGridLoading() {
-  const { columns, bodyMinHeight } = useTileLayout();
+  const { columns } = useTileLayout();
 
   return (
     <Grid columns={columns} gap={TILE_GRID_GAP}>
       {range(LOADING_TILE_COUNT).map((index) => (
         <GridItem key={index}>
-          <WeatherTile.Loading minHeight={bodyMinHeight} />
+          <WeatherTile.Loading />
         </GridItem>
       ))}
     </Grid>
@@ -335,27 +317,20 @@ WeatherDetailGrid.Loading = WeatherDetailGridLoading;
 interface WeatherTileProps {
   icon: WeatherCardGlyph;
   title: string;
-  minHeight: number;
   accessibilityLabel: string;
   note: string;
   children: ReactNode;
 }
 
 /** 모든 타일이 같은 뼈대(제목 → 본문 → 바닥에 붙은 문구)를 갖도록 높이와 순서를 고정한다. */
-function WeatherTile({
-  icon,
-  title,
-  minHeight,
-  accessibilityLabel,
-  note,
-  children,
-}: WeatherTileProps) {
+function WeatherTile({ icon, title, accessibilityLabel, note, children }: WeatherTileProps) {
+  const { bodyMinHeight } = useTileLayout();
   const noteMinScale = useMinimumFontScale('b4');
   return (
     <WeatherCard title={title} icon={<WeatherIcon.Card glyph={icon} />} density="tile">
       <VStack
         className="grow"
-        style={{ minHeight: Math.max(0, minHeight - TILE_HEADER_HEIGHT) }}
+        style={{ minHeight: Math.max(0, bodyMinHeight - TILE_HEADER_HEIGHT) }}
         accessible
         accessibilityLabel={accessibilityLabel}
       >
@@ -374,25 +349,13 @@ function WeatherTile({
   );
 }
 
-interface WeatherTextTileProps {
-  icon: WeatherCardGlyph;
-  title: string;
-  minHeight: number;
+interface WeatherTextTileProps extends Omit<WeatherTileProps, 'accessibilityLabel' | 'children'> {
   value: string;
   subtitle: string;
-  note: string;
   children?: ReactNode;
 }
 
-function WeatherTextTile({
-  icon,
-  title,
-  minHeight,
-  value,
-  subtitle,
-  note,
-  children,
-}: WeatherTextTileProps) {
+function WeatherTextTile({ icon, title, value, subtitle, note, children }: WeatherTextTileProps) {
   const { t } = useTranslation('weather');
   const valueMinScale = useMinimumFontScale(VALUE_FONT_SIZE);
   const subMinScale = useMinimumFontScale('b1');
@@ -401,7 +364,6 @@ function WeatherTextTile({
     <WeatherTile
       icon={icon}
       title={title}
-      minHeight={minHeight}
       note={note}
       accessibilityLabel={t('details.tile', {
         title,
@@ -437,12 +399,9 @@ function WeatherTextTile({
   );
 }
 
-interface WeatherDialTileProps {
-  icon: WeatherCardGlyph;
-  title: string;
-  minHeight: number;
+interface WeatherDialTileProps extends Omit<WeatherTileProps, 'accessibilityLabel' | 'children'> {
+  /** 다이얼로만 보이는 값. 화면 읽기가 제목에 이어 읽는다 */
   accessibilityValue: string;
-  note: string;
   /** 본문 칸 크기에 맞춘 다이얼 한 변(dp)을 받아 그린다. */
   children: (size: number) => ReactNode;
 }
@@ -450,7 +409,6 @@ interface WeatherDialTileProps {
 function WeatherDialTile({
   icon,
   title,
-  minHeight,
   accessibilityValue,
   note,
   children,
@@ -463,7 +421,6 @@ function WeatherDialTile({
     <WeatherTile
       icon={icon}
       title={title}
-      minHeight={minHeight}
       note={note}
       accessibilityLabel={t('details.tile', { title, value: accessibilityValue, note })}
     >
@@ -474,10 +431,12 @@ function WeatherDialTile({
   );
 }
 
-function WeatherTileLoading({ minHeight }: Pick<WeatherTileProps, 'minHeight'>) {
+function WeatherTileLoading() {
+  const { bodyMinHeight } = useTileLayout();
+
   return (
     <WeatherCard density="tile">
-      <VStack gap={8} style={{ minHeight }}>
+      <VStack gap={8} style={{ minHeight: bodyMinHeight }}>
         <TextSkeleton size="b4" className="w-16 opacity-40" />
         <TextSkeleton size="t2" className="w-12 opacity-40" />
       </VStack>

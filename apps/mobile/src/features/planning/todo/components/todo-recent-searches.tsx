@@ -28,11 +28,11 @@ const TERM_ICON_SIZE = 18;
 const REMOVE_ICON_SIZE = 16;
 
 interface TodoRecentSearchesProps {
-  onTermSelect: (term: string) => void;
+  onTermPress: (term: string) => void;
 }
 
 /** 검색어를 넣기 전 화면. 무엇을 찾을 수 있는지 알려 주고 이 계정의 최근 검색어를 보인다 */
-export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
+export function TodoRecentSearches({ onTermPress }: TodoRecentSearchesProps) {
   const { t } = useTranslation(['todoSearch', 'common']);
   const [terms, { removeTerm, restoreTerm }] = useTodoSearchHistory();
   const toast = useAppToast();
@@ -76,7 +76,7 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
           <TodoRecentSearches.Item
             key={term}
             term={term}
-            onSelect={() => onTermSelect(term)}
+            onPress={() => onTermPress(term)}
             onRemove={() => removeWithUndo(term)}
           />
         ))}
@@ -112,11 +112,11 @@ TodoRecentSearches.RemoveAll = TodoRecentSearchesRemoveAll;
 
 interface TodoRecentSearchesItemProps {
   term: string;
-  onSelect: () => void;
+  onPress: () => void;
   onRemove: () => void;
 }
 
-function TodoRecentSearchesItem({ term, onSelect, onRemove }: TodoRecentSearchesItemProps) {
+function TodoRecentSearchesItem({ term, onPress, onRemove }: TodoRecentSearchesItemProps) {
   const { t } = useTranslation('todoSearch');
   const fontScaledSize = useFontScaledSize();
 
@@ -125,7 +125,7 @@ function TodoRecentSearchesItem({ term, onSelect, onRemove }: TodoRecentSearches
     <HStack align="center">
       <Box flex={1}>
         <ListRow
-          onPress={onSelect}
+          onPress={onPress}
           left={
             <ClockIcon
               width={fontScaledSize(TERM_ICON_SIZE)}
