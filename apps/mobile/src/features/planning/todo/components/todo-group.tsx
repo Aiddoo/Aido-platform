@@ -40,8 +40,8 @@ import {
 } from '../utils/todo-group.view-model';
 import { LIFTED_ROW_ANIMATIONS, TODO_FIRST_LINE_HEIGHT_PT } from '../utils/todo-row.geometry';
 import { FinishedTodos } from './finished-todos';
+import { MyTodoRow, type MyTodoRowProps } from './my-todo-row';
 import { TodoFoldRow } from './todo-fold-row';
-import { type RenderTodoRow, TodoGroupRow, type TodoGroupRowProps } from './todo-group-row';
 import { TodoRow } from './todo-row';
 
 /** 끝낸 줄이 제자리에 머무는 시간. 잘못 눌렀으면 이 사이에 다시 누른다 */
@@ -50,24 +50,25 @@ const PLUS_ICON_SIZE = 16;
 /** 카테고리 머리의 수. 넘으면 "999+"라 이름이 밀리지 않는다 */
 const MAX_SHOWN_COUNT = 999;
 
-interface TodoGroupProps {
+interface TodoGroupProps extends Pick<
+  MyTodoRowProps,
+  'date' | 'timeFormat' | 'isPushOff' | 'onOpenDetail'
+> {
   group: TodoCategoryGroup<TodoCategoryWithCount>;
-  /** 보고 있는 날짜. 여러 날 할 일은 시작일이 아니라 이 날짜 목록을 고친다 */
-  date: DateKey;
   /** 처음에 그릴 줄 수. 나머지는 첫 화면이 보인 뒤에 이어 그린다 */
   initialRowCount: number;
   onRowHeldChange: (isHeld: boolean) => void;
-  /** 줄 하나를 그리는 함수. 렌더마다 새로 만들면 모든 줄이 다시 그려진다 */
-  children: RenderTodoRow;
 }
 
 /** 카테고리 하나의 할 일. 남은 줄은 끌어 옮기고, 끝낸 줄은 잠깐 뒤 아래로 내려간다 */
 export function TodoGroup({
   group,
   date,
+  timeFormat,
+  isPushOff,
+  onOpenDetail,
   initialRowCount,
   onRowHeldChange,
-  children,
 }: TodoGroupProps) {
   const { t } = useTranslation('todo');
   const { category, todos } = group;
@@ -136,15 +137,17 @@ export function TodoGroup({
           renderItem={({ item, index }) => (
             <DraggableTodoRow
               todo={item}
-              isFirst={index === 0}
-              isLast={index === drawnTodos.length - 1}
-              onMove={moveItem}
+              date={date}
+              timeFormat={timeFormat}
+              isPushOff={isPushOff}
+              onOpenDetail={onOpenDetail}
               isExpanded={isTodoExpanded(item, expandedById)}
               onExpandedChange={setExpanded}
               shouldTakeFocus={item.id === firstShownTodoId}
-            >
-              {children}
-            </DraggableTodoRow>
+              isFirst={index === 0}
+              isLast={index === drawnTodos.length - 1}
+              onMove={moveItem}
+            />
           )}
         />
         {0 < hiddenTodoCount && (
@@ -154,11 +157,13 @@ export function TodoGroup({
           todos={finishedTodos}
           foldedIds={foldedIds}
           color={category.color}
+          date={date}
+          timeFormat={timeFormat}
+          isPushOff={isPushOff}
+          onOpenDetail={onOpenDetail}
           expandedById={expandedById}
           onExpandedChange={setExpanded}
-        >
-          {children}
-        </FinishedTodos>
+        />
       </Box>
     </Box>
   );
@@ -297,43 +302,47 @@ function TodoGroupLoading({ rowCount, category }: TodoGroupLoadingProps) {
 }
 TodoGroup.Loading = TodoGroupLoading;
 
-interface DraggableTodoRowProps extends Pick<
-  TodoGroupRowProps,
-  'isExpanded' | 'onExpandedChange' | 'shouldTakeFocus'
+interface DraggableTodoRowProps extends Omit<
+  MyTodoRowProps,
+  'onLongPress' | 'isHeld' | 'moveActions'
 > {
-  todo: Todo;
   isFirst: boolean;
   isLast: boolean;
   onMove: (todoId: number, offset: MoveOffset) => MovedPosition | null;
-  children: RenderTodoRow;
 }
 
-/** 끌기 훅은 끄는 목록 안에서만 부를 수 있어 줄 대신 부르고, 줄에는 길게 누르기와 옮기는 동작만 넘긴다 */
+/** 끌기 훅은 끄는 목록 안에서만 부를 수 있어 줄 대신 부른다. 끝낸 줄은 목록 밖이라 이 부품을 쓰지 않는다 */
 function DraggableTodoRow({
   todo,
-  isFirst,
-  isLast,
-  onMove,
+  date,
+  timeFormat,
+  isPushOff,
+  onOpenDetail,
   isExpanded,
   onExpandedChange,
   shouldTakeFocus,
-  children,
+  isFirst,
+  isLast,
+  onMove,
 }: DraggableTodoRowProps) {
   const drag = useReorderableDrag();
   const isHeld = useIsActive();
   const moveActions = useMoveItemActions({ id: todo.id, isFirst, isLast, onMove });
 
   return (
-    <TodoGroupRow
+    // 받은 값을 하나씩 적어야 바뀐 것이 없는 줄이 다시 그려지지 않는다
+    <MyTodoRow
       todo={todo}
+      date={date}
+      timeFormat={timeFormat}
+      isPushOff={isPushOff}
+      onOpenDetail={onOpenDetail}
       isExpanded={isExpanded}
       onExpandedChange={onExpandedChange}
       shouldTakeFocus={shouldTakeFocus}
       onLongPress={drag}
       isHeld={isHeld}
       moveActions={moveActions}
-    >
-      {children}
-    </TodoGroupRow>
+    />
   );
 }

@@ -11,8 +11,8 @@ import type { Todo } from '../domains/todo.model';
 import { useVisibleTodos } from '../hooks/use-visible-todos';
 import { isTodoExpanded } from '../utils/todo-group.view-model';
 import { TODO_STAMP_SIZE_PT } from '../utils/todo-row.geometry';
+import { MyTodoRow, type MyTodoRowProps } from './my-todo-row';
 import { TodoFoldRow } from './todo-fold-row';
-import { TodoGroupRow, type RenderTodoRow, type TodoGroupRowProps } from './todo-group-row';
 import { TodoStamp } from './todo-stamp';
 
 /** 내려온 줄은 미끄러지지 않고 나타난다. 위 목록과 부모가 달라 이어서 움직일 수 없다 */
@@ -22,14 +22,16 @@ const SETTLED_ENTERING = {
   still: undefined,
 } as const satisfies Record<EffectLevel, FadeIn | undefined>;
 
-interface FinishedTodosProps extends Pick<TodoGroupRowProps, 'onExpandedChange'> {
+interface FinishedTodosProps extends Pick<
+  MyTodoRowProps,
+  'date' | 'timeFormat' | 'isPushOff' | 'onOpenDetail' | 'onExpandedChange'
+> {
   todos: Todo[];
   /** 화면을 열 때 이미 끝나 있어 한 줄로 접어 둔 할 일 */
   foldedIds: ReadonlySet<number>;
   /** 도장 묶음의 색. 카테고리 색이다 */
   color: string;
   expandedById: Readonly<Record<number, boolean>>;
-  children: RenderTodoRow;
 }
 
 /** 카테고리 아래로 내려간 끝낸 할 일. 순서를 옮기지 않아 끌기 목록 밖의 평범한 줄이다 */
@@ -38,51 +40,14 @@ export function FinishedTodos({
   foldedIds,
   color,
   expandedById,
-  onExpandedChange,
-  children,
+  ...rowProps
 }: FinishedTodosProps) {
+  const { t } = useTranslation('todo');
   const effectLevel = useEffectLevel();
   const [foldedTodos, settledTodos] = partition(todos, (todo) => foldedIds.has(todo.id));
-
-  return (
-    <LayoutAnimationConfig skipEntering>
-      {settledTodos.map((todo) => (
-        <Animated.View key={todo.id} entering={SETTLED_ENTERING[effectLevel]}>
-          <TodoGroupRow
-            todo={todo}
-            isExpanded={isTodoExpanded(todo, expandedById)}
-            onExpandedChange={onExpandedChange}
-          >
-            {children}
-          </TodoGroupRow>
-        </Animated.View>
-      ))}
-      {0 < foldedTodos.length && (
-        <FoldedTodos
-          todos={foldedTodos}
-          color={color}
-          expandedById={expandedById}
-          onExpandedChange={onExpandedChange}
-        >
-          {children}
-        </FoldedTodos>
-      )}
-    </LayoutAnimationConfig>
-  );
-}
-
-/** "끝낸 일 n개" 한 줄. 누르면 그 위로 펼친다 */
-function FoldedTodos({
-  todos,
-  color,
-  expandedById,
-  onExpandedChange,
-  children,
-}: Omit<FinishedTodosProps, 'foldedIds'>) {
-  const { t } = useTranslation('todo');
-  const [isOpen, setIsOpen] = useState(false);
   const { visibleTodos, hiddenTodoCount, firstShownTodoId, hasRevealedTodo, showMore } =
-    useVisibleTodos(todos);
+    useVisibleTodos(foldedTodos);
+  const [isOpen, setIsOpen] = useState(false);
   const [wasRevealed, setWasRevealed] = useState(false);
 
   // 접힌 할 일을 밝히면 그 줄로 스크롤할 수 있게 연다. 그 뒤에는 다시 접을 수 있다
@@ -92,30 +57,65 @@ function FoldedTodos({
   }
 
   return (
-    <>
+    <LayoutAnimationConfig skipEntering>
+      {settledTodos.map((todo) => (
+        <Animated.View key={todo.id} entering={SETTLED_ENTERING[effectLevel]}>
+          <FinishedTodoRow
+            todo={todo}
+            isExpanded={isTodoExpanded(todo, expandedById)}
+            {...rowProps}
+          />
+        </Animated.View>
+      ))}
+
       <HeightReveal isOpen={isOpen}>
         {visibleTodos.map((todo) => (
-          <TodoGroupRow
+          <FinishedTodoRow
             key={todo.id}
             todo={todo}
             isExpanded={isTodoExpanded(todo, expandedById)}
-            onExpandedChange={onExpandedChange}
             shouldTakeFocus={todo.id === firstShownTodoId}
-          >
-            {children}
-          </TodoGroupRow>
+            {...rowProps}
+          />
         ))}
         {0 < hiddenTodoCount && (
           <TodoFoldRow label={t('list.showMore', { count: hiddenTodoCount })} onPress={showMore} />
         )}
       </HeightReveal>
-      <TodoFoldRow
-        label={isOpen ? t('list.fold') : t('list.finished', { count: todos.length })}
-        leading={isOpen ? undefined : <StampPile color={color} />}
-        isExpanded={isOpen}
-        onPress={() => setIsOpen(!isOpen)}
-      />
-    </>
+      {0 < foldedTodos.length && (
+        <TodoFoldRow
+          label={isOpen ? t('list.fold') : t('list.finished', { count: foldedTodos.length })}
+          leading={isOpen ? undefined : <StampPile color={color} />}
+          isExpanded={isOpen}
+          onPress={() => setIsOpen(!isOpen)}
+        />
+      )}
+    </LayoutAnimationConfig>
+  );
+}
+
+/** 받은 값을 하나씩 적어, 하나를 체크해도 바뀐 것이 없는 끝낸 줄은 다시 그리지 않는다 */
+function FinishedTodoRow({
+  todo,
+  date,
+  timeFormat,
+  isPushOff,
+  onOpenDetail,
+  isExpanded,
+  onExpandedChange,
+  shouldTakeFocus,
+}: MyTodoRowProps) {
+  return (
+    <MyTodoRow
+      todo={todo}
+      date={date}
+      timeFormat={timeFormat}
+      isPushOff={isPushOff}
+      onOpenDetail={onOpenDetail}
+      isExpanded={isExpanded}
+      onExpandedChange={onExpandedChange}
+      shouldTakeFocus={shouldTakeFocus}
+    />
   );
 }
 

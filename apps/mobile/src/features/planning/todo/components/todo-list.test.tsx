@@ -29,6 +29,7 @@ import type { Todo } from '../domains/todo.model';
 import { updateCachedTodo } from '../queries/todo-cache';
 import { TODO_QUERY_KEYS } from '../queries/todo-query-keys';
 import { TodoList } from './todo-list';
+import { TodoRow } from './todo-row';
 
 const DATE = createDateKey('2026-03-08');
 
@@ -163,18 +164,18 @@ describe('TodoList', () => {
 
   // 화면 테스트는 렌더 횟수를 보지 않지만, 긴 목록에서 바뀐 줄만 그린다는 규칙은 이 사례만 지킨다
   describe('다시 그리기', () => {
-    /** 줄이 그려질 때마다 부르는 조각을 엿본다. 처음 그린 횟수는 빼고 줄마다 센다 */
+    /** 줄마다 하나씩 있는 도장이 그려진 횟수로 줄을 센다. 처음 그린 횟수는 뺀다 */
     async function renderCountedRows() {
-      const drawRow = jest.spyOn(TodoList, 'Item');
+      const drawStamp = jest.spyOn(TodoRow, 'Checkbox');
       const view = await renderTodoList(...createTodosInCategories(4, 10));
       await act(deliverQueryNotifications);
-      const initialRowCount = uniqBy(drawRow.mock.calls, ([{ todo }]) => todo.id).length;
-      drawRow.mockClear();
+      const initialRowCount = uniqBy(drawStamp.mock.calls, ([{ testID }]) => testID).length;
+      drawStamp.mockClear();
 
       return {
         ...view,
         initialRowCount,
-        countDraws: () => countBy(drawRow.mock.calls, ([{ todo }]) => todo.id),
+        countDraws: () => countBy(drawStamp.mock.calls, ([{ testID }]) => testID ?? ''),
       };
     }
 
@@ -192,7 +193,7 @@ describe('TodoList', () => {
       // Then
       expect(initialRowCount).toBe(40);
       expect(screen.getByTestId('todo-checkbox-13')).toBeChecked();
-      expect(Object.keys(countDraws())).toEqual(['13']);
+      expect(Object.keys(countDraws())).toEqual(['todo-checkbox-13']);
     });
 
     it('같은 내용을 다시 받으면 어느 줄도 다시 그리지 않는다', async () => {

@@ -8,15 +8,12 @@ import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 
 import { TodoListPolicy } from '../domains/todo-list.model';
-import type { Todo } from '../domains/todo.model';
 import { useDayCompletion } from '../hooks/use-day-completion';
 import { useFeedDateKey } from '../hooks/use-feed-params';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
 import { useGetTodosByDateQueryOptions } from '../queries/todo.queries';
 import { getInitialRowCounts, getLoadingRowCount } from '../utils/todo-group.view-model';
-import { MyTodoRow } from './my-todo-row';
 import { TodoGroup } from './todo-group';
-import type { TodoGroupRowProps } from './todo-group-row';
 
 const GROUP_GAP = 12;
 /** 카테고리를 아직 모를 때 자리를 잡는 묶음과 줄 */
@@ -54,17 +51,6 @@ export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoList
   const initialRowCounts = getInitialRowCounts(categoryGroups.map((group) => group.todos.length));
   const canReorderTodos = categoryGroups.some((group) => canReorderItems(group.todos.length));
 
-  const renderTodoRow = (todo: Todo, rowProps: TodoGroupRowProps) => (
-    <TodoList.Item
-      todo={todo}
-      date={date}
-      timeFormat={timeFormat}
-      isPushOff={isPushOff}
-      onOpenDetail={openTodoDetail}
-      {...rowProps}
-    />
-  );
-
   return (
     <VStack gap={GROUP_GAP}>
       {categoryGroups.map((group, index) => (
@@ -72,11 +58,12 @@ export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoList
           key={group.category.id}
           group={group}
           date={date}
+          timeFormat={timeFormat}
+          isPushOff={isPushOff}
+          onOpenDetail={openTodoDetail}
           initialRowCount={initialRowCounts[index] ?? 0}
           onRowHeldChange={onRowHeldChange}
-        >
-          {renderTodoRow}
-        </TodoGroup>
+        />
       ))}
       {/* 목록 위에 나타나면 행이 통째로 밀려 누르려던 곳이 움직인다. 나타나고 닫혀도 행은 그 자리다 */}
       {canReorderTodos && (
@@ -87,7 +74,6 @@ export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoList
     </VStack>
   );
 }
-TodoList.Item = MyTodoRow;
 
 /** 카테고리와 그날의 개수를 이미 알면 그 이름과 줄 수로 자리를 잡아, 할 일을 받은 뒤에도 아래가 밀리지 않는다 */
 function TodoListLoading() {
