@@ -1,4 +1,5 @@
 import { AiActionPlanGeneratorAdapter } from "#api/modules/ai-assistance/action-plan-drafts/infrastructure/adapters/ai-action-plan-generator.adapter";
+import { ResolveRequestLocaleUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/resolve-request-locale.use-case";
 import { QuotaChargedGenerationAdapter } from "#api/modules/ai-assistance/parsed-drafts/infrastructure/adapters/quota-charged-generation.adapter";
 import { QuotaChargedPlanRunnerAdapter } from "#api/modules/voice/plan-applications/infrastructure/adapters/quota-charged-plan-runner.adapter";
 import { FakeAiGenerator } from "#test/doubles/ai-assistance/fake-ai.generator";
@@ -33,9 +34,11 @@ export function createPlanFlowFixture(
   });
   const chargedGeneration = new QuotaChargedGenerationAdapter({ quota, logger });
   const runner = new QuotaChargedPlanRunnerAdapter({ quota, chargedGeneration });
-  const localePreferenceReader = {
-    read: async () => ({ timezone: "Asia/Seoul", locale: "ko" as const }),
-  };
+  const requestLocaleResolver = new ResolveRequestLocaleUseCase({
+    localePreferenceReader: {
+      read: async () => ({ timezone: "Asia/Seoul", locale: "ko" as const }),
+    },
+  });
   return {
     ...ledgerFixture,
     aiGenerator,
@@ -45,6 +48,6 @@ export function createPlanFlowFixture(
     quota,
     generator,
     runner,
-    localePreferenceReader,
+    requestLocaleResolver,
   };
 }

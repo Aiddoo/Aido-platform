@@ -11,8 +11,7 @@ import type {
 } from "#api/modules/ai-assistance/action-plan-drafts/ai-assistance-action-plan-drafts.public";
 import {
   fingerprintRequest,
-  resolveRequestLocale,
-  type UserLocalePreferenceReaderPort,
+  type ResolveRequestLocaleUseCase,
 } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
 import type {
   ChargedGeneration,
@@ -49,7 +48,7 @@ export interface DigestVoiceNoteCommand {
   readonly idempotencyKey: string;
   /** X-Timezone 헤더. 없으면 저장된 사용자 시간대를 쓴다. */
   readonly timezone: string | undefined;
-  /** Accept-Language 헤더가 고른 언어. null이면 저장된 사용자 언어를 쓴다(resolveRequestLocale). */
+  /** Accept-Language 헤더가 고른 언어. null이면 저장된 사용자 언어를 쓴다(ResolveRequestLocaleUseCase). */
   readonly requestedLocale: SupportedLocale | null;
   /** 앱이 연결을 끊으면 AI 호출을 멈추고 환불한다. */
   readonly signal?: AbortSignal;
@@ -66,7 +65,7 @@ interface DigestVoiceNoteDependencies {
   readonly quota: Pick<QuotaLedgerPort, "read">;
   readonly generator: Pick<ActionPlanGeneratorPort, "digestVoiceNote">;
   readonly contextReader: Pick<PlanningContextReaderPort, "read">;
-  readonly localePreferenceReader: Pick<UserLocalePreferenceReaderPort, "read">;
+  readonly requestLocaleResolver: Pick<ResolveRequestLocaleUseCase, "execute">;
   readonly replay: PlanResultReplay<VoiceDigestResult>;
   readonly clock: ClockPort;
   readonly alert: Pick<OperationalAlertPort, "raise">;
@@ -100,8 +99,7 @@ export class DigestVoiceNoteUseCase {
     try {
       await this.#assertWithinPerUseLimit(owner, transcript);
 
-      const { timezone, locale } = await resolveRequestLocale(
-        this.#dependencies.localePreferenceReader,
+      const { timezone, locale } = await this.#dependencies.requestLocaleResolver.execute(
         owner,
         input,
       );

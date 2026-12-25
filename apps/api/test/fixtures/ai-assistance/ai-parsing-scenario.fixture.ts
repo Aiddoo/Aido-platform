@@ -1,3 +1,4 @@
+import { ResolveRequestLocaleUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/resolve-request-locale.use-case";
 import { QuotaChargedGenerationAdapter } from "#api/modules/ai-assistance/parsed-drafts/infrastructure/adapters/quota-charged-generation.adapter";
 import { FakeAiGenerator } from "#test/doubles/ai-assistance/fake-ai.generator";
 import { StubAiDataSharingConsentReader } from "#test/doubles/ai-assistance/stub-ai-data-sharing-consent.reader";
@@ -18,6 +19,7 @@ export function createAiParsingFixture(
   const ledgerFixture = createQuotaLedgerFixture(input, undefined, options);
   const categoryReader = new StubAiUserCategoryReader();
   categoryReader.categories.set(ledgerFixture.userId, [{ id: 7, name: "업무" }]);
+  const localePreferenceReader = new StubUserLocalePreferenceReader();
   const logger = new RecordingApplicationLogger();
   return {
     ...ledgerFixture,
@@ -28,6 +30,7 @@ export function createAiParsingFixture(
     upcomingTodoReader: new StubUpcomingTodoReader(),
     generator: new FakeAiGenerator(),
     consentReader: new StubAiDataSharingConsentReader(),
-    localePreferenceReader: new StubUserLocalePreferenceReader(),
+    localePreferenceReader,
+    requestLocaleResolver: new ResolveRequestLocaleUseCase({ localePreferenceReader }),
   };
 }

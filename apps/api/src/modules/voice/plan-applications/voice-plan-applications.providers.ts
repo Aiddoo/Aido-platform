@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { QuotaLedgerPort } from "#api/modules/access/quota-charges/access-quota-charges.public";
 import { ActionPlanGeneratorPort } from "#api/modules/ai-assistance/action-plan-drafts/ai-assistance-action-plan-drafts.public";
-import { UserLocalePreferenceReaderPort } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
+import { ResolveRequestLocaleUseCase } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
 import { ChargedGenerationPort } from "#api/modules/ai-assistance/parsed-drafts/ai-assistance-parsed-drafts.public";
 import { PlanMemoWriterPort } from "#api/modules/notes/memos/notes-memos.public";
 import { TodoPlanReaderPort } from "#api/modules/planning/todos/planning-todos-queries.public";
@@ -57,7 +57,7 @@ export const VOICE_PLAN_APPLICATIONS_PROVIDERS = [
     runner: ChargedPlanRunnerPort,
     generator: ActionPlanGeneratorPort,
     contextReader: PlanningContextReaderPort,
-    localePreferenceReader: UserLocalePreferenceReaderPort,
+    requestLocaleResolver: ResolveRequestLocaleUseCase,
     replay: QuickPlanResultReplayPort,
     clock: ClockPort,
     logger: loggerFor(CreateQuickPlanUseCase),

@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { QuotaLedgerPort } from "#api/modules/access/quota-charges/access-quota-charges.public";
 import { ActionPlanGeneratorPort } from "#api/modules/ai-assistance/action-plan-drafts/ai-assistance-action-plan-drafts.public";
-import { UserLocalePreferenceReaderPort } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
+import { ResolveRequestLocaleUseCase } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
 import {
   ChargedPlanRunnerPort,
   PlanningContextReaderPort,
@@ -36,7 +36,7 @@ export const VOICE_VOICE_DIGESTS_PROVIDERS = [
     quota: QuotaLedgerPort,
     generator: ActionPlanGeneratorPort,
     contextReader: PlanningContextReaderPort,
-    localePreferenceReader: UserLocalePreferenceReaderPort,
+    requestLocaleResolver: ResolveRequestLocaleUseCase,
     replay: VoiceDigestResultReplayPort,
     clock: ClockPort,
     alert: OperationalAlertPort,
