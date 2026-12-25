@@ -41,7 +41,7 @@ const KEYBOARD_MOVE_EVENTS = [
 
 interface CoachmarkPopoverProps
   extends
-    Omit<ComponentProps<typeof Popover>, 'isOpen' | 'onOpenChange' | 'children'>,
+    Omit<ComponentProps<typeof Popover>, 'ref' | 'isOpen' | 'onOpenChange' | 'children'>,
     Pick<
       HintPopoverContentProps,
       'Icon' | 'placement' | 'align' | 'avoidCollisions' | 'isPassThrough'
@@ -49,6 +49,7 @@ interface CoachmarkPopoverProps
   kind: CoachmarkKind;
   title?: string;
   description: string;
+  /** 대상이 지금 안내할 상태인지. false면 바로 감추고 본 것으로 남기지 않는다 */
   isEnabled?: boolean;
   isForced?: boolean;
   /** false면 먼저 뜰 화면(알림 화면·새로운 기능)이 남아 자동으로 열지 않는다. 사용자가 연 안내(`isForced`)는 기다리지 않는다 */
@@ -58,9 +59,10 @@ interface CoachmarkPopoverProps
   isTargetDisabled?: boolean;
   /** 바뀌면 닫는다(대상이 움직일 때). 읽을 틈 없이 지나갔으면 본 것으로 남기지 않고 멈춘 뒤 다시 연다 */
   dismissKey?: string;
+  /** 사용자가 안내한 일을 이미 시작했는지. true가 되면 본 것으로 남기고 끝낸다 */
   isDismissed?: boolean;
-  /** 스크롤 안 대상을 감싼 View. 넘기면 대상이 화면 밖이나 탭 막대 뒤에 있을 때 열지 않고, 다시 기다린 뒤 보이면 연다 */
-  onScreenTargetRef?: RefObject<ComponentRef<typeof View> | null>;
+  /** 스크롤 안 대상. 켜면 대상이 화면 밖이나 탭 막대 뒤에 있을 때 열지 않고, 다시 기다린 뒤 다 보이면 연다 */
+  shouldWaitUntilOnScreen?: boolean;
   children: ReactNode;
 }
 
@@ -76,7 +78,7 @@ export function CoachmarkPopover({
   isTargetDisabled = false,
   dismissKey,
   isDismissed = false,
-  onScreenTargetRef,
+  shouldWaitUntilOnScreen = false,
   Icon = MicIcon,
   placement,
   align,
@@ -91,11 +93,13 @@ export function CoachmarkPopover({
   const isFocused = useIsFocused();
   const { hasActiveOverlay } = useOverlayState();
   const isSheetPresented = useIsSheetPresented();
+  // 대상을 감싼 Popover의 바깥 View. 눌리는 대상의 ref는 heroui가 바꿔 끼워 창 자리를 잴 수 없다
+  const targetRef = useRef<ComponentRef<typeof View>>(null);
   const isSettled = useIsCoachmarkSettled({
     // 시트·다이얼로그는 route가 아니라 포커스를 가져가지 않아, 가려진 대상의 말풍선이 그 위에 뜨지 않게 닫아 두고 걷히면 다시 연다
     isVisible: isFocused && isSheetPresented && !hasActiveOverlay && (shouldAutoOpen || isForced),
     restartKey: dismissKey,
-    onScreenTargetRef,
+    onScreenTargetRef: shouldWaitUntilOnScreen ? targetRef : undefined,
   });
   const isOpen = accountId != null && (isPending || isForced) && isEnabled && isSettled;
   const shownDismissKeyRef = useRef(dismissKey);
@@ -150,7 +154,7 @@ export function CoachmarkPopover({
 
   // 내 정보를 읽은 뒤 대상이 다시 마운트되면 누르던 탭이 사라지므로 accountId와 무관하게 트리는 그대로 둔다
   return (
-    <Popover {...popoverProps} isOpen={isOpen} onOpenChange={handleOpenChange}>
+    <Popover {...popoverProps} ref={targetRef} isOpen={isOpen} onOpenChange={handleOpenChange}>
       <Popover.Trigger asChild isDisabled={isTargetDisabled}>
         {children}
       </Popover.Trigger>
