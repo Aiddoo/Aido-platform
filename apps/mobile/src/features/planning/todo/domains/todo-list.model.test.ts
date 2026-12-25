@@ -79,6 +79,37 @@ describe('TodoListPolicy', () => {
     });
   });
 
+  describe('withTodosOrdered', () => {
+    const work = createTodoCategorySummary({ id: 1, name: '업무' });
+    const study = createTodoCategorySummary({ id: 2, name: '공부' });
+    const list = createTodoListResult({
+      todos: [
+        createParentTodo({ id: 1, category: work }),
+        createParentTodo({ id: 11, category: study }),
+        createParentTodo({ id: 2, category: work }),
+        createParentTodo({ id: 12, category: study }),
+        createParentTodo({ id: 3, category: work }),
+      ],
+    });
+
+    it.each([
+      {
+        name: '그 할 일들이 차지하던 자리에만 새 순서로 놓는다',
+        ids: [3, 1, 2],
+        expected: [3, 11, 1, 12, 2],
+      },
+      { name: '목록에 없는 할 일은 건너뛴다', ids: [3, 9, 1, 2], expected: [3, 11, 1, 12, 2] },
+      { name: '받지 않은 할 일은 자리를 지킨다', ids: [3, 1], expected: [3, 11, 2, 12, 1] },
+      { name: '받은 것이 없으면 그대로다', ids: [], expected: [1, 11, 2, 12, 3] },
+    ])('$name', ({ ids, expected }) => {
+      // When
+      const result = TodoListPolicy.withTodosOrdered(list, ids);
+
+      // Then
+      expect(result.todos.map((todo) => todo.id)).toEqual(expected);
+    });
+  });
+
   describe('hasUpcomingTimedTodo', () => {
     const now = { dateKey: createDateKey('2026-11-05'), time: '12:00', timezone: 'Asia/Seoul' };
 

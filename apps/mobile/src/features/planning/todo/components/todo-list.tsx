@@ -147,6 +147,7 @@ function TodoListItem({ todo, updatedAt, date, isReminderOff, onOpenDetail }: To
     items: todo.subTodos,
     updatedAt,
     isPending: reorderSubTodos.isPending,
+    error: reorderSubTodos.error,
     getItemId: (subTodo) => subTodo.id,
     isOptimistic: (subTodo) => SubTodoPolicy.isOptimisticSubTodo(subTodo),
     onReorder: ({ items: reorderedSubTodos }) => {
@@ -401,17 +402,20 @@ function TodoReorderableList({
   isReminderOff,
   onOpenDetail,
 }: TodoReorderableListProps) {
-  const reorderMutation = useMutation(useReorderTodoMutationOptions());
+  const reorderTodo = useMutation(useReorderTodoMutationOptions());
   const reorderableList = useReorderableList({
     items,
     updatedAt,
-    isPending: reorderMutation.isPending,
+    isPending: reorderTodo.isPending,
+    error: reorderTodo.error,
     getItemId: (todo) => todo.id,
     isOptimistic: (todo) => TodoPolicy.isOptimisticTodo(todo),
-    onReorder: ({ instruction: { movedId, targetId, position } }) => {
-      reorderMutation.mutate({
+    onReorder: ({ instruction: { movedId, targetId, position }, items: reorderedTodos }) => {
+      reorderTodo.mutate({
         todoId: movedId,
         input: { targetTodoId: targetId, position },
+        date,
+        todoIds: reorderedTodos.map((todo) => todo.id),
       });
     },
   });
