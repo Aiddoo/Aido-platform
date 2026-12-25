@@ -1,8 +1,12 @@
+import { todoCategorySummarySchema } from '@aido/api/contracts/todo-category/v1';
 import type { FriendTodo, TodoItemResponse } from '@aido/api/contracts/todo/v1';
 import { useTodoDeletionSession } from '@src/bootstrap/providers/di-context';
 import type { ApiError } from '@src/core/errors/api-error';
 import { fail, ok, type Result } from '@src/core/errors/result';
-import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
+import {
+  createTodoCategoryListDto,
+  createTodoCategorySummaryDto,
+} from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import '@src/shared/i18n/init';
 import { TODO_CATEGORY_QUERY_KEYS } from '@src/features/planning/category/queries/todo-category-query-keys';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
@@ -284,12 +288,7 @@ function createTodoServer() {
           ? todo
           : {
               ...todo,
-              category: {
-                id: category.id,
-                name: category.name,
-                color: category.color,
-                sortOrder: category.sortOrder,
-              },
+              category: todoCategorySummarySchema.parse(category),
             },
       );
     }
@@ -877,7 +876,7 @@ const RED = '#EF4444';
 const EXISTING = createTodoDto({
   id: 1,
   startDate: DAY,
-  category: { id: 2, name: '업무', color: RED, sortOrder: 1 },
+  category: createTodoCategorySummaryDto({ id: 2, name: '업무', color: RED, sortOrder: 1 }),
 });
 const CREATED = createTodoDto({ id: 501, title: '새 할 일', startDate: DAY, sortOrder: 1 });
 const VALUES = createTodoFormValues({ title: '새 할 일', startDate: DAY });

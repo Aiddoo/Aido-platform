@@ -1,4 +1,8 @@
 import { fail, ok } from '@src/core/errors/result';
+import {
+  createTodoCategorySummary,
+  createTodoCategoryWithCount,
+} from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { TODO_CATEGORY_QUERY_KEYS } from '@src/features/planning/category/queries/todo-category-query-keys';
 import '@src/shared/i18n/init';
 import {
@@ -51,7 +55,7 @@ const LIST_DAY_2 = TODO_QUERY_KEYS.listByDate({ date: DAY_2 });
 const LIST_DAY_3 = TODO_QUERY_KEYS.listByDate({ date: DAY_3 });
 const MONTH_COMPLETIONS = TODO_QUERY_KEYS.completionsByMonth({ month: MONTH });
 const RED = '#FF0000';
-const CATEGORY = { id: 1, name: '기본', color: RED };
+const CATEGORY = createTodoCategorySummary({ color: RED });
 
 const respondWith = (overrides: Parameters<typeof createTodoDto>[0]) =>
   createPendingResponse(ok({ message: 'ok', todo: createTodoDto(overrides) }));
@@ -788,7 +792,7 @@ describe('useTodoMutations', () => {
       queryClient.setQueryData(LIST_DAY_1, createTodoListResult());
       queryClient.setQueryData(MONTH_COMPLETIONS, createCompletions(0, 0));
       queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
-        categories: [{ ...CATEGORY, sortOrder: 0, todoCount: 0 }],
+        categories: [createTodoCategoryWithCount(CATEGORY)],
       });
       const failed = createPendingResponse(fail(createTodoApiError()));
       httpClient.post.mockReturnValue(failed.response);
@@ -837,7 +841,7 @@ describe('useTodoMutations', () => {
       queryClient.setQueryData(LIST_DAY_1, createTodoListResult());
       queryClient.setQueryData(LIST_DAY_3, createTodoListResult());
       queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
-        categories: [{ ...CATEGORY, sortOrder: 0, todoCount: 0 }],
+        categories: [createTodoCategoryWithCount(CATEGORY)],
       });
       httpClient.post.mockResolvedValue(
         ok({ message: 'ok', todo: createTodoDto({ id: 501, startDate: DAY_1, endDate: DAY_3 }) }),
@@ -867,7 +871,7 @@ describe('useTodoMutations', () => {
       const { httpClient, queryClient, mutations } = await renderMutations();
       queryClient.setQueryData(LIST_DAY_1, createTodoListResult());
       queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
-        categories: [{ ...CATEGORY, sortOrder: 0, todoCount: 0 }],
+        categories: [createTodoCategoryWithCount(CATEGORY)],
       });
       const pending = createPendingResponse(
         ok({

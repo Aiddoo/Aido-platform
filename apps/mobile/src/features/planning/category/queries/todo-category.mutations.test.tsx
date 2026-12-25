@@ -17,7 +17,10 @@ import { renderScreen } from '@src/testing/render';
 import { onlineManager, useMutation } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react-native';
 
-import { createTodoCategoryDto } from '../__tests__/todo-category.fixtures';
+import {
+  createTodoCategoryDto,
+  createTodoCategoryWithCount,
+} from '../__tests__/todo-category.fixtures';
 import type { TodoCategoriesResult } from '../domains/todo-categories.model';
 import type { TodoCategoryDeletionPlan } from '../domains/todo-category-deletion.model';
 import { changeCachedCategoryTodoCount } from './todo-category-cache';
@@ -30,8 +33,8 @@ import {
 
 const CATEGORIES: TodoCategoriesResult = {
   categories: [
-    { id: 1, name: '기본', color: '#3B82F6', sortOrder: 0, todoCount: 2 },
-    { id: 2, name: '업무', color: '#EF4444', sortOrder: 1, todoCount: 0 },
+    createTodoCategoryWithCount({ todoCount: 2 }),
+    createTodoCategoryWithCount({ id: 2, name: '업무', color: '#EF4444', sortOrder: 1 }),
   ],
 };
 const MOVE_TO_WORK: TodoCategoryDeletionPlan = { todoHandling: 'move', moveToCategoryId: 2 };

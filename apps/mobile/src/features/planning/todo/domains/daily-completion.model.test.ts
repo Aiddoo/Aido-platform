@@ -1,3 +1,4 @@
+import { createTodoCategorySummary } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { addDaysToDateKey } from '@src/shared/date/date-key';
 import { createDateKey } from '@src/testing/date-key';
 import { z } from 'zod';
@@ -136,7 +137,7 @@ describe('DailyCompletionPolicy', () => {
             startDate: createDateKey(todo.startDate),
             endDate: todo.endDate == null ? null : createDateKey(todo.endDate),
             completed: todo.completed,
-            category: { id: index + 1, name: `카테고리 ${index + 1}`, color: todo.categoryColor },
+            category: createTodoCategorySummary({ id: index + 1, color: todo.categoryColor }),
           }),
         );
 
@@ -151,8 +152,8 @@ describe('DailyCompletionPolicy', () => {
 
   describe('withTodoDailyCompletion', () => {
     const DATE = createDateKey('2026-11-05');
-    const RED = { id: 1, name: '빨강', color: '#FF0000' };
-    const BLUE = { id: 2, name: '파랑', color: '#0000FF' };
+    const RED = createTodoCategorySummary({ id: 1, color: '#FF0000' });
+    const BLUE = createTodoCategorySummary({ id: 2, color: '#0000FF' });
     const createResult = (): DailyCompletionsResult => ({
       completions: [
         {

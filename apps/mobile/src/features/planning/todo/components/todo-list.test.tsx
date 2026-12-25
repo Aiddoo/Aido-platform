@@ -1,6 +1,7 @@
 import { ok } from '@src/core/errors/result';
 import { createPreference } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries/preference-query-keys';
+import { createTodoCategoryWithCount } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import '@src/shared/i18n/init';
 import { TODO_CATEGORY_QUERY_KEYS } from '@src/features/planning/category/queries/todo-category-query-keys';
 import {
@@ -37,7 +38,7 @@ async function renderTodoList(todo: Todo) {
     nextCursor: null,
   });
   queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
-    categories: [{ ...todo.category, sortOrder: 0, todoCount: 1 }],
+    categories: [createTodoCategoryWithCount({ ...todo.category, todoCount: 1 })],
   });
   queryClient.setQueryData(
     PREFERENCE_QUERY_KEYS.current(),

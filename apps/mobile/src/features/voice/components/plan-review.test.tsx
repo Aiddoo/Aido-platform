@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ok } from '@src/core/errors/result';
-import '@src/shared/i18n/init';
 import { createPreference } from '@src/features/identity/preference/__tests__/preference.fixtures';
+import '@src/shared/i18n/init';
 import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries/preference-query-keys';
+import { createTodoCategoryWithCount } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { TODO_CATEGORY_QUERY_KEYS } from '@src/features/planning/category/queries/todo-category-query-keys';
 import { createTodoDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import {
@@ -138,8 +139,8 @@ async function renderPlan(
   });
   queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
     categories: [
-      { id: 1, name: '기본', color: '#3B82F6', sortOrder: 0, todoCount: 2 },
-      { id: 2, name: '중요한 일', color: '#EF4444', sortOrder: 1, todoCount: 0 },
+      createTodoCategoryWithCount({ todoCount: 2 }),
+      createTodoCategoryWithCount({ id: 2, name: '중요한 일', sortOrder: 1 }),
     ],
   });
   queryClient.setQueryData(

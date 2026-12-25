@@ -5,7 +5,10 @@ import type { HttpClient, RequestConfig } from '@src/core/ports/http-client';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
-import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
+import {
+  createTodoCategoryListDto,
+  createTodoCategorySummaryDto,
+} from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
 import { createHttpClientStub, respondByPath } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
@@ -73,7 +76,12 @@ export const MEETING = createTodoDto({
   startDate: TODAY,
   scheduledTime: TODAY_6PM,
   sortOrder: 1,
-  category: { id: 2, name: '업무', color: '#EF4444', sortOrder: 1 },
+  category: createTodoCategorySummaryDto({
+    id: 2,
+    name: '업무',
+    color: '#EF4444',
+    sortOrder: 1,
+  }),
 });
 
 export function createTodoSummaryDto(overrides: Partial<TodoSummaryResponse> = {}) {

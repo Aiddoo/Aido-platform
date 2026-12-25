@@ -1,4 +1,7 @@
-import { createTodoCategoryWithCount } from '@src/features/planning/category/__tests__/todo-category.fixtures';
+import {
+  createTodoCategorySummary,
+  createTodoCategoryWithCount,
+} from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { createDateKey } from '@src/testing/date-key';
 
 import { createParentTodo, createTodoListResult } from '../__tests__/sub-todo.fixtures';
@@ -118,8 +121,8 @@ describe('TodoListPolicy', () => {
   describe('groupByCategory', () => {
     it('할 일이 가진 카테고리로 묶고 카테고리 id 순으로 놓는다', () => {
       // Given
-      const workout = { id: 7, name: '운동', color: '#51CF66' };
-      const study = { id: 3, name: '공부', color: '#339AF0' };
+      const workout = createTodoCategorySummary({ id: 7, name: '운동' });
+      const study = createTodoCategorySummary({ id: 3, name: '공부' });
       const run = createParentTodo({ id: 1, category: workout });
       const read = createParentTodo({ id: 2, category: study });
       const swim = createParentTodo({ id: 3, category: workout });
@@ -150,8 +153,8 @@ describe('TodoListPolicy', () => {
       // Given
       const workout = createTodoCategoryWithCount({ id: 7, name: '운동', sortOrder: 0 });
       const study = createTodoCategoryWithCount({ id: 3, name: '공부', sortOrder: 1 });
-      const run = createParentTodo({ id: 1, category: { id: 7, name: '운동', color: '#51CF66' } });
-      const swim = createParentTodo({ id: 2, category: { id: 7, name: '운동', color: '#51CF66' } });
+      const run = createParentTodo({ id: 1, category: createTodoCategorySummary({ id: 7 }) });
+      const swim = createParentTodo({ id: 2, category: createTodoCategorySummary({ id: 7 }) });
 
       // When
       const groups = TodoListPolicy.groupByCategories(
@@ -171,7 +174,7 @@ describe('TodoListPolicy', () => {
       const workout = createTodoCategoryWithCount({ id: 7, name: '운동' });
       const orphan = createParentTodo({
         id: 1,
-        category: { id: 9, name: '지운 곳', color: '#000000' },
+        category: createTodoCategorySummary({ id: 9, name: '지운 곳' }),
       });
 
       // When

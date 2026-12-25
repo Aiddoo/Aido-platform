@@ -1,3 +1,4 @@
+import { createTodoCategorySummary } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import {
   createParentTodo,
   createSubTodo,
@@ -15,7 +16,7 @@ describe('createTodoCopy', () => {
     const todo = createParentTodo({
       title: '운동',
       startDate: TODAY,
-      category: { id: 3, name: '건강', color: '#3B82F6' },
+      category: createTodoCategorySummary({ id: 3, name: '건강' }),
       isAllDay: false,
       localTime: '09:30',
       priority: 'HIGH',

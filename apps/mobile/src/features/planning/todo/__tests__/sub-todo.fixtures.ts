@@ -1,3 +1,4 @@
+import { createTodoCategorySummary } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { defineFixture } from '@src/testing/fixture';
 
 import { subTodoSchema } from '../domains/sub-todo.model';
@@ -15,7 +16,7 @@ export const createParentTodo = defineFixture(todoSchema, {
   title: '테스트 할일',
   startDate: '2026-03-08',
   endDate: null,
-  category: { id: 1, name: '기본', color: '#3B82F6' },
+  category: createTodoCategorySummary(),
   completed: false,
   localTime: null,
   scheduledAt: null,

@@ -1,4 +1,7 @@
-import { createTodoCategoryWithCount } from '../__tests__/todo-category.fixtures';
+import {
+  createTodoCategory,
+  createTodoCategoryWithCount,
+} from '../__tests__/todo-category.fixtures';
 import { TodoCategoriesPolicy } from './todo-categories.model';
 
 const PERSONAL = createTodoCategoryWithCount({ id: 1, name: '개인', todoCount: 4 });
@@ -70,7 +73,7 @@ describe('TodoCategoriesPolicy', () => {
   });
 
   describe('withCategorySaved', () => {
-    const SAVED = { id: 8, name: '운동', color: '#51CF66', sortOrder: 2 };
+    const SAVED = createTodoCategory({ id: 8, name: '운동', color: '#51CF66', sortOrder: 2 });
 
     it('만들기 응답의 서버 id·정렬로 임시 행만 바꾸고 할 일 수는 그대로 둔다', () => {
       // Given
