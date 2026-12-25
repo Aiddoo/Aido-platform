@@ -4,6 +4,10 @@ import { type CalendarDay, representableDay } from "./schedule-date.domain-servi
 import type { DateRef, PartOfDay, TimeRef } from "./todo-draft.constants.js";
 
 const HALF_DAY_MINUTES = 12 * 60;
+/** 밤은 저녁에 시작해 자정을 넘긴다. "밤 5시"는 새벽이고 "밤 6시"는 저녁이다 */
+const NIGHT_END_HOUR = 6;
+/** 이때부터 말한 "오늘 새벽"은 지나간 새벽이 아니라 오는 새벽이다 */
+const EVENING_START_MINUTES = 18 * 60;
 
 /** 때만 말한 경우의 기본 시각(분). 자정은 대상 날짜 다음 날 00:00으로 따로 다룬다. */
 const PART_OF_DAY_MINUTES: Readonly<Record<Exclude<PartOfDay, "MIDNIGHT">, number>> = {
@@ -45,6 +49,25 @@ export function isRelativeTime(ref: TimeRef, date: DateRef): boolean {
   );
 }
 
+/** "밤 12시"·"밤 1시"처럼 저녁에 시작한 밤이 자정을 넘긴 시각 */
+export function isNightAfterMidnight({ partOfDay, hour }: TimeRef): boolean {
+  return partOfDay === "NIGHT" && hour != null && hour <= 12 && hour % 12 < NIGHT_END_HOUR;
+}
+
+/** 저녁에 말한 "오늘 새벽 2시". 낮에 말하면 이미 한 일을 적는 것이라 넘기지 않는다 */
+export function isUpcomingDawn(
+  { partOfDay, hour }: TimeRef,
+  date: DateRef,
+  nowMinutes: number,
+): boolean {
+  return (
+    partOfDay === "DAWN" &&
+    hour != null &&
+    date.kind === "TODAY" &&
+    nowMinutes >= EVENING_START_MINUTES
+  );
+}
+
 export function resolveTime(
   ref: TimeRef,
   isRelative: boolean,
@@ -80,6 +103,9 @@ export function resolveTime(
   }
   const hour = ref.hour;
 
+  if (isNightAfterMidnight(ref)) {
+    return resolveNightAfterMidnight((hour % 12) * 60 + minute, basis);
+  }
   if (ref.meridiem === "PM" && hour < 12) {
     return { day: targetDay, minutes: (hour + 12) * 60 + minute };
   }
@@ -95,6 +121,13 @@ export function resolveTime(
 export function formatMinutes(minutes: number): string {
   const hour = Math.floor(minutes / 60);
   return `${String(hour).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** 그날 밤이 자정을 넘긴 뒤라 다음 날이다. 이미 그 밤 안에서 말했고 아직 안 지났으면 오늘이다. */
+function resolveNightAfterMidnight(minutes: number, basis: TimeBasis): TimeResolution {
+  const { targetDay, today, nowMinutes } = basis;
+  const isWithinThatNight = targetDay.equals(today) && minutes > nowMinutes;
+  return { day: isWithinThatNight ? today : targetDay.add({ days: 1 }), minutes };
 }
 
 /** 오전/오후 단서가 없는 1~12시. */

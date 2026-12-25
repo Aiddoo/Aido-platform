@@ -22,7 +22,10 @@ export const SCHEDULE_RULES_KO = {
 - 말한 숫자를 그대로 hour에 쓴다. "오후 3시" → hour 3, meridiem PM. "15시" → hour 15, meridiem NONE. "3시 반" → minute 30.
 - 새벽·오전·아침 → AM. 오후·저녁·밤 → PM. 오전/오후 단서가 없으면 meridiem은 NONE이며 추측하지 않는다.
 - 숫자 시각 없이 때만 말하면 hour·minute·relativeMinutes는 null이고 partOfDay만 쓴다: 새벽 DAWN, 아침 MORNING, 점심·정오 NOON, 오후 AFTERNOON, 저녁 EVENING, 밤 NIGHT, 자정 MIDNIGHT. "아침"이라고 hour 8처럼 시각을 지어내지 않는다. 기본 시각은 서버가 정한다.
-- 때와 숫자 시각을 함께 말하면 숫자가 우선이다. "아침 7시" → hour 7, minute 0, meridiem AM, partOfDay null.
+- 때와 숫자 시각을 함께 말하면 숫자가 우선이다. "아침 7시" → hour 7, minute 0, meridiem AM, partOfDay null. 아래 두 경우만 partOfDay를 함께 쓴다.
+- "밤"과 12시·1시~5시 → hour는 말한 숫자, meridiem NONE, partOfDay NIGHT. "오늘 밤 1시" → date TODAY, hour 1. "밤 12시" → hour 12. 자정을 넘겨도 date는 말한 날 그대로다. 날은 서버가 옮긴다. "밤 10시"는 meridiem PM, partOfDay null이다.
+- "새벽 2시" → hour 2, meridiem AM, partOfDay DAWN. date는 말한 그대로다.
+- 요일이나 날짜로 되풀이하는 일("매주", "격주", "매달")에 붙은 "밤 12시"·"밤 1시~5시"는 요일이 어긋나므로 time을 null로 두고 title에 남긴다: "매주 금요일 밤 1시 축구" → title "밤 1시 축구". "매일 밤 1시"는 time에 쓴다.
 - relativeMinutes는 "N시간 후", "N분 뒤"처럼 지금부터 지날 시간을 말할 때만 1 이상의 분으로 쓰고 아니면 null이다. 0을 쓰거나 partOfDay·hour와 함께 쓰지 않는다.
 </time_rules>`,
   repeat: `<repeat_rules>
@@ -75,7 +78,10 @@ export const SCHEDULE_RULES_EN = {
 - am/morning → AM. pm/afternoon/evening/tonight → PM. Without an AM/PM cue, meridiem is NONE; do not guess.
 - With only a part of day and no clock time, set only partOfDay; hour, minute, and relativeMinutes are null: early morning DAWN, morning MORNING, noon/lunch NOON, afternoon AFTERNOON, evening EVENING, tonight/night NIGHT, midnight MIDNIGHT. Never invent a clock time such as hour 8 for "morning"; the server picks the default.
 - "first thing" and "first thing in the morning" mean the start of the day, not before dawn → partOfDay MORNING, never DAWN.
-- When a part of day comes with a clock time, the clock time wins. "7 in the morning" → hour 7, minute 0, meridiem AM, partOfDay null.
+- When a part of day comes with a clock time, the clock time wins. "7 in the morning" → hour 7, minute 0, meridiem AM, partOfDay null. Set partOfDay together with hour only in the two cases below.
+- "tonight" or "at night" with 12 or 1 to 4 → hour as said, meridiem NONE, partOfDay NIGHT. "tonight at 1" → date TODAY, hour 1. "tonight at 12" → hour 12. Keep date as said even past midnight; the server moves the day. "tonight at 5" and "tonight at 10" are meridiem PM with partOfDay null.
+- 1 to 5 "in the morning" → hour as said, meridiem AM, partOfDay DAWN. "today at 2 in the morning" → date TODAY, hour 2.
+- When a to-do repeats on weekdays or dates ("every Friday", "every other Friday", "monthly"), "12 at night" and "1 to 4 at night" would land on the wrong weekday, so leave time null and keep the words in title: "soccer every Friday at 1 at night" → title "Soccer at 1 at night". "every night at 1" goes in time.
 - Use relativeMinutes only for time from now ("in N hours", "in N minutes"), as minutes of 1 or more, otherwise null. Never write 0 and never combine it with partOfDay or hour.
 </time_rules>`,
   repeat: `<repeat_rules>
