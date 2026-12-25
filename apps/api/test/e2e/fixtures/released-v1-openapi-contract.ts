@@ -357,8 +357,11 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	/** 2.0.0: 일일 완료 조회 응답(DailyCompletionsRangeResponseDto)의 날짜마다 늘 보내는 categoryBreakdown(categoryId·color·totalTodos·completedTodos)만 추가. 기존 칸·필수 여부·categoryColors 값과 순서는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/platform/released-client-compatibility.e2e-spec.ts가 1.19.0 달력 요청으로 증명한다. */
 	preCategoryBreakdownSchemasFingerprint:
 		"acb031820a3be24daba20a3145046eac7bd1c8943616d865b347e2c22ab8c95d",
-	schemasFingerprint:
+	/** 2.0.0: 카테고리를 싣는 응답에 nullable icon을 늘 보내고, CreateTodoCategoryDto·UpdateTodoCategoryDto가 선택 icon을 받는다. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. 보내지 않으면 저장된 그림이 남는다. test/e2e/platform/released-client-compatibility.e2e-spec.ts가 증명한다. */
+	preTodoCategoryIconSchemasFingerprint:
 		"97a422af14394c10f83c9e401297537e6b41fa4933343b4e92b7cba10ae328f3",
+	schemasFingerprint:
+		"456dbcc7afe70736de261360e5eb77801f3fc27f67f1c57c85ca3bba0249fd39",
 	/** 1.13.0: GET /todos/summary에 선택 date 쿼리(오늘·내일)만 추가. 생략 시 기존 응답과 같아 구버전 앱은 영향이 없다. */
 	preTodoSummaryDatePathsFingerprint:
 		"d52736c33c48601fea6473ce56d311e6e49857b7571a532ee943bdc9e3900a1b",

@@ -22,7 +22,7 @@ const QUEUE_NAME = /^[a-z]+(?:-[a-z]+)*\.[a-z]+(?:-[a-z]+)*\.v\d+$/;
 const PAGE_PARAMETERS = new Set(["cursor", "limit", "size"]);
 
 /** 값이 그림의 key인 칸. key는 소문자와 밑줄이다 */
-const PICTURE_KEY_FIELDS = new Set(["profileImage"]);
+const PICTURE_KEY_FIELDS = new Set(["profileImage", "icon"]);
 
 // 아래 RELEASED_* 목록은 이미 출시돼 바꾸지 못하는 이름이다. 새 이름은 더하지 않고 규칙에 맞게 짓는다
 
