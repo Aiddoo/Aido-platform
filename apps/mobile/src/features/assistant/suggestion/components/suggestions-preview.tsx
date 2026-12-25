@@ -147,7 +147,7 @@ function SuggestionsPreviewLoading({ className }: SuggestionsPreviewProps) {
               </VStack>
               <Spacing size={12} />
               <HStack justify="end">
-                <Skeleton className="h-8 w-24 rounded-xl" />
+                <Skeleton className="h-9 w-24 rounded-full" />
               </HStack>
               {index < PREVIEW_SUGGESTION_COUNT - 1 && (
                 <>

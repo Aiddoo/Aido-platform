@@ -270,9 +270,7 @@ function TodoHandlingBottomSheet({
           submit={
             <Button
               testID="category-delete-submit"
-              color={isDeletingTodos ? 'danger' : 'primary'}
-              size="large"
-              display="full"
+              variant={isDeletingTodos ? 'danger' : 'primary'}
               isDisabled={deletionPlan == null}
               isLoading={isDeletePending}
               onPress={handleDelete}

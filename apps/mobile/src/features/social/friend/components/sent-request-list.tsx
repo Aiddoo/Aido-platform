@@ -90,7 +90,7 @@ function SentRequestListLoading() {
           <TextSkeleton size="b4" className="w-16" />
         </Box>
       }
-      right={<Skeleton className="h-8 w-12 rounded-xl" />}
+      right={<Skeleton className="h-9 w-14 rounded-full" />}
     />
   );
 }

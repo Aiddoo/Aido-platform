@@ -212,7 +212,7 @@ function ProviderRowLoading() {
         <TextSkeleton size="b3" className="w-16" />
         <TextSkeleton size="e2" className="w-12" />
       </VStack>
-      <Skeleton className="h-8 w-16 rounded-lg" />
+      <Skeleton className="h-9 w-16 rounded-full" />
     </HStack>
   );
 }

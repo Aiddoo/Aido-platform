@@ -291,7 +291,7 @@ function SuggestionStatusActionRow({ children }: { children?: ReactNode }) {
   return (
     <>
       <Spacing size={12} />
-      <Box className="h-8 items-center justify-center">{children}</Box>
+      <Box className="min-h-9 items-center justify-center">{children}</Box>
     </>
   );
 }

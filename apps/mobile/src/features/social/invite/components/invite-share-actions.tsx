@@ -10,10 +10,8 @@ import {
   HStack,
   KakaoIcon,
   ShareIcon,
-  Text,
   VStack,
 } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
 import { debounce, noop } from 'es-toolkit';
 import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
@@ -76,16 +74,12 @@ function InviteShareButtons({ isDisabled, isCopied, onShare }: InviteShareButton
     <VStack gap={10}>
       <Button
         testID="invite-share-kakao"
-        className="h-[54px] bg-kakao"
+        className="bg-kakao"
         isDisabled={isDisabled}
         onPress={() => onShare('kakao')}
       >
-        <HStack align="center" gap={8}>
-          <KakaoIcon width={fontScaledSize(20)} height={fontScaledSize(20)} />
-          <Text size="b2" weight="bold" className="dark:text-gray-1">
-            {t('share.kakao')}
-          </Text>
-        </HStack>
+        <KakaoIcon width={fontScaledSize(20)} height={fontScaledSize(20)} />
+        <Button.Label className="text-black">{t('share.kakao')}</Button.Label>
       </Button>
 
       <SecondaryShareActions
@@ -96,13 +90,13 @@ function InviteShareButtons({ isDisabled, isCopied, onShare }: InviteShareButton
                 <CheckIcon
                   width={fontScaledSize(18)}
                   height={fontScaledSize(18)}
-                  colorClassName="text-main"
+                  colorClassName="text-accent"
                 />
               ) : (
                 <CopyIcon
                   width={fontScaledSize(18)}
                   height={fontScaledSize(18)}
-                  colorClassName="text-gray-8"
+                  colorClassName="text-foreground"
                 />
               )
             }
@@ -118,7 +112,7 @@ function InviteShareButtons({ isDisabled, isCopied, onShare }: InviteShareButton
               <ShareIcon
                 width={fontScaledSize(18)}
                 height={fontScaledSize(18)}
-                colorClassName="text-gray-8"
+                colorClassName="text-foreground"
               />
             }
             testID="invite-share-system"
@@ -156,26 +150,17 @@ function SecondaryShareActions({ copyLink, system }: { copyLink: ReactNode; syst
 
 interface InviteSecondaryShareButtonProps extends Omit<
   ComponentProps<typeof Button>,
-  'children' | 'variant' | 'color'
+  'children' | 'size' | 'variant'
 > {
   icon: ReactNode;
   label: string;
 }
 
-function InviteSecondaryShareButton({
-  icon,
-  label,
-  className,
-  ...props
-}: InviteSecondaryShareButtonProps) {
+function InviteSecondaryShareButton({ icon, label, ...props }: InviteSecondaryShareButtonProps) {
   return (
-    <Button variant="tertiary" className={cn('h-[50px] bg-gray-2', className)} {...props}>
-      <HStack align="center" gap={6}>
-        {icon}
-        <Text size="b3" weight="semibold">
-          {label}
-        </Text>
-      </HStack>
+    <Button size="md" variant="tertiary" {...props}>
+      {icon}
+      <Button.Label>{label}</Button.Label>
     </Button>
   );
 }

@@ -393,13 +393,7 @@ WeatherBriefing.HiddenCount = WeatherBriefingHiddenCount;
 function WeatherBriefingRescheduleButton({ action }: { action: RescheduleAction }) {
   const translate = useTranslateBriefingCopy();
   const openReschedule = useOpenReschedule(action);
-  return (
-    <Button onPress={openReschedule} className="h-auto min-h-14 py-2">
-      <Text size="b1" weight="semibold" color="onSky" align="center" numberOfLines={2}>
-        {translate(action.label)}
-      </Text>
-    </Button>
-  );
+  return <Button onPress={openReschedule}>{translate(action.label)}</Button>;
 }
 WeatherBriefing.RescheduleButton = WeatherBriefingRescheduleButton;
 
@@ -425,10 +419,8 @@ function WeatherBriefingSuggestTodoButton({ action }: { action: SuggestTodoActio
   };
 
   return (
-    <Button onPress={handlePress} className="h-auto min-h-14 bg-on-sky/16 py-2">
-      <Text size="b1" weight="semibold" color="onSky" align="center" numberOfLines={2}>
-        {translate(action.label)}
-      </Text>
+    <Button onPress={handlePress} className="bg-on-sky/16">
+      <Button.Label className="grow text-on-sky">{translate(action.label)}</Button.Label>
     </Button>
   );
 }

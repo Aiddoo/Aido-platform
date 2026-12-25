@@ -48,7 +48,6 @@ import {
 import { formatNudgeUserName } from '../utils/nudge-user-name.view-model';
 
 const VISIBLE_AVATAR_COUNT = 2;
-const BUTTON_HIT_SLOP = 4;
 const HEART_SPRING = { damping: 12, stiffness: 320 } as const;
 
 interface ThanksSummaryRowProps {
@@ -99,22 +98,14 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
         }
         description={<CardDescription>{t('interaction.thanksPendingDescription')}</CardDescription>}
         action={
-          <ThanksButton
-            variant="fill"
-            accessibilityLabel={thanksButtonLabel}
-            onPress={onOpenThanks}
-          >
-            <HStack align="center" gap={6}>
-              <HeartFilledIcon
-                width={fontScaledSize(16)}
-                height={fontScaledSize(16)}
-                colorClassName="text-white dark:text-gray-9"
-              />
-              <Text size="b4" weight="semibold" color="onAccent">
-                {t('interaction.thanksQuickAction')}
-              </Text>
-            </HStack>
-          </ThanksButton>
+          <Button size="md" accessibilityLabel={thanksButtonLabel} onPress={onOpenThanks}>
+            <HeartFilledIcon
+              width={fontScaledSize(16)}
+              height={fontScaledSize(16)}
+              colorClassName="text-accent-foreground"
+            />
+            <Button.Label>{t('interaction.thanksQuickAction')}</Button.Label>
+          </Button>
         }
       />
     ))
@@ -145,13 +136,14 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
           </CardDescription>
         }
         action={
-          <ThanksButton
-            variant="weak"
+          <Button
+            size="md"
+            variant="secondary"
             accessibilityLabel={thanksButtonLabel}
             onPress={onOpenThanks}
           >
             {t('interaction.thanksSendMore')}
-          </ThanksButton>
+          </Button>
         }
       />
     ))
@@ -256,35 +248,6 @@ function CardDescription({ children }: { children: string }) {
     <Text size="e1" color="muted">
       {children}
     </Text>
-  );
-}
-
-function ThanksButton({
-  variant,
-  accessibilityLabel,
-  onPress,
-  children,
-}: {
-  variant: 'fill' | 'weak';
-  accessibilityLabel: string;
-  onPress: () => void;
-  children: ReactNode;
-}) {
-  const { fontScale } = useFontScale();
-
-  return (
-    <Button
-      size="medium"
-      variant={variant}
-      color="primary"
-      display={fontScale === 'xlarge' ? 'full' : 'inline'}
-      hitSlop={BUTTON_HIT_SLOP}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-    >
-      {children}
-    </Button>
   );
 }
 

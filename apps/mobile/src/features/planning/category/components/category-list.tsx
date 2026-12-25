@@ -228,7 +228,7 @@ function CategoryListLoading() {
             }
             right={
               <Box className="h-9 justify-center">
-                <Skeleton className="h-8 w-12 rounded-xl" />
+                <Skeleton className="h-9 w-14 rounded-full" />
               </Box>
             }
             horizontalPadding="medium"
