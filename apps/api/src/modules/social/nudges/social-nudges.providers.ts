@@ -11,6 +11,7 @@ import { NudgeCountCachePort } from "./application/ports/nudge-count-cache.port.
 import { NudgeInteractionConfigPort } from "./application/ports/nudge-interaction-config.port.js";
 import { NudgeLimitReaderPort } from "./application/ports/nudge-limit.reader.port.js";
 import { NudgeNotifierPort } from "./application/ports/nudge-notifier.port.js";
+import { NudgeThanksReaderPort } from "./application/ports/nudge-thanks.reader.port.js";
 import { NudgeUsageReaderPort } from "./application/ports/nudge-usage.reader.port.js";
 import { NudgeReaderPort } from "./application/ports/nudge.reader.port.js";
 import { NudgeRepositoryPort } from "./application/ports/nudge.repository.port.js";
@@ -31,6 +32,7 @@ import { NudgeCountCacheAdapter } from "./infrastructure/adapters/nudge-count-ca
 import { NudgeLimitReaderAdapter } from "./infrastructure/adapters/nudge-limit-reader.adapter.js";
 import { NudgeNotifierAdapter } from "./infrastructure/adapters/nudge-notifier.adapter.js";
 import { NudgeUsageReaderAdapter } from "./infrastructure/adapters/nudge-usage-reader.adapter.js";
+import { DrizzleNudgeThanksReader } from "./infrastructure/persistence/drizzle-nudge-thanks.reader.js";
 import { DrizzleNudgeReader } from "./infrastructure/persistence/drizzle-nudge.reader.js";
 import { DrizzleNudgeRepository } from "./infrastructure/persistence/drizzle-nudge.repository.js";
 import { socialNudgesConfig } from "./social-nudges.config.js";
@@ -38,6 +40,7 @@ import { socialNudgesConfig } from "./social-nudges.config.js";
 export const SOCIAL_NUDGES_PROVIDERS = [
   { provide: NudgeRepositoryPort, useClass: DrizzleNudgeRepository },
   { provide: NudgeReaderPort, useClass: DrizzleNudgeReader },
+  { provide: NudgeThanksReaderPort, useClass: DrizzleNudgeThanksReader },
   { provide: NudgeLimitReaderPort, useClass: NudgeLimitReaderAdapter },
   { provide: NudgeNotifierPort, useClass: NudgeNotifierAdapter },
   { provide: NudgeCountCachePort, useClass: NudgeCountCacheAdapter },
@@ -105,6 +108,7 @@ export const SOCIAL_NUDGES_PROVIDERS = [
   }),
   provideUseCase(GetNudgeThanksPreviewUseCase, {
     nudgeReader: NudgeReaderPort,
+    thanksReader: NudgeThanksReaderPort,
     interactionConfig: NudgeInteractionConfigPort,
     mutualFriendReader: MutualFriendReaderPort,
   }),

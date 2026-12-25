@@ -1,5 +1,6 @@
 import { ErrorCode } from "@aido/api/errors";
 
+import { InMemoryNudgeThanksReader } from "#test/doubles/social/in-memory-nudge-thanks.reader";
 import { InMemoryNudgeReader } from "#test/doubles/social/in-memory-nudge.reader";
 import { InMemoryNudgeRepository } from "#test/doubles/social/in-memory-nudge.repository";
 import { StubMutualFriendReader } from "#test/doubles/social/stub-mutual-friend-reader";
@@ -37,6 +38,7 @@ function createUseCase(
   }
   return new GetNudgeThanksPreviewUseCase({
     nudgeReader: new InMemoryNudgeReader(nudgeRepository),
+    thanksReader: new InMemoryNudgeThanksReader(nudgeRepository),
     interactionConfig: { isEnabled: true },
     mutualFriendReader,
     ...overrides,

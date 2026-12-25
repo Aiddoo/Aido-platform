@@ -4,6 +4,7 @@ import { DrizzleUserBriefReader } from "#api/modules/identity/users/infrastructu
 import { DrizzleTodoBriefReader } from "#api/modules/planning/todos/infrastructure/persistence/drizzle-todo-brief.reader";
 import { MarkNudgeReadUseCase } from "#api/modules/social/nudges/application/use-cases/mark-nudge-read.use-case";
 import { ReplyToNudgeUseCase } from "#api/modules/social/nudges/application/use-cases/reply-to-nudge.use-case";
+import { DrizzleNudgeThanksReader } from "#api/modules/social/nudges/infrastructure/persistence/drizzle-nudge-thanks.reader";
 import { DrizzleNudgeReader } from "#api/modules/social/nudges/infrastructure/persistence/drizzle-nudge.reader";
 import { DrizzleNudgeRepository } from "#api/modules/social/nudges/infrastructure/persistence/drizzle-nudge.repository";
 import { requireRecord } from "#api/platform/database/database-error.util";
@@ -75,6 +76,15 @@ describe("DrizzleNudgeRepository·DrizzleNudgeReader (실제 PostgreSQL)", () =>
     );
   }
 
+  function createThanksReader(): DrizzleNudgeThanksReader {
+    const { transactionHost } = createDatabaseTransactionFixture(client);
+    return new DrizzleNudgeThanksReader(
+      transactionHost,
+      new DrizzleUserBriefReader(transactionHost),
+      new DrizzleTodoBriefReader(transactionHost),
+    );
+  }
+
   // DATE 컬럼은 UTC 자정 Date로 넣는다
   async function addTodo(seed: NudgeTodoSeed): Promise<number> {
     const [category] = await client
@@ -106,6 +116,7 @@ describe("DrizzleNudgeRepository·DrizzleNudgeReader (실제 PostgreSQL)", () =>
   describeNudgeRepositoryContract(async () => ({
     repository: createRepository(),
     reader: createReader(),
+    thanksReader: createThanksReader(),
     addTodo,
   }));
 
