@@ -245,12 +245,22 @@
     "emptyTitle": "친구가 아직 할 일을 만들지 않았어요",
     "nudge": "콕 찌르기",
     "alreadyNudged": "이미 콕 찔렀어요",
+    "nudgeAgainAt": "{{time}}부터 다시 콕 찌를 수 있어요",
     "unavailableTitle": "지금은 볼 수 없는 피드예요",
     "unavailableDescription": "친구 관계가 바뀌었을 수 있어요",
     "backToMyFeed": "내 피드로 가기",
     "nudgeLabel": {
       "AVAILABLE": "{{title}}, 콕 찌르기",
       "SENT": "{{title}}, 이미 콕 찔렀어요"
+    }
+  },
+  "remindNudge": {
+    "send": "콕",
+    "sent": "보냈어요",
+    "label": {
+      "AVAILABLE": "{{name}}님 콕 찌르기",
+      "SENT": "{{name}}님에게 콕을 보냈어요",
+      "UNAVAILABLE": "{{name}}님의 할 일을 골라 콕 찌르기"
     }
   },
   "nudge": {

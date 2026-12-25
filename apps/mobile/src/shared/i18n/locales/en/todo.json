@@ -257,12 +257,22 @@
     "emptyTitle": "Your friend has no to-dos yet",
     "nudge": "Nudge",
     "alreadyNudged": "Already nudged",
+    "nudgeAgainAt": "You can nudge again from {{time}}",
     "unavailableTitle": "This feed isn't available right now",
     "unavailableDescription": "Your friendship may have changed",
     "backToMyFeed": "Go to my feed",
     "nudgeLabel": {
       "AVAILABLE": "{{title}}, nudge",
       "SENT": "{{title}}, already nudged"
+    }
+  },
+  "remindNudge": {
+    "send": "Nudge",
+    "sent": "Sent",
+    "label": {
+      "AVAILABLE": "Nudge {{name}}",
+      "SENT": "Nudge sent to {{name}}",
+      "UNAVAILABLE": "Pick one of {{name}}’s to-dos to nudge"
     }
   },
   "nudge": {
