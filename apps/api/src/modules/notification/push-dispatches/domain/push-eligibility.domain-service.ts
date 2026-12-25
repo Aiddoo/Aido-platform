@@ -1,21 +1,48 @@
 import type { NotificationType } from "../../shared/domain/notification-type.constants.js";
 
 /**
- * 서비스 이용을 직접 수행한 결과가 아닌 재방문/참여 유도 알림.
- * 보상·체험 종료와 연간 갱신 안내(PREMIUM_GRANT_ENDING·PREMIUM_TRIAL_ENDING·PREMIUM_RENEWAL_UPCOMING)는
- * 이용 중인 혜택의 거래 정보라 넣지 않는다. 구독한 AI 제안의 결과(AI_SUGGESTION)도 이용 중인 서비스 정보라 넣지 않는다.
+ * 알림 종류마다 필요한 동의. 새 종류를 빠뜨리면 광고 동의가 없는 사람에게 나갈 수 있어 모두 적게 한다.
+ * MARKETING은 스스로 한 행동의 결과가 아니라 다시 오거나 더 쓰기를 권하는 알림이다.
  */
-const MARKETING_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set<NotificationType>([
-  "WINBACK",
-  "SOCIAL_DIGEST",
-  "NUDGE_SUGGEST",
-  "LUNCH_NUDGE",
-  "STREAK_AT_RISK",
+const PUSH_CONSENT_BY_TYPE = {
+  WINBACK: "MARKETING",
+  SOCIAL_DIGEST: "MARKETING",
+  NUDGE_SUGGEST: "MARKETING",
+  LUNCH_NUDGE: "MARKETING",
+  STREAK_AT_RISK: "MARKETING",
   // 초대받은 사람이 직접 한 행동의 결과가 아니라 사용 시작을 권하는 자동 알림이다
-  "INVITE_QUALIFY_REMINDER",
-]);
-
-const AUTOMATED_ENGAGEMENT_NOTIFICATION_TYPES = MARKETING_NOTIFICATION_TYPES;
+  INVITE_QUALIFY_REMINDER: "MARKETING",
+  FOLLOW_NEW: "SERVICE",
+  FOLLOW_ACCEPTED: "SERVICE",
+  NUDGE_RECEIVED: "SERVICE",
+  NUDGE_REPLIED: "SERVICE",
+  NUDGE_THANKED: "SERVICE",
+  CHEER_RECEIVED: "SERVICE",
+  DAILY_COMPLETE: "SERVICE",
+  FRIEND_COMPLETED: "SERVICE",
+  TODO_REMINDER: "SERVICE",
+  TODO_SHARED: "SERVICE",
+  MORNING_REMINDER: "SERVICE",
+  EVENING_REMINDER: "SERVICE",
+  WEATHER_MORNING: "SERVICE",
+  WEATHER_EVENING: "SERVICE",
+  WEEKLY_ACHIEVEMENT: "SERVICE",
+  WEEKLY_REPORT: "SERVICE",
+  MONTHLY_REPORT: "SERVICE",
+  // 구독한 AI 제안의 결과라 이용 중인 서비스 정보다
+  AI_SUGGESTION: "SERVICE",
+  INVITE_JOINED: "SERVICE",
+  INVITE_PROGRESS: "SERVICE",
+  INVITE_REWARDED: "SERVICE",
+  // 보상·체험 종료와 갱신 안내는 이용 중인 혜택의 거래 정보다
+  PREMIUM_GRANT_ENDING: "SERVICE",
+  PREMIUM_TRIAL_ENDING: "SERVICE",
+  PREMIUM_RENEWAL_UPCOMING: "SERVICE",
+  SYSTEM_NOTICE: "SERVICE",
+  // 관리자 공지가 광고인지는 보낼 때 정한 purpose가 말한다
+  ADMIN_BROADCAST: "SERVICE",
+  ADMIN_TARGETED: "SERVICE",
+} as const satisfies Record<NotificationType, "MARKETING" | "SERVICE">;
 
 /**
  * 사용자가 직접 정한 시각에 울려 야간 수신을 꺼도 보내는 알림 타입. 광고성 야간 금지는 이 목록보다 먼저 적용된다
@@ -48,11 +75,12 @@ const AI_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set<Notificatio
 ]);
 
 export function isMarketingNotification(type: NotificationType): boolean {
-  return MARKETING_NOTIFICATION_TYPES.has(type);
+  return PUSH_CONSENT_BY_TYPE[type] === "MARKETING";
 }
 
+/** 자동으로 보내는 참여 유도 알림인지. 지금은 광고성 알림과 같은 목록이다 */
 export function isAutomatedEngagementNotification(type: NotificationType): boolean {
-  return AUTOMATED_ENGAGEMENT_NOTIFICATION_TYPES.has(type);
+  return isMarketingNotification(type);
 }
 
 export function isNightExemptNotification(type: NotificationType): boolean {
