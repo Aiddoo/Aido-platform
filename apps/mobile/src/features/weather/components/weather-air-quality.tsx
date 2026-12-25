@@ -97,7 +97,7 @@ function WeatherAirQualityPollutant({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={gradeMinScale}
-        className="font-medium text-[24px] leading-[32px] tracking-[-0.6px]"
+        className="text-[24px] leading-[32px] tracking-[-0.6px]"
       >
         {gradeLabel}
       </Text>

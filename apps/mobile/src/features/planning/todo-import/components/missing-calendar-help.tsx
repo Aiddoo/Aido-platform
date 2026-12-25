@@ -113,7 +113,7 @@ function Step({ order, text }: StepProps) {
       <Text size="b3" weight="semibold" color="accent" className="tabular-nums">
         {order}
       </Text>
-      <WordWrapText size="b3" color="muted" className="flex-1">
+      <WordWrapText size="b3" className="flex-1">
         {text}
       </WordWrapText>
     </HStack>

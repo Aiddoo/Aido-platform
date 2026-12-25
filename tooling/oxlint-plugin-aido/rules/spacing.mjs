@@ -1,4 +1,12 @@
-import { childNodes, isComponentName, isFunction, unwrap } from '../ast.mjs';
+import {
+  childNodes,
+  classNameTexts,
+  getAttributeName,
+  getRootElementName,
+  isComponentName,
+  isFunction,
+  unwrap,
+} from '../ast.mjs';
 
 // Box·Flex·HStack·VStack·Grid가 style로 바꾸는 여백 prop(값은 px 숫자)
 const PADDING_MARGIN_PROP_NAMES = new Set([
@@ -37,19 +45,6 @@ const ARBITRARY_PX = /^\[(\d+(?:\.\d+)?)px\]$/u;
 const SPACING_STEP_PX = 4;
 const SPACING_STEP_FRACTION = 0.25;
 
-function getAttributeName(attribute) {
-  return attribute.type === 'JSXAttribute' && attribute.name.type === 'JSXIdentifier'
-    ? attribute.name.name
-    : null;
-}
-
-function getRootElementName(name) {
-  if (name.type === 'JSXIdentifier') {
-    return name.name;
-  }
-  return name.type === 'JSXMemberExpression' ? getRootElementName(name.object) : null;
-}
-
 /** `dark:-mt-2!`처럼 변형 접두사·중요도 표시를 뗀 여백 유틸리티면 [토큰, 값] */
 function* spacingClassTokens(text) {
   for (const token of text.split(/\s+/u)) {
@@ -58,46 +53,6 @@ function* spacingClassTokens(text) {
     if (match != null) {
       yield [token, match[1]];
     }
-  }
-}
-
-/** className 식에서 글자로 쓴 클래스 조각. cn(…)·삼항·&& 안까지 본다 */
-function* classNameTexts(expression) {
-  const node = unwrap(expression);
-  switch (node?.type) {
-    case 'Literal':
-      if (typeof node.value === 'string') {
-        yield node.value;
-      }
-      return;
-    case 'TemplateLiteral':
-      for (const quasi of node.quasis) {
-        yield quasi.value.cooked ?? quasi.value.raw;
-      }
-      return;
-    case 'JSXExpressionContainer':
-      yield* classNameTexts(node.expression);
-      return;
-    case 'ConditionalExpression':
-      yield* classNameTexts(node.consequent);
-      yield* classNameTexts(node.alternate);
-      return;
-    case 'LogicalExpression':
-      yield* classNameTexts(node.left);
-      yield* classNameTexts(node.right);
-      return;
-    case 'CallExpression':
-      for (const argument of node.arguments) {
-        yield* classNameTexts(argument);
-      }
-      return;
-    case 'ArrayExpression':
-      for (const element of node.elements) {
-        yield* classNameTexts(element);
-      }
-      return;
-    default:
-      return;
   }
 }
 

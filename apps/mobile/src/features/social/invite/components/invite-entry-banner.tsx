@@ -42,7 +42,7 @@ export function InviteEntryBanner({
         <Trans
           t={t}
           i18nKey="entry.allDoneTitle"
-          components={{ highlight: <Text size="b3" weight="bold" className="text-main" /> }}
+          components={{ highlight: <Text size="b3" weight="bold" color="accent" /> }}
         />
       }
       description={t('entry.allDoneDescription')}

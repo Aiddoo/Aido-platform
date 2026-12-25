@@ -402,6 +402,24 @@ export default defineConfig({
       },
     },
     {
+      // app/_layout.tsx의 오류 화면은 Provider 밖이라 RN Text를 쓴다
+      files: ['src/**/*.tsx', 'app/**/*.tsx'],
+      excludeFiles: ['app/_layout.tsx'],
+      rules: {
+        'aido/text-style-by-props': 'error',
+      },
+    },
+    {
+      // 옛 토큰 이름을 다 지운 폴더. 화면 PR이 마지막 커밋에서 자기 폴더를 더하고 D16이 앱 전체로 넓힌다
+      files: [
+        'src/shared/ui/{box,flex,grid,h-stack,v-stack,spacing}/**',
+        'src/shared/ui/{readable-content,word-wrap-text}/**',
+      ],
+      rules: {
+        'aido/no-legacy-token': 'error',
+      },
+    },
+    {
       // 간격 규격(docs/design.md#간격)
       files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
       excludeFiles: ['**/*.test.{ts,tsx}', '**/__tests__/**', 'src/testing/**'],

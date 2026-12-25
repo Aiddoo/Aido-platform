@@ -64,7 +64,7 @@ function CompactCount({ count }: { count: number }) {
   const { resolvedLanguage } = useLanguage();
 
   return (
-    <Text size="e1" color="muted" className="min-w-[4ch] text-left tabular-nums">
+    <Text size="e1" color="muted" className="min-w-[4ch] tabular-nums">
       {count > 0 ? formatCompactCount(count, resolvedLanguage) : ''}
     </Text>
   );

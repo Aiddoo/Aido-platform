@@ -64,12 +64,9 @@ function InviteBenefitReceiptReceipt({ inviteCode }: { inviteCode: InviteCode })
         <DashedDivider />
 
         <VStack>
-          <ReceiptBenefitRow
-            shade={9}
-            title={t('card.receipt.benefitFriend', { name: inviterName })}
-          />
-          <ReceiptBenefitRow shade={9} title={t('card.receipt.benefitAi')} />
-          <ReceiptBenefitRow shade={9} title={t('card.receipt.benefitFriends')} />
+          <ReceiptBenefitRow title={t('card.receipt.benefitFriend', { name: inviterName })} />
+          <ReceiptBenefitRow title={t('card.receipt.benefitAi')} />
+          <ReceiptBenefitRow title={t('card.receipt.benefitFriends')} />
         </VStack>
 
         <Text size="b4" color="muted" textBreakStrategy="highQuality">

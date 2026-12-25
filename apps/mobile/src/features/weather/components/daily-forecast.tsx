@@ -245,7 +245,8 @@ DailyForecast.Item = memo(function Item({
           <Text
             size="b1"
             numberOfLines={1}
-            className="text-right text-on-sky/50 tabular-nums"
+            align="end"
+            className="text-on-sky/50 tabular-nums"
             style={{ width: width('low') }}
           >
             {formatDegrees(low)}
@@ -255,7 +256,8 @@ DailyForecast.Item = memo(function Item({
             size="b1"
             color="onSky"
             numberOfLines={1}
-            className="text-right tabular-nums"
+            align="end"
+            className="tabular-nums"
             style={{ width: width('high') }}
           >
             {formatDegrees(high)}

@@ -164,7 +164,7 @@ function CalendarSourceListItem({
           />
         }
         contents={
-          <Text size="b2" color="muted" numberOfLines={2}>
+          <Text size="b2" numberOfLines={2}>
             {collection.title}
           </Text>
         }

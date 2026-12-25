@@ -124,7 +124,7 @@ function Count({ label, count, isShownWhenZero = false }: CountProps) {
 
   return (
     <HStack align="center" justify="between" gap={12} className="py-1">
-      <WordWrapText size="b3" color="muted" className="flex-1">
+      <WordWrapText size="b3" className="flex-1">
         {label}
       </WordWrapText>
       <Text size="b3" weight="semibold" className="tabular-nums">

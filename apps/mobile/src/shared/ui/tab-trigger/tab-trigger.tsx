@@ -1,4 +1,3 @@
-import { cn } from '@src/shared/utils/cn';
 import { Tabs } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
@@ -20,7 +19,7 @@ export function LineTabTrigger({ children, numberOfLines, ...props }: TextTabTri
     <Tabs.Trigger {...props} className="py-3">
       {({ isSelected }) => (
         <Tabs.Label allowFontScaling={false} numberOfLines={numberOfLines}>
-          <Text size="b3" className={cn(isSelected ? 'font-semibold text-main' : 'text-gray-5')}>
+          <Text weight={isSelected ? 'semibold' : 'medium'} color={isSelected ? 'accent' : 'muted'}>
             {children}
           </Text>
         </Tabs.Label>
@@ -39,7 +38,11 @@ export function SegmentTabTrigger({
     <Tabs.Trigger {...props}>
       {({ isSelected }) => (
         <Tabs.Label allowFontScaling={false} numberOfLines={numberOfLines}>
-          <Text size={size} weight={isSelected ? 'bold' : 'medium'} shade={isSelected ? 8 : 6}>
+          <Text
+            size={size}
+            weight={isSelected ? 'bold' : 'medium'}
+            color={isSelected ? 'default' : 'muted'}
+          >
             {children}
           </Text>
         </Tabs.Label>

@@ -144,7 +144,7 @@ function InviteWelcomeBottomSheetWelcome({ redemption }: WelcomeProps) {
 
       <Spacing size={8} />
 
-      <H3 className="text-center">
+      <H3 align="center">
         {isRequested ? t('welcome.requestedTitle', { name }) : t('welcome.friendsTitle', { name })}
       </H3>
 

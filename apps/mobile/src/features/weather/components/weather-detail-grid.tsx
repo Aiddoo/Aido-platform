@@ -425,7 +425,8 @@ function WeatherTextTile({
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={valueMinScale}
-          className="font-normal text-[32px] leading-[38px] tracking-[-1px] tabular-nums"
+          weight="normal"
+          className="text-[32px] leading-[38px] tracking-[-1px] tabular-nums"
         >
           {value}
         </Text>

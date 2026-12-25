@@ -107,7 +107,7 @@ function EndingNotice({ badge, message, className }: EndingNoticeProps) {
       testID="subscription-ending-notice"
       image={
         <Chip size="sm" pointerEvents="none" className="self-center bg-main">
-          <Text size="e1" weight="bold" className="text-white tabular-nums dark:text-gray-1">
+          <Text size="e1" weight="bold" color="onAccent" className="tabular-nums">
             {badge}
           </Text>
         </Chip>

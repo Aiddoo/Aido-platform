@@ -72,8 +72,7 @@ export function VoiceNoteMarkControl({
               <HStack gap={4} align="center" justify="center">
                 <Text
                   size="e1"
-                  tone={isMarked ? 'brand' : 'neutral'}
-                  shade={isMarked ? undefined : 7}
+                  color={isMarked ? 'accent' : 'muted'}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={RECORD_BUTTON_LABEL_MIN_SCALE}

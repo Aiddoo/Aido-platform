@@ -504,7 +504,7 @@ function InviteProgressMessage() {
     ))
     .with('in-progress', () => (
       <VStack gap={2}>
-        <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
+        <Text size="b4" weight="semibold" className="tabular-nums">
           {t('pawPrintBoard.rewardsSummary', {
             count: InvitePolicy.getEarnedPremiumDays(myInvite),
             slots: InvitePolicy.getEarnedFriendSlots(myInvite),

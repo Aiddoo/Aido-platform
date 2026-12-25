@@ -103,13 +103,13 @@ export function WeatherSunMoon() {
         }
       >
         <Text
+          size="b1"
+          weight={isPolar ? 'semibold' : 'normal'}
           color="onSky"
           numberOfLines={isPolar ? 2 : 1}
           className={cn(
             'shrink',
-            isPolar
-              ? 'font-semibold text-b1'
-              : 'font-normal text-[32px] leading-[38px] tracking-[-1px] tabular-nums',
+            !isPolar && 'text-[32px] leading-[38px] tracking-[-1px] tabular-nums',
           )}
         >
           {headline.value}

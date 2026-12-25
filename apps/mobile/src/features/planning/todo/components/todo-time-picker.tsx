@@ -167,7 +167,7 @@ export function TodoTimePicker({
           </Tabs.List>
         </Tabs>
         {localIsAllDay ? (
-          <Text size="b3" color="muted" className="py-3 text-center">
+          <Text size="b3" color="muted" align="center" className="py-3">
             {t('picker.reminderInfoAllDay')}
           </Text>
         ) : (
@@ -378,8 +378,7 @@ function ReminderSettings({
         <VStack gap={8}>
           <Text
             size="b3"
-            tone={isInvalid ? 'danger' : 'neutral'}
-            shade={6}
+            color={isInvalid ? 'danger' : 'muted'}
             className="px-2 tabular-nums"
             accessibilityLiveRegion="polite"
           >
@@ -408,7 +407,7 @@ function ReminderSettings({
                       <Text
                         size="b2"
                         weight="semibold"
-                        tone={active ? 'brand' : 'neutral'}
+                        color={active ? 'accent' : 'default'}
                         className="tabular-nums"
                       >
                         {label}

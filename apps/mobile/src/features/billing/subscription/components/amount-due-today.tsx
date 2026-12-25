@@ -37,7 +37,7 @@ export function AmountDueToday(props: Omit<ComponentProps<typeof HStack>, 'child
       testID="subscription-amount-due-today"
       {...props}
     >
-      <Text size="b3" weight="semibold" color="muted">
+      <Text size="b3" weight="semibold">
         {t('paywall.amountDueToday')}
       </Text>
       {/* 요금제를 바꿔 금액이 달라지면 새 금액이 짧게 비치며 들어온다 */}

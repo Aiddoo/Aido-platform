@@ -212,7 +212,7 @@ export { TextButton } from './text-button/text-button';
 export { Text } from './text/text';
 export { TextSkeleton } from './text/text-skeleton';
 export { getTextMetrics } from './text/text-metrics';
-export { type TextShade, type TextTone } from './text/text.types';
+export type { TextColor } from './text/text.types';
 export { H3, H4 } from './text/typography';
 export { openAndroidTimePicker, TimeSpinner } from './time-picker/time-picker';
 export { TintedRefreshControl } from './tinted-refresh-control/tinted-refresh-control';

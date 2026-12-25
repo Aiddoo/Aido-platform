@@ -358,17 +358,13 @@ function PlanReviewTodoItem({
           <VStack flex={1} gap={2}>
             <TodoRow.TitleLine
               label={
-                <TodoRow.Label
-                  isCompleted={false}
-                  lineBreakStrategyIOS="hangul-word"
-                  className={cn('flex-1', unselectedClassName)}
-                >
+                <TodoRow.Label isCompleted={false} className={cn('flex-1', unselectedClassName)}>
                   {todo.title}
                 </TodoRow.Label>
               }
               isPrivate={isPrivateVisibility(todo.visibility)}
             />
-            <TodoScheduleSummary value={todo} size="e1" shade={6} />
+            <TodoScheduleSummary value={todo} size="e1" color="muted" />
             {isDuplicate && (
               <HStack className="gap-1" align="center">
                 <InfoIcon

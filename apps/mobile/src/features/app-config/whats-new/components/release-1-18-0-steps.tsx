@@ -232,7 +232,7 @@ function ReminderDemo() {
 function DemoReminder({ label, isHighlighted }: { label: string; isHighlighted: boolean }) {
   return (
     <Box className={cn('rounded-xl px-3 py-2', isHighlighted ? 'bg-main/10' : 'bg-gray-1')}>
-      <Text size="b3" tone={isHighlighted ? 'brand' : 'neutral'}>
+      <Text size="b3" color={isHighlighted ? 'accent' : 'default'}>
         {label}
       </Text>
     </Box>

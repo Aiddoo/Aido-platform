@@ -215,7 +215,7 @@
 
 /*
  * 2.0.0 동안만: 옛 이름이 새 값을 가리킨다. 화면 PR이 자기 폴더의 이름을 지우고 D16이 이 구역을 통째로 지운다.
- * 새 이름은 docs/design.md의 "옛 이름" 표에 있다. 새 코드에는 쓰지 않는다
+ * 새 이름은 docs/design-tokens.md의 "옛 이름" 표에 있다. 새 코드에는 쓰지 않는다
  */
 @layer theme {
   :root {
@@ -227,7 +227,6 @@
       --secondary: oklch(0.882 0.14 87.6);
       --success: oklch(0.65 0.18 155);
       --warning: oklch(0.87 0.17 85);
-      --warning-text: oklch(0.55 0.13 75);
     }
 
     @variant dark {
@@ -238,7 +237,6 @@
       --secondary: oklch(0.882 0.14 87.6);
       --success: oklch(0.65 0.18 155);
       --warning: oklch(0.87 0.17 85);
-      --warning-text: oklch(0.87 0.17 85);
     }
   }
 }
@@ -250,7 +248,6 @@
   --color-error: var(--legacy-error);
   --color-error-light: var(--legacy-error-light);
   --color-secondary: var(--secondary);
-  --color-warning-text: var(--warning-text);
   --color-fish: #23a2ff;
   --color-gray-1: var(--surface);
   --color-gray-2: var(--default);

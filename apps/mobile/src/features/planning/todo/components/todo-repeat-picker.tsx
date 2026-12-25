@@ -102,12 +102,7 @@ function TodoRepeatPickerPresetChip({ label, isSelected, onPress }: PresetChipPr
         isSelected ? 'bg-main' : 'bg-gray-2',
       )}
     >
-      <Text
-        size="b4"
-        numberOfLines={1}
-        className={cn(isSelected && 'text-white')}
-        shade={isSelected ? undefined : 7}
-      >
+      <Text size="b4" numberOfLines={1} color={isSelected ? 'onAccent' : 'muted'}>
         {label}
       </Text>
     </PressableFeedback>
@@ -139,7 +134,7 @@ function TodoRepeatPickerDayOfWeekChip({ day, isSelected, onPress }: DayOfWeekCh
         isSelected ? 'bg-main' : 'bg-gray-2',
       )}
     >
-      <Text size="b4" className={cn(isSelected && 'text-white')} shade={isSelected ? undefined : 7}>
+      <Text size="b4" color={isSelected ? 'onAccent' : 'muted'}>
         {getDayOfWeekLabel(day, i18n.language)}
       </Text>
     </PressableFeedback>

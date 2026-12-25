@@ -77,7 +77,7 @@ function WeatherForecastBadgeContents({
           variant="mono"
           colorClassName="text-gray-6"
         />
-        <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
+        <Text size="b4" weight="semibold" className="tabular-nums">
           {formatDegrees(temperature)}
         </Text>
       </HStack>

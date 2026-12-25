@@ -114,7 +114,7 @@ function TodoDetailSummaryTask() {
         size="t3"
         weight="bold"
         strikethrough={todo.completed}
-        shade={todo.completed ? 5 : undefined}
+        color={todo.completed ? 'muted' : 'default'}
         className="flex-1 shrink"
       >
         {todo.title}

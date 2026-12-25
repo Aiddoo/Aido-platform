@@ -101,7 +101,6 @@ interface QuickDateRowProps {
 
 function QuickDateRow({ label, dateKey, isSelected, onPress }: QuickDateRowProps) {
   const { i18n } = useTranslation();
-  const tone = isSelected ? 'brand' : 'neutral';
 
   return (
     <PressableFeedback
@@ -113,16 +112,11 @@ function QuickDateRow({ label, dateKey, isSelected, onPress }: QuickDateRowProps
           <ListRow.Texts
             type="1RowTypeA"
             top={label}
-            topProps={{
-              size: 'b2',
-              weight: 'medium',
-              tone,
-              shade: isSelected ? undefined : 8,
-            }}
+            topProps={{ color: isSelected ? 'accent' : 'default' }}
           />
         }
         right={
-          <Text size="b2" tone={tone} shade={isSelected ? undefined : 6}>
+          <Text size="b2" color={isSelected ? 'accent' : 'muted'}>
             {getDayOfWeekLabel(getDateKeyDayOfWeek(dateKey), i18n.language)}
           </Text>
         }

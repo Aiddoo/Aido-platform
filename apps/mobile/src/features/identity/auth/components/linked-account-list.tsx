@@ -158,12 +158,7 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
             pointerEvents="none"
             className="mt-0.5 self-start"
           >
-            <Text
-              size="e2"
-              className={cn(
-                isLinked ? 'text-accent-soft-foreground' : 'text-default-soft-foreground',
-              )}
-            >
+            <Text size="e2" color={isLinked ? 'accent' : 'default'}>
               {isLinked ? t('linkedAccounts.linked') : t('linkedAccounts.notLinked')}
             </Text>
           </Chip>

@@ -28,12 +28,7 @@ export function RepeatHintLine({
         height={iconSize}
         colorClassName={cn(isHighlighted && 'text-main', !isHighlighted && 'text-gray-6')}
       />
-      <Text
-        size="b4"
-        tone={isHighlighted ? 'brand' : 'neutral'}
-        shade={isHighlighted ? undefined : 6}
-        className="shrink"
-      >
+      <Text size="b4" color={isHighlighted ? 'accent' : 'muted'} className="shrink">
         {children}
       </Text>
       {right}

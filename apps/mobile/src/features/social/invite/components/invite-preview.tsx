@@ -63,7 +63,7 @@ function InvitePreviewInviter({ inviteCode }: { inviteCode: InviteCode }) {
 
       <Spacing size={14} />
 
-      <H3 className="text-center">{t('card.title', { name: inviterName })}</H3>
+      <H3 align="center">{t('card.title', { name: inviterName })}</H3>
 
       <Spacing size={8} />
 

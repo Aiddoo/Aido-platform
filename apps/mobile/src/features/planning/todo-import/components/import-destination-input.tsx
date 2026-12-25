@@ -154,12 +154,7 @@ function ImportDestinationInputCard({
           </HStack>
         </HStack>
         {status != null && (
-          <Text
-            size="b4"
-            shade={6}
-            tone={status.isWarning ? 'warning' : 'neutral'}
-            className="tabular-nums"
-          >
+          <Text size="b4" color={status.isWarning ? 'danger' : 'muted'} className="tabular-nums">
             {status.message}
           </Text>
         )}

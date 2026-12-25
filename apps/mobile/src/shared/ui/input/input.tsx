@@ -89,7 +89,7 @@ export function Input({
         {rightContent && <Box className="ml-3">{rightContent}</Box>}
       </Box>
       {renderErrorMessage && (
-        <Text size="e1" className={cn('ml-1', errorMessage ? 'text-error' : 'opacity-0')}>
+        <Text size="e1" color="danger" className={cn('ml-1', !errorMessage && 'opacity-0')}>
           {errorMessage || ' '}
         </Text>
       )}

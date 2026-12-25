@@ -181,7 +181,7 @@ function ReplyButton({ value, isSelected, ...props }: ReplyButtonProps) {
     >
       <HStack gap={12} align="center" className={cn('w-full', props.isDisabled && 'opacity-40')}>
         <Icon width={fontScaledSize(20)} height={fontScaledSize(20)} colorClassName="text-main" />
-        <Text size="b3" className={cn('flex-1', isSelected ? 'text-main' : 'text-gray-9')}>
+        <Text size="b3" color={isSelected ? 'accent' : 'default'} className="flex-1">
           {t(NUDGE_REPLY_LABEL_KEYS[value])}
         </Text>
         {isSelected && (

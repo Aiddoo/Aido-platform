@@ -468,7 +468,7 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
                 className="h-3 w-3 shrink-0 rounded-full"
                 style={{ backgroundColor: item.color }}
               />
-              <Text size="b4" color="muted" numberOfLines={1} className="shrink">
+              <Text size="b4" numberOfLines={1} className="shrink">
                 {item.name}
               </Text>
             </HStack>

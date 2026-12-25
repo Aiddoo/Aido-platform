@@ -295,7 +295,7 @@ function Term({ feature, label }: { feature: ComparisonFeature; label: string })
           hitSlop={TERM_HIT_SLOP}
           testID={`plan-comparison-term-${feature}`}
         >
-          <Text size="b4" color="muted">
+          <Text size="b4">
             {label}
             {NBSP}
             <InfoIcon
@@ -352,9 +352,8 @@ function Cell({ value, isPremium = false }: { value: PlanValue; isPremium?: bool
     .with({ type: 'amount' }, { type: 'unlimited' }, () => (
       <Text
         size="b4"
-        weight={isPremium ? 'bold' : 'normal'}
-        tone={isPremium ? 'brand' : 'neutral'}
-        shade={6}
+        weight={isPremium ? 'bold' : 'medium'}
+        color={isPremium ? 'accent' : 'muted'}
         align="center"
         className="tabular-nums"
       >

@@ -430,7 +430,7 @@ function TodoHandlingOption({
       <VStack gap={4} className="flex-1">
         <HStack align="center" gap={12}>
           <Box className="flex-1">
-            <Text size="b2" weight="semibold" tone={isDanger ? 'danger' : 'neutral'}>
+            <Text size="b2" weight="semibold" color={isDanger ? 'danger' : 'default'}>
               {title}
             </Text>
           </Box>

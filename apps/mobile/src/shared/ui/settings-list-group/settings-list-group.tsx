@@ -97,9 +97,7 @@ function SettingsListGroupItem({
     >
       {icon != null && <ListGroup.ItemPrefix>{icon}</ListGroup.ItemPrefix>}
       <ListGroup.ItemContent className="gap-0.5">
-        <Text size="b2" color="muted">
-          {label}
-        </Text>
+        <Text size="b2">{label}</Text>
         {description != null && (
           <Text size="b4" color="muted">
             {description}
@@ -175,9 +173,7 @@ function SettingsListGroupToggle({
     >
       {icon}
       <Box className="flex-1 gap-0.5">
-        <Text size="b2" color="muted">
-          {label}
-        </Text>
+        <Text size="b2">{label}</Text>
         {description != null && (
           <Text size="b4" color="muted">
             {description}
@@ -256,9 +252,7 @@ function SettingsListGroupRadio({
     >
       {icon}
       <Box className="flex-1 gap-0.5">
-        <Text size="b2" color="muted">
-          {label}
-        </Text>
+        <Text size="b2">{label}</Text>
         {description != null && (
           <Text size="b4" color="muted">
             {description}
@@ -315,7 +309,7 @@ SettingsListGroup.Toggle = SettingsListGroupToggle;
 SettingsListGroup.Radio = SettingsListGroupRadio;
 
 /** 행 오른쪽 값 글자(현재 설정·개수·상태). 화살표 앞에 같은 크기·색으로 놓인다 */
-function SettingsListGroupValue(props: Omit<TextProps, 'size' | 'shade'>) {
+function SettingsListGroupValue(props: Omit<TextProps, 'size' | 'color'>) {
   return <Text size="b3" color="muted" {...props} />;
 }
 SettingsListGroup.Value = SettingsListGroupValue;

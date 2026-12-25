@@ -39,7 +39,7 @@ export function NudgeLimitBanner() {
     <Trans
       t={t}
       i18nKey="nudge.prompt"
-      components={{ highlight: <Text size="b3" weight="bold" className="text-main" /> }}
+      components={{ highlight: <Text size="b3" weight="bold" color="accent" /> }}
     />
   );
 

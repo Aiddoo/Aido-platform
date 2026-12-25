@@ -45,7 +45,7 @@ export function PickerTitleBar({
           />
         </CloseButton>
       </Box>
-      <Text size="b2" weight="semibold" color="muted">
+      <Text size="b2" weight="semibold">
         {title}
       </Text>
       <Box className="flex-1 items-end">
@@ -54,11 +54,7 @@ export function PickerTitleBar({
           isDisabled={isConfirmDisabled}
           hitSlop={CONFIRM_HIT_SLOP}
         >
-          <Text
-            size="b2"
-            tone={isConfirmDisabled ? 'neutral' : 'brand'}
-            shade={isConfirmDisabled ? 4 : undefined}
-          >
+          <Text size="b2" color={isConfirmDisabled ? 'muted' : 'accent'}>
             {t('actions.confirm')}
           </Text>
         </PressableFeedback>

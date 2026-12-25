@@ -202,8 +202,8 @@ FriendStrip.Item = memo(function Item({
         label={
           <Text
             size="e1"
-            shade={isSelected ? 9 : 6}
-            weight={isSelected ? 'semibold' : 'normal'}
+            color={isSelected ? 'default' : 'muted'}
+            weight={isSelected ? 'semibold' : 'medium'}
             align="center"
             numberOfLines={1}
             className="w-full"

@@ -9,7 +9,7 @@
   <Text size="b2" weight="bold">
     {title}
   </Text>
-  <Text size="e1" shade={5}>
+  <Text size="e1" color="muted">
     {description}
   </Text>
 </VStack>

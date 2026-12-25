@@ -114,7 +114,7 @@ export function StepsButtons({
                 colorClassName="text-white dark:text-gray-9"
               />
             </Animated.View>
-            <Text size="b3" weight="semibold" className="text-white dark:text-gray-9">
+            <Text size="b3" weight="semibold" color="onAccent">
               {nextLabel}
             </Text>
           </View>

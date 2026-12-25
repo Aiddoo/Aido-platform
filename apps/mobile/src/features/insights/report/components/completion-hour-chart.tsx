@@ -208,7 +208,7 @@ export function CompletionHourChart({
         {/* 눈금마다 같은 수의 칸을 묶어 라벨이 그 시각 칸의 왼쪽 끝에 놓인다 */}
         {range(0, labels.length, tickStepHours).map((hour) => (
           <Box key={hour} flex={1}>
-            <Text size="e1" numberOfLines={1} className="text-gray-5 tabular-nums">
+            <Text size="e1" numberOfLines={1} color="muted" className="tabular-nums">
               {labels[hour]}
             </Text>
           </Box>

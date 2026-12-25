@@ -29,9 +29,9 @@ import { ActionButton, CalendarIcon } from '@src/shared/ui';
 
 ### 스타일
 
-- `outline`·`isActive=true`: `border-main/30 bg-main/10`, 텍스트 `tone="brand"`
-- `outline`·`isActive=false`: `border-gray-3`, 텍스트 `shade={6}`
-- `filled`: 테두리 없이 `bg-gray-2`, 텍스트 `shade={8}`
+- `outline`·`isActive=true`: `border-main/30 bg-main/10`, 텍스트 `color="accent"`
+- `outline`·`isActive=false`: `border-gray-3`, 텍스트 `color="muted"`
+- `filled`: 테두리 없이 `bg-gray-2`, 텍스트는 기본색
 - 공통: `h-8`, `rounded-full`, `gap-1.5`, `px-3`
 
 ### 아이콘

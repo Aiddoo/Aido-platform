@@ -240,8 +240,7 @@ function Stamp({ state, label, description, hasLineBefore, hasLineAfter }: Stamp
       <Text
         size="e1"
         weight="semibold"
-        tone={state === 'stamped' ? 'brand' : 'neutral'}
-        shade={8}
+        color={state === 'stamped' ? 'accent' : 'default'}
         align="center"
         className="tabular-nums"
       >

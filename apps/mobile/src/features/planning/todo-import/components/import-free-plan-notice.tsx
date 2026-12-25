@@ -14,7 +14,7 @@ import { formatUnbreakableLabel } from '../utils/todo-import.view-model';
 
 interface ImportFreePlanNoticeProps extends Omit<
   ComponentProps<typeof WordWrapText>,
-  'children' | 'size' | 'shade'
+  'children' | 'size' | 'color'
 > {
   /** 주면 프리미엄 안내로 가는 글자에 밑줄을 긋고 문장 전체를 누를 수 있다 */
   onPremiumPress?: () => void;

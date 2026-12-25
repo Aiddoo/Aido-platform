@@ -53,7 +53,7 @@ interface TodoRowProps extends Omit<ComponentProps<typeof PressableFeedback>, 'c
 
 interface TodoLabelProps extends Omit<
   ComponentProps<typeof Text>,
-  'size' | 'weight' | 'strikethrough' | 'shade' | 'children'
+  'size' | 'weight' | 'strikethrough' | 'color' | 'children'
 > {
   isCompleted: boolean;
   children: ReactNode;
@@ -192,7 +192,12 @@ TodoRow.Checkbox = TodoRowCheckbox;
 
 function TodoRowLabel({ isCompleted, children, ...props }: TodoLabelProps) {
   return (
-    <Text size="b3" strikethrough={isCompleted} shade={isCompleted ? 5 : undefined} {...props}>
+    <Text
+      size="b3"
+      strikethrough={isCompleted}
+      color={isCompleted ? 'muted' : 'default'}
+      {...props}
+    >
       {children}
     </Text>
   );
@@ -287,8 +292,7 @@ function TodoRowProgress({ value, total, tone = 'surface' }: TodoProgressProps) 
       />
       <Text
         size="e1"
-        tone={tone === 'onSky' ? 'onSky' : undefined}
-        shade={tone === 'onSky' ? undefined : 6}
+        color={tone === 'onSky' ? 'onSky' : 'muted'}
         className={cn(tone === 'onSky' && 'text-on-sky/60 tabular-nums')}
       >
         {value}/{total}

@@ -257,8 +257,7 @@ function QuotaRow({ feature, label, hint }: QuotaRowProps) {
         <Text
           size="b4"
           weight="semibold"
-          tone={isUsedUp ? 'brand' : undefined}
-          shade={isUsedUp ? undefined : 7}
+          color={isUsedUp ? 'accent' : 'muted'}
           className="tabular-nums"
         >
           {t('upsell.usage', {

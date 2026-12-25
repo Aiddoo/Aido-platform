@@ -342,7 +342,7 @@ function CategoryTargetSheetChoices({ categories, current, onChoose }: ChoicesPr
           placeholder={t('categories.sheet.searchPlaceholder')}
         />
       )}
-      <Text size="b3" weight="semibold" color="muted" accessibilityRole="header">
+      <Text size="b3" weight="semibold" accessibilityRole="header">
         {t('categories.sheet.existingTitle')}
       </Text>
       <SettingsListGroup>

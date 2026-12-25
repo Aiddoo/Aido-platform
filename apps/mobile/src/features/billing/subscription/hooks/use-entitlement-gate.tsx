@@ -402,7 +402,7 @@ function Comparison({ feature }: { feature: PlanLimitFeatureKey | PlanHorizonFea
         <Text size="e1" color="muted">
           {t('upsell.free')}
         </Text>
-        <Text size="b3" weight="bold" color="muted">
+        <Text size="b3" weight="bold">
           {formatPlanValue(free)}
         </Text>
       </VStack>

@@ -98,7 +98,7 @@ export function EmailVerificationCodeStep({
           />
 
           {/* 확인 중 줄이 생겼다 사라지며 아래 재발송 줄이 밀리지 않게 자리를 항상 둔다 */}
-          <Text size="b4" className={cn('text-main', !isVerifying && 'opacity-0')}>
+          <Text size="b4" color="accent" className={cn(!isVerifying && 'opacity-0')}>
             {t('verification.verifying')}
           </Text>
 

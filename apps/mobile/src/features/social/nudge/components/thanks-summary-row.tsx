@@ -110,7 +110,7 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
                 height={fontScaledSize(16)}
                 colorClassName="text-white dark:text-gray-9"
               />
-              <Text size="b4" weight="semibold" className="text-white dark:text-gray-9">
+              <Text size="b4" weight="semibold" color="onAccent">
                 {t('interaction.thanksQuickAction')}
               </Text>
             </HStack>

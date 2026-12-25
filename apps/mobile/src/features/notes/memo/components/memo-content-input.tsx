@@ -68,8 +68,7 @@ export function MemoContentInput({ ref, value, ...props }: MemoContentInputProps
         length == null ? undefined : (
           <Text
             size="e1"
-            tone={notice.type === 'over' ? 'danger' : 'neutral'}
-            shade={6}
+            color={notice.type === 'over' ? 'danger' : 'muted'}
             className="tabular-nums"
             accessibilityLabel={t('length.label', { length, max })}
             testID="memo-length-counter"

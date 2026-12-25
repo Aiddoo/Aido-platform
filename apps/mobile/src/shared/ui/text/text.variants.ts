@@ -1,7 +1,6 @@
 import { tv } from '@src/shared/utils/tv';
 
 import type { TextSize } from './text-metrics';
-import type { TextShade, TextTone } from './text.types';
 
 export const TEXT_SIZE_CLASSES = {
   display: 'text-display',
@@ -55,27 +54,3 @@ export const textVariants = tv({
   },
   defaultVariants: { size: 'b3', weight: 'medium', color: 'default' },
 });
-
-export const TEXT_TONE_CLASSES = {
-  neutral: 'text-foreground',
-  brand: 'text-main',
-  danger: 'text-error',
-  warning: 'text-warning-text',
-  success: 'text-success',
-  info: 'text-info',
-  white: 'text-white',
-  onSky: 'text-on-sky',
-} as const satisfies Record<TextTone, string>;
-
-export const TEXT_SHADE_CLASSES = {
-  1: 'text-gray-1',
-  2: 'text-gray-2',
-  3: 'text-gray-3',
-  4: 'text-gray-4',
-  5: 'text-gray-5',
-  6: 'text-gray-6',
-  7: 'text-gray-7',
-  8: 'text-gray-8',
-  9: 'text-gray-9',
-  10: 'text-gray-10',
-} as const satisfies Record<TextShade, string>;

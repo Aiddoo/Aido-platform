@@ -3,10 +3,9 @@ import { Box, Text } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { PressableFeedback } from 'heroui-native';
 import { memo } from 'react';
-import { match } from 'ts-pattern';
 
 import { PICKER_DATE_CELL_HEIGHT } from '../constants/todo.constants';
-import { type CalendarDayType, DAY_TYPE_TONE } from '../utils/calendar-day.view-model';
+import { type CalendarDayType, DAY_TYPE_COLOR } from '../utils/calendar-day.view-model';
 
 interface PickerDateCellProps {
   dateKey: DateKey;
@@ -58,11 +57,7 @@ const MemoizedDateCell = memo(function DateCell({
       >
         <Text
           size="b3"
-          tone={isDisabled || isDimmed ? 'neutral' : DAY_TYPE_TONE[dayType]}
-          shade={match({ isSelected, isDimmed })
-            .with({ isSelected: true }, () => undefined)
-            .with({ isDimmed: true }, () => 5 as const)
-            .otherwise(() => 7 as const)}
+          color={!isSelected && (isDisabled || isDimmed) ? 'muted' : DAY_TYPE_COLOR[dayType]}
         >
           {dayNumber}
         </Text>

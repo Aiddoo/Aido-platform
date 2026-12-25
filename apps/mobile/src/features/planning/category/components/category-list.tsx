@@ -105,7 +105,7 @@ function CategoryRow({ category, right }: CategoryRowProps) {
       left={<Box className="size-2 rounded-full" style={{ backgroundColor: category.color }} />}
       contents={
         <VStack gap={2}>
-          <Text size="b2" color="muted" numberOfLines={1}>
+          <Text size="b2" numberOfLines={1}>
             {category.name}
           </Text>
           <Text size="b4" color="muted">

@@ -100,7 +100,7 @@ export function VoiceStorageUsage() {
                   testID="voice-storage-row"
                 >
                   <VStack flex={1} gap={2}>
-                    <Text size="b2" color="muted" numberOfLines={1}>
+                    <Text size="b2" numberOfLines={1}>
                       {VoiceNotePolicy.findDigestTitle(note) ?? tVoiceNote('result.defaultTitle')}
                     </Text>
                     <Text size="b4" color="muted" numberOfLines={1} className="tabular-nums">

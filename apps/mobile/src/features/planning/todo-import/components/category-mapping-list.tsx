@@ -211,7 +211,7 @@ function CategoryMappingListItem({
       {(warningMessage != null || errorMessage != null) && (
         <VStack gap={2} className="px-4 pb-3">
           {warningMessage != null && (
-            <WordWrapText size="b4" tone="warning" className="tabular-nums">
+            <WordWrapText size="b4" color="danger" className="tabular-nums">
               {warningMessage}
             </WordWrapText>
           )}

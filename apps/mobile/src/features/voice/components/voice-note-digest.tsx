@@ -215,7 +215,7 @@ function DigestProgressStep({ label, status, detail }: DigestStepProps) {
       </Box>
       <Text
         size="b3"
-        weight={status === 'doing' ? 'semibold' : 'normal'}
+        weight={status === 'doing' ? 'semibold' : 'medium'}
         numberOfLines={1}
         className="shrink"
       >

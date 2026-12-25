@@ -281,10 +281,10 @@ export function CompletionTrendLine({
         </AspectRatio>
       </GestureDetector>
       <HStack justify="between" style={{ paddingLeft: `${PLOT_START_PERCENT}%` }}>
-        <Text size="e1" numberOfLines={1} className="text-gray-5 tabular-nums">
+        <Text size="e1" numberOfLines={1} color="muted" className="tabular-nums">
           {labels[0]}
         </Text>
-        <Text size="e1" numberOfLines={1} className="text-gray-5 tabular-nums">
+        <Text size="e1" numberOfLines={1} color="muted" className="tabular-nums">
           {labels.at(-1)}
         </Text>
       </HStack>
@@ -333,7 +333,7 @@ function GuideLabel({ guide }: { guide: TrendGuide }) {
       className="absolute left-0"
       style={{ bottom: toPercent(COMPLETION_TREND_VIEW.height - guide.y, 'height') }}
     >
-      <Text size="e1" numberOfLines={1} className="text-gray-5 tabular-nums">
+      <Text size="e1" numberOfLines={1} color="muted" className="tabular-nums">
         {formatPercent(guide.rate, locale)}
       </Text>
     </Box>

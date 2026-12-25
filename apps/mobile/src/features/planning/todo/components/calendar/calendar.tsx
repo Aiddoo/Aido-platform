@@ -44,7 +44,7 @@ import type { CompletionsByDate } from '../../queries/todo.queries';
 import { calendarViewModeStoredValue } from '../../schemas/calendar-view-mode-storage.schema';
 import {
   type CalendarDayType,
-  DAY_TYPE_TONE,
+  DAY_TYPE_COLOR,
   getMonthViewDayState,
 } from '../../utils/calendar-day.view-model';
 import {
@@ -371,7 +371,7 @@ const CalendarDateCell = memo(function CalendarDateCell({
           isTodayHighlighted && 'bg-main/10 dark:bg-main/20',
         )}
       >
-        <Text size="b4" tone={DAY_TYPE_TONE[dayType]} shade={7}>
+        <Text size="b4" color={DAY_TYPE_COLOR[dayType]}>
           {dayNumber}
         </Text>
       </Box>

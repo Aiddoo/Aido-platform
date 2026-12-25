@@ -93,7 +93,7 @@
 | `error-light`                | `#fbe4e2`, 다크 `#4a2320`               | 없다. 오류는 테두리 `danger`와 글자로 알린다                               |
 | `border`                     | `separator`                             | `separator`                                                                |
 | `success`, `secondary`       | 예전 초록·노랑                          | 없다. 채워진 조건은 `foreground`                                           |
-| `warning`, `warning-text`    | 예전 노랑                               | 없다. 주의는 `danger-soft-foreground`                                      |
+| `warning`                    | 예전 노랑                               | 없다. 주의는 `danger-soft-foreground`                                      |
 | `fish`                       | `#23a2ff`                               | 없다                                                                       |
 | `rounded-xl`                 | 14px                                    | `rounded-field`                                                            |
 | `rounded-2xl`                | 20px                                    | `rounded-3xl`                                                              |

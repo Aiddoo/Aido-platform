@@ -64,7 +64,7 @@ export function InvitedFriendRow({ friend, ...props }: InvitedFriendRowProps) {
             <UserHashtag
               userTag={friend.userTag}
               size="b4"
-              shade={6}
+              color="muted"
               className="tracking-[0.3px] tabular-nums"
             />
           </HStack>

@@ -164,7 +164,7 @@ export function TextArea({
         </Box>
         {(shouldPreserveErrorSpace || errorMessage != null || counter != null) && (
           <HStack className="gap-2">
-            <Text size="e1" className={cn('flex-1 text-error', !errorMessage && 'opacity-0')}>
+            <Text size="e1" color="danger" className={cn('flex-1', !errorMessage && 'opacity-0')}>
               {errorMessage ?? ' '}
             </Text>
             {counter}

@@ -31,11 +31,11 @@
 
 `type`이 줄 수를 정하고 그 줄의 글자가 필수다(판별 유니온). 각 줄의 `*Props`는 `Text` Props(`children` 제외)다.
 
-| `type`      | 줄과 기본 글꼴                                          |
-| ----------- | ------------------------------------------------------- |
-| `1RowTypeA` | `top`(b2)                                               |
-| `2RowTypeA` | `top`(b2), `bottom`(e1, shade 5)                        |
-| `3RowTypeA` | `top`(b2), `middle`(b3, shade 6), `bottom`(e1, shade 5) |
+| `type`      | 줄과 기본 글꼴                                      |
+| ----------- | --------------------------------------------------- |
+| `1RowTypeA` | `top`(b2)                                           |
+| `2RowTypeA` | `top`(b2), `bottom`(e1, muted)                      |
+| `3RowTypeA` | `top`(b2), `middle`(b3, muted), `bottom`(e1, muted) |
 
 `ListRow.Texts.Loading`은 같은 `type`으로 같은 줄을 `TextSkeleton`으로 채운다. 실제 행에서 바꾼 크기만 `topProps`·`middleProps`·`bottomProps`(`TextSkeletonProps`)로 다시 준다.
 

@@ -109,11 +109,7 @@ function Fact({ children }: { children: string }) {
           />
         </HStack>
       }
-      contents={
-        <WordWrapText size="b3" color="muted">
-          {children}
-        </WordWrapText>
-      }
+      contents={<WordWrapText size="b3">{children}</WordWrapText>}
     />
   );
 }
