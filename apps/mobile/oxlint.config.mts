@@ -424,11 +424,7 @@ export default defineConfig({
         'app/invite/**',
         'app/**/{friends,invite-welcome,nudges,users}/**',
         'src/features/planning/todo/components/{todo-recent-searches,todo-search-list}.tsx',
-        'src/features/weather/{apis,constants,domains,hooks,queries,schemas,services,utils}/**',
-        'src/features/weather/components/{daily-forecast,hourly-forecast,next-hour-precipitation}.tsx',
-        // 할 일 머리의 weather-forecast-badge만 남았다. D02가 바꾼다
-        'src/features/weather/components/weather-{air-quality,alerts,attribution,background,briefing,card,detail-grid,dial,hero,icon,location-notice,location-prompt,meter,report-gate,reschedule-bottom-sheet,scroll-view}.tsx',
-        'src/features/weather/components/{weather-scene-canvas,weather-sun-moon}/**',
+        'src/features/weather/**',
         'src/features/notification/components/{mark-all-as-read-button,notification-list,notification-list-row,sent-nudge-list}.tsx',
         'app/(app)/weather/**',
         'app/(app)/(tabs)/(me,todos)/notifications/**',
