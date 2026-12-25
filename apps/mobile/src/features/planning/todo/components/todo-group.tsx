@@ -15,6 +15,7 @@ import {
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, IconButton, PlusIcon, Text, TextSkeleton } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { formatCappedCount } from '@src/shared/utils/number-format';
 import { useMutation } from '@tanstack/react-query';
 import { range, take } from 'es-toolkit';
@@ -33,7 +34,6 @@ import { useVisibleTodos } from '../hooks/use-visible-todos';
 import { useReorderTodoMutationOptions } from '../queries/todo.mutations';
 import {
   getCompletedTodoIds,
-  getFoldedTodoIds,
   hasTodosToSettle,
   isTodoExpanded,
   splitFinishedTodos,
@@ -76,7 +76,6 @@ export function TodoGroup({
   const [isRowHeld, setIsRowHeld] = useState(false);
   // 줄이 끝낸 일로 옮겨 가거나 라이브러리가 줄을 새로 만들어도 펼침이 남게 묶음이 갖는다
   const [expandedById, setExpandedById] = useState<Readonly<Record<number, boolean>>>({});
-  const [foldedIds] = useState(() => getFoldedTodoIds(todos));
   const [finishedIds, setFinishedIds] = useState(() => getCompletedTodoIds(todos));
   const isFirstScreenShown = useDeferredValue(true, false);
 
@@ -155,8 +154,6 @@ export function TodoGroup({
         )}
         <FinishedTodos
           todos={finishedTodos}
-          foldedIds={foldedIds}
-          color={category.color}
           date={date}
           timeFormat={timeFormat}
           isPushOff={isPushOff}
@@ -302,10 +299,7 @@ function TodoGroupLoading({ rowCount, category }: TodoGroupLoadingProps) {
 }
 TodoGroup.Loading = TodoGroupLoading;
 
-interface DraggableTodoRowProps extends Omit<
-  MyTodoRowProps,
-  'onLongPress' | 'isHeld' | 'moveActions'
-> {
+interface DraggableTodoRowProps extends Omit<MyTodoRowProps, 'onLongPress' | 'moveActions'> {
   isFirst: boolean;
   isLast: boolean;
   onMove: (todoId: number, offset: MoveOffset) => MovedPosition | null;
@@ -330,19 +324,21 @@ function DraggableTodoRow({
   const moveActions = useMoveItemActions({ id: todo.id, isFirst, isLast, onMove });
 
   return (
-    // 받은 값을 하나씩 적어야 바뀐 것이 없는 줄이 다시 그려지지 않는다
-    <MyTodoRow
-      todo={todo}
-      date={date}
-      timeFormat={timeFormat}
-      isPushOff={isPushOff}
-      onOpenDetail={onOpenDetail}
-      isExpanded={isExpanded}
-      onExpandedChange={onExpandedChange}
-      shouldTakeFocus={shouldTakeFocus}
-      onLongPress={drag}
-      isHeld={isHeld}
-      moveActions={moveActions}
-    />
+    // 집은 줄은 열린 하위 할 일까지 흰 종이로 덮어 지나가는 줄과 겹쳐 보이지 않는다
+    <Box className={cn(isHeld && 'rounded-md bg-background')}>
+      {/* 받은 값을 하나씩 적어야 바뀐 것이 없는 줄이 다시 그려지지 않는다 */}
+      <MyTodoRow
+        todo={todo}
+        date={date}
+        timeFormat={timeFormat}
+        isPushOff={isPushOff}
+        onOpenDetail={onOpenDetail}
+        isExpanded={isExpanded}
+        onExpandedChange={onExpandedChange}
+        shouldTakeFocus={shouldTakeFocus}
+        onLongPress={drag}
+        moveActions={moveActions}
+      />
+    </Box>
   );
 }

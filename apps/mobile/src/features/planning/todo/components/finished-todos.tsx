@@ -9,7 +9,7 @@ import Animated, { FadeIn, LayoutAnimationConfig } from 'react-native-reanimated
 
 import type { Todo } from '../domains/todo.model';
 import { useVisibleTodos } from '../hooks/use-visible-todos';
-import { isTodoExpanded } from '../utils/todo-group.view-model';
+import { getFoldedTodoIds, isTodoExpanded } from '../utils/todo-group.view-model';
 import { TODO_STAMP_SIZE_PT } from '../utils/todo-row.geometry';
 import { MyTodoRow, type MyTodoRowProps } from './my-todo-row';
 import { TodoFoldRow } from './todo-fold-row';
@@ -26,27 +26,20 @@ interface FinishedTodosProps extends Pick<
   MyTodoRowProps,
   'date' | 'timeFormat' | 'isPushOff' | 'onOpenDetail' | 'onExpandedChange'
 > {
+  /** 한 카테고리의 끝낸 할 일 */
   todos: Todo[];
-  /** 화면을 열 때 이미 끝나 있어 한 줄로 접어 둔 할 일 */
-  foldedIds: ReadonlySet<number>;
-  /** 도장 묶음의 색. 카테고리 색이다 */
-  color: string;
   expandedById: Readonly<Record<number, boolean>>;
 }
 
 /** 카테고리 아래로 내려간 끝낸 할 일. 순서를 옮기지 않아 끌기 목록 밖의 평범한 줄이다 */
-export function FinishedTodos({
-  todos,
-  foldedIds,
-  color,
-  expandedById,
-  ...rowProps
-}: FinishedTodosProps) {
+export function FinishedTodos({ todos, expandedById, ...rowProps }: FinishedTodosProps) {
   const { t } = useTranslation('todo');
   const effectLevel = useEffectLevel();
+  const [foldedIds] = useState(() => getFoldedTodoIds(todos));
   const [foldedTodos, settledTodos] = partition(todos, (todo) => foldedIds.has(todo.id));
   const { visibleTodos, hiddenTodoCount, firstShownTodoId, hasRevealedTodo, showMore } =
     useVisibleTodos(foldedTodos);
+  const [firstFoldedTodo] = foldedTodos;
   const [isOpen, setIsOpen] = useState(false);
   const [wasRevealed, setWasRevealed] = useState(false);
 
@@ -82,10 +75,10 @@ export function FinishedTodos({
           <TodoFoldRow label={t('list.showMore', { count: hiddenTodoCount })} onPress={showMore} />
         )}
       </HeightReveal>
-      {0 < foldedTodos.length && (
+      {firstFoldedTodo != null && (
         <TodoFoldRow
           label={isOpen ? t('list.fold') : t('list.finished', { count: foldedTodos.length })}
-          leading={isOpen ? undefined : <StampPile color={color} />}
+          leading={isOpen ? undefined : <StampPile color={firstFoldedTodo.category.color} />}
           isExpanded={isOpen}
           onPress={() => setIsOpen(!isOpen)}
         />

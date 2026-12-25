@@ -22,7 +22,6 @@ import {
   getAccessibilityActionProps,
   type NamedAccessibilityAction,
 } from '@src/shared/utils/accessibility-actions';
-import { cn } from '@src/shared/utils/cn';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
@@ -53,9 +52,8 @@ export interface MyTodoRowProps {
   onExpandedChange: (todoId: number, isExpanded: boolean) => void;
   /** "더 보기"로 새로 보인 첫 줄이라 스크린리더 초점을 받는다 */
   shouldTakeFocus?: boolean;
-  /** 아래 셋은 끌 수 있는 목록 안의 줄에만 온다. 끝낸 할 일 묶음의 줄에는 없다 */
+  /** 아래 둘은 끌 수 있는 목록 안의 줄에만 온다. 끝낸 할 일 묶음의 줄에는 없다 */
   onLongPress?: () => void;
-  isHeld?: boolean;
   moveActions?: NamedAccessibilityAction[];
 }
 
@@ -70,7 +68,6 @@ export function MyTodoRow({
   onExpandedChange,
   shouldTakeFocus = false,
   onLongPress,
-  isHeld = false,
   moveActions = [],
 }: MyTodoRowProps) {
   const { t, i18n } = useTranslation('todo');
@@ -113,8 +110,7 @@ export function MyTodoRow({
   ];
 
   return (
-    // 집은 줄은 열린 하위 할 일까지 흰 종이로 덮어 지나가는 줄과 겹쳐 보이지 않는다
-    <Box className={cn(isHeld && 'rounded-md bg-background')}>
+    <>
       <Box>
         <SubTodoTrunk isVisible={isExpanded} todo={todo} />
         <TodoRow
@@ -185,7 +181,7 @@ export function MyTodoRow({
       <HeightReveal isOpen={isExpanded}>
         <SubTodos todo={todo} date={date} />
       </HeightReveal>
-    </Box>
+    </>
   );
 }
 
