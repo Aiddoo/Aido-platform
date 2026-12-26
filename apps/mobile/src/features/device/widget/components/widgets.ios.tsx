@@ -134,6 +134,8 @@ function AidoWidgetLayout(
   const openAppModifiers = openAppUrl ? [widgetURL(openAppUrl)] : [];
   const homeModifiers = [
     frame({ maxWidth: Infinity, maxHeight: Infinity }),
+    // iOS가 어두운 화면에서 위젯 바탕에만 밝은 결을 얹어, 종이색 물결과 이어지도록 종이도 직접 칠한다
+    ...(isAccented ? [] : [background(colors.paper)]),
     containerBackground(colors.paper, 'widget'),
     ...openAppModifiers,
   ];
