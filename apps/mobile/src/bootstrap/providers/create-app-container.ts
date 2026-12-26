@@ -73,6 +73,7 @@ import { PreferenceApi } from '@src/features/identity/preference/apis/preference
 import { UserApi } from '@src/features/identity/user/apis/user.api';
 import { createMyPagePaneLayoutStore } from '@src/features/identity/user/stores/my-page-pane-layout.store';
 import { AchievementApi } from '@src/features/insights/achievement/apis/achievement.api';
+import { catBadgeCelebrationStoredValue } from '@src/features/insights/achievement/schemas/cat-badge-celebration-storage.schema';
 import { ReportApi } from '@src/features/insights/report/apis/report.api';
 import { MemoApi } from '@src/features/notes/memo/apis/memo.api';
 import { memoExportNoticeStoredValue } from '@src/features/notes/memo/schemas/memo-export-notice-storage.schema';
@@ -419,6 +420,10 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
           'invite-paw-print-celebration': {
             clear: (userId) =>
               removeStoredValue(syncStorage, pawPrintCelebrationStoredValue, userId),
+          },
+          'cat-badge-celebration': {
+            clear: (userId) =>
+              removeStoredValue(syncStorage, catBadgeCelebrationStoredValue, userId),
           },
           'todo-import-feed-entry': {
             clear: (userId) =>

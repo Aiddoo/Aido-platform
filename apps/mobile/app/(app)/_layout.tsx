@@ -47,6 +47,7 @@ const SHEET_ROUTES = [
   'users/[userId]/report',
   'users/[userId]/nudge',
   'suggestions/[suggestionId]/category',
+  'cat-badges/[catBadgeId]',
 ] as const;
 
 export const unstable_settings = {

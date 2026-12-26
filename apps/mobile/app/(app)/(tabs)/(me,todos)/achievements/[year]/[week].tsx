@@ -29,7 +29,7 @@ function AchievementDetailScreen() {
       <Stack.Screen options={{ title: t('titles.detail') }} />
 
       <SafeAreaScrollView
-        className="flex-1 bg-white"
+        className="flex-1 bg-background"
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
       >
         <Box className="grow justify-center px-4">

@@ -5,9 +5,18 @@ import { z } from 'zod';
 
 import type { ReportType } from './report.model';
 
+/** 요금제와 상관없이 계정에 한 번 만드는 첫 리포트. 만들 수 있는지는 서버가 정한다 */
+const firstReportSchema = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('available') }),
+  z.object({ state: z.literal('created'), reportId: z.number() }),
+  // 기회는 썼지만 열어 볼 리포트를 모른다
+  z.object({ state: z.literal('used') }),
+]);
+
 export const reportStatusSchema = z.object({
   nextWeeklyAt: instantSchema,
   nextMonthlyAt: instantSchema,
+  firstReport: firstReportSchema,
 });
 export type ReportStatus = z.infer<typeof reportStatusSchema>;
 

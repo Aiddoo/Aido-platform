@@ -1,7 +1,7 @@
-import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
+import { useInlinePremiumGate } from '@src/features/billing/subscription/hooks/use-inline-premium-gate';
 import { useGetWeeklyAchievementsInfiniteQueryOptions } from '@src/features/insights/achievement/queries/achievement.queries';
 import { useGetDailyCompletionsInRangeQueriesOptions } from '@src/features/planning/todo/queries/todo.queries';
-import { useTrack, useTrackView } from '@src/shared/analytics';
+import { useTrack } from '@src/shared/analytics';
 import { getIsoWeekDateRange } from '@src/shared/date/date-key';
 import { formatDateKeyRange, formatIsoWeekLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -15,11 +15,11 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
   Button,
-  DashedDivider,
   HintPopoverContent,
   HStack,
   IconButton,
   InfoIcon,
+  QueryErrorBoundary,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Text,
@@ -38,8 +38,8 @@ import {
 } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { type Href, Link, useRouter } from 'expo-router';
-import { Chip, Popover, PressableFeedback, Skeleton } from 'heroui-native';
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { Chip, Popover, PressableFeedback, Separator, Skeleton, Surface } from 'heroui-native';
+import { type ComponentProps, type ReactNode, Suspense, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { SAMPLE_REPORT_COUNT } from '../constants/sample-report.constants';
@@ -69,14 +69,7 @@ const LOADING_STAT_COUNT = 3;
 /** 예시 목록 맨 위 최근 리포트 카드는 지난주·지난달이다 */
 const LATEST_SAMPLE_PERIODS_AGO = 1;
 
-interface ReportListProps {
-  /** 최근 리포트 카드의 추세 칸(`RecentCompletionTrend`). 조회 경계는 화면이 감싸 넘긴다 */
-  trend: ReactNode;
-  /** 리포트가 아직 없을 때 보이는 이번 주 기록 칸(`ThisWeekRecord`). 조회 경계는 화면이 감싸 넘긴다 */
-  thisWeekRecord: ReactNode;
-}
-
-export function ReportList({ trend, thisWeekRecord }: ReportListProps) {
+export function ReportList() {
   const { t } = useTranslation('ai');
 
   const [reportType] = useReportType();
@@ -103,7 +96,7 @@ export function ReportList({ trend, thisWeekRecord }: ReportListProps) {
   const [latestReport, ...pastReports] = reports;
 
   if (latestReport == null) {
-    return <ReportList.Empty thisWeekRecord={thisWeekRecord} />;
+    return <ReportList.Empty />;
   }
 
   return (
@@ -111,12 +104,19 @@ export function ReportList({ trend, thisWeekRecord }: ReportListProps) {
       <ReportList.Latest
         report={latestReport}
         href={{ pathname: '/reports/[reportId]', params: { reportId: String(latestReport.id) } }}
-        trend={trend}
+        // 추세만 실패하면 이 칸만 바꾸고 리포트는 남긴다
+        trend={
+          <QueryErrorBoundary fallback={RecentCompletionTrend.Error}>
+            <Suspense fallback={<RecentCompletionTrend.Loading />}>
+              <RecentCompletionTrend />
+            </Suspense>
+          </QueryErrorBoundary>
+        }
       />
 
       {pastReports.length > 0 && (
-        <VStack gap={4}>
-          <Text size="b3" weight="semibold">
+        <Surface className="gap-1">
+          <Text size="b3" weight="semibold" accessibilityRole="header">
             {t('report.list.pastReports')}
           </Text>
           {pastReports.map((report, index) => (
@@ -135,13 +135,13 @@ export function ReportList({ trend, thisWeekRecord }: ReportListProps) {
               hasError={isFetchNextPageError}
             />
           )}
-        </VStack>
+        </Surface>
       )}
     </VStack>
   );
 }
 
-/** 영수증 안에서 화면과 함께 스크롤되는 목록이라 끝에 닿을 때가 아니라 눌러서 이어 받는다 */
+/** 카드 안에서 화면과 함께 스크롤되는 목록이라 끝에 닿을 때가 아니라 눌러서 이어 받는다 */
 function ReportListMore({
   hasError,
   ...props
@@ -183,9 +183,9 @@ function ReportListLatest({ report, href, trend, testID }: ReportListLatestProps
     <Link href={href} asChild>
       <Link.Trigger>
         {/* 카드를 한 접근성 요소로 묶으면 안의 추세 차트에서 주를 고를 수 없다. 스크린리더는 [자세히 보기]로 연다 */}
-        <PressableFeedback className="rounded-2xl" accessible={false} testID={testID}>
-          <PressableFeedback.Highlight className="rounded-2xl" />
-          <VStack gap={16} className="rounded-2xl bg-white p-4">
+        <PressableFeedback className="rounded-3xl" accessible={false} testID={testID}>
+          <PressableFeedback.Highlight className="rounded-3xl" />
+          <Surface className="gap-4">
             <HStack align="center" gap={8} className="flex-wrap">
               <ReportTypeChip type={report.type} pointerEvents="none" />
 
@@ -212,7 +212,7 @@ function ReportListLatest({ report, href, trend, testID }: ReportListLatestProps
                 {t('report.card.viewDetail')}
               </TextButton>
             </Box>
-          </VStack>
+          </Surface>
         </PressableFeedback>
       </Link.Trigger>
       <Link.Preview />
@@ -243,8 +243,8 @@ function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
   return (
     <Link href={href} asChild>
       <Link.Trigger>
-        <PressableFeedback className="rounded-xl">
-          <PressableFeedback.Highlight className="rounded-xl" />
+        <PressableFeedback className="rounded-field">
+          <PressableFeedback.Highlight className="rounded-field" />
           <Box className={cn('py-3', !report.hasActivity && 'opacity-50')}>
             <VStack gap={10}>
               <HStack justify="between" align="center">
@@ -296,7 +296,7 @@ function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
             </VStack>
           </Box>
 
-          {!isLast && <DashedDivider />}
+          {!isLast && <Separator />}
         </PressableFeedback>
       </Link.Trigger>
       <Link.Preview />
@@ -310,39 +310,21 @@ function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
 }
 ReportList.Item = ReportListItem;
 
-function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
+function ReportListFree() {
   const { t } = useTranslation('ai');
-  const { trackEvent } = useTrack();
-  const router = useRouter();
   const { language } = useLocaleContext();
   const [reportType] = useReportType();
   const todayKey = useTodayKey();
-  const gateParams = {
-    feature: getPremiumGateAnalyticsFeature('AI_REPORT'),
-    surface: 'report_list',
-    presentation: 'inline',
-  } as const;
-
-  useTrackView('premium_gate_shown', { key: gateParams.feature, params: gateParams });
-
-  // 결제 화면을 한 번 여는 누름은 지표도 한 번만 남긴다
-  const handleSubscribePress = useSingleTap(() => {
-    trackEvent('premium_gate_cta_tapped', gateParams);
-    router.push({ pathname: '/paywall', params: { feature: 'AI_REPORT' } });
-  });
+  const handleSubscribePress = useInlinePremiumGate('AI_REPORT', { surface: 'report_list' });
 
   return (
     <VStack gap={20}>
-      {thisWeekRecord}
-
-      <DashedDivider />
-
       <VStack gap={4}>
         <HStack align="center" gap={6}>
-          <Text size="b3" weight="semibold">
+          <Text size="b3" weight="semibold" accessibilityRole="header">
             {t('report.sample.title')}
           </Text>
-          <Chip size="sm" variant="soft" color="warning" pointerEvents="none">
+          <Chip size="sm" variant="soft" color="accent" pointerEvents="none">
             <Chip.Label numberOfLines={1}>{t('report.sample.badge')}</Chip.Label>
           </Chip>
         </HStack>
@@ -361,8 +343,8 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
         testID="report-sample-latest"
       />
 
-      <VStack gap={4}>
-        <Text size="b3" weight="semibold">
+      <Surface className="gap-1">
+        <Text size="b3" weight="semibold" accessibilityRole="header">
           {t('report.list.pastReports')}
         </Text>
         {range(LATEST_SAMPLE_PERIODS_AGO + 1, SAMPLE_REPORT_COUNT + 1).map((periodsAgo) => (
@@ -376,7 +358,7 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
             isLast={periodsAgo === SAMPLE_REPORT_COUNT}
           />
         ))}
-      </VStack>
+      </Surface>
 
       <Button size="md" testID="report-free-subscribe" onPress={handleSubscribePress}>
         {t('report.list.subscribeCta')}
@@ -389,7 +371,7 @@ ReportList.Free = ReportListFree;
 function ReportListLoading() {
   return (
     <VStack gap={20}>
-      <VStack gap={16} className="rounded-2xl bg-white p-4">
+      <Surface className="gap-4">
         <HStack align="center" gap={8}>
           <Skeleton className="h-6 w-12 rounded-full" />
           <TextSkeleton size="b2" className="w-24" />
@@ -400,9 +382,9 @@ function ReportListLoading() {
         <Box className="items-end">
           <TextSkeleton size="e1" className="w-16" />
         </Box>
-      </VStack>
+      </Surface>
 
-      <VStack gap={4}>
+      <Surface className="gap-1">
         <TextSkeleton size="b3" className="w-24" />
         {range(LOADING_CARD_COUNT).map((cardIndex) => (
           <Box key={cardIndex}>
@@ -429,10 +411,10 @@ function ReportListLoading() {
               </VStack>
             </Box>
 
-            {cardIndex < LOADING_CARD_COUNT - 1 && <DashedDivider />}
+            {cardIndex < LOADING_CARD_COUNT - 1 && <Separator />}
           </Box>
         ))}
-      </VStack>
+      </Surface>
     </VStack>
   );
 }
@@ -448,7 +430,7 @@ function ReportListError({ reset }: QueryErrorFallbackProps) {
 }
 ReportList.Error = ReportListError;
 
-function ReportListEmpty({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
+function ReportListEmpty() {
   const { t } = useTranslation('ai');
   const [reportType] = useReportType();
   const { timezone } = useDateFormatContext();
@@ -459,7 +441,11 @@ function ReportListEmpty({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
 
   return (
     <VStack gap={16}>
-      {thisWeekRecord}
+      <QueryErrorBoundary fallback={ThisWeekRecord.Error}>
+        <Suspense fallback={<ThisWeekRecord.Loading />}>
+          <ThisWeekRecord access="premium" />
+        </Suspense>
+      </QueryErrorBoundary>
 
       {status == null && !isStatusError && <TextSkeleton size="b3" className="mx-auto w-48" />}
       {status != null && (
@@ -474,7 +460,7 @@ function ReportListEmpty({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
 }
 ReportList.Empty = ReportListEmpty;
 
-export function RecentCompletionTrend() {
+function RecentCompletionTrend() {
   const { trackEvent } = useTrack();
   const todayKey = useTodayKey();
   const { startYear, endYear } = getTrendIsoWeekYears(todayKey);
@@ -589,7 +575,7 @@ export function ThisWeekRecord({ access }: ThisWeekRecordProps) {
   );
 
   return (
-    <VStack gap={16} testID="report-this-week-record">
+    <Surface className="gap-4" testID="report-this-week-record">
       <HStack align="center" gap={4}>
         <Text size="b3" weight="semibold">
           {t('report.thisWeek.title')}
@@ -608,7 +594,7 @@ export function ThisWeekRecord({ access }: ThisWeekRecordProps) {
         // 리포트 없이 할 일 기록만 그린 차트라 리포트 차트와 다른 값으로 세고 AI 리포트 사용으로 치지 않는다
         onFirstTap={() => trackEvent('ai_report_chart_tapped', { chart: 'this_week_record' })}
       />
-    </VStack>
+    </Surface>
   );
 }
 
@@ -629,7 +615,7 @@ function ThisWeekRecordGuideTooltip({ description }: { description: string }) {
             <InfoIcon
               width={fontScaledSize(16)}
               height={fontScaledSize(16)}
-              colorClassName="text-gray-5"
+              colorClassName="text-outline"
             />
           }
           className="size-4 min-h-0 min-w-0"
@@ -646,13 +632,13 @@ ThisWeekRecord.GuideTooltip = ThisWeekRecordGuideTooltip;
 
 function ThisWeekRecordLoading() {
   return (
-    <VStack gap={16}>
+    <Surface className="gap-4">
       <TextSkeleton size="b3" className="w-32" />
       <VStack gap={8}>
         <DailyCompletionChart.Loading />
         <TextSkeleton size="b4" className="w-48" />
       </VStack>
-    </VStack>
+    </Surface>
   );
 }
 ThisWeekRecord.Loading = ThisWeekRecordLoading;
@@ -660,7 +646,11 @@ ThisWeekRecord.Loading = ThisWeekRecordLoading;
 function ThisWeekRecordError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('ai');
 
-  return <QueryErrorFallback.Inline message={t('report.loadFailed.thisWeek')} reset={reset} />;
+  return (
+    <Surface>
+      <QueryErrorFallback.Inline message={t('report.loadFailed.thisWeek')} reset={reset} />
+    </Surface>
+  );
 }
 ThisWeekRecord.Error = ThisWeekRecordError;
 

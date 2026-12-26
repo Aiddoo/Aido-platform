@@ -1,3 +1,4 @@
+import type { CatBadge } from '../domains/cat-badge.model';
 import type { BadgeType } from '../domains/weekly-achievement.model';
 
 declare module '@src/shared/analytics/event-map' {
@@ -19,6 +20,7 @@ declare module '@src/shared/analytics/event-map' {
       year: number;
       week: number;
     };
+    cat_badge_tapped: { cat_badge_id: CatBadge['id']; is_met: boolean };
     badge_empty_cta_tapped: undefined;
     badge_opened_from_notification: undefined;
   }

@@ -1,6 +1,4 @@
 import { SuggestionsPreview } from '@src/features/assistant/suggestion/components/suggestions-preview';
-import { PremiumRequired } from '@src/features/billing/subscription/components/premium-required';
-import { useFeatureAccess } from '@src/features/billing/subscription/hooks/use-feature-access';
 import { ActivityReport } from '@src/features/insights/report/components/activity-report';
 import { useReportId } from '@src/features/insights/report/hooks/use-report-params';
 import { reportParamsSchema } from '@src/features/insights/report/schemas/report-params.schema';
@@ -13,7 +11,6 @@ import {
   Spacing,
 } from '@src/shared/ui';
 import { Suspense } from 'react';
-import { match } from 'ts-pattern';
 
 export default function ReportDetailRoute() {
   const route = useRouteParamsOrRedirect(reportParamsSchema, { fallbackHref: '/reports' });
@@ -27,32 +24,24 @@ export default function ReportDetailRoute() {
 
 function ReportDetailScreen() {
   const [reportId] = useReportId();
-  const featureAccess = useFeatureAccess('AI_REPORT');
 
   return (
-    <SafeAreaScrollView className="flex-1 bg-white" contentContainerClassName="grow">
+    <SafeAreaScrollView className="flex-1 bg-background" contentContainerClassName="grow">
       <ReadableContent className="grow px-4 pb-8">
         <Spacing size={16} />
 
-        {match(featureAccess.status)
-          .with('free', () => <PremiumRequired feature="AI_REPORT" surface="report_detail" />)
-          // 권한을 모르면 서버가 판단하게 그대로 묻는다
-          .with('premium', 'loading', 'error', () => (
-            <>
-              <QueryErrorBoundary resetKeys={[reportId]} fallback={ActivityReport.Error}>
-                <Suspense fallback={<ActivityReport.Loading />}>
-                  <ActivityReport />
-                </Suspense>
-              </QueryErrorBoundary>
+        {/* 무료여도 첫 리포트는 열린다. 열 수 있는지는 서버가 정하고, 막히면 오류 화면이 프리미엄을 안내한다 */}
+        <QueryErrorBoundary resetKeys={[reportId]} fallback={ActivityReport.Error}>
+          <Suspense fallback={<ActivityReport.Loading />}>
+            <ActivityReport />
+          </Suspense>
+        </QueryErrorBoundary>
 
-              <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
-                <Suspense fallback={<SuggestionsPreview.Loading className="mt-3" />}>
-                  <SuggestionsPreview className="mt-3" />
-                </Suspense>
-              </QueryErrorBoundary>
-            </>
-          ))
-          .exhaustive()}
+        <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
+          <Suspense fallback={<SuggestionsPreview.Loading className="mt-3" />}>
+            <SuggestionsPreview className="mt-3" />
+          </Suspense>
+        </QueryErrorBoundary>
       </ReadableContent>
     </SafeAreaScrollView>
   );

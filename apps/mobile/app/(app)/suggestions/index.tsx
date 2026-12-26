@@ -1,13 +1,14 @@
+import { SampleSuggestionList } from '@src/features/assistant/suggestion/components/sample-suggestion-list';
 import { SuggestionStatus } from '@src/features/assistant/suggestion/components/suggestion-status';
 import { SuggestionsList } from '@src/features/assistant/suggestion/components/suggestions-list';
 import { refreshAiSuggestions } from '@src/features/assistant/suggestion/queries/suggestion-cache';
 import { useFeatureAccess } from '@src/features/billing/subscription/hooks/use-feature-access';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import {
+  Box,
   QueryErrorBoundary,
   ReadableContent,
   SafeAreaScrollView,
-  ScallopedContainer,
   Spacing,
   TintedRefreshControl,
 } from '@src/shared/ui';
@@ -22,7 +23,7 @@ export default function SuggestionsScreen() {
 
   return (
     <SafeAreaScrollView
-      className="flex-1 bg-white"
+      className="flex-1 bg-background"
       contentContainerClassName="grow"
       refreshControl={
         featureAccess.status === 'premium' ? (
@@ -38,14 +39,14 @@ export default function SuggestionsScreen() {
             // 상태 머리와 제안 줄이 같은 목록 쿼리를 읽어 경계 하나로 묶는다. 실패하면 다시 시도 하나가 둘을 함께 다시 받는다
             <QueryErrorBoundary fallback={SuggestionsList.Error}>
               <Suspense fallback={<SuggestionStatus.Loading />}>
-                <ScallopedContainer testID="suggestions-status">
+                <Box testID="suggestions-status">
                   <SuggestionStatus />
                   <SuggestionsList />
-                </ScallopedContainer>
+                </Box>
               </Suspense>
             </QueryErrorBoundary>
           ))
-          .with('free', () => <SuggestionsList.Free />)
+          .with('free', () => <SampleSuggestionList />)
           .with('error', () => (
             <SuggestionStatus.Error
               error={featureAccess.error}
