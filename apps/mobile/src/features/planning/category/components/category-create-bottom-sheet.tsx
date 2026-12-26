@@ -8,6 +8,7 @@ import { type ComponentProps, useEffect, useEffectEvent, useState } from 'react'
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
 import { CATEGORY_COLOR_OPTIONS } from '../constants/todo-category.constants';
+import { getSuggestedCategoryIcon } from '../domains/category-icon.model';
 import {
   DUPLICATE_NAME_FIELD_ERROR,
   findCategoryNameFieldError,
@@ -19,7 +20,6 @@ import {
   TODO_CATEGORY_FORM_DEFAULT_VALUES,
   todoCategoryFormSchema,
 } from '../schemas/todo-category-form.schema';
-import { getCategoryIcon } from '../utils/category-icon.view-model';
 import { CategoryColorInput } from './category-color-input';
 import { CategoryIconInput } from './category-icon-input';
 import { CategoryNameInput, getCategoryNameErrorMessage } from './category-name-input';
@@ -68,7 +68,7 @@ export function CategoryCreateBottomSheet(props: CategoryCreateBottomSheetProps)
   const submitCategory = form.handleSubmit(async (values) => {
     await createCategory.mutateAsync(
       // 고르지 않았으면 이름에 어울려 보이던 그림을 저장한다
-      { ...values, icon: getCategoryIcon(values) },
+      { ...values, icon: values.icon ?? getSuggestedCategoryIcon(values.name) },
       {
         onSuccess: () => sheet.close(),
         // 시트 route 안의 Overlay에 띄워 시트 위에 보인다. 구독하러 가면 시트를 바로 떠난다
@@ -118,7 +118,10 @@ export function CategoryCreateBottomSheet(props: CategoryCreateBottomSheetProps)
     >
       <Watch
         control={form.control}
-        compute={(values) => ({ icon: getCategoryIcon(values), color: values.color })}
+        compute={(values) => ({
+          icon: values.icon ?? getSuggestedCategoryIcon(values.name),
+          color: values.color,
+        })}
         render={(preview) => (
           <VStack gap={20}>
             <Controller

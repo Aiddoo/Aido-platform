@@ -8,7 +8,6 @@ import { PressableFeedback, RadioGroup, Skeleton } from 'heroui-native';
 import type { FilterTodoCategory } from '../domains/todo-categories.model';
 import { TodoCategoryPolicy } from '../domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '../queries/todo-category.queries';
-import { getCategoryIcon } from '../utils/category-icon.view-model';
 import { CategoryIcon } from './category-icon';
 
 const LOADING_ROW_COUNT = 3;
@@ -64,7 +63,7 @@ export function CategoryPicker({ value, onChange, filters }: CategoryPickerProps
                 <ListRow
                   left={
                     <CategoryIcon
-                      icon={getCategoryIcon(category)}
+                      icon={TodoCategoryPolicy.getIcon(category)}
                       color={category.color}
                       size="sm"
                     />

@@ -4,6 +4,7 @@ import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useSkiaDensityScale } from '@src/shared/hooks/use-skia-density-scale';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, Button, getScallopedPath, SCALLOP_VIEW_SIZE, VStack } from '@src/shared/ui';
+import { getInkColor } from '@src/shared/utils/ink-color';
 import { clamp } from 'es-toolkit';
 import { Slider, useSlider } from 'heroui-native';
 import { type ComponentProps, useRef, useState } from 'react';
@@ -19,7 +20,6 @@ import {
   CATEGORY_HUE_MAX,
   getCategoryHexColor,
   getCategoryHueTone,
-  getCategoryIconColor,
   getHueTrackColors,
   getToneTrackColors,
 } from '../utils/category-color.view-model';
@@ -47,7 +47,7 @@ export function CategoryColorPicker({ value, onChange, icon }: CategoryColorPick
   const [initial] = useState(() => getCategoryHueTone(value));
   const pickedRef = useRef({ ...initial, color: value });
   const color = useSharedValue(value);
-  const iconColor = useSharedValue(getCategoryIconColor(value));
+  const iconColor = useSharedValue(getInkColor(value));
   const hueColors = useSharedValue(getHueTrackColors(initial.tone));
   const toneColors = useSharedValue(getToneTrackColors(initial.hue));
 
@@ -55,7 +55,7 @@ export function CategoryColorPicker({ value, onChange, icon }: CategoryColorPick
     const nextColor = getCategoryHexColor({ hue, tone });
     pickedRef.current = { hue, tone, color: nextColor };
     color.set(nextColor);
-    iconColor.set(getCategoryIconColor(nextColor));
+    iconColor.set(getInkColor(nextColor));
   };
 
   const handleHueChange = (hue: number) => {

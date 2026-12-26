@@ -1,11 +1,11 @@
 import { TODO_CATEGORY_ICONS, type TodoCategoryIcon } from '@aido/api/vocabulary';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
+import { getInkColor } from '@src/shared/utils/ink-color';
 import { RadioGroup } from 'heroui-native';
 import type { ComponentProps } from 'react';
 import Svg from 'react-native-svg';
 
-import { getCategoryIconColor } from '../utils/category-color.view-model';
 import { CATEGORY_ICON_VIEW_SIZE } from '../utils/category-icon.geometry';
 import { CategoryIconPaths } from './category-icon-paths';
 import { CategoryOptionGroup } from './category-option-group';
@@ -47,7 +47,7 @@ export function CategoryIconInput({ value, onChange, color, ...props }: Category
               icon={icon}
               paints={
                 icon === value
-                  ? { ink: getCategoryIconColor(color), hole: color }
+                  ? { ink: getInkColor(color), hole: color }
                   : { ink: inkColor, hole: optionColor }
               }
             />

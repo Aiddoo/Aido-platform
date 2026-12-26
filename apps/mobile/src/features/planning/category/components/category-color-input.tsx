@@ -1,14 +1,15 @@
 import type { TodoCategoryIcon } from '@aido/api/vocabulary';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, CheckIcon, IconButton, PlusIcon, useOpenSheet } from '@src/shared/ui';
+import { getInkColor } from '@src/shared/utils/ink-color';
 import { RadioGroup } from 'heroui-native';
 import type { ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 import { Canvas, Circle, SweepGradient, vec } from 'react-native-skia';
 
 import { CATEGORY_COLOR_OPTIONS } from '../constants/todo-category.constants';
-import { getCategoryIconColor, getHueTrackColors } from '../utils/category-color.view-model';
-import { DEFAULT_CATEGORY_ICON } from '../utils/category-icon.view-model';
+import { getSuggestedCategoryIcon } from '../domains/category-icon.model';
+import { getHueTrackColors } from '../utils/category-color.view-model';
 import { CategoryColorPicker } from './category-color-picker';
 import { CategoryOptionGroup } from './category-option-group';
 
@@ -20,7 +21,7 @@ interface CategoryColorInputProps extends Omit<
 > {
   value: string;
   onChange: (color: string) => void;
-  /** 색을 직접 고를 때 그 색 위에 보일 그림 */
+  /** 색을 직접 고를 때 그 색 위에 보일 그림. 없으면 이름 없는 카테고리의 그림이다 */
   icon?: TodoCategoryIcon;
   /** 색 고르기 시트가 닫히기 시작할 때. 이름을 쓰던 시트는 여기서 이름 칸으로 키보드를 돌린다 */
   onPickerCloseStart?: () => void;
@@ -30,7 +31,7 @@ interface CategoryColorInputProps extends Omit<
 export function CategoryColorInput({
   value,
   onChange,
-  icon = DEFAULT_CATEGORY_ICON,
+  icon = getSuggestedCategoryIcon(''),
   onPickerCloseStart,
   ...props
 }: CategoryColorInputProps) {
@@ -108,13 +109,7 @@ export function CategoryColorInput({
 
 /** 고른 색 위의 체크. 밝은 색에서는 어두운 톤으로 바뀐다 */
 function SelectedMark({ color }: { color: string }) {
-  return (
-    <CheckIcon
-      width={CHECK_ICON_SIZE}
-      height={CHECK_ICON_SIZE}
-      color={getCategoryIconColor(color)}
-    />
-  );
+  return <CheckIcon width={CHECK_ICON_SIZE} height={CHECK_ICON_SIZE} color={getInkColor(color)} />;
 }
 
 const RING = { size: 40, width: 4, tone: 0.42 } as const;

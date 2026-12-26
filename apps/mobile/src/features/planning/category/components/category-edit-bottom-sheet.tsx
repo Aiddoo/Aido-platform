@@ -19,6 +19,7 @@ import { type ComponentProps, Suspense, useEffect } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
 import { toTodoCategoryChange, toTodoCategoryFormValues } from '../apis/todo-category.mapper';
+import { getSuggestedCategoryIcon } from '../domains/category-icon.model';
 import {
   DUPLICATE_NAME_FIELD_ERROR,
   findCategoryNameFieldError,
@@ -32,7 +33,6 @@ import {
   useGetTodoCategoryDeletionPreviewQueryOptions,
 } from '../queries/todo-category.queries';
 import { todoCategoryFormSchema } from '../schemas/todo-category-form.schema';
-import { getCategoryIcon } from '../utils/category-icon.view-model';
 import { CategoryColorInput } from './category-color-input';
 import { CategoryIconInput } from './category-icon-input';
 import { CategoryNameInput, getCategoryNameErrorMessage } from './category-name-input';
@@ -171,7 +171,10 @@ function CategoryEditForm({ category, ...props }: CategoryEditFormProps) {
     >
       <Watch
         control={form.control}
-        compute={(values) => ({ icon: getCategoryIcon(values), color: values.color })}
+        compute={(values) => ({
+          icon: values.icon ?? getSuggestedCategoryIcon(values.name),
+          color: values.color,
+        })}
         render={(preview) => (
           <VStack gap={20}>
             <Controller

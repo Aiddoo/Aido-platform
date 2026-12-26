@@ -39,7 +39,6 @@ import {
   useGetTodoCategoriesQueryOptions,
   useGetTodoCategoryDeletionPreviewQueryOptions,
 } from '../queries/todo-category.queries';
-import { getCategoryIcon } from '../utils/category-icon.view-model';
 import { toTodoCountBucket } from '../utils/todo-category-analytics';
 import { CategoryIcon } from './category-icon';
 import { CategoryPicker } from './category-picker';
@@ -400,7 +399,11 @@ function MoveTargetInput({ value, onChange, className, ...props }: MoveTargetInp
       <PressableFeedback.Highlight className="rounded-field" />
       <ListRow
         left={
-          <CategoryIcon icon={getCategoryIcon(moveTarget)} color={moveTarget.color} size="sm" />
+          <CategoryIcon
+            icon={TodoCategoryPolicy.getIcon(moveTarget)}
+            color={moveTarget.color}
+            size="sm"
+          />
         }
         contents={
           <Text size="b3" numberOfLines={1}>

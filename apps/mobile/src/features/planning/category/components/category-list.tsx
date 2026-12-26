@@ -29,7 +29,6 @@ import type { TodoCategoryWithCount } from '../domains/todo-categories.model';
 import { TodoCategoryPolicy } from '../domains/todo-category.model';
 import { useReorderTodoCategoryMutationOptions } from '../queries/todo-category.mutations';
 import { useGetTodoCategoriesQueryOptions } from '../queries/todo-category.queries';
-import { getCategoryIcon } from '../utils/category-icon.view-model';
 import { CategoryIcon } from './category-icon';
 
 const HANDLE_ICON_SIZE = 18;
@@ -123,7 +122,7 @@ function CategoryListItem({ category, isFirst, isLast, onMove }: CategoryListIte
     >
       <PressableFeedback.Highlight className="rounded-field" />
       <ListRow
-        left={<CategoryIcon icon={getCategoryIcon(category)} color={category.color} />}
+        left={<CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />}
         contents={
           <VStack gap={2}>
             <Text size="b2" weight="semibold" numberOfLines={1}>
