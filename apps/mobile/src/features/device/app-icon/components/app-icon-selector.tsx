@@ -51,12 +51,12 @@ export function AppIconSelector({ className, ...props }: AppIconSelectorProps) {
       return;
     }
 
-    // Android는 아이콘을 바꾸면 앱이 다시 시작돼 먼저 묻는다
+    // Android는 앱을 나갔다 와야 새 아이콘이 보인다. 바로 바뀌지 않는다고 먼저 알린다
     if (process.env.EXPO_OS === 'android') {
       const isConfirmed = await confirmBottomSheet.openAsync({
-        title: t('restartDialog.title'),
-        description: t('restartDialog.description'),
-        confirmLabel: t('restartDialog.confirm'),
+        title: t('changeDialog.title'),
+        description: t('changeDialog.description'),
+        confirmLabel: t('changeDialog.confirm'),
         cancelLabel: t('common:actions.cancel'),
       });
       if (!isConfirmed) {
