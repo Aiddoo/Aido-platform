@@ -8,9 +8,11 @@ import { useTranslation } from '@src/shared/i18n';
 import { CapturableView } from '@src/shared/infra/view-capture/capturable-view';
 import {
   Box,
+  Button,
   H4,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
+  Result,
   Spacing,
   Text,
   TextSkeleton,
@@ -19,9 +21,11 @@ import {
 import { formatPercent } from '@src/shared/utils/number-format';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
+import { useRouter } from 'expo-router';
 import { Separator, Skeleton } from 'heroui-native';
 import { useRef } from 'react';
 
+import { isWeeklyAchievementNotFoundError } from '../domains/achievement.error';
 import { WeeklyAchievementPolicy } from '../domains/weekly-achievement.model';
 import { useAchievementWeek } from '../hooks/use-achievement-params';
 import { useShareViewCapture } from '../hooks/use-share-view-capture';
@@ -173,7 +177,26 @@ function WeeklyAchievementCertificateLoading() {
 }
 WeeklyAchievementCertificate.Loading = WeeklyAchievementCertificateLoading;
 
-function WeeklyAchievementCertificateError({ reset }: QueryErrorFallbackProps) {
+/** 배지를 받지 못한 주는 목록으로 보내고, 그 밖의 실패는 다시 시도를 준다. 예전 알림·링크가 기록 없는 주를 열 때 보인다 */
+function WeeklyAchievementCertificateError({ error, reset }: QueryErrorFallbackProps) {
+  const router = useRouter();
+  const { t } = useTranslation('achievement');
+
+  if (isWeeklyAchievementNotFoundError(error)) {
+    return (
+      <Result
+        testID="weekly-achievement-not-found"
+        placement="inline"
+        title={t('notFound.title')}
+        button={
+          <Button onPress={() => router.dismissTo('/achievements')}>
+            {t('notFound.backToList')}
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
     <Certificate>
       <QueryErrorFallback placement="inline" reset={reset} />

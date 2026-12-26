@@ -23,6 +23,10 @@
     "eyebrow": "WEEKLY BADGE",
     "weekWithPeriod": "{{weekLabel}} ({{period}})"
   },
+  "notFound": {
+    "title": "No badge for this week",
+    "backToList": "Go to badges"
+  },
   "list": {
     "sectionTitle": "History",
     "emptyTitle": "Complete this week's to-dos\nand your first badge will appear here",
