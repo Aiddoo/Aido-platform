@@ -71,7 +71,12 @@ export function TodoGroup({
 }: TodoGroupProps) {
   const { t } = useTranslation('todo');
   const { category, todos } = group;
-  const reorderTodo = useMutation(useReorderTodoMutationOptions());
+  // `useMutation`이 주는 객체는 렌더마다 새것이라 통째로 쓰면 옮기는 함수를 받는 모든 줄이 다시 그려진다
+  const {
+    mutate: reorderTodo,
+    isPending: isReordering,
+    error: reorderError,
+  } = useMutation(useReorderTodoMutationOptions());
   // 탭 화면의 아래 안전 영역에는 떠 있는 탭 막대가 들어 있다
   const { bottom: tabBarInset } = useSafeAreaInsets();
   const [isRowHeld, setIsRowHeld] = useState(false);
@@ -87,12 +92,12 @@ export function TodoGroup({
 
   const { moveItem, ...reorderableList } = useReorderableList({
     items: drawnTodos,
-    isPending: reorderTodo.isPending,
-    error: reorderTodo.error,
+    isPending: isReordering,
+    error: reorderError,
     getItemId: (todo) => todo.id,
     isOptimistic: (todo) => TodoPolicy.isOptimisticTodo(todo),
     onReorder: ({ instruction: { movedId, targetId, position }, items: reorderedTodos }) => {
-      reorderTodo.mutate({
+      reorderTodo({
         todoId: movedId,
         input: { targetTodoId: targetId, position },
         date,
