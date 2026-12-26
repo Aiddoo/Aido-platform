@@ -420,6 +420,13 @@ export default defineConfig({
         'src/features/voice/components/{voice-note-recorder,voice-note-result}/**',
         'app/(app)/voice-notes/**',
         'app/(app)/(tabs)/(me,todos)/settings/voice-storage.tsx',
+        'src/features/social/{friend,invite,moderation}/**',
+        // 고마움(thanks) 셋은 D06이 더한다
+        'src/features/social/nudge/components/{friend-remind,friend-todo}-nudge-action.tsx',
+        'src/features/social/nudge/components/{nudge-bottom-sheet,nudge-limit-banner,nudge-moderation-toolbar,nudge-paw-button,nudge-response,nudge-summary}.tsx',
+        'src/features/social/nudge/components/{remind-nudge-button,todo-nudge-button}.tsx',
+        'app/invite/**',
+        'app/**/{friends,invite-welcome,nudges,users}/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',

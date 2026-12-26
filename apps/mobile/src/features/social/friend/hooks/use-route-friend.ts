@@ -9,7 +9,7 @@ import { useGetFriendInfiniteQueryOptions } from '../queries/friend.queries';
 import { friendParamsSchema } from '../schemas/friend-params.schema';
 
 /** route의 친구를 친구 목록에서 찾은 결과. 아직 읽는 중·읽지 못함·찾음·더는 친구가 아님이다 */
-export type RouteFriend =
+type RouteFriend =
   | { status: 'loading' }
   | { status: 'error'; error: unknown; reset: () => void }
   | { status: 'ready'; friend: FriendUser }
