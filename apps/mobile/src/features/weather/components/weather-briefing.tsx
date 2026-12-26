@@ -213,7 +213,16 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
         width={fontScaledSize(FORECAST_ICON_SIZE)}
         height={fontScaledSize(FORECAST_ICON_SIZE)}
       />
-      <Text size="b3" weight="bold" color={row.isWet ? 'info' : 'default'} className="tabular-nums">
+      <Text
+        size="b3"
+        weight="bold"
+        color={match(row.hazard)
+          .with('wet', () => 'info' as const)
+          .with('heat', () => 'danger' as const)
+          .with(null, () => 'default' as const)
+          .exhaustive()}
+        className="tabular-nums"
+      >
         {value}
       </Text>
     </HStack>

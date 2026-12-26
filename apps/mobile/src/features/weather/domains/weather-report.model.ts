@@ -324,6 +324,7 @@ export const WeatherReportPolicy = {
   ): WeatherReschedule {
     return createWeatherReschedule({
       reportBriefing: report.briefing,
+      headline: report.headline,
       forecastTodos: createWeatherForecastTodos(todos, report.hourly, now),
       linkedTodoIds,
       linkedReason,

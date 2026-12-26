@@ -164,8 +164,8 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
     }),
   });
   // 링크의 이유가 지금 브리핑과 다르면 지금 브리핑의 이유로 문구를 고른다
-  const { reason, todos: affectedTodos } = reschedule;
-  const copy = getRescheduleCopyKeys(reason);
+  const { reason, hazard, todos: affectedTodos } = reschedule;
+  const copy = getRescheduleCopyKeys(hazard);
 
   const keepTodo = (todoId: number) => {
     const remaining = WeatherReschedulePolicy.getTodoIdsWithout(reschedule, todoId);
@@ -273,7 +273,7 @@ function RescheduleTodoListItem({ todo, reason }: RescheduleTodoListItemProps) {
           <Text
             size="b4"
             weight="bold"
-            color={reason === 'rain' ? 'info' : 'default'}
+            color={reason === 'rain' ? 'info' : 'danger'}
             className="tabular-nums"
           >
             {value}
