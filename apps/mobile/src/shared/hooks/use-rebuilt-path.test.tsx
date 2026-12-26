@@ -48,6 +48,17 @@ describe('useRebuiltPath', () => {
     activityMode = 'visible';
   });
 
+  it('UI 스레드가 돌기 전 첫 프레임부터 그려져 있다', async () => {
+    // Given
+    const time = makeMutable(2_000);
+
+    // When
+    const { result } = await renderHook(useWindowPath, { initialProps: { time, width: 100 } });
+
+    // Then
+    expect(readMockPath(result.current.get()).commands).toEqual(['moveTo(0,0)', 'lineTo(100,2)']);
+  });
+
   it('시계가 바뀌어도 읽은 구간이 같으면 경로를 다시 만들지 않고, 구간이 바뀌면 새로 그린 뒤 앞 경로를 놓는다', async () => {
     // Given
     const time = makeMutable(0);
