@@ -70,7 +70,7 @@ import { KeyboardBottomSheet } from '@src/shared/ui';
 
 ### ModalBottomSheet
 
-기존 시트 위에 추가 시트를 띄울 때 `useOverlay`와 함께 쓴다. props는 `BottomSheet`와 같다. 네이티브가 아래 시트 위에 쌓는다. 키보드는 열릴 때 이 시트가 내리므로 호출부에서 `Keyboard.dismiss()`를 부르지 않는다. overlay에 답을 돌려주는 일과 아래 시트의 입력에 다시 포커스하는 일은 `onOpenChange`가 아니라 `onCloseStart`에서 해서, 위 시트가 내려가는 동안 키보드와 아래 시트가 함께 올라오게 합니다.
+기존 시트 위에 추가 시트를 띄울 때 `useOverlay`와 함께 쓴다. props는 `BottomSheet`와 같다. 네이티브가 아래 시트 위에 쌓는다. 키보드는 열릴 때 이 시트가 내리므로 호출부에서 `Keyboard.dismiss()`를 부르지 않는다. overlay에 답을 돌려주는 일은 `onOpenChange`가 아니라 `onCloseStart`에서 한다. 아래 시트의 입력에 다시 포커스하는 일은 `onFocusReturn`에서 한다. iOS는 위 시트가 내려가는 동안 키보드와 아래 시트가 함께 올라오게 닫히기 시작할 때, Android는 다 닫힌 뒤에 부른다. Android 시트는 맨 위에 있을 때만 키보드를 따라가 먼저 포커스하면 키보드 뒤에 숨는다.
 
 ```tsx
 import { ModalBottomSheet } from '@src/shared/ui';
@@ -140,15 +140,16 @@ export default function TodoActionsSheetRoute() {
 
 HeroUI 시트의 나머지 옵션은 열지 않는다. 면·크기·키보드·닫힘을 모든 시트가 같게 갖고, 네이티브 옵션을 덮으면 `isOpen`과 실제 열림이 어긋난다.
 
-| Prop             | 받는 시트                        | 뜻                                                                                         |
-| ---------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
-| `isOpen`         | 모두                             | `true`면 `present()`, `false`면 열기를 기다린 뒤 `dismiss()`                               |
-| `onOpenChange`   | 모두                             | `false`는 닫힘 애니메이션이 끝난 뒤에 온다. overlay로 띄웠으면 여기서 언마운트한다         |
-| `onCloseStart`   | 모두                             | `onOpenChange`보다 먼저(`onWillDismiss`). 답을 돌려주거나 아래 시트 입력에 다시 포커스한다 |
-| `onOpenStart`    | `KeyboardBottomSheet`            | 시트가 올라오기 시작할 때(`onWillPresent` 뒤). 첫 입력에 포커스한다                        |
-| `footer`         | 모두                             | 시트 아래(키보드 시트는 키보드 위)에 고정하는 주 동작                                      |
-| `hasFixedHeader` | `BottomSheet`·`ModalBottomSheet` | 내용이 `SheetHeaderLayout`으로 머리글을 고정한다(기본 `false`)                             |
-| `isDismissible`  | `BottomSheet`·`ModalBottomSheet` | 사용자가 닫을 수 있는지(기본 `true`)                                                       |
+| Prop             | 받는 시트                        | 뜻                                                                                 |
+| ---------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
+| `isOpen`         | 모두                             | `true`면 `present()`, `false`면 열기를 기다린 뒤 `dismiss()`                       |
+| `onOpenChange`   | 모두                             | `false`는 닫힘 애니메이션이 끝난 뒤에 온다. overlay로 띄웠으면 여기서 언마운트한다 |
+| `onCloseStart`   | 모두                             | `onOpenChange`보다 먼저(`onWillDismiss`). 답을 돌려준다                            |
+| `onFocusReturn`  | `BottomSheet`·`ModalBottomSheet` | 아래 시트 입력에 다시 포커스한다. iOS는 닫히기 시작할 때, Android는 다 닫힌 뒤     |
+| `onOpenStart`    | `KeyboardBottomSheet`            | 시트가 올라오기 시작할 때(`onWillPresent` 뒤). 첫 입력에 포커스한다                |
+| `footer`         | 모두                             | 시트 아래(키보드 시트는 키보드 위)에 고정하는 주 동작                              |
+| `hasFixedHeader` | `BottomSheet`·`ModalBottomSheet` | 내용이 `SheetHeaderLayout`으로 머리글을 고정한다(기본 `false`)                     |
+| `isDismissible`  | `BottomSheet`·`ModalBottomSheet` | 사용자가 닫을 수 있는지(기본 `true`)                                               |
 
 ## 배치·뒤로 가기·정리
 

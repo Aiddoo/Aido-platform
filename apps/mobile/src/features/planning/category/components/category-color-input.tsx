@@ -23,8 +23,8 @@ interface CategoryColorInputProps extends Omit<
   onChange: (color: string) => void;
   /** 색을 직접 고를 때 그 색 위에 보일 그림. 없으면 이름 없는 카테고리의 그림이다 */
   icon?: TodoCategoryIcon;
-  /** 색 고르기 시트가 닫히기 시작할 때. 이름을 쓰던 시트는 여기서 이름 칸으로 키보드를 돌린다 */
-  onPickerCloseStart?: () => void;
+  /** 색 고르기 시트가 닫혀 키보드를 돌려줄 때. 이름을 쓰던 시트는 여기서 이름 칸에 포커스한다 */
+  onFocusReturn?: () => void;
 }
 
 /** 준비한 색에서 고르거나 마지막 칸에서 직접 고른다. 준비한 색이 아니면 마지막 칸이 그 색을 보인다 */
@@ -32,7 +32,7 @@ export function CategoryColorInput({
   value,
   onChange,
   icon = getSuggestedCategoryIcon(''),
-  onPickerCloseStart,
+  onFocusReturn,
   ...props
 }: CategoryColorInputProps) {
   const { t } = useTranslation('todo');
@@ -43,7 +43,7 @@ export function CategoryColorInput({
   const openColorPicker = async () => {
     const color = await openSheet<string>(
       (close) => <CategoryColorPicker value={value} onChange={close} icon={icon} />,
-      { onCloseStart: onPickerCloseStart },
+      { onFocusReturn },
     );
     if (color != null) {
       onChange(color);

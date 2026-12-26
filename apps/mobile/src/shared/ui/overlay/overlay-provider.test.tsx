@@ -166,7 +166,7 @@ function SheetHarness({ onClosed }: { onClosed: () => void }) {
     <Pressable
       accessibilityRole="button"
       onPress={() => {
-        openSheet(() => <Text>메뉴</Text>, { onCloseStart: onClosed }).catch(() => undefined);
+        openSheet(() => <Text>메뉴</Text>, { onFocusReturn: onClosed }).catch(() => undefined);
       }}
     >
       <Text>open</Text>

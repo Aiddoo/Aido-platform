@@ -167,7 +167,7 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
 
   const reopenRepeatPicker = async () => {
     const written = toWrittenTodoFormValues(form.getValues());
-    const next = await openRepeatPicker(written, { onCloseStart: subTodoEntry.returnFocus });
+    const next = await openRepeatPicker(written, { onFocusReturn: subTodoEntry.returnFocus });
     if (next != null) {
       changeChosenFields({ ...written, ...TodoSchedulePolicy.withRepeat(written, next) });
     }
@@ -293,7 +293,7 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
               titleSchedule={titleSchedule}
               rejectedField={rejectedField}
               onChange={changeChosenFields}
-              onPickerCloseStart={subTodoEntry.returnFocus}
+              onFocusReturn={subTodoEntry.returnFocus}
               onSubTodosPress={subTodoEntry.open}
             />
           )}
