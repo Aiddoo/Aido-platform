@@ -3,6 +3,23 @@ export const TODO_CATEGORY_LIMITS = {
   NAME_MAX_LENGTH: 50,
 } as const;
 
+/** 사용자가 고르는 카테고리 그림의 key. DB enum이 이 순서를 그대로 쓰므로 새 값은 끝에 더한다 */
+export const TODO_CATEGORY_ICONS = [
+  "bone",
+  "cat",
+  "paw",
+  "yarn",
+  "bell",
+  "bowl",
+  "can",
+  "milk",
+  "box",
+  "mouse",
+  "wand",
+  "comb",
+] as const;
+export type TodoCategoryIcon = (typeof TODO_CATEGORY_ICONS)[number];
+
 export const hexColorRegex = /^#[0-9A-Fa-f]{6}$/;
 export const REORDER_POSITIONS = ["before", "after"] as const;
 export type ReorderPosition = (typeof REORDER_POSITIONS)[number];

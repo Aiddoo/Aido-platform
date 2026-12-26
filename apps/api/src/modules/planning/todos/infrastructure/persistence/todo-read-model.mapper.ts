@@ -28,6 +28,7 @@ export function toFriendTodoReadModel(row: TodoWithCategory): FriendTodoReadMode
       id: category.id,
       name: category.name,
       color: category.color,
+      icon: category.icon,
       sortOrder: category.sortOrder,
     },
     items: row.items.map((item) => ({

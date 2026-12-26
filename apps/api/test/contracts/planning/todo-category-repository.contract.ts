@@ -20,6 +20,7 @@ const LATER = TODO_FIXTURE_NOW.add({ minutes: 1 });
 const CHANGED_COLUMNS = {
   name: "운동",
   color: "#000000",
+  icon: "paw",
   sortOrder: 3,
   updatedAt: LATER,
 } satisfies Omit<TodoCategoryPrimitives, "id" | "userId" | "createdAt">;
@@ -52,6 +53,7 @@ export function describeTodoCategoryRepositoryContract(
       const category = await insertCategory(categoryRepository, {
         name: "운동",
         color: "#112233",
+        icon: "yarn",
         sortOrder: 3,
         createdAt: TODO_FIXTURE_NOW,
         updatedAt: TODO_FIXTURE_NOW.add({ seconds: 1 }),
@@ -140,6 +142,25 @@ export function describeTodoCategoryRepositoryContract(
       // Then
       const saved = await categoryRepository.findByIdAndUserId(category.id, category.userId);
       expect(saved?.toPrimitives()).toEqual({ ...inserted.toPrimitives(), ...CHANGED_COLUMNS });
+    });
+
+    it.each([
+      { title: "그림을 고르지 않은 카테고리에 그림을 저장한다", before: null, after: "paw" },
+      { title: "고른 그림을 지운다", before: "paw", after: null },
+    ] as const)("save는 $title", async ({ before, after }) => {
+      // Given
+      const { categoryRepository } = await createContext();
+      const category = await insertCategory(categoryRepository, { icon: before });
+
+      // When
+      category.updateDetails({ icon: after }, LATER);
+      await categoryRepository.save(category);
+
+      // Then
+      const saved = await categoryRepository.findByIdAndUserId(category.id, category.userId);
+      const [listed] = await categoryRepository.listByUserId(category.userId);
+      expect(saved?.toPrimitives().icon).toBe(after);
+      expect(listed?.icon).toBe(after);
     });
 
     it("목록은 정렬 순서·id 순이고 할 일 개수를 함께 준다", async () => {

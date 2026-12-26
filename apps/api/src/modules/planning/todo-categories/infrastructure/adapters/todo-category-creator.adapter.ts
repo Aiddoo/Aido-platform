@@ -26,7 +26,11 @@ function isNonEmpty<TItem>(items: readonly TItem[]): items is NonEmptyList<TItem
 }
 
 function toCategoryDraft(draft: TodoCategoryCreationDraft): TodoCategoryDraft {
-  return { name: CategoryName.create(draft.name), color: CategoryColor.create(draft.color) };
+  return {
+    name: CategoryName.create(draft.name),
+    color: CategoryColor.create(draft.color),
+    icon: null,
+  };
 }
 
 export class TodoCategoryCreatorAdapter implements TodoCategoryCreatorPort {

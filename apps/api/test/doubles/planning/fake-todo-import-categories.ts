@@ -36,6 +36,7 @@ export class FakeTodoImportCategories {
           userId: userId.value,
           name: category.name,
           color: "#3B82F6",
+          icon: null,
           sortOrder,
           createdAt: "2026-11-01T00:00:00.000Z",
           updatedAt: "2026-11-01T00:00:00.000Z",

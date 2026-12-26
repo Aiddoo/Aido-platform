@@ -2,7 +2,17 @@ import { z } from "zod";
 
 import { datetimeSchema } from "../../../common/datetime.js";
 import { entityIdSchema } from "../../../common/entity-id.js";
-import { CATEGORY_TODO_HANDLING_RESULTS } from "../../../vocabulary/todo-category.constants.js";
+import {
+  CATEGORY_TODO_HANDLING_RESULTS,
+  TODO_CATEGORY_ICONS,
+} from "../../../vocabulary/todo-category.constants.js";
+
+// 나중에 더한 그림을 모르는 앱은 그림을 고르지 않은 카테고리로 읽는다
+const todoCategoryIconSchema = z
+  .enum(TODO_CATEGORY_ICONS)
+  .nullable()
+  .catch(null)
+  .meta({ description: "카테고리 그림의 key (고르지 않았으면 null)" });
 
 export const todoCategorySchema = z
   .object({
@@ -10,6 +20,7 @@ export const todoCategorySchema = z
     userId: entityIdSchema.meta({ description: "사용자 ID" }),
     name: z.string().meta({ description: "카테고리 이름 (최대 50자)" }),
     color: z.string().meta({ description: "카테고리 색상 (HEX 7자, 예: #FFB3B3)" }),
+    icon: todoCategoryIconSchema,
     sortOrder: z.int().meta({ description: "정렬 순서 (작을수록 위)" }),
     createdAt: datetimeSchema.meta({
       description: "생성 시각 (ISO 8601 UTC, 예: 2026-01-29T10:00:00.000Z)",
@@ -24,6 +35,7 @@ export const todoCategorySchema = z
       userId: "clz7x5p8k0010qz0z8z8z8z8z",
       name: "중요한 일",
       color: "#FFB3B3",
+      icon: null,
       sortOrder: 0,
       createdAt: "2026-01-29T10:00:00.000Z",
       updatedAt: "2026-01-29T10:00:00.000Z",
@@ -36,6 +48,7 @@ export const todoCategorySummarySchema = z.object({
   id: z.int().meta({ description: "카테고리 ID (양의 정수)" }),
   name: z.string().meta({ description: "카테고리 이름" }),
   color: z.string().meta({ description: "카테고리 색상 (HEX 7자)" }),
+  icon: todoCategoryIconSchema,
   sortOrder: z.int().meta({ description: "카테고리 정렬 순서 (작을수록 위)" }),
 });
 
@@ -59,6 +72,7 @@ export const todoCategoryListResponseSchema = z
           userId: "clz7x5p8k0010qz0z8z8z8z8z",
           name: "중요한 일",
           color: "#FFB3B3",
+          icon: null,
           sortOrder: 0,
           todoCount: 5,
           createdAt: "2026-01-29T10:00:00.000Z",
@@ -69,6 +83,7 @@ export const todoCategoryListResponseSchema = z
           userId: "clz7x5p8k0010qz0z8z8z8z8z",
           name: "할 일",
           color: "#FF6B43",
+          icon: null,
           sortOrder: 1,
           todoCount: 3,
           createdAt: "2026-01-29T10:00:00.000Z",
@@ -91,6 +106,7 @@ export const createTodoCategoryResponseSchema = z
         userId: "clz7x5p8k0010qz0z8z8z8z8z",
         name: "중요한 일",
         color: "#FFB3B3",
+        icon: null,
         sortOrder: 0,
         createdAt: "2026-01-29T10:00:00.000Z",
         updatedAt: "2026-01-29T10:00:00.000Z",
@@ -111,6 +127,7 @@ export const updateTodoCategoryResponseSchema = z
         userId: "clz7x5p8k0010qz0z8z8z8z8z",
         name: "중요한 일 (수정됨)",
         color: "#FF0000",
+        icon: "paw",
         sortOrder: 0,
         createdAt: "2026-01-29T10:00:00.000Z",
         updatedAt: "2026-01-29T11:00:00.000Z",
@@ -201,6 +218,7 @@ export const reorderTodoCategoryResponseSchema = z
         userId: "clz7x5p8k0010qz0z8z8z8z8z",
         name: "공부",
         color: "#4A90D9",
+        icon: "cat",
         sortOrder: 1,
         createdAt: "2026-01-29T10:00:00.000Z",
         updatedAt: "2026-01-29T11:00:00.000Z",

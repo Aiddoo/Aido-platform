@@ -1312,6 +1312,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "example": {
               "category": {
                 "color": "#FFB3B3",
+                "icon": null,
                 "id": 1,
                 "name": "중요한 일",
                 "sortOrder": 0,
@@ -1346,6 +1347,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                     "description": "카테고리 색상 (HEX 7자)",
                     "type": "string",
                   },
+                  "icon": {
+                    "default": null,
+                    "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                    "enum": [
+                      "bone",
+                      "cat",
+                      "paw",
+                      "yarn",
+                      "bell",
+                      "bowl",
+                      "can",
+                      "milk",
+                      "box",
+                      "mouse",
+                      "wand",
+                      "comb",
+                      null,
+                    ],
+                    "nullable": true,
+                    "type": "string",
+                  },
                   "id": {
                     "description": "카테고리 ID (양의 정수)",
                     "maximum": 9007199254740991,
@@ -1367,6 +1389,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "id",
                   "name",
                   "color",
+                  "icon",
                   "sortOrder",
                 ],
                 "type": "object",
@@ -2713,6 +2736,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "todo": {
           "category": {
             "color": "#4A90D9",
+            "icon": null,
             "id": 1,
             "name": "기본",
             "sortOrder": 0,
@@ -2749,6 +2773,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "example": {
             "category": {
               "color": "#FFB3B3",
+              "icon": null,
               "id": 1,
               "name": "중요한 일",
               "sortOrder": 0,
@@ -2783,6 +2808,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "description": "카테고리 색상 (HEX 7자)",
                   "type": "string",
                 },
+                "icon": {
+                  "default": null,
+                  "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                  "enum": [
+                    "bone",
+                    "cat",
+                    "paw",
+                    "yarn",
+                    "bell",
+                    "bowl",
+                    "can",
+                    "milk",
+                    "box",
+                    "mouse",
+                    "wand",
+                    "comb",
+                    null,
+                  ],
+                  "nullable": true,
+                  "type": "string",
+                },
                 "id": {
                   "description": "카테고리 ID (양의 정수)",
                   "maximum": 9007199254740991,
@@ -2804,6 +2850,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "id",
                 "name",
                 "color",
+                "icon",
                 "sortOrder",
               ],
               "type": "object",
@@ -3773,6 +3820,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "example": {
               "category": {
                 "color": "#FFB3B3",
+                "icon": null,
                 "id": 1,
                 "name": "중요한 일",
                 "sortOrder": 0,
@@ -3807,6 +3855,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                     "description": "카테고리 색상 (HEX 7자)",
                     "type": "string",
                   },
+                  "icon": {
+                    "default": null,
+                    "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                    "enum": [
+                      "bone",
+                      "cat",
+                      "paw",
+                      "yarn",
+                      "bell",
+                      "bowl",
+                      "can",
+                      "milk",
+                      "box",
+                      "mouse",
+                      "wand",
+                      "comb",
+                      null,
+                    ],
+                    "nullable": true,
+                    "type": "string",
+                  },
                   "id": {
                     "description": "카테고리 ID (양의 정수)",
                     "maximum": 9007199254740991,
@@ -3828,6 +3897,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "id",
                   "name",
                   "color",
+                  "icon",
                   "sortOrder",
                 ],
                 "type": "object",
@@ -4850,6 +4920,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "example": {
               "category": {
                 "color": "#FFB3B3",
+                "icon": null,
                 "id": 1,
                 "name": "중요한 일",
                 "sortOrder": 0,
@@ -4884,6 +4955,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                     "description": "카테고리 색상 (HEX 7자)",
                     "type": "string",
                   },
+                  "icon": {
+                    "default": null,
+                    "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                    "enum": [
+                      "bone",
+                      "cat",
+                      "paw",
+                      "yarn",
+                      "bell",
+                      "bowl",
+                      "can",
+                      "milk",
+                      "box",
+                      "mouse",
+                      "wand",
+                      "comb",
+                      null,
+                    ],
+                    "nullable": true,
+                    "type": "string",
+                  },
                   "id": {
                     "description": "카테고리 ID (양의 정수)",
                     "maximum": 9007199254740991,
@@ -4905,6 +4997,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "id",
                   "name",
                   "color",
+                  "icon",
                   "sortOrder",
                 ],
                 "type": "object",
@@ -5913,6 +6006,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "example": {
               "category": {
                 "color": "#FFB3B3",
+                "icon": null,
                 "id": 1,
                 "name": "중요한 일",
                 "sortOrder": 0,
@@ -5947,6 +6041,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                     "description": "카테고리 색상 (HEX 7자)",
                     "type": "string",
                   },
+                  "icon": {
+                    "default": null,
+                    "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                    "enum": [
+                      "bone",
+                      "cat",
+                      "paw",
+                      "yarn",
+                      "bell",
+                      "bowl",
+                      "can",
+                      "milk",
+                      "box",
+                      "mouse",
+                      "wand",
+                      "comb",
+                      null,
+                    ],
+                    "nullable": true,
+                    "type": "string",
+                  },
                   "id": {
                     "description": "카테고리 ID (양의 정수)",
                     "maximum": 9007199254740991,
@@ -5968,6 +6083,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "id",
                   "name",
                   "color",
+                  "icon",
                   "sortOrder",
                 ],
                 "type": "object",
@@ -6497,6 +6613,24 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "pattern": "^#[0-9A-Fa-f]{6}$",
           "type": "string",
         },
+        "icon": {
+          "description": "카테고리 그림의 key (선택, 생략하면 그림을 고르지 않은 카테고리)",
+          "enum": [
+            "bone",
+            "cat",
+            "paw",
+            "yarn",
+            "bell",
+            "bowl",
+            "can",
+            "milk",
+            "box",
+            "mouse",
+            "wand",
+            "comb",
+          ],
+          "type": "string",
+        },
         "name": {
           "description": "카테고리 이름 (1-50자, 예: 중요한 일)",
           "maxLength": 50,
@@ -6515,6 +6649,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "category": {
           "color": "#FFB3B3",
           "createdAt": "2026-01-29T10:00:00.000Z",
+          "icon": null,
           "id": 1,
           "name": "중요한 일",
           "sortOrder": 0,
@@ -6528,6 +6663,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "example": {
             "color": "#FFB3B3",
             "createdAt": "2026-01-29T10:00:00.000Z",
+            "icon": null,
             "id": 1,
             "name": "중요한 일",
             "sortOrder": 0,
@@ -6543,6 +6679,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "description": "생성 시각 (ISO 8601 UTC, 예: 2026-01-29T10:00:00.000Z)",
               "format": "date-time",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string",
+            },
+            "icon": {
+              "default": null,
+              "description": "카테고리 그림의 key (고르지 않았으면 null)",
+              "enum": [
+                "bone",
+                "cat",
+                "paw",
+                "yarn",
+                "bell",
+                "bowl",
+                "can",
+                "milk",
+                "box",
+                "mouse",
+                "wand",
+                "comb",
+                null,
+              ],
+              "nullable": true,
               "type": "string",
             },
             "id": {
@@ -6578,6 +6735,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "userId",
             "name",
             "color",
+            "icon",
             "sortOrder",
             "createdAt",
             "updatedAt",
@@ -6997,6 +7155,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "todo": {
           "category": {
             "color": "#FFB3B3",
+            "icon": null,
             "id": 1,
             "name": "중요한 일",
             "sortOrder": 0,
@@ -7454,6 +7613,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "example": {
             "category": {
               "color": "#FFB3B3",
+              "icon": null,
               "id": 1,
               "name": "중요한 일",
               "sortOrder": 0,
@@ -7488,6 +7648,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "description": "카테고리 색상 (HEX 7자)",
                   "type": "string",
                 },
+                "icon": {
+                  "default": null,
+                  "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                  "enum": [
+                    "bone",
+                    "cat",
+                    "paw",
+                    "yarn",
+                    "bell",
+                    "bowl",
+                    "can",
+                    "milk",
+                    "box",
+                    "mouse",
+                    "wand",
+                    "comb",
+                    null,
+                  ],
+                  "nullable": true,
+                  "type": "string",
+                },
                 "id": {
                   "description": "카테고리 ID (양의 정수)",
                   "maximum": 9007199254740991,
@@ -7509,6 +7690,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "id",
                 "name",
                 "color",
+                "icon",
                 "sortOrder",
               ],
               "type": "object",
@@ -10626,6 +10808,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "example": {
               "category": {
                 "color": "#FFB3B3",
+                "icon": null,
                 "id": 1,
                 "name": "중요한 일",
                 "sortOrder": 0,
@@ -10660,6 +10843,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                     "description": "카테고리 색상 (HEX 7자)",
                     "type": "string",
                   },
+                  "icon": {
+                    "default": null,
+                    "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                    "enum": [
+                      "bone",
+                      "cat",
+                      "paw",
+                      "yarn",
+                      "bell",
+                      "bowl",
+                      "can",
+                      "milk",
+                      "box",
+                      "mouse",
+                      "wand",
+                      "comb",
+                      null,
+                    ],
+                    "nullable": true,
+                    "type": "string",
+                  },
                   "id": {
                     "description": "카테고리 ID (양의 정수)",
                     "maximum": 9007199254740991,
@@ -10681,6 +10885,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "id",
                   "name",
                   "color",
+                  "icon",
                   "sortOrder",
                 ],
                 "type": "object",
@@ -17172,6 +17377,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "category": {
           "color": "#4A90D9",
           "createdAt": "2026-01-29T10:00:00.000Z",
+          "icon": "cat",
           "id": 3,
           "name": "공부",
           "sortOrder": 1,
@@ -17185,6 +17391,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "example": {
             "color": "#FFB3B3",
             "createdAt": "2026-01-29T10:00:00.000Z",
+            "icon": null,
             "id": 1,
             "name": "중요한 일",
             "sortOrder": 0,
@@ -17200,6 +17407,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "description": "생성 시각 (ISO 8601 UTC, 예: 2026-01-29T10:00:00.000Z)",
               "format": "date-time",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string",
+            },
+            "icon": {
+              "default": null,
+              "description": "카테고리 그림의 key (고르지 않았으면 null)",
+              "enum": [
+                "bone",
+                "cat",
+                "paw",
+                "yarn",
+                "bell",
+                "bowl",
+                "can",
+                "milk",
+                "box",
+                "mouse",
+                "wand",
+                "comb",
+                null,
+              ],
+              "nullable": true,
               "type": "string",
             },
             "id": {
@@ -17235,6 +17463,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "userId",
             "name",
             "color",
+            "icon",
             "sortOrder",
             "createdAt",
             "updatedAt",
@@ -17299,6 +17528,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "todo": {
           "category": {
             "color": "#FFB3B3",
+            "icon": null,
             "id": 1,
             "name": "중요한 일",
             "sortOrder": 0,
@@ -17326,6 +17556,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "example": {
             "category": {
               "color": "#FFB3B3",
+              "icon": null,
               "id": 1,
               "name": "중요한 일",
               "sortOrder": 0,
@@ -17360,6 +17591,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "description": "카테고리 색상 (HEX 7자)",
                   "type": "string",
                 },
+                "icon": {
+                  "default": null,
+                  "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                  "enum": [
+                    "bone",
+                    "cat",
+                    "paw",
+                    "yarn",
+                    "bell",
+                    "bowl",
+                    "can",
+                    "milk",
+                    "box",
+                    "mouse",
+                    "wand",
+                    "comb",
+                    null,
+                  ],
+                  "nullable": true,
+                  "type": "string",
+                },
                 "id": {
                   "description": "카테고리 ID (양의 정수)",
                   "maximum": 9007199254740991,
@@ -17381,6 +17633,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "id",
                 "name",
                 "color",
+                "icon",
                 "sortOrder",
               ],
               "type": "object",
@@ -18695,6 +18948,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "example": {
               "category": {
                 "color": "#FFB3B3",
+                "icon": null,
                 "id": 1,
                 "name": "중요한 일",
                 "sortOrder": 0,
@@ -18729,6 +18983,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                     "description": "카테고리 색상 (HEX 7자)",
                     "type": "string",
                   },
+                  "icon": {
+                    "default": null,
+                    "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                    "enum": [
+                      "bone",
+                      "cat",
+                      "paw",
+                      "yarn",
+                      "bell",
+                      "bowl",
+                      "can",
+                      "milk",
+                      "box",
+                      "mouse",
+                      "wand",
+                      "comb",
+                      null,
+                    ],
+                    "nullable": true,
+                    "type": "string",
+                  },
                   "id": {
                     "description": "카테고리 ID (양의 정수)",
                     "maximum": 9007199254740991,
@@ -18750,6 +19025,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "id",
                   "name",
                   "color",
+                  "icon",
                   "sortOrder",
                 ],
                 "type": "object",
@@ -20837,6 +21113,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           {
             "color": "#FFB3B3",
             "createdAt": "2026-01-29T10:00:00.000Z",
+            "icon": null,
             "id": 1,
             "name": "중요한 일",
             "sortOrder": 0,
@@ -20847,6 +21124,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           {
             "color": "#FF6B43",
             "createdAt": "2026-01-29T10:00:00.000Z",
+            "icon": null,
             "id": 2,
             "name": "할 일",
             "sortOrder": 1,
@@ -20869,6 +21147,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "description": "생성 시각 (ISO 8601 UTC, 예: 2026-01-29T10:00:00.000Z)",
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string",
+              },
+              "icon": {
+                "default": null,
+                "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                "enum": [
+                  "bone",
+                  "cat",
+                  "paw",
+                  "yarn",
+                  "bell",
+                  "bowl",
+                  "can",
+                  "milk",
+                  "box",
+                  "mouse",
+                  "wand",
+                  "comb",
+                  null,
+                ],
+                "nullable": true,
                 "type": "string",
               },
               "id": {
@@ -20910,6 +21209,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "userId",
               "name",
               "color",
+              "icon",
               "sortOrder",
               "createdAt",
               "updatedAt",
@@ -20959,6 +21259,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
               "type": "string",
             },
+            "icon": {
+              "default": null,
+              "description": "카테고리 그림의 key (고르지 않았으면 null)",
+              "enum": [
+                "bone",
+                "cat",
+                "paw",
+                "yarn",
+                "bell",
+                "bowl",
+                "can",
+                "milk",
+                "box",
+                "mouse",
+                "wand",
+                "comb",
+                null,
+              ],
+              "nullable": true,
+              "type": "string",
+            },
             "id": {
               "description": "카테고리 ID (양의 정수)",
               "maximum": 9007199254740991,
@@ -20998,6 +21319,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "userId",
             "name",
             "color",
+            "icon",
             "sortOrder",
             "createdAt",
             "updatedAt",
@@ -23458,6 +23780,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "example": {
             "category": {
               "color": "#FFB3B3",
+              "icon": null,
               "id": 1,
               "name": "중요한 일",
               "sortOrder": 0,
@@ -23492,6 +23815,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "description": "카테고리 색상 (HEX 7자)",
                   "type": "string",
                 },
+                "icon": {
+                  "default": null,
+                  "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                  "enum": [
+                    "bone",
+                    "cat",
+                    "paw",
+                    "yarn",
+                    "bell",
+                    "bowl",
+                    "can",
+                    "milk",
+                    "box",
+                    "mouse",
+                    "wand",
+                    "comb",
+                    null,
+                  ],
+                  "nullable": true,
+                  "type": "string",
+                },
                 "id": {
                   "description": "카테고리 ID (양의 정수)",
                   "maximum": 9007199254740991,
@@ -23513,6 +23857,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "id",
                 "name",
                 "color",
+                "icon",
                 "sortOrder",
               ],
               "type": "object",
@@ -23967,6 +24312,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           {
             "category": {
               "color": "#FFB3B3",
+              "icon": null,
               "id": 1,
               "name": "중요한 일",
               "sortOrder": 0,
@@ -23998,6 +24344,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "example": {
               "category": {
                 "color": "#FFB3B3",
+                "icon": null,
                 "id": 1,
                 "name": "중요한 일",
                 "sortOrder": 0,
@@ -24032,6 +24379,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                     "description": "카테고리 색상 (HEX 7자)",
                     "type": "string",
                   },
+                  "icon": {
+                    "default": null,
+                    "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                    "enum": [
+                      "bone",
+                      "cat",
+                      "paw",
+                      "yarn",
+                      "bell",
+                      "bowl",
+                      "can",
+                      "milk",
+                      "box",
+                      "mouse",
+                      "wand",
+                      "comb",
+                      null,
+                    ],
+                    "nullable": true,
+                    "type": "string",
+                  },
                   "id": {
                     "description": "카테고리 ID (양의 정수)",
                     "maximum": 9007199254740991,
@@ -24053,6 +24421,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "id",
                   "name",
                   "color",
+                  "icon",
                   "sortOrder",
                 ],
                 "type": "object",
@@ -24670,6 +25039,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
       "example": {
         "category": {
           "color": "#FFB3B3",
+          "icon": null,
           "id": 1,
           "name": "중요한 일",
           "sortOrder": 0,
@@ -24704,6 +25074,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "description": "카테고리 색상 (HEX 7자)",
               "type": "string",
             },
+            "icon": {
+              "default": null,
+              "description": "카테고리 그림의 key (고르지 않았으면 null)",
+              "enum": [
+                "bone",
+                "cat",
+                "paw",
+                "yarn",
+                "bell",
+                "bowl",
+                "can",
+                "milk",
+                "box",
+                "mouse",
+                "wand",
+                "comb",
+                null,
+              ],
+              "nullable": true,
+              "type": "string",
+            },
             "id": {
               "description": "카테고리 ID (양의 정수)",
               "maximum": 9007199254740991,
@@ -24725,6 +25116,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "id",
             "name",
             "color",
+            "icon",
             "sortOrder",
           ],
           "type": "object",
@@ -26316,6 +26708,26 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "pattern": "^#[0-9A-Fa-f]{6}$",
           "type": "string",
         },
+        "icon": {
+          "description": "카테고리 그림의 key (선택, null이면 지우고 생략하면 그대로 둔다)",
+          "enum": [
+            "bone",
+            "cat",
+            "paw",
+            "yarn",
+            "bell",
+            "bowl",
+            "can",
+            "milk",
+            "box",
+            "mouse",
+            "wand",
+            "comb",
+            null,
+          ],
+          "nullable": true,
+          "type": "string",
+        },
         "name": {
           "description": "카테고리 이름 (선택, 1-50자, 예: 중요한 일)",
           "maxLength": 50,
@@ -26330,6 +26742,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "category": {
           "color": "#FF0000",
           "createdAt": "2026-01-29T10:00:00.000Z",
+          "icon": "paw",
           "id": 1,
           "name": "중요한 일 (수정됨)",
           "sortOrder": 0,
@@ -26343,6 +26756,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "example": {
             "color": "#FFB3B3",
             "createdAt": "2026-01-29T10:00:00.000Z",
+            "icon": null,
             "id": 1,
             "name": "중요한 일",
             "sortOrder": 0,
@@ -26358,6 +26772,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "description": "생성 시각 (ISO 8601 UTC, 예: 2026-01-29T10:00:00.000Z)",
               "format": "date-time",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string",
+            },
+            "icon": {
+              "default": null,
+              "description": "카테고리 그림의 key (고르지 않았으면 null)",
+              "enum": [
+                "bone",
+                "cat",
+                "paw",
+                "yarn",
+                "bell",
+                "bowl",
+                "can",
+                "milk",
+                "box",
+                "mouse",
+                "wand",
+                "comb",
+                null,
+              ],
+              "nullable": true,
               "type": "string",
             },
             "id": {
@@ -26393,6 +26828,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "userId",
             "name",
             "color",
+            "icon",
             "sortOrder",
             "createdAt",
             "updatedAt",
@@ -26834,6 +27270,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "todo": {
           "category": {
             "color": "#FFB3B3",
+            "icon": null,
             "id": 1,
             "name": "중요한 일",
             "sortOrder": 0,
@@ -26861,6 +27298,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "example": {
             "category": {
               "color": "#FFB3B3",
+              "icon": null,
               "id": 1,
               "name": "중요한 일",
               "sortOrder": 0,
@@ -26895,6 +27333,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "description": "카테고리 색상 (HEX 7자)",
                   "type": "string",
                 },
+                "icon": {
+                  "default": null,
+                  "description": "카테고리 그림의 key (고르지 않았으면 null)",
+                  "enum": [
+                    "bone",
+                    "cat",
+                    "paw",
+                    "yarn",
+                    "bell",
+                    "bowl",
+                    "can",
+                    "milk",
+                    "box",
+                    "mouse",
+                    "wand",
+                    "comb",
+                    null,
+                  ],
+                  "nullable": true,
+                  "type": "string",
+                },
                 "id": {
                   "description": "카테고리 ID (양의 정수)",
                   "maximum": 9007199254740991,
@@ -26916,6 +27375,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "id",
                 "name",
                 "color",
+                "icon",
                 "sortOrder",
               ],
               "type": "object",
@@ -57829,6 +58289,11 @@ SYS_0001: 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."
 | \`name\` | string | 1-50자 | 카테고리명 (사용자별 중복 불가) |
 | \`color\` | string | HEX | 색상 코드 (#RRGGBB) |
 
+## 선택 필드
+| 필드 | 타입 | 제약 | 설명 |
+|------|------|------|------|
+| \`icon\` | string | 정해진 key | 카테고리 그림. 생략하면 \`null\`로 저장합니다 |
+
 ## 동작 방식
 - 새 카테고리는 목록 맨 끝에 추가됩니다 (sortOrder 자동 부여)
 - 같은 이름의 카테고리가 이미 존재하면 \`409 Conflict\` 에러 반환",
@@ -58773,13 +59238,14 @@ TODO_CATEGORY_0855: 카테고리에 할 일이 있습니다. 다른 카테고리
       ],
     },
     "patch": {
-      "description": "카테고리의 이름 또는 색상을 수정합니다.
+      "description": "카테고리의 이름, 색상, 그림을 수정합니다. 보내지 않은 필드는 그대로 둡니다.
 
 ## 수정 가능한 필드
 | 필드 | 타입 | 설명 |
 |------|------|------|
 | \`name\` | string | 카테고리명 (1-50자, 중복 불가) |
 | \`color\` | string | 색상 코드 (#RRGGBB) |
+| \`icon\` | string 또는 null | 그림의 key. \`null\`이면 그림을 지웁니다 |
 
 ## 주의사항
 - 이름 변경 시 동일한 이름의 카테고리가 이미 존재하면 \`409 Conflict\` 에러",

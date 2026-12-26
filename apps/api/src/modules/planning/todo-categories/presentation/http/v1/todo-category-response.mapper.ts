@@ -15,12 +15,14 @@ import type { TodoCategoryWithCountReadModel } from "../../../application/read-m
 import type { TodoCategory } from "../../../domain/todo-category.aggregate.js";
 
 export function toTodoCategoryResponse(category: TodoCategory): TodoCategoryDto {
-  const { id, userId, name, color, sortOrder, createdAt, updatedAt } = category.toPrimitives();
+  const { id, userId, name, color, icon, sortOrder, createdAt, updatedAt } =
+    category.toPrimitives();
   return {
     id,
     userId,
     name,
     color,
+    icon,
     sortOrder,
     createdAt: toIsoString(createdAt),
     updatedAt: toIsoString(updatedAt),
@@ -35,6 +37,7 @@ export function toTodoCategoryWithCountResponse(
     userId: category.userId,
     name: category.name,
     color: category.color,
+    icon: category.icon,
     sortOrder: category.sortOrder,
     createdAt: category.createdAt,
     updatedAt: category.updatedAt,

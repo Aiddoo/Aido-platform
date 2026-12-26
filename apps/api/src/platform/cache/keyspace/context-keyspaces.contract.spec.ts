@@ -94,7 +94,8 @@ describe("Bounded Context별 cache keyspace 계약", () => {
 
     // Then
     expect(preferenceKey).toBe("aido:v1:user-settings:preference:user-1");
-    expect(todoCategoryListKey).toBe("aido:v1:todo-category:list:user-1");
+    // list-v2·friend-view-v3: 카테고리 그림이 없는 이전 서버 값을 읽지 않는다
+    expect(todoCategoryListKey).toBe("aido:v1:todo-category:list-v2:user-1");
     expect(friendshipIdsKey).toBe("aido:v1:follow:ids:user-1");
     expect(friendshipCountKey).toBe("aido:v1:follow:count:user-1");
     expect(activeTimezonesKey).toBe("aido:v1:scheduler:active-timezones");
@@ -104,7 +105,7 @@ describe("Bounded Context별 cache keyspace 계약", () => {
     expect(forecastKey).toBe("aido:v1:weather:forecast:60:127:20260401:0800:2026-04-02");
     expect(latestForecastKey).toBe("aido:v1:weather:forecast-latest:60:127");
     expect(conditionsKey).toBe("aido:v1:weather:conditions:60:127:2026-04-01");
-    expect(friendTodosKey).toBe("aido:v1:todo:friend-view-v2:user-1:generation-1:-:-:20");
+    expect(friendTodosKey).toBe("aido:v1:todo:friend-view-v3:user-1:generation-1:-:-:20");
     // range-v4: categoryBreakdown이 없는 이전 서버 값을 읽지 않는다
     expect(dailyCompletionRangeKey).toBe(
       "aido:v1:daily-completion:range-v4:user-1:generation-1:own:2026-01-01:2026-01-31",

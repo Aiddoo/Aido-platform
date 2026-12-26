@@ -1,0 +1,87 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e1a598f6-feeb-41b0-b0e6-99f58191cb5c",
+  "prevIds": [
+    "da4fbfb1-1b82-4226-aafe-72d3a2ed42f0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "TodoCategoryIcon"
+      ],
+      "writes": [
+        "s|enum|public.TodoCategoryIcon",
+        "n|enum|public.TodoCategoryIcon",
+        "e|enum|public.TodoCategoryIcon",
+        "n|type|public.TodoCategoryIcon"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "TodoCategory",
+        "icon"
+      ],
+      "writes": [
+        "s|col|public.TodoCategory.icon",
+        "n|col|public.TodoCategory.icon",
+        "e|col|public.TodoCategory.icon"
+      ],
+      "reads": [
+        "n|tbl|public.TodoCategory",
+        "n|sch|public",
+        "n|enum|public.TodoCategoryIcon"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "TodoCategoryIcon",
+        "values": [
+          "bone",
+          "cat",
+          "paw",
+          "yarn",
+          "bell",
+          "bowl",
+          "can",
+          "milk",
+          "box",
+          "mouse",
+          "wand",
+          "comb"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "TodoCategory",
+        "name": "icon",
+        "type": "TodoCategoryIcon",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

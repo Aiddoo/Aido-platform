@@ -14,7 +14,7 @@ type TodoItemRow = Pick<
 export type TodoAggregateRow = TodoRow & { items: TodoItemRow[] };
 
 export type TodoWithCategory = TodoAggregateRow & {
-  category: Pick<TodoCategoryRow, "id" | "name" | "color" | "sortOrder"> | null;
+  category: Pick<TodoCategoryRow, "id" | "name" | "color" | "icon" | "sortOrder"> | null;
 };
 
 export type TodoWithSeries = TodoWithCategory & { series: StoredRepeatRule | null };

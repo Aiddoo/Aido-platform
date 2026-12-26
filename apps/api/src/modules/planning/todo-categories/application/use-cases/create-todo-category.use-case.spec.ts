@@ -143,11 +143,29 @@ describe("카테고리 생성", () => {
       userId: USER_ID,
       name: "새 카테고리",
       color: "#FFB3B3",
+      icon: null,
       sortOrder: 1,
       createdAt: TODO_FIXTURE_NOW,
       updatedAt: TODO_FIXTURE_NOW,
     });
     expect(cache.invalidatedUserIds).toEqual([USER_ID]);
+  });
+
+  it("그림을 고르면 그 그림과 함께 저장한다", async () => {
+    // Given
+    const { repository, useCase } = setUp();
+
+    // When
+    const result = await useCase.execute({
+      userId: USER_ID,
+      name: "운동",
+      color: "#FFB3B3",
+      icon: "paw",
+    });
+
+    // Then
+    const saved = await repository.findByIdAndUserId(result.id, UserId.reconstitute(USER_ID));
+    expect(saved?.toPrimitives().icon).toBe("paw");
   });
 
   it("사용자 카테고리 키를 UoW 안에서 모든 guarded read 전에 잠그고 UoW callback 성공 후 캐시를 무효화한다", async () => {

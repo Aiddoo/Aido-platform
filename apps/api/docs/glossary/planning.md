@@ -89,7 +89,8 @@
 
 | 용어          | 코드                                                                             | 뜻                                                                                                                                   |
 | ------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 카테고리      | `TodoCategory`(Aggregate, slice `todo-categories`), `TodoCategoryId`             | 할 일을 묶는 사용자별 이름·색. 할 일과 반복은 모두 카테고리 하나에 속한다                                                            |
+| 카테고리      | `TodoCategory`(Aggregate, slice `todo-categories`), `TodoCategoryId`             | 할 일을 묶는 사용자별 이름·색·그림. 할 일과 반복은 모두 카테고리 하나에 속한다                                                       |
+| 카테고리 그림 | `CategoryIcon`(VO), `TODO_CATEGORY_ICONS`                                        | 사용자가 고른 그림의 key. 고르지 않았으면 `null`이고 서버가 채우지 않는다([그림](../todo-categories.md#그림))                        |
 | 이름          | `CategoryName`(VO)                                                               | 1~50자. 같은 사용자 안에서 겹치면 `TODO_CATEGORY_0853`                                                                               |
 | 색            | `CategoryColor`(VO)                                                              | `#RRGGBB`. 아니면 `SYS_0002`                                                                                                         |
 | 기본 카테고리 | `DEFAULT_CATEGORIES`, `TodoCategoryProvisionerPort.seed`                         | 가입 트랜잭션에서 가입 언어로 두 개를 만든다. 이름은 사용자 데이터라 언어를 바꿔도 다시 쓰지 않는다                                  |

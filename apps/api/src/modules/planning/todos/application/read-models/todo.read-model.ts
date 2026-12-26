@@ -1,4 +1,4 @@
-import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoCategoryIcon, TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import type { RepeatSpec } from "../../../todo-series/domain/repeat-rule.vo.js";
 
@@ -17,6 +17,7 @@ interface TodoCategoryReadModel {
   readonly id: number;
   readonly name: string;
   readonly color: string;
+  readonly icon: TodoCategoryIcon | null;
   readonly sortOrder: number;
 }
 

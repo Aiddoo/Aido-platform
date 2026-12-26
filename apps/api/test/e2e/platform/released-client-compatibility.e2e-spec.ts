@@ -26,6 +26,16 @@ const releasedTodoSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
+const releasedCategorySchema = z.object({
+  id: z.number().int(),
+  userId: z.string(),
+  name: z.string(),
+  color: z.string(),
+  sortOrder: z.number().int(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
 const releasedTokensSchema = z.object({ accessToken: z.string(), refreshToken: z.string() });
 const releasedPaginationSchema = z.object({
   nextCursor: z.number().int().nullable(),
@@ -204,6 +214,47 @@ describe("배포된 구 클라이언트 HTTP 호환성", () => {
       expect(releasedErrorSchema.parse(invalid.body).error.code).toBe(ErrorCode.SYS_0002);
     },
   );
+
+  it("그림을 모르는 1.19.0 앱이 카테고리를 고쳐도 새 앱에서 고른 그림이 남는다", async () => {
+    // Given
+    const user = await testContext.helpers.createVerifiedUser(
+      "legacy-category-icon@example.com",
+      "Test1234!",
+    );
+    const server = testContext.app.getHttpServer();
+    const authorization = `Bearer ${user.accessToken}`;
+    const created = await request(server)
+      .post("/v1/todo-categories")
+      .set("Authorization", authorization)
+      .set("X-App-Version", "1.19.0")
+      .send({ name: "운동", color: "#00FF00" })
+      .expect(201);
+    const category = releasedSuccess(
+      z.object({ category: releasedCategorySchema, message: z.string() }),
+    ).parse(created.body).data.category;
+    await request(server)
+      .patch(`/v1/todo-categories/${category.id}`)
+      .set("Authorization", authorization)
+      .send({ icon: "paw" })
+      .expect(200);
+
+    // When
+    const renamed = await request(server)
+      .patch(`/v1/todo-categories/${category.id}`)
+      .set("Authorization", authorization)
+      .set("X-App-Version", "1.19.0")
+      .send({ name: "헬스", color: "#0000FF" })
+      .expect(200);
+
+    // Then
+    expect(created.body.data.category.icon).toBeNull();
+    expect(
+      releasedSuccess(z.object({ category: releasedCategorySchema, message: z.string() })).parse(
+        renamed.body,
+      ).data.category,
+    ).toMatchObject({ name: "헬스", color: "#0000FF" });
+    expect(renamed.body.data.category.icon).toBe("paw");
+  });
 
   it("이전 1.9 댓글 payload와 읽기 응답을 유지한다", async () => {
     // Given

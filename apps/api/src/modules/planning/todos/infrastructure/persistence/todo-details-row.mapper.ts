@@ -37,6 +37,7 @@ export function toFriendTodoReadModel(row: TodoDetailsRow): FriendTodoReadModel 
       id: requireRecord(row.category).id,
       name: requireRecord(row.category).name,
       color: requireRecord(row.category).color,
+      icon: requireRecord(row.category).icon,
       sortOrder: requireRecord(row.category).sortOrder,
     },
     items,

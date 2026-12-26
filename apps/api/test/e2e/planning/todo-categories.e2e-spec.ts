@@ -182,6 +182,74 @@ describe("할 일 카테고리 E2E", () => {
         .expect(404);
     });
 
+    it("그림을 골라 만들고, 그림만 바꾸고, null로 지운다", async () => {
+      // Given
+      const { accessToken } = await createPremiumUser("category-icon@example.com", testPassword);
+      const server = testContext.app.getHttpServer();
+      const authorization = `Bearer ${accessToken}`;
+
+      // When
+      const created = await request(server)
+        .post("/v1/todo-categories")
+        .set("Authorization", authorization)
+        .send({ name: "운동", color: "#00FF00", icon: "bone" })
+        .expect(201);
+      const { id } = created.body.data.category;
+      const changed = await request(server)
+        .patch(`/v1/todo-categories/${id}`)
+        .set("Authorization", authorization)
+        .send({ icon: "paw" })
+        .expect(200);
+      const cleared = await request(server)
+        .patch(`/v1/todo-categories/${id}`)
+        .set("Authorization", authorization)
+        .send({ icon: null })
+        .expect(200);
+
+      // Then
+      expect(created.body.data.category.icon).toBe("bone");
+      expect(changed.body.data.category).toMatchObject({
+        name: "운동",
+        color: "#00FF00",
+        icon: "paw",
+      });
+      expect(cleared.body.data.category.icon).toBeNull();
+    });
+
+    it("목록에 없는 그림은 생성·수정 모두 400 SYS_0002이고 고른 그림은 그대로다", async () => {
+      // Given
+      const { accessToken } = await createPremiumUser("category-badicon@example.com", testPassword);
+      const server = testContext.app.getHttpServer();
+      const authorization = `Bearer ${accessToken}`;
+      const created = await request(server)
+        .post("/v1/todo-categories")
+        .set("Authorization", authorization)
+        .send({ name: "운동", color: "#00FF00", icon: "paw" })
+        .expect(201);
+      const { id } = created.body.data.category;
+
+      // When
+      const createResponse = await request(server)
+        .post("/v1/todo-categories")
+        .set("Authorization", authorization)
+        .send({ name: "공부", color: "#00FF00", icon: "dog" })
+        .expect(400);
+      const updateResponse = await request(server)
+        .patch(`/v1/todo-categories/${id}`)
+        .set("Authorization", authorization)
+        .send({ icon: "dog" })
+        .expect(400);
+
+      // Then
+      expect(createResponse.body.error.code).toBe(ErrorCode.SYS_0002);
+      expect(updateResponse.body.error.code).toBe(ErrorCode.SYS_0002);
+      const detail = await request(server)
+        .get(`/v1/todo-categories/${id}`)
+        .set("Authorization", authorization)
+        .expect(200);
+      expect(detail.body.data.category.icon).toBe("paw");
+    });
+
     it("중복된 이름으로 생성 시 409 에러", async () => {
       // Given
       const { accessToken } = await createPremiumUser("category-dup@example.com", testPassword);
@@ -754,7 +822,7 @@ describe("할 일 카테고리 E2E", () => {
   });
 
   describe("친구 화면 할 일 캐시", () => {
-    it("카테고리 이름·색을 바꾸면 이미 할 일을 본 친구도 다음 조회에서 바로 새 이름·색을 본다", async () => {
+    it("카테고리 이름·색·그림을 바꾸면 이미 할 일을 본 친구도 다음 조회에서 바로 새 값을 본다", async () => {
       // Given
       const password = "Test1234!";
       const owner = await createPremiumUser("cat-friend-owner@example.com", password);
@@ -779,21 +847,27 @@ describe("할 일 카테고리 E2E", () => {
           .get(`/v1/todos/friends/${owner.userId}`)
           .set("Authorization", `Bearer ${friend.accessToken}`)
           .expect(200);
-        return friendTodoListResponseSchema
-          .parse(response.body.data)
-          .items.map(({ category }) => ({ name: category.name, color: category.color }));
+        return friendTodoListResponseSchema.parse(response.body.data).items.map(({ category }) => ({
+          name: category.name,
+          color: category.color,
+          icon: category.icon,
+        }));
       }
-      expect(await friendTodoCategories()).toEqual([{ name: "공부", color: "#111111" }]);
+      expect(await friendTodoCategories()).toEqual([
+        { name: "공부", color: "#111111", icon: null },
+      ]);
 
       // When
       await request(testContext.app.getHttpServer())
         .patch(`/v1/todo-categories/${categoryId}`)
         .set("Authorization", `Bearer ${owner.accessToken}`)
-        .send({ name: "운동", color: "#222222" })
+        .send({ name: "운동", color: "#222222", icon: "paw" })
         .expect(200);
 
       // Then
-      expect(await friendTodoCategories()).toEqual([{ name: "운동", color: "#222222" }]);
+      expect(await friendTodoCategories()).toEqual([
+        { name: "운동", color: "#222222", icon: "paw" },
+      ]);
     });
   });
 });
