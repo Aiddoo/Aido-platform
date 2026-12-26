@@ -95,17 +95,6 @@ export function withFlagBars(
   );
 }
 
-/** 재생선(levels의 마지막 칸) 양옆 sideCount칸 중 slot칸의 크기. 소리가 없는 자리는 null이다 */
-export function findTimelineLevel(
-  levels: readonly number[],
-  slot: number,
-  sideCount: number,
-): number | null {
-  'worklet';
-  const index = levels.length - 1 - sideCount + slot;
-  return index >= 0 ? (levels[index] ?? null) : null;
-}
-
 // 프레임마다 도는 worklet이라 위치 인자를 유지한다
 export function followLevel(
   current: number,
