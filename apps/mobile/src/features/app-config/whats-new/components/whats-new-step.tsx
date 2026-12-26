@@ -39,6 +39,8 @@ interface WhatsNewStepProps {
   media: ReactNode;
   title: string;
   description: string;
+  /** 설명과 다른 이야기를 덧붙이는 한 줄 */
+  note?: string;
   /** 그림만 있는 장면은 더 줄여 작은 화면에서도 제목이 아래 버튼에 밀리지 않게 한다 */
   mediaMinHeight?: number;
 }
@@ -48,6 +50,7 @@ export function WhatsNewStep({
   media,
   title,
   description,
+  note,
   mediaMinHeight = MEDIA_MIN_HEIGHT,
 }: WhatsNewStepProps) {
   const isReducedMotion = useIsReduceMotionEnabled();
@@ -75,6 +78,16 @@ export function WhatsNewStep({
         <Text size="b3" color="muted" textBreakStrategy="highQuality">
           {description}
         </Text>
+
+        {note != null && (
+          <>
+            <Spacing size={8} />
+
+            <Text size="b4" color="muted" textBreakStrategy="highQuality">
+              {note}
+            </Text>
+          </>
+        )}
 
         <Spacing size={4} />
       </ScrollView>
@@ -171,7 +184,8 @@ interface FeatureCardProps extends Omit<
   ComponentProps<typeof PressableFeedback>,
   'children' | 'onPress'
 > {
-  Icon: StyledIcon;
+  /** 갈 곳을 알아보게 하는 그림 하나. 단색 아이콘은 `WhatsNewStep.FeatureIcon`에 담는다 */
+  icon: ReactNode;
   title: string;
   description: string;
   onPress: () => void;
@@ -179,7 +193,7 @@ interface FeatureCardProps extends Omit<
 
 /** 소개와 마무리가 같은 카드로 이어진다. 바탕은 놓인 면에 따라 쓰는 쪽이 정한다 */
 function WhatsNewStepFeatureCard({
-  Icon,
+  icon,
   title,
   description,
   onPress,
@@ -197,20 +211,7 @@ function WhatsNewStepFeatureCard({
       {...pressableProps}
     >
       <HStack gap={12} align="center">
-        <IconCircle
-          className="bg-accent/10"
-          style={{
-            width: fontScaledSize(FEATURE_ICON_CIRCLE_SIZE),
-            height: fontScaledSize(FEATURE_ICON_CIRCLE_SIZE),
-          }}
-          icon={
-            <Icon
-              width={fontScaledSize(FEATURE_ICON_SIZE)}
-              height={fontScaledSize(FEATURE_ICON_SIZE)}
-              colorClassName="text-foreground"
-            />
-          }
-        />
+        {icon}
         <VStack flex={1} gap={4}>
           <Text size="b3" weight="semibold" textBreakStrategy="highQuality">
             {title}
@@ -229,3 +230,25 @@ function WhatsNewStepFeatureCard({
   );
 }
 WhatsNewStep.FeatureCard = WhatsNewStepFeatureCard;
+
+function WhatsNewStepFeatureIcon({ Icon }: { Icon: StyledIcon }) {
+  const fontScaledSize = useFontScaledSize();
+
+  return (
+    <IconCircle
+      className="bg-accent/10"
+      style={{
+        width: fontScaledSize(FEATURE_ICON_CIRCLE_SIZE),
+        height: fontScaledSize(FEATURE_ICON_CIRCLE_SIZE),
+      }}
+      icon={
+        <Icon
+          width={fontScaledSize(FEATURE_ICON_SIZE)}
+          height={fontScaledSize(FEATURE_ICON_SIZE)}
+          colorClassName="text-foreground"
+        />
+      }
+    />
+  );
+}
+WhatsNewStep.FeatureIcon = WhatsNewStepFeatureIcon;

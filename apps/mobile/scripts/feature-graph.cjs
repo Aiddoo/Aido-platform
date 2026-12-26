@@ -343,10 +343,6 @@ const ALLOWED_LOCAL_ONLY_FILES = {
     '계획 검토 카드(voice)만 쓴다. 할 일의 view-model(기간·시각·반복 문구)로 그리는 조각이라 음성 파일로 옮기면 다른 기능의 utils를 import하게 된다',
   'src/features/voice/components/talking-yarn.tsx':
     '고양이 말풍선만 쓴다. 말소리에 맞춰 실이 흔들리는 스스로 완결된 Skia 그림이다',
-  'src/features/voice/components/heard-words.tsx':
-    '고양이 말풍선만 쓴다. 듣는 동안 글자가 올 때마다 이 조각만 다시 그리려고 구독을 여기 가둔다',
-  'src/features/voice/components/quick-voice-button.tsx':
-    '고양이 자리만 쓴다. 그림·숨쉬기·접근성 동작을 가진 버튼 하나라, 상태마다 무엇을 보일지 늘어놓은 파일과 일이 다르다',
   'src/features/voice/components/quick-voice-review.tsx':
     '빠른 말하기의 쪽지만 쓴다. 카테고리를 스스로 조회하는 경계 안쪽이라, 합치면 쪽지마다 고르는 파일이 조회까지 갖게 된다',
   'src/features/voice/components/mic-blocked-note.tsx':

@@ -26,7 +26,7 @@
 | env                                 | 뜻                                                                                 |
 | ----------------------------------- | ---------------------------------------------------------------------------------- |
 | `FEATURE_DISCOVERY_ENABLED`         | 끄면 자동 열기, 새 기능 표시, 피드 카드가 모두 없다. 목록과 소개는 그대로 열린다   |
-| `FEATURE_DISCOVERY_CAMPAIGN_ID`     | 띄울 출시의 `campaignId`(예 `feature-discovery-1.19.0`)                            |
+| `FEATURE_DISCOVERY_CAMPAIGN_ID`     | 띄울 출시의 `campaignId`(예 `feature-discovery-2.0.0`)                             |
 | `FEATURE_DISCOVERY_MIN_APP_VERSION` | 그 소개를 번들한 첫 앱 버전. 낮은 앱은 열지 않는다                                 |
 | `FEATURE_DISCOVERY_AUTO_OPEN`       | 끄면 자동으로 열지 않고 목록에서만 연다                                            |
 | `FEATURE_DISCOVERY_LAUNCHED_AT`     | 켜면 필수. 1.15.0 이하 앱만 읽고(그 전 가입자에게만 자동), 1.15.1 앱은 읽지 않는다 |
@@ -34,7 +34,7 @@
 ## 출시 체크리스트
 
 1. 소개 파일(`components/release-x-y-z-steps.tsx`)과 `RELEASES` 줄을 더한다. 버전·날짜는 패치 노트, 자동으로 열 출시면 `campaignId`를 둔다.
-2. 출시 때 운영 env `FEATURE_DISCOVERY_CAMPAIGN_ID`·`FEATURE_DISCOVERY_MIN_APP_VERSION`을 새 값으로 바꾼다. 서버를 먼저 배포한다.
+2. 스토어에 공개하는 날 운영 env `FEATURE_DISCOVERY_CAMPAIGN_ID`·`FEATURE_DISCOVERY_MIN_APP_VERSION`을 새 값으로 바꾼다. 미리 바꾸면 앞 출시를 쓰는 사람이 그 소개를 자동으로 보지 못한다. 서버를 먼저 배포한다.
 3. 다음 출시에서 최근 두 출시 밖으로 밀린 소개 코드를 지운다. 목록 줄은 남기고 누르면 `cta` 화면으로 간다.
 
 ## 자세한 순서
@@ -43,8 +43,8 @@
 2. `constants/releases.constants.ts`에 `RELEASE_x_y_z`를 더하고 `RELEASES` 맨 앞에 넣는다. `version`과 `releasedOn`은 [패치 노트](https://aido.kr/ko/patch-notes)에서 그 기능이 나온 버전·날짜를 그대로 쓴다. `id`는 route·지표·stepper 키라 한 번 정하면 바꾸지 않고 버전을 읽어 내지도 않는다(지운 친구 초대 줄은 id `1.14.0`, 버전 `1.13.0`이었다). `cta`는 그 기능을 바로 쓸 화면이다. 자동으로 열 출시에만 `campaignId`(운영 `FEATURE_DISCOVERY_CAMPAIGN_ID` 값)를 둔다. 캠페인 id는 이 한 곳에만 있다. `releases.constants.test.ts`가 버전 순서, 최근 두 출시의 소개, 캠페인 출시의 소개를 확인한다.
 3. `components/release-x-y-z-steps.tsx`를 만들고 `app/(app)/whats-new/index.tsx`의 `match`에 잇는다. `TOUR_RELEASE_IDS`를 바꾸면 `exhaustive()`가 컴파일 에러로 알려 준다.
 4. `app/(app)/(tabs)/(me,todos)/whats-new/releases.tsx`의 맨 위에 `<ReleaseRow />` 한 줄을 더한다.
-5. 장면은 화면 캡처 대신 실제 기능 부품으로 그린 예시다. `WhatsNewStep.Stage`에 기능 컴포넌트를 예시 값으로 올리고, 예시 글은 `whatsNew` 카탈로그(`v{x_y_z}.demo`)에 둔다. 마이크·네트워크·저장은 쓰지 않는다. 스스로 조회하거나 지표를 남기는 컴포넌트는 그대로 올리지 않고 값을 받는 표시 부품을 올린다(1.16.0: `SuggestionsList.Item`, `SuggestionStatus.Message`, 리포트 차트·머리말·코치 카드. 1.19.0: `TodoScheduleChips.DateLabel`·`TimeLabel`, `TodoRow`, `TodoSearchList.Title`, `AppToast.Surface`). 대본은 `useDemoScript`로 장면마다 한 번 돌고, 움직임 줄이기면 마지막 장면부터 보인다. 늦게 나타나는 조각은 `WhatsNewStep.Reveal`로 감싸 자리를 먼저 잡아 두고, 글을 써 넣는 장면은 아직 안 쓴 글자를 투명하게 그려 줄 수가 바뀌지 않게 한다. 예시 장면은 읽기 도구에서 숨기고 제목·설명이 읽힌다. 계속 도는 움직임은 지금 보이는 단계에만 두고 한 장면에 눈에 띄는 움직임은 하나다. 다른 기능의 `utils/`(표시 함수)는 가져오지 않는다. 장면에 필요한 그림이 조회와 붙어 있으면 그 기능이 값을 받는 공개 부품을 내놓고 진짜 화면과 장면이 함께 쓴다(1.16.0: `ThisWeekRecordChart`, `SuggestionStatus.NextAnalysis`, 요금제 값은 `EntitlementPolicy.getPlanFeatureComparison`). 장면 파일(`components/{기능}-demo.tsx`)은 그 소개만 써서 `scripts/feature-graph.cjs`의 `ALLOWED_LOCAL_ONLY_FILES`에 이름을 더하고, 소개를 지울 때 함께 지운다. 그 소개만 쓰던 다른 기능의 공개 부품도 함께 거둔다(knip이 알려 준다).
-6. `locales/{ko,en}/whats-new.json`에 문구를 넣는다. 제목 1줄(약 14자), 설명 1~2줄(약 40자)이다.
+5. 장면은 화면 캡처 대신 실제 기능 부품으로 그린 예시다. `WhatsNewStep.Stage`에 기능 컴포넌트를 예시 값으로 올리고, 예시 글은 `whatsNew` 카탈로그(`v{x_y_z}.demo`)에 둔다. 마이크·네트워크·저장은 쓰지 않는다. 스스로 조회하거나 지표를 남기는 컴포넌트는 그대로 올리지 않고 값을 받는 표시 부품을 올린다(1.19.0: `TodoScheduleChips.DateLabel`·`TimeLabel`, `TodoRow`, `TodoSearchList.Title`, `AppToast.Surface`. 2.0.0: `CalendarGrid`, `TodoCarryOverCard.Item`, `CatBadgeList.Item`, `TodoRow`, `QuickVoiceBubble`, `HeardWords.Lines`, `QuickVoiceButton`). 대본은 `useDemoScript`로 장면마다 한 번 돌고, 움직임 줄이기면 마지막 장면부터 보인다. 늦게 나타나는 조각은 `WhatsNewStep.Reveal`로 감싸 자리를 먼저 잡아 두고, 글을 써 넣는 장면은 아직 안 쓴 글자를 투명하게 그려 줄 수가 바뀌지 않게 한다. 예시 장면은 읽기 도구에서 숨기고 제목·설명이 읽힌다. 계속 도는 움직임은 지금 보이는 단계에만 두고 한 장면에 눈에 띄는 움직임은 하나다. 다른 기능의 `utils/`(표시 함수)는 가져오지 않는다. 장면에 필요한 그림이 조회와 붙어 있으면 그 기능이 값을 받는 공개 부품을 내놓고 진짜 화면과 장면이 함께 쓴다(2.0.0: 저장과 지표를 가진 `TodoCarryOverCard`에서 표시만 하는 `TodoCarryOverCard.Item`). 장면 파일(`components/{기능}-demo.tsx`)은 그 소개만 써서 `scripts/feature-graph.cjs`의 `ALLOWED_LOCAL_ONLY_FILES`에 이름을 더하고, 소개를 지울 때 함께 지운다. 그 소개만 쓰던 다른 기능의 공개 부품도 함께 거둔다(knip이 알려 준다).
+6. `locales/{ko,en}/whats-new.json`에 문구를 넣는다. 제목 1줄(약 14자), 설명 1~2줄(약 40자)이다. 어떤 계정에만 맞는 이야기는 `WhatsNewStep`의 `note` 한 줄로 두고, 그 계정인지는 route(`app/(app)/whats-new/index.tsx`)가 읽어 넘긴다(2.0.0: 메모가 있는 계정).
 7. `constants/whats-new.events.ts`와 측정 문서를 확인한다. CTA 뒤 실제 사용은 `trackAttributedFeatureSuccess`로 잇는다.
 8. 운영 설정 `FEATURE_DISCOVERY_CAMPAIGN_ID`, `MIN_APP_VERSION`, `LAUNCHED_AT`, `AUTO_OPEN`을 바꾼다. 서버를 먼저 배포한다. `LAUNCHED_AT`은 켜면 필수라 계속 채우지만 1.15.0 이하 앱만 읽는다. 이 앱은 읽지 않아 앱 모델(`WhatsNewCampaignConfig`)에 두지 않는다. 시작 체크리스트는 캠페인과 상관없이 가입 7일 동안 보인다.
 9. 지난 캠페인 출시의 `campaignId`를 `null`로 바꿔 목록에서만 열리게 한다. 그 캠페인의 본 기록·재진입 키는 다음 시작 때 지워진다.

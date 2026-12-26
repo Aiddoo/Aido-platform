@@ -18,15 +18,15 @@ import { router } from 'expo-router';
 import WhatsNewReleasesScreen from '../../../../../app/(app)/(tabs)/(me,todos)/whats-new/releases';
 import {
   RELEASE_1_15_0,
-  RELEASE_1_17_0,
   RELEASE_1_18_0,
   RELEASE_1_19_0,
+  RELEASE_2_0_0,
 } from '../constants/releases.constants';
 
 const ACCOUNT_ID = 'user-1';
 const CAMPAIGN_CONFIG = {
   enabled: true,
-  campaignId: RELEASE_1_19_0.campaignId,
+  campaignId: RELEASE_2_0_0.campaignId,
   minAppVersion: '1.15.0',
   launchedAt: '2026-11-10T00:00:00.000Z',
   autoOpen: true,
@@ -50,7 +50,7 @@ async function renderReleases({ hasSeenCampaign = false } = {}) {
   });
   if (hasSeenCampaign) {
     di.whatsNewRepository.claimSeen(
-      { userId: ACCOUNT_ID, campaignId: RELEASE_1_19_0.campaignId },
+      { userId: ACCOUNT_ID, campaignId: RELEASE_2_0_0.campaignId },
       toInstant('2026-11-24T00:00:00.000Z'),
     );
   }
@@ -64,7 +64,7 @@ describe('WhatsNewReleasesScreen', () => {
     jest.mocked(router.push).mockClear();
   });
 
-  it.each([RELEASE_1_19_0, RELEASE_1_18_0])(
+  it.each([RELEASE_2_0_0, RELEASE_1_19_0])(
     '소개가 있는 최근 두 출시($id)를 누르면 목록에서 연 소개를 연다',
     async (release) => {
       // Given
@@ -81,7 +81,7 @@ describe('WhatsNewReleasesScreen', () => {
     },
   );
 
-  it.each([RELEASE_1_17_0, RELEASE_1_15_0])(
+  it.each([RELEASE_1_18_0, RELEASE_1_15_0])(
     '소개를 뺀 지난 출시($id)를 누르면 그 기능 화면으로 바로 가고 누름을 한 번 남긴다',
     async (release) => {
       // Given
@@ -105,9 +105,7 @@ describe('WhatsNewReleasesScreen', () => {
     // Then
     await waitFor(() => expect(jsonFetcher.get).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByLabelText(
-        /글로 쓰면 날짜가 채워지고, 검색으로 바로 찾아요.*아직 보지 않음$/,
-      ),
+      await screen.findByLabelText(/끝낸 일은 실타래로, 새 할 일은 말로.*아직 보지 않음$/),
     ).toBeOnTheScreen();
     expect(screen.getAllByText('새 기능')).toHaveLength(1);
   });

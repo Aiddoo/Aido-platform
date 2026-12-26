@@ -21,7 +21,7 @@
   "v1_15_0": {
     "release": {
       "title": "Speak to add, now with AI",
-      "description": "Talk as long as you like and AI splits it into to-dos with dates and times. New long recordings use AI to summarize your meetings"
+      "description": "Talk as long as you like and AI splits it into to-dos with dates and times. Record a meeting and AI sums it up for you"
     }
   },
   "list": {
@@ -42,29 +42,6 @@
     "release": {
       "title": "Spot priorities and choose when to get reminded",
       "description": "Flag important tasks and pick reminder times for each one."
-    },
-    "priority": {
-      "title": "Flag what matters",
-      "description": "Choose a priority when you add a task. Checkbox colors and P1, P2 or P3 show its priority without changing your list order."
-    },
-    "reminders": {
-      "title": "Get reminders on your terms",
-      "description": "Set a task time, then tap Reminders. Choose up to two alerts or turn them all off."
-    },
-    "finish": {
-      "title": "Try it on your next task",
-      "description": "Existing tasks stay the same. Timed tasks still get reminders 1 hour and 10 minutes before they start by default.",
-      "action": "Add a task",
-      "card": "Set a priority and pick your reminders.",
-      "later": "Maybe later"
-    },
-    "demo": {
-      "task": "Send meeting notes",
-      "other": "Return a book",
-      "time": "3:00 PM",
-      "first": "2:30 PM  ·  30 min before",
-      "second": "2:55 PM  ·  5 min before",
-      "preview": "Reminders move with the task."
     }
   },
   "v1_19_0": {
@@ -109,6 +86,41 @@
       "past": "Prep for weekly meeting",
       "pastSummary": "Dec 1 · Work",
       "deleted": "Return a book"
+    }
+  },
+  "v2_0_0": {
+    "release": {
+      "title": "Finished to-dos wind into yarn, new ones start with your voice",
+      "description": "What you finish winds onto your calendar in each category's color. Tap the cat in To-dos and talk to add to-dos, and move what's left from yesterday to today in one tap."
+    },
+    "calendar": {
+      "title": "Watch your day wind into yarn",
+      "description": "Every to-do you finish winds a strand in its category's color onto that day in your calendar."
+    },
+    "carryOver": {
+      "title": "Pick up where yesterday left off",
+      "description": "If anything is left from yesterday, you'll see it in To-dos. Tap Move to bring it all to today."
+    },
+    "catBadges": {
+      "title": "Collect cat badges",
+      "description": "Keep at your to-dos and meet the cats one by one. There are nine in all."
+    },
+    "quickVoice": {
+      "title": "Just tell the cat",
+      "description": "Tap the cat in To-dos and say what's on your mind. It becomes to-dos, with dates and times filled in.",
+      "memoNote": "The Memos tab is gone. Your memos are safe, and you can export them as text from Me.",
+      "action": "Talk to the cat",
+      "card": "Try saying your next to-do.",
+      "later": "Maybe later"
+    },
+    "demo": {
+      "leftFirst": "Return a book",
+      "leftSecond": "Ship a package",
+      "todayTodo": "Send meeting notes",
+      "spoken": "Dentist at three today, and I need to buy milk",
+      "spokenFirst": "Go to the dentist",
+      "spokenFirstTime": "3:00 PM",
+      "spokenSecond": "Buy milk"
     }
   }
 }

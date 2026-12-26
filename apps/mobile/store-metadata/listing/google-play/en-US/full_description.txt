@@ -12,10 +12,9 @@ Just say it and it becomes a to-do. With friends by your side, sticking with it 
 - Up to 30 days of Premium per 30 days, 90 days in total (see Terms of Use)
 
 [ Smart to-dos with AI ]
-- Type or say it, and AI picks out the to-do, date, and time
-- Understands “next Friday” or “in 3 days” in your time zone
+- Type or say it, and AI picks out the to-do, date, and time, even “next Friday”
 - Say “work out every Mon, Wed, and Fri” for a repeating to-do
-- Turn one note into several to-dos with AI
+- Tap the cat and talk to add several at once
 - Routine suggestions from to-dos you repeat (Premium)
 - Weekly and monthly AI reports on your completion rate and patterns (Premium)
 
@@ -33,7 +32,8 @@ Just say it and it becomes a to-do. With friends by your side, sticking with it 
 - Send a cheer to friends who finish their day
 
 [ See your progress ]
-- Daily completion rates on weekly and monthly calendars
+- Weekly to yearly calendars wind what you finish into yarn
+- Collect nine cat badges
 - Build streaks and stay consistent
 
 [ Stay organized ]
@@ -41,6 +41,7 @@ Just say it and it becomes a to-do. With friends by your side, sticking with it 
 - Add dates and times to plan your day like a calendar
 - Break big to-dos into subtasks
 - Set up repeating to-dos for your weekly routine
+- Move yesterday’s leftovers to today
 - Drag and drop to prioritize
 - Choose what’s public and what stays private
 - See your last-viewed to-dos and weather offline
@@ -51,8 +52,8 @@ Just say it and it becomes a to-do. With friends by your side, sticking with it 
 - Set your own reminder times (Premium)
 
 [ Home screen widgets ]
-- 2×2, 4×2, and 4×4 widgets show today’s to-dos, progress, and streak
-- The 4×4 widget adds your week, with paw prints on days you finished it all
+- Today’s to-dos in 2×2, 4×2, and 4×4, soonest first
+- A calendar widget for this month’s finished days and your streak
 - Tap a to-do or date to open it, or “+ Add to-do” to add one
 - After midnight, widgets switch to the new day without opening the app
 
