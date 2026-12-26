@@ -5,7 +5,7 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
   Box,
-  CategoryDuoIcon,
+  ShapesIcon,
   InlineAlert,
   QueryErrorBoundary,
   SettingsListGroup,
@@ -89,7 +89,7 @@ export function TodoImportCategoriesStep({
                   <CoachmarkPopover
                     kind="todo-import-destination"
                     description={t('categories.coachmark')}
-                    Icon={CategoryDuoIcon}
+                    Icon={ShapesIcon}
                     placement="bottom"
                     align="center"
                     avoidCollisions

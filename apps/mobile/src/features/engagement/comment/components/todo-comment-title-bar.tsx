@@ -12,8 +12,8 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  BlockedDuoIcon,
-  ReportDuoIcon,
+  BlockIcon,
+  ReportIcon,
   SettingsListGroup,
   STACK_MENU_ICON,
   HStack,
@@ -218,14 +218,14 @@ function ModerationBottomSheet({ onChange }: { onChange: (action: ModerationActi
   return (
     <SettingsListGroup className="-mx-4 bg-transparent py-0">
       <SettingsListGroup.Item
-        icon={<SettingsListGroup.Icon Icon={ReportDuoIcon} />}
+        icon={<SettingsListGroup.Icon Icon={ReportIcon} />}
         label={t('menu.report')}
         hasArrow={false}
         onPress={() => onChange('report')}
       />
       <SettingsListGroup.Separator />
       <SettingsListGroup.Item
-        icon={<SettingsListGroup.Icon Icon={BlockedDuoIcon} tone="danger" />}
+        icon={<SettingsListGroup.Icon Icon={BlockIcon} tone="danger" />}
         label={t('block.action')}
         tone="danger"
         hasArrow={false}

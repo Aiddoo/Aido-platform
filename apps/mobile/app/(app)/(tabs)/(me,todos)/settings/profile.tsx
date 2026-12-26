@@ -4,7 +4,7 @@ import { ProfileHeader } from '@src/features/identity/user/components/profile-he
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  LinkDuoIcon,
+  LinkIcon,
   QueryErrorBoundary,
   SettingsListGroup,
   SettingsScreenLayout,
@@ -36,7 +36,7 @@ export default function ProfileScreen() {
 
         <SettingsListGroup>
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={LinkDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={LinkIcon} />}
             label={t('titles.linkedAccounts')}
             value={<LinkedAccountCountValue />}
             onPress={() => pushOnce('/settings/linked-accounts')}

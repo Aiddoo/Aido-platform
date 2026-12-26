@@ -18,7 +18,7 @@ import {
   PlusIcon,
   type QueryErrorFallbackProps,
   RefreshIcon,
-  type StyledIcon,
+  type DuotoneIcon,
   Text,
   TextSkeleton,
   useAdaptivePaneLayoutKey,
@@ -59,7 +59,7 @@ const LABEL_WIDTH_IN_EM = 4.5;
 const DIVIDER_HEIGHT = 32;
 /** 칸이 얼굴보다 넓어 첫 얼굴은 화면 끝에서 16에 놓인다 */
 const STRIP_PADDING = 6;
-const ACTION_ICON_SIZE = 20;
+const ACTION_ICON_SIZE = 24;
 const LOADING_ITEM_COUNT = 8;
 /** 가로 목록이라 1은 목록 폭 한 번. 끝에서 두 화면 앞에서 다음 페이지를 미리 부른다 */
 const END_REACHED_THRESHOLD = 2;
@@ -507,7 +507,7 @@ function AvatarRing({
   );
 }
 
-function ActionCell({ Icon, label }: { Icon: StyledIcon; label: string }) {
+function ActionCell({ Icon, label }: { Icon: DuotoneIcon; label: string }) {
   const fontScaledSize = useFontScaledSize();
   const { width } = useFriendStripItemSize();
   const iconSize = fontScaledSize(ACTION_ICON_SIZE);
@@ -517,8 +517,13 @@ function ActionCell({ Icon, label }: { Icon: StyledIcon; label: string }) {
       width={width}
       avatar={
         <AvatarRing>
-          <Box className="size-10 items-center justify-center rounded-full bg-default">
-            <Icon width={iconSize} height={iconSize} colorClassName="text-accent-soft-foreground" />
+          <Box className="size-10 items-center justify-center rounded-full bg-accent-soft">
+            <Icon
+              width={iconSize}
+              height={iconSize}
+              colorClassName="text-foreground"
+              faceColorClassName="text-transparent"
+            />
           </Box>
         </AvatarRing>
       }

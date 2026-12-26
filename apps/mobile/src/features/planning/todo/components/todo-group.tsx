@@ -40,7 +40,7 @@ import { TodoRow } from './todo-row';
 
 /** 끝낸 줄이 제자리에 머무는 시간. 잘못 눌렀으면 이 사이에 다시 누른다 */
 const SETTLE_DELAY_MS = 1_100;
-const PLUS_ICON_SIZE = 14;
+const PLUS_ICON_SIZE = 24;
 /** 집은 줄의 면과 그림자가 목록 밖으로 나간다 */
 const LIST_STYLE = { overflow: 'visible' } as const;
 
@@ -202,7 +202,7 @@ function TodoGroupHeader({ category, date }: TodoGroupHeaderProps) {
         testID={`todo-category-edit-${category.id}`}
       />
       <PressableFeedback
-        className="min-h-11 flex-1 flex-row items-center gap-2 pr-4"
+        className="min-h-11 flex-1 flex-row items-center gap-1.5 pr-4"
         accessibilityRole="button"
         accessibilityLabel={t('list.addToCategory', { name: category.name })}
         isDisabled={isOptimistic}
@@ -212,13 +212,11 @@ function TodoGroupHeader({ category, date }: TodoGroupHeaderProps) {
         <Text size="b1" weight="bold" numberOfLines={1} className="shrink">
           {category.name}
         </Text>
-        <Box className="size-5 items-center justify-center rounded-full bg-default">
-          <PlusIcon
-            width={fontScaledSize(PLUS_ICON_SIZE)}
-            height={fontScaledSize(PLUS_ICON_SIZE)}
-            colorClassName="text-accent"
-          />
-        </Box>
+        <PlusIcon
+          width={fontScaledSize(PLUS_ICON_SIZE)}
+          height={fontScaledSize(PLUS_ICON_SIZE)}
+          colorClassName="text-foreground"
+        />
       </PressableFeedback>
     </HStack>
   );

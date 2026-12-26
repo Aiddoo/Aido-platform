@@ -244,7 +244,8 @@ function ReminderToggles({
       ? t('reminders.off')
       : sortReminderMinutes(selected).map(formatReminderTime).join(' · ');
   const reminderMinutes = union(QUICK_REMINDER_MINUTES, selected).sort((a, b) => a - b);
-  const ReminderIcon = isAllDay || selected.length === 0 ? BellOffIcon : BellIcon;
+  const isSilent = isAllDay || selected.length === 0;
+  const ReminderIcon = isSilent ? BellOffIcon : BellIcon;
 
   const getHint = () => {
     if (isAllDay) {
@@ -269,7 +270,8 @@ function ReminderToggles({
         <ReminderIcon
           width={fontScaledSize(18)}
           height={fontScaledSize(18)}
-          colorClassName="text-muted"
+          colorClassName={cn(isSilent ? 'text-muted' : 'text-foreground')}
+          faceColorClassName={cn(isSilent ? 'text-accent-face-muted' : 'text-accent-face')}
         />
         <Text size="b3" weight="bold">
           {t('reminders.title')}

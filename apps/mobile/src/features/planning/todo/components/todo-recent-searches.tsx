@@ -136,7 +136,7 @@ function TodoRecentSearchesItem({ term, onPress, onRemove }: TodoRecentSearchesI
             <ClockIcon
               width={fontScaledSize(TERM_ICON_SIZE)}
               height={fontScaledSize(TERM_ICON_SIZE)}
-              colorClassName="text-muted"
+              colorClassName="text-foreground"
             />
           }
           contents={

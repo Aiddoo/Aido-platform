@@ -139,7 +139,8 @@ function EntryRow({
       <RepeatIcon
         width={fontScaledSize(ICON_SIZE)}
         height={fontScaledSize(ICON_SIZE)}
-        colorClassName={cn(hasSuggestions ? 'text-accent' : 'text-muted')}
+        colorClassName={cn(hasSuggestions ? 'text-foreground' : 'text-muted')}
+        faceColorClassName={cn(hasSuggestions ? 'text-accent-face' : 'text-accent-face-muted')}
       />
       <Text
         size="b3"

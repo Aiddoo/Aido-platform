@@ -14,6 +14,7 @@ import { CategoryColorPicker } from './category-color-picker';
 import { CategoryOptionGroup } from './category-option-group';
 
 const CHECK_ICON_SIZE = 18;
+const PLUS_ICON_SIZE = 24;
 
 interface CategoryColorInputProps extends Omit<
   ComponentProps<typeof RadioGroup>,
@@ -75,8 +76,8 @@ export function CategoryColorInput({
                 </Box>
               ) : (
                 <PlusIcon
-                  width={CHECK_ICON_SIZE}
-                  height={CHECK_ICON_SIZE}
+                  width={PLUS_ICON_SIZE}
+                  height={PLUS_ICON_SIZE}
                   colorClassName="text-foreground"
                 />
               )}

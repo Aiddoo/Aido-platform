@@ -24,6 +24,7 @@ const SKY_CARD_COLORS = {
   '--accent': '#ffffff',
   '--accent-soft': 'rgba(255,255,255,0.16)',
   '--accent-soft-foreground': '#ffffff',
+  '--accent-face-muted': 'rgba(255,255,255,0.22)',
   '--info': '#ffffff',
   '--danger-soft-foreground': '#ffffff',
   '--default': 'rgba(255,255,255,0.14)',

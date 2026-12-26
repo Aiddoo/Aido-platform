@@ -1,6 +1,6 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { InlineAlert, WhatsNewDuoIcon } from '@src/shared/ui';
+import { InlineAlert, WhatsNewIcon } from '@src/shared/ui';
 import type { ComponentProps } from 'react';
 
 interface WhatsNewEntryNoticeProps extends Pick<
@@ -18,7 +18,7 @@ export function WhatsNewEntryNotice(props: WhatsNewEntryNoticeProps) {
   return (
     <InlineAlert
       image={
-        <WhatsNewDuoIcon
+        <WhatsNewIcon
           width={fontScaledSize(24)}
           height={fontScaledSize(24)}
           colorClassName="text-foreground"

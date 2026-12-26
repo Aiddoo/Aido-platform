@@ -2,7 +2,7 @@ import { MyPageMenuRow } from '@src/features/identity/user/components/my-page-me
 import { PremiumAccessPolicy } from '@src/features/identity/user/domains/premium-access.model';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useTranslation } from '@src/shared/i18n';
-import { CrownDuoIcon, SettingsListGroup } from '@src/shared/ui';
+import { CrownIcon, SettingsListGroup } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 
 import { SUBSCRIPTION_PATHNAME } from '../constants/subscription.constants';
@@ -17,7 +17,7 @@ export function SubscriptionMenuRow() {
 
   return (
     <MyPageMenuRow
-      icon={<SettingsListGroup.Icon Icon={CrownDuoIcon} />}
+      icon={<SettingsListGroup.Icon Icon={CrownIcon} />}
       label={t('user:mypage.items.subscription')}
       description={isPaymentUnconfirmed ? t('subscription:menu.paymentUnconfirmed') : undefined}
       pathname={SUBSCRIPTION_PATHNAME}

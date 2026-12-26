@@ -29,7 +29,7 @@ import { createSubTodoTitles, hasSubTodoRoom } from '../domains/sub-todo.model';
 import { TodoStamp } from './todo-stamp';
 
 const LINE_BREAK = /\r?\n/u;
-const PLUS_ICON_SIZE = 12;
+const PLUS_ICON_SIZE = 20;
 const REMOVE_ICON_SIZE = 16;
 const ROW_HEIGHT_PT = TODO_FIRST_LINE_HEIGHT_PT.sm;
 const STAMP_SIZE_PT = TODO_STAMP_SIZE_PT.sm;
@@ -216,13 +216,13 @@ function SubTodoTitlesInputItem({
         <Box className="justify-center" style={{ height: ROW_HEIGHT_PT }}>
           {isNewRow ? (
             <Box
-              className="items-center justify-center rounded-full bg-default"
+              className="items-center justify-center"
               style={{ width: STAMP_SIZE_PT, height: STAMP_SIZE_PT }}
             >
               <PlusIcon
                 width={fontScaledSize(PLUS_ICON_SIZE)}
                 height={fontScaledSize(PLUS_ICON_SIZE)}
-                colorClassName="text-muted"
+                colorClassName="text-foreground"
               />
             </Box>
           ) : (

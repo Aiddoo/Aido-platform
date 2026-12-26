@@ -60,7 +60,7 @@ export function DictationButton({
           <MicIcon
             width={fontScaledSize(20)}
             height={fontScaledSize(20)}
-            colorClassName="text-accent"
+            colorClassName="text-foreground"
           />
         )
       }

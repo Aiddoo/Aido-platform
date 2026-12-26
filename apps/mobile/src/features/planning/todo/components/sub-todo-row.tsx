@@ -19,7 +19,7 @@ import { TODO_ROW_ACCESSIBILITY_ACTION, TodoRow } from './todo-row';
 import { TodoStamp } from './todo-stamp';
 
 const MORE_ICON_SIZE = 18;
-const PLUS_ICON_SIZE = 12;
+const PLUS_ICON_SIZE = 20;
 const { x, toX, y } = SUB_TODO_THREAD;
 
 interface SubTodoRowProps {
@@ -147,13 +147,13 @@ function SubTodoRowAdd({ onPress }: { onPress: () => void }) {
         accessibilityRole="button"
         left={
           <Box
-            className="items-center justify-center rounded-full bg-default"
+            className="items-center justify-center"
             style={{ width: stampSize, height: stampSize }}
           >
             <PlusIcon
               width={fontScaledSize(PLUS_ICON_SIZE)}
               height={fontScaledSize(PLUS_ICON_SIZE)}
-              colorClassName="text-muted"
+              colorClassName="text-foreground"
             />
           </Box>
         }

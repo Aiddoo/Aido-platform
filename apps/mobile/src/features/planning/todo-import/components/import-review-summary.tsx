@@ -3,9 +3,9 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  CalendarDuoIcon,
-  CalendarImportDuoIcon,
-  CategoryDuoIcon,
+  CalendarIcon,
+  CalendarImportIcon,
+  ShapesIcon,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   SettingsListGroup,
@@ -79,7 +79,7 @@ export function ImportReviewSummary({
       <SettingsListGroup.Item
         label={t('options.rangeLabel')}
         description={formatUnbreakableLabel(formatImportRange(range, todayKey, dateFormatContext))}
-        icon={<SettingsListGroup.Icon Icon={CalendarDuoIcon} />}
+        icon={<SettingsListGroup.Icon Icon={CalendarIcon} />}
         accessibilityLabel={`${t('options.rangeLabel')}, ${
           end == null ? start : t('options.rangeSpoken', { start, end })
         }`}
@@ -90,7 +90,7 @@ export function ImportReviewSummary({
       <SettingsListGroup.Item
         label={t('options.calendarsLabel')}
         description={calendars}
-        icon={<SettingsListGroup.Icon Icon={CalendarImportDuoIcon} />}
+        icon={<SettingsListGroup.Icon Icon={CalendarImportIcon} />}
         accessibilityLabel={`${t('options.calendarsLabel')}, ${calendars}`}
         accessibilityHint={t('options.editHint')}
         onPress={onCalendarsPress}
@@ -99,7 +99,7 @@ export function ImportReviewSummary({
       <SettingsListGroup.Item
         label={t('categories.destinationLabel')}
         description={destination}
-        icon={<SettingsListGroup.Icon Icon={CategoryDuoIcon} />}
+        icon={<SettingsListGroup.Icon Icon={ShapesIcon} />}
         accessibilityLabel={`${t('categories.destinationLabel')}, ${destination}`}
         accessibilityHint={t('options.editHint')}
         onPress={onDestinationPress}

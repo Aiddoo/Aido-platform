@@ -201,7 +201,14 @@ function VoiceNoteListItem({ note, soundBytes }: VoiceNoteListItemProps) {
         accessibilityLabel={t('list.menu', { title })}
         onPress={handleMenuPress}
         testID="voice-note-menu"
-        icon={<TrashIcon width={menuIconSize} height={menuIconSize} colorClassName="text-muted" />}
+        icon={
+          <TrashIcon
+            width={menuIconSize}
+            height={menuIconSize}
+            colorClassName="text-muted"
+            faceColorClassName="text-accent-face-muted"
+          />
+        }
       />
     </HStack>
   );

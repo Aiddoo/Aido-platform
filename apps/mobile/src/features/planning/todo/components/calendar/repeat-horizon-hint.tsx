@@ -72,6 +72,7 @@ export function RepeatHorizonHint({ shouldShowHint = true }: RepeatHorizonHintPr
                 width={fontScaledSize(14)}
                 height={fontScaledSize(14)}
                 colorClassName="text-muted"
+                faceColorClassName="text-accent-face-muted"
               />
               <Text size="b4" color="muted" className="shrink">
                 {t('repeat.horizonHint')}
@@ -80,6 +81,7 @@ export function RepeatHorizonHint({ shouldShowHint = true }: RepeatHorizonHintPr
                 width={fontScaledSize(16)}
                 height={fontScaledSize(16)}
                 colorClassName="text-muted"
+                faceColorClassName="text-accent-face-muted"
               />
             </HStack>
           </PressableFeedback>

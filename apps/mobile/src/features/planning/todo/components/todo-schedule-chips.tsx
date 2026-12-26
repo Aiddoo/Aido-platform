@@ -220,16 +220,12 @@ function ScheduleChipLoading() {
 }
 ScheduleChip.Loading = ScheduleChipLoading;
 
-interface ScheduleChipIconProps extends Pick<ScheduleChipTone, 'isRead'> {
+interface ScheduleChipIconProps {
   Icon: StyledIcon;
   colorClassName?: string;
 }
 
-function ScheduleChipIcon({
-  Icon,
-  isRead = false,
-  colorClassName = isRead ? 'text-accent-soft-foreground' : 'text-muted',
-}: ScheduleChipIconProps) {
+function ScheduleChipIcon({ Icon, colorClassName = 'text-foreground' }: ScheduleChipIconProps) {
   const fontScaledSize = useFontScaledSize();
   // 칩 줄이 좁아 글자보다 덜 커진다
   const size = fontScaledSize(16, 0.3);
@@ -242,12 +238,7 @@ type ValueLabelProps = Omit<ScheduleChipProps, 'icon'>;
 
 /** 날짜 칩의 모양. 값만 받아 새 기능 소개의 예시 장면도 같은 칩을 그린다 */
 function TodoScheduleChipsDateLabel(props: ValueLabelProps) {
-  return (
-    <ScheduleChip
-      icon={<ScheduleChip.Icon Icon={CalendarIcon} isRead={props.isRead} />}
-      {...props}
-    />
-  );
+  return <ScheduleChip icon={<ScheduleChip.Icon Icon={CalendarIcon} />} {...props} />;
 }
 TodoScheduleChips.DateLabel = TodoScheduleChipsDateLabel;
 
@@ -259,7 +250,7 @@ interface TimeLabelProps extends ValueLabelProps {
 function TodoScheduleChipsTimeLabel({ isMuted = false, ...props }: TimeLabelProps) {
   return (
     <ScheduleChip
-      icon={<ScheduleChip.Icon Icon={isMuted ? BellOffIcon : ClockIcon} isRead={props.isRead} />}
+      icon={<ScheduleChip.Icon Icon={isMuted ? BellOffIcon : ClockIcon} />}
       {...props}
     />
   );
@@ -431,7 +422,7 @@ function TodoScheduleChipsRepeat<TValue extends TodoScheduleChipsValue>({
 
   return (
     <ScheduleChip
-      icon={<ScheduleChip.Icon Icon={RepeatIcon} isRead={isRead} />}
+      icon={<ScheduleChip.Icon Icon={RepeatIcon} />}
       label={formatRepeatSummary(value.repeat, todayKey, dateFormatContext)}
       isRead={isRead}
       isRejected={isRejected}

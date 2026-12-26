@@ -11,7 +11,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  AiFilledIcon,
+  AiIcon,
   Box,
   HStack,
   QueryErrorFallback,
@@ -291,10 +291,10 @@ function ActivityReportCoach({ contentSource, summary, tips }: ActivityReportCoa
         ))
         .with('AI', () => (
           <HStack align="center" gap={6}>
-            <AiFilledIcon
+            <AiIcon
               width={fontScaledSize(16)}
               height={fontScaledSize(16)}
-              colorClassName="text-accent"
+              colorClassName="text-foreground"
             />
             <Text size="b3" weight="semibold" accessibilityRole="header">
               {t('report.coach.aiTitle')}

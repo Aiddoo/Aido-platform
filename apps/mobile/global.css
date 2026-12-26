@@ -50,6 +50,8 @@
       --apple-button: #000000;
       /* 두 색 아이콘의 옅은 면. 다크는 바탕이 어두워 더 진하다 */
       --accent-face: #ff603852;
+      /* 보조 글 옆 옅은 선에 맞춰 면도 반으로 옅다 */
+      --accent-face-muted: #ff603829;
       /* 앱 아이콘 잠금 표시. 두 테마 모두 어두워야 노란 왕관이 보인다 */
       --crown-badge: var(--foreground);
       --floating-shadow: 0px 6px 24px #0000001f;
@@ -90,6 +92,7 @@
       --priority-low: #75bcf9;
       --apple-button: #ffffff;
       --accent-face: #ff60388c;
+      --accent-face-muted: #ff603847;
       --crown-badge: var(--default);
       --floating-shadow: 0px 6px 24px #00000080;
     }
@@ -114,6 +117,7 @@
   --color-priority-low: var(--priority-low);
   --color-apple-button: var(--apple-button);
   --color-accent-face: var(--accent-face);
+  --color-accent-face-muted: var(--accent-face-muted);
   --color-crown-badge: var(--crown-badge);
   --shadow-floating: var(--floating-shadow);
   /* 하늘 장면은 테마와 무관하게 어두워 늘 흰색이다 */

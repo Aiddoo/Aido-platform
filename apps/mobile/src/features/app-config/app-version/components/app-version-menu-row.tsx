@@ -2,12 +2,7 @@ import { useApplicationMetadata } from '@src/bootstrap/providers/di-context';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  DeviceDuoIcon,
-  SettingsListGroup,
-  useAppToast,
-  useConfirmBottomSheet,
-} from '@src/shared/ui';
+import { DeviceIcon, SettingsListGroup, useAppToast, useConfirmBottomSheet } from '@src/shared/ui';
 import { onlineManager, useMutation, useQuery } from '@tanstack/react-query';
 import { Spinner } from 'heroui-native';
 import type { ComponentProps } from 'react';
@@ -69,7 +64,7 @@ export function AppVersionMenuRow(props: AppVersionMenuRowProps) {
 
   return (
     <SettingsListGroup.Item
-      icon={<SettingsListGroup.Icon Icon={DeviceDuoIcon} />}
+      icon={<SettingsListGroup.Icon Icon={DeviceIcon} />}
       label={t('item')}
       accessibilityHint={t('itemHint')}
       accessibilityState={{ busy: query.isFetching }}

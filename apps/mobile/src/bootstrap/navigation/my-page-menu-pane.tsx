@@ -26,25 +26,25 @@ import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
 import {
-  BadgeDuoIcon,
-  BellDuoIcon,
-  BlockedDuoIcon,
-  CalendarImportDuoIcon,
-  CategoryDuoIcon,
-  AppIconDuoIcon,
-  FontSizeDuoIcon,
-  FriendsDuoIcon,
+  MedalIcon,
+  BellIcon,
+  BlockIcon,
+  CalendarImportIcon,
+  ShapesIcon,
+  AppSquareIcon,
+  FontSizeIcon,
+  FriendsIcon,
   H3,
-  InquiryDuoIcon,
-  LanguageDuoIcon,
+  InquiryIcon,
+  LanguageIcon,
   QueryErrorBoundary,
-  ReportDuoIcon,
+  ReportIcon,
   SettingsListGroup,
   Spacing,
-  TermsDuoIcon,
-  ThemeDuoIcon,
+  TermsIcon,
+  ThemeIcon,
   usePaneSizeClass,
-  VoiceDuoIcon,
+  MicIcon,
   VStack,
 } from '@src/shared/ui';
 import { Suspense } from 'react';
@@ -78,13 +78,13 @@ export function MyPageMenuPane() {
 
           <SettingsListGroup label={t('mypage.sections.records')}>
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={BadgeDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={MedalIcon} />}
               label={t('mypage.items.achievements')}
               pathname="/achievements"
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={ReportDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={ReportIcon} />}
               label={t('mypage.items.aiReports')}
               pathname="/reports"
             />
@@ -98,20 +98,20 @@ export function MyPageMenuPane() {
 
           <SettingsListGroup label={t('mypage.sections.todos')}>
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={CategoryDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={ShapesIcon} />}
               label={t('mypage.items.categories')}
               pathname="/settings/category-settings"
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={BellDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={BellIcon} />}
               label={t('mypage.items.notifications')}
               pathname="/settings/notifications"
               value={<PushStatusValue />}
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={CalendarImportDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={CalendarImportIcon} />}
               label={t('todoImport:entry.menu')}
               pathname="/todo-import"
               value={<ActiveTodoImportValue />}
@@ -119,7 +119,7 @@ export function MyPageMenuPane() {
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={VoiceDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={MicIcon} />}
               label={t('settings:titles.voiceStorage')}
               pathname="/settings/voice-storage"
             />
@@ -142,14 +142,14 @@ export function MyPageMenuPane() {
 
           <SettingsListGroup label={t('mypage.sections.friends')}>
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={FriendsDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={FriendsIcon} />}
               label={t('mypage.items.friends')}
               pathname="/friends"
               value={<FriendCountValue />}
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={BlockedDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={BlockIcon} />}
               label={t('mypage.items.blockedUsers')}
               pathname="/settings/blocked-users"
             />
@@ -157,28 +157,28 @@ export function MyPageMenuPane() {
 
           <SettingsListGroup label={t('mypage.sections.display')}>
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={ThemeDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={ThemeIcon} />}
               label={t('mypage.items.theme')}
               pathname="/settings/theme"
               value={<ThemeValue />}
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={FontSizeDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={FontSizeIcon} />}
               label={t('mypage.items.fontSize')}
               pathname="/settings/font-size"
               value={<FontScaleValue />}
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={LanguageDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={LanguageIcon} />}
               label={t('settings:titles.language')}
               pathname="/settings/language"
               value={<LanguageValue />}
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={AppIconDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={AppSquareIcon} />}
               label={t('mypage.items.appIcon')}
               pathname="/settings/app-icon"
               value={<AppIconValue />}
@@ -191,13 +191,13 @@ export function MyPageMenuPane() {
             <WhatsNewMenuRow />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={InquiryDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={InquiryIcon} />}
               label={t('mypage.items.inquiry')}
               pathname="/settings/inquiry"
             />
             <SettingsListGroup.Separator />
             <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={TermsDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={TermsIcon} />}
               label={t('mypage.items.terms')}
               pathname="/settings/terms"
             />

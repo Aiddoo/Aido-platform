@@ -21,7 +21,7 @@ import {
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  AiFilledIcon,
+  AiIcon,
   Button,
   Checkbox,
   EditIcon,
@@ -198,10 +198,10 @@ function PlanReviewGuide() {
           testID="plan-review-guide"
         >
           <HStack gap={4} align="center">
-            <AiFilledIcon
+            <AiIcon
               width={fontScaledSize(GUIDE_AI_ICON_SIZE)}
               height={fontScaledSize(GUIDE_AI_ICON_SIZE)}
-              colorClassName="text-accent-soft-foreground"
+              colorClassName="text-foreground"
             />
             <Text size="e2" color="muted" className="shrink">
               {t('plan.guide.label')}
@@ -210,12 +210,13 @@ function PlanReviewGuide() {
               width={fontScaledSize(GUIDE_INFO_ICON_SIZE)}
               height={fontScaledSize(GUIDE_INFO_ICON_SIZE)}
               colorClassName="text-muted"
+              faceColorClassName="text-accent-face-muted"
             />
           </HStack>
         </PressableFeedback>
       </Popover.Trigger>
       <HintPopoverContent
-        Icon={AiFilledIcon}
+        Icon={AiIcon}
         title={t('plan.guide.title')}
         placement="bottom"
         align="start"
@@ -312,6 +313,7 @@ function PlanReviewTodoItem({
                   width={fontScaledSize(DUPLICATE_ICON_SIZE)}
                   height={fontScaledSize(DUPLICATE_ICON_SIZE)}
                   colorClassName="text-muted"
+                  faceColorClassName="text-accent-face-muted"
                 />
                 <Text size="e1" color="muted" className="shrink">
                   {t('plan.duplicate')}
@@ -331,7 +333,7 @@ function PlanReviewTodoItem({
           <EditIcon
             width={fontScaledSize(EDIT_ICON_SIZE)}
             height={fontScaledSize(EDIT_ICON_SIZE)}
-            colorClassName="text-accent-soft-foreground"
+            colorClassName="text-foreground"
           />
         </HStack>
         <PressableFeedback.Highlight className="rounded-3xl" />

@@ -205,7 +205,7 @@ export function TodoReminderPicker({
                 className="min-h-15 flex-1 items-center justify-center rounded-3xl bg-default px-3"
               >
                 <HStack align="center" gap={6}>
-                  <PlusIcon width={16} height={16} colorClassName="text-accent-soft-foreground" />
+                  <PlusIcon width={20} height={20} colorClassName="text-foreground" />
                   <Text size="b3" weight="semibold" color="accent">
                     {t('reminders.add')}
                   </Text>

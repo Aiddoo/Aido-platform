@@ -1,10 +1,10 @@
 import { useTranslation } from '@src/shared/i18n';
 import {
-  ChecklistDuoIcon,
-  ClockDuoIcon,
-  FlagDuoIcon,
+  ChecklistIcon,
+  ClockIcon,
+  FlagIcon,
   QueryErrorBoundary,
-  RepeatDuoIcon,
+  RepeatIcon,
   SettingsListGroup,
   SheetHeaderLayout,
   Text,
@@ -31,10 +31,10 @@ export type TodoMoreValue = TodoSchedule &
   Pick<TodoComposerFormValues, 'priority' | 'reminderMinutes'>;
 
 export const TODO_MORE_OPTION_ROWS = {
-  time: { labelKey: 'actions.changeTime', Icon: ClockDuoIcon, testID: 'todo-more-time' },
-  repeat: { labelKey: 'chip.repeat', Icon: RepeatDuoIcon, testID: 'todo-more-repeat' },
-  priority: { labelKey: 'priority.title', Icon: FlagDuoIcon, testID: 'todo-more-priority' },
-  subTodos: { labelKey: 'add.subTodos', Icon: ChecklistDuoIcon, testID: 'todo-more-sub-todos' },
+  time: { labelKey: 'actions.changeTime', Icon: ClockIcon, testID: 'todo-more-time' },
+  repeat: { labelKey: 'chip.repeat', Icon: RepeatIcon, testID: 'todo-more-repeat' },
+  priority: { labelKey: 'priority.title', Icon: FlagIcon, testID: 'todo-more-priority' },
+  subTodos: { labelKey: 'add.subTodos', Icon: ChecklistIcon, testID: 'todo-more-sub-todos' },
 } as const satisfies Record<TodoMoreRow, unknown>;
 
 interface TodoMoreOptionsProps {

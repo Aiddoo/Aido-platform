@@ -4,12 +4,11 @@ import {
   H4,
   ListRow,
   MicIcon,
-  type StyledIcon,
+  type DuotoneIcon,
   TrashIcon,
   useOpenSheet,
   VStack,
 } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
 
 import { type VoiceNote, VoiceNotePolicy } from '../domains/voice-note.model';
 import { useDeleteVoiceNote } from './use-delete-voice-note';
@@ -77,7 +76,7 @@ function VoiceNoteMenu({ note, onRemoveSound, onDelete }: VoiceNoteMenuProps) {
 }
 
 interface VoiceNoteMenuItemProps {
-  Icon: StyledIcon;
+  Icon: DuotoneIcon;
   label: string;
   isDanger?: boolean;
   onPress: () => void;
@@ -104,7 +103,12 @@ function VoiceNoteMenuItem({
         <Icon
           width={iconSize}
           height={iconSize}
-          colorClassName={cn('text-foreground', isDanger && 'text-danger-soft-foreground')}
+          {...(isDanger
+            ? {
+                colorClassName: 'text-danger-soft-foreground',
+                faceColorClassName: 'text-danger/20',
+              }
+            : { colorClassName: 'text-foreground' })}
         />
       }
       contents={

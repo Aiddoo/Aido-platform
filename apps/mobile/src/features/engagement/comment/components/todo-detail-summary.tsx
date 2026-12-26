@@ -336,7 +336,12 @@ function ViewCount() {
       accessible
       accessibilityLabel={t('detail.viewCount', { count: viewCount })}
     >
-      <EyeIcon width={iconSize} height={iconSize} colorClassName="text-muted" />
+      <EyeIcon
+        width={iconSize}
+        height={iconSize}
+        colorClassName="text-muted"
+        faceColorClassName="text-accent-face-muted"
+      />
       <Text size="b4" color="muted" className="tabular-nums">
         {formatCompactCount(viewCount, resolvedLanguage)}
       </Text>

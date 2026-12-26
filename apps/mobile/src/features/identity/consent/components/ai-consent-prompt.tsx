@@ -55,7 +55,7 @@ export function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
             <ArrowUpIcon
               width={fontScaledSize(ITEM_ICON_SIZE)}
               height={fontScaledSize(ITEM_ICON_SIZE)}
-              colorClassName="text-accent-soft-foreground"
+              colorClassName="text-foreground"
             />
           }
           title={t('consent.items.sentData.title')}
@@ -66,7 +66,7 @@ export function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
             <AiIcon
               width={fontScaledSize(ITEM_ICON_SIZE)}
               height={fontScaledSize(ITEM_ICON_SIZE)}
-              colorClassName="text-accent-soft-foreground"
+              colorClassName="text-foreground"
             />
           }
           title={t('consent.items.processor.title')}
@@ -77,7 +77,7 @@ export function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
             <CheckIcon
               width={fontScaledSize(ITEM_ICON_SIZE)}
               height={fontScaledSize(ITEM_ICON_SIZE)}
-              colorClassName="text-accent-soft-foreground"
+              colorClassName="text-foreground"
             />
           }
           title={t('consent.items.usage.title')}

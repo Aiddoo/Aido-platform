@@ -103,7 +103,7 @@ QueryErrorFallback.Inline = QueryErrorFallbackInline;
 const RETRY_ICON_SIZE = 14;
 const RETRY_TEXT_SIZE = 'b4';
 
-/** 안내 글보다 무겁지 않게 면 없이 글자와 화살표만 둔다. 누르는 자리는 44로 넓힌다 */
+/** 안내 글보다 무겁지 않게 바탕 없이 글자와 화살표만 둔다. 누르는 자리는 44로 넓힌다 */
 function InlineRetryButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation('common');
   const { fontScale } = useFontScale();
@@ -122,7 +122,7 @@ function InlineRetryButton({ onPress }: { onPress: () => void }) {
       <RefreshIcon
         width={fontScaledSize(RETRY_ICON_SIZE)}
         height={fontScaledSize(RETRY_ICON_SIZE)}
-        colorClassName="text-accent-soft-foreground"
+        colorClassName="text-foreground"
       />
       <Text size={RETRY_TEXT_SIZE} weight="semibold" color="accent">
         {t('actions.retry')}

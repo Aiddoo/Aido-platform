@@ -1,17 +1,17 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import {
-  AiFilledIcon,
+  AiIcon,
   AppSquareIcon,
-  BellFilledIcon,
+  BellIcon,
   Box,
   CalendarIcon,
   CalendarImportIcon,
-  DocsIcon,
-  HeartFilledIcon,
-  CategoryIcon,
+  ReportIcon,
+  HeartIcon,
   MicIcon,
   PawIcon,
-  PersonFilledIcon,
+  ShapesIcon,
+  FriendsIcon,
   type StyledIcon,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -20,15 +20,15 @@ import type { ComponentProps } from 'react';
 import { type EntitlementFeature } from '../domains/feature-quota.model';
 
 const FEATURE_ICONS = {
-  AI_PARSE: AiFilledIcon,
+  AI_PARSE: AiIcon,
   VOICE_NOTE: MicIcon,
-  CHEER: HeartFilledIcon,
+  CHEER: HeartIcon,
   NUDGE: PawIcon,
-  FRIEND: PersonFilledIcon,
-  TODO_CATEGORY: CategoryIcon,
-  AI_REPORT: DocsIcon,
+  FRIEND: FriendsIcon,
+  TODO_CATEGORY: ShapesIcon,
+  AI_REPORT: ReportIcon,
   AI_SUGGESTION: CalendarIcon,
-  CUSTOM_REMINDER_TIME: BellFilledIcon,
+  CUSTOM_REMINDER_TIME: BellIcon,
   APP_ICON: AppSquareIcon,
   CALENDAR_IMPORT: CalendarImportIcon,
 } as const satisfies Record<EntitlementFeature, StyledIcon>;
@@ -50,7 +50,7 @@ export function PremiumFeatureIcon({ feature, className, ...props }: PremiumFeat
       className={cn('size-14 items-center justify-center rounded-3xl bg-accent-soft', className)}
       {...props}
     >
-      <Icon width={iconSize} height={iconSize} colorClassName="text-accent-soft-foreground" />
+      <Icon width={iconSize} height={iconSize} colorClassName="text-foreground" />
     </Box>
   );
 }

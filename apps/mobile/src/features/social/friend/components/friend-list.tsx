@@ -80,7 +80,7 @@ import { FriendLimitNotice } from './friend-limit-notice';
 
 const MORE_ICON_SIZE = 20;
 const HANDLE_ICON_SIZE = 20;
-const PLUS_ICON_SIZE = 20;
+const PLUS_ICON_SIZE = 24;
 
 export function FriendList() {
   // 빈 안내가 초대를 권할지 목록과 함께 받아 두어, 뜬 뒤에 모양이 바뀌지 않게 한다
@@ -430,11 +430,12 @@ function FriendListFooter() {
       onPress={openInvite}
       className="min-h-15 px-4.5"
       left={
-        <Box className="size-11 items-center justify-center rounded-full bg-default">
+        <Box className="size-11 items-center justify-center rounded-full bg-accent-soft">
           <PlusIcon
             width={plusIconSize}
             height={plusIconSize}
-            colorClassName="text-accent-soft-foreground"
+            colorClassName="text-foreground"
+            faceColorClassName="text-transparent"
           />
         </Box>
       }

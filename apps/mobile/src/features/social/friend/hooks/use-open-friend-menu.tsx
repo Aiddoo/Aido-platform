@@ -7,7 +7,7 @@ import {
   FlagIcon,
   HStack,
   ListRow,
-  type StyledIcon,
+  type DuotoneIcon,
   Text,
   useOpenSheet,
   VStack,
@@ -78,7 +78,7 @@ function FriendMenu({ displayName, profileImage, onReport, onBlock }: FriendMenu
 }
 
 interface FriendMenuItemProps {
-  Icon: StyledIcon;
+  Icon: DuotoneIcon;
   label: string;
   onPress: () => void;
 }
@@ -93,7 +93,12 @@ function FriendMenuItem({ Icon, label, onPress }: FriendMenuItemProps) {
       horizontalPadding="medium"
       className="min-h-13"
       left={
-        <Icon width={iconSize} height={iconSize} colorClassName="text-danger-soft-foreground" />
+        <Icon
+          width={iconSize}
+          height={iconSize}
+          colorClassName="text-danger-soft-foreground"
+          faceColorClassName="text-danger/20"
+        />
       }
       contents={
         <ListRow.Texts

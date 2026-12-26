@@ -4,7 +4,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { useStoredValue } from '@src/shared/storage/use-stored-value';
-import { CalendarImportDuoIcon, InlineAlert } from '@src/shared/ui';
+import { CalendarImportIcon, InlineAlert } from '@src/shared/ui';
 import { useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
 
@@ -37,7 +37,7 @@ export function TodoImportEntryNotice(props: TodoImportEntryNoticeProps) {
   return (
     <InlineAlert
       image={
-        <CalendarImportDuoIcon
+        <CalendarImportIcon
           width={fontScaledSize(ICON_SIZE)}
           height={fontScaledSize(ICON_SIZE)}
           colorClassName="text-foreground"

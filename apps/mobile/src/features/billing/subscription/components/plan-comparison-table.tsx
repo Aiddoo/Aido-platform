@@ -228,6 +228,7 @@ function Term({ feature }: { feature: PlanFeature }) {
               width={fontScaledSize(14)}
               height={fontScaledSize(14)}
               colorClassName="text-muted"
+              faceColorClassName="text-accent-face-muted"
             />
           </Text>
         </PressableFeedback>

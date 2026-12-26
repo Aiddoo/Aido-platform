@@ -152,6 +152,7 @@ export function MyTodoRow({
                     width={ICON_COUNT_BUTTON_ICON_SIZE}
                     height={ICON_COUNT_BUTTON_ICON_SIZE}
                     colorClassName="text-muted"
+                    faceColorClassName="text-accent-face-muted"
                   />
                 }
                 count={todo.commentCount}

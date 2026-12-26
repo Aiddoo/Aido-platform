@@ -69,7 +69,7 @@ function Fact({ Icon, children }: FactProps) {
 
   return (
     <HStack align="center" gap={12}>
-      <Icon width={iconSize} height={iconSize} colorClassName="text-accent-soft-foreground" />
+      <Icon width={iconSize} height={iconSize} colorClassName="text-foreground" />
       <Text size="b2" weight="semibold" className="flex-1">
         {children}
       </Text>

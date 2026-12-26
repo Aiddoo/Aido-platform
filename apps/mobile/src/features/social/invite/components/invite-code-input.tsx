@@ -175,7 +175,8 @@ export function InviteCodeInput({
             <InfoIcon
               width={fontScaledSize(16)}
               height={fontScaledSize(16)}
-              colorClassName="text-danger"
+              colorClassName="text-danger-soft-foreground"
+              faceColorClassName="text-danger/20"
             />
             <Text size="b4" weight="semibold" color="danger" className="flex-1">
               {errorMessage}

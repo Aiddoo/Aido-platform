@@ -3,15 +3,7 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  AiFilledIcon,
-  HStack,
-  Meter,
-  Text,
-  TextSkeleton,
-  VStack,
-  WordWrapText,
-} from '@src/shared/ui';
+import { AiIcon, HStack, Meter, Text, TextSkeleton, VStack, WordWrapText } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Surface } from 'heroui-native';
@@ -83,10 +75,10 @@ function QuotaHeader() {
 
   return (
     <HStack gap={6} align="center">
-      <AiFilledIcon
+      <AiIcon
         width={fontScaledSize(16)}
         height={fontScaledSize(16)}
-        colorClassName="text-accent"
+        colorClassName="text-foreground"
       />
       <Text size="b4" weight="semibold" color="muted" className="flex-1">
         {t('quota.summaryTitle')}

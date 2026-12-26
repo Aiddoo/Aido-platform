@@ -11,7 +11,7 @@ const TAB_ICONS = {
 };
 
 const TOOLBAR_ICONS = {
-  add: 'ic_plus',
+  add: 'ic_toolbar_plus',
   back: 'ic_arrow_back',
   bell: 'ic_bell',
   'bell-unread': 'ic_bell_unread',

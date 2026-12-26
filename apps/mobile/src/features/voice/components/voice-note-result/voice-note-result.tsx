@@ -352,7 +352,7 @@ function KeyPointItem({
         </WordWrapText>
         {keyPoint.isBookmarked && (
           <FlagIcon
-            colorClassName="text-accent-soft-foreground"
+            colorClassName="text-foreground"
             width={fontScaledSize(16)}
             height={fontScaledSize(16)}
             accessibilityLabel={t('keyPoints.marked')}

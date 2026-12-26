@@ -395,9 +395,14 @@ function CategoryTargetBottomSheetNewCategoryOption({
         description={option.description}
         icon={
           option.isLocked ? (
-            <LockIcon width={iconSize} height={iconSize} colorClassName="text-muted" />
+            <LockIcon
+              width={iconSize}
+              height={iconSize}
+              colorClassName="text-muted"
+              faceColorClassName="text-accent-face-muted"
+            />
           ) : (
-            <PlusIcon width={iconSize} height={iconSize} colorClassName="text-accent" />
+            <PlusIcon width={iconSize} height={iconSize} colorClassName="text-foreground" />
           )
         }
         onPress={option.onPress}

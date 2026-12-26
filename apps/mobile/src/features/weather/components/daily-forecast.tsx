@@ -114,7 +114,12 @@ function DailyForecastHeader({ count }: { count: number }) {
   return (
     <HStack align="center" justify="between" gap={8}>
       <HStack align="center" gap={6} accessibilityRole="header" className="flex-1">
-        <CalendarIcon width={titleIconSize} height={titleIconSize} colorClassName="text-muted" />
+        <CalendarIcon
+          width={titleIconSize}
+          height={titleIconSize}
+          colorClassName="text-muted"
+          faceColorClassName="text-accent-face-muted"
+        />
         <Text size="b4" color="muted" numberOfLines={1}>
           {t('daily.title', { count })}
         </Text>

@@ -616,7 +616,8 @@ function ThisWeekRecordGuideTooltip({ description }: { description: string }) {
             <InfoIcon
               width={fontScaledSize(16)}
               height={fontScaledSize(16)}
-              colorClassName="text-outline"
+              colorClassName="text-muted"
+              faceColorClassName="text-accent-face-muted"
             />
           }
           className="size-4 min-h-0 min-w-0"

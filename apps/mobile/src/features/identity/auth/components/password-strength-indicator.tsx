@@ -60,6 +60,7 @@ function DisallowedCharacterNotice() {
     <HStack gap={4} align="center" accessibilityRole="alert" accessibilityLiveRegion="polite">
       <InfoIcon
         colorClassName="text-danger-soft-foreground"
+        faceColorClassName="text-danger/20"
         width={fontScaledSize(14)}
         height={fontScaledSize(14)}
       />

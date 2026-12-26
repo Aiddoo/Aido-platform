@@ -2,7 +2,7 @@
 
 색·모서리·글자 크기를 고르거나 `global.css`를 고칠 때 읽는다. 값의 정본은 `global.css`이고 이 문서는 무엇을 어디에 쓰는지 정한다.
 
-- 이름은 heroui-native가 이미 쓰는 것을 그대로 쓰고 값만 바꾼다. heroui에 없는 것만 더했다: `track`, `outline`, `thread`, `accent-hero`, `accent-face`, `crown-badge`, `info`, `priority-*`, `on-sky`, 로그인 색, 떠 있는 카드의 그림자 `shadow-floating`.
+- 이름은 heroui-native가 이미 쓰는 것을 그대로 쓰고 값만 바꾼다. heroui에 없는 것만 더했다: `track`, `outline`, `thread`, `accent-hero`, `accent-face`, `accent-face-muted`, `crown-badge`, `info`, `priority-*`, `on-sky`, 로그인 색, 떠 있는 카드의 그림자 `shadow-floating`.
 - 토큰이 라이트·다크 값을 함께 갖는다. 화면에서 `dark:` 짝을 쓰지 않는다.
 - JS에서 색이 필요하면 `useResolvedColor('text-outline')`이다. 우리가 더한 이름은 `@theme inline`이라 `useCSSVariable`로 읽히지 않는다.
 - 모르는 클래스는 빌드가 조용히 건너뛴다. 이름을 바꾸면 쓰는 곳을 `rg`로 0인지 확인한다.
@@ -25,7 +25,8 @@
 | `accent-soft`                          | `#ffe1d6`                     | `#5b2d1e`                  | 두 번째 버튼 면, 고른 태그                                          |
 | `accent-soft-foreground`               | `#b8330f`                     | `#ff9474`                  | **주황 글자 전부**                                                  |
 | `accent-hero`                          | `#fb5a31`                     | `#d8451f`                  | 할 일 머리, 로그인 머리, 녹음 화면                                  |
-| `accent-face`                          | `accent` 32%                  | `accent` 55%               | 두 색 아이콘(`XDuoIcon`)의 옅은 면                                  |
+| `accent-face`                          | `accent` 32%                  | `accent` 55%               | 아이콘의 옅은 면                                                    |
+| `accent-face-muted`                    | `accent` 16%                  | `accent` 28%               | 보조 글 옆·꺼진 상태처럼 선을 `muted`로 그린 아이콘의 면            |
 | `crown-badge`                          | `foreground`와 같다           | `default`와 같다           | 잠긴 앱 아이콘의 왕관 바탕. 두 테마 모두 어둡다                     |
 | `danger`                               | `#d92b2b`                     | `#d92b2b`                  | 빨간 버튼 면, 위험한 선택의 테두리                                  |
 | `danger-soft-foreground`               | `#c92424`                     | `#ff8177`                  | **빨간 글자 전부.** 일요일, 입력 오류, 삭제 줄                      |

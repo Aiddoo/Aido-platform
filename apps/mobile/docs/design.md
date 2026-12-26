@@ -20,7 +20,7 @@
 - 크기 토큰(글자/줄 높이)은 10단계다: `display` 96/104(날씨 큰 온도 전용), `h1` 32/42, `t2` 24/33, `t3` 20/28, `b1` 17/24, `b2` 16/23, `b3` 15/21, `b4` 14/20, `e1` 13/18, `e2` 12/17. 최소는 `e2`(12pt)다.
 - heroui 부품 안 글자는 `text-xs`·`sm`·`base`·`lg`가 차례로 `e1`·`b4`·`b2`·`b1`을 가리킨다. 굵기 기본은 500이다.
 - **앱 글꼴 5단계만 쓴다**(`xsmall`·`small`·`medium`·`large`·`xlarge`, 기본 `medium`). DESIGN.md와 달리 OS 배율은 끈다(`allowFontScaling: false`). 글자·아이콘·스켈레톤·입력이 앱 설정 하나로 같이 커진다. 사용자 결정이다. 아이콘만 있는 버튼의 누름 칸 규칙은 [ui](./architecture/ui.md#글꼴과-기기)에 있다.
-- **아이콘은 1.8px 둥근 선 한 벌이다.** 옅은 주황 면은 마이 탭·할 일 메뉴처럼 그림이 뜻을 이끄는 자리에만 깔고(크기 24, 뒤 바탕 없음, 지우는 줄만 빨강), 버튼·칩은 선만 쓴다. 한 화면의 줄은 모두 아이콘이 있거나 모두 없다. 켜고 끄는 설정은 글만 쓴다. 그리는 법과 색은 [icon](../src/shared/ui/icon/icon.md)이 원본이다.
+- **아이콘은 1.8px 둥근 선 한 벌이다.** 뜻을 가진 그림은 버튼·칩·메뉴·안내 어디서나 진한 선(`foreground`)에 옅은 주황 면을 깐다. 보조 글 옆과 꺼진 상태는 선과 면을 함께 옅게, 지우는 동작은 함께 빨갛게 한다. 화살표·닫기·체크·더보기 같은 조작 기호와 상태가 바뀌어 채운 그림에는 면이 없다. 회색 동그라미 위에 주황 선을 올리지 않는다. 한 화면의 줄은 모두 아이콘이 있거나 모두 없다. 켜고 끄는 설정은 글만 쓴다. 그리는 법과 색은 [icon](../src/shared/ui/icon/icon.md)이 원본이다.
 - **체크는 둥근 선 하나(`CheckIcon`)다.** 고른 줄과 끝난 상태는 오른쪽 체크로 보이고, 누르는 칸은 둥근 `Checkbox`(할 일은 도장), 설정에서 하나를 고르는 줄은 라디오다. 색을 채운 네모 체크는 쓰지 않는다. 12~20의 작은 자리에 놓여 이 그림만 선이 2.4px다.
 - **줄 끝의 화살표는 `ListRow.Arrow`, 끌어 옮기는 줄은 `LiftedRow` 하나다.** 크기·색·집은 모습을 화면마다 정하지 않는다. 줄의 ⋯와 끌기 손잡이는 20, 작은 줄(하위 할 일·댓글)의 ⋯만 18이다. 되돌릴 수 있는 삭제는 묻지 않고 되돌리기를 주며, 되돌릴 수 없으면 `ConfirmBottomSheet`로 먼저 묻는다.
 - **아이콘 크기 단계는 12·14·16·18·20·24다**(`fontScaledSize(N)` 호출 수 16 67·20 66·18 36·14 31·12 8·24 7). 글자와 한 줄에 나란히 놓는 글리프는 그 글자 크기를 따른다(날씨 카드 제목·댓글 정렬 화살표 13 = `e1`). 28 이상은 일러스트·표식이다.
@@ -123,7 +123,7 @@ Reanimated의 `duration`·`delay`는 `ANIMATION` 상수(`shared/constants/animat
 - 기능 화면은 시트를 직접 그리지 않는다. 기능별 한도 다이얼로그나 인라인 한도 배너를 새로 만들지 않는다. 앱 실행·홈·할 일 완료 축하에서는 권하지 않는다.
 - **유료 기능 추가.** 기능 키와 한도는 서버가 `@aido/api/vocabulary`의 `PLAN_CATALOG`·`PLAN_FEATURE_KEYS`에 더한다([서버 유료 기능 추가](../../api/docs/entitlements.md#유료-기능-추가)). `PREMIUM_FEATURE_KEYS`는 출시 앱 `/me`가 아는 목록이라 더하지 않는다. 앱은 `EntitlementFeature` 표를 채운다: 게이트 제목 `GATE_TITLE_KEYS`(`upsell.view-model.ts`), 결제 화면 혜택 제목(`paywall.tsx`)과 예시 장면(`premium-scene.tsx`), 산 뒤 버튼 문구(`purchase-resume.view-model.ts`), 아이콘(`premium-feature-icon.tsx`), 분석 이름(`subscription-analytics.ts`), 비교에 보이면 이름표 `plan-feature-label.view-model.ts`와 `plan-comparison-table.tsx`. 표가 `satisfies Record<EntitlementFeature, …>`라 빠뜨리면 typecheck가 실패한다. 게이트를 띄우는 자리는 `EntitlementGateSurface`(`subscription.events.ts`)에 더하고 문구는 ko·en에 함께 넣는다. 구독이 바뀌면 다시 읽을 쿼리는 `meta: { refreshOnPremiumChange: true }`다([data](./architecture/data.md#무효화)).
 - **AI 기능 표시.**
-  - AI를 쓰는 실행 지점에는 `AiFilledIcon`을 두고, 횟수를 쓰면 남은 횟수를 함께 보인다. 문구는 `useQuotaStatus`에서 가져온다(고양이에게 말하기의 `AiCreditDescription`은 쪽지에 맞춘 짧은 문구다).
+  - AI를 쓰는 실행 지점에는 `AiIcon`을 두고, 횟수를 쓰면 남은 횟수를 함께 보인다. 문구는 `useQuotaStatus`에서 가져온다(고양이에게 말하기의 `AiCreditDescription`은 쪽지에 맞춘 짧은 문구다).
   - AI 동의는 업데이트나 앱 실행 때 묻지 않고, 글을 밖의 AI 업체로 보내는 기능을 처음 쓸 때 한 번 묻는다. 동의하지 않아도 통계 리포트는 그대로 오고, AI 글이 빠진 자리에만 `AiConsentAction`을 둔다.
   - 쓸 때마다 묻는 다이얼로그는 두지 않는다. 처음 한 번 AI 동의를 받고, 횟수를 다 쓰면 위 게이트만 띄운다. 실패해서 차감되지 않으면 그 자리에서 알린다.
   - 프리미엄·관리자에게는 남은 횟수를 보이지 않는다. 무료의 전체 횟수는 내 정보의 요약 카드에서, 프리미엄이 쓴 횟수는 구독 관리의 사용량 막대에서 본다. 프리미엄의 요금제는 내 정보의 구독 관리 줄 하나가 말하고 결제가 확인되지 않았을 때만 한 줄을 붙인다.

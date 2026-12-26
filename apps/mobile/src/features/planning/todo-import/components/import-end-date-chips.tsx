@@ -108,7 +108,14 @@ function ImportEndDateChipsChip({ id, isSelected, isLocked }: ChipProps) {
       accessibilityState={{ checked: isSelected }}
       accessibilityLabel={isLocked ? t('range.lockedPreset', { label }) : label}
     >
-      {isLocked && <LockIcon width={iconSize} height={iconSize} colorClassName="text-muted" />}
+      {isLocked && (
+        <LockIcon
+          width={iconSize}
+          height={iconSize}
+          colorClassName="text-muted"
+          faceColorClassName="text-accent-face-muted"
+        />
+      )}
       <TagGroup.ItemLabel>{label}</TagGroup.ItemLabel>
     </TagGroup.Item>
   );

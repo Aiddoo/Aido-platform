@@ -15,7 +15,7 @@ import {
   LockIcon,
   Meter,
   RepeatIcon,
-  type StyledIcon,
+  type DuotoneIcon,
   Text,
   TextSkeleton,
   VStack,
@@ -233,6 +233,7 @@ function TodoRowTitleLine({ label, isPrivate }: TodoTitleLineProps) {
             width={fontScaledSize(14)}
             height={fontScaledSize(14)}
             colorClassName="text-muted"
+            faceColorClassName="text-accent-face-muted"
           />
         </Box>
       )}
@@ -351,13 +352,20 @@ function ScheduleMarks({
   );
 }
 
-function MetaMark({ Icon, label }: { Icon?: StyledIcon; label?: string }) {
+function MetaMark({ Icon, label }: { Icon?: DuotoneIcon; label?: string }) {
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(META_ICON_SIZE);
 
   return (
     <HStack gap={4} align="center" className="shrink">
-      {Icon != null && <Icon width={iconSize} height={iconSize} colorClassName="text-muted" />}
+      {Icon != null && (
+        <Icon
+          width={iconSize}
+          height={iconSize}
+          colorClassName="text-muted"
+          faceColorClassName="text-accent-face-muted"
+        />
+      )}
       {label != null && (
         <Text size="b4" color="muted" className="shrink tabular-nums">
           {label}
