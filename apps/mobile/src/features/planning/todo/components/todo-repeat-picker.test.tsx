@@ -11,7 +11,6 @@ import { createDateKey } from '@src/testing/date-key';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { fireEvent, screen, userEvent } from '@testing-library/react-native';
-import { Profiler } from 'react';
 
 import { type TodoRepeat, TodoRepeatPolicy } from '../domains/todo-repeat.model';
 import { TodoRepeatPicker } from './todo-repeat-picker';
@@ -41,16 +40,12 @@ async function renderSheet({
   const onCancel = jest.fn();
   const haptics = createHapticsGatewayStub();
 
-  const onRender = jest.fn();
-
   await renderScreen(
-    <Profiler id="picker" onRender={onRender}>
-      <TodoRepeatPicker
-        value={{ startDate, repeat, occurrenceDate }}
-        onChange={onChange}
-        onCancel={onCancel}
-      />
-    </Profiler>,
+    <TodoRepeatPicker
+      value={{ startDate, repeat, occurrenceDate }}
+      onChange={onChange}
+      onCancel={onCancel}
+    />,
     {
       withLocalDate: true,
       di: createTestDi({
@@ -63,7 +58,7 @@ async function renderSheet({
     },
   );
 
-  return { onChange, onCancel, haptics, onRender };
+  return { onChange, onCancel, haptics };
 }
 
 const choice = (name: string) => screen.getByRole('radio', { name });
@@ -249,12 +244,12 @@ describe('TodoRepeatPicker', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('요일 하나를 누르면 폼을 한 번 검사하고 화면을 한 번 그린다', async () => {
+  it('요일 하나를 누르면 폼을 한 번 검사하고 앞으로의 날을 한 번만 걷는다', async () => {
     // Given
-    const { onRender } = await renderSheet();
+    await renderSheet();
     await openCustom();
     const validate = jest.spyOn(TodoRepeatPolicy, 'findFirstRepeatOccurrenceDateKey');
-    onRender.mockClear();
+    const walkDays = jest.spyOn(TodoRepeatPolicy, 'getPreview');
 
     // When
     await fireEvent.press(weekday('월요일'));
@@ -262,7 +257,7 @@ describe('TodoRepeatPicker', () => {
     // Then
     expect(weekday('월요일')).toBeChecked();
     expect(validate).toHaveBeenCalledTimes(1);
-    expect(onRender).toHaveBeenCalledTimes(1);
+    expect(walkDays).toHaveBeenCalledTimes(1);
   });
 
   it('직접 고르다 돌아가면 고친 것을 버린다', async () => {
