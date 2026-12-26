@@ -126,7 +126,7 @@ export function FriendList() {
       keyExtractor={(friend) => friend.followId}
       // 마지막 친구를 지운 뒤에도 편집을 끝낼 수 있어야 한다
       ListHeaderComponent={
-        !isEmpty || isEditing ? <FriendList.Header totalCount={totalCount} /> : null
+        !isEmpty || isEditing ? <FriendList.Header totalCount={totalCount} /> : undefined
       }
       extraData={isEditing}
       renderItem={({ item: friend, index }) =>

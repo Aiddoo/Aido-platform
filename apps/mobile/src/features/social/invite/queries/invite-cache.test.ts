@@ -3,7 +3,7 @@ import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-
 import { createTestQueryClient } from '@src/testing/core';
 import type { QueryClient } from '@tanstack/react-query';
 
-import { createInvite } from '../__tests__/invite.fixtures';
+import { createInvite, createInvitePreview } from '../__tests__/invite.fixtures';
 import {
   invalidateAfterRedeem,
   invalidateOnInviteNotification,
@@ -36,9 +36,10 @@ describe('invite-cache', () => {
     it('새 요약을 바로 넣고 이전 코드 미리보기를 지운다', () => {
       // Given
       const myInvite = createInvite({ code: 'B7TZ2N' });
-      queryClient.setQueryData(INVITE_QUERY_KEYS.preview({ inviteCode: 'K7M2QX' }), {
-        inviter: { name: null, profileImage: null },
-      });
+      queryClient.setQueryData(
+        INVITE_QUERY_KEYS.preview({ inviteCode: 'K7M2QX' }),
+        createInvitePreview(),
+      );
 
       // When
       setMyInviteInCache(queryClient, myInvite);
@@ -54,9 +55,10 @@ describe('invite-cache', () => {
   describe('invalidateAfterRedeem', () => {
     it('refreshOnInviteChange로 밝힌 조회와 내 정보를 다시 불러오고 쓴 코드의 미리보기를 지운다', async () => {
       // Given
-      queryClient.setQueryData(INVITE_QUERY_KEYS.preview({ inviteCode: 'K7M2QX' }), {
-        inviter: { name: null, profileImage: null },
-      });
+      queryClient.setQueryData(
+        INVITE_QUERY_KEYS.preview({ inviteCode: 'K7M2QX' }),
+        createInvitePreview(),
+      );
       queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser());
 
       // When

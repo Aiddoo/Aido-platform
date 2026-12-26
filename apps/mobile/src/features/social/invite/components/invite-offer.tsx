@@ -83,7 +83,7 @@ function OfferLine({ label, value }: { label: string; value: string }) {
       <Text size="b2" weight="bold">
         {label}
       </Text>
-      <Text size="b3" color="muted" align="right" className="shrink">
+      <Text size="b3" color="muted" align="end" className="shrink">
         {value}
       </Text>
     </HStack>

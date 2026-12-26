@@ -9,6 +9,7 @@ import { redemptionResultSchema } from '../domains/invite-redemption.model';
 import { invitedFriendSchema } from '../domains/invited-friend.model';
 import {
   invitedFriendsResponseSchema,
+  invitePreviewWithRewardsResponseSchema,
   redeemResponseSchema,
 } from '../schemas/invite-response.schema';
 import {
@@ -77,7 +78,7 @@ describe('toRedemptionResult', () => {
 describe('toInvitePreview', () => {
   it('공개하지 않는 태그는 빼고 이름과 프로필만 옮긴다', () => {
     // Given
-    const dto = createInvitePreviewDto();
+    const dto = invitePreviewWithRewardsResponseSchema.parse(createInvitePreviewDto());
 
     // When
     const preview = toInvitePreview(dto);

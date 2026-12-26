@@ -9,6 +9,7 @@ import type { ErrorCodeType } from '@aido/api/errors';
 import { createApiError } from '@src/testing/api-error';
 import { defineFixture } from '@src/testing/fixture';
 
+import { invitePreviewSchema } from '../domains/invite-preview.model';
 import { redemptionResultSchema } from '../domains/invite-redemption.model';
 import { inviteRewardProgramSchema } from '../domains/invite-reward-program.model';
 import { inviteSchema } from '../domains/invite.model';
@@ -40,6 +41,11 @@ const REWARD_PROGRAM: InviteRewardProgram = {
 export const createInviteRewardProgram = defineFixture(inviteRewardProgramSchema, REWARD_PROGRAM);
 
 export const createInvitePreviewDto = defineFixture(invitePreviewResponseSchema, {
+  inviter: { name: '민지', profileImage: 'orange_tabby' },
+  rewardProgram: REWARD_PROGRAM,
+});
+
+export const createInvitePreview = defineFixture(invitePreviewSchema, {
   inviter: { name: '민지', profileImage: 'orange_tabby' },
   rewardProgram: REWARD_PROGRAM,
 });
