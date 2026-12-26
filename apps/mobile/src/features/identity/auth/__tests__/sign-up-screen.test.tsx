@@ -399,6 +399,8 @@ describe('SignUpScreen', () => {
       await agreeAll();
       await fireEvent.press(screen.getByRole('button', { name: START }));
       await screen.findAllByText(new NetworkError().message);
+      // 안내가 먼저 뜨고 제출 중 표시는 그다음 렌더에 꺼진다. 꺼져야 시트를 내릴 수 있다
+      await waitFor(() => expect(screen.getByRole('button', { name: START })).toBeEnabled());
 
       // When
       await act(async () => dismissTopSheetByUser());
