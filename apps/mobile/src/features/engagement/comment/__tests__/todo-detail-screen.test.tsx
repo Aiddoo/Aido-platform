@@ -36,7 +36,6 @@ import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { noop } from 'es-toolkit';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { State } from 'react-native-gesture-handler';
@@ -1014,6 +1013,7 @@ describe('TodoDetailRoute', () => {
     // ⋯ 메뉴는 누른 칸과 그려진 자리를 재야 열리고 눌린다
     setupViewMeasurePerTest({ measure: [0, 0, 32, 24, 300, 200] });
 
+    /** 메뉴의 누름은 확인 시트가 답을 받아야 끝난다. 시트를 닫는 `act` 안에서 함께 기다리게 약속을 돌려준다 */
     async function confirmDeleteWhileRequestIsOpen() {
       const { httpClient } = await renderTodoDetail();
       const removal = Promise.withResolvers<Awaited<ReturnType<HttpClient['delete']>>>();
@@ -1021,49 +1021,45 @@ describe('TodoDetailRoute', () => {
       await fireEvent.press(screen.getByTestId(`todo-comment-more-${COMMENT_ID}`));
       const deleteItem = await screen.findByTestId('todo-comment-delete');
       await layoutOpenMenu({ x: 0, y: 240, width: 200, height: 160 });
+      let menuPress: Promise<void> = Promise.resolve();
       await act(async () => {
-        // 메뉴 누름은 확인 시트의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
-        fireEvent.press(deleteItem).catch(noop);
+        menuPress = fireEvent.press(deleteItem);
       });
       await screen.findByText('댓글을 삭제할까요?');
       const confirm = screen.getAllByRole('button', { name: '삭제' }).at(-1);
       if (confirm == null) {
         throw new Error('확인 버튼이 없습니다');
       }
-      // 확인 누름은 요청이 끝나야 풀린다. 그리기만 마치고 약속은 쥔다
-      let confirmPress: Promise<void> = Promise.resolve();
-      await act(async () => {
-        confirmPress = fireEvent.press(confirm);
-      });
+      await fireEvent.press(confirm);
       await act(deliverQueryNotifications);
 
-      return { httpClient, removal, confirmPress: () => confirmPress };
+      return { httpClient, removal, menuPress: () => menuPress };
     }
 
     it('요청 중 행이 빠졌다가 실패하면 댓글을 되돌리고 확인 시트를 남긴다', async () => {
       // Given
-      const { removal, confirmPress } = await confirmDeleteWhileRequestIsOpen();
+      const { removal, menuPress } = await confirmDeleteWhileRequestIsOpen();
       // 기기처럼 응답보다 낙관적 갱신이 먼저 그려져 행이 빠져도 확인 시트는 진행 중으로 남는다
       expect(screen.queryByText('오늘도 화이팅!')).toBeNull();
       expect(screen.getByText('댓글을 삭제할까요?')).toBeOnTheScreen();
 
       // When
-      await act(async () => {
-        removal.reject(new NetworkError());
-        await confirmPress();
-      });
+      await act(async () => removal.reject(new NetworkError()));
       await act(deliverQueryNotifications);
 
       // Then
       expect(screen.getByText('오늘도 화이팅!')).toBeOnTheScreen();
       expect(screen.getByText('댓글을 삭제할까요?')).toBeOnTheScreen();
       expect(screen.getAllByRole('button', { name: '삭제' }).at(-1)).toBeEnabled();
-      await fireEvent.press(screen.getByRole('button', { name: '취소' }));
+      await act(async () => {
+        await fireEvent.press(screen.getByRole('button', { name: '취소' }));
+        await menuPress();
+      });
     });
 
     it('이미 지워진 댓글이면 지운 것과 같아 행을 뺀 채 확인 시트를 닫는다', async () => {
       // Given
-      const { removal, confirmPress } = await confirmDeleteWhileRequestIsOpen();
+      const { removal, menuPress } = await confirmDeleteWhileRequestIsOpen();
 
       // When
       await act(async () => {
@@ -1075,7 +1071,7 @@ describe('TodoDetailRoute', () => {
             }),
           ),
         );
-        await confirmPress();
+        await menuPress();
       });
       await act(deliverQueryNotifications);
 
