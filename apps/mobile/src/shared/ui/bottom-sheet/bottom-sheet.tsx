@@ -54,6 +54,7 @@ export function BottomSheet({
       {...surface}
       {...presentation}
       ref={sheetRef}
+      style={SHARED_SHEET_STYLES.sheet}
       scrollableRef={scrollableRef}
       dismissible={isDismissible}
     >

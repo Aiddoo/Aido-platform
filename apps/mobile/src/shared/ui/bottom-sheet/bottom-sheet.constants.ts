@@ -10,6 +10,8 @@ const SHEET_FOOTER_PADDING_TOP = 12;
 const SHEET_BODY_MIN_HEIGHT_WITH_FOOTER = 60;
 
 export const SHARED_SHEET_STYLES = StyleSheet.create({
+  // 없으면 긴 내용이 시트를 다 채워 footer가 그 높이만큼 화면 밖으로 밀린다. TrueSheet 웹 판의 내용 자리와 같은 값이다
+  sheet: { flexShrink: 1 },
   // 위 여백은 HeroUI `BottomSheet.Content`가 플랫폼 손잡이에 맞춰 준다(Android는 손잡이가 내용 위에 그려진다)
   container: { paddingHorizontal: 0, paddingBottom: 0 },
   body: {
