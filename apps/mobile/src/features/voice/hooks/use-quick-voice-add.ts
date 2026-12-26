@@ -12,7 +12,6 @@ import { getNowInstant } from '@src/shared/date/clock';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { onlineManager, useMutation, useMutationState, useQuery } from '@tanstack/react-query';
 import { type Dispatch, useEffect, useEffectEvent } from 'react';
-import { z } from 'zod';
 
 import { PlanRequestPolicy } from '../domains/plan-request.model';
 import { type PlanReviewDraft, PlanReviewDraftPolicy } from '../domains/plan-review-draft.model';
@@ -183,8 +182,6 @@ function useAddRequest({ state, send, draft }: UseAddRequestOptions) {
   }, [adding]);
 }
 
-const writtenTodoSchema = z.object({ todoId: z.number() });
-
 /** 되돌리기는 적은 할 일을 바로 지운다. 그 사이 고치거나 끝낸 할 일은 지우지 않게 되돌리기를 닫는다 */
 function useUndoRequest({ state, send, draft }: UseAddRequestOptions) {
   const todoDeletionSession = useTodoDeletionSession();
@@ -198,7 +195,10 @@ function useUndoRequest({ state, send, draft }: UseAddRequestOptions) {
 
   const isRewritten = useMutationState({
     filters: { mutationKey: TODO_MUTATION_KEYS.listWrites(), status: 'pending' },
-    select: ({ state: { variables } }) => writtenTodoSchema.safeParse(variables).data?.todoId,
+    select: ({ state: { variables } }) =>
+      typeof variables === 'object' && variables != null && 'todoId' in variables
+        ? variables.todoId
+        : null,
   }).some((writtenId) => addedTodos?.some(({ id }) => id === writtenId));
 
   const handleRewritten = useEffectEvent(endUndo);

@@ -1,9 +1,6 @@
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
-import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useTodayKey } from '@src/shared/hooks/use-today-key';
+import { useFormatSpokenSchedule } from '@src/features/planning/todo/hooks/use-format-spoken-schedule';
 import { useTranslation } from '@src/shared/i18n';
 import { HStack, useAppToast } from '@src/shared/ui';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 
 import type { QuickVoiceState } from '../domains/quick-voice.model';
@@ -57,12 +54,7 @@ function AddedTodosNoticeToast({ value, onUndo }: AddedTodosNoticeProps) {
 AddedTodosNotice.Toast = AddedTodosNoticeToast;
 
 function useAddedTodosLabel({ origin, todos }: AddedTodos): string {
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
-  const dateFormatContext = useDateFormatContext();
-  const todayKey = useTodayKey();
+  const formatSchedule = useFormatSpokenSchedule();
 
-  return formatAddedTodos(
-    { origin, todos },
-    { todayKey, timeFormat: preference.timeFormat, dateFormatContext },
-  );
+  return formatAddedTodos({ origin, todos }, { formatSchedule });
 }
