@@ -33,8 +33,7 @@ export const locationReadingSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('denied') }),
   z.object({
     status: z.literal('unavailable'),
-    // 1.18.0까지 기기에 저장한 값에는 까닭이 없다
-    reason: unavailableReasonSchema.default('notFound'),
+    reason: unavailableReasonSchema,
     revision: revisionSchema,
   }),
   z.object({

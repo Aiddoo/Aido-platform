@@ -16,18 +16,18 @@
 
 설정 한 줄(`CACHE_TYPE`)로 in-memory → Redis·Valkey로 바뀐다.
 
-| 층              | 형태                                                                                                                                               |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 범용 저장소     | [CacheStorePort](../src/platform/cache/cache-store.port.ts)(`get(key, schema)`·`set(key, value, ttlMs)`·`del`·`mget`·`mset`·`delByPattern`·`wrap`) |
-| slice 의미 캐시 | `DailyCompletionCachePort` 등. 키·TTL·무효화 규칙은 `<noun>.keyspace.ts`가 가진다                                                                  |
+| 층              | 형태                                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 범용 저장소     | [CacheStorePort](../src/platform/cache/cache-store.port.ts)(`get(key, schema)`·`set(key, value, ttlMs)`·`del`·`mget`·`wrap`) |
+| slice 의미 캐시 | `DailyCompletionCachePort` 등. 키·TTL·무효화 규칙은 `<noun>.keyspace.ts`가 가진다                                            |
 
 - UseCase는 의미 Port만 안다. Redis key·TTL·sentinel·패턴은 keyspace가 소유하고 운영 key와 TTL을 바꾸지 않는다(`platform/cache/keyspace`의 계약 spec이 기존 키·TTL 호환을 검사한다).
-- 어댑터: `InMemoryCacheStore`는 `lru-cache`(`CACHE_MAX_ITEMS`·TTL), `RedisCacheStore`는 ioredis(Valkey는 URL만 바꾼다). 패턴 삭제는 `KEYS`가 아니라 `SCAN`이다.
+- 어댑터: `InMemoryCacheStore`는 `lru-cache`(`CACHE_MAX_ITEMS`·TTL), `RedisCacheStore`는 ioredis(Valkey는 URL만 바꾼다).
 - TTL은 밀리초 숫자(`ttlMs`)다. 생략하면 `CACHE_DEFAULT_TTL_MS`, 0이면 저장하지 않는다. `wrap`은 같은 key의 동시 미스에서 factory를 한 번만 부른다.
 - 장애 계약은 fail-open이다: 읽기는 미스와 같고 쓰기는 던지지 않는다.
 - 값은 읽을 때 Zod로 검증하고 다르면 미스다(배포 사이 값 모양이 달라도 안전). 직렬화는 JSON 하나이고 Temporal은 문자열로 저장한다.
 - 범용 `wrap`은 미스 뒤 factory 값을 그대로 저장한다. 쓰기의 커밋 뒤 무효화보다 늦게 끝난 읽기가 커밋 전 값을 다시 저장해 TTL 동안 남길 수 있으므로, 그러면 안 되는 캐시는 세대를 쓴다. 일간 완료·친구 화면 할 일은 세대를 키에 넣고, 권한(`subscription:status:v2`)·프로필(`auth:user-profile`)·설정(`user-settings:preference`)·세션(`auth:session`)·미읽음 수(2분)·푸시 토큰·카테고리 목록·친구 id·친구 수(5분)는 키를 두고 [GenerationGuardedCache](../src/platform/cache/generation-guarded-cache.ts)로 factory 전에 읽은 세대가 그대로일 때만 저장한다. 세대 키는 값 키 옆의 `*-generation` 키다. 같은 세대에서 난 동시 미스는 factory를 한 번만 부르고, 무효화 뒤에 온 미스는 그 전 factory를 기다리지 않는다. 세션 회전은 세대를 두고 값만 지워 갱신한 세션을 다시 캐시한다.
-- 세대 무효화는 세대 키만 바꾼다. 이전 세대 값은 닿지 않고 짧은 값 TTL(친구 화면 1분·일간 완료 10분)에 사라지므로, Redis 키 전체를 훑는 `delByPattern`(SCAN)을 요청 경로에서 기다리지 않는다.
+- 세대 무효화는 세대 키만 바꾼다. 이전 세대 값은 닿지 않고 짧은 값 TTL(친구 화면 1분·일간 완료 10분)에 사라지므로, 키를 패턴으로 훑어 지우는 기능을 두지 않는다.
 - 캐시·dedup·throttler 저장소의 계약 suite([test/contracts/platform](../test/contracts/platform))를 in-memory(unit)와 Redis·Valkey 컨테이너([redis-adapters.integration-spec.ts](../test/integration/platform/redis/redis-adapters.integration-spec.ts))에서 같이 돌린다.
 - slice 캐시 어댑터는 `CacheStorePort`만 받는다(사례: [daily-completion.cache.ts](../src/modules/insights/daily-completions/infrastructure/cache/daily-completion.cache.ts), weather `weather-report.cache.ts`). 다른 캐시 진입점을 만들지 않는다.
 - 날씨 캐시(칸 리포트·latest·가용성·대기질·측정소, 격자 예보)도 `CACHE_TYPE=memory`면 프로세스 메모리에 있어 배포마다 사라진다. 배포 뒤 활성 칸마다 WeatherKit 호출이 약 2번(가용성·리포트) 다시 나가고, 6시간 latest 폴백도 함께 사라져 그 사이 WeatherKit 장애는 `WEATHER_1901`이 된다. 배포당 이 호출이 월 예산(`weather.weatherkit.monthly-budget.*` 경보)에 눈에 띄거나 폴백 손실이 문제가 되면, 인스턴스 수와 상관없이 같은 서버의 Valkey로 `CACHE_TYPE=redis`를 켠다([아래 체크리스트](#redisvalkey를-켤-때)). 지금은 바꾸지 않는다.

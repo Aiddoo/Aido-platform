@@ -238,6 +238,64 @@ describe("PgBossJobQueueAdapter 내구성 통합 테스트 (실제 PostgreSQL)",
     }, WORKER_WAIT);
   });
 
+  it("서버가 내려간 사이 놓친 예약은 missed가 once면 켤 때 한 번만 보내고 skip이면 보내지 않는다", async () => {
+    // Given
+    const client = testDatabase.getClient();
+    // 켤 때의 60초 발송 창과 겹치지 않게 DB 시계로 6시간 전을 고른다
+    const {
+      rows: [missedAt],
+    } = await client.execute<{ cron: string }>(
+      sql`SELECT to_char((now() - interval '6 hours') AT TIME ZONE 'UTC', 'FMMI FMHH24 * * *') AS cron`,
+    );
+    if (missedAt == null) {
+      throw new Error("DB 시각을 읽지 못했다");
+    }
+    const schedule = { cron: missedAt.cron, timezone: "UTC", payload: { documentId: 7 } } as const;
+    const once = documentQueue("integration-missed-once", {
+      schedules: [{ ...schedule, key: "daily-once", missed: "once" }],
+    });
+    const skip = documentQueue("integration-missed-skip", {
+      schedules: [{ ...schedule, key: "daily-skip", missed: "skip" }],
+    });
+    await jobQueue.registerSchedules(once);
+    await jobQueue.registerSchedules(skip);
+    await jobQueue.stop();
+    // 4일 전에 등록하고 3일 전에 내려간 서버로 만든다. pg-boss는 sent_on보다 늦은 회차만 보낸다
+    await client.execute(
+      sql`UPDATE pgboss.schedule SET created_on = now() - interval '4 days', sent_on = now() - interval '4 days' WHERE name IN (${once.name}, ${skip.name})`,
+    );
+    await client.execute(sql`UPDATE pgboss.version SET cron_on = now() - interval '3 days'`);
+    const restart = async () => {
+      jobQueue = createJobQueue();
+      await jobQueue.start();
+      // 배포마다 도는 스케줄 재등록이 놓친 실행을 지우거나 다시 만들지 않는지 함께 본다
+      await jobQueue.registerSchedules(once);
+      await jobQueue.registerSchedules(skip);
+    };
+
+    // When
+    await restart();
+    await vi.waitFor(async () => {
+      expect(await boss.findJobs(once.name)).toHaveLength(1);
+    }, WORKER_WAIT);
+    await jobQueue.stop();
+    await client.execute(sql`UPDATE pgboss.version SET cron_on = now() - interval '50 seconds'`);
+    await restart();
+    await vi.waitFor(async () => {
+      const {
+        rows: [pass],
+      } = await client.execute<{ ran: boolean }>(
+        sql`SELECT cron_on > now() - interval '40 seconds' AS ran FROM pgboss.version`,
+      );
+      expect(pass?.ran).toBe(true);
+    }, WORKER_WAIT);
+
+    // Then
+    const onceJobs = await boss.findJobs(once.name);
+    expect(onceJobs.map((job) => job.data)).toEqual([{ documentId: 7 }]);
+    expect(await boss.findJobs(skip.name)).toHaveLength(0);
+  });
+
   it("업무 트랜잭션 rollback 시 업무 row와 queue row가 함께 사라진다", async () => {
     // Given
     const client = testDatabase.getClient();

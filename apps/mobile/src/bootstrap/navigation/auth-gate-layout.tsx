@@ -15,7 +15,6 @@ import { useBindSelectedTabPath } from '@src/shared/navigation/selected-tab-path
 import { useAppTheme } from '@src/shared/providers/theme-provider';
 import type { ScreenName } from '@src/shared/utils/to-screen-name';
 import { useIsRestoring } from '@tanstack/react-query';
-import { noop } from 'es-toolkit';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -80,7 +79,7 @@ export function AuthGateLayout() {
       return;
     }
     // 첫 화면이 그려진 다음 프레임에 내려야 앞 화면이 비치지 않는다
-    const frameId = requestAnimationFrame(() => SplashScreen.hideAsync().catch(noop));
+    const frameId = requestAnimationFrame(() => SplashScreen.hide());
     return () => cancelAnimationFrame(frameId);
   }, [isSplashDone]);
 
@@ -88,11 +87,7 @@ export function AuthGateLayout() {
     if (!isEntryPending) {
       return;
     }
-    // 이미 내려갔으면 실패해도 화면은 그대로다
-    const timer = setTimeout(
-      () => SplashScreen.hideAsync().catch(noop),
-      NOTIFICATION_ENTRY_HOLD_MAX_MS,
-    );
+    const timer = setTimeout(() => SplashScreen.hide(), NOTIFICATION_ENTRY_HOLD_MAX_MS);
     return () => clearTimeout(timer);
   }, [isEntryPending]);
 

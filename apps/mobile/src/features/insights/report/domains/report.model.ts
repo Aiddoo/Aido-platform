@@ -54,7 +54,7 @@ export const aiReportSchema = z.object({
   dailyCompletions: z.array(dailyCompletionSchema).nullable(),
   aiSummary: z.string(),
   aiTips: z.array(z.string()),
-  aiContentSource: z.enum(AI_REPORT_CONTENT_SOURCES).nullable(),
+  aiContentSource: z.enum(AI_REPORT_CONTENT_SOURCES),
   hasActivity: z.boolean(),
   generatedAt: instantSchema,
 });

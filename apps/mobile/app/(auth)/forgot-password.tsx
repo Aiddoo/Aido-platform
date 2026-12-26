@@ -228,10 +228,7 @@ function VerificationCodeStep({
         form.setValue('code', code, { shouldValidate: true });
         onNext();
       }}
-      onResend={async () => {
-        await onResend();
-        return { retryAfterSeconds: null };
-      }}
+      onResend={onResend}
     />
   );
 }

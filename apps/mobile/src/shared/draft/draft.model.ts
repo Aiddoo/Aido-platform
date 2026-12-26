@@ -57,8 +57,8 @@ export type DraftRestoreResult<TValue> =
   | { status: 'restored'; value: TValue }
   | { status: 'discarded'; reason: DraftDiscardReason };
 
-export function isDraftExpired(entry: DraftEntry, now: number, ttlMs: number = DRAFT_TTL_MS) {
-  return now - entry.savedAt >= ttlMs;
+export function isDraftExpired(entry: DraftEntry, now: number) {
+  return now - entry.savedAt >= DRAFT_TTL_MS;
 }
 
 /** 초안을 쓰기 시작한 뒤 서버 원본이 바뀌었으면 초안은 낡은 원본 위에서 쓴 글이다. */

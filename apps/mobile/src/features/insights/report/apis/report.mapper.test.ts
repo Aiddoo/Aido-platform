@@ -1,10 +1,11 @@
-import { aiReportResponseSchema, reportStatusResponseSchema } from '@aido/api/contracts/ai/v1';
+import { reportStatusResponseSchema } from '@aido/api/contracts/ai/v1';
 
 import { reportStatusSchema } from '../domains/report-status.model';
 import { aiReportSchema } from '../domains/report.model';
+import { reportEnvelopeSchema } from '../schemas/report-response.schema';
 import { toAiReport, toAiReportPage, toReportStatus } from './report.mapper';
 
-const reportDto = aiReportResponseSchema.parse({
+const reportDto = reportEnvelopeSchema.parse({
   report: {
     id: 7,
     type: 'MONTHLY',
@@ -45,9 +46,12 @@ describe('toAiReportPage', () => {
     expect(page.nextCursor).toBe(7);
   });
 
-  it('이어 받기가 없던 서버의 응답은 마지막 쪽으로 읽는다', () => {
+  it('다음 쪽이 없으면 이어 받을 커서를 남기지 않는다', () => {
     // When
-    const page = toAiReportPage({ reports: [reportDto] });
+    const page = toAiReportPage({
+      reports: [reportDto],
+      pagination: { hasNext: false, nextCursor: null, size: 20 },
+    });
 
     // Then
     expect(page.items).toHaveLength(1);

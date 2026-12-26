@@ -1,10 +1,7 @@
 import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { toUser } from '@src/features/identity/user/apis/user.mapper';
-import {
-  type CurrentUserResponse,
-  currentUserResponseSchema,
-} from '@src/features/identity/user/schemas/user-response.schema';
+import { type CurrentUserResponse } from '@src/features/identity/user/schemas/user-response.schema';
 import { type Instant, toInstant } from '@src/shared/date/instant';
 
 import {
@@ -277,20 +274,6 @@ describe('getSubscriptionReceiptViewModel', () => {
       // Then
       expect(result).toMatchObject({ details: { banked: { days: 7, endsAt: null } } });
     });
-
-    it('유예 칸을 보내지 않는 옛 서버 응답이면 지금처럼 끝나는 날을 보인다', () => {
-      // Given
-      const { premiumBillingGraceEndsAt: _omitted, ...me } = PREMIUM_ME_EXAMPLES.billingGrace;
-
-      // When
-      const result = createReceipt(currentUserResponseSchema.parse(me));
-
-      // Then
-      expect(result).toMatchObject({
-        details: { billing: { type: 'subscriptionEndsOn', date: GRACE_ENDS_AT } },
-        endingNotice: null,
-      });
-    });
   });
 
   describe('초대 보상', () => {
@@ -428,7 +411,7 @@ describe('getSubscriptionReceiptViewModel', () => {
     it.each([
       ['서버가 연간이라고 보내면 연간', 'ANNUAL', 'annual'],
       ['서버가 월간이라고 보내면 월간', 'MONTHLY', 'monthly'],
-      ['구버전 서버나 모르는 상품이라 없으면 요금제 없이', undefined, null],
+      ['모르는 상품이라 없으면 요금제 없이', null, null],
     ] as const)('%s 요금제 줄을 보인다', (_case, premiumPlanType, planType) => {
       // When
       const result = createReceipt(createRenewingMe({ premiumPlanType }));

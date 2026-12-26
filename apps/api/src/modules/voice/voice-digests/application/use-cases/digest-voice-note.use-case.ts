@@ -154,7 +154,7 @@ export class DigestVoiceNoteUseCase {
         toleranceSeconds: VOICE_NOTE_DURATION_TOLERANCE_SECONDS,
       })
     ) {
-      // 1.15.1은 출시 앱 호환을 위해 거절하지 않고 경보만 올린다(1.15.2부터 거절)
+      // 1.15.1 이하 앱이 있어 거절하지 않고 경보만 올린다. 그 앱의 활성 비율이 기준 아래면 지운다(compatibility.md)
       this.#dependencies.alert.raise({
         ...VoiceDigestAlerts.DURATION_OVER_LIMIT,
         details: {

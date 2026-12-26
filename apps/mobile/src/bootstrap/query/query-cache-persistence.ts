@@ -22,7 +22,7 @@ export const QUERY_CACHE_STORAGE_KEY = 'aido.query-cache';
 const QUERY_CACHE_OWNER_KEY = 'aido.query-cache.owner';
 
 /** 영속 쿼리의 키나 클라이언트 모델의 모양이 바뀌면 올려 이전 캐시를 버린다 */
-const QUERY_CACHE_SCHEMA_VERSION = 7;
+const QUERY_CACHE_SCHEMA_VERSION = 8;
 
 // 영속하지 않는 조회도 저장을 유발해 3초 폴링 중에는 분당 12번으로 묶는다.
 const QUERY_CACHE_PERSIST_THROTTLE_MS = 5 * SECOND_MS;

@@ -2,8 +2,8 @@ import { vi } from "vitest";
 
 import { TodoCategoryCacheAdapter } from "#api/modules/planning/todo-categories/infrastructure/adapters/todo-category-cache.adapter";
 import { TodoCategoryCacheKey } from "#api/modules/planning/todo-categories/infrastructure/cache/todo-category-cache.keyspace";
-import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 
 import {
   FRIEND_TODOS_INITIAL_GENERATION,
@@ -32,11 +32,11 @@ function createDeferred(): Deferred {
 }
 
 describe("TodoCacheAdapter — 친구 Todo generation 캐시", () => {
-  let backend: InMemoryCacheStore;
+  let backend: InspectableCacheStore;
   let adapter: TodoCacheAdapter;
 
   beforeEach(() => {
-    backend = new InMemoryCacheStore({
+    backend = new InspectableCacheStore({
       defaultTtlMs: 60_000,
       maxItems: 100,
     });
@@ -223,7 +223,7 @@ describe("TodoCacheAdapter — 친구 Todo generation 캐시", () => {
 describe("TodoCacheAdapter — 할 일 쓰기의 카테고리 목록 무효화", () => {
   it("카테고리 목록 세대를 바꿔 쓰기 커밋 전에 센 todoCount가 다시 저장되지 않는다", async () => {
     // Given
-    const backend = new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
+    const backend = new InspectableCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
     const categoryCache = new TodoCategoryCacheAdapter(backend);
     const adapter = new TodoCacheAdapter(backend, categoryCache);
     const userId = UserId.reconstitute("user-1");

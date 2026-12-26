@@ -30,7 +30,7 @@ import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { Skeleton } from 'heroui-native';
 import { useState } from 'react';
-import { match, P } from 'ts-pattern';
+import { match } from 'ts-pattern';
 
 import type { ReportChart } from '../constants/report.events';
 import { isReportPremiumRequiredError, isReportUnavailableError } from '../domains/report.error';
@@ -294,7 +294,7 @@ function ActivityReportCoach({ report }: { report: AiReport }) {
             {t('report.coach.templateTitle')}
           </Text>
         ))
-        .with('AI', P.nullish, () => (
+        .with('AI', () => (
           <HStack align="center" gap={6}>
             <AiFilledIcon
               width={fontScaledSize(16)}

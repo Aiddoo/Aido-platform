@@ -18,8 +18,6 @@ jest.mock('expo-constants', () => {
           extra: {
             env: 'development',
             apiUrl: 'http://localhost:3000',
-            isDevelopment: true,
-            isProduction: false,
           },
         },
       },
@@ -60,7 +58,7 @@ jest.mock('expo-linking', () => ({
 }));
 // 네이티브 스플래시가 없어 호출이 reject한다. 숨김 시점을 보는 테스트가 호출 기록을 읽는다.
 jest.mock('expo-splash-screen', () => ({
-  hideAsync: jest.fn(async () => {}),
+  hide: jest.fn(),
   preventAutoHideAsync: jest.fn(async () => {}),
 }));
 jest.mock(

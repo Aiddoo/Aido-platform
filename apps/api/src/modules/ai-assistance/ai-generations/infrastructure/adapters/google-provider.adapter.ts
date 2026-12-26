@@ -1,4 +1,4 @@
-import { createGoogleGenerativeAI, type GoogleLanguageModelOptions } from "@ai-sdk/google";
+import { createGoogle, type GoogleLanguageModelOptions } from "@ai-sdk/google";
 import { Inject, Injectable } from "@nestjs/common";
 
 import {
@@ -56,9 +56,7 @@ export class GoogleProviderAdapter extends AiProviderAdapter {
     super();
     const { apiKey, model } = config.providers.google;
     this.#model =
-      apiKey == null
-        ? null
-        : { id: `${this.id}:${model}`, model: createGoogleGenerativeAI({ apiKey })(model) };
+      apiKey == null ? null : { id: `${this.id}:${model}`, model: createGoogle({ apiKey })(model) };
   }
 
   getModel(): AiProviderModel | null {

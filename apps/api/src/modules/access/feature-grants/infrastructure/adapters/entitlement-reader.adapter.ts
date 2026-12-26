@@ -55,11 +55,6 @@ export class EntitlementReaderAdapter implements EntitlementReaderPort {
     return (await this.#featureEntitlement(userId, feature, "latest")).limit;
   }
 
-  async getHorizonDays(userId: UserId, feature: PlanHorizonFeatureKey): Promise<number> {
-    const { plan } = await this.#resolve(userId, "cached");
-    return resolveHorizonDays({ plan, feature });
-  }
-
   async getHorizonDaysInTransaction(
     userId: UserId,
     feature: PlanHorizonFeatureKey,

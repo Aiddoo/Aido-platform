@@ -1,4 +1,3 @@
-import { ErrorCode } from '@aido/api/errors';
 import { i18n } from '@src/shared/i18n';
 
 import { resolveMessage } from './ky-error';
@@ -25,19 +24,6 @@ describe('resolveMessage (KyHttpClient의 4xx → ApiError 분기에서 사용)'
 
     // Then
     expect(message).toBe('To-do not found');
-  });
-
-  it('보안 마스킹 그룹(EMAIL_0502/0507)은 두 언어 모두 동일 문구를 사용한다', async () => {
-    // When
-    const koMasked = resolveMessage(ErrorCode.EMAIL_0502, '');
-    const koOther = resolveMessage(ErrorCode.EMAIL_0507, '');
-    await i18n.changeLanguage('en');
-    const enMasked = resolveMessage(ErrorCode.EMAIL_0502, '');
-    const enOther = resolveMessage(ErrorCode.EMAIL_0507, '');
-
-    // Then
-    expect(koMasked).toBe(koOther);
-    expect(enMasked).toBe(enOther);
   });
 
   it('미지 코드는 서버 메시지, 그것도 없으면 폴백을 사용한다', () => {

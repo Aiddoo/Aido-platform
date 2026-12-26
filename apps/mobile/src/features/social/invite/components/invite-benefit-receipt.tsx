@@ -142,7 +142,7 @@ function InviteBenefitReceiptLoading() {
           <TextSkeleton size="b2" className="w-24" />
         </HStack>
 
-        <Skeleton className="mx-9 h-8 rounded" />
+        <Skeleton className="mx-9 h-8 rounded-lg" />
       </VStack>
     </ScallopedContainer>
   );

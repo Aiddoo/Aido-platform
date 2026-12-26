@@ -1,16 +1,10 @@
-import {
-  aiReportListResponseSchema,
-  aiReportResponseSchema,
-  reportStatusResponseSchema,
-} from '@aido/api/contracts/ai/v1';
+import { reportStatusResponseSchema } from '@aido/api/contracts/ai/v1';
 import type { HttpClient } from '@src/core/ports/http-client';
 import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 
 import type { GetAiReportsQuery } from '../schemas/report-list-request.schema';
+import { reportEnvelopeSchema, reportPageEnvelopeSchema } from '../schemas/report-response.schema';
 import { toAiReport, toAiReportPage, toReportStatus } from './report.mapper';
-
-/** 서버를 1.19.0 전으로 되돌리면 pagination이 없다. 목록이 막히지 않게 마지막 쪽으로 받는다 */
-const reportPageResponseSchema = aiReportListResponseSchema.partial({ pagination: true });
 
 export class ReportApi {
   readonly #httpClient: HttpClient;
@@ -33,7 +27,7 @@ export class ReportApi {
         signal,
         params: { type, cursor, limit },
       }),
-      reportPageResponseSchema,
+      reportPageEnvelopeSchema,
       toAiReportPage,
       '[ReportApi] Invalid getReports response',
     );
@@ -41,7 +35,7 @@ export class ReportApi {
   getReportById = async (id: number, signal?: AbortSignal) =>
     parseApiResponse(
       await this.#httpClient.get(`v1/ai/reports/${id}`, { signal }),
-      aiReportResponseSchema,
+      reportEnvelopeSchema,
       (dto) => toAiReport(dto.report),
       '[ReportApi] Invalid getReportById response',
     );

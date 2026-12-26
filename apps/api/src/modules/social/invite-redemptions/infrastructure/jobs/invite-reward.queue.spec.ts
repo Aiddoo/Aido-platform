@@ -3,7 +3,6 @@ import { INVITEE_ACTIVITY_SUBSCRIPTION } from "../event-handlers/invitee-activit
 import {
   INVITE_MAINTENANCE_QUEUE,
   INVITE_REWARD_QUEUE,
-  InviteMaintenanceJobKey,
   InviteQualifyReminderJobKey,
   InviteRewardJobKey,
 } from "./invite-reward.queue.js";
@@ -42,7 +41,6 @@ describe("초대 수락 큐 계약", () => {
         kind: "retry",
         runDate: Temporal.PlainDate.from("2028-03-01"),
       }),
-      InviteMaintenanceJobKey.catchUp(Temporal.PlainDate.from("2028-03-01")),
       InviteQualifyReminderJobKey.of(REDEMPTION_ID, Temporal.Instant.from("2028-03-02T09:00:00Z")),
     ];
 
@@ -51,7 +49,6 @@ describe("초대 수락 큐 계약", () => {
       "invite-reward:c0000000000000000000rdm01:redeemed",
       "invite-reward:c0000000000000000000rdm01:qualified",
       "invite-reward:c0000000000000000000rdm01:retry:2028-03-01",
-      "invite-maintenance_2028-03-01",
       "invite-qualify-reminder:c0000000000000000000rdm01:2028-03-02T09:00:00.000Z",
     ]);
   });

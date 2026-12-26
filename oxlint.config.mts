@@ -163,10 +163,19 @@ export default defineConfig({
       },
     },
     {
+      files: ['apps/api/test/**/*.ts'],
+      // 출시된 앱이 읽던 모양을 그대로 고정하는 검사라 옛 z.cuid()를 남긴다
+      excludeFiles: ['apps/api/test/e2e/platform/released-client-compatibility.e2e-spec.ts'],
+      rules: {
+        'no-restricted-properties': restrictedProperties('zodCuid'),
+      },
+    },
+    {
       files: ['apps/api/src/**/*.{ts,tsx}', 'packages/*/src/**/*.ts'],
       rules: {
         'no-restricted-properties': restrictedProperties(
           'zodNativeEnum',
+          'zodCuid',
           'zodPassthrough',
           'zodStrict',
           'zodMerge',

@@ -47,7 +47,6 @@ import { LifestyleIndexProviderPort } from "#api/modules/weather/weather-reports
 import { SunTimeProviderPort } from "#api/modules/weather/weather-reports/application/ports/sun-time-provider.port";
 import { WeatherForecastProviderPort } from "#api/modules/weather/weather-reports/application/ports/weather-forecast-provider.port";
 import { WeatherReportProviderPort } from "#api/modules/weather/weather-reports/application/ports/weather-report-provider.port";
-import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { DRIZZLE } from "#api/platform/database/database.client";
 import { configureApplication } from "#api/platform/http/configure-application";
@@ -67,6 +66,7 @@ import { FakeAdminNotifier } from "#test/doubles/operations/fake-admin-notifier"
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { FakeLogger } from "#test/doubles/platform/fake-logger";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
+import { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 import { FakeAirQualityProvider } from "#test/doubles/weather/fake-air-quality.provider";
 import { FakeLifestyleIndexProvider } from "#test/doubles/weather/fake-lifestyle-index.provider";
 import { FakeSunTimeProvider } from "#test/doubles/weather/fake-sun-time.provider";
@@ -108,6 +108,7 @@ export interface E2eTestContext {
   fakeOAuthTokenVerifierService: FakeOAuthTokenVerifier;
   fakeOAuthProviderRegistry: FakeOAuthProviderRegistry;
   helpers: E2eHelpers;
+  cacheStore: InspectableCacheStore;
   reset(): Promise<void>;
   /** @internal restartE2eAppPreservingDatabase 전용 */
   closeApplicationResources(): Promise<void>;
@@ -152,7 +153,7 @@ export async function createE2eApp(options?: E2eAppOptions): Promise<E2eTestCont
   const fakeSunTimeProvider = new FakeSunTimeProvider();
   const inMemoryJobQueue = new InMemoryJobQueue();
 
-  const cacheAdapter = new InMemoryCacheStore({
+  const cacheAdapter = new InspectableCacheStore({
     defaultTtlMs: 60_000,
     maxItems: 1000,
   });
@@ -311,6 +312,7 @@ export async function createE2eApp(options?: E2eAppOptions): Promise<E2eTestCont
       fakeOAuthTokenVerifierService,
       fakeOAuthProviderRegistry,
       helpers,
+      cacheStore: cacheAdapter,
       reset,
       closeApplicationResources,
       closeTestResources,

@@ -38,7 +38,7 @@ describe("InMemoryCacheStore — 크기 상한", () => {
 });
 
 describe("InMemoryCacheStore — 통계", () => {
-  it("읽기의 적중과 미스를 따로 세고 reset은 값과 함께 0으로 되돌린다", async () => {
+  it("읽기의 적중과 미스를 따로 센다", async () => {
     // Given
     const cache = new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 10 });
     await cache.set("a", 1);
@@ -47,11 +47,9 @@ describe("InMemoryCacheStore — 통계", () => {
     await cache.get("missing", z.number());
 
     // When
-    const beforeReset = cache.getStats();
-    await cache.reset();
+    const stats = cache.getStats();
 
     // Then
-    expect(beforeReset).toEqual({ hits: 2, misses: 1, keys: 1 });
-    expect(cache.getStats()).toEqual({ hits: 0, misses: 0, keys: 0 });
+    expect(stats).toEqual({ hits: 2, misses: 1, keys: 1 });
   });
 });

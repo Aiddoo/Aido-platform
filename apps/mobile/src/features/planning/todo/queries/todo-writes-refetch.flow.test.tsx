@@ -1,4 +1,4 @@
-import type { FriendTodo, Todo as TodoDto, TodoItemResponse } from '@aido/api/contracts/todo/v1';
+import type { FriendTodo, TodoItemResponse } from '@aido/api/contracts/todo/v1';
 import { useTodoDeletionSession } from '@src/bootstrap/providers/di-context';
 import type { ApiError } from '@src/core/errors/api-error';
 import { fail, ok, type Result } from '@src/core/errors/result';
@@ -42,6 +42,7 @@ import {
 import { getCompletionMonthRange } from '../domains/daily-completion.model';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
 import type { TodoEditScope, TodoRepeat } from '../domains/todo-repeat.model';
+import type { TodoResponse } from '../schemas/todo-response.schema';
 import {
   useAddSubTodoMutationOptions,
   useDeleteSubTodoMutationOptions,
@@ -115,7 +116,7 @@ function createTodoServer() {
     ],
     nextId: 501,
   };
-  const withStats = (todo: TodoDto): TodoDto => ({
+  const withStats = (todo: TodoResponse): TodoResponse => ({
     ...todo,
     itemStats: {
       total: todo.items.length,
@@ -123,11 +124,11 @@ function createTodoServer() {
     },
   });
   const find = (todoId: number) => state.todos.find((todo) => todo.id === todoId);
-  const replace = (todoId: number, update: (todo: TodoDto) => TodoDto) => {
+  const replace = (todoId: number, update: (todo: TodoResponse) => TodoResponse) => {
     state.todos = state.todos.map((todo) => (todo.id === todoId ? withStats(update(todo)) : todo));
     return { message: 'ok', todo: find(todoId) };
   };
-  const isOn = (todo: TodoDto, date: string) =>
+  const isOn = (todo: TodoResponse, date: string) =>
     todo.startDate <= date && date <= (todo.endDate ?? todo.startDate);
 
   function get(url: string, params: Record<string, unknown> = {}): unknown {

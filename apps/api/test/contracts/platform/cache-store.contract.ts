@@ -10,6 +10,7 @@ import type { CacheStorePort } from "#api/platform/cache/cache-store.port";
  */
 export function describeCacheStoreContract(context: {
   readonly name: string;
+  /** 앞 테스트의 값이 없는 빈 저장소를 돌려준다 */
   readonly createStore: () => CacheStorePort | Promise<CacheStorePort>;
 }): void {
   describe(`CacheStorePort 계약 — ${context.name}`, () => {
@@ -17,7 +18,6 @@ export function describeCacheStoreContract(context: {
 
     beforeEach(async () => {
       cache = await context.createStore();
-      await cache.reset();
     });
 
     it("set한 값을 get으로 읽는다", async () => {
@@ -55,6 +55,19 @@ export function describeCacheStoreContract(context: {
       expect(result).toEqual({ savedAt });
     });
 
+    it("has는 키가 있는지 알려 준다", async () => {
+      // Given
+      await cache.set("contract:key", "value");
+
+      // When
+      const existing = await cache.has("contract:key");
+      const missing = await cache.has("contract:missing");
+
+      // Then
+      expect(existing).toBe(true);
+      expect(missing).toBe(false);
+    });
+
     it("없는 키와 지운 키는 undefined다", async () => {
       // Given
       await cache.set("contract:key", "value");
@@ -87,41 +100,10 @@ export function describeCacheStoreContract(context: {
       expect(await cache.get("contract:short", z.unknown())).toBeUndefined();
     });
 
-    it("has·ttl은 키가 있는지와 남은 밀리초를 알려 준다", async () => {
+    it("set한 여러 값을 mget으로 읽고 없는 키는 undefined로 채운다", async () => {
       // Given
-      await cache.set("contract:key", "value", 60_000);
-
-      // When
-      const remaining = await cache.ttl("contract:key");
-
-      // Then
-      expect(await cache.has("contract:key")).toBe(true);
-      expect(remaining).toBeGreaterThan(50_000);
-      expect(remaining).toBeLessThanOrEqual(60_000);
-      expect(await cache.has("contract:missing")).toBe(false);
-      expect(await cache.ttl("contract:missing")).toBe(-2);
-    });
-
-    it("touch는 있는 키의 TTL만 바꾸고 없는 키에는 false다", async () => {
-      // Given
-      await cache.set("contract:key", "value", 1000);
-
-      // When
-      const touched = await cache.touch("contract:key", 60_000);
-
-      // Then
-      expect(touched).toBe(true);
-      expect(await cache.ttl("contract:key")).toBeGreaterThan(1000);
-      expect(await cache.get("contract:key", z.string())).toBe("value");
-      expect(await cache.touch("contract:missing", 1000)).toBe(false);
-    });
-
-    it("mset한 값을 mget으로 읽고 없는 키는 undefined로 채운다", async () => {
-      // Given
-      await cache.mset([
-        { key: "contract:a", value: 1 },
-        { key: "contract:b", value: 2, ttlMs: 60_000 },
-      ]);
+      await cache.set("contract:a", 1);
+      await cache.set("contract:b", 2, 60_000);
 
       // When
       const result = await cache.mget(["contract:a", "contract:missing", "contract:b"], z.number());
@@ -170,52 +152,28 @@ export function describeCacheStoreContract(context: {
 
     it("wrap의 TTL이 함수면 factory 결과로 보관 시간을 정한다", async () => {
       // Given
-      // 짧은 값은 1분, 긴 값은 1시간
-      const ttlOf = (value: string) => (value.length < 5 ? 60_000 : 3_600_000);
+      // 짧은 값은 0.05초, 긴 값은 1시간
+      const ttlOf = (value: string) => (value.length < 5 ? 50 : 3_600_000);
 
       // When
       await cache.wrap({
-        key: "contract:wrap-ttl",
+        key: "contract:wrap-short",
         schema: z.string(),
         factory: async () => "rain",
         ttlMs: ttlOf,
       });
+      await cache.wrap({
+        key: "contract:wrap-long",
+        schema: z.string(),
+        factory: async () => "sunny",
+        ttlMs: ttlOf,
+      });
 
       // Then
-      expect(await cache.ttl("contract:wrap-ttl")).toBeLessThanOrEqual(60_000);
-    });
-
-    it("delByPattern은 * 패턴과 맞는 키만 지우고 개수를 돌려준다", async () => {
-      // Given
-      // * 밖의 글자(.)는 Redis glob처럼 글자 그대로 맞춘다
-      await cache.set("contract:v1.0:1", "a");
-      await cache.set("contract:v1.0:2", "b");
-      await cache.set("contract:v1x0:3", "c");
-      await cache.set("contract:other", "d");
-
-      // When
-      const deleted = await cache.delByPattern("contract:v1.0:*");
-
-      // Then
-      expect(deleted).toBe(2);
-      expect(await cache.get("contract:v1.0:1", z.unknown())).toBeUndefined();
-      expect(await cache.get("contract:v1x0:3", z.string())).toBe("c");
-      expect(await cache.get("contract:other", z.string())).toBe("d");
-    });
-
-    it("reset은 저장한 값을 모두 지운다", async () => {
-      // Given
-      await cache.set("contract:a", 1);
-      await cache.set("contract:b", 2);
-
-      // When
-      await cache.reset();
-
-      // Then
-      expect(await cache.mget(["contract:a", "contract:b"], z.number())).toEqual([
-        undefined,
-        undefined,
-      ]);
+      await expect
+        .poll(() => cache.has("contract:wrap-short"), { timeout: 2000, interval: 25 })
+        .toBe(false);
+      expect(await cache.has("contract:wrap-long")).toBe(true);
     });
   });
 }

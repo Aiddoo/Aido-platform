@@ -49,18 +49,4 @@ export class EncryptionService {
 
     return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8");
   }
-
-  isEncrypted(value: string): boolean {
-    return value.split(":").length === 3;
-  }
-
-  /**
-   * 암호화된 값이면 복호화, 평문이면 그대로 반환 (마이그레이션 호환)
-   */
-  decryptSafe(value: string): string {
-    if (this.isEncrypted(value)) {
-      return this.decrypt(value);
-    }
-    return value;
-  }
 }

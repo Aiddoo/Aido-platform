@@ -1,5 +1,4 @@
 import '@src/shared/i18n/init';
-import type { ErrorCodeType } from '@aido/api/errors';
 import { fail, ok } from '@src/core/errors/result';
 import { NetworkError } from '@src/shared/errors';
 import { i18n } from '@src/shared/i18n';
@@ -274,7 +273,7 @@ describe('ForgotPasswordScreen', () => {
     expect(getTrackedEvents(analytics, 'auth_password_reset_completed')).toHaveLength(1);
   });
 
-  it.each<ErrorCodeType>(['VERIFY_0751', 'VERIFY_0752', 'VERIFY_0754'])(
+  it.each(['VERIFY_0751', 'VERIFY_0752', 'VERIFY_0754'] as const)(
     '%s로 코드가 거절되면 한 번 안내하고 코드 단계로 돌아가 칸을 비우며, 새 코드를 적으면 새 비밀번호를 지킨 채 다시 보낸다',
     async (code) => {
       // Given

@@ -58,8 +58,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation('common');
 
   useEffect(() => {
-    // 이미 내려간 스플래시를 다시 내리려다 실패해도 오류 화면은 그대로 보인다
-    SplashScreen.hideAsync().catch(noop);
+    SplashScreen.hide();
     rootErrorReporter.captureException(error, { feature: 'root_error_boundary' });
   }, [error]);
 

@@ -74,7 +74,6 @@ import { BroadcastFanOutProcessor } from "#api/modules/operations/broadcast-camp
 import { DrizzleAdminUserDirectoryReader } from "#api/modules/operations/broadcast-campaigns/infrastructure/persistence/drizzle-admin-user-directory.reader";
 import { DrizzleBroadcastCampaignRepository } from "#api/modules/operations/broadcast-campaigns/infrastructure/persistence/drizzle-broadcast-campaign.repository";
 import { DrizzleBroadcastDeliveryReceiptRepository } from "#api/modules/operations/broadcast-campaigns/infrastructure/persistence/drizzle-broadcast-delivery-receipt.repository";
-import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { ClsUnitOfWork } from "#api/platform/database/cls-unit-of-work";
 import {
@@ -99,6 +98,7 @@ import {
   FakePushChannel,
   pushChannelRegistryOf,
 } from "#test/doubles/notification/fake-push-channel";
+import { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
@@ -162,6 +162,7 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
     useListenNotify: false,
   });
   const pushProvider = new FakePushChannel();
+  const cacheStore = new InspectableCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
   const databaseModule = CriticalQueueDatabaseModule.register(client);
   const module = await Test.createTestingModule({
     imports: [
@@ -196,7 +197,7 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
             }),
           ),
       },
-      ...notificationProviders(pushProvider),
+      ...notificationProviders(pushProvider, cacheStore),
       ...retentionProviders(),
       ...broadcastProviders(),
     ],
@@ -219,7 +220,7 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
       // DB 정리가 dispatch id를 처음부터 다시 쓰므로 같은 publication key로 남은 지난 발송 작업을 지운다
       await boss.deleteAllJobs(PUSH_DELIVERY_QUEUE.name);
       pushProvider.clear();
-      await module.get(CacheStorePort).reset();
+      await cacheStore.reset();
     },
     close: async () => {
       await jobQueue.stop();
@@ -229,7 +230,10 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
   };
 }
 
-function notificationProviders(pushProvider: FakePushChannel): Provider[] {
+function notificationProviders(
+  pushProvider: FakePushChannel,
+  cacheStore: CacheStorePort,
+): Provider[] {
   return [
     ...NOTIFICATION_NOTIFICATIONS_PROVIDERS,
     ...NOTIFICATION_PUSH_DEVICES_PERSISTENCE_PROVIDERS,
@@ -275,11 +279,7 @@ function notificationProviders(pushProvider: FakePushChannel): Provider[] {
     },
     {
       provide: CacheStorePort,
-      useFactory: () =>
-        new InMemoryCacheStore({
-          defaultTtlMs: 60_000,
-          maxItems: 100,
-        }),
+      useValue: cacheStore,
     },
     UserSettingsCacheAdapter,
     { provide: UserSettingsCachePort, useExisting: UserSettingsCacheAdapter },

@@ -3,7 +3,6 @@ import { toIsoString } from "#api/shared/domain/time/instant";
 import {
   addDaysToKey,
   localDateKeyAt,
-  localTimeIn,
   resolveScheduledInstant,
 } from "./todo-calendar.domain-service.js";
 
@@ -92,59 +91,41 @@ describe("resolveScheduledInstant — 떠 있는 벽시계를 순간으로", () 
   });
 });
 
-describe("localDateKeyAt·localTimeIn — 순간의 현지 달력·벽시계", () => {
+describe("localDateKeyAt — 순간의 현지 날짜", () => {
   it.each([
     {
       label: "서울 자정 직전",
       at: "2026-11-09T14:59:59.999Z",
       zone: SEOUL,
       date: "2026-11-09",
-      time: "23:59",
     },
     {
       label: "서울 자정",
       at: "2026-11-09T15:00:00.000Z",
       zone: SEOUL,
       date: "2026-11-10",
-      time: "00:00",
     },
     {
       label: "LA 자정 직전",
       at: "2026-11-10T07:59:59.999Z",
       zone: LOS_ANGELES,
       date: "2026-11-09",
-      time: "23:59",
     },
     {
       label: "LA 자정",
       at: "2026-11-10T08:00:00.000Z",
       zone: LOS_ANGELES,
       date: "2026-11-10",
-      time: "00:00",
     },
-    {
-      label: "LA 겹치는 첫 01:30(PDT)",
-      at: "2026-11-01T08:30:00.000Z",
-      zone: LOS_ANGELES,
-      date: "2026-11-01",
-      time: "01:30",
-    },
-    {
-      label: "LA 겹치는 둘째 01:30(PST)",
-      at: "2026-11-01T09:30:00.000Z",
-      zone: LOS_ANGELES,
-      date: "2026-11-01",
-      time: "01:30",
-    },
-  ])("$label", ({ at, zone, date, time }) => {
+  ])("$label", ({ at, zone, date }) => {
     // Given
     const moment = Temporal.Instant.from(at);
 
     // When
-    const result = { date: localDateKeyAt(moment, zone), time: localTimeIn(moment, zone) };
+    const result = localDateKeyAt(moment, zone);
 
     // Then
-    expect(result).toEqual({ date, time });
+    expect(result).toBe(date);
   });
 });
 

@@ -2,8 +2,8 @@
  * @jest-environment <rootDir>/jest.time-zone-environment.cjs
  * @time-zone Asia/Seoul
  */
-import type { Todo as TodoDto } from '@aido/api/contracts/todo/v1';
 import type { WeatherReportResponse } from '@aido/api/contracts/weather/v2';
+import type { TodoResponse } from '@src/features/planning/todo/schemas/todo-response.schema';
 import { ok } from '@src/shared/errors';
 import { getTrackedEvents } from '@src/testing/core';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
@@ -45,7 +45,7 @@ const EVENING_OPTIONS = [
 
 /** 서버가 그 할 일들이 비와 겹친다고 판단한 리포트 */
 function createAffectedReportDto(
-  todos: readonly TodoDto[],
+  todos: readonly TodoResponse[],
   overrides: Partial<WeatherReportResponse> = {},
 ) {
   return createWeatherReportDto({
@@ -58,7 +58,7 @@ function createAffectedReportDto(
 
 interface RenderBriefingOptions {
   report: WeatherReportResponse;
-  todos?: readonly TodoDto[];
+  todos?: readonly TodoResponse[];
 }
 
 async function renderBriefing({ report, todos = [] }: RenderBriefingOptions) {

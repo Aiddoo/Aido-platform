@@ -17,5 +17,4 @@ export const InviteRedemptionLogEvent = {
   ACTIVITY_RECORD_FAILED: "social.invite.activity.record.failed",
   REWARD_JOB_FAILED: "social.invite.reward.job.failed",
   MAINTENANCE_SCHEDULER_REGISTERED: "social.invite.maintenance.scheduler.registered",
-  MAINTENANCE_CATCH_UP_DISPATCHED: "social.invite.maintenance.catch-up.dispatched",
 } as const;

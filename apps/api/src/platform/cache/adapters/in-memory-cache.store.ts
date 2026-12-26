@@ -1,12 +1,10 @@
 import { Logger } from "@nestjs/common";
-import { escapeRegExp } from "es-toolkit";
 import { LRUCache } from "lru-cache";
 
 import { PlatformLogEvent } from "#api/platform/logging/platform.log-events";
 
 import { CacheSingleflight } from "../cache-singleflight.js";
 import {
-  type CacheEntry,
   type CacheStats,
   CacheStorePort,
   type CacheValueSchema,
@@ -82,52 +80,12 @@ export class InMemoryCacheStore extends CacheStorePort {
     return Promise.all(keys.map((key) => this.get(key, schema)));
   }
 
-  async mset<T>(entries: readonly CacheEntry<T>[]): Promise<void> {
-    await Promise.all(entries.map(({ key, value, ttlMs }) => this.set(key, value, ttlMs)));
-  }
-
-  async delByPattern(pattern: string): Promise<number> {
-    const matcher = new RegExp(`^${pattern.split("*").map(escapeRegExp).join(".*")}$`);
-    const matched = [...this.#entries.keys()].filter((key) => matcher.test(key));
-    for (const key of matched) {
-      this.#entries.delete(key);
-    }
-    this.#logger.debug({
-      event: PlatformLogEvent.CACHE_PATTERN_DELETED,
-      pattern,
-      count: matched.length,
-    });
-    return matched.length;
-  }
-
   wrap<T>(request: CacheWrapRequest<T>): Promise<T> {
     return this.#singleflight.wrap(this, request);
   }
 
   async has(key: string): Promise<boolean> {
     return this.#entries.has(key);
-  }
-
-  async ttl(key: string): Promise<number> {
-    return this.#entries.has(key) ? this.#entries.getRemainingTTL(key) : -2;
-  }
-
-  async touch(key: string, ttlMs: number): Promise<boolean> {
-    const stored = this.#entries.get(key);
-    if (stored == null) {
-      return false;
-    }
-    this.#entries.set(key, stored, { ttl: ttlMs });
-    this.#logger.debug({ event: PlatformLogEvent.CACHE_ENTRY_TOUCHED, key, ttlMs });
-    return true;
-  }
-
-  async reset(): Promise<void> {
-    const count = this.#entries.size;
-    this.#entries.clear();
-    this.#hits = 0;
-    this.#misses = 0;
-    this.#logger.debug({ event: PlatformLogEvent.CACHE_RESET, count });
   }
 
   getStats(): CacheStats {

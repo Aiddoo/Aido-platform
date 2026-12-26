@@ -239,10 +239,12 @@ describe("AI 제안·리포트 디스패치 — 사용자 현지 시각 (실제 
       );
     }
 
-    function reportJobs(name: "generate-report" | "dispatch-reports" = "generate-report") {
+    function reportJobs() {
       return reportQueue.jobsIn(AI_REPORT_QUEUE).flatMap((queued) => {
         const job = AI_REPORT_QUEUE.payloadSchema.parse(queued.payload);
-        return job.name === name ? [{ key: queued.options.idempotencyKey, data: job.data }] : [];
+        return job.name === "generate-report"
+          ? [{ key: queued.options.idempotencyKey, data: job.data }]
+          : [];
       });
     }
 
@@ -290,24 +292,6 @@ describe("AI 제안·리포트 디스패치 — 사용자 현지 시각 (실제 
         key: `report_MONTHLY_${userId}_2026-M11`,
         data: { userId, timezone: "Asia/Seoul", locale: "ko", reportType: "MONTHLY" },
       });
-    });
-
-    it("재시작하면 놓친 매시 디스패치를 UTC 시각 멱등 키로 한 번만 보정한다", async () => {
-      // Given
-      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-26T07:40:00Z") });
-      const scheduler = reportScheduler();
-
-      // When
-      scheduler.onModuleInit();
-      await scheduler.schedulerRegistration;
-      scheduler.onModuleInit();
-      await scheduler.schedulerRegistration;
-
-      // Then
-      expect(reportJobs("dispatch-reports").map(({ key }) => key)).toEqual([
-        "dispatch_WEEKLY_2026-10-26T07",
-        "dispatch_MONTHLY_2026-10-26T07",
-      ]);
     });
   });
 });

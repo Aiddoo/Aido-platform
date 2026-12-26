@@ -25,7 +25,6 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
 } from '@src/shared/ui';
-import { noop } from 'es-toolkit';
 import { usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { type PropsWithChildren, useEffect, useState } from 'react';
@@ -76,7 +75,7 @@ function useAppPorts(root: CompositionRoot): AppContainerPorts | null {
 /** 이 경계가 그리면 AuthGateLayout이 내려가 있어 스플래시를 내릴 곳이 여기뿐이다 */
 function BootQueryErrorFallback({ reset }: Pick<QueryErrorFallbackProps, 'reset'>) {
   useEffect(() => {
-    SplashScreen.hideAsync().catch(noop);
+    SplashScreen.hide();
   }, []);
 
   return <QueryErrorFallback reset={reset} onInquiry={openSupportMail} />;

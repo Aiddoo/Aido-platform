@@ -110,7 +110,7 @@ describe('createAuthClient: 동시 401', () => {
         authorizations.push(request.headers.get('Authorization'));
         return successBody({ url: request.url });
       }
-      return errorBody(401, 'AUTH_0102', 'access token expired');
+      return errorBody(401, 'AUTH_0101', 'access token expired');
     });
     const tokenStore = createStatefulTokenStore({
       accessToken: 'access-1',
@@ -895,7 +895,7 @@ describe('createAuthClient: 계정 전환과 늦은 응답', () => {
 
   it('A의 늦은 401을 저장된 B 토큰으로 재시도하지 않는다', async () => {
     // Given
-    const firstResponse = createPendingResponse(errorBody(401, 'AUTH_0102', 'expired'));
+    const firstResponse = createPendingResponse(errorBody(401, 'AUTH_0101', 'expired'));
     const sent: Array<string | null> = [];
     global.fetch = jest.fn((input) => {
       sent.push(toRequest(input).headers.get('Authorization'));
@@ -923,7 +923,7 @@ describe('createAuthClient: 계정 전환과 늦은 응답', () => {
   it('A의 늦은 401이 B의 토큰을 지우거나 B 세션을 끝내지 않는다', async () => {
     // Given
     const refreshOfA = createPendingResponse(errorBody(401, 'SESSION_0702', 'revoked'));
-    global.fetch = jest.fn(async () => errorBody(401, 'AUTH_0102', 'expired'));
+    global.fetch = jest.fn(async () => errorBody(401, 'AUTH_0101', 'expired'));
     const { tokenStore, endSession, http } = createPipeline(() => refreshOfA.response);
     const requestOfA = http.get('v1/todos');
     await waitForFetchCalls(1);
@@ -942,7 +942,7 @@ describe('createAuthClient: 계정 전환과 늦은 응답', () => {
 
   it('같은 세션의 늦은 401은 지금처럼 저장된 최신 토큰으로 재시도한다', async () => {
     // Given
-    const firstResponse = createPendingResponse(errorBody(401, 'AUTH_0102', 'expired'));
+    const firstResponse = createPendingResponse(errorBody(401, 'AUTH_0101', 'expired'));
     const sent: Array<string | null> = [];
     global.fetch = jest.fn((input) => {
       const request = toRequest(input);
@@ -1027,7 +1027,7 @@ describe('인증 클라이언트 통합 (401 → refresh → retry)', () => {
         retriedAuthorization = request.headers.get('Authorization');
         return successBody({ id: 'todo-1' });
       }
-      return errorBody(401, 'AUTH_0102', 'access token expired');
+      return errorBody(401, 'AUTH_0101', 'access token expired');
     });
     requestRefresh.mockResolvedValue(
       new Response(
@@ -1051,7 +1051,7 @@ describe('인증 클라이언트 통합 (401 → refresh → retry)', () => {
   it('갱신 후 재시도가 다시 401이면 세션을 유지한 채 fail(ApiError)로 담는다', async () => {
     // Given
     // 회전 레이스: 갱신은 성공하지만 재시도도 401 (매 호출 새 Response — ky가 clone하므로)
-    fetchMock.mockImplementation(async () => errorBody(401, 'AUTH_0102', 'access token expired'));
+    fetchMock.mockImplementation(async () => errorBody(401, 'AUTH_0101', 'access token expired'));
     requestRefresh.mockResolvedValue(
       new Response(
         JSON.stringify({ data: { accessToken: 'access-2', refreshToken: 'refresh-2' } }),
@@ -1075,7 +1075,7 @@ describe('인증 클라이언트 통합 (401 → refresh → retry)', () => {
   it('서버가 리프레시 토큰을 거부하면 세션을 종료하고 ApiError를 반환한다', async () => {
     // Given
     // 갱신 요청이 401(SESSION_0704: 토큰 재사용 감지)
-    fetchMock.mockResolvedValue(errorBody(401, 'AUTH_0105', 're-login required'));
+    fetchMock.mockResolvedValue(errorBody(401, 'AUTH_0101', 're-login required'));
     requestRefresh.mockResolvedValue(errorBody(401, 'SESSION_0704', 'reuse detected'));
 
     // When
@@ -1088,7 +1088,7 @@ describe('인증 클라이언트 통합 (401 → refresh → retry)', () => {
       serverErrorCode: 'SESSION_0704',
     });
     expect(result).toEqual({ ok: false, error: expect.any(ApiError) });
-    expect(result).toMatchObject({ error: { status: 401, code: 'AUTH_0105' } });
+    expect(result).toMatchObject({ error: { status: 401, code: 'AUTH_0101' } });
   });
 
   it('서버가 5xx를 반환하면 재시도 가능한 ServerError를 던진다', async () => {
@@ -1156,7 +1156,7 @@ describe('인증 클라이언트 통합 (401 → refresh → retry)', () => {
       if (request.headers.get(RETRY_MARKER_HEADER) === '1') {
         return errorBody(503, 'SYS_0001', 'booting');
       }
-      return errorBody(401, 'AUTH_0102', 'access token expired');
+      return errorBody(401, 'AUTH_0101', 'access token expired');
     });
     requestRefresh.mockResolvedValue(
       new Response(

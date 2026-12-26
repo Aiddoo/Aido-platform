@@ -1,4 +1,4 @@
-import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
+import { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 import { AUTH_FIXTURE_NOW } from "#test/fixtures/identity/session.fixture";
 
 import { VerificationEmailCapAdapter } from "./verification-email-cap.adapter.js";
@@ -6,7 +6,7 @@ import { VerificationEmailCapAdapter } from "./verification-email-cap.adapter.js
 describe("VerificationEmailCapAdapter — 이메일 hash로 센 기록", () => {
   it("대소문자·앞뒤 공백이 달라도 같은 이메일의 기록을 읽고 키에 이메일·IP 원문을 두지 않는다", async () => {
     // Given
-    const store = new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
+    const store = new InspectableCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
     const cap = new VerificationEmailCapAdapter(store);
     const sentAts = [AUTH_FIXTURE_NOW, AUTH_FIXTURE_NOW.add({ minutes: 1 })];
 
@@ -29,13 +29,14 @@ describe("VerificationEmailCapAdapter — 이메일 hash로 센 기록", () => {
 
     // Then
     expect(found).toEqual(sentAts);
-    expect(await store.delByPattern("*example.com*")).toBe(0);
-    expect(await store.delByPattern("*192.0.2.10*")).toBe(0);
+    const keys = await store.listKeys();
+    expect(keys).toHaveLength(1);
+    expect(keys.join()).not.toMatch(/example\.com|192\.0\.2\.10/i);
   });
 
   it("IPv6는 IP 요청 한도처럼 /64 대역 하나를 한 곳으로 센다", async () => {
     // Given
-    const store = new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
+    const store = new InspectableCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
     const cap = new VerificationEmailCapAdapter(store);
     const bucket = {
       scope: "email-source",
@@ -59,7 +60,7 @@ describe("VerificationEmailCapAdapter — 이메일 hash로 센 기록", () => {
 
   it("용도·IP가 다르면 같은 이메일이어도 다른 기록이다", async () => {
     // Given
-    const store = new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
+    const store = new InspectableCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
     const cap = new VerificationEmailCapAdapter(store);
     const email = "user@example.com";
     await cap.saveSentAts({ scope: "email", purpose: "PASSWORD_RESET", email }, [AUTH_FIXTURE_NOW]);

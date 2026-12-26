@@ -1,4 +1,4 @@
-import { AI_REPORT_TYPES, resolveSupportedLocale } from "@aido/api/vocabulary";
+import { resolveSupportedLocale } from "@aido/api/vocabulary";
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { and, asc, eq, gt } from "drizzle-orm";
@@ -11,7 +11,7 @@ import { forEachBatch } from "#api/platform/database/utils/batch-cursor.util";
 import { runInBackground } from "#api/platform/jobs/non-blocking-init";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
-import { instantToDate, toIsoString } from "#api/shared/domain/time/instant";
+import { instantToDate } from "#api/shared/domain/time/instant";
 import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
 
 import { AiGenerationLogEvent } from "../../../ai-generations/application/ai-generations.log-events.js";
@@ -31,7 +31,7 @@ export class ReportGenerationScheduler implements OnModuleInit {
   readonly #logger = new Logger(ReportGenerationScheduler.name);
 
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
-  readonly #jobQueue: Pick<JobQueuePort, "registerSchedules" | "enqueue" | "enqueueMany">;
+  readonly #jobQueue: Pick<JobQueuePort, "registerSchedules" | "enqueueMany">;
   readonly #processor: ReportGenerationProcessor;
   readonly #clock: ClockPort;
 
@@ -64,8 +64,6 @@ export class ReportGenerationScheduler implements OnModuleInit {
           event: AiGenerationLogEvent.JOB_SCHEDULED,
           queueName: AI_REPORT_QUEUE.name,
         });
-
-        await this.#catchUpIfNeeded();
       },
     );
   }
@@ -129,26 +127,6 @@ export class ReportGenerationScheduler implements OnModuleInit {
   /** 활성 트랜잭션(없으면 베이스 클라이언트) — CLS로 전파됩니다 */
   get #db() {
     return this.#transactionHost.tx;
-  }
-
-  /**
-   * 재시작으로 놓친 매시 디스패치를 보정한다.
-   * 같은 UTC 시각의 보정은 한 번만 등록되고, 사용자별 중복은 생성 잡의 멱등 키가 막는다.
-   */
-  async #catchUpIfNeeded(): Promise<void> {
-    const hourId = toIsoString(this.#clock.now()).slice(0, 13);
-    for (const reportType of AI_REPORT_TYPES) {
-      this.#logger.log({
-        event: AiGenerationLogEvent.JOB_CATCH_UP,
-        queueName: AI_REPORT_QUEUE.name,
-        reportType,
-      });
-      await this.#jobQueue.enqueue(
-        AI_REPORT_QUEUE,
-        { name: AiReportJobName.DISPATCH, data: { reportType } },
-        { idempotencyKey: AiReportJobKey.dispatch(reportType, hourId) },
-      );
-    }
   }
 
   // 활성 유료 사용자를 id 순서로 한 쪽씩 읽는다. 유료 판단은 쪽마다 지금 시각으로 한다

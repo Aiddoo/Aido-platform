@@ -58,7 +58,10 @@ describe.each([
   describe("RedisCacheStore", () => {
     describeCacheStoreContract({
       name,
-      createStore: () => new RedisCacheStore(redis, 60_000),
+      createStore: async () => {
+        await redis.flushdb();
+        return new RedisCacheStore(redis, 60_000);
+      },
     });
 
     it("값은 운영 key prefix(cache:) 아래 JSON으로 저장한다", async () => {
@@ -84,8 +87,6 @@ describe.each([
       // Then
       expect(value).toBeUndefined();
       expect(await store.has("offline")).toBe(false);
-      expect(await store.ttl("offline")).toBe(-2);
-      expect(await store.delByPattern("offline*")).toBe(0);
       broken.disconnect();
     });
   });

@@ -7,8 +7,8 @@ import { match } from 'ts-pattern';
 export const COUNT_BADGE_MAX = 99;
 
 /** 100부터는 "99+"로 접어, 숫자가 아무리 커져도 폭이 세 글자를 넘지 않는다 */
-export function formatCappedCount(count: number, max: number = COUNT_BADGE_MAX): string {
-  return count > max ? `${max}+` : `${count}`;
+export function formatCappedCount(count: number): string {
+  return count > COUNT_BADGE_MAX ? `${COUNT_BADGE_MAX}+` : `${count}`;
 }
 
 const ONE_DECIMAL = 10;
@@ -113,13 +113,9 @@ export function formatFileSize(bytes: number, locale: DateFormatContext['locale'
     : `${formatDecimal(megabytes / BYTES_PER_UNIT, locale)}${NUMBER_UNIT_SPACE}GB`;
 }
 
-export function formatDecimal(
-  value: number,
-  locale: DateFormatContext['locale'],
-  fractionDigits = 1,
-): string {
+export function formatDecimal(value: number, locale: DateFormatContext['locale']): string {
   return getNumberFormat(locale, {
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
   }).format(value);
 }

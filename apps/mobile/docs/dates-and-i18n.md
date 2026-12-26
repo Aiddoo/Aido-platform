@@ -126,7 +126,7 @@ toast.error(t('friend:toast.sendFailed'));
 ### 오류 메시지
 
 - 서버 오류는 `errors` 네임스페이스, 키 = ErrorCode 그대로(`fallback` 포함)다. `ky-error.ts`의 `resolveMessage`가 카탈로그 → 서버 message → `errors:fallback` 순으로 푼다.
-- 보안 마스킹 그룹(EMAIL_0502/0507, USER_0602 등)은 두 언어 모두 같은 문구다.
+- 보안 마스킹 코드(EMAIL_0502, USER_0602 등)는 두 언어 모두 무엇이 틀렸는지 알려 주지 않는 문구를 둔다.
 - `@aido/api` zod message는 서버 소유(한국어)이고 모바일 폼은 필드+오류 종류 → `validation:*` 키로 보인다.
 
 ### 비번역 대상

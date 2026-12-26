@@ -21,6 +21,8 @@ export const createCurrentUserDto = defineFixture(currentUserResponseSchema, {
   premiumSource: null,
   premiumEndsAt: null,
   premiumPeriodEndsAt: null,
+  premiumBillingGraceEndsAt: null,
+  premiumPlanType: null,
   willRenew: false,
   bankedPremiumDays: 0,
   premiumGrantEndedAt: null,

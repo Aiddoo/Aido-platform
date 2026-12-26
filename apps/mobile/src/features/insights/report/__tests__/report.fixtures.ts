@@ -1,13 +1,13 @@
-import {
-  type AiReport,
-  type AiReportListResponse,
-  aiReportSchema as aiReportDtoSchema,
-  reportStatusSchema,
-} from '@aido/api/contracts/ai/v1';
+import { reportStatusSchema } from '@aido/api/contracts/ai/v1';
 import { AI_REPORT_PAGE_SIZE } from '@aido/api/vocabulary';
 import { defineFixture } from '@src/testing/fixture';
 
 import { aiReportSchema } from '../domains/report.model';
+import {
+  type ReportPageEnvelope,
+  type ReportResponse,
+  reportSchema,
+} from '../schemas/report-response.schema';
 
 export const createAiReport = defineFixture(aiReportSchema, {
   id: 1,
@@ -35,7 +35,7 @@ export const createAiReport = defineFixture(aiReportSchema, {
 });
 
 /** GET /v1/ai/reports 목록의 한 리포트. 2026년 47주(11월 16~22일) 주간 리포트다 */
-export const createAiReportDto = defineFixture(aiReportDtoSchema, {
+export const createAiReportDto = defineFixture(reportSchema, {
   id: 11,
   type: 'WEEKLY',
   year: 2026,
@@ -75,9 +75,9 @@ export const createAiReportDto = defineFixture(aiReportDtoSchema, {
 
 /** GET /v1/ai/reports 한 쪽. nextCursor를 넘기면 이어 받을 쪽이 남아 있다 */
 export function createReportListDto(
-  reports: AiReport[],
+  reports: ReportResponse[],
   { nextCursor = null }: { nextCursor?: number | null } = {},
-): AiReportListResponse {
+): ReportPageEnvelope {
   return {
     reports,
     pagination: { nextCursor, hasNext: nextCursor != null, size: AI_REPORT_PAGE_SIZE.DEFAULT },

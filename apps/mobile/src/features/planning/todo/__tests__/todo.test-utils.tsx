@@ -1,8 +1,4 @@
-import {
-  type Todo as TodoDto,
-  type TodoSummaryResponse,
-  todoSummaryResponseSchema,
-} from '@aido/api/contracts/todo/v1';
+import { type TodoSummaryResponse, todoSummaryResponseSchema } from '@aido/api/contracts/todo/v1';
 import type { ApiError } from '@src/core/errors/api-error';
 import { ok, type Result } from '@src/core/errors/result';
 import type { HttpClient, RequestConfig } from '@src/core/ports/http-client';
@@ -15,6 +11,7 @@ import { createHttpClientStub, respondByPath } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
 import { screen } from '@testing-library/react-native';
 
+import type { TodoResponse } from '../schemas/todo-response.schema';
 import { createTodoDto, createTodoListResponseDto } from './todo.fixtures';
 
 /** 수요일. 그 주는 11월 8일(일)~14일(토)이다 */
@@ -25,7 +22,7 @@ type GetResponse = Result<unknown, ApiError> | (() => Promise<Result<unknown, Ap
 
 interface TodoServerOptions {
   /** 날짜(YYYY-MM-DD)마다 서버가 가진 내 할 일 */
-  todosByDate?: Record<string, TodoDto[]>;
+  todosByDate?: Record<string, TodoResponse[]>;
   /** path마다 덮어쓰는 GET 응답 */
   get?: Record<string, GetResponse>;
 }

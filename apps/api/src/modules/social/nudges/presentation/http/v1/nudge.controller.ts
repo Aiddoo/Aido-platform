@@ -195,7 +195,10 @@ export class NudgeController {
   @ApiDoc({
     summary: "일일 콕 찌르기 제한 정보 조회",
     operationId: "getNudgeLimitInfo",
-    description: `오늘 사용한 콕 찌르기 횟수와 남은 횟수를 확인합니다.
+    deprecated: true,
+    description: `지원하는 마지막 앱 버전: 1.16.x. 새 앱은 \`GET /v1/entitlements\`의 콕 사용량을 씁니다.
+
+오늘 사용한 콕 찌르기 횟수와 남은 횟수를 확인합니다.
 
 **제한 정책**: FREE 일 3회, ACTIVE 무제한`,
   })
@@ -217,7 +220,10 @@ export class NudgeController {
   @ApiDoc({
     summary: "특정 친구에 대한 쿨다운 상태 조회",
     operationId: "getNudgeCooldownInfo",
-    description: `특정 친구에게 가장 최근 보낸 콕 찌르기 기준 쿨다운 상태를 확인합니다.
+    deprecated: true,
+    description: `지원하는 마지막 앱 버전: 1.11.0. 새 앱은 부르지 않습니다.
+
+특정 친구에게 가장 최근 보낸 콕 찌르기 기준 쿨다운 상태를 확인합니다.
 실제 콕 찌르기는 동일 Todo 단위로 24시간 쿨다운이 적용됩니다.
 
 **쿨다운 정책**: 동일 Todo에 24시간 내 다시 콕 찌르기 불가`,

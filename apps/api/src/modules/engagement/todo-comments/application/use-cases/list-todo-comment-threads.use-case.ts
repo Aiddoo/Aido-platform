@@ -128,7 +128,7 @@ export class ListTodoCommentThreadsUseCase {
         return {
           params: {
             ...base,
-            // 방향이 없는 cursor는 1.14.0 이하 앱의 다음 페이지 cursor다
+            // 방향이 없는 cursor는 1.14.0 이하 앱의 다음 페이지 cursor다. 그 앱의 활성 비율이 기준 아래면 지운다(compatibility.md)
             mode: page.direction ?? cursor.direction ?? "AFTER",
             anchorCommentId: cursor.rootId,
             anchorPosition: cursor.position,

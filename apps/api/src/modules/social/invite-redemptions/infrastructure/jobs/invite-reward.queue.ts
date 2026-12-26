@@ -42,7 +42,6 @@ export const INVITE_QUALIFY_REMINDER_JOB_NAME = "send-qualify-reminder";
 
 export const INVITE_MAINTENANCE_SCHEDULE = {
   timezone: JOB_SCHEDULE_TIMEZONE,
-  catchUpHour: 3,
 } as const;
 
 export const INVITE_MAINTENANCE_QUEUE = defineQueue({
@@ -52,7 +51,7 @@ export const INVITE_MAINTENANCE_QUEUE = defineQueue({
       name: z.literal(INVITE_QUALIFY_REMINDER_JOB_NAME),
       data: z.object({ redemptionId: z.string().min(1) }),
     }),
-    // 등록된 일정·catch-up과 name이 없던 옛 payload는 모두 정비 실행이다
+    // 등록된 일정과 name이 없던 옛 payload는 모두 정비 실행이다
     z.object({ name: z.literal(INVITE_MAINTENANCE_JOB_NAME).optional() }),
   ]),
   retry: {
@@ -69,17 +68,13 @@ export const INVITE_MAINTENANCE_QUEUE = defineQueue({
       key: "daily-invite-maintenance-scheduler",
       cron: "30 3 * * *",
       timezone: JOB_SCHEDULE_TIMEZONE,
-      missed: "skip",
+      missed: "once",
       payload: { name: INVITE_MAINTENANCE_JOB_NAME },
     },
   ],
 });
 
 export type InviteMaintenanceJobPayload = z.infer<typeof INVITE_MAINTENANCE_QUEUE.payloadSchema>;
-
-export const InviteMaintenanceJobKey = {
-  catchUp: (runDate: Temporal.PlainDate): string => `invite-maintenance_${runDate.toString()}`,
-};
 
 export const InviteQualifyReminderJobKey = {
   // 같은 수락의 같은 발송 시각은 정비 작업을 다시 돌려도 작업 하나로 합친다

@@ -29,10 +29,8 @@ export class RedisDedupAdapter extends DedupProviderPort {
       return new Set();
     }
 
-    const key = this.#key(setKey);
-
     try {
-      const results = await this.#redis.smismember(key, ...members);
+      const results = await this.#redis.smismember(setKey, ...members);
       return new Set(members.filter((_, i) => results[i] === 1));
     } catch (error) {
       this.#errorSampler.warn("DEDUP_FILTER_MEMBERS", error);
@@ -45,19 +43,13 @@ export class RedisDedupAdapter extends DedupProviderPort {
       return;
     }
 
-    const key = this.#key(setKey);
-
     try {
       const pipeline = this.#redis.pipeline();
-      pipeline.sadd(key, ...members);
-      pipeline.pexpire(key, ttlMs);
+      pipeline.sadd(setKey, ...members);
+      pipeline.pexpire(setKey, ttlMs);
       await pipeline.exec();
     } catch (error) {
       this.#errorSampler.warn("DEDUP_ADD_MEMBERS", error);
     }
-  }
-
-  #key(setKey: string): string {
-    return setKey;
   }
 }

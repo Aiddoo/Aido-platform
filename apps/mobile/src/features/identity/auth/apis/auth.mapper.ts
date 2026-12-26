@@ -7,7 +7,6 @@ import type {
   LinkedAccountsResponse,
   LinkSocialAccountInput,
   LoginInput,
-  ResendVerificationResponse,
   ResetPasswordResponse,
 } from '@aido/api/contracts/auth/v1';
 import type { AppleSignInResult } from '@src/core/ports/social-auth-gateway';
@@ -19,7 +18,6 @@ import {
   type DeleteAccountResult,
   type ForgotPasswordResult,
   type RegisterResult,
-  type ResendVerificationResult,
   type ResetPasswordResult,
 } from '../domains/auth.model';
 import { type LinkedAccount, type LinkedAccountsResult } from '../domains/linked-accounts.model';
@@ -83,12 +81,6 @@ export function toAuthTokens(dto: AuthTokensEnvelope): AuthTokens {
 
 export function toRegisterResult(dto: RegisterEnvelope): RegisterResult {
   return { isEmailSent: dto.emailSent };
-}
-
-export function toResendVerificationResult(
-  dto: ResendVerificationResponse,
-): ResendVerificationResult {
-  return { retryAfterSeconds: dto.retryAfterSeconds ?? null };
 }
 
 export function toDeleteAccountResult(dto: DeleteAccountResponse): DeleteAccountResult {

@@ -18,12 +18,6 @@ export interface CacheWrapRequest<T> {
   readonly ttlMs?: CacheWrapTtlMs<T>;
 }
 
-export interface CacheEntry<T> {
-  readonly key: string;
-  readonly value: T;
-  readonly ttlMs?: number;
-}
-
 export interface CacheStats {
   readonly hits: number;
   readonly misses: number;
@@ -41,8 +35,8 @@ export function resolveWrapTtlMs<T>(
 /**
  * 범용 캐시 저장소. TTL은 밀리초 숫자이고 생략하면 `CACHE_DEFAULT_TTL_MS`, 0이면 저장하지 않는다.
  *
- * 장애 계약(fail-open): 읽기(get·mget·has·ttl·touch)는 백엔드 장애 때 미스와 같고
- * (undefined·false·-2), 쓰기(set·mset·del·delByPattern·reset)는 던지지 않는다. TTL이 낡은 값의 상한이다.
+ * 장애 계약(fail-open): 읽기(get·mget·has)는 백엔드 장애 때 미스와 같고
+ * (undefined·false), 쓰기(set·del)는 던지지 않는다. TTL이 낡은 값의 상한이다.
  * 모든 구현은 `test/contracts/platform/cache-store.contract.ts`를 통과해야 한다.
  */
 export abstract class CacheStorePort {
@@ -53,16 +47,8 @@ export abstract class CacheStorePort {
     keys: readonly string[],
     schema: CacheValueSchema<T>,
   ): Promise<(T | undefined)[]>;
-  abstract mset<T>(entries: readonly CacheEntry<T>[]): Promise<void>;
-  /** `*` 와일드카드 패턴과 맞는 키를 지우고 지운 개수를 돌려준다. Redis는 SCAN으로 지운다. */
-  abstract delByPattern(pattern: string): Promise<number>;
   /** 미스면 factory 결과를 저장해 돌려준다. 같은 key의 동시 미스는 factory를 한 번만 부른다. */
   abstract wrap<T>(request: CacheWrapRequest<T>): Promise<T>;
   abstract has(key: string): Promise<boolean>;
-  /** 남은 밀리초. 키가 없으면 -2(Redis PTTL 규칙) */
-  abstract ttl(key: string): Promise<number>;
-  /** 값을 두고 TTL만 바꾼다. 키가 없으면 false */
-  abstract touch(key: string, ttlMs: number): Promise<boolean>;
-  abstract reset(): Promise<void>;
   abstract getStats(): CacheStats;
 }

@@ -66,16 +66,6 @@ describe('formatCappedCount', () => {
     expect(large).toBe('99+');
     expect(large).toHaveLength(3);
   });
-
-  it('상한은 자리마다 다르게 줄 수 있다', () => {
-    // When
-    const over = formatCappedCount(15, 9);
-    const atMax = formatCappedCount(9, 9);
-
-    // Then
-    expect(over).toBe('9+');
-    expect(atMax).toBe('9');
-  });
 });
 
 describe('formatCompactCount', () => {
@@ -97,7 +87,7 @@ describe('formatCompactCount', () => {
 });
 
 describe('formatDecimal', () => {
-  it('정한 자릿수까지 반올림하고 정수도 같은 자릿수로 맞춘다', () => {
+  it('소수 첫째 자리까지 반올림하고 정수도 같은 자릿수로 맞춘다', () => {
     // When
     const rounded = formatDecimal(3.46, 'ko-KR');
     const integer = formatDecimal(3, 'en-US');

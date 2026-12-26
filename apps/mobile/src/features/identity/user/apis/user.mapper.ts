@@ -20,8 +20,7 @@ export function toUser(dto: CurrentUserResponse): User {
       source: dto.premiumSource,
       endsAt: toNullableInstant(dto.premiumEndsAt),
       periodEndsAt: toNullableInstant(dto.premiumPeriodEndsAt),
-      // 이 칸을 보내지 않는 서버면 유예를 모르는 것이라 안내하지 않는다
-      billingGraceEndsAt: toNullableInstant(dto.premiumBillingGraceEndsAt ?? null),
+      billingGraceEndsAt: toNullableInstant(dto.premiumBillingGraceEndsAt),
       willRenew: dto.willRenew,
       isTrial: dto.premiumIsTrial,
       bankedDays: dto.bankedPremiumDays,

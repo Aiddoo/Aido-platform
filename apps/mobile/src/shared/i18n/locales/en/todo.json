@@ -157,7 +157,6 @@
   },
   "chip": {
     "repeat": "Repeat",
-    "allDay": "All day",
     "private": "Private",
     "public": "Public",
     "category": "Category",

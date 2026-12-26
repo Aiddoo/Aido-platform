@@ -60,5 +60,4 @@ export abstract class PushChannelPort {
   abstract sendBatch(messages: readonly PushMessage[]): Promise<PushSendResult[]>;
   // 아직 결과가 없는 ticket은 결과에서 빠진다. 늦은 receipt가 없는 채널은 전송 때 안 결과를 바로 돌려준다
   abstract readReceipts(ticketIds: readonly PushTicketId[]): Promise<PushReceiptResult[]>;
-  abstract acceptsToken(token: string): boolean;
 }

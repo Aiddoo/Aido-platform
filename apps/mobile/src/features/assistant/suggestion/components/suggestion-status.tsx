@@ -43,7 +43,7 @@ export function SuggestionStatus() {
     ...useGetSuggestionsQueryOptions(),
     subscribed: isFocused,
   });
-  const analysis = list.analysis;
+  const { analysis } = list;
   const status = AiSuggestionListPolicy.getStatus(list);
 
   useTrackView(
@@ -62,27 +62,27 @@ export function SuggestionStatus() {
     ))
     .with('ANALYZING', () => <SuggestionStatus.Analyzing />)
     .with('DONE_FOR_TODAY', () => (
-      <SuggestionStatus.DoneForToday nextAnalysisAt={analysis?.nextAnalysisAt} />
+      <SuggestionStatus.DoneForToday nextAnalysisAt={analysis.nextAnalysisAt} />
     ))
     .with('NO_PATTERN_FOUND', () => (
-      <SuggestionStatus.NoPatternFound nextAnalysisAt={analysis?.nextAnalysisAt} />
+      <SuggestionStatus.NoPatternFound nextAnalysisAt={analysis.nextAnalysisAt} />
     ))
     .with('UNAVAILABLE_TODAY', () => (
-      <SuggestionStatus.UnavailableToday nextAnalysisAt={analysis?.nextAnalysisAt} />
+      <SuggestionStatus.UnavailableToday nextAnalysisAt={analysis.nextAnalysisAt} />
     ))
     .with('NEEDS_MORE_TODOS', () => <SuggestionStatus.NeedsMoreTodos />)
     .with('NEEDS_AI_CONSENT', () => <SuggestionStatus.NeedsAiConsent />)
     .with('WAITING_FOR_NEXT_RUN', () => (
       <SuggestionStatus.WaitingForNextRun
-        canRequestNow={analysis?.canRequestNow ?? false}
-        nextAnalysisAt={analysis?.nextAnalysisAt}
+        canRequestNow={analysis.canRequestNow}
+        nextAnalysisAt={analysis.nextAnalysisAt}
       />
     ))
     .exhaustive();
 }
 
 interface NextAnalysisProps {
-  nextAnalysisAt?: Instant;
+  nextAnalysisAt: Instant;
 }
 
 interface WaitingForNextRunProps extends NextAnalysisProps {
@@ -271,7 +271,7 @@ interface NextAnalysisValueProps extends Omit<
   ComponentProps<typeof SuggestionStatus.Message>,
   'description'
 > {
-  nextAnalysisAt?: Instant;
+  nextAnalysisAt: Instant;
   timeFormat: TimeFormat;
 }
 
@@ -284,13 +284,10 @@ function SuggestionStatusNextAnalysis({
 }: NextAnalysisValueProps) {
   const { t } = useTranslation('ai');
   const dateFormatContext = useDateFormatContext();
-  const description =
-    nextAnalysisAt == null
-      ? ''
-      : t(
-          'suggestions.status.nextAnalysisAt',
-          getNextAnalysisLabels(nextAnalysisAt, timeFormat, dateFormatContext),
-        );
+  const description = t(
+    'suggestions.status.nextAnalysisAt',
+    getNextAnalysisLabels(nextAnalysisAt, timeFormat, dateFormatContext),
+  );
 
   return (
     <SuggestionStatus.Message {...props} description={description}>

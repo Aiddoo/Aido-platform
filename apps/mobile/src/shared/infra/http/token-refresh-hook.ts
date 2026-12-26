@@ -28,11 +28,7 @@ export const UNAUTHORIZED_RECOVERY_TIMEOUT_MS = 2 * REFRESH_TIMEOUT_MS;
 /** 토큰·세션이 거부된 401 코드(지금 JWT 가드는 AUTH_0101 하나로 낸다). 비밀번호가 틀린 USER_0602 같은 업무 401은 갱신하지 않는다 */
 const ACCESS_TOKEN_REJECTED_CODES: ReadonlySet<ErrorCodeType> = new Set([
   ErrorCode.AUTH_0101,
-  ErrorCode.AUTH_0102,
-  ErrorCode.AUTH_0103,
   ErrorCode.AUTH_0104,
-  ErrorCode.AUTH_0105,
-  ErrorCode.AUTH_0106,
   ErrorCode.AUTH_0107,
   ErrorCode.SESSION_0701,
   ErrorCode.SESSION_0702,

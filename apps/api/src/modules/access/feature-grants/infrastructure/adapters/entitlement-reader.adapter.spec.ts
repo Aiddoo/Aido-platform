@@ -102,26 +102,21 @@ describe("EntitlementReaderAdapter", () => {
     expect(limit).toBe(PLAN_CATALOG.TODO_CATEGORY.free);
   });
 
-  it("가져오기 기간은 읽기 캐시의 프리미엄 일 수가 남아 있어도 쓰기에서 최신 무료 일 수를 쓴다", async () => {
+  it("가져오기 기간은 유료 cache가 남아 있어도 최신 무료 일 수를 쓴다", async () => {
     // Given
     const fixture = createEntitlementFixture({ subscriptionStatus: "ACTIVE" });
-    const cachedBefore = await fixture.reader.getHorizonDays(fixture.userId, "CALENDAR_IMPORT");
+    await fixture.reader.findFeatureLimit(fixture.userId, "TODO_CATEGORY");
     fixture.users.set(
       fixture.userId.value,
       createAccessUserFixture({ role: "USER", subscriptionStatus: "FREE" }),
     );
     // When
-    const cachedAfter = await fixture.reader.getHorizonDays(fixture.userId, "CALENDAR_IMPORT");
-    const latest = await fixture.reader.getHorizonDaysInTransaction(
+    const horizonDays = await fixture.reader.getHorizonDaysInTransaction(
       fixture.userId,
       "CALENDAR_IMPORT",
     );
     // Then
-    expect([cachedBefore, cachedAfter, latest]).toEqual([
-      PLAN_CATALOG.CALENDAR_IMPORT.premium,
-      PLAN_CATALOG.CALENDAR_IMPORT.premium,
-      PLAN_CATALOG.CALENDAR_IMPORT.free,
-    ]);
+    expect(horizonDays).toBe(PLAN_CATALOG.CALENDAR_IMPORT.free);
   });
 
   it("가져오기 기간 한도 오류의 featureQuota는 세지 않는 기간 기능이라 used·period가 null이다", async () => {

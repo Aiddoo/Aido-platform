@@ -14,6 +14,7 @@
 import { createHash, createHmac } from "node:crypto";
 import { parseArgs } from "node:util";
 
+import { entityIdSchema } from "@aido/api/common";
 import { currentUserSchema } from "@aido/api/contracts/auth/v1";
 import {
   deleteTodoCommentResponseSchema,
@@ -153,7 +154,7 @@ function parseFixtureOptions(): FixtureOptions {
 
   return z
     .object({
-      ownerId: z.cuid(),
+      ownerId: entityIdSchema,
       todoId: z.coerce.number().int().positive(),
       apply: z.boolean(),
     })

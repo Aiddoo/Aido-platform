@@ -3,13 +3,13 @@
  * @time-zone Asia/Seoul
  */
 
-import type { Todo as TodoDto } from '@aido/api/contracts/todo/v1';
 import '@src/shared/i18n/init';
 import type { WeatherReportResponse } from '@aido/api/contracts/weather/v2';
 import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import type { HttpClient } from '@src/core/ports/http-client';
 import { createTodoApiError } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
+import type { TodoResponse } from '@src/features/planning/todo/schemas/todo-response.schema';
 import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
 import { fail, ok } from '@src/shared/errors';
 import { createAnalyticsStub, createTestDi, getTrackedEvents } from '@src/testing/core';
@@ -76,7 +76,7 @@ interface OpenSheetOptions {
   /** 알림·브리핑이 여는 옮기기 링크의 query */
   link: string;
   report?: WeatherReportResponse;
-  todos?: readonly TodoDto[];
+  todos?: readonly TodoResponse[];
 }
 
 /** 날씨 화면 위에 옮기기 시트를 링크로 연다. 시트 route 모달은 크기를 받은 뒤 내용을 그린다 */
@@ -113,7 +113,7 @@ async function openSheet({
 
 function respondScheduleUpdates(
   httpClient: jest.Mocked<HttpClient>,
-  todos: readonly TodoDto[] = [WALK, GROCERY],
+  todos: readonly TodoResponse[] = [WALK, GROCERY],
 ) {
   httpClient.patch.mockImplementation(async (url) => {
     const todo = todos.find((candidate) => url === `v1/todos/${candidate.id}/schedule`);

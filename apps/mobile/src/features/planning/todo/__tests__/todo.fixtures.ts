@@ -1,11 +1,6 @@
 import { dailyCompletionsRangeResponseSchema } from '@aido/api/contracts/daily-completion/v1';
 import { todoDetailsResponseSchema } from '@aido/api/contracts/todo-comment/v1';
-import {
-  type Todo as TodoDto,
-  todoItemResponseSchema,
-  todoListResponseSchema,
-  todoSchema as todoDtoSchema,
-} from '@aido/api/contracts/todo/v1';
+import { todoItemResponseSchema } from '@aido/api/contracts/todo/v1';
 import { ErrorCode, type ErrorCodeType } from '@aido/api/errors';
 import { createApiError } from '@src/testing/api-error';
 import { createDateKey } from '@src/testing/date-key';
@@ -13,9 +8,14 @@ import { defineFixture } from '@src/testing/fixture';
 
 import { todoDetailsSchema } from '../domains/todo-details.model';
 import { todoComposerFormSchema } from '../schemas/todo-form.schema';
+import {
+  lenientTodoSchema,
+  todoListEnvelopeSchema,
+  type TodoResponse,
+} from '../schemas/todo-response.schema';
 import { createParentTodo } from './sub-todo.fixtures';
 
-const TODO_DTO: TodoDto = {
+const TODO_DTO: TodoResponse = {
   id: 1,
   userId: 'clz7x5p8k0010qz0z8z8z8z8z',
   title: '테스트 할일',
@@ -26,6 +26,7 @@ const TODO_DTO: TodoDto = {
   completed: false,
   completedAt: null,
   scheduledTime: '2026-03-08T09:00:00.000Z',
+  scheduledLocalTime: null,
   isAllDay: false,
   visibility: 'PUBLIC',
   recurrenceGroupId: null,
@@ -37,9 +38,9 @@ const TODO_DTO: TodoDto = {
   updatedAt: '2026-03-08T00:00:00.000Z',
 };
 
-export const createTodoDto = defineFixture(todoDtoSchema, TODO_DTO);
+export const createTodoDto = defineFixture(lenientTodoSchema, TODO_DTO);
 
-export const createTodoListResponseDto = defineFixture(todoListResponseSchema, {
+export const createTodoListResponseDto = defineFixture(todoListEnvelopeSchema, {
   items: [TODO_DTO],
   pagination: { hasNext: false, nextCursor: null, size: 20 },
 });
