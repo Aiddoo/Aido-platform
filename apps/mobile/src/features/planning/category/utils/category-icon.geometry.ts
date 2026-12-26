@@ -14,7 +14,7 @@ export interface CategoryIconPath {
   stroke?: CategoryIconTone;
   strokeWidth?: number;
   /** 바탕 끝까지 가로지르는 선만 끝을 자른다. 나머지 선 끝은 둥글다 */
-  strokeLinecap?: 'butt';
+  strokeLinecap?: 'butt' | 'round';
 }
 
 export const CATEGORY_ICON_PATHS = {
