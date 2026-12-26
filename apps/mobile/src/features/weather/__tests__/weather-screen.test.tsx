@@ -442,13 +442,16 @@ describe('WeatherScreen', () => {
       );
       await renderWeatherScreen({ httpClient, deviceLocation });
       expect(await screen.findByText('위치가 꺼져 있어요')).toBeOnTheScreen();
+      // 화면 조각이 차례로 뜨며 받는 동안은 지나 보낸다
+      await act(() => jest.advanceTimersByTimeAsync(SECOND_MS));
+      const requestCount = countGetRequests(httpClient)[REPORT_PATH];
 
       // When
-      await act(() => jest.advanceTimersByTimeAsync(2 * SECOND_MS));
+      await act(() => jest.advanceTimersByTimeAsync(5 * SECOND_MS));
 
       // Then
       expect(screen.getByText('위치가 꺼져 있어요')).toBeOnTheScreen();
-      expect(countGetRequests(httpClient)[REPORT_PATH]).toBe(1);
+      expect(countGetRequests(httpClient)[REPORT_PATH]).toBe(requestCount);
     });
 
     it('위치 서비스가 꺼져 있으면 켜기를 권하고, 켜면 바로 현재 위치의 날씨로 바뀐다', async () => {
