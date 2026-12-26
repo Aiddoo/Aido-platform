@@ -48,7 +48,8 @@ export function ScreenSearchInput(props: ScreenSearchInputProps) {
 function HeaderSearchBar({ onChange, onSubmit, placeholder, ref }: ScreenSearchInputProps) {
   const ownRef = useRef<SearchBarCommands>(null);
   const searchBarRef = ref ?? ownRef;
-  const textColor = useResolvedColor('text-gray-8');
+  const textColor = useResolvedColor('text-gray-10');
+  const iconColor = useResolvedColor('text-gray-8');
   const hintTextColor = useResolvedColor('text-gray-7 dark:text-gray-6');
 
   // 네이티브 검색창은 화면 전환이 끝나야 붙어 마운트 직후 ref는 비어 있다. autoFocus는 Android만 받는다
@@ -65,7 +66,7 @@ function HeaderSearchBar({ onChange, onSubmit, placeholder, ref }: ScreenSearchI
         {...(process.env.EXPO_OS === 'android' && {
           textColor,
           hintTextColor,
-          headerIconColor: textColor,
+          headerIconColor: iconColor,
         })}
         // 헤더 밑에 입력칸이 늘 보이게 한다. automatic은 iOS 26에서 툴바·버튼으로 접힐 수 있다
         placement="stacked"
