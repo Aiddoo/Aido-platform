@@ -43,7 +43,6 @@ export const VOICE_NOTE_DIGEST_SYSTEM_KO = composeSystem({
     SCHEDULE_RULES_KO.category,
     PLANNING_RULES_KO.priority,
     PLANNING_RULES_KO.reminder,
-    PLANNING_RULES_KO.visibility,
     PLANNING_RULES_KO.duplicate,
   ],
   examples: VOICE_NOTE_DIGEST_EXAMPLES_KO,

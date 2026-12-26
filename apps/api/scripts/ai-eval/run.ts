@@ -177,6 +177,8 @@ interface CaseScore {
   /** 데이터에 없는 이름을 따옴표로 감싸 서버가 버리는 리포트 insight·tip 수(합격선이 아니라 지표) */
   readonly namesDropped?: number;
   readonly diff?: unknown;
+  /** 통과했어도 제목에 남은 말을 볼 수 있게 AI_EVAL_REPORT 파일에만 쓴다. golden은 지어낸 문장이다 */
+  readonly output?: unknown;
 }
 
 interface CaseResult extends CaseScore {
@@ -261,7 +263,7 @@ function scorePlan(
       allMatched && pairs.every((pair) => pair.expected.items.length === pair.actual?.items.length),
   } satisfies Record<(typeof PLAN_METRICS)[number], boolean>;
   const pass = Object.values(metrics).every(Boolean);
-  return { metrics, ...(!pass && { diff: { expected, actual } }) };
+  return { metrics, output: actual, ...(!pass && { diff: { expected, actual } }) };
 }
 
 function parseTodoCase(golden: ParseTodoGoldenCase): EvalCase {

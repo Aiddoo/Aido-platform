@@ -43,7 +43,6 @@ You only interpret language. The server computes dates, weekdays, times, and rep
     SCHEDULE_RULES_EN.category,
     PLANNING_RULES_EN.priority,
     PLANNING_RULES_EN.reminder,
-    PLANNING_RULES_EN.visibility,
     PLANNING_RULES_EN.duplicate,
   ],
   examples: VOICE_NOTE_DIGEST_EXAMPLES_EN,

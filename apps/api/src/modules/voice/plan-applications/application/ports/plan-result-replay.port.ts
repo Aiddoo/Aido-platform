@@ -11,10 +11,10 @@ export interface PlanResultReplay<T> {
   find(userId: UserId, idempotencyKey: string): Promise<T | null>;
 }
 
-/** `model`은 다시 보낸 응답의 로그에도 남기려고 함께 보관하고, 응답에는 싣지 않는다. */
+/** `model`은 다시 보낸 응답의 로그에도 남기려고 함께 보관하고, 응답에는 싣지 않는다. 물을 말이 없어 부르지 않았으면 null이다. */
 export interface QuickPlanResult {
   readonly plan: ActionPlanReadModel;
-  readonly model: string;
+  readonly model: string | null;
 }
 
 export abstract class QuickPlanResultReplayPort implements PlanResultReplay<QuickPlanResult> {

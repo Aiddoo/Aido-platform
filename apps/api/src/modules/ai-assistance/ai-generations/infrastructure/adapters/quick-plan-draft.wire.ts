@@ -36,7 +36,7 @@ const todoActionDraftSchema = llmObject({
   time: nullableTimeRefSchema,
   repeat: planRepeatRefSchema,
   visibility: nullableLlmEnum(z.enum(TODO_VISIBILITIES).extract(["PRIVATE"])).describe(
-    "PRIVATE only when the user asks to keep it private. null otherwise.",
+    "PRIVATE only when the user asks to keep it private ('just for me', '비공개로', '나만 보게'). null otherwise.",
   ),
   priority: nullableLlmEnum(z.enum(TODO_PRIORITIES).exclude(["NONE"])).describe(
     "Only when the user says how important or urgent it is. null otherwise.",
@@ -45,11 +45,13 @@ const todoActionDraftSchema = llmObject({
     .array(llmInteger())
     .nullable()
     .describe(
-      `Minutes before the start to remind, ${TODO_REMINDER_LIMITS.MIN_MINUTES} to ${TODO_REMINDER_LIMITS.MAX_MINUTES}, at most ${TODO_REMINDER_LIMITS.MAX_COUNT}. [] when the user wants no reminder. null when not said.`,
+      `Minutes before the start to remind, ${TODO_REMINDER_LIMITS.MIN_MINUTES} to ${TODO_REMINDER_LIMITS.MAX_MINUTES}, at most ${TODO_REMINDER_LIMITS.MAX_COUNT}. [] when the user wants no reminder. null when not said or out of range ('a day before').`,
     ),
   items: z
     .array(z.string())
-    .describe(`Sub-items the user listed, in order, at most ${TODO_ITEM_LIMITS.MAX_PER_TODO}.`),
+    .describe(
+      `Sub-items the user listed, in order, at most ${TODO_ITEM_LIMITS.MAX_PER_TODO}. Never the to-do title itself. [] when none.`,
+    ),
   duplicateOfTodoId: llmInteger()
     .nullable()
     .describe("id from context.upcomingTodos when this is the same to-do, or null."),

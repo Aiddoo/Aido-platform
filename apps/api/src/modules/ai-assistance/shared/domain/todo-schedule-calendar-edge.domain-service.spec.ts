@@ -263,6 +263,78 @@ describe("resolveTodoSchedule — LA 서머타임 경계", () => {
 });
 
 describe("resolveTodoSchedule — 자정 경계 (서울 2028-02-28 → 02-29)", () => {
+  it.each([
+    { name: "오전 12시로 적은", time: { hour: 12, minute: 0, meridiem: "AM" } },
+    { name: "0시로 적은", time: { hour: 0, minute: 0, meridiem: "NONE" } },
+    { name: "밤과 함께 12시로 적은", time: { hour: 12, meridiem: "NONE", partOfDay: "NIGHT" } },
+  ] as const)("$name 오늘 밤 12시는 지난 오늘 0시가 아니라 다음 날 0시다", ({ time }) => {
+    // Given
+    const spoken = draft({ date: { kind: "TODAY" }, time });
+
+    // When
+    const result = resolveAt("2028-02-28T03:00:00Z", SEOUL, spoken);
+
+    // Then
+    expect(result).toMatchObject({ startDate: "2028-02-29", scheduledTime: "00:00" });
+  });
+
+  it.each([
+    { name: "막 0시가 됐을 때", now: "2028-02-27T15:00:00Z", expected: "2028-02-29" },
+    { name: "0시 1분 전", now: "2028-02-27T14:59:00Z", expected: "2028-02-28" },
+  ])("$name 말한 오늘 0시는 다음에 오는 0시다", ({ now, expected }) => {
+    // Given
+    const spoken = draft({ date: { kind: "TODAY" }, time: { hour: 0, minute: 0 } });
+
+    // When
+    const result = resolveAt(now, SEOUL, spoken);
+
+    // Then
+    expect(result).toMatchObject({ startDate: expected, scheduledTime: "00:00" });
+  });
+
+  it("오늘은 사용자 시간대로 정한다", () => {
+    // Given
+    const spoken = draft({ date: { kind: "TODAY" }, time: { hour: 0, minute: 0 } });
+    const now = "2028-02-28T03:00:00Z";
+
+    // When
+    const [seoul, losAngeles] = [SEOUL, LOS_ANGELES].map((zone) => resolveAt(now, zone, spoken));
+
+    // Then
+    expect(seoul?.startDate).toBe("2028-02-29");
+    expect(losAngeles?.startDate).toBe("2028-02-28");
+  });
+
+  it.each([
+    {
+      name: "오늘 하루 종일",
+      spoken: draft({ date: { kind: "TODAY" } }),
+      expected: { startDate: "2028-02-28", scheduledTime: null },
+    },
+    {
+      name: "내일 0시",
+      spoken: draft({ date: { kind: "OFFSET_DAYS", amount: 1 }, time: { hour: 0, minute: 0 } }),
+      expected: { startDate: "2028-02-29", scheduledTime: "00:00" },
+    },
+    {
+      name: "내일 밤 12시",
+      spoken: draft({
+        date: { kind: "OFFSET_DAYS", amount: 1 },
+        time: { hour: 12, meridiem: "NONE", partOfDay: "NIGHT" },
+      }),
+      expected: { startDate: "2028-03-01", scheduledTime: "00:00" },
+    },
+  ])("$name은 오늘 0시 규칙이 바꾸지 않는다", ({ spoken, expected }) => {
+    // Given
+    const now = "2028-02-28T03:00:00Z";
+
+    // When
+    const result = resolveAt(now, SEOUL, spoken);
+
+    // Then
+    expect(result).toMatchObject(expected);
+  });
+
   // 23:59:59 KST = 14:59:59Z, 00:00:00 KST = 15:00:00Z
   it.each([
     { name: "23:59:59", now: "2028-02-28T14:59:59Z", today: "2028-02-28", next: "2028-02-29" },

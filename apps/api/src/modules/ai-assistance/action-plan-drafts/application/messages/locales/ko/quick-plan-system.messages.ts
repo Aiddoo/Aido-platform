@@ -33,7 +33,6 @@ export const QUICK_PLAN_SYSTEM_KO = composeSystem({
     SCHEDULE_RULES_KO.category,
     PLANNING_RULES_KO.priority,
     PLANNING_RULES_KO.reminder,
-    PLANNING_RULES_KO.visibility,
     PLANNING_RULES_KO.duplicate,
   ],
   examples: QUICK_PLAN_EXAMPLES_KO,

@@ -6,6 +6,7 @@ import {
   readPromptBlock,
   topLevelTags,
 } from "#test/fixtures/ai-assistance/ai-prompt.fixture";
+import { GOLDEN_VARIANTS, loadQuickPlanGoldenCases } from "#test/fixtures/ai-golden/golden-cases";
 
 import { QUICK_PLAN_SYSTEM_EN } from "./locales/en/quick-plan-system.messages.js";
 import { VOICE_NOTE_DIGEST_SYSTEM_EN } from "./locales/en/voice-note-digest-system.messages.js";
@@ -119,6 +120,36 @@ describe("계획 프롬프트 (quick-plan·voice-note-digest)", () => {
       expect(outputs.length).toBeGreaterThan(0);
     }
   });
+
+  it("golden 문장은 quick-plan 규칙과 예시에 없다. 있으면 평가가 외운 답을 잰다", () => {
+    // Given
+    const goldens = GOLDEN_VARIANTS.flatMap((variant) => loadQuickPlanGoldenCases(variant));
+    const systems = [QUICK_PLAN_SYSTEM_KO, QUICK_PLAN_SYSTEM_EN];
+    // When
+    const leaked = goldens.filter(({ input }) => systems.some((system) => system.includes(input)));
+    // Then
+    expect(leaked.map(({ id }) => id)).toEqual([]);
+  });
+
+  it.each(SUPPORTED_LOCALES)(
+    "%s quick-plan 예시의 입력은 실제 user 턴과 같은 모양이다",
+    (locale) => {
+      // Given
+      const { system, prompt } = quickPlanPrompt.build({ ...base, text: "내일 운동" }, locale);
+      // When
+      const examples = [...system.matchAll(/^<example>\n([\s\S]*?)\n<output>/gm)].map(
+        ([, turn = ""]) => turn,
+      );
+      // Then
+      expect(examples.length).toBeGreaterThan(0);
+      for (const turn of examples) {
+        expect(topLevelTags(turn)).toEqual(topLevelTags(prompt));
+        expect(Object.keys(readPromptBlock(turn, "context"))).toEqual(
+          Object.keys(readPromptBlock(prompt, "context")),
+        );
+      }
+    },
+  );
 
   it.each(SUPPORTED_LOCALES)(
     "%s quick-plan은 카테고리·다가오는 할 일을 context에, 원문을 맨 끝 user_input에 둔다",
