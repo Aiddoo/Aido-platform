@@ -18,7 +18,7 @@ import { TODO_ROW_ACCESSIBILITY_ACTION, TodoRow } from './todo-row';
 import { TodoStamp } from './todo-stamp';
 
 const MORE_ICON_SIZE = 18;
-const PLUS_ICON_SIZE = 14;
+const PLUS_ICON_SIZE = 12;
 const { x, toX, y } = SUB_TODO_THREAD;
 
 interface SubTodoRowProps {
@@ -97,7 +97,7 @@ export function SubTodoRow({
       )}
       <TodoRow
         size="sm"
-        className="pl-10"
+        className="pl-8"
         testID={`sub-todo-checkbox-${subTodo.id}`}
         accessibilityRole="checkbox"
         accessibilityLabel={subTodo.title}
@@ -141,7 +141,7 @@ function SubTodoRowAdd({ onPress }: { onPress: () => void }) {
       <ThreadLine.Branch x={x} toX={toX} y={y} hasMore={false} />
       <TodoRow
         size="sm"
-        className="pl-10"
+        className="pl-8"
         accessibilityRole="button"
         left={
           <Box

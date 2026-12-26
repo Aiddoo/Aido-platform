@@ -1335,6 +1335,18 @@ describe('FeedScreen', () => {
       expect(screen.getByText('친구가 아직 할 일을 만들지 않았어요')).toBeOnTheScreen();
     });
 
+    it('콕 응원 안내는 콕을 보낼 수 있는 오늘에만 보인다', async () => {
+      // Given
+      await renderFeed({ params: { friendId: FRIEND_ID }, server: { get: FRIEND_SERVER } });
+      expect(await screen.findByText('친구에게 콕 응원을 보내볼까요?')).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByLabelText('2026년 11월 12일'));
+
+      // Then
+      await waitFor(() => expect(screen.queryByText('친구에게 콕 응원을 보내볼까요?')).toBeNull());
+    });
+
     it('받은 친구 요청에 친구 줄에서 바로 답하고, 마지막 요청까지 답하면 시트와 요청 칸이 사라진다', async () => {
       // Given
       let isPending = true;

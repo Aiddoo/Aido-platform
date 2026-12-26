@@ -269,7 +269,7 @@ function TodoActionsBottomSheetLoading() {
   return (
     <VStack gap={12}>
       <HStack gap={12} align="center">
-        <Skeleton className="size-9 rounded-full" />
+        <Skeleton className="size-7 rounded-full" />
         <TextSkeleton size="b1" className="w-40" />
       </HStack>
       <VStack className="-mx-4">

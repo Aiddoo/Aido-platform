@@ -203,7 +203,7 @@ function SubTodoChecklist() {
 
   return (
     <VStack className="pt-2">
-      <Box className="pl-10">
+      <Box className="pl-8">
         <ThreadLine.Trunk
           x={SUB_TODO_THREAD.x}
           top={YARN_BALL.threadTopPt}
@@ -235,7 +235,7 @@ function SubTodoChecklist() {
             />
             <TodoRow
               size="sm"
-              className="pl-10"
+              className="pl-8"
               testID={`todo-detail-sub-todo-checkbox-${subTodo.id}`}
               accessibilityRole="checkbox"
               accessibilityLabel={subTodo.title}
@@ -266,7 +266,7 @@ function SubTodoChecklist() {
 }
 
 /** 실은 뭉치 아래 테두리보다 1pt 안에서 시작해 틈이 보이지 않는다 */
-const YARN_BALL = { sizePt: 22, rowHeightPt: 28, threadTopPt: 24, strokeWidth: 2.8 } as const;
+const YARN_BALL = { sizePt: 18, rowHeightPt: 28, threadTopPt: 22, strokeWidth: 2.8 } as const;
 /** 40×40 칸에 그린 실 결. 가운데는 비운다 */
 const YARN_STRANDS = [
   { d: 'M4 9Q20 1 36 9', opacity: 0.5 },

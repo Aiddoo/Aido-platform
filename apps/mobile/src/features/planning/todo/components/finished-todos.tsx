@@ -105,7 +105,7 @@ function FinishedTodoRow({
 
 const PILED_STAMP_COUNT = 3;
 /** 겹친 도장이 옆으로 드러나는 폭 */
-const PILED_STAMP_PEEK_PT = 9;
+const PILED_STAMP_PEEK_PT = 6;
 
 /** 끝낸 도장 셋이 겹친 그림. 맨 위 하나만 체크를 보인다 */
 function StampPile({ color }: { color: string }) {

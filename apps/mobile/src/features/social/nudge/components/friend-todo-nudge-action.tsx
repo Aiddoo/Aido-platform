@@ -1,7 +1,6 @@
 import type { FriendTodo } from '@src/features/planning/todo/domains/friend-todo.model';
 import type { NudgeAvailabilityState } from '@src/shared/domains/nudge-availability.model';
 import { useTranslation } from '@src/shared/i18n';
-import { Box } from '@src/shared/ui';
 
 import { NudgePawButton } from './nudge-paw-button';
 
@@ -12,12 +11,12 @@ interface FriendTodoNudgeActionProps {
   onPress: () => void;
 }
 
-/** 친구 할 일 줄 끝의 콕 자리. 찌를 수 없는 줄도 자리를 비워 두어 댓글 버튼이 세로로 맞는다 */
+/** 친구 할 일 줄의 콕. 찌를 수 없는 줄에는 없다 */
 export function FriendTodoNudgeAction({ todo, state, onPress }: FriendTodoNudgeActionProps) {
   const { t } = useTranslation('todo');
 
   if (state === 'UNAVAILABLE') {
-    return <Box className="size-11" />;
+    return null;
   }
 
   const isSent = state === 'SENT';

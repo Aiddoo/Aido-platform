@@ -78,6 +78,7 @@ import { useIsHeaderInSideRail } from '@src/shared/hooks/use-is-header-in-side-r
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
+import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { KeyboardBottomGapProvider } from '@src/shared/providers/keyboard-bottom-gap-provider';
 import {
@@ -462,6 +463,7 @@ function FriendFeed() {
   const { t } = useTranslation('friend');
   const routeFriend = useRouteFriend();
   const [selectedDateKey] = useFeedDateKey();
+  const isToday = selectedDateKey === useTodayKey();
   const openTodoNudge = useOpenTodoNudge();
 
   const queryClient = useQueryClient();
@@ -495,13 +497,16 @@ function FriendFeed() {
 
       <Spacing size={8} />
 
-      <Box className="px-4">
-        <QueryErrorBoundary fallback={NudgeLimitBanner.Error}>
-          <Suspense fallback={<NudgeLimitBanner.Loading />}>
-            <NudgeLimitBanner />
-          </Suspense>
-        </QueryErrorBoundary>
-      </Box>
+      {/* 콕은 오늘 할 일에만 보낸다 */}
+      {isToday && (
+        <Box className="px-4">
+          <QueryErrorBoundary fallback={NudgeLimitBanner.Error}>
+            <Suspense fallback={<NudgeLimitBanner.Loading />}>
+              <NudgeLimitBanner />
+            </Suspense>
+          </QueryErrorBoundary>
+        </Box>
+      )}
 
       <Spacing size={12} />
 

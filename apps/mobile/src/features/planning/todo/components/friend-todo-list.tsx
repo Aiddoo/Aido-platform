@@ -56,7 +56,7 @@ interface FriendTodoListProps {
   onNudge: (todo: FriendTodo) => void;
   /** 친구에게 할 일이 없는 오늘 빈 화면에 붙는 행동(독촉 콕 등) */
   emptyAction: ReactNode;
-  /** 줄 끝의 콕 자리. 콕은 위층 기능이라 화면이 그린다 */
+  /** 댓글 버튼 앞의 콕. 콕은 위층 기능이라 화면이 그린다 */
   children: (todo: FriendTodo, nudgeState: NudgeAvailabilityState) => ReactNode;
 }
 
@@ -88,7 +88,7 @@ export function FriendTodoList({ friend, onNudge, emptyAction, children }: Frien
       {categoryGroups.map((group) => (
         <Box key={group.category.id}>
           <GroupHeader group={group} />
-          <Box className="pl-3">
+          <Box className="pl-4">
             {group.todos.map((todo) => (
               <FriendTodoList.Item
                 key={todo.id}
@@ -122,7 +122,7 @@ function GroupHeader({ group: { category } }: { group: FriendTodoCategoryGroup }
       <Box className="size-11 items-center justify-center">
         <CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />
       </Box>
-      <Text size="b1" weight="bold" numberOfLines={1} className="shrink pl-1">
+      <Text size="b1" weight="bold" numberOfLines={1} className="shrink">
         {category.name}
       </Text>
     </HStack>
@@ -203,6 +203,7 @@ function FriendTodoListItem({
       }
       right={
         <HStack align="center">
+          {children(todo, nudgeState)}
           <IconCountButton
             icon={
               <ChatBubbleIcon
@@ -216,7 +217,6 @@ function FriendTodoListItem({
             accessibilityRole="button"
             accessibilityLabel={t('detail.open')}
           />
-          {children(todo, nudgeState)}
         </HStack>
       }
       onPress={hasSubTodos ? () => setUserExpanded(!isExpanded) : openDetail}
@@ -261,7 +261,7 @@ function FriendSubTodos({ subTodos, color }: { subTodos: readonly SubTodo[]; col
       />
       <TodoRow
         size="sm"
-        className="pl-10"
+        className="pl-8"
         left={<TodoRow.Checkbox size="sm" isSelected={subTodo.completed} color={color} />}
         contents={
           <TodoRow.Label size="sm" isCompleted={subTodo.completed}>

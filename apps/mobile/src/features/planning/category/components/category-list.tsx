@@ -158,7 +158,7 @@ function CategoryListLoading() {
   return range(LOADING_ROW_COUNT).map((index) => (
     <ListRow
       key={index}
-      left={<Skeleton className="size-9 rounded-full" />}
+      left={<Skeleton className="size-7 rounded-full" />}
       contents={
         <VStack gap={2}>
           <TextSkeleton size="b2" className="w-20" />

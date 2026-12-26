@@ -40,7 +40,7 @@ import { TodoRow } from './todo-row';
 
 /** 끝낸 줄이 제자리에 머무는 시간. 잘못 눌렀으면 이 사이에 다시 누른다 */
 const SETTLE_DELAY_MS = 1_100;
-const PLUS_ICON_SIZE = 16;
+const PLUS_ICON_SIZE = 14;
 
 interface TodoGroupProps extends Pick<MyTodoRowProps, 'date'> {
   group: TodoCategoryGroup<TodoCategoryWithCount>;
@@ -106,7 +106,7 @@ export function TodoGroup({ group, date, initialRowCount, onRowHeldChange }: Tod
     // 집은 줄이 아래 카테고리에 가리지 않는다. 값을 넣고 빼면 끄는 도중 네이티브 뷰가 옮겨 붙어 늘 둔다
     <Box style={{ zIndex: isRowHeld ? 1 : 0 }}>
       <TodoGroup.Header category={category} date={date} />
-      <Box className="pl-3">
+      <Box className="pl-4">
         <NestedReorderableList
           {...reorderableList}
           // 켜지 않으면 React Native가 렌더마다 행 함수를 새로 만들어 모든 행이 다시 그려진다
@@ -199,7 +199,7 @@ function TodoGroupHeader({ category, date }: TodoGroupHeaderProps) {
         testID={`todo-category-edit-${category.id}`}
       />
       <PressableFeedback
-        className="min-h-11 flex-1 flex-row items-center gap-2 pr-4 pl-1"
+        className="min-h-11 flex-1 flex-row items-center gap-2 pr-4"
         accessibilityRole="button"
         accessibilityLabel={t('list.addToCategory', { name: category.name })}
         isDisabled={isOptimistic}
@@ -209,7 +209,7 @@ function TodoGroupHeader({ category, date }: TodoGroupHeaderProps) {
         <Text size="b1" weight="bold" numberOfLines={1} className="shrink">
           {category.name}
         </Text>
-        <Box className="size-6 items-center justify-center rounded-full bg-default">
+        <Box className="size-5 items-center justify-center rounded-full bg-default">
           <PlusIcon
             width={fontScaledSize(PLUS_ICON_SIZE)}
             height={fontScaledSize(PLUS_ICON_SIZE)}
@@ -233,13 +233,13 @@ function TodoGroupLoading({ rowCount, category }: TodoGroupLoadingProps) {
     <Box>
       <HStack
         align="center"
-        className="pl-2"
+        className="pl-3"
         gap={8}
         style={{ minHeight: TODO_FIRST_LINE_HEIGHT_PT.md }}
       >
         {category == null ? (
           <>
-            <Skeleton className="size-9 rounded-full" />
+            <Skeleton className="size-7 rounded-full" />
             <TextSkeleton size="b1" className="w-12" />
           </>
         ) : (
@@ -251,7 +251,7 @@ function TodoGroupLoading({ rowCount, category }: TodoGroupLoadingProps) {
           </>
         )}
       </HStack>
-      <Box className="pl-3">
+      <Box className="pl-4">
         {range(rowCount).map((index) => (
           <TodoRow.Loading key={index} />
         ))}
