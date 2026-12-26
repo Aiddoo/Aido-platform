@@ -200,7 +200,7 @@ export function describeNudgeRepositoryContract(
       });
     });
 
-    it("받은·보낸 콕은 생성 시각·id 내림차순으로 after 콕 뒤부터 주고 개수를 센다", async () => {
+    it("받은·보낸 콕은 생성 시각·id 내림차순으로 after 콕 뒤부터 주고 개수를 세며, after 콕이 없거나 남의 것이면 빈 목록이다", async () => {
       // Given
       const { repository, reader, addTodo } = await createSubject();
       const todoId = await addTodo(createNudgeTodoSeed());
@@ -208,10 +208,11 @@ export function describeNudgeRepositoryContract(
       const tiedOlder = await saveNudge(repository, { todoId, createdAt: LATER, readAt: LATER });
       const tiedNewer = await saveNudge(repository, { todoId, createdAt: LATER });
       const otherTodoId = await addTodo(createNudgeTodoSeed({ ownerId: NUDGE_FIXTURE_SENDER_ID }));
-      await saveNudge(repository, {
+      const foreign = await saveNudge(repository, {
         todoId: otherTodoId,
         senderId: NUDGE_FIXTURE_RECEIVER_ID,
         receiverId: NUDGE_FIXTURE_SENDER_ID,
+        createdAt: LATER,
       });
 
       // When
@@ -231,12 +232,18 @@ export function describeNudgeRepositoryContract(
         afterNudgeId: await repository.nextId(),
         size: 5,
       });
+      const afterForeign = await reader.listSent({
+        userId: SENDER_ID,
+        afterNudgeId: foreign.id,
+        size: 5,
+      });
 
       // Then
       expect(idsOf(firstPage)).toEqual([tiedNewer.id.value, tiedOlder.id.value]);
       expect(idsOf(nextPage)).toEqual([oldest.id.value]);
       expect(idsOf(sent)).toEqual([tiedNewer.id.value, tiedOlder.id.value, oldest.id.value]);
       expect(afterMissing.items).toEqual([]);
+      expect(afterForeign.items).toEqual([]);
       expect(firstPage.items[0]).toMatchObject({
         sender: { id: NUDGE_FIXTURE_SENDER_ID },
         receiver: { id: NUDGE_FIXTURE_RECEIVER_ID },

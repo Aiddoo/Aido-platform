@@ -477,22 +477,31 @@ export function describeNotificationRepositoryContract(
         ]);
       });
 
-      it("after 알림이 없으면 빈 목록이다", async () => {
+      it("after 알림이 없거나 남의 것이면 빈 목록이다", async () => {
         // Given
         const { repository, inboxReader } = await createSubject();
         await create(repository);
-
-        // When
-        const page = await inboxReader.listByUser({
+        const foreign = await create(repository, { userId: OTHER_USER_ID });
+        const query = {
           userId: UserId.reconstitute(USER_ID),
-          afterNotificationId: NotificationId.reconstitute(999_999),
           limit: 5,
           unreadOnly: false,
           types: undefined,
+        };
+
+        // When
+        const afterMissing = await inboxReader.listByUser({
+          ...query,
+          afterNotificationId: NotificationId.reconstitute(999_999),
+        });
+        const afterForeign = await inboxReader.listByUser({
+          ...query,
+          afterNotificationId: NotificationId.reconstitute(foreign.id),
         });
 
         // Then
-        expect(page).toEqual([]);
+        expect(afterMissing).toEqual([]);
+        expect(afterForeign).toEqual([]);
       });
 
       it("읽지 않음·타입 조건을 함께 걸고 미읽음 수도 같은 타입 조건으로 센다", async () => {

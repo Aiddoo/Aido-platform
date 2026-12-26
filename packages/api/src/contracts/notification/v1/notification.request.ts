@@ -7,6 +7,7 @@ import {
   PUSH_DEVICE_ID_MAX_LENGTH,
   PUSH_PERMISSION_STATUS,
 } from "../../../vocabulary/notification.constants.js";
+import { PAGE_SIZE } from "../../../vocabulary/pagination.constants.js";
 
 const expoPushTokenSchema = z
   .string()
@@ -88,12 +89,11 @@ export const getNotificationsQuerySchema = z.object({
     .number()
     .int()
     .min(1, "최소 1개 이상 조회해야 합니다")
-    .max(
-      NOTIFICATION_LIMITS.MAX_FETCH_LIMIT,
-      `최대 ${NOTIFICATION_LIMITS.MAX_FETCH_LIMIT}개까지 조회 가능합니다`,
-    )
-    .default(NOTIFICATION_LIMITS.DEFAULT_FETCH_LIMIT)
-    .meta({ description: "조회할 알림 개수 (1-100, 기본값: 20)" }),
+    .max(PAGE_SIZE.SOCIAL_MAX, `최대 ${PAGE_SIZE.SOCIAL_MAX}개까지 조회 가능합니다`)
+    .default(PAGE_SIZE.DEFAULT)
+    .meta({
+      description: `조회할 알림 개수 (1-${PAGE_SIZE.SOCIAL_MAX}, 기본값: ${PAGE_SIZE.DEFAULT})`,
+    }),
   cursor: z.coerce
     .number()
     .int()

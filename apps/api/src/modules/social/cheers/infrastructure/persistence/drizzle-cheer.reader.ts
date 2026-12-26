@@ -98,20 +98,22 @@ export class DrizzleCheerReader implements CheerReaderPort {
     owner: CheerOwner,
   ): Promise<CursorPage<CheerReadModel, number>> {
     const { userId, afterCheerId, size } = params;
+    const ownerCondition =
+      owner === "receiverId" ? { receiverId: userId.value } : { senderId: userId.value };
     // 커서는 응원 id 하나라 그 응원의 생성 시각을 먼저 읽어 (createdAt, id) 경계를 만든다
     const anchor =
       afterCheerId == null
         ? null
         : await this.#db.query.cheer.findFirst({
             columns: { id: true, createdAt: true },
-            where: { id: afterCheerId.value },
+            where: { id: afterCheerId.value, ...ownerCondition },
           });
     if (afterCheerId != null && anchor == null) {
       return emptyCursorPage(size);
     }
     const rows = await this.#db.query.cheer.findMany({
       where: {
-        ...(owner === "receiverId" ? { receiverId: userId.value } : { senderId: userId.value }),
+        ...ownerCondition,
         AND: [
           {
             RAW: (table) =>

@@ -13,6 +13,7 @@ import { TodoReadRepositoryPort } from "../todos/application/ports/todo-read.rep
 import { TodoReminderSchedulerPort } from "../todos/application/ports/todo-reminder-scheduler.port.js";
 import { TodoRepositoryPort } from "../todos/application/ports/todo.repository.port.js";
 import { ApplyTodoEventsUseCase } from "../todos/application/use-cases/apply-todo-events.use-case.js";
+import { TodoSeriesCatchUpThrottlePort } from "./application/ports/todo-series-catch-up-throttle.port.js";
 import { TodoSeriesOwnerPort } from "./application/ports/todo-series-owner.port.js";
 import { TodoSeriesRepositoryPort } from "./application/ports/todo-series.repository.port.js";
 import { ApplyFollowingTodosUpdateUseCase } from "./application/use-cases/apply-following-todos-update.use-case.js";
@@ -31,6 +32,7 @@ import { RemapFollowingOccurrencesUseCase } from "./application/use-cases/remap-
 import { StartSeriesFromTodoUseCase } from "./application/use-cases/start-series-from-todo.use-case.js";
 import { StopTodoSeriesUseCase } from "./application/use-cases/stop-todo-series.use-case.js";
 import { UpdateFollowingTodosUseCase } from "./application/use-cases/update-following-todos.use-case.js";
+import { TodoSeriesCatchUpThrottleAdapter } from "./infrastructure/adapters/todo-series-catch-up-throttle.adapter.js";
 import { TodoSeriesOwnerAdapter } from "./infrastructure/adapters/todo-series-owner.adapter.js";
 import { TodoSeriesMaterializationProcessor } from "./infrastructure/jobs/todo-series-materialization.processor.js";
 import { TodoSeriesMaterializationScheduler } from "./infrastructure/jobs/todo-series-materialization.scheduler.js";
@@ -39,6 +41,7 @@ import { DrizzleTodoSeriesRepository } from "./infrastructure/persistence/drizzl
 export const PLANNING_TODO_SERIES_PROVIDERS = [
   { provide: TodoSeriesRepositoryPort, useClass: DrizzleTodoSeriesRepository },
   { provide: TodoSeriesOwnerPort, useClass: TodoSeriesOwnerAdapter },
+  { provide: TodoSeriesCatchUpThrottlePort, useClass: TodoSeriesCatchUpThrottleAdapter },
   provideUseCase(PublishTodoSeriesStartedUseCase, {
     todoCache: TodoCachePort,
     logger: loggerFor(PublishTodoSeriesStartedUseCase),
@@ -63,6 +66,7 @@ export const PLANNING_TODO_SERIES_PROVIDERS = [
   }),
   provideUseCase(CatchUpTodoSeriesUseCase, {
     clock: ClockPort,
+    throttle: TodoSeriesCatchUpThrottlePort,
     seriesRepository: TodoSeriesRepositoryPort,
     seriesOwner: TodoSeriesOwnerPort,
     dueRunner: MaterializeTodoSeriesUseCase,

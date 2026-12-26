@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { entityIdSchema } from "../../../common/entity-id.js";
-import { USER_BLOCK_LIMITS } from "../../../vocabulary/user-block.constants.js";
+import { PAGE_SIZE } from "../../../vocabulary/pagination.constants.js";
 
 export const getBlockedUsersQuerySchema = z.object({
   cursor: entityIdSchema
@@ -11,10 +11,10 @@ export const getBlockedUsersQuerySchema = z.object({
     .string()
     .regex(/^\d+$/, "숫자만 입력 가능합니다")
     .transform(Number)
-    .pipe(z.int().min(1).max(USER_BLOCK_LIMITS.MAX_PAGE_SIZE))
+    .pipe(z.int().min(1).max(PAGE_SIZE.SOCIAL_MAX))
     .optional()
-    .default(USER_BLOCK_LIMITS.DEFAULT_PAGE_SIZE)
+    .default(PAGE_SIZE.DEFAULT)
     .meta({
-      description: `페이지 크기 (1-${USER_BLOCK_LIMITS.MAX_PAGE_SIZE}, 기본값: ${USER_BLOCK_LIMITS.DEFAULT_PAGE_SIZE})`,
+      description: `페이지 크기 (1-${PAGE_SIZE.SOCIAL_MAX}, 기본값: ${PAGE_SIZE.DEFAULT})`,
     }),
 });

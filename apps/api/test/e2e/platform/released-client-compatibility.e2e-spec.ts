@@ -336,6 +336,41 @@ describe("배포된 구 클라이언트 HTTP 호환성", () => {
     ).toHaveLength(1);
   });
 
+  // 1.19.0 앱 코드가 보내는 쿼리 그대로다. 달력의 한 달 칸은 많아야 6주(42일)다.
+  // 구독이나 기능 설정이 있어야 열리는 리포트·초대한 친구·콕 주고받기는 각자의 E2E가 본다
+  it.each([
+    { path: "/v1/todos", query: { startDate: "2026-08-02", endDate: "2026-08-02", size: "200" } },
+    { path: "/v1/todos/search", query: { q: "운동" } },
+    { path: "/v1/memos", query: { size: "20" } },
+    { path: "/v1/notifications/inbox", query: { limit: "10" } },
+    { path: "/v1/follows/friends", query: {} },
+    { path: "/v1/follows/requests/received", query: {} },
+    { path: "/v1/follows/requests/sent", query: {} },
+    { path: "/v1/follows/search", query: { q: "아이두" } },
+    { path: "/v1/blocks", query: { limit: "20" } },
+    { path: "/v1/weekly-achievements", query: { year: "2026" } },
+    {
+      path: "/v1/daily-completions",
+      query: { startDate: "2026-08-02", endDate: "2026-09-12" },
+    },
+  ])("1.19.0의 목록 요청 $path 받기", async ({ path, query }) => {
+    // Given
+    const user = await testContext.helpers.createVerifiedUser(
+      "released-1-19@example.com",
+      "Test1234!",
+    );
+
+    // When
+    const response = await request(testContext.app.getHttpServer())
+      .get(path)
+      .set("Authorization", `Bearer ${user.accessToken}`)
+      .set("X-App-Version", "1.19.0")
+      .query(query);
+
+    // Then
+    expect(response.status).toBe(200);
+  });
+
   it("이전 1.9 댓글 payload와 읽기 응답을 유지한다", async () => {
     // Given
     const user = await testContext.helpers.createVerifiedUser(

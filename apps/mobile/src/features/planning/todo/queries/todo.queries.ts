@@ -1,4 +1,4 @@
-import { TODO_PAGE_SIZE } from '@aido/api/vocabulary';
+import { PAGE_SIZE } from '@aido/api/vocabulary';
 import { useTodoApi, useTodoDeletionSession } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import { PERSISTED_QUERY_OPTIONS } from '@src/shared/constants/query-persistence';
@@ -65,10 +65,7 @@ export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
       todoDeletionSession.read(
         async () =>
           unwrap(
-            await todoApi.getTodos(
-              { startDate: date, endDate: date, size: TODO_PAGE_SIZE.MAX },
-              signal,
-            ),
+            await todoApi.getTodos({ startDate: date, endDate: date, size: PAGE_SIZE.MAX }, signal),
           ),
         withoutDeletedTodos,
       ),
@@ -202,7 +199,7 @@ export function useGetFriendTodosQueryOptions({
       unwrap(
         await todoApi.getFriendTodos(
           friendUserId,
-          { startDate: date, endDate: date, size: TODO_PAGE_SIZE.MAX },
+          { startDate: date, endDate: date, size: PAGE_SIZE.MAX },
           signal,
         ),
       ),
@@ -325,10 +322,7 @@ export function useGetUpcomingTodosQueryOptions({ todayKey }: { todayKey: DateKe
       todoDeletionSession.read(
         async () =>
           unwrap(
-            await todoApi.getTodos(
-              { startDate: todayKey, endDate, size: TODO_PAGE_SIZE.MAX },
-              signal,
-            ),
+            await todoApi.getTodos({ startDate: todayKey, endDate, size: PAGE_SIZE.MAX }, signal),
           ),
         withoutDeletedTodos,
       ),

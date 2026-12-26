@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { PAGE_SIZE } from "../../../vocabulary/pagination.constants.js";
+
 export const getWeeklyAchievementsQuerySchema = z.object({
   year: z.coerce
     .number()
@@ -17,9 +19,9 @@ export const getWeeklyAchievementsQuerySchema = z.object({
     .number()
     .int()
     .min(1)
-    .max(200)
-    .default(20)
-    .meta({ description: "페이지 크기 (1-200, 기본값: 20)" }),
+    .max(PAGE_SIZE.MAX)
+    .default(PAGE_SIZE.DEFAULT)
+    .meta({ description: `페이지 크기 (1-${PAGE_SIZE.MAX}, 기본값: ${PAGE_SIZE.DEFAULT})` }),
 });
 
 export const weeklyAchievementParamSchema = z.object({

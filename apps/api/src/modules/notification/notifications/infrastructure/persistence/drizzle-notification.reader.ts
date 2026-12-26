@@ -1,9 +1,10 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, count, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 
 import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
+import { tupleLessThan } from "#api/platform/database/keyset";
 import { notification } from "#api/platform/database/schema/index";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -63,7 +64,7 @@ export class DrizzleNotificationReader
         ? undefined
         : await this.#db.query.notification.findFirst({
             columns: { id: true, createdAt: true },
-            where: { id: afterNotificationId.value },
+            where: { id: afterNotificationId.value, userId: userId.value },
           });
     if (afterNotificationId != null && anchor == null) {
       return [];
@@ -94,11 +95,12 @@ export class DrizzleNotificationReader
           eq(notification.userId, userId.value),
           unreadOnly ? eq(notification.isRead, false) : undefined,
           types != null ? inArray(notification.type, [...types]) : undefined,
-          anchor &&
-            or(
-              lt(notification.createdAt, anchor.createdAt),
-              and(eq(notification.createdAt, anchor.createdAt), lt(notification.id, anchor.id)),
-            ),
+          anchor == null
+            ? undefined
+            : tupleLessThan(
+                [notification.createdAt, notification.id],
+                [anchor.createdAt, anchor.id],
+              ),
         ),
       )
       .orderBy(desc(notification.createdAt), desc(notification.id))

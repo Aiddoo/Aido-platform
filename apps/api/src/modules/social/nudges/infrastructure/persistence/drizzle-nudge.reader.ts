@@ -148,13 +148,15 @@ export class DrizzleNudgeReader implements NudgeReaderPort {
     direction: NudgeDirection,
   ): Promise<CursorPage<NudgeReadModel, number>> {
     const { userId, afterNudgeId, size } = params;
+    const owner =
+      direction === "received" ? { receiverId: userId.value } : { senderId: userId.value };
     // 커서는 콕 id 하나라 그 콕의 생성 시각을 먼저 읽어 (createdAt, id) 경계를 만든다
     const anchor =
       afterNudgeId == null
         ? null
         : await this.#db.query.nudge.findFirst({
             columns: { id: true, createdAt: true },
-            where: { id: afterNudgeId.value },
+            where: { id: afterNudgeId.value, ...owner },
           });
     if (afterNudgeId != null && anchor == null) {
       return emptyCursorPage(size);
@@ -162,7 +164,7 @@ export class DrizzleNudgeReader implements NudgeReaderPort {
 
     const rows = await this.#db.query.nudge.findMany({
       where: {
-        ...(direction === "received" ? { receiverId: userId.value } : { senderId: userId.value }),
+        ...owner,
         AND: [
           {
             RAW: (table) =>

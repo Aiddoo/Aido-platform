@@ -1,8 +1,10 @@
+import { PAGE_SIZE } from "./pagination.constants.js";
+
 /** 깊이는 댓글·답글 두 단이다. 답글에 단 답글도 같은 묶음 끝에 붙고, 조회는 커서 페이지로 크기를 제한한다. */
 export const TODO_COMMENT_LIMITS = {
   CONTENT_MAX_LENGTH: 500,
   DEFAULT_PAGE_SIZE: 30,
-  MAX_PAGE_SIZE: 50,
+  MAX_PAGE_SIZE: PAGE_SIZE.SOCIAL_MAX,
   /** 답글 묶음 하나를 펼칠 때 한 번에 읽는 답글 수 */
   REPLY_PAGE_DEFAULT_SIZE: 10,
   /** 한 번에 이어 쓸 수 있는 글 수. 이어 쓴 글은 같은 묶음에 차례로 붙고 각자 앞 글에 답한다 */

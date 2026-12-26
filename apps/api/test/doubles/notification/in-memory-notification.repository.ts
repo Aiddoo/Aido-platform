@@ -261,7 +261,7 @@ export class InMemoryNotificationRepository
       return visible.slice(0, query.limit);
     }
     const anchor = this.#rows.get(query.afterNotificationId.value);
-    if (anchor == null) {
+    if (anchor?.userId !== query.userId.value) {
       return [];
     }
     return visible.filter((row) => compareListOrder(anchor, row) < 0).slice(0, query.limit);

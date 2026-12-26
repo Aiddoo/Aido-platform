@@ -87,7 +87,7 @@ export class InMemoryNudgeReader extends NudgeReaderPort {
     params: ListNudgesParams,
     isOwned: (nudge: Nudge) => boolean,
   ): Promise<CursorPage<NudgeReadModel, number>> {
-    const all = this.#repository.listAll();
+    const all = this.#repository.listAll().filter(isOwned);
     const anchor =
       params.afterNudgeId == null
         ? null
@@ -96,7 +96,6 @@ export class InMemoryNudgeReader extends NudgeReaderPort {
       return Promise.resolve(emptyCursorPage(params.size));
     }
     const rows = all
-      .filter(isOwned)
       .filter((nudge) => anchor == null || compareCreatedOrder(anchor, nudge) < 0)
       .toSorted(compareCreatedOrder);
     return this.#toPage(rows, params.size);
