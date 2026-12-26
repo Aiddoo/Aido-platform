@@ -32,7 +32,7 @@ onFlowStart:
     id: whats-new-open
 - extendedWaitUntil:
     visible:
-      id: whats-new-release-1.16.0
+      id: whats-new-release-2.0.0
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 3000
@@ -63,6 +63,14 @@ onFlowStart:
       ROUTE: achievements
 - waitForAnimationToEnd:
     timeout: 5000
+# 새로 만난 고양이가 하나면 축하 시트가 먼저 덮는다
+- runFlow:
+    when:
+      visible: '모음에 붙이기|Add to collection'
+    commands:
+      - tapOn: '모음에 붙이기|Add to collection'
+      - waitForAnimationToEnd:
+          timeout: 3000
 - takeScreenshot: 77_달성_배지
 - runFlow:
     file: subflows/open.yaml

@@ -35,6 +35,7 @@ onFlowComplete:
       - scrollUntilVisible:
           element:
             id: ${output.ids.todo.checkbox(output.todo.id)}
+          centerElement: true
       - setAirplaneMode: enabled
       - extendedWaitUntil:
           visible:

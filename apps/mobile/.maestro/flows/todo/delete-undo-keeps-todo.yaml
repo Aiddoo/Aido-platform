@@ -25,6 +25,8 @@ onFlowComplete:
 - scrollUntilVisible:
     element:
       id: ${output.ids.todo.checkbox(output.todo.id)}
+    # 떠 있는 고양이 버튼이 줄 끝의 더 보기를 가린 채 멈추지 않게 한다
+    centerElement: true
 
 # When: 더보기에서 지우고 바로 되돌린다
 - tapOn:

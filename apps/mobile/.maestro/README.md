@@ -18,42 +18,49 @@
 두 런타임을 확장자로 나눈다. `scripts/` 폴더 이름은 루트 `oxlint.config.mts`과 `apps/mobile/tsconfig.json`이 `.maestro/**/scripts/*`로 잡아 그대로 둔다.
 `store-screenshots/`는 Release 빌드(`com.aido.mobile`)·캡처 계정(`MAESTRO_QA_*`)·찍기 전 대기가 달라 이 작업 공간의 하위 흐름·도우미를 쓰지 않는다(`config.js`가 운영 앱 ID를 거부한다).
 구성은 Maestro 문서의 권장을 따른다([Repository configuration](https://docs.maestro.dev/maestro-flows/workspace-management/design-your-test-architecture/repository-configuration), [Workspace configuration](https://docs.maestro.dev/reference/workspace-configuration), [Nested flows](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/nested-flows)).
+`.maestro/`는 앱 코드가 import하지 않아 Metro 번들에 없고, EAS 업로드에서는 루트 `.easignore`가 `/apps/mobile/.maestro/`와 `/apps/mobile/maestro-output/`을 뺀다([.easignore](https://docs.expo.dev/build-reference/easignore/)). EAS Workflows `type: maestro` job은 로컬 DB·개발 서버에 기대는 지금 흐름과 맞지 않아 두지 않는다.
 
 ## 흐름
 
 `flows/` 아래 경로다(`app/` 폴더만 앱의 `app/` 경로와 헷갈리지 않게 `flows/`를 붙여 적는다).
 
-| 흐름                                           | 태그(기능 태그 뒤)                                           | 지키는 것                                                         |
-| ---------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `auth/email-sign-in-opens-feed`                | smoke                                                        | 개발 계정 이메일 로그인 → 피드                                    |
-| `todo/create-complete-delete-saves`            | smoke                                                        | 추가 → 완료 → 삭제, 단계마다 서버 반영                            |
-| `subscription/paywall-close-keeps-plan`        | smoke                                                        | 페이월을 결제 없이 닫으면 피드, 구독 상태 그대로                  |
-| `todo/create-double-tap-saves-once`            | regression                                                   | 저장 연타에도 서버에 할 일 하나                                   |
-| `todo/complete-toggle-matches-server`          | regression                                                   | 체크박스가 바로 바뀌고 연타 뒤에도 화면 = 서버                    |
-| `todo/delete-undo-keeps-todo`                  | regression                                                   | 지우고 되돌리기 → 화면·서버에 그대로                              |
-| `todo/carry-over-undo-restores-date`           | regression                                                   | 어제 남은 할 일을 오늘로 가져오고 되돌리기 → 서버 날짜가 어제로   |
-| `todo/search-opens-detail`                     | regression                                                   | 검색 → 지난 할 일의 더 보기 시트 → 상세                           |
-| `todo/calendar-year-opens-month`               | regression                                                   | 년 보기 → 달 누르기 → 그 달의 월 보기, Android 뒤로 가기          |
-| `todo/complete-offline-rolls-back`             | regression, android-only                                     | 비행기 모드 완료 → 연결 안내 + 되돌림, 서버 그대로 → 연결 뒤 완료 |
-| `todo-import/import-undo-removes-todos`        | regression, ios-only                                         | 캘린더 앱에 심은 일정 가져오기 → 할 일 생김 → 되돌리기 → 사라짐   |
-| `todo-import/permission-denied-shows-settings` | regression, ios-only                                         | 캘린더 거절이면 설정 열기만, 계속 없음                            |
-| `comment/write-and-like-saves`                 | regression, needs-second-account                             | 친구 할 일에 댓글 → 목록·서버, 친구 댓글 하트 → 바로 켜짐·서버    |
-| `category/delete-moves-todos`                  | regression                                                   | 할 일이 든 카테고리 삭제 시 고른 카테고리로 옮김                  |
-| `category/delete-removes-todos`                | regression                                                   | 할 일과 함께 삭제                                                 |
-| `category/edit-changes-icon`                   | regression                                                   | 수정 시트에서 그림을 골라 저장 → 서버에 남음                      |
-| `friend/add-double-tap-sends-once`             | regression, needs-second-account                             | 친구 추가 연타에도 중복 요청 안내 없이 요청 하나                  |
-| `invite/already-friend-skips-reward`           | regression, needs-second-account                             | 이미 친구면 환영 화면·수락 기록 없이 친구 피드                    |
-| `invite/code-redeem-makes-friends`             | regression, needs-second-account                             | 코드 입력 → 초대 카드 → 수락 → 환영 화면, 친구가 됨               |
-| `notification/inbox-item-opens-once`           | regression, needs-second-account                             | 알림함 친구 요청 → 받은 요청 화면 한 번, 읽음                     |
-| `notification/permission-off-shows-guide`      | regression                                                   | 기기 알림 꺼짐 안내 + 켜는 버튼, iOS 거절 뒤 설정 열기            |
-| `notification/push-background-opens-once`      | regression, push, ios-only, needs-second-account             | 뒤에 있는 앱에 시뮬레이터 푸시 → 받은 요청 화면 한 번, 읽음       |
-| `notification/push-cold-start-opens-screen`    | regression, push, cold-start, ios-only, needs-second-account | 꺼진 앱에 시뮬레이터 푸시 → 콜드 스타트로 그 화면, 읽음           |
-| `report/free-shows-sample-and-paywall`         | regression                                                   | 무료 리포트: 이번 주 기록 + 예시 → 예시 상세 → 페이월             |
-| `weather/location-allowed-shows-report`        | regression                                                   | 위치 허용 + 서울 좌표 → 앱 오류 없이 날씨 요약                    |
-| `weather/location-denied-shows-guide`          | regression                                                   | 위치 없음 → 위치 안내(iOS 설정 열기, Android 계속)                |
-| `flows/app/offline-shows-banner-and-reloads`   | regression, android-only                                     | 비행기 모드: 오프라인 안내 → 복구 후 다시 불러옴                  |
-| `flows/app/background-keeps-draft`             | regression                                                   | 저장 전 할 일을 쓰다 홈 → 돌아오면 화면·글 그대로                 |
-| `flows/app/relaunch-keeps-session`             | regression                                                   | 앱을 끄고(Android는 killApp도) 다시 열면 피드                     |
+| 흐름                                            | 태그(기능 태그 뒤)                                           | 지키는 것                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `auth/email-sign-in-opens-feed`                 | smoke                                                        | 개발 계정 이메일 로그인 → 피드                                          |
+| `todo/create-complete-delete-saves`             | smoke                                                        | 추가 → 완료 → 삭제, 단계마다 서버 반영                                  |
+| `subscription/paywall-close-keeps-plan`         | smoke                                                        | 페이월을 결제 없이 닫으면 피드, 구독 상태 그대로                        |
+| `todo/create-double-tap-saves-once`             | regression                                                   | 저장 연타에도 서버에 할 일 하나                                         |
+| `todo/complete-toggle-matches-server`           | regression                                                   | 체크박스가 바로 바뀌고 연타 뒤에도 화면 = 서버                          |
+| `todo/delete-undo-keeps-todo`                   | regression                                                   | 지우고 되돌리기 → 화면·서버에 그대로                                    |
+| `todo/carry-over-undo-restores-date`            | regression                                                   | 어제 남은 할 일 둘을 오늘로 가져오고 되돌리기 → 서버 날짜가 모두 어제로 |
+| `todo/repeat-custom-saves-rule`                 | regression                                                   | 반복 → 직접 고르기 → 2주마다 → 서버에 그 규칙                           |
+| `todo/search-opens-detail`                      | regression                                                   | 검색 → 지난 할 일의 더 보기 시트 → 상세                                 |
+| `todo/calendar-year-opens-month`                | regression                                                   | 년 보기 → 달 누르기 → 그 달의 월 보기, Android 뒤로 가기                |
+| `todo/complete-offline-rolls-back`              | regression, android-only                                     | 비행기 모드 완료 → 연결 안내 + 되돌림, 서버 그대로 → 연결 뒤 완료       |
+| `todo-import/import-undo-removes-todos`         | regression, ios-only                                         | 캘린더 앱에 심은 일정 가져오기 → 할 일 생김 → 되돌리기 → 사라짐         |
+| `todo-import/permission-denied-shows-settings`  | regression, ios-only                                         | 캘린더 거절이면 설정 열기만, 계속 없음                                  |
+| `comment/write-and-like-saves`                  | regression, needs-second-account                             | 친구 할 일에 댓글 → 목록·서버, 친구 댓글 하트 → 바로 켜짐·서버          |
+| `category/delete-moves-todos`                   | regression                                                   | 할 일이 든 카테고리 삭제 시 고른 카테고리로 옮김                        |
+| `category/delete-removes-todos`                 | regression                                                   | 할 일과 함께 삭제                                                       |
+| `category/edit-changes-icon`                    | regression                                                   | 수정 시트에서 그림을 골라 저장 → 서버에 남음                            |
+| `friend/add-double-tap-sends-once`              | regression, needs-second-account                             | 친구 추가 연타에도 중복 요청 안내 없이 요청 하나                        |
+| `invite/already-friend-skips-reward`            | regression, needs-second-account                             | 이미 친구면 환영 화면·수락 기록 없이 친구 피드                          |
+| `invite/code-redeem-makes-friends`              | regression, needs-second-account                             | 코드 입력 → 초대 카드 → 수락 → 환영 화면, 친구가 됨                     |
+| `notification/inbox-item-opens-once`            | regression, needs-second-account                             | 알림함 친구 요청 → 받은 요청 화면 한 번, 읽음                           |
+| `notification/permission-off-shows-guide`       | regression                                                   | 기기 알림 꺼짐 안내 + 켜는 버튼, iOS 거절 뒤 설정 열기                  |
+| `notification/push-background-opens-once`       | regression, push, ios-only, needs-second-account             | 뒤에 있는 앱에 시뮬레이터 푸시 → 받은 요청 화면 한 번, 읽음             |
+| `notification/push-cold-start-opens-screen`     | regression, push, cold-start, ios-only, needs-second-account | 꺼진 앱에 시뮬레이터 푸시 → 콜드 스타트로 그 화면, 읽음                 |
+| `report/free-shows-sample-and-paywall`          | regression                                                   | 무료 리포트: 이번 주 기록 + 예시 → 예시 상세 → 페이월                   |
+| `report/first-report-without-todos-keeps-offer` | regression                                                   | 지난주 할 일이 없으면 첫 리포트를 못 만든 이유 + 무료 기회 그대로       |
+| `achievement/next-cat-opens-todos`              | regression                                                   | 다음에 만날 고양이 → 배지 시트 → 할 일 화면                             |
+| `voice/mic-denied-opens-typing`                 | regression                                                   | 마이크 거절 → 고양이 누르기 → 설정 열기 안내 → 직접 입력                |
+| `voice/finished-note-opens-result`              | regression, needs-recording                                  | 녹음 목록 → 정리가 끝난 녹음 → 요약·전체 글                             |
+| `memo/export-opens-share-sheet`                 | regression                                                   | 메모가 있는 계정의 마이 → 메모 내보내기 → 공유 시트                     |
+| `weather/location-allowed-shows-report`         | regression                                                   | 위치 허용 + 서울 좌표 → 앱 오류 없이 날씨 요약                          |
+| `weather/location-denied-shows-guide`           | regression                                                   | 위치 없음 → 위치 안내(iOS 설정 열기, Android 계속)                      |
+| `flows/app/offline-shows-banner-and-reloads`    | regression, android-only                                     | 비행기 모드: 오프라인 안내 → 복구 후 다시 불러옴                        |
+| `flows/app/background-keeps-draft`              | regression                                                   | 저장 전 할 일을 쓰다 홈 → 돌아오면 화면·글 그대로                       |
+| `flows/app/relaunch-keeps-session`              | regression                                                   | 앱을 끄고(Android는 killApp도) 다시 열면 피드                           |
 
 ## 이름과 태그
 
@@ -71,6 +78,7 @@
 - `smoke`: 몇 분 안에 끝나는 핵심 경로. 출시 빌드마다 먼저 돈다. `regression`: 지난 버그·정책 경계. 출시 전에 전체로 돈다.
 - 기능 태그(`todo`, `invite`, `app`, …): `pnpm e2e:feature <태그>`로 그 기능만 돈다.
 - `needs-second-account`: `MAESTRO_SECOND_*` 계정이 있어야 한다. `push`: `pnpm e2e`가 연 시뮬레이터 푸시 입구가 있어야 한다. 친구 요청 알림을 기다리는 흐름 셋(알림함·`push` 둘)은 `accounts reset` 뒤 처음 하나만 통과했다(같은 두 계정의 요청에는 알림이 다시 생기지 않는 것으로 보인다, 2026-11-27). 꺼진 채 푸시 흐름은 `--include-tags cold-start`로, 나머지는 `accounts reset` 뒤 하나씩 돌린다.
+- `needs-recording`: 정리가 끝난 녹음이 있는 기기여야 한다. 녹음은 기기에만 있어 심을 수 없으므로 `config.yaml`이 전체 실행에서 빼고, 그 파일만 `maestro test`로 돌린다.
 - `android-only`·`ios-only`: 다른 플랫폼에서는 본문을 건너뛴다(통과로 표시된다). 그 플랫폼은 아래 수동 목록으로 본다.
 
 ## 개발 서버에 붙이기
@@ -167,14 +175,10 @@ onFlowComplete:
 
 ## 앱에 더할 testID
 
-| 화면                          | 파일·컴포넌트                                                            | 제안 이름                                                          |
-| ----------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| 할 일 체크박스 완료 상태(iOS) | `src/features/planning/todo/components/todo-list.tsx` `TodoRow.Checkbox` | iOS에서 `checked`가 안 읽히면 `accessibilityState.selected`도 싣기 |
-| 날씨 요약                     | `src/features/weather/components/weather-hero.tsx`                       | `weather-hero`                                                     |
-
-## 빌드에 들어가지 않는 이유
-
-`.maestro/`는 앱 코드가 import하지 않아 Metro 번들에 없고, EAS 업로드에서는 루트 `.easignore`가 `/apps/mobile/.maestro/`와 `/apps/mobile/maestro-output/`을 뺀다([.easignore](https://docs.expo.dev/build-reference/easignore/)). EAS Workflows `type: maestro` job은 로컬 DB·개발 서버에 기대는 지금 흐름과 맞지 않아 두지 않는다.
+| 화면                          | 파일·컴포넌트                                        | 제안 이름                                                          |
+| ----------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------ |
+| 할 일 체크박스 완료 상태(iOS) | `src/features/planning/todo/components/todo-row.tsx` | iOS에서 `checked`가 안 읽히면 `accessibilityState.selected`도 싣기 |
+| 날씨 요약                     | `src/features/weather/components/weather-hero.tsx`   | `weather-hero`                                                     |
 
 ## 자동화하지 않는 것 (수동 확인)
 
@@ -188,10 +192,9 @@ Maestro는 기기 밖 서비스와 시간 경과를 흉내 내지 못한다. 출
 | 카카오톡·시스템 공유 시트             | 초대 화면 공유 → 문구·링크가 열리는지                                                                                         |
 | https 초대 링크(`aido.kr/i/<코드>`)   | 운영 빌드에서만 열린다(AASA·assetlinks에 운영 앱만 등록)                                                                      |
 | 실제 스토어 결제                      | 샌드박스 계정으로 구독 → 영수증·복원                                                                                          |
+| 고양이에게 말하기·긴 녹음             | 실기기에서 말하기 → 할 일 생김, 녹음 → 화면을 닫고 기다리기 → 알림 → 결과                                                     |
 | 위젯·홈 화면 빠른 동작                | 기기 홈 화면에서 위젯 추가·누르기                                                                                             |
-
-1.13.0 초대 흐름의 실패 변형(코드 형식, INVITE_2101~2106, 로그인 보류, 진입점, 보상 영수증 등)은 업무 규칙이라 서버·앱 단위 테스트가 지킨다(git 이력에 흐름이 있다).
 
 ## 버전
 
-Maestro CLI 2.12.1(Homebrew `mobile-dev-inc/tap/maestro`). 흐름 문법은 설치된 CLI(`maestro check-syntax`, Maestro MCP cheat sheet)를 기준으로 한다. 업데이트: [Update the Maestro CLI](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli/update-the-maestro-cli), [CHANGELOG](https://github.com/mobile-dev-inc/maestro/blob/main/CHANGELOG.md).
+Maestro CLI 2.14.0(Homebrew `mobile-dev-inc/tap/maestro`). 흐름 문법은 설치된 CLI(`maestro check-syntax`, Maestro MCP cheat sheet)를 기준으로 한다. 업데이트: [Update the Maestro CLI](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli/update-the-maestro-cli), [CHANGELOG](https://github.com/mobile-dev-inc/maestro/blob/main/CHANGELOG.md).
