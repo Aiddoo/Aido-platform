@@ -83,7 +83,7 @@ export function SubTodoRow({
   ];
 
   return (
-    <LiftedRow>
+    <LiftedRow className="left-6">
       {!isHeld && (
         <ThreadLine.Branch
           x={x}

@@ -282,7 +282,7 @@
     }
   },
   "nudge": {
-    "limitSpentTitle": "You've used all your nudges today",
+    "limitSpentTitle": "No nudges left today",
     "prompt": "Send a friend a <highlight>nudge</highlight>?",
     "hint": "Tap <paw/> to cheer them on today",
     "hintLabel": "Tap the paw to cheer them on today",

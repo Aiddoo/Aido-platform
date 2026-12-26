@@ -10,6 +10,7 @@ import { useRefreshWhenTodoImportFinishes } from '@src/features/planning/todo-im
 import { useResumeTodoImportUpload } from '@src/features/planning/todo-import/hooks/use-resume-todo-import-upload';
 import { useRefreshNudgesOnNewDay } from '@src/features/social/nudge/hooks/use-refresh-nudges-on-new-day';
 import { classifyError, getErrorReportTags } from '@src/shared/errors';
+import { useIsHeaderInSideRail } from '@src/shared/hooks/use-is-header-in-side-rail';
 import { useTranslation } from '@src/shared/i18n';
 import { findFocusedRoute } from '@src/shared/navigation/find-focused-route';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
@@ -156,19 +157,23 @@ function isSheetRoute(name: string): boolean {
 
 /**
  * 할 일 목록의 주황 머리 위에서만 상태 표시줄을 흰색으로 둔다. iOS는 네이티브 탭 안쪽 화면과 시트 route의 `statusBarStyle`을
- * 묻지 않아, 이 그룹을 담은 바깥 화면에 정한다. 시트가 떠 있으면 시트 밑 화면을 본다
+ * 묻지 않아, 이 그룹을 담은 바깥 화면에 정한다. 시트가 떠 있으면 시트 밑 화면을 본다.
+ * iPhone Duo의 옆 레일에서는 시계가 주황 머리보다 아래에 있어 다른 화면과 같다
  */
 function FeedStatusBar() {
   const { resolvedTheme } = useAppTheme();
+  const isHeaderInSideRail = useIsHeaderInSideRail();
   const isFeedShown = useNavigationState(
     (state) =>
       findFocusedRoute(state, { isSkipped: ({ name }) => isSheetRoute(name) })?.name ===
       'feed/index',
   );
 
+  const isOnOrange = isFeedShown && !isHeaderInSideRail;
+
   return (
     <Stack.Screen
-      options={{ statusBarStyle: isFeedShown || resolvedTheme === 'dark' ? 'light' : 'dark' }}
+      options={{ statusBarStyle: isOnOrange || resolvedTheme === 'dark' ? 'light' : 'dark' }}
     />
   );
 }

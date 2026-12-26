@@ -22,14 +22,15 @@ import {
   type getDaySummaryLayout,
   getLooseYarn,
   getWaveCurves,
+  getWaveOffset,
   getYarnBall,
   YARN_BALL_RADIUS,
 } from '../../utils/todo-day-summary.geometry';
 import type { YarnProgress } from '../../utils/todo-day-summary.view-model';
 
-const THREAD_WIDTH = 5;
+const THREAD_WIDTH = 3.5;
 /** 흰 실 위에 얹어 꼬인 결을 내는 점선 */
-const TWIST = { width: 3, dashes: [2, 3.8], opacity: 0.3 };
+const TWIST = { width: 2, dashes: [1.6, 3], opacity: 0.3 };
 const BALL_GROOVES = {
   path: 'M-9.4 -7.2Q0 -1.3 9.4 -7.2M-9.4 -2.2Q0 3.7 9.4 -2.2M-9.4 2.8Q0 8.7 9.4 2.8',
   width: 2,
@@ -58,7 +59,7 @@ const HAS_CELEBRATION = { full: true, light: false, still: false } as const sati
 >;
 const WAVE_TIMING = { duration: 760, easing: Easing.out(Easing.quad) };
 const HOP = {
-  height: 11,
+  height: 8,
   /** 공이 줄 끝까지 굴러간 다음에 튄다 */
   delayMs: 420,
   rise: { duration: 190, easing: Easing.out(Easing.quad) },
@@ -73,7 +74,7 @@ interface TodoDaySummaryBackgroundProps {
   progress: YarnProgress | null;
 }
 
-/** 머리의 주황 바탕. 물결 위에 놓인 실은 할 일을 끝낼 때마다 오른쪽으로 굴러가며 고리 하나를 감는다 */
+/** 머리의 주황 바탕. 물결을 타는 실뭉치는 할 일을 끝낼 때마다 오른쪽으로 굴러가며 풀린 실을 감는다 */
 export function TodoDaySummaryBackground({
   layout: { yarnY, waveY, groundHeight, height },
   dayKey,
@@ -82,11 +83,11 @@ export function TodoDaySummaryBackground({
   const window = useAppWindow();
   const [size, handleLayout] = useLayoutSize();
   const width = size?.width ?? window.width;
-  // iPhone Duo의 옆 레일은 시계와 버튼이 덮어 공과 고리는 그 앞에서 멈춘다
+  // iPhone Duo의 옆 레일은 시계와 버튼이 덮어 실뭉치는 그 앞에서 멈춘다
   const trackWidth = width - useSafeAreaInsets().right;
   const groundColor = useResolvedColor('text-accent-hero');
   const threadColor = useResolvedColor('text-on-sky');
-  const { woundRate, loopCount, wavePassage, hop } = useYarnMotion({ dayKey, progress });
+  const { woundRate, looseRate, wavePassage, hop } = useYarnMotion({ dayKey, progress });
 
   const groundPath = useRebuiltPath(
     () => {
@@ -105,11 +106,15 @@ export function TodoDaySummaryBackground({
   const loosePath = useRebuiltPath(
     () => {
       'worklet';
-      return { startX: getYarnBall(trackWidth, woundRate.get()).x, loopCount: loopCount.get() };
+      return {
+        startX: getYarnBall(trackWidth, woundRate.get()).x,
+        looseRate: looseRate.get(),
+        passage: wavePassage.get(),
+      };
     },
     (builder, loose) => {
       'worklet';
-      const points = getLooseYarn({ ...loose, width, trackWidth });
+      const points = getLooseYarn({ ...loose, width });
       if (0 < points.length) {
         builder.addPoly(points, false);
       }
@@ -117,9 +122,10 @@ export function TodoDaySummaryBackground({
   );
   const ballTransform = useDerivedValue(() => {
     const { x, scale, radians } = getYarnBall(trackWidth, woundRate.get());
+    const waveOffset = getWaveOffset({ x, width, passage: wavePassage.get() });
     return [
       { translateX: x },
-      { translateY: -hop.get() * HOP.height },
+      { translateY: waveOffset - hop.get() * HOP.height },
       { rotate: radians },
       { scale },
     ];
@@ -184,7 +190,8 @@ function useYarnMotion({
   const remainingCount = progress?.remainingCount ?? 0;
   const completedCount = progress?.completedCount ?? null;
   const woundRate = useSharedValue(rate);
-  const loopCount = useSharedValue(remainingCount);
+  const looseEnd = remainingCount > 0 ? 1 : 0;
+  const looseRate = useSharedValue(looseEnd);
   const wavePassage = useSharedValue(1);
   const hop = useSharedValue(0);
   const shownRef = useRef<{ dayKey: string; completedCount: number | null } | null>(null);
@@ -197,13 +204,13 @@ function useYarnMotion({
     }
     if (shown?.completedCount == null) {
       woundRate.set(rate);
-      loopCount.set(remainingCount);
+      looseRate.set(looseEnd);
       return;
     }
     const isSameDay = shown.dayKey === dayKey;
     const move = isSameDay ? YARN_MOTION[effectLevel].wind : YARN_MOTION[effectLevel].roll;
     woundRate.set(move(rate));
-    loopCount.set(move(remainingCount));
+    looseRate.set(move(looseEnd));
 
     const hasFinishedTodo = isSameDay && shown.completedCount < completedCount;
     if (!hasFinishedTodo || !HAS_CELEBRATION[effectLevel]) {
@@ -221,12 +228,13 @@ function useYarnMotion({
     dayKey,
     effectLevel,
     hop,
-    loopCount,
+    looseEnd,
+    looseRate,
     rate,
     remainingCount,
     wavePassage,
     woundRate,
   ]);
 
-  return { woundRate, loopCount, wavePassage, hop };
+  return { woundRate, looseRate, wavePassage, hop };
 }

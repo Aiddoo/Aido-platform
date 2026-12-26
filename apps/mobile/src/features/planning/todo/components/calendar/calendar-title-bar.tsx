@@ -95,7 +95,7 @@ export function CalendarTitleBar({
   const handleNext = () => onChange(shiftCalendarDateKey({ view, dateKey: value, step: 1 }));
 
   return (
-    <Box className="pr-1.5 pb-0.5 pl-4">
+    <Box className="pr-1.5 pb-2 pl-4">
       {/* 두 배치가 같은 자식을 써서 배치가 바뀌어도 보기 전환 탭이 다시 마운트되지 않는다 */}
       <Flex
         ref={rowRef}

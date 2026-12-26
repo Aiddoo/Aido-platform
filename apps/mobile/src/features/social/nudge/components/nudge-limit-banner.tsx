@@ -41,18 +41,19 @@ export function NudgeLimitBanner() {
     return (
       <PressableFeedback accessibilityRole="button" onPress={() => gate.promptIfBlocked()}>
         <Banner image={aidoNoBannerImage}>
-          <VStack flex={1} className="py-3">
-            <Text size="b3" weight="semibold">
-              {t('todo:nudge.limitSpentTitle')}
-            </Text>
-            {refill != null && (
-              <Text size="e1" color="muted">
-                {refill}
+          {/* 큰 글자나 좁은 칸에서는 글을 쪼개지 않고 프리미엄을 아래 줄로 내린다 */}
+          <Box className="flex-1 flex-row flex-wrap items-center gap-x-3 gap-y-1 py-4">
+            <VStack className="shrink grow basis-32">
+              <Text size="b3" weight="semibold">
+                {t('todo:nudge.limitSpentTitle')}
               </Text>
-            )}
-          </VStack>
-          <Box className="min-h-9 justify-center rounded-field bg-default px-3">
-            <Text size="b3" weight="bold" color="accent">
+              {refill != null && (
+                <Text size="e1" color="muted">
+                  {refill}
+                </Text>
+              )}
+            </VStack>
+            <Text size="b4" weight="bold" color="accent">
               {t('subscription:upsell.premium')}
             </Text>
           </Box>
@@ -63,7 +64,7 @@ export function NudgeLimitBanner() {
 
   return (
     <Banner image={aidoBannerImage}>
-      <VStack flex={1} className="py-3">
+      <VStack flex={1} className="py-4">
         <Text size="b3" weight="semibold">
           <Trans
             t={t}
@@ -120,7 +121,7 @@ function NudgeLimitBannerLoading() {
   return (
     <HStack align="center" gap={12} className="rounded-3xl bg-surface px-3">
       <Skeleton className="size-18 rounded-full" />
-      <VStack flex={1} className="py-3">
+      <VStack flex={1} className="py-4">
         <TextSkeleton size="b3" className="w-3/4" />
         <TextSkeleton size="e1" className="w-1/2" />
       </VStack>

@@ -1,6 +1,7 @@
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
+import { useIsHeaderInSideRail } from '@src/shared/hooks/use-is-header-in-side-rail';
 import { useShownHeaderHeight } from '@src/shared/hooks/use-shown-header-height';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { Trans, useTranslation } from '@src/shared/i18n';
@@ -20,6 +21,7 @@ import {
   getDaySummaryLayout,
   getFriendSentenceScale,
   getSentenceBox,
+  SIDE_RAIL_HEADER_HEIGHT,
 } from '../../utils/todo-day-summary.geometry';
 import {
   formatTodoDaySummary,
@@ -31,7 +33,7 @@ import { AnimatedCount } from './animated-count';
 import { TodoDaySummaryBackground } from './todo-day-summary-background';
 
 /** 주황 위 흰 글자는 이보다 작으면 대비가 모자라, 글자 크기 설정이 작아도 줄이지 않는다 */
-const WORD_TYPE = { fontSize: 21, lineHeight: 28 };
+const WORD_TYPE = { fontSize: 20, lineHeight: 27 };
 const COUNT_LINE_HEIGHT_RATIO = 1.15;
 const MAX_SENTENCE_SCALE = 1.15;
 const MIN_WORD_SHRINK = 0.6;
@@ -48,9 +50,10 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
   const todayKey = useTodayKey();
   const dateFormat = useDateFormatContext();
   const { width } = useAppWindow();
-  const headerHeight = useShownHeaderHeight();
-  const insets = useSafeAreaInsets();
-  const layout = getDaySummaryLayout({ headerHeight, insets });
+  const isHeaderInSideRail = useIsHeaderInSideRail();
+  const nativeHeaderHeight = useShownHeaderHeight();
+  const headerHeight = isHeaderInSideRail ? SIDE_RAIL_HEADER_HEIGHT : nativeHeaderHeight;
+  const layout = getDaySummaryLayout(headerHeight);
   const fontScaleRatio = useFontScaleRatio();
   const formatFriendDay = useFormatFriendDay();
   const isFriend = friendId != null;
@@ -67,7 +70,8 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
     .otherwise(() => null);
   const sentenceBox = getSentenceBox({
     headerHeight,
-    insets,
+    insets: useSafeAreaInsets(),
+    isHeaderInSideRail,
     reservedRegions: useReservedRegions(),
     width,
     fontScaleRatio,

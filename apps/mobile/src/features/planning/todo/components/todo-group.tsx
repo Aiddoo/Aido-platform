@@ -41,6 +41,8 @@ import { TodoRow } from './todo-row';
 /** 끝낸 줄이 제자리에 머무는 시간. 잘못 눌렀으면 이 사이에 다시 누른다 */
 const SETTLE_DELAY_MS = 1_100;
 const PLUS_ICON_SIZE = 14;
+/** 집은 줄의 면과 그림자가 목록 밖으로 나간다 */
+const LIST_STYLE = { overflow: 'visible' } as const;
 
 interface TodoGroupProps extends Pick<MyTodoRowProps, 'date'> {
   group: TodoCategoryGroup<TodoCategoryWithCount>;
@@ -109,6 +111,7 @@ export function TodoGroup({ group, date, initialRowCount, onRowHeldChange }: Tod
       <Box className="pl-4">
         <NestedReorderableList
           {...reorderableList}
+          style={LIST_STYLE}
           // 켜지 않으면 React Native가 렌더마다 행 함수를 새로 만들어 모든 행이 다시 그려진다
           strictMode
           scrollEnabled={false}
@@ -282,7 +285,7 @@ function DraggableTodoRow({
   const moveActions = useMoveItemActions({ id: todo.id, isFirst, isLast, onMove });
 
   return (
-    <LiftedRow>
+    <LiftedRow className="right-1 -left-2">
       {/* 받은 값을 하나씩 적어야 바뀐 것이 없는 줄이 다시 그려지지 않는다 */}
       <MyTodoRow
         todo={todo}

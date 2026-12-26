@@ -14,6 +14,7 @@ renderItem={({ item }) => (
 
 ## 동작
 
-- 집은 동안만 `overlay` 면과 그림자, `rounded-field` 모서리를 입힙니다. 놓으면 아무것도 그리지 않습니다.
+- 집은 동안만 줄 뒤에 `overlay` 면을 그림자와 테두리로 띄웁니다. 줄의 크기와 글 자리는 그대로이고, 놓으면 아무것도 그리지 않습니다.
+- 글이 줄 끝에 붙은 목록은 `className`으로 면만 넓히고(`-left-2`) 목록에 `overflow: 'visible'`을 줍니다.
 - 집었는지는 `react-native-reorderable-list`의 `useIsActive`로 스스로 읽으므로 그 목록 안에서만 씁니다.
 - 길게 누르는 시간, 햅틱, 비치지 않게 하는 설정은 `useReorderableList`가 목록에 함께 줍니다.
