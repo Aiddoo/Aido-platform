@@ -7,7 +7,7 @@ import type { RequestConfig } from '@src/core/ports/http-client';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { createSendRemindNudgeResponseDto } from '@src/features/social/nudge/__tests__/todo-nudge.fixtures';
-import { HOUR_MS } from '@src/shared/constants/time-units';
+import { HOUR_MS, MINUTE_MS } from '@src/shared/constants/time-units';
 import { fromEpochMs } from '@src/shared/date/instant';
 import { NetworkError } from '@src/shared/errors/infra-error';
 import {
@@ -17,6 +17,7 @@ import {
   createPendingResponse,
   createRouteParamsFake,
   createTestDi,
+  createTestQueryClient,
   getTrackedEvents,
   respondByPath,
 } from '@src/testing/core';
@@ -35,6 +36,8 @@ import {
 } from './friend.fixtures';
 
 const FREE_FRIEND_LIMIT = PLAN_CATALOG.FRIEND.free;
+/** 앱 조회 캐시의 기본 신선 시간(`create-app-query-client`)과 같게 둬 운영처럼 센다 */
+const APP_DEFAULT_STALE_TIME_MS = 5 * MINUTE_MS;
 const [HONG, NAMELESS] = createFriendsListDto().friends;
 const RECEIVED = createReceivedRequestsDto();
 const SENT = createSentRequestsDto();
@@ -116,8 +119,11 @@ async function renderFriends({
 }: { httpClient?: ReturnType<typeof createFriendServer>; params?: Record<string, string> } = {}) {
   createRouteParamsFake(params);
   const analytics = createAnalyticsStub();
+  const queryClient = createTestQueryClient({
+    defaultOptions: { queries: { staleTime: APP_DEFAULT_STALE_TIME_MS } },
+  });
   await renderScreen(<FriendsScreen />, {
-    di: createTestDi({ ports: { httpClient, analytics } }),
+    di: createTestDi({ ports: { httpClient, analytics, queryClient } }),
     withLocalDate: true,
     withOverlay: true,
   });
@@ -262,7 +268,11 @@ describe('FriendsScreen', () => {
   it('친구 자리가 다 찼으면 목록 끝에서 자리를 늘리는 길을 보인다', async () => {
     // Given
     const friends = range(FREE_FRIEND_LIMIT).map((index) =>
-      createFriendDto({ id: `friend-${index}`, followId: `follow-${index}`, name: `친구${index}` }),
+      createFriendDto({
+        id: `cfriend000${index}`,
+        followId: `cfollow000${index}`,
+        name: `친구${index}`,
+      }),
     );
 
     // When
