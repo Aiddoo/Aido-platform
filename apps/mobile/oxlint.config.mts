@@ -396,7 +396,7 @@ export default defineConfig({
         'src/shared/ui/{box,flex,grid,h-stack,v-stack,spacing}/**',
         'src/shared/ui/{readable-content,word-wrap-text}/**',
         'src/shared/ui/{button,text-button,icon-button,icon-count-button}/**',
-        'src/shared/ui/{inline-alert,menu-action-item}/**',
+        'src/shared/ui/inline-alert/**',
         'src/shared/ui/{input,text-area,search-field,checkbox,choice-option,list-row,settings-list-group,tab-trigger,meter}/**',
         'src/shared/ui/{bottom-sheet,confirm-bottom-sheet,route-bottom-sheet,toast}/**',
         'src/shared/ui/{mascot,result,query-error-boundary,text-highlighter}/**',
@@ -578,8 +578,7 @@ export default defineConfig({
               'BottomSheetTextArea',
               'PaneArea',
               'MeasuredPaneArea',
-              // *Row로 바꾸거나 지울 이름. MenuActionItem은 D05·D09가 쓰는 곳을 옮기고, 셋 다 D16까지 지운다
-              'MenuActionItem',
+              // *Row로 바꾸거나 지울 이름. D16까지 지운다
               'GridItem',
               'OverlayItem',
             ],
