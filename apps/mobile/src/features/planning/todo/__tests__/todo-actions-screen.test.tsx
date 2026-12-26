@@ -311,7 +311,11 @@ describe('TodoActionsSheetRoute', () => {
 
     // When
     // 누른 동작은 범위를 고를 때까지 끝나지 않는다
-    const deleting = fireEvent.press(await screen.findByTestId('todo-action-delete'));
+    const button = await screen.findByTestId('todo-action-delete');
+    let deleting: Promise<void> | undefined;
+    await act(async () => {
+      deleting = fireEvent.press(button);
+    });
     await screen.findByTestId('todo-scope-select');
 
     // Then

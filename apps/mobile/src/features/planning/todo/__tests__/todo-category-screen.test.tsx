@@ -15,7 +15,7 @@ import {
 import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import TodoCategorySheetRoute from '../../../../../app/(app)/todo/[todoId]/category';
@@ -140,7 +140,11 @@ describe('TodoCategorySheetRoute', () => {
 
     // When
     // 누른 동작은 범위를 고를 때까지 끝나지 않는다
-    const moving = fireEvent.press(await screen.findByTestId('category-select-option-2'));
+    const button = await screen.findByTestId('category-select-option-2');
+    let moving: Promise<void> | undefined;
+    await act(async () => {
+      moving = fireEvent.press(button);
+    });
     await screen.findByTestId('todo-scope-select');
 
     // Then
