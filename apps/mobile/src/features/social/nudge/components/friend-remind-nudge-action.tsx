@@ -3,8 +3,8 @@ import {
   NudgeAvailabilityPolicy,
 } from '@src/shared/domains/nudge-availability.model';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useNow } from '@src/shared/hooks/use-now';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Button, CheckIcon, PawIcon } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -24,7 +24,7 @@ export function FriendRemindNudgeAction({ receiver, availability }: FriendRemind
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const now = useNow({ until: availability.availableAt });
   const state = NudgeAvailabilityPolicy.getState(availability, now);
 

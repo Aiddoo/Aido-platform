@@ -6,7 +6,7 @@ import type { DateKey } from '@src/shared/date/date-key';
 import { useAccessibilityFocus } from '@src/shared/hooks/use-accessibility-focus';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
@@ -71,9 +71,9 @@ export function MyTodoRow({
     ...useGetPreferenceQueryOptions(),
     select: selectTimeFormat,
   });
-  const openDetailOnce = useSingleTap(useOpenFeedTodoDetail());
+  const openDetailOnce = useNavigationTap(useOpenFeedTodoDetail());
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const isHighlighted = useIsTodoHighlighted(todo.id);
   const rowRef = useRevealTodoRow(isHighlighted);
   useAccessibilityFocus(rowRef, shouldTakeFocus);

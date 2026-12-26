@@ -5,13 +5,13 @@ import type { DateKey } from '@src/shared/date/date-key';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useIsScreenReaderEnabled } from '@src/shared/hooks/use-is-screen-reader-enabled';
 import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import {
   type MovedPosition,
   type MoveOffset,
   useReorderableList,
 } from '@src/shared/hooks/use-reorderable-list';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, IconButton, PlusIcon, Text, TextSkeleton } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -208,7 +208,7 @@ function TodoGroupHeader({ category, date, totalCount, completedCount }: TodoGro
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const isOptimistic = TodoCategoryPolicy.isOptimisticCategory(category);
   const formatGroupCount = useFormatGroupCount();
   const countLabel = formatGroupCount({ completedCount, totalCount });

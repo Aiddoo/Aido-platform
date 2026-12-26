@@ -36,7 +36,7 @@ import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useStepper } from '@src/shared/hooks/use-stepper';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -228,7 +228,7 @@ function SubscriptionCheckoutReceipt() {
   const openSubscriptionManagement = useOpenSubscriptionManagement();
   const isOnline = useIsOnline();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const [pathname] = useCheckoutRoute();
 
   return (

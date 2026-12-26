@@ -1,8 +1,8 @@
 import type { DateKey } from '@src/shared/date/date-key';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import type { MovedPosition, MoveOffset } from '@src/shared/hooks/use-reorderable-list';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, IconButton, MoreIcon, PlusIcon, Text, ThreadLine } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
@@ -50,7 +50,7 @@ export function SubTodoRow({
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const drag = useReorderableDrag();
   const isHeld = useIsActive();
   const toggleSubTodo = useMutation(useToggleSubTodoMutationOptions());

@@ -5,8 +5,8 @@ import { createCheerMessageReportTarget } from '@src/features/social/moderation/
 import { useTrack } from '@src/shared/analytics';
 import { DEFAULT_PAGE_SIZE } from '@src/shared/constants/page-size';
 import { getErrorMessage } from '@src/shared/errors';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
@@ -151,7 +151,7 @@ export function NotificationList() {
 function NotificationListItem({ notification, href, onOpen }: NotificationItemProps) {
   const { t } = useTranslation(['notification', 'moderation']);
   const reportCheer = useReportCheer(notification);
-  const handlePress = useSingleTap(() => onOpen(notification));
+  const handlePress = useNavigationTap(() => onOpen(notification));
 
   return (
     <NotificationListRow.Link href={href}>
@@ -248,7 +248,7 @@ function NotificationListEmpty() {
   const [category] = useNotificationCategory();
   const isPushOff = useIsPushReminderOff();
   const router = useRouter();
-  const navigate = useSingleTap(router.navigate);
+  const navigate = useNavigationTap(router.navigate);
   const { label, href } = match({ isPushOff, category })
     .returnType<{ label: string; href: Href }>()
     .with({ isPushOff: true }, () => ({
@@ -376,7 +376,7 @@ function useResolveInboxDestination() {
 function useReportCheer({ receivedCheer, body }: Notification) {
   const { t } = useTranslation('moderation');
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
 
   if (receivedCheer == null) {
     return undefined;

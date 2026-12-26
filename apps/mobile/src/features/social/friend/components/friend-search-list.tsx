@@ -4,7 +4,7 @@ import {
 } from '@src/features/identity/user/components/user-list';
 import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Button,
@@ -206,7 +206,7 @@ FriendSearchList.Prompt = FriendSearchListPrompt;
 function OtherWaysToAdd() {
   const { t } = useTranslation(['friend', 'invite']);
   const router = useRouter();
-  const openAddFriend = useSingleTap(() => router.navigate('/friends/add'));
+  const openAddFriend = useNavigationTap(() => router.navigate('/friends/add'));
   const openInvite = useInviteEntry('friend_limit_dialog');
 
   return (

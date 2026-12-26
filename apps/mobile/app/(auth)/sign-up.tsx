@@ -23,6 +23,7 @@ import {
 import { useTrack } from '@src/shared/analytics';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useStepper } from '@src/shared/hooks/use-stepper';
 import { useTranslation } from '@src/shared/i18n';
@@ -88,7 +89,7 @@ export default function SignUpScreen() {
   const { t } = useTranslation(['auth', 'invite']);
   const { trackEvent } = useTrack();
   const router = useRouter();
-  const openInviteCodeEntry = useSingleTap(() => router.push('/invite'));
+  const openInviteCodeEntry = useNavigationTap(() => router.push('/invite'));
   const stepper = useStepper<SignUpStepContexts>({
     id: 'sign-up',
     initial: { step: 'name' },

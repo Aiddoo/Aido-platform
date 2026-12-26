@@ -8,7 +8,7 @@ import {
   FRIEND_LIST_VIEW,
   friendListViewSchema,
 } from '@src/features/social/friend/schemas/friend-params.schema';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
@@ -28,7 +28,7 @@ const SEARCH_ICON = process.env.EXPO_OS === 'ios' ? 'magnifyingglass' : SearchIc
 export default function FriendsScreen() {
   const { t } = useTranslation('friend');
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const [view, setView] = useFriendListView();
   const receivedRequestCount = useReceivedRequestCount();
 

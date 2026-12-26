@@ -18,6 +18,7 @@ import {
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import {
   type MovedPosition,
@@ -241,7 +242,7 @@ function FriendListItem({ friend, nudgeState }: FriendListItemProps) {
   const { t } = useTranslation(['friend', 'moderation']);
   const fontScaledSize = useFontScaledSize();
   const nudge = useSingleTap(useNudgeFriend());
-  const openMenu = useSingleTap(useOpenFriendMenu());
+  const openMenu = useNavigationTap(useOpenFriendMenu());
   const displayName = friend.name ?? t('friend:fallbackName');
   const iconSize = fontScaledSize(MORE_ICON_SIZE);
 
@@ -349,8 +350,8 @@ function FriendListLink({ friend, children }: FriendListLinkProps) {
   const { t } = useTranslation(['friend', 'todo', 'moderation']);
   const router = useRouter();
   // Link가 navigate로 열어 같은 화면은 한 번만 쌓인다. 메뉴도 같은 동사여야 겹쳐 쌓이지 않는다
-  const navigate = useSingleTap(router.navigate);
-  const push = useSingleTap(router.push);
+  const navigate = useNavigationTap(router.navigate);
+  const push = useNavigationTap(router.push);
   const href = { pathname: '/feed', params: { friendId: friend.id } } as const;
   const displayName = friend.name ?? t('friend:fallbackName');
   const person = { userId: friend.id, name: displayName };
@@ -469,7 +470,7 @@ FriendList.Error = FriendListError;
 function FriendListEmpty() {
   const { t } = useTranslation(['friend', 'invite']);
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const openInvite = useInviteEntry('friends_empty');
 
   if (openInvite == null) {

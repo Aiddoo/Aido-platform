@@ -4,7 +4,7 @@ import { formatRelativeTimeLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
@@ -80,7 +80,7 @@ function TodoLink({ nudge }: { nudge: NudgeInteraction }) {
   const { t } = useTranslation('todo');
   const router = useRouter();
   const fontScaledSize = useFontScaledSize();
-  const openTodo = useSingleTap(() =>
+  const openTodo = useNavigationTap(() =>
     router.navigate({ pathname: '/todo/[todoId]', params: { todoId: nudge.todoId } }),
   );
   const isUnavailable = nudge.todoTitle == null;

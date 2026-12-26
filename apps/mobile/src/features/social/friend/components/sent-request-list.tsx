@@ -2,8 +2,8 @@ import {
   UserList,
   useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Button,
@@ -92,7 +92,7 @@ SentRequestList.Error = SentRequestListError;
 function SentRequestListEmpty() {
   const { t } = useTranslation('friend');
   const router = useRouter();
-  const findFriends = useSingleTap(() => router.push('/friends/search'));
+  const findFriends = useNavigationTap(() => router.push('/friends/search'));
 
   return (
     <Result

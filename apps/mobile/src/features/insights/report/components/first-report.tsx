@@ -1,4 +1,5 @@
 import { useAiDataSharingConsentGate } from '@src/features/identity/consent/hooks/use-ai-data-sharing-consent-gate';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -23,7 +24,7 @@ import { useGetReportStatusQueryOptions } from '../queries/report.queries';
 export function FirstReport() {
   const navigation = useNavigation();
   const router = useRouter();
-  const navigate = useSingleTap(router.navigate);
+  const navigate = useNavigationTap(router.navigate);
   const aiConsent = useAiDataSharingConsentGate();
 
   const { data: status } = useSuspenseQuery(useGetReportStatusQueryOptions());

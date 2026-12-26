@@ -1,6 +1,7 @@
 import type { NudgeReplyKind } from '@aido/api/vocabulary';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -39,7 +40,7 @@ export function NudgeResponse() {
     queries: [useGetNudgeInteractionQueryOptions({ nudgeId }), useGetMeQueryOptions()],
   });
   const router = useRouter();
-  const openThanksSheet = useSingleTap(() =>
+  const openThanksSheet = useNavigationTap(() =>
     router.push({ pathname: '/todo/[todoId]/thanks', params: { todoId: nudge.todoId } }),
   );
 

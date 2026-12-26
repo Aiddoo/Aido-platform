@@ -1,7 +1,7 @@
 import BellUnreadIcon from '@assets/toolbar-icons/bell-unread.png';
 import BellIcon from '@assets/toolbar-icons/bell.png';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -27,7 +27,7 @@ export function NotificationBellToolbar({
   isOnColor = false,
 }: NotificationBellToolbarProps) {
   const router = useRouter();
-  const navigate = useSingleTap(router.navigate);
+  const navigate = useNavigationTap(router.navigate);
   const { t } = useTranslation('notification');
   const errorTint = useResolvedColor('text-danger');
   const unreadTint = useResolvedColor('text-accent');
