@@ -76,9 +76,9 @@ packageExtensions:
       '@expo/config-plugins': ~59.0.4
 
 catalog:
-  '@ai-sdk/anthropic': '4.0.123'
-  '@ai-sdk/google': '4.0.143'
-  '@ai-sdk/openai': '4.0.138'
+  '@ai-sdk/anthropic': '4.0.126'
+  '@ai-sdk/google': '4.0.147'
+  '@ai-sdk/openai': '4.0.142'
   '@ls-lint/ls-lint': '2.3.2'
   '@photostructure/tz-lookup': '11.8.0'
   '@react-native-kakao/core': '3.2.0'
