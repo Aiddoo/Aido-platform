@@ -35,6 +35,8 @@ function getRewards(result: RedemptionResult) {
   return result.outcome === REDEEM_OUTCOME.REDEEMED ? result.rewards : [];
 }
 
+type MissingRewardReason = 'already-claimed' | 'existing-account';
+
 export const InviteRedemptionPolicy = {
   // 이미 친구였으면 친구 상태가 바뀌지 않아 null이다
   findFriendship(result: RedemptionResult): 'FRIENDS' | 'REQUESTED' | null {
@@ -61,11 +63,12 @@ export const InviteRedemptionPolicy = {
   },
 
   // 같은 기기·신원으로 이미 받았거나 이미 쓰던 계정이라 보상이 없다
-  findMissingRewardReason(result: RedemptionResult): 'already-claimed' | 'existing-account' | null {
+  findMissingRewardReason(result: RedemptionResult): MissingRewardReason | null {
     return match({ outcome: result.outcome, hasReward: this.getGrantedPremiumDays(result) > 0 })
+      .returnType<MissingRewardReason | null>()
       .with({ hasReward: true }, () => null)
-      .with({ outcome: REDEEM_OUTCOME.REDEEMED }, () => 'already-claimed' as const)
-      .with({ outcome: REDEEM_OUTCOME.CONNECTED }, () => 'existing-account' as const)
+      .with({ outcome: REDEEM_OUTCOME.REDEEMED }, () => 'already-claimed')
+      .with({ outcome: REDEEM_OUTCOME.CONNECTED }, () => 'existing-account')
       .with({ outcome: REDEEM_OUTCOME.ALREADY_FRIENDS }, () => null)
       .exhaustive();
   },

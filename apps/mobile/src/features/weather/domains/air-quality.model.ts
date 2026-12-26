@@ -27,20 +27,25 @@ export function getPollutantUpperBounds(pollutant: AirPollutant): PollutantUpper
   return POLLUTANT_UPPER_BOUNDS[pollutant];
 }
 
+function getPollutantGrade(
+  concentration: number,
+  [good, moderate, bad]: PollutantUpperBounds,
+): AirQualityGrade {
+  if (concentration <= good) {
+    return 'good';
+  }
+  if (concentration <= moderate) {
+    return 'moderate';
+  }
+  return concentration <= bad ? 'bad' : 'veryBad';
+}
+
 export const AirQualityPolicy = {
   /** 오염 물질 하나의 등급. 그 물질의 값이 없으면 null이다. */
   findPollutantGrade(airQuality: AirQuality, pollutant: AirPollutant): AirQualityGrade | null {
-    const value = airQuality[pollutant];
-    if (value == null) {
-      return null;
-    }
-    const [good, moderate, bad] = POLLUTANT_UPPER_BOUNDS[pollutant];
-    if (value <= good) {
-      return 'good';
-    }
-    if (value <= moderate) {
-      return 'moderate';
-    }
-    return value <= bad ? 'bad' : 'veryBad';
+    const concentration = airQuality[pollutant];
+    return concentration == null
+      ? null
+      : getPollutantGrade(concentration, getPollutantUpperBounds(pollutant));
   },
 };

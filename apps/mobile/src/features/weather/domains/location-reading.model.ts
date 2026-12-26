@@ -103,11 +103,12 @@ export const LocationReadingPolicy = {
   /** 권한은 있지만 위치를 읽지 못했으면 unavailable이다. 읽는 중과 요청 실패는 조회 상태라 훅이 정한다 */
   getStatus(reading: LocationReading): WeatherLocationStatus {
     return match(reading)
-      .with({ status: 'needsPermission' }, () => ({ status: 'needsPermission' as const }))
-      .with({ status: 'denied' }, () => ({ status: 'denied' as const }))
-      .with({ status: 'unavailable' }, () => ({ status: 'unavailable' as const }))
+      .returnType<WeatherLocationStatus>()
+      .with({ status: 'needsPermission' }, () => ({ status: 'needsPermission' }))
+      .with({ status: 'denied' }, () => ({ status: 'denied' }))
+      .with({ status: 'unavailable' }, () => ({ status: 'unavailable' }))
       .with({ status: 'located' }, ({ place, countryCode, isLastKnown }) => ({
-        status: 'ready' as const,
+        status: 'ready',
         place,
         countryCode,
         isLastKnown,

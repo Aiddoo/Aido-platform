@@ -254,17 +254,17 @@ export interface RepeatPreview {
   count: number | null;
 }
 
-// 이 날까지 걸으면 셀 회차가 모두 나온다. 끝이 없으면 보일 만큼만 센다
-function getWalkLimitDateKey(repeat: TodoRepeat, startDate: DateKey, limit: number): DateKey {
-  return match(repeat.end)
-    .with({ type: 'NEVER' }, () =>
-      addDaysToDateKey(startDate, limit * TODO_REPEAT_OCCURRENCE_SEARCH_DAYS),
-    )
-    .with({ type: 'UNTIL' }, ({ date }) => date)
-    .with({ type: 'COUNT' }, ({ count }) =>
-      addDaysToDateKey(startDate, count * TODO_REPEAT_OCCURRENCE_SEARCH_DAYS),
-    )
-    .exhaustive();
+// 끝이 있는 반복의 모든 회차
+function getOccurrenceDateKeys(
+  repeat: TodoRepeat,
+  end: Exclude<TodoRepeatEnd, { type: 'NEVER' }>,
+  startDate: DateKey,
+): DateKey[] {
+  const limit =
+    end.type === 'UNTIL'
+      ? end.date
+      : addDaysToDateKey(startDate, end.count * TODO_REPEAT_OCCURRENCE_SEARCH_DAYS);
+  return [...walkOccurrenceDateKeys(withRepeatEnd(repeat, end), startDate, limit)];
 }
 
 export const TodoRepeatPolicy = {
@@ -338,27 +338,17 @@ export const TodoRepeatPolicy = {
     return first ?? null;
   },
 
-  // 앞으로 보일 날짜와 마지막 날, 횟수를 한 번 걸어 함께 센다
+  // 앞으로 보일 날짜와 마지막 날, 횟수. 끝이 없으면 보일 만큼만 센다
   getPreview(repeat: TodoRepeat, startDate: DateKey, limit: number): RepeatPreview {
-    const isEndless = repeat.end.type === 'NEVER';
-    const dateKeys: DateKey[] = [];
-    let lastDateKey: DateKey | null = null;
-    let count = 0;
-    for (const dateKey of walkOccurrenceDateKeys(
-      repeat,
-      startDate,
-      getWalkLimitDateKey(repeat, startDate, limit),
-    )) {
-      if (dateKeys.length < limit) {
-        dateKeys.push(dateKey);
-      } else if (isEndless) {
-        break;
-      }
-      lastDateKey = dateKey;
-      count += 1;
+    if (repeat.end.type === 'NEVER') {
+      const dateKeys = getOccurrenceDateKeys(repeat, { type: 'COUNT', count: limit }, startDate);
+      return { dateKeys, lastDateKey: null, count: null };
     }
-    return isEndless
-      ? { dateKeys, lastDateKey: null, count: null }
-      : { dateKeys, lastDateKey, count };
+    const dateKeys = getOccurrenceDateKeys(repeat, repeat.end, startDate);
+    return {
+      dateKeys: dateKeys.slice(0, limit),
+      lastDateKey: dateKeys.at(-1) ?? null,
+      count: dateKeys.length,
+    };
   },
 };
