@@ -1,7 +1,6 @@
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, CalendarIcon } from '@src/shared/ui';
-import { type ComponentRef, useRef } from 'react';
+import { CalendarIcon } from '@src/shared/ui';
 
 import { useCalendarView } from '../../hooks/use-calendar-view';
 
@@ -14,27 +13,27 @@ interface CalendarYearHintProps {
 export function CalendarYearHint({ shouldShowHint = true }: CalendarYearHintProps) {
   const { t } = useTranslation('todo');
   const [view] = useCalendarView();
-  const targetRef = useRef<ComponentRef<typeof Box>>(null);
 
   return (
-    <Box ref={targetRef} collapsable={false} pointerEvents="none" className="absolute inset-0">
-      <CoachmarkPopover
-        kind="calendar-year"
-        title={t('calendar.yearHint.title')}
-        description={t('calendar.yearHint.description')}
-        Icon={CalendarIcon}
-        // 아래로 띄우면 방금 연 달을 가린다
-        placement="top"
-        align="end"
-        isEnabled={view === 'month'}
-        isDismissed={view === 'year'}
-        shouldAutoOpen={shouldShowHint}
-        dismissKey={view}
-        onScreenTargetRef={targetRef}
-        isPassThrough
-      >
-        <CoachmarkPopover.Anchor />
-      </CoachmarkPopover>
-    </Box>
+    <CoachmarkPopover
+      kind="calendar-year"
+      title={t('calendar.yearHint.title')}
+      description={t('calendar.yearHint.description')}
+      Icon={CalendarIcon}
+      // 아래로 띄우면 방금 연 달을 가린다
+      placement="top"
+      align="end"
+      isEnabled={view === 'month'}
+      isDismissed={view === 'year'}
+      shouldAutoOpen={shouldShowHint}
+      dismissKey={view}
+      shouldWaitUntilOnScreen
+      isPassThrough
+      // 탭 위를 덮는 자리라 누름은 아래 탭이 받는다
+      pointerEvents="none"
+      className="absolute inset-0"
+    >
+      <CoachmarkPopover.Anchor />
+    </CoachmarkPopover>
   );
 }
