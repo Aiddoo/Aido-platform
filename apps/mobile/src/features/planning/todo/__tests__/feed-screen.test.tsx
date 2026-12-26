@@ -1181,6 +1181,22 @@ describe('FeedScreen', () => {
       expect(router.setParams).toHaveBeenCalledWith({ action: undefined });
       expect(router.push).not.toHaveBeenCalled();
     });
+
+    it('한 해 보기에서 말로 추가하는 요청을 받으면 한 해 보기를 닫고 듣는다', async () => {
+      // Given
+      const speechRecognizer = createSpeechRecognizerStub();
+
+      // When
+      await renderFeed({
+        params: { action: 'add-voice-todo', view: 'year' },
+        ports: { speechRecognizer },
+        server: { get: { 'v1/auth/consent': ok(createConsentDto()) } },
+      });
+
+      // Then
+      await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalledTimes(1));
+      expect(router.setParams).toHaveBeenCalledWith({ view: undefined });
+    });
   });
 
   describe('고양이에게 말하기', () => {

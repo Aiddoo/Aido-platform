@@ -12,7 +12,7 @@ interface UseListenRequestOptions {
 export function useListenRequest({ isHere, onListen }: UseListenRequestOptions) {
   const accountId = useMyAccountId();
   const [action, setAction] = useFeedAction();
-  const [isYearView, { setIsYearView }] = useFeedYearView();
+  const [isYearView, setIsYearView] = useFeedYearView();
   const isRequested = action === 'add-voice-todo';
   // 계정을 모르면 들은 말을 기기에 남길 수 없다
   const isReady = isHere && accountId != null;
