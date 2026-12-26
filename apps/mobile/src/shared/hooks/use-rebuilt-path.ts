@@ -3,6 +3,8 @@ import { type SharedValue, useAnimatedReaction, useSharedValue } from 'react-nat
 import { Skia, type SkPath, type SkPathBuilder } from 'react-native-skia';
 import { scheduleOnUI } from 'react-native-worklets';
 
+import { assertWorklets } from '../utils/assert-worklets';
+
 // 그리기 전과 놓은 뒤 Canvas가 읽는 자리다. 모든 훅이 함께 쓰고 놓지 않는다
 const EMPTY_PATH = Skia.Path.Make();
 
@@ -15,6 +17,7 @@ export function useRebuiltPath<T>(
   read: () => T,
   draw: (builder: SkPathBuilder, input: T) => void,
 ): SharedValue<SkPath> {
+  assertWorklets(read, draw);
   const path = useSharedValue(EMPTY_PATH);
   const builder = useSharedValue<SkPathBuilder | null>(null);
   const drawn = useSharedValue<DrawnInput<T> | null>(null);
