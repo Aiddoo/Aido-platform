@@ -9,12 +9,15 @@ import type { WeatherReportResponse } from '@aido/api/contracts/weather/v2';
 import { ErrorCode } from '@aido/api/errors';
 import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import type { HttpClient } from '@src/core/ports/http-client';
+import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { createTodoApiError } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import type { TodoResponse } from '@src/features/planning/todo/schemas/todo-response.schema';
 import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
 import { fail, ok } from '@src/shared/errors';
 import { ServerError } from '@src/shared/errors/infra-error';
+import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import {
   createAnalyticsStub,
   createTestDi,
@@ -24,6 +27,7 @@ import {
 import { layoutSheetRoute } from '@src/testing/layout';
 import { renderAppRoute } from '@src/testing/render-route-hook';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
+import { useQuery } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { partition } from 'es-toolkit';
 import { router, Stack } from 'expo-router';
@@ -32,6 +36,7 @@ import { View } from 'react-native';
 
 import WeatherScreen from '../../../../app/(app)/weather/index';
 import WeatherRescheduleSheetRoute from '../../../../app/(app)/weather/reschedule';
+import { useGetWeatherReportQueryOptions } from '../queries/weather.queries';
 import {
   createAffectedBriefingDto,
   createBriefingDto,
@@ -81,6 +86,14 @@ function createRainyReportDto(overrides: Partial<WeatherReportResponse> = {}) {
     },
     ...overrides,
   });
+}
+
+/** 시트가 읽을 조회를 먼저 받아 둔 날씨 화면 자리 */
+function LoadedWeather() {
+  useQuery(useGetWeatherReportQueryOptions());
+  useQuery(useGetTodosByDateQueryOptions({ date: useTodayKey() }));
+  useQuery(useGetPreferenceQueryOptions());
+  return null;
 }
 
 interface OpenSheetOptions {
@@ -237,7 +250,7 @@ describe('WeatherRescheduleSheetRoute', () => {
 
     it('날씨 화면이 받아 둔 리포트로 열어도 버튼이 추천 시각이 골라진 할 일을 센다', async () => {
       // When
-      await openSheet({ link: 'todoIds=7,8&reason=rain', background: WeatherScreen });
+      await openSheet({ link: 'todoIds=7,8&reason=rain', background: LoadedWeather });
 
       // Then
       expect(

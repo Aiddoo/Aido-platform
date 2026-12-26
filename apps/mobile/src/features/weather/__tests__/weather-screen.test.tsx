@@ -431,6 +431,26 @@ describe('WeatherScreen', () => {
       expect(deviceLocation.getCoordinates).toHaveBeenCalledTimes(readCount);
     });
 
+    it('서버에 위치가 없는데 위치 서비스도 꺼져 있으면 안내를 띄운 채 리포트를 되풀이해 받지 않는다', async () => {
+      // Given
+      const httpClient = createWeatherHttpClient({
+        report: fail(createApiError('WEATHER_1902', { message: '위치 정보가 등록되지 않았어요' })),
+      });
+      const deviceLocation = createSeoulLocationStub();
+      deviceLocation.getCoordinates.mockRejectedValue(
+        new LocationUnavailableError('off', { reason: 'servicesOff' }),
+      );
+      await renderWeatherScreen({ httpClient, deviceLocation });
+      expect(await screen.findByText('위치가 꺼져 있어요')).toBeOnTheScreen();
+
+      // When
+      await act(() => jest.advanceTimersByTimeAsync(2 * SECOND_MS));
+
+      // Then
+      expect(screen.getByText('위치가 꺼져 있어요')).toBeOnTheScreen();
+      expect(countGetRequests(httpClient)[REPORT_PATH]).toBe(1);
+    });
+
     it('위치 서비스가 꺼져 있으면 켜기를 권하고, 켜면 바로 현재 위치의 날씨로 바뀐다', async () => {
       // Given
       const deviceLocation = createSeoulLocationStub();
