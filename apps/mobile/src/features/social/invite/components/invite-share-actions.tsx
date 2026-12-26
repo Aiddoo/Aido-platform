@@ -3,15 +3,14 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { Button, CheckIcon, CopyIcon, HStack, KakaoIcon, ShareIcon, VStack } from '@src/shared/ui';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
-import { debounce, noop } from 'es-toolkit';
-import { useEffect, useState } from 'react';
+import { noop } from 'es-toolkit';
 
+import { useCopiedFeedback } from '../hooks/use-copied-feedback';
 import { useCreateInviteShareContent } from '../hooks/use-create-invite-share-content';
 import { useShareInviteMutationOptions } from '../queries/invite.mutations';
 import { useGetInviteQueryOptions } from '../queries/invite.queries';
 import type { InviteShareChannel } from '../services/invite-share.service';
 
-const COPIED_FEEDBACK_MS = 1500;
 const KAKAO_ICON_SIZE = 20;
 const SHARE_ICON_SIZE = 18;
 const HALF_BUTTON_CLASS_NAME = 'min-w-36 flex-1';
@@ -109,19 +108,4 @@ function InviteShareButtons({ isDisabled, isCopied, onShare }: InviteShareButton
       </HStack>
     </VStack>
   );
-}
-
-/** 복사 버튼 아이콘을 잠깐 체크로 바꾼다. 다시 누르면 시간을 새로 센다 */
-function useCopiedFeedback() {
-  const [isCopied, setIsCopied] = useState(false);
-  const [hideCopied] = useState(() => debounce(() => setIsCopied(false), COPIED_FEEDBACK_MS));
-
-  useEffect(() => () => hideCopied.cancel(), [hideCopied]);
-
-  const showCopied = () => {
-    setIsCopied(true);
-    hideCopied();
-  };
-
-  return [isCopied, showCopied] as const;
 }

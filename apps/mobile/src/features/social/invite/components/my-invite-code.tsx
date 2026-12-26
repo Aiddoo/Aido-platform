@@ -3,6 +3,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Button,
+  CheckIcon,
   CopyIcon,
   HStack,
   SettingsListGroup,
@@ -13,6 +14,7 @@ import {
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
 import { Skeleton } from 'heroui-native';
 
+import { useCopiedFeedback } from '../hooks/use-copied-feedback';
 import { useCreateInviteShareContent } from '../hooks/use-create-invite-share-content';
 import {
   useRotateInviteCodeMutationOptions,
@@ -22,7 +24,7 @@ import { useGetInviteQueryOptions } from '../queries/invite.queries';
 
 const COPY_ICON_SIZE = 16;
 
-/** 링크를 못 여는 친구에게 불러 줄 코드. 코드는 길게 눌러 고를 수 있고, 복사 버튼은 바로 열리는 링크를 복사한다 */
+/** 링크를 못 여는 친구에게 불러 줄 코드. 길게 눌러 고르거나 옆 버튼으로 복사한다 */
 export function MyInviteCode() {
   const { t } = useTranslation(['invite', 'common']);
   const fontScaledSize = useFontScaledSize();
@@ -31,6 +33,7 @@ export function MyInviteCode() {
     queries: [useGetInviteQueryOptions(), useGetMeQueryOptions()],
   });
   const share = useMutation(useShareInviteMutationOptions());
+  const [isCopied, showCopied] = useCopiedFeedback();
   const rotate = useMutation(useRotateInviteCodeMutationOptions());
   const confirmBottomSheet = useConfirmBottomSheet();
   const iconSize = fontScaledSize(COPY_ICON_SIZE);
@@ -66,16 +69,20 @@ export function MyInviteCode() {
           className="shrink-0"
           size="md"
           variant="tertiary"
-          accessibilityLabel={t('myInvite.copyLink')}
+          accessibilityLabel={t('myInvite.copyCode')}
           isDisabled={share.isPending}
           onPress={() =>
-            share.mutate({
-              channel: 'copy_link',
-              content: createInviteShareContent(invite, me.name),
-            })
+            share.mutate(
+              { channel: 'copy_code', content: createInviteShareContent(invite, me.name) },
+              { onSuccess: showCopied },
+            )
           }
         >
-          <CopyIcon width={iconSize} height={iconSize} colorClassName="text-foreground" />
+          {isCopied ? (
+            <CheckIcon width={iconSize} height={iconSize} colorClassName="text-accent" />
+          ) : (
+            <CopyIcon width={iconSize} height={iconSize} colorClassName="text-foreground" />
+          )}
           <Button.Label>{t('myInvite.copy')}</Button.Label>
         </Button>
       </HStack>

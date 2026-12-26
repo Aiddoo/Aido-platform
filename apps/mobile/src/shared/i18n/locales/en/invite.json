@@ -64,7 +64,7 @@
     "heroTitle": "Invite a friend and\ncheer each other on",
     "codeLabel": "My invite code",
     "copy": "Copy",
-    "copyLink": "Copy invite link",
+    "copyCode": "Copy invite code",
     "rotate": {
       "button": "Make a new invite link",
       "title": "Make a new link?",
@@ -152,6 +152,7 @@
   },
   "toast": {
     "linkCopied": "Link copied",
+    "codeCopied": "Invite code copied",
     "rotated": "New invite link created",
     "shareFailed": "Couldn't share. Please try again later"
   },

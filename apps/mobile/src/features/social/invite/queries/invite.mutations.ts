@@ -150,7 +150,9 @@ export function useShareInviteMutationOptions() {
 
       if (outcome === 'copied') {
         haptics.notify('success');
-        toast.success(t('invite:toast.linkCopied'));
+        toast.success(
+          t(channel === 'copy_code' ? 'invite:toast.codeCopied' : 'invite:toast.linkCopied'),
+        );
       }
     },
     // 복사까지 실패하면 다시 시도하게만 알린다(공유는 화면 상태를 바꾸지 않는다)

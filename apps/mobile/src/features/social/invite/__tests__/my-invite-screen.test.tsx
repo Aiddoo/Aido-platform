@@ -153,15 +153,17 @@ describe('MyInviteScreen', () => {
     expect(getTrackedEvents(analytics, 'invite_link_shared')).toEqual([{ channel: 'copy_link' }]);
   });
 
-  it('코드 옆 복사 버튼도 같은 링크를 복사한다', async () => {
+  it('코드 옆 복사 버튼은 링크가 아니라 코드를 복사하고, 링크 복사와 갈라 공유를 한 번 남긴다', async () => {
     // Given
-    const { clipboard } = await renderMyInvite();
+    const { clipboard, analytics } = await renderMyInvite();
 
     // When
-    await fireEvent.press(screen.getByRole('button', { name: '초대 링크 복사' }));
+    await fireEvent.press(screen.getByRole('button', { name: '초대 코드 복사' }));
 
     // Then
-    await waitFor(() => expect(clipboard.copy).toHaveBeenCalledWith(MY_INVITE.link));
+    expect(await screen.findByText('초대 코드를 복사했어요')).toBeOnTheScreen();
+    expect(clipboard.copy.mock.calls).toEqual([[MY_INVITE.code]]);
+    expect(getTrackedEvents(analytics, 'invite_link_shared')).toEqual([{ channel: 'copy_code' }]);
   });
 
   it('받는 것과 발자국 판은 서버가 준 보상과 발자국 수를 보인다', async () => {
