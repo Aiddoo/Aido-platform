@@ -119,7 +119,7 @@ function createCopyContext(
       body: text(variant.body, values),
     }),
     preview: (label) => createNotificationLabelPreview({ label, locale }),
-    names(role, name) {
+    names: (role, name) => {
       const forms = NOTIFICATION_GRAMMAR[locale].nameForms(
         name ?? catalog.parts.name.unknownActor,
         catalog.parts.name,
@@ -193,7 +193,7 @@ export function defineNotificationCopy<TFacts extends NotificationCopyFacts, TVa
     key: definition.key,
     variantNames: Object.keys(definition.variants(NOTIFICATION_COPY_CATALOG.ko)),
     render,
-    renderStored(variantName, facts, locale) {
+    renderStored: (variantName, facts, locale) => {
       const parsedFacts = definition.facts.safeParse(facts);
       if (!parsedFacts.success) {
         return null;

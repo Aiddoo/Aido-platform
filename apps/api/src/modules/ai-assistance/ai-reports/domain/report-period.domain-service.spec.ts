@@ -9,7 +9,7 @@ describe("computeDateRange", () => {
     // Then
     expect(result.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(result.endDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(result.startDate < result.endDate).toBe(true);
+    expect(Temporal.PlainDate.compare(result.startDate, result.endDate)).toBe(-1);
   });
 
   it("MONTHLY 타입일 때 해당 월 1일 ~ 마지막 날 범위를 반환해야 한다", () => {

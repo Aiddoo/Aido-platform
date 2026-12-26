@@ -79,7 +79,6 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
     const { timezones, reminderTimes, userId, today, tomorrow } = timezoneContext;
     const { reader } = this.#dependencies;
 
-    // 프리미엄 사용자: 커스텀 시간에 리마인더 발송
     // 가을 DST로 두 번째 오는 시각처럼 울릴 시각이 없는 분은 조회하지 않는다
     if (reminderTimes.length > 0) {
       const params = {
@@ -115,7 +114,6 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
     users: readonly EveningReminderUserReadModel[],
     today: Temporal.PlainDate,
   ): Promise<EveningReminderRecipient[]> {
-    // 중복 방지
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
         userIds: users.map((u) => UserId.reconstitute(u.id)),

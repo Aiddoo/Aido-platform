@@ -1,9 +1,7 @@
 import { z } from "zod";
 
-/**
- * 출시 앱이 번들한 app-config raw 응답 스키마를 손으로 고정한 사본. 현재 계약에서 파생하지 않는다.
- * 다른 응답과 달리 출시 앱이 strict로 읽어 칸 하나만 더해도 파싱이 실패하므로 여기서도 strict를 쓴다.
- */
+// 출시 앱이 번들한 app-config raw 응답 스키마를 손으로 고정한 사본. 현재 계약에서 파생하지 않는다.
+// 다른 응답과 달리 출시 앱이 strict로 읽어 칸 하나만 더해도 파싱이 실패하므로 여기서도 strict를 쓴다.
 
 // 1.10.0~1.15.1 `@aido/validators`·`@aido/api` app-version.response.ts
 const releasedAppStoreVersionSchema = z

@@ -11,9 +11,6 @@ import type {
 import { KMA_CATEGORY, KMA_TIMEZONE, PTY_CODE_MAP, SKY_CODE_MAP } from "./kma.constants.js";
 import type { KmaApiResponse, KmaResponseItem } from "./kma.wire.js";
 
-/**
- * YYYYMMDD 형식을 YYYY-MM-DD로 변환
- */
 function formatDateString(yyyymmdd: string): string {
   return `${yyyymmdd.slice(0, 4)}-${yyyymmdd.slice(4, 6)}-${yyyymmdd.slice(6, 8)}`;
 }
@@ -25,9 +22,6 @@ function mostFrequentCode(counts: Map<string, number>, fallback: string): string
   return maxBy([...counts], ([, count]) => count)?.[0] ?? fallback;
 }
 
-/**
- * 특정 날짜의 아이템들로부터 DailyForecastReadModel를 생성
- */
 function buildDailyForecast(dateKey: string, dateItems: KmaResponseItem[]): DailyForecastReadModel {
   let temperatureMin = Number.POSITIVE_INFINITY;
   let temperatureMax = Number.NEGATIVE_INFINITY;
@@ -223,9 +217,6 @@ function summarizeTargetDay(items: readonly KmaResponseItem[]): TargetDaySummary
   return summary;
 }
 
-/**
- * 기상청 단기예보 응답을 WeatherForecastReadModel로 변환
- */
 export function parseKmaResponse(
   forecastResponse: KmaApiResponse,
   target: Temporal.Instant,
@@ -261,7 +252,6 @@ export function parseKmaResponse(
     ([hour, entry]) => ({ hour: hour % 24, ...entry }),
   );
 
-  // 일별 예보 생성 (모든 날짜 대상)
   const dailyForecasts: DailyForecastReadModel[] = sortBy(
     [...Map.groupBy(allItems, (forecast) => forecast.fcstDate)],
     [([dateKey]) => dateKey],

@@ -31,7 +31,6 @@ describe("인증 E2E", () => {
   beforeAll(async () => {
     testContext = await createE2eApp();
 
-    // CacheStorePort 인스턴스 가져오기
     cacheService = testContext.module.get(CacheStorePort);
   }, 60_000);
 
@@ -115,7 +114,7 @@ describe("인증 E2E", () => {
         .expect(201);
 
       const code = testContext.fakeEmailService.getLastCode(testEmail);
-      expect(code).toBeTruthy();
+      expect(code).toMatch(/\S/);
 
       // When
       const response = await request(testContext.app.getHttpServer())
@@ -214,7 +213,6 @@ describe("인증 E2E", () => {
       expect(response.body.data.emailSent).toBe(false);
       expect(response.body.data.message).toContain("재발송");
 
-      // 정상 상태로 복구
       testContext.fakeEmailService.simulateFailures(0);
     });
   });
@@ -471,7 +469,6 @@ describe("인증 E2E", () => {
         sessionResetPassword,
       );
 
-      // 비밀번호 재설정
       await request(testContext.app.getHttpServer())
         .post("/v1/auth/forgot-password")
         .send({ email: sessionResetEmail })
@@ -1066,7 +1063,7 @@ describe("인증 E2E", () => {
         expect(response.headers.location).toBeDefined();
         const location = new URL(response.headers.location ?? "");
         expect(`${location.protocol}//${location.host}${location.pathname}`).toBe(redirectUri);
-        expect(location.searchParams.get("code")).toBeTruthy();
+        expect(location.searchParams.get("code")).toMatch(/\S/);
         expect(location.searchParams.get("state")).toBe(state);
         expect(fetchSpy).not.toHaveBeenCalled();
       } finally {
@@ -1258,7 +1255,6 @@ describe("인증 E2E", () => {
     const client = () => testContext.testDatabase.getClient();
 
     beforeEach(async () => {
-      // 각 테스트 전 OAuth 모킹 상태 초기화
       testContext.fakeOAuthTokenVerifierService.clear();
 
       // LoginAttempt 테이블만 정리 (다른 테스트와 간섭 방지)
@@ -1560,8 +1556,8 @@ describe("인증 E2E", () => {
         throw new Error("latestAttempt is undefined");
       }
       expect(latestAttempt.success).toBe(true);
-      expect(latestAttempt.ipAddress).toBeTruthy();
-      expect(latestAttempt.userAgent).toBeTruthy();
+      expect(latestAttempt.ipAddress).toMatch(/\S/);
+      expect(latestAttempt.userAgent).toMatch(/\S/);
     });
 
     it("여러 번 OAuth 로그인 시 각각 LoginAttempt 기록", async () => {
@@ -2383,7 +2379,6 @@ describe("인증 E2E", () => {
         .send({ accessToken: conflictToken })
         .expect(200);
 
-      // 새 유저 생성
       const { accessToken } = await testContext.helpers.createVerifiedUser(
         "link-code-conflict@example.com",
         linkPassword,
@@ -2689,7 +2684,6 @@ describe("인증 E2E", () => {
         .set("Authorization", `Bearer ${session2.refreshToken}`)
         .expect(401);
 
-      // session1은 여전히 유효
       await request(testContext.app.getHttpServer())
         .get("/v1/auth/me")
         .set("Authorization", `Bearer ${session1.accessToken}`)
@@ -2750,9 +2744,6 @@ describe("인증 E2E", () => {
   });
 
   describe("비밀번호 설정 (소셜 사용자)", () => {
-    /**
-     * 소셜 전용 사용자 생성 헬퍼
-     */
     async function createSocialUser(
       tokenSuffix: string,
     ): Promise<{ accessToken: string; email: string }> {
@@ -2810,7 +2801,7 @@ describe("인증 E2E", () => {
         .expect(200);
 
       const code = testContext.fakeEmailService.getLastCode(email);
-      expect(code).toBeTruthy();
+      expect(code).toMatch(/\S/);
 
       // When
       const response = await request(testContext.app.getHttpServer())

@@ -32,7 +32,8 @@ export function describeCacheStoreContract(context: {
     });
 
     it("스키마와 다른 값은 미스로 취급한다", async () => {
-      // Given 이전 배포가 다른 모양으로 남긴 값
+      // Given
+      // 이전 배포가 다른 모양으로 남긴 값
       await cache.set("contract:key", { count: "3" });
 
       // When
@@ -78,10 +79,11 @@ export function describeCacheStoreContract(context: {
       // Given
       await cache.set("contract:short", "value", 50);
 
-      // When & Then
-      await expect
-        .poll(() => cache.has("contract:short"), { timeout: 2000, interval: 25 })
-        .toBe(false);
+      // When
+      const hasShort = () => cache.has("contract:short");
+
+      // Then
+      await expect.poll(hasShort, { timeout: 2000, interval: 25 }).toBe(false);
       expect(await cache.get("contract:short", z.unknown())).toBeUndefined();
     });
 
@@ -167,7 +169,8 @@ export function describeCacheStoreContract(context: {
     });
 
     it("wrap의 TTL이 함수면 factory 결과로 보관 시간을 정한다", async () => {
-      // Given 짧은 값은 1분, 긴 값은 1시간
+      // Given
+      // 짧은 값은 1분, 긴 값은 1시간
       const ttlOf = (value: string) => (value.length < 5 ? 60_000 : 3_600_000);
 
       // When
@@ -183,7 +186,8 @@ export function describeCacheStoreContract(context: {
     });
 
     it("delByPattern은 * 패턴과 맞는 키만 지우고 개수를 돌려준다", async () => {
-      // Given * 밖의 글자(.)는 Redis glob처럼 글자 그대로 맞춘다
+      // Given
+      // * 밖의 글자(.)는 Redis glob처럼 글자 그대로 맞춘다
       await cache.set("contract:v1.0:1", "a");
       await cache.set("contract:v1.0:2", "b");
       await cache.set("contract:v1x0:3", "c");

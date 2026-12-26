@@ -14,7 +14,9 @@ type ProductionReadinessInput = AppConfig &
   OAuthConfig &
   WebhookConfig;
 
-const isBlank = (value: string | undefined): boolean => value == null || value.trim() === "";
+function isBlank(value: string | undefined): boolean {
+  return value == null || value.trim() === "";
+}
 
 // disable·allow·prefer는 TLS 없이 붙거나 평문으로 물러설 수 있어 운영 DB 연결에 쓰지 않는다
 const ENCRYPTED_SSL_MODES: ReadonlySet<string> = new Set(["require", "verify-ca", "verify-full"]);

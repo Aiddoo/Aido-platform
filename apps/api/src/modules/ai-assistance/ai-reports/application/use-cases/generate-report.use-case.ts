@@ -47,12 +47,6 @@ import { reportPrompt } from "../messages/report-prompt.messages.js";
 import { type AiReportRepositoryPort } from "../ports/ai-report.repository.port.js";
 import { type TodoStatsReaderPort } from "../ports/todo-stats.reader.port.js";
 
-/**
- * AI 리포트 생성 use-case.
- *
- * 주간/월간 데이터를 집계하고 AI 분석을 수행하여 리포트를 저장한다.
- * 같은 기간 리포트가 이미 존재하면 생성하지 않고 null을 반환한다.
- */
 interface GenerateReportDependencies {
   readonly aiReportRepository: Pick<
     AiReportRepositoryPort,
@@ -68,6 +62,7 @@ interface GenerateReportDependencies {
   readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
 }
 
+/** 같은 기간 리포트가 이미 있으면 만들지 않고 null을 준다 */
 export class GenerateReportUseCase {
   readonly #dependencies: GenerateReportDependencies;
 

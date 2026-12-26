@@ -50,9 +50,10 @@ Repository·Reader·스키마·마이그레이션·DB 오류 번역을 바꿀 �
 기본은 ORM API다: `leftJoinLateral`, `$with`(CTE. `update … returning`을 받는 데이터 변경 CTE도 된다), `.for("update", { of, skipLocked: true })`, `$count`, `exists`. 튜플 keyset 비교는 `platform/database/keyset.ts`의 `tupleLessThan(columns, values)` 하나다.
 
 - 행마다 값이 다른 묶음 갱신은 query builder ``update(table).set({ col: sql`v."col"` }).from(sql`(VALUES …) AS v(…)`)``다. 사례: 보상 기간 `DrizzlePremiumGrantRepository.saveAll`, 댓글 수 정리, 푸시 receipt 종결·세대 재개방. planning 할 일의 시각 칸만 id별 `CASE` 한 문장이다(`DrizzleTodoRepository.updateRebasedInstants`, `DrizzleTodoOccurrenceWriterAdapter.updateOccurrenceTimes`).
+- `update`·`delete`는 같은 사슬에 `.where()`를 붙인다. 빠지면 표 전체에 닿는다(Oxlint `aido/drizzle-write-requires-where`).
 - `GREATEST`·`COALESCE`·`CASE` 같은 값 식은 `set`·`select` 안의 `sql` 조각으로 쓰고 칼럼은 참조로 넘긴다. 사례: 마지막 활동 기록(`DrizzleUserRepository.updateLastActiveAt`, `$with` + `insert().select()`).
 
-`db.execute(sql…)`는 ORM으로 쓸 수 없을 때만 테이블·칼럼·enum을 참조로 넘겨(`${todo.id}`, `sql.identifier(col.name)`, `::${pushDispatchStatus}`) 쓰고 이유를 한 줄 남긴다. 지금 쓰는 곳은 다음뿐이다.
+`db.execute(sql…)`는 ORM으로 쓸 수 없을 때만 테이블·칼럼·enum을 참조로 넘겨(`${todo.id}`, `sql.identifier(col.name)`, `::${pushDispatchStatus}`) 쓰고 이유를 한 줄 남긴다. 지금 쓰는 곳은 다음뿐이고, Oxlint `aido/raw-sql-location`이 이 파일 밖(`RAW_SQL_FILES`)을 막는다.
 
 | 경우                                                                        | 위치                                                            |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -66,6 +67,8 @@ Repository·Reader·스키마·마이그레이션·DB 오류 번역을 바꿀 �
 | 배열 셋을 `unnest`로 펼쳐 `EXISTS`로 거르는 조회                            | `DrizzleTodoActivationReader`                                   |
 | pg-boss 테이블 조회·SQL 브리지                                              | `pg-boss-schedule-run.reader.ts`, `drizzle-pg-boss.database.ts` |
 | 연결 확인 `SELECT 1`                                                        | `DatabaseHealthIndicator`                                       |
+| `sql.raw`: 비교 연산자, 부분 인덱스의 상태 목록                             | `keyset.ts`, `planning.schema.ts`                               |
+| `sql.raw`: 부분 인덱스 조건과 같은 글자로 싣는 접두어                       | `DrizzlePushDeliveryHistoryRepository`                          |
 
 `db.execute` 결과는 칸 코덱을 거치지 않고 pg 기본 파서로 읽힌다. 시간대 없는 `timestamp`는 프로세스 시간대로 읽혀 어긋나므로 SQL에서 `::TEXT`로 받아 `raw-timestamp.schema.ts`로 바꾼다.
 

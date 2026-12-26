@@ -16,7 +16,7 @@ export class StubWeatherBriefingTodoReader extends WeatherBriefingTodoReaderPort
       .filter(
         (todo) =>
           userIds.has(todo.userId) &&
-          todo.scheduledTime.getTime() >= query.from.epochMilliseconds &&
+          query.from.epochMilliseconds <= todo.scheduledTime.getTime() &&
           todo.scheduledTime.getTime() < query.until.epochMilliseconds,
       )
       .toSorted(

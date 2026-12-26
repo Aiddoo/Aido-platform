@@ -1,9 +1,3 @@
-/**
- * Win-back 단계 정책 (순수 도메인).
- *
- * 미접속 경과일에 따라 재유입 알림 단계를 결정한다.
- */
-
 /** Win-back 단계 정의 (threshold 내림차순, .find()로 첫 매칭 사용) */
 const WINBACK_STAGES = [
   { threshold: 30, stage: "day30" },

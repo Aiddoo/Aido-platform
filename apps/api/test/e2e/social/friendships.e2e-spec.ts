@@ -507,7 +507,6 @@ describe("팔로우 E2E", () => {
         .set("Authorization", `Bearer ${searchFriend.accessToken}`)
         .expect(201);
 
-      // 친구 목록 조회하여 userTag 획득
       const allFriends = await request(testContext.app.getHttpServer())
         .get("/v1/follows/friends")
         .set("Authorization", `Bearer ${searchUser.accessToken}`)
@@ -583,7 +582,6 @@ describe("팔로우 E2E", () => {
         .set("Authorization", `Bearer ${searchFriend.accessToken}`)
         .expect(201);
 
-      // 친구 목록을 조회하여 검색어 획득
       const allFriends = await request(testContext.app.getHttpServer())
         .get("/v1/follows/friends")
         .set("Authorization", `Bearer ${searchUser.accessToken}`)

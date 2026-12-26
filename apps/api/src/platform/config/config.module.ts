@@ -15,17 +15,7 @@ import { productionConfigWarnings } from "./schemas/production-readiness.js";
 import { sentryConfig } from "./sentry.config.js";
 import { throttleConfig } from "./throttle.config.js";
 
-/**
- * 환경변수 설정 모듈
- *
- * 환경별 .env 파일을 로드하고 Zod로 검증합니다. 운영에서 위험한 조합이면 시작을 거부하고
- * (schemas/production-readiness.ts), 권장 값이 비면 시작 뒤 경고를 남깁니다.
- * - production: .env
- * - test: .env.test
- * - development: .env.development
- *
- * @Global() 데코레이터로 전역 모듈로 등록됩니다.
- */
+/** 운영에서 위험한 조합이면 시작을 거부하고(schemas/production-readiness.ts), 권장 값이 비면 시작 뒤 경고를 남긴다 */
 @Global()
 @Module({
   imports: [
@@ -69,13 +59,7 @@ export class AppConfigModule implements OnApplicationBootstrap {
   }
 }
 
-/**
- * NODE_ENV에 따른 .env 파일 경로 반환. 설정을 읽기 전에 정해야 해서 배포 환경이 아니라 런타임 모드를 본다.
- *
- * - production → .env
- * - test → .env.test (외부 서비스 비활성)
- * - development → .env.development
- */
+/** 설정을 읽기 전에 정해야 해서 배포 환경이 아니라 런타임 모드를 본다 */
 function getEnvFilePath(): string {
   const env = processEnv.NODE_ENV ?? "development";
   if (env === "production") {

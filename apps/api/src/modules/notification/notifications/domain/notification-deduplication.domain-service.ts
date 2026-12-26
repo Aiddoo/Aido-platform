@@ -2,14 +2,6 @@ import { match } from "ts-pattern";
 
 import type { NotificationType } from "../../shared/domain/notification-type.constants.js";
 
-/**
- * 알림 서비스 레이어 중복 방지 정책 (순수 도메인).
- *
- * - DB partial unique index로 보호되는 타입(DAILY_COMPLETE 등): 전략 없음 → 직접 생성
- * - 쿨다운으로 이미 보호되는 타입(NUDGE/CHEER): 전략 없음
- * - FOLLOW_*: 24시간 윈도우 + friendId 컨텍스트로 서비스 레이어 dedup
- */
-
 /** dedup 전략: 윈도우(ms) + 비교에 사용할 컨텍스트 키 */
 export interface DeduplicationStrategy {
   windowMs: number;
@@ -34,6 +26,7 @@ const DEDUPLICATION_WINDOW = {
   FOLLOW: 24 * 60 * 60_000, // 24시간
 } as const;
 
+// 하루 완료처럼 DB unique index가 막는 종류와 콕·응원처럼 쿨다운이 막는 종류는 여기 두지 않는다
 const DEDUPLICATION_STRATEGIES: Partial<Record<NotificationType, DeduplicationStrategy>> = {
   FOLLOW_NEW: { windowMs: DEDUPLICATION_WINDOW.FOLLOW, keys: ["friendId"] },
   FOLLOW_ACCEPTED: { windowMs: DEDUPLICATION_WINDOW.FOLLOW, keys: ["friendId"] },

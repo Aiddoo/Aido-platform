@@ -17,8 +17,24 @@ tester.run('no-jest-module-mock', rules['no-jest-module-mock'], {
 });
 
 tester.run('no-vitest-mock', rules['no-vitest-mock'], {
-  valid: ['vi.waitFor(() => expect(store.size).toBe(1));', 'clock.advanceBy({ hours: 1 });'],
+  valid: [
+    'vi.waitFor(() => expect(store.size).toBe(1));',
+    'clock.advanceBy({ hours: 1 });',
+    "vi.mock('pg-boss', () => ({ PgBoss: FakePgBoss }));",
+    { code: 'const read = vi.fn(async () => null);', options: [{ onlyModuleMock: true }] },
+  ],
   invalid: [
+    { code: "vi.mock('./todo.service.js');", errors: 1 },
+    {
+      code: "vi.mock('#api/platform/config/env', () => ({}));",
+      options: [{ onlyModuleMock: true }],
+      errors: 1,
+    },
+    {
+      code: "vi.doMock(import('#test/doubles/clock'));",
+      options: [{ onlyModuleMock: true }],
+      errors: 1,
+    },
     { code: 'const read = vi.fn(async () => null);', errors: 1 },
     { code: "vi.spyOn(repository, 'save');", errors: 1 },
     { code: "vi.useFakeTimers({ toFake: ['Date'] });", errors: 1 },

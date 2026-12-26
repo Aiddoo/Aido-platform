@@ -142,7 +142,7 @@ export function normalizeVoiceNoteDigest(
         sentenceIndex:
           point.sentenceIndex != null &&
           Number.isInteger(point.sentenceIndex) &&
-          point.sentenceIndex >= 0 &&
+          0 <= point.sentenceIndex &&
           point.sentenceIndex < context.sentenceCount
             ? point.sentenceIndex
             : null,

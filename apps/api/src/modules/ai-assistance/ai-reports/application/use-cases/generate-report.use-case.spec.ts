@@ -36,7 +36,6 @@ describe("GenerateReportUseCase", () => {
       // 3월 DST 전환을 걸치는 실제 리포트 기간
       const f = useReportResponse(createAiAssistanceFixture({ now: Temporal.Instant.from(now) }));
       // When
-      // 실제 GenerateReportUseCase가 StatsReader에 범위를 전달
       await f.generateReport.execute({
         locale: "ko",
         userId: f.userId,
@@ -199,7 +198,6 @@ describe("GenerateReportUseCase", () => {
     },
   ])("$name", async ({ type, timezone, now, year, period, start, end, previous }) => {
     // Given
-    // 고정된 현재 순간과 사용자 시간대
     const f = useReportResponse(createAiAssistanceFixture({ now: Temporal.Instant.from(now) }));
     // When
     await f.generateReport.execute({ locale: "ko", userId: f.userId, timezone, type });
@@ -218,11 +216,9 @@ describe("GenerateReportUseCase", () => {
     "기존 %s 리포트가 있으면 AI와 저장을 생략한다",
     async (type) => {
       // Given
-      // 같은 기간의 기존 리포트
       const f = createAiAssistanceFixture();
       f.reportRepository.duplicate = true;
       // When
-      // 실제 생성 요청
       expect(
         await f.generateReport.execute({
           locale: "ko",
@@ -232,7 +228,6 @@ describe("GenerateReportUseCase", () => {
         }),
       ).toBeNull();
       // Then
-      // 집계·AI·저장 모두 생략
       expect(f.todoStatsReader.calls).toEqual([]);
       expect(f.generator.getCallCount()).toBe(0);
       expect(f.reportRepository.saved).toEqual([]);
@@ -259,7 +254,6 @@ describe("GenerateReportUseCase", () => {
       // locale별 실제 schema를 통과하는 완전 응답, 활동 있는 집계
       const f = useReportResponse(createAiAssistanceFixture(), locale);
       // When
-      // 주간 또는 월간 생성
       const result = await f.generateReport.execute({
         userId: f.userId,
         timezone: "Asia/Seoul",
@@ -267,7 +261,6 @@ describe("GenerateReportUseCase", () => {
         locale,
       });
       // Then
-      // 이전 기간과 저장 결과 확인
       expect(result?.id.value).toBe(1);
       expect(f.reportRepository.saved[0]).toMatchObject({
         type,
@@ -290,12 +283,10 @@ describe("GenerateReportUseCase", () => {
 
   it("ADMIN은 FREE 상태에서도 생성할 수 있다", async () => {
     // Given
-    // 활성 ADMIN, FREE 구독
     const f = useReportResponse(createAiAssistanceFixture());
     f.access.role = "ADMIN";
     f.access.subscriptionStatus = "FREE";
     // When
-    // 실제 생성
     const report = await f.generateReport.execute({
       locale: "ko",
       userId: f.userId,
@@ -322,7 +313,6 @@ describe("GenerateReportUseCase", () => {
         f.access.subscriptionStatus = state;
       }
       // When
-      // 실제 생성
       expect(
         await f.generateReport.execute({
           locale: "ko",
@@ -332,7 +322,6 @@ describe("GenerateReportUseCase", () => {
         }),
       ).toBeNull();
       // Then
-      // AI·fallback·쓰기 모두 0
       expect(f.generator.getCallCount()).toBe(0);
       expect(f.reportRepository.saved).toEqual([]);
       expect(f.todoStatsReader.calls).toEqual([]);
@@ -355,7 +344,6 @@ describe("GenerateReportUseCase", () => {
       try {
         await gate.entered;
         // When
-        // 저장 직전 최신 상태 또는 동일 기간 report 변경
         if (state === "FREE") {
           f.access.subscriptionStatus = "FREE";
         } else if (state === "deleted") {
@@ -383,7 +371,6 @@ describe("GenerateReportUseCase", () => {
       const f = useReportActivity(createAiAssistanceFixture());
       f.generator.setRawResponse({});
       // When
-      // 실제 report schema를 사용하는 생성
       const result = await f.generateReport.execute({
         userId: f.userId,
         timezone: "Asia/Seoul",
@@ -391,10 +378,9 @@ describe("GenerateReportUseCase", () => {
         locale,
       });
       // Then
-      // 정상 fixture와 구분되는 비어 있지 않은 fallback
       expect(result).not.toBeNull();
       expect(f.reportRepository.saved[0]?.locale).toBe(locale);
-      expect(f.reportRepository.saved[0]?.aiSummary).toBeTruthy();
+      expect(f.reportRepository.saved[0]?.aiSummary).toMatch(/\S/);
       expect(f.reportRepository.saved[0]?.aiSummary).not.toBe(
         createReportAiResponse(locale).insight,
       );
@@ -409,7 +395,6 @@ describe("GenerateReportUseCase", () => {
     const f = useReportActivity(createAiAssistanceFixture());
     f.generator.setAvailable(false);
     // When
-    // 실제 생성
     expect(
       await f.generateReport.execute({
         locale: "ko",
@@ -419,9 +404,8 @@ describe("GenerateReportUseCase", () => {
       }),
     ).not.toBeNull();
     // Then
-    // AI 없이 로컬 fallback 저장
     expect(f.reportRepository.saved[0]).toMatchObject({ contentSource: "FALLBACK" });
-    expect(f.reportRepository.saved[0]?.aiSummary).toBeTruthy();
+    expect(f.reportRepository.saved[0]?.aiSummary).toMatch(/\S/);
   });
 
   it("AI 데이터 처리를 거부한 사용자는 AI 없이 기록 통계로 요약을 저장한다", async () => {
@@ -480,7 +464,6 @@ describe("GenerateReportUseCase", () => {
 
   it("활동이 없는 기간은 LLM을 부르지 않고 템플릿을 저장한다", async () => {
     // Given
-    // 기록 없는 집계
     const f = createAiAssistanceFixture();
     // When
     await f.generateReport.execute({

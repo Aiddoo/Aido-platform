@@ -2,12 +2,14 @@ import { join } from 'node:path';
 
 import { defineConfig } from 'oxlint';
 
-import { SERVER_TEST_FILES } from './tooling/oxlint-plugin-aido/config/globs.mjs';
+import { RAW_SQL_FILES, SERVER_TEST_FILES } from './tooling/oxlint-plugin-aido/config/globs.mjs';
 import { MODERN_SYNTAX } from './tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
 import {
+  RESTRICTED_SERVER_GLOBALS,
   restrictedImports,
   restrictedProperties,
 } from './tooling/oxlint-plugin-aido/config/restrictions.mjs';
+import { VITEST_RULES } from './tooling/oxlint-plugin-aido/config/vitest.mjs';
 
 export default defineConfig({
   plugins: ['import', 'typescript', 'unicorn', 'node'],
@@ -87,9 +89,59 @@ export default defineConfig({
       },
     },
     {
+      files: ['apps/api/src/modules/**/*.{ts,tsx}'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'no-restricted-imports': restrictedImports('forwardRef', 'nestRequest', 'nestException'),
+      },
+    },
+    {
+      files: ['apps/api/src/modules/**/*.{ts,tsx}', 'apps/api/src/shared/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'eslint/no-restricted-globals': RESTRICTED_SERVER_GLOBALS,
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'eslint/no-console': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/modules/*/*/infrastructure/persistence/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'no-restricted-imports': restrictedImports(
+          'forwardRef',
+          'nestRequest',
+          'nestException',
+          'repositoryLogger',
+        ),
+      },
+    },
+    {
       files: ['apps/api/src/shared/domain/**/*.ts'],
       rules: {
         'aido/no-member-accessibility': ['error', { allowProtected: true }],
+      },
+    },
+    {
+      // 켜면 늘 거짓인 비교 같은 oxc의 correctness 규칙도 함께 돈다
+      files: ['apps/api/**/*.{ts,tsx}', 'packages/api/**/*.ts'],
+      plugins: ['oxc'],
+      rules: {
+        'eslint/preserve-caught-error': 'error',
+        'oxc/no-accumulating-spread': 'error',
+        'import/first': 'error',
+        'unicorn/no-useless-promise-resolve-reject': 'error',
+      },
+    },
+    {
+      files: ['apps/api/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+      rules: {
+        'aido/range-comparison-order': 'error',
       },
     },
     {
@@ -118,6 +170,54 @@ export default defineConfig({
       rules: {
         'aido/time-constant-unit': 'error',
         'aido/no-locale-literal-comparison': 'error',
+      },
+    },
+    {
+      // 함수 모양(docs/conventions/functions.md). 테스트는 화살표 콜백만 맞춘다
+      files: ['apps/api/src/**/*.{ts,tsx}', 'apps/api/scripts/**/*.ts', 'packages/api/src/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/function-declaration': 'error',
+        'aido/no-object-method-shorthand': 'error',
+        'aido/no-class-arrow-field': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/drizzle-write-requires-where': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: [...SERVER_TEST_FILES, ...RAW_SQL_FILES],
+      rules: {
+        'aido/raw-sql-location': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}', 'packages/api/src/contracts/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/no-vocabulary-copy': 'error',
+      },
+    },
+    {
+      files: [
+        'apps/api/src/modules/*/*/{domain,application}/**/*.ts',
+        'apps/api/src/modules/*/shared/**/*.ts',
+        'apps/api/src/shared/**/*.ts',
+      ],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/no-clock-read': ['error', { allowElapsed: true }],
+      },
+    },
+    {
+      files: ['apps/api/src/modules/**/*.controller.ts'],
+      rules: {
+        'aido/controller-contract': 'error',
       },
     },
     {
@@ -173,10 +273,26 @@ export default defineConfig({
         'apps/api/**/*.integration-spec.ts',
         'apps/api/**/*.e2e-spec.ts',
         'apps/api/**/*.performance-spec.ts',
+        'apps/api/test/contracts/**/*.contract.ts',
         'packages/api/test/**/*.ts',
       ],
       rules: {
         'aido/test-gwt-comments': 'error',
+      },
+    },
+    {
+      files: [
+        'apps/api/**/*.spec.ts',
+        'apps/api/**/*.integration-spec.ts',
+        'apps/api/**/*.e2e-spec.ts',
+        'apps/api/**/*.performance-spec.ts',
+        'apps/api/test/contracts/**/*.contract.ts',
+        'packages/api/test/**/*.ts',
+      ],
+      plugins: ['vitest'],
+      rules: {
+        ...VITEST_RULES,
+        'aido/no-vitest-mock': ['error', { onlyModuleMock: true }],
       },
     },
     {
@@ -381,6 +497,12 @@ export default defineConfig({
       files: ['packages/api/src/**/*.ts'],
       rules: {
         'no-restricted-imports': restrictedImports('contractRuntime'),
+      },
+    },
+    {
+      files: ['packages/api/src/contracts/*/v1/**/*.ts'],
+      rules: {
+        'no-restricted-imports': restrictedImports('contractRuntime', 'newerContract'),
       },
     },
     {

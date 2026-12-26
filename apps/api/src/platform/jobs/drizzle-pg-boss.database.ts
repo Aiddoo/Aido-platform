@@ -6,7 +6,7 @@ import type { Database } from "#api/platform/database/database.client";
 /** pg-boss SQL을 현재 CLS 트랜잭션에서 실행해 작업 등록이 도메인 변경과 함께 커밋되게 한다. */
 export function transactionJobDatabase(transaction: Pick<Database, "execute">): Db {
   return {
-    async executeSql(text, values = []) {
+    executeSql: async (text, values = []) => {
       const query = sql.join(
         text
           .split(/\$(\d+)/)

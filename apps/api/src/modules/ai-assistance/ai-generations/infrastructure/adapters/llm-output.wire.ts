@@ -54,8 +54,9 @@ export function nullableLlmObject<Shape extends z.ZodRawShape>(shape: Shape) {
  * LLM 출력 정수. `z.number().int()`는 JSON Schema에 안전 정수 minimum·maximum을 싣는다.
  * 금지 키워드 없이 integer만 알리고 정수 여부는 서버가 다시 검증한다.
  */
-export const llmInteger = () =>
-  z
+export function llmInteger() {
+  return z
     .number()
     .refine((value) => Number.isInteger(value))
     .meta({ type: "integer" });
+}

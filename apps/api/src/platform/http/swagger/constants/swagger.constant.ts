@@ -1,108 +1,62 @@
-/**
- * Swagger 태그 상수
- *
- * API를 기능별로 분류하여 문서화합니다.
- * - User APIs: 클라이언트 앱에서 사용하는 API
- * - Admin APIs: 관리자/백오피스용 API (추후 확장)
- * - Common APIs: 공통 유틸리티 API
- */
 export const SWAGGER_TAGS = {
-  // User APIs (클라이언트 앱용)
-
-  /** 인증 - 회원가입, 로그인, 토큰 관리 */
   USER_AUTH: "User - 인증",
 
-  /** 할 일 관리 - Todo CRUD, 완료 처리, 순서 변경 */
   TODOS: "Todos",
 
-  /** 할 일 카테고리 - 카테고리 CRUD, 순서 변경 */
   TODO_CATEGORIES: "Todo Categories",
 
-  /** 캘린더 가져오기 - 기기 캘린더 일정을 할 일로 한 번 옮기기 */
   TODO_IMPORTS: "Todo Imports",
 
-  /** 팔로우/친구 - 친구 요청, 수락, 친구 목록 관리 */
   FOLLOWS: "Follows",
 
-  /** 일일 달성 - 하루 할 일 완료 현황, 통계 */
   DAILY_COMPLETIONS: "Daily Completions",
 
-  /** 알림 - 푸시 토큰 등록, 알림 목록 조회, 읽음 처리 */
   NOTIFICATIONS: "Notifications",
 
-  /** 차단 - 사용자 차단·해제, 차단 목록 */
   BLOCKS: "Blocks",
 
-  /** 신고 - 사용자·콘텐츠 신고 접수 */
   REPORTS: "Reports",
 
-  /** 콕 찌르기 - 친구 할 일 콕 찌르기, 쿨다운/제한 관리 */
   NUDGES: "Nudges",
 
-  /** 응원하기 - 친구 응원 메시지, 쿨다운/제한 관리 */
   CHEERS: "Cheers",
 
-  /** 친구 초대 - 초대 코드·링크, 수락, 보상 */
   INVITES: "Invites",
 
-  /** AI - 자연어 파싱, 주간/월간 리포트, 반복 제안 */
   AI: "AI",
 
-  /** 음성 - 빠른 계획, 녹음 정리, 계획 적용 */
   VOICE: "Voice",
 
-  /** 권한·한도 - 플랜 기능별 한도와 사용량 */
   ENTITLEMENTS: "Entitlements",
 
-  /** 주간 달성 현황 - 주간 할 일 완료율, 연속 달성 기록 */
   WEEKLY_ACHIEVEMENTS: "Weekly Achievements",
 
-  /** 문의 - 사용자 문의 접수 */
   INQUIRIES: "Inquiries",
 
-  /** 메모 - 빠른 메모 CRUD, 고정, 순서 변경, 할 일 변환 */
   MEMOS: "Memos",
 
-  /** 날씨 - 위치 등록, 날씨 예보 조회 */
   WEATHER_DEPRECATED: "Weather v1 · Deprecated",
 
-  /** 날씨 v2 - 위치 등록, 전 세계 날씨 리포트 조회 */
   WEATHER: "Weather v2",
 
   /** 할 일 댓글 - 댓글 묶음·답글 읽기. 태그 이름은 출시 OpenAPI 문서의 값이라 그대로 둔다 */
   TODO_COMMENTS: "Todo Comments v2",
 
-  // Admin APIs (관리자/백오피스용) - 추후 확장
-
-  /** 사용자 관리 - 회원 조회, 정지, 삭제 */
   ADMIN_USERS: "Admin - 사용자 관리",
 
-  /** 알림 발송 - 전체/조건부/특정 사용자 알림 발송 */
   ADMIN_NOTIFICATIONS: "Admin - 알림 발송",
 
-  /** 신고 처리 - 접수된 사용자·콘텐츠 신고 처리 완료 */
   ADMIN_REPORTS: "Admin - 신고 처리",
 
-  /** 성장 지표 - 활성화, 리텐션, DAU/WAU/MAU */
   ADMIN_GROWTH: "Admin - 성장 지표",
 
-  /** 시스템 관리 - 설정, 공지, 점검 */
   ADMIN_SYSTEM: "Admin - 시스템",
 
-  // Common APIs
-
-  /** 헬스체크 - 서버 상태 확인 */
   COMMON_HEALTH: "Common - Health",
 } as const;
 
 export type SwaggerTag = (typeof SWAGGER_TAGS)[keyof typeof SWAGGER_TAGS];
 
-/**
- * Swagger 태그 상세 설명
- *
- * Swagger UI에서 태그 옆에 표시되는 부연 설명입니다.
- * DocumentBuilder.addTag()에서 사용됩니다.
- */
 export const SWAGGER_TAG_DESCRIPTIONS: Record<SwaggerTag, string> = {
   [SWAGGER_TAGS.USER_AUTH]: `사용자 인증 API입니다.
 
@@ -191,9 +145,6 @@ export const SWAGGER_TAG_DESCRIPTIONS: Record<SwaggerTag, string> = {
   [SWAGGER_TAGS.COMMON_HEALTH]: "로드밸런서/모니터링용 서버 상태 확인",
 };
 
-/**
- * Swagger HTTP 상태 코드별 기본 설명
- */
 export const SWAGGER_DESCRIPTION = {
   SUCCESS_200: "요청이 성공적으로 처리되었습니다",
   CREATED_201: "리소스가 성공적으로 생성되었습니다",

@@ -28,12 +28,6 @@ export interface ReorderTodoCategoryInput {
   position: ReorderPosition;
 }
 
-/**
- * 카테고리 재배치 use-case.
- *
- * 트랜잭션 안에서 이동 계획(사이 카테고리 시프트 + 새 순번)을 계산·적용한다. 자기 자신 대상이면 no-op.
- * 커밋 후 목록 캐시와 친구 화면 할 일 캐시를 무효화한다.
- */
 interface ReorderTodoCategoryDependencies {
   readonly repository: Pick<
     TodoCategoryRepositoryPort,
@@ -57,7 +51,7 @@ export class ReorderTodoCategoryUseCase {
   }
 
   async execute(input: ReorderTodoCategoryInput): Promise<TodoCategory> {
-    const { categoryId, targetCategoryId, position } = input;
+    const { categoryId, targetCategoryId } = input;
     const userId = UserId.reconstitute(input.userId);
 
     const result = await this.#dependencies.unitOfWork.run(async () => {
@@ -77,29 +71,7 @@ export class ReorderTodoCategoryUseCase {
         return category;
       }
 
-      let plan: SortOrderMovePlan;
-      if (targetCategoryId != null) {
-        const target = await this.#dependencies.repository.findByIdAndUserId(
-          TodoCategoryId.reconstitute(targetCategoryId),
-          userId,
-        );
-        if (target == null) {
-          throw todoCategoryNotFound(TodoCategoryId.reconstitute(targetCategoryId));
-        }
-        plan = planMoveRelativeTo({
-          currentSortOrder: category.sortOrder,
-          targetSortOrder: target.sortOrder,
-          position,
-        });
-      } else {
-        const maxSortOrder = await this.#dependencies.repository.getMaxSortOrder(userId);
-        plan = planMoveToEdge({
-          currentSortOrder: category.sortOrder,
-          position,
-          maxSortOrder,
-        });
-      }
-
+      const plan = await this.#planMove(category, userId, input);
       await this.#dependencies.repository.shiftSortOrders(userId, plan.shift);
       this.#dependencies.afterCommit.register(() =>
         this.#dependencies.todoCache.invalidateFriendTodos(userId),
@@ -117,5 +89,29 @@ export class ReorderTodoCategoryUseCase {
       categoryId: categoryId,
     });
     return result;
+  }
+
+  async #planMove(
+    { sortOrder: currentSortOrder }: TodoCategory,
+    userId: UserId,
+    { targetCategoryId, position }: ReorderTodoCategoryInput,
+  ): Promise<SortOrderMovePlan> {
+    const { repository } = this.#dependencies;
+    if (targetCategoryId == null) {
+      const maxSortOrder = await repository.getMaxSortOrder(userId);
+      return planMoveToEdge({ currentSortOrder, position, maxSortOrder });
+    }
+    const target = await repository.findByIdAndUserId(
+      TodoCategoryId.reconstitute(targetCategoryId),
+      userId,
+    );
+    if (target == null) {
+      throw todoCategoryNotFound(TodoCategoryId.reconstitute(targetCategoryId));
+    }
+    return planMoveRelativeTo({
+      currentSortOrder,
+      targetSortOrder: target.sortOrder,
+      position,
+    });
   }
 }

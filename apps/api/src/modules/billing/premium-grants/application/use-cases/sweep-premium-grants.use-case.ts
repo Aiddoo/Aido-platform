@@ -145,15 +145,23 @@ export class SweepPremiumGrantsUseCase {
 
   // 사용자마다 짧은 UoW에서 웹훅과 같은 사용자 잠금을 잡는다. 한 사용자의 실패가 나머지를 막지 않고 다음 실행이 다시 고른다
   async #reconcileUser(userId: UserId, now: Temporal.Instant): Promise<UserReconciliation> {
-    let changedGrantCount: number;
+    const reconciliation = await this.#projectLockedUser(userId, now);
+    if (reconciliation.status === "done") {
+      await this.#invalidateCache(userId);
+    }
+    return reconciliation;
+  }
+
+  async #projectLockedUser(userId: UserId, now: Temporal.Instant): Promise<UserReconciliation> {
     try {
-      changedGrantCount = await this.#dependencies.unitOfWork.run(async () => {
+      const changedGrantCount = await this.#dependencies.unitOfWork.run(async () => {
         if (!(await this.#dependencies.userLock.lockById(userId))) {
           return 0;
         }
         const projected = await this.#dependencies.projectPremiumAccess.execute({ userId, now });
         return projected.changedGrantCount;
       });
+      return { status: "done", changedGrantCount };
     } catch (error) {
       this.#dependencies.logger.error({
         event: PremiumGrantLogEvent.RECONCILE_FAILED,
@@ -162,7 +170,9 @@ export class SweepPremiumGrantsUseCase {
       });
       return { status: "failed" };
     }
+  }
 
+  async #invalidateCache(userId: UserId): Promise<void> {
     try {
       await this.#dependencies.cache.invalidate(userId);
     } catch (error) {
@@ -172,6 +182,5 @@ export class SweepPremiumGrantsUseCase {
         errorType: toErrorType(error),
       });
     }
-    return { status: "done", changedGrantCount };
   }
 }

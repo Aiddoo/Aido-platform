@@ -8,7 +8,7 @@ export function pushTransportStatusCode(error: unknown): number | undefined {
     return undefined;
   }
   const value = error.statusCode;
-  return typeof value === "number" && Number.isInteger(value) && value >= 100 && value <= 599
+  return typeof value === "number" && Number.isInteger(value) && 100 <= value && value <= 599
     ? value
     : undefined;
 }

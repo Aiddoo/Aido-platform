@@ -1,8 +1,7 @@
-import type { NotificationActionType } from "@aido/api/vocabulary";
+import type { NOTIFICATION_PURPOSES, NotificationActionType } from "@aido/api/vocabulary";
 
 import type { NotificationType } from "./notification-type.constants.js";
 
-/** 알림 메타데이터 입력 (DB jsonb 컬럼에 저장) */
 type NotificationMetadataInput = Record<string, unknown>;
 
 export interface NotificationAction {
@@ -27,7 +26,7 @@ export interface CreateNotificationData {
   action?: NotificationAction;
 
   /** 발송 정책과 분석을 위한 알림 목적. 미지정 시 트랜잭션 알림입니다. */
-  purpose?: "TRANSACTIONAL" | "SCHEDULED_SERVICE" | "ENGAGEMENT";
+  purpose?: (typeof NOTIFICATION_PURPOSES)[number];
 
   /**
    * 사용자 푸시 수신 설정(pushEnabled·야간·설정 행 부재)을 무시하는 강제 발송.
@@ -39,7 +38,6 @@ export interface CreateNotificationData {
    */
   force?: boolean;
 
-  /** 캠페인/카피 실험 추적 키 */
   campaignKey?: string | null;
   variantId?: string | null;
 

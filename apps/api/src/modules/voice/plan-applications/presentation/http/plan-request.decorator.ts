@@ -1,8 +1,8 @@
 import { applyDecorators } from "@nestjs/common";
 import { ApiHeader } from "@nestjs/swagger";
 
-export const ApiPlanningLocaleHeaders = () =>
-  applyDecorators(
+export function ApiPlanningLocaleHeaders() {
+  return applyDecorators(
     ApiHeader({
       name: "X-Timezone",
       required: false,
@@ -16,3 +16,4 @@ export const ApiPlanningLocaleHeaders = () =>
       example: "ko",
     }),
   );
+}

@@ -105,13 +105,10 @@ export const getNotificationsQuerySchema = z.object({
     .transform((value) => value === true || value === "true")
     .default(false)
     .meta({ description: "읽지 않은 알림만 조회 여부 (기본값: false)" }),
-  category: z
-    .enum(["ALL", "NOTICE", "TODO", "SOCIAL"] as const)
-    .default(NOTIFICATION_CATEGORY.ALL)
-    .meta({
-      description:
-        "알림 카테고리 필터 (ALL: 전체, NOTICE: 공지, TODO: 할일, SOCIAL: 소셜 / 기본값: ALL)",
-    }),
+  category: z.enum(NOTIFICATION_CATEGORY).default(NOTIFICATION_CATEGORY.ALL).meta({
+    description:
+      "알림 카테고리 필터 (ALL: 전체, NOTICE: 공지, TODO: 할일, SOCIAL: 소셜 / 기본값: ALL)",
+  }),
 });
 
 export const notificationIdParamSchema = z.object({

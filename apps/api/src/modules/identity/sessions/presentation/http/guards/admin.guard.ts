@@ -5,18 +5,7 @@ import type { HttpRequest } from "#api/platform/http/http-request";
 
 import { adminRequired, invalidAccessToken } from "../../../application/sessions.errors.js";
 
-/**
- * 관리자 전용 가드
- *
- * JwtAuthGuard 이후에 실행되어 사용자의 role이 ADMIN인지 확인합니다.
- * @Admin() 데코레이터가 적용된 라우트에서 사용됩니다.
- *
- * @UseGuards(JwtAuthGuard, AdminGuard)
- * @Admin()
- * @Get('admin/users')
- * async getUsers() { ... }
- * ```
- */
+// JwtAuthGuard 뒤에 둔다. request.user가 채워져 있어야 한다
 @Injectable()
 export class AdminGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {

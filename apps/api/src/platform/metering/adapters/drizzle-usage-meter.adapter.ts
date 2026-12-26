@@ -13,15 +13,17 @@ import {
   type UsageReservation,
 } from "../usage-meter.port.js";
 
-const toUsageId = (key: Pick<UsageKey, "meter" | "periodKey" | "subject">) =>
-  `${key.meter}\u0000${key.periodKey}\u0000${key.subject}`;
+function toUsageId(key: Pick<UsageKey, "meter" | "periodKey" | "subject">) {
+  return `${key.meter}\u0000${key.periodKey}\u0000${key.subject}`;
+}
 
-const whereUsageKey = (key: UsageKey) =>
-  and(
+function whereUsageKey(key: UsageKey) {
+  return and(
     eq(outboundUsage.meter, key.meter),
     eq(outboundUsage.periodKey, key.periodKey),
     eq(outboundUsage.subject, key.subject),
   );
+}
 
 /** 기간별 한 행을 `ON CONFLICT DO UPDATE … RETURNING`으로 원자적으로 더한다(QuotaUsage와 같은 방식). */
 @Injectable()

@@ -22,12 +22,6 @@ export interface DeliverPushNotificationsCommand {
   readonly isFinalAttempt: boolean;
 }
 
-/**
- * Durable queue에서 claim한 일반 push를 기존 단건/배치 정책으로 전달한다.
- *
- * Expo가 ticket을 수락한 직후 프로세스가 종료되면 동일 알림이 재전달될 수 있다.
- * DB fence는 stale worker의 상태 덮어쓰기를 막지만 외부 provider까지 exactly-once로 만들지는 않는다.
- */
 interface DeliverPushNotificationsDependencies {
   readonly claims: Pick<PushDeliveryClaimRepositoryPort, "claim" | "reopenAfterFinalClaimFailure">;
   readonly lease: Pick<PushDeliveryLeaseRepositoryPort, "release">;
@@ -38,6 +32,10 @@ interface DeliverPushNotificationsDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "error">;
 }
 
+/**
+ * Expo가 ticket을 받은 직후 프로세스가 끝나면 같은 알림이 다시 갈 수 있다.
+ * DB fence는 늦은 worker가 상태를 덮어쓰는 것만 막고 외부 공급자까지 한 번만 보내게 하지는 못한다.
+ */
 export class DeliverPushNotificationsUseCase {
   readonly #dependencies: DeliverPushNotificationsDependencies;
 

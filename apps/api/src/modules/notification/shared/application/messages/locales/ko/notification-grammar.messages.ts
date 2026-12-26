@@ -29,7 +29,7 @@ const NAME_PARTICLE = {
 } as const satisfies Record<NotificationNameForm, JosaParticle | null>;
 
 export const KO_NOTIFICATION_GRAMMAR: NotificationLocaleGrammar = {
-  nameForms(name, names) {
+  nameForms: (name, names) => {
     // 앱 화면처럼 이름에 `님`을 붙이고, 이름을 모를 때의 `친구`에는 붙이지 않는다
     const honorific =
       name === names.unknownActor ? name : formatNotificationCopyText(names.known, { name }, "ko");

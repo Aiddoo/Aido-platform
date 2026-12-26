@@ -1,4 +1,4 @@
-import { getCalleeName, getPolicyNameOfObject, unwrap } from '../ast.mjs';
+import { getCalleeName, getPolicyNameOfObject, isFunction, unwrap } from '../ast.mjs';
 
 const REACT_BASE_CLASS = /^(?:React\.)?(?:Pure)?Component$/u;
 const ERROR_BASE_CLASS = /Error$/u;
@@ -40,6 +40,24 @@ const noClassMethod = {
           message:
             '클래스 메서드를 쓰지 않는다. 화살표 필드(`name = () => {}`)로 쓴다. React Component·Error 하위 클래스가 재정의하는 메서드만 예외다.',
         });
+      },
+    };
+  },
+};
+
+// Nest 데코레이터는 prototype 메서드에 붙고, Entity는 행마다 만들어져 필드 함수가 그만큼 메모리를 쓴다
+const noClassArrowField = {
+  meta: { type: 'suggestion' },
+  createOnce(context) {
+    return {
+      PropertyDefinition(node) {
+        if (isFunction(unwrap(node.value))) {
+          context.report({
+            node: node.key,
+            message:
+              '서버 클래스에 함수 필드(`name = () => {}`)를 쓰지 않는다. 메서드(`name() {}`)로, 비공개면 `#name() {}`으로 쓴다. (docs/conventions/functions.md)',
+          });
+        }
       },
     };
   },
@@ -221,33 +239,101 @@ const noReturnTypeOfHook = {
   },
 };
 
-// 주석은 코드로 알 수 없는 이유만 남긴다(루트 AGENTS 공통 코드 규칙). 타입이 이미 말하는 @param·@returns,
-// 사용법을 되풀이하는 @example, 구역 구분선은 기계적으로 찾을 수 있어 막는다
+// 주석은 코드로 알 수 없는 이유만 남긴다(루트 AGENTS 공통 코드 규칙). 이름을 되풀이하는 한글 설명은 기계가 비교할 수 없어 리뷰로 본다
 const RESTATING_JSDOC_TAG = /^\s*\*\s*@(?:param|returns?|example)\b/mu;
+const MARKDOWN_IN_JSDOC = /^\s*\*\s*(?:\|.*\||#{1,6}\s|```)/mu;
 const DIVIDER_COMMENT = /^\s*(?:[=\-─━#*]\s*){3,}/u;
+const TITLED_DIVIDER_COMMENT = /^\s*([=\-─━#])\1+\s+\S.*\s\1{2,}\s*$/u;
+const LINT_DIRECTIVE = /^\s*oxlint-disable/u;
+// `Given`·`null`처럼 짧은 낱말은 우연히 같은 문자열이 있다
+const MIN_REPEATED_TEXT_LENGTH = 5;
+
+function isJsDoc(comment) {
+  return comment.type === 'Block' && comment.value.startsWith('*');
+}
+
+/** 띄어쓰기와 문장부호를 뺀 글자. `서버 오류입니다.`와 `서버 오류입니다`를 같게 본다 */
+function normalizeText(text) {
+  return text.replaceAll(/[\s\p{P}\p{S}]/gu, '');
+}
+
+function getDependenciesInterfaceName(node) {
+  const declaration = node.type === 'ExportNamedDeclaration' ? node.declaration : node;
+  return declaration?.type === 'TSInterfaceDeclaration' &&
+    declaration.id.name.endsWith('Dependencies')
+    ? declaration.id.name
+    : null;
+}
 
 const noRestatingComment = {
   meta: { type: 'suggestion' },
-  createOnce(context) {
+  create(context) {
+    const { sourceCode } = context;
+    const literalTexts = new Set();
+
+    function collectText(text) {
+      const normalized = normalizeText(text);
+      if (normalized.length >= MIN_REPEATED_TEXT_LENGTH) {
+        literalTexts.add(normalized);
+      }
+    }
+
+    function describeJsDoc(comment) {
+      if (RESTATING_JSDOC_TAG.test(comment.value)) {
+        return 'JSDoc의 @param·@returns·@example은 타입과 코드가 이미 말한다. 코드로 알 수 없는 이유만 한 줄로 남긴다.';
+      }
+      if (MARKDOWN_IN_JSDOC.test(comment.value)) {
+        return '주석에 표·제목·코드 블록을 넣지 않는다. 표는 코드의 상수나 docs 문서 한 곳에 둔다.';
+      }
+      const next = sourceCode.getTokenAfter(comment, { includeComments: true });
+      const isComment = next?.type === 'Block' || next?.type === 'Line';
+      // 규칙을 끄는 주석은 바로 아래 줄에만 들어 설명이 그 위에 올 수밖에 없다
+      if (isComment && !LINT_DIRECTIVE.test(next.value)) {
+        return '바로 뒤가 다른 주석이라 어느 선언의 설명도 아니다. 설명할 선언 위로 합치거나 지운다.';
+      }
+      return null;
+    }
+
+    function describeComment(comment) {
+      if (DIVIDER_COMMENT.test(comment.value) && comment.type === 'Line') {
+        return '구역 구분선 주석을 쓰지 않는다. 구역이 필요하면 파일·함수로 나눈다.';
+      }
+      if (TITLED_DIVIDER_COMMENT.test(comment.value)) {
+        return '구역 구분선 주석을 쓰지 않는다. 구역이 필요하면 파일·함수로 나눈다.';
+      }
+      if (literalTexts.has(normalizeText(comment.value))) {
+        return '같은 파일의 문자열을 되풀이하는 주석이다. 문자열 하나만 남긴다.';
+      }
+      return isJsDoc(comment) ? describeJsDoc(comment) : null;
+    }
+
     return {
-      Program() {
-        for (const comment of context.sourceCode.getAllComments()) {
-          if (
-            comment.type === 'Block' &&
-            comment.value.startsWith('*') &&
-            RESTATING_JSDOC_TAG.test(comment.value)
-          ) {
-            context.report({
-              node: comment,
-              message:
-                'JSDoc의 @param·@returns·@example은 타입과 코드가 이미 말한다. 코드로 알 수 없는 이유만 한 줄로 남긴다.',
-            });
-          }
-          if (comment.type === 'Line' && DIVIDER_COMMENT.test(comment.value)) {
-            context.report({
-              node: comment,
-              message: '구역 구분선 주석을 쓰지 않는다. 구역이 필요하면 파일·함수로 나눈다.',
-            });
+      Literal(node) {
+        if (typeof node.value === 'string') {
+          collectText(node.value);
+        }
+      },
+      TemplateElement(node) {
+        if (node.parent.expressions?.length === 0) {
+          collectText(node.value.cooked ?? '');
+        }
+      },
+      TSInterfaceDeclaration(node) {
+        const statement = node.parent.type === 'ExportNamedDeclaration' ? node.parent : node;
+        const name = getDependenciesInterfaceName(statement);
+        const doc = sourceCode.getCommentsBefore(statement).at(-1);
+        if (name != null && doc != null && isJsDoc(doc)) {
+          context.report({
+            node: doc,
+            message: `${name}: 하는 일은 class 위에 쓴다. 의존성 묶음에 적으면 class에서 보이지 않는다.`,
+          });
+        }
+      },
+      'Program:exit'() {
+        for (const comment of sourceCode.getAllComments()) {
+          const message = describeComment(comment);
+          if (message != null) {
+            context.report({ node: comment, message });
           }
         }
       },
@@ -287,6 +373,7 @@ export default {
   'disable-needs-reason': disableNeedsReason,
   'no-restating-comment': noRestatingComment,
   'no-class-method': noClassMethod,
+  'no-class-arrow-field': noClassArrowField,
   'no-object-method-shorthand': noObjectMethodShorthand,
   'dto-alias': dtoAlias,
   'time-constant-unit': timeConstantUnit,

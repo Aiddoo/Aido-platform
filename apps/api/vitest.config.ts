@@ -47,6 +47,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    // CI가 아닌 곳에서도 남은 `.only`를 실패로 본다
+    allowOnly: false,
     // 운영 process(Docker ENV TZ=UTC)와 같은 시간대로 돌려 개발 기기 시간대에 따라 결과가 달라지지 않게 한다
     env: { TZ: "UTC" },
     clearMocks: true,

@@ -25,7 +25,7 @@ export const INVITE_REWARD_QUEUE = defineQueue({
 });
 
 export const InviteRewardJobKey = {
-  of(redemptionId: InviteRedemptionId, trigger: InviteRewardTrigger): string {
+  of: (redemptionId: InviteRedemptionId, trigger: InviteRewardTrigger): string => {
     // 이미 쌓인 job key와 같게 재시도 날짜는 YYYY-MM-DD다
     const suffix = trigger.kind === "retry" ? `retry:${trigger.runDate.toString()}` : trigger.kind;
     return `invite-reward:${redemptionId.value}:${suffix}`;

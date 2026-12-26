@@ -100,15 +100,21 @@ describe("E2E 테스트 상태 reset", () => {
       });
 
       // When
-      const assertion = expect(reset()).rejects.toMatchObject({
-        errors: [
-          expect.objectContaining({ message: expect.stringMatching(/drainBackgroundWork.*20ms/) }),
-        ],
-      });
+      const settled = Promise.allSettled([reset()]);
       await vi.advanceTimersByTimeAsync(20);
+      const [result] = await settled;
 
       // Then
-      await assertion;
+      expect(result).toMatchObject({
+        status: "rejected",
+        reason: {
+          errors: [
+            expect.objectContaining({
+              message: expect.stringMatching(/drainBackgroundWork.*20ms/),
+            }),
+          ],
+        },
+      });
       // drain이 끊겨도 DB 정리는 여전히 수행된다 — 오염을 다음 테스트로 넘기지 않는다.
       expect(cleanupDatabase).toHaveBeenCalledTimes(1);
     });
@@ -123,13 +129,17 @@ describe("E2E 테스트 상태 reset", () => {
       });
 
       // When
-      const assertion = expect(reset()).rejects.toMatchObject({
-        errors: [expect.objectContaining({ message: expect.stringMatching(/resetCache.*20ms/) })],
-      });
+      const settled = Promise.allSettled([reset()]);
       await vi.advanceTimersByTimeAsync(20);
+      const [result] = await settled;
 
       // Then
-      await assertion;
+      expect(result).toMatchObject({
+        status: "rejected",
+        reason: {
+          errors: [expect.objectContaining({ message: expect.stringMatching(/resetCache.*20ms/) })],
+        },
+      });
     });
     it("timeout 이후 같은 상태를 다시 사용하지 않는다", async () => {
       // Given
@@ -140,9 +150,11 @@ describe("E2E 테스트 상태 reset", () => {
         sharedResetters: [],
         timeoutMs: 20,
       });
-      const assertion = expect(reset()).rejects.toBeInstanceOf(AggregateError);
+      const settled = Promise.allSettled([reset()]);
       await vi.advanceTimersByTimeAsync(20);
-      await assertion;
+      expect(await settled).toMatchObject([
+        { status: "rejected", reason: expect.any(AggregateError) },
+      ]);
 
       // When
       const result = reset();

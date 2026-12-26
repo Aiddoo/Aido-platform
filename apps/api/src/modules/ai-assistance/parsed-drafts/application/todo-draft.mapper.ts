@@ -120,11 +120,10 @@ export function normalizeTodoDraft(
   }
 
   const warnings: NormalizationWarning[] = [];
-  let title = cleanTitle(draft.title);
-  if (title === "") {
-    // 제목은 null이 아니라 빈 문자열로 비므로 ??가 아니라 빈 문자열 비교로 대체한다.
-    const fallbackTitle = cleanTitle(context.fallbackTitle);
-    title = fallbackTitle === "" ? NO_ACTION_TITLE[context.locale] : fallbackTitle;
+  // 제목은 null이 아니라 빈 문자열로 비므로 ??가 아니라 ||로 대체한다
+  const draftTitle = cleanTitle(draft.title);
+  const title = draftTitle || cleanTitle(context.fallbackTitle) || NO_ACTION_TITLE[context.locale];
+  if (draftTitle === "") {
     warnings.push("TITLE_FALLBACK");
   }
   const schedule = resolveTodoSchedule(draft, { now: context.now, timezone: context.timezone });

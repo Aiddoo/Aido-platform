@@ -139,3 +139,21 @@ tester.run('no-foreign-context-table', rules['no-foreign-context-table'], {
     },
   ],
 });
+
+tester.run('no-vocabulary-copy', rules['no-vocabulary-copy'], {
+  valid: [
+    'const schema = z.enum(TIME_FORMATS);',
+    'const purposes = ["TRANSACTIONAL", "ENGAGEMENT"];',
+    'const labels = { TWELVE_HOUR: "12시간", TWENTY_FOUR_HOUR: "24시간" };',
+    'type Direction = "NEXT" | "PREVIOUS";',
+  ],
+  invalid: [
+    { code: 'const schema = z.enum(["TWELVE_HOUR", "TWENTY_FOUR_HOUR"]);', errors: 1 },
+    { code: 'const formats = ["TWENTY_FOUR_HOUR", "TWELVE_HOUR"] as const;', errors: 1 },
+    {
+      code: 'interface Draft { purpose?: "TRANSACTIONAL" | "SCHEDULED_SERVICE" | "ENGAGEMENT" }',
+      errors: 1,
+    },
+    { code: 'const category = z.enum(["ALL", "NOTICE", "TODO", "SOCIAL"] as const);', errors: 1 },
+  ],
+});

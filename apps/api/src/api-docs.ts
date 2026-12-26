@@ -129,7 +129,6 @@ function setupAppDocs(app: INestApplication, apiVersion: string): void {
     .addTag(SWAGGER_TAGS.COMMON_HEALTH, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.COMMON_HEALTH])
     .build();
 
-  // App API 문서 (일반 클라이언트용)
   const appDocument = SwaggerModule.createDocument(app, config, {
     standardSchemaConverter: convertStandardSchema,
   });
@@ -145,7 +144,6 @@ function setupAppDocs(app: INestApplication, apiVersion: string): void {
       tagsSorter: "alpha",
       defaultModelsExpandDepth: 1,
       defaultModelExpandDepth: 2,
-      // NestJS/Swagger 2026 베스트 프랙티스: operationId 표시로 클라이언트 SDK 생성 지원
       displayOperationId: true,
       displayRequestDuration: true,
       syntaxHighlight: {

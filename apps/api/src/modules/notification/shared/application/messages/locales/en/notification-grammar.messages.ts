@@ -19,7 +19,7 @@ const NAME_POSITION = {
 } as const satisfies Record<NotificationNameForm, (typeof NAME_POSITIONS)[number]>;
 
 export const EN_NOTIFICATION_GRAMMAR: NotificationLocaleGrammar = {
-  nameForms(name, names) {
+  nameForms: (name, names) => {
     // 문장 중간에서는 이름을 모를 때의 `A friend` 대신 `your friend`로 읽히게 한다
     const isUnknown = name === names.unknownActor;
     const known = formatNotificationCopyText(names.known, { name }, "en");

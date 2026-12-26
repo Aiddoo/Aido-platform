@@ -116,7 +116,6 @@ export class SendNudgeSuggestUseCase implements TimezoneReminderStrategyPort {
       candidates.map((u) => UserId.reconstitute(u.id)),
     );
 
-    // 인메모리 매칭
     const notifications: CreateNotificationData[] = [];
 
     for (const user of candidates) {
@@ -142,7 +141,6 @@ export class SendNudgeSuggestUseCase implements TimezoneReminderStrategyPort {
     activeUsers: readonly ActiveUserReadModel[],
     today: Temporal.PlainDate,
   ): Promise<ActiveUserReadModel[]> {
-    // 이미 오늘 NUDGE_SUGGEST 받은 유저 제외
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
         userIds: activeUsers.map((u) => UserId.reconstitute(u.id)),

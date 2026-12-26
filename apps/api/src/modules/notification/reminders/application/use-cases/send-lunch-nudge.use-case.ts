@@ -15,12 +15,6 @@ import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-st
 import type { UserIdReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
-/**
- * 점심 넛지 Strategy (12:30)
- *
- * 오늘 할일이 있지만 완료가 0개인 유저에게 점심 넛지를 발송합니다.
- * 고정 시간(12:30) 전용 — 프리미엄 커스텀 시간 미지원.
- */
 interface LunchNudgeStrategyDependencies {
   readonly reader: Pick<ScheduledReminderReaderPort, "listLunchNudgeUsers">;
   readonly preferenceReader: Pick<SchedulerPreferenceReaderPort, "getUserLocales">;
@@ -32,6 +26,7 @@ interface LunchNudgeStrategyDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
+/** 오늘 할 일이 있는데 하나도 끝내지 않은 사람에게 12:30에 보낸다. 프리미엄이 고른 시각은 받지 않는다 */
 export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
   readonly #dependencies: LunchNudgeStrategyDependencies;
 
@@ -42,7 +37,6 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
   async execute(timezoneContext: TimezoneContext): Promise<{ sent: number }> {
     const { timezones, today, tomorrow } = timezoneContext;
 
-    // 오늘 할일이 있지만 완료가 0개인 유저 조회
     let sent = 0;
     for await (const users of readRecipientPages(
       (page) => this.#dependencies.reader.listLunchNudgeUsers({ timezones, today, tomorrow }, page),
@@ -61,7 +55,6 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
   }
 
   async #sendPage(users: readonly UserIdReadModel[], today: Temporal.PlainDate): Promise<number> {
-    // 중복 방지
     const alreadyNotified =
       await this.#dependencies.notificationHistoryReader.listAlreadyNotifiedUserIds({
         userIds: users.map((u) => UserId.reconstitute(u.id)),

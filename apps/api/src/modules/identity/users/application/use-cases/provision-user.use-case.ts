@@ -41,14 +41,6 @@ export interface ProvisionedUser {
   readonly role: UserRole;
 }
 
-/**
- * 신규 사용자 프로비저닝 공통 시퀀스 — 이메일 회원가입과 소셜 신규가입의 수렴점.
- *
- * (1) User 생성 → (2) 계정(크레덴셜/OAuth) 연결 → (3) 프로필 →
- * (4) 약관 동의 → (5) 푸시 설정 기본값 → (6) 기본 카테고리 시딩.
- * 호출측이 연 트랜잭션(CLS)에 참여하며, 보안 로그·이메일 인증 코드 발급·세션 발급 등
- * 경로별 처리는 호출측이 담당한다(IssueLoginUseCase와 동일한 범위 규율).
- */
 interface ProvisionUserDependencies {
   readonly userRepository: Pick<UserRepositoryPort, "nextUserTag" | "save" | "createProfile">;
   readonly accountRepository: Pick<LinkedAccountsRepositoryPort, "nextId" | "save">;
@@ -57,6 +49,7 @@ interface ProvisionUserDependencies {
   readonly clock: ClockPort;
 }
 
+/** 이메일·소셜 가입이 함께 쓴다. 호출한 쪽의 트랜잭션에 참여하고 보안 로그·인증 코드·세션 발급은 호출한 쪽이 맡는다 */
 export class ProvisionUserUseCase {
   readonly #dependencies: ProvisionUserDependencies;
 

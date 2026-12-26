@@ -2,8 +2,10 @@
 // 어느 파일에 거는지는 oxlint.config.mts의 overrides가 정하고, 규칙은 AST 모양만 본다.
 import color from './rules/color.mjs';
 import conventions from './rules/conventions.mjs';
+import drizzle from './rules/drizzle.mjs';
 import effects from './rules/effects.mjs';
 import errors from './rules/errors.mjs';
+import http from './rules/http.mjs';
 import layers from './rules/layers.mjs';
 import location from './rules/location.mjs';
 import model from './rules/model.mjs';
@@ -23,8 +25,10 @@ export default {
   rules: {
     ...color,
     ...conventions,
+    ...drizzle,
     ...effects,
     ...errors,
+    ...http,
     ...layers,
     ...location,
     ...model,

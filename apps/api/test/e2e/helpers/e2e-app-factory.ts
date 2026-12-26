@@ -77,8 +77,6 @@ import { TestDatabase } from "../../setup/test-database.js";
 import { E2eHelpers } from "./e2e-helpers.js";
 import { createE2eTestStateResetter, type TestStateResetter } from "./e2e-test-state.js";
 
-/* ── 백그라운드 작업 격리 대상 ────────────────────────── */
-
 const BACKGROUND_PROCESSORS = [
   TodoSeriesMaterializationProcessor,
   AdminNotificationProcessor,

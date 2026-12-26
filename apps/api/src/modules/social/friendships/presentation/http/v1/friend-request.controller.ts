@@ -53,17 +53,6 @@ import {
   UserTagParamDto,
 } from "./follow.dto.js";
 
-/**
- * ### 친구 요청 상태 전이 다이어그램
- * ```
- *   [없음]  --POST /:userTag-->  [PENDING]  --PATCH /:userId/accept-->  [ACCEPTED]
- *   PENDING --PATCH /:userId/reject--> [삭제]
- *   PENDING --DELETE /:userId--> [철회]
- *   ACCEPTED --DELETE /:userId--> [친구 삭제(양방향)]
- *
- *   자동 수락: A→B(PENDING) + B→A(POST) = A↔B(ACCEPTED)
- * ```
- */
 @ApiTags(SWAGGER_TAGS.FOLLOWS)
 @ApiBearerAuth()
 @Controller({ path: "follows", version: API_VERSION.V1 })

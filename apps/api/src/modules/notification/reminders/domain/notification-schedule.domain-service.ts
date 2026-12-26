@@ -45,7 +45,7 @@ export function isWithinScheduleWindow(
 ): boolean {
   const nowMinutes = local.localHour * 60 + local.localMinute;
   const startMinutes = schedule.hour * 60 + schedule.minute;
-  return nowMinutes >= startMinutes && nowMinutes < startMinutes + graceMinutes;
+  return startMinutes <= nowMinutes && nowMinutes < startMinutes + graceMinutes;
 }
 
 export const REMINDER_LATE_SKIP_REASON = "late-over-15m";

@@ -16,12 +16,6 @@ import type { ReportStatusReadModel } from "../read-models/report-status.read-mo
 const WEEKLY_READY_TIME = Temporal.PlainTime.from(NOTIFICATION_SCHEDULE.WEEKLY_REPORT);
 const MONTHLY_READY_TIME = Temporal.PlainTime.from(NOTIFICATION_SCHEDULE.MONTHLY_REPORT);
 
-/**
- * 리포트 상태 조회 use-case.
- *
- * 다음 주간/월간 리포트 예정일과 최신 리포트를 반환한다.
- * 리포트는 사용자 로컬 기준 월요일·1일 새벽에 생성되므로 예정 시각도 사용자 시간대로 계산한다.
- */
 interface GetReportStatusDependencies {
   readonly aiReportRepository: Pick<AiReportRepositoryPort, "findLatest">;
   readonly entitlementReader: Pick<EntitlementReaderPort, "can">;
@@ -29,6 +23,7 @@ interface GetReportStatusDependencies {
   readonly clock: ClockPort;
 }
 
+/** 리포트는 사용자 현지 월요일·1일 새벽에 만들어져 예정 시각도 사용자 시간대로 계산한다 */
 export class GetReportStatusUseCase {
   readonly #dependencies: GetReportStatusDependencies;
 

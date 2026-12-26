@@ -776,18 +776,30 @@ const noThisOutsideClass = {
   },
 };
 
-const CLOCK_CALLS = new Set(['Date.now', 'performance.now']);
+const WALL_CLOCK_CALLS = new Set(['Date.now']);
+const CLOCK_CALLS = new Set([...WALL_CLOCK_CALLS, 'performance.now']);
 
 // 시계는 한 곳에서만 읽는다. 여기저기서 읽으면 같은 입력이 다른 결과를 내고 자정·시간대·테스트가 흔들린다
+// allowElapsed면 걸린 시간을 재는 performance.now를 통과시킨다. 서버는 묶음 작업의 시간 예산에 쓴다
 const noClockRead = {
-  meta: { type: 'suggestion' },
-  createOnce(context) {
+  meta: {
+    type: 'suggestion',
+    schema: [
+      {
+        type: 'object',
+        properties: { allowElapsed: { type: 'boolean' } },
+        additionalProperties: false,
+      },
+    ],
+  },
+  create(context) {
+    const clockCalls = context.options[0]?.allowElapsed ? WALL_CLOCK_CALLS : CLOCK_CALLS;
     const message =
-      '시계를 바로 읽지 않습니다. 모델·mapper·유틸은 지금·오늘을 인자(now: Instant, today: DateKey)로 받고, 훅·컴포넌트는 useMinuteNow·useNow, 이벤트는 getNowInstant를 씁니다(shared/date/clock).';
+      '시계를 바로 읽지 않습니다. 지금·오늘은 인자(now, today)로 받습니다. 앱 훅·컴포넌트는 useMinuteNow·useNow, 이벤트는 getNowInstant(shared/date/clock), 서버 UseCase는 ClockPort로 읽습니다.';
     return {
       CallExpression(node) {
         const names = getMemberNames(node.callee);
-        if (names != null && CLOCK_CALLS.has(names.join('.'))) {
+        if (names != null && clockCalls.has(names.join('.'))) {
           context.report({ node, message });
         }
       },

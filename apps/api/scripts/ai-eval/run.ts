@@ -186,15 +186,24 @@ interface EvalCase {
   ): Promise<{ readonly score: CaseScore; readonly meta: AiGenerationMeta }>;
 }
 
-const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
+function same(left: unknown, right: unknown) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 /** 관사·소유격 유무("Fix the copy"·"Fix copy")는 같은 답이고 제목 규칙도 짧게 쓰라고 한다. */
-const titleKey = (title: string) =>
-  title
+function titleKey(title: string) {
+  return title
     .toLowerCase()
     .replaceAll(/\b(a|an|the|my)\b/g, "")
     .replaceAll(/[\s\p{P}]/gu, "");
-const titleMatches = (expected: string, actual: string) =>
-  titleKey(actual).includes(titleKey(expected)) || titleKey(expected).includes(titleKey(actual));
+}
+
+function titleMatches(expected: string, actual: string) {
+  return (
+    titleKey(actual).includes(titleKey(expected)) || titleKey(expected).includes(titleKey(actual))
+  );
+}
+
 const options = { agreedConsentVersion: AI_DATA_SHARING_CONSENT.VERSION, userId: null } as const;
 
 function planContext(golden: Pick<QuickPlanGoldenCase, "context">) {
@@ -242,7 +251,7 @@ function parseTodoCase(golden: ParseTodoGoldenCase): EvalCase {
     id: golden.id,
     metrics:
       golden.draft.intent === "NO_ACTION" ? ["date", "title", "noAction"] : ["date", "title"],
-    async generate(generator) {
+    generate: async (generator) => {
       const now = new Date(golden.now);
       const built = parseTodoPrompt.build(
         { text: golden.input, timezone: golden.timezone, now, categories: [] },
@@ -291,7 +300,7 @@ function parseMemoCase(golden: ParseMemoGoldenCase): EvalCase {
   return {
     id: golden.id,
     metrics: ["date", "title"],
-    async generate(generator) {
+    generate: async (generator) => {
       const now = new Date(golden.now);
       const built = parseMemoPrompt.build(
         {
@@ -351,7 +360,7 @@ function quickPlanCase(golden: QuickPlanGoldenCase): EvalCase {
   return {
     id: golden.id,
     metrics: PLAN_METRICS,
-    async generate(generator) {
+    generate: async (generator) => {
       const now = new Date(golden.now);
       const built = quickPlanPrompt.build(
         { text: golden.input, now, timezone: golden.timezone, ...golden.context },
@@ -384,7 +393,7 @@ function voiceNoteDigestCase(golden: VoiceNoteDigestGoldenCase): EvalCase {
   return {
     id: golden.id,
     metrics: PLAN_METRICS,
-    async generate(generator) {
+    generate: async (generator) => {
       const now = new Date(golden.now);
       const built = voiceNoteDigestPrompt.build(
         {
@@ -464,7 +473,7 @@ function suggestionCase(golden: SuggestionGoldenCase): EvalCase {
   return {
     id: golden.id,
     metrics: golden.expected.expectNone ? ["noneWhenWeak"] : [],
-    async generate(generator) {
+    generate: async (generator) => {
       const context = toSuggestionContext(golden);
       // 서버 정리 전의 모델 선택을 재려고 정규화 없이 받는다
       const { value, meta } = await generateWithPrompt(
@@ -597,7 +606,7 @@ function reportCase(golden: ReportGoldenCase): EvalCase {
   return {
     id: golden.id,
     metrics: REPORT_METRICS,
-    async generate(generator) {
+    generate: async (generator) => {
       const context = buildReportContext(golden.input, golden.locale);
       const { value, meta } = await generateWithPrompt(
         generator,

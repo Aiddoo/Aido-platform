@@ -356,9 +356,11 @@ tester.run('no-clock-read', rules['no-clock-read'], {
     'function isExpired(record, now) { return record.expiresAt < now; }',
     'const parsed = new Date(value);',
     'const zoned = Temporal.Instant.from(value);',
+    { code: 'const startedAt = performance.now();', options: [{ allowElapsed: true }] },
   ],
   invalid: [
     { code: 'const now = Date.now();', errors: 1 },
+    { code: 'const now = Date.now();', options: [{ allowElapsed: true }], errors: 1 },
     { code: 'function shouldShow(record, now = new Date()) { return now; }', errors: 1 },
     { code: 'const today = Temporal.Now.plainDateISO();', errors: 1 },
     { code: 'const startedAt = performance.now();', errors: 1 },

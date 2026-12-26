@@ -31,14 +31,6 @@ export interface IssueLoginOutcome {
   profileImage: string | null;
 }
 
-/**
- * 로그인 성공 발급 공통 시퀀스 — 이메일 로그인과 소셜 로그인의 수렴점.
- *
- * (1) 세션 생성 + JWT 토큰 발급 → (2) 로그인 성공 기록 →
- * (3) LOGIN_SUCCESS 보안 로그 → (4) 프로필 조회.
- * 호출측이 연 트랜잭션(CLS)에 참여하며, 탈퇴 복구·캐시 무효화·accountRestored
- * 플래그 등 provider별 처리는 호출측이 담당한다.
- */
 interface IssueLoginDependencies {
   readonly sessionService: Pick<CreateSessionUseCase, "execute">;
   readonly loginAttemptRepository: Pick<LoginAttemptRepositoryPort, "create">;
@@ -47,6 +39,7 @@ interface IssueLoginDependencies {
   readonly clock: ClockPort;
 }
 
+/** 이메일·소셜 로그인이 함께 쓴다. 호출한 쪽의 트랜잭션에 참여하고 탈퇴 복구·캐시 정리는 호출한 쪽이 맡는다 */
 export class IssueLoginUseCase {
   readonly #dependencies: IssueLoginDependencies;
 

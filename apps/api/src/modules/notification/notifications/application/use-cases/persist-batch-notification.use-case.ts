@@ -15,11 +15,6 @@ import { withNotificationCopyRevision } from "../messages/notification-copy-revi
 import { pushDispatchIdMissing } from "../notifications.errors.js";
 import { type NotificationRepositoryPort } from "../ports/notification.repository.port.js";
 
-/**
- * 배치 알림과 push dispatch outbox를 원자 저장하고 후속 cache/dedup용 결과를 반환한다.
- *
- * push 발행은 after-commit으로 등록하고 cache·Redis dedup 정리는 호출자에게 분리한다.
- */
 interface PersistBatchNotificationDependencies {
   readonly notificationRepository: Pick<
     NotificationRepositoryPort,
@@ -39,6 +34,7 @@ export interface BatchNotificationOptions {
   readonly deliveryMode?: PushDeliveryMode;
 }
 
+/** 알림과 push outbox를 함께 저장한다. 캐시·중복 기록 정리는 커밋을 아는 호출한 쪽이 맡는다 */
 export class PersistBatchNotificationUseCase {
   readonly #dependencies: PersistBatchNotificationDependencies;
 

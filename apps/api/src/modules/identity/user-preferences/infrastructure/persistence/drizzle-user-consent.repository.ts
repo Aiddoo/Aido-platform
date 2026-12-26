@@ -11,6 +11,8 @@ import {
   type MarketingReconfirmTarget,
   UserConsentRepositoryPort,
 } from "../../application/ports/user-consent.repository.port.js";
+import type { UserConsentReadModel } from "../../application/read-models/consent.read-model.js";
+import { AiDataSharingConsent } from "../../domain/ai-data-sharing-consent.entity.js";
 
 /** 광고성 동의가 있고, 마지막 재확인(없으면 처음 동의)이 cutoff 이전이다. LEAST는 NULL을 건너뛴다 */
 function marketingReconfirmDue(cutoff: Temporal.Instant): SQL | undefined {
@@ -25,9 +27,6 @@ const reconfirmTargetColumns = {
   marketingAgreedAt: userConsent.marketingAgreedAt,
   marketingPushAgreedAt: userConsent.marketingPushAgreedAt,
 };
-
-import type { UserConsentReadModel } from "../../application/read-models/consent.read-model.js";
-import { AiDataSharingConsent } from "../../domain/ai-data-sharing-consent.entity.js";
 
 type UserConsentRow = typeof userConsent.$inferSelect;
 

@@ -118,7 +118,7 @@ function classifyOpenAiResponse(
   if (statusCode === 404) {
     return "UPSTREAM";
   }
-  if (statusCode != null && statusCode >= 400 && statusCode < 500) {
+  if (statusCode != null && 400 <= statusCode && statusCode < 500) {
     return "BAD_REQUEST";
   }
   return "UPSTREAM";

@@ -49,8 +49,7 @@ export function createLevelSampler(): LevelSampler {
   return { pendingMax: 0, elapsedMs: 0 };
 }
 
-/** UI 스레드에서 부른다. worklet 매개변수 기본값은 Reanimated가 모듈 값을 잡지 않아 오류라 호출부가 넘긴다 */
-// 프레임마다 도는 worklet이라 위치 인자를 유지한다
+/** UI 스레드에서 프레임마다 불러 위치 인자를 쓴다. worklet 매개변수 기본값은 Reanimated가 모듈 값을 잡지 않아 오류라 호출부가 넘긴다 */
 export function appendLevelFrame(
   sampler: LevelSampler,
   level: number,
