@@ -108,12 +108,14 @@ export function useGetWeatherLocationQueryOptions() {
   });
 }
 
-/** 위치를 못 찾았다는 안내가 보이는 동안만 스스로 다시 찾는다. 피드 배지처럼 안내가 없는 곳은 위치를 되풀이해 읽지 않는다 */
+/** 위치를 못 찾았거나 등록하지 못했다는 안내가 보이는 동안만 스스로 다시 찾는다. 피드 배지처럼 안내가 없는 곳은 위치를 되풀이해 읽지 않는다 */
 export function useRetryWeatherLocationQueryOptions() {
   return queryOptions({
     ...useGetWeatherLocationQueryOptions(),
-    refetchInterval: ({ state }) =>
-      state.data?.status === 'unavailable' ? UNAVAILABLE_LOCATION_RETRY_INTERVAL_MS : false,
+    refetchInterval: ({ state: { data, status } }) =>
+      data?.status === 'unavailable' || (data == null && status === 'error')
+        ? UNAVAILABLE_LOCATION_RETRY_INTERVAL_MS
+        : false,
   });
 }
 

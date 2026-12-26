@@ -291,6 +291,11 @@
       "description": "We'll show the weather as soon as we find it",
       "action": "Find Location Again",
       "savedLocationNotice": "Couldn't find you. Showing your saved location"
+    },
+    "notRegistered": {
+      "description": "We'll try again automatically in a moment",
+      "action": "Try Again",
+      "savedLocationNotice": "Showing your saved location for now"
     }
   },
   "screen": {

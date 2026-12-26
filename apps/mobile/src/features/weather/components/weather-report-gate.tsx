@@ -17,7 +17,6 @@ import { useWeatherLocationRecovery } from '../hooks/use-weather-location-recove
 import { useGetWeatherReportQueryOptions } from '../queries/weather.queries';
 import { toWeatherReportFailedCause } from '../utils/weather-analytics';
 import { getLocationRecoveryCopy } from '../utils/weather-location-recovery.view-model';
-import { SkyButton } from './sky-button';
 import { WeatherHero } from './weather-hero';
 
 interface WeatherReportGateProps {
@@ -81,11 +80,7 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
     isWaitingForLocation ? null : { key: `${openKey}:${cause}`, params: { cause } },
   );
 
-  const retryButton = (
-    <SkyButton size="md" onPress={reset}>
-      {t('common:actions.retry')}
-    </SkyButton>
-  );
+  const retryButton = <Result.Button onPress={reset}>{t('common:actions.retry')}</Result.Button>;
 
   return match(error)
     .with(P.when(isLocationNotRegisteredError), () =>
@@ -96,22 +91,19 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
       ),
     )
     .with(P.when(isWeatherProviderUnavailableError), () => (
-      <Result tone="onSky" title={t('weather:screen.providerUnavailable')} button={retryButton} />
+      <Result title={t('weather:screen.providerUnavailable')} button={retryButton} />
     ))
     .with(P.when(isTimeoutError), () => (
-      <Result tone="onSky" title={t('weather:screen.timeout')} button={retryButton} />
+      <Result title={t('weather:screen.timeout')} button={retryButton} />
     ))
     .with(P.when(isOfflineError), () => (
       <Result
-        tone="onSky"
         title={t('weather:screen.offline')}
         description={t('weather:screen.offlineDescription')}
         button={retryButton}
       />
     ))
-    .otherwise(() => (
-      <Result tone="onSky" title={t('weather:screen.loadFailed')} button={retryButton} />
-    ));
+    .otherwise(() => <Result title={t('weather:screen.loadFailed')} button={retryButton} />);
 }
 WeatherReportGate.Error = WeatherReportGateError;
 
@@ -132,13 +124,12 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
 
   return (
     <Result
-      tone="onSky"
       title={t(copy.title)}
       description={t(copy.description)}
       button={
-        <SkyButton size="md" isDisabled={recovery.isFinding} onPress={handleRecover}>
+        <Result.Button isDisabled={recovery.isFinding} onPress={handleRecover}>
           {t(copy.action)}
-        </SkyButton>
+        </Result.Button>
       }
     />
   );

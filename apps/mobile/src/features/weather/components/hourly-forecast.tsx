@@ -11,7 +11,6 @@ import { useMinimumFontScale } from '@src/shared/hooks/use-minimum-font-scale';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, Spacing, Text, TextSkeleton, VStack } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Separator } from 'heroui-native';
@@ -19,7 +18,6 @@ import { memo } from 'react';
 import { FlatList } from 'react-native';
 import { match, P } from 'ts-pattern';
 
-import { PRECIPITATION_CHANCE_TEXT_CLASS } from '../constants/weather-colors.constants';
 import { LABELED_PRECIPITATION_CHANCE_MIN_PERCENT } from '../constants/weather.constants';
 import type { HourlySky, HourlySummary } from '../domains/forecast-hour.model';
 import { useFormatLocalTime, useLocationDateFormat } from '../hooks/use-location-date-format';
@@ -146,11 +144,11 @@ export function HourlyForecast() {
 
   return (
     <Box>
-      <WeatherCard className="gap-0 px-0 py-3.5">
+      <WeatherCard className="gap-0 px-0">
         {summary != null && (
           <>
             <HourlyForecast.Summary summary={summary} dateFormat={dateFormat} now={now} />
-            <Separator thickness={0.5} className="mx-4 mt-3 bg-on-sky/[0.18]" />
+            <Separator className="mx-5 mt-3" />
           </>
         )}
         <FlatList
@@ -240,7 +238,7 @@ function HourlyForecastSummary({
     .exhaustive();
 
   return (
-    <Text size="b3" color="onSky" className="mx-4 leading-[22px]">
+    <Text size="b3" className="mx-5 leading-[22px]">
       {sentence}
     </Text>
   );
@@ -276,7 +274,6 @@ HourlyForecast.Item = memo(function Item({
       <Text
         size="b3"
         weight={item.kind === 'hour' && item.isNow ? 'semibold' : 'medium'}
-        color="onSky"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={labelMinimumFontScale}
@@ -296,17 +293,12 @@ HourlyForecast.Item = memo(function Item({
         ) : (
           <WeatherIcon.Glyph glyph={item.kind} width={ICON_SIZE} height={ICON_SIZE} />
         )}
-        <Text
-          size="e1"
-          weight="semibold"
-          className={cn('min-h-[14px] tabular-nums', PRECIPITATION_CHANCE_TEXT_CLASS)}
-        >
+        <Text size="e1" weight="semibold" color="info" className="min-h-[14px] tabular-nums">
           {chance}
         </Text>
       </VStack>
       <Text
         size="b1"
-        color="onSky"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={valueMinimumFontScale}
@@ -325,16 +317,16 @@ HourlyForecast.Item = memo(function Item({
 
 function HourlyForecastLoading() {
   return (
-    <WeatherCard className="gap-0 px-0 py-3.5">
-      <TextSkeleton size="b3" className="mx-4 w-48 opacity-40" />
-      <Separator thickness={0.5} className="mx-4 mt-3 bg-on-sky/[0.18]" />
+    <WeatherCard className="gap-0 px-0">
+      <TextSkeleton size="b3" className="mx-5 w-48" />
+      <Separator className="mx-5 mt-3" />
       <Box className="mt-3 flex-row px-1.5">
         {range(LOADING_CELL_COUNT).map((index) => (
           <VStack key={index} align="center" style={{ width: CELL_WIDTH.TWENTY_FOUR_HOUR }}>
-            <TextSkeleton size="b3" className="w-8 opacity-40" />
+            <TextSkeleton size="b3" className="w-8" />
             {/* oxlint-disable-next-line aido/spacing-scale -- 불러오는 칸이 아이콘 칸 높이(CELL_ICON_HEIGHT)와 같은 자리를 잡는다 */}
             <Spacing size={CELL_ICON_HEIGHT} />
-            <TextSkeleton size="b1" className="w-8 opacity-40" />
+            <TextSkeleton size="b1" className="w-8" />
           </VStack>
         ))}
       </Box>

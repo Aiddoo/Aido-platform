@@ -1,7 +1,5 @@
 import { Box } from '@src/shared/ui';
 
-import { useWeatherSurface } from '../hooks/use-weather-surface';
-
 const METER_HEIGHT = 5;
 const DOT_SIZE = 10;
 const RING_WIDTH = 2.5;
@@ -14,10 +12,8 @@ interface WeatherMeterProps {
   position: number | null;
 }
 
-/** 등급 그라데이션 막대 위에 지금 값을 흰 점으로 찍는다. 점 테두리는 카드 색조를 따른다. */
+/** 등급 그라데이션 막대 위에 지금 값을 점으로 찍는다. 점 테두리는 카드 면과 같은 색이다 */
 export function WeatherMeter({ colors, position }: WeatherMeterProps) {
-  const { nowRing } = useWeatherSurface();
-
   return (
     <Box
       className="relative rounded-full"
@@ -29,17 +25,19 @@ export function WeatherMeter({ colors, position }: WeatherMeterProps) {
     >
       {position != null && (
         <Box
-          className="absolute items-center justify-center rounded-full"
+          className="absolute items-center justify-center rounded-full bg-overlay"
           style={{
             left: `${position * 100}%`,
             top: (METER_HEIGHT - RING_SIZE) / 2,
             width: RING_SIZE,
             height: RING_SIZE,
             marginLeft: -RING_SIZE / 2,
-            backgroundColor: nowRing,
           }}
         >
-          <Box className="rounded-full bg-on-sky" style={{ width: DOT_SIZE, height: DOT_SIZE }} />
+          <Box
+            className="rounded-full bg-foreground"
+            style={{ width: DOT_SIZE, height: DOT_SIZE }}
+          />
         </Box>
       )}
     </Box>

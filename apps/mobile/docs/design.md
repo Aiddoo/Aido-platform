@@ -10,7 +10,7 @@
 
 ## 면과 모양
 
-- 화면은 `background`, 카드는 `surface`, 시트·팝오버는 `overlay`, 시트 안 카드는 `surface-secondary`다. 날씨 화면만 하늘 장면을 배경으로 두고 그 위 글자·면은 `on-sky`다. 하늘은 테마와 상관없으므로 그 위에 `overlay`·`accent` 면을 얹지 않고 카드는 `WeatherCard`, 버튼은 `SkyButton`을 쓴다.
+- 화면은 `background`, 카드는 `surface`, 시트·팝오버는 `overlay`, 시트 안 카드는 `surface-secondary`다. 날씨 화면만 보여 줄 날씨가 있을 때 하늘 장면을 배경으로 둔다. 하늘에 바로 놓는 글(지명·기온)만 `on-sky`이고, 카드(`WeatherCard`)는 `overlay` 면에 다른 화면과 같은 글자색·버튼을 쓴다. 받기 전과 못 받은 화면은 하늘 없이 `background`다.
 - 카드는 그림자 없이 면 색으로 나눈다(heroui `Surface`). 그림자는 다른 것 위에 떠 있는 것(끌고 있는 줄, 시트, 팝오버, 토스트)만 갖는다. 시트 모서리는 `SHEET_RADIUS`(34), 안쪽 여백은 16, 최대 폭은 440이다.
 - **누를 수 없는 부품은 heroui 기본인 0.5로 흐리게 한다.** `Button`만 다르다. 면까지 흐리면 흰 화면에서 버튼이 사라지므로 면은 `track`으로 두고 글자만 흐리게 한다([대비](./design-tokens.md#대비)).
 
@@ -61,7 +61,7 @@
 ## 고양이
 
 - **빈·못 찾은·오류 화면은 `Result` 한 틀이다.** 고양이 하나, 제목 한 줄, 다음에 할 일 하나다. 고양이는 모두 앉은 고양이(`seated`)이고 무슨 일인지는 제목이 말한다. 다른 그림이나 선 아이콘을 대표 그림으로 두지 않는다. 넓은 화면에서 아직 고르지 않은 상세 칸은 옅은 한 줄(`PanePlaceholder`)이다.
-- **시트가 물을 때만 고양이가 앉는다**(`BottomSheet.Decoration`). 글을 쓰거나 고르는 시트, `Result`가 뜰 수 있는 시트에는 두지 않는다. 날씨 브리핑은 다른 날씨 카드와 같은 유리 면(`WeatherCard`)이고 같은 고양이가 글 오른쪽에 작게 앉는다. 한 화면에 고양이는 하나다.
+- **시트가 물을 때만 고양이가 앉는다**(`BottomSheet.Decoration`). 글을 쓰거나 고르는 시트, `Result`가 뜰 수 있는 시트에는 두지 않는다. 날씨 브리핑은 다른 날씨 카드와 같은 면(`WeatherCard`)이고 같은 고양이가 글 오른쪽에 작게 앉는다. 한 화면에 고양이는 하나다.
 - **고양이 캐릭터·앱 아이콘은 부드러운 3D 렌더 톤이다**(`assets/images/mascot/`, `assets/premium-app-icons/`). 손으로 그린 평면 SVG로 다시 그리지 않는다. 그림은 통째로 쓴다. 자르거나 돌려 일부만 보이게 하지 않는다. 화면에서는 `Mascot`으로 쓴다.
 - **앱 아이콘과 프로필 사진은 그림이 다르다.** 앱 아이콘은 할 일 종이 뒤에서 고개를 내민 고양이(`assets/images/app-icons/`가 앱 안 미리 보기), 프로필 사진은 얼굴(`assets/images/profile-icons/`)이다. 고양이 이름(`PROFILE_ICON_KEYS`)만 함께 쓴다.
 - 장식은 한 장면에 눈에 띄는 움직임 하나다. 모션 규칙은 [ui](./architecture/ui.md#모션과-skia)에 있다.
@@ -83,17 +83,17 @@
 
 그 밖에서는 hex·`rgba()`·Tailwind 색표(`bg-yellow-300`)를 쓰지 않고 토큰 클래스를 쓴다(`aido/no-raw-color`). 새 예외는 이 표와 `oxlint.config.mts`의 `excludeFiles`에 함께 올린다.
 
-| 곳            | 파일                                                                                                                                                                                                                               | 이유                                                                                            |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 날씨 장면     | `src/features/weather/constants/weather-scene-palette.constants.ts`, `weather-colors.constants.ts`, `components/weather-scene-canvas/`, 카드 면 `hooks/use-weather-surface.ts`, 스크롤 가림막 `components/weather-scroll-view.tsx` | 하늘은 테마와 별개인 장면 색이고 라이트·다크 팔레트를 따로 둔다                                 |
-| 날씨 그림     | `src/features/weather/components/weather-icon.tsx`(비·달·노을), `weather-sun-moon/weather-moon-icon.tsx`(달 면·번짐)                                                                                                               | 하늘 위에 그리는 색 있는 그림이다. 해 노랑은 `SUN_COLORS.yellow` 하나를 함께 쓴다               |
-| 기온 막대     | `src/features/weather/utils/temperature-color.view-model.ts`                                                                                                                                                                       | 기온 구간마다 정한 장면 색이라 테마를 따르지 않는다                                             |
-| 위젯          | `src/features/device/widget/constants/widget.constants.ts`(브랜드·Android 팔레트), `widgets.ios.tsx`(iOS 팔레트)                                                                                                                   | 네이티브 위젯은 CSS 변수를 읽지 못한다. iOS 위젯은 격리된 함수라 팔레트를 함수 안에 따로 적는다 |
-| 알림 채널     | `src/shared/infra/notification/expo-push-notification-gateway.ts`(`CHANNEL_LIGHT_COLOR`), `app.config.ts`(`BRAND_COLOR`)                                                                                                           | Android 알림 채널·아이콘 색은 OS가 읽는 값이다                                                  |
-| 카테고리 색   | `src/features/planning/category/constants/todo-category.constants.ts`(`CATEGORY_COLORS`), 직접 고르는 색 `utils/category-color.view-model.ts`(`getCategoryHexColor`)                                                               | 사용자가 고른 값이 서버에 저장되는 데이터다                                                     |
-| 카테고리 그림 | `src/shared/utils/ink-color.ts`(`getInkColor`)                                                                                                                                                                                     | 사용자가 고른 색 위의 그림이라 테마가 아니라 그 색에 맞춰 흰색이나 어두운 톤을 고른다           |
-| 로그인 실     | `src/features/identity/auth/constants/login-hero.constants.ts`                                                                                                                                                                     | 스플래시 그림의 흰 실타래에서 이어지는 실이라 그림의 색을 따른다                                |
-| 소셜 로그인   | `global.css`의 `--color-kakao`·`--color-naver`(글자색 `-foreground` 포함)·`--color-apple-button`                                                                                                                                   | 공급자 브랜드 지침                                                                              |
+| 곳            | 파일                                                                                                                                                                                       | 이유                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| 날씨 장면     | `src/features/weather/constants/weather-scene-palette.constants.ts`, `weather-colors.constants.ts`, `components/weather-scene-canvas/`, 스크롤 가림막 `components/weather-scroll-view.tsx` | 하늘은 테마와 별개인 장면 색이고 라이트·다크 팔레트를 따로 둔다                                 |
+| 날씨 그림     | `src/features/weather/components/weather-icon.tsx`(비·달·노을), `weather-sun-moon/weather-moon-icon.tsx`(달 면·번짐)                                                                       | 하늘 위에 그리는 색 있는 그림이다. 해 노랑은 `SUN_COLORS.yellow` 하나를 함께 쓴다               |
+| 기온 막대     | `src/features/weather/utils/temperature-color.view-model.ts`                                                                                                                               | 기온 구간마다 정한 장면 색이라 테마를 따르지 않는다                                             |
+| 위젯          | `src/features/device/widget/constants/widget.constants.ts`(브랜드·Android 팔레트), `widgets.ios.tsx`(iOS 팔레트)                                                                           | 네이티브 위젯은 CSS 변수를 읽지 못한다. iOS 위젯은 격리된 함수라 팔레트를 함수 안에 따로 적는다 |
+| 알림 채널     | `src/shared/infra/notification/expo-push-notification-gateway.ts`(`CHANNEL_LIGHT_COLOR`), `app.config.ts`(`BRAND_COLOR`)                                                                   | Android 알림 채널·아이콘 색은 OS가 읽는 값이다                                                  |
+| 카테고리 색   | `src/features/planning/category/constants/todo-category.constants.ts`(`CATEGORY_COLORS`), 직접 고르는 색 `utils/category-color.view-model.ts`(`getCategoryHexColor`)                       | 사용자가 고른 값이 서버에 저장되는 데이터다                                                     |
+| 카테고리 그림 | `src/shared/utils/ink-color.ts`(`getInkColor`)                                                                                                                                             | 사용자가 고른 색 위의 그림이라 테마가 아니라 그 색에 맞춰 흰색이나 어두운 톤을 고른다           |
+| 로그인 실     | `src/features/identity/auth/constants/login-hero.constants.ts`                                                                                                                             | 스플래시 그림의 흰 실타래에서 이어지는 실이라 그림의 색을 따른다                                |
+| 소셜 로그인   | `global.css`의 `--color-kakao`·`--color-naver`(글자색 `-foreground` 포함)·`--color-apple-button`                                                                                           | 공급자 브랜드 지침                                                                              |
 
 ## 모션 값
 

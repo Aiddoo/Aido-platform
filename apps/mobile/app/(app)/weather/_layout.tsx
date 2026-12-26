@@ -1,8 +1,7 @@
 import BellIcon from '@assets/toolbar-icons/bell.png';
 import RefreshIcon from '@assets/toolbar-icons/refresh.png';
 import { SKY_BACKDROP_COLOR } from '@src/features/weather/constants/weather-colors.constants';
-import { shouldFetchReport } from '@src/features/weather/domains/location-reading.model';
-import { useWeatherLocation } from '@src/features/weather/hooks/use-weather-location';
+import { useIsWeatherSkyShown } from '@src/features/weather/hooks/use-is-weather-sky-shown';
 import {
   getWeatherReportsFilters,
   refreshWeather,
@@ -25,12 +24,10 @@ const REFRESH_ICON = process.env.EXPO_OS === 'ios' ? 'arrow.clockwise' : Refresh
 // 화면의 Stack.Toolbar로 옮기면 그려지기 전 헤더가 비어 깜박일 수 있어 기기에서 확인하기 전까지 레이아웃이 읽는다
 export default function WeatherLayout() {
   const { t } = useTranslation(['weather', 'notification']);
-  const location = useWeatherLocation();
-  // 리포트가 없으면 하늘 장면 대신 흰 면의 위치 권한 안내라 기본 헤더 색을 쓴다
-  const isSkyScene = shouldFetchReport(location.status);
+  const isSkyShown = useIsWeatherSkyShown();
   /** 하늘 장면 위 헤더 버튼의 둥근 유리 면. iOS는 네이티브 유리 버튼이 그린다. */
   const skyButtonContainerColor = useResolvedColor('text-on-sky/16');
-  const headerButtonContainerColor = isSkyScene ? skyButtonContainerColor : undefined;
+  const headerButtonContainerColor = isSkyShown ? skyButtonContainerColor : undefined;
   const backToolbar = useStackBackToolbar({
     fallbackHref: '/feed',
     buttonContainerColor: headerButtonContainerColor,
@@ -41,6 +38,7 @@ export default function WeatherLayout() {
   const isRefreshing = useIsFetching(getWeatherReportsFilters()) > 0;
   const skyTintColor = useResolvedColor('text-on-sky');
   const surfaceTintColor = useResolvedColor('text-foreground');
+  const backgroundColor = useResolvedColor('text-background');
   const { resolvedTheme } = useAppTheme();
   const settingsHeaderOptions = useStackScreenOptions({ hasContentBackground: true });
 
@@ -49,19 +47,19 @@ export default function WeatherLayout() {
       screenOptions={{
         headerTransparent: true,
         headerShadowVisible: false,
-        headerTintColor: isSkyScene ? skyTintColor : surfaceTintColor,
+        headerTintColor: isSkyShown ? skyTintColor : surfaceTintColor,
         title: '',
-        statusBarStyle: isSkyScene || resolvedTheme === 'dark' ? 'light' : 'dark',
-        contentStyle: { backgroundColor: SKY_BACKDROP_COLOR },
+        statusBarStyle: isSkyShown || resolvedTheme === 'dark' ? 'light' : 'dark',
+        contentStyle: { backgroundColor: isSkyShown ? SKY_BACKDROP_COLOR : backgroundColor },
       }}
     >
-      <Stack.Screen name="index" options={{ scrollEdgeEffects: { top: 'soft' } }}>
+      <Stack.Screen name="index">
         {backToolbar}
         <Stack.Toolbar placement="right" buttonContainerColor={headerButtonContainerColor}>
           <Stack.Toolbar.Button
             icon={REFRESH_ICON}
             accessibilityLabel={t('attribution.refresh')}
-            hidden={!isSkyScene}
+            hidden={!isSkyShown}
             disabled={isRefreshing}
             onPress={() => refreshWeather(queryClient)}
           >

@@ -52,7 +52,7 @@ export function WeatherMoonIcon({
     litClip: `${id}litClip`,
   };
   const toUnit = (ratio: number) => MOON_CENTER + ratio * MOON_RADIUS;
-  const outlineColor = useResolvedColor('text-on-sky/10');
+  const outlineColor = useResolvedColor('text-foreground/10');
   const craterColor = useResolvedColor('text-on-sky');
 
   return (

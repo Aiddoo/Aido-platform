@@ -48,13 +48,13 @@ export function WeatherAirQuality() {
     <WeatherCard
       title={t('airQuality.title')}
       icon={<WeatherIcon.Card glyph="air" />}
-      className="gap-0 px-4 pt-3.5 pb-4"
+      className="gap-0"
     >
       <HStack gap={16} className="mt-1.5">
         <WeatherAirQuality.Pollutant airQuality={airQuality} pollutant="pm10" />
         <WeatherAirQuality.Pollutant airQuality={airQuality} pollutant="pm25" />
       </HStack>
-      <Text size="e1" className="mt-3.5 text-on-sky/60">
+      <Text size="e1" color="muted" className="mt-3.5">
         {t(AIR_QUALITY_SOURCE_LABEL_KEYS[airQuality.source])}
       </Text>
     </WeatherCard>
@@ -88,12 +88,12 @@ function WeatherAirQualityPollutant({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={labelMinScale}
-        className="leading-[18px] text-on-sky/70"
+        color="muted"
+        className="leading-[18px]"
       >
         {label}
       </Text>
       <Text
-        color="onSky"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={gradeMinScale}
@@ -101,7 +101,7 @@ function WeatherAirQualityPollutant({
       >
         {gradeLabel}
       </Text>
-      <Text size="b4" className="leading-[18px] text-on-sky/70 tabular-nums">
+      <Text size="b4" color="muted" className="leading-[18px] tabular-nums">
         {valueLabel}
       </Text>
       <Box className="mt-3">
@@ -118,19 +118,19 @@ WeatherAirQuality.Pollutant = WeatherAirQualityPollutant;
 /** 받은 뒤와 같은 자리를 잡는다. 이름, 등급, 값, 막대가 두 칸이고 아래에 출처 줄이 있다. */
 function WeatherAirQualityLoading() {
   return (
-    <WeatherCard className="gap-0 px-4 pt-3.5 pb-4">
-      <TextSkeleton size="b4" className="w-16 opacity-40" />
+    <WeatherCard className="gap-0">
+      <TextSkeleton size="b4" className="w-16" />
       <HStack gap={16} className="mt-1.5">
         {range(POLLUTANT_COUNT).map((index) => (
           <VStack key={index} className="min-w-0 flex-1">
-            <TextSkeleton size="b4" className="w-1/2 opacity-40" />
-            <TextSkeleton size="t2" className="w-3/4 opacity-40" />
-            <TextSkeleton size="b4" className="w-2/3 opacity-40" />
-            <Box className="mt-3 h-[5px] rounded-full bg-on-sky/[0.12]" />
+            <TextSkeleton size="b4" className="w-1/2" />
+            <TextSkeleton size="t2" className="w-3/4" />
+            <TextSkeleton size="b4" className="w-2/3" />
+            <Box className="mt-3 h-[5px] rounded-full bg-default" />
           </VStack>
         ))}
       </HStack>
-      <TextSkeleton size="e1" className="mt-3.5 w-28 opacity-40" />
+      <TextSkeleton size="e1" className="mt-3.5 w-28" />
     </WeatherCard>
   );
 }

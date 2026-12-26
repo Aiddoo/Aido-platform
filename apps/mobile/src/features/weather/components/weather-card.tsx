@@ -1,95 +1,62 @@
 import { useMinimumFontScale } from '@src/shared/hooks/use-minimum-font-scale';
-import { HStack, Text, VStack } from '@src/shared/ui';
+import { HStack, Text } from '@src/shared/ui';
 import { tv } from '@src/shared/utils/tv';
-import { GlassView, Surface } from 'heroui-native';
+import { Surface } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
-import { useUniwind } from 'uniwind';
-
-import { ALERT_SURFACE_COLORS } from '../constants/weather-colors.constants';
-import { useWeatherSurface } from '../hooks/use-weather-surface';
-
-const GLASS_INTENSITY = 40;
-const HAS_BACKDROP_BLUR = process.env.EXPO_OS === 'ios';
 
 const weatherCard = tv({
-  slots: {
-    frame: 'grow gap-0 overflow-hidden rounded-[22px] border-[0.5px] p-0',
-    body: 'grow gap-2',
-  },
+  base: 'grow gap-2 rounded-3xl p-5',
   variants: {
+    tone: {
+      default: 'bg-overlay',
+      alert: 'bg-accent-soft',
+    },
     density: {
-      default: { body: 'px-4 py-3.5' },
-      tile: { body: 'gap-0 p-3.5' },
+      default: '',
+      tile: 'gap-0 p-4',
     },
   },
-  defaultVariants: { density: 'default' },
+  defaultVariants: { tone: 'default', density: 'default' },
 });
 
-type WeatherCardTone = 'default' | 'alert';
-
-interface WeatherCardProps extends Omit<
-  ComponentProps<typeof Surface>,
-  'variant' | 'className' | 'children'
-> {
+interface WeatherCardProps extends ComponentProps<typeof Surface> {
   title?: string;
   icon?: ReactNode;
-  /** alert는 특보처럼 주의를 끄는 주황 유리 면이다. */
-  tone?: WeatherCardTone;
+  /** alert는 특보처럼 주의를 끄는 옅은 주황 면이다 */
+  tone?: 'default' | 'alert';
   density?: 'default' | 'tile';
-  /** 카드 면이 아니라 안쪽(body) 여백·간격을 시안의 카드별 값으로 바꿀 때 쓴다. */
-  className?: string;
-  children: ReactNode;
 }
 
-/** iOS에서만 뒤를 흐리고 Android는 같은 반투명 면만 그린다. 투명도 줄이기에서는 불투명 면이다 */
+/** 하늘 위에 놓는 앱의 면. 글과 그림은 다른 화면과 같은 테마 색을 쓴다 */
 export function WeatherCard({
   title,
   icon,
-  tone = 'default',
+  tone,
   density,
   className,
   children,
-  style,
   ...cardProps
 }: WeatherCardProps) {
-  const surface = useWeatherSurface();
-  const { theme } = useUniwind();
-  const { isOpaque } = surface;
-  const alertBackground = isOpaque
-    ? ALERT_SURFACE_COLORS.opaque
-    : ALERT_SURFACE_COLORS[theme === 'dark' ? 'dark' : 'light'];
-  const background = tone === 'default' ? surface.card : alertBackground;
-  const edge = tone === 'default' ? surface.cardEdge : ALERT_SURFACE_COLORS.edge;
   const minimumFontScale = useMinimumFontScale('b4');
-  const styles = weatherCard({ density });
 
   return (
-    <Surface
-      variant="transparent"
-      className={styles.frame()}
-      style={[{ borderColor: edge }, style]}
-      {...cardProps}
-    >
-      {HAS_BACKDROP_BLUR && !isOpaque && (
-        <GlassView intensity={GLASS_INTENSITY} tint="systemUltraThinMaterialDark" />
+    <Surface className={weatherCard({ tone, density, className })} {...cardProps}>
+      {title != null && (
+        <HStack gap={6} align="center" accessibilityRole="header">
+          {icon}
+          <Text
+            size="b4"
+            color="muted"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={minimumFontScale}
+            className="shrink leading-[18px]"
+          >
+            {title}
+          </Text>
+        </HStack>
       )}
-      <VStack className={styles.body({ className })} style={{ backgroundColor: background }}>
-        {title != null && (
-          <HStack gap={6} align="center" accessibilityRole="header">
-            {icon}
-            <Text
-              size="b4"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={minimumFontScale}
-              className="shrink leading-[18px] text-on-sky/[0.62]"
-            >
-              {title}
-            </Text>
-          </HStack>
-        )}
-        {children}
-      </VStack>
+      {children}
     </Surface>
   );
 }

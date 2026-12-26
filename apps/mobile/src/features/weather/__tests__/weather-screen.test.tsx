@@ -411,13 +411,13 @@ describe('WeatherScreen', () => {
       ).not.toBeOnTheScreen();
     });
 
-    it('위치를 등록하지 못해도 안내가 그대로 머물고 위치를 되풀이해 읽지 않는다', async () => {
+    it('위치를 등록하지 못하면 못 찾았다고 하지 않고, 안내가 머무는 동안 위치를 되풀이해 읽지 않는다', async () => {
       // Given
       const httpClient = createWeatherHttpClient();
       httpClient.put.mockRejectedValue(new ServerError(503));
       const deviceLocation = createSeoulLocationStub();
       await renderWeatherScreen({ httpClient, deviceLocation });
-      const notice = '현재 위치를 못 찾아 저장된 위치로 보여드려요';
+      const notice = '지금은 저장된 위치로 보여드려요';
       expect(await screen.findByText(notice)).toBeOnTheScreen();
       // 화면 조각이 차례로 뜨며 읽는 동안은 지나 보낸다
       await act(() => jest.advanceTimersByTimeAsync(SECOND_MS));

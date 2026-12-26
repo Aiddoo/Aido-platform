@@ -19,8 +19,8 @@ const VALUE_OFFSET_Y = -4;
 const UNIT_OFFSET_Y = 14;
 
 function DialTicksPaths({ minorTicks, majorTicks }: DialTicks) {
-  const minorColor = useResolvedColor('text-on-sky/32');
-  const majorColor = useResolvedColor('text-on-sky/85');
+  const minorColor = useResolvedColor('text-foreground/24');
+  const majorColor = useResolvedColor('text-foreground/70');
   return (
     <>
       <Path
@@ -42,7 +42,7 @@ function DialTicksPaths({ minorTicks, majorTicks }: DialTicks) {
 }
 
 function DialLabel({ x, y, children }: { x: number; y: number; children: string }) {
-  const color = useResolvedColor('text-on-sky/[0.62]');
+  const color = useResolvedColor('text-muted');
   return (
     <SvgText
       x={x}
@@ -59,8 +59,8 @@ function DialLabel({ x, y, children }: { x: number; y: number; children: string 
 }
 
 function DialCenter({ value, unit }: { value: string; unit: string }) {
-  const valueColor = useResolvedColor('text-on-sky');
-  const unitColor = useResolvedColor('text-on-sky/70');
+  const valueColor = useResolvedColor('text-foreground');
+  const unitColor = useResolvedColor('text-muted');
   return (
     <>
       <SvgText
@@ -102,7 +102,7 @@ interface WeatherCompassProps {
 export function WeatherCompass({ size, direction, value, unit }: WeatherCompassProps) {
   const { t } = useTranslation('weather');
   const dial = toCompassDial(direction);
-  const needleColor = useResolvedColor('text-on-sky');
+  const needleColor = useResolvedColor('text-accent');
 
   return (
     <Svg width={size} height={size} viewBox={DIAL_VIEWBOX} accessible={false}>
@@ -139,7 +139,7 @@ interface WeatherPressureGaugeProps {
 export function WeatherPressureGauge({ size, pressure }: WeatherPressureGaugeProps) {
   const { t } = useTranslation('weather');
   const gauge = toPressureGauge(pressure);
-  const needleColor = useResolvedColor('text-on-sky');
+  const needleColor = useResolvedColor('text-accent');
 
   return (
     <Svg width={size} height={size} viewBox={DIAL_VIEWBOX} accessible={false}>

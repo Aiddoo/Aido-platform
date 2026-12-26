@@ -166,7 +166,7 @@ composition-root(프로세스 수명) → DIProvider: createAppContainer(ports)(
   - `shared/ui/bottom-sheet/keyboard-bottom-sheet`의 열린 시트 수: 키보드 컨트롤러가 네이티브 전역 하나라 수도 그 수명을 따른다
   - `shared/infra/logger/global-logger`: DI 밖(루트 오류 화면의 문의 메일 `bootstrap/navigation/open-support-mail.ts`, 접근성 설정 store, 위젯 진입점, 빌드 설정 `shared/config/env.ts`, DI 밖 `createAppQueryClient`가 만드는 캐시의 `bootstrap/query/mutation-error-feedback-cache.ts`·`query-cache-persistence.ts`)이 쓰는 로거. `composition-root`가 한 번 정한다
   - `core/events/*`의 이벤트 채널 리스너와 `event-channel`의 리스너 오류 보고기: `core`는 DI를 모른다. 구독은 해제 함수를 돌려주고 보고기는 `DIProvider`가 마운트 때 건다
-  - 접근성 설정 store(`shared/hooks/use-is-reduce-motion-enabled`, `shared/hooks/use-is-reduce-transparency-enabled`): OS 설정 하나를 구독 하나로 나눠 읽는다. 모션 줄이기는 DI 밖(루트 오류 화면)에서도 그리는 `shared/ui`가 읽는다
+  - 접근성 설정 store(`shared/hooks/use-is-reduce-motion-enabled`): OS 설정 하나를 구독 하나로 나눠 읽는다. 모션 줄이기는 DI 밖(루트 오류 화면)에서도 그리는 `shared/ui`가 읽는다
   - `shared/infra/storage/widget-storage.android`, `shared/infra/app-lifecycle/react-native-app-lifecycle-gateway`: 위젯만 깨어난 헤드리스 프로세스에는 앱 트리·DI가 없다. 그 진입점(`bootstrap/providers/register-widget-task-handler`)과 앱 조립(`bootstrap/providers/create-widget-bridge`)이 같은 저장소로 `AndroidWidgetService`를 만든다
   - `features/billing/subscription/components/plan-picker`의 보고한 스토어 진단 코드(`WeakMap<ErrorReporter, Set<string>>`): 같은 스토어 설정 문제를 앱 실행마다 한 번만 남긴다. 마운트 수명 DI store는 루트 "다시 시도"마다 새로 만들어져 다시 보낸다. 키가 프로세스 수명 `ErrorReporter`라 그 수명을 따른다
   - React 밖 cache helper가 부르는 `shared/utils/create-optimistic-id`(프로세스 안에서 겹치지 않아야 한다)와 `features/planning/todo/queries/todo-cache`의 쓰기 순번(`WeakMap<QueryClient, number>`, 먼저 시작해 늦게 끝난 쓰기 사이를 센다. `QueryClient` 수명을 따른다)
@@ -186,7 +186,7 @@ composition-root(프로세스 수명) → DIProvider: createAppContainer(ports)(
 - `create-device-ports`·`composition-root`, `app/_layout.tsx`의 루트 오류 보고기, `bootstrap/navigation/open-support-mail.ts`(루트 경계의 문의 메일): 조립하는 곳이거나 Provider 밖에서 그려진다
 - 위젯 헤드리스 진입점(`bootstrap/providers/register-widget-task-handler`), `shared/infra/device/device-info.ts`의 시작 상수, DI보다 위의 Provider: 앱 트리·DI가 없거나 DI보다 먼저다
 - `expo-router`(route와 route 경계 훅), `shared/config/env.ts`의 `expo-constants`, 루트 레이아웃과 로그인 첫 화면(`app/(auth)/login.tsx`)의 `expo-splash-screen`: 포트로 숨기지 않는 라이브러리다
-- `react-native`의 `AccessibilityInfo` 알림(`announceForAccessibility*`)을 직접 부르는 3곳(`shared/ui/offline-banner/offline-banner.tsx`, `shared/ui/input/field-message.tsx`, `features/billing/subscription/components/subscription-result.tsx`): 설정 읽기·구독은 `useIsReduceMotionEnabled`·`useIsReduceTransparencyEnabled`가 맡고, 스크린리더에 한 번 읽어 주는 호출만 남는다
+- `react-native`의 `AccessibilityInfo` 알림(`announceForAccessibility*`)을 직접 부르는 3곳(`shared/ui/offline-banner/offline-banner.tsx`, `shared/ui/input/field-message.tsx`, `features/billing/subscription/components/subscription-result.tsx`): 설정 읽기·구독은 `useIsReduceMotionEnabled`가 맡고, 스크린리더에 한 번 읽어 주는 호출만 남는다
 
 ## 공개 면
 

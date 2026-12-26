@@ -12,6 +12,4 @@ export interface ResultProps extends Omit<VStackProps, 'children'> {
   placement?: 'screen' | 'inline';
   /** 헤더와 이 안내 사이에 있는 탭·검색칸의 높이 */
   offsetTop?: number;
-  /** 하늘처럼 늘 어두운 배경 위에서는 `onSky` */
-  tone?: 'neutral' | 'onSky';
 }

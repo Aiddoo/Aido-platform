@@ -1,5 +1,8 @@
 import type { LocationUnavailableReason } from '../domains/location-reading.model';
 
+/** `notRegistered`는 위치는 찾았는데 서버에 등록하지 못한 것이다 */
+export type LocationRecoveryReason = LocationUnavailableReason | 'notRegistered';
+
 const COPY = {
   servicesOff: {
     title: 'locationRecovery.servicesOff.title',
@@ -13,14 +16,20 @@ const COPY = {
     savedLocationNotice: 'locationRecovery.notFound.savedLocationNotice',
     action: 'locationRecovery.notFound.action',
   },
-} as const satisfies Record<LocationUnavailableReason, object>;
+  notRegistered: {
+    title: 'screen.loadFailed',
+    description: 'locationRecovery.notRegistered.description',
+    savedLocationNotice: 'locationRecovery.notRegistered.savedLocationNotice',
+    action: 'locationRecovery.notRegistered.action',
+  },
+} as const satisfies Record<LocationRecoveryReason, object>;
 
 /** 찾는 동안은 버튼 글자만 바꿔 크기를 지키고 지금 하는 일을 알린다 */
 export function getLocationRecoveryCopy({
   reason,
   isFinding,
 }: {
-  reason: LocationUnavailableReason;
+  reason: LocationRecoveryReason;
   isFinding: boolean;
 }) {
   const copy = COPY[reason];

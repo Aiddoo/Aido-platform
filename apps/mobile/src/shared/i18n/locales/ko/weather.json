@@ -287,6 +287,11 @@
       "description": "찾는 대로 바로 날씨를 보여드려요",
       "action": "위치 다시 찾기",
       "savedLocationNotice": "현재 위치를 못 찾아 저장된 위치로 보여드려요"
+    },
+    "notRegistered": {
+      "description": "잠시 뒤 자동으로 다시 불러와요",
+      "action": "다시 시도",
+      "savedLocationNotice": "지금은 저장된 위치로 보여드려요"
     }
   },
   "screen": {

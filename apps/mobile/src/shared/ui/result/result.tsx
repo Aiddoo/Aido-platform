@@ -21,14 +21,12 @@ export function Result({
   button,
   placement = 'screen',
   offsetTop = 0,
-  tone = 'neutral',
   className,
   style,
   ...props
 }: ResultProps) {
   const screenOffset = useScreenOffset(offsetTop);
   const isInline = placement === 'inline';
-  const isOnSky = tone === 'onSky';
 
   return (
     <VStack
@@ -43,7 +41,6 @@ export function Result({
         size="b1"
         weight="bold"
         align="center"
-        color={isOnSky ? 'onSky' : 'default'}
         accessibilityRole="header"
         accessibilityLiveRegion="polite"
         textBreakStrategy="highQuality"
@@ -53,12 +50,7 @@ export function Result({
       {description != null && description.length > 0 && (
         <>
           <Spacing size={4} />
-          <Text
-            size="b4"
-            align="center"
-            color={isOnSky ? 'onSky' : 'muted'}
-            textBreakStrategy="highQuality"
-          >
+          <Text size="b4" align="center" color="muted" textBreakStrategy="highQuality">
             {description}
           </Text>
         </>

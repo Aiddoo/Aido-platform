@@ -14,7 +14,13 @@ import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.tes
 import type { TodoResponse } from '@src/features/planning/todo/schemas/todo-response.schema';
 import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
 import { fail, ok } from '@src/shared/errors';
-import { createAnalyticsStub, createTestDi, getTrackedEvents } from '@src/testing/core';
+import { ServerError } from '@src/shared/errors/infra-error';
+import {
+  createAnalyticsStub,
+  createTestDi,
+  getTrackedEvents,
+  silenceConsole,
+} from '@src/testing/core';
 import { layoutSheetRoute } from '@src/testing/layout';
 import { renderAppRoute } from '@src/testing/render-route-hook';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
@@ -78,7 +84,7 @@ function createRainyReportDto(overrides: Partial<WeatherReportResponse> = {}) {
 interface OpenSheetOptions {
   /** 알림·브리핑이 여는 옮기기 링크의 query */
   link: string;
-  report?: WeatherReportResponse;
+  report?: WeatherReportResponse | (() => Promise<never>);
   todos?: readonly TodoResponse[];
 }
 
@@ -88,7 +94,10 @@ async function openSheet({
   report = createRainyReportDto(),
   todos = [WALK, GROCERY, LAUNDRY],
 }: OpenSheetOptions) {
-  const httpClient = createWeatherHttpClient({ report: ok(report), todos });
+  const httpClient = createWeatherHttpClient({
+    report: typeof report === 'function' ? report : ok(report),
+    todos,
+  });
   const analytics = createAnalyticsStub();
   const route = await renderAppRoute(
     {
@@ -173,6 +182,26 @@ describe('WeatherRescheduleSheetRoute', () => {
       expect(countGetRequests(httpClient)[REPORT_PATH]).toBe(1);
       expect(countGetRequests(httpClient)[TODOS_PATH]).toBe(1);
       expect(countGetRequests(httpClient)['v1/auth/preference']).toBe(1);
+    });
+
+    it('날씨를 받지 못하면 시트 안에서 안내하고, 다시 시도하면 옮기기 버튼까지 돌아온다', async () => {
+      // Given
+      silenceConsole('error');
+      const { httpClient } = await openSheet({
+        link: 'todoIds=7,8&reason=rain',
+        report: () => Promise.reject(new ServerError(503)),
+      });
+      // 리포트는 두 번까지 다시 시도한 뒤에 실패를 알린다
+      await act(() => jest.advanceTimersByTimeAsync(10 * SECOND_MS));
+      const retry = await screen.findByRole('button', { name: '다시 시도' });
+      expect(getSubmitButton(0)).toBeDisabled();
+      respondWeather(httpClient, { report: ok(createRainyReportDto()), todos: [WALK, GROCERY] });
+
+      // When
+      await fireEvent.press(retry);
+
+      // Then
+      await waitFor(() => expect(getSubmitButton(2)).toBeEnabled());
     });
 
     it('링크가 일부만 가리키면 그 할 일만 보인다', async () => {

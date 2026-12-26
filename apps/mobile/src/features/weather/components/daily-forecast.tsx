@@ -11,9 +11,7 @@ import { type Instant } from '@src/shared/date/instant';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
-import { CalendarIcon } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
+import { Box, CalendarIcon, HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { useQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { range, round, zip } from 'es-toolkit';
 import { Accordion, PressableFeedback } from 'heroui-native';
@@ -21,17 +19,12 @@ import { memo, type PropsWithChildren, useMemo } from 'react';
 import { Easing, FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import {
-  PRECIPITATION_CHANCE_TEXT_CLASS,
-  TODO_DOT_COLOR,
-} from '../constants/weather-colors.constants';
-import {
   FORECAST_DAYS,
   LABELED_PRECIPITATION_CHANCE_MIN_PERCENT,
 } from '../constants/weather.constants';
 import type { ForecastDay } from '../domains/forecast-day.model';
 import { useLocationDateFormat } from '../hooks/use-location-date-format';
 import { useTemperatureUnit } from '../hooks/use-temperature-unit';
-import { useWeatherSurface } from '../hooks/use-weather-surface';
 import {
   useGetForecastCompletionsQueriesOptions,
   useGetWeatherReportQueryOptions,
@@ -86,7 +79,7 @@ export function DailyForecast() {
   }
 
   return (
-    <WeatherCard className="gap-0 pb-1.5">
+    <WeatherCard className="gap-0 pb-2">
       <DailyForecast.Header count={weather.daily.length} />
       <Accordion hideSeparator className="mt-2">
         {zip(weather.daily, bars).map(([day, bar]) => {
@@ -121,12 +114,8 @@ function DailyForecastHeader({ count }: { count: number }) {
   return (
     <HStack align="center" justify="between" gap={8}>
       <HStack align="center" gap={6} accessibilityRole="header" className="flex-1">
-        <CalendarIcon
-          width={titleIconSize}
-          height={titleIconSize}
-          colorClassName="text-on-sky/[0.62]"
-        />
-        <Text size="b4" className="text-on-sky/[0.62]" numberOfLines={1}>
+        <CalendarIcon width={titleIconSize} height={titleIconSize} colorClassName="text-muted" />
+        <Text size="b4" color="muted" numberOfLines={1}>
           {t('daily.title', { count })}
         </Text>
       </HStack>
@@ -137,8 +126,8 @@ function DailyForecastHeader({ count }: { count: number }) {
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Box className="size-1.5 rounded-full" style={{ backgroundColor: TODO_DOT_COLOR }} />
-        <Text size="e1" className="text-on-sky/[0.62]" numberOfLines={1}>
+        <Box className="size-1.5 rounded-full bg-accent" />
+        <Text size="e1" color="muted" numberOfLines={1}>
           {t('daily.todoDay')}
         </Text>
       </HStack>
@@ -187,11 +176,7 @@ DailyForecast.Item = memo(function Item({
   const wind = day.windSpeedMax ?? day.windGustMax;
 
   return (
-    <Accordion.Item
-      value={day.date}
-      layout={ROW_LAYOUT}
-      className="border-t-[0.5px] border-on-sky/[0.16]"
-    >
+    <Accordion.Item value={day.date} layout={ROW_LAYOUT} className="border-t border-separator">
       <Accordion.Trigger asChild>
         <PressableFeedback
           accessibilityRole="button"
@@ -203,12 +188,10 @@ DailyForecast.Item = memo(function Item({
         >
           {/* oxlint-disable-next-line aido/spacing-scale -- 요일 아이콘과 글자 사이. 규격 단계 사이 5px을 쓴다 */}
           <HStack align="center" gap={5} style={{ width: width('day') }}>
-            <Text size="b1" color="onSky" numberOfLines={1} className="shrink">
+            <Text size="b1" numberOfLines={1} className="shrink">
               {label}
             </Text>
-            {hasTodo && (
-              <Box className="size-1.5 rounded-full" style={{ backgroundColor: TODO_DOT_COLOR }} />
-            )}
+            {hasTodo && <Box className="size-1.5 rounded-full bg-accent" />}
           </HStack>
           <VStack align="center" style={{ width: width('icon') }}>
             <WeatherIcon
@@ -218,11 +201,7 @@ DailyForecast.Item = memo(function Item({
               height={ICON_SIZE}
             />
             {LABELED_PRECIPITATION_CHANCE_MIN_PERCENT <= day.precipitationChance && (
-              <Text
-                size="e2"
-                weight="semibold"
-                className={cn('tabular-nums', PRECIPITATION_CHANCE_TEXT_CLASS)}
-              >
+              <Text size="e2" weight="semibold" color="info" className="tabular-nums">
                 {t('details.percentValue', { value: day.precipitationChance })}
               </Text>
             )}
@@ -231,7 +210,8 @@ DailyForecast.Item = memo(function Item({
             size="b1"
             numberOfLines={1}
             align="end"
-            className="text-on-sky/50 tabular-nums"
+            color="muted"
+            className="tabular-nums"
             style={{ width: width('low') }}
           >
             {formatDegrees(low)}
@@ -239,7 +219,6 @@ DailyForecast.Item = memo(function Item({
           <DailyForecast.TemperatureBar day={day} bar={bar} nowPosition={nowPosition} />
           <Text
             size="b1"
-            color="onSky"
             numberOfLines={1}
             align="end"
             className="tabular-nums"
@@ -312,10 +291,8 @@ function DailyForecastTemperatureBar({
   bar: TemperatureBar | undefined;
   nowPosition: number | null;
 }) {
-  const { nowRing } = useWeatherSurface();
-
   return (
-    <Box flex={1} className="mx-3 h-[5px] min-w-9 rounded-full bg-black/[0.16]">
+    <Box flex={1} className="mx-3 h-[5px] min-w-9 rounded-full bg-track">
       {bar != null && (
         <Box
           className="absolute inset-y-0 min-w-[5px] rounded-full"
@@ -329,10 +306,10 @@ function DailyForecastTemperatureBar({
       {nowPosition != null && (
         <Box
           // oxlint-disable-next-line aido/no-arbitrary-spacing-class -- 현재 시각 점(size-[15px])의 가운데를 맞추는 절반 값이라 같은 토큰이 없다
-          className="absolute -top-[5px] -ml-[7.5px] size-[15px] items-center justify-center rounded-full"
-          style={{ left: `${nowPosition * 100}%`, backgroundColor: nowRing }}
+          className="absolute -top-[5px] -ml-[7.5px] size-[15px] items-center justify-center rounded-full bg-overlay"
+          style={{ left: `${nowPosition * 100}%` }}
         >
-          <Box className="size-2.5 rounded-full bg-on-sky" />
+          <Box className="size-2.5 rounded-full bg-foreground" />
         </Box>
       )}
     </Box>
@@ -342,7 +319,7 @@ DailyForecast.TemperatureBar = DailyForecastTemperatureBar;
 
 function Fact({ children }: PropsWithChildren) {
   return (
-    <Text size="b4" className="min-w-[45%] flex-1 text-on-sky/[0.78] tabular-nums">
+    <Text size="b4" color="muted" className="min-w-[45%] flex-1 tabular-nums">
       {children}
     </Text>
   );
@@ -350,11 +327,11 @@ function Fact({ children }: PropsWithChildren) {
 
 function PartCard({ title, value }: { title: string; value: string }) {
   return (
-    <VStack flex={1} gap={2} className="rounded-[14px] bg-on-sky/[0.09] px-3 py-2.5">
-      <Text size="e1" className="text-on-sky/60">
+    <VStack flex={1} gap={2}>
+      <Text size="e1" color="muted">
         {title}
       </Text>
-      <Text size="b3" weight="semibold" color="onSky">
+      <Text size="b3" weight="semibold">
         {value}
       </Text>
     </VStack>
@@ -364,11 +341,11 @@ function PartCard({ title, value }: { title: string; value: string }) {
 function DailyForecastLoading() {
   return (
     <WeatherCard>
-      <TextSkeleton size="b4" className="w-24 opacity-40" />
+      <TextSkeleton size="b4" className="w-24" />
       {range(FORECAST_DAYS).map((index) => (
         <HStack key={index} align="center" gap={10} className="min-h-14">
-          <TextSkeleton size="b1" className="w-14 opacity-40" />
-          <TextSkeleton size="b1" className="flex-1 opacity-40" />
+          <TextSkeleton size="b1" className="w-14" />
+          <TextSkeleton size="b1" className="flex-1" />
         </HStack>
       ))}
     </WeatherCard>

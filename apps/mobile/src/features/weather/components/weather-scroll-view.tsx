@@ -1,8 +1,8 @@
-import { useDeviceTraits } from '@src/bootstrap/providers/di-context';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useShownHeaderHeight } from '@src/shared/hooks/use-shown-header-height';
 import { AUTOMATIC_SCROLL_EDGES, Box, StyledSafeAreaView } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useQueryClient } from '@tanstack/react-query';
 import { type PropsWithChildren } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Canvas, LinearGradient, Mask, mix, Rect, vec } from 'react-native-skia';
 import { useUniwind } from 'uniwind';
 
+import { useIsWeatherSkyShown } from '../hooks/use-is-weather-sky-shown';
 import { useWeatherScene } from '../hooks/use-weather-scene';
 import { refreshWeather } from '../queries/weather-cache';
 import { ScrimLayer } from './weather-scene-canvas/scrim-layer';
@@ -37,9 +38,9 @@ export function WeatherScrollView({
   bottomPadding = SCREEN_BOTTOM_PADDING,
 }: WeatherScrollViewProps) {
   const queryClient = useQueryClient();
-  const { hasSystemScrollEdgeEffect } = useDeviceTraits();
   const headerHeight = useShownHeaderHeight();
   const insets = useSafeAreaInsets();
+  const isSkyShown = useIsWeatherSkyShown();
   const [isRefreshing, refresh] = useRefresh(() => refreshWeather(queryClient));
 
   return (
@@ -53,7 +54,7 @@ export function WeatherScrollView({
         }}
         refreshControl={
           <RefreshControl
-            tintColorClassName="accent-on-sky"
+            tintColorClassName={cn('accent-muted', isSkyShown && 'accent-on-sky')}
             progressViewOffset={IS_IOS ? undefined : headerHeight}
             refreshing={isRefreshing}
             onRefresh={refresh}
@@ -62,9 +63,7 @@ export function WeatherScrollView({
       >
         <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>{children}</StyledSafeAreaView>
       </ScrollView>
-      {!hasSystemScrollEdgeEffect && (
-        <TopFade solidHeight={insets.top} height={headerHeight + TOP_FADE_EXTENT} />
-      )}
+      {isSkyShown && <TopFade solidHeight={insets.top} height={headerHeight + TOP_FADE_EXTENT} />}
     </Box>
   );
 }

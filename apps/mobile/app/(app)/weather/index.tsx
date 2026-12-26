@@ -44,8 +44,8 @@ import { Suspense } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { match } from 'ts-pattern';
 
-const HERO_TOP = 6;
-const CARDS_TOP = 32;
+const HERO_TOP = 8;
+const CARDS_TOP = 40;
 const CARD_GAP = 12;
 const DEV_BADGE_BOTTOM = 8;
 const COLUMN_STYLE = { maxWidth: WEATHER_COLUMN.maxWidth };
@@ -85,7 +85,9 @@ export default function WeatherScreen() {
                     <WeatherScrollView>
                       <ReadableContent style={COLUMN_STYLE}>
                         <Box className="px-4">
-                          <WeatherLocationNotice />
+                          <WeatherReportGate.Suspense>
+                            <WeatherLocationNotice />
+                          </WeatherReportGate.Suspense>
                         </Box>
 
                         <Spacing size={HERO_TOP} />

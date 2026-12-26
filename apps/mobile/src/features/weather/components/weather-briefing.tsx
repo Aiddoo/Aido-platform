@@ -18,6 +18,7 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
+  Button,
   H4,
   HStack,
   IconButton,
@@ -32,7 +33,6 @@ import {
   VStack,
   WordWrapText,
 } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
 import { useMutation, useQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { mapValues } from 'es-toolkit';
 import { useRouter } from 'expo-router';
@@ -41,10 +41,6 @@ import { Fragment, type ReactNode, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { toWeatherBriefingTodo } from '../apis/weather-briefing.mapper';
-import {
-  HEAT_TEXT_CLASS,
-  PRECIPITATION_CHANCE_TEXT_CLASS,
-} from '../constants/weather-colors.constants';
 import { useTemperatureUnit } from '../hooks/use-temperature-unit';
 import { useWeatherOpenKey } from '../hooks/use-weather-entry-params';
 import { useGetWeatherReportQueryOptions, WeatherReportSelect } from '../queries/weather.queries';
@@ -58,7 +54,6 @@ import {
   getBriefingView,
 } from '../utils/weather-briefing.view-model';
 import { formatTemperature } from '../utils/weather-temperature.view-model';
-import { SkyButton } from './sky-button';
 import { WeatherCard } from './weather-card';
 import { WeatherIcon } from './weather-icon';
 
@@ -141,13 +136,11 @@ function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
   };
 
   return (
-    <WeatherCard className="gap-0 p-4">
+    <WeatherCard className="gap-0">
       <BriefingHeadline>
-        <H4 color="onSky" accessibilityLabel={t('briefing.headingLabel', { headline })}>
-          {headline}
-        </H4>
+        <H4 accessibilityLabel={t('briefing.headingLabel', { headline })}>{headline}</H4>
         {view.body != null && (
-          <WordWrapText size="b3" className="text-on-sky/80">
+          <WordWrapText size="b3" color="muted">
             {translate(view.body)}
           </WordWrapText>
         )}
@@ -157,14 +150,14 @@ function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
         <VStack className="mt-3">
           {visibleRows.map((row) => (
             <Fragment key={row.todo.todoId}>
-              <Separator thickness={0.5} className="bg-on-sky/[0.18]" />
+              <Separator />
               <WeatherBriefing.Item row={row} />
             </Fragment>
           ))}
         </VStack>
       )}
       {hiddenCount > 0 && (
-        <TextButton tone="onSky" className="min-h-11 self-center" onPress={showHiddenTodos}>
+        <TextButton className="min-h-11 self-center" onPress={showHiddenTodos}>
           {t('briefing.more', { count: hiddenCount })}
         </TextButton>
       )}
@@ -174,9 +167,9 @@ function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
           <Spacing size={12} />
           {match(action)
             .with({ kind: 'reschedule' }, (reschedule) => (
-              <SkyButton onPress={() => openReschedule(reschedule)}>
+              <Button variant="secondary" onPress={() => openReschedule(reschedule)}>
                 {translate(reschedule.label)}
-              </SkyButton>
+              </Button>
             ))
             .with({ kind: 'suggestTodo' }, (suggestTodo) => (
               <SuggestTodoButton action={suggestTodo} />
@@ -219,14 +212,13 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
       <Text
         size="b3"
         weight="bold"
-        className={cn(
-          'tabular-nums',
-          match(row.hazard)
-            .with('wet', () => PRECIPITATION_CHANCE_TEXT_CLASS)
-            .with('heat', () => HEAT_TEXT_CLASS)
-            .with(null, () => 'text-on-sky')
-            .exhaustive(),
-        )}
+        color={match(row.hazard)
+          .returnType<'info' | 'danger' | 'default'>()
+          .with('wet', () => 'info')
+          .with('heat', () => 'danger')
+          .with(null, () => 'default')
+          .exhaustive()}
+        className="tabular-nums"
       >
         {value}
       </Text>
@@ -246,7 +238,6 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
       className="py-1"
       left={
         <TodoRow.Checkbox
-          tone="onSky"
           accessibilityLabel={todo.title}
           color={todo.category.color}
           isSelected={todo.completed}
@@ -262,18 +253,12 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
       }
       contents={
         <>
-          <TodoRow.Label
-            isCompleted={todo.completed}
-            className={cn('text-on-sky', todo.completed && 'text-on-sky/60')}
-          >
-            {todo.title}
-          </TodoRow.Label>
-          <Text size="b4" className="text-on-sky/75 tabular-nums">
+          <TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>
+          <Text size="b4" color="muted" className="tabular-nums">
             {row.isAdviceShown ? `${time} · ${advice}` : time}
           </Text>
           {todo.subTodoProgress != null && (
             <TodoRow.Progress
-              tone="onSky"
               value={todo.subTodoProgress.completed}
               total={todo.subTodoProgress.total}
               color={todo.category.color}
@@ -291,7 +276,7 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
               <MoreIcon
                 width={fontScaledSize(MORE_ICON_SIZE)}
                 height={fontScaledSize(MORE_ICON_SIZE)}
-                colorClassName="text-on-sky/60"
+                colorClassName="text-muted"
               />
             }
             onPress={openActions}
@@ -306,9 +291,9 @@ WeatherBriefing.Item = WeatherBriefingItem;
 /** 받은 뒤와 같은 카드와 제목 자리를 잡는다. 할 일이 몇 개인지는 받아야 안다 */
 function WeatherBriefingLoading() {
   return (
-    <WeatherCard className="gap-0 p-4">
+    <WeatherCard className="gap-0">
       <BriefingHeadline>
-        <TextSkeleton size="t3" className="w-40 opacity-40" />
+        <TextSkeleton size="t3" className="w-40" />
       </BriefingHeadline>
     </WeatherCard>
   );
@@ -323,12 +308,11 @@ function WeatherBriefingError({ reset }: QueryErrorFallbackProps) {
     <WeatherCard>
       <Result
         placement="inline"
-        tone="onSky"
         title={t('weather:briefing.loadFailed')}
         button={
-          <SkyButton size="md" testID="query-error-retry" onPress={reset}>
+          <Result.Button testID="query-error-retry" onPress={reset}>
             {t('common:actions.retry')}
-          </SkyButton>
+          </Result.Button>
         }
       />
     </WeatherCard>
@@ -377,7 +361,11 @@ function SuggestTodoButton({ action }: { action: SuggestTodoAction }) {
     });
   };
 
-  return <SkyButton onPress={openTodoCreate}>{translate(action.label)}</SkyButton>;
+  return (
+    <Button variant="secondary" onPress={openTodoCreate}>
+      {translate(action.label)}
+    </Button>
+  );
 }
 
 function useOpenReschedule() {
