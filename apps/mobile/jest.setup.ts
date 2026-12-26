@@ -60,6 +60,7 @@ jest.mock('expo-linking', () => ({
 jest.mock('expo-splash-screen', () => ({
   hide: jest.fn(),
   preventAutoHideAsync: jest.fn(async () => {}),
+  setOptions: jest.fn(),
 }));
 jest.mock(
   'react-native-safe-area-context',
