@@ -69,6 +69,8 @@ export function getDaySummaryLayout(headerHeight: number) {
   return {
     yarnY: headerHeight + BELOW_HEADER.yarn,
     waveY: headerHeight + BELOW_HEADER.wave,
+    /** 가장 크게 치는 물결의 골보다 위. 여기까지는 늘 주황이다 */
+    groundHeight: headerHeight + BELOW_HEADER.wave - WAVE.depth * (1 + SWELL.growth),
     height: headerHeight + BELOW_HEADER.bottom,
   };
 }

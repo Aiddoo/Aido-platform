@@ -81,7 +81,7 @@ export function TodoDaySummaryBackground({
   const window = useAppWindow();
   const [size, handleLayout] = useLayoutSize();
   const width = size?.width ?? window.width;
-  const { yarnY, waveY, height } = getDaySummaryLayout(headerHeight);
+  const { yarnY, waveY, groundHeight, height } = getDaySummaryLayout(headerHeight);
   const groundColor = useResolvedColor('text-accent-hero');
   const threadColor = useResolvedColor('text-on-sky');
   const { woundRate, loopCount, wavePassage, hop } = useYarnMotion({ dayKey, progress });
@@ -131,6 +131,8 @@ export function TodoDaySummaryBackground({
       onLayout={handleLayout}
       className="absolute inset-0"
     >
+      {/* 물결은 화면이 뜬 뒤에 그려진다. 그동안 흰 상태 표시줄 글자와 제목이 묻히지 않게 바탕을 먼저 깐다 */}
+      <Box className="absolute inset-x-0 top-0 bg-accent-hero" style={{ height: groundHeight }} />
       <Canvas style={{ width, height }}>
         <Path path={groundPath} color={groundColor} />
         {progress != null && (
