@@ -21,11 +21,14 @@ import type {
   TodoCategoryDeletionPlan,
   TodoCategoryDeletionResult,
 } from '../domains/todo-category-deletion.model';
-import { isDeletionPreviewOutdatedError } from '../domains/todo-category.error';
+import {
+  isDeletionPreviewOutdatedError,
+  isDuplicateCategoryNameError,
+} from '../domains/todo-category.error';
 import { TodoCategoryPolicy } from '../domains/todo-category.model';
-import type { TodoCategoryFormValues } from '../schemas/todo-category-form.schema';
 import type {
   TodoCategoryChange,
+  TodoCategoryCreation,
   TodoCategoryReorder,
 } from '../schemas/todo-category-request.schema';
 import {
@@ -56,7 +59,7 @@ export function useCreateTodoCategoryMutationOptions() {
     // 연결이 없을 때 요청을 쥐고 기다리면 저장 시트가 스피너만 돈다. 바로 실패해 입력값을 지킨다
     networkMode: 'always',
     mutationKey: TODO_CATEGORY_MUTATION_KEYS.writes(),
-    mutationFn: async (input: TodoCategoryFormValues) =>
+    mutationFn: async (input: TodoCategoryCreation) =>
       unwrap(await todoCategoryApi.createCategory(input)),
     onMutate: async (input) => {
       await cancelTodoCategories(queryClient);
@@ -65,8 +68,7 @@ export function useCreateTodoCategoryMutationOptions() {
         id: createOptimisticId(),
         name: input.name,
         color: input.color,
-        // 고르는 화면이 아직 없어 서버도 고르지 않은 카테고리로 만든다
-        icon: null,
+        icon: input.icon ?? null,
         sortOrder: TodoCategoryPolicy.calculateNextSortOrder(
           getCachedTodoCategories(queryClient)?.categories ?? [],
         ),
@@ -109,8 +111,9 @@ export function useCreateTodoCategoryMutationOptions() {
       errorFeedback: {
         feature: 'todo',
         fallbackKey: 'todo:toast.categoryAddFailed',
-        // 카테고리 한도는 시트의 한도 게이트가 프리미엄 안내 시트로 안내한다
-        isHandledByFeature: isLimitedFeatureError,
+        // 카테고리 한도는 시트의 한도 게이트가 프리미엄 안내 시트로, 겹친 이름은 이름 칸이 안내한다
+        isHandledByFeature: (error) =>
+          isLimitedFeatureError(error) || isDuplicateCategoryNameError(error),
       },
     },
   });
@@ -128,7 +131,7 @@ export function useUpdateTodoCategoryMutationOptions() {
   const toast = useAppToast();
 
   return mutationOptions({
-    // 오프라인에 멈추면 시트가 잠긴 채 남고 연결되는 순간 이름·색이 바뀐다. 바로 실패해 되돌린다
+    // 오프라인에 멈추면 시트가 잠긴 채 남고 연결되는 순간 이름·색·그림이 바뀐다. 바로 실패해 되돌린다
     networkMode: 'always',
     mutationKey: TODO_CATEGORY_MUTATION_KEYS.writes(),
     mutationFn: async ({ id, input }: UpdateTodoCategoryVariables) =>
@@ -155,19 +158,23 @@ export function useUpdateTodoCategoryMutationOptions() {
         field: getCategoryUpdatedField(previous, variables.input),
       });
     },
-    // 목록을 통째로 되돌리면 그사이 바뀐 할 일 수와 다른 카테고리 변경을 지운다. 이 카테고리의 이름·색만 되돌린다
+    // 목록을 통째로 되돌리면 그사이 바뀐 할 일 수와 다른 카테고리 변경을 지운다. 이 카테고리의 이름·색·그림만 되돌린다
     onError: (_error, { id }, context) => {
       const previous = context?.previous;
       if (previous != null) {
         setTodoCategoriesInCache(queryClient, (result) =>
-          TodoCategoriesPolicy.withCategoryChanged(result, id, pick(previous, ['name', 'color'])),
+          TodoCategoriesPolicy.withCategoryChanged(
+            result,
+            id,
+            pick(previous, ['name', 'color', 'icon']),
+          ),
         );
       }
     },
     // 기다리면 저장한 시트가 목록을 다시 받을 때까지 닫히지 않는다
     onSettled: (_data, error) => {
       if (error == null) {
-        // 할 일 행·달력 점·할 일 상세가 카테고리 이름·색을 함께 보여 준다
+        // 할 일 행·달력 점·할 일 상세가 카테고리 이름·색·그림을 함께 보여 준다
         invalidateCategorizedTodos(queryClient);
         return;
       }
@@ -175,7 +182,13 @@ export function useUpdateTodoCategoryMutationOptions() {
         invalidateTodoCategories(queryClient);
       }
     },
-    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.categoryUpdateFailed' } },
+    meta: {
+      errorFeedback: {
+        feature: 'todo',
+        fallbackKey: 'todo:toast.categoryUpdateFailed',
+        isHandledByFeature: isDuplicateCategoryNameError,
+      },
+    },
   });
 }
 

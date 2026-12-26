@@ -6,8 +6,8 @@ import {
   deliverQueryNotifications,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
-import { act, fireEvent, screen } from '@testing-library/react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { createTodoCategoryWithCount } from '../__tests__/todo-category.fixtures';
 import { TODO_CATEGORY_QUERY_KEYS } from '../queries/todo-category-query-keys';
@@ -15,14 +15,14 @@ import { CategoryEditBottomSheet } from './category-edit-bottom-sheet';
 
 const CATEGORY_ID = 3;
 
-async function renderEditSheet() {
+async function renderEditSheet({ categoryId = CATEGORY_ID } = {}) {
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
   queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
     categories: [createTodoCategoryWithCount({ id: CATEGORY_ID, name: '운동' })],
   });
-  jest.mocked(useLocalSearchParams).mockReturnValue({ categoryId: String(CATEGORY_ID) });
+  jest.mocked(useLocalSearchParams).mockReturnValue({ categoryId: String(categoryId) });
 
   await renderScreen(<CategoryEditBottomSheet />, {
     di: createTestDi({ ports: { httpClient: createHttpClientStub(), queryClient } }),
@@ -33,6 +33,14 @@ async function renderEditSheet() {
 }
 
 describe('CategoryEditBottomSheet', () => {
+  it('이미 지운 카테고리를 링크로 열면 화면을 막지 않고 시트 route를 떠난다', async () => {
+    // When
+    await renderEditSheet({ categoryId: 404 });
+
+    // Then
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+  });
+
   it('칸 오류는 고치는 사이 카테고리를 다시 받아도 남는다', async () => {
     // Given
     const { queryClient } = await renderEditSheet();

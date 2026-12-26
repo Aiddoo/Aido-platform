@@ -34,14 +34,12 @@ onFlowComplete:
 - tapOn:
     id: ${output.ids.category.pickOption(output.target.id)}
 - tapOn:
-    id: ${output.ids.category.pickSubmit}
-- tapOn:
     id: ${output.ids.category.submitButton}
 
 # Then: 목록에서 사라지고 할 일은 고른 카테고리로 옮겨진다
 - extendedWaitUntil:
     notVisible:
-      id: ${output.ids.category.deleteButton(output.category.id)}
+      id: ${output.ids.category.row(output.category.id)}
     timeout: 10000
 - assertTrue:
     condition: ${!output.main.hasCategory(output.category.id)}

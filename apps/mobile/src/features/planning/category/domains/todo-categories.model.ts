@@ -54,7 +54,7 @@ export const TodoCategoriesPolicy = {
   withCategoryChanged(
     result: TodoCategoriesResult,
     categoryId: number,
-    change: Partial<Pick<TodoCategory, 'name' | 'color'>>,
+    change: Partial<Pick<TodoCategory, 'name' | 'color' | 'icon'>>,
   ): TodoCategoriesResult {
     return {
       ...result,

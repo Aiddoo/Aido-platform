@@ -1,83 +1,74 @@
-import { FlashList } from '@shopify/flash-list';
 import { ReorderCoachmark } from '@src/features/device/coachmark/components/reorder-coachmark';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useReorderableList } from '@src/shared/hooks/use-reorderable-list';
+import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
+import {
+  type MovedPosition,
+  type MoveOffset,
+  useReorderableList,
+} from '@src/shared/hooks/use-reorderable-list';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  Button,
-  HStack,
   ListRow,
   MenuIcon,
   QueryErrorFallback,
-  SettingsListGroup,
   Text,
   TextSkeleton,
   VStack,
 } from '@src/shared/ui';
+import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import { cn } from '@src/shared/utils/cn';
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { PressableFeedback, Skeleton } from 'heroui-native';
-import { Fragment, type ReactNode } from 'react';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import ReorderableList, { useIsActive, useReorderableDrag } from 'react-native-reorderable-list';
 
 import type { TodoCategoryWithCount } from '../domains/todo-categories.model';
 import { TodoCategoryPolicy } from '../domains/todo-category.model';
-import { prefetchDeletionPreview } from '../queries/todo-category-cache';
 import { useReorderTodoCategoryMutationOptions } from '../queries/todo-category.mutations';
-import {
-  useGetTodoCategoriesQueryOptions,
-  useGetTodoCategoryDeletionPreviewQueryOptions,
-} from '../queries/todo-category.queries';
+import { useGetTodoCategoriesQueryOptions } from '../queries/todo-category.queries';
+import { CategoryIcon } from './category-icon';
 
-const ROW_TRAILING_FADE_IN_MS = 250;
-// Android는 FlashList 칸 안의 entering이 둘째 줄부터 버튼을 줄 밖 자리에 그려, iOS에서만 스며들게 한다
-const ROW_TRAILING_ENTERING =
-  process.env.EXPO_OS === 'android' ? undefined : FadeIn.duration(ROW_TRAILING_FADE_IN_MS);
+const HANDLE_ICON_SIZE = 18;
+/** 집은 줄이 옅어지지 않게 한다. 렌더마다 새로 만들면 모든 줄이 다시 그려진다 */
+const LIFTED_ROW_ANIMATIONS = { opacity: 1 } as const;
 
-/** 카드 안에 그리는 행만 둔다. 카드와 제목은 화면이 감싼다 */
+/** 누르면 고치고 길게 누르면 옮긴다. 카드와 제목은 화면이 감싼다 */
 export function CategoryList() {
-  const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
-
-  return (
-    <FlashList
-      data={categoriesResult.categories}
-      keyExtractor={(item) => String(item.id)}
-      renderItem={({ item }) => <CategoryList.EditItem category={item} />}
-      ItemSeparatorComponent={SettingsListGroup.Separator}
-    />
-  );
-}
-
-/** 길게 눌러 옮긴다. 끌어 올린 행이 구분선을 끌고 다니지 않게 구분선 없이 그린다 */
-function CategoryListReorder() {
   const { data: categoriesResult, dataUpdatedAt } = useSuspenseQuery(
     useGetTodoCategoriesQueryOptions(),
   );
-  const reorderCategory = useMutation(useReorderTodoCategoryMutationOptions());
-  const reorderableList = useReorderableList({
+  // `useMutation`이 주는 객체는 렌더마다 새것이라 통째로 쓰면 옮기는 함수를 받는 모든 줄이 다시 그려진다
+  const {
+    mutate: reorderCategory,
+    isPending: isReordering,
+    error: reorderError,
+  } = useMutation(useReorderTodoCategoryMutationOptions());
+  const { moveItem, ...reorderableList } = useReorderableList({
     items: categoriesResult.categories,
     updatedAt: dataUpdatedAt,
-    isPending: reorderCategory.isPending,
-    error: reorderCategory.error,
+    isPending: isReordering,
+    error: reorderError,
     getItemId: (category) => category.id,
     isOptimistic: (category) => TodoCategoryPolicy.isOptimisticCategory(category),
     onReorder: ({ instruction: { movedId, targetId, position } }) => {
-      reorderCategory.mutate({
+      reorderCategory({
         id: movedId,
         input: { targetCategoryId: targetId, position },
       });
     },
   });
+  const categoryCount = reorderableList.data.length;
 
   return (
     <ReorderableList
       {...reorderableList}
+      // 켜지 않으면 React Native가 렌더마다 행 함수를 새로 만들어 모든 행이 다시 그려진다
+      strictMode
       shouldUpdateActiveItem
+      cellAnimations={LIFTED_ROW_ANIMATIONS}
       // 목록 위에 나타나면 행이 통째로 밀려 누르려던 곳이 움직인다. 나타나고 닫혀도 행은 그 자리다
       ListFooterComponent={
         TodoCategoryPolicy.canReorder(reorderableList.data) ? (
@@ -86,158 +77,99 @@ function CategoryListReorder() {
           </Box>
         ) : undefined
       }
-      keyExtractor={(item) => String(item.id)}
-      renderItem={({ item }) => <CategoryList.ReorderItem category={item} />}
-    />
-  );
-}
-CategoryList.Reorder = CategoryListReorder;
-
-interface CategoryRowProps {
-  category: TodoCategoryWithCount;
-  right: ReactNode;
-}
-
-function CategoryRow({ category, right }: CategoryRowProps) {
-  const { t } = useTranslation('settings');
-
-  return (
-    <ListRow
-      left={<Box className="size-2 rounded-full" style={{ backgroundColor: category.color }} />}
-      contents={
-        <VStack gap={2}>
-          <Text size="b2" numberOfLines={1}>
-            {category.name}
-          </Text>
-          <Text size="b4" color="muted">
-            {t('categorySettings.todoCount', { count: category.todoCount })}
-          </Text>
-        </VStack>
-      }
-      right={
-        <Animated.View entering={ROW_TRAILING_ENTERING} className="h-9 justify-center">
-          {right}
-        </Animated.View>
-      }
-      horizontalPadding="medium"
-      verticalPadding="medium"
+      keyExtractor={(category) => String(category.id)}
+      renderItem={({ item, index }) => (
+        <CategoryList.Item
+          category={item}
+          isFirst={index === 0}
+          isLast={index === categoryCount - 1}
+          onMove={moveItem}
+        />
+      )}
     />
   );
 }
 
 interface CategoryListItemProps {
   category: TodoCategoryWithCount;
+  isFirst: boolean;
+  isLast: boolean;
+  onMove: (categoryId: number, offset: MoveOffset) => MovedPosition | null;
 }
 
-function CategoryListEditItem({ category }: CategoryListItemProps) {
-  const { t } = useTranslation('common');
+function CategoryListItem({ category, isFirst, isLast, onMove }: CategoryListItemProps) {
+  const { t } = useTranslation('settings');
+  const fontScaledSize = useFontScaledSize();
   const router = useRouter();
   const push = useSingleTap(router.push);
-  const queryClient = useQueryClient();
-  const deletionPreviewOptions = useGetTodoCategoryDeletionPreviewQueryOptions({
-    categoryId: category.id,
-  });
-  const isOptimistic = TodoCategoryPolicy.isOptimisticCategory(category);
-
-  // 시트가 미리보기를 기다리지 않게 route로 넘어가는 동안 받는다
-  const handleDeletePress = useSingleTap(() => {
-    prefetchDeletionPreview(queryClient, deletionPreviewOptions);
-    router.push({
-      pathname: '/todo-categories/[categoryId]/delete',
-      params: { categoryId: category.id },
-    });
-  });
-
-  return (
-    <Box className="rounded-xl">
-      <CategoryRow
-        category={category}
-        right={
-          <HStack align="center" gap={4}>
-            <Button
-              variant="tertiary"
-              size="sm"
-              isDisabled={isOptimistic}
-              onPress={() =>
-                push({
-                  pathname: '/todo-categories/[categoryId]/edit',
-                  params: { categoryId: category.id },
-                })
-              }
-            >
-              {t('actions.edit')}
-            </Button>
-            <Button
-              variant="tertiary"
-              size="sm"
-              isDisabled={isOptimistic}
-              onPress={handleDeletePress}
-              testID={`category-delete-${category.id}`}
-            >
-              {t('actions.delete')}
-            </Button>
-          </HStack>
-        }
-      />
-    </Box>
-  );
-}
-CategoryList.EditItem = CategoryListEditItem;
-
-function CategoryListReorderItem({ category }: CategoryListItemProps) {
-  const fontScaledSize = useFontScaledSize();
   const drag = useReorderableDrag();
-  const isActive = useIsActive();
+  const isHeld = useIsActive();
+  const moveActions = useMoveItemActions({ id: category.id, isFirst, isLast, onMove });
+  const isOptimistic = TodoCategoryPolicy.isOptimisticCategory(category);
+  const todoCount = t('categorySettings.todoCount', { count: category.todoCount });
 
   return (
     <PressableFeedback
+      testID={`category-row-${category.id}`}
+      accessibilityRole="button"
+      accessibilityLabel={category.name}
+      accessibilityValue={{ text: todoCount }}
+      {...getAccessibilityActionProps(isOptimistic ? [] : moveActions)}
+      isDisabled={isOptimistic}
+      onPress={() =>
+        push({
+          pathname: '/todo-categories/[categoryId]/edit',
+          params: { categoryId: category.id },
+        })
+      }
       onLongPress={drag}
-      isDisabled={isActive || TodoCategoryPolicy.isOptimisticCategory(category)}
-      className={cn('rounded-xl', isActive && 'bg-white shadow-md shadow-black/10')}
+      className={cn('rounded-field', isHeld && 'bg-surface shadow-md shadow-black/10')}
     >
-      <CategoryRow
-        category={category}
+      <PressableFeedback.Highlight className="rounded-field" />
+      <ListRow
+        left={<CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />}
+        contents={
+          <VStack gap={2}>
+            <Text size="b2" weight="semibold" numberOfLines={1}>
+              {category.name}
+            </Text>
+            <Text size="b4" color="muted" className="tabular-nums">
+              {todoCount}
+            </Text>
+          </VStack>
+        }
         right={
           <MenuIcon
-            width={fontScaledSize(18)}
-            height={fontScaledSize(18)}
-            colorClassName="text-gray-5"
+            width={fontScaledSize(HANDLE_ICON_SIZE)}
+            height={fontScaledSize(HANDLE_ICON_SIZE)}
+            colorClassName="text-muted"
           />
         }
+        horizontalPadding="medium"
       />
     </PressableFeedback>
   );
 }
-CategoryList.ReorderItem = CategoryListReorderItem;
+CategoryList.Item = CategoryListItem;
 
 // 목록 카드 안에서 기본 오류 안내를 그대로 그린다. SettingsListGroup.Error는 카드를 한 번 더 감싼다
 CategoryList.Error = QueryErrorFallback;
 
+const LOADING_ROW_COUNT = 2;
+
 function CategoryListLoading() {
-  return (
-    <>
-      {range(2).map((index) => (
-        <Fragment key={index}>
-          {index > 0 && <SettingsListGroup.Separator />}
-          <ListRow
-            left={<Skeleton className="size-2 rounded-full" />}
-            contents={
-              <VStack gap={2}>
-                <TextSkeleton size="b2" className="w-20" />
-                <TextSkeleton size="b4" className="w-12" />
-              </VStack>
-            }
-            right={
-              <Box className="h-9 justify-center">
-                <Skeleton className="h-9 w-14 rounded-full" />
-              </Box>
-            }
-            horizontalPadding="medium"
-            verticalPadding="medium"
-          />
-        </Fragment>
-      ))}
-    </>
-  );
+  return range(LOADING_ROW_COUNT).map((index) => (
+    <ListRow
+      key={index}
+      left={<Skeleton className="size-9 rounded-full" />}
+      contents={
+        <VStack gap={2}>
+          <TextSkeleton size="b2" className="w-20" />
+          <TextSkeleton size="b4" className="w-12" />
+        </VStack>
+      }
+      horizontalPadding="medium"
+    />
+  ));
 }
 CategoryList.Loading = CategoryListLoading;

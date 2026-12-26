@@ -20,7 +20,8 @@
   },
   "categoryName": {
     "required": "Please enter a category name",
-    "tooLong": "Use up to {{count, number}} characters for the category name"
+    "tooLong": "Use up to {{count, number}} characters for the category name",
+    "duplicate": "A category with the same name already exists"
   },
   "currentPassword": {
     "required": "Please enter your current password",

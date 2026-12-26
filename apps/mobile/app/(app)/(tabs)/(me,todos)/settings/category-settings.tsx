@@ -1,35 +1,26 @@
 import AddIcon from '@assets/toolbar-icons/add.png';
 import { CategoryList } from '@src/features/planning/category/components/category-list';
 import { useOpenCategoryCreate } from '@src/features/planning/category/hooks/use-open-category-create';
-import {
-  CATEGORY_SETTINGS_VIEW,
-  categorySettingsViewSchema,
-} from '@src/features/planning/category/schemas/category-settings-params.schema';
-import { useView } from '@src/shared/hooks/use-view';
 import { useTranslation } from '@src/shared/i18n';
 import {
   QueryErrorBoundary,
   ReadableContent,
   SettingsListGroup,
   StyledSafeAreaView,
-  ViewTabs,
 } from '@src/shared/ui';
 import { Stack } from 'expo-router';
-import { Tabs } from 'heroui-native';
 import { Suspense } from 'react';
-import { match } from 'ts-pattern';
 
 const ADD_ICON = process.env.EXPO_OS === 'ios' ? 'plus' : AddIcon;
 
 export default function TodoCategorySettingsScreen() {
   const { t } = useTranslation('settings');
-  const [view, setView] = useView('view', categorySettingsViewSchema);
   const openCategoryCreate = useOpenCategoryCreate();
 
   // 목록이 스스로 스크롤해 `SettingsScreenLayout`(ScrollView) 대신 같은 여백의 고정 틀을 쓴다
   return (
-    <StyledSafeAreaView className="flex-1 bg-white" edges={['left', 'right', 'bottom']}>
-      {/* 큰 글꼴에서도 탭과 겹치지 않게 추가는 헤더 오른쪽 주요 동작으로 둔다 */}
+    <StyledSafeAreaView className="flex-1 bg-background" edges={['left', 'right', 'bottom']}>
+      {/* 추가는 목록이 길어도 늘 보이게 헤더 오른쪽 주요 동작으로 둔다 */}
       <Stack.Screen options={{ title: t('titles.categorySettings') }} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
@@ -42,25 +33,10 @@ export default function TodoCategorySettingsScreen() {
       </Stack.Toolbar>
 
       <ReadableContent flex={1} gap={12} className="px-4 pt-5 pb-4">
-        <ViewTabs schema={categorySettingsViewSchema} value={view} onValueChange={setView}>
-          <Tabs.List>
-            <Tabs.Indicator />
-            <Tabs.Trigger value={CATEGORY_SETTINGS_VIEW.edit}>
-              <Tabs.Label>{t('categorySettings.editTab')}</Tabs.Label>
-            </Tabs.Trigger>
-            <Tabs.Trigger value={CATEGORY_SETTINGS_VIEW.reorder}>
-              <Tabs.Label>{t('categorySettings.reorderTab')}</Tabs.Label>
-            </Tabs.Trigger>
-          </Tabs.List>
-        </ViewTabs>
-
-        <SettingsListGroup label={t('categorySettings.listLabel')} className="flex-1">
+        <SettingsListGroup label={t('categorySettings.listLabel')} className="shrink">
           <QueryErrorBoundary fallback={CategoryList.Error}>
             <Suspense fallback={<CategoryList.Loading />}>
-              {match(view)
-                .with(CATEGORY_SETTINGS_VIEW.edit, () => <CategoryList />)
-                .with(CATEGORY_SETTINGS_VIEW.reorder, () => <CategoryList.Reorder />)
-                .exhaustive()}
+              <CategoryList />
             </Suspense>
           </QueryErrorBoundary>
         </SettingsListGroup>

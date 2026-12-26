@@ -20,7 +20,8 @@
   },
   "categoryName": {
     "required": "카테고리 이름을 입력해주세요",
-    "tooLong": "카테고리 이름은 {{count}}자 이내로 입력해주세요"
+    "tooLong": "카테고리 이름은 {{count}}자 이내로 입력해주세요",
+    "duplicate": "같은 이름의 카테고리가 이미 있어요"
   },
   "currentPassword": {
     "required": "현재 비밀번호를 입력해주세요",

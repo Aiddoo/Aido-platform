@@ -34,7 +34,7 @@ onFlowComplete:
 # Then: 카테고리와 그 안의 할 일이 모두 사라진다
 - extendedWaitUntil:
     notVisible:
-      id: ${output.ids.category.deleteButton(output.category.id)}
+      id: ${output.ids.category.row(output.category.id)}
     timeout: 10000
 - assertTrue:
     condition: ${!output.main.hasCategory(output.category.id)}

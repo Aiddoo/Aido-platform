@@ -59,8 +59,6 @@
   },
   "categorySettings": {
     "listLabel": "내 카테고리",
-    "editTab": "카테고리 편집",
-    "reorderTab": "순서 바꾸기",
     "add": "카테고리 추가",
     "todoCount": "할 일 {{count}}개"
   },

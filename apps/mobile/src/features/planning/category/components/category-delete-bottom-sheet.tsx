@@ -6,7 +6,6 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
   BottomSheet,
-  Box,
   Button,
   ButtonGroup,
   ChoiceOption,
@@ -33,7 +32,7 @@ import {
   TodoCategoryDeletionPolicy,
   type TodoCategoryDeletionPreview,
 } from '../domains/todo-category-deletion.model';
-import { type TodoCategory, TodoCategoryPolicy } from '../domains/todo-category.model';
+import { TodoCategoryPolicy } from '../domains/todo-category.model';
 import { useTodoCategoryId } from '../hooks/use-todo-category-params';
 import { useDeleteTodoCategoryMutationOptions } from '../queries/todo-category.mutations';
 import {
@@ -41,7 +40,8 @@ import {
   useGetTodoCategoryDeletionPreviewQueryOptions,
 } from '../queries/todo-category.queries';
 import { toTodoCountBucket } from '../utils/todo-category-analytics';
-import { CategoryPickForm } from './category-pick-form';
+import { CategoryIcon } from './category-icon';
+import { CategoryPicker } from './category-picker';
 
 // 누를 때 미리 받은 미리보기는 대개 이 안에 와서, 확인만 받고 끝날 카테고리에 빈 시트가 잠깐 비치지 않는다
 const LOADING_SHEET_DELAY_MS = 300;
@@ -63,7 +63,8 @@ export function CategoryDeleteBottomSheet() {
 
   useEffect(() => {
     if (category == null) {
-      sheet.close();
+      // 띄운 시트가 없어 닫힘 애니메이션을 기다리면 투명한 route가 화면을 막는다
+      sheet.exit();
     }
   }, [category, sheet]);
 
@@ -89,7 +90,7 @@ export function CategoryDeleteBottomSheet() {
       preview={preview}
       isOpen={sheet.isOpen}
       onOpenChange={sheet.onOpenChange}
-      onClose={() => sheet.close()}
+      onFinish={() => sheet.close()}
     />
   );
 }
@@ -117,8 +118,8 @@ function CategoryDeleteBottomSheetLoading() {
           <TextSkeleton size="b3" className="w-1/2" />
         </VStack>
         <VStack gap={12}>
-          <Skeleton className="h-32 rounded-2xl" />
-          <Skeleton className="h-24 rounded-2xl" />
+          <Skeleton className="h-32 rounded-3xl" />
+          <Skeleton className="h-24 rounded-3xl" />
         </VStack>
       </VStack>
     </BottomSheet>
@@ -141,7 +142,8 @@ function CategoryDeleteBottomSheetError({ reset }: QueryErrorFallbackProps) {
 }
 CategoryDeleteBottomSheet.Error = CategoryDeleteBottomSheetError;
 
-interface CategoryDeleteConfirmBottomSheetProps extends Pick<
+/** 고를 것이 있든 없든 확인 시트와 같은 방법으로 열고 답을 받는다 */
+interface CategoryDeletionSheetProps extends Pick<
   ComponentProps<typeof ConfirmBottomSheet>,
   'isOpen' | 'onOpenChange' | 'onFinish'
 > {
@@ -154,7 +156,7 @@ function CategoryDeleteConfirmBottomSheet({
   category,
   preview,
   ...sheetProps
-}: CategoryDeleteConfirmBottomSheetProps) {
+}: CategoryDeletionSheetProps) {
   const { t } = useTranslation(['todo', 'common']);
   const deleteCategory = useMutation(useDeleteTodoCategoryMutationOptions());
   const deletionPlan = TodoCategoryDeletionPolicy.findDeletionPlan(preview, null);
@@ -182,23 +184,14 @@ function CategoryDeleteConfirmBottomSheet({
   );
 }
 
-interface TodoHandlingBottomSheetProps extends Pick<
-  ComponentProps<typeof BottomSheet>,
-  'isOpen' | 'onOpenChange'
-> {
-  category: TodoCategoryWithCount;
-  preview: TodoCategoryDeletionPreview;
-  onClose: () => void;
-}
-
 /** 지우는 동안에도 끌어내리거나 뒤로 가면 닫힌다. 요청은 이어지고 결과는 mutation이 토스트로 알린다 */
 function TodoHandlingBottomSheet({
   category,
   preview,
   isOpen,
   onOpenChange,
-  onClose,
-}: TodoHandlingBottomSheetProps) {
+  onFinish,
+}: CategoryDeletionSheetProps) {
   const { t } = useTranslation(['todo', 'common']);
   const { trackEvent } = useTrack();
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
@@ -229,7 +222,7 @@ function TodoHandlingBottomSheet({
     if (!nextIsOpen && !isDeletePending && !deleteCategory.isSuccess) {
       trackEvent('category_delete_cancelled', { todo_count_bucket: todoCountBucket });
     }
-    onOpenChange?.(nextIsOpen);
+    onOpenChange(nextIsOpen);
   };
 
   const handleTodoHandlingChange = (value: string) => {
@@ -243,7 +236,10 @@ function TodoHandlingBottomSheet({
     if (deletionPlan == null || isDeletePending) {
       return;
     }
-    deleteCategory.mutate({ id: category.id, deletion: deletionPlan }, { onSuccess: onClose });
+    deleteCategory.mutate(
+      { id: category.id, deletion: deletionPlan },
+      { onSuccess: () => onFinish(true) },
+    );
   };
 
   return (
@@ -253,7 +249,7 @@ function TodoHandlingBottomSheet({
       footer={
         <ButtonGroup
           secondary={
-            <Button variant="tertiary" isDisabled={isDeletePending} onPress={onClose}>
+            <Button variant="tertiary" isDisabled={isDeletePending} onPress={() => onFinish(false)}>
               {t('common:actions.cancel')}
             </Button>
           }
@@ -296,10 +292,9 @@ function TodoHandlingBottomSheet({
             description={t('categoryDelete.move.description')}
           >
             {moveTarget != null && (
-              <MoveTargetRow
-                deletingCategory={category}
-                moveTargetCategoryId={moveTarget.id}
-                onMoveTargetChange={setPickedMoveTargetCategoryId}
+              <MoveTargetInput
+                value={moveTarget.id}
+                onChange={setPickedMoveTargetCategoryId}
                 isDisabled={isDeletePending}
               />
             )}
@@ -359,31 +354,21 @@ function DeletionSummaryText({
   );
 }
 
-interface MoveTargetRowProps extends Omit<
+interface MoveTargetInputProps extends Omit<
   ComponentProps<typeof PressableFeedback>,
   'children' | 'onPress'
 > {
-  deletingCategory: TodoCategory;
-  moveTargetCategoryId: number;
-  onMoveTargetChange: (categoryId: number) => void;
+  value: number;
+  onChange: (categoryId: number) => void;
 }
 
 /** 할 일 작성기의 카테고리 고르기처럼 시트 위 시트에서 바꾼다 */
-function MoveTargetRow({
-  deletingCategory,
-  moveTargetCategoryId,
-  onMoveTargetChange,
-  className,
-  ...props
-}: MoveTargetRowProps) {
-  const { t } = useTranslation(['todo', 'common']);
+function MoveTargetInput({ value, onChange, className, ...props }: MoveTargetInputProps) {
+  const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const openSheet = useOpenSheet();
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
-  const moveTarget = TodoCategoryPolicy.findCategory(
-    categoriesResult.categories,
-    moveTargetCategoryId,
-  );
+  const moveTarget = TodoCategoryPolicy.findCategory(categoriesResult.categories, value);
 
   if (moveTarget == null) {
     return null;
@@ -391,19 +376,14 @@ function MoveTargetRow({
 
   const openMoveTargetPicker = async () => {
     const categoryId = await openSheet<number>((close) => (
-      <QueryErrorBoundary fallback={CategoryPickForm.Error}>
-        <Suspense fallback={<CategoryPickForm.Loading />}>
-          <CategoryPickForm
-            defaultValue={moveTargetCategoryId}
-            filters={(candidate) => TodoCategoryPolicy.isMoveTarget(candidate, deletingCategory)}
-            submitLabel={t('common:actions.confirm')}
-            onSubmit={close}
-          />
+      <QueryErrorBoundary fallback={CategoryPicker.Error}>
+        <Suspense fallback={<CategoryPicker.Loading />}>
+          <MoveTargetPicker value={value} onChange={close} />
         </Suspense>
       </QueryErrorBoundary>
     ));
     if (categoryId != null) {
-      onMoveTargetChange(categoryId);
+      onChange(categoryId);
     }
   };
 
@@ -418,7 +398,13 @@ function MoveTargetRow({
     >
       <PressableFeedback.Highlight className="rounded-field" />
       <ListRow
-        left={<Box className="size-2 rounded-full" style={{ backgroundColor: moveTarget.color }} />}
+        left={
+          <CategoryIcon
+            icon={TodoCategoryPolicy.getIcon(moveTarget)}
+            color={moveTarget.color}
+            size="sm"
+          />
+        }
         contents={
           <Text size="b3" numberOfLines={1}>
             {moveTarget.name}
@@ -428,12 +414,40 @@ function MoveTargetRow({
           <ArrowRightIcon
             width={fontScaledSize(16)}
             height={fontScaledSize(16)}
-            colorClassName="text-gray-6"
+            colorClassName="text-muted"
           />
         }
         horizontalPadding="medium"
         className="rounded-field bg-overlay"
       />
     </PressableFeedback>
+  );
+}
+
+type MoveTargetPickerProps = Omit<ComponentProps<typeof CategoryPicker>, 'filters'>;
+
+/** 누르면 바로 정해진다. 시트가 내려가는 동안 누른 줄에 체크가 옮겨 가 보인다 */
+function MoveTargetPicker({ value, onChange }: MoveTargetPickerProps) {
+  const [deletingCategoryId] = useTodoCategoryId();
+  const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
+  const deletingCategory = TodoCategoryPolicy.findCategory(
+    categoriesResult.categories,
+    deletingCategoryId,
+  );
+  const [selected, setSelected] = useState(value);
+
+  if (deletingCategory == null) {
+    return null;
+  }
+
+  return (
+    <CategoryPicker
+      value={selected}
+      onChange={(categoryId) => {
+        setSelected(categoryId);
+        onChange(categoryId);
+      }}
+      filters={(candidate) => TodoCategoryPolicy.isMoveTarget(candidate, deletingCategory)}
+    />
   );
 }

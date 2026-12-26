@@ -14,7 +14,10 @@ import type {
 } from '../domains/todo-category-deletion.model';
 import type { TodoCategory } from '../domains/todo-category.model';
 import type { TodoCategoryFormValues } from '../schemas/todo-category-form.schema';
-import type { TodoCategoryRemoval } from '../schemas/todo-category-request.schema';
+import type {
+  TodoCategoryChange,
+  TodoCategoryRemoval,
+} from '../schemas/todo-category-request.schema';
 
 export function toTodoCategoryWithCount(dto: TodoCategoryWithCountDto): TodoCategoryWithCount {
   return {
@@ -56,7 +59,15 @@ export function toTodoCategoryDeletionResult(
 }
 
 export function toTodoCategoryFormValues(category: TodoCategory): TodoCategoryFormValues {
-  return pick(category, ['name', 'color']);
+  return pick(category, ['name', 'color', 'icon']);
+}
+
+/** 고르지 않은 그림(null)은 보내지 않는다. 이 앱이 모르는 새 그림을 이름만 바꿔도 지우는 일을 막는다 */
+export function toTodoCategoryChange({
+  icon,
+  ...fields
+}: TodoCategoryFormValues): TodoCategoryChange {
+  return { ...fields, ...(icon != null && { icon }) };
 }
 
 /** 처리 방식을 생략하면 서버는 출시 앱의 규칙(할 일이 있으면 옮길 곳 필수)으로 지운다 */
