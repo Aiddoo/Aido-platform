@@ -3,7 +3,6 @@ import { DevOverrideBadge } from '@src/features/weather/components/dev-override-
 import { HourlyForecast } from '@src/features/weather/components/hourly-forecast';
 import { NextHourPrecipitation } from '@src/features/weather/components/next-hour-precipitation';
 import { WeatherAirQuality } from '@src/features/weather/components/weather-air-quality';
-import { WeatherAlerts } from '@src/features/weather/components/weather-alerts';
 import { WeatherAttribution } from '@src/features/weather/components/weather-attribution';
 import { WeatherBackground } from '@src/features/weather/components/weather-background';
 import { WeatherBriefing } from '@src/features/weather/components/weather-briefing';
@@ -101,10 +100,6 @@ export default function WeatherScreen() {
                         <Spacing size={CARDS_TOP} />
 
                         <VStack gap={CARD_GAP} style={CARDS_STYLE}>
-                          {/* 특보는 대부분 없어서 자리를 미리 잡으면 로딩 뒤 화면이 당겨진다. 자리를 두지 않는다. */}
-                          <WeatherReportGate.Suspense fallback={null}>
-                            <WeatherAlerts />
-                          </WeatherReportGate.Suspense>
                           <QueryErrorBoundary fallback={WeatherBriefing.Error}>
                             <Suspense fallback={<WeatherBriefing.Loading />}>
                               <WeatherBriefing />

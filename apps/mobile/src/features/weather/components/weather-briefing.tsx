@@ -1,5 +1,4 @@
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
-import { useMyMascotCoat } from '@src/features/identity/user/hooks/use-my-mascot-coat';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import { useToggleTodoWithReviewMutationOptions } from '@src/features/planning/todo/hooks/use-toggle-todo-with-review-mutation-options';
 import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
@@ -22,10 +21,9 @@ import {
   H4,
   HStack,
   IconButton,
-  Mascot,
   MoreIcon,
+  QueryErrorFallback,
   type QueryErrorFallbackProps,
-  Result,
   Spacing,
   Text,
   TextButton,
@@ -37,7 +35,7 @@ import { useMutation, useQuery, useSuspenseQueries, useSuspenseQuery } from '@ta
 import { mapValues } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { Separator } from 'heroui-native';
-import { Fragment, type ReactNode, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { toWeatherBriefingTodo } from '../apis/weather-briefing.mapper';
@@ -137,14 +135,14 @@ function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
 
   return (
     <WeatherCard className="gap-0">
-      <BriefingHeadline>
+      <VStack gap={4}>
         <H4 accessibilityLabel={t('briefing.headingLabel', { headline })}>{headline}</H4>
         {view.body != null && (
           <WordWrapText size="b3" color="muted">
             {translate(view.body)}
           </WordWrapText>
         )}
-      </BriefingHeadline>
+      </VStack>
 
       {visibleRows.length > 0 && (
         <VStack className="mt-3">
@@ -292,9 +290,7 @@ WeatherBriefing.Item = WeatherBriefingItem;
 function WeatherBriefingLoading() {
   return (
     <WeatherCard className="gap-0">
-      <BriefingHeadline>
-        <TextSkeleton size="t3" className="w-40" />
-      </BriefingHeadline>
+      <TextSkeleton size="t3" className="w-40" />
     </WeatherCard>
   );
 }
@@ -302,19 +298,11 @@ WeatherBriefing.Loading = WeatherBriefingLoading;
 
 /** 오늘 할 일을 받지 못해도 날씨는 그대로 보이도록 브리핑 자리에서만 다시 시도를 안내한다. */
 function WeatherBriefingError({ reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation(['weather', 'common']);
+  const { t } = useTranslation('weather');
 
   return (
     <WeatherCard>
-      <Result
-        placement="inline"
-        title={t('weather:briefing.loadFailed')}
-        button={
-          <Result.Button testID="query-error-retry" onPress={reset}>
-            {t('common:actions.retry')}
-          </Result.Button>
-        }
-      />
+      <QueryErrorFallback placement="inline" title={t('briefing.loadFailed')} reset={reset} />
     </WeatherCard>
   );
 }
@@ -325,20 +313,6 @@ function WeatherBriefingEmpty() {
   return null;
 }
 WeatherBriefing.Empty = WeatherBriefingEmpty;
-
-/** 카드의 첫머리. 회원이 고른 고양이가 글 오른쪽에 앉고, 불러오는 동안에도 자리를 지킨다 */
-function BriefingHeadline({ children }: { children: ReactNode }) {
-  const coat = useMyMascotCoat();
-
-  return (
-    <HStack gap={12} align="center">
-      <VStack flex={1} gap={4}>
-        {children}
-      </VStack>
-      <Mascot pose="holding" coat={coat} className="h-16" />
-    </HStack>
-  );
-}
 
 /** 제안만 한다. 저장은 사용자가 고친 뒤 할 일 추가 시트가 한다 */
 function SuggestTodoButton({ action }: { action: SuggestTodoAction }) {

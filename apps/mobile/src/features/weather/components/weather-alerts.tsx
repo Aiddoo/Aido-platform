@@ -6,21 +6,27 @@ import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { useTranslation } from '@src/shared/i18n';
-import { ArrowRightIcon, HStack, Text, VStack } from '@src/shared/ui';
+import { ArrowRightIcon, HStack, Text } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { PressableFeedback } from 'heroui-native';
+import type { ReactNode } from 'react';
 
+import { SKY_TEXT_SHADOW } from '../constants/weather-colors.constants';
 import { type WeatherAlert, WeatherAlertPolicy } from '../domains/weather-alert.model';
 import { useFormatLocalTime, useLocationDateFormat } from '../hooks/use-location-date-format';
 import { useGetWeatherReportQueryOptions, WeatherReportSelect } from '../queries/weather.queries';
-import { WeatherCard } from './weather-card';
 import { WeatherIcon } from './weather-icon';
 
-const GLYPH_SIZE = 24;
-const CHEVRON_SIZE = 14;
+const GLYPH_SIZE = 18;
+const CHEVRON_SIZE = 12;
 
-/** 서버가 심각도 순으로 보내므로 가장 심각한 특보 하나만 카드로 보이고 나머지는 개수로 알린다 */
-export function WeatherAlerts() {
+interface WeatherAlertsProps {
+  /** 특보가 없을 때 같은 자리에 두는 것 */
+  fallback?: ReactNode;
+}
+
+/** 서버가 심각도 순으로 보내므로 가장 심각한 특보 하나만 기온 아래 한 줄로 보이고 나머지는 개수로 알린다 */
+export function WeatherAlerts({ fallback = null }: WeatherAlertsProps) {
   // select가 지금 시각으로 만료된 특보를 빼므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
   const { data: weather } = useSuspenseQuery({
@@ -30,7 +36,7 @@ export function WeatherAlerts() {
   const [mostSevere, ...rest] = weather.alerts;
 
   if (mostSevere == null) {
-    return <WeatherAlerts.Empty />;
+    return fallback;
   }
   return (
     <WeatherAlerts.Item
@@ -85,28 +91,38 @@ function WeatherAlertsItem({ alert, otherCount, timezone, now }: WeatherAlertIte
       accessibilityRole="link"
       accessibilityLabel={t('alerts.label', { title, subtitle })}
       accessibilityHint={t('alerts.openDetails')}
+      className="mt-2 min-h-11 items-center justify-center px-2"
       onPress={handlePress}
     >
-      <WeatherCard tone="alert">
-        <HStack gap={12} align="center">
-          <WeatherIcon.Glyph glyph="warning" width={glyphSize} height={glyphSize} />
-          <VStack flex={1} gap={1}>
-            <Text size="b2" weight="semibold" className="leading-[22px] tracking-[-0.3px]">
-              {title}
-            </Text>
-            <Text size="b4" color="muted" className="leading-[18px]">
-              {subtitle}
-            </Text>
-          </VStack>
-          <ArrowRightIcon width={chevronSize} height={chevronSize} colorClassName="text-muted" />
-        </HStack>
-      </WeatherCard>
+      <HStack gap={6} align="center">
+        <WeatherIcon.Glyph
+          glyph="warning"
+          variant="mono"
+          colorClassName="text-on-sky"
+          width={glyphSize}
+          height={glyphSize}
+        />
+        <Text
+          size="b3"
+          weight="semibold"
+          color="onSky"
+          align="center"
+          className="shrink"
+          style={SKY_TEXT_SHADOW}
+        >
+          {title}
+        </Text>
+        <ArrowRightIcon
+          width={chevronSize}
+          height={chevronSize}
+          colorClassName="text-on-sky/[0.78]"
+        />
+      </HStack>
+      {/* WeatherKit 이용 조건: 특보에는 발표한 기관의 이름과 상세 링크가 있어야 한다 */}
+      <Text size="b4" align="center" className="text-on-sky/[0.78]" style={SKY_TEXT_SHADOW}>
+        {subtitle}
+      </Text>
     </PressableFeedback>
   );
 }
 WeatherAlerts.Item = WeatherAlertsItem;
-
-function WeatherAlertsEmpty() {
-  return null;
-}
-WeatherAlerts.Empty = WeatherAlertsEmpty;

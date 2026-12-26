@@ -15,13 +15,12 @@ import { useWeatherScene } from '../hooks/use-weather-scene';
 import { refreshWeather } from '../queries/weather-cache';
 import { ScrimLayer } from './weather-scene-canvas/scrim-layer';
 import { SkyGradientLayer } from './weather-scene-canvas/sky-gradient-layer';
+import { WeatherSkyTheme } from './weather-sky-theme';
 
 /** 마지막 카드 아래 여백. 안전 영역에 더한다 */
 const SCREEN_BOTTOM_PADDING = 24;
-/** 헤더 아래로 페이드가 이어지는 길이 */
-const TOP_FADE_EXTENT = 40;
 const IS_IOS = process.env.EXPO_OS === 'ios';
-/** 상태 표시줄 아래부터 끝까지 ease-out으로 옅어져 경계선이 생기지 않게 한다. */
+/** 상태 표시줄 아래부터 헤더 끝까지 ease-out으로 옅어져 경계선이 생기지 않고, 헤더 바로 아래 첫 줄은 덮지 않는다 */
 const FADE_STOPS = [
   [0, 1],
   [0.35, 0.72],
@@ -61,9 +60,11 @@ export function WeatherScrollView({
           />
         }
       >
-        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>{children}</StyledSafeAreaView>
+        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
+          <WeatherSkyTheme>{children}</WeatherSkyTheme>
+        </StyledSafeAreaView>
       </ScrollView>
-      {isSkyShown && <TopFade solidHeight={insets.top} height={headerHeight + TOP_FADE_EXTENT} />}
+      {isSkyShown && <TopFade solidHeight={insets.top} height={headerHeight} />}
     </Box>
   );
 }

@@ -3,8 +3,8 @@ import { clamp, sumBy, zip } from 'es-toolkit';
 
 import type { MinuteForecast } from '../domains/weather-report.model';
 
-/** 그래프 좌표계. 화면에서는 viewBox로 폭에 맞춰 같은 비율로 늘린다. */
-export const NEXT_HOUR_CHART_SIZE = { width: 326, height: 92, baseline: 84, top: 8 } as const;
+/** 그래프 좌표계. 화면에서는 viewBox로 폭에 맞춰 같은 비율로 늘린다. top은 맨 위 안내선에 얹는 '강함' 글자가 잘리지 않을 자리다 */
+export const NEXT_HOUR_CHART_SIZE = { width: 326, height: 100, baseline: 92, top: 16 } as const;
 
 const PRECIPITATION_LEVELS = ['light', 'moderate', 'heavy'] as const;
 export type PrecipitationLevel = (typeof PRECIPITATION_LEVELS)[number];
