@@ -557,6 +557,24 @@ describe('VoiceNotePolicy', () => {
     });
   });
 
+  describe('isTooLongToDigest', () => {
+    it.each([
+      { name: '한도를 채운 녹음은', durationMs: 180_000, maxSeconds: 180, isTooLong: false },
+      { name: '서버가 봐 주는 30초까지는', durationMs: 210_000, maxSeconds: 180, isTooLong: false },
+      { name: '30초를 넘으면', durationMs: 210_001, maxSeconds: 180, isTooLong: true },
+      { name: '한도에 끝이 없으면', durationMs: 1_800_000, maxSeconds: null, isTooLong: false },
+    ])('$name 길어서 정리할 수 없는지: $isTooLong', ({ durationMs, maxSeconds, isTooLong }) => {
+      // Given
+      const note = createSpokenVoiceNote({ durationMs });
+
+      // When
+      const result = VoiceNotePolicy.isTooLongToDigest(note, maxSeconds);
+
+      // Then
+      expect(result).toBe(isTooLong);
+    });
+  });
+
   describe('findKeyPointAt', () => {
     const note = createSpokenVoiceNote({ digest: createVoiceNoteDigest() });
 

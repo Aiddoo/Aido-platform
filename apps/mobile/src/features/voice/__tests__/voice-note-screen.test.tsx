@@ -311,6 +311,18 @@ describe('VoiceNoteRoute', () => {
       expect(screen.getByTestId('voice-note-premium')).toBeOnTheScreen();
     });
 
+    it('무료로 정리하기에 긴 녹음은 보내 보기 전에 알리고 구독 화면을 보인다', async () => {
+      // When
+      const { httpClient } = await renderVoiceNote({ durationMs: 600_000 });
+
+      // Then
+      expect(await screen.findByTestId('voice-note-digest-failure')).toHaveTextContent(
+        /무료로 정리하기에 길어요/,
+      );
+      expect(screen.getByTestId('voice-note-premium')).toBeOnTheScreen();
+      expect(httpClient.post).not.toHaveBeenCalled();
+    });
+
     it('이번 달 횟수를 다 썼으면 정리하기 대신 구독 화면을 보인다', async () => {
       // When
       await renderVoiceNote(

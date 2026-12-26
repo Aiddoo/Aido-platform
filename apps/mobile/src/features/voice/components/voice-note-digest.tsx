@@ -52,7 +52,8 @@ export function VoiceNoteDigest() {
       <VoiceNoteToolbar />
       {match(choice)
         .with('free-up', () => <DigestFailure reason="storage-full" />)
-        .with('too-long', 'retry', () => (
+        .with('too-long', () => <DigestFailure reason="too-long" />)
+        .with('retry', () => (
           <DigestFailure reason={note.digestRequest?.failure ?? 'no-answer'}>
             {note.digestRequest?.isFreeOfCharge === true && t('digest.notCharged')}
           </DigestFailure>
@@ -125,7 +126,7 @@ export function VoiceNoteDigest() {
   );
 }
 
-/** `free-up`은 키를 남길 자리가 없어 보내지 않았다. `continue`는 무료 길이에서 끝난 녹음을 두고 구독했다 */
+/** `too-long`은 보내기 전에도 고른다. `free-up`은 키를 남길 자리가 없어 보내지 않았다. `continue`는 무료 길이에서 끝난 녹음을 두고 구독했다 */
 type DigestChoice = 'free-up' | 'too-long' | 'retry' | 'continue' | 'used-up' | 'start';
 
 /** 이 녹음과 지금 구독으로 무엇을 고르게 할지 */
@@ -144,6 +145,9 @@ function useDigestChoice(note: VoiceNote, { isUnsaved }: { isUnsaved: boolean })
   }
   if (snapshot == null) {
     return 'start';
+  }
+  if (!hasFullAccess && VoiceNotePolicy.isTooLongToDigest(note, maxSeconds)) {
+    return 'too-long';
   }
   const canContinueRecording = VoiceNotePolicy.canContinuePastFreeLimit(note, {
     freeMaxSeconds: EntitlementPolicy.findPlanMaxSeconds(snapshot, 'VOICE_NOTE', 'free'),
