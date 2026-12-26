@@ -29,12 +29,13 @@ describe('DatePickerCalendar', () => {
     { name: '첫날은 고른다', day: /10월 10일/, callCount: 1 },
     { name: '끝 날은 고른다', day: /10월 20일/, callCount: 1 },
     { name: '끝 날 다음 날은 누를 수 없다', day: /10월 21일/, callCount: 0 },
-  ])('10일부터 20일까지로 정하면 $name', async ({ day, callCount }) => {
+    { name: '고른 날이 없어도 첫날의 달에서 고른다', value: null, day: /10월 12일/, callCount: 1 },
+  ])('10일부터 20일까지로 정하면 $name', async ({ value = VALUE, day, callCount }) => {
     // Given
     const onChange = jest.fn();
     await renderScreen(
       <DatePickerCalendar
-        value={VALUE}
+        value={value}
         onChange={onChange}
         minimum={createDateKey('2026-10-10')}
         maximum={createDateKey('2026-10-20')}

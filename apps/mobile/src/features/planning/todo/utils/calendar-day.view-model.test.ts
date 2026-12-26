@@ -1,12 +1,7 @@
 import { getDayOfWeek } from '@src/shared/date/date-key';
 import { createDateKey } from '@src/testing/date-key';
 
-import {
-  getMonthViewDayState,
-  getPickerDayType,
-  getRepeatWeekDays,
-} from './calendar-day.view-model';
-import type { CalendarDayCell } from './calendar-month.view-model';
+import { getMonthViewDayState, getPickerDayType } from './calendar-day.view-model';
 
 const MONDAY = 1;
 const SATURDAY = 6;
@@ -97,69 +92,5 @@ describe('getMonthViewDayState', () => {
     // Then
     expect(result.isToday).toBe(isToday);
     expect(result.isSelected).toBe(isSelected);
-  });
-});
-
-describe('getRepeatWeekDays', () => {
-  const cell = (dateKey: string, isOutsideMonth = false): CalendarDayCell => ({
-    dateKey: createDateKey(dateKey),
-    dayNumber: String(Number(dateKey.slice(-2))),
-    label: dateKey,
-    dayOfWeek: getDayOfWeek(createDateKey(dateKey)),
-    isOutsideMonth,
-  });
-  const WEEK = ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04'].map((dateKey) =>
-    cell(dateKey),
-  );
-
-  it('시작과 끝 사이의 날만 기간 띠에 넣는다', () => {
-    // When
-    const days = getRepeatWeekDays(WEEK, {
-      startDateKey: createDateKey('2026-11-01'),
-      endDateKey: createDateKey('2026-11-03'),
-      isOpenEnded: false,
-    });
-
-    // Then
-    expect(days.map(({ isInRange }) => isInRange)).toEqual([false, true, false, false]);
-    expect(days.map(({ isRangeStart }) => isRangeStart)).toEqual([true, false, false, false]);
-    expect(days.map(({ isRangeEnd }) => isRangeEnd)).toEqual([false, false, true, false]);
-  });
-
-  it('시작과 끝이 같은 날이면 띠를 그리지 않는다', () => {
-    // When
-    const days = getRepeatWeekDays(WEEK, {
-      startDateKey: createDateKey('2026-11-02'),
-      endDateKey: createDateKey('2026-11-02'),
-      isOpenEnded: false,
-    });
-
-    // Then
-    expect(days.some(({ isInRange, isRangeStart }) => isInRange || isRangeStart)).toBe(false);
-    expect(days[1]).toMatchObject({ isStart: true, isEnd: true });
-  });
-
-  it('계속 반복은 끝이 없어 시작 뒤 모든 날이 띠에 든다', () => {
-    // When
-    const days = getRepeatWeekDays(WEEK, {
-      startDateKey: createDateKey('2026-11-02'),
-      endDateKey: null,
-      isOpenEnded: true,
-    });
-
-    // Then
-    expect(days.map(({ isInRange }) => isInRange)).toEqual([false, false, true, true]);
-  });
-
-  it('보고 있는 달이 아닌 칸은 띠에 넣지 않는다', () => {
-    // When
-    const [day] = getRepeatWeekDays([cell('2026-10-31', true)], {
-      startDateKey: createDateKey('2026-10-01'),
-      endDateKey: null,
-      isOpenEnded: true,
-    });
-
-    // Then
-    expect(day).toMatchObject({ isVisible: false, isInRange: false });
   });
 });

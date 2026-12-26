@@ -31,6 +31,14 @@ export interface TodoTimeChoice {
   scheduledTime: string | null;
 }
 
+/** 반복 고르기가 받는 값 */
+export interface TodoRepeatChoice {
+  startDate: DateKey;
+  repeat: TodoRepeat | null;
+  /** 다른 날로 옮긴 회차의 원래 날짜. 서버가 이 날부터 새 규칙을 세므로 요일과 앞으로의 날도 여기서 센다 */
+  occurrenceDate?: DateKey | null;
+}
+
 // 하루짜리는 끝날이 비어 있다
 export function createTodoDateSpan(startDate: DateKey, endDate: DateKey | null): TodoDateSpan {
   return { startDate, endDate: endDate ?? startDate };

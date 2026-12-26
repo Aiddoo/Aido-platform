@@ -238,5 +238,24 @@
     },
     "through": "2027-12-31",
     "expected": ["2026-11-01", "2026-12-01", "2027-01-01"]
+  },
+  {
+    "name": "격주 금·일, 쉬는 주를 건너뛰고 새해로 넘어간다",
+    "startDate": "2026-12-25",
+    "repeat": {
+      "frequency": "WEEKLY",
+      "interval": 2,
+      "weekdays": ["FRI", "SUN"],
+      "end": { "type": "NEVER" }
+    },
+    "through": "2027-01-10",
+    "expected": ["2026-12-25", "2026-12-27", "2027-01-08", "2027-01-10"]
+  },
+  {
+    "name": "매월 31일, 3월에 시작해 30일까지인 달을 지난다",
+    "startDate": "2027-03-01",
+    "repeat": { "frequency": "MONTHLY", "monthDay": 31, "end": { "type": "NEVER" } },
+    "through": "2027-05-31",
+    "expected": ["2027-03-31", "2027-04-30", "2027-05-31"]
   }
 ]

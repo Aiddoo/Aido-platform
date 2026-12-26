@@ -1,7 +1,9 @@
 import { todoRepeatSchema } from '@aido/api/contracts/todo/v1';
+import { DAYS_OF_WEEK } from '@aido/api/vocabulary';
 import { createDateKey } from '@src/testing/date-key';
 
-import type { TodoRepeat } from '../domains/todo-repeat.model';
+import { type TodoRepeat, TodoRepeatPolicy } from '../domains/todo-repeat.model';
+import { toTodoRepeat } from '../schemas/todo-repeat-form.schema';
 import { toRepeat, toRepeatDto, toTodoRepeatFormValues } from './todo-repeat.mapper';
 
 const DAILY: TodoRepeat = { frequency: 'DAILY', end: { type: 'NEVER' } };
@@ -55,6 +57,35 @@ describe('toTodoRepeatFormValues', () => {
     });
 
     // Then
-    expect(values).toMatchObject({ isMonthly: true, monthDay: 31 });
+    expect(values).toMatchObject({ frequency: 'MONTHLY', monthDay: 31 });
+  });
+
+  it.each([
+    ...REPEATS,
+    { frequency: 'DAILY', end: { type: 'COUNT', count: 1 } } satisfies TodoRepeat,
+    { ...BIWEEKLY_COUNT, weekdays: ['MON', 'SUN'] } satisfies TodoRepeat,
+  ])('1.19.0에서 만든 규칙을 열어 그대로 확인하면 같은 규칙이다: %j', (repeat) => {
+    // When
+    const reopened = toTodoRepeat(toTodoRepeatFormValues(createDateKey('2026-11-05'), repeat));
+
+    // Then
+    expect(reopened).toEqual(repeat);
+  });
+
+  it('매주 7요일로 저장된 규칙은 매일로 열리고 같은 규칙으로 여긴다', () => {
+    // Given
+    const everyDay: TodoRepeat = {
+      frequency: 'WEEKLY',
+      interval: 1,
+      weekdays: [...DAYS_OF_WEEK],
+      end: { type: 'NEVER' },
+    };
+
+    // When
+    const values = toTodoRepeatFormValues(createDateKey('2026-11-05'), everyDay);
+
+    // Then
+    expect(values.frequency).toBe('DAILY');
+    expect(TodoRepeatPolicy.hasSameRepeat(toTodoRepeat(values), everyDay)).toBe(true);
   });
 });

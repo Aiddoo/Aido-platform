@@ -7,9 +7,11 @@ import repeatLastOccurrenceCases from '../../../../../../../packages/api/test/fi
 import repeatOccurrenceCases from '../../../../../../../packages/api/test/fixtures/repeat-occurrence-cases.json';
 import { toRepeat } from '../apis/todo-repeat.mapper';
 import {
+  createPresetRepeat,
   getWeeklyRepeatKind,
   type TodoRepeat,
   TodoRepeatPolicy,
+  type RepeatPreview,
   todoRepeatSchema,
 } from './todo-repeat.model';
 
@@ -53,9 +55,14 @@ function createWeekly(overrides: Partial<Extract<TodoRepeat, { frequency: 'WEEKL
   });
 }
 
+const DAILY: TodoRepeat = { frequency: 'DAILY', end: { type: 'NEVER' } };
+const SIX_DAYS = DAYS_OF_WEEK.filter((day) => day !== 'SUN');
+
 function createMonthly(monthDay: number) {
   return todoRepeatSchema.parse({ frequency: 'MONTHLY', monthDay, end: { type: 'NEVER' } });
 }
+
+const createDateKeys = (...dates: string[]) => dates.map((date) => createDateKey(date));
 
 const withUntil = (repeat: TodoRepeat, date: string): TodoRepeat => ({
   ...repeat,
@@ -90,6 +97,42 @@ describe('getWeeklyRepeatKind', () => {
   });
 });
 
+describe('createPresetRepeat', () => {
+  it.each([
+    { preset: 'DAILY', startDate: '2026-11-05', expected: { frequency: 'DAILY' } },
+    {
+      preset: 'WEEKLY',
+      startDate: '2026-11-08',
+      expected: { frequency: 'WEEKLY', interval: 1, weekdays: ['SUN'] },
+    },
+    {
+      preset: 'WEEKDAYS',
+      startDate: '2026-11-08',
+      expected: { frequency: 'WEEKLY', interval: 1, weekdays: [...WEEKDAYS] },
+    },
+    {
+      preset: 'WEEKENDS',
+      startDate: '2026-11-05',
+      expected: { frequency: 'WEEKLY', interval: 1, weekdays: [...WEEKEND_DAYS] },
+    },
+    {
+      preset: 'MONTHLY',
+      startDate: '2026-10-31',
+      expected: { frequency: 'MONTHLY', monthDay: 31 },
+    },
+  ] as const)(
+    '$startDate에 고른 $preset은 끝없이 반복하고 다시 열어도 같은 줄이다',
+    ({ preset, startDate, expected }) => {
+      // When
+      const repeat = createPresetRepeat(preset, createDateKey(startDate));
+
+      // Then
+      expect(repeat).toEqual({ ...expected, end: { type: 'NEVER' } });
+      expect(TodoRepeatPolicy.findRepeatPreset(repeat)).toBe(preset);
+    },
+  );
+});
+
 describe('TodoRepeatPolicy', () => {
   describe('getRepeatKind', () => {
     it.each<{ name: string; repeat: TodoRepeat; expected: string }>([
@@ -113,6 +156,61 @@ describe('TodoRepeatPolicy', () => {
     });
   });
 
+  describe('isEveryDay', () => {
+    it.each<{ name: string; repeat: TodoRepeat; expected: boolean }>([
+      { name: '매일', repeat: DAILY, expected: true },
+      {
+        name: '매주 7요일',
+        repeat: createWeekly({ weekdays: [...DAYS_OF_WEEK] }),
+        expected: true,
+      },
+      { name: '매주 6요일', repeat: createWeekly({ weekdays: SIX_DAYS }), expected: false },
+      {
+        name: '격주 7요일',
+        repeat: createWeekly({ interval: 2, weekdays: [...DAYS_OF_WEEK] }),
+        expected: false,
+      },
+    ])('$name은 매일인지: $expected', ({ repeat, expected }) => {
+      // When
+      const isEveryDay = TodoRepeatPolicy.isEveryDay(repeat);
+
+      // Then
+      expect(isEveryDay).toBe(expected);
+    });
+  });
+
+  describe('findRepeatPreset', () => {
+    it.each<{ name: string; repeat: TodoRepeat; expected: string | null }>([
+      { name: '매일', repeat: DAILY, expected: 'DAILY' },
+      {
+        name: '매주 7요일',
+        repeat: createWeekly({ weekdays: [...DAYS_OF_WEEK] }),
+        expected: 'DAILY',
+      },
+      { name: '매주 하루', repeat: createWeekly(), expected: 'WEEKLY' },
+      {
+        name: '매주 이틀',
+        repeat: createWeekly({ weekdays: ['MON', 'THU'] }),
+        expected: null,
+      },
+      {
+        name: '순서가 다른 주말',
+        repeat: createWeekly({ weekdays: ['SUN', 'SAT'] }),
+        expected: 'WEEKENDS',
+      },
+      { name: '격주 하루', repeat: createWeekly({ interval: 2 }), expected: null },
+      { name: '매월', repeat: createMonthly(31), expected: 'MONTHLY' },
+      { name: '날짜까지 매일', repeat: withUntil(DAILY, '2026-12-31'), expected: null },
+      { name: '횟수까지 매주 하루', repeat: withCount(createWeekly(), 10), expected: null },
+    ])('$name는 목록에서 $expected다', ({ repeat, expected }) => {
+      // When
+      const preset = TodoRepeatPolicy.findRepeatPreset(repeat);
+
+      // Then
+      expect(preset).toBe(expected);
+    });
+  });
+
   describe('withRepeatStartDate', () => {
     it('매월 n일은 새 시작일의 날짜를 따라간다', () => {
       // Given
@@ -127,6 +225,26 @@ describe('TodoRepeatPolicy', () => {
       // Then
       expect(moved).toMatchObject({ frequency: 'MONTHLY', monthDay: 31 });
     });
+
+    it.each([
+      { monthDay: 25, from: '2027-01-25', to: '2027-01-27', expected: 27 },
+      { monthDay: 25, from: '2027-01-10', to: '2027-01-12', expected: 25 },
+      { monthDay: 31, from: '2027-02-28', to: '2027-03-05', expected: 5 },
+      { monthDay: 31, from: '2027-02-27', to: '2027-03-05', expected: 31 },
+      { monthDay: 29, from: '2028-02-28', to: '2028-03-05', expected: 29 },
+    ])(
+      '매월 $monthDay일의 시작일을 $from에서 $to로 옮기면 매월 $expected일이다',
+      ({ monthDay, from, to, expected }) => {
+        // When
+        const moved = TodoRepeatPolicy.withRepeatStartDate(createMonthly(monthDay), {
+          previousStartDate: createDateKey(from),
+          nextStartDate: createDateKey(to),
+        });
+
+        // Then
+        expect(moved).toMatchObject({ frequency: 'MONTHLY', monthDay: expected });
+      },
+    );
 
     it('시작일 요일만 골랐다면 새 시작일 요일로 옮기고, 직접 고른 요일은 그대로 둔다', () => {
       // Given
@@ -198,120 +316,6 @@ describe('TodoRepeatPolicy', () => {
     });
   });
 
-  describe('getRepeatOccurrenceDateKeys', () => {
-    const NOVEMBER = { from: createDateKey('2026-11-01'), to: createDateKey('2026-11-30') };
-
-    it('주말이면 시작일 이후의 토·일만 회차다', () => {
-      // Given
-      const repeat = createWeekly({ weekdays: ['SAT', 'SUN'] });
-
-      // When
-      const dates = TodoRepeatPolicy.getRepeatOccurrenceDateKeys(repeat, WEDNESDAY, {
-        from: createDateKey('2026-11-01'),
-        to: createDateKey('2026-11-15'),
-      });
-
-      // Then
-      expect(dates).toEqual(['2026-11-07', '2026-11-08', '2026-11-14', '2026-11-15']);
-    });
-
-    it('매일은 시작일부터 범위 끝까지 전부 회차다', () => {
-      // Given
-      const repeat = todoRepeatSchema.parse({ frequency: 'DAILY', end: { type: 'NEVER' } });
-
-      // When
-      const dates = TodoRepeatPolicy.getRepeatOccurrenceDateKeys(repeat, WEDNESDAY, {
-        from: createDateKey('2026-11-01'),
-        to: createDateKey('2026-11-06'),
-      });
-
-      // Then
-      expect(dates).toEqual(['2026-11-04', '2026-11-05', '2026-11-06']);
-    });
-
-    it('격주는 시작일이 속한 주를 기준으로 한 주씩 건너뛴다', () => {
-      // Given
-      const repeat = createWeekly({ interval: 2, weekdays: ['MON', 'FRI'] });
-
-      // When
-      const dates = TodoRepeatPolicy.getRepeatOccurrenceDateKeys(repeat, WEDNESDAY, NOVEMBER);
-
-      // Then
-      expect(dates).toEqual(['2026-11-06', '2026-11-16', '2026-11-20', '2026-11-30']);
-    });
-
-    it('매월 n일은 그 날이 없는 달이면 말일이다', () => {
-      // Given
-      const repeat = todoRepeatSchema.parse({
-        frequency: 'MONTHLY',
-        monthDay: 31,
-        end: { type: 'NEVER' },
-      });
-
-      // When
-      const dates = TodoRepeatPolicy.getRepeatOccurrenceDateKeys(
-        repeat,
-        createDateKey('2026-10-31'),
-        {
-          from: createDateKey('2026-10-01'),
-          to: createDateKey('2027-03-01'),
-        },
-      );
-
-      // Then
-      expect(dates).toEqual(['2026-10-31', '2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28']);
-    });
-
-    it('날짜 종료는 종료일을 포함하고 그 뒤는 회차가 아니다', () => {
-      // Given
-      const repeat = withUntil(createWeekly({ weekdays: ['MON'] }), '2026-11-16');
-
-      // When
-      const dates = TodoRepeatPolicy.getRepeatOccurrenceDateKeys(repeat, MONDAY, NOVEMBER);
-
-      // Then
-      expect(dates).toEqual(['2026-11-02', '2026-11-09', '2026-11-16']);
-    });
-
-    it('횟수 종료는 그 횟수에서 멈추고 달을 넘겨도 이어 센다', () => {
-      // Given
-      const repeat = withCount(createWeekly({ weekdays: ['MON'] }), 3);
-
-      // When
-      const dates = TodoRepeatPolicy.getRepeatOccurrenceDateKeys(
-        repeat,
-        createDateKey('2026-11-23'),
-        {
-          from: createDateKey('2026-11-30'),
-          to: createDateKey('2026-12-31'),
-        },
-      );
-
-      // Then
-      expect(dates).toEqual(['2026-11-30', '2026-12-07']);
-    });
-
-    describe('서버와 같은 회차 표', () => {
-      it.each(SHARED_OCCURRENCE_CASES)('$name', ({ startDate, repeat, through, expected }) => {
-        // Given
-        const appRepeat = toRepeat(repeat);
-
-        // When
-        const occurrences = TodoRepeatPolicy.getRepeatOccurrenceDateKeys(
-          appRepeat,
-          createDateKey(startDate),
-          {
-            from: createDateKey(startDate),
-            to: createDateKey(through),
-          },
-        );
-
-        // Then
-        expect(occurrences).toEqual(expected);
-      });
-    });
-  });
-
   describe('findFirstRepeatOccurrenceDateKey', () => {
     it('시작일이 회차가 아니면 그 뒤 첫 회차다', () => {
       // Given
@@ -336,56 +340,98 @@ describe('TodoRepeatPolicy', () => {
     });
   });
 
-  describe('findLastRepeatOccurrenceDateKey', () => {
-    it('횟수 종료는 마지막 회차, 끝이 없으면 null이다', () => {
-      // Given
-      const counted = withCount(createWeekly({ weekdays: ['MON', 'WED'] }), 3);
-      const forever = createWeekly();
-
+  describe('getPreview', () => {
+    it.each<{ name: string; repeat: TodoRepeat; expected: RepeatPreview }>([
+      {
+        name: '끝이 없으면 보일 만큼만 주고 마지막 날과 횟수가 없다',
+        repeat: createWeekly({ weekdays: ['SAT', 'SUN'] }),
+        expected: {
+          dateKeys: createDateKeys('2026-11-07', '2026-11-08', '2026-11-14'),
+          lastDateKey: null,
+          count: null,
+        },
+      },
+      {
+        name: '보일 만큼보다 하나 많으면 마지막 날은 보이는 날 뒤다',
+        repeat: withCount(createWeekly({ weekdays: ['WED'] }), 4),
+        expected: {
+          dateKeys: createDateKeys('2026-11-04', '2026-11-11', '2026-11-18'),
+          lastDateKey: createDateKey('2026-11-25'),
+          count: 4,
+        },
+      },
+      {
+        name: '보일 만큼과 같으면 마지막으로 보이는 날이 마지막 날이다',
+        repeat: withCount(createWeekly({ weekdays: ['WED'] }), 3),
+        expected: {
+          dateKeys: createDateKeys('2026-11-04', '2026-11-11', '2026-11-18'),
+          lastDateKey: createDateKey('2026-11-18'),
+          count: 3,
+        },
+      },
+      {
+        name: '끝나는 날이 회차면 그날까지 센다',
+        repeat: withUntil(createWeekly({ weekdays: ['WED'] }), '2026-11-11'),
+        expected: {
+          dateKeys: createDateKeys('2026-11-04', '2026-11-11'),
+          lastDateKey: createDateKey('2026-11-11'),
+          count: 2,
+        },
+      },
+      {
+        name: '끝나는 날 안에 회차가 없으면 비었다',
+        repeat: withUntil(createWeekly({ weekdays: ['SAT'] }), '2026-11-06'),
+        expected: { dateKeys: [], lastDateKey: null, count: 0 },
+      },
+    ])('$name', ({ repeat, expected }) => {
       // When
-      const results = [counted, forever].map((repeat) =>
-        TodoRepeatPolicy.findLastRepeatOccurrenceDateKey(repeat, MONDAY),
-      );
+      const preview = TodoRepeatPolicy.getPreview(repeat, WEDNESDAY, 3);
 
       // Then
-      expect(results).toEqual(['2026-11-09', null]);
+      expect(preview).toEqual(expected);
+    });
+
+    describe('서버와 같은 회차 표', () => {
+      it.each(SHARED_OCCURRENCE_CASES)('$name', ({ startDate, repeat, through, expected }) => {
+        // When
+        const { dateKeys } = TodoRepeatPolicy.getPreview(
+          toRepeat(repeat),
+          createDateKey(startDate),
+          expected.length + 1,
+        );
+
+        // Then
+        expect(dateKeys.filter((dateKey) => dateKey <= through)).toEqual(expected);
+      });
     });
 
     describe('서버와 같은 마지막 회차 표', () => {
       it.each(SHARED_LAST_OCCURRENCE_CASES)(
         '$name',
         ({ startDate, repeat, expectedCount, expectedLast }) => {
-          // Given
-          const appRepeat = toRepeat(repeat);
-
           // When
-          const last = TodoRepeatPolicy.findLastRepeatOccurrenceDateKey(
-            appRepeat,
+          const { count, lastDateKey } = TodoRepeatPolicy.getPreview(
+            toRepeat(repeat),
             createDateKey(startDate),
+            1,
           );
-          const count = TodoRepeatPolicy.getRepeatOccurrenceDateKeys(
-            appRepeat,
-            createDateKey(startDate),
-            {
-              from: createDateKey(startDate),
-              to: createDateKey(expectedLast),
-            },
-          ).length;
 
           // Then
-          expect({ count, last }).toEqual({ count: expectedCount, last: expectedLast });
+          expect({ count, lastDateKey }).toEqual({
+            count: expectedCount,
+            lastDateKey: expectedLast,
+          });
         },
       );
     });
   });
 
   describe('hasSameRepeat', () => {
-    const daily: TodoRepeat = { frequency: 'DAILY', end: { type: 'NEVER' } };
     const everyDay = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
     const allDays = createWeekly({ weekdays: [...everyDay] });
 
     it.each([
-      { name: '7요일 매주와 매일', repeat: allDays, other: daily, expected: true },
+      { name: '7요일 매주와 매일', repeat: allDays, other: DAILY, expected: true },
       {
         name: '요일 순서만 다른 매주',
         repeat: createWeekly({ weekdays: ['MON', 'THU'] }),
@@ -401,17 +447,17 @@ describe('TodoRepeatPolicy', () => {
       {
         name: '7요일 격주와 매일',
         repeat: createWeekly({ interval: 2, weekdays: [...everyDay] }),
-        other: daily,
+        other: DAILY,
         expected: false,
       },
       {
         name: '끝 횟수만 다른 매일',
-        repeat: withCount(daily, 1),
-        other: withCount(daily, 2),
+        repeat: withCount(DAILY, 1),
+        other: withCount(DAILY, 2),
         expected: false,
       },
       { name: '반복 없음 둘', repeat: null, other: null, expected: true },
-      { name: '없던 반복을 만들기', repeat: null, other: daily, expected: false },
+      { name: '없던 반복을 만들기', repeat: null, other: DAILY, expected: false },
     ] satisfies {
       name: string;
       repeat: TodoRepeat | null;

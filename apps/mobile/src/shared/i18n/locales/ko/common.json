@@ -23,6 +23,15 @@
     "SAT": "토",
     "SUN": "일"
   },
+  "dayOfWeekNames": {
+    "MON": "월요일",
+    "TUE": "화요일",
+    "WED": "수요일",
+    "THU": "목요일",
+    "FRI": "금요일",
+    "SAT": "토요일",
+    "SUN": "일요일"
+  },
   "daysOfWeekSeparator": "·",
   "calendar": {
     "goToToday": "오늘로 가기",

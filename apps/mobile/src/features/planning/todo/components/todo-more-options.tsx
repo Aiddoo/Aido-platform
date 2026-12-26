@@ -13,7 +13,11 @@ import {
 import { Suspense, useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { type TodoSchedule, TodoSchedulePolicy } from '../domains/todo-schedule.model';
+import {
+  type TodoRepeatChoice,
+  type TodoSchedule,
+  TodoSchedulePolicy,
+} from '../domains/todo-schedule.model';
 import type { TodoComposerFormValues } from '../schemas/todo-form.schema';
 import { TodoPriorityPicker } from './todo-priority-picker';
 import { TodoRepeatPicker } from './todo-repeat-picker';
@@ -24,6 +28,7 @@ export type TodoMoreOption = 'time' | 'repeat' | 'priority';
 type TodoMoreRow = TodoMoreOption | 'subTodos';
 
 export type TodoMoreValue = TodoSchedule &
+  TodoRepeatChoice &
   Pick<TodoComposerFormValues, 'priority' | 'reminderMinutes'>;
 
 export const TODO_MORE_OPTION_ROWS = {
@@ -73,7 +78,7 @@ export function TodoMoreOptions({
     ))
     .with('repeat', () => (
       <TodoRepeatPicker
-        value={{ startDate: value.startDate, repeat: value.repeat }}
+        value={value}
         onChange={(repeat) =>
           onChange({ ...value, ...TodoSchedulePolicy.withRepeat(value, repeat) })
         }

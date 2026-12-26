@@ -2,12 +2,11 @@ import { DAY_OF_WEEK_MAP } from '@aido/api/vocabulary';
 import type { DateKey } from '@src/shared/date/date-key';
 import type { TextColor } from '@src/shared/ui';
 
-import type { CalendarDayCell } from './calendar-month.view-model';
-
 export type CalendarDayType = 'selected' | 'today' | 'sunday' | 'saturday' | 'default';
 
 interface DayTypeInput {
-  dayOfWeek: number;
+  /** 매월 며칠처럼 요일이 없는 칸은 비운다 */
+  dayOfWeek?: number | null;
   isSelected: boolean;
   isToday: boolean;
 }
@@ -66,38 +65,3 @@ export const DAY_TYPE_COLOR = {
   saturday: 'info',
   default: 'default',
 } as const satisfies Record<CalendarDayType, TextColor>;
-
-interface RepeatWeekPeriod {
-  startDateKey: DateKey;
-  endDateKey: DateKey | null;
-  isOpenEnded: boolean;
-}
-
-/** 반복 달력 한 주의 칸마다 시작·끝과 기간 띠에 드는지 정한다. 다른 달의 칸은 띠에 넣지 않는다 */
-export function getRepeatWeekDays(
-  week: readonly CalendarDayCell[],
-  { startDateKey, endDateKey, isOpenEnded }: RepeatWeekPeriod,
-) {
-  const hasDistinctRange = isOpenEnded || (endDateKey != null && startDateKey !== endDateKey);
-
-  return week.map((cell) => {
-    const { dateKey } = cell;
-    const isVisible = !cell.isOutsideMonth;
-    const isStart = dateKey === startDateKey;
-    const isEnd = dateKey === endDateKey;
-
-    return {
-      cell,
-      isVisible,
-      isStart,
-      isEnd,
-      isInRange:
-        isVisible &&
-        hasDistinctRange &&
-        startDateKey < dateKey &&
-        (isOpenEnded || (endDateKey != null && dateKey < endDateKey)),
-      isRangeStart: isVisible && hasDistinctRange && isStart,
-      isRangeEnd: isVisible && !isOpenEnded && hasDistinctRange && isEnd,
-    };
-  });
-}

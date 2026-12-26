@@ -1,11 +1,7 @@
-import type {
-  TODO_REPEAT_END_TYPES,
-  TodoEditScope,
-  TodoRepeatFrequency,
-  TodoVisibility,
-} from '@aido/api/vocabulary';
+import type { TodoEditScope, TodoRepeatFrequency, TodoVisibility } from '@aido/api/vocabulary';
 import type { AnalyticsSource } from '@src/shared/analytics/event-vocabulary';
 
+import type { TodoRepeatEnd } from '../domains/todo-repeat.model';
 import type { TodoPreferenceMetrics } from '../schemas/todo-analytics-payload.schema';
 import type { TodoEditedFields } from '../utils/todo-analytics';
 
@@ -24,7 +20,7 @@ declare module '@src/shared/analytics/event-map' {
       is_all_day: boolean;
       visibility: TodoVisibility;
       repeat_frequency?: TodoRepeatFrequency;
-      repeat_end?: (typeof TODO_REPEAT_END_TYPES)[number];
+      repeat_end?: TodoRepeatEnd['type'];
       sub_todo_count?: number;
       has_title_schedule?: boolean;
       is_copy?: boolean;

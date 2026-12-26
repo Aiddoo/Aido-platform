@@ -12,18 +12,21 @@ import { PickerDateCell } from './picker-date-cell';
 import { PickerMonthBar } from './picker-month-bar';
 
 interface DatePickerCalendarProps {
-  value: DateKey;
+  /** 아직 고르지 않았으면 null이다. 아무 날도 칠하지 않는다 */
+  value: DateKey | null;
   onChange: (dateKey: DateKey) => void;
   /** 그날을 포함해 고를 수 있다. 없으면 막지 않는다 */
   minimum?: DateKey | null;
   maximum?: DateKey | null;
 }
 
-/** 날짜 하나를 고르는 한 달 달력. 처음에는 고른 날의 달을 보인다 */
+/** 날짜 하나를 고르는 한 달 달력. 처음에는 고른 날의 달을, 없으면 고를 수 있는 첫날이나 오늘의 달을 보인다 */
 export function DatePickerCalendar({ value, onChange, minimum, maximum }: DatePickerCalendarProps) {
   const todayKey = useTodayKey();
   const { locale, timezone } = useDateFormatContext();
-  const [monthKey, setMonthKey] = useState(() => getMonthStartDateKey(value));
+  const [monthKey, setMonthKey] = useState(() =>
+    getMonthStartDateKey(value ?? minimum ?? todayKey),
+  );
   // 달·언어가 같으면 칸 글자를 다시 만들지 않아 날짜를 눌러도 Intl을 부르지 않는다
   const weeks = useMemo(
     () => getMonthWeeks(monthKey, { locale, timezone }),
