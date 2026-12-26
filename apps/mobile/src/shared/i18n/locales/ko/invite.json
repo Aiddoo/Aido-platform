@@ -15,41 +15,38 @@
   "card": {
     "inviterAvatar": "{{name}}님의 고양이 프로필",
     "title": "{{name}}님이\n아이두에 초대했어요",
-    "subtitle": "친구가 되면 서로의 할 일을 응원할 수 있어요",
-    "receipt": {
-      "title": "가입하면 프리미엄 {{count}}일",
-      "description": "AI 할 일 만들기와 친구 추가를 마음껏 누려보세요",
-      "benefitFriend": "{{name}}님과 바로 친구가 돼요",
-      "benefitAi": "AI 할 일 만들기 넉넉하게",
-      "benefitFriends": "친구 추가·콕 찌르기 무제한",
-      "codeLabel": "초대 코드",
-      "inviterReward": "내가 {{activeDays}}일 동안 할 일을 끝내면 {{name}}님도 프리미엄 {{days}}일을 받아요"
+    "reward": {
+      "onSignUp": "가입하면 프리미엄 {{count}}일",
+      "days": "프리미엄 {{count}}일",
+      "ai": "AI 할 일 만들기 넉넉하게",
+      "friends": "친구 추가·콕 찌르기 무제한",
+      "inviter": "내가 {{activeDays}}일 동안 할 일을 끝내면\n친구도 프리미엄 {{count}}일을 받아요"
     },
+    "code": "초대 코드 {{code}}",
     "signUp": "가입하고 친구 되기",
     "login": "이미 계정이 있어요 · 로그인",
     "unnamedInviter": "친구",
-    "existingAccountNote": "이미 아이두를 쓰고 있어서 바로 친구가 돼요. 프리미엄 보상은 새로 가입한 친구에게 드려요",
+    "existingAccountNote": "프리미엄 보상은 새로 가입한 친구에게 드려요",
     "redeemWithReward": "친구 되고 프리미엄 {{count}}일 받기",
     "connect": "{{name}}님과 친구 맺기",
     "alreadyAccepted": "이미 받은 초대예요"
   },
   "result": {
+    "askNewLink": "친구에게 새 링크를 받아주세요",
     "notFound": {
-      "title": "초대 코드를 찾을 수 없어요",
-      "description": "코드를 다시 확인하거나 친구에게 새 링크를 받아주세요"
+      "title": "초대 코드를 찾을 수 없어요"
     },
     "rotated": {
-      "title": "초대 링크가 바뀌었어요",
-      "description": "친구가 링크를 새로 만들었어요.\n새 링크를 받아 다시 열어주세요"
+      "title": "초대 링크가 바뀌었어요"
     },
     "disabled": {
       "title": "지금은 초대를 받을 수 없어요",
-      "description": "잠시 뒤 다시 열어주세요.\n링크는 그대로 쓸 수 있어요"
+      "description": "잠시 뒤 다시 열어주세요"
     },
     "loadFailed": {
       "title": "초대 정보를 불러오지 못했어요"
     },
-    "enterCode": "코드 직접 입력하기"
+    "enterCode": "초대 코드 입력하기"
   },
   "errors": {
     "invalidCode": "초대 코드는 영문과 숫자 {{count}}자리예요",

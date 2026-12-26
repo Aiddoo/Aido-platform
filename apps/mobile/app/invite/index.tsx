@@ -70,7 +70,7 @@ export default function InviteCodeEntryScreen() {
   });
 
   return (
-    <Box flex={1} className="bg-white">
+    <Box flex={1} className="bg-background">
       <FormScrollView
         contentInsetAdjustmentBehavior="automatic"
         footer={

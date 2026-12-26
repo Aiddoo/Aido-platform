@@ -17,43 +17,42 @@
   "card": {
     "inviterAvatar": "{{name}}'s cat profile",
     "title": "{{name}} invited you\nto Aido",
-    "subtitle": "Become friends and cheer on each other's to-dos",
-    "receipt": {
-      "title_one": "Get {{count}} day of Premium when you join",
-      "title_other": "Get {{count}} days of Premium when you join",
-      "description": "Make to-dos with AI and add friends as much as you like",
-      "benefitFriend": "You'll be friends with {{name}} right away",
-      "benefitAi": "More AI to-dos",
-      "benefitFriends": "Unlimited friends and nudges",
-      "codeLabel": "Invite code",
-      "inviterReward": "When you complete to-dos on {{activeDays}} days, {{name}} gets {{days}} days of Premium too"
+    "reward": {
+      "onSignUp_one": "Join and get {{count}} day of Premium",
+      "onSignUp_other": "Join and get {{count}} days of Premium",
+      "days_one": "{{count}} day of Premium",
+      "days_other": "{{count}} days of Premium",
+      "ai": "More AI to-dos",
+      "friends": "Unlimited friends and nudges",
+      "inviter_one": "Finish to-dos on {{activeDays}} days\nand your friend gets {{count}} day of Premium too",
+      "inviter_other": "Finish to-dos on {{activeDays}} days\nand your friend gets {{count}} days of Premium too"
     },
+    "code": "Invite code {{code}}",
     "signUp": "Join and become friends",
     "login": "I have an account · Sign in",
     "unnamedInviter": "Your friend",
-    "existingAccountNote": "You already use Aido, so you'll become friends right away. Premium rewards go to friends who just joined",
+    "existingAccountNote": "Premium rewards go to friends who just joined",
     "redeemWithReward_one": "Become friends and get {{count}} day of Premium",
     "redeemWithReward_other": "Become friends and get {{count}} days of Premium",
     "connect": "Become friends with {{name}}",
     "alreadyAccepted": "You've already accepted this invite"
   },
   "result": {
+    "askNewLink": "Ask your friend for a new link",
     "notFound": {
-      "title": "We couldn't find this invite code",
-      "description": "Check the code again or ask your friend for a new link"
+      "title": "We couldn't find this invite code"
     },
     "rotated": {
-      "title": "This invite link has changed",
-      "description": "Your friend made a new link.\nAsk for the new one and open it again"
+      "title": "This invite link has changed"
     },
     "disabled": {
       "title": "Invites aren't available right now",
-      "description": "Please try again later.\nYour link will still work"
+      "description": "Please open it again later"
     },
     "loadFailed": {
       "title": "Couldn't load the invite"
     },
-    "enterCode": "Enter code instead"
+    "enterCode": "Enter invite code"
   },
   "errors": {
     "invalidCode": "Invite codes are {{count}} characters (letters and numbers)",

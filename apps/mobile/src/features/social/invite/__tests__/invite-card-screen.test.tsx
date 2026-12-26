@@ -125,15 +125,13 @@ describe('InviteCardScreen', () => {
 
       // Then
       expect(await screen.findByTestId('invite-card-redeem')).toHaveTextContent(label);
-      expect(
-        screen.queryByText(
-          '이미 아이두를 쓰고 있어서 바로 친구가 돼요. 프리미엄 보상은 새로 가입한 친구에게 드려요',
-        ) != null,
-      ).toBe(hasNote);
+      expect(screen.queryByText('프리미엄 보상은 새로 가입한 친구에게 드려요') != null).toBe(
+        hasNote,
+      );
     },
   );
 
-  it('수락하면 결과를 남기고 카드를 닫은 뒤 환영 시트를 연다', async () => {
+  it('수락하면 결과를 남기고 카드를 닫은 뒤 환영 화면를 연다', async () => {
     // Given
     const { httpClient, analytics, di } = await renderCard();
 
@@ -157,7 +155,7 @@ describe('InviteCardScreen', () => {
     ]);
   });
 
-  it('이미 받은 초대를 다시 수락하면 환영 시트 없이 알리고 친구 할 일로 간다', async () => {
+  it('이미 받은 초대를 다시 수락하면 환영 화면 없이 알리고 친구 할 일로 간다', async () => {
     // Given
     await renderCard({ redeem: ok(createRedeemResponseDto({ isReplay: true })) });
 
@@ -172,7 +170,7 @@ describe('InviteCardScreen', () => {
     );
   });
 
-  it('이미 친구면 환영 시트 없이 친구 할 일로 간다', async () => {
+  it('이미 친구면 환영 화면 없이 친구 할 일로 간다', async () => {
     // Given
     await renderCard({ redeem: ok(createRedeemResponseDto({ outcome: 'ALREADY_FRIENDS' })) });
 
