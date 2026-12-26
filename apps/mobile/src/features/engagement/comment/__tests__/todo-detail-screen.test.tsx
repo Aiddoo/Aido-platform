@@ -1010,20 +1010,19 @@ describe('TodoDetailRoute', () => {
   });
 
   describe('댓글 삭제', () => {
-    // ⋯ 메뉴는 누른 칸과 그려진 자리를 재야 열리고 눌린다
-    setupViewMeasurePerTest({ measure: [0, 0, 32, 24, 300, 200] });
-
-    /** 메뉴의 누름은 확인 시트가 답을 받아야 끝난다. 시트를 닫는 `act` 안에서 함께 기다리게 약속을 돌려준다 */
     async function confirmDeleteWhileRequestIsOpen() {
       const { httpClient } = await renderTodoDetail();
       const removal = Promise.withResolvers<Awaited<ReturnType<HttpClient['delete']>>>();
       httpClient.delete.mockReturnValueOnce(removal.promise);
-      await fireEvent.press(screen.getByTestId(`todo-comment-more-${COMMENT_ID}`));
-      const deleteItem = await screen.findByTestId('todo-comment-delete');
-      await layoutOpenMenu({ x: 0, y: 240, width: 200, height: 160 });
-      let menuPress: Promise<void> = Promise.resolve();
+      // ⋯의 누름은 시트에서 하나를 골라야 끝난다. 여기서 기다리면 고를 수 없고, 고르는 `act` 안에서 함께 기다린다
+      let openMenu: Promise<void> = Promise.resolve();
       await act(async () => {
-        menuPress = fireEvent.press(deleteItem);
+        openMenu = fireEvent.press(screen.getByTestId(`todo-comment-more-${COMMENT_ID}`));
+      });
+      const deleteItem = await screen.findByTestId('todo-comment-delete');
+      await act(async () => {
+        await fireEvent.press(deleteItem);
+        await openMenu;
       });
       await screen.findByText('댓글을 삭제할까요?');
       const confirm = screen.getAllByRole('button', { name: '삭제' }).at(-1);
@@ -1033,12 +1032,12 @@ describe('TodoDetailRoute', () => {
       await fireEvent.press(confirm);
       await act(deliverQueryNotifications);
 
-      return { httpClient, removal, menuPress: () => menuPress };
+      return { removal };
     }
 
     it('요청 중 행이 빠졌다가 실패하면 댓글을 되돌리고 확인 시트를 남긴다', async () => {
       // Given
-      const { removal, menuPress } = await confirmDeleteWhileRequestIsOpen();
+      const { removal } = await confirmDeleteWhileRequestIsOpen();
       // 기기처럼 응답보다 낙관적 갱신이 먼저 그려져 행이 빠져도 확인 시트는 진행 중으로 남는다
       expect(screen.queryByText('오늘도 화이팅!')).toBeNull();
       expect(screen.getByText('댓글을 삭제할까요?')).toBeOnTheScreen();
@@ -1051,18 +1050,15 @@ describe('TodoDetailRoute', () => {
       expect(screen.getByText('오늘도 화이팅!')).toBeOnTheScreen();
       expect(screen.getByText('댓글을 삭제할까요?')).toBeOnTheScreen();
       expect(screen.getAllByRole('button', { name: '삭제' }).at(-1)).toBeEnabled();
-      await act(async () => {
-        await fireEvent.press(screen.getByRole('button', { name: '취소' }));
-        await menuPress();
-      });
+      await fireEvent.press(screen.getByRole('button', { name: '취소' }));
     });
 
     it('이미 지워진 댓글이면 지운 것과 같아 행을 뺀 채 확인 시트를 닫는다', async () => {
       // Given
-      const { removal, menuPress } = await confirmDeleteWhileRequestIsOpen();
+      const { removal } = await confirmDeleteWhileRequestIsOpen();
 
       // When
-      await act(async () => {
+      await act(async () =>
         removal.resolve(
           fail(
             createApiError(ErrorCode.TODO_0833, {
@@ -1070,9 +1066,8 @@ describe('TodoDetailRoute', () => {
               status: HttpStatus.NOT_FOUND,
             }),
           ),
-        );
-        await menuPress();
-      });
+        ),
+      );
       await act(deliverQueryNotifications);
 
       // Then
