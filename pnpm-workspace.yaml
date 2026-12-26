@@ -233,5 +233,6 @@ patchedDependencies:
   '@react-native-firebase/analytics@26.4.2': patches/@react-native-firebase__analytics@26.4.2.patch
   '@react-native-firebase/app@26.4.2': patches/@react-native-firebase__app@26.4.2.patch
   expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
+  expo@59.0.7: patches/expo@59.0.7.patch
   react-native-android-widget@0.26.1: patches/react-native-android-widget@0.26.1.patch
   react-native-reorderable-list@0.18.3: patches/react-native-reorderable-list@0.18.3.patch
