@@ -4,7 +4,7 @@ Expo SDK 59 베타 · React Native 0.89 · React 19(Compiler) · Expo Router · 
 
 ## 명령
 
-- `pnpm dev`(Expo) · `pnpm ios` · `pnpm android`
+- `pnpm --filter @aido/mobile dev`(Expo). `ios`·`android`도 같은 꼴이고 루트에는 없다
 - `pnpm check`(루트): 커밋 전 한 번 돌린다. 단계와 순서는 [루트 AGENTS](../../AGENTS.md#명령), 걸린 규칙은 [guardrails](docs/architecture/guardrails.md)다
 - `pnpm --filter @aido/mobile test -- <경로>`: 바꾼 기능의 테스트만 돈다. `AIDO_TEST_WORKERS`로 worker를 줄인다
 - `pnpm --filter @aido/mobile e2e:smoke`: Maestro E2E
@@ -53,7 +53,7 @@ Expo SDK 59 베타 · React Native 0.89 · React 19(Compiler) · Expo Router · 
 
 ## 디자인
 
-Follow [DESIGN.md](./DESIGN.md) for all visual and interaction decisions. Aido가 덮어쓰는 값(테마 토큰, 주황 역할, 글꼴 5단계, 일러스트 톤)은 [docs/design.md](docs/design.md)에 있다. UI는 heroui-native → `shared/ui` → React Native 순서로 고른다.
+Follow [DESIGN.md](./DESIGN.md) for all visual and interaction decisions. Aido가 덮어쓰는 값(테마 토큰, 주황 역할, 글꼴 5단계, 일러스트 톤)은 [docs/design.md](docs/design.md)에 있다. UI는 `shared/ui` → heroui-native → React Native 순서로 고른다([ui-catalog](docs/architecture/ui-catalog.md#고르는-순서)). 아래 목록의 `.heroui-docs/native`는 git에 없는 폴더다. 없으면 `node .agents/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 읽는다.
 
 <!-- HEROUI-NATIVE-AGENTS-MD-START -->
 

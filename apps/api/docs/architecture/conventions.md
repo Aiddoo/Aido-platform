@@ -1,6 +1,6 @@
 # 이름 사전과 서버 코드 규칙
 
-파일·클래스·메서드·상수 이름을 정하거나 값 목록을 선언할 때 읽는다. 서버·앱 공통 코드 규칙은 [루트 AGENTS](../../../../AGENTS.md#공통-코드-규칙)에 있고, 여기에는 서버에만 해당하는 사전과 근거를 둔다.
+파일·클래스·메서드·상수 이름을 정하거나 값 목록을 선언할 때 읽는다. 서버·앱 공통 코드 규칙은 [루트 AGENTS](../../../../AGENTS.md#공통-코드-규칙), 주소·칸·UseCase·큐 이름은 [이름](../../../../docs/conventions/naming.md), 함수 모양은 [함수 형태](../../../../docs/conventions/functions.md)에 있고, 여기에는 서버에만 해당하는 사전과 근거를 둔다.
 
 ## 역할별 이름
 
@@ -120,6 +120,16 @@
 - 재발명하지 않는다: es-toolkit(`groupBy`·`keyBy`·`chunk`·`isEqual`·`retry`·`clamp`·`orderBy`·`maxBy`·`sample`), ts-pattern, Zod, Temporal. `JSON.stringify` 비교는 `isEqual`로, 직접 짠 재시도 루프는 `retry` 또는 pg-boss 재시도로 바꾼다.
 - 운영 코드(`apps/api/src`·`packages/api/src`, spec 제외)는 `switch`를 쓰지 않는다(`aido/no-switch-statement`). 정렬은 제자리 `.sort` 대신 `orderBy`·`sortBy`, 비교 함수가 필요하면 `toSorted`다. `replaceAll`·`slice`·`for…of`·펼침·`Set#has`는 Oxlint `unicorn/*`가 강제한다.
 - 서버에서 남길 주석 이유의 예: 잠금 순서, Required UoW, 재시도·멱등, 오류 우선순위, 구 앱 호환.
+
+## 리뷰할 때 묻는 말
+
+- `true`를 알려면 주석을 읽어야 하나
+- `if` 조건이 기록하거나 보내나
+- 파일 이름의 역할과 하는 일이 같나
+- 새 값이 늘면 모든 표가 컴파일에 실패하나
+- 함께 맞아야 하는 한도를 두 번 계산하나
+- `catch`가 오류 종류를 남기나
+- 주석이 표에 있는 시각이나 숫자를 되풀이하나
 
 ## Nest 공식 패키지 판단
 

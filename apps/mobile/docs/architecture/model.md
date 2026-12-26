@@ -16,7 +16,7 @@
 - **한 파일, 한 엔티티, 한 Policy.** 두 엔티티가 섞이면 파일을 나눈다(`push-notification.model.ts`, `push-notification-response.model.ts`). `create*`는 Policy에 넣지 않는다. 규칙 없는 모델에는 빈 Policy를 만들지 않는다.
 - **업무 규칙 표**는 모델 파일 안 비공개 상수이고 `satisfies Record<Union, …>`를 건다. 서버가 종류를 더하면 빌드가 깨진다.
 - **인자는 도메인 단위 이름이다.** `monthlyAmount`·`dueDateKey`처럼 무엇의 어떤 단위인지 이름에 넣는다. 모델 파일 이름에 상태 접두사(`pending-`·`current-`)를 붙이지 않는다(엔티티 이름이다). 파일·타입·Policy는 같은 엔티티 이름이다(`todo-import-collection.model.ts` → `TodoImportCollection`·`TodoImportCollectionPolicy`).
-- **시각은 인자다.** 지금·오늘·시간대를 받고 `Date.now()`·`new Date()`·기기 시간대를 읽지 않는다(`aido/no-clock-read`, `domain-model-clock`). 기간 규칙은 `shouldShow*(record, now)`이고 상수 이름에 단위를 넣는다(`PUSH_PROMPT_SNOOZE_DAYS`).
+- **시각은 인자다.** 지금·오늘·시간대를 받고 `Date.now()`·`new Date()`·기기 시간대를 읽지 않는다(`aido/no-clock-read`, `domain-model-clock`). 기간 규칙은 사실로 이름 짓고(`isPromptSnoozed`, `isInChecklistWindow`) 상수 이름에 단위를 넣는다(`PUSH_PROMPT_SNOOZE_DAYS`).
 - **여러 모델이 함께 쓰는 원시 규칙**(임시 id 판정, 순서 바꾸기 최소 개수, 글자 단위 자르기)은 `shared/domains`의 모델 파일에 둔다. 모델은 `shared/utils`를 import하지 않는다.
 - **import는 zod, `@aido/api/vocabulary`·`common`·`errors`, 순수 `shared/date`, `shared/constants/time-units`, 다른 모델뿐이다.** 계약(`@aido/api` 루트·`contracts/*`), `core/ports`, `schemas/`, `constants/`, i18n, `shared/ui`, `react-native`, React, TanStack을 import하지 않는다(`domain-model-contract`, `domain-model-presentation`, `domain-model-constants`).
 - **Zod는 최신 문법만 쓴다.** `z.int()`, `z.iso.*`, `z.email()`·`z.url()`, `z.enum(튜플)`, `z.discriminatedUnion`, `z.codec`, `.brand<'X'>()`. `z.nativeEnum`, `z.string().email()`, `.passthrough()`는 쓰지 않는다.

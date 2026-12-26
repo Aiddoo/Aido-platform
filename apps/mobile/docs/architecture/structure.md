@@ -66,8 +66,8 @@ features/{area}/{feature}/
 │                   {name}.session.ts        타이머·구독을 가진 수명 객체(dispose)
 ├── repositories/   {name}.repository.ts     저장 값 정의로 안 되는 것만(SecureStore 비동기, 파일, 접두사 열거·이주, 헤드리스 위젯)
 ├── stores/         {name}.store.ts          메모리 상태 기계(getSnapshot·subscribe)
-├── queries/        {feature}-query-keys.ts  쿼리 키 팩토리(쿼리 옵션·cache helper와 함께 바뀐다). 모든 기능에 둔다
-│                   {feature}-mutation-keys.ts  mutation 키. 모든 기능에 둔다
+├── queries/        {feature}-query-keys.ts  쿼리 키 팩토리(쿼리 옵션·cache helper와 함께 바뀐다). 조회가 있는 기능에 둔다
+│                   {feature}-mutation-keys.ts  mutation 키. mutation이 있는 기능에 둔다
 │                   {entity}.queries.ts      useGet{X}QueryOptions + select{X} + 폴링·staleTime 지역 표
 │                   {entity}.mutations.ts    use{Verb}{X}MutationOptions (캐시 효과·확정 추적)
 │                   {feature}-cache.ts       queryClient를 만지는 유일한 곳(무효화·갱신·refresh{Feature})
@@ -195,6 +195,6 @@ composition-root(프로세스 수명) → DIProvider: createAppContainer(ports)(
 
 ## 함수 형태
 
-- 모듈 수준 함수(컴포넌트, 훅, 순수 함수, mapper, query options, `select`, fixture)는 `function` 선언이고 네임스페이스 조각은 `X.Item = function Item()`이다(`aido/function-declaration`, `aido/namespace-function-name`).
-- 클래스 메서드는 화살표 필드 + `#` 비공개(`KyHttpClient`, `SecureStorage`, `ApiError`도)이고 생성자 파라미터 프로퍼티 대신 필드를 선언한다. 팩토리가 돌려주는 객체(어댑터, store, repository, 세션)는 화살표 속성이고 메서드 축약(`get() {}`)을 쓰지 않는다. 예외는 `*Policy` 객체로, 메서드 축약과 `this`를 쓴다([model](./model.md#모델과-policy)). 컴포넌트 안 핸들러·인라인 콜백·키 객체 값은 화살표다.
+- 자리마다 쓸 모양은 [함수 형태](../../../../docs/conventions/functions.md) 표다. 모듈 수준 함수에는 컴포넌트, 훅, 순수 함수, mapper, query options, `select`, fixture가 모두 든다.
+- 화살표 필드 + `#` 비공개는 `KyHttpClient`, `SecureStorage`, `ApiError`에도 걸리고 생성자 파라미터 프로퍼티 대신 필드를 선언한다. 팩토리가 돌려주는 객체(어댑터, store, repository, 세션)와 키 객체 값은 화살표 속성이다. `*Policy` 객체의 `this`는 [model](./model.md#모델과-policy)이다.
 - 시간 상수는 이름에 단위를 넣는다(`TODO_COMMENT_HIGHLIGHT_DURATION_MS`, `ANIMATION.durationMs.fast`, `STORE_PREMIUM_SYNC_DELAYS_MS`).

@@ -1,15 +1,15 @@
 # UI 부품 카탈로그
 
-UI는 heroui-native → `shared/ui` → React Native 순서로 고른다. 같은 역할의 부품은 앱에 하나다. 컴포넌트를 짜는 법은 [ui](./ui.md), 색·글꼴은 [design](../design.md)을 본다. heroui 부품 이름·props는 `node .claude/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 확인한다.
+UI는 `shared/ui` → heroui-native → React Native 순서로 고른다. 같은 역할의 부품은 앱에 하나다. 컴포넌트를 짜는 법은 [ui](./ui.md), 색·글꼴은 [design](../design.md)을 본다. heroui 부품 이름·props는 `node .claude/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 확인한다.
 
 ## 고르는 순서
 
-| 순서 | 어디서        | 언제                                                                                                            |
-| ---- | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| 1    | heroui-native | 원본이 있는 부품(`Checkbox`, `Chip`, `Tabs`, `Popover`, `Menu`, `PressableFeedback`, `Skeleton`, `Separator` …) |
-| 2    | `shared/ui`   | 같은 역할의 공용 부품이 있으면 원본 대신 이것을 쓴다                                                            |
-| 3    | 새 래퍼       | 원본에 앱 고유 역할(단위·포맷·도메인 문구·토큰 조합)이 더해질 때만                                              |
-| 4    | React Native  | 위에 없을 때만(`ScrollView` 등)                                                                                 |
+| 순서 | 어디서        | 언제                                                                                                       |
+| ---- | ------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1    | `shared/ui`   | 같은 역할의 공용 부품이 있으면 원본 대신 이것을 쓴다                                                       |
+| 2    | heroui-native | 공용 부품이 없고 원본이 있을 때(`Chip`, `Popover`, `Menu`, `PressableFeedback`, `Skeleton`, `Separator` …) |
+| 3    | 새 래퍼       | 원본에 앱 고유 역할(단위·포맷·도메인 문구·토큰 조합)이 더해질 때만                                         |
+| 4    | React Native  | 위에 없을 때만(`ScrollView` 등)                                                                            |
 
 - 글자와 레이아웃은 `shared/ui`가 먼저다. RN `Text`·`View`·`Pressable`을 직접 쓰지 않는다. 예외는 `shared/ui` 내부 구현과 native ref·Animated가 필요한 곳이다.
 - `shared/ui` 밖은 `@src/shared/ui`(입구 `shared/ui/index.ts`) 하나로 import한다. 부품 폴더에는 `index.ts`를 두지 않고(ls-lint), `shared/ui` 안의 부품끼리는 실제 파일을 import한다. 타입만 가져오는 `shared/hooks`·`shared/providers`도 입구를 쓴다. 예외는 입구에 내지 않는 테스트 전용 값(`OverlayStateContext`, `PaneAreaSize`)을 읽는 테스트와 `src/testing`이다.

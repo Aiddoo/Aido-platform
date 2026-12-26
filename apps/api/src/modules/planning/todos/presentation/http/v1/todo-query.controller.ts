@@ -293,7 +293,6 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
       size: query.size,
       completed: query.completed,
       categoryId: query.categoryId,
-      // DATE 타입 필드는 시간 정보가 없으므로 parseDateOnly 사용
       startDate: query.startDate == null ? undefined : Temporal.PlainDate.from(query.startDate),
       endDate: query.endDate == null ? undefined : Temporal.PlainDate.from(query.endDate),
     });
@@ -376,7 +375,6 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
       friendUserId: params.userId,
       cursor: query.cursor,
       size: query.size,
-      // DATE 타입 필드는 시간 정보가 없으므로 parseDateOnly 사용
       startDate: query.startDate == null ? undefined : Temporal.PlainDate.from(query.startDate),
       endDate: query.endDate == null ? undefined : Temporal.PlainDate.from(query.endDate),
     });

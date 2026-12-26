@@ -19,7 +19,7 @@
 | ------------------------- | ---------------------- | --------------------------------------------------------------------------------- |
 | 상태·route 값             | 튜플. 읽기 전용도 튜플 | `[view, setView]`, `[{ goalAmount, monthlyAmount }, setSavingParams]`, `[todoId]` |
 | 계산·구독 값(저장소 없음) | 값                     | `useIsOnline()` → `boolean`, `useNow()` → `Instant`                               |
-| 동작 하나                 | 함수                   | `useGoBack()` → `() => void`, `useOpenAppSettings()` → `() => Promise<void>`      |
+| 동작 하나                 | 함수                   | `useGoBack()` → `() => void`, `useDismissKeyboard()` → `(options?) => void`       |
 | 동작 묶음                 | 이름 있는 객체         | `usePushPermissionAction()` → `{ runStep, isPending }`                            |
 | 세 갈래 이상 상태         | 유니온 값 하나         | `usePushOnboardingGuardState()` → `'open' \| 'closed' \| 'pending'`               |
 

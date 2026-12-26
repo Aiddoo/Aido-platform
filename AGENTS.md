@@ -8,7 +8,7 @@ Turborepo + pnpm 모노레포. AI 할 일 관리 서비스의 API 서버와 모�
 
 - API: [`apps/api/AGENTS.md`](apps/api/AGENTS.md) → 필요한 문서만 [서버 문서 안내](apps/api/docs/README.md)에서 고른다. 새 서버 기능은 [새 기능 추가](apps/api/docs/new-feature.md) 순서를 따른다.
 - Mobile: [`apps/mobile/AGENTS.md`](apps/mobile/AGENTS.md).
-- 앱·서버 공통: [서버·앱 책임](docs/conventions/ownership.md) · [오류](docs/conventions/errors.md) · [날짜·언어](docs/conventions/dates.md) · [호환](docs/conventions/compatibility.md) · [nullish](docs/conventions/nullish.md) · [테스트 파일](docs/conventions/testing.md) · [Git](docs/conventions/git.md) · [스크립트](docs/conventions/scripts.md).
+- 앱·서버 공통: [서버·앱 책임](docs/conventions/ownership.md) · [오류](docs/conventions/errors.md) · [날짜·언어](docs/conventions/dates.md) · [호환](docs/conventions/compatibility.md) · [nullish](docs/conventions/nullish.md) · [이름](docs/conventions/naming.md) · [함수 형태](docs/conventions/functions.md) · [테스트 파일](docs/conventions/testing.md) · [Git](docs/conventions/git.md) · [스크립트](docs/conventions/scripts.md).
 - 문서·`AGENTS.md`·rules·스킬을 고칠 때는 [문서 규칙](docs/conventions/docs.md)을 읽는다.
 
 ## 스택

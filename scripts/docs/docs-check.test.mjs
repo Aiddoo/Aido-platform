@@ -5,6 +5,8 @@ import {
   checkDocs,
   countLines,
   createTree,
+  extractCommentPaths,
+  extractComments,
   isPathCandidate,
   pathExists,
   stripFences,
@@ -92,6 +94,63 @@ test('없는 경로를 줄 번호와 함께 보고한다', () => {
   assert.deepEqual(
     failures.map(({ doc, line, check }) => `${doc}:${line} ${check}`),
     ['docs/a.md:3 path'],
+  );
+});
+
+test('주석만 골라내고 문자열과 코드는 비운다', () => {
+  // Given
+  const source = [
+    "const a = 'https://x.kr/docs/a'; // docs/releases",
+    '/** docs/b.md',
+    '   docs/c.md */',
+    'const b = "docs/d.md";',
+    '{/* docs/e.md */}',
+  ].join('\n');
+  // When
+  const comments = extractComments('apps/x/a.tsx', source);
+  const hashComments = extractComments('.github/a.yml', 'run: docs/f.md # docs/g.md');
+  // Then
+  assert.deepEqual(comments.map(extractCommentPaths), [
+    ['docs/releases'],
+    ['docs/b.md'],
+    ['docs/c.md'],
+    [],
+    ['docs/e.md'],
+  ]);
+  assert.deepEqual(hashComments.map(extractCommentPaths), [['docs/g.md']]);
+});
+
+test('주석 경로는 괄호 설명·마침표를 떼고 glob은 앞 폴더까지만 본다', () => {
+  // Given
+  const cases = [
+    ['(apps/x/a.ts)와 같다.', ['apps/x/a.ts']],
+    ['app/(app)/todo/[todoId]/index.tsx(할 일)', ['app/(app)/todo/[todoId]/index.tsx']],
+    ['docs/a.md.', ['docs/a.md']],
+    ['src/modules/*/domain', ['src/modules']],
+    ['features/todo/{name}.ts', ['features/todo']],
+    ['@aido/api, https://x.kr/docs/a, a/docs/b.md', []],
+  ];
+  // When
+  const results = cases.map(([comment]) => extractCommentPaths(comment));
+  // Then
+  assert.deepEqual(
+    results,
+    cases.map(([, expected]) => expected),
+  );
+});
+
+test('코드 주석이 적은 없는 경로는 실패한다', () => {
+  // Given
+  const contents = {
+    'apps/x/a.ts': `// apps/x/b.ts를 본다\nconst a = 1; ${'//'} apps/x/gone.ts\n`,
+    'apps/x/b.ts': '',
+  };
+  // When
+  const failures = run(contents);
+  // Then
+  assert.deepEqual(
+    failures.map(({ doc, line, check }) => [doc, line, check]),
+    [['apps/x/a.ts', 2, 'comment-path']],
   );
 });
 

@@ -37,7 +37,6 @@ export class SendMonthlyReportUseCase implements TimezoneReminderStrategyPort {
     const { timezones, today } = timezoneContext;
     const monthAgo = today.subtract({ months: 1 });
 
-    // 오케스트레이터가 매월 1일 10:00에만 호출 → 프리미엄 유저 대상
     let sent = 0;
     for await (const users of readRecipientPages(
       (page) =>

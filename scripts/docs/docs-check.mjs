@@ -1,4 +1,4 @@
-// 문서 검사: 깨진 상대 링크·앵커(remark-validate-links), 없는 저장소 경로, 길이 한도, 에이전트 파일 모양, shared/ui 부품 문서.
+// 문서 검사: 깨진 상대 링크·앵커(remark-validate-links), 문서와 코드 주석이 적은 없는 저장소 경로, 길이 한도, 에이전트 파일 모양, shared/ui 부품 문서.
 // 규칙과 허용 목록은 docs/conventions/docs.md와 docs-check.config.json에 있다.
 // 사용: node scripts/docs/docs-check.mjs [--idents]
 import { execFileSync } from 'node:child_process';
@@ -39,6 +39,13 @@ const PATH_PREFIXES = [
 const PLACEHOLDER = /[{}<>*|$…\s]|\.\.\.|x-y-z|xxx/i;
 const CODE_EXTENSIONS = ['', '.ts', '.tsx', '.js'];
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+const SLASH_COMMENT_FILE = /\.[cm]?[jt]sx?$/;
+const HASH_COMMENT_FILE = /\.(ya?ml|sh)$/;
+// 경로 마디는 보통 글자이거나 `(app)`·`[todoId]`다. 이름 뒤에 붙은 괄호 설명 `x.ts(이유)`는 경로가 아니다.
+const COMMENT_PATH =
+  /(?<![\w@/.:-])(?:(?:\.[a-z]|[a-z])[\w-]*\/)(?:(?:\([\w,-]+\)|[\w.@+[\]-]+)\/)*(?:\([\w,-]+\)|[\w.@+[\]-]+)?/g;
+const GLOB_OR_TEMPLATE = /^[*{<$…]/;
 
 export function documentsOf(files) {
   return files.filter(
@@ -83,6 +90,35 @@ export function stripFences(text) {
 
 export function extractCodeSpans(line) {
   return [...line.matchAll(/`([^`\n]+)`/g)].map((match) => match[1].trim());
+}
+
+// 문법 분석기 없이 줄로 가른다. 줄 처음의 블록 주석과 `//`, 코드 뒤 ` // `만 보고 주석이 아닌 줄은 빈 문자열이다.
+export function extractComments(file, text) {
+  if (HASH_COMMENT_FILE.test(file)) {
+    return text.split('\n').map((line) => /(?:^|\s)#(.*)$/.exec(line)?.[1] ?? '');
+  }
+  let isInBlock = false;
+  return text.split('\n').map((line) => {
+    if (isInBlock || /^\s*\{?\/\*/.test(line)) {
+      isInBlock = !line.includes('*/');
+      return line;
+    }
+    return /(?:^|\s)\/\/(.*)$/.exec(line)?.[1] ?? '';
+  });
+}
+
+export function extractCommentPaths(comment) {
+  const paths = [];
+  for (const match of comment.matchAll(COMMENT_PATH)) {
+    const next = comment.slice(match.index + match[0].length);
+    const path = GLOB_OR_TEMPLATE.test(next)
+      ? match[0].slice(0, match[0].lastIndexOf('/'))
+      : match[0].replace(/[./]+$/, '');
+    if (PATH_PREFIXES.some((prefix) => path.startsWith(prefix)) && !PLACEHOLDER.test(path)) {
+      paths.push(path);
+    }
+  }
+  return paths;
 }
 
 export function isPathCandidate(code) {
@@ -157,7 +193,7 @@ export function createTree(files) {
   };
 }
 
-// 문서는 앞 문장의 기능 폴더를 생략하고 `shared/domain/x.ts`처럼 쓰기도 해서 마지막에 경로 끝 일치를 본다.
+// 문서는 앞 문장의 기능 폴더를 생략하고 뒤쪽 경로만 쓰기도 해서 마지막에 경로 끝 일치를 본다.
 export function pathExists(tree, doc, code) {
   const candidates = pathCandidates(doc, code);
   if (isBareName(code)) {
@@ -262,6 +298,24 @@ function checkUiDocs(tree, report) {
   }
 }
 
+function checkCommentPaths({ files, read, tree, isIgnored, report }) {
+  for (const file of files) {
+    if (
+      !(SLASH_COMMENT_FILE.test(file) || HASH_COMMENT_FILE.test(file)) ||
+      EXCLUDED.some((pattern) => pattern.test(file))
+    ) {
+      continue;
+    }
+    for (const [index, comment] of extractComments(file, read(file) ?? '').entries()) {
+      for (const path of extractCommentPaths(comment)) {
+        if (!pathExists(tree, file, path) && !isIgnored(pathCandidates(file, path))) {
+          report(file, index + 1, 'comment-path', `주석의 없는 경로: ${path}`, path);
+        }
+      }
+    }
+  }
+}
+
 function lineLimitOf(doc, config) {
   return config.lineLimits?.[doc] ?? config.lineLimit;
 }
@@ -319,6 +373,7 @@ export function checkDocs({ files, read, isIgnored = () => false, config }) {
   checkAgentsSize(docs, read, config, report);
   checkSkillLinks(docs, tree, report);
   checkUiDocs(tree, report);
+  checkCommentPaths({ files, read, tree, isIgnored, report });
 
   for (const [index, entry] of config.allow.entries()) {
     if ((entry.reason ?? '').trim() === '') {

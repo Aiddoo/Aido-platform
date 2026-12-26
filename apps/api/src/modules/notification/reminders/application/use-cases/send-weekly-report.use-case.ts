@@ -37,7 +37,6 @@ export class SendWeeklyReportUseCase implements TimezoneReminderStrategyPort {
     const { timezones, today } = timezoneContext;
     const weekAgo = today.subtract({ days: 7 });
 
-    // 오케스트레이터가 월요일 09:00에만 호출 → 프리미엄 유저 대상
     let sent = 0;
     for await (const users of readRecipientPages(
       (page) =>

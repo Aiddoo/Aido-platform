@@ -8,7 +8,7 @@ import {
 } from "../../domain/retention-assignments.constants.js";
 import { DeterministicHashExperimentAssignerAdapter } from "./deterministic-hash-experiment-assigner.adapter.js";
 
-// 1.15.0까지 domain/experiment-assignment.domain-service.ts에 있던 배정 함수 그대로다(비교 기준으로만 둔다)
+// 1.15.0까지 쓰던 배정 함수 그대로다(비교 기준으로만 둔다)
 function legacyAssignRetentionVariant(userId: string, treatmentPercent: number): RetentionVariant {
   let hash = 2_166_136_261;
   for (const character of userId) {

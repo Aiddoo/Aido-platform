@@ -68,8 +68,7 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
     users: readonly UserWithTodosAndStreakReadModel[],
     today: Temporal.PlainDate,
   ): Promise<number> {
-    // StreakService로 isAtRisk 재검증 + streak >= 3 필터
-    // effective streak 값을 보존하여 알림 메시지에 사용
+    // 저장된 연속 기록은 끊긴 뒤에도 남아 있어 오늘 기준으로 다시 계산해 거른다
     const atRiskUsers = users
       .map((user) => toAtRiskUser(user, today))
       .filter((u): u is NonNullable<typeof u> => u != null);
@@ -120,8 +119,6 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
     return notifications.length;
   }
 }
-
-// identity의 스트릭 판정은 아직 UTC 자정 Date로 계산한다
 
 function toAtRiskUser(user: UserWithTodosAndStreakReadModel, today: Temporal.PlainDate) {
   const total = user.todos.length;
