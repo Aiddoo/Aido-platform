@@ -12,7 +12,7 @@ const RELEASES_PATHNAME = '/whats-new/releases';
 
 type WhatsNewMenuRowProps = Omit<
   ComponentProps<typeof SettingsListGroup.Item>,
-  'icon' | 'label' | 'value' | 'isSelected' | 'onPress'
+  'icon' | 'label' | 'value' | 'right' | 'isSelected' | 'onPress'
 >;
 
 /** 다른 메뉴처럼 넓은 화면에서는 오른쪽 칸을 이 화면 하나로 바꾼다 */
