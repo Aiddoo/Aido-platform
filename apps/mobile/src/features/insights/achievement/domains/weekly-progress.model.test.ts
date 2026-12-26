@@ -59,6 +59,23 @@ describe('WeeklyProgressPolicy', () => {
     );
   });
 
+  describe('getGoalTodos', () => {
+    it.each([
+      { completedTodos: 25, totalTodos: 34, expected: 31 },
+      { completedTodos: 9, totalTodos: 10, expected: 10 },
+      { completedTodos: 10, totalTodos: 10, expected: 10 },
+    ])(
+      '$totalTodos개 중 $completedTodos개를 끝냈으면 막대는 $expected개까지 센다',
+      ({ expected, ...counts }) => {
+        // When
+        const goalTodos = WeeklyProgressPolicy.getGoalTodos({ endDate: SUNDAY, ...counts });
+
+        // Then
+        expect(goalTodos).toBe(expected);
+      },
+    );
+  });
+
   describe('getDaysLeft', () => {
     it.each([
       { today: '2026-11-16', expected: 6 },

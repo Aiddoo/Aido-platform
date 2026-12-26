@@ -53,6 +53,14 @@ export const WeeklyProgressPolicy = {
     return { type: 'next', badgeType: 'perfect', remainingCount: perfect };
   },
 
+  /** 다음 배지에 닿는 할 일 수. 남은 수와 진행 막대가 같은 목표를 센다 */
+  getGoalTodos(progress: WeeklyProgress): number {
+    const goal = WeeklyProgressPolicy.getNextGoal(progress);
+    return goal.type === 'next'
+      ? progress.completedTodos + goal.remainingCount
+      : progress.totalTodos;
+  },
+
   /** 일요일이면 0이다 */
   getDaysLeft(progress: WeeklyProgress, todayKey: DateKey): number {
     return diffDateKeysInDays(todayKey, progress.endDate);
