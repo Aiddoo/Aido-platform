@@ -99,6 +99,10 @@ export const TodoSchedulePolicy = {
     startDate: DateKey,
     { isSeriesOccurrence }: { isSeriesOccurrence: boolean },
   ): TodoSchedule {
+    // 날짜가 그대로면 시작일과 다른 날로 고른 매월 반복의 날을 지킨다
+    if (startDate === schedule.startDate) {
+      return schedule;
+    }
     const repeat =
       schedule.repeat != null && !isSeriesOccurrence
         ? TodoRepeatPolicy.withRepeatStartDate(schedule.repeat, {
