@@ -47,12 +47,12 @@ export function FriendRemindNudgeAction({ receiver, availability }: FriendRemind
         })
       }
     >
+      <Button.Label>{t(isSent ? 'friendTodo.alreadyNudged' : 'friendTodo.nudge')}</Button.Label>
       <Icon
         width={iconSize}
         height={iconSize}
         colorClassName={cn('text-accent-soft-foreground', isSent && 'text-muted')}
       />
-      <Button.Label>{t(isSent ? 'friendTodo.alreadyNudged' : 'friendTodo.nudge')}</Button.Label>
     </Result.Button>
   );
 }

@@ -21,6 +21,7 @@ import {
   TextSkeleton,
   VStack,
   WordWrapText,
+  SearchIllustration,
 } from '@src/shared/ui';
 import { formatPercent, formatTodoCount } from '@src/shared/utils/number-format';
 import { usePrefetchQuery, useSuspenseQuery } from '@tanstack/react-query';
@@ -378,7 +379,7 @@ function ActivityReportError({ error, reset }: QueryErrorFallbackProps) {
 
   return (
     <Result
-      pose="disconnected"
+      icon={<SearchIllustration />}
       testID="report-unavailable"
       title={t('report.unavailable.title')}
       description={t('report.unavailable.description')}

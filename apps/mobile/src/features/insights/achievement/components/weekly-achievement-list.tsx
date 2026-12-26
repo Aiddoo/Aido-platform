@@ -18,6 +18,7 @@ import {
   TextSkeleton,
   useOpenSheet,
   VStack,
+  TodoIllustration,
 } from '@src/shared/ui';
 import { formatPercent } from '@src/shared/utils/number-format';
 import { useQueryClient, useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
@@ -219,6 +220,13 @@ WeeklyAchievementList.Error = WeeklyAchievementListError;
 function WeeklyAchievementListEmpty() {
   const { t } = useTranslation('achievement');
 
-  return <Result placement="inline" title={t('list.emptyRecordTitle')} />;
+  return (
+    <Result
+      icon={<TodoIllustration size="block" />}
+      placement="inline"
+      title={t('list.emptyRecordTitle')}
+      description={t('list.emptyRecordDescription')}
+    />
+  );
 }
 WeeklyAchievementList.Empty = WeeklyAchievementListEmpty;

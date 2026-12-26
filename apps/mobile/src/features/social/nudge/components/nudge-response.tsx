@@ -11,6 +11,7 @@ import {
   SettingsListGroup,
   Text,
   VStack,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
@@ -47,7 +48,7 @@ export function NudgeResponse() {
   return match(NudgeInteractionPolicy.getResponseStage(nudge, me.id))
     .with('unavailable', () => (
       <Result
-        pose="disconnected"
+        icon={<FriendIllustration size="block" />}
         placement="inline"
         title={t('interaction.unavailable')}
         description={t('interaction.unavailableDescription')}

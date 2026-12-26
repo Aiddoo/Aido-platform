@@ -53,7 +53,7 @@ Expo SDK 59 베타 · React Native 0.89 · React 19(Compiler) · Expo Router · 
 
 ## 디자인
 
-Follow [DESIGN.md](./DESIGN.md) for all visual and interaction decisions. Aido가 덮어쓰는 값(글꼴 5단계, 간격, 고양이 쓰는 법)은 [docs/design.md](docs/design.md), 색·대비·모서리는 [docs/design-tokens.md](docs/design-tokens.md)에 있다. UI는 `shared/ui` → heroui-native → React Native 순서로 고른다([ui-catalog](docs/architecture/ui-catalog.md#고르는-순서)). 아래 목록의 `.heroui-docs/native`는 git에 없는 폴더다. 없으면 `node .agents/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 읽는다.
+Follow [DESIGN.md](./DESIGN.md) for all visual and interaction decisions. Aido가 덮어쓰는 값(글꼴 5단계, 간격, 그림과 고양이 쓰는 법)은 [docs/design.md](docs/design.md), 색·대비·모서리는 [docs/design-tokens.md](docs/design-tokens.md)에 있다. UI는 `shared/ui` → heroui-native → React Native 순서로 고른다([ui-catalog](docs/architecture/ui-catalog.md#고르는-순서)). 아래 목록의 `.heroui-docs/native`는 git에 없는 폴더다. 없으면 `node .agents/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 읽는다.
 
 <!-- HEROUI-NATIVE-AGENTS-MD-START -->
 

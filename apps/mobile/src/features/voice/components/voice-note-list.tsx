@@ -28,6 +28,7 @@ import {
   TextSkeleton,
   TrashIcon,
   VStack,
+  MemoIllustration,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { formatFileSize } from '@src/shared/utils/number-format';
@@ -64,7 +65,11 @@ export function VoiceNoteList() {
       <VoiceNoteListEmpty />
     ) : (
       // 저장소를 열지 못했을 뿐 녹음은 기기에 있다. 비었다고 말하지 않는다
-      <Result title={t('list.loadFailed')} testID="voice-note-list-locked" />
+      <Result
+        icon={<MemoIllustration />}
+        title={t('list.loadFailed')}
+        testID="voice-note-list-locked"
+      />
     );
   }
 
@@ -246,6 +251,7 @@ function VoiceNoteListEmpty() {
 
   return (
     <Result
+      icon={<MemoIllustration />}
       title={t('list.empty')}
       description={t('list.retention', { count: VOICE_RECORDING_RETENTION_DAYS })}
       button={<RecordLink variant="primary" />}

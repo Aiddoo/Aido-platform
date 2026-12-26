@@ -1,7 +1,8 @@
 {
   "mypage": {
     "empty": {
-      "title": "Select a menu"
+      "title": "Choose a menu",
+      "description": "The menu you choose appears here"
     },
     "header": "My account",
     "sections": {

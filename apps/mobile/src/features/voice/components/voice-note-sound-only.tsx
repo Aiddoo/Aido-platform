@@ -1,6 +1,6 @@
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { useTranslation } from '@src/shared/i18n';
-import { Result, VStack } from '@src/shared/ui';
+import { Result, VStack, MemoIllustration } from '@src/shared/ui';
 import { Stack } from 'expo-router';
 
 import { useCurrentVoiceNotePlayer } from '../hooks/use-current-voice-note-player';
@@ -20,7 +20,12 @@ export function VoiceNoteSoundOnly() {
       <VoiceNoteToolbar />
       <VoiceNoteTitle />
       <VoiceNotePlayerBar player={player} sound={sound} />
-      <Result placement="inline" title={t('digest.soundOnly')} testID="voice-note-sound-only" />
+      <Result
+        icon={<MemoIllustration size="block" />}
+        placement="inline"
+        title={t('digest.soundOnly')}
+        testID="voice-note-sound-only"
+      />
     </VStack>
   );
 }

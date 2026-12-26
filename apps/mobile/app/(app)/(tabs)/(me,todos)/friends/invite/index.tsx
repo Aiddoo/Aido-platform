@@ -20,6 +20,7 @@ import {
   Spacing,
   StyledSafeAreaView,
   TintedRefreshControl,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -102,7 +103,7 @@ function MyInviteScreenError({ error, reset }: QueryErrorFallbackProps) {
       <>
         <Box flex={1}>
           <Result
-            pose="disconnected"
+            icon={<FriendIllustration />}
             title={t('myInvite.unavailable.title')}
             description={t('myInvite.unavailable.description')}
           />

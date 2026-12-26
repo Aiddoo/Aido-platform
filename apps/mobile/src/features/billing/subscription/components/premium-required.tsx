@@ -6,6 +6,7 @@ import type { Href } from 'expo-router';
 import type { EntitlementGateSurface } from '../constants/subscription.events';
 import { useInlinePremiumGate } from '../hooks/use-inline-premium-gate';
 import { getGateTitleKey, getLockedDescriptionKey } from '../utils/upsell.view-model';
+import { PremiumFeatureIcon } from './premium-feature-icon';
 
 interface PremiumRequiredProps extends Pick<ResultProps, 'placement'> {
   feature: PlanFlagFeatureKey;
@@ -27,6 +28,7 @@ export function PremiumRequired({
   return (
     <Result
       testID="premium-required"
+      icon={<PremiumFeatureIcon feature={feature} />}
       placement={placement}
       title={t(getGateTitleKey(feature))}
       description={t(getLockedDescriptionKey(feature))}

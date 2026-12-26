@@ -1,3 +1,4 @@
+import { USER_TAG_LENGTH } from '@aido/api/vocabulary';
 import {
   UserList,
   useUserListContentStyle,
@@ -17,6 +18,7 @@ import {
   Text,
   TextButton,
   VStack,
+  SearchIllustration,
 } from '@src/shared/ui';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -177,6 +179,7 @@ function FriendSearchListEmpty({ query }: { query: string }) {
 
   return (
     <Result
+      icon={<SearchIllustration size="block" />}
       placement="inline"
       title={t('search.empty.noResults', { query })}
       button={<OtherWaysToAdd />}
@@ -195,7 +198,13 @@ function FriendSearchListPrompt() {
       {isReached ? (
         <FriendLimitNotice inviteEntry="friend_limit_dialog" className="rounded-3xl bg-surface" />
       ) : (
-        <Result placement="inline" title={t('search.empty.prompt')} button={<OtherWaysToAdd />} />
+        <Result
+          icon={<SearchIllustration size="block" />}
+          placement="inline"
+          title={t('search.empty.prompt')}
+          description={t('search.empty.tagHint', { count: USER_TAG_LENGTH })}
+          button={<OtherWaysToAdd />}
+        />
       )}
     </ScrollView>
   );

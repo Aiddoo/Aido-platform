@@ -42,7 +42,7 @@ export function NudgeLimitBanner() {
       <PressableFeedback accessibilityRole="button" onPress={() => gate.promptIfBlocked()}>
         <Banner image={aidoNoBannerImage}>
           {/* 큰 글자나 좁은 칸에서는 글을 쪼개지 않고 프리미엄을 아래 줄로 내린다 */}
-          <Box className="flex-1 flex-row flex-wrap items-center gap-x-3 gap-y-1 py-4">
+          <Box className="flex-1 flex-row flex-wrap items-center gap-x-3 gap-y-1 py-3">
             <VStack className="shrink grow">
               <Text size="b3" weight="semibold">
                 {t('todo:nudge.limitSpentTitle')}
@@ -64,7 +64,7 @@ export function NudgeLimitBanner() {
 
   return (
     <Banner image={aidoBannerImage}>
-      <VStack flex={1} className="py-4">
+      <VStack flex={1} className="py-3">
         <Text size="b3" weight="semibold">
           <Trans
             t={t}
@@ -111,7 +111,7 @@ interface BannerProps {
 function Banner({ image, children }: BannerProps) {
   return (
     <HStack align="center" gap={12} className="rounded-3xl bg-surface px-3">
-      <Image source={image} className="size-14 self-end" contentFit="contain" />
+      <Image source={image} className="size-18 self-end" contentFit="contain" />
       {children}
     </HStack>
   );
@@ -120,8 +120,8 @@ function Banner({ image, children }: BannerProps) {
 function NudgeLimitBannerLoading() {
   return (
     <HStack align="center" gap={12} className="rounded-3xl bg-surface px-3">
-      <Skeleton className="size-14 rounded-full" />
-      <VStack flex={1} className="py-4">
+      <Skeleton className="size-18 rounded-full" />
+      <VStack flex={1} className="py-3">
         <TextSkeleton size="b3" className="w-3/4" />
         <TextSkeleton size="e1" className="w-1/2" />
       </VStack>

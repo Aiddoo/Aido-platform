@@ -16,6 +16,7 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
+  NotificationIllustration,
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
@@ -156,6 +157,7 @@ function SentNudgeListEmpty() {
 
   return (
     <Result
+      icon={<NotificationIllustration />}
       offsetTop={PILL_TABS_HEIGHT}
       title={t('sentNudges.empty')}
       button={<Result.Button onPress={openFriends}>{t('sentNudges.openFriends')}</Result.Button>}

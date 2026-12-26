@@ -19,6 +19,8 @@ import {
   TextHighlighter,
   TextSkeleton,
   VStack,
+  FriendIllustration,
+  SearchIllustration,
 } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -225,9 +227,9 @@ function InvitePreviewEmpty() {
 
   return (
     <Result
-      pose="disconnected"
+      icon={<SearchIllustration />}
       title={t('result.notFound.title')}
-      description={t('result.askNewLink')}
+      description={t('result.notFound.description')}
       testID="invite-result-not-found"
       button={
         <VStack align="center" gap={12}>
@@ -286,9 +288,9 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
     .with('not_found', () => <InvitePreview.Empty />)
     .with('rotated', () => (
       <Result
-        pose="disconnected"
+        icon={<FriendIllustration />}
         title={t('result.rotated.title')}
-        description={t('result.askNewLink')}
+        description={t('result.rotated.description')}
         testID="invite-result-rotated"
         button={
           <VStack align="center" gap={12}>
@@ -300,7 +302,7 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
     ))
     .with('disabled', () => (
       <Result
-        pose="disconnected"
+        icon={<FriendIllustration />}
         title={t('result.disabled.title')}
         description={t('result.disabled.description')}
         testID="invite-result-disabled"

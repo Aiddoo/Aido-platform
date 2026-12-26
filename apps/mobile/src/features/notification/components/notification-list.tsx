@@ -32,6 +32,7 @@ import {
   TextSkeleton,
   VoiceDuoIcon,
   WeatherDuoIcon,
+  NotificationIllustration,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import { useQueryClient, useSuspenseInfiniteQuery, useMutation } from '@tanstack/react-query';
@@ -262,6 +263,7 @@ function NotificationListEmpty() {
 
   return (
     <Result
+      icon={<NotificationIllustration />}
       offsetTop={PILL_TABS_HEIGHT}
       title={t('list.empty')}
       button={<Result.Button onPress={() => navigate(href)}>{label}</Result.Button>}

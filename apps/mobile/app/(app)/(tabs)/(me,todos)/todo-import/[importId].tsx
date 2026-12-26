@@ -31,6 +31,7 @@ import {
   Result,
   SafeAreaScrollView,
   VStack,
+  ErrorIllustration,
 } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { type Href, Stack, useRouter } from 'expo-router';
@@ -91,7 +92,7 @@ function TodoImportScreenStage() {
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
         <Result
-          pose="disconnected"
+          icon={<ErrorIllustration />}
           title={t('result.undoFailedTitle')}
           description={t('result.undoFailedDescription')}
           button={
@@ -106,7 +107,7 @@ function TodoImportScreenStage() {
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
         <Result
-          pose="disconnected"
+          icon={<ErrorIllustration />}
           title={t('result.failedTitle')}
           description={t('result.failedDescription', { count: todoImport.counts.created })}
           button={
@@ -125,6 +126,7 @@ function TodoImportScreenStage() {
         <Stack.Screen options={{ title: t('titles.result') }} />
         <TodoImportFailureAlert hasSetUpAgain={false} className="mb-4" />
         <Result
+          icon={<ErrorIllustration size="block" />}
           placement="inline"
           title={t('result.canceledTitle')}
           description={t('result.canceledDescription')}
@@ -157,7 +159,7 @@ function TodoImportScreenError({ error, reset }: QueryErrorFallbackProps) {
 
   return (
     <Result
-      pose="disconnected"
+      icon={<ErrorIllustration />}
       title={t('result.notFoundTitle')}
       description={t('result.notFoundDescription')}
       button={

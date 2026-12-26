@@ -15,6 +15,7 @@ import {
   Result,
   Spacing,
   StyledSafeAreaView,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { Suspense } from 'react';
 import { ScrollView } from 'react-native';
@@ -80,7 +81,7 @@ function NudgeDetailScreenError({ error, reset }: QueryErrorFallbackProps) {
     return (
       <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
         <Result
-          pose="disconnected"
+          icon={<FriendIllustration />}
           title={t('todo:interaction.unavailableNudge')}
           description={t('todo:interaction.unavailableDescription')}
           button={

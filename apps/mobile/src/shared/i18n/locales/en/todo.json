@@ -270,7 +270,9 @@
     "nudgeLabel": {
       "AVAILABLE": "{{title}}, nudge",
       "SENT": "{{title}}, already nudged"
-    }
+    },
+    "emptyDescription": "Nudge them to create one",
+    "unavailableDescription": "Your friendship may have changed"
   },
   "remindNudge": {
     "send": "Nudge",
@@ -282,10 +284,10 @@
     }
   },
   "nudge": {
-    "limitSpentTitle": "No nudges left today",
-    "prompt": "Send a friend a <highlight>nudge</highlight>?",
-    "hint": "Tap <paw/> to cheer them on today",
-    "hintLabel": "Tap the paw to cheer them on today",
+    "limitSpentTitle": "No nudges left",
+    "prompt": "Send a friend a <highlight>nudge</highlight> to cheer them on?",
+    "hint": "To share a little support, tap <paw/> and cheer them on",
+    "hintLabel": "To share a little support, tap the paw and cheer them on",
     "remaining_one": "{{count}} nudge left today",
     "remaining_other": "{{count}} nudges left today",
     "sheetTitle": "A little encouragement for a friend",
@@ -399,14 +401,15 @@
     "dismiss": "Dismiss reorder tip"
   },
   "detail": {
-    "selectPrompt": "Select a to-do",
+    "selectPrompt": "Select a to-do to see its details and comments here",
     "unavailableTitle": "This to-do is no longer available",
     "unavailableDescription": "It may have been deleted, or your friendship may have changed",
     "open": "Comments",
     "pageTitle": "To-do details",
     "unknownOwner": "User",
     "viewCount_one": "{{count}} view",
-    "viewCount_other": "{{count}} views"
+    "viewCount_other": "{{count}} views",
+    "emptyTitle": "No to-do selected"
   },
   "interaction": {
     "detailTitle": "A little encouragement",

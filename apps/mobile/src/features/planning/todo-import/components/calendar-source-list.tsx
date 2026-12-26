@@ -9,6 +9,7 @@ import {
   Text,
   TextSkeleton,
   VStack,
+  CalendarIllustration,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
@@ -226,6 +227,7 @@ function CalendarSourceListEmpty() {
 
   return (
     <Result
+      icon={<CalendarIllustration size="block" />}
       placement="inline"
       title={t('calendars.emptyTitle')}
       description={t('calendars.emptyDescription')}

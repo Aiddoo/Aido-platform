@@ -49,6 +49,7 @@ import {
   useConfirmBottomSheet,
   useFetchNextPage,
   VStack,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import {
@@ -477,8 +478,10 @@ function FriendListEmpty() {
   if (openInvite == null) {
     return (
       <Result
+        icon={<FriendIllustration />}
         offsetTop={PILL_TABS_HEIGHT}
         title={t('list.emptyTitle')}
+        description={t('list.emptyDescription')}
         button={
           <Result.Button onPress={() => push('/friends/add')}>
             {t('invite:entry.findByTag')}
@@ -490,6 +493,7 @@ function FriendListEmpty() {
 
   return (
     <Result
+      icon={<FriendIllustration />}
       offsetTop={PILL_TABS_HEIGHT}
       title={t('invite:entry.friendsEmptyTitle')}
       description={t('invite:entry.friendsEmptyDescription', {

@@ -12,7 +12,7 @@ import {
   initErrorReporting,
   wrapRootComponent,
 } from '@src/shared/infra/observability/error-reporting';
-import { getTouchTargetInset, Mascot } from '@src/shared/ui';
+import { getTouchTargetInset, ErrorIllustration } from '@src/shared/ui';
 
 import '../global.css';
 import '@src/shared/i18n/init';
@@ -69,7 +69,9 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       className="flex-1 items-center justify-center bg-background px-6"
       testID="root-error-fallback"
     >
-      <Mascot pose="disconnected" className="mb-4 h-20 -translate-x-[18%]" />
+      <View accessible={false} importantForAccessibility="no" className="mb-4">
+        <ErrorIllustration />
+      </View>
       <Text
         allowFontScaling={false}
         className="text-center font-bold text-b1 text-foreground"

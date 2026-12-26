@@ -14,6 +14,7 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -86,7 +87,15 @@ InvitedFriendList.Error = InvitedFriendListError;
 function InvitedFriendListEmpty(props: Partial<ComponentProps<typeof Result>>) {
   const { t } = useTranslation('invite');
 
-  return <Result title={t('friendList.emptyTitle')} button={<InviteFriendsButton />} {...props} />;
+  return (
+    <Result
+      icon={<FriendIllustration />}
+      title={t('friendList.emptyTitle')}
+      description={t('friendList.emptyDescription')}
+      button={<InviteFriendsButton />}
+      {...props}
+    />
+  );
 }
 InvitedFriendList.Empty = InvitedFriendListEmpty;
 

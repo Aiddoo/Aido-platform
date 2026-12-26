@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Box } from '../box/box';
 import { Button } from '../button/button';
 import type { ButtonProps } from '../button/button.types';
-import { Mascot } from '../mascot/mascot';
 import { Spacing } from '../spacing/spacing';
 import { Text } from '../text/text';
 import { VStack } from '../v-stack/v-stack';
@@ -16,10 +15,10 @@ import type { ResultProps } from './result.types';
 
 /** 비었거나 못 찾았거나 못 불러온 화면의 한 가지 틀. 그림 하나, 제목 한 줄, 다음에 할 일 하나를 넣는다 */
 export function Result({
+  icon,
   title,
   description,
   button,
-  pose = 'seated',
   placement = 'screen',
   offsetTop = 0,
   className,
@@ -36,19 +35,13 @@ export function Result({
       className={cn('px-8 pb-5', isInline && 'pt-5', className)}
       style={[!isInline && { paddingTop: screenOffset }, style]}
     >
-      <Mascot
-        pose={pose}
-        className={cn(
-          'h-20',
-          isInline && 'h-16',
-          // 왼쪽으로 끊긴 실이 뻗은 그림이라 고양이가 글 가운데에 오도록 당긴다
-          pose === 'disconnected' && '-translate-x-[18%]',
-        )}
-      />
-      <Spacing size={isInline ? 12 : 16} />
+      <Box accessible={false} importantForAccessibility="no-hide-descendants">
+        {icon}
+      </Box>
+      <Spacing size={16} />
       <Text
-        size="b1"
-        weight="bold"
+        size="b3"
+        weight="semibold"
         align="center"
         accessibilityRole="header"
         accessibilityLiveRegion="polite"

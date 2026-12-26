@@ -8,6 +8,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 
 import { HStack } from '../h-stack/h-stack';
 import { RefreshIcon } from '../icon/icons';
+import { ErrorIllustration } from '../illustration/illustration';
 import { Result } from '../result/result';
 import type { ResultProps } from '../result/result.types';
 import { Text } from '../text/text';
@@ -21,7 +22,7 @@ interface QueryErrorFallbackProps
   extends
     Pick<BoundaryFallbackProps, 'reset'>,
     Pick<ResultProps, 'button' | 'description' | 'placement' | 'offsetTop' | 'className'> {
-  /** 무엇을 못 불러왔는지 알리는 제목. 없으면 "불러오지 못했어요" */
+  /** 무엇을 못 불러왔는지 알리는 제목. 없으면 "문제가 생겼어요" */
   title?: string;
   /** 시트 안에서는 먼저 닫고 받은 href로 간다 */
   onInquiry?: (href: Href) => void;
@@ -31,8 +32,10 @@ interface QueryErrorFallbackProps
 export function QueryErrorFallback({
   reset,
   title,
+  description,
   onInquiry,
   button,
+  placement,
   ...props
 }: QueryErrorFallbackProps) {
   const { t } = useTranslation('common');
@@ -40,8 +43,10 @@ export function QueryErrorFallback({
 
   return (
     <Result
-      pose="disconnected"
-      title={title ?? t('errorBoundary.loadFailed')}
+      icon={<ErrorIllustration size={placement === 'inline' ? 'block' : 'screen'} />}
+      placement={placement}
+      title={title ?? t('errorBoundary.title')}
+      description={description ?? t('errorBoundary.description')}
       button={
         button ?? (
           <QueryErrorActions testID="query-error-retry" onRetry={reset} onInquiry={onInquiry} />

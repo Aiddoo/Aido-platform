@@ -299,7 +299,8 @@
     "providerUnavailable": "지금은 날씨를 볼 수 없어요",
     "timeout": "응답이 늦어지고 있어요",
     "offline": "인터넷 연결을 확인해주세요",
-    "offlineDescription": "연결되면 자동으로 다시 불러와요"
+    "offlineDescription": "연결되면 자동으로 다시 불러와요",
+    "retryLater": "잠시 뒤 다시 시도해주세요"
   },
   "toasts": {
     "locationUpdateFailed": "위치를 등록하지 못했어요"

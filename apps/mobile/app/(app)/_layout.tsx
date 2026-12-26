@@ -23,6 +23,7 @@ import {
   TextButton,
   useStackScreenOptions,
   VStack,
+  ErrorIllustration,
 } from '@src/shared/ui';
 import { useMutation, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { type ErrorBoundaryProps, Stack } from 'expo-router';
@@ -237,8 +238,9 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <StyledSafeAreaView className="flex-1 bg-background">
       <Result
-        pose="disconnected"
+        icon={<ErrorIllustration />}
         title={t('errorBoundary.title')}
+        description={t('errorBoundary.description')}
         button={
           <VStack align="center" gap={12}>
             <Result.Button isDisabled={logout.isPending} onPress={handleRetryPress}>

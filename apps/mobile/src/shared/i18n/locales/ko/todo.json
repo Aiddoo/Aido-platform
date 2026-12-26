@@ -257,7 +257,9 @@
     "nudgeLabel": {
       "AVAILABLE": "{{title}}, 콕 찌르기",
       "SENT": "{{title}}, 이미 콕 찔렀어요"
-    }
+    },
+    "emptyDescription": "콕 눌러 오늘의 시작을 응원해보세요",
+    "unavailableDescription": "친구 관계가 바뀌었을 수 있어요"
   },
   "remindNudge": {
     "send": "콕",
@@ -271,8 +273,8 @@
   "nudge": {
     "limitSpentTitle": "오늘 콕을 다 썼어요",
     "prompt": "친구에게 <highlight>콕</highlight> 응원을 보내볼까요?",
-    "hint": "<paw/>을 눌러 마음을 전해보세요",
-    "hintLabel": "발바닥을 눌러 마음을 전해보세요",
+    "hint": "오늘을 함께하고 싶다면 <paw/>을 눌러 마음을 전해보세요",
+    "hintLabel": "오늘을 함께하고 싶다면 발바닥을 눌러 마음을 전해보세요",
     "remaining": "오늘 {{count}}번 남았어요",
     "sheetTitle": "친구에게 콕 응원 보내기",
     "whenTodo": "이 할 일을 함께 응원해요: {{title}}",
@@ -381,13 +383,14 @@
     "dismiss": "순서 변경 안내 닫기"
   },
   "detail": {
-    "selectPrompt": "할 일을 선택해주세요",
+    "selectPrompt": "할 일을 선택하면 상세와 댓글이 여기에 보여요",
     "unavailableTitle": "지금은 볼 수 없는 할 일이에요",
     "unavailableDescription": "할 일이 삭제됐거나 친구 관계가 바뀌었을 수 있어요",
     "open": "댓글",
     "pageTitle": "할 일 상세",
     "unknownOwner": "사용자",
-    "viewCount": "조회 {{count}}회"
+    "viewCount": "조회 {{count}}회",
+    "emptyTitle": "선택한 할 일이 없어요"
   },
   "interaction": {
     "detailTitle": "친구의 응원",

@@ -3,7 +3,7 @@
 Suspense 쿼리가 던진 오류를 잡아 `QueryErrorFallback`(다시 시도 + 문의하기)으로 보여주는 경계입니다.
 TanStack Query의 `QueryErrorResetBoundary`와 `react-error-boundary`를 묶어, 재시도 시 쿼리 오류도 함께 초기화합니다.
 
-`QueryErrorFallback`은 실이 끊긴 고양이를 그리는 [`Result`](../result/result.md)다. 화면을 채우면 그대로, 카드·시트 안이면 `placement="inline"`, 헤더 아래에 탭이 있으면 `offsetTop`을 준다.
+`QueryErrorFallback`은 오류 그림을 그리는 [`Result`](../result/result.md)다. 화면을 채우면 그대로, 카드·시트 안이면 `placement="inline"`, 헤더 아래에 탭이 있으면 `offsetTop`을 준다.
 
 ## 사용법
 
@@ -80,8 +80,9 @@ function XError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('common');
   return (
     <Result
-      pose="disconnected"
-      title={t('errorBoundary.loadFailed')}
+      icon={<ErrorIllustration />}
+      title={t('errorBoundary.title')}
+      description={t('errorBoundary.description')}
       button={<QueryErrorActions onRetry={reset} />}
     />
   );

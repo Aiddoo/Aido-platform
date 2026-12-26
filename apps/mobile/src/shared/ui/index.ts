@@ -1,7 +1,6 @@
 export { AdaptivePane, useAdaptivePaneLayoutKey } from './adaptive-pane/adaptive-pane';
 export { getPaneEdgeInsets } from './adaptive-pane/get-pane-edge-insets';
 export { PaneArea, usePaneColumns, usePaneSizeClass } from './adaptive-pane/pane-area';
-export { PanePlaceholder } from './adaptive-pane/pane-placeholder';
 export { PaneRegionsProvider } from './adaptive-pane/pane-regions-provider';
 export {
   type AppWindow,
@@ -135,6 +134,18 @@ export {
 } from './icon/icons';
 export { WeatherRainIcon } from './icon/icons';
 export { NATIVE_TAB_ICON_SOURCES } from './icon/native-tab-icons';
+export {
+  CalendarIllustration,
+  CommentIllustration,
+  ErrorIllustration,
+  FriendIllustration,
+  LocationIllustration,
+  MemoIllustration,
+  NotificationIllustration,
+  OfflineIllustration,
+  SearchIllustration,
+  TodoIllustration,
+} from './illustration/illustration';
 export { Image } from './image/image';
 export { InfiniteList, InfiniteListFooter } from './infinite-list/infinite-list';
 export { useFetchNextPage } from './infinite-list/use-fetch-next-page';

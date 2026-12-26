@@ -16,6 +16,7 @@ import {
   Text,
   TextSkeleton,
   VStack,
+  SearchIllustration,
 } from '@src/shared/ui';
 import { formatPercent } from '@src/shared/utils/number-format';
 import { useSuspenseQueries } from '@tanstack/react-query';
@@ -185,6 +186,7 @@ function WeeklyAchievementCertificateError({ error, reset }: QueryErrorFallbackP
     return (
       <Result
         testID="weekly-achievement-not-found"
+        icon={<SearchIllustration size="block" />}
         placement="inline"
         title={t('notFound.title')}
         button={

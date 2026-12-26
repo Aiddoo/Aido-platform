@@ -3,6 +3,7 @@ import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import {
+  type NudgeAvailability,
   NudgeAvailabilityPolicy,
   type NudgeAvailabilityState,
 } from '@src/shared/domains/nudge-availability.model';
@@ -26,6 +27,7 @@ import {
   ThreadLine,
   usePaneSizeClass,
   VStack,
+  TodoIllustration,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
@@ -52,7 +54,7 @@ const { x, toX, y } = SUB_TODO_THREAD;
 
 interface FriendTodoListProps {
   /** 피드가 친구임을 확인한 사람. route의 friendId는 더는 친구가 아닌 사람일 수 있다 */
-  friend: { id: string };
+  friend: { id: string; remindNudgeAvailability: NudgeAvailability };
   /** 길게 누른 메뉴에서 콕을 고르면 부른다. 찌를 수 있는 할 일에만 그 메뉴가 있다 */
   onNudge: (todo: FriendTodo) => void;
   /** 친구에게 할 일이 없는 오늘 빈 화면에 붙는 행동(독촉 콕 등) */
@@ -81,7 +83,12 @@ export function FriendTodoList({ friend, onNudge, emptyAction, children }: Frien
   const hasLinkMenu = process.env.EXPO_OS === 'ios' && paneSizeClass === 'compact';
 
   if (categoryGroups.length === 0) {
-    return <FriendTodoList.Empty action={emptyAction} />;
+    return (
+      <FriendTodoList.Empty
+        canRemind={NudgeAvailabilityPolicy.canNudge(friend.remindNudgeAvailability, now)}
+        action={emptyAction}
+      />
+    );
   }
 
   return (
@@ -339,10 +346,11 @@ function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
   if (isFriendFeedUnavailableError(error)) {
     return (
       <Result
-        pose="disconnected"
+        icon={<TodoIllustration size="block" />}
         testID="friend-feed-unavailable"
         placement="inline"
         title={t('todo:friendTodo.unavailableTitle')}
+        description={t('todo:friendTodo.unavailableDescription')}
         button={
           <Result.Button onPress={() => selectFriend(undefined)}>
             {t('todo:friendTodo.backToMyFeed')}
@@ -356,15 +364,23 @@ function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
 }
 FriendTodoList.Error = FriendTodoListError;
 
-function FriendTodoListEmpty({ action }: { action: ReactNode }) {
+interface FriendTodoListEmptyProps {
+  /** 지금 콕을 보낼 수 있다. 버튼이 없거나 이미 보냈으면 누르라고 권하지 않는다 */
+  canRemind: boolean;
+  action: ReactNode;
+}
+
+function FriendTodoListEmpty({ canRemind, action }: FriendTodoListEmptyProps) {
   const { t } = useTranslation('todo');
   const [selectedDateKey] = useFeedDateKey();
   const isToday = selectedDateKey === useTodayKey();
 
   return (
     <Result
+      icon={<TodoIllustration />}
       placement="inline"
       title={t('friendTodo.emptyTitle')}
+      description={isToday && canRemind ? t('friendTodo.emptyDescription') : undefined}
       button={isToday ? action : undefined}
     />
   );

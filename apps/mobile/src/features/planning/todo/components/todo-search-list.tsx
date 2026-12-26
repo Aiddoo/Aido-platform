@@ -14,6 +14,7 @@ import {
   type QueryErrorFallbackProps,
   Result,
   Text,
+  SearchIllustration,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import {
@@ -254,8 +255,10 @@ function TodoSearchListEmpty({ term }: { term: string }) {
 
   return (
     <Result
+      icon={<SearchIllustration size="block" />}
       placement="inline"
       title={t('empty.title', { term })}
+      description={t('empty.description')}
       button={
         <Result.Button
           onPress={() => push({ pathname: '/todo/new', params: { date: todayKey, title: term } })}
