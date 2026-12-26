@@ -68,7 +68,7 @@ export function WeeklyBadgeProgress() {
 
       {0 < totalTodos && (
         <HStack align="center" gap={12}>
-          <Meter value={completedTodos} max={totalTodos} size="medium" className="flex-1" />
+          <Meter value={completedTodos} maximum={totalTodos} size="md" className="flex-1" />
           <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
             {t('thisWeek.ratio', { completed: completedTodos, total: totalTodos })}
           </Text>

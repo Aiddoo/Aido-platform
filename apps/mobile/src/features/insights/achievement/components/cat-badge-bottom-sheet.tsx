@@ -103,7 +103,7 @@ function CatBadgeBottomSheetRemaining({ badge, onStart }: CatBadgeBottomSheetRem
   return (
     <VStack gap={20} className="w-full pt-3">
       <VStack gap={8}>
-        <Meter value={badge.currentCount} max={badge.targetCount} size="medium" />
+        <Meter value={badge.currentCount} maximum={badge.targetCount} size="md" />
         <Text size="b3" weight="semibold" align="center">
           {t(getCatBadgeRemainingKey(badge), { count: CatBadgePolicy.getRemainingCount(badge) })}
         </Text>

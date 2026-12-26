@@ -119,7 +119,7 @@ function CatBadgeListNearest({ badge, onPress }: CatBadgeListItemProps) {
         <Text size="b3" weight="semibold">
           {remaining}
         </Text>
-        <Meter value={badge.currentCount} max={badge.targetCount} size="medium" />
+        <Meter value={badge.currentCount} maximum={badge.targetCount} size="md" />
       </VStack>
       <ArrowRightIcon
         width={fontScaledSize(16)}
