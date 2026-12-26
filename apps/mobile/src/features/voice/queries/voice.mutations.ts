@@ -33,7 +33,7 @@ const planInProgressRetryOptions = {
   retryDelay: PLAN_IN_PROGRESS_RETRY.delayMs,
 } as const;
 
-export interface ApplyActionPlanVariables {
+interface ApplyActionPlanVariables {
   source: VoicePlanSource;
   actions: readonly PlannedAction[];
   fallbackCategoryId: number;

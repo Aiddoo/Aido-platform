@@ -22,7 +22,7 @@ interface AskingAi {
 }
 
 /** AI가 나눈 결과와 그것을 고르는 중인 값 */
-export interface Review {
+interface Review {
   plan: PlanReviewDraft;
   isCharged: boolean;
 }
@@ -35,7 +35,7 @@ export interface Adding {
   review: Review | null;
 }
 
-export interface SplitFailure {
+interface SplitFailure {
   isOffline: boolean;
   /** 서버가 차감하지 않았다고 알렸거나 보내지 않았다 */
   isFreeOfCharge: boolean;
