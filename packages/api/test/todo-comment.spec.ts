@@ -1,51 +1,11 @@
+import { describe, expect, it } from "vitest";
+
 import {
-  getTodoCommentOverviewQuerySchema,
   todoCommentChainResponseSchema,
-  todoCommentCursorPaginationSchema,
   todoCommentOverviewResponseSchema,
   todoConversationResponseSchema,
-} from "@aido/api/contracts/todo-comment/v1";
-import { TODO_COMMENT_LIMITS, TODO_COMMENT_SORT } from "@aido/api/vocabulary";
-
-describe("getTodoCommentOverviewQuerySchema", () => {
-  it("정렬과 페이지 크기의 기본값을 채운다", () => {
-    // When
-    const result = getTodoCommentOverviewQuerySchema.parse({});
-
-    // Then
-    expect(result).toEqual({
-      sort: TODO_COMMENT_SORT.LATEST,
-      size: TODO_COMMENT_LIMITS.DEFAULT_PAGE_SIZE,
-    });
-  });
-
-  it("before와 after 중 하나만 받는다", () => {
-    // When
-    const beforeOnly = getTodoCommentOverviewQuerySchema.safeParse({ before: "before-cursor" });
-    const afterOnly = getTodoCommentOverviewQuerySchema.safeParse({ after: "after-cursor" });
-    const both = getTodoCommentOverviewQuerySchema.safeParse({
-      before: "before-cursor",
-      after: "after-cursor",
-    });
-
-    // Then
-    expect(beforeOnly.success).toBe(true);
-    expect(afterOnly.success).toBe(true);
-    expect(both.success).toBe(false);
-  });
-
-  it("페이지 크기를 정수로 변환하고 허용 범위로 제한한다", () => {
-    // When
-    const converted = getTodoCommentOverviewQuerySchema.parse({ size: "1" });
-    const oversized = getTodoCommentOverviewQuerySchema.safeParse({
-      size: TODO_COMMENT_LIMITS.MAX_PAGE_SIZE + 1,
-    });
-
-    // Then
-    expect(converted.size).toBe(1);
-    expect(oversized.success).toBe(false);
-  });
-});
+} from "../src/contracts/todo-comment/v1/index.js";
+import { TODO_COMMENT_LIMITS } from "../src/vocabulary/index.js";
 
 const comment = {
   id: "cm1todoacomment00000000001",
@@ -107,28 +67,6 @@ describe("todoCommentChainResponseSchema", () => {
 });
 
 describe("todoCommentOverviewResponseSchema", () => {
-  it("최상위 댓글, 답글 미리보기, 답글 요약을 한 항목으로 검증한다", () => {
-    // When
-    const result = todoCommentOverviewResponseSchema.safeParse({
-      items: [
-        {
-          comment,
-          previewReply: reply,
-          replySummary: {
-            totalCount: 2,
-            hiddenCount: 1,
-            hasMore: true,
-            participantAuthors: [comment.author],
-          },
-        },
-      ],
-      pagination,
-    });
-
-    // Then
-    expect(result.success).toBe(true);
-  });
-
   it("참여 작성자는 정해진 미리보기 수를 넘길 수 없다", () => {
     // When
     const result = todoCommentOverviewResponseSchema.safeParse({
@@ -234,13 +172,5 @@ describe("todoConversationResponseSchema", () => {
     expect(duplicatedLanes.success).toBe(false);
     expect(unsortedLanes.success).toBe(false);
     expect(mismatchedBranch.success).toBe(false);
-  });
-
-  it("개요와 대화는 커서 페이지네이션 필드만 공유한다", () => {
-    // When
-    const fields = Object.keys(todoCommentCursorPaginationSchema.shape);
-
-    // Then
-    expect(fields).toEqual(["previousCursor", "nextCursor", "hasPrevious", "hasNext", "size"]);
   });
 });

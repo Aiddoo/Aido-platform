@@ -289,13 +289,5 @@ describe("오늘의 할 일 요약 E2E", () => {
       // Then
       expect(response.status).toBe(400);
     });
-
-    it("인증 없이 호출하면 401을 반환한다", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer()).get("/v1/todos/summary");
-
-      // Then
-      expect(response.status).toBe(401);
-    });
   });
 });

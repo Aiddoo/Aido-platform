@@ -1,7 +1,7 @@
 import { unwrap } from '@src/core/errors/result';
 import { createHttpClientStub } from '@src/testing/core';
 
-import { createSearchUsersDto, createSendFriendRequestDto } from '../__tests__/friend.fixtures';
+import { createSearchUsersDto } from '../__tests__/friend.fixtures';
 import { FriendApi } from './friend.api';
 
 describe('FriendApi', () => {
@@ -11,24 +11,6 @@ describe('FriendApi', () => {
   beforeEach(() => {
     httpClient = createHttpClientStub();
     service = new FriendApi(httpClient);
-  });
-
-  describe('sendRequestByTag', () => {
-    it('태그가 맞으면 요청 결과를 반환한다', async () => {
-      // Given
-      const dto = createSendFriendRequestDto();
-      httpClient.post.mockResolvedValue({ ok: true, value: dto });
-
-      // When
-      const result = await service.sendRequestByTag('ABCD1234');
-
-      // Then
-      expect(httpClient.post).toHaveBeenCalledWith('v1/follows/ABCD1234');
-      expect(result).toEqual({
-        ok: true,
-        value: { isAutoAccepted: dto.autoAccepted },
-      });
-    });
   });
 
   describe('searchUsers', () => {

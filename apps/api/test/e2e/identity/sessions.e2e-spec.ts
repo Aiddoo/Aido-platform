@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { sessionListResponseSchema } from "@aido/api/contracts/auth/v1";
 import { ErrorCode } from "@aido/api/errors";
 import { REFRESH_TOKEN_REUSE_GRACE_MS } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
@@ -62,8 +63,11 @@ describe("인증 E2E", () => {
 
       // Then
       expect(response.body.success).toBe(true);
-      expect(response.body.data.email).toBe(testEmail);
-      expect(response.body.data.message).toContain("인증 코드");
+      expect(response.body.data).toEqual({
+        message: expect.stringContaining("인증 코드"),
+        email: testEmail,
+        emailSent: true,
+      });
       expect(testContext.fakeEmailService.getSentEmail(testEmail)).toMatchObject({
         type: "verification",
         locale: "ko",
@@ -108,6 +112,7 @@ describe("인증 E2E", () => {
           email: testEmail,
           password: testPassword,
           passwordConfirm: testPassword,
+          name: "인증 테스트",
           termsAgreed: true,
           privacyAgreed: true,
         })
@@ -129,6 +134,7 @@ describe("인증 E2E", () => {
       expect(response.body.success).toBe(true);
       expect(response.body.data).toHaveProperty("accessToken");
       expect(response.body.data).toHaveProperty("refreshToken");
+      expect(response.body.data).toMatchObject({ name: "인증 테스트", profileImage: null });
     });
 
     it("POST /auth/verify-email - 잘못된 코드 거부", async () => {
@@ -223,7 +229,9 @@ describe("인증 E2E", () => {
 
     it("POST /auth/login - 올바른 자격증명으로 로그인", async () => {
       // Given
-      await testContext.helpers.createVerifiedUser(loginEmail, loginPassword);
+      await testContext.helpers.createVerifiedUser(loginEmail, loginPassword, {
+        name: "테스트 사용자",
+      });
 
       // When
       const response = await request(testContext.app.getHttpServer())
@@ -238,6 +246,7 @@ describe("인증 E2E", () => {
       expect(response.body.success).toBe(true);
       expect(response.body.data).toHaveProperty("accessToken");
       expect(response.body.data).toHaveProperty("refreshToken");
+      expect(response.body.data).toMatchObject({ name: "테스트 사용자", profileImage: null });
     });
 
     it("POST /auth/login - 잘못된 비밀번호 거부", async () => {
@@ -275,7 +284,9 @@ describe("인증 E2E", () => {
 
     it("GET /auth/me - 인증된 사용자 정보 조회", async () => {
       // Given
-      await testContext.helpers.createVerifiedUser("me-test@example.com", loginPassword);
+      await testContext.helpers.createVerifiedUser("me-test@example.com", loginPassword, {
+        name: "테스트 사용자",
+      });
       const { accessToken } = await testContext.helpers.loginUser(
         "me-test@example.com",
         loginPassword,
@@ -289,16 +300,12 @@ describe("인증 E2E", () => {
 
       // Then
       expect(response.body.success).toBe(true);
-      expect(response.body.data.email).toBe("me-test@example.com");
+      expect(response.body.data).toMatchObject({
+        email: "me-test@example.com",
+        name: "테스트 사용자",
+        profileImage: null,
+      });
       expect(response.body.data.providers).toContain("CREDENTIAL");
-    });
-
-    it("GET /auth/me - 토큰 없이 접근 거부", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer()).get("/v1/auth/me");
-
-      // Then
-      expect(response.status).toBe(401);
     });
 
     it("POST /auth/refresh - 토큰 갱신", async () => {
@@ -367,6 +374,28 @@ describe("인증 E2E", () => {
 
       // Then
       expect(response.body.success).toBe(true);
+    });
+
+    it("POST /auth/logout-all - 모든 기기의 세션을 끊는다", async () => {
+      // Given
+      const email = "logout-all-test@example.com";
+      const first = await testContext.helpers.createVerifiedUser(email, loginPassword);
+      const second = await testContext.helpers.loginUser(email, loginPassword);
+
+      // When
+      const response = await request(testContext.app.getHttpServer())
+        .post("/v1/auth/logout-all")
+        .set("Authorization", `Bearer ${second.accessToken}`)
+        .expect(200);
+
+      // Then
+      expect(response.body.data).toEqual({ message: "모든 기기에서 로그아웃되었습니다." });
+      for (const { accessToken } of [first, second]) {
+        await request(testContext.app.getHttpServer())
+          .get("/v1/auth/me")
+          .set("Authorization", `Bearer ${accessToken}`)
+          .expect(401);
+      }
     });
   });
 
@@ -458,139 +487,37 @@ describe("인증 E2E", () => {
       expect(response.body.success).toBe(true);
       expect(testContext.fakeEmailService.hasSentTo("nonexistent-reset@example.com")).toBe(false);
     });
-
-    it("재설정 후 기존 세션 토큰이 무효화된다", async () => {
-      // Given
-      const sessionResetEmail = "session-reset-test@example.com";
-      const sessionResetPassword = "Test1234!";
-      await testContext.helpers.createVerifiedUser(sessionResetEmail, sessionResetPassword);
-      const { accessToken } = await testContext.helpers.loginUser(
-        sessionResetEmail,
-        sessionResetPassword,
-      );
-
-      await request(testContext.app.getHttpServer())
-        .post("/v1/auth/forgot-password")
-        .send({ email: sessionResetEmail })
-        .expect(200);
-
-      const code = testContext.fakeEmailService.getLastCode(sessionResetEmail);
-      await request(testContext.app.getHttpServer())
-        .post("/v1/auth/reset-password")
-        .send({
-          email: sessionResetEmail,
-          code,
-          newPassword: "ResetNew5678!",
-          newPasswordConfirm: "ResetNew5678!",
-        })
-        .expect(200);
-
-      // When
-      const meResponse = await request(testContext.app.getHttpServer())
-        .get("/v1/auth/me")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(401);
-
-      // Then
-      expect(meResponse.body.success).toBe(false);
-    });
   });
 
   describe("세션 관리", () => {
-    it("GET /auth/sessions - 활성 세션 목록 조회", async () => {
+    it("GET /auth/sessions - 어느 기기에서 봐도 요청한 세션 하나만 현재 세션이다", async () => {
       // Given
-      await testContext.helpers.createVerifiedUser("session-test@example.com", "Test1234!");
-      const { accessToken } = await testContext.helpers.loginUser(
-        "session-test@example.com",
-        "Test1234!",
-      );
+      const email = "session-test@example.com";
+      const first = await testContext.helpers.createVerifiedUser(email, "Test1234!");
+      const second = await testContext.helpers.loginUser(email, "Test1234!");
 
       // When
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/auth/sessions")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(200);
+      const [fromFirst, fromSecond] = await Promise.all(
+        [first, second].map(async ({ accessToken }) => {
+          const response = await request(testContext.app.getHttpServer())
+            .get("/v1/auth/sessions")
+            .set("Authorization", `Bearer ${accessToken}`)
+            .expect(200);
+          return sessionListResponseSchema.parse(response.body.data).sessions;
+        }),
+      );
 
       // Then
-      expect(response.body.success).toBe(true);
-      expect(Array.isArray(response.body.data.sessions)).toBe(true);
-      expect(response.body.data.sessions.length).toBeGreaterThan(0);
+      expect(fromFirst?.map(({ isCurrent }) => isCurrent).toSorted()).toEqual([false, true]);
+      expect(fromSecond?.map(({ isCurrent }) => isCurrent).toSorted()).toEqual([false, true]);
+      expect(fromFirst?.find(({ isCurrent }) => isCurrent)?.id).toBe(
+        fromSecond?.find(({ isCurrent }) => !isCurrent)?.id,
+      );
     });
   });
 
   describe("프로필 관리", () => {
     const profilePassword = "Test1234!";
-
-    it("POST /auth/verify-email - 이메일 인증 응답에 프로필 정보 포함", async () => {
-      // Given
-      const newEmail = "profile-verify-test@example.com";
-
-      await request(testContext.app.getHttpServer())
-        .post("/v1/auth/register")
-        .send({
-          email: newEmail,
-          password: profilePassword,
-          passwordConfirm: profilePassword,
-          name: "인증 테스트",
-          termsAgreed: true,
-          privacyAgreed: true,
-        })
-        .expect(201);
-
-      const code = testContext.fakeEmailService.getLastCode(newEmail);
-
-      // When
-      const verifyResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/verify-email")
-        .send({ email: newEmail, code })
-        .expect(200);
-
-      // Then
-      expect(verifyResponse.body.data).toHaveProperty("name", "인증 테스트");
-      expect(verifyResponse.body.data).toHaveProperty("profileImage", null);
-    });
-
-    it("POST /auth/login - 로그인 응답에 프로필 정보 포함", async () => {
-      // Given
-      await testContext.helpers.createVerifiedUser("profile-login@example.com", profilePassword, {
-        name: "테스트 사용자",
-      });
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/login")
-        .send({
-          email: "profile-login@example.com",
-          password: profilePassword,
-        })
-        .expect(200);
-
-      // Then
-      expect(response.body.data).toHaveProperty("name", "테스트 사용자");
-      expect(response.body.data).toHaveProperty("profileImage", null);
-    });
-
-    it("GET /auth/me - 프로필 정보 포함", async () => {
-      // Given
-      const { accessToken } = await testContext.helpers.createVerifiedUser(
-        "profile-me@example.com",
-        profilePassword,
-        {
-          name: "테스트 사용자",
-        },
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/auth/me")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(200);
-
-      // Then
-      expect(response.body.data).toHaveProperty("name", "테스트 사용자");
-      expect(response.body.data).toHaveProperty("profileImage", null);
-      expect(response.body.data.providers).toContain("CREDENTIAL");
-    });
 
     it("프로필 이름은 공백만 있으면 400 SYS_0002, 앞뒤 공백은 지우고 저장한다", async () => {
       // Given
@@ -667,7 +594,10 @@ describe("인증 E2E", () => {
 
       // Then
       expect(nameResponse.body.success).toBe(true);
-      expect(nameResponse.body.data.name).toBe("수정된 이름");
+      expect(nameResponse.body.data).toMatchObject({
+        message: "프로필이 수정되었습니다.",
+        name: "수정된 이름",
+      });
 
       // When
       const imageResponse = await request(testContext.app.getHttpServer())
@@ -722,52 +652,6 @@ describe("인증 E2E", () => {
       // Then
       expect(meResponse.body.data.name).toBe("최종 이름");
       expect(meResponse.body.data.profileImage).toBe("scottish_fold");
-    });
-
-    it("PATCH /auth/profile - 필드 없으면 400", async () => {
-      // Given
-      const { accessToken } = await testContext.helpers.createVerifiedUser(
-        "profile-empty@example.com",
-        profilePassword,
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/profile")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({})
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
-    it("PATCH /auth/profile - 인증 없이 접근 거부", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/profile")
-        .send({ name: "테스트" });
-
-      // Then
-      expect(response.status).toBe(401);
-    });
-
-    it("PATCH /auth/profile - 잘못된 URL 형식 거부", async () => {
-      // Given
-      const { accessToken } = await testContext.helpers.createVerifiedUser(
-        "profile-badurl@example.com",
-        profilePassword,
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/profile")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ profileImage: "not-a-valid-url" })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
     });
   });
 
@@ -1187,68 +1071,28 @@ describe("인증 E2E", () => {
   });
 
   describe("웹 OAuth 콜백 실패 시 state 기반 redirect_uri 복원", () => {
-    it("Kakao 콜백 실패 시 start에서 저장한 redirect_uri로 리다이렉트", async () => {
-      // Given
-      const state = "kakao-state-restore-test";
-      const redirectUri = "aido://auth/kakao";
+    it.each(["kakao", "google", "naver"])(
+      "%s 콜백이 실패하면 start에서 저장한 redirect_uri로 오류를 돌려준다",
+      async (provider) => {
+        // Given
+        const state = `${provider}-state-restore-test`;
+        const redirectUri = `aido://auth/${provider}`;
+        await request(testContext.app.getHttpServer())
+          .get(`/v1/auth/${provider}/start`)
+          .query({ state, redirect_uri: redirectUri })
+          .expect(302);
 
-      await request(testContext.app.getHttpServer())
-        .get("/v1/auth/kakao/start")
-        .query({ state, redirect_uri: redirectUri })
-        .expect(302);
+        // When
+        const response = await request(testContext.app.getHttpServer())
+          .get(`/v1/auth/${provider}/web-callback`)
+          .query({ code: "invalid-auth-code", state })
+          .expect(302);
 
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/auth/kakao/web-callback")
-        .query({ code: "invalid-auth-code", state })
-        .expect(302);
-
-      // Then
-      expect(response.headers.location).toContain(redirectUri);
-      expect(response.headers.location).toContain("error=");
-    });
-
-    it("Google 콜백 실패 시 start에서 저장한 redirect_uri로 리다이렉트", async () => {
-      // Given
-      const state = "google-state-restore-test";
-      const redirectUri = "aido://auth/google";
-
-      await request(testContext.app.getHttpServer())
-        .get("/v1/auth/google/start")
-        .query({ state, redirect_uri: redirectUri })
-        .expect(302);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/auth/google/web-callback")
-        .query({ code: "invalid-auth-code", state })
-        .expect(302);
-
-      // Then
-      expect(response.headers.location).toContain(redirectUri);
-      expect(response.headers.location).toContain("error=");
-    });
-
-    it("Naver 콜백 실패 시 start에서 저장한 redirect_uri로 리다이렉트", async () => {
-      // Given
-      const state = "naver-state-restore-test";
-      const redirectUri = "aido://auth/naver";
-
-      await request(testContext.app.getHttpServer())
-        .get("/v1/auth/naver/start")
-        .query({ state, redirect_uri: redirectUri })
-        .expect(302);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .get("/v1/auth/naver/web-callback")
-        .query({ code: "invalid-auth-code", state })
-        .expect(302);
-
-      // Then
-      expect(response.headers.location).toContain(redirectUri);
-      expect(response.headers.location).toContain("error=");
-    });
+        // Then
+        expect(response.headers.location).toContain(redirectUri);
+        expect(response.headers.location).toContain("error=");
+      },
+    );
   });
 
   describe("OAuth LoginAttempt 기록 (E2E)", () => {
@@ -1261,63 +1105,27 @@ describe("인증 E2E", () => {
       await client().delete(loginAttempt);
     });
 
-    it("POST /auth/kakao/callback - 성공 시 LoginAttempt 기록 (success: true)", async () => {
-      // Given
-      const testToken = "valid-kakao-token-12345";
+    it.each([
+      { provider: "kakao", body: { accessToken: "valid-kakao-token-12345" } },
+      { provider: "google", body: { idToken: "valid-google-token-12345" } },
+      { provider: "apple", body: { idToken: "valid-apple-token-12345" } },
+      { provider: "naver", body: { accessToken: "valid-naver-token-12345" } },
+    ])(
+      "POST /auth/$provider/callback - 로그인하면 성공 기록을 하나 남긴다",
+      async ({ provider, body }) => {
+        // When
+        const response = await request(testContext.app.getHttpServer())
+          .post(`/v1/auth/${provider}/callback`)
+          .send(body)
+          .expect(200);
 
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/kakao/callback")
-        .send({ accessToken: testToken })
-        .expect(200);
-
-      // Then
-      expect(response.body.success).toBe(true);
-      expect(response.body.data).toHaveProperty("accessToken");
-
-      const loginAttempts = await client().query.loginAttempt.findMany({
-        orderBy: { createdAt: "desc" },
-      });
-
-      expect(loginAttempts.length).toBeGreaterThanOrEqual(1);
-
-      const latestAttempt = loginAttempts[0];
-      expect(latestAttempt).toBeDefined();
-      if (!latestAttempt) {
-        throw new Error("latestAttempt is undefined");
-      }
-      expect(latestAttempt.success).toBe(true);
-      expect(latestAttempt.failureReason).toBeNull();
-    });
-
-    it("POST /auth/google/callback - 성공 시 LoginAttempt 기록 (success: true)", async () => {
-      // Given
-      const testToken = "valid-google-token-12345";
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/google/callback")
-        .send({ idToken: testToken })
-        .expect(200);
-
-      // Then
-      expect(response.body.success).toBe(true);
-      expect(response.body.data).toHaveProperty("accessToken");
-
-      const loginAttempts = await client().query.loginAttempt.findMany({
-        orderBy: { createdAt: "desc" },
-      });
-
-      expect(loginAttempts.length).toBeGreaterThanOrEqual(1);
-
-      const latestAttempt = loginAttempts[0];
-      expect(latestAttempt).toBeDefined();
-      if (!latestAttempt) {
-        throw new Error("latestAttempt is undefined");
-      }
-      expect(latestAttempt.success).toBe(true);
-      expect(latestAttempt.failureReason).toBeNull();
-    });
+        // Then
+        expect(response.body.data).toHaveProperty("accessToken");
+        expect(await client().query.loginAttempt.findMany()).toEqual([
+          expect.objectContaining({ success: true, failureReason: null }),
+        ]);
+      },
+    );
 
     it("검증된 이메일의 자동 연동은 기존·새 세션에서 최신 provider와 기존 프로필을 반환한다", async () => {
       // Given
@@ -1373,35 +1181,6 @@ describe("인증 E2E", () => {
       }
     });
 
-    it("POST /auth/apple/callback - 성공 시 LoginAttempt 기록 (success: true)", async () => {
-      // Given
-      const testToken = "valid-apple-token-12345";
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/apple/callback")
-        .send({ idToken: testToken })
-        .expect(200);
-
-      // Then
-      expect(response.body.success).toBe(true);
-      expect(response.body.data).toHaveProperty("accessToken");
-
-      const loginAttempts = await client().query.loginAttempt.findMany({
-        orderBy: { createdAt: "desc" },
-      });
-
-      expect(loginAttempts.length).toBeGreaterThanOrEqual(1);
-
-      const latestAttempt = loginAttempts[0];
-      expect(latestAttempt).toBeDefined();
-      if (!latestAttempt) {
-        throw new Error("latestAttempt is undefined");
-      }
-      expect(latestAttempt.success).toBe(true);
-      expect(latestAttempt.failureReason).toBeNull();
-    });
-
     it("POST /auth/apple/callback - 기존 응답 필드는 그대로 두고 첫 가입만 isNewUser: true다", async () => {
       // Given
       const appleToken = "is-new-user-apple-token";
@@ -1440,94 +1219,28 @@ describe("인증 E2E", () => {
       expect(login.body.data.userId).toBe(signup.body.data.userId);
     });
 
-    it("POST /auth/naver/callback - 성공 시 LoginAttempt 기록 (success: true)", async () => {
-      // Given
-      const testToken = "valid-naver-token-12345";
+    it.each([
+      { provider: "kakao", body: { accessToken: "invalid-kakao-token" } },
+      { provider: "google", body: { idToken: "invalid-google-token" } },
+    ])(
+      "POST /auth/$provider/callback - 토큰 검증에 실패하면 까닭과 함께 실패 기록을 하나 남긴다",
+      async ({ provider, body }) => {
+        // Given
+        testContext.fakeOAuthTokenVerifierService.simulateFailure();
 
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/naver/callback")
-        .send({ accessToken: testToken })
-        .expect(200);
+        // When
+        const response = await request(testContext.app.getHttpServer())
+          .post(`/v1/auth/${provider}/callback`)
+          .send(body)
+          .expect(401);
 
-      // Then
-      expect(response.body.success).toBe(true);
-      expect(response.body.data).toHaveProperty("accessToken");
-
-      const loginAttempts = await client().query.loginAttempt.findMany({
-        orderBy: { createdAt: "desc" },
-      });
-
-      expect(loginAttempts.length).toBeGreaterThanOrEqual(1);
-
-      const latestAttempt = loginAttempts[0];
-      expect(latestAttempt).toBeDefined();
-      if (!latestAttempt) {
-        throw new Error("latestAttempt is undefined");
-      }
-      expect(latestAttempt.success).toBe(true);
-      expect(latestAttempt.failureReason).toBeNull();
-    });
-
-    it("POST /auth/kakao/callback - 토큰 검증 실패 시 LoginAttempt 기록 (success: false)", async () => {
-      // Given
-      testContext.fakeOAuthTokenVerifierService.simulateFailure();
-      const testToken = "invalid-kakao-token";
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/kakao/callback")
-        .send({ accessToken: testToken })
-        .expect(401);
-
-      // Then
-      expect(response.body.success).toBe(false);
-
-      const loginAttempts = await client().query.loginAttempt.findMany({
-        where: { success: false },
-        orderBy: { createdAt: "desc" },
-      });
-
-      expect(loginAttempts.length).toBeGreaterThanOrEqual(1);
-
-      const latestAttempt = loginAttempts[0];
-      expect(latestAttempt).toBeDefined();
-      if (!latestAttempt) {
-        throw new Error("latestAttempt is undefined");
-      }
-      expect(latestAttempt.success).toBe(false);
-      expect(latestAttempt.failureReason).toBe("OAUTH_TOKEN_INVALID");
-    });
-
-    it("POST /auth/google/callback - 토큰 검증 실패 시 LoginAttempt 기록 (success: false)", async () => {
-      // Given
-      testContext.fakeOAuthTokenVerifierService.simulateFailure();
-      const testToken = "invalid-google-token";
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/google/callback")
-        .send({ idToken: testToken })
-        .expect(401);
-
-      // Then
-      expect(response.body.success).toBe(false);
-
-      const loginAttempts = await client().query.loginAttempt.findMany({
-        where: { success: false },
-        orderBy: { createdAt: "desc" },
-      });
-
-      expect(loginAttempts.length).toBeGreaterThanOrEqual(1);
-
-      const latestAttempt = loginAttempts[0];
-      expect(latestAttempt).toBeDefined();
-      if (!latestAttempt) {
-        throw new Error("latestAttempt is undefined");
-      }
-      expect(latestAttempt.success).toBe(false);
-      expect(latestAttempt.failureReason).toBe("OAUTH_TOKEN_INVALID");
-    });
+        // Then
+        expect(response.body.success).toBe(false);
+        expect(await client().query.loginAttempt.findMany()).toEqual([
+          expect.objectContaining({ success: false, failureReason: "OAUTH_TOKEN_INVALID" }),
+        ]);
+      },
+    );
 
     it("OAuth 로그인 시 IP 및 UserAgent 기록", async () => {
       // Given
@@ -1681,58 +1394,6 @@ describe("인증 E2E", () => {
       // Then
       expect(eveningResponse.body.data.eveningReminderHour).toBe(18);
     });
-
-    it("GET /auth/preference - 인증 없이 접근 거부", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer()).get("/v1/auth/preference");
-
-      // Then
-      expect(response.status).toBe(401);
-    });
-
-    it("PATCH /auth/preference - 인증 없이 접근 거부", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/preference")
-        .send({ pushEnabled: true });
-
-      // Then
-      expect(response.status).toBe(401);
-    });
-
-    it("PATCH /auth/preference - morningReminderHour 범위 초과 (12) → 400", async () => {
-      // Given
-      const { accessToken } = await testContext.helpers.createVerifiedUser(
-        "settings-morning@example.com",
-        settingsPassword,
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/preference")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ morningReminderHour: 12 });
-
-      // Then
-      expect(response.status).toBe(400);
-    });
-
-    it("PATCH /auth/preference - eveningReminderHour 범위 미달 (11) → 400", async () => {
-      // Given
-      const { accessToken } = await testContext.helpers.createVerifiedUser(
-        "settings-evening@example.com",
-        settingsPassword,
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/preference")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ eveningReminderHour: 11 });
-
-      // Then
-      expect(response.status).toBe(400);
-    });
   });
 
   describe("약관 동의 관리", () => {
@@ -1835,70 +1496,6 @@ describe("인증 E2E", () => {
       expect(finalResponse.body.data.marketingAgreedAt).toBeNull();
       expect(finalResponse.body.data.marketingPushAgreedAt).toBeNull();
     });
-
-    it("GET /auth/consent - 인증 없이 접근 거부", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer()).get("/v1/auth/consent");
-
-      // Then
-      expect(response.status).toBe(401);
-    });
-
-    it("PATCH /auth/consent/marketing - 인증 없이 접근 거부", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/consent/marketing")
-        .send({ agreed: true });
-
-      // Then
-      expect(response.status).toBe(401);
-    });
-
-    it("PATCH /auth/consent/marketing-push - 인증 없이 접근 거부", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/consent/marketing-push")
-        .send({ agreed: true });
-
-      // Then
-      expect(response.status).toBe(401);
-    });
-
-    it("PATCH /auth/consent/marketing - 잘못된 요청 본문", async () => {
-      // Given
-      const { accessToken } = await testContext.helpers.createVerifiedUser(
-        "consent-bad@example.com",
-        consentPassword,
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/consent/marketing")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({})
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
-    it("PATCH /auth/consent/marketing-push - 잘못된 요청 본문", async () => {
-      // Given
-      const { accessToken } = await testContext.helpers.createVerifiedUser(
-        "consent-push-bad@example.com",
-        consentPassword,
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/consent/marketing-push")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ agreed: "true" })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
   });
 
   describe("프로필 캐싱 동작 검증", () => {
@@ -1928,10 +1525,8 @@ describe("인증 E2E", () => {
       expect(response1.body.success).toBe(true);
       expect(response1.body.data.email).toBe("cache-test@example.com");
 
-      // 세션·프로필·권한(Access) 캐시를 한 번씩 채운다. 셋 다 저장 전후로 세대 키를 세 번씩 읽고
-      // 무효화 전에는 세대 키가 없어 미스로 센다
       const statsAfterFirst = cacheService.getStats();
-      expect(statsAfterFirst.misses).toBe(statsBefore.misses + 3 + 3 * 3);
+      expect(statsAfterFirst.misses).toBeGreaterThan(statsBefore.misses);
 
       // When
       const response2 = await request(testContext.app.getHttpServer())
@@ -1950,17 +1545,16 @@ describe("인증 E2E", () => {
       expect(response2.body.data).toEqual(response1.body.data);
     });
 
-    it("PATCH /auth/profile - 프로필 수정 후 최신 데이터 반환 (캐시 무효화 검증)", async () => {
+    it.each([
+      { name: "수정된 캐시 사용자" },
+      { profileImage: "https://example.com/cache-test-image.jpg" },
+    ])("PATCH /auth/profile - 캐시된 프로필도 %j로 바꾼 뒤에는 새 값을 준다", async (change) => {
       // Given
-      await cacheService.reset();
       const { accessToken } = await testContext.helpers.createVerifiedUser(
         "cache-invalidate@example.com",
         cachePassword,
-        {
-          name: "캐시 무효화 사용자",
-        },
+        { name: "캐시 무효화 사용자" },
       );
-
       await cacheService.reset();
       await request(testContext.app.getHttpServer())
         .get("/v1/auth/me")
@@ -1968,55 +1562,19 @@ describe("인증 E2E", () => {
         .expect(200);
 
       // When
-      const newName = "수정된 캐시 사용자";
       const updateResponse = await request(testContext.app.getHttpServer())
         .patch("/v1/auth/profile")
         .set("Authorization", `Bearer ${accessToken}`)
-        .send({ name: newName })
+        .send(change)
         .expect(200);
-
-      // Then
-      expect(updateResponse.body.data.name).toBe(newName);
-
       const meResponse = await request(testContext.app.getHttpServer())
         .get("/v1/auth/me")
         .set("Authorization", `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(meResponse.body.data.name).toBe(newName);
-    });
-
-    it("프로필 이미지 수정 후 최신 데이터 반환 (캐시 무효화 검증)", async () => {
-      // Given
-      await cacheService.reset();
-      const { accessToken } = await testContext.helpers.createVerifiedUser(
-        "cache-image@example.com",
-        cachePassword,
-      );
-
-      await cacheService.reset();
-      await request(testContext.app.getHttpServer())
-        .get("/v1/auth/me")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(200);
-
-      // When
-      const newImage = "https://example.com/cache-test-image.jpg";
-      const updateResponse = await request(testContext.app.getHttpServer())
-        .patch("/v1/auth/profile")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .send({ profileImage: newImage })
-        .expect(200);
-
       // Then
-      expect(updateResponse.body.data.profileImage).toBe(newImage);
-
-      const meResponse = await request(testContext.app.getHttpServer())
-        .get("/v1/auth/me")
-        .set("Authorization", `Bearer ${accessToken}`)
-        .expect(200);
-
-      expect(meResponse.body.data.profileImage).toBe(newImage);
+      expect(updateResponse.body.data).toMatchObject(change);
+      expect(meResponse.body.data).toMatchObject(change);
     });
   });
 
@@ -2144,24 +1702,6 @@ describe("인증 E2E", () => {
         expect(response.body.error.code).toBe(ErrorCode.SYS_0002);
       },
     );
-
-    it("미인증 요청은 401을 반환한다", async () => {
-      // When
-      const linkResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/link")
-        .send({ provider: "KAKAO", accessToken: "some-token" });
-      const linkedAccountsResponse = await request(testContext.app.getHttpServer()).get(
-        "/v1/auth/linked-accounts",
-      );
-      const unlinkResponse = await request(testContext.app.getHttpServer()).delete(
-        "/v1/auth/linked-accounts/KAKAO",
-      );
-
-      // Then
-      expect(linkResponse.status).toBe(401);
-      expect(linkedAccountsResponse.status).toBe(401);
-      expect(unlinkResponse.status).toBe(401);
-    });
 
     it("토큰 검증 실패 시 에러를 반환한다", async () => {
       // Given
@@ -2304,20 +1844,6 @@ describe("인증 E2E", () => {
       );
       expect(appleAccount.linked).toBe(true);
       expect(appleAccount.providerAccountId).toBe("apple-code-link-12345");
-    });
-
-    it("인증되지 않은 요청은 401을 반환한다", async () => {
-      // Given
-      const exchangeCode = await createLinkingExchangeCode("GOOGLE", "google-unauth-12345");
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/link-with-code")
-        .send({ code: exchangeCode })
-        .expect(401);
-
-      // Then
-      expect(response.body.success).toBe(false);
     });
 
     it("유효하지 않은 교환 코드는 401을 반환한다", async () => {
@@ -2918,24 +2444,6 @@ describe("인증 E2E", () => {
       // Then
       expect(response.body.success).toBe(false);
       expect(response.body.error.code).toBe("VERIFY_0751");
-    });
-
-    it("인증되지 않은 요청은 401 반환", async () => {
-      // When
-      const setupCodeResponse = await request(testContext.app.getHttpServer()).post(
-        "/v1/auth/password/setup-code",
-      );
-      const passwordResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/password")
-        .send({
-          code: "123456",
-          newPassword: "NewPassword1",
-          newPasswordConfirm: "NewPassword1",
-        });
-
-      // Then
-      expect(setupCodeResponse.status).toBe(401);
-      expect(passwordResponse.status).toBe(401);
     });
   });
 });

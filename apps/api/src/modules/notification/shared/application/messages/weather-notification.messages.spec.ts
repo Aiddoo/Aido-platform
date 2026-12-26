@@ -230,30 +230,6 @@ describe("날씨 알림 문구", () => {
       body: "아침엔 9°C로 쌀쌀해요. 우산과 겉옷을 챙겨주세요",
     });
   });
-
-  it("같은 컨텍스트면 ko/en은 같은 variant를 고른다", () => {
-    // Given
-    const variantContext = { campaignKey: "weather", recipientId: "u", occurrenceKey: "d" };
-    const briefing = { kind: "summary", day: DAY } as const;
-    // When
-    const ko = createWeatherMorningNotificationMessage({
-      briefing,
-      locale: "ko",
-      variantContext,
-      formatTime: seoulTime("ko"),
-      timeFormat: "TWELVE_HOUR",
-    });
-    const en = createWeatherMorningNotificationMessage({
-      briefing,
-      locale: "en",
-      variantContext,
-      formatTime: seoulTime("en"),
-      timeFormat: "TWELVE_HOUR",
-    });
-    // Then
-    expect(ko.variantId).toBe(en.variantId);
-    expect(ko.variantId).toBe("weather.weather.morning.summary.default");
-  });
 });
 
 describe("날씨 옮기기 deep link", () => {

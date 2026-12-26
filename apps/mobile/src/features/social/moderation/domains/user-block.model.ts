@@ -3,7 +3,7 @@ import { cursorPageSchema } from '@src/shared/domains/cursor-page.model';
 import { userSummarySchema } from '@src/shared/domains/user-summary.model';
 import { z } from 'zod';
 
-export const blockedUserSchema = userSummarySchema.extend({
+const blockedUserSchema = userSummarySchema.extend({
   blockedAt: instantSchema,
 });
 export type BlockedUser = z.infer<typeof blockedUserSchema>;

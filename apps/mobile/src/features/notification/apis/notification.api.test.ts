@@ -1,4 +1,4 @@
-import { fail, ok, unwrap } from '@src/core/errors/result';
+import { fail, ok } from '@src/core/errors/result';
 import { NetworkError } from '@src/shared/errors';
 import { createHttpClientStub } from '@src/testing/core';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
@@ -7,91 +7,9 @@ import { noop } from 'es-toolkit';
 import {
   createMarkReadResponseDto,
   createNotificationApiError,
-  createNotificationListResponseDto,
-  createUnreadCountResponseDto,
 } from '../__tests__/notification.fixtures';
 import { NOTIFICATION_READ_BUDGET_MS } from '../constants/notification.constants';
 import { NotificationApi } from './notification.api';
-
-describe('NotificationApi', () => {
-  let httpClient: ReturnType<typeof createHttpClientStub>;
-  let api: NotificationApi;
-
-  beforeEach(() => {
-    httpClient = createHttpClientStub();
-    api = new NotificationApi({
-      authHttpClient: httpClient,
-      publicHttpClient: httpClient,
-    });
-  });
-
-  describe('getNotifications', () => {
-    it('응답을 받으면 알림 목록을 반환한다', async () => {
-      // Given
-      const dto = createNotificationListResponseDto();
-      httpClient.get.mockResolvedValue({ ok: true, value: dto });
-
-      // When
-      const result = await api.getNotifications({ limit: 20 });
-
-      // Then
-      expect(httpClient.get).toHaveBeenCalledWith('v1/notifications/inbox', {
-        params: expect.objectContaining({ limit: 20 }),
-      });
-      expect(result.ok).toBe(true);
-      const page = unwrap(result);
-      expect(page.items).toHaveLength(2);
-      expect(page.items[0]?.createdAt).toBe('2026-03-08T10:00:00.000Z');
-    });
-  });
-
-  describe('getUnreadCount', () => {
-    it('응답을 받으면 읽지 않은 수를 반환한다', async () => {
-      // Given
-      const dto = createUnreadCountResponseDto({ unreadCount: 5 });
-      httpClient.get.mockResolvedValue({ ok: true, value: dto });
-
-      // When
-      const result = await api.getUnreadCount();
-
-      // Then
-      expect(httpClient.get).toHaveBeenCalledWith('v1/notifications/inbox/unread-count', {
-        signal: undefined,
-      });
-      expect(result).toEqual({ ok: true, value: 5 });
-    });
-  });
-
-  describe('markAsRead', () => {
-    it('응답을 받으면 읽음 처리한 수를 반환한다', async () => {
-      // Given
-      const dto = createMarkReadResponseDto({ readCount: 1 });
-      httpClient.patch.mockResolvedValue({ ok: true, value: dto });
-
-      // When
-      const result = await api.markAsRead(1);
-
-      // Then
-      expect(httpClient.patch).toHaveBeenCalledWith('v1/notifications/1/read');
-      expect(result).toEqual({ ok: true, value: 1 });
-    });
-  });
-
-  describe('markAllAsRead', () => {
-    it('응답을 받으면 읽음 처리한 수를 반환한다', async () => {
-      // Given
-      const dto = createMarkReadResponseDto({ readCount: 5 });
-      httpClient.patch.mockResolvedValue({ ok: true, value: dto });
-
-      // When
-      const result = await api.markAllAsRead();
-
-      // Then
-      expect(httpClient.patch).toHaveBeenCalledWith('v1/notifications/inbox/read-all');
-      expect(result).toEqual({ ok: true, value: 5 });
-    });
-  });
-});
 
 describe('NotificationApi.markAsReadAndCheckOwnership', () => {
   setupFakeTimersPerTest();

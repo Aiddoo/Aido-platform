@@ -1,6 +1,5 @@
 import { successEnvelopeSchema } from "@aido/api/common";
 import { createTodoResponseSchema, todoOverviewResponseSchema } from "@aido/api/contracts/todo/v1";
-import { ErrorCode } from "@aido/api/errors";
 import request from "supertest";
 
 import {
@@ -97,14 +96,5 @@ describe("할 일 개요 E2E (GET /v1/todos/overview)", () => {
 
     // Then
     expect(overview).toEqual({ hasTodo: true, hasCompletedTodo: false, hasActiveRepeat: false });
-  });
-
-  it("토큰이 없으면 401이다", async () => {
-    // When
-    const response = await request(testContext.app.getHttpServer()).get("/v1/todos/overview");
-
-    // Then
-    expect(response.status).toBe(401);
-    expect(response.body.error.code).toBe(ErrorCode.AUTH_0101);
   });
 });

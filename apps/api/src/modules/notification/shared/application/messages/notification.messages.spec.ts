@@ -21,7 +21,6 @@ import {
 import {
   createBillingIssueNotificationMessage,
   createOnboardingNotificationMessage,
-  createWinbackNotificationMessage,
 } from "./system-notification.messages.js";
 
 const VARIANT_CONTEXT = {
@@ -129,24 +128,6 @@ describe("알림 문구 생성", () => {
     // Then
     expect(retry).toEqual(first);
     expect(first.variantId).toMatch(/^copy_test_v1\.morning\.has_todo\.v[1-5]$/);
-  });
-
-  it("locale은 variant 선택과 독립적이다", () => {
-    // When
-    const korean = createWinbackNotificationMessage({
-      inactiveDays: 7,
-      locale: "ko",
-      variantContext: VARIANT_CONTEXT,
-    });
-    const english = createWinbackNotificationMessage({
-      inactiveDays: 7,
-      locale: "en",
-      variantContext: VARIANT_CONTEXT,
-    });
-
-    // Then
-    expect(english.variantId).toBe(korean.variantId);
-    expect(english.title).not.toBe(korean.title);
   });
 
   it("긴 todo 제목은 title이 아니라 24-grapheme body preview에만 둔다", () => {

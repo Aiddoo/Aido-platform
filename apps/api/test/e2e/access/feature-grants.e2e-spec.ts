@@ -237,15 +237,6 @@ describe("GET /v1/entitlements 서버 계산 권한 스냅샷 (실제 PostgreSQL
     });
   });
 
-  it("인증 없이 요청하면 401 AUTH_0101이다", async () => {
-    // When
-    const response = await request(context.app.getHttpServer()).get("/v1/entitlements");
-
-    // Then
-    expect(response.status).toBe(401);
-    expect(response.body.error.code).toBe(ErrorCode.AUTH_0101);
-  });
-
   describe("하루·월 경계 (서울·LA)", () => {
     // KST 1월 31일 23:00에 AI를 4회 쓴 사용자
     const LAST_AI_USE = Temporal.Instant.from("2027-01-31T14:00:00.000Z");

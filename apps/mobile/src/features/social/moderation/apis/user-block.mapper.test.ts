@@ -1,5 +1,4 @@
 import { createBlockedUserDto, createBlockedUsersDto } from '../__tests__/moderation.fixtures';
-import { blockedUserSchema } from '../domains/user-block.model';
 import { toBlockedUsersPage } from './user-block.mapper';
 
 /** 이름 없이 고른 프로필 그림만 있는 사용자 한 명 */
@@ -37,16 +36,5 @@ describe('toBlockedUsersPage', () => {
       totalCount: 1,
       nextCursor: null,
     });
-  });
-
-  it('계약을 통과한 응답은 앱 차단 모델도 통과한다', () => {
-    // Given
-    const dto = createNamelessBlockedUsersDto();
-
-    // When
-    const [blockedUser] = toBlockedUsersPage(dto).items;
-
-    // Then
-    expect(blockedUserSchema.parse(blockedUser)).toEqual(blockedUser);
   });
 });

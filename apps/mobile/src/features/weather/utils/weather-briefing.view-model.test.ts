@@ -93,6 +93,7 @@ describe('getBriefingView', () => {
     // Then
     expect(view.body).toEqual({ key: 'briefing.snowy.body', values: { time: 'todo:02:30' } });
     expect(view.rows[0]?.todo.localTime).toBe('02:30');
+    expect(view.action).toBeNull();
   });
 
   it('비와 겹친 할 일을 모두 끝냈으면 옮기기 버튼을 감춘다', () => {
@@ -102,6 +103,26 @@ describe('getBriefingView', () => {
     // Then
     expect(view.rows).toHaveLength(1);
     expect(view.action).toBeNull();
+  });
+
+  it('오늘 비가 오기 전에 할 일은 그 시각의 기온과 함께 비 오기 전이라고 알린다', () => {
+    // Given
+    const report = createWeatherReport({
+      hourly: HOURLY,
+      headline: { kind: 'wetLater', startsAt: '2026-11-02T09:00:00.000Z', isSnow: false },
+    });
+
+    // When
+    const view = viewFor(report, [createBriefingTodo()]);
+
+    // Then
+    expect(view.body).toEqual({
+      key: 'briefing.rainLater.todayBody',
+      values: { time: 'hour:2026-11-02T09:00:00.000Z' },
+    });
+    expect(view.rows).toMatchObject([
+      { tone: 'calm', advice: { key: 'briefing.rainLater.beforeRain' }, chipLabel: '12.4°' },
+    ]);
   });
 
   it('할 일이 없고 오늘 늦게 비가 오면 비 시작 시각만 알리고 할 일 제안은 하지 않는다', () => {
@@ -123,17 +144,22 @@ describe('getBriefingView', () => {
     expect(view.action).toBeNull();
   });
 
-  it('서버가 지금부터 온다고 한 비·눈은 시작 시각 대신 지금 온다고 알린다', () => {
+  it.each([
+    { startsAt: '2026-11-02T06:26:00.000Z', isSnow: false, key: 'briefing.rainLater.nowBody' },
+    { startsAt: '2026-11-02T06:20:00.000Z', isSnow: false, key: 'briefing.rainLater.nowBody' },
+    { startsAt: '2026-11-02T06:20:00.000Z', isSnow: true, key: 'briefing.rainLater.nowSnowBody' },
+  ])('$startsAt에 시작한 비·눈(눈 $isSnow)은 시작 시각 대신 $key로 알린다', (scenario) => {
     // Given
+    const { startsAt, isSnow, key } = scenario;
     const report = createWeatherReport({
       hourly: HOURLY,
-      headline: { kind: 'wetLater', startsAt: '2026-11-02T06:26:00.000Z', isSnow: true },
+      headline: { kind: 'wetLater', startsAt, isSnow },
     });
 
     // When
     const view = viewFor(report, []);
 
     // Then
-    expect(view.body).toEqual({ key: 'briefing.rainLater.nowSnowBody' });
+    expect(view.body).toEqual({ key });
   });
 });

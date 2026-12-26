@@ -1,4 +1,4 @@
-import { NOTIFICATION_TYPE } from "@aido/api/vocabulary";
+import { NOTIFICATION_TYPE, type NotificationCategory } from "@aido/api/vocabulary";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,6 +9,7 @@ import {
   toWireNotificationType,
   visibleNotificationTypes,
 } from "./notification-client-capability.domain-service.js";
+import type { NotificationType } from "./notification-type.constants.js";
 
 describe("알림 클라이언트 호환성", () => {
   it.each([
@@ -101,17 +102,52 @@ describe("알림 클라이언트 호환성", () => {
     ]);
   });
 
-  it("공지 카테고리는 계약 표에 서버 전용 체험 종료 알림을 더해 고른다", () => {
+  it("모든 알림 종류는 알림함 분류 하나에만 든다", () => {
     // Given
-    const category = "NOTICE" as const;
+    // 종류를 더하면 이 표가 컴파일되지 않아 분류를 정하게 한다
+    const categoryByType = {
+      FOLLOW_NEW: "SOCIAL",
+      FOLLOW_ACCEPTED: "SOCIAL",
+      NUDGE_RECEIVED: "SOCIAL",
+      NUDGE_REPLIED: "SOCIAL",
+      NUDGE_THANKED: "SOCIAL",
+      CHEER_RECEIVED: "SOCIAL",
+      FRIEND_COMPLETED: "SOCIAL",
+      SOCIAL_DIGEST: "SOCIAL",
+      NUDGE_SUGGEST: "SOCIAL",
+      INVITE_JOINED: "SOCIAL",
+      INVITE_REWARDED: "SOCIAL",
+      INVITE_PROGRESS: "SOCIAL",
+      INVITE_QUALIFY_REMINDER: "SOCIAL",
+      DAILY_COMPLETE: "TODO",
+      TODO_REMINDER: "TODO",
+      TODO_SHARED: "TODO",
+      MORNING_REMINDER: "TODO",
+      EVENING_REMINDER: "TODO",
+      WEEKLY_ACHIEVEMENT: "TODO",
+      WEEKLY_REPORT: "TODO",
+      MONTHLY_REPORT: "TODO",
+      AI_SUGGESTION: "TODO",
+      WINBACK: "TODO",
+      LUNCH_NUDGE: "TODO",
+      STREAK_AT_RISK: "TODO",
+      WEATHER_MORNING: "TODO",
+      WEATHER_EVENING: "TODO",
+      SYSTEM_NOTICE: "NOTICE",
+      ADMIN_BROADCAST: "NOTICE",
+      ADMIN_TARGETED: "NOTICE",
+      PREMIUM_GRANT_ENDING: "NOTICE",
+      PREMIUM_TRIAL_ENDING: "NOTICE",
+      PREMIUM_RENEWAL_UPCOMING: "NOTICE",
+    } as const satisfies Record<NotificationType, Exclude<NotificationCategory, "ALL">>;
 
     // When
-    const types = notificationTypesOfCategory(category);
+    const pairs = (["SOCIAL", "TODO", "NOTICE"] as const).flatMap((category) =>
+      notificationTypesOfCategory(category).map((type) => [type, category]),
+    );
 
     // Then
-    expect(types).toContain("PREMIUM_TRIAL_ENDING");
-    expect(types).toContain("PREMIUM_GRANT_ENDING");
-    expect(notificationTypesOfCategory("TODO")).not.toContain("PREMIUM_TRIAL_ENDING");
+    expect(pairs.toSorted()).toEqual(Object.entries(categoryByType).toSorted());
   });
 
   it("최신 앱은 전체 알림을 조건 없이 조회한다", () => {

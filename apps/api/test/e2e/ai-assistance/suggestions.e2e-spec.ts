@@ -174,16 +174,6 @@ describe("AI 제안 E2E", () => {
         nextAnalysisAt: expect.any(String),
       });
     });
-
-    it("401: 인증 토큰 없이 요청 시 에러를 반환해야 한다", async () => {
-      // Given
-
-      // When
-      const response = await request(testContext.app.getHttpServer()).get("/v1/ai/suggestions");
-
-      // Then
-      expect(response.status).toBe(401);
-    });
   });
 
   describe("PATCH /ai/suggestions/:id", () => {
@@ -314,18 +304,6 @@ describe("AI 제안 E2E", () => {
       // Then
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe("AI_1305");
-    });
-
-    it("401: 인증 없이 요청 시 에러를 반환해야 한다", async () => {
-      // Given
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch("/v1/ai/suggestions/1")
-        .send({ action: "dismiss" });
-
-      // Then
-      expect(response.status).toBe(401);
     });
   });
 

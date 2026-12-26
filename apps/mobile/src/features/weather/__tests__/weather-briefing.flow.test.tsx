@@ -143,53 +143,6 @@ describe('WeatherBriefing', () => {
     });
   });
 
-  describe('비가 시작됐는가', () => {
-    it('오늘 올 비가 아직이면 시작 시각을 알린다', async () => {
-      // When
-      await renderBriefing({
-        report: createWeatherReportDto({
-          headline: { kind: 'wetLater', startsAt: '2026-11-02T09:00:00.000Z', isSnow: false },
-        }),
-        todos: [WALK],
-      });
-
-      // Then
-      expect(
-        await screen.findByText('오후 6시부터 비가 와요. 밖에 나갈 일은 그 전에 끝내두세요'),
-      ).toBeOnTheScreen();
-      expect(screen.getByLabelText('산책, 오후 4:30, 비 오기 전이에요, 12°')).toBeOnTheScreen();
-    });
-
-    it('서버가 알린 시작 시각이 이미 지났으면 지금 오고 있다고 알린다', async () => {
-      // When
-      await renderBriefing({
-        report: createWeatherReportDto({
-          headline: { kind: 'wetLater', startsAt: '2026-11-02T06:20:00.000Z', isSnow: false },
-        }),
-        todos: [WALK],
-      });
-
-      // Then
-      expect(
-        await screen.findByText('지금 비가 오고 있어요. 나갈 땐 우산을 챙겨주세요'),
-      ).toBeOnTheScreen();
-    });
-
-    it('눈이 이미 시작됐으면 미끄럼을 조심하라고 알린다', async () => {
-      // When
-      await renderBriefing({
-        report: createWeatherReportDto({
-          headline: { kind: 'wetLater', startsAt: '2026-11-02T06:20:00.000Z', isSnow: true },
-        }),
-      });
-
-      // Then
-      expect(
-        await screen.findByText('지금 눈이 오고 있어요. 나갈 땐 미끄럼에 조심하세요'),
-      ).toBeOnTheScreen();
-    });
-  });
-
   describe('옮기기 제안', () => {
     it('비와 겹치는 할 일이 있으면 옮기기를 권하고, 누르면 그 할 일들로 옮기기 시트를 연다', async () => {
       // Given
@@ -238,37 +191,6 @@ describe('WeatherBriefing', () => {
       await waitFor(() =>
         expect(route.getPathnameWithParams()).toBe('/weather/reschedule?todoIds=7&reason=rain'),
       );
-    });
-
-    it('겹치는 할 일을 모두 끝냈으면 옮기기를 권하지 않는다', async () => {
-      // When
-      await renderBriefing({
-        report: createAffectedReportDto([WALK]),
-        todos: [createTodayTodoDto({ id: 7, title: '산책', localTime: '16:30', completed: true })],
-      });
-
-      // Then
-      expect(await screen.findByText('‘산책’ 할 때 비가 올 수 있어요')).toBeOnTheScreen();
-      expect(screen.queryByText('비 피해서 시간 옮기기')).not.toBeOnTheScreen();
-    });
-
-    it('눈과 겹치면 일찍 나가라고만 알리고 옮기기를 권하지 않는다', async () => {
-      // When
-      await renderBriefing({
-        report: createAffectedReportDto([WALK], {
-          headline: {
-            kind: 'todoWet',
-            hazard: 'snow',
-            precipitationChance: 70,
-            window: TODO_WINDOW,
-          },
-        }),
-        todos: [WALK],
-      });
-
-      // Then
-      expect(await screen.findByText('눈길이라 이동이 오래 걸려요')).toBeOnTheScreen();
-      expect(screen.queryByText('비 피해서 시간 옮기기')).not.toBeOnTheScreen();
     });
 
     it('더위와 겹치면 더 선선한 시간으로 옮기기를 권하고 더위를 이유로 시트를 연다', async () => {

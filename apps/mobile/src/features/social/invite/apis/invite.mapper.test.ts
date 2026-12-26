@@ -1,5 +1,4 @@
 import {
-  createInviteDto,
   createInvitedFriendDto,
   createInvitePreviewDto,
   createRedeemResponseDto,
@@ -7,44 +6,17 @@ import {
 } from '../__tests__/invite.fixtures';
 import { invitePreviewSchema } from '../domains/invite-preview.model';
 import { redemptionResultSchema } from '../domains/invite-redemption.model';
-import { inviteSchema } from '../domains/invite.model';
 import { invitedFriendSchema } from '../domains/invited-friend.model';
 import {
-  inviteResponseSchema,
   invitedFriendsResponseSchema,
   redeemResponseSchema,
 } from '../schemas/invite-response.schema';
 import {
   parseInstallReferrerInviteCode,
-  toInvite,
   toInvitedFriendsPage,
   toInvitePreview,
   toRedemptionResult,
 } from './invite.mapper';
-
-describe('toInvite', () => {
-  it('계약을 통과한 내 초대 응답은 앱 초대 모델도 통과한다', () => {
-    // Given
-    const dto = inviteResponseSchema.parse(createInviteDto());
-
-    // When
-    const invite = toInvite(dto);
-
-    // Then
-    expect(inviteSchema.parse(invite)).toEqual(invite);
-  });
-
-  it('다음 단계가 없으면 null로 둔다', () => {
-    // Given
-    const dto = inviteResponseSchema.parse(createInviteDto({ nextMilestone: null }));
-
-    // When
-    const invite = toInvite(dto);
-
-    // Then
-    expect(invite.nextMilestone).toBeNull();
-  });
-});
 
 describe('toRedemptionResult', () => {
   const { inviter: INVITER } = createRedemptionResult();

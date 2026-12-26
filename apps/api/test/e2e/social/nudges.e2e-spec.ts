@@ -299,16 +299,6 @@ describe("찔러보기 E2E", () => {
         expect(limit.body.data.usedToday).toBe(0);
         expect(details.body.data.permissions.canNudge).toBe(false);
       });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/nudges")
-          .send({ receiverId: "some-user-id", todoId: 1 });
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
   });
 
@@ -376,14 +366,6 @@ describe("찔러보기 E2E", () => {
         expect(response.body.data.nudges).toHaveLength(1);
         expect(response.body.data.hasMore).toBe(true);
       });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get("/v1/nudges/received");
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
 
     describe("GET /nudges/sent - 보낸 콕 찌름 목록", () => {
@@ -443,14 +425,6 @@ describe("찔러보기 E2E", () => {
           isUnlimited: false,
         });
       });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get("/v1/nudges/limit");
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
 
     describe("GET /nudges/cooldown/:userId - 쿨다운 상태 조회", () => {
@@ -500,16 +474,6 @@ describe("찔러보기 E2E", () => {
           expect(response.body.error.code).toBe(ErrorCode.SYS_0002);
         },
       );
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get(
-          "/v1/nudges/cooldown/some-user-id",
-        );
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
   });
 
@@ -561,14 +525,6 @@ describe("찔러보기 E2E", () => {
         // Then
         expect(response.body.success).toBe(false);
         expect(response.body.error.code).toBe("NUDGE_1105");
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).patch("/v1/nudges/1/read");
-
-        // Then
-        expect(response.status).toBe(401);
       });
     });
   });

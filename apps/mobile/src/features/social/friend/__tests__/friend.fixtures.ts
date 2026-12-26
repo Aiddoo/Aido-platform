@@ -2,7 +2,6 @@ import {
   acceptFriendRequestResponseSchema,
   friendsListResponseSchema,
   receivedRequestsResponseSchema,
-  reorderFriendResponseSchema,
   searchUsersResponseSchema,
   sendFriendRequestResponseSchema,
   sentRequestsResponseSchema,
@@ -87,18 +86,6 @@ export const createAcceptFriendRequestDto = defineFixture(acceptFriendRequestRes
     profileImage: null,
     followId: 'clz7x5p8k0012qz0z8z8z8z8z',
     friendsSince: '2026-03-03T00:00:00.000Z',
-  },
-});
-
-export const createReorderFriendDto = defineFixture(reorderFriendResponseSchema, {
-  message: '친구 순서가 변경되었습니다.',
-  friend: {
-    followId: 'clz7x5p8k0010qz0z8z8z8z8z',
-    id: 'clz7x5p8k0005qz0z8z8z8z8z',
-    userTag: 'JOHN2026',
-    name: '존',
-    profileImage: 'https://example.com/profiles/john.jpg',
-    friendsSince: '2026-01-15T10:35:00.000Z',
   },
 });
 

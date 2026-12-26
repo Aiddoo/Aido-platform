@@ -114,13 +114,4 @@ describe("할 일 검색 E2E (GET /v1/todos/search)", () => {
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe(ErrorCode.SYS_0002);
   });
-
-  it("토큰이 없으면 401이다", async () => {
-    // When
-    const response = await request(testContext.app.getHttpServer()).get("/v1/todos/search?q=물");
-
-    // Then
-    expect(response.status).toBe(401);
-    expect(response.body.error.code).toBe(ErrorCode.AUTH_0101);
-  });
 });

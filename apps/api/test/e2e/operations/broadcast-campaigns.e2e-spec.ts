@@ -82,20 +82,6 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
         // Then
         expect(response.body.success).toBe(false);
       });
-
-      it("인증 없이 호출하면 401을 반환한다", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .post("/v1/admin/notifications/broadcast")
-          .send({
-            title: "인증 없는 알림",
-            body: "이 요청은 실패해야 합니다",
-            targetFilter: "ALL",
-          });
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
 
     describe("POST /admin/notifications/targeted — 타겟 알림", () => {

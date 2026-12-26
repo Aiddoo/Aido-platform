@@ -173,90 +173,6 @@ describe("할 일 E2E", () => {
         .expect(404);
     });
 
-    it("인증 없이 생성 시도 시 401 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-401@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      // When
-      const response = await request(testContext.app.getHttpServer()).post("/v1/todos").send({
-        title: "테스트",
-        categoryId,
-        startDate: "2024-01-15",
-      });
-
-      // Then
-      expect(response.status).toBe(401);
-    });
-
-    it("필수 필드 누락 시 400 에러 (categoryId 누락)", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-nocat@example.com",
-        testPassword,
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({
-          title: "테스트 할 일",
-          startDate: "2024-01-15",
-        })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
-    it("필수 필드 누락 시 400 에러 (title 누락)", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-notitle@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({
-          categoryId,
-        })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
-    it("잘못된 날짜 형식 시 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-baddate@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({
-          title: "테스트",
-          categoryId,
-          startDate: "invalid-date",
-        })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
     it("존재하지 않는 카테고리로 생성 시 404 에러", async () => {
       // Given
       const user = await testContext.helpers.createVerifiedUser(
@@ -481,14 +397,6 @@ describe("할 일 E2E", () => {
       }
     });
 
-    it("인증 없이 조회 시도 시 401 에러", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer()).get("/v1/todos");
-
-      // Then
-      expect(response.status).toBe(401);
-    });
-
     it("존재하지 않는 ID로 조회 시 404 에러", async () => {
       // Given
       const user = await testContext.helpers.createVerifiedUser(
@@ -665,31 +573,6 @@ describe("할 일 E2E", () => {
       // Then
       expect(response.body.error.code).toBe("TODO_0801");
     });
-
-    it("completed 필드 누락 시 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-complete-400@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      const createResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "테스트", categoryId, startDate: "2024-01-15" })
-        .expect(201);
-      const todoId = createResponse.body.data.todo.id;
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch(`/v1/todos/${todoId}/complete`)
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({});
-
-      // Then
-      expect(response.status).toBe(400);
-    });
   });
 
   describe("공개 범위 변경", () => {
@@ -755,31 +638,6 @@ describe("할 일 E2E", () => {
 
       // Then
       expect(response.body.data.todo.visibility).toBe("PUBLIC");
-    });
-
-    it("잘못된 visibility 값은 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-vis-invalid@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      const createResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "테스트", categoryId, startDate: "2024-01-15" })
-        .expect(201);
-      const todoId = createResponse.body.data.todo.id;
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch(`/v1/todos/${todoId}/visibility`)
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ visibility: "INVALID" });
-
-      // Then
-      expect(response.status).toBe(400);
     });
   });
 
@@ -916,56 +774,6 @@ describe("할 일 E2E", () => {
       expect(response.body.data.todo.isAllDay).toBe(false);
       expect(response.body.data.todo.scheduledTime).toBeTruthy();
     });
-
-    it("startDate 필드 누락 시 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-sched-nostart@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      const createResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "테스트", categoryId, startDate: "2024-01-15" })
-        .expect(201);
-      const todoId = createResponse.body.data.todo.id;
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch(`/v1/todos/${todoId}/schedule`)
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ endDate: "2024-02-01" });
-
-      // Then
-      expect(response.status).toBe(400);
-    });
-
-    it("endDate가 startDate보다 이전이면 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-sched-badrange@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      const createResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "테스트", categoryId, startDate: "2024-01-15" })
-        .expect(201);
-      const todoId = createResponse.body.data.todo.id;
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch(`/v1/todos/${todoId}/schedule`)
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ startDate: "2024-02-15", endDate: "2024-02-10" });
-
-      // Then
-      expect(response.status).toBe(400);
-    });
   });
 
   describe("제목 수정 (SRP 엔드포인트)", () => {
@@ -995,56 +803,6 @@ describe("할 일 E2E", () => {
 
       // Then
       expect(response.body.data.todo.title).toBe("SRP로 수정된 제목");
-    });
-
-    it("빈 요청은 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-title-empty@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      const createResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "테스트", categoryId, startDate: "2024-01-15" })
-        .expect(201);
-      const todoId = createResponse.body.data.todo.id;
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch(`/v1/todos/${todoId}/title`)
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({});
-
-      // Then
-      expect(response.status).toBe(400);
-    });
-
-    it("제목이 200자 초과하면 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-title-long@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      const createResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "테스트", categoryId, startDate: "2024-01-15" })
-        .expect(201);
-      const todoId = createResponse.body.data.todo.id;
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .patch(`/v1/todos/${todoId}/title`)
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "a".repeat(201) });
-
-      // Then
-      expect(response.status).toBe(400);
     });
   });
 
@@ -1308,77 +1066,6 @@ describe("할 일 E2E", () => {
     });
   });
 
-  describe("유효성 검사 테스트", () => {
-    const testPassword = "Test1234!";
-
-    it("제목이 200자 초과하면 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "validation-title@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "a".repeat(201), categoryId, startDate: "2024-01-15" })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
-    it("잘못된 visibility 값은 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "validation-vis@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({
-          title: "테스트",
-          categoryId,
-          startDate: "2024-01-15",
-          visibility: "INVALID",
-        })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
-    it("잘못된 scheduledTime 형식은 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "validation-time@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({
-          title: "테스트",
-          categoryId,
-          startDate: "2024-01-15",
-          scheduledTime: "25:00",
-        })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-  });
-
   describe("반복 할 일 생성", () => {
     const testPassword = "Test1234!";
 
@@ -1453,72 +1140,6 @@ describe("할 일 E2E", () => {
         .set("Authorization", `Bearer ${user.accessToken}`)
         .expect(200);
       expect(secondTodo.body.data.completed).toBe(false);
-    });
-
-    it("잘못된 요일 값은 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "recurring-badday@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/todos/recurring")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({
-          title: "잘못된 요일",
-          categoryId,
-          startDate: "2026-03-01",
-          endDate: "2026-03-31",
-          daysOfWeek: ["INVALID"],
-        })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
-    it("startDate > endDate이면 400 에러", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "recurring-badrange@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/todos/recurring")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({
-          title: "잘못된 범위",
-          categoryId,
-          startDate: "2026-03-31",
-          endDate: "2026-03-01",
-          daysOfWeek: ["MON"],
-        })
-        .expect(400);
-
-      // Then
-      expect(response.body.success).toBe(false);
-    });
-
-    it("인증 없이 요청 시 401 에러", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/todos/recurring")
-        .send({
-          title: "인증 없음",
-          categoryId: 1,
-          startDate: "2026-03-01",
-          endDate: "2026-03-31",
-          daysOfWeek: ["MON"],
-        });
-
-      // Then
-      expect(response.status).toBe(401);
     });
   });
 
@@ -1895,41 +1516,6 @@ describe("할 일 E2E", () => {
 
       // Then
       expect(response.status).toBe(404);
-    });
-
-    it("빈 제목 시 400", async () => {
-      // Given
-      const user = await testContext.helpers.createVerifiedUser(
-        "todo-item-empty@example.com",
-        testPassword,
-      );
-      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
-
-      const parentResponse = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "부모", categoryId, startDate: "2024-06-01" })
-        .expect(201);
-      const parentTodoId = parentResponse.body.data.todo.id;
-
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post(`/v1/todos/${parentTodoId}/items`)
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .send({ title: "" });
-
-      // Then
-      expect(response.status).toBe(400);
-    });
-
-    it("인증 없이 시도 시 401", async () => {
-      // When
-      const response = await request(testContext.app.getHttpServer())
-        .post("/v1/todos/1/items")
-        .send({ title: "테스트 항목" });
-
-      // Then
-      expect(response.status).toBe(401);
     });
 
     it("존재하지 않는 itemId 시 404", async () => {

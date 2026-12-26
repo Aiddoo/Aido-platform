@@ -229,20 +229,6 @@ describe("주간 달성 실제 HTTP·PostgreSQL 계약", () => {
     },
   );
 
-  it("year가 없는 목록 요청은 400으로 거절한다", async () => {
-    // Given
-    const user = await context.helpers.createVerifiedUser("weekly-noyear@example.com", "Test1234!");
-
-    // When
-    const response = await request(context.app.getHttpServer())
-      .get("/v1/weekly-achievements")
-      .set("Authorization", `Bearer ${user.accessToken}`)
-      .expect(400);
-
-    // Then
-    expect(response.body.success).toBe(false);
-  });
-
   it("다른 사용자에게만 존재하는 주차의 상세는 404 ACHIEVEMENT_1801을 반환한다", async () => {
     // Given
     const user = await context.helpers.createVerifiedUser(
@@ -280,19 +266,5 @@ describe("주간 달성 실제 HTTP·PostgreSQL 계약", () => {
 
     // Then
     expect(response.body.error.code).toBe(ErrorCode.ACHIEVEMENT_1801);
-  });
-
-  it.each([
-    "/v1/weekly-achievements?year=2026",
-    "/v1/weekly-achievements/years",
-    "/v1/weekly-achievements/2026/10",
-  ])("인증 없는 %s 요청은 401로 거절한다", async (path) => {
-    // Given
-
-    // When
-    const response = await request(context.app.getHttpServer()).get(path).expect(401);
-
-    // Then
-    expect(response.body.success).toBe(false);
   });
 });

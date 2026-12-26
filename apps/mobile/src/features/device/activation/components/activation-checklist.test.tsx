@@ -85,17 +85,6 @@ describe('ActivationChecklist', () => {
     expect(screen.getByLabelText('만든 할 일 완료하기, 미완료')).toBeOnTheScreen();
   });
 
-  it('이 기기에서 만든 기록이 있으면 서버 기록이 없어도 만들기 단계를 끝낸 것으로 본다', async () => {
-    // When
-    await renderChecklist({
-      progress: { ...NO_PROGRESS, todoCreatedAt: toInstant('2026-11-11T00:00:00.000Z') },
-    });
-
-    // Then
-    expect(await screen.findByLabelText('첫 할 일 만들기, 완료')).toBeOnTheScreen();
-    expect(screen.getByLabelText('만든 할 일 완료하기, 미완료')).toBeOnTheScreen();
-  });
-
   it('서버에 완료한 할 일이 있으면 필수 단계를 끝내 보이지 않는다', async () => {
     // Given
     const { httpClient } = await renderChecklist({

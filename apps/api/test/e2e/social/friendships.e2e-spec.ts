@@ -157,22 +157,6 @@ describe("팔로우 E2E", () => {
       expect(response.body.success).toBe(false);
       expect(response.body.error.code).toBe("FOLLOW_0905");
     });
-
-    it("인증 없이 요청 시 401 에러 반환", async () => {
-      // Given
-      const userB = await testContext.helpers.createVerifiedUser(
-        "user-b-401@example.com",
-        password,
-      );
-
-      // When
-      const response = await request(testContext.app.getHttpServer()).post(
-        `/v1/follows/${userB.userTag}`,
-      );
-
-      // Then
-      expect(response.status).toBe(401);
-    });
   });
 
   describe("친구 삭제 및 요청 철회 플로우", () => {

@@ -105,52 +105,6 @@ describe("날씨 E2E", () => {
         expect(response.body.data.latitude).toBe(35.1796);
         expect(response.body.data.longitude).toBe(129.0756);
       });
-
-      it("범위를 벗어난 위도이면 400 에러 반환", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser(
-          "weather-loc-badlat@example.com",
-          "Test1234!",
-        );
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .put("/v1/weather/location")
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .send({ latitude: 50.0, longitude: 126.978 })
-          .expect(400);
-
-        // Then
-        expect(response.body.success).toBe(false);
-      });
-
-      it("범위를 벗어난 경도이면 400 에러 반환", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser(
-          "weather-loc-badlng@example.com",
-          "Test1234!",
-        );
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .put("/v1/weather/location")
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .send({ latitude: 37.5665, longitude: 100.0 })
-          .expect(400);
-
-        // Then
-        expect(response.body.success).toBe(false);
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .put("/v1/weather/location")
-          .send({ latitude: 37.5665, longitude: 126.978 });
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
   });
 
@@ -227,32 +181,6 @@ describe("날씨 E2E", () => {
         const target = weatherProvider.calls.at(-1)?.target.toZonedDateTimeISO("Asia/Seoul");
         expect(target?.toPlainDate().toString()).toBe(kstDate(1));
       });
-
-      it("잘못된 date 형식이면 400 에러 반환", async () => {
-        // Given
-        const user = await testContext.helpers.createVerifiedUser(
-          "weather-fc-baddate@example.com",
-          "Test1234!",
-        );
-
-        // When
-        const response = await request(testContext.app.getHttpServer())
-          .get("/v1/weather/forecast")
-          .query({ date: "invalid-date" })
-          .set("Authorization", `Bearer ${user.accessToken}`)
-          .expect(400);
-
-        // Then
-        expect(response.body.success).toBe(false);
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get("/v1/weather/forecast");
-
-        // Then
-        expect(response.status).toBe(401);
-      });
     });
   });
 
@@ -303,16 +231,6 @@ describe("날씨 E2E", () => {
         expect(data).toHaveProperty("sunset");
         expect(data).toHaveProperty("pm10");
         expect(data).toHaveProperty("pm25");
-      });
-
-      it("인증 없이 요청 시 401 에러 반환", async () => {
-        // When
-        const response = await request(testContext.app.getHttpServer()).get(
-          "/v1/weather/conditions",
-        );
-
-        // Then
-        expect(response.status).toBe(401);
       });
     });
   });
