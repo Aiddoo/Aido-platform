@@ -217,7 +217,7 @@ function SubTodoChecklist() {
         />
         <YarnBall color={color} />
         <HStack gap={10} align="center" style={{ height: YARN_BALL.rowHeightPt }}>
-          <Meter value={completed} max={total} size="medium" className="flex-1" />
+          <Meter value={completed} maximum={total} size="md" className="flex-1" />
           <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
             {completed}/{total}
           </Text>
