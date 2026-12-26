@@ -73,12 +73,15 @@ describe('getRecorderStep', () => {
     expect(step).toEqual(expected);
   });
 
-  it('글자를 저장하지 못했으면 멈춘 까닭보다 먼저 알린다', () => {
+  it.each<[string, VoiceCaptureState]>([
+    ['한도에 닿아 멈췄다', createPaused({ cause: 'limit', elapsedMs: LIMIT_MS })],
+    [
+      '끝내고 넘기다 막혔다',
+      { status: 'captured', transcript: HEARD, elapsedMs: 10_000, pauseCount: 0 },
+    ],
+  ])('글자를 저장하지 못했으면 그것부터 알린다: %s', (_name, state) => {
     // When
-    const step = getRecorderStep(createPaused({ cause: 'limit', elapsedMs: LIMIT_MS }), {
-      limitMs: LIMIT_MS,
-      isUnsaved: true,
-    });
+    const step = getRecorderStep(state, { limitMs: LIMIT_MS, isUnsaved: true });
 
     // Then
     expect(step).toEqual({ type: 'storage-full', isSaved: false });

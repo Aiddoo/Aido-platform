@@ -1,11 +1,23 @@
+import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
+import { useTrack } from '@src/shared/analytics';
+import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Button } from '@src/shared/ui';
+import { useRouter } from 'expo-router';
 
-import { useOpenVoiceNotePaywall } from '../hooks/use-open-voice-note-paywall';
-
+/** 한도를 이미 말한 쪽지에서 쓴다. 안내 시트를 또 띄우지 않고 구독 화면을 바로 연다 */
 export function VoiceNotePremiumButton() {
   const { t } = useTranslation('voiceNote');
-  const openPaywall = useOpenVoiceNotePaywall();
+  const router = useRouter();
+  const { trackEvent } = useTrack();
+
+  const openPaywall = useSingleTap(() => {
+    trackEvent('limit_reached_cta_tapped', {
+      feature: getPremiumGateAnalyticsFeature('VOICE_NOTE'),
+      surface: 'voice_note',
+    });
+    router.push({ pathname: '/paywall', params: { feature: 'VOICE_NOTE' } });
+  });
 
   return (
     <Button onPress={openPaywall} testID="voice-note-premium">

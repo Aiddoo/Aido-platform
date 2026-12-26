@@ -77,7 +77,7 @@ async function openRecordScreen({
   });
   await renderScreen(<VoiceNoteRecordScreen />, { di, withLocalDate: true, withOverlay: true });
 
-  return { speechRecognizer, di, files, analytics };
+  return { speechRecognizer, di, files, analytics, draftStorage: voice.ports.draftStorage };
 }
 
 async function renderRecordScreen(snapshot = createEntitlementSnapshot()) {
@@ -324,6 +324,33 @@ describe('VoiceNoteRecordScreen', () => {
       await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
       expect(di.voiceNoteDraftRepository.findAll(ACCOUNT_ID)).toHaveLength(1);
       expect(router.back).not.toHaveBeenCalled();
+    });
+
+    it('저장 공간이 없어 끝내지 못하면 알리고, 자리를 만든 뒤 다시 저장하면 그 녹음을 연다', async () => {
+      // Given
+      const { speechRecognizer, di, draftStorage } = await renderRecordScreen();
+      const writeDraft = draftStorage.set.getMockImplementation();
+      await say(speechRecognizer, '꼭 남아야 하는 말');
+      draftStorage.set.mockImplementation(() => {
+        throw new Error('disk full');
+      });
+      await fireEvent.press(screen.getByTestId('voice-note-finish'));
+      await act(async () => speechRecognizer.emit({ type: 'end' }));
+      const saveAgainButton = await screen.findByRole('button', { name: '다시 저장' });
+      expect(router.replace).not.toHaveBeenCalled();
+
+      // When
+      draftStorage.set.mockImplementation((key, value) => writeDraft?.(key, value));
+      await fireEvent.press(saveAgainButton);
+
+      // Then
+      await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
+      const [saved] = di.voiceNoteDraftRepository.findAll(ACCOUNT_ID);
+      expect(saved?.sentences.map(({ text }) => text)).toEqual(['꼭 남아야 하는 말']);
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/voice-notes/[draftId]',
+        params: { draftId: saved?.draftId },
+      });
     });
 
     afterEach(() => {

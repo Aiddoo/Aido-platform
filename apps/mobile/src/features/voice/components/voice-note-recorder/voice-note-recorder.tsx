@@ -7,6 +7,7 @@ import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { useTrack } from '@src/shared/analytics';
 import { SECOND_MS, SECONDS_PER_MINUTE } from '@src/shared/constants/time-units';
+import { toEpochMs } from '@src/shared/date/instant';
 import { getErrorMessage } from '@src/shared/errors/to-error';
 import { useAndroidBackHandler } from '@src/shared/hooks/use-android-back-handler';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
@@ -14,6 +15,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
 import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
+import { useNow } from '@src/shared/hooks/use-now';
 import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
@@ -51,11 +53,11 @@ import {
   useState,
 } from 'react';
 import Svg, { Path } from 'react-native-svg';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
 import { VOICE_LOG_EVENT } from '../../constants/voice-log-events';
+import { VOICE_CLOCK_TICK_MS } from '../../constants/voice.constants';
 import { VoiceCapturePolicy, type VoiceCaptureState } from '../../domains/voice-capture.model';
-import { useCaptureElapsedMs } from '../../hooks/use-capture-elapsed-ms';
 import { useEnsureMicrophonePermission } from '../../hooks/use-ensure-microphone-permission';
 import { useOpenSpeechSettings } from '../../hooks/use-open-speech-settings';
 import { useReadSpeechContext } from '../../hooks/use-read-speech-context';
@@ -395,6 +397,8 @@ function RecordClock({ state }: { state: VoiceCaptureState }) {
   const status = match(state)
     .with({ status: 'paused' }, () => t('record.pausedTitle'))
     .with({ status: 'failed' }, () => t('record.failedTitle'))
+    // 다 들은 뒤다. 더 들을 것처럼 남은 시간을 말하지 않는다
+    .with({ status: P.union('finalizing', 'captured') }, () => null)
     .otherwise(() =>
       match(timeLeft)
         .with(null, () => null)
@@ -436,6 +440,12 @@ function RecordClock({ state }: { state: VoiceCaptureState }) {
       </Box>
     </VStack>
   );
+}
+
+function useCaptureElapsedMs(state: VoiceCaptureState): number {
+  const now = useNow({ tickMs: VOICE_CLOCK_TICK_MS, isEnabled: state.status === 'listening' });
+
+  return VoiceCapturePolicy.getElapsedMs(state, toEpochMs(now));
 }
 
 function useHeroSize() {
@@ -705,7 +715,8 @@ function useRecordClose({
   const confirmBottomSheet = useConfirmBottomSheet();
 
   const handleClose = async () => {
-    if (VoiceCapturePolicy.isWrappingUp(state)) {
+    // 저장하지 못한 채 기다리는 중이면 나갈 수 있어야 한다
+    if (VoiceCapturePolicy.isWrappingUp(state) && !isUnsaved) {
       return;
     }
     if (!hasText) {

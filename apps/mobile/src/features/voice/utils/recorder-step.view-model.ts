@@ -19,14 +19,15 @@ export function getRecorderStep(
   state: VoiceCaptureState,
   { limitMs, isUnsaved }: { limitMs: number | null; isUnsaved: boolean },
 ): RecorderStep {
+  // 끝내다 저장하지 못하면 글자를 든 채(`captured`) 기다린다. 상태보다 먼저 본다
+  if (isUnsaved) {
+    return { type: 'storage-full', isSaved: false };
+  }
   if (state.status !== 'paused' && state.status !== 'failed') {
     return { type: 'listening', canPress: state.status === 'listening' };
   }
   const hasHeard = VoiceCapturePolicy.canFinish(state);
   const canResume = VoiceCapturePolicy.canResumeWithinLimit(state, limitMs);
-  if (isUnsaved) {
-    return { type: 'storage-full', isSaved: false };
-  }
   if (VoiceCapturePolicy.isBlockedByPermission(state)) {
     return { type: 'permission-off', hasHeard };
   }

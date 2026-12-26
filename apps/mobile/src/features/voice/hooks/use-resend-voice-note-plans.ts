@@ -27,7 +27,7 @@ export function useResendVoiceNotePlans(accountId: string | null) {
       return latest?.planApplyRequest?.idempotencyKey === idempotencyKey ? latest : null;
     };
     try {
-      const { todoCount } = await applyPlan({
+      const { todos } = await applyPlan({
         source: 'voice-note',
         actions,
         fallbackCategoryId,
@@ -36,7 +36,7 @@ export function useResendVoiceNotePlans(accountId: string | null) {
       });
       const latest = findSameNote();
       if (latest != null) {
-        drafts.save(ownerId, VoiceNotePolicy.withAppliedAt(latest, getNowInstant(), todoCount));
+        drafts.save(ownerId, VoiceNotePolicy.withAppliedAt(latest, getNowInstant(), todos.length));
       }
     } catch (error) {
       const latest = findSameNote();

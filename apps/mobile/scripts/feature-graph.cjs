@@ -343,8 +343,6 @@ const ALLOWED_LOCAL_ONLY_FILES = {
     '계획 검토 카드(voice)만 쓴다. 할 일의 view-model(기간·시각·반복 문구)로 그리는 조각이라 음성 파일로 옮기면 다른 기능의 utils를 import하게 된다',
   'src/features/voice/components/talking-yarn.tsx':
     '고양이 말풍선만 쓴다. 말소리에 맞춰 실이 흔들리는 스스로 완결된 Skia 그림이다',
-  'src/features/voice/components/tangled-yarn.tsx':
-    '고양이 말풍선만 쓴다. 나누는 동안 엉킨 실이 풀리는 스스로 완결된 Skia 그림이다',
   'src/features/voice/components/heard-words.tsx':
     '고양이 말풍선만 쓴다. 듣는 동안 글자가 올 때마다 이 조각만 다시 그리려고 구독을 여기 가둔다',
   'src/features/voice/components/quick-voice-button.tsx':
@@ -369,14 +367,8 @@ const ALLOWED_LOCAL_ONLY_FILES = {
     '빠른 말하기의 쪽지만 쓴다. 네이티브 시트가 닫히는 동안의 순서를 숨기는 훅이라, 그리는 파일에 합치면 무엇을 보이는지가 묻힌다',
   'src/features/voice/hooks/use-listen-request.ts':
     '고양이만 쓴다. 주소로 온 말하기 요청을 한 번만 받는 훅이다',
-  'src/features/voice/hooks/use-continue-as-voice-note.ts':
-    '빠른 말하기의 듣기만 쓴다. 한도 확인·초안 만들기·녹음 화면 열기를 갖는, 다음 화면으로 넘기는 일이다',
-  'src/features/voice/components/digest-scan-preview.tsx':
-    '정리 중 화면만 쓴다. 훑는 빛줄기를 그리는 스스로 완결된 Skia 부품이다',
-  'src/features/voice/components/voice-note-recorder/recognizer-waveform.tsx':
-    '녹음 화면만 쓴다. 음량 파형과 중요 표시 깃발을 프레임 콜백으로 그리는 스스로 완결된 Skia 부품이다',
-  'src/features/voice/components/voice-note-recorder/recording-timer.tsx':
-    '녹음 화면만 쓴다. 창 높이로 정한 고리 크기와 줄어드는 글자를 SVG로 그리는 스스로 완결된 그리기 부품이다',
+  'src/features/voice/components/voice-note-recorder/voice-yarn.tsx':
+    '녹음 화면만 쓴다. 말소리에 흔들리는 실과 중요 표시를 프레임 콜백으로 그리는 스스로 완결된 Skia 그림이다',
 };
 
 /** 운영 importer가 컴포넌트·훅 하나뿐이고 자체 테스트가 없는 기능 components/·hooks/ 파일과 그 importer */
