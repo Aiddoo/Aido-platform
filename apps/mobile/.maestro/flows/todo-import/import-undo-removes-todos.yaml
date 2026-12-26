@@ -110,7 +110,7 @@ onFlowComplete:
       - extendedWaitUntil:
           visible: ${output.labels.todoImport.undoConfirmTitle}
           timeout: 10000
-      # 확인 창은 testID를 받지 않고 화면의 되돌리기 버튼과 글자가 같아 취소 버튼 오른쪽의 것을 누른다(src/shared/ui/confirm-dialog/confirm-dialog.tsx)
+      # 확인 시트는 testID를 받지 않고 화면의 되돌리기 버튼과 글자가 같아 취소 버튼 오른쪽의 것을 누른다(src/shared/ui/confirm-bottom-sheet/confirm-bottom-sheet.tsx)
       - tapOn:
           text: ${output.labels.todoImport.undoButton}
           rightOf:

@@ -33,7 +33,7 @@ export function useCreateTodoBatchMutationOptions() {
   const toast = useAppToast();
 
   return mutationOptions({
-    // 연결이 없을 때 요청을 쥐고 기다리면 확인 다이얼로그가 스피너만 돈다. 바로 실패해 다시 누르게 한다
+    // 연결이 없을 때 요청을 쥐고 기다리면 확인 시트가 스피너만 돈다. 바로 실패해 다시 누르게 한다
     networkMode: 'always',
     mutationKey: TODO_MUTATION_KEYS.batchCreate(),
     mutationFn: async (variables: CreateTodoBatchVariables) =>

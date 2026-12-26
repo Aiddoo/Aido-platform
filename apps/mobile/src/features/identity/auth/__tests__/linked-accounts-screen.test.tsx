@@ -50,7 +50,7 @@ async function renderLinkedAccounts(initial: LinkedAccountsDto = GOOGLE_LINKED) 
   };
 }
 
-/** 확인 다이얼로그를 열어 둔다. 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않아 기다리지 않는다 */
+/** 확인 시트를 열어 둔다. 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않아 기다리지 않는다 */
 async function openUnlinkDialog() {
   await act(async () => {
     fireEvent.press(screen.getByRole('button', { name: '해제' })).catch(() => undefined);
@@ -61,7 +61,7 @@ async function openUnlinkDialog() {
 function getDialogUnlinkButton() {
   const confirm = screen.getAllByRole('button', { name: '해제' }).at(-1);
   if (confirm == null) {
-    throw new Error('다이얼로그의 해제 단추가 없습니다');
+    throw new Error('확인 시트의 해제 단추가 없습니다');
   }
   return confirm;
 }
@@ -91,7 +91,7 @@ describe('LinkedAccountsScreen', () => {
       expect(screen.getAllByText('연결 안 됨')).toHaveLength(4);
     });
 
-    it('다이얼로그에서 취소하면 해제하지 않고 연결됨을 그대로 둔다', async () => {
+    it('확인 시트에서 취소하면 해제하지 않고 연결됨을 그대로 둔다', async () => {
       // Given
       const { httpClient, analytics } = await renderLinkedAccounts();
       await openUnlinkDialog();

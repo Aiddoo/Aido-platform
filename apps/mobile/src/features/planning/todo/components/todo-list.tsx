@@ -352,11 +352,7 @@ TodoList.Loading = TodoListLoading;
 function TodoListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'common']);
 
-  return (
-    <HStack flex={1} justify="center" align="center">
-      <QueryErrorFallback title={t('list.loadError')} reset={reset} />
-    </HStack>
-  );
+  return <QueryErrorFallback placement="inline" title={t('list.loadError')} reset={reset} />;
 }
 TodoList.Error = TodoListError;
 

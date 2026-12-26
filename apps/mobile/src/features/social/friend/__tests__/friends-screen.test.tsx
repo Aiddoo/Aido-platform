@@ -139,7 +139,7 @@ async function startEditing() {
 
 async function openRemoveDialog(deleteButton: ReturnType<typeof screen.getByTestId>) {
   await act(async () => {
-    // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
+    // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
     fireEvent.press(deleteButton).catch(() => undefined);
   });
   await screen.findByText('홍길동님을 친구에서 삭제할까요?');

@@ -46,7 +46,7 @@ async function renderBlockedUsers(httpClient: ReturnType<typeof createHttpClient
 
 async function confirmUnblock(userId: string, name: string) {
   await act(async () => {
-    // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
+    // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
     fireEvent.press(screen.getByTestId(`blocked-user-unblock-${userId}`)).catch(() => undefined);
   });
   await screen.findByText(`${name}님 차단을 해제할까요?`);

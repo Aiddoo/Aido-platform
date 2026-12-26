@@ -13,7 +13,8 @@ import type { Href } from 'expo-router';
 import { use } from 'react';
 import { ErrorBoundaryContext } from 'react-error-boundary';
 
-import { Result } from '../result/result';
+import { Button } from '../button/button';
+import type { ButtonProps } from '../button/button.types';
 import { TextButton } from '../text-button/text-button';
 import { VStack } from '../v-stack/v-stack';
 
@@ -25,7 +26,7 @@ interface ErrorInquiryDraftInput {
 
 interface QueryErrorActionsProps {
   onRetry: () => void;
-  /** 기본은 문의 화면으로 이동. 시트·다이얼로그 안에서는 먼저 닫고 받은 href로 이동하도록 바꿔 준다 */
+  /** 기본은 문의 화면으로 이동. 시트 안에서는 먼저 닫고 받은 href로 이동하도록 바꿔 준다 */
   onInquiry?: (href: Href) => void;
   /** 다시 시도 버튼의 testID */
   testID?: string;
@@ -33,28 +34,32 @@ interface QueryErrorActionsProps {
 
 export function QueryErrorActions({ onRetry, onInquiry, testID }: QueryErrorActionsProps) {
   return (
-    <VStack align="center" gap={8}>
+    <VStack gap={8}>
       <QueryErrorActions.Retry testID={testID} onPress={onRetry} />
       <QueryErrorActions.Inquiry onPress={onInquiry} />
     </VStack>
   );
 }
 
-function QueryErrorActionsRetry({ onPress, testID }: { onPress: () => void; testID?: string }) {
+interface QueryErrorActionsRetryProps extends Omit<ButtonProps, 'children' | 'onPress'> {
+  onPress: () => void;
+}
+
+function QueryErrorActionsRetry({ onPress, ...props }: QueryErrorActionsRetryProps) {
   const { t } = useTranslation('common');
   const { trackEvent } = useTrack();
   const screenName = useScreenName();
 
   return (
-    <Result.Button
-      testID={testID}
+    <Button
       onPress={() => {
         trackEvent('error_fallback_retry_tapped', { screen_name: screenName });
         onPress();
       }}
+      {...props}
     >
       {t('actions.retry')}
-    </Result.Button>
+    </Button>
   );
 }
 QueryErrorActions.Retry = QueryErrorActionsRetry;
@@ -65,7 +70,7 @@ function QueryErrorActionsInquiry({ onPress = openInquiry }: { onPress?: (href: 
   const inquire = useSingleTap(() => onPress(getInquiryHref()));
 
   return (
-    <TextButton size="sm" testID="query-error-inquiry" onPress={inquire}>
+    <TextButton size="sm" className="self-center" testID="query-error-inquiry" onPress={inquire}>
       {t('errorBoundary.inquiry')}
     </TextButton>
   );

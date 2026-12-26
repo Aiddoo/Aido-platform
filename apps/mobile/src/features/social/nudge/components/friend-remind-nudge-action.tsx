@@ -3,7 +3,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNow } from '@src/shared/hooks/use-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { Button, PawIcon, Result } from '@src/shared/ui';
+import { Button, PawIcon } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -31,7 +31,7 @@ export function FriendRemindNudgeAction({ friend }: { friend: FriendUser }) {
     });
 
   return (
-    <Result.Button variant="secondary" onPress={openRemindNudgeSheet} isDisabled={!canNudge}>
+    <Button variant="secondary" onPress={openRemindNudgeSheet} isDisabled={!canNudge}>
       <Button.Label>
         {canNudge ? t('todo:friendTodo.nudge') : t('todo:friendTodo.alreadyNudged')}
       </Button.Label>
@@ -40,6 +40,6 @@ export function FriendRemindNudgeAction({ friend }: { friend: FriendUser }) {
         height={fontScaledSize(16)}
         colorClassName={cn(canNudge ? 'text-accent-soft-foreground' : 'text-muted')}
       />
-    </Result.Button>
+    </Button>
   );
 }

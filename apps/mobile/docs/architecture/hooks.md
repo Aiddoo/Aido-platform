@@ -94,7 +94,7 @@
 | `useStepper(options)`                                | `shared/hooks/use-stepper.tsx`                  | `Stepper`                                                  | 단계 흐름(아래)                                                                                                                |
 | `useRefresh(refetch)`                                | `shared/hooks/use-refresh.ts`                   | `[isRefreshing, handleRefresh]`                            | 당겨서 새로고침 표시                                                                                                           |
 | `useSingleTap(onTap)`                                | `shared/hooks/use-single-tap.ts`                | 같은 인자의 함수                                           | 연타로 화면이 두 번 쌓이는 것 막기, 닫히는 폼의 같은 프레임 저장 연타 막기(`handleSavePress`, [forms](./forms.md#버튼과-제출)) |
-| `useConfirmDialog()`                                 | `shared/ui/confirm-dialog`                      | `{ openAsync(options) }` → `Promise<boolean>`              | 확인 다이얼로그                                                                                                                |
+| `useConfirmBottomSheet()`                            | `shared/ui/confirm-bottom-sheet`                | `{ openAsync(options) }` → `Promise<boolean>`              | 확인 시트                                                                                                                      |
 | `useFetchNextPage(…)`                                | `shared/ui/infinite-list`                       | 다음 페이지 요청                                           | `InfiniteList`의 끝 도달                                                                                                       |
 
 애니메이션 멈춤 조건 `useIsAnimationActive()`(꾸밈 `withRepeat`·프레임 콜백은 모두 이것으로 멈춘다)와 UI 부품이 주는 훅은 [ui](./ui.md)·[ui-catalog](./ui-catalog.md)에 있다.
@@ -103,7 +103,7 @@
 
 | 만들지 않는 훅                                                           | 대신 쓰는 것                                                                        |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `useConfirm`                                                             | `useConfirmDialog().openAsync`                                                      |
+| `useConfirm`                                                             | `useConfirmBottomSheet().openAsync`                                                 |
 | `useShare`                                                               | DI 훅 `useSystemShare()`. 진행 상태가 필요하면 `useMutation`으로 감싼다             |
 | `useInfiniteListQuery`                                                   | `InfiniteList` + `useFetchNextPage`                                                 |
 | 라이브러리 훅을 감싸기만 하는 훅(`useMemos = () => useSuspenseQuery(…)`) | 컴포넌트에서 `useSuspenseQuery(useGetXQueryOptions())`·`useForm`·`useMutation` 직접 |

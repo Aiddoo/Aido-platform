@@ -47,10 +47,10 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 | 입력                | `Input`·`TextArea`(시트 안에서도 같다), `PasswordInput`(auth 기능), 검색 화면은 `ScreenSearchInput`, 화면 안 검색칸은 `SearchField`(heroui 확장)                                                                           | 유지([이유](#직접-만든-부품을-둔-이유))                                                                                                                           |
 | OTP·선택·체크·토글  | heroui `InputOTP`, `RadioGroup` + `Radio`, 까닭을 읽고 고르면 `ChoiceOption`, `Checkbox`(shared 확장), `ControlField`(`SettingsListGroup.Toggle`)                                                                          | 고르는 입력은 `RadioGroup.Item`                                                                                                                                   |
 | 칩                  | heroui `Chip size="sm" variant="soft"` + `Chip.Label`, 고르는 칩은 heroui `TagGroup`, 누르는 칩은 `Button size="sm"`                                                                                                       | 표시만 하는 칩은 `pointerEvents="none"`을 준다. `Chip`도 `Pressable`이라 감싼 줄의 탭을 가로챈다                                                                  |
-| 시트·다이얼로그     | `ConfirmDialog`(`useConfirmDialog().openAsync({ onConfirm })`, route가 그리면 `isOpen`·`onFinish`), `useOpenSheet`, `RouteBottomSheet`                                                                                     | [시트](#시트)                                                                                                                                                     |
+| 시트                | `ConfirmBottomSheet`(`useConfirmBottomSheet().openAsync({ onConfirm })`, route가 그리면 `isOpen`·`onOpenChange`·`onFinish`), `useOpenSheet`, `RouteBottomSheet`                                                            | [시트](#시트)                                                                                                                                                     |
 | 팝오버·메뉴         | heroui `Popover` + `HintPopoverContent`, heroui `Menu` + `MenuActionItem` + `MenuContent`                                                                                                                                  | 위험 항목 빨강은 하나                                                                                                                                             |
 | 토스트·안내         | `useAppToast`, `InlineAlert`, `OfflineBanner`, `QueryErrorFallback.Inline`·`.Hidden`                                                                                                                                       | 흐름 안 배너는 `InlineAlert` 하나                                                                                                                                 |
-| 오류·빈 상태        | `QueryErrorBoundary`, `Result` + `shared/ui/illustration`의 그림, 화면 전체 안내는 `ScreenCenter`로 감싼다                                                                                                                 | 톤은 [design](../design.md#일러스트와-캐릭터)                                                                                                                     |
+| 오류·빈 상태        | `QueryErrorBoundary`(조회 실패), `Result`(비었거나 못 찾음)                                                                                                                                                                | 화면을 채우면 `placement="screen"`, 카드·시트 안은 `inline`. 톤은 [design](../design.md#고양이)                                                                   |
 | 스켈레톤·스피너     | heroui `Skeleton`·`Spinner`, `TextSkeleton`(`Omit<ComponentProps<typeof Skeleton>, …>`)                                                                                                                                    | 스피너 색은 `useResolvedColor`                                                                                                                                    |
 | 탭·구분선·스크롤 끝 | `ViewTabs` + 나란한 알약은 `PillTabList`·`PillTabTrigger`, 칸이 나뉜 탭은 heroui `Tabs.Trigger`·`Tabs.Label`, heroui `Accordion`, heroui `Separator` + `DashedDivider`, `ScrollFade`                                       | 실선 구분선은 토큰 하나                                                                                                                                           |
 | 이미지·비율·캐릭터  | `Image`, `FeatureMedia`, `AspectRatio`, `Mascot`                                                                                                                                                                           | 비율을 직접 계산하지 않는다                                                                                                                                       |
@@ -73,7 +73,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 - **`Checkbox`**: heroui `Checkbox` 확장. 고르지 않은 칸의 테두리만 다르고 `isSelected`/`onSelectedChange`를 그대로 쓴다. features에서 heroui `Checkbox`를 직접 import하지 않는다.
 - **`ScrollFade`**: `surface: 'screen' | 'sheet'`. 화면·시트 스크롤의 잘리는 쪽을 흐리게 덮는다.
 - **`TextHighlighter`**: `text`, `ranges`, `className`. 글 뒤에 둥근 형광펜을 칠한다. 입력칸은 `TextArea`의 `highlights`로 쓴다([TextHighlighter](../../src/shared/ui/text-highlighter/text-highlighter.md)).
-- **`Mascot`**: `name`, `size?`, `isCentered`. 고양이 이미지를 직접 import하지 않는다.
+- **`Mascot`**: `pose`(`seated`·`disconnected`·`holding`)와 높이 클래스만 준다. `holding`은 `coat`도 받는다. 고양이 이미지를 직접 import하지 않는다.
 - **`TimeSpinner`**: `value`·`onChange`(`TimeOfDay`), `timeFormat`, `minimum`, `maximum`. iOS 휠이고 Android 시스템 피커는 `openAndroidTimePicker({ value, timeFormat })`(`Promise<TimeOfDay | null>`)다.
 - **`RouteBottomSheet`**: `fallbackHref`, `loading`, `children`·`footer`는 `(sheet) => ReactNode`. 대상이 있는 시트 route의 껍데기 하나(떠나기·경계·문의)이고 대상은 `useSuspenseSheetTodo` 같은 route 훅으로 읽는다. 입력이 있는 시트는 폼이 시트와 `footer`를 함께 가지므로 `useSheetRoute` + `KeyboardBottomSheet`다.
 - **`useOpenSheet()`**: `openSheet(render, options)`. route 문맥이 없는 시트(폼에 묶인 피커)를 띄우고 고른 값을 돌려준다(취소는 `undefined`). 폼이 `footer`를 가진 입력 시트는 `useOpenKeyboardSheet()`다([overlay](../../src/shared/ui/overlay/overlay.md)).
@@ -89,7 +89,6 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 | `Input`, `TextArea`  | `TextField`·`Input`·`TextArea`·`FieldError` | `FieldError`가 자리를 잡지 않아 오류가 뜨면 아래가 밀리고, heroui `TextArea`는 높이 고정이다. heroui `Input`은 Android에서 누르기 전 테두리가 없고 면에 그림자가 붙는다 |
 | `PasswordInput`      | `InputGroup`                                | `InputGroup.Input`이 heroui `Input`이라 위 차이를 갖고, `Suffix`가 묶음 높이에 절대 위치라 라벨·오류 줄을 다시 만들어야 한다. `Input`과 함께 옮긴다                     |
 | `HintPopoverContent` | `Popover`의 `avoidCollisions`               | heroui는 위아래를 뒤집지 않고 위치만 자른다. `getHintPlacement`는 자리가 많은 쪽으로 뒤집고, 왼쪽 폭 계산(`getHintWidth`)도 heroui에 없다                               |
-| `AppToast`           | `Toast.Title`·`.Description`·`.Action`      | 글자를 따로 그리던 이유(앱 글꼴 5단계)는 `FontScaleProvider`가 heroui 글자까지 맡으면서 없어졌다. 토스트를 고칠 때 원본 자리로 옮긴다                                   |
 | `ListRow`            | `ListGroup.Item`                            | `ListGroup.Item`은 RN `Pressable`이라 눌림 효과(`PressableFeedback`)가 없고, `ListRow`는 `ListGroup` 밖(목록·시트·영수증)에서도 쓴다                                    |
 
 - 입력의 초점·선택 색은 테마([design-tokens](../design-tokens.md#색))로 맞출 수 있어 유지 이유가 아니다. `maxLength`가 있으면 글자 수를 자동으로 보인다.
@@ -108,7 +107,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 ```
 
 - JS 색 문자열이 필요하면 heroui 토큰(`accent`, `muted`, `separator`)은 heroui `useThemeColor('accent')`, 우리가 더한 토큰(`track`, `outline`, `on-sky`)은 `useResolvedColor('text-outline')`이다. 같은 일을 하는 기능 훅을 만들지 않는다.
-- **Portal.** `HeroUINativeProvider`가 기본 `PortalHost`를 그리지만 Query·DI provider 바깥이다. `Popover`·`Menu` 내용 안에서 조회·DI 훅을 부르지 않고 그 부품을 두는 컴포넌트에서 읽어 넘긴다. 시트·다이얼로그의 `*.Portal`은 `usePortalTarget()`을 펼쳐 `OverlayProvider`의 호스트에 그린다.
+- **Portal.** `HeroUINativeProvider`가 기본 `PortalHost`를 그리지만 Query·DI provider 바깥이다. `Popover`·`Menu` 내용 안에서 조회·DI 훅을 부르지 않고 그 부품을 두는 컴포넌트에서 읽어 넘긴다.
 - **Portal 안 상태.** 띄운 내용은 열 때의 클로저를 붙잡는다. 부모의 `isPending` 같은 반응형 값을 넘기면 열린 순간 값에 얼어붙는다. 진행 상태는 내용이 스스로 갖고(`mutateAsync`를 안에서 기다린다), 여는 쪽은 열 때 정해지는 값(대상, 초기값)만 넘긴다.
 - Uniwind는 구체성으로 클래스를 고른다. `disabled:`처럼 variant가 붙은 기본값은 같은 variant(`disabled:opacity-100`)로만 덮인다.
 
@@ -123,6 +122,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 | `TodoComposerSheet`   | 할 일 제목을 쓰는 창(고치기·하위 할 일·메모 전환)                    |
 
 - 내용은 `children` 흐름에 두고, 작은 화면·큰 글자·키보드에도 보여야 할 주 버튼만 `footer`에 둔다. 시트 안에 세로 스크롤을 또 두지 않는다.
+- 제목은 `BottomSheet.Title`, 그 아래 한 줄은 `BottomSheet.Description`이다. 묻는 시트(확인·동의)만 그 위에 `BottomSheet.Decoration`(고른 고양이)을 둔다. 저장 중에는 `isDismissible={false}`로 닫히지 않게 한다.
 - 아래 시트 입력으로 포커스를 돌릴 때는 `onCloseStart`에서 한다. "확인"이 머리글에 있으면 `hasFixedHeader` + `SheetHeaderLayout`이다. 시트는 heroui-native 1.1.2 네이티브 시트(TrueSheet)라 배치·키보드·끌기는 네이티브가 정한다.
 - 상세 계약은 `src/shared/ui/bottom-sheet/bottom-sheet.md`에 있다.
 
@@ -135,7 +135,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 ## 새 부품 추가
 
-- `shared/ui`에는 도메인 뜻이 없는 틀만 둔다. 세 번째 쓰임이 생길 때 올리고, 그 전에는 기능 안에 두고 아이콘·토큰으로 모양을 맞춘다. 기능 장식은 공용 틀의 `icon` 슬롯에 기능이 넣는다(`IconCircle`, `Result`).
+- `shared/ui`에는 도메인 뜻이 없는 틀만 둔다. 세 번째 쓰임이 생길 때 올리고, 그 전에는 기능 안에 두고 아이콘·토큰으로 모양을 맞춘다. 기능 장식은 공용 틀의 `icon` 슬롯에 기능이 넣는다(`IconCircle`).
 - 원본이 있으면 확장한다(`interface XProps extends Omit<ComponentProps<typeof X>, …>` + `...props`, [ui](./ui.md#컴포넌트-계약)의 `UserAvatar`).
 - 같은 PR에 `src/shared/ui/{name}/{name}.tsx`, `{name}.md`, 순수 로직이 있으면 테스트, 위 역할표 한 줄을 넣는다. `{name}.md`는 이 틀을 따른다.
 

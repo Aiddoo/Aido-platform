@@ -23,7 +23,6 @@
     "requestCount_one": "{{count}} request total",
     "requestCount_other": "{{count}} requests total",
     "emptyTitle": "Add your friends",
-    "emptyDescription": "Tap the search icon to find friends",
     "emptyReceived": "No received requests yet",
     "emptySent": "No sent requests yet",
     "editHint": "Tap Edit to reorder or remove\nfriends shown in your feed",
@@ -50,7 +49,6 @@
     },
     "empty": {
       "prompt": "Search for friends by name or hashtag",
-      "tagHint": "Know the exact {{count}}-character hashtag? Add them directly",
       "addByTag": "Add by hashtag",
       "noResults": "No results for '{{query}}'"
     },

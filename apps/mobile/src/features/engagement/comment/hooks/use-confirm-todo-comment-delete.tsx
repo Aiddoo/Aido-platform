@@ -1,6 +1,6 @@
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useTranslation } from '@src/shared/i18n';
-import { useConfirmDialog } from '@src/shared/ui';
+import { useConfirmBottomSheet } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { createContext, type PropsWithChildren, use } from 'react';
 import { match } from 'ts-pattern';
@@ -16,18 +16,18 @@ type ConfirmTodoCommentDelete = (comment: TodoComment) => Promise<void>;
 
 const TodoCommentDeleteContext = createContext<ConfirmTodoCommentDelete | null>(null);
 
-/** 지운 행은 낙관적 갱신으로 바로 빠져 행이 띄운 다이얼로그도 사라지므로 행보다 오래 사는 세션이 띄운다 */
+/** 지운 행은 낙관적 갱신으로 바로 빠져 행이 띄운 확인 시트도 사라지므로 행보다 오래 사는 세션이 띄운다 */
 export function TodoCommentDeleteProvider({ children }: PropsWithChildren) {
   const { t } = useTranslation(['todoComment', 'common']);
   const [todoId] = useTodoId();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const { reset, getValues } = useTodoCommentForm();
   const { mutateAsync: deleteComment } = useMutation(
     useDeleteTodoCommentMutationOptions({ todoId }),
   );
 
   const confirmDelete = async (comment: TodoComment) => {
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('deleteConfirm.title'),
       description: match(comment)
         .when(
@@ -40,7 +40,7 @@ export function TodoCommentDeleteProvider({ children }: PropsWithChildren) {
         )
         .otherwise(() => t('deleteConfirm.description')),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
       onConfirm: async () => {
         // 답글이나 수정 대상으로 고른 글을 지우면 작성기가 지운 글에 보내지 않게 비운다
@@ -50,7 +50,7 @@ export function TodoCommentDeleteProvider({ children }: PropsWithChildren) {
         try {
           await deleteComment({ comment });
         } catch (error) {
-          // 이미 지워졌으면 지운 것과 같아 다이얼로그를 닫는다. 안내는 mutation이 했다
+          // 이미 지워졌으면 지운 것과 같아 확인 시트를 닫는다. 안내는 mutation이 했다
           if (!isTodoCommentUnavailableError(error)) {
             throw error;
           }

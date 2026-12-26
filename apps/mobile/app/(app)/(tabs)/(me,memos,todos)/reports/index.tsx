@@ -35,8 +35,6 @@ import { Stack } from 'expo-router';
 import { Suspense } from 'react';
 import { match } from 'ts-pattern';
 
-const INTRO_MASCOT_SIZE_PT = 64;
-
 export default function ReportsScreen() {
   const { t } = useTranslation('ai');
   const queryClient = useQueryClient();
@@ -203,7 +201,7 @@ interface IntroProps {
 function Intro({ title, description }: IntroProps) {
   return (
     <Box className="items-center px-5 pt-4">
-      <Intro.CatTile />
+      <Mascot pose="seated" className="h-20" />
 
       <Spacing size={8} />
 
@@ -217,20 +215,10 @@ function Intro({ title, description }: IntroProps) {
   );
 }
 
-/** 몸 아래가 잘린 그림이라 띄워 두면 잘려 보인다. 제안 화면 머리와 같이 칸 바닥에 앉힌다 */
-function IntroCatTile() {
-  return (
-    <Box className="h-18 w-24 items-center justify-end overflow-hidden rounded-2xl bg-highlight">
-      <Mascot name="catSuggestion" size={INTRO_MASCOT_SIZE_PT} />
-    </Box>
-  );
-}
-Intro.CatTile = IntroCatTile;
-
 function IntroLoading() {
   return (
     <Box className="items-center px-5 pt-4">
-      <Intro.CatTile />
+      <Mascot pose="seated" className="h-20" />
 
       <Spacing size={8} />
 
@@ -245,7 +233,7 @@ Intro.Loading = IntroLoading;
 function IntroError() {
   return (
     <Box className="items-center px-5 pt-4">
-      <Intro.CatTile />
+      <Mascot pose="seated" className="h-20" />
 
       <Spacing size={8} />
     </Box>

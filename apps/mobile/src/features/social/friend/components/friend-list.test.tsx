@@ -14,7 +14,7 @@ import { FriendList } from './friend-list';
 const mockedUseLocalSearchParams = jest.mocked(useLocalSearchParams);
 
 describe('FriendList', () => {
-  it('친구 끊기 요청 중 행이 빠졌다가 실패하면 그 친구를 되돌리고 확인 다이얼로그를 남긴다', async () => {
+  it('친구 끊기 요청 중 행이 빠졌다가 실패하면 그 친구를 되돌리고 확인 시트를 남긴다', async () => {
     // Given
     mockedUseLocalSearchParams.mockReturnValue({ isEditing: 'true' });
     const httpClient = createHttpClientStub();
@@ -31,7 +31,7 @@ describe('FriendList', () => {
     if (deleteButton == null) {
       throw new Error('삭제 버튼이 없습니다');
     }
-    // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않는다
+    // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않는다
     const opening = fireEvent.press(deleteButton);
     await screen.findByText('홍길동님을 친구에서 삭제할까요?');
     const confirm = screen.getAllByRole('button', { name: '삭제' }).at(-1);
@@ -48,7 +48,7 @@ describe('FriendList', () => {
     await act(deliverQueryNotifications);
 
     // Then
-    // 기기처럼 응답보다 낙관적 갱신이 먼저 그려져 행이 빠져도 다이얼로그는 진행 중으로 남는다
+    // 기기처럼 응답보다 낙관적 갱신이 먼저 그려져 행이 빠져도 확인 시트는 진행 중으로 남는다
     expect(screen.queryByText('홍길동')).toBeNull();
     expect(screen.getByText('홍길동님을 친구에서 삭제할까요?')).toBeOnTheScreen();
 

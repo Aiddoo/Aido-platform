@@ -9,7 +9,6 @@ import { selectPageItems } from '@src/shared/query/cursor-page';
 import {
   Box,
   Button,
-  FriendIllustration,
   HeartFilledIcon,
   HStack,
   InfiniteList,
@@ -192,13 +191,11 @@ NudgeThanksBottomSheet.Recipient = NudgeThanksBottomSheetRecipient;
 function NudgeThanksBottomSheetEmpty() {
   const { t } = useTranslation('todo');
   return (
-    <VStack className="py-6">
-      <Result
-        icon={<FriendIllustration size="block" />}
-        title={t('interaction.thanksEmpty')}
-        description={t('interaction.thanksEmptyDescription')}
-      />
-    </VStack>
+    <Result
+      placement="inline"
+      title={t('interaction.thanksEmpty')}
+      description={t('interaction.thanksEmptyDescription')}
+    />
   );
 }
 NudgeThanksBottomSheet.Empty = NudgeThanksBottomSheetEmpty;
@@ -211,23 +208,24 @@ function NudgeThanksBottomSheetError({
 }: QueryErrorFallbackProps & { onClose: () => void; onInquiry: (href: Href) => void }) {
   const { t } = useTranslation(['todo', 'common']);
 
+  if (isNudgeUnavailableError(error)) {
+    return (
+      <Result
+        placement="inline"
+        pose="disconnected"
+        title={getUserFacingMessage(error) ?? t('todo:interaction.thanksLoadError')}
+        button={<Button onPress={onClose}>{t('common:actions.close')}</Button>}
+      />
+    );
+  }
+
   return (
-    <VStack className="py-6">
-      {isNudgeUnavailableError(error) ? (
-        <Result
-          icon={<FriendIllustration size="block" />}
-          title={getUserFacingMessage(error) ?? t('todo:interaction.thanksLoadError')}
-          button={<Result.Button onPress={onClose}>{t('common:actions.close')}</Result.Button>}
-        />
-      ) : (
-        <QueryErrorFallback
-          title={t('todo:interaction.thanksLoadError')}
-          illustrationSize="block"
-          reset={reset}
-          onInquiry={onInquiry}
-        />
-      )}
-    </VStack>
+    <QueryErrorFallback
+      placement="inline"
+      title={t('todo:interaction.thanksLoadError')}
+      reset={reset}
+      onInquiry={onInquiry}
+    />
   );
 }
 NudgeThanksBottomSheet.Error = NudgeThanksBottomSheetError;

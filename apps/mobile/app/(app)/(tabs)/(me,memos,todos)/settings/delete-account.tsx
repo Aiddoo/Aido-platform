@@ -19,7 +19,7 @@ import {
   KeyboardAdaptiveButton,
   ReadableContent,
   Spacing,
-  useConfirmDialog,
+  useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -29,7 +29,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 export default function DeleteAccountScreen() {
   const { t } = useTranslation(['auth', 'settings', 'common']);
   const dismissKeyboard = useDismissKeyboard();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const deleteAccount = useMutation(useDeleteAccountMutationOptions());
   const form = useForm({
     resolver: zodResolver(deleteAccountFormSchema),
@@ -39,17 +39,17 @@ export default function DeleteAccountScreen() {
 
   const submitAccountDeletion = form.handleSubmit(async ({ password }) => {
     dismissKeyboard();
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('deleteAccount.dialogTitle'),
       description: t('deleteAccount.dialogMessage', { days: ACCOUNT_DELETION.GRACE_PERIOD_DAYS }),
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('deleteAccount.confirm'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       onConfirm: async () => {
         try {
           await deleteAccount.mutateAsync({ password });
         } catch (error) {
-          // 비밀번호가 틀리면 다시 눌러도 같아 다이얼로그를 닫고 그 칸에 보인다. 그 밖의 실패는 다이얼로그를 남기고 안내는 meta.errorFeedback이 맡는다
+          // 비밀번호가 틀리면 다시 눌러도 같아 확인 시트를 닫고 그 칸에 보인다. 그 밖의 실패는 확인 시트를 남기고 안내는 meta.errorFeedback이 맡는다
           const fieldError = findPasswordFieldError(error);
           if (fieldError == null) {
             throw error;
@@ -62,7 +62,7 @@ export default function DeleteAccountScreen() {
       form.setFocus('password');
     }
   });
-  // 같은 프레임에 두 번 누르면 확인 다이얼로그가 두 개 뜬다
+  // 같은 프레임에 두 번 누르면 확인 시트가 두 개 뜬다
   const handleDeletePress = useSingleTap(() => {
     submitAccountDeletion();
   });

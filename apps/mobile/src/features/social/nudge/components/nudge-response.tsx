@@ -7,7 +7,6 @@ import {
   Button,
   CheckIcon,
   ClockIcon,
-  FriendIllustration,
   HeartFilledIcon,
   HStack,
   PawIcon,
@@ -49,7 +48,8 @@ export function NudgeResponse() {
   return match(NudgeInteractionPolicy.getResponseStage(nudge, me.id))
     .with('unavailable', () => (
       <Result
-        icon={<FriendIllustration size="block" />}
+        placement="inline"
+        pose="disconnected"
         title={t('interaction.unavailable')}
         description={t('interaction.unavailableDescription')}
       />

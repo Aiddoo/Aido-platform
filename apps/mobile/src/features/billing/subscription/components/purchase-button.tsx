@@ -7,7 +7,7 @@ import { useScreenName } from '@src/shared/hooks/use-screen-name';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, Button, Text, TextSkeleton, useConfirmDialog } from '@src/shared/ui';
+import { Box, Button, Text, TextSkeleton, useConfirmBottomSheet } from '@src/shared/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { match } from 'ts-pattern';
@@ -191,10 +191,10 @@ function PurchaseDisclosure({ plan, trialEndDateKey, isPlanLoading }: PurchaseDi
   );
 }
 
-/** 돈이 빠져나갔을 수도 있는 결제 실패는 지나가는 토스트 대신 다이얼로그로 문의할 길을 남긴다 */
+/** 돈이 빠져나갔을 수도 있는 결제 실패는 지나가는 토스트 대신 확인 시트로 문의할 길을 남긴다 */
 function useOfferPurchaseInquiry() {
   const { t } = useTranslation(['subscription', 'common']);
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const openInquiry = useOpenSubscriptionInquiry();
 
   return (error: unknown) => {
@@ -202,8 +202,8 @@ function useOfferPurchaseInquiry() {
     if (failure.type !== 'contactSupport') {
       return;
     }
-    // 다이얼로그가 닫힐 때까지 구매 버튼이 돌지 않게 기다리지 않는다
-    confirmDialog
+    // 확인 시트가 닫힐 때까지 구매 버튼이 돌지 않게 기다리지 않는다
+    confirmBottomSheet
       .openAsync({
         title: t(failure.titleKey),
         description: t(failure.descriptionKey),

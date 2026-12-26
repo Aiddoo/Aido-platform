@@ -12,23 +12,25 @@ import {
   BlockIcon,
   Button,
   FlagIcon,
-  FriendIllustration,
   HintPopoverContent,
   HStack,
   IconButton,
+  PILL_TABS_HEIGHT,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Result,
   InfiniteListFooter,
   InfoIcon,
   ListRow,
   MenuActionItem,
   MenuIcon,
   MoreIcon,
-  Result,
   Text,
   TextButton,
   TextSkeleton,
   TintedRefreshControl,
   useFetchNextPage,
-  useConfirmDialog,
+  useConfirmBottomSheet,
   VStack,
   MenuContent,
   getTouchTargetInset,
@@ -362,7 +364,10 @@ function FriendListLoading() {
 }
 FriendList.Loading = FriendListLoading;
 
-FriendList.Error = UserList.Error;
+function FriendListError({ reset }: QueryErrorFallbackProps) {
+  return <QueryErrorFallback reset={reset} offsetTop={PILL_TABS_HEIGHT} />;
+}
+FriendList.Error = FriendListError;
 
 function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
   const { t } = useTranslation(['friend', 'invite']);
@@ -371,18 +376,23 @@ function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
 
   if (onInvite != null) {
     return (
-      <UserList.Empty
-        icon={<FriendIllustration />}
+      <Result
+        offsetTop={PILL_TABS_HEIGHT}
         title={t('invite:entry.friendsEmptyTitle')}
         description={t('invite:entry.friendsEmptyDescription', {
           days: inviteWelcomeDays,
         })}
         button={
-          <VStack align="center" gap={4}>
-            <Result.Button testID="friends-empty-invite" onPress={onInvite}>
+          <VStack gap={8}>
+            <Button testID="friends-empty-invite" onPress={onInvite}>
               {t('invite:entry.inviteFriends')}
-            </Result.Button>
-            <TextButton size="sm" variant="underline" onPress={() => push('/friends/add')}>
+            </Button>
+            <TextButton
+              size="sm"
+              variant="underline"
+              className="self-center"
+              onPress={() => push('/friends/add')}
+            >
               {t('invite:entry.findByTag')}
             </TextButton>
           </VStack>
@@ -392,10 +402,10 @@ function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
   }
 
   return (
-    <UserList.Empty
-      icon={<FriendIllustration />}
+    <Result
+      offsetTop={PILL_TABS_HEIGHT}
       title={t('list.emptyTitle')}
-      description={t('list.emptyDescription')}
+      button={<Button onPress={() => push('/friends/add')}>{t('invite:entry.findByTag')}</Button>}
     />
   );
 }
@@ -428,18 +438,18 @@ function EditModeGuideTooltip() {
   );
 }
 
-/** 행이 띄운 다이얼로그는 낙관적으로 빠지는 행과 함께 내려가므로 행보다 오래 사는 목록이 띄운다 */
+/** 행이 띄운 확인 시트는 낙관적으로 빠지는 행과 함께 내려가므로 행보다 오래 사는 목록이 띄운다 */
 function useConfirmRemoveFriend() {
   const { t } = useTranslation(['common', 'friend']);
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const { mutateAsync: removeFriend } = useMutation(useRemoveFriendMutationOptions());
 
   return async ({ userId, displayName }: FriendRemovalTarget) => {
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('friend:deleteDialog.title', { name: displayName }),
       description: t('friend:deleteDialog.description'),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       confirmTestID: 'friend-delete-confirm',
       cancelLabel: t('common:actions.cancel'),
       onConfirm: () => removeFriend(userId),

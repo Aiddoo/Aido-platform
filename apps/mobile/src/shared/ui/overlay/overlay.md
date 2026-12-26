@@ -9,7 +9,7 @@
 | 값을 고르는 시트(날짜·시간·반복·카테고리 피커)  | `useOpenSheet()`                           |
 | 답을 받아 흐름을 잇는 시트(AI 동의, 구독 안내)  | `useOpenSheet()` + `footer`·`dismissValue` |
 | 폼이 `footer`를 가진 입력 시트(콕, 계획 고치기) | `useOpenKeyboardSheet()`                   |
-| 확인 다이얼로그                                 | `useConfirmDialog().openAsync`             |
+| 확인 시트                                       | `useConfirmBottomSheet().openAsync`        |
 | 위 모양에 맞지 않는 것                          | `useOverlay().openAsync`                   |
 
 ## 사용법
@@ -60,7 +60,7 @@ const choice = await openSheet<UpsellChoice>(
 
 | 항목                                       | 설명                                                                                                        |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `OverlayProvider`                          | 앱 루트와 시트 route에 둔다. 열린 overlay와 시트·다이얼로그의 PortalHost를 그린다                           |
+| `OverlayProvider`                          | 앱 루트와 시트 route에 둔다. 열린 overlay를 Query·DI provider 안에 그린다                                   |
 | `useOpenSheet()`                           | `openSheet(render, { hasFixedHeader?, onCloseStart?, footer?, dismissValue? })` → `Promise<T \| undefined>` |
 | `useOpenKeyboardSheet()`                   | `openKeyboardSheet(({ isOpen, onOpenChange, close }) => …)`                                                 |
 | `useOverlay()`                             | `{ open, openAsync }`. Provider 밖에서는 오류를 던진다                                                      |

@@ -324,7 +324,7 @@ function QuickVoiceReviewLoading() {
 QuickVoiceReview.Loading = QuickVoiceReviewLoading;
 
 function QuickVoiceReviewError({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback reset={reset} />;
+  return <QueryErrorFallback placement="inline" reset={reset} />;
 }
 QuickVoiceReview.Error = QuickVoiceReviewError;
 

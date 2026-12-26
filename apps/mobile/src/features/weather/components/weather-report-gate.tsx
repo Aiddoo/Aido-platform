@@ -1,13 +1,6 @@
 import { useTrackView } from '@src/shared/analytics';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  ErrorIllustration,
-  LocationIllustration,
-  OfflineIllustration,
-  type QueryErrorFallbackProps,
-  Result,
-  Text,
-} from '@src/shared/ui';
+import { type QueryErrorFallbackProps, Result, Text, Button } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
 import { type ComponentProps, type ComponentType, type ReactNode, Suspense } from 'react';
@@ -94,25 +87,23 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
     .with(P.when(isWeatherProviderUnavailableError), () => (
       <Result
         tone="onSky"
-        icon={<ErrorIllustration />}
+        pose="disconnected"
         title={t('weather:screen.providerUnavailable')}
-        description={t('weather:screen.retryLater')}
         button={retryButton}
       />
     ))
     .with(P.when(isTimeoutError), () => (
       <Result
         tone="onSky"
-        icon={<ErrorIllustration />}
+        pose="disconnected"
         title={t('weather:screen.timeout')}
-        description={t('weather:screen.retryLater')}
         button={retryButton}
       />
     ))
     .with(P.when(isOfflineError), () => (
       <Result
         tone="onSky"
-        icon={<OfflineIllustration />}
+        pose="disconnected"
         title={t('weather:screen.offline')}
         description={t('weather:screen.offlineDescription')}
         button={retryButton}
@@ -121,9 +112,8 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
     .otherwise(() => (
       <Result
         tone="onSky"
-        icon={<ErrorIllustration />}
+        pose="disconnected"
         title={t('weather:screen.loadFailed')}
-        description={t('weather:screen.retryLater')}
         button={retryButton}
       />
     ));
@@ -148,7 +138,7 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
   return (
     <Result
       tone="onSky"
-      icon={<LocationIllustration />}
+      pose="disconnected"
       title={t(copy.title)}
       description={t(copy.description)}
       button={
@@ -160,17 +150,14 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
   );
 }
 
-interface SkyButtonProps extends Omit<
-  ComponentProps<typeof Result.Button>,
-  'children' | 'className'
-> {
+interface SkyButtonProps extends Omit<ComponentProps<typeof Button>, 'children' | 'className'> {
   children: string;
 }
 
 /** 하늘은 테마와 상관없이 낮·밤으로 바뀌어 버튼은 늘 밝은 면에 어두운 글자다 */
 function SkyButton({ children, isDisabled = false, ...props }: SkyButtonProps) {
   return (
-    <Result.Button className="bg-on-sky" isDisabled={isDisabled} {...props}>
+    <Button className="bg-on-sky" isDisabled={isDisabled} {...props}>
       <Text
         size="b4"
         weight="semibold"
@@ -178,6 +165,6 @@ function SkyButton({ children, isDisabled = false, ...props }: SkyButtonProps) {
       >
         {children}
       </Text>
-    </Result.Button>
+    </Button>
   );
 }

@@ -8,17 +8,14 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
-  Box,
   HStack,
   InfiniteList,
   ListRow,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  Spacing,
   Text,
   TextSkeleton,
-  TodoIllustration,
   VStack,
 } from '@src/shared/ui';
 import { formatPercent } from '@src/shared/utils/number-format';
@@ -72,7 +69,6 @@ export function WeeklyAchievementList({ header }: WeeklyAchievementListProps) {
       // 빈 안내만 칸을 채운다. 행이 있을 때도 채우면 짧은 목록이 iOS 자동 inset만큼 끌려 올라간 채 머문다
       contentContainerStyle={{
         flexGrow: weeklyAchievements.items.length === 0 ? 1 : 0,
-        justifyContent: weeklyAchievements.items.length === 0 ? 'center' : 'flex-start',
         paddingBottom: LIST_BOTTOM_SPACE,
       }}
       ListHeaderComponent={header}
@@ -191,9 +187,7 @@ function WeeklyAchievementListError({
   return (
     <VStack flex={1} className="px-4">
       {header}
-      <VStack flex={1} className="p-6" justify="center">
-        <QueryErrorFallback reset={reset} />
-      </VStack>
+      <QueryErrorFallback placement="inline" reset={reset} />
     </VStack>
   );
 }
@@ -202,15 +196,6 @@ WeeklyAchievementList.Error = WeeklyAchievementListError;
 function WeeklyAchievementListEmpty() {
   const { t } = useTranslation('achievement');
 
-  return (
-    <Box className="flex-1 justify-center">
-      <Spacing size={32} />
-      <Result
-        icon={<TodoIllustration />}
-        title={t('list.emptyRecordTitle')}
-        description={t('list.emptyRecordDescription')}
-      />
-    </Box>
-  );
+  return <Result placement="inline" title={t('list.emptyRecordTitle')} />;
 }
 WeeklyAchievementList.Empty = WeeklyAchievementListEmpty;

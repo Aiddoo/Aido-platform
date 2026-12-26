@@ -207,7 +207,6 @@
   },
   "friendTodo": {
     "emptyTitle": "친구가 아직 할 일을 만들지 않았어요",
-    "emptyDescription": "콕 눌러 오늘의 시작을 응원해보세요",
     "nudge": "콕 찌르기",
     "alreadyNudged": "이미 콕 찔렀어요",
     "unavailableTitle": "지금은 볼 수 없는 피드예요",
@@ -293,7 +292,6 @@
     "dismiss": "순서 변경 안내 닫기"
   },
   "detail": {
-    "emptyTitle": "선택한 할 일이 없어요",
     "selectPrompt": "할 일을 선택하면 상세와 댓글이 여기에 보여요",
     "unavailableTitle": "지금은 볼 수 없는 할 일이에요",
     "unavailableDescription": "할 일이 삭제됐거나 친구 관계가 바뀌었을 수 있어요",

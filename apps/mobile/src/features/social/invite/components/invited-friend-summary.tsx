@@ -2,7 +2,6 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  FriendIllustration,
   H4,
   HStack,
   QueryErrorFallback,
@@ -86,9 +85,7 @@ function InvitedFriendSummaryError({ error, reset }: QueryErrorFallbackProps) {
     return <InvitedFriendSummary.Unavailable />;
   }
 
-  return (
-    <QueryErrorFallback title={t('friendList.loadFailed')} reset={reset} illustrationSize="block" />
-  );
+  return <QueryErrorFallback title={t('friendList.loadFailed')} reset={reset} placement="inline" />;
 }
 InvitedFriendSummary.Error = InvitedFriendSummaryError;
 
@@ -96,9 +93,9 @@ function InvitedFriendSummaryUnavailable() {
   const { t } = useTranslation('invite');
 
   return (
-    <VStack gap={8} className="min-h-[200px] justify-center">
-      <Result icon={<FriendIllustration size="block" />} title={t('friendList.unavailable')} />
-    </VStack>
+    <Box className="min-h-[200px] justify-center">
+      <Result placement="inline" pose="disconnected" title={t('friendList.unavailable')} />
+    </Box>
   );
 }
 InvitedFriendSummary.Unavailable = InvitedFriendSummaryUnavailable;
@@ -106,12 +103,6 @@ InvitedFriendSummary.Unavailable = InvitedFriendSummaryUnavailable;
 function InvitedFriendSummaryEmpty() {
   const { t } = useTranslation('invite');
 
-  return (
-    <SettingsListGroup.Empty
-      icon={<FriendIllustration size="block" />}
-      title={t('friendList.emptyTitle')}
-      description={t('friendList.emptyDescription')}
-    />
-  );
+  return <SettingsListGroup.Empty title={t('friendList.emptyTitle')} />;
 }
 InvitedFriendSummary.Empty = InvitedFriendSummaryEmpty;

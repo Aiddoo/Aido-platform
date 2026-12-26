@@ -398,6 +398,8 @@ export default defineConfig({
         'src/shared/ui/{button,text-button,icon-button,icon-count-button}/**',
         'src/shared/ui/{inline-alert,menu-action-item}/**',
         'src/shared/ui/{input,text-area,search-field,checkbox,choice-option,list-row,settings-list-group,tab-trigger,meter}/**',
+        'src/shared/ui/{bottom-sheet,confirm-bottom-sheet,route-bottom-sheet,toast}/**',
+        'src/shared/ui/{mascot,result,query-error-boundary}/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',

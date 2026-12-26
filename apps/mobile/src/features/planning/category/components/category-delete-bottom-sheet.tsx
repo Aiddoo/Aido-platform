@@ -10,7 +10,7 @@ import {
   Button,
   ButtonGroup,
   ChoiceOption,
-  ConfirmDialog,
+  ConfirmBottomSheet,
   H4,
   ListRow,
   QueryErrorBoundary,
@@ -43,10 +43,10 @@ import {
 import { toTodoCountBucket } from '../utils/todo-category-analytics';
 import { CategoryPickForm } from './category-pick-form';
 
-// 누를 때 미리 받은 미리보기는 대개 이 안에 와서, 다이얼로그로 끝날 카테고리에 빈 시트가 잠깐 비치지 않는다
+// 누를 때 미리 받은 미리보기는 대개 이 안에 와서, 확인만 받고 끝날 카테고리에 빈 시트가 잠깐 비치지 않는다
 const LOADING_SHEET_DELAY_MS = 300;
 
-/** 옮기거나 지울 할 일·반복이 없거나 마지막 카테고리면 시트 대신 확인 다이얼로그를 띄운다 */
+/** 옮기거나 지울 할 일·반복이 없거나 마지막 카테고리면 고르는 시트 대신 확인 시트를 띄운다 */
 export function CategoryDeleteBottomSheet() {
   const sheet = useSheetRoute('/settings/category-settings');
   const [categoryId] = useTodoCategoryId();
@@ -73,11 +73,12 @@ export function CategoryDeleteBottomSheet() {
 
   if (!TodoCategoryDeletionPolicy.shouldChooseTodoHandling(preview)) {
     return (
-      <CategoryDeleteConfirmDialog
+      <CategoryDeleteConfirmBottomSheet
         category={category}
         preview={preview}
         isOpen={sheet.isOpen}
-        onFinish={() => sheet.exit()}
+        onOpenChange={sheet.onOpenChange}
+        onFinish={() => sheet.close()}
       />
     );
   }
@@ -131,6 +132,7 @@ function CategoryDeleteBottomSheetError({ reset }: QueryErrorFallbackProps) {
   return (
     <BottomSheet isOpen={sheet.isOpen} onOpenChange={sheet.onOpenChange}>
       <QueryErrorFallback
+        placement="inline"
         reset={reset}
         onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
       />
@@ -139,27 +141,27 @@ function CategoryDeleteBottomSheetError({ reset }: QueryErrorFallbackProps) {
 }
 CategoryDeleteBottomSheet.Error = CategoryDeleteBottomSheetError;
 
-interface CategoryDeleteConfirmDialogProps extends Pick<
-  ComponentProps<typeof ConfirmDialog>,
-  'isOpen' | 'onFinish'
+interface CategoryDeleteConfirmBottomSheetProps extends Pick<
+  ComponentProps<typeof ConfirmBottomSheet>,
+  'isOpen' | 'onOpenChange' | 'onFinish'
 > {
   category: TodoCategoryWithCount;
   preview: TodoCategoryDeletionPreview;
 }
 
-/** 시트 없이 확인 다이얼로그만 그린다. 지우는 동안 다이얼로그를 남기고, 실패하면 mutation이 토스트로 한 번 알린 뒤 다시 누를 수 있다 */
-function CategoryDeleteConfirmDialog({
+/** 옮길 것이 없어 확인만 받는다. 지우는 동안 시트를 남기고, 실패하면 mutation이 토스트로 한 번 알린 뒤 다시 누를 수 있다 */
+function CategoryDeleteConfirmBottomSheet({
   category,
   preview,
-  ...dialogProps
-}: CategoryDeleteConfirmDialogProps) {
+  ...sheetProps
+}: CategoryDeleteConfirmBottomSheetProps) {
   const { t } = useTranslation(['todo', 'common']);
   const deleteCategory = useMutation(useDeleteTodoCategoryMutationOptions());
   const deletionPlan = TodoCategoryDeletionPolicy.findDeletionPlan(preview, null);
 
   return (
-    <ConfirmDialog
-      {...dialogProps}
+    <ConfirmBottomSheet
+      {...sheetProps}
       title={t('categoryDelete.title', { name: category.name })}
       description={
         TodoCategoryDeletionPolicy.canDelete(preview)
@@ -168,7 +170,7 @@ function CategoryDeleteConfirmDialog({
       }
       cancelLabel={t('common:actions.cancel')}
       confirmLabel={t('common:actions.delete')}
-      confirmColor="danger"
+      confirmVariant="danger"
       confirmTestID="category-delete-confirm"
       isConfirmDisabled={deletionPlan == null}
       onConfirm={

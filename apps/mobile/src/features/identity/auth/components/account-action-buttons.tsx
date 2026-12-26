@@ -8,7 +8,7 @@ import {
   HStack,
   TextButton,
   TextSkeleton,
-  useConfirmDialog,
+  useConfirmBottomSheet,
   SettingsListGroup,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
@@ -25,11 +25,11 @@ export function AccountActionButtons() {
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
   const logout = useMutation(useLogoutMutationOptions());
   const deleteAccount = useMutation(useDeleteAccountMutationOptions());
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const isPending = logout.isPending || deleteAccount.isPending;
 
   const handleLogoutPress = async () => {
-    const isConfirmed = await confirmDialog.openAsync({
+    const isConfirmed = await confirmBottomSheet.openAsync({
       title: t('logout.confirmTitle'),
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('logout.action'),
@@ -45,12 +45,12 @@ export function AccountActionButtons() {
       return;
     }
 
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('withdraw.confirmTitle'),
       description: t('withdraw.confirmDescription', { days: ACCOUNT_DELETION.GRACE_PERIOD_DAYS }),
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('withdraw.confirmAction'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       onConfirm: () => deleteAccount.mutateAsync({}),
     });
   };

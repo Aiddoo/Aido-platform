@@ -4,7 +4,17 @@ import {
 } from '@src/features/identity/user/components/user-list';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, Button, FriendIllustration, InfiniteList, Text, TextSkeleton } from '@src/shared/ui';
+import {
+  Box,
+  Button,
+  InfiniteList,
+  PILL_TABS_HEIGHT,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Result,
+  Text,
+  TextSkeleton,
+} from '@src/shared/ui';
 import { useMutation, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { Skeleton } from 'heroui-native';
 
@@ -96,10 +106,13 @@ function SentRequestListLoading() {
 }
 SentRequestList.Loading = SentRequestListLoading;
 
-SentRequestList.Error = UserList.Error;
+function SentRequestListError({ reset }: QueryErrorFallbackProps) {
+  return <QueryErrorFallback reset={reset} offsetTop={PILL_TABS_HEIGHT} />;
+}
+SentRequestList.Error = SentRequestListError;
 
 function SentRequestListEmpty() {
   const { t } = useTranslation('friend');
-  return <UserList.Empty icon={<FriendIllustration />} title={t('list.emptySent')} />;
+  return <Result offsetTop={PILL_TABS_HEIGHT} title={t('list.emptySent')} />;
 }
 SentRequestList.Empty = SentRequestListEmpty;

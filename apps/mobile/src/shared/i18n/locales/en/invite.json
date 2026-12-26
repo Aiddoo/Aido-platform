@@ -132,7 +132,6 @@
     "chipWaitingLabel_one": "One more day to get a paw print",
     "chipWaitingLabel_other": "{{count}} more days to get a paw print",
     "emptyTitle": "No invited friends yet",
-    "emptyDescription": "Friends you invite will show up here",
     "tab": {
       "all": "All",
       "waiting": "Waiting"

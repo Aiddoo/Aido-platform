@@ -42,10 +42,10 @@ async function renderDeleteAccount(httpClient: ReturnType<typeof createHttpClien
 }
 
 /**
- * 확인 다이얼로그의 답을 기다리는 동안 화면 버튼의 누름은 끝나지 않는다. 다이얼로그가 뜰 때까지만 기다리고 누름은 감싸 돌려준다.
- * async 함수가 Promise를 그대로 돌려주면 그 누름이 끝날 때까지 기다려 다이얼로그에 답할 수 없다
+ * 확인 시트의 답을 기다리는 동안 화면 버튼의 누름은 끝나지 않는다. 확인 시트가 뜰 때까지만 기다리고 누름은 감싸 돌려준다.
+ * async 함수가 Promise를 그대로 돌려주면 그 누름이 끝날 때까지 기다려 확인 시트에 답할 수 없다
  */
-async function openConfirmDialog(password: string) {
+async function openConfirmSheet(password: string) {
   await fireEvent.changeText(
     await screen.findByPlaceholderText('비밀번호를 입력해주세요'),
     password,
@@ -79,10 +79,10 @@ describe('DeleteAccountScreen', () => {
     expect(httpClient.delete).not.toHaveBeenCalled();
   });
 
-  it('확인 다이얼로그를 취소하면 탈퇴를 요청하지 않고 적은 비밀번호를 지킨다', async () => {
+  it('확인 시트를 취소하면 탈퇴를 요청하지 않고 적은 비밀번호를 지킨다', async () => {
     // Given
     await renderDeleteAccount(httpClient);
-    const { submitting } = await openConfirmDialog(PASSWORD);
+    const { submitting } = await openConfirmSheet(PASSWORD);
 
     // When
     await fireEvent.press(screen.getByRole('button', { name: '취소' }));
@@ -98,7 +98,7 @@ describe('DeleteAccountScreen', () => {
     // Given
     httpClient.delete.mockResolvedValue(ok(createDeleteAccountDto()));
     const { authSessionStore, tokenStore, analytics } = await renderDeleteAccount(httpClient);
-    const { submitting } = await openConfirmDialog(PASSWORD);
+    const { submitting } = await openConfirmSheet(PASSWORD);
 
     // When
     await fireEvent.press(getDialogConfirmButton());
@@ -119,7 +119,7 @@ describe('DeleteAccountScreen', () => {
     const pending = createPendingResponse(ok(createDeleteAccountDto()));
     httpClient.delete.mockReturnValue(pending.response);
     const { authSessionStore } = await renderDeleteAccount(httpClient);
-    const { submitting } = await openConfirmDialog(PASSWORD);
+    const { submitting } = await openConfirmSheet(PASSWORD);
 
     // When
     const confirm = getDialogConfirmButton();
@@ -140,7 +140,7 @@ describe('DeleteAccountScreen', () => {
       fail(createAuthApiError({ code: 'USER_0602', status: 401 })),
     );
     const { authSessionStore, tokenStore } = await renderDeleteAccount(httpClient);
-    const { submitting } = await openConfirmDialog('wrong-pass1');
+    const { submitting } = await openConfirmSheet('wrong-pass1');
 
     // When
     await fireEvent.press(getDialogConfirmButton());
@@ -155,11 +155,11 @@ describe('DeleteAccountScreen', () => {
     await expect(tokenStore.getRefreshToken()).resolves.toBe(ACCOUNT_A_TOKENS.refreshToken);
   });
 
-  it('비밀번호 밖의 이유로 실패하면 한 번 안내하고 확인 다이얼로그를 남겨 다시 누르거나 취소할 수 있다', async () => {
+  it('비밀번호 밖의 이유로 실패하면 한 번 안내하고 확인 시트를 남겨 다시 누르거나 취소할 수 있다', async () => {
     // Given
     httpClient.delete.mockRejectedValue(new NetworkError());
     const { authSessionStore } = await renderDeleteAccount(httpClient);
-    const { submitting } = await openConfirmDialog(PASSWORD);
+    const { submitting } = await openConfirmSheet(PASSWORD);
 
     // When
     await fireEvent.press(getDialogConfirmButton());
@@ -174,7 +174,7 @@ describe('DeleteAccountScreen', () => {
     await submitting;
   });
 
-  it('탈퇴하기를 같은 프레임에 두 번 눌러도 확인 다이얼로그를 한 번만 연다', async () => {
+  it('탈퇴하기를 같은 프레임에 두 번 눌러도 확인 시트를 한 번만 연다', async () => {
     // Given
     await renderDeleteAccount(httpClient);
     await fireEvent.changeText(
@@ -190,7 +190,7 @@ describe('DeleteAccountScreen', () => {
 
     // Then
     expect(await screen.findAllByText(DIALOG_MESSAGE)).toHaveLength(1);
-    // 다이얼로그를 열기 전에 키보드를 내려, 그 횟수가 다이얼로그를 연 횟수다
+    // 확인 시트를 열기 전에 키보드를 내려, 그 횟수가 확인 시트를 연 횟수다
     expect(KeyboardController.dismiss).toHaveBeenCalledTimes(1);
   });
 });

@@ -7,9 +7,12 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
   Button,
-  FriendIllustration,
   HStack,
   InfiniteList,
+  PILL_TABS_HEIGHT,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Result,
   Text,
   TextSkeleton,
 } from '@src/shared/ui';
@@ -124,10 +127,13 @@ function ReceivedRequestListLoading() {
 }
 ReceivedRequestList.Loading = ReceivedRequestListLoading;
 
-ReceivedRequestList.Error = UserList.Error;
+function ReceivedRequestListError({ reset }: QueryErrorFallbackProps) {
+  return <QueryErrorFallback reset={reset} offsetTop={PILL_TABS_HEIGHT} />;
+}
+ReceivedRequestList.Error = ReceivedRequestListError;
 
 function ReceivedRequestListEmpty() {
   const { t } = useTranslation('friend');
-  return <UserList.Empty icon={<FriendIllustration />} title={t('list.emptyReceived')} />;
+  return <Result offsetTop={PILL_TABS_HEIGHT} title={t('list.emptyReceived')} />;
 }
 ReceivedRequestList.Empty = ReceivedRequestListEmpty;

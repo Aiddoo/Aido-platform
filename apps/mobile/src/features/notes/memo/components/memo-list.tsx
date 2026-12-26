@@ -18,7 +18,6 @@ import {
   Box,
   Button,
   HStack,
-  MemoIllustration,
   PinFilledIcon,
   QueryErrorBoundary,
   QueryErrorFallback,
@@ -31,7 +30,6 @@ import {
   usePaneSizeClass,
   TextButton,
   VStack,
-  ScreenCenter,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import {
@@ -462,9 +460,8 @@ function MemoListError({ reset }: QueryErrorFallbackProps) {
     <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
       <Box gap={16} className="flex-1 px-4">
         <VoiceNoteDrafts />
-        <ScreenCenter>
-          <QueryErrorFallback title={t('memo:list.loadFailed')} reset={reset} />
-        </ScreenCenter>
+
+        <QueryErrorFallback title={t('memo:list.loadFailed')} reset={reset} />
       </Box>
     </StyledSafeAreaView>
   );
@@ -480,23 +477,20 @@ function MemoListEmpty() {
   const push = useSingleTap(router.push);
 
   return (
-    <ScreenCenter>
-      <Result
-        icon={<MemoIllustration />}
-        title={t('list.emptyTitle')}
-        description={t('list.emptyDescription')}
-        button={
-          <VStack align="center" gap={8}>
-            <Result.Button onPress={() => push('/memo/create')} testID="memo-empty-create">
-              {t('list.emptyCreate')}
-            </Result.Button>
-            <TextButton size="sm" onPress={() => startVoiceNote()}>
-              {tVoiceNote('start.label')}
-            </TextButton>
-          </VStack>
-        }
-      />
-    </ScreenCenter>
+    <Result
+      title={t('list.emptyTitle')}
+      description={t('list.emptyDescription')}
+      button={
+        <VStack align="center" gap={8}>
+          <Button onPress={() => push('/memo/create')} testID="memo-empty-create">
+            {t('list.emptyCreate')}
+          </Button>
+          <TextButton size="sm" onPress={() => startVoiceNote()}>
+            {tVoiceNote('start.label')}
+          </TextButton>
+        </VStack>
+      }
+    />
   );
 }
 MemoList.Empty = MemoListEmpty;

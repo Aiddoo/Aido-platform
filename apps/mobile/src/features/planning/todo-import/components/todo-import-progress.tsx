@@ -18,7 +18,7 @@ import {
   Text,
   TextButton,
   TextSkeleton,
-  useConfirmDialog,
+  useConfirmBottomSheet,
   VStack,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -51,7 +51,7 @@ export function TodoImportProgress() {
   const [importId] = useTodoImportId();
   const uploadSession = useTodoImportUploadSession();
   const accountId = useMyAccountId();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const { data: todoImport } = useSuspenseQuery(useGetTodoImportQueryOptions({ importId }));
   const snapshot = useSyncExternalStore(uploadSession.subscribe, uploadSession.getSnapshot);
   const [storedSession] = useStoredValue(todoImportSessionStoredValue, accountId);
@@ -71,11 +71,11 @@ export function TodoImportProgress() {
   };
 
   const handleCancelPress = () =>
-    confirmDialog.openAsync({
+    confirmBottomSheet.openAsync({
       title: t('progress.cancelConfirmTitle'),
       description: t('progress.cancelConfirmDescription'),
       confirmLabel: t('progress.cancel'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('progress.keepGoing'),
       onConfirm: () => cancelImport.mutateAsync(),
     });

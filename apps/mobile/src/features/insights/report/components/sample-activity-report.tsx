@@ -57,6 +57,6 @@ function SampleActivityReportSubscribeButton() {
 SampleActivityReport.SubscribeButton = SampleActivityReportSubscribeButton;
 
 function SampleActivityReportError({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback reset={reset} />;
+  return <QueryErrorFallback placement="inline" reset={reset} />;
 }
 SampleActivityReport.Error = SampleActivityReportError;

@@ -41,8 +41,7 @@
   "blockedUsers": {
     "totalCount": "총 {{count}}명",
     "subtitle": "#{{userTag}} · {{date}} 차단",
-    "emptyTitle": "차단한 사용자가 없어요",
-    "emptyDescription": "차단하면 서로의 할 일과 댓글이 보이지 않아요"
+    "emptyTitle": "차단한 사용자가 없어요"
   },
   "menu": {
     "report": "신고하기",

@@ -1,6 +1,6 @@
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
-import { Button, useConfirmDialog } from '@src/shared/ui';
+import { Button, useConfirmBottomSheet } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 
@@ -16,7 +16,7 @@ export function TodoImportUndoButton(props: TodoImportUndoButtonProps) {
   const { t } = useTranslation(['todoImport', 'common']);
   const [importId] = useTodoImportId();
   const now = useMinuteNow();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const { data: todoImport } = useSuspenseQuery(useGetTodoImportQueryOptions({ importId }));
   const undo = useMutation(useUndoTodoImportMutationOptions({ importId }));
 
@@ -25,11 +25,11 @@ export function TodoImportUndoButton(props: TodoImportUndoButtonProps) {
   }
 
   const handleUndoPress = () =>
-    confirmDialog.openAsync({
+    confirmBottomSheet.openAsync({
       title: t('result.undoConfirmTitle'),
       description: t('result.undoConfirmDescription'),
       confirmLabel: t('result.undo'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
       onConfirm: () => undo.mutateAsync(),
     });
