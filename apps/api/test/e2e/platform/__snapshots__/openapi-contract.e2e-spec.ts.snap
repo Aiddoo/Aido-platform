@@ -2436,6 +2436,104 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
       ],
       "type": "object",
     },
+    "CatBadgeListResponseDto": {
+      "example": {
+        "items": [
+          {
+            "achievedAt": "2026-10-04T15:00:00.000Z",
+            "currentCount": 12,
+            "goalType": "RECORDED_WEEKS",
+            "id": "default",
+            "targetCount": 1,
+          },
+          {
+            "achievedAt": null,
+            "currentCount": 87,
+            "goalType": "COMPLETED_TODOS",
+            "id": "white_cat",
+            "targetCount": 100,
+          },
+        ],
+      },
+      "properties": {
+        "items": {
+          "description": "고양이 배지 전부. 고양이마다 하나이고(지금 9마리) 아직 만나지 못한 것도 들어 있다. 차례는 서버가 정한다",
+          "items": {
+            "example": {
+              "achievedAt": "2026-10-25T15:00:00.000Z",
+              "currentCount": 2,
+              "goalType": "STREAK_WEEKS",
+              "id": "black_cat",
+              "targetCount": 4,
+            },
+            "properties": {
+              "achievedAt": {
+                "description": "목표를 처음 채운 주가 사용자 시간대에서 끝난 순간 (ISO 8601 UTC). 아직이면 null이고, 한 번 채우면 연속이 끊겨도 남는다",
+                "format": "date-time",
+                "nullable": true,
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string",
+              },
+              "currentCount": {
+                "description": "끝난 주까지 센 수. 이번 주는 들어 있지 않고 목표를 넘어도 그대로 센다. STREAK_WEEKS는 가장 최근 기록에서 끝나는 연속이라 끊기면 줄어든다. COMPLETED_TODOS는 주간 기록의 합이라 여러 날에 걸친 할 일은 날마다 센다",
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer",
+              },
+              "goalType": {
+                "default": "UNKNOWN",
+                "description": "만나는 기준 (RECORDED_WEEKS: 기록이 있는 주, PERFECT_WEEKS: 할 일을 모두 끝낸 주, STREAK_WEEKS: 기록이 이어진 주, COMPLETED_TODOS: 끝낸 할 일. 앱이 모르는 새 기준은 UNKNOWN으로 읽는다)",
+                "enum": [
+                  "RECORDED_WEEKS",
+                  "PERFECT_WEEKS",
+                  "STREAK_WEEKS",
+                  "COMPLETED_TODOS",
+                  "UNKNOWN",
+                ],
+                "type": "string",
+              },
+              "id": {
+                "default": "UNKNOWN",
+                "description": "고양이. 프로필 아이콘과 같은 이름이고, 앱이 모르는 새 고양이는 UNKNOWN으로 읽는다",
+                "enum": [
+                  "default",
+                  "scottish_fold",
+                  "orange_tabby",
+                  "black_cat",
+                  "white_cat",
+                  "siamese",
+                  "russian_blue",
+                  "cream_cat",
+                  "tuxedo_cat",
+                  "UNKNOWN",
+                ],
+                "type": "string",
+              },
+              "targetCount": {
+                "description": "만나는 데 필요한 수",
+                "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "id",
+              "goalType",
+              "targetCount",
+              "currentCount",
+              "achievedAt",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+      },
+      "required": [
+        "items",
+      ],
+      "type": "object",
+    },
     "ChangePasswordDto": {
       "description": "비밀번호 변경 요청",
       "properties": {
@@ -43385,6 +43483,132 @@ SYS_0002: 잘못된 파라미터입니다.",
       "summary": "사용자 차단",
       "tags": [
         "Blocks",
+      ],
+    },
+  },
+  "/v1/cat-badges": {
+    "get": {
+      "description": "
+## 고양이 배지 목록
+
+모든 고양이 배지의 기준과 지금까지 센 수, 만난 시각을 돌려줍니다. 요금제와 관계없이 같습니다.
+끝난 주의 주간 기록으로만 세므로 이번 주에 한 일은 다음 월요일 집계 뒤에 들어갑니다.
+
+### 인증 필요
+\`Authorization: Bearer {accessToken}\`
+
+### 요청 예시
+\`\`\`
+GET /cat-badges
+\`\`\`
+		",
+      "operationId": "getCatBadges",
+      "parameters": [],
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "data": {
+                    "$ref": "#/components/schemas/CatBadgeListResponseDto",
+                  },
+                  "success": {
+                    "example": true,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "data",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "요청이 성공적으로 처리되었습니다",
+        },
+        "400": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponseSchema",
+              },
+            },
+          },
+          "description": "잘못된 요청입니다",
+        },
+        "401": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "AUTH_0107",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "인증이 필요합니다.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "인증이 필요합니다.",
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponseSchema",
+              },
+            },
+          },
+          "description": "서버 내부 오류가 발생했습니다",
+        },
+      },
+      "security": [
+        {
+          "bearer": [],
+        },
+      ],
+      "summary": "고양이 배지 목록 조회",
+      "tags": [
+        "Weekly Achievements",
       ],
     },
   },

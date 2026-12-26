@@ -21,8 +21,11 @@ const WRITE_OPERATION_ID = /^(?!(?:get|handle|process|on)[A-Z])[a-z]+[A-Z]/;
 const QUEUE_NAME = /^[a-z]+(?:-[a-z]+)*\.[a-z]+(?:-[a-z]+)*\.v\d+$/;
 const PAGE_PARAMETERS = new Set(["cursor", "limit", "size"]);
 
-/** 값이 그림의 key인 칸. key는 소문자와 밑줄이다 */
-const PICTURE_KEY_FIELDS = new Set(["profileImage", "icon"]);
+/** 값이 그림의 key인 칸. key는 소문자와 밑줄이다. id를 값 목록으로 갖는 자원은 고양이 배지(프로필 그림의 key)뿐이다 */
+const PICTURE_KEY_FIELDS = new Set(["profileImage", "icon", "id"]);
+
+/** 앱이 모르는 새 값을 읽는 자리. 그림 key의 목록에서도 대문자다 */
+const UNKNOWN_VALUE = "UNKNOWN";
 
 // 아래 RELEASED_* 목록은 이미 출시돼 바꾸지 못하는 이름이다. 새 이름은 더하지 않고 규칙에 맞게 짓는다
 
@@ -220,7 +223,9 @@ function readValueLists(node: unknown, field: string | null = null): ValueList[]
 
 function isRuledValueList({ field, values }: ValueList): boolean {
   const pattern = field != null && PICTURE_KEY_FIELDS.has(field) ? LOWER_SNAKE : UPPER_SNAKE;
-  return values.every((value) => pattern.test(value) || DATE_VERSION.test(value));
+  return values.every(
+    (value) => pattern.test(value) || DATE_VERSION.test(value) || value === UNKNOWN_VALUE,
+  );
 }
 
 function readSourceFiles(directory: string): ts.SourceFile[] {

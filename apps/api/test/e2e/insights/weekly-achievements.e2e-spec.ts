@@ -1,9 +1,11 @@
+import { catBadgeListResponseSchema } from "@aido/api/contracts/cat-badge/v1";
 import {
   weeklyAchievementDetailResponseSchema,
   weeklyAchievementListResponseSchema,
   weeklyAchievementYearsResponseSchema,
 } from "@aido/api/contracts/weekly-achievement/v1";
 import { ErrorCode } from "@aido/api/errors";
+import { PROFILE_ICON_KEYS } from "@aido/api/vocabulary";
 import request from "supertest";
 
 import { weeklyAchievement } from "#api/platform/database/schema/index";
@@ -266,5 +268,32 @@ describe("주간 달성 실제 HTTP·PostgreSQL 계약", () => {
 
     // Then
     expect(response.body.error.code).toBe(ErrorCode.ACHIEVEMENT_1801);
+  });
+
+  it("고양이 배지는 내 주간 기록만 세어 만난 고양이와 남은 고양이를 함께 준다", async () => {
+    // Given
+    const user = await context.helpers.createVerifiedUser("cat-badges@example.com", "Test1234!");
+    const other = await context.helpers.createVerifiedUser(
+      "cat-badges-other@example.com",
+      "Test1234!",
+    );
+    await seedWeeks(user.userId, [1, 2, 3]);
+    await seedWeeks(other.userId, [4]);
+
+    // When
+    const response = await request(context.app.getHttpServer())
+      .get("/v1/cat-badges")
+      .set("Authorization", `Bearer ${user.accessToken}`)
+      .expect(200);
+    const { items } = catBadgeListResponseSchema.parse(response.body.data);
+
+    // Then
+    expect(items.map((item) => item.id).toSorted()).toEqual([...PROFILE_ICON_KEYS].toSorted());
+    expect(items.find((item) => item.id === "default")?.achievedAt).not.toBeNull();
+    expect(items.find((item) => item.id === "black_cat")).toMatchObject({
+      goalType: "STREAK_WEEKS",
+      currentCount: 3,
+      achievedAt: null,
+    });
   });
 });
