@@ -14,6 +14,7 @@ import { useTrack } from '@src/shared/analytics';
 import { getNowInstant } from '@src/shared/date/clock';
 import { reportUnexpectedError } from '@src/shared/errors';
 import { useLinkingUrl } from '@src/shared/infra/linking/use-linking-url';
+import { isAppEntrySegment } from '@src/shared/navigation/app-entry-segment';
 import { openEntryHref } from '@src/shared/navigation/open-entry-href';
 import { useFocusedRouteParams } from '@src/shared/navigation/use-focused-route-params';
 import { useQueryClient } from '@tanstack/react-query';
@@ -53,7 +54,8 @@ export function useWidgetAppEntry() {
   const [pendingInitialUrl, setPendingInitialUrl] = useState<string | null>(() =>
     findWidgetEntry(url) == null ? null : url,
   );
-  const isAuthenticatedRouteMounted = segments[0] === '(app)';
+  // 초대 카드처럼 `(app)` 밖이어도 머무는 화면이면 옮긴다. 켜진 앱에서 깨우기 링크는 이동하지 않아 여기서 옮기지 않으면 남는다
+  const canOpenDestination = status === 'authenticated' && !isAppEntrySegment(segments[0]);
 
   const trackWidgetOpened = useEffectEvent((uri: string) => {
     const entry = findWidgetEntry(uri);
@@ -63,14 +65,14 @@ export function useWidgetAppEntry() {
   });
   // 켜진 앱의 위젯 링크는 Expo Router가 직접 열어 들어온 링크마다 센다. 인증 전 링크는 복원할 때 센다
   const trackLinkedWidgetOpened = useEffectEvent((uri: string) => {
-    if (status === 'authenticated' && isAuthenticatedRouteMounted) {
+    if (canOpenDestination) {
       trackWidgetOpened(uri);
     }
   });
 
   const restoreDestination = useEffectEvent(
     (command: WidgetNavigationCommand | null, destinationUrl: string) => {
-      if (status !== 'authenticated' || !isAuthenticatedRouteMounted) {
+      if (!canOpenDestination) {
         return;
       }
       const currentCommand = widgetNavigationRepository.findPendingCommand();
@@ -132,16 +134,13 @@ export function useWidgetAppEntry() {
       return;
     }
     previousUrlRef.current = url;
-    if (
-      status === 'unauthenticated' ||
-      (status === 'authenticated' && isAuthenticatedRouteMounted)
-    ) {
+    if (status === 'unauthenticated' || canOpenDestination) {
       // oxlint-disable-next-line react/set-state-in-effect -- 들어온 링크와 인증 상태가 바뀔 때 대기 중인 위젯 링크를 맞춘다
       setPendingInitialUrl(null);
       return;
     }
     setPendingInitialUrl(findWidgetEntry(url) == null ? null : url);
-  }, [url, status, isAuthenticatedRouteMounted]);
+  }, [url, status, canOpenDestination]);
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -167,7 +166,7 @@ export function useWidgetAppEntry() {
       widgetNavigationRepository.clearIfCurrent(pendingCommand);
       return;
     }
-    if (status !== 'authenticated' || !isAuthenticatedRouteMounted) {
+    if (!canOpenDestination) {
       return;
     }
     if (commandState === 'ownerUnknown') {
@@ -189,7 +188,7 @@ export function useWidgetAppEntry() {
     return () => cancelAnimationFrame(frameId);
   }, [
     status,
-    isAuthenticatedRouteMounted,
+    canOpenDestination,
     pendingInitialUrl,
     pendingCommand,
     accountId,

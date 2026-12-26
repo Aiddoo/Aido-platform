@@ -99,6 +99,7 @@ async function setup({ status, url }: { status: AuthStatus; url: string }) {
     _layout: AuthGateLayout,
     index: RootIndex,
     loading: createScreen('loading'),
+    '+not-found': createScreen('not-found'),
     'invite/index': createScreen('invite'),
     '(auth)/_layout': () => <Stack screenOptions={{ animation: 'none' }} />,
     '(auth)/login': createScreen('login'),
@@ -311,6 +312,25 @@ describe('AuthGateLayout', () => {
     // Then
     expect(route.getPathname()).toBe('/todo/9');
   });
+
+  it.each(['/invite', '/없는-화면'])(
+    '앱 탭 밖의 %s에서 나갔다가 Android 위젯의 할 일을 눌러도 그 할 일을 연다',
+    async (url) => {
+      // Given
+      const { route, tapAndroidWidget, wakeApp, pendingWidgetCommand } = await setup({
+        status: 'authenticated',
+        url,
+      });
+
+      // When
+      await tapAndroidWidget('aido://todo/9');
+      await wakeApp();
+
+      // Then
+      await waitFor(() => expect(route.getPathname()).toBe('/todo/9'));
+      expect(pendingWidgetCommand()).toBeNull();
+    },
+  );
 
   it('꺼진 앱을 Android 위젯의 깨우기 링크로 열면 피드 위에 누른 할 일을 연다', async () => {
     // Given
