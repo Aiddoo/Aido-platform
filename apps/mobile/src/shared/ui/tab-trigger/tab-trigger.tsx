@@ -6,6 +6,11 @@ import { HStack } from '../h-stack/h-stack';
 import { Text } from '../text/text';
 import { TextSkeleton } from '../text/text-skeleton';
 
+/** heroui `Tabs.Label`은 Provider의 `textProps`를 받지 않아 기기 글자 확대를 여기서 끈다 */
+export function TabLabel(props: ComponentProps<typeof Tabs.Label>) {
+  return <Tabs.Label allowFontScaling={false} {...props} />;
+}
+
 /** `PillTabTrigger`를 나란히 놓는 줄. 글자가 커지거나 길어져 넘치면 옆으로 밀린다 */
 export function PillTabList({ children, className, ...props }: ComponentProps<typeof Tabs.List>) {
   return (
@@ -32,7 +37,7 @@ export function PillTabTrigger({ children, count, className, ...props }: PillTab
     <Tabs.Trigger className={cn('min-h-11 p-0', className)} {...props}>
       {({ isSelected }) => (
         <Pill isSelected={isSelected}>
-          <Tabs.Label>{children}</Tabs.Label>
+          <TabLabel>{children}</TabLabel>
           {count != null && (
             <Text
               size="b4"

@@ -26,6 +26,7 @@ import {
   IconButton,
   Text,
   VStack,
+  TabLabel,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { range, uniq } from 'es-toolkit';
@@ -361,7 +362,7 @@ function CalendarViewModeTrigger({ children, ...props }: CalendarViewModeTrigger
             isSelected && 'bg-segment',
           )}
         >
-          <Tabs.Label className="text-b4">{children}</Tabs.Label>
+          <TabLabel className="text-b4">{children}</TabLabel>
         </Box>
       )}
     </Tabs.Trigger>

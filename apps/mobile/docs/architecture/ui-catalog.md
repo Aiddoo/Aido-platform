@@ -51,7 +51,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 | 토스트·안내         | `useAppToast`, `InlineAlert`, `OfflineBanner`, `QueryErrorFallback.Inline`·`.Hidden`                                                                                                                                       | 흐름 안 배너는 `InlineAlert` 하나                                                                                                                                                                                           |
 | 오류·빈 상태        | `QueryErrorBoundary`(조회 실패), `Result`(비었거나 못 찾음)                                                                                                                                                                | 화면을 채우면 `placement="screen"`, 카드·시트 안은 `inline`. 톤은 [design](../design.md#고양이)                                                                                                                             |
 | 스켈레톤·스피너     | heroui `Skeleton`·`Spinner`, `TextSkeleton`(`Omit<ComponentProps<typeof Skeleton>, …>`)                                                                                                                                    | 스피너 색은 `useResolvedColor`                                                                                                                                                                                              |
-| 탭·구분선·스크롤 끝 | `ViewTabs` + 나란한 알약은 `PillTabList`·`PillTabTrigger`, 칸이 나뉜 탭은 heroui `Tabs.Trigger`·`Tabs.Label`, heroui `Accordion`, heroui `Separator`, `ScrollFade`                                                         | 실선 구분선은 토큰 하나                                                                                                                                                                                                     |
+| 탭·구분선·스크롤 끝 | `ViewTabs` + 나란한 알약은 `PillTabList`·`PillTabTrigger`, 칸이 나뉜 탭은 heroui `Tabs.Trigger`·`TabLabel`, heroui `Accordion`, heroui `Separator`, `ScrollFade`                                                           | 실선 구분선은 토큰 하나                                                                                                                                                                                                     |
 | 이미지·비율·캐릭터  | `Image`, `AspectRatio`, `Mascot`                                                                                                                                                                                           | 비율을 직접 계산하지 않는다                                                                                                                                                                                                 |
 | 폼 화면·단계        | `FormStepLayout`(제목 있는 단계), `FormScrollView`(제목 없는 화면 폼), `Steps.Dots`·`Steps.Buttons`                                                                                                                        | 키보드 위 칸·버튼 배치를 맡는다([forms](./forms.md#키보드)). 단계 상태는 `useStepper`가 갖는다                                                                                                                              |
 | Stack 헤더          | 네이티브 헤더 + `useStackScreenOptions`, 뒤로 아이콘 `STACK_BACK_ICON`, 버튼 아이콘은 모듈 상수에 `process.env.EXPO_OS` 삼항                                                                                               | 헤더를 직접 그리지 않는다. 운영 빌드에서 아이콘 삼항이 값 하나로 접힌다([stack-header](../../src/shared/ui/stack-header/stack-header.md))                                                                                   |
@@ -102,7 +102,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 - 겹 구조를 지킨다(`Tabs.List` → `Tabs.Trigger`, `Menu.Portal` → `Menu.Content`). 다른 누름 부품에 맡길 때는 `asChild`를 쓰고 감싸는 `View`를 더하지 않는다.
 - variant는 뜻으로 고른다: `primary`는 맥락마다 주 동작 하나, `secondary` 대안, `tertiary`·`ghost` 낮은 강조, `danger` 되돌릴 수 없는 일의 마지막 확인. 거절과 목록의 지우기는 `tertiary`다. `className`은 배치와 위 표에 정한 덮어쓰기만 준다.
-- heroui의 글자 자리(`Chip.Label`, `Tabs.Label`, `Menu.ItemTitle`, `Alert.Title`)에는 글자를 바로 넣는다. 글꼴과 글꼴 크기 설정은 `FontScaleProvider`가 heroui 글자에도 건다. 앱 `Text`를 안에 겹치면 줄바꿈 규칙이 바깥 것만 먹고 색과 크기를 두 번 정하게 된다. 한 문장 안에서 일부만 강조할 때만 `Text`를 넣는다. `Tabs.Label`의 크기와 굵기는 `global.css`가 정한다.
+- heroui의 글자 자리(`Chip.Label`, `TabLabel`, `Menu.ItemTitle`, `Alert.Title`)에는 글자를 바로 넣는다. 글꼴과 글꼴 크기 설정은 `FontScaleProvider`가 heroui 글자에도 건다. 앱 `Text`를 안에 겹치면 줄바꿈 규칙이 바깥 것만 먹고 색과 크기를 두 번 정하게 된다. 한 문장 안에서 일부만 강조할 때만 `Text`를 넣는다. `TabLabel`의 크기와 굵기는 `global.css`가 정한다.
 - 글자 자리의 `className`에 앱 크기(`text-b3`)와 글자색(`text-muted`)을 함께 주지 않는다. heroui의 tailwind-merge는 앱 크기 이름을 색으로 읽어 하나를 지운다. 색은 `variant`·`color`·`status`로 고른다.
 
 ```tsx
@@ -128,7 +128,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 - 내용은 `children` 흐름에 두고, 작은 화면·큰 글자·키보드에도 보여야 할 주 버튼만 `footer`에 둔다. 시트 안에 세로 스크롤을 또 두지 않는다.
 - 제목은 `BottomSheet.Title`, 그 아래 한 줄은 `BottomSheet.Description`이다. 묻는 시트(확인·동의)만 그 위에 `BottomSheet.Decoration`(고른 고양이)을 둔다. 저장 중에는 `isDismissible={false}`로 닫히지 않게 한다.
-- 아래 시트 입력으로 포커스를 돌릴 때는 `onCloseStart`에서 한다. "확인"이 머리글에 있으면 `hasFixedHeader` + `SheetHeaderLayout`이다. 시트는 heroui-native 1.1.2 네이티브 시트(TrueSheet)라 배치·키보드·끌기는 네이티브가 정한다.
+- 아래 시트 입력으로 포커스를 돌릴 때는 `onFocusReturn`에서 한다. "확인"이 머리글에 있으면 `hasFixedHeader` + `SheetHeaderLayout`이다. 시트는 heroui-native 1.1.2 네이티브 시트(TrueSheet)라 배치·키보드·끌기는 네이티브가 정한다.
 - 상세 계약은 `src/shared/ui/bottom-sheet/bottom-sheet.md`에 있다.
 
 ## 이름

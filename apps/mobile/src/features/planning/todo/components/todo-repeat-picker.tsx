@@ -19,6 +19,7 @@ import {
   SheetHeaderLayout,
   Text,
   VStack,
+  TabLabel,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { chunk, compact, range, xor } from 'es-toolkit';
@@ -360,16 +361,16 @@ function RepeatCustomForm({ value, startDate, onChange, onCancel }: RepeatCustom
           <Tabs.List className="self-stretch">
             <Tabs.Indicator />
             <Tabs.Trigger value="DAILY" className="min-h-9 flex-1 px-1">
-              <Tabs.Label numberOfLines={1}>{t('picker.repeatEveryDay')}</Tabs.Label>
+              <TabLabel numberOfLines={1}>{t('picker.repeatEveryDay')}</TabLabel>
             </Tabs.Trigger>
             <Tabs.Trigger value="WEEKLY" className="min-h-9 flex-1 px-1">
-              <Tabs.Label numberOfLines={1}>{t('picker.repeatEveryWeek')}</Tabs.Label>
+              <TabLabel numberOfLines={1}>{t('picker.repeatEveryWeek')}</TabLabel>
             </Tabs.Trigger>
             <Tabs.Trigger value="BIWEEKLY" className="min-h-9 flex-1 px-1">
-              <Tabs.Label numberOfLines={1}>{t('picker.repeatEveryTwoWeeks')}</Tabs.Label>
+              <TabLabel numberOfLines={1}>{t('picker.repeatEveryTwoWeeks')}</TabLabel>
             </Tabs.Trigger>
             <Tabs.Trigger value="MONTHLY" className="min-h-9 flex-1 px-1">
-              <Tabs.Label numberOfLines={1}>{t('picker.repeatEveryMonth')}</Tabs.Label>
+              <TabLabel numberOfLines={1}>{t('picker.repeatEveryMonth')}</TabLabel>
             </Tabs.Trigger>
           </Tabs.List>
         </Tabs>

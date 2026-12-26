@@ -18,6 +18,7 @@ import {
   QueryErrorBoundary,
   ReadableContent,
   StyledSafeAreaView,
+  TabLabel,
   ViewTabs,
 } from '@src/shared/ui';
 import { Stack } from 'expo-router';
@@ -73,10 +74,10 @@ export default function NotificationsScreen() {
                 <Tabs.List>
                   <Tabs.Indicator />
                   <Tabs.Trigger value="received">
-                    <Tabs.Label>{t('directions.received')}</Tabs.Label>
+                    <TabLabel>{t('directions.received')}</TabLabel>
                   </Tabs.Trigger>
                   <Tabs.Trigger value="sent">
-                    <Tabs.Label>{t('directions.sent')}</Tabs.Label>
+                    <TabLabel>{t('directions.sent')}</TabLabel>
                   </Tabs.Trigger>
                 </Tabs.List>
               </ViewTabs>
