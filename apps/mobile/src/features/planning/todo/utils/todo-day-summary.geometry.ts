@@ -1,16 +1,16 @@
 import { clamp } from 'es-toolkit';
 import type { ReservedRegion } from 'react-native-reserved-regions';
 
-/** 네이티브 헤더 아래로 더 내려오는 자리. 실은 물결 위에 놓이고 물결은 아래 내용에 닿지 않는다 */
-const BELOW_HEADER = { yarn: 13, wave: 31, bottom: 45 } as const;
+/** 문장 한가운데에서 아래로 잰 자리. 실은 오른쪽 버튼 바로 아래에 놓이고, 물결은 아래 내용에 닿지 않는다 */
+const BELOW_SENTENCE = { yarn: 31, wave: 45, bottom: 53 } as const;
 
-const WAVE = { width: 34, depth: 13 } as const;
+const WAVE = { width: 30, depth: 8 } as const;
 /** 지나가는 큰 물결. 자리와 폭은 화면 폭에 대한 비율이고, 양끝에서는 화면 밖에 있다 */
-const SWELL = { start: -0.2, end: 1.2, width: 0.12, growth: 1.1 } as const;
+const SWELL = { start: -0.2, end: 1.2, width: 0.12, growth: 0.8 } as const;
 
 export const YARN_BALL_RADIUS = 11;
 /** 실뭉치는 하나도 안 감았을 때와 다 감았을 때 크기가 다르다 */
-const BALL_SCALE = { empty: 0.8, full: 1.1 } as const;
+const BALL_SCALE = { empty: 0.74, full: 0.92 } as const;
 const START_PADDING = 16;
 const BALL_START_X = 32;
 const BALL_END_INSET = 34;
@@ -26,7 +26,7 @@ const MAX_LOOPS = 12;
 const MIN_LOOP = 0.02;
 const LOOP = {
   minRadius: 3.2,
-  maxRadius: 7,
+  maxRadius: 5.5,
   radiusToGap: 0.24,
   /** 고리 사이에서 고리가 놓이는 자리 */
   position: 0.55,
@@ -67,13 +67,30 @@ interface WaveCurve {
   end: DaySummaryPoint;
 }
 
-export function getDaySummaryLayout(headerHeight: number) {
+interface HeaderArea {
+  headerHeight: number;
+  insets: { top: number };
+}
+
+/**
+ * 문장이 시작하는 높이. 펼친 iPhone Duo를 세로로 들면 시계가 헤더와 한 줄에 오고, iOS는 그 줄을 통째로 안전 영역
+ * 위쪽으로 알린다. 이때는 헤더 높이를 다 쓴다
+ */
+function getSentenceTop({ headerHeight, insets }: HeaderArea): number {
+  return insets.top < headerHeight ? insets.top : 0;
+}
+
+/** 머리의 높이는 헤더 끝이 아니라 문장에서 잰다. iPhone Duo처럼 헤더가 문장보다 훨씬 높은 화면에서도 빈 줄이 생기지 않는다 */
+export function getDaySummaryLayout({ headerHeight, insets }: HeaderArea) {
+  const sentenceCenter = (getSentenceTop({ headerHeight, insets }) + headerHeight) / 2;
+
   return {
-    yarnY: headerHeight + BELOW_HEADER.yarn,
-    waveY: headerHeight + BELOW_HEADER.wave,
+    yarnY: sentenceCenter + BELOW_SENTENCE.yarn,
+    waveY: sentenceCenter + BELOW_SENTENCE.wave,
     /** 가장 크게 치는 물결의 골보다 위. 여기까지는 늘 주황이다 */
-    groundHeight: headerHeight + BELOW_HEADER.wave - WAVE.depth * (1 + SWELL.growth),
-    height: headerHeight + BELOW_HEADER.bottom,
+    groundHeight: sentenceCenter + BELOW_SENTENCE.wave - WAVE.depth * (1 + SWELL.growth),
+    // 네이티브 헤더가 덮은 자리는 누를 수 없어 아래 내용이 그 안으로 들어가지 않게 한다
+    height: Math.max(headerHeight, sentenceCenter + BELOW_SENTENCE.bottom),
   };
 }
 
@@ -96,12 +113,9 @@ interface SentenceArea extends HeaderRoom {
   reservedRegions: readonly ReservedRegion[];
 }
 
-/**
- * 헤더 한 줄에서 문장이 놓이는 자리. 펼친 iPhone Duo를 세로로 들면 시계가 헤더와 한 줄에 오고, iOS는 그 줄을 통째로
- * 안전 영역 위쪽으로 알린다. 이때는 헤더 높이를 다 쓰고 iOS가 가려진다고 알린 시계만 옆으로 비킨다
- */
+/** 헤더 한 줄에서 문장이 놓이는 자리. 시계가 헤더와 한 줄에 오면 iOS가 가려진다고 알린 자리만 옆으로 비킨다 */
 export function getSentenceBox({ headerHeight, insets, reservedRegions, ...room }: SentenceArea) {
-  const top = insets.top < headerHeight ? insets.top : 0;
+  const top = getSentenceTop({ headerHeight, insets });
   const occludedEdges = reservedRegions
     .filter(({ kind, frame }) => kind === 'occlusion' && room.width / 2 < frame.x)
     .filter(({ frame }) => frame.y < headerHeight && top < frame.y + frame.height)
@@ -155,12 +169,12 @@ export function getWaveCurves(width: number, passage: number): WaveCurve[] {
   return curves;
 }
 
-/** `woundRate`는 실뭉치에 감긴 비율이다. 0이면 왼쪽 끝, 1이면 오른쪽 끝에 있다 */
-export function getYarnBall(width: number, woundRate: number) {
+/** `woundRate`는 실뭉치에 감긴 비율이다. 0이면 왼쪽 끝, 1이면 `trackWidth`의 오른쪽 끝에 있다 */
+export function getYarnBall(trackWidth: number, woundRate: number) {
   'worklet';
   const x =
     BALL_START_X +
-    (width - BALL_START_X - BALL_END_INSET) * Math.max(0, Math.min(MAX_WOUND_RATE, woundRate));
+    (trackWidth - BALL_START_X - BALL_END_INSET) * Math.max(0, Math.min(MAX_WOUND_RATE, woundRate));
   const scale =
     BALL_SCALE.empty + (BALL_SCALE.full - BALL_SCALE.empty) * Math.max(0, Math.min(1, woundRate));
 
@@ -207,10 +221,13 @@ function addLoop(points: DaySummaryPoint[], { x, radius }: { x: number; radius: 
 export function getLooseYarn({
   startX,
   width,
+  trackWidth,
   loopCount,
 }: {
   startX: number;
   width: number;
+  /** 고리가 보이는 폭. 실은 `width` 밖까지 이어져도 고리는 iPhone Duo의 옆 레일 밑에 숨지 않는다 */
+  trackWidth: number;
   /** 움직이는 동안은 소수다. 마지막 고리가 그만큼만 자란다 */
   loopCount: number;
 }): DaySummaryPoint[] {
@@ -219,14 +236,13 @@ export function getLooseYarn({
   if (loops <= MIN_LOOP) {
     return [];
   }
-  const endX = width + LOOSE_OVERHANG;
-  const gap = (endX - LOOSE_TAIL - startX) / Math.max(1, loops);
+  const gap = (trackWidth + LOOSE_OVERHANG - LOOSE_TAIL - startX) / Math.max(1, loops);
   const radius = Math.max(LOOP.minRadius, Math.min(LOOP.maxRadius, gap * LOOP.radiusToGap));
   const points: DaySummaryPoint[] = [{ x: startX, y: 0 }];
   for (let index = 0; index < Math.ceil(loops - MIN_LOOP); index += 1) {
     const growth = Math.max(0, Math.min(LOOP.maxGrowth, loops - index));
     addLoop(points, { x: startX + gap * (index + LOOP.position), radius: radius * growth });
   }
-  addSlack(points, endX);
+  addSlack(points, width + LOOSE_OVERHANG);
   return points;
 }

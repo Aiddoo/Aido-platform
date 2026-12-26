@@ -15,10 +15,11 @@ import {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Canvas, Circle, DashPathEffect, Group, Path } from 'react-native-skia';
 
 import {
-  getDaySummaryLayout,
+  type getDaySummaryLayout,
   getLooseYarn,
   getWaveCurves,
   getYarnBall,
@@ -26,9 +27,9 @@ import {
 } from '../../utils/todo-day-summary.geometry';
 import type { YarnProgress } from '../../utils/todo-day-summary.view-model';
 
-const THREAD_WIDTH = 6;
+const THREAD_WIDTH = 5;
 /** 흰 실 위에 얹어 꼬인 결을 내는 점선 */
-const TWIST = { width: 3.6, dashes: [2.2, 4.2], opacity: 0.3 };
+const TWIST = { width: 3, dashes: [2, 3.8], opacity: 0.3 };
 const BALL_GROOVES = {
   path: 'M-9.4 -7.2Q0 -1.3 9.4 -7.2M-9.4 -2.2Q0 3.7 9.4 -2.2M-9.4 2.8Q0 8.7 9.4 2.8',
   width: 2,
@@ -65,7 +66,7 @@ const HOP = {
 } as const;
 
 interface TodoDaySummaryBackgroundProps {
-  headerHeight: number;
+  layout: ReturnType<typeof getDaySummaryLayout>;
   /** 누구의 어느 날인지. 같은 날에 수가 바뀌면 감기고, 다른 날이나 다른 사람으로 옮기면 굴러간다 */
   dayKey: string;
   /** 아직 모르면 null이라 물결만 그린다 */
@@ -74,14 +75,15 @@ interface TodoDaySummaryBackgroundProps {
 
 /** 머리의 주황 바탕. 물결 위에 놓인 실은 할 일을 끝낼 때마다 오른쪽으로 굴러가며 고리 하나를 감는다 */
 export function TodoDaySummaryBackground({
-  headerHeight,
+  layout: { yarnY, waveY, groundHeight, height },
   dayKey,
   progress,
 }: TodoDaySummaryBackgroundProps) {
   const window = useAppWindow();
   const [size, handleLayout] = useLayoutSize();
   const width = size?.width ?? window.width;
-  const { yarnY, waveY, groundHeight, height } = getDaySummaryLayout(headerHeight);
+  // iPhone Duo의 옆 레일은 시계와 버튼이 덮어 공과 고리는 그 앞에서 멈춘다
+  const trackWidth = width - useSafeAreaInsets().right;
   const groundColor = useResolvedColor('text-accent-hero');
   const threadColor = useResolvedColor('text-on-sky');
   const { woundRate, loopCount, wavePassage, hop } = useYarnMotion({ dayKey, progress });
@@ -103,18 +105,18 @@ export function TodoDaySummaryBackground({
   const loosePath = useRebuiltPath(
     () => {
       'worklet';
-      return { startX: getYarnBall(width, woundRate.get()).x, loopCount: loopCount.get() };
+      return { startX: getYarnBall(trackWidth, woundRate.get()).x, loopCount: loopCount.get() };
     },
     (builder, loose) => {
       'worklet';
-      const points = getLooseYarn({ ...loose, width });
+      const points = getLooseYarn({ ...loose, width, trackWidth });
       if (0 < points.length) {
         builder.addPoly(points, false);
       }
     },
   );
   const ballTransform = useDerivedValue(() => {
-    const { x, scale, radians } = getYarnBall(width, woundRate.get());
+    const { x, scale, radians } = getYarnBall(trackWidth, woundRate.get());
     return [
       { translateX: x },
       { translateY: -hop.get() * HOP.height },

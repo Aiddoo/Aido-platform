@@ -49,6 +49,8 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
   const dateFormat = useDateFormatContext();
   const { width } = useAppWindow();
   const headerHeight = useShownHeaderHeight();
+  const insets = useSafeAreaInsets();
+  const layout = getDaySummaryLayout({ headerHeight, insets });
   const fontScaleRatio = useFontScaleRatio();
   const formatFriendDay = useFormatFriendDay();
   const isFriend = friendId != null;
@@ -65,7 +67,7 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
     .otherwise(() => null);
   const sentenceBox = getSentenceBox({
     headerHeight,
-    insets: useSafeAreaInsets(),
+    insets,
     reservedRegions: useReservedRegions(),
     width,
     fontScaleRatio,
@@ -75,9 +77,9 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
   const scale = clamp(fontScaleRatio, 1, MAX_SENTENCE_SCALE);
 
   return (
-    <Box style={{ height: getDaySummaryLayout(headerHeight).height }}>
+    <Box style={{ height: layout.height }}>
       <TodoDaySummaryBackground
-        headerHeight={headerHeight}
+        layout={layout}
         dayKey={`${friendId ?? 'me'}:${date}`}
         progress={getYarnProgress(reading)}
       />

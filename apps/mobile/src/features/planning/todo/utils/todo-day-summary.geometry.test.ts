@@ -1,5 +1,6 @@
 import {
   getCountFontSize,
+  getDaySummaryLayout,
   getLooseYarn,
   getSentenceBox,
   getWaveCurves,
@@ -49,7 +50,7 @@ describe('getYarnBall', () => {
 });
 
 describe('getLooseYarn', () => {
-  const START = { startX: 32, width: WIDTH };
+  const START = { startX: 32, width: WIDTH, trackWidth: WIDTH };
   /** 실은 고리의 꼭대기에서만 이만큼 올라간다 */
   const countLoops = (points: readonly { y: number }[]) =>
     points.filter(
@@ -73,6 +74,15 @@ describe('getLooseYarn', () => {
 
     // Then
     expect(points[0]).toEqual({ x: 32, y: 0 });
+    expect(points.at(-1)?.x).toBeGreaterThan(WIDTH);
+  });
+
+  it('옆 레일이 덮는 폭에는 고리를 두지 않고 실만 끝까지 잇는다', () => {
+    // When
+    const points = getLooseYarn({ ...START, trackWidth: 300, loopCount: 4 });
+
+    // Then
+    expect(Math.max(...points.filter(({ y }) => y < -5).map(({ x }) => x))).toBeLessThan(300);
     expect(points.at(-1)?.x).toBeGreaterThan(WIDTH);
   });
 
@@ -128,6 +138,38 @@ describe('getCountFontSize', () => {
 
     // Then
     expect(sizes).toEqual([35, 35, 32, 28]);
+  });
+});
+
+describe('getDaySummaryLayout', () => {
+  it.each([
+    { name: '휴대폰', headerHeight: 116, insetTop: 62, height: 142 },
+    {
+      name: '접은 iPhone Duo는 헤더가 높아도 문장 바로 아래에서 끝난다',
+      headerHeight: 82,
+      insetTop: 0,
+      height: 94,
+    },
+    {
+      name: '펼친 iPhone Duo를 세로로 들어 시계가 헤더 줄에 온다',
+      headerHeight: 82,
+      insetTop: 82,
+      height: 94,
+    },
+    {
+      name: '헤더가 아주 높으면 아래 내용이 헤더 밑으로 들어가지 않는다',
+      headerHeight: 140,
+      insetTop: 0,
+      height: 140,
+    },
+  ])('$name', ({ headerHeight, insetTop, height }) => {
+    // When
+    const layout = getDaySummaryLayout({ headerHeight, insets: { top: insetTop } });
+
+    // Then
+    expect(layout.height).toBe(height);
+    expect(layout.yarnY).toBeLessThan(layout.waveY);
+    expect(layout.waveY).toBeLessThan(layout.height);
   });
 });
 

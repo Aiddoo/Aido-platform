@@ -50,10 +50,10 @@ import {
 } from '../queries/friend.queries';
 import { findFriendStripRevealOffset } from '../utils/friend-strip-scroll.geometry';
 
-/** 얼굴 44 + 양쪽 선택 테두리 2.5 + 테두리 안쪽 여백 1.5. 선택 여부와 관계없이 늘 같은 크기다 */
-const AVATAR_FRAME_SIZE = 52;
+/** 얼굴 40 + 양쪽 선택 테두리 2.5 + 테두리 안쪽 여백 1.5. 선택 여부와 관계없이 늘 같은 크기다 */
+const AVATAR_FRAME_SIZE = 48;
 const LABEL_GAP = 4;
-const MIN_ITEM_WIDTH = 64;
+const MIN_ITEM_WIDTH = 60;
 /** 이름 칸은 글자 배율이 커져도 한글 네 글자 정도가 보이게 넓힌다 */
 const LABEL_WIDTH_IN_EM = 4.5;
 const DIVIDER_HEIGHT = 32;
@@ -214,7 +214,7 @@ FriendStrip.Item = memo(function Item({
         width={width}
         avatar={
           <AvatarRing isSelected={isSelected}>
-            <UserAvatar className="size-11" alt={name} profileImage={profileImage} />
+            <UserAvatar className="size-10" alt={name} profileImage={profileImage} />
           </AvatarRing>
         }
         label={
@@ -392,7 +392,7 @@ function ReceivedRequestsCell() {
         avatar={
           <AvatarRing>
             <UserAvatar
-              className="size-11"
+              className="size-10"
               alt={firstRequest.name ?? firstRequest.userTag}
               profileImage={firstRequest.profileImage}
             />
@@ -517,7 +517,7 @@ function ActionCell({ Icon, label }: { Icon: StyledIcon; label: string }) {
       width={width}
       avatar={
         <AvatarRing>
-          <Box className="size-11 items-center justify-center rounded-full bg-default">
+          <Box className="size-10 items-center justify-center rounded-full bg-default">
             <Icon width={iconSize} height={iconSize} colorClassName="text-accent-soft-foreground" />
           </Box>
         </AvatarRing>
@@ -546,7 +546,7 @@ function SkeletonCell() {
       width={width}
       avatar={
         <AvatarRing>
-          <Skeleton className="size-11 rounded-full" />
+          <Skeleton className="size-10 rounded-full" />
         </AvatarRing>
       }
       label={<TextSkeleton size="e1" className="w-8" />}
