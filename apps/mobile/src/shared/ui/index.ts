@@ -84,7 +84,6 @@ export {
   KeyDuoIcon,
   LinkDuoIcon,
   DeviceDuoIcon,
-  SunDuoIcon,
   MoonDuoIcon,
   KoreanDuoIcon,
   EnglishDuoIcon,
