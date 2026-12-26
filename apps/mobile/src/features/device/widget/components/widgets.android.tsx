@@ -214,7 +214,7 @@ function AidoWidgetLayout(snapshot: WidgetSnapshot, environment: WidgetEnvironme
 
   /** 고양이를 아래 끝에 앉힌다. 자리가 너무 낮으면 그리지 않는다 */
   const renderCat = (place: { x: number; bottom: number; height: number }) =>
-    props?.catImageUri && place.height >= 32
+    place.height >= 32
       ? renderAt(
           'cat',
           {
@@ -224,7 +224,8 @@ function AidoWidgetLayout(snapshot: WidgetSnapshot, environment: WidgetEnvironme
             height: place.height,
           },
           'center',
-          <Image source={{ uri: props.catImageUri }} modifiers={[fillMaxSize()]} />,
+          // 앱을 열기 전에도 보이게 앱이 옮긴 파일 대신 네이티브 그림을 쓴다
+          <Image source={{ uri: 'widget_cat' }} modifiers={[fillMaxSize()]} />,
         )
       : null;
 

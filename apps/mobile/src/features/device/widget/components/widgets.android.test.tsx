@@ -225,12 +225,13 @@ describe('Android 위젯 격리 렌더링', () => {
   it.each([
     ['ko-KR', ['반가워요', '앱 열기']],
     ['en-US', ['Hello', 'Open Aido']],
-  ])('앱을 한 번도 열지 않았으면 %s 기기에 인사만 보인다', (locale, greeting) => {
+  ])('앱을 한 번도 열지 않았으면 %s 기기에 고양이와 인사가 보인다', (locale, greeting) => {
     // When
-    const { texts } = renderIsolated({}, MEDIUM, { locale });
+    const { images, texts } = renderIsolated({}, MEDIUM, { locale });
 
     // Then
     expect(texts).toEqual(greeting);
+    expect(images).toContain('widget_cat');
   });
 
   it.each([
@@ -287,7 +288,7 @@ describe('Android 위젯 격리 렌더링', () => {
     );
   });
 
-  it('그림을 옮기지 못했으면 고양이와 점 없이 글자만 그린다', () => {
+  it('그림을 옮기지 못했으면 점 없이 고양이와 글자만 그린다', () => {
     // Given
     const months = year.months.map((month) => ({ ...month, dots: [] }));
 
@@ -299,6 +300,7 @@ describe('Android 위젯 격리 렌더링', () => {
 
     // Then
     expect(images.filter((image) => image.startsWith('file:'))).toEqual([]);
+    expect(images).toContain('widget_cat');
     expect(texts).toEqual(expect.arrayContaining(['128일', '1월', '12월']));
   });
 

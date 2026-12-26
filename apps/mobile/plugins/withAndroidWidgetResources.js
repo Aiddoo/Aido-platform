@@ -12,6 +12,8 @@ const WIDGET_INFO_FILES = [
   'aido_year_info.xml',
 ];
 
+const CAT_IMAGE = 'assets/images/mascot/mascot-seated.webp';
+
 /** `expo-widgets`는 새로고침 주기를 0(끔)으로 고정하고 고르는 화면의 그림을 넣지 않는다. 그 값이 없으면 플러그인이 바뀐 것이라 prebuild를 멈춘다 */
 function completeWidgetInfo(widgetInfoXml, previewImage) {
   const updated = widgetInfoXml.replace(
@@ -35,6 +37,10 @@ const withAndroidWidgetResources = (config) =>
       await fs.cp(path.join(projectRoot, 'assets/android-widgets'), resourceRoot, {
         recursive: true,
       });
+      await fs.copyFile(
+        path.join(projectRoot, CAT_IMAGE),
+        path.join(resourceRoot, 'drawable-nodpi/widget_cat.webp'),
+      );
       for (const fileName of WIDGET_INFO_FILES) {
         const filePath = path.join(resourceRoot, 'xml', fileName);
         const previewImage = fileName.replace('_info.xml', '_preview');
