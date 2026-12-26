@@ -2,6 +2,10 @@ import { TODO_LIMITS } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTodoHighlightStore } from '@src/bootstrap/providers/di-context';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import {
+  SubTodoTitlesInput,
+  type SubTodoTitlesInputHandle,
+} from '@src/features/planning/todo/components/sub-todo-titles-input';
 import { TodoComposerBottomSheet } from '@src/features/planning/todo/components/todo-composer-bottom-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
@@ -47,7 +51,6 @@ import {
 } from '../schemas/todo-create-form.schema';
 import { formatTodoAddedMessage } from '../utils/todo-added-message.view-model';
 import { hasTodoCreateDraftText } from '../utils/todo-create-draft';
-import { SubTodoTitlesInput, type SubTodoTitlesInputHandle } from './sub-todo-titles-input';
 import { TitleScheduleHint } from './title-schedule-hint';
 import { TodoComposerChips } from './todo-composer-chips';
 

@@ -9,15 +9,17 @@ import type { VoiceNoteStatus } from '@src/features/voice/domains/voice-note.mod
 import { useCurrentVoiceNoteStage } from '@src/features/voice/hooks/use-current-voice-note-stage';
 import { useFetchReadyDigest } from '@src/features/voice/hooks/use-fetch-ready-digest';
 import { useMarkDigestAnnounced } from '@src/features/voice/hooks/use-mark-digest-announced';
+import type { AddedPlan } from '@src/features/voice/hooks/use-undo-added-plan';
 import { useVoiceNoteDraftId } from '@src/features/voice/hooks/use-voice-note-params';
 import { voiceNoteParamsSchema } from '@src/features/voice/schemas/voice-note-params.schema';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
+import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import { useRouteParamsOrRedirect } from '@src/shared/hooks/use-route-params-or-redirect';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { QueryErrorBoundary, Result, StyledSafeAreaView, VStack, Button } from '@src/shared/ui';
 import { Stack, useRouter } from 'expo-router';
-import { Suspense, useEffect, useEffectEvent } from 'react';
+import { Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { match } from 'ts-pattern';
 
 export default function VoiceNoteRoute() {
@@ -49,6 +51,9 @@ function VoiceNoteScreenStage() {
   const stage = useCurrentVoiceNoteStage(accountId);
   useFetchReadyDigest(accountId);
   useMarkCurrentDigestSeen(accountId, stage);
+  // 탭을 오가도 되돌릴 수 있게 화면이 갖는다. 다른 화면에서 고친 할 일을 지우지 않게 화면을 떠나면 비운다
+  const [addedPlan, setAddedPlan] = useState<AddedPlan | null>(null);
+  useOnScreenBlur(() => setAddedPlan(null));
 
   return (
     <VStack flex={1} className="px-4 pt-2">
@@ -62,7 +67,7 @@ function VoiceNoteScreenStage() {
             planTodos={
               <QueryErrorBoundary fallback={VoiceNotePlanTodos.Error}>
                 <Suspense fallback={<VoiceNotePlanTodos.Loading />}>
-                  <VoiceNotePlanTodos />
+                  <VoiceNotePlanTodos added={addedPlan} onAdd={setAddedPlan} />
                 </Suspense>
               </QueryErrorBoundary>
             }

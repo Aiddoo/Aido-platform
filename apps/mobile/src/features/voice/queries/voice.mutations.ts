@@ -93,7 +93,7 @@ function useActionPlanApplication() {
 
 interface ApplyActionPlanMutationOptionsInput {
   /** 저장이 끝났다. `mutate` 콜백과 달리 화면이 내려간 뒤에 응답이 와도 불린다 */
-  onSaved?: (saved: { todoCount: number }) => void;
+  onSaved?: (saved: Pick<AppliedPlanResult, 'todos'>) => void;
 }
 
 /** 차감 없이 저장하고 같은 키면 서버가 저장한 결과를 준다 */
@@ -108,7 +108,7 @@ export function useApplyActionPlanMutationOptions({
     ...requestOptions,
     onSuccess: (applied, variables) => {
       const todoCount = applied.todos.length;
-      onSaved?.({ todoCount });
+      onSaved?.(applied);
       reportApplied(applied, variables);
       toast.success(
         match({ hasTodos: todoCount > 0, hasMemo: applied.hasMemo })
