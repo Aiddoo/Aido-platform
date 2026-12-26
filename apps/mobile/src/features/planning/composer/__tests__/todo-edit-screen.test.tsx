@@ -230,7 +230,7 @@ describe('TodoEditSheetRoute', () => {
 
   it.each([
     { path: '취소하면 제목 칸으로 커서가 돌아온다', answer: '뒤로 가기', expected: PLACEHOLDER },
-    { path: '고르면 커서를 돌리지 않는다', answer: '이 할 일', expected: undefined },
+    { path: '고르면 커서를 돌리지 않는다', answer: '변경하기', expected: undefined },
   ])('반복 범위를 묻다 $path', async ({ answer, expected }) => {
     // Given
     await renderEditRoute(
