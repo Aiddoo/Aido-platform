@@ -137,7 +137,7 @@ describe('SuggestionCategorySheetRoute', () => {
       list: createSuggestionListDto({ suggestions: [STRETCHING] }),
     });
     httpClient.patch.mockResolvedValue(
-      fail(createApiError(ErrorCode.TODO_0842, { details: { limit: 30 } })),
+      fail(createApiError(ErrorCode.TODO_0842, { details: { limit: 30, activeCount: 30 } })),
     );
     const { queryClient } = await renderCategorySheet({ httpClient });
 
