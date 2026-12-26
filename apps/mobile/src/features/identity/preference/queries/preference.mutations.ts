@@ -3,8 +3,7 @@ import { unwrap } from '@src/core/errors/result';
 import { useTrack } from '@src/shared/analytics';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
-import { pickBy } from 'es-toolkit';
-import { isMatch } from 'es-toolkit/compat';
+import { isEqual, pickBy } from 'es-toolkit';
 
 import { PREFERENCE_SETTINGS, type PreferenceChange } from '../schemas/preference-request.schema';
 import {
@@ -68,7 +67,7 @@ export function useUpdatePreferenceMutationOptions({ toggle }: UpdatePreferenceO
       const previousData = context?.previousData;
       if (previousData != null) {
         setPreferenceInCache(queryClient, (preference) =>
-          isMatch(preference, change)
+          isEqual(preference, { ...preference, ...change })
             ? { ...preference, ...pickBy(previousData, (_value, key) => key in change) }
             : preference,
         );
