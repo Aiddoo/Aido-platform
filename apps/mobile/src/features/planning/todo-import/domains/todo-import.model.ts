@@ -3,8 +3,15 @@ import {
   TODO_IMPORT_STATUSES,
   TODO_IMPORT_TIME_MODES,
 } from '@aido/api/vocabulary';
-import { dateKeySchema } from '@src/shared/date/date-key';
-import { hasInstantPassed, type Instant, instantSchema } from '@src/shared/date/instant';
+import { type DateKey, dateKeySchema } from '@src/shared/date/date-key';
+import {
+  fromEpochMs,
+  hasInstantPassed,
+  type Instant,
+  instantSchema,
+  toEpochMs,
+} from '@src/shared/date/instant';
+import { toDateKey } from '@src/shared/date/zoned';
 import { clamp, uniq } from 'es-toolkit';
 import { match, P } from 'ts-pattern';
 import { z } from 'zod';
@@ -53,6 +60,11 @@ export function rememberTodoImportId(ids: readonly string[], importId: string): 
   return uniq([importId, ...ids]).slice(0, MAX_REMEMBERED_IMPORT_COUNT);
 }
 
+/** 기한 시각이 되면 이미 늦어, 기한이 딱 자정이면 그 전날이 마지막 날이다 */
+export function calculateLastUndoDate(undoableUntil: Instant, timezone: string): DateKey {
+  return toDateKey(fromEpochMs(toEpochMs(undoableUntil) - 1), timezone);
+}
+
 export const TodoImportPolicy = {
   getStage(todoImport: TodoImport): TodoImportStage {
     return (
@@ -83,6 +95,13 @@ export const TodoImportPolicy = {
     return todoImport.undoableUntil != null && !hasInstantPassed(todoImport.undoableUntil, now);
   },
 
+  /** 사용자의 시간대에서 되돌릴 수 있는 마지막 날. 서버가 기한을 주지 않았으면 null이다 */
+  findLastUndoDate(todoImport: TodoImport, timezone: string): DateKey | null {
+    return todoImport.undoableUntil == null
+      ? null
+      : calculateLastUndoDate(todoImport.undoableUntil, timezone);
+  },
+
   /** 확정 뒤에는 서버 잡이 끝까지 만든다 */
   canCancel(todoImport: TodoImport): boolean {
     return todoImport.status === 'UPLOADING';
@@ -93,9 +112,14 @@ export const TodoImportPolicy = {
     return this.canCancel(todoImport) && deviceUpload !== 'sending';
   },
 
+  /** 다 보내기 전에는 시작할 때 알린 수가, 그사이 일정이 늘었으면 서버가 받은 수가 크다 */
+  calculateTotalItemCount(todoImport: TodoImport): number {
+    return Math.max(todoImport.receivedItemCount, todoImport.expectedItemCount);
+  },
+
   /** 넣을 일정이 없으면 0이다 */
   calculateProcessedRatio(todoImport: TodoImport): number {
-    const total = Math.max(todoImport.receivedItemCount, todoImport.expectedItemCount);
+    const total = this.calculateTotalItemCount(todoImport);
     return total === 0 ? 0 : clamp(todoImport.processedItemCount / total, 0, 1);
   },
 };

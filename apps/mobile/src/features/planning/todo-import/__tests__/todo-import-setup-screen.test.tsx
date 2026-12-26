@@ -69,8 +69,10 @@ type StartResponse = Awaited<ReturnType<HttpClient['post']>>;
 
 interface RenderSetupOptions {
   permission?: OsPermission;
-  /** 개인 캘린더의 일정 수. 회사 캘린더는 늘 3개다 */
+  /** 기기에 있는 캘린더 */
+  calendars?: readonly ImportCollectionRecord[];
   personalEventCount?: number;
+  workEventCount?: number;
   /** 개인·회사 말고 더 있는 캘린더 수. 캘린더마다 일정은 하나다 */
   otherCalendarCount?: number;
   startImport?: () => Promise<StartResponse>;
@@ -80,7 +82,9 @@ interface RenderSetupOptions {
 
 async function renderSetup({
   permission = { status: 'granted', canAskAgain: true },
+  calendars = [PERSONAL, WORK],
   personalEventCount = 2,
+  workEventCount = 3,
   otherCalendarCount = 0,
   startImport = async () => ok({ todoImport: createTodoImportDto() }),
   seedQueryCache,
@@ -109,10 +113,10 @@ async function renderSetup({
   httpClient.post.mockImplementation(respondByPath({ [START_PATH]: startImport }));
   const todoImportSource = createTodoImportSourceStub({
     permission,
-    collections: [PERSONAL, WORK, ...others],
+    collections: [...calendars, ...others],
     events: [
       ...createEvents(PERSONAL.collectionKey, personalEventCount, '1'),
-      ...createEvents(WORK.collectionKey, 3, '2'),
+      ...createEvents(WORK.collectionKey, workEventCount, '2'),
       ...others.map(({ collectionKey }, index): ImportEventRecord => ({
         collectionKey,
         occurrenceKey: `3${String(index).padStart(63, '0')}`,
@@ -159,18 +163,22 @@ function countProgressDots() {
   return screen.root == null ? null : visit(screen.root);
 }
 
-const CALENDARS_TITLE = '가져올 캘린더를 골라주세요';
+const CALENDARS_TITLE = '무엇을 가져올까요?';
 const CATEGORIES_TITLE = '어디에 넣을까요?';
-const OPTIONS_TITLE = '마지막으로 확인해주세요';
+const OPTIONS_TITLE = '이렇게 가져올게요';
 const PERMISSION_TITLE = '캘린더 일정을 할 일로 가져올게요';
 
+/** 캘린더 단계의 다음 버튼은 고른 일정 수를 함께 적는다("다음 · 일정 5개") */
+const NEXT_BUTTON = { name: /^다음/ };
+const SPLIT_SWITCH = { name: '캘린더마다 다른 곳에 넣기' };
+
 async function pressNext() {
-  await fireEvent.press(screen.getByRole('button', { name: '다음' }));
+  await fireEvent.press(screen.getByRole('button', NEXT_BUTTON));
 }
 
 async function goToCategories() {
   // 캘린더 목록을 받기 전에는 "일정 0개"로 버튼이 꺼져 있다
-  await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeEnabled());
   await pressNext();
   await screen.findByText(CATEGORIES_TITLE);
   // 넣을 곳의 남은 자리까지 받아 단계가 다 그려졌다
@@ -179,7 +187,7 @@ async function goToCategories() {
 
 async function goToOptions() {
   // 넣을 곳을 읽는 동안 꺼져 있던 버튼이 켜진 뒤에 누른다
-  await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeEnabled());
   await pressNext();
   await screen.findByText(OPTIONS_TITLE);
 }
@@ -190,7 +198,7 @@ async function chooseCategory(name: string) {
 }
 
 async function splitAndMoveWorkTo(categoryName: string) {
-  await fireEvent.press(screen.getByText('캘린더마다 다른 곳에 넣을래요'));
+  await fireEvent.press(screen.getByRole('switch', SPLIT_SWITCH));
   await fireEvent.press(await screen.findByRole('button', { name: /'회사'의 일정을/ }));
   await chooseCategory(categoryName);
   await screen.findByRole('button', {
@@ -254,20 +262,51 @@ describe('TodoImportSetupScreen', () => {
       expect(openSettings).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: '계속' })).not.toBeOnTheScreen();
     });
+
+    it('시스템 창에서 방금 거절하면 다시 묻지 않고 설정 열기로 바뀐다', async () => {
+      // Given
+      const { todoImportSource, analytics } = await renderSetup({
+        permission: { status: 'undetermined', canAskAgain: true },
+      });
+      todoImportSource.requestPermission.mockResolvedValue({ status: 'denied', canAskAgain: true });
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: '계속' }));
+
+      // Then
+      expect(await screen.findByRole('button', { name: '설정 열기' })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: '계속' })).not.toBeOnTheScreen();
+      expect(screen.queryByText(CALENDARS_TITLE)).not.toBeOnTheScreen();
+      expect(getTrackedEvents(analytics, 'todo_import_permission_requested')).toEqual([
+        { status: 'denied' },
+      ]);
+    });
   });
 
   describe('캘린더 고르기', () => {
+    it.each<[string, RenderSetupOptions]>([
+      ['기기에 캘린더가 하나도 없으면', { calendars: [] }],
+      ['고른 기간에 일정이 하나도 없으면', { personalEventCount: 0, workEventCount: 0 }],
+    ])('%s 가져올 일정이 없다고 알리고 다음으로 넘어갈 수 없다', async (_case, options) => {
+      // When
+      await renderSetup(options);
+
+      // Then
+      expect(await screen.findByText('이 기간에 가져올 일정이 없어요')).toBeOnTheScreen();
+      expect(screen.getByRole('button', NEXT_BUTTON)).toBeDisabled();
+    });
+
     it('캘린더를 하나도 고르지 않으면 다음으로 넘어갈 수 없다', async () => {
       // Given
       await renderSetup();
-      await screen.findByText('일정 5개를 가져와요');
+      await screen.findByRole('button', { name: '다음 · 일정 5개' });
 
       // When
       await fireEvent.press(screen.getByRole('checkbox', { name: '개인, 2개' }));
       await fireEvent.press(screen.getByRole('checkbox', { name: '회사, 3개' }));
 
       // Then
-      await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeDisabled());
+      await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeDisabled());
     });
 
     it('한 번에 가져올 수 있는 수를 넘으면 다음 버튼이 꺼지고 넘었다고 알린다', async () => {
@@ -279,10 +318,10 @@ describe('TodoImportSetupScreen', () => {
 
       // Then
       expect(await screen.findByText(/^한 번에 3,?000개까지 가져올 수 있어요/)).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
+      expect(screen.getByRole('button', NEXT_BUTTON)).toBeDisabled();
     });
 
-    it('캘린더를 고를 수 있는 수만큼 골랐으면 일정 수 아래에 더 고를 수 없는 이유를 알린다', async () => {
+    it('캘린더를 고를 수 있는 수만큼 골랐으면 버튼 위에 더 고를 수 없는 이유를 알린다', async () => {
       // Given
       const otherCalendarCount = TODO_IMPORT_LIMITS.MAX_COLLECTIONS - 2;
 
@@ -290,9 +329,9 @@ describe('TodoImportSetupScreen', () => {
       await renderSetup({ otherCalendarCount });
 
       // Then
-      expect(await screen.findByText('일정 23개를 가져와요')).toBeOnTheScreen();
+      expect(await screen.findByRole('button', { name: '다음 · 일정 23개' })).toBeOnTheScreen();
       expect(screen.getByText('캘린더는 한 번에 20개까지 고를 수 있어요')).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: '다음' })).toBeEnabled();
+      expect(screen.getByRole('button', NEXT_BUTTON)).toBeEnabled();
     });
   });
 
@@ -300,7 +339,7 @@ describe('TodoImportSetupScreen', () => {
     it('카테고리 단계에서 뒤로 갔다 다시 와도 고른 캘린더와 넣을 곳이 남아 있다', async () => {
       // Given
       await renderSetup();
-      await screen.findByText('일정 5개를 가져와요');
+      await screen.findByRole('button', { name: '다음 · 일정 5개' });
       await fireEvent.press(screen.getByRole('checkbox', { name: '회사, 3개' }));
       await goToCategories();
       await fireEvent.press(screen.getByRole('button', { name: /^넣을 곳, 기본/ }));
@@ -315,6 +354,23 @@ describe('TodoImportSetupScreen', () => {
       // Then
       expect(work).not.toBeChecked();
       expect(await screen.findByRole('button', { name: /^넣을 곳, 업무/ })).toBeOnTheScreen();
+    });
+
+    it('캘린더마다 고른 넣을 곳은 한 곳에 넣기로 바꿔도 남아 다시 나누면 돌아온다', async () => {
+      // Given
+      await renderSetup();
+      await goToCategories();
+      await splitAndMoveWorkTo('업무');
+
+      // When
+      await fireEvent.press(screen.getByRole('switch', SPLIT_SWITCH));
+      expect(await screen.findByRole('button', { name: /^넣을 곳, 기본/ })).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('switch', SPLIT_SWITCH));
+
+      // Then
+      expect(
+        await screen.findByRole('button', { name: /'회사'의 일정을 아이두 카테고리 '업무'에/ }),
+      ).toBeOnTheScreen();
     });
 
     it('캘린더마다 넣기로 한 곳을 바꾸면 시작 요청의 대상이 캘린더마다 갈린다', async () => {
@@ -595,12 +651,12 @@ describe('TodoImportSetupScreen', () => {
     it('캘린더를 고르고 옵션을 바꿔도 단계 조립은 다시 그려지지 않는다', async () => {
       // Given
       await renderSetup();
-      await screen.findByText('일정 5개를 가져와요');
+      await screen.findByRole('button', { name: '다음 · 일정 5개' });
       const renderCountOnCalendars = countSetupRenders();
 
       // When
       await fireEvent.press(screen.getByRole('checkbox', { name: '회사, 3개' }));
-      await screen.findByText('일정 2개를 가져와요');
+      await screen.findByRole('button', { name: '다음 · 일정 2개' });
       const renderCountAfterChoosing = countSetupRenders();
       await goToCategories();
       await goToOptions();
@@ -680,7 +736,7 @@ describe('TodoImportSetupScreen', () => {
         seedQueryCache: seedEntitlements({ tier: 'FREE', usedCategoryCount: 2 }),
       });
       await goToCategories();
-      await fireEvent.press(screen.getByText('캘린더마다 다른 곳에 넣을래요'));
+      await fireEvent.press(screen.getByRole('switch', SPLIT_SWITCH));
       await fireEvent.press(await screen.findByRole('button', { name: /'개인'의 일정을/ }));
       await fireEvent.press(await screen.findByText('새 카테고리 만들기'));
       await fireEvent.press(await screen.findByRole('button', { name: '확인' }));
@@ -722,7 +778,7 @@ describe('TodoImportSetupScreen', () => {
         maxPerCategory: 300,
         activeCount: categoryId === 1 ? 300 : 5,
       }));
-      await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
+      await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeEnabled());
       await pressNext();
       await screen.findByText(CATEGORIES_TITLE);
 
@@ -744,6 +800,17 @@ describe('TodoImportSetupScreen', () => {
   describe('옵션 단계 요약', () => {
     const DEFAULT_RANGE_LABEL = '11월 24일부터 12월 23일까지';
 
+    /** 확인 단계의 기간·캘린더·넣을 곳 줄이 읽히는 글자 */
+    async function readReviewRows() {
+      const range = await screen.findByRole('button', { name: /^기간, / });
+      const rows = [
+        range,
+        screen.getByRole('button', { name: /^캘린더, / }),
+        screen.getByRole('button', { name: /^넣을 곳, / }),
+      ];
+      return rows.map((row): unknown => row.props.accessibilityLabel);
+    }
+
     function countReads(httpClient: ReturnType<typeof createHttpClientStub>, path: string) {
       return httpClient.get.mock.calls.filter(([url]) => url === path).length;
     }
@@ -762,7 +829,7 @@ describe('TodoImportSetupScreen', () => {
       // Given
       const { httpClient } = await renderSetup();
       await goToCategories();
-      expect(screen.getByText("일정 5개를 '기본'에 넣어요")).toBeOnTheScreen();
+      expect(screen.getByLabelText('일정 5개, 개인, 회사')).toBeOnTheScreen();
       const categoryReads = countReads(httpClient, CATEGORIES_PATH);
       const limitReads = countReads(httpClient, RESOURCE_LIMIT_PATH);
 
@@ -770,10 +837,12 @@ describe('TodoImportSetupScreen', () => {
       await goToOptions();
 
       // Then
-      expect(
-        await screen.findByLabelText(`일정 5개 · ${DEFAULT_RANGE_LABEL} · 카테고리 '기본'`),
-      ).toBeOnTheScreen();
-      expect(getByShownText("일정 5개 · 11월 24일~12월 23일 · 카테고리 '기본'")).toBeOnTheScreen();
+      expect(await readReviewRows()).toEqual([
+        `기간, ${DEFAULT_RANGE_LABEL}`,
+        '캘린더, 2개 · 일정 5개',
+        '넣을 곳, 기본',
+      ]);
+      expect(getByShownText('11월 24일~12월 23일')).toBeOnTheScreen();
       expect(countReads(httpClient, CATEGORIES_PATH)).toBe(categoryReads);
       expect(countReads(httpClient, RESOURCE_LIMIT_PATH)).toBe(limitReads);
     });
@@ -781,18 +850,20 @@ describe('TodoImportSetupScreen', () => {
     it('일정이 하나면 하나로 센다', async () => {
       // Given
       await renderSetup({ personalEventCount: 1 });
-      await screen.findByText('일정 4개를 가져와요');
+      await screen.findByRole('button', { name: '다음 · 일정 4개' });
       await fireEvent.press(screen.getByRole('checkbox', { name: '회사, 3개' }));
-      await screen.findByText('일정 1개를 가져와요');
+      await screen.findByRole('button', { name: '다음 · 일정 1개' });
       await goToCategories();
 
       // When
       await goToOptions();
 
       // Then
-      expect(
-        await screen.findByLabelText(`일정 1개 · ${DEFAULT_RANGE_LABEL} · 카테고리 '기본'`),
-      ).toBeOnTheScreen();
+      expect(await readReviewRows()).toEqual([
+        `기간, ${DEFAULT_RANGE_LABEL}`,
+        '캘린더, 1개 · 일정 1개',
+        '넣을 곳, 기본',
+      ]);
     });
 
     it('해를 넘는 기간은 끝 날에만 해를 붙인다', async () => {
@@ -800,7 +871,7 @@ describe('TodoImportSetupScreen', () => {
       await renderSetup({
         seedQueryCache: seedEntitlements({ tier: 'PREMIUM', usedCategoryCount: 2 }),
       });
-      await screen.findByText('일정 5개를 가져와요');
+      await screen.findByRole('button', { name: '다음 · 일정 5개' });
       await fireEvent.press(screen.getByRole('radio', { name: '3개월' }));
       await goToCategories();
 
@@ -809,13 +880,11 @@ describe('TodoImportSetupScreen', () => {
 
       // Then
       expect(
-        await screen.findByLabelText(
-          /^일정 5개 · 11월 24일부터 2027년 2월 \d+일까지 · 카테고리 '기본'$/,
-        ),
+        await screen.findByRole('button', {
+          name: /^기간, 11월 24일부터 2027년 2월 \d+일까지$/,
+        }),
       ).toBeOnTheScreen();
-      expect(
-        getByShownText(/^일정 5개 · 11월 24일~2027년 2월 \d+일 · 카테고리 '기본'$/),
-      ).toBeOnTheScreen();
+      expect(getByShownText(/^11월 24일~2027년 2월 \d+일$/)).toBeOnTheScreen();
     });
 
     it('한도를 읽지 못한 채 와도 요약 자리에 다시 시도를 보이고 가져오기는 그대로 눌린다', async () => {
@@ -831,7 +900,7 @@ describe('TodoImportSetupScreen', () => {
         }
         return respondDefault(url, config);
       });
-      await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
+      await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeEnabled());
       await pressNext();
       await screen.findByText('카테고리를 불러오지 못했어요');
 
@@ -849,17 +918,23 @@ describe('TodoImportSetupScreen', () => {
       // Given
       const { httpClient } = await renderSetup();
       respondResourceLimit(httpClient, () => ({ maxPerCategory: 300, activeCount: 297 }));
-      await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
+      await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeEnabled());
       await pressNext();
-      expect(await screen.findByText("일정 5개 중 3개를 '기본'에 넣어요")).toBeOnTheScreen();
+      expect(
+        await screen.findByRole('button', {
+          name: /^넣을 곳, 기본, '기본'에는 3개만 더 들어가요.*나머지 2개는 건너뛰어요/,
+        }),
+      ).toBeOnTheScreen();
 
       // When
       await goToOptions();
 
       // Then
-      expect(
-        await screen.findByLabelText(`일정 5개 중 3개 · ${DEFAULT_RANGE_LABEL} · 카테고리 '기본'`),
-      ).toBeOnTheScreen();
+      expect(await readReviewRows()).toEqual([
+        `기간, ${DEFAULT_RANGE_LABEL}`,
+        '캘린더, 2개 · 일정 5개 중 3개',
+        '넣을 곳, 기본',
+      ]);
     });
 
     it('캘린더마다 다른 곳에 넣으면 이름 대신 곳 수를 보인다', async () => {
@@ -867,15 +942,16 @@ describe('TodoImportSetupScreen', () => {
       await renderSetup();
       await goToCategories();
       await splitAndMoveWorkTo('업무');
-      expect(screen.getByText('아이두 카테고리 2곳에 일정 5개를 넣어요')).toBeOnTheScreen();
 
       // When
       await goToOptions();
 
       // Then
-      expect(
-        await screen.findByLabelText(`일정 5개 · ${DEFAULT_RANGE_LABEL} · 카테고리 2곳`),
-      ).toBeOnTheScreen();
+      expect(await readReviewRows()).toEqual([
+        `기간, ${DEFAULT_RANGE_LABEL}`,
+        '캘린더, 2개 · 일정 5개',
+        '넣을 곳, 카테고리 2곳',
+      ]);
     });
 
     it('캘린더마다 나눠도 모두 같은 곳에 넣으면 그곳의 이름을 보인다', async () => {
@@ -888,9 +964,63 @@ describe('TodoImportSetupScreen', () => {
       await goToOptions();
 
       // Then
-      expect(
-        await screen.findByLabelText(`일정 5개 · ${DEFAULT_RANGE_LABEL} · 카테고리 '기본'`),
-      ).toBeOnTheScreen();
+      expect(await readReviewRows()).toEqual([
+        `기간, ${DEFAULT_RANGE_LABEL}`,
+        '캘린더, 2개 · 일정 5개',
+        '넣을 곳, 기본',
+      ]);
+    });
+  });
+
+  describe('확인 단계에서 고치기', () => {
+    it.each([
+      ['기간', /^기간, /, CALENDARS_TITLE],
+      ['캘린더', /^캘린더, /, CALENDARS_TITLE],
+      ['넣을 곳', /^넣을 곳, /, CATEGORIES_TITLE],
+    ])('%s 줄을 누르면 그것을 고르는 단계로 바로 간다', async (_case, rowName, expectedTitle) => {
+      // Given
+      await renderSetup();
+      await goToCategories();
+      await goToOptions();
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: rowName }));
+
+      // Then
+      expect(await screen.findByText(expectedTitle)).toBeOnTheScreen();
+      expect(screen.queryByText(OPTIONS_TITLE)).not.toBeOnTheScreen();
+    });
+
+    it('캘린더 하나만 고치고 돌아와도 고른 기간·넣을 곳·옵션은 남아 그대로 시작한다', async () => {
+      // Given
+      const { httpClient } = await renderSetup();
+      await screen.findByRole('button', { name: '다음 · 일정 5개' });
+      await fireEvent.press(screen.getByRole('radio', { name: '1주' }));
+      await goToCategories();
+      await fireEvent.press(screen.getByRole('button', { name: /^넣을 곳, 기본/ }));
+      await chooseCategory('업무');
+      await goToOptions();
+      await fireEvent.press(screen.getByRole('switch', { name: /친구에게 공개/ }));
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: /^캘린더, / }));
+      await screen.findByText(CALENDARS_TITLE);
+      await fireEvent.press(await screen.findByRole('checkbox', { name: '회사, 3개' }));
+      await goToCategories();
+      await goToOptions();
+      await pressImport();
+
+      // Then
+      await waitFor(() => expect(findStartRequests(httpClient)).toHaveLength(1));
+      expect(findStartRequests(httpClient)[0]?.[1]).toMatchObject({
+        startDate: '2026-11-24',
+        endDate: '2026-11-30',
+        visibility: 'PUBLIC',
+        targets: [{ targetKey: 'category-2', kind: 'EXISTING_CATEGORY', categoryId: 2 }],
+        collections: [
+          { collectionKey: PERSONAL.collectionKey, targetKey: 'category-2', expectedItemCount: 2 },
+        ],
+      });
     });
   });
 
@@ -945,8 +1075,8 @@ describe('TodoImportSetupScreen', () => {
     it('바꾼 기간의 일정을 읽는 동안 다음 버튼이 꺼졌다가 다 읽으면 켜진다', async () => {
       // Given
       const { todoImportSource } = await renderSetup();
-      await screen.findByText('일정 5개를 가져와요');
-      const nextButton = screen.getByRole('button', { name: '다음' });
+      await screen.findByRole('button', { name: '다음 · 일정 5개' });
+      const nextButton = screen.getByRole('button', NEXT_BUTTON);
       await waitFor(() => expect(nextButton).toBeEnabled());
       const readPreview = todoImportSource.previewEvents.getMockImplementation();
       if (readPreview == null) {
@@ -962,13 +1092,13 @@ describe('TodoImportSetupScreen', () => {
       await fireEvent.press(screen.getByRole('radio', { name: '1주' }));
 
       // Then
-      await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeDisabled());
+      await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeDisabled());
 
       // When
       await act(async () => previewGate.resolve());
 
       // Then
-      await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
+      await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeEnabled());
     });
   });
 });

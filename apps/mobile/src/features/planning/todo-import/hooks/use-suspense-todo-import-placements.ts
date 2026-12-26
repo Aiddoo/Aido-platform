@@ -38,9 +38,8 @@ export function useSuspenseTodoImportPlacements({
     combine: (results) => results.map(({ data: limit }) => limit),
   });
 
-  return TodoImportPlanPolicy.calculatePlacements(
-    plan,
+  return TodoImportPlanPolicy.calculatePlacements(plan, {
     defaultTarget,
-    zip(categoryIds, limits).map(([categoryId, limit]) => ({ categoryId, limit })),
-  );
+    categoryLimits: zip(categoryIds, limits).map(([categoryId, limit]) => ({ categoryId, limit })),
+  });
 }

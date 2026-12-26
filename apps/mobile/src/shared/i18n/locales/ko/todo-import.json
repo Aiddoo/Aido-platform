@@ -20,11 +20,9 @@
   "permission": {
     "title": "캘린더 일정을 할 일로 가져올게요",
     "facts": {
-      "sources": "이 기기에 추가한 iCloud·Google·Outlook 캘린더에서 가져와요",
-      "read": "고른 캘린더 일정의 제목·날짜·시간만 아이두에 저장해 할 일로 만들어요",
-      "noAccountInfo": "이메일 같은 캘린더 계정 정보는 아이두로 보내지 않아요",
-      "oneTime": "지금 있는 일정을 한 번만 옮겨 와요. 캘린더 일정은 바꾸거나 삭제하지 않아요",
-      "optional": "허용하지 않아도 다른 기능은 그대로 쓸 수 있어요"
+      "sources": "iCloud·Google·Outlook 모두 돼요",
+      "saved": "제목·날짜·시간만 아이두에 저장해요",
+      "oneTime": "원래 일정은 그대로 남아요"
     },
     "deniedTitle": "캘린더 접근이 꺼져 있어요",
     "deniedDescription": "설정에서 캘린더 접근을 켜면 일정을 가져올 수 있어요",
@@ -44,14 +42,12 @@
       "year": "1년"
     },
     "lockedPreset": "{{label}}, 프리미엄 전용",
-    "freeUntil": "무료는 오늘부터 {{count}}일 동안의 일정을 가져올 수 있어요 ({{date}}까지).",
-    "freeUntilPremium": "더 먼 일정은 프리미엄에서 가져와요",
+    "freeUntil": "무료는 {{count}}일({{date}}까지) 가져올 수 있어요.",
+    "freeUntilPremium": "더 멀리 가져오기",
     "freeUntilHint": "프리미엄 안내를 열어요"
   },
   "calendars": {
-    "title": "가져올 캘린더를 골라주세요",
-    "description": "공휴일·생일·구독 캘린더는 미리 빼두었어요. 필요하면 골라주세요",
-    "listTitle": "캘린더",
+    "title": "무엇을 가져올까요?",
     "otherAccount": "기타",
     "accounts": {
       "icloud": "iCloud",
@@ -63,13 +59,12 @@
       "received": "공휴일·생일·구독 캘린더"
     },
     "receivedTitle": "공휴일·생일·구독 캘린더 {{count}}개",
-    "itemCount": "{{count}}개",
+    "itemCount": "{{count, number}}개",
     "noEventsInRange": "일정 없음",
     "emptyTitle": "이 기간에 가져올 일정이 없어요",
     "emptyDescription": "기간을 늘리거나, 캘린더 앱에 일정이 있는지 확인해주세요",
     "tooMany": "한 번에 {{limit}}개까지 가져올 수 있어요. 기간이나 캘린더를 줄여주세요",
     "collectionLimit": "캘린더는 한 번에 {{limit}}개까지 고를 수 있어요",
-    "selectedCount": "일정 {{count}}개를 가져와요",
     "missingHelp": {
       "open": "캘린더가 목록에 없나요?",
       "title": "캘린더가 목록에 없나요?",
@@ -94,7 +89,9 @@
         "turnOnSync": "캘린더 앱에서 그 계정의 캘린더를 켜고 동기화해요"
       },
       "comeBack": "아이두로 돌아오면 목록에 바로 보여요"
-    }
+    },
+    "noneSelected": "가져올 일정이 아직 없어요",
+    "nextWithCount": "다음 · 일정 {{count, number}}개"
   },
   "sources": {
     "icloud": "iCloud",
@@ -107,13 +104,7 @@
   },
   "categories": {
     "title": "어디에 넣을까요?",
-    "description": "가져온 일정을 아이두 카테고리에 넣어요. 나중에 언제든 옮길 수 있어요",
-    "sourceLabel": "가져올 일정",
-    "sourceHintLabel": "가져올 일정 안내",
-    "sourceHint": "이 기기의 캘린더 앱에 연결된 계정의 캘린더예요. 계정이 안 보이면 앞 단계의 '{{missingHelp}}'를 눌러보세요",
     "destinationLabel": "넣을 곳",
-    "destinationHintLabel": "넣을 곳 안내",
-    "destinationHint": "가져온 할 일은 나중에 다른 아이두 카테고리로 옮길 수 있어요. 이름·색은 마이 › 카테고리 관리에서 바꿔요",
     "coachmark": "가져온 일정은 여기에 들어가요. 눌러서 바꿀 수 있어요",
     "change": "바꾸기",
     "roomLeft": "{{count}}개 더 넣을 수 있어요",
@@ -123,16 +114,9 @@
     "newTarget": "새 · {{name}}",
     "newCategoryName": "캘린더 일정",
     "unassigned": "고르지 않음",
-    "splitLink": "캘린더마다 다른 곳에 넣을래요",
-    "eventCount": "일정 {{count}}개",
-    "eventCountPartial": "일정 {{total}}개 중 {{count}}개",
-    "summary": "{{events}}를 '{{name}}'에 넣어요",
-    "summarySeparate": "아이두 카테고리 {{count}}곳에 {{events}}를 넣어요",
-    "separate": {
-      "title": "캘린더마다 넣을 곳",
-      "joinAll": "모두 같은 곳에 넣기",
-      "note": "처음엔 모두 '{{name}}'에 넣어요. 바꾸고 싶은 줄만 눌러요"
-    },
+    "eventCount": "일정 {{count, number}}개",
+    "eventCountPartial": "일정 {{total, number}}개 중 {{count, number}}개",
+    "separate": "캘린더마다 다른 곳에 넣기",
     "rowLabel": "{{source}} '{{calendar}}'의 일정을 아이두 카테고리 '{{target}}'에 넣기",
     "rowHint": "넣을 곳을 바꿔요",
     "loadFailed": "카테고리를 불러오지 못했어요",
@@ -157,20 +141,20 @@
       "nameTaken": "이미 같은 이름의 카테고리가 있어요. 이름을 바꾸거나 그 카테고리를 골라주세요",
       "notFound": "카테고리가 삭제됐어요. 다른 카테고리를 골라주세요",
       "summary": "넣을 수 없는 카테고리가 있어요. 표시한 곳을 다시 골라주세요"
-    }
+    },
+    "moreCalendars": "외 {{count}}개"
   },
   "options": {
-    "title": "마지막으로 확인해주세요",
+    "title": "이렇게 가져올게요",
     "includeTime": "시간도 가져오기",
-    "includeTimeDescription": "끄면 날짜만 가져와서 시간 알림이 오지 않아요",
     "shareWithFriends": "친구에게 공개",
-    "shareWithFriendsDescription": "끄면 나만 볼 수 있어요",
-    "disclosure": "‘가져오기’를 누르면 고른 일정의 제목·날짜·시간을 아이두에 저장해 할 일로 만들어요",
+    "disclosure": "제목·날짜·시간만 아이두에 저장해요",
     "import": "가져오기",
-    "summary": "{{events}} · {{range}} · {{destination}}",
-    "rangeLabel": "{{start}}부터 {{end}}까지",
-    "destinationOne": "카테고리 '{{name}}'",
-    "destinationNew": "새 카테고리 '{{name}}'",
+    "rangeLabel": "기간",
+    "rangeSpoken": "{{start}}부터 {{end}}까지",
+    "calendarsLabel": "캘린더",
+    "calendars": "{{count}}개 · {{events}}",
+    "editHint": "눌러서 바꿔요",
     "destinationCount": "카테고리 {{count}}곳"
   },
   "progress": {
@@ -179,9 +163,7 @@
     "creating": "할 일 만드는 중",
     "queued": "곧 시작해요",
     "stageStatus": {
-      "pending": "대기",
-      "active": "진행 중",
-      "done": "완료"
+      "active": "진행 중"
     },
     "leaveNotice": "앱을 나가도 계속 가져와요",
     "offline": "인터넷이 다시 연결되면 이어서 가져와요",
@@ -192,7 +174,10 @@
     "cancelConfirmTitle": "가져오기를 멈출까요?",
     "cancelConfirmDescription": "아직 할 일로 만들지 않은 일정은 가져오지 않아요.",
     "resume": "이어서 가져오기",
-    "keepGoing": "계속 가져오기"
+    "keepGoing": "계속 가져오기",
+    "stopped": "가져오기가 멈춰 있어요",
+    "totalCount": "일정 {{count, number}}개",
+    "processedCount": "일정 {{total, number}}개 중 {{count, number}}개"
   },
   "failure": {
     "tooManyItems": "한 번에 {{limit}}개까지 가져올 수 있어요. 기간이나 캘린더를 줄여 다시 가져와주세요",
@@ -219,7 +204,7 @@
       "undone": "되돌린 할 일",
       "keptCompleted": "완료해서 남겨둔 할 일"
     },
-    "undoNotice": "{{count}}일 안에는 한 번에 되돌릴 수 있어요. 완료한 할 일은 남겨둬요",
+    "undoNotice": "{{date}}까지 되돌릴 수 있어요. 완료한 할 일은 남겨둬요",
     "duplicateNotice": "같은 일정을 다시 가져와도 두 번 들어오지 않아요",
     "viewTodos": "할 일 보러 가기",
     "undo": "되돌리기",

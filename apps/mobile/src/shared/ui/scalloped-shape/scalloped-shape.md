@@ -1,7 +1,7 @@
 # ScallopedShape
 
 둘레가 물결치는 도장 그림 한 조각이다. 완료 도장과 카테고리 그림의 바탕이 쓴다.
-내용을 담는 상자가 아니다. 영수증처럼 위아래가 물결인 상자는 `ScallopedContainer`를 쓴다.
+내용을 담는 상자가 아니다.
 
 ```tsx
 import { ScallopedShape } from '@src/shared/ui';

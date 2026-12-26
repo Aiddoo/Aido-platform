@@ -148,6 +148,54 @@ describe('TodoImportPlanPolicy', () => {
     });
   });
 
+  describe('findTarget', () => {
+    it.each<[string, string, TodoImportTarget | null]>([
+      ['고른 곳이 있는 캘린더는 그곳이다', 'school', SCHOOL_TARGET],
+      ['고르지 않은 캘린더는 기본 넣을 곳이다', 'work', DEFAULT_TARGET],
+      ['계획에 없는 캘린더는 넣을 곳이 없다', 'unknown', null],
+    ])('%s', (_case, collectionKey, expected) => {
+      // Given
+      const plan = createPlan({ categoryMode: 'separate', targets: { school: SCHOOL_TARGET } });
+
+      // When
+      const target = TodoImportPlanPolicy.findTarget(plan, {
+        defaultTarget: DEFAULT_TARGET,
+        collectionKey,
+      });
+
+      // Then
+      expect(target).toEqual(expected);
+    });
+  });
+
+  describe('withTarget', () => {
+    it.each<[string, Record<string, TodoImportTarget>, Record<string, TodoImportTarget>]>([
+      [
+        '처음 고르면 다른 캘린더에 고른 곳은 남는다',
+        { school: SCHOOL_TARGET },
+        { school: SCHOOL_TARGET, work: WORK_TARGET },
+      ],
+      [
+        '다시 고르면 그 캘린더만 바뀐다',
+        { school: SCHOOL_TARGET, work: DEFAULT_TARGET },
+        { school: SCHOOL_TARGET, work: WORK_TARGET },
+      ],
+    ])('%s', (_case, targets, expected) => {
+      // Given
+      const plan = createPlan({ categoryMode: 'separate', targets });
+
+      // When
+      const nextPlan = TodoImportPlanPolicy.withTarget(plan, {
+        collectionKey: 'work',
+        target: WORK_TARGET,
+      });
+
+      // Then
+      expect(nextPlan).toEqual({ ...plan, targets: expected });
+      expect(plan.targets).toEqual(targets);
+    });
+  });
+
   describe('getOtherTargets', () => {
     it('그 캘린더를 뺀 나머지 캘린더가 가리키는 곳이다', () => {
       // Given
@@ -157,7 +205,10 @@ describe('TodoImportPlanPolicy', () => {
       });
 
       // When
-      const otherTargets = TodoImportPlanPolicy.getOtherTargets(plan, DEFAULT_TARGET, 'school');
+      const otherTargets = TodoImportPlanPolicy.getOtherTargets(plan, {
+        defaultTarget: DEFAULT_TARGET,
+        collectionKey: 'school',
+      });
 
       // Then
       expect(otherTargets).toEqual([WORK_TARGET]);
@@ -177,8 +228,7 @@ describe('TodoImportPlanPolicy', () => {
       // When
       const hasMissingCategory = TodoImportPlanPolicy.hasMissingCategory(
         createPlan({ singleTarget }),
-        DEFAULT_TARGET,
-        [DEFAULT, WORK],
+        { defaultTarget: DEFAULT_TARGET, categories: [DEFAULT, WORK] },
       );
 
       // Then
@@ -245,11 +295,10 @@ describe('TodoImportPlanPolicy', () => {
       const plan = createPlan({ collections, singleTarget: WORK_TARGET });
 
       // When
-      const placements = TodoImportPlanPolicy.calculatePlacements(
-        plan,
-        DEFAULT_TARGET,
-        createLimits([[7, activeCount]]),
-      );
+      const placements = TodoImportPlanPolicy.calculatePlacements(plan, {
+        defaultTarget: DEFAULT_TARGET,
+        categoryLimits: createLimits([[7, activeCount]]),
+      });
 
       // Then
       expect(placements).toEqual([
@@ -270,11 +319,10 @@ describe('TodoImportPlanPolicy', () => {
       });
 
       // When
-      const [placement] = TodoImportPlanPolicy.calculatePlacements(
-        plan,
-        DEFAULT_TARGET,
-        createLimits([[7, 290]]),
-      );
+      const [placement] = TodoImportPlanPolicy.calculatePlacements(plan, {
+        defaultTarget: DEFAULT_TARGET,
+        categoryLimits: createLimits([[7, 290]]),
+      });
 
       // Then
       expect(placement?.remainingCount).toBe(3);
@@ -293,11 +341,10 @@ describe('TodoImportPlanPolicy', () => {
       });
 
       // When
-      const placements = TodoImportPlanPolicy.calculatePlacements(
-        plan,
-        DEFAULT_TARGET,
-        createLimits([[null, 0]]),
-      );
+      const placements = TodoImportPlanPolicy.calculatePlacements(plan, {
+        defaultTarget: DEFAULT_TARGET,
+        categoryLimits: createLimits([[null, 0]]),
+      });
 
       // Then
       expect(placements).toEqual([
@@ -321,11 +368,10 @@ describe('TodoImportPlanPolicy', () => {
       });
 
       // When
-      const placements = TodoImportPlanPolicy.calculatePlacements(
-        plan,
-        DEFAULT_TARGET,
-        createLimits([[3, 0]]),
-      );
+      const placements = TodoImportPlanPolicy.calculatePlacements(plan, {
+        defaultTarget: DEFAULT_TARGET,
+        categoryLimits: createLimits([[3, 0]]),
+      });
 
       // Then
       expect(placements).toEqual([]);
