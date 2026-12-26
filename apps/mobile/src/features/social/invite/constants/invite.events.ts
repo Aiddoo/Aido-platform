@@ -8,6 +8,7 @@ import type { InviteShareChannel } from '../services/invite-share.service';
 /** 친구 초대로 들어온 곳. 누른 순간 invite_entry_tapped로 남긴다 */
 export type InviteEntrySource =
   | 'friends_empty'
+  | 'friends_list'
   | 'friend_strip_empty'
   | 'friend_limit_dialog'
   | 'mypage_card'

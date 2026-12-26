@@ -7,10 +7,10 @@ import { INVITE_LOG_EVENT } from '../constants/invite-log-events';
 import { INVITE_SHARE_IMAGE } from '../constants/invite.constants';
 import type { InviteCode } from '../domains/invite-code.model';
 
-/** 초대 링크를 보내는 방법. 분석 이벤트 invite_link_shared.channel과 같은 값이다 */
-export type InviteShareChannel = 'kakao' | 'copy_link' | 'system';
+/** 초대를 보내는 방법. 분석 이벤트 invite_link_shared.channel과 같은 값이다 */
+export type InviteShareChannel = 'kakao' | 'copy_link' | 'copy_code' | 'system';
 
-/** shared: 보냈음, copied: 링크를 복사했음, dismissed: 공유 시트를 닫았음 */
+/** shared: 보냈음, copied: 링크나 코드를 복사했음, dismissed: 공유 시트를 닫았음 */
 type InviteShareOutcome = 'shared' | 'copied' | 'dismissed';
 
 export interface InviteShareResult {
@@ -54,6 +54,7 @@ export class InviteShareService {
   > = {
     kakao: (content) => this.#shareToKakao(content),
     copy_link: (content) => this.#copyLink(content),
+    copy_code: (content) => this.#copyCode(content),
     system: (content) => this.#shareToSystem(content),
   };
 
@@ -109,5 +110,10 @@ export class InviteShareService {
   #copyLink = async (content: InviteShareContent): Promise<InviteShareResult> => {
     await this.#clipboard.copy(content.link);
     return { channel: 'copy_link', outcome: 'copied' };
+  };
+
+  #copyCode = async ({ inviteCode }: InviteShareContent): Promise<InviteShareResult> => {
+    await this.#clipboard.copy(inviteCode);
+    return { channel: 'copy_code', outcome: 'copied' };
   };
 }

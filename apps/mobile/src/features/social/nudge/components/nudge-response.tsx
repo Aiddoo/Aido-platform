@@ -4,14 +4,10 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  Button,
   CheckIcon,
-  ClockIcon,
-  HeartFilledIcon,
-  HStack,
-  PawIcon,
   QueryErrorBoundary,
   Result,
+  SettingsListGroup,
   Text,
   VStack,
 } from '@src/shared/ui';
@@ -33,6 +29,8 @@ const NUDGE_REPLY_LABEL_KEYS = {
   THANKFUL: 'interaction.thankful',
   LATER: 'interaction.later',
 } as const satisfies Record<NudgeReplyKind, string>;
+
+const CHECK_ICON_SIZE = 20;
 
 export function NudgeResponse() {
   const [nudgeId] = useNudgeId();
@@ -57,7 +55,7 @@ export function NudgeResponse() {
     .with('reply', () => <ReplyActions selectedKind={nudge.replyKind} />)
     .with('thanksPrompt', () => (
       <VStack gap={12}>
-        <Text size="b3" color="muted">
+        <Text size="b3" weight="semibold" color="muted" align="center">
           {t('interaction.completedThanksHint')}
         </Text>
         <QueryErrorBoundary resetKeys={[nudge.todoId]} fallback={ThanksSummaryRow.Error}>
@@ -68,9 +66,13 @@ export function NudgeResponse() {
         </QueryErrorBoundary>
       </VStack>
     ))
-    .with('thanked', () => <ThanksStatus />)
+    .with('thanked', () => (
+      <Text size="b3" weight="semibold" color="muted" align="center">
+        {t('interaction.thanked')}
+      </Text>
+    ))
     .with('status', () => (
-      <Text size="b3" color="muted">
+      <Text size="b3" weight="semibold" color="muted" align="center">
         {match({
           status: NudgeInteractionPolicy.getNudgeInteractionStatus(nudge),
           replyKind: nudge.replyKind,
@@ -85,6 +87,7 @@ export function NudgeResponse() {
     .exhaustive();
 }
 
+/** 한 번 누르면 바로 간다. 고른 뒤에도 다른 답장으로 바꿀 수 있다 */
 function ReplyActions({ selectedKind }: { selectedKind: NudgeReplyKind | null }) {
   const [nudgeId] = useNudgeId();
   const { t } = useTranslation('todo');
@@ -96,102 +99,64 @@ function ReplyActions({ selectedKind }: { selectedKind: NudgeReplyKind | null })
   );
 
   return (
-    <VStack gap={12}>
-      <Text size="b2" weight="bold">
-        {t('interaction.replyTitle')}
-      </Text>
-      <Text size="b4" color="muted">
-        {t('interaction.replyHint')}
-      </Text>
-      <ReplyButton
-        value="STARTING"
-        isSelected={selectedKind === 'STARTING'}
-        isDisabled={reply.isPending}
-        onPress={() => sendReply('STARTING')}
-      />
-      <ReplyButton
-        value="THANKFUL"
-        isSelected={selectedKind === 'THANKFUL'}
-        isDisabled={reply.isPending}
-        onPress={() => sendReply('THANKFUL')}
-      />
-      <ReplyButton
-        value="LATER"
-        isSelected={selectedKind === 'LATER'}
-        isDisabled={reply.isPending}
-        onPress={() => sendReply('LATER')}
-      />
-      {reply.isSuccess && (
-        <Text size="b4" color="accent" accessibilityLiveRegion="polite">
+    <VStack gap={8}>
+      <SettingsListGroup label={t('interaction.replyTitle')}>
+        <ReplyItem
+          value="STARTING"
+          isSelected={selectedKind === 'STARTING'}
+          isDisabled={reply.isPending}
+          onPress={() => sendReply('STARTING')}
+        />
+        <ReplyItem
+          value="THANKFUL"
+          isSelected={selectedKind === 'THANKFUL'}
+          isDisabled={reply.isPending}
+          onPress={() => sendReply('THANKFUL')}
+        />
+        <ReplyItem
+          value="LATER"
+          isSelected={selectedKind === 'LATER'}
+          isDisabled={reply.isPending}
+          onPress={() => sendReply('LATER')}
+        />
+      </SettingsListGroup>
+      {reply.isSuccess ? (
+        <Text size="b4" color="accent" className="px-4" accessibilityLiveRegion="polite">
           {t('interaction.replySent')}
         </Text>
+      ) : (
+        <Text size="b4" color="muted" className="px-4">
+          {t(selectedKind == null ? 'interaction.replyHint' : 'interaction.replyChangedHint')}
+        </Text>
       )}
-      <Text size="e1" color="muted">
-        {t('interaction.replyChangedHint')}
-      </Text>
-      <Text size="e1" color="muted">
-        {t('interaction.replyCompletionHint')}
-      </Text>
     </VStack>
   );
 }
 
-function ThanksStatus() {
-  const { t } = useTranslation('todo');
-  const fontScaledSize = useFontScaledSize();
-
-  return (
-    <HStack align="center" gap={8}>
-      <HeartFilledIcon
-        width={fontScaledSize(20)}
-        height={fontScaledSize(20)}
-        colorClassName="text-main"
-      />
-      <Text size="b3" color="accent" className="shrink">
-        {t('interaction.thanked')}
-      </Text>
-    </HStack>
-  );
+interface ReplyItemProps extends Omit<
+  ComponentProps<typeof SettingsListGroup.Item>,
+  'label' | 'hasArrow' | 'right'
+> {
+  value: NudgeReplyKind;
 }
 
-const REPLY_ICONS = {
-  STARTING: PawIcon,
-  THANKFUL: HeartFilledIcon,
-  LATER: ClockIcon,
-} satisfies Record<NudgeReplyKind, typeof PawIcon>;
-
-type ReplyButtonProps = Omit<ComponentProps<typeof Button>, 'children'> & {
-  value: NudgeReplyKind;
-  isSelected: boolean;
-};
-
-function ReplyButton({ value, isSelected, ...props }: ReplyButtonProps) {
+function ReplyItem({ value, isSelected, ...props }: ReplyItemProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
-  const Icon = REPLY_ICONS[value];
+  const iconSize = fontScaledSize(CHECK_ICON_SIZE);
 
   return (
-    <Button
+    <SettingsListGroup.Item
       {...props}
-      className={cn(
-        'border',
-        isSelected ? 'border-accent bg-accent-soft' : 'border-separator bg-background',
-      )}
-      accessibilityState={{ selected: isSelected }}
-    >
-      <HStack gap={12} align="center" className={cn('w-full', props.isDisabled && 'opacity-50')}>
-        <Icon width={fontScaledSize(20)} height={fontScaledSize(20)} colorClassName="text-main" />
-        <Text size="b3" color={isSelected ? 'accent' : 'default'} className="flex-1">
-          {t(NUDGE_REPLY_LABEL_KEYS[value])}
-        </Text>
-        {isSelected && (
-          <CheckIcon
-            width={fontScaledSize(20)}
-            height={fontScaledSize(20)}
-            colorClassName="text-main"
-          />
-        )}
-      </HStack>
-    </Button>
+      label={t(NUDGE_REPLY_LABEL_KEYS[value])}
+      isSelected={isSelected}
+      right={
+        <CheckIcon
+          width={iconSize}
+          height={iconSize}
+          colorClassName={cn('text-transparent', isSelected && 'text-accent')}
+        />
+      }
+    />
   );
 }

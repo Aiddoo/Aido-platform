@@ -1,6 +1,6 @@
-import type { InvitePreviewResponse } from '@aido/api/contracts/invite/v1';
 import { INVITE_LINK_BASE_URL, REDEEM_OUTCOME } from '@aido/api/vocabulary';
 import { toInstant, toNullableInstant } from '@src/shared/date/instant';
+import { nudgeAvailabilitySchema } from '@src/shared/domains/nudge-availability.model';
 import { stripQueryAndHash } from '@src/shared/utils/strip-query-and-hash';
 import { pick } from 'es-toolkit';
 import { match } from 'ts-pattern';
@@ -8,6 +8,7 @@ import { match } from 'ts-pattern';
 import { type InviteCode, parseInviteCode } from '../domains/invite-code.model';
 import type { InvitePreview } from '../domains/invite-preview.model';
 import type { RedemptionResult } from '../domains/invite-redemption.model';
+import type { InviteRewardProgram } from '../domains/invite-reward-program.model';
 import type { InviteReward } from '../domains/invite-reward.model';
 import type { Invite } from '../domains/invite.model';
 import type { InvitedFriend, InvitedFriendPage } from '../domains/invited-friend.model';
@@ -15,13 +16,27 @@ import type { InviteLinkSource } from '../domains/pending-redemption.model';
 import type {
   InvitedFriendResponse,
   InvitedFriendsResponse,
+  InvitePreviewWithRewardsResponse,
   InviteResponse,
+  InviteRewardProgramResponse,
   InviteRewardResponse,
   RedeemResponse,
 } from '../schemas/invite-response.schema';
 
 function toInviteReward(dto: InviteRewardResponse): InviteReward {
   return pick(dto, ['rewardType', 'quantity']);
+}
+
+function toInviteRewardProgram(dto: InviteRewardProgramResponse): InviteRewardProgram {
+  return {
+    inviteeRewards: dto.inviteeRewards.map(toInviteReward),
+    inviterRewardMilestones: dto.inviterRewardMilestones.map((milestone) => ({
+      ...pick(milestone, ['qualifiedCount', 'repeatEvery']),
+      rewards: milestone.rewards.map(toInviteReward),
+    })),
+    minActiveDays: dto.minActiveDays,
+    rewardCaps: pick(dto.rewardCaps, ['premiumDaysPer30Days', 'premiumDaysTotal']),
+  };
 }
 
 export function toInvite(dto: InviteResponse): Invite {
@@ -35,6 +50,7 @@ export function toInvite(dto: InviteResponse): Invite {
             rewards: dto.nextMilestone.rewards.map(toInviteReward),
           },
     rewardsEarned: dto.rewardsEarned.map(toInviteReward),
+    rewardProgram: toInviteRewardProgram(dto.rewardProgram),
   };
 }
 
@@ -62,16 +78,22 @@ export function toRedemptionResult(dto: RedeemResponse): RedemptionResult {
     .exhaustive();
 }
 
-export function toInvitePreview(dto: InvitePreviewResponse): InvitePreview {
-  return { inviter: pick(dto.inviter, ['name', 'profileImage']) };
+export function toInvitePreview(dto: InvitePreviewWithRewardsResponse): InvitePreview {
+  return {
+    inviter: pick(dto.inviter, ['name', 'profileImage']),
+    rewardProgram: toInviteRewardProgram(dto.rewardProgram),
+  };
 }
 
 function toInvitedFriend(dto: InvitedFriendResponse): InvitedFriend {
   return {
-    ...pick(dto, ['userId', 'name', 'userTag', 'profileImage', 'status', 'activeDayCount']),
+    id: dto.userId,
+    ...pick(dto, ['name', 'userTag', 'profileImage', 'status']),
     joinedAt: toInstant(dto.joinedAt),
     qualifiedAt: toNullableInstant(dto.qualifiedAt),
     rejectionReason: dto.rejectionReason,
+    expiresAt: toNullableInstant(dto.expiresAt),
+    remindNudgeAvailability: nudgeAvailabilitySchema.parse(dto.remindNudgeAvailability),
   };
 }
 
@@ -80,7 +102,7 @@ export function toInvitedFriendsPage(dto: InvitedFriendsResponse): InvitedFriend
   const items = dto.items.map(toInvitedFriend);
   return {
     items,
-    nextCursor: dto.hasMore ? (items.at(-1)?.userId ?? null) : null,
+    nextCursor: dto.hasMore ? (items.at(-1)?.id ?? null) : null,
     totalCount: dto.totalCount,
   };
 }

@@ -604,44 +604,6 @@ describe('TodoPolicy', () => {
     });
   });
 
-  describe('canNudgeOnDate', () => {
-    const TODAY_KEY = createDateKey('2026-02-25');
-    const NEXT_DAY_KEY = createDateKey('2026-02-26');
-
-    it('미완료 + 오늘이면 true를 반환한다', () => {
-      // Given
-      const todo = createParentTodo({ completed: false });
-
-      // When
-      const result = TodoPolicy.canNudgeOnDate(todo, TODAY_KEY, TODAY_KEY);
-
-      // Then
-      expect(result).toBe(true);
-    });
-
-    it('완료된 할 일은 오늘이어도 false를 반환한다', () => {
-      // Given
-      const todo = createParentTodo({ completed: true });
-
-      // When
-      const result = TodoPolicy.canNudgeOnDate(todo, TODAY_KEY, TODAY_KEY);
-
-      // Then
-      expect(result).toBe(false);
-    });
-
-    it('미완료여도 오늘이 아니면 false를 반환한다', () => {
-      // Given
-      const todo = createParentTodo({ completed: false });
-
-      // When
-      const result = TodoPolicy.canNudgeOnDate(todo, NEXT_DAY_KEY, TODAY_KEY);
-
-      // Then
-      expect(result).toBe(false);
-    });
-  });
-
   describe('hasTimeChanged', () => {
     const todo = createParentTodo({ isAllDay: false, localTime: '10:00' });
     const allDayTodo = createParentTodo({ isAllDay: true, localTime: null });

@@ -251,11 +251,6 @@ export const TodoPolicy = {
     };
   },
 
-  // 친구 목록 응답에는 권한이 없어 서버 콕 보내기 규칙(끝내지 않은 오늘 할 일, NUDGE_1106)을 앱이 미리 본다
-  canNudgeOnDate(todo: Todo, targetDateKey: DateKey, todayKey: DateKey): boolean {
-    return !todo.completed && targetDateKey === todayKey;
-  },
-
   // 할 일만 끝내거나 푼다. 하위 할 일의 완료는 그대로다
   withCompleted(todo: Todo, isCompleted: boolean): Todo {
     return { ...todo, completed: isCompleted };

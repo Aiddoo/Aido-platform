@@ -86,14 +86,34 @@ describe('getLooseYarn', () => {
 
 describe('hasRoomForTemperature', () => {
   it.each([
-    { name: '390pt 보통 글자', width: 390, fontScaleRatio: 1, expected: true },
-    { name: '360pt 보통 글자', width: 360, fontScaleRatio: 1, expected: true },
-    { name: '320pt', width: 320, fontScaleRatio: 1, expected: false },
-    { name: '390pt 가장 큰 글자', width: 390, fontScaleRatio: 1.25, expected: false },
-    { name: '넓은 화면 가장 큰 글자', width: 820, fontScaleRatio: 1.25, expected: true },
-  ])('$name → $expected', ({ width, fontScaleRatio, expected }) => {
+    { name: '390pt 보통 글자', width: 390, fontScaleRatio: 1, isFriend: false, expected: true },
+    { name: '360pt 보통 글자', width: 360, fontScaleRatio: 1, isFriend: false, expected: true },
+    { name: '320pt', width: 320, fontScaleRatio: 1, isFriend: false, expected: false },
+    {
+      name: '390pt 가장 큰 글자',
+      width: 390,
+      fontScaleRatio: 1.25,
+      isFriend: false,
+      expected: false,
+    },
+    {
+      name: '넓은 화면 가장 큰 글자',
+      width: 820,
+      fontScaleRatio: 1.25,
+      isFriend: false,
+      expected: true,
+    },
+    {
+      name: '390pt 친구의 하루는 이름이 먼저다',
+      width: 390,
+      fontScaleRatio: 1,
+      isFriend: true,
+      expected: false,
+    },
+    { name: '430pt 친구의 하루', width: 430, fontScaleRatio: 1, isFriend: true, expected: true },
+  ])('$name → $expected', ({ width, fontScaleRatio, isFriend, expected }) => {
     // When
-    const hasRoom = hasRoomForTemperature({ width, fontScaleRatio });
+    const hasRoom = hasRoomForTemperature({ width, fontScaleRatio, isFriend });
 
     // Then
     expect(hasRoom).toBe(expected);

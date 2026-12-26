@@ -94,8 +94,6 @@ export const invitePreviewResponseSchema = z
     },
   });
 
-export type InvitePreviewResponse = z.infer<typeof invitePreviewResponseSchema>;
-
 export const inviterSummarySchema = invitePreviewInviterSchema
   .extend({
     userId: entityIdSchema.meta({ description: "초대한 사람 사용자 ID" }),

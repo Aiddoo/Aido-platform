@@ -3,6 +3,7 @@ import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 import { inviteMilestoneSchema } from './invite-milestone.model';
+import { inviteRewardProgramSchema } from './invite-reward-program.model';
 import { InviteRewardPolicy, inviteRewardSchema } from './invite-reward.model';
 
 export const inviteSchema = z.object({
@@ -14,6 +15,7 @@ export const inviteSchema = z.object({
   // 서버는 다음 단계의 반복 주기를 싣지 않는다
   nextMilestone: inviteMilestoneSchema.omit({ repeatEvery: true }).nullable(),
   rewardsEarned: z.array(inviteRewardSchema),
+  rewardProgram: inviteRewardProgramSchema,
 });
 export type Invite = z.infer<typeof inviteSchema>;
 
@@ -81,5 +83,10 @@ export const InvitePolicy = {
       .with({ hasPawPrint: false }, () => 'not-started' as const)
       .with({ hasPawPrint: true }, () => 'in-progress' as const)
       .exhaustive();
+  },
+
+  // 지금은 초대로 프리미엄을 더 받지 못한다. 친구 자리는 발자국마다 계속 늘어난다
+  isPremiumCapReached(invite: Invite): boolean {
+    return invite.premiumCapState !== PREMIUM_CAP_STATE.AVAILABLE;
   },
 };

@@ -2,7 +2,7 @@ import { useTodoNudgeApi } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import type { TodoDetails } from '@src/features/planning/todo/domains/todo-details.model';
 import { DEFAULT_PAGE_SIZE } from '@src/shared/constants/page-size';
-import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
+import { SECOND_MS } from '@src/shared/constants/time-units';
 import { getNextCursor, selectPageItems } from '@src/shared/query/cursor-page';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 
@@ -82,16 +82,5 @@ export function useGetNudgeThanksPreviewInfiniteQueryOptions({ todoId }: { todoI
     getNextPageParam: getNextCursor,
     staleTime: NUDGE_STALE_TIME_MS,
     meta: { refreshOnTodoChange: true, refreshOnBlockChange: true },
-  });
-}
-
-export function useGetRemindNudgeCooldownQueryOptions({ userId }: { userId: string }) {
-  const todoNudgeApi = useTodoNudgeApi();
-
-  return queryOptions({
-    queryKey: TODO_NUDGE_QUERY_KEYS.remindCooldown({ userId }),
-    queryFn: async ({ signal }) => unwrap(await todoNudgeApi.getRemindCooldownInfo(userId, signal)),
-    staleTime: MINUTE_MS,
-    meta: { refreshOnBlockChange: true },
   });
 }

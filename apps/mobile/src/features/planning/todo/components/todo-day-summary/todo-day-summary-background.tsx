@@ -1,5 +1,4 @@
 import { ANIMATION } from '@src/shared/constants/animation';
-import type { DateKey } from '@src/shared/date/date-key';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { type EffectLevel, useEffectLevel } from '@src/shared/hooks/use-effect-level';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
@@ -67,15 +66,16 @@ const HOP = {
 
 interface TodoDaySummaryBackgroundProps {
   headerHeight: number;
-  date: DateKey;
-  /** 아직 모르거나 친구의 피드면 null이라 물결만 그린다 */
+  /** 누구의 어느 날인지. 같은 날에 수가 바뀌면 감기고, 다른 날이나 다른 사람으로 옮기면 굴러간다 */
+  dayKey: string;
+  /** 아직 모르면 null이라 물결만 그린다 */
   progress: YarnProgress | null;
 }
 
 /** 머리의 주황 바탕. 물결 위에 놓인 실은 할 일을 끝낼 때마다 오른쪽으로 굴러가며 고리 하나를 감는다 */
 export function TodoDaySummaryBackground({
   headerHeight,
-  date,
+  dayKey,
   progress,
 }: TodoDaySummaryBackgroundProps) {
   const window = useAppWindow();
@@ -84,7 +84,7 @@ export function TodoDaySummaryBackground({
   const { yarnY, waveY, height } = getDaySummaryLayout(headerHeight);
   const groundColor = useResolvedColor('text-accent-hero');
   const threadColor = useResolvedColor('text-on-sky');
-  const { woundRate, loopCount, wavePassage, hop } = useYarnMotion({ date, progress });
+  const { woundRate, loopCount, wavePassage, hop } = useYarnMotion({ dayKey, progress });
 
   const groundPath = useRebuiltPath(
     () => {
@@ -172,9 +172,9 @@ export function TodoDaySummaryBackground({
 
 /** 처음 아는 값은 움직임 없이 그 자리에 놓는다. 화면을 열거나 다시 그려도 저절로 감기지 않는다 */
 function useYarnMotion({
-  date,
+  dayKey,
   progress,
-}: Pick<TodoDaySummaryBackgroundProps, 'date' | 'progress'>) {
+}: Pick<TodoDaySummaryBackgroundProps, 'dayKey' | 'progress'>) {
   const effectLevel = useEffectLevel();
   const rate = progress?.woundRate ?? 0;
   const remainingCount = progress?.remainingCount ?? 0;
@@ -183,11 +183,11 @@ function useYarnMotion({
   const loopCount = useSharedValue(remainingCount);
   const wavePassage = useSharedValue(1);
   const hop = useSharedValue(0);
-  const shownRef = useRef<{ date: DateKey; completedCount: number | null } | null>(null);
+  const shownRef = useRef<{ dayKey: string; completedCount: number | null } | null>(null);
 
   useEffect(() => {
     const shown = shownRef.current;
-    shownRef.current = { date, completedCount };
+    shownRef.current = { dayKey, completedCount };
     if (completedCount == null) {
       return;
     }
@@ -196,7 +196,7 @@ function useYarnMotion({
       loopCount.set(remainingCount);
       return;
     }
-    const isSameDay = shown.date === date;
+    const isSameDay = shown.dayKey === dayKey;
     const move = isSameDay ? YARN_MOTION[effectLevel].wind : YARN_MOTION[effectLevel].roll;
     woundRate.set(move(rate));
     loopCount.set(move(remainingCount));
@@ -214,7 +214,7 @@ function useYarnMotion({
     }
   }, [
     completedCount,
-    date,
+    dayKey,
     effectLevel,
     hop,
     loopCount,

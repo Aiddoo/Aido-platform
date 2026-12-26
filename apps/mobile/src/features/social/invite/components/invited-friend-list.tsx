@@ -1,5 +1,10 @@
 import type { RedemptionStatus } from '@aido/api/vocabulary';
-import { USER_LIST_CONTENT_STYLE } from '@src/features/identity/user/components/user-list';
+import {
+  UserList,
+  useUserListContentStyle,
+} from '@src/features/identity/user/components/user-list';
+import { NudgeAvailabilityPolicy } from '@src/shared/domains/nudge-availability.model';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -12,12 +17,10 @@ import {
   Result,
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import type { ComponentProps, ReactElement } from 'react';
-import { ScrollView } from 'react-native';
 
-import type { InvitedFriend } from '../domains/invited-friend.model';
+import { type InvitedFriend, InvitedFriendPolicy } from '../domains/invited-friend.model';
 import { refreshInvite } from '../queries/invite-cache';
 import { useGetInvitedFriendsInfiniteQueryOptions } from '../queries/invite.queries';
 import { InvitedFriendRow } from './invited-friend-row';
@@ -32,6 +35,7 @@ interface InvitedFriendListProps {
 /** 내가 초대한 친구 전체. 늘어날 수 있어 친구 목록과 같은 무한 스크롤 FlashList를 쓴다 */
 export function InvitedFriendList({ status, ListEmptyComponent }: InvitedFriendListProps) {
   const queryClient = useQueryClient();
+  const now = useMinuteNow();
   const {
     data: invitedFriends,
     hasNextPage,
@@ -41,13 +45,20 @@ export function InvitedFriendList({ status, ListEmptyComponent }: InvitedFriendL
   } = useSuspenseInfiniteQuery(useGetInvitedFriendsInfiniteQueryOptions({ status }));
   // 발자국 요약(탭 숫자)과 목록을 함께 새로 고친다
   const [isRefreshing, handleRefresh] = useRefresh(() => refreshInvite(queryClient));
+  const contentStyle = useUserListContentStyle({ isEmpty: invitedFriends.length === 0 });
 
   return (
     <InfiniteList
       data={invitedFriends}
       keyExtractor={keyExtractor}
-      renderItem={renderItem}
-      contentContainerStyle={USER_LIST_CONTENT_STYLE}
+      renderItem={({ item }) => (
+        <InvitedFriendRow
+          friend={item}
+          nudgeState={NudgeAvailabilityPolicy.getState(item.remindNudgeAvailability, now)}
+          daysUntilExpiry={InvitedFriendPolicy.findDaysUntilExpiry(item, now)}
+        />
+      )}
+      contentContainerStyle={contentStyle}
       ListEmptyComponent={ListEmptyComponent}
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
@@ -60,21 +71,11 @@ export function InvitedFriendList({ status, ListEmptyComponent }: InvitedFriendL
 }
 
 function keyExtractor(friend: InvitedFriend) {
-  return friend.userId;
-}
-
-function renderItem({ item }: { item: InvitedFriend }) {
-  return <InvitedFriendRow friend={item} />;
+  return friend.id;
 }
 
 function InvitedFriendListLoading() {
-  return (
-    <ScrollView className="flex-1">
-      {range(4).map((index) => (
-        <InvitedFriendRow.Loading key={index} />
-      ))}
-    </ScrollView>
-  );
+  return <UserList.Loading rows={4} hasSubtitle />;
 }
 InvitedFriendList.Loading = InvitedFriendListLoading;
 
@@ -86,14 +87,7 @@ InvitedFriendList.Error = InvitedFriendListError;
 function InvitedFriendListEmpty(props: Partial<ComponentProps<typeof Result>>) {
   const { t } = useTranslation('invite');
 
-  return (
-    <Result
-      offsetTop={PILL_TABS_HEIGHT}
-      title={t('friendList.emptyTitle')}
-      button={<InviteFriendsButton />}
-      {...props}
-    />
-  );
+  return <Result title={t('friendList.emptyTitle')} button={<InviteFriendsButton />} {...props} />;
 }
 InvitedFriendList.Empty = InvitedFriendListEmpty;
 

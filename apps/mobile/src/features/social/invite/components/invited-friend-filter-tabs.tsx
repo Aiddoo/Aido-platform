@@ -30,7 +30,7 @@ export function InvitedFriendFilterTabs() {
       schema={invitedFriendsViewSchema}
       value={view}
       onValueChange={setView}
-      className="py-1"
+      className="py-2"
     >
       <PillTabList>
         <PillTabTrigger value="all" count={totalCount} testID="invitees-tab-all">
@@ -54,7 +54,7 @@ function InvitedFriendFilterTabsError() {
       schema={invitedFriendsViewSchema}
       value={view}
       onValueChange={setView}
-      className="py-1"
+      className="py-2"
     >
       <PillTabList>
         <PillTabTrigger value="all" testID="invitees-tab-all">
@@ -74,7 +74,7 @@ function InvitedFriendFilterTabsLoading() {
   const [view] = useInvitedFriendsView();
 
   return (
-    <Tabs value={view} onValueChange={noop} className="py-1" accessibilityState={{ busy: true }}>
+    <Tabs value={view} onValueChange={noop} className="py-2" accessibilityState={{ busy: true }}>
       <PillTabList>
         <PillTabTrigger.Loading value="all" className="w-12" />
         <PillTabTrigger.Loading value="waiting" className="w-20" />

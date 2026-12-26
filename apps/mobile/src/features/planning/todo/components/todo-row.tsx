@@ -43,6 +43,7 @@ const META_ICON_SIZE = 13;
 export const TODO_ROW_ACCESSIBILITY_ACTION = {
   toggleCompleted: 'toggleCompleted',
   comments: 'comments',
+  nudge: 'nudge',
   more: 'more',
 } as const;
 

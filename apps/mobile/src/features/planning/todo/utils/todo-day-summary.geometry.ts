@@ -1,3 +1,5 @@
+import { clamp } from 'es-toolkit';
+
 /** 네이티브 헤더 아래로 더 내려오는 자리. 실은 물결 위에 놓이고 물결은 아래 내용에 닿지 않는다 */
 const BELOW_HEADER = { yarn: 13, wave: 31, bottom: 45 } as const;
 
@@ -34,11 +36,14 @@ const LOOP = {
 } as const;
 const SLACK = { step: 9, wavelength: 13, sway: 2.2, settle: 14, minSway: 0.05 } as const;
 
-/** 가장 짧은 문장과 두 도구가 기온과 함께 들어가는 화면 폭(글자 크기 보통) */
-const MIN_WIDTH_WITH_TEMPERATURE = 345;
+/** 가장 짧은 문장과 두 도구가 기온과 함께 들어가는 화면 폭(글자 크기 보통). 친구의 하루는 이름 네 글자가 더 든다 */
+const MIN_WIDTH_WITH_TEMPERATURE = { mine: 345, friend: 420 } as const;
 
-/** 오른쪽 날씨·검색·알림이 차지하는 폭. 문장은 여기까지만 쓴다 */
-const TOOLS_WIDTH = { withTemperature: 184, withoutTemperature: 164 } as const;
+/** 오른쪽 날씨·검색·알림이 차지하는 폭. 문장은 여기까지만 쓴다. 친구의 하루에는 검색이 없다 */
+const TOOLS_WIDTH = { withTemperature: 184, withoutTemperature: 164, search: 44 } as const;
+/** 친구의 이름 세 글자와 두 자리 수가 그대로 들어가는 폭. 이보다 좁으면 문장을 통째로 줄인다 */
+const FRIEND_SENTENCE_WIDTH = 240;
+const MIN_FRIEND_SENTENCE_SCALE = 0.75;
 
 /** 두 자리까지는 가장 크게 보이고, 자릿수가 늘면 문장이 한 줄에 남게 줄인다 */
 const COUNT_FONT_SIZE = { default: 35, threeDigits: 32, capped: 28 } as const;
@@ -46,6 +51,13 @@ const COUNT_FONT_SIZE = { default: 35, threeDigits: 32, capped: 28 } as const;
 interface DaySummaryPoint {
   x: number;
   y: number;
+}
+
+interface HeaderRoom {
+  width: number;
+  fontScaleRatio: number;
+  /** 친구의 하루면 이름이 더 길고 검색이 없다 */
+  isFriend: boolean;
 }
 
 interface WaveCurve {
@@ -62,18 +74,29 @@ export function getDaySummaryLayout(headerHeight: number) {
 }
 
 /** 좁은 화면과 큰 글자에서는 남은 수가 잘리지 않게 기온을 먼저 뺀다 */
-export function hasRoomForTemperature({
-  width,
-  fontScaleRatio,
-}: {
-  width: number;
-  fontScaleRatio: number;
-}): boolean {
-  return MIN_WIDTH_WITH_TEMPERATURE * fontScaleRatio <= width;
+export function hasRoomForTemperature({ width, fontScaleRatio, isFriend }: HeaderRoom): boolean {
+  const minWidth = isFriend ? MIN_WIDTH_WITH_TEMPERATURE.friend : MIN_WIDTH_WITH_TEMPERATURE.mine;
+  return minWidth * fontScaleRatio <= width;
 }
 
-export function getToolsWidth(room: { width: number; fontScaleRatio: number }): number {
-  return hasRoomForTemperature(room) ? TOOLS_WIDTH.withTemperature : TOOLS_WIDTH.withoutTemperature;
+export function getToolsWidth(room: HeaderRoom): number {
+  const toolsWidth = hasRoomForTemperature(room)
+    ? TOOLS_WIDTH.withTemperature
+    : TOOLS_WIDTH.withoutTemperature;
+  return room.isFriend ? toolsWidth - TOOLS_WIDTH.search : toolsWidth;
+}
+
+/** 이름이 한 글자만 남지 않게, 자리가 모자란 만큼 이름과 수를 같은 비율로 줄인다 */
+export function getFriendSentenceScale({
+  sentenceWidth,
+  scale,
+}: {
+  /** 문장이 쓸 수 있는 폭 */
+  sentenceWidth: number;
+  /** 글자 크기 설정이 정한 배율 */
+  scale: number;
+}): number {
+  return clamp(sentenceWidth / FRIEND_SENTENCE_WIDTH, MIN_FRIEND_SENTENCE_SCALE, scale);
 }
 
 export function getCountFontSize(shownCount: string): number {

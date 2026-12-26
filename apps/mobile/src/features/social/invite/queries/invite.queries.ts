@@ -105,6 +105,7 @@ export function useGetInvitedFriendsInfiniteQueryOptions({ status }: InviteesFil
     getNextPageParam: getNextCursor,
     // 서버가 이미 최근 가입 순(joinedAt desc, id desc)으로 페이지를 주므로 이어 붙이기만 한다
     select: selectPageItems,
+    meta: { refreshOnBlockChange: true, refreshOnRemindNudge: true },
   });
 }
 
@@ -122,7 +123,6 @@ function selectInvitedFriendSummary(
   return {
     invitedFriends: invitedFriends.slice(0, INVITED_FRIEND_SUMMARY_LIMIT),
     totalCount,
-    hasMore: totalCount > INVITED_FRIEND_SUMMARY_LIMIT,
   };
 }
 

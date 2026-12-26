@@ -1,13 +1,14 @@
 import type {
+  FriendListItem,
   FriendRequestUser,
   FriendsListResponse,
-  FriendUser as FriendUserDto,
   ReceivedRequestsResponse,
   SearchUser,
   SearchUsersResponse,
   SendFriendRequestResponse,
 } from '@aido/api/contracts/follow/v1';
 import { toInstant } from '@src/shared/date/instant';
+import { nudgeAvailabilitySchema } from '@src/shared/domains/nudge-availability.model';
 import { pick } from 'es-toolkit';
 
 import type {
@@ -18,10 +19,11 @@ import type {
 import type { FriendUser, FriendUserPage } from '../domains/friend.model';
 import type { SearchedUser, SearchedUserPage } from '../domains/searched-user.model';
 
-export function toFriendUser(dto: FriendUserDto): FriendUser {
+function toFriendUser(dto: FriendListItem): FriendUser {
   return {
     ...pick(dto, ['id', 'followId', 'userTag', 'name', 'profileImage']),
     friendsSince: toInstant(dto.friendsSince),
+    remindNudgeAvailability: nudgeAvailabilitySchema.parse(dto.remindNudgeAvailability),
   };
 }
 

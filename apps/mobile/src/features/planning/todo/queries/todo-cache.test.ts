@@ -5,7 +5,11 @@ import { createDateKey } from '@src/testing/date-key';
 import { type InfiniteData, QueryObserver, type QueryClient } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 
-import { createParentTodo, createTodoListResult } from '../__tests__/sub-todo.fixtures';
+import {
+  createFriendTodoListResult,
+  createParentTodo,
+  createTodoListResult,
+} from '../__tests__/sub-todo.fixtures';
 import {
   type DailyCompletionsResult,
   getCompletionMonthRange,
@@ -463,7 +467,7 @@ describe('todo-cache', () => {
       const client = createTestQueryClient();
       client.setQueryData(listKey, createTodoListResult({ todos: [createParentTodo({ id: 7 })] }));
       client.setQueryData(completionKey, toCompletions(MONTH));
-      client.setQueryData(friendKey, createTodoListResult());
+      client.setQueryData(friendKey, createFriendTodoListResult());
       client.setQueryData(categoryKey, { categories: [] });
 
       return client;

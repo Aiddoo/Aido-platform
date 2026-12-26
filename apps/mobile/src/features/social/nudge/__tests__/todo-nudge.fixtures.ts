@@ -1,17 +1,10 @@
 import {
   createNudgeResponseSchema,
   createRemindNudgeResponseSchema,
-  nudgeCooldownInfoSchema,
 } from '@aido/api/contracts/nudge/v1';
 import type { ErrorCodeType } from '@aido/api/errors';
 import { createApiError } from '@src/testing/api-error';
 import { defineFixture } from '@src/testing/fixture';
-
-export const createNudgeCooldownInfoDto = defineFixture(nudgeCooldownInfoSchema, {
-  canNudge: true,
-  cooldownEndsAt: null,
-  remainingSeconds: null,
-});
 
 export const createSendNudgeResponseDto = defineFixture(createNudgeResponseSchema, {
   message: '콕 찔렀어요!',

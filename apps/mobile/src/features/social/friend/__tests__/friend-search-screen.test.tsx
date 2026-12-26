@@ -1,5 +1,6 @@
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
+import { PLAN_CATALOG } from '@aido/api/vocabulary';
 import { fail, ok } from '@src/core/errors/result';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
@@ -17,8 +18,9 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import SearchFriendScreen from '../../../../../app/(app)/(tabs)/(me,todos)/friends/search';
+import FriendSearchScreen from '../../../../../app/(app)/(tabs)/(me,todos)/friends/search';
 import {
+  createFriendsListDto,
   createSearchUsersDto,
   createSendFriendRequestDto,
   createSentRequestsDto,
@@ -28,12 +30,18 @@ const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_PATH = 'v1/follows/search';
 const [ADDABLE, PENDING] = createSearchUsersDto().items;
 
-function createSearchServer({ isInviteAvailable = false }: { isInviteAvailable?: boolean } = {}) {
+interface SearchServer {
+  isInviteAvailable?: boolean;
+  friends?: Partial<ReturnType<typeof createFriendsListDto>>;
+}
+
+function createSearchServer({ isInviteAvailable = false, friends }: SearchServer = {}) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockImplementation(
     respondByPath({
       'v1/invites/availability': ok({ enabled: isInviteAvailable }),
       'v1/entitlements': ok(createEntitlementSnapshotDto()),
+      'v1/follows/friends': ok(createFriendsListDto(friends)),
       [SEARCH_PATH]: ok(createSearchUsersDto()),
       'v1/follows/requests/sent': ok(createSentRequestsDto()),
     }),
@@ -44,7 +52,7 @@ function createSearchServer({ isInviteAvailable = false }: { isInviteAvailable?:
 
 async function renderSearch(httpClient = createSearchServer()) {
   const analytics = createAnalyticsStub();
-  await renderScreen(<SearchFriendScreen />, {
+  await renderScreen(<FriendSearchScreen />, {
     di: createTestDi({ ports: { httpClient, analytics } }),
     withLocalDate: true,
     withOverlay: true,
@@ -61,7 +69,7 @@ async function waitForDebounce() {
   await act(() => jest.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
 }
 
-describe('SearchFriendScreen', () => {
+describe('FriendSearchScreen', () => {
   setupFakeTimersPerTest();
 
   it('입력이 멈추고 300ms가 지나면 마지막 검색어로 한 번만 찾고 검색을 한 번 남긴다', async () => {
@@ -97,13 +105,13 @@ describe('SearchFriendScreen', () => {
       await waitForDebounce();
 
       // Then
-      expect(screen.getByText('이름이나 해시태그로 친구를 찾아보세요')).toBeOnTheScreen();
+      expect(screen.getByText('함께할 친구를 찾아보세요')).toBeOnTheScreen();
       expect(countGetRequests(httpClient)[SEARCH_PATH]).toBeUndefined();
       expect(getTrackedEvents(analytics, 'friend_search_submitted')).toHaveLength(0);
     },
   );
 
-  it('처음 열면 초대 가능 여부만 받는다', async () => {
+  it('처음 열면 초대 가능 여부와 남은 친구 자리를 한 번씩만 받는다', async () => {
     // Given
     const httpClient = createSearchServer();
 
@@ -112,8 +120,24 @@ describe('SearchFriendScreen', () => {
 
     // Then
     await waitFor(() =>
-      expect(countGetRequests(httpClient)).toEqual({ 'v1/invites/availability': 1 }),
+      expect(countGetRequests(httpClient)).toEqual({
+        'v1/entitlements': 1,
+        'v1/follows/friends': 1,
+        'v1/invites/availability': 1,
+      }),
     );
+  });
+
+  it('친구 자리가 다 찼으면 검색하기 전에 자리를 늘리는 길을 보인다', async () => {
+    // Given
+    const limit = PLAN_CATALOG.FRIEND.free;
+
+    // When
+    await renderSearch(createSearchServer({ friends: { totalCount: limit } }));
+
+    // Then
+    expect(await screen.findByText(`친구 ${limit}명이 모두 찼어요`)).toBeOnTheScreen();
+    expect(screen.queryByText('함께할 친구를 찾아보세요')).toBeNull();
   });
 
   it('결과에서 추가를 누르면 그 사람의 태그로 요청을 한 번 보내고 요청 취소로 바꾼다', async () => {

@@ -12,7 +12,7 @@ export const inviteParamsSchema = z.object({
   openedAt: z.coerce.number().int().positive().nullable().catch(null),
 });
 
-// 형식이 틀린 친구 ID면 보여 줄 수락 결과가 없어 시트가 바로 닫히도록 null로 받는다
+// 형식이 틀린 친구 ID면 보여 줄 수락 결과가 없어 환영 화면이 바로 닫히도록 null로 받는다
 export const inviteWelcomeParamsSchema = z.object({
   friendId: userIdParamSchema.shape.userId.nullable().catch(null),
 });

@@ -15,41 +15,40 @@
   "card": {
     "inviterAvatar": "{{name}}님의 고양이 프로필",
     "title": "{{name}}님이\n아이두에 초대했어요",
-    "subtitle": "친구가 되면 서로의 할 일을 응원할 수 있어요",
-    "receipt": {
-      "title": "가입하면 프리미엄 {{count}}일",
-      "description": "AI 할 일 만들기와 친구 추가를 마음껏 누려보세요",
-      "benefitFriend": "{{name}}님과 바로 친구가 돼요",
-      "benefitAi": "AI 할 일 만들기 넉넉하게",
-      "benefitFriends": "친구 추가·콕 찌르기 무제한",
-      "codeLabel": "초대 코드",
-      "inviterReward": "내가 {{activeDays}}일 동안 할 일을 끝내면 {{name}}님도 프리미엄 {{days}}일을 받아요"
+    "reward": {
+      "onSignUp": "가입하면 프리미엄 {{count}}일",
+      "days": "프리미엄 {{count}}일",
+      "ai": "AI 할 일 만들기 넉넉하게",
+      "friends": "친구 추가·콕 찌르기 무제한",
+      "inviter": "내가 {{activeDays}}일 동안 할 일을 끝내면\n친구도 프리미엄 {{count}}일을 받아요"
     },
+    "code": "초대 코드 {{code}}",
     "signUp": "가입하고 친구 되기",
     "login": "이미 계정이 있어요 · 로그인",
     "unnamedInviter": "친구",
-    "existingAccountNote": "이미 아이두를 쓰고 있어서 바로 친구가 돼요. 프리미엄 보상은 새로 가입한 친구에게 드려요",
+    "existingAccountNote": "프리미엄 보상은 새로 가입한 친구에게 드려요",
     "redeemWithReward": "친구 되고 프리미엄 {{count}}일 받기",
     "connect": "{{name}}님과 친구 맺기",
     "alreadyAccepted": "이미 받은 초대예요"
   },
   "result": {
+    "askNewLink": "친구에게 새 링크를 받아주세요",
     "notFound": {
-      "title": "초대 코드를 찾을 수 없어요",
-      "description": "코드를 다시 확인하거나 친구에게 새 링크를 받아주세요"
+      "title": "초대 코드를 찾을 수 없어요"
     },
     "rotated": {
-      "title": "초대 링크가 바뀌었어요",
-      "description": "친구가 링크를 새로 만들었어요.\n새 링크를 받아 다시 열어주세요"
+      "title": "초대 링크가 바뀌었어요"
     },
     "disabled": {
       "title": "지금은 초대를 받을 수 없어요",
-      "description": "잠시 뒤 다시 열어주세요.\n링크는 그대로 쓸 수 있어요"
+      "description": "잠시 뒤 다시 열어주세요"
     },
     "loadFailed": {
       "title": "초대 정보를 불러오지 못했어요"
     },
-    "enterCode": "코드 직접 입력하기"
+    "enterCode": "초대 코드 입력하기",
+    "startWithoutInvite": "초대 없이 시작하기",
+    "goToTodos": "할 일로 가기"
   },
   "errors": {
     "invalidCode": "초대 코드는 영문과 숫자 {{count}}자리예요",
@@ -57,35 +56,42 @@
   },
   "myInvite": {
     "title": "친구 초대",
-    "rewardInviteeLabel": "친구",
-    "rewardInvitee": "가입하면 바로 프리미엄 {{days}}일",
-    "rewardInviterLabel": "나",
     "rewardLineLabel": "{{label}}, {{value}}",
-    "rewardInviter": "친구가 {{activeDays}}일 동안 할 일을 끝내면 프리미엄 {{days}}일 + 친구 1⁠명 더",
     "heroTitle": "친구를 초대하고\n서로의 할 일을 응원해요",
     "codeLabel": "내 초대 코드",
     "copy": "복사",
-    "copyLink": "초대 링크 복사",
+    "copyCode": "초대 코드 복사",
     "rotate": {
-      "button": "새 링크 만들기",
+      "button": "초대 링크 새로 만들기",
       "title": "새 링크를 만들까요?",
-      "description": "새 링크를 만들면 이전 링크는 쓸 수 없어요.",
+      "description": "이전 링크는 쓸 수 없어요",
       "confirm": "새로 만들기"
     },
     "notice": {
       "title": "알아두세요",
-      "qualification": "친구가 가입하고 {{days}}일 안에 {{count}}일 동안 할 일을 끝내면 발자국이 찍혀요. 하루에 여러 개를 끝내도 1일로 세요",
-      "cap": "프리미엄 보상은 {{windowDays}}일 동안 최대 {{monthly}}일, 전체 최대 {{total}}일까지 받을 수 있어요",
-      "subscription": "구독 중이라면 보상 프리미엄은 구독이 끝난 뒤 이어서 시작돼요"
+      "qualification": "가입하고 {{days}}일 안에 서로 다른 {{count}}일 동안 할 일을 끝내야 해요",
+      "friendSlots": "발자국마다 친구를 {{count}}명 더 추가할 수 있어요",
+      "cap": "프리미엄은 {{windowDays}}일에 최대 {{monthly}}일, 모두 {{total}}일까지 받아요",
+      "subscription": "구독 중이면 구독이 끝난 뒤에 시작돼요"
     },
     "unavailable": {
       "title": "지금은 친구 초대를 쓸 수 없어요",
-      "description": "잠시 뒤 다시 열어주세요.\n이미 받은 보상은 그대로 남아 있어요"
+      "description": "초대가 다시 열리면 발자국을 이어서 모을 수 있어요"
+    },
+    "offer": {
+      "both": "친구도 나도\n프리미엄 {{count}}일을 받아요",
+      "each": "친구는 {{inviteeDays}}일, 나는 {{inviterDays}}일\n프리미엄을 받아요",
+      "inviteeOnly": "친구는 계속\n프리미엄 {{count}}일을 받아요",
+      "inviteeLabel": "친구",
+      "inviteeWhen": "가입하면 바로",
+      "inviterLabel": "나",
+      "inviterWhen": "친구가 {{count}}일 동안 할 일을 끝내면",
+      "inviterMonthlyCapReached": "이번 {{windowDays}}일은 모두 받았어요",
+      "inviterTotalCapReached": "{{count}}일을 모두 받았어요"
     }
   },
   "pawPrintBoard": {
-    "title": "발자국 모으기",
-    "rewardRule": "친구가 {{activeDays}}일 동안 할 일을 끝내면 발자국이 찍혀요. 발자국마다 나는 프리미엄 {{days}}일을 받고, 친구를 {{slots}}명 더 추가할 수 있어요",
+    "title": "발자국",
     "cellLabel": "{{number}}번째 발자국, {{state}}",
     "state": {
       "stamped": "찍혔어요",
@@ -93,51 +99,36 @@
       "empty": "비어 있어요",
       "milestone": "생선 보상 칸이에요"
     },
-    "progress": {
-      "notStarted": "첫 친구를 초대해보세요. 가입하면 바로 친구가 돼요",
-      "monthlyCapReached": "{{windowDays}}일 동안 받을 수 있는 프리미엄 {{days}}일을 다 받았어요. 발자국은 계속 모을 수 있고, 모일 때마다 친구를 1명 더 추가할 수 있어요",
-      "totalCapReached": "초대 보상 프리미엄 {{days}}일을 모두 받았어요. 발자국이 찍힐 때마다 친구를 1명 더 추가할 수 있어요",
-      "next": "다음 보상까지 친구 {{count}}명 남았어요"
-    },
-    "header": "{{boardNumber}}번째 판 · 지금까지 발자국 {{total}}개",
-    "firstHint": "첫 친구가 {{activeDays}}일 동안 할 일을 끝내면 여기에 발자국이 찍혀요",
     "complete": "{{boardNumber}}번째 판을 다 채웠어요! 다음엔 새 판이 열려요",
     "rewardsSummary": "프리미엄 {{count}}일 · 친구 추가 +{{slots}}명",
-    "unavailable": "초대가 다시 열리면 발자국을 이어서 모을 수 있어요",
     "keepPremium": "프리미엄 계속 쓰기",
     "keepPremiumHint": "구독 화면으로 이동해요",
-    "waitingOverflow": "기다리는 친구가 {{count}}명 더 있어요"
+    "waitingOverflow": "기다리는 친구가 {{count}}명 더 있어요",
+    "titleWithCount": "발자국 <total>{{total}}</total>",
+    "rewardsLabel": "받은 보상",
+    "capReached": "프리미엄은 모두 받았어요. 발자국은 계속 모을 수 있어요"
   },
   "friendList": {
     "title": "초대한 친구",
-    "stamped": "{{date}}에 발자국을 남겼어요",
-    "waiting": "할 일을 시작했어요. {{count}}일만 더 끝내면 발자국이 찍혀요",
-    "excluded": "이번에는 발자국이 찍히지 않았어요",
-    "excludedExpired": "가입하고 {{days}}일이 지나서 이번에는 발자국이 찍히지 않았어요",
-    "excludedMonthlyCap": "보상 한도를 다 채워서 이번에는 발자국이 찍히지 않았어요",
-    "joined": "{{date}}에 가입했어요",
-    "chipDone": "찍혔어요",
-    "chipDoneLabel": "발자국이 찍혔어요",
-    "chipWaiting": "{{count}}일 남음",
-    "chipWaitingLabel": "{{count}}일만 더 하면 발자국이 찍혀요",
+    "daysLeft": "{{count}}일 남았어요",
+    "expired": "{{days}}일이 지났어요",
+    "monthlyCapped": "보상 한도를 채웠어요",
+    "excluded": "발자국이 찍히지 않았어요",
+    "joined": "{{date}} 가입",
+    "stampedLabel": "발자국이 찍혔어요",
     "emptyTitle": "아직 초대한 친구가 없어요",
     "tab": {
       "all": "전체",
-      "waiting": "발자국 대기"
+      "waiting": "대기"
     },
     "seeAll": "전체 보기 {{count}}명",
     "emptyWaitingTitle": "발자국을 기다리는 친구가 없어요",
-    "emptyWaitingDescription": "가입했지만 아직 발자국이 찍히지 않은 친구가 여기에 보여요",
-    "unavailable": "초대가 다시 열리면 초대한 친구를 볼 수 있어요",
-    "waitingNotStarted": "{{count}}일 동안 할 일을 끝내면 발자국이 찍혀요",
-    "nudgeLabel": "{{name}}에게 콕 찌르러 가기. {{count}}일만 더 하면 발자국이 찍혀요",
     "loadFailed": "초대한 친구를 불러오지 못했어요"
   },
   "share": {
     "kakao": "카카오톡으로 초대하기",
     "copyLink": "링크 복사",
-    "system": "다른 앱으로 공유",
-    "toolbarLabel": "초대 링크 공유",
+    "system": "공유하기",
     "kakaoTitle": "{{name}}님이 아이두에 초대했어요",
     "kakaoDescription": "가입하면 바로 친구가 되고 프리미엄 {{days}}일을 받아요",
     "kakaoButton": "초대받기",
@@ -146,6 +137,7 @@
   },
   "toast": {
     "linkCopied": "링크를 복사했어요",
+    "codeCopied": "초대 코드를 복사했어요",
     "rotated": "새 초대 링크를 만들었어요",
     "shareFailed": "공유하지 못했어요. 잠시 뒤 다시 시도해주세요"
   },
@@ -169,23 +161,23 @@
     "allDoneTitle": "오늘 할 일을 <highlight>다 끝냈어요</highlight>"
   },
   "welcome": {
-    "friendsTitle": "{{name}}님과 친구가 됐어요",
-    "requestedTitle": "{{name}}님에게 친구 요청을 보냈어요",
-    "friendsDescription": "이제 서로의 할 일을 보고 응원할 수 있어요.",
-    "requestedDescription": "{{name}}님은 지금 친구를 더 추가할 수 없어요.\n{{name}}님이 수락하면 바로 친구가 돼요.",
-    "alreadyClaimedDescription": "이 기기에서는 이미 초대 보상을 받아서 이번에는 친구만 맺었어요.",
-    "existingAccountDescription": "이미 아이두를 쓰고 있어서 이번에는 친구만 맺었어요.",
-    "requestedAlreadyClaimedDescription": "{{name}}님은 지금 친구를 더 추가할 수 없어요. {{name}}님이 수락하면 친구가 돼요.\n이 기기에서는 이미 초대 보상을 받아서 이번에는 보상이 없어요.",
-    "requestedExistingAccountDescription": "{{name}}님은 지금 친구를 더 추가할 수 없어요. {{name}}님이 수락하면 친구가 돼요.\n이미 아이두를 쓰고 있어서 이번에는 보상이 없어요.",
+    "friendsTitle": "{{name}}님과\n친구가 됐어요",
+    "requestedTitle": "{{name}}님에게\n친구 요청을 보냈어요",
+    "requestedDescription": "친구가 수락하면 바로 친구가 돼요",
+    "missingReward": {
+      "alreadyClaimed": "이 기기에서는 이미 초대 보상을 받아서\n이번에는 친구만 맺었어요",
+      "existingAccount": "이미 아이두를 쓰고 있어서\n이번에는 친구만 맺었어요",
+      "requestedAlreadyClaimed": "이 기기에서는 이미 초대 보상을 받아서\n이번에는 보상이 없어요",
+      "requestedExistingAccount": "이미 아이두를 쓰고 있어서\n이번에는 보상이 없어요"
+    },
     "rewardTitle": "프리미엄 {{count}}일을 받았어요",
-    "rewardDescription": "{{count}}일 동안 모든 기능을 쓸 수 있어요",
-    "rewardAfterSubscription": "구독이 끝나면 보상 프리미엄 {{count}}일이 이어서 시작돼요",
-    "rewardAfterCurrentReward": "지금 쓰고 있는 보상 프리미엄이 끝나면 이번 {{count}}일이 이어서 시작돼요",
-    "notificationContext": "친구가 할 일을 끝내면 알려드릴게요",
+    "rewardAfterSubscription": "구독이 끝나면 이어서 시작돼요",
+    "rewardAfterCurrentReward": "지금 쓰고 있는 보상이 끝나면 이어서 시작돼요",
+    "notificationContext": "친구가 할 일을 끝내면",
     "notificationButton": "알림 받기",
     "notificationOn": "친구 소식 알림을 켰어요",
     "createFirstTodo": "첫 할 일 만들기",
-    "openFriendFeed": "{{name}}님 할 일 먼저 보기",
+    "openFriendFeed": "친구 할 일 보기",
     "later": "나중에"
   }
 }

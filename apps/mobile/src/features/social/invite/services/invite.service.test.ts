@@ -69,7 +69,9 @@ describe('InviteService', () => {
       });
       expect(result).toEqual({
         ok: true,
-        value: { inviter: { name: '민지', profileImage: 'orange_tabby' } },
+        value: expect.objectContaining({
+          inviter: { name: '민지', profileImage: 'orange_tabby' },
+        }),
       });
     });
 

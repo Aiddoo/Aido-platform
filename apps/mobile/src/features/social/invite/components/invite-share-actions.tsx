@@ -1,28 +1,21 @@
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { useFontScale } from '@src/shared/providers/font-scale-provider';
-import {
-  Box,
-  Button,
-  CheckIcon,
-  CopyIcon,
-  HStack,
-  KakaoIcon,
-  ShareIcon,
-  VStack,
-} from '@src/shared/ui';
+import { Button, CheckIcon, CopyIcon, HStack, KakaoIcon, ShareIcon, VStack } from '@src/shared/ui';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
-import { debounce, noop } from 'es-toolkit';
-import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
+import { noop } from 'es-toolkit';
 
+import { useCopiedFeedback } from '../hooks/use-copied-feedback';
 import { useCreateInviteShareContent } from '../hooks/use-create-invite-share-content';
 import { useShareInviteMutationOptions } from '../queries/invite.mutations';
 import { useGetInviteQueryOptions } from '../queries/invite.queries';
 import type { InviteShareChannel } from '../services/invite-share.service';
 
-const COPIED_FEEDBACK_MS = 1500;
+const KAKAO_ICON_SIZE = 20;
+const SHARE_ICON_SIZE = 18;
+const HALF_BUTTON_CLASS_NAME = 'min-w-36 flex-1';
 
+/** 초대 링크를 보내는 버튼 묶음. 화면 아래에 붙는 자리는 화면이 정한다 */
 export function InviteShareActions() {
   const [{ data: myInvite }, { data: me }] = useSuspenseQueries({
     queries: [useGetInviteQueryOptions(), useGetMeQueryOptions()],
@@ -54,7 +47,7 @@ function InviteShareActionsLoading() {
 }
 InviteShareActions.Loading = InviteShareActionsLoading;
 
-/** 초대가 꺼져 있으면 버튼 자리만 비활성으로 남긴다. 안내는 링크 카드가 한다 */
+/** 초대가 꺼져 있으면 버튼 자리만 비활성으로 남긴다. 까닭은 화면이 알린다 */
 function InviteShareActionsUnavailable() {
   return <InviteShareButtons isDisabled isCopied={false} onShare={noop} />;
 }
@@ -69,113 +62,50 @@ interface InviteShareButtonsProps {
 function InviteShareButtons({ isDisabled, isCopied, onShare }: InviteShareButtonsProps) {
   const { t } = useTranslation('invite');
   const fontScaledSize = useFontScaledSize();
+  const kakaoIconSize = fontScaledSize(KAKAO_ICON_SIZE);
+  const iconSize = fontScaledSize(SHARE_ICON_SIZE);
 
   return (
-    <VStack gap={10}>
+    <VStack gap={8}>
       <Button
         testID="invite-share-kakao"
         className="bg-kakao"
         isDisabled={isDisabled}
         onPress={() => onShare('kakao')}
       >
-        <KakaoIcon width={fontScaledSize(20)} height={fontScaledSize(20)} />
+        <KakaoIcon width={kakaoIconSize} height={kakaoIconSize} />
         <Button.Label className="text-black">{t('share.kakao')}</Button.Label>
       </Button>
 
-      <SecondaryShareActions
-        copyLink={
-          <InviteSecondaryShareButton
-            icon={
-              isCopied ? (
-                <CheckIcon
-                  width={fontScaledSize(18)}
-                  height={fontScaledSize(18)}
-                  colorClassName="text-accent"
-                />
-              ) : (
-                <CopyIcon
-                  width={fontScaledSize(18)}
-                  height={fontScaledSize(18)}
-                  colorClassName="text-foreground"
-                />
-              )
-            }
-            testID="invite-share-copy-link"
-            label={t('share.copyLink')}
-            isDisabled={isDisabled}
-            onPress={() => onShare('copy_link')}
-          />
-        }
-        system={
-          <InviteSecondaryShareButton
-            icon={
-              <ShareIcon
-                width={fontScaledSize(18)}
-                height={fontScaledSize(18)}
-                colorClassName="text-foreground"
-              />
-            }
-            testID="invite-share-system"
-            label={t('share.system')}
-            isDisabled={isDisabled}
-            onPress={() => onShare('system')}
-          />
-        }
-      />
+      {/* 글자가 커서 한 줄에 둘이 들어가지 않으면 다음 줄로 내려간다 */}
+      <HStack gap={8} wrap="wrap">
+        <Button
+          testID="invite-share-copy-link"
+          size="md"
+          variant="tertiary"
+          className={HALF_BUTTON_CLASS_NAME}
+          isDisabled={isDisabled}
+          onPress={() => onShare('copy_link')}
+        >
+          {isCopied ? (
+            <CheckIcon width={iconSize} height={iconSize} colorClassName="text-accent" />
+          ) : (
+            <CopyIcon width={iconSize} height={iconSize} colorClassName="text-foreground" />
+          )}
+          <Button.Label>{t('share.copyLink')}</Button.Label>
+        </Button>
+        <Button
+          testID="invite-share-system"
+          size="md"
+          variant="tertiary"
+          className={HALF_BUTTON_CLASS_NAME}
+          isDisabled={isDisabled}
+          onPress={() => onShare('system')}
+        >
+          <ShareIcon width={iconSize} height={iconSize} colorClassName="text-foreground" />
+          <Button.Label>{t('share.system')}</Button.Label>
+        </Button>
+      </HStack>
     </VStack>
   );
-}
-
-/** 가장 큰 글자 크기에서는 반폭 두 버튼에 라벨이 들어가지 않아 전체 폭으로 세로로 쌓는다 */
-function SecondaryShareActions({ copyLink, system }: { copyLink: ReactNode; system: ReactNode }) {
-  const { fontScale } = useFontScale();
-
-  if (fontScale === 'xlarge') {
-    return (
-      <VStack gap={10}>
-        {copyLink}
-        {system}
-      </VStack>
-    );
-  }
-
-  // Grid의 GridItem은 50% 폭이라 columnGap을 더하면 한 줄을 넘쳐 두 번째 버튼이 다음 줄로 내려간다
-  return (
-    <HStack gap={10}>
-      <Box className="flex-1">{copyLink}</Box>
-      <Box className="flex-1">{system}</Box>
-    </HStack>
-  );
-}
-
-interface InviteSecondaryShareButtonProps extends Omit<
-  ComponentProps<typeof Button>,
-  'children' | 'size' | 'variant'
-> {
-  icon: ReactNode;
-  label: string;
-}
-
-function InviteSecondaryShareButton({ icon, label, ...props }: InviteSecondaryShareButtonProps) {
-  return (
-    <Button size="md" variant="tertiary" {...props}>
-      {icon}
-      <Button.Label>{label}</Button.Label>
-    </Button>
-  );
-}
-
-/** 복사 버튼 아이콘을 잠깐 체크로 바꾼다. 다시 누르면 시간을 새로 센다 */
-function useCopiedFeedback() {
-  const [isCopied, setIsCopied] = useState(false);
-  const [hideCopied] = useState(() => debounce(() => setIsCopied(false), COPIED_FEEDBACK_MS));
-
-  useEffect(() => () => hideCopied.cancel(), [hideCopied]);
-
-  const showCopied = () => {
-    setIsCopied(true);
-    hideCopied();
-  };
-
-  return [isCopied, showCopied] as const;
 }

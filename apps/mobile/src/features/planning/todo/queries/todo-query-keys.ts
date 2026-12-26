@@ -1,6 +1,7 @@
 import { type InfiniteData, queryOptions } from '@tanstack/react-query';
 
 import type { DailyCompletionsResult } from '../domains/daily-completion.model';
+import type { FriendTodoListResult } from '../domains/friend-todo.model';
 import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
@@ -62,8 +63,9 @@ export const TODO_QUERY_KEYS = {
 
   friendLists: () => [...TODO_QUERY_KEYS.all, 'friend'] as const,
   friendListByDate: ({ userId, date }: { userId: string; date: string }) =>
-    queryOptions<TodoListResult>({ queryKey: [...TODO_QUERY_KEYS.friendLists(), { userId, date }] })
-      .queryKey,
+    queryOptions<FriendTodoListResult>({
+      queryKey: [...TODO_QUERY_KEYS.friendLists(), { userId, date }],
+    }).queryKey,
 
   friendCompletionsByRange: ({
     userId,

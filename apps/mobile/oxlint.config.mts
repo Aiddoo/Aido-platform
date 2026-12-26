@@ -420,6 +420,9 @@ export default defineConfig({
         'src/features/voice/components/{voice-note-recorder,voice-note-result}/**',
         'app/(app)/voice-notes/**',
         'app/(app)/(tabs)/(me,todos)/settings/voice-storage.tsx',
+        'src/features/social/{friend,invite,moderation,nudge}/**',
+        'app/invite/**',
+        'app/**/{friends,invite-welcome,nudges,users}/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
@@ -520,7 +523,6 @@ export default defineConfig({
             // *BottomSheet·*Row로 바꿀 이름. 그 화면을 고치는 PR이 자기 줄을 지우고 D16에서 빈 목록이 된다
             allowNames: [
               'TodoCommentItem', // D05
-              'NudgeMessageSheet', // D09
               'ProfileAvatarButtonImageSheet', // D11
               'MyPageMenuItem', // D11
               'WhatsNewMenuItem', // D11
@@ -740,7 +742,6 @@ export default defineConfig({
         'src/shared/ui/route-bottom-sheet/route-bottom-sheet.tsx',
         'src/features/assistant/suggestion/components/suggestion-category-bottom-sheet.tsx',
         'src/features/planning/todo-import/hooks/use-open-category-target-sheet.tsx',
-        'src/features/social/invite/components/invite-welcome-bottom-sheet.tsx',
         'src/features/social/nudge/components/nudge-thanks-bottom-sheet.tsx',
         'src/features/social/nudge/components/todo-thanks-summary.tsx',
       ],

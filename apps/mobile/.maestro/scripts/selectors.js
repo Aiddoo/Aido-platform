@@ -100,7 +100,7 @@ output.ids = {
     tagSubmit: 'friend-tag-submit',
   },
   // app/invite/index.tsx, src/features/social/invite/components/invite-card-actions.tsx,
-  // src/features/social/invite/components/invite-welcome-bottom-sheet.tsx
+  // app/(app)/invite-welcome/[friendId].tsx
   invite: {
     codeInput: 'invite-code-input',
     codeSubmit: 'invite-code-submit',

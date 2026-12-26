@@ -235,6 +235,14 @@
     "completeOn": "{{date}} 다 했어요",
     "empty": "비어 있어요"
   },
+  "friendDaySummary": {
+    "remaining": "<name/><lead>님</lead><count/><unit>개 남았어요</unit>",
+    "remainingLabel": "{{name}}님, 남은 할 일 {{count}}개",
+    "complete": "<name/><lead>님</lead><unit>다 했어요</unit>",
+    "completeLabel": "{{name}}님, 다 했어요",
+    "day": "<name/><unit>님의 하루</unit>",
+    "dayLabel": "{{name}}님의 하루"
+  },
   "carryOver": {
     "title": "어제 남은 할 일 {{count}}개",
     "move": "가져오기",
@@ -245,16 +253,28 @@
     "emptyTitle": "친구가 아직 할 일을 만들지 않았어요",
     "nudge": "콕 찌르기",
     "alreadyNudged": "이미 콕 찔렀어요",
+    "nudgeAgainAt": "{{time}}부터 다시 콕 찌를 수 있어요",
     "unavailableTitle": "지금은 볼 수 없는 피드예요",
-    "unavailableDescription": "친구 관계가 바뀌었을 수 있어요",
-    "backToMyFeed": "내 피드로 가기"
+    "backToMyFeed": "내 할 일로 가기",
+    "nudgeLabel": {
+      "AVAILABLE": "{{title}}, 콕 찌르기",
+      "SENT": "{{title}}, 이미 콕 찔렀어요"
+    }
+  },
+  "remindNudge": {
+    "send": "콕",
+    "sent": "보냈어요",
+    "label": {
+      "AVAILABLE": "{{name}}님 콕 찌르기",
+      "SENT": "{{name}}님에게 콕을 보냈어요",
+      "UNAVAILABLE": "{{name}}님의 할 일을 골라 콕 찌르기"
+    }
   },
   "nudge": {
     "limitSpentTitle": "오늘 콕 찌르기를 다 썼어요",
-    "prompt": "친구에게 <highlight>콕</highlight> 응원을 보내볼까요?",
-    "hintPrefix": "오늘을 함께하고 싶다면",
-    "hintSuffix": "을 눌러 마음을 전해보세요",
-    "remaining": "오늘 {{count}}번 남았어요",
+    "hint": "<paw/><label>눌러 콕 응원하기</label>",
+    "hintLabel": "발바닥을 눌러 콕 응원하기",
+    "remaining": "오늘 콕 {{count}}번 남았어요",
     "sheetTitle": "친구에게 콕 응원 보내기",
     "whenTodo": "이 할 일을 함께 응원해요: {{title}}",
     "placeholder": "(선택) 네 속도로 해도 괜찮아. 응원할게!",
@@ -376,8 +396,8 @@
     "unavailable": "지금은 이 콕에 답할 수 없어요",
     "unavailableDescription": "친구 관계나 할 일의 공개 범위가 바뀌었을 수 있어요",
     "unavailableTodo": "지금은 볼 수 없는 할 일이에요",
-    "from": "{{name}}님이 보낸 응원",
-    "to": "{{name}}님에게 보낸 응원",
+    "from": "{{name}}님 · {{time}}",
+    "to": "{{name}}님에게 · {{time}}",
     "openTodo": "할 일 보기",
     "completed": "완료한 할 일이에요",
     "replyTitle": "친구에게 한마디 전해볼까요?",
@@ -406,7 +426,6 @@
     "alreadyThanked": "이미 고마운 마음을 전했어요",
     "thanksLoadError": "응원해준 친구들을 불러오지 못했어요",
     "encouragementTitle": "오늘도 네 속도로, 응원할게!",
-    "replyCompletionHint": "답장으로 할 일이 완료되지는 않아요",
     "completedThanksHint": "해냈네요! 응원해준 친구에게 고마움을 전해볼까요?",
     "thanksSelectionHint": "이 목록의 친구 모두에게 전해요. 이후 받은 콕에는 따로 고마움을 전할 수 있어요.",
     "thanksSendCount": "{{count}}명에게 고마움 전하기",

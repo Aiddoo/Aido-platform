@@ -9,7 +9,10 @@ import {
   createTodoCategoryListDto,
   createTodoCategorySummaryDto,
 } from '@src/features/planning/category/__tests__/todo-category.fixtures';
-import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
+import {
+  createFriendsListDto,
+  createReceivedRequestsDto,
+} from '@src/features/social/friend/__tests__/friend.fixtures';
 import { createWeatherReportDto } from '@src/features/weather/__tests__/weather-report.fixtures';
 import { createHttpClientStub, respondByPath } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
@@ -44,6 +47,9 @@ export function createTodoServer({ todosByDate = {}, get = {} }: TodoServerOptio
       'v1/invites/availability': ok({ enabled: false }),
       'v1/memos': ok({ items: [], pagination: { nextCursor: null, hasNext: false, size: 1 } }),
       'v1/follows/friends': ok(createFriendsListDto({ friends: [], totalCount: 0 })),
+      'v1/follows/requests/received': ok(
+        createReceivedRequestsDto({ requests: [], totalCount: 0 }),
+      ),
       'v1/todo-categories': ok(createTodoCategoryListDto()),
       'v1/todos': ok(
         createTodoListResponseDto({ items: todosByDate[String(params.startDate)] ?? [] }),
