@@ -14,19 +14,27 @@ interface AvatarProps extends AvatarRootProps {
 
 export function Avatar({ isSelected, className, children, ...props }: AvatarProps) {
   const isSelectable = isSelected != null;
+  const avatar = (
+    <HeroUIAvatar
+      className={cn(
+        isSelectable && 'border-2',
+        isSelectable && (isSelected ? 'border-accent' : 'border-separator'),
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </HeroUIAvatar>
+  );
+
+  // 고르지 않는 아바타는 싸지 않는다. 싸면 밖에서 준 자리(`absolute`)가 안쪽 상자에서만 먹는다
+  if (!isSelectable) {
+    return avatar;
+  }
 
   return (
-    <Box className={cn(isSelectable && 'relative overflow-visible')}>
-      <HeroUIAvatar
-        className={cn(
-          isSelectable && 'border-2',
-          isSelectable && (isSelected ? 'border-accent' : 'border-separator'),
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </HeroUIAvatar>
+    <Box className="relative overflow-visible">
+      {avatar}
       {isSelected && <SelectedBadge />}
     </Box>
   );
