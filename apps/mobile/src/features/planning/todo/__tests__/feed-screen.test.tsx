@@ -811,6 +811,11 @@ describe('FeedScreen', () => {
 
     const waitToSettle = () => act(() => jest.advanceTimersByTimeAsync(SETTLE_WAIT_MS));
 
+    // React Native의 Jest mock은 처음부터 mock 함수라 `restoreMocks`가 되돌리지 않는다. 켠 채 두면 뒤에 도는 테스트가 이어받는다
+    afterEach(() => {
+      jest.mocked(AccessibilityInfo.isScreenReaderEnabled).mockResolvedValue(false);
+    });
+
     it('체크하면 잠깐 제자리에 있다가 아래로 내려가고, 풀면 원래 자리로 돌아온다', async () => {
       // Given
       await renderFeedWithMemory(WORKOUT, READING, WALK);
@@ -889,7 +894,7 @@ describe('FeedScreen', () => {
 
     it('스크린리더를 쓰면 읽던 줄이 사라지지 않게 화면을 떠날 때 내려간다', async () => {
       // Given
-      jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+      jest.mocked(AccessibilityInfo.isScreenReaderEnabled).mockResolvedValue(true);
       const focusChanged = createEventChannel('test-focus');
       let isFocused = true;
       jest.mocked(useIsFocused).mockImplementation(() =>
