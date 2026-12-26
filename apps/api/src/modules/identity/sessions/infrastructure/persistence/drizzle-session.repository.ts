@@ -6,7 +6,7 @@ import { SessionRepositoryPort } from "#api/modules/identity/sessions/applicatio
 import { SessionId } from "#api/modules/identity/sessions/domain/session-id.vo";
 import type { Session } from "#api/modules/identity/sessions/domain/session.aggregate";
 import type { RevokeReason } from "#api/modules/identity/sessions/domain/sessions.constants";
-import { hasPushRegistrationForSessionCondition } from "#api/modules/notification/push-devices/notification-push-devices.public";
+import { hasPushRegistrationForSessionCondition } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { session } from "#api/platform/database/schema/index";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";

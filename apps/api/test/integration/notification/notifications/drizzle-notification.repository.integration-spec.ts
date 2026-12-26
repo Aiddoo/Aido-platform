@@ -10,8 +10,12 @@ import { NotificationNotificationsQueriesModule } from "#api/modules/notificatio
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { user } from "#api/platform/database/schema/index";
+import { ClockPort } from "#api/shared/application/ports/clock.port";
+import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { describeNotificationRepositoryContract } from "#test/contracts/notification/notification-repository.contract";
+import { FixedClock } from "#test/doubles/platform/fixed-clock";
+import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import {
   createNotificationDraftFixture,
@@ -21,6 +25,8 @@ import {
 } from "#test/fixtures/notification/notification.fixture";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
+
+const NOW = Temporal.Instant.from("2028-02-26T12:00:00Z");
 
 describe("DrizzleNotificationRepository·Reader (실제 PostgreSQL)", () => {
   let database: TestDatabase;
@@ -66,8 +72,10 @@ describe("DrizzleNotificationRepository·Reader (실제 PostgreSQL)", () => {
       providers: [
         { provide: TransactionHost, useValue: transactionHost },
         { provide: CacheStorePort, useValue: cache },
+        { provide: JobQueuePort, useValue: new InMemoryJobQueue() },
+        { provide: ClockPort, useValue: new FixedClock(NOW) },
       ],
-      exports: [TransactionHost, CacheStorePort],
+      exports: [TransactionHost, CacheStorePort, JobQueuePort, ClockPort],
     })
     class InfrastructureModule {}
     const module = await Test.createTestingModule({

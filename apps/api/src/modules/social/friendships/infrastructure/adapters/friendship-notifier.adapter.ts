@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
-import { NotificationQueueAdapter } from "#api/modules/notification/notifications/notification-notifications-jobs.public";
+import { NotificationEventQueuePort } from "#api/modules/notification/notifications/notification-notifications-queries.public";
 
 import type {
   FirstFriendMilestoneNotification,
@@ -11,31 +11,23 @@ import type {
 
 @Injectable()
 export class FriendshipNotifierAdapter implements FriendshipNotifierPort {
-  readonly #queue: NotificationQueueAdapter;
+  readonly #notificationEventQueue: NotificationEventQueuePort;
 
-  constructor(queue: NotificationQueueAdapter) {
-    this.#queue = queue;
+  constructor(notificationEventQueue: NotificationEventQueuePort) {
+    this.#notificationEventQueue = notificationEventQueue;
   }
 
   notifyFollowNew(payload: FollowNewNotification): Promise<void> {
-    return this.#queue.enqueueFollowNew({
-      followerId: payload.followerId.value,
-      followingId: payload.followingId.value,
-      followerName: payload.followerName,
-    });
+    return this.#notificationEventQueue.enqueueFollowNew(payload);
   }
 
   notifyFollowMutual(payload: FollowMutualNotification): Promise<void> {
-    return this.#queue.enqueueFollowMutual({
-      userId: payload.userId.value,
-      friendId: payload.friendId.value,
-      friendName: payload.friendName,
-    });
+    return this.#notificationEventQueue.enqueueFollowMutual(payload);
   }
 
   notifyFirstFriendMilestone(payload: FirstFriendMilestoneNotification): Promise<void> {
-    return this.#queue.enqueueMilestoneReached({
-      userId: payload.userId.value,
+    return this.#notificationEventQueue.enqueueMilestoneReached({
+      userId: payload.userId,
       milestone: "FIRST_FRIEND",
     });
   }

@@ -1,6 +1,9 @@
 import { Injectable } from "@nestjs/common";
 
-import { NotificationQueueAdapter } from "#api/modules/notification/notifications/notification-notifications-jobs.public";
+import {
+  NotificationEventQueuePort,
+  SentNudgeId,
+} from "#api/modules/notification/notifications/notification-notifications-queries.public";
 
 import type {
   ReminderNudgeNotifierPort,
@@ -9,17 +12,17 @@ import type {
 
 @Injectable()
 export class ReminderNudgeNotifierAdapter implements ReminderNudgeNotifierPort {
-  readonly #notificationQueue: NotificationQueueAdapter;
+  readonly #notificationEventQueue: NotificationEventQueuePort;
 
-  constructor(notificationQueue: NotificationQueueAdapter) {
-    this.#notificationQueue = notificationQueue;
+  constructor(notificationEventQueue: NotificationEventQueuePort) {
+    this.#notificationEventQueue = notificationEventQueue;
   }
 
   notifyNudgeSent(notification: ReminderNudgeSentNotification): Promise<void> {
-    return this.#notificationQueue.enqueueNudgeSent({
-      nudgeId: notification.nudgeId.value,
-      senderId: notification.senderId.value,
-      receiverId: notification.receiverId.value,
+    return this.#notificationEventQueue.enqueueNudgeSent({
+      nudgeId: SentNudgeId.reconstitute(notification.nudgeId.value),
+      senderId: notification.senderId,
+      receiverId: notification.receiverId,
       senderName: notification.senderName,
       message: notification.message,
     });

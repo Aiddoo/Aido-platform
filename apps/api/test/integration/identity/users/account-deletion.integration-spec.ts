@@ -54,7 +54,6 @@ import { VerificationRepositoryPort } from "#api/modules/identity/verifications/
 import { NodeVerificationCodeSecurityAdapter } from "#api/modules/identity/verifications/infrastructure/adapters/node-verification-code-security.adapter";
 import { VerificationEmailCapAdapter } from "#api/modules/identity/verifications/infrastructure/adapters/verification-email-cap.adapter";
 import { DrizzleVerificationRepository } from "#api/modules/identity/verifications/infrastructure/persistence/drizzle-verification.repository";
-import { NotificationQueueAdapter } from "#api/modules/notification/notifications/notification-notifications-jobs.public";
 import { AdminEventNotifierPort } from "#api/modules/operations/admin-notices/operations-admin-notices.public";
 import { DefaultTodoCategoryProvisionerAdapter } from "#api/modules/planning/todo-categories/infrastructure/adapters/default-todo-category-provisioner.adapter";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
@@ -265,16 +264,6 @@ describe("회원 탈퇴 통합 테스트 (실제 DB)", () => {
           useValue: {
             notifyUserRegistered: () => {},
             notifySubscriptionEvent: () => {},
-          },
-        },
-        {
-          provide: NotificationQueueAdapter,
-          useValue: {
-            enqueueFollowNew: () => {},
-            enqueueFollowMutual: () => {},
-            enqueueNudgeSent: () => {},
-            enqueueCheerSent: () => {},
-            enqueueBillingIssue: () => {},
           },
         },
       ],

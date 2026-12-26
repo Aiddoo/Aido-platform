@@ -17,7 +17,7 @@ import {
   hasTodoBetween,
   todoCompletionsBetween,
 } from "#api/modules/planning/todos/planning-todos-queries.public";
-import { acceptedFriendshipsOf } from "#api/modules/social/friendships/social-friendships.public";
+import { acceptedFriendshipsOf } from "#api/modules/social/friendships/social-friendships-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";

@@ -15,16 +15,14 @@ import { MarketingConsentReconfirmProcessor } from "./infrastructure/jobs/market
 import { MarketingConsentReconfirmScheduler } from "./infrastructure/jobs/marketing-consent-reconfirm.scheduler.js";
 import { NotificationHistoryPurgeProcessor } from "./infrastructure/jobs/notification-history-purge.processor.js";
 import { NotificationHistoryPurgeScheduler } from "./infrastructure/jobs/notification-history-purge.scheduler.js";
-import { NotificationQueueModule } from "./infrastructure/jobs/notification-queue.module.js";
 import { NotificationQueueProcessor } from "./infrastructure/jobs/notification-queue.processor.js";
+import { PushReceiptScheduler } from "./infrastructure/jobs/push-receipt.scheduler.js";
 import { NOTIFICATION_NOTIFICATIONS_PROVIDERS } from "./notification-notifications.providers.js";
 import { NotificationInboxController } from "./presentation/http/v1/notification-inbox.controller.js";
 import { NotificationController } from "./presentation/http/v1/notification.controller.js";
 
 @Module({
-  // 알림 작업 큐는 identity 설정이 이 Module 없이 넣을 수 있도록 따로 둔 jobs Module이다
   imports: [
-    NotificationQueueModule,
     IdentityUserPreferencesModule,
     NotificationPushDevicesModule,
     NotificationPushDispatchesModule,
@@ -33,6 +31,7 @@ import { NotificationController } from "./presentation/http/v1/notification.cont
   providers: [
     ...NOTIFICATION_NOTIFICATIONS_PROVIDERS,
     NotificationQueueProcessor,
+    PushReceiptScheduler,
     MarketingConsentReconfirmScheduler,
     MarketingConsentReconfirmProcessor,
     NotificationHistoryPurgeScheduler,
@@ -46,7 +45,6 @@ import { NotificationController } from "./presentation/http/v1/notification.cont
     NotificationRepositoryPort,
     DeleteActorNotificationsUseCase,
     InvalidateRecipientUnreadCountsUseCase,
-    NotificationQueueModule,
   ],
 })
 export class NotificationNotificationsModule {}

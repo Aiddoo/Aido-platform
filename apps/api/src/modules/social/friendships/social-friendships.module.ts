@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { NotificationQueueModule } from "#api/modules/notification/notifications/notification-notifications-jobs.public";
+import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.public";
 import { SocialUserBlocksQueriesModule } from "#api/modules/social/user-blocks/social-user-blocks.public";
 
 import { FriendshipEstablisherPort } from "./application/ports/friendship-establisher.port.js";
@@ -16,7 +16,7 @@ import { SOCIAL_FRIENDSHIPS_PROVIDERS } from "./social-friendships.providers.js"
   imports: [
     AccessFeatureGrantsQueriesModule,
     IdentityUsersQueriesModule,
-    NotificationQueueModule,
+    NotificationNotificationsQueriesModule,
     SocialUserBlocksQueriesModule,
   ],
   controllers: [FriendRequestController, FollowController],

@@ -9,9 +9,43 @@ const CACHED_READ_IN_PERSISTENCE = [
   "^src/modules/notification/retention-assignments/infrastructure/persistence/drizzle-retention-assignment\\.repository\\.ts$",
 ];
 
+// 아래에서 위로 쌓은 Context 층. 위층은 아래층의 public을 부르고, 아래층은 위층의 -queries만 부른다
+const CONTEXT_LAYERS = [
+  ["identity"],
+  ["access", "weather", "app-config"],
+  ["notification"],
+  ["operations", "support"],
+  ["billing"],
+  ["social"],
+  ["planning"],
+  ["insights", "engagement", "ai-assistance", "notes"],
+  ["voice"],
+];
+
+// 가입·내 정보·탈퇴·이용 한도처럼 여러 Context를 모아 한 요청을 끝내는 slice다. 이 밖의 slice는 위층 Module에 닿지 않는다
+const COMPOSER_SLICES =
+  "^src/modules/(?:identity/(?:users|sessions|linked-accounts|oauth-states|verifications)|access/feature-grants)/";
+const QUERIES_MODULE = "-queries\\.module\\.ts$";
+
+const contextLayerRules = CONTEXT_LAYERS.slice(0, -1).map((contexts, index) => ({
+  name: `context-layer-${index + 1}-not-to-upper-module`,
+  comment:
+    "아래층이 위층의 기능 Module에 닿으면 순환이 한 줄 앞이다. 위층의 값이 필요하면 -queries Module만 부른다.",
+  severity: "error",
+  from: { path: `^src/modules/(?:${contexts.join("|")})/[^/]+/`, pathNot: COMPOSER_SLICES },
+  to: {
+    path: `^src/modules/(?:${CONTEXT_LAYERS.slice(index + 1)
+      .flat()
+      .join("|")})/[^/]+/.*\\.module\\.ts$`,
+    pathNot: QUERIES_MODULE,
+    reachable: true,
+  },
+}));
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    ...contextLayerRules,
     {
       name: "aido-api-subpath-only",
       comment:
@@ -22,10 +56,42 @@ module.exports = {
     },
     {
       name: "no-circular",
-      comment: "파일 import 순환은 ESM에서 부팅 실패로 이어진다. 포트나 이벤트로 끊는다.",
+      comment:
+        "파일 import 순환은 ESM에서 부팅 실패로 이어진다. 타입만 도는 순환도 import 한 줄을 고치면 실행 순환이 된다. 포트나 이벤트로 끊는다.",
       severity: "error",
       from: { path: "^src/" },
-      to: { circular: true, dependencyTypesNot: ["type-only"] },
+      to: { circular: true },
+    },
+    {
+      name: "platform-knows-no-module",
+      comment:
+        "platform은 업무 slice를 모른다. DB schema가 읽는 domain의 값 목록·VO 타입만 연다. health는 app.module만 import해 순환할 수 없어 @Public을 쓴다.",
+      severity: "error",
+      from: { path: "^src/platform/", pathNot: "^src/platform/health/" },
+      to: {
+        path: "^src/modules/",
+        pathNot: "^src/modules/[^/]+/[^/]+/domain/[^/]+\\.(?:constants|vo)\\.ts$",
+      },
+    },
+    {
+      name: "queries-face-is-a-leaf",
+      comment:
+        "조회용 공개 파일(-queries)은 어느 층에서나 열 수 있어 기능 Module에 닿지 않는다. 닿으면 여는 쪽이 모두 순환 한 줄 앞에 선다.",
+      severity: "error",
+      from: { path: "-queries\\.(?:module|public)\\.ts$" },
+      to: {
+        path: "^src/modules/[^/]+/[^/]+/.*\\.module\\.ts$",
+        pathNot: QUERIES_MODULE,
+        reachable: true,
+      },
+    },
+    {
+      name: "db-enum-source-is-leaf",
+      comment:
+        "DB enum의 원본은 값 목록 파일에서 끝난다. 다른 파일을 끌어오면 schema가 순환하고, drizzle-kit은 #api 별칭을 따라가지 못한다.",
+      severity: "error",
+      from: { path: "^src/platform/database/schema/enums\\.schema\\.ts$" },
+      to: { path: "^src/", pathNot: "\\.constants\\.ts$", reachable: true },
     },
     {
       name: "cross-context-only-via-public",

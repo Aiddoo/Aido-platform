@@ -1,11 +1,12 @@
 import { ErrorCode } from "@aido/api/errors";
 
+import { NotificationEventQueueAdapter } from "#api/modules/notification/notifications/infrastructure/adapters/notification-event-queue.adapter";
 import { notificationEventJobKey } from "#api/modules/notification/notifications/infrastructure/jobs/notification-job-keys.constants";
+import { NotificationQueueAdapter } from "#api/modules/notification/notifications/infrastructure/jobs/notification-queue.adapter";
 import {
   NOTIFICATION_QUEUE,
   NotificationJobName,
 } from "#api/modules/notification/notifications/infrastructure/jobs/notification.queue";
-import { NotificationQueueAdapter } from "#api/modules/notification/notifications/notification-notifications-jobs.public";
 import { ApplicationException } from "#api/shared/application/application.exception";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { RecordingAdminEventNotifier } from "#test/doubles/operations/recording-admin-event-notifier";
@@ -34,9 +35,11 @@ function createAdapter(options: { customerConsoleUrl?: string } = {}) {
   };
   const adapter = new SubscriptionEventNotifierAdapter(
     adminEventNotifier,
-    new NotificationQueueAdapter(
-      jobQueue,
-      new FixedClock(Temporal.Instant.from("2028-02-26T12:00:00Z")),
+    new NotificationEventQueueAdapter(
+      new NotificationQueueAdapter(
+        jobQueue,
+        new FixedClock(Temporal.Instant.from("2028-02-26T12:00:00Z")),
+      ),
     ),
     alerts,
     customerConsole,

@@ -8,7 +8,7 @@ import {
   DeleteActorNotificationsUseCase,
   InvalidateRecipientUnreadCountsUseCase,
 } from "#api/modules/notification/notifications/notification-notifications.public";
-import { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices.public";
+import { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
 import { AdminEventNotifierPort } from "#api/modules/operations/admin-notices/operations-admin-notices.public";
 import { TodoActivationReaderPort } from "#api/modules/planning/todos/planning-todos-queries.public";
 import { CheerUsageReaderPort } from "#api/modules/social/cheers/social-cheers.public";

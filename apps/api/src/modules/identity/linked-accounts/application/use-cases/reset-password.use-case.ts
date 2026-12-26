@@ -2,7 +2,7 @@ import { REVOKE_REASON } from "#api/modules/identity/sessions/domain/sessions.co
 import { REQUEST_ORIGIN_DEFAULTS } from "#api/modules/identity/shared/domain/request-metadata.constants";
 import { accountDeleted } from "#api/modules/identity/users/application/users.errors";
 import { SECURITY_EVENT } from "#api/modules/identity/users/domain/users.constants";
-import type { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices.public";
+import type { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";

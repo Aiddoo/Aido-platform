@@ -7,7 +7,7 @@ import type {
   TokenPairClaims,
 } from "#api/modules/identity/sessions/application/ports/token-issuer.port";
 import type { SessionId } from "#api/modules/identity/sessions/domain/session-id.vo";
-import type { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices.public";
+import type { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
 
 export class StubSessionCache implements Pick<
   SessionCachePort,
