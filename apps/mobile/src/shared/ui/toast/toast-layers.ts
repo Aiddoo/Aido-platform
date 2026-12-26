@@ -46,16 +46,14 @@ export function createToastLayers<TRender>({ now }: { now: () => Instant }): Toa
   let sequence = 0;
   let handleSequence = 0;
 
-  function findTopLayer() {
-    return layers.findLast((layer) => !closingLayers.has(layer));
-  }
+  const findTopLayer = () => layers.findLast((layer) => !closingLayers.has(layer));
 
-  function showOn(
+  const showOn = (
     layer: ToastLayer<TRender>,
     { handle, render }: Pick<ShownToast<TRender>, 'handle' | 'render'>,
     durationMs: number,
     isMoved: boolean,
-  ) {
+  ) => {
     sequence += 1;
     const id = `app-toast-${sequence}`;
     shown.set(id, {
@@ -78,9 +76,9 @@ export function createToastLayers<TRender>({ now }: { now: () => Instant }): Toa
       },
       onHide: () => shown.delete(id),
     });
-  }
+  };
 
-  function moveToastsFrom(layer: ToastLayer<TRender>) {
+  const moveToastsFrom = (layer: ToastLayer<TRender>) => {
     const target = findTopLayer();
     const leaving = [...shown].filter(([, toast]) => toast.layer === layer);
     for (const [id, toast] of leaving) {
@@ -90,7 +88,7 @@ export function createToastLayers<TRender>({ now }: { now: () => Instant }): Toa
         showOn(target, toast, remaining, toast.isPresented);
       }
     }
-  }
+  };
 
   return {
     show: (render, durationMs) => {

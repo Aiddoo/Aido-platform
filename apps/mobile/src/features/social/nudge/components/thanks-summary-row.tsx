@@ -68,7 +68,7 @@ export function ThanksSummaryRow(props: ThanksSummaryRowProps) {
   return <ThanksSummaryRow.Preview {...props} />;
 }
 
-ThanksSummaryRow.Preview = function Preview({ todoId, onOpenThanks }: ThanksSummaryRowProps) {
+function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const { data: thanksPreviewPages } = useSuspenseInfiniteQuery(
@@ -156,7 +156,8 @@ ThanksSummaryRow.Preview = function Preview({ todoId, onOpenThanks }: ThanksSumm
       />
     ))
     .exhaustive();
-};
+}
+ThanksSummaryRow.Preview = ThanksSummaryRowPreview;
 
 interface ThanksSummaryRowErrorProps
   extends QueryErrorFallbackProps, Pick<ComponentProps<typeof InlineAlert>, 'className'> {
@@ -165,11 +166,7 @@ interface ThanksSummaryRowErrorProps
 }
 
 /** 고마움 보내기 입구라 숨기지 않고 같은 자리에 다시 시도·문의를 둔다. 다른 인라인 안내처럼 조용히 알린다 */
-ThanksSummaryRow.Error = function ErrorFallback({
-  reset,
-  onInquiry,
-  className,
-}: ThanksSummaryRowErrorProps) {
+function ThanksSummaryRowError({ reset, onInquiry, className }: ThanksSummaryRowErrorProps) {
   const { t } = useTranslation(['todo', 'common']);
 
   return (
@@ -186,7 +183,8 @@ ThanksSummaryRow.Error = function ErrorFallback({
       }
     />
   );
-};
+}
+ThanksSummaryRow.Error = ThanksSummaryRowError;
 
 function useThanksCelebration(thankedRecipientCount: number) {
   const haptics = useHaptics();

@@ -13,7 +13,7 @@ export function createPushOnboardingGuardStore(): PushOnboardingGuardStore {
   const listeners = new Set<() => void>();
   let state: PushOnboardingGuardState = 'pending';
 
-  function setState(next: PushOnboardingGuardState) {
+  const setState = (next: PushOnboardingGuardState) => {
     if (next === state) {
       return;
     }
@@ -22,7 +22,7 @@ export function createPushOnboardingGuardStore(): PushOnboardingGuardStore {
     for (const listener of currentListeners) {
       listener();
     }
-  }
+  };
 
   return {
     getSnapshot: () => state,

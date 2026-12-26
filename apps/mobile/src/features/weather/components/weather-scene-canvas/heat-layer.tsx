@@ -99,7 +99,7 @@ interface HeatAreaProps {
 }
 
 /** 먼저 그린 열기 물결·불씨를 셰이더로 좌우로 흔들어 아지랑이를 만든다. */
-HeatLayer.Shimmer = function Shimmer({ width, height, time }: HeatAreaProps) {
+function HeatLayerShimmer({ width, height, time }: HeatAreaProps) {
   const start = height * SHIMMER_START;
   const pixelRatio = PixelRatio.get();
   const uniforms = useDerivedValue(() => ({
@@ -117,9 +117,10 @@ HeatLayer.Shimmer = function Shimmer({ width, height, time }: HeatAreaProps) {
       filter={<RuntimeShader source={HEAT_SHIMMER} uniforms={uniforms} />}
     />
   );
-};
+}
+HeatLayer.Shimmer = HeatLayerShimmer;
 
-HeatLayer.Waves = function Waves({ width, height, time }: HeatAreaProps) {
+function HeatLayerWaves({ width, height, time }: HeatAreaProps) {
   const texture = useHeatWaveTexture();
   const seeds = createParticleSeeds(WAVE_COUNT, WAVE_SEED);
   const sprites = range(WAVE_COUNT).map(() =>
@@ -168,9 +169,10 @@ HeatLayer.Waves = function Waves({ width, height, time }: HeatAreaProps) {
       </Rect>
     </Group>
   );
-};
+}
+HeatLayer.Waves = HeatLayerWaves;
 
-HeatLayer.Embers = function Embers({
+function HeatLayerEmbers({
   width,
   height,
   isLowEndDevice,
@@ -213,4 +215,5 @@ HeatLayer.Embers = function Embers({
       sampling={PARTICLE_SAMPLING}
     />
   );
-};
+}
+HeatLayer.Embers = HeatLayerEmbers;

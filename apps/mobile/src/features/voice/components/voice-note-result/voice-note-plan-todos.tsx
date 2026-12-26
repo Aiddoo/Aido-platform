@@ -91,7 +91,7 @@ interface VoiceNotePlanTodosContentsProps extends VoiceNotePlanTodosProps {
 }
 
 /** 고르는 폼. 떠 있는 동안 고친 값을 초안에 남기고, 저장 요청의 키와 저장한 사실도 초안에 남긴다 */
-VoiceNotePlanTodos.Contents = function Contents({
+function VoiceNotePlanTodosContents({
   planDraft,
   fallbackCategoryId,
   onMemoChanged,
@@ -181,15 +181,15 @@ VoiceNotePlanTodos.Contents = function Contents({
       )}
     />
   );
-};
+}
+VoiceNotePlanTodos.Contents = VoiceNotePlanTodosContents;
 
-VoiceNotePlanTodos.Loading = function Loading({
-  className,
-}: Pick<VoiceNotePlanTodosProps, 'className'>) {
+function VoiceNotePlanTodosLoading({ className }: Pick<VoiceNotePlanTodosProps, 'className'>) {
   return <PlanReview.Loading className={className} />;
-};
+}
+VoiceNotePlanTodos.Loading = VoiceNotePlanTodosLoading;
 
-VoiceNotePlanTodos.Applied = function Applied() {
+function VoiceNotePlanTodosApplied() {
   const { t } = useTranslation(['voiceNote', 'voicePlan']);
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
@@ -215,8 +215,10 @@ VoiceNotePlanTodos.Applied = function Applied() {
       testID="voice-note-applied"
     />
   );
-};
+}
+VoiceNotePlanTodos.Applied = VoiceNotePlanTodosApplied;
 
-VoiceNotePlanTodos.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function VoiceNotePlanTodosError({ reset }: QueryErrorFallbackProps) {
   return <QueryErrorFallback reset={reset} />;
-};
+}
+VoiceNotePlanTodos.Error = VoiceNotePlanTodosError;

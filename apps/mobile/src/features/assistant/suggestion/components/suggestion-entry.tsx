@@ -78,7 +78,7 @@ export function SuggestionEntry({ shouldShowHint = true, hintDismissKey }: Sugge
 
 type SuggestionEntryContentsProps = Omit<InfoCardProps, 'label' | 'isPremiumOnly'>;
 
-SuggestionEntry.Contents = function Contents({ onPress, ...props }: SuggestionEntryContentsProps) {
+function SuggestionEntryContents({ onPress, ...props }: SuggestionEntryContentsProps) {
   const { t } = useTranslation(['todo', 'ai']);
   const router = useRouter();
   const push = useSingleTap(router.push);
@@ -115,14 +115,16 @@ SuggestionEntry.Contents = function Contents({ onPress, ...props }: SuggestionEn
       }}
     />
   );
-};
+}
+SuggestionEntry.Contents = SuggestionEntryContents;
 
-SuggestionEntry.Loading = function Loading() {
+function SuggestionEntryLoading() {
   const { t } = useTranslation('todo');
   return <InfoCard label={t('feed.loading')} />;
-};
+}
+SuggestionEntry.Loading = SuggestionEntryLoading;
 
-SuggestionEntry.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function SuggestionEntryError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'ai']);
   const router = useRouter();
   const push = useSingleTap(router.push);
@@ -138,7 +140,8 @@ SuggestionEntry.Error = function ErrorFallback({ error, reset }: QueryErrorFallb
   }
 
   return <InfoCard label={t('todo:feed.suggestionsRetry')} onPress={reset} />;
-};
+}
+SuggestionEntry.Error = SuggestionEntryError;
 
 interface AiUpdateCoachmarkProps {
   /** 무료와 프리미엄(체험·유예·관리자 포함)은 쓸 수 있는 것이 달라 입구가 고른 문구를 받는다 */

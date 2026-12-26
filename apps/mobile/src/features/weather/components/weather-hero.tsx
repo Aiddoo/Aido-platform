@@ -163,7 +163,7 @@ export function WeatherHero() {
 }
 
 /** 기기 위치 지명일 때만 보이고, 권한을 확인하지 못해 직전 위치를 쓰면 현재 위치가 아니라 마지막 위치로 적는다 */
-WeatherHero.LocationLabel = function LocationLabel({
+function WeatherHeroLocationLabel({
   countryCode,
   district,
   isLastKnown,
@@ -200,10 +200,11 @@ WeatherHero.LocationLabel = function LocationLabel({
       </Text>
     </HStack>
   );
-};
+}
+WeatherHero.LocationLabel = WeatherHeroLocationLabel;
 
 /** 크기는 앱 글자 크기와 무관한 display 토큰을 쓰고 세 자리만 76으로 줄인다 */
-WeatherHero.Temperature = function Temperature({ reading }: { reading: TemperatureReading }) {
+function WeatherHeroTemperature({ reading }: { reading: TemperatureReading }) {
   const digits = String(reading.magnitude);
   const isLong = digits.length >= LONG_TEMPERATURE_LENGTH;
   const fontSize = isLong ? LONG_TEMPERATURE_FONT_SIZE : DISPLAY_FONT_SIZE;
@@ -240,10 +241,11 @@ WeatherHero.Temperature = function Temperature({ reading }: { reading: Temperatu
       </Box>
     </HStack>
   );
-};
+}
+WeatherHero.Temperature = WeatherHeroTemperature;
 
 /** 큰 기온 옆의 작은 영하 기호·도 기호. 숫자 크기에 비례한 크기와 높이로 놓인다. */
-WeatherHero.TemperatureSymbol = function TemperatureSymbol({
+function WeatherHeroTemperatureSymbol({
   fontSize,
   symbol,
   value,
@@ -267,14 +269,11 @@ WeatherHero.TemperatureSymbol = function TemperatureSymbol({
       {value}
     </Text>
   );
-};
+}
+WeatherHero.TemperatureSymbol = WeatherHeroTemperatureSymbol;
 
 /** 오늘 남은 시간 예보는 오늘 항목에만 있어 있을 때만 한 줄로 보여 준다. */
-WeatherHero.RestOfDay = function RestOfDay({
-  restOfDay,
-}: {
-  restOfDay: NonNullable<ForecastDay['restOfDay']>;
-}) {
+function WeatherHeroRestOfDay({ restOfDay }: { restOfDay: NonNullable<ForecastDay['restOfDay']> }) {
   const { t } = useTranslation('weather');
   return (
     <Text size="b4" align="center" className="mt-1 text-on-sky/[0.78]" style={HERO_TEXT_SHADOW}>
@@ -284,16 +283,11 @@ WeatherHero.RestOfDay = function RestOfDay({
       })}
     </Text>
   );
-};
+}
+WeatherHero.RestOfDay = WeatherHeroRestOfDay;
 
 /** 30분 넘게 갱신되지 않은 데이터는 오류가 아니라 받은 시각만 조용히 알린다. */
-WeatherHero.StaleNotice = function StaleNotice({
-  fetchedAt,
-  now,
-}: {
-  fetchedAt: Instant;
-  now: Instant;
-}) {
+function WeatherHeroStaleNotice({ fetchedAt, now }: { fetchedAt: Instant; now: Instant }) {
   const { t } = useTranslation('weather');
   const dateFormat = useDateFormatContext();
   return (
@@ -301,9 +295,10 @@ WeatherHero.StaleNotice = function StaleNotice({
       {t('hero.stale', { relative: formatRelativeTimeLabel(fetchedAt, now, dateFormat) })}
     </Text>
   );
-};
+}
+WeatherHero.StaleNotice = WeatherHeroStaleNotice;
 
-WeatherHero.Loading = function Loading() {
+function WeatherHeroLoading() {
   return (
     <VStack align="center" gap={4}>
       <TextSkeleton size="b4" className="w-16 opacity-40" />
@@ -313,4 +308,5 @@ WeatherHero.Loading = function Loading() {
       <TextSkeleton size="t3" className="w-36 opacity-40" />
     </VStack>
   );
-};
+}
+WeatherHero.Loading = WeatherHeroLoading;

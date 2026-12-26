@@ -75,7 +75,7 @@ export function NotificationSettingsLinks(props: SettingsSectionProps) {
 }
 
 /** 아이콘과 이름은 받기 전에도 같은 자리에 그려 값만 채워진다 */
-NotificationSettingsLinks.Loading = function Loading(props: SettingsSectionProps) {
+function NotificationSettingsLinksLoading(props: SettingsSectionProps) {
   const { t } = useTranslation('notification');
 
   return (
@@ -99,4 +99,5 @@ NotificationSettingsLinks.Loading = function Loading(props: SettingsSectionProps
       />
     </SettingsListGroup>
   );
-};
+}
+NotificationSettingsLinks.Loading = NotificationSettingsLinksLoading;

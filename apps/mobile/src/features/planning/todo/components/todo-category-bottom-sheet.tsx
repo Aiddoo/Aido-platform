@@ -24,7 +24,7 @@ export function TodoCategoryBottomSheet(props: TodoCategoryBottomSheetProps) {
   );
 }
 
-TodoCategoryBottomSheet.CategoryForm = function CategoryForm({ onClose }: { onClose: () => void }) {
+function TodoCategoryBottomSheetCategoryForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('todo');
   const todo = useSuspenseSheetTodo({ onMissing: onClose });
   const changeCategory = useMutation(useChangeTodoCategoryMutationOptions());
@@ -36,12 +36,10 @@ TodoCategoryBottomSheet.CategoryForm = function CategoryForm({ onClose }: { onCl
   }
 
   const changeTodoCategory = async (input: { categoryId: number }, scope?: TodoUpdateScope) => {
+    // 조건이 든 try는 React Compiler가 이 컴포넌트를 건너뛰게 해 인자를 밖에서 만든다
+    const variables = { todoId: todo.id, input, ...(scope != null && { scope }) };
     try {
-      await changeCategory.mutateAsync({
-        todoId: todo.id,
-        input,
-        ...(scope != null && { scope }),
-      });
+      await changeCategory.mutateAsync(variables);
       onClose();
     } catch {
       // 실패 안내와 보고는 mutation의 meta.errorFeedback이 맡는다
@@ -75,6 +73,7 @@ TodoCategoryBottomSheet.CategoryForm = function CategoryForm({ onClose }: { onCl
       />
     </TodoScopeStep>
   );
-};
+}
+TodoCategoryBottomSheet.CategoryForm = TodoCategoryBottomSheetCategoryForm;
 
 TodoCategoryBottomSheet.Loading = CategoryPickForm.Loading;

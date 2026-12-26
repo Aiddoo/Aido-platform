@@ -250,7 +250,7 @@ interface AiConsentPromptActionsProps {
 }
 
 /** 동의 저장은 버튼이 맡고, 실패하면 토스트로 알리고 시트를 그대로 둔다 */
-AiConsentPrompt.Actions = function Actions({ onAgree, onLater }: AiConsentPromptActionsProps) {
+function AiConsentPromptActions({ onAgree, onLater }: AiConsentPromptActionsProps) {
   const { t } = useTranslation('ai');
   const { fontScale } = useFontScale();
   const updateConsent = useMutation(useUpdateAiDataSharingConsentMutationOptions());
@@ -297,7 +297,8 @@ AiConsentPrompt.Actions = function Actions({ onAgree, onLater }: AiConsentPrompt
       <Box className="flex-1">{agree}</Box>
     </HStack>
   );
-};
+}
+AiConsentPrompt.Actions = AiConsentPromptActions;
 
 interface ConsentItemProps {
   icon: ReactNode;

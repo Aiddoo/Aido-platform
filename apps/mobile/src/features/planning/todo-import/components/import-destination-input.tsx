@@ -103,7 +103,7 @@ interface CardProps extends Omit<
 }
 
 /** 넘쳐도 막지 않고 몇 개를 건너뛰는지 경고로 알린다(서버가 가까운 날짜부터 넣는다) */
-ImportDestinationInput.Card = function Card({
+function ImportDestinationInputCard({
   appearance,
   placement,
   errorMessage,
@@ -172,10 +172,11 @@ ImportDestinationInput.Card = function Card({
       </VStack>
     </PressableFeedback>
   );
-};
+}
+ImportDestinationInput.Card = ImportDestinationInputCard;
 
 /** 받은 뒤와 같은 테두리·두 줄 높이 */
-ImportDestinationInput.Loading = function Loading() {
+function ImportDestinationInputLoading() {
   return (
     <VStack className="gap-1 rounded-2xl border-2 border-gray-3 bg-gray-1 px-4 py-3">
       <HStack align="center" gap={8}>
@@ -185,10 +186,11 @@ ImportDestinationInput.Loading = function Loading() {
       <TextSkeleton size="b4" className="w-40" />
     </VStack>
   );
-};
+}
+ImportDestinationInput.Loading = ImportDestinationInputLoading;
 
 /** 카드 자리에서 다시 시도한다 */
-ImportDestinationInput.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function ImportDestinationInputError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('todoImport');
 
   return (
@@ -198,4 +200,5 @@ ImportDestinationInput.Error = function ErrorFallback({ reset }: QueryErrorFallb
       className="rounded-2xl bg-gray-1 px-4 py-3"
     />
   );
-};
+}
+ImportDestinationInput.Error = ImportDestinationInputError;

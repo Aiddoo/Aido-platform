@@ -32,7 +32,7 @@ interface UserListItemProps extends Omit<ListRowProps, 'left' | 'contents'> {
   profileImage: string | null;
 }
 
-UserList.Item = function Item({
+function UserListItem({
   displayName,
   subtitle: subtitleText,
   userTag,
@@ -60,7 +60,8 @@ UserList.Item = function Item({
       {...props}
     />
   );
-};
+}
+UserList.Item = UserListItem;
 
 interface UserListLoadingProps {
   rows?: number;
@@ -71,7 +72,7 @@ interface UserListLoadingProps {
   scrollProps?: ScrollViewProps;
 }
 
-UserList.Loading = function Loading({
+function UserListLoading({
   rows = 3,
   hasSubtitle = false,
   right,
@@ -91,20 +92,23 @@ UserList.Loading = function Loading({
       ))}
     </UserList>
   );
-};
+}
+UserList.Loading = UserListLoading;
 
-UserList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function UserListError({ reset }: QueryErrorFallbackProps) {
   return (
     <ScreenCenter>
       <QueryErrorFallback reset={reset} />
     </ScreenCenter>
   );
-};
+}
+UserList.Error = UserListError;
 
-UserList.Empty = function Empty(props: ComponentProps<typeof Result>) {
+function UserListEmpty(props: ComponentProps<typeof Result>) {
   return (
     <ScreenCenter>
       <Result {...props} />
     </ScreenCenter>
   );
-};
+}
+UserList.Empty = UserListEmpty;

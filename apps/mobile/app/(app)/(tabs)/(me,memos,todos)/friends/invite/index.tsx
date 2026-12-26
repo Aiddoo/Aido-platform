@@ -150,7 +150,7 @@ export default function MyInviteScreen() {
 }
 
 /** 초대가 꺼졌으면 블록마다 쓸 수 없음 안내를, 그 밖의 실패는 다시 시도·문의를 한 번만 보인다 */
-MyInviteScreen.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function MyInviteScreenError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('invite');
 
   if (isInviteDisabledError(error)) {
@@ -170,7 +170,8 @@ MyInviteScreen.Error = function ErrorFallback({ error, reset }: QueryErrorFallba
       <QueryErrorFallback title={t('result.loadFailed.title')} reset={reset} />
     </Box>
   );
-};
+}
+MyInviteScreen.Error = MyInviteScreenError;
 
 function RewardLine({ label, value }: { label: string; value: string }) {
   const { t } = useTranslation('invite');

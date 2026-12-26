@@ -57,7 +57,7 @@ interface WeatherAlertItemProps {
   now: Instant;
 }
 
-WeatherAlerts.Item = function Item({
+function WeatherAlertsItem({
   alert,
   isInEffect,
   otherCount,
@@ -131,8 +131,10 @@ WeatherAlerts.Item = function Item({
       </WeatherCard>
     </PressableFeedback>
   );
-};
+}
+WeatherAlerts.Item = WeatherAlertsItem;
 
-WeatherAlerts.Empty = function Empty() {
+function WeatherAlertsEmpty() {
   return null;
-};
+}
+WeatherAlerts.Empty = WeatherAlertsEmpty;

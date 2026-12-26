@@ -143,7 +143,7 @@ export function ReportList({ trend, thisWeekRecord }: ReportListProps) {
 }
 
 /** 영수증 안에서 화면과 함께 스크롤되는 목록이라 끝에 닿을 때가 아니라 눌러서 이어 받는다 */
-ReportList.More = function More({
+function ReportListMore({
   hasError,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'children'> & { hasError: boolean }) {
@@ -161,7 +161,8 @@ ReportList.More = function More({
       </Button>
     </VStack>
   );
-};
+}
+ReportList.More = ReportListMore;
 
 interface ReportListLatestProps {
   report: AiReport;
@@ -171,7 +172,7 @@ interface ReportListLatestProps {
   testID?: string;
 }
 
-ReportList.Latest = function Latest({ report, href, trend, testID }: ReportListLatestProps) {
+function ReportListLatest({ report, href, trend, testID }: ReportListLatestProps) {
   const { t } = useTranslation('ai');
   const router = useRouter();
   // Item과 같은 이유로 Link와 같은 navigate를 쓴다
@@ -223,7 +224,8 @@ ReportList.Latest = function Latest({ report, href, trend, testID }: ReportListL
       </Link.Menu>
     </Link>
   );
-};
+}
+ReportList.Latest = ReportListLatest;
 
 interface ReportListItemProps {
   report: AiReport;
@@ -231,7 +233,7 @@ interface ReportListItemProps {
   isLast?: boolean;
 }
 
-ReportList.Item = function Item({ report, href, isLast = false }: ReportListItemProps) {
+function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
   const { t } = useTranslation('ai');
   const router = useRouter();
   // Link가 navigate로 열어 같은 상세는 한 번만 쌓인다. 안쪽 버튼·메뉴도 같은 동사여야 겹쳐 쌓이지 않는다
@@ -312,9 +314,10 @@ ReportList.Item = function Item({ report, href, isLast = false }: ReportListItem
       </Link.Menu>
     </Link>
   );
-};
+}
+ReportList.Item = ReportListItem;
 
-ReportList.Free = function Free({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
+function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
   const { t } = useTranslation('ai');
   const { trackEvent } = useTrack();
   const router = useRouter();
@@ -390,9 +393,10 @@ ReportList.Free = function Free({ thisWeekRecord }: { thisWeekRecord: ReactNode 
       </Button>
     </VStack>
   );
-};
+}
+ReportList.Free = ReportListFree;
 
-ReportList.Loading = function Loading() {
+function ReportListLoading() {
   return (
     <VStack gap={20}>
       <VStack className="gap-4 rounded-2xl bg-white p-4">
@@ -441,16 +445,18 @@ ReportList.Loading = function Loading() {
       </VStack>
     </VStack>
   );
-};
+}
+ReportList.Loading = ReportListLoading;
 
 /** 화면에 오류 하나만 보이게 상태 줄·추세까지 감싼 경계가 쓴다 */
-ReportList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function ReportListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('ai');
 
   return <QueryErrorFallback title={t('report.loadFailed.report')} reset={reset} />;
-};
+}
+ReportList.Error = ReportListError;
 
-ReportList.Empty = function Empty({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
+function ReportListEmpty({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
   const { t } = useTranslation('ai');
   const [reportType] = useReportType();
   const { timezone } = useDateFormatContext();
@@ -473,7 +479,8 @@ ReportList.Empty = function Empty({ thisWeekRecord }: { thisWeekRecord: ReactNod
       )}
     </VStack>
   );
-};
+}
+ReportList.Empty = ReportListEmpty;
 
 export function RecentCompletionTrend() {
   const { trackEvent } = useTrack();
@@ -503,7 +510,7 @@ export function RecentCompletionTrend() {
   );
 }
 
-RecentCompletionTrend.Loading = function Loading() {
+function RecentCompletionTrendLoading() {
   const { t } = useTranslation('ai');
 
   return (
@@ -514,13 +521,15 @@ RecentCompletionTrend.Loading = function Loading() {
       <CompletionTrendLine.Loading />
     </VStack>
   );
-};
+}
+RecentCompletionTrend.Loading = RecentCompletionTrendLoading;
 
-RecentCompletionTrend.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function RecentCompletionTrendError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('ai');
 
   return <QueryErrorFallback.Inline message={t('report.loadFailed.trend')} reset={reset} />;
-};
+}
+RecentCompletionTrend.Error = RecentCompletionTrendError;
 
 interface CompletionTrendProps {
   /** 오래된 주부터 온다 */
@@ -611,7 +620,7 @@ export function ThisWeekRecord({ access }: ThisWeekRecordProps) {
   );
 }
 
-ThisWeekRecord.GuideTooltip = function GuideTooltip({ description }: { description: string }) {
+function ThisWeekRecordGuideTooltip({ description }: { description: string }) {
   const { t } = useTranslation('ai');
   const fontScaledSize = useFontScaledSize();
   const [isOpen, setIsOpen] = useState(false);
@@ -640,9 +649,10 @@ ThisWeekRecord.GuideTooltip = function GuideTooltip({ description }: { descripti
       <HintPopoverContent placement="bottom" align="start" description={description} />
     </Popover>
   );
-};
+}
+ThisWeekRecord.GuideTooltip = ThisWeekRecordGuideTooltip;
 
-ThisWeekRecord.Loading = function Loading() {
+function ThisWeekRecordLoading() {
   return (
     <VStack gap={16}>
       <TextSkeleton size="b3" className="w-32" />
@@ -652,13 +662,15 @@ ThisWeekRecord.Loading = function Loading() {
       </VStack>
     </VStack>
   );
-};
+}
+ThisWeekRecord.Loading = ThisWeekRecordLoading;
 
-ThisWeekRecord.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function ThisWeekRecordError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('ai');
 
   return <QueryErrorFallback.Inline message={t('report.loadFailed.thisWeek')} reset={reset} />;
-};
+}
+ThisWeekRecord.Error = ThisWeekRecordError;
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (

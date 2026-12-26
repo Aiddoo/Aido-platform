@@ -170,7 +170,7 @@ export function TodoCommentThreadList(props: TodoCommentThreadListProps) {
 }
 
 /** 할 일 본문과 댓글 수·정렬. 댓글과 함께 스크롤된다. 상세를 기다리는 동안은 목록을 감싼 경계 하나(`TodoCommentPane`)가 받는다 */
-TodoCommentThreadList.Header = function Header() {
+function TodoCommentThreadListHeader() {
   return (
     <>
       {/* oxlint-disable-next-line aido/spacing-scale -- 할 일 상세 머리 세로 여백. 규격 단계 사이 18px을 쓴다 */}
@@ -183,10 +183,11 @@ TodoCommentThreadList.Header = function Header() {
       <TodoCommentThreadList.Toolbar />
     </>
   );
-};
+}
+TodoCommentThreadList.Header = TodoCommentThreadListHeader;
 
 /** 댓글 수와 정렬. 상세를 기다리지 않아 로딩 중에도 같은 자리에 그린다 */
-TodoCommentThreadList.Toolbar = function Toolbar() {
+function TodoCommentThreadListToolbar() {
   const [todoId] = useTodoId();
   const [sort, setSort] = useTodoCommentSort();
   const { trackEvent } = useTrack();
@@ -207,7 +208,8 @@ TodoCommentThreadList.Toolbar = function Toolbar() {
       />
     </HStack>
   );
-};
+}
+TodoCommentThreadList.Toolbar = TodoCommentThreadListToolbar;
 
 interface TodoCommentThreadListSortBarProps {
   value: TodoCommentSort;
@@ -215,7 +217,7 @@ interface TodoCommentThreadListSortBarProps {
   isLoading?: boolean;
 }
 
-TodoCommentThreadList.SortBar = function SortBar({
+function TodoCommentThreadListSortBar({
   value,
   onChange,
   isLoading = false,
@@ -287,7 +289,8 @@ TodoCommentThreadList.SortBar = function SortBar({
       </MenuContent>
     </Menu>
   );
-};
+}
+TodoCommentThreadList.SortBar = TodoCommentThreadListSortBar;
 
 interface TodoCommentThreadListItemProps {
   thread: TodoCommentThread;
@@ -295,7 +298,7 @@ interface TodoCommentThreadListItemProps {
 }
 
 /** 한 묶음: 댓글과 그 답글. 목록이 행을 재활용해도 메뉴·좋아요 상태가 다른 댓글로 넘어가지 않게 댓글마다 key로 새로 만든다. 연결선은 댓글 아바타 아래에서 마지막 답글(또는 더 보기)까지 이어진다 */
-TodoCommentThreadList.Item = function Item({ thread, anchor }: TodoCommentThreadListItemProps) {
+function TodoCommentThreadListItem({ thread, anchor }: TodoCommentThreadListItemProps) {
   const hasReplies = TodoCommentThreadPolicy.hasReplies(thread);
 
   return (
@@ -306,13 +309,11 @@ TodoCommentThreadList.Item = function Item({ thread, anchor }: TodoCommentThread
       )}
     </VStack>
   );
-};
+}
+TodoCommentThreadList.Item = TodoCommentThreadListItem;
 
 /** 펼치면 그 자리에서 답글 페이지를 이어 붙여 위 행은 움직이지 않고 아래로만 늘어난다 */
-TodoCommentThreadList.Replies = function Replies({
-  thread,
-  anchor,
-}: TodoCommentThreadListItemProps) {
+function TodoCommentThreadListReplies({ thread, anchor }: TodoCommentThreadListItemProps) {
   const { t } = useTranslation('todoComment');
   const { resolvedLanguage } = useLanguage();
   const { todoId } = thread.comment;
@@ -438,9 +439,10 @@ TodoCommentThreadList.Replies = function Replies({
       )}
     </VStack>
   );
-};
+}
+TodoCommentThreadList.Replies = TodoCommentThreadListReplies;
 
-TodoCommentThreadList.Loading = function Loading() {
+function TodoCommentThreadListLoading() {
   return (
     <KeyboardScrollView style={styles.fallbackScrollView} showsVerticalScrollIndicator={false}>
       {/* oxlint-disable-next-line aido/spacing-scale -- 할 일 상세 머리 세로 여백. 규격 단계 사이 18px을 쓴다 */}
@@ -456,9 +458,10 @@ TodoCommentThreadList.Loading = function Loading() {
       </VStack>
     </KeyboardScrollView>
   );
-};
+}
+TodoCommentThreadList.Loading = TodoCommentThreadListLoading;
 
-TodoCommentThreadList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function TodoCommentThreadListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('todoComment');
 
   return (
@@ -469,9 +472,10 @@ TodoCommentThreadList.Error = function ErrorFallback({ reset }: QueryErrorFallba
       </HStack>
     </KeyboardScrollView>
   );
-};
+}
+TodoCommentThreadList.Error = TodoCommentThreadListError;
 
-TodoCommentThreadList.Empty = function Empty() {
+function TodoCommentThreadListEmpty() {
   const { t } = useTranslation('todoComment');
 
   return (
@@ -479,7 +483,8 @@ TodoCommentThreadList.Empty = function Empty() {
       <Result icon={<CommentIllustration size="block" />} title={t('list.emptyDescription')} />
     </Box>
   );
-};
+}
+TodoCommentThreadList.Empty = TodoCommentThreadListEmpty;
 
 function CommentCount() {
   const { t } = useTranslation('todoComment');

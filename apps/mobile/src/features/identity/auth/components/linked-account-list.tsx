@@ -86,7 +86,7 @@ export function LinkedAccountList() {
   );
 }
 
-LinkedAccountList.Loading = function Loading() {
+function LinkedAccountListLoading() {
   return (
     <SettingsListGroup>
       <ProviderRow.Loading />
@@ -108,7 +108,8 @@ LinkedAccountList.Loading = function Loading() {
       <ProviderRow.Loading />
     </SettingsListGroup>
   );
-};
+}
+LinkedAccountList.Loading = LinkedAccountListLoading;
 
 LinkedAccountList.Error = SettingsListGroup.Error;
 
@@ -213,7 +214,7 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
   );
 }
 
-ProviderRow.Loading = function Loading() {
+function ProviderRowLoading() {
   return (
     <HStack align="center" gap={12} className="px-4 py-4">
       <Skeleton className="size-10 rounded-full dark:bg-gray-2" />
@@ -224,4 +225,5 @@ ProviderRow.Loading = function Loading() {
       <Skeleton className="h-8 w-16 rounded-lg dark:bg-gray-2" />
     </HStack>
   );
-};
+}
+ProviderRow.Loading = ProviderRowLoading;

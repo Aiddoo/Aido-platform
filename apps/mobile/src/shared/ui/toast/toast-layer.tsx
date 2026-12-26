@@ -100,7 +100,7 @@ export function SheetToastLayer({ children }: { children: ReactNode }) {
 }
 
 /** 면을 쌓고, 닫히기 시작하면 새 토스트를 아래 면에 띄우고 보이던 토스트를 그때 옮기게 route 안에 알린다 */
-SheetToastLayer.Registration = function Registration({
+function SheetToastLayerRegistration({
   onClosingChange,
   children,
 }: {
@@ -125,7 +125,8 @@ SheetToastLayer.Registration = function Registration({
       {children}
     </ToastLayerClosingContext>
   );
-};
+}
+SheetToastLayer.Registration = SheetToastLayerRegistration;
 
 /** heroui가 토스트를 그려 화면에 오른 때를 면 묶음에 알린다. 오르기 전에 옮겨진 토스트는 옮긴 면에서 처음 뜨는 것처럼 움직인다 */
 function PresentedToast({

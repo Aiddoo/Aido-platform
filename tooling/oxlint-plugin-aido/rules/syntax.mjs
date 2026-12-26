@@ -104,7 +104,29 @@ function isModuleArrowValue(value) {
   return render != null && unwrap(render).type === 'ArrowFunctionExpression';
 }
 
-// 모듈 수준 함수는 function 선언이다. 화살표는 Service 필드, 컴포넌트 안 핸들러, 인라인 콜백만 쓴다
+function isInsideFunction(node) {
+  let current = node.parent;
+  while (current != null) {
+    if (isFunction(current) || current.type === 'FunctionDeclaration') {
+      return true;
+    }
+    current = current.parent;
+  }
+  return false;
+}
+
+/** 화살표로 쓸 수 없거나(generator·overload) 화살표면 좁히기가 흐려지는(타입 가드) 함수 */
+function needsFunctionDeclaration(node) {
+  return (
+    node.generator ||
+    node.returnType?.typeAnnotation.type === 'TSTypePredicate' ||
+    (node.parent.body ?? []).some(
+      (sibling) => sibling.type === 'TSDeclareFunction' && sibling.id?.name === node.id?.name,
+    )
+  );
+}
+
+// 모듈 수준 함수는 function 선언, 함수 안의 함수는 const 화살표다
 const functionDeclaration = {
   meta: { type: 'suggestion' },
   createOnce(context) {
@@ -126,6 +148,11 @@ const functionDeclaration = {
       Program(program) {
         for (const statement of program.body) {
           check(statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement);
+        }
+      },
+      FunctionDeclaration(node) {
+        if (isInsideFunction(node) && !needsFunctionDeclaration(node)) {
+          context.report({ node, message: '함수 안의 함수는 const 화살표로 씁니다.' });
         }
       },
     };

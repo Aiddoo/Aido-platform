@@ -90,7 +90,7 @@ interface WaitingForNextRunProps extends NextAnalysisProps {
 }
 
 /** 제안 줄이 바로 아래 이어져 행동 줄 자리를 두지 않는다 */
-SuggestionStatus.HasSuggestions = function HasSuggestions({ count }: { count: number }) {
+function SuggestionStatusHasSuggestions({ count }: { count: number }) {
   const { t } = useTranslation('ai');
   return (
     <SuggestionStatus.Message
@@ -98,9 +98,10 @@ SuggestionStatus.HasSuggestions = function HasSuggestions({ count }: { count: nu
       description={t('suggestions.status.hasSuggestionsDescription')}
     />
   );
-};
+}
+SuggestionStatus.HasSuggestions = SuggestionStatusHasSuggestions;
 
-SuggestionStatus.Analyzing = function Analyzing() {
+function SuggestionStatusAnalyzing() {
   const { t } = useTranslation('ai');
   return (
     <SuggestionStatus.Message
@@ -112,9 +113,10 @@ SuggestionStatus.Analyzing = function Analyzing() {
       </SuggestionStatus.ActionRow>
     </SuggestionStatus.Message>
   );
-};
+}
+SuggestionStatus.Analyzing = SuggestionStatusAnalyzing;
 
-SuggestionStatus.DoneForToday = function DoneForToday({ nextAnalysisAt }: NextAnalysisProps) {
+function SuggestionStatusDoneForToday({ nextAnalysisAt }: NextAnalysisProps) {
   const { t } = useTranslation('ai');
   return (
     <NextAnalysisMessage
@@ -122,9 +124,10 @@ SuggestionStatus.DoneForToday = function DoneForToday({ nextAnalysisAt }: NextAn
       nextAnalysisAt={nextAnalysisAt}
     />
   );
-};
+}
+SuggestionStatus.DoneForToday = SuggestionStatusDoneForToday;
 
-SuggestionStatus.NoPatternFound = function NoPatternFound({ nextAnalysisAt }: NextAnalysisProps) {
+function SuggestionStatusNoPatternFound({ nextAnalysisAt }: NextAnalysisProps) {
   const { t } = useTranslation('ai');
   return (
     <NextAnalysisMessage
@@ -132,11 +135,10 @@ SuggestionStatus.NoPatternFound = function NoPatternFound({ nextAnalysisAt }: Ne
       nextAnalysisAt={nextAnalysisAt}
     />
   );
-};
+}
+SuggestionStatus.NoPatternFound = SuggestionStatusNoPatternFound;
 
-SuggestionStatus.UnavailableToday = function UnavailableToday({
-  nextAnalysisAt,
-}: NextAnalysisProps) {
+function SuggestionStatusUnavailableToday({ nextAnalysisAt }: NextAnalysisProps) {
   const { t } = useTranslation('ai');
   return (
     <NextAnalysisMessage
@@ -144,9 +146,10 @@ SuggestionStatus.UnavailableToday = function UnavailableToday({
       nextAnalysisAt={nextAnalysisAt}
     />
   );
-};
+}
+SuggestionStatus.UnavailableToday = SuggestionStatusUnavailableToday;
 
-SuggestionStatus.NeedsMoreTodos = function NeedsMoreTodos() {
+function SuggestionStatusNeedsMoreTodos() {
   const { t } = useTranslation('ai');
   const dateFormatContext = useDateFormatContext();
   // 할 일을 쓰는 원래 자리인 오늘 피드에서 시트를 열어 만든 할 일이 바로 뒤에 보이게 한다
@@ -169,9 +172,10 @@ SuggestionStatus.NeedsMoreTodos = function NeedsMoreTodos() {
       </SuggestionStatus.ActionRow>
     </SuggestionStatus.Message>
   );
-};
+}
+SuggestionStatus.NeedsMoreTodos = SuggestionStatusNeedsMoreTodos;
 
-SuggestionStatus.NeedsAiConsent = function NeedsAiConsent() {
+function SuggestionStatusNeedsAiConsent() {
   const { t } = useTranslation('ai');
   const aiConsent = useAiDataSharingConsentGate();
   const { data: consent } = useSuspenseQuery(useGetConsentQueryOptions());
@@ -194,9 +198,10 @@ SuggestionStatus.NeedsAiConsent = function NeedsAiConsent() {
       </SuggestionStatus.ActionRow>
     </SuggestionStatus.Message>
   );
-};
+}
+SuggestionStatus.NeedsAiConsent = SuggestionStatusNeedsAiConsent;
 
-SuggestionStatus.WaitingForNextRun = function WaitingForNextRun({
+function SuggestionStatusWaitingForNextRun({
   canRequestNow,
   nextAnalysisAt,
 }: WaitingForNextRunProps) {
@@ -227,7 +232,8 @@ SuggestionStatus.WaitingForNextRun = function WaitingForNextRun({
       )}
     </NextAnalysisMessage>
   );
-};
+}
+SuggestionStatus.WaitingForNextRun = SuggestionStatusWaitingForNextRun;
 
 interface MessageProps {
   title: string;
@@ -235,7 +241,7 @@ interface MessageProps {
   children?: ReactNode;
 }
 
-SuggestionStatus.Message = function Message({ title, description, children }: MessageProps) {
+function SuggestionStatusMessage({ title, description, children }: MessageProps) {
   return (
     <StatusLayout
       title={
@@ -258,7 +264,8 @@ SuggestionStatus.Message = function Message({ title, description, children }: Me
       {children}
     </StatusLayout>
   );
-};
+}
+SuggestionStatus.Message = SuggestionStatusMessage;
 
 interface NextAnalysisValueProps extends Omit<
   ComponentProps<typeof SuggestionStatus.Message>,
@@ -269,7 +276,7 @@ interface NextAnalysisValueProps extends Omit<
 }
 
 /** 다음 분석 시각 안내. 받은 표기로 그리고 설정을 조회하지 않는다 */
-SuggestionStatus.NextAnalysis = function NextAnalysis({
+function SuggestionStatusNextAnalysis({
   nextAnalysisAt,
   timeFormat,
   children,
@@ -290,19 +297,21 @@ SuggestionStatus.NextAnalysis = function NextAnalysis({
       <SuggestionStatus.ActionRow>{children}</SuggestionStatus.ActionRow>
     </SuggestionStatus.Message>
   );
-};
+}
+SuggestionStatus.NextAnalysis = SuggestionStatusNextAnalysis;
 
 /** 대기 → 분석 중 → 결과는 폴링으로 제자리에서 바뀌어 비어 있어도 같은 높이를 잡는다 */
-SuggestionStatus.ActionRow = function ActionRow({ children }: { children?: ReactNode }) {
+function SuggestionStatusActionRow({ children }: { children?: ReactNode }) {
   return (
     <>
       <Spacing size={12} />
       <Box className="h-8 items-center justify-center">{children}</Box>
     </>
   );
-};
+}
+SuggestionStatus.ActionRow = SuggestionStatusActionRow;
 
-SuggestionStatus.Free = function Free() {
+function SuggestionStatusFree() {
   const { t } = useTranslation('ai');
   return (
     <SuggestionStatus.Message
@@ -310,17 +319,19 @@ SuggestionStatus.Free = function Free() {
       description={t('suggestions.paywall.description')}
     />
   );
-};
+}
+SuggestionStatus.Free = SuggestionStatusFree;
 
-SuggestionStatus.Loading = function Loading() {
+function SuggestionStatusLoading() {
   return (
     <ScallopedContainer>
       <StatusSkeleton />
     </ScallopedContainer>
   );
-};
+}
+SuggestionStatus.Loading = SuggestionStatusLoading;
 
-SuggestionStatus.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function SuggestionStatusError({ reset }: QueryErrorFallbackProps) {
   return (
     <ScallopedContainer>
       <Box className="px-5 py-6">
@@ -328,7 +339,8 @@ SuggestionStatus.Error = function ErrorFallback({ reset }: QueryErrorFallbackPro
       </Box>
     </ScallopedContainer>
   );
-};
+}
+SuggestionStatus.Error = SuggestionStatusError;
 
 interface StatusLayoutProps {
   title: ReactNode;

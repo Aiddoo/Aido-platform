@@ -50,11 +50,12 @@ export function AmountDueToday(props: Omit<ComponentProps<typeof HStack>, 'child
   );
 }
 
-AmountDueToday.Loading = function Loading(props: Omit<ComponentProps<typeof HStack>, 'children'>) {
+function AmountDueTodayLoading(props: Omit<ComponentProps<typeof HStack>, 'children'>) {
   return (
     <HStack justify="between" align="center" gap={12} {...props}>
       <TextSkeleton size="b3" className="w-24" />
       <TextSkeleton size="t2" className="w-28" />
     </HStack>
   );
-};
+}
+AmountDueToday.Loading = AmountDueTodayLoading;

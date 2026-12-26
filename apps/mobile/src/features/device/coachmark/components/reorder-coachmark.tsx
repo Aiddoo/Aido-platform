@@ -42,7 +42,7 @@ export function ReorderCoachmark({ kind }: { kind: ReorderCoachmarkKind }) {
   return <ReorderCoachmark.Alert kind={kind} accountId={accountId} />;
 }
 
-ReorderCoachmark.Alert = function Alert({
+function ReorderCoachmarkAlert({
   kind,
   accountId,
 }: {
@@ -88,4 +88,5 @@ ReorderCoachmark.Alert = function Alert({
       closeLabel={t('reorderCoachmark.dismiss')}
     />
   );
-};
+}
+ReorderCoachmark.Alert = ReorderCoachmarkAlert;

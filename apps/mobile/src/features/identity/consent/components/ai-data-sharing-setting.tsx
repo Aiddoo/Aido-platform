@@ -96,12 +96,13 @@ export function AiDataSharingSetting(props: SettingsSectionProps) {
   );
 }
 
-AiDataSharingSetting.Loading = function Loading(props: SettingsSectionProps) {
+function AiDataSharingSettingLoading(props: SettingsSectionProps) {
   return (
     <SettingsListGroup {...props}>
       <SettingsListGroup.Toggle.Loading hasDescription />
     </SettingsListGroup>
   );
-};
+}
+AiDataSharingSetting.Loading = AiDataSharingSettingLoading;
 
 AiDataSharingSetting.Error = SettingsListGroup.Error;

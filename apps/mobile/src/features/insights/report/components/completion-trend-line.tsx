@@ -292,7 +292,7 @@ export function CompletionTrendLine({
   );
 }
 
-CompletionTrendLine.Loading = function Loading({ className }: { className?: string }) {
+function CompletionTrendLineLoading({ className }: { className?: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT} className={className}>
       <AspectRatio ratio={COMPLETION_TREND_ASPECT_RATIO}>
@@ -301,10 +301,11 @@ CompletionTrendLine.Loading = function Loading({ className }: { className?: stri
       <TextSkeleton size="e1" />
     </VStack>
   );
-};
+}
+CompletionTrendLine.Loading = CompletionTrendLineLoading;
 
 /** 기록이 없는 주에도 차트와 같은 높이를 남겨 아래 자리가 움직이지 않게 한다 */
-CompletionTrendLine.Empty = function Empty({ message }: { message: string }) {
+function CompletionTrendLineEmpty({ message }: { message: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT}>
       <AspectRatio ratio={COMPLETION_TREND_ASPECT_RATIO}>
@@ -319,7 +320,8 @@ CompletionTrendLine.Empty = function Empty({ message }: { message: string }) {
       </Text>
     </VStack>
   );
-};
+}
+CompletionTrendLine.Empty = CompletionTrendLineEmpty;
 
 /** 기준선 왼쪽 끝 위의 완료율. 점은 왼쪽 여백(insetLeft) 오른쪽에만 있어 겹치지 않는다 */
 function GuideLabel({ guide }: { guide: TrendGuide }) {

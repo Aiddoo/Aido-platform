@@ -129,11 +129,7 @@ interface TermsAgreementItemProps extends Omit<ComponentProps<typeof ControlFiel
   onPressLink?: () => void;
 }
 
-TermsAgreementBottomSheet.Item = function Item({
-  label,
-  onPressLink,
-  ...props
-}: TermsAgreementItemProps) {
+function TermsAgreementBottomSheetItem({ label, onPressLink, ...props }: TermsAgreementItemProps) {
   const fontScaledSize = useFontScaledSize();
 
   return (
@@ -163,4 +159,5 @@ TermsAgreementBottomSheet.Item = function Item({
       </HStack>
     </ControlField>
   );
-};
+}
+TermsAgreementBottomSheet.Item = TermsAgreementBottomSheetItem;

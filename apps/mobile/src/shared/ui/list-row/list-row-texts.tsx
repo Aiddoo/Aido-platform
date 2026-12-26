@@ -68,7 +68,7 @@ interface ListRowTextsLoadingProps {
   bottomProps?: TextSkeletonProps;
 }
 
-ListRowTexts.Loading = function Loading({
+function ListRowTextsLoading({
   type,
   topProps,
   middleProps,
@@ -81,4 +81,5 @@ ListRowTexts.Loading = function Loading({
       {type !== '1RowTypeA' && <TextSkeleton size="e1" className="w-16" {...bottomProps} />}
     </VStack>
   );
-};
+}
+ListRowTexts.Loading = ListRowTextsLoading;

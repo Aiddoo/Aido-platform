@@ -52,7 +52,7 @@ interface ContentsProps extends LastTodoImportRowProps {
 }
 
 // 되돌릴 수 있는 동안만 그린다
-LastTodoImportRow.Contents = function Contents({ importId, onExpired, ...props }: ContentsProps) {
+function LastTodoImportRowContents({ importId, onExpired, ...props }: ContentsProps) {
   const { t } = useTranslation('todoImport');
   const now = useMinuteNow();
   const todayKey = useTodayKey();
@@ -89,4 +89,5 @@ LastTodoImportRow.Contents = function Contents({ importId, onExpired, ...props }
       />
     </SettingsListGroup>
   );
-};
+}
+LastTodoImportRow.Contents = LastTodoImportRowContents;

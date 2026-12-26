@@ -180,7 +180,7 @@ export function HourlyForecast() {
 }
 
 /** 문장 속 시각은 위치 벽시계가 기기와 다를 때만 '현지'를 붙인다. 칸마다 붙이면 좁은 칸이 넘쳐 문장에서만 밝힌다. */
-HourlyForecast.Summary = function Summary({
+function HourlyForecastSummary({
   summary,
   context: { t, unit, dateFormat, timeFormat },
   now,
@@ -243,7 +243,8 @@ HourlyForecast.Summary = function Summary({
       {sentence}
     </Text>
   );
-};
+}
+HourlyForecast.Summary = HourlyForecastSummary;
 
 interface HourlyForecastItemProps {
   item: HourlyTimelineItem;
@@ -391,7 +392,7 @@ function CellIcon({ chance, children }: { chance: string | null; children: React
   );
 }
 
-HourlyForecast.Loading = function Loading() {
+function HourlyForecastLoading() {
   return (
     <WeatherCard className="gap-0 px-0 py-3.5">
       <TextSkeleton size="b3" className="mx-4 w-48 opacity-40" />
@@ -408,8 +409,10 @@ HourlyForecast.Loading = function Loading() {
       </Box>
     </WeatherCard>
   );
-};
+}
+HourlyForecast.Loading = HourlyForecastLoading;
 
-HourlyForecast.Empty = function Empty() {
+function HourlyForecastEmpty() {
   return null;
-};
+}
+HourlyForecast.Empty = HourlyForecastEmpty;

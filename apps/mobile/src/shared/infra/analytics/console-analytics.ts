@@ -29,8 +29,6 @@ export function createConsoleAnalytics(): Analytics {
     resetData: (): void => {
       console.info('[Analytics] resetData');
     },
-    getAnalyticsId: (): Promise<string | null> => {
-      return Promise.resolve(null);
-    },
+    getAnalyticsId: (): Promise<string | null> => Promise.resolve(null),
   };
 }

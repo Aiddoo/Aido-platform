@@ -68,12 +68,13 @@ export function AccountActionButtons() {
   );
 }
 
-AccountActionButtons.Loading = function Loading() {
+function AccountActionButtonsLoading() {
   return (
     <Box accessibilityState={{ busy: true }} className="items-center">
       <TextSkeleton size="b4" className="w-40" />
     </Box>
   );
-};
+}
+AccountActionButtons.Loading = AccountActionButtonsLoading;
 
 AccountActionButtons.Error = SettingsListGroup.Error;

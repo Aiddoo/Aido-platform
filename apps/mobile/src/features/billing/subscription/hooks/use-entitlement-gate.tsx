@@ -59,7 +59,7 @@ type UpsellChoice = 'subscribe' | 'alternative' | 'dismiss';
 
 type EntitlementGatePromptOptions = Partial<
   Pick<ComponentProps<typeof PremiumUpsell>, 'title' | 'description'> &
-    Pick<ComponentProps<typeof PremiumUpsell.Actions>, 'alternativeAction'>
+    Pick<PremiumUpsellActionsProps, 'alternativeAction'>
 > & {
   /** 프리미엄 보기를 고르면 페이월로 가기 전에 불린다(아래 시트를 닫는 등) */
   onSubscribe?: () => void;
@@ -282,7 +282,7 @@ interface PremiumUpsellActionsProps {
   onLater: () => void;
 }
 
-PremiumUpsell.Actions = function Actions({
+function PremiumUpsellActions({
   alternativeAction,
   onSubscribe,
   onLater,
@@ -312,10 +312,11 @@ PremiumUpsell.Actions = function Actions({
       </TextButton>
     </VStack>
   );
-};
+}
+PremiumUpsell.Actions = PremiumUpsellActions;
 
 /** 잠긴 기능은 무엇을 여는지, 한도 기능은 사용량과 "무료 → 프리미엄" 숫자, 기간 기능은 그 숫자만 보여 준다 */
-PremiumUpsell.Unlock = function Unlock({ feature }: { feature: EntitlementFeature }) {
+function PremiumUpsellUnlock({ feature }: { feature: EntitlementFeature }) {
   const { t } = useTranslation('subscription');
 
   return match(feature)
@@ -332,16 +333,18 @@ PremiumUpsell.Unlock = function Unlock({ feature }: { feature: EntitlementFeatur
     ))
     .with('CALENDAR_IMPORT', (horizonFeature) => <Comparison feature={horizonFeature} />)
     .exhaustive();
-};
+}
+PremiumUpsell.Unlock = PremiumUpsellUnlock;
 
-PremiumUpsell.Loading = function Loading() {
+function PremiumUpsellLoading() {
   return (
     <VStack gap={16} accessibilityState={{ busy: true }}>
       <Skeleton className="h-2 rounded-full" />
       <Skeleton className="h-16 rounded-2xl" />
     </VStack>
   );
-};
+}
+PremiumUpsell.Loading = PremiumUpsellLoading;
 
 /** 기간마다 다시 생기는 한도를 다 썼을 때만 막대와 다시 생기는 날을 보여 준다 */
 function Usage({ feature }: { feature: PlanLimitFeatureKey }) {

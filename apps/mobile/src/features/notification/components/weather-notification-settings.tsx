@@ -81,7 +81,7 @@ export function WeatherNotificationSettings() {
   );
 }
 
-WeatherNotificationSettings.EnabledToggle = function EnabledToggle() {
+function WeatherNotificationSettingsEnabledToggle() {
   const { t } = useTranslation(['notification', 'auth']);
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const updatePreference = useMutation(useUpdatePreferenceMutationOptions());
@@ -106,12 +106,10 @@ WeatherNotificationSettings.EnabledToggle = function EnabledToggle() {
       isDisabled={!preference.pushEnabled || updatePreference.isPending}
     />
   );
-};
+}
+WeatherNotificationSettings.EnabledToggle = WeatherNotificationSettingsEnabledToggle;
 
-WeatherNotificationSettings.TimeInput = function TimeInput({
-  period,
-  ...props
-}: WeatherTimeInputProps) {
+function WeatherNotificationSettingsTimeInput({ period, ...props }: WeatherTimeInputProps) {
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const updatePreference = useMutation(useUpdatePreferenceMutationOptions());
   const time = WEATHER_TIME[period];
@@ -126,9 +124,10 @@ WeatherNotificationSettings.TimeInput = function TimeInput({
       isDisabled={!PreferencePolicy.canDeliverWeather(preference) || updatePreference.isPending}
     />
   );
-};
+}
+WeatherNotificationSettings.TimeInput = WeatherNotificationSettingsTimeInput;
 
-WeatherNotificationSettings.Loading = function Loading() {
+function WeatherNotificationSettingsLoading() {
   const { t } = useTranslation('notification');
 
   return (
@@ -144,6 +143,7 @@ WeatherNotificationSettings.Loading = function Loading() {
       </SettingsListGroup>
     </>
   );
-};
+}
+WeatherNotificationSettings.Loading = WeatherNotificationSettingsLoading;
 
 WeatherNotificationSettings.Error = SettingsListGroup.Error;

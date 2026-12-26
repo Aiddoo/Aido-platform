@@ -70,7 +70,7 @@ function PaywallBlockedFeature({ className }: BlockedFeatureProps) {
 }
 
 /** 막힌 기능은 라우트 값으로 먼저 알아, 권한을 받는 동안에도 카드 자리를 잡아 둔다 */
-PaywallBlockedFeature.Loading = function Loading({ className }: BlockedFeatureProps) {
+function PaywallBlockedFeatureLoading({ className }: BlockedFeatureProps) {
   const feature = useBlockedFeature();
 
   if (feature == null) {
@@ -91,12 +91,13 @@ PaywallBlockedFeature.Loading = function Loading({ className }: BlockedFeaturePr
       </HStack>
     </VStack>
   );
-};
+}
+PaywallBlockedFeature.Loading = PaywallBlockedFeatureLoading;
 
 // `.Loading`을 단 부속은 함수 선언이어야 TS가 그 속성을 안다
 Paywall.BlockedFeature = PaywallBlockedFeature;
 
-Paywall.RenewalNotice = function RenewalNotice() {
+function PaywallRenewalNotice() {
   const { t } = useTranslation('subscription');
   const store = findSubscriptionStore(process.env.EXPO_OS);
 
@@ -109,9 +110,10 @@ Paywall.RenewalNotice = function RenewalNotice() {
       {t(RENEWAL_NOTICE_KEYS[store])}
     </Text>
   );
-};
+}
+Paywall.RenewalNotice = PaywallRenewalNotice;
 
-Paywall.Terms = function Terms() {
+function PaywallTerms() {
   const { t } = useTranslation('subscription');
   const openUrl = useOpenInAppBrowser();
   const { resolvedLanguage } = useLanguage();
@@ -142,7 +144,8 @@ Paywall.Terms = function Terms() {
       />
     </Text>
   );
-};
+}
+Paywall.Terms = PaywallTerms;
 
 function BlockedFeatureCard({
   feature,

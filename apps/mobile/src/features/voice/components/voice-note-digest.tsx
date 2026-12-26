@@ -67,7 +67,7 @@ export function VoiceNoteDigest({ onMemoChanged }: VoiceNoteDigestProps) {
   );
 }
 
-VoiceNoteDigest.Progress = function Progress() {
+function VoiceNoteDigestProgress() {
   const { t } = useTranslation('voiceNote');
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
@@ -88,9 +88,10 @@ VoiceNoteDigest.Progress = function Progress() {
       </Text>
     </VStack>
   );
-};
+}
+VoiceNoteDigest.Progress = VoiceNoteDigestProgress;
 
-VoiceNoteDigest.Failure = function Failure({ failure }: { failure: VoiceNoteDigestFailure }) {
+function VoiceNoteDigestFailureCard({ failure }: { failure: VoiceNoteDigestFailure }) {
   const { t } = useTranslation(['voiceNote', 'voicePlan']);
 
   return (
@@ -106,7 +107,8 @@ VoiceNoteDigest.Failure = function Failure({ failure }: { failure: VoiceNoteDige
       </Text>
     </SurfaceCard>
   );
-};
+}
+VoiceNoteDigest.Failure = VoiceNoteDigestFailureCard;
 
 interface DigestButtonProps extends Omit<ComponentProps<typeof Button>, 'children'> {
   label: string;
@@ -181,7 +183,7 @@ interface DigestStepProps {
   detail?: string;
 }
 
-DigestProgress.Step = function Step({ label, status, detail }: DigestStepProps) {
+function DigestProgressStep({ label, status, detail }: DigestStepProps) {
   const { t } = useTranslation('voiceNote');
   const fontScaledSize = useFontScaledSize();
   const stateLabel = {
@@ -227,4 +229,5 @@ DigestProgress.Step = function Step({ label, status, detail }: DigestStepProps) 
       )}
     </HStack>
   );
-};
+}
+DigestProgress.Step = DigestProgressStep;

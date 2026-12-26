@@ -153,7 +153,7 @@ interface FriendListItemProps {
   onDelete: (target: FriendRemovalTarget) => void;
 }
 
-FriendList.Item = function Item({ friend, isEditing, onDelete }: FriendListItemProps) {
+function FriendListItem({ friend, isEditing, onDelete }: FriendListItemProps) {
   const drag = useReorderableDrag();
   const isActive = useIsActive();
   const fontScaledSize = useFontScaledSize();
@@ -225,7 +225,8 @@ FriendList.Item = function Item({ friend, isEditing, onDelete }: FriendListItemP
       </HStack>
     </PressableFeedback>
   );
-};
+}
+FriendList.Item = FriendListItem;
 
 interface FriendListLinkProps {
   friendId: string;
@@ -235,12 +236,7 @@ interface FriendListLinkProps {
 }
 
 /** 피드는 다른 탭이라 미리보기는 붙이지 않는다(state-and-routing Link 규칙). 편집 중에는 끌기와 겹치는 메뉴를 붙이지 않는다 */
-FriendList.Link = function FriendLink({
-  friendId,
-  displayName,
-  isEditing,
-  children,
-}: FriendListLinkProps) {
+function FriendListLink({ friendId, displayName, isEditing, children }: FriendListLinkProps) {
   const { t } = useTranslation(['friend', 'todo', 'moderation']);
   const router = useRouter();
   // Link가 navigate로 열어 같은 화면은 한 번만 쌓인다. 메뉴도 같은 동사여야 겹쳐 쌓이지 않는다
@@ -297,7 +293,8 @@ FriendList.Link = function FriendLink({
       )}
     </Link>
   );
-};
+}
+FriendList.Link = FriendListLink;
 
 function FriendModerationMenu({ userId, displayName }: BlockTarget) {
   const { t } = useTranslation('moderation');
@@ -348,7 +345,7 @@ function FriendModerationMenu({ userId, displayName }: BlockTarget) {
   );
 }
 
-FriendList.Loading = function Loading() {
+function FriendListLoading() {
   const fontScaledSize = useFontScaledSize();
   const infoIconSize = fontScaledSize(16);
   return (
@@ -364,11 +361,12 @@ FriendList.Loading = function Loading() {
       }
     />
   );
-};
+}
+FriendList.Loading = FriendListLoading;
 
 FriendList.Error = UserList.Error;
 
-FriendList.Empty = function Empty({ onInvite, inviteWelcomeDays }: FriendListProps) {
+function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
   const { t } = useTranslation(['friend', 'invite']);
   const router = useRouter();
   const push = useSingleTap(router.push);
@@ -402,7 +400,8 @@ FriendList.Empty = function Empty({ onInvite, inviteWelcomeDays }: FriendListPro
       description={t('list.emptyDescription')}
     />
   );
-};
+}
+FriendList.Empty = FriendListEmpty;
 
 function EditModeGuideTooltip() {
   const fontScaledSize = useFontScaledSize();

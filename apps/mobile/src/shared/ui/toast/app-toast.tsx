@@ -69,7 +69,7 @@ interface AppToastSurfaceProps extends Omit<AppToastProps, 'isMoved' | 'toastPro
 }
 
 /** 토스트의 면. 띄우는 층 없이 값만 받아 새 기능 소개의 예시 장면도 같은 모양을 그린다 */
-AppToast.Surface = function Surface({
+function AppToastSurface({
   label,
   description,
   variant = 'default',
@@ -137,4 +137,5 @@ AppToast.Surface = function Surface({
       )}
     </Box>
   );
-};
+}
+AppToast.Surface = AppToastSurface;

@@ -39,7 +39,7 @@ interface ItemProps {
 }
 
 // [서비스] 캘린더 이름들 · 일정 수. 같은 서비스 계정이 둘이면 둘째 줄에 계정을 붙여 가린다
-ImportSourceList.Item = function Item({ group }: ItemProps) {
+function ImportSourceListItem({ group }: ItemProps) {
   const { t } = useTranslation('todoImport');
   const count = t('calendars.itemCount', { count: group.itemCount });
 
@@ -71,4 +71,5 @@ ImportSourceList.Item = function Item({ group }: ItemProps) {
       </Text>
     </HStack>
   );
-};
+}
+ImportSourceList.Item = ImportSourceListItem;

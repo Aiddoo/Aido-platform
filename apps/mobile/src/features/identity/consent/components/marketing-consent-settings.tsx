@@ -55,7 +55,7 @@ export function MarketingConsentSettings({
   );
 }
 
-MarketingConsentSettings.Loading = function Loading(props: SettingsSectionProps) {
+function MarketingConsentSettingsLoading(props: SettingsSectionProps) {
   return (
     <SettingsListGroup {...props}>
       <SettingsListGroup.Toggle.Loading hasDescription />
@@ -63,6 +63,7 @@ MarketingConsentSettings.Loading = function Loading(props: SettingsSectionProps)
       <SettingsListGroup.Toggle.Loading hasDescription />
     </SettingsListGroup>
   );
-};
+}
+MarketingConsentSettings.Loading = MarketingConsentSettingsLoading;
 
 MarketingConsentSettings.Error = SettingsListGroup.Error;

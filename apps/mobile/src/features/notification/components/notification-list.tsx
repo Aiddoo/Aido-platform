@@ -122,7 +122,7 @@ export function NotificationList() {
   );
 }
 
-NotificationList.Item = function Item({ notification, href, onOpen }: NotificationItemProps) {
+function NotificationListItem({ notification, href, onOpen }: NotificationItemProps) {
   const { t } = useTranslation(['notification', 'moderation']);
   const reportCheer = useReportCheer(notification);
   const handlePress = useSingleTap(() => onOpen(notification));
@@ -153,9 +153,10 @@ NotificationList.Item = function Item({ notification, href, onOpen }: Notificati
       />
     </NotificationListRow.Link>
   );
-};
+}
+NotificationList.Item = NotificationListItem;
 
-NotificationList.SectionHeader = function SectionHeader({ section }: { section: DateSectionKey }) {
+function NotificationListSectionHeader({ section }: { section: DateSectionKey }) {
   const { t } = useTranslation('common');
   const labelKeys = {
     today: 'relativeDay.today',
@@ -172,10 +173,11 @@ NotificationList.SectionHeader = function SectionHeader({ section }: { section: 
       </Text>
     </Box>
   );
-};
+}
+NotificationList.SectionHeader = NotificationListSectionHeader;
 
 /** 받은 뒤와 같은 자리에 날짜 머리 한 줄과 행을 그린다. 머리·행 여백은 SectionHeader·행과 같다 */
-NotificationList.Loading = function Loading() {
+function NotificationListLoading() {
   return (
     <ScrollView className="flex-1">
       <Box className="px-4 py-2">
@@ -189,9 +191,10 @@ NotificationList.Loading = function Loading() {
       ))}
     </ScrollView>
   );
-};
+}
+NotificationList.Loading = NotificationListLoading;
 
-NotificationList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function NotificationListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['notification', 'common']);
 
   return (
@@ -199,9 +202,10 @@ NotificationList.Error = function ErrorFallback({ reset }: QueryErrorFallbackPro
       <QueryErrorFallback title={t('notification:list.loadError')} reset={reset} />
     </ScreenCenter>
   );
-};
+}
+NotificationList.Error = NotificationListError;
 
-NotificationList.Empty = function Empty() {
+function NotificationListEmpty() {
   const { t } = useTranslation('notification');
 
   return (
@@ -209,7 +213,8 @@ NotificationList.Empty = function Empty() {
       <Result icon={<NotificationIllustration />} title={t('list.empty')} />
     </ScreenCenter>
   );
-};
+}
+NotificationList.Empty = NotificationListEmpty;
 
 // 목록이 한 번 부르고 행에 넘겨 행마다 게이트·mutation을 만들지 않는다
 function useOpenNotification() {

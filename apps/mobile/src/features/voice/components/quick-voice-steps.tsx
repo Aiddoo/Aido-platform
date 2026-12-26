@@ -329,7 +329,7 @@ export function QuickVoiceReview({
 }
 
 /** 계획을 받기 전 카드 자리. 정리를 기다리는 동안과 카드가 쓰는 조회를 기다리는 동안 같은 모양이다 */
-QuickVoiceReview.Loading = function Loading() {
+function QuickVoiceReviewLoading() {
   return (
     <VStack gap={8}>
       <Skeleton className="h-12 w-full rounded-xl" />
@@ -337,11 +337,13 @@ QuickVoiceReview.Loading = function Loading() {
       <Skeleton className="h-12 w-full rounded-xl" />
     </VStack>
   );
-};
+}
+QuickVoiceReview.Loading = QuickVoiceReviewLoading;
 
-QuickVoiceReview.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function QuickVoiceReviewError({ reset }: QueryErrorFallbackProps) {
   return <QueryErrorFallback reset={reset} />;
-};
+}
+QuickVoiceReview.Error = QuickVoiceReviewError;
 
 interface QuickVoiceFailedProps {
   state: VoiceCaptureState;
@@ -419,10 +421,7 @@ interface QuickVoicePermissionOffProps {
 }
 
 /** 꺼진 채 이어서 말해도 같은 자리에서 멈추므로 설정으로 보낸다. 들은 글자가 있으면 그것만으로 정리할 수 있다 */
-QuickVoiceFailed.PermissionOff = function PermissionOff({
-  canFinish,
-  onFinish,
-}: QuickVoicePermissionOffProps) {
+function QuickVoiceFailedPermissionOff({ canFinish, onFinish }: QuickVoicePermissionOffProps) {
   const { t } = useTranslation(['voice', 'common']);
   const speechSettings = useOpenSpeechSettings();
 
@@ -452,7 +451,8 @@ QuickVoiceFailed.PermissionOff = function PermissionOff({
       )}
     </VStack>
   );
-};
+}
+QuickVoiceFailed.PermissionOff = QuickVoiceFailedPermissionOff;
 
 function LimitMessage({ title, description }: { title: string; description: string }) {
   return (
@@ -503,7 +503,7 @@ function CaptureLayout({ center, right, onClose, testID, children }: CaptureLayo
 type CaptureLayoutHeaderProps = Pick<CaptureLayoutProps, 'center' | 'right' | 'onClose'>;
 
 /** 시트라 네이티브 헤더가 없다. 좁은 창은 오른쪽이 넓어 가운데를 남는 자리의 가운데에 둔다 */
-CaptureLayout.Header = function Header({ center, right, onClose }: CaptureLayoutHeaderProps) {
+function CaptureLayoutHeader({ center, right, onClose }: CaptureLayoutHeaderProps) {
   const { t } = useTranslation(['voice', 'common']);
   const fontScaledSize = useFontScaledSize();
   const isCompact = useWindowSizeClass() === 'compact';
@@ -534,7 +534,8 @@ CaptureLayout.Header = function Header({ center, right, onClose }: CaptureLayout
       </Box>
     </HStack>
   );
-};
+}
+CaptureLayout.Header = CaptureLayoutHeader;
 
 interface LiveTranscriptProps {
   transcript: VoiceTranscript;

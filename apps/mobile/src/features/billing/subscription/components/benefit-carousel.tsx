@@ -286,7 +286,7 @@ function useTrackBenefitViewed(index: number) {
   );
 }
 
-BenefitCarousel.Loading = function Loading() {
+function BenefitCarouselLoading() {
   // 다크에서 카드 바탕(gray-2)과 기본 글 스켈레톤 색이 같아 한 단계 밝은 색으로 그린다
   const color = useResolvedColor('text-gray-3');
 
@@ -301,8 +301,10 @@ BenefitCarousel.Loading = function Loading() {
       <Skeleton className="w-full" style={{ aspectRatio: BENEFIT_ART_RATIO }} />
     </VStack>
   );
-};
+}
+BenefitCarousel.Loading = BenefitCarouselLoading;
 
-BenefitCarousel.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function BenefitCarouselError({ reset }: QueryErrorFallbackProps) {
   return <QueryErrorFallback className="py-4" illustrationSize="block" reset={reset} />;
-};
+}
+BenefitCarousel.Error = BenefitCarouselError;

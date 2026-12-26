@@ -205,7 +205,7 @@ interface TodoCommentItemMoreProps extends Omit<
   isConnectedBelow?: boolean;
 }
 
-TodoCommentItem.More = function More({
+function TodoCommentItemMore({
   label,
   isReply = false,
   isLoading = false,
@@ -246,10 +246,11 @@ TodoCommentItem.More = function More({
       {button}
     </TodoCommentRailRow>
   );
-};
+}
+TodoCommentItem.More = TodoCommentItemMore;
 
 /** 받는 동안 같은 높이를 잡는 한 줄. 답글은 묶음의 마지막 줄로 선을 닫는다 */
-TodoCommentItem.Loading = function Loading({ isReply = false }: { isReply?: boolean }) {
+function TodoCommentItemLoading({ isReply = false }: { isReply?: boolean }) {
   return (
     <TodoCommentRailRow
       kind={isReply ? { type: 'reply', isLast: true } : { type: 'comment', hasReplies: false }}
@@ -264,7 +265,8 @@ TodoCommentItem.Loading = function Loading({ isReply = false }: { isReply?: bool
       </HStack>
     </TodoCommentRailRow>
   );
-};
+}
+TodoCommentItem.Loading = TodoCommentItemLoading;
 
 type TodoCommentRailRowKind =
   | { type: 'comment'; hasReplies: boolean }

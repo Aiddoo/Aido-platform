@@ -76,7 +76,7 @@ export function BlockedUserList() {
   );
 }
 
-BlockedUserList.Item = function Item({ blockedUser }: { blockedUser: BlockedUser }) {
+function BlockedUserListItem({ blockedUser }: { blockedUser: BlockedUser }) {
   const { t } = useTranslation('moderation');
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
@@ -100,10 +100,11 @@ BlockedUserList.Item = function Item({ blockedUser }: { blockedUser: BlockedUser
       }
     />
   );
-};
+}
+BlockedUserList.Item = BlockedUserListItem;
 
 /** 목록이 행을 재활용해도 해제 중 상태가 다른 사용자로 넘어가지 않게 사용자마다 새로 만든다 */
-BlockedUserList.UnblockButton = function UnblockButton({
+function BlockedUserListUnblockButton({
   userId,
   displayName,
 }: {
@@ -139,9 +140,10 @@ BlockedUserList.UnblockButton = function UnblockButton({
       {t('moderation:unblock.action')}
     </Button>
   );
-};
+}
+BlockedUserList.UnblockButton = BlockedUserListUnblockButton;
 
-BlockedUserList.Loading = function Loading() {
+function BlockedUserListLoading() {
   return (
     <VStack className="pt-5">
       <SettingsListGroup>
@@ -160,11 +162,12 @@ BlockedUserList.Loading = function Loading() {
       </SettingsListGroup>
     </VStack>
   );
-};
+}
+BlockedUserList.Loading = BlockedUserListLoading;
 
 BlockedUserList.Error = UserList.Error;
 
-BlockedUserList.Empty = function Empty() {
+function BlockedUserListEmpty() {
   const { t } = useTranslation('moderation');
 
   return (
@@ -175,4 +178,5 @@ BlockedUserList.Empty = function Empty() {
       testID="blocked-users-empty"
     />
   );
-};
+}
+BlockedUserList.Empty = BlockedUserListEmpty;

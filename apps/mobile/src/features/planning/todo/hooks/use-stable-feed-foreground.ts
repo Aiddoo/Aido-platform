@@ -25,13 +25,15 @@ export function useStableFeedForeground({
   const [hasPendingDeepLink, setHasPendingDeepLink] = useState(true);
   const deepLinkReleaseTaskRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    return appLifecycle.subscribe((nextState) => {
-      if (nextState !== 'active') {
-        setHasPendingDeepLink(false);
-      }
-    });
-  }, [appLifecycle]);
+  useEffect(
+    () =>
+      appLifecycle.subscribe((nextState) => {
+        if (nextState !== 'active') {
+          setHasPendingDeepLink(false);
+        }
+      }),
+    [appLifecycle],
+  );
 
   useEffect(() => {
     const releasePendingDeepLinkWhenIdle = () => {

@@ -1,7 +1,7 @@
 import type { AppLogger, DebugLogContext, LogContext } from '@src/core/ports/app-logger';
 
 export function createCompositeLogger(loggers: AppLogger[]): AppLogger {
-  function forEachLogger(write: (logger: AppLogger) => void): void {
+  const forEachLogger = (write: (logger: AppLogger) => void): void => {
     for (const logger of loggers) {
       try {
         write(logger);
@@ -11,7 +11,7 @@ export function createCompositeLogger(loggers: AppLogger[]): AppLogger {
         }
       }
     }
-  }
+  };
 
   return {
     debug: (message: string, context?: DebugLogContext): void => {

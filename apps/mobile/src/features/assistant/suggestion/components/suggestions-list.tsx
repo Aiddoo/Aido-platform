@@ -94,7 +94,7 @@ export function SuggestionsList() {
   );
 }
 
-SuggestionsList.Item = function Item({
+function SuggestionsListItem({
   suggestion,
   timeFormat,
   onMake,
@@ -158,9 +158,10 @@ SuggestionsList.Item = function Item({
       )}
     </Box>
   );
-};
+}
+SuggestionsList.Item = SuggestionsListItem;
 
-SuggestionsList.Free = function Free() {
+function SuggestionsListFree() {
   const router = useRouter();
   const { t } = useTranslation('ai');
   const { trackEvent } = useTrack();
@@ -272,16 +273,18 @@ SuggestionsList.Free = function Free() {
       </Button>
     </VStack>
   );
-};
+}
+SuggestionsList.Free = SuggestionsListFree;
 
-SuggestionsList.Error = function ErrorFallback(props: QueryErrorFallbackProps) {
+function SuggestionsListError(props: QueryErrorFallbackProps) {
   // 한도 스냅샷이 늦어 프리미엄으로 물었지만 서버가 거절했다. 구독 상태를 다시 받는 동안 무료 화면과 같은 구성을 보인다
   if (isSuggestionsPremiumRequiredError(props.error)) {
     return <SuggestionsList.Free />;
   }
 
   return <SuggestionStatus.Error {...props} />;
-};
+}
+SuggestionsList.Error = SuggestionsListError;
 
 interface PendingSuggestionProps {
   suggestion: AiSuggestion;

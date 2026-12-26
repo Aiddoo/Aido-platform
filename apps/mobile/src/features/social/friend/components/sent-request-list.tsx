@@ -53,7 +53,7 @@ export function SentRequestList() {
   );
 }
 
-SentRequestList.Item = function Item({ request }: { request: FriendRequest }) {
+function SentRequestListItem({ request }: { request: FriendRequest }) {
   return (
     <UserList.Item
       displayName={request.name ?? request.userTag}
@@ -61,10 +61,11 @@ SentRequestList.Item = function Item({ request }: { request: FriendRequest }) {
       right={<SentRequestList.CancelButton key={request.id} requestId={request.id} />}
     />
   );
-};
+}
+SentRequestList.Item = SentRequestListItem;
 
 /** 목록이 행을 재활용해도 취소 중 상태가 다른 요청으로 넘어가지 않게 요청마다 새로 만든다 */
-SentRequestList.CancelButton = function CancelButton({ requestId }: { requestId: string }) {
+function SentRequestListCancelButton({ requestId }: { requestId: string }) {
   const { t } = useTranslation('common');
   const cancel = useMutation(useCancelRequestMutationOptions());
 
@@ -80,9 +81,10 @@ SentRequestList.CancelButton = function CancelButton({ requestId }: { requestId:
       {t('actions.cancel')}
     </Button>
   );
-};
+}
+SentRequestList.CancelButton = SentRequestListCancelButton;
 
-SentRequestList.Loading = function Loading() {
+function SentRequestListLoading() {
   return (
     <UserList.Loading
       ListHeaderComponent={
@@ -93,11 +95,13 @@ SentRequestList.Loading = function Loading() {
       right={<Skeleton className="h-8 w-12 rounded-xl" />}
     />
   );
-};
+}
+SentRequestList.Loading = SentRequestListLoading;
 
 SentRequestList.Error = UserList.Error;
 
-SentRequestList.Empty = function Empty() {
+function SentRequestListEmpty() {
   const { t } = useTranslation('friend');
   return <UserList.Empty icon={<FriendIllustration />} title={t('list.emptySent')} />;
-};
+}
+SentRequestList.Empty = SentRequestListEmpty;

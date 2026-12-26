@@ -226,7 +226,7 @@ export function TodoTimePicker({
 
 TodoTimePicker.Error = QueryErrorFallback;
 
-TodoTimePicker.Loading = function Loading() {
+function TodoTimePickerLoading() {
   return (
     <SheetHeaderLayout gap={24} header={<TextSkeleton size="b2" className="w-24 self-center" />}>
       <VStack className="overflow-hidden rounded-xl bg-gray-1 px-1 py-2 dark:bg-gray-2" gap={8}>
@@ -245,7 +245,8 @@ TodoTimePicker.Loading = function Loading() {
       </VStack>
     </SheetHeaderLayout>
   );
-};
+}
+TodoTimePicker.Loading = TodoTimePickerLoading;
 
 /** 저장된 시각이 형식에 맞지 않으면 기본 시각에서 휠을 연다 */
 function toSpinnerTime(time: string): TimeOfDay {

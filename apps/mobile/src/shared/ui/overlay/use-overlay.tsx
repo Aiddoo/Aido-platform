@@ -25,9 +25,7 @@ export function useOverlay(): Overlay {
   const id = useId();
   const generationRef = useRef(0);
 
-  useEffect(() => {
-    return () => controller.unmount(id);
-  }, [controller, id]);
+  useEffect(() => () => controller.unmount(id), [controller, id]);
 
   const mount = <T,>(
     render: OverlayAsyncRender<T>,

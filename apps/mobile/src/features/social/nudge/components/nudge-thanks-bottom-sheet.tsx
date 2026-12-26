@@ -91,7 +91,7 @@ export function NudgeThanksBottomSheet(props: NudgeThanksBottomSheetProps) {
   );
 }
 
-NudgeThanksBottomSheet.Recipients = function Recipients({ onClose }: { onClose: () => void }) {
+function NudgeThanksBottomSheetRecipients({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(['todo', 'common']);
   const fontScaledSize = useFontScaledSize();
   const [todoId] = useTodoId();
@@ -173,13 +173,10 @@ NudgeThanksBottomSheet.Recipients = function Recipients({ onClose }: { onClose: 
       </Button>
     </VStack>
   );
-};
+}
+NudgeThanksBottomSheet.Recipients = NudgeThanksBottomSheetRecipients;
 
-NudgeThanksBottomSheet.Recipient = function Recipient({
-  recipient,
-}: {
-  recipient: NudgeThanksRecipient;
-}) {
+function NudgeThanksBottomSheetRecipient({ recipient }: { recipient: NudgeThanksRecipient }) {
   const name = formatNudgeUserName(recipient.name, recipient.userTag);
 
   return (
@@ -190,9 +187,10 @@ NudgeThanksBottomSheet.Recipient = function Recipient({
       </Text>
     </HStack>
   );
-};
+}
+NudgeThanksBottomSheet.Recipient = NudgeThanksBottomSheetRecipient;
 
-NudgeThanksBottomSheet.Empty = function Empty() {
+function NudgeThanksBottomSheetEmpty() {
   const { t } = useTranslation('todo');
   return (
     <VStack py={24}>
@@ -203,9 +201,10 @@ NudgeThanksBottomSheet.Empty = function Empty() {
       />
     </VStack>
   );
-};
+}
+NudgeThanksBottomSheet.Empty = NudgeThanksBottomSheetEmpty;
 
-NudgeThanksBottomSheet.Error = function ErrorFallback({
+function NudgeThanksBottomSheetError({
   error,
   reset,
   onClose,
@@ -231,9 +230,10 @@ NudgeThanksBottomSheet.Error = function ErrorFallback({
       )}
     </VStack>
   );
-};
+}
+NudgeThanksBottomSheet.Error = NudgeThanksBottomSheetError;
 
-NudgeThanksBottomSheet.Loading = function Loading() {
+function NudgeThanksBottomSheetLoading() {
   return (
     <VStack gap={20}>
       <TextSkeleton size="b3" className="w-full" />
@@ -247,4 +247,5 @@ NudgeThanksBottomSheet.Loading = function Loading() {
       <Skeleton className="h-14 w-full rounded-xl" />
     </VStack>
   );
-};
+}
+NudgeThanksBottomSheet.Loading = NudgeThanksBottomSheetLoading;

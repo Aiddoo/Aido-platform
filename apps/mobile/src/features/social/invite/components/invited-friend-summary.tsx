@@ -65,7 +65,7 @@ export function InvitedFriendSummary() {
   );
 }
 
-InvitedFriendSummary.Loading = function Loading() {
+function InvitedFriendSummaryLoading() {
   return (
     <VStack gap={8} accessibilityState={{ busy: true }}>
       <Box className="min-h-8 justify-center">
@@ -76,9 +76,10 @@ InvitedFriendSummary.Loading = function Loading() {
       ))}
     </VStack>
   );
-};
+}
+InvitedFriendSummary.Loading = InvitedFriendSummaryLoading;
 
-InvitedFriendSummary.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function InvitedFriendSummaryError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('invite');
 
   if (isInviteDisabledError(error)) {
@@ -88,9 +89,10 @@ InvitedFriendSummary.Error = function ErrorFallback({ error, reset }: QueryError
   return (
     <QueryErrorFallback title={t('friendList.loadFailed')} reset={reset} illustrationSize="block" />
   );
-};
+}
+InvitedFriendSummary.Error = InvitedFriendSummaryError;
 
-InvitedFriendSummary.Unavailable = function Unavailable() {
+function InvitedFriendSummaryUnavailable() {
   const { t } = useTranslation('invite');
 
   return (
@@ -98,9 +100,10 @@ InvitedFriendSummary.Unavailable = function Unavailable() {
       <Result icon={<FriendIllustration size="block" />} title={t('friendList.unavailable')} />
     </VStack>
   );
-};
+}
+InvitedFriendSummary.Unavailable = InvitedFriendSummaryUnavailable;
 
-InvitedFriendSummary.Empty = function Empty() {
+function InvitedFriendSummaryEmpty() {
   const { t } = useTranslation('invite');
 
   return (
@@ -110,4 +113,5 @@ InvitedFriendSummary.Empty = function Empty() {
       description={t('friendList.emptyDescription')}
     />
   );
-};
+}
+InvitedFriendSummary.Empty = InvitedFriendSummaryEmpty;

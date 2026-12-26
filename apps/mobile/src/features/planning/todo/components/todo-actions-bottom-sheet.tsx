@@ -60,10 +60,7 @@ interface TodoActionListProps {
   onClose: (next?: SheetRouteExit) => void;
 }
 
-TodoActionsBottomSheet.ActionList = function ActionList({
-  summary: Summary,
-  onClose,
-}: TodoActionListProps) {
+function TodoActionsBottomSheetActionList({ summary: Summary, onClose }: TodoActionListProps) {
   const { t } = useTranslation(['todo', 'common']);
   const todayKey = useTodayKey();
   const [date] = useTodoSheetDateKey();
@@ -228,9 +225,10 @@ TodoActionsBottomSheet.ActionList = function ActionList({
       </VStack>
     </TodoScopeStep>
   );
-};
+}
+TodoActionsBottomSheet.ActionList = TodoActionsBottomSheetActionList;
 
-TodoActionsBottomSheet.Loading = function Loading() {
+function TodoActionsBottomSheetLoading() {
   return (
     <VStack gap={8}>
       {range(7).map((index) => (
@@ -238,7 +236,8 @@ TodoActionsBottomSheet.Loading = function Loading() {
       ))}
     </VStack>
   );
-};
+}
+TodoActionsBottomSheet.Loading = TodoActionsBottomSheetLoading;
 
 /** 화면에서 바로 빼고 되돌리기 토스트가 떠 있는 동안 기다렸다 보낸다. 결과 안내는 `TodoDeletionFeedback`이 한다 */
 function useDeleteTodo() {

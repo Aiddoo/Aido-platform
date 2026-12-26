@@ -15,6 +15,8 @@ const CLOSE_ICON_SIZE = 20;
 /** 닫기 버튼(size-5)은 작게 그리고 손가락 닿는 자리는 44로 맞춘다 */
 const CLOSE_BUTTON_SIZE = 20;
 const CLOSE_HIT_SLOP = getTouchTargetInset(CLOSE_BUTTON_SIZE);
+// 매개변수 기본값에 JSX를 바로 쓰면 React Compiler가 이 컴포넌트를 건너뛴다
+const DEFAULT_IMAGE = <Alert.Indicator />;
 
 type InlineAlertStatus = NonNullable<ComponentProps<typeof Alert>['status']>;
 
@@ -40,7 +42,7 @@ export function InlineAlert({
   status = 'default',
   title,
   description,
-  image = <Alert.Indicator />,
+  image = DEFAULT_IMAGE,
   action,
   onPress,
   pressLabel,

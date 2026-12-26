@@ -127,7 +127,7 @@ function ChipSlot({ children }: PropsWithChildren) {
 type ScheduleChipProps = Omit<ComponentProps<typeof ActionButton>, 'icon' | 'variant'>;
 
 /** 날짜 칩의 모양. 값만 받아 새 기능 소개의 예시 장면도 같은 칩을 그린다 */
-TodoScheduleChips.DateLabel = function DateLabel(props: ScheduleChipProps) {
+function TodoScheduleChipsDateLabel(props: ScheduleChipProps) {
   return (
     <ActionButton
       variant="filled"
@@ -135,14 +135,15 @@ TodoScheduleChips.DateLabel = function DateLabel(props: ScheduleChipProps) {
       {...props}
     />
   );
-};
+}
+TodoScheduleChips.DateLabel = TodoScheduleChipsDateLabel;
 
 interface TimeLabelProps extends ScheduleChipProps {
   /** 미리 알림을 껐다. 울리지 않을 때만 알린다 */
   isMuted?: boolean;
 }
 
-TodoScheduleChips.TimeLabel = function TimeLabel({ isMuted = false, ...props }: TimeLabelProps) {
+function TodoScheduleChipsTimeLabel({ isMuted = false, ...props }: TimeLabelProps) {
   return (
     <ActionButton
       variant="filled"
@@ -152,13 +153,14 @@ TodoScheduleChips.TimeLabel = function TimeLabel({ isMuted = false, ...props }: 
       {...props}
     />
   );
-};
+}
+TodoScheduleChips.TimeLabel = TodoScheduleChipsTimeLabel;
 
 interface DateProps<TValue extends TodoScheduleChipsValue> extends ScheduleChipFieldProps<TValue> {
   isSeriesOccurrence?: boolean;
 }
 
-TodoScheduleChips.Date = function Date<TValue extends TodoScheduleChipsValue>({
+function TodoScheduleChipsDate<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
   onPickerCloseStart,
@@ -189,10 +191,11 @@ TodoScheduleChips.Date = function Date<TValue extends TodoScheduleChipsValue>({
       onPress={handlePress}
     />
   );
-};
+}
+TodoScheduleChips.Date = TodoScheduleChipsDate;
 
 /** 시간 칩. 누르면 시간과 미리 알림을 한 시트에서 고친다 */
-TodoScheduleChips.Time = function Time<TValue extends TodoScheduleChipsValue>({
+function TodoScheduleChipsTime<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
   onPickerCloseStart,
@@ -248,9 +251,10 @@ TodoScheduleChips.Time = function Time<TValue extends TodoScheduleChipsValue>({
       onPress={handlePress}
     />
   );
-};
+}
+TodoScheduleChips.Time = TodoScheduleChipsTime;
 
-TodoScheduleChips.Priority = function Priority<TValue extends TodoScheduleChipsValue>({
+function TodoScheduleChipsPriority<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
   onPickerCloseStart,
@@ -280,9 +284,10 @@ TodoScheduleChips.Priority = function Priority<TValue extends TodoScheduleChipsV
       onPress={handlePress}
     />
   );
-};
+}
+TodoScheduleChips.Priority = TodoScheduleChipsPriority;
 
-TodoScheduleChips.Repeat = function Repeat<TValue extends TodoScheduleChipsValue>({
+function TodoScheduleChipsRepeat<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
   onPickerCloseStart,
@@ -310,10 +315,11 @@ TodoScheduleChips.Repeat = function Repeat<TValue extends TodoScheduleChipsValue
       onPress={handlePress}
     />
   );
-};
+}
+TodoScheduleChips.Repeat = TodoScheduleChipsRepeat;
 
 /** 공개는 기본값이라 아이콘만 둔다. 비공개로 바꾸면 이름이 함께 보인다 */
-TodoScheduleChips.Visibility = function Visibility<TValue extends TodoScheduleChipsValue>({
+function TodoScheduleChipsVisibility<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
 }: Pick<ScheduleChipFieldProps<TValue>, 'value' | 'onChange'>) {
@@ -331,10 +337,11 @@ TodoScheduleChips.Visibility = function Visibility<TValue extends TodoScheduleCh
       onPress={() => onChange({ ...value, visibility: getToggledVisibility(value.visibility) })}
     />
   );
-};
+}
+TodoScheduleChips.Visibility = TodoScheduleChipsVisibility;
 
 /** 루트 overlay에 그려지므로 칩 조회 실패가 앱 경계까지 올라가지 않게 칩만 숨긴다 */
-TodoScheduleChips.Category = function Category<TValue extends TodoScheduleChipsValue>(
+function TodoScheduleChipsCategory<TValue extends TodoScheduleChipsValue>(
   props: ScheduleChipFieldProps<TValue>,
 ) {
   return (
@@ -344,7 +351,8 @@ TodoScheduleChips.Category = function Category<TValue extends TodoScheduleChipsV
       </Suspense>
     </QueryErrorBoundary>
   );
-};
+}
+TodoScheduleChips.Category = TodoScheduleChipsCategory;
 
 interface MoreProps<TValue extends TodoScheduleChipsValue> extends ScheduleChipFieldProps<TValue> {
   /** 이 창에서 고를 수 있는 값 */
@@ -353,7 +361,7 @@ interface MoreProps<TValue extends TodoScheduleChipsValue> extends ScheduleChipF
 }
 
 /** 칩 줄 밖에 늘 보이는 "더 보기". 창마다 고를 수 있는 값이 다르다 */
-TodoScheduleChips.More = function More<TValue extends TodoScheduleChipsValue>({
+function TodoScheduleChipsMore<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
   onPickerCloseStart,
@@ -411,7 +419,8 @@ TodoScheduleChips.More = function More<TValue extends TodoScheduleChipsValue>({
       testID="todo-chip-more"
     />
   );
-};
+}
+TodoScheduleChips.More = TodoScheduleChipsMore;
 
 function CategoryChip<TValue extends TodoScheduleChipsValue>({
   value,

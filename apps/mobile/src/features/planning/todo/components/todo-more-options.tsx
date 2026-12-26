@@ -91,7 +91,7 @@ interface TodoMoreOptionsMenuProps {
   onOptionSelect: (option: TodoMoreOption) => void;
 }
 
-TodoMoreOptions.Menu = function Menu({ options, onOptionSelect }: TodoMoreOptionsMenuProps) {
+function TodoMoreOptionsMenu({ options, onOptionSelect }: TodoMoreOptionsMenuProps) {
   const { t } = useTranslation('todo');
 
   return (
@@ -122,4 +122,5 @@ TodoMoreOptions.Menu = function Menu({ options, onOptionSelect }: TodoMoreOption
       </VStack>
     </SheetHeaderLayout>
   );
-};
+}
+TodoMoreOptions.Menu = TodoMoreOptionsMenu;

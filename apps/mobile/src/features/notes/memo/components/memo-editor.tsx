@@ -284,7 +284,7 @@ export function MemoEditor({ toolbar: Toolbar, onLeave }: MemoEditorProps) {
   );
 }
 
-MemoEditor.StackToolbar = function StackToolbar({
+function MemoEditorStackToolbar({
   isEditing,
   canSave,
   isSubmitting,
@@ -373,9 +373,10 @@ MemoEditor.StackToolbar = function StackToolbar({
       </Stack.Toolbar>
     </>
   );
-};
+}
+MemoEditor.StackToolbar = MemoEditorStackToolbar;
 
-MemoEditor.PaneToolbar = function PaneToolbar({
+function MemoEditorPaneToolbar({
   isEditing,
   canSave,
   isSaveDisabled,
@@ -407,18 +408,20 @@ MemoEditor.PaneToolbar = function PaneToolbar({
       <Separator />
     </Box>
   );
-};
+}
+MemoEditor.PaneToolbar = MemoEditorPaneToolbar;
 
-MemoEditor.Loading = function Loading() {
+function MemoEditorLoading() {
   return (
     <VStack flex={1} testID="memo-detail-loading">
       <MemoContentSkeleton />
     </VStack>
   );
-};
+}
+MemoEditor.Loading = MemoEditorLoading;
 
 /** 서버는 지운 메모와 볼 권한이 없는 메모를 404로 답한다. 전체 화면은 어느 실패든 돌아갈 길을 남긴다 */
-MemoEditor.Error = function ErrorFallback(props: QueryErrorFallbackProps) {
+function MemoEditorError(props: QueryErrorFallbackProps) {
   const backToolbar = useStackBackToolbar({ fallbackHref: '/memo' });
   const goBack = useGoBack({ fallbackHref: '/memo' });
 
@@ -428,7 +431,8 @@ MemoEditor.Error = function ErrorFallback(props: QueryErrorFallbackProps) {
       <MemoUnavailableResult {...props} onLeave={goBack} />
     </>
   );
-};
+}
+MemoEditor.Error = MemoEditorError;
 
 /** 펼친 메모 탭의 옆 칸 편집기. 떠나면 화면을 닫지 않고 고른 메모만 푼다 */
 export function MemoPaneEditor() {
@@ -439,7 +443,7 @@ export function MemoPaneEditor() {
 }
 
 /** 받은 뒤에 본문이 밀리지 않게 버튼 줄 자리를 비워 두고, 첫 줄 시작선은 메모 입력칸과 맞춘다 */
-MemoPaneEditor.Loading = function Loading() {
+function MemoPaneEditorLoading() {
   return (
     <VStack flex={1} testID="memo-detail-loading">
       <Box className="bg-white">
@@ -449,15 +453,17 @@ MemoPaneEditor.Loading = function Loading() {
       <MemoContentSkeleton />
     </VStack>
   );
-};
+}
+MemoPaneEditor.Loading = MemoPaneEditorLoading;
 
-MemoPaneEditor.Error = function ErrorFallback(props: QueryErrorFallbackProps) {
+function MemoPaneEditorError(props: QueryErrorFallbackProps) {
   const [_selectedMemoId, setSelectedMemoId] = useSelectedMemoId();
 
   return <MemoUnavailableResult {...props} onLeave={() => setSelectedMemoId(undefined)} />;
-};
+}
+MemoPaneEditor.Error = MemoPaneEditorError;
 
-MemoPaneEditor.Empty = function Empty() {
+function MemoPaneEditorEmpty() {
   const { t } = useTranslation('memo');
 
   return (
@@ -469,7 +475,8 @@ MemoPaneEditor.Empty = function Empty() {
       />
     </Box>
   );
-};
+}
+MemoPaneEditor.Empty = MemoPaneEditorEmpty;
 
 function MemoUnavailableResult({
   error,

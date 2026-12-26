@@ -212,10 +212,7 @@ export function PlanReview({
   );
 }
 
-PlanReview.Loading = function Loading({
-  className,
-  style,
-}: Pick<PlanReviewProps, 'className' | 'style'>) {
+function PlanReviewLoading({ className, style }: Pick<PlanReviewProps, 'className' | 'style'>) {
   return (
     <VStack className={className} style={style}>
       <VStack className="gap-4" flex={1}>
@@ -239,9 +236,10 @@ PlanReview.Loading = function Loading({
       </Box>
     </VStack>
   );
-};
+}
+PlanReview.Loading = PlanReviewLoading;
 
-PlanReview.Guide = function Guide() {
+function PlanReviewGuide() {
   const { t } = useTranslation('voicePlan');
   const fontScaledSize = useFontScaledSize();
   const [isOpen, setIsOpen] = useState(false);
@@ -291,9 +289,10 @@ PlanReview.Guide = function Guide() {
       </HintPopoverContent>
     </Popover>
   );
-};
+}
+PlanReview.Guide = PlanReviewGuide;
 
-PlanReview.CategoryHeader = function CategoryHeader({ categoryId }: { categoryId: number }) {
+function PlanReviewCategoryHeader({ categoryId }: { categoryId: number }) {
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
   const category = TodoCategoryPolicy.findCategory(categoriesResult.categories, categoryId);
 
@@ -301,7 +300,8 @@ PlanReview.CategoryHeader = function CategoryHeader({ categoryId }: { categoryId
     return null;
   }
   return <CategoryHeaderPill label={category.name} color={category.color} className="self-start" />;
-};
+}
+PlanReview.CategoryHeader = PlanReviewCategoryHeader;
 
 interface PlanReviewTodoItemProps {
   todo: PlanTodoFormValues;
@@ -310,7 +310,7 @@ interface PlanReviewTodoItemProps {
   surface: NonNullable<PlanReviewProps['surface']>;
 }
 
-PlanReview.TodoItem = function TodoItem({
+function PlanReviewTodoItem({
   todo,
   onChange,
   fallbackCategoryId,
@@ -407,14 +407,15 @@ PlanReview.TodoItem = function TodoItem({
       </PressableFeedback>
     </HStack>
   );
-};
+}
+PlanReview.TodoItem = PlanReviewTodoItem;
 
 interface PlanReviewMemoItemProps {
   memo: PlanMemoFormValues;
   onChange: (memo: PlanMemoFormValues) => void;
 }
 
-PlanReview.MemoItem = function MemoItem({ memo, onChange }: PlanReviewMemoItemProps) {
+function PlanReviewMemoItem({ memo, onChange }: PlanReviewMemoItemProps) {
   const { t } = useTranslation('voicePlan');
   const label = memo.title === '' ? memo.content : memo.title;
 
@@ -440,7 +441,8 @@ PlanReview.MemoItem = function MemoItem({ memo, onChange }: PlanReviewMemoItemPr
       </VStack>
     </HStack>
   );
-};
+}
+PlanReview.MemoItem = PlanReviewMemoItem;
 
 interface PlanTodoEditBottomSheetProps {
   todo: PlanTodoFormValues;

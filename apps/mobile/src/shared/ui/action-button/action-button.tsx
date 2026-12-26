@@ -71,11 +71,12 @@ export function ActionButton({
 }
 
 /** 칩과 같은 높이로 자리를 잡아 카테고리를 읽은 뒤 칩 줄이 밀리지 않게 한다 */
-ActionButton.Loading = function Loading({ className }: { className?: string }) {
+function ActionButtonLoading({ className }: { className?: string }) {
   return <Skeleton className={cn('h-8 w-24 rounded-full', className)} />;
-};
+}
+ActionButton.Loading = ActionButtonLoading;
 
-ActionButton.Icon = function Icon({
+function ActionButtonIcon({
   Icon: IconComponent,
   colorClassName,
 }: {
@@ -86,6 +87,7 @@ ActionButton.Icon = function Icon({
   const size = fontScaledSize(ICON_SIZE, ICON_FONT_SCALE_RATIO);
 
   return <IconComponent width={size} height={size} colorClassName={colorClassName} />;
-};
+}
+ActionButton.Icon = ActionButtonIcon;
 
 export type { ActionButtonProps };

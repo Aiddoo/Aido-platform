@@ -40,13 +40,7 @@ export function QueryErrorActions({ onRetry, onInquiry, testID }: QueryErrorActi
   );
 }
 
-QueryErrorActions.Retry = function Retry({
-  onPress,
-  testID,
-}: {
-  onPress: () => void;
-  testID?: string;
-}) {
+function QueryErrorActionsRetry({ onPress, testID }: { onPress: () => void; testID?: string }) {
   const { t } = useTranslation('common');
   const { trackEvent } = useTrack();
   const screenName = useScreenName();
@@ -62,13 +56,10 @@ QueryErrorActions.Retry = function Retry({
       {t('actions.retry')}
     </Result.Button>
   );
-};
+}
+QueryErrorActions.Retry = QueryErrorActionsRetry;
 
-QueryErrorActions.Inquiry = function Inquiry({
-  onPress = openInquiry,
-}: {
-  onPress?: (href: Href) => void;
-}) {
+function QueryErrorActionsInquiry({ onPress = openInquiry }: { onPress?: (href: Href) => void }) {
   const { t } = useTranslation('common');
   const getInquiryHref = useBugReportInquiryHref();
   const inquire = useSingleTap(() => onPress(getInquiryHref()));
@@ -78,7 +69,8 @@ QueryErrorActions.Inquiry = function Inquiry({
       {t('errorBoundary.inquiry')}
     </TextButton>
   );
-};
+}
+QueryErrorActions.Inquiry = QueryErrorActionsInquiry;
 
 /** 경계가 받은 오류의 진단 값을 본문 첫 줄에 담아 되묻는 일을 줄인다. 경계 밖에서는 진단 코드만 담는다 */
 function useBugReportInquiryHref(): () => Href {

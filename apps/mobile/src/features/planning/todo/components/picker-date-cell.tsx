@@ -73,6 +73,7 @@ const MemoizedDateCell = memo(function DateCell({
 });
 
 // 보고 있는 달 밖의 칸. 자리만 잡아 주 줄의 칸 폭을 맞춘다
-PickerDateCell.Placeholder = function Placeholder() {
+function PickerDateCellPlaceholder() {
   return <Box className="flex-1" style={{ height: PICKER_DATE_CELL_HEIGHT }} />;
-};
+}
+PickerDateCell.Placeholder = PickerDateCellPlaceholder;

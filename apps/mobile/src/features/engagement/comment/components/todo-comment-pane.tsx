@@ -101,14 +101,15 @@ export function TodoCommentPane({ titleBar, onClose, onExit }: TodoCommentPanePr
 
 TodoCommentPane.Error = QueryErrorFallback;
 
-TodoCommentPane.Loading = function Loading() {
+function TodoCommentPaneLoading() {
   return (
     <>
       <TodoCommentThreadList.Loading />
       <TodoCommentComposerBar.Loading />
     </>
   );
-};
+}
+TodoCommentPane.Loading = TodoCommentPaneLoading;
 
 interface TodoCommentSessionProps extends PropsWithChildren {
   /** 더 닫을 게 없을 때 Android 뒤로가기가 부르는 일. 펼친 피드 칸은 선택을 풀고, 전체 화면은 기본 뒤로가기다 */
@@ -268,7 +269,7 @@ function TodoCommentComposerBar() {
 }
 
 /** 작성 바와 같은 바탕·여백 위에 입력 자리를 잡는다. 키보드가 올라오기 전이라 따라가지 않는다 */
-TodoCommentComposerBar.Loading = function Loading() {
+function TodoCommentComposerBarLoading() {
   const insets = useSafeAreaInsets();
 
   return (
@@ -277,7 +278,8 @@ TodoCommentComposerBar.Loading = function Loading() {
       <Box style={{ height: getClosedBottomPadding(insets.bottom) }} />
     </Box>
   );
-};
+}
+TodoCommentComposerBar.Loading = TodoCommentComposerBarLoading;
 
 /** 화면에 focus가 있을 때만 듣는다 */
 function useAndroidTodoCommentBackHandler({ onExit }: Pick<TodoCommentSessionProps, 'onExit'>) {

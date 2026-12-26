@@ -251,9 +251,10 @@ interface NamedGlyphIconProps extends GlyphIconProps {
 }
 
 /** 날씨 상태가 아닌 그림(일출·일몰·특보)은 쓰는 곳이 이름으로 고른다 */
-WeatherIcon.Glyph = function Glyph({ glyph, ...props }: NamedGlyphIconProps) {
+function WeatherIconGlyph({ glyph, ...props }: NamedGlyphIconProps) {
   return <GlyphIcon glyph={GLYPHS[glyph]} {...props} />;
-};
+}
+WeatherIcon.Glyph = WeatherIconGlyph;
 
 interface CardIconProps extends Omit<
   ComponentProps<typeof StyledSvg>,
@@ -265,7 +266,7 @@ interface CardIconProps extends Omit<
 }
 
 /** 카드 제목·작은 표시 옆 아이콘. 제목 글자와 함께 앱 글자 크기를 따라 커진다. */
-WeatherIcon.Card = function Card({
+function WeatherIconCard({
   glyph,
   size = CARD_ICON_SIZE,
   colorClassName = 'text-on-sky/[0.62]',
@@ -294,7 +295,8 @@ WeatherIcon.Card = function Card({
       />
     </StyledSvg>
   );
-};
+}
+WeatherIcon.Card = WeatherIconCard;
 
 function GlyphIcon({
   glyph,

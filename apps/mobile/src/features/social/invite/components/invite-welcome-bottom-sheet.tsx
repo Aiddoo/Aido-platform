@@ -118,18 +118,19 @@ export function InviteWelcomeBottomSheet(props: InviteWelcomeBottomSheetProps) {
   );
 }
 
-InviteWelcomeBottomSheet.Error = function ErrorFallback({
+function InviteWelcomeBottomSheetError({
   reset,
   onInquiry,
 }: QueryErrorFallbackProps & { onInquiry: (href: Href) => void }) {
   return <QueryErrorFallback reset={reset} illustrationSize="block" onInquiry={onInquiry} />;
-};
+}
+InviteWelcomeBottomSheet.Error = InviteWelcomeBottomSheetError;
 
 interface WelcomeProps {
   redemption: RedemptionResult;
 }
 
-InviteWelcomeBottomSheet.Welcome = function Welcome({ redemption }: WelcomeProps) {
+function InviteWelcomeBottomSheetWelcome({ redemption }: WelcomeProps) {
   const { t } = useTranslation('invite');
   // 수락 mutation이 내 정보를 다시 불러온 뒤 열리므로 보상이 이어 붙은 결과를 읽는다
   const { data: me } = useSuspenseQuery(useGetMeQueryOptions());
@@ -207,7 +208,8 @@ InviteWelcomeBottomSheet.Welcome = function Welcome({ redemption }: WelcomeProps
       <WelcomeNotificationPrompt className="mt-4 w-full" />
     </VStack>
   );
-};
+}
+InviteWelcomeBottomSheet.Welcome = InviteWelcomeBottomSheetWelcome;
 
 interface WelcomeActionsProps {
   redemption: RedemptionResult;
@@ -216,7 +218,7 @@ interface WelcomeActionsProps {
   onDismiss: () => void;
 }
 
-InviteWelcomeBottomSheet.Actions = function Actions({
+function InviteWelcomeBottomSheetActions({
   redemption,
   onCreateFirstTodo,
   onOpenFriendFeed,
@@ -239,7 +241,8 @@ InviteWelcomeBottomSheet.Actions = function Actions({
       </Button>
     </VStack>
   );
-};
+}
+InviteWelcomeBottomSheet.Actions = InviteWelcomeBottomSheetActions;
 
 /** 친구 소식을 받으려면 알림이 필요하다는 맥락을 이 순간에 한 번 알린다. 이미 켰으면 보여 주지 않는다 */
 function WelcomeNotificationPrompt({ className }: { className?: string }) {

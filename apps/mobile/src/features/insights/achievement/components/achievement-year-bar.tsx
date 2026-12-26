@@ -73,12 +73,7 @@ interface StepProps {
   onSelectYear: (year: number) => void;
 }
 
-AchievementYearBar.Step = function Step({
-  accessibilityLabel,
-  Icon,
-  targetYear,
-  onSelectYear,
-}: StepProps) {
+function AchievementYearBarStep({ accessibilityLabel, Icon, targetYear, onSelectYear }: StepProps) {
   const fontScaledSize = useFontScaledSize();
   const hasTargetYear = targetYear != null;
 
@@ -102,4 +97,5 @@ AchievementYearBar.Step = function Step({
       onPress={handlePress}
     />
   );
-};
+}
+AchievementYearBar.Step = AchievementYearBarStep;

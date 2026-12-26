@@ -72,7 +72,7 @@ interface PlanPickerPlansProps extends PlanPickerProps {
   offering: SubscriptionOffering;
 }
 
-PlanPicker.Plans = function Plans({ offering, ...props }: PlanPickerPlansProps) {
+function PlanPickerPlans({ offering, ...props }: PlanPickerPlansProps) {
   const [{ view, feature }] = useSubscriptionParams();
   const [selectedPlanId, setSelectedPlanId] = useSelectedPlanId();
   const { trackEvent } = useTrack();
@@ -123,10 +123,11 @@ PlanPicker.Plans = function Plans({ offering, ...props }: PlanPickerPlansProps) 
       {monthlyPlan != null && <PlanOption plan={monthlyPlan} discountPercent={null} />}
     </RadioGroup>
   );
-};
+}
+PlanPicker.Plans = PlanPickerPlans;
 
 /** 오프라인이면 조회가 멈춰 스켈레톤이 끝나지 않는다. 연결되면 멈춘 조회가 이어서 요금제를 채운다 */
-PlanPicker.Loading = function Loading() {
+function PlanPickerLoading() {
   const isOnline = useIsOnline();
   // 다크에서 카드 바탕(gray-2)과 기본 글 스켈레톤 색이 같아 한 단계 밝은 색으로 그린다
   const color = useResolvedColor('text-gray-3');
@@ -147,16 +148,18 @@ PlanPicker.Loading = function Loading() {
       </VStack>
     ))
     .exhaustive();
-};
+}
+PlanPicker.Loading = PlanPickerLoading;
 
-PlanPicker.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function PlanPickerError({ error, reset }: QueryErrorFallbackProps) {
   return (
     <SubscriptionResult.Failure
       failure={getSubscriptionLoadFailure('plans', error)}
       onRetry={reset}
     />
   );
-};
+}
+PlanPicker.Error = PlanPickerError;
 
 interface PlanOptionProps {
   plan: SubscriptionPlan;

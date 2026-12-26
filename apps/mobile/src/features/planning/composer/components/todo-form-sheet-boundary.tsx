@@ -16,7 +16,7 @@ export function TodoFormSheetBoundary({ children }: PropsWithChildren) {
   );
 }
 
-TodoFormSheetBoundary.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function TodoFormSheetBoundaryError({ reset }: QueryErrorFallbackProps) {
   const sheet = useSheetRoute('/feed');
 
   return (
@@ -28,4 +28,5 @@ TodoFormSheetBoundary.Error = function ErrorFallback({ reset }: QueryErrorFallba
       />
     </BottomSheet>
   );
-};
+}
+TodoFormSheetBoundary.Error = TodoFormSheetBoundaryError;

@@ -146,7 +146,7 @@ export function SunLayer({
   );
 }
 
-SunLayer.Glow = function Glow({
+function SunLayerGlow({
   center,
   radius,
   colors,
@@ -162,7 +162,8 @@ SunLayer.Glow = function Glow({
       <RadialGradient c={center} r={radius} colors={colors} positions={positions} />
     </Circle>
   );
-};
+}
+SunLayer.Glow = SunLayerGlow;
 
 interface SunRaysProps {
   center: { x: number; y: number };
@@ -170,7 +171,7 @@ interface SunRaysProps {
   time: SharedValue<number>;
 }
 
-SunLayer.Rays = function Rays({ center, size, time }: SunRaysProps) {
+function SunLayerRays({ center, size, time }: SunRaysProps) {
   const texture = useSunRaysTexture();
   return (
     <Group>
@@ -190,7 +191,8 @@ SunLayer.Rays = function Rays({ center, size, time }: SunRaysProps) {
       />
     </Group>
   );
-};
+}
+SunLayer.Rays = SunLayerRays;
 
 type RayImageProps = SunRaysProps & {
   texture: SceneTexture;
@@ -199,15 +201,7 @@ type RayImageProps = SunRaysProps & {
   alpha: number;
 };
 
-SunLayer.RayImage = function RayImage({
-  texture,
-  center,
-  size,
-  time,
-  scale,
-  turn,
-  alpha,
-}: RayImageProps) {
+function SunLayerRayImage({ texture, center, size, time, scale, turn, alpha }: RayImageProps) {
   const drawn = size * scale;
   const transform = useDerivedValue(() => [{ rotate: time.get() * turn }]);
   return (
@@ -222,7 +216,8 @@ SunLayer.RayImage = function RayImage({
       />
     </Group>
   );
-};
+}
+SunLayer.RayImage = SunLayerRayImage;
 
 interface SunFlareProps {
   center: { x: number; y: number };
@@ -231,7 +226,7 @@ interface SunFlareProps {
   height: number;
 }
 
-SunLayer.Flare = function Flare({ center, size, width, height }: SunFlareProps) {
+function SunLayerFlare({ center, size, width, height }: SunFlareProps) {
   const target = { x: width * FLARE_TARGET.x, y: height * FLARE_TARGET.y };
   return (
     <Group blendMode="screen">
@@ -253,4 +248,5 @@ SunLayer.Flare = function Flare({ center, size, width, height }: SunFlareProps) 
       ))}
     </Group>
   );
-};
+}
+SunLayer.Flare = SunLayerFlare;

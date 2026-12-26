@@ -54,7 +54,7 @@ export function CategoryList() {
 }
 
 /** 길게 눌러 옮긴다. 끌어 올린 행이 구분선을 끌고 다니지 않게 구분선 없이 그린다 */
-CategoryList.Reorder = function Reorder() {
+function CategoryListReorder() {
   const { data: categoriesResult, dataUpdatedAt } = useSuspenseQuery(
     useGetTodoCategoriesQueryOptions(),
   );
@@ -89,7 +89,8 @@ CategoryList.Reorder = function Reorder() {
       renderItem={({ item }) => <CategoryList.ReorderItem category={item} />}
     />
   );
-};
+}
+CategoryList.Reorder = CategoryListReorder;
 
 interface CategoryRowProps {
   category: TodoCategoryWithCount;
@@ -127,7 +128,7 @@ interface CategoryListItemProps {
   category: TodoCategoryWithCount;
 }
 
-CategoryList.EditItem = function EditItem({ category }: CategoryListItemProps) {
+function CategoryListEditItem({ category }: CategoryListItemProps) {
   const { t } = useTranslation('common');
   const router = useRouter();
   const push = useSingleTap(router.push);
@@ -183,9 +184,10 @@ CategoryList.EditItem = function EditItem({ category }: CategoryListItemProps) {
       />
     </Box>
   );
-};
+}
+CategoryList.EditItem = CategoryListEditItem;
 
-CategoryList.ReorderItem = function ReorderItem({ category }: CategoryListItemProps) {
+function CategoryListReorderItem({ category }: CategoryListItemProps) {
   const fontScaledSize = useFontScaledSize();
   const drag = useReorderableDrag();
   const isActive = useIsActive();
@@ -208,12 +210,13 @@ CategoryList.ReorderItem = function ReorderItem({ category }: CategoryListItemPr
       />
     </PressableFeedback>
   );
-};
+}
+CategoryList.ReorderItem = CategoryListReorderItem;
 
 // 목록 카드 안에서 기본 오류 안내를 그대로 그린다. SettingsListGroup.Error는 카드를 한 번 더 감싼다
 CategoryList.Error = QueryErrorFallback;
 
-CategoryList.Loading = function Loading() {
+function CategoryListLoading() {
   return (
     <>
       {range(2).map((index) => (
@@ -239,4 +242,5 @@ CategoryList.Loading = function Loading() {
       ))}
     </>
   );
-};
+}
+CategoryList.Loading = CategoryListLoading;

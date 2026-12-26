@@ -133,7 +133,7 @@ export function DailyForecast() {
   );
 }
 
-DailyForecast.Header = function Header({ count }: { count: number }) {
+function DailyForecastHeader({ count }: { count: number }) {
   const { t } = useTranslation('weather');
   const titleIconSize = Math.round(TITLE_ICON_SIZE * useFontScaleRatio());
 
@@ -163,7 +163,8 @@ DailyForecast.Header = function Header({ count }: { count: number }) {
       </HStack>
     </HStack>
   );
-};
+}
+DailyForecast.Header = DailyForecastHeader;
 
 interface DailyForecastItemProps {
   day: ForecastDay;
@@ -317,7 +318,7 @@ DailyForecast.Item = memo(function Item({
 });
 
 /** 예보 기간 전체의 최저~최고 위에 하루의 범위를 기온 색 그라데이션으로 겹쳐 그린다. */
-DailyForecast.TemperatureBar = function TemperatureBar({
+function DailyForecastTemperatureBar({
   day,
   bar,
   nowPosition,
@@ -358,7 +359,8 @@ DailyForecast.TemperatureBar = function TemperatureBar({
       )}
     </Box>
   );
-};
+}
+DailyForecast.TemperatureBar = DailyForecastTemperatureBar;
 
 function Fact({ children }: PropsWithChildren) {
   return (
@@ -381,7 +383,7 @@ function PartCard({ title, value }: { title: string; value: string }) {
   );
 }
 
-DailyForecast.Loading = function Loading() {
+function DailyForecastLoading() {
   return (
     <WeatherCard>
       <TextSkeleton size="b4" className="w-24 opacity-40" />
@@ -393,8 +395,10 @@ DailyForecast.Loading = function Loading() {
       ))}
     </WeatherCard>
   );
-};
+}
+DailyForecast.Loading = DailyForecastLoading;
 
-DailyForecast.Empty = function Empty() {
+function DailyForecastEmpty() {
   return null;
-};
+}
+DailyForecast.Empty = DailyForecastEmpty;

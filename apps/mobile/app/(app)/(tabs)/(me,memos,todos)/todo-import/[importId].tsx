@@ -64,7 +64,7 @@ function TodoImportScreen() {
   );
 }
 
-TodoImportScreen.Stage = function Stage() {
+function TodoImportScreenStage() {
   const { t } = useTranslation('todoImport');
   const todoImport = useSuspenseTodoImport();
 
@@ -129,18 +129,20 @@ TodoImportScreen.Stage = function Stage() {
       </>
     ))
     .exhaustive();
-};
+}
+TodoImportScreen.Stage = TodoImportScreenStage;
 
-TodoImportScreen.Loading = function Loading() {
+function TodoImportScreenLoading() {
   return (
     <Box className="items-center py-10">
       <Spinner />
     </Box>
   );
-};
+}
+TodoImportScreen.Loading = TodoImportScreenLoading;
 
 /** 다른 계정의 가져오기, 30일이 지나 지워진 기록, 잘못된 링크는 다시 시도해도 같아 새로 가져오게 한다 */
-TodoImportScreen.Error = function ErrorFallback({ error, reset }: QueryErrorFallbackProps) {
+function TodoImportScreenError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('todoImport');
   const router = useRouter();
   const replaceOnce = useSingleTap(router.replace);
@@ -161,7 +163,8 @@ TodoImportScreen.Error = function ErrorFallback({ error, reset }: QueryErrorFall
       }
     />
   );
-};
+}
+TodoImportScreen.Error = TodoImportScreenError;
 
 function StartAgainButton() {
   const { t } = useTranslation('todoImport');

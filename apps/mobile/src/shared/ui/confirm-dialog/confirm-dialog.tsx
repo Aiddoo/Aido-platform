@@ -111,15 +111,16 @@ export function ConfirmDialog({
 }
 
 // HeroUI Title·Description은 Text라 안쪽 글자는 중첩 Text가 된다. iOS는 바깥 Text의 줄바꿈 규칙만 따라 규칙을 바깥에 준다
-ConfirmDialog.Title = function Title({ children }: { children: ReactNode }) {
+function ConfirmDialogTitle({ children }: { children: ReactNode }) {
   return (
     <Dialog.Title lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
       <H4>{children}</H4>
     </Dialog.Title>
   );
-};
+}
+ConfirmDialog.Title = ConfirmDialogTitle;
 
-ConfirmDialog.Description = function Description({ children }: { children: ReactNode }) {
+function ConfirmDialogDescription({ children }: { children: ReactNode }) {
   return (
     <Dialog.Description lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
       {typeof children === 'string' ? (
@@ -133,14 +134,15 @@ ConfirmDialog.Description = function Description({ children }: { children: React
       )}
     </Dialog.Description>
   );
-};
+}
+ConfirmDialog.Description = ConfirmDialogDescription;
 
 interface ActionsProps {
   cancelButton?: ReactNode;
   confirmButton: ReactNode;
 }
 
-ConfirmDialog.Actions = function Actions({ cancelButton, confirmButton }: ActionsProps) {
+function ConfirmDialogActions({ cancelButton, confirmButton }: ActionsProps) {
   const { fontScale } = useFontScale();
 
   if (cancelButton == null) {
@@ -160,4 +162,5 @@ ConfirmDialog.Actions = function Actions({ cancelButton, confirmButton }: Action
       <Box className="flex-1">{confirmButton}</Box>
     </HStack>
   );
-};
+}
+ConfirmDialog.Actions = ConfirmDialogActions;

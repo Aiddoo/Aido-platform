@@ -84,7 +84,7 @@ interface ChipProps extends Omit<
 }
 
 // 할 일 일정 칩과 같은 ActionButton이다. 고르는 칩이라 라디오로 읽힌다
-ImportEndDateChips.Chip = function Chip({ preset, isSelected, isLocked, ...props }: ChipProps) {
+function ImportEndDateChipsChip({ preset, isSelected, isLocked, ...props }: ChipProps) {
   const { t } = useTranslation('todoImport');
   const label = t(getRangePresetLabelKey(preset));
 
@@ -99,9 +99,10 @@ ImportEndDateChips.Chip = function Chip({ preset, isSelected, isLocked, ...props
       accessibilityLabel={isLocked ? t('range.lockedPreset', { label }) : label}
     />
   );
-};
+}
+ImportEndDateChips.Chip = ImportEndDateChipsChip;
 
-ImportEndDateChips.Loading = function Loading() {
+function ImportEndDateChipsLoading() {
   return (
     <HStack className="flex-wrap gap-2">
       <ActionButton.Loading className="w-16" />
@@ -109,4 +110,5 @@ ImportEndDateChips.Loading = function Loading() {
       <ActionButton.Loading className="w-20" />
     </HStack>
   );
-};
+}
+ImportEndDateChips.Loading = ImportEndDateChipsLoading;

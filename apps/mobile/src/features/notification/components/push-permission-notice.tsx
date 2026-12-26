@@ -95,10 +95,7 @@ interface StepNoticeProps {
   onDismiss: () => void;
 }
 
-PushPermissionNotice.RequestSystem = function RequestSystem({
-  className,
-  onDismiss,
-}: StepNoticeProps) {
+function PushPermissionNoticeRequestSystem({ className, onDismiss }: StepNoticeProps) {
   const { t } = useTranslation('notification');
   const { runStep, isPending } = usePushPermissionAction({ source: SOURCE });
 
@@ -123,12 +120,10 @@ PushPermissionNotice.RequestSystem = function RequestSystem({
       closeLabel={t('permission.card.dismiss')}
     />
   );
-};
+}
+PushPermissionNotice.RequestSystem = PushPermissionNoticeRequestSystem;
 
-PushPermissionNotice.OpenSettings = function OpenSettings({
-  className,
-  onDismiss,
-}: StepNoticeProps) {
+function PushPermissionNoticeOpenSettings({ className, onDismiss }: StepNoticeProps) {
   const { t } = useTranslation('notification');
   const { runStep, isPending } = usePushPermissionAction({ source: SOURCE });
 
@@ -153,4 +148,5 @@ PushPermissionNotice.OpenSettings = function OpenSettings({
       closeLabel={t('permission.card.dismiss')}
     />
   );
-};
+}
+PushPermissionNotice.OpenSettings = PushPermissionNoticeOpenSettings;

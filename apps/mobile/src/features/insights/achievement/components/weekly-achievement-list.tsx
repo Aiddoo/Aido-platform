@@ -88,7 +88,7 @@ export function WeeklyAchievementList({ header }: WeeklyAchievementListProps) {
   );
 }
 
-WeeklyAchievementList.Item = function Item({ achievement }: { achievement: WeeklyAchievement }) {
+function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchievement }) {
   const { t } = useTranslation('achievement');
   const router = useRouter();
   // Link가 navigate로 열어 같은 인증서는 한 번만 쌓인다. 메뉴의 열기도 같은 동사여야 겹쳐 쌓이지 않는다
@@ -163,9 +163,10 @@ WeeklyAchievementList.Item = function Item({ achievement }: { achievement: Weekl
       </Link.Menu>
     </Link>
   );
-};
+}
+WeeklyAchievementList.Item = WeeklyAchievementListItem;
 
-WeeklyAchievementList.Loading = function Loading({ header }: WeeklyAchievementListProps) {
+function WeeklyAchievementListLoading({ header }: WeeklyAchievementListProps) {
   return (
     <VStack className="px-4">
       {header}
@@ -180,9 +181,10 @@ WeeklyAchievementList.Loading = function Loading({ header }: WeeklyAchievementLi
       ))}
     </VStack>
   );
-};
+}
+WeeklyAchievementList.Loading = WeeklyAchievementListLoading;
 
-WeeklyAchievementList.Error = function ErrorFallback({
+function WeeklyAchievementListError({
   reset,
   header,
 }: QueryErrorFallbackProps & WeeklyAchievementListProps) {
@@ -194,9 +196,10 @@ WeeklyAchievementList.Error = function ErrorFallback({
       </VStack>
     </VStack>
   );
-};
+}
+WeeklyAchievementList.Error = WeeklyAchievementListError;
 
-WeeklyAchievementList.Empty = function Empty() {
+function WeeklyAchievementListEmpty() {
   const { t } = useTranslation('achievement');
 
   return (
@@ -209,4 +212,5 @@ WeeklyAchievementList.Empty = function Empty() {
       />
     </Box>
   );
-};
+}
+WeeklyAchievementList.Empty = WeeklyAchievementListEmpty;

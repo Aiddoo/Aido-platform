@@ -145,7 +145,7 @@ export function TrialTimeline({ reminder: Reminder, className, ...props }: Trial
 }
 
 /** 체험이 가능한 첫 방문자에게 일정이 늦게 끼어들어 아래가 밀리지 않게 같은 자리를 잡는다 */
-TrialTimeline.Loading = function Loading({ className, ...props }: TrialTimelineLoadingProps) {
+function TrialTimelineLoading({ className, ...props }: TrialTimelineLoadingProps) {
   const fontScaledSize = useFontScaledSize();
   const stampSize = fontScaledSize(STAMP_SIZE);
 
@@ -177,7 +177,8 @@ TrialTimeline.Loading = function Loading({ className, ...props }: TrialTimelineL
       <SettingsListGroup.Toggle.Loading hasDescription />
     </VStack>
   );
-};
+}
+TrialTimeline.Loading = TrialTimelineLoading;
 
 const STAMP_SIZE = 44;
 const TIMELINE_STEP_COUNT = 3;

@@ -71,13 +71,14 @@ export function ProfileAvatarButton({ iconInput }: ProfileAvatarButtonProps) {
   );
 }
 
-ProfileAvatarButton.Loading = function Loading() {
+function ProfileAvatarButtonLoading() {
   return (
     <VStack align="center" py={32}>
       <Skeleton className="size-24 rounded-full" />
     </VStack>
   );
-};
+}
+ProfileAvatarButton.Loading = ProfileAvatarButtonLoading;
 
 ProfileAvatarButton.Error = SettingsListGroup.Error;
 
@@ -86,7 +87,7 @@ interface ImageSheetProps extends ProfileAvatarButtonProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
-ProfileAvatarButton.ImageSheet = function ImageSheet({
+function ProfileAvatarButtonImageSheet({
   isOpen,
   onOpenChange,
   iconInput: IconInput,
@@ -162,4 +163,5 @@ ProfileAvatarButton.ImageSheet = function ImageSheet({
       </VStack>
     </BottomSheet>
   );
-};
+}
+ProfileAvatarButton.ImageSheet = ProfileAvatarButtonImageSheet;

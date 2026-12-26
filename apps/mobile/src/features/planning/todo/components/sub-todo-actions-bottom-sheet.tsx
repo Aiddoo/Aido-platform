@@ -37,7 +37,7 @@ interface SubTodoActionListProps {
   onClose: (next?: SheetRouteExit) => void;
 }
 
-SubTodoActionsBottomSheet.ActionList = function ActionList({ onClose }: SubTodoActionListProps) {
+function SubTodoActionsBottomSheetActionList({ onClose }: SubTodoActionListProps) {
   const { t } = useTranslation('todo');
   const [date] = useTodoSheetDateKey();
   const target = useSuspenseSheetSubTodo({ onMissing: onClose });
@@ -89,9 +89,10 @@ SubTodoActionsBottomSheet.ActionList = function ActionList({ onClose }: SubTodoA
       />
     </VStack>
   );
-};
+}
+SubTodoActionsBottomSheet.ActionList = SubTodoActionsBottomSheetActionList;
 
-SubTodoActionsBottomSheet.Loading = function Loading() {
+function SubTodoActionsBottomSheetLoading() {
   return (
     <VStack gap={8}>
       {range(2).map((index) => (
@@ -99,4 +100,5 @@ SubTodoActionsBottomSheet.Loading = function Loading() {
       ))}
     </VStack>
   );
-};
+}
+SubTodoActionsBottomSheet.Loading = SubTodoActionsBottomSheetLoading;

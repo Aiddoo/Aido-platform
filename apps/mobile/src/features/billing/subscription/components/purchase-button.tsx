@@ -106,7 +106,7 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
   );
 }
 
-PurchaseButton.RetryPlans = function RetryPlans({
+function PurchaseButtonRetryPlans({
   onPress,
   isLoading,
 }: {
@@ -130,10 +130,11 @@ PurchaseButton.RetryPlans = function RetryPlans({
       {t('actions.retry')}
     </Button>
   );
-};
+}
+PurchaseButton.RetryPlans = PurchaseButtonRetryPlans;
 
 /** 요금제를 받는 동안 잠긴 버튼과 약관 줄 자리를 그대로 잡는다 */
-PurchaseButton.Loading = function Loading() {
+function PurchaseButtonLoading() {
   const { t } = useTranslation('subscription');
 
   return (
@@ -142,7 +143,8 @@ PurchaseButton.Loading = function Loading() {
       <TextSkeleton size={DISCLOSURE_TEXT_SIZE} className="mt-2 w-56 self-center" />
     </>
   );
-};
+}
+PurchaseButton.Loading = PurchaseButtonLoading;
 
 const DISCLOSURE_TEXT_SIZE = 'e1';
 

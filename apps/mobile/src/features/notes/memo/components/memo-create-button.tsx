@@ -56,11 +56,12 @@ export function MemoCreateButton() {
   );
 }
 
-MemoCreateButton.Loading = function Loading() {
+function MemoCreateButtonLoading() {
   return <Box style={{ width: MEMO_CREATE_BUTTON_SIZE, height: MEMO_CREATE_BUTTON_SIZE }} />;
-};
+}
+MemoCreateButton.Loading = MemoCreateButtonLoading;
 
-MemoCreateButton.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function MemoCreateButtonError({ reset }: QueryErrorFallbackProps) {
   const fontScaledSize = useFontScaledSize();
   const { t } = useTranslation('common');
 
@@ -79,4 +80,5 @@ MemoCreateButton.Error = function ErrorFallback({ reset }: QueryErrorFallbackPro
       />
     </PressableFeedback>
   );
-};
+}
+MemoCreateButton.Error = MemoCreateButtonError;

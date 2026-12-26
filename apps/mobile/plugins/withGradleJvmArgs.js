@@ -9,8 +9,8 @@ const { withGradleProperties } = require('expo/config-plugins');
  */
 const JVM_MEMORY_OPTIONS = '-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+HeapDumpOnOutOfMemoryError';
 
-const withGradleJvmMemory = (config) => {
-  return withGradleProperties(config, (config) => {
+const withGradleJvmMemory = (config) =>
+  withGradleProperties(config, (config) => {
     const properties = config.modResults.filter(
       (item) => !(item.type === 'property' && item.key === 'org.gradle.jvmargs'),
     );
@@ -24,6 +24,5 @@ const withGradleJvmMemory = (config) => {
     config.modResults = properties;
     return config;
   });
-};
 
 module.exports = withGradleJvmMemory;

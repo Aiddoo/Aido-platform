@@ -120,14 +120,9 @@ interface SkyAreaProps {
   time: SharedValue<number>;
 }
 
-NightSkyLayer.Stars = function Stars({
-  clouds,
-  width,
-  height,
-  time,
-}: SkyAreaProps & { clouds: number }) {
+function NightSkyLayerStars({ clouds, width, height, time }: SkyAreaProps & { clouds: number }) {
   const texture = useParticleTexture();
-  // React Compiler가 `X.Part = function` 조각을 컴파일하지 않으므로 손으로 메모한다
+  // halos는 아래 effect가 놓는 네이티브 경로라 컴파일러의 메모에 맡기지 않고 입력이 같으면 같은 경로임을 고정한다
   const field = useMemo(() => createStarField(width, height, STAR_SEED), [width, height]);
   const halos = useMemo(() => {
     const builder = Skia.PathBuilder.Make();
@@ -174,7 +169,8 @@ NightSkyLayer.Stars = function Stars({
       />
     </Group>
   );
-};
+}
+NightSkyLayer.Stars = NightSkyLayerStars;
 
 type MoonProps = Omit<SkyAreaProps, 'height'> & {
   center: { x: number; y: number };
@@ -186,7 +182,7 @@ type MoonProps = Omit<SkyAreaProps, 'height'> & {
 };
 
 /** 10초 주기로 숨 쉬는 무리를 두르고, 구름이 끼면 흐려지며 25%를 넘으면 22° 달무리가 비친다 */
-NightSkyLayer.Moon = function Moon({
+function NightSkyLayerMoon({
   center,
   phase,
   isSouthernHemisphere,
@@ -252,9 +248,10 @@ NightSkyLayer.Moon = function Moon({
       </Group>
     </Group>
   );
-};
+}
+NightSkyLayer.Moon = NightSkyLayerMoon;
 
-NightSkyLayer.ShootingStar = function ShootingStar({ width, height, time }: SkyAreaProps) {
+function NightSkyLayerShootingStar({ width, height, time }: SkyAreaProps) {
   const progress = useDerivedValue(() => getShootingStarProgress(time.get()));
   const transform = useDerivedValue(() => {
     const window = getShootingStarWindow(time.get());
@@ -287,4 +284,5 @@ NightSkyLayer.ShootingStar = function ShootingStar({ width, height, time }: SkyA
       </Rect>
     </Group>
   );
-};
+}
+NightSkyLayer.ShootingStar = NightSkyLayerShootingStar;

@@ -47,7 +47,7 @@ export function TodoCreateBottomSheet({ onMemoChanged }: TodoCreateBottomSheetPr
   );
 }
 
-TodoCreateBottomSheet.Form = function Form({ onMemoChanged }: TodoCreateBottomSheetProps) {
+function TodoCreateBottomSheetForm({ onMemoChanged }: TodoCreateBottomSheetProps) {
   const sheet = useSheetRoute('/feed');
   const findTitleSchedule = useFindTitleSchedule();
   const [date] = useTodoSheetDateKey();
@@ -120,17 +120,15 @@ TodoCreateBottomSheet.Form = function Form({ onMemoChanged }: TodoCreateBottomSh
       onMemoChanged={onMemoChanged}
     />
   );
-};
+}
+TodoCreateBottomSheet.Form = TodoCreateBottomSheetForm;
 
 interface TodoCopyFormProps extends TodoCreateBottomSheetProps {
   copyTodoId: number;
 }
 
 /** "하나 더 만들기". 같은 내용이 채워진 창을 열고 쓰던 초안은 건드리지 않는다 */
-TodoCreateBottomSheet.CopyForm = function CopyForm({
-  copyTodoId,
-  onMemoChanged,
-}: TodoCopyFormProps) {
+function TodoCreateBottomSheetCopyForm({ copyTodoId, onMemoChanged }: TodoCopyFormProps) {
   const sheet = useSheetRoute('/feed');
   const todayKey = useTodayKey();
   const { timezone } = useDateFormatContext();
@@ -172,7 +170,8 @@ TodoCreateBottomSheet.CopyForm = function CopyForm({
       onMemoChanged={onMemoChanged}
     />
   );
-};
+}
+TodoCreateBottomSheet.CopyForm = TodoCreateBottomSheetCopyForm;
 
 interface TodoCreateDraftActions {
   /** 이어 쓸 초안. 없거나 초안을 쓰지 않는 창이면 undefined다 */

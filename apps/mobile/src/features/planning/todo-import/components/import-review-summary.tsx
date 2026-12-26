@@ -82,13 +82,15 @@ export function ImportReviewSummary({ plan, range, ...props }: ImportReviewSumma
 }
 
 /** 받은 뒤와 같은 b3 한 줄 */
-ImportReviewSummary.Loading = function Loading() {
+function ImportReviewSummaryLoading() {
   return <TextSkeleton size="b3" className="w-64" />;
-};
+}
+ImportReviewSummary.Loading = ImportReviewSummaryLoading;
 
 /** 카테고리 단계와 같은 조회라 같은 문구로 그 자리에서 다시 시도한다 */
-ImportReviewSummary.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function ImportReviewSummaryError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('todoImport');
 
   return <QueryErrorFallback.Inline message={t('categories.loadFailed')} reset={reset} />;
-};
+}
+ImportReviewSummary.Error = ImportReviewSummaryError;

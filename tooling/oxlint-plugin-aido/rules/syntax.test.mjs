@@ -39,12 +39,23 @@ tester.run('function-declaration', rules['function-declaration'], {
     'const Label = styled(Text);',
     'const Row = memo(function Row() { return null; });',
     'function Screen() { const onPress = () => {}; }',
+    'function createIds() { function* generate() { yield 1; } return generate(); }',
+    'function parse() { function isText(value: unknown): value is string { return true; } return isText; }',
+    'function parse() { function assertText(value: unknown): asserts value is string {} return assertText; }',
+    'function parse() { function read(a: string): string; function read(a: number): number; function read(a: any) { return a; } return read; }',
   ],
   invalid: [
     { code: 'const toLabel = () => {};', errors: 1 },
     { code: 'export const toLabel = function () {};', errors: 1 },
     { code: 'const Row = memo(() => null);', errors: 1 },
     { code: 'const Input = forwardRef((props, ref) => null) as typeof Base;', errors: 1 },
+    { code: 'function Screen() { function onPress() {} return onPress; }', errors: 1 },
+    {
+      code: 'const createStore = memo(function Store() { function set() {} return set; });',
+      errors: 1,
+    },
+    { code: 'function createStore() { if (ready) { function set() {} } }', errors: 1 },
+    { code: 'function run(kind) { switch (kind) { case 1: function set() {} } }', errors: 1 },
   ],
 });
 

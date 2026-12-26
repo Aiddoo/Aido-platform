@@ -81,11 +81,7 @@ interface SuggestionsPreviewItemProps {
   isLast: boolean;
 }
 
-SuggestionsPreview.Item = function Item({
-  suggestion,
-  timeFormat,
-  isLast,
-}: SuggestionsPreviewItemProps) {
+function SuggestionsPreviewItem({ suggestion, timeFormat, isLast }: SuggestionsPreviewItemProps) {
   const { t } = useTranslation('ai');
   const dateFormatContext = useDateFormatContext();
   const router = useRouter();
@@ -131,9 +127,10 @@ SuggestionsPreview.Item = function Item({
       )}
     </Box>
   );
-};
+}
+SuggestionsPreview.Item = SuggestionsPreviewItem;
 
-SuggestionsPreview.Loading = function Loading({ className }: SuggestionsPreviewProps) {
+function SuggestionsPreviewLoading({ className }: SuggestionsPreviewProps) {
   return (
     <VStack gap={8} className={className}>
       <HStack justify="between" align="center">
@@ -164,4 +161,5 @@ SuggestionsPreview.Loading = function Loading({ className }: SuggestionsPreviewP
       </ScallopedContainer>
     </VStack>
   );
-};
+}
+SuggestionsPreview.Loading = SuggestionsPreviewLoading;

@@ -30,6 +30,9 @@ export default defineConfig({
     ],
     'eslint/curly': ['error', 'all'],
     'eslint/no-nested-ternary': 'error',
+    // memo(function Item() {})처럼 이름을 남기려고 감싼 함수는 통과한다
+    'eslint/prefer-arrow-callback': ['error', { allowNamedFunctions: true }],
+    'eslint/arrow-body-style': ['error', 'as-needed'],
     'eslint/no-unused-vars': 'error',
     'eslint/prefer-const': 'error',
     'import/no-cycle': 'error',

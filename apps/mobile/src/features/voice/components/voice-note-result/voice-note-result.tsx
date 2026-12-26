@@ -112,7 +112,7 @@ export function VoiceNoteResult({ onMemoChanged, planTodos }: VoiceNoteResultPro
   );
 }
 
-VoiceNoteResult.Title = function Title() {
+function VoiceNoteResultTitle() {
   const { t } = useTranslation('voiceNote');
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
@@ -134,7 +134,8 @@ VoiceNoteResult.Title = function Title() {
       </Text>
     </VStack>
   );
-};
+}
+VoiceNoteResult.Title = VoiceNoteResultTitle;
 
 interface VoiceNoteResultTabListProps extends Omit<
   ComponentProps<typeof Tabs>,
@@ -144,7 +145,7 @@ interface VoiceNoteResultTabListProps extends Omit<
   onValueChange: (tab: VoiceNoteTab) => void;
 }
 
-VoiceNoteResult.TabList = function TabList({
+function VoiceNoteResultTabList({
   value,
   onValueChange,
   ...tabsProps
@@ -195,14 +196,15 @@ VoiceNoteResult.TabList = function TabList({
       </Tabs.List>
     </ViewTabs>
   );
-};
+}
+VoiceNoteResult.TabList = VoiceNoteResultTabList;
 
 interface VoiceNoteResultPlaybackProps {
   player: VoiceNotePlayer;
   canPlay: boolean;
 }
 
-VoiceNoteResult.Summary = function Summary({ children }: PropsWithChildren) {
+function VoiceNoteResultSummary({ children }: PropsWithChildren) {
   const { t } = useTranslation('voiceNote');
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
@@ -229,9 +231,10 @@ VoiceNoteResult.Summary = function Summary({ children }: PropsWithChildren) {
       </ScrollView>
     </ScrollFade>
   );
-};
+}
+VoiceNoteResult.Summary = VoiceNoteResultSummary;
 
-VoiceNoteResult.KeyPoints = function KeyPoints({ player, canPlay }: VoiceNoteResultPlaybackProps) {
+function VoiceNoteResultKeyPoints({ player, canPlay }: VoiceNoteResultPlaybackProps) {
   const { trackEvent } = useTrack();
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
@@ -260,12 +263,10 @@ VoiceNoteResult.KeyPoints = function KeyPoints({ player, canPlay }: VoiceNoteRes
       }
     />
   );
-};
+}
+VoiceNoteResult.KeyPoints = VoiceNoteResultKeyPoints;
 
-VoiceNoteResult.Transcript = function Transcript({
-  player,
-  canPlay,
-}: VoiceNoteResultPlaybackProps) {
+function VoiceNoteResultTranscript({ player, canPlay }: VoiceNoteResultPlaybackProps) {
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
   const activeSentenceIndex = useVoiceNotePlayback(player, ({ isPlaying, positionMs }) =>
@@ -281,10 +282,11 @@ VoiceNoteResult.Transcript = function Transcript({
       className="min-h-24 flex-1"
     />
   );
-};
+}
+VoiceNoteResult.Transcript = VoiceNoteResultTranscript;
 
 /** 결과와 같은 자리(제목·재생 줄·탭·요약, 넓은 화면은 할 일 칸)를 잡는다 */
-VoiceNoteResult.Loading = function Loading({ planTodos }: Pick<VoiceNoteResultProps, 'planTodos'>) {
+function VoiceNoteResultLoading({ planTodos }: Pick<VoiceNoteResultProps, 'planTodos'>) {
   const isCompact = useWindowSizeClass() === 'compact';
 
   return (
@@ -328,11 +330,13 @@ VoiceNoteResult.Loading = function Loading({ planTodos }: Pick<VoiceNoteResultPr
       </HStack>
     </VStack>
   );
-};
+}
+VoiceNoteResult.Loading = VoiceNoteResultLoading;
 
-VoiceNoteResult.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function VoiceNoteResultError({ reset }: QueryErrorFallbackProps) {
   return <QueryErrorFallback reset={reset} />;
-};
+}
+VoiceNoteResult.Error = VoiceNoteResultError;
 
 interface KeyPointListProps {
   keyPoints: readonly VoiceNoteKeyPoint[];
@@ -383,7 +387,7 @@ interface KeyPointItemProps extends Omit<
   hasTimeCoachmark: boolean;
 }
 
-KeyPointList.Item = function Item({
+function KeyPointListItem({
   keyPoint,
   isSameTimeAsPrevious,
   isActive,
@@ -442,7 +446,8 @@ KeyPointList.Item = function Item({
       </HStack>
     </PressableFeedback>
   );
-};
+}
+KeyPointList.Item = KeyPointListItem;
 
 function KeyPointHintSpace() {
   const fontScaledSize = useFontScaledSize();

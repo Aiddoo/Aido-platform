@@ -52,13 +52,13 @@ export function createPushNotificationEntryStore(): PushNotificationEntryStore {
   let handledResponseIds: readonly string[] = [];
   const listeners = new Set<() => void>();
 
-  function setState(next: PushNotificationEntryState) {
+  const setState = (next: PushNotificationEntryState) => {
     state = next;
     const currentListeners = [...listeners];
     for (const listener of currentListeners) {
       listener();
     }
-  }
+  };
 
   return {
     getSnapshot: () => state,

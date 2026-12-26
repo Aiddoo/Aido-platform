@@ -61,7 +61,7 @@ export function WeatherAirQuality() {
   );
 }
 
-WeatherAirQuality.Pollutant = function Pollutant({
+function WeatherAirQualityPollutant({
   airQuality,
   pollutant,
 }: {
@@ -112,10 +112,11 @@ WeatherAirQuality.Pollutant = function Pollutant({
       </Box>
     </VStack>
   );
-};
+}
+WeatherAirQuality.Pollutant = WeatherAirQualityPollutant;
 
 /** 받은 뒤와 같은 자리를 잡는다. 이름, 등급, 값, 막대가 두 칸이고 아래에 출처 줄이 있다. */
-WeatherAirQuality.Loading = function Loading() {
+function WeatherAirQualityLoading() {
   return (
     <WeatherCard className="gap-0 px-4 pt-3.5 pb-4">
       <TextSkeleton size="b4" className="w-16 opacity-40" />
@@ -132,4 +133,5 @@ WeatherAirQuality.Loading = function Loading() {
       <TextSkeleton size="e1" className="mt-3.5 w-28 opacity-40" />
     </WeatherCard>
   );
-};
+}
+WeatherAirQuality.Loading = WeatherAirQualityLoading;

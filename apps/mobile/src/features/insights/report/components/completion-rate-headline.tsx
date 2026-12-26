@@ -74,14 +74,15 @@ export function CompletionRateHeadline({ report }: CompletionRateHeadlineProps) 
   );
 }
 
-CompletionRateHeadline.Loading = function Loading() {
+function CompletionRateHeadlineLoading() {
   return (
     <VStack gap={2}>
       <TextSkeleton size="b4" className="w-12" />
       <TextSkeleton size="h1" className="w-28" />
     </VStack>
   );
-};
+}
+CompletionRateHeadline.Loading = CompletionRateHeadlineLoading;
 
 function RateRow({ rate, changeChip }: { rate: string; changeChip?: ReactNode }) {
   return (

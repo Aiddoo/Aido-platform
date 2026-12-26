@@ -124,13 +124,7 @@ interface TodoListItemProps {
   onOpenDetail: (todoId: number) => void;
 }
 
-TodoList.Item = function Item({
-  todo,
-  updatedAt,
-  date,
-  isReminderOff,
-  onOpenDetail,
-}: TodoListItemProps) {
+function TodoListItem({ todo, updatedAt, date, isReminderOff, onOpenDetail }: TodoListItemProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
@@ -339,9 +333,10 @@ TodoList.Item = function Item({
       )}
     </TodoRow>
   );
-};
+}
+TodoList.Item = TodoListItem;
 
-TodoList.Loading = function Loading() {
+function TodoListLoading() {
   return (
     <Box gap={8}>
       <CategoryHeaderPill.Loading className="self-start" />
@@ -352,9 +347,10 @@ TodoList.Loading = function Loading() {
       </Box>
     </Box>
   );
-};
+}
+TodoList.Loading = TodoListLoading;
 
-TodoList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function TodoListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'common']);
 
   return (
@@ -362,7 +358,8 @@ TodoList.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
       <QueryErrorFallback title={t('list.loadError')} reset={reset} />
     </HStack>
   );
-};
+}
+TodoList.Error = TodoListError;
 
 interface CategoryAddPillProps {
   category: TodoCategoryWithCount;

@@ -35,8 +35,17 @@ tester.run('component-name (위치 이름)', rules['component-name'], {
       code: 'MemoSummary.Contents = function Contents() { return null; };',
       options: [CONTENTS_NAMES],
     },
+    {
+      code: 'function MemoSummaryContents() { return null; }\nMemoSummary.Contents = MemoSummaryContents;',
+      options: [CONTENTS_NAMES],
+    },
   ],
   invalid: [
+    {
+      code: 'function SheetContents() { return null; }\nSheet.Header = SheetContents;',
+      options: [CONTENTS_NAMES],
+      errors: 1,
+    },
     { code: 'function SettingsPanel() { return null; }', options: [POSITION_NAMES], errors: 1 },
     { code: 'function Contents() { return null; }', options: [CONTENTS_NAMES], errors: 1 },
     { code: 'function MemoContents() { return null; }', options: [CONTENTS_NAMES], errors: 1 },
@@ -173,14 +182,22 @@ tester.run('namespace-part-name', rules['namespace-part-name'], {
 
 tester.run('namespace-function-name', rules['namespace-function-name'], {
   valid: [
-    'TodoList.Item = function Item() { return null; };',
-    'TodoList.Error = function ErrorFallback() { return null; };',
-    "import { Header } from './header';\nTodoList.Header = function TodoListHeader() { return null; };",
-    'TodoList.Item = () => null;',
+    'function TodoListItem() { return null; }\nTodoList.Item = TodoListItem;',
+    'function TodoListItemLoading() { return null; }\nTodoList.Item.Loading = TodoListItemLoading;',
+    'TodoList.Item = memo(function Item() { return null; });',
+    'TodoList.Error = QueryErrorFallback;',
+    'TodoList.Error = SettingsListGroup.Error;',
+    "import type { DigestFailure } from './digest';\nfunction DigestFailureCard() { return null; }\nDigest.Failure = DigestFailureCard;",
+    'store.load = function load() {};',
+    'this.Row = function Row() {};',
   ],
   invalid: [
+    { code: 'TodoList.Item = function Item() { return null; };', errors: 1 },
     { code: 'TodoList.Item = function TodoListItem() { return null; };', errors: 1 },
-    { code: 'TodoList.Error = function TodoListError() { return null; };', errors: 1 },
+    { code: 'TodoList.Item = () => null;', errors: 1 },
+    { code: 'TodoList.Item.Loading = function Loading() { return null; };', errors: 1 },
+    { code: 'function Item() { return null; }\nTodoList.Item = Item;', errors: 1 },
+    { code: 'export function TodoRow() { return null; }\nTodoList.Item = TodoRow;', errors: 1 },
   ],
 });
 

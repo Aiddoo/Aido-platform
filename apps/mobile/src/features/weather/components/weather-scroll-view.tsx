@@ -70,7 +70,7 @@ export function WeatherScrollView({
 }
 
 /** 헤더 아래부터 홈 인디케이터 위까지 보이는 높이를 채워 안내가 그 가운데에 놓인다. 당겨서 새로고침은 그대로 쓴다 */
-WeatherScrollView.Status = function Status({ children }: PropsWithChildren) {
+function WeatherScrollViewStatus({ children }: PropsWithChildren) {
   const window = useAppWindow();
   const headerHeight = useHeaderHeight();
   const insets = useSafeAreaInsets();
@@ -82,7 +82,8 @@ WeatherScrollView.Status = function Status({ children }: PropsWithChildren) {
       </Box>
     </WeatherScrollView>
   );
-};
+}
+WeatherScrollView.Status = WeatherScrollViewStatus;
 
 interface TopFadeProps {
   /** 끝까지 불투명하게 덮을 높이(상태 표시줄) */

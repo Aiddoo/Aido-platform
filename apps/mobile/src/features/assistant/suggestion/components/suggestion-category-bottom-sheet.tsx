@@ -63,7 +63,7 @@ export function SuggestionCategoryBottomSheet(props: SuggestionCategoryBottomShe
 }
 
 /** 구독이 끝난 뒤 예전 링크로 열면 고칠 수 없는 오류 대신 프리미엄을 안내한다. 페이월은 시트를 닫고 연다 */
-SuggestionCategoryBottomSheet.PremiumRequired = function PremiumRequiredNotice({
+function SuggestionCategoryBottomSheetPremiumRequired({
   onClose,
 }: {
   onClose: (next?: SheetRouteExit) => void;
@@ -75,9 +75,10 @@ SuggestionCategoryBottomSheet.PremiumRequired = function PremiumRequiredNotice({
       onSubscribe={(href) => onClose({ type: 'replace', href })}
     />
   );
-};
+}
+SuggestionCategoryBottomSheet.PremiumRequired = SuggestionCategoryBottomSheetPremiumRequired;
 
-SuggestionCategoryBottomSheet.AcceptForm = function AcceptForm({
+function SuggestionCategoryBottomSheetAcceptForm({
   onClose,
 }: {
   onClose: (next?: SheetRouteExit) => void;
@@ -127,10 +128,11 @@ SuggestionCategoryBottomSheet.AcceptForm = function AcceptForm({
       isLoading={actOnSuggestion.isPending}
     />
   );
-};
+}
+SuggestionCategoryBottomSheet.AcceptForm = SuggestionCategoryBottomSheetAcceptForm;
 
 /** 권한 스냅샷이 늦어 프리미엄으로 물었다 막히면 프리미엄을, 그 밖의 실패는 다시 시도를 안내한다 */
-SuggestionCategoryBottomSheet.Error = function ErrorFallback({
+function SuggestionCategoryBottomSheetError({
   error,
   reset,
   onClose,
@@ -142,6 +144,7 @@ SuggestionCategoryBottomSheet.Error = function ErrorFallback({
   return (
     <QueryErrorFallback reset={reset} onInquiry={(href) => onClose({ type: 'dismiss-to', href })} />
   );
-};
+}
+SuggestionCategoryBottomSheet.Error = SuggestionCategoryBottomSheetError;
 
 SuggestionCategoryBottomSheet.Loading = CategoryPickForm.Loading;

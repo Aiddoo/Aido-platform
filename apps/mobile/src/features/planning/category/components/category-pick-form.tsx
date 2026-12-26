@@ -121,7 +121,7 @@ export function CategoryPickForm({
 
 CategoryPickForm.Error = QueryErrorFallback;
 
-CategoryPickForm.Loading = function Loading() {
+function CategoryPickFormLoading() {
   return (
     <VStack gap={20}>
       <TextSkeleton size="b3" className="w-24" />
@@ -139,4 +139,5 @@ CategoryPickForm.Loading = function Loading() {
       <Skeleton className="h-12 w-full rounded-lg" />
     </VStack>
   );
-};
+}
+CategoryPickForm.Loading = CategoryPickFormLoading;

@@ -122,7 +122,7 @@ interface SentenceCardProps extends Omit<
   isActive: boolean;
 }
 
-SentenceCaptionList.Card = function Card({
+function SentenceCaptionListCard({
   sentence,
   isActive,
   onPress,
@@ -171,4 +171,5 @@ SentenceCaptionList.Card = function Card({
       </HStack>
     </PressableFeedback>
   );
-};
+}
+SentenceCaptionList.Card = SentenceCaptionListCard;

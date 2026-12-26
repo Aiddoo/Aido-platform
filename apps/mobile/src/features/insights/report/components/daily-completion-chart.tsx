@@ -198,7 +198,7 @@ export function DailyCompletionChart({
   );
 }
 
-DailyCompletionChart.Loading = function Loading({ className }: { className?: string }) {
+function DailyCompletionChartLoading({ className }: { className?: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT} className={className}>
       <AspectRatio ratio={DAILY_CHART_ASPECT_RATIO}>
@@ -207,4 +207,5 @@ DailyCompletionChart.Loading = function Loading({ className }: { className?: str
       <TextSkeleton size="e1" />
     </VStack>
   );
-};
+}
+DailyCompletionChart.Loading = DailyCompletionChartLoading;

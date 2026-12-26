@@ -99,7 +99,7 @@ interface MemoPlanReviewContentsProps {
   onDraftClear: () => void;
 }
 
-MemoPlanReview.Contents = function Contents({
+function MemoPlanReviewContents({
   draft,
   fallbackCategoryId,
   onDraftChange,
@@ -173,17 +173,20 @@ MemoPlanReview.Contents = function Contents({
       )}
     />
   );
-};
+}
+MemoPlanReview.Contents = MemoPlanReviewContents;
 
-MemoPlanReview.Loading = function Loading() {
+function MemoPlanReviewLoading() {
   return <PlanReview.Loading className="flex-1" />;
-};
+}
+MemoPlanReview.Loading = MemoPlanReviewLoading;
 
-MemoPlanReview.Error = function ErrorFallback({ reset }: QueryErrorFallbackProps) {
+function MemoPlanReviewError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('memo');
 
   return <QueryErrorFallback title={t('aiReview.loadFailed')} reset={reset} />;
-};
+}
+MemoPlanReview.Error = MemoPlanReviewError;
 
 function createMemoPlanIdentity(memoId: number) {
   return {

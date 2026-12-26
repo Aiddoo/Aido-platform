@@ -47,7 +47,7 @@ export function WeatherForecastBadge() {
 }
 
 /** 헤더 폭에는 로고(1x 38pt)를 줄이지 않고 넣을 수 없어 날씨 화면으로 보내고 접근성 이름에 공급자를 밝힌다 */
-WeatherForecastBadge.Contents = function Contents({
+function WeatherForecastBadgeContents({
   current,
   serviceName,
 }: {
@@ -83,18 +83,20 @@ WeatherForecastBadge.Contents = function Contents({
       </HStack>
     </PressableFeedback>
   );
-};
+}
+WeatherForecastBadge.Contents = WeatherForecastBadgeContents;
 
-WeatherForecastBadge.Loading = function Loading() {
+function WeatherForecastBadgeLoading() {
   return (
     <HStack align="center" className="min-h-11 min-w-16 px-1">
       <TextSkeleton size="b4" className="w-8" />
     </HStack>
   );
-};
+}
+WeatherForecastBadge.Loading = WeatherForecastBadgeLoading;
 
 /** 받은 리포트가 없을 때(권한 안내 중·조회 실패) 기온 없이 날씨 화면으로 가는 길만 남긴다 */
-WeatherForecastBadge.Empty = function Empty() {
+function WeatherForecastBadgeEmpty() {
   const { t } = useTranslation('weather');
   const fontScaledSize = useFontScaledSize();
   const openWeather = useOpenBadgeWeather();
@@ -122,7 +124,8 @@ WeatherForecastBadge.Empty = function Empty() {
       </HStack>
     </PressableFeedback>
   );
-};
+}
+WeatherForecastBadge.Empty = WeatherForecastBadgeEmpty;
 
 function useOpenBadgeWeather() {
   const router = useRouter();

@@ -59,7 +59,7 @@ export function NudgeTodoButton() {
   );
 }
 
-NudgeTodoButton.Loading = function Loading() {
+function NudgeTodoButtonLoading() {
   return (
     <HStack gap={12} align="center" p={16}>
       <Skeleton className="size-7 rounded-full" />
@@ -69,4 +69,5 @@ NudgeTodoButton.Loading = function Loading() {
       </VStack>
     </HStack>
   );
-};
+}
+NudgeTodoButton.Loading = NudgeTodoButtonLoading;

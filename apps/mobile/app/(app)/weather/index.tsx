@@ -168,13 +168,14 @@ function ForecastCards() {
 }
 
 /** 리포트 실패 안내를 하늘 장면 가운데에 두고, 당겨서 다시 받을 수 있게 스크롤 안에 그린다 */
-WeatherScreen.Error = function ErrorFallback(props: QueryErrorFallbackProps) {
+function WeatherScreenError(props: QueryErrorFallbackProps) {
   return (
     <WeatherScrollView.Status>
       <WeatherReportGate.Error {...props} />
     </WeatherScrollView.Status>
   );
-};
+}
+WeatherScreen.Error = WeatherScreenError;
 
 /** 상태가 다시 바뀌어도 같은 열기에서는 더 세지 않는다. `weather_opened`는 경로 보기(`screen_view`)와 따로 남기는 예외다 */
 function useWeatherScreenTracking(locationStatus: WeatherLocationStatus['status']): void {
