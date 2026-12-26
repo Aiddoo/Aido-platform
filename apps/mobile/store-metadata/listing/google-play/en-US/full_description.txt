@@ -12,7 +12,7 @@ Just say it and it becomes a to-do. With friends by your side, sticking with it 
 - Up to 30 days of Premium per 30 days, 90 days in total (see Terms of Use)
 
 [ Smart to-dos with AI ]
-- Type or say it, and AI picks out the to-do, date, and time, even “next Friday”
+- Type or say it, and Aido fills in the date and time, even “next Friday”
 - Say “work out every Mon, Wed, and Fri” for a repeating to-do
 - Tap the cat and talk to add several at once
 - Routine suggestions from to-dos you repeat (Premium)
@@ -29,7 +29,7 @@ Just say it and it becomes a to-do. With friends by your side, sticking with it 
 [ Stay motivated with friends ]
 - Find friends by user tag (#) and see their to-dos in the feed
 - Nudge a friend who’s slacking off
-- Send a cheer to friends who finish their day
+- Add a few words of encouragement to a nudge
 
 [ See your progress ]
 - Weekly to yearly calendars wind what you finish into yarn
@@ -54,7 +54,7 @@ Just say it and it becomes a to-do. With friends by your side, sticking with it 
 [ Home screen widgets ]
 - Today’s to-dos in 2×2, 4×2, and 4×4, soonest first
 - A calendar widget for this month’s finished days and your streak
-- Tap a to-do or date to open it, or “+ Add to-do” to add one
+- Tap a to-do to open it, or “+ Add to-do” to add one
 - After midnight, widgets switch to the new day without opening the app
 
 [ Make it yours ]
@@ -65,7 +65,7 @@ Just say it and it becomes a to-do. With friends by your side, sticking with it 
 - Unfold your foldable to see your list and details side by side
 
 [ Easy to start ]
-- Sign in with Kakao, Google, Naver, or Apple
+- Sign in with Kakao, Google, or Naver
 - Or sign up with email
 - Have an invite code? Enter it on the sign-in screen
 
@@ -76,7 +76,7 @@ Start with today’s to-dos on Aido.
 Aido’s core features are free.
 
 Subscribe to Aido Premium to unlock:
-- Unlimited AI
+- More AI to-dos
 - Weekly and monthly AI reports
 - Routine suggestions
 - Custom reminder times

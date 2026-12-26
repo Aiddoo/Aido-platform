@@ -35,7 +35,7 @@ Your finished to-dos wind into yarn
 - Move yesterday's unfinished to-dos to today in one tap.
 - Keep going to collect nine cat badges.
 - Add the calendar widget to your home screen.
-- Recordings finish even after you leave.
+- Recordings are summarized even if you leave. We'll notify you.
 - The Memos tab is gone. Your memos are safe. Export them as text from Me.
 ```
 

@@ -269,7 +269,7 @@
     "rows": {
       "aiParse": {
         "label": "AI to-dos",
-        "term": "Turns what you say or type into several to-dos, with dates and times."
+        "term": "Turns what you say into several to-dos, with dates and times."
       },
       "aiReport": {
         "label": "AI weekly and monthly reports",
