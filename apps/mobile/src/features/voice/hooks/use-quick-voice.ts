@@ -30,9 +30,9 @@ import { useQuickVoiceSplit } from './use-quick-voice-split';
 /** 지금 상태와, 듣는 동안 말풍선이 그릴 값 */
 export interface QuickVoiceListening {
   state: QuickVoiceState;
-  store: VoiceCaptureStore;
+  store: Pick<VoiceCaptureStore, 'getSnapshot' | 'subscribe'>;
   level: SharedValue<number>;
-  isQuiet: boolean;
+  isQuiet: SharedValue<boolean>;
   locale: SpeechLocale;
 }
 
