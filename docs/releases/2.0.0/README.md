@@ -1,6 +1,6 @@
 # 2.0.0
 
-2.0.0의 범위, 결정, 공개하는 날 손으로 할 일을 확인할 때 읽는다. 상태: 구현 중이고 서버 배포와 스토어 제출 전이다. 밖에 내는 글의 초안은 [launch-copy.md](launch-copy.md), 기기에서 볼 것과 결과는 [qa-matrix.md](qa-matrix.md)다.
+2.0.0의 범위, 결정, 공개하는 날 손으로 할 일을 확인할 때 읽는다. 상태: 구현이 끝나 기기 확인 중이고, 서버 배포와 스토어 제출 전이다. 목표 공개일은 2026-12-27이다. 밖에 내는 글의 초안은 [launch-copy.md](launch-copy.md), 기기에서 볼 것과 결과는 [qa-matrix.md](qa-matrix.md)다.
 
 ## 사용자 경험
 
@@ -27,7 +27,7 @@
 
 ## 공개하는 날 손으로 할 것
 
-1. `RELEASE_2_0_0.releasedOn`(`apps/mobile/src/features/app-config/whats-new/constants/releases.constants.ts`)을 공개일로 바꾼다. 지금 값 `2026-12-31`은 정해지지 않은 날짜의 자리다. 빌드 뒤에 정해지면 OTA로 고친다.
+1. `RELEASE_2_0_0.releasedOn`(`apps/mobile/src/features/app-config/whats-new/constants/releases.constants.ts`)이 실제 공개일과 같은지 본다. 지금 값은 목표일 `2026-12-27`이다. 심사가 늦어 날짜가 달라지면 OTA로 고친다.
 2. 운영 env `FEATURE_DISCOVERY_CAMPAIGN_ID`를 `feature-discovery-2.0.0`으로, `FEATURE_DISCOVERY_MIN_APP_VERSION`을 `2.0.0`으로 바꾸고 같은 커밋을 다시 배포한다. 미리 바꾸면 1.19.0을 쓰는 사람이 1.19.0 소개를 자동으로 보지 못한다. 절차는 [새 기능 출시](../../../apps/mobile/docs/whats-new-release.md#출시-체크리스트)다.
 3. 랜딩 패치 노트, 앱 버전 등록, 전체 알림은 [launch-copy.md](launch-copy.md)의 초안을 실제로 나간 기능과 맞춘 뒤 보낸다.
 
