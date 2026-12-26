@@ -1,4 +1,4 @@
-import { useDeviceTraits } from '@src/shared/di/shared-di-context';
+import { useDeviceTraits } from '@src/bootstrap/providers/di-context';
 import { Box } from '@src/shared/ui';
 import { range } from 'es-toolkit';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
