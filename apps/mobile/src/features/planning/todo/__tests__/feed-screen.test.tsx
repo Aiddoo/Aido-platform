@@ -556,14 +556,16 @@ describe('FeedScreen', () => {
       const server = createYesterdayServer();
       server.settleCompletions();
       const { httpClient } = await renderFeedWithCard({ server });
-      httpClient.patch.mockResolvedValue(fail(createApiError(ErrorCode.SYS_0001)));
+      httpClient.patch.mockResolvedValue(
+        fail(createApiError(ErrorCode.SYS_0001, { message: '잠시 뒤 다시 시도해주세요' })),
+      );
       const move = await screen.findByRole('button', { name: MOVE_LABEL });
 
       // When
       await fireEvent.press(move);
 
       // Then
-      expect(await screen.findByText('날짜와 시간을 변경하지 못했어요')).toBeOnTheScreen();
+      expect(await screen.findByText('잠시 뒤 다시 시도해주세요')).toBeOnTheScreen();
       expect(screen.getByText('어제 남은 할 일 2개')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: MOVE_LABEL })).toBeEnabled();
       expect(screen.queryByTestId('todo-row-21')).toBeNull();
