@@ -324,7 +324,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowYearHint }: MyFee
                 <WhatsNewEntryNotice
                   className="mx-4 mb-3"
                   onPress={whatsNew.openFromReentry}
-                  onClose={whatsNew.dismissReentry}
+                  onDismiss={whatsNew.dismissReentry}
                 />
               ))
               .with(null, () => null)
