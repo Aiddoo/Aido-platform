@@ -91,7 +91,13 @@ function NudgeHint() {
   const iconSize = fontScaledSize(PAW_ICON_SIZE);
 
   return (
-    <Text size="e1" color="muted" accessibilityLabel={t('nudge.hintLabel')}>
+    <Text
+      size="e1"
+      color="muted"
+      // Android는 한글을 음절에서 끊어 마지막 한 글자만 다음 줄에 남을 수 있다
+      textBreakStrategy="balanced"
+      accessibilityLabel={t('nudge.hintLabel')}
+    >
       <Trans
         t={t}
         i18nKey="nudge.hint"
