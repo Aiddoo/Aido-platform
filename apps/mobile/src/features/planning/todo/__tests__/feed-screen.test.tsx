@@ -18,6 +18,8 @@ import { createTodoCategoryListDto } from '@src/features/planning/category/__tes
 import { todoImportFeedEntryStoredValue } from '@src/features/planning/todo-import/schemas/todo-import-feed-entry-storage.schema';
 import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
 import { createNudgeCooldownInfoDto } from '@src/features/social/nudge/__tests__/todo-nudge.fixtures';
+import { MINUTE_MS } from '@src/shared/constants/time-units';
+import type { DateKey } from '@src/shared/date/date-key';
 import { ServerError } from '@src/shared/errors/infra-error';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
 import { Button } from '@src/shared/ui';
@@ -31,6 +33,7 @@ import {
   createPushNotificationGatewayStub,
   createRouteParamsFake,
   createTestDi,
+  createTestQueryClient,
   createTodoImportSourceStub,
   silenceConsole,
   stubWindowDimensions,
@@ -124,6 +127,24 @@ const FRIEND_SERVER = {
   [FRIEND_COOLDOWN_PATH]: ok(createNudgeCooldownInfoDto()),
 };
 
+/** 할 일 둘이 있는 하루의 달력 응답 */
+function createDayCompletions(date: DateKey, completedTodos: number) {
+  return ok(
+    createDailyCompletionsDto({
+      completions: [
+        {
+          ...createDailyCompletion({
+            date,
+            categoryBreakdown: [createCategoryCompletion({ totalTodos: 2, completedTodos })],
+          }),
+          categoryColors: [WORKOUT.category.color],
+        },
+      ],
+      dateRange: { startDate: '2026-11-01', endDate: '2026-12-05' },
+    }),
+  );
+}
+
 type TestPorts = NonNullable<NonNullable<Parameters<typeof createTestDi>[0]>['ports']>;
 
 interface RenderFeedOptions {
@@ -145,13 +166,17 @@ async function renderFeed({
   stubWindowDimensions(width);
   createRouteParamsFake(params);
   const httpClient = createTodoServer({ todosByDate: { [TODAY]: [WORKOUT, MEETING] }, ...server });
+  // 앱의 기본 신선 시간. 0이면 늦게 켜지는 같은 키의 조회가 앱에는 없는 요청을 한 번 더 보낸다
+  const queryClient = createTestQueryClient({
+    defaultOptions: { queries: { staleTime: 5 * MINUTE_MS } },
+  });
   const pushOnboardingGuardStore = createPushOnboardingGuardStore();
   pushOnboardingGuardStore.markRendered(guard);
   const rendered = await renderScreen(<FeedScreenInStack />, {
     withLocalDate: true,
     withOverlay: true,
     di: createTestDi({
-      ports: { httpClient, ...ports },
+      ports: { httpClient, queryClient, ...ports },
       seeds: {
         authSessionStore: createAuthSessionStoreStub('authenticated'),
         pushOnboardingGuardStore,
@@ -264,8 +289,7 @@ describe('FeedScreen', () => {
       // Then
       await waitFor(() =>
         expect(countGetRequests(httpClient)).toEqual({
-          // 내 정보는 로그인 판정과 화면이 따로 받아 지금도 두 번이다
-          'v1/auth/me': 2,
+          'v1/auth/me': 1,
           'v1/auth/preference': 1,
           'v1/entitlements': 1,
           'v1/notifications/inbox/unread-count': 1,
@@ -285,29 +309,10 @@ describe('FeedScreen', () => {
   });
 
   describe('머리의 남은 할 일', () => {
-    /** 오늘의 할 일 둘 가운데 끝낸 수만 다른 달력 기록 */
-    function createTodayCompletions(completedTodos: number) {
-      return ok(
-        createDailyCompletionsDto({
-          completions: [
-            {
-              date: TODAY,
-              totalTodos: 2,
-              completedTodos,
-              isComplete: completedTodos === 2,
-              completionRate: completedTodos * 50,
-              categoryColors: [WORKOUT.category.color, MEETING.category.color],
-              categoryBreakdown: [],
-            },
-          ],
-        }),
-      );
-    }
-
     it('끝내면 응답 전에 남은 수가 줄고, 다 끝내면 수 대신 다 했다고 말한다', async () => {
       // Given
       const { httpClient } = await renderFeed({
-        server: { get: { 'v1/daily-completions': createTodayCompletions(0) } },
+        server: { get: { 'v1/daily-completions': createDayCompletions(TODAY, 0) } },
       });
       httpClient.patch.mockReturnValue(createPendingResponse(ok(null)).response);
       expect(await screen.findByRole('header', { name: '남은 할 일 2개' })).toBeOnTheScreen();
@@ -343,7 +348,9 @@ describe('FeedScreen', () => {
       // When
       await renderFeed({
         params: { friendId: FRIEND_ID },
-        server: { get: { ...FRIEND_SERVER, 'v1/daily-completions': createTodayCompletions(0) } },
+        server: {
+          get: { ...FRIEND_SERVER, 'v1/daily-completions': createDayCompletions(TODAY, 0) },
+        },
       });
 
       // Then
@@ -444,23 +451,31 @@ describe('FeedScreen', () => {
         [YESTERDAY]: [LAUNDRY, LETTER],
         [TODAY]: [WORKOUT],
       };
-      const completions = createPendingResponse(
-        ok({
-          completions: [
-            createDailyCompletion({
-              date: YESTERDAY,
-              categoryBreakdown: [createCategoryCompletion({ totalTodos: 2 })],
-            }),
-          ],
-          totalCompleteDays: 0,
-          dateRange: { startDate: '2026-11-01', endDate: '2026-12-05' },
-        }),
-      );
+      let completions = createPendingResponse(createDayCompletions(YESTERDAY, 0));
       return {
         todosByDate,
-        completions,
+        settleCompletions: () => completions.settle(),
+        /** 다음 달력 조회부터 다시 답을 붙잡아 둔다 */
+        holdCompletions: () => {
+          completions = createPendingResponse(createDayCompletions(YESTERDAY, 0));
+        },
         get: { 'v1/daily-completions': () => completions.response },
       };
+    }
+
+    /** 지난번에 받은 어제 목록이 캐시에 있는 채로 연 피드. 캐시가 비면 할 일보다 늦게 알아 권하지 않는다 */
+    async function renderFeedWithCard(options: RenderFeedOptions) {
+      const { httpClient, di, unmount } = await renderFeed(options);
+      await waitFor(() => expect(getTodoRequestDates(httpClient)).toContain(YESTERDAY));
+      await act(() => jest.advanceTimersByTimeAsync(0));
+      await unmount();
+      const reopened = await renderScreen(<FeedScreenInStack />, {
+        withLocalDate: true,
+        withOverlay: true,
+        di,
+      });
+
+      return { httpClient, di, unmount: reopened.unmount };
     }
 
     function toSchedule(todoId: number, startDate: string) {
@@ -471,8 +486,8 @@ describe('FeedScreen', () => {
       // Given
       const analytics = createAnalyticsStub();
       const server = createYesterdayServer();
-      server.completions.settle();
-      const { httpClient } = await renderFeed({ ports: { analytics }, server });
+      server.settleCompletions();
+      const { httpClient } = await renderFeedWithCard({ ports: { analytics }, server });
       httpClient.patch.mockResolvedValue(ok({ movedTodoIds: [21, 22], skipped: [] }));
       expect(await screen.findByText('어제 남은 할 일 2개')).toBeOnTheScreen();
       expect(screen.queryByTestId('todo-row-21')).toBeNull();
@@ -518,8 +533,8 @@ describe('FeedScreen', () => {
     it('그사이 지운 할 일이 있으면 옮긴 수만 말하고 옮기지 못한 할 일은 카드에 남긴다', async () => {
       // Given
       const server = createYesterdayServer();
-      server.completions.settle();
-      const { httpClient } = await renderFeed({ server });
+      server.settleCompletions();
+      const { httpClient } = await renderFeedWithCard({ server });
       httpClient.patch.mockResolvedValue(
         ok({ movedTodoIds: [21], skipped: [{ todoId: 22, code: ErrorCode.TODO_0801 }] }),
       );
@@ -539,8 +554,8 @@ describe('FeedScreen', () => {
       // Given
       silenceConsole('error');
       const server = createYesterdayServer();
-      server.completions.settle();
-      const { httpClient } = await renderFeed({ server });
+      server.settleCompletions();
+      const { httpClient } = await renderFeedWithCard({ server });
       httpClient.patch.mockResolvedValue(fail(createApiError(ErrorCode.SYS_0001)));
       const move = await screen.findByRole('button', { name: MOVE_LABEL });
 
@@ -558,8 +573,11 @@ describe('FeedScreen', () => {
       // Given
       const analytics = createAnalyticsStub();
       const server = createYesterdayServer();
-      server.completions.settle();
-      const { httpClient, di, unmount } = await renderFeed({ ports: { analytics }, server });
+      server.settleCompletions();
+      const { httpClient, di, unmount } = await renderFeedWithCard({
+        ports: { analytics },
+        server,
+      });
       const close = await screen.findByRole('button', { name: '그대로 두기' });
 
       // When
@@ -578,7 +596,7 @@ describe('FeedScreen', () => {
     it('오늘이 아닌 날을 볼 때는 권하지 않고 어제 목록도 받지 않는다', async () => {
       // Given
       const server = createYesterdayServer();
-      server.completions.settle();
+      server.settleCompletions();
 
       // When
       const { httpClient } = await renderFeed({ params: { date: TOMORROW }, server });
@@ -597,7 +615,7 @@ describe('FeedScreen', () => {
       await screen.findByText('운동');
 
       // When
-      await act(async () => server.completions.settle());
+      await act(async () => server.settleCompletions());
       await waitFor(() => expect(getTodoRequestDates(httpClient)).toContain(YESTERDAY));
       await act(() => jest.advanceTimersByTimeAsync(0));
 
@@ -605,10 +623,14 @@ describe('FeedScreen', () => {
       expect(screen.queryByTestId('todo-carry-over')).toBeNull();
 
       // When
-      await act(async () => getFeedScroll().props.refreshControl.props.onRefresh());
+      server.holdCompletions();
+      await act(async () => {
+        getFeedScroll().props.refreshControl.props.onRefresh();
+      });
 
       // Then
       expect(await screen.findByText('어제 남은 할 일 2개')).toBeOnTheScreen();
+      await act(async () => server.settleCompletions());
     });
   });
 
@@ -748,6 +770,8 @@ describe('FeedScreen', () => {
     const READING = createTodoDto({ id: 3, title: '독서', startDate: TODAY, sortOrder: 1 });
     const WALK = createTodoDto({ id: 4, title: '산책', startDate: TODAY, sortOrder: 2 });
     const SETTLE_WAIT_MS = 1_100;
+    /** 체크한 줄을 그린 뒤에야 1.1초를 세기 시작한다 */
+    const SETTLED = { timeout: SETTLE_WAIT_MS * 2 };
 
     /** 체크와 순서를 기억하는 서버. 저장이 끝난 뒤 다시 받은 목록도 화면과 같다 */
     async function renderFeedWithMemory(...initialTodos: TodoResponse[]) {
@@ -796,18 +820,13 @@ describe('FeedScreen', () => {
       await waitFor(() => expect(screen.getByTestId('todo-checkbox-1')).toBeChecked());
       expect(getShownTitles()).toEqual(['운동', '독서', '산책']);
 
-      // When
-      await waitToSettle();
-
-      // Then
-      expect(getShownTitles()).toEqual(['독서', '산책', '운동']);
+      await waitFor(() => expect(getShownTitles()).toEqual(['독서', '산책', '운동']), SETTLED);
 
       // When
       await fireEvent.press(screen.getByTestId('todo-checkbox-1'));
-      await waitToSettle();
 
       // Then
-      expect(getShownTitles()).toEqual(['운동', '독서', '산책']);
+      await waitFor(() => expect(getShownTitles()).toEqual(['운동', '독서', '산책']), SETTLED);
       expect(screen.getByTestId('todo-checkbox-1')).not.toBeChecked();
     });
 
@@ -833,10 +852,9 @@ describe('FeedScreen', () => {
       // When
       setServerTodos(READING, { ...WORKOUT, completed: true }, WALK);
       await act(async () => saving.settle());
-      await waitToSettle();
 
       // Then
-      await waitFor(() => expect(getShownTitles()).toEqual(['독서', '산책', '운동']));
+      await waitFor(() => expect(getShownTitles()).toEqual(['독서', '산책', '운동']), SETTLED);
       expect(screen.getByTestId('todo-checkbox-1')).toBeChecked();
     });
 
@@ -1183,6 +1201,8 @@ describe('FeedScreen', () => {
           'v1/follows/friends': 1,
           [FRIEND_TODOS_PATH]: 1,
           [FRIEND_COMPLETIONS_PATH]: 3,
+          // 헤더의 날씨는 친구의 피드에서도 보인다
+          'v2/weather': 1,
         }),
       );
     });
