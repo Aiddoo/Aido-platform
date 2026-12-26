@@ -1,4 +1,5 @@
 import { clamp } from 'es-toolkit';
+import type { ReservedRegion } from 'react-native-reserved-regions';
 
 /** 네이티브 헤더 아래로 더 내려오는 자리. 실은 물결 위에 놓이고 물결은 아래 내용에 닿지 않는다 */
 const BELOW_HEADER = { yarn: 13, wave: 31, bottom: 45 } as const;
@@ -10,6 +11,7 @@ const SWELL = { start: -0.2, end: 1.2, width: 0.12, growth: 1.1 } as const;
 export const YARN_BALL_RADIUS = 11;
 /** 실뭉치는 하나도 안 감았을 때와 다 감았을 때 크기가 다르다 */
 const BALL_SCALE = { empty: 0.8, full: 1.1 } as const;
+const START_PADDING = 16;
 const BALL_START_X = 32;
 const BALL_END_INSET = 34;
 /** 용수철이 넘친 만큼 끝을 살짝 지나간다 */
@@ -81,11 +83,38 @@ export function hasRoomForTemperature({ width, fontScaleRatio, isFriend }: Heade
   return minWidth * fontScaleRatio <= width;
 }
 
-export function getToolsWidth(room: HeaderRoom): number {
+function getToolsWidth(room: HeaderRoom): number {
   const toolsWidth = hasRoomForTemperature(room)
     ? TOOLS_WIDTH.withTemperature
     : TOOLS_WIDTH.withoutTemperature;
   return room.isFriend ? toolsWidth - TOOLS_WIDTH.search : toolsWidth;
+}
+
+interface SentenceArea extends HeaderRoom {
+  headerHeight: number;
+  insets: { top: number; left: number; right: number };
+  reservedRegions: readonly ReservedRegion[];
+}
+
+/**
+ * 헤더 한 줄에서 문장이 놓이는 자리. 펼친 iPhone Duo를 세로로 들면 시계가 헤더와 한 줄에 오고, iOS는 그 줄을 통째로
+ * 안전 영역 위쪽으로 알린다. 이때는 헤더 높이를 다 쓰고 iOS가 가려진다고 알린 시계만 옆으로 비킨다
+ */
+export function getSentenceBox({ headerHeight, insets, reservedRegions, ...room }: SentenceArea) {
+  const top = insets.top < headerHeight ? insets.top : 0;
+  const occludedEdges = reservedRegions
+    .filter(({ kind, frame }) => kind === 'occlusion' && room.width / 2 < frame.x)
+    .filter(({ frame }) => frame.y < headerHeight && top < frame.y + frame.height)
+    .map(({ frame }) => frame.x);
+  const toolsEnd = Math.min(room.width - insets.right, ...occludedEdges);
+  const left = insets.left + START_PADDING;
+
+  return {
+    top,
+    height: headerHeight - top,
+    left,
+    width: toolsEnd - getToolsWidth(room) - left,
+  };
 }
 
 /** 이름이 한 글자만 남지 않게, 자리가 모자란 만큼 이름과 수를 같은 비율로 줄인다 */

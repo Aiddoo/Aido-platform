@@ -74,6 +74,7 @@ import { WeatherForecastBadge } from '@src/features/weather/components/weather-f
 import { refreshWeather } from '@src/features/weather/queries/weather-cache';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
+import { useIsHeaderInSideRail } from '@src/shared/hooks/use-is-header-in-side-rail';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
@@ -125,6 +126,7 @@ export default function FeedScreen() {
   const { t } = useTranslation('todoSearch');
   // iOS 툴바 버튼은 헤더의 `headerTintColor`를 따르지 않는다
   const onColorTint = useResolvedColor('text-on-sky');
+  const isHeaderInSideRail = useIsHeaderInSideRail();
 
   const friendName = useFeedFriendName();
   const { width } = useAppWindow();
@@ -145,7 +147,7 @@ export default function FeedScreen() {
 
   return (
     <>
-      <NotificationBellToolbar isOnColor>
+      <NotificationBellToolbar isOnColor={!isHeaderInSideRail}>
         <Stack.Toolbar.View hidesSharedBackground>
           <WeatherForecastBadge isTemperatureHidden={!hasTemperature} />
         </Stack.Toolbar.View>
@@ -154,7 +156,7 @@ export default function FeedScreen() {
           hidden={friendId != null}
           icon={SEARCH_ICON}
           accessibilityLabel={t('openLabel')}
-          tintColor={onColorTint}
+          tintColor={isHeaderInSideRail ? undefined : onColorTint}
           onPress={() => pushOnce('/search')}
         />
       </NotificationBellToolbar>

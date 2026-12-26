@@ -8,6 +8,7 @@ import { Box, HStack, Text } from '@src/shared/ui';
 import { formatTodoCount } from '@src/shared/utils/number-format';
 import { clamp } from 'es-toolkit';
 import type { ComponentProps } from 'react';
+import { useReservedRegions } from 'react-native-reserved-regions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { match, P } from 'ts-pattern';
 
@@ -18,7 +19,7 @@ import {
   getCountFontSize,
   getDaySummaryLayout,
   getFriendSentenceScale,
-  getToolsWidth,
+  getSentenceBox,
 } from '../../utils/todo-day-summary.geometry';
 import {
   formatTodoDaySummary,
@@ -34,7 +35,6 @@ const WORD_TYPE = { fontSize: 21, lineHeight: 28 };
 const COUNT_LINE_HEIGHT_RATIO = 1.15;
 const MAX_SENTENCE_SCALE = 1.15;
 const MIN_WORD_SHRINK = 0.6;
-const START_PADDING = 16;
 
 interface TodoDaySummaryProps {
   /** 보고 있는 친구의 이름. 내 하루이거나 아직 친구인지 모르면 비운다 */
@@ -48,7 +48,6 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
   const todayKey = useTodayKey();
   const dateFormat = useDateFormatContext();
   const { width } = useAppWindow();
-  const insets = useSafeAreaInsets();
   const headerHeight = useShownHeaderHeight();
   const fontScaleRatio = useFontScaleRatio();
   const formatFriendDay = useFormatFriendDay();
@@ -64,8 +63,14 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
     .with({ isFriend: false }, () => formatTodoDaySummary(summary, { date, todayKey, dateFormat }))
     .with({ friendName: P.string }, ({ friendName: name }) => formatFriendDay(summary, name))
     .otherwise(() => null);
-  const left = insets.left + START_PADDING;
-  const right = insets.right + getToolsWidth({ width, fontScaleRatio, isFriend });
+  const sentenceBox = getSentenceBox({
+    headerHeight,
+    insets: useSafeAreaInsets(),
+    reservedRegions: useReservedRegions(),
+    width,
+    fontScaleRatio,
+    isFriend,
+  });
   // 헤더 한 줄에 놓여 글자 크기 설정을 조금만 따른다
   const scale = clamp(fontScaleRatio, 1, MAX_SENTENCE_SCALE);
 
@@ -84,7 +89,7 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
           accessibilityLabel={label}
           align="center"
           className="absolute"
-          style={{ top: insets.top, height: headerHeight - insets.top, left, right }}
+          style={sentenceBox}
         >
           {friendName == null ? (
             <MySentence summary={summary} label={label} scale={scale} />
@@ -92,7 +97,7 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
             <FriendSentence
               summary={summary}
               name={friendName}
-              scale={getFriendSentenceScale({ sentenceWidth: width - left - right, scale })}
+              scale={getFriendSentenceScale({ sentenceWidth: sentenceBox.width, scale })}
             />
           )}
         </HStack>

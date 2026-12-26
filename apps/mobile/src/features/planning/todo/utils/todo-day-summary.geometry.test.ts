@@ -1,6 +1,7 @@
 import {
   getCountFontSize,
   getLooseYarn,
+  getSentenceBox,
   getWaveCurves,
   getYarnBall,
   hasRoomForTemperature,
@@ -127,5 +128,52 @@ describe('getCountFontSize', () => {
 
     // Then
     expect(sizes).toEqual([35, 35, 32, 28]);
+  });
+});
+
+describe('getSentenceBox', () => {
+  const ROOM = { fontScaleRatio: 1, isFriend: false };
+  const occlusion = (x: number, y: number, width: number, height: number) => ({
+    kind: 'occlusion' as const,
+    frame: { x, y, width, height },
+  });
+
+  it.each([
+    {
+      name: '휴대폰에서는 상태 막대 아래에 두고 그 위의 Dynamic Island는 비키지 않는다',
+      area: {
+        width: 393,
+        headerHeight: 116,
+        insets: { top: 62, left: 0, right: 0 },
+        reservedRegions: [occlusion(200, 14, 126, 37)],
+      },
+      box: { top: 62, height: 54, left: 16, width: 193 },
+    },
+    {
+      name: '펼친 iPhone Duo를 세로로 들어 시계가 헤더 줄에 오면 높이를 잃지 않고 시계를 비킨다',
+      area: {
+        width: 669,
+        headerHeight: 82,
+        insets: { top: 82, left: 0, right: 0 },
+        reservedRegions: [occlusion(525, 0, 144, 82)],
+      },
+      box: { top: 0, height: 82, left: 16, width: 325 },
+    },
+    {
+      name: '펼친 iPhone Duo를 가로로 들어 시계가 옆 레일로 가면 레일만 비킨다',
+      area: {
+        width: 951,
+        headerHeight: 82,
+        insets: { top: 0, left: 0, right: 84 },
+        reservedRegions: [occlusion(867, 0, 84, 124)],
+      },
+      box: { top: 0, height: 82, left: 16, width: 667 },
+    },
+  ])('$name', ({ area, box }) => {
+    // When
+    const sentenceBox = getSentenceBox({ ...ROOM, ...area });
+
+    // Then
+    expect(sentenceBox).toEqual(box);
   });
 });
