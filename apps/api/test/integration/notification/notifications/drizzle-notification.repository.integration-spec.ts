@@ -9,7 +9,7 @@ import { DrizzleNotificationRepository } from "#api/modules/notification/notific
 import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.public";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
-import { user } from "#api/platform/database/schema/index";
+import { user, userProfile } from "#api/platform/database/schema/index";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -19,7 +19,7 @@ import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import {
   createNotificationDraftFixture,
-  NOTIFICATION_FIXTURE_ACTOR_ID,
+  createNotificationSenderFixture,
   NOTIFICATION_FIXTURE_OTHER_USER_ID,
   NOTIFICATION_FIXTURE_USER_ID,
 } from "#test/fixtures/notification/notification.fixture";
@@ -27,6 +27,7 @@ import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
 const NOW = Temporal.Instant.from("2028-02-26T12:00:00Z");
+const ACTOR = createNotificationSenderFixture();
 
 describe("DrizzleNotificationRepository·Reader (실제 PostgreSQL)", () => {
   let database: TestDatabase;
@@ -44,8 +45,13 @@ describe("DrizzleNotificationRepository·Reader (실제 PostgreSQL)", () => {
       .values([
         createUserRowFixture({ id: NOTIFICATION_FIXTURE_USER_ID }),
         createUserRowFixture({ id: NOTIFICATION_FIXTURE_OTHER_USER_ID }),
-        createUserRowFixture({ id: NOTIFICATION_FIXTURE_ACTOR_ID }),
+        createUserRowFixture({ id: ACTOR.id, userTag: ACTOR.userTag }),
       ]);
+    await client.insert(userProfile).values({
+      userId: ACTOR.id,
+      name: ACTOR.name,
+      profileImage: ACTOR.profileImage,
+    });
   });
 
   afterAll(async () => {
@@ -60,6 +66,7 @@ describe("DrizzleNotificationRepository·Reader (실제 PostgreSQL)", () => {
       inboxReader: reader,
       historyReader: reader,
       unreadCountReader: reader,
+      actor: ACTOR,
     };
   });
 

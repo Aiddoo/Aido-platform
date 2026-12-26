@@ -28,9 +28,9 @@ export class TodoReminderSchedulerAdapter extends TodoReminderSchedulerPort {
     this.#clock = clock;
   }
 
-  async scheduleReminder(reminder: ReminderSchedule): Promise<void> {
-    await this.cancelReminders([reminder.todoId]);
-    await this.scheduleReminders([reminder]);
+  async rescheduleReminders(reminders: readonly ReminderSchedule[]): Promise<void> {
+    await this.cancelReminders(reminders.map(({ todoId }) => todoId));
+    await this.scheduleReminders(reminders);
   }
 
   async scheduleReminders(reminders: readonly ReminderSchedule[]): Promise<void> {

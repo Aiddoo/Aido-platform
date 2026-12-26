@@ -27,3 +27,15 @@ export interface InboxNotificationReadModel {
   readonly purpose: (typeof NOTIFICATION_PURPOSES)[number];
   readonly openedAt: Temporal.Instant | null;
 }
+
+export interface NotificationSenderReadModel {
+  readonly id: string;
+  readonly name: string | null;
+  readonly profileImage: string | null;
+  readonly userTag: string;
+}
+
+/** 알림함 한 줄. 친구가 보낸 알림이 아니거나 그 친구를 찾을 수 없으면 sender가 null이다 */
+export interface InboxNotificationItemReadModel extends InboxNotificationReadModel {
+  readonly sender: NotificationSenderReadModel | null;
+}

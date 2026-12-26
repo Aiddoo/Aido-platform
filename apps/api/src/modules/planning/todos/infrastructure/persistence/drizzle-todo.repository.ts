@@ -44,6 +44,20 @@ import type { TodoItemPrimitives } from "../../domain/todo-item.entity.js";
 import type { Todo } from "../../domain/todo.aggregate.js";
 import { toTodo, toTodoRow } from "./todo-row.mapper.js";
 
+const todoAggregateWith = {
+  items: {
+    columns: {
+      id: true,
+      title: true,
+      completed: true,
+      sortOrder: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+    orderBy: { sortOrder: "asc" },
+  },
+} as const;
+
 function excluded(column: AnyColumn) {
   return sql`excluded.${sql.identifier(column.name)}`;
 }
@@ -69,31 +83,41 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
   async findByIdAndUserId(todoId: TodoId, userId: UserId): Promise<Todo | null> {
     const row = await this.#db.query.todo.findFirst({
       where: { id: todoId.value, userId: userId.value },
-      with: {
-        items: {
-          columns: {
-            id: true,
-            title: true,
-            completed: true,
-            sortOrder: true,
-            createdAt: true,
-            updatedAt: true,
-          },
-          orderBy: { sortOrder: "asc" },
-        },
-      },
+      with: todoAggregateWith,
     });
     return row == null ? null : toTodo(row);
   }
 
   async lockByIdAndUserId(todoId: TodoId, userId: UserId): Promise<Todo | null> {
+    const [locked] = await this.lockManyByUserId(userId, [todoId]);
+    return locked ?? null;
+  }
+
+  async lockManyByUserId(userId: UserId, todoIds: readonly TodoId[]): Promise<readonly Todo[]> {
     // 관계 조회(RQB)에는 행 잠금이 없어 잠금 문장을 먼저 보낸다
-    const [locked] = await this.#db
+    const locked = await this.#db
       .select({ id: todo.id })
       .from(todo)
-      .where(and(eq(todo.id, todoId.value), eq(todo.userId, userId.value)))
+      .where(
+        and(
+          eq(todo.userId, userId.value),
+          inArray(
+            todo.id,
+            todoIds.map((todoId) => todoId.value),
+          ),
+        ),
+      )
+      .orderBy(asc(todo.id))
       .for("update");
-    return locked == null ? null : this.findByIdAndUserId(todoId, userId);
+    if (locked.length === 0) {
+      return [];
+    }
+    const rows = await this.#db.query.todo.findMany({
+      where: { id: { in: locked.map(({ id }) => id) } },
+      with: todoAggregateWith,
+      orderBy: { id: "asc" },
+    });
+    return rows.map(toTodo);
   }
 
   async insert(entity: Todo): Promise<void> {
@@ -137,6 +161,31 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
     if (entity.hasChangedItems()) {
       await this.#saveItems(id, items);
     }
+  }
+
+  async saveSchedules(entities: readonly Todo[]): Promise<void> {
+    if (entities.length === 0) {
+      return;
+    }
+    // 값이 모두 null인 칸을 PostgreSQL이 text로 읽지 않게 타입을 적는다
+    const changes = entities.map((entity) => {
+      const row = entity.toPrimitives();
+      return sql`(${row.id}::integer, ${sql.param(row.startDate, todo.startDate)}::date, ${sql.param(row.endDate, todo.endDate)}::date, ${row.scheduledLocalTime}::varchar, ${sql.param(row.scheduledTime, todo.scheduledTime)}::timestamptz, ${row.isAllDay}::boolean, ${sql.param(row.updatedAt, todo.updatedAt)}::timestamp(3))`;
+    });
+    await this.#db
+      .update(todo)
+      .set({
+        startDate: sql`changed."startDate"`,
+        endDate: sql`changed."endDate"`,
+        scheduledLocalTime: sql`changed."scheduledLocalTime"`,
+        scheduledTime: sql`changed."scheduledTime"`,
+        isAllDay: sql`changed."isAllDay"`,
+        updatedAt: sql`changed."updatedAt"`,
+      })
+      .from(
+        sql`(VALUES ${sql.join(changes, sql`, `)}) AS changed("id", "startDate", "endDate", "scheduledLocalTime", "scheduledTime", "isAllDay", "updatedAt")`,
+      )
+      .where(eq(todo.id, sql`changed."id"`));
   }
 
   async delete(entity: Todo): Promise<void> {

@@ -19,8 +19,8 @@ export class ReminderSchedulerAdapter implements TodoReminderSchedulerPort {
     this.#reminderScheduler = reminderScheduler;
   }
 
-  scheduleReminder(reminder: TodoReminderSchedule): Promise<void> {
-    return this.#reminderScheduler.scheduleReminder(reminder);
+  rescheduleReminders(reminders: readonly TodoReminderSchedule[]): Promise<void> {
+    return this.#reminderScheduler.rescheduleReminders(reminders);
   }
 
   scheduleReminders(reminders: readonly TodoReminderSchedule[]): Promise<void> {

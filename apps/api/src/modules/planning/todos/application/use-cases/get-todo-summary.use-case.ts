@@ -1,4 +1,4 @@
-import { TODAY_SUMMARY_TOP_TODOS_MAX } from "@aido/api/vocabulary";
+import { TODAY_SUMMARY_TOP_TODOS_MAX, type TodoSummarySort } from "@aido/api/vocabulary";
 
 import { computeEffectiveStreak } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import type { CatchUpTodoSeriesUseCase } from "#api/modules/planning/todo-series/planning-todo-series.public";
@@ -8,6 +8,7 @@ import { summarizeCompletion } from "../../domain/todo-completion.domain-service
 import { resolveTodoSummaryDate } from "../../domain/todo-summary-date.domain-service.js";
 import { type StreakPort } from "../ports/streak.port.js";
 import { type TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
+import type { TodaySummaryTodoReadModel } from "../read-models/today-summary-todo.read-model.js";
 
 export interface GetTodoSummaryInput {
   readonly userId: string;
@@ -15,13 +16,7 @@ export interface GetTodoSummaryInput {
   readonly today: Temporal.PlainDate;
   /** 요약할 날짜. 생략하면 오늘이며 오늘·내일만 허용한다. */
   readonly requestedDate?: Temporal.PlainDate;
-}
-
-interface TodoSummaryTodoResult {
-  readonly id: number;
-  readonly title: string;
-  readonly completed: boolean;
-  readonly categoryColor: string;
+  readonly sort: TodoSummarySort;
 }
 
 export interface TodoSummaryResult {
@@ -31,7 +26,7 @@ export interface TodoSummaryResult {
   readonly completionRate: number;
   readonly isComplete: boolean;
   readonly currentStreak: number;
-  readonly topTodos: TodoSummaryTodoResult[];
+  readonly topTodos: TodaySummaryTodoReadModel[];
 }
 
 interface GetTodoSummaryDependencies {
@@ -62,11 +57,12 @@ export class GetTodoSummaryUseCase {
     const [stats, topTodos, streakContext] = await Promise.all([
       this.#dependencies.todoReadRepository.getTodayTodoStats(ownerId, date),
 
-      this.#dependencies.todoReadRepository.listTodayTopTodos(
-        ownerId,
-        date,
-        TODAY_SUMMARY_TOP_TODOS_MAX,
-      ),
+      this.#dependencies.todoReadRepository.listTodayTopTodos({
+        userId: ownerId,
+        today: date,
+        sort: input.sort,
+        limit: TODAY_SUMMARY_TOP_TODOS_MAX,
+      }),
       this.#dependencies.streakPort.getStreakContext(ownerId),
     ]);
 

@@ -79,6 +79,19 @@ export const TODO_SEARCH_LIMITS = {
   TERM_MAX_LENGTH: 100,
 } as const;
 
+/** 위젯 요약에 싣는 할 일 순서. 고르지 않으면 카테고리 순서다 */
+export const TODO_SUMMARY_SORTS = ["CATEGORY", "SCHEDULED_TIME"] as const;
+export type TodoSummarySort = (typeof TODO_SUMMARY_SORTS)[number];
+
+/** 검색 결과 순서. 고르지 않으면 최근에 만든 순서다 */
+export const TODO_SEARCH_SORTS = ["LATEST", "SCHEDULED_DATE"] as const;
+export type TodoSearchSort = (typeof TODO_SEARCH_SORTS)[number];
+
+export const TODO_SCHEDULES_LIMITS = {
+  /** 한 번에 일정을 옮기는 할 일 수 */
+  MAX_TODOS: 200,
+} as const;
+
 export const TODO_BATCH_LIMITS = {
   /** 일괄 만들기 한 번에 담는 할 일(줄) 수. 반복 할 일도 한 줄이다 */
   MAX_TODOS: 10,

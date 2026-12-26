@@ -16,9 +16,8 @@ export class RecordingTodoReminderScheduler extends TodoReminderSchedulerPort {
   readonly cancelled: number[] = [];
   // 예약 큐에 보낸 묶음마다 할 일 id. 일괄 예약이 문장 수를 줄이는지 본다
   readonly scheduleBatches: number[][] = [];
-  async scheduleReminder({ todoId, scheduledTime, userId }: TodoReminderSchedule): Promise<void> {
-    this.scheduleBatches.push([todoId.value]);
-    this.scheduled.push({ todoId: todoId.value, scheduledTime, userId: userId.value });
+  async rescheduleReminders(reminders: readonly TodoReminderSchedule[]): Promise<void> {
+    await this.scheduleReminders(reminders);
   }
   async scheduleReminders(reminders: readonly TodoReminderSchedule[]): Promise<void> {
     this.scheduleBatches.push(reminders.map(({ todoId }) => todoId.value));

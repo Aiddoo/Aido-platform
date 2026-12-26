@@ -363,8 +363,11 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	/** 2.0.0: 리포트 상태(ReportStatusResponseDto)에 늘 보내는 firstReport(state·reportId)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. 무료 사용자의 AI_1308은 X-App-Version 2.0.0 미만에서 그대로다. test/e2e/ai-assistance/ai-reports.e2e-spec.ts·test/e2e/platform/released-client-compatibility.e2e-spec.ts가 증명한다. */
 	preFirstReportSchemasFingerprint:
 		"456dbcc7afe70736de261360e5eb77801f3fc27f67f1c57c85ca3bba0249fd39",
-	schemasFingerprint:
+	/** 2.0.0: 요약 응답(TodoSummaryResponseDto) topTodos[]에 scheduledLocalTime(nullable), 제안 처리 요청(SuggestionActionDto)에 선택 칸 repeatEnd만 추가. 구버전 Zod는 모르는 키를 버리고, repeatEnd를 생략하면 지금처럼 4주 반복이다. test/e2e/platform/released-client-compatibility.e2e-spec.ts와 test/e2e/ai-assistance/suggestions.e2e-spec.ts가 증명한다. */
+	preTodoSortSchemasFingerprint:
 		"0b83941885ed7b583944b2e507f9ad642d02d21a3fab74fbd61fbdb8b81ba1c7",
+	schemasFingerprint:
+		"184b1e47485e4ac4b3568e8595c079338349a28f451fcf61687e5179c509357b",
 	/** 1.13.0: GET /todos/summary에 선택 date 쿼리(오늘·내일)만 추가. 생략 시 기존 응답과 같아 구버전 앱은 영향이 없다. */
 	preTodoSummaryDatePathsFingerprint:
 		"d52736c33c48601fea6473ce56d311e6e49857b7571a532ee943bdc9e3900a1b",
@@ -425,6 +428,9 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	/** 1.19.0: GET /ai/reports에 선택 query cursor만 추가. 생략하면 지금처럼 최신부터 limit개를 준다. 상태 코드·오류 코드는 같다. test/e2e/ai-assistance/ai-reports.e2e-spec.ts가 증명한다. */
 	preReportCursorPathsFingerprint:
 		"7bc992b0b3b9334f4612b6699e854d4a3c774d24c08f651188bdb8754e4f1370",
-	pathsFingerprint:
+	/** 2.0.0: GET /todos/summary에 선택 query sort(생략하면 지금 순서), PATCH /ai/suggestions/{id} 403에 TODO_0842(repeatEnd를 보낸 요청에서만 닿는다)만 추가. test/e2e/platform/released-client-compatibility.e2e-spec.ts와 test/e2e/ai-assistance/suggestions.e2e-spec.ts가 증명한다. */
+	preTodoSortPathsFingerprint:
 		"46d9c2d83677b2d059e7bf1d865a06105fbcb38894f08151e8dae93dfed69f1b",
+	pathsFingerprint:
+		"abe3c2c82b725faf6ab769eb0f4cea16c3afa0e404e3bfd3ec0bc8b4f6ff1f7f",
 } as const;

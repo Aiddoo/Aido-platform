@@ -7,6 +7,7 @@ export const TodoLogEvent = {
   TITLE_UPDATED: "planning.todo.title.updated",
   VISIBILITY_UPDATED: "planning.todo.visibility.updated",
   SCHEDULE_UPDATED: "planning.todo.schedule.updated",
+  SCHEDULES_UPDATED: "planning.todo.schedules.updated",
   COMPLETION_CHANGED: "planning.todo.completion.changed",
   REORDERED: "planning.todo.reordered",
   ITEM_ADDED: "planning.todo.item.added",

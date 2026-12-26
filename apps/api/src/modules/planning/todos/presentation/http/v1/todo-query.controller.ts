@@ -113,6 +113,9 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
 **쿼리**
 - \`date\` (선택): 요약할 날짜 (YYYY-MM-DD). \`X-Timezone\` 기준 오늘 또는 내일만 허용하며,
   그 외 날짜는 \`SYS_0002\`(400)입니다. 생략하면 오늘입니다. 위젯이 자정 이후 표시할 내일 요약을 미리 받습니다.
+- \`sort\` (선택): \`topTodos\` 순서. 두 값 모두 미완료가 먼저입니다.
+  - \`CATEGORY\` (기본값): 카테고리 순서, 그 안의 할 일 순서
+  - \`SCHEDULED_TIME\`: 시각이 이른 순서, 시각 없는 할 일은 뒤. 같으면 \`CATEGORY\` 순서
 
 **응답 필드**
 - \`date\`: 조회 기준 날짜 (YYYY-MM-DD, 요청한 \`date\` 또는 \`X-Timezone\` 헤더 기준 로컬 "오늘")
@@ -120,7 +123,7 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
 - \`completionRate\`: 완료율 (0-100, round(완료/전체 × 100), 할 일 없으면 0)
 - \`isComplete\`: 100% 달성 여부 (할 일이 1개 이상이고 전부 완료)
 - \`currentStreak\`: 현재 연속 달성 일수
-- \`topTodos\`: 오늘 할 일 상위 목록 (미완료 우선, 이후 카테고리/정렬 순 — 최대 10개)`,
+- \`topTodos\`: 오늘 할 일 상위 목록 (\`sort\` 순서 — 최대 10개). \`scheduledLocalTime\`은 사용자가 고른 시각(HH:mm)이고 종일이면 null`,
   })
   @ApiSuccessResponse({ type: TodoSummaryResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
@@ -133,6 +136,7 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
       userId: user.userId,
       today: localDateIn(this.#clock.now(), timezone),
       requestedDate: query.date == null ? undefined : Temporal.PlainDate.from(query.date),
+      sort: query.sort,
     });
   }
 
@@ -171,10 +175,13 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
 
 **쿼리 파라미터**
 - \`q\`: 검색어 (앞뒤 공백을 뗀 1-${TODO_SEARCH_LIMITS.TERM_MAX_LENGTH}자)
+- \`sort\`: 순서 (기본값: \`LATEST\`). 다음 쪽도 같은 값으로 읽습니다
 - \`cursor\`: 앞 응답의 \`nextCursor\`
 - \`size\`: 페이지 크기 (1-200, 기본값: 20)
 
-**정렬**: \`todo.id\` DESC — 최근에 만든 할 일부터
+**정렬**
+- \`LATEST\`: \`todo.id\` DESC — 최근에 만든 할 일부터
+- \`SCHEDULED_DATE\`: \`todo.startDate\` DESC, \`todo.id\` DESC — 날짜가 늦은 할 일부터. \`cursor\`의 할 일을 지웠으면 빈 목록입니다
 
 **반복 할 일**: 회차가 여러 개 맞아도 반복 하나에 한 줄입니다. 오늘 이후 가장 가까운 회차이고, 없으면 가장 최근 회차입니다.`,
   })
@@ -189,6 +196,7 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
       userId: user.userId,
       term: query.q,
       timezone,
+      sort: query.sort,
       cursor: query.cursor,
       size: query.size,
     });

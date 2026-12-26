@@ -3,10 +3,13 @@ import {
   type NotificationInboxItem,
   type NotificationInboxResponse,
   type NotificationMetadata,
+  type NotificationSender,
   notificationMetadataSchema,
 } from "@aido/api/contracts/notification/v1";
 import type { SupportedLocale } from "@aido/api/vocabulary";
 
+import { resolveProfileImage } from "#api/platform/http/profile/profile-image.resolver";
+import type { RequestClient } from "#api/platform/http/request-client/request-client";
 import type { CursorPage } from "#api/shared/application/cursor-page";
 import { toIsoString } from "#api/shared/domain/time/instant";
 
@@ -16,7 +19,11 @@ import {
 } from "../../../../push-dispatches/notification-push-dispatches.public.js";
 import { renderNotificationCopy } from "../../../../shared/application/messages/notification-copy-render.messages.js";
 import { toWireNotificationType } from "../../../../shared/domain/notification-client-capability.domain-service.js";
-import type { InboxNotificationReadModel } from "../../../application/read-models/inbox-notification.read-model.js";
+import type {
+  InboxNotificationItemReadModel,
+  InboxNotificationReadModel,
+  NotificationSenderReadModel,
+} from "../../../application/read-models/inbox-notification.read-model.js";
 
 // 출시 앱이 표시하지는 않지만 계약 필드라 문구를 그대로 둔다
 export const NOTIFICATION_RESPONSE_MESSAGES = {
@@ -78,7 +85,7 @@ function toNotificationMetadata(metadata: unknown): NotificationMetadata {
 export function toNotificationResponse(
   notification: InboxNotificationReadModel,
   locale: SupportedLocale | null,
-): NotificationInboxItem {
+): Omit<NotificationInboxItem, "sender"> {
   const context = toNotificationContext(notification);
   const action = {
     type: notification.actionType,
@@ -111,13 +118,31 @@ export function toNotificationResponse(
   };
 }
 
+function toNotificationSender(
+  sender: NotificationSenderReadModel | null,
+  appVersion: string | null,
+): NotificationSender | null {
+  if (sender == null) {
+    return null;
+  }
+  return {
+    id: sender.id,
+    name: sender.name,
+    profileImage: resolveProfileImage(sender.profileImage, appVersion ?? undefined),
+    userTag: sender.userTag,
+  };
+}
+
 export function toNotificationInboxResponse(
-  page: CursorPage<InboxNotificationReadModel, number>,
+  page: CursorPage<InboxNotificationItemReadModel, number>,
   unreadCount: number,
-  locale: SupportedLocale | null,
+  { locale, appVersion }: Pick<RequestClient, "locale" | "appVersion">,
 ): NotificationInboxResponse {
   return {
-    notifications: page.items.map((notification) => toNotificationResponse(notification, locale)),
+    notifications: page.items.map((notification) => ({
+      ...toNotificationResponse(notification, locale),
+      sender: toNotificationSender(notification.sender, appVersion),
+    })),
     unreadCount,
     hasMore: page.pagination.hasNext,
     nextCursor: page.pagination.nextCursor,

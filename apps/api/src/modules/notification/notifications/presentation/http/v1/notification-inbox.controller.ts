@@ -73,7 +73,7 @@ export class NotificationInboxController {
       }),
       this.#getUnreadNotificationCount.execute({ userId: user.userId, appVersion }),
     ]);
-    return toNotificationInboxResponse(page, unreadCount, client.locale);
+    return toNotificationInboxResponse(page, unreadCount, client);
   }
 
   @Get("unread-count")

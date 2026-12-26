@@ -20,6 +20,7 @@ function createInboxItemDto(overrides: Partial<NotificationInboxItem> = {}): Not
       body: '홍길동님이 친구 요청을 보냈어요',
       isRead: false,
       metadata: null,
+      sender: null,
       createdAt: '2026-03-08T10:00:00.000Z',
       readAt: null,
       navigation: { kind: 'FRIEND_REQUESTS' },

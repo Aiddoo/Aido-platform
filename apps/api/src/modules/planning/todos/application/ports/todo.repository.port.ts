@@ -54,6 +54,9 @@ export abstract class TodoRepositoryPort {
   // 시간대 재계산이 같은 행을 쓰는 동안 기다렸다가 그 값 위에 저장한다(다른 할 일 요청은 막지 않는다)
   abstract lockByIdAndUserId(todoId: TodoId, userId: UserId): Promise<Todo | null>;
 
+  // lockByIdAndUserId를 여러 할 일에 한다. 없거나 남의 할 일은 빠진다. id 순서로 잠가 같은 행을 잠그는 다른 묶음과 엇갈리지 않는다
+  abstract lockManyByUserId(userId: UserId, todoIds: readonly TodoId[]): Promise<readonly Todo[]>;
+
   // 새 할 일 행만 쓴다. 생성 때 체크리스트는 createInlineItems가 한 문장으로 넣는다
   abstract insert(todo: Todo): Promise<void>;
 
@@ -68,6 +71,9 @@ export abstract class TodoRepositoryPort {
   // 있는 행의 Aggregate 칸과 하위 항목만 쓴다. 댓글·조회 수는 engagement가 TodoEngagementCounterPort로 고친다.
   // upsert하지 않는다. 카테고리 함께 지우기가 지운 행을 기다린 저장이 되살리지 않고 부재 오류로 롤백된다
   abstract save(todo: Todo): Promise<void>;
+
+  // 여러 할 일의 일정 칸과 updatedAt만 한 문장으로 쓴다. lockManyByUserId로 읽은 할 일을 넘긴다
+  abstract saveSchedules(todos: readonly Todo[]): Promise<void>;
 
   abstract delete(todo: Todo): Promise<void>;
 

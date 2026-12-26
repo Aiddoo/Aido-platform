@@ -1,3 +1,5 @@
+import { compact, pick, sortBy } from "es-toolkit";
+
 import { TODO_SORT_ORDER_GAP } from "#api/modules/planning/shared/domain/todo-sort-order.domain-service";
 import type { TodoCategoryId } from "#api/modules/planning/todo-categories/domain/todo-category-id.vo";
 import { TodoSeries } from "#api/modules/planning/todo-series/domain/todo-series.aggregate";
@@ -12,6 +14,7 @@ import {
 } from "#api/modules/planning/todos/application/ports/todo.repository.port";
 import { TodoId } from "#api/modules/planning/todos/domain/todo-id.vo";
 import { TodoItemId } from "#api/modules/planning/todos/domain/todo-item-id.vo";
+import { TODO_SCHEDULE_FIELDS } from "#api/modules/planning/todos/domain/todo-schedule.vo";
 import { Todo } from "#api/modules/planning/todos/domain/todo.aggregate";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import {
@@ -76,6 +79,13 @@ export class InMemoryTodoRepository extends TodoRepositoryPort {
     return this.findByIdAndUserId(id, userId);
   }
 
+  async lockManyByUserId(userId: UserId, todoIds: readonly TodoId[]): Promise<readonly Todo[]> {
+    const todos = await Promise.all(
+      todoIds.map((todoId) => this.lockByIdAndUserId(todoId, userId)),
+    );
+    return sortBy(compact(todos), [(todo) => todo.id.value]);
+  }
+
   async nextId(): Promise<TodoId> {
     return TodoId.reconstitute(this.sequence.nextTodoId(this.records));
   }
@@ -123,6 +133,13 @@ export class InMemoryTodoRepository extends TodoRepositoryPort {
     const { userId: _userId, createdAt: _createdAt, ...primitives } = todo.toPrimitives();
     const record = this.#record(primitives.id);
     Object.assign(record, primitives, { items: primitives.items.map((item) => ({ ...item })) });
+  }
+
+  async saveSchedules(todos: readonly Todo[]): Promise<void> {
+    for (const todo of todos) {
+      const { id, updatedAt, ...primitives } = todo.toPrimitives();
+      Object.assign(this.#record(id), pick(primitives, TODO_SCHEDULE_FIELDS), { updatedAt });
+    }
   }
 
   async delete(todo: Todo): Promise<void> {

@@ -29,6 +29,8 @@ import {
   updateTodoItemSchema,
   updateTodoResponseSchema,
   updateTodoScheduleSchema,
+  updateTodoSchedulesResponseSchema,
+  updateTodoSchedulesSchema,
   updateTodoSchema,
   updateTodoTitleSchema,
   updateTodoVisibilitySchema,
@@ -116,6 +118,11 @@ export type ToggleTodoCompleteDto = z.infer<typeof ToggleTodoCompleteDto>;
 export const UpdateTodoScheduleDto = updateTodoScheduleSchema.meta({ id: "UpdateTodoScheduleDto" });
 export type UpdateTodoScheduleDto = z.infer<typeof UpdateTodoScheduleDto>;
 
+export const UpdateTodoSchedulesDto = updateTodoSchedulesSchema.meta({
+  id: "UpdateTodoSchedulesDto",
+});
+export type UpdateTodoSchedulesDto = z.infer<typeof UpdateTodoSchedulesDto>;
+
 export const UpdateTodoTitleDto = updateTodoTitleSchema.meta({ id: "UpdateTodoTitleDto" });
 export type UpdateTodoTitleDto = z.infer<typeof UpdateTodoTitleDto>;
 
@@ -154,6 +161,10 @@ export const CreateRecurringTodoResponseDto = createRecurringTodoResponseSchema.
 export type CreateRecurringTodoResponseDto = z.infer<typeof CreateRecurringTodoResponseDto>;
 export const UpdateTodoResponseDto = updateTodoResponseSchema.meta({ id: "UpdateTodoResponseDto" });
 export type UpdateTodoResponseDto = z.infer<typeof UpdateTodoResponseDto>;
+export const UpdateTodoSchedulesResponseDto = updateTodoSchedulesResponseSchema.meta({
+  id: "UpdateTodoSchedulesResponseDto",
+});
+export type UpdateTodoSchedulesResponseDto = z.infer<typeof UpdateTodoSchedulesResponseDto>;
 export const DeleteTodoResponseDto = deleteTodoResponseSchema.meta({ id: "DeleteTodoResponseDto" });
 export type DeleteTodoResponseDto = z.infer<typeof DeleteTodoResponseDto>;
 export const ReorderTodoResponseDto = reorderTodoResponseSchema.meta({

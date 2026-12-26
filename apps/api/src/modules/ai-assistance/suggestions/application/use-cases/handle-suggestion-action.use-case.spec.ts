@@ -205,6 +205,48 @@ describe("HandleSuggestionActionUseCase", () => {
     expect(result.createdTodosCount).toBe(12);
   });
 
+  it.each([
+    {
+      label: "끝없이 반복하겠다고 하면 끝나는 날 없이 지금 반복 상한으로 만든다",
+      request: { repeatEnd: "NEVER" } as const,
+      end: { type: "NEVER" },
+      usesLegacySeriesLimit: false,
+    },
+    {
+      label: "아무것도 보내지 않으면 4주 뒤에 끝나고 옛 반복 상한으로 만든다",
+      request: {},
+      end: { type: "UNTIL", date: "2026-04-20" },
+      usesLegacySeriesLimit: true,
+    },
+    {
+      label: "끝나는 날을 보내면 그 날까지이고 옛 반복 상한으로 만든다",
+      request: { endDate: "2026-05-01" },
+      end: { type: "UNTIL", date: "2026-05-01" },
+      usesLegacySeriesLimit: true,
+    },
+  ])("$label", async ({ request, end, usesLegacySeriesLimit }) => {
+    // Given
+    const { useCase, todoCreator } = setup();
+
+    // When
+    await useCase.execute({
+      userId: USER_ID,
+      suggestionId: 1,
+      action: "accept",
+      categoryId: 5,
+      timezone: "Asia/Seoul",
+      ...request,
+    });
+
+    // Then
+    expect(todoCreator.inputs).toEqual([
+      expect.objectContaining({
+        repeat: expect.objectContaining({ end }),
+        usesLegacySeriesLimit,
+      }),
+    ]);
+  });
+
   describe("반복 시작일은 사용자 현지 오늘이다", () => {
     it.each([
       {

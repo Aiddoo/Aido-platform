@@ -2,6 +2,7 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, count, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 
+import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { notification } from "#api/platform/database/schema/index";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -20,9 +21,16 @@ import type {
   NotificationInboxReaderPort,
 } from "../../application/ports/notification-inbox.reader.port.js";
 import type { UnreadNotificationCountReaderPort } from "../../application/ports/unread-notification-count.reader.port.js";
-import type { InboxNotificationReadModel } from "../../application/read-models/inbox-notification.read-model.js";
+import type {
+  InboxNotificationItemReadModel,
+  InboxNotificationReadModel,
+} from "../../application/read-models/inbox-notification.read-model.js";
 import type { NotificationId } from "../../domain/notification-id.vo.js";
+import { FRIEND_SENT_NOTIFICATION_TYPES } from "../../domain/notification-sender.constants.js";
 import { milestoneNotificationCondition } from "./milestone-notification.query-fragment.js";
+import { toInboxNotificationItem } from "./notification-row.mapper.js";
+
+const sender = userDisplayProfiles("sender");
 
 @Injectable()
 export class DrizzleNotificationReader
@@ -48,7 +56,7 @@ export class DrizzleNotificationReader
     return row ?? null;
   }
 
-  async listByUser(query: ListInboxNotificationsQuery): Promise<InboxNotificationReadModel[]> {
+  async listByUser(query: ListInboxNotificationsQuery): Promise<InboxNotificationItemReadModel[]> {
     const { userId, afterNotificationId, limit, unreadOnly, types } = query;
     const anchor =
       afterNotificationId == null
@@ -61,9 +69,26 @@ export class DrizzleNotificationReader
       return [];
     }
 
-    return this.#db
-      .select()
+    const rows = await this.#db
+      .select({
+        notification,
+        senderId: sender.userId,
+        senderName: sender.name,
+        senderProfileImage: sender.profileImage,
+        senderUserTag: sender.userTag,
+      })
       .from(notification)
+      .leftJoin(
+        sender,
+        and(
+          inArray(notification.type, [...FRIEND_SENT_NOTIFICATION_TYPES]),
+          // 댓글 알림은 friendId 없이 metadata에만 보낸 사람을 남긴다
+          eq(
+            sender.userId,
+            sql`coalesce(${notification.friendId}, ${notification.metadata} ->> 'senderId')`,
+          ),
+        ),
+      )
       .where(
         and(
           eq(notification.userId, userId.value),
@@ -78,6 +103,7 @@ export class DrizzleNotificationReader
       )
       .orderBy(desc(notification.createdAt), desc(notification.id))
       .limit(limit);
+    return rows.map(toInboxNotificationItem);
   }
 
   countUnread(userId: UserId, types?: readonly NotificationType[]): Promise<number> {

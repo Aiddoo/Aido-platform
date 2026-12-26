@@ -171,8 +171,9 @@ export const friendTodoListResponseSchema = cursorPageSchema(friendTodoSchema, z
 
 export const searchTodosResponseSchema = cursorPageSchema(todoSchema, z.int(), {
   items:
-    "제목에 검색어가 있는 내 할 일 (id 내림차순). 반복 할 일은 하나에 한 줄이고 오늘 이후 가장 가까운 회차, 없으면 가장 최근 회차다",
-  pagination: "커서 페이지 정보. nextCursor를 같은 검색어의 cursor로 보내면 다음 쪽이다",
+    "제목에 검색어가 있는 내 할 일 (sort 순서). 반복 할 일은 하나에 한 줄이고 오늘 이후 가장 가까운 회차, 없으면 가장 최근 회차다",
+  pagination:
+    "커서 페이지 정보. nextCursor를 같은 검색어와 같은 sort의 cursor로 보내면 다음 쪽이다",
 });
 
 export type SearchTodosResponse = z.infer<typeof searchTodosResponseSchema>;
@@ -255,6 +256,29 @@ export const updateTodoResponseSchema = z
     },
   });
 
+export const updateTodoSchedulesResponseSchema = z
+  .object({
+    movedTodoIds: z.array(z.int()).meta({
+      description: "요청한 일정이 된 할 일 ID (요청한 순서). 이미 그 일정이던 할 일도 들어간다",
+    }),
+    skipped: z
+      .array(
+        z.object({
+          todoId: z.int().meta({ description: "옮기지 못한 할 일 ID" }),
+          code: z.string().meta({
+            description: "까닭을 알리는 오류 코드 (지웠거나 내 할 일이 아니면 TODO_0801)",
+          }),
+        }),
+      )
+      .meta({ description: "옮기지 못한 할 일 (요청한 순서). 나머지는 그대로 옮긴다" }),
+  })
+  .meta({
+    example: {
+      movedTodoIds: [812],
+      skipped: [{ todoId: 815, code: "TODO_0801" }],
+    },
+  });
+
 export const deleteTodoResponseSchema = z
   .object({
     message: z.string(),
@@ -334,6 +358,9 @@ export const todoSummaryTodoSchema = z.object({
   categoryColor: z
     .string()
     .meta({ description: "카테고리 색상 (HEX, 예: #FFB3B3 — 위젯 체크박스 컬러)" }),
+  scheduledLocalTime: timeOfDaySchema
+    .nullable()
+    .meta({ description: "사용자가 고른 벽시계 시각 (HH:mm, 종일이면 null)" }),
 });
 
 export const todoSummaryResponseSchema = z
@@ -352,7 +379,7 @@ export const todoSummaryResponseSchema = z
     currentStreak: z.int().min(0).meta({ description: "현재 연속 달성 일수 (0 이상)" }),
     topTodos: z.array(todoSummaryTodoSchema).max(TODAY_SUMMARY_TOP_TODOS_MAX).meta({
       description:
-        "오늘 할 일 상위 목록 (미완료 우선, 이후 카테고리/정렬 순 — 최대 10개, 홈 위젯 표시용)",
+        "오늘 할 일 상위 목록 (미완료 우선, 이후 요청한 sort 순서 — 최대 10개, 홈 위젯 표시용)",
     }),
   })
   .meta({
@@ -364,8 +391,20 @@ export const todoSummaryResponseSchema = z
       isComplete: false,
       currentStreak: 12,
       topTodos: [
-        { id: 1, title: "운동하기", completed: true, categoryColor: "#B3E5C1" },
-        { id: 2, title: "회의 자료 준비", completed: false, categoryColor: "#FFB3B3" },
+        {
+          id: 2,
+          title: "회의 자료 준비",
+          completed: false,
+          categoryColor: "#FFB3B3",
+          scheduledLocalTime: "15:00",
+        },
+        {
+          id: 1,
+          title: "운동하기",
+          completed: true,
+          categoryColor: "#B3E5C1",
+          scheduledLocalTime: null,
+        },
       ],
     },
   });

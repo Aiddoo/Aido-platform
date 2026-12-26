@@ -3,7 +3,10 @@ import type { NotificationHistoryReaderPort } from "#api/modules/notification/no
 import type { NotificationInboxReaderPort } from "#api/modules/notification/notifications/application/ports/notification-inbox.reader.port";
 import { type NotificationRepositoryPort } from "#api/modules/notification/notifications/application/ports/notification.repository.port";
 import type { UnreadNotificationCountReaderPort } from "#api/modules/notification/notifications/application/ports/unread-notification-count.reader.port";
-import type { InboxNotificationReadModel } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
+import type {
+  InboxNotificationReadModel,
+  NotificationSenderReadModel,
+} from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
 import { NotificationId } from "#api/modules/notification/notifications/domain/notification-id.vo";
 import type { CreateNotificationData } from "#api/modules/notification/shared/domain/notification-draft.constants";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
@@ -21,6 +24,8 @@ export interface NotificationStoreSubject {
   readonly inboxReader: NotificationInboxReaderPort;
   readonly historyReader: NotificationHistoryReaderPort;
   readonly unreadCountReader: UnreadNotificationCountReaderPort;
+  // NOTIFICATION_FIXTURE_ACTOR_ID 사용자가 화면에 보이는 모습
+  readonly actor: NotificationSenderReadModel;
 }
 
 const USER_ID = NOTIFICATION_FIXTURE_USER_ID;
@@ -441,6 +446,35 @@ export function describeNotificationRepositoryContract(
         // Then
         expect(idsOf(firstPage)).toEqual([newest, third]);
         expect(idsOf(nextPage)).toEqual([second, oldest]);
+      });
+
+      it("친구가 보낸 알림에만 보낸 친구를 붙인다", async () => {
+        // Given
+        const { repository, inboxReader, actor } = await createSubject();
+        const friendId = NOTIFICATION_FIXTURE_ACTOR_ID;
+        await create(repository, { type: "NUDGE_RECEIVED", friendId });
+        await create(repository, { type: "TODO_SHARED", metadata: { senderId: friendId } });
+        await create(repository, { type: "NUDGE_SUGGEST", friendId });
+        await create(repository, { type: "SYSTEM_NOTICE" });
+        await create(repository, { type: "TODO_SHARED", metadata: { senderId: "withdrawn-user" } });
+
+        // When
+        const page = await inboxReader.listByUser({
+          userId: UserId.reconstitute(USER_ID),
+          afterNotificationId: null,
+          limit: 10,
+          unreadOnly: false,
+          types: undefined,
+        });
+
+        // Then
+        expect(page.toReversed().map(({ type, sender }) => ({ type, sender }))).toEqual([
+          { type: "NUDGE_RECEIVED", sender: actor },
+          { type: "TODO_SHARED", sender: actor },
+          { type: "NUDGE_SUGGEST", sender: null },
+          { type: "SYSTEM_NOTICE", sender: null },
+          { type: "TODO_SHARED", sender: null },
+        ]);
       });
 
       it("after 알림이 없으면 빈 목록이다", async () => {

@@ -1,3 +1,4 @@
+import { todoSummaryResponseSchema } from "@aido/api/contracts/todo/v1";
 import { ErrorCode } from "@aido/api/errors";
 import request from "supertest";
 
@@ -98,18 +99,21 @@ describe("오늘의 할 일 요약 E2E", () => {
             title: "남은 할 일 1",
             completed: false,
             categoryColor: expect.any(String),
+            scheduledLocalTime: null,
           },
           {
             id: expect.any(Number),
             title: "남은 할 일 2",
             completed: false,
             categoryColor: expect.any(String),
+            scheduledLocalTime: null,
           },
           {
             id: expect.any(Number),
             title: "완료한 할 일",
             completed: true,
             categoryColor: expect.any(String),
+            scheduledLocalTime: null,
           },
         ],
       });
@@ -185,6 +189,60 @@ describe("오늘의 할 일 요약 E2E", () => {
         true,
         true,
       ]);
+    });
+
+    it.each([
+      { name: "생략하면 카테고리 순서", query: {}, titles: ["종일", "오후", "아침", "끝낸 새벽"] },
+      {
+        name: "CATEGORY면 생략한 것과 같은 순서",
+        query: { sort: "CATEGORY" },
+        titles: ["종일", "오후", "아침", "끝낸 새벽"],
+      },
+      {
+        name: "SCHEDULED_TIME이면 이른 시각부터이고 시각 없는 것이 뒤",
+        query: { sort: "SCHEDULED_TIME" },
+        titles: ["아침", "오후", "종일", "끝낸 새벽"],
+      },
+    ])("sort를 $name, 끝낸 할 일은 늘 마지막이다", async ({ query, titles }) => {
+      // Given
+      const user = await testContext.helpers.createVerifiedUser(
+        "todo-summary-sort@test.com",
+        password,
+      );
+      const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
+      const today = todayIn(timezone);
+      await testContext.testDatabase
+        .getClient()
+        .insert(todoTable)
+        .values(
+          [
+            { title: "종일", scheduledLocalTime: null },
+            { title: "오후", scheduledLocalTime: "15:00" },
+            { title: "아침", scheduledLocalTime: "09:30" },
+            { title: "끝낸 새벽", scheduledLocalTime: "05:00", completed: true },
+          ].map((todo, sortOrder) => ({
+            ...todo,
+            userId: user.userId,
+            categoryId,
+            startDate: today,
+            sortOrder,
+            isAllDay: todo.scheduledLocalTime == null,
+            updatedAt: nowInstant(),
+          })),
+        );
+
+      // When
+      const response = await request(testContext.app.getHttpServer())
+        .get("/v1/todos/summary")
+        .query(query)
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .set("X-Timezone", timezone);
+
+      // Then
+      expect(response.status).toBe(200);
+      const { topTodos } = todoSummaryResponseSchema.parse(response.body.data);
+      expect(topTodos.map((todo) => todo.title)).toEqual(titles);
+      expect(topTodos.find((todo) => todo.title === "아침")?.scheduledLocalTime).toBe("09:30");
     });
 
     it("date로 내일을 요청하면 내일 할 일 기준 요약을 반환한다", async () => {

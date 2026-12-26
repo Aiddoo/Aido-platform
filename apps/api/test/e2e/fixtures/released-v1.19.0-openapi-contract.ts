@@ -37,6 +37,12 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
   preFirstReportSchemasFingerprint: {
     ReportStatusResponseDto: "41dba5aff33db5d9c91822a1f696a1d631efa76fe68d76125509d3a962eeb106",
   },
+  /** 2.0.0: NotificationInboxResponseDto: notifications[]에 sender(nullable) 추가. 1.19.0은 모르는 칸을 버린다. SuggestionActionDto: 선택 칸 repeatEnd 추가. 생략하면 지금처럼 기간이 정해진 반복이다. TodoSummaryResponseDto: topTodos[]에 scheduledLocalTime(nullable) 추가. 1.19.0은 모르는 칸을 버린다. */
+  preTodoSortSchemasFingerprint: {
+    NotificationInboxResponseDto: "30a94a3177e531b3d9fe1a86e15a4047ad85e28b66f753ad15d42c7eb2d9ee1e",
+    SuggestionActionDto: "d2f3477b29b8a83633c92744fd859d9461eb91c7facd5ec6d90a8268d822f769",
+    TodoSummaryResponseDto: "f67d39c28f04db54c054d20952b10fb7b532fae64a389cc3cdf040ac513cb1bf",
+  },
   schemaFingerprints: {
     AcceptFriendRequestResponseDto: "d3a0dbe8d624c4f9086eb5964307e18f4f6b04173712f97d57b2dc88db80ea1d",
     ActiveTodoImportResponseDto: "317f3e55264fa7c938b5e8f5d68f3f5287deb27ed20336a9c4097c19051824f7",
@@ -123,7 +129,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     MessageResponseDto: "2d9389fd413dd30152e0e565cdc0b9fedbba342f7b5983973d572fcef4cb7871",
     MyInviteResponseDto: "e455089d8578b9c0a3dc0803f2df74aba01c04442d30bebdbc4d333c6905bf99",
     NaverMobileCallbackDto: "2578fcb460648843064a1d296219267ec46ffa42194a09c4d63cac566def6fc8",
-    NotificationInboxResponseDto: "30a94a3177e531b3d9fe1a86e15a4047ad85e28b66f753ad15d42c7eb2d9ee1e",
+    NotificationInboxResponseDto: "95543c654dcb323789ed357301db714057b5f02aedb17bdcd8561963bb48f1ef",
     NotificationListResponseDto: "a8f5c6c7df8455994ea4335abe50225aaf76b52b79b747484e3c342f014a0fc0",
     NotificationOpenedResponseDto: "0311b5c59a51598443cee3e4ea6824e9ad3c7dfeb6de2235d212bf9431db1ea2",
     NudgeCooldownResponseDto: "d7cb41b7d5114d35f711e23896f69de8dbee210dced364be5a0da5567d6d6bb0",
@@ -188,7 +194,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     SetPasswordDto: "cf056377b09ea38b178d6d25414ce18d2fe42e2ff2b83043682a3b0216af480a",
     SnoozeTodoReminderDto: "3594157cac0e6e8f0cfe1c1492395b7fab3b2081a82e848648d0400a1a14b106",
     StartTodoImportDto: "387ea56497c3c388a87edd3db5095890d5b8220c2cdb997924ffe2846ee71dda",
-    SuggestionActionDto: "d2f3477b29b8a83633c92744fd859d9461eb91c7facd5ec6d90a8268d822f769",
+    SuggestionActionDto: "ae4fe2b537052177aa59a36aa5fb923f0ffd3d2172f5dbcde653daaff11cd351",
     SuggestionActionResponseDto: "d3c6e77504d7d8f97f51ac46377b39c29566471dab203a0d5d0355b0e65254db",
     SuggestionAnalysisResponseDto: "a9c90c4f6bdaa1d50e5e19b4e69542ccbad1146cf9ee14af1b0a9e85f14e149e",
     SuggestionListResponseDto: "36abcdafe2c81592dd458c6e506f130c2a8d097458056ff09f1ab2b83a0b970e",
@@ -213,7 +219,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     TodoResourceLimitResponseDto: "ccab5b6ec5105e31f11d19c2975bc10deba32fd48f95ce919517052d5e1c296c",
     TodoResponseDto: "d9926c156ee391a773b0f9e71256542d113f1de85cd1c8c190be8d99a42587ed",
     TodoSeriesResponseDto: "f2ee2665141d09d4b91d2c18d2f8f781d9761cd49e439270e539e5519774f507",
-    TodoSummaryResponseDto: "f67d39c28f04db54c054d20952b10fb7b532fae64a389cc3cdf040ac513cb1bf",
+    TodoSummaryResponseDto: "13e9051160ca62d181f17208b7b72c8081adce06b11e32369d0bdabf74d52866",
     ToggleMemoPinDto: "8d4284c4882fec2a0825360a4aacd07a1d13d591381d557f71d848c188524b15",
     ToggleTodoCompleteDto: "aef94cf9d7cf8e63d22b09918c77405970090175d69413210e9ec99c0be56cb5",
     UnblockUserResponseDto: "2d9389fd413dd30152e0e565cdc0b9fedbba342f7b5983973d572fcef4cb7871",
@@ -253,6 +259,12 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     WeeklyAchievementListResponseDto: "f4f91351c30557e4da01cfeb01d40b88dce3ae9dd045527686dcf5ff77bbb079",
     WeeklyAchievementYearsResponseDto: "348e2a0bf2b5805b573f621e47ab99b21b1f5fa02f5f9760725e2129e73d45a9",
     WriteTodoCommentChainDto: "967abeda490b44ecd6fb506c8a9785b766fac33a46869ea4d84dab8ae06c5555",
+  },
+  /** 2.0.0: GET /v1/todos/search·GET /v1/todos/summary: 선택 query sort 추가. 생략하면 지금 순서다. PATCH /v1/ai/suggestions/{id}: 403에 TODO_0842 추가. repeatEnd를 보낸 요청에서만 닿는다. */
+  preTodoSortPathsFingerprint: {
+    "GET /v1/todos/search": "cdef0f4d2c498f5f70c32e9181df882dfdcacab8f9b15f4d556897f75b6d8e05",
+    "GET /v1/todos/summary": "d27eb88a33d10d11719fb423019a4178afb5597e8312dd2ba870fa49015c75fb",
+    "PATCH /v1/ai/suggestions/{id}": "e4ee09f85b5aef50f0899ba3492cc4e0344b4d3079cbc2ad27a272e642687e6e",
   },
   operationFingerprints: {
     "DELETE /v1/auth/account": "6fe80edeba75c422057e04fa746e1a387701d39749b4fce461911e71469e2c91",
@@ -332,8 +344,8 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     "GET /v1/todos/friends/{userId}": "a13863b58f63f1622083ab94a99be2c4fb5fe699b675686967d12e73ecc2a95a",
     "GET /v1/todos/overview": "3c08ac2a28f5999fcb9bd688dd71fd0898baa55c7bbc128cad81586c493e716d",
     "GET /v1/todos/resource-limit": "22b2b88018a93633c23abd62b758ec6bac412b56a0ab7a288d8334721ddf8ada",
-    "GET /v1/todos/search": "cdef0f4d2c498f5f70c32e9181df882dfdcacab8f9b15f4d556897f75b6d8e05",
-    "GET /v1/todos/summary": "d27eb88a33d10d11719fb423019a4178afb5597e8312dd2ba870fa49015c75fb",
+    "GET /v1/todos/search": "42e3851248371d5060b28842915a0119456ddb6739812196aa936c65ccbd604e",
+    "GET /v1/todos/summary": "e0108a718179f1da87f0e7c040a561adebfb9f26df37b0bcf3934f96fddccfec",
     "GET /v1/todos/{id}": "cc4332b8ece66aeaa1d2e6a013b6a1bd2cc145043fc29e14d0311f0f334fe75b",
     "GET /v1/todos/{todoId}/comments/overview": "5f934390736e2fa114579813256c663586ecbab85504ad39d18dcad015a95530",
     "GET /v1/todos/{todoId}/conversation": "7a4a5036e3ba1175e16cad568845c461bf51389c07146e77066063ff520a2404",
@@ -347,7 +359,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     "GET /v2/todos/{todoId}/comments": "ffa552614871cd5199029e34903d3badb4222b3bdfda026b4b8d43098bf0c5ac",
     "GET /v2/todos/{todoId}/comments/{commentId}/replies": "f8ddb7ffba4b68b1ee852f9f7a5b30b7daad3678dd2cf4c625031316791d8030",
     "GET /v2/weather": "1804c5e44d86e0d1cc79796f88453d8c77db4f3e2fd70814385bd072888522d3",
-    "PATCH /v1/ai/suggestions/{id}": "e4ee09f85b5aef50f0899ba3492cc4e0344b4d3079cbc2ad27a272e642687e6e",
+    "PATCH /v1/ai/suggestions/{id}": "0cbe41f98a0c92693a3b8bc37be7844b0528fdbd0e55d8c7e432ef30be2e6c80",
     "PATCH /v1/auth/consent/ai-data-sharing": "517dde2b442db00f189650caca6c3832b02dac82e0bce802c1398b9dba571143",
     "PATCH /v1/auth/consent/marketing": "b25c5e4bf9ce04216c9af861189e8715cc3665ceb0e89aad76d703ab33a341e4",
     "PATCH /v1/auth/consent/marketing-push": "6ed5359575afd8a9830092a26a0573d53d3a97656a7cbb6f20ab6811f9e7a91c",

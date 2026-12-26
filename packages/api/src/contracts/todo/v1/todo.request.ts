@@ -7,7 +7,10 @@ import {
   TODO_ITEM_LIMITS,
   TODO_LIMITS,
   TODO_PAGE_SIZE,
+  TODO_SCHEDULES_LIMITS,
   TODO_SEARCH_LIMITS,
+  TODO_SEARCH_SORTS,
+  TODO_SUMMARY_SORTS,
 } from "../../../vocabulary/todo.constants.js";
 import { reorderPositionSchema } from "../../todo-category/v1/todo-category.common.js";
 import {
@@ -222,6 +225,10 @@ export const searchTodosQuerySchema = getTodosQuerySchema
       .meta({
         description: `제목에서 찾을 글 (앞뒤 공백을 지운 1-${TODO_SEARCH_LIMITS.TERM_MAX_LENGTH}자, 대소문자를 가리지 않고 %와 _도 글자 그대로 찾는다)`,
       }),
+    sort: z.enum(TODO_SEARCH_SORTS).default("LATEST").meta({
+      description:
+        "순서 (LATEST: 최근에 만든 것부터, SCHEDULED_DATE: 시작 날짜가 늦은 것부터, 기본값: LATEST). 다음 쪽도 같은 값으로 읽는다",
+    }),
   });
 
 export type SearchTodosQuery = z.infer<typeof searchTodosQuerySchema>;
@@ -295,6 +302,46 @@ export const updateTodoScheduleSchema = z
     },
   );
 
+const todoScheduleChangeSchema = z
+  .object({
+    todoId: z
+      .int()
+      .positive("유효하지 않은 Todo ID입니다")
+      .meta({ description: "옮길 할 일 ID (양의 정수)" }),
+    startDate: z.iso
+      .date("유효한 날짜 형식이 아닙니다")
+      .meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2026-12-26)" }),
+    endDate: z.iso
+      .date("유효한 날짜 형식이 아닙니다")
+      .nullable()
+      .meta({ description: "종료 날짜 (YYYY-MM-DD, 하루짜리면 null)" }),
+    scheduledTime: timeOfDaySchema
+      .nullable()
+      .meta({ description: "예정 시간 (HH:mm 24시간 형식, 종일이면 null)" }),
+  })
+  .refine((change) => change.endDate == null || change.startDate <= change.endDate, {
+    error: "종료 날짜는 시작 날짜 이후여야 합니다",
+    path: ["endDate"],
+  });
+
+export const updateTodoSchedulesSchema = z.object({
+  items: z
+    .array(todoScheduleChangeSchema)
+    .min(1, "할 일을 하나 이상 입력해주세요")
+    .max(
+      TODO_SCHEDULES_LIMITS.MAX_TODOS,
+      `한 번에 최대 ${TODO_SCHEDULES_LIMITS.MAX_TODOS}개까지 옮길 수 있습니다`,
+    )
+    .refine((changes) => new Set(changes.map(({ todoId }) => todoId)).size === changes.length, {
+      error: "같은 할 일은 한 번만 보낼 수 있습니다",
+    })
+    .meta({
+      description: `옮길 할 일과 새 일정 (1-${TODO_SCHEDULES_LIMITS.MAX_TODOS}개, 같은 할 일은 한 번만)`,
+    }),
+});
+
+export type UpdateTodoSchedulesInput = z.infer<typeof updateTodoSchedulesSchema>;
+
 export const updateTodoTitleSchema = z.object({
   title: todoTitleSchema.meta({ description: "할 일 제목 (1-200자)" }),
 });
@@ -366,6 +413,10 @@ export const getTodoSummaryQuerySchema = z.object({
   date: dateSchema.optional().meta({
     description:
       "조회할 날짜 (선택, YYYY-MM-DD, 생략하면 X-Timezone 기준 오늘, 위젯의 내일 미리 받기용)",
+  }),
+  sort: z.enum(TODO_SUMMARY_SORTS).default("CATEGORY").meta({
+    description:
+      "topTodos 순서 (CATEGORY: 카테고리 순서, SCHEDULED_TIME: 시각이 이른 것부터, 기본값: CATEGORY). 두 순서 모두 끝내지 않은 것이 먼저다",
   }),
 });
 

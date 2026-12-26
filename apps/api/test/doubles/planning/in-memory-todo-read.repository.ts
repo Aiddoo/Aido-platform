@@ -4,6 +4,7 @@ import { uniq } from "es-toolkit";
 import type { TodoSeriesId } from "#api/modules/planning/todo-series/domain/todo-series-id.vo";
 import type {
   ListFriendTodosParams,
+  ListTodayTopTodosParams,
   ListTodosParams,
 } from "#api/modules/planning/todos/application/ports/todo-read.repository.port";
 import { TodoReadRepositoryPort } from "#api/modules/planning/todos/application/ports/todo-read.repository.port";
@@ -27,11 +28,7 @@ export class InMemoryTodoReadRepository extends TodoReadRepositoryPort {
   // 기간·한도처럼 UseCase가 정해 넘기는 조회 조건을 확인한다
   readonly listQueries: ListTodosParams[] = [];
   readonly dayStatsQueries: { readonly userId: UserId; readonly day: Temporal.PlainDate }[] = [];
-  readonly topTodosQueries: {
-    readonly userId: UserId;
-    readonly day: Temporal.PlainDate;
-    readonly limit: number;
-  }[] = [];
+  readonly topTodosQueries: ListTodayTopTodosParams[] = [];
   readonly records: Map<number, PlanningTodoRecord>;
   readonly categories: Map<number, TodoResponse["category"]>;
 
@@ -101,12 +98,8 @@ export class InMemoryTodoReadRepository extends TodoReadRepositoryPort {
     this.dayStatsQueries.push({ userId, day: today });
     return { ...this.dayStats };
   }
-  async listTodayTopTodos(
-    userId: UserId,
-    today: Temporal.PlainDate,
-    limit: number,
-  ): Promise<TodaySummaryTodoReadModel[]> {
-    this.topTodosQueries.push({ userId, day: today, limit });
+  async listTodayTopTodos(params: ListTodayTopTodosParams): Promise<TodaySummaryTodoReadModel[]> {
+    this.topTodosQueries.push(params);
     return structuredClone(this.topTodos);
   }
 }

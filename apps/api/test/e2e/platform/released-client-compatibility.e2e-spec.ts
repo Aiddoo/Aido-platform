@@ -11,6 +11,7 @@ import {
   destroyE2eApp,
   type E2eTestContext,
 } from "#test/e2e/helpers/e2e-app-factory";
+import { todayIn } from "#test/fixtures/platform/clock.fixture";
 
 // 현재 validator를 가져오면 새 계약으로 구 클라이언트를 검증하게 되므로 소비 필드를 고정한다.
 const releasedTodoSchema = z.object({
@@ -84,6 +85,23 @@ const releasedReportStatusSchema = z.object({
   daysUntilMonthly: z.int().nonnegative(),
   latestWeekly: z.null(),
   latestMonthly: z.null(),
+});
+
+const releasedSummarySchema = z.object({
+  date: z.string(),
+  totalTodos: z.number().int(),
+  completedTodos: z.number().int(),
+  completionRate: z.number(),
+  isComplete: z.boolean(),
+  currentStreak: z.number().int(),
+  topTodos: z.array(
+    z.object({
+      id: z.number().int(),
+      title: z.string(),
+      completed: z.boolean(),
+      categoryColor: z.string(),
+    }),
+  ),
 });
 
 function releasedSuccess<T>(data: z.ZodType<T>) {
@@ -265,6 +283,57 @@ describe("배포된 구 클라이언트 HTTP 호환성", () => {
       ).data.category,
     ).toMatchObject({ name: "헬스", color: "#0000FF" });
     expect(renamed.body.data.category.icon).toBe("paw");
+  });
+
+  it("1.19.0의 검색·위젯 요약·알림함은 순서를 보내지 않아도 지금 순서와 모양 그대로다", async () => {
+    // Given
+    const user = await testContext.helpers.createVerifiedUser(
+      "legacy-sort@example.com",
+      "Test1234!",
+    );
+    const authorization = `Bearer ${user.accessToken}`;
+    const categoryId = await testContext.helpers.getDefaultCategoryId(user.accessToken);
+    const startDate = todayIn("Asia/Seoul");
+    const schedules = [
+      { title: "회의 종일", startDate: startDate.toString() },
+      { title: "회의 아침", startDate: startDate.toString(), scheduledTime: "09:30" },
+      { title: "회의 어제", startDate: startDate.subtract({ days: 1 }).toString() },
+    ];
+    for (const schedule of schedules) {
+      await request(testContext.app.getHttpServer())
+        .post("/v1/todos")
+        .set("Authorization", authorization)
+        .set("X-Timezone", "Asia/Seoul")
+        .send({ ...schedule, categoryId })
+        .expect(201);
+    }
+    await testContext.testDatabase
+      .getClient()
+      .insert(notification)
+      .values({ userId: user.userId, type: "SYSTEM_NOTICE", title: "공지", body: "공지" });
+    const get = (path: string) =>
+      request(testContext.app.getHttpServer())
+        .get(path)
+        .set("Authorization", authorization)
+        .set("X-App-Version", "1.19.0")
+        .set("X-Timezone", "Asia/Seoul")
+        .expect(200);
+
+    // When
+    const search = await get("/v1/todos/search?q=%ED%9A%8C%EC%9D%98");
+    const summary = await get("/v1/todos/summary");
+    const inbox = await get("/v1/notifications/inbox");
+
+    // Then
+    const found = releasedSuccess(
+      z.object({ items: z.array(releasedTodoSchema), pagination: releasedPaginationSchema }),
+    ).parse(search.body).data;
+    expect(found.items.map((item) => item.title)).toEqual(["회의 어제", "회의 아침", "회의 종일"]);
+    const { topTodos } = releasedSuccess(releasedSummarySchema).parse(summary.body).data;
+    expect(topTodos.map((item) => item.title)).toEqual(["회의 종일", "회의 아침"]);
+    expect(
+      releasedSuccess(releasedNotificationsSchema).parse(inbox.body).data.notifications,
+    ).toHaveLength(1);
   });
 
   it("이전 1.9 댓글 payload와 읽기 응답을 유지한다", async () => {

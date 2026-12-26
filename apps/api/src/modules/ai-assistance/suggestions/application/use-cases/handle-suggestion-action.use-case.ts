@@ -9,6 +9,7 @@ import {
   TodoCategoryId,
   TodoCategoryLockKeys,
 } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
+import type { RepeatSpec } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import {
   type StagedTodoCreatorPort,
   TodoLockKeys,
@@ -41,6 +42,8 @@ export interface HandleSuggestionActionCommand {
   readonly categoryId?: number;
   readonly startDate?: string;
   readonly endDate?: string;
+  /** 끝없이 반복한다. endDate와 함께 오지 않는다(계약이 막는다) */
+  readonly repeatEnd?: "NEVER";
   /** X-Timezone 헤더. 없으면 저장된 사용자 시간대를 쓴다. */
   readonly timezone: string | undefined;
 }
@@ -128,9 +131,6 @@ export class HandleSuggestionActionUseCase {
     // 반복은 사용자 로컬 "오늘"부터 시작해야 KST 새벽·미주 저녁 수락이 하루 밀리지 않는다.
     const localToday = localDateIn(at.now, at.timezone);
     const startDate = command.startDate ?? localToday.toString();
-    const endDate =
-      command.endDate ??
-      localToday.add({ weeks: AI_SUGGESTION_LIMITS.DEFAULT_RECURRING_WEEKS }).toString();
     await this.#dependencies.repository.save(suggestion);
     await this.#dependencies.mutationLock.acquire([
       TodoCategoryLockKeys.userCategories(command.userId),
@@ -148,10 +148,10 @@ export class HandleSuggestionActionUseCase {
         frequency: "WEEKLY",
         interval: 1,
         weekdays: [...weekdays],
-        end: { type: "UNTIL", date: endDate },
+        end: resolveRepeatEnd(command, localToday),
       },
-      // 제안은 기간이 정해진 반복이고 출시 앱도 쓰는 경로라 옛 서버에 없던 상한으로 거절하지 않는다
-      usesLegacySeriesLimit: true,
+      // repeatEnd를 모르는 출시 앱은 기간이 정해진 반복만 만들어 옛 서버에 없던 상한으로 거절하지 않는다
+      usesLegacySeriesLimit: command.repeatEnd == null,
     });
     this.#dependencies.afterCommit.register(staged.afterCommit);
     return { suggestion, createdTodosCount: staged.todos.length };
@@ -168,4 +168,15 @@ export class HandleSuggestionActionUseCase {
       throw premiumFeatureDenied("AI_SUGGESTION");
     }
   }
+}
+
+function resolveRepeatEnd(
+  { repeatEnd, endDate }: HandleSuggestionActionCommand,
+  localToday: Temporal.PlainDate,
+): RepeatSpec["end"] {
+  if (repeatEnd === "NEVER") {
+    return { type: "NEVER" };
+  }
+  const defaultEndDate = localToday.add({ weeks: AI_SUGGESTION_LIMITS.DEFAULT_RECURRING_WEEKS });
+  return { type: "UNTIL", date: endDate ?? defaultEndDate.toString() };
 }

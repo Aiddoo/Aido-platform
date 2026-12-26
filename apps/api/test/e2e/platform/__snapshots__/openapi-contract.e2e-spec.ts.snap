@@ -13222,6 +13222,50 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                 "type": "string",
               },
+              "sender": {
+                "description": "알림을 보낸 친구. 친구가 한 일로 온 알림이 아니거나 그 친구가 탈퇴해 찾을 수 없으면 null",
+                "example": {
+                  "id": "clz7x5p8k0005qz0z8z8z8z8z",
+                  "name": "존",
+                  "profileImage": "russian_blue",
+                  "userTag": "JOHN2026",
+                },
+                "nullable": true,
+                "properties": {
+                  "id": {
+                    "description": "보낸 친구의 사용자 ID",
+                    "pattern": "^c[0-9a-z]{8,63}$",
+                    "type": "string",
+                  },
+                  "name": {
+                    "description": "보낸 친구의 이름 (미설정 시 null)",
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "profileImage": {
+                    "description": "보낸 친구의 프로필 이미지 (아이콘 키 또는 URL, 미설정 시 null)",
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "userTag": {
+                    "description": "보낸 친구의 Aido ID (8자 영숫자 대문자)",
+                    "maxLength": 8,
+                    "minLength": 8,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "profileImage",
+                  "userTag",
+                ],
+                "type": "object",
+              },
               "title": {
                 "description": "알림 제목 (최대 200자)",
                 "maxLength": 200,
@@ -13278,6 +13322,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "metadata",
               "createdAt",
               "readAt",
+              "sender",
             ],
             "type": "object",
           },
@@ -19067,7 +19112,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
     "SearchTodosResponseDto": {
       "properties": {
         "items": {
-          "description": "제목에 검색어가 있는 내 할 일 (id 내림차순). 반복 할 일은 하나에 한 줄이고 오늘 이후 가장 가까운 회차, 없으면 가장 최근 회차다",
+          "description": "제목에 검색어가 있는 내 할 일 (sort 순서). 반복 할 일은 하나에 한 줄이고 오늘 이후 가장 가까운 회차, 없으면 가장 최근 회차다",
           "items": {
             "example": {
               "category": {
@@ -19667,7 +19712,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "type": "array",
         },
         "pagination": {
-          "description": "커서 페이지 정보. nextCursor를 같은 검색어의 cursor로 보내면 다음 쪽이다",
+          "description": "커서 페이지 정보. nextCursor를 같은 검색어와 같은 sort의 cursor로 보내면 다음 쪽이다",
           "properties": {
             "hasNext": {
               "type": "boolean",
@@ -20763,6 +20808,13 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "endDate": {
           "format": "date",
           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+          "type": "string",
+        },
+        "repeatEnd": {
+          "description": "NEVER면 끝없이 반복한다. 생략하면 endDate까지이고 둘 다 없으면 4주다. endDate와 함께 보낼 수 없다",
+          "enum": [
+            "NEVER",
+          ],
           "type": "string",
         },
         "startDate": {
@@ -26193,16 +26245,18 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "isComplete": false,
         "topTodos": [
           {
-            "categoryColor": "#B3E5C1",
-            "completed": true,
-            "id": 1,
-            "title": "운동하기",
-          },
-          {
             "categoryColor": "#FFB3B3",
             "completed": false,
             "id": 2,
+            "scheduledLocalTime": "15:00",
             "title": "회의 자료 준비",
+          },
+          {
+            "categoryColor": "#B3E5C1",
+            "completed": true,
+            "id": 1,
+            "scheduledLocalTime": null,
+            "title": "운동하기",
           },
         ],
         "totalTodos": 5,
@@ -26235,7 +26289,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "type": "boolean",
         },
         "topTodos": {
-          "description": "오늘 할 일 상위 목록 (미완료 우선, 이후 카테고리/정렬 순 — 최대 10개, 홈 위젯 표시용)",
+          "description": "오늘 할 일 상위 목록 (미완료 우선, 이후 요청한 sort 순서 — 최대 10개, 홈 위젯 표시용)",
           "items": {
             "properties": {
               "categoryColor": {
@@ -26252,6 +26306,12 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "minimum": -9007199254740991,
                 "type": "integer",
               },
+              "scheduledLocalTime": {
+                "description": "사용자가 고른 벽시계 시각 (HH:mm, 종일이면 null)",
+                "nullable": true,
+                "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$",
+                "type": "string",
+              },
               "title": {
                 "description": "할 일 제목",
                 "type": "string",
@@ -26262,6 +26322,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "title",
               "completed",
               "categoryColor",
+              "scheduledLocalTime",
             ],
             "type": "object",
           },
@@ -28064,6 +28125,109 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
       },
       "required": [
         "startDate",
+      ],
+      "type": "object",
+    },
+    "UpdateTodoSchedulesDto": {
+      "properties": {
+        "items": {
+          "description": "옮길 할 일과 새 일정 (1-200개, 같은 할 일은 한 번만)",
+          "items": {
+            "properties": {
+              "endDate": {
+                "description": "종료 날짜 (YYYY-MM-DD, 하루짜리면 null)",
+                "format": "date",
+                "nullable": true,
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string",
+              },
+              "scheduledTime": {
+                "description": "예정 시간 (HH:mm 24시간 형식, 종일이면 null)",
+                "nullable": true,
+                "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$",
+                "type": "string",
+              },
+              "startDate": {
+                "description": "시작 날짜 (YYYY-MM-DD, 예: 2026-12-26)",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string",
+              },
+              "todoId": {
+                "description": "옮길 할 일 ID (양의 정수)",
+                "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "todoId",
+              "startDate",
+              "endDate",
+              "scheduledTime",
+            ],
+            "type": "object",
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "type": "array",
+        },
+      },
+      "required": [
+        "items",
+      ],
+      "type": "object",
+    },
+    "UpdateTodoSchedulesResponseDto": {
+      "example": {
+        "movedTodoIds": [
+          812,
+        ],
+        "skipped": [
+          {
+            "code": "TODO_0801",
+            "todoId": 815,
+          },
+        ],
+      },
+      "properties": {
+        "movedTodoIds": {
+          "description": "요청한 일정이 된 할 일 ID (요청한 순서). 이미 그 일정이던 할 일도 들어간다",
+          "items": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer",
+          },
+          "type": "array",
+        },
+        "skipped": {
+          "description": "옮기지 못한 할 일 (요청한 순서). 나머지는 그대로 옮긴다",
+          "items": {
+            "properties": {
+              "code": {
+                "description": "까닭을 알리는 오류 코드 (지웠거나 내 할 일이 아니면 TODO_0801)",
+                "type": "string",
+              },
+              "todoId": {
+                "description": "옮기지 못한 할 일 ID",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "todoId",
+              "code",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+      },
+      "required": [
+        "movedTodoIds",
+        "skipped",
       ],
       "type": "object",
     },
@@ -35153,6 +35317,7 @@ AI_1311: AI 기능을 쓰려면 AI 데이터 처리 동의가 필요합니다.",
 | \`categoryId\` | accept일 때 | 반복 할 일을 만들 카테고리. 없으면 400(SYS_0002) |
 | \`startDate\` | X | 반복 시작일(YYYY-MM-DD). 기본은 사용자 현지 오늘 |
 | \`endDate\` | X | 반복 종료일(YYYY-MM-DD). 기본은 시작 기준 4주 뒤 |
+| \`repeatEnd\` | X | \`NEVER\`면 끝없이 반복한다. \`endDate\`와 함께 보내면 400(SYS_0002) |
 
 ## 동작
 - \`accept\`: 제안의 요일마다 매주 반복하는 할 일을 만들고 \`createdTodosCount\`에 만든 개수를 줍니다. 제안은 \`ACCEPTED\`가 됩니다.
@@ -35165,7 +35330,8 @@ AI_1311: AI 기능을 쓰려면 AI 데이터 처리 동의가 필요합니다.",
 | AI_1305 | 404 | 제안이 없거나 내 제안이 아님 |
 | AI_1306 | 409 | 이미 처리한 제안 |
 | AI_1307 | 410 | 만료된 제안 |
-| AI_1309 | 403 | 프리미엄이 아님 |",
+| AI_1309 | 403 | 프리미엄이 아님 |
+| TODO_0842 | 403 | \`repeatEnd\`를 보냈고 진행 중인 반복이 30개임 |",
       "operationId": "handleAiSuggestion",
       "parameters": [
         {
@@ -35318,11 +35484,41 @@ AI_1311: AI 기능을 쓰려면 AI 데이터 처리 동의가 필요합니다.",
         "403": {
           "content": {
             "application/json": {
+              "examples": {
+                "AI_1309": {
+                  "summary": "AI 제안은 프리미엄 기능입니다.",
+                  "value": {
+                    "error": {
+                      "code": "AI_1309",
+                      "details": null,
+                      "message": "AI 제안은 프리미엄 기능입니다.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+                "TODO_0842": {
+                  "summary": "반복 할 일은 최대 30개까지 만들 수 있습니다.",
+                  "value": {
+                    "error": {
+                      "code": "TODO_0842",
+                      "details": null,
+                      "message": "반복 할 일은 최대 30개까지 만들 수 있습니다.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+              },
               "schema": {
                 "properties": {
                   "error": {
                     "properties": {
                       "code": {
+                        "enum": [
+                          "AI_1309",
+                          "TODO_0842",
+                        ],
                         "example": "AI_1309",
                         "type": "string",
                       },
@@ -35360,7 +35556,9 @@ AI_1311: AI 기능을 쓰려면 AI 데이터 처리 동의가 필요합니다.",
               },
             },
           },
-          "description": "AI 제안은 프리미엄 기능입니다.",
+          "description": "AI_1309: AI 제안은 프리미엄 기능입니다.
+
+TODO_0842: 반복 할 일은 최대 30개까지 만들 수 있습니다.",
         },
         "404": {
           "content": {
@@ -65121,16 +65319,249 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
       ],
     },
   },
+  "/v1/todos/schedules": {
+    "patch": {
+      "description": "할 일을 최대 200개까지 한 번에 옮깁니다. 모두 한 트랜잭션이라 도중에 실패하면 하나도 옮기지 않습니다.
+
+**요청 필드** (\`items\`의 네 칸 모두 필수)
+- \`todoId\`: 옮길 할 일. 같은 할 일을 두 번 보내면 400(SYS_0002)입니다.
+- \`startDate\`: 시작일 (YYYY-MM-DD)
+- \`endDate\`: 종료일 (YYYY-MM-DD, 하루짜리면 null)
+- \`scheduledTime\`: 예정 시간 (HH:mm, 종일이면 null). 어디서든 그 시각입니다.
+
+**동작**
+- 반복 할 일은 그 회차만 옮깁니다. 하위 항목·완료 상태·알림 설정(\`reminderMinutes\`)은 그대로이고 알림은 새 시각으로 다시 잡습니다.
+- 지웠거나 내 할 일이 아닌 것은 \`skipped\`에 \`TODO_0801\`과 함께 담고 나머지는 옮깁니다.
+- 이미 그 일정인 할 일도 \`movedTodoIds\`에 들어가 같은 요청을 다시 보내도 답이 같습니다.
+- 사용자당 1분에 20회까지입니다.",
+      "operationId": "updateTodoSchedules",
+      "parameters": [
+        {
+          "description": "사용자 타임존 (IANA). 없으면 저장된 사용자 시간대",
+          "in": "header",
+          "name": "X-Timezone",
+          "required": false,
+          "schema": {
+            "example": "Asia/Seoul",
+            "type": "string",
+          },
+        },
+      ],
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/UpdateTodoSchedulesDto",
+            },
+          },
+        },
+        "required": true,
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "data": {
+                    "$ref": "#/components/schemas/UpdateTodoSchedulesResponseDto",
+                  },
+                  "success": {
+                    "example": true,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "data",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "요청이 성공적으로 처리되었습니다",
+        },
+        "400": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "SYS_0002",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "잘못된 파라미터입니다.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "잘못된 파라미터입니다.",
+        },
+        "401": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "AUTH_0107",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "인증이 필요합니다.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "인증이 필요합니다.",
+        },
+        "429": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "SYS_0001",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponseSchema",
+              },
+            },
+          },
+          "description": "서버 내부 오류가 발생했습니다",
+        },
+      },
+      "security": [
+        {
+          "bearer": [],
+        },
+      ],
+      "summary": "할 일 여러 개의 일정 변경",
+      "tags": [
+        "Todos",
+      ],
+    },
+  },
   "/v1/todos/search": {
     "get": {
       "description": "본인 할 일의 제목에서 검색어가 든 것을 찾습니다. 대소문자를 가리지 않고 \`%\`·\`_\`도 글자 그대로 찾습니다.
 
 **쿼리 파라미터**
 - \`q\`: 검색어 (앞뒤 공백을 뗀 1-100자)
+- \`sort\`: 순서 (기본값: \`LATEST\`). 다음 쪽도 같은 값으로 읽습니다
 - \`cursor\`: 앞 응답의 \`nextCursor\`
 - \`size\`: 페이지 크기 (1-200, 기본값: 20)
 
-**정렬**: \`todo.id\` DESC — 최근에 만든 할 일부터
+**정렬**
+- \`LATEST\`: \`todo.id\` DESC — 최근에 만든 할 일부터
+- \`SCHEDULED_DATE\`: \`todo.startDate\` DESC, \`todo.id\` DESC — 날짜가 늦은 할 일부터. \`cursor\`의 할 일을 지웠으면 빈 목록입니다
 
 **반복 할 일**: 회차가 여러 개 맞아도 반복 하나에 한 줄입니다. 오늘 이후 가장 가까운 회차이고, 없으면 가장 최근 회차입니다.",
       "operationId": "searchTodos",
@@ -65169,6 +65600,21 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
             "description": "제목에서 찾을 글 (앞뒤 공백을 지운 1-100자, 대소문자를 가리지 않고 %와 _도 글자 그대로 찾는다)",
             "maxLength": 100,
             "minLength": 1,
+            "type": "string",
+          },
+        },
+        {
+          "description": "순서 (LATEST: 최근에 만든 것부터, SCHEDULED_DATE: 시작 날짜가 늦은 것부터, 기본값: LATEST). 다음 쪽도 같은 값으로 읽는다",
+          "in": "query",
+          "name": "sort",
+          "required": false,
+          "schema": {
+            "default": "LATEST",
+            "description": "순서 (LATEST: 최근에 만든 것부터, SCHEDULED_DATE: 시작 날짜가 늦은 것부터, 기본값: LATEST). 다음 쪽도 같은 값으로 읽는다",
+            "enum": [
+              "LATEST",
+              "SCHEDULED_DATE",
+            ],
             "type": "string",
           },
         },
@@ -65336,6 +65782,9 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
 **쿼리**
 - \`date\` (선택): 요약할 날짜 (YYYY-MM-DD). \`X-Timezone\` 기준 오늘 또는 내일만 허용하며,
   그 외 날짜는 \`SYS_0002\`(400)입니다. 생략하면 오늘입니다. 위젯이 자정 이후 표시할 내일 요약을 미리 받습니다.
+- \`sort\` (선택): \`topTodos\` 순서. 두 값 모두 미완료가 먼저입니다.
+  - \`CATEGORY\` (기본값): 카테고리 순서, 그 안의 할 일 순서
+  - \`SCHEDULED_TIME\`: 시각이 이른 순서, 시각 없는 할 일은 뒤. 같으면 \`CATEGORY\` 순서
 
 **응답 필드**
 - \`date\`: 조회 기준 날짜 (YYYY-MM-DD, 요청한 \`date\` 또는 \`X-Timezone\` 헤더 기준 로컬 "오늘")
@@ -65343,7 +65792,7 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
 - \`completionRate\`: 완료율 (0-100, round(완료/전체 × 100), 할 일 없으면 0)
 - \`isComplete\`: 100% 달성 여부 (할 일이 1개 이상이고 전부 완료)
 - \`currentStreak\`: 현재 연속 달성 일수
-- \`topTodos\`: 오늘 할 일 상위 목록 (미완료 우선, 이후 카테고리/정렬 순 — 최대 10개)",
+- \`topTodos\`: 오늘 할 일 상위 목록 (\`sort\` 순서 — 최대 10개). \`scheduledLocalTime\`은 사용자가 고른 시각(HH:mm)이고 종일이면 null",
       "operationId": "getTodoSummary",
       "parameters": [
         {
@@ -65355,6 +65804,21 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
             "description": "조회할 날짜 (선택, YYYY-MM-DD, 생략하면 X-Timezone 기준 오늘, 위젯의 내일 미리 받기용)",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string",
+          },
+        },
+        {
+          "description": "topTodos 순서 (CATEGORY: 카테고리 순서, SCHEDULED_TIME: 시각이 이른 것부터, 기본값: CATEGORY). 두 순서 모두 끝내지 않은 것이 먼저다",
+          "in": "query",
+          "name": "sort",
+          "required": false,
+          "schema": {
+            "default": "CATEGORY",
+            "description": "topTodos 순서 (CATEGORY: 카테고리 순서, SCHEDULED_TIME: 시각이 이른 것부터, 기본값: CATEGORY). 두 순서 모두 끝내지 않은 것이 먼저다",
+            "enum": [
+              "CATEGORY",
+              "SCHEDULED_TIME",
+            ],
             "type": "string",
           },
         },

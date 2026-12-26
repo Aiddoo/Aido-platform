@@ -1,11 +1,13 @@
 import { z } from "zod";
 
 import { datetimeSchema, nullableDatetimeSchema } from "../../../common/datetime.js";
+import { entityIdSchema } from "../../../common/entity-id.js";
 import {
   notificationActionSchema,
   notificationContextSchema,
   notificationTypeSchema,
 } from "../../../common/notification-value.js";
+import { USER_TAG_LENGTH } from "../../../vocabulary/follow.constants.js";
 import { PUSH_DEVICE_PLATFORM } from "../../../vocabulary/notification.constants.js";
 import { notificationBodySchema, notificationTitleSchema } from "./notification.content.js";
 import { notificationNavigationSchema } from "./notification.navigation.js";
@@ -95,8 +97,36 @@ export const notificationListResponseSchema = z
     },
   });
 
+export const notificationSenderSchema = z
+  .object({
+    id: entityIdSchema.meta({ description: "보낸 친구의 사용자 ID" }),
+    name: z.string().nullable().meta({ description: "보낸 친구의 이름 (미설정 시 null)" }),
+    profileImage: z
+      .string()
+      .nullable()
+      .meta({ description: "보낸 친구의 프로필 이미지 (아이콘 키 또는 URL, 미설정 시 null)" }),
+    userTag: z
+      .string()
+      .length(USER_TAG_LENGTH)
+      .meta({ description: "보낸 친구의 Aido ID (8자 영숫자 대문자)" }),
+  })
+  .meta({
+    example: {
+      id: "clz7x5p8k0005qz0z8z8z8z8z",
+      name: "존",
+      profileImage: "russian_blue",
+      userTag: "JOHN2026",
+    },
+  });
+
+export type NotificationSender = z.infer<typeof notificationSenderSchema>;
+
 export const notificationInboxItemSchema = notificationSchema.extend({
   type: notificationTypeSchema,
+  sender: notificationSenderSchema.nullable().meta({
+    description:
+      "알림을 보낸 친구. 친구가 한 일로 온 알림이 아니거나 그 친구가 탈퇴해 찾을 수 없으면 null",
+  }),
   // 모양이 맞지 않으면 navigation만 버려 type·action으로 이동하던 기존 경로를 잃지 않는다
   navigation: notificationNavigationSchema
     .optional()

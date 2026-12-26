@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { chunkBy } from "es-toolkit";
+
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { DomainEventPublisherPort } from "#api/shared/application/ports/domain-event-publisher.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -29,7 +31,7 @@ type PublishedTodoEvent = TodoChangedEvent | TodoSeriesChangedEvent;
 export interface ApplyTodoEventsDependencies {
   readonly reminderScheduler: Pick<
     TodoReminderSchedulerPort,
-    "scheduleReminder" | "scheduleReminders" | "cancelReminders"
+    "scheduleReminders" | "rescheduleReminders" | "cancelReminders"
   >;
   readonly eventPublisher: Pick<DomainEventPublisherPort, "publish">;
   readonly clock: ClockPort;
@@ -49,60 +51,55 @@ export class ApplyTodoEventsUseCase {
 
   async execute(events: readonly DomainEvent[]): Promise<void> {
     const occurredAt = this.#dependencies.clock.now();
-    const published: PublishedTodoEvent[] = [];
-    // 새 할 일은 취소할 예약이 없어 이어지는 생성 예약을 한 번에 넣는다. 다른 이벤트 앞에서 비워 순서를 지킨다
-    let createdReminders: TodoReminderSchedule[] = [];
-    for (const event of events) {
-      if (event instanceof TodoCreatedEvent) {
-        createdReminders.push(...toCreatedReminders(event));
-      } else {
-        await this.#scheduleCreated(createdReminders);
-        createdReminders = [];
-        await this.#applyReminder(event);
-      }
-      const fact = toPublishedEvent(event, occurredAt);
-      if (fact != null) {
-        published.push(fact);
-      }
+    // 할 일이 많아도 큐 문장이 늘지 않게 이어지는 같은 이벤트를 묶는다. 다른 이벤트 앞에서 끊어 순서를 지킨다
+    for (const run of chunkBy(events, (event) => event.eventName)) {
+      await this.#applyReminders(run);
     }
-    await this.#scheduleCreated(createdReminders);
+    const published = events.flatMap((event) => toPublishedEvent(event, occurredAt) ?? []);
     if (published.length > 0) {
       await this.#dependencies.eventPublisher.publish(published);
     }
   }
 
-  async #scheduleCreated(reminders: readonly TodoReminderSchedule[]): Promise<void> {
-    if (reminders.length > 0) {
-      await this.#dependencies.reminderScheduler.scheduleReminders(reminders);
-    }
-  }
-
-  async #applyReminder(event: DomainEvent): Promise<void> {
+  async #applyReminders(events: readonly DomainEvent[]): Promise<void> {
     const { reminderScheduler } = this.#dependencies;
-    if (event instanceof TodoRescheduledEvent) {
-      if (event.scheduledTime == null) {
-        await reminderScheduler.cancelReminders([TodoId.reconstitute(event.todoId)]);
-        return;
-      }
-      await reminderScheduler.scheduleReminder({
-        todoId: TodoId.reconstitute(event.todoId),
-        scheduledTime: event.scheduledTime,
-        userId: UserId.reconstitute(event.userId),
-        reminderMinutes: event.reminderMinutes,
-      });
-      return;
+    // 새 할 일은 취소할 예약이 없다
+    const created = events
+      .filter((event) => event instanceof TodoCreatedEvent)
+      .flatMap(toReminderSchedules);
+    if (created.length > 0) {
+      await reminderScheduler.scheduleReminders(created);
     }
-    const cancels =
-      event instanceof TodoDeletedEvent ||
-      (event instanceof TodoToggledEvent && event.completed) ||
-      (event instanceof TodoUpdatedEvent && event.completed);
-    if (cancels) {
-      await reminderScheduler.cancelReminders([TodoId.reconstitute(event.todoId)]);
+    const rescheduled = events
+      .filter((event) => event instanceof TodoRescheduledEvent)
+      .flatMap(toReminderSchedules);
+    if (rescheduled.length > 0) {
+      await reminderScheduler.rescheduleReminders(rescheduled);
+    }
+    const cancelled = events.filter(clearsReminder);
+    if (cancelled.length > 0) {
+      await reminderScheduler.cancelReminders(
+        cancelled.map(({ todoId }) => TodoId.reconstitute(todoId)),
+      );
     }
   }
 }
 
-function toCreatedReminders(event: TodoCreatedEvent): TodoReminderSchedule[] {
+function clearsReminder(
+  event: DomainEvent,
+): event is TodoRescheduledEvent | TodoDeletedEvent | TodoToggledEvent | TodoUpdatedEvent {
+  if (event instanceof TodoRescheduledEvent) {
+    return event.scheduledTime == null;
+  }
+  if (event instanceof TodoToggledEvent || event instanceof TodoUpdatedEvent) {
+    return event.completed;
+  }
+  return event instanceof TodoDeletedEvent;
+}
+
+function toReminderSchedules(
+  event: TodoCreatedEvent | TodoRescheduledEvent,
+): TodoReminderSchedule[] {
   if (event.scheduledTime == null) {
     return [];
   }

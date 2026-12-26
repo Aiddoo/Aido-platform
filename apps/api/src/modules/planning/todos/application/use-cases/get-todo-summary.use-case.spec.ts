@@ -18,14 +18,27 @@ describe("오늘의 할 일 요약", () => {
     // Given
     fixture.todoReadRepository.dayStats = { total: 5, completed: 3 };
     fixture.todoReadRepository.topTodos = [
-      { id: 2, title: "미완료", completed: false, categoryColor: "#FFB3B3" },
-      { id: 1, title: "완료", completed: true, categoryColor: "#FFB3B3" },
+      {
+        id: 2,
+        title: "미완료",
+        completed: false,
+        categoryColor: "#FFB3B3",
+        scheduledLocalTime: "15:00",
+      },
+      {
+        id: 1,
+        title: "완료",
+        completed: true,
+        categoryColor: "#FFB3B3",
+        scheduledLocalTime: null,
+      },
     ];
     fixture.streakContext.currentStreak = 12;
     // When
     const result = await useCase.execute({
       userId: fixture.userId,
       today: Temporal.PlainDate.from("2026-05-15"),
+      sort: "SCHEDULED_TIME",
     });
     // Then
     expect(result).toEqual({
@@ -40,7 +53,8 @@ describe("오늘의 할 일 요약", () => {
     expect(fixture.todoReadRepository.topTodosQueries).toEqual([
       {
         userId: UserId.reconstitute(fixture.userId),
-        day: Temporal.PlainDate.from("2026-05-15"),
+        today: Temporal.PlainDate.from("2026-05-15"),
+        sort: "SCHEDULED_TIME",
         limit: 10,
       },
     ]);
@@ -56,6 +70,7 @@ describe("오늘의 할 일 요약", () => {
     const result = await useCase.execute({
       userId: fixture.userId,
       today: Temporal.PlainDate.from("2026-05-15"),
+      sort: "CATEGORY",
     });
     // Then
     expect(result).toMatchObject({
@@ -74,6 +89,7 @@ describe("오늘의 할 일 요약", () => {
     const result = await useCase.execute({
       userId: fixture.userId,
       today: Temporal.PlainDate.from("2026-05-15"),
+      sort: "CATEGORY",
     });
     // Then
     expect(result.currentStreak).toBe(6);
@@ -89,6 +105,7 @@ describe("오늘의 할 일 요약", () => {
       userId: fixture.userId,
       today: Temporal.PlainDate.from("2026-05-15"),
       requestedDate: Temporal.PlainDate.from("2026-05-16"),
+      sort: "CATEGORY",
     });
     // Then
     expect(result).toMatchObject({ date: "2026-05-16", totalTodos: 2, currentStreak: 6 });

@@ -1,4 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
+import { TODO_SCHEDULES_LIMITS } from "@aido/api/vocabulary";
 import { Body, Controller, HttpCode, HttpStatus, Param, Patch } from "@nestjs/common";
 import { ApiBearerAuth, ApiHeader, ApiTags } from "@nestjs/swagger";
 
@@ -9,16 +10,22 @@ import {
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
-import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
+import {
+  ApiErrorResponse,
+  ApiThrottledError,
+} from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
+import { RateLimit } from "#api/platform/throttle/rate-limits";
 
 import { ChangeTodoCategoryUseCase } from "../../../application/use-cases/change-todo-category.use-case.js";
 import { ReorderTodoUseCase } from "../../../application/use-cases/reorder-todo.use-case.js";
 import { SetTodoCompletedUseCase } from "../../../application/use-cases/set-todo-completed.use-case.js";
 import { UpdateTodoScheduleUseCase } from "../../../application/use-cases/update-todo-schedule.use-case.js";
+import { UpdateTodoSchedulesUseCase } from "../../../application/use-cases/update-todo-schedules.use-case.js";
 import { UpdateTodoTitleUseCase } from "../../../application/use-cases/update-todo-title.use-case.js";
 import { UpdateTodoVisibilityUseCase } from "../../../application/use-cases/update-todo-visibility.use-case.js";
+import { TodoRateLimits } from "../todos.rate-limits.js";
 import { toTodoResponse } from "./todo-response.mapper.js";
 import {
   ChangeTodoCategoryDto,
@@ -28,6 +35,8 @@ import {
   ToggleTodoCompleteDto,
   UpdateTodoResponseDto,
   UpdateTodoScheduleDto,
+  UpdateTodoSchedulesDto,
+  UpdateTodoSchedulesResponseDto,
   UpdateTodoTitleDto,
   UpdateTodoVisibilityDto,
 } from "./todo.dto.js";
@@ -40,6 +49,7 @@ export class TodoFieldController {
   readonly #updateTodoVisibilityUseCase: UpdateTodoVisibilityUseCase;
   readonly #changeTodoCategoryUseCase: ChangeTodoCategoryUseCase;
   readonly #updateTodoScheduleUseCase: UpdateTodoScheduleUseCase;
+  readonly #updateTodoSchedulesUseCase: UpdateTodoSchedulesUseCase;
   readonly #updateTodoTitleUseCase: UpdateTodoTitleUseCase;
   readonly #reorderTodoUseCase: ReorderTodoUseCase;
 
@@ -48,6 +58,7 @@ export class TodoFieldController {
     updateTodoVisibilityUseCase: UpdateTodoVisibilityUseCase,
     changeTodoCategoryUseCase: ChangeTodoCategoryUseCase,
     updateTodoScheduleUseCase: UpdateTodoScheduleUseCase,
+    updateTodoSchedulesUseCase: UpdateTodoSchedulesUseCase,
     updateTodoTitleUseCase: UpdateTodoTitleUseCase,
     reorderTodoUseCase: ReorderTodoUseCase,
   ) {
@@ -55,6 +66,7 @@ export class TodoFieldController {
     this.#updateTodoVisibilityUseCase = updateTodoVisibilityUseCase;
     this.#changeTodoCategoryUseCase = changeTodoCategoryUseCase;
     this.#updateTodoScheduleUseCase = updateTodoScheduleUseCase;
+    this.#updateTodoSchedulesUseCase = updateTodoSchedulesUseCase;
     this.#updateTodoTitleUseCase = updateTodoTitleUseCase;
     this.#reorderTodoUseCase = reorderTodoUseCase;
   }
@@ -206,6 +218,52 @@ export class TodoFieldController {
       message: "일정이 변경되었습니다.",
       todo: toTodoResponse(todo),
     };
+  }
+
+  @Patch("schedules")
+  @HttpCode(HttpStatus.OK)
+  @RateLimit(TodoRateLimits.updateSchedules)
+  @ApiHeader({
+    name: "X-Timezone",
+    required: false,
+    description: "사용자 타임존 (IANA). 없으면 저장된 사용자 시간대",
+    example: "Asia/Seoul",
+  })
+  @ApiDoc({
+    summary: "할 일 여러 개의 일정 변경",
+    operationId: "updateTodoSchedules",
+    description: `할 일을 최대 ${TODO_SCHEDULES_LIMITS.MAX_TODOS}개까지 한 번에 옮깁니다. 모두 한 트랜잭션이라 도중에 실패하면 하나도 옮기지 않습니다.
+
+**요청 필드** (\`items\`의 네 칸 모두 필수)
+- \`todoId\`: 옮길 할 일. 같은 할 일을 두 번 보내면 400(SYS_0002)입니다.
+- \`startDate\`: 시작일 (YYYY-MM-DD)
+- \`endDate\`: 종료일 (YYYY-MM-DD, 하루짜리면 null)
+- \`scheduledTime\`: 예정 시간 (HH:mm, 종일이면 null). 어디서든 그 시각입니다.
+
+**동작**
+- 반복 할 일은 그 회차만 옮깁니다. 하위 항목·완료 상태·알림 설정(\`reminderMinutes\`)은 그대로이고 알림은 새 시각으로 다시 잡습니다.
+- 지웠거나 내 할 일이 아닌 것은 \`skipped\`에 \`TODO_0801\`과 함께 담고 나머지는 옮깁니다.
+- 이미 그 일정인 할 일도 \`movedTodoIds\`에 들어가 같은 요청을 다시 보내도 답이 같습니다.
+- 사용자당 1분에 ${TodoRateLimits.updateSchedules.limitPerMinute}회까지입니다.`,
+  })
+  @ApiSuccessResponse({ type: UpdateTodoSchedulesResponseDto })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiThrottledError()
+  async updateSchedules(
+    @CurrentUser() user: CurrentUserPayload,
+    @Body({ schema: UpdateTodoSchedulesDto }) dto: UpdateTodoSchedulesDto,
+    @Timezone({ preserveIfMissing: true }) timezone: string | undefined,
+  ): Promise<UpdateTodoSchedulesResponseDto> {
+    return this.#updateTodoSchedulesUseCase.execute({
+      userId: user.userId,
+      changes: dto.items.map(({ todoId, startDate, endDate, scheduledTime }) => ({
+        todoId,
+        startDate: Temporal.PlainDate.from(startDate),
+        endDate: endDate == null ? null : Temporal.PlainDate.from(endDate),
+        scheduledTime,
+      })),
+      timezone,
+    });
   }
 
   @Patch(":id/title")
