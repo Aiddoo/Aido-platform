@@ -416,6 +416,10 @@ export default defineConfig({
         'src/features/planning/todo/components/todo-category-bottom-sheet.tsx',
         'src/features/engagement/comment/**',
         'src/features/planning/category/**',
+        'src/features/voice/components/{voice-note-*,plan-review,sentence-caption-list,tangled-yarn,yarn-stroke}.tsx',
+        'src/features/voice/components/{voice-note-recorder,voice-note-result}/**',
+        'app/(app)/voice-notes/**',
+        'app/(app)/(tabs)/(me,todos)/settings/voice-storage.tsx',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
