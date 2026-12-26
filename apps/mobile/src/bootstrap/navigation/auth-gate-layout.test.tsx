@@ -155,6 +155,14 @@ async function renderAuthRoutes(initialStatus: AuthStatus, initialUrl = '/') {
   };
 }
 
+/** 루트 Stack에 쌓인 화면의 전환. 안쪽 Stack의 화면은 빼고 읽는다 */
+function rootStackAnimations() {
+  const [rootStack] = screen.container.queryAll(({ type }) => type === 'RNSScreenStack');
+  return rootStack?.children.map((child) =>
+    typeof child === 'string' ? child : child.props.stackAnimation,
+  );
+}
+
 describe('root 인증 route 전환', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -188,6 +196,18 @@ describe('root 인증 route 전환', () => {
 
     // Then
     expect(route.getPathname()).toBe('/login');
+  });
+
+  it('입구를 떠날 때는 전환이 없고, 첫 화면을 떠날 때는 페이드한다', async () => {
+    // Given
+    await renderAuthRoutes('loading');
+    expect(rootStackAnimations()).toEqual(['none']);
+
+    // When
+    await fireEvent.press(screen.getByTestId('boot-unauthenticated'));
+
+    // Then
+    expect(rootStackAnimations()).toEqual(['fade']);
   });
 
   it('세션 복원은 index가 없는 탭 그룹의 feed로 이동한다', async () => {

@@ -42,8 +42,8 @@ const TITLE_TYPE = { fontSize: 52, lineHeight: 60, letterSpacing: -2 } as const;
 const MAX_TITLE_SCALE = 1.15;
 const PANEL_RISE = 24;
 const MIN_BOTTOM_INSET = 16;
-/** 스플래시를 내리라고 알린 뒤 실제로 걷히기까지. 그동안 화면은 스플래시와 같은 모습이라 멈춘 티가 나지 않는다 */
-const SPLASH_EXIT_MS = 100;
+/** 스플래시를 내리라고 알린 뒤 실제로 걷히기까지(Android 에뮬레이터에서 150~300ms). 그동안 화면은 스플래시와 같은 모습이다 */
+const SPLASH_EXIT_MS = 250;
 /** 그림이 늦어도 버튼은 이 안에 보인다 */
 const MAX_ART_WAIT_MS = 1500;
 

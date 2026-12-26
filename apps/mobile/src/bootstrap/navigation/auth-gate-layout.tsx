@@ -106,7 +106,8 @@ export function AuthGateLayout() {
           contentStyle: { backgroundColor },
         }}
       >
-        <Stack.Screen name="index" />
+        {/* 바꿔 끼울 때는 떠나는 화면의 전환을 쓴다. 입구를 떠나는 페이드가 스플래시보다 늦게 끝나면 첫 화면이 희게 비친다 */}
+        <Stack.Screen name="index" options={{ animation: 'none' }} />
         {/* 초대 카드·코드 입력은 로그인 전에도 열린다. 로그인 뒤 다시 연 카드가 로그인 전 카드를 대신해 끝난 카드가 아래에 남지 않는다 */}
         <Stack.Screen name="invite" dangerouslySingular />
 
