@@ -5,10 +5,10 @@ import { cn } from '@src/shared/utils/cn';
 import { round } from 'es-toolkit';
 import type { ComponentProps } from 'react';
 import Svg, { Path } from 'react-native-svg';
-import { match, P } from 'ts-pattern';
 import { useUniwind } from 'uniwind';
 
 import { ALERT_GLYPH_COLORS, SUN_COLORS } from '../constants/weather-colors.constants';
+import { getWeatherGlyph } from '../utils/weather-glyph.view-model';
 
 const StyledSvg = createStyledIcon(Svg);
 
@@ -196,56 +196,6 @@ export type WeatherCardGlyph = keyof typeof CARD_GLYPHS;
 
 type GlyphName = keyof typeof GLYPHS;
 
-type ConditionIcon =
-  | 'clear'
-  | 'partlyCloudy'
-  | 'cloudy'
-  | 'fog'
-  | 'wind'
-  | 'rain'
-  | 'thunder'
-  | 'snow';
-
-const CONDITION_ICONS = {
-  CLEAR: 'clear',
-  MOSTLY_CLEAR: 'clear',
-  HOT: 'clear',
-  PARTLY_CLOUDY: 'partlyCloudy',
-  MOSTLY_CLOUDY: 'partlyCloudy',
-  CLOUDY: 'cloudy',
-  FRIGID: 'cloudy',
-  FOGGY: 'fog',
-  HAZY: 'fog',
-  WINDY: 'wind',
-  DRIZZLE: 'rain',
-  RAIN: 'rain',
-  HEAVY_RAIN: 'rain',
-  THUNDERSTORMS: 'thunder',
-  SLEET: 'snow',
-  SNOW: 'snow',
-  HEAVY_SNOW: 'snow',
-  HAIL: 'snow',
-} satisfies Record<WeatherCondition, ConditionIcon>;
-
-/** 밤에는 해 대신 달을 그린다. 구름 조금 낀 밤도 하늘이 대체로 열려 있어 달로 보여 준다. */
-function toGlyphName({
-  condition,
-  isDaylight,
-}: {
-  condition: WeatherCondition;
-  isDaylight: boolean;
-}): GlyphName {
-  return match([CONDITION_ICONS[condition], isDaylight] as const)
-    .with(['clear', true], () => 'sun' as const)
-    .with(['partlyCloudy', true], () => 'partlyCloudy' as const)
-    .with(['clear', false], ['partlyCloudy', false], () => 'moon' as const)
-    .with(
-      [P.union('cloudy', 'fog', 'wind', 'rain', 'thunder', 'snow'), P.boolean],
-      ([icon]) => icon,
-    )
-    .exhaustive();
-}
-
 /** color는 하늘 카드 위 채움형(기본), paper는 흰 종이와 시트 위 채움형, mono는 테마 표면 위 단색 선형이다. 색은 mono만 고른다 */
 type GlyphIconProps = Omit<
   ComponentProps<typeof StyledSvg>,
@@ -263,7 +213,7 @@ type WeatherIconProps = GlyphIconProps & {
 
 /** 상태 이름은 옆 글자가 읽어 주므로 보조 기술에서 숨기고, 움직임은 배경 장면이 맡아 정지 아이콘이다 */
 export function WeatherIcon({ condition, isDaylight, ...props }: WeatherIconProps) {
-  return <GlyphIcon glyph={GLYPHS[toGlyphName({ condition, isDaylight })]} {...props} />;
+  return <GlyphIcon glyph={GLYPHS[getWeatherGlyph({ condition, isDaylight })]} {...props} />;
 }
 
 type NamedGlyphIconProps = GlyphIconProps & {

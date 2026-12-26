@@ -71,7 +71,9 @@ import { useOpenTodoNudge } from '@src/features/social/nudge/hooks/use-open-todo
 import { QuickVoice } from '@src/features/voice/components/quick-voice';
 import { VoiceNoteDigestNotice } from '@src/features/voice/components/voice-note-digest-notice';
 import { WeatherForecastBadge } from '@src/features/weather/components/weather-forecast-badge';
+import { useWeatherEntryButton } from '@src/features/weather/hooks/use-weather-entry-button';
 import { refreshWeather } from '@src/features/weather/queries/weather-cache';
+import { getWeatherSymbol } from '@src/features/weather/utils/weather-glyph.view-model';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useIsHeaderInSideRail } from '@src/shared/hooks/use-is-header-in-side-rail';
@@ -122,20 +124,7 @@ export default function FeedScreen() {
   const [friendId] = useFeedFriendId();
   const [selectedTodoId] = useFeedSelectedTodoId();
 
-  const router = useRouter();
-  const pushOnce = useNavigationTap(router.push);
-  const { t } = useTranslation('todoSearch');
-  // iOS 툴바 버튼은 헤더의 `headerTintColor`를 따르지 않는다
-  const onColorTint = useResolvedColor('text-on-sky');
-  const isHeaderInSideRail = useIsHeaderInSideRail();
-
   const friendName = useFeedFriendName();
-  const { width } = useAppWindow();
-  const hasTemperature = hasRoomForTemperature({
-    width,
-    fontScaleRatio: useFontScaleRatio(),
-    isFriend: friendId != null,
-  });
 
   // 피드를 내리기 시작하면 위에 떠 있는 친구 줄 안내가 내용을 가리지 않게 닫는다
   const [hasScrolledFeed, setHasScrolledFeed] = useState(false);
@@ -148,19 +137,7 @@ export default function FeedScreen() {
 
   return (
     <>
-      <NotificationBellToolbar isOnColor={!isHeaderInSideRail}>
-        <Stack.Toolbar.View hidesSharedBackground>
-          <WeatherForecastBadge isTemperatureHidden={!hasTemperature} />
-        </Stack.Toolbar.View>
-        {/* 내 할 일만 찾아 친구 피드에서는 감춘다 */}
-        <Stack.Toolbar.Button
-          hidden={friendId != null}
-          icon={SEARCH_ICON}
-          accessibilityLabel={t('openLabel')}
-          tintColor={isHeaderInSideRail ? undefined : onColorTint}
-          onPress={() => pushOnce('/search')}
-        />
-      </NotificationBellToolbar>
+      <FeedToolbar />
       <TodoDaySummary friendName={friendName} />
       <AdaptivePane
         primary={
@@ -219,6 +196,48 @@ export default function FeedScreen() {
           .exhaustive()}
       />
     </>
+  );
+}
+
+/** 접었거나 가로로 펼친 iPhone Duo에서 iOS는 아이콘 버튼만 옆 레일로 옮긴다. 직접 그린 날씨 배지는 위에 홀로 남아 아이콘 버튼으로 바꾼다 */
+function FeedToolbar() {
+  const [friendId] = useFeedFriendId();
+  const { t } = useTranslation('todoSearch');
+  const router = useRouter();
+  const pushOnce = useNavigationTap(router.push);
+  // iOS 툴바 버튼은 헤더의 `headerTintColor`를 따르지 않는다
+  const onColorTint = useResolvedColor('text-on-sky');
+  const isHeaderInSideRail = useIsHeaderInSideRail();
+  const { condition, isDaylight, accessibilityLabel, onPress } = useWeatherEntryButton();
+  const { width } = useAppWindow();
+  const hasTemperature = hasRoomForTemperature({
+    width,
+    fontScaleRatio: useFontScaleRatio(),
+    isFriend: friendId != null,
+  });
+
+  return (
+    <NotificationBellToolbar isOnColor={!isHeaderInSideRail}>
+      {isHeaderInSideRail ? (
+        <Stack.Toolbar.Button
+          icon={getWeatherSymbol({ condition, isDaylight })}
+          accessibilityLabel={accessibilityLabel}
+          onPress={onPress}
+        />
+      ) : (
+        <Stack.Toolbar.View hidesSharedBackground>
+          <WeatherForecastBadge isTemperatureHidden={!hasTemperature} />
+        </Stack.Toolbar.View>
+      )}
+      {/* 내 할 일만 찾아 친구 피드에서는 감춘다 */}
+      <Stack.Toolbar.Button
+        hidden={friendId != null}
+        icon={SEARCH_ICON}
+        accessibilityLabel={t('openLabel')}
+        tintColor={isHeaderInSideRail ? undefined : onColorTint}
+        onPress={() => pushOnce('/search')}
+      />
+    </NotificationBellToolbar>
   );
 }
 
