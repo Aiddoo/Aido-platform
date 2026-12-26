@@ -2,6 +2,7 @@ import type { DateKey } from '@src/shared/date/date-key';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
+import { DRAG_PRESS_DELAY_MS } from '@src/shared/hooks/use-reorderable-list';
 import type { MovedPosition, MoveOffset } from '@src/shared/hooks/use-reorderable-list';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, IconButton, LiftedRow, MoreIcon, PlusIcon, Text, ThreadLine } from '@src/shared/ui';
@@ -124,6 +125,7 @@ export function SubTodoRow({
         }
         onPress={toggleCompleted}
         onLongPress={drag}
+        delayLongPress={DRAG_PRESS_DELAY_MS}
         isDisabled={isOptimistic}
       />
     </LiftedRow>

@@ -7,6 +7,7 @@ import { useAccessibilityFocus } from '@src/shared/hooks/use-accessibility-focus
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
+import { DRAG_PRESS_DELAY_MS } from '@src/shared/hooks/use-reorderable-list';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
@@ -174,6 +175,7 @@ export function MyTodoRow({
           }
           onPress={() => onExpandedChange(todo.id, !isExpanded)}
           onLongPress={onLongPress}
+          delayLongPress={DRAG_PRESS_DELAY_MS}
           isDisabled={isOptimistic}
         />
       </Box>

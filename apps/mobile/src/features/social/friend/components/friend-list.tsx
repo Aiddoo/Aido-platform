@@ -21,6 +21,7 @@ import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import {
+  DRAG_PRESS_DELAY_MS,
   type MovedPosition,
   type MoveOffset,
   useReorderableList,
@@ -301,6 +302,7 @@ function FriendListEditableItem({
       {/* 안의 버튼을 스크린리더에서 가리지 않게 묶지 않는다 */}
       <PressableFeedback
         onLongPress={drag}
+        delayLongPress={DRAG_PRESS_DELAY_MS}
         isDisabled={isHeld}
         accessible={false}
         className="flex-row items-center pr-1"

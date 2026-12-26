@@ -3,6 +3,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import {
+  DRAG_PRESS_DELAY_MS,
   type MovedPosition,
   type MoveOffset,
   useReorderableList,
@@ -119,6 +120,7 @@ function CategoryListItem({ category, isFirst, isLast, onMove }: CategoryListIte
           })
         }
         onLongPress={drag}
+        delayLongPress={DRAG_PRESS_DELAY_MS}
         className="rounded-field"
       >
         <PressableFeedback.Highlight className="rounded-field" />
