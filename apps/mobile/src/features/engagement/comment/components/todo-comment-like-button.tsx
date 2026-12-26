@@ -33,7 +33,7 @@ import { type TodoComment, TodoCommentPolicy } from '../domains/todo-comment.mod
 
 interface TodoCommentLikeButtonProps extends Omit<
   ComponentProps<typeof IconCountButton>,
-  'icon' | 'count' | 'countDisplay' | 'onPress'
+  'icon' | 'count' | 'countDisplay' | 'accessibilityLabel' | 'onPress'
 > {
   comment: TodoComment;
   /** 하트 그림의 자리. 두 번 눌러 날아온 하트가 여기에 내려앉는다 */
