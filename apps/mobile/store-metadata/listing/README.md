@@ -19,7 +19,8 @@ pnpm --filter @aido/mobile test:node                    # store-listing 테스�
 | App Store   | `en-GB`          | `keywords`·`release_notes`만. 나머지는 `en-US`를 물려받아요                                                         |
 | Google Play | `ko-KR`, `en-US` | `title`(30) `short_description`(80) `full_description`(4000) `release_notes`(500)                                   |
 
-- `release_notes`는 절 제목(새로운 기능·개선·버그 수정)과 `../<버전>/release.json`의 항목 그대로예요. 두 스토어 문안이 같아야 해요.
+- `release_notes`는 절 제목(새로운 기능·개선·버그 수정)과 `../<버전>/release.json`의 항목 그대로예요. 두 스토어 문안은 같고, 한 플랫폼에만
+  맞는 위젯 줄(iOS 잠금 화면, Android 다시 추가)만 달라요.
 - App Store 설명과 Play 설명은 구독 안내(결제 계정·관리 경로), 큰 화면 한 줄, 위젯 크기 표기(App Store 작은·중간·큰 /
   Play 2×2·4×2·4×4, 영어 Home Screen / home screen)만 달라요.
 - 위젯은 실제 동작만 써요: 이른 시각부터 보이는 오늘 할 일, 달력 위젯의 다 끝낸 날과 연속 기록, 할 일·날짜·‘＋ 할 일 만들기’ 탭,

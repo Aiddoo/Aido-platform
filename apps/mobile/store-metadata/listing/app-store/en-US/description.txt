@@ -52,9 +52,9 @@ Just say it and it becomes a to-do. With friends by your side, sticking with it 
 - Set your own reminder times (Premium)
 
 [ Home Screen widgets ]
-- Today’s to-dos in small, medium, and large, soonest first
-- A calendar widget for this month’s finished days and your streak
-- Tap a to-do to open it, or “+ Add to-do” to add one
+- Today’s to-dos on your Home and Lock Screen, soonest first
+- Calendar and This year widgets for the days you finished
+- Tap a to-do to open it, or “+” to add one
 - After midnight, widgets switch to the new day without opening the app
 
 [ Make it yours ]
