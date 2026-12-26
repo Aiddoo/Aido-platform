@@ -40,16 +40,21 @@ export function CategoryList() {
   const { data: categoriesResult, dataUpdatedAt } = useSuspenseQuery(
     useGetTodoCategoriesQueryOptions(),
   );
-  const reorderCategory = useMutation(useReorderTodoCategoryMutationOptions());
+  // `useMutation`이 주는 객체는 렌더마다 새것이라 통째로 쓰면 옮기는 함수를 받는 모든 줄이 다시 그려진다
+  const {
+    mutate: reorderCategory,
+    isPending: isReordering,
+    error: reorderError,
+  } = useMutation(useReorderTodoCategoryMutationOptions());
   const { moveItem, ...reorderableList } = useReorderableList({
     items: categoriesResult.categories,
     updatedAt: dataUpdatedAt,
-    isPending: reorderCategory.isPending,
-    error: reorderCategory.error,
+    isPending: isReordering,
+    error: reorderError,
     getItemId: (category) => category.id,
     isOptimistic: (category) => TodoCategoryPolicy.isOptimisticCategory(category),
     onReorder: ({ instruction: { movedId, targetId, position } }) => {
-      reorderCategory.mutate({
+      reorderCategory({
         id: movedId,
         input: { targetCategoryId: targetId, position },
       });
