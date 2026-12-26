@@ -52,6 +52,7 @@ import { shiftCalendarDateKey } from '../../utils/calendar-grid.view-model';
 import {
   type CalendarTitleBarLayout,
   getCalendarTitleBarLayout,
+  YEAR_TITLE_MIN_SCALE,
 } from '../../utils/calendar-title-bar.geometry';
 
 const HEADER_GAP = 8;
@@ -87,7 +88,7 @@ export function CalendarTitleBar({
 }: CalendarTitleBarProps) {
   const { t } = useTranslation('common');
   const todayKey = useTodayKey();
-  const { layout, rowRef, headingSampleRef, viewModeTabsRef, navigationRef, handleRowLayout } =
+  const { layout, rowRef, sampleRefs, viewModeTabsRef, navigationRef, handleRowLayout } =
     useCalendarTitleBarLayout(view);
   const isInline = layout === 'inline';
 
@@ -137,7 +138,7 @@ export function CalendarTitleBar({
           />
         </HStack>
       </Flex>
-      <CalendarHeadingSample ref={headingSampleRef} view={view} />
+      <CalendarHeadingSample refs={sampleRefs} view={view} />
     </Box>
   );
 }
@@ -148,19 +149,25 @@ function useCalendarTitleBarLayout(view: CalendarView) {
   const { fontScale } = useFontScale();
   const [layout, setLayout] = useState<CalendarTitleBarLayout>('inline');
   const rowRef = useRef<ComponentRef<typeof Box>>(null);
-  const headingSampleRef = useRef<ComponentRef<typeof HStack>>(null);
+  const titleSampleRef = useRef<ComponentRef<typeof VStack>>(null);
+  const yearTitleSampleRef = useRef<ComponentRef<typeof VStack>>(null);
+  const todayChipSampleRef = useRef<ComponentRef<typeof Box>>(null);
   const viewModeTabsRef = useRef<ComponentRef<typeof Tabs>>(null);
   const navigationRef = useRef<ComponentRef<typeof Box>>(null);
   const decidedWidthRef = useRef<number | null>(null);
 
   const decideLayout = () => {
     const availableWidth = measureWidth(rowRef.current);
-    const widestHeadingWidth = measureWidth(headingSampleRef.current);
+    const titleWidth = measureWidth(titleSampleRef.current);
+    const yearTitleWidth = measureWidth(yearTitleSampleRef.current);
+    const todayChipWidth = measureWidth(todayChipSampleRef.current);
     const viewModeTabsWidth = measureWidth(viewModeTabsRef.current);
     const navigationWidth = measureWidth(navigationRef.current);
     if (
       availableWidth == null ||
-      widestHeadingWidth == null ||
+      titleWidth == null ||
+      yearTitleWidth == null ||
+      todayChipWidth == null ||
       viewModeTabsWidth == null ||
       navigationWidth == null
     ) {
@@ -171,7 +178,9 @@ function useCalendarTitleBarLayout(view: CalendarView) {
       getCalendarTitleBarLayout({
         availableWidth,
         gap: HEADER_GAP,
-        widestHeadingWidth,
+        titleWidth,
+        yearTitleWidth,
+        todayChipWidth,
         viewModeTabsWidth,
         navigationWidth,
       }),
@@ -194,7 +203,11 @@ function useCalendarTitleBarLayout(view: CalendarView) {
   return {
     layout,
     rowRef,
-    headingSampleRef,
+    sampleRefs: {
+      title: titleSampleRef,
+      yearTitle: yearTitleSampleRef,
+      todayChip: todayChipSampleRef,
+    },
     viewModeTabsRef,
     navigationRef,
     handleRowLayout,
@@ -211,52 +224,74 @@ function measureWidth(node: Pick<HostInstance, 'measure'> | null): number | null
 }
 
 interface CalendarHeadingSampleProps {
-  ref: Ref<ComponentRef<typeof HStack>>;
+  refs: {
+    title: Ref<ComponentRef<typeof VStack>>;
+    yearTitle: Ref<ComponentRef<typeof VStack>>;
+    todayChip: Ref<ComponentRef<typeof Box>>;
+  };
   view: CalendarView;
 }
 
-/** 이 언어가 지금 보기에서 보일 수 있는 제목을 달마다 쌓고 '오늘'을 붙여, 묶음 폭이 가장 넓은 머리의 폭이다 */
-function CalendarHeadingSample({ ref, view }: CalendarHeadingSampleProps) {
+/** 이 언어가 지금 보기에서 보일 수 있는 제목을 달마다 쌓아, 묶음 폭이 가장 넓은 제목의 폭이다 */
+function CalendarHeadingSample({ refs, view }: CalendarHeadingSampleProps) {
   const todayDateKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
   const monthStartDateKey = getMonthStartDateKey(todayDateKey);
+  const monthDateKeys = range(MONTHS_PER_YEAR).map((index) =>
+    addMonthsToDateKey(monthStartDateKey, index),
+  );
 
-  // 다른 해의 제목에 붙는 연도는 뺀다. 넣으면 폭 360pt인 폰의 월 보기가 두 줄 배치가 된다
-  const titles = range(MONTHS_PER_YEAR).map((index) => {
-    const monthDateKey = addMonthsToDateKey(monthStartDateKey, index);
-    return match(view)
-      .with('week', () =>
-        formatWeekHeaderLabel(
-          { monthDateKey, weekOfMonth: LAST_WEEK_OF_MONTH, hasYear: false },
-          dateFormatContext,
-        ),
-      )
-      .with('month', () => formatDateKeyLabel(monthDateKey, 'month', dateFormatContext))
-      .with('year', () => formatDateKeyLabel(monthDateKey, 'year', dateFormatContext))
-      .exhaustive();
-  });
+  const getTitles = ({ hasYear }: { hasYear: boolean }) =>
+    monthDateKeys.map((monthDateKey) =>
+      match(view)
+        .with('week', () =>
+          formatWeekHeaderLabel(
+            { monthDateKey, weekOfMonth: LAST_WEEK_OF_MONTH, hasYear },
+            dateFormatContext,
+          ),
+        )
+        .with('month', () =>
+          formatDateKeyLabel(monthDateKey, hasYear ? 'yearShortMonth' : 'month', dateFormatContext),
+        )
+        .with('year', () => formatDateKeyLabel(monthDateKey, 'year', dateFormatContext))
+        .exhaustive(),
+    );
 
   return (
-    <HStack
-      ref={ref}
-      gap={HEADER_GAP}
+    <VStack
+      align="start"
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       className="absolute top-0 left-0 opacity-0"
     >
-      <VStack>
-        {uniq(titles).map((title) => (
-          // 헤더보다 길면 줄바꿈 대신 헤더 폭으로 잘려 잰 폭이 짧아지지 않는다
-          <H4 key={title} numberOfLines={1}>
-            {title}
-          </H4>
-        ))}
-      </VStack>
-      <TodayChip />
-    </HStack>
+      <CalendarHeadingSample.Titles ref={refs.title} titles={getTitles({ hasYear: false })} />
+      <CalendarHeadingSample.Titles ref={refs.yearTitle} titles={getTitles({ hasYear: true })} />
+      <Box ref={refs.todayChip}>
+        <TodayChip />
+      </Box>
+    </VStack>
   );
 }
+
+interface CalendarHeadingSampleTitlesProps {
+  ref: Ref<ComponentRef<typeof VStack>>;
+  titles: string[];
+}
+
+function CalendarHeadingSampleTitles({ ref, titles }: CalendarHeadingSampleTitlesProps) {
+  return (
+    <VStack ref={ref} collapsable={false}>
+      {uniq(titles).map((title) => (
+        // 헤더보다 길면 줄바꿈 대신 헤더 폭으로 잘려 잰 폭이 짧아지지 않는다
+        <H4 key={title} numberOfLines={1}>
+          {title}
+        </H4>
+      ))}
+    </VStack>
+  );
+}
+CalendarHeadingSample.Titles = CalendarHeadingSampleTitles;
 
 function CalendarTitleText({ view, value }: Pick<CalendarTitleBarProps, 'view' | 'value'>) {
   const todayDateKey = useTodayKey();
@@ -276,7 +311,12 @@ function CalendarTitleText({ view, value }: Pick<CalendarTitleBarProps, 'view' |
 
   return (
     // 폭 360pt인 폰에서는 다른 해의 제목이 조금 넘친다. 연도와 달이 잘리지 않게 글자를 줄인다
-    <H4 numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className="shrink">
+    <H4
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={YEAR_TITLE_MIN_SCALE}
+      className="shrink"
+    >
       {headerText}
     </H4>
   );
