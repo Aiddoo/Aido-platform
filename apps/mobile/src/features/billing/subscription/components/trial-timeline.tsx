@@ -5,37 +5,28 @@ import { ANIMATION } from '@src/shared/constants/animation';
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  Box,
-  HStack,
-  IconCircle,
-  PawIcon,
-  SettingsListGroup,
-  StampPress,
-  Text,
-  TextSkeleton,
-  VStack,
-} from '@src/shared/ui';
+import { Box, HStack, SettingsListGroup, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { range } from 'es-toolkit';
-import { Separator, Skeleton } from 'heroui-native';
-import { type ComponentProps, type ComponentType, useEffect, useRef } from 'react';
+import { Separator, Surface } from 'heroui-native';
+import {
+  type ComponentProps,
+  type PropsWithChildren,
+  type ReactNode,
+  useEffect,
+  useRef,
+} from 'react';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
-import { match } from 'ts-pattern';
 
 import { SubscriptionOfferingPolicy } from '../domains/subscription-offering.model';
+import { SubscriptionPlanPolicy } from '../domains/subscription-plan.model';
 import { useSelectedPlanId } from '../hooks/use-subscription-params';
 import { useGetOfferingsQueryOptions } from '../queries/subscription.queries';
+import { formatPlanAmount } from '../utils/plan-price.view-model';
 import { getPlanPriceLabelKey } from '../utils/subscription-label.view-model';
-import {
-  shouldBuzzOnTrialStamp,
-  getTrialScheduleSteps,
-  type TrialStampState,
-} from '../utils/trial-schedule.view-model';
+import { findTrialSchedule, shouldBuzzOnTrialSchedule } from '../utils/trial-schedule.view-model';
 
 /** 요금제를 바꿔 일정이 나타나고 사라질 때 아래 내용이 툭 밀리지 않게 짧게 비친다 */
 const TIMELINE_ENTERING = FadeIn.duration(ANIMATION.durationMs.fast).reduceMotion(
@@ -45,15 +36,13 @@ const TIMELINE_EXITING = FadeOut.duration(ANIMATION.durationMs.fast).reduceMotio
   ReduceMotion.System,
 );
 
-type TrialTimelineLoadingProps = Omit<ComponentProps<typeof VStack>, 'children'>;
-
-interface TrialTimelineProps extends Omit<ComponentProps<typeof VStack>, 'children'> {
-  /** 알림 도장이 있을 때 일정 아래에 둘 알림 켜기. 알림일은 일정이 정하므로 받아서 그린다 */
-  reminder?: ComponentType<{ reminderDateKey: DateKey }>;
+interface TrialTimelineProps extends Omit<ComponentProps<typeof Surface>, 'children'> {
+  /** 일정 아래 알림 칸. 알림일은 요금제가 정하고 알림 켜기는 billing이 모르는 기능이라 화면이 그려 준다 */
+  children: (reminderDateKey: DateKey) => ReactNode;
 }
 
-/** 체험 요금제를 골랐을 때 결제까지의 예상 날짜를 도장으로 보여 준다(App Store 3.1.2: 체험 기간·뒤 금액·해지). 실제 날짜는 결제 뒤 서버 영수증이 보여 준다 */
-export function TrialTimeline({ reminder: Reminder, className, ...props }: TrialTimelineProps) {
+/** 체험 요금제를 골랐을 때 결제까지의 예상 날짜를 한 줄씩 보여 준다(App Store 3.1.2: 체험 기간·뒤 금액·해지). 실제 날짜는 결제 뒤 서버 영수증이 보여 준다 */
+export function TrialTimeline({ children, className, ...props }: TrialTimelineProps) {
   const { t } = useTranslation(['subscription', 'common']);
   const [planId] = useSelectedPlanId();
   const { data: availability } = useSuspenseQuery(useGetOfferingsQueryOptions());
@@ -65,8 +54,8 @@ export function TrialTimeline({ reminder: Reminder, className, ...props }: Trial
     availability.status === 'available'
       ? SubscriptionOfferingPolicy.findSelectedPlan(availability.offering, planId)
       : null;
-  const steps = plan == null ? null : getTrialScheduleSteps(plan, todayKey);
-  const visiblePlanType = steps == null ? null : (plan?.planType ?? null);
+  const schedule = plan == null ? null : findTrialSchedule(plan, todayKey);
+  const visiblePlanType = schedule == null ? null : (plan?.planType ?? null);
 
   // 요금제를 오가며 다시 보여도 페이월을 본 한 번만 센다. 처음 보인 요금제를 남긴다
   useTrackView(
@@ -76,184 +65,133 @@ export function TrialTimeline({ reminder: Reminder, className, ...props }: Trial
 
   useEffect(() => {
     const isVisible = visiblePlanType != null;
-    if (shouldBuzzOnTrialStamp(wasVisibleRef.current, isVisible)) {
+    if (shouldBuzzOnTrialSchedule(wasVisibleRef.current, isVisible)) {
       haptics.impact('light');
     }
     wasVisibleRef.current = isVisible;
   }, [haptics, visiblePlanType]);
 
-  if (plan == null || steps == null) {
+  if (plan == null || schedule == null) {
     return null;
   }
+  const { reminderDateKey, chargeDateKey } = schedule;
   const formatDate = (dateKey: DateKey) =>
     formatYearAwareDateKeyLabel(dateKey, todayKey, dateFormatContext);
   const price = t(getPlanPriceLabelKey(plan.planType), { price: plan.priceString });
-  const reminderStep = steps.find((step) => step.kind === 'reminder');
-  const chargeStep = steps.find((step) => step.kind === 'charge');
+  const amountDueToday = formatPlanAmount(plan, SubscriptionPlanPolicy.getAmountDueToday(plan));
 
   return (
     <Animated.View entering={TIMELINE_ENTERING} exiting={TIMELINE_EXITING}>
-      <VStack
-        gap={14}
-        className={cn('rounded-2xl bg-white px-3 py-4 dark:bg-gray-2', className)}
-        testID="subscription-trial-timeline"
-        {...props}
-      >
-        <Text size="b4" weight="semibold" color="accent" className="px-1">
+      <Surface className={cn('gap-3', className)} testID="subscription-trial-timeline" {...props}>
+        <Text size="b2" weight="bold" accessibilityRole="header">
           {t('trialTimeline.title')}
         </Text>
 
-        <HStack align="start">
-          {steps.map((step, index) => (
-            <Stamp
-              key={step.kind}
-              state={step.stamp}
-              hasLineBefore={index > 0}
-              hasLineAfter={index < steps.length - 1}
-              label={match(step)
-                .with({ kind: 'start' }, () => t('common:relativeDay.today'))
-                .with({ kind: 'reminder' }, { kind: 'charge' }, ({ dateKey }) =>
-                  formatDate(dateKey),
-                )
-                .exhaustive()}
-              description={match(step)
-                .with({ kind: 'start' }, () => t('trialTimeline.start'))
-                .with({ kind: 'reminder' }, () =>
-                  t('trialTimeline.reminder', { days: PREMIUM_TRIAL_ENDING_NOTICE_DAYS }),
-                )
-                .with({ kind: 'charge' }, () => t('trialTimeline.charge', { price }))
-                .exhaustive()}
-            />
-          ))}
-        </HStack>
+        <VStack>
+          <ScheduleRow marker="reached">
+            <When>{t('common:relativeDay.today')}</When>
+            <What>{t('trialTimeline.start', { amount: amountDueToday })}</What>
+          </ScheduleRow>
+          {reminderDateKey != null && (
+            <ScheduleRow marker="upcoming">
+              <When>{formatDate(reminderDateKey)}</When>
+              <What>{t('trialTimeline.reminder', { days: PREMIUM_TRIAL_ENDING_NOTICE_DAYS })}</What>
+            </ScheduleRow>
+          )}
+          <ScheduleRow marker="last">
+            <When>{formatDate(chargeDateKey)}</When>
+            <What>{t('trialTimeline.charge', { price })}</What>
+            <Text size="b4" color="muted">
+              {t('trialTimeline.cancelHint', { date: formatDate(chargeDateKey) })}
+            </Text>
+          </ScheduleRow>
+        </VStack>
 
-        {chargeStep != null && (
-          <Text size="e1" color="muted" align="center">
-            {t('trialTimeline.cancelHint', { date: formatDate(chargeStep.dateKey) })}
-          </Text>
-        )}
-
-        {Reminder != null && reminderStep != null && (
+        {reminderDateKey != null && (
           <>
-            <Separator className="bg-gray-3" />
-            <Reminder reminderDateKey={reminderStep.dateKey} />
+            <Separator />
+            {children(reminderDateKey)}
           </>
         )}
-      </VStack>
+      </Surface>
     </Animated.View>
   );
 }
 
 /** 체험이 가능한 첫 방문자에게 일정이 늦게 끼어들어 아래가 밀리지 않게 같은 자리를 잡는다 */
-function TrialTimelineLoading({ className, ...props }: TrialTimelineLoadingProps) {
-  const fontScaledSize = useFontScaledSize();
-  const stampSize = fontScaledSize(STAMP_SIZE);
+function TrialTimelineLoading({
+  className,
+  ...props
+}: Omit<ComponentProps<typeof Surface>, 'children'>) {
+  const { t } = useTranslation('subscription');
 
   return (
-    <VStack
-      gap={14}
-      accessibilityState={{ busy: true }}
-      className={cn('rounded-2xl bg-white px-3 py-4 dark:bg-gray-2', className)}
-      {...props}
-    >
-      <TextSkeleton size="b4" className="mx-1 w-32" />
+    <Surface accessibilityState={{ busy: true }} className={cn('gap-3', className)} {...props}>
+      <Text size="b2" weight="bold">
+        {t('trialTimeline.title')}
+      </Text>
 
-      <HStack align="start">
-        {range(TIMELINE_STEP_COUNT).map((index) => (
-          <VStack key={index} flex={1} gap={4} align="center">
-            <Skeleton
-              className="mb-1 rounded-full"
-              style={{ width: stampSize, height: stampSize }}
-            />
-            <TextSkeleton size="e1" className="w-14" />
-            <TextSkeleton size="e1" className="w-16" />
-          </VStack>
-        ))}
-      </HStack>
+      <VStack>
+        <ScheduleRow marker="reached">
+          <TextSkeleton size="b4" className="w-10" />
+          <TextSkeleton size="b2" className="w-28" />
+        </ScheduleRow>
+        <ScheduleRow marker="upcoming">
+          <TextSkeleton size="b4" className="w-16" />
+          <TextSkeleton size="b2" className="w-24" />
+        </ScheduleRow>
+        <ScheduleRow marker="last">
+          <TextSkeleton size="b4" className="w-16" />
+          <TextSkeleton size="b2" className="w-36" />
+          <TextSkeleton size="b4" className="w-52" />
+        </ScheduleRow>
+      </VStack>
 
-      <TextSkeleton size="e1" className="w-full" />
-
-      <Separator className="bg-gray-3" />
+      <Separator />
       <SettingsListGroup.Toggle.Loading hasDescription />
-    </VStack>
+    </Surface>
   );
 }
 TrialTimeline.Loading = TrialTimelineLoading;
 
-const STAMP_SIZE = 44;
-const TIMELINE_STEP_COUNT = 3;
-const PAW_ICON_SIZE = 20;
-
-const STAMP_STYLES = {
-  stamped: { tone: 'brand', iconClassName: 'text-white dark:text-gray-1' },
-  waiting: { tone: 'outline', iconClassName: 'text-main opacity-40' },
-  empty: { tone: 'neutral', iconClassName: 'text-gray-4 dark:text-gray-3' },
-} as const satisfies Record<
-  TrialStampState,
-  {
-    tone: ComponentProps<typeof IconCircle>['tone'];
-    iconClassName: string;
-  }
->;
-
-interface StampProps {
-  state: TrialStampState;
-  label: string;
-  description: string;
-  hasLineBefore: boolean;
-  hasLineAfter: boolean;
+interface ScheduleRowProps extends PropsWithChildren {
+  /** 오늘 시작한 일은 채운 점, 앞으로 올 일은 빈 점이다. 마지막 줄은 아래로 잇는 실이 없다 */
+  marker: 'reached' | 'upcoming' | 'last';
 }
 
-function Stamp({ state, label, description, hasLineBefore, hasLineAfter }: StampProps) {
-  const fontScaledSize = useFontScaledSize();
-  const stampSize = fontScaledSize(STAMP_SIZE);
-  const iconSize = fontScaledSize(PAW_ICON_SIZE);
-  const { tone, iconClassName } = STAMP_STYLES[state];
-  const circle = (
-    <IconCircle
-      tone={tone}
-      style={{ width: stampSize, height: stampSize }}
-      icon={
-        <>
-          {state === 'stamped' && (
-            <Box className="absolute inset-1 rounded-full border border-dashed border-white/90 dark:border-gray-1/90" />
-          )}
-          <PawIcon width={iconSize} height={iconSize} colorClassName={iconClassName} />
-        </>
-      }
-    />
-  );
+function ScheduleRow({ marker, children }: ScheduleRowProps) {
+  const isLast = marker === 'last';
 
   return (
-    <VStack flex={1} gap={4} align="center">
-      <HStack align="center" className="mb-1 self-stretch">
-        <StampLine isVisible={hasLineBefore} />
-        {state === 'stamped' ? (
-          // 일정이 나타날 때(페이월 처음·체험 요금제로 바꿀 때) 한 번 쿵 찍힌다
-          <StampPress>{circle}</StampPress>
-        ) : (
-          circle
-        )}
-        <StampLine isVisible={hasLineAfter} />
-      </HStack>
-
-      <Text
-        size="e1"
-        weight="semibold"
-        color={state === 'stamped' ? 'accent' : 'default'}
-        align="center"
-        className="tabular-nums"
-      >
-        {label}
-      </Text>
-      <Text size="e1" color="muted" align="center">
-        {description}
-      </Text>
-    </VStack>
+    <HStack gap={12}>
+      <VStack align="center" className="pt-1">
+        <Box
+          className={cn(
+            'size-3 rounded-full border-2 border-accent',
+            marker === 'reached' && 'bg-accent',
+          )}
+        />
+        {!isLast && <Box className="w-0.5 flex-1 bg-thread" />}
+      </VStack>
+      <VStack flex={1} className={cn(!isLast && 'pb-3')}>
+        {children}
+      </VStack>
+    </HStack>
   );
 }
 
-/** 도장 사이를 잇는 선. 양 끝 도장 바깥쪽은 자리만 잡아 도장이 칸 가운데에 온다 */
-function StampLine({ isVisible }: { isVisible: boolean }) {
-  return <Box className={cn('h-0.5 flex-1 rounded-full', isVisible && 'bg-gray-3')} />;
+function When({ children }: PropsWithChildren) {
+  return (
+    <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
+      {children}
+    </Text>
+  );
+}
+
+function What({ children }: PropsWithChildren) {
+  return (
+    <Text size="b2" weight="bold" className="tabular-nums">
+      {children}
+    </Text>
+  );
 }

@@ -107,16 +107,17 @@ Reanimated의 `duration`·`delay`는 `ANIMATION` 상수(`shared/constants/animat
 
 - **한도·잠금 안내는 `useEntitlementGate(feature, { surface })` 하나다.** 기능에서는 `promptIfBlocked`·`promptIfBlockedError`만 부르고, 진입할 때 그릴지 정하는 화면만 `isBlocked()`를 읽는다.
   - 시작하기 전에 `promptIfBlocked`로 막는다. 링크로 바로 열리는 생성 시트 route(카테고리 추가)는 진입할 때 `isBlocked()`로 한 번 정해 막혔으면 시트를 그리지 않고, `promptIfBlocked`의 `onFinish`(시트는 답한 뒤, 토스트는 띄운 뒤)에 떠난다. 서버 한도 오류는 `promptIfBlockedError`가 같은 안내로 받고 쓴 글자를 남긴다.
-  - 게이트가 `useOpenSheet`로 `PremiumUpsell`(+ `PremiumUpsell.Actions` footer)을 띄운다. 시트는 서버 스냅샷에서 사용량 막대(`Meter`), 다시 생기는 날, "무료 → 프리미엄" 숫자를 읽는다.
+  - 게이트가 `useOpenSheet`로 `PremiumUpsell`(`billing/subscription/components/premium-upsell.tsx`, + `PremiumUpsell.Actions` footer)을 띄운다. 시트는 서버 스냅샷에서 사용량 막대(`Meter`), 다시 생기는 날, "무료 → 프리미엄" 숫자를 읽는다.
+  - 화면 안에 늘 보이는 안내(잠긴 목록·예시 리포트)는 `useInlinePremiumGate`로 노출을 세고 결제 안내를 연다.
   - 버튼은 [프리미엄 보기]와 글자 버튼 [나중에]다. 무료 대안(친구 초대, 지금까지 정리하기)이 있으면 대안이 주 버튼이고 [프리미엄 보기]가 글자 버튼이다.
 - 같은 기능을 그날 [나중에]로 닫았으면 그다음부터는 시트 대신 "프리미엄 보기" 행동이 붙은 토스트로 알린다. 부른 쪽이 `description`을 넘겼으면 토스트도 다시 생기는 날 대신 그 글을 쓴다. 판단은 `getUpsellPresentation`(`billing/subscription/utils/upsell.view-model.ts`), 기록은 업셀 저장 값(`upsellDismissalStoredValue`)이다.
 - 링크·알림으로 바로 열리는 프리미엄 화면(리포트 상세, 제안 카테고리 시트)은 무료 요금제이거나 서버가 막으면 오류 대신 `PremiumRequired`(`billing/subscription/components/premium-required.tsx`)를 내용 자리에 그린다. 제목·설명은 게이트와 같은 표를 쓴다.
 - 기능 화면은 시트를 직접 그리지 않는다. 기능별 한도 다이얼로그나 인라인 한도 배너를 새로 만들지 않는다. 앱 실행·홈·할 일 완료 축하에서는 권하지 않는다.
-- **유료 기능 추가.** 기능 키와 한도는 서버가 `@aido/api/vocabulary`의 `PLAN_CATALOG`·`PLAN_FEATURE_KEYS`에 더한다([서버 유료 기능 추가](../../api/docs/entitlements.md#유료-기능-추가)). `PREMIUM_FEATURE_KEYS`는 출시 앱 `/me`가 아는 목록이라 더하지 않는다. 앱은 `EntitlementFeature` 표를 채운다: 게이트 제목 `GATE_TITLE_KEYS`(`upsell.view-model.ts`), 결제 화면 잠금 문구(`paywall.tsx`), 아이콘(`premium-feature-icon.tsx`), 분석 이름(`subscription-analytics.ts`), 비교에 보이면 `plan-comparison-table.tsx`. 표가 `satisfies Record<EntitlementFeature, …>`라 빠뜨리면 typecheck가 실패한다. 게이트를 띄우는 자리는 `EntitlementGateSurface`(`subscription.events.ts`)에 더하고 문구는 ko·en에 함께 넣는다. 구독이 바뀌면 다시 읽을 쿼리는 `meta: { refreshOnPremiumChange: true }`다([data](./architecture/data.md#무효화)).
+- **유료 기능 추가.** 기능 키와 한도는 서버가 `@aido/api/vocabulary`의 `PLAN_CATALOG`·`PLAN_FEATURE_KEYS`에 더한다([서버 유료 기능 추가](../../api/docs/entitlements.md#유료-기능-추가)). `PREMIUM_FEATURE_KEYS`는 출시 앱 `/me`가 아는 목록이라 더하지 않는다. 앱은 `EntitlementFeature` 표를 채운다: 게이트 제목 `GATE_TITLE_KEYS`(`upsell.view-model.ts`), 결제 화면 혜택 제목(`paywall.tsx`)과 예시 장면(`premium-scene.tsx`), 산 뒤 버튼 문구(`purchase-resume.view-model.ts`), 아이콘(`premium-feature-icon.tsx`), 분석 이름(`subscription-analytics.ts`), 비교에 보이면 이름표 `plan-feature-label.view-model.ts`와 `plan-comparison-table.tsx`. 표가 `satisfies Record<EntitlementFeature, …>`라 빠뜨리면 typecheck가 실패한다. 게이트를 띄우는 자리는 `EntitlementGateSurface`(`subscription.events.ts`)에 더하고 문구는 ko·en에 함께 넣는다. 구독이 바뀌면 다시 읽을 쿼리는 `meta: { refreshOnPremiumChange: true }`다([data](./architecture/data.md#무효화)).
 - **AI 기능 표시.**
   - AI를 쓰는 실행 지점에는 `AiFilledIcon`을 두고, 횟수를 쓰면 남은 횟수를 함께 보인다. 문구는 `useQuotaStatus`에서 가져온다(고양이에게 말하기의 `AiCreditDescription`은 쪽지에 맞춘 짧은 문구다).
   - 쓸 때마다 묻는 다이얼로그는 두지 않는다. 처음 한 번 AI 동의를 받고, 횟수를 다 쓰면 위 게이트만 띄운다. 실패해서 차감되지 않으면 그 자리에서 알린다.
-  - 프리미엄·관리자에게는 남은 횟수를 보이지 않는다. 전체 횟수는 내 정보의 요약 카드에서 본다.
+  - 프리미엄·관리자에게는 남은 횟수를 보이지 않는다. 무료의 전체 횟수는 내 정보의 요약 카드에서, 프리미엄이 쓴 횟수는 구독 관리의 사용량 막대에서 본다.
 
 ## 안내 노출 규칙
 

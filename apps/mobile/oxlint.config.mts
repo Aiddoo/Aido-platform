@@ -446,6 +446,8 @@ export default defineConfig({
         'app/(app)/suggestions/**',
         'app/(app)/cat-badges/**',
         'app/(app)/(tabs)/(me,todos)/{achievements,reports}/**',
+        'src/features/billing/subscription/**',
+        'src/bootstrap/navigation/subscription-checkout.tsx',
       ],
       rules: {
         'aido/no-legacy-token': 'error',

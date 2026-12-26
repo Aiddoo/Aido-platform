@@ -1,9 +1,9 @@
 import { createDateKey } from '@src/testing/date-key';
 
 import { createSubscriptionPlan } from '../__tests__/subscription.fixtures';
-import { shouldBuzzOnTrialStamp, getTrialScheduleSteps } from './trial-schedule.view-model';
+import { findTrialSchedule, shouldBuzzOnTrialSchedule } from './trial-schedule.view-model';
 
-describe('getTrialScheduleSteps', () => {
+describe('findTrialSchedule', () => {
   it.each([
     ['2주 체험', { periodUnit: 'week', periodNumberOfUnits: 2 }, '2026-11-20', '2026-11-23'],
     [
@@ -21,14 +21,10 @@ describe('getTrialScheduleSteps', () => {
       const plan = createSubscriptionPlan({ freeTrial });
 
       // When
-      const steps = getTrialScheduleSteps(plan, createDateKey('2026-11-09'));
+      const schedule = findTrialSchedule(plan, createDateKey('2026-11-09'));
 
       // Then
-      expect(steps).toEqual([
-        { kind: 'start', stamp: 'stamped' },
-        { kind: 'reminder', dateKey: reminderDateKey, stamp: 'waiting' },
-        { kind: 'charge', dateKey: chargeDateKey, stamp: 'empty' },
-      ]);
+      expect(schedule).toEqual({ reminderDateKey, chargeDateKey });
     },
   );
 
@@ -37,10 +33,10 @@ describe('getTrialScheduleSteps', () => {
     const plan = createSubscriptionPlan({ freeTrial: null });
 
     // When
-    const steps = getTrialScheduleSteps(plan, createDateKey('2026-11-09'));
+    const schedule = findTrialSchedule(plan, createDateKey('2026-11-09'));
 
     // Then
-    expect(steps).toBeNull();
+    expect(schedule).toBeNull();
   });
 
   it('3일 체험은 알림일이 오늘이라 알림 없이 시작과 첫 결제만 남는다', () => {
@@ -50,17 +46,14 @@ describe('getTrialScheduleSteps', () => {
     });
 
     // When
-    const steps = getTrialScheduleSteps(plan, createDateKey('2026-11-09'));
+    const schedule = findTrialSchedule(plan, createDateKey('2026-11-09'));
 
     // Then
-    expect(steps).toEqual([
-      { kind: 'start', stamp: 'stamped' },
-      { kind: 'charge', dateKey: '2026-11-12', stamp: 'empty' },
-    ]);
+    expect(schedule).toEqual({ reminderDateKey: null, chargeDateKey: '2026-11-12' });
   });
 });
 
-describe('shouldBuzzOnTrialStamp', () => {
+describe('shouldBuzzOnTrialSchedule', () => {
   it.each([
     ['페이월을 처음 그릴 때 체험 일정이 보이면 울리지 않는다', null, true, false],
     ['체험 없는 요금제에서 체험 요금제로 바꿔 일정이 나타나면 울린다', false, true, true],
@@ -68,7 +61,7 @@ describe('shouldBuzzOnTrialStamp', () => {
     ['체험 없는 요금제로 바꿔 일정이 사라지면 울리지 않는다', true, false, false],
   ])('%s', (_, wasVisible, isVisible, expected) => {
     // When
-    const shouldBuzz = shouldBuzzOnTrialStamp(wasVisible, isVisible);
+    const shouldBuzz = shouldBuzzOnTrialSchedule(wasVisible, isVisible);
 
     // Then
     expect(shouldBuzz).toBe(expected);

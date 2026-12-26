@@ -15,7 +15,7 @@ import type { UpsellPresentation } from '../utils/upsell.view-model';
 export type EntitlementGateSurface = AnalyticsSurfaceValue;
 
 /** inline은 화면 안에 늘 보이는 잠금 카드다 */
-type PremiumGatePresentation = UpsellPresentation | 'inline';
+export type PremiumGatePresentation = UpsellPresentation | 'inline';
 
 export type PremiumQuickstartAction = 'voice_note' | 'ai_report' | 'app_icon';
 

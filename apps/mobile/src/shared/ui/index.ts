@@ -33,7 +33,6 @@ export { ChoiceOption } from './choice-option/choice-option';
 export { ConfirmBottomSheet } from './confirm-bottom-sheet/confirm-bottom-sheet';
 export { useConfirmBottomSheet } from './confirm-bottom-sheet/use-confirm-bottom-sheet';
 export { DashedDivider } from './dashed-divider/dashed-divider';
-export { FeatureMedia, type FeatureMediaProps } from './feature-media/feature-media';
 export { Flex } from './flex/flex';
 export { FormScrollView } from './form-step-layout/form-scroll-view';
 export { FormStepLayout } from './form-step-layout/form-step-layout';
@@ -113,7 +112,6 @@ export {
   EditIcon,
   EyeIcon,
   EyeOffIcon,
-  FillTicketIcon,
   FishIcon,
   FlagFilledIcon,
   FlagIcon,
@@ -209,6 +207,5 @@ export { useActionToastDurationMs, useAppToast } from './toast/use-app-toast';
 export { getTouchTargetInset, MIN_TOUCH_TARGET_PT } from './touch-target/touch-target';
 export { VStack } from './v-stack/v-stack';
 export { ViewTabs } from './view-tabs/view-tabs';
-export { splitWords } from './word-wrap-text/split-text-words';
 export { WordWrapText } from './word-wrap-text/word-wrap-text';
 export type { TextRun } from './word-wrap-text/split-text-words';

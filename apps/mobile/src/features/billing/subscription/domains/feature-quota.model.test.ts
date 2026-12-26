@@ -51,6 +51,38 @@ describe('FeatureQuotaPolicy', () => {
     });
   });
 
+  describe('findUsage', () => {
+    it.each([
+      ['아직 안 썼으면 0이다', 0, { used: 0, limit: 3 }],
+      ['한도까지 쓰면 한도다', 3, { used: 3, limit: 3 }],
+      ['한도보다 많이 센 기록은 한도로 줄인다', 4, { used: 3, limit: 3 }],
+    ])('%s', (_case, used, expected) => {
+      // Given
+      const quota = { ...createUsedUpNudgeQuota(), used };
+
+      // When
+      const usage = FeatureQuotaPolicy.findUsage(quota, BEFORE_RESET);
+
+      // Then
+      expect(usage).toEqual(expected);
+    });
+
+    it.each([
+      ['초기화가 지난 스냅샷', {}, AFTER_RESET],
+      ['한도가 없는 기능', { limit: null }, BEFORE_RESET],
+      ['세지 않는 기능', { used: null }, BEFORE_RESET],
+    ])('%s은 사용량을 말하지 않는다', (_case, overrides, now) => {
+      // Given
+      const quota = { ...createUsedUpNudgeQuota(), ...overrides };
+
+      // When
+      const usage = FeatureQuotaPolicy.findUsage(quota, now);
+
+      // Then
+      expect(usage).toBeNull();
+    });
+  });
+
   describe('getStatus', () => {
     it('초기화가 지난 스냅샷은 다 쓴 상태로 보이지 않는다', () => {
       // When

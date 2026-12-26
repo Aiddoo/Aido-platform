@@ -83,11 +83,11 @@ export function usePurchaseMutationOptions() {
     mutationFn: async ({ identifier }: SubscriptionPlan) => {
       // 반영된 뒤에는 출처가 STORE라 보상 기간 중 결제였는지 결제 전에 읽어 둔다
       const previousAccess = getCachedMe(queryClient)?.premiumAccess;
-      const hadRewardOnly =
+      const isUpgradeFromReward =
         previousAccess != null && PremiumAccessPolicy.isGrantOnly(previousAccess);
       const hasStoreEntitlement = unwrap(await subscriptionService.purchase(identifier));
       const isReflected = hasStoreEntitlement && (await waitForStorePremium(queryClient));
-      return { isReflected, hadRewardOnly };
+      return { isReflected, isUpgradeFromReward };
     },
     // 성공은 결제 뒤 시작 화면이 알린다. 서버 반영이 늦을 때만 기다려 달라고 따로 알린다
     onSuccess: ({ isReflected }, plan) => {
