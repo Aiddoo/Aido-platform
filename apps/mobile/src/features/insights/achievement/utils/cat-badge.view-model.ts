@@ -16,7 +16,6 @@ import tuxedoCatLocked from '@assets/images/cat-badge/cat-badge-tuxedo-cat-locke
 import tuxedoCat from '@assets/images/cat-badge/cat-badge-tuxedo-cat.webp';
 import whiteCatLocked from '@assets/images/cat-badge/cat-badge-white-cat-locked.webp';
 import whiteCat from '@assets/images/cat-badge/cat-badge-white-cat.webp';
-import type { ImageSourcePropType } from 'react-native';
 
 import { type CatBadge, CatBadgePolicy } from '../domains/cat-badge.model';
 
@@ -70,7 +69,7 @@ const CATS = {
   },
 } as const satisfies Record<
   CatBadge['id'],
-  { nameKey: string; metImage: ImageSourcePropType; lockedImage: ImageSourcePropType }
+  { nameKey: string; metImage: number; lockedImage: number }
 >;
 
 const GOAL_KEYS = {
@@ -88,7 +87,7 @@ const REMAINING_KEYS = {
 } as const satisfies Record<CatBadge['goalType'], string>;
 
 /** 만난 고양이는 색이 있는 배지, 아직이면 그림자다 */
-export function getCatBadgeImage(badge: CatBadge): ImageSourcePropType {
+export function getCatBadgeImage(badge: CatBadge) {
   const { metImage, lockedImage } = CATS[badge.id];
   return CatBadgePolicy.isAchieved(badge) ? metImage : lockedImage;
 }

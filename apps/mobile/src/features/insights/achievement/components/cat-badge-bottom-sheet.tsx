@@ -98,7 +98,7 @@ interface CatBadgeBottomSheetRemainingProps {
 
 /** 만나기까지 남은 수와 할 일로 가는 버튼 */
 function CatBadgeBottomSheetRemaining({ badge, onStart }: CatBadgeBottomSheetRemainingProps) {
-  const { t } = useTranslation('achievement');
+  const { t } = useTranslation(['achievement', 'appIcon']);
 
   return (
     <VStack gap={20} className="w-full pt-3">
@@ -108,7 +108,7 @@ function CatBadgeBottomSheetRemaining({ badge, onStart }: CatBadgeBottomSheetRem
           {t(getCatBadgeRemainingKey(badge), { count: CatBadgePolicy.getRemainingCount(badge) })}
         </Text>
       </VStack>
-      <Button onPress={onStart}>{t('catBadges.startNow')}</Button>
+      <Button onPress={onStart}>{t('achievement:catBadges.startNow')}</Button>
     </VStack>
   );
 }

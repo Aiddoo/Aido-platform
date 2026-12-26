@@ -320,6 +320,7 @@ describe('AchievementsScreen', () => {
           completedTodos: 7,
           isComplete: false,
           completionRate: 70,
+          categoryColors: [],
           categoryBreakdown: [],
         },
       ],

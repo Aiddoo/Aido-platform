@@ -2,7 +2,6 @@ import { ANIMATION } from '@src/shared/constants/animation';
 import { type EffectLevel, useEffectLevel } from '@src/shared/hooks/use-effect-level';
 import { Box, Image } from '@src/shared/ui';
 import { type ComponentProps, useEffect, useId } from 'react';
-import type { ImageSourcePropType } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -27,7 +26,7 @@ interface EarnedBadgeImageProps extends Omit<
   ComponentProps<typeof Animated.View>,
   'children' | 'style'
 > {
-  source: ImageSourcePropType;
+  source: ComponentProps<typeof Image>['source'];
   size: number;
 }
 

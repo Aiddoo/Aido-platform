@@ -1,7 +1,6 @@
 import almostImage from '@assets/images/weekly-badge/weekly-badge-almost.webp';
 import completedImage from '@assets/images/weekly-badge/weekly-badge-completed.webp';
 import perfectImage from '@assets/images/weekly-badge/weekly-badge-perfect.webp';
-import type { ImageSourcePropType } from 'react-native';
 
 import type { BadgeType } from '../domains/weekly-achievement.model';
 
@@ -17,10 +16,7 @@ const WEEKLY_BADGES = {
     meaningKey: 'badgeMeanings.completed',
     image: completedImage,
   },
-} as const satisfies Record<
-  BadgeType,
-  { nameKey: string; meaningKey: string; image: ImageSourcePropType }
->;
+} as const satisfies Record<BadgeType, { nameKey: string; meaningKey: string; image: number }>;
 
 export function getBadgeNameKey(badgeType: BadgeType) {
   return WEEKLY_BADGES[badgeType].nameKey;
@@ -31,6 +27,6 @@ export function getBadgeMeaningKey(badgeType: BadgeType) {
   return WEEKLY_BADGES[badgeType].meaningKey;
 }
 
-export function getBadgeImage(badgeType: BadgeType): ImageSourcePropType {
+export function getBadgeImage(badgeType: BadgeType) {
   return WEEKLY_BADGES[badgeType].image;
 }
