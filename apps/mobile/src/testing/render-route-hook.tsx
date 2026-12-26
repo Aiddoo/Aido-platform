@@ -8,6 +8,7 @@ import { Fragment } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
 import type { TestDi } from './di';
+import { createAppIconGatewayStub } from './ports/app-icon-gateway.stub';
 import { createTestProviders, type TestProviderOptions } from './render';
 
 // expo-router 시험 도구가 불릴 때 expo-linking을 다시 mock해 jest.setup의 `useLinkingURL` mock이 빠진다. 링크를 정하는 테스트가 쓰도록 다시 붙인다
@@ -142,10 +143,13 @@ export async function renderAppRoute(
   { url, ...options }: RenderAppRouteOptions,
 ): Promise<RenderAppRouteResult> {
   const { TestProviders, di } = createTestProviders(options);
+  const appIcon = createAppIconGatewayStub();
   function AppRouteProviders({ children }: PropsWithChildren) {
     return (
       <TestProviders>
-        <ThemeProvider syncStorage={di.syncStorage}>{children}</ThemeProvider>
+        <ThemeProvider syncStorage={di.syncStorage} appIcon={appIcon}>
+          {children}
+        </ThemeProvider>
       </TestProviders>
     );
   }

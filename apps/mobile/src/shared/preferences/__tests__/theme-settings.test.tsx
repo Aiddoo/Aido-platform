@@ -2,6 +2,7 @@ import { i18n } from '@src/shared/i18n';
 import { ThemeProvider } from '@src/shared/providers/theme-provider';
 import {
   createAnalyticsStub,
+  createAppIconGatewayStub,
   createMemoryObservableSyncStorage,
   createTestDi,
 } from '@src/testing/core';
@@ -15,7 +16,7 @@ const renderThemeSettings = async ({
   analytics = createAnalyticsStub(),
 } = {}) => {
   await renderScreen(
-    <ThemeProvider syncStorage={storage}>
+    <ThemeProvider syncStorage={storage} appIcon={createAppIconGatewayStub()}>
       <ThemeSettingsScreen />
     </ThemeProvider>,
     { di: createTestDi({ ports: { analytics } }) },

@@ -4,6 +4,7 @@ import { MINUTE_MS } from '@src/shared/constants/time-units';
 import { ThemeProvider } from '@src/shared/providers/theme-provider';
 import {
   createAnalyticsStub,
+  createAppIconGatewayStub,
   createHttpClientStub,
   createMemoryObservableSyncStorage,
   createTestDi,
@@ -41,7 +42,10 @@ function createMenuDi() {
 
 async function renderMenu(di: TestDi) {
   const rendered = await renderScreen(
-    <ThemeProvider syncStorage={createMemoryObservableSyncStorage()}>
+    <ThemeProvider
+      syncStorage={createMemoryObservableSyncStorage()}
+      appIcon={createAppIconGatewayStub()}
+    >
       <MyPageMenuPane />
     </ThemeProvider>,
     { di, withLocalDate: true, withOverlay: true },
