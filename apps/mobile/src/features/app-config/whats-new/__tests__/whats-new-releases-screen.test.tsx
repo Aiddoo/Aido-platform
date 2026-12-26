@@ -105,7 +105,7 @@ describe('WhatsNewReleasesScreen', () => {
     // Then
     await waitFor(() => expect(jsonFetcher.get).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByLabelText(/끝낸 일은 실타래로, 새 할 일은 말로.*아직 보지 않음$/),
+      await screen.findByLabelText(/새 디자인과 한 해 달력, 위젯을 만나보세요.*아직 보지 않음$/),
     ).toBeOnTheScreen();
     expect(screen.getAllByText('새 기능')).toHaveLength(1);
   });
