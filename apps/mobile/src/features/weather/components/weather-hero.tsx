@@ -134,7 +134,7 @@ export function WeatherHero() {
             {title}
           </Text>
           <WeatherHero.Temperature reading={reading} />
-          <Text align="center" className="mt-0.5 text-on-sky/[0.92]" style={lineStyle}>
+          <Text align="center" color="onSky" className="mt-0.5" style={lineStyle}>
             {condition}
           </Text>
           {today != null && (
@@ -179,13 +179,13 @@ function WeatherHeroLocationLabel({
   return (
     // oxlint-disable-next-line aido/spacing-scale -- 위치 아이콘과 글자 사이. 규격 단계 사이 5px을 쓴다
     <HStack align="center" gap={5}>
-      <WeatherIcon.Card glyph="location" size={11} colorClassName="text-on-sky/[0.78]" />
+      <WeatherIcon.Card glyph="location" size={11} colorClassName="text-on-sky" />
       <Text
         size="b4"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={minimumFontScale}
-        className="text-on-sky/[0.78]"
+        color="onSky"
         style={SKY_TEXT_SHADOW}
       >
         {match({ isLastKnown, hasArea: area.length > 0 })
@@ -273,7 +273,7 @@ WeatherHero.TemperatureSymbol = WeatherHeroTemperatureSymbol;
 function WeatherHeroRestOfDay({ restOfDay }: { restOfDay: NonNullable<ForecastDay['restOfDay']> }) {
   const { t } = useTranslation('weather');
   return (
-    <Text size="b4" align="center" className="mt-1 text-on-sky/[0.78]" style={SKY_TEXT_SHADOW}>
+    <Text size="b4" align="center" color="onSky" className="mt-1" style={SKY_TEXT_SHADOW}>
       {t('hero.restOfDay', {
         condition: t(getWeatherConditionLabelKey(restOfDay.condition)),
         chance: restOfDay.precipitationChance,
@@ -288,7 +288,7 @@ function WeatherHeroStaleNotice({ fetchedAt, now }: { fetchedAt: Instant; now: I
   const { t } = useTranslation('weather');
   const dateFormat = useDateFormatContext();
   return (
-    <Text size="b4" align="center" className="mt-1 text-on-sky/[0.78]" style={SKY_TEXT_SHADOW}>
+    <Text size="b4" align="center" color="onSky" className="mt-1" style={SKY_TEXT_SHADOW}>
       {t('hero.stale', { relative: formatRelativeTimeLabel(fetchedAt, now, dateFormat) })}
     </Text>
   );

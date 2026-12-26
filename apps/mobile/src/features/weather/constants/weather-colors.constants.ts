@@ -9,13 +9,13 @@ export const AIR_METER_COLORS = ['#4ADE80', '#FACC15', '#FB923C', '#EF4444'] as 
 
 /** 하늘 위 글자의 옅은 그림자. 밝은 구름 위에서도 읽히게 한다 */
 export const SKY_TEXT_SHADOW = {
-  textShadowColor: 'rgba(0,0,0,0.08)',
+  textShadowColor: 'rgba(0,0,0,0.2)',
   textShadowOffset: { width: 0, height: 1 },
   textShadowRadius: 12,
 } as const;
 
-/** 하늘색 카드 면의 불투명도. 모든 장면의 가장 밝은 구간에서도 흰 본문이 4.4:1 이상이다 */
-const SKY_CARD_FACE_ALPHA = 0.68;
+/** 하늘색 카드 면의 불투명도. 가장 밝은 하늘에서도 본문과 옅은 버튼의 글자가 4.5:1을 넘는다 */
+const SKY_CARD_FACE_ALPHA = 0.74;
 
 /** 하늘색 카드 위의 색. 주황과 파랑은 하늘색과 부딪혀 모두 흰색의 진하기로만 나눈다 */
 const SKY_CARD_COLORS = {

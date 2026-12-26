@@ -20,7 +20,9 @@ import { WeatherSkyTheme } from './weather-sky-theme';
 /** 마지막 카드 아래 여백. 안전 영역에 더한다 */
 const SCREEN_BOTTOM_PADDING = 24;
 const IS_IOS = process.env.EXPO_OS === 'ios';
-/** 상태 표시줄 아래부터 헤더 끝까지 ease-out으로 옅어져 경계선이 생기지 않고, 헤더 바로 아래 첫 줄은 덮지 않는다 */
+/** 헤더 끝에서 옅어지는 길이. 헤더가 이보다 낮은 iPhone Duo의 옆 레일 자세에서는 맨 위부터 옅어진다 */
+const TOP_FADE_HEIGHT = 40;
+/** ease-out으로 옅어져 경계선이 생기지 않는다 */
 const FADE_STOPS = [
   [0, 1],
   [0.35, 0.72],
@@ -64,7 +66,7 @@ export function WeatherScrollView({
           <WeatherSkyTheme>{children}</WeatherSkyTheme>
         </StyledSafeAreaView>
       </ScrollView>
-      {isSkyShown && <TopFade solidHeight={insets.top} height={headerHeight} />}
+      {isSkyShown && <TopFade height={headerHeight} />}
     </Box>
   );
 }
@@ -85,17 +87,13 @@ function WeatherScrollViewStatus({ children }: PropsWithChildren) {
 }
 WeatherScrollView.Status = WeatherScrollViewStatus;
 
-interface TopFadeProps {
-  /** 끝까지 불투명하게 덮을 높이(상태 표시줄) */
-  solidHeight: number;
-  height: number;
-}
-
-/** 배경과 같은 하늘·스크림 레이어를 창 크기로 그리고 위쪽만 남겨 이음매가 보이지 않게 한다 */
-function TopFade({ solidHeight, height }: TopFadeProps) {
+/** 배경과 같은 하늘·스크림 레이어를 창 크기로 그리고 위쪽만 남겨 이음매가 보이지 않게 한다. 헤더 바로 아래 첫 줄은 덮지 않는다 */
+function TopFade({ height }: { height: number }) {
   const scene = useWeatherScene();
   const window = useAppWindow();
   const { theme } = useUniwind();
+  // 화면 안에서 읽는 안전 영역에는 헤더가 이미 들어 있어 상태 표시줄 높이로 쓸 수 없다
+  const solidHeight = Math.max(0, height - TOP_FADE_HEIGHT);
 
   return (
     <Box pointerEvents="none" className="absolute inset-x-0 top-0" style={{ height }}>

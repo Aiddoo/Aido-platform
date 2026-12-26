@@ -1,6 +1,13 @@
 import { useTrackView } from '@src/shared/analytics';
 import { useTranslation } from '@src/shared/i18n';
-import { QueryErrorActions, type QueryErrorFallbackProps, Result } from '@src/shared/ui';
+import {
+  QueryErrorActions,
+  type QueryErrorFallbackProps,
+  Result,
+  ErrorIllustration,
+  LocationIllustration,
+  OfflineIllustration,
+} from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { type ComponentProps, type ReactNode, Suspense } from 'react';
 import { match, P } from 'ts-pattern';
@@ -91,14 +98,24 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
       ),
     )
     .with(P.when(isWeatherProviderUnavailableError), () => (
-      <Result pose="disconnected" title={t('screen.providerUnavailable')} button={retryButton} />
+      <Result
+        icon={<ErrorIllustration />}
+        title={t('screen.providerUnavailable')}
+        description={t('screen.retryLater')}
+        button={retryButton}
+      />
     ))
     .with(P.when(isTimeoutError), () => (
-      <Result pose="disconnected" title={t('screen.timeout')} button={retryButton} />
+      <Result
+        icon={<ErrorIllustration />}
+        title={t('screen.timeout')}
+        description={t('screen.retryLater')}
+        button={retryButton}
+      />
     ))
     .with(P.when(isOfflineError), () => (
       <Result
-        pose="disconnected"
+        icon={<OfflineIllustration />}
         title={t('screen.offline')}
         description={t('screen.offlineDescription')}
         button={retryButton}
@@ -106,8 +123,9 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
     ))
     .otherwise(() => (
       <Result
-        pose="disconnected"
+        icon={<ErrorIllustration />}
         title={t('screen.loadFailed')}
+        description={t('screen.retryLater')}
         button={<QueryErrorActions onRetry={reset} />}
       />
     ));
@@ -131,7 +149,7 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
 
   return (
     <Result
-      pose="disconnected"
+      icon={<LocationIllustration />}
       title={t(copy.title)}
       description={t(copy.description)}
       button={

@@ -6,6 +6,7 @@ import { WeatherAirQuality } from '@src/features/weather/components/weather-air-
 import { WeatherAttribution } from '@src/features/weather/components/weather-attribution';
 import { WeatherBackground } from '@src/features/weather/components/weather-background';
 import { WeatherBriefing } from '@src/features/weather/components/weather-briefing';
+import { WeatherCard } from '@src/features/weather/components/weather-card';
 import { WeatherDetailGrid } from '@src/features/weather/components/weather-detail-grid';
 import { WeatherHero } from '@src/features/weather/components/weather-hero';
 import { WeatherLocationNotice } from '@src/features/weather/components/weather-location-notice';
@@ -163,9 +164,11 @@ function ForecastCards() {
       <WeatherReportGate.Suspense fallback={<WeatherAirQuality.Loading />}>
         <WeatherAirQuality />
       </WeatherReportGate.Suspense>
-      <WeatherReportGate.Suspense fallback={<WeatherAttribution.Loading />}>
-        <WeatherAttribution background="dark" />
-      </WeatherReportGate.Suspense>
+      <WeatherCard density="tile">
+        <WeatherReportGate.Suspense fallback={<WeatherAttribution.Loading />}>
+          <WeatherAttribution background="dark" />
+        </WeatherReportGate.Suspense>
+      </WeatherCard>
     </VStack>
   );
 }

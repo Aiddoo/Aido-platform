@@ -112,14 +112,10 @@ function WeatherAlertsItem({ alert, otherCount, timezone, now }: WeatherAlertIte
         >
           {title}
         </Text>
-        <ArrowRightIcon
-          width={chevronSize}
-          height={chevronSize}
-          colorClassName="text-on-sky/[0.78]"
-        />
+        <ArrowRightIcon width={chevronSize} height={chevronSize} colorClassName="text-on-sky" />
       </HStack>
       {/* WeatherKit 이용 조건: 특보에는 발표한 기관의 이름과 상세 링크가 있어야 한다 */}
-      <Text size="b4" align="center" className="text-on-sky/[0.78]" style={SKY_TEXT_SHADOW}>
+      <Text size="b4" align="center" color="onSky" style={SKY_TEXT_SHADOW}>
         {subtitle}
       </Text>
     </PressableFeedback>
