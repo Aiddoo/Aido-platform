@@ -19,7 +19,6 @@ export function Result({
   title,
   description,
   button,
-  pose = 'seated',
   placement = 'screen',
   offsetTop = 0,
   tone = 'neutral',
@@ -35,13 +34,13 @@ export function Result({
     <VStack
       align="center"
       {...props}
-      className={cn('px-6 pb-5', isInline && 'pt-5', className)}
+      className={cn('px-8 pb-5', isInline && 'pt-5', className)}
       style={[!isInline && { paddingTop: screenOffset }, style]}
     >
-      <Mascot pose={pose} className={cn('h-24', isInline && 'h-18')} />
+      <Mascot pose="seated" className={cn('h-20', isInline && 'h-16')} />
       <Spacing size={isInline ? 12 : 16} />
       <Text
-        size={isInline ? 'b1' : 't3'}
+        size="b1"
         weight="bold"
         align="center"
         color={isOnSky ? 'onSky' : 'default'}
@@ -55,7 +54,7 @@ export function Result({
         <>
           <Spacing size={4} />
           <Text
-            size={isInline ? 'b4' : 'b3'}
+            size="b4"
             align="center"
             color={isOnSky ? 'onSky' : 'muted'}
             textBreakStrategy="highQuality"
@@ -71,9 +70,11 @@ export function Result({
   );
 }
 
-/** 안내 아래 행동. 그림과 제목보다 무겁지 않게 글자만큼 넓고, 짧은 말도 버튼으로 보이게 폭 128은 지킨다 */
+/** 안내 아래 행동. 그림과 제목보다 무겁지 않게 옅은 면에 글자만큼 넓고, 짧은 말도 버튼으로 보이게 폭 128은 지킨다 */
 function ResultButton({ className, ...props }: ButtonProps) {
-  return <Button size="md" className={cn('min-w-32 px-5', className)} {...props} />;
+  return (
+    <Button size="md" variant="secondary" className={cn('min-w-32 px-5', className)} {...props} />
+  );
 }
 Result.Button = ResultButton;
 

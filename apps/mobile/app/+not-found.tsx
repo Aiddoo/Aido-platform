@@ -10,7 +10,6 @@ export default function NotFoundScreen() {
   return (
     <StyledSafeAreaView className="flex-1 bg-background">
       <Result
-        pose="disconnected"
         title={t('notFound.title')}
         button={<Result.Button onPress={goBack}>{t('actions.goBack')}</Result.Button>}
       />

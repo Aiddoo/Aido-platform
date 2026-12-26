@@ -80,7 +80,6 @@ function NudgeDetailScreenError({ error, reset }: QueryErrorFallbackProps) {
     return (
       <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
         <Result
-          pose="disconnected"
           title={t('todo:interaction.unavailableNudge')}
           description={t('todo:interaction.unavailableDescription')}
           button={

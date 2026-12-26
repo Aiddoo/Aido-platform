@@ -91,10 +91,13 @@ function TodoImportScreenStage() {
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
         <Result
-          pose="disconnected"
           title={t('result.undoFailedTitle')}
           description={t('result.undoFailedDescription')}
-          button={<TodoImportUndoButton size="md">{t('result.undoAgain')}</TodoImportUndoButton>}
+          button={
+            <TodoImportUndoButton size="md" variant="secondary">
+              {t('result.undoAgain')}
+            </TodoImportUndoButton>
+          }
         />
       </>
     ))
@@ -102,7 +105,6 @@ function TodoImportScreenStage() {
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
         <Result
-          pose="disconnected"
           title={t('result.failedTitle')}
           description={t('result.failedDescription', { count: todoImport.counts.created })}
           button={
@@ -121,7 +123,6 @@ function TodoImportScreenStage() {
         <Stack.Screen options={{ title: t('titles.result') }} />
         <TodoImportFailureAlert hasSetUpAgain={false} className="mb-4" />
         <Result
-          pose="disconnected"
           placement="inline"
           title={t('result.canceledTitle')}
           description={t('result.canceledDescription')}
@@ -154,7 +155,6 @@ function TodoImportScreenError({ error, reset }: QueryErrorFallbackProps) {
 
   return (
     <Result
-      pose="disconnected"
       title={t('result.notFoundTitle')}
       description={t('result.notFoundDescription')}
       button={

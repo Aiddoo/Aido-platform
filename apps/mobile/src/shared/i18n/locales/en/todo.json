@@ -400,7 +400,7 @@
     "dismiss": "Dismiss reorder tip"
   },
   "detail": {
-    "selectPrompt": "Select a to-do to see its details and comments here",
+    "selectPrompt": "Select a to-do",
     "unavailableTitle": "This to-do is no longer available",
     "unavailableDescription": "It may have been deleted, or your friendship may have changed",
     "open": "Comments",

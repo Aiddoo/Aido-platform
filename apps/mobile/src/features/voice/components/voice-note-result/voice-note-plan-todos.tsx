@@ -64,7 +64,6 @@ export function VoiceNotePlanTodos({ added, onAdd }: VoiceNotePlanTodosProps) {
     .with({ status: 'no-todos' }, () => <VoiceNotePlanTodos.Empty />)
     .with({ status: 'lost' }, () => (
       <Result
-        pose="disconnected"
         placement="inline"
         title={t('result.planLost')}
         description={t('result.planLostDescription')}

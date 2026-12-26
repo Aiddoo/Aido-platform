@@ -100,7 +100,6 @@ function MyInviteScreenError({ error, reset }: QueryErrorFallbackProps) {
       <>
         <Box flex={1}>
           <Result
-            pose="disconnected"
             title={t('myInvite.unavailable.title')}
             description={t('myInvite.unavailable.description')}
           />

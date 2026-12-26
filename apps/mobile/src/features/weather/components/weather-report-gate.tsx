@@ -94,37 +94,21 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
       ),
     )
     .with(P.when(isWeatherProviderUnavailableError), () => (
-      <Result
-        tone="onSky"
-        pose="disconnected"
-        title={t('weather:screen.providerUnavailable')}
-        button={retryButton}
-      />
+      <Result tone="onSky" title={t('weather:screen.providerUnavailable')} button={retryButton} />
     ))
     .with(P.when(isTimeoutError), () => (
-      <Result
-        tone="onSky"
-        pose="disconnected"
-        title={t('weather:screen.timeout')}
-        button={retryButton}
-      />
+      <Result tone="onSky" title={t('weather:screen.timeout')} button={retryButton} />
     ))
     .with(P.when(isOfflineError), () => (
       <Result
         tone="onSky"
-        pose="disconnected"
         title={t('weather:screen.offline')}
         description={t('weather:screen.offlineDescription')}
         button={retryButton}
       />
     ))
     .otherwise(() => (
-      <Result
-        tone="onSky"
-        pose="disconnected"
-        title={t('weather:screen.loadFailed')}
-        button={retryButton}
-      />
+      <Result tone="onSky" title={t('weather:screen.loadFailed')} button={retryButton} />
     ));
 }
 WeatherReportGate.Error = WeatherReportGateError;
@@ -147,7 +131,6 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
   return (
     <Result
       tone="onSky"
-      pose="disconnected"
       title={t(copy.title)}
       description={t(copy.description)}
       button={

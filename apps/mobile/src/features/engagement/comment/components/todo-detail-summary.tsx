@@ -35,6 +35,7 @@ import {
   getTextMetrics,
   HStack,
   Meter,
+  PanePlaceholder,
   QueryErrorBoundary,
   Result,
   Text,
@@ -97,11 +98,7 @@ TodoDetailSummary.Loading = TodoDetailSummaryLoading;
 function TodoDetailSummaryEmpty() {
   const { t } = useTranslation('todo');
 
-  return (
-    <Box flex={1} className="bg-background">
-      <Result title={t('detail.selectPrompt')} />
-    </Box>
-  );
+  return <PanePlaceholder>{t('detail.selectPrompt')}</PanePlaceholder>;
 }
 TodoDetailSummary.Empty = TodoDetailSummaryEmpty;
 
@@ -113,7 +110,6 @@ function TodoDetailSummaryUnavailable() {
   return (
     <Result
       testID="todo-unavailable"
-      pose="disconnected"
       title={t('todo:detail.unavailableTitle')}
       description={t('todo:detail.unavailableDescription')}
       button={<Result.Button onPress={close}>{t('common:actions.goBack')}</Result.Button>}

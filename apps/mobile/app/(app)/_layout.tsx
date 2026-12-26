@@ -232,7 +232,6 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <StyledSafeAreaView className="flex-1 bg-background">
       <Result
-        pose="disconnected"
         title={t('errorBoundary.title')}
         button={
           <VStack align="center" gap={12}>

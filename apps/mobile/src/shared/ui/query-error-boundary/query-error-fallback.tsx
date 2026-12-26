@@ -34,7 +34,6 @@ export function QueryErrorFallback({ reset, title, onInquiry, ...props }: QueryE
 
   return (
     <Result
-      pose="disconnected"
       title={title ?? t('errorBoundary.title')}
       button={
         <QueryErrorActions testID="query-error-retry" onRetry={reset} onInquiry={onInquiry} />

@@ -48,7 +48,6 @@ export function NudgeResponse() {
     .with('unavailable', () => (
       <Result
         placement="inline"
-        pose="disconnected"
         title={t('interaction.unavailable')}
         description={t('interaction.unavailableDescription')}
       />

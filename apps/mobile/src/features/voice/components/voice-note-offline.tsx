@@ -12,7 +12,6 @@ export function VoiceNoteOffline({ className }: { className?: string }) {
     <Result
       testID="voice-note-screen-offline"
       className={className}
-      pose="disconnected"
       title={t('offlineScreen.title')}
       description={t('offlineScreen.description')}
       button={<Result.Button onPress={close}>{t('common:actions.close')}</Result.Button>}

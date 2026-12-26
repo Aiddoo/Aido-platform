@@ -255,7 +255,6 @@ function TodoSearchListEmpty({ term }: { term: string }) {
   return (
     <Result
       placement="inline"
-      pose="disconnected"
       title={t('empty.title', { term })}
       button={
         <Result.Button

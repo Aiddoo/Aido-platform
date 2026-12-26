@@ -176,7 +176,7 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   };
 
   if (affectedTodos.length === 0) {
-    return <Result placement="inline" pose="disconnected" title={t('reschedule.todoNotFound')} />;
+    return <Result placement="inline" title={t('reschedule.todoNotFound')} />;
   }
   return (
     <VStack className="px-4 pb-2">

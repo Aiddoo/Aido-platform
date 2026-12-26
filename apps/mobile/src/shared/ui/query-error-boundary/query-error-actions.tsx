@@ -53,7 +53,7 @@ function QueryErrorActionsRetry({ onPress, ...props }: QueryErrorActionsRetryPro
   const retry = useRetryPress(onPress);
 
   return (
-    <Result.Button variant="secondary" onPress={retry} {...props}>
+    <Result.Button onPress={retry} {...props}>
       {t('actions.retry')}
     </Result.Button>
   );

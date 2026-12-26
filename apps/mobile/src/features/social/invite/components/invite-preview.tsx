@@ -225,7 +225,6 @@ function InvitePreviewEmpty() {
 
   return (
     <Result
-      pose="disconnected"
       title={t('result.notFound.title')}
       description={t('result.askNewLink')}
       testID="invite-result-not-found"
@@ -286,7 +285,6 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
     .with('not_found', () => <InvitePreview.Empty />)
     .with('rotated', () => (
       <Result
-        pose="disconnected"
         title={t('result.rotated.title')}
         description={t('result.askNewLink')}
         testID="invite-result-rotated"
@@ -300,7 +298,6 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
     ))
     .with('disabled', () => (
       <Result
-        pose="disconnected"
         title={t('result.disabled.title')}
         description={t('result.disabled.description')}
         testID="invite-result-disabled"

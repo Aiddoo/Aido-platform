@@ -337,7 +337,6 @@ function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
       <Result
         testID="friend-feed-unavailable"
         placement="inline"
-        pose="disconnected"
         title={t('todo:friendTodo.unavailableTitle')}
         button={
           <Result.Button onPress={() => selectFriend(undefined)}>

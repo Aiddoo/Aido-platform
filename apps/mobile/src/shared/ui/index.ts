@@ -1,6 +1,7 @@
 export { AdaptivePane, useAdaptivePaneLayoutKey } from './adaptive-pane/adaptive-pane';
 export { getPaneEdgeInsets } from './adaptive-pane/get-pane-edge-insets';
 export { PaneArea, usePaneColumns, usePaneSizeClass } from './adaptive-pane/pane-area';
+export { PanePlaceholder } from './adaptive-pane/pane-placeholder';
 export { PaneRegionsProvider } from './adaptive-pane/pane-regions-provider';
 export {
   type AppWindow,

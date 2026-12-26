@@ -48,7 +48,6 @@ function SubscriptionResultOffline({ target }: SubscriptionOfflineResultProps) {
 
   return (
     <SubscriptionResult
-      pose="disconnected"
       placement={target === 'plans' ? 'inline' : 'screen'}
       title={t(target === 'receipt' ? 'offline.receiptTitle' : 'offline.plansTitle')}
       description={t('offline.description')}
@@ -76,7 +75,6 @@ function SubscriptionResultFailure({
   return (
     <SubscriptionResult
       isAlert
-      pose="disconnected"
       placement={placement}
       title={t(failure.titleKey)}
       description={t(failure.descriptionKey)}
