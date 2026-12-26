@@ -110,21 +110,8 @@ export class EditTodoUseCase {
     const { id, userId, timezone, checklist, data } = input;
     const { updateFollowingTodos, applyFollowingTodosUpdate, applyTodoUpdate, unitOfWork } =
       this.#dependencies;
-    const followingInput = {
-      id,
-      userId,
-      timezone,
-      title: data.title,
-      categoryId: data.categoryId,
-      priority: data.priority,
-      reminderMinutes: data.reminderMinutes,
-      visibility: data.visibility,
-      scheduledTime: data.scheduledTime,
-      isAllDay: data.isAllDay,
-      repeat,
-      checklist,
-    };
-    const { startDate, endDate, completed } = data;
+    const { startDate, endDate, completed, ...followingChanges } = data;
+    const followingInput = { id, userId, timezone, ...followingChanges, repeat, checklist };
     // oxlint-disable-next-line aido/no-strict-nullish -- endDate null도 이 회차의 변경이다
     if (startDate == null && endDate === undefined && completed == null) {
       return updateFollowingTodos.execute(followingInput);

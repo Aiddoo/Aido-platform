@@ -1,4 +1,5 @@
 import { describeNudgeRepositoryContract } from "#test/contracts/social/nudge-repository.contract";
+import { InMemoryNudgeThanksReader } from "#test/doubles/social/in-memory-nudge-thanks.reader";
 import { InMemoryNudgeReader } from "#test/doubles/social/in-memory-nudge.reader";
 import { InMemoryNudgeRepository } from "#test/doubles/social/in-memory-nudge.repository";
 
@@ -8,6 +9,7 @@ describeNudgeRepositoryContract(async () => {
   return {
     repository,
     reader: new InMemoryNudgeReader(repository),
+    thanksReader: new InMemoryNudgeThanksReader(repository),
     addTodo: (seed) => repository.addTodo(seed),
   };
 });

@@ -53,15 +53,14 @@ export class EvaluatePushDeliveryEligibilityUseCase {
     }
 
     // 단건 경로는 기존 계약대로 일반 rate counter를 설정·야간·동의보다 먼저 예약한다.
-    if (
-      !hasReservedRateLimit &&
-      !isGeneralRateLimitExemptNotification(data.type) &&
-      (await this.#dependencies.rateLimiter.reserveGeneral({
+    if (!hasReservedRateLimit && !isGeneralRateLimitExemptNotification(data.type)) {
+      const reservation = await this.#dependencies.rateLimiter.reserveGeneral({
         dispatchId: PushDispatchId.reconstitute(rateLimitDispatchId),
         userId: UserId.reconstitute(data.userId),
-      }))
-    ) {
-      return skippedPushDelivery(data, "RATE_LIMITED");
+      });
+      if (reservation === "limited") {
+        return skippedPushDelivery(data, "RATE_LIMITED");
+      }
     }
 
     const isEngagement =
@@ -86,16 +85,15 @@ export class EvaluatePushDeliveryEligibilityUseCase {
       }
     }
 
-    if (
-      !hasReservedRateLimit &&
-      isEngagement &&
-      (await this.#dependencies.rateLimiter.reserveEngagement({
+    if (!hasReservedRateLimit && isEngagement) {
+      const reservation = await this.#dependencies.rateLimiter.reserveEngagement({
         dispatchId: PushDispatchId.reconstitute(rateLimitDispatchId),
         userId: UserId.reconstitute(data.userId),
         localDate: recipient.localDate,
-      }))
-    ) {
-      return skippedPushDelivery(data, "ENGAGEMENT_RATE_LIMITED");
+      });
+      if (reservation === "limited") {
+        return skippedPushDelivery(data, "ENGAGEMENT_RATE_LIMITED");
+      }
     }
 
     return settings;

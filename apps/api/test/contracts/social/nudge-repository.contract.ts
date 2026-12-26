@@ -1,4 +1,5 @@
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
+import type { NudgeThanksReaderPort } from "#api/modules/social/nudges/application/ports/nudge-thanks.reader.port";
 import type { NudgeReaderPort } from "#api/modules/social/nudges/application/ports/nudge.reader.port";
 import type { NudgeRepositoryPort } from "#api/modules/social/nudges/application/ports/nudge.repository.port";
 import type { Nudge, NudgePrimitives } from "#api/modules/social/nudges/domain/nudge.aggregate";
@@ -17,6 +18,7 @@ import {
 export interface NudgeRepositoryContractSubject {
   readonly repository: NudgeRepositoryPort;
   readonly reader: NudgeReaderPort;
+  readonly thanksReader: NudgeThanksReaderPort;
   // 콕 대상 할 일은 planning이 쓰는 행이라 저장소 밖에서 넣는다
   addTodo(seed: NudgeTodoSeed): Promise<number>;
 }
@@ -169,7 +171,7 @@ export function describeNudgeRepositoryContract(
 
     it("답장·감사 할 일은 소유자에게만 준다(잠금 조회와 일반 조회가 같다)", async () => {
       // Given
-      const { repository, reader, addTodo } = await createSubject();
+      const { repository, thanksReader, addTodo } = await createSubject();
       const todoId = await addTodo(createNudgeTodoSeed({ completed: true }));
       const expected = {
         id: todoId,
@@ -181,8 +183,14 @@ export function describeNudgeRepositoryContract(
 
       // When
       const locked = await repository.lockInteractionTodo(TodoId.reconstitute(todoId), RECEIVER_ID);
-      const found = await reader.findInteractionTodo(TodoId.reconstitute(todoId), RECEIVER_ID);
-      const foreign = await reader.findInteractionTodo(TodoId.reconstitute(todoId), SENDER_ID);
+      const found = await thanksReader.findInteractionTodo(
+        TodoId.reconstitute(todoId),
+        RECEIVER_ID,
+      );
+      const foreign = await thanksReader.findInteractionTodo(
+        TodoId.reconstitute(todoId),
+        SENDER_ID,
+      );
 
       // Then
       expect({ locked, found, foreign }).toEqual({
@@ -289,9 +297,12 @@ export function describeNudgeRepositoryContract(
 
     it("감사 요약은 감사한 친구 수와 마지막 감사 시각, 마지막으로 받은 콕 id를 준다", async () => {
       // Given
-      const { repository, reader, addTodo } = await createSubject();
+      const { repository, thanksReader, addTodo } = await createSubject();
       const todoId = await addTodo(createNudgeTodoSeed({ completed: true }));
-      const emptyLast = await reader.findLastThankedAt(TodoId.reconstitute(todoId), RECEIVER_ID);
+      const emptyLast = await thanksReader.findLastThankedAt(
+        TodoId.reconstitute(todoId),
+        RECEIVER_ID,
+      );
       await saveNudge(repository, { todoId, thankedAt: NUDGE_FIXTURE_NOW });
       await saveNudge(repository, {
         todoId,
@@ -301,19 +312,19 @@ export function describeNudgeRepositoryContract(
       const lastReceived = await saveNudge(repository, { todoId });
 
       // When
-      const thankedCount = await reader.countThankedRecipients(
+      const thankedCount = await thanksReader.countThankedRecipients(
         TodoId.reconstitute(todoId),
         RECEIVER_ID,
       );
-      const lastThankedAt = await reader.findLastThankedAt(
+      const lastThankedAt = await thanksReader.findLastThankedAt(
         TodoId.reconstitute(todoId),
         RECEIVER_ID,
       );
-      const lastReceivedId = await reader.findLastReceivedNudgeId(
+      const lastReceivedId = await thanksReader.findLastReceivedNudgeId(
         TodoId.reconstitute(todoId),
         RECEIVER_ID,
       );
-      const noneReceived = await reader.findLastReceivedNudgeId(
+      const noneReceived = await thanksReader.findLastReceivedNudgeId(
         TodoId.reconstitute(todoId),
         SENDER_ID,
       );
@@ -328,7 +339,7 @@ export function describeNudgeRepositoryContract(
 
     it("감사 대상은 친구마다 throughNudgeId까지 받은 아직 감사하지 않은 가장 최근 콕 하나다", async () => {
       // Given
-      const { repository, reader, addTodo } = await createSubject();
+      const { repository, thanksReader, addTodo } = await createSubject();
       const todoId = await addTodo(createNudgeTodoSeed({ completed: true }));
       await saveNudge(repository, { todoId });
       const senderLatest = await saveNudge(repository, { todoId });
@@ -346,18 +357,18 @@ export function describeNudgeRepositoryContract(
 
       // When
       const candidates = await repository.listThanksCandidates(query);
-      const firstPage = await reader.listThanksRecipients({
+      const firstPage = await thanksReader.listThanksRecipients({
         ...query,
         afterNudgeId: null,
         size: 1,
       });
-      const nextPage = await reader.listThanksRecipients({
+      const nextPage = await thanksReader.listThanksRecipients({
         ...query,
         afterNudgeId: otherNudge.id,
         size: 1,
       });
-      const total = await reader.countThanksRecipients(query);
-      const notFriends = await reader.countThanksRecipients({ ...query, friendIds: [] });
+      const total = await thanksReader.countThanksRecipients(query);
+      const notFriends = await thanksReader.countThanksRecipients({ ...query, friendIds: [] });
 
       // Then
       expect(candidates.map((nudge) => nudge.id.value)).toEqual([

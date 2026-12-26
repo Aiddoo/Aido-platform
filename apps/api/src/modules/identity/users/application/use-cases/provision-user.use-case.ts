@@ -16,6 +16,7 @@ import type {
   UserProvisioningSeederPort,
 } from "../ports/user-provisioning-seeder.port.js";
 import { type UserRepositoryPort } from "../ports/user.repository.port.js";
+import type { IssueUserTagUseCase } from "./issue-user-tag.use-case.js";
 
 type ProvisionAccount =
   | { kind: "credential"; hashedPassword: string }
@@ -42,7 +43,8 @@ export interface ProvisionedUser {
 }
 
 interface ProvisionUserDependencies {
-  readonly userRepository: Pick<UserRepositoryPort, "nextUserTag" | "save" | "createProfile">;
+  readonly userRepository: Pick<UserRepositoryPort, "save" | "createProfile">;
+  readonly issueUserTag: Pick<IssueUserTagUseCase, "execute">;
   readonly accountRepository: Pick<LinkedAccountsRepositoryPort, "nextId" | "save">;
   readonly seeder: UserProvisioningSeederPort;
   readonly retentionEnroller: Pick<RetentionEnrollerPort, "enrollNewUser">;
@@ -58,11 +60,11 @@ export class ProvisionUserUseCase {
   }
 
   async execute(input: ProvisionUserCommand): Promise<ProvisionedUser> {
-    const { userRepository, clock } = this.#dependencies;
+    const { userRepository, issueUserTag, clock } = this.#dependencies;
     const user = User.create({
       id: UserId.generate(),
       email: input.email,
-      userTag: await userRepository.nextUserTag(),
+      userTag: await issueUserTag.execute(),
       status: input.status,
       emailVerifiedAt: input.emailVerifiedAt ?? null,
       now: clock.now(),

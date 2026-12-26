@@ -35,7 +35,7 @@ function setup(ledgerInput: Parameters<typeof createPlanFlowFixture>[0] = {}) {
     quota: fixture.quota,
     generator: fixture.generator,
     contextReader: new StubPlanningContextReader(),
-    localePreferenceReader: fixture.localePreferenceReader,
+    requestLocaleResolver: fixture.requestLocaleResolver,
     replay,
     clock: fixture.clock,
     alert: fixture.alert,

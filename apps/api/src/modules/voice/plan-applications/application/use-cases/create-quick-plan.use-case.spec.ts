@@ -26,7 +26,7 @@ function setup(ledgerInput: Parameters<typeof createPlanFlowFixture>[0] = {}) {
       categories: [{ id: 1, name: "업무" }],
       upcomingTodos: [{ id: 41, title: "치과 예약", startDate: "2027-01-04", isRepeating: false }],
     }),
-    localePreferenceReader: fixture.localePreferenceReader,
+    requestLocaleResolver: fixture.requestLocaleResolver,
     replay,
     clock: fixture.clock,
     logger: fixture.logger,

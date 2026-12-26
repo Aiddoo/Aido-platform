@@ -1,0 +1,52 @@
+import { sendRecipientPages } from "./recipient-page.port.js";
+
+describe("sendRecipientPages — 묶음 발송", () => {
+  it("앞 묶음을 다 보낸 뒤 다음 묶음을 읽고 보낸 수를 더한다", async () => {
+    // Given
+    const steps: string[] = [];
+    async function* readPages() {
+      steps.push("첫 묶음 읽기");
+      yield ["u1", "u2"];
+      steps.push("둘째 묶음 읽기");
+      yield ["u3"];
+    }
+
+    // When
+    const sentCount = await sendRecipientPages(readPages(), async (userIds) => {
+      steps.push(`${userIds.join(",")} 보내기`);
+      return userIds.length;
+    });
+
+    // Then
+    expect(sentCount).toBe(3);
+    expect(steps).toEqual(["첫 묶음 읽기", "u1,u2 보내기", "둘째 묶음 읽기", "u3 보내기"]);
+  });
+
+  it("보낼 묶음이 없으면 0이다", async () => {
+    // When
+    const sentCount = await sendRecipientPages([], async () => 1);
+
+    // Then
+    expect(sentCount).toBe(0);
+  });
+
+  it("한 묶음이 실패하면 다음 묶음을 읽지 않고 그 오류를 던진다", async () => {
+    // Given
+    const readPages: string[] = [];
+    function* pages() {
+      for (const page of ["첫 묶음", "둘째 묶음"]) {
+        readPages.push(page);
+        yield [page];
+      }
+    }
+
+    // When
+    const result = sendRecipientPages(pages(), async () => {
+      throw new Error("발행 실패");
+    });
+
+    // Then
+    await expect(result).rejects.toThrow("발행 실패");
+    expect(readPages).toEqual(["첫 묶음"]);
+  });
+});

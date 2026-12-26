@@ -6,7 +6,7 @@ import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 
 import { AiGeneratorPort } from "../ai-generations/application/ports/ai-generator.port.js";
-import { UserLocalePreferenceReaderPort } from "../ai-generations/application/ports/user-locale-preference.reader.port.js";
+import { ResolveRequestLocaleUseCase } from "../ai-generations/application/use-cases/resolve-request-locale.use-case.js";
 import { ChargedGenerationPort } from "./application/ports/charged-generation.port.js";
 import { UpcomingTodoReaderPort } from "./application/ports/upcoming-todo.reader.port.js";
 import { UserCategoryReaderPort } from "./application/ports/user-category.reader.port.js";
@@ -39,7 +39,7 @@ export const AI_ASSISTANCE_PARSED_DRAFTS_PROVIDERS = [
     categoryReader: UserCategoryReaderPort,
     quota: QuotaLedgerPort,
     chargedGeneration: ChargedGenerationPort,
-    localePreferenceReader: UserLocalePreferenceReaderPort,
+    requestLocaleResolver: ResolveRequestLocaleUseCase,
     clock: ClockPort,
     logger: loggerFor(ParseTodoUseCase),
   }),
@@ -50,7 +50,7 @@ export const AI_ASSISTANCE_PARSED_DRAFTS_PROVIDERS = [
     upcomingTodoReader: UpcomingTodoReaderPort,
     quota: QuotaLedgerPort,
     chargedGeneration: ChargedGenerationPort,
-    localePreferenceReader: UserLocalePreferenceReaderPort,
+    requestLocaleResolver: ResolveRequestLocaleUseCase,
     clock: ClockPort,
     logger: loggerFor(ParseMemoUseCase),
   }),

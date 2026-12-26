@@ -20,7 +20,7 @@ import {
 } from "../../domain/onboarding.domain-service.js";
 import { localDayRangeAcross, localDaysSince } from "../../domain/reminder-day.domain-service.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
-import { readRecipientPages } from "../ports/recipient-page.port.js";
+import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { OnboardingCandidateReadModel } from "../read-models/scheduler.read-model.js";
@@ -58,17 +58,17 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
       return { sent: 0 };
     }
 
-    let sent = 0;
-    for await (const users of readRecipientPages(
-      (page) =>
-        this.#dependencies.reader.listOnboardingCandidates(
-          { timezones, createdSince: range.since },
-          page,
-        ),
-      ({ id }) => id,
-    )) {
-      sent += await this.#sendPage(users, today);
-    }
+    const sent = await sendRecipientPages(
+      readRecipientPages(
+        (page) =>
+          this.#dependencies.reader.listOnboardingCandidates(
+            { timezones, createdSince: range.since },
+            page,
+          ),
+        ({ id }) => id,
+      ),
+      (users) => this.#sendPage(users, today),
+    );
     if (sent > 0) {
       this.#dependencies.logger.log({
         event: ReminderLogEvent.ONBOARDING_SENT,

@@ -1,3 +1,5 @@
+import { sum } from "es-toolkit";
+
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 /** 한 번에 읽고 보내는 대상 수 */
@@ -30,4 +32,16 @@ export async function* readRecipientPages<TRecipient>(
     }
     afterUserId = UserId.reconstitute(userIdOf(last));
   }
+}
+
+/** 묶음을 차례로 보내고 보낸 수를 더한다. 앞 묶음을 다 보낸 뒤에 다음 묶음을 읽는다 */
+export async function sendRecipientPages<TRecipient>(
+  pages: AsyncIterable<readonly TRecipient[]> | Iterable<readonly TRecipient[]>,
+  sendPage: (recipients: readonly TRecipient[]) => Promise<number>,
+): Promise<number> {
+  const sentCounts: number[] = [];
+  for await (const recipients of pages) {
+    sentCounts.push(await sendPage(recipients));
+  }
+  return sum(sentCounts);
 }

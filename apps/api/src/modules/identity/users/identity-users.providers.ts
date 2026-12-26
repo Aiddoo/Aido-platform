@@ -1,6 +1,9 @@
 import type { FactoryProvider, Provider } from "@nestjs/common";
 
-import { EntitlementReaderPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
+import {
+  EntitlementCacheInvalidatorPort,
+  EntitlementReaderPort,
+} from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { QuotaLedgerPort } from "#api/modules/access/quota-charges/access-quota-charges.public";
 import { PremiumAccessReaderPort } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import { TodoCommentAccountCleanupPort } from "#api/modules/engagement/todo-comments/engagement-todo-comments.public";
@@ -48,8 +51,10 @@ import { UserRepositoryPort } from "./application/ports/user.repository.port.js"
 import { DeleteAccountUseCase } from "./application/use-cases/delete-account.use-case.js";
 import { GetCurrentUserUseCase } from "./application/use-cases/get-current-user.use-case.js";
 import { GetGrowthSummaryUseCase } from "./application/use-cases/get-growth-summary.use-case.js";
+import { IssueUserTagUseCase } from "./application/use-cases/issue-user-tag.use-case.js";
 import { NotifyOAuthSignupUseCase } from "./application/use-cases/notify-oauth-signup.use-case.js";
 import { ProvisionUserUseCase } from "./application/use-cases/provision-user.use-case.js";
+import { PublishAccountRestoredUseCase } from "./application/use-cases/publish-account-restored.use-case.js";
 import { PurgeDeletedAccountsUseCase } from "./application/use-cases/purge-deleted-accounts.use-case.js";
 import { PurgeExpiredIdentityRecordsUseCase } from "./application/use-cases/purge-expired-identity-records.use-case.js";
 import { RegisterUseCase } from "./application/use-cases/register.use-case.js";
@@ -103,8 +108,15 @@ const userRegistrationNotifierProvider: FactoryProvider<UserRegistrationNotifier
   }),
 };
 
+export const issueUserTagProvider = provideUseCase(IssueUserTagUseCase, {
+  userRepository: UserRepositoryPort,
+  userTagGenerator: UserTagGeneratorPort,
+  logger: loggerFor(IssueUserTagUseCase),
+});
+
 export const provisionUserProvider = provideUseCase(ProvisionUserUseCase, {
   userRepository: UserRepositoryPort,
+  issueUserTag: IssueUserTagUseCase,
   accountRepository: LinkedAccountsRepositoryPort,
   seeder: UserProvisioningSeederPort,
   retentionEnroller: RetentionEnrollerPort,
@@ -133,6 +145,12 @@ export const oauthSignupNotifierProvider = provideUseCase(NotifyOAuthSignupUseCa
 export const restoreAccountProvider = provideUseCase(RestoreAccountUseCase, {
   userRepository: UserRepositoryPort,
   securityLogRepository: SecurityLogRepositoryPort,
+});
+
+export const publishAccountRestoredProvider = provideUseCase(PublishAccountRestoredUseCase, {
+  userProfileCache: UserProfileInvalidatorPort,
+  entitlementCache: EntitlementCacheInvalidatorPort,
+  logger: loggerFor(PublishAccountRestoredUseCase),
 });
 
 const getCurrentUserProvider = provideUseCase(GetCurrentUserUseCase, {
@@ -199,10 +217,12 @@ export const IDENTITY_USERS_PROVIDERS = [
   accountNotificationCleanupProvider,
   accountTodoCommentCleanupProvider,
   accountUsageCleanupProvider,
+  issueUserTagProvider,
   provisionUserProvider,
   registerProvider,
   oauthSignupNotifierProvider,
   restoreAccountProvider,
+  publishAccountRestoredProvider,
   getCurrentUserProvider,
   updateProfileProvider,
   deleteAccountProvider,

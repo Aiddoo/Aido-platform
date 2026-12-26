@@ -34,6 +34,7 @@ import { InvalidateCleanedTodoCachesUseCase } from "./application/use-cases/inva
 import { LikeTodoCommentUseCase } from "./application/use-cases/like-todo-comment.use-case.js";
 import { ListTodoCommentRepliesUseCase } from "./application/use-cases/list-todo-comment-replies.use-case.js";
 import { ListTodoCommentThreadsUseCase } from "./application/use-cases/list-todo-comment-threads.use-case.js";
+import { SettleAfterCommitUseCase } from "./application/use-cases/settle-after-commit.use-case.js";
 import { UnlikeTodoCommentUseCase } from "./application/use-cases/unlike-todo-comment.use-case.js";
 import { WriteTodoCommentChainUseCase } from "./application/use-cases/write-todo-comment-chain.use-case.js";
 import { HmacTodoCommentCursorCodecAdapter } from "./infrastructure/adapters/hmac-todo-comment-cursor-codec.adapter.js";
@@ -91,6 +92,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     blockReader: TodoCommentBlockReaderPort,
     cursorCodec: TodoCommentCursorCodecPort,
   }),
+  provideUseCase(SettleAfterCommitUseCase, { logger: loggerFor(SettleAfterCommitUseCase) }),
   provideUseCase(WriteTodoCommentChainUseCase, {
     unitOfWork: UnitOfWorkPort,
     mutationLock: MutationLockPort,
@@ -103,7 +105,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     notification: TodoCommentNotificationPort,
     blockReader: TodoCommentBlockReaderPort,
     todoViewCache: TodoViewCacheInvalidatorPort,
-    logger: loggerFor(WriteTodoCommentChainUseCase),
+    settleAfterCommit: SettleAfterCommitUseCase,
   }),
   provideUseCase(EditTodoCommentUseCase, {
     unitOfWork: UnitOfWorkPort,
@@ -123,7 +125,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     likeRepository: TodoCommentLikeRepositoryPort,
     engagementCounter: TodoEngagementCounterPort,
     todoViewCache: TodoViewCacheInvalidatorPort,
-    logger: loggerFor(DeleteTodoCommentUseCase),
+    settleAfterCommit: SettleAfterCommitUseCase,
   }),
   provideUseCase(LikeTodoCommentUseCase, {
     unitOfWork: UnitOfWorkPort,
@@ -135,7 +137,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     likeRepository: TodoCommentLikeRepositoryPort,
     notification: TodoCommentNotificationPort,
     blockReader: TodoCommentBlockReaderPort,
-    logger: loggerFor(LikeTodoCommentUseCase),
+    settleAfterCommit: SettleAfterCommitUseCase,
   }),
   provideUseCase(UnlikeTodoCommentUseCase, {
     unitOfWork: UnitOfWorkPort,
@@ -153,6 +155,6 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
   }),
   provideUseCase(InvalidateCleanedTodoCachesUseCase, {
     todoViewCache: TodoViewCacheInvalidatorPort,
-    logger: loggerFor(InvalidateCleanedTodoCachesUseCase),
+    settleAfterCommit: SettleAfterCommitUseCase,
   }),
 ] satisfies Provider[];

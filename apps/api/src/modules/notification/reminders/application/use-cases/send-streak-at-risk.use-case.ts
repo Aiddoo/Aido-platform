@@ -13,7 +13,7 @@ import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-camp
 import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
-import { readRecipientPages } from "../ports/recipient-page.port.js";
+import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { UserWithTodosAndStreakReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
@@ -39,14 +39,14 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
   async execute(timezoneContext: TimezoneContext): Promise<{ sent: number }> {
     const { timezones, today, tomorrow } = timezoneContext;
 
-    let sent = 0;
-    for await (const users of readRecipientPages(
-      (page) =>
-        this.#dependencies.reader.listStreakAtRiskUsers({ timezones, today, tomorrow }, page),
-      ({ id }) => id,
-    )) {
-      sent += await this.#sendPage(users, today);
-    }
+    const sent = await sendRecipientPages(
+      readRecipientPages(
+        (page) =>
+          this.#dependencies.reader.listStreakAtRiskUsers({ timezones, today, tomorrow }, page),
+        ({ id }) => id,
+      ),
+      (users) => this.#sendPage(users, today),
+    );
     if (sent > 0) {
       this.#dependencies.logger.log({
         event: ReminderLogEvent.STREAK_AT_RISK_SENT,

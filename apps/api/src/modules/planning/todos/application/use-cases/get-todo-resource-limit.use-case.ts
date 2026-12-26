@@ -3,7 +3,7 @@ import { TODO_LIMITS } from "@aido/api/vocabulary";
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { type TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
+import type { TodoRepositoryPort } from "../ports/todo.repository.port.js";
 
 export interface TodoResourceLimitResult {
   readonly activeCount?: number;
@@ -16,7 +16,7 @@ export interface GetTodoResourceLimitInput {
 }
 
 interface GetTodoResourceLimitDependencies {
-  readonly todoReadRepository: Pick<TodoReadRepositoryPort, "countCategoryUsage">;
+  readonly todoRepository: Pick<TodoRepositoryPort, "countCategoryUsage">;
 }
 
 export class GetTodoResourceLimitUseCase {
@@ -28,7 +28,7 @@ export class GetTodoResourceLimitUseCase {
 
   async execute(input: GetTodoResourceLimitInput): Promise<TodoResourceLimitResult> {
     if (input.categoryId != null) {
-      const activeCount = await this.#dependencies.todoReadRepository.countCategoryUsage(
+      const activeCount = await this.#dependencies.todoRepository.countCategoryUsage(
         UserId.reconstitute(input.userId),
         TodoCategoryId.reconstitute(input.categoryId),
       );

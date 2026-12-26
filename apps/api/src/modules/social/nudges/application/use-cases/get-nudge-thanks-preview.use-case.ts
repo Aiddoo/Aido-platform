@@ -12,6 +12,7 @@ import {
   thanksTodoNotFound,
 } from "../nudges.errors.js";
 import type { NudgeInteractionConfigPort } from "../ports/nudge-interaction-config.port.js";
+import type { NudgeThanksReaderPort } from "../ports/nudge-thanks.reader.port.js";
 import type { NudgeReaderPort } from "../ports/nudge.reader.port.js";
 import type { NudgeThanksPreviewReadModel } from "../read-models/nudge-interaction.read-model.js";
 
@@ -26,9 +27,9 @@ export interface GetNudgeThanksPreviewQuery {
 }
 
 export interface GetNudgeThanksPreviewDependencies {
-  readonly nudgeReader: Pick<
-    NudgeReaderPort,
-    | "findInteraction"
+  readonly nudgeReader: Pick<NudgeReaderPort, "findInteraction">;
+  readonly thanksReader: Pick<
+    NudgeThanksReaderPort,
     | "findInteractionTodo"
     | "findLastReceivedNudgeId"
     | "countThankedRecipients"
@@ -55,13 +56,13 @@ export class GetNudgeThanksPreviewUseCase {
   }
 
   async execute(query: GetNudgeThanksPreviewQuery): Promise<NudgeThanksPreviewReadModel> {
-    const { nudgeReader, interactionConfig } = this.#dependencies;
+    const { thanksReader, interactionConfig } = this.#dependencies;
     if (!interactionConfig.isEnabled) {
       throw nudgeInteractionDisabled();
     }
     const ownerId = UserId.reconstitute(query.userId);
     const todoId = TodoId.reconstitute(query.todoId);
-    const todo = await nudgeReader.findInteractionTodo(todoId, ownerId);
+    const todo = await thanksReader.findInteractionTodo(todoId, ownerId);
     if (todo == null) {
       throw thanksTodoNotFound();
     }
@@ -81,7 +82,7 @@ export class GetNudgeThanksPreviewUseCase {
     query: GetNudgeThanksPreviewQuery,
     { ownerId, todoId, canListRecipients }: ThanksPreviewTarget,
   ): Promise<NudgeThanksPreviewReadModel> {
-    const { nudgeReader, mutualFriendReader } = this.#dependencies;
+    const { nudgeReader, thanksReader, mutualFriendReader } = this.#dependencies;
     // 다음 페이지는 첫 미리보기 시점의 마지막 콕까지만 보여 그 사이 새 콕이 끼어들지 않게 한다
     if (query.throughNudgeId != null) {
       const cutoff = await nudgeReader.findInteraction(
@@ -94,10 +95,10 @@ export class GetNudgeThanksPreviewUseCase {
     }
     const [throughNudgeId, thankedRecipientCount, lastThankedAt] = await Promise.all([
       query.throughNudgeId == null
-        ? nudgeReader.findLastReceivedNudgeId(todoId, ownerId)
+        ? thanksReader.findLastReceivedNudgeId(todoId, ownerId)
         : NudgeId.reconstitute(query.throughNudgeId),
-      nudgeReader.countThankedRecipients(todoId, ownerId),
-      nudgeReader.findLastThankedAt(todoId, ownerId),
+      thanksReader.countThankedRecipients(todoId, ownerId),
+      thanksReader.findLastThankedAt(todoId, ownerId),
     ]);
     const preview = { todoId: query.todoId, thankedRecipientCount, lastThankedAt };
     if (throughNudgeId == null || !canListRecipients) {
@@ -117,7 +118,7 @@ export class GetNudgeThanksPreviewUseCase {
       friendIds,
     };
     if (query.limit == null) {
-      const recipients = await nudgeReader.listAllThanksRecipients(candidateQuery);
+      const recipients = await thanksReader.listAllThanksRecipients(candidateQuery);
       return {
         ...preview,
         throughNudgeId: throughNudgeId.value,
@@ -127,12 +128,12 @@ export class GetNudgeThanksPreviewUseCase {
     }
 
     const [page, totalRecipients] = await Promise.all([
-      nudgeReader.listThanksRecipients({
+      thanksReader.listThanksRecipients({
         ...candidateQuery,
         afterNudgeId: query.cursor == null ? null : NudgeId.reconstitute(query.cursor),
         size: query.limit,
       }),
-      nudgeReader.countThanksRecipients(candidateQuery),
+      thanksReader.countThanksRecipients(candidateQuery),
     ]);
     return {
       ...preview,

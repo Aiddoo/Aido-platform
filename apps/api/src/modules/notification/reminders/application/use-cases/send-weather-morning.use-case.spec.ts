@@ -22,6 +22,7 @@ import {
   timezoneContextAt,
 } from "../../domain/local-clock.domain-service.js";
 import type { ReminderWeatherReportReaderPort } from "../ports/reminder-weather-report.reader.port.js";
+import { SendWeatherLocationNoticeUseCase } from "./send-weather-location-notice.use-case.js";
 import { SendWeatherMorningUseCase } from "./send-weather-morning.use-case.js";
 
 const HOUR_MS = 60 * 60_000;
@@ -92,6 +93,10 @@ describe("SendWeatherMorningUseCase — 아침 날씨 알림", () => {
       todoReader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,
+      locationNotice: new SendWeatherLocationNoticeUseCase({
+        notificationPublisher: publisher.batch,
+        notificationHistoryReader: history,
+      }),
       weatherReportReader: weatherReports,
       clock: new FixedClock(Temporal.Instant.fromEpochMilliseconds(NOW.getTime())),
       logger,
@@ -416,6 +421,10 @@ describe("SendWeatherMorningUseCase + weather v2 리포트 — 공급자 호출 
       todoReader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: new StubNotificationHistoryReader(),
+      locationNotice: new SendWeatherLocationNoticeUseCase({
+        notificationPublisher: publisher.batch,
+        notificationHistoryReader: new StubNotificationHistoryReader(),
+      }),
       weatherReportReader: weatherReportReaderAt(
         new ReadWeatherReportsUseCase({
           readWeatherReport: new ReadWeatherReportUseCase({

@@ -156,7 +156,7 @@ for (const minute of minutesToSweep({ lastCompletedAt, now: clock.now(), maxCatc
 
 - `SweepCursorPort`(`shared/application/ports`)는 활성 UoW 트랜잭션에 쓰므로 분 처리와 커서 갱신을 같은 UoW에 넣으면 함께 커밋된다.
 - `minutesToSweep`(`shared/application/minutes-to-sweep.ts`)은 처음이면 지금 분만, 시계가 거꾸로 가면 지금 분만, 이미 지금 분을 끝냈으면 빈 목록을 준다.
-- `SweepTimezoneRemindersUseCase`가 분마다 처리 뒤 커서를 옮기고, 15분을 넘은 분은 `late-over-15m` 사유와 건너뛴 분 수를 남긴다. `todo-reminder.v1` 작업도 의도한 발송 시각(할 일 시각 - 단계 리드)보다 15분 넘게 늦으면 같은 사유로, 할 일 시각이 됐으면 `todo-started`로 건너뛴다. 마지막 발송 시각은 min(발송 시각 + 15분, 할 일 시각)이라 10분 단계는 10분까지만 늦을 수 있다(`reminderLateSkipReason`).
+- `SweepTimezoneRemindersUseCase`가 분마다 `DispatchDueRemindersUseCase`(그 분의 시간대별 발송)를 부르고 처리 뒤 커서를 옮기며, 15분을 넘은 분은 `late-over-15m` 사유와 건너뛴 분 수를 남긴다. `todo-reminder.v1` 작업도 의도한 발송 시각(할 일 시각 - 단계 리드)보다 15분 넘게 늦으면 같은 사유로, 할 일 시각이 됐으면 `todo-started`로 건너뛴다. 마지막 발송 시각은 min(발송 시각 + 15분, 할 일 시각)이라 10분 단계는 10분까지만 늦을 수 있다(`reminderLateSkipReason`).
 
 **같은 분에 몰리는 리마인더**: `batchSize` 없이 15초 폴링이면 프로세스 전체가 분당 4건만 꺼내 같은 분의 60번째쯤부터 늦음 한도에 걸린다. `todo-reminder.v1`은 worker 하나(`localConcurrency: 1`, 앱 풀 연결 하나)가 20건씩 꺼내고 묶음이 차면 쉬지 않고 다음을 꺼낸다. 묶음마다 할 일·언어를 한 번씩 읽고 리마인더를 `publishBatch` 한 번(한 트랜잭션, 유니크 인덱스 + `onConflictDoNothing`)으로 넣는다. 발송은 `deliveryMode: "SINGLE"`로 단건 경로를 그대로 타 설정 행이 없는 사용자도 단건 publish처럼 기본 설정으로 받는다. 늦음·휴면 판단은 작업마다 하고, 묶음 발행이 실패하면 한 건씩 다시 보내 막은 작업만 실패로 돌려준다.
 

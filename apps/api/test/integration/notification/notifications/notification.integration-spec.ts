@@ -16,6 +16,7 @@ import { MarketingConsentReconfirmPort } from "#api/modules/notification/notific
 import { NotificationDeduplicationPort } from "#api/modules/notification/notifications/application/ports/notification-deduplication.port";
 import { UnreadNotificationCountReaderPort } from "#api/modules/notification/notifications/application/ports/unread-notification-count.reader.port";
 import type { InboxNotificationReadModel } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
+import { AttachTodoTargetsUseCase } from "#api/modules/notification/notifications/application/use-cases/attach-todo-targets.use-case";
 import { GetUnreadNotificationCountUseCase } from "#api/modules/notification/notifications/application/use-cases/get-unread-notification-count.use-case";
 import { ListNotificationsUseCase } from "#api/modules/notification/notifications/application/use-cases/list-notifications.use-case";
 import { MarkAllNotificationsReadUseCase } from "#api/modules/notification/notifications/application/use-cases/mark-all-notifications-read.use-case";
@@ -74,6 +75,7 @@ import { MutationLockPort } from "#api/shared/application/ports/mutation-lock.po
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { StubPushRateLimiter } from "#test/doubles/notification/stub-push-rate-limiter";
 import { NoCacheStore } from "#test/doubles/platform/no-cache-store";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 import { createUserPreferenceRowFixture } from "#test/fixtures/identity/user-preference-row.fixture";
@@ -87,18 +89,20 @@ import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database
 import type { UserPreference } from "#test/types/database-rows";
 
 function buildNotificationTestApi(module: TestingModule) {
-  const todoTargetReader = { listTodoTargets: () => Promise.resolve(new Map()) };
+  const attachTodoTargets = new AttachTodoTargetsUseCase({
+    todoTargetReader: { listTodoTargets: () => Promise.resolve(new Map()) },
+  });
   const publisher = new PublishNotificationUseCase({
     sendNotification: module.get(SendNotificationUseCase),
-    todoTargetReader,
+    attachTodoTargets,
   });
   const deduplicatedPublisher = new PublishDeduplicatedNotificationUseCase({
     sendNotificationWithDeduplication: module.get(SendNotificationWithDeduplicationUseCase),
-    todoTargetReader,
+    attachTodoTargets,
   });
   const batchPublisher = new PublishNotificationBatchUseCase({
     sendBatchNotification: module.get(SendBatchNotificationUseCase),
-    todoTargetReader,
+    attachTodoTargets,
   });
   const getNotificationsUseCase = module.get(ListNotificationsUseCase);
   const getUnreadCountUseCase = module.get(GetUnreadNotificationCountUseCase);
@@ -310,16 +314,7 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
             addMembers: vi.fn().mockResolvedValue(undefined),
           },
         },
-        {
-          provide: PushRateLimiterPort,
-          useValue: {
-            reserveGeneral: vi.fn().mockResolvedValue(false),
-            reserveEngagement: vi.fn().mockResolvedValue(false),
-            reserveBatch: vi
-              .fn()
-              .mockImplementation(async (requests: unknown[]) => requests.map(() => false)),
-          },
-        },
+        { provide: PushRateLimiterPort, useValue: new StubPushRateLimiter() },
       ],
     }).compile();
     suppressLogger();

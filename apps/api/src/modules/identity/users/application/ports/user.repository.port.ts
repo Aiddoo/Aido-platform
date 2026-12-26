@@ -35,8 +35,7 @@ export abstract class UserRepositoryPort {
   abstract findByEmail(email: string): Promise<User | null>;
   abstract findById(id: UserId): Promise<User | null>;
   abstract findByIdWithProfile(id: UserId): Promise<UserProfileReadModel | null>;
-  /** 아직 아무도 쓰지 않은 사용자 태그 */
-  abstract nextUserTag(): Promise<string>;
+  abstract existsByUserTag(userTag: string): Promise<boolean>;
   abstract createProfile(
     userId: UserId,
     data: { name?: string; profileImage?: string },

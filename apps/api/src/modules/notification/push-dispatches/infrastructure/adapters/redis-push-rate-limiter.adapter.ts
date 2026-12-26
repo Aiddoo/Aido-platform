@@ -8,6 +8,7 @@ import type {
   EngagementPushRateLimitRequest,
   GeneralPushRateLimitRequest,
   PushRateLimitRequest,
+  PushRateLimitReservation,
   PushRateLimiterPort,
 } from "../../application/ports/push-rate-limiter.port.js";
 import type { PushDispatchId } from "../../domain/push-dispatch-id.vo.js";
@@ -162,6 +163,11 @@ const BATCH_LIMIT_SCRIPT = `
   return results
 `;
 
+// 스크립트는 막혔을 때만 1을 준다. 그 밖의 답은 예약된 것으로 봐 발송을 막지 않는다
+function toReservation(scriptResult: unknown): PushRateLimitReservation {
+  return scriptResult === 1 ? "limited" : "reserved";
+}
+
 function isRateLimitResult(value: unknown, expectedLength: number): value is Array<0 | 1> {
   return (
     Array.isArray(value) &&
@@ -187,11 +193,13 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
     this.#redis = redis;
   }
 
-  async reserveGeneral(request: GeneralPushRateLimitRequest): Promise<boolean> {
+  async reserveGeneral(request: GeneralPushRateLimitRequest): Promise<PushRateLimitReservation> {
     return this.#reserveGeneral(request.userId.value, this.#reservationId(request.dispatchId));
   }
 
-  async reserveEngagement(request: EngagementPushRateLimitRequest): Promise<boolean> {
+  async reserveEngagement(
+    request: EngagementPushRateLimitRequest,
+  ): Promise<PushRateLimitReservation> {
     return this.#reserveEngagement(
       request.userId.value,
       request.localDate,
@@ -199,7 +207,9 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
     );
   }
 
-  async reserveBatch(requests: readonly PushRateLimitRequest[]): Promise<readonly boolean[]> {
+  async reserveBatch(
+    requests: readonly PushRateLimitRequest[],
+  ): Promise<readonly PushRateLimitReservation[]> {
     if (requests.length === 0) {
       return [];
     }
@@ -240,16 +250,16 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
           "PUSH_BATCH_RATE_LIMIT",
           new Error("Redis rate-limit batch returned an invalid result"),
         );
-        return requests.map(() => false);
+        return requests.map(() => "reserved");
       }
-      return result.map((item) => item === 1);
+      return result.map(toReservation);
     } catch (error) {
       this.#errorSampler.warn("PUSH_BATCH_RATE_LIMIT", error);
-      return requests.map(() => false);
+      return requests.map(() => "reserved");
     }
   }
 
-  async #reserveGeneral(userId: string, reservationId: string): Promise<boolean> {
+  async #reserveGeneral(userId: string, reservationId: string): Promise<PushRateLimitReservation> {
     const key = PushRateLimiterKeys.general(userId);
     const reservationKey = PushRateLimiterKeys.generalReservation(userId, reservationId);
     const now = Date.now();
@@ -269,11 +279,11 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
         RESERVATION_TTL_MS,
       );
 
-      return result === 1;
+      return toReservation(result);
     } catch (error) {
       this.#errorSampler.warn("PUSH_RATE_LIMIT", error);
       // fail-open: Redis 장애 시 발송 허용
-      return false;
+      return "reserved";
     }
   }
 
@@ -281,7 +291,7 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
     userId: string,
     localDate: string,
     reservationId: string,
-  ): Promise<boolean> {
+  ): Promise<PushRateLimitReservation> {
     const key = PushRateLimiterKeys.engagement(userId, localDate);
     const reservationKey = PushRateLimiterKeys.engagementReservation(userId, reservationId);
     try {
@@ -297,10 +307,10 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
         reservationId,
         RESERVATION_TTL_MS,
       );
-      return result === 1;
+      return toReservation(result);
     } catch (error) {
       this.#errorSampler.warn("PUSH_ENGAGEMENT_LIMIT", error);
-      return false;
+      return "reserved";
     }
   }
 

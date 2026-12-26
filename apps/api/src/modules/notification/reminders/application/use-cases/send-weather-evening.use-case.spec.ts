@@ -10,6 +10,7 @@ import { createWeatherReportFixture } from "#test/fixtures/weather/weather-repor
 
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { SendWeatherEveningUseCase } from "./send-weather-evening.use-case.js";
+import { SendWeatherLocationNoticeUseCase } from "./send-weather-location-notice.use-case.js";
 
 const HOUR_MS = 60 * 60_000;
 /** 서울 2026-11-02 20:00 */
@@ -66,6 +67,10 @@ describe("SendWeatherEveningUseCase — 저녁 날씨 알림", () => {
       reader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,
+      locationNotice: new SendWeatherLocationNoticeUseCase({
+        notificationPublisher: publisher.batch,
+        notificationHistoryReader: history,
+      }),
       weatherReportReader: weatherReports,
       clock: new FixedClock(Temporal.Instant.fromEpochMilliseconds(NOW.getTime())),
       logger: new SilentLogger(),

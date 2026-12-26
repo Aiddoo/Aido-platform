@@ -1,3 +1,5 @@
+import { zip } from "es-toolkit";
+
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { localDateIn, resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
@@ -45,12 +47,16 @@ export class ReserveBatchPushRateLimitsUseCase {
     const reservable = candidates.filter(
       (candidate) => !isGeneralRateLimitExemptNotification(candidate.data.type),
     );
-    const limited = await this.#dependencies.rateLimiter.reserveBatch(
+    const reservations = await this.#dependencies.rateLimiter.reserveBatch(
       reservable.map((candidate) =>
         this.#createRateLimitRequest(candidate, recipients.get(candidate.data.userId)),
       ),
     );
-    const limitedCandidates = new Set(reservable.filter((_, index) => limited[index]));
+    const limitedCandidates = new Set(
+      zip(reservable, reservations)
+        .filter(([, reservation]) => reservation === "limited")
+        .map(([candidate]) => candidate),
+    );
 
     return candidates.map((candidate) =>
       limitedCandidates.has(candidate)

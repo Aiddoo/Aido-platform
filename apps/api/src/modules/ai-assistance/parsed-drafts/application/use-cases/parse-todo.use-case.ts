@@ -15,8 +15,7 @@ import {
 } from "../../../ai-generations/application/ai-generations.log-events.js";
 import { generateWithPrompt } from "../../../ai-generations/application/messages/prompt-definition.messages.js";
 import type { AiGeneratorPort } from "../../../ai-generations/application/ports/ai-generator.port.js";
-import type { UserLocalePreferenceReaderPort } from "../../../ai-generations/application/ports/user-locale-preference.reader.port.js";
-import { resolveRequestLocale } from "../../../ai-generations/application/request-locale.mapper.js";
+import type { ResolveRequestLocaleUseCase } from "../../../ai-generations/application/use-cases/resolve-request-locale.use-case.js";
 import { parseTodoPrompt } from "../messages/parse-todo-prompt.messages.js";
 import { toParseMeta } from "../parse-meta.mapper.js";
 import type { ChargedGenerationPort } from "../ports/charged-generation.port.js";
@@ -30,7 +29,7 @@ export interface ParseTodoCommand {
   /** X-Timezone 헤더. 없으면 저장된 사용자 시간대를 쓴다. */
   readonly timezone: string | undefined;
   readonly categoryId: number | undefined;
-  /** Accept-Language 헤더가 고른 언어. null이면 저장된 사용자 언어를 쓴다(resolveRequestLocale). */
+  /** Accept-Language 헤더가 고른 언어. null이면 저장된 사용자 언어를 쓴다(ResolveRequestLocaleUseCase). */
   readonly requestedLocale: SupportedLocale | null;
   /** 앱이 연결을 끊으면 AI 호출을 멈추고 환불한다. */
   readonly signal?: AbortSignal;
@@ -48,7 +47,7 @@ interface ParseTodoDependencies {
   readonly quota: Pick<QuotaLedgerPort, "reserve">;
   readonly chargedGeneration: Pick<ChargedGenerationPort, "settle">;
   readonly clock: ClockPort;
-  readonly localePreferenceReader: Pick<UserLocalePreferenceReaderPort, "read">;
+  readonly requestLocaleResolver: Pick<ResolveRequestLocaleUseCase, "execute">;
   readonly logger: Pick<ApplicationLoggerPort, "log" | "warn" | "error">;
 }
 
@@ -68,8 +67,7 @@ export class ParseTodoUseCase {
     const owner = UserId.reconstitute(command.userId);
     const startTime = this.#dependencies.clock.now().epochMilliseconds;
 
-    const { timezone, locale } = await resolveRequestLocale(
-      this.#dependencies.localePreferenceReader,
+    const { timezone, locale } = await this.#dependencies.requestLocaleResolver.execute(
       owner,
       command,
     );

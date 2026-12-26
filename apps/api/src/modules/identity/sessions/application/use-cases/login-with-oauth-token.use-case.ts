@@ -1,6 +1,5 @@
 import { type OAUTH_PROVIDERS, resolveSupportedLocale } from "@aido/api/vocabulary";
 
-import type { EntitlementCacheInvalidatorPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import {
   TRUSTED_EMAIL_PROVIDERS,
   type AccountProvider,
@@ -30,6 +29,7 @@ import type { RequestMetadata } from "../../../shared/domain/request-metadata.co
 import type { SecurityLogRepositoryPort } from "../../../users/application/ports/security-log.repository.port.js";
 import type { UserProfileInvalidatorPort } from "../../../users/application/ports/user-profile-invalidator.port.js";
 import type { UserRepositoryPort } from "../../../users/application/ports/user.repository.port.js";
+import type { PublishAccountRestoredUseCase } from "../../../users/application/use-cases/publish-account-restored.use-case.js";
 import type { RestoreAccountUseCase } from "../../../users/application/use-cases/restore-account.use-case.js";
 import { userNotFound } from "../../../users/application/users.errors.js";
 import { UserLogEvent } from "../../../users/application/users.log-events.js";
@@ -57,12 +57,11 @@ interface LoginWithOAuthTokenDependencies {
   readonly loginAttemptRepository: Pick<LoginAttemptRepositoryPort, "create">;
   readonly unitOfWork: UnitOfWorkPort;
   readonly cacheService: Pick<UserProfileInvalidatorPort, "invalidateUserProfile">;
-  // 탈퇴 유예 중에는 권한을 무료로 캐시하므로 되살리면 함께 비운다
-  readonly entitlementCache: Pick<EntitlementCacheInvalidatorPort, "invalidateEntitlements">;
   readonly issueLoginUseCase: Pick<IssueLoginUseCase, "execute">;
   readonly registerSocialUser: Pick<RegisterSocialUserUseCase, "execute">;
   readonly autoLinkOAuthAccount: Pick<AutoLinkOAuthAccountUseCase, "execute">;
   readonly restoreAccount: Pick<RestoreAccountUseCase, "execute">;
+  readonly publishAccountRestored: Pick<PublishAccountRestoredUseCase, "execute">;
   readonly clock: ClockPort;
   readonly logger: ApplicationLoggerPort;
 }
@@ -286,13 +285,8 @@ export class LoginWithOAuthTokenUseCase {
       return { userId, ...outcome };
     });
 
-    await Promise.all([
-      this.#dependencies.cacheService.invalidateUserProfile(user.id),
-      this.#dependencies.entitlementCache.invalidateEntitlements(user.id),
-    ]);
-    this.#dependencies.logger.log({
-      event: UserLogEvent.ACCOUNT_RESTORED,
-      userId,
+    await this.#dependencies.publishAccountRestored.execute({
+      userId: user.id,
       provider: options.provider,
     });
 

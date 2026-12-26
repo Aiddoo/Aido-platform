@@ -29,6 +29,7 @@ import { WeeklyAchievementStatsReaderPort } from "./application/ports/weekly-ach
 import { WeeklyAchievementWriterPort } from "./application/ports/weekly-achievement-writer.port.js";
 import { CatchUpChangedReminderHourUseCase } from "./application/use-cases/catch-up-changed-reminder-hour.use-case.js";
 import { DeliverQueuedSocialDigestUseCase } from "./application/use-cases/deliver-queued-social-digest.use-case.js";
+import { DispatchDueRemindersUseCase } from "./application/use-cases/dispatch-due-reminders.use-case.js";
 import { RecordReminderLateSkipUseCase } from "./application/use-cases/record-reminder-late-skip.use-case.js";
 import { SendEveningReminderUseCase } from "./application/use-cases/send-evening-reminder.use-case.js";
 import { SendLunchNudgeUseCase } from "./application/use-cases/send-lunch-nudge.use-case.js";
@@ -39,6 +40,7 @@ import { SendOnboardingUseCase } from "./application/use-cases/send-onboarding.u
 import { SendSocialDigestUseCase } from "./application/use-cases/send-social-digest.use-case.js";
 import { SendStreakAtRiskUseCase } from "./application/use-cases/send-streak-at-risk.use-case.js";
 import { SendWeatherEveningUseCase } from "./application/use-cases/send-weather-evening.use-case.js";
+import { SendWeatherLocationNoticeUseCase } from "./application/use-cases/send-weather-location-notice.use-case.js";
 import { SendWeatherMorningUseCase } from "./application/use-cases/send-weather-morning.use-case.js";
 import { SendWeeklyAchievementUseCase } from "./application/use-cases/send-weekly-achievement.use-case.js";
 import { SendWeeklyReportUseCase } from "./application/use-cases/send-weekly-report.use-case.js";
@@ -175,11 +177,16 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     notificationHistoryReader: NotificationHistoryReaderPort,
     logger: loggerFor(SendStreakAtRiskUseCase),
   }),
+  provideUseCase(SendWeatherLocationNoticeUseCase, {
+    notificationPublisher: PublishNotificationBatchUseCase,
+    notificationHistoryReader: NotificationHistoryReaderPort,
+  }),
   provideUseCase(SendWeatherMorningUseCase, {
     reader: WeatherReminderReaderPort,
     todoReader: WeatherBriefingTodoReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,
+    locationNotice: SendWeatherLocationNoticeUseCase,
     weatherReportReader: ReminderWeatherReportReaderPort,
     clock: ClockPort,
     logger: loggerFor(SendWeatherMorningUseCase),
@@ -188,6 +195,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     reader: WeatherReminderReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,
+    locationNotice: SendWeatherLocationNoticeUseCase,
     weatherReportReader: ReminderWeatherReportReaderPort,
     clock: ClockPort,
     logger: loggerFor(SendWeatherEveningUseCase),
@@ -199,12 +207,8 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     clock: ClockPort,
     logger: loggerFor(SnoozeTodoReminderUseCase),
   }),
-  provideUseCase(SweepTimezoneRemindersUseCase, {
-    preferenceReader: SchedulerPreferenceReaderPort,
+  provideUseCase(DispatchDueRemindersUseCase, {
     enqueuer: TimezoneReminderEnqueuerPort,
-    sweepCursor: SweepCursorPort,
-    exclusiveRunner: ExclusiveRunnerPort,
-    clock: ClockPort,
     morningReminder: SendMorningReminderUseCase,
     eveningReminder: SendEveningReminderUseCase,
     weeklyReport: SendWeeklyReportUseCase,
@@ -217,6 +221,13 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     onboarding: SendOnboardingUseCase,
     weatherMorning: SendWeatherMorningUseCase,
     weatherEvening: SendWeatherEveningUseCase,
+  }),
+  provideUseCase(SweepTimezoneRemindersUseCase, {
+    preferenceReader: SchedulerPreferenceReaderPort,
+    dueReminders: DispatchDueRemindersUseCase,
+    sweepCursor: SweepCursorPort,
+    exclusiveRunner: ExclusiveRunnerPort,
+    clock: ClockPort,
     logger: loggerFor(SweepTimezoneRemindersUseCase),
     alert: OperationalAlertPort,
   }),

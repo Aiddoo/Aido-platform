@@ -21,7 +21,7 @@ import type { NudgeInteractionTodoReadModel } from "../../application/read-model
 import { NudgeId } from "../../domain/nudge-id.vo.js";
 import type { NudgeTargetTodo } from "../../domain/nudge-target-todo.vo.js";
 import type { Nudge } from "../../domain/nudge.aggregate.js";
-import { listThanksCandidateIds } from "./drizzle-nudge.reader.js";
+import { listThanksCandidateIds } from "./drizzle-nudge-thanks.reader.js";
 import {
   toNudge,
   toNudgeInteractionTodoReadModel,

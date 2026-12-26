@@ -1,4 +1,3 @@
-import type { EntitlementCacheInvalidatorPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import type { LoginReadModel } from "#api/modules/identity/sessions/application/read-models/login.read-model";
 import { LOGIN_FAILURE_REASON } from "#api/modules/identity/sessions/domain/sessions.constants";
 import { LOGIN_ATTEMPT } from "#api/modules/identity/sessions/domain/sessions.constants";
@@ -17,11 +16,10 @@ import type { PasswordHasherPort } from "../../../linked-accounts/application/po
 import type { LinkedAccounts } from "../../../linked-accounts/domain/linked-accounts.aggregate.js";
 import type { SecurityLogRepositoryPort } from "../../../users/application/ports/security-log.repository.port.js";
 import type { UserMutationLockPort } from "../../../users/application/ports/user-mutation-lock.port.js";
-import type { UserProfileInvalidatorPort } from "../../../users/application/ports/user-profile-invalidator.port.js";
 import type { UserRepositoryPort } from "../../../users/application/ports/user.repository.port.js";
+import type { PublishAccountRestoredUseCase } from "../../../users/application/use-cases/publish-account-restored.use-case.js";
 import type { RestoreAccountUseCase } from "../../../users/application/use-cases/restore-account.use-case.js";
-import { invalidCredentials } from "../../../users/application/users.errors.js";
-import { UserLogEvent } from "../../../users/application/users.log-events.js";
+import { invalidCredentials, userNotFound } from "../../../users/application/users.errors.js";
 import type { User } from "../../../users/domain/user.aggregate.js";
 import { accountLocked } from "../../../users/domain/users.errors.js";
 import type {
@@ -40,7 +38,7 @@ export interface LoginWithPasswordCommand {
 }
 
 interface LoginWithPasswordDependencies {
-  readonly userRepository: Pick<UserRepositoryPort, "findByEmail">;
+  readonly userRepository: Pick<UserRepositoryPort, "findByEmail" | "findById">;
   readonly accountRepository: Pick<LinkedAccountsRepositoryPort, "findByUserId" | "save">;
   readonly userMutationLock: Pick<UserMutationLockPort, "lockById">;
   readonly loginAttemptRepository: Pick<
@@ -54,9 +52,7 @@ interface LoginWithPasswordDependencies {
   readonly securityLogRepository: Pick<SecurityLogRepositoryPort, "create">;
   readonly issueLoginUseCase: Pick<IssueLoginUseCase, "execute">;
   readonly restoreAccount: Pick<RestoreAccountUseCase, "execute">;
-  readonly cacheService: Pick<UserProfileInvalidatorPort, "invalidateUserProfile">;
-  // 탈퇴 유예 중에는 권한을 무료로 캐시하므로 되살리면 함께 비운다
-  readonly entitlementCache: Pick<EntitlementCacheInvalidatorPort, "invalidateEntitlements">;
+  readonly publishAccountRestored: Pick<PublishAccountRestoredUseCase, "execute">;
   readonly unitOfWork: UnitOfWorkPort;
   readonly clock: ClockPort;
   readonly logger: ApplicationLoggerPort;
@@ -203,6 +199,7 @@ export class LoginWithPasswordUseCase {
       assertStatusAllowsLogin(user.status, email);
     }
 
+    const role = needsRestore ? await this.#readLatestRole(user) : user.role;
     const result = await this.#dependencies.unitOfWork.run(async () => {
       if (needsRestore) {
         await this.#dependencies.restoreAccount.execute({
@@ -215,7 +212,7 @@ export class LoginWithPasswordUseCase {
       return this.#dependencies.issueLoginUseCase.execute({
         userId: user.id.value,
         email,
-        role: user.role,
+        role,
         provider: "CREDENTIAL",
         ip,
         userAgent,
@@ -224,13 +221,8 @@ export class LoginWithPasswordUseCase {
     });
 
     if (needsRestore) {
-      await Promise.all([
-        this.#dependencies.cacheService.invalidateUserProfile(user.id),
-        this.#dependencies.entitlementCache.invalidateEntitlements(user.id),
-      ]);
-      this.#dependencies.logger.log({
-        event: UserLogEvent.ACCOUNT_RESTORED,
-        userId: user.id.value,
+      await this.#dependencies.publishAccountRestored.execute({
+        userId: user.id,
         provider: "CREDENTIAL",
       });
     }
@@ -250,6 +242,15 @@ export class LoginWithPasswordUseCase {
       profileImage: result.profileImage,
       accountRestored: needsRestore,
     };
+  }
+
+  // 비밀번호를 확인하는 사이 역할이 바뀌었을 수 있어 최신 행의 역할로 토큰을 만든다
+  async #readLatestRole(user: User): Promise<User["role"]> {
+    const latest = await this.#dependencies.userRepository.findById(user.id);
+    if (latest == null) {
+      throw userNotFound(user.id.value);
+    }
+    return latest.role;
   }
 
   async #recordFailure(attempt: LoginAttemptContext, failureReason: string): Promise<void> {

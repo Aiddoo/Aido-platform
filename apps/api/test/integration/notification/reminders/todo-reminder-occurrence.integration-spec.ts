@@ -9,6 +9,7 @@ import { omit } from "es-toolkit";
 import { PgBoss } from "pg-boss";
 import { z } from "zod";
 
+import { AttachTodoTargetsUseCase } from "#api/modules/notification/notifications/application/use-cases/attach-todo-targets.use-case";
 import { PersistBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/persist-batch-notification.use-case";
 import { PublishNotificationBatchUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-notification-batch.use-case";
 import { SendBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-batch-notification.use-case";
@@ -34,6 +35,7 @@ import {
 import { DrizzleTodoReminderReader } from "#api/modules/notification/reminders/infrastructure/persistence/drizzle-todo-reminder.reader";
 import { notificationRetentionAssignmentsConfig } from "#api/modules/notification/retention-assignments/notification-retention-assignments.config";
 import { DrizzleTodoSeriesRepository } from "#api/modules/planning/todo-series/infrastructure/persistence/drizzle-todo-series.repository";
+import { ApplyOwnedTodoChangeUseCase } from "#api/modules/planning/todos/application/use-cases/apply-owned-todo-change.use-case";
 import { ApplyTodoEventsUseCase } from "#api/modules/planning/todos/application/use-cases/apply-todo-events.use-case";
 import { RebaseTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/rebase-todo-timezone.use-case";
 import { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/resolve-todo-timezone.use-case";
@@ -168,19 +170,24 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
     });
     const eventPublisher = { publish: async () => undefined };
     updateSchedule = new UpdateTodoScheduleUseCase({
-      todoRepository,
-      todoReadRepository: new DrizzleTodoReadRepository(transactionHost),
-      unitOfWork: uow,
-      mutationLock,
-      clock: new DateClock(),
       timezoneResolver: new ResolveTodoTimezoneUseCase({ ownerTimezone }),
-      todoCache,
-      applyTodoEvents: new ApplyTodoEventsUseCase({
-        reminderScheduler: reminderAdapter,
-        eventPublisher,
+      applyOwnedTodoChange: new ApplyOwnedTodoChangeUseCase({
+        todoRepository,
+        todoReadRepository: new DrizzleTodoReadRepository(transactionHost),
+        unitOfWork: uow,
+        mutationLock,
         clock: new DateClock(),
+        todoCache,
+        applyTodoEvents: new ApplyTodoEventsUseCase({
+          reminderScheduler: reminderAdapter,
+          eventPublisher,
+          clock: new DateClock(),
+        }),
+        logger: silentLogger,
       }),
-      logger: silentLogger,
+    });
+    const attachTodoTargets = new AttachTodoTargetsUseCase({
+      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
     });
     const publisher = new PublishNotificationUseCase({
       sendNotification: new SendNotificationUseCase({
@@ -193,7 +200,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
         afterCommitPublisher: { execute: () => undefined },
         logger: silentLogger,
       }),
-      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+      attachTodoTargets,
     });
     const batchPublisher = new PublishNotificationBatchUseCase({
       sendBatchNotification: new SendBatchNotificationUseCase({
@@ -208,7 +215,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
         unitOfWork: uow,
         afterCommitTasks: { register: () => undefined },
       }),
-      todoTargetReader: new DrizzleNotificationTodoTargetReader(transactionHost),
+      attachTodoTargets,
     });
     const readerModule = await Test.createTestingModule({
       providers: [

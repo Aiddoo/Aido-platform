@@ -69,7 +69,7 @@ describe.each([
     ]);
 
     // Then
-    expect(result).toEqual([false, true, false]);
+    expect(result).toEqual(["reserved", "limited", "reserved"]);
     expect(evaluate).toHaveBeenCalledTimes(1);
   });
 
@@ -85,7 +85,7 @@ describe.each([
     ]);
 
     // Then
-    expect(result).toEqual([false, false]);
+    expect(result).toEqual(["reserved", "reserved"]);
   });
 
   it("빈 배치는 Redis를 호출하지 않는다", async () => {
@@ -123,7 +123,7 @@ describe.each([
     ]);
 
     // Then
-    expect(result).toEqual([true]);
+    expect(result).toEqual(["limited"]);
     expect(await redis.zcard(`push-rate:${TEST_CUID.USER_1}`)).toBe(0);
   });
 
@@ -138,11 +138,11 @@ describe.each([
     };
 
     // When
-    await expect(limiter.reserveBatch([request])).resolves.toEqual([false]);
-    await expect(limiter.reserveBatch([request])).resolves.toEqual([false]);
+    await expect(limiter.reserveBatch([request])).resolves.toEqual(["reserved"]);
+    await expect(limiter.reserveBatch([request])).resolves.toEqual(["reserved"]);
     await expect(
       limiter.reserveBatch([{ ...request, dispatchId: PushDispatchId.reconstitute(502) }]),
-    ).resolves.toEqual([true]);
+    ).resolves.toEqual(["limited"]);
 
     // Then
     expect(await redis.zcard(`push-rate:${TEST_CUID.USER_1}`)).toBe(1);
@@ -162,10 +162,10 @@ describe.each([
     const engagement = { ...general, localDate: "2026-07-16" };
 
     // When
-    await expect(limiter.reserveGeneral(general)).resolves.toBe(false);
-    await expect(limiter.reserveEngagement(engagement)).resolves.toBe(false);
-    await expect(limiter.reserveGeneral(general)).resolves.toBe(false);
-    await expect(limiter.reserveEngagement(engagement)).resolves.toBe(false);
+    await expect(limiter.reserveGeneral(general)).resolves.toBe("reserved");
+    await expect(limiter.reserveEngagement(engagement)).resolves.toBe("reserved");
+    await expect(limiter.reserveGeneral(general)).resolves.toBe("reserved");
+    await expect(limiter.reserveEngagement(engagement)).resolves.toBe("reserved");
 
     // Then
     expect(await redis.zcard(`push-rate:${TEST_CUID.USER_1}`)).toBe(1);
@@ -183,7 +183,7 @@ describe.each([
       engagementLocalDate: "2026-07-15",
       dispatchId: PushDispatchId.reconstitute(701),
     };
-    await expect(limiter.reserveBatch([original])).resolves.toEqual([false]);
+    await expect(limiter.reserveBatch([original])).resolves.toEqual(["reserved"]);
 
     // When
     vi.setSystemTime(Date.now() + 5 * 60 * 60 * 1000);
@@ -195,7 +195,7 @@ describe.each([
           dispatchId: PushDispatchId.reconstitute(702),
         },
       ]),
-    ).resolves.toEqual([false]);
+    ).resolves.toEqual(["reserved"]);
     vi.setSystemTime(Date.now() + 4 * 60 * 60 * 1000);
     await expect(
       limiter.reserveBatch([
@@ -205,12 +205,12 @@ describe.each([
           dispatchId: PushDispatchId.reconstitute(703),
         },
       ]),
-    ).resolves.toEqual([false]);
+    ).resolves.toEqual(["reserved"]);
 
     // Then
     await expect(
       limiter.reserveBatch([{ ...original, engagementLocalDate: "2026-07-16" }]),
-    ).resolves.toEqual([false]);
+    ).resolves.toEqual(["reserved"]);
     await expect(
       limiter.reserveBatch([
         {
@@ -219,7 +219,7 @@ describe.each([
           dispatchId: PushDispatchId.reconstitute(704),
         },
       ]),
-    ).resolves.toEqual([true]);
+    ).resolves.toEqual(["limited"]);
     expect(
       await redis.exists(`push-rate-reservation:general:${TEST_CUID.USER_1}:push-dispatch-701`),
     ).toBe(1);
@@ -236,7 +236,7 @@ describe.each([
       userId: UserId.reconstitute(TEST_CUID.USER_1),
       dispatchId: PushDispatchId.reconstitute(801),
     };
-    await expect(limiter.reserveGeneral(reserved)).resolves.toBe(false);
+    await expect(limiter.reserveGeneral(reserved)).resolves.toBe("reserved");
 
     // When
     vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000);
@@ -246,7 +246,7 @@ describe.each([
           userId: UserId.reconstitute(TEST_CUID.USER_1),
           dispatchId: PushDispatchId.reconstitute(900 + index),
         }),
-      ).resolves.toBe(false);
+      ).resolves.toBe("reserved");
     }
 
     // Then
@@ -255,10 +255,10 @@ describe.each([
         userId: UserId.reconstitute(TEST_CUID.USER_1),
         dispatchId: PushDispatchId.reconstitute(999),
       }),
-    ).resolves.toBe(true);
-    await expect(limiter.reserveGeneral(reserved)).resolves.toBe(false);
+    ).resolves.toBe("limited");
+    await expect(limiter.reserveGeneral(reserved)).resolves.toBe("reserved");
     await expect(limiter.reserveEngagement({ ...reserved, localDate: "2026-07-16" })).resolves.toBe(
-      false,
+      "reserved",
     );
   });
 });

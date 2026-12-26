@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 
 import { User } from "#api/modules/identity/users/domain/user.aggregate";
-import { RandomUserTagGeneratorAdapter } from "#api/modules/identity/users/infrastructure/adapters/user-tag-generator.adapter";
 import { DrizzleUserRepository } from "#api/modules/identity/users/infrastructure/persistence/drizzle-user.repository";
 import { user } from "#api/platform/database/schema/index";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -31,11 +30,7 @@ describe("DrizzleUserRepository (실제 PostgreSQL)", () => {
 
   function createRepository(): DrizzleUserRepository {
     const { transactionHost } = createDatabaseTransactionFixture(client);
-    return new DrizzleUserRepository(
-      transactionHost,
-      new DateClock(),
-      new RandomUserTagGeneratorAdapter(),
-    );
+    return new DrizzleUserRepository(transactionHost, new DateClock());
   }
 
   describeUserRepositoryContract(async () => createRepository());
@@ -46,7 +41,7 @@ describe("DrizzleUserRepository (실제 PostgreSQL)", () => {
     const created = User.create({
       id: UserId.generate(),
       email: "created-at@example.com",
-      userTag: await repository.nextUserTag(),
+      userTag: "CREATED2",
       status: "ACTIVE",
       emailVerifiedAt: null,
       now: CREATED_AT,

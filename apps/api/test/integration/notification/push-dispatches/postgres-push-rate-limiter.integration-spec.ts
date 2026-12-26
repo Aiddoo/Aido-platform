@@ -92,8 +92,8 @@ describe("PostgresPushRateLimiterAdapter (실제 PostgreSQL)", () => {
     });
 
     // Then
-    expect(firstDecision).toBe(false);
-    expect(retriedDecision).toBe(false);
+    expect(firstDecision).toBe("reserved");
+    expect(retriedDecision).toBe("reserved");
     await expect(
       countReservations(
         and(
@@ -116,7 +116,7 @@ describe("PostgresPushRateLimiterAdapter (실제 PostgreSQL)", () => {
           dispatchId: PushDispatchId.reconstitute(dispatchId),
           userId: UserId.reconstitute(userId),
         }),
-      ).resolves.toBe(false);
+      ).resolves.toBe("reserved");
     }
 
     // When
@@ -130,7 +130,7 @@ describe("PostgresPushRateLimiterAdapter (실제 PostgreSQL)", () => {
     );
 
     // Then
-    expect(decisions.toSorted()).toEqual([false, true]);
+    expect(decisions.toSorted()).toEqual(["limited", "reserved"]);
     await expect(
       countReservations(
         and(
@@ -170,8 +170,8 @@ describe("PostgresPushRateLimiterAdapter (실제 PostgreSQL)", () => {
     });
 
     // Then
-    expect(withinInterval).toBe(true);
-    expect(afterInterval).toBe(false);
+    expect(withinInterval).toBe("limited");
+    expect(afterInterval).toBe("reserved");
   });
 
   it("배치 예약은 서로 다른 사용자를 한 트랜잭션에서 일반·engagement로 저장한다", async () => {
@@ -195,7 +195,7 @@ describe("PostgresPushRateLimiterAdapter (실제 PostgreSQL)", () => {
     ]);
 
     // Then
-    expect(decisions).toEqual([false, false]);
+    expect(decisions).toEqual(["reserved", "reserved"]);
     await expect(countReservations()).resolves.toBe(3);
   });
 
@@ -223,7 +223,7 @@ describe("PostgresPushRateLimiterAdapter (실제 PostgreSQL)", () => {
     );
 
     // Then
-    expect(decisions).toEqual([false, true, false, true]);
+    expect(decisions).toEqual(["reserved", "limited", "reserved", "limited"]);
     await expect(
       countReservations(
         and(

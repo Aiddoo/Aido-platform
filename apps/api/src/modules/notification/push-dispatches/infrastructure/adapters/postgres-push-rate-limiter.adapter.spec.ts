@@ -43,7 +43,7 @@ describe("PostgresPushRateLimiterAdapter 재시도", () => {
     const transaction = vi
       .spyOn(database, "transaction")
       .mockRejectedValueOnce(sqlQueryError("40001"))
-      .mockResolvedValueOnce([false]);
+      .mockResolvedValueOnce(["reserved"]);
     const limiter = new PostgresPushRateLimiterAdapter(database, new DateClock());
     // When
     const decision = limiter.reserveGeneral({
@@ -55,7 +55,7 @@ describe("PostgresPushRateLimiterAdapter 재시도", () => {
     await vi.advanceTimersByTimeAsync(20);
     // Then
     expect(attemptsBeforeBackoff).toBe(1);
-    await expect(decision).resolves.toBe(false);
+    await expect(decision).resolves.toBe("reserved");
     expect(transaction).toHaveBeenCalledTimes(2);
   });
 

@@ -4,6 +4,7 @@ import type {
   EngagementPushRateLimitRequest,
   GeneralPushRateLimitRequest,
   PushRateLimitRequest,
+  PushRateLimitReservation,
   PushRateLimiterPort,
 } from "../../application/ports/push-rate-limiter.port.js";
 import type { PushDispatchId } from "../../domain/push-dispatch-id.vo.js";
@@ -39,11 +40,13 @@ export class InMemoryPushRateLimiterAdapter implements PushRateLimiterPort {
   readonly #generalReservations = createWindowStore<number>(ENGAGEMENT.RETENTION_MS);
   readonly #engagementReservations = createWindowStore<number>(ENGAGEMENT.RETENTION_MS);
 
-  async reserveGeneral(request: GeneralPushRateLimitRequest): Promise<boolean> {
+  async reserveGeneral(request: GeneralPushRateLimitRequest): Promise<PushRateLimitReservation> {
     return this.#reserveGeneral(request.userId.value, this.#reservationId(request.dispatchId));
   }
 
-  async reserveEngagement(request: EngagementPushRateLimitRequest): Promise<boolean> {
+  async reserveEngagement(
+    request: EngagementPushRateLimitRequest,
+  ): Promise<PushRateLimitReservation> {
     return this.#reserveEngagement(
       request.userId.value,
       request.localDate,
@@ -51,8 +54,10 @@ export class InMemoryPushRateLimiterAdapter implements PushRateLimiterPort {
     );
   }
 
-  async reserveBatch(requests: readonly PushRateLimitRequest[]): Promise<readonly boolean[]> {
-    const results: boolean[] = [];
+  async reserveBatch(
+    requests: readonly PushRateLimitRequest[],
+  ): Promise<readonly PushRateLimitReservation[]> {
+    const results: PushRateLimitReservation[] = [];
     for (const request of requests) {
       const now = Date.now();
       const reservationId = this.#reservationId(request.dispatchId);
@@ -77,7 +82,7 @@ export class InMemoryPushRateLimiterAdapter implements PushRateLimiterPort {
       );
       this.#pushTimestamps.set(request.userId.value, generalTimestamps);
       if (!generalReserved && generalTimestamps.length >= GENERAL.MAX) {
-        results.push(true);
+        results.push("limited");
         continue;
       }
 
@@ -91,7 +96,7 @@ export class InMemoryPushRateLimiterAdapter implements PushRateLimiterPort {
         (engagementTimestamps.length >= ENGAGEMENT.DAILY_MAX ||
           (lastEngagement != null && now - lastEngagement < ENGAGEMENT.MIN_INTERVAL_MS));
       if (engagementLimited) {
-        results.push(true);
+        results.push("limited");
         continue;
       }
 
@@ -114,39 +119,39 @@ export class InMemoryPushRateLimiterAdapter implements PushRateLimiterPort {
           now + ENGAGEMENT.RETENTION_MS,
         );
       }
-      results.push(false);
+      results.push("reserved");
     }
     return results;
   }
 
-  async #reserveGeneral(userId: string, reservationId: string): Promise<boolean> {
+  async #reserveGeneral(userId: string, reservationId: string): Promise<PushRateLimitReservation> {
     const now = Date.now();
     const windowStart = now - GENERAL.WINDOW_MS;
     if (this.#hasReservation(this.#generalReservations, `${userId}:${reservationId}`, now)) {
-      return false;
+      return "reserved";
     }
 
     const filtered = (this.#pushTimestamps.get(userId) ?? []).filter((t) => t > windowStart);
     this.#pushTimestamps.set(userId, filtered);
 
     if (filtered.length >= GENERAL.MAX) {
-      return true;
+      return "limited";
     }
 
     filtered.push(now);
     this.#generalReservations.set(`${userId}:${reservationId}`, now + ENGAGEMENT.RETENTION_MS);
-    return false;
+    return "reserved";
   }
 
   async #reserveEngagement(
     userId: string,
     localDate: string,
     reservationId: string,
-  ): Promise<boolean> {
+  ): Promise<PushRateLimitReservation> {
     const key = `${userId}:${localDate}`;
     const now = Date.now();
     if (this.#hasReservation(this.#engagementReservations, `${userId}:${reservationId}`, now)) {
-      return false;
+      return "reserved";
     }
     const timestamps = this.#engagementTimestamps.get(key) ?? [];
     const last = timestamps.at(-1);
@@ -154,12 +159,12 @@ export class InMemoryPushRateLimiterAdapter implements PushRateLimiterPort {
       timestamps.length >= ENGAGEMENT.DAILY_MAX ||
       (last != null && now - last < ENGAGEMENT.MIN_INTERVAL_MS)
     ) {
-      return true;
+      return "limited";
     }
     timestamps.push(now);
     this.#engagementTimestamps.set(key, timestamps);
     this.#engagementReservations.set(`${userId}:${reservationId}`, now + ENGAGEMENT.RETENTION_MS);
-    return false;
+    return "reserved";
   }
 
   #hasReservation(reservations: LRUCache<string, number>, key: string, now: number): boolean {

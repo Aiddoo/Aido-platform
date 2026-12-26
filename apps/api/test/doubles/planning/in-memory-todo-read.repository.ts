@@ -1,9 +1,7 @@
 import type { Todo as TodoResponse } from "@aido/api/contracts/todo/v1";
 import { uniq } from "es-toolkit";
 
-import type { TodoCategoryId } from "#api/modules/planning/todo-categories/domain/todo-category-id.vo";
 import type { TodoSeriesId } from "#api/modules/planning/todo-series/domain/todo-series-id.vo";
-import { TodoSeries } from "#api/modules/planning/todo-series/domain/todo-series.aggregate";
 import type {
   ListFriendTodosParams,
   ListTodosParams,
@@ -36,17 +34,14 @@ export class InMemoryTodoReadRepository extends TodoReadRepositoryPort {
   }[] = [];
   readonly records: Map<number, PlanningTodoRecord>;
   readonly categories: Map<number, TodoResponse["category"]>;
-  readonly seriesStore: Map<string, TodoSeries>;
 
   constructor(
     records: Map<number, PlanningTodoRecord>,
     categories: Map<number, TodoResponse["category"]>,
-    seriesStore: Map<string, TodoSeries> = new Map(),
   ) {
     super();
     this.records = records;
     this.categories = categories;
-    this.seriesStore = seriesStore;
   }
   async findByIdAndUserId(id: TodoId, userId: UserId): Promise<TodoReadModel | null> {
     const saved = this.records.get(id.value);
@@ -84,22 +79,6 @@ export class InMemoryTodoReadRepository extends TodoReadRepositoryPort {
   }
   async listPublicTodosByUserId(_params: ListFriendTodosParams): Promise<FriendTodoReadModel[]> {
     return structuredClone(this.queryResults);
-  }
-  async countCategoryUsage(userId: UserId, categoryId: TodoCategoryId): Promise<number> {
-    const activeSeries = [...this.seriesStore.values()].filter(
-      (series) =>
-        series.userId.equals(userId) && series.categoryId === categoryId.value && series.isActive(),
-    ).length;
-    return (
-      activeSeries +
-      [...this.records.values()].filter(
-        (record) =>
-          record.userId === userId.value &&
-          record.categoryId === categoryId.value &&
-          !record.completed &&
-          record.seriesId === null,
-      ).length
-    );
   }
   async countCompletedByUser(userId: UserId, limit: number): Promise<number> {
     const completed = [...this.records.values()].filter(

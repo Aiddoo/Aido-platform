@@ -1,19 +1,7 @@
-import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
-import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import { type MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
-import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
-import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
-
 import { TodoTitle } from "../../../shared/domain/todo-title.vo.js";
-import { TodoId } from "../../domain/todo-id.vo.js";
-import { type TodoCachePort } from "../ports/todo-cache.port.js";
-import { type TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
-import { type TodoRepositoryPort } from "../ports/todo.repository.port.js";
 import type { TodoReadModel } from "../read-models/todo.read-model.js";
-import { todoNotFound } from "../todos.errors.js";
-import { TodoLockKeys } from "../todos.lock-keys.js";
 import { TodoLogEvent } from "../todos.log-events.js";
-import type { ApplyTodoEventsUseCase } from "./apply-todo-events.use-case.js";
+import type { ApplyOwnedTodoChangeUseCase } from "./apply-owned-todo-change.use-case.js";
 
 export interface UpdateTodoTitleInput {
   readonly id: number;
@@ -22,14 +10,7 @@ export interface UpdateTodoTitleInput {
 }
 
 interface UpdateTodoTitleDependencies {
-  readonly todoRepository: Pick<TodoRepositoryPort, "lockByIdAndUserId" | "save">;
-  readonly todoReadRepository: Pick<TodoReadRepositoryPort, "findByIdAndUserId">;
-  readonly unitOfWork: UnitOfWorkPort;
-  readonly applyTodoEvents: Pick<ApplyTodoEventsUseCase, "execute">;
-  readonly mutationLock: MutationLockPort;
-  readonly clock: ClockPort;
-  readonly todoCache: Pick<TodoCachePort, "invalidateFriendTodos">;
-  readonly logger: ApplicationLoggerPort;
+  readonly applyOwnedTodoChange: Pick<ApplyOwnedTodoChangeUseCase, "execute">;
 }
 
 export class UpdateTodoTitleUseCase {
@@ -39,37 +20,12 @@ export class UpdateTodoTitleUseCase {
     this.#dependencies = dependencies;
   }
 
-  async execute(input: UpdateTodoTitleInput): Promise<TodoReadModel> {
-    const { id, userId, title } = input;
-    const todoId = TodoId.reconstitute(id);
-    const ownerId = UserId.reconstitute(userId);
-
-    await this.#dependencies.unitOfWork.run(async () => {
-      await this.#dependencies.mutationLock.acquire([TodoLockKeys.todo(id)]);
-      const todo = await this.#dependencies.todoRepository.lockByIdAndUserId(todoId, ownerId);
-      if (todo == null) {
-        throw todoNotFound(id);
-      }
-
-      if (!todo.rename(TodoTitle.create(title), this.#dependencies.clock.now())) {
-        return;
-      }
-      await this.#dependencies.todoRepository.save(todo);
-      await this.#dependencies.applyTodoEvents.execute(todo.pullDomainEvents());
-    });
-
-    this.#dependencies.logger.log({
-      event: TodoLogEvent.TITLE_UPDATED,
-      todoId: id,
+  execute({ id, userId, title }: UpdateTodoTitleInput): Promise<TodoReadModel> {
+    return this.#dependencies.applyOwnedTodoChange.execute({
+      id,
       userId,
+      logEvent: TodoLogEvent.TITLE_UPDATED,
+      change: (todo, now) => todo.rename(TodoTitle.create(title), now),
     });
-
-    await this.#dependencies.todoCache.invalidateFriendTodos(ownerId);
-
-    const response = await this.#dependencies.todoReadRepository.findByIdAndUserId(todoId, ownerId);
-    if (response == null) {
-      throw todoNotFound(id);
-    }
-    return response;
   }
 }

@@ -1,3 +1,4 @@
+import { SettleAfterCommitUseCase } from "#api/modules/engagement/todo-comments/application/use-cases/settle-after-commit.use-case";
 import type {
   TodoComment,
   TodoCommentPrimitives,
@@ -41,6 +42,7 @@ export function createTodoCommentsFixture() {
   const mutualFriendReader = new StubMutualFriendReader();
   mutualFriendReader.addMutual(TODO_COMMENT_FIXTURE_OWNER_ID, TODO_COMMENT_FIXTURE_VIEWER_ID);
   mutualFriendReader.addMutual(TODO_COMMENT_FIXTURE_OWNER_ID, TODO_COMMENT_FIXTURE_FRIEND_ID);
+  const logger = new SilentLogger();
   let commentSequence = 0;
 
   async function addComment(overrides: Partial<TodoCommentPrimitives> = {}): Promise<TodoComment> {
@@ -74,7 +76,8 @@ export function createTodoCommentsFixture() {
     unitOfWork: new ImmediateUnitOfWork(),
     mutationLock: new RecordingMutationLock(),
     clock: new FixedClock(TODO_COMMENT_FIXTURE_NOW.add({ hours: 1 })),
-    logger: new SilentLogger(),
+    logger,
+    settleAfterCommit: new SettleAfterCommitUseCase({ logger }),
     addComment,
   };
 }

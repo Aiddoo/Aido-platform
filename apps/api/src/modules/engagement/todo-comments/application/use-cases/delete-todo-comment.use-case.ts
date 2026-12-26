@@ -6,7 +6,6 @@ import type {
   TodoEngagementCounterPort,
   TodoViewCacheInvalidatorPort,
 } from "#api/modules/planning/todos/planning-todos.public";
-import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -17,7 +16,8 @@ import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.r
 import type { TodoCommentRepositoryPort } from "../ports/todo-comment.repository.port.js";
 import { commentNotFound, commentStateConflict, todoNotFound } from "../todo-comments.errors.js";
 import { TodoCommentLockKeys } from "../todo-comments.lock-keys.js";
-import { settleAfterCommit, TodoCommentLogEvent } from "../todo-comments.log-events.js";
+import { TodoCommentLogEvent } from "../todo-comments.log-events.js";
+import type { SettleAfterCommitUseCase } from "./settle-after-commit.use-case.js";
 
 export interface DeleteTodoCommentCommand {
   readonly todoId: number;
@@ -34,7 +34,7 @@ interface DeleteTodoCommentDependencies {
   readonly likeRepository: Pick<TodoCommentLikeRepositoryPort, "unlikeAllByCommentId">;
   readonly engagementCounter: Pick<TodoEngagementCounterPort, "decrementCommentCount">;
   readonly todoViewCache: Pick<TodoViewCacheInvalidatorPort, "invalidateForTodo">;
-  readonly logger: ApplicationLoggerPort;
+  readonly settleAfterCommit: Pick<SettleAfterCommitUseCase, "execute">;
 }
 
 /** 같은 글을 다시 지워도 성공한다. 답글이 남은 댓글은 모두에게 묘비로 남는다 */
@@ -46,10 +46,10 @@ export class DeleteTodoCommentUseCase {
   }
 
   async execute(command: DeleteTodoCommentCommand): Promise<void> {
-    const { unitOfWork, todoViewCache, logger } = this.#dependencies;
+    const { unitOfWork, todoViewCache, settleAfterCommit } = this.#dependencies;
     const isDeleted = await unitOfWork.run(() => this.#delete(command));
     if (isDeleted) {
-      await settleAfterCommit(logger, [
+      await settleAfterCommit.execute([
         {
           failureEvent: TodoCommentLogEvent.VIEW_CACHE_INVALIDATION_FAILED,
           context: {

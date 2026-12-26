@@ -418,7 +418,31 @@ function isCollection(type, localTypes, visited = new Set()) {
   }
 }
 
-// find*는 "없으면 null" 한 모양이다. undefined와 섞이면 호출부가 == null과 ===를 오가며 판단이 갈린다(architecture/conventions.md#repository-메서드)
+const RESERVE_NAME = /^reserve(?:[A-Z]|$)/u;
+
+/** boolean이거나 boolean을 담은 묶음인지 */
+function isBooleanAnswer(type) {
+  switch (type?.type) {
+    case 'TSBooleanKeyword':
+      return true;
+    case 'TSUnionType':
+      return type.types.some(isBooleanAnswer);
+    case 'TSArrayType':
+      return isBooleanAnswer(type.elementType);
+    case 'TSTypeOperator':
+      return isBooleanAnswer(type.typeAnnotation);
+    case 'TSTypeReference':
+      return (
+        COLLECTION_TYPE_NAMES.has(getReferenceName(type)) &&
+        getTypeArgumentList(type).some(isBooleanAnswer)
+      );
+    default:
+      return false;
+  }
+}
+
+// find*는 "없으면 null" 한 모양이다. undefined와 섞이면 호출부가 == null과 ===를 오가며 판단이 갈린다(architecture/conventions.md#repository-메서드).
+// reserve*의 true는 "예약됨"으로도 "막힘"으로도 읽혀 이름 있는 값을 돌려준다
 const portReturnShape = {
   meta: { type: 'suggestion' },
   create(context) {
@@ -430,10 +454,20 @@ const portReturnShape = {
       TSAbstractMethodDefinition(node) {
         const name = getMemberName(node);
         const returnType = getReturnType(node.value);
-        if (!FIND_NAME.test(name) || returnType == null) {
+        if (returnType == null) {
           return;
         }
         const resolved = unwrapPromise(returnType);
+        if (RESERVE_NAME.test(name) && isBooleanAnswer(resolved)) {
+          context.report({
+            node: node.value.returnType,
+            message: `${name}: reserve*는 boolean이 아니라 "reserved" | "limited"처럼 무슨 일이 있었는지 말하는 값을 돌려준다.`,
+          });
+          return;
+        }
+        if (!FIND_NAME.test(name)) {
+          return;
+        }
         const members = resolved.type === 'TSUnionType' ? resolved.types : [resolved];
         if (members.some((member) => ABSENT_TYPES.has(member.type))) {
           context.report({
@@ -456,9 +490,52 @@ const portReturnShape = {
   },
 };
 
+const FUNCTION_TYPES = new Set([
+  'FunctionDeclaration',
+  'FunctionExpression',
+  'ArrowFunctionExpression',
+]);
+
+/** 파일 최상위에 선언한 함수마다 { name, node } */
+function* topLevelFunctions(program) {
+  for (const declaration of topLevelDeclarations(program)) {
+    if (declaration.type === 'FunctionDeclaration') {
+      yield { name: declaration.id?.name ?? '[이름 없는 함수]', node: declaration };
+    }
+    if (declaration.type === 'VariableDeclaration') {
+      for (const { id, init } of declaration.declarations) {
+        if (FUNCTION_TYPES.has(init?.type)) {
+          yield { name: id.name ?? '[이름 없는 함수]', node: init };
+        }
+      }
+    }
+  }
+}
+
+// mapper와 log-events는 값을 바꾸거나 이름만 적는 파일이라고 읽는다. 기다리는 일(조회·발송·커밋 뒤 작업)이 숨으면
+// UseCase를 읽는 사람이 부수효과를 놓친다. SDK에 넘기는 콜백처럼 안쪽 함수는 보지 않는다
+const pureRoleFiles = {
+  meta: { type: 'problem' },
+  create(context) {
+    return {
+      Program(program) {
+        for (const { name, node } of topLevelFunctions(program)) {
+          if (node.async || PROMISE_NAMES.has(getReferenceName(getReturnType(node)))) {
+            context.report({
+              node,
+              message: `${name}: 매퍼·로그 이벤트 파일에는 기다리지 않는 순수 함수만 둔다. 조회·발송·뒷일은 UseCase로 옮긴다.`,
+            });
+          }
+        }
+      },
+    };
+  },
+};
+
 export default {
   'aggregate-shape': aggregateShape,
   'use-case-single-execute': useCaseSingleExecute,
   'port-id-value-object': portIdValueObject,
   'port-return-shape': portReturnShape,
+  'pure-role-files': pureRoleFiles,
 };

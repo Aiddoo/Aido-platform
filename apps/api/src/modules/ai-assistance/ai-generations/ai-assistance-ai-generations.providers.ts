@@ -8,6 +8,7 @@ import { AiGeneratorPort } from "./application/ports/ai-generator.port.js";
 import { AiClientAppVersionReaderPort } from "./application/ports/client-app-version.reader.port.js";
 import { UserLocalePreferenceReaderPort } from "./application/ports/user-locale-preference.reader.port.js";
 import { CheckScheduledAiConsentUseCase } from "./application/use-cases/check-scheduled-ai-consent.use-case.js";
+import { ResolveRequestLocaleUseCase } from "./application/use-cases/resolve-request-locale.use-case.js";
 import {
   type AiProviderAdapter,
   AiProviderCatalog,
@@ -37,5 +38,8 @@ export const AI_ASSISTANCE_AI_GENERATIONS_PROVIDERS = [
     consentReader: AiDataSharingConsentReaderPort,
     clientAppVersion: AiClientAppVersionReaderPort,
     clock: ClockPort,
+  }),
+  provideUseCase(ResolveRequestLocaleUseCase, {
+    localePreferenceReader: UserLocalePreferenceReaderPort,
   }),
 ] satisfies Provider[];

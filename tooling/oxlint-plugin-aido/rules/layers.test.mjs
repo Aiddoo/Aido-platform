@@ -193,6 +193,14 @@ export abstract class MemoRepositoryPort {
       filename: PORT_FILENAME,
     },
     { code: 'export abstract class ClockPort { abstract findNow(): Temporal.Instant | null; }' },
+    {
+      code: `export abstract class PushRateLimiterPort {
+  abstract reserveGeneral(request: PushRequest): Promise<PushRateLimitReservation>;
+  abstract reserveBatch(requests: readonly PushRequest[]): Promise<readonly PushRateLimitReservation[]>;
+  abstract exists(request: PushRequest): Promise<boolean>;
+}`,
+      filename: PORT_FILENAME,
+    },
   ],
   invalid: [
     {
@@ -209,6 +217,39 @@ export abstract class MemoRepositoryPort {
       code: 'export abstract class MemoReaderPort { abstract findSummary(userId: UserId): Promise<MemoSummary>; }',
       filename: PORT_FILENAME,
       errors: [{ message: /findSummary: find\*는 T \| null을 돌려준다/ }],
+    },
+    {
+      code: 'export abstract class WeatherProviderBudgetPort { abstract reserveCall(): Promise<boolean>; }',
+      filename: PORT_FILENAME,
+      errors: [{ message: /reserveCall: reserve\*는 boolean이 아니라/ }],
+    },
+    {
+      code: 'export abstract class PushRateLimiterPort { abstract reserveBatch(requests: readonly PushRequest[]): Promise<readonly boolean[]>; }',
+      filename: PORT_FILENAME,
+      errors: [{ message: /reserveBatch: reserve\*는 boolean이 아니라/ }],
+    },
+  ],
+});
+
+tester.run('pure-role-files', rules['pure-role-files'], {
+  valid: [
+    'export function toMemoResponse(memo: Memo): MemoResponse { return { id: memo.id }; }',
+    'export const toMemoRow = (memo: Memo) => ({ id: memo.id });',
+    "export const MemoLogEvent = { CREATED: 'notes.memo.created' } as const;",
+    'export function toModel(model: Model) { return wrapModel({ model, middleware: { wrap: async (run) => run() } }); }',
+  ],
+  invalid: [
+    {
+      code: 'export async function withTodoTargets(items: Item[], reader: Reader) { return reader.list(items); }',
+      errors: [{ message: /withTodoTargets: 매퍼·로그 이벤트 파일에는/ }],
+    },
+    {
+      code: 'const sendAll = async (items: Item[]) => { await send(items); };',
+      errors: [{ message: /sendAll: 매퍼·로그 이벤트 파일에는/ }],
+    },
+    {
+      code: 'export function resolveLocale(reader: Reader): Promise<Locale> { return reader.read(); }',
+      errors: [{ message: /resolveLocale: 매퍼·로그 이벤트 파일에는/ }],
     },
   ],
 });

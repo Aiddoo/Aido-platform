@@ -17,7 +17,7 @@ import {
   type WinbackStageName,
 } from "../../domain/winback-stage.constants.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
-import { readRecipientPages } from "../ports/recipient-page.port.js";
+import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { WinbackUserReadModel } from "../read-models/scheduler.read-model.js";
@@ -57,17 +57,17 @@ export class SendWinbackUseCase implements TimezoneReminderStrategyPort {
     }
 
     // 3~30일 미접속 유저
-    let sent = 0;
-    for await (const users of readRecipientPages(
-      (page) =>
-        this.#dependencies.reader.listWinbackUsers(
-          { timezones, inactiveSince: range.since, inactiveUntil: range.until },
-          page,
-        ),
-      ({ id }) => id,
-    )) {
-      sent += await this.#sendPage(users, today);
-    }
+    const sent = await sendRecipientPages(
+      readRecipientPages(
+        (page) =>
+          this.#dependencies.reader.listWinbackUsers(
+            { timezones, inactiveSince: range.since, inactiveUntil: range.until },
+            page,
+          ),
+        ({ id }) => id,
+      ),
+      (users) => this.#sendPage(users, today),
+    );
     if (sent > 0) {
       this.#dependencies.logger.log({
         event: ReminderLogEvent.WINBACK_SENT,

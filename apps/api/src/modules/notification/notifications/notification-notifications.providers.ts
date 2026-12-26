@@ -22,6 +22,7 @@ import { NotificationHistoryReaderPort } from "./application/ports/notification-
 import { NotificationInboxReaderPort } from "./application/ports/notification-inbox.reader.port.js";
 import { NotificationTodoTargetReaderPort } from "./application/ports/notification-todo-target.reader.port.js";
 import { NotificationRepositoryPort } from "./application/ports/notification.repository.port.js";
+import { AttachTodoTargetsUseCase } from "./application/use-cases/attach-todo-targets.use-case.js";
 import { DeleteActorNotificationsUseCase } from "./application/use-cases/delete-actor-notifications.use-case.js";
 import { FinalizeBatchNotificationUseCase } from "./application/use-cases/finalize-batch-notification.use-case.js";
 import { GetUnreadNotificationCountUseCase } from "./application/use-cases/get-unread-notification-count.use-case.js";
@@ -152,17 +153,20 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
     unitOfWork: UnitOfWorkPort,
     afterCommitTasks: AfterCommitTaskRegistryPort,
   }),
+  provideUseCase(AttachTodoTargetsUseCase, {
+    todoTargetReader: NotificationTodoTargetReaderPort,
+  }),
   provideUseCase(PublishNotificationUseCase, {
     sendNotification: SendNotificationUseCase,
-    todoTargetReader: NotificationTodoTargetReaderPort,
+    attachTodoTargets: AttachTodoTargetsUseCase,
   }),
   provideUseCase(PublishDeduplicatedNotificationUseCase, {
     sendNotificationWithDeduplication: SendNotificationWithDeduplicationUseCase,
-    todoTargetReader: NotificationTodoTargetReaderPort,
+    attachTodoTargets: AttachTodoTargetsUseCase,
   }),
   provideUseCase(PublishNotificationBatchUseCase, {
     sendBatchNotification: SendBatchNotificationUseCase,
-    todoTargetReader: NotificationTodoTargetReaderPort,
+    attachTodoTargets: AttachTodoTargetsUseCase,
   }),
   provideUseCase(SendFollowRequestNotificationUseCase, {
     notificationPublisher: PublishDeduplicatedNotificationUseCase,
