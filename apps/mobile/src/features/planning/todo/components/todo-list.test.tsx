@@ -23,22 +23,29 @@ import { Suspense } from 'react';
 import { Text } from 'react-native';
 import { ScrollViewContainer } from 'react-native-reorderable-list';
 
+import {
+  createCategoryCompletion,
+  createDailyCompletion,
+} from '../__tests__/daily-completion.fixtures';
 import { createParentTodo, createSubTodo } from '../__tests__/sub-todo.fixtures';
 import { createTodoDto } from '../__tests__/todo.fixtures';
+import { getCompletionMonthRange } from '../domains/daily-completion.model';
 import type { Todo } from '../domains/todo.model';
 import { updateCachedTodo } from '../queries/todo-cache';
 import { TODO_QUERY_KEYS } from '../queries/todo-query-keys';
 import { TodoList } from './todo-list';
+import { TodoRow } from './todo-row';
 
 const DATE = createDateKey('2026-03-08');
 
-/** 카테고리마다 줄 수만큼. 목록은 처음에 열 줄까지만 그려 40줄은 카테고리 넷으로 나눈다 */
+/** 카테고리마다 줄 수만큼. 앞의 둘은 이미 끝내 아래 묶음에 있다. 셋부터는 한 줄로 접힌다 */
 function createTodosInCategories(categoryCount: number, rowCount: number): Todo[] {
   return range(categoryCount * rowCount).map((index) =>
     createParentTodo({
       id: index + 1,
       title: `할 일 ${index + 1}`,
       startDate: DATE,
+      completed: index % rowCount < 2,
       category: createTodoCategorySummary({
         id: Math.floor(index / rowCount) + 1,
         name: `카테고리 ${Math.floor(index / rowCount) + 1}`,
@@ -161,24 +168,63 @@ describe('TodoList', () => {
     });
   });
 
+  it('하루를 끝까지 읽지 못하면 카테고리 옆에 서버가 센 수를 보인다', async () => {
+    // Given
+    const todo = createParentTodo({ startDate: DATE });
+    const { queryClient } = await renderTodoList(todo);
+    expect(screen.getByText('0/1')).toBeOnTheScreen();
+
+    // When
+    await act(async () => {
+      queryClient.setQueryData(
+        TODO_QUERY_KEYS.completionsByMonth({ month: createDateKey('2026-03-01') }),
+        {
+          completions: [
+            createDailyCompletion({
+              date: DATE,
+              categoryBreakdown: [
+                createCategoryCompletion({
+                  categoryId: todo.category.id,
+                  totalTodos: 30,
+                  completedTodos: 12,
+                }),
+              ],
+            }),
+          ],
+          totalCompleteDays: 0,
+          dateRange: getCompletionMonthRange(createDateKey('2026-03-01')),
+        },
+      );
+      queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date: DATE }), {
+        todos: [todo],
+        hasNext: true,
+        nextCursor: 1,
+      });
+      await deliverQueryNotifications();
+    });
+
+    // Then
+    expect(await screen.findByText('12/30')).toBeOnTheScreen();
+  });
+
   // 화면 테스트는 렌더 횟수를 보지 않지만, 긴 목록에서 바뀐 줄만 그린다는 규칙은 이 사례만 지킨다
   describe('다시 그리기', () => {
-    /** 줄이 그려질 때마다 부르는 조각을 엿본다. 처음 그린 횟수는 빼고 줄마다 센다 */
+    /** 줄마다 하나씩 있는 도장이 그려진 횟수로 줄을 센다. 처음 그린 횟수는 뺀다 */
     async function renderCountedRows() {
-      const drawRow = jest.spyOn(TodoList, 'Item');
+      const drawStamp = jest.spyOn(TodoRow, 'Checkbox');
       const view = await renderTodoList(...createTodosInCategories(4, 10));
       await act(deliverQueryNotifications);
-      const initialRowCount = uniqBy(drawRow.mock.calls, ([{ todo }]) => todo.id).length;
-      drawRow.mockClear();
+      const initialRowCount = uniqBy(drawStamp.mock.calls, ([{ testID }]) => testID).length;
+      drawStamp.mockClear();
 
       return {
         ...view,
         initialRowCount,
-        countDraws: () => countBy(drawRow.mock.calls, ([{ todo }]) => todo.id),
+        countDraws: () => countBy(drawStamp.mock.calls, ([{ testID }]) => testID ?? ''),
       };
     }
 
-    it('40줄 가운데 하나를 체크하면 그 줄만 다시 그린다', async () => {
+    it('40줄 가운데 하나를 체크하면 끝낸 줄까지 모두 두고 그 줄만 다시 그린다', async () => {
       // Given
       const { httpClient, initialRowCount, countDraws } = await renderCountedRows();
       httpClient.patch.mockResolvedValue(
@@ -192,7 +238,7 @@ describe('TodoList', () => {
       // Then
       expect(initialRowCount).toBe(40);
       expect(screen.getByTestId('todo-checkbox-13')).toBeChecked();
-      expect(Object.keys(countDraws())).toEqual(['13']);
+      expect(Object.keys(countDraws())).toEqual(['todo-checkbox-13']);
     });
 
     it('같은 내용을 다시 받으면 어느 줄도 다시 그리지 않는다', async () => {
@@ -204,6 +250,23 @@ describe('TodoList', () => {
       await act(async () => {
         // `structuredClone`은 Jest 바깥의 객체를 만들어 조회 캐시가 같은 내용으로 알아보지 못한다
         queryClient.setQueryData(listKey, cloneDeep(queryClient.getQueryData(listKey)));
+        await deliverQueryNotifications();
+      });
+
+      // Then
+      expect(countDraws()).toEqual({});
+    });
+
+    it('시간 표기가 아닌 설정이 바뀌면 어느 줄도 다시 그리지 않는다', async () => {
+      // Given
+      const { queryClient, countDraws } = await renderCountedRows();
+
+      // When
+      await act(async () => {
+        queryClient.setQueryData(
+          PREFERENCE_QUERY_KEYS.current(),
+          createPreference({ timeFormat: 'TWELVE_HOUR', pushEnabled: false }),
+        );
         await deliverQueryNotifications();
       });
 

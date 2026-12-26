@@ -252,46 +252,44 @@ function WeatherBriefingItem({ row, timeFormat }: { row: BriefingRow; timeFormat
               date: todayKey,
             })
           }
-          // 기본 체크박스(20에 6)와 같은 비율을 22 칸에 맞춘 값이라 모서리 단계로 옮기지 않는다
-          className="size-[22px] rounded-[7px] border-[1.5px] border-on-sky/60"
+          size="sm"
+          tone="onSky"
         />
       }
-      top={
-        <Text
-          size="b2"
-          color="onSky"
-          numberOfLines={1}
-          strikethrough={todo.completed}
-          className="leading-[22px]"
-        >
-          {todo.title}
-        </Text>
-      }
-      middle={
-        <Text
-          size="b4"
-          numberOfLines={2}
-          className="leading-[18px] text-on-sky/[0.62] tabular-nums"
-        >
-          {`${time} · `}
-          <Text size="b4" className={cn('leading-[18px]', BRIEFING_ROW_TONES[tone].advice)}>
-            {advice}
+      contents={
+        <>
+          <Text
+            size="b2"
+            color="onSky"
+            numberOfLines={1}
+            strikethrough={todo.completed}
+            className="leading-[22px]"
+          >
+            {todo.title}
           </Text>
-        </Text>
-      }
-      bottom={
-        todo.subTodoProgress == null && !isChipStacked ? undefined : (
-          <VStack gap={6} className="mt-1">
-            {todo.subTodoProgress != null && (
-              <TodoRow.Progress
-                tone="onSky"
-                value={todo.subTodoProgress.completed}
-                total={todo.subTodoProgress.total}
-              />
-            )}
-            {isChipStacked && chip}
-          </VStack>
-        )
+          <Text
+            size="b4"
+            numberOfLines={2}
+            className="leading-[18px] text-on-sky/[0.62] tabular-nums"
+          >
+            {`${time} · `}
+            <Text size="b4" className={cn('leading-[18px]', BRIEFING_ROW_TONES[tone].advice)}>
+              {advice}
+            </Text>
+          </Text>
+          {(todo.subTodoProgress != null || isChipStacked) && (
+            <VStack gap={6} className="mt-1">
+              {todo.subTodoProgress != null && (
+                <TodoRow.Progress
+                  tone="onSky"
+                  value={todo.subTodoProgress.completed}
+                  total={todo.subTodoProgress.total}
+                />
+              )}
+              {isChipStacked && chip}
+            </VStack>
+          )}
+        </>
       }
       right={
         <HStack gap={8} align="center">

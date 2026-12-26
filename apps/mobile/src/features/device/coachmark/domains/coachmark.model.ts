@@ -10,7 +10,6 @@ export const coachmarkKindSchema = z.enum([
   'repeat-horizon',
   'ai-consent-renewal',
   'friend-strip',
-  'ai-feature-update',
   'todo-import-destination',
   'todo-title-schedule',
   'calendar-year',

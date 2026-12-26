@@ -378,7 +378,7 @@ describe('CoachmarkPopover', () => {
 
       await renderScreen(
         <CoachmarkPopover
-          kind="ai-feature-update"
+          kind="calendar-year"
           title="안내 제목"
           description="안내 설명"
           shouldWaitUntilOnScreen
@@ -399,7 +399,7 @@ describe('CoachmarkPopover', () => {
       // Then
       expect(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT)).toBeTruthy();
       expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-        kind: 'ai-feature-update',
+        kind: 'calendar-year',
       });
     });
 

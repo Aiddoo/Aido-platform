@@ -4,9 +4,12 @@
     "todoDeleted": "Deleted your to-do",
     "todosDeleted_one": "Deleted {{count}} to-do",
     "todosDeleted_other": "Deleted {{count}} to-dos",
+    "subTodoDeleted": "Deleted the subtask",
     "movedToToday": "Moved to today",
     "movedToTomorrow": "Moved to tomorrow",
     "movedToDate": "Moved to {{date}}",
+    "todosMovedToToday_one": "Moved {{count}} to-do to today",
+    "todosMovedToToday_other": "Moved {{count}} to-dos to today",
     "moveUndoOutdated": "The date or time changed since then, so we left it as is",
     "categoryAdded": "Category added",
     "categoryUpdated": "Category updated",
@@ -197,7 +200,6 @@
   "actions": {
     "edit": "Edit",
     "delete": "Delete",
-    "deleting": "Deleting…",
     "changeDate": "Change date",
     "changeTime": "Time & reminders",
     "changeCategory": "Change category",
@@ -212,7 +214,32 @@
   },
   "list": {
     "loadError": "Couldn't load your to-dos",
-    "reminderOff": "Notifications off"
+    "reminderOff": "Notifications off",
+    "showMore": "Show {{count}} more",
+    "privateOnly": "Only you",
+    "subTodoProgress": "{{completed}} of {{total}} subtasks done",
+    "finished": "{{count}} done",
+    "fold": "Show less",
+    "addToCategory": "Add a to-do to {{name}}",
+    "editCategory": "Edit the {{name}} category",
+    "allDone": "All done",
+    "categoryCount": "{{completed}}/{{total}}"
+  },
+  "daySummary": {
+    "remaining_one": "<count/><tail>to-do left</tail>",
+    "remaining_other": "<count/><tail>to-dos left</tail>",
+    "remainingLabel_one": "{{count}} to-do left",
+    "remainingLabel_other": "{{count}} to-dos left",
+    "completeToday": "All done today",
+    "completeOn": "All done on {{date}}",
+    "empty": "Nothing planned"
+  },
+  "carryOver": {
+    "title_one": "{{count}} to-do left from yesterday",
+    "title_other": "{{count}} to-dos left from yesterday",
+    "move": "Move",
+    "moveLabel": "Move to today",
+    "dismiss": "Leave as is"
   },
   "friendTodo": {
     "emptyTitle": "Your friend has no to-dos yet",

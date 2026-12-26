@@ -3,9 +3,11 @@
     "todoUpdated": "할 일을 수정했어요",
     "todoDeleted": "할 일을 삭제했어요",
     "todosDeleted": "할 일 {{count}}개를 삭제했어요",
+    "subTodoDeleted": "하위 할 일을 삭제했어요",
     "movedToToday": "오늘로 옮겼어요",
     "movedToTomorrow": "내일로 옮겼어요",
     "movedToDate": "{{date}}로 옮겼어요",
+    "todosMovedToToday": "{{count}}개를 오늘로 옮겼어요",
     "moveUndoOutdated": "그사이 날짜나 시간이 바뀌어 되돌리지 않았어요",
     "categoryAdded": "카테고리를 추가했어요",
     "categoryUpdated": "카테고리를 수정했어요",
@@ -188,7 +190,6 @@
   "actions": {
     "edit": "수정하기",
     "delete": "삭제하기",
-    "deleting": "삭제 중…",
     "changeDate": "날짜 변경",
     "changeTime": "시간 및 알림",
     "changeCategory": "카테고리 변경",
@@ -203,7 +204,29 @@
   },
   "list": {
     "loadError": "할 일을 불러오지 못했어요",
-    "reminderOff": "알림 꺼짐"
+    "reminderOff": "알림 꺼짐",
+    "showMore": "{{count}}개 더 보기",
+    "privateOnly": "나만 보기",
+    "subTodoProgress": "하위 할 일 {{total}}개 중 {{completed}}개 완료",
+    "finished": "끝낸 일 {{count}}개",
+    "fold": "접기",
+    "addToCategory": "{{name}}에 할 일 추가",
+    "editCategory": "{{name}} 카테고리 수정",
+    "allDone": "다 했어요",
+    "categoryCount": "{{completed}}/{{total}}"
+  },
+  "daySummary": {
+    "remaining": "<lead>남은 할 일</lead><count/><unit>개</unit>",
+    "remainingLabel": "남은 할 일 {{count}}개",
+    "completeToday": "오늘 다 했어요",
+    "completeOn": "{{date}} 다 했어요",
+    "empty": "비어 있어요"
+  },
+  "carryOver": {
+    "title": "어제 남은 할 일 {{count}}개",
+    "move": "가져오기",
+    "moveLabel": "오늘로 가져오기",
+    "dismiss": "그대로 두기"
   },
   "friendTodo": {
     "emptyTitle": "친구가 아직 할 일을 만들지 않았어요",

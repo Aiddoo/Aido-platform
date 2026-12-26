@@ -5,6 +5,7 @@ import {
   todoOverviewResponseSchema,
   todoResourceLimitResponseSchema,
   todoSummaryResponseSchema,
+  updateTodoSchedulesResponseSchema,
 } from '@aido/api/contracts/todo/v1';
 import type { ApiError } from '@src/core/errors/api-error';
 import type { Result } from '@src/core/errors/result';
@@ -29,6 +30,7 @@ import type {
   TodoCompletionChange,
   TodoReorder,
   TodoScheduleChange,
+  TodoSchedulesChange,
 } from '../schemas/todo-request.schema';
 import {
   createRepeatingTodoEnvelopeSchema,
@@ -228,6 +230,15 @@ export class TodoApi {
       '[TodoApi] Invalid updateTodoSchedule response',
     );
   };
+
+  /** 옮긴 할 일의 id를 준다. 그사이 지운 할 일은 빠지고 나머지는 그대로 옮긴다 */
+  updateTodoSchedules = async (input: TodoSchedulesChange): Promise<Result<number[], ApiError>> =>
+    parseApiResponse(
+      await this.#httpClient.patch('v1/todos/schedules', input),
+      updateTodoSchedulesResponseSchema,
+      ({ movedTodoIds }) => movedTodoIds,
+      '[TodoApi] Invalid updateTodoSchedules response',
+    );
 
   deleteTodo = async (todoId: number, scope?: TodoEditScope): Promise<Result<void, ApiError>> => {
     const result =

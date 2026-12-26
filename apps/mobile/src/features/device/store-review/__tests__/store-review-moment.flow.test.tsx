@@ -4,6 +4,7 @@
  */
 import '@src/shared/i18n/init';
 import { useRunTodoReminderAction } from '@src/features/notification/hooks/use-run-todo-reminder-action';
+import { FeedScreenInStack } from '@src/features/planning/todo/__tests__/feed-screen-in-stack';
 import {
   createRouteParamsFake,
   getTrackedEvents,
@@ -15,7 +16,6 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { KeyboardController } from 'react-native-keyboard-controller';
 
-import FeedScreen from '../../../../../app/(app)/(tabs)/(todos)/feed/index';
 import TodoDetailRoute from '../../../../../app/(app)/todo/[todoId]';
 import {
   createReviewReadyApp,
@@ -41,7 +41,11 @@ describe('오늘의 마지막 할 일을 끝낸 곳마다 리뷰를 묻는가', 
     // Given
     createRouteParamsFake({});
     const app = createReviewReadyApp();
-    await renderScreen(<FeedScreen />, { di: app.di, withLocalDate: true, withOverlay: true });
+    await renderScreen(<FeedScreenInStack />, {
+      di: app.di,
+      withLocalDate: true,
+      withOverlay: true,
+    });
 
     // When
     await fireEvent.press(await screen.findByTestId(`todo-checkbox-${LAST_OPEN_TODO.id}`));
@@ -60,7 +64,11 @@ describe('오늘의 마지막 할 일을 끝낸 곳마다 리뷰를 묻는가', 
     // Given
     createRouteParamsFake({});
     const app = createReviewReadyApp();
-    await renderScreen(<FeedScreen />, { di: app.di, withLocalDate: true, withOverlay: true });
+    await renderScreen(<FeedScreenInStack />, {
+      di: app.di,
+      withLocalDate: true,
+      withOverlay: true,
+    });
     jest.mocked(KeyboardController.isVisible).mockReturnValue(true);
 
     // When

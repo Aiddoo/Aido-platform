@@ -113,11 +113,6 @@
       "thisWeek": "이번 주 기록을 불러오지 못했어요"
     }
   },
-  "updateHint": {
-    "title": "AI 제안·리포트가 새로워졌어요",
-    "premiumDescription": "자주 하는 할 일은 최근 {{period}} 기록으로 찾아요.\n지금 분석 받기로 바로 받을 수 있어요.\n리포트는 차트와 코치 한마디로 보여드려요.",
-    "freeDescription": "이번 주 내 기록과 예시 제안·리포트는 무료로 봐요.\nAI 제안과 리포트 분석은 프리미엄에서 받아요."
-  },
   "suggestions": {
     "item": {
       "make": "반복으로 만들기",

@@ -90,6 +90,7 @@ export const BlockIcon = createLineIcon(BlockIconSvg);
 export const CalendarIcon = createLineIcon(CalendarIconSvg);
 export const CalendarImportIcon = createLineIcon(CalendarImportDuoIconSvg);
 export const CategoryIcon = createLineIcon(CategoryDuoIconSvg);
+export const ChecklistIcon = createLineIcon(ChecklistIconSvg);
 export const ChatBubbleIcon = createStyledIcon(ChatBubbleIconSvg);
 export const CheckIcon = createStyledIcon(CheckIconSvg);
 export const CheckmarkIcon = createStyledIcon(CheckmarkIconSvg);

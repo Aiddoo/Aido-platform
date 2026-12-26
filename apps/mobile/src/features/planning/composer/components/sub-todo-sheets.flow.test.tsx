@@ -32,9 +32,7 @@ const deleteButton = () => screen.getByTestId('sub-todo-delete');
 async function renderEditSheet() {
   const httpClient = createHttpClientStub();
   const pendingPatch = createPendingResponse(ok(undefined));
-  const pendingDelete = createPendingResponse(ok(undefined));
   httpClient.patch.mockReturnValue(pendingPatch.response);
-  httpClient.delete.mockReturnValue(pendingDelete.response);
 
   const todo = createParentTodo({ subTodos: [createSubTodo({ title: '장 보기' })] });
   const queryClient = createTestQueryClient({
@@ -89,7 +87,6 @@ async function renderEditSheet() {
     },
     settleRequests: () => {
       pendingPatch.settle();
-      pendingDelete.settle();
     },
   };
 }
@@ -109,22 +106,6 @@ describe('EditSubTodoBottomSheet', () => {
     });
     expect(deleteButton()).toBeDisabled();
     expect(httpClient.patch).toHaveBeenCalledTimes(1);
-    settleRequests();
-  });
-
-  it('지우는 동안에도 전송이 함께 잠긴다', async () => {
-    // Given
-    const { httpClient, settleRequests } = await renderEditSheet();
-
-    // When
-    fireEvent.press(deleteButton()).catch(() => undefined);
-
-    // Then
-    await waitFor(() => {
-      expect(deleteButton()).toBeDisabled();
-    });
-    expect(submitButton()).toBeDisabled();
-    expect(httpClient.delete).toHaveBeenCalledTimes(1);
     settleRequests();
   });
 

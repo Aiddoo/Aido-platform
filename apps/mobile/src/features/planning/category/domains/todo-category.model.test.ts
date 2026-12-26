@@ -26,6 +26,22 @@ describe('filterByName', () => {
 });
 
 describe('TodoCategoryPolicy', () => {
+  describe('getIcon', () => {
+    it.each([
+      { title: '고른 그림이 있으면 이름과 달라도 그 그림이다', icon: 'yarn', expected: 'yarn' },
+      { title: '고르지 않았으면 이름에 어울리는 그림이다', icon: null, expected: 'paw' },
+    ] as const)('$title', ({ icon, expected }) => {
+      // Given
+      const category = createTodoCategoryWithCount({ name: '운동', icon });
+
+      // When
+      const shownIcon = TodoCategoryPolicy.getIcon(category);
+
+      // Then
+      expect(shownIcon).toBe(expected);
+    });
+  });
+
   describe('findCategory', () => {
     it('목록에 있으면 찾고 지워졌으면 null이다', () => {
       // When

@@ -12,7 +12,7 @@ import { instantSchema } from '@src/shared/date/instant';
 import { toHHmm } from '@src/shared/date/zoned';
 import { isOptimisticId } from '@src/shared/domains/optimistic-id.model';
 import { truncateGraphemes } from '@src/shared/domains/text-limit.model';
-import { isEqual } from 'es-toolkit';
+import { isEqual, pick } from 'es-toolkit';
 import { z } from 'zod';
 
 import { type SubTodo, subTodoSchema } from './sub-todo.model';
@@ -162,6 +162,16 @@ export const TodoPolicy = {
     return startDate <= date && date <= endDate;
   },
 
+  // 끝난 날이 지났는데 끝내지 못한 할 일. 반복은 다음 회차가 따로 오고 임시 행은 서버가 아직 모른다
+  isCarryOver(todo: Todo, todayKey: DateKey): boolean {
+    return (
+      !todo.completed &&
+      !this.isRecurringTodo(todo) &&
+      !this.isOptimisticTodo(todo) &&
+      this.getDateSpan(todo).endDate < todayKey
+    );
+  },
+
   findShiftedEndDate(todo: Todo, startDate: DateKey): DateKey | null {
     return findShiftedEndDate(todo, startDate);
   },
@@ -204,7 +214,7 @@ export const TodoPolicy = {
   },
 
   // 옮긴 뒤 저장된 일정 그대로일 때만 되돌릴 수 있다. 그사이 다시 고쳤으면 그 값이 더 새 뜻이다
-  canRestoreSchedule(todo: Todo, moved: Todo, timezone: string): boolean {
+  canRestoreSchedule(todo: Todo, { moved, timezone }: { moved: Todo; timezone: string }): boolean {
     return isEqual(this.getScheduleValues(todo, timezone), this.getScheduleValues(moved, timezone));
   },
 
@@ -213,6 +223,18 @@ export const TodoPolicy = {
     return {
       startDate,
       endDate: todo.endDate != null && todo.endDate < startDate ? null : todo.endDate,
+    };
+  },
+
+  withDatesMovedTo(todo: Todo, startDate: DateKey): Todo {
+    return { ...todo, ...this.getDatesMovedTo(todo, startDate) };
+  },
+
+  // 옮긴 뒤 바꾼 제목과 완료는 두고 일정만 옮기기 전으로 돌린다
+  withScheduleRestored(todo: Todo, { before }: { before: Todo }): Todo {
+    return {
+      ...todo,
+      ...pick(before, ['startDate', 'endDate', 'isAllDay', 'localTime', 'scheduledAt']),
     };
   },
 

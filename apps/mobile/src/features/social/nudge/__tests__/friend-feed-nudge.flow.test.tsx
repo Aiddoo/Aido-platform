@@ -3,6 +3,7 @@ import type { ApiError } from '@src/core/errors/api-error';
 import { ok, type Result } from '@src/core/errors/result';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
 import { createPushOnboardingGuardStore } from '@src/features/notification/stores/push-onboarding-guard.store';
+import { FeedScreenInStack } from '@src/features/planning/todo/__tests__/feed-screen-in-stack';
 import {
   createFriendTodoDto,
   createFriendTodoListResponseDto,
@@ -25,7 +26,6 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import FeedScreen from '../../../../../app/(app)/(tabs)/(todos)/feed/index';
 import { createNudgeCooldownInfoDto, createSendNudgeResponseDto } from './todo-nudge.fixtures';
 
 const FRIEND_ID = 'clz7x5p8k0005qz0z8z8z8z8z';
@@ -62,7 +62,7 @@ async function renderFriendFeed(httpClient: ReturnType<typeof createFriendServer
   const analytics = createAnalyticsStub();
   const pushOnboardingGuardStore = createPushOnboardingGuardStore();
   pushOnboardingGuardStore.markRendered('closed');
-  await renderScreen(<FeedScreen />, {
+  await renderScreen(<FeedScreenInStack />, {
     withLocalDate: true,
     withOverlay: true,
     di: createTestDi({

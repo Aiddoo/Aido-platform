@@ -21,7 +21,7 @@ export function WhatsNewEntryNotice(props: WhatsNewEntryNoticeProps) {
         <WhatsNewDuoIcon
           width={fontScaledSize(24)}
           height={fontScaledSize(24)}
-          colorClassName="text-gray-9"
+          colorClassName="text-foreground"
         />
       }
       title={t('entry.feedTitle')}

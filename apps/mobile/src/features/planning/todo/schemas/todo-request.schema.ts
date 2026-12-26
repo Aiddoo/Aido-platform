@@ -3,6 +3,7 @@ import type {
   reorderTodoSchema,
   toggleTodoCompleteSchema,
   updateTodoScheduleSchema,
+  updateTodoSchedulesSchema,
 } from '@aido/api/contracts/todo/v1';
 import type { z } from 'zod';
 
@@ -12,6 +13,7 @@ export type TodoCompletionChange = z.infer<typeof toggleTodoCompleteSchema>;
 export type TodoCategoryMove = z.infer<typeof changeTodoCategorySchema>;
 export type TodoReorder = z.infer<typeof reorderTodoSchema>;
 export type TodoScheduleChange = z.infer<typeof updateTodoScheduleSchema>;
+export type TodoSchedulesChange = z.infer<typeof updateTodoSchedulesSchema>;
 
 /** 한 번에 만드는 할 일 여러 개. 모두 만들거나 하나도 만들지 않는다 */
 export interface TodoBatch {

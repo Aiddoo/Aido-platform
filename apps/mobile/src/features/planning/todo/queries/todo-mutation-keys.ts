@@ -6,4 +6,6 @@ export const TODO_MUTATION_KEYS = {
   completionWrites: () => [...TODO_MUTATION_KEYS.listWrites(), 'completion'] as const,
   /** 여러 개를 한 번에 만들기. 묶음 정리가 묶음 밖 쓰기로 세지 않게 `listWrites`에 넣지 않는다 */
   batchCreate: () => [...TODO_MUTATION_KEYS.all, 'batch-create'] as const,
+  /** 여러 개의 일정을 한 번에 옮기기. 같은 까닭으로 `listWrites`에 넣지 않는다 */
+  batchSchedule: () => [...TODO_MUTATION_KEYS.all, 'batch-schedule'] as const,
 } as const;

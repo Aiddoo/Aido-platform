@@ -117,11 +117,6 @@
       "thisWeek": "Couldn't load this week's record"
     }
   },
-  "updateHint": {
-    "title": "AI suggestions and reports are all new",
-    "premiumDescription": "We find to-dos you do often from your last {{period}}.\nTap Check now to get them right away.\nReports show charts and a coach note.",
-    "freeDescription": "See this week's record and example suggestions and reports for free.\nAI suggestions and report analysis come with Premium."
-  },
   "suggestions": {
     "item": {
       "make": "Make it repeat",

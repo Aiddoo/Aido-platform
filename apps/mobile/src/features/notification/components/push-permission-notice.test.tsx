@@ -19,7 +19,15 @@ import { act, screen } from '@testing-library/react-native';
 import { Suspense } from 'react';
 
 import { createPushPermissionResponse } from '../__tests__/notification.fixtures';
+import { useIsPushPermissionOffered } from '../hooks/use-is-push-permission-offered';
 import { PushPermissionNotice } from './push-permission-notice';
+
+/** 앞 차례의 안내가 없는 피드 자리 */
+function FeedNotice() {
+  const isOffered = useIsPushPermissionOffered({ isEnabled: true });
+
+  return isOffered && <PushPermissionNotice />;
+}
 
 describe('PushPermissionNotice', () => {
   // 오늘(서울) 09:00. 18:00 할 일이 아직 남아 거절한 사용자에게 카드가 보인다
@@ -43,7 +51,7 @@ describe('PushPermissionNotice', () => {
     const analytics = createAnalyticsStub();
     const { queryClient } = await renderScreen(
       <Suspense fallback={null}>
-        <PushPermissionNotice />
+        <FeedNotice />
       </Suspense>,
       {
         di: createTestDi({ ports: { httpClient, pushNotification, analytics } }),

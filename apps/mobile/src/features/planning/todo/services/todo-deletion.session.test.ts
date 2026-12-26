@@ -10,10 +10,10 @@ import {
 import { createDateKey } from '@src/testing/date-key';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 
-import { createParentTodo } from '../__tests__/sub-todo.fixtures';
+import { createParentTodo, createSubTodo } from '../__tests__/sub-todo.fixtures';
 import { type TodoDeletion, TodoDeletionPolicy } from '../domains/todo-deletion.model';
 import type { TodoEditScope } from '../domains/todo-repeat.model';
-import type { Todo } from '../domains/todo.model';
+import { type Todo, TodoPolicy } from '../domains/todo.model';
 import {
   type TodoDeletionEvent,
   type TodoDeletionQueryCache,
@@ -21,6 +21,9 @@ import {
 } from './todo-deletion.session';
 
 const HOLD_MS = 6000;
+const MILK = createSubTodo({ id: 11, title: '우유' });
+const BREAD = createSubTodo({ id: 12, title: '빵' });
+const SHOPPING = createParentTodo({ id: 5, title: '장보기', subTodos: [MILK, BREAD] });
 const FIRST = createParentTodo({ id: 1, title: '첫째' });
 const SECOND = createParentTodo({ id: 2, title: '둘째' });
 const OCCURRENCE = createParentTodo({ id: 3, recurrenceGroupId: 'series-1' });
@@ -31,6 +34,7 @@ const NEXT_OCCURRENCE = createParentTodo({
 });
 
 type DeleteTodo = (todoId: number, scope?: TodoEditScope) => Promise<Result<void, ApiError>>;
+type DeleteSubTodo = (todoId: number, subTodoId: number) => Promise<Result<Todo, ApiError>>;
 
 /** 화면에 보이는 목록 하나를 가진 캐시. 다시 맞춘 횟수를 적는다 */
 function createQueryCacheFake(initialTodos: readonly Todo[]) {
@@ -43,6 +47,19 @@ function createQueryCacheFake(initialTodos: readonly Todo[]) {
     hide: (target) => {
       const before = shownTodos;
       shownTodos = TodoDeletionPolicy.withoutDeleted([target], shownTodos);
+      if (target.kind === 'sub-todo') {
+        return {
+          removedTodos: [],
+          restore: () => {
+            const removed = TodoPolicy.findSubTodoSnapshot(target.todo, target.subTodo.id);
+            shownTodos = shownTodos.map((todo) =>
+              todo.id === target.todo.id && removed != null
+                ? TodoPolicy.withSubTodoRestored(todo, removed)
+                : todo,
+            );
+          },
+        };
+      }
       const removedTodos = before.filter((todo) => !shownTodos.includes(todo));
       return {
         removedTodos,
@@ -60,19 +77,28 @@ function createQueryCacheFake(initialTodos: readonly Todo[]) {
       settled.restoredCount += 1;
     },
   };
-  return { queryCache, settled, getShownIds: () => shownTodos.map((todo) => todo.id) };
+  return {
+    queryCache,
+    settled,
+    getShownIds: () => shownTodos.map((todo) => todo.id),
+    getShownSubTodoIds: () =>
+      shownTodos.flatMap(({ subTodos }) => subTodos.map((subTodo) => subTodo.id)),
+  };
 }
 
 function createSession({
   deleteTodo = async () => ok(undefined),
+  deleteSubTodo = async () => ok(SHOPPING),
   todos = [FIRST, SECOND, OCCURRENCE, NEXT_OCCURRENCE],
-}: { deleteTodo?: DeleteTodo; todos?: readonly Todo[] } = {}) {
+}: { deleteTodo?: DeleteTodo; deleteSubTodo?: DeleteSubTodo; todos?: readonly Todo[] } = {}) {
   const todoApi = { deleteTodo: jest.fn(deleteTodo) };
+  const subTodoApi = { deleteSubTodo: jest.fn(deleteSubTodo) };
   const appLifecycle = createAppLifecycleGatewayStub();
   const sessionEpoch = createSessionEpoch();
   const cache = createQueryCacheFake(todos);
   const session = new TodoDeletionSession({
     todoApi,
+    subTodoApi,
     queryCache: cache.queryCache,
     appLifecycle,
     sessionEpoch,
@@ -83,10 +109,12 @@ function createSession({
   return {
     session,
     todoApi,
+    subTodoApi,
     appLifecycle,
     sessionEpoch,
     settled: cache.settled,
     getShownIds: cache.getShownIds,
+    getShownSubTodoIds: cache.getShownSubTodoIds,
     getEventTypes: () => events.map((event) => event.type),
     /** 가장 최근 토스트의 되돌리기 */
     undo: () => {
@@ -96,7 +124,7 @@ function createSession({
       }
       held.undo();
     },
-    getHeldCount: () => events.findLast((event) => event.type === 'held')?.count,
+    getHeldCount: () => events.findLast((event) => event.type === 'held')?.deletions.length,
   };
 }
 
@@ -112,7 +140,7 @@ describe('TodoDeletionSession', () => {
       const { session, todoApi, settled, getShownIds, getEventTypes } = createSession();
 
       // When
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
       await jest.advanceTimersByTimeAsync(HOLD_MS - 1);
 
       // Then
@@ -132,7 +160,7 @@ describe('TodoDeletionSession', () => {
     it('되돌리면 제자리에 돌아오고 보내지 않는다', async () => {
       // Given
       const { session, todoApi, settled, getShownIds, getEventTypes, undo } = createSession();
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
 
       // When
       undo();
@@ -151,7 +179,7 @@ describe('TodoDeletionSession', () => {
       const { session, getShownIds, getEventTypes, undo } = createSession({
         deleteTodo: () => pending.response,
       });
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
       await jest.advanceTimersByTimeAsync(HOLD_MS);
 
       // When
@@ -170,8 +198,8 @@ describe('TodoDeletionSession', () => {
       const { session, getEventTypes } = createSession();
 
       // When
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
 
       // Then
       expect(getEventTypes()).toEqual(['held']);
@@ -182,11 +210,11 @@ describe('TodoDeletionSession', () => {
     it('시간을 다시 재고 함께 보낸다', async () => {
       // Given
       const { session, todoApi, getHeldCount } = createSession();
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
       await jest.advanceTimersByTimeAsync(HOLD_MS - 1);
 
       // When
-      session.hold({ todo: SECOND }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: SECOND }, { holdMs: HOLD_MS });
       await jest.advanceTimersByTimeAsync(HOLD_MS - 1);
 
       // Then
@@ -203,8 +231,11 @@ describe('TodoDeletionSession', () => {
     it('되돌리기 한 번에 반복 범위까지 모두 되살린다', async () => {
       // Given
       const { session, todoApi, getShownIds, undo } = createSession();
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
-      session.hold({ todo: OCCURRENCE, scope: 'THIS_AND_FOLLOWING' }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold(
+        { kind: 'todo', todo: OCCURRENCE, scope: 'THIS_AND_FOLLOWING' },
+        { holdMs: HOLD_MS },
+      );
       expect(getShownIds()).toEqual([2]);
 
       // When
@@ -222,11 +253,11 @@ describe('TodoDeletionSession', () => {
       const { session, getShownIds, getHeldCount, undo } = createSession({
         deleteTodo: () => pending.response,
       });
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
       await jest.advanceTimersByTimeAsync(HOLD_MS);
 
       // When
-      session.hold({ todo: SECOND }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: SECOND }, { holdMs: HOLD_MS });
       expect(getHeldCount()).toBe(1);
       undo();
 
@@ -240,8 +271,8 @@ describe('TodoDeletionSession', () => {
       // Given
       const pending = createPendingResponse<Result<void, ApiError>>(ok(undefined));
       const { session, todoApi } = createSession({ deleteTodo: () => pending.response });
-      session.hold({ todo: OCCURRENCE, scope: 'THIS_ONLY' }, { holdMs: HOLD_MS });
-      session.hold({ todo: NEXT_OCCURRENCE, scope: 'ALL' }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: OCCURRENCE, scope: 'THIS_ONLY' }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: NEXT_OCCURRENCE, scope: 'ALL' }, { holdMs: HOLD_MS });
 
       // When
       await jest.advanceTimersByTimeAsync(HOLD_MS);
@@ -261,11 +292,105 @@ describe('TodoDeletionSession', () => {
     });
   });
 
+  describe('하위 할 일', () => {
+    it('할 일과 같은 시간을 기다렸다 그 항목만 지우는 요청을 한 번 보낸다', async () => {
+      // Given
+      const { session, todoApi, subTodoApi, getShownIds, getShownSubTodoIds, getEventTypes } =
+        createSession({ todos: [SHOPPING] });
+
+      // When
+      session.hold({ kind: 'sub-todo', todo: SHOPPING, subTodo: MILK }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'sub-todo', todo: SHOPPING, subTodo: MILK }, { holdMs: HOLD_MS });
+
+      // Then
+      expect(getShownIds()).toEqual([5]);
+      expect(getShownSubTodoIds()).toEqual([12]);
+      expect(subTodoApi.deleteSubTodo).not.toHaveBeenCalled();
+
+      // When
+      await jest.advanceTimersByTimeAsync(HOLD_MS);
+
+      // Then
+      expect(subTodoApi.deleteSubTodo.mock.calls).toEqual([[5, 11]]);
+      expect(todoApi.deleteTodo).not.toHaveBeenCalled();
+      expect(getEventTypes()).toEqual(['held', 'released', 'deleted']);
+    });
+
+    it('이어서 지우면 할 일과 한 묶음이라 되돌리기 한 번에 순서까지 돌아온다', async () => {
+      // Given
+      const { session, subTodoApi, getHeldCount, getShownIds, getShownSubTodoIds, undo } =
+        createSession({ todos: [SHOPPING, FIRST] });
+      const withoutMilk = TodoPolicy.withSubTodoRemoved(SHOPPING, MILK.id);
+      session.hold({ kind: 'sub-todo', todo: SHOPPING, subTodo: MILK }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'sub-todo', todo: withoutMilk, subTodo: BREAD }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
+      expect(getHeldCount()).toBe(3);
+
+      // When
+      undo();
+      await jest.advanceTimersByTimeAsync(HOLD_MS);
+
+      // Then
+      expect(getShownIds()).toEqual([5, 1]);
+      expect(getShownSubTodoIds()).toEqual([11, 12]);
+      expect(subTodoApi.deleteSubTodo).not.toHaveBeenCalled();
+    });
+
+    it('부모 할 일을 이어서 지우면 하위 할 일 요청은 보내지 않고 함께 지운 것으로 본다', async () => {
+      // Given
+      const { session, todoApi, subTodoApi, getEventTypes } = createSession({ todos: [SHOPPING] });
+      session.hold({ kind: 'sub-todo', todo: SHOPPING, subTodo: MILK }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: SHOPPING }, { holdMs: HOLD_MS });
+
+      // When
+      await jest.advanceTimersByTimeAsync(HOLD_MS);
+
+      // Then
+      expect(todoApi.deleteTodo.mock.calls).toEqual([[5, undefined]]);
+      expect(subTodoApi.deleteSubTodo).not.toHaveBeenCalled();
+      expect(getEventTypes().filter((type) => type === 'deleted')).toHaveLength(2);
+    });
+
+    it('부모 할 일을 지우지 못하면 함께 지운 하위 할 일까지 되살린다', async () => {
+      // Given
+      const { session, getShownIds, getShownSubTodoIds, getEventTypes } = createSession({
+        todos: [SHOPPING],
+        deleteTodo: async () => fail(createApiError(ErrorCode.SYS_0001)),
+      });
+      session.hold({ kind: 'sub-todo', todo: SHOPPING, subTodo: MILK }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: SHOPPING }, { holdMs: HOLD_MS });
+
+      // When
+      await jest.advanceTimersByTimeAsync(HOLD_MS);
+
+      // Then
+      expect(getShownIds()).toEqual([5]);
+      expect(getShownSubTodoIds()).toEqual([11, 12]);
+      expect(getEventTypes().filter((type) => type === 'failed')).toHaveLength(1);
+    });
+
+    it('다른 기기에서 이미 지운 하위 할 일이면 지운 것으로 본다', async () => {
+      // Given
+      const { session, getShownSubTodoIds, getEventTypes } = createSession({
+        todos: [SHOPPING],
+        deleteSubTodo: async () => fail(createApiError(ErrorCode.TODO_0822)),
+      });
+      session.hold({ kind: 'sub-todo', todo: SHOPPING, subTodo: MILK }, { holdMs: HOLD_MS });
+
+      // When
+      await session.flush();
+
+      // Then
+      expect(getShownSubTodoIds()).toEqual([12]);
+      expect(getEventTypes()).toEqual(['held', 'released', 'deleted']);
+    });
+  });
+
   describe('앱 상태와 세션', () => {
     it('앱이 뒤로 가면 바로 보내고 잠깐 가려졌을 때는 기다린다', async () => {
       // Given
       const { session, todoApi, appLifecycle } = createSession();
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
 
       // When
       appLifecycle.emit('inactive');
@@ -288,7 +413,7 @@ describe('TodoDeletionSession', () => {
       const { session, todoApi, getEventTypes } = createSession({
         deleteTodo: () => pending.response,
       });
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
 
       // When
       const flushing = session.flush();
@@ -308,7 +433,7 @@ describe('TodoDeletionSession', () => {
     it('기다리는 사이 세션이 바뀌면 다른 계정의 토큰으로 보내지 않는다', async () => {
       // Given
       const { session, todoApi, sessionEpoch } = createSession();
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
 
       // When
       sessionEpoch.advance();
@@ -324,8 +449,8 @@ describe('TodoDeletionSession', () => {
       const { session, todoApi, sessionEpoch } = createSession({
         deleteTodo: () => pending.response,
       });
-      session.hold({ todo: OCCURRENCE }, { holdMs: HOLD_MS });
-      session.hold({ todo: NEXT_OCCURRENCE }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: OCCURRENCE }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: NEXT_OCCURRENCE }, { holdMs: HOLD_MS });
       await jest.advanceTimersByTimeAsync(HOLD_MS);
 
       // When
@@ -345,7 +470,7 @@ describe('TodoDeletionSession', () => {
       const { session, sessionEpoch, settled, getEventTypes } = createSession({
         deleteTodo: () => pending.response,
       });
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
       await jest.advanceTimersByTimeAsync(HOLD_MS);
 
       // When
@@ -361,7 +486,7 @@ describe('TodoDeletionSession', () => {
     it('dispose는 보내지 않고 버리며 다음 로그인 뒤에 다시 쓸 수 있다', async () => {
       // Given
       const { session, todoApi, appLifecycle } = createSession();
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
 
       // When
       session.dispose();
@@ -372,7 +497,7 @@ describe('TodoDeletionSession', () => {
       expect(appLifecycle.getListenerCount()).toBe(0);
 
       // When
-      session.hold({ todo: SECOND }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: SECOND }, { holdMs: HOLD_MS });
       await jest.advanceTimersByTimeAsync(HOLD_MS);
 
       // Then
@@ -387,9 +512,9 @@ describe('TodoDeletionSession', () => {
         deleteTodo: async (todoId) =>
           todoId === 2 ? ok(undefined) : fail(createApiError(ErrorCode.SYS_0001)),
       });
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
-      session.hold({ todo: SECOND }, { holdMs: HOLD_MS });
-      session.hold({ todo: OCCURRENCE }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: SECOND }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: OCCURRENCE }, { holdMs: HOLD_MS });
 
       // When
       await jest.advanceTimersByTimeAsync(HOLD_MS);
@@ -408,7 +533,7 @@ describe('TodoDeletionSession', () => {
           throw new NetworkError();
         },
       });
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
 
       // When
       await session.flush();
@@ -422,7 +547,7 @@ describe('TodoDeletionSession', () => {
       const { session, settled, getShownIds, getEventTypes } = createSession({
         deleteTodo: async () => fail(createApiError(ErrorCode.TODO_0801)),
       });
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
 
       // When
       await session.flush();
@@ -439,7 +564,7 @@ describe('TodoDeletionSession', () => {
       // Given
       const pending = createPendingResponse<Result<void, ApiError>>(ok(undefined));
       const { session } = createSession({ deleteTodo: () => pending.response });
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
 
       // When
       const whileHeld = await session.read(async () => [FIRST, SECOND], withoutDeletedTodos);
@@ -459,7 +584,7 @@ describe('TodoDeletionSession', () => {
       const startedBefore = createPendingResponse([FIRST, SECOND]);
       const startedWhileHeld = createPendingResponse([FIRST, SECOND]);
       const readingBefore = session.read(() => startedBefore.response, withoutDeletedTodos);
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
       const readingWhileHeld = session.read(() => startedWhileHeld.response, withoutDeletedTodos);
 
       // When
@@ -477,7 +602,7 @@ describe('TodoDeletionSession', () => {
     it('기다리는 동안 시작한 응답이라도 되돌린 뒤에 오면 빼지 않는다', async () => {
       // Given
       const { session, undo } = createSession();
-      session.hold({ todo: FIRST }, { holdMs: HOLD_MS });
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
       const late = createPendingResponse([FIRST, SECOND]);
       const reading = session.read(() => late.response, withoutDeletedTodos);
 

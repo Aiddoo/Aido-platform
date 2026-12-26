@@ -400,7 +400,14 @@ export default defineConfig({
         'src/shared/ui/{input,text-area,search-field,checkbox,choice-option,list-row,settings-list-group,tab-trigger,meter}/**',
         'src/shared/ui/{bottom-sheet,confirm-bottom-sheet,route-bottom-sheet,toast}/**',
         'src/shared/ui/{mascot,result,query-error-boundary}/**',
-        'src/features/planning/todo/components/calendar/**',
+        'src/shared/ui/{height-reveal,scalloped-shape,thread-line}/**',
+        'src/features/planning/todo/{hooks,utils}/**',
+        'src/features/planning/todo/components/{calendar,todo-day-summary}/**',
+        // 고르는 시트와 친구 목록·검색은 그 화면 PR이 더한다
+        'src/features/planning/todo/components/{todo-list,todo-group,todo-row,todo-row-highlight,todo-stamp,todo-fold-row,todo-carry-over-card}.tsx',
+        'src/features/planning/todo/components/{my-todo-row,sub-todos,sub-todo-row,finished-todos}.tsx',
+        'app/(app)/(tabs)/(todos)/_layout.tsx',
+        'app/(app)/(tabs)/(todos)/feed/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
@@ -437,6 +444,7 @@ export default defineConfig({
         'src/features/device/widget/components/widgets.ios.tsx',
         'src/features/voice/constants/voice.constants.ts',
         'src/features/planning/category/constants/todo-category.constants.ts',
+        'src/shared/utils/ink-color.ts',
         'src/shared/infra/notification/expo-push-notification-gateway.ts',
         ...TEST_FILES,
       ],
@@ -730,8 +738,8 @@ export default defineConfig({
       },
     },
     {
-      // 래칫
-      files: ['src/shared/ui/steps/**'],
+      // 래칫. 실은 부모 줄과 딸린 줄이 한 조각씩 그려 홀로 그리는 본체가 없다
+      files: ['src/shared/ui/steps/**', 'src/shared/ui/thread-line/**'],
       rules: {
         'aido/namespace-part-name': 'off',
       },

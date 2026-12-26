@@ -1,5 +1,6 @@
 import { useHaptics } from '@src/shared/di/shared-di-context';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { noop } from 'es-toolkit';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import {
   type ReorderableListDragEndEvent,
   type ReorderableListReorderEvent,
@@ -7,10 +8,13 @@ import {
 } from 'react-native-reorderable-list';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { createTimerSlots } from '../utils/create-timer-slots';
 import { findReorderInstruction, type ReorderInstruction } from '../utils/find-reorder-instruction';
 
 /** 바로 켜면 Android에서 행 위 스와이프를 끌기가 가져가 스크롤이 멈춘다. `panGesture`는 gesture-handler 2 타입이라 3과 맞지 않아 `panActivateAfterLongPress`를 쓴다 */
 const DRAG_ACTIVATION_DELAY_MS = 520;
+/** 라이브러리가 놓은 행을 제자리로 보내는 시간(`animationDuration` 기본값). 그동안은 아직 들려 있다 */
+const DROP_ANIMATION_MS = 200;
 
 interface ReorderedList<TItem, TId> {
   instruction: ReorderInstruction<TId>;
@@ -28,6 +32,17 @@ interface UseReorderableListOptions<TItem, TId> {
   /** 서버 응답 전의 임시 행. 하나라도 있으면 끌 수 없고, 그래도 끝난 끌기는 순서를 보내지 않고 서버 순서로 돌아간다 */
   isOptimistic?: (item: TItem) => boolean;
   onReorder: (reordered: ReorderedList<TItem, TId>) => void;
+  /** 행이 들리면 true, 제자리에 내려앉거나 목록이 사라지면 false */
+  onHeldChange?: (isHeld: boolean) => void;
+}
+
+/** 한 칸 위나 한 칸 아래 */
+export type MoveOffset = -1 | 1;
+
+/** 옮긴 뒤의 자리. 맨 위가 1번째다 */
+export interface MovedPosition {
+  position: number;
+  itemCount: number;
 }
 
 interface ShownList<TItem> {
@@ -49,8 +64,10 @@ export function useReorderableList<TItem, TId>({
   getItemId,
   isOptimistic = () => false,
   onReorder,
+  onHeldChange = noop,
 }: UseReorderableListOptions<TItem, TId>) {
   const haptics = useHaptics();
+  const heldReport = useHeldReport(onHeldChange);
   const [hold, setHold] = useState<ReorderHold<TItem> | null>(null);
   const serverValue = updatedAt ?? items;
   // 다시 옮긴 직후에는 앞 실패의 오류가 아직 남아 있다. 집을 때 보던 오류와 다를 때만 이번 저장의 실패다
@@ -70,13 +87,17 @@ export function useReorderableList<TItem, TId>({
 
   const handleDragStart = () => {
     setHold({ ...shownRef.current, isDragging: true });
+    heldReport.report(true);
     haptics.impact('medium');
   };
 
   const handleDragEnd = ({ from, to }: ReorderableListDragEndEvent) => {
     if (from === to) {
       setHold(null);
+      heldReport.report(false);
+      return;
     }
+    heldReport.reportDropped();
   };
 
   const handleIndexChange = () => {
@@ -96,6 +117,20 @@ export function useReorderableList<TItem, TId>({
     onReorder({ instruction, items: reorderedItems });
   };
 
+  /** 끌 수 없는 사람이 스크린리더 동작으로 한 칸씩 옮긴다. 끝이거나 저장·끌기 중이면 그대로 두고 null이다 */
+  const moveItem = (id: TId, offset: MoveOffset): MovedPosition | null => {
+    const { items: shownItems } = shownRef.current;
+    const from = shownItems.findIndex((item) => getItemId(item) === id);
+    const to = from + offset;
+    const isInsideList = 0 <= to && to < shownItems.length;
+    const isLocked = isPending || hold?.isDragging === true || shownItems.some(isOptimistic);
+    if (from === -1 || !isInsideList || isLocked) {
+      return null;
+    }
+    handleReorder({ from, to });
+    return { position: to + 1, itemCount: shownItems.length };
+  };
+
   return {
     data,
     panActivateAfterLongPress: DRAG_ACTIVATION_DELAY_MS,
@@ -113,5 +148,30 @@ export function useReorderableList<TItem, TId>({
       'worklet';
       scheduleOnRN(handleDragEnd, event);
     },
+    /** 끌기, 저장, 서버 값 기다리기를 모두 포함한다 */
+    isHolding,
+    moveItem,
+  };
+}
+
+/** 들린 행이 있는지를 바뀔 때만 알린다. 끄는 도중 목록이 사라져도 들린 채로 남기지 않는다 */
+function useHeldReport(onHeldChange: (isHeld: boolean) => void) {
+  const [timers] = useState(() => createTimerSlots<'drop'>());
+  const isHeldRef = useRef(false);
+
+  const report = (isHeld: boolean) => {
+    timers.clear('drop');
+    if (isHeldRef.current !== isHeld) {
+      isHeldRef.current = isHeld;
+      onHeldChange(isHeld);
+    }
+  };
+
+  const reportUnmounted = useEffectEvent(() => report(false));
+  useEffect(() => () => reportUnmounted(), []);
+
+  return {
+    report,
+    reportDropped: () => timers.set('drop', () => report(false), DROP_ANIMATION_MS),
   };
 }

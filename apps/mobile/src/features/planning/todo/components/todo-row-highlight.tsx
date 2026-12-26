@@ -8,7 +8,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 /** 방금 생기거나 바뀐 할 일 줄에 스며드는 빛. 체크박스가 가장자리에 붙어 있어 양 끝을 옅게 풀어 상자로 보이지 않게 한다 */
 export function TodoRowHighlight() {
   const gradientId = useId();
-  const color = useResolvedColor('text-main');
+  const color = useResolvedColor('text-accent');
 
   return (
     <Animated.View

@@ -153,29 +153,30 @@ function TodoSearchListItem({ todo, term, todayKey, onOpenDetail }: TodoSearchLi
             <TodoRow.Checkbox
               testID={`todo-checkbox-${todo.id}`}
               priority={todo.priority}
+              color={todo.category.color}
               accessibilityLabel={todo.title}
               isSelected={todo.completed}
               onSelectedChange={toggleCompleted}
               isDisabled={toggleTodo.isPending}
             />
           }
-          top={
-            <TodoRow.TitleLine
-              label={
-                <HStack className="flex-1" align="start" gap={6}>
-                  <TodoRow.Priority priority={todo.priority} isCompleted={todo.completed} />
-                  <TodoRow.Label isCompleted={todo.completed} className="flex-1">
-                    <TodoSearchList.Title title={todo.title} term={term} />
-                  </TodoRow.Label>
-                </HStack>
-              }
-              isPrivate={TodoPolicy.isPrivateTodo(todo)}
-            />
-          }
-          middle={
-            <Text size="e1" color="muted">
-              {summary}
-            </Text>
+          contents={
+            <>
+              <TodoRow.TitleLine
+                label={
+                  <HStack className="flex-1" align="start" gap={6}>
+                    <TodoRow.Priority priority={todo.priority} isCompleted={todo.completed} />
+                    <TodoRow.Label isCompleted={todo.completed} className="flex-1">
+                      <TodoSearchList.Title title={todo.title} term={term} />
+                    </TodoRow.Label>
+                  </HStack>
+                }
+                isPrivate={TodoPolicy.isPrivateTodo(todo)}
+              />
+              <Text size="e1" color="muted">
+                {summary}
+              </Text>
+            </>
           }
           right={
             <IconButton
