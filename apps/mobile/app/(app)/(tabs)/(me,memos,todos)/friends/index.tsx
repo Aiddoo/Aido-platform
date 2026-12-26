@@ -51,7 +51,7 @@ export default function FriendsScreen() {
         </Tabs.List>
 
         <Tabs.Content value={view} className="flex-1">
-          <Box flex={1} px={16}>
+          <Box flex={1} className="px-4">
             {match(view)
               .with(FRIEND_LIST_VIEW.friends, () => (
                 <QueryErrorBoundary resetKeys={[view]} fallback={FriendList.Error}>

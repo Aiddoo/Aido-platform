@@ -237,9 +237,7 @@ function CategoryTargetSheet({
         .with('create', () => (
           <VStack gap={20}>
             <HStack align="center" justify="between" gap={12}>
-              <H4 accessibilityRole="header" className="shrink">
-                {t('categories.sheet.newTitle')}
-              </H4>
+              <H4 className="shrink">{t('categories.sheet.newTitle')}</H4>
               <TextButton onPress={() => setView('pick')}>{t('common:actions.back')}</TextButton>
             </HStack>
             <VStack gap={20}>
@@ -279,12 +277,12 @@ function CategoryTargetSheetTitle({ subject }: { subject: CategoryTargetSubject 
 
   return (
     <VStack gap={6}>
-      <H4 accessibilityRole="header">{t('categories.sheet.title')}</H4>
+      <H4>{t('categories.sheet.title')}</H4>
       {match(subject)
         .with({ kind: 'calendar' }, ({ collection }) => (
           <HStack align="center" gap={6}>
             <CalendarSourceBadge provider={collection.accountProvider} />
-            <Text size="b3" shade={6} numberOfLines={2} className="shrink tabular-nums">
+            <Text size="b3" color="muted" numberOfLines={2} className="shrink tabular-nums">
               {t('categories.sheet.calendar', {
                 name: collection.title,
                 count: collection.itemCount,
@@ -293,7 +291,7 @@ function CategoryTargetSheetTitle({ subject }: { subject: CategoryTargetSubject 
           </HStack>
         ))
         .with({ kind: 'allCalendars' }, ({ collections }) => (
-          <Text size="b3" shade={6} lineBreakStrategyIOS="hangul-word">
+          <Text size="b3" color="muted">
             {t('categories.sheet.allCalendars', {
               calendarCount: collections.length,
               count: TodoImportCollectionPolicy.calculateItemCount(collections),
@@ -344,7 +342,7 @@ function CategoryTargetSheetChoices({ categories, current, onChoose }: ChoicesPr
           placeholder={t('categories.sheet.searchPlaceholder')}
         />
       )}
-      <Text size="b3" weight="semibold" shade={8} accessibilityRole="header">
+      <Text size="b3" weight="semibold" accessibilityRole="header">
         {t('categories.sheet.existingTitle')}
       </Text>
       <SettingsListGroup>
@@ -370,7 +368,7 @@ function CategoryTargetSheetChoices({ categories, current, onChoose }: ChoicesPr
         </RadioGroup>
         {visibleCategories.length === 0 && (
           <SettingsListGroup.Custom>
-            <Text size="b3" shade={6}>
+            <Text size="b3" color="muted">
               {t('categories.sheet.noMatch')}
             </Text>
           </SettingsListGroup.Custom>

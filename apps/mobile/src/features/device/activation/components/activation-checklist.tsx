@@ -73,7 +73,7 @@ export function ActivationChecklist({ className }: ActivationChecklistProps) {
           <Text size="b2" weight="semibold">
             {t('activation.title')}
           </Text>
-          <Text size="b4" shade={6}>
+          <Text size="b4" color="muted">
             {t('activation.description')}
           </Text>
         </VStack>
@@ -198,13 +198,7 @@ function ActivationStep({ label, isCompleted, reward }: ActivationStepProps) {
     >
       <ActivationStepIndicator isCompleted={isCompleted} />
       <VStack flex={1} gap={6} align="start">
-        <Text
-          size="b3"
-          weight={isCompleted ? 'medium' : 'normal'}
-          shade={isCompleted ? 5 : 8}
-          lineBreakStrategyIOS="hangul-word"
-          textBreakStrategy="highQuality"
-        >
+        <Text size="b3" color={isCompleted ? 'muted' : 'default'} textBreakStrategy="highQuality">
           {label}
         </Text>
         {/* 초대 단계는 PressableFeedback 안이라 Pressable인 Chip이 탭을 가로채지 않게 한다 */}
@@ -214,7 +208,6 @@ function ActivationStep({ label, isCompleted, reward }: ActivationStepProps) {
             label={reward}
             labelProps={{
               weight: 'semibold',
-              lineBreakStrategyIOS: 'hangul-word',
               textBreakStrategy: 'highQuality',
               className: 'shrink',
             }}

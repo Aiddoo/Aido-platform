@@ -16,10 +16,8 @@ export default function FontSizeSettingsScreen() {
         {/* 고르는 즉시 앱 전체 글꼴이 바뀌어 미리 보기도 고른 크기로 다시 그려진다 */}
         <SettingsListGroup label={t('fontSize.previewLabel')}>
           <SettingsListGroup.Custom gap={2}>
-            <Text size="b2" shade={8} lineBreakStrategyIOS="hangul-word">
-              {t('fontSize.previewTitle')}
-            </Text>
-            <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+            <Text size="b2">{t('fontSize.previewTitle')}</Text>
+            <Text size="b4" color="muted">
               {t('fontSize.previewDescription')}
             </Text>
           </SettingsListGroup.Custom>

@@ -139,11 +139,11 @@ function ImportDestinationInputCard({
         <HStack align="center" gap={8}>
           <AidoDestinationMark />
           {appearance != null && <CategoryColorDot color={appearance.color} />}
-          <Text size="b2" weight="semibold" shade={9} numberOfLines={1} className="shrink grow">
+          <Text size="b2" weight="semibold" numberOfLines={1} className="shrink grow">
             {name}
           </Text>
           <HStack align="center" gap={2}>
-            <Text size="b3" shade={6}>
+            <Text size="b3" color="muted">
               {t('categories.change')}
             </Text>
             <ArrowRightIcon
@@ -154,18 +154,12 @@ function ImportDestinationInputCard({
           </HStack>
         </HStack>
         {status != null && (
-          <Text
-            size="b4"
-            shade={6}
-            tone={status.isWarning ? 'warning' : 'neutral'}
-            lineBreakStrategyIOS="hangul-word"
-            className="tabular-nums"
-          >
+          <Text size="b4" color={status.isWarning ? 'danger' : 'muted'} className="tabular-nums">
             {status.message}
           </Text>
         )}
         {errorMessage != null && (
-          <Text size="b4" tone="danger" lineBreakStrategyIOS="hangul-word">
+          <Text size="b4" color="danger">
             {errorMessage}
           </Text>
         )}
@@ -178,7 +172,7 @@ ImportDestinationInput.Card = ImportDestinationInputCard;
 /** 받은 뒤와 같은 테두리·두 줄 높이 */
 function ImportDestinationInputLoading() {
   return (
-    <VStack className="gap-1 rounded-2xl border-2 border-gray-3 bg-gray-1 px-4 py-3">
+    <VStack gap={4} className="rounded-2xl border-2 border-gray-3 bg-gray-1 px-4 py-3">
       <HStack align="center" gap={8}>
         <Skeleton className="size-4 rounded-sm" />
         <TextSkeleton size="b2" className="w-24" />

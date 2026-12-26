@@ -45,14 +45,14 @@ export function AchievementYearBar({
   }
 
   return (
-    <HStack align="center" justify="center" className={cn('gap-3', className)}>
+    <HStack align="center" justify="center" gap={12} className={className}>
       <AchievementYearBar.Step
         accessibilityLabel={t('yearBar.previousYear')}
         Icon={ArrowLeftIcon}
         targetYear={previousYear}
         onSelectYear={setYear}
       />
-      <Text size="b2" weight="semibold" shade={9}>
+      <Text size="b2" weight="semibold">
         {formatYearLabel(year, dateFormatContext)}
       </Text>
       <AchievementYearBar.Step

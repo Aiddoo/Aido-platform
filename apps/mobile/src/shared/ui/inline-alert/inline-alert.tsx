@@ -3,12 +3,11 @@ import { useTranslation } from '@src/shared/i18n';
 import { cn } from '@src/shared/utils/cn';
 import { Alert, CloseButton, PressableFeedback } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
-import { match } from 'ts-pattern';
 
 import { Box } from '../box/box';
 import { CloseIcon } from '../icon/icons';
 import { Text } from '../text/text';
-import { type TextTone } from '../text/text.types';
+import type { TextColor } from '../text/text.types';
 import { getTouchTargetInset } from '../touch-target/touch-target';
 
 const CLOSE_ICON_SIZE = 20;
@@ -19,6 +18,14 @@ const CLOSE_HIT_SLOP = getTouchTargetInset(CLOSE_BUTTON_SIZE);
 const DEFAULT_IMAGE = <Alert.Indicator />;
 
 type InlineAlertStatus = NonNullable<ComponentProps<typeof Alert>['status']>;
+
+const TITLE_COLORS = {
+  default: 'default',
+  accent: 'accent',
+  success: 'default',
+  warning: 'danger',
+  danger: 'danger',
+} as const satisfies Record<InlineAlertStatus, TextColor>;
 
 export interface InlineAlertProps extends Omit<ComponentProps<typeof Alert>, 'children'> {
   /** 강조 단어가 있으면 글자 조각을 넘긴다. 한 문장 안내는 비우고 description만 쓴다 */
@@ -59,14 +66,14 @@ export function InlineAlert({
       {/* HeroUI Title·Description은 Text라 안쪽 글자는 중첩 Text가 된다. iOS는 바깥 Text의 줄바꿈 규칙만 따라 규칙을 바깥에 준다 */}
       {title != null && (
         <Alert.Title lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
-          <Text size="b3" weight="medium" tone={getTextTone(status)}>
+          <Text size="b3" color={TITLE_COLORS[status]}>
             {title}
           </Text>
         </Alert.Title>
       )}
       {description != null && (
         <Alert.Description lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
-          <Text size={title == null ? 'b4' : 'e1'} shade={6}>
+          <Text size={title == null ? 'b4' : 'e1'} color="muted">
             {description}
           </Text>
         </Alert.Description>
@@ -114,14 +121,4 @@ export function InlineAlert({
       )}
     </Alert>
   );
-}
-
-function getTextTone(status: InlineAlertStatus): TextTone {
-  return match(status)
-    .with('default', () => 'neutral' as const)
-    .with('accent', () => 'brand' as const)
-    .with('success', () => 'success' as const)
-    .with('warning', () => 'warning' as const)
-    .with('danger', () => 'danger' as const)
-    .exhaustive();
 }

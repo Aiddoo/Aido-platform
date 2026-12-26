@@ -8,7 +8,7 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
   CrownFilledIcon,
-  H2,
+  H3,
   HStack,
   IconCircle,
   StampPress,
@@ -77,8 +77,8 @@ export function SubscriptionWelcome({
           />
         </StampPress>
         <VStack gap={4} align="center">
-          <H2 align="center">{t('welcome.title')}</H2>
-          <Text size="b3" shade={7} align="center" lineBreakStrategyIOS="hangul-word">
+          <H3 align="center">{t('welcome.title')}</H3>
+          <Text size="b3" color="muted" align="center">
             {chargeStep == null
               ? t('welcome.subtitle')
               : t('welcome.subtitleTrial', { date: formatDate(chargeStep.dateKey) })}
@@ -112,12 +112,7 @@ export function SubscriptionWelcome({
       </SettingsListGroup>
 
       {hadRewardOnly && (
-        <Text
-          size="b4"
-          shade={8}
-          lineBreakStrategyIOS="hangul-word"
-          testID="welcome-reward-continues"
-        >
+        <Text size="b4" color="muted" testID="welcome-reward-continues">
           {t('welcome.rewardContinues')}
         </Text>
       )}
@@ -127,7 +122,7 @@ export function SubscriptionWelcome({
       )}
 
       <VStack gap={4}>
-        <Text size="b3" weight="bold" shade={9}>
+        <Text size="b3" weight="bold">
           {t('welcome.quickstart.title')}
         </Text>
         <QuickstartRow action="voice_note" />
@@ -141,10 +136,10 @@ export function SubscriptionWelcome({
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <HStack justify="between" align="center" gap={12} className="min-h-12 px-4 py-3">
-      <Text size="b4" shade={7}>
+      <Text size="b4" color="muted">
         {label}
       </Text>
-      <Text size="b4" weight="semibold" shade={9} align="right" className="shrink tabular-nums">
+      <Text size="b4" weight="semibold" align="end" className="shrink tabular-nums">
         {value}
       </Text>
     </HStack>

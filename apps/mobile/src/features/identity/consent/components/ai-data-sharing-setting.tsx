@@ -61,7 +61,7 @@ export function AiDataSharingSetting(props: SettingsSectionProps) {
               aiDataSharingAgreedAt: P.nonNullable,
             },
             ({ aiDataSharingAgreedAt }) => (
-              <Text size="e1" shade={6}>
+              <Text size="e1" color="muted">
                 {t('settings:terms.agreedAt', {
                   date: formatDateLabel(aiDataSharingAgreedAt, 'monthDayYear', dateFormatContext),
                 })}
@@ -70,13 +70,13 @@ export function AiDataSharingSetting(props: SettingsSectionProps) {
           )
           .with({ aiDataSharingDecision: AI_DATA_SHARING_DECISION.AGREED }, () => null)
           .with({ aiDataSharingDecision: AI_DATA_SHARING_DECISION.DECLINED }, () => (
-            <Text size="e1" shade={6}>
+            <Text size="e1" color="muted">
               {t('settings:terms.aiDataSharing.declinedStatus')}
             </Text>
           ))
           .with({ aiDataSharingDecision: AI_DATA_SHARING_DECISION.UNDECIDED }, () => (
             <HStack gap={12} align="center">
-              <Text size="e1" shade={6} className="flex-1">
+              <Text size="e1" color="muted" className="flex-1">
                 {t('settings:terms.aiDataSharing.undecidedStatus')}
               </Text>
               <TextButton

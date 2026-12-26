@@ -2,12 +2,11 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { cn } from '@src/shared/utils/cn';
 import { LinkButton } from 'heroui-native';
-import { useResolveClassNames } from 'uniwind';
 
 import { Box } from '../box/box';
 import { ArrowRightIcon } from '../icon/icons';
 import { Text } from '../text/text';
-import { TEXT_SIZE_CLASSES } from '../text/text.variants';
+import { getTextMetrics } from '../text/text-metrics';
 import { getTouchTargetInset } from '../touch-target/touch-target';
 import type { TextButtonProps } from './text-button.types';
 
@@ -41,11 +40,12 @@ export function TextButton({
   ...props
 }: TextButtonProps) {
   const fontScaledSize = useFontScaledSize();
-  const { resolveSize } = useFontScale();
+  const { fontScale } = useFontScale();
   const arrowSize = fontScaledSize(ICON_SIZE_MAP[size]);
   // 글자 줄 높이만큼만 눌려 44pt에 못 미치므로 지금 글꼴 단계의 줄 높이로 위아래를 채운다
-  const { lineHeight } = useResolveClassNames(TEXT_SIZE_CLASSES[resolveSize(TEXT_SIZE_MAP[size])]);
-  const minVerticalHitSlop = typeof lineHeight === 'number' ? getTouchTargetInset(lineHeight) : 0;
+  const minVerticalHitSlop = getTouchTargetInset(
+    getTextMetrics(TEXT_SIZE_MAP[size], fontScale).lineHeight,
+  );
   const hitSlopInsets =
     typeof hitSlop === 'number'
       ? { top: hitSlop, bottom: hitSlop, left: hitSlop, right: hitSlop }
@@ -62,7 +62,7 @@ export function TextButton({
       className={cn('flex-row items-center justify-center gap-0 disabled:opacity-40', className)}
       {...props}
     >
-      <Text size={TEXT_SIZE_MAP[size]} shade={6} underline={variant === 'underline'}>
+      <Text size={TEXT_SIZE_MAP[size]} color="muted" underline={variant === 'underline'}>
         {children}
       </Text>
       {variant === 'arrow' && (

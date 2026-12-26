@@ -98,13 +98,13 @@ export function EmailVerificationCodeStep({
           />
 
           {/* 확인 중 줄이 생겼다 사라지며 아래 재발송 줄이 밀리지 않게 자리를 항상 둔다 */}
-          <Text size="b4" className={cn('text-main', !isVerifying && 'opacity-0')}>
+          <Text size="b4" color="accent" className={cn(!isVerifying && 'opacity-0')}>
             {t('verification.verifying')}
           </Text>
 
           {/* 다시 보낼 수 있을 때까지의 안내가 좁은 화면·큰 글꼴에서 넘치지 않게 줄을 바꾼다 */}
           <HStack gap={8} justify="center" wrap="wrap">
-            <Text size="b4" shade={7}>
+            <Text size="b4" color="muted">
               {t('verification.didNotReceive')}
             </Text>
             <TextButton

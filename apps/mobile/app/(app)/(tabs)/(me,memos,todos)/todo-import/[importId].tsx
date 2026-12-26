@@ -76,7 +76,7 @@ function TodoImportScreenStage() {
         <Stack.Screen options={{ title: t('titles.progress') }} />
         <TodoImportProgress />
         <Spacing size={16} />
-        <WordWrapText size="b4" shade={6} align="center">
+        <WordWrapText size="b4" color="muted" align="center">
           {t('progress.leaveNotice')}
         </WordWrapText>
       </>

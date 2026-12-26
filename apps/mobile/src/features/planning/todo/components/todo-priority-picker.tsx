@@ -55,7 +55,7 @@ export function TodoPriorityPicker({ value, onChange, onCancel }: TodoPriorityPi
             >
               <HStack align="center" gap={12} className="min-h-12 flex-1 px-3 py-3">
                 <Icon width={18} height={18} colorClassName={style.foreground} />
-                <Text size="b2" weight="medium" className="flex-1">
+                <Text size="b2" className="flex-1">
                   {t(`priority.${priority}`)}
                 </Text>
                 <ChoiceRadio />

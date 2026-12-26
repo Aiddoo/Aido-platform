@@ -248,11 +248,11 @@ function PremiumUpsell({ feature, title, description }: PremiumUpsellProps) {
     <VStack gap={20} testID="premium-upsell-sheet">
       <VStack gap={12} align="center">
         <PremiumFeatureIcon feature={feature} size="large" />
-        <H4 align="center" lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+        <H4 align="center" textBreakStrategy="highQuality">
           {title}
         </H4>
         {description != null && (
-          <Text size="b3" shade={7} align="center" lineBreakStrategyIOS="hangul-word">
+          <Text size="b3" color="muted" align="center">
             {description}
           </Text>
         )}
@@ -321,7 +321,7 @@ function PremiumUpsellUnlock({ feature }: { feature: EntitlementFeature }) {
 
   return match(feature)
     .with('AI_REPORT', 'AI_SUGGESTION', 'CUSTOM_REMINDER_TIME', 'APP_ICON', (lockedFeature) => (
-      <Text size="b3" shade={7} align="center" lineBreakStrategyIOS="hangul-word">
+      <Text size="b3" color="muted" align="center">
         {t(getLockedDescriptionKey(lockedFeature))}
       </Text>
     ))
@@ -373,14 +373,14 @@ function Usage({ feature }: { feature: PlanLimitFeatureKey }) {
         importantForAccessibility="no-hide-descendants"
       />
       <HStack gap={8} justify="between" align="center">
-        <Text size="e1" shade={6} className="tabular-nums">
+        <Text size="e1" color="muted" className="tabular-nums">
           {t('upsell.usage', {
             used: formatCount(getDisplayedUsedCount(used, limit), locale),
             limit: formatCount(limit, locale),
           })}
         </Text>
         {refill != null && (
-          <Text size="e1" weight="semibold" shade={7} align="right" className="flex-1">
+          <Text size="e1" weight="semibold" color="muted" align="end" className="flex-1">
             {refill}
           </Text>
         )}
@@ -399,10 +399,10 @@ function Comparison({ feature }: { feature: PlanLimitFeatureKey | PlanHorizonFea
   return (
     <SurfaceCard className="flex-row items-center gap-3">
       <VStack flex={1} gap={2} align="center">
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           {t('upsell.free')}
         </Text>
-        <Text size="b3" weight="bold" shade={8}>
+        <Text size="b3" weight="bold">
           {formatPlanValue(free)}
         </Text>
       </VStack>
@@ -412,10 +412,10 @@ function Comparison({ feature }: { feature: PlanLimitFeatureKey | PlanHorizonFea
         colorClassName="text-gray-5"
       />
       <VStack flex={1} gap={2} align="center">
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           {t('upsell.premium')}
         </Text>
-        <Text size="b3" weight="bold" tone="brand">
+        <Text size="b3" weight="bold" color="accent">
           {formatPlanValue(premium)}
         </Text>
       </VStack>

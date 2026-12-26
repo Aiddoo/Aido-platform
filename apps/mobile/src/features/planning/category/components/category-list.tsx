@@ -105,10 +105,10 @@ function CategoryRow({ category, right }: CategoryRowProps) {
       left={<Box className="size-2 rounded-full" style={{ backgroundColor: category.color }} />}
       contents={
         <VStack gap={2}>
-          <Text size="b2" shade={8} numberOfLines={1}>
+          <Text size="b2" numberOfLines={1}>
             {category.name}
           </Text>
-          <Text size="b4" shade={6}>
+          <Text size="b4" color="muted">
             {t('categorySettings.todoCount', { count: category.todoCount })}
           </Text>
         </VStack>
@@ -223,7 +223,7 @@ function CategoryListLoading() {
         <Fragment key={index}>
           {index > 0 && <SettingsListGroup.Separator />}
           <ListRow
-            left={<Skeleton className="size-2 rounded-full dark:bg-gray-2" />}
+            left={<Skeleton className="size-2 rounded-full" />}
             contents={
               <VStack gap={2}>
                 <TextSkeleton size="b2" className="w-20" />
@@ -232,7 +232,7 @@ function CategoryListLoading() {
             }
             right={
               <Box className="h-9 justify-center">
-                <Skeleton className="h-8 w-12 rounded-xl dark:bg-gray-2" />
+                <Skeleton className="h-8 w-12 rounded-xl" />
               </Box>
             }
             horizontalPadding="medium"

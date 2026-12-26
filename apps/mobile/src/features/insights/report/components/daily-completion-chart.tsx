@@ -182,11 +182,12 @@ export function DailyCompletionChart({
           <Box key={index} flex={1} className="items-center">
             <Text
               size="e1"
+              color={index === selectedIndex ? 'default' : 'muted'}
+              align="center"
               numberOfLines={1}
               className={cn(
-                'w-12 text-center text-gray-5 tabular-nums',
-                values[index]?.isUpcoming === true && 'text-gray-4',
-                index === selectedIndex && 'text-gray-9',
+                'w-12 tabular-nums',
+                index !== selectedIndex && values[index]?.isUpcoming === true && 'opacity-50',
               )}
             >
               {label}
@@ -202,7 +203,7 @@ function DailyCompletionChartLoading({ className }: { className?: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT} className={className}>
       <AspectRatio ratio={DAILY_CHART_ASPECT_RATIO}>
-        <Skeleton className="flex-1 rounded-xl dark:bg-gray-2" />
+        <Skeleton className="flex-1 rounded-xl" />
       </AspectRatio>
       <TextSkeleton size="e1" />
     </VStack>

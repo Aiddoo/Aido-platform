@@ -180,10 +180,10 @@ function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
       <VStack gap={12} align="center">
         <Mascot name="catSuggestion" size={72} />
         <VStack gap={6} align="center">
-          <H4 align="center" lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+          <H4 align="center" textBreakStrategy="highQuality">
             {t('consent.title')}
           </H4>
-          <Text size="b3" shade={7} align="center">
+          <Text size="b3" color="muted" align="center">
             {isRenewal ? t('consent.renewal.subtitle') : t('consent.subtitle')}
           </Text>
         </VStack>
@@ -236,7 +236,7 @@ function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
         {t('consent.privacyLink')}
       </TextButton>
 
-      <Text size="e1" shade={6} align="center">
+      <Text size="e1" color="muted" align="center">
         {isRenewal ? t('consent.renewal.declineNotice') : t('consent.declineNotice')}
       </Text>
     </VStack>
@@ -311,10 +311,10 @@ function ConsentItem({ icon, title, description }: ConsentItemProps) {
     <HStack gap={12} align="start">
       <Box className="size-7 items-center justify-center rounded-full bg-main/10">{icon}</Box>
       <VStack gap={2} className="flex-1">
-        <Text size="b3" weight="semibold" shade={9}>
+        <Text size="b3" weight="semibold">
           {title}
         </Text>
-        <WordWrapText size="b4" shade={7}>
+        <WordWrapText size="b4" color="muted">
           {description}
         </WordWrapText>
       </VStack>

@@ -23,7 +23,7 @@ Expo SDK 59 베타 · React Native 0.89 · React 19(Compiler) · Expo Router · 
 | 컴포넌트·스크린 패턴, 배치, CLS, 목록, 모션·Skia, 기기                 | [architecture/ui.md](docs/architecture/ui.md)                                                                                                             |
 | 어떤 UI 부품을 쓰나(heroui-native·shared/ui)                           | [architecture/ui-catalog.md](docs/architecture/ui-catalog.md), heroui-native API는 [heroui-native 스킬](.agents/skills/heroui-native/SKILL.md)            |
 | 아직 목표 모양이 아닌 코드                                             | [다음 버전 후보 이슈(#1785)](https://github.com/Aiddoo/Aido-platform/issues/1785)                                                                         |
-| 디자인 기준(Aido가 덮어쓰는 것, 안내 노출 규칙)                        | [DESIGN.md](DESIGN.md) → [design.md](docs/design.md)                                                                                                      |
+| 디자인 기준(Aido가 덮어쓰는 것, 안내 노출 규칙)                        | [DESIGN.md](DESIGN.md) → [design.md](docs/design.md), 색·모서리·옛 이름 [design-tokens.md](docs/design-tokens.md)                                         |
 | 테스트                                                                 | [testing.md](docs/testing.md), 공용 도구·fixture·Jest 설정 [testing-tools.md](docs/testing-tools.md)                                                      |
 | 분석·로그·Sentry                                                       | [observability.md](docs/observability.md), 퍼널·지표 [analytics-measurement-plan.md](docs/analytics-measurement-plan.md)                                  |
 | 날짜·시간대·언어·문구                                                  | [dates-and-i18n.md](docs/dates-and-i18n.md)                                                                                                               |
@@ -53,7 +53,7 @@ Expo SDK 59 베타 · React Native 0.89 · React 19(Compiler) · Expo Router · 
 
 ## 디자인
 
-Follow [DESIGN.md](./DESIGN.md) for all visual and interaction decisions. Aido가 덮어쓰는 값(테마 토큰, 주황 역할, 글꼴 5단계, 일러스트 톤)은 [docs/design.md](docs/design.md)에 있다. UI는 `shared/ui` → heroui-native → React Native 순서로 고른다([ui-catalog](docs/architecture/ui-catalog.md#고르는-순서)). 아래 목록의 `.heroui-docs/native`는 git에 없는 폴더다. 없으면 `node .agents/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 읽는다.
+Follow [DESIGN.md](./DESIGN.md) for all visual and interaction decisions. Aido가 덮어쓰는 값(글꼴 5단계, 간격, 일러스트 톤)은 [docs/design.md](docs/design.md), 색·대비·모서리는 [docs/design-tokens.md](docs/design-tokens.md)에 있다. UI는 `shared/ui` → heroui-native → React Native 순서로 고른다([ui-catalog](docs/architecture/ui-catalog.md#고르는-순서)). 아래 목록의 `.heroui-docs/native`는 git에 없는 폴더다. 없으면 `node .agents/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 읽는다.
 
 <!-- HEROUI-NATIVE-AGENTS-MD-START -->
 

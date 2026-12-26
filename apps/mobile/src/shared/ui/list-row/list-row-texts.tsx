@@ -48,11 +48,11 @@ export function ListRowTexts(props: ListRowTextsProps) {
       {(type === '2RowTypeA' || type === '3RowTypeA') && (
         <>
           {type === '3RowTypeA' && (
-            <Text size="b3" shade={6} {...props.middleProps}>
+            <Text size="b3" color="muted" {...props.middleProps}>
               {props.middle}
             </Text>
           )}
-          <Text size="e1" shade={5} {...props.bottomProps}>
+          <Text size="e1" color="muted" {...props.bottomProps}>
             {props.bottom}
           </Text>
         </>

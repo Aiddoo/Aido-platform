@@ -121,7 +121,7 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
             <ListRow.Texts
               type="2RowTypeA"
               top={formatIsoWeekLabel(achievement.dateRange.startDate, todayKey, dateFormatContext)}
-              topProps={{ weight: 'semibold', shade: 8 }}
+              topProps={{ weight: 'semibold' }}
               bottom={t('list.periodWithCompletedRatio', {
                 period: formatDateKeyRange(
                   achievement.dateRange.startDate,
@@ -136,7 +136,7 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
           }
           right={
             <HStack align="center" gap={4}>
-              <Text size="b3" className="text-main" weight="semibold">
+              <Text size="b3" color="accent" weight="semibold">
                 {formatPercent(achievement.completionRate, dateFormatContext.locale)}
               </Text>
               <ArrowRightIcon
@@ -191,7 +191,7 @@ function WeeklyAchievementListError({
   return (
     <VStack flex={1} className="px-4">
       {header}
-      <VStack flex={1} p={24} justify="center">
+      <VStack flex={1} className="p-6" justify="center">
         <QueryErrorFallback reset={reset} />
       </VStack>
     </VStack>

@@ -1,5 +1,4 @@
 import { useTranslation } from '@src/shared/i18n';
-import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { cn } from '@src/shared/utils/cn';
 import { SearchField as HeroSearchField } from 'heroui-native';
 import { type ComponentProps, useRef } from 'react';
@@ -35,7 +34,6 @@ export function SearchField({
   ...props
 }: SearchFieldProps) {
   const { t } = useTranslation('common');
-  const { resolveSize } = useFontScale();
   const fieldRef = useRef<FocusedFieldNode | null>(null);
   const reportFocusedField = useReportFocusedField(fieldRef);
 
@@ -45,7 +43,7 @@ export function SearchField({
         <HeroSearchField.SearchIcon />
         <HeroSearchField.Input
           variant="secondary"
-          className={cn('text-gray-8', INPUT_FONT_SIZE_CLASSES[resolveSize('b3')])}
+          className={cn('text-gray-8', INPUT_FONT_SIZE_CLASSES.b3)}
           allowFontScaling={false}
           placeholder={placeholder}
           accessibilityLabel={placeholder}

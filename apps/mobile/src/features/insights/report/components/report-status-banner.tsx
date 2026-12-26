@@ -39,7 +39,7 @@ export function ReportStatusBanner() {
   );
 
   return (
-    <Text size="e1" shade={6} numberOfLines={1} className="tabular-nums">
+    <Text size="e1" color="muted" numberOfLines={1} className="tabular-nums">
       {match(
         ReportStatusPolicy.getDaysUntilReport(status, reportType, {
           now,

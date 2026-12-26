@@ -154,7 +154,7 @@ export function QuickVoiceListening({
         ))
         .with({ isPaused: true }, () => (
           <VStack gap={8}>
-            <Text size="e1" shade={5} align="center" lineBreakStrategyIOS="hangul-word">
+            <Text size="e1" color="muted" align="center">
               {t('listening.pausedHint')}
             </Text>
             <HStack gap={8} align="center">
@@ -181,7 +181,7 @@ export function QuickVoiceListening({
         ))
         .otherwise(() => (
           <VStack gap={8}>
-            <Text size="e1" shade={5} align="center" lineBreakStrategyIOS="hangul-word">
+            <Text size="e1" color="muted" align="center">
               {t('listening.autoFinishHint')}
             </Text>
             <Box className="overflow-hidden rounded-xl">
@@ -213,7 +213,7 @@ export function QuickVoicePlanning({
   return (
     <CaptureLayout
       center={
-        <Text size="b4" weight="semibold" shade={7} numberOfLines={1}>
+        <Text size="b4" weight="semibold" color="muted" numberOfLines={1}>
           {t('planning.title')}
         </Text>
       }
@@ -385,7 +385,7 @@ export function QuickVoiceFailed({
       className="rounded-xl bg-gray-2 px-4 py-3"
       testID="quick-voice-failed"
     >
-      <Text size="b4" shade={7} className="flex-1 shrink" lineBreakStrategyIOS="hangul-word">
+      <Text size="b4" color="muted" className="flex-1 shrink">
         {match(state)
           .when(
             () => canRetryPlanning && isConsentRequired,
@@ -427,7 +427,7 @@ function QuickVoiceFailedPermissionOff({ canFinish, onFinish }: QuickVoicePermis
 
   return (
     <VStack gap={12} className="rounded-xl bg-gray-2 px-4 py-3" testID="quick-voice-permission-off">
-      <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
+      <Text size="b4" color="muted">
         {speechSettings.canOpen ? t('failed.permissionOff') : t('failed.permissionOffMac')}
       </Text>
       {(canFinish || speechSettings.canOpen) && (
@@ -457,10 +457,10 @@ QuickVoiceFailed.PermissionOff = QuickVoiceFailedPermissionOff;
 function LimitMessage({ title, description }: { title: string; description: string }) {
   return (
     <VStack gap={4}>
-      <Text size="b3" weight="semibold" align="center" lineBreakStrategyIOS="hangul-word">
+      <Text size="b3" weight="semibold" align="center">
         {title}
       </Text>
-      <Text size="b4" shade={6} align="center" lineBreakStrategyIOS="hangul-word">
+      <Text size="b4" color="muted" align="center">
         {description}
       </Text>
     </VStack>
@@ -588,36 +588,25 @@ function LiveTranscript({
       >
         <Box className="flex-row flex-wrap">
           {isEmpty && placeholder != null && (
-            <Text size="t2" weight="semibold" shade={4} lineBreakStrategyIOS="hangul-word">
+            <Text size="t2" weight="semibold" color="muted">
               {placeholder}
             </Text>
           )}
           {finalWords.map((word, index) =>
             isAnimated ? (
               <Animated.View key={`${index}-${word}`} entering={FadeIn.duration(WORD_FADE_MS)}>
-                <Text size="t2" weight="semibold" lineBreakStrategyIOS="hangul-word">
+                <Text size="t2" weight="semibold">
                   {`${word} `}
                 </Text>
               </Animated.View>
             ) : (
-              <Text
-                key={`${index}-${word}`}
-                size="t2"
-                weight="semibold"
-                lineBreakStrategyIOS="hangul-word"
-              >
+              <Text key={`${index}-${word}`} size="t2" weight="semibold">
                 {`${word} `}
               </Text>
             ),
           )}
           {interimWords.map((word, index) => (
-            <Text
-              key={`interim-${index}-${word}`}
-              size="t2"
-              weight="semibold"
-              shade={5}
-              lineBreakStrategyIOS="hangul-word"
-            >
+            <Text key={`interim-${index}-${word}`} size="t2" weight="semibold" color="muted">
               {`${word} `}
             </Text>
           ))}
@@ -638,7 +627,7 @@ function ListeningClock({ state }: { state: VoiceCaptureState }) {
           state.status === 'listening' ? 'bg-main' : 'bg-gray-4',
         )}
       />
-      <Text size="b4" weight="semibold" shade={7} className="tabular-nums">
+      <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
         {formatMediaTime(elapsedMs)}
       </Text>
     </HStack>

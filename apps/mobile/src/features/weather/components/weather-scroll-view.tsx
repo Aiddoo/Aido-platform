@@ -77,7 +77,7 @@ function WeatherScrollViewStatus({ children }: PropsWithChildren) {
 
   return (
     <WeatherScrollView bottomPadding={0}>
-      <Box px={24} style={{ minHeight: window.height - headerHeight - insets.bottom }}>
+      <Box className="px-6" style={{ minHeight: window.height - headerHeight - insets.bottom }}>
         {children}
       </Box>
     </WeatherScrollView>

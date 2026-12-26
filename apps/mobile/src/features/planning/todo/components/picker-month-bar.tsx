@@ -36,7 +36,7 @@ export function PickerMonthBar({
         hitSlop={12}
         onPress={onPreviousMonth}
       />
-      <Text size="b2" weight="semibold" tone="neutral" shade={9}>
+      <Text size="b2" weight="semibold">
         {formatDateKeyLabel(displayMonthKey, 'yearMonth', dateFormatContext)}
       </Text>
       <IconButton

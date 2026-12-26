@@ -54,7 +54,7 @@ export function VoiceNoteDraftList({ limit }: VoiceNoteDraftListProps) {
   return (
     <VStack gap={8}>
       <HStack align="center" justify="between" gap={8}>
-        <Text size="b4" weight="semibold" shade={6}>
+        <Text size="b4" weight="semibold" color="muted">
           {t('drafts.title')}
         </Text>
         {notes.length > limit && (
@@ -139,10 +139,10 @@ function VoiceNoteDraftListItem({ note }: { note: VoiceNote }) {
               />
             </Box>
             <VStack flex={1} gap={4}>
-              <Text size="b3" weight="medium" numberOfLines={1}>
+              <Text size="b3" numberOfLines={1}>
                 {title}
               </Text>
-              <Text size="e1" shade={6} numberOfLines={1} className="tabular-nums">
+              <Text size="e1" color="muted" numberOfLines={1} className="tabular-nums">
                 {t('result.meta', {
                   date: formatYearAwareDateLabel(note.createdAt, todayKey, dateFormatContext),
                   duration: formatMediaTime(note.durationMs),

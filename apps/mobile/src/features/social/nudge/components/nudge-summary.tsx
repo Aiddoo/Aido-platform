@@ -44,7 +44,7 @@ export function NudgeSummary() {
           <Text size="b3" weight="semibold">
             {t(isReceived ? 'interaction.from' : 'interaction.to', { name: counterpart.name })}
           </Text>
-          <Text size="e1" shade={5}>
+          <Text size="e1" color="muted">
             {formatRelativeTimeLabel(nudge.createdAt, now, dateFormatContext)}
           </Text>
         </VStack>
@@ -55,7 +55,7 @@ export function NudgeSummary() {
           {t('interaction.encouragementTitle')}
         </Text>
         {nudge.message != null && (
-          <Text size="b3" shade={6}>
+          <Text size="b3" color="muted">
             {nudge.message}
           </Text>
         )}

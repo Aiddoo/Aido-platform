@@ -54,7 +54,7 @@ export function SocialLoginButtons() {
           label={t('login.continueWith', { provider: t(getOAuthProviderLabelKey('APPLE')) })}
           onPress={() => appleLogin.mutate()}
           isLoading={appleLogin.isPending}
-          className="bg-apple-button dark:bg-apple-button-dark"
+          className="bg-apple-button"
           labelClassName="text-white dark:text-black"
         />
       )}
@@ -109,7 +109,7 @@ function SocialLoginButton({
     <Button {...props} className={className}>
       <HStack align="center" gap={8}>
         {icon}
-        <Text size="b4" weight="semibold" shade={9} className={labelClassName}>
+        <Text size="b4" weight="semibold" className={labelClassName}>
           {label}
         </Text>
       </HStack>

@@ -69,12 +69,7 @@ export function InviteRewardButton({ className, ...props }: InviteRewardButtonPr
             <Text size="b2" weight="bold">
               {t('entry.mypageTitle', { count: invite.qualifiedCount })}
             </Text>
-            <Text
-              size="b4"
-              shade={7}
-              lineBreakStrategyIOS="hangul-word"
-              textBreakStrategy="highQuality"
-            >
+            <Text size="b4" color="muted" textBreakStrategy="highQuality">
               {match({ progress: InvitePolicy.getProgress(invite), remaining })
                 .with({ progress: 'not-started' }, () => t('entry.mypageStart'))
                 .with({ remaining: P.number }, ({ remaining: count }) =>
@@ -121,7 +116,7 @@ function InviteRewardButtonLoading({ className }: { className?: string }) {
         <TextSkeleton size="b2" className="w-40" />
         <TextSkeleton size="b4" className="w-32" />
       </VStack>
-      <Skeleton className="h-11 rounded-full dark:bg-gray-2" />
+      <Skeleton className="h-11 rounded-full" />
     </SurfaceCard>
   );
 }
@@ -137,12 +132,7 @@ function InviteRewardButtonError({ error, reset }: QueryErrorFallbackProps) {
         <Text size="b2" weight="bold">
           {t('invite:result.loadFailed.title')}
         </Text>
-        <Text
-          size="b4"
-          shade={7}
-          lineBreakStrategyIOS="hangul-word"
-          textBreakStrategy="highQuality"
-        >
+        <Text size="b4" color="muted" textBreakStrategy="highQuality">
           {getUserFacingMessage(error) ?? t('common:errorBoundary.description')}
         </Text>
       </VStack>

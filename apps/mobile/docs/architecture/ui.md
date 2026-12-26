@@ -115,7 +115,7 @@ route 파일이 화면을 조립한다. 제목, 경계, 문구, `Spacing`, `matc
 
 1. **컴포넌트 몸체.** `t`·DI → route params → 쿼리·prefetch → 지역 상태·ref → mutation·동작 훅 → 파생 값 → effect → 조기 반환 → 핸들러 → JSX. 그룹 사이에 빈 줄 하나, 그룹 안에는 두지 않는다. 데이터 의존으로 순서를 바꾸면 주석을 단다.
 2. **스크린 JSX.** 형제 구역은 빈 줄로 나눈다. 세로 간격은 `<Spacing>`만 쓰고 위아래에 빈 줄을 둔다. 블록에 `mb`·`pb`를 주지 않는다(스스로 숨는 카드는 예외).
-3. **여백 표기.** 레이아웃 prop(`p`, `gap`)과 `className` 여백을 한 태그에, 형제끼리 섞지 않는다(`aido/spacing-props-with-classname`, `aido/one-spacing-notation`).
+3. **여백 표기.** 사이 간격은 `gap` prop, 안쪽 여백은 `className`이다(`aido/one-spacing-notation`, [간격](../design.md#간격)).
 4. **파일 순서.** 상수·타입 → 기본 export → 네임스페이스 부속 → `.Loading` → `.Error` → `.Empty` → 지역 컴포넌트 → 지역 훅 → 순수 helper. route 파일도 같아 화면 컴포넌트 아래에 단계 화면·지역 훅이 온다.
 
 ## 사용성 (구조보다 먼저)
@@ -140,7 +140,7 @@ route 파일이 화면을 조립한다. 제목, 경계, 문구, `Spacing`, `matc
 - 받은 뒤 나타나는 버튼·배너는 자리를 먼저 비운다. 대부분 안 보이는 블록만 `Suspense fallback={null}`이고 이유를 주석으로 남긴다. 남의 높이를 매직 넘버로 복제하지 않는다(재야 하면 `useLayoutSize()`). 이미지는 `AspectRatio`, 오류 문구는 `TextArea`의 `shouldPreserveErrorSpace`(기본 `true`)다. 데이터가 있으면 재조회 중에 fallback으로 바꾸지 않는다. 부품을 바꾸면 전후를 겹쳐 비교하고 다르면 바꾸지 않는다.
 - **워터폴.** 한 컴포넌트의 독립 조회는 `useSuspenseQueries({ queries: [a, b] })`로 함께 건다. `useSuspenseQuery`를 차례로 부르면 둘째는 첫 응답 뒤에 나간다. 안쪽 블록이 멈춘 뒤에야 시작될 조회는 바깥에서 `usePrefetchQuery`로 함께 시작한다([data](./data.md#쿼리-키)). Suspense로 멈추는 훅은 이름이 `useSuspense{X}`다(멈춤을 이름에서 숨기지 않는다).
 - **목록.** 서버 커서 목록은 `InfiniteList`(FlashList v2: 하단 로딩·재시도·중복 호출 방지·당겨서 새로고침), 길이가 정해지지 않은 서버 목록은 `FlashList`, 상수로 개수가 묶인 서버 목록은 `.map`, 고정 개수 스켈레톤은 `range(n).map`이다. 길이 제한 없는 `.map`은 쓰지 않는다. 예외는 한 스크롤에서 다른 블록 아래에 이어지고 `더 보기`를 눌러야만 늘어나는 목록이다(`ReportList`의 지난 리포트).
-- 날짜 구역 나누기는 쿼리 `select`다. 머리말·꼬리말(카드·정렬 바)은 `ListHeaderComponent`·`ListFooterComponent`에 직접 적는다(목록 밖으로 옮기면 스크롤과 첫 위치가 바뀐다). 긴 안내 글은 `WordWrapText`, 가상 목록 행은 `lineBreakStrategyIOS="hangul-word"`다.
+- 날짜 구역 나누기는 쿼리 `select`다. 머리말·꼬리말(카드·정렬 바)은 `ListHeaderComponent`·`ListFooterComponent`에 직접 적는다(목록 밖으로 옮기면 스크롤과 첫 위치가 바뀐다). 긴 안내 글은 `WordWrapText`, 가상 목록 행은 `Text`다(iOS는 `Text`가 단어 단위로 줄을 바꾼다).
 
 ## 글꼴과 기기
 

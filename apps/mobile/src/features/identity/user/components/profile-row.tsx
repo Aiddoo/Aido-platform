@@ -69,7 +69,7 @@ export function ProfileRow({ tierChip }: ProfileRowProps) {
           </HStack>
 
           <HStack align="center" gap={2}>
-            <UserHashtag userTag={user.userTag} size="b4" shade={6} />
+            <UserHashtag userTag={user.userTag} size="b4" color="muted" />
             <IconButton
               accessibilityLabel={t('profile.copyTag')}
               icon={

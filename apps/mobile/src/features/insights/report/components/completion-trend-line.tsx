@@ -273,7 +273,7 @@ export function CompletionTrendLine({
                 isLast: highlightedIndex === pointCount - 1,
               })}
             >
-              <Text size="b4" weight="bold" shade={9} numberOfLines={1} className="tabular-nums">
+              <Text size="b4" weight="bold" numberOfLines={1} className="tabular-nums">
                 {highlightedRate}
               </Text>
             </Box>
@@ -281,10 +281,10 @@ export function CompletionTrendLine({
         </AspectRatio>
       </GestureDetector>
       <HStack justify="between" style={{ paddingLeft: `${PLOT_START_PERCENT}%` }}>
-        <Text size="e1" numberOfLines={1} className="text-gray-5 tabular-nums">
+        <Text size="e1" numberOfLines={1} color="muted" className="tabular-nums">
           {labels[0]}
         </Text>
-        <Text size="e1" numberOfLines={1} className="text-gray-5 tabular-nums">
+        <Text size="e1" numberOfLines={1} color="muted" className="tabular-nums">
           {labels.at(-1)}
         </Text>
       </HStack>
@@ -296,7 +296,7 @@ function CompletionTrendLineLoading({ className }: { className?: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT} className={className}>
       <AspectRatio ratio={COMPLETION_TREND_ASPECT_RATIO}>
-        <Skeleton className="flex-1 rounded-xl dark:bg-gray-2" />
+        <Skeleton className="flex-1 rounded-xl" />
       </AspectRatio>
       <TextSkeleton size="e1" />
     </VStack>
@@ -310,7 +310,7 @@ function CompletionTrendLineEmpty({ message }: { message: string }) {
     <VStack gap={CHART_LABEL_GAP_PT}>
       <AspectRatio ratio={COMPLETION_TREND_ASPECT_RATIO}>
         <Box className="flex-1 items-center justify-center rounded-xl bg-gray-1">
-          <Text size="b4" shade={6}>
+          <Text size="b4" color="muted">
             {message}
           </Text>
         </Box>
@@ -333,7 +333,7 @@ function GuideLabel({ guide }: { guide: TrendGuide }) {
       className="absolute left-0"
       style={{ bottom: toPercent(COMPLETION_TREND_VIEW.height - guide.y, 'height') }}
     >
-      <Text size="e1" numberOfLines={1} className="text-gray-5 tabular-nums">
+      <Text size="e1" numberOfLines={1} color="muted" className="tabular-nums">
         {formatPercent(guide.rate, locale)}
       </Text>
     </Box>

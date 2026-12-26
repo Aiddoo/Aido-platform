@@ -27,7 +27,7 @@ export function MenuActionItem({
   const isDanger = variant === 'danger';
   const titleElement = (
     <Menu.ItemTitle>
-      <Text size="b2" weight="medium" className={cn(isDanger ? 'text-danger' : 'text-foreground')}>
+      <Text size="b2" color={isDanger ? 'danger' : 'default'}>
         {title}
       </Text>
     </Menu.ItemTitle>
@@ -46,7 +46,7 @@ export function MenuActionItem({
         <VStack flex={1}>
           {titleElement}
           <Menu.ItemDescription>
-            <Text size="b4" className="text-muted">
+            <Text size="b4" color="muted">
               {description}
             </Text>
           </Menu.ItemDescription>

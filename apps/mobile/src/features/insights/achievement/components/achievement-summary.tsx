@@ -131,7 +131,7 @@ function AchievementSummaryContents({
       <CapturableView ref={viewShotRef}>
         <Certificate
           subtitle={
-            <Text size="b4" shade={6} weight="medium">
+            <Text size="b4" color="muted">
               {t(getBadgeNameKey(badgeType))}
             </Text>
           }
@@ -143,16 +143,11 @@ function AchievementSummaryContents({
           <Spacing size={16} />
 
           <VStack align="center" gap={4}>
-            <Text size="e1" shade={5}>
+            <Text size="e1" color="muted">
               {t('card.nameLabel')}
             </Text>
             <Box className="border-b border-gray-3 px-8 pb-1">
-              <H4
-                weight="bold"
-                align="center"
-                lineBreakStrategyIOS="hangul-word"
-                textBreakStrategy="highQuality"
-              >
+              <H4 align="center" textBreakStrategy="highQuality">
                 {userName}
               </H4>
             </Box>
@@ -160,14 +155,7 @@ function AchievementSummaryContents({
 
           <Spacing size={16} />
 
-          <Text
-            size="b3"
-            shade={7}
-            align="center"
-            weight="medium"
-            lineBreakStrategyIOS="hangul-word"
-            textBreakStrategy="highQuality"
-          >
+          <Text size="b3" color="muted" align="center" textBreakStrategy="highQuality">
             {t('card.certificate', {
               weekLabel: t('card.weekWithPeriod', {
                 weekLabel: formatIsoWeekLabel(
@@ -219,7 +207,7 @@ function AchievementSummaryContents({
         isDisabled={isSharing}
         className="flex-row items-center gap-1.5 self-end py-1"
       >
-        <Text size="b3" shade={6} weight="medium">
+        <Text size="b3" color="muted">
           {t('card.share')}
         </Text>
         <ShareIcon
@@ -261,14 +249,7 @@ function AchievementSummaryEmpty() {
 
       <Spacing size={16} />
 
-      <Text
-        size="b3"
-        shade={7}
-        align="center"
-        weight="medium"
-        lineBreakStrategyIOS="hangul-word"
-        textBreakStrategy="highQuality"
-      >
+      <Text size="b3" color="muted" align="center" textBreakStrategy="highQuality">
         {t('list.emptyTitle')}
       </Text>
 
@@ -318,7 +299,7 @@ function AchievementSummaryLoading() {
         <Spacing size={14} />
 
         <HStack align="center" gap={12}>
-          <Skeleton className="size-20 rounded-full dark:bg-gray-2" />
+          <Skeleton className="size-20 rounded-full" />
           {range(LOADING_STAT_COUNT).map((index) => (
             <VStack key={index} align="center" gap={1} className="flex-1">
               <TextSkeleton size="e1" className="w-10" />
@@ -356,10 +337,10 @@ interface StatProps {
 function Stat({ label, value }: StatProps) {
   return (
     <VStack align="center" gap={1} className="flex-1">
-      <Text size="e1" shade={5}>
+      <Text size="e1" color="muted">
         {label}
       </Text>
-      <Text size="b2" shade={9} weight="bold">
+      <Text size="b2" weight="bold">
         {value}
       </Text>
     </VStack>

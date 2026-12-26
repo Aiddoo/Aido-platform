@@ -101,7 +101,6 @@ interface QuickDateRowProps {
 
 function QuickDateRow({ label, dateKey, isSelected, onPress }: QuickDateRowProps) {
   const { i18n } = useTranslation();
-  const tone = isSelected ? 'brand' : 'neutral';
 
   return (
     <PressableFeedback
@@ -113,16 +112,11 @@ function QuickDateRow({ label, dateKey, isSelected, onPress }: QuickDateRowProps
           <ListRow.Texts
             type="1RowTypeA"
             top={label}
-            topProps={{
-              size: 'b2',
-              weight: 'medium',
-              tone,
-              shade: isSelected ? undefined : 8,
-            }}
+            topProps={{ color: isSelected ? 'accent' : 'default' }}
           />
         }
         right={
-          <Text size="b2" tone={tone} shade={isSelected ? undefined : 6}>
+          <Text size="b2" color={isSelected ? 'accent' : 'muted'}>
             {getDayOfWeekLabel(getDateKeyDayOfWeek(dateKey), i18n.language)}
           </Text>
         }
@@ -172,7 +166,7 @@ export function DatePickerCalendar({
       <VStack style={{ height: PICKER_MONTH_HEIGHT }}>
         {weeks.map((week, weekIndex) => (
           // 주 순서는 고정되어 index가 안정적인 key다.
-          <HStack key={weekIndex} px={8}>
+          <HStack key={weekIndex} className="px-2">
             {week.map(({ dateKey, dayNumber, label, dayOfWeek, isOutsideMonth }) => {
               if (isOutsideMonth) {
                 return <PickerDateCell.Placeholder key={dateKey} />;

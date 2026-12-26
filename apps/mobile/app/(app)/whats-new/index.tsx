@@ -10,7 +10,7 @@ export default function WhatsNewScreen() {
 
   return (
     <StyledSafeAreaView className="flex-1 bg-white" testID="whats-new-screen">
-      <ReadableContent flex={1} px={20} pb={16}>
+      <ReadableContent flex={1} className="px-5 pb-4">
         {match(releaseId)
           .with(RELEASE_ID.v1_19_0, () => <Release1190Steps />)
           .with(RELEASE_ID.v1_18_0, () => <Release1180Steps />)

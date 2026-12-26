@@ -173,8 +173,7 @@ export function TodoCommentThreadList(props: TodoCommentThreadListProps) {
 function TodoCommentThreadListHeader() {
   return (
     <>
-      {/* oxlint-disable-next-line aido/spacing-scale -- 할 일 상세 머리 세로 여백. 규격 단계 사이 18px을 쓴다 */}
-      <Box px={16} py={18}>
+      <Box className="px-4 py-4.5">
         <TodoDetailSummary />
       </Box>
 
@@ -194,7 +193,7 @@ function TodoCommentThreadListToolbar() {
   const sortChange = useSortChange();
 
   return (
-    <HStack justify="between" align="center" gap={12} px={16} py={4}>
+    <HStack justify="between" align="center" gap={12} className="px-4 py-1">
       <CommentCount />
       <TodoCommentThreadList.SortBar
         value={sort}
@@ -240,7 +239,7 @@ function TodoCommentThreadListSortBar({
           accessibilityLabel={t('sort.label', { value: currentLabel })}
           accessibilityState={{ expanded: isMenuOpen, busy: isLoading, disabled: isLoading }}
         >
-          <Text size="b4" shade={6}>
+          <Text size="b4" color="muted">
             {currentLabel}
           </Text>
           {isLoading ? (
@@ -272,17 +271,13 @@ function TodoCommentThreadListSortBar({
           <Menu.Item id={TODO_COMMENT_SORT.LATEST}>
             <Menu.ItemIndicator />
             <Menu.ItemTitle>
-              <Text size="b2" weight="medium" className="text-foreground">
-                {t('sort.latest')}
-              </Text>
+              <Text size="b2">{t('sort.latest')}</Text>
             </Menu.ItemTitle>
           </Menu.Item>
           <Menu.Item id={TODO_COMMENT_SORT.POPULAR}>
             <Menu.ItemIndicator />
             <Menu.ItemTitle>
-              <Text size="b2" weight="medium" className="text-foreground">
-                {t('sort.popular')}
-              </Text>
+              <Text size="b2">{t('sort.popular')}</Text>
             </Menu.ItemTitle>
           </Menu.Item>
         </Menu.Group>
@@ -302,7 +297,7 @@ function TodoCommentThreadListItem({ thread, anchor }: TodoCommentThreadListItem
   const hasReplies = TodoCommentThreadPolicy.hasReplies(thread);
 
   return (
-    <VStack pb={8} testID={`todo-comment-thread-${thread.comment.id}`}>
+    <VStack className="pb-2" testID={`todo-comment-thread-${thread.comment.id}`}>
       <TodoCommentItem key={thread.comment.id} comment={thread.comment} hasReplies={hasReplies} />
       {hasReplies && (
         <TodoCommentThreadList.Replies key={thread.comment.id} thread={thread} anchor={anchor} />
@@ -445,8 +440,7 @@ TodoCommentThreadList.Replies = TodoCommentThreadListReplies;
 function TodoCommentThreadListLoading() {
   return (
     <KeyboardScrollView style={styles.fallbackScrollView} showsVerticalScrollIndicator={false}>
-      {/* oxlint-disable-next-line aido/spacing-scale -- 할 일 상세 머리 세로 여백. 규격 단계 사이 18px을 쓴다 */}
-      <Box px={16} py={18}>
+      <Box className="px-4 py-4.5">
         <TodoDetailSummary.Loading />
       </Box>
       <Separator />
@@ -467,7 +461,7 @@ function TodoCommentThreadListError({ reset }: QueryErrorFallbackProps) {
   return (
     <KeyboardScrollView style={styles.fallbackScrollView} showsVerticalScrollIndicator={false}>
       <TodoCommentThreadList.Header />
-      <HStack flex={1} justify="center" align="center" py={32}>
+      <HStack flex={1} justify="center" align="center" className="py-8">
         <QueryErrorFallback title={t('list.loadFailed')} reset={reset} />
       </HStack>
     </KeyboardScrollView>
@@ -479,7 +473,7 @@ function TodoCommentThreadListEmpty() {
   const { t } = useTranslation('todoComment');
 
   return (
-    <Box px={16} py={24}>
+    <Box className="px-4 py-6">
       <Result icon={<CommentIllustration size="block" />} title={t('list.emptyDescription')} />
     </Box>
   );

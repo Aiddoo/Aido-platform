@@ -25,9 +25,7 @@ export function SuggestedEmailDomainList({ value = '', onChange }: SuggestedEmai
             size="md"
             onPress={() => onChange?.(suggestion.value)}
           >
-            <Text size="b3" weight="medium" className="text-default-soft-foreground">
-              @{suggestion.domain}
-            </Text>
+            <Text size="b3">@{suggestion.domain}</Text>
           </Chip>
         ))}
       </HStack>

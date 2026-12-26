@@ -1,6 +1,5 @@
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
-import type { TextSize } from '@src/shared/ui';
-import { useResolveClassNames } from 'uniwind';
+import { getTextMetrics, type TextSize } from '@src/shared/ui/text/text-metrics';
 
 import { useFontScaleRatio } from './use-font-scale-ratio';
 
@@ -9,11 +8,9 @@ const MIN_FONT_SIZE = 11;
 
 /** 토큰은 앱 글자 크기로 바뀐 실제 크기, 숫자(시안 크기 px)는 앱 배율을 곱한 크기를 기준으로 11pt까지만 줄인다 */
 export function useMinimumFontScale(size: TextSize | number): number {
-  const { resolveSize } = useFontScale();
+  const { fontScale } = useFontScale();
   const ratio = useFontScaleRatio();
-  const { fontSize: tokenFontSize } = useResolveClassNames(
-    typeof size === 'number' ? '' : `text-${resolveSize(size)}`,
-  );
-  const fontSize = typeof size === 'number' ? size * ratio : tokenFontSize;
-  return typeof fontSize === 'number' && fontSize > MIN_FONT_SIZE ? MIN_FONT_SIZE / fontSize : 1;
+  const fontSize =
+    typeof size === 'number' ? size * ratio : getTextMetrics(size, fontScale).fontSize;
+  return fontSize > MIN_FONT_SIZE ? MIN_FONT_SIZE / fontSize : 1;
 }

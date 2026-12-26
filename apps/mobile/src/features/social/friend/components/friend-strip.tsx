@@ -22,7 +22,7 @@ import {
   VStack,
   QueryErrorFallback,
 } from '@src/shared/ui';
-import { TEXT_SIZE_CLASSES } from '@src/shared/ui';
+import { getTextMetrics } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import {
   usePrefetchInfiniteQuery,
@@ -35,7 +35,6 @@ import { PressableFeedback, Separator, Skeleton } from 'heroui-native';
 import { memo, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { I18nManager } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useResolveClassNames } from 'uniwind';
 
 import type { FriendUser } from '../domains/friend.model';
 import { useGetFriendsInfiniteQueryOptions } from '../queries/friend.queries';
@@ -92,7 +91,7 @@ export function FriendStrip({ empty }: FriendStripProps) {
 
   return (
     <HStack align="start" style={{ height }}>
-      <Box pl={STRIP_PADDING + edgeInsets.start} pr={ITEM_GAP}>
+      <Box style={{ paddingLeft: STRIP_PADDING + edgeInsets.start, paddingRight: ITEM_GAP }}>
         <FriendStrip.Item
           name={t('friendStrip.me')}
           profileImage={user.profileImage}
@@ -203,8 +202,8 @@ FriendStrip.Item = memo(function Item({
         label={
           <Text
             size="e1"
-            shade={isSelected ? 9 : 6}
-            weight={isSelected ? 'semibold' : 'normal'}
+            color={isSelected ? 'default' : 'muted'}
+            weight={isSelected ? 'semibold' : 'medium'}
             align="center"
             numberOfLines={1}
             className="w-full"
@@ -223,7 +222,7 @@ function FriendStripLoading() {
 
   return (
     <HStack align="start" className="overflow-hidden" style={{ height }}>
-      <Box pl={STRIP_PADDING + edgeInsets.start} pr={ITEM_GAP}>
+      <Box style={{ paddingLeft: STRIP_PADDING + edgeInsets.start, paddingRight: ITEM_GAP }}>
         <SkeletonCell />
       </Box>
       <Divider />
@@ -347,7 +346,7 @@ function ListEnd({
 
   if (isFetchNextPageError) {
     return (
-      <Box pl={ITEM_GAP}>
+      <Box style={{ paddingLeft: ITEM_GAP }}>
         <PressableFeedback
           accessibilityRole="button"
           accessibilityLabel={t('friendStrip.loadMoreFailedLabel')}
@@ -370,14 +369,14 @@ function ListEnd({
 
   if (hasNextPage) {
     return (
-      <Box pl={ITEM_GAP}>
+      <Box style={{ paddingLeft: ITEM_GAP }}>
         <SkeletonCell />
       </Box>
     );
   }
 
   return (
-    <Box pl={ITEM_GAP}>
+    <Box style={{ paddingLeft: ITEM_GAP }}>
       <PressableFeedback
         accessibilityRole="button"
         accessibilityLabel={t('friendStrip.findFriendsLabel')}
@@ -444,10 +443,8 @@ function SelectedFriendReveal({
 
 /** 칸 크기는 앱 글자 크기 설정에서만 정해져 데이터·선택과 무관하다. 목록·스켈레톤·오류가 같은 높이를 쓴다 */
 function useFriendStripItemSize() {
-  const { resolveSize } = useFontScale();
-  const { fontSize = 0, lineHeight = 0 } = useResolveClassNames(
-    TEXT_SIZE_CLASSES[resolveSize('e1')],
-  );
+  const { fontScale } = useFontScale();
+  const { fontSize, lineHeight } = getTextMetrics('e1', fontScale);
 
   return {
     width: Math.max(MIN_ITEM_WIDTH, Math.round(fontSize * LABEL_WIDTH_IN_EM)),
@@ -504,7 +501,7 @@ function ActionCell({ icon, label }: { icon: ReactNode; label: string }) {
         </AvatarRing>
       }
       label={
-        <Text size="e1" shade={6} align="center" numberOfLines={1} className="w-full">
+        <Text size="e1" color="muted" align="center" numberOfLines={1} className="w-full">
           {label}
         </Text>
       }

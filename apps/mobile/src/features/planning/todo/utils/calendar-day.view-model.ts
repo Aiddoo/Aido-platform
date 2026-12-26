@@ -1,6 +1,6 @@
 import { DAY_OF_WEEK_MAP } from '@aido/api/vocabulary';
 import type { DateKey } from '@src/shared/date/date-key';
-import type { TextTone } from '@src/shared/ui';
+import type { TextColor } from '@src/shared/ui';
 
 import type { CalendarDayCell } from './calendar-month.view-model';
 
@@ -75,13 +75,13 @@ function getMonthViewDayType({ dayOfWeek, isSelected, isToday }: DayTypeInput): 
   return 'default';
 }
 
-export const DAY_TYPE_TONE = {
-  selected: 'white',
-  today: 'brand',
+export const DAY_TYPE_COLOR = {
+  selected: 'onAccent',
+  today: 'accent',
   sunday: 'danger',
   saturday: 'info',
-  default: 'neutral',
-} as const satisfies Record<CalendarDayType, TextTone>;
+  default: 'default',
+} as const satisfies Record<CalendarDayType, TextColor>;
 
 interface RepeatWeekPeriod {
   startDateKey: DateKey;

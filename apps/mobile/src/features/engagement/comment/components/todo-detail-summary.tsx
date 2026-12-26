@@ -46,7 +46,7 @@ export function TodoDetailSummary() {
 
       <TodoDetailSummary.Task />
 
-      <VStack className="ms-9 gap-2.5">
+      <VStack gap={10} className="ms-9">
         <TodoDetailSchedule />
 
         <TodoDetailSummary.SubTodos />
@@ -72,7 +72,7 @@ function TodoDetailSummaryOwner() {
   return (
     <HStack gap={6} align="center" testID="todo-detail-owner">
       <UserAvatar alt={ownerName} className="size-5" profileImage={detail.owner.profileImage} />
-      <Text size="e1" shade={6} numberOfLines={1} className="shrink">
+      <Text size="e1" color="muted" numberOfLines={1} className="shrink">
         {ownerName}
       </Text>
     </HStack>
@@ -114,8 +114,7 @@ function TodoDetailSummaryTask() {
         size="t3"
         weight="bold"
         strikethrough={todo.completed}
-        shade={todo.completed ? 5 : undefined}
-        lineBreakStrategyIOS="hangul-word"
+        color={todo.completed ? 'muted' : 'default'}
         className="flex-1 shrink"
       >
         {todo.title}
@@ -234,14 +233,14 @@ function TodoDetailSummaryLoading() {
 
   return (
     <VStack gap={12} testID="todo-detail-card-loading">
-      <HStack className="gap-3" align="start">
+      <HStack gap={12} align="start">
         <Box className="justify-center" style={{ height: fontScaledSize(TITLE_LINE_HEIGHT) }}>
           <Skeleton className="size-6 rounded-md" />
         </Box>
         <TextSkeleton size="t3" className="w-3/5" />
       </HStack>
 
-      <VStack className="ms-9 gap-2.5">
+      <VStack gap={10} className="ms-9">
         <VStack gap={6}>
           <HStack gap={8} align="center">
             <CategoryHeaderPill.Loading className="self-start" />
@@ -277,7 +276,7 @@ function TodoDetailSummaryUnavailable({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(['todo', 'common']);
 
   return (
-    <Box flex={1} px={32} testID="todo-unavailable">
+    <Box flex={1} className="px-8" testID="todo-unavailable">
       <Result
         icon={<TodoIllustration />}
         title={t('todo:detail.unavailableTitle')}
@@ -295,7 +294,7 @@ function Metric({ icon, count }: { icon: ReactNode; count: number }) {
   return (
     <HStack gap={4} align="center">
       {icon}
-      <Text size="e1" shade={5}>
+      <Text size="e1" color="muted">
         {formatCompactCount(count, resolvedLanguage)}
       </Text>
     </HStack>

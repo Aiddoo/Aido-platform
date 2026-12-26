@@ -139,24 +139,18 @@ function InviteWelcomeBottomSheetWelcome({ redemption }: WelcomeProps) {
   const isRequested = InviteRedemptionPolicy.isFriendRequestOnly(redemption);
 
   return (
-    <VStack testID="invite-welcome-sheet" align="center" px={20} pb={8}>
+    <VStack testID="invite-welcome-sheet" align="center" className="px-5 pb-2">
       <WelcomeCat />
 
       <Spacing size={8} />
 
-      <H3 className="text-center">
+      <H3 align="center">
         {isRequested ? t('welcome.requestedTitle', { name }) : t('welcome.friendsTitle', { name })}
       </H3>
 
       <Spacing size={6} />
 
-      <Text
-        size="b3"
-        shade={7}
-        align="center"
-        lineBreakStrategyIOS="hangul-word"
-        textBreakStrategy="highQuality"
-      >
+      <Text size="b3" color="muted" align="center" textBreakStrategy="highQuality">
         {/* 친구 요청 상태면 "친구를 맺었다"는 문구를 쓰지 않는다 */}
         {match({ reason: InviteRedemptionPolicy.findMissingRewardReason(redemption), isRequested })
           .with({ reason: 'already-claimed', isRequested: true }, () =>
@@ -179,18 +173,13 @@ function InviteWelcomeBottomSheetWelcome({ redemption }: WelcomeProps) {
       </Text>
 
       {premiumDays > 0 && (
-        <HStack align="center" className="mt-4 w-full gap-2.5 rounded-2xl bg-highlight px-4 py-3">
+        <HStack align="center" gap={10} className="mt-4 w-full rounded-2xl bg-highlight px-4 py-3">
           <FillTicketIcon width={32} height={32} />
           <VStack gap={1} className="flex-1">
-            <Text size="b2" weight="bold" tone="brand">
+            <Text size="b2" weight="bold" color="accent">
               {t('welcome.rewardTitle', { count: premiumDays })}
             </Text>
-            <Text
-              size="b4"
-              shade={7}
-              lineBreakStrategyIOS="hangul-word"
-              textBreakStrategy="highQuality"
-            >
+            <Text size="b4" color="muted" textBreakStrategy="highQuality">
               {match(PremiumAccessPolicy.getInviteRewardStart(me.premiumAccess))
                 .with('now', () => t('welcome.rewardDescription', { count: premiumDays }))
                 .with('after-subscription', () =>
@@ -229,7 +218,7 @@ function InviteWelcomeBottomSheetActions({
   const isRequested = InviteRedemptionPolicy.isFriendRequestOnly(redemption);
 
   return (
-    <VStack gap={4} px={20}>
+    <VStack gap={4} className="px-5">
       <Button onPress={onCreateFirstTodo}>{t('welcome.createFirstTodo')}</Button>
       <Button
         testID={isRequested ? 'invite-welcome-later' : 'invite-welcome-open-friend-feed'}
@@ -273,13 +262,7 @@ function WelcomeNotificationPrompt({ className }: { className?: string }) {
         height={fontScaledSize(18)}
         colorClassName="text-gray-7"
       />
-      <Text
-        size="b4"
-        shade={7}
-        className="flex-1"
-        lineBreakStrategyIOS="hangul-word"
-        textBreakStrategy="highQuality"
-      >
+      <Text size="b4" color="muted" className="flex-1" textBreakStrategy="highQuality">
         {isTurnedOn ? t('welcome.notificationOn') : t('welcome.notificationContext')}
       </Text>
       {!isTurnedOn && (

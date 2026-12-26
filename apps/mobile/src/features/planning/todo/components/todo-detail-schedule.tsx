@@ -35,12 +35,12 @@ export function TodoDetailSchedule() {
       {(timeLabel != null || isRecurring) && (
         <HStack gap={4} align="center" wrap="wrap">
           {timeLabel != null && (
-            <Text size="b4" shade={6}>
+            <Text size="b4" color="muted">
               {timeLabel}
             </Text>
           )}
           {timeLabel != null && isRecurring && (
-            <Text size="b4" shade={6}>
+            <Text size="b4" color="muted">
               ·
             </Text>
           )}
@@ -48,7 +48,7 @@ export function TodoDetailSchedule() {
             (detail.permissions.canEdit ? (
               <OwnRepeatLabel />
             ) : (
-              <Text size="b4" shade={6}>
+              <Text size="b4" color="muted">
                 {t('chip.repeat')}
               </Text>
             ))}
@@ -60,7 +60,7 @@ export function TodoDetailSchedule() {
           color={todo.category.color}
           className="self-start"
         />
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           {dateLabel}
         </Text>
       </HStack>
@@ -79,7 +79,7 @@ function OwnRepeatLabel() {
   const repeat = list?.todos.find((todo) => todo.id === todoId)?.repeat;
 
   return (
-    <Text size="b4" shade={6} className="shrink">
+    <Text size="b4" color="muted" className="shrink">
       {repeat == null ? t('chip.repeat') : formatRepeatSummary(repeat, todayKey, dateFormatContext)}
     </Text>
   );

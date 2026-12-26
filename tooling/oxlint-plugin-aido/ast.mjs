@@ -166,3 +166,58 @@ export function splitIdentifierWords(name) {
     .filter((word) => word.length > 0)
     .map((word) => word.toLowerCase());
 }
+
+/** JSX 속성 이름. 네임스페이스 이름·펼침 속성이면 null */
+export function getAttributeName(attribute) {
+  return attribute.type === 'JSXAttribute' && attribute.name.type === 'JSXIdentifier'
+    ? attribute.name.name
+    : null;
+}
+
+/** `<TodoRow.Label>` → `TodoRow` */
+export function getRootElementName(name) {
+  if (name.type === 'JSXIdentifier') {
+    return name.name;
+  }
+  return name.type === 'JSXMemberExpression' ? getRootElementName(name.object) : null;
+}
+
+/** className 식에서 글자로 쓴 클래스 조각. cn(…)·삼항·&& 안까지 본다 */
+export function* classNameTexts(expression) {
+  const node = unwrap(expression);
+  switch (node?.type) {
+    case 'Literal':
+      if (typeof node.value === 'string') {
+        yield node.value;
+      }
+      return;
+    case 'TemplateLiteral':
+      for (const quasi of node.quasis) {
+        yield quasi.value.cooked ?? quasi.value.raw;
+      }
+      return;
+    case 'JSXExpressionContainer':
+      yield* classNameTexts(node.expression);
+      return;
+    case 'ConditionalExpression':
+      yield* classNameTexts(node.consequent);
+      yield* classNameTexts(node.alternate);
+      return;
+    case 'LogicalExpression':
+      yield* classNameTexts(node.left);
+      yield* classNameTexts(node.right);
+      return;
+    case 'CallExpression':
+      for (const argument of node.arguments) {
+        yield* classNameTexts(argument);
+      }
+      return;
+    case 'ArrayExpression':
+      for (const element of node.elements) {
+        yield* classNameTexts(element);
+      }
+      return;
+    default:
+      return;
+  }
+}

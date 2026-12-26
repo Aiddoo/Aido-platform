@@ -158,7 +158,7 @@ function FriendTodoListItem({
         top={<TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>}
         middle={
           shouldShowTime && (
-            <Text size="e1" shade={6}>
+            <Text size="e1" color="muted">
               {formattedTime}
             </Text>
           )

@@ -60,7 +60,8 @@ export function ImportEndDateChips({
       <HStack
         accessibilityRole="radiogroup"
         accessibilityLabel={accessibilityLabel}
-        className="flex-wrap gap-2"
+        gap={8}
+        className="flex-wrap"
       >
         <ImportEndDateChips.Chip {...getChipProps('week')} />
         <ImportEndDateChips.Chip {...getChipProps('month')} />
@@ -104,7 +105,7 @@ ImportEndDateChips.Chip = ImportEndDateChipsChip;
 
 function ImportEndDateChipsLoading() {
   return (
-    <HStack className="flex-wrap gap-2">
+    <HStack gap={8} className="flex-wrap">
       <ActionButton.Loading className="w-16" />
       <ActionButton.Loading className="w-20" />
       <ActionButton.Loading className="w-20" />

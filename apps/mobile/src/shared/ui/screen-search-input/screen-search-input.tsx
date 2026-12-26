@@ -28,7 +28,7 @@ export function ScreenSearchInput(props: ScreenSearchInputProps) {
       <>
         <Spacing size={8} />
 
-        <Box px={16}>
+        <Box className="px-4">
           <SearchField
             value={props.value}
             onChange={props.onChange}

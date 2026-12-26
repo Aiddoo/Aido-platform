@@ -176,7 +176,7 @@ export function HintPopoverContent({
   // 좁은 폰은 말풍선 폭이 좁아 Android에서도 단어 단위로 꺾는다
   const descriptionText = description != null && (
     <Box pointerEvents={textPointerEvents} className={cn(title == null && 'flex-1')}>
-      <WordWrapText size="b4" shade={6}>
+      <WordWrapText size="b4" color="muted">
         {description}
       </WordWrapText>
     </Box>

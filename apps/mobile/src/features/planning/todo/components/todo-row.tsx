@@ -29,7 +29,7 @@ import {
 import { TodoRowHighlight } from './todo-row-highlight';
 
 /** `TodoRow.Label`의 b3 한 줄 높이. 체크박스·우선순위·잠금 아이콘을 첫 줄 가운데에 맞춘다 */
-const TITLE_LINE_HEIGHT = 20;
+const TITLE_LINE_HEIGHT = 21;
 const REPEAT_ICON_SIZE = 13;
 const SPOKEN_WEEKDAY_SEPARATOR = ', ';
 
@@ -53,7 +53,7 @@ interface TodoRowProps extends Omit<ComponentProps<typeof PressableFeedback>, 'c
 
 interface TodoLabelProps extends Omit<
   ComponentProps<typeof Text>,
-  'size' | 'weight' | 'strikethrough' | 'shade' | 'children'
+  'size' | 'weight' | 'strikethrough' | 'color' | 'children'
 > {
   isCompleted: boolean;
   children: ReactNode;
@@ -194,10 +194,8 @@ function TodoRowLabel({ isCompleted, children, ...props }: TodoLabelProps) {
   return (
     <Text
       size="b3"
-      weight="medium"
       strikethrough={isCompleted}
-      shade={isCompleted ? 5 : undefined}
-      lineBreakStrategyIOS="hangul-word"
+      color={isCompleted ? 'muted' : 'default'}
       {...props}
     >
       {children}
@@ -256,7 +254,7 @@ function TodoRowScheduleLine({
   return (
     <HStack gap={4} align="center" className="flex-wrap" accessibilityLabel={spokenLabel}>
       {timeLabel != null && (
-        <Text size="e1" shade={6} className="tabular-nums">
+        <Text size="e1" color="muted" className="tabular-nums">
           {timeLabel}
         </Text>
       )}
@@ -264,14 +262,14 @@ function TodoRowScheduleLine({
         <BellOffIcon width={repeatIconSize} height={repeatIconSize} colorClassName="text-gray-5" />
       )}
       {timeLabel != null && isRepeating && (
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           ·
         </Text>
       )}
       {isRepeating && (
         <HStack gap={2} align="center" className="shrink">
           <RepeatIcon width={repeatIconSize} height={repeatIconSize} colorClassName="text-gray-6" />
-          <Text size="e1" shade={6} className="shrink">
+          <Text size="e1" color="muted" className="shrink">
             {ruleLabel}
           </Text>
         </HStack>
@@ -294,8 +292,7 @@ function TodoRowProgress({ value, total, tone = 'surface' }: TodoProgressProps) 
       />
       <Text
         size="e1"
-        tone={tone === 'onSky' ? 'onSky' : undefined}
-        shade={tone === 'onSky' ? undefined : 6}
+        color={tone === 'onSky' ? 'onSky' : 'muted'}
         className={cn(tone === 'onSky' && 'text-on-sky/60 tabular-nums')}
       >
         {value}/{total}

@@ -39,6 +39,8 @@ export function ActionButton({
   className,
   ...props
 }: ActionButtonProps) {
+  const idleLabelColor = variant === 'filled' ? 'default' : 'muted';
+
   return (
     <PressableFeedback
       accessibilityRole="button"
@@ -56,13 +58,7 @@ export function ActionButton({
     >
       {icon}
       {!isIconOnly && (
-        <Text
-          size="e1"
-          weight="medium"
-          tone={isActive ? 'brand' : 'neutral'}
-          shade={variant === 'filled' ? 8 : 6}
-          className={labelClassName}
-        >
+        <Text size="e1" color={isActive ? 'accent' : idleLabelColor} className={labelClassName}>
           {label}
         </Text>
       )}

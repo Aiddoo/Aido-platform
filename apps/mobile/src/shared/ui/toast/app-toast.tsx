@@ -109,11 +109,9 @@ function AppToastSurface({
         {resolvedIcon != null && <Box className="shrink-0">{resolvedIcon}</Box>}
 
         <VStack gap={1} className="shrink">
-          <Text size="b3" weight="medium" lineBreakStrategyIOS="hangul-word" shade={9}>
-            {label}
-          </Text>
+          <Text size="b3">{label}</Text>
           {description != null && description.length > 0 && (
-            <Text size="b4" lineBreakStrategyIOS="hangul-word" shade={7}>
+            <Text size="b4" color="muted">
               {description}
             </Text>
           )}
@@ -130,7 +128,7 @@ function AppToastSurface({
           }}
           className="-mr-3 ml-auto min-h-8 justify-center rounded-full bg-gray-3 px-3 dark:bg-gray-2"
         >
-          <Text size="b4" weight="semibold" shade={9}>
+          <Text size="b4" weight="semibold">
             {action.label}
           </Text>
         </PressableFeedback>

@@ -175,7 +175,7 @@ function TodoSearchListItem({ todo, term, todayKey, onOpenDetail }: TodoSearchLi
             />
           }
           middle={
-            <Text size="e1" shade={6}>
+            <Text size="e1" color="muted">
               {summary}
             </Text>
           }
@@ -261,7 +261,7 @@ function TodoSearchListTitle({ title, term }: { title: string; term: string }) {
   return splitTitleBySearchTerm(title, term).map(({ text, isMatch }, index) =>
     isMatch ? (
       // 같은 글이 되풀이될 수 있고 순서가 바뀌지 않아 자리를 key로 쓴다
-      <Text key={index} size="b3" weight="medium" className="bg-main/20">
+      <Text key={index} size="b3" className="bg-main/20">
         {text}
       </Text>
     ) : (

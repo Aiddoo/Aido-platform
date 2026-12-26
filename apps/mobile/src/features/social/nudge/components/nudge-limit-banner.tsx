@@ -39,7 +39,7 @@ export function NudgeLimitBanner() {
     <Trans
       t={t}
       i18nKey="nudge.prompt"
-      components={{ highlight: <Text size="b3" weight="bold" className="text-main" /> }}
+      components={{ highlight: <Text size="b3" weight="bold" color="accent" /> }}
     />
   );
 
@@ -47,7 +47,7 @@ export function NudgeLimitBanner() {
     title: defaultTitle,
     description: (
       <HStack gap={2} align="center" className="flex-wrap">
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           {t('nudge.hintPrefix')}
         </Text>
         <PawIcon
@@ -55,7 +55,7 @@ export function NudgeLimitBanner() {
           height={fontScaledSize(14)}
           colorClassName="text-main"
         />
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           {t('nudge.hintSuffix')}
         </Text>
       </HStack>
@@ -66,7 +66,7 @@ export function NudgeLimitBanner() {
     .with({ type: 'used-up' }, () => ({
       title: t('nudge.limitSpentTitle'),
       description: refill != null && (
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           {refill}
         </Text>
       ),
@@ -77,7 +77,7 @@ export function NudgeLimitBanner() {
         : {
             title: defaultTitle,
             description: (
-              <Text size="e1" shade={6}>
+              <Text size="e1" color="muted">
                 {t('nudge.remaining', { count })}
               </Text>
             ),
@@ -100,13 +100,11 @@ export function NudgeLimitBanner() {
           contentFit="contain"
         />
         <VStack flex={1}>
-          <Text size="b3" weight="medium">
-            {bannerText.title}
-          </Text>
+          <Text size="b3">{bannerText.title}</Text>
           {bannerText.description}
         </VStack>
         {isReached && (
-          <Text size="b4" weight="semibold" shade={9}>
+          <Text size="b4" weight="semibold">
             {t('subscription:upsell.viewPremium')}
           </Text>
         )}

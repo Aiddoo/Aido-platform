@@ -166,7 +166,7 @@ function PriorityDemo({ summary = false }: { summary?: boolean }) {
       <VStack gap={16} className="flex-1 justify-center" pointerEvents="none">
         <DemoTask label={t('v1_18_0.demo.task')} priority="HIGH" selected={frame >= 1} />
         {summary ? (
-          <Text size="b3" shade={6}>
+          <Text size="b3" color="muted">
             {t('v1_18_0.demo.preview')}
           </Text>
         ) : (
@@ -196,7 +196,7 @@ function DemoTask({
       <WhatsNewStep.Reveal isVisible={selected}>
         <TodoRow.Priority priority={priority} />
       </WhatsNewStep.Reveal>
-      <Text className="flex-1" numberOfLines={2} size="b3" weight="medium">
+      <Text className="flex-1" numberOfLines={2} size="b3">
         {label}
       </Text>
     </HStack>
@@ -220,7 +220,7 @@ function ReminderDemo() {
           <DemoReminder label={t('v1_18_0.demo.second')} isHighlighted={frame >= 2} />
         </VStack>
         <WhatsNewStep.Reveal isVisible={frame >= 2}>
-          <Text size="b3" shade={6}>
+          <Text size="b3" color="muted">
             {t('v1_18_0.demo.preview')}
           </Text>
         </WhatsNewStep.Reveal>
@@ -232,7 +232,7 @@ function ReminderDemo() {
 function DemoReminder({ label, isHighlighted }: { label: string; isHighlighted: boolean }) {
   return (
     <Box className={cn('rounded-xl px-3 py-2', isHighlighted ? 'bg-main/10' : 'bg-gray-1')}>
-      <Text size="b3" tone={isHighlighted ? 'brand' : 'neutral'}>
+      <Text size="b3" color={isHighlighted ? 'accent' : 'default'}>
         {label}
       </Text>
     </Box>

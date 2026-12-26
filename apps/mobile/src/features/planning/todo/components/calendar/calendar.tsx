@@ -44,7 +44,7 @@ import type { CompletionsByDate } from '../../queries/todo.queries';
 import { calendarViewModeStoredValue } from '../../schemas/calendar-view-mode-storage.schema';
 import {
   type CalendarDayType,
-  DAY_TYPE_TONE,
+  DAY_TYPE_COLOR,
   getMonthViewDayState,
 } from '../../utils/calendar-day.view-model';
 import {
@@ -100,7 +100,7 @@ export function Calendar({ completions = EMPTY_COMPLETIONS, status }: CalendarPr
             .exhaustive()}
         </Box>
       </CalendarHeightTransition>
-      {status != null && <Box px={16}>{status}</Box>}
+      {status != null && <Box className="px-4">{status}</Box>}
     </VStack>
   );
 }
@@ -261,7 +261,7 @@ function WeekRow({ weekKey, selectedDateKey, todayKey, completions, onSelect }: 
   );
 
   return (
-    <HStack px={8}>
+    <HStack className="px-2">
       {days.map((day) => (
         <CalendarDay
           key={day.dateKey}
@@ -292,7 +292,7 @@ function MonthGrid({ monthKey, selectedDateKey, todayKey, completions, onSelect 
     <VStack>
       {weeks.map((week, weekIndex) => (
         // 주 순서는 고정되어 index가 안정적인 key다.
-        <HStack key={weekIndex} px={8}>
+        <HStack key={weekIndex} className="px-2">
           {week.map((day) => (
             <CalendarDay
               key={day.dateKey}
@@ -371,7 +371,7 @@ const CalendarDateCell = memo(function CalendarDateCell({
           isTodayHighlighted && 'bg-main/10 dark:bg-main/20',
         )}
       >
-        <Text size="b4" weight="medium" tone={DAY_TYPE_TONE[dayType]} shade={7}>
+        <Text size="b4" color={DAY_TYPE_COLOR[dayType]}>
           {dayNumber}
         </Text>
       </Box>

@@ -25,7 +25,7 @@ export function DevOverrideBadge({ className, style }: DevOverrideBadgeProps) {
       className={cn('rounded-full bg-black/60 px-3 py-1', className)}
       style={style}
     >
-      <Text size="b4" weight="medium" tone="onSky">
+      <Text size="b4" color="onSky">
         {`DEV · ${t(getWeatherConditionLabelKey(override.condition))} · ${override.isDaylight ? 'day' : 'night'}`}
       </Text>
     </Box>

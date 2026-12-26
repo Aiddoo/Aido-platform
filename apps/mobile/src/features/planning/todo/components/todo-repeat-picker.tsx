@@ -102,13 +102,7 @@ function TodoRepeatPickerPresetChip({ label, isSelected, onPress }: PresetChipPr
         isSelected ? 'bg-main' : 'bg-gray-2',
       )}
     >
-      <Text
-        size="b4"
-        weight="medium"
-        numberOfLines={1}
-        className={cn(isSelected && 'text-white')}
-        shade={isSelected ? undefined : 7}
-      >
+      <Text size="b4" numberOfLines={1} color={isSelected ? 'onAccent' : 'muted'}>
         {label}
       </Text>
     </PressableFeedback>
@@ -140,12 +134,7 @@ function TodoRepeatPickerDayOfWeekChip({ day, isSelected, onPress }: DayOfWeekCh
         isSelected ? 'bg-main' : 'bg-gray-2',
       )}
     >
-      <Text
-        size="b4"
-        weight="medium"
-        className={cn(isSelected && 'text-white')}
-        shade={isSelected ? undefined : 7}
-      >
+      <Text size="b4" color={isSelected ? 'onAccent' : 'muted'}>
         {getDayOfWeekLabel(day, i18n.language)}
       </Text>
     </PressableFeedback>
@@ -412,17 +401,17 @@ function TodoRepeatPickerPeriodFooter({ form, value, onChange }: RepeatPeriodFoo
       <HStack align="center" justify="between" gap={8}>
         {/* 글자가 커지면 칩을 아래로 내리지 않고 기간 문구가 왼쪽 안에서 줄을 바꾼다 */}
         <HStack gap={4} align="center" className="flex-1 flex-wrap">
-          <Text size="b3" tone="neutral" shade={7}>
-            {t('picker.repeatPeriod')} <Text shade={6}>•</Text>
+          <Text size="b3" color="muted">
+            {t('picker.repeatPeriod')} <Text color="muted">•</Text>
           </Text>
           {match(endType)
             .with('NEVER', () => (
-              <Text size="b3" tone="brand">
+              <Text size="b3" color="accent">
                 {t('picker.periodNever', { date: formatDate(periodStartKey) })}
               </Text>
             ))
             .with('COUNT', () => (
-              <Text size="b3" tone="brand">
+              <Text size="b3" color="accent">
                 {t('picker.periodCount', {
                   date: formatDate(periodStartKey),
                   count,
@@ -431,11 +420,11 @@ function TodoRepeatPickerPeriodFooter({ form, value, onChange }: RepeatPeriodFoo
             ))
             .with('UNTIL', () =>
               untilDateKey != null && periodStartKey !== untilDateKey ? (
-                <Text size="b3" tone="brand">
+                <Text size="b3" color="accent">
                   {formatDate(periodStartKey)} - {formatDate(untilDateKey)}
                 </Text>
               ) : (
-                <Text size="b3" tone="neutral" shade={5}>
+                <Text size="b3" color="muted">
                   {t('picker.selectPeriod')}
                 </Text>
               ),
@@ -507,7 +496,7 @@ function RepeatCalendar({
 
           return (
             // 주 순서는 고정되어 index가 안정적인 key다.
-            <Box key={weekIndex} px={8}>
+            <Box key={weekIndex} className="px-2">
               <HStack className="relative">
                 {/* 칸마다 나눠 그리면 폭이 소수점인 칸 경계에 세로선이 생겨 한 주에 띠 하나로 그린다 */}
                 {band != null && (

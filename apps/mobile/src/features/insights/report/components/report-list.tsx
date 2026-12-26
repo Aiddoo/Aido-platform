@@ -116,8 +116,8 @@ export function ReportList({ trend, thisWeekRecord }: ReportListProps) {
       />
 
       {pastReports.length > 0 && (
-        <VStack className="gap-1">
-          <Text size="b3" weight="semibold" shade={9}>
+        <VStack gap={4}>
+          <Text size="b3" weight="semibold">
             {t('report.list.pastReports')}
           </Text>
           {pastReports.map((report, index) => (
@@ -150,9 +150,9 @@ function ReportListMore({
   const { t } = useTranslation(['ai', 'common']);
 
   return (
-    <VStack align="center" gap={8} pt={8}>
+    <VStack align="center" gap={8} className="pt-2">
       {hasError && (
-        <Text size="b4" shade={6} align="center">
+        <Text size="b4" color="muted" align="center">
           {t('ai:report.loadFailed.more')}
         </Text>
       )}
@@ -186,15 +186,15 @@ function ReportListLatest({ report, href, trend, testID }: ReportListLatestProps
         {/* 카드를 한 접근성 요소로 묶으면 안의 추세 차트에서 주를 고를 수 없다. 스크린리더는 [자세히 보기]로 연다 */}
         <PressableFeedback className="rounded-2xl" accessible={false} testID={testID}>
           <PressableFeedback.Highlight className="rounded-2xl" />
-          <VStack className="gap-4 rounded-2xl bg-white p-4">
+          <VStack gap={16} className="rounded-2xl bg-white p-4">
             <HStack align="center" gap={8} className="flex-wrap">
               <ReportTypeChip type={report.type} pointerEvents="none" />
 
-              <Text size="b2" weight="semibold" shade={9}>
+              <Text size="b2" weight="semibold">
                 {formatReportPeriodLabel(report, todayKey, dateFormatContext)}
               </Text>
 
-              <Text size="b4" shade={5} className="tabular-nums">
+              <Text size="b4" color="muted" className="tabular-nums">
                 {formatDateKeyRange(
                   report.dateRange.startDate,
                   report.dateRange.endDate,
@@ -254,10 +254,10 @@ function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
                 </HStack>
 
                 <VStack align="end">
-                  <Text size="b4" shade={7}>
+                  <Text size="b4" color="muted">
                     {formatReportPeriodLabel(report, todayKey, dateFormatContext)}
                   </Text>
-                  <Text size="e1" shade={7} className="tabular-nums">
+                  <Text size="e1" color="muted" className="tabular-nums">
                     {formatDateKeyRange(
                       report.dateRange.startDate,
                       report.dateRange.endDate,
@@ -284,13 +284,7 @@ function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
               </HStack>
 
               {report.hasActivity && report.aiSummary.length > 0 && (
-                <Text
-                  size="b4"
-                  shade={7}
-                  numberOfLines={2}
-                  lineBreakStrategyIOS="hangul-word"
-                  textBreakStrategy="highQuality"
-                >
+                <Text size="b4" color="muted" numberOfLines={2} textBreakStrategy="highQuality">
                   {report.aiSummary}
                 </Text>
               )}
@@ -344,9 +338,9 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
 
       <DashedDivider />
 
-      <VStack className="gap-1">
+      <VStack gap={4}>
         <HStack align="center" gap={6}>
-          <Text size="b3" weight="semibold" shade={9}>
+          <Text size="b3" weight="semibold">
             {t('report.sample.title')}
           </Text>
           <LabelChip
@@ -356,7 +350,7 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
             pointerEvents="none"
           />
         </HStack>
-        <Text size="b4" shade={6}>
+        <Text size="b4" color="muted">
           {t('report.sample.listDescription')}
         </Text>
       </VStack>
@@ -371,8 +365,8 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
         testID="report-sample-latest"
       />
 
-      <VStack className="gap-1">
-        <Text size="b3" weight="semibold" shade={9}>
+      <VStack gap={4}>
+        <Text size="b3" weight="semibold">
           {t('report.list.pastReports')}
         </Text>
         {range(LATEST_SAMPLE_PERIODS_AGO + 1, SAMPLE_REPORT_COUNT + 1).map((periodsAgo) => (
@@ -399,7 +393,7 @@ ReportList.Free = ReportListFree;
 function ReportListLoading() {
   return (
     <VStack gap={20}>
-      <VStack className="gap-4 rounded-2xl bg-white p-4">
+      <VStack gap={16} className="rounded-2xl bg-white p-4">
         <HStack align="center" gap={8}>
           <Skeleton className="h-6 w-12 rounded-full" />
           <TextSkeleton size="b2" className="w-24" />
@@ -412,7 +406,7 @@ function ReportListLoading() {
         </Box>
       </VStack>
 
-      <VStack className="gap-1">
+      <VStack gap={4}>
         <TextSkeleton size="b3" className="w-24" />
         {range(LOADING_CARD_COUNT).map((cardIndex) => (
           <Box key={cardIndex}>
@@ -471,7 +465,7 @@ function ReportListEmpty({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
 
       {status == null && !isStatusError && <TextSkeleton size="b3" className="mx-auto w-48" />}
       {status != null && (
-        <Text size="b3" shade={7} align="center">
+        <Text size="b3" color="muted" align="center">
           {match(ReportStatusPolicy.getDaysUntilReport(status, reportType, { now, timezone }))
             .with(0, () => t('report.list.arrivalToday', { type: reportLabel }))
             .otherwise((count) => t('report.list.arrivalInDays', { count, type: reportLabel }))}
@@ -515,7 +509,7 @@ function RecentCompletionTrendLoading() {
 
   return (
     <VStack gap={8}>
-      <Text size="b4" shade={6}>
+      <Text size="b4" color="muted">
         {t('report.latest.trendTitle')}
       </Text>
       <CompletionTrendLine.Loading />
@@ -561,7 +555,7 @@ function CompletionTrend({ weeks, onFirstTap }: CompletionTrendProps) {
 
   return (
     <VStack gap={8}>
-      <Text size="b4" shade={6}>
+      <Text size="b4" color="muted">
         {t('report.latest.trendTitle')}
       </Text>
       <CompletionTrendLine
@@ -599,7 +593,7 @@ export function ThisWeekRecord({ access }: ThisWeekRecordProps) {
   return (
     <VStack gap={16} testID="report-this-week-record">
       <HStack align="center" gap={4}>
-        <Text size="b3" weight="semibold" shade={9}>
+        <Text size="b3" weight="semibold">
           {t('report.thisWeek.title')}
         </Text>
         <ThisWeekRecord.GuideTooltip
@@ -675,10 +669,10 @@ ThisWeekRecord.Error = ThisWeekRecordError;
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <VStack gap={2} align="center">
-      <Text size="e1" shade={6}>
+      <Text size="e1" color="muted">
         {label}
       </Text>
-      <Text size="b2" weight="bold" shade={9}>
+      <Text size="b2" weight="bold">
         {value}
       </Text>
     </VStack>

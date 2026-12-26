@@ -116,7 +116,7 @@ export function NextHourPrecipitation() {
       className="gap-0 pb-3"
     >
       <VStack gap={2} className="mt-1.5">
-        <Text size="b1" weight="semibold" tone="onSky">
+        <Text size="b1" weight="semibold" color="onSky">
           {headline}
         </Text>
         {detail != null && (
@@ -177,7 +177,7 @@ function NextHourPrecipitationHourlyOutlook({
           <Text
             size="b2"
             weight="semibold"
-            tone="onSky"
+            color="onSky"
             className="leading-[22px] tracking-[-0.3px]"
           >
             {title}
@@ -293,7 +293,7 @@ function NextHourPrecipitationChart({ chart, summary }: { chart: NextHourChart; 
       </AspectRatio>
       <HStack justify="between" className="mt-1.5">
         {TICK_MINUTES.map((minute) => (
-          <Text key={minute} size="e1" weight="medium" className="text-on-sky/[0.62] tabular-nums">
+          <Text key={minute} size="e1" className="text-on-sky/[0.62] tabular-nums">
             {minute === 0 ? t('nextHour.now') : t('nextHour.minutesLater', { minutes: minute })}
           </Text>
         ))}

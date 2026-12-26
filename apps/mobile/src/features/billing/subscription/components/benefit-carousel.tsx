@@ -203,16 +203,16 @@ function BenefitSlideCard({ slide, number, copyMinHeight, onCopyLayout }: Benefi
           onLayout={(event) => onCopyLayout?.(event.nativeEvent.layout.height)}
         >
           <Chip size="sm" pointerEvents="none" className="self-start bg-on-sky/20">
-            <Text size="e1" weight="semibold" tone="onSky">
+            <Text size="e1" weight="semibold" color="onSky">
               {t('paywall.benefitChip', { index: number })}
             </Text>
           </Chip>
 
           <VStack gap={2}>
-            <Text size="t3" weight="bold" tone="onSky" lineBreakStrategyIOS="hangul-word">
+            <Text size="t3" weight="bold" color="onSky">
               {title}
             </Text>
-            <Text size="b4" tone="onSky" lineBreakStrategyIOS="hangul-word" className="opacity-90">
+            <Text size="b4" color="onSky" className="opacity-90">
               {description}
             </Text>
           </VStack>
@@ -233,7 +233,7 @@ function BenefitQuota({ feature }: { feature: BenefitFeature }) {
 
   return (
     <Box className="self-start rounded-xl bg-on-sky/15 px-3 py-1.5">
-      <Text size="b4" weight="semibold" tone="onSky" lineBreakStrategyIOS="hangul-word">
+      <Text size="b4" weight="semibold" color="onSky">
         {match(getBenefitQuotaLabel(entitlements, feature))
           .with({ type: 'premiumOnly' }, () => t('paywall.premiumOnly'))
           .with({ type: 'upgrade' }, ({ free, premium }) =>

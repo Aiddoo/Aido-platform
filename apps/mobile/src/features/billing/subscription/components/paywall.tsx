@@ -2,7 +2,7 @@ import { getLegalUrl } from '@src/shared/constants/legal-urls';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { useLanguage } from '@src/shared/providers/language-provider';
-import { H2, HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { H3, HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Chip, Skeleton } from 'heroui-native';
@@ -49,9 +49,9 @@ export function Paywall() {
 
   return (
     <VStack gap={4} align="center">
-      <H2>{t('paywall.title')}</H2>
+      <H3>{t('paywall.title')}</H3>
 
-      <Text size="b3" shade={6} lineBreakStrategyIOS="hangul-word">
+      <Text size="b3" color="muted">
         {t('paywall.subtitle')}
       </Text>
     </VStack>
@@ -106,7 +106,7 @@ function PaywallRenewalNotice() {
   }
 
   return (
-    <Text size="e2" shade={6} align="center" lineBreakStrategyIOS="hangul-word">
+    <Text size="e2" color="muted" align="center">
       {t(RENEWAL_NOTICE_KEYS[store])}
     </Text>
   );
@@ -119,7 +119,7 @@ function PaywallTerms() {
   const { resolvedLanguage } = useLanguage();
 
   return (
-    <Text size="e2" shade={6} align="center" lineBreakStrategyIOS="hangul-word">
+    <Text size="e2" color="muted" align="center">
       <Trans
         t={t}
         i18nKey="paywall.terms"
@@ -127,7 +127,7 @@ function PaywallTerms() {
           terms: (
             <Text
               size="e2"
-              shade={5}
+              color="muted"
               underline
               onPress={() => openUrl(getLegalUrl('terms', resolvedLanguage))}
             />
@@ -135,7 +135,7 @@ function PaywallTerms() {
           privacy: (
             <Text
               size="e2"
-              shade={5}
+              color="muted"
               underline
               onPress={() => openUrl(getLegalUrl('privacy', resolvedLanguage))}
             />
@@ -162,7 +162,7 @@ function BlockedFeatureCard({
       testID="paywall-blocked-feature"
     >
       <Chip size="sm" variant="soft" className="self-start bg-white dark:bg-gray-2">
-        <Text size="e1" weight="semibold" tone="brand">
+        <Text size="e1" weight="semibold" color="accent">
           {t(BLOCKED_LABEL_KEYS[feature])}
         </Text>
       </Chip>
@@ -171,10 +171,10 @@ function BlockedFeatureCard({
         <PremiumFeatureIcon feature={feature} size="medium" />
 
         <VStack gap={2} className="flex-1">
-          <Text size="b3" weight="bold" shade={9} lineBreakStrategyIOS="hangul-word">
+          <Text size="b3" weight="bold">
             {title}
           </Text>
-          <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+          <Text size="b4" color="muted">
             {description}
           </Text>
         </VStack>

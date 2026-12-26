@@ -83,7 +83,7 @@ function VoiceNoteDigestProgress() {
         characterCount={VoiceNotePolicy.getCharacterCount(note)}
         markCount={VoiceNotePolicy.getMarkCount(note)}
       />
-      <Text size="e1" shade={5} align="center" lineBreakStrategyIOS="hangul-word">
+      <Text size="e1" color="muted" align="center">
         {t('digest.hint')}
       </Text>
     </VStack>
@@ -96,10 +96,10 @@ function VoiceNoteDigestFailureCard({ failure }: { failure: VoiceNoteDigestFailu
 
   return (
     <SurfaceCard className="gap-1 px-4 py-3" testID="voice-note-digest-failure">
-      <Text size="b3" weight="semibold" lineBreakStrategyIOS="hangul-word">
+      <Text size="b3" weight="semibold">
         {t(`voicePlan:failure.${failure.cause}.title`)}
       </Text>
-      <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+      <Text size="b4" color="muted">
         {failure.cause === 'too-long' ? `${t('voiceNote:digest.tooLong')} ` : ''}
         {failure.cause === 'network' ? `${t('voiceNote:digest.offline')} ` : ''}
         {t('voiceNote:digest.kept')}
@@ -138,7 +138,7 @@ function DigestButton({ label, ...buttonProps }: DigestButtonProps) {
             height={fontScaledSize(14)}
             colorClassName="text-main"
           />
-          <Text size="e1" shade={6} numberOfLines={1} testID="voice-note-digest-cost">
+          <Text size="e1" color="muted" numberOfLines={1} testID="voice-note-digest-cost">
             {cost}
           </Text>
         </HStack>
@@ -215,15 +215,14 @@ function DigestProgressStep({ label, status, detail }: DigestStepProps) {
       </Box>
       <Text
         size="b3"
-        weight={status === 'doing' ? 'semibold' : 'normal'}
-        shade={10}
+        weight={status === 'doing' ? 'semibold' : 'medium'}
         numberOfLines={1}
         className="shrink"
       >
         {label}
       </Text>
       {detail != null && (
-        <Text size="e1" shade={6} numberOfLines={1} className="ml-auto tabular-nums">
+        <Text size="e1" color="muted" numberOfLines={1} className="ml-auto tabular-nums">
           {detail}
         </Text>
       )}

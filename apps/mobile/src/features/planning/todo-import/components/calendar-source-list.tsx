@@ -100,7 +100,7 @@ export function CalendarSourceList({
         >
           <Accordion.Item value={RECEIVED_ACCORDION_VALUE}>
             <Accordion.Trigger className="min-h-12 px-1 py-2">
-              <Text size="b2" weight="semibold" shade={9} numberOfLines={1} className="flex-1">
+              <Text size="b2" weight="semibold" numberOfLines={1} className="flex-1">
                 {t('calendars.receivedTitle', { count: receivedCollections.length })}
               </Text>
               <Accordion.Indicator />
@@ -164,13 +164,13 @@ function CalendarSourceListItem({
           />
         }
         contents={
-          <Text size="b2" shade={8} numberOfLines={2}>
+          <Text size="b2" numberOfLines={2}>
             {collection.title}
           </Text>
         }
         right={
           <HStack align="center" gap={12}>
-            <Text size="b3" shade={6} className="tabular-nums">
+            <Text size="b3" color="muted" className="tabular-nums">
               {countLabel}
             </Text>
             <ControlField.Indicator>

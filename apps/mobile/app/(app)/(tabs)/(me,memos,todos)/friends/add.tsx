@@ -84,7 +84,7 @@ export default function AddFriendScreen() {
 
           <Spacing size={4} />
 
-          <Text size="b4" shade={6}>
+          <Text size="b4" color="muted">
             {t('add.description')}
           </Text>
 

@@ -58,9 +58,8 @@ function ScopeRow({
           <ListRow.Texts
             type="2RowTypeA"
             top={label}
-            topProps={{ size: 'b2', ...(isDanger && { tone: 'danger' as const }) }}
+            topProps={{ color: isDanger ? 'danger' : 'default' }}
             bottom={description}
-            bottomProps={{ size: 'e1', shade: 6, lineBreakStrategyIOS: 'hangul-word' }}
           />
         }
       />
@@ -128,7 +127,7 @@ export function TodoScopeSelect<TScope extends TodoEditScope>({
             />
           )}
         </Box>
-        <Text size="b2" weight="semibold" tone="neutral" shade={8} align="center">
+        <Text size="b2" weight="semibold" align="center">
           {action === 'edit' ? t('scope.editTitle') : t('scope.deleteTitle')}
         </Text>
         <Box className="flex-1" />

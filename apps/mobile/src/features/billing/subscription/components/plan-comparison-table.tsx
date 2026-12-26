@@ -157,13 +157,13 @@ function PlanColumns() {
   return (
     <>
       <HStack align="center" className="min-h-14 pl-4" style={{ paddingRight: PREMIUM_BAND_INSET }}>
-        <Text size="e1" weight="medium" shade={6} className="flex-1 pr-3">
+        <Text size="e1" color="muted" className="flex-1 pr-3">
           {t('planComparison.benefit')}
         </Text>
         <Text
           size="b4"
           weight="semibold"
-          shade={6}
+          color="muted"
           align="center"
           style={{ width: valueColumnWidth }}
         >
@@ -172,7 +172,7 @@ function PlanColumns() {
         <Text
           size="b4"
           weight="bold"
-          tone="brand"
+          color="accent"
           align="center"
           style={{ width: valueColumnWidth }}
         >
@@ -199,7 +199,7 @@ function Group({
     <>
       <HStack align="center" gap={6} className="px-4 pt-4 pb-1">
         <Icon width={fontScaledSize(16)} height={fontScaledSize(16)} colorClassName="text-gray-6" />
-        <Text size="e1" weight="semibold" shade={7} accessibilityRole="header">
+        <Text size="e1" weight="semibold" color="muted" accessibilityRole="header">
           {label}
         </Text>
       </HStack>
@@ -295,7 +295,7 @@ function Term({ feature, label }: { feature: ComparisonFeature; label: string })
           hitSlop={TERM_HIT_SLOP}
           testID={`plan-comparison-term-${feature}`}
         >
-          <Text size="b4" shade={8} lineBreakStrategyIOS="hangul-word">
+          <Text size="b4">
             {label}
             {NBSP}
             <InfoIcon
@@ -352,9 +352,8 @@ function Cell({ value, isPremium = false }: { value: PlanValue; isPremium?: bool
     .with({ type: 'amount' }, { type: 'unlimited' }, () => (
       <Text
         size="b4"
-        weight={isPremium ? 'bold' : 'normal'}
-        tone={isPremium ? 'brand' : 'neutral'}
-        shade={6}
+        weight={isPremium ? 'bold' : 'medium'}
+        color={isPremium ? 'accent' : 'muted'}
         align="center"
         className="tabular-nums"
       >

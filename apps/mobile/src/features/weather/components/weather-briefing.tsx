@@ -142,12 +142,12 @@ function WeatherBriefingContents({ view, kind, timeFormat }: WeatherBriefingCont
       className="gap-0 p-4"
     >
       <Spacing size={10} />
-      <HStack className="gap-3" align="start">
-        <VStack className="gap-1.5" flex={1}>
+      <HStack gap={12} align="start">
+        <VStack gap={6} flex={1}>
           <WordWrapText
             size="t3"
             weight="semibold"
-            tone="onSky"
+            color="onSky"
             className="text-[21px] tracking-[-0.6px]"
           >
             {translate(view.headline)}
@@ -259,8 +259,7 @@ function WeatherBriefingItem({ row, timeFormat }: { row: BriefingRow; timeFormat
       top={
         <Text
           size="b2"
-          weight="medium"
-          tone="onSky"
+          color="onSky"
           numberOfLines={1}
           strikethrough={todo.completed}
           className="leading-[22px]"
@@ -353,7 +352,7 @@ function WeatherBriefingChip({
         width={iconSize}
         height={iconSize}
       />
-      <Text size="e1" weight="semibold" tone="onSky" className="tabular-nums">
+      <Text size="e1" weight="semibold" color="onSky" className="tabular-nums">
         {label}
       </Text>
     </Chip>
@@ -369,7 +368,7 @@ function WeatherBriefingMore({ count, action }: { count: number; action: Resched
   return (
     <PressableFeedback accessibilityRole="button" onPress={openReschedule}>
       <HStack align="center" justify="between" className="min-h-12">
-        <Text size="b4" weight="medium" className="text-on-sky/[0.78]">
+        <Text size="b4" className="text-on-sky/[0.78]">
           {t('briefing.more', { count })}
         </Text>
         <ArrowRightIcon width={chevronSize} height={chevronSize} colorClassName="text-on-sky/60" />
@@ -384,7 +383,7 @@ function WeatherBriefingHiddenCount({ count }: { count: number }) {
   const { t } = useTranslation('weather');
   return (
     <HStack align="center" className="min-h-12">
-      <Text size="b4" weight="medium" className="text-on-sky/[0.78]">
+      <Text size="b4" className="text-on-sky/[0.78]">
         {t('briefing.hiddenCount', { count })}
       </Text>
     </HStack>
@@ -397,7 +396,7 @@ function WeatherBriefingRescheduleButton({ action }: { action: RescheduleAction 
   const openReschedule = useOpenReschedule(action);
   return (
     <Button onPress={openReschedule} className="h-auto min-h-14 py-2">
-      <Text size="b1" weight="semibold" tone="onSky" align="center" numberOfLines={2}>
+      <Text size="b1" weight="semibold" color="onSky" align="center" numberOfLines={2}>
         {translate(action.label)}
       </Text>
     </Button>
@@ -428,7 +427,7 @@ function WeatherBriefingSuggestTodoButton({ action }: { action: SuggestTodoActio
 
   return (
     <Button onPress={handlePress} className="h-auto min-h-14 bg-on-sky/16 py-2">
-      <Text size="b1" weight="semibold" tone="onSky" align="center" numberOfLines={2}>
+      <Text size="b1" weight="semibold" color="onSky" align="center" numberOfLines={2}>
         {translate(action.label)}
       </Text>
     </Button>
@@ -442,8 +441,8 @@ function WeatherBriefingLoading() {
     <WeatherCard className="gap-0 p-4">
       <TextSkeleton size="b4" className="w-24 opacity-40" />
       <Spacing size={10} />
-      <HStack className="gap-3" align="start">
-        <VStack className="gap-1.5" flex={1}>
+      <HStack gap={12} align="start">
+        <VStack gap={6} flex={1}>
           <TextSkeleton size="t3" className="w-full opacity-40" />
           <TextSkeleton size="b3" className="w-3/4 opacity-40" />
         </VStack>
@@ -463,7 +462,7 @@ function WeatherBriefingError({ reset }: QueryErrorFallbackProps) {
       icon={<WeatherIcon.Card glyph="briefing" />}
       className="p-4"
     >
-      <Text size="b3" tone="onSky">
+      <Text size="b3" color="onSky">
         {t('briefing.loadFailed')}
       </Text>
       <QueryErrorActions onRetry={reset} />

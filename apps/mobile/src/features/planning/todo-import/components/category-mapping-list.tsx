@@ -141,7 +141,7 @@ function CategoryMappingListNote({ plan, ...props }: NoteProps) {
   );
 
   return (
-    <WordWrapText size="b4" shade={6} {...props}>
+    <WordWrapText size="b4" color="muted" {...props}>
       {t('categories.separate.note', {
         // 문장 안에서는 "새 · " 표시 없이 이름만 쓴다
         name:
@@ -211,12 +211,12 @@ function CategoryMappingListItem({
       {(warningMessage != null || errorMessage != null) && (
         <VStack gap={2} className="px-4 pb-3">
           {warningMessage != null && (
-            <WordWrapText size="b4" tone="warning" className="tabular-nums">
+            <WordWrapText size="b4" color="danger" className="tabular-nums">
               {warningMessage}
             </WordWrapText>
           )}
           {errorMessage != null && (
-            <WordWrapText size="b4" tone="danger">
+            <WordWrapText size="b4" color="danger">
               {errorMessage}
             </WordWrapText>
           )}

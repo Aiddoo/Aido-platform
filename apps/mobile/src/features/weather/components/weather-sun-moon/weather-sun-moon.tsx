@@ -94,7 +94,8 @@ export function WeatherSunMoon() {
         align="baseline"
         justify="between"
 
-        className="mt-1.5 gap-2"
+        gap={8}
+        className="mt-1.5"
         accessible
         accessibilityLabel={
           headline.label == null
@@ -103,13 +104,13 @@ export function WeatherSunMoon() {
         }
       >
         <Text
-          tone="onSky"
+          size="b1"
+          weight={isPolar ? 'semibold' : 'normal'}
+          color="onSky"
           numberOfLines={isPolar ? 2 : 1}
           className={cn(
             'shrink',
-            isPolar
-              ? 'font-semibold text-b1'
-              : 'font-normal text-[32px] leading-[38px] tracking-[-1px] tabular-nums',
+            !isPolar && 'text-[32px] leading-[38px] tracking-[-1px] tabular-nums',
           )}
         >
           {headline.value}
@@ -126,11 +127,11 @@ export function WeatherSunMoon() {
         isNight={isSunBelowHorizon(today, now)}
       />
       {sunEvents.kind === 'regular' && (
-        <HStack className="mt-2 gap-1">
+        <HStack gap={4} className="mt-2">
           <WeatherSunMoon.Fact
             label={t('sunMoon.sunrise')}
             value={sunEvents.sunrise == null ? t('details.noValue') : formatTime(sunEvents.sunrise)}
-            align="left"
+            align="start"
           />
           <WeatherSunMoon.Fact
             label={t('sunMoon.daylight')}
@@ -142,15 +143,15 @@ export function WeatherSunMoon() {
           <WeatherSunMoon.Fact
             label={t('sunMoon.sunset')}
             value={sunEvents.sunset == null ? t('details.noValue') : formatTime(sunEvents.sunset)}
-            align="right"
+            align="end"
           />
         </HStack>
       )}
       <Separator thickness={0.5} className="mt-3.5 bg-on-sky/[0.18]" />
-      <HStack align="center" className="mt-3.5 gap-3">
+      <HStack align="center" gap={12} className="mt-3.5">
         <WeatherMoonIcon phase={today.moonPhase} latitude={weather.latitude} />
         <VStack className="min-w-0 flex-1" accessible>
-          <Text size="b2" weight="semibold" tone="onSky" className="leading-[22px]">
+          <Text size="b2" weight="semibold" color="onSky" className="leading-[22px]">
             {t(MOON_PHASE_LABEL_KEYS[today.moonPhase])}
           </Text>
           {hasMoonFacts && (
@@ -183,7 +184,7 @@ function WeatherSunMoonFact({
 }: {
   label: string;
   value: string;
-  align: 'left' | 'center' | 'right';
+  align: 'start' | 'center' | 'end';
 }) {
   return (
     <VStack className="min-w-0 flex-1" accessible>
@@ -193,7 +194,7 @@ function WeatherSunMoonFact({
       <Text
         size="b4"
         weight="semibold"
-        tone="onSky"
+        color="onSky"
         align={align}
         className="leading-[18px] tabular-nums"
       >
@@ -209,9 +210,9 @@ function WeatherSunMoonLoading() {
   return (
     <WeatherCard className="gap-0 px-4 pt-3.5 pb-4">
       <TextSkeleton size="b4" className="w-16 opacity-40" />
-      <TextSkeleton size="t1" className="mt-1.5 w-24 opacity-40" />
+      <TextSkeleton size="t2" className="mt-1.5 w-24 opacity-40" />
       <Box style={{ height: SUN_ARC_VIEWBOX.height }} />
-      <HStack className="mt-2 gap-1">
+      <HStack gap={4} className="mt-2">
         {range(SUN_FACT_COUNT).map((index) => (
           <VStack key={index} className="min-w-0 flex-1">
             <TextSkeleton size="b4" className="w-3/5 opacity-40" />
@@ -220,7 +221,7 @@ function WeatherSunMoonLoading() {
         ))}
       </HStack>
       <Separator thickness={0.5} className="mt-3.5 bg-on-sky/[0.18]" />
-      <HStack align="center" className="mt-3.5 gap-3">
+      <HStack align="center" gap={12} className="mt-3.5">
         <Box className="size-[46px] rounded-full bg-on-sky/[0.12]" />
         <VStack className="min-w-0 flex-1">
           <TextSkeleton size="b2" className="w-24 opacity-40" />

@@ -107,7 +107,7 @@ function EndingNotice({ badge, message, className }: EndingNoticeProps) {
       testID="subscription-ending-notice"
       image={
         <Chip size="sm" pointerEvents="none" className="self-center bg-main">
-          <Text size="e1" weight="bold" className="text-white tabular-nums dark:text-gray-1">
+          <Text size="e1" weight="bold" color="onAccent" className="tabular-nums">
             {badge}
           </Text>
         </Chip>
@@ -179,7 +179,7 @@ function PremiumNoticeGrantEnded({ className }: PremiumNoticeProps) {
 
   return (
     <SurfaceCard className={cn('px-4 py-3', className)}>
-      <Text size="b4" shade={7} align="center" lineBreakStrategyIOS="hangul-word">
+      <Text size="b4" color="muted" align="center">
         {t('paywall.grantEnded', {
           date: formatYearAwareDateLabel(grantEndedAt, todayKey, dateFormatContext),
         })}
