@@ -2,7 +2,7 @@
 
 색·모서리·글자 크기를 고르거나 `global.css`를 고칠 때 읽는다. 값의 정본은 `global.css`이고 이 문서는 무엇을 어디에 쓰는지 정한다.
 
-- 이름은 heroui-native가 이미 쓰는 것을 그대로 쓰고 값만 바꾼다. heroui에 없는 것만 더했다: `track`, `outline`, `thread`, `accent-hero`, `info`, `priority-*`, `on-sky`, 로그인 색.
+- 이름은 heroui-native가 이미 쓰는 것을 그대로 쓰고 값만 바꾼다. heroui에 없는 것만 더했다: `track`, `outline`, `thread`, `accent-hero`, `accent-face`, `crown-badge`, `info`, `priority-*`, `on-sky`, 로그인 색, 떠 있는 카드의 그림자 `shadow-floating`.
 - 토큰이 라이트·다크 값을 함께 갖는다. 화면에서 `dark:` 짝을 쓰지 않는다.
 - JS에서 색이 필요하면 `useResolvedColor('text-outline')`이다. 우리가 더한 이름은 `@theme inline`이라 `useCSSVariable`로 읽히지 않는다.
 - 모르는 클래스는 빌드가 조용히 건너뛴다. 이름을 바꾸면 쓰는 곳을 `rg`로 0인지 확인한다.
@@ -25,6 +25,8 @@
 | `accent-soft`                          | `#ffe1d6`                     | `#5b2d1e`                  | 두 번째 버튼 면, 고른 태그                                          |
 | `accent-soft-foreground`               | `#b8330f`                     | `#ff9474`                  | **주황 글자 전부**                                                  |
 | `accent-hero`                          | `#fb5a31`                     | `#d8451f`                  | 할 일 머리, 로그인 머리, 녹음 화면                                  |
+| `accent-face`                          | `accent` 32%                  | `accent` 55%               | 두 색 아이콘(`XDuoIcon`)의 옅은 면                                  |
+| `crown-badge`                          | `foreground`와 같다           | `default`와 같다           | 잠긴 앱 아이콘의 왕관 바탕. 두 테마 모두 어둡다                     |
 | `danger`                               | `#d92b2b`                     | `#d92b2b`                  | 빨간 버튼 면, 위험한 선택의 테두리                                  |
 | `danger-soft-foreground`               | `#c92424`                     | `#ff8177`                  | **빨간 글자 전부.** 일요일, 입력 오류, 삭제 줄                      |
 | `info`                                 | `#126bc0`                     | `#6db8ff`                  | 토요일, 비 소식                                                     |
@@ -75,30 +77,4 @@
 | `SHEET_RADIUS`  | 34     | 시트. 네이티브 값이라 토큰이 아니라 상수다 |
 | `rounded-full`  | 원     | 작은 버튼, 칩, 탭, 아바타                  |
 
-- 새로 쓰는 단계는 이 넷이다. 크기에 맞춘 임의 값은 그 줄에 이유를 적고 둔다: 앱 아이콘 썸네일 `rounded-[10px]`(40의 1/4), 날씨 체크박스 `rounded-[7px]`(22 칸에 기본 체크박스 비율), 날씨 장면의 칸·알약 값.
-
-## 옛 이름
-
-이어 둔 이름이다. 새 코드에는 쓰지 않는다. 화면을 고치는 PR이 자기 폴더의 이름을 새 이름으로 바꾸고, `global.css`의 이어 두는 구역과 이 표는 D16(`76-drop-legacy-ui`)이 통째로 지운다.
-
-| 옛 이름                      | 지금 가리키는 값                        | 새 이름                                                                    |
-| ---------------------------- | --------------------------------------- | -------------------------------------------------------------------------- |
-| `white`                      | `#ffffff`, 다크 `background`            | 화면은 `background`, 시트는 `overlay`, 색 면 위 글자는 `accent-foreground` |
-| `main`                       | `accent`                                | 면·아이콘은 `accent`, 글자는 `accent-soft-foreground`                      |
-| `highlight`                  | `accent-soft`                           | `accent-soft`                                                              |
-| `gray-1`                     | `surface`                               | `surface`                                                                  |
-| `gray-2`                     | `default`                               | `default`. 시트 안 카드의 `dark:bg-gray-2`는 `surface-secondary`           |
-| `gray-3`                     | `separator`                             | 선은 `separator`, 면은 `default`                                           |
-| `gray-4`                     | `track`                                 | `track`                                                                    |
-| `gray-5`                     | `outline`                               | 테두리는 `outline`, 글자는 `muted`                                         |
-| `gray-6`, `gray-7`, `gray-8` | `muted`                                 | `muted`                                                                    |
-| `gray-9`, `gray-10`          | `foreground`                            | `foreground`                                                               |
-| `error`                      | `danger`, 다크 `danger-soft-foreground` | 면은 `danger`, 글자는 `danger-soft-foreground`                             |
-| `error-light`                | `#fbe4e2`, 다크 `#4a2320`               | 없다. 오류는 테두리 `danger`와 글자로 알린다                               |
-| `border`                     | `separator`                             | `separator`                                                                |
-| `success`, `secondary`       | 예전 초록·노랑                          | 없다. 채워진 조건은 `foreground`                                           |
-| `warning`                    | 예전 노랑                               | 없다. 주의는 `danger-soft-foreground`                                      |
-| `fish`                       | `#23a2ff`                               | 없다                                                                       |
-| `rounded-xl`                 | 14px                                    | `rounded-field`                                                            |
-| `rounded-2xl`                | 20px                                    | `rounded-3xl`                                                              |
-| `rounded-sm`·`md`·`lg`·`4xl` | heroui 기본(4·6·8·32px)                 | 버튼·카드는 위 두 단계, 원에 가까운 것은 `rounded-full`                    |
+- 쓰는 단계는 이 넷이다(`aido/no-legacy-token`). `--radius-xl`·`--radius-2xl`은 heroui 부품(Chip·TagGroup·Slider·Menu) 안 모서리를 맞추려고 값만 정해 둔 것이라 우리 코드에서 쓰지 않는다. 크기에 맞춘 임의 값은 그 줄에 이유를 적고 둔다: 앱 아이콘 썸네일 `rounded-[10px]`(40의 1/4), 날씨 체크박스 `rounded-[7px]`(22 칸에 기본 체크박스 비율), 날씨 장면의 칸·알약 값.

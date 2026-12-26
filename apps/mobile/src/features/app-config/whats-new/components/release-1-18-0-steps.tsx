@@ -212,7 +212,7 @@ function ReminderDemo() {
     <WhatsNewStep.Stage>
       <VStack gap={12} className="flex-1 justify-center">
         <HStack gap={8} align="center">
-          <ClockIcon width={16} height={16} colorClassName="text-main" />
+          <ClockIcon width={16} height={16} colorClassName="text-accent" />
           <Text size="b2" weight="semibold">
             {t('v1_18_0.demo.time')}
           </Text>
@@ -233,7 +233,7 @@ function ReminderDemo() {
 
 function DemoReminder({ label, isHighlighted }: { label: string; isHighlighted: boolean }) {
   return (
-    <Box className={cn('rounded-xl px-3 py-2', isHighlighted ? 'bg-main/10' : 'bg-gray-1')}>
+    <Box className={cn('rounded-field px-3 py-2', isHighlighted ? 'bg-accent/10' : 'bg-surface')}>
       <Text size="b3" color={isHighlighted ? 'accent' : 'default'}>
         {label}
       </Text>

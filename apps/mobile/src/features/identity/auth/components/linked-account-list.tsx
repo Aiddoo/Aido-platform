@@ -147,7 +147,7 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
     <ListRow
       horizontalPadding="medium"
       verticalPadding="large"
-      left={<IconCircle tone="plain" icon={icon} className={cn('size-10', iconClassName)} />}
+      left={<IconCircle icon={icon} className={cn('size-10', iconClassName)} />}
       contents={
         <VStack gap={2}>
           <Text size="b3">{t(getOAuthProviderLabelKey(provider))}</Text>

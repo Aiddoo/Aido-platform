@@ -1,14 +1,21 @@
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, getTouchTargetInset, HintPopoverContent, InfoIcon, RepeatIcon } from '@src/shared/ui';
+import {
+  Box,
+  getTouchTargetInset,
+  HintPopoverContent,
+  HStack,
+  InfoIcon,
+  RepeatIcon,
+  Text,
+} from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Popover, PressableFeedback } from 'heroui-native';
 import { useState } from 'react';
 
 import { useFeedDateKey } from '../../hooks/use-feed-params';
 import { selectHasActiveRepeat, useGetTodoOverviewQueryOptions } from '../../queries/todo.queries';
-import { RepeatHintLine } from '../repeat-hint-line';
 
 /** 안내 한 줄(가장 작은 글꼴 단계에서 b4가 바뀌는 e1의 줄 18). 가로는 글자 폭이라 넓히지 않는다 */
 const HINT_LINE_HEIGHT = 18;
@@ -62,17 +69,21 @@ export function RepeatHorizonHint({ shouldShowHint = true }: RepeatHorizonHintPr
             accessibilityLabel={t('repeat.horizonInfo.label')}
             testID="repeat-horizon-hint"
           >
-            <RepeatHintLine
-              right={
-                <InfoIcon
-                  width={fontScaledSize(16)}
-                  height={fontScaledSize(16)}
-                  colorClassName="text-muted"
-                />
-              }
-            >
-              {t('repeat.horizonHint')}
-            </RepeatHintLine>
+            <HStack gap={4} align="center" className="shrink">
+              <RepeatIcon
+                width={fontScaledSize(14)}
+                height={fontScaledSize(14)}
+                colorClassName="text-muted"
+              />
+              <Text size="b4" color="muted" className="shrink">
+                {t('repeat.horizonHint')}
+              </Text>
+              <InfoIcon
+                width={fontScaledSize(16)}
+                height={fontScaledSize(16)}
+                colorClassName="text-muted"
+              />
+            </HStack>
           </PressableFeedback>
         </Popover.Trigger>
         <HintPopoverContent {...info} />

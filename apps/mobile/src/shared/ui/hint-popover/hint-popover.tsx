@@ -192,7 +192,7 @@ export function HintPopoverContent({
       <CloseIcon
         width={fontScaledSize(CLOSE_ICON_SIZE)}
         height={fontScaledSize(CLOSE_ICON_SIZE)}
-        colorClassName="text-gray-6"
+        colorClassName="text-muted"
       />
     </Popover.Close>
   );
@@ -218,7 +218,7 @@ export function HintPopoverContent({
             offset,
           })
         }
-        className={cn('rounded-2xl border border-border px-4 py-3', className)}
+        className={cn('rounded-3xl border border-separator px-4 py-3', className)}
         testID="hint-popover"
         {...(isPassThrough && PASS_THROUGH_CONTENT_PROPS)}
         {...contentProps}
@@ -238,7 +238,7 @@ export function HintPopoverContent({
                     <Icon
                       width={fontScaledSize(TITLE_ICON_SIZE)}
                       height={fontScaledSize(TITLE_ICON_SIZE)}
-                      colorClassName="text-main"
+                      colorClassName="text-accent"
                     />
                   )}
                   <WordWrapText size="b3" weight="semibold" className="flex-1">

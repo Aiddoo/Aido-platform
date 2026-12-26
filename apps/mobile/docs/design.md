@@ -6,7 +6,7 @@
 
 ## 테마 토큰
 
-색·대비·모서리와 옛 이름의 짝은 [design-tokens](./design-tokens.md)가 원본이다. 색은 토큰 클래스로만 쓰고, 토큰이 라이트·다크 값을 함께 가져 `dark:` 짝을 쓰지 않는다.
+색·대비·모서리는 [design-tokens](./design-tokens.md)가 원본이다. 색은 토큰 클래스로만 쓰고, 토큰이 라이트·다크 값을 함께 가져 `dark:` 짝을 쓰지 않는다.
 
 ## 면과 모양
 
@@ -82,7 +82,6 @@
 | 날씨 그림     | `src/features/weather/components/weather-icon.tsx`(비·달·노을), `weather-sun-moon/weather-moon-icon.tsx`(달 면·번짐)                                                                                                               | 하늘 위에 그리는 색 있는 그림이다. 해 노랑은 `SUN_COLORS.yellow` 하나를 함께 쓴다               |
 | 기온 막대     | `src/features/weather/utils/temperature-color.view-model.ts`                                                                                                                                                                       | 기온 구간마다 정한 장면 색이라 테마를 따르지 않는다                                             |
 | 위젯          | `src/features/device/widget/constants/widget.constants.ts`(브랜드·Android 팔레트), `widgets.ios.tsx`(iOS 팔레트)                                                                                                                   | 네이티브 위젯은 CSS 변수를 읽지 못한다. iOS 위젯은 격리된 함수라 팔레트를 함수 안에 따로 적는다 |
-| 음성 시각화   | `src/features/voice/constants/voice.constants.ts`(`VOICE_GRADIENT_COLORS`)                                                                                                                                                         | 팔레트에 없는 그라데이션 중간색이다. 끝색은 토큰 `accent`다                                     |
 | 알림 채널     | `src/shared/infra/notification/expo-push-notification-gateway.ts`(`CHANNEL_LIGHT_COLOR`), `app.config.ts`(`BRAND_COLOR`)                                                                                                           | Android 알림 채널·아이콘 색은 OS가 읽는 값이다                                                  |
 | 카테고리 색   | `src/features/planning/category/constants/todo-category.constants.ts`(`CATEGORY_COLORS`), 직접 고르는 색 `utils/category-color.view-model.ts`(`getCategoryHexColor`)                                                               | 사용자가 고른 값이 서버에 저장되는 데이터다                                                     |
 | 카테고리 그림 | `src/shared/utils/ink-color.ts`(`getInkColor`)                                                                                                                                                                                     | 사용자가 고른 색 위의 그림이라 테마가 아니라 그 색에 맞춰 흰색이나 어두운 톤을 고른다           |

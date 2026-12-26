@@ -206,7 +206,7 @@ function TitleScheduleDemo() {
           {/* 아직 쓰지 않은 글도 투명하게 그려 자리를 잡는다. 글이 늘어도 줄이 바뀌거나 칩이 밀리지 않는다 */}
           <Text size="t3">
             {title.slice(0, writtenLength)}
-            <View className="h-5 w-0.5 rounded-full bg-main" />
+            <View className="h-5 w-0.5 rounded-full bg-accent" />
             <Text size="t3" className="text-transparent">
               {title.slice(writtenLength)}
             </Text>
@@ -248,7 +248,7 @@ function SubTodosDemo() {
           }
         />
         <WhatsNewStep.Reveal isVisible={frame >= 1}>
-          <VStack className="ml-9 border-l border-gray-2 pl-4">
+          <VStack className="ml-9 border-l border-thread pl-4">
             <DemoSubTodo label={t('v1_19_0.demo.subFirst')} />
             <WhatsNewStep.Reveal isVisible={frame >= 2}>
               <DemoSubTodo label={t('v1_19_0.demo.subSecond')} />

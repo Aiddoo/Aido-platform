@@ -15,9 +15,9 @@ export const unstable_settings = {
 export default function TabsLayout() {
   const { isDesktop } = useAppWindow();
   const haptics = useHaptics();
-  const activeColor = useResolvedColor('text-main');
-  const backgroundStyle = useResolveClassNames('bg-white');
-  const inactiveColor = useResolvedColor('text-gray-6');
+  const activeColor = useResolvedColor('text-accent');
+  const backgroundStyle = useResolveClassNames('bg-background');
+  const inactiveColor = useResolvedColor('text-muted');
   const { t } = useTranslation();
 
   const handleTabPress = ({ data }: { data: { isPrevented: boolean } }) => {

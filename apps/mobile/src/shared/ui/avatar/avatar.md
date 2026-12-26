@@ -13,7 +13,7 @@ import { Avatar } from '@src/shared/ui';
 </Avatar>
 
 // 선택 가능 모드
-<Avatar isSelected={isSelected} className="w-20 h-20 rounded-2xl">
+<Avatar isSelected={isSelected} className="w-20 h-20 rounded-3xl">
   <Avatar.Image source={icon.preview} />
 </Avatar>
 ```
@@ -24,16 +24,16 @@ import { Avatar } from '@src/shared/ui';
 import { Avatar } from '@src/shared/ui';
 import { PressableFeedback } from 'heroui-native';
 
-<PressableFeedback onPress={handleSelect} className="rounded-2xl overflow-visible">
+<PressableFeedback onPress={handleSelect} className="rounded-3xl overflow-visible">
   <VStack align="center" gap={8} className="overflow-visible py-2">
-    <Avatar isSelected={selected} className="w-20 h-20 rounded-2xl">
+    <Avatar isSelected={selected} className="w-20 h-20 rounded-3xl">
       <Avatar.Image source={icon.preview} />
     </Avatar>
     <Text size="b4" weight={selected ? 'semibold' : 'normal'}>
       {icon.label}
     </Text>
   </VStack>
-  <PressableFeedback.Highlight className="rounded-2xl" />
+  <PressableFeedback.Highlight className="rounded-3xl" />
 </PressableFeedback>;
 ```
 
@@ -51,11 +51,11 @@ HeroUI `AvatarRootProps`의 모든 props를 상속한다 (`size`, `variant`, `co
 
 ### isSelected 동작
 
-| 값          | border      | 체크 배지 | 용도                            |
-| ----------- | ----------- | --------- | ------------------------------- |
-| `undefined` | 없음        | 없음      | 비선택 컨텍스트 (ProfileRow 등) |
-| `false`     | gray border | 없음      | 선택 가능하지만 미선택          |
-| `true`      | main border | 표시      | 선택됨                          |
+| 값          | border             | 체크 배지 | 용도                            |
+| ----------- | ------------------ | --------- | ------------------------------- |
+| `undefined` | 없음               | 없음      | 비선택 컨텍스트 (ProfileRow 등) |
+| `false`     | `separator` 테두리 | 없음      | 선택 가능하지만 미선택          |
+| `true`      | `accent` 테두리    | 표시      | 선택됨                          |
 
 ### Sub-components
 

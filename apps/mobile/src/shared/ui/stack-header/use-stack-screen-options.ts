@@ -12,8 +12,8 @@ interface UseStackScreenOptionsInput {
 export function useStackScreenOptions({
   hasContentBackground = false,
 }: UseStackScreenOptionsInput = {}): NativeStackNavigationOptions {
-  const { backgroundColor } = useResolveClassNames('bg-white');
-  const { color, fontFamily } = useResolveClassNames('font-bold text-gray-9');
+  const { backgroundColor } = useResolveClassNames('bg-background');
+  const { color, fontFamily } = useResolveClassNames('font-bold text-foreground');
   const { fontScale } = useFontScale();
   const tintColor = typeof color === 'string' ? color : undefined;
 
