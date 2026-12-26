@@ -37,7 +37,8 @@ export function calculateDaysSinceSignup(signedUpAt: Instant, now: Instant): num
 }
 
 export const ActivationPolicy = {
-  shouldOfferChecklist(
+  /** 가입 초기라 활성화를 아직 기다리는 계정 */
+  isActivationPending(
     progress: ActivationProgress,
     { signedUpAt, now }: ChecklistWindowContext,
   ): boolean {

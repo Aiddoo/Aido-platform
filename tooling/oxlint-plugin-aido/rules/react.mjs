@@ -247,10 +247,12 @@ const ROUTE_IDENTIFIER_PROP_NAMES = new Set([
   'anchorCommentId',
   'categoryId',
   'commentId',
+  'copyTodoId',
   'draftId',
   'focusCommentId',
   'friendId',
   'importId',
+  'inviteCode',
   'memoId',
   'nudgeId',
   'parentId',
@@ -259,8 +261,10 @@ const ROUTE_IDENTIFIER_PROP_NAMES = new Set([
   'rootId',
   'subTodoId',
   'suggestionId',
+  'targetId',
   'threadId',
   'todoId',
+  'todoIds',
 ]);
 // 목록 행은 행마다 route를 파싱하지 않게 부모가 넘긴 id를 받는다(docs/architecture/state-and-routing.md)
 const LIST_ROW_NAME = /(?:Item|Row)$/u;

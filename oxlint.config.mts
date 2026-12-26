@@ -29,6 +29,7 @@ export default defineConfig({
       },
     ],
     'eslint/curly': ['error', 'all'],
+    'aido/disable-needs-reason': 'error',
     'eslint/no-nested-ternary': 'error',
     // memo(function Item() {})처럼 이름을 남기려고 감싼 함수는 통과한다
     'eslint/prefer-arrow-callback': ['error', { allowNamedFunctions: true }],

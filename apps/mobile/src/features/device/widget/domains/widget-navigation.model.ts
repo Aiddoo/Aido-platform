@@ -6,15 +6,16 @@ import { z } from 'zod';
 /** 위젯을 누른 뒤 앱이 이 시간 안에 열려야 저장된 목적지로 옮긴다 */
 const WIDGET_NAVIGATION_COMMAND_TTL_MS = 5 * MINUTE_MS;
 
-/** 피드 목적지의 칸. 모르는 칸(목적지 종류 포함)이 섞인 주소는 받지 않는다 */
-export const widgetFeedParametersSchema = z.strictObject({
-  date: z.union([dateKeySchema, z.literal('today')]),
-  action: z.literal('add-todo').optional(),
-});
+export const widgetFeedDateSchema = z.union([dateKeySchema, z.literal('today')]);
+export const widgetFeedActionSchema = z.literal('add-todo');
 
 /** 위젯이 여는 곳. URI 모양(외부 계약)은 `widgetNavigationUriSchema`가 읽는다 */
 const widgetNavigationDestinationSchema = z.discriminatedUnion('kind', [
-  widgetFeedParametersSchema.extend({ kind: z.literal('feed') }),
+  z.object({
+    kind: z.literal('feed'),
+    date: widgetFeedDateSchema,
+    action: widgetFeedActionSchema.nullable(),
+  }),
   z.object({ kind: z.literal('todo'), todoId: z.string() }),
 ]);
 export type WidgetNavigationDestination = z.infer<typeof widgetNavigationDestinationSchema>;

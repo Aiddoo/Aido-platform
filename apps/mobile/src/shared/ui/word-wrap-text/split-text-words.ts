@@ -25,23 +25,19 @@ const WORD_SEPARATOR = /([^\S\u00A0]+)/;
 const WORD_SEPARATOR_ONLY = /^[^\S\u00A0]+$/;
 
 export function splitRunsIntoWords(runs: readonly TextRun[]): TextRun[][] {
-  const pieces = runs.flatMap((run) =>
-    run.text.split(WORD_SEPARATOR).map((piece): TextRun => ({ ...run, text: piece })),
-  );
-  const groups = pieces.reduce<TextRun[][]>(
-    (words, piece) => {
-      if (WORD_SEPARATOR_ONLY.test(piece.text)) {
-        return [...words, []];
-      }
-      if (piece.text === '') {
-        return words;
-      }
-      return [...words.slice(0, -1), [...(words.at(-1) ?? []), piece]];
-    },
-    [[]],
-  );
+  const words: TextRun[][] = [[]];
 
-  return groups.filter((word) => word.length > 0);
+  for (const run of runs) {
+    for (const text of run.text.split(WORD_SEPARATOR)) {
+      if (WORD_SEPARATOR_ONLY.test(text)) {
+        words.push([]);
+      } else if (text !== '') {
+        words.at(-1)?.push({ ...run, text });
+      }
+    }
+  }
+
+  return words.filter((word) => word.length > 0);
 }
 
 export function splitWords(text: string): string[] {

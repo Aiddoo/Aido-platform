@@ -45,7 +45,7 @@ export type PushOpenAppState = 'cold' | 'background' | 'foreground';
 /** 인증을 기다리는 응답을 보관하는 수명 */
 const PENDING_RESPONSE_LIFETIME_MS = 10 * MINUTE_MS;
 /** 응답 리스너와 복귀 이벤트의 순서가 플랫폼마다 달라, 앞으로 온 직후의 탭은 뒤에 있던 앱에서 누른 것으로 본다 */
-const FOREGROUND_TAP_SETTLE_MS = SECOND_MS;
+const FOREGROUND_OPEN_SETTLE_MS = SECOND_MS;
 
 type PushNotificationResponseAction =
   | { type: 'optOut' }
@@ -86,8 +86,8 @@ export const PushNotificationResponsePolicy = {
       .exhaustive();
   },
 
-  /** Android 알림 버튼은 알림을 닫지 않아, 남기면 다른 버튼을 다시 눌러 이미 끝낸 할 일 안내만 받는다 */
-  shouldDismissNotification(response: PushNotificationResponse): boolean {
+  /** 본문이 아니라 알림에 붙은 버튼을 누른 응답 */
+  isNotificationActionResponse(response: PushNotificationResponse): boolean {
     return (
       this.isMarketingOptOut(response) ||
       todoReminderActionSchema.safeParse(response.actionIdentifier).success
@@ -120,7 +120,7 @@ export const PushNotificationResponsePolicy = {
     if (
       response.appState !== 'active' ||
       response.activeSince == null ||
-      diffMs(response.receivedAt, response.activeSince) < FOREGROUND_TAP_SETTLE_MS
+      diffMs(response.receivedAt, response.activeSince) < FOREGROUND_OPEN_SETTLE_MS
     ) {
       return 'background';
     }

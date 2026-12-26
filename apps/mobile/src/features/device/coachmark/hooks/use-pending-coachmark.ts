@@ -17,7 +17,7 @@ export function usePendingCoachmark({ accountId, kind }: PendingCoachmarkInput) 
   );
   const completeCoachmark = useCompleteCoachmark();
   const coachmark: Coachmark = { kind, completedAt };
-  const isPending = accountId != null && CoachmarkPolicy.shouldShow(coachmark);
+  const isPending = accountId != null && !CoachmarkPolicy.isCompleted(coachmark);
   const complete = () => {
     if (accountId != null) {
       completeCoachmark({ accountId, kind });

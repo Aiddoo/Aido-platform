@@ -12,7 +12,7 @@ import {
   findTodoSeriesFailure,
   findTodoSeriesLimit,
   isTodoSeriesFailure,
-  shouldRefreshTodos,
+  isTodoSeriesOutdated,
 } from '../domains/todo-series.error';
 import { isRecurringCategoryTodoLimitError, isRecurringTodoRejection } from '../domains/todo.error';
 import type { TodoComposerFormValues } from '../schemas/todo-form.schema';
@@ -36,7 +36,7 @@ export function useTodoSeriesFailureFeedback() {
       return false;
     }
     haptics.notify('error');
-    if (shouldRefreshTodos(failure)) {
+    if (isTodoSeriesOutdated(failure)) {
       invalidateTodos(queryClient);
     }
     toast.error(t(`todo:toast.series.${failure}.title`, { limit: findTodoSeriesLimit(error) }), {

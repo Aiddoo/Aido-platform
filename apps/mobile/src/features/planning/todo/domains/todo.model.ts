@@ -4,9 +4,10 @@ import {
   TODO_LIMITS,
   TODO_PRIORITIES,
   TODO_REMINDER_LIMITS,
+  type TodoPriority,
 } from '@aido/api/vocabulary';
 import { todoCategorySchema } from '@src/features/planning/category/domains/todo-category.model';
-import { addDaysToDateKey, dateKeySchema, type DateKey } from '@src/shared/date/date-key';
+import { dateKeySchema, type DateKey } from '@src/shared/date/date-key';
 import { instantSchema } from '@src/shared/date/instant';
 import { toHHmm } from '@src/shared/date/zoned';
 import { isOptimisticId } from '@src/shared/domains/optimistic-id.model';
@@ -85,6 +86,16 @@ export function splitTodoTitleLines(text: string): string[] {
 /** 제목은 한 줄이다. 붙여넣은 줄은 글자를 잃지 않게 빈칸으로 잇고, 한 줄이면 쓰는 중인 앞뒤 빈칸까지 그대로 둔다 */
 export function createSingleLineTitle(text: string): string {
   return LINE_BREAK.test(text) ? splitTodoTitleLines(text).join(' ') : text;
+}
+
+// 폼 스키마·서버와 같이 앞뒤 공백을 빼고 센다
+export function isTodoTitleTooLong(title: string): boolean {
+  return TODO_LIMITS.TITLE_MAX_LENGTH < title.trim().length;
+}
+
+// 할 일이 아직 없는 작성 폼도 묻는다. 고르지 않은 칸과 '없음'은 같다
+export function hasTodoPriority(priority: TodoPriority | undefined): boolean {
+  return priority != null && priority !== 'NONE';
 }
 
 function withSubTodos(todo: Todo, subTodos: SubTodo[]): Todo {
@@ -198,11 +209,8 @@ export const TodoPolicy = {
     return isEqual(this.getScheduleValues(todo, timezone), this.getScheduleValues(moved, timezone));
   },
 
-  // 오늘 할 일은 내일로, 다른 날 할 일은 오늘로 옮기고 새 시작일보다 앞선 끝 날짜는 지운다
-  getTodayToggleDates(todo: Todo, todayKey: DateKey): Pick<Todo, 'startDate' | 'endDate'> {
-    const startDate = this.isTodoStartingOn(todo, todayKey)
-      ? addDaysToDateKey(todayKey, 1)
-      : todayKey;
+  // 여러 날 할 일은 끝 날짜를 그대로 두고, 새 시작일보다 앞서게 된 끝 날짜만 지운다
+  getDatesMovedTo(todo: Todo, startDate: DateKey): Pick<Todo, 'startDate' | 'endDate'> {
     return {
       startDate,
       endDate: todo.endDate != null && todo.endDate < startDate ? null : todo.endDate,

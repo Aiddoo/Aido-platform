@@ -8,8 +8,6 @@ import {
 import { toFeatureQuota } from '../apis/entitlement.mapper';
 import { EntitlementPolicy } from './entitlement.model';
 
-const SEOUL = 'Asia/Seoul';
-const LOS_ANGELES = 'America/Los_Angeles';
 const NOW = toInstant('2026-11-15T00:00:00.000Z');
 
 describe('EntitlementPolicy', () => {
@@ -254,62 +252,35 @@ describe('EntitlementPolicy', () => {
     });
   });
 
-  describe('findResetNotice', () => {
-    it('하루 횟수는 다음 자정이 내일이라 내일 다시 쓸 수 있다', () => {
-      // Given
-      const snapshot = createEntitlementSnapshot();
-      const now = toInstant('2026-11-05T14:00:00Z');
-
-      // When
-      const notice = EntitlementPolicy.findResetNotice(snapshot, 'NUDGE', { now, timezone: SEOUL });
-
-      // Then
-      expect(notice).toEqual({ type: 'tomorrow' });
-    });
-
-    it('한 달 횟수는 초기화 날짜를 알린다', () => {
+  describe('findUpcomingResetAt', () => {
+    it('횟수를 세는 기능은 다음 초기화 순간을 반환한다', () => {
       // Given
       const snapshot = createEntitlementSnapshot();
       const now = toInstant('2026-11-10T03:00:00Z');
 
       // When
-      const notice = EntitlementPolicy.findResetNotice(snapshot, 'AI_PARSE', {
-        now,
-        timezone: SEOUL,
-      });
+      const resetsAt = EntitlementPolicy.findUpcomingResetAt(snapshot, 'AI_PARSE', now);
 
       // Then
-      expect(notice).toEqual({ type: 'date', date: toInstant('2026-11-30T15:00:00.000Z') });
-    });
-
-    it('KST 기준 월초 초기화가 다른 시간대에서 오늘 안이면 오늘이다', () => {
-      // Given
-      const snapshot = createEntitlementSnapshot();
-      const now = toInstant('2026-11-30T09:00:00Z');
-
-      // When
-      const notice = EntitlementPolicy.findResetNotice(snapshot, 'AI_PARSE', {
-        now,
-        timezone: LOS_ANGELES,
-      });
-
-      // Then
-      expect(notice).toEqual({ type: 'today' });
+      expect(resetsAt).toBe('2026-11-30T15:00:00.000Z');
     });
 
     it.each([
-      ['ADMIN 공정 사용', createEntitlementSnapshot({ tier: 'ADMIN' }), 'AI_PARSE'],
-      ['횟수를 세지 않는 기능', createEntitlementSnapshot(), 'FRIEND'],
-      ['지난 초기화 시각', createEntitlementSnapshot(), 'NUDGE'],
-    ] as const)('%s이면 안내하지 않는다', (_case, snapshot, feature) => {
+      ['횟수를 세지 않는 기능', 'FRIEND'],
+      ['지난 초기화 시각', 'NUDGE'],
+    ] as const)('%s이면 없다', (_case, feature) => {
       // Given
       const now = toInstant('2026-12-02T00:00:00Z');
 
       // When
-      const notice = EntitlementPolicy.findResetNotice(snapshot, feature, { now, timezone: SEOUL });
+      const resetsAt = EntitlementPolicy.findUpcomingResetAt(
+        createEntitlementSnapshot(),
+        feature,
+        now,
+      );
 
       // Then
-      expect(notice).toBeNull();
+      expect(resetsAt).toBeNull();
     });
   });
 
@@ -453,7 +424,6 @@ describe('EntitlementPolicy', () => {
 
   describe('shouldOfferPremium', () => {
     it.each([
-      ['스냅샷을 모르면', undefined, true],
       ['무료면', createEntitlementSnapshot({ tier: 'FREE' }), true],
       ['프리미엄이면', createEntitlementSnapshot({ tier: 'PREMIUM' }), false],
       ['관리자면', createEntitlementSnapshot({ tier: 'ADMIN' }), false],

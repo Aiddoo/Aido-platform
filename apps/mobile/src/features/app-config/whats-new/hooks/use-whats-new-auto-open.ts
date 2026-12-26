@@ -20,7 +20,8 @@ export function useWhatsNewAutoOpen({ isOnboardingSettled }: WhatsNewAutoOpenInp
     isAuthenticated &&
     identity != null &&
     release != null &&
-    WhatsNewPolicy.shouldAutoOpen(release, { config, appVersion, hasSeen });
+    config != null &&
+    WhatsNewPolicy.isCampaignDue(release, { config, appVersion, hasSeen });
 
   return {
     identity,

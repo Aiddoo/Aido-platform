@@ -22,12 +22,7 @@ import { orderBy, range, sumBy, take, takeRightWhile } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import { TREND_WEEK_COUNT } from '../constants/report-chart.constants';
-import {
-  type AiReport,
-  type DailyCompletion,
-  findPeakHour,
-  type ReportType,
-} from '../domains/report.model';
+import type { AiReport, DailyCompletion, ReportType } from '../domains/report.model';
 import type { TrendWeek } from './report-chart.view-model';
 
 /** 예시 리포트의 만든 시각은 화면에 보이지 않아 기기 시간대 대신 고정 시간대로 정한다 */
@@ -67,13 +62,13 @@ const SAMPLE_TRAILING_PERFECT_DAYS = {
   MONTHLY: [5, 2, 3, 1, 0],
 } as const;
 
-/**
- * 예시로 끝낸 시각의 비중. 아침 출근 전과 저녁 9시대에 봉우리가 있고 낮에는 점심 무렵만 조금 끝낸다.
- * 코치 글이 말하는 아침 7시가 가장 많다
- */
+/** 코치 글이 말하는 아침 7시. 아래 비중에서 가장 크다 */
+const SAMPLE_PEAK_HOUR = 7;
+
+/** 예시로 끝낸 시각의 비중. 아침 출근 전과 저녁 9시대에 봉우리가 있고 낮에는 점심 무렵만 조금 끝낸다 */
 const SAMPLE_COMPLETION_HOUR_WEIGHTS = [
   { hour: 6, weight: 1 },
-  { hour: 7, weight: 7 },
+  { hour: SAMPLE_PEAK_HOUR, weight: 7 },
   { hour: 8, weight: 5 },
   { hour: 9, weight: 2 },
   { hour: 10, weight: 1 },
@@ -131,7 +126,7 @@ export function createSampleReport(
     },
     categoryBreakdown: createSampleCategories(totalTodos, completedTodos, language),
     timePatterns,
-    peakHour: findPeakHour(timePatterns),
+    peakHour: SAMPLE_PEAK_HOUR,
     dailyCompletions,
     aiSummary: t(getSampleSummaryKey(type, periodsAgo), { lng: language }),
     aiTips: match(type)

@@ -21,14 +21,21 @@ export interface HighlightSegment {
 
 /** 공백만 사이에 둔 글("내일 3시")은 한 번에 칠한다. 따로 칠하면 맞닿은 끝이 겹쳐 진해진다 */
 export function mergeAdjacentRanges(text: string, ranges: readonly TextRange[]): TextRange[] {
-  return ranges
-    .filter(({ start, end }) => start < end)
-    .reduce<TextRange[]>((merged, range) => {
-      const previous = merged.at(-1);
-      return previous != null && text.slice(previous.end, range.start).trim() === ''
-        ? [...merged.slice(0, -1), { start: previous.start, end: range.end }]
-        : [...merged, range];
-    }, []);
+  const merged: TextRange[] = [];
+
+  for (const range of ranges) {
+    if (range.end <= range.start) {
+      continue;
+    }
+    const previous = merged.at(-1);
+    if (previous != null && text.slice(previous.end, range.start).trim() === '') {
+      merged[merged.length - 1] = { start: previous.start, end: range.end };
+    } else {
+      merged.push(range);
+    }
+  }
+
+  return merged;
 }
 
 export function findHighlightSegments(

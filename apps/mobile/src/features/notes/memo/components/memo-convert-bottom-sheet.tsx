@@ -12,7 +12,7 @@ import { useReopenTodoRepeatPicker } from '@src/features/planning/composer/hooks
 import { TodoComposerSheet } from '@src/features/planning/todo/components/todo-composer-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
-import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/todo-series.error';
+import { isRepeatRuleRejected } from '@src/features/planning/todo/domains/todo-series.error';
 import { createTodoTitle } from '@src/features/planning/todo/domains/todo.model';
 import {
   type TodoFormValues,
@@ -115,7 +115,7 @@ function MemoConvertForm({
         return;
       }
       // 안내는 mutation 토스트가 맡고 시트와 입력값은 그대로 남긴다. 루트 overlay에서는 경계로 보내면 앱 전체가 내려간다
-      if (shouldReopenRepeatPicker(error)) {
+      if (isRepeatRuleRejected(error)) {
         reopenRepeatPicker().catch(reportUnexpectedError);
       }
     });

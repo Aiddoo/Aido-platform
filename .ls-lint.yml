@@ -322,6 +322,45 @@ ls:
     .ts: regex:(?:.{0,4}|.{6,}|[^i]....|i[^n]...|in[^d]..|ind[^e].|inde[^x])
     .tsx: regex:(?:.{0,4}|.{6,}|[^i]....|i[^n]...|in[^d]..|ind[^e].|inde[^x])
 
+  # 그림은 webp, 아이콘은 svg다. png는 OS가 요구하는 자리(앱 아이콘·스플래시·알림, 네이티브 탭·머리 버튼)에만 둔다
+  apps/mobile/assets:
+    .jpg: regex:[^\s\S]
+    .jpeg: regex:[^\s\S]
+    .gif: regex:[^\s\S]
+    .png: regex:[^\s\S]
+    .webp: kebab-case
+    .svg: regex:[^\s\S]
+
+  # 새 그림은 images/{주제}/{주제}-{변형}.webp다. 밑줄 이름 여덟은 바꾸거나 지울 때까지만 둔다(aido_*banner D09, badge_* D12, ido_cat_* C04)
+  apps/mobile/assets/images:
+    .jpg: regex:[^\s\S]
+    .jpeg: regex:[^\s\S]
+    .gif: regex:[^\s\S]
+    .svg: regex:[^\s\S]
+    .png: regex:(?:icon|adaptive-icon|notification-icon|splash-icon|splash-icon-android)
+    .webp: kebab-case | regex:(?:aido_banner|aido_no_banner|badge_almost|badge_completed|badge_empty|badge_perfect|ido_cat_hi|ido_cat_suggestion)
+
+  apps/mobile/assets/icons:
+    .png: regex:[^\s\S]
+    .webp: regex:[^\s\S]
+    .svg: regex:ic_[a-z0-9]+(?:_[a-z0-9]+)*
+
+  apps/mobile/assets/illustrations:
+    .png: regex:[^\s\S]
+    .webp: regex:[^\s\S]
+    .svg: regex:il_[a-z0-9]+(?:_[a-z0-9]+)*
+
+  # 뒤의 @2x~@4x는 화면 배율이다
+  apps/mobile/assets/{tab-icons,toolbar-icons}:
+    .svg: regex:[^\s\S]
+    .webp: regex:[^\s\S]
+    .png: regex:[a-z0-9]+(?:-[a-z0-9]+)*(?:@[234]x)?
+
+  apps/mobile/assets/premium-app-icons:
+    .svg: regex:[^\s\S]
+    .webp: regex:[^\s\S]
+    .png: kebab-case
+
   # app/에는 route만 둔다. 화면 테스트는 src/features/{feature}/__tests__/{route}-screen.test.tsx다
   apps/mobile/app:
     .test.ts: regex:[^\s\S]

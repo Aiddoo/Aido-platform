@@ -1,6 +1,6 @@
 // widgets.ios.tsx의 위젯 번들은 상대 경로 밖 import를 빈 모듈로 풀어 이 파일은 상대 경로 값·타입 import만 쓴다
 import { WIDGET_BRAND_COLOR, WIDGET_LARGE_MAX_ROWS } from '../constants/widget.constants';
-import type { WidgetRenderState } from '../domains/widget-snapshot.model';
+import type { WidgetSnapshotStatus } from '../domains/widget-snapshot.model';
 import type { WidgetProps } from '../schemas/widget-props-payload.schema';
 import type { StoredWidgetDay } from '../schemas/widget-snapshot-storage.schema';
 
@@ -24,7 +24,7 @@ export function toWidgetOpenAppUrl(appScheme: string) {
 
 export function toWidgetProps(
   snapshot: StoredWidgetDay,
-  state: WidgetRenderState,
+  state: WidgetSnapshotStatus,
   appScheme: string,
 ): WidgetProps {
   const stateScreen = getWidgetStateScreenStrings(snapshot, state);
@@ -68,7 +68,7 @@ export function toWidgetProps(
 
 function getWidgetStateScreenStrings(
   { strings }: StoredWidgetDay,
-  renderState: WidgetRenderState,
+  status: WidgetSnapshotStatus,
 ): { title: string; cta: string } {
   // 위젯 번들에서는 패키지(ts-pattern)가 빈 모듈이라 표로 고른다. 상태가 늘면 satisfies가 빌드를 막는다
   const screens = {
@@ -76,8 +76,8 @@ function getWidgetStateScreenStrings(
     stale: { title: strings.staleTitle, cta: strings.staleCta },
     data: { title: strings.emptyTitle, cta: strings.emptyCta },
     empty: { title: strings.emptyTitle, cta: strings.emptyCta },
-  } satisfies Record<WidgetRenderState, { title: string; cta: string }>;
-  return screens[renderState];
+  } satisfies Record<WidgetSnapshotStatus, { title: string; cta: string }>;
+  return screens[status];
 }
 
 /** 첫 동기화 전(로그아웃 안내) props. 동기화 뒤에는 앱 언어로 만든 snapshot 문구를 쓴다. */

@@ -475,56 +475,6 @@ describe('PremiumAccessPolicy', () => {
     });
   });
 
-  // 영수증 판정은 2028년 3월 1일 12:00 KST 기준이다(billing 영수증 view-model 테스트와 같은 예)
-  describe('getReceiptKind', () => {
-    it.each([
-      ['관리자는 구독·보상과 상관없이', PREMIUM_ME_EXAMPLES.newRewardAfterEnded, true, 'admin'],
-      ['초대 보상만 있으면', PREMIUM_ME_EXAMPLES.newRewardAfterEnded, false, 'reward'],
-      ['스토어 무료 체험 중이면', PREMIUM_ME_EXAMPLES.trialDuringReward, false, 'trial'],
-      [
-        '체험에서 결제로 넘어갔으면',
-        { ...PREMIUM_ME_EXAMPLES.trialDuringReward, premiumIsTrial: false },
-        false,
-        'paid',
-      ],
-      ['스토어 구독 중이면', PREMIUM_ME_EXAMPLES.buyDuringReward, false, 'paid'],
-      ['구독 상태만 ACTIVE이고 출처가 없으면', createCurrentUserDto(), false, 'paid'],
-    ] as const)('%s %s 영수증이다', (_case, me, isAdmin, expected) => {
-      // When
-      const kind = PremiumAccessPolicy.getReceiptKind(toUser(me).premiumAccess, { isAdmin });
-
-      // Then
-      expect(kind).toBe(expected);
-    });
-
-    it.each([
-      [
-        '관리자면 스토어 구독 중이어도 관리자',
-        createPremiumAccess({ source: 'STORE', willRenew: true }),
-        true,
-        'admin',
-      ],
-      [
-        '체험 표시가 남았어도 출처가 보상이면 보상',
-        createPremiumAccess({ source: 'GRANT', isTrial: true }),
-        false,
-        'reward',
-      ],
-      [
-        '체험 표시가 남았어도 출처가 없으면 결제',
-        createPremiumAccess({ source: null, isTrial: true }),
-        false,
-        'paid',
-      ],
-    ] as const)('%s 영수증이다', (_case, access, isAdmin, expected) => {
-      // When
-      const kind = PremiumAccessPolicy.getReceiptKind(access, { isAdmin });
-
-      // Then
-      expect(kind).toBe(expected);
-    });
-  });
-
   describe('findBilling', () => {
     const RENEWS_AT = toInstant('2028-03-10T04:00:00.000Z');
     const TRIAL_ENDS_AT = toInstant('2028-03-26T04:00:00.000Z');

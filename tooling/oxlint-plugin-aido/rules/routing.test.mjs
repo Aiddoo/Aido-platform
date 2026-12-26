@@ -119,6 +119,9 @@ tester.run('form-owner', rules['form-owner'], {
     "import type { Control } from './control';\ninterface Props { control: Control }",
     'const name = useWatch({ control, name: "title" });',
     'const subscription = store.watch(listener);',
+    // 값과 콜백만 받는다. 검색어 이름 query는 훅 결과가 아니다
+    "import type { UseQueryResult } from '@tanstack/react-query';\ninterface FriendSearchListProps { query: string; onSelect: (friendId: string) => void }",
+    "import type { Router } from './router';\ninterface MenuProps { router: Router }",
   ],
   invalid: [
     {
@@ -131,6 +134,22 @@ tester.run('form-owner', rules['form-owner'], {
     },
     {
       code: "import type { UseFormReturn } from 'react-hook-form';\ninterface ButtonProps { form: Pick<UseFormReturn<Values>, 'handleSubmit'> }",
+      errors: 1,
+    },
+    {
+      code: "import type { UseQueryResult } from '@tanstack/react-query';\ninterface TodoListProps { query: UseQueryResult<Todo[]> }",
+      errors: [{ message: /query·mutation·router·stepper/ }],
+    },
+    {
+      code: "import { type UseMutationResult as Mutation } from '@tanstack/react-query';\nexport function SaveButton({ save }: { save: Mutation<Todo> }) { return null; }",
+      errors: 1,
+    },
+    {
+      code: "import type { Router } from 'expo-router';\ninterface MenuProps { router: Router }",
+      errors: 1,
+    },
+    {
+      code: "import type { Stepper } from '@src/shared/hooks/use-stepper';\ninterface PermissionStepProps { stepper: Pick<Stepper<Steps>, 'history'> }",
       errors: 1,
     },
     { code: 'const form = useFormContext();', errors: 1 },
@@ -265,5 +284,40 @@ tester.run('form-shape', rules['form-shape'], {
     { code: 'const form = useForm<TodoFormValues>({ resolver });', errors: 1 },
     { code: 'const methods = useForm({ resolver });', errors: 1 },
     { code: 'const formMethods = createForm();', errors: 1 },
+  ],
+});
+
+const PARAMS_FILE =
+  '/repo/apps/mobile/src/features/insights/report/schemas/report-params.schema.ts';
+
+tester.run('route-param-name', rules['route-param-name'], {
+  valid: [
+    {
+      code: 'export const friendParamsSchema = z.object({ view: friendListViewSchema, isEditing: z.stringbool().catch(false) });',
+      filename: PARAMS_FILE,
+    },
+    // 고른 칸만 꺼내는 pick과 표의 key는 새 파라미터가 아니다
+    { code: "const LABELS = { type: '종류' };", filename: PARAMS_FILE },
+    {
+      code: 'export const reportSchema = z.object({ type: reportTypeSchema });',
+      filename: '/repo/apps/mobile/src/features/insights/report/domains/report.model.ts',
+    },
+  ],
+  invalid: [
+    {
+      code: 'export const reportParamsSchema = z.object({ type: reportTypeSchema, tab: tabSchema });',
+      filename: PARAMS_FILE,
+      errors: [{ message: /^type: .*view/ }, { message: /^tab: .*view/ }],
+    },
+    {
+      code: 'export const weatherParamsSchema = baseSchema.extend({ entry: z.enum(ENTRIES) });',
+      filename: PARAMS_FILE,
+      errors: [{ message: /^entry: .*source/ }],
+    },
+    {
+      code: "export const todoParamsSchema = z.object({ startVoice: z.literal('1').optional() });",
+      filename: PARAMS_FILE,
+      errors: [{ message: /stringbool/ }],
+    },
   ],
 });

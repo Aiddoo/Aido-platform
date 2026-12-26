@@ -30,4 +30,8 @@ export const PreferencePolicy = {
   canDeliverWeather(preference: Preference): boolean {
     return preference.pushEnabled && this.isWeatherEnabled(preference);
   },
+
+  uses24HourClock(preference: Preference): boolean {
+    return preference.timeFormat === 'TWENTY_FOUR_HOUR';
+  },
 };

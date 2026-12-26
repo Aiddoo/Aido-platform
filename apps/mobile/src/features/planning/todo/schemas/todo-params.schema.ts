@@ -25,6 +25,7 @@ export const todoCreateParamsSchema = z.object({
     .catch(undefined),
   title: createTodoSchema.shape.title.optional().catch(undefined),
   time: timeOfDaySchema.optional().catch(undefined),
+  // oxlint-disable-next-line aido/route-param-name -- 이미 나간 주소다
   startVoice: z.literal('1').optional().catch(undefined),
   copyTodoId: routeIntegerStringSchema
     .pipe(todoDetailsParamSchema.shape.todoId)

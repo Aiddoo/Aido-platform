@@ -556,6 +556,25 @@ const formShape = {
 };
 
 const FORM_OBJECT_TYPES = new Set(['UseFormReturn', 'Control']);
+// 훅이 돌려준 객체를 통째로 받으면 무엇을 쓰는지 가려지고 값이 바뀔 때마다 다시 그린다
+const HOOK_RESULT_TYPES = new Map([
+  [
+    '@tanstack/react-query',
+    new Set([
+      'UseQueryResult',
+      'UseSuspenseQueryResult',
+      'UseInfiniteQueryResult',
+      'UseSuspenseInfiniteQueryResult',
+      'UseMutationResult',
+    ]),
+  ],
+  ['expo-router', new Set(['Router', 'NativeStackNavigationProp'])],
+  ['expo-router/react-navigation', new Set(['NavigationProp'])],
+]);
+const STEPPER_MODULE = /(?:^|\/)use-stepper$/u;
+const STEPPER_TYPES = new Set(['Stepper']);
+const HOOK_RESULT_MESSAGE =
+  '훅이 돌려준 객체(query·mutation·router·stepper)를 props로 받지 않습니다. 조회는 쓰는 컴포넌트가 하고, 나머지는 쓸 값과 onXxx 콜백만 받으세요.';
 const FORM_OWNER_MESSAGE =
   '기능 컴포넌트는 폼을 갖지 않습니다. form·control을 받지 말고 value·onChange·errorMessage를 받으세요. 폼은 화면(route 파일)이나 스스로 useForm을 가진 시트·작성기가 갖고 칸은 Controller로 잇습니다.';
 
@@ -578,19 +597,25 @@ const formOwner = {
   meta: { type: 'suggestion' },
   create(context) {
     const formTypeNames = new Set();
+    const hookResultTypeNames = new Set();
     const formObjectMembers = [];
     let ownsForm = false;
     return {
       ImportDeclaration(node) {
-        if (node.source.value !== 'react-hook-form') {
-          return;
-        }
+        const source = node.source.value;
+        const hookResultTypes = STEPPER_MODULE.test(source)
+          ? STEPPER_TYPES
+          : HOOK_RESULT_TYPES.get(source);
         for (const specifier of node.specifiers) {
-          if (
-            specifier.type === 'ImportSpecifier' &&
-            FORM_OBJECT_TYPES.has(getImportedName(specifier))
-          ) {
+          if (specifier.type !== 'ImportSpecifier') {
+            continue;
+          }
+          const importedName = getImportedName(specifier);
+          if (source === 'react-hook-form' && FORM_OBJECT_TYPES.has(importedName)) {
             formTypeNames.add(specifier.local.name);
+          }
+          if (hookResultTypes?.has(importedName)) {
+            hookResultTypeNames.add(specifier.local.name);
           }
         }
       },
@@ -598,6 +623,9 @@ const formOwner = {
         const annotation = node.typeAnnotation?.typeAnnotation;
         if (annotation != null && referencesType(annotation, formTypeNames)) {
           formObjectMembers.push(node);
+        }
+        if (annotation != null && referencesType(annotation, hookResultTypeNames)) {
+          context.report({ node, message: HOOK_RESULT_MESSAGE });
         }
       },
       CallExpression(node) {
@@ -636,7 +664,58 @@ const formOwner = {
   },
 };
 
+const ZOD_SHAPE_METHODS = new Set(['object', 'strictObject', 'looseObject', 'extend']);
+
+/** `z.object({ … })`·`schema.extend({ … })`에 넘긴 모양 */
+function isZodObjectShape(node) {
+  return (
+    node.type === 'ObjectExpression' &&
+    node.parent.type === 'CallExpression' &&
+    ZOD_SHAPE_METHODS.has(getCalleeName(node.parent.callee))
+  );
+}
+
+const ROUTE_PARAM_REPLACEMENTS = new Map([
+  ['tab', '보기는 view'],
+  ['mode', '보기는 view'],
+  ['type', '보기는 view, 종류는 무엇의 종류인지 붙인 이름(reportType)'],
+  ['entry', '온 곳은 source'],
+  ['from', '온 곳은 source'],
+]);
+const ROUTE_PARAMS_FILE = /-params\.schema\.ts$/u;
+
+// 주소의 값은 화면마다 같은 이름으로 쓴다. 이미 나간 주소는 바꿀 수 없어 그 줄에서 이유와 함께 끈다
+const routeParamName = {
+  meta: { type: 'suggestion' },
+  create(context) {
+    if (!ROUTE_PARAMS_FILE.test(context.filename)) {
+      return {};
+    }
+    return {
+      Property(node) {
+        const replacement = ROUTE_PARAM_REPLACEMENTS.get(getKeyName(node));
+        if (replacement != null && isZodObjectShape(node.parent)) {
+          context.report({
+            node: node.key,
+            message: `${getKeyName(node)}: 새 주소 파라미터 이름이 아닙니다. ${replacement}입니다.`,
+          });
+        }
+      },
+      Literal(node) {
+        if (node.value === '1') {
+          context.report({
+            node,
+            message:
+              "참·거짓 파라미터는 '1' 대신 z.stringbool()로 읽고 is·has로 이름 짓습니다(isEditing).",
+          });
+        }
+      },
+    };
+  },
+};
+
 export default {
+  'route-param-name': routeParamName,
   'form-owner': formOwner,
   'no-module-router': noModuleRouter,
   'route-params-guard': routeParamsGuard,

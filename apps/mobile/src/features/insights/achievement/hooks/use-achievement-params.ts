@@ -24,7 +24,7 @@ export function useSelectedAchievementYear() {
 export function useAchievementYear(achievementYears: AchievementYears) {
   const todayKey = useTodayKey();
   const [{ year: selectedYear }, setParams] = useRouteParams(achievementListParamsSchema);
-  const shownYear = AchievementYearsPolicy.getShownYear(achievementYears, {
+  const shownYear = AchievementYearsPolicy.getSelectedYear(achievementYears, {
     selectedYear,
     todayKey,
   });

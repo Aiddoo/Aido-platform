@@ -79,7 +79,6 @@ export function createTodoCommentThread(overrides?: Partial<TodoCommentThread>):
     previewReply,
     replySummary: {
       totalCount: comment.replyCount,
-      hiddenCount: Math.max(0, comment.replyCount - (previewReply == null ? 0 : 1)),
       participantAuthors: [],
     },
     ...overrides,

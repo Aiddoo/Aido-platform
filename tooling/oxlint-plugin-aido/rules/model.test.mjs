@@ -364,3 +364,67 @@ tester.run('no-clock-read', rules['no-clock-read'], {
     { code: 'const startedAt = performance.now();', errors: 1 },
   ],
 });
+
+tester.run('model-no-presentation', rules['model-no-presentation'], {
+  valid: [
+    // 저장하는 업무 값: 카테고리 색·제목·공개 범위·표시 이름·앱 아이콘·프로필 사진
+    'export const todoCategorySchema = z.object({ name: z.string(), color: z.string() });',
+    'export const todoSchema = z.object({ title: z.string(), visibility: visibilitySchema });',
+    'export const userBlockSchema = z.object({ displayName: z.string(), profileImage: z.string().nullable() });',
+    'export const AppIconPolicy = { isPremiumIcon(appIcon: AppIcon) { return true; } };',
+    'interface VoiceNoteSummary { message: string; captionCount: number; viewCount: number }',
+    'export const weatherSchema = z.object({ pressureHpa: z.number(), visibilityMeters: z.number() });',
+    // 언제 권하는지는 업무 규칙이다
+    'export const EntitlementPolicy = { shouldOfferPremium(snapshot: EntitlementSnapshot) { return true; } };',
+    // 지역 변수와 콜백 인자는 모델 밖에 보이지 않는다
+    'function withReplyCount(thread: TodoCommentThread) { const visibleCount = 1; return { ...thread, replyCount: visibleCount }; }',
+    'const masked = texts.reduce((hidden, text) => hidden.replace(text, ""), title);',
+    // 저장·서버가 정한 문자열 값은 이름이 아니다
+    "export type PushAskMoment = 'ONBOARDING_SCREEN' | 'SYSTEM_DIALOG';",
+    "const hashtag = '#할일';",
+  ],
+  invalid: [
+    {
+      code: 'export const AchievementYearsPolicy = { getShownYear(years: AchievementYears, shownYear: number) { return shownYear; } };',
+      errors: [
+        { message: /getShownYear: 모델 이름에 화면 말\(shown\)/ },
+        { message: /^shownYear: / },
+      ],
+    },
+    {
+      code: 'export const todoListSchema = z.object({ isExpanded: z.boolean(), sheetTitle: z.string() });',
+      errors: [{ message: /화면 말\(expanded\)/ }, { message: /화면 말\(sheet\)/ }],
+    },
+    {
+      code: "export function getPriority(level: number) { return { level, labelKey: 'todo:priority.high' }; }",
+      errors: [{ message: /labelKey: .*화면 말\(label\)/ }],
+    },
+    {
+      code: 'export const ConsentPolicy = { shouldShowRenewal(consent: Consent) { return true; } };',
+      errors: [{ message: /shouldShowRenewal: .*화면 말\(should show\)/ }],
+    },
+    {
+      code: 'interface QuickVoiceInput { isKeyboardOpen: boolean; rowClassName: string; displayText: string }',
+      errors: [
+        { message: /화면 말\(keyboard\)/ },
+        { message: /화면 말\(class name\)/ },
+        { message: /화면 말\(display\)/ },
+      ],
+    },
+    { code: "export type WidgetRenderState = 'data' | 'empty';", errors: 1 },
+    { code: 'const ANIMATION_DURATION_MS = 240;', errors: [{ message: /화면 말\(animation\)/ }] },
+    {
+      code: 'export function canSubmit(content: string, isFocused = false) { return true; }',
+      errors: 1,
+    },
+    {
+      code: "const CATEGORY_COLORS = ['#FF6B43', 'rgba(0, 0, 0, 0.4)'];",
+      errors: [{ message: /#FF6B43: 모델에 색 값/ }, { message: /rgba/ }],
+    },
+    {
+      code: 'export const TodoDayPolicy = { countYarnTurns(day: TodoDay) { return day.completedCount; } };',
+      options: [{ words: ['yarn'] }],
+      errors: [{ message: /화면 말\(yarn\)/ }],
+    },
+  ],
+});

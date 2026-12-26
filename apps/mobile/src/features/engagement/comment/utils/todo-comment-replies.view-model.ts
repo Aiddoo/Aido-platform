@@ -27,11 +27,12 @@ export function expandThread(
   return { isExpanded: true, source };
 }
 
-/** 접힌 묶음은 대표 답글 하나를 보이므로, 대표 답글이 없으면 답글 전체가 숨은 수다 */
+/** 접힌 묶음이 보이는 답글은 대표 답글 하나뿐이다 */
 export function getCollapsedHiddenReplyCount(thread: TodoCommentThread): number {
-  return thread.previewReply == null
-    ? thread.replySummary.totalCount
-    : thread.replySummary.hiddenCount;
+  return TodoCommentThreadPolicy.getRemainingReplyCount(
+    thread,
+    thread.previewReply == null ? 0 : COLLAPSED_VISIBLE_REPLY_COUNT,
+  );
 }
 
 /** 답글을 올려 앱이 펼친 묶음은 사용자가 숨기기를 누를 이유가 없어 줄을 그리지 않는다 */
@@ -45,12 +46,12 @@ export function getReplyFooter(
 ): ReplyFooter {
   return match({
     hasNextPage,
-    hiddenCount: TodoCommentThreadPolicy.getHiddenReplyCount(thread, loadedCount),
+    remainingCount: TodoCommentThreadPolicy.getRemainingReplyCount(thread, loadedCount),
     source: expansion.source,
     loadedCount,
   })
     .returnType<ReplyFooter>()
-    .with({ hasNextPage: true, hiddenCount: P.number.gt(0) }, () => 'viewMore')
+    .with({ hasNextPage: true, remainingCount: P.number.gt(0) }, () => 'viewMore')
     .with({ source: 'auto' }, () => 'none')
     .with({ loadedCount: P.number.lte(COLLAPSED_VISIBLE_REPLY_COUNT) }, () => 'none')
     .otherwise(() => 'hide');

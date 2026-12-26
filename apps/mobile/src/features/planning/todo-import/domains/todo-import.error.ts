@@ -122,11 +122,6 @@ export function findTodoImportRejection(error: unknown): ApiError | null {
   return isApiError(error) && !isRetryableTodoImportError(error) ? error : null;
 }
 
-/** 시작 화면이 칸·이동·한도 안내로 보일 수 있는 실패만 전역 안내를 끈다. 대상이 빠진 응답은 전역 안내가 알린다 */
-export function isTodoImportStartHandledError(error: unknown) {
-  return getTodoImportStartFailure(error).kind !== 'other';
-}
-
 export type TodoImportUploadFailure =
   | 'TOO_MANY_ITEMS'
   | 'INVALID'

@@ -67,17 +67,14 @@ import {
   type ForecastHour,
   ForecastHourPolicy,
 } from '../domains/forecast-hour.model';
+import { ScheduleChangePolicy } from '../domains/schedule-change.model';
 import type { WeatherForecastTodo } from '../domains/weather-briefing.model';
 import {
   filterByUpcomingOption,
   WeatherReportBriefingPolicy,
   type WeatherRescheduleOption,
 } from '../domains/weather-report-briefing.model';
-import {
-  getExpiredTargets,
-  getRescheduleTargets,
-  WeatherReschedulePolicy,
-} from '../domains/weather-reschedule.model';
+import { WeatherReschedulePolicy } from '../domains/weather-reschedule.model';
 import { useTemperatureUnit } from '../hooks/use-temperature-unit';
 import {
   useWeatherRescheduleReason,
@@ -439,7 +436,7 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
   const selections = useWatch({ control: form.control, name: 'selections' }) ?? {};
   // 링크의 id로 다시 거르면 링크가 낡았을 때 버튼만 0개가 되므로 지금 영향받는 할 일의 선택을 그대로 센다
   const affectedTodoIds = reportBriefing == null ? [] : reportBriefing.affectedTodoIds;
-  const targetCount = getRescheduleTargets(
+  const targetCount = ScheduleChangePolicy.getTargets(
     toScheduleChanges({ selections }, affectedTodoIds),
     todayTodos,
   ).length;
@@ -480,9 +477,12 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
 
   // 옮기지 못한 제출은 던진다. RHF가 실패로 알아야 isSubmitSuccessful이 꺼진 채 남아 다시 누를 수 있다
   const submitReschedule = form.handleSubmit(async (values) => {
-    const targets = getRescheduleTargets(toScheduleChanges(values, affectedTodoIds), todayTodos);
+    const targets = ScheduleChangePolicy.getTargets(
+      toScheduleChanges(values, affectedTodoIds),
+      todayTodos,
+    );
     const now = getNowInstant();
-    const expired = getExpiredTargets(targets, now);
+    const expired = ScheduleChangePolicy.getExpired(targets, now);
     if (expired.length > 0) {
       // 시트를 연 채 정시를 넘겼다. 지난 시각으로 옮기지 않고 다음 유효 후보로 바꿔 다시 확인받는다
       for (const { todo } of expired) {

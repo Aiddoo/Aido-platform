@@ -3,7 +3,7 @@ import type { DateKey } from '@src/shared/date/date-key';
 import { type Instant, toInstant } from '@src/shared/date/instant';
 import { toHHmm } from '@src/shared/date/zoned';
 
-import type { ScheduleChange } from '../domains/weather-reschedule.model';
+import type { ScheduleChange } from '../domains/schedule-change.model';
 import {
   toSelectionKey,
   type WeatherRescheduleFormValues,

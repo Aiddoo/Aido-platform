@@ -1,6 +1,4 @@
 import { WEATHER_RESCHEDULE_REASONS, type WeatherRescheduleReason } from '@aido/api/vocabulary';
-import { type Instant, toEpochMs } from '@src/shared/date/instant';
-import { keyBy } from 'es-toolkit';
 import { z } from 'zod';
 
 import {
@@ -16,16 +14,6 @@ const weatherRescheduleSchema = z.object({
   todos: z.array(weatherAffectedTodoSchema),
 });
 export type WeatherReschedule = z.infer<typeof weatherRescheduleSchema>;
-
-export interface ScheduleChange {
-  todoId: number;
-  startsAt: Instant;
-}
-
-interface RescheduleTarget<TTodo> {
-  todo: TTodo;
-  startsAt: Instant;
-}
 
 interface WeatherRescheduleSource {
   // 서버가 판단하지 못했으면 null이다
@@ -54,26 +42,6 @@ export function createWeatherReschedule({
     reason: reportBriefing.reason ?? linkedReason,
     todos: linked.length > 0 ? linked : affected,
   };
-}
-
-/** 시트를 연 사이 지워졌거나 완료된 할 일(다른 기기·알림 동작)은 옮기지 않는다 */
-export function getRescheduleTargets<TTodo extends { id: number; completed: boolean }>(
-  changes: readonly ScheduleChange[],
-  todos: readonly TTodo[],
-): RescheduleTarget<TTodo>[] {
-  const todosById = keyBy(todos, (todo) => todo.id);
-  return changes.flatMap(({ todoId, startsAt }) => {
-    const todo = todosById[todoId];
-    return todo == null || todo.completed ? [] : [{ todo, startsAt }];
-  });
-}
-
-/** 시트를 연 채 정시를 넘겨 이미 지난 시각이 된 선택. 지난 시각으로는 옮기지 않는다. */
-export function getExpiredTargets<TTodo>(
-  targets: readonly RescheduleTarget<TTodo>[],
-  now: Instant,
-): RescheduleTarget<TTodo>[] {
-  return targets.filter(({ startsAt }) => toEpochMs(startsAt) <= toEpochMs(now));
 }
 
 export const WeatherReschedulePolicy = {

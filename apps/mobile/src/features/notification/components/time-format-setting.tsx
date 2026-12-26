@@ -1,3 +1,4 @@
+import { PreferencePolicy } from '@src/features/identity/preference/domains/preference.model';
 import { useUpdatePreferenceMutationOptions } from '@src/features/identity/preference/queries/preference.mutations';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useTranslation } from '@src/shared/i18n';
@@ -17,7 +18,7 @@ export function TimeFormatSetting(props: SettingsSectionProps) {
     <SettingsListGroup {...props}>
       <SettingsListGroup.Toggle
         label={t('settings.timeFormat24')}
-        isSelected={preference.timeFormat === 'TWENTY_FOUR_HOUR'}
+        isSelected={PreferencePolicy.uses24HourClock(preference)}
         onSelectedChange={(isEnabled) =>
           updatePreference.mutate({
             timeFormat: isEnabled ? 'TWENTY_FOUR_HOUR' : 'TWELVE_HOUR',

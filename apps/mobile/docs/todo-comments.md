@@ -48,10 +48,10 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
 - `TodoCommentPolicy` 메서드(댓글 하나)
   - 상태: `getStatus(active | deleted | blockedAuthor)`, `isActive`, `isReply`
   - 권한: `canLikeComment`, `canReplyToComment`, `canEditComment`, `canDeleteComment`, `canDeleteOnlyAsTodoOwner`,
-    `canCopyComment`·`findCopyableContent`, `canReportComment`, `canBlockCommentAuthor`, `hasCommentActions`, `isTombstonedOnDelete`
+    `canCopyComment`·`findCopyableContent`, `canReportComment`, `canBlockCommentAuthor`, `isTombstonedOnDelete`
   - 캐시 변환: `withLiked`, `withLikeResult`, `withContentEdited`, `withTombstoned`
 - `TodoCommentThreadPolicy` 메서드(묶음 하나)
-  - 답글 수: `getHiddenReplyCount`(아직 불러오지 않은 수), `hasReplies`
+  - 답글 수: `getRemainingReplyCount`(아직 불러오지 않은 수), `hasReplies`
   - 찾기: `findCommentInThread`, `findAnchoredReplyId`(알림으로 연 위치가 이 묶음의 답글인지)
   - 캐시 변환: `withReplyAdded`, `withCommentRemoved`
 - 페이지를 한 목록으로 펴는 일(`flattenThreadPages`·`flattenReplyPages`)은 `queries/todo-comment-pages-cache.ts`가 하고 쿼리 `select`가 부른다.

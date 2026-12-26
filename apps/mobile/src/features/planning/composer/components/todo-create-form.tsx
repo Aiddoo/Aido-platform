@@ -5,7 +5,7 @@ import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
-import { shouldReopenRepeatPicker } from '@src/features/planning/todo/domains/todo-series.error';
+import { isRepeatRuleRejected } from '@src/features/planning/todo/domains/todo-series.error';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { useOpenTodoRepeatPicker } from '@src/features/planning/todo/hooks/use-open-todo-repeat-picker';
 import { useTodoSheetDateKey } from '@src/features/planning/todo/hooks/use-todo-params';
@@ -245,7 +245,7 @@ export function TodoCreateForm({
   const handleSavePress = useSingleTap(() => {
     submitTodo().catch((error: unknown) => {
       // 안내는 mutation 토스트가 맡고 시트와 입력값은 그대로 남긴다. 루트 overlay에서는 경계로 보내면 앱 전체가 내려간다
-      if (shouldReopenRepeatPicker(error)) {
+      if (isRepeatRuleRejected(error)) {
         reopenRepeatPicker().catch(reportUnexpectedError);
       }
     });

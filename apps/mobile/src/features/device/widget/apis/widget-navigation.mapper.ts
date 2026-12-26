@@ -39,7 +39,7 @@ export function toWidgetEntry(destination: WidgetNavigationDestination): WidgetE
         pathname === '/feed' &&
         params.friendId == null &&
         date === (params.date ?? 'today') &&
-        action === params.action,
+        action === (params.action ?? null),
     }))
     .exhaustive();
 }

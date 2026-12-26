@@ -332,7 +332,7 @@ function TodoHandlingBottomSheet({
               value="delete"
               title={t('categoryDelete.deleteAll.title')}
               description={
-                TodoCategoryDeletionPolicy.shouldWarnHistoryLoss(preview)
+                TodoCategoryDeletionPolicy.hasCompletionHistory(preview)
                   ? t('categoryDelete.deleteAll.descriptionWithHistory')
                   : t('categoryDelete.deleteAll.description')
               }

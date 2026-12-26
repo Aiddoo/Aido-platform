@@ -21,6 +21,7 @@ import {
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { noop } from 'es-toolkit';
+// oxlint-disable-next-line no-restricted-imports -- GestureDetector는 네이티브 View 자식 하나에 제스처를 붙인다
 import { View } from 'react-native';
 import {
   Directions,
@@ -99,7 +100,6 @@ export function Release1190Steps() {
       <Spacing size={8} />
 
       <GestureDetector gesture={fling}>
-        {/* GestureDetector는 네이티브 View 자식 하나에 제스처를 붙인다 */}
         <View className="flex-1">
           <stepper.Render
             titleSchedule={() => (

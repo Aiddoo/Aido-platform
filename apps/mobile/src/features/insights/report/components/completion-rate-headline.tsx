@@ -20,7 +20,7 @@ export function CompletionRateHeadline({ report }: CompletionRateHeadlineProps) 
       <Text size="b4" shade={6}>
         {t('report.card.completionRate')}
       </Text>
-      {match(ReportPolicy.getHeadline(report))
+      {match(ReportPolicy.getCompletionTrend(report))
         .with({ kind: 'noActivity' }, () => (
           <Text size="b2" weight="semibold" shade={7}>
             {t('report.headline.noActivity')}

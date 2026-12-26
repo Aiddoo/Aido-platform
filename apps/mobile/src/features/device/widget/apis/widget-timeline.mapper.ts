@@ -22,9 +22,9 @@ export function toWidgetTimelineEntries(
 ): WidgetTimelineEntry<WidgetProps>[] {
   const current = WidgetSnapshotPolicy.getDay(snapshot, toDateKey(now, timezone));
   const entries: WidgetTimelineEntry<WidgetProps>[] = [
-    { date: instantToDate(now), props: toWidgetProps(current.day, current.renderState, appScheme) },
+    { date: instantToDate(now), props: toWidgetProps(current.day, current.status, appScheme) },
   ];
-  if (current.renderState === 'loggedOut' || current.renderState === 'stale') {
+  if (current.status === 'loggedOut' || current.status === 'stale') {
     return entries;
   }
 

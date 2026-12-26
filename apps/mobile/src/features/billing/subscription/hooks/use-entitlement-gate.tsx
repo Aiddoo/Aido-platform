@@ -115,8 +115,8 @@ export function useEntitlementGate(
       trackEvent('limit_reached_shown', { feature: analyticsFeature, surface, trigger });
     }
 
-    // 프리미엄·관리자가 공정 사용 한도에 닿으면 구독을 권하지 않고 언제 다시 쓸 수 있는지만 알린다
-    if (!EntitlementPolicy.shouldOfferPremium(latest)) {
+    // 프리미엄·관리자가 공정 사용 한도에 닿으면 구독을 권하지 않고 언제 다시 쓸 수 있는지만 알린다. 한도를 모르면 권한다
+    if (latest != null && !EntitlementPolicy.shouldOfferPremium(latest)) {
       toast.warning(promptTitle, { description: toastDescription });
       onFinish?.();
       return;

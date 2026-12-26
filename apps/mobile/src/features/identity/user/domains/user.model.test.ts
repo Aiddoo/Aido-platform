@@ -1,5 +1,6 @@
 import { toInstant } from '@src/shared/date/instant';
 
+import { createPremiumAccess } from '../__tests__/premium-access.fixtures';
 import { createUser } from '../__tests__/user.fixtures';
 import { UserPolicy } from './user.model';
 
@@ -101,6 +102,66 @@ describe('UserPolicy', () => {
 
       // Then
       expect(result).toBe(expected);
+    });
+  });
+
+  describe('findMembershipSource', () => {
+    it.each([
+      {
+        title: '관리자는 스토어 구독 중이어도 관리자다',
+        role: 'ADMIN',
+        access: { source: 'STORE', willRenew: true },
+        expected: 'admin',
+      },
+      {
+        title: '초대 보상만 있으면 보상이다',
+        role: 'USER',
+        access: { source: 'GRANT' },
+        expected: 'reward',
+      },
+      {
+        title: '체험 표시가 남았어도 출처가 보상이면 보상이다',
+        role: 'USER',
+        access: { source: 'GRANT', isTrial: true },
+        expected: 'reward',
+      },
+      {
+        title: '스토어 무료 체험 중이면 체험이다',
+        role: 'USER',
+        access: { source: 'STORE', isTrial: true },
+        expected: 'trial',
+      },
+      {
+        title: '체험 뒤 첫 결제가 실패해 유예 중이면 결제다',
+        role: 'USER',
+        access: {
+          source: 'STORE',
+          isTrial: true,
+          billingGraceEndsAt: toInstant('2028-03-10T04:00:00.000Z'),
+        },
+        expected: 'paid',
+      },
+      {
+        title: '스토어 구독 중이면 결제다',
+        role: 'USER',
+        access: { source: 'STORE' },
+        expected: 'paid',
+      },
+      {
+        title: '체험 표시가 남았어도 출처가 없으면 프리미엄을 주는 것이 없다',
+        role: 'USER',
+        access: { source: null, isTrial: true },
+        expected: null,
+      },
+    ] as const)('$title', ({ role, access, expected }) => {
+      // Given
+      const user = createUser({ role, premiumAccess: createPremiumAccess(access) });
+
+      // When
+      const source = UserPolicy.findMembershipSource(user);
+
+      // Then
+      expect(source).toBe(expected);
     });
   });
 

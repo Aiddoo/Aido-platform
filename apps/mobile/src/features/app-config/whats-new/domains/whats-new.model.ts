@@ -28,14 +28,14 @@ export const releaseSchema = z.object({
 });
 export type Release = z.infer<typeof releaseSchema>;
 
-interface AutoOpenContext {
-  config: WhatsNewCampaignConfig | undefined;
+interface CampaignDueContext {
+  config: WhatsNewCampaignConfig;
   appVersion: string | null;
   hasSeen: boolean;
 }
 
 /** 현재 시각은 분 단위 시계라 방금 연 시각보다 앞설 수 있다. 그래도 바로 보이도록 아래 경계를 두지 않는다 */
-export function shouldShowReentry(openedAt: Instant | null, now: Instant): boolean {
+export function isWithinReentryWindow(openedAt: Instant | null, now: Instant): boolean {
   return openedAt != null && diffMs(now, openedAt) < REENTRY_WINDOW_MS;
 }
 
@@ -46,9 +46,9 @@ export const WhatsNewPolicy = {
     return parsed.success ? parsed.data : null;
   },
 
-  /** 서버가 이 출시의 캠페인과 자동 열기를 켰고, 지원하는 앱이고, 아직 보지 않았으면 연다. 가입 시점은 보지 않아 새 계정도 한 번 본다 */
-  shouldAutoOpen(release: Release, { config, appVersion, hasSeen }: AutoOpenContext): boolean {
-    if (config == null || !config.enabled) {
+  /** 서버가 이 출시의 캠페인과 자동 열기를 켰고, 지원하는 앱이고, 아직 보지 않았으면 볼 차례다. 가입 시점은 보지 않아 새 계정도 한 번 본다 */
+  isCampaignDue(release: Release, { config, appVersion, hasSeen }: CampaignDueContext): boolean {
+    if (!config.enabled) {
       return false;
     }
 

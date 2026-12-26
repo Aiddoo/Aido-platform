@@ -33,8 +33,8 @@ const coachmarkSchema = z.object({
 export type Coachmark = z.infer<typeof coachmarkSchema>;
 
 export const CoachmarkPolicy = {
-  /** 한 번 끝낸 안내는 다시 띄우지 않는다. 재정렬·AI 동의 갱신은 보인 순간(claim), 나머지는 쓰거나 닫은 순간(complete)에 끝난다 */
-  shouldShow(coachmark: Coachmark): boolean {
-    return coachmark.completedAt == null;
+  /** 한 번 끝낸 안내는 되돌아오지 않는다. 재정렬·AI 동의 갱신은 보인 순간(claim), 나머지는 쓰거나 닫은 순간(complete)에 끝난다 */
+  isCompleted(coachmark: Coachmark): boolean {
+    return coachmark.completedAt != null;
   },
 };

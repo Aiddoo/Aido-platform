@@ -12,9 +12,9 @@ import {
   restrictedProperties,
 } from '../../tooling/oxlint-plugin-aido/config/restrictions.mjs';
 
-// shared/ui는 heroui-native를 감싸는 곳이라 herouiWrapped만 빠진다
+// shared/ui는 heroui-native와 react-native의 부품을 감싸는 곳이라 herouiWrapped·reactNativePrimitives만 빠진다
 const UI_IMPORTS = ['reactNativeWrapped', 'formContext', 'diContext', 'formField'];
-const APP_IMPORTS = ['herouiWrapped', ...UI_IMPORTS];
+const APP_IMPORTS = ['herouiWrapped', 'reactNativePrimitives', ...UI_IMPORTS];
 
 // routerSetParams는 params 훅만 풀려 있어 층마다 따로 더한다
 const APP_PROPERTIES = [
@@ -56,7 +56,7 @@ const POSITION_SUFFIXES = [
 
 export default defineConfig({
   extends: [rootConfig],
-  plugins: ['import', 'typescript', 'unicorn', 'node', 'react', 'jest', 'promise'],
+  plugins: ['import', 'typescript', 'unicorn', 'node', 'react', 'jest', 'promise', 'oxc'],
   categories: {
     correctness: 'error',
   },
@@ -75,6 +75,12 @@ export default defineConfig({
     // 루트 AGENTS 공통 규칙(`#` 비공개만, 생성자 파라미터 프로퍼티 금지)을 앱에도 건다. 중첩 삼항 금지는 루트가 건다
     'aido/no-member-accessibility': 'error',
     'typescript/parameter-properties': ['error', { prefer: 'class-property' }],
+    'eslint/preserve-caught-error': 'error',
+    'import/first': 'error',
+    'oxc/no-accumulating-spread': 'error',
+    'unicorn/no-useless-promise-resolve-reject': 'error',
+    // ReportList가 <ReportList.Empty … />를 그리는 부속 구조를 재귀로 잘못 본다
+    'oxc/only-used-in-recursion': 'off',
   },
   overrides: [
     {
@@ -150,7 +156,7 @@ export default defineConfig({
         'aido/no-strict-nullish': 'error',
         'aido/range-comparison-order': 'error',
         'aido/predicate-name': 'error',
-        'aido/icon-prop-name': 'error',
+        'aido/prop-name': 'error',
         // 테스트에서도 메서드를 값으로 넘기면 this가 끊긴다
         'aido/no-unbound-policy-method': 'error',
       },
@@ -169,7 +175,7 @@ export default defineConfig({
         'aido/no-render-call': 'error',
         'aido/tabs-label-text': 'error',
         'aido/form-shape': 'error',
-        'aido/no-role-comparison': 'error',
+        'aido/no-business-comparison': 'error',
         'aido/query-key-location': 'error',
         'aido/namespace-function-name': 'error',
         'aido/no-destructured-search-params': 'error',
@@ -181,6 +187,7 @@ export default defineConfig({
         'aido/query-data-alias': 'error',
         'aido/logger-event-constant': 'error',
         'aido/no-tracking-in-effect': 'error',
+        'aido/effect-cleanup': 'error',
         'react/forbid-elements': [
           'error',
           {
@@ -201,12 +208,58 @@ export default defineConfig({
         'aido/props-interface': 'error',
         'aido/query-client-location': 'error',
         'aido/storage-key-location': 'error',
+        'aido/storage-key-shape': [
+          'error',
+          {
+            // 판 없이 나간 키. 이름을 바꾸면 사람이 고른 설정과 기기 id가 사라진다
+            frozenKeys: [
+              'aido_calendar_view_mode',
+              'aido_font_scale',
+              'aido_language',
+              'aido_theme_mode',
+              'aido_installation_id',
+              'aido_device_id',
+              'aido_draft_encryption_key',
+            ],
+          },
+        ],
+        'aido/route-param-name': 'error',
         'aido/http-status-literal': 'error',
         'aido/app-state-location': 'error',
         'aido/back-handler-location': 'error',
         'aido/no-classname-concat': 'error',
         'aido/shared-value-accessor': 'error',
         'aido/menu-item-title-text': 'error',
+        'aido/no-switch-statement': 'error',
+        'aido/no-locale-literal-comparison': 'error',
+        'aido/no-restating-comment': 'error',
+        // 문구는 t()로만 그린다. 허용한 것은 값 사이의 기호다
+        'react/jsx-no-literals': [
+          'error',
+          { allowedStrings: ['·', '•', '/', '✓', '@', '.', '(', ')', '-'] },
+        ],
+      },
+    },
+    {
+      // route 파일(app/)은 default export로 내보내야 한다. Jest가 갈아 끼우는 mock도 원본처럼 default다
+      files: ['src/**'],
+      excludeFiles: TEST_FILES,
+      rules: {
+        'import/no-default-export': 'error',
+      },
+    },
+    {
+      // route 파일은 [todoId].tsx처럼 params 이름을 따른다
+      files: ['src/**'],
+      rules: {
+        'unicorn/filename-case': ['error', { case: 'kebabCase', multipleFileExtensions: false }],
+      },
+    },
+    {
+      files: ['src/**/domains/**', 'src/**/*.model.ts', 'src/**/*.mapper.ts'],
+      excludeFiles: TEST_FILES,
+      rules: {
+        'eslint/no-param-reassign': ['error', { props: true }],
       },
     },
     {
@@ -242,6 +295,20 @@ export default defineConfig({
       rules: {
         'no-restricted-imports': restrictedImports(...APP_IMPORTS, 'storedValueIn', 'analytics'),
         'no-restricted-properties': restrictedProperties(...APP_PROPERTIES, 'routerSetParams'),
+      },
+    },
+    {
+      files: ['src/**/*.model.ts'],
+      excludeFiles: TEST_FILES,
+      rules: {
+        'no-restricted-properties': restrictedProperties(
+          ...APP_PROPERTIES,
+          'routerSetParams',
+          'hasCode',
+          'keyboardListener',
+          'modelOptional',
+          'modelNullish',
+        ),
       },
     },
     {
@@ -352,6 +419,31 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
+      excludeFiles: [
+        // 테마 밖의 색(docs/design.md#색을-직접-쓰는-예외)
+        'src/features/weather/constants/{weather-colors,weather-scene-palette}.constants.ts',
+        'src/features/weather/components/weather-scene-canvas/**',
+        'src/features/weather/components/{weather-icon,weather-scroll-view}.tsx',
+        'src/features/weather/components/weather-sun-moon/weather-moon-icon.tsx',
+        'src/features/weather/hooks/use-weather-surface.ts',
+        'src/features/weather/utils/temperature-color.view-model.ts',
+        'src/features/device/widget/constants/widget.constants.ts',
+        'src/features/device/widget/components/widgets.ios.tsx',
+        'src/features/voice/constants/voice.constants.ts',
+        'src/features/planning/category/constants/todo-category.constants.ts',
+        'src/shared/infra/notification/expo-push-notification-gateway.ts',
+        // C01이 토큰으로 옮기고 이 세 줄을 지운다
+        'src/features/planning/todo/utils/todo-priority.view-model.ts',
+        'src/features/identity/auth/components/linked-account-list.tsx',
+        'src/shared/ui/text-highlighter/highlight-mark.tsx',
+        ...TEST_FILES,
+      ],
+      rules: {
+        'aido/no-raw-color': 'error',
+      },
+    },
+    {
       // Android 15 시스템 바 색 API(docs/build-and-release.md)
       files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}', 'app.config.ts', 'plugins/*.js'],
       rules: {
@@ -383,9 +475,16 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/**/components/**', 'app/**'],
+      excludeFiles: TEST_FILES,
+      rules: {
+        'aido/no-business-comparison': ['error', { modelFields: true }],
+      },
+    },
+    {
       files: ['src/**/domains/**'],
       rules: {
-        'aido/no-role-comparison': 'off',
+        'aido/no-business-comparison': 'off',
       },
     },
     {
@@ -397,6 +496,17 @@ export default defineConfig({
           {
             suffixes: POSITION_SUFFIXES,
             standaloneNames: ['Header', 'Footer'],
+            // *BottomSheet·*Row로 바꿀 이름. 그 화면을 고치는 PR이 자기 줄을 지우고 D16에서 빈 목록이 된다
+            allowNames: [
+              'TodoComposerSheet', // D03
+              'TodoCommentItem', // D05
+              'NudgeMessageSheet', // D09
+              'ProfileAvatarButtonImageSheet', // D11
+              'MyPageMenuItem', // D11
+              'WhatsNewMenuItem', // D11
+              'ImportDateSheet', // D15
+              'CategoryTargetSheet', // D15
+            ],
           },
         ],
       },
@@ -419,6 +529,10 @@ export default defineConfig({
               'BottomSheetTextArea',
               'PaneArea',
               'MeasuredPaneArea',
+              // *Row로 바꾸거나 지울 이름. MenuActionItem은 C05·D05·D09가 쓰는 곳을 옮기고, 셋 다 D16까지 지운다
+              'MenuActionItem',
+              'GridItem',
+              'OverlayItem',
             ],
           },
         ],
@@ -444,6 +558,14 @@ export default defineConfig({
       rules: {
         'aido/model-exports': 'error',
         'aido/model-function-exports': 'error',
+      },
+    },
+    {
+      files: ['src/**/domains/**', 'src/**/*.model.ts'],
+      excludeFiles: TEST_FILES,
+      rules: {
+        // 새 스타일의 그림 말(실타래 달력·말풍선·고양이 자세)도 화면 말이다
+        'aido/model-no-presentation': ['error', { words: ['yarn', 'bubble', 'pose'] }],
       },
     },
     {
@@ -687,8 +809,15 @@ export default defineConfig({
       },
     },
     {
-      files: ['src/**/domains/*.model.ts', 'src/**/*.mapper.ts'],
-      excludeFiles: TEST_SOURCES,
+      files: ['src/**', 'app/**'],
+      excludeFiles: [
+        'src/shared/date/clock.ts',
+        // 지금이 아니라 녹음이 흐른 시간을 잰다. 새 말하기 화면(D07·D08)이 다시 쓰며 세 줄을 지운다
+        'src/features/voice/hooks/use-voice-capture-session.ts',
+        'src/features/voice/hooks/use-voice-capture-telemetry.ts',
+        'src/features/voice/services/voice-recognizer.session.ts',
+        ...TEST_FILES,
+      ],
       rules: {
         'aido/no-clock-read': 'error',
       },

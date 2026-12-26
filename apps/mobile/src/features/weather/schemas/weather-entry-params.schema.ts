@@ -6,6 +6,7 @@ export type WeatherEntry = (typeof WEATHER_ENTRIES)[number];
 
 /** `?entry=feed_badge&openedAt=…` — 진입점과 연 시각(epoch ms). 없거나 낯선 값(딥 링크·되돌아오기)은 없는 것으로 본다 */
 export const weatherEntryParamsSchema = z.object({
+  // oxlint-disable-next-line aido/route-param-name -- 이미 나간 주소다
   entry: z.enum(WEATHER_ENTRIES).optional().catch(undefined),
   openedAt: z.coerce.number().int().positive().optional().catch(undefined),
 });

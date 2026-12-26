@@ -85,7 +85,7 @@ describe('todo comment mapper', () => {
     // Then
     expect(page.items[0]?.comment.createdAt).toBe('2026-08-26T00:00:00.000Z');
     expect(page.items[0]?.previewReply?.editedAt).toBe('2026-08-26T00:02:00.000Z');
-    expect(page.items[0]?.replySummary).toEqual(dto.items[0]?.replySummary);
+    expect(page.items[0]?.replySummary).toEqual({ totalCount: 4, participantAuthors: [] });
     expect(page.anchor).toEqual(dto.anchor);
   });
 

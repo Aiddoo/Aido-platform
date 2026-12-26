@@ -6,7 +6,6 @@ import { useStoredValue } from '@src/shared/storage/use-stored-value';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { PUSH_ASK_MOMENT } from '../constants/notification.constants';
 import { getOnboardingWindowEndsAt, PushPermissionPolicy } from '../domains/push-permission.model';
 import { useGetPushPermissionQueryOptions } from '../queries/push-permission.queries';
 import { pushPermissionDeferredAtStoredValue } from '../schemas/push-permission-deferred-at-storage.schema';
@@ -54,11 +53,10 @@ function usePushOnboardingDueState(): PushOnboardingGuardState {
     return hasReadPermission ? 'closed' : 'pending';
   }
 
-  const askMoment = PushPermissionPolicy.findAskMoment(permission, {
-    surface: 'onboarding',
+  const canAsk = PushPermissionPolicy.canAskAfterSignup(permission, {
     signedUpAt: me.createdAt,
-    prompt: { deferredAt },
+    deferredAt,
     now,
   });
-  return askMoment === PUSH_ASK_MOMENT.ONBOARDING_SCREEN ? 'open' : 'closed';
+  return canAsk ? 'open' : 'closed';
 }

@@ -45,15 +45,55 @@ const IMPORT_BANS = {
   },
   herouiWrapped: {
     name: 'heroui-native',
-    importNames: ['Avatar', 'BottomSheet', 'Button', 'Checkbox', 'Input', 'Text', 'TextArea'],
+    importNames: [
+      'Alert',
+      'Avatar',
+      'BottomSheet',
+      'Button',
+      'Checkbox',
+      'Dialog',
+      'Input',
+      'LinkButton',
+      'ListGroup',
+      'Radio',
+      'ScrollShadow',
+      'SearchField',
+      'Text',
+      'TextArea',
+      'Toast',
+      'ToastProvider',
+      'useToast',
+    ],
     message:
-      'heroui-native의 같은 이름 대신 @src/shared/ui의 부품을 씁니다. 앱 안에서 같은 이름은 하나의 뜻만 갖습니다.',
+      'heroui-native의 부품 대신 그것을 감싼 @src/shared/ui의 부품을 씁니다(Dialog는 useConfirmDialog, Toast는 useAppToast, Alert는 InlineAlert).',
   },
   reactNativeWrapped: {
     name: 'react-native',
     importNames: ['Image', 'ActivityIndicator'],
     message:
       'react-native의 Image 대신 @src/shared/ui의 Image를, ActivityIndicator 대신 heroui-native의 Spinner를 씁니다.',
+  },
+  // 타입 자리(ComponentRef<typeof View>)는 부품을 그리지 않는다. shared/ui는 이 부품으로 공용 부품을 만들어 뺀다
+  reactNativePrimitives: {
+    name: 'react-native',
+    importNames: [
+      'Animated',
+      'Button',
+      'Dimensions',
+      'KeyboardAvoidingView',
+      'Modal',
+      'Pressable',
+      'SafeAreaView',
+      'Switch',
+      'Text',
+      'TouchableHighlight',
+      'TouchableOpacity',
+      'TouchableWithoutFeedback',
+      'View',
+    ],
+    allowTypeImports: true,
+    message:
+      'react-native의 날것 부품 대신 @src/shared/ui의 Box·Flex·VStack·HStack·Text와 heroui-native의 PressableFeedback을 씁니다. 움직임은 Reanimated, 창 크기는 useWindowDimensions, 키보드는 react-native-keyboard-controller입니다.',
   },
   formContext: {
     name: 'react-hook-form',
@@ -169,6 +209,18 @@ const PROPERTY_BANS = {
     property: 'assign',
     message:
       'Object.assign을 쓰지 않습니다. 네임스페이스 조각은 X.Part = function Part로 달고, 객체 합치기는 펼침({ ...a, ...b })으로 씁니다.',
+  },
+  modelOptional: {
+    property: 'optional',
+    message:
+      '모델의 "없음"은 .nullable() 하나입니다. 생략된 칸은 mapper와 schemas/가 null로 바꿉니다(docs/conventions/nullish.md).',
+  },
+  // ts-pattern의 P.nullish는 스키마가 아니라 match 패턴이다
+  modelNullish: {
+    property: 'nullish',
+    allowObjects: ['P'],
+    message:
+      '모델의 "없음"은 .nullable() 하나입니다. 생략된 칸은 mapper와 schemas/가 null로 바꿉니다(docs/conventions/nullish.md).',
   },
   zodStrip: {
     property: 'strip',

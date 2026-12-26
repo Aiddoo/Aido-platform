@@ -6,6 +6,7 @@ import {
   getTypeArguments,
   isFunction,
   isPolicyName,
+  splitIdentifierWords,
   topLevelDeclarations,
   unwrap,
 } from '../ast.mjs';
@@ -777,12 +778,12 @@ const noThisOutsideClass = {
 
 const CLOCK_CALLS = new Set(['Date.now', 'performance.now']);
 
-// 모델·mapper는 시각을 인자(now)로 받는다. 안에서 시계를 읽으면 같은 입력이 다른 결과를 내 테스트와 캐시가 흔들린다
+// 시계는 한 곳에서만 읽는다. 여기저기서 읽으면 같은 입력이 다른 결과를 내고 자정·시간대·테스트가 흔들린다
 const noClockRead = {
   meta: { type: 'suggestion' },
   createOnce(context) {
     const message =
-      '모델·mapper는 시계를 읽지 않습니다. 지금·오늘은 인자(now: Instant, today: DateKey)로 받습니다.';
+      '시계를 바로 읽지 않습니다. 모델·mapper·유틸은 지금·오늘을 인자(now: Instant, today: DateKey)로 받고, 훅·컴포넌트는 useMinuteNow·useNow, 이벤트는 getNowInstant를 씁니다(shared/date/clock).';
     return {
       CallExpression(node) {
         const names = getMemberNames(node.callee);
@@ -808,6 +809,149 @@ const noClockRead = {
   },
 };
 
+// 화면을 그리거나 만지는 말. 저장하는 업무 값에도 쓰는 말(color·title·text·message·icon·image·badge·caption·open·view·visibility)은 넣지 않는다
+const PRESENTATION_WORDS = [
+  'shown',
+  'visible',
+  'invisible',
+  'hidden',
+  'collapsed',
+  'collapsible',
+  'expanded',
+  'expandable',
+  'render',
+  'rendered',
+  // 사용자 이름(displayName)은 업무 값이다
+  'display(?! name)',
+  'class name',
+  'style',
+  'styles',
+  'layout',
+  'opacity',
+  'animated',
+  'animation',
+  'px',
+  'pixel',
+  'pixels',
+  'label',
+  'labels',
+  'placeholder',
+  'props',
+  'button',
+  'modal',
+  'popover',
+  'screen',
+  'sheet',
+  'toast',
+  'tooltip',
+  'focus',
+  'focused',
+  'gesture',
+  'haptic',
+  'haptics',
+  'keyboard',
+  'press',
+  'pressed',
+  'scroll',
+  'swipe',
+  'tap',
+  'tapped',
+  // 보일지·열지는 화면이 정한다. 모델은 그 근거인 사실(isDenied, isCampaignDue)을 답한다
+  'should (?:show|open|reopen|dismiss)',
+];
+const COLOR_VALUE = /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$|(?:rgb|hsl)a?\()/iu;
+
+function isModuleLevel(declarator) {
+  const container = declarator.parent.parent;
+  return container.type === 'Program' || container.type === 'ExportNamedDeclaration';
+}
+
+// 모델이 밖에 보이는 이름(스키마·타입의 칸, 타입·함수·Policy 메서드·인자 이름, 모듈 상수)에 화면 말을 쓰지 않는다.
+// import는 dependency-cruiser domain-model-presentation이 막지만 이름과 색 값은 그래프에 나오지 않는다.
+// 함수 안 지역 변수와 문자열 값(저장·서버가 정한 'ONBOARDING_SCREEN' 등)은 보지 않는다
+const modelNoPresentation = {
+  meta: {
+    type: 'suggestion',
+    schema: [
+      {
+        type: 'object',
+        properties: { words: { type: 'array', items: { type: 'string' } } },
+        additionalProperties: false,
+      },
+    ],
+  },
+  create(context) {
+    const words = [...PRESENTATION_WORDS, ...(context.options[0]?.words ?? [])];
+    const presentationWord = new RegExp(`\\b(?:${words.join('|')})\\b`, 'u');
+
+    function check(node, name) {
+      const word = presentationWord.exec(splitIdentifierWords(name).join(' '))?.[0];
+      if (word == null) {
+        return;
+      }
+      context.report({
+        node,
+        message: `${name}: 모델 이름에 화면 말(${word})을 쓰지 않습니다. 모델과 Policy는 화면이 없어도 뜻이 있는 업무 사실만 말합니다. 보임·접힘·문구·포맷은 utils/*.view-model.ts로, 시트·포커스·키보드·누름은 그 화면의 훅으로 옮기고, 업무 사실이면 업무 이름으로 바꾸세요(getShownYear → getSelectedYear).`,
+      });
+    }
+
+    function checkKey(node) {
+      const name = getKeyName(node);
+      if (name != null) {
+        check(node.key, name);
+      }
+    }
+
+    function checkParameters(functionNode) {
+      for (const parameter of functionNode.params) {
+        const target = parameter.type === 'AssignmentPattern' ? parameter.left : parameter;
+        if (target.type === 'Identifier') {
+          check(target, target.name);
+        }
+      }
+    }
+
+    function checkTypeName(node) {
+      check(node.id, node.id.name);
+    }
+
+    return {
+      TSTypeAliasDeclaration: checkTypeName,
+      TSInterfaceDeclaration: checkTypeName,
+      TSPropertySignature: checkKey,
+      TSMethodSignature: checkKey,
+      VariableDeclarator(node) {
+        if (node.id.type === 'Identifier' && isModuleLevel(node)) {
+          check(node.id, node.id.name);
+        }
+      },
+      FunctionDeclaration(node) {
+        if (node.id != null) {
+          check(node.id, node.id.name);
+        }
+        checkParameters(node);
+      },
+      Property(node) {
+        if (node.parent.type !== 'ObjectExpression') {
+          return;
+        }
+        checkKey(node);
+        if (node.method) {
+          checkParameters(node.value);
+        }
+      },
+      Literal(node) {
+        if (typeof node.value === 'string' && COLOR_VALUE.test(node.value)) {
+          context.report({
+            node,
+            message: `${node.value}: 모델에 색 값을 두지 않습니다. 화면 색은 global.css 토큰, 사용자가 고르는 팔레트는 constants/{feature}.constants.ts에 두고 모델은 저장된 값(color: string)만 가집니다.`,
+          });
+        }
+      },
+    };
+  },
+};
+
 export default {
   'policy-facade': policyFacade,
   'policy-location': policyLocation,
@@ -815,6 +959,7 @@ export default {
   'no-unbound-policy-method': noUnboundPolicyMethod,
   'model-exports': modelExports,
   'model-function-exports': modelFunctionExports,
+  'model-no-presentation': modelNoPresentation,
   'no-this-outside-class': noThisOutsideClass,
   'no-clock-read': noClockRead,
 };
