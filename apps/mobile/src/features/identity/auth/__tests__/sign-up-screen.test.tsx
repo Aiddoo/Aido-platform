@@ -21,6 +21,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useIsFocused } from 'expo-router';
 
 import SignUpScreen from '../../../../../app/(auth)/sign-up';
+import { createLoginEmailHandoffStore } from '../stores/login-email-handoff.store';
 import { typeVerificationCode } from './auth-step.test-utils';
 import {
   createAuthApiError,
@@ -54,16 +55,18 @@ async function renderSignUp(httpClient: ReturnType<typeof createHttpClientStub>)
   const analytics = createAnalyticsStub();
   const authSessionStore = createAuthSessionStoreStub('unauthenticated');
   const tokenStore = createMemoryTokenStore();
+  const loginEmailHandoffStore = createLoginEmailHandoffStore();
   await renderScreen(<SignUpScreen />, {
     di: createTestDi({
       ports: { httpClient, analytics, tokenStore },
-      seeds: { authSessionStore },
+      seeds: { authSessionStore, loginEmailHandoffStore },
     }),
     withOverlay: true,
   });
   return {
     authSessionStore,
     tokenStore,
+    loginEmailHandoffStore,
     viewedSteps: () => getTrackedEvents(analytics, 'auth_signup_step_viewed'),
   };
 }
@@ -364,7 +367,7 @@ describe('SignUpScreen', () => {
       expect(await screen.findByText(CODE_SENT_TO)).toBeTruthy();
     });
 
-    it('가입 응답을 기다리다 약관을 먼저 내려도 성공하면 인증 단계로 간다', async () => {
+    it('가입을 저장하는 동안에는 약관 시트를 내릴 수 없고 성공하면 인증 단계로 간다', async () => {
       // Given
       const pending = createPendingResponse(ok(createRegisterDto()));
       httpClient.post.mockReturnValue(pending.response);
@@ -376,11 +379,36 @@ describe('SignUpScreen', () => {
       await fireEvent.press(screen.getByRole('button', { name: START }));
       await waitFor(() => expect(httpClient.post).toHaveBeenCalled());
       await act(async () => dismissTopSheetByUser());
+
+      // Then
+      expect(screen.getByText(TERMS_TITLE)).toBeTruthy();
+
+      // When
       pending.settle();
 
       // Then
       expect(await screen.findByText(CODE_SENT_TO)).toBeTruthy();
       expect(httpClient.post).toHaveBeenCalledTimes(1);
+    });
+
+    it('가입에 실패하면 약관 시트를 다시 내릴 수 있다', async () => {
+      // Given
+      httpClient.post.mockRejectedValue(new NetworkError());
+      await renderSignUp(httpClient);
+      await openTermsSheet();
+      await agreeAll();
+      await fireEvent.press(screen.getByRole('button', { name: START }));
+      await screen.findAllByText(new NetworkError().message);
+      // 안내가 먼저 뜨고 제출 중 표시는 그다음 렌더에 꺼진다. 꺼져야 시트를 내릴 수 있다
+      await waitFor(() => expect(screen.getByRole('button', { name: START })).toBeEnabled());
+
+      // When
+      await act(async () => dismissTopSheetByUser());
+
+      // Then
+      // 내린 시트의 내용은 mock이 남겨 두어, 떠 있는 시트가 없는 것으로 본다
+      expect(() => dismissTopSheetByUser()).toThrow('떠 있는 시트가 없습니다');
+      expect(screen.getAllByDisplayValue(PASSWORD)).toHaveLength(2);
     });
 
     it('가입은 됐지만 인증 메일을 보내지 못했으면 다시 보내기를 안내하고 인증 단계로 간다', async () => {
@@ -402,12 +430,12 @@ describe('SignUpScreen', () => {
       ).toHaveLength(1);
     });
 
-    it('이미 가입한 이메일이면 로그인하러 가는 안내를 한 번 띄우고 시트와 입력값을 지킨다', async () => {
+    it('이미 가입한 이메일이면 로그인하러 가는 안내를 한 번 띄우고 적은 이메일을 넘긴다. 시트와 입력값은 그대로다', async () => {
       // Given
       httpClient.post.mockResolvedValue(
         fail(createAuthApiError({ code: 'EMAIL_0501', status: 409, message: '이미 가입됨' })),
       );
-      await renderSignUp(httpClient);
+      const { loginEmailHandoffStore } = await renderSignUp(httpClient);
       await openTermsSheet();
       await agreeAll();
       await fireEvent.press(screen.getByRole('button', { name: START }));
@@ -421,6 +449,7 @@ describe('SignUpScreen', () => {
 
       // Then
       expect(router.replace).toHaveBeenCalledWith('/(auth)/email-login');
+      expect(loginEmailHandoffStore.getSnapshot()).toBe(EMAIL);
     });
 
     it('연결이 끊겨 가입이 실패하면 한 번 안내하고 시트를 열어 둬 바로 다시 누를 수 있다', async () => {
@@ -443,6 +472,17 @@ describe('SignUpScreen', () => {
   });
 
   describe('이메일 인증 단계', () => {
+    it('인증 단계는 코드 첫 칸에 커서를 두고 열린다', async () => {
+      // Given
+      await renderSignUp(httpClient);
+
+      // When
+      await goToVerificationStep(httpClient);
+
+      // Then
+      expect(screen.getByLabelText(/One-time passcode input/).props.autoFocus).toBe(true);
+    });
+
     it('코드를 다 적으면 가입한 주소와 코드로 확인하고 받은 토큰으로 로그인 상태가 된다', async () => {
       // Given
       const { authSessionStore, tokenStore } = await renderSignUp(httpClient);

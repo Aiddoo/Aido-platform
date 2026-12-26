@@ -2,6 +2,7 @@ import {
   useAuthApi,
   useAuthSessionStore,
   useHaptics,
+  useLoginEmailHandoffStore,
   useLogOutDeviceService,
   useSessionCleanupService,
   useSignInService,
@@ -93,6 +94,10 @@ function useTrackLoginFailure() {
   };
 }
 
+function isHandledByLoginForm(error: unknown) {
+  return isEmailNotVerifiedError(error) || isPasswordMismatchError(error);
+}
+
 export function useEmailLoginMutationOptions() {
   const haptics = useHaptics();
   const signInService = useSignInService();
@@ -114,10 +119,10 @@ export function useEmailLoginMutationOptions() {
       }
       trackEvent('auth_login', { method: 'email' });
     },
-    // 미인증 계정은 폼이 인증 화면으로 보낸다
+    // 미인증 계정은 폼이 인증 화면으로 보내고, 틀린 비밀번호는 폼이 그 칸에 보인다
     onError: (error) => {
       trackLoginFailure('email', error);
-      if (isEmailNotVerifiedError(error)) {
+      if (isHandledByLoginForm(error)) {
         haptics.notify('error');
       }
     },
@@ -125,7 +130,7 @@ export function useEmailLoginMutationOptions() {
       errorFeedback: {
         feature: 'auth',
         fallbackKey: 'auth:toasts.loginFailed',
-        isHandledByFeature: isEmailNotVerifiedError,
+        isHandledByFeature: isHandledByLoginForm,
       },
     },
   });
@@ -391,7 +396,11 @@ export function useRegisterMutationOptions() {
   const { trackEvent } = useTrack();
   const toast = useAppToast();
   const router = useRouter();
-  const goToLogin = useSingleTap(() => router.replace('/(auth)/email-login'));
+  const loginEmailHandoffStore = useLoginEmailHandoffStore();
+  const goToLogin = useSingleTap((email: string) => {
+    loginEmailHandoffStore.carry(email);
+    router.replace('/(auth)/email-login');
+  });
 
   return mutationOptions({
     mutationKey: AUTH_MUTATION_KEYS.register(),
@@ -405,11 +414,11 @@ export function useRegisterMutationOptions() {
       }
     },
     // 이미 가입한 이메일은 실패 문구 대신 로그인하러 가기 동작이 있는 안내를 띄운다. 입력값과 약관 시트는 화면에 남는다
-    onError: (error) => {
+    onError: (error, { email }) => {
       if (isEmailAlreadyRegisteredError(error)) {
         haptics.notify('error');
         toast.error(t('auth:toasts.alreadyRegistered'), {
-          action: { label: t('auth:toasts.goToLogin'), onPress: goToLogin },
+          action: { label: t('auth:toasts.goToLogin'), onPress: () => goToLogin(email) },
         });
       }
     },

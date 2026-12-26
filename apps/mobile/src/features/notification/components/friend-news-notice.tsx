@@ -1,13 +1,14 @@
-import { PUSH_PERMISSION_STEP } from '@src/features/notification/constants/notification.constants';
-import { PushPermissionPolicy } from '@src/features/notification/domains/push-permission.model';
-import { usePushPermissionAction } from '@src/features/notification/hooks/use-push-permission-action';
-import { useGetPushPermissionQueryOptions } from '@src/features/notification/queries/push-permission.queries';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { BellIcon, Button, CheckIcon, HStack, Text } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+
+import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
+import { PushPermissionPolicy } from '../domains/push-permission.model';
+import { usePushPermissionAction } from '../hooks/use-push-permission-action';
+import { useGetPushPermissionQueryOptions } from '../queries/push-permission.queries';
 
 const BELL_ICON_SIZE = 22;
 const CHECK_ICON_SIZE = 18;

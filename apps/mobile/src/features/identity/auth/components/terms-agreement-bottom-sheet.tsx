@@ -20,7 +20,10 @@ import type { ComponentProps } from 'react';
 
 import type { SignUpFormValues } from '../schemas/sign-up-form.schema';
 
-type TermsAgreement = Pick<SignUpFormValues, 'termsAgreed' | 'privacyAgreed' | 'isMarketingAgreed'>;
+export type TermsAgreement = Pick<
+  SignUpFormValues,
+  'termsAgreed' | 'privacyAgreed' | 'isMarketingAgreed'
+>;
 
 /** 약관 보기 화살표 칸(size-4) */
 const LINK_BUTTON_SIZE = 16;
@@ -34,7 +37,7 @@ const LINK_HIT_SLOP = {
 
 interface TermsAgreementBottomSheetProps extends Omit<
   ComponentProps<typeof BottomSheet>,
-  'children' | 'onOpenChange'
+  'children' | 'onOpenChange' | 'isDismissible'
 > {
   value: TermsAgreement;
   onChange: (value: TermsAgreement) => void;
@@ -48,9 +51,9 @@ interface TermsAgreementBottomSheetProps extends Omit<
 
 /** 필수(이용약관·개인정보)와 선택(혜택·소식)을 묶음으로 나눈다. 모두 동의는 둘 다 켜고, 선택은 따로 끌 수 있다 */
 export function TermsAgreementBottomSheet({
+  isOpen,
   value,
   onChange,
-  onOpenChange,
   isSubmitDisabled,
   isSubmitting,
   onSubmit,
@@ -66,7 +69,7 @@ export function TermsAgreementBottomSheet({
   };
 
   return (
-    <BottomSheet {...sheetProps} onOpenChange={onOpenChange}>
+    <BottomSheet {...sheetProps} isOpen={isOpen} isDismissible={!isSubmitting}>
       <VStack gap={24}>
         <H4>{t('terms.title')}</H4>
 
@@ -114,7 +117,12 @@ export function TermsAgreementBottomSheet({
           </VStack>
         </VStack>
 
-        <Button onPress={onSubmit} isLoading={isSubmitting} isDisabled={isSubmitDisabled}>
+        {/* 가입한 뒤 시트가 내려가는 동안 다시 누르지 못하게 한다 */}
+        <Button
+          onPress={onSubmit}
+          isLoading={isSubmitting}
+          isDisabled={isSubmitDisabled || !isOpen}
+        >
           {t('terms.submit')}
         </Button>
       </VStack>
@@ -146,7 +154,7 @@ function TermsAgreementBottomSheetItem({ label, onPressLink, ...props }: TermsAg
               <ArrowRightIcon
                 width={fontScaledSize(16)}
                 height={fontScaledSize(16)}
-                colorClassName="text-gray-5"
+                colorClassName="text-outline"
               />
             }
             className="size-4 min-h-0 min-w-0"

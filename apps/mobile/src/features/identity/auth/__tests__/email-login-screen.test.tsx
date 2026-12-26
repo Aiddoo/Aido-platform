@@ -14,17 +14,25 @@ import { router, useNavigation } from 'expo-router';
 import { TextInput } from 'react-native';
 
 import EmailLoginScreen from '../../../../../app/(auth)/email-login';
+import { createLoginEmailHandoffStore } from '../stores/login-email-handoff.store';
 import { createAuthApiError, createAuthTokensDto } from './auth.fixtures';
 import { createAuthSessionStoreStub } from './create-auth-session-store-stub';
 
 const EMAIL = 'user@example.com';
 const PASSWORD = 'fake-pass1';
+const INCORRECT_PASSWORD = '이메일 또는 비밀번호를 확인해주세요';
 
-async function renderEmailLogin(httpClient: ReturnType<typeof createHttpClientStub>) {
+async function renderEmailLogin(
+  httpClient: ReturnType<typeof createHttpClientStub>,
+  { loginEmailHandoffStore = createLoginEmailHandoffStore() } = {},
+) {
   const authSessionStore = createAuthSessionStoreStub('unauthenticated');
   const tokenStore = createMemoryTokenStore();
   await renderScreen(<EmailLoginScreen />, {
-    di: createTestDi({ ports: { httpClient, tokenStore }, seeds: { authSessionStore } }),
+    di: createTestDi({
+      ports: { httpClient, tokenStore },
+      seeds: { authSessionStore, loginEmailHandoffStore },
+    }),
   });
   await screen.findByTestId('email-login-submit');
   return { authSessionStore, tokenStore };
@@ -86,10 +94,10 @@ describe('EmailLoginScreen', () => {
     await expect(tokenStore.getRefreshToken()).resolves.toBe(createAuthTokensDto().refreshToken);
   });
 
-  it('틀린 비밀번호는 서버 안내를 토스트로 한 번 알리고 입력값을 지킨다', async () => {
+  it('틀린 비밀번호는 비밀번호 칸 아래에 한 번 알리고 입력값을 지킨다', async () => {
     // Given
     httpClient.post.mockResolvedValue(
-      fail(createAuthApiError({ status: 401, message: '이메일 또는 비밀번호가 틀렸어요' })),
+      fail(createAuthApiError({ code: 'USER_0602', status: 401, message: '서버 문구' })),
     );
     const { authSessionStore } = await renderEmailLogin(httpClient);
     await typeCredentials(EMAIL, 'wrong-pass1');
@@ -98,10 +106,42 @@ describe('EmailLoginScreen', () => {
     await fireEvent.press(screen.getByTestId('email-login-submit'));
 
     // Then
-    expect(await screen.findAllByText('이메일 또는 비밀번호가 틀렸어요')).toHaveLength(1);
+    expect(await screen.findAllByText(INCORRECT_PASSWORD)).toHaveLength(1);
+    expect(screen.queryByText('서버 문구')).toBeNull();
     expect(screen.getByTestId('email-login-email').props.value).toBe(EMAIL);
     expect(screen.getByTestId('email-login-password').props.value).toBe('wrong-pass1');
     expect(authSessionStore.getSnapshot().status).toBe('unauthenticated');
+  });
+
+  it('틀린 비밀번호를 고쳐 적으면 칸 아래 안내가 사라진다', async () => {
+    // Given
+    httpClient.post.mockResolvedValue(
+      fail(createAuthApiError({ code: 'USER_0602', status: 401, message: '서버 문구' })),
+    );
+    await renderEmailLogin(httpClient);
+    await typeCredentials(EMAIL, 'wrong-pass1');
+    await fireEvent.press(screen.getByTestId('email-login-submit'));
+    await screen.findByText(INCORRECT_PASSWORD);
+
+    // When
+    await fireEvent.changeText(screen.getByTestId('email-login-password'), PASSWORD);
+
+    // Then
+    await waitFor(() => expect(screen.queryByText(INCORRECT_PASSWORD)).toBeNull());
+  });
+
+  it('가입 화면에서 넘어온 이메일을 채워 열고 한 번만 쓴다', async () => {
+    // Given
+    const loginEmailHandoffStore = createLoginEmailHandoffStore();
+    loginEmailHandoffStore.carry(EMAIL);
+
+    // When
+    await renderEmailLogin(httpClient, { loginEmailHandoffStore });
+
+    // Then
+    expect(screen.getByTestId('email-login-email').props.value).toBe(EMAIL);
+    expect(screen.getByTestId('email-login-password').props.value).toBe('');
+    expect(loginEmailHandoffStore.getSnapshot()).toBeNull();
   });
 
   it('연결이 끊겨 실패해도 안내하고 입력값을 지킨다', async () => {

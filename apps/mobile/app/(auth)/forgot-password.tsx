@@ -1,8 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { EmailVerificationCodeStep } from '@src/features/identity/auth/components/email-verification-code-step';
-import { NewPasswordStep } from '@src/features/identity/auth/components/new-password-step';
+import { PasswordInput } from '@src/features/identity/auth/components/password-input';
+import { PasswordStrengthIndicator } from '@src/features/identity/auth/components/password-strength-indicator';
+import { RevealedField } from '@src/features/identity/auth/components/revealed-field';
 import { SuggestedEmailDomainList } from '@src/features/identity/auth/components/suggested-email-domain-list';
 import { findVerificationCodeFieldError } from '@src/features/identity/auth/domains/auth.error';
+import { useFocusOnStepBack } from '@src/features/identity/auth/hooks/use-focus-on-step-back';
 import {
   useForgotPasswordMutationOptions,
   useResetPasswordMutationOptions,
@@ -13,6 +16,7 @@ import {
 } from '@src/features/identity/auth/schemas/forgot-password-form.schema';
 import { useTrack } from '@src/shared/analytics';
 import { ANIMATION } from '@src/shared/constants/animation';
+import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useStepper } from '@src/shared/hooks/use-stepper';
 import { useTranslation } from '@src/shared/i18n';
@@ -23,19 +27,15 @@ import {
   Input,
   KeyboardAdaptiveButton,
   ReadableContent,
+  Spacing,
   VStack,
 } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { useNavigation, useRouter } from 'expo-router';
-import {
-  Controller,
-  useController,
-  useForm,
-  type UseFormReturn,
-  useFormState,
-} from 'react-hook-form';
+import { Controller, FormState, useForm, type UseFormReturn, useFormState } from 'react-hook-form';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { match } from 'ts-pattern';
 
 type ForgotPasswordStepContexts = {
   email: Record<string, never>;
@@ -53,6 +53,7 @@ export default function ForgotPasswordScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const replaceOnce = useSingleTap(router.replace);
+  const dismissKeyboard = useDismissKeyboard();
   const stepper = useStepper<ForgotPasswordStepContexts>({
     id: 'forgot-password',
     initial: { step: 'email' },
@@ -72,6 +73,7 @@ export default function ForgotPasswordScreen() {
   // 이메일 단계의 요청과 코드 단계의 다시 보내기가 한 요청이라, 다시 보내는 중에 뒤로 와도 다음 버튼이 기다린다
   const forgotPassword = useMutation(useForgotPasswordMutationOptions());
   const requestCode = (email: string) => forgotPassword.mutateAsync({ email });
+  const resetPassword = useMutation(useResetPasswordMutationOptions());
 
   // 재설정을 기다리는 사이 떠났으면 보던 화면을 바꾸지 않고, 돌아와 다시 쓸 수 있게 값·단계는 둔 채 제출 상태만 푼다
   const leaveToLogin = () => {
@@ -82,18 +84,37 @@ export default function ForgotPasswordScreen() {
     form.reset(form.getValues(), { keepDefaultValues: true });
   };
 
+  const submitNewPassword = form.handleSubmit(async (values) => {
+    await resetPassword.mutateAsync(values);
+    leaveToLogin();
+  });
+
+  // 문구는 mutation의 meta.errorFeedback이 카탈로그로 보인다. 코드가 틀렸거나 만료됐으면 새 비밀번호를 둔 채 코드 단계로 돌아가 다시 받게 한다
+  const handleResetError = (error: unknown) => {
+    const fieldError = findVerificationCodeFieldError(error);
+    if (fieldError != null) {
+      form.setError('code', fieldError);
+      stepper.history.backTo('verificationCode');
+    }
+  };
+  // 같은 프레임의 두 번째 탭은 isSubmitting이 다음 렌더에야 켜져 여기서 막는다
+  const handleResetPress = useSingleTap(() => {
+    dismissKeyboard();
+    submitNewPassword().catch(handleResetError);
+  });
+
   const renderNewPassword = ({ step }: { step: NewPasswordStepName }) => (
-    <ResetPasswordStep
+    <NewPasswordStep
       form={form}
       step={step}
-      onNext={() => stepper.history.push('newPasswordConfirm')}
-      onDone={leaveToLogin}
-      onCodeRejected={() => stepper.history.backTo('verificationCode')}
+      onNext={
+        step === 'newPassword' ? () => stepper.history.push('newPasswordConfirm') : handleResetPress
+      }
     />
   );
 
   return (
-    <Box className="flex-1 bg-white">
+    <Box className="flex-1 bg-background">
       <ReadableContent flex={1}>
         <stepper.Render
           email={({ history }) => (
@@ -105,12 +126,22 @@ export default function ForgotPasswordScreen() {
             />
           )}
           verificationCode={({ context: { email }, history }) => (
-            <VerificationCodeStep
-              form={form}
-              email={email}
-              isResending={forgotPassword.isPending}
-              onResend={() => requestCode(email)}
-              onNext={() => history.push('newPassword')}
+            <FormState
+              control={form.control}
+              name="code"
+              render={({ errors }) => (
+                <EmailVerificationCodeStep
+                  email={email}
+                  isRejected={errors.code != null}
+                  isResending={forgotPassword.isPending}
+                  // 코드는 마지막에 서버가 확인한다. 여기서는 받아 두고 새 비밀번호 단계로 간다
+                  onComplete={async (code) => {
+                    form.setValue('code', code, { shouldValidate: true });
+                    history.push('newPassword');
+                  }}
+                  onResend={() => requestCode(email)}
+                />
+              )}
             />
           )}
           newPassword={renderNewPassword}
@@ -201,106 +232,114 @@ function EmailStep({ form, isRequesting, onRequestCode, onNext }: EmailStepProps
   );
 }
 
-interface VerificationCodeStepProps {
-  form: ForgotPasswordForm;
-  email: string;
-  isResending: boolean;
-  onResend: () => Promise<unknown>;
-  onNext: () => void;
-}
-
-// 코드는 마지막에 서버가 확인한다. 여기서는 받아 두고 새 비밀번호 단계로 간다
-function VerificationCodeStep({
-  form,
-  email,
-  isResending,
-  onResend,
-  onNext,
-}: VerificationCodeStepProps) {
-  const { errors } = useFormState({ control: form.control, name: 'code' });
-
-  return (
-    <EmailVerificationCodeStep
-      email={email}
-      isRejected={errors.code != null}
-      isResending={isResending}
-      onComplete={async (code) => {
-        form.setValue('code', code, { shouldValidate: true });
-        onNext();
-      }}
-      onResend={onResend}
-    />
-  );
-}
-
-interface ResetPasswordStepProps {
+interface NewPasswordStepProps {
   form: ForgotPasswordForm;
   /** 새 비밀번호 단계 다음 확인 단계는 새 비밀번호 칸 위에 확인 칸을 더한다 */
   step: NewPasswordStepName;
+  /** 이 단계의 칸을 다 적고 버튼이나 키보드로 넘어갈 때 부른다. 마지막 단계에서는 제출이다 */
   onNext: () => void;
-  onDone: () => void;
-  /** 코드가 틀렸거나 만료됐다. 새 비밀번호를 둔 채 코드 단계로 돌아가 다시 받게 한다 */
-  onCodeRejected: () => void;
 }
 
-function ResetPasswordStep({ form, step, onNext, onDone, onCodeRejected }: ResetPasswordStepProps) {
+function NewPasswordStep({ form, step, onNext }: NewPasswordStepProps) {
   const { t } = useTranslation('auth');
-  const resetPassword = useMutation(useResetPasswordMutationOptions());
-  const newPasswordField = useController({
-    control: form.control,
-    name: 'newPassword',
-    // 새 비밀번호를 고치면 이미 적은 확인 칸의 일치 여부도 다시 본다
-    rules: { deps: 'newPasswordConfirm' },
-  });
-  const newPasswordConfirmField = useController({
-    control: form.control,
-    name: 'newPasswordConfirm',
-  });
-  const { isSubmitting, isSubmitSuccessful } = useFormState({ control: form.control });
+  const { control } = form;
+  const formState = useFormState({ control, name: ['newPassword', 'newPasswordConfirm'] });
 
-  const submitNewPassword = form.handleSubmit(async (values) => {
-    await resetPassword.mutateAsync(values);
-    onDone();
-  });
+  useFocusOnStepBack({ step, firstStep: 'newPassword', focus: () => form.setFocus('newPassword') });
 
-  // 문구는 mutation의 meta.errorFeedback이 카탈로그로 보인다. 코드가 거절되면 그 칸에 남긴다
-  const handleResetError = (error: unknown) => {
-    const fieldError = findVerificationCodeFieldError(error);
-    if (fieldError != null) {
-      form.setError('code', fieldError);
-      onCodeRejected();
+  const newPasswordField = form.getFieldState('newPassword', formState);
+  const newPasswordConfirmField = form.getFieldState('newPasswordConfirm', formState);
+  const isNewPasswordReady = newPasswordField.isDirty && !newPasswordField.invalid;
+  const isNextEnabled = match(step)
+    .with('newPassword', () => isNewPasswordReady)
+    .with(
+      'newPasswordConfirm',
+      () =>
+        isNewPasswordReady && newPasswordConfirmField.isDirty && !newPasswordConfirmField.invalid,
+    )
+    .exhaustive();
+  // 재설정하면 로그인으로 바뀌는 동안에도 같은 값이 남는다. 다시 보내면 쓴 코드라 거절된다
+  const isSubmitting = formState.isSubmitting || formState.isSubmitSuccessful;
+
+  const openNextStepOrSubmit = () => {
+    if (isNextEnabled && !isSubmitting) {
+      onNext();
     }
   };
-  // 같은 프레임의 두 번째 탭은 isSubmitting이 다음 렌더에야 켜져 여기서 막는다
-  const handleResetPress = useSingleTap(() => {
-    submitNewPassword().catch(handleResetError);
-  });
 
   return (
-    <NewPasswordStep
-      title={t('forgotPassword.newPasswordTitle')}
-      step={step}
-      newPassword={{
-        value: newPasswordField.field.value,
-        onChange: newPasswordField.field.onChange,
-        isDirty: newPasswordField.fieldState.isDirty,
-        isInvalid: newPasswordField.fieldState.invalid,
-      }}
-      newPasswordConfirm={{
-        value: newPasswordConfirmField.field.value,
-        onChange: newPasswordConfirmField.field.onChange,
-        isDirty: newPasswordConfirmField.fieldState.isDirty,
-        isInvalid: newPasswordConfirmField.fieldState.invalid,
-        errorMessage: resolveValidationMessage(newPasswordConfirmField.fieldState.error, {
-          default: 'password.mismatch',
-        }),
-      }}
-      // 재설정하면 로그인으로 바뀌는 동안에도 같은 값이 남는다. 다시 보내면 쓴 코드라 거절된다
-      isSubmitting={isSubmitting || isSubmitSuccessful || resetPassword.isPending}
-      onNext={onNext}
-      onSubmit={handleResetPress}
-      nextLabel={t('forgotPassword.next')}
-      submitLabel={t('forgotPassword.submit')}
-    />
+    <Box className="flex-1">
+      <FormStepLayout
+        title={t('forgotPassword.newPasswordTitle')}
+        footer={
+          <KeyboardAdaptiveButton
+            onPress={openNextStepOrSubmit}
+            isDisabled={!isNextEnabled}
+            isLoading={isSubmitting}
+          >
+            {t(step === 'newPassword' ? 'forgotPassword.next' : 'forgotPassword.submit')}
+          </KeyboardAdaptiveButton>
+        }
+      >
+        {step === 'newPasswordConfirm' && (
+          <RevealedField onRevealed={() => form.setFocus('newPasswordConfirm')}>
+            <Controller
+              control={control}
+              name="newPasswordConfirm"
+              render={({ field: { ref, onChange, value }, fieldState }) => {
+                // 새 비밀번호를 고치면 비어 있는 확인 칸도 다시 검사해 오류가 생긴다. 확인 칸에 적기 전에는 보이지 않는다
+                const error = fieldState.isDirty ? fieldState.error : undefined;
+                return (
+                  <PasswordInput
+                    ref={ref}
+                    label={t('forgotPassword.newPasswordConfirmLabel')}
+                    placeholder={t('forgotPassword.newPasswordConfirmPlaceholder')}
+                    value={value}
+                    onChange={onChange}
+                    textContentType="newPassword"
+                    autoComplete="new-password"
+                    returnKeyType="done"
+                    isInvalid={error != null}
+                    errorMessage={resolveValidationMessage(error, {
+                      default: 'password.mismatch',
+                    })}
+                    onSubmitEditing={openNextStepOrSubmit}
+                  />
+                );
+              }}
+            />
+            <Spacing size={8} />
+          </RevealedField>
+        )}
+
+        <Animated.View entering={FadeIn.duration(ANIMATION.durationMs.normal)}>
+          <Controller
+            control={control}
+            name="newPassword"
+            // 새 비밀번호를 고치면 이미 적은 확인 칸의 일치 여부도 다시 본다
+            rules={{ deps: 'newPasswordConfirm' }}
+            render={({ field: { ref, onChange, value } }) => (
+              <VStack gap={4}>
+                <PasswordInput
+                  ref={ref}
+                  label={t('forgotPassword.newPasswordLabel')}
+                  placeholder={t('forgotPassword.newPasswordPlaceholder')}
+                  value={value}
+                  onChange={onChange}
+                  textContentType="newPassword"
+                  autoComplete="new-password"
+                  autoFocus={step === 'newPassword'}
+                  submitBehavior="submit"
+                  returnKeyType="next"
+                  hasErrorMessage={false}
+                  onSubmitEditing={openNextStepOrSubmit}
+                />
+                <PasswordStrengthIndicator password={value} />
+              </VStack>
+            )}
+          />
+        </Animated.View>
+      </FormStepLayout>
+    </Box>
   );
 }

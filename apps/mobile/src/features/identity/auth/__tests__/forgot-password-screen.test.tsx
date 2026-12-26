@@ -274,48 +274,54 @@ describe('ForgotPasswordScreen', () => {
     expect(getTrackedEvents(analytics, 'auth_password_reset_completed')).toHaveLength(1);
   });
 
-  it.each(['VERIFY_0751', 'VERIFY_0752', 'VERIFY_0754'] as const)(
-    '%s로 코드가 거절되면 한 번 안내하고 코드 단계로 돌아가 칸을 비우며, 새 코드를 적으면 새 비밀번호를 지킨 채 다시 보낸다',
-    async (code) => {
-      // Given
-      httpClient.post.mockImplementation(
-        respondByPath({
-          [FORGOT_PATH]: ok(createForgotPasswordDto()),
-          [RESET_PATH]: fail(
-            createAuthApiError({ code, status: 400, message: i18n.t(`errors:${code}`) }),
-          ),
-        }),
-      );
-      await renderForgotPassword(httpClient);
-      await fillAllSteps();
+  describe('코드가 거절된 뒤', () => {
+    setupFakeTimersPerTest();
 
-      // When
-      await fireEvent.press(screen.getByRole('button', { name: SUBMIT }));
+    it.each(['VERIFY_0751', 'VERIFY_0752', 'VERIFY_0754'] as const)(
+      '%s로 코드가 거절되면 한 번 안내하고 코드 단계로 돌아가 칸을 비우며, 새 코드를 적으면 새 비밀번호를 지킨 채 다시 보낸다',
+      async (code) => {
+        // Given
+        httpClient.post.mockImplementation(
+          respondByPath({
+            [FORGOT_PATH]: ok(createForgotPasswordDto()),
+            [RESET_PATH]: fail(
+              createAuthApiError({ code, status: 400, message: i18n.t(`errors:${code}`) }),
+            ),
+          }),
+        );
+        await renderForgotPassword(httpClient);
+        await fillAllSteps();
 
-      // Then
-      expect(await screen.findAllByText(i18n.t(`errors:${code}`))).toHaveLength(1);
-      expect(screen.getByText(CODE_STEP_TITLE)).toBeTruthy();
-      expect(getCodeInput().props.value).toBe('');
-      expect(router.replace).not.toHaveBeenCalled();
+        // When
+        await fireEvent.press(screen.getByRole('button', { name: SUBMIT }));
 
-      // When
-      httpClient.post.mockImplementation(
-        respondByPath({ [RESET_PATH]: ok(createResetPasswordDto()) }),
-      );
-      await typeVerificationCode('654321');
-      await pressNext();
-      await fireEvent.press(await screen.findByRole('button', { name: SUBMIT }));
+        // Then
+        expect(await screen.findAllByText(i18n.t(`errors:${code}`))).toHaveLength(1);
+        expect(screen.getByText(CODE_STEP_TITLE)).toBeTruthy();
+        expect(getCodeInput().props.value).toBe('');
+        expect(router.replace).not.toHaveBeenCalled();
 
-      // Then
-      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/(auth)/email-login'));
-      expect(httpClient.post).toHaveBeenLastCalledWith(RESET_PATH, {
-        email: EMAIL,
-        code: '654321',
-        newPassword: NEW_PASSWORD,
-        newPasswordConfirm: NEW_PASSWORD,
-      });
-    },
-  );
+        // When
+        httpClient.post.mockImplementation(
+          respondByPath({ [RESET_PATH]: ok(createResetPasswordDto()) }),
+        );
+        await typeVerificationCode('654321');
+        await pressNext();
+        // 연타 가드(600ms)가 지난 뒤의 두 번째 재설정이다
+        await act(() => jest.advanceTimersByTimeAsync(1_000));
+        await fireEvent.press(await screen.findByRole('button', { name: SUBMIT }));
+
+        // Then
+        await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/(auth)/email-login'));
+        expect(httpClient.post).toHaveBeenLastCalledWith(RESET_PATH, {
+          email: EMAIL,
+          code: '654321',
+          newPassword: NEW_PASSWORD,
+          newPasswordConfirm: NEW_PASSWORD,
+        });
+      },
+    );
+  });
 
   it('서버가 다른 이유로 거절하면 한 번 안내하고 마지막 단계에 머물러 적은 값을 지킨다', async () => {
     // Given

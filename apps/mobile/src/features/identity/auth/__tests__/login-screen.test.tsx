@@ -10,8 +10,10 @@ import {
   getTrackedEvents,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { setupFakeTimersPerTest } from '@src/testing/timers';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 
 import LoginScreen from '../../../../../app/(auth)/login';
 import { createAppleSignInSuccess, createAuthTokensDto } from './auth.fixtures';
@@ -40,6 +42,21 @@ async function renderLogin() {
 
 describe('LoginScreen', () => {
   describe('소셜 로그인', () => {
+    it('iOS에는 네 곳을 Apple, 카카오, Google, 네이버 순서로 보인다', async () => {
+      // Given
+      const providers = ['Apple', '카카오', 'Google', '네이버'];
+
+      // When
+      await renderLogin();
+
+      // Then
+      const buttons = screen.getAllByRole('button', { name: /로 계속하기$/ });
+      expect(buttons).toHaveLength(providers.length);
+      for (const [index, provider] of providers.entries()) {
+        expect(buttons[index]).toBe(screen.getByRole('button', { name: `${provider}로 계속하기` }));
+      }
+    });
+
     it.each([
       ['카카오', 'kakao'],
       ['Google', 'google'],
@@ -115,11 +132,32 @@ describe('LoginScreen', () => {
     });
   });
 
+  describe('스플래시', () => {
+    setupFakeTimersPerTest();
+
+    beforeEach(() => {
+      jest.mocked(SplashScreen.hide).mockClear();
+    });
+
+    it('첫 화면이 그려질 준비가 된 뒤 다음 프레임에 스플래시를 내린다', async () => {
+      // Given
+      await renderLogin();
+      expect(SplashScreen.hide).not.toHaveBeenCalled();
+
+      // When
+      await act(async () => jest.runOnlyPendingTimers());
+      await act(async () => jest.runOnlyPendingTimers());
+
+      // Then
+      expect(SplashScreen.hide).toHaveBeenCalled();
+    });
+  });
+
   describe('다른 길', () => {
     it.each([
       ['이메일로 로그인', '/email-login'],
       ['회원가입', '/sign-up'],
-      ['초대 코드가 있나요?', '/invite'],
+      ['초대 코드', '/invite'],
     ])('%s을 누르면 %s로 간다', async (label, href) => {
       // Given
       await renderLogin();

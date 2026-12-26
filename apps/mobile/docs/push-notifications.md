@@ -56,13 +56,13 @@ PushRegistrationService (features/notification/services) → PushDeviceApi (apis
 
 ## 권한 묻기
 
-시스템 권한 창은 iOS에서 한 번만 뜬다. `PushPermissionPolicy`는 권한의 사실만 답하고, 묻는 방법은 묻는 곳마다 하나씩 정한다. 허용(`GRANTED`·`PROVISIONAL`)이면 어디서도 묻지 않는다.
+시스템 권한 창은 iOS에서 한 번만 뜬다. `PushPermissionPolicy`는 권한의 사실만 답하고, 묻는 방법은 묻는 곳마다 하나씩 정한다. 허용(`GRANTED`·`PROVISIONAL`)이면 어디서도 묻지 않는다. 첫 할 일은 할 일을 만드는 모든 길이 남기는 시작 체크리스트 기록(`activationProgressStoredValue.todoCreatedAt`)으로 안다. 적지 않고 떠난 사람이 다른 날 다시 오면 그때만 `GET /v1/todos/overview`로 할 일이 하나도 없는지 보고, 읽지 못하면 묻지 않는다. 이미 답했거나 닫은 사람에게는 다시 묻지 않는다.
 
-| 곳                                                                 | 조건(Policy)                                                                           | 하는 일                                                          |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 가입 직후(`usePushOnboardingDueState`)                             | `canAskAfterSignup`: 아직 묻지 않음 + 가입 1일 안 + 화면을 닫지 않음                   | `/onboarding/notifications` 한 장. [계속] → 시스템 창, 헤더 닫기 |
-| 할 일 시간(`useAskPushPermissionOnTodoTime`, `TodoTimePushNotice`) | `isUndecided`: 아직 묻지 않음 / `isDenied`: 거절                                       | 그 자리에서 시스템 창 / 칩 아래 한 줄 "설정 열기"                |
-| 피드(`useIsPushPermissionOffered`, `PushPermissionNotice`)         | `isDenied` + 오늘 알림이 갈 할 일이 남음 + `isPromptSnoozed`가 아님(닫은 지 14일 지남) | 꺼짐 안내. 다시 물을 수 있으면 시스템 창, 아니면 설정 열기       |
+| 곳                                                                 | 조건(Policy)                                                                                                                     | 하는 일                                                          |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 첫 할 일 직후(`usePushOnboardingDueState`)                         | `getOnboardingTiming`: 아직 묻지 않음 + 화면을 닫지 않음 + (첫 할 일을 적고 1일 안, 또는 가입한 날이 지났고 할 일이 하나도 없음) | `/onboarding/notifications` 한 장. [계속] → 시스템 창, 헤더 닫기 |
+| 할 일 시간(`useAskPushPermissionOnTodoTime`, `TodoTimePushNotice`) | `isUndecided`: 아직 묻지 않음 / `isDenied`: 거절                                                                                 | 그 자리에서 시스템 창 / 칩 아래 한 줄 "설정 열기"                |
+| 피드(`useIsPushPermissionOffered`, `PushPermissionNotice`)         | `isDenied` + 오늘 알림이 갈 할 일이 남음 + `isPromptSnoozed`가 아님(닫은 지 14일 지남)                                           | 꺼짐 안내. 다시 물을 수 있으면 시스템 창, 아니면 설정 열기       |
 
 - 알림 화면은 `(app)/_layout`의 `Stack.Protected guard={isPushOnboardingDue}` 안에 있다. 판정은 이 guard 한 곳에서 하고 그린 값(`'open' | 'closed' | 'pending'`)을 `PushOnboardingGuardStore`에 남긴다. 다른 화면은 `usePushOnboardingGuardState()`로 읽는다. 피드가 앞에 자리 잡으면(`useOpenPushOnboarding`) guard가 `open`으로 그려진 뒤에만 열고, 다른 자동 화면은 `closed`일 때만 연다. 피드가 따로 판정하면 다시 연 앱에서 권한을 읽은 순간 피드가 guard보다 먼저 `true`를 보고 열어, 화면이 곧바로 guard에 막혀 피드로 돌아간다. 권한이 정해지거나 닫기가 남으면 조건이 풀려 화면이 빠지고 연 화면(피드)으로 돌아간다.
   - 본문 버튼은 시스템 창을 여는 [계속] 하나다. 나가는 길은 흐름형 화면처럼 네이티브 헤더 오른쪽 닫기이고, Android 뒤로 가기도 닫기다.
@@ -153,7 +153,7 @@ Expo Router 권장대로 루트 레이아웃의 관찰 훅 하나가 `getLastNot
 
 ### 콜드 스타트 순서
 
-스플래시를 둔 채 글꼴·암호화 저장소를 기다리고 → 응답을 슬롯에 받아 `/` → `/loading` → 인증과 복원을 확정하고(스플래시와 로딩 가드 유지) → 읽음을 확인하고(최대 800ms) → 가드를 풀면 Index가 목적지로 `Redirect withAnchor` → 다음 프레임에 스플래시를 내리고 → `clearLastResponse`와 `opened`를 남긴다.
+스플래시를 둔 채 글꼴·암호화 저장소를 기다리고 → 응답을 슬롯에 받아 `/` → `/loading` → 인증과 복원을 확정하고(스플래시와 로딩 가드 유지) → 읽음을 확인하고(최대 800ms) → 가드를 풀면 Index가 목적지로 `Redirect withAnchor` → 다음 프레임에 스플래시를 내리고(로그인 첫 화면만 스스로 내린다. [인증 화면](./auth-screens.md#로그인-첫-화면)) → `clearLastResponse`와 `opened`를 남긴다.
 
 - 목적지 아래의 탭 첫 화면(할 일 상세는 피드, 함께 쓰는 화면은 내 정보)은 anchor로 깔리고 focus되지 않아 안내와 화면 기록이 생기지 않는다. 뒤로 가기는 그 첫 화면이다.
 - 스플래시에 갇히지 않는다. 읽음은 예산으로 항상 끝나고, 진입 대기는 3초 상한(`NOTIFICATION_ENTRY_HOLD_MAX_MS`) 뒤 내리며, Index가 이동하지 못하면 슬롯을 비워 피드로 보낸다. 루트 오류 경계와 `AppProviders`의 조회 오류 경계도 내린다.
