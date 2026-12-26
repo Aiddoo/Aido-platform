@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isTodoUnavailableError } from '@src/features/planning/todo/domains/todo.error';
+import { useCloseDeletedTodoDetail } from '@src/features/planning/todo/hooks/use-close-deleted-todo-detail';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import { selectCanComment } from '@src/features/planning/todo/queries/todo-details.queries';
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
@@ -158,6 +159,7 @@ function TodoCommentSession({ children }: PropsWithChildren) {
     mode: 'onChange',
   });
   useDismissKeyboardOnBlur();
+  useCloseDeletedTodoDetail();
 
   return (
     <TodoCommentFormProvider form={form}>
