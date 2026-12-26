@@ -96,6 +96,12 @@ export interface TitleGrammar {
   isDateLeftUnread: (title: string) => boolean;
   neighborDates: TitleWordEdges;
   timeRange: TitleWordEdges;
+  /** 시작과 끝을 함께 쓴 시각("3시부터 5시까지"). 하나로 옮기지 못해도 날짜를 놓친 글은 아니다 */
+  timeSpan: RegExp;
+  /** 두 날짜나 시각을 한 기간으로 잇는 사이의 말("Monday to Wednesday") */
+  spanJoin: RegExp;
+  /** 언제인지 썼지만 날짜 하나로 옮기지 못하는 말("다음 주에", "크리스마스에") */
+  vagueDay: RegExp;
   dayPartHints: DayPartHints;
 }
 
@@ -130,12 +136,22 @@ export function findSeparatePeriod(
     : { ...found, start: found.start + dayEnd, end: found.end + dayEnd };
 }
 
-function isNextToWord(title: string, word: TitleWord, other: TitleWord): boolean {
-  const between =
-    word.end <= other.start
-      ? title.slice(word.end, other.start)
-      : title.slice(other.end, word.start);
-  return /^[\s,]*$/u.test(between);
+// 자리를 지켜야 읽은 글의 위치가 원래 제목과 맞는다
+const MASK_CHARACTER = '□';
+
+/** 글자 수를 지킨 채 가린 글. 규칙이 다시 읽지 않는다 */
+export function createMaskedText(text: string): string {
+  return MASK_CHARACTER.repeat(text.length);
+}
+
+export function getTextBetweenWords(title: string, word: TitleWord, other: TitleWord): string {
+  return word.end <= other.start
+    ? title.slice(word.end, other.start)
+    : title.slice(other.end, word.start);
+}
+
+export function isNextToWord(title: string, word: TitleWord, other: TitleWord): boolean {
+  return /^[\s,]*$/u.test(getTextBetweenWords(title, word, other));
 }
 
 /** "3:16"처럼 오전·오후 없이 숫자로만 쓴 글이 시각인지. 날짜 바로 옆에 썼으면 시각이다 */

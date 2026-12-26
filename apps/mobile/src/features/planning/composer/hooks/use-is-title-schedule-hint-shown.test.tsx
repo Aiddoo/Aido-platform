@@ -24,7 +24,7 @@ const CAMPAIGN_CONFIG = {
   autoOpen: true,
 };
 const SEEN_CAMPAIGN_KEY = `aido_feature_discovery_seen_v1:${USER_ID}:${CAMPAIGN_ID}`;
-const BLANK_COMPOSER = { isVoiceHintShown: false, isPrefilled: false };
+const BLANK_COMPOSER = { isPrefilled: false };
 
 interface RenderHintOptions {
   initialProps?: typeof BLANK_COMPOSER;
@@ -87,37 +87,10 @@ describe('useIsTitleScheduleHintShown — 작성 창 안내의 차례', () => {
     expect(result.current).toBe(false);
   });
 
-  it('말하기 안내가 보이는 창에서는 띄우지 않고, 그 안내가 닫혀도 이번 창에서는 띄우지 않는다', async () => {
-    // Given
-    const { result, rerender } = await renderHint({
-      initialProps: { isVoiceHintShown: true, isPrefilled: false },
-    });
-    expect(result.current).toBe(false);
-
-    // When
-    await rerender(BLANK_COMPOSER);
-
-    // Then
-    expect(result.current).toBe(false);
-  });
-
-  it('말하기 안내가 늦게 보인 창에서도 그 뒤로는 띄우지 않는다', async () => {
-    // Given
-    const { result, rerender } = await renderHint();
-    await waitFor(() => expect(result.current).toBe(true));
-
-    // When
-    await rerender({ isVoiceHintShown: true, isPrefilled: false });
-    await rerender(BLANK_COMPOSER);
-
-    // Then
-    expect(result.current).toBe(false);
-  });
-
-  it('제목을 채워 열었거나 바로 말하기로 연 창에서는 띄우지 않는다', async () => {
+  it('제목을 채워 연 창에서는 띄우지 않는다', async () => {
     // When
     const { result } = await renderHint({
-      initialProps: { isVoiceHintShown: false, isPrefilled: true },
+      initialProps: { isPrefilled: true },
     });
 
     // Then

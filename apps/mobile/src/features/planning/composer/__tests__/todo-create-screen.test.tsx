@@ -1,5 +1,6 @@
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
+import { TODO_LIMITS } from '@aido/api/vocabulary';
 import { fail, ok } from '@src/core/errors/result';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
@@ -21,6 +22,7 @@ import {
   createAnalyticsStub,
   createHttpClientStub,
   createPushNotificationGatewayStub,
+  createSpeechRecognizerStub,
   createTestDi,
   createTestQueryClient,
   respondByPath,
@@ -31,7 +33,7 @@ import { layoutSheetRoute } from '@src/testing/layout';
 import { dismissTopSheetByUser } from '@src/testing/mocks/react-native-true-sheet-reanimated';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { TextInput } from 'react-native';
 
 import TodoCreateSheetScreen from '../../../../../app/(app)/todo/new';
@@ -67,14 +69,17 @@ async function renderCreateRoute({ routeParams = {}, todos = [] }: CreateRouteOp
     })),
   });
   const analytics = createAnalyticsStub();
+  const speechRecognizer = createSpeechRecognizerStub();
   const queryClient = createTestQueryClient();
   // 앱 안에서는 내 정보가 이미 있다. 쓰다 닫은 초안을 계정마다 따로 둔다
   queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ id: createCurrentUserDto().userId }));
 
-  const di = createTestDi({ ports: { httpClient, pushNotification, analytics, queryClient } });
+  const di = createTestDi({
+    ports: { httpClient, pushNotification, analytics, speechRecognizer, queryClient },
+  });
   await openCreateRoute(di, routeParams);
 
-  return { di, httpClient, pushNotification, analytics };
+  return { di, httpClient, pushNotification, analytics, speechRecognizer };
 }
 
 /** 닫았다 다시 여는 흐름은 같은 DI(기기 저장소·서버)로 한 번 더 연다 */
@@ -139,19 +144,105 @@ describe('TodoCreateSheetScreen', () => {
     expect(getTrackedEvents(analytics, 'todo_created')).toHaveLength(1);
   });
 
-  it('제목이 비어 있으면 저장 대신 말하기 버튼이 보이고, 쓰기 시작하면 저장으로 바뀐다', async () => {
+  it('제목이 비어 있으면 저장 대신 받아쓰기 버튼이 보이고, 쓰기 시작하면 저장으로 바뀐다', async () => {
     // Given
     await renderCreateRoute();
     await typeTitle('   ');
     expect(screen.queryByTestId('todo-add-submit')).toBeNull();
-    expect(screen.getByTestId('todo-quick-voice-button')).toBeEnabled();
+    expect(screen.getByTestId('todo-add-dictation')).toBeEnabled();
 
     // When
     await typeTitle('우유');
 
     // Then
     expect(screen.getByTestId('todo-add-submit')).toBeEnabled();
-    expect(screen.queryByTestId('todo-quick-voice-button')).toBeNull();
+    expect(screen.queryByTestId('todo-add-dictation')).toBeNull();
+  });
+
+  it('받아쓰는 동안에는 글자가 차도 멈출 수 있고, 다 받아쓰면 AI 없이 날짜와 시각까지 읽어 저장한다', async () => {
+    // Given
+    const { httpClient, speechRecognizer } = await renderCreateRoute();
+    await fireEvent.press(screen.getByTestId('todo-add-dictation'));
+    await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalledTimes(1));
+    await act(async () => speechRecognizer.emit({ type: 'start' }));
+
+    // When
+    await act(async () =>
+      speechRecognizer.emit({
+        type: 'result',
+        transcript: '내일 3시 회의',
+        isFinal: true,
+        segments: [],
+      }),
+    );
+
+    // Then
+    expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('내일 3시 회의');
+    expect(screen.getByRole('button', { name: '말로 입력 멈추기' })).toBeOnTheScreen();
+
+    // When
+    await fireEvent.press(screen.getByTestId('todo-add-dictation'));
+    await act(async () => speechRecognizer.emit({ type: 'end' }));
+    expect(screen.queryByTestId('todo-add-dictation')).toBeNull();
+    await save();
+
+    // Then
+    await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+    expect(httpClient.post).toHaveBeenCalledWith(
+      'v1/todos',
+      expect.objectContaining({
+        title: '회의',
+        startDate: '2026-10-28',
+        scheduledTime: '15:00',
+      }),
+    );
+  });
+
+  describe('말한 글을 채워 열 때', () => {
+    it('직접 쓴 것처럼 날짜와 시각을 읽어 칩으로 보이고 그대로 저장한다', async () => {
+      // Given
+      const { httpClient } = await renderCreateRoute({ routeParams: { title: '내일 3시 회의' } });
+      expect(screen.getByRole('button', { name: '내일' })).toBeOnTheScreen();
+
+      // When
+      await save();
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+      expect(httpClient.post.mock.calls[0]?.[1]).toMatchObject({
+        title: '회의',
+        startDate: '2026-10-28',
+        scheduledTime: '15:00',
+      });
+    });
+
+    it('제목 한도를 넘는 말도 자르지 않고 채우고, 줄일 때까지 저장을 막는다', async () => {
+      // Given
+      const longSpeech = '가'.repeat(TODO_LIMITS.TITLE_MAX_LENGTH + 1);
+
+      // When
+      await renderCreateRoute({ routeParams: { title: longSpeech } });
+
+      // Then
+      expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue(longSpeech);
+      await waitFor(() => expect(screen.getByTestId('todo-add-submit')).toBeDisabled());
+    });
+  });
+
+  it('말로 추가하는 옛 주소로 열면 창을 띄우지 않고 보던 날짜의 할 일 화면으로 돌아가 듣게 한다', async () => {
+    // Given
+    jest.mocked(useLocalSearchParams).mockReturnValue({ date: TODAY, startVoice: '1' });
+
+    // When
+    await renderScreen(<TodoCreateSheetScreen />, { withLocalDate: true });
+
+    // Then
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalledTimes(1));
+    expect(router.dismissTo).toHaveBeenCalledWith(
+      { pathname: '/feed', params: { action: 'add-voice-todo', date: TODAY } },
+      undefined,
+    );
+    expect(screen.queryByPlaceholderText(PLACEHOLDER)).toBeNull();
   });
 
   it('날짜를 내일로 고르고 시간을 정하면 그 날짜와 시각으로 보내고, 시간을 정할 때 알림 권한을 묻는다', async () => {
@@ -688,7 +779,7 @@ describe('TodoCreateSheetScreen', () => {
     });
   });
 
-  it('시트를 열 때 조회는 카테고리·내 정보·요금제·설정을 한 번씩만 부른다', async () => {
+  it('시트를 열 때 조회는 카테고리·내 정보·설정을 한 번씩만 부른다', async () => {
     // Given
     const { httpClient } = await renderCreateRoute();
 
@@ -699,7 +790,6 @@ describe('TodoCreateSheetScreen', () => {
     expect(countGetRequests(httpClient)).toEqual({
       'v1/todo-categories': 1,
       'v1/auth/me': 1,
-      'v1/entitlements': 1,
       'v1/auth/preference': 1,
     });
   });

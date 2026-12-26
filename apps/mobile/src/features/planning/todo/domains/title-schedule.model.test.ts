@@ -6,6 +6,7 @@ import { createDateKey } from '@src/testing/date-key';
 import {
   findTitleSchedule,
   findWrittenScheduleTexts,
+  readScheduleGaps,
   type TitleSchedule,
   TitleSchedulePolicy,
 } from './title-schedule.model';
@@ -921,6 +922,7 @@ describe('findTitleSchedule', () => {
       ['12월 24일 - 26일 여행'],
       ['오늘 내일 중으로 제출'],
       ['3시 - 5시 회의'],
+      ['3시에서 5시 사이 회의'],
       ['요한복음 3:16 읽기'],
       ['16:10 비율 모니터 알아보기'],
       ['스코어 2:10 영상 편집'],
@@ -1416,6 +1418,52 @@ describe('findTitleSchedule', () => {
       expect(reading).toEqual(read(written.subject, '2026-10-29', '15:00'));
     },
   );
+});
+
+describe('readScheduleGaps', () => {
+  const moment = {
+    todayKey: createDateKey('2026-12-30'),
+    nowTime: '10:00',
+    startDate: createDateKey('2026-12-30'),
+  };
+
+  it.each([
+    { title: '금요일까지 보고서', expected: true },
+    { title: '다음 주에 병원', expected: true },
+    { title: '내일 6시 회의', expected: true },
+    { title: '내일 3시부터 5시까지 회의', expected: true },
+    { title: '3시부터 5시까지 회의', expected: false },
+    { title: '내일 3시 회의', expected: false },
+    { title: '장보기', expected: false },
+  ])('"$title"에 옮기지 못한 날짜가 있는지는 $expected다', ({ title, expected }) => {
+    // When
+    const { hasUnreadDate } = readScheduleGaps(title, moment);
+
+    // Then
+    expect(hasUnreadDate).toBe(expected);
+  });
+
+  it.each([
+    { title: '내일 치과 모레 미용실', expected: true },
+    { title: '7시 운동 9시 출근', expected: true },
+    { title: '월요일부터 수요일까지 휴가', expected: false },
+    { title: 'vacation Monday to Wednesday', expected: false },
+    { title: '내일 3시 치과', expected: false },
+  ])('"$title"의 일정이 따로 둘인지는 $expected다', ({ title, expected }) => {
+    // When
+    const { hasSeparateSchedules } = readScheduleGaps(title, moment);
+
+    // Then
+    expect(hasSeparateSchedules).toBe(expected);
+  });
+
+  it('일정으로 읽은 글만 같은 길이로 가린다', () => {
+    // When
+    const { textWithoutSchedule } = readScheduleGaps('매주 월요일, 수요일 운동', moment);
+
+    // Then
+    expect(textWithoutSchedule).toBe('□□□□□□□□□□□ 운동');
+  });
 });
 
 describe('findWrittenScheduleTexts', () => {

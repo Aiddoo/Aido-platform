@@ -1,18 +1,10 @@
 import { createCaptureState, createTranscript } from '../__tests__/voice.fixtures';
 import { VoiceCapturePolicy, createVoiceCaptureState } from './voice-capture.model';
-import { voicePlanSchema } from './voice-plan.model';
 
 const NOW = 100_000;
 
 describe('VoiceCapturePolicy', () => {
   describe('reduceVoiceCapture', () => {
-    const plan = voicePlanSchema.parse({
-      planId: 'plan-1',
-      source: 'quick-voice',
-      actions: [],
-      omittedTodoCount: 0,
-    });
-
     it('준비 → 듣기 시작 순서로 진행한다', () => {
       // Given
       const idle = createVoiceCaptureState();
@@ -119,7 +111,7 @@ describe('VoiceCapturePolicy', () => {
       expect(state.transcript).toEqual({ sentences: ['우유'], interim: '' });
     });
 
-    it('다 말했어요를 누르면 마무리 중이 되고 끝 이벤트에서 계획 중으로 넘어간다', () => {
+    it('다 말했어요를 누르면 마무리 중이 되고 끝 이벤트에서 들은 글자를 넘길 차례가 된다', () => {
       // Given
       const listening = createCaptureState({
         status: 'listening',
@@ -132,12 +124,12 @@ describe('VoiceCapturePolicy', () => {
         type: 'finish',
         at: NOW + 3_000,
       });
-      const planning = VoiceCapturePolicy.reduceVoiceCapture(finalizing, { type: 'end' });
+      const captured = VoiceCapturePolicy.reduceVoiceCapture(finalizing, { type: 'end' });
 
       // Then
       expect(finalizing).toMatchObject({ status: 'finalizing', elapsedMs: 3_000 });
-      expect(planning.status).toBe('planning');
-      expect(planning.transcript.sentences).toEqual(['장보기']);
+      expect(captured.status).toBe('captured');
+      expect(captured.transcript.sentences).toEqual(['장보기']);
     });
 
     it('말이 없었으면 서버를 부르지 않고 처음으로 돌아간다', () => {
@@ -227,7 +219,7 @@ describe('VoiceCapturePolicy', () => {
       // Then
       expect(afterError.status).toBe('finalizing');
       expect(afterEnd).toMatchObject({
-        status: 'planning',
+        status: 'captured',
         transcript: { sentences: ['내일 아침 8시에 영양제 먹기'], interim: '' },
       });
     });
@@ -307,54 +299,19 @@ describe('VoiceCapturePolicy', () => {
       expect(states.map(({ status }) => status)).toEqual(['listening', 'preparing']);
     });
 
-    it('계획에 실패해도 글자는 그대로 두고 다시 시도할 수 있다', () => {
+    it('들은 쪽이 글자를 가져가거나 그만두면 처음 상태로 돌아가 글자를 비운다', () => {
       // Given
-      const planning = createCaptureState({
-        status: 'planning',
+      const captured = createCaptureState({
+        status: 'captured',
         transcript: createTranscript({ sentences: ['장보기'] }),
       });
 
       // When
-      const failed = VoiceCapturePolicy.reduceVoiceCapture(planning, { type: 'plan-failed' });
+      const taken = VoiceCapturePolicy.reduceVoiceCapture(captured, { type: 'taken' });
+      const cancelled = VoiceCapturePolicy.reduceVoiceCapture(captured, { type: 'cancel' });
 
       // Then
-      expect(failed).toMatchObject({ status: 'failed', reason: 'planning-failed' });
-      expect(VoiceCapturePolicy.canRetryPlanning(failed)).toBe(true);
-      expect(VoiceCapturePolicy.canResume(failed)).toBe(false);
-    });
-
-    it('계획 실패 뒤 다시 시도하면 같은 글자로 계획 중이 된다', () => {
-      // Given
-      const failed = createCaptureState({
-        status: 'failed',
-        reason: 'planning-failed',
-        transcript: createTranscript({ sentences: ['장보기'] }),
-      });
-
-      // When
-      const state = VoiceCapturePolicy.reduceVoiceCapture(failed, { type: 'retry-plan' });
-
-      // Then
-      expect(state.status).toBe('planning');
-      expect(state.transcript.sentences).toEqual(['장보기']);
-    });
-
-    it('계획이 끝나면 처음 상태로 돌아가고 취소하면 글자도 비운다', () => {
-      // Given
-      const planning = createCaptureState({
-        status: 'planning',
-        transcript: createTranscript({ sentences: ['장보기'] }),
-      });
-
-      // When
-      const planned = VoiceCapturePolicy.reduceVoiceCapture(planning, {
-        type: 'planned',
-        result: null,
-      });
-      const cancelled = VoiceCapturePolicy.reduceVoiceCapture(planning, { type: 'cancel' });
-
-      // Then
-      expect(planned).toEqual(createVoiceCaptureState());
+      expect(taken).toEqual(createVoiceCaptureState());
       expect(cancelled).toEqual(createVoiceCaptureState());
     });
 
@@ -369,36 +326,7 @@ describe('VoiceCapturePolicy', () => {
       expect(state).toBe(idle);
     });
 
-    it('계획이 오면 들은 글자를 든 채 고르는 단계로 넘어간다', () => {
-      // Given
-      const transcript = createTranscript({ sentences: ['내일 장보기'] });
-      const planning = createCaptureState({ status: 'planning', transcript });
-
-      // When
-      const next = VoiceCapturePolicy.reduceVoiceCapture(planning, {
-        type: 'planned',
-        result: { plan, isCharged: false },
-      });
-
-      // Then
-      expect(next).toMatchObject({ status: 'review', plan, isCharged: false, transcript });
-    });
-
-    it('고르는 단계는 듣는 중이 아니라 닫을 때 인식기를 끊지 않는다', () => {
-      // Given
-      const planning = createCaptureState({ status: 'planning' });
-
-      // When
-      const next = VoiceCapturePolicy.reduceVoiceCapture(planning, {
-        type: 'planned',
-        result: { plan, isCharged: true },
-      });
-
-      // Then
-      expect(VoiceCapturePolicy.isActive(next)).toBe(false);
-    });
-
-    it('들은 글자가 있으면 실패 상태에서도 여기까지 정리로 넘어간다', () => {
+    it('들은 글자가 있으면 실패 상태에서도 여기까지 넘긴다', () => {
       // Given
       const failed = createCaptureState({
         status: 'failed',
@@ -410,24 +338,8 @@ describe('VoiceCapturePolicy', () => {
       const next = VoiceCapturePolicy.reduceVoiceCapture(failed, { type: 'finish', at: 0 });
 
       // Then
-      expect(next.status).toBe('planning');
+      expect(next.status).toBe('captured');
       expect(VoiceCapturePolicy.canFinish(failed)).toBe(true);
-    });
-
-    it('계획 실패는 끝내기가 아니라 다시 정리로만 이어진다', () => {
-      // Given
-      const failed = createCaptureState({
-        status: 'failed',
-        reason: 'planning-failed',
-        transcript: createTranscript({ sentences: ['들은 말'] }),
-      });
-
-      // When
-      const next = VoiceCapturePolicy.reduceVoiceCapture(failed, { type: 'finish', at: 0 });
-
-      // Then
-      expect(next).toBe(failed);
-      expect(VoiceCapturePolicy.canFinish(failed)).toBe(false);
     });
 
     it('이어 받은 글자와 시간에서 듣기를 시작한다', () => {
@@ -525,7 +437,7 @@ describe('VoiceCapturePolicy', () => {
       ['not-allowed', true],
       ['service-not-allowed', true],
       ['language-not-supported', false],
-      ['planning-failed', false],
+      ['network', false],
     ] as const)('%s로 실패했으면 %s다', (reason, expected) => {
       // Given
       const failed = createCaptureState({ status: 'failed', reason });
@@ -539,11 +451,11 @@ describe('VoiceCapturePolicy', () => {
   });
 
   describe('isWrappingUp', () => {
-    it('듣기를 마무리하거나 정리하는 중에만 마무리 중으로 본다', () => {
+    it('듣기를 마무리하거나 글자를 넘기는 동안에만 마무리 중으로 본다', () => {
       // Given
       const states = [
         createCaptureState({ status: 'finalizing' }),
-        createCaptureState({ status: 'planning' }),
+        createCaptureState({ status: 'captured' }),
         createCaptureState({ status: 'paused', cause: 'app-background' }),
       ];
 
@@ -590,46 +502,6 @@ describe('VoiceCapturePolicy', () => {
 
       // Then
       expect(results).toEqual([false, true, false]);
-    });
-  });
-
-  describe('hasReachedCaptureLimit', () => {
-    const LIMIT_SECONDS = 90;
-    const causes = ['limit', 'user', 'interrupted', 'app-background'] as const;
-
-    it.each(
-      causes.flatMap((cause) => [
-        { cause, elapsedMs: 89_999, expected: false },
-        { cause, elapsedMs: 90_000, expected: true },
-        { cause, elapsedMs: 120_000, expected: true },
-      ]),
-    )(
-      '$cause로 $elapsedMs ms에 멈추면 남은 시간이 없을 때만 말로 메모하기를 제안한다($expected)',
-      ({ cause, elapsedMs, expected }) => {
-        // Given
-        const paused = createCaptureState({ status: 'paused', cause, elapsedMs });
-
-        // When
-        const offers = VoiceCapturePolicy.hasReachedCaptureLimit(paused, LIMIT_SECONDS);
-
-        // Then
-        expect(offers).toBe(expected);
-      },
-    );
-
-    it('듣는 중에는 시간을 다 써도 제안하지 않는다', () => {
-      // Given
-      const listening = createCaptureState({
-        status: 'listening',
-        listeningSince: NOW,
-        elapsedMs: 90_000,
-      });
-
-      // When
-      const offers = VoiceCapturePolicy.hasReachedCaptureLimit(listening, LIMIT_SECONDS);
-
-      // Then
-      expect(offers).toBe(false);
     });
   });
 
@@ -750,31 +622,34 @@ describe('VoiceCapturePolicy', () => {
     });
   });
 
-  describe('isChargedReview', () => {
-    const planned = (isCharged: boolean) =>
-      VoiceCapturePolicy.reduceVoiceCapture(createCaptureState({ status: 'planning' }), {
-        type: 'planned',
-        result: {
-          plan: voicePlanSchema.parse({
-            planId: 'plan-1',
-            source: 'quick-voice',
-            actions: [],
-            omittedTodoCount: 0,
-          }),
-          isCharged,
-        },
-      });
+  describe('findProblem', () => {
+    it.each([
+      ['not-allowed', 'permission-off'],
+      ['service-not-allowed', 'recognizer-missing'],
+      ['language-not-supported', 'language-missing'],
+      ['network', 'offline'],
+      ['audio-capture', null],
+      ['preparing-timeout', null],
+    ] as const)('%s로 실패하면 알릴 까닭은 %s다', (reason, expected) => {
+      // Given
+      const failed = createCaptureState({ status: 'failed', reason });
 
-    it('횟수를 쓴 고르기 단계만 떠나면 잃는 것이 있다', () => {
       // When
-      const results = [
-        VoiceCapturePolicy.isChargedReview(planned(true)),
-        VoiceCapturePolicy.isChargedReview(planned(false)),
-        VoiceCapturePolicy.isChargedReview(createCaptureState({ status: 'planning' })),
-      ];
+      const problem = VoiceCapturePolicy.findProblem(failed);
 
       // Then
-      expect(results).toEqual([true, false, false]);
+      expect(problem).toBe(expected);
+    });
+
+    it('실패하지 않았으면 알릴 까닭이 없다', () => {
+      // Given
+      const captured = createCaptureState({ status: 'captured' });
+
+      // When
+      const problem = VoiceCapturePolicy.findProblem(captured);
+
+      // Then
+      expect(problem).toBeNull();
     });
   });
 
@@ -839,20 +714,13 @@ describe('VoiceCapturePolicy', () => {
   });
 
   describe('세션이 상태로 정하는 판단', () => {
-    const plan = voicePlanSchema.parse({
-      planId: 'plan-1',
-      source: 'quick-voice',
-      actions: [],
-      omittedTodoCount: 0,
-    });
     const STATES = [
       { status: 'idle' },
       { status: 'preparing' },
       { status: 'listening', listeningSince: NOW },
       { status: 'paused', cause: 'user' },
       { status: 'finalizing' },
-      { status: 'planning' },
-      { status: 'review', plan, isCharged: false },
+      { status: 'captured' },
       { status: 'failed', reason: 'client' },
     ] as const;
 
@@ -881,7 +749,7 @@ describe('VoiceCapturePolicy', () => {
     });
 
     describe('shouldReportCancel', () => {
-      it('듣기를 연 뒤의 취소만 결과로 남기고 처음 상태와 고르는 단계의 취소는 남기지 않는다', () => {
+      it('듣기를 연 뒤의 취소만 결과로 남기고 처음 상태와 다 들은 뒤의 취소는 남기지 않는다', () => {
         // When
         const reported = STATES.filter((input) =>
           VoiceCapturePolicy.shouldReportCancel(createCaptureState(input)),
@@ -893,7 +761,6 @@ describe('VoiceCapturePolicy', () => {
           'listening',
           'paused',
           'finalizing',
-          'planning',
           'failed',
         ]);
       });
@@ -931,8 +798,8 @@ describe('VoiceCapturePolicy', () => {
         { from: { status: 'preparing' }, to: { status: 'idle' }, expected: true },
         { from: { status: 'failed', reason: 'unknown' }, to: { status: 'idle' }, expected: true },
         { from: { status: 'idle' }, to: { status: 'idle' }, expected: false },
-        { from: { status: 'planning' }, to: { status: 'idle' }, expected: false },
-        { from: { status: 'finalizing' }, to: { status: 'planning' }, expected: false },
+        { from: { status: 'captured' }, to: { status: 'idle' }, expected: false },
+        { from: { status: 'finalizing' }, to: { status: 'captured' }, expected: false },
       ] as const)(
         '$from.status에서 $to.status가 되면 들은 글자 없이 끝났는지는 $expected다',
         ({ from, to, expected }) => {

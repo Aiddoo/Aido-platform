@@ -2,7 +2,6 @@ import { Text } from '@src/shared/ui';
 import { renderScreen } from '@src/testing/render';
 import { act, screen } from '@testing-library/react-native';
 
-import { createCaptureState } from '../__tests__/voice.fixtures';
 import { VoiceTranscriptPolicy } from '../domains/voice-transcript.model';
 import { createVoiceCaptureStore, type VoiceCaptureStore } from '../stores/voice-capture.store';
 import { useVoiceCaptureState } from './use-voice-capture-state';
@@ -29,9 +28,9 @@ function TranscriptReader({ store, onRender }: ReaderProps) {
 describe('useVoiceCaptureState', () => {
   it('조각 글자가 와도 상태만 읽는 쪽은 다시 그리지 않고, 같은 글자가 다시 오면 글자를 읽는 쪽도 그리지 않는다', async () => {
     // Given
-    const store = createVoiceCaptureStore(
-      createCaptureState({ status: 'listening', listeningSince: 0 }),
-    );
+    const store = createVoiceCaptureStore();
+    store.dispatch({ type: 'prepare' });
+    store.dispatch({ type: 'start', at: 0 });
     const onStatusRender = jest.fn();
     const onTranscriptRender = jest.fn();
     await renderScreen(

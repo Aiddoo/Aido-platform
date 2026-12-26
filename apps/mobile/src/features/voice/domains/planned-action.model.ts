@@ -1,7 +1,9 @@
 import { ACTION_PLAN_LIMITS, TODO_ITEM_LIMITS, TODO_VISIBILITIES } from '@aido/api/vocabulary';
 import { todoRepeatSchema } from '@src/features/planning/todo/domains/todo-repeat.model';
-import { dateKeyFieldSchema } from '@src/shared/date/date-key';
+import { type DateKey, dateKeyFieldSchema } from '@src/shared/date/date-key';
 import { z } from 'zod';
+
+const { ACTION_TITLE_MAX_LENGTH: TITLE_MAX_LENGTH } = ACTION_PLAN_LIMITS;
 
 const plannedActionIdSchema = z.string().min(1);
 
@@ -53,6 +55,36 @@ export function getPlannedCategoryId(
   return categoryId ?? fallbackCategoryId;
 }
 
+/** 말 한마디에서 할 일이 하나뿐이라 자리를 나눌 이름이 없다. 늘 같아야 다시 보낸 요청이 같은 요청이다 */
+const SPOKEN_ACTION_ID = 'spoken';
+
+/** 휴대폰이 읽은 할 일 하나. 카테고리와 공개 범위는 저장할 때 기본값을 쓴다 */
+export function createSpokenTodo(
+  spoken: Pick<PlannedTodo, 'title' | 'startDate' | 'scheduledTime' | 'repeat'>,
+): PlannedTodo {
+  return {
+    ...spoken,
+    type: 'create-todo',
+    actionId: SPOKEN_ACTION_ID,
+    endDate: null,
+    visibility: null,
+    items: [],
+    categoryId: null,
+    duplicateOfTodoId: null,
+  };
+}
+
+/** 메모가 없어졌다. 적어 둔 내용이 한 줄이면 그대로, 길면 메모 제목으로 할 일을 만든다. 서버가 새 앱에 주는 것과 같다 */
+function toMemoTodo({ actionId, title, content }: PlannedMemo, startDate: DateKey) {
+  const isOneLine = !content.includes('\n') && content.length <= TITLE_MAX_LENGTH;
+  const [firstLine = content] = content.split('\n');
+  const todoTitle = isOneLine || title === '' ? firstLine.slice(0, TITLE_MAX_LENGTH) : title;
+  return {
+    ...createSpokenTodo({ title: todoTitle, startDate, scheduledTime: null, repeat: null }),
+    actionId,
+  };
+}
+
 export const PlannedActionPolicy = {
   isTodoAction(action: PlannedAction): action is PlannedTodo {
     return action.type === 'create-todo';
@@ -60,5 +92,22 @@ export const PlannedActionPolicy = {
 
   isDuplicateAction(action: PlannedAction): boolean {
     return this.isTodoAction(action) && action.duplicateOfTodoId != null;
+  },
+
+  toTodo(action: PlannedAction, startDate: DateKey): PlannedTodo {
+    return this.isTodoAction(action) ? action : toMemoTodo(action, startDate);
+  },
+
+  withoutRepeat(action: PlannedAction): PlannedAction {
+    return this.isTodoAction(action) ? { ...action, repeat: null } : action;
+  },
+
+  /** 고른 카테고리가 그 사이 지워졌다 */
+  isCategoryMissing(action: PlannedAction, categoryIds: readonly number[]): boolean {
+    return (
+      this.isTodoAction(action) &&
+      action.categoryId != null &&
+      !categoryIds.includes(action.categoryId)
+    );
   },
 };

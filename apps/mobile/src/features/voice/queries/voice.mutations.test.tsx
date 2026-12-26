@@ -11,6 +11,7 @@ import {
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
+import { toInstant } from '@src/shared/date/instant';
 import { NetworkError } from '@src/shared/errors';
 import { Button } from '@src/shared/ui';
 import {
@@ -102,7 +103,11 @@ describe('useCreateQuickPlanMutationOptions', () => {
       <Button
         onPress={() =>
           mutation.mutate({
-            input: { text: '내일 장보기', source: 'quick-voice' },
+            input: {
+              text: '내일 장보기',
+              source: 'quick-voice',
+              spokenAt: toInstant('2026-11-05T03:00:00.000Z'),
+            },
             fingerprint: 'f',
             idempotencyKey: 'key-1',
             signal,

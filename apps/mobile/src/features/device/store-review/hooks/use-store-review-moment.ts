@@ -1,6 +1,7 @@
 import {
   useAppLifecycle,
   useLogger,
+  useSpeechRecognizer,
   useStoreReviewService,
 } from '@src/bootstrap/providers/di-context';
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
@@ -22,12 +23,13 @@ interface StoreReviewMomentActions {
   requestReviewAt: (moment: StoreReviewMoment) => Promise<void>;
 }
 
-// 기다리는 동안 순간을 만든 화면이 내려가거나 시트·키보드가 올라오거나 앱이 백그라운드로 가면 요청하지 않는다
+// 기다리는 동안 순간을 만든 화면이 내려가거나 시트·키보드가 올라오거나 말하기를 듣거나 앱이 백그라운드로 가면 요청하지 않는다
 export function useStoreReviewMoment(): StoreReviewMomentActions {
   const queryClient = useQueryClient();
   const navigation = useNavigation();
   const logger = useLogger();
   const appLifecycle = useAppLifecycle();
+  const speechRecognizer = useSpeechRecognizer();
   const storeReviewService = useStoreReviewService();
   const { trackEvent } = useTrack();
   const todayKey = useTodayKey();
@@ -65,14 +67,17 @@ export function useStoreReviewMoment(): StoreReviewMomentActions {
     const controller = new AbortController();
     pendingRequestRef.current = controller;
     await storeReviewService
-      .requestReviewAt({ accountId, moment }, (delayMs) =>
-        waitForSettledScreen({
+      .requestReviewAt({ accountId, moment }, (delayMs) => {
+        // 듣는 동안에는 소리 크기가 끊임없이 오므로 하나라도 오면 마이크를 쓰는 중이다
+        const unsubscribe = speechRecognizer.subscribe(() => controller.abort());
+
+        return waitForSettledScreen({
           delayMs,
           signal: controller.signal,
           appLifecycle,
           isScreenReady: () => navigation.isFocused() && !KeyboardController.isVisible(),
-        }),
-      )
+        }).finally(unsubscribe);
+      })
       .then((outcome) => {
         logger.debug(STORE_REVIEW_LOG_EVENT.REQUEST_SETTLED, { moment, outcome });
         if (outcome === 'requested') {

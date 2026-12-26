@@ -42,11 +42,6 @@ import {
   type WrittenDelayRule,
   type WrittenRepeatRule,
 } from './title-schedule-grammar.model';
-import {
-  findWrittenSchedule,
-  type TitleScheduleClock,
-  type WrittenSchedule,
-} from './written-schedule.model';
 
 const WEEKDAY_BY_LETTER = new Map<string, DayOfWeek>([
   ['일', 'SUN'],
@@ -140,7 +135,7 @@ const NEIGHBOR_DATES = {
   after: new RegExp(`^\\s*(?:[,·~-]\\s*)?(?:${DAY_WORD})|^\\s*[~-]\\s*\\d{1,2}(?![\\d:시])`, 'u'),
 };
 const TIME_RANGE = {
-  before: /\d(시|:\d{2})(\s*[~-]|이?나)\s*$/u,
+  before: /\d(시|:\d{2})(\s*[~-]|이?나|에서)\s*$/u,
   after: /^\s*[~-]\s*(오전|오후)?\s?\d|^\s(오전|오후)?\s?\d{1,2}(시(?!간)|:\d)/u,
 };
 
@@ -352,6 +347,22 @@ const SPOKEN_TIME = timeWord(
 const DIGITAL_TIME = timeWord(
   `(이따가?\\s?)?(?:(${PERIOD})\\s?)?(\\d{1,2}):(\\d{2})(?:(쯤에?|경에?|에)|부터|${OPEN_END})?`,
 );
+const CLOCK_HOUR = `(?:(?:${PERIOD})\\s?)?(?:\\d{1,2}|${NUMBER_WORD})\\s?시(?:\\s?(?:반|\\d{1,2}분))?`;
+const TIME_SPAN = new RegExp(
+  `(^|[\\s,])(${CLOCK_HOUR}\\s?(?:부터|에서)\\s?${CLOCK_HOUR}\\s?(?:까지|사이에?))(?=[\\s,.!?]|$)`,
+  'u',
+);
+// 이름으로도 쓰는 말이라 때를 나타내는 조사가 붙었을 때만 본다("크리스마스 선물 사기"는 언제인지 쓴 글이 아니다)
+const VAGUE_DAY = new RegExp(
+  `(^|[\\s,])((?:${[
+    '(?:지난|저번|이번|다음|다다음)\\s?(?:주말?|달)|다?담주|다?담달',
+    '(?:작|올|내|내후|후)년|올해|\\d{4}년',
+    '\\d{1,2}월(?:\\s?(?:초|중순|말))?|[월연]\\s?[초말]',
+    '주말|주중|평일',
+    '(?:크리스마스|성탄절|추석|설날?|구정|신정|명절|연휴|어린이날|어버이날|스승의\\s?날|삼일절|현충일|광복절|개천절|한글날|[가-힣]+데이)(?:\\s?(?:이브|전날|당일))?',
+  ].join('|')})(?:에는?|엔|까지|부터|쯤에?|중에|안에))(?=[\\s,.!?]|$)`,
+  'u',
+);
 const NOON = timeWord('(?:낮\\s?)?정오에?');
 // 오전·낮은 빼고 읽어도 시각이 맞고, 아침·저녁은 식사일 수 있어 `dayPartHints`가 제목에 남긴 채 읽는다
 const SEPARATE_PERIOD = '밤|새벽|오후';
@@ -452,7 +463,7 @@ function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | 
   };
 }
 
-const GRAMMAR: TitleGrammar = {
+const KOREAN_TITLE_GRAMMAR: TitleGrammar = {
   repeatRules: REPEAT_RULES,
   dateRules: [...RELATIVE_DATE_RULES, ...CALENDAR_DATE_RULES, ...WEEKDAY_DATE_RULES],
   delayRules: DELAY_RULES,
@@ -461,11 +472,18 @@ const GRAMMAR: TitleGrammar = {
   isDateLeftUnread: (title) => UNREAD_DATE.test(title),
   neighborDates: NEIGHBOR_DATES,
   timeRange: TIME_RANGE,
+  timeSpan: TIME_SPAN,
+  spanJoin: /^\s*(?:부터|에서|[~-])\s*$/u,
+  vagueDay: VAGUE_DAY,
   dayPartHints: {
     morning: /(^|\s)(아침|새벽|기상|조식|모닝)/u,
     evening: /(^|\s)(저녁|밤|퇴근|회식|야식|석식|술)/u,
   },
 };
+
+export function getKoreanTitleGrammar(): TitleGrammar {
+  return KOREAN_TITLE_GRAMMAR;
+}
 
 const SYLLABLE_START = 0xac_00;
 const SYLLABLE_END = 0xd7_a3;
@@ -506,12 +524,4 @@ export function findKoreanTextBeforeUnfinishedWord(title: string): TextBeforeUnf
   }
   const text = (findTextBeforeFinal(title) ?? title).replace(MEANINGLESS_ENDING, '');
   return text === title ? null : { text, isPartOfLastWord: true };
-}
-
-/** 한국어 제목에서 날짜·시각·반복을 읽는다. 애매하면 읽지 않는다 */
-export function findKoreanWrittenSchedule(
-  title: string,
-  clock: TitleScheduleClock,
-): WrittenSchedule | null {
-  return findWrittenSchedule(title, clock, GRAMMAR);
 }

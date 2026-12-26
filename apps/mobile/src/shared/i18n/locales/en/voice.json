@@ -4,59 +4,95 @@
     "en": "English"
   },
   "button": {
-    "label": "Speak to add"
+    "label": "Speak to add a to-do"
   },
   "dictation": {
     "start": "Dictate",
     "stop": "Stop dictating"
   },
-  "info": {
-    "label": "Make to-dos with AI",
-    "title": "Talk, and AI splits it into to-dos",
-    "description": "Tap the mic and say what you want to do. Dates, times, and repeats are filled in for you.",
-    "examples": "It understands \"every day,\" \"Mon Wed Fri,\" \"all next week,\" and \"just for me.\"",
-    "remaining": "{{amount}} left this month",
-    "notCharged": "If it fails, it doesn't count"
-  },
   "coach": {
-    "quickStart": "Say it and AI fills in the date and time"
+    "title": "Talk to the cat",
+    "description": "Say what you need to do and the date and time are filled in. Press and hold to record longer."
   },
   "listening": {
     "languageChangeFailed": "Couldn't switch languages. We'll keep listening in the current one.",
-    "prompt": "Go ahead, we're listening",
-    "done": "Done",
-    "resume": "Keep talking",
-    "pausedHint": "Paused for a moment. Keep talking?",
-    "autoFinishHint": "We'll wrap up when you pause"
+    "prompt": "Speak now",
+    "autoFinish": "We'll wrap up when you pause",
+    "example": "Try: Dentist tomorrow at 3 pm"
   },
-  "planning": {
-    "cancel": "Cancel and type",
-    "title": "Splitting into to-dos…"
-  },
-  "review": {
-    "restart": "Say it again",
+  "actions": {
     "typeInstead": "Type instead",
-    "leaveTitle": "Close this plan?",
-    "leaveDescription": "You won't be able to see this plan again.",
-    "leaveDescriptionCharged": "You won't be able to see this plan again, and the use won't be returned.",
-    "leaveCancel": "Keep choosing"
+    "stop": "Stop",
+    "finish": "I'm done",
+    "recordLong": "Record a long one",
+    "cancelSplit": "Cancel and type",
+    "sayAgain": "Say it again",
+    "reopen": "Reopen",
+    "addAsOne": {
+      "several-todos": "Keep as one",
+      "unread-date": "Add for today"
+    },
+    "split": {
+      "several-todos": "Split them",
+      "unread-date": "Read the date"
+    },
+    "splitAgain": {
+      "several-todos": "Split again",
+      "unread-date": "Read the date"
+    },
+    "addAgain": "Try again",
+    "addOnce": "Add just once",
+    "finishHere": "Wrap up here",
+    "continueAsNote": "Continue as a recording"
   },
-  "failed": {
-    "keptText": "We kept what we heard. Keep talking or edit it yourself.",
-    "typedTextKept": "Your text stays as typed. What we heard wasn't added to it.",
-    "nothingHeard": "We haven't heard anything yet. Keep talking or type it yourself.",
-    "consentRequired": "AI consent is needed to sort this out. What we heard is still here.",
-    "resume": "Keep talking",
-    "retry": "Try again",
-    "permissionOff": "The microphone or speech recognition is off. Turn it on in Settings to speak again.",
-    "permissionOffMac": "The microphone or speech recognition is off. On your Mac, turn on Aido in System Settings > Privacy & Security."
+  "progress": {
+    "several-todos": "Untangling one by one",
+    "unread-date": "Reading the date",
+    "adding": "Writing it down"
   },
-  "limit": {
-    "title": "That's a long one",
-    "description": "Everything so far is saved. Turn it into to-dos now, or keep talking in a voice note.",
-    "titleEmpty": "We haven't heard anything yet",
-    "descriptionEmpty": "You can keep talking in a voice note.",
-    "finish": "Make to-dos now",
-    "continueAsNote": "Continue as a voice note"
+  "added": {
+    "one": "{{schedule}} · {{title}}",
+    "whole": "{{schedule}} · Added as one to-do",
+    "several_one": "Added {{count}} to-do",
+    "several_other": "Added {{count}} to-dos",
+    "undoFailed": "Couldn't undo that"
+  },
+  "reopenable": {
+    "set-aside": "Not added",
+    "earlier": "We kept what you said earlier"
+  },
+  "credit": {
+    "use": "Uses 1 AI credit",
+    "useWithRemaining": "1 AI credit · {{amount}} left",
+    "confirming": "Checking your subscription"
+  },
+  "note": {
+    "heardKept": "What you said is still here",
+    "ask": {
+      "several-todos": "Sounds like several to-dos",
+      "unread-date": "AI needs to read this date"
+    },
+    "quotaUsedUp": "You've used all {{amount}} AI credits this month",
+    "splitOffline": "You're offline",
+    "splitFailed": "Couldn't sort that out",
+    "addFailed": "Couldn't save your to-do",
+    "repeatLimit": "You can have up to {{amount}} repeats",
+    "tooLong": "That's a long one",
+    "tooLongForSplit": "Continue as a recording and we can sort it out"
+  },
+  "mic": {
+    "title": {
+      "nothing-heard": "We didn't hear anything",
+      "permission-off": "The microphone is off",
+      "recognizer-missing": "Voice input isn't available",
+      "language-missing": "We can't listen in this language",
+      "offline": "You're offline"
+    },
+    "hint": {
+      "permission-off": "You can turn it on in Settings",
+      "permission-off-mac": "On your Mac, turn on Aido in System Settings > Privacy & Security.",
+      "recognizer-missing": "This phone doesn't have speech recognition",
+      "language-missing": "Switch languages and try again"
+    }
   }
 }

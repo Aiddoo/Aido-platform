@@ -46,9 +46,10 @@ import { VoiceRecordingIntakeSession } from '../services/voice-recording-intake.
 import { useHoldRecordings } from './use-hold-recordings';
 import { useSpeechEvent } from './use-speech-event';
 import { type VoiceCaptureControls, useVoiceCaptureSession } from './use-voice-capture-session';
+import { useVoiceCaptureState } from './use-voice-capture-state';
 import { useVoiceCaptureTelemetry } from './use-voice-capture-telemetry';
 
-type VoiceNoteEntry = Extract<VoiceCaptureEntry, 'quick_voice_upgrade'>;
+type VoiceNoteEntry = Exclude<VoiceCaptureEntry, 'add_todo_sheet'>;
 
 /** 초안을 바로 쓸지(`now`), 잦은 변화를 모아 쓸지(`later`) */
 type PersistTiming = 'later' | 'now';
@@ -125,6 +126,7 @@ export function useVoiceNoteRecording({
         onHandedOff: () => onFinished(baseNote.draftId),
       }),
   });
+  const state = useVoiceCaptureState(capture.store, (current) => current);
   const captions = useVoiceNoteCaptions({
     seedNote,
     getElapsedMs: session.getElapsedMs,
@@ -147,8 +149,8 @@ export function useVoiceNoteRecording({
     persistRef.current = persist;
   });
   useNoteSpeechEvents({ getElapsedMs: session.getElapsedMs, captions, intake });
-  useFlushDraftWhenStopped({ status: capture.state.status, onStopped: () => persist('now') });
-  useEmptyRecordingNotice({ state: capture.state, intake, onEmpty });
+  useFlushDraftWhenStopped({ status: state.status, onStopped: () => persist('now') });
+  useEmptyRecordingNotice({ state, intake, onEmpty });
   const start = useStartRecording({
     accountId,
     entry,
@@ -158,7 +160,7 @@ export function useVoiceNoteRecording({
   });
 
   const recording: VoiceNoteRecordingView = {
-    state: capture.state,
+    state,
     level: capture.level,
     draftId: baseNote.draftId,
     sentences: captions.sentences,
@@ -222,13 +224,13 @@ interface HandOffFinishedNoteOptions {
   onHandedOff: () => void;
 }
 
-/** 말로 메모하기는 고르는 단계가 없다. 녹음 파일까지 받아 초안을 저장하고 넘긴 뒤 계획 없이(null) 처음으로 돌아간다 */
+/** 말로 메모하기는 고르는 단계가 없다. 녹음 파일까지 받아 초안을 저장하고 넘긴다 */
 async function handOffFinishedNote({
   intake,
   persistRef,
   isUnmountedRef,
   onHandedOff,
-}: HandOffFinishedNoteOptions): Promise<null> {
+}: HandOffFinishedNoteOptions): Promise<void> {
   await intake.waitUntilSettled();
   persistRef.current('now');
   intake.handOff();
@@ -236,7 +238,6 @@ async function handOffFinishedNote({
   if (!isUnmountedRef.current) {
     onHandedOff();
   }
-  return null;
 }
 
 interface UseRecordingIntakeOptions {

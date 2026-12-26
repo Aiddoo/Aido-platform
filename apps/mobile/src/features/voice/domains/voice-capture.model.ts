@@ -3,7 +3,6 @@ import { SECOND_MS } from '@src/shared/constants/time-units';
 import { match, P } from 'ts-pattern';
 import { z } from 'zod';
 
-import { voicePlanSchema } from './voice-plan.model';
 import {
   createVoiceTranscript,
   type SpeechResult,
@@ -21,7 +20,6 @@ type SpeechErrorCode = (typeof SPEECH_ERROR_CODES)[number];
 const voiceCaptureFailureReasonSchema = z.enum([
   ...SPEECH_ERROR_CODES,
   ...RECOGNIZER_UNRESPONSIVE_REASONS,
-  'planning-failed',
 ]);
 export type VoiceCaptureFailureReason = z.infer<typeof voiceCaptureFailureReasonSchema>;
 
@@ -42,12 +40,6 @@ const captureBaseSchema = z.object({
   pauseCount: z.int().nonnegative(),
 });
 
-const capturedPlanSchema = z.object({
-  plan: voicePlanSchema,
-  isCharged: z.boolean(),
-});
-export type CapturedPlan = z.infer<typeof capturedPlanSchema>;
-
 // 어느 상태에서도 들은 글자(transcript)는 지우지 않는다
 export const voiceCaptureStateSchema = z.discriminatedUnion('status', [
   captureBaseSchema.extend({ status: z.literal('idle') }),
@@ -55,14 +47,17 @@ export const voiceCaptureStateSchema = z.discriminatedUnion('status', [
   captureBaseSchema.extend({ status: z.literal('listening'), listeningSince: z.number() }),
   captureBaseSchema.extend({ status: z.literal('paused'), cause: voicePauseCauseSchema }),
   captureBaseSchema.extend({ status: z.literal('finalizing') }),
-  captureBaseSchema.extend({ status: z.literal('planning') }),
-  captureBaseSchema.extend(capturedPlanSchema.shape).extend({ status: z.literal('review') }),
+  // 마지막 글자까지 받았다. 들은 쪽이 글자를 가져갈 때까지 들고 있다
+  captureBaseSchema.extend({ status: z.literal('captured') }),
   captureBaseSchema.extend({
     status: z.literal('failed'),
     reason: voiceCaptureFailureReasonSchema,
   }),
 ]);
 export type VoiceCaptureState = z.infer<typeof voiceCaptureStateSchema>;
+
+/** 마이크를 쓰지 못한 까닭 */
+export type MicProblem = 'permission-off' | 'recognizer-missing' | 'language-missing' | 'offline';
 
 export interface VoiceCaptureSeed {
   transcript: VoiceTranscript;
@@ -80,9 +75,8 @@ export type VoiceCaptureEvent =
   /** `isStopRequested`: 이 구간은 앱이 이미 stop을 불렀다 */
   | { type: 'error'; code: SpeechErrorCode; at: number; isStopRequested?: boolean }
   | { type: 'unresponsive'; reason: RecognizerUnresponsiveReason; at: number }
-  | { type: 'planned'; result: CapturedPlan | null }
-  | { type: 'plan-failed' }
-  | { type: 'retry-plan' }
+  /** 들은 쪽이 글자를 가져갔다 */
+  | { type: 'taken' }
   | { type: 'cancel' };
 
 export function createVoiceCaptureState(): VoiceCaptureState {
@@ -113,7 +107,7 @@ function toFailed(
   };
 }
 
-// 결과 없이 끝나면 서버를 부르지 않는다
+// 들은 글자가 없으면 넘길 것이 없어 처음으로 간다
 function toFinalized(state: VoiceCaptureState): VoiceCaptureState {
   const { elapsedMs, pauseCount } = state;
   const transcript = VoiceTranscriptPolicy.withInterimFinalized(state.transcript);
@@ -121,7 +115,7 @@ function toFinalized(state: VoiceCaptureState): VoiceCaptureState {
     transcript,
     elapsedMs,
     pauseCount,
-    status: VoiceTranscriptPolicy.isTranscriptEmpty(transcript) ? 'idle' : 'planning',
+    status: VoiceTranscriptPolicy.isTranscriptEmpty(transcript) ? 'idle' : 'captured',
   };
 }
 
@@ -178,14 +172,28 @@ export const VoiceCapturePolicy = {
     return state.status === 'finalizing' ? 'finalize' : null;
   },
 
-  // 듣기를 연 뒤의 취소만 세션의 결과다. 처음 상태와 계획을 고르는 단계의 취소는 듣기의 끝이 아니다
+  // 듣기를 연 뒤의 취소만 세션의 결과다. 처음 상태와 이미 끝낸 듣기의 취소는 듣기의 끝이 아니다
   shouldReportCancel(state: VoiceCaptureState): boolean {
-    return state.status !== 'idle' && state.status !== 'review';
+    return state.status !== 'idle' && state.status !== 'captured';
   },
 
-  // 열려 있던 세션이 정리(planning)를 거치지 않고 처음으로 돌아왔다. 글자를 넘긴 끝내기는 planning을 거치므로 들은 글자 없이 끝난 것이다
+  // 열려 있던 세션이 글자를 넘기지 않고 처음으로 돌아왔다. 넘긴 끝내기는 captured를 거치므로 들은 글자 없이 끝난 것이다
   hasEndedEmpty(state: VoiceCaptureState, { previous }: { previous: VoiceCaptureState }): boolean {
-    return state.status === 'idle' && previous.status !== 'idle' && previous.status !== 'planning';
+    return state.status === 'idle' && previous.status !== 'idle' && previous.status !== 'captured';
+  },
+
+  /** 마이크를 쓰지 못한 까닭 가운데 사용자에게 알릴 것. 잠깐의 오류와 침묵은 null이다 */
+  findProblem(state: VoiceCaptureState): MicProblem | null {
+    if (state.status !== 'failed') {
+      return null;
+    }
+    return match(state.reason)
+      .returnType<MicProblem | null>()
+      .with('not-allowed', () => 'permission-off')
+      .with('service-not-allowed', () => 'recognizer-missing')
+      .with('language-not-supported', () => 'language-missing')
+      .with('network', () => 'offline')
+      .otherwise(() => null);
   },
 
   getElapsedMs(state: VoiceCaptureState, now: number): number {
@@ -250,10 +258,7 @@ export const VoiceCapturePolicy = {
           transcript: VoiceTranscriptPolicy.withInterimFinalized(current.transcript),
         }))
         .with([{ status: 'paused' }, { type: 'finish' }], ([current]) => toFinalized(current))
-        .with(
-          [{ status: 'failed', reason: P.not('planning-failed') }, { type: 'finish' }],
-          ([current]) => toFinalized(current),
-        )
+        .with([{ status: 'failed' }, { type: 'finish' }], ([current]) => toFinalized(current))
         .with([{ status: 'finalizing' }, { type: 'end' }], ([current]) => toFinalized(current))
         .with(
           [{ status: P.union('preparing', 'listening', 'finalizing') }, { type: 'error' }],
@@ -282,23 +287,7 @@ export const VoiceCapturePolicy = {
           [{ status: P.union('preparing', 'listening') }, { type: 'unresponsive' }],
           ([current, { reason, at }]) => toFailed(current, reason, at),
         )
-        .with([{ status: 'planning' }, { type: 'planned' }], ([current, { result }]) =>
-          result == null ? createVoiceCaptureState() : { ...current, ...result, status: 'review' },
-        )
-        .with([{ status: 'planning' }, { type: 'plan-failed' }], ([current]) => ({
-          ...current,
-          status: 'failed',
-          reason: 'planning-failed',
-        }))
-        .with(
-          [{ status: 'failed', reason: 'planning-failed' }, { type: 'retry-plan' }],
-          ([current]) => ({
-            transcript: current.transcript,
-            elapsedMs: current.elapsedMs,
-            pauseCount: current.pauseCount,
-            status: 'planning',
-          }),
-        )
+        .with([{ status: 'captured' }, { type: 'taken' }], () => createVoiceCaptureState())
         .with([P._, { type: 'cancel' }], () => createVoiceCaptureState())
         .otherwise(([current]) => current)
     );
@@ -319,15 +308,12 @@ export const VoiceCapturePolicy = {
   },
 
   isWrappingUp(state: VoiceCaptureState): boolean {
-    return state.status === 'finalizing' || state.status === 'planning';
+    return state.status === 'finalizing' || state.status === 'captured';
   },
 
   canFinish(state: VoiceCaptureState): boolean {
-    const isStopped =
-      state.status === 'paused' ||
-      (state.status === 'failed' && state.reason !== 'planning-failed');
     return (
-      (state.status === 'listening' || isStopped) &&
+      (state.status === 'listening' || state.status === 'paused' || state.status === 'failed') &&
       !VoiceTranscriptPolicy.isTranscriptEmpty(state.transcript)
     );
   },
@@ -338,12 +324,7 @@ export const VoiceCapturePolicy = {
       .with(
         {
           status: 'failed',
-          reason: P.union(
-            'planning-failed',
-            'not-allowed',
-            'service-not-allowed',
-            'language-not-supported',
-          ),
+          reason: P.union('not-allowed', 'service-not-allowed', 'language-not-supported'),
         },
         () => false,
       )
@@ -363,24 +344,11 @@ export const VoiceCapturePolicy = {
     return this.canResume(state) && (limitMs == null || state.elapsedMs < limitMs);
   },
 
-  canRetryPlanning(state: VoiceCaptureState): boolean {
-    return (
-      state.status === 'failed' &&
-      state.reason === 'planning-failed' &&
-      !VoiceTranscriptPolicy.isTranscriptEmpty(state.transcript)
-    );
-  },
-
   shouldAutoFinish(
     state: VoiceCaptureState,
     { silentMs, silenceLimitMs }: { silentMs: number; silenceLimitMs: number },
   ): boolean {
     return this.canFinish(state) && silentMs >= silenceLimitMs;
-  },
-
-  // 차감된 계획을 고르는 단계인지. 떠나면 이미 쓴 횟수를 잃는다
-  isChargedReview(state: VoiceCaptureState): boolean {
-    return state.status === 'review' && state.isCharged;
   },
 
   // 일시정지를 지나도 앞서 들은 시간을 뺀 만큼만 더 듣는다
@@ -389,10 +357,5 @@ export const VoiceCapturePolicy = {
     { maxSeconds, now }: { maxSeconds: number; now: number },
   ): number {
     return Math.max(0, maxSeconds * SECOND_MS - this.getElapsedMs(state, now));
-  },
-
-  // 한 번에 들을 수 있는 길이를 다 썼다. 멈춘 원인과 무관하게 이어 들을 시간이 없다
-  hasReachedCaptureLimit(state: VoiceCaptureState, maxSeconds: number): boolean {
-    return state.status === 'paused' && state.elapsedMs >= maxSeconds * SECOND_MS;
   },
 };

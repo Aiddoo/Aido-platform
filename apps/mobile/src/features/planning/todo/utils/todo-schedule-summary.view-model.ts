@@ -8,6 +8,7 @@ import { toTimeOfDay } from '@src/shared/date/time-of-day';
 import { compact } from 'es-toolkit';
 
 import type { TodoRepeat } from '../domains/todo-repeat.model';
+import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { formatTodoPeriod } from './todo-period.view-model';
 import { formatRepeatSummary } from './todo-repeat-summary.view-model';
 
@@ -42,4 +43,22 @@ export function findTodoScheduleSummary(
   const parts = compact([dateLabel, timeLabel, repeatLabel]);
 
   return parts.length === 0 ? null : parts.join(' · ');
+}
+
+/** 문장 속의 일정. "내일 오후 3:00", "매주 월요일 오전 9:00"이고 시각이 없으면 날짜만 말한다 */
+export function formatSpokenSchedule(
+  todo: Todo,
+  { todayKey, timeFormat, dateFormatContext }: TodoScheduleSummaryContext,
+): string {
+  const dayLabel =
+    todo.repeat != null && todo.endDate == null
+      ? formatRepeatSummary(todo.repeat, todayKey, dateFormatContext)
+      : formatTodoPeriod(todo, todayKey, dateFormatContext);
+  const localTime = TodoPolicy.findLocalTime(todo, dateFormatContext.timezone);
+  const timeLabel =
+    localTime == null
+      ? null
+      : formatTimeOfDay(toTimeOfDay(localTime), timeFormat, dateFormatContext);
+
+  return compact([dayLabel, timeLabel]).join(' ');
 }

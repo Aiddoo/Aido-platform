@@ -64,8 +64,6 @@ import { KeyboardBottomSheet } from '@src/shared/ui';
 ```
 
 - 내용과 `footer`를 나누는 규칙은 [시트 규칙](../../../../docs/architecture/ui-catalog.md#시트)을 따른다. `footer`를 쓰는 키보드 시트는 할 일·하위 할 일 만들기·고치기, 카테고리 만들기·고치기, 콕 찌르기, 계획 할 일 고치기, 신고다. 할 일 창은 칩 줄과 저장 버튼이 한 줄이라 `TodoComposerBottomSheet`가 함께 `footer`에 둔다.
-- 내용이 안쪽 스크롤을 직접 두면(빠른 말하기 자막) `isDraggable={false}`로 시트를 끌어 움직이지 않게 하고, 높이는 `useKeyboardSheetBodyMaxHeight()`를 넘지 않게 고정한다. 시트 면 위·내용 뒤의 장식은 `backgroundDecoration`이다(시트 밖은 네이티브 시트가 잘라 그리지 않는다).
-- 닫기 전에 할 일이 있으면(빠른 말하기의 듣기 취소·계획 버리기 확인) `onDismissRequest`를 넘긴다. 그러면 시트가 스스로 닫히지 않고(`dismissible={false}`) 끌어내림·Android 뒤로 가기가 이 핸들러로 온다. 바깥 탭은 네이티브가 알리지 않아 아무 일도 없다. 넘기지 않으면 그대로 닫힌다.
 - 말풍선(`HintPopoverContent`)은 내용과 `footer` 어느 쪽 요소에 붙여도 시트가 화면 좌표로 바꿔 그 옆에 뜬다. 스스로 뜨는 안내(`CoachmarkPopover`)는 시트가 다 올라온 뒤(`useIsSheetPresented`) 연다.
 - 열리면서 키보드를 올릴 입력은 `autoFocus` 대신 `onOpenStart`에서 포커스한다(`onOpenStart={() => form.setFocus('title')}`). 앱을 켜고 처음 뜬 시트는 `footer`가 한 번 다시 그려지기 전에 키보드가 올라오면 홈 바만큼 떠서 내용을 덮는다. `useSheetOpenStart`가 그 순서를 맞춘다. 시트가 열린 뒤 나타나는 입력은 `autoFocus`를 쓴다.
 - 열린 동안 화면용 `react-native-keyboard-controller`를 끈다. 전역이라 마지막으로 닫히는 시트만 다시 켠다.
@@ -142,18 +140,15 @@ export default function TodoActionsSheetRoute() {
 
 HeroUI 시트의 나머지 옵션은 열지 않는다. 면·크기·키보드·닫힘을 모든 시트가 같게 갖고, 네이티브 옵션을 덮으면 `isOpen`과 실제 열림이 어긋난다.
 
-| Prop                   | 받는 시트                        | 뜻                                                                                         |
-| ---------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
-| `isOpen`               | 모두                             | `true`면 `present()`, `false`면 열기를 기다린 뒤 `dismiss()`                               |
-| `onOpenChange`         | 모두                             | `false`는 닫힘 애니메이션이 끝난 뒤에 온다. overlay로 띄웠으면 여기서 언마운트한다         |
-| `onCloseStart`         | 모두                             | `onOpenChange`보다 먼저(`onWillDismiss`). 답을 돌려주거나 아래 시트 입력에 다시 포커스한다 |
-| `onOpenStart`          | `KeyboardBottomSheet`            | 시트가 올라오기 시작할 때(`onWillPresent` 뒤). 첫 입력에 포커스한다                        |
-| `footer`               | 모두                             | 시트 아래(키보드 시트는 키보드 위)에 고정하는 주 동작                                      |
-| `hasFixedHeader`       | `BottomSheet`·`ModalBottomSheet` | 내용이 `SheetHeaderLayout`으로 머리글을 고정한다(기본 `false`)                             |
-| `isDismissible`        | `BottomSheet`·`ModalBottomSheet` | 사용자가 닫을 수 있는지(기본 `true`)                                                       |
-| `backgroundDecoration` | `KeyboardBottomSheet`            | 시트 면 위·내용 뒤에 까는 장식                                                             |
-| `isDraggable`          | `KeyboardBottomSheet`            | 시트를 끌어 움직일지(기본 `true`)                                                          |
-| `onDismissRequest`     | `KeyboardBottomSheet`            | 끌어내림·Android 뒤로 가기에서 할 일. 넘기면 시트가 스스로 닫히지 않는다                   |
+| Prop             | 받는 시트                        | 뜻                                                                                         |
+| ---------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| `isOpen`         | 모두                             | `true`면 `present()`, `false`면 열기를 기다린 뒤 `dismiss()`                               |
+| `onOpenChange`   | 모두                             | `false`는 닫힘 애니메이션이 끝난 뒤에 온다. overlay로 띄웠으면 여기서 언마운트한다         |
+| `onCloseStart`   | 모두                             | `onOpenChange`보다 먼저(`onWillDismiss`). 답을 돌려주거나 아래 시트 입력에 다시 포커스한다 |
+| `onOpenStart`    | `KeyboardBottomSheet`            | 시트가 올라오기 시작할 때(`onWillPresent` 뒤). 첫 입력에 포커스한다                        |
+| `footer`         | 모두                             | 시트 아래(키보드 시트는 키보드 위)에 고정하는 주 동작                                      |
+| `hasFixedHeader` | `BottomSheet`·`ModalBottomSheet` | 내용이 `SheetHeaderLayout`으로 머리글을 고정한다(기본 `false`)                             |
+| `isDismissible`  | `BottomSheet`·`ModalBottomSheet` | 사용자가 닫을 수 있는지(기본 `true`)                                                       |
 
 ## 배치·뒤로 가기·정리
 
