@@ -267,7 +267,13 @@ function RecordLink({ variant }: { variant: 'primary' | 'secondary' }) {
   );
 
   return (
-    <Button variant={variant} onPress={start} testID="voice-note-list-record">
+    <Button
+      size="md"
+      variant={variant}
+      className="min-w-32"
+      onPress={start}
+      testID="voice-note-list-record"
+    >
       {t('list.record')}
     </Button>
   );

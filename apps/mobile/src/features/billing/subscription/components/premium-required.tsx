@@ -1,6 +1,6 @@
 import type { PlanFlagFeatureKey } from '@aido/api/vocabulary';
 import { useTranslation } from '@src/shared/i18n';
-import { Button, Result, type ResultProps } from '@src/shared/ui';
+import { Result, type ResultProps } from '@src/shared/ui';
 import type { Href } from 'expo-router';
 
 import type { EntitlementGateSurface } from '../constants/subscription.events';
@@ -31,9 +31,9 @@ export function PremiumRequired({
       title={t(getGateTitleKey(feature))}
       description={t(getLockedDescriptionKey(feature))}
       button={
-        <Button testID="premium-required-cta" onPress={handlePress}>
+        <Result.Button testID="premium-required-cta" onPress={handlePress}>
           {t('upsell.viewPremium')}
-        </Button>
+        </Result.Button>
       }
     />
   );

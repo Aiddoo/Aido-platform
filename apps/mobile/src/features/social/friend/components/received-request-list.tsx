@@ -141,7 +141,7 @@ function ReceivedRequestListEmpty() {
       title={t('friend:list.emptyReceived')}
       button={
         openInvite == null ? undefined : (
-          <Button onPress={openInvite}>{t('invite:entry.inviteFriends')}</Button>
+          <Result.Button onPress={openInvite}>{t('invite:entry.inviteFriends')}</Result.Button>
         )
       }
     />

@@ -154,6 +154,7 @@ export { QueryErrorActions } from './query-error-boundary/query-error-actions';
 export type { QueryErrorFallbackProps } from './query-error-boundary/query-error-boundary';
 export { QueryErrorBoundary } from './query-error-boundary/query-error-boundary';
 export { QueryErrorFallback } from './query-error-boundary/query-error-fallback';
+export { QueryErrorGroup, useQueryErrorGroup } from './query-error-boundary/query-error-group';
 export { READABLE_CONTENT_MAX_WIDTH, ReadableContent } from './readable-content/readable-content';
 export { Result } from './result/result';
 export type { ResultProps } from './result/result.types';

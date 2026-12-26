@@ -359,7 +359,7 @@
   "feed": {
     "loading": "불러오는 중…",
     "suggestionsLoading": "제안을 불러오는 중…",
-    "suggestionsRetry": "AI 제안을 불러오지 못했어요. 눌러서 다시 시도해주세요",
+    "suggestionsLoadFailed": "AI 제안을 불러오지 못했어요",
     "suggestionFree": "자주 하는 일을 반복으로 만들어요",
     "suggestion": {
       "needsMoreTodos": "할 일을 적으면 자주 하는 일을 찾아요",

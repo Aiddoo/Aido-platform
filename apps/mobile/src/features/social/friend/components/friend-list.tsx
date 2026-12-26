@@ -478,7 +478,11 @@ function FriendListEmpty() {
       <Result
         offsetTop={PILL_TABS_HEIGHT}
         title={t('list.emptyTitle')}
-        button={<Button onPress={() => push('/friends/add')}>{t('invite:entry.findByTag')}</Button>}
+        button={
+          <Result.Button onPress={() => push('/friends/add')}>
+            {t('invite:entry.findByTag')}
+          </Result.Button>
+        }
       />
     );
   }
@@ -491,10 +495,10 @@ function FriendListEmpty() {
         days: InviteRewardPolicy.getPremiumDays(INVITEE_REWARDS),
       })}
       button={
-        <VStack gap={8}>
-          <Button testID="friends-empty-invite" onPress={openInvite}>
+        <VStack align="center" gap={12}>
+          <Result.Button testID="friends-empty-invite" onPress={openInvite}>
             {t('invite:entry.inviteFriends')}
-          </Button>
+          </Result.Button>
           <TextButton className="self-center" onPress={() => push('/friends/add')}>
             {t('invite:entry.findByTag')}
           </TextButton>

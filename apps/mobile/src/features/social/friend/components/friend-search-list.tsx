@@ -210,8 +210,8 @@ function OtherWaysToAdd() {
   const openInvite = useInviteEntry('friend_limit_dialog');
 
   return (
-    <VStack gap={8}>
-      <Button onPress={openAddFriend}>{t('friend:search.empty.addByTag')}</Button>
+    <VStack align="center" gap={12}>
+      <Result.Button onPress={openAddFriend}>{t('friend:search.empty.addByTag')}</Result.Button>
       {openInvite != null && (
         <TextButton className="self-center" onPress={openInvite}>
           {t('invite:entry.inviteFriends')}

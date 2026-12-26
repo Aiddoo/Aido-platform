@@ -100,7 +100,7 @@ function VoiceNotePlanTodosEmpty() {
     <Result
       placement="inline"
       title={t('result.noTodos')}
-      button={<Button onPress={leave}>{t('result.writeTodo')}</Button>}
+      button={<Result.Button onPress={leave}>{t('result.writeTodo')}</Result.Button>}
       testID="voice-note-no-todos"
     />
   );
@@ -239,6 +239,7 @@ function VoiceNotePlanTodosMayHaveApplied() {
       description={t('result.mayHaveAppliedDescription')}
       button={
         <ButtonGroup
+          className="w-full"
           secondary={
             <Button variant="tertiary" onPress={leave}>
               {t('result.close')}
@@ -284,12 +285,12 @@ function VoiceNotePlanTodosApplied({ added }: Pick<VoiceNotePlanTodosProps, 'add
         .with(0, () => t('result.noTodos'))
         .otherwise((count) => t('voicePlan:applied.todos', { count }))}
       button={
-        <VStack gap={4}>
-          <Button onPress={leave}>{t('result.goToTodos')}</Button>
+        <VStack align="center" gap={8}>
+          <Result.Button onPress={leave}>{t('result.goToTodos')}</Result.Button>
           {added != null && added.todos.length > 0 && (
-            <Button variant="tertiary" isLoading={isUndoing} onPress={() => undo(added)}>
+            <Result.Button variant="tertiary" isLoading={isUndoing} onPress={() => undo(added)}>
               {t('common:actions.undo')}
-            </Button>
+            </Result.Button>
           )}
         </VStack>
       }

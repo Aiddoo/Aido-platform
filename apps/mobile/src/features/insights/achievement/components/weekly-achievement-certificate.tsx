@@ -8,7 +8,6 @@ import { useTranslation } from '@src/shared/i18n';
 import { CapturableView } from '@src/shared/infra/view-capture/capturable-view';
 import {
   Box,
-  Button,
   H4,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
@@ -189,9 +188,9 @@ function WeeklyAchievementCertificateError({ error, reset }: QueryErrorFallbackP
         placement="inline"
         title={t('notFound.title')}
         button={
-          <Button onPress={() => router.dismissTo('/achievements')}>
+          <Result.Button onPress={() => router.dismissTo('/achievements')}>
             {t('notFound.backToList')}
-          </Button>
+          </Result.Button>
         }
       />
     );

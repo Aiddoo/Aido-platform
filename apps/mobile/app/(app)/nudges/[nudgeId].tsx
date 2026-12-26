@@ -15,7 +15,6 @@ import {
   Result,
   Spacing,
   StyledSafeAreaView,
-  Button,
 } from '@src/shared/ui';
 import { Suspense } from 'react';
 import { ScrollView } from 'react-native';
@@ -85,9 +84,9 @@ function NudgeDetailScreenError({ error, reset }: QueryErrorFallbackProps) {
           title={t('todo:interaction.unavailableNudge')}
           description={t('todo:interaction.unavailableDescription')}
           button={
-            <Button onPress={() => dismissToTab('/notifications')}>
+            <Result.Button onPress={() => dismissToTab('/notifications')}>
               {t('common:actions.goBack')}
-            </Button>
+            </Result.Button>
           }
         />
       </StyledSafeAreaView>

@@ -13,7 +13,6 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  Button,
   ChatBubbleIcon,
   HeightReveal,
   HStack,
@@ -341,9 +340,9 @@ function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
         pose="disconnected"
         title={t('todo:friendTodo.unavailableTitle')}
         button={
-          <Button onPress={() => selectFriend(undefined)}>
+          <Result.Button onPress={() => selectFriend(undefined)}>
             {t('todo:friendTodo.backToMyFeed')}
-          </Button>
+          </Result.Button>
         }
       />
     );

@@ -15,3 +15,11 @@ export function resetQueriesFailedWith(client: QueryClient, error: unknown): Pro
     predicate: ({ state }) => state.error === error && state.data == null,
   });
 }
+
+/** 화면이 지금 쓰는 조회 중 실패한 것만 다시 받는다. 이미 다시 받고 있으면 그 요청을 끊지 않고 이어 쓴다 */
+export function refetchFailedQueries(client: QueryClient): Promise<void> {
+  return client.refetchQueries(
+    { type: 'active', predicate: ({ state }) => state.status === 'error' },
+    { cancelRefetch: false },
+  );
+}

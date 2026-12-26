@@ -80,10 +80,10 @@ function XError({ reset }: QueryErrorFallbackProps) {
 X.Error = XError;
 ```
 
-카드·스트립 안의 한 줄 안내는 `QueryErrorFallback.Inline`입니다. 메시지와 다시 시도 버튼을 한 줄에 놓고, `hasInquiry`를 켜면 문의하기가 버튼 아래에 붙습니다. 줄의 여백·배경·높이는 `className`·`style`로, 글자 크기는 `messageProps`로 정합니다.
+본문이 아닌 조각(친구 줄, 달력 표시, 카드 안)의 한 줄 안내는 `QueryErrorFallback.Inline`입니다. 메시지와 다시 시도를 가운데에 나란히 놓고, 글이 길면 다시 시도가 아래 줄 가운데로 내려갑니다. 줄의 여백·배경·높이는 `className`·`style`로 정합니다.
 
 ```tsx
-<QueryErrorFallback.Inline message={t('friend:list.loadFailed')} reset={reset} hasInquiry />
+<QueryErrorFallback.Inline message={t('friend:list.loadFailed')} reset={reset} />
 ```
 
 실패해도 화면 흐름에 지장이 없는 값 조각(설정 줄 끝 값, 개수, 보조 안내)은 `fallback={QueryErrorFallback.Hidden}`으로 자리를 비웁니다. 오류 보고는 경계가 하고, 비우는 이유는 경계 위 한 줄 주석에 적습니다.
@@ -101,6 +101,23 @@ route 시트 안에서는 시트를 먼저 닫고 문의 화면을 엽니다. `o
 ```
 
 `QueryErrorActions.Inquiry`만 따로 둘 때 `onPress`를 넘기지 않으면 바로 문의 화면으로 이동하고, 먼저 닫아야 하는 곳은 받은 `href`로 닫은 뒤 이동하는 `onPress`를 넘깁니다.
+
+## 한 화면에 오류 안내 하나
+
+서버가 통째로 멈추면 경계가 여럿인 화면에 안내와 다시 시도가 경계마다 뜹니다. 화면을 `QueryErrorGroup`으로 묶으면
+
+- 본문의 큰 안내(`QueryErrorFallback`)가 떠 있는 동안 한 줄 안내(`.Inline`)는 비웁니다.
+- 어느 다시 시도를 눌러도 묶음에서 실패한 조회를 모두 다시 받습니다. 받은 조회는 다시 받지 않습니다.
+- 당겨서 새로고침은 `useQueryErrorGroup()?.retryAll()`을 함께 불러 오류 화면도 풉니다.
+
+`.Inline`을 카드 면(`Surface`)으로 감싸는 조각은 비웠을 때 빈 카드가 남으므로 묶기 전에 면을 `.Inline`의 `className`으로 옮깁니다.
+
+```tsx
+<QueryErrorGroup>
+  <QueryErrorBoundary fallback={FriendStrip.Error}>…</QueryErrorBoundary>
+  <QueryErrorBoundary fallback={TodoList.Error}>…</QueryErrorBoundary>
+</QueryErrorGroup>
+```
 
 ## 예상한 상태(404·403)
 
@@ -129,4 +146,4 @@ feature의 판별 함수(`ErrorCode`로 판별)가 참일 때 "없음" 안내와
 
 경계는 `onlineManager` 연결 상태를 `resetKeys`에 더합니다. 오프라인이 되면 오류 화면을 풀어 멈춘 쿼리의 로딩(또는
 캐시)을 보이고, 다시 연결되면 한 번 더 풀어 새로 불러옵니다. 오프라인 안내는 루트의 `OfflineBanner` 한 곳에서만 합니다.
-온라인인데 5xx·타임아웃이면 지금처럼 블록마다 다시 시도 + 문의하기를 보입니다.
+온라인인데 5xx·타임아웃이면 블록마다, `QueryErrorGroup` 안이면 화면에 하나만 다시 시도를 보입니다.

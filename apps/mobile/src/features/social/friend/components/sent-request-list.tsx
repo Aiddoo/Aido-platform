@@ -98,7 +98,7 @@ function SentRequestListEmpty() {
     <Result
       offsetTop={PILL_TABS_HEIGHT}
       title={t('list.emptySent')}
-      button={<Button onPress={findFriends}>{t('search.title')}</Button>}
+      button={<Result.Button onPress={findFriends}>{t('search.title')}</Result.Button>}
     />
   );
 }

@@ -377,7 +377,7 @@
   "feed": {
     "loading": "Loading…",
     "suggestionsLoading": "Loading suggestions…",
-    "suggestionsRetry": "Couldn't load your suggestions. Tap to try again",
+    "suggestionsLoadFailed": "Couldn't load your suggestions",
     "suggestionFree": "Turn frequent to-dos into repeating ones",
     "suggestion": {
       "needsMoreTodos": "Add to-dos and we'll find the ones you do often",

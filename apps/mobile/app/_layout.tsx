@@ -67,7 +67,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       className="flex-1 items-center justify-center bg-background px-6"
       testID="root-error-fallback"
     >
-      <Mascot pose="disconnected" className="mb-4 h-28" />
+      <Mascot pose="disconnected" className="mb-4 h-24" />
       <Text
         allowFontScaling={false}
         className="text-center font-bold text-t3 text-foreground"
@@ -86,19 +86,22 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       </Text>
       <Pressable
         accessibilityRole="button"
-        className="mt-5 min-h-13.5 w-full max-w-60 items-center justify-center rounded-field bg-accent px-4 py-2"
+        className="mt-5 min-h-11 min-w-32 items-center justify-center rounded-field bg-accent-soft px-5 py-1.5"
         onPress={retry}
       >
-        <Text allowFontScaling={false} className="font-bold text-b2 text-accent-foreground">
+        <Text
+          allowFontScaling={false}
+          className="font-semibold text-b3 text-accent-soft-foreground"
+        >
           {t('actions.retry')}
         </Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        className="mt-2 min-h-13.5 w-full max-w-60 items-center justify-center rounded-field bg-default px-4 py-2"
+        className="mt-2 min-h-11 min-w-32 items-center justify-center rounded-field bg-default px-5 py-1.5"
         onPress={restartApp}
       >
-        <Text allowFontScaling={false} className="font-bold text-b2 text-foreground">
+        <Text allowFontScaling={false} className="font-semibold text-b3 text-foreground">
           {t('errorBoundary.restart')}
         </Text>
       </Pressable>

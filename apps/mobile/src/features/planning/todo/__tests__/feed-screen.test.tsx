@@ -1461,13 +1461,9 @@ describe('FeedScreen', () => {
       expect(await screen.findByText(LOAD_ERROR)).toBeOnTheScreen();
       expect(screen.getByTestId('calendar-pager')).toBeOnTheScreen();
       isServerDown = false;
-      const retry = screen.getAllByRole('button', { name: '다시 시도' }).at(-1);
-      if (retry == null) {
-        throw new Error('다시 시도 버튼이 없습니다');
-      }
 
       // When
-      await fireEvent.press(retry);
+      await fireEvent.press(screen.getByRole('button', { name: '다시 시도' }));
 
       // Then
       expect(await screen.findByText('친구 독서')).toBeOnTheScreen();
@@ -2343,6 +2339,32 @@ describe('FeedScreen', () => {
       // Then
       expect(await screen.findByText('운동')).toBeOnTheScreen();
       expect(screen.queryByText(LOAD_ERROR)).toBeNull();
+    });
+
+    it('목록 조회가 실패한 뒤 당겨서 새로고침해도 목록을 받는다', async () => {
+      // Given
+      silenceConsole('error');
+      let isServerDown = true;
+      await renderFeed({
+        server: {
+          get: {
+            'v1/todos': async () => {
+              if (isServerDown) {
+                throw new ServerError(500);
+              }
+              return ok(createTodoListResponseDto({ items: [WORKOUT] }));
+            },
+          },
+        },
+      });
+      await screen.findByText(LOAD_ERROR);
+      isServerDown = false;
+
+      // When
+      await act(async () => getFeedScroll().props.refreshControl.props.onRefresh());
+
+      // Then
+      expect(await screen.findByText('운동')).toBeOnTheScreen();
     });
 
     it('당겨서 새로고침하면 보고 있는 날의 목록을 다시 받는다', async () => {

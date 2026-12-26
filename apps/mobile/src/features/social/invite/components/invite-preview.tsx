@@ -7,7 +7,6 @@ import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import {
   Box,
-  Button,
   CheckIcon,
   HStack,
   QueryErrorActions,
@@ -231,7 +230,7 @@ function InvitePreviewEmpty() {
       description={t('result.askNewLink')}
       testID="invite-result-not-found"
       button={
-        <VStack gap={8}>
+        <VStack align="center" gap={12}>
           <EnterCodeButton />
           <LeaveInviteButton />
         </VStack>
@@ -247,9 +246,9 @@ function EnterCodeButton() {
   const replace = useSingleTap(router.replace);
 
   return (
-    <Button testID="invite-result-enter-code" onPress={() => replace('/invite')}>
+    <Result.Button testID="invite-result-enter-code" onPress={() => replace('/invite')}>
       {t('result.enterCode')}
-    </Button>
+    </Result.Button>
   );
 }
 
@@ -292,7 +291,7 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
         description={t('result.askNewLink')}
         testID="invite-result-rotated"
         button={
-          <VStack gap={8}>
+          <VStack align="center" gap={12}>
             <EnterCodeButton />
             <LeaveInviteButton />
           </VStack>
@@ -306,7 +305,7 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
         description={t('result.disabled.description')}
         testID="invite-result-disabled"
         button={
-          <VStack gap={8}>
+          <VStack align="center" gap={12}>
             <QueryErrorActions.Retry onPress={reset} />
             <LeaveInviteButton />
           </VStack>

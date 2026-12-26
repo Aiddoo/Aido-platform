@@ -21,6 +21,7 @@ import {
   useLeftoverQueryErrors,
 } from './leftover-query-errors';
 import { QueryErrorFallback } from './query-error-fallback';
+import { useQueryErrorGroup } from './query-error-group';
 
 /** 던져진 것이 Error라는 보장이 없어 error는 unknown이다. 좁히려면 shared/errors의 판별 함수를 거친다 */
 export interface QueryErrorFallbackProps {
@@ -51,12 +52,13 @@ export function QueryErrorBoundary({
   const isOnline = useIsOnline();
   const parentResetScope = useQueryErrorResetBoundary();
   const leftoverErrors = useLeftoverQueryErrors(resetScope);
+  const group = useQueryErrorGroup();
 
   const renderBoundary = (reset: () => void) => (
     <ErrorBoundary
       onReset={reset}
       // 연결이 바뀌면 다시 그린다: 오프라인이면 쿼리가 멈춰 로딩을, 복귀하면 새로 불러온다
-      resetKeys={[...(resetKeys ?? []), isOnline]}
+      resetKeys={[...(resetKeys ?? []), isOnline, group?.attempt]}
       onError={(error) => {
         if (!leftoverErrors.has(error)) {
           reportBoundaryError(errorReporter, error);

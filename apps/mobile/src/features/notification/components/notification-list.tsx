@@ -14,7 +14,6 @@ import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
   BadgeDuoIcon,
   BellDuoIcon,
-  Button,
   ChecklistDuoIcon,
   CrownDuoIcon,
   FriendsDuoIcon,
@@ -265,7 +264,7 @@ function NotificationListEmpty() {
     <Result
       offsetTop={PILL_TABS_HEIGHT}
       title={t('list.empty')}
-      button={<Button onPress={() => navigate(href)}>{label}</Button>}
+      button={<Result.Button onPress={() => navigate(href)}>{label}</Result.Button>}
     />
   );
 }

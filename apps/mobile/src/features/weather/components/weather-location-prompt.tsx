@@ -1,5 +1,5 @@
 import { useTranslation } from '@src/shared/i18n';
-import { Button, ReadableContent, Result, SafeAreaScrollView, Spacing } from '@src/shared/ui';
+import { ReadableContent, Result, SafeAreaScrollView, Spacing } from '@src/shared/ui';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { use } from 'react';
 
@@ -39,7 +39,7 @@ export function WeatherLocationPrompt({ status, onPress }: WeatherLocationPrompt
         <Result
           title={t(copy.title)}
           description={t(copy.description)}
-          button={<Button onPress={onPress}>{t(copy.action)}</Button>}
+          button={<Result.Button onPress={onPress}>{t(copy.action)}</Result.Button>}
         />
       </ReadableContent>
     </SafeAreaScrollView>

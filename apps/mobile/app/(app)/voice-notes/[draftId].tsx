@@ -17,7 +17,7 @@ import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import { useRouteParamsOrRedirect } from '@src/shared/hooks/use-route-params-or-redirect';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { QueryErrorBoundary, Result, StyledSafeAreaView, VStack, Button } from '@src/shared/ui';
+import { QueryErrorBoundary, Result, StyledSafeAreaView, VStack } from '@src/shared/ui';
 import { Stack, useRouter } from 'expo-router';
 import { Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { match } from 'ts-pattern';
@@ -117,7 +117,9 @@ function VoiceNoteScreenNotFound() {
       <Result
         pose="disconnected"
         title={t('result.notFound')}
-        button={<Button onPress={openRecordings}>{t('result.viewRecordings')}</Button>}
+        button={
+          <Result.Button onPress={openRecordings}>{t('result.viewRecordings')}</Result.Button>
+        }
         testID="voice-note-not-found"
       />
     </>

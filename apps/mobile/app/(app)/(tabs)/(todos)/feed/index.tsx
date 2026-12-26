@@ -84,6 +84,8 @@ import {
   Box,
   QueryErrorBoundary,
   QueryErrorFallback,
+  QueryErrorGroup,
+  useQueryErrorGroup,
   SafeAreaScrollView,
   Spacing,
   AUTOMATIC_SCROLL_EDGES,
@@ -159,37 +161,39 @@ export default function FeedScreen() {
       <TodoDaySummary friendName={friendName} />
       <AdaptivePane
         primary={
-          <Box flex={1} className="bg-background" testID="feed-screen">
-            {/* 친구 줄은 세로 레일 밑까지 밀리고 내용만 레일을 피해 스스로 inset을 둔다 */}
-            <QueryErrorBoundary fallback={FriendStrip.Error}>
-              <Suspense fallback={<FriendStrip.Loading />}>
-                <FriendStrip
-                  empty={
-                    <FriendStrip.Empty
-                      isHintDismissed={hasScrolledFeed}
-                      shouldShowHint={shouldShowCoachmarks}
-                    />
-                  }
-                />
-              </Suspense>
-            </QueryErrorBoundary>
+          <QueryErrorGroup>
+            <Box flex={1} className="bg-background" testID="feed-screen">
+              {/* 친구 줄은 세로 레일 밑까지 밀리고 내용만 레일을 피해 스스로 inset을 둔다 */}
+              <QueryErrorBoundary fallback={FriendStrip.Error}>
+                <Suspense fallback={<FriendStrip.Loading />}>
+                  <FriendStrip
+                    empty={
+                      <FriendStrip.Empty
+                        isHintDismissed={hasScrolledFeed}
+                        shouldShowHint={shouldShowCoachmarks}
+                      />
+                    }
+                  />
+                </Suspense>
+              </QueryErrorBoundary>
 
-            {match(friendId)
-              .with(P.string, (id) => (
-                <Fragment key={id}>
-                  <FriendTodosPrefetch friendId={id} />
-                  <FriendFeed />
-                </Fragment>
-              ))
-              .with(undefined, () => (
-                <MyFeed
-                  onScrollBeginDrag={() => setHasScrolledFeed(true)}
-                  shouldShowHint={shouldShowCoachmarks}
-                  shouldShowQuickVoiceHint={shouldShowCoachmarks && !shouldFriendHintGoFirst}
-                />
-              ))
-              .exhaustive()}
-          </Box>
+              {match(friendId)
+                .with(P.string, (id) => (
+                  <Fragment key={id}>
+                    <FriendTodosPrefetch friendId={id} />
+                    <FriendFeed />
+                  </Fragment>
+                ))
+                .with(undefined, () => (
+                  <MyFeed
+                    onScrollBeginDrag={() => setHasScrolledFeed(true)}
+                    shouldShowHint={shouldShowCoachmarks}
+                    shouldShowQuickVoiceHint={shouldShowCoachmarks && !shouldFriendHintGoFirst}
+                  />
+                ))
+                .exhaustive()}
+            </Box>
+          </QueryErrorGroup>
         }
         secondary={match(selectedTodoId)
           .with(undefined, () => (
@@ -361,8 +365,10 @@ type FeedScrollNode = ComponentRef<typeof ScrollViewContainer> & ComponentRef<ty
 
 function useRefreshMyFeed() {
   const queryClient = useQueryClient();
+  const errorGroup = useQueryErrorGroup();
 
   return useRefresh(() => {
+    errorGroup?.retryAll();
     // 날씨는 위치부터 다시 읽어 늦을 수 있다. 당김 표시는 할 일만 기다리고 날씨·친구 줄의 실패는 그 칸이 보인다
     refreshWeather(queryClient).catch(noop);
     refreshFriends(queryClient).catch(noop);
@@ -458,13 +464,15 @@ function FriendFeed() {
 
   const queryClient = useQueryClient();
   // 콕 남은 횟수는 권한 스냅샷이, 독촉 콕 상태는 친구 목록이 원본이라 함께 다시 받는다
-  const [isRefreshing, handleRefresh] = useRefresh(() =>
-    Promise.all([
+  const errorGroup = useQueryErrorGroup();
+  const [isRefreshing, handleRefresh] = useRefresh(() => {
+    errorGroup?.retryAll();
+    return Promise.all([
       refreshFriendTodos(queryClient),
       refreshFriends(queryClient),
       invalidateEntitlements(queryClient),
-    ]),
-  );
+    ]);
+  });
 
   if (routeFriend.status === 'missing') {
     return <ReturnToMyFeed />;

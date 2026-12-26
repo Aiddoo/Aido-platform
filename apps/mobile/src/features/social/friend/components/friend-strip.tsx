@@ -262,14 +262,9 @@ function FriendStripError({ reset }: QueryErrorFallbackProps) {
   return (
     <QueryErrorFallback.Inline
       message={t('friend:list.loadFailed')}
-      messageProps={{ numberOfLines: 2 }}
       reset={reset}
-      hasInquiry
-      style={{
-        height,
-        paddingLeft: STRIP_PADDING + edgeInsets.start,
-        paddingRight: STRIP_PADDING + edgeInsets.end,
-      }}
+      className="px-4"
+      style={{ height, marginLeft: edgeInsets.start, marginRight: edgeInsets.end }}
     />
   );
 }

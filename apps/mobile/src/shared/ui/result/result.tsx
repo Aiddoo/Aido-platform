@@ -5,10 +5,11 @@ import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Box } from '../box/box';
+import { Button } from '../button/button';
+import type { ButtonProps } from '../button/button.types';
 import { Mascot } from '../mascot/mascot';
 import { Spacing } from '../spacing/spacing';
 import { Text } from '../text/text';
-import { H4 } from '../text/typography';
 import { VStack } from '../v-stack/v-stack';
 import { getResultOffset } from './get-result-offset';
 import type { ResultProps } from './result.types';
@@ -37,28 +38,44 @@ export function Result({
       className={cn('px-6 pb-5', isInline && 'pt-5', className)}
       style={[!isInline && { paddingTop: screenOffset }, style]}
     >
-      <Mascot pose={pose} className={cn('h-28', isInline && 'h-20')} />
-      <Spacing size={16} />
-      <H4
+      <Mascot pose={pose} className={cn('h-24', isInline && 'h-18')} />
+      <Spacing size={isInline ? 12 : 16} />
+      <Text
+        size={isInline ? 'b1' : 't3'}
+        weight="bold"
         align="center"
         color={isOnSky ? 'onSky' : 'default'}
+        accessibilityRole="header"
         accessibilityLiveRegion="polite"
         textBreakStrategy="highQuality"
       >
         {title}
-      </H4>
+      </Text>
       {description != null && description.length > 0 && (
         <>
           <Spacing size={4} />
-          <Text align="center" color={isOnSky ? 'onSky' : 'muted'} textBreakStrategy="highQuality">
+          <Text
+            size={isInline ? 'b4' : 'b3'}
+            align="center"
+            color={isOnSky ? 'onSky' : 'muted'}
+            textBreakStrategy="highQuality"
+          >
             {description}
           </Text>
         </>
       )}
-      {button != null && <Box className="w-full max-w-60 pt-5">{button}</Box>}
+      {button != null && (
+        <Box className={cn('w-full items-center pt-5', isInline && 'pt-4')}>{button}</Box>
+      )}
     </VStack>
   );
 }
+
+/** 안내 아래 행동. 그림과 제목보다 무겁지 않게 글자만큼 넓고, 짧은 말도 버튼으로 보이게 폭 128은 지킨다 */
+function ResultButton({ className, ...props }: ButtonProps) {
+  return <Button size="md" className={cn('min-w-32 px-5', className)} {...props} />;
+}
+Result.Button = ResultButton;
 
 function useScreenOffset(offsetTop: number) {
   const { height: windowHeight } = useWindowDimensions();

@@ -31,7 +31,6 @@ import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import {
   Box,
-  Button,
   EyeIcon,
   getTextMetrics,
   HStack,
@@ -117,7 +116,7 @@ function TodoDetailSummaryUnavailable() {
       pose="disconnected"
       title={t('todo:detail.unavailableTitle')}
       description={t('todo:detail.unavailableDescription')}
-      button={<Button onPress={close}>{t('common:actions.goBack')}</Button>}
+      button={<Result.Button onPress={close}>{t('common:actions.goBack')}</Result.Button>}
     />
   );
 }

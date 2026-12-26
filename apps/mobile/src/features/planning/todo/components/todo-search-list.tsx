@@ -6,7 +6,6 @@ import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  Button,
   HStack,
   IconButton,
   InfiniteList,
@@ -259,11 +258,11 @@ function TodoSearchListEmpty({ term }: { term: string }) {
       pose="disconnected"
       title={t('empty.title', { term })}
       button={
-        <Button
+        <Result.Button
           onPress={() => push({ pathname: '/todo/new', params: { date: todayKey, title: term } })}
         >
           {t('empty.create')}
-        </Button>
+        </Result.Button>
       }
     />
   );

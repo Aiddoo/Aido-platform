@@ -20,7 +20,6 @@ import {
   TextSkeleton,
   VStack,
   WordWrapText,
-  Button,
 } from '@src/shared/ui';
 import { formatPercent, formatTodoCount } from '@src/shared/utils/number-format';
 import { usePrefetchQuery, useSuspenseQuery } from '@tanstack/react-query';
@@ -380,9 +379,9 @@ function ActivityReportError({ error, reset }: QueryErrorFallbackProps) {
       title={t('report.unavailable.title')}
       description={t('report.unavailable.description')}
       button={
-        <Button onPress={() => router.dismissTo('/reports')}>
+        <Result.Button onPress={() => router.dismissTo('/reports')}>
           {t('report.unavailable.backToList')}
-        </Button>
+        </Result.Button>
       }
     />
   );

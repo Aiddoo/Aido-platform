@@ -11,7 +11,6 @@ import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
 import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
-  Button,
   InfiniteList,
   PILL_TABS_HEIGHT,
   QueryErrorFallback,
@@ -159,7 +158,7 @@ function SentNudgeListEmpty() {
     <Result
       offsetTop={PILL_TABS_HEIGHT}
       title={t('sentNudges.empty')}
-      button={<Button onPress={openFriends}>{t('sentNudges.openFriends')}</Button>}
+      button={<Result.Button onPress={openFriends}>{t('sentNudges.openFriends')}</Result.Button>}
     />
   );
 }

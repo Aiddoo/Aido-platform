@@ -9,7 +9,6 @@ import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  Button,
   InfiniteList,
   PILL_TABS_HEIGHT,
   QueryErrorFallback,
@@ -96,5 +95,5 @@ function InviteFriendsButton() {
   const router = useRouter();
   const openInvite = useNavigationTap(() => router.navigate('/friends/invite'));
 
-  return <Button onPress={openInvite}>{t('entry.inviteFriends')}</Button>;
+  return <Result.Button onPress={openInvite}>{t('entry.inviteFriends')}</Result.Button>;
 }

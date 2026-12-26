@@ -1,16 +1,21 @@
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
+import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { cn } from '@src/shared/utils/cn';
 import type { Href } from 'expo-router';
+import { LinkButton } from 'heroui-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import { HStack } from '../h-stack/h-stack';
+import { RefreshIcon } from '../icon/icons';
 import { Result } from '../result/result';
 import type { ResultProps } from '../result/result.types';
 import { Text } from '../text/text';
-import type { TextProps } from '../text/text.types';
-import { VStack } from '../v-stack/v-stack';
-import { QueryErrorActions } from './query-error-actions';
+import { getTextMetrics } from '../text/text-metrics';
+import { getTouchTargetInset } from '../touch-target/touch-target';
+import { QueryErrorActions, useRetryPress } from './query-error-actions';
 import type { QueryErrorFallbackProps as BoundaryFallbackProps } from './query-error-boundary';
+import { useMainFailure, useQueryErrorGroup } from './query-error-group';
 
 interface QueryErrorFallbackProps
   extends
@@ -25,6 +30,7 @@ interface QueryErrorFallbackProps
 /** 404처럼 예상한 상태는 기능 fallback이 "없음" 안내를 따로 그린다 */
 export function QueryErrorFallback({ reset, title, onInquiry, ...props }: QueryErrorFallbackProps) {
   const { t } = useTranslation('common');
+  useMainFailure();
 
   return (
     <Result
@@ -43,45 +49,73 @@ interface QueryErrorFallbackInlineProps extends Pick<BoundaryFallbackProps, 'res
   /** 줄의 여백·배경·높이. 줄을 감싸는 자리마다 다르다 */
   className?: string;
   style?: StyleProp<ViewStyle>;
-  messageProps?: Omit<TextProps, 'children'>;
-  /** 다시 시도 아래에 문의하기를 함께 보일지 */
-  hasInquiry?: boolean;
 }
 
+/** 본문이 아닌 조각의 한 줄 안내. 같은 `QueryErrorGroup`의 본문이 실패하면 본문 안내 하나로 충분해 비운다 */
 function QueryErrorFallbackInline({
   message,
-  messageProps,
   reset,
-  hasInquiry = false,
   className,
   style,
 }: QueryErrorFallbackInlineProps) {
+  const isMainFailed = useQueryErrorGroup()?.isMainFailed ?? false;
+
+  if (isMainFailed) {
+    return null;
+  }
+
   return (
-    <HStack gap={8} align="center" className={className} style={style}>
+    <HStack
+      gap={8}
+      align="center"
+      justify="center"
+      className={cn('flex-wrap', className)}
+      style={style}
+    >
       <Text
         size="b4"
         color="muted"
-        {...messageProps}
-        className={cn('flex-1', messageProps?.className)}
+        align="center"
+        className="shrink"
+        textBreakStrategy="highQuality"
       >
         {message}
       </Text>
-      {hasInquiry ? (
-        <VStack align="center" gap={2}>
-          <InlineRetryButton onPress={reset} />
-          <QueryErrorActions.Inquiry />
-        </VStack>
-      ) : (
-        <InlineRetryButton onPress={reset} />
-      )}
+      <InlineRetryButton onPress={reset} />
     </HStack>
   );
 }
 QueryErrorFallback.Inline = QueryErrorFallbackInline;
 
-/** 글 옆에 놓여 폭을 글자에 맞춘다 */
+const RETRY_ICON_SIZE = 14;
+const RETRY_TEXT_SIZE = 'b4';
+
+/** 안내 글보다 무겁지 않게 면 없이 글자와 화살표만 둔다. 누르는 자리는 44로 넓힌다 */
 function InlineRetryButton({ onPress }: { onPress: () => void }) {
-  return <QueryErrorActions.Retry size="sm" variant="secondary" onPress={onPress} />;
+  const { t } = useTranslation('common');
+  const { fontScale } = useFontScale();
+  const fontScaledSize = useFontScaledSize();
+  const retry = useRetryPress(onPress);
+  const verticalHitSlop = getTouchTargetInset(
+    getTextMetrics(RETRY_TEXT_SIZE, fontScale).lineHeight,
+  );
+
+  return (
+    <LinkButton
+      className="gap-1"
+      hitSlop={{ top: verticalHitSlop, bottom: verticalHitSlop, left: 8, right: 8 }}
+      onPress={retry}
+    >
+      <RefreshIcon
+        width={fontScaledSize(RETRY_ICON_SIZE)}
+        height={fontScaledSize(RETRY_ICON_SIZE)}
+        colorClassName="text-accent-soft-foreground"
+      />
+      <Text size={RETRY_TEXT_SIZE} weight="semibold" color="accent">
+        {t('actions.retry')}
+      </Text>
+    </LinkButton>
+  );
 }
 
 /** 실패하면 아무것도 그리지 않는 값 조각(설정 줄 끝 값·개수 배지)의 fallback. 오류 보고는 경계가 한다 */

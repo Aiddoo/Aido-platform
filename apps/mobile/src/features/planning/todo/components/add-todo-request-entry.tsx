@@ -1,7 +1,7 @@
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, QueryErrorFallback, Result, Text, Button } from '@src/shared/ui';
+import { Box, QueryErrorFallback, Result, Text } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
@@ -71,14 +71,14 @@ export function AddTodoRequestEntry() {
         placement="inline"
         title={t('widget:entry.emptyCategory')}
         button={
-          <Button
+          <Result.Button
             onPress={() => {
               setAction(undefined);
               router.navigate('/settings/category-settings');
             }}
           >
             {t('widget:entry.manageCategories')}
-          </Button>
+          </Result.Button>
         }
       />
     ))

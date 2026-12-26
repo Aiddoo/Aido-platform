@@ -66,6 +66,8 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
   if (selectedPlan == null && !isPlanLoading && isOnline) {
     return (
       <QueryErrorActions.Retry
+        size="lg"
+        variant="primary"
         testID="subscription-retry-plans"
         onPress={() => refetchPlans()}
         isLoading={isPlanFetching}

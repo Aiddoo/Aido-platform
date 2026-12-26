@@ -1,6 +1,7 @@
 import { useTrackView } from '@src/shared/analytics';
 import { useTranslation } from '@src/shared/i18n';
-import { type QueryErrorFallbackProps, Result, Text, Button } from '@src/shared/ui';
+import type { Button } from '@src/shared/ui';
+import { type QueryErrorFallbackProps, Result, Text } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
 import { type ComponentProps, type ReactNode, Suspense } from 'react';
@@ -165,7 +166,7 @@ interface SkyButtonProps extends Omit<ComponentProps<typeof Button>, 'children' 
 /** 하늘은 테마와 상관없이 낮·밤으로 바뀌어 버튼은 늘 밝은 면에 어두운 글자다 */
 function SkyButton({ children, isDisabled = false, ...props }: SkyButtonProps) {
   return (
-    <Button className="bg-on-sky" isDisabled={isDisabled} {...props}>
+    <Result.Button className="bg-on-sky" isDisabled={isDisabled} {...props}>
       <Text
         size="b4"
         weight="semibold"
@@ -173,6 +174,6 @@ function SkyButton({ children, isDisabled = false, ...props }: SkyButtonProps) {
       >
         {children}
       </Text>
-    </Button>
+    </Result.Button>
   );
 }
