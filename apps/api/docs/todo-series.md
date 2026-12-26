@@ -6,7 +6,7 @@
 
 | 항목      | 규칙                                                                                                                                                                                                                                          |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 값        | 빈도 `TODO_REPEAT_FREQUENCIES`, 간격 `TODO_REPEAT_INTERVALS`, 끝 `TODO_REPEAT_END_TYPES`(`NEVER`·`UNTIL`·`COUNT`), 수정 범위 `TODO_EDIT_SCOPES`(`THIS_ONLY`·`THIS_AND_FOLLOWING`·`ALL`). 모두 `@aido/api/vocabulary`다                        |
+| 값        | 빈도 `TODO_REPEAT_FREQUENCIES`, 간격 `TODO_REPEAT_INTERVALS`, 수정 범위 `TODO_EDIT_SCOPES`(`THIS_ONLY`·`THIS_AND_FOLLOWING`·`ALL`). 모두 `@aido/api/vocabulary`다. 끝(`NEVER`·`UNTIL`·`COUNT`)은 요청 계약의 `end.type`이다                   |
 | 진행 중   | 다음 회차가 남은 규칙(`nextOccurrenceDate`가 있음, `TodoSeries.isActive()`)이다. 그만뒀거나 남은 회차를 모두 만든 규칙은 끝난 것이고, 휴면으로 건너뛴 규칙은 진행 중이다. 상한과 `GET /v1/todos/overview`의 `hasActiveRepeat`이 같은 기준이다 |
 | 상한      | `TODO_SERIES_LIMITS`: 진행 중 규칙 30개(`TODO_0842`), `COUNT` 365회. 성능 한도라 등급과 상관없이 같다. 옛 경로는 [호환](../../../docs/conventions/compatibility.md)의 300개다                                                                 |
 | 회차 생성 | 규칙 시간대의 오늘 + `VISIBLE_AHEAD_DAYS`(90일)까지 미리 만든다(`occurrenceHorizon`). 밤 작업은 `todo-series-materialization.v1`이고 커서는 `nextOccurrenceDate`다                                                                            |

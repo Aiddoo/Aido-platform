@@ -31,7 +31,7 @@ import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 /** 반복을 횟수로 끝낼 때의 범위. 서버 시리즈 한도와 같다 */
-export const todoRepeatCountSchema = z.int().min(1).max(TODO_SERIES_LIMITS.MAX_COUNT);
+const todoRepeatCountSchema = z.int().min(1).max(TODO_SERIES_LIMITS.MAX_COUNT);
 
 const todoEditScopeSchema = z.enum(TODO_EDIT_SCOPES);
 export type TodoEditScope = z.infer<typeof todoEditScopeSchema>;
