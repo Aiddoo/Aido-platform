@@ -1,4 +1,5 @@
 import { subscribeTodoCreated } from '@src/core/events/todo-created';
+import type { SpeechLocale } from '@src/core/ports/speech-recognizer';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { useFeedDateKey } from '@src/features/planning/todo/hooks/use-feed-params';
 import { useIsAppInBackground } from '@src/shared/hooks/use-is-app-in-background';
@@ -8,6 +9,7 @@ import { useActionToastDurationMs } from '@src/shared/ui';
 import { noop } from 'es-toolkit';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent, useReducer, useRef } from 'react';
+import type { SharedValue } from 'react-native-reanimated';
 import { match, P } from 'ts-pattern';
 
 import type { PlanReviewDraft } from '../domains/plan-review-draft.model';
@@ -18,11 +20,44 @@ import {
   QuickVoicePolicy,
   type QuickVoiceState,
 } from '../domains/quick-voice.model';
+import type { VoiceCaptureStore } from '../stores/voice-capture.store';
 import type { ListeningPlaceReader } from './use-listening-place';
 import { useQuickVoiceAdd } from './use-quick-voice-add';
 import { useQuickVoiceDraft } from './use-quick-voice-draft';
 import { useQuickVoiceListening } from './use-quick-voice-listening';
 import { useQuickVoiceSplit } from './use-quick-voice-split';
+
+/** 지금 상태와, 듣는 동안 말풍선이 그릴 값 */
+export interface QuickVoiceListening {
+  state: QuickVoiceState;
+  store: VoiceCaptureStore;
+  level: SharedValue<number>;
+  isQuiet: boolean;
+  locale: SpeechLocale;
+}
+
+export interface QuickVoiceActions {
+  /** 지금 상태에서 고양이를 누르면 할 일 */
+  tap: () => void;
+  listenAgain: () => void;
+  stop: () => void;
+  changeLocale: (locale: SpeechLocale) => void;
+  startVoiceNote: () => void;
+  /** 한도에 닿기 전까지 들은 말로 이어 간다 */
+  finishHere: () => void;
+  split: () => void;
+  agreeToAi: () => void;
+  putOffConsent: () => void;
+  addAsOne: () => void;
+  keepReview: (plan: PlanReviewDraft) => void;
+  applyPlan: (plan: PlanReviewDraft) => void;
+  retryAdd: () => void;
+  addOnce: () => void;
+  undo: () => void;
+  reopen: () => void;
+  dismiss: () => void;
+  typeInstead: () => void;
+}
 
 interface UseQuickVoiceOptions {
   /** 듣던 자리를 떠나면 듣기를 끝낸다 */
@@ -37,7 +72,9 @@ function reduceQuickVoice(state: QuickVoiceState, event: QuickVoiceEvent): Quick
  * 내 할 일 화면에서 말한 것이 할 일이 될 때까지. 상태 하나가 지금 할 일을 정하고, 듣기·나누기·저장은
  * 그 상태에 들어설 때 시작해 벗어날 때 끊는다. 화면은 상태를 그리기만 한다
  */
-export function useQuickVoice({ place }: UseQuickVoiceOptions) {
+export function useQuickVoice({
+  place,
+}: UseQuickVoiceOptions): readonly [QuickVoiceListening, QuickVoiceActions] {
   const accountId = useMyAccountId();
   const { currentTimezone: timeZone } = useLocalDate();
   const [state, send] = useReducer(reduceQuickVoice, undefined, createQuickVoiceState);
@@ -131,7 +168,7 @@ export function useQuickVoice({ place }: UseQuickVoiceOptions) {
 
   useNoticeTimeout({ state, isHere: place.isHere, onTimeout: dismiss });
 
-  const actions = {
+  const actions: QuickVoiceActions = {
     tap: () => {
       match(QuickVoicePolicy.getAvailableAction(state))
         .with('listen', listening.listen)
@@ -144,7 +181,6 @@ export function useQuickVoice({ place }: UseQuickVoiceOptions) {
     stop: listening.stop,
     changeLocale: listening.changeLocale,
     startVoiceNote: listening.startVoiceNote,
-    /** 한도에 닿기 전까지 들은 말로 이어 간다 */
     finishHere: () => send({ type: 'finish-here' }),
     split: splitting.split,
     agreeToAi: splitting.agreeToAi,
@@ -186,7 +222,7 @@ export function useQuickVoice({ place }: UseQuickVoiceOptions) {
     },
   };
 
-  return [{ ...capture, state }, actions] as const;
+  return [{ ...capture, state }, actions];
 }
 
 /** 다시 열기·되돌리기를 보이는 시간. 앱 뒤에 있는 동안은 세지 않는다 */
