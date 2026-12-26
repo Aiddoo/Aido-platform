@@ -17,6 +17,7 @@ function normalizeContext(golden: Pick<QuickPlanGoldenCase, "context">) {
   return {
     ownedCategoryIds: new Set(golden.context.categories.map(({ id }) => id)),
     upcomingTodoIds: new Set(golden.context.upcomingTodos.map(({ id }) => id)),
+    keepsMemoCard: true,
   };
 }
 

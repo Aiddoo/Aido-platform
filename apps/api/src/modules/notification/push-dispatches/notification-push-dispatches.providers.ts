@@ -35,6 +35,7 @@ import { PushNotificationPayloadPort } from "./application/ports/push-notificati
 import { PushQuietHoursReaderPort } from "./application/ports/push-quiet-hours.reader.port.js";
 import { PushRateLimiterPort } from "./application/ports/push-rate-limiter.port.js";
 import { PushReceiptRepositoryPort } from "./application/ports/push-receipt.repository.port.js";
+import { CountPushBadgesUseCase } from "./application/use-cases/count-push-badges.use-case.js";
 import { DeliverPushBatchUseCase } from "./application/use-cases/deliver-push-batch.use-case.js";
 import { DeliverPushNotificationsUseCase } from "./application/use-cases/deliver-push-notifications.use-case.js";
 import { DeliverSinglePushUseCase } from "./application/use-cases/deliver-single-push.use-case.js";
@@ -186,10 +187,11 @@ export const NOTIFICATION_PUSH_DISPATCHES_USE_CASE_PROVIDERS = [
     logger: loggerFor(FinalizeSkippedPushDeliveriesUseCase),
   }),
   provideUseCase(SendPushMessagesUseCase, { channels: PushChannelRegistryPort }),
+  provideUseCase(CountPushBadgesUseCase, { unreadCounts: UnreadNotificationCountReaderPort }),
   provideUseCase(DispatchPushNotificationUseCase, {
     pushTokenRepository: PushTokenRepositoryPort,
     sendMessages: SendPushMessagesUseCase,
-    unreadCounts: UnreadNotificationCountReaderPort,
+    countPushBadges: CountPushBadgesUseCase,
     activePushTokenReader: ActivePushTokenReaderPort,
     pushTokenCache: PushTokenCachePort,
     noActiveTokenReasons: ResolveNoActiveTokenReasonsUseCase,
@@ -200,7 +202,7 @@ export const NOTIFICATION_PUSH_DISPATCHES_USE_CASE_PROVIDERS = [
     pushTokenRepository: PushTokenRepositoryPort,
     activePushTokenReader: ActivePushTokenReaderPort,
     noActiveTokenReasons: ResolveNoActiveTokenReasonsUseCase,
-    unreadCounts: UnreadNotificationCountReaderPort,
+    countPushBadges: CountPushBadgesUseCase,
   }),
   provideUseCase(SendPushBatchUseCase, {
     pushTokenRepository: PushTokenRepositoryPort,

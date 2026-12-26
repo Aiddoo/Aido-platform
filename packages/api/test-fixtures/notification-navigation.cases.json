@@ -838,5 +838,27 @@
     "navigation": {
       "kind": "SUBSCRIPTION"
     }
+  },
+  {
+    "name": "녹음 정리 완료는 그 녹음",
+    "source": {
+      "type": "VOICE_NOTE_DIGEST_READY",
+      "routing": {
+        "noteId": "note-42"
+      }
+    },
+    "navigation": {
+      "kind": "VOICE_NOTE",
+      "noteId": "note-42"
+    }
+  },
+  {
+    "name": "녹음 id 없는 정리 완료는 이동 없음",
+    "source": {
+      "type": "VOICE_NOTE_DIGEST_READY"
+    },
+    "navigation": {
+      "kind": "NONE"
+    }
   }
 ]

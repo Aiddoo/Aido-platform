@@ -13,6 +13,7 @@ import { ClientAbortSignal } from "#api/platform/http/decorators/client-abort-si
 import { IdempotencyKey } from "#api/platform/http/decorators/idempotency-key.decorator";
 import { Locale } from "#api/platform/http/decorators/locale.decorator";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
+import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiIdempotencyKeyHeader } from "#api/platform/http/swagger/decorators/api-header.decorator";
@@ -69,6 +70,7 @@ AI 할 일 만들기(글·말·메모 공통): 무료 월 ${PLAN_CATALOG.AI_PARS
     @IdempotencyKey() idempotencyKey: string,
     @Timezone({ preserveIfMissing: true }) timezone: string | undefined,
     @Locale() requestedLocale: SupportedLocale | null,
+    @AppVersion() appVersion: string | undefined,
     @ClientAbortSignal() signal: AbortSignal,
   ): Promise<QuickPlanResponseDto> {
     const created = await this.#createQuickPlan.execute({
@@ -78,6 +80,8 @@ AI 할 일 만들기(글·말·메모 공통): 무료 월 ${PLAN_CATALOG.AI_PARS
       idempotencyKey,
       timezone,
       requestedLocale,
+      spokenAt: dto.spokenAt == null ? null : Temporal.Instant.from(dto.spokenAt),
+      appVersion,
       signal,
     });
     return toQuickPlanResponse(created);

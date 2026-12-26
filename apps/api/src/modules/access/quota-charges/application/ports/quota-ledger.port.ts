@@ -17,6 +17,15 @@ export interface QuotaReserveInput {
   readonly reason: string;
 }
 
+/** 같은 요청인지 가리는 값. 예약할 때 남긴 키·해시·작업과 견준다. */
+export interface AcceptedChargeQuery {
+  readonly userId: UserId;
+  readonly feature: MeteredFeatureKey;
+  readonly idempotencyKey: string;
+  readonly requestHash: string;
+  readonly reason: string;
+}
+
 /**
  * AI처럼 돈이 드는 기능의 사용 횟수 원장. AI 호출 전에 reserve로 원자적으로 차감하고, 결과를 주면 commit,
  * 실패·빈 결과면 refund(정확히 한 번)한다. 한도는 PLAN_CATALOG와 잠금 안의 최신 권한으로 정한다.
@@ -43,5 +52,10 @@ export abstract class QuotaLedgerPort {
     reservation: QuotaReservationReadModel,
     reason: QuotaRefundReason,
   ): Promise<boolean>;
+  /**
+   * 같은 키·내용·작업의 차감이 처리 중이거나 확정됐으면 true. 등급이 바뀌어도 앞서 받아 준 요청을 끝까지 답할 때
+   * 쓴다. 환불됐거나 보관 기간이 지나 해시를 지운 차감은 false다.
+   */
+  abstract hasAcceptedCharge(query: AcceptedChargeQuery): Promise<boolean>;
   abstract read(userId: UserId, feature: MeteredFeatureKey): Promise<MeteredFeatureQuotaReadModel>;
 }

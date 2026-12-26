@@ -120,7 +120,10 @@ export class DrizzleNotificationReader
     );
   }
 
-  async countUnreadByUsers(userIds: readonly UserId[]): Promise<ReadonlyMap<string, number>> {
+  async countUnreadByUsers(
+    userIds: readonly UserId[],
+    types?: readonly NotificationType[],
+  ): Promise<ReadonlyMap<string, number>> {
     if (userIds.length === 0) {
       return new Map();
     }
@@ -134,6 +137,7 @@ export class DrizzleNotificationReader
             userIds.map((userId) => userId.value),
           ),
           eq(notification.isRead, false),
+          types ? inArray(notification.type, [...types]) : undefined,
         ),
       )
       .groupBy(notification.userId);

@@ -1048,8 +1048,33 @@ describe("알림 E2E", () => {
           "PREMIUM_GRANT_ENDING",
         ],
       },
+      {
+        name: "1.19.0",
+        version: "1.19.0",
+        visible: [
+          "FOLLOW_NEW",
+          "INVITE_JOINED",
+          "INVITE_PROGRESS",
+          "INVITE_QUALIFY_REMINDER",
+          "INVITE_REWARDED",
+          "PREMIUM_GRANT_ENDING",
+        ],
+      },
+      {
+        name: "2.0.0",
+        version: "2.0.0",
+        visible: [
+          "FOLLOW_NEW",
+          "INVITE_JOINED",
+          "INVITE_PROGRESS",
+          "INVITE_QUALIFY_REMINDER",
+          "INVITE_REWARDED",
+          "PREMIUM_GRANT_ENDING",
+          "VOICE_NOTE_DIGEST_READY",
+        ],
+      },
     ])(
-      "$name 앱의 알림함·안 읽은 수는 버전 헤더로 초대·보상 알림을 거르고 구 목록 API는 항상 숨긴다",
+      "$name 앱의 알림함·안 읽은 수는 버전 헤더로 모르는 알림을 거르고 구 목록 API는 항상 숨긴다",
       async ({ version, visible }) => {
         // Given
         const user = await testContext.helpers.createVerifiedUser(
@@ -1068,6 +1093,7 @@ describe("알림 E2E", () => {
                 "INVITE_PROGRESS",
                 "INVITE_QUALIFY_REMINDER",
                 "PREMIUM_GRANT_ENDING",
+                "VOICE_NOTE_DIGEST_READY",
               ] as const
             ).map((type) => ({ userId: user.userId, type, title: type, body: type })),
           );

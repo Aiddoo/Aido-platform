@@ -1,3 +1,4 @@
+import { CheckAcceptedChargeUseCase } from "#api/modules/access/quota-charges/application/use-cases/check-accepted-charge.use-case";
 import { CommitQuotaReservationUseCase } from "#api/modules/access/quota-charges/application/use-cases/commit-quota-reservation.use-case";
 import { GetMeteredFeatureQuotaUseCase } from "#api/modules/access/quota-charges/application/use-cases/get-metered-feature-quota.use-case";
 import { RefundAbandonedQuotaReservationsUseCase } from "#api/modules/access/quota-charges/application/use-cases/refund-abandoned-quota-reservations.use-case";
@@ -62,6 +63,7 @@ export function createQuotaLedgerFixture(
     new ReopenQuotaReservationUseCase(dependencies),
     new CommitQuotaReservationUseCase(dependencies),
     new RefundQuotaReservationUseCase(dependencies),
+    new CheckAcceptedChargeUseCase(dependencies),
     new GetMeteredFeatureQuotaUseCase(dependencies),
   );
   const refundAbandonedReservations = new RefundAbandonedQuotaReservationsUseCase({

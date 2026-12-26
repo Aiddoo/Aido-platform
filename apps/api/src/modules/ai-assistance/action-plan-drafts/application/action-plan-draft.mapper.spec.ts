@@ -1,4 +1,9 @@
-import { ACTION_PLAN_LIMITS, MEMO_LIMITS, TODO_ITEM_LIMITS } from "@aido/api/vocabulary";
+import {
+  ACTION_PLAN_LIMITS,
+  MEMO_LIMITS,
+  TODO_ITEM_LIMITS,
+  TODO_LIMITS,
+} from "@aido/api/vocabulary";
 
 import {
   createDateRefFixture,
@@ -17,7 +22,11 @@ import {
   normalizeVoiceNoteDigest,
 } from "./action-plan-draft.mapper.js";
 
-const context = { ownedCategoryIds: new Set([1, 2]), upcomingTodoIds: new Set([41]) };
+const context = {
+  ownedCategoryIds: new Set([1, 2]),
+  upcomingTodoIds: new Set([41]),
+  keepsMemoCard: true,
+};
 
 function todo(overrides: Partial<TodoActionDraft> = {}): TodoActionDraft {
   return {
@@ -147,6 +156,52 @@ describe("normalizeActionPlan", () => {
     // Then
     expect(result.memo?.title).toBe("첫 줄");
     expect(result.memo?.content).toHaveLength(MEMO_LIMITS.MAX_CONTENT_LENGTH);
+  });
+
+  describe("메모가 없는 앱", () => {
+    const withoutMemoCard = { ...context, keepsMemoCard: false };
+
+    it.each([
+      {
+        name: "한 줄이면 말한 내용이 제목이다",
+        memo: { title: "와이파이", content: "공유기 뒷면에 비밀번호가 있음" },
+        expected: "공유기 뒷면에 비밀번호가 있음",
+      },
+      {
+        name: "여러 줄이면 메모 제목이 제목이다",
+        memo: { title: "장보기", content: "우유\n계란" },
+        expected: "장보기",
+      },
+      {
+        name: "제목 상한보다 길면 메모 제목이 제목이다",
+        memo: { title: "긴 생각", content: "가".repeat(TODO_LIMITS.TITLE_MAX_LENGTH + 1) },
+        expected: "긴 생각",
+      },
+    ])("메모를 날짜를 말하지 않은 할 일로 마지막에 잇는다: $name", ({ memo, expected }) => {
+      // Given
+      const todos = [todo({ title: "운동" })];
+      // When
+      const result = normalizeActionPlan(plan({ todos, memo }), withoutMemoCard);
+      // Then
+      expect(result.memo).toBeNull();
+      expect(result.todos.map(({ title }) => title)).toEqual(["운동", expected]);
+      expect(result.todos[1]?.schedule.date.kind).toBe("NONE");
+      expect(result.omittedTodoCount).toBe(0);
+    });
+
+    it("할 일이 이미 상한이면 메모를 빼고 넘친 수에 더한다", () => {
+      // Given
+      const todos = Array.from({ length: ACTION_PLAN_LIMITS.MAX_TODOS }, (_, index) =>
+        todo({ title: `할 일 ${index}` }),
+      );
+      const memo = { title: "와이파이", content: "공유기 뒷면" };
+      // When
+      const result = normalizeActionPlan(plan({ todos, memo }), withoutMemoCard);
+      // Then
+      expect(result.todos).toHaveLength(ACTION_PLAN_LIMITS.MAX_TODOS);
+      expect(result.memo).toBeNull();
+      expect(result.omittedTodoCount).toBe(1);
+    });
   });
 
   it("빈 출력은 빈 계획이다", () => {

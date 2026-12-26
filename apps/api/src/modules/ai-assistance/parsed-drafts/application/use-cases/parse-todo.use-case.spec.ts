@@ -56,8 +56,8 @@ describe("ParseTodoUseCase", () => {
       repeat: null,
       categoryId: 7,
     });
-    expect(result.meta.promptVersion).toBe("parse-todo@10");
-    expect(fixture.generator.getLastRequest()?.promptVersion).toBe("parse-todo@10");
+    expect(result.meta.promptVersion).toBe("parse-todo@11");
+    expect(fixture.generator.getLastRequest()?.promptVersion).toBe("parse-todo@11");
     expect((await fixture.quota.read(UserId.reconstitute(fixture.userId), "AI_PARSE")).used).toBe(
       1,
     );
@@ -343,13 +343,13 @@ describe("ParseTodoUseCase", () => {
       taskClass: "interactive",
       userId: UserId.reconstitute(fixture.input.userId),
       maxInputChars: 5000,
-      promptVersion: "parse-todo@10",
+      promptVersion: "parse-todo@11",
       agreedConsentVersion: "2026-10-26",
     });
     expect(fixture.logger.messagesAt("log")).toContainEqual({
       event: "ai-assistance.generation.completed",
       task: "parse-todo",
-      promptVersion: "parse-todo@10",
+      promptVersion: "parse-todo@11",
       provider: "google",
       model: "fake:test-model",
       attempts: 1,

@@ -139,6 +139,14 @@ export class QuotaCharge extends AggregateRoot<QuotaChargeId, QuotaChargeProps> 
     return this.props.reason === request.reason && this.props.requestHash === request.requestHash;
   }
 
+  /** 처리 중이거나 확정된 같은 요청. 환불한 차감은 새 요청처럼 다시 판단한다. */
+  isAcceptedRequest(request: {
+    readonly reason: string;
+    readonly requestHash: string | null;
+  }): boolean {
+    return this.props.status !== "REFUNDED" && this.isSameRequest(request);
+  }
+
   resolveReplayAt(now: Temporal.Instant): QuotaChargeReplay {
     return match(this.props.status)
       .returnType<QuotaChargeReplay>()

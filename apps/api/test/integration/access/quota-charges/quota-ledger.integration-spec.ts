@@ -357,6 +357,40 @@ describe("QuotaLedger 원장·카운터·멱등 (실제 PostgreSQL)", () => {
       });
     });
 
+    it("처리 중이거나 확정한 같은 요청만 받아 준 요청으로 보고 사용량은 그대로 둔다", async () => {
+      // Given
+      const query = {
+        userId: UserId.reconstitute(userId),
+        feature: "VOICE_NOTE",
+        idempotencyKey: "accepted",
+        requestHash: "hash-a",
+        reason: "voice-note-digest",
+      } as const;
+      const before = await ledger.hasAcceptedCharge(query);
+      const reservation = await ledger.reserve(query);
+
+      // When
+      const inFlight = await ledger.hasAcceptedCharge(query);
+      const otherText = await ledger.hasAcceptedCharge({ ...query, requestHash: "hash-b" });
+      const otherUser = await ledger.hasAcceptedCharge({
+        ...query,
+        userId: UserId.reconstitute(createEntityId()),
+      });
+      const usedInFlight = await storedVoiceUsage();
+      await ledger.refund(reservation, "FAILED");
+      const refunded = await ledger.hasAcceptedCharge(query);
+
+      // Then
+      expect({ before, inFlight, otherText, otherUser, refunded }).toEqual({
+        before: false,
+        inFlight: true,
+        otherText: false,
+        otherUser: false,
+        refunded: false,
+      });
+      expect(usedInFlight).toBe(1);
+    });
+
     it("정리한 뒤 늦게 온 확정은 무시되고 같은 키 재시도는 한 번만 다시 차감한다", async () => {
       // Given
       const key = "late-key";

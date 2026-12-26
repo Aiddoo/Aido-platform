@@ -1,4 +1,5 @@
 import { NOTIFICATION_TYPE, type NotificationCategory } from "@aido/api/vocabulary";
+import { difference } from "es-toolkit";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -10,7 +11,7 @@ import {
   toWireNotificationType,
   visibleNotificationTypes,
 } from "./notification-client-capability.domain-service.js";
-import type { NotificationType } from "./notification-type.constants.js";
+import { NOTIFICATION_TYPES, type NotificationType } from "./notification-type.constants.js";
 
 describe("알림 클라이언트 호환성", () => {
   it.each([
@@ -68,6 +69,19 @@ describe("알림 클라이언트 호환성", () => {
     expect(result).toBe(expected);
   });
 
+  it("녹음 정리 완료는 1.19.0에는 숨기고 2.0.0부터 보인다", () => {
+    // Given
+    const appVersions = [undefined, "1.19.0", "2.0.0"];
+
+    // When
+    const supported = appVersions.map((appVersion) =>
+      supportsNotificationType("VOICE_NOTE_DIGEST_READY", appVersion),
+    );
+
+    // Then
+    expect(supported).toEqual([false, false, true]);
+  });
+
   it("기존 알림은 버전 헤더가 없어도 보낸다", () => {
     // Given
     const appVersion = undefined;
@@ -95,7 +109,18 @@ describe("알림 클라이언트 호환성", () => {
     // 서버 전용 체험 종료·연간 갱신 안내는 SYSTEM_NOTICE로 보내므로 모든 앱 알림함에 보인다
     expect(types).toContain("PREMIUM_TRIAL_ENDING");
     expect(types).toContain("PREMIUM_RENEWAL_UPCOMING");
-    expect(types).toHaveLength(Object.values(NOTIFICATION_TYPE).length - 5 + 2);
+    expect(types).toHaveLength(Object.values(NOTIFICATION_TYPE).length - 6 + 2);
+  });
+
+  it("1.19.0 알림함은 녹음 정리 완료 하나만 뺀다", () => {
+    // Given
+    const appVersion = "1.19.0";
+
+    // When
+    const types = visibleNotificationTypes(appVersion) ?? [];
+
+    // Then
+    expect(difference([...NOTIFICATION_TYPES], types)).toEqual(["VOICE_NOTE_DIGEST_READY"]);
   });
 
   it("서버 전용 체험 종료·연간 갱신 알림은 모든 앱에 SYSTEM_NOTICE로 보내고 계약 타입은 그대로 둔다", () => {
@@ -150,6 +175,7 @@ describe("알림 클라이언트 호환성", () => {
       STREAK_AT_RISK: "TODO",
       WEATHER_MORNING: "TODO",
       WEATHER_EVENING: "TODO",
+      VOICE_NOTE_DIGEST_READY: "TODO",
       SYSTEM_NOTICE: "NOTICE",
       ADMIN_BROADCAST: "NOTICE",
       ADMIN_TARGETED: "NOTICE",
@@ -169,7 +195,7 @@ describe("알림 클라이언트 호환성", () => {
 
   it("최신 앱은 전체 알림을 조건 없이 조회한다", () => {
     // Given
-    const appVersion = "1.13.0";
+    const appVersion = "2.0.0";
 
     // When
     const types = visibleNotificationTypes(appVersion);
@@ -180,13 +206,18 @@ describe("알림 클라이언트 호환성", () => {
 
   it("앱이 지원하는 알림 단계마다 알림 수 캐시를 분리하고 무효화 대상에 모두 포함한다", () => {
     // Given
-    const versions = ["1.10.1", "1.12.1", "1.13.0"];
+    const versions = ["1.10.1", "1.12.1", "1.13.0", "1.19.0", "2.0.0"];
 
     // When
     const scopes = versions.map((version) => resolveNotificationInboxScope(version));
 
     // Then
-    expect(scopes).toEqual(["legacy", "since-1.11.0", "all"]);
-    expect(notificationInboxScopes()).toEqual(["all", "legacy", "since-1.11.0"]);
+    expect(scopes).toEqual(["legacy", "since-1.11.0", "all", "all", "since-2.0.0"]);
+    expect(notificationInboxScopes().toSorted()).toEqual([
+      "all",
+      "legacy",
+      "since-1.11.0",
+      "since-2.0.0",
+    ]);
   });
 });

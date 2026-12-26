@@ -102,6 +102,7 @@ export function toNotificationTarget(
     .with({ kind: 'SUBSCRIPTION' }, () => ({ kind: 'SUBSCRIPTION' }))
     .with({ kind: 'NOTIFICATIONS' }, () => ({ kind: 'NOTIFICATIONS' }))
     .with({ kind: 'NOTIFICATION_SETTINGS' }, () => ({ kind: 'NOTIFICATION_SETTINGS' }))
+    .with({ kind: 'VOICE_NOTE' }, ({ noteId }) => ({ kind: 'VOICE_NOTE', noteId }))
     .exhaustive();
 }
 

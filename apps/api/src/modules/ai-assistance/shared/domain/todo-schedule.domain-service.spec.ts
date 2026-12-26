@@ -1021,3 +1021,100 @@ describe("resolvePlanSchedule — 계획의 주말", () => {
     expect(result.recurrence).toEqual({ daysOfWeek: ["SAT", "SUN"], endDate: "2026-11-08" });
   });
 });
+
+// 앱의 제목 읽기(title-schedule)와 같은 표다. 2026-10-28은 수요일이다
+describe("resolveTodoSchedule — 밤은 저녁에 시작해 자정을 넘긴다", () => {
+  const seoulAt = (localTime: string) => ({
+    now: new Date(`2026-10-28T${localTime}:00+09:00`),
+    timezone: "Asia/Seoul",
+  });
+  const today = { kind: "TODAY" } as const;
+  const night = (hour: number) => ({ hour, meridiem: "NONE", partOfDay: "NIGHT" }) as const;
+  const dawn = (hour: number) => ({ hour, meridiem: "AM", partOfDay: "DAWN" }) as const;
+
+  it.each([
+    ["14:00", "오늘 밤 1시", { date: today, time: night(1) }, "2026-10-29", "01:00"],
+    ["00:30", "오늘 밤 1시", { date: today, time: night(1) }, "2026-10-28", "01:00"],
+    ["01:00", "오늘 밤 1시", { date: today, time: night(1) }, "2026-10-29", "01:00"],
+    ["14:00", "밤 1시", { time: night(1) }, "2026-10-29", "01:00"],
+    ["00:30", "밤 1시", { time: night(1) }, "2026-10-28", "01:00"],
+    [
+      "14:00",
+      "내일 밤 1시",
+      { date: { kind: "OFFSET_DAYS", amount: 1 }, time: night(1) },
+      "2026-10-30",
+      "01:00",
+    ],
+    [
+      "14:00",
+      "금요일 밤 1시",
+      { date: { kind: "WEEKDAY", weekday: "FRI" }, time: night(1) },
+      "2026-10-31",
+      "01:00",
+    ],
+    [
+      "14:00",
+      "수요일 밤 1시",
+      { date: { kind: "WEEKDAY", weekday: "WED" }, time: night(1) },
+      "2026-10-29",
+      "01:00",
+    ],
+    ["14:00", "오늘 밤 12시", { date: today, time: night(12) }, "2026-10-29", "00:00"],
+    ["14:00", "밤 5시", { time: night(5) }, "2026-10-29", "05:00"],
+    ["14:00", "밤 6시", { time: night(6) }, "2026-10-28", "18:00"],
+    [
+      "14:00",
+      "오늘 밤 11시",
+      { date: today, time: { hour: 11, meridiem: "PM" } },
+      "2026-10-28",
+      "23:00",
+    ],
+    ["22:00", "오늘 새벽 2시", { date: today, time: dawn(2) }, "2026-10-29", "02:00"],
+    ["18:00", "오늘 새벽 2시", { date: today, time: dawn(2) }, "2026-10-29", "02:00"],
+    ["17:59", "오늘 새벽 2시", { date: today, time: dawn(2) }, "2026-10-28", "02:00"],
+    ["09:00", "오늘 새벽 5시", { date: today, time: dawn(5) }, "2026-10-28", "05:00"],
+    [
+      "14:00",
+      "내일 새벽 2시",
+      { date: { kind: "OFFSET_DAYS", amount: 1 }, time: dawn(2) },
+      "2026-10-29",
+      "02:00",
+    ],
+  ] as const)("%s에 말한 '%s'", (localTime, _words, input, startDate, scheduledTime) => {
+    // When
+    const result = resolveTodoSchedule(draft(input), seoulAt(localTime));
+
+    // Then
+    expect(result).toMatchObject({ startDate, scheduledTime, warnings: [] });
+  });
+
+  it("매일 밤 1시는 옮길 요일이 없어 시각까지 읽는다", () => {
+    // Given
+    const input = draft({ time: night(1), repeat: { pattern: "DAILY" } });
+
+    // When
+    const result = resolveTodoSchedule(input, seoulAt("14:00"));
+
+    // Then
+    expect(result).toMatchObject({ scheduledTime: "01:00", isRecurring: true, warnings: [] });
+  });
+
+  it.each([
+    ["매주 금요일", { pattern: "WEEKLY_DAYS", daysOfWeek: ["FRI"] }],
+    ["격주 금요일", { pattern: "BIWEEKLY_DAYS", daysOfWeek: ["FRI"] }],
+    ["매달 30일", { pattern: "MONTHLY_DAY", monthDay: 30 }],
+  ] as const)("%s 밤 1시는 시작일을 옮기지 않고 시각도 읽지 않는다", (_words, repeat) => {
+    // Given
+    const input = {
+      ...draft({ time: night(1) }),
+      repeat: createPlanRepeatRefFixture(repeat),
+    };
+
+    // When
+    const result = resolvePlanSchedule(input, seoulAt("14:00"));
+
+    // Then
+    expect(result).toMatchObject({ startDate: "2026-10-28", scheduledTime: null });
+    expect(result.warnings).toContain("INVALID_TIME");
+  });
+});

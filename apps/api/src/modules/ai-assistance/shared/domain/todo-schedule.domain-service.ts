@@ -18,7 +18,9 @@ import {
 } from "./schedule-recurrence.domain-service.js";
 import {
   formatMinutes,
+  isNightAfterMidnight,
   isRelativeTime,
+  isUpcomingDawn,
   resolveTime,
   type ScheduleClock,
 } from "./schedule-time.domain-service.js";
@@ -37,6 +39,13 @@ const UNREPRESENTABLE_REPEAT_PATTERNS: ReadonlySet<RepeatPattern> = new Set([
   "UNSUPPORTED",
   "BIWEEKLY_DAYS",
   "MONTHLY_DAY",
+]);
+
+/** 자정을 넘긴 밤을 다음 날로 옮겨도 말한 반복과 어긋나지 않는 것. 요일·날짜 반복은 "금요일 밤"이 토요일이 된다 */
+const NIGHT_SHIFTABLE_REPEAT_PATTERNS: ReadonlySet<RepeatPattern> = new Set([
+  "NONE",
+  "UNSUPPORTED",
+  "DAILY",
 ]);
 
 const ONCE_ON_WEEKEND_PATTERNS: ReadonlySet<RepeatPattern> = new Set([
@@ -152,6 +161,13 @@ function resolveStart(
   if (draft.time == null) {
     return { startDay: initialDay, scheduledMinutes: null };
   }
+  if (
+    isNightAfterMidnight(draft.time) &&
+    !NIGHT_SHIFTABLE_REPEAT_PATTERNS.has(draft.repeat.pattern)
+  ) {
+    warnings.push("INVALID_TIME");
+    return { startDay: initialDay, scheduledMinutes: null };
+  }
   const isRelative = isRelativeTime(draft.time, draft.date);
   const time = resolveTime(draft.time, isRelative, {
     targetDay: initialDay,
@@ -177,6 +193,9 @@ function resolveStart(
   if (passedToday && draft.time.hour == null) {
     // "오늘 아침"처럼 오늘을 말했는데 그 때가 지났으면 날짜는 지키고 지난 기본 시각을 만들지 않는다.
     return { startDay: today, scheduledMinutes: null };
+  }
+  if (passedToday && isUpcomingDawn(draft.time, draft.date, nowMinutes)) {
+    return { startDay: today.add({ days: 1 }), scheduledMinutes: time.minutes };
   }
   return { startDay: time.day, scheduledMinutes: time.minutes };
 }

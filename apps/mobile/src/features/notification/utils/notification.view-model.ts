@@ -33,6 +33,7 @@ const LABEL_KEY_BY_TYPE = {
   PREMIUM_GRANT_ENDING: 'notice',
   SOCIAL_DIGEST: 'social',
   NUDGE_SUGGEST: 'social',
+  VOICE_NOTE_DIGEST_READY: 'todo',
 } as const satisfies Record<
   NotificationType,
   'friend' | 'nudge' | 'cheer' | 'achievement' | 'todo' | 'reminder' | 'ai' | 'notice' | 'social'

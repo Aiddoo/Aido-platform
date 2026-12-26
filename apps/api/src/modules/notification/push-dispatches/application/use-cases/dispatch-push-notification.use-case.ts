@@ -4,7 +4,6 @@ import type { ApplicationLoggerPort } from "#api/shared/application/ports/applic
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import type { UnreadNotificationCountReaderPort } from "../../../notifications/notification-notifications-queries.public.js";
 import {
   type ActivePushTokenReaderPort,
   type ActivePushTokenReadModel,
@@ -21,10 +20,11 @@ import {
   FEATURE_DISCOVERY_CAMPAIGN_KEY,
   supportsFeatureDiscoveryMarketing,
 } from "../../domain/feature-marketing-capability.domain-service.js";
-import { carriesUnreadBadge, pushBadgeFor } from "../../domain/push-badge.domain-service.js";
+import { pushBadgeFor } from "../../domain/push-badge.domain-service.js";
 import type { PushMessageContent, PushSendResult } from "../ports/push-channel.port.js";
 import { countOutcomes, tokensToRevoke } from "../push-delivery-results.mapper.js";
 import { PushDispatchLogEvent } from "../push-dispatches.log-events.js";
+import type { CountPushBadgesUseCase } from "./count-push-badges.use-case.js";
 import type { ResolveNoActiveTokenReasonsUseCase } from "./resolve-no-active-token-reasons.use-case.js";
 import type { SendPushMessagesUseCase } from "./send-push-messages.use-case.js";
 
@@ -49,7 +49,7 @@ interface DispatchPushNotificationDependencies {
     "deactivateInvalidTokens" | "listPushTokensByUser"
   >;
   readonly sendMessages: Pick<SendPushMessagesUseCase, "execute">;
-  readonly unreadCounts: Pick<UnreadNotificationCountReaderPort, "countUnreadByUsers">;
+  readonly countPushBadges: Pick<CountPushBadgesUseCase, "execute">;
   readonly activePushTokenReader: Pick<ActivePushTokenReaderPort, "listByUserId">;
   readonly pushTokenCache: Pick<PushTokenCachePort, "invalidatePushTokens">;
   readonly noActiveTokenReasons: Pick<ResolveNoActiveTokenReasonsUseCase, "execute">;
@@ -73,13 +73,13 @@ export class DispatchPushNotificationUseCase {
       return tokenResolution;
     }
 
-    const unreadCount = await this.#unreadCountForBadge(
-      command.data.userId,
-      tokenResolution.tokens,
+    const { userId } = command.data;
+    const badgeCounts = await this.#dependencies.countPushBadges.execute(
+      tokenResolution.tokens.map(({ appVersion }) => ({ userId, appVersion })),
     );
     const results = await this.#dependencies.sendMessages.execute(
       tokenResolution.tokens.map(({ channel, token, platform, appVersion }) => {
-        const badge = pushBadgeFor({ appVersion, unreadCount });
+        const badge = pushBadgeFor({ userId, appVersion }, badgeCounts);
         return { ...command.payload, channel, token, platform, ...(badge != null && { badge }) };
       }),
     );
@@ -89,9 +89,7 @@ export class DispatchPushNotificationUseCase {
         revokedTokens,
         this.#dependencies.clock.now(),
       );
-      await this.#dependencies.pushTokenCache.invalidatePushTokens(
-        UserId.reconstitute(command.data.userId),
-      );
+      await this.#dependencies.pushTokenCache.invalidatePushTokens(UserId.reconstitute(userId));
       this.#dependencies.logger.warn({
         event: PushDispatchLogEvent.PUSH_NOTIFICATION_DELIVERY_INVALID_TOKENS_DEACTIVATED,
         count: revokedTokens.length,
@@ -99,24 +97,10 @@ export class DispatchPushNotificationUseCase {
     }
     this.#dependencies.logger.debug({
       event: PushDispatchLogEvent.PUSH_NOTIFICATION_DELIVERY_SINGLE_SENT,
-      userId: command.data.userId,
+      userId,
       ...countOutcomes(results),
     });
     return { status: "sent", results };
-  }
-
-  // 배지를 실을 기기가 없으면 세지 않는다
-  async #unreadCountForBadge(
-    userId: string,
-    tokens: readonly ActivePushTokenReadModel[],
-  ): Promise<number> {
-    if (!tokens.some(({ appVersion }) => carriesUnreadBadge(appVersion))) {
-      return 0;
-    }
-    const counts = await this.#dependencies.unreadCounts.countUnreadByUsers([
-      UserId.reconstitute(userId),
-    ]);
-    return counts.get(userId) ?? 0;
   }
 
   async #resolveTokens(

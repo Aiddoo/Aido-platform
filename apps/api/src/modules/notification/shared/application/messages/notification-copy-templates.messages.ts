@@ -807,6 +807,14 @@ export const SYSTEM_COPY = {
     "system.PREMIUM_GRANT_ENDING",
     (catalog) => catalog.system.PREMIUM_GRANT_ENDING,
   ),
+  VOICE_NOTE_DIGEST_READY: staticCopy(
+    "system.VOICE_NOTE_DIGEST_READY",
+    (catalog) => catalog.system.VOICE_NOTE_DIGEST_READY,
+  ),
+  VOICE_NOTE_DIGEST_READY_NO_TODO: staticCopy(
+    "system.VOICE_NOTE_DIGEST_READY_NO_TODO",
+    (catalog) => catalog.system.VOICE_NOTE_DIGEST_READY_NO_TODO,
+  ),
   PREMIUM_TRIAL_ENDING_RENEWING: defineNotificationCopy({
     key: "system.PREMIUM_TRIAL_ENDING_RENEWING",
     variants: (catalog) => catalog.system.PREMIUM_TRIAL_ENDING_RENEWING,

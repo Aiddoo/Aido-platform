@@ -1,6 +1,7 @@
 import { ErrorCode } from "@aido/api/errors";
 import { ACTION_PLAN_LIMITS, PLAN_CATALOG } from "@aido/api/vocabulary";
 
+import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import {
   createAiGenerationError,
@@ -8,6 +9,7 @@ import {
 } from "#test/doubles/ai-assistance/fake-ai.generator";
 import { StubAiDataSharingConsentReader } from "#test/doubles/ai-assistance/stub-ai-data-sharing-consent.reader";
 import { DateClock } from "#test/doubles/platform/date-clock";
+import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { RecordingApplicationLogger } from "#test/doubles/platform/recording-application-logger";
 import {
   digestDraft,
@@ -34,6 +36,8 @@ const planningInput = {
   locale: "ko" as const,
   categories: [{ id: 1, name: "업무" }],
   upcomingTodos: [{ id: 41, title: "치과 예약", startDate: "2027-01-05", isRepeating: false }],
+  spokenAt: null,
+  appVersion: undefined,
 };
 
 const fullCategories = Array.from({ length: PLANNING_CATEGORY_LIMIT }, (_, index) => ({
@@ -47,7 +51,7 @@ const fullUpcomingTodos = Array.from({ length: PLANNING_UPCOMING_TODO_LIMIT }, (
   isRepeating: false,
 }));
 
-function setup() {
+function setup(clock: ClockPort = new DateClock()) {
   const aiGenerator = new FakeAiGenerator();
   const logger = new RecordingApplicationLogger();
   return {
@@ -56,7 +60,7 @@ function setup() {
     generator: new AiActionPlanGeneratorAdapter({
       generator: aiGenerator,
       consentReader,
-      clock: new DateClock(),
+      clock,
       logger,
     }),
   };
@@ -179,6 +183,76 @@ describe("AiActionPlanGeneratorAdapter", () => {
     const logged = JSON.stringify([...logger.callsAt("log"), ...logger.callsAt("error")]);
     expect(logged).not.toContain("비밀");
   });
+
+  describe("말한 시각", () => {
+    // 서울은 1월 5일 00:10이다
+    const NOW = Temporal.Instant.from("2027-01-04T15:10:00Z");
+    const tomorrow = { kind: "OFFSET_DAYS", amount: 1 };
+
+    it.each([
+      {
+        name: "자정 전에 말하고 자정 뒤에 보낸 '내일'은 말한 날의 다음 날이다",
+        spokenAt: NOW.subtract({ minutes: 20 }),
+        startDate: "2027-01-05",
+      },
+      {
+        name: "말한 시각이 없으면 서버 시각의 다음 날이다",
+        spokenAt: null,
+        startDate: "2027-01-06",
+      },
+      {
+        name: "기기 시계가 하루 앞서 있어도 서버 시각의 다음 날이다",
+        spokenAt: NOW.add({ hours: 24 }),
+        startDate: "2027-01-06",
+      },
+    ])("$name", async ({ spokenAt, startDate }) => {
+      // Given
+      const { aiGenerator, generator } = setup(new FixedClock(NOW));
+      aiGenerator
+        .setRawResponse({ todos: [todoActionDraft({ date: tomorrow })], memo: null })
+        .setRawResponse(digestDraft({ todos: [todoActionDraft({ date: tomorrow })] }));
+      const input = { ...planningInput, spokenAt };
+      // When
+      const quick = await generator.generateQuickPlan({ ...input, text: "내일 회의" });
+      const digest = await generator.digestVoiceNote({
+        ...input,
+        transcript: "내일 회의",
+        sentences: [],
+      });
+      // Then
+      expect([quick, digest].map(({ plan }) => plan.todos[0]?.startDate)).toEqual([
+        startDate,
+        startDate,
+      ]);
+    });
+  });
+
+  it.each([
+    { appVersion: undefined, titles: ["회의록 보내기"], hasMemo: true },
+    { appVersion: "1.19.0", titles: ["회의록 보내기"], hasMemo: true },
+    { appVersion: "2.0.0", titles: ["회의록 보내기", "온보딩 문구 다듬기"], hasMemo: false },
+  ])(
+    "앱 버전 $appVersion에는 메모 카드=$hasMemo로 준다",
+    async ({ appVersion, titles, hasMemo }) => {
+      // Given
+      const { aiGenerator, generator } = setup();
+      const draft = { todos: [todoActionDraft()], memo: memoActionDraft() };
+      aiGenerator.setRawResponse(draft).setRawResponse(digestDraft(draft));
+      const input = { ...planningInput, appVersion };
+      // When
+      const quick = await generator.generateQuickPlan({ ...input, text: "회의" });
+      const digest = await generator.digestVoiceNote({
+        ...input,
+        transcript: "회의",
+        sentences: [],
+      });
+      // Then
+      for (const { plan } of [quick, digest]) {
+        expect(plan.todos.map(({ title }) => title)).toEqual(titles);
+        expect(plan.memo != null).toBe(hasMemo);
+      }
+    },
+  );
 
   describe("입력 상한(maxInputChars)", () => {
     it("빠른 계획은 글자 상한의 입력과 가득 찬 맥락이 입력 상한 안에 든다", () => {

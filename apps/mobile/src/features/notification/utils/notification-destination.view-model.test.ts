@@ -154,6 +154,11 @@ const COMPACT_DESTINATIONS: Readonly<Record<string, NotificationDestination>> = 
   'INVITE_PROGRESS는 INVITE 화면': INVITE,
   'INVITE_QUALIFY_REMINDER는 FEED 화면': TODAY_FEED,
   'PREMIUM_GRANT_ENDING는 SUBSCRIPTION 화면': SUBSCRIPTION,
+  '녹음 정리 완료는 그 녹음': {
+    kind: 'route',
+    href: { pathname: '/voice-notes/[draftId]', params: { draftId: 'note-42' } },
+  },
+  '녹음 id 없는 정리 완료는 이동 없음': NONE,
 };
 
 const SERVER_NAVIGATION_CASES = NAVIGATION_CASES.flatMap(({ name, navigation }) =>
@@ -277,7 +282,7 @@ describe('getNotificationDestination', () => {
   });
 
   describe('서버 navigation 규칙별 목적지', () => {
-    it('31개 알림 타입이 모두 대조표에 있다', () => {
+    it('32개 알림 타입이 모두 대조표에 있다', () => {
       // Given
       const types = new Set(NAVIGATION_CASES.map(({ source }) => source.type));
 
@@ -285,11 +290,11 @@ describe('getNotificationDestination', () => {
       const missing = Object.values(NOTIFICATION_TYPE).filter((type) => !types.has(type));
 
       // Then
-      expect(Object.values(NOTIFICATION_TYPE)).toHaveLength(31);
+      expect(Object.values(NOTIFICATION_TYPE)).toHaveLength(32);
       expect(missing).toEqual([]);
     });
 
-    it('19개 navigation kind가 모두 대조표에 있다', () => {
+    it('20개 navigation kind가 모두 대조표에 있다', () => {
       // Given
       const kinds = new Set(SERVER_NAVIGATION_CASES.map(({ navigation }) => navigation.kind));
 
@@ -299,7 +304,7 @@ describe('getNotificationDestination', () => {
       );
 
       // Then
-      expect(Object.values(NOTIFICATION_NAVIGATION_KIND)).toHaveLength(19);
+      expect(Object.values(NOTIFICATION_NAVIGATION_KIND)).toHaveLength(20);
       expect(missing).toEqual([]);
     });
 

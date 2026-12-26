@@ -24,6 +24,10 @@ interface PlanGenerationInput {
   readonly locale: SupportedLocale;
   readonly categories: readonly PlanningCategory[];
   readonly upcomingTodos: readonly PlanningUpcomingTodo[];
+  /** 앱이 보낸 말한 시각. 날짜를 이 시각으로 읽는다. null이면 지금이다. */
+  readonly spokenAt: Temporal.Instant | null;
+  /** X-App-Version. 메모가 없는 앱에는 메모 카드 대신 할 일을 만든다. */
+  readonly appVersion: string | undefined;
   readonly signal?: AbortSignal;
 }
 

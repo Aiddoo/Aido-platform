@@ -13,7 +13,11 @@ import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { AiGenerationLogEvent } from "../../../ai-generations/application/ai-generations.log-events.js";
 import type { AiTaskId } from "../../../ai-generations/application/ports/ai-generator.port.js";
-import { chargeUnconfirmed, emptyGeneration } from "../../application/parsed-drafts.errors.js";
+import {
+  chargeUnconfirmed,
+  emptyGeneration,
+  requestAbandoned,
+} from "../../application/parsed-drafts.errors.js";
 import {
   type ChargedGeneration,
   type ChargedGenerationResult,
@@ -41,7 +45,7 @@ export class QuotaChargedGenerationAdapter extends ChargedGenerationPort {
 
   async settle<T>(input: SettleChargedGenerationInput<T>): Promise<ChargedGenerationResult<T>> {
     const { quota } = this.#dependencies;
-    const { reservation, beforeCommit } = input;
+    const { reservation, beforeCommit, signal } = input;
     const { result, outcome } = await this.#generateOrRefund(input);
     return match(outcome)
       .with("EMPTY", async () => {
@@ -55,6 +59,11 @@ export class QuotaChargedGenerationAdapter extends ChargedGenerationPort {
       })
       .with("CHARGE", async () => {
         await beforeCommit?.(result);
+        if (signal?.aborted) {
+          const refunded = await quota.refund(reservation, "FAILED");
+          const abandoned = requestAbandoned(signal.reason);
+          throw refunded ? abandoned : withoutChargedClaim(abandoned);
+        }
         return {
           result,
           charged: await this.commit(input),

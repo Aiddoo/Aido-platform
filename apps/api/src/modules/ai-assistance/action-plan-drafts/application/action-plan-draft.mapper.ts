@@ -1,4 +1,9 @@
-import { ACTION_PLAN_LIMITS, MEMO_LIMITS, TODO_ITEM_LIMITS } from "@aido/api/vocabulary";
+import {
+  ACTION_PLAN_LIMITS,
+  MEMO_LIMITS,
+  TODO_ITEM_LIMITS,
+  TODO_LIMITS,
+} from "@aido/api/vocabulary";
 import { uniq, uniqBy } from "es-toolkit";
 
 import { truncateGraphemes } from "#api/shared/domain/utils/grapheme.util";
@@ -11,7 +16,7 @@ import type {
   TodoActionDraft,
   VoiceNoteDigestDraft,
 } from "../../shared/domain/ai-task-outputs.constants.js";
-import type { RepeatPattern } from "../../shared/domain/todo-draft.constants.js";
+import type { DateRef, RepeatPattern } from "../../shared/domain/todo-draft.constants.js";
 import type {
   ActionPlanWarning,
   NormalizedActionPlan,
@@ -25,12 +30,25 @@ export interface ActionPlanNormalizeContext {
   readonly ownedCategoryIds: ReadonlySet<number>;
   /** 프롬프트에 준 다가오는 할 일 id. 겹침 표시는 이 안의 id만 남긴다. */
   readonly upcomingTodoIds: ReadonlySet<number>;
+  /** 메모가 있는 앱인지. 아니면 적어 달라고 한 말이 사라지지 않게 할 일 한 줄로 바꾼다. */
+  readonly keepsMemoCard: boolean;
 }
 
 export interface VoiceNoteDigestNormalizeContext extends ActionPlanNormalizeContext {
   /** 프롬프트에 준 번호 붙인 문장 수. 범위 밖 문장 번호는 null로 바꾼다. */
   readonly sentenceCount: number;
 }
+
+/** 날짜를 말하지 않은 할 일. 서버가 말한 날로 계산한다. */
+const UNSTATED_DATE: DateRef = {
+  kind: "NONE",
+  amount: null,
+  weekday: null,
+  weekOffset: null,
+  month: null,
+  day: null,
+  year: null,
+};
 
 /** 하루짜리 회차로 반복되는 표현. 이 경우 기간(endDate)을 쓰지 않는다. */
 const NON_REPEATING_PATTERNS: ReadonlySet<RepeatPattern> = new Set(["NONE", "UNSUPPORTED"]);
@@ -91,9 +109,34 @@ function normalizeMemo(action: MemoActionDraft): PlannedMemoDraft | null {
   return { title: title === "" ? cleanTitle(content.split("\n")[0] ?? "") : title, content };
 }
 
+/** 한 줄이면 말한 내용이 그대로 제목이다. 여러 줄이거나 제목 상한보다 길면 메모 제목을 쓴다. */
+function memoToTodo(memo: PlannedMemoDraft): PlannedTodoDraft {
+  const isWholeTitle =
+    !memo.content.includes("\n") && memo.content.length <= TODO_LIMITS.TITLE_MAX_LENGTH;
+  return {
+    title: isWholeTitle ? cleanTitle(memo.content) : memo.title,
+    categoryId: null,
+    schedule: {
+      date: UNSTATED_DATE,
+      endDate: null,
+      time: null,
+      repeat: {
+        pattern: "NONE",
+        daysOfWeek: null,
+        monthDay: null,
+        until: null,
+        forDuration: null,
+      },
+    },
+    visibility: null,
+    items: [],
+    duplicateOfTodoId: null,
+  };
+}
+
 /**
  * 모델이 낸 계획을 적용 가능한 초안으로 맞춘다. 할 일은 말한 순서대로 앞의 ACTION_PLAN_LIMITS.MAX_TODOS개만
- * 두고, 내용이 빈 메모는 버린다. 모르는 카테고리·겹침 id는 null로 바꾸고, 반복이면 기간을 버린다.
+ * 두고, 내용이 빈 메모는 버린다. 메모가 없는 앱이면 메모를 할 일 한 줄로 바꾼다. 모르는 카테고리·겹침 id는 null로 바꾸고, 반복이면 기간을 버린다.
  * 빈 계획은 호출부가 차감하지 않고 환불한다.
  */
 export function normalizeActionPlan(
@@ -115,12 +158,14 @@ export function normalizeActionPlan(
   const todos = todoActions
     .slice(0, ACTION_PLAN_LIMITS.MAX_TODOS)
     .map((titledAction) => normalizeTodo(titledAction, context, warnings));
-  return {
-    todos,
-    memo: draft.memo == null ? null : normalizeMemo(draft.memo),
-    omittedTodoCount: Math.max(todoActions.length - ACTION_PLAN_LIMITS.MAX_TODOS, 0),
-    warnings,
-  };
+  const memo = draft.memo == null ? null : normalizeMemo(draft.memo);
+  const omittedTodoCount = Math.max(todoActions.length - ACTION_PLAN_LIMITS.MAX_TODOS, 0);
+  if (memo == null || context.keepsMemoCard) {
+    return { todos, memo, omittedTodoCount, warnings };
+  }
+  return todos.length < ACTION_PLAN_LIMITS.MAX_TODOS
+    ? { todos: [...todos, memoToTodo(memo)], memo: null, omittedTodoCount, warnings }
+    : { todos, memo: null, omittedTodoCount: omittedTodoCount + 1, warnings };
 }
 
 export function isEmptyActionPlan(plan: NormalizedActionPlan): boolean {

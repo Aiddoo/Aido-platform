@@ -245,7 +245,7 @@ const NAVIGATION_CASES: readonly NavigationCase[] = JSON.parse(
 );
 
 describe("서버·앱 대조표", () => {
-  it("31개 알림 타입이 모두 대조표에 있다", () => {
+  it("알림 타입이 모두 대조표에 있다", () => {
     // Given
     const types = new Set(NAVIGATION_CASES.map(({ source }) => source.type));
 
@@ -256,7 +256,7 @@ describe("서버·앱 대조표", () => {
     expect(missingTypes).toEqual([]);
   });
 
-  it("19개 navigation kind가 모두 대조표에 있다", () => {
+  it("navigation kind가 모두 대조표에 있다", () => {
     // Given
     const kinds = new Set(NAVIGATION_CASES.map(({ navigation }) => navigation?.kind));
 

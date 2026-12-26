@@ -43,6 +43,7 @@ const SAMPLES: { readonly [Kind in NotificationNavigationKind]: NotificationNavi
   SUBSCRIPTION: { kind: "SUBSCRIPTION" },
   NOTIFICATIONS: { kind: "NOTIFICATIONS" },
   NOTIFICATION_SETTINGS: { kind: "NOTIFICATION_SETTINGS" },
+  VOICE_NOTE: { kind: "VOICE_NOTE", noteId: "note-1" },
 };
 
 describe("notificationNavigationSchema", () => {

@@ -34,10 +34,12 @@ export interface SettleChargedGenerationInput<T> {
   readonly generate: () => Promise<ChargedGeneration<T>>;
   /** 확정 직전에 부른다. 사이에 온 재요청은 처리 중(AI_1314)으로 답한다. */
   readonly beforeCommit?: (result: T) => Promise<void>;
+  /** 결과를 만든 뒤에라도 끊겼으면 확정하지 않고 환불한다. 결과를 받을 사람이 없는 차감을 막는다. */
+  readonly signal?: AbortSignal;
 }
 
 /**
- * 돈이 드는 AI 작업의 예약 뒤 흐름(사용자 한도 정산): 생성 → 실패·빈 결과면 환불, 결과가 있으면 확정.
+ * 돈이 드는 AI 작업의 예약 뒤 흐름(사용자 한도 정산): 생성 → 실패·빈 결과·떠난 요청이면 환불, 결과가 있으면 확정.
  * 환불을 마친 실패만 charged:false를 주장하고, 확정하지 못하면 charged:false로 답한다.
  */
 export abstract class ChargedGenerationPort {

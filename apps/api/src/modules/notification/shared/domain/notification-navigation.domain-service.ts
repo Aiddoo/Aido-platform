@@ -28,6 +28,7 @@ interface NotificationRoutingInput {
   readonly activityKind?: NotificationActivityKind;
   readonly todoOwnerId?: string;
   readonly todoDate?: string;
+  readonly noteId?: string;
 }
 
 export interface NotificationNavigationSource {
@@ -55,7 +56,8 @@ type ScreenKind = Exclude<
     | "TODO_COMMENT"
     | "NUDGE"
     | "CHEER"
-    | "WEATHER_RESCHEDULE"]
+    | "WEATHER_RESCHEDULE"
+    | "VOICE_NOTE"]
 >;
 
 /** 알림을 눌렀을 때 열 곳. 앱 계약(navigation)으로 검증·변환하는 일은 매퍼가 한다. */
@@ -80,7 +82,8 @@ export type NotificationDestination =
       readonly kind: NavigationKinds["WEATHER_RESCHEDULE"];
       readonly todoIds: readonly number[];
       readonly reason: WeatherRescheduleReason;
-    };
+    }
+  | { readonly kind: NavigationKinds["VOICE_NOTE"]; readonly noteId: string };
 
 type NotificationDestinationOf<Kind extends NotificationNavigationKind> = Extract<
   NotificationDestination,
@@ -184,6 +187,13 @@ function friendFeedNavigation(
   return { kind: NOTIFICATION_NAVIGATION_KIND.FRIEND_FEED, friendId: source.friendId };
 }
 
+function voiceNoteNavigation(
+  source: NotificationNavigationSource,
+): NotificationDestinationOf<"VOICE_NOTE"> | null {
+  const noteId = source.routing?.noteId;
+  return noteId == null ? null : { kind: NOTIFICATION_NAVIGATION_KIND.VOICE_NOTE, noteId };
+}
+
 /** 날씨 알림의 `/weather/reschedule?todoIds=…&reason=…` 링크. reason이 없으면 앱처럼 비를 피한다. */
 function weatherRescheduleNavigation(
   source: NotificationNavigationSource,
@@ -262,6 +272,7 @@ function navigationByType(source: NotificationNavigationSource): NotificationDes
     .with("WEATHER_EVENING", () => screen(NOTIFICATION_NAVIGATION_KIND.WEATHER))
     .with("WEEKLY_ACHIEVEMENT", () => screen(NOTIFICATION_NAVIGATION_KIND.ACHIEVEMENTS))
     .with("WEEKLY_REPORT", "MONTHLY_REPORT", () => screen(NOTIFICATION_NAVIGATION_KIND.REPORTS))
+    .with("VOICE_NOTE_DIGEST_READY", () => voiceNoteNavigation(source) ?? none)
     .with("AI_SUGGESTION", () => screen(NOTIFICATION_NAVIGATION_KIND.SUGGESTIONS))
     .with("INVITE_JOINED", "INVITE_REWARDED", "INVITE_PROGRESS", () =>
       screen(NOTIFICATION_NAVIGATION_KIND.INVITE),

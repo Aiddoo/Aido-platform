@@ -1,0 +1,69 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0b1c161c-f1eb-4a0e-ad66-f14dbf3137e9",
+  "prevIds": [
+    "e1a598f6-feeb-41b0-b0e6-99f58191cb5c"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "NotificationType"
+      ],
+      "writes": [
+        "s|enum|public.NotificationType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"NotificationType\"]",
+      "set": {
+        "values": [
+          "FOLLOW_NEW",
+          "FOLLOW_ACCEPTED",
+          "NUDGE_RECEIVED",
+          "CHEER_RECEIVED",
+          "DAILY_COMPLETE",
+          "FRIEND_COMPLETED",
+          "TODO_REMINDER",
+          "TODO_SHARED",
+          "MORNING_REMINDER",
+          "EVENING_REMINDER",
+          "WEEKLY_ACHIEVEMENT",
+          "SYSTEM_NOTICE",
+          "ADMIN_BROADCAST",
+          "ADMIN_TARGETED",
+          "MONTHLY_REPORT",
+          "AI_SUGGESTION",
+          "WEEKLY_REPORT",
+          "WINBACK",
+          "SOCIAL_DIGEST",
+          "NUDGE_SUGGEST",
+          "LUNCH_NUDGE",
+          "STREAK_AT_RISK",
+          "WEATHER_MORNING",
+          "WEATHER_EVENING",
+          "NUDGE_REPLIED",
+          "NUDGE_THANKED",
+          "INVITE_JOINED",
+          "INVITE_REWARDED",
+          "PREMIUM_GRANT_ENDING",
+          "INVITE_PROGRESS",
+          "INVITE_QUALIFY_REMINDER",
+          "PREMIUM_TRIAL_ENDING",
+          "PREMIUM_RENEWAL_UPCOMING",
+          "VOICE_NOTE_DIGEST_READY"
+        ]
+      }
+    }
+  ]
+}

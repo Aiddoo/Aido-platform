@@ -38,6 +38,7 @@ import {
   type ActionPlanDraftPrimitives,
 } from "../../domain/action-plan-draft.aggregate.js";
 import type { NormalizedActionPlan } from "../../domain/action-plan-drafts.constants.js";
+import { supportsMemoCard } from "../../domain/memo-card-support.domain-service.js";
 
 interface PlanGenerationRequest<C> {
   readonly built: BuiltPrompt;
@@ -90,7 +91,14 @@ function normalizeContext(input: QuickPlanGenerationInput | VoiceNoteDigestGener
   return {
     ownedCategoryIds: new Set(input.categories.map((category) => category.id)),
     upcomingTodoIds: new Set(input.upcomingTodos.map((todo) => todo.id)),
+    keepsMemoCard: supportsMemoCard(input.appVersion),
   };
+}
+
+/** 기기 시계가 앞서 있어도 아직 오지 않은 날을 오늘로 읽지 않게 서버 시각을 넘지 않는다. */
+function resolvePlanningMoment(spokenAt: Temporal.Instant | null, now: Temporal.Instant): Date {
+  const isPast = spokenAt != null && Temporal.Instant.compare(spokenAt, now) < 0;
+  return instantToDate(isPast ? spokenAt : now);
 }
 
 export class AiActionPlanGeneratorAdapter extends ActionPlanGeneratorPort {
@@ -102,7 +110,7 @@ export class AiActionPlanGeneratorAdapter extends ActionPlanGeneratorPort {
   }
 
   async generateQuickPlan(input: QuickPlanGenerationInput): Promise<QuickPlanGeneration> {
-    const at = instantToDate(this.#dependencies.clock.now());
+    const at = resolvePlanningMoment(input.spokenAt, this.#dependencies.clock.now());
     const definition = quickPlanPrompt;
     const built = buildWithinLimit(definition, { ...input, now: at }, input.locale);
     const { value, meta } = await this.#generate(
@@ -117,7 +125,7 @@ export class AiActionPlanGeneratorAdapter extends ActionPlanGeneratorPort {
   }
 
   async digestVoiceNote(input: VoiceNoteDigestGenerationInput): Promise<VoiceNoteDigestGeneration> {
-    const at = instantToDate(this.#dependencies.clock.now());
+    const at = resolvePlanningMoment(input.spokenAt, this.#dependencies.clock.now());
     const definition = voiceNoteDigestPrompt;
     const built = buildWithinLimit(definition, { ...input, now: at }, input.locale);
     const { value, meta } = await this.#generate(
