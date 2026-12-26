@@ -45,7 +45,11 @@ export function WeatherReportGate({ children, fallback }: WeatherReportGateProps
 
 /** 위치 미등록의 안내. 위치를 찾으면 리포트를 다시 받는다 */
 function WeatherReportGateNotRegistered() {
-  const { error, refetch } = useQuery(useGetWeatherReportQueryOptions());
+  // 붙을 때 다시 받으면 오류가 풀려 이 안내가 내려갔다 다시 붙으며 끝없이 받는다. 문이 받은 오류를 그대로 읽는다
+  const { error, refetch } = useQuery({
+    ...useGetWeatherReportQueryOptions(),
+    retryOnMount: false,
+  });
 
   if (error == null) {
     return null;

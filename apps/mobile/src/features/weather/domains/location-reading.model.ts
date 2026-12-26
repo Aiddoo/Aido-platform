@@ -17,7 +17,7 @@ export interface Coordinates {
 }
 
 const revisionSchema = z.int().nonnegative();
-/** 기기에 저장된 위치로 받은 리포트의 리비전. 새로 등록할 때마다 1씩 올린다 */
+/** 서버에 저장된 위치로 받은 리포트의 리비전 */
 const SAVED_LOCATION_REVISION = 0;
 
 const placeNameSchema = z.object({ city: z.string(), district: z.string().nullable() });
@@ -84,21 +84,20 @@ export function shouldFetchReport(status: WeatherLocationStatus['status']): bool
   return status !== 'needsPermission' && status !== 'denied';
 }
 
+/** 리포트와 같은 격자면 리비전을 유지해 같은 요청을 두 번 보내지 않고, 비교할 리포트가 없으면 새 리비전이다 */
+export function getNextLocationRevision(
+  revision: number,
+  { registered, reportLocation }: { registered: Coordinates; reportLocation: Coordinates | null },
+): number {
+  return shouldRelocate(registered, reportLocation) ? revision + 1 : revision;
+}
+
 export const LocationReadingPolicy = {
   /** 위치를 읽기 전이거나 권한이 없으면 서버 저장 위치의 리비전이다 */
-  getRevision(reading: LocationReading | undefined): number {
+  getRevision(reading: LocationReading | null): number {
     return reading?.status === 'located' || reading?.status === 'unavailable'
       ? reading.revision
       : SAVED_LOCATION_REVISION;
-  },
-
-  /** 리포트와 같은 격자면 리비전을 유지해 같은 요청을 두 번 보내지 않고, 비교할 리포트가 없으면 새 리비전이다 */
-  getNextRevision(
-    previous: LocationReading | undefined,
-    { registered, reportLocation }: { registered: Coordinates; reportLocation: Coordinates | null },
-  ): number {
-    const revision = this.getRevision(previous);
-    return shouldRelocate(registered, reportLocation) ? revision + 1 : revision;
   },
 
   /** 권한은 있지만 위치를 읽지 못했으면 unavailable이다. 읽는 중과 요청 실패는 조회 상태라 훅이 정한다 */

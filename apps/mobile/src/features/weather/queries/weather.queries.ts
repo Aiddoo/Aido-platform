@@ -119,9 +119,9 @@ export function useRetryWeatherLocationQueryOptions() {
   });
 }
 
-/** 날씨 블록이 같은 리포트 캐시를 고르도록 위치 리비전을 돌려준다. 위치를 읽는 동안에도 0으로 바로 받는다. */
+/** 날씨 블록이 같은 리포트 캐시를 고르도록 위치 리비전을 돌려준다. 위치를 읽는 동안에도 저장된 위치로 바로 받는다. */
 export function useWeatherLocationRevision(): number {
-  const { data: reading } = useQuery(useGetWeatherLocationQueryOptions());
+  const { data: reading = null } = useQuery(useGetWeatherLocationQueryOptions());
   return LocationReadingPolicy.getRevision(reading);
 }
 
