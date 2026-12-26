@@ -31,7 +31,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { act } from '@testing-library/react-native';
-import { noop, uniq } from 'es-toolkit';
+import { noop, uniq, uniqBy } from 'es-toolkit';
 import { Profiler } from 'react';
 
 import {
@@ -175,6 +175,15 @@ function createTodoServer() {
           isComplete: completedTodos === dayTodos.length,
           completionRate: Math.round((completedTodos / dayTodos.length) * 100),
           categoryColors: uniq(dayTodos.map((todo) => todo.category.color)).sort(),
+          categoryBreakdown: uniqBy(dayTodos, (todo) => todo.category.id).map(({ category }) => {
+            const categoryTodos = dayTodos.filter((todo) => todo.category.id === category.id);
+            return {
+              categoryId: category.id,
+              color: category.color,
+              totalTodos: categoryTodos.length,
+              completedTodos: categoryTodos.filter((todo) => todo.completed).length,
+            };
+          }),
         };
       });
       return {
@@ -892,6 +901,12 @@ function completionsDto(range: { startDate: string; endDate: string }, hasCreate
         completionRate: 0,
         // 서버는 GROUP BY 순서로 색을 모아 목록 순서와 다를 수 있다
         categoryColors: hasCreated ? [BLUE, RED] : [RED],
+        categoryBreakdown: (hasCreated ? [RED, BLUE] : [RED]).map((color, index) => ({
+          categoryId: index + 1,
+          color,
+          totalTodos: 1,
+          completedTodos: 0,
+        })),
       },
     ],
     totalCompleteDays: 0,

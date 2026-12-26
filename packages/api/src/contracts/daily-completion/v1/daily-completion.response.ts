@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+export const categoryCompletionSchema = z.object({
+  categoryId: z.int().positive().meta({ description: "카테고리 ID" }),
+  color: z.string().meta({ description: "카테고리 색상 (HEX)" }),
+  totalTodos: z.int().min(1).meta({ description: "이 카테고리의 그날 할 일 개수 (1 이상)" }),
+  completedTodos: z.int().min(0).meta({ description: "그중 완료한 할 일 개수 (0 이상)" }),
+});
+
 export const dailyCompletionSummarySchema = z
   .object({
     date: z.string().meta({ description: "날짜 (YYYY-MM-DD, 예: 2026-01-17)" }),
@@ -14,6 +21,10 @@ export const dailyCompletionSummarySchema = z
     categoryColors: z
       .array(z.string())
       .meta({ description: "해당 날짜 할 일의 카테고리 색상 (HEX, 중복 제거, 오름차순)" }),
+    categoryBreakdown: z.array(categoryCompletionSchema).meta({
+      description:
+        "그날 할 일이 있는 카테고리마다 센 개수 (categoryId 오름차순). 더하면 totalTodos·completedTodos와 같고, 색이 같은 카테고리도 합치지 않는다",
+    }),
   })
   .meta({
     example: {
@@ -23,6 +34,10 @@ export const dailyCompletionSummarySchema = z
       isComplete: true,
       completionRate: 100,
       categoryColors: ["#4A90D9", "#FF6B43"],
+      categoryBreakdown: [
+        { categoryId: 12, color: "#FF6B43", totalTodos: 2, completedTodos: 2 },
+        { categoryId: 31, color: "#4A90D9", totalTodos: 3, completedTodos: 3 },
+      ],
     },
   });
 
@@ -62,6 +77,9 @@ export const dailyCompletionsRangeResponseSchema = z
           isComplete: true,
           completionRate: 100,
           categoryColors: ["#FF6B43"],
+          categoryBreakdown: [
+            { categoryId: 12, color: "#FF6B43", totalTodos: 3, completedTodos: 3 },
+          ],
         },
         {
           date: "2026-01-16",
@@ -70,6 +88,10 @@ export const dailyCompletionsRangeResponseSchema = z
           isComplete: false,
           completionRate: 50,
           categoryColors: ["#4A90D9", "#FF6B43"],
+          categoryBreakdown: [
+            { categoryId: 12, color: "#FF6B43", totalTodos: 1, completedTodos: 1 },
+            { categoryId: 31, color: "#4A90D9", totalTodos: 3, completedTodos: 1 },
+          ],
         },
         {
           date: "2026-01-17",
@@ -78,6 +100,9 @@ export const dailyCompletionsRangeResponseSchema = z
           isComplete: true,
           completionRate: 100,
           categoryColors: ["#4A90D9"],
+          categoryBreakdown: [
+            { categoryId: 31, color: "#4A90D9", totalTodos: 5, completedTodos: 5 },
+          ],
         },
       ],
       totalCompleteDays: 2,

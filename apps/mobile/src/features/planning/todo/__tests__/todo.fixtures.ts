@@ -55,6 +55,7 @@ export const createDailyCompletionsDto = defineFixture(dailyCompletionsRangeResp
       isComplete: false,
       completionRate: 60,
       categoryColors: ['#FF6B43'],
+      categoryBreakdown: [{ categoryId: 1, color: '#FF6B43', totalTodos: 5, completedTodos: 3 }],
     },
   ],
   totalCompleteDays: 1,

@@ -3,10 +3,11 @@ import {
   toDailyCompletionRangeReadModel,
 } from "#api/modules/insights/daily-completions/application/read-models/daily-completion-range.read-model";
 import {
+  type CategoryCompletion,
   DailyCompletion,
-  type DailyCompletionPrimitives,
 } from "#api/modules/insights/daily-completions/domain/daily-completion.aggregate";
 import { DateRange } from "#api/modules/insights/daily-completions/domain/date-range.vo";
+import { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 export const DAILY_COMPLETION_FIXTURE_NOW = Temporal.Instant.from("2028-02-29T12:00:00Z");
@@ -21,19 +22,31 @@ export function createDateRangeFixture(start = "2028-02-01", end = "2028-02-29")
   return DateRange.create(calendarDate(start), calendarDate(end));
 }
 
-// 일일 완료 현황은 저장하지 않아 복원하지 않고 집계와 같은 create로 만든다
-export function createDailyCompletionFixture(
-  overrides: Partial<DailyCompletionPrimitives> = {},
-): DailyCompletion {
-  const values = {
-    userId: DAILY_COMPLETION_FIXTURE_USER_ID,
-    date: calendarDate("2028-02-29"),
+export function createCategoryCompletionFixture(
+  overrides: Partial<CategoryCompletion> = {},
+): CategoryCompletion {
+  return {
+    categoryId: TodoCategoryId.reconstitute(1),
+    color: "#123456",
     totalTodos: 3,
     completedTodos: 3,
-    categoryColors: ["#123456"],
     ...overrides,
   };
-  return DailyCompletion.create({ ...values, userId: UserId.reconstitute(values.userId) });
+}
+
+// 일일 완료 현황은 저장하지 않아 복원하지 않고 집계와 같은 create로 만든다
+export function createDailyCompletionFixture(
+  overrides: {
+    readonly date?: Temporal.PlainDate;
+    readonly categoryBreakdown?: readonly CategoryCompletion[];
+  } = {},
+): DailyCompletion {
+  return DailyCompletion.create({
+    userId: UserId.reconstitute(DAILY_COMPLETION_FIXTURE_USER_ID),
+    date: calendarDate("2028-02-29"),
+    categoryBreakdown: [createCategoryCompletionFixture()],
+    ...overrides,
+  });
 }
 
 export function createDailyCompletionRangeFixture(
@@ -51,6 +64,8 @@ export interface TodoSeed {
   readonly startDate: Temporal.PlainDate;
   readonly endDate: Temporal.PlainDate | null;
   readonly completed: boolean;
+  /** 카테고리는 사용자 한 명의 것이라 다른 사용자의 할 일에는 다른 번호를 준다 */
+  readonly categoryId: number;
   readonly categoryColor: string;
   readonly isPublic: boolean;
 }
@@ -61,6 +76,7 @@ export function createTodoSeedFixture(overrides: Partial<TodoSeed> = {}): TodoSe
     startDate: calendarDate("2028-02-29"),
     endDate: null,
     completed: false,
+    categoryId: 1,
     categoryColor: "#FF6B43",
     isPublic: true,
     ...overrides,

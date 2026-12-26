@@ -1,3 +1,4 @@
+import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 /** 같은 (시작일, 종료일, 카테고리, 완료) 할 일 묶음. 날짜별로 펼치는 일은 읽는 쪽 규칙이 한다. */
@@ -5,7 +6,8 @@ export interface TodoCompletionGroup {
   readonly startDate: Temporal.PlainDate;
   readonly endDate: Temporal.PlainDate | null;
   readonly completed: boolean;
-  readonly categoryColor: string | null;
+  readonly categoryId: TodoCategoryId;
+  readonly categoryColor: string;
   readonly todoCount: number;
 }
 

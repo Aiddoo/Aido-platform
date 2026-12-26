@@ -1,4 +1,7 @@
-import type { DailyCompletion } from "../../domain/daily-completion.aggregate.js";
+import type {
+  CategoryCompletionPrimitives,
+  DailyCompletion,
+} from "../../domain/daily-completion.aggregate.js";
 import { countCompleteDays } from "../../domain/daily-completion.domain-service.js";
 import type { DateRange } from "../../domain/date-range.vo.js";
 
@@ -9,6 +12,7 @@ export interface DailyCompletionReadModel {
   readonly isComplete: boolean;
   readonly completionRate: number;
   readonly categoryColors: readonly string[];
+  readonly categoryBreakdown: readonly CategoryCompletionPrimitives[];
 }
 
 export interface DailyCompletionRangeReadModel {
@@ -19,7 +23,8 @@ export interface DailyCompletionRangeReadModel {
 }
 
 function toDailyCompletionReadModel(completion: DailyCompletion): DailyCompletionReadModel {
-  const { date, totalTodos, completedTodos, categoryColors } = completion.toPrimitives();
+  const { date, totalTodos, completedTodos, categoryColors, categoryBreakdown } =
+    completion.toPrimitives();
   return {
     date,
     totalTodos,
@@ -27,6 +32,7 @@ function toDailyCompletionReadModel(completion: DailyCompletion): DailyCompletio
     isComplete: completion.isComplete(),
     completionRate: completion.completionRate,
     categoryColors,
+    categoryBreakdown,
   };
 }
 

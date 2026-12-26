@@ -120,7 +120,7 @@ describe("일일 집계 캐시 정합성 실제 HTTP·PostgreSQL", () => {
     expect(after.body.data.completions[0].categoryColors).toEqual(["#ABCDEF"]);
   });
 
-  it("카테고리 삭제로 할 일을 이동하면 집계는 대상 카테고리 색상으로 응답해야 한다", async () => {
+  it("카테고리 삭제로 할 일을 이동하면 집계는 대상 카테고리의 색상과 수로 응답해야 한다", async () => {
     // Given
     const { user, sourceId, targetId } = await prepare("insights-category-move@example.com");
     await read(user.accessToken);
@@ -137,6 +137,9 @@ describe("일일 집계 캐시 정합성 실제 HTTP·PostgreSQL", () => {
 
     // Then
     expect(after.body.data.completions[0].categoryColors).toEqual(["#654321"]);
+    expect(after.body.data.completions[0].categoryBreakdown).toEqual([
+      { categoryId: targetId, color: "#654321", totalTodos: 1, completedTodos: 0 },
+    ]);
   });
 
   it("이전 집계 조회와 완료 쓰기가 겹쳐도 이후 응답은 새 완료 상태를 유지해야 한다", async () => {

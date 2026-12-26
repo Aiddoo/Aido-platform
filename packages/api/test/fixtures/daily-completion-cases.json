@@ -8,18 +8,21 @@
           "startDate": "2026-11-05",
           "endDate": null,
           "completed": true,
+          "categoryId": 1,
           "categoryColor": "#FF0000"
         },
         {
           "startDate": "2026-11-05",
           "endDate": null,
           "completed": true,
+          "categoryId": 1,
           "categoryColor": "#FF0000"
         },
         {
           "startDate": "2026-11-05",
           "endDate": null,
           "completed": false,
+          "categoryId": 2,
           "categoryColor": "#0000FF"
         }
       ],
@@ -28,7 +31,70 @@
         "completedTodos": 2,
         "isComplete": false,
         "completionRate": 67,
-        "categoryColors": ["#0000FF", "#FF0000"]
+        "categoryColors": ["#0000FF", "#FF0000"],
+        "categoryBreakdown": [
+          {
+            "categoryId": 1,
+            "color": "#FF0000",
+            "totalTodos": 2,
+            "completedTodos": 2
+          },
+          {
+            "categoryId": 2,
+            "color": "#0000FF",
+            "totalTodos": 1,
+            "completedTodos": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "색이 같은 두 카테고리는 색은 하나로 합치고 개수는 카테고리마다 나눠 숫자 순서로 센다",
+      "date": "2026-11-05",
+      "todos": [
+        {
+          "startDate": "2026-11-05",
+          "endDate": null,
+          "completed": false,
+          "categoryId": 10,
+          "categoryColor": "#FF0000",
+          "count": 2
+        },
+        {
+          "startDate": "2026-11-05",
+          "endDate": null,
+          "completed": true,
+          "categoryId": 10,
+          "categoryColor": "#FF0000"
+        },
+        {
+          "startDate": "2026-11-05",
+          "endDate": null,
+          "completed": true,
+          "categoryId": 9,
+          "categoryColor": "#FF0000"
+        }
+      ],
+      "expected": {
+        "totalTodos": 4,
+        "completedTodos": 2,
+        "isComplete": false,
+        "completionRate": 50,
+        "categoryColors": ["#FF0000"],
+        "categoryBreakdown": [
+          {
+            "categoryId": 9,
+            "color": "#FF0000",
+            "totalTodos": 1,
+            "completedTodos": 1
+          },
+          {
+            "categoryId": 10,
+            "color": "#FF0000",
+            "totalTodos": 3,
+            "completedTodos": 1
+          }
+        ]
       }
     },
     {
@@ -39,6 +105,7 @@
           "startDate": "2026-11-05",
           "endDate": null,
           "completed": true,
+          "categoryId": 1,
           "categoryColor": "#FF0000",
           "count": 199
         },
@@ -46,6 +113,7 @@
           "startDate": "2026-11-05",
           "endDate": null,
           "completed": false,
+          "categoryId": 2,
           "categoryColor": "#0000FF"
         }
       ],
@@ -54,7 +122,21 @@
         "completedTodos": 199,
         "isComplete": false,
         "completionRate": 99,
-        "categoryColors": ["#0000FF", "#FF0000"]
+        "categoryColors": ["#0000FF", "#FF0000"],
+        "categoryBreakdown": [
+          {
+            "categoryId": 1,
+            "color": "#FF0000",
+            "totalTodos": 199,
+            "completedTodos": 199
+          },
+          {
+            "categoryId": 2,
+            "color": "#0000FF",
+            "totalTodos": 1,
+            "completedTodos": 0
+          }
+        ]
       }
     },
     {
@@ -65,12 +147,14 @@
           "startDate": "2026-11-05",
           "endDate": null,
           "completed": true,
+          "categoryId": 4,
           "categoryColor": "#a0a0a0"
         },
         {
           "startDate": "2026-11-05",
           "endDate": "2026-11-05",
           "completed": true,
+          "categoryId": 1,
           "categoryColor": "#FF0000"
         }
       ],
@@ -79,7 +163,21 @@
         "completedTodos": 2,
         "isComplete": true,
         "completionRate": 100,
-        "categoryColors": ["#FF0000", "#a0a0a0"]
+        "categoryColors": ["#FF0000", "#a0a0a0"],
+        "categoryBreakdown": [
+          {
+            "categoryId": 1,
+            "color": "#FF0000",
+            "totalTodos": 1,
+            "completedTodos": 1
+          },
+          {
+            "categoryId": 4,
+            "color": "#a0a0a0",
+            "totalTodos": 1,
+            "completedTodos": 1
+          }
+        ]
       }
     },
     {
@@ -90,6 +188,7 @@
           "startDate": "2026-11-05",
           "endDate": null,
           "completed": false,
+          "categoryId": 1,
           "categoryColor": "#FF0000"
         }
       ],
@@ -98,7 +197,15 @@
         "completedTodos": 0,
         "isComplete": false,
         "completionRate": 0,
-        "categoryColors": ["#FF0000"]
+        "categoryColors": ["#FF0000"],
+        "categoryBreakdown": [
+          {
+            "categoryId": 1,
+            "color": "#FF0000",
+            "totalTodos": 1,
+            "completedTodos": 0
+          }
+        ]
       }
     },
     {
@@ -109,18 +216,21 @@
           "startDate": "2026-11-03",
           "endDate": "2026-11-07",
           "completed": false,
+          "categoryId": 3,
           "categoryColor": "#00FF00"
         },
         {
           "startDate": "2026-11-05",
           "endDate": "2026-11-09",
           "completed": false,
+          "categoryId": 2,
           "categoryColor": "#0000FF"
         },
         {
           "startDate": "2026-11-01",
           "endDate": "2026-11-05",
           "completed": true,
+          "categoryId": 1,
           "categoryColor": "#FF0000"
         }
       ],
@@ -129,7 +239,27 @@
         "completedTodos": 1,
         "isComplete": false,
         "completionRate": 33,
-        "categoryColors": ["#0000FF", "#00FF00", "#FF0000"]
+        "categoryColors": ["#0000FF", "#00FF00", "#FF0000"],
+        "categoryBreakdown": [
+          {
+            "categoryId": 1,
+            "color": "#FF0000",
+            "totalTodos": 1,
+            "completedTodos": 1
+          },
+          {
+            "categoryId": 2,
+            "color": "#0000FF",
+            "totalTodos": 1,
+            "completedTodos": 0
+          },
+          {
+            "categoryId": 3,
+            "color": "#00FF00",
+            "totalTodos": 1,
+            "completedTodos": 0
+          }
+        ]
       }
     },
     {
@@ -140,6 +270,7 @@
           "startDate": "2026-12-28",
           "endDate": "2027-01-03",
           "completed": true,
+          "categoryId": 1,
           "categoryColor": "#FF0000"
         }
       ],
@@ -148,7 +279,15 @@
         "completedTodos": 1,
         "isComplete": true,
         "completionRate": 100,
-        "categoryColors": ["#FF0000"]
+        "categoryColors": ["#FF0000"],
+        "categoryBreakdown": [
+          {
+            "categoryId": 1,
+            "color": "#FF0000",
+            "totalTodos": 1,
+            "completedTodos": 1
+          }
+        ]
       }
     },
     {
@@ -159,18 +298,21 @@
           "startDate": "2026-11-01",
           "endDate": "2026-11-04",
           "completed": true,
+          "categoryId": 1,
           "categoryColor": "#FF0000"
         },
         {
           "startDate": "2026-11-06",
           "endDate": "2026-11-08",
           "completed": false,
+          "categoryId": 1,
           "categoryColor": "#FF0000"
         },
         {
           "startDate": "2026-11-04",
           "endDate": null,
           "completed": true,
+          "categoryId": 1,
           "categoryColor": "#FF0000"
         }
       ],

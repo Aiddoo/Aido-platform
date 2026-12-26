@@ -34,6 +34,9 @@ function createCalendarServer() {
             isComplete: false,
             completionRate: 0,
             categoryColors: ['#FF6B43'],
+            categoryBreakdown: [
+              { categoryId: 1, color: '#FF6B43', totalTodos: 1, completedTodos: 0 },
+            ],
           },
         ],
         dateRange: { startDate, endDate },

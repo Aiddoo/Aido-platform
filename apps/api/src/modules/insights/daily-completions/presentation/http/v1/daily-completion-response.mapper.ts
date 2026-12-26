@@ -18,6 +18,12 @@ function toDailyCompletionSummaryResponse(
     isComplete: completion.isComplete,
     completionRate: completion.completionRate,
     categoryColors: [...completion.categoryColors],
+    categoryBreakdown: completion.categoryBreakdown.map((category) => ({
+      categoryId: category.categoryId,
+      color: category.color,
+      totalTodos: category.totalTodos,
+      completedTodos: category.completedTodos,
+    })),
   };
 }
 

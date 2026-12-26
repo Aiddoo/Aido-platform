@@ -45,6 +45,14 @@ function createCompletionServer() {
           isComplete: false,
           completionRate: 0,
           categoryColors: ['#FF6B43'],
+          categoryBreakdown: [
+            {
+              categoryId: 1,
+              color: '#FF6B43',
+              totalTodos: Number(date.slice(-2)),
+              completedTodos: 0,
+            },
+          ],
         })),
         totalCompleteDays: 0,
         dateRange: requested,

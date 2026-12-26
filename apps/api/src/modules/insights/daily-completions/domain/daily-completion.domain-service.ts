@@ -1,24 +1,35 @@
-import { uniq } from "es-toolkit";
+import { partition, sortBy, sumBy, uniqBy } from "es-toolkit";
 
+import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { DailyCompletion } from "./daily-completion.aggregate.js";
+import { type CategoryCompletion, DailyCompletion } from "./daily-completion.aggregate.js";
 import type { DateRange } from "./date-range.vo.js";
 
-/** 같은 기간·완료 여부·카테고리 색으로 묶은 할 일 수. endDate가 없으면 하루짜리다 */
+/** 같은 기간·완료 여부·카테고리로 묶은 할 일 수. endDate가 없으면 하루짜리다 */
 export interface TodoCompletionGroup {
   readonly startDate: Temporal.PlainDate;
   readonly endDate: Temporal.PlainDate | null;
   readonly completed: boolean;
-  readonly categoryColor: string | null;
+  readonly categoryId: TodoCategoryId;
+  readonly categoryColor: string;
   readonly todoCount: number;
 }
 
-interface DayTally {
-  readonly date: Temporal.PlainDate;
-  totalTodos: number;
-  completedTodos: number;
-  readonly categoryColors: string[];
+function countByCategory(groups: readonly TodoCompletionGroup[]): CategoryCompletion[] {
+  return uniqBy(groups, (group) => group.categoryId.value).map(({ categoryId, categoryColor }) => {
+    const [completed, open] = partition(
+      groups.filter((group) => group.categoryId.equals(categoryId)),
+      (group) => group.completed,
+    );
+    const completedTodos = sumBy(completed, (group) => group.todoCount);
+    return {
+      categoryId,
+      color: categoryColor,
+      totalTodos: completedTodos + sumBy(open, (group) => group.todoCount),
+      completedTodos,
+    };
+  });
 }
 
 function laterOf(left: Temporal.PlainDate, right: Temporal.PlainDate): Temporal.PlainDate {
@@ -49,36 +60,17 @@ export function tallyDailyCompletions(params: {
   readonly range: DateRange;
   readonly groups: readonly TodoCompletionGroup[];
 }): DailyCompletion[] {
-  const tallies = new Map<string, DayTally>();
-  for (const group of params.groups) {
-    for (const date of daysCounted(group, params.range)) {
-      const key = date.toString();
-      const tally = tallies.get(key) ?? {
-        date,
-        totalTodos: 0,
-        completedTodos: 0,
-        categoryColors: [],
-      };
-      tally.totalTodos += group.todoCount;
-      tally.completedTodos += group.completed ? group.todoCount : 0;
-      if (group.categoryColor != null) {
-        tally.categoryColors.push(group.categoryColor);
-      }
-      tallies.set(key, tally);
-    }
-  }
-  return [...tallies.values()]
-    .toSorted((left, right) => Temporal.PlainDate.compare(left.date, right.date))
-    .map((tally) =>
-      DailyCompletion.create({
-        userId: params.userId,
-        date: tally.date,
-        totalTodos: tally.totalTodos,
-        completedTodos: tally.completedTodos,
-        // 조회 행 순서는 보장되지 않는다. 앱의 정렬(uniq 후 문자열 오름차순)과 같은 순서로 내려준다
-        categoryColors: uniq(tally.categoryColors).toSorted(),
-      }),
-    );
+  const dayEntries = params.groups.flatMap((group) =>
+    daysCounted(group, params.range).map((date) => ({ date: date.toString(), group })),
+  );
+  const entriesByDate = Map.groupBy(dayEntries, ({ date }) => date);
+  return sortBy([...entriesByDate], [([date]) => date]).map(([date, entries]) =>
+    DailyCompletion.create({
+      userId: params.userId,
+      date: Temporal.PlainDate.from(date),
+      categoryBreakdown: countByCategory(entries.map(({ group }) => group)),
+    }),
+  );
 }
 
 /** 할 일을 모두 끝낸 날 수(달력의 물고기 개수) */

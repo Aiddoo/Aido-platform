@@ -18,10 +18,15 @@ import {
   toDailyCompletionRangeRow,
 } from "./daily-completion-cache.mapper.js";
 import {
+  DAILY_COMPLETION_CACHE_MAX_RANGE_DAYS,
   DAILY_COMPLETION_CACHE_TTL_MS,
   DAILY_COMPLETION_GENERATION_TTL_MS,
   DailyCompletionCacheKey,
 } from "./daily-completion.keyspace.js";
+
+function countDays({ start, end }: DateRange): number {
+  return start.until(end).days + 1;
+}
 
 @Injectable()
 export class DailyCompletionCache implements DailyCompletionCachePort {
@@ -117,6 +122,9 @@ export class DailyCompletionCache implements DailyCompletionCachePort {
       readonly value: DailyCompletionRangeReadModel;
     },
   ): Promise<void> {
+    if (countDays(value.range) > DAILY_COMPLETION_CACHE_MAX_RANGE_DAYS) {
+      return;
+    }
     if ((await this.#getGeneration(userId)) !== generation) {
       return;
     }

@@ -27,6 +27,7 @@ function summariesOf(result: DailyCompletionRangeReadModel) {
     isComplete: completion.isComplete,
     completionRate: completion.completionRate,
     categoryColors: completion.categoryColors,
+    categoryBreakdown: completion.categoryBreakdown,
   }));
 }
 
@@ -50,6 +51,7 @@ describe("GetDailyCompletionsUseCase — 일일 완료 조회", () => {
       createTodoSeedFixture({ startDate: calendarDate("2028-02-29"), completed: true }),
       createTodoSeedFixture({
         startDate: calendarDate("2028-02-29"),
+        categoryId: 2,
         categoryColor: "#654321",
       }),
       createTodoSeedFixture({ startDate: calendarDate("2028-02-01"), completed: true }),
@@ -57,6 +59,7 @@ describe("GetDailyCompletionsUseCase — 일일 완료 조회", () => {
       createTodoSeedFixture({ startDate: calendarDate("2028-03-01"), completed: true }),
       createTodoSeedFixture({
         userId: DAILY_COMPLETION_FIXTURE_FRIEND_ID,
+        categoryId: 9,
         startDate: calendarDate("2028-02-15"),
       }),
     );
@@ -73,6 +76,7 @@ describe("GetDailyCompletionsUseCase — 일일 완료 조회", () => {
         isComplete: true,
         completionRate: 100,
         categoryColors: ["#FF6B43"],
+        categoryBreakdown: [{ categoryId: 1, color: "#FF6B43", totalTodos: 1, completedTodos: 1 }],
       },
       {
         date: "2028-02-29",
@@ -81,6 +85,10 @@ describe("GetDailyCompletionsUseCase — 일일 완료 조회", () => {
         isComplete: false,
         completionRate: 50,
         categoryColors: ["#654321", "#FF6B43"],
+        categoryBreakdown: [
+          { categoryId: 1, color: "#FF6B43", totalTodos: 1, completedTodos: 1 },
+          { categoryId: 2, color: "#654321", totalTodos: 1, completedTodos: 0 },
+        ],
       },
     ]);
     expect(result.totalCompleteDays).toBe(1);

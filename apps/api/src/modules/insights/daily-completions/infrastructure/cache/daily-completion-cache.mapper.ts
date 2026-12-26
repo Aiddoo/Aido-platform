@@ -5,7 +5,7 @@ import { DateRange } from "../../domain/date-range.vo.js";
 
 const PLAIN_DATE_SCHEMA = z.iso.date().transform((value) => Temporal.PlainDate.from(value));
 
-// 배포 사이 이전·다음 버전이 같은 키를 읽으므로 저장 모양은 응답 계약과 같은 JSON 그대로 둔다
+// 모양을 바꾸면 배포 중 이전 서버와 같은 키를 읽지 않도록 DailyCompletionCacheKey의 버전을 함께 올린다
 export const DAILY_COMPLETION_RANGE_ROW_SCHEMA = z.object({
   completions: z.array(
     z.object({
@@ -15,11 +15,17 @@ export const DAILY_COMPLETION_RANGE_ROW_SCHEMA = z.object({
       isComplete: z.boolean(),
       completionRate: z.number(),
       categoryColors: z.array(z.string()),
+      categoryBreakdown: z.array(
+        z.object({
+          categoryId: z.number(),
+          color: z.string(),
+          totalTodos: z.number(),
+          completedTodos: z.number(),
+        }),
+      ),
     }),
   ),
   totalCompleteDays: z.number(),
-  // 여러 날 할 일을 시작일에만 세던 이전 값은 기간이 남아 있어 미스로 보고 다시 센다
-  multiDayTodos: z.array(z.unknown()).max(0).optional(),
   dateRange: z.object({ startDate: PLAIN_DATE_SCHEMA, endDate: PLAIN_DATE_SCHEMA }),
 });
 
@@ -47,9 +53,9 @@ export function toDailyCompletionRangeRow(
       isComplete: completion.isComplete,
       completionRate: completion.completionRate,
       categoryColors: [...completion.categoryColors],
+      categoryBreakdown: [...completion.categoryBreakdown],
     })),
     totalCompleteDays: value.totalCompleteDays,
-    multiDayTodos: [],
     dateRange: { startDate: value.range.start.toString(), endDate: value.range.end.toString() },
   };
 }

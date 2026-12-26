@@ -43,7 +43,7 @@ describe("GetFriendDailyCompletionsUseCase — 친구 공개 완료 조회", () 
     completionGroupReader.add(
       createTodoSeedFixture({ userId: FRIEND_ID, completed: true }),
       createTodoSeedFixture({ userId: FRIEND_ID, completed: false, isPublic: false }),
-      createTodoSeedFixture({ userId: VIEWER_ID, completed: false }),
+      createTodoSeedFixture({ userId: VIEWER_ID, categoryId: 9, completed: false }),
     );
 
     // When
@@ -59,8 +59,11 @@ describe("GetFriendDailyCompletionsUseCase — 친구 공개 완료 조회", () 
         completion.date.toString(),
         completion.totalTodos,
         completion.completedTodos,
+        completion.categoryBreakdown,
       ]),
-    ).toEqual([["2028-02-29", 1, 1]]);
+    ).toEqual([
+      ["2028-02-29", 1, 1, [{ categoryId: 1, color: "#FF6B43", totalTodos: 1, completedTodos: 1 }]],
+    ]);
     expect(result.totalCompleteDays).toBe(1);
     expect(friendOwnCache.value).toBeNull();
   });

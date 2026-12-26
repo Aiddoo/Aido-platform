@@ -76,6 +76,7 @@ GET /daily-completions?startDate=2026-01-01&endDate=2026-01-31
 - \`isComplete: true\` → 물고기 아이콘 표시
 - \`totalTodos - completedTodos > 0\` → 미완료 개수 표시 (+N)
 - \`categoryColors\` → 날짜 아래 색상 점(dot) 표시
+- \`categoryBreakdown\` → 카테고리마다 전체·완료 개수 표시
 - \`totalTodos === 0\` → 응답에 해당 날짜 미포함
 
 ### 성능 최적화

@@ -114,7 +114,7 @@ describe("Insights 집계·주간 기록 실제 PostgreSQL 회귀", () => {
       isoWeek: IsoWeek.reconstitute(year, week),
     });
   }
-  it("일일집계는 날짜/카테고리 수와 무관하게 두 SQL, 빈 기간은 한 SQL", async () => {
+  it("일일집계는 날짜/카테고리 수와 무관하게, 빈 기간도 한 SQL", async () => {
     // Given
     const categories = [];
     for (let index = 0; index < 3; index++) {
@@ -182,10 +182,10 @@ describe("Insights 집계·주간 기록 실제 PostgreSQL 회귀", () => {
     // Then
     const allDays = tallyDailyCompletions({ ...range, groups: all.result });
     const visibleDays = tallyDailyCompletions({ ...range, groups: visible.result });
-    expect(all.count).toBe(2);
+    expect(all.count).toBe(1);
     expect(allDays).toHaveLength(3);
     expect(allDays.reduce((total, day) => total + day.toPrimitives().totalTodos, 0)).toBe(9);
-    expect(visible.count).toBe(2);
+    expect(visible.count).toBe(1);
     expect(visibleDays.reduce((total, day) => total + day.toPrimitives().totalTodos, 0)).toBe(8);
     expect(empty.count).toBe(1);
     expect(empty.result).toEqual([]);

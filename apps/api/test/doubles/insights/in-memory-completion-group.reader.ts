@@ -3,6 +3,7 @@ import {
   CompletionGroupReaderPort,
 } from "#api/modules/insights/daily-completions/application/ports/completion-group.reader.port";
 import type { TodoCompletionGroup } from "#api/modules/insights/daily-completions/domain/daily-completion.domain-service";
+import { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { TodoSeed } from "#test/fixtures/insights/daily-completion.fixture";
 
 // planning 조회 포트처럼 구간의 어느 날에든 걸친 할 일만 고르고, 묶지 않고 한 개씩 돌려준다
@@ -62,6 +63,7 @@ export class InMemoryCompletionGroupReader extends CompletionGroupReaderPort {
         startDate: todo.startDate,
         endDate: todo.endDate,
         completed: todo.completed,
+        categoryId: TodoCategoryId.reconstitute(todo.categoryId),
         categoryColor: todo.categoryColor,
         todoCount: 1,
       }));
