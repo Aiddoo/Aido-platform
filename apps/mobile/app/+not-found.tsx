@@ -8,7 +8,7 @@ export default function NotFoundScreen() {
   const { t } = useTranslation();
 
   return (
-    <StyledSafeAreaView className="flex-1 bg-white">
+    <StyledSafeAreaView className="flex-1 bg-background">
       <Result
         pose="disconnected"
         title={t('notFound.title')}

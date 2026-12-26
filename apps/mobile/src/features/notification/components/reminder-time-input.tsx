@@ -34,14 +34,7 @@ const REMINDER_TIME = {
 
 interface ReminderTimeInputProps extends Omit<
   ComponentProps<typeof SettingsTimeInput>,
-  | 'value'
-  | 'onChange'
-  | 'minimumTime'
-  | 'maximumTime'
-  | 'timeFormat'
-  | 'isDisabled'
-  | 'accessory'
-  | 'onBeforeOpen'
+  'value' | 'onChange' | 'minimum' | 'maximum' | 'isDisabled' | 'accessory' | 'onBeforeOpen'
 > {
   period: keyof typeof REMINDER_TIME;
 }
@@ -63,7 +56,6 @@ export function ReminderTimeInput({ period, ...props }: ReminderTimeInputProps) 
       value={PreferencePolicy.getReminderTime(preference, period)}
       onChange={(value) => updatePreference.mutate(time.toInput(value))}
       {...time.range}
-      timeFormat={preference.timeFormat}
       isDisabled={!preference.pushEnabled || updatePreference.isPending}
       accessory={
         canUseCustomTime ? undefined : <CrownFilledIcon width={crownSize} height={crownSize} />

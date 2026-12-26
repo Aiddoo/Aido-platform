@@ -171,7 +171,7 @@ output.labels = {
     // 안내 줄은 접근성 요소 하나로 묶여 라벨이 "제목, 설명, 버튼"이라 부분 일치로 찾는다
     deviceOffTitle: '.*(기기 알림이 꺼져 있어요|Device notifications are off).*',
     granted: '허용됨|Allowed',
-    openSettings: '설정 열기|Open Settings',
+    openSettings: '기기 설정 열기|Open device settings',
     // notification.json marketingOptIn.later(완료 뒤 뜨는 마케팅 알림 동의 시트)
     marketingOptInLater: '나중에|Not now',
   },

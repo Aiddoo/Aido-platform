@@ -1,6 +1,6 @@
 import { isTimeOfDayInRange, isValidHHmm, timeOfDayToHHmm, toTimeOfDay } from './time-of-day';
 
-const MORNING = { minimumTime: { hour: 0, minute: 0 }, maximumTime: { hour: 11, minute: 59 } };
+const MORNING = { minimum: { hour: 0, minute: 0 }, maximum: { hour: 11, minute: 59 } };
 
 describe('isValidHHmm', () => {
   it.each(['09:00', '00:00', '23:59'])("'%s'는 유효한 HH:mm이다", (time) => {

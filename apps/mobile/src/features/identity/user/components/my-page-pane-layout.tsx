@@ -8,7 +8,7 @@ export function MyPagePaneLayout({ children }: { children: ReactNode }) {
     useMyPagePaneLayout();
   // 불투명 네이티브 헤더 아래에서 시작하므로 위 inset을 다시 주지 않는다
   return (
-    <Box flex={1} className="bg-white">
+    <Box flex={1} className="bg-background">
       <SafeAreaScrollView
         ref={scrollRef}
         className="flex-1"

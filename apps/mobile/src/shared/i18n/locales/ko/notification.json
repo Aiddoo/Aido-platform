@@ -31,9 +31,7 @@
   "titles": {
     "notifications": "알림",
     "settings": "알림 설정",
-    "push": "푸시 알림",
-    "weather": "날씨 알림",
-    "reminder": "리마인드 알림"
+    "weather": "날씨 알림"
   },
   "categories": {
     "all": "전체",
@@ -97,8 +95,7 @@
     "timeOutOfRange": "{{start}}부터 {{end}} 사이의 시각만 고를 수 있어요",
     "sections": {
       "app": "앱 알림",
-      "marketing": "혜택·이벤트 소식",
-      "times": "알림 시간"
+      "marketing": "혜택·이벤트 소식"
     }
   },
   "permission": {
@@ -116,7 +113,8 @@
     },
     "deviceOff": {
       "title": "기기 알림이 꺼져 있어요",
-      "description": "켜야 이 기기에서 아래 알림을 받을 수 있어요"
+      "description": "켜야 이 기기에서 아래 알림을 받을 수 있어요",
+      "openSettings": "기기 설정 열기"
     },
     "todoTime": {
       "off": "알림이 꺼져 있어 알려드릴 수 없어요"

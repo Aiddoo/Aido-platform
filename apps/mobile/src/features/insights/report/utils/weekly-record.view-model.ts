@@ -1,4 +1,5 @@
 import { type DateKey, getIsoWeekDateRange, getWeekDateKeys } from '@src/shared/date/date-key';
+import { sumBy } from 'es-toolkit';
 
 export interface WeeklyRecordDay {
   date: DateKey;
@@ -24,4 +25,12 @@ export function getWeeklyRecordDays(
       isUpcoming: todayKey < date,
     };
   });
+}
+
+/** 이번 주에 있는 할 일과 끝낸 할 일의 수. 오늘 뒤에 잡아 둔 할 일도 센다 */
+export function getWeeklyRecordTotals(days: readonly WeeklyRecordDay[]) {
+  return {
+    total: sumBy(days, (day) => day.total),
+    completed: sumBy(days, (day) => day.completed),
+  };
 }

@@ -1,7 +1,9 @@
 import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
+import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { createMemoDto, createMemoListDto } from '@src/features/notes/memo/__tests__/memo.fixtures';
+import { createInviteDto } from '@src/features/social/invite/__tests__/invite.fixtures';
 import { MINUTE_MS } from '@src/shared/constants/time-units';
 import { ThemeProvider } from '@src/shared/providers/theme-provider';
 import {
@@ -17,7 +19,7 @@ import { pressTwiceInSameFrame } from '@src/testing/press';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { focusManager } from '@tanstack/react-query';
-import { act, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { MyPageMenuPane } from './my-page-menu-pane';
@@ -63,11 +65,67 @@ async function moveAppToBackgroundFor(durationMs: number) {
   await act(() => jest.advanceTimersByTimeAsync(0));
 }
 
+/** 다음 누름이 앞 누름의 연타로 묶이지 않을 만큼 지난 시간 */
+const AFTER_TAP_GUARD_MS = 1_000;
+
+/** 메뉴에 보이는 글과 그 줄이 여는 주소. 메뉴를 옮기거나 합쳐도 한 줄도 빠지면 안 된다 */
+const MENU_DESTINATIONS = [
+  ['마이테스터', '/settings/profile'],
+  [/친구 초대/, '/friends/invite'],
+  ['친구 관리', '/friends'],
+  ['차단한 사용자', '/settings/blocked-users'],
+  ['달성 배지', '/achievements'],
+  ['AI 리포트', '/reports'],
+  ['알림 설정', '/settings/notifications'],
+  ['카테고리 관리', '/settings/category-settings'],
+  ['캘린더 일정 가져오기', '/todo-import'],
+  ['화면 테마', '/settings/theme'],
+  ['글꼴 크기', '/settings/font-size'],
+  ['언어', '/settings/language'],
+  ['녹음', '/settings/voice-storage'],
+  ['구독 관리', '/settings/subscription'],
+  ['앱 아이콘', '/settings/app-icon'],
+  ['새로운 기능', '/whats-new/releases'],
+  ['문의하기', '/settings/inquiry'],
+  ['약관 및 정책', '/settings/terms'],
+  ['탈퇴하기', '/settings/delete-account'],
+] as const;
+
 describe('MyPageMenuPane', () => {
   setupFakeTimersPerTest({ now: NOW, advanceTimers: true });
 
   afterEach(() => {
     focusManager.setFocused(undefined);
+  });
+
+  it.each(['FREE', 'PREMIUM'] as const)('%s 회원은 모든 메뉴를 열 수 있다', async (tier) => {
+    // Given
+    const responses: Record<string, unknown> = {
+      'v1/auth/me': createCurrentUserDto({ name: '마이테스터', isPremium: tier === 'PREMIUM' }),
+      'v1/entitlements': createEntitlementSnapshotDto({ tier }),
+      'v1/invites/availability': { enabled: true },
+      'v1/invites/me': createInviteDto(),
+    };
+    const httpClient = createHttpClientStub();
+    // 줄 옆에 붙는 값의 조회는 이 테스트와 상관없어 받는 중으로 둔다
+    httpClient.get.mockImplementation((path) =>
+      path in responses
+        ? Promise.resolve(ok(responses[path]))
+        : new Promise<never>(() => undefined),
+    );
+    await renderMenu(createTestDi({ ports: { httpClient } }));
+    await screen.findByTestId('mypage-invite-card');
+
+    // When
+    for (const [label] of MENU_DESTINATIONS) {
+      await fireEvent.press(screen.getByText(label));
+      await act(() => jest.advanceTimersByTimeAsync(AFTER_TAP_GUARD_MS));
+    }
+
+    // Then
+    expect(jest.mocked(router.push).mock.calls.map(([href]) => href)).toEqual(
+      MENU_DESTINATIONS.map(([, href]) => href),
+    );
   });
 
   describe('캘린더 일정 가져오기 줄의 진행 중 조회', () => {

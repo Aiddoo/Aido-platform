@@ -1,6 +1,6 @@
 import { createDateKey } from '@src/testing/date-key';
 
-import { getWeeklyRecordDays } from './weekly-record.view-model';
+import { getWeeklyRecordDays, getWeeklyRecordTotals } from './weekly-record.view-model';
 
 describe('getWeeklyRecordDays', () => {
   it('일요일이면 그 주 월요일부터 7일이 모두 지난 날이다', () => {
@@ -48,5 +48,36 @@ describe('getWeeklyRecordDays', () => {
     ]);
     expect(days[0]).toMatchObject({ total: 3, completed: 2 });
     expect(days[1]).toMatchObject({ total: 0, completed: 0, isUpcoming: false });
+  });
+});
+
+describe('getWeeklyRecordTotals', () => {
+  it('오늘 뒤에 잡아 둔 할 일까지 한 주를 더한다', () => {
+    // Given
+    const days = getWeeklyRecordDays(
+      {
+        '2026-11-23': { totalTodos: 3, completedTodos: 2 },
+        '2026-11-24': { totalTodos: 1, completedTodos: 1 },
+        '2026-11-29': { totalTodos: 4, completedTodos: 0 },
+      },
+      createDateKey('2026-11-24'),
+    );
+
+    // When
+    const totals = getWeeklyRecordTotals(days);
+
+    // Then
+    expect(totals).toEqual({ total: 8, completed: 3 });
+  });
+
+  it('기록이 없는 주는 0이다', () => {
+    // Given
+    const days = getWeeklyRecordDays({}, createDateKey('2026-11-24'));
+
+    // When
+    const totals = getWeeklyRecordTotals(days);
+
+    // Then
+    expect(totals).toEqual({ total: 0, completed: 0 });
   });
 });

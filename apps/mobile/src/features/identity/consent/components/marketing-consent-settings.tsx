@@ -1,7 +1,7 @@
 import { useTranslation } from '@src/shared/i18n';
 import { SettingsListGroup } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import type { ComponentProps, ComponentType } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { ConsentPolicy } from '../domains/consent.model';
 import {
@@ -10,16 +10,17 @@ import {
 } from '../queries/consent.mutations';
 import { useGetConsentQueryOptions } from '../queries/consent.queries';
 
-type SettingsSectionProps = Omit<ComponentProps<typeof SettingsListGroup>, 'children'>;
-
-interface MarketingConsentSettingsProps extends SettingsSectionProps {
-  /** 광고성 앱 푸시 설명 칸. consent는 기기 알림을 모르므로 화면이 채운다 */
-  marketingPushDescription?: ComponentType;
+interface MarketingConsentSettingsProps extends Omit<
+  ComponentProps<typeof SettingsListGroup>,
+  'children'
+> {
+  /** 광고성 앱 푸시 설명. consent는 기기 알림을 모르므로 화면이 채운다 */
+  marketingPushDescription?: ReactNode;
 }
 
 /** 동의는 기기 알림과 따로 지키는 법적 선택이라 기기 알림이 꺼져 있어도 늘 바꿀 수 있다 */
 export function MarketingConsentSettings({
-  marketingPushDescription: MarketingPushDescription,
+  marketingPushDescription,
   ...props
 }: MarketingConsentSettingsProps) {
   const { t } = useTranslation('notification');
@@ -39,13 +40,7 @@ export function MarketingConsentSettings({
       <SettingsListGroup.Separator />
       <SettingsListGroup.Toggle
         label={t('settings.marketingPushLabel')}
-        description={
-          MarketingPushDescription == null ? (
-            t('settings.marketingPushDescription')
-          ) : (
-            <MarketingPushDescription />
-          )
-        }
+        description={marketingPushDescription ?? t('settings.marketingPushDescription')}
         isSelected={ConsentPolicy.hasAgreedToMarketingPush(consent)}
         onSelectedChange={(agreed) =>
           updateMarketingPushConsent.mutate({ agreed, source: 'settings' })
@@ -56,7 +51,9 @@ export function MarketingConsentSettings({
   );
 }
 
-function MarketingConsentSettingsLoading(props: SettingsSectionProps) {
+function MarketingConsentSettingsLoading(
+  props: Omit<MarketingConsentSettingsProps, 'marketingPushDescription'>,
+) {
   return (
     <SettingsListGroup {...props}>
       <SettingsListGroup.Toggle.Loading hasDescription />

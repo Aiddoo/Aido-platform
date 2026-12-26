@@ -8,6 +8,7 @@
     "linkedAccounts": "연결된 계정",
     "appIcon": "앱 아이콘",
     "profile": "프로필 정보",
+    "profileImage": "프로필 이미지 변경",
     "editName": "이름 변경",
     "changePassword": "비밀번호 변경",
     "deleteAccount": "회원 탈퇴",
@@ -17,22 +18,17 @@
     "voiceStorage": "녹음"
   },
   "language": {
-    "label": "앱 언어",
-    "system": "시스템 설정",
-    "systemDescription": "기기 언어를 따라요"
+    "system": "시스템 설정"
   },
   "theme": {
-    "label": "화면 모드",
     "light": "라이트 모드",
     "dark": "다크 모드",
-    "system": "시스템 설정",
-    "systemDescription": "기기 설정에 맞춰 바뀌어요"
+    "system": "시스템 설정"
   },
   "fontSize": {
-    "label": "크기",
     "previewLabel": "미리 보기",
-    "previewTitle": "오늘 할 일을 하나씩 끝내볼까요?",
-    "previewDescription": "고른 크기가 앱 전체에 바로 적용돼요",
+    "previewTodo": "점심 먹고 20분 산책",
+    "previewTime": "오후 2:00",
     "xsmall": "아주 작게",
     "small": "작게",
     "medium": "보통",
@@ -63,11 +59,7 @@
     "todoCount": "할 일 {{count}}개"
   },
   "sections": {
-    "timeDisplay": "시간 표시",
-    "notifications": "알림",
     "agreements": "약관 동의",
-    "dataUse": "데이터 활용",
-    "account": "계정",
-    "signIn": "로그인"
+    "dataUse": "데이터 활용"
   }
 }

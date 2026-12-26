@@ -1,4 +1,4 @@
-import { getProfileIconSource } from './profile-icon.view-model';
+import { findMascotCoat, getProfileIconSource } from './profile-icon.view-model';
 
 describe('getProfileIconSource', () => {
   it.each(['russian_blue', 'cream_cat', 'tuxedo_cat'])(
@@ -36,5 +36,20 @@ describe('getProfileIconSource', () => {
 
     // Then
     expect(source).toEqual({ uri: profileImage });
+  });
+});
+
+describe('findMascotCoat', () => {
+  it.each([
+    ['고른 고양이', 'black_cat', 'black_cat'],
+    ['고르지 않음', null, 'default'],
+    ['모르는 키', 'future_cat', 'default'],
+    ['올린 사진', 'https://example.com/profile.png', null],
+  ])('%s이면 %s는 %s다', (_name, profileImage, expected) => {
+    // When
+    const coat = findMascotCoat(profileImage);
+
+    // Then
+    expect(coat).toBe(expected);
   });
 });

@@ -10,7 +10,9 @@ const confirmBottomSheet = useConfirmBottomSheet();
 const handleWithdrawPress = async () => {
   await confirmBottomSheet.openAsync({
     title: t('withdraw.confirmTitle'),
-    description: t('withdraw.confirmDescription', { days: ACCOUNT_DELETION.GRACE_PERIOD_DAYS }),
+    description: t('withdraw.confirmDescription', {
+      date: formatLastRestorableDate(getNowInstant()),
+    }),
     cancelLabel: t('common:actions.cancel'),
     confirmLabel: t('withdraw.confirmAction'),
     confirmVariant: 'danger',
