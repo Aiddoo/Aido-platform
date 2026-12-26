@@ -2,19 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import {
-  and,
-  asc,
-  count,
-  eq,
-  exists,
-  inArray,
-  isNotNull,
-  isNull,
-  or,
-  sql,
-  type SQL,
-} from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { union } from "drizzle-orm/pg-core";
 
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import type { TodoCommentCount } from "#api/modules/planning/todos/planning-todos.public";
@@ -52,20 +41,17 @@ export class DrizzleTodoCommentPurgeRepository implements TodoCommentPurgeReposi
   }
 
   async planPurge(userId: UserId): Promise<TodoCommentPurgePlan> {
-    const likedByUser = this.#db
-      .select({ commentId: todoCommentLikeTable.commentId })
-      .from(todoCommentLikeTable)
-      .where(
-        and(
-          eq(todoCommentLikeTable.commentId, todoCommentTable.id),
-          eq(todoCommentLikeTable.userId, userId.value),
-        ),
-      );
-    const affectedTodoRows = await this.#db
-      .selectDistinct({ todoId: todoCommentTable.todoId })
+    // OR로 묶으면 두 인덱스를 못 쓰고 댓글 전체를 훑어, 쓴 글과 좋아요를 따로 찾아 합친다
+    const authored = this.#db
+      .select({ todoId: todoCommentTable.todoId })
       .from(todoCommentTable)
-      .where(or(eq(todoCommentTable.authorId, userId.value), exists(likedByUser)))
-      .orderBy(asc(todoCommentTable.todoId));
+      .where(eq(todoCommentTable.authorId, userId.value));
+    const liked = this.#db
+      .select({ todoId: todoCommentTable.todoId })
+      .from(todoCommentLikeTable)
+      .innerJoin(todoCommentTable, eq(todoCommentTable.id, todoCommentLikeTable.commentId))
+      .where(eq(todoCommentLikeTable.userId, userId.value));
+    const affectedTodoRows = await union(authored, liked).orderBy(asc(todoCommentTable.todoId));
     const affectedTodoIds = affectedTodoRows.map((row) => row.todoId);
     if (affectedTodoIds.length === 0) {
       return { affectedTodoIds: [], commentIdsToLock: [] };

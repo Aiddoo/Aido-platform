@@ -25,15 +25,14 @@ export class DrizzleUserPreferenceRepository extends UserPreferenceRepositoryPor
   }
 
   async getByUserId(userId: UserId): Promise<UserPreference> {
-    const preference = await this.#db.query.userPreference.findFirst({
-      where: { userId: userId.value },
-    });
-    const consent = await this.#db.query.userConsent.findFirst({
-      where: { userId: userId.value },
+    const row = await this.#db.query.user.findFirst({
+      columns: { id: true },
+      where: { id: userId.value },
+      with: { preference: true, consent: true },
     });
     return toUserPreference(userId.value, {
-      preference: preference ?? null,
-      consent: consent ?? null,
+      preference: row?.preference ?? null,
+      consent: row?.consent ?? null,
     });
   }
 

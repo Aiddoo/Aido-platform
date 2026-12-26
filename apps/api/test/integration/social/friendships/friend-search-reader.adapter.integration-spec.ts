@@ -73,10 +73,11 @@ describe("사용자 검색 조회 (실제 PostgreSQL)", () => {
     const term = UserSearchTerm.create("kim");
 
     // When
-    const [results, count] = await Promise.all([
-      searchReader.searchUsers({ viewerId, term, after: null, limit: 10 }),
-      searchReader.countUsers({ viewerId, term }),
-    ]);
+    const { results, totalCount } = await searchReader.searchFirstPage({
+      viewerId,
+      term,
+      limit: 10,
+    });
 
     // Then
     expect(results.map((result) => [result.user.id, result.rank])).toEqual([
@@ -92,7 +93,7 @@ describe("사용자 검색 조회 (실제 PostgreSQL)", () => {
       name: "Kim 지수",
       profileImage: null,
     });
-    expect(count).toBe(5);
+    expect(totalCount).toBe(5);
   });
 
   it("커서 (rank, id) 다음부터 이어 준다", async () => {
@@ -122,10 +123,11 @@ describe("사용자 검색 조회 (실제 PostgreSQL)", () => {
     const term = UserSearchTerm.create("kim");
 
     // When
-    const [results, count] = await Promise.all([
-      searchReader.searchUsers({ viewerId, term, after: null, limit: 10 }),
-      searchReader.countUsers({ viewerId, term }),
-    ]);
+    const { results, totalCount } = await searchReader.searchFirstPage({
+      viewerId,
+      term,
+      limit: 10,
+    });
 
     // Then
     expect(results.map((result) => result.user.id)).toEqual([
@@ -133,7 +135,7 @@ describe("사용자 검색 조회 (실제 PostgreSQL)", () => {
       CONTAINS_FIRST,
       CONTAINS_SECOND,
     ]);
-    expect(count).toBe(3);
+    expect(totalCount).toBe(3);
   });
 
   it("관계 표시는 검색한 사람 기준의 팔로우·팔로워·친구·보낸 요청이다", async () => {
@@ -144,10 +146,9 @@ describe("사용자 검색 조회 (실제 PostgreSQL)", () => {
     await save({ followerId: NAME_PREFIX, followingId: VIEWER, status: "ACCEPTED" });
 
     // When
-    const results = await searchReader.searchUsers({
+    const { results } = await searchReader.searchFirstPage({
       viewerId: UserId.reconstitute(VIEWER),
       term: UserSearchTerm.create("kim"),
-      after: null,
       limit: 3,
     });
 

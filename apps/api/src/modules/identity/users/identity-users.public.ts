@@ -9,6 +9,7 @@ export {
 export type {
   UserAccountIdentityReadModel,
   UserBriefReadModel,
+  UserSearchMatchReadModel,
 } from "./application/read-models/user-brief.read-model.js";
 export { UserMutationLockPort } from "./application/ports/user-mutation-lock.port.js";
 export { UserProfileInvalidatorPort } from "./application/ports/user-profile-invalidator.port.js";

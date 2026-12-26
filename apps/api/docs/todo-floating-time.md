@@ -10,7 +10,8 @@
 
 | 경로                                                        | 시각을 정하는 곳                                                                  |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `POST /v1/todos`, 메모 변환, 계획 적용, AI 제안 수락        | `StagedTodoCreatorPort.stage`(`StageTodoCreationUseCase`) → `TodoSchedule.create` |
+| `POST /v1/todos`, 메모 변환, AI 제안 수락                   | `StagedTodoCreatorPort.stage`(`StageTodoCreationUseCase`) → `TodoSchedule.create` |
+| `POST /v1/todos` 묶음, 계획 적용                            | `StageTodoLinesUseCase` → `TodoSchedule.create`                                   |
 | `POST /v1/todos/recurring`, 회차 채우기                     | `TodoSeries`의 회차 초안                                                          |
 | `PATCH /v1/todos/:id`(시간·날짜)                            | `Todo.updateDetails` → `TodoSchedule.patch`                                       |
 | `PATCH /v1/todos/:id/schedule`, `PATCH /v1/todos/schedules` | `TodoSchedule.create`                                                             |

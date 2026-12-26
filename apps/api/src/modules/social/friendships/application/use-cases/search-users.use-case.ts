@@ -6,7 +6,10 @@ import { UserSearchCursor } from "../../domain/user-search-cursor.vo.js";
 import { UserSearchTerm } from "../../domain/user-search-term.vo.js";
 import { FriendshipLogEvent } from "../friendships.log-events.js";
 import type { FriendSearchReaderPort } from "../ports/friend-search.reader.port.js";
-import type { UserSearchResultReadModel } from "../read-models/user-search-result.read-model.js";
+import type {
+  UserSearchFirstPageReadModel,
+  UserSearchResultReadModel,
+} from "../read-models/user-search-result.read-model.js";
 
 export interface SearchUsersQuery {
   readonly viewerId: string;
@@ -21,7 +24,10 @@ export interface SearchUsersResult {
 }
 
 export interface SearchUsersDependencies {
-  readonly searchReader: Pick<FriendSearchReaderPort, "searchUsers" | "countUsers">;
+  readonly searchReader: Pick<
+    FriendSearchReaderPort,
+    "searchFirstPage" | "searchUsers" | "countUsers"
+  >;
   readonly logger: Pick<ApplicationLoggerPort, "debug">;
 }
 
@@ -33,23 +39,18 @@ export class SearchUsersUseCase {
   }
 
   async execute(query: SearchUsersQuery): Promise<SearchUsersResult> {
-    const { searchReader, logger } = this.#dependencies;
     // 검색어를 커서보다 먼저 검사한다(출시 앱이 받는 오류 우선순위)
     const term = UserSearchTerm.create(query.query);
     const size = clampPageSize(query.size);
     const cursor = query.cursor == null ? null : UserSearchCursor.create(query.cursor);
     const viewerId = UserId.reconstitute(query.viewerId);
 
-    // 다음 쪽은 첫 쪽에서 센 총수를 커서에서 받아 다시 세지 않는다. 총수 없는 옛 커서만 다시 센다
-    const [results, totalCount] = await Promise.all([
-      searchReader.searchUsers({
-        viewerId,
-        term,
-        after: cursor?.position ?? null,
-        limit: size + 1,
-      }),
-      cursor?.totalCount ?? searchReader.countUsers({ viewerId, term }),
-    ]);
+    const { results, totalCount } = await this.#readPage({
+      viewerId,
+      term,
+      cursor,
+      limit: size + 1,
+    });
     const page = toCursorPage({
       rows: results,
       size,
@@ -60,11 +61,30 @@ export class SearchUsersUseCase {
         }).toString(),
     });
 
-    logger.debug({
+    this.#dependencies.logger.debug({
       event: FriendshipLogEvent.SEARCHED,
       viewerId: query.viewerId,
       resultCount: page.items.length,
     });
     return { page, totalCount };
+  }
+
+  // 다음 쪽은 첫 쪽에서 센 총수를 커서에서 받아 다시 세지 않는다. 총수 없는 옛 커서만 다시 센다
+  async #readPage(params: {
+    readonly viewerId: UserId;
+    readonly term: UserSearchTerm;
+    readonly cursor: UserSearchCursor | null;
+    readonly limit: number;
+  }): Promise<UserSearchFirstPageReadModel> {
+    const { searchReader } = this.#dependencies;
+    const { viewerId, term, cursor, limit } = params;
+    if (cursor == null) {
+      return searchReader.searchFirstPage({ viewerId, term, limit });
+    }
+    const [results, totalCount] = await Promise.all([
+      searchReader.searchUsers({ viewerId, term, after: cursor.position, limit }),
+      cursor.totalCount ?? searchReader.countUsers({ viewerId, term }),
+    ]);
+    return { results, totalCount };
   }
 }

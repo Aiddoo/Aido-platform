@@ -1,8 +1,6 @@
 import { ErrorCode } from "@aido/api/errors";
 
 import { SessionId } from "#api/modules/identity/sessions/domain/session-id.vo";
-import type { Session } from "#api/modules/identity/sessions/domain/session.aggregate";
-import type { User } from "#api/modules/identity/users/domain/user.aggregate";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
@@ -10,11 +8,11 @@ import {
   AUTH_FIXTURE_NOW,
   AUTH_FIXTURE_SESSION_ID,
   AUTH_FIXTURE_USER_ID,
-  createSessionFixture,
-  createUserFixture,
+  createSessionAuthenticationFixture,
 } from "#test/fixtures/identity/session.fixture";
 
 import type { CachedSession, SessionCachePort } from "../ports/session-cache.port.js";
+import type { SessionAuthenticationReadModel } from "../read-models/session-authentication.read-model.js";
 import { SessionLogEvent } from "../sessions.log-events.js";
 import {
   type AccessTokenClaims,
@@ -61,25 +59,21 @@ const CLAIMS: AccessTokenClaims = {
 
 function createUseCase(
   params: {
-    readonly session?: Session | null;
-    readonly user?: User | null;
+    readonly session?: SessionAuthenticationReadModel | null;
     readonly cache?: MemorySessionCache;
     readonly logger?: SilentLogger;
   } = {},
 ) {
-  // oxlint-disable-next-line aido/no-strict-nullish -- undefined는 기본 픽스처, null은 "없는 세션·사용자" 시나리오다
-  const session = params.session === undefined ? createSessionFixture() : params.session;
-  // oxlint-disable-next-line aido/no-strict-nullish -- 위와 같다
-  const user = params.user === undefined ? createUserFixture() : params.user;
+  // null은 "없는 세션" 시나리오다
+  const { session = createSessionAuthenticationFixture() } = params;
   const sessionReads: string[] = [];
   const dependencies: AuthenticateSessionDependencies = {
-    sessionRepository: {
+    sessionReader: {
       findById: async (sessionId) => {
         sessionReads.push(sessionId.value);
         return session;
       },
     },
-    userRepository: { findById: async () => user },
     cache: params.cache ?? new MemorySessionCache(),
     clock: new FixedClock(AUTH_FIXTURE_NOW),
     logger: params.logger ?? new SilentLogger(),
@@ -157,41 +151,46 @@ describe("AuthenticateSessionUseCase — access 토큰의 세션 확인", () => 
   });
 
   it.each([
-    ["DB에 없는 세션", null, undefined, ErrorCode.SESSION_0701],
+    ["DB에 없는 세션", null, ErrorCode.SESSION_0701],
     [
       "폐기된 세션",
-      createSessionFixture({ revokedAt: AUTH_FIXTURE_NOW }),
-      undefined,
+      createSessionAuthenticationFixture({ revokedAt: AUTH_FIXTURE_NOW }),
       ErrorCode.SESSION_0703,
     ],
     [
       "만료된 세션",
-      createSessionFixture({ expiresAt: AUTH_FIXTURE_NOW.subtract({ milliseconds: 1 }) }),
-      undefined,
+      createSessionAuthenticationFixture({
+        expiresAt: AUTH_FIXTURE_NOW.subtract({ milliseconds: 1 }),
+      }),
       ErrorCode.SESSION_0702,
     ],
-    ["잠긴 사용자", undefined, createUserFixture({ status: "LOCKED" }), ErrorCode.USER_0607],
+    [
+      "폐기된 세션의 잠긴 사용자",
+      createSessionAuthenticationFixture({ revokedAt: AUTH_FIXTURE_NOW, userStatus: "LOCKED" }),
+      ErrorCode.SESSION_0703,
+    ],
+    [
+      "잠긴 사용자",
+      createSessionAuthenticationFixture({ userStatus: "LOCKED" }),
+      ErrorCode.USER_0607,
+    ],
     [
       "탈퇴 대기 사용자",
-      undefined,
-      createUserFixture({ deletedAt: AUTH_FIXTURE_NOW }),
+      createSessionAuthenticationFixture({ userDeletedAt: AUTH_FIXTURE_NOW }),
       ErrorCode.USER_0605,
     ],
-  ])(
-    "캐시가 비었을 때 %s는 거절하고 캐시에 두지 않는다",
-    async (_case, session, user, errorCode) => {
-      // Given
-      const cache = new MemorySessionCache();
-      const { useCase } = createUseCase({ cache, session, user });
+  ])("캐시가 비었을 때 %s는 거절하고 캐시에 두지 않는다", async (_case, session, errorCode) => {
+    // Given
+    const cache = new MemorySessionCache();
+    const { useCase } = createUseCase({ cache, session });
 
-      // When
-      const result = useCase.execute(CLAIMS);
+    // When
+    const result = useCase.execute(CLAIMS);
 
-      // Then
-      await expect(result).rejects.toMatchObject({ errorCode });
-      expect(cache.entries.size).toBe(0);
-    },
-  );
+    // Then
+    await expect(result).rejects.toMatchObject({ errorCode });
+    expect(cache.entries.size).toBe(0);
+  });
 
   it.each([
     ["access가 아닌 토큰", { type: "refresh" }],
@@ -253,7 +252,7 @@ describe("AuthenticateSessionUseCase — access 토큰의 세션 확인", () => 
     cache.failWrite = failures.failWrite;
     const { useCase } = createUseCase({
       cache,
-      session: createSessionFixture({ revokedAt: AUTH_FIXTURE_NOW }),
+      session: createSessionAuthenticationFixture({ revokedAt: AUTH_FIXTURE_NOW }),
     });
 
     // When
@@ -268,7 +267,7 @@ describe("AuthenticateSessionUseCase — access 토큰의 세션 확인", () => 
     const logger = new SilentLogger();
     const { useCase, sessionReads } = createUseCase({
       logger,
-      session: createSessionFixture({ revokedAt: AUTH_FIXTURE_NOW }),
+      session: createSessionAuthenticationFixture({ revokedAt: AUTH_FIXTURE_NOW }),
     });
 
     // When
@@ -294,12 +293,11 @@ describe("AuthenticateSessionUseCase — access 토큰의 세션 확인", () => 
     const failure = new Error("database down");
     const logger = new SilentLogger();
     const useCase = new AuthenticateSessionUseCase({
-      sessionRepository: {
+      sessionReader: {
         findById: async () => {
           throw failure;
         },
       },
-      userRepository: { findById: async () => createUserFixture() },
       cache: new MemorySessionCache(),
       clock: new FixedClock(AUTH_FIXTURE_NOW),
       logger,

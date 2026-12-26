@@ -1,3 +1,5 @@
+import { TODO_LIMITS } from "@aido/api/vocabulary";
+
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import {
   type StagedTodoBatch,
@@ -19,11 +21,21 @@ export class FakeStagedTodoBatchCreator extends StagedTodoBatchCreatorPort {
     this.calls.push(input);
     const outcomes = input.drafts.map((draft): TodoBatchOutcome => {
       if (draft.title.trim().length === 0) {
-        return { kind: "rejected", key: draft.key, reason: "INVALID" };
+        return {
+          kind: "rejected",
+          key: draft.key,
+          reason: "INVALID",
+          error: new RangeError("empty title"),
+        };
       }
       const remaining = this.remainingByCategory.get(draft.categoryId.value);
       if (remaining != null && remaining <= 0) {
-        return { kind: "rejected", key: draft.key, reason: "CAPACITY" };
+        return {
+          kind: "rejected",
+          key: draft.key,
+          reason: "CAPACITY",
+          activeCount: TODO_LIMITS.MAX_PER_CATEGORY,
+        };
       }
       if (remaining != null) {
         this.remainingByCategory.set(draft.categoryId.value, remaining - 1);

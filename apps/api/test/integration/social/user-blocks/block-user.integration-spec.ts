@@ -352,10 +352,9 @@ describe("사용자 차단 (실제 PostgreSQL)", () => {
           afterCheerId: null,
           size: 10,
         }),
-        friendSearchReader.searchUsers({
+        friendSearchReader.searchFirstPage({
           viewerId: UserId.reconstitute(meId),
           term: UserSearchTerm.create(otherTag),
-          after: null,
           limit: 10,
         }),
       ]);
@@ -365,7 +364,7 @@ describe("사용자 차단 (실제 PostgreSQL)", () => {
     expect(unreadNudges).toBe(0);
     expect(sentCheers.items).toEqual([]);
     expect(cheersSeenByBlocked.items).toEqual([]);
-    expect(searchResults).toEqual([]);
+    expect(searchResults).toEqual({ results: [], totalCount: 0 });
     expect(
       await friendSearchReader.countUsers({
         viewerId: UserId.reconstitute(otherId),

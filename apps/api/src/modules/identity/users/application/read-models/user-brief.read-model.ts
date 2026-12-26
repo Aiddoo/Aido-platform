@@ -17,6 +17,11 @@ export interface UserSearchMatchReadModel {
   readonly rank: number;
 }
 
+export interface UserSearchFirstPageReadModel {
+  readonly matches: readonly UserSearchMatchReadModel[];
+  readonly totalCount: number;
+}
+
 // 가입 시각과 로그인 수단이다. 인증하지 않은 이메일은 null이다
 export interface UserAccountIdentityReadModel {
   readonly user: UserBriefReadModel;

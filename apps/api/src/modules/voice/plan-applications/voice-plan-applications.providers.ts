@@ -8,7 +8,10 @@ import { ResolveRequestLocaleUseCase } from "#api/modules/ai-assistance/ai-gener
 import { ChargedGenerationPort } from "#api/modules/ai-assistance/parsed-drafts/ai-assistance-parsed-drafts.public";
 import { PlanMemoWriterPort } from "#api/modules/notes/memos/notes-memos.public";
 import { TodoPlanReaderPort } from "#api/modules/planning/todos/planning-todos-queries.public";
-import { StagedTodoCreatorPort } from "#api/modules/planning/todos/planning-todos.public";
+import {
+  ResolveTodoTimezoneUseCase,
+  StageTodoLinesUseCase,
+} from "#api/modules/planning/todos/planning-todos.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -68,7 +71,8 @@ export const VOICE_PLAN_APPLICATIONS_PROVIDERS = [
     afterCommit: AfterCommitTaskRegistryPort,
     planApplicationRepository: PlanApplicationRepositoryPort,
     contextReader: PlanningContextReaderPort,
-    todoCreator: StagedTodoCreatorPort,
+    timezoneResolver: ResolveTodoTimezoneUseCase,
+    stageTodoLines: StageTodoLinesUseCase,
     todoReader: TodoPlanReaderPort,
     memoWriter: PlanMemoWriterPort,
     clock: ClockPort,

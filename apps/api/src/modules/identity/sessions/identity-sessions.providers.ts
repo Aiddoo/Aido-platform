@@ -20,6 +20,7 @@ import { PublishAccountRestoredUseCase } from "../users/application/use-cases/pu
 import { RestoreAccountUseCase } from "../users/application/use-cases/restore-account.use-case.js";
 import { ConsumeVerificationCodeUseCase } from "../verifications/application/use-cases/consume-verification-code.use-case.js";
 import { LoginAttemptRepositoryPort } from "./application/ports/login-attempt.repository.port.js";
+import { SessionAuthenticationReaderPort } from "./application/ports/session-authentication.reader.port.js";
 import { SessionCachePort } from "./application/ports/session-cache.port.js";
 import { SessionRepositoryPort } from "./application/ports/session.repository.port.js";
 import { TokenIssuerPort } from "./application/ports/token-issuer.port.js";
@@ -40,6 +41,7 @@ import { RevokeSessionUseCase } from "./application/use-cases/revoke-session.use
 import { VerifyEmailUseCase } from "./application/use-cases/verify-email.use-case.js";
 import { JwtTokenIssuerAdapter } from "./infrastructure/adapters/jwt-token-issuer.adapter.js";
 import { JwtTokenVerifierAdapter } from "./infrastructure/adapters/jwt-token-verifier.adapter.js";
+import { DrizzleSessionAuthenticationReader } from "./infrastructure/persistence/drizzle-session-authentication.reader.js";
 
 export const createSessionProvider = provideUseCase(CreateSessionUseCase, {
   sessionRepository: SessionRepositoryPort,
@@ -48,8 +50,7 @@ export const createSessionProvider = provideUseCase(CreateSessionUseCase, {
 });
 
 const authenticateSessionProvider = provideUseCase(AuthenticateSessionUseCase, {
-  sessionRepository: SessionRepositoryPort,
-  userRepository: UserRepositoryPort,
+  sessionReader: SessionAuthenticationReaderPort,
   cache: SessionCachePort,
   clock: ClockPort,
   logger: loggerFor(AuthenticateSessionUseCase),
@@ -172,6 +173,7 @@ const revokeSessionProvider = provideUseCase(RevokeSessionUseCase, {
 export const IDENTITY_SESSIONS_PROVIDERS = [
   { provide: TokenIssuerPort, useClass: JwtTokenIssuerAdapter },
   { provide: TokenVerifierPort, useClass: JwtTokenVerifierAdapter },
+  { provide: SessionAuthenticationReaderPort, useClass: DrizzleSessionAuthenticationReader },
   // 폐기한 세션의 푸시 기기를 놓는 ACL이다. 세션을 폐기하는 slice마다 notification 기기 조회 Module에서 받는다
   createSessionProvider,
   authenticateSessionProvider,

@@ -380,10 +380,10 @@ describe("Social 일일 한도·쿨다운·조회 쿼리 (실제 PostgreSQL)", (
       { query: "없는 이름", expected: 0 },
     ]) {
       const input = { viewerId: UserId.reconstitute(senderId), term: UserSearchTerm.create(query) };
-      const [page, count] = await Promise.all([
-        searchReader.searchUsers({ ...input, after: null, limit: 21 }),
-        searchReader.countUsers(input),
-      ]);
+      const { results: page, totalCount: count } = await searchReader.searchFirstPage({
+        ...input,
+        limit: 21,
+      });
       results.push({ query, expected, page, count });
     }
 

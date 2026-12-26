@@ -14,6 +14,7 @@ import { TodoTitle } from "../../../shared/domain/todo-title.vo.js";
 import {
   admitTodoBatch,
   type TodoBatchAdmission,
+  type TodoBatchRejection,
 } from "../../domain/todo-batch-admission.domain-service.js";
 import { TodoSchedule } from "../../domain/todo-schedule.vo.js";
 import { Todo } from "../../domain/todo.aggregate.js";
@@ -89,7 +90,7 @@ export class StageTodoBatchCreationUseCase {
     );
     const outcomes = [
       ...invalid.map((build) => build.outcome),
-      ...rejected.map((admission) => rejectedOutcome(admission.entry, admission.reason)),
+      ...rejected.map((admission) => rejectedOutcome(admission.entry, admission.rejection)),
       ...created,
     ];
     return {
@@ -191,7 +192,10 @@ function buildDraft(draft: TodoBatchDraft, index: number, timezone: Timezone): D
   } catch (error) {
     // 제목·날짜 순서·알림 시간은 DomainException, 벽시계 모양은 Temporal RangeError다. 초안 하나로 묶음을 멈추지 않는다
     if (error instanceof DomainException || error instanceof RangeError) {
-      return { kind: "invalid", outcome: rejectedOutcome({ index, key: draft.key }, "INVALID") };
+      return {
+        kind: "invalid",
+        outcome: rejectedOutcome({ index, key: draft.key }, { reason: "INVALID", error }),
+      };
     }
     throw error;
   }
@@ -199,7 +203,7 @@ function buildDraft(draft: TodoBatchDraft, index: number, timezone: Timezone): D
 
 function rejectedOutcome(
   draft: Pick<BuiltTodoDraft, "index" | "key">,
-  reason: Extract<TodoBatchOutcome, { kind: "rejected" }>["reason"],
+  rejection: TodoBatchRejection,
 ): OrderedOutcome {
-  return { index: draft.index, outcome: { kind: "rejected", key: draft.key, reason } };
+  return { index: draft.index, outcome: { kind: "rejected", key: draft.key, ...rejection } };
 }
