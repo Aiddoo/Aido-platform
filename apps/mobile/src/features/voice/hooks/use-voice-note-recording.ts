@@ -43,6 +43,7 @@ import {
 } from '../domains/voice-note.model';
 import { offlineModelDeclinedStoredValue } from '../schemas/offline-model-declined-storage.schema';
 import { VoiceRecordingIntakeSession } from '../services/voice-recording-intake.session';
+import { useHoldRecordings } from './use-hold-recordings';
 import { useSpeechEvent } from './use-speech-event';
 import { type VoiceCaptureControls, useVoiceCaptureSession } from './use-voice-capture-session';
 import { useVoiceCaptureTelemetry } from './use-voice-capture-telemetry';
@@ -107,7 +108,7 @@ export function useVoiceNoteRecording({
   const persistRef = useRef<PersistDraft>(noop);
   const intake = useRecordingIntake({
     accountId,
-    draftId: baseNote.draftId,
+    baseNote,
     onRecordingSaved: () => persistRef.current('later'),
   });
   const isUnmountedRef = useIsUnmountedRef();
@@ -129,12 +130,18 @@ export function useVoiceNoteRecording({
     getElapsedMs: session.getElapsedMs,
     onChange: () => persistRef.current('later'),
   });
+  const recoverFromFullStorage = useFullStorageRecovery({
+    intake,
+    persistRef,
+    pauseForStorage: session.pauseForStorage,
+  });
   const persist = usePersistDraft({
     accountId,
     baseNote,
     intake,
     captions,
     getElapsedMs: session.getElapsedMs,
+    onFailed: recoverFromFullStorage,
   });
   useLayoutEffect(() => {
     persistRef.current = persist;
@@ -234,13 +241,14 @@ async function handOffFinishedNote({
 
 interface UseRecordingIntakeOptions {
   accountId: string;
-  draftId: string;
+  /** 이번 녹음이 쓰는 초안. 이어 녹음이면 앞서 남긴 소리 조각이 들어 있다 */
+  baseNote: VoiceNote;
   /** 조각 하나를 초안 이름으로 옮겼다. 화면이 내려간 뒤에도 불린다 */
   onRecordingSaved: () => void;
 }
 
 /** 놓을 때 아직 오지 않은 파일이 있으면 세션이 스스로 듣다가(최대 30초) 끝낸다 */
-function useRecordingIntake({ accountId, draftId, onRecordingSaved }: UseRecordingIntakeOptions) {
+function useRecordingIntake({ accountId, baseNote, onRecordingSaved }: UseRecordingIntakeOptions) {
   const speechRecognizer = useSpeechRecognizer();
   const storage = useVoiceNoteStorageService();
   const draftRepository = useVoiceNoteDraftRepository();
@@ -250,7 +258,8 @@ function useRecordingIntake({ accountId, draftId, onRecordingSaved }: UseRecordi
     () =>
       new VoiceRecordingIntakeSession({
         accountId,
-        draftId,
+        draftId: baseNote.draftId,
+        initialRecordings: baseNote.recordings,
         draftRepository,
         recordingRepository,
         discard: storage.discard,
@@ -259,6 +268,7 @@ function useRecordingIntake({ accountId, draftId, onRecordingSaved }: UseRecordi
       }),
   );
 
+  useHoldRecordings(baseNote.draftId);
   useEffect(() => {
     // StrictMode·Fast Refresh로 effect가 다시 돌면 남은 늦은 파일 듣기를 거둬 같은 파일을 두 번 받아 옮기지 않는다
     intake.reclaim(speechRecognizer.subscribe);
@@ -341,6 +351,8 @@ interface UsePersistDraftOptions {
   intake: VoiceRecordingIntakeSession;
   captions: VoiceNoteCaptionsView;
   getElapsedMs: () => number;
+  /** 초안을 쓰지 못했다 */
+  onFailed: () => void;
 }
 
 function usePersistDraft({
@@ -349,6 +361,7 @@ function usePersistDraft({
   intake,
   captions,
   getElapsedMs,
+  onFailed,
 }: UsePersistDraftOptions): PersistDraft {
   const draftRepository = useVoiceNoteDraftRepository();
 
@@ -368,11 +381,48 @@ function usePersistDraft({
     if (note.sentences.length === 0) {
       return;
     }
-    if (timing === 'now') {
-      draftRepository.save(accountId, note);
-    } else {
-      draftRepository.scheduleSave(accountId, note);
+    if (timing === 'later') {
+      draftRepository.scheduleSave(accountId, note, onFailed);
+      return;
     }
+    if (draftRepository.save(accountId, note) === 'failed') {
+      onFailed();
+    }
+  };
+}
+
+interface UseFullStorageRecoveryOptions {
+  intake: VoiceRecordingIntakeSession;
+  persistRef: RefObject<PersistDraft>;
+  pauseForStorage: () => void;
+}
+
+/** 글자를 쓰지 못하면 듣기를 멈추고, 이 녹음의 마지막 소리 조각을 지운 자리에 한 번 더 쓴다. 그래도 안 되면 글자는 화면에만 남는다 */
+function useFullStorageRecovery({
+  intake,
+  persistRef,
+  pauseForStorage,
+}: UseFullStorageRecoveryOptions) {
+  const isRecoveringRef = useRef(false);
+
+  return () => {
+    pauseForStorage();
+    // 다시 쓰기도 실패해 여기로 돌아오면 소리를 더 지우지 않는다
+    if (isRecoveringRef.current) {
+      return;
+    }
+    isRecoveringRef.current = true;
+    // 듣던 구간의 파일은 멈춘 뒤에 온다. 받은 다음이라야 그 조각을 지울 수 있다
+    intake
+      .waitUntilSettled()
+      .then(() => {
+        if (intake.removeLastRecording()) {
+          persistRef.current('now');
+        }
+      })
+      .finally(() => {
+        isRecoveringRef.current = false;
+      });
   };
 }
 
@@ -437,7 +487,7 @@ function useEmptyRecordingNotice({ state, intake, onEmpty }: UseEmptyRecordingNo
   const notifyIfEndedEmpty = useEffectEvent(() => {
     const previous = previousStateRef.current;
     previousStateRef.current = state;
-    if (VoiceCapturePolicy.hasEndedEmpty(state, previous) && !intake.isDiscarded()) {
+    if (VoiceCapturePolicy.hasEndedEmpty(state, { previous }) && !intake.isDiscarded()) {
       intake.discard();
       onEmpty();
     }

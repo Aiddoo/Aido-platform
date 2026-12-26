@@ -54,20 +54,22 @@ function DigestProbe() {
   );
 }
 
-async function renderDigest() {
+async function renderDigest({ isStorageOpen = true }: { isStorageOpen?: boolean } = {}) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockReturnValue(new Promise(() => undefined));
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
   queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), createEntitlementSnapshot());
+  const voice = createVoiceNoteStorageFake();
   const di = createTestDi({
     ports: {
       httpClient,
       queryClient,
       syncStorage: createAllSeenCoachmarkStorage(ACCOUNT_ID).syncStorage,
       storage: createMemoryKeyValueStorage(),
-      ...createVoiceNoteStorageFake().ports,
+      ...voice.ports,
+      ...(!isStorageOpen && { queryCacheStorage: null }),
       logger,
     },
   });
@@ -75,7 +77,7 @@ async function renderDigest() {
 
   await renderScreen(<DigestProbe />, { di, withLocalDate: true, withOverlay: true });
 
-  return { httpClient, di };
+  return { httpClient, di, draftStorage: voice.ports.draftStorage };
 }
 
 const AGREED_CONSENT_DTO = {
@@ -219,6 +221,30 @@ describe('useVoiceNoteDigest', () => {
       expect(screen.getByTestId('failure')).toHaveTextContent('ai-unavailable:false'),
     );
   });
+
+  it.each<{ scenario: string; isStorageOpen: boolean; isDiskFull: boolean }>([
+    { scenario: '저장 공간이 없어 키를 쓰지 못하면', isStorageOpen: true, isDiskFull: true },
+    { scenario: '암호화 저장소를 열지 못한 실행이면', isStorageOpen: false, isDiskFull: false },
+  ])(
+    '$scenario 두 번 차감될 수 있는 요청을 보내지 않고 실패로 알린다',
+    async ({ isStorageOpen, isDiskFull }) => {
+      // Given
+      const { httpClient, di, draftStorage } = await renderDigest({ isStorageOpen });
+      if (isDiskFull) {
+        draftStorage.set.mockImplementation(() => {
+          throw new Error('disk full');
+        });
+      }
+
+      // When
+      await fireEvent.press(screen.getByTestId('digest'));
+
+      // Then
+      await waitFor(() => expect(screen.getByTestId('failure')).toHaveTextContent('unknown:false'));
+      expect(httpClient.post).not.toHaveBeenCalled();
+      expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.sentences).toHaveLength(1);
+    },
+  );
 
   it('다시 정리는 같은 키로 보내 두 번 차감되지 않고, 키는 초안에 남아 앱을 다시 켜도 같다', async () => {
     // Given

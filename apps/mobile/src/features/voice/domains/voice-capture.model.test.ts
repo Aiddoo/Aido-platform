@@ -68,6 +68,26 @@ describe('VoiceCapturePolicy', () => {
       expect(state.transcript.sentences).toEqual(['장보기']);
     });
 
+    it('여는 사이에 떠나면 멈추고 뒤늦은 시작 신호로 듣지 않는다', () => {
+      // Given
+      const preparing = createCaptureState({ status: 'preparing', elapsedMs: 2_000 });
+
+      // When
+      const paused = VoiceCapturePolicy.reduceVoiceCapture(preparing, {
+        type: 'pause',
+        cause: 'interrupted',
+        at: NOW,
+      });
+      const afterLateStart = VoiceCapturePolicy.reduceVoiceCapture(paused, {
+        type: 'start',
+        at: NOW + 100,
+      });
+
+      // Then
+      expect(paused).toMatchObject({ status: 'paused', cause: 'interrupted', elapsedMs: 2_000 });
+      expect(afterLateStart).toBe(paused);
+    });
+
     it('일시정지 중 늦게 도착한 마지막 결과도 받는다', () => {
       // Given
       const paused = createCaptureState({ status: 'paused', cause: 'app-background' });
@@ -563,9 +583,9 @@ describe('VoiceCapturePolicy', () => {
 
       // When
       const results = [
-        VoiceCapturePolicy.shouldAutoFinish(spoken, 2_499, silenceLimitMs),
-        VoiceCapturePolicy.shouldAutoFinish(spoken, 2_500, silenceLimitMs),
-        VoiceCapturePolicy.shouldAutoFinish(empty, 5_000, silenceLimitMs),
+        VoiceCapturePolicy.shouldAutoFinish(spoken, { silentMs: 2_499, silenceLimitMs }),
+        VoiceCapturePolicy.shouldAutoFinish(spoken, { silentMs: 2_500, silenceLimitMs }),
+        VoiceCapturePolicy.shouldAutoFinish(empty, { silentMs: 5_000, silenceLimitMs }),
       ];
 
       // Then
@@ -573,7 +593,7 @@ describe('VoiceCapturePolicy', () => {
     });
   });
 
-  describe('shouldOfferVoiceNote', () => {
+  describe('hasReachedCaptureLimit', () => {
     const LIMIT_SECONDS = 90;
     const causes = ['limit', 'user', 'interrupted', 'app-background'] as const;
 
@@ -590,7 +610,7 @@ describe('VoiceCapturePolicy', () => {
         const paused = createCaptureState({ status: 'paused', cause, elapsedMs });
 
         // When
-        const offers = VoiceCapturePolicy.shouldOfferVoiceNote(paused, LIMIT_SECONDS);
+        const offers = VoiceCapturePolicy.hasReachedCaptureLimit(paused, LIMIT_SECONDS);
 
         // Then
         expect(offers).toBe(expected);
@@ -606,7 +626,7 @@ describe('VoiceCapturePolicy', () => {
       });
 
       // When
-      const offers = VoiceCapturePolicy.shouldOfferVoiceNote(listening, LIMIT_SECONDS);
+      const offers = VoiceCapturePolicy.hasReachedCaptureLimit(listening, LIMIT_SECONDS);
 
       // Then
       expect(offers).toBe(false);
@@ -692,10 +712,27 @@ describe('VoiceCapturePolicy', () => {
       });
 
       // When
-      const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, 10, NOW + 1_000);
+      const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, {
+        maxSeconds: 10,
+        now: NOW + 1_000,
+      });
 
       // Then
       expect(remainingMs).toBe(5_000);
+    });
+
+    it('한도를 딱 채웠으면 남은 시간은 0이다', () => {
+      // Given
+      const state = createCaptureState({ status: 'listening', listeningSince: NOW });
+
+      // When
+      const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, {
+        maxSeconds: 10,
+        now: NOW + 10_000,
+      });
+
+      // Then
+      expect(remainingMs).toBe(0);
     });
 
     it('한도를 넘겼으면 0이다', () => {
@@ -703,7 +740,10 @@ describe('VoiceCapturePolicy', () => {
       const state = createCaptureState({ status: 'paused', cause: 'limit', elapsedMs: 12_000 });
 
       // When
-      const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, 10, NOW);
+      const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, {
+        maxSeconds: 10,
+        now: NOW,
+      });
 
       // Then
       expect(remainingMs).toBe(0);
@@ -901,7 +941,7 @@ describe('VoiceCapturePolicy', () => {
           const state = createCaptureState(to);
 
           // When
-          const result = VoiceCapturePolicy.hasEndedEmpty(state, previous);
+          const result = VoiceCapturePolicy.hasEndedEmpty(state, { previous });
 
           // Then
           expect(result).toBe(expected);

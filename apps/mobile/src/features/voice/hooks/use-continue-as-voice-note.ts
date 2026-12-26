@@ -13,8 +13,8 @@ interface ContinueAsVoiceNoteOptions {
   locale: SpeechLocale;
   /** 빠른 말하기가 지금까지 들은 글자와 길이 */
   heard: { transcript: VoiceTranscript; elapsedMs: number };
-  /** 한도·동의·마이크를 통과해 녹음 화면으로 넘기기 직전. 빠른 말하기 세션을 넘긴 것으로 끝낸다 */
-  onHandOff: () => void;
+  /** 한도·동의·마이크를 통과해 녹음 화면으로 넘기기 직전. 빠른 말하기 세션을 넘긴 것으로 끝낸다. 들은 글자를 녹음 초안에 쓰지 못했으면 `isTextKept`가 false다 */
+  onHandOff: (result: { isTextKept: boolean }) => void;
   /** 녹음 화면으로 가거나 구독 화면으로 떠나기 전에 시트를 닫는다 */
   onExit: () => void;
 }
@@ -43,10 +43,9 @@ export function useContinueAsVoiceNote() {
           durationMs: heard.elapsedMs,
         });
         const hasHeardText = note.sentences.length > 0;
-        if (hasHeardText) {
-          voiceNoteDraftRepository.save(myAccountId, note);
-        }
-        onHandOff();
+        const isTextKept =
+          !hasHeardText || voiceNoteDraftRepository.save(myAccountId, note) !== 'failed';
+        onHandOff({ isTextKept });
         onExit();
         pushRecordScreen({
           pathname: '/voice-notes/record',

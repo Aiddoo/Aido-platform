@@ -1,6 +1,7 @@
 import {
   useDraftService,
   useQueryCacheStorage,
+  useQuickVoiceDraftService,
   useVoiceNoteStorageService,
 } from '@src/bootstrap/providers/di-context';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
@@ -18,6 +19,7 @@ export function useClaimDeviceDataForUser(): void {
   const status = useAuthStatus();
   const draftService = useDraftService();
   const queryCacheStorage = useQueryCacheStorage();
+  const quickVoiceDraftService = useQuickVoiceDraftService();
   const voiceNoteStorageService = useVoiceNoteStorageService();
   const isAuthenticated = status === 'authenticated';
   const [mountedAtMs] = useState(() => toEpochMs(getNowInstant()));
@@ -34,8 +36,10 @@ export function useClaimDeviceDataForUser(): void {
     if (accountId != null) {
       draftService.removeAllExceptOwner(accountId);
       queryCacheStorage.setOwner(accountId);
+      quickVoiceDraftService.removeAllExceptOwner(accountId);
+      quickVoiceDraftService.removeExpired(accountId);
       voiceNoteStorageService.removeAllExceptOwner(accountId);
-      voiceNoteStorageService.removeExpired(accountId);
+      voiceNoteStorageService.removeExpiredRecordings(accountId);
     }
-  }, [accountId, draftService, queryCacheStorage, voiceNoteStorageService]);
+  }, [accountId, draftService, queryCacheStorage, quickVoiceDraftService, voiceNoteStorageService]);
 }

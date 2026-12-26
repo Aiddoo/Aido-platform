@@ -47,17 +47,16 @@ export function useVoiceNoteDigest({
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const saveRequest = (request: PreparedPlanRequest<VoiceNoteDigestInput> | null) => {
+  /** 앱을 꺼도 키가 남게 저장했을 때만 true다 */
+  const saveRequest = (request: PreparedPlanRequest<VoiceNoteDigestInput> | null): boolean => {
     const note = drafts.find(accountId, draftId);
-    if (note != null) {
-      drafts.save(
-        accountId,
-        VoiceNotePolicy.withDigestRequest(
-          note,
-          request == null ? null : { idempotencyKey: request.idempotencyKey },
-        ),
-      );
+    if (note == null) {
+      return false;
     }
+    const digestRequest = request == null ? null : { idempotencyKey: request.idempotencyKey };
+    return (
+      drafts.save(accountId, VoiceNotePolicy.withDigestRequest(note, digestRequest)) === 'saved'
+    );
   };
 
   const requestDigest = async (): Promise<void> => {
@@ -77,7 +76,11 @@ export function useVoiceNoteDigest({
       input,
       idempotencyKey: note.digestRequest?.idempotencyKey ?? idGenerator.create(),
     };
-    saveRequest(request);
+    // 키가 남지 않은 요청은 앱이 꺼진 뒤 같은 요청으로 알아볼 수 없어 두 번 차감될 수 있다. 보내지 않는다
+    if (!saveRequest(request)) {
+      setFailure({ cause: 'unknown', isFreeOfCharge: false });
+      return;
+    }
 
     const abortController = new AbortController();
     abortRef.current = abortController;

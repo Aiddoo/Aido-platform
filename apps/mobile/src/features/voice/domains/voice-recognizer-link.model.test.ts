@@ -116,6 +116,12 @@ describe('VoiceRecognizerLinkPolicy', () => {
       },
       { why: '조용한 샘플은 더하지 않는다', level: 0, gapMs: 50, expected: 0 },
       {
+        why: '샘플 사이가 250ms면 아직 이어 들은 것으로 센다',
+        level: SPEAKING_LEVEL,
+        gapMs: 250,
+        expected: 250,
+      },
+      {
         why: '샘플이 끊긴 틈은 더하지 않는다',
         level: SPEAKING_LEVEL,
         gapMs: 251,
@@ -123,14 +129,16 @@ describe('VoiceRecognizerLinkPolicy', () => {
       },
     ])('$why', ({ level, gapMs, expected }) => {
       // Given
-      const stallWatch = VoiceRecognizerLinkPolicy.withVolumeSample(
-        createVoiceStallWatch(NOW),
-        0,
-        NOW,
-      );
+      const stallWatch = VoiceRecognizerLinkPolicy.withVolumeSample(createVoiceStallWatch(NOW), {
+        level: 0,
+        at: NOW,
+      });
 
       // When
-      const next = VoiceRecognizerLinkPolicy.withVolumeSample(stallWatch, level, NOW + gapMs);
+      const next = VoiceRecognizerLinkPolicy.withVolumeSample(stallWatch, {
+        level,
+        at: NOW + gapMs,
+      });
 
       // Then
       expect(next.voicedMs).toBe(expected);
@@ -142,8 +150,7 @@ describe('VoiceRecognizerLinkPolicy', () => {
       // Given
       const stallWatch = VoiceRecognizerLinkPolicy.withVolumeSample(
         createVoiceStallWatch(NOW, NOW),
-        SPEAKING_LEVEL,
-        NOW,
+        { level: SPEAKING_LEVEL, at: NOW },
       );
 
       // When
@@ -201,6 +208,29 @@ describe('VoiceRecognizerLinkPolicy', () => {
 
       // Then
       expect(next).toMatchObject({ isRunning: false, isStopRequested: false });
+    });
+
+    it('놓자마자 새 구간을 열었으면 시작 신호 전에 온 end는 앞 구간의 것이라 새 구간을 닫지 않는다', () => {
+      // Given
+      const reopened = VoiceRecognizerLinkPolicy.reduceRecognizerLink(
+        VoiceRecognizerLinkPolicy.reduceRecognizerLink(createVoiceRecognizerLink(), {
+          type: 'aborted',
+        }),
+        { type: 'start-requested', at: NOW },
+      );
+
+      // When
+      const afterStaleEnd = VoiceRecognizerLinkPolicy.reduceRecognizerLink(reopened, {
+        type: 'ended',
+      });
+      const afterOwnEnd = VoiceRecognizerLinkPolicy.reduceRecognizerLink(
+        VoiceRecognizerLinkPolicy.reduceRecognizerLink(afterStaleEnd, { type: 'started', at: NOW }),
+        { type: 'ended' },
+      );
+
+      // Then
+      expect(afterStaleEnd.isRunning).toBe(true);
+      expect(afterOwnEnd.isRunning).toBe(false);
     });
 
     it('같은 글자가 다시 오면 마지막 글자 시각을 옮기지 않는다', () => {
@@ -327,7 +357,7 @@ describe('VoiceRecognizerLinkPolicy', () => {
       const current = link(lastTextAt);
 
       // When
-      const result = VoiceRecognizerLinkPolicy.isSpeaking(current, level, NOW);
+      const result = VoiceRecognizerLinkPolicy.isSpeaking(current, { level, at: NOW });
 
       // Then
       expect(result).toBe(expected);

@@ -5,6 +5,7 @@ import { getNowInstant } from '@src/shared/date/clock';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
+import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
@@ -90,6 +91,7 @@ export function useEntitlementGate(
   const { t } = useTranslation('subscription');
   const formatRefillSentence = useFormatRefillSentence();
 
+  const reportUnexpectedError = useReportUnexpectedError('subscription');
   const router = useRouter();
   const open = (
     target: EntitlementFeature,
@@ -224,11 +226,17 @@ export function useEntitlementGate(
       if (limited == null) {
         return false;
       }
+      const openPrompt = () =>
+        open(limited.feature, LimitedFeaturePolicy.getBlockedDecision(limited), 'server', options);
       // 한도를 싣지 않은 거절에 스냅샷을 다시 받으면 열리는 시트의 사용량이 잠깐 비어 보여 그대로 둔다
-      if (limited.featureQuota != null) {
-        reflectFeatureQuota(queryClient, limited.featureQuota);
+      if (limited.featureQuota == null) {
+        openPrompt();
+      } else {
+        // 안내가 고친 횟수를 읽도록 쓴 다음에 연다
+        reflectFeatureQuota(queryClient, limited.featureQuota)
+          .then(openPrompt)
+          .catch(reportUnexpectedError);
       }
-      open(limited.feature, LimitedFeaturePolicy.getBlockedDecision(limited), 'server', options);
       return true;
     },
   };

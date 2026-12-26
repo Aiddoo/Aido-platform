@@ -1,9 +1,15 @@
 import { voiceNoteDigestResponseSchema } from '@aido/api/contracts/voice/v1';
 import { createTodoDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
+import { toInstant } from '@src/shared/date/instant';
 import { createDateKey } from '@src/testing/date-key';
 import { defineFixture } from '@src/testing/fixture';
 
 import type { PlannedMemo, PlannedTodo } from '../domains/planned-action.model';
+import {
+  createQuickVoiceDraft,
+  type PlanApplyRequest,
+  type QuickVoiceDraft,
+} from '../domains/quick-voice-draft.model';
 import { voiceCaptureStateSchema, type VoiceCaptureState } from '../domains/voice-capture.model';
 import { type VoicePlan, voicePlanIdSchema } from '../domains/voice-plan.model';
 import { createVoiceTranscript, voiceTranscriptSchema } from '../domains/voice-transcript.model';
@@ -63,6 +69,33 @@ export function createAppliedPlanDto(titles: readonly string[]) {
   return {
     todos: titles.map((title, index) => createTodoDto({ id: index + 1, title })),
     memo: null,
+  };
+}
+
+/** 빠른 말하기로 말한 기록. 기본은 나누기 전이다 */
+export function createSpokenDraft(overrides: Partial<QuickVoiceDraft> = {}): QuickVoiceDraft {
+  return {
+    ...createQuickVoiceDraft({
+      text: '내일 장보기',
+      locale: 'ko-KR',
+      spokenAt: toInstant('2026-11-05T03:00:00.000Z'),
+    }),
+    ...overrides,
+  };
+}
+
+/** 할 일 하나를 저장하려고 보낸 요청. 기본은 답을 모르는 채다 */
+export function createPlanApplyRequest(
+  overrides: Partial<PlanApplyRequest> = {},
+): PlanApplyRequest {
+  return {
+    idempotencyKey: 'apply-1',
+    fingerprint: 'action-1',
+    actions: [createPlannedTodo()],
+    fallbackCategoryId: 1,
+    sentAt: toInstant('2026-11-05T03:01:00.000Z'),
+    status: 'sent',
+    ...overrides,
   };
 }
 

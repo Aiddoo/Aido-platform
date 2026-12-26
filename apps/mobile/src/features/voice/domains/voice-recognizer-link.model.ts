@@ -51,11 +51,19 @@ export interface VoiceRecognizerLink {
   isRunning: boolean;
   /** 지금 구간에 앱이 stop을 불렀다. 그 구간의 `end`나 다음 시작까지 유지한다 */
   isStopRequested: boolean;
+  /** abort로 끊은 구간의 `end`가 아직 오지 않았다. 바로 새 구간을 열면 그 `end`가 새 구간의 시작보다 먼저 온다 */
+  isAbortEndPending: boolean;
   lastStartedAt: number;
   quickEndCount: number;
   lastTextAt: number | null;
   lastTranscript: string;
   stallWatch: VoiceStallWatch;
+}
+
+/** 음량 표본 하나. `level`은 0..1, `at`은 받은 시각이다 */
+export interface VolumeSample {
+  level: number;
+  at: number;
 }
 
 export type VoiceRecognizerLinkEvent =
@@ -67,15 +75,17 @@ export type VoiceRecognizerLinkEvent =
   | { type: 'stop-requested' }
   /** 글자 없이 말소리만 들려 구간을 닫는다 */
   | { type: 'stall-restarted'; at: number }
-  /** `end`를 받았거나 abort로 끝난 것으로 본다 */
+  /** abort로 마이크를 놓았다. `end`를 기다리지 않고 끝난 것으로 본다 */
+  | { type: 'aborted' }
   | { type: 'ended' }
   | { type: 'text-heard'; transcript: string; at: number }
-  | { type: 'volume-sampled'; level: number; at: number };
+  | ({ type: 'volume-sampled' } & VolumeSample);
 
 export function createVoiceRecognizerLink(): VoiceRecognizerLink {
   return {
     isRunning: false,
     isStopRequested: false,
+    isAbortEndPending: false,
     lastStartedAt: 0,
     quickEndCount: 0,
     lastTextAt: null,
@@ -92,15 +102,15 @@ function getQuickEndCount(
 }
 
 export const VoiceRecognizerLinkPolicy = {
-  withVolumeSample(watch: VoiceStallWatch, level: number, now: number): VoiceStallWatch {
+  withVolumeSample(watch: VoiceStallWatch, { level, at }: VolumeSample): VoiceStallWatch {
     const isVoiceAudible = level >= SPEAKING_VOLUME_THRESHOLD;
-    const gapMs = watch.lastSampleAt == null ? 0 : Math.max(0, now - watch.lastSampleAt);
+    const gapMs = watch.lastSampleAt == null ? 0 : Math.max(0, at - watch.lastSampleAt);
     return {
       ...watch,
       voicedMs:
         watch.voicedMs +
         (isVoiceAudible && gapMs <= VOICE_STALL_RESTART.maxSampleGapMs ? gapMs : 0),
-      lastSampleAt: now,
+      lastSampleAt: at,
       isVoiceAudible,
     };
   },
@@ -131,15 +141,20 @@ export const VoiceRecognizerLinkPolicy = {
     return link.isRunning;
   },
 
+  // 새 구간은 시작을 먼저 알린다. 시작 전에 온 `end`는 앞에서 끊은 구간의 것이라 새 구간을 닫지 않는다
+  isEndOfAbortedSegment(link: VoiceRecognizerLink): boolean {
+    return link.isRunning && link.isAbortEndPending;
+  },
+
   isRestartLooping(link: VoiceRecognizerLink, now: number): boolean {
     return getQuickEndCount(link, now) >= VOICE_RESTART_LOOP.limit;
   },
 
   // 음량이 말소리만큼 크고, 글자가 아직 없거나 방금 왔으면 말하는 중이다. 글자가 끊긴 큰 소리는 주변 소리다
-  isSpeaking({ lastTextAt }: VoiceRecognizerLink, level: number, now: number): boolean {
+  isSpeaking({ lastTextAt }: VoiceRecognizerLink, { level, at }: VolumeSample): boolean {
     return (
       level >= SPEAKING_VOLUME_THRESHOLD &&
-      (lastTextAt == null || now - lastTextAt < SPEECH_TEXT_GRACE_MS)
+      (lastTextAt == null || at - lastTextAt < SPEECH_TEXT_GRACE_MS)
     );
   },
 
@@ -166,6 +181,7 @@ export const VoiceRecognizerLinkPolicy = {
       }))
       .with({ type: 'started' }, ({ at }) => ({
         ...link,
+        isAbortEndPending: false,
         stallWatch: createVoiceStallWatch(at, link.stallWatch.lastRestartAt),
       }))
       .with({ type: 'stop-requested' }, () => ({ ...link, isStopRequested: true }))
@@ -173,7 +189,17 @@ export const VoiceRecognizerLinkPolicy = {
         ...link,
         stallWatch: createVoiceStallWatch(at, at),
       }))
-      .with({ type: 'ended' }, () => ({ ...link, isRunning: false, isStopRequested: false }))
+      .with({ type: 'aborted' }, () => ({
+        ...link,
+        isRunning: false,
+        isStopRequested: false,
+        isAbortEndPending: true,
+      }))
+      .with({ type: 'ended' }, () =>
+        this.isEndOfAbortedSegment(link)
+          ? link
+          : { ...link, isRunning: false, isStopRequested: false, isAbortEndPending: false },
+      )
       .with({ type: 'text-heard' }, ({ transcript, at }) => ({
         ...link,
         lastTranscript: transcript,
@@ -185,7 +211,7 @@ export const VoiceRecognizerLinkPolicy = {
       }))
       .with({ type: 'volume-sampled' }, ({ level, at }) => ({
         ...link,
-        stallWatch: this.withVolumeSample(link.stallWatch, level, at),
+        stallWatch: this.withVolumeSample(link.stallWatch, { level, at }),
       }))
       .exhaustive();
   },

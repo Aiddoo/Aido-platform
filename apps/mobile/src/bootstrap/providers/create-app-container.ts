@@ -111,6 +111,7 @@ import { InquiryApi } from '@src/features/support/inquiry/apis/inquiry.api';
 import { VoiceApi } from '@src/features/voice/apis/voice.api';
 import { createVoiceNoteDraftRepository } from '@src/features/voice/repositories/voice-note-draft.repository';
 import { createVoiceRecordingRepository } from '@src/features/voice/repositories/voice-recording.repository';
+import { QuickVoiceDraftService } from '@src/features/voice/services/quick-voice-draft.service';
 import { VoiceNoteStorageService } from '@src/features/voice/services/voice-note-storage.service';
 import { WeatherApi } from '@src/features/weather/apis/weather.api';
 import { WeatherLocationService } from '@src/features/weather/services/weather-location.service';
@@ -270,6 +271,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
   // 말로 메모의 녹음은 기기 밖으로 나가지 않는다. 초안은 암호화 초안 저장소, 녹음은 문서 폴더에 둔다
   const voiceNoteDraftRepository = createVoiceNoteDraftRepository({
     storage: draftStorage,
+    isStorageOpen: isEncryptedStorageOpen,
     logger,
   });
   const voiceRecordingRepository = createVoiceRecordingRepository(ports.localFileSystem, logger);
@@ -457,6 +459,11 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     ),
 
     voiceApi: new VoiceApi(authHttpClient),
+    quickVoiceDraftService: new QuickVoiceDraftService({
+      storage: draftStorage,
+      isStorageOpen: isEncryptedStorageOpen,
+      now: getNowInstant,
+    }),
     voiceNoteStorageService,
     voiceNoteDraftRepository,
     voiceRecordingRepository,
