@@ -17,6 +17,7 @@ import {
   createAppStoreReviewGatewayStub,
   createLocationGatewayStub,
   createMemoryObservableSyncStorage,
+  createSpeechRecognizerStub,
   createTestDi,
   createTestQueryClient,
 } from '@src/testing/core';
@@ -99,6 +100,7 @@ export function createReviewReadyApp() {
   });
   const appStoreReview = createAppStoreReviewGatewayStub();
   const analytics = createAnalyticsStub();
+  const speechRecognizer = createSpeechRecognizerStub();
   const pushOnboardingGuardStore = createPushOnboardingGuardStore();
   pushOnboardingGuardStore.markRendered('pending');
   const di = createTestDi({
@@ -108,6 +110,7 @@ export function createReviewReadyApp() {
       syncStorage,
       appStoreReview,
       analytics,
+      speechRecognizer,
       deviceLocation: createLocationGatewayStub({
         permission: { status: 'granted', canAskAgain: true },
         coordinates: { latitude: 37.5636, longitude: 126.9976 },
@@ -124,6 +127,7 @@ export function createReviewReadyApp() {
     di,
     appStoreReview,
     analytics,
+    speechRecognizer,
     completedTodoRequests: () => httpClient.patch.mock.calls.map(([path, body]) => [path, body]),
     settleReviewWait: () => act(() => jest.advanceTimersByTimeAsync(REVIEW_SETTLE_MS)),
   };

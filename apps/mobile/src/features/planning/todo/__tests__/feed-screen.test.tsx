@@ -7,6 +7,7 @@ import { createEntitlementSnapshotDto } from '@src/features/billing/subscription
 import { createCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
 import type { CoachmarkKind } from '@src/features/device/coachmark/domains/coachmark.model';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
+import { createConsentDto } from '@src/features/identity/consent/__tests__/consent.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { createMemoDto, createMemoListDto } from '@src/features/notes/memo/__tests__/memo.fixtures';
 import { createPushPermissionResponse } from '@src/features/notification/__tests__/notification.fixtures';
@@ -32,9 +33,11 @@ import {
   createPendingResponse,
   createPushNotificationGatewayStub,
   createRouteParamsFake,
+  createSpeechRecognizerStub,
   createTestDi,
   createTestQueryClient,
   createTodoImportSourceStub,
+  deliverQueryNotifications,
   silenceConsole,
   stubWindowDimensions,
   getTrackedEvents,
@@ -48,7 +51,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { useMutation } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { noop, range } from 'es-toolkit';
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import {
   AccessibilityInfo,
@@ -1148,18 +1151,74 @@ describe('FeedScreen', () => {
   });
 
   describe('다른 화면이 보낸 할 일 추가 요청', () => {
-    it('요청을 받으면 기본 카테고리로 추가 시트를 열고 요청을 지운다', async () => {
+    it('글로 추가하는 요청을 받으면 기본 카테고리로 추가 시트를 열고 요청을 지운다', async () => {
       // When
-      await renderFeed({ params: { action: 'add-voice-todo' } });
+      await renderFeed({ params: { action: 'add-todo' } });
 
       // Then
       await waitFor(() =>
         expect(router.push).toHaveBeenCalledWith({
           pathname: '/todo/new',
-          params: { date: TODAY, categoryId: 1, startVoice: '1' },
+          params: { date: TODAY, categoryId: 1 },
         }),
       );
       expect(router.setParams).toHaveBeenCalledWith({ action: undefined });
+    });
+
+    it('말로 추가하는 요청을 받으면 시트 없이 고양이가 바로 듣고 요청을 지운다', async () => {
+      // Given
+      const speechRecognizer = createSpeechRecognizerStub();
+
+      // When
+      await renderFeed({
+        params: { action: 'add-voice-todo' },
+        ports: { speechRecognizer },
+        server: { get: { 'v1/auth/consent': ok(createConsentDto()) } },
+      });
+
+      // Then
+      await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalledTimes(1));
+      expect(router.setParams).toHaveBeenCalledWith({ action: undefined });
+      expect(router.push).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('고양이에게 말하기', () => {
+    // 피드와 고양이의 맨 위가 모두 주소를 읽는다. 그 호출 수가 늘지 않으면 둘 다 다시 그려지지 않았다
+    function countFeedRenders() {
+      return jest.mocked(useLocalSearchParams).mock.calls.length;
+    }
+
+    it('말하는 동안 글자가 스무 번 바뀌어도 할 일 화면은 다시 그려지지 않는다', async () => {
+      // Given
+      const speechRecognizer = createSpeechRecognizerStub();
+      const { queryClient } = await renderFeed({
+        ports: { speechRecognizer },
+        server: { get: { 'v1/auth/consent': ok(createConsentDto()) } },
+      });
+      await screen.findByText('운동');
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      await fireEvent.press(screen.getByTestId('quick-voice-button'));
+      await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalledTimes(1));
+      const hear = (transcript: string) =>
+        act(async () =>
+          speechRecognizer.emit({ type: 'result', transcript, isFinal: false, segments: [] }),
+        );
+      await act(async () => speechRecognizer.emit({ type: 'start' }));
+      // 첫 말이 들리면 안내가 들은 글로 바뀌며 한 번 그린다. 그 뒤부터 센다
+      await hear('할 일');
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      await act(() => deliverQueryNotifications());
+      const renderCountBeforeSpeaking = countFeedRenders();
+
+      // When
+      for (const count of range(1, 21)) {
+        await hear(`할 일 ${'가'.repeat(count)}`);
+      }
+
+      // Then
+      expect(screen.getByText(`할 일 ${'가'.repeat(20)}`)).toBeOnTheScreen();
+      expect(countFeedRenders()).toBe(renderCountBeforeSpeaking);
     });
   });
 
@@ -1996,7 +2055,7 @@ describe('FeedScreen', () => {
       expect(getShownCoachmarks()).toEqual([]);
     });
 
-    it('친구 줄 안내가 남은 동안에는 월 보기를 열어도 년 보기 안내를 미루고, 닫은 뒤에 띄운다', async () => {
+    it('친구 줄 안내가 남은 동안에는 고양이 안내를 띄우지 않고, 닫은 뒤에 띄운다', async () => {
       // Given
       const { getShownCoachmarks } = await renderFeedWithCoachmarks({ guard: 'closed' });
       await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
@@ -2011,10 +2070,7 @@ describe('FeedScreen', () => {
       // Then
       await waitFor(
         () =>
-          expect(getShownCoachmarks()).toEqual([
-            { kind: 'friend-strip' },
-            { kind: 'calendar-year' },
-          ]),
+          expect(getShownCoachmarks()).toEqual([{ kind: 'friend-strip' }, { kind: 'quick-voice' }]),
         POPOVER_WAIT,
       );
     });
@@ -2023,7 +2079,7 @@ describe('FeedScreen', () => {
       // Given
       const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({
         guard: 'closed',
-        seen: ['friend-strip'],
+        seen: ['friend-strip', 'quick-voice'],
       });
       await fireEvent.press(await screen.findByRole('tab', { name: '월 보기' }));
       await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
@@ -2048,7 +2104,7 @@ describe('FeedScreen', () => {
       const { httpClient, getShownCoachmarks } = await renderFeedWithCoachmarks({
         params: { date: BEYOND_REPEAT_HORIZON },
         guard: 'closed',
-        seen: ['friend-strip'],
+        seen: ['friend-strip', 'quick-voice'],
         server: { get: { 'v1/todos/overview': ok(ACTIVE_REPEAT_OVERVIEW) } },
       });
 
@@ -2064,7 +2120,7 @@ describe('FeedScreen', () => {
       const { getShownCoachmarks } = await renderFeedWithCoachmarks({
         params: { date: BEYOND_REPEAT_HORIZON },
         guard: 'pending',
-        seen: ['friend-strip'],
+        seen: ['friend-strip', 'quick-voice'],
         server: { get: { 'v1/todos/overview': ok(ACTIVE_REPEAT_OVERVIEW) } },
       });
       await screen.findByTestId('repeat-horizon-hint');
@@ -2080,7 +2136,7 @@ describe('FeedScreen', () => {
       // Given
       const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({
         guard: 'closed',
-        seen: ['friend-strip'],
+        seen: ['friend-strip', 'quick-voice'],
       });
       await screen.findByText('운동');
       await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
@@ -2099,6 +2155,23 @@ describe('FeedScreen', () => {
       // Then
       await waitFor(() => expect(screen.queryByTestId('hint-popover')).toBeNull());
       expect(records.hasSeen({ accountId: ME_ID, kind: 'calendar-year' })).toBe(true);
+    });
+
+    it('고양이 안내가 남은 동안에는 월 보기를 열어도 년 보기 안내를 미룬다', async () => {
+      // Given
+      const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({
+        guard: 'closed',
+        seen: ['friend-strip'],
+      });
+      await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
+
+      // When
+      await fireEvent.press(screen.getByRole('tab', { name: '월 보기' }));
+      await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
+
+      // Then
+      expect(getShownCoachmarks()).toEqual([{ kind: 'quick-voice' }]);
+      expect(records.hasSeen({ accountId: ME_ID, kind: 'calendar-year' })).toBe(false);
     });
 
     it('보는 날이 미리 만드는 기간 안이면 반복 안내 줄을 두지 않는다', async () => {

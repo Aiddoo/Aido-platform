@@ -80,6 +80,26 @@ describe('오늘의 마지막 할 일을 끝낸 곳마다 리뷰를 묻는가', 
     expect(app.appStoreReview.requestReview).not.toHaveBeenCalled();
   });
 
+  it('피드에서 끝냈어도 고양이가 듣는 동안에는 묻지 않는다', async () => {
+    // Given
+    createRouteParamsFake({});
+    const app = createReviewReadyApp();
+    await renderScreen(<FeedScreenInStack />, {
+      di: app.di,
+      withLocalDate: true,
+      withOverlay: true,
+    });
+
+    // When
+    await fireEvent.press(await screen.findByTestId(`todo-checkbox-${LAST_OPEN_TODO.id}`));
+    await waitFor(() => expect(app.completedTodoRequests()).toHaveLength(1));
+    await act(() => app.speechRecognizer.emit({ type: 'volume', level: 0.4 }));
+    await app.settleReviewWait();
+
+    // Then
+    expect(app.appStoreReview.requestReview).not.toHaveBeenCalled();
+  });
+
   it('할 일 상세의 체크로 끝내면 묻는다', async () => {
     // Given
     jest.mocked(useLocalSearchParams).mockReturnValue({ todoId: String(LAST_OPEN_TODO.id) });

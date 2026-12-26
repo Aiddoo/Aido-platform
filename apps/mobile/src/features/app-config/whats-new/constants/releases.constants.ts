@@ -52,7 +52,7 @@ export const RELEASE_1_15_0 = {
   campaignId: null,
   titleKey: 'v1_15_0.release.title',
   descriptionKey: 'v1_15_0.release.description',
-  // 어느 탭에서 와도 오늘 피드 위에 시트를 열어 만든 할 일이 시트 뒤에 보인다. `/todo/new?startVoice=1` 링크는 그대로 둔다
+  // 어느 탭에서 와도 오늘 할 일 화면의 고양이가 듣기 시작한다. `/todo/new?startVoice=1` 링크도 같은 곳으로 온다
   cta: {
     href: { pathname: '/feed', params: { action: 'add-voice-todo' } },
     feature: 'voice_quick',

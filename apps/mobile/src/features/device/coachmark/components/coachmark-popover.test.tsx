@@ -27,12 +27,12 @@ async function renderCoachmark({ isSeen }: { isSeen: boolean }) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockResolvedValue(ok(createCurrentUserDto()));
   const { syncStorage } = createCoachmarkStorage(
-    isSeen ? [{ accountId: createCurrentUserDto().userId, kind: 'voice-quick-start' }] : [],
+    isSeen ? [{ accountId: createCurrentUserDto().userId, kind: 'quick-voice' }] : [],
   );
   const analytics = createAnalyticsStub();
 
   await renderScreen(
-    <CoachmarkPopover kind="voice-quick-start" title="안내 제목" description="안내 설명">
+    <CoachmarkPopover kind="quick-voice" title="안내 제목" description="안내 설명">
       <Text testID="target">마이크</Text>
     </CoachmarkPopover>,
     { di: createTestDi({ ports: { httpClient, syncStorage, analytics } }) },
@@ -165,7 +165,7 @@ describe('CoachmarkPopover', () => {
 
       // When
       await renderScreen(
-        <CoachmarkPopover kind="voice-quick-start" title="안내 제목" description="안내 설명">
+        <CoachmarkPopover kind="quick-voice" title="안내 제목" description="안내 설명">
           <Text testID="target">마이크</Text>
         </CoachmarkPopover>,
         { di: createTestDi({ ports: { httpClient, analytics } }) },
@@ -318,7 +318,7 @@ describe('CoachmarkPopover', () => {
     // Then
     await waitFor(() =>
       expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-        kind: 'voice-quick-start',
+        kind: 'quick-voice',
       }),
     );
   });
@@ -332,7 +332,7 @@ describe('CoachmarkPopover', () => {
     const accountId = createCurrentUserDto().userId;
     const renderHint = (isDismissed: boolean) => (
       <CoachmarkPopover
-        kind="voice-quick-start"
+        kind="quick-voice"
         title="안내 제목"
         description="안내 설명"
         isPassThrough
@@ -346,7 +346,7 @@ describe('CoachmarkPopover', () => {
     });
     await waitFor(() =>
       expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-        kind: 'voice-quick-start',
+        kind: 'quick-voice',
       }),
     );
 
@@ -356,10 +356,10 @@ describe('CoachmarkPopover', () => {
     // Then
     await waitFor(() =>
       expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_dismissed', {
-        kind: 'voice-quick-start',
+        kind: 'quick-voice',
       }),
     );
-    expect(coachmarkRecords.hasSeen({ accountId, kind: 'voice-quick-start' })).toBe(true);
+    expect(coachmarkRecords.hasSeen({ accountId, kind: 'quick-voice' })).toBe(true);
   });
 
   describe('스크롤 안 대상', () => {

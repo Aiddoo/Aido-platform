@@ -250,5 +250,7 @@ function useUndoRequest({ state, send, draft }: UseAddRequestOptions) {
 }
 
 function toDeletionTarget(todo: Todo): TodoDeletionTarget {
-  return TodoPolicy.isRecurringTodo(todo) ? { todo, scope: 'ALL' } : { todo };
+  return TodoPolicy.isRecurringTodo(todo)
+    ? { kind: 'todo', todo, scope: 'ALL' }
+    : { kind: 'todo', todo };
 }

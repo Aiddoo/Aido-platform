@@ -7,6 +7,7 @@ const RETIRED_COACHMARK_KINDS: ReadonlySet<string> = new Set([
   'ai-consent-notice',
   'voice-note-start',
   'ai-feature-update',
+  'voice-quick-start',
 ]);
 
 export interface CoachmarkRepository {
