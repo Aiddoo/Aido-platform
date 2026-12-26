@@ -175,17 +175,17 @@ describe('getSentenceBox', () => {
         insets: { top: 62, left: 0, right: 0 },
         reservedRegions: [occlusion(200, 14, 126, 37)],
       },
-      box: { top: 62, height: 54, left: 16, width: 193 },
+      box: { top: 62, height: 44, left: 16, width: 193 },
     },
     {
-      name: '펼친 iPhone Duo를 세로로 들어 시계가 헤더 줄에 오면 높이를 잃지 않고 시계를 비킨다',
+      name: '펼친 iPhone Duo를 세로로 들어 시계가 헤더 줄에 와도 버튼과 같은 줄에 두고 시계를 비킨다',
       area: {
         width: 669,
         headerHeight: 82,
         insets: { top: 82, left: 0, right: 0 },
         reservedRegions: [occlusion(525, 0, 144, 82)],
       },
-      box: { top: 0, height: 82, left: 16, width: 325 },
+      box: { top: 28, height: 44, left: 16, width: 325 },
     },
     {
       name: '펼친 iPhone Duo를 가로로 들어 시계와 버튼이 옆 레일로 가면 레일만 비킨다',

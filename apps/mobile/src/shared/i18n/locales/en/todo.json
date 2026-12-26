@@ -245,12 +245,12 @@
     "empty": "Nothing planned"
   },
   "friendDaySummary": {
-    "remaining": "<name/><lead>:</lead><count/><tail>left</tail>",
+    "remaining": "<lead><name/>:</lead><count/><tail>left</tail>",
     "remainingLabel_one": "{{name}}: {{count}} to-do left",
     "remainingLabel_other": "{{name}}: {{count}} to-dos left",
-    "complete": "<name/><lead>:</lead><unit>all done</unit>",
+    "complete": "<lead><name/>:</lead><unit>all done</unit>",
     "completeLabel": "{{name}}: all done",
-    "day": "<name/><unit>'s day</unit>",
+    "day": "<lead><name/>'s day</lead>",
     "dayLabel": "{{name}}'s day"
   },
   "carryOver": {

@@ -7,6 +7,9 @@ const BELOW_HEADER = { yarn: 4, wave: 14, bottom: 22 } as const;
 /** 버튼이 모두 옆 레일로 가면 네이티브 헤더는 비어 문장보다 낮아진다. 이때 문장이 쓰는 높이다. 머리가 레일의 시계보다 위에서 끝난다 */
 export const SIDE_RAIL_HEADER_HEIGHT = 58;
 
+/** iOS가 헤더 버튼을 놓는 줄. 헤더가 이보다 높으면 남는 높이는 버튼 아래에 둔다 */
+const IOS_BUTTON_ROW = { height: 44, bottomGap: 10 } as const;
+
 const WAVE = { width: 30, depth: 6 } as const;
 /** 지나가는 큰 물결. 자리와 폭은 화면 폭에 대한 비율이고, 양끝에서는 화면 밖에 있다 */
 const SWELL = { start: -0.2, end: 1.2, width: 0.12, growth: 0.6 } as const;
@@ -79,6 +82,25 @@ function getToolsWidth(room: HeaderRoom): number {
   return room.isFriend ? toolsWidth - TOOLS_WIDTH.search : toolsWidth;
 }
 
+function getButtonRow({
+  headerHeight,
+  topInset,
+  isHeaderInSideRail,
+}: {
+  headerHeight: number;
+  topInset: number;
+  isHeaderInSideRail: boolean;
+}) {
+  if (isHeaderInSideRail) {
+    return { top: 0, height: headerHeight };
+  }
+  if (process.env.EXPO_OS !== 'ios') {
+    return { top: topInset, height: headerHeight - topInset };
+  }
+  const { height, bottomGap } = IOS_BUTTON_ROW;
+  return { top: topInset < headerHeight ? topInset : headerHeight - height - bottomGap, height };
+}
+
 interface SentenceArea extends HeaderRoom {
   headerHeight: number;
   insets: { top: number; left: number; right: number };
@@ -88,8 +110,8 @@ interface SentenceArea extends HeaderRoom {
 }
 
 /**
- * 헤더 한 줄에서 문장이 놓이는 자리. 펼친 iPhone Duo를 세로로 들면 시계가 헤더와 한 줄에 오고, iOS는 그 줄을 통째로
- * 안전 영역 위쪽으로 알린다. 이때는 헤더 높이를 다 쓰고 iOS가 가려진다고 알린 시계만 옆으로 비킨다
+ * 헤더 버튼과 한 줄에서 문장이 놓이는 자리. 펼친 iPhone Duo를 세로로 들면 시계가 헤더와 한 줄에 오고, iOS는 그 줄을
+ * 통째로 안전 영역 위쪽으로 알린다. 이때는 헤더 아래에서 버튼 줄을 찾고 iOS가 가려진다고 알린 시계만 옆으로 비킨다
  */
 export function getSentenceBox({
   headerHeight,
@@ -98,17 +120,16 @@ export function getSentenceBox({
   isHeaderInSideRail,
   ...room
 }: SentenceArea) {
-  const top = insets.top < headerHeight ? insets.top : 0;
+  const row = getButtonRow({ headerHeight, topInset: insets.top, isHeaderInSideRail });
   const occludedEdges = reservedRegions
     .filter(({ kind, frame }) => kind === 'occlusion' && room.width / 2 < frame.x)
-    .filter(({ frame }) => frame.y < headerHeight && top < frame.y + frame.height)
+    .filter(({ frame }) => frame.y < headerHeight && row.top < frame.y + frame.height)
     .map(({ frame }) => frame.x);
   const toolsEnd = Math.min(room.width - insets.right, ...occludedEdges);
   const left = insets.left + START_PADDING;
 
   return {
-    top,
-    height: headerHeight - top,
+    ...row,
     left,
     width: toolsEnd - (isHeaderInSideRail ? START_PADDING : getToolsWidth(room)) - left,
   };

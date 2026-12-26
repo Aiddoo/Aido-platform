@@ -159,7 +159,7 @@ function MySentence({ summary, label, scale }: SentenceProps & { label: string }
   );
 }
 
-/** 이름은 스무 자까지 길 수 있다. 이름만 끝을 줄이고 남은 수는 늘 그대로 보인다 */
+/** 이름은 스무 자까지 길 수 있다. 이름과 바로 붙는 말을 한 글자로 두고 가운데를 줄여, 줄임표 뒤가 벌어지지 않고 남은 수는 늘 그대로 보인다 */
 function FriendSentence({ summary, name, scale }: SentenceProps & { name: string }) {
   const { t } = useTranslation('todo');
   const i18nKey = match(summary.status)
@@ -174,12 +174,15 @@ function FriendSentence({ summary, name, scale }: SentenceProps & { name: string
         t={t}
         i18nKey={i18nKey}
         components={{
-          name: (
-            <SentenceText scale={scale} adjustsFontSizeToFit={false} className="min-w-0 shrink">
-              {name}
-            </SentenceText>
+          name: <>{name}</>,
+          lead: (
+            <SentenceText
+              scale={scale}
+              adjustsFontSizeToFit={false}
+              ellipsizeMode="middle"
+              className="mr-1.5 min-w-0 shrink"
+            />
           ),
-          lead: <SentenceText scale={scale} className="mr-1.5" />,
           count: (
             <SentenceCount
               count={summary.status === 'remaining' ? summary.remainingCount : 0}
