@@ -148,6 +148,8 @@ export function FriendStrip({ empty }: FriendStripProps) {
             onEndReached={fetchOnEndReached}
             onEndReachedThreshold={END_REACHED_THRESHOLD}
             drawDistance={DRAW_DISTANCE}
+            // 위치 유지가 먼저 그려진 끝 칸을 붙잡으면 친구가 들어오며 줄이 끝까지 밀린다
+            maintainVisibleContentPosition={{ disabled: true }}
             onLoad={() => setIsListLoaded(true)}
             showsHorizontalScrollIndicator={false}
             style={{ flex: 1 }}
