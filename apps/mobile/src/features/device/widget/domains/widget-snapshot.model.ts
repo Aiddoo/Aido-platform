@@ -15,7 +15,7 @@ export const widgetTodoSchema = z.object({
 });
 
 /** 달력에 표시할 할 일이 있던 날. complete는 앱 달력이 다 한 날로 보는 날이다 */
-export const widgetDayCompletionSchema = z.object({
+const widgetDayCompletionSchema = z.object({
   date: dateKeySchema,
   status: z.enum(['complete', 'remaining']),
 });
