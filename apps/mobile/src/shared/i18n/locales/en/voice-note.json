@@ -52,6 +52,11 @@
     "background": "You can close this. We'll keep going",
     "backgroundSlow": "It's OK to close this",
     "willNotify": "We'll let you know when it's ready",
+    "notice": {
+      "ready": "Your recording is summarized",
+      "failed": "We couldn't summarize your recording",
+      "open": "Open"
+    },
     "failure": {
       "ai": {
         "title": "We couldn't summarize it",

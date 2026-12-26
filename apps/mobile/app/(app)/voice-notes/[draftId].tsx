@@ -5,8 +5,10 @@ import { VoiceNoteOffline } from '@src/features/voice/components/voice-note-offl
 import { VoiceNotePlanTodos } from '@src/features/voice/components/voice-note-result/voice-note-plan-todos';
 import { VoiceNoteResult } from '@src/features/voice/components/voice-note-result/voice-note-result';
 import { VoiceNoteSoundOnly } from '@src/features/voice/components/voice-note-sound-only';
+import type { VoiceNoteStatus } from '@src/features/voice/domains/voice-note.model';
 import { useCurrentVoiceNoteStage } from '@src/features/voice/hooks/use-current-voice-note-stage';
 import { useFetchReadyDigest } from '@src/features/voice/hooks/use-fetch-ready-digest';
+import { useMarkDigestAnnounced } from '@src/features/voice/hooks/use-mark-digest-announced';
 import { useVoiceNoteDraftId } from '@src/features/voice/hooks/use-voice-note-params';
 import { voiceNoteParamsSchema } from '@src/features/voice/schemas/voice-note-params.schema';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
@@ -15,7 +17,7 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { QueryErrorBoundary, Result, StyledSafeAreaView, VStack, Button } from '@src/shared/ui';
 import { Stack, useRouter } from 'expo-router';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useEffectEvent } from 'react';
 import { match } from 'ts-pattern';
 
 export default function VoiceNoteRoute() {
@@ -46,6 +48,7 @@ function VoiceNoteScreenStage() {
   const accountId = useSuspenseMyAccountId();
   const stage = useCurrentVoiceNoteStage(accountId);
   useFetchReadyDigest(accountId);
+  useMarkCurrentDigestSeen(accountId, stage);
 
   return (
     <VStack flex={1} className="px-4 pt-2">
@@ -70,6 +73,17 @@ function VoiceNoteScreenStage() {
   );
 }
 VoiceNoteScreen.Stage = VoiceNoteScreenStage;
+
+/** 결과나 실패를 이 화면에서 보았으면 할 일 화면의 고양이가 같은 말을 또 하지 않는다 */
+function useMarkCurrentDigestSeen(accountId: string, stage: 'missing' | VoiceNoteStatus) {
+  const [draftId] = useVoiceNoteDraftId();
+  const markAnnounced = useMarkDigestAnnounced(accountId);
+  const markSeen = useEffectEvent(() => markAnnounced(draftId));
+
+  useEffect(() => {
+    markSeen();
+  }, [stage]);
+}
 
 /** 헤더는 레이아웃이 미리 그려 받은 뒤에 밀리지 않는다. 오프라인이면 연결을 기다린다고 알린다 */
 function VoiceNoteScreenLoading() {

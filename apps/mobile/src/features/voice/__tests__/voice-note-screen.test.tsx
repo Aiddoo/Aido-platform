@@ -240,6 +240,21 @@ describe('VoiceNoteRoute', () => {
       );
     });
 
+    it('결과를 열어 보면 고양이가 다시 말하지 않게 알린 것으로 적는다', async () => {
+      // When
+      const { di } = await renderVoiceNote({
+        digest: createVoiceNoteDigest(),
+        isDigestAnnounced: false,
+      });
+
+      // Then
+      await waitFor(() =>
+        expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.isDigestAnnounced).toBe(
+          true,
+        ),
+      );
+    });
+
     it('답을 받지 못하면 실패라고 하지 않고 정리하는 중으로 남는다', async () => {
       // Given
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
