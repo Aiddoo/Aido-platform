@@ -120,8 +120,9 @@ Reanimated의 `duration`·`delay`는 `ANIMATION` 상수(`shared/constants/animat
 - **유료 기능 추가.** 기능 키와 한도는 서버가 `@aido/api/vocabulary`의 `PLAN_CATALOG`·`PLAN_FEATURE_KEYS`에 더한다([서버 유료 기능 추가](../../api/docs/entitlements.md#유료-기능-추가)). `PREMIUM_FEATURE_KEYS`는 출시 앱 `/me`가 아는 목록이라 더하지 않는다. 앱은 `EntitlementFeature` 표를 채운다: 게이트 제목 `GATE_TITLE_KEYS`(`upsell.view-model.ts`), 결제 화면 혜택 제목(`paywall.tsx`)과 예시 장면(`premium-scene.tsx`), 산 뒤 버튼 문구(`purchase-resume.view-model.ts`), 아이콘(`premium-feature-icon.tsx`), 분석 이름(`subscription-analytics.ts`), 비교에 보이면 이름표 `plan-feature-label.view-model.ts`와 `plan-comparison-table.tsx`. 표가 `satisfies Record<EntitlementFeature, …>`라 빠뜨리면 typecheck가 실패한다. 게이트를 띄우는 자리는 `EntitlementGateSurface`(`subscription.events.ts`)에 더하고 문구는 ko·en에 함께 넣는다. 구독이 바뀌면 다시 읽을 쿼리는 `meta: { refreshOnPremiumChange: true }`다([data](./architecture/data.md#무효화)).
 - **AI 기능 표시.**
   - AI를 쓰는 실행 지점에는 `AiFilledIcon`을 두고, 횟수를 쓰면 남은 횟수를 함께 보인다. 문구는 `useQuotaStatus`에서 가져온다(고양이에게 말하기의 `AiCreditDescription`은 쪽지에 맞춘 짧은 문구다).
+  - AI 동의는 업데이트나 앱 실행 때 묻지 않고, 글을 밖의 AI 업체로 보내는 기능을 처음 쓸 때 한 번 묻는다. 동의하지 않아도 통계 리포트는 그대로 오고, AI 글이 빠진 자리에만 `AiConsentAction`을 둔다.
   - 쓸 때마다 묻는 다이얼로그는 두지 않는다. 처음 한 번 AI 동의를 받고, 횟수를 다 쓰면 위 게이트만 띄운다. 실패해서 차감되지 않으면 그 자리에서 알린다.
-  - 프리미엄·관리자에게는 남은 횟수를 보이지 않는다. 무료의 전체 횟수는 내 정보의 요약 카드에서, 프리미엄이 쓴 횟수는 구독 관리의 사용량 막대에서 본다.
+  - 프리미엄·관리자에게는 남은 횟수를 보이지 않는다. 무료의 전체 횟수는 내 정보의 요약 카드에서, 프리미엄이 쓴 횟수는 구독 관리의 사용량 막대에서 본다. 프리미엄의 요금제는 내 정보의 구독 관리 줄 하나가 말하고 결제가 확인되지 않았을 때만 한 줄을 붙인다.
 
 ## 안내 노출 규칙
 

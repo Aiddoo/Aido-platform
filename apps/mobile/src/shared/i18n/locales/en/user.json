@@ -5,6 +5,7 @@
     },
     "header": "My account",
     "sections": {
+      "records": "Progress",
       "friends": "Friends",
       "todos": "To-dos",
       "display": "Display",
@@ -23,10 +24,6 @@
       "inquiry": "Contact us",
       "terms": "Terms & policies",
       "blockedUsers": "Blocked users"
-    },
-    "week": {
-      "label": "This week",
-      "empty": "No to-dos"
     }
   },
   "logout": {

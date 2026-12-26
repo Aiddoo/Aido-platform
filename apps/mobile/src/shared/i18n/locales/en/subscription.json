@@ -350,14 +350,8 @@
       "calendarImport": "Import your events"
     }
   },
-  "planSummary": {
-    "annual": "Annual plan",
-    "monthly": "Monthly plan",
-    "unknown": "Subscribed",
-    "nextBilling": "Next payment on {{date}}",
-    "firstBilling": "Billing starts on {{date}}",
-    "endsOn": "Ends on {{date}}",
-    "paymentUnconfirmed": "Payment not confirmed. Confirm it by {{date}}"
+  "menu": {
+    "paymentUnconfirmed": "Check your payment"
   },
   "scene": {
     "spoken": {

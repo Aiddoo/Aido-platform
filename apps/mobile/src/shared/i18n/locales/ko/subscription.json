@@ -342,14 +342,8 @@
       "calendarImport": "일정 가져오러 가기"
     }
   },
-  "planSummary": {
-    "annual": "연간 구독 이용 중",
-    "monthly": "월간 구독 이용 중",
-    "unknown": "구독 이용 중",
-    "nextBilling": "{{date}}에 다음 결제",
-    "firstBilling": "{{date}}에 결제 시작",
-    "endsOn": "{{date}}에 끝나요",
-    "paymentUnconfirmed": "결제가 확인되지 않았어요. {{date}}까지 확인해주세요"
+  "menu": {
+    "paymentUnconfirmed": "결제를 확인해주세요"
   },
   "scene": {
     "spoken": {

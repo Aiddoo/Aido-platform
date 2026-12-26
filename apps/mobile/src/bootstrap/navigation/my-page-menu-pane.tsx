@@ -2,7 +2,7 @@ import { AppVersionCheck } from '@src/features/app-config/app-version/components
 import { WhatsNewMenuRow } from '@src/features/app-config/whats-new/components/whats-new-menu-row';
 import { AccessTierChip } from '@src/features/billing/subscription/components/access-tier-chip';
 import { PlanSummary } from '@src/features/billing/subscription/components/plan-summary';
-import { PlanTypeValue } from '@src/features/billing/subscription/components/plan-type-value';
+import { SubscriptionMenuRow } from '@src/features/billing/subscription/components/subscription-menu-row';
 import { AppIconValue } from '@src/features/device/app-icon/components/app-icon-value';
 import { AccountActionButtons } from '@src/features/identity/auth/components/account-action-buttons';
 import { MyPageMenuRow } from '@src/features/identity/user/components/my-page-menu-row';
@@ -26,11 +26,11 @@ import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
 import {
+  BadgeDuoIcon,
   BellDuoIcon,
   BlockedDuoIcon,
   CalendarImportDuoIcon,
   CategoryDuoIcon,
-  CrownDuoIcon,
   AppIconDuoIcon,
   FontSizeDuoIcon,
   FriendsDuoIcon,
@@ -38,6 +38,7 @@ import {
   InquiryDuoIcon,
   LanguageDuoIcon,
   QueryErrorBoundary,
+  ReportDuoIcon,
   SettingsListGroup,
   Spacing,
   TermsDuoIcon,
@@ -47,8 +48,6 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { Suspense } from 'react';
-
-import { MyPageRecordTiles } from './my-page-record-tiles';
 
 /** 좁은 화면은 마이 탭 첫 화면이, 넓은 화면은 마이 탭 화면마다 왼쪽 칸이 그린다 */
 export function MyPageMenuPane() {
@@ -77,37 +76,25 @@ export function MyPageMenuPane() {
             </Suspense>
           </QueryErrorBoundary>
 
-          <MyPageRecordTiles />
+          <SettingsListGroup label={t('mypage.sections.records')}>
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={BadgeDuoIcon} />}
+              label={t('mypage.items.achievements')}
+              pathname="/achievements"
+            />
+            <SettingsListGroup.Separator />
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={ReportDuoIcon} />}
+              label={t('mypage.items.aiReports')}
+              pathname="/reports"
+            />
+          </SettingsListGroup>
 
           <QueryErrorBoundary fallback={PlanSummary.Error}>
             <Suspense fallback={<PlanSummary.Loading />}>
               <PlanSummary />
             </Suspense>
           </QueryErrorBoundary>
-
-          {/* 사용 가능 여부를 모르거나 묻지 못했으면 카드를 그리지 않아 꺼진 기능의 스켈레톤·오류가 번쩍이지 않는다 */}
-          {isInviteAvailable && (
-            <QueryErrorBoundary fallback={InviteRewardButton.Error}>
-              <Suspense fallback={<InviteRewardButton.Loading />}>
-                <InviteRewardButton />
-              </Suspense>
-            </QueryErrorBoundary>
-          )}
-
-          <SettingsListGroup label={t('mypage.sections.friends')}>
-            <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={FriendsDuoIcon} />}
-              label={t('mypage.items.friends')}
-              pathname="/friends"
-              value={<FriendCountValue />}
-            />
-            <SettingsListGroup.Separator />
-            <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={BlockedDuoIcon} />}
-              label={t('mypage.items.blockedUsers')}
-              pathname="/settings/blocked-users"
-            />
-          </SettingsListGroup>
 
           <SettingsListGroup label={t('mypage.sections.todos')}>
             <MyPageMenuRow
@@ -144,6 +131,30 @@ export function MyPageMenuPane() {
             )}
           </SettingsListGroup>
 
+          {/* 사용 가능 여부를 모르거나 묻지 못했으면 카드를 그리지 않아 꺼진 기능의 스켈레톤·오류가 번쩍이지 않는다 */}
+          {isInviteAvailable && (
+            <QueryErrorBoundary fallback={InviteRewardButton.Error}>
+              <Suspense fallback={<InviteRewardButton.Loading />}>
+                <InviteRewardButton />
+              </Suspense>
+            </QueryErrorBoundary>
+          )}
+
+          <SettingsListGroup label={t('mypage.sections.friends')}>
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={FriendsDuoIcon} />}
+              label={t('mypage.items.friends')}
+              pathname="/friends"
+              value={<FriendCountValue />}
+            />
+            <SettingsListGroup.Separator />
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={BlockedDuoIcon} />}
+              label={t('mypage.items.blockedUsers')}
+              pathname="/settings/blocked-users"
+            />
+          </SettingsListGroup>
+
           <SettingsListGroup label={t('mypage.sections.display')}>
             <MyPageMenuRow
               icon={<SettingsListGroup.Icon Icon={ThemeDuoIcon} />}
@@ -175,12 +186,7 @@ export function MyPageMenuPane() {
           </SettingsListGroup>
 
           <SettingsListGroup label={t('mypage.sections.support')}>
-            <MyPageMenuRow
-              icon={<SettingsListGroup.Icon Icon={CrownDuoIcon} />}
-              label={t('mypage.items.subscription')}
-              pathname="/settings/subscription"
-              value={<PlanTypeValue />}
-            />
+            <SubscriptionMenuRow />
             <SettingsListGroup.Separator />
             <WhatsNewMenuRow />
             <SettingsListGroup.Separator />
