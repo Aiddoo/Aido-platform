@@ -66,6 +66,8 @@ const NUMBER_BY_WORD = new Map<string, number>([
   ['열한', 11],
   ['열두', 12],
 ]);
+/** 받아쓴 글은 "삼십 분"처럼 숫자를 한글로 적기도 한다 */
+const SINO_DIGITS = '일이삼사오육칠팔구';
 const DAYS_BY_COUNT_WORD = new Map<string, number>([
   ['하루', 1],
   ['이틀', 2],
@@ -87,6 +89,7 @@ const WEEKS_AHEAD_BY_WORD = new Map<string, number>([
   ['담주', 1],
   ['차주', 1],
   ['다다음주', 2],
+  ['다음다음주', 2],
   ['다담주', 2],
 ]);
 const MONTHS_AHEAD_BY_WORD = new Map<string, number>([
@@ -110,6 +113,10 @@ const WEEKDAY_NOTE = `(?:${WEEKDAY_IN_PARENTHESES}|\\s${WEEKDAY_LETTER})?`;
 const WEEKDAY_LIST =
   '([일월화수목금토](?:요일|욜)?(?:(?:[,·/\\s]{0,2}|\\s?(?:이?랑|하고|[과와])\\s?)[일월화수목금토](?:요일|욜)?)*)';
 const NUMBER_WORD = '열한|열두|다섯|여섯|일곱|여덟|아홉|한|두|세|네|열';
+// "이 일 뒤에"·"이 분 만나기"는 수가 아니라 가리키는 말이라 한 자리는 헷갈리지 않는 것만 읽는다
+const SINO_DAYS = `(?:[이삼]?십[${SINO_DIGITS}]?|[삼사오육칠팔구])일`;
+const SINO_MINUTES = `(?:[이삼사오]?십[${SINO_DIGITS}]?|오)\\s?분`;
+const MINUTES = `(?:\\d{1,2}분|${SINO_MINUTES})`;
 const PERIOD = '오전|오후|새벽|아침|낮|저녁|밤';
 // "25일 3시"처럼 바로 뒤에 시각이 오는 자리. "3일 3시간"은 시각이 아니다
 const TIME_AHEAD = `(?=\\s?(?:${PERIOD})?\\s?\\d{1,2}(?:시(?!간)|:\\d))`;
@@ -117,6 +124,7 @@ const TIME_AHEAD = `(?=\\s?(?:${PERIOD})?\\s?\\d{1,2}(?:시(?!간)|:\\d))`;
 const OPEN_END = '~(?!\\s?(?:오전|오후)?\\s?\\d)';
 const LATER = '(?:(?:뒤|후)에?|있다가?)';
 const PARTICLE = '(?:에는|에|엔|은|는)?';
+const ABOUT_PARTICLE = `(?:쯤(?:에|엔)?|${PARTICLE})`;
 
 // 기간("금요일까지")과 읽지 못한 반복("매년")은 날짜 하나로 옮길 수 없어 제목을 그대로 둔다. "3시부터"는 시작 시각이다
 const LEFT_AS_WRITTEN =
@@ -124,7 +132,7 @@ const LEFT_AS_WRITTEN =
 
 // 규칙이 읽지 못한 날짜. 시각만 읽으면 오늘 할 일이 되므로 시각도 읽지 않는다("다음 주 3시 회의")
 const UNREAD_DATE =
-  /(^|\s)(\d{1,2}일(에|날)?|주말에?|주중에?|평일에?|월수금?|화목토?|토일|(지난|이번|다음|다다음)\s?[주달]|다?담[주달]|[월화수목금토일](요일|욜)|(\d{4}|작|올|내)[년해]|\d{1,2}월|[월연]말|어제|그제|\d{1,2}[/.]\d{1,2}\.?|\d{4}[-./]\d{1,2}\S*)(?=[\s,~(-]|$)/u;
+  /(^|\s)(\d{1,2}일(에|날)?|주말에?|주중에?|평일에?|월수금?|화목토?|토일|(지난|이번|다음|다다음|다음\s?다음)\s?[주달]|다?담[주달]|[월화수목금토일](요일|욜)|(\d{4}|작|올|내)[년해]|\d{1,2}월|[월연]말|어제|그제|\d{1,2}[/.]\d{1,2}\.?|\d{4}[-./]\d{1,2}\S*)(?=[\s,~(-]|$)/u;
 const DAY_WORD = `오늘|내일|낼|모레|그?글피|\\d{1,2}일|\\d{1,2}/\\d{1,2}|${WEEKDAY}`;
 // 읽은 날짜에 다른 날짜나 해, 몇째 주가 이어지면 하나만 골라 읽을 수 없다
 const NEIGHBOR_DATES = {
@@ -157,12 +165,20 @@ function timeWord(pattern: string): RegExp {
   );
 }
 
-function toNumber(text: string | undefined): number {
-  return NUMBER_BY_WORD.get(text ?? '') ?? Number.parseInt(text ?? '', 10);
+function toSinoNumber(text: string): number {
+  const [tens = '', ones = ''] = text.includes('십') ? text.split('십') : ['', text];
+  const toDigit = (letter: string) => (letter === '' ? 0 : SINO_DIGITS.indexOf(letter) + 1);
+  return (text.includes('십') ? Math.max(toDigit(tens), 1) * 10 : 0) + toDigit(ones);
 }
 
-function toMinute(text: string | undefined): number {
-  return text === '반' ? HALF_HOUR_MINUTES : Number.parseInt(text ?? '0', 10);
+function toNumber(text = ''): number {
+  return (
+    NUMBER_BY_WORD.get(text) ?? (/^\d/u.test(text) ? Number.parseInt(text, 10) : toSinoNumber(text))
+  );
+}
+
+function toMinute(text = ''): number {
+  return text === '반' ? HALF_HOUR_MINUTES : toNumber(text.replace(/\s?분$/u, ''));
 }
 
 function toWeekdays(names: string): DayOfWeek[] {
@@ -208,27 +224,38 @@ const REPEAT_RULES: readonly WrittenRepeatRule[] = [
 
 const RELATIVE_DATE_RULES: readonly WrittenDateRule[] = [
   {
-    expression: word(`(?:(?:내일|낼)\\s?모레|모레)${PARTICLE}`),
+    expression: word(`(?:(?:내일|낼)\\s?모레|모레)${ABOUT_PARTICLE}`),
     read: (_, todayKey) => addDaysToDateKey(todayKey, 2),
   },
-  { expression: word(`그글피${PARTICLE}`), read: (_, todayKey) => addDaysToDateKey(todayKey, 4) },
-  { expression: word(`글피${PARTICLE}`), read: (_, todayKey) => addDaysToDateKey(todayKey, 3) },
   {
-    expression: word(`(?:내일|낼|명일)${PARTICLE}`),
+    expression: word(`그글피${ABOUT_PARTICLE}`),
+    read: (_, todayKey) => addDaysToDateKey(todayKey, 4),
+  },
+  {
+    expression: word(`글피${ABOUT_PARTICLE}`),
+    read: (_, todayKey) => addDaysToDateKey(todayKey, 3),
+  },
+  {
+    expression: word(`(?:내일|낼|명일)${ABOUT_PARTICLE}`),
     read: (_, todayKey) => addDaysToDateKey(todayKey, 1),
   },
   {
-    expression: word(`(?:오늘|금일)${PARTICLE}`),
+    expression: word(`(?:오늘|금일)${ABOUT_PARTICLE}`),
     isToday: true,
     read: (_, todayKey) => todayKey,
   },
   {
-    expression: word(`(${[...DAYS_BY_COUNT_WORD.keys()].join('|')}|\\d{1,3}일)\\s?${LATER}`),
+    expression: word(
+      `(?:한\\s)?(${[...DAYS_BY_COUNT_WORD.keys()].join('|')}|\\d{1,3}일|${SINO_DAYS})\\s?${LATER}`,
+    ),
     read: ([count = ''], todayKey) =>
-      addDaysToDateKey(todayKey, DAYS_BY_COUNT_WORD.get(count) ?? Number.parseInt(count, 10)),
+      addDaysToDateKey(
+        todayKey,
+        DAYS_BY_COUNT_WORD.get(count) ?? toNumber(count.replace(/일$/u, '')),
+      ),
   },
   {
-    expression: word(`(\\d{1,2}|한|두|세|네)\\s?주일?\\s?${LATER}`),
+    expression: word(`(\\d{1,2}|한|두|세|네|이|삼)\\s?주일?\\s?${LATER}`),
     read: ([count], todayKey) => addDaysToDateKey(todayKey, toNumber(count) * DAYS_PER_WEEK),
   },
   {
@@ -310,7 +337,7 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
 const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
   {
     expression: word(
-      `(다다음\\s?주|다담주|다음\\s?주|담주|차주|이번\\s?주|금주)\\s?${WEEKDAY_LETTER}${PARTICLE}`,
+      `(다다음\\s?주|다담주|다음\\s?다음\\s?주|다음\\s?주|담주|차주|이번\\s?주|금주)\\s?${WEEKDAY_LETTER}${PARTICLE}`,
     ),
     read: ([weekWord = '', letter], todayKey) => {
       const weekday = findWeekday(letter);
@@ -332,22 +359,22 @@ const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
 
 const DELAY_RULES: readonly WrittenDelayRule[] = [
   {
-    expression: word(`(\\d{1,2}|${NUMBER_WORD})\\s?시간(?:\\s?(반|\\d{1,2}분))?\\s?${LATER}`),
+    expression: word(`(\\d{1,2}|${NUMBER_WORD})\\s?시간(?:\\s?(반|${MINUTES}))?\\s?${LATER}`),
     read: ([hours, minutes]) => toNumber(hours) * MINUTES_PER_HOUR + toMinute(minutes),
   },
   {
-    expression: word(`(\\d{1,3})분\\s?${LATER}`),
+    expression: word(`(\\d{1,3}분|${SINO_MINUTES})\\s?${LATER}`),
     read: ([minutes]) => toMinute(minutes),
   },
 ];
 
 const SPOKEN_TIME = timeWord(
-  `(?:이따가?\\s?)?(?:(${PERIOD})\\s?)?(\\d{1,2}|${NUMBER_WORD})\\s?시(?!\\s바삐)(?:\\s?(반|\\d{1,2}분))?(?:쯤에?|경에?|부터|에|${OPEN_END})?`,
+  `(?:이따가?\\s?)?(?:(${PERIOD})\\s?)?(\\d{1,2}|${NUMBER_WORD})\\s?시(?!\\s바삐)(?:\\s?(반|${MINUTES}))?(?:쯤에?|경에?|부터|에|${OPEN_END})?`,
 );
 const DIGITAL_TIME = timeWord(
   `(이따가?\\s?)?(?:(${PERIOD})\\s?)?(\\d{1,2}):(\\d{2})(?:(쯤에?|경에?|에)|부터|${OPEN_END})?`,
 );
-const CLOCK_HOUR = `(?:(?:${PERIOD})\\s?)?(?:\\d{1,2}|${NUMBER_WORD})\\s?시(?:\\s?(?:반|\\d{1,2}분))?`;
+const CLOCK_HOUR = `(?:(?:${PERIOD})\\s?)?(?:\\d{1,2}|${NUMBER_WORD})\\s?시(?:\\s?(?:반|${MINUTES}))?`;
 const TIME_SPAN = new RegExp(
   `(^|[\\s,])(${CLOCK_HOUR}\\s?(?:부터|에서)\\s?${CLOCK_HOUR}\\s?(?:까지|사이에?))(?=[\\s,.!?]|$)`,
   'u',
@@ -355,7 +382,7 @@ const TIME_SPAN = new RegExp(
 // 이름으로도 쓰는 말이라 때를 나타내는 조사가 붙었을 때만 본다("크리스마스 선물 사기"는 언제인지 쓴 글이 아니다)
 const VAGUE_DAY = new RegExp(
   `(^|[\\s,])((?:${[
-    '(?:지난|저번|이번|다음|다다음)\\s?(?:주말?|달)|다?담주|다?담달',
+    '(?:지난|저번|이번|다음|다다음|다음\\s?다음)\\s?(?:주말?|달)|다?담주|다?담달',
     '(?:작|올|내|내후|후)년|올해|\\d{4}년',
     '\\d{1,2}월(?:\\s?(?:초|중순|말))?|[월연]\\s?[초말]',
     '주말|주중|평일',
