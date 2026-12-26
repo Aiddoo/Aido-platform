@@ -1,4 +1,5 @@
 import { ErrorCode } from '@aido/api/errors';
+import { findTodoSeriesFailure } from '@src/features/planning/todo/domains/todo-series.error';
 import { isApiError, isConnectivityError, ServerError } from '@src/shared/errors';
 
 export type VoicePlanFailure =
@@ -21,6 +22,25 @@ export function isPlanKeyConflictError(error: unknown) {
 /** 아직 처리 중이다. 같은 키로 잠시 뒤 다시 물으면 처음 요청의 결과를 받는다 */
 export function isPlanInProgressError(error: unknown) {
   return isApiError(error) && error.hasCode(ErrorCode.AI_1314);
+}
+
+/** 고른 카테고리가 다른 기기에서 지워졌다. 카테고리를 다시 받아 고치면 저장된다 */
+export function isPlanCategoryMissingError(error: unknown) {
+  return isApiError(error) && error.hasCode(ErrorCode.AI_1315);
+}
+
+/** `not-sent`는 보내지도 못했고, `unconfirmed`는 답을 받지 못해 저장됐는지 모른다 */
+export type AddingProblem = 'not-sent' | 'refused' | 'unconfirmed' | 'repeat-limit';
+
+export function getAddingProblem(error: unknown): AddingProblem {
+  if (findTodoSeriesFailure(error) === 'limit') {
+    return 'repeat-limit';
+  }
+  // 새 키로 보내면 된다. 앞 키로는 저장되지 않았다
+  if (isPlanKeyConflictError(error)) {
+    return 'not-sent';
+  }
+  return isPlanApplyRefusedError(error) ? 'refused' : 'unconfirmed';
 }
 
 /** 서버가 저장 요청을 거절했다(4xx). 5xx와 끊김은 저장됐을 수 있어 답을 모르는 것으로 둔다 */

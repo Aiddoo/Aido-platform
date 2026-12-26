@@ -29,6 +29,7 @@ export class QuickVoiceDraftService {
   readonly #storage: QuickVoiceDraftServicePorts['storage'];
   readonly #isStorageOpen: boolean;
   readonly #now: () => Instant;
+  #passedSpokenAt: Instant | null = null;
 
   constructor({ storage, isStorageOpen, now }: QuickVoiceDraftServicePorts) {
     this.#storage = storage;
@@ -59,6 +60,20 @@ export class QuickVoiceDraftService {
   remove = (accountId: string): void => {
     this.#saveHeard.cancel();
     removeStoredValue(this.#storage, quickVoiceDraftStoredValue, accountId);
+  };
+
+  /** 다시 열어 볼지 권할 앞의 말. 한 번 지나친 것은 앱을 켜 둔 동안 다시 권하지 않는다 */
+  findOffer = (accountId: string): QuickVoiceDraft | null => {
+    const draft = this.find(accountId);
+    return draft != null &&
+      draft.spokenAt !== this.#passedSpokenAt &&
+      QuickVoiceDraftPolicy.getRecovery(draft, this.#now()) === 'offer'
+      ? draft
+      : null;
+  };
+
+  passOffer = (draft: QuickVoiceDraft): void => {
+    this.#passedSpokenAt = draft.spokenAt;
   };
 
   removeExpired = (accountId: string): void => {

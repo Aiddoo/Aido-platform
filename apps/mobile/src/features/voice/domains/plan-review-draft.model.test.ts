@@ -120,6 +120,35 @@ describe('PlanReviewDraftPolicy', () => {
     });
   });
 
+  describe('withKnownCategories', () => {
+    it('지워진 카테고리만 비우고 고른 것과 나머지 카드는 그대로 둔다', () => {
+      // Given
+      const draft = createDraft(
+        [
+          { ...createPlannedTodo({ actionId: 'a1', categoryId: 9 }), isSelected: false },
+          { ...createPlannedTodo({ actionId: 'a2', categoryId: 2 }), isSelected: true },
+          { ...createPlannedMemo(), isSelected: true },
+        ],
+        1,
+      );
+
+      // When
+      const result = PlanReviewDraftPolicy.withKnownCategories(draft, [1, 2]);
+
+      // Then
+      expect(result).toEqual(
+        createDraft(
+          [
+            { ...createPlannedTodo({ actionId: 'a1', categoryId: null }), isSelected: false },
+            { ...createPlannedTodo({ actionId: 'a2', categoryId: 2 }), isSelected: true },
+            { ...createPlannedMemo(), isSelected: true },
+          ],
+          1,
+        ),
+      );
+    });
+  });
+
   describe('getPlannedActions', () => {
     it('끝 날짜가 시작 날짜보다 앞선 카드는 계획으로 되돌리지 않고 던진다', () => {
       // Given
