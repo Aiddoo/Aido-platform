@@ -240,6 +240,30 @@ describe('InviteCardScreen', () => {
     },
   );
 
+  it.each([
+    { status: 'unauthenticated', label: '초대 없이 시작하기', destination: ['/login'] },
+    {
+      status: 'authenticated',
+      label: '할 일로 가기',
+      destination: ['/feed', { withAnchor: true }],
+    },
+  ] satisfies ReadonlyArray<{ status: AuthStatus; label: string; destination: unknown[] }>)(
+    '못 쓰는 초대를 $status로 열면 "$label"로 카드를 닫고 나간다',
+    async ({ status, label, destination }) => {
+      // Given
+      await renderCard({
+        status,
+        preview: fail(createInviteApiError({ code: 'INVITE_2102', status: 404 })),
+      });
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: label }));
+
+      // Then
+      expect(jest.mocked(router.dismissTo).mock.calls).toEqual([destination]);
+    },
+  );
+
   it('형식이 틀린 코드는 조회하지 않고 찾을 수 없다고 알린다', async () => {
     // When
     const { httpClient } = await renderCard({

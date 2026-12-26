@@ -46,7 +46,9 @@
     "loadFailed": {
       "title": "초대 정보를 불러오지 못했어요"
     },
-    "enterCode": "초대 코드 입력하기"
+    "enterCode": "초대 코드 입력하기",
+    "startWithoutInvite": "초대 없이 시작하기",
+    "goToTodos": "할 일로 가기"
   },
   "errors": {
     "invalidCode": "초대 코드는 영문과 숫자 {{count}}자리예요",

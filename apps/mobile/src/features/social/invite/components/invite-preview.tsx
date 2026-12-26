@@ -4,6 +4,7 @@ import { getUserFacingMessage } from '@src/shared/errors';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
+import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import {
   Box,
   Button,
@@ -15,6 +16,7 @@ import {
   Result,
   Spacing,
   Text,
+  TextButton,
   TextHighlighter,
   TextSkeleton,
   VStack,
@@ -228,7 +230,12 @@ function InvitePreviewEmpty() {
       title={t('result.notFound.title')}
       description={t('result.askNewLink')}
       testID="invite-result-not-found"
-      button={<EnterCodeButton />}
+      button={
+        <VStack gap={8}>
+          <EnterCodeButton />
+          <LeaveInviteButton />
+        </VStack>
+      }
     />
   );
 }
@@ -246,6 +253,33 @@ function EnterCodeButton() {
   );
 }
 
+/** 초대를 못 써도 앱은 시작할 수 있다. 카드를 닫고 가서 뒤로 가도 못 쓰는 초대로 돌아오지 않는다 */
+function LeaveInviteButton() {
+  const { t } = useTranslation('invite');
+  const status = useAuthStatus();
+  const router = useRouter();
+  const dismissTo = useSingleTap(router.dismissTo);
+  const leaveToTab = useSingleTap(dismissToTab);
+
+  return status === 'authenticated' ? (
+    <TextButton
+      testID="invite-result-go-to-todos"
+      className="self-center"
+      onPress={() => leaveToTab('/feed', { withAnchor: true })}
+    >
+      {t('result.goToTodos')}
+    </TextButton>
+  ) : (
+    <TextButton
+      testID="invite-result-start"
+      className="self-center"
+      onPress={() => dismissTo('/login')}
+    >
+      {t('result.startWithoutInvite')}
+    </TextButton>
+  );
+}
+
 function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('invite');
 
@@ -257,7 +291,12 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
         title={t('result.rotated.title')}
         description={t('result.askNewLink')}
         testID="invite-result-rotated"
-        button={<EnterCodeButton />}
+        button={
+          <VStack gap={8}>
+            <EnterCodeButton />
+            <LeaveInviteButton />
+          </VStack>
+        }
       />
     ))
     .with('disabled', () => (
@@ -266,7 +305,12 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
         title={t('result.disabled.title')}
         description={t('result.disabled.description')}
         testID="invite-result-disabled"
-        button={<QueryErrorActions.Retry onPress={reset} />}
+        button={
+          <VStack gap={8}>
+            <QueryErrorActions.Retry onPress={reset} />
+            <LeaveInviteButton />
+          </VStack>
+        }
       />
     ))
     .otherwise(() => (

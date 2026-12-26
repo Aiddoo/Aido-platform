@@ -403,6 +403,22 @@ describe('초대 링크로 들어온 흐름', () => {
     await waitFor(() => expect(route.getPathname()).toBe('/invite'));
     expect(rootStack()).toEqual(['invite[index]']);
   });
+
+  it('로그인 전에 없는 코드를 열었으면 초대 없이 시작할 때 카드를 닫고 로그인 첫 화면으로 간다', async () => {
+    // Given
+    const { route, rootStack } = await setup({
+      status: 'unauthenticated',
+      systemUrl: SHARED_INVITE_LINK,
+      preview: 'not-found',
+    });
+
+    // When
+    await act(async () => fireEvent.press(await screen.findByTestId('invite-result-start')));
+
+    // Then
+    await waitFor(() => expect(route.getPathname()).toBe('/login'));
+    expect(rootStack()).toEqual(['(auth)[login]']);
+  });
 });
 
 /** 켜 둔 앱에서 보던 곳(탭 첫 화면, 그 탭, 위에 띄운 탭 밖 시트 route) */

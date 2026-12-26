@@ -52,7 +52,9 @@
     "loadFailed": {
       "title": "Couldn't load the invite"
     },
-    "enterCode": "Enter invite code"
+    "enterCode": "Enter invite code",
+    "startWithoutInvite": "Start without an invite",
+    "goToTodos": "Go to to-dos"
   },
   "errors": {
     "invalidCode": "Invite codes are {{count}} characters (letters and numbers)",
