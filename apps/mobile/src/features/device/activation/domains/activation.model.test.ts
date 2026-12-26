@@ -128,6 +128,38 @@ describe('ActivationPolicy', () => {
     });
   });
 
+  describe('hasKnownProgress', () => {
+    it.each([
+      {
+        label: '서버 기록을 읽었으면',
+        progress: createProgress(),
+        hasRecord: true,
+        expected: true,
+      },
+      {
+        label: '서버를 못 읽어도 이 기기에서 만들었으면',
+        progress: createProgress({ todoCreatedAt: toInstant('2026-08-02T00:00:00.000Z') }),
+        hasRecord: false,
+        expected: true,
+      },
+      {
+        label: '서버도 못 읽고 기기 기록도 없으면',
+        progress: createProgress(),
+        hasRecord: false,
+        expected: false,
+      },
+    ])('$label $expected', ({ progress, hasRecord, expected }) => {
+      // Given
+      const todoRecord = hasRecord ? { hasTodo: false, hasCompletedTodo: false } : null;
+
+      // When
+      const result = ActivationPolicy.hasKnownProgress(progress, todoRecord);
+
+      // Then
+      expect(result).toBe(expected);
+    });
+  });
+
   describe('getChecklistSteps', () => {
     it('이 기기 기록이 없어도 서버에 할 일·완료한 할 일이 있으면 단계를 끝낸다', () => {
       // Given

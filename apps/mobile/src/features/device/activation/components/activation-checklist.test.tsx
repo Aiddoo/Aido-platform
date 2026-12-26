@@ -4,6 +4,7 @@ import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests_
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { createInviteDto } from '@src/features/social/invite/__tests__/invite.fixtures';
 import { toInstant } from '@src/shared/date/instant';
+import { NetworkError } from '@src/shared/errors/infra-error';
 import { writeStoredValue } from '@src/shared/storage/define-stored-value';
 import {
   createAnalyticsStub,
@@ -31,6 +32,7 @@ const NO_TODO_RECORD = { hasTodo: false, hasCompletedTodo: false, hasActiveRepea
 interface RenderChecklistOptions {
   progress?: ActivationProgress;
   todoRecord?: typeof NO_TODO_RECORD;
+  isTodoRecordDown?: boolean;
   isInviteAvailable?: boolean;
   signedUpAt?: string;
 }
@@ -38,6 +40,7 @@ interface RenderChecklistOptions {
 async function renderChecklist({
   progress = NO_PROGRESS,
   todoRecord = NO_TODO_RECORD,
+  isTodoRecordDown = false,
   isInviteAvailable = false,
   signedUpAt = '2026-11-10T00:00:00.000Z',
 }: RenderChecklistOptions = {}) {
@@ -45,7 +48,12 @@ async function renderChecklist({
   httpClient.get.mockImplementation(
     respondByPath({
       'v1/auth/me': ok(createCurrentUserDto({ createdAt: signedUpAt })),
-      'v1/todos/overview': ok(todoRecord),
+      'v1/todos/overview': async () => {
+        if (isTodoRecordDown) {
+          throw new NetworkError();
+        }
+        return ok(todoRecord);
+      },
       'v1/invites/availability': ok({ enabled: isInviteAvailable }),
       'v1/invites/me': ok(createInviteDto({ qualifiedCount: 0, waitingCount: 0 })),
     }),
@@ -97,6 +105,25 @@ describe('ActivationChecklist', () => {
 
     // Then
     expect(screen.queryByText(TITLE)).toBeNull();
+  });
+
+  it.each([
+    { label: '기기 기록이 없으면 보이지 않는다', progress: NO_PROGRESS, visibleCount: 0 },
+    {
+      label: '이 기기에서 만든 기록이 있으면 보인다',
+      progress: { ...NO_PROGRESS, todoCreatedAt: toInstant('2026-11-10T01:00:00.000Z') },
+      visibleCount: 1,
+    },
+  ])('서버 기록을 못 읽었을 때 $label', async ({ progress, visibleCount }) => {
+    // Given
+    const { httpClient } = await renderChecklist({ progress, isTodoRecordDown: true });
+
+    // When
+    await waitFor(() => expect(countRequests(httpClient, 'v1/todos/overview')).toBeGreaterThan(0));
+    await act(() => jest.advanceTimersByTimeAsync(60_000));
+
+    // Then
+    expect(screen.queryAllByText(TITLE)).toHaveLength(visibleCount);
   });
 
   it('이 기기에서 활성화한 계정은 할 일 기록을 묻지 않고 보이지 않는다', async () => {
