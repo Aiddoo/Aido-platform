@@ -9,10 +9,11 @@ import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { Button, ButtonGroup, DashedDivider, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { Button, ButtonGroup, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
+import { Separator } from 'heroui-native';
 import type { PropsWithChildren } from 'react';
 import { match } from 'ts-pattern';
 
@@ -58,7 +59,7 @@ export function VoiceNoteDigest() {
         ))
         .with('continue', 'used-up', 'start', () => <HeardDuration durationMs={note.durationMs} />)
         .exhaustive()}
-      <DashedDivider />
+      <Separator />
       <SentenceCaptionList sentences={note.sentences} className="min-h-24 flex-1" />
       {match(choice)
         .with('free-up', () => (

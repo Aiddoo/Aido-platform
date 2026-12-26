@@ -17,7 +17,6 @@ import {
   Box,
   Button,
   HStack,
-  MenuActionItem,
   MenuContent,
   MoreIcon,
   QueryErrorFallback,
@@ -36,7 +35,7 @@ import { formatFileSize } from '@src/shared/utils/number-format';
 import { range } from 'es-toolkit';
 import { Link, useRouter } from 'expo-router';
 import { Menu, PressableFeedback } from 'heroui-native';
-import { type PropsWithChildren, useState } from 'react';
+import { type ComponentProps, type PropsWithChildren, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { match } from 'ts-pattern';
 
@@ -178,15 +177,13 @@ function VoiceNoteListItem({ note, soundBytes }: VoiceNoteListItemProps) {
       </Link>
       <MoreMenu label={t('list.menu', { title })}>
         {canRemoveSound && (
-          <MenuActionItem
-            Icon={TrashIcon}
+          <MoreMenu.Item
             title={t('list.removeSound')}
             onPress={removeSound}
             testID="voice-storage-remove"
           />
         )}
-        <MenuActionItem
-          Icon={TrashIcon}
+        <MoreMenu.Item
           title={t('result.delete')}
           variant="danger"
           onPress={() => deleteVoiceNote(note)}
@@ -241,6 +238,27 @@ function MoreMenu({ label, children }: PropsWithChildren<{ label: string }>) {
     </Menu>
   );
 }
+
+interface MoreMenuItemProps extends Omit<ComponentProps<typeof Menu.Item>, 'children'> {
+  title: string;
+}
+
+/** 이 메뉴의 두 줄은 모두 지우는 일이라 그림이 같다. 위험한 줄만 빨갛다 */
+function MoreMenuItem({ title, variant, ...props }: MoreMenuItemProps) {
+  const fontScaledSize = useFontScaledSize();
+
+  return (
+    <Menu.Item variant={variant} {...props}>
+      <TrashIcon
+        width={fontScaledSize(18)}
+        height={fontScaledSize(18)}
+        colorClassName={cn(variant === 'danger' ? 'text-danger-soft-foreground' : 'text-accent')}
+      />
+      <Menu.ItemTitle lineBreakStrategyIOS="hangul-word">{title}</Menu.ItemTitle>
+    </Menu.Item>
+  );
+}
+MoreMenu.Item = MoreMenuItem;
 
 function StorageSummary({ totalBytes }: { totalBytes: number }) {
   const { t } = useTranslation('voiceNote');
