@@ -1,21 +1,21 @@
 import { TODO_ITEM_LIMITS } from '@aido/api/vocabulary';
 import { TodoStamp } from '@src/features/planning/todo/components/todo-stamp';
 import {
-  createSubTodoTitles,
-  hasSubTodoRoom,
-} from '@src/features/planning/todo/domains/sub-todo.model';
-import {
-  getFirstLineInset,
   TODO_FIRST_LINE_HEIGHT_PT,
   TODO_STAMP_GAP_PT,
   TODO_STAMP_SIZE_PT,
-} from '@src/features/planning/todo/utils/todo-row.geometry';
+} from '@src/features/planning/todo/constants/todo-row.constants';
+import {
+  createSubTodoTitles,
+  hasSubTodoRoom,
+} from '@src/features/planning/todo/domains/sub-todo.model';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
   Box,
   CloseIcon,
+  getFirstLineInset,
   getTextMetrics,
   HStack,
   IconButton,

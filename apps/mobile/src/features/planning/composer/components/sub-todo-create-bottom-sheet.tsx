@@ -3,23 +3,30 @@ import { TodoComposerBottomSheet } from '@src/features/planning/todo/components/
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { TodoStamp } from '@src/features/planning/todo/components/todo-stamp';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
+import {
+  SUB_TODO_INDENT_PT,
+  SUB_TODO_THREAD,
+  TODO_FIRST_LINE_HEIGHT_PT,
+  TODO_STAMP_GAP_PT,
+} from '@src/features/planning/todo/constants/todo-row.constants';
 import { hasSubTodoRoom } from '@src/features/planning/todo/domains/sub-todo.model';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { useSuspenseSheetTodo } from '@src/features/planning/todo/hooks/use-suspense-sheet-todo';
 import { useTodoSheetDateKey } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useAddSubTodoMutationOptions } from '@src/features/planning/todo/queries/sub-todo.mutations';
 import { subTodoFormSchema } from '@src/features/planning/todo/schemas/sub-todo-form.schema';
-import {
-  getFirstLineInset,
-  SUB_TODO_INDENT_PT,
-  SUB_TODO_THREAD,
-  TODO_FIRST_LINE_HEIGHT_PT,
-  TODO_STAMP_GAP_PT,
-} from '@src/features/planning/todo/utils/todo-row.geometry';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
-import { Box, getTextMetrics, HStack, Text, ThreadLine, useSheetRoute } from '@src/shared/ui';
+import {
+  Box,
+  getFirstLineInset,
+  getTextMetrics,
+  HStack,
+  Text,
+  ThreadLine,
+  useSheetRoute,
+} from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import type { PropsWithChildren } from 'react';

@@ -31,12 +31,12 @@ import type { ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 
+import { SUB_TODO_THREAD } from '../constants/todo-row.constants';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
 import { useRevealTodoRow } from '../hooks/use-todo-reveal';
 import { useToggleTodoWithReviewMutationOptions } from '../hooks/use-toggle-todo-with-review-mutation-options';
-import { SUB_TODO_THREAD } from '../utils/todo-row.geometry';
 import { getTodoRowLabel } from '../utils/todo-row.view-model';
 import { formatTodoTime } from '../utils/todo-time.view-model';
 import { SubTodos } from './sub-todos';
