@@ -71,10 +71,8 @@ function SentRequestListCancelButton({ requestId }: { requestId: string }) {
 
   return (
     <Button
-      variant="weak"
-      color="danger"
-      size="small"
-      display="inline"
+      variant="tertiary"
+      size="sm"
       onPress={() => cancel.mutate(requestId)}
       isDisabled={cancel.isPending}
     >
@@ -92,7 +90,7 @@ function SentRequestListLoading() {
           <TextSkeleton size="b4" className="w-16" />
         </Box>
       }
-      right={<Skeleton className="h-8 w-12 rounded-xl" />}
+      right={<Skeleton className="h-9 w-14 rounded-full" />}
     />
   );
 }

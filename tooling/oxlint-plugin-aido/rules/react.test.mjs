@@ -15,18 +15,6 @@ tester.run('tabs-label-text', rules['tabs-label-text'], {
   ],
 });
 
-tester.run('menu-item-title-text', rules['menu-item-title-text'], {
-  valid: [
-    '<Menu.ItemTitle><Text>최신순</Text></Menu.ItemTitle>',
-    '<Menu.ItemTitle>\n  <Text size="b2">{title}</Text>\n</Menu.ItemTitle>',
-    '<Menu.Item>{title}</Menu.Item>',
-  ],
-  invalid: [
-    { code: "<Menu.ItemTitle>{t('sort.latest')}</Menu.ItemTitle>", errors: 1 },
-    { code: '<Menu.ItemTitle>최신순</Menu.ItemTitle>', errors: 1 },
-  ],
-});
-
 tester.run('no-classname-concat', rules['no-classname-concat'], {
   valid: [
     '<View className="flex-1 px-4" />',

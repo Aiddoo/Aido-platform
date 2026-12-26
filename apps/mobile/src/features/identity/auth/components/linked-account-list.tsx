@@ -158,9 +158,9 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
             pointerEvents="none"
             className="mt-0.5 self-start"
           >
-            <Text size="e2" color={isLinked ? 'accent' : 'default'}>
+            <Chip.Label>
               {isLinked ? t('linkedAccounts.linked') : t('linkedAccounts.notLinked')}
-            </Text>
+            </Chip.Label>
           </Chip>
           {isLastLoginMethod && (
             <Text size="e1" color="muted">
@@ -177,9 +177,8 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
         ))
         .with({ isPending: false, isLinked: true }, () => (
           <Button
-            size="small"
-            display="inline"
-            variant="weak"
+            size="sm"
+            variant="secondary"
             onPress={requestUnlink}
             isDisabled={isLastLoginMethod}
             accessibilityHint={isLastLoginMethod ? t('linkedAccounts.lastLoginMethod') : undefined}
@@ -189,8 +188,7 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
         ))
         .with({ isPending: false, isLinked: false }, () => (
           <Button
-            size="small"
-            display="inline"
+            size="sm"
             onPress={() =>
               link({
                 provider: toOAuthProviderSlug(provider),
@@ -214,7 +212,7 @@ function ProviderRowLoading() {
         <TextSkeleton size="b3" className="w-16" />
         <TextSkeleton size="e2" className="w-12" />
       </VStack>
-      <Skeleton className="h-8 w-16 rounded-lg" />
+      <Skeleton className="h-9 w-16 rounded-full" />
     </HStack>
   );
 }

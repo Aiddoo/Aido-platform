@@ -137,7 +137,7 @@ function InviteRewardButtonError({ error, reset }: QueryErrorFallbackProps) {
         </Text>
       </VStack>
       <HStack gap={16} className="h-9 items-center">
-        <TextButton size="small" onPress={reset}>
+        <TextButton size="sm" onPress={reset}>
           {t('common:actions.retry')}
         </TextButton>
         <QueryErrorActions.Inquiry />

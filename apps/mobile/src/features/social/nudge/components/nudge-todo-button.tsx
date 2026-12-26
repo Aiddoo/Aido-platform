@@ -29,10 +29,9 @@ export function NudgeTodoButton() {
 
   return (
     <Button
-      variant="weak"
-      color="dark"
+      variant="tertiary"
       isDisabled={nudge.todoTitle == null}
-      className="p-4"
+      className="bg-default p-4"
       onPress={openTodo}
     >
       <HStack align="center" gap={12} className="w-full">

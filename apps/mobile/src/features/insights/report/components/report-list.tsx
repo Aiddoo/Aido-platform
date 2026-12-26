@@ -20,7 +20,6 @@ import {
   HStack,
   IconButton,
   InfoIcon,
-  LabelChip,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Text,
@@ -39,7 +38,7 @@ import {
 } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { type Href, Link, useRouter } from 'expo-router';
-import { Popover, PressableFeedback, Skeleton } from 'heroui-native';
+import { Chip, Popover, PressableFeedback, Skeleton } from 'heroui-native';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { match } from 'ts-pattern';
 
@@ -156,7 +155,7 @@ function ReportListMore({
           {t('ai:report.loadFailed.more')}
         </Text>
       )}
-      <Button variant="weak" size="medium" display="inline" testID="report-list-more" {...props}>
+      <Button variant="secondary" size="md" testID="report-list-more" {...props}>
         {t(hasError ? 'common:actions.retry' : 'ai:report.list.loadMore')}
       </Button>
     </VStack>
@@ -209,7 +208,7 @@ function ReportListLatest({ report, href, trend, testID }: ReportListLatestProps
             {trend}
 
             <Box className="items-end">
-              <TextButton size="small" variant="arrow" onPress={() => navigate(href)}>
+              <TextButton size="sm" variant="arrow" onPress={() => navigate(href)}>
                 {t('report.card.viewDetail')}
               </TextButton>
             </Box>
@@ -290,7 +289,7 @@ function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
               )}
 
               <Box className="items-end">
-                <TextButton size="small" variant="arrow" onPress={() => navigate(href)}>
+                <TextButton size="sm" variant="arrow" onPress={() => navigate(href)}>
                   {t('report.card.viewDetail')}
                 </TextButton>
               </Box>
@@ -343,12 +342,9 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
           <Text size="b3" weight="semibold">
             {t('report.sample.title')}
           </Text>
-          <LabelChip
-            color="warning"
-            label={t('report.sample.badge')}
-            labelProps={{ numberOfLines: 1 }}
-            pointerEvents="none"
-          />
+          <Chip size="sm" variant="soft" color="warning" pointerEvents="none">
+            <Chip.Label numberOfLines={1}>{t('report.sample.badge')}</Chip.Label>
+          </Chip>
         </HStack>
         <Text size="b4" color="muted">
           {t('report.sample.listDescription')}
@@ -382,7 +378,7 @@ function ReportListFree({ thisWeekRecord }: { thisWeekRecord: ReactNode }) {
         ))}
       </VStack>
 
-      <Button size="medium" testID="report-free-subscribe" onPress={handleSubscribePress}>
+      <Button size="md" testID="report-free-subscribe" onPress={handleSubscribePress}>
         {t('report.list.subscribeCta')}
       </Button>
     </VStack>

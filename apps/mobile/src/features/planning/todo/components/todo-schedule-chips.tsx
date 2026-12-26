@@ -14,8 +14,8 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  ActionButton,
   Box,
+  Button,
   FlagFilledIcon,
   CalendarIcon,
   ClockIcon,
@@ -27,11 +27,14 @@ import {
   QueryErrorBoundary,
   QueryErrorFallback,
   RepeatIcon,
+  type StyledIcon,
+  Text,
   useOpenSheet,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { type ComponentProps, type PropsWithChildren, Suspense } from 'react';
+import { Skeleton } from 'heroui-native';
+import { type ComponentProps, type PropsWithChildren, type ReactNode, Suspense } from 'react';
 import Animated, { FadeIn, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
@@ -125,32 +128,62 @@ function ChipSlot({ children }: PropsWithChildren) {
   );
 }
 
-type ScheduleChipProps = Omit<ComponentProps<typeof ActionButton>, 'icon' | 'variant'>;
+interface ScheduleChipProps extends Omit<
+  ComponentProps<typeof Button>,
+  'children' | 'size' | 'variant'
+> {
+  icon: ReactNode;
+  label: string;
+}
+
+/** 정한 값 하나를 보이고 누르면 고치는 칩 */
+function ScheduleChip({ icon, label, ...props }: ScheduleChipProps) {
+  return (
+    <Button size="sm" variant="tertiary" accessibilityLabel={label} {...props}>
+      {icon}
+      <Button.Label>{label}</Button.Label>
+    </Button>
+  );
+}
+
+/** 칩과 같은 높이로 자리를 잡아 값을 읽은 뒤 칩 줄이 밀리지 않게 한다 */
+function ScheduleChipLoading() {
+  return <Skeleton className="h-9 w-24 rounded-full" />;
+}
+ScheduleChip.Loading = ScheduleChipLoading;
+
+function ScheduleChipIcon({
+  Icon,
+  colorClassName = 'text-muted',
+}: {
+  Icon: StyledIcon;
+  colorClassName?: string;
+}) {
+  const fontScaledSize = useFontScaledSize();
+  // 칩 줄이 좁아 글자보다 덜 커진다
+  const size = fontScaledSize(16, 0.3);
+
+  return <Icon width={size} height={size} colorClassName={colorClassName} />;
+}
+ScheduleChip.Icon = ScheduleChipIcon;
+
+type ValueLabelProps = Omit<ScheduleChipProps, 'icon'>;
 
 /** 날짜 칩의 모양. 값만 받아 새 기능 소개의 예시 장면도 같은 칩을 그린다 */
-function TodoScheduleChipsDateLabel(props: ScheduleChipProps) {
-  return (
-    <ActionButton
-      variant="filled"
-      icon={<ActionButton.Icon Icon={CalendarIcon} colorClassName="text-gray-7" />}
-      {...props}
-    />
-  );
+function TodoScheduleChipsDateLabel(props: ValueLabelProps) {
+  return <ScheduleChip icon={<ScheduleChip.Icon Icon={CalendarIcon} />} {...props} />;
 }
 TodoScheduleChips.DateLabel = TodoScheduleChipsDateLabel;
 
-interface TimeLabelProps extends ScheduleChipProps {
+interface TimeLabelProps extends ValueLabelProps {
   /** 미리 알림을 껐다. 울리지 않을 때만 알린다 */
   isMuted?: boolean;
 }
 
 function TodoScheduleChipsTimeLabel({ isMuted = false, ...props }: TimeLabelProps) {
   return (
-    <ActionButton
-      variant="filled"
-      icon={
-        <ActionButton.Icon Icon={isMuted ? BellOffIcon : ClockIcon} colorClassName="text-gray-7" />
-      }
+    <ScheduleChip
+      icon={<ScheduleChip.Icon Icon={isMuted ? BellOffIcon : ClockIcon} />}
       {...props}
     />
   );
@@ -213,7 +246,7 @@ function TodoScheduleChipsTime<TValue extends TodoScheduleChipsValue>({
   }
   // 설정을 읽는 동안 다른 표기로 먼저 보였다가 바뀌지 않게 카테고리 칩과 같은 자리 잡기를 보인다
   if (preference == null && !isFetched) {
-    return <ActionButton.Loading />;
+    return <ScheduleChip.Loading />;
   }
 
   const label = formatHHmmTime(scheduledTime, selectTimeFormat(preference), dateFormatContext);
@@ -276,14 +309,18 @@ function TodoScheduleChipsPriority<TValue extends TodoScheduleChipsValue>({
   };
 
   return (
-    <ActionButton
-      variant="filled"
-      icon={<ActionButton.Icon Icon={FlagFilledIcon} colorClassName={style.foreground} />}
-      label={style.code}
-      labelClassName={style.foreground}
+    <Button
+      size="sm"
+      variant="tertiary"
       accessibilityLabel={t('priority.accessibility', { value: t(`priority.${priority}`) })}
       onPress={handlePress}
-    />
+    >
+      <ScheduleChip.Icon Icon={FlagFilledIcon} colorClassName={style.foreground} />
+      {/* Button.Label은 크기와 글자색을 함께 바꾸지 못한다(heroui가 앱 크기 이름을 색으로 읽는다) */}
+      <Text size="b3" weight="bold" className={style.foreground}>
+        {style.code}
+      </Text>
+    </Button>
   );
 }
 TodoScheduleChips.Priority = TodoScheduleChipsPriority;
@@ -309,9 +346,8 @@ function TodoScheduleChipsRepeat<TValue extends TodoScheduleChipsValue>({
   };
 
   return (
-    <ActionButton
-      variant="filled"
-      icon={<ActionButton.Icon Icon={RepeatIcon} colorClassName="text-gray-7" />}
+    <ScheduleChip
+      icon={<ScheduleChip.Icon Icon={RepeatIcon} />}
       label={formatRepeatSummary(value.repeat, todayKey, dateFormatContext)}
       onPress={handlePress}
     />
@@ -328,15 +364,16 @@ function TodoScheduleChipsVisibility<TValue extends TodoScheduleChipsValue>({
   const isPrivate = isPrivateVisibility(value.visibility);
 
   return (
-    <ActionButton
-      variant="filled"
-      isIconOnly={!isPrivate}
-      icon={
-        <ActionButton.Icon Icon={isPrivate ? LockIcon : FriendsIcon} colorClassName="text-gray-7" />
-      }
-      label={isPrivate ? t('chip.private') : t('chip.public')}
+    <Button
+      size="sm"
+      variant="tertiary"
+      className={cn(!isPrivate && 'min-w-9 px-0')}
+      accessibilityLabel={isPrivate ? t('chip.private') : t('chip.public')}
       onPress={() => onChange({ ...value, visibility: getToggledVisibility(value.visibility) })}
-    />
+    >
+      <ScheduleChip.Icon Icon={isPrivate ? LockIcon : FriendsIcon} />
+      {isPrivate && <Button.Label>{t('chip.private')}</Button.Label>}
+    </Button>
   );
 }
 TodoScheduleChips.Visibility = TodoScheduleChipsVisibility;
@@ -347,7 +384,7 @@ function TodoScheduleChipsCategory<TValue extends TodoScheduleChipsValue>(
 ) {
   return (
     <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
-      <Suspense fallback={<ActionButton.Loading />}>
+      <Suspense fallback={<ScheduleChip.Loading />}>
         <CategoryChip {...props} />
       </Suspense>
     </QueryErrorBoundary>
@@ -456,11 +493,10 @@ function CategoryChip<TValue extends TodoScheduleChipsValue>({
   };
 
   return (
-    <ActionButton
-      variant="filled"
+    <ScheduleChip
       icon={
         <Box
-          className={cn('size-2 rounded-full', category == null && 'bg-gray-5')}
+          className={cn('size-2 rounded-full', category == null && 'bg-outline')}
           style={category == null ? undefined : { backgroundColor: category.color }}
         />
       }

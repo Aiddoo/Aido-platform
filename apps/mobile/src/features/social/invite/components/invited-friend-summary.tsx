@@ -44,7 +44,7 @@ export function InvitedFriendSummary() {
           <TextButton
             testID="invitees-see-all"
             variant="arrow"
-            size="small"
+            size="sm"
             onPress={openInvitedFriends}
           >
             {t('friendList.seeAll', { count: invitedFriendSummary.totalCount })}

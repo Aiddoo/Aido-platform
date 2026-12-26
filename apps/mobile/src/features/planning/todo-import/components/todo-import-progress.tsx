@@ -94,13 +94,13 @@ export function TodoImportProgress() {
       <TodoImportProgress.Meter ratio={view.ratio} />
 
       <TodoImportFailureAlert />
-      {!isOnline && <InlineAlert status="warning" title={t('progress.offline')} />}
+      {!isOnline && <InlineAlert status="danger" title={t('progress.offline')} />}
       {view.pauseReason === 'interrupted' && (
         <InlineAlert
-          status="warning"
+          status="danger"
           title={t('progress.paused')}
           action={
-            <Button size="small" variant="weak" display="inline" onPress={handleResumePress}>
+            <Button size="sm" variant="secondary" onPress={handleResumePress}>
               {t('progress.resume')}
             </Button>
           }
@@ -109,13 +109,13 @@ export function TodoImportProgress() {
       {/* 권한이 꺼진 채 다시 시도하면 같은 자리에서 멈추므로 설정으로 보낸다. 켜고 돌아오면 앱이 이어 간다 */}
       {view.pauseReason === 'permission' && (
         <InlineAlert
-          status="warning"
+          status="danger"
           title={t('progress.pausedPermission')}
           // 설정 화면이 없는 기기(Mac)는 글로 가는 길만 보인다
           description={appSettings.canOpen ? undefined : t('permission.deniedDescriptionMac')}
           action={
             appSettings.canOpen ? (
-              <Button size="small" variant="weak" display="inline" onPress={appSettings.open}>
+              <Button size="sm" variant="secondary" onPress={appSettings.open}>
                 {t('permission.openSettings')}
               </Button>
             ) : undefined
@@ -127,7 +127,6 @@ export function TodoImportProgress() {
       )}
       {view.canStop && (
         <TextButton
-          size="medium"
           className="self-center"
           isDisabled={cancelImport.isPending}
           onPress={handleCancelPress}

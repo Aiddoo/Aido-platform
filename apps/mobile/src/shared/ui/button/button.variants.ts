@@ -1,71 +1,44 @@
 import { tv } from '@src/shared/utils/tv';
 
-export const highlightVariants = tv({
+export const buttonVariants = tv({
   variants: {
-    radius: {
-      sm: 'rounded-md',
-      md: 'rounded-lg',
-      lg: 'rounded-xl',
-      full: 'rounded-full',
+    // heroui의 secondary는 회색 면이라 연한 주황으로 바꾼다
+    variant: {
+      primary: 'bg-accent',
+      secondary: 'bg-accent-soft',
+      tertiary: 'bg-default',
+      danger: 'bg-danger',
     },
-  },
-  defaultVariants: {
-    radius: 'lg',
+    size: {
+      sm: 'h-auto min-h-9 rounded-full px-3.5 py-1',
+      md: 'h-auto min-h-11 rounded-field px-3.5 py-1.5',
+      lg: 'h-auto min-h-13.5 rounded-field px-4 py-2',
+    },
+    // heroui는 버튼 전체를 0.5로 흐려 면이 흰 바탕과 1.12:1이 된다. 면은 또렷하게 두고 글자만 흐린다
+    hasDisabledFace: { true: 'bg-track disabled:opacity-100' },
+    isLoading: { true: 'disabled:opacity-100' },
   },
 });
 
-export const buttonVariants = tv({
-  base: 'gap-0 disabled:opacity-100',
-
+// heroui가 `text-b3`을 색으로 읽어 글자색 클래스와 함께 주면 하나가 사라진다. 색은 heroui 변형이 정하게 둔다
+export const buttonLabelVariants = tv({
+  base: 'shrink text-center',
   variants: {
     size: {
-      small: 'h-8 px-3',
-      medium: 'h-10 px-4',
-      large: 'h-12 px-5',
-      xlarge: 'h-14 px-6',
+      sm: 'font-bold text-b3',
+      md: 'font-semibold text-b3',
+      lg: 'font-bold',
     },
-    radius: {
-      sm: 'rounded-md',
-      md: 'rounded-lg',
-      lg: 'rounded-xl',
-      full: 'rounded-full',
-    },
-    display: {
-      inline: '',
-      block: 'self-stretch',
-      full: 'w-full',
-    },
-    variant: {
-      fill: '',
-      weak: '',
-    },
-    color: {
-      primary: '',
-      danger: '',
-      dark: '',
-    },
-    isDisabled: {
-      true: '',
-    },
+    // `track` 면 위에서 라이트 5.43:1, 다크 6.08:1이다. heroui 기본 0.5는 라이트가 3.03:1이라 모자란다
+    isDisabled: { true: 'opacity-70' },
   },
+});
 
-  compoundVariants: [
-    { variant: 'fill', color: 'primary', className: 'bg-main' },
-    { variant: 'fill', color: 'danger', className: 'bg-error' },
-    { variant: 'fill', color: 'dark', className: 'bg-gray-9 dark:bg-gray-3' },
-    { variant: 'weak', color: 'primary', className: 'bg-main/5 dark:bg-main/20' },
-    { variant: 'weak', color: 'danger', className: 'bg-error/5 dark:bg-error/20' },
-    { variant: 'weak', color: 'dark', className: 'bg-gray-9/5 dark:bg-gray-9/20' },
-    { variant: 'fill', color: 'primary', isDisabled: true, className: 'bg-gray-5 dark:bg-gray-4' },
-    { variant: 'fill', color: 'danger', isDisabled: true, className: 'bg-gray-5 dark:bg-gray-4' },
-    { variant: 'fill', color: 'dark', isDisabled: true, className: 'bg-gray-7 dark:bg-gray-4' },
-  ],
-
-  defaultVariants: {
-    size: 'xlarge',
-    radius: 'lg',
-    display: 'full',
-    variant: 'fill',
-    color: 'primary',
+/** 간격은 heroui가 버튼에 주는 값과 같다. 기다리는 동안은 폭을 지키려고 지우지 않고 숨긴다 */
+export const buttonContentVariants = tv({
+  base: 'shrink grow flex-row items-center justify-center',
+  variants: {
+    size: { sm: 'gap-1.5', md: 'gap-2', lg: 'gap-2.5' },
+    isLoading: { true: 'opacity-0' },
   },
 });

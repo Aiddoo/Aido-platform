@@ -32,7 +32,7 @@ export function TodoTimePushNotice({ isTimed }: TodoTimePushNoticeProps) {
         ·
       </Text>
       <TextButton
-        size="small"
+        size="sm"
         variant="underline"
         isDisabled={isPending}
         onPress={() => runStep(PUSH_PERMISSION_STEP.OPEN_SETTINGS)}

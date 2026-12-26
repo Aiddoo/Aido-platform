@@ -161,7 +161,6 @@ function NudgeThanksBottomSheetRecipients({ onClose }: { onClose: () => void }) 
         {t('todo:interaction.thanksSelectionHint')}
       </Text>
       <Button
-        color="primary"
         isLoading={sendThanks.isPending}
         onPress={() => {
           if (preview.throughNudgeId != null) {

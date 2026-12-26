@@ -173,13 +173,13 @@ function ReplyButton({ value, isSelected, ...props }: ReplyButtonProps) {
   return (
     <Button
       {...props}
-      color={isSelected ? 'primary' : 'dark'}
-      variant="weak"
-      size="large"
-      className={cn('border', isSelected ? 'border-main' : 'border-gray-2 bg-white')}
-      accessibilityState={{ selected: isSelected, disabled: props.isDisabled }}
+      className={cn(
+        'border',
+        isSelected ? 'border-accent bg-accent-soft' : 'border-separator bg-background',
+      )}
+      accessibilityState={{ selected: isSelected }}
     >
-      <HStack gap={12} align="center" className={cn('w-full', props.isDisabled && 'opacity-40')}>
+      <HStack gap={12} align="center" className={cn('w-full', props.isDisabled && 'opacity-50')}>
         <Icon width={fontScaledSize(20)} height={fontScaledSize(20)} colorClassName="text-main" />
         <Text size="b3" color={isSelected ? 'accent' : 'default'} className="flex-1">
           {t(NUDGE_REPLY_LABEL_KEYS[value])}

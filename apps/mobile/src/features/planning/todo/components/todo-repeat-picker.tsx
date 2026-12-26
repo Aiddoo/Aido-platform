@@ -439,10 +439,8 @@ function TodoRepeatPickerPeriodFooter({ form, value, onChange }: RepeatPeriodFoo
           />
           {value.repeat != null && (
             <Button
-              size="small"
-              variant="weak"
-              color="danger"
-              display="inline"
+              size="sm"
+              variant="tertiary"
               onPress={() => onChange({ startDate: value.startDate, repeat: null })}
             >
               {t('common:actions.delete')}

@@ -1,7 +1,8 @@
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTranslation } from '@src/shared/i18n';
-import { HStack, LabelChip, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { formatCount, formatPercent } from '@src/shared/utils/number-format';
+import { Chip } from 'heroui-native';
 import type { ReactNode } from 'react';
 import { match } from 'ts-pattern';
 
@@ -33,13 +34,11 @@ export function CompletionRateHeadline({ report }: CompletionRateHeadlineProps) 
           <RateRow
             rate={formatPercent(completionRate, locale)}
             changeChip={
-              <LabelChip
-                color="success"
-                pointerEvents="none"
-                label={t('report.headline.improved', {
-                  points: formatCount(changePoints, locale),
-                })}
-              />
+              <Chip size="sm" variant="soft" color="success" pointerEvents="none">
+                <Chip.Label>
+                  {t('report.headline.improved', { points: formatCount(changePoints, locale) })}
+                </Chip.Label>
+              </Chip>
             }
           />
         ))
@@ -47,13 +46,11 @@ export function CompletionRateHeadline({ report }: CompletionRateHeadlineProps) 
           <RateRow
             rate={formatPercent(completionRate, locale)}
             changeChip={
-              <LabelChip
-                color="default"
-                pointerEvents="none"
-                label={t('report.headline.declined', {
-                  points: formatCount(changePoints, locale),
-                })}
-              />
+              <Chip size="sm" variant="soft" color="default" pointerEvents="none">
+                <Chip.Label>
+                  {t('report.headline.declined', { points: formatCount(changePoints, locale) })}
+                </Chip.Label>
+              </Chip>
             }
           />
         ))
@@ -61,11 +58,9 @@ export function CompletionRateHeadline({ report }: CompletionRateHeadlineProps) 
           <RateRow
             rate={formatPercent(completionRate, locale)}
             changeChip={
-              <LabelChip
-                color="default"
-                pointerEvents="none"
-                label={t('report.headline.unchanged')}
-              />
+              <Chip size="sm" variant="soft" color="default" pointerEvents="none">
+                <Chip.Label>{t('report.headline.unchanged')}</Chip.Label>
+              </Chip>
             }
           />
         ))

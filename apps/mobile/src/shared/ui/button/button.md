@@ -1,149 +1,89 @@
 # Button
 
-사용자 액션을 트리거하는 버튼 컴포넌트입니다.
-
-heroui `Button`(`feedbackVariant="scale"`) 위에 앱의 높이 4종, 색, `isLoading`을 얹은 얇은 확장이다. role `button`과 `accessibilityState.disabled`는 heroui가 넣는다. 크기·색·모서리는 `className`이 heroui 기본 클래스를 덮는다(Uniwind는 같은 우선순위면 뒤에 온 클래스가 이긴다). 눌림은 기존과 같은 옅은 회색 하이라이트이고, 비활성은 회색 면 + 글자 흐림이라 heroui의 비활성 투명도는 `disabled:opacity-100`으로 끈다.
-
-문자열 글자는 폭이 정해진 버튼(`block`·`full`)에서 버튼 폭을 모두 쓰고 가운데 맞춘다(`flex-1`). 글자 폭에 꼭 맞춘 칸은 Android가 큰 글꼴에서 마지막 글자를 다음 줄로 넘기고, 버튼의 고정 높이가 그 줄을 가려 글자가 잘려 보인다. `inline`은 버튼 폭이 곧 글자 폭이라 그대로다.
+일을 시키는 버튼이다. heroui `Button`에 우리 면 색과 높이, 기다리는 표시를 더했다. 글자만 있는 조용한 버튼은 `TextButton`, 아이콘만 있는 버튼은 `IconButton`이다.
 
 ## 사용법
 
 ```tsx
-import { Button } from '@src/shared/ui';
+<Button onPress={save}>{t('actions.save')}</Button>
+<Button size="sm" variant="secondary" onPress={accept}>{t('list.accept')}</Button>
+<Button isLoading={mutation.isPending} onPress={submit}>{t('actions.submit')}</Button>
 
-// 기본 사용 - 텍스트만
-<Button>버튼</Button>
-
-// 아이콘 + 텍스트
-<Button>
-  <HStack gap={8}>
-    <Icon />
-    <Text>버튼</Text>
-  </HStack>
+<Button variant="tertiary" onPress={copy}>
+  <CopyIcon width={iconSize} height={iconSize} colorClassName="text-foreground" />
+  <Button.Label>{t('actions.copy')}</Button.Label>
 </Button>
-
-// 아이콘만 (접근성을 위해 aria-label 필수)
-<Button aria-label="좋아요"><HeartIcon /></Button>
 ```
 
-## KeyboardAdaptiveButton
-
-키보드 상태에 따라 하단 버튼의 여백과 모서리를 자동으로 조정하는 컴포넌트입니다.
-
-### 사용법
-
-```tsx
-import { KeyboardAdaptiveButton } from '@src/shared/ui';
-
-<KeyboardAdaptiveButton onPress={handleSubmit}>회원가입</KeyboardAdaptiveButton>;
-```
-
-### 동작 방식
-
-- 키보드 닫힘: 좌우 패딩과 하단 안전영역 여백 적용, 둥근 모서리
-- 키보드 열림: 패딩 제거, 하단에 꽉 차는 직사각형 버튼
-- 가로 safe area(iPhone Duo 세로 레일)는 키보드 상태와 무관하게 항상 비운다. 그래서 부모에 가로 `SafeAreaView`를 두지 않는다
-- `FormScrollView`·`FormStepLayout`의 `footer`로 넘긴다. 버튼이 키보드가 열렸을 때의 제 높이를 알리고, 레이아웃이 포커스한 칸 전체를 그 위로 올린다
+글자만 넣으면 `Button.Label`로 감싸진다. 아이콘과 나란히 둘 때는 `Button.Label`을 직접 쓴다. 색과 크기는 버튼이 정한다.
 
 ## Props
 
-| Prop         | 타입                                         | 기본값      | 설명                                         |
-| ------------ | -------------------------------------------- | ----------- | -------------------------------------------- |
-| `children`   | `ReactNode`                                  | -           | 버튼 내용. 문자열이면 자동으로 Text로 감싸짐 |
-| `size`       | `'small' \| 'medium' \| 'large' \| 'xlarge'` | `'xlarge'`  | 버튼 크기                                    |
-| `variant`    | `'fill' \| 'weak'`                           | `'fill'`    | 버튼 스타일                                  |
-| `color`      | `'primary' \| 'danger' \| 'dark'`            | `'primary'` | 버튼 색상                                    |
-| `display`    | `'inline' \| 'block' \| 'full'`              | `'full'`    | 버튼 너비                                    |
-| `radius`     | `'sm' \| 'md' \| 'lg' \| 'full'`             | `'lg'`      | 모서리 둥글기                                |
-| `isLoading`  | `boolean`                                    | `false`     | 로딩 상태                                    |
-| `isDisabled` | `boolean`                                    | `false`     | 비활성화 상태                                |
-| `className`  | `string`                                     | -           | 추가 스타일                                  |
+heroui `Button`의 속성을 그대로 받는다. 누르는 느낌(`animation`, `feedbackVariant`)과 `background`, `isIconOnly`는 뺐다.
 
-## 크기 (size)
+| Prop        | 타입                                                 | 기본값      | 설명                                                |
+| ----------- | ---------------------------------------------------- | ----------- | --------------------------------------------------- |
+| `variant`   | `'primary' \| 'secondary' \| 'tertiary' \| 'danger'` | `'primary'` | 아래 표                                             |
+| `size`      | `'sm' \| 'md' \| 'lg'`                               | `'lg'`      | 아래 표                                             |
+| `isLoading` | `boolean`                                            | `false`     | 색과 폭을 지키고 글자 자리에 돌아가는 표시를 보인다 |
 
-| Size     | 높이        | 패딩 | 폰트 크기 |
-| -------- | ----------- | ---- | --------- |
-| `small`  | 32px (h-8)  | px-3 | e1        |
-| `medium` | 40px (h-10) | px-4 | b4        |
-| `large`  | 48px (h-12) | px-5 | b4        |
-| `xlarge` | 56px (h-14) | px-6 | b3        |
+| `variant`   | 면        | 쓰는 곳                          |
+| ----------- | --------- | -------------------------------- |
+| `primary`   | 주황      | 화면의 주 행동 하나              |
+| `secondary` | 연한 주황 | 주 행동이 아니지만 권하는 행동   |
+| `tertiary`  | 회색      | 그 밖의 행동, 목록의 거절과 취소 |
+| `danger`    | 빨강      | 되돌릴 수 없는 일의 마지막 확인  |
 
-```tsx
-<Button size="small">Small</Button>
-<Button size="medium">Medium</Button>
-<Button size="large">Large</Button>
-<Button size="xlarge">XLarge</Button>
-```
+| `size` | 보이는 높이 | 누르는 높이 | 쓰는 곳                    |
+| ------ | ----------- | ----------- | -------------------------- |
+| `sm`   | 36          | 44          | 목록 줄 끝, 카드와 안내 줄 |
+| `md`   | 44          | 44          | 화면 중간                  |
+| `lg`   | 54          | 54          | 화면과 시트 아래           |
 
-## 스타일 (variant)
+## 동작
 
-### fill
+- 높이는 최소값이다. 글이 길거나 글자가 크면 두 줄이 되며 버튼이 늘어난다. `h-*`로 높이를 못 박지 않는다.
+- 폭은 부모가 정한다. 세로로 쌓으면 가득 차고 가로로 놓으면 글자만큼이다. 줄이려면 `className="self-start"`를 준다.
+- 기다리는 동안은 눌리지 않고 스크린 리더에 바쁨으로 읽힌다.
+- 누를 수 없는 버튼은 면이 `track`으로 바뀌고 글자만 흐려진다. 글자 대비는 라이트 5.43:1, 다크 6.08:1이다.
 
-배경색이 채워진 기본 스타일입니다. 텍스트는 흰색입니다.
+## ButtonGroup
+
+버튼 두 개를 같은 폭으로 둔다. 권하는 버튼이 오른쪽이고, 가장 큰 글자에서는 위아래로 쌓으며 권하는 버튼이 위로 온다.
 
 ```tsx
-<Button variant="fill" color="primary">Primary</Button>
-<Button variant="fill" color="danger">Danger</Button>
-<Button variant="fill" color="dark">Dark</Button>
+<ButtonGroup
+  primary={<Button onPress={save}>{t('actions.save')}</Button>}
+  secondary={
+    <Button variant="tertiary" onPress={close}>
+      {t('actions.cancel')}
+    </Button>
+  }
+/>
 ```
 
-### weak
+## ActionBar
 
-배경색이 연한 스타일입니다. 텍스트는 배경색과 같은 계열입니다.
+읽고 누르기만 하는 화면의 아래 버튼 자리다. 버튼, `ButtonGroup`, 버튼과 `TextButton`을 넣는다. 스크롤 밖 아래에 둔다. `Box`의 속성을 그대로 받고 `gap`의 기본값은 8이다.
 
 ```tsx
-<Button variant="weak" color="primary">Primary Weak</Button>
-<Button variant="weak" color="danger">Danger Weak</Button>
-<Button variant="weak" color="dark">Dark Weak</Button>
+<ActionBar>
+  <Button onPress={done}>{t('welcome.done')}</Button>
+</ActionBar>
 ```
 
-## 너비 (display)
+- 옆 16, 아래는 안전 영역 + 8을 띄운다. 안전 영역이 없으면 16이다. `KeyboardAdaptiveButton`과 같은 자리에 온다.
+- 넓은 화면에서는 읽기 폭(`ReadableContent`)에서 멈춘다. 부모에 아래와 가로 `SafeAreaView`를 두지 않는다.
 
-| Display  | 설명                           | CSS            |
-| -------- | ------------------------------ | -------------- |
-| `inline` | 콘텐츠 크기만큼                | 없음           |
-| `block`  | 부모 컨테이너 너비에 맞게 확장 | `self-stretch` |
-| `full`   | 전체 너비                      | `w-full`       |
+## KeyboardAdaptiveButton
+
+입력 칸이 있는 화면의 아래 버튼이다. `Button`의 속성에서 모양(`size`, `className`, `style`)만 뺐다. `FormScrollView`와 `FormStepLayout`의 `footer`로 넘긴다.
 
 ```tsx
-<Button display="inline">Inline</Button>
-<Button display="block">Block</Button>
-<Button display="full">Full</Button>
+<KeyboardAdaptiveButton onPress={submit}>{t('signUp.submit')}</KeyboardAdaptiveButton>
 ```
 
-## 상태
-
-### 로딩 상태
-
-`isLoading`이 `true`면 스피너가 표시되고 버튼이 비활성화됩니다.
-
-```tsx
-<Button isLoading>저장 중...</Button>
-```
-
-### 비활성화 상태
-
-`isDisabled`가 `true`면 버튼이 비활성화되고 면이 회색으로, 글자가 흐리게 바뀝니다.
-
-```tsx
-<Button isDisabled>비활성화</Button>
-```
-
-## 접근성
-
-아이콘만 있는 버튼이나 설명이 부족한 버튼에는 `aria-label`을 추가하세요.
-
-```tsx
-// 아이콘만 있을 때
-<Button aria-label="좋아요 표시"><HeartIcon /></Button>
-
-// 추가 설명이 필요할 때
-<Button aria-label="계정 삭제 - 주의 필요" color="danger">삭제</Button>
-
-// 로딩 중 추가 정보
-<Button isLoading aria-label="데이터 저장 중">저장</Button>
-```
-
-## 글자 스타일
-
-`children`이 문자열이면 `size`의 글꼴, `variant`의 색(`fill`은 흰색·다크는 `text-gray-9`, `weak`는 같은 계열 `text-main`·`text-error`·`text-gray-9`), `semibold`를 자동으로 붙인다. 아이콘과 글자를 섞을 때는 `HStack`과 `Text`로 직접 구성한다.
+- 키보드가 닫히면 옆 16, 아래는 안전 영역 + 8을 띄우고 모서리가 둥글다.
+- 키보드가 열리면 따라 올라가 화면 폭을 채운다. `enabled={false}`면 따라가지 않는다.
+- 가로 안전 영역은 늘 스스로 비운다. 부모에 가로 `SafeAreaView`를 두지 않는다.
+- 키보드가 열렸을 때의 높이를 폼에 알려, 폼이 고른 칸 전체를 버튼 위로 올린다.

@@ -51,7 +51,7 @@ function Notice({ message, actionLabel, isActionDisabled = false, onAction }: No
       <Text size="b4" align="center" className="shrink text-on-sky/85">
         {message}
       </Text>
-      <TextButton size="small" isDisabled={isActionDisabled} onPress={onAction}>
+      <TextButton size="sm" isDisabled={isActionDisabled} onPress={onAction}>
         {actionLabel}
       </TextButton>
     </HStack>

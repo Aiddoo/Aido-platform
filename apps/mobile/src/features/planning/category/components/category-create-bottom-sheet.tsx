@@ -80,7 +80,6 @@ export function CategoryCreateBottomSheet(props: CategoryCreateBottomSheetProps)
           // 추가하면 시트가 내려가는 동안에도 같은 이름이 남아 있다. 그동안 다시 보내지 않는다
           render={({ isValid, isSubmitting, isSubmitSuccessful }) => (
             <Button
-              size="large"
               isDisabled={!isValid}
               onPress={() => handleSavePress(isSubmitting || isSubmitSuccessful)}
               isLoading={isSubmitting || isSubmitSuccessful}

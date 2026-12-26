@@ -26,7 +26,6 @@ import {
   Box,
   Button,
   HStack,
-  LabelChip,
   QueryErrorBoundary,
   QueryErrorFallback,
   Result,
@@ -49,7 +48,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
-import { RadioGroup, Separator } from 'heroui-native';
+import { Chip, RadioGroup, Separator } from 'heroui-native';
 import { type ComponentProps, Fragment, type ReactNode, Suspense } from 'react';
 import { Controller, useForm, type UseFormReturn, useFormState, useWatch } from 'react-hook-form';
 import { match } from 'ts-pattern';
@@ -282,7 +281,7 @@ function RescheduleTodoListItem({
       </HStack>
       {children}
       <Box className="items-start">
-        <TextButton size="small" onPress={onExclude}>
+        <TextButton size="sm" onPress={onExclude}>
           {t('reschedule.exclude')}
         </TextButton>
       </Box>
@@ -360,7 +359,9 @@ function RescheduleTimeInputItem({
       description={description}
       badge={
         option.isRecommended && (
-          <LabelChip color="accent" label={t('reschedule.recommended')} pointerEvents="none" />
+          <Chip size="sm" variant="soft" pointerEvents="none">
+            <Chip.Label>{t('reschedule.recommended')}</Chip.Label>
+          </Chip>
         )
       }
       {...props}
@@ -537,8 +538,6 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
 
   return (
     <Button
-      display="full"
-      size="xlarge"
       isLoading={isSubmitting}
       // 옮기고 닫히는 동안에도 값이 남아 다시 눌리므로 성공한 뒤에는 꺼 둔다
       isDisabled={targetCount === 0 || isSubmitSuccessful}
@@ -552,10 +551,6 @@ function RescheduleSubmitButton({ form, onDone }: RescheduleSubmitButtonProps) {
 function RescheduleSubmitButtonLoading() {
   const { t } = useTranslation('weather');
 
-  return (
-    <Button display="full" size="xlarge" isDisabled>
-      {t('reschedule.submit', { count: 0 })}
-    </Button>
-  );
+  return <Button isDisabled>{t('reschedule.submit', { count: 0 })}</Button>;
 }
 RescheduleSubmitButton.Loading = RescheduleSubmitButtonLoading;

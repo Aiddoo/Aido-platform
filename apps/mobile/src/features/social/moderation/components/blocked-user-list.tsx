@@ -17,7 +17,6 @@ import {
   useConfirmDialog,
   VStack,
 } from '@src/shared/ui';
-import { getTouchTargetInset } from '@src/shared/ui';
 import { useMutation, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
@@ -27,9 +26,6 @@ import type { BlockedUser } from '../domains/user-block.model';
 import { useUnblockUserMutationOptions } from '../queries/moderation.mutations';
 import { useGetBlockedUsersInfiniteQueryOptions } from '../queries/moderation.queries';
 
-/** `Button` small 높이(h-8) */
-const UNBLOCK_BUTTON_HEIGHT = 32;
-const UNBLOCK_BUTTON_HIT_SLOP = getTouchTargetInset(UNBLOCK_BUTTON_HEIGHT);
 const LOADING_ROW_COUNT = 6;
 /** `SettingsScreenLayout`과 같은 위아래 여백. 가상 목록이라 내용에 둔다 */
 const BLOCKED_USER_LIST_CONTENT_STYLE = { paddingTop: 20, paddingBottom: 16 };
@@ -128,11 +124,8 @@ function BlockedUserListUnblockButton({
 
   return (
     <Button
-      variant="weak"
-      color="dark"
-      size="small"
-      display="inline"
-      hitSlop={UNBLOCK_BUTTON_HIT_SLOP}
+      variant="tertiary"
+      size="sm"
       isLoading={unblockUser.isPending}
       onPress={handleUnblock}
       testID={`blocked-user-unblock-${userId}`}
@@ -154,7 +147,7 @@ function BlockedUserListLoading() {
             <ListRow
               left={<Skeleton className="size-10 rounded-full" />}
               contents={<ListRow.Texts.Loading type="2RowTypeA" />}
-              right={<Skeleton className="h-8 w-[72px] rounded-full" />}
+              right={<Skeleton className="h-9 w-[72px] rounded-full" />}
               horizontalPadding="medium"
             />
           </Fragment>

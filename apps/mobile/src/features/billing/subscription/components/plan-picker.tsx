@@ -253,16 +253,8 @@ function PlanChip({
   ...props
 }: Omit<ComponentProps<typeof Chip>, 'variant' | 'className' | 'pointerEvents'>) {
   return (
-    <Chip
-      size="sm"
-      variant="soft"
-      className="self-center bg-main/10"
-      pointerEvents="none"
-      {...props}
-    >
-      <Text size="e2" weight="bold" color="accent">
-        {children}
-      </Text>
+    <Chip size="sm" variant="soft" className="self-center" pointerEvents="none" {...props}>
+      <Chip.Label>{children}</Chip.Label>
     </Chip>
   );
 }

@@ -162,9 +162,7 @@ function BlockedFeatureCard({
       testID="paywall-blocked-feature"
     >
       <Chip size="sm" variant="soft" className="self-start bg-white dark:bg-gray-2">
-        <Text size="e1" weight="semibold" color="accent">
-          {t(BLOCKED_LABEL_KEYS[feature])}
-        </Text>
+        <Chip.Label>{t(BLOCKED_LABEL_KEYS[feature])}</Chip.Label>
       </Chip>
 
       <HStack gap={12} className="items-center">

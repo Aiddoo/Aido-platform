@@ -418,7 +418,7 @@ describe('ForgotPasswordScreen', () => {
 
       // Then
       expect(await screen.findByText(EMAIL_STEP_TITLE)).toBeTruthy();
-      expect(screen.queryByRole('button', { name: '다음' })).toBeNull();
+      expect(screen.getByRole('button', { name: '다음' })).toBeBusy();
       expect(httpClient.post).toHaveBeenCalledTimes(2);
 
       // When
@@ -427,7 +427,7 @@ describe('ForgotPasswordScreen', () => {
       });
 
       // Then
-      expect(await screen.findByRole('button', { name: '다음' })).toBeEnabled();
+      await waitFor(() => expect(screen.getByRole('button', { name: '다음' })).toBeEnabled());
     });
 
     it('재설정을 기다리는 사이 떠났으면 끝나도 로그인 화면으로 바꾸지 않는다', async () => {

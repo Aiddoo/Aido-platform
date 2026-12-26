@@ -21,4 +21,4 @@ heroui `Menu`의 `Portal`·`Overlay`·`Content`를 한데 묶고 앱 메뉴 겉�
 
 - `presentation`은 `popover`로 고정이다. 바텀시트 메뉴는 이 부품이 아니다.
 - 기본 `placement="bottom"`, `align="end"`이고 `Menu.Content` props로 바꿀 수 있다.
-- 안의 글자는 앱 `Text`로 넣는다(`MenuActionItem`). `Menu.ItemTitle`에 문자열을 바로 넣지 않는다.
+- 항목은 `MenuActionItem`이다. 고르는 메뉴는 `Menu.ItemTitle`에 글자를 바로 넣는다.

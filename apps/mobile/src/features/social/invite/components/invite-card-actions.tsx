@@ -9,15 +9,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import { writeStoredValue } from '@src/shared/storage/define-stored-value';
 import { useStoredValueStorage } from '@src/shared/storage/use-stored-value';
-import {
-  Box,
-  Button,
-  ReadableContent,
-  StyledSafeAreaView,
-  Text,
-  TextButton,
-  SurfaceCard,
-} from '@src/shared/ui';
+import { ActionBar, Button, Text, TextButton, SurfaceCard } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
@@ -67,23 +59,19 @@ function InviteCardActionsGuest({
   });
 
   return (
-    <StyledSafeAreaView edges={['left', 'right', 'bottom']}>
-      <ReadableContent className="px-5 pt-3 pb-3" gap={4}>
-        <Button testID="invite-card-signup" onPress={() => continueAsGuest('/sign-up')}>
-          {t('card.signUp')}
-        </Button>
+    <ActionBar gap={12}>
+      <Button testID="invite-card-signup" onPress={() => continueAsGuest('/sign-up')}>
+        {t('card.signUp')}
+      </Button>
 
-        <Box className="items-center">
-          <TextButton
-            testID="invite-card-login"
-            size="medium"
-            onPress={() => continueAsGuest('/login')}
-          >
-            {t('card.login')}
-          </TextButton>
-        </Box>
-      </ReadableContent>
-    </StyledSafeAreaView>
+      <TextButton
+        testID="invite-card-login"
+        className="self-center"
+        onPress={() => continueAsGuest('/login')}
+      >
+        {t('card.login')}
+      </TextButton>
+    </ActionBar>
   );
 }
 InviteCardActions.Guest = InviteCardActionsGuest;
@@ -137,30 +125,28 @@ function InviteCardActionsRedeem({ inviteCode }: { inviteCode: InviteCode }) {
   });
 
   return (
-    <StyledSafeAreaView edges={['left', 'right', 'bottom']}>
-      <ReadableContent className="px-5 pt-3 pb-3" gap={12}>
-        {!isRewardExpected && (
-          <SurfaceCard className="px-4 py-3">
-            <Text size="b4" color="muted" align="center">
-              {t('card.existingAccountNote')}
-            </Text>
-          </SurfaceCard>
-        )}
+    <ActionBar gap={12}>
+      {!isRewardExpected && (
+        <SurfaceCard className="px-4 py-3">
+          <Text size="b4" color="muted" align="center">
+            {t('card.existingAccountNote')}
+          </Text>
+        </SurfaceCard>
+      )}
 
-        <Button
-          testID="invite-card-redeem"
-          onPress={handleRedeem}
-          isLoading={redeem.isPending}
-          isDisabled={redeem.isPending}
-        >
-          {isRewardExpected
-            ? t('card.redeemWithReward', {
-                count: InviteRewardPolicy.getPremiumDays(INVITEE_REWARDS),
-              })
-            : t('card.connect', { name: inviterName })}
-        </Button>
-      </ReadableContent>
-    </StyledSafeAreaView>
+      <Button
+        testID="invite-card-redeem"
+        onPress={handleRedeem}
+        isLoading={redeem.isPending}
+        isDisabled={redeem.isPending}
+      >
+        {isRewardExpected
+          ? t('card.redeemWithReward', {
+              count: InviteRewardPolicy.getPremiumDays(INVITEE_REWARDS),
+            })
+          : t('card.connect', { name: inviterName })}
+      </Button>
+    </ActionBar>
   );
 }
 InviteCardActions.Redeem = InviteCardActionsRedeem;

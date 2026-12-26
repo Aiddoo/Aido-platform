@@ -206,9 +206,7 @@ function CategoryTargetSheet({
       footer={match(view)
         .with('pick', () => undefined)
         .with('create', () => (
-          <Button size="large" onPress={confirmNewCategory}>
-            {t('common:actions.confirm')}
-          </Button>
+          <Button onPress={confirmNewCategory}>{t('common:actions.confirm')}</Button>
         ))
         .exhaustive()}
     >

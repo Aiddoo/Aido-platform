@@ -57,11 +57,11 @@ export function AccountActionButtons() {
 
   return (
     <HStack justify="center" align="center" gap={8}>
-      <TextButton size="medium" onPress={handleLogoutPress} isDisabled={isPending}>
+      <TextButton onPress={handleLogoutPress} isDisabled={isPending}>
         {t('logout.action')}
       </TextButton>
       <Separator orientation="vertical" className="h-3 bg-gray-6" />
-      <TextButton size="medium" onPress={handleWithdrawPress} isDisabled={isPending}>
+      <TextButton onPress={handleWithdrawPress} isDisabled={isPending}>
         {t('withdraw.action')}
       </TextButton>
     </HStack>

@@ -533,9 +533,8 @@ function KeepPremiumButton() {
 
   return (
     <Button
-      variant="weak"
-      size="medium"
-      display="inline"
+      variant="secondary"
+      size="md"
       accessibilityHint={t('pawPrintBoard.keepPremiumHint')}
       onPress={() => navigate('/paywall')}
     >

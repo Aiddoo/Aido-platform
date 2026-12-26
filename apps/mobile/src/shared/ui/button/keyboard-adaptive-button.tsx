@@ -4,18 +4,16 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardFooterHeightContext } from '../form-step-layout/keyboard-footer-height';
+import { getActionBarPadding } from './action-bar-padding';
 import { Button } from './button';
 import type { ButtonProps } from './button.types';
 
 const ANIMATION_DURATION_MS = 200;
-const CONTAINER_PADDING_X = 16;
-const BUTTON_RADIUS = 12;
-const DEFAULT_BOTTOM_PADDING = 16;
-/** 안전 영역 안의 탭 막대·홈 표시줄에 버튼이 붙지 않게 띄운다 */
-const SAFE_AREA_GAP = 8;
+/** 키보드가 닫혔을 때의 모서리. `rounded-field`와 같다 */
+const BUTTON_RADIUS = 14;
 
-/** 모양(둥근 모서리·여백)은 키보드에 맞춰 이 부품이 정하므로 `className`·`style`은 받지 않는다 */
-interface KeyboardAdaptiveButtonProps extends Omit<ButtonProps, 'className' | 'style'> {
+/** 모양(높이·둥근 모서리·여백)은 키보드에 맞춰 이 부품이 정한다 */
+interface KeyboardAdaptiveButtonProps extends Omit<ButtonProps, 'className' | 'size' | 'style'> {
   /** 키보드를 따라 올라갈지. `KeyboardStickyView`의 같은 이름 prop으로 넘긴다 */
   enabled?: boolean;
 }
@@ -36,17 +34,16 @@ export function KeyboardAdaptiveButton({
     },
   });
 
-  const restingBottomPadding =
-    insets.bottom > 0 ? insets.bottom + SAFE_AREA_GAP : DEFAULT_BOTTOM_PADDING;
+  const restingPadding = getActionBarPadding(insets);
 
   const containerStyle = useAnimatedStyle(() => ({
-    paddingLeft: withTiming(insets.left + (isKeyboardOpen.get() ? 0 : CONTAINER_PADDING_X), {
+    paddingLeft: withTiming(isKeyboardOpen.get() ? insets.left : restingPadding.paddingLeft, {
       duration: ANIMATION_DURATION_MS,
     }),
-    paddingRight: withTiming(insets.right + (isKeyboardOpen.get() ? 0 : CONTAINER_PADDING_X), {
+    paddingRight: withTiming(isKeyboardOpen.get() ? insets.right : restingPadding.paddingRight, {
       duration: ANIMATION_DURATION_MS,
     }),
-    paddingBottom: withTiming(isKeyboardOpen.get() ? 0 : restingBottomPadding, {
+    paddingBottom: withTiming(isKeyboardOpen.get() ? 0 : restingPadding.paddingBottom, {
       duration: ANIMATION_DURATION_MS,
     }),
   }));
@@ -66,7 +63,7 @@ export function KeyboardAdaptiveButton({
           className="overflow-hidden"
           onLayout={(event) => reportFooterHeight?.(event.nativeEvent.layout.height)}
         >
-          <Button {...buttonProps} className="rounded-none" style={{ borderRadius: undefined }}>
+          <Button {...buttonProps} className="rounded-none">
             {children}
           </Button>
         </Animated.View>

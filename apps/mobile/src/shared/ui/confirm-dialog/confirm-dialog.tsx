@@ -77,10 +77,7 @@ export function ConfirmDialog({
               cancelButton={
                 cancelLabel == null ? undefined : (
                   <Button
-                    variant="weak"
-                    color="dark"
-                    size="large"
-                    display="inline"
+                    variant="tertiary"
                     isDisabled={isConfirming}
                     onPress={() => onFinish(false)}
                   >
@@ -91,10 +88,7 @@ export function ConfirmDialog({
               confirmButton={
                 <Button
                   testID={confirmTestID}
-                  variant="fill"
-                  color={confirmColor}
-                  size="large"
-                  display="inline"
+                  variant={confirmColor}
                   isDisabled={isConfirmDisabled}
                   isLoading={isConfirming}
                   onPress={handleConfirmPress}

@@ -1,84 +1,75 @@
-import { cn } from '@src/shared/utils/cn';
-import { Button as HeroButton, PressableFeedback, Spinner } from 'heroui-native';
+import { Button as HeroButton, Spinner, useButton, useThemeColor } from 'heroui-native';
 
-import { Text } from '../text/text';
-import type { ButtonProps } from './button.types';
-import { buttonVariants, highlightVariants } from './button.variants';
+import { Box } from '../box/box';
+import { getTouchTargetInset } from '../touch-target/touch-target';
+import type { ButtonLabelProps, ButtonProps } from './button.types';
+import { buttonContentVariants, buttonLabelVariants, buttonVariants } from './button.variants';
 
-const TEXT_SIZE_MAP = {
-  small: 'e1',
-  medium: 'b4',
-  large: 'b4',
-  xlarge: 'b3',
+const SMALL_BUTTON_HEIGHT_PT = 36;
+
+const SPINNER_COLORS = {
+  primary: 'accent-foreground',
+  secondary: 'accent-soft-foreground',
+  tertiary: 'default-foreground',
+  danger: 'danger-foreground',
 } as const;
 
-const HERO_VARIANT_MAP = {
-  fill: { primary: 'primary', danger: 'danger', dark: 'primary' },
-  weak: { primary: 'secondary', danger: 'danger-soft', dark: 'secondary' },
-} as const;
-
-const TEXT_COLOR_MAP = {
-  fill: {
-    primary: 'text-white dark:text-gray-9',
-    danger: 'text-white dark:text-gray-9',
-    dark: 'text-white dark:text-gray-9',
-  },
-  weak: {
-    primary: 'text-main',
-    danger: 'text-error',
-    dark: 'text-gray-9',
-  },
-} as const;
-
-/** 폭이 정해진 버튼(`block`·`full`)은 글자가 버튼 폭을 모두 쓴다. 글자 폭에 맞춘 칸은 Android 큰 글꼴에서 마지막 글자가 잘린다. Uniwind는 같은 우선순위면 뒤 클래스가 이겨 `className`이 heroui 기본을 덮고, heroui 비활성 투명도는 `disabled:opacity-100`으로 끈다 */
 export function Button({
   children,
-  size = 'xlarge',
-  variant = 'fill',
-  color = 'primary',
-  display = 'full',
-  radius = 'lg',
-  isLoading = false,
+  variant = 'primary',
+  size = 'lg',
   isDisabled = false,
+  isLoading = false,
+  accessibilityState,
   className,
   ...props
 }: ButtonProps) {
+  const spinnerColor = useThemeColor(SPINNER_COLORS[variant]);
   const isInactive = isDisabled || isLoading;
-  const isTextChild = typeof children === 'string';
-  const textColor = cn(TEXT_COLOR_MAP[variant][color], isInactive && 'opacity-40');
-
-  const renderContent = () => {
-    if (isLoading) {
-      return <Spinner size="sm" color={variant === 'fill' ? 'white' : 'default'} />;
-    }
-    if (isTextChild) {
-      return (
-        <Text
-          size={TEXT_SIZE_MAP[size]}
-          weight="semibold"
-          align="center"
-          className={cn(textColor, display !== 'inline' && 'flex-1')}
-        >
-          {children}
-        </Text>
-      );
-    }
-    return children;
-  };
+  // 보내는 동안 폼이 비활성이 되어도 누른 버튼의 색을 지킨다
+  const hasDisabledFace = isDisabled && !isLoading;
 
   return (
     <HeroButton
-      variant={HERO_VARIANT_MAP[variant][color]}
+      variant={hasDisabledFace ? 'tertiary' : variant}
+      size={size}
       feedbackVariant="scale"
       isDisabled={isInactive}
-      className={cn(
-        buttonVariants({ size, variant, color, display, radius, isDisabled: isInactive }),
-        className,
-      )}
+      // TalkBack은 숨긴 글자를 읽지 않아 기다리는 동안 버튼 이름이 사라진다
+      accessibilityLabel={isLoading && typeof children === 'string' ? children : undefined}
+      accessibilityState={{ ...accessibilityState, disabled: isInactive, busy: isLoading }}
+      hitSlop={size === 'sm' ? getTouchTargetInset(SMALL_BUTTON_HEIGHT_PT) : undefined}
+      className={buttonVariants({ variant, size, hasDisabledFace, isLoading, className })}
       {...props}
     >
-      <PressableFeedback.Highlight className={highlightVariants({ radius })} />
-      {renderContent()}
+      <Box className={buttonContentVariants({ size, isLoading })}>
+        {typeof children === 'string' ? (
+          // 글자 폭에 딱 맞춘 칸은 Android 큰 글꼴에서 마지막 글자가 잘려 버튼 폭을 모두 쓴다
+          <ButtonLabel className="grow">{children}</ButtonLabel>
+        ) : (
+          children
+        )}
+      </Box>
+      {isLoading && (
+        <Box className="absolute inset-0 items-center justify-center">
+          <Spinner size="sm" color={spinnerColor} />
+        </Box>
+      )}
     </HeroButton>
   );
 }
+
+/** 아이콘과 나란히 둘 때 직접 쓴다 */
+function ButtonLabel({ className, ...props }: ButtonLabelProps) {
+  const { size, isDisabled } = useButton();
+
+  return (
+    <HeroButton.Label
+      lineBreakStrategyIOS="hangul-word"
+      className={buttonLabelVariants({ size, isDisabled, className })}
+      {...props}
+    />
+  );
+}
+
+Button.Label = ButtonLabel;

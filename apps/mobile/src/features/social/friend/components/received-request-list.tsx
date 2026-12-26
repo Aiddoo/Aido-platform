@@ -85,20 +85,16 @@ function ReceivedRequestListActions({ requestId }: { requestId: string }) {
   return (
     <HStack gap={8}>
       <Button
-        variant="weak"
-        color="dark"
-        size="small"
-        display="inline"
+        variant="secondary"
+        size="sm"
         onPress={() => accept.mutate(requestId)}
         isDisabled={isProcessing}
       >
         {t('list.accept')}
       </Button>
       <Button
-        variant="weak"
-        color="danger"
-        size="small"
-        display="inline"
+        variant="tertiary"
+        size="sm"
         onPress={() => reject.mutate(requestId)}
         isDisabled={isProcessing}
       >
@@ -119,8 +115,8 @@ function ReceivedRequestListLoading() {
       }
       right={
         <HStack gap={8}>
-          <Skeleton className="h-8 w-12 rounded-xl" />
-          <Skeleton className="h-8 w-12 rounded-xl" />
+          <Skeleton className="h-9 w-14 rounded-full" />
+          <Skeleton className="h-9 w-14 rounded-full" />
         </HStack>
       }
     />

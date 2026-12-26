@@ -1,4 +1,4 @@
-import { Text, TextSkeleton } from '@src/shared/ui';
+import { TextSkeleton } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { Chip } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
@@ -27,9 +27,7 @@ export function CategoryHeaderPill({
       className={cn(CATEGORY_HEADER_PILL_CLASS_NAME, className)}
       {...props}
     >
-      <Text size="b4" weight="semibold" style={{ color }}>
-        {label}
-      </Text>
+      <Chip.Label style={{ color }}>{label}</Chip.Label>
       {children}
     </Chip>
   );

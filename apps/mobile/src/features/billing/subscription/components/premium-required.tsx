@@ -48,7 +48,7 @@ export function PremiumRequired({ feature, surface, onSubscribe }: PremiumRequir
       title={t(getGateTitleKey(feature))}
       description={t(getLockedDescriptionKey(feature))}
       button={
-        <Result.Button color="primary" testID="premium-required-cta" onPress={handlePress}>
+        <Result.Button testID="premium-required-cta" onPress={handlePress}>
           {t('upsell.viewPremium')}
         </Result.Button>
       }

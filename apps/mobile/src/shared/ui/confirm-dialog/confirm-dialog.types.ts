@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react';
 
-import type { ButtonProps } from '../button/button.types';
-
 export interface ConfirmDialogOptions {
   title: ReactNode;
   description?: ReactNode;
   confirmLabel: string;
-  confirmColor?: ButtonProps['color'];
+  confirmColor?: 'primary' | 'danger';
   /** 생략하면 확인 버튼만 오른쪽에 보여 준다 */
   cancelLabel?: string;
   /** E2E(Maestro)가 확인 버튼을 찾는 testID */

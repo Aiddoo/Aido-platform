@@ -6,13 +6,13 @@ import { useRouteParamsOrRedirect } from '@src/shared/hooks/use-route-params-or-
 import { useTranslation } from '@src/shared/i18n';
 import {
   InlineAlert,
-  LabelChip,
   QueryErrorBoundary,
   ReadableContent,
   SafeAreaScrollView,
   Spacing,
 } from '@src/shared/ui';
 import { Redirect, Stack } from 'expo-router';
+import { Chip } from 'heroui-native';
 import { Suspense } from 'react';
 import { match } from 'ts-pattern';
 
@@ -40,7 +40,9 @@ function SampleReportScreen() {
 
           <InlineAlert
             image={
-              <LabelChip color="warning" label={t('report.sample.badge')} pointerEvents="none" />
+              <Chip size="sm" variant="soft" color="warning" pointerEvents="none">
+                <Chip.Label>{t('report.sample.badge')}</Chip.Label>
+              </Chip>
             }
             title={t('report.sample.noticeTitle')}
             description={t('report.sample.noticeDescription')}

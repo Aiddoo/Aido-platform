@@ -25,16 +25,12 @@ export function MissingCalendarHelp(props: MissingCalendarHelpProps) {
 
   const handlePress = () => {
     openSheet(() => <MissingCalendarHelp.Guide />, {
-      footer: (close) => (
-        <Button size="large" onPress={() => close()}>
-          {t('common:actions.confirm')}
-        </Button>
-      ),
+      footer: (close) => <Button onPress={() => close()}>{t('common:actions.confirm')}</Button>,
     });
   };
 
   return (
-    <TextButton size="medium" onPress={handlePress} {...props}>
+    <TextButton onPress={handlePress} {...props}>
       {t('calendars.missingHelp.open')}
     </TextButton>
   );
