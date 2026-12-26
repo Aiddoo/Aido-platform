@@ -1,6 +1,7 @@
 import { invalidateTodoSummaries } from '@src/features/planning/todo/queries/todo-cache';
 import { interruptQueries } from '@src/shared/query/interrupt-queries';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
+import { patchQueriesData } from '@src/shared/query/patch-queries-data';
 import type {
   DefaultError,
   InfiniteQueryExecuteOptions,
@@ -112,12 +113,12 @@ export function restoreTodoCommentToCaches(
   { comment, placements }: { comment: TodoComment; placements: TodoCommentPlacements },
 ) {
   for (const [queryKey, placement] of placements.threads) {
-    queryClient.setQueriesData<TodoCommentThreadPages>({ queryKey, exact: true }, (data) =>
+    patchQueriesData<TodoCommentThreadPages>(queryClient, { queryKey, exact: true }, (data) =>
       restoreCommentInThreadPages(data, comment, placement),
     );
   }
   for (const [queryKey, placement] of placements.replies) {
-    queryClient.setQueriesData<TodoCommentReplyPages>({ queryKey, exact: true }, (data) =>
+    patchQueriesData<TodoCommentReplyPages>(queryClient, { queryKey, exact: true }, (data) =>
       restoreCommentInReplyPages(data, comment, placement),
     );
   }
@@ -150,10 +151,10 @@ export function patchTodoCommentCaches(
     transform,
   }: TodoCommentCacheInput & { commentId: string; transform: TodoCommentTransform },
 ) {
-  queryClient.setQueriesData<TodoCommentThreadPages>(threadQueries(todoId), (data) =>
+  patchQueriesData<TodoCommentThreadPages>(queryClient, threadQueries(todoId), (data) =>
     patchCommentInThreadPages(data, commentId, transform),
   );
-  queryClient.setQueriesData<TodoCommentReplyPages>(replyQueries(todoId), (data) =>
+  patchQueriesData<TodoCommentReplyPages>(queryClient, replyQueries(todoId), (data) =>
     patchCommentInReplyPages(data, commentId, transform),
   );
 }
@@ -229,10 +230,10 @@ export function removeTodoCommentFromCaches(
   queryClient: QueryClient,
   { todoId, comment }: TodoCommentCacheInput & { comment: TodoComment },
 ) {
-  queryClient.setQueriesData<TodoCommentThreadPages>(threadQueries(todoId), (data) =>
+  patchQueriesData<TodoCommentThreadPages>(queryClient, threadQueries(todoId), (data) =>
     removeCommentFromThreadPages(data, comment),
   );
-  queryClient.setQueriesData<TodoCommentReplyPages>(replyQueries(todoId), (data) =>
+  patchQueriesData<TodoCommentReplyPages>(queryClient, replyQueries(todoId), (data) =>
     removeCommentFromReplyPages(data, comment.id),
   );
 }
@@ -246,10 +247,11 @@ export function addTodoCommentRepliesToCaches(
     replies,
   }: TodoCommentCacheInput & { threadCommentId: string; replies: readonly TodoComment[] },
 ) {
-  queryClient.setQueriesData<TodoCommentThreadPages>(threadQueries(todoId), (data) =>
+  patchQueriesData<TodoCommentThreadPages>(queryClient, threadQueries(todoId), (data) =>
     addRepliesToThreadPages(data, threadCommentId, replies),
   );
-  queryClient.setQueriesData<TodoCommentReplyPages>(
+  patchQueriesData<TodoCommentReplyPages>(
+    queryClient,
     { queryKey: TODO_COMMENT_QUERY_KEYS.threadReplies({ todoId, commentId: threadCommentId }) },
     (data) => appendRepliesToReplyPages(data, replies),
   );

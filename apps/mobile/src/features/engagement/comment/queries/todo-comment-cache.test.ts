@@ -1,5 +1,5 @@
 import { createPendingResponse, createTestQueryClient } from '@src/testing/core';
-import { InfiniteQueryObserver, type QueryClient } from '@tanstack/react-query';
+import { InfiniteQueryObserver, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 
 import { createTodoComment, createTodoCommentThread } from '../__tests__/todo-comment.fixtures';
@@ -79,6 +79,59 @@ describe('patchTodoCommentCaches', () => {
 
     // Then
     expect(queryClient.getQueryData<TodoCommentThreadPages>(QUERY_KEY)).toBe(before);
+  });
+});
+
+describe('settleTodoCommentWrite', () => {
+  it('먼저 끝난 하트가 남긴 낡음 표시는 뒤 하트가 응답을 써도 남아, 마지막에 목록을 한 번 다시 받는다', async () => {
+    // Given
+    const queryClient = createTestQueryClient();
+    const [serverPage] = threadPages([
+      createLonelyThread('new'),
+      createLonelyThread('liked'),
+    ]).pages;
+    const fetchServer = jest.fn(async () => serverPage);
+    queryClient.setQueryData(QUERY_KEY, threadPages([createLonelyThread('liked')]));
+    const unsubscribe = new InfiniteQueryObserver(queryClient, {
+      queryKey: QUERY_KEY,
+      queryFn: fetchServer,
+      initialPageParam: null,
+      getNextPageParam: () => undefined,
+      staleTime: Infinity,
+    }).subscribe(noop);
+    const startLike = (commentId: string, staleKeys: readonly QueryKey[]) => {
+      const pending = createPendingResponse(undefined);
+      const running = queryClient
+        .getMutationCache()
+        .build(queryClient, {
+          mutationKey: TODO_COMMENT_MUTATION_KEYS.likeComment({ todoId: TODO_ID, commentId }),
+          mutationFn: () => pending.response,
+          onSuccess: () =>
+            patchTodoCommentCaches(queryClient, {
+              todoId: TODO_ID,
+              commentId,
+              transform: (comment) => ({ ...comment, likeCount: 1 }),
+            }),
+          onSettled: () => settleTodoCommentWrite(queryClient, { todoId: TODO_ID, staleKeys }),
+        })
+        .execute(undefined);
+      return async () => {
+        pending.settle();
+        await running;
+      };
+    };
+    const finishFirst = startLike('other', [QUERY_KEY]);
+    const finishLast = startLike('liked', []);
+
+    // When
+    await finishFirst();
+    const fetchesAfterFirst = fetchServer.mock.calls.length;
+    await finishLast();
+
+    // Then
+    expect(fetchesAfterFirst).toBe(0);
+    expect(fetchServer).toHaveBeenCalledTimes(1);
+    unsubscribe();
   });
 });
 

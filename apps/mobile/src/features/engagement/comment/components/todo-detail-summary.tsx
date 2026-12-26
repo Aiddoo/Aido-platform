@@ -35,13 +35,13 @@ import {
   getTextMetrics,
   HStack,
   Meter,
-  PanePlaceholder,
   QueryErrorBoundary,
   Result,
   Text,
   TextSkeleton,
   ThreadLine,
   VStack,
+  TodoIllustration,
 } from '@src/shared/ui';
 import { getInkColor } from '@src/shared/utils/ink-color';
 import { formatCompactCount } from '@src/shared/utils/number-format';
@@ -98,7 +98,13 @@ TodoDetailSummary.Loading = TodoDetailSummaryLoading;
 function TodoDetailSummaryEmpty() {
   const { t } = useTranslation('todo');
 
-  return <PanePlaceholder>{t('detail.selectPrompt')}</PanePlaceholder>;
+  return (
+    <Result
+      icon={<TodoIllustration />}
+      title={t('detail.emptyTitle')}
+      description={t('detail.selectPrompt')}
+    />
+  );
 }
 TodoDetailSummary.Empty = TodoDetailSummaryEmpty;
 
@@ -109,7 +115,7 @@ function TodoDetailSummaryUnavailable() {
 
   return (
     <Result
-      pose="disconnected"
+      icon={<TodoIllustration />}
       testID="todo-unavailable"
       title={t('todo:detail.unavailableTitle')}
       description={t('todo:detail.unavailableDescription')}
