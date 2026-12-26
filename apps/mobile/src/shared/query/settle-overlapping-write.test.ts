@@ -10,7 +10,7 @@ const QUERY_KEY = ['preference', 'current'] as const;
 /** 같은 묶음의 변경 하나를 띄우고, 끝날 때 `settleOverlappingWrite`가 고른 길을 적는다 */
 function startWrite(
   queryClient: QueryClient,
-  { startedWithOthers, written }: { startedWithOthers: boolean; written: string[] },
+  { needsRefetch, written }: { needsRefetch: boolean; written: string[] },
   response: string,
 ) {
   const pending = createPendingResponse(response);
@@ -23,7 +23,7 @@ function startWrite(
         settleOverlappingWrite(queryClient, {
           mutationKey: WRITES_KEY,
           queryKey: QUERY_KEY,
-          startedWithOthers,
+          needsRefetch,
           writeResponse: () => {
             written.push(saved);
             queryClient.setQueryData(QUERY_KEY, saved);
@@ -54,7 +54,7 @@ describe('settleOverlappingWrite', () => {
     const queryClient = createTestQueryClient();
     const { fetchServer, unsubscribe } = observe(queryClient);
     const written: string[] = [];
-    const finish = startWrite(queryClient, { startedWithOthers: false, written }, 'saved');
+    const finish = startWrite(queryClient, { needsRefetch: false, written }, 'saved');
 
     // When
     await finish();
@@ -70,8 +70,8 @@ describe('settleOverlappingWrite', () => {
     const queryClient = createTestQueryClient();
     const { fetchServer, unsubscribe } = observe(queryClient);
     const written: string[] = [];
-    const finishFirst = startWrite(queryClient, { startedWithOthers: false, written }, 'first');
-    const finishSecond = startWrite(queryClient, { startedWithOthers: true, written }, 'second');
+    const finishFirst = startWrite(queryClient, { needsRefetch: false, written }, 'first');
+    const finishSecond = startWrite(queryClient, { needsRefetch: true, written }, 'second');
 
     // When
     await finishSecond();

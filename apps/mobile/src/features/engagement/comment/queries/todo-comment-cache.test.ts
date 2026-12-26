@@ -4,7 +4,11 @@ import { noop } from 'es-toolkit';
 
 import { createTodoComment, createTodoCommentThread } from '../__tests__/todo-comment.fixtures';
 import type { TodoCommentThread } from '../domains/todo-comment-thread.model';
-import { patchTodoCommentCaches, settleTodoCommentEdit } from './todo-comment-cache';
+import {
+  patchTodoCommentCaches,
+  settleTodoCommentEdit,
+  settleTodoCommentWrite,
+} from './todo-comment-cache';
 import { TODO_COMMENT_MUTATION_KEYS } from './todo-comment-mutation-keys';
 import type { TodoCommentThreadPages } from './todo-comment-pages-cache';
 import { TODO_COMMENT_QUERY_KEYS } from './todo-comment-query-keys';
@@ -137,6 +141,7 @@ describe('settleTodoCommentEdit', () => {
                 transform: (comment) => ({ ...comment, content }),
               }),
           }),
+        onSettled: () => settleTodoCommentWrite(queryClient, { todoId: TODO_ID, staleKeys: [] }),
       })
       .execute(undefined);
     return async () => {

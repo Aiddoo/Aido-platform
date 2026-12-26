@@ -7,7 +7,7 @@ import { isEqual, pickBy } from 'es-toolkit';
 
 import { PREFERENCE_SETTINGS, type PreferenceChange } from '../schemas/preference-request.schema';
 import {
-  cancelPreference,
+  beginPreferenceWrite,
   getCachedPreference,
   invalidatePreference,
   settlePreferenceWrite,
@@ -40,13 +40,12 @@ export function useUpdatePreferenceMutationOptions({ toggle }: UpdatePreferenceO
     mutationFn: async ({ trackAs: _trackAs, ...change }: UpdatePreferenceVariables) =>
       unwrap(await preferenceApi.updatePreference(change)),
     onMutate: async ({ trackAs: _trackAs, ...change }) => {
-      const startedWithOthers = !isLastMutation(queryClient, PREFERENCE_MUTATION_KEYS.writes());
-      await cancelPreference(queryClient);
+      const needsRefetch = await beginPreferenceWrite(queryClient);
       const previousData = getCachedPreference(queryClient);
       setPreferenceInCache(queryClient, (preference) => ({ ...preference, ...change }));
-      return { previousData, startedWithOthers };
+      return { previousData, needsRefetch };
     },
-    onSuccess: (data, { trackAs, ...change }, { startedWithOthers }) => {
+    onSuccess: (data, { trackAs, ...change }, { needsRefetch }) => {
       if (trackAs != null) {
         trackEvent('settings_changed', { setting: trackAs.setting, value: `${trackAs.value}` });
       } else {
@@ -58,7 +57,7 @@ export function useUpdatePreferenceMutationOptions({ toggle }: UpdatePreferenceO
         }
       }
       // 혼자 끝난 저장은 응답을 바로 써 깜빡임을 막는다. 겹쳤으면 응답이 서버 처리 순서와 달라 다시 받는다
-      settlePreferenceWrite(queryClient, { saved: data, startedWithOthers });
+      settlePreferenceWrite(queryClient, { saved: data, needsRefetch });
     },
     // 서버가 거절한 값(PREFERENCE_1701 프리미엄 전용 시각, 1702 시간 범위)은 전역 피드백이 카탈로그 문구로 알린다
     onError: (_error, { trackAs: _trackAs, ...change }, context) => {

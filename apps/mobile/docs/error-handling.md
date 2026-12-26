@@ -117,7 +117,7 @@ showMutationError(error, {
 ```
 
 - **어디서 도나.** 앱 `MutationCache`(`mutation-error-feedback-cache.ts`)의 캐시 단계 `onError`가 실패를 내보내고, Provider 안에 한 번 둔 `MutationErrorFeedback`이 받아 `useMutationErrorFeedback` 본체로 알린다. 토스트·햅틱이 Provider 안의 훅이라 캐시가 직접 부르지 못한다. 테스트의 `createTestQueryClient`·`renderScreen`도 같은 캐시와 컴포넌트를 쓴다.
-- **왜 `MutationCache.subscribe`가 아닌가.** TanStack은 `await options.onSettled`가 끝난 뒤에야 `error` 상태를 알린다. 재조회를 기다리는 `onSettled`(카테고리 순서, 모두 읽음, 댓글 삭제)는 오프라인이면 멈춰 토스트가 끝내 뜨지 않는다. 캐시 단계 `onError`는 기능 `onError`·`onSettled`보다 먼저 돌아, 기능이 보일 오류는 미리 `isHandledByFeature`로 알려야 한다.
+- **왜 `MutationCache.subscribe`가 아닌가.** TanStack은 `await options.onSettled`가 끝난 뒤에야 `error` 상태를 알린다. 재조회를 기다리는 `onSettled`(카테고리 순서, 모두 읽음, 차단 해제)는 오프라인이면 멈춰 토스트가 끝내 뜨지 않는다. 캐시 단계 `onError`는 기능 `onError`·`onSettled`보다 먼저 돌아, 기능이 보일 오류는 미리 `isHandledByFeature`로 알려야 한다.
 - **기능 `onError`.** 낙관적 갱신을 되돌리고, 이미 지워진 대상은 캐시에서 빼고, `isHandledByFeature`로 뺀 오류만 보인다. 서버가 확정한 실패의 분석 이벤트만 함께 둔다. 다시 던지지 않는다.
 - **칸 오류.** 특정 칸에 속한 4xx(이미 쓴 이메일, 없는 초대 코드)는 `*.error.ts`의 판별 함수를 `isHandledByFeature`에 넘겨 전역 토스트를 끄고, 폼을 가진 호출부가 `form.setError(칸, { message: getUserFacingMessage(error) ?? … })`로 보인다.
 - **호출부.** `mutateAsync`의 실패는 이미 알렸으므로 `.catch(noop)`이나 흐름만 잇는 `catch`로 받는다. 저장 실패는 입력값과 화면을 그대로 둔다.

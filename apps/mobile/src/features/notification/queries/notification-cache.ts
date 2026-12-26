@@ -1,4 +1,5 @@
 import { mapInfiniteItems, selectPageItems } from '@src/shared/query/cursor-page';
+import { interruptQueries } from '@src/shared/query/interrupt-queries';
 import { type InfiniteData, notifyManager, type QueryClient } from '@tanstack/react-query';
 import { uniq } from 'es-toolkit';
 
@@ -43,12 +44,8 @@ export async function optimisticallyMarkNotificationsRead(
   notificationId?: number,
   { shouldApply }: { shouldApply?: () => boolean } = {},
 ): Promise<NotificationReadChange | null> {
-  const isListStale = queryClient
-    .getQueryCache()
-    .findAll({ queryKey: NOTIFICATION_QUERY_KEYS.lists() })
-    .some(({ state }) => state.isInvalidated || state.fetchStatus === 'fetching');
-  await Promise.all([
-    queryClient.cancelQueries({ queryKey: NOTIFICATION_QUERY_KEYS.lists() }),
+  const [interruptedLists] = await Promise.all([
+    interruptQueries(queryClient, { queryKey: NOTIFICATION_QUERY_KEYS.lists() }),
     queryClient.cancelQueries({ queryKey: NOTIFICATION_QUERY_KEYS.unreadCount(), exact: true }),
   ]);
   if (shouldApply && !shouldApply()) {
@@ -83,7 +80,7 @@ export async function optimisticallyMarkNotificationsRead(
       return old == null ? old : Math.max(0, old - readCount);
     });
   });
-  return { notificationIds, readCount, isListStale };
+  return { notificationIds, readCount, isListStale: interruptedLists.length > 0 };
 }
 
 /** 이 처리가 읽음으로 바꾼 알림만 지금 캐시에서 안 읽음으로 되돌리고 뺀 수만큼 더한다 */

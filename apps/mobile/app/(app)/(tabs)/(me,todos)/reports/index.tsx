@@ -7,6 +7,7 @@ import { useReportType } from '@src/features/insights/report/hooks/use-report-pa
 import { refreshReports } from '@src/features/insights/report/queries/report-cache';
 import { reportListTypeSchema } from '@src/features/insights/report/schemas/report-params.schema';
 import { getReportTypeLabelKey } from '@src/features/insights/report/utils/report-label.view-model';
+import { refreshDailyCompletions } from '@src/features/planning/todo/queries/todo-cache';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -35,7 +36,11 @@ export default function ReportsScreen() {
   const featureAccess = useFeatureAccess('AI_REPORT');
   const [reportType] = useReportType();
   const [isRefreshing, handleRefresh] = useRefresh(() =>
-    Promise.all([refreshReports(queryClient), refreshWeeklyAchievements(queryClient)]),
+    Promise.all([
+      refreshReports(queryClient),
+      refreshWeeklyAchievements(queryClient),
+      refreshDailyCompletions(queryClient),
+    ]),
   );
 
   return (

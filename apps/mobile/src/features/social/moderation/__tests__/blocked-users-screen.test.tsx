@@ -94,7 +94,7 @@ describe('BlockedUsersScreen', () => {
     expect(getTrackedEvents(analytics, 'user_unblocked')).toHaveLength(1);
   });
 
-  it('해제하지 못하면 한 번 알리고 그 사람을 목록에 남긴다', async () => {
+  it('해제하지 못하면 한 번 알리고, 서버 목록을 다시 받아 그 사람을 남긴다', async () => {
     // Given
     const httpClient = createHttpClientStub();
     httpClient.get.mockResolvedValue(ok(TWO_BLOCKED_USERS));
@@ -109,7 +109,7 @@ describe('BlockedUsersScreen', () => {
     expect(await screen.findAllByText(new NetworkError().message)).not.toHaveLength(0);
     expect(haptics.notify).toHaveBeenCalledTimes(1);
     expect(haptics.notify).toHaveBeenCalledWith('error');
-    expect(countGetRequests(httpClient)).toEqual({ 'v1/blocks': 1 });
+    expect(countGetRequests(httpClient)).toEqual({ 'v1/blocks': 2 });
     await fireEvent.press(screen.getByRole('button', { name: '취소' }));
     expect(screen.getByText('존')).toBeOnTheScreen();
   });

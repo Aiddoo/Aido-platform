@@ -282,7 +282,11 @@ describe('todo-cache', () => {
         span: { startDate: DAY, endDate: DAY },
         isCompletionAffected: true,
         hasFailed: false,
-        ticket: { sequence: Number.MAX_SAFE_INTEGER, startedWithOthers: false },
+        ticket: {
+          sequence: Number.MAX_SAFE_INTEGER,
+          startedWithOthers: false,
+          interruptedKeys: [],
+        },
       });
 
       // Then
@@ -314,7 +318,11 @@ describe('todo-cache', () => {
         span: { startDate: DAY, endDate: NEXT_DAY },
         isCompletionAffected: true,
         hasFailed: false,
-        ticket: { sequence: Number.MAX_SAFE_INTEGER, startedWithOthers: false },
+        ticket: {
+          sequence: Number.MAX_SAFE_INTEGER,
+          startedWithOthers: false,
+          interruptedKeys: [],
+        },
       });
 
       // Then
@@ -343,7 +351,11 @@ describe('todo-cache', () => {
         span: { startDate: DAY, endDate: DAY },
         isCompletionAffected: true,
         hasFailed: true,
-        ticket: { sequence: Number.MAX_SAFE_INTEGER, startedWithOthers: false },
+        ticket: {
+          sequence: Number.MAX_SAFE_INTEGER,
+          startedWithOthers: false,
+          interruptedKeys: [],
+        },
       });
 
       // Then
@@ -380,7 +392,11 @@ describe('todo-cache', () => {
               span: { startDate: DAY, endDate: DAY },
               isCompletionAffected: false,
               hasFailed: true,
-              ticket: { sequence: Number.MAX_SAFE_INTEGER, startedWithOthers: false },
+              ticket: {
+                sequence: Number.MAX_SAFE_INTEGER,
+                startedWithOthers: false,
+                interruptedKeys: [],
+              },
             }).then(settled.resolve, settled.reject);
           },
         })

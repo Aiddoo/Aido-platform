@@ -2379,7 +2379,7 @@ describe('FeedScreen', () => {
       expect(await screen.findByText('운동')).toBeOnTheScreen();
     });
 
-    it('당겨서 새로고침하면 보고 있는 날의 목록을 다시 받는다', async () => {
+    it('당겨서 새로고침하면 보고 있는 날의 목록과 카테고리를 다시 받는다', async () => {
       // Given
       const { httpClient } = await renderFeed();
       await screen.findByText('운동');
@@ -2389,6 +2389,7 @@ describe('FeedScreen', () => {
 
       // Then
       await waitFor(() => expect(getTodoRequestDates(httpClient)).toEqual([TODAY, TODAY]));
+      expect(countGetRequests(httpClient)['v1/todo-categories']).toBe(2);
     });
   });
 });

@@ -38,7 +38,8 @@ import {
   toTodoCountBucket,
 } from '../utils/todo-category-analytics';
 import {
-  cancelTodoCategories,
+  beginTodoCategoryWrite,
+  settleTodoCategoryCreation,
   getCachedTodoCategories,
   invalidateDeletionPreview,
   invalidateTodoCategories,
@@ -62,7 +63,7 @@ export function useCreateTodoCategoryMutationOptions() {
     mutationFn: async (input: TodoCategoryCreation) =>
       unwrap(await todoCategoryApi.createCategory(input)),
     onMutate: async (input) => {
-      await cancelTodoCategories(queryClient);
+      const needsRefetch = await beginTodoCategoryWrite(queryClient);
 
       const optimisticCategory: OptimisticTodoCategoryWithCount = {
         id: createOptimisticId(),
@@ -80,7 +81,7 @@ export function useCreateTodoCategoryMutationOptions() {
         TodoCategoriesPolicy.withCategoryAdded(result, optimisticCategory),
       );
 
-      return { optimisticCategoryId: optimisticCategory.id };
+      return { optimisticCategoryId: optimisticCategory.id, needsRefetch };
     },
     onSuccess: (savedCategory, variables, { optimisticCategoryId }) => {
       setTodoCategoriesInCache(queryClient, (result) =>
@@ -97,15 +98,14 @@ export function useCreateTodoCategoryMutationOptions() {
       }
     },
     // 응답으로 임시 행을 이미 바꿨다. 기다리면 저장한 시트가 목록을 다시 받을 때까지 닫히지 않는다
-    onSettled: (_data, error) => {
+    onSettled: (_data, error, _variables, context) => {
       if (error == null) {
         // 카테고리 수가 한도(TODO_CATEGORY)를 쓰므로 남은 개수를 다시 받는다
         invalidateEntitlements(queryClient);
-        return;
       }
-      if (isLastMutation(queryClient, TODO_CATEGORY_MUTATION_KEYS.writes())) {
-        invalidateTodoCategories(queryClient);
-      }
+      settleTodoCategoryCreation(queryClient, {
+        needsRefetch: error != null || context?.needsRefetch === true,
+      });
     },
     meta: {
       errorFeedback: {
@@ -137,8 +137,7 @@ export function useUpdateTodoCategoryMutationOptions() {
     mutationFn: async ({ id, input }: UpdateTodoCategoryVariables) =>
       unwrap(await todoCategoryApi.updateCategory(id, input)),
     onMutate: async ({ id, input }) => {
-      const startedWithOthers = !isLastMutation(queryClient, TODO_CATEGORY_MUTATION_KEYS.writes());
-      await cancelTodoCategories(queryClient);
+      const needsRefetch = await beginTodoCategoryWrite(queryClient);
 
       const previous = TodoCategoryPolicy.findCategory(
         getCachedTodoCategories(queryClient)?.categories ?? [],
@@ -149,10 +148,10 @@ export function useUpdateTodoCategoryMutationOptions() {
         TodoCategoriesPolicy.withCategoryChanged(result, id, input),
       );
 
-      return { previous, startedWithOthers };
+      return { previous, needsRefetch };
     },
-    onSuccess: (savedCategory, variables, { previous, startedWithOthers }) => {
-      settleTodoCategoryChange(queryClient, { saved: savedCategory, startedWithOthers });
+    onSuccess: (savedCategory, variables, { previous, needsRefetch }) => {
+      settleTodoCategoryChange(queryClient, { saved: savedCategory, needsRefetch });
       toast.success(t('todo:toast.categoryUpdated'));
       trackEvent('category_updated', {
         field: getCategoryUpdatedField(previous, variables.input),
@@ -242,13 +241,13 @@ export function useDeleteTodoCategoryMutationOptions() {
       unwrap(await todoCategoryApi.deleteCategory(id, deletion)),
     // 되돌릴 수 없는 삭제라 목록에서 미리 빼지 않고, 결과 안내에 쓸 이름만 지우기 전 목록에서 잡아 둔다
     onMutate: () => ({ categories: getCachedTodoCategories(queryClient)?.categories ?? [] }),
-    onSuccess: (deletionResult, { id, deletion }, context) => {
+    onSuccess: async (deletionResult, { id, deletion }, context) => {
       trackEvent('category_deleted', {
         todo_handling: getCategoryDeletedTodoHandling(deletion),
         todo_count_bucket: toTodoCountBucket(deletionResult.todoCount),
       });
       // 응답으로 목록을 고쳐(옮긴 곳 개수 포함) 시트가 다시 받기를 기다리지 않고 닫힌다
-      removeDeletedCategory(queryClient, { categoryId: id, deletionResult });
+      await removeDeletedCategory(queryClient, { categoryId: id, deletionResult });
       toast.success(getCategoryDeletedMessage(deletionResult, context.categories, id));
     },
     onError: (error, { id }) => {
@@ -300,7 +299,8 @@ export function useReorderTodoCategoryMutationOptions() {
       if (error == null) {
         invalidateWidgetSummary(queryClient);
       }
-      invalidateTodoCategories(queryClient);
+      // 기다리지 않으면 이어 옮길 때 앞 재조회가 늦게 와 앞 순서가 잠깐 보인다
+      return invalidateTodoCategories(queryClient);
     },
     meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.reorderFailed' } },
   });

@@ -3,6 +3,7 @@ import { WhatsNewEntryNotice } from '@src/features/app-config/whats-new/componen
 import { useWhatsNewAutoOpen } from '@src/features/app-config/whats-new/hooks/use-whats-new-auto-open';
 import { useWhatsNewFeed } from '@src/features/app-config/whats-new/hooks/use-whats-new-feed';
 import { SuggestionEntry } from '@src/features/assistant/suggestion/components/suggestion-entry';
+import { refreshAiSuggestions } from '@src/features/assistant/suggestion/queries/suggestion-cache';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import { ActivationChecklist } from '@src/features/device/activation/components/activation-checklist';
 import { useActivationChecklist } from '@src/features/device/activation/hooks/use-activation-checklist';
@@ -21,6 +22,7 @@ import { useIsPushReminderOff } from '@src/features/notification/hooks/use-is-pu
 import { useOpenPushOnboarding } from '@src/features/notification/hooks/use-open-push-onboarding';
 import { useHasPendingPushNotificationEntry } from '@src/features/notification/hooks/use-push-notification-entry';
 import { usePushOnboardingGuardState } from '@src/features/notification/hooks/use-push-onboarding-guard';
+import { refreshTodoCategories } from '@src/features/planning/category/queries/todo-category-cache';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { TodoImportEntryNotice } from '@src/features/planning/todo-import/components/todo-import-entry-notice';
 import { useIsTodoImportOffered } from '@src/features/planning/todo-import/hooks/use-is-todo-import-offered';
@@ -83,6 +85,7 @@ import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { KeyboardBottomGapProvider } from '@src/shared/providers/keyboard-bottom-gap-provider';
+import { useRefreshOnFocus } from '@src/shared/query/use-refresh-on-focus';
 import {
   AdaptivePane,
   Box,
@@ -134,6 +137,7 @@ export default function FeedScreen() {
 
   // 펼친 화면에서 고른 할 일이 있는 채로 접히면 그 할 일과 댓글 위치를 상세 화면으로 넘긴다
   useFeedTodoDetailHandoff();
+  useRefreshOnFocus();
 
   return (
     <>
@@ -143,6 +147,7 @@ export default function FeedScreen() {
         primary={
           <QueryErrorGroup>
             <Box flex={1} className="bg-background" testID="feed-screen">
+              <Spacing size={8} />
               {/* 친구 줄은 세로 레일 밑까지 밀리고 내용만 레일을 피해 스스로 inset을 둔다 */}
               <QueryErrorBoundary fallback={FriendStrip.Error}>
                 <Suspense fallback={<FriendStrip.Loading />}>
@@ -300,6 +305,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowQuickVoiceHint }:
       >
         <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
           <AddTodoRequestEntry />
+          <Spacing size={8} />
           <MyCalendar
             repeatHorizonHint={<RepeatHorizonHint shouldShowHint={shouldShowHint} />}
             yearHint={<CalendarYearHint shouldShowHint={shouldShowYearHint && !isScrolling} />}
@@ -391,10 +397,11 @@ function useRefreshMyFeed() {
 
   return useRefresh(() => {
     errorGroup?.retryAll();
-    // 날씨는 위치부터 다시 읽어 늦을 수 있다. 당김 표시는 할 일만 기다리고 날씨·친구 줄의 실패는 그 칸이 보인다
+    // 날씨는 위치부터 다시 읽어 늦을 수 있다. 당김 표시는 할 일 목록만 기다리고 나머지의 실패는 그 칸이 보인다
     refreshWeather(queryClient).catch(noop);
     refreshFriends(queryClient).catch(noop);
-    return refreshFeedTodos(queryClient);
+    refreshAiSuggestions(queryClient).catch(noop);
+    return Promise.all([refreshFeedTodos(queryClient), refreshTodoCategories(queryClient)]);
   });
 }
 
@@ -511,6 +518,7 @@ function FriendFeed() {
         ) : undefined
       }
     >
+      <Spacing size={8} />
       {/* 친구인지 확인한 뒤에만 친구의 달력을 받는다. 그 전에는 빈 달력이 같은 자리를 잡는다 */}
       {routeFriend.status === 'ready' ? <FriendCalendar /> : <FriendCalendar.Empty />}
 

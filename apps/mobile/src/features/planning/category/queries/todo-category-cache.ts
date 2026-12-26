@@ -1,4 +1,8 @@
-import { settleOverlappingWrite } from '@src/shared/query/settle-overlapping-write';
+import { interruptQueries } from '@src/shared/query/interrupt-queries';
+import {
+  beginOverlappingWrite,
+  settleOverlappingWrite,
+} from '@src/shared/query/settle-overlapping-write';
 import type { DefaultError, QueryClient, QueryExecuteOptions } from '@tanstack/react-query';
 import { noop, pick } from 'es-toolkit';
 
@@ -23,9 +27,14 @@ export function getCachedTodoCategories(queryClient: QueryClient) {
   return queryClient.getQueryData(TODO_CATEGORY_QUERY_KEYS.list());
 }
 
-/** 낙관적으로 고치기 전에 진행 중인 목록 조회를 멈춰 늦은 응답이 고친 값을 덮지 않게 한다 */
-export function cancelTodoCategories(queryClient: QueryClient) {
-  return queryClient.cancelQueries({ queryKey: TODO_CATEGORY_QUERY_KEYS.list(), exact: true });
+const CATEGORY_WRITE = {
+  mutationKey: TODO_CATEGORY_MUTATION_KEYS.writes(),
+  queryKey: TODO_CATEGORY_QUERY_KEYS.list(),
+} as const;
+
+/** 목록을 낙관적으로 고치기 전에 부른다. 돌려준 값을 `settleTodoCategoryChange`·`settleTodoCategoryCreation`에 넘긴다 */
+export function beginTodoCategoryWrite(queryClient: QueryClient) {
+  return beginOverlappingWrite(queryClient, CATEGORY_WRITE);
 }
 
 /** 받은 목록만 고친다. 받지 않았으면 새로 만들지 않는다 */
@@ -40,15 +49,19 @@ export function invalidateTodoCategories(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: TODO_CATEGORY_QUERY_KEYS.all });
 }
 
+/** 당겨서 새로고침 */
+export function refreshTodoCategories(queryClient: QueryClient) {
+  return queryClient.refetchQueries({ queryKey: TODO_CATEGORY_QUERY_KEYS.all, type: 'active' });
+}
+
 /** 응답 순서는 서버 처리 순서와 다를 수 있어 앞선 응답은 낡음만 표시하고, 마지막 고치기가 겹쳤으면 응답 대신 다시 받는다 */
 export function settleTodoCategoryChange(
   queryClient: QueryClient,
-  { saved, startedWithOthers }: { saved: TodoCategory; startedWithOthers: boolean },
+  { saved, needsRefetch }: { saved: TodoCategory; needsRefetch: boolean },
 ) {
   return settleOverlappingWrite(queryClient, {
-    mutationKey: TODO_CATEGORY_MUTATION_KEYS.writes(),
-    queryKey: TODO_CATEGORY_QUERY_KEYS.list(),
-    startedWithOthers,
+    ...CATEGORY_WRITE,
+    needsRefetch,
     writeResponse: () =>
       setTodoCategoriesInCache(queryClient, (result) =>
         TodoCategoriesPolicy.withCategoryChanged(
@@ -57,6 +70,18 @@ export function settleTodoCategoryChange(
           pick(saved, ['name', 'color', 'icon']),
         ),
       ),
+  });
+}
+
+/** 임시 행은 응답으로 이미 바꿨다. 실패했거나 받던 목록을 멈췄으면 마지막 쓰기가 끝날 때 다시 받는다 */
+export function settleTodoCategoryCreation(
+  queryClient: QueryClient,
+  { needsRefetch }: { needsRefetch: boolean },
+) {
+  return settleOverlappingWrite(queryClient, {
+    ...CATEGORY_WRITE,
+    needsRefetch,
+    writeResponse: noop,
   });
 }
 
@@ -70,17 +95,24 @@ export function changeCachedCategoryTodoCount(
   );
 }
 
-/** 삭제 응답으로 목록을 바로 고쳐 시트가 다시 받기를 기다리지 않고 닫힌다 */
-export function removeDeletedCategory(
+/** 삭제 응답으로 목록을 바로 고쳐 시트가 다시 받기를 기다리지 않고 닫힌다. 지우기 전에 떠난 조회가 지운 카테고리를 되살리지 않게 먼저 멈춘다 */
+export async function removeDeletedCategory(
   queryClient: QueryClient,
   {
     categoryId,
     deletionResult,
   }: { categoryId: number; deletionResult: TodoCategoryDeletionResult },
 ) {
+  const interruptedKeys = await interruptQueries(queryClient, {
+    queryKey: TODO_CATEGORY_QUERY_KEYS.list(),
+    exact: true,
+  });
   setTodoCategoriesInCache(queryClient, (result) =>
     TodoCategoriesPolicy.withCategoryDeleted(result, categoryId, deletionResult),
   );
+  if (interruptedKeys.length > 0) {
+    invalidateTodoCategories(queryClient);
+  }
 }
 
 /** 삭제를 누를 때마다 지금 개수를 미리 받는다. 지난 미리보기를 먼저 버려 시트가 옛 개수로 그려지지 않는다 */

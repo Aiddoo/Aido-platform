@@ -1,3 +1,4 @@
+import { refreshDailyCompletions } from '@src/features/planning/todo/queries/todo-cache';
 import { useTrack } from '@src/shared/analytics';
 import { formatDateKeyRange, formatIsoWeekLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -58,7 +59,9 @@ export function WeeklyAchievementList({ header }: WeeklyAchievementListProps) {
     isFetchingNextPage,
     isFetchNextPageError,
   } = useSuspenseInfiniteQuery(useGetWeeklyAchievementsInfiniteQueryOptions({ year }));
-  const [isRefreshing, handleRefresh] = useRefresh(() => refreshWeeklyAchievements(queryClient));
+  const [isRefreshing, handleRefresh] = useRefresh(() =>
+    Promise.all([refreshWeeklyAchievements(queryClient), refreshDailyCompletions(queryClient)]),
+  );
 
   return (
     <InfiniteList
