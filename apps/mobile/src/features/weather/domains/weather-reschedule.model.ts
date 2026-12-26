@@ -1,4 +1,5 @@
 import { WEATHER_RESCHEDULE_REASONS, type WeatherRescheduleReason } from '@aido/api/vocabulary';
+import type { Instant } from '@src/shared/date/instant';
 import { z } from 'zod';
 
 import {
@@ -7,7 +8,11 @@ import {
   type WeatherForecastTodo,
   type WeatherHeadline,
 } from './weather-briefing.model';
-import type { WeatherReportBriefing } from './weather-report-briefing.model';
+import {
+  filterByUpcomingOption,
+  type WeatherReportBriefing,
+  type WeatherRescheduleOption,
+} from './weather-report-briefing.model';
 
 const weatherRescheduleHazardSchema = z.enum(['rain', 'storm', 'heat']);
 export type WeatherRescheduleHazard = z.infer<typeof weatherRescheduleHazardSchema>;
@@ -66,5 +71,22 @@ export const WeatherReschedulePolicy = {
   /** 그 할 일 하나를 뺀 나머지. 남은 것이 없으면 옮길 것이 없다 */
   getTodoIdsWithout(reschedule: WeatherReschedule, todoId: number) {
     return reschedule.todos.map((todo) => todo.todoId).filter((id) => id !== todoId);
+  },
+
+  /** 아직 지나지 않은 후보가 남아 지금 옮길 수 있는 할 일 */
+  getMovableTodoIds(reschedule: WeatherReschedule, now: Instant): number[] {
+    return reschedule.todos
+      .filter((todo) => this.findNextOption(reschedule, todo.todoId, now) != null)
+      .map((todo) => todo.todoId);
+  },
+
+  /** 고르는 사이 지난 선택을 바꿀 다음 후보. 서버 후보가 모두 지났으면 null이다 */
+  findNextOption(
+    reschedule: WeatherReschedule,
+    todoId: number,
+    now: Instant,
+  ): WeatherRescheduleOption | null {
+    const todo = reschedule.todos.find((candidate) => candidate.todoId === todoId);
+    return todo?.rescheduleOptions.find((option) => filterByUpcomingOption(option, now)) ?? null;
   },
 };

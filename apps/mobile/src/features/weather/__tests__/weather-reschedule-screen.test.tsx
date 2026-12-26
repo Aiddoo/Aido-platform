@@ -235,6 +235,17 @@ describe('WeatherRescheduleSheetRoute', () => {
       expect(countGetRequests(httpClient)[REPORT_PATH]).toBeGreaterThan(requestCount);
     });
 
+    it('날씨 화면이 받아 둔 리포트로 열어도 버튼이 추천 시각이 골라진 할 일을 센다', async () => {
+      // When
+      await openSheet({ link: 'todoIds=7,8&reason=rain', background: WeatherScreen });
+
+      // Then
+      expect(
+        await screen.findAllByRole('radio', { name: '오후 6:00, 강수 확률 10%', checked: true }),
+      ).toHaveLength(2);
+      expect(getSubmitButton(2)).toBeEnabled();
+    });
+
     it('링크가 일부만 가리키면 그 할 일만 보인다', async () => {
       // When
       await openSheet({ link: 'todoIds=8&reason=rain' });

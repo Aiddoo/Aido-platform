@@ -380,10 +380,6 @@ function selectReschedule({ now, todos, link }: RescheduleSelection) {
     });
 }
 
-function selectReportBriefing(report: WeatherReport) {
-  return report.briefing;
-}
-
 function selectDaily(now: Instant) {
   return (report: WeatherReport) => ({
     timezone: WeatherReportPolicy.getTimezone(report),
@@ -465,7 +461,6 @@ export const WeatherReportSelect = {
   hourly: selectHourly,
   briefing: selectBriefing,
   reschedule: selectReschedule,
-  reportBriefing: selectReportBriefing,
   daily: selectDaily,
   details: selectDetails,
   sunMoon: selectSunMoon,
