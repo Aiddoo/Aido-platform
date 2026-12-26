@@ -1,3 +1,4 @@
+import { createEventChannel } from '@src/core/events/event-channel';
 import { takeRight, without } from 'es-toolkit';
 
 import {
@@ -50,24 +51,16 @@ export function createPushNotificationEntryStore(): PushNotificationEntryStore {
   let state = INITIAL_STATE;
   // 끝난 응답 id. 한 탭은 한 번만 열고, 최근 것만 기억해 앱을 오래 써도 늘지 않는다
   let handledResponseIds: readonly string[] = [];
-  const listeners = new Set<() => void>();
+  const changed = createEventChannel('push-notification-entry');
 
   const setState = (next: PushNotificationEntryState) => {
     state = next;
-    const currentListeners = [...listeners];
-    for (const listener of currentListeners) {
-      listener();
-    }
+    changed.emit();
   };
 
   return {
     getSnapshot: () => state,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: (listener) => changed.subscribe(listener),
     receive: (response) => {
       if (
         handledResponseIds.includes(response.id) ||

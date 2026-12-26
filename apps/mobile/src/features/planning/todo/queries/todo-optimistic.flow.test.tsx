@@ -1,3 +1,4 @@
+import { reorderTodoSchema } from '@aido/api/contracts/todo/v1';
 import { fail, ok } from '@src/core/errors/result';
 import {
   createTodoCategorySummary,
@@ -5,6 +6,7 @@ import {
 } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { TODO_CATEGORY_QUERY_KEYS } from '@src/features/planning/category/queries/todo-category-query-keys';
 import '@src/shared/i18n/init';
+import { useReorderableList } from '@src/shared/hooks/use-reorderable-list';
 import {
   createHttpClientStub,
   createPendingResponse,
@@ -13,9 +15,10 @@ import {
   deliverQueryNotifications,
 } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
-import { renderScreen } from '@src/testing/render';
-import { useMutation } from '@tanstack/react-query';
+import { renderScreen, renderScreenHook } from '@src/testing/render';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { act } from '@testing-library/react-native';
+import { last, without } from 'es-toolkit';
 
 import {
   createParentTodo,
@@ -26,6 +29,7 @@ import {
   createTodoApiError,
   createTodoDto,
   createTodoFormValues,
+  createTodoListResponseDto,
   PLAIN_TODO_CREATION,
 } from '../__tests__/todo.fixtures';
 import {
@@ -44,7 +48,12 @@ import {
   useUpdateSubTodoMutationOptions,
 } from './sub-todo.mutations';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
-import { useCreateTodoMutationOptions, useToggleTodoMutationOptions } from './todo.mutations';
+import {
+  useCreateTodoMutationOptions,
+  useReorderTodoMutationOptions,
+  useToggleTodoMutationOptions,
+} from './todo.mutations';
+import { useGetTodosByDateQueryOptions } from './todo.queries';
 
 const DAY_1 = createDateKey('2026-03-08');
 const DAY_2 = createDateKey('2026-03-09');
@@ -119,8 +128,76 @@ function useTodoMutations() {
     toggleSubTodo: useMutation(useToggleSubTodoMutationOptions()),
     reorderSubTodos: useMutation(useReorderSubTodosMutationOptions()),
     toggleTodo: useMutation(useToggleTodoMutationOptions()),
+    reorderTodo: useMutation(useReorderTodoMutationOptions()),
+    reorderTodoInOtherCategory: useMutation(useReorderTodoMutationOptions()),
     createTodo: useMutation(useCreateTodoMutationOptions()),
   };
+}
+
+/** 옮긴 자리를 저장해 두었다가 다시 물으면 그 순서로 주는 서버 */
+function createReorderServer(initialIds: readonly number[]) {
+  const httpClient = createHttpClientStub();
+  let ids = [...initialIds];
+  httpClient.get.mockImplementation(async () =>
+    ok(createTodoListResponseDto({ items: ids.map((id) => createTodoDto({ id })) })),
+  );
+  httpClient.patch.mockImplementation(async (url, body) => {
+    const movedId = Number(url.split('/')[2]);
+    const { targetTodoId, position } = reorderTodoSchema.parse(body);
+    const rest = without(ids, movedId);
+    const targetIndex = rest.findIndex((id) => id === targetTodoId);
+    ids = rest.toSpliced(position === 'before' ? targetIndex : targetIndex + 1, 0, movedId);
+    return ok({ message: 'ok', todo: createTodoDto({ id: movedId }) });
+  });
+
+  return {
+    httpClient,
+    readIds: () => ids,
+    disconnect: () => {
+      httpClient.get.mockRejectedValue(new Error('offline'));
+      httpClient.patch.mockRejectedValue(new Error('offline'));
+    },
+  };
+}
+
+/** 할 일 목록처럼 하루 조회, 순서 저장, 끌기 훅을 잇는다. 그릴 때마다 보인 순서를 남긴다 */
+async function renderReorderableDay(ids: readonly number[]) {
+  const server = createReorderServer(ids);
+  const shownOrders: string[] = [];
+  const { result } = await renderScreenHook(
+    () => {
+      const { data: list } = useQuery(useGetTodosByDateQueryOptions({ date: DAY_1 }));
+      const reorderTodo = useMutation(useReorderTodoMutationOptions());
+      const reorderableList = useReorderableList({
+        items: list?.todos ?? [],
+        isPending: reorderTodo.isPending,
+        error: reorderTodo.error,
+        getItemId: (todo) => todo.id,
+        onReorder: ({ instruction: { movedId, targetId, position }, items }) => {
+          reorderTodo.mutate({
+            todoId: movedId,
+            input: { targetTodoId: targetId, position },
+            date: DAY_1,
+            todoIds: items.map((todo) => todo.id),
+          });
+        },
+      });
+      const order = reorderableList.data.map((todo) => todo.id).join(',');
+      if (order !== '' && last(shownOrders) !== order) {
+        shownOrders.push(order);
+      }
+      return reorderableList;
+    },
+    {
+      di: createTestDi({
+        ports: { httpClient: server.httpClient, queryClient: createTestQueryClient() },
+      }),
+      withLocalDate: true,
+    },
+  );
+  await act(deliverQueryNotifications);
+
+  return { result, server, shownOrders };
 }
 
 const flush = () => act(deliverQueryNotifications);
@@ -653,6 +730,121 @@ describe('useTodoMutations', () => {
       ]);
       pendingToggle.settle();
       await flush();
+    });
+  });
+
+  describe('할 일 순서', () => {
+    const STUDY = createTodoCategorySummary({ id: 2, name: '공부', color: RED });
+    const DAY_TODOS = [
+      createParentTodo({ id: 1, category: CATEGORY, startDate: DAY_1 }),
+      createParentTodo({ id: 11, category: STUDY, startDate: DAY_1 }),
+      createParentTodo({ id: 2, category: CATEGORY, startDate: DAY_1 }),
+      createParentTodo({ id: 12, category: STUDY, startDate: DAY_1 }),
+    ];
+    const moveSecondToTop = {
+      todoId: 2,
+      input: { targetTodoId: 1, position: 'before' as const },
+      date: DAY_1,
+      todoIds: [2, 1],
+    };
+
+    async function renderDay() {
+      const view = await renderMutations();
+      view.queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: DAY_TODOS }));
+      const readIds = () =>
+        view.queryClient.getQueryData<TodoListResult>(LIST_DAY_1)?.todos.map(({ id }) => id);
+
+      return { ...view, readIds };
+    }
+
+    it('저장을 기다리지 않고 바로 바뀌고 실패하면 원래 순서로 돌아온다', async () => {
+      // Given
+      const { httpClient, mutations, readIds } = await renderDay();
+      const failed = createPendingResponse(fail(createTodoApiError()));
+      httpClient.patch.mockReturnValue(failed.response);
+
+      // When
+      await act(async () => {
+        mutations().reorderTodo.mutate(moveSecondToTop);
+      });
+      const idsWhileSaving = readIds();
+      failed.settle();
+      await flush();
+
+      // Then
+      expect(idsWhileSaving).toEqual([2, 11, 1, 12]);
+      expect(readIds()).toEqual([1, 11, 2, 12]);
+    });
+
+    it('실패해도 저장하는 동안 다른 카테고리에서 옮긴 순서와 체크는 남는다', async () => {
+      // Given
+      const { httpClient, mutations, cachedTodo, readIds } = await renderDay();
+      const failed = createPendingResponse(fail(createTodoApiError()));
+      const savedOther = respondWith({ id: 12 });
+      const savedCheck = respondWith({ id: 2, completed: true });
+      httpClient.patch
+        .mockReturnValueOnce(failed.response)
+        .mockReturnValueOnce(savedOther.response)
+        .mockReturnValueOnce(savedCheck.response);
+      await act(async () => {
+        mutations().reorderTodo.mutate(moveSecondToTop);
+      });
+      await act(async () => {
+        mutations().reorderTodoInOtherCategory.mutate({
+          todoId: 12,
+          input: { targetTodoId: 11, position: 'before' },
+          date: DAY_1,
+          todoIds: [12, 11],
+        });
+        mutations().toggleTodo.mutate({ todoId: 2, body: { completed: true }, date: DAY_1 });
+      });
+
+      // When
+      failed.settle();
+      await flush();
+
+      // Then
+      expect(readIds()).toEqual([1, 12, 2, 11]);
+      expect(cachedTodo(LIST_DAY_1, 2)?.completed).toBe(true);
+      savedOther.settle();
+      savedCheck.settle();
+      await flush();
+    });
+
+    it('연달아 옮기면 화면이 옛 순서로 돌아가지 않고 마지막 순서가 서버와 같다', async () => {
+      // Given
+      const { result, server, shownOrders } = await renderReorderableDay([1, 2, 3]);
+
+      // When
+      await act(async () => {
+        result.current.onReorder({ from: 2, to: 0 });
+        await deliverQueryNotifications();
+      });
+      await act(async () => {
+        result.current.onReorder({ from: 1, to: 2 });
+        await deliverQueryNotifications();
+      });
+
+      // Then
+      expect(server.readIds()).toEqual([3, 2, 1]);
+      expect(shownOrders).toEqual(['1,2,3', '3,1,2', '3,2,1']);
+      expect(result.current.dragEnabled).toBe(true);
+    });
+
+    it('연결이 끊겨 저장하지도 다시 받지도 못하면 원래 순서로 돌아오고 다시 옮길 수 있다', async () => {
+      // Given
+      const { result, server, shownOrders } = await renderReorderableDay([1, 2, 3]);
+      server.disconnect();
+
+      // When
+      await act(async () => {
+        result.current.onReorder({ from: 2, to: 0 });
+        await deliverQueryNotifications();
+      });
+
+      // Then
+      expect(shownOrders).toEqual(['1,2,3', '3,1,2', '1,2,3']);
+      expect(result.current.dragEnabled).toBe(true);
     });
   });
 

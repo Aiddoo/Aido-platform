@@ -150,6 +150,15 @@ export function getCachedTodoTitles(queryClient: QueryClient): string[] {
     .flatMap(([, data]) => (data?.todos ?? []).map((todo) => todo.title));
 }
 
+/** 그 날짜 목록 하나만 고친다. 할 일 하나의 내용은 상세·검색까지 고치는 `updateCachedTodo`를 쓴다 */
+export function updateCachedTodoList(
+  queryClient: QueryClient,
+  { date }: { date: DateKey },
+  update: (list: TodoListResult) => TodoListResult,
+) {
+  queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date }), (old) => old && update(old));
+}
+
 export function updateCachedTodo(
   queryClient: QueryClient,
   { date, todoId }: { date: DateKey; todoId: number },
@@ -452,7 +461,7 @@ export function settleTodoWrite(
   return settleTodoQueries(queryClient, filters);
 }
 
-/** 서버가 정한 순서를 다시 받는다. 화면은 끌어 놓은 순서를 새 응답이 올 때까지 붙잡는다 */
+/** 서버가 정한 순서를 다시 받는다 */
 export function settleTodoReorder(queryClient: QueryClient, { todoId }: { todoId: number }) {
   return settleTodoQueries(queryClient, [
     listsShowingTodoFilter(TODO_QUERY_KEYS.lists(), todoId),

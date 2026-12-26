@@ -1,3 +1,4 @@
+import { createEventChannel } from '@src/core/events/event-channel';
 import type { ResolvedAuthStatus } from '@src/core/session/auth-status';
 import { isEqual } from 'es-toolkit';
 
@@ -22,7 +23,7 @@ export function createAuthSessionStore(
   initialState: AuthSessionState = { status: 'loading' },
 ): AuthSessionStore {
   let state = initialState;
-  const listeners = new Set<() => void>();
+  const changed = createEventChannel('auth-session');
 
   const transition = (event: AuthSessionEvent) => {
     const next = AuthSessionPolicy.transitionAuthSession(state, event);
@@ -30,20 +31,12 @@ export function createAuthSessionStore(
       return;
     }
     state = next;
-    const currentListeners = [...listeners];
-    for (const listener of currentListeners) {
-      listener();
-    }
+    changed.emit();
   };
 
   return {
     getSnapshot: () => state,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: (listener) => changed.subscribe(listener),
     resolveBoot: (status) => transition({ type: 'bootResolved', status }),
     failBoot: () => transition({ type: 'bootFailed' }),
     signIn: () => transition({ type: 'signedIn' }),

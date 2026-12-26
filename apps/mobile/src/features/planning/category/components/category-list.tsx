@@ -63,6 +63,7 @@ function CategoryListReorder() {
     items: categoriesResult.categories,
     updatedAt: dataUpdatedAt,
     isPending: reorderCategory.isPending,
+    error: reorderCategory.error,
     getItemId: (category) => category.id,
     isOptimistic: (category) => TodoCategoryPolicy.isOptimisticCategory(category),
     onReorder: ({ instruction: { movedId, targetId, position } }) => {

@@ -1,6 +1,6 @@
 import type { TodoCategory } from '@src/features/planning/category/domains/todo-category.model';
 import type { DateKey } from '@src/shared/date/date-key';
-import { groupBy } from 'es-toolkit';
+import { compact, groupBy } from 'es-toolkit';
 import { z } from 'zod';
 
 import { type TodoDeletionTarget, TodoDeletionPolicy } from './todo-deletion.model';
@@ -42,9 +42,10 @@ export const TodoListPolicy = {
     return list.todos.find((todo) => todo.id === todoId) ?? null;
   },
 
-  // 여러 날 할 일은 시작일 목록만 낙관적으로 바뀌어 방금 끝낸 것은 완료로 본다
+  // 여러 날 할 일은 시작일 목록만 낙관적으로 바뀌어 방금 끝낸 것은 완료로 본다. 다 읽지 못한 날은 남은 할 일을 몰라 아니다
   isLastOpenTodo(list: TodoListResult, completedTodoId: number): boolean {
     return (
+      !list.hasNext &&
       list.todos.some((todo) => todo.id === completedTodoId) &&
       list.todos.every((todo) => todo.id === completedTodoId || todo.completed)
     );
@@ -100,6 +101,19 @@ export const TodoListPolicy = {
     update: (todo: Todo) => Todo,
   ): TodoListResult {
     return { ...list, todos: list.todos.map((todo) => (todo.id === todoId ? update(todo) : todo)) };
+  },
+
+  // 받은 할 일들이 차지하던 자리에 받은 순서대로 놓는다. 다른 카테고리와 그 사이 더한 할 일은 자리를 지킨다
+  withTodosOrdered(list: TodoListResult, todoIds: readonly number[]): TodoListResult {
+    const ordered = compact(todoIds.map((todoId) => this.findTodo(list, todoId)));
+    const orderedIds = new Set(ordered.map((todo) => todo.id));
+    const next = ordered.values();
+    return {
+      ...list,
+      todos: list.todos.map((todo) =>
+        orderedIds.has(todo.id) ? (next.next().value ?? todo) : todo,
+      ),
+    };
   },
 
   // 그 할 일 하나만 되돌린다. 아직 목록에 있으면 값만, 빠졌으면 원래 자리에 넣어 같은 날짜의 다른 변경은 지킨다

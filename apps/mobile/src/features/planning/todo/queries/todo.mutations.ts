@@ -20,6 +20,7 @@ import { useAppToast } from '@src/shared/ui';
 import { createOptimisticId } from '@src/shared/utils/create-optimistic-id';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
+import { TodoListPolicy } from '../domains/todo-list.model';
 import { TodoOverviewPolicy } from '../domains/todo-overview.model';
 import type { TodoUpdateScope } from '../domains/todo-repeat.model';
 import { createTodoDateSpan, TodoSchedulePolicy } from '../domains/todo-schedule.model';
@@ -42,6 +43,7 @@ import {
   beginTodoWrite,
   findCachedTodo,
   getCachedTodoDateSpan,
+  getCachedTodoListByDate,
   getTodoOverviewFilters,
   getTodoDetailsFilter,
   invalidateTodoDependentQueries,
@@ -55,6 +57,7 @@ import {
   settleTodoWrite,
   syncDailyCompletionWithList,
   updateCachedTodo,
+  updateCachedTodoList,
   setTodoOverviewInCache,
 } from './todo-cache';
 import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
@@ -88,10 +91,9 @@ export function useToggleTodoMutationOptions() {
         isCompletionAffected: true,
       });
       const span = getCachedTodoDateSpan(queryClient, { date, todoId });
-      updateCachedTodo(queryClient, { date, todoId }, (todo) => ({
-        ...todo,
-        completed: body.completed,
-      }));
+      updateCachedTodo(queryClient, { date, todoId }, (todo) =>
+        TodoPolicy.withCompleted(todo, body.completed),
+      );
       syncDailyCompletionWithList(queryClient, { date });
 
       return { ticket, span };
@@ -103,7 +105,9 @@ export function useToggleTodoMutationOptions() {
         isLastMutation(queryClient, TODO_MUTATION_KEYS.listWrites()) &&
         findCachedTodo(queryClient, target)?.completed !== saved.completed
       ) {
-        updateCachedTodo(queryClient, target, (todo) => ({ ...todo, completed: saved.completed }));
+        updateCachedTodo(queryClient, target, (todo) =>
+          TodoPolicy.withCompleted(todo, saved.completed),
+        );
         syncDailyCompletionWithList(queryClient, { date: variables.date });
       }
       trackEvent('todo_completed', {
@@ -120,10 +124,9 @@ export function useToggleTodoMutationOptions() {
     },
     onError: (_error, { todoId, body, date }) => {
       // 완료 여부만 되돌려 같은 할 일의 서브투두 변경은 지키게 한다
-      updateCachedTodo(queryClient, { date, todoId }, (todo) => ({
-        ...todo,
-        completed: !body.completed,
-      }));
+      updateCachedTodo(queryClient, { date, todoId }, (todo) =>
+        TodoPolicy.withCompleted(todo, !body.completed),
+      );
       syncDailyCompletionWithList(queryClient, { date });
     },
     onSettled: (_data, error, { todoId, body, date }, context) => {
@@ -207,6 +210,10 @@ export function useChangeTodoCategoryMutationOptions() {
 interface ReorderTodoVariables {
   todoId: number;
   input: TodoReorder;
+  /** 옮긴 목록의 날짜. 여러 날 할 일은 시작일이 아니라 보고 있는 날짜 목록을 고친다 */
+  date: DateKey;
+  /** 옮긴 카테고리의 할 일을 새 순서로. 서버에는 옮긴 자리만 보낸다 */
+  todoIds: readonly number[];
 }
 
 export function useReorderTodoMutationOptions() {
@@ -222,11 +229,31 @@ export function useReorderTodoMutationOptions() {
       const result = await todoApi.reorderTodo(todoId, input);
       return unwrap(result);
     },
+    onMutate: async ({ date, todoIds }) => {
+      await beginTodoWrite(queryClient, { date, isCompletionAffected: false });
+      // 옮긴 카테고리의 순서만 기억한다. 되돌릴 때 그 사이 다른 카테고리에서 옮긴 순서를 덮지 않는다
+      const previousIds = getCachedTodoListByDate(queryClient, { date })
+        ?.todos.map((todo) => todo.id)
+        .filter((id) => todoIds.includes(id));
+      updateCachedTodoList(queryClient, { date }, (list) =>
+        TodoListPolicy.withTodosOrdered(list, todoIds),
+      );
+
+      return { previousIds };
+    },
     onSuccess: () => {
       trackEvent('todo_reordered', { source: 'feed' });
       const accountId = getCachedMe(queryClient)?.id;
       if (accountId != null) {
         trackAttributedFeatureSuccess({ accountId, feature: 'todo_reorder' });
+      }
+    },
+    onError: (_error, { date }, context) => {
+      const previousIds = context?.previousIds;
+      if (previousIds != null) {
+        updateCachedTodoList(queryClient, { date }, (list) =>
+          TodoListPolicy.withTodosOrdered(list, previousIds),
+        );
       }
     },
     onSettled: (_data, _error, { todoId }) => {

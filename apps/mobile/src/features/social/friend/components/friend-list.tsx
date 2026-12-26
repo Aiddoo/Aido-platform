@@ -102,6 +102,7 @@ export function FriendList({ onInvite, inviteWelcomeDays }: FriendListProps) {
     items: friends,
     updatedAt: dataUpdatedAt,
     isPending: reorderFriend.isPending,
+    error: reorderFriend.error,
     getItemId: (friend) => friend.followId,
     onReorder: ({ instruction: { movedId, targetId: targetFollowId, position } }) => {
       reorderFriend.mutate({

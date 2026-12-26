@@ -1,4 +1,4 @@
-import { useDeviceTraits } from '@src/bootstrap/providers/di-context';
+import { useDeviceTraits } from '@src/shared/di/shared-di-context';
 import { renderScreen } from '@src/testing/render';
 import { ErrorBoundary } from 'react-error-boundary';
 import { Canvas, Group } from 'react-native-skia';
@@ -64,7 +64,7 @@ describe('Skia mock의 Canvas', () => {
 
     // Then
     expect(onError).toHaveBeenCalledWith(
-      new Error('useDI must be used within DIProvider'),
+      new Error('useSharedDI must be used within DIProvider'),
       expect.anything(),
     );
     expect(onDraw).not.toHaveBeenCalled();

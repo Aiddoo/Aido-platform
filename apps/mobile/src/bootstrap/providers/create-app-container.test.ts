@@ -254,11 +254,11 @@ describe('createAppContainer', () => {
     it('정의 없이 키를 만드는 저장소의 계정 기록도 탈퇴하면 지운다', () => {
       // Given
       const syncStorage = createMemorySyncStorage();
-      const { sessionCleanupService, whatsNewRepository, marketingPushPromptRepository } =
-        createTestDi({ ports: { syncStorage } });
+      const { sessionCleanupService, whatsNewRepository } = createTestDi({
+        ports: { syncStorage },
+      });
       for (const accountId of [DELETED_ACCOUNT_ID, REMAINING_ACCOUNT_ID]) {
         whatsNewRepository.claimSeen({ userId: accountId, campaignId: 'campaign-1' }, DISMISSED_AT);
-        marketingPushPromptRepository.dismiss(accountId, DISMISSED_AT);
         createStoreReviewRepository(syncStorage).update(accountId, (state) => ({
           ...state,
           requestedAt: [DISMISSED_AT],
@@ -272,7 +272,7 @@ describe('createAppContainer', () => {
       // Then
       expect(syncStorage.keys().filter((key) => key.includes(DELETED_ACCOUNT_ID))).toEqual([]);
       expect(syncStorage.keys().filter((key) => key.includes(REMAINING_ACCOUNT_ID))).toHaveLength(
-        4,
+        3,
       );
     });
   });

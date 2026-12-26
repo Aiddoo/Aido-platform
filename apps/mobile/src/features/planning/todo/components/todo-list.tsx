@@ -1,4 +1,5 @@
 import { ReorderCoachmark } from '@src/features/device/coachmark/components/reorder-coachmark';
+import type { Preference } from '@src/features/identity/preference/domains/preference.model';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryHeaderPill } from '@src/features/planning/category/components/category-header-pill';
 import type { TodoCategoryWithCount } from '@src/features/planning/category/domains/todo-categories.model';
@@ -26,7 +27,7 @@ import {
   Text,
   VStack,
 } from '@src/shared/ui';
-import { useMutation, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
 import { noop, range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
@@ -77,18 +78,18 @@ export function TodoList({ isReminderOff = false }: TodoListProps) {
   // 행마다 route 훅을 부르면 URL이 바뀔 때마다 행 수만큼 params를 다시 파싱한다. 목록이 한 번 읽어 넘긴다
   const openTodoDetail = useOpenFeedTodoDetail();
 
-  const { categoryGroups, dataUpdatedAt } = useSuspenseQueries({
+  const { categoryGroups, timeFormat } = useSuspenseQueries({
     queries: [
       useGetTodoCategoriesQueryOptions(),
       useGetTodosByDateQueryOptions({ date }),
       useGetPreferenceQueryOptions(),
     ],
-    combine: ([categories, todosByDate]) => ({
+    combine: ([categories, todosByDate, preference]) => ({
       categoryGroups: TodoListPolicy.groupByCategories(
         todosByDate.data,
         categories.data.categories,
       ),
-      dataUpdatedAt: todosByDate.dataUpdatedAt,
+      timeFormat: preference.data.timeFormat,
     }),
   });
 
@@ -102,8 +103,8 @@ export function TodoList({ isReminderOff = false }: TodoListProps) {
 
           <TodoReorderableList
             items={group.todos}
-            updatedAt={dataUpdatedAt}
             date={date}
+            timeFormat={timeFormat}
             isReminderOff={isReminderOff}
             onOpenDetail={openTodoDetail}
           />
@@ -117,18 +118,16 @@ export function TodoList({ isReminderOff = false }: TodoListProps) {
 
 interface TodoListItemProps {
   todo: Todo;
-  updatedAt: number;
   date: DateKey;
+  timeFormat: Preference['timeFormat'];
   isReminderOff: boolean;
   onOpenDetail: (todoId: number) => void;
 }
 
-function TodoListItem({ todo, updatedAt, date, isReminderOff, onOpenDetail }: TodoListItemProps) {
+function TodoListItem({ todo, date, timeFormat, isReminderOff, onOpenDetail }: TodoListItemProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
-
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
 
   // 접거나 펴기 전에는 서브투두 유무를 따른다. 처음 값으로만 두면 나중에 생긴 서브투두가 접힌 채 남는다
   const [userExpanded, setUserExpanded] = useState<boolean | null>(null);
@@ -141,26 +140,10 @@ function TodoListItem({ todo, updatedAt, date, isReminderOff, onOpenDetail }: To
   const isHighlighted = useIsTodoHighlighted(todo.id);
   const rowRef = useRevealTodoRow(isHighlighted);
   const toggleTodo = useMutation(useToggleTodoWithReviewMutationOptions());
-  const toggleSubTodo = useMutation(useToggleSubTodoMutationOptions());
-  const reorderSubTodos = useMutation(useReorderSubTodosMutationOptions());
-  const subTodoReorderableList = useReorderableList({
-    items: todo.subTodos,
-    updatedAt,
-    isPending: reorderSubTodos.isPending,
-    getItemId: (subTodo) => subTodo.id,
-    isOptimistic: (subTodo) => SubTodoPolicy.isOptimisticSubTodo(subTodo),
-    onReorder: ({ items: reorderedSubTodos }) => {
-      reorderSubTodos.mutate({
-        todoId: todo.id,
-        subTodoIds: reorderedSubTodos.map((subTodo) => subTodo.id),
-        date,
-      });
-    },
-  });
 
   const isExpanded = userExpanded ?? SubTodoPolicy.hasSubTodos(todo.subTodos);
   const subTodoStats = SubTodoPolicy.getSubTodoStats(todo.subTodos);
-  const formattedTime = formatTodoTime(todo, preference.timeFormat, dateFormatContext);
+  const formattedTime = formatTodoTime(todo, timeFormat, dateFormatContext);
   const isOptimistic = TodoPolicy.isOptimisticTodo(todo);
 
   const handleRowPress = () => setUserExpanded(!isExpanded);
@@ -169,15 +152,6 @@ function TodoListItem({ todo, updatedAt, date, isReminderOff, onOpenDetail }: To
 
   const handleActionsPress = () =>
     push({ pathname: '/todo/[todoId]/actions', params: { todoId: todo.id, date } });
-
-  const handleAddSubTodoPress = () =>
-    push({ pathname: '/todo/[todoId]/sub-todos/new', params: { todoId: todo.id, date } });
-
-  const handleSubTodoMorePress = (subTodo: SubTodo) =>
-    push({
-      pathname: '/todo/[todoId]/sub-todos/[subTodoId]/actions',
-      params: { todoId: todo.id, subTodoId: subTodo.id, date },
-    });
 
   const handleCompletedToggle = () =>
     toggleTodo.mutate({
@@ -289,46 +263,9 @@ function TodoListItem({ todo, updatedAt, date, isReminderOff, onOpenDetail }: To
       isDisabled={isOptimistic}
     >
       {isExpanded && (
-        <VStack className="ml-9 border-l border-gray-2 pl-4" gap={0}>
-          <NestedReorderableList
-            {...subTodoReorderableList}
-            shouldUpdateActiveItem
-            scrollEnabled={false}
-            keyExtractor={(item) => String(item.id)}
-            renderItem={({ item }) => (
-              <SubTodoItem
-                testID={`sub-todo-checkbox-${item.id}`}
-                label={item.title}
-                isSelected={item.completed}
-                isDisabled={SubTodoPolicy.isOptimisticSubTodo(item)}
-                onSelectedChange={(isCompleted) =>
-                  toggleSubTodo.mutate({
-                    todoId: todo.id,
-                    subTodoId: item.id,
-                    isCompleted,
-                    date,
-                  })
-                }
-                onMorePress={() => handleSubTodoMorePress(item)}
-              />
-            )}
-          />
-
-          {SubTodoPolicy.canAddSubTodo(todo.subTodos) && (
-            <PressableFeedback onPress={handleAddSubTodoPress} hitSlop={8} className="py-1.5">
-              <HStack gap={8} align="center">
-                <PlusIcon
-                  width={fontScaledSize(14)}
-                  height={fontScaledSize(14)}
-                  colorClassName="text-gray-4"
-                />
-                <Text size="e1" color="muted">
-                  {t('subTodo.addItem')}
-                </Text>
-              </HStack>
-            </PressableFeedback>
-          )}
-        </VStack>
+        <Box className="ml-9">
+          <SubTodos todo={todo} date={date} />
+        </Box>
       )}
     </TodoRow>
   );
@@ -387,31 +324,33 @@ function CategoryAddPill({ category, date }: CategoryAddPillProps) {
 
 interface TodoReorderableListProps {
   items: Todo[];
-  updatedAt: number;
   /** 보고 있는 날짜. 여러 날 할 일은 시작일이 아니라 이 날짜 목록을 고친다 */
   date: DateKey;
+  timeFormat: Preference['timeFormat'];
   isReminderOff: boolean;
   onOpenDetail: (todoId: number) => void;
 }
 
 function TodoReorderableList({
   items,
-  updatedAt,
   date,
+  timeFormat,
   isReminderOff,
   onOpenDetail,
 }: TodoReorderableListProps) {
-  const reorderMutation = useMutation(useReorderTodoMutationOptions());
+  const reorderTodo = useMutation(useReorderTodoMutationOptions());
   const reorderableList = useReorderableList({
     items,
-    updatedAt,
-    isPending: reorderMutation.isPending,
+    isPending: reorderTodo.isPending,
+    error: reorderTodo.error,
     getItemId: (todo) => todo.id,
     isOptimistic: (todo) => TodoPolicy.isOptimisticTodo(todo),
-    onReorder: ({ instruction: { movedId, targetId, position } }) => {
-      reorderMutation.mutate({
+    onReorder: ({ instruction: { movedId, targetId, position }, items: reorderedTodos }) => {
+      reorderTodo.mutate({
         todoId: movedId,
         input: { targetTodoId: targetId, position },
+        date,
+        todoIds: reorderedTodos.map((todo) => todo.id),
       });
     },
   });
@@ -419,19 +358,104 @@ function TodoReorderableList({
   return (
     <NestedReorderableList
       {...reorderableList}
+      // 켜지 않으면 React Native가 렌더마다 행 함수를 새로 만들어 모든 행이 다시 그려진다
+      strictMode
       shouldUpdateActiveItem
       scrollEnabled={false}
       keyExtractor={(item) => String(item.id)}
       renderItem={({ item }) => (
         <TodoList.Item
           todo={item}
-          updatedAt={updatedAt}
           date={date}
+          timeFormat={timeFormat}
           isReminderOff={isReminderOff}
           onOpenDetail={onOpenDetail}
         />
       )}
     />
+  );
+}
+
+interface SubTodosProps {
+  todo: Todo;
+  date: DateKey;
+}
+
+/** 펼친 할 일만 그려 접힌 줄은 하위 할 일의 저장과 끌기를 준비하지 않는다 */
+function SubTodos({ todo, date }: SubTodosProps) {
+  const { t } = useTranslation('todo');
+  const fontScaledSize = useFontScaledSize();
+  const router = useRouter();
+  const push = useSingleTap(router.push);
+  const toggleSubTodo = useMutation(useToggleSubTodoMutationOptions());
+  const reorderSubTodos = useMutation(useReorderSubTodosMutationOptions());
+  const reorderableList = useReorderableList({
+    items: todo.subTodos,
+    isPending: reorderSubTodos.isPending,
+    error: reorderSubTodos.error,
+    getItemId: (subTodo) => subTodo.id,
+    isOptimistic: (subTodo) => SubTodoPolicy.isOptimisticSubTodo(subTodo),
+    onReorder: ({ items: reorderedSubTodos }) => {
+      reorderSubTodos.mutate({
+        todoId: todo.id,
+        subTodoIds: reorderedSubTodos.map((subTodo) => subTodo.id),
+        date,
+      });
+    },
+  });
+
+  const handleAddSubTodoPress = () =>
+    push({ pathname: '/todo/[todoId]/sub-todos/new', params: { todoId: todo.id, date } });
+
+  const handleSubTodoMorePress = (subTodo: SubTodo) =>
+    push({
+      pathname: '/todo/[todoId]/sub-todos/[subTodoId]/actions',
+      params: { todoId: todo.id, subTodoId: subTodo.id, date },
+    });
+
+  return (
+    <VStack className="border-l border-gray-2 pl-4" gap={0}>
+      <NestedReorderableList
+        {...reorderableList}
+        // 켜지 않으면 React Native가 렌더마다 행 함수를 새로 만들어 모든 행이 다시 그려진다
+        strictMode
+        shouldUpdateActiveItem
+        scrollEnabled={false}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={({ item }) => (
+          <SubTodoItem
+            testID={`sub-todo-checkbox-${item.id}`}
+            label={item.title}
+            isSelected={item.completed}
+            isDisabled={SubTodoPolicy.isOptimisticSubTodo(item)}
+            onSelectedChange={(isCompleted) =>
+              toggleSubTodo.mutate({
+                todoId: todo.id,
+                subTodoId: item.id,
+                isCompleted,
+                date,
+              })
+            }
+            onMorePress={() => handleSubTodoMorePress(item)}
+          />
+        )}
+      />
+
+      {SubTodoPolicy.canAddSubTodo(todo.subTodos) && (
+        <PressableFeedback onPress={handleAddSubTodoPress} hitSlop={8} className="py-1.5">
+          <HStack gap={8} align="center">
+            <PlusIcon
+              width={fontScaledSize(14)}
+              height={fontScaledSize(14)}
+              colorClassName="text-gray-4"
+            />
+            <Text size="e1" color="muted">
+              {t('subTodo.addItem')}
+            </Text>
+          </HStack>
+        </PressableFeedback>
+      )}
+    </VStack>
   );
 }
 

@@ -1,3 +1,4 @@
+import { createEventChannel } from '@src/core/events/event-channel';
 import {
   Fragment,
   type ReactNode,
@@ -88,7 +89,7 @@ function createStepperStore<Contexts extends StepperContexts>(
   initial: StepInput<Contexts>,
 ): StepperStore<Contexts> {
   let state = createStepperState<Contexts>(initial);
-  const listeners = new Set<() => void>();
+  const changed = createEventChannel('stepper');
 
   return {
     getState: () => state,
@@ -98,16 +99,9 @@ function createStepperStore<Contexts extends StepperContexts>(
         return;
       }
       state = next;
-      for (const listener of listeners) {
-        listener();
-      }
+      changed.emit();
     },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: (listener) => changed.subscribe(listener),
   };
 }
 

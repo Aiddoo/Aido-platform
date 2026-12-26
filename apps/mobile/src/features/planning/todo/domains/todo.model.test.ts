@@ -724,6 +724,23 @@ describe('TodoPolicy', () => {
     });
   });
 
+  describe('withCompleted', () => {
+    it('할 일만 끝내고 하위 할 일의 완료는 그대로 둔다', () => {
+      // Given
+      const todo = createParentOf([
+        createSubTodo({ id: 5, completed: false }),
+        createSubTodo({ id: 6, completed: true }),
+      ]);
+
+      // When
+      const result = TodoPolicy.withCompleted(todo, true);
+
+      // Then
+      expect(result.completed).toBe(true);
+      expect(result.subTodos).toBe(todo.subTodos);
+    });
+  });
+
   describe('withSubTodosOrdered', () => {
     it('순서를 정한 뒤 더한 항목은 사라지지 않고 뒤에 남는다', () => {
       // Given
