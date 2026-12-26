@@ -495,11 +495,9 @@ function FriendFeed() {
       {/* 친구인지 확인한 뒤에만 친구의 달력을 받는다. 그 전에는 빈 달력이 같은 자리를 잡는다 */}
       {routeFriend.status === 'ready' ? <FriendCalendar /> : <FriendCalendar.Empty />}
 
-      <Spacing size={8} />
-
       {/* 콕은 오늘 할 일에만 보낸다 */}
       {isToday && (
-        <Box className="px-4">
+        <Box className="px-4 pt-2">
           <QueryErrorBoundary fallback={NudgeLimitBanner.Error}>
             <Suspense fallback={<NudgeLimitBanner.Loading />}>
               <NudgeLimitBanner />

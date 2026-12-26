@@ -41,7 +41,7 @@ export function NudgeLimitBanner() {
     return (
       <PressableFeedback accessibilityRole="button" onPress={() => gate.promptIfBlocked()}>
         <Banner image={aidoNoBannerImage}>
-          <VStack flex={1}>
+          <VStack flex={1} className="py-3">
             <Text size="b3" weight="semibold">
               {t('todo:nudge.limitSpentTitle')}
             </Text>
@@ -63,7 +63,7 @@ export function NudgeLimitBanner() {
 
   return (
     <Banner image={aidoBannerImage}>
-      <VStack flex={1}>
+      <VStack flex={1} className="py-3">
         <Text size="b3" weight="semibold">
           <Trans
             t={t}
@@ -110,7 +110,7 @@ interface BannerProps {
 function Banner({ image, children }: BannerProps) {
   return (
     <HStack align="center" gap={12} className="rounded-3xl bg-surface px-3">
-      <Image source={image} className="size-18" contentFit="contain" />
+      <Image source={image} className="size-18 self-end" contentFit="contain" />
       {children}
     </HStack>
   );
@@ -120,7 +120,7 @@ function NudgeLimitBannerLoading() {
   return (
     <HStack align="center" gap={12} className="rounded-3xl bg-surface px-3">
       <Skeleton className="size-18 rounded-full" />
-      <VStack flex={1}>
+      <VStack flex={1} className="py-3">
         <TextSkeleton size="b3" className="w-3/4" />
         <TextSkeleton size="e1" className="w-1/2" />
       </VStack>
