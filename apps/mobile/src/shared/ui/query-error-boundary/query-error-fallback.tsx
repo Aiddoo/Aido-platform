@@ -68,7 +68,7 @@ function QueryErrorFallbackInline({
       gap={8}
       align="center"
       justify="center"
-      className={cn('flex-wrap', className)}
+      className={cn('flex-wrap content-center', className)}
       style={style}
     >
       <Text

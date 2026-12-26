@@ -19,7 +19,8 @@ export function PillTabList({ children, className, ...props }: ComponentProps<ty
         // 넘치지 않을 때는 줄이 튕기지 않게 한다
         alwaysBounceHorizontal={false}
         className="my-0 rounded-none"
-        contentContainerClassName="gap-1 px-4 py-0"
+        // heroui의 `padding-inline: 1px`은 왼쪽·오른쪽 값으로 바뀌어 `px-4`를 이긴다
+        contentContainerClassName="gap-1 py-0 pr-4 pl-4"
       >
         {children}
       </Tabs.ScrollView>

@@ -13,6 +13,7 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { Box, HStack, QueryErrorBoundary, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { formatCount, formatPercent } from '@src/shared/utils/number-format';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { maxBy } from 'es-toolkit';
@@ -22,7 +23,7 @@ import { type ReactNode, Suspense } from 'react';
 export function MyPageRecordTiles() {
   const { t } = useTranslation('user');
   const { fontScale } = useFontScale();
-  const tileClassName = fontScale === 'xlarge' ? 'basis-full' : 'grow basis-36';
+  const tileClassName = cn('grow basis-36', fontScale === 'xlarge' && 'min-w-full');
 
   return (
     <HStack gap={10} className="flex-wrap">
