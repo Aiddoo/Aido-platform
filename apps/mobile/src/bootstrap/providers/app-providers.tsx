@@ -33,7 +33,6 @@ import { type PropsWithChildren, useEffect, useState } from 'react';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { ReservedRegionsProvider } from 'react-native-reserved-regions';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 interface AppProvidersProps extends PropsWithChildren {
   /** 프로세스 수명 객체의 주인. 운영은 `compositionRoot`, 테스트는 stub 포트로 만든 것 */
@@ -134,11 +133,8 @@ export function AppProviders({ children, root }: AppProvidersProps) {
                                 <QueryErrorBoundary fallback={BootQueryErrorFallback}>
                                   <SheetMascotProvider>
                                     <RouteOverlayProvider>
+                                      {children}
                                       <OfflineBanner />
-                                      {/* 배너가 상태 표시줄 inset을 차지하면 아래 화면은 남은 inset만 받는다 */}
-                                      <SafeAreaProvider style={{ flex: 1 }}>
-                                        {children}
-                                      </SafeAreaProvider>
                                     </RouteOverlayProvider>
                                   </SheetMascotProvider>
                                 </QueryErrorBoundary>

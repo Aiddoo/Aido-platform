@@ -152,6 +152,7 @@
       "doneForToday": "All caught up for today",
       "noPatternFound": "No to-dos worth repeating yet",
       "unavailableToday": "We couldn't check today",
+      "goToTodos": "Go to to-dos",
       "needsMoreTodos": "No to-dos to look at yet",
       "needsMoreTodosDescription": "We look at to-dos from the last {{period}}",
       "needsAiConsentDescription": "You only need to do this once",

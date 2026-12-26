@@ -1,8 +1,14 @@
 import { useAppIconService } from '@src/bootstrap/providers/di-context';
 import { AppIconSelector } from '@src/features/device/app-icon/components/app-icon-selector';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { QueryErrorBoundary, SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
-import { Stack } from 'expo-router';
+import {
+  Button,
+  QueryErrorBoundary,
+  SettingsListGroup,
+  SettingsScreenLayout,
+} from '@src/shared/ui';
+import { Stack, useRouter } from 'expo-router';
 import { Suspense } from 'react';
 import { match } from 'ts-pattern';
 
@@ -17,7 +23,7 @@ export default function AppIconScreen() {
 
       <SettingsScreenLayout>
         {match(isAvailable)
-          .with(false, () => <SettingsListGroup.Empty title={t('screen.unsupported')} />)
+          .with(false, () => <AppIconScreen.Unsupported />)
           .with(true, () => (
             <SettingsListGroup label={t('screen.label')}>
               <QueryErrorBoundary fallback={AppIconSelector.Error}>
@@ -32,3 +38,22 @@ export default function AppIconScreen() {
     </>
   );
 }
+
+/** 아이콘 대신 고양이를 고를 수 있는 프로필 이미지로 이끈다 */
+function AppIconScreenUnsupported() {
+  const { t } = useTranslation(['appIcon', 'settings']);
+  const router = useRouter();
+  const openProfileImage = useNavigationTap(() => router.push('/settings/profile-image'));
+
+  return (
+    <SettingsListGroup.Empty
+      title={t('screen.unsupported')}
+      button={
+        <Button size="sm" onPress={openProfileImage}>
+          {t('screen.changeProfileImage')}
+        </Button>
+      }
+    />
+  );
+}
+AppIconScreen.Unsupported = AppIconScreenUnsupported;

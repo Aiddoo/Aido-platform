@@ -86,7 +86,7 @@ describe('NotificationsScreen', () => {
 
     it.each([
       ['AI_SUGGESTION', 'SUGGESTIONS', 'AI 제안은 프리미엄 기능이에요'],
-      ['WEEKLY_REPORT', 'REPORTS', 'AI 리포트는 프리미엄 기능이에요'],
+      ['WEEKLY_REPORT', 'REPORTS', '무료는 첫 리포트까지예요'],
     ] as const)(
       '무료 요금제로 %s 알림을 누르면 그 기능의 프리미엄 안내를 연다',
       async (type, kind, title) => {

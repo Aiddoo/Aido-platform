@@ -86,6 +86,8 @@
     },
     "terms": "By purchasing, you agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
     "benefitQuota": "Free {{free}} → Premium {{premium}}",
+    "firstReportOnly": "1 report",
+    "everyReport": "Weekly and monthly",
     "premiumOnly": "Premium only",
     "perUseLimit": "Free recordings run up to {{amount}} min"
   },
@@ -214,7 +216,7 @@
     "cheerTitle": "You've used all your cheers today",
     "friendTitle": "You can't add more friends",
     "categoryTitle": "You can't add more categories",
-    "aiReportTitle": "AI reports are a Premium feature",
+    "aiReportTitle": "Free includes your first report",
     "aiReportDescription": "Get weekly and monthly AI reports.",
     "aiSuggestionTitle": "AI suggestions are a Premium feature",
     "aiSuggestionDescription": "AI suggests the to-dos you keep repeating.",
