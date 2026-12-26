@@ -88,8 +88,16 @@ export function CalendarTitleBar({
 }: CalendarTitleBarProps) {
   const { t } = useTranslation('common');
   const todayKey = useTodayKey();
-  const { layout, rowRef, sampleRefs, viewModeTabsRef, navigationRef, handleRowLayout } =
-    useCalendarTitleBarLayout(view);
+  const {
+    layout,
+    rowRef,
+    titleSampleRef,
+    yearTitleSampleRef,
+    todayChipSampleRef,
+    viewModeTabsRef,
+    navigationRef,
+    handleRowLayout,
+  } = useCalendarTitleBarLayout(view);
   const isInline = layout === 'inline';
 
   const handlePrevious = () => onChange(shiftCalendarDateKey({ view, dateKey: value, step: -1 }));
@@ -138,7 +146,12 @@ export function CalendarTitleBar({
           />
         </HStack>
       </Flex>
-      <CalendarHeadingSample refs={sampleRefs} view={view} />
+      <CalendarHeadingSample
+        titleRef={titleSampleRef}
+        yearTitleRef={yearTitleSampleRef}
+        todayChipRef={todayChipSampleRef}
+        view={view}
+      />
     </Box>
   );
 }
@@ -203,11 +216,9 @@ function useCalendarTitleBarLayout(view: CalendarView) {
   return {
     layout,
     rowRef,
-    sampleRefs: {
-      title: titleSampleRef,
-      yearTitle: yearTitleSampleRef,
-      todayChip: todayChipSampleRef,
-    },
+    titleSampleRef,
+    yearTitleSampleRef,
+    todayChipSampleRef,
     viewModeTabsRef,
     navigationRef,
     handleRowLayout,
@@ -224,16 +235,19 @@ function measureWidth(node: Pick<HostInstance, 'measure'> | null): number | null
 }
 
 interface CalendarHeadingSampleProps {
-  refs: {
-    title: Ref<ComponentRef<typeof VStack>>;
-    yearTitle: Ref<ComponentRef<typeof VStack>>;
-    todayChip: Ref<ComponentRef<typeof Box>>;
-  };
+  titleRef: Ref<ComponentRef<typeof VStack>>;
+  yearTitleRef: Ref<ComponentRef<typeof VStack>>;
+  todayChipRef: Ref<ComponentRef<typeof Box>>;
   view: CalendarView;
 }
 
 /** 이 언어가 지금 보기에서 보일 수 있는 제목을 달마다 쌓아, 묶음 폭이 가장 넓은 제목의 폭이다 */
-function CalendarHeadingSample({ refs, view }: CalendarHeadingSampleProps) {
+function CalendarHeadingSample({
+  titleRef,
+  yearTitleRef,
+  todayChipRef,
+  view,
+}: CalendarHeadingSampleProps) {
   const todayDateKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
   const monthStartDateKey = getMonthStartDateKey(todayDateKey);
@@ -265,9 +279,9 @@ function CalendarHeadingSample({ refs, view }: CalendarHeadingSampleProps) {
       importantForAccessibility="no-hide-descendants"
       className="absolute top-0 left-0 opacity-0"
     >
-      <CalendarHeadingSample.Titles ref={refs.title} titles={getTitles({ hasYear: false })} />
-      <CalendarHeadingSample.Titles ref={refs.yearTitle} titles={getTitles({ hasYear: true })} />
-      <Box ref={refs.todayChip}>
+      <CalendarHeadingSample.Titles ref={titleRef} titles={getTitles({ hasYear: false })} />
+      <CalendarHeadingSample.Titles ref={yearTitleRef} titles={getTitles({ hasYear: true })} />
+      <Box ref={todayChipRef}>
         <TodayChip />
       </Box>
     </VStack>
