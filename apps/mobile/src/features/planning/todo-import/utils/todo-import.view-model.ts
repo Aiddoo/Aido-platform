@@ -1,10 +1,10 @@
 import type { TodoCategoryIcon } from '@aido/api/vocabulary';
 import type { OsPermission } from '@src/core/ports/os-permission';
-import type { TodoCategory } from '@src/features/planning/category/domains/todo-category.model';
+import { getSuggestedCategoryIcon } from '@src/features/planning/category/domains/category-icon.model';
 import {
-  getCategoryIcon,
-  getSuggestedCategoryIcon,
-} from '@src/features/planning/category/utils/category-icon.view-model';
+  type TodoCategory,
+  TodoCategoryPolicy,
+} from '@src/features/planning/category/domains/todo-category.model';
 import type { DateKey } from '@src/shared/date/date-key';
 import {
   type DateFormatContext,
@@ -134,7 +134,7 @@ export function findTargetAppearance(
     : {
         name: category.name,
         color: category.color,
-        icon: getCategoryIcon(category),
+        icon: TodoCategoryPolicy.getIcon(category),
         isNew: false,
       };
 }

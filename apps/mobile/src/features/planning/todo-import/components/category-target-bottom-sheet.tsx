@@ -7,6 +7,7 @@ import {
   CategoryNameInput,
   getCategoryNameErrorMessage,
 } from '@src/features/planning/category/components/category-name-input';
+import { getSuggestedCategoryIcon } from '@src/features/planning/category/domains/category-icon.model';
 import {
   filterByName,
   type TodoCategory,
@@ -14,10 +15,6 @@ import {
 } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { todoCategoryFormSchema } from '@src/features/planning/category/schemas/todo-category-form.schema';
-import {
-  getCategoryIcon,
-  getSuggestedCategoryIcon,
-} from '@src/features/planning/category/utils/category-icon.view-model';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -286,7 +283,11 @@ function CategoryTargetBottomSheetChoices({ value, onChange }: ChoicesProps) {
                 value={String(category.id)}
                 label={category.name}
                 icon={
-                  <CategoryIcon icon={getCategoryIcon(category)} color={category.color} size="sm" />
+                  <CategoryIcon
+                    icon={TodoCategoryPolicy.getIcon(category)}
+                    color={category.color}
+                    size="sm"
+                  />
                 }
               />
             </Fragment>
