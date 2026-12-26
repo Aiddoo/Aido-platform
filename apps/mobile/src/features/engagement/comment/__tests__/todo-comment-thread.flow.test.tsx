@@ -16,8 +16,8 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import TodoDetailRoute from '../../../../../app/(app)/todo/[todoId]';
+import { createTodoCommentDto, TODO_ID } from './todo-comment.fixtures';
 
-const TODO_ID = 42;
 const USER_ID = 'clz7x5p8k0001qz0z8z8z8z8z';
 const FIRST_COMMENT_ID = 'ckcomment0001';
 const SECOND_COMMENT_ID = 'ckcomment0002';
@@ -35,37 +35,8 @@ const PAGINATION = {
   size: 30,
 };
 
-function createCommentDto(id: string, overrides: Record<string, unknown> = {}) {
-  return {
-    id,
-    todoId: TODO_ID,
-    threadCommentId: null,
-    replyTo: null,
-    author: {
-      id: 'clz7x5p8k0002qz0z8z8z8z8z',
-      name: '안드친구',
-      userTag: 'FRIEND01',
-      profileImage: null,
-      isTodoOwner: false,
-    },
-    content: `댓글 ${id}`,
-    likeCount: 0,
-    replyCount: 0,
-    isDeleted: false,
-    isAuthorBlocked: false,
-    isEdited: false,
-    viewer: {
-      isLiked: false,
-      canEdit: false,
-      canDelete: true,
-      canReply: true,
-      canReport: true,
-      canBlock: true,
-    },
-    createdAt: '2026-08-15T09:00:00.000Z',
-    editedAt: null,
-    ...overrides,
-  };
+function createCommentDto(id: string, overrides?: Parameters<typeof createTodoCommentDto>[0]) {
+  return createTodoCommentDto({ id, content: `댓글 ${id}`, ...overrides });
 }
 
 function createReplyDto(id: string, threadCommentId: string) {

@@ -1,43 +1,11 @@
 import { fail } from '@src/core/errors/result';
 import { createHttpClientStub, createApiError } from '@src/testing/core';
 
+import { createTodoCommentDto } from '../__tests__/todo-comment.fixtures';
 import { TodoCommentApi } from './todo-comment.api';
 
 const COMMENT_ID = 'cm12345678901234567890123';
 const REPLY_ID = 'cm22345678901234567890123';
-
-function createV2Dto(overrides: Record<string, unknown> = {}) {
-  return {
-    id: COMMENT_ID,
-    todoId: 42,
-    threadCommentId: null,
-    replyTo: null,
-    author: {
-      id: 'cm32345678901234567890123',
-      name: '김철수',
-      userTag: null,
-      profileImage: null,
-      isTodoOwner: true,
-    },
-    content: '함께 해요',
-    likeCount: 0,
-    replyCount: 0,
-    isDeleted: false,
-    isAuthorBlocked: false,
-    isEdited: false,
-    viewer: {
-      isLiked: false,
-      canEdit: true,
-      canDelete: true,
-      canReply: true,
-      canReport: false,
-      canBlock: false,
-    },
-    createdAt: '2026-08-26T00:00:00.000Z',
-    editedAt: null,
-    ...overrides,
-  };
-}
 
 const PAGINATION = {
   previousCursor: null,
@@ -58,7 +26,10 @@ describe('TodoCommentApi', () => {
       value: {
         items: [
           {
-            comment: createV2Dto(),
+            comment: createTodoCommentDto({
+              id: COMMENT_ID,
+              createdAt: '2026-08-26T00:00:00.000Z',
+            }),
             previewReply: null,
             replySummary: { totalCount: 0, hiddenCount: 0, participantAuthors: [] },
           },
@@ -84,7 +55,7 @@ describe('TodoCommentApi', () => {
     httpClient.get.mockResolvedValue({
       ok: true,
       value: {
-        items: [createV2Dto({ id: REPLY_ID, threadCommentId: COMMENT_ID })],
+        items: [createTodoCommentDto({ id: REPLY_ID, threadCommentId: COMMENT_ID })],
         pagination: PAGINATION,
       },
     });

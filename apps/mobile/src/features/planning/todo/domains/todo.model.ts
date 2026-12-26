@@ -6,7 +6,7 @@ import {
   TODO_REMINDER_LIMITS,
   type TodoPriority,
 } from '@aido/api/vocabulary';
-import { todoCategorySchema } from '@src/features/planning/category/domains/todo-category.model';
+import { todoCategorySummarySchema } from '@src/features/planning/category/domains/todo-category.model';
 import { dateKeySchema, type DateKey } from '@src/shared/date/date-key';
 import { instantSchema } from '@src/shared/date/instant';
 import { toHHmm } from '@src/shared/date/zoned';
@@ -47,7 +47,7 @@ export const todoSchema = z.object({
   commentCount: z.int().nonnegative(),
   startDate: dateKeySchema,
   endDate: dateKeySchema.nullable(),
-  category: todoCategorySchema.pick({ id: true, name: true, color: true }),
+  category: todoCategorySummarySchema,
   /** 사용자가 고른 벽시계(HH:mm). 어디서든 이 시각이라 표시와 수정 기본값은 이 값만 쓴다. 종일은 null */
   localTime: timeOfDaySchema.nullable(),
   /** 서버가 벽시계 칸을 비워 둔 시간 행의 시각을 표시 때 시간대로 계산하려고 순간을 함께 둔다. 시간 없는 할 일은 null */

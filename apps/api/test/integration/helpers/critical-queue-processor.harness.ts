@@ -137,7 +137,6 @@ export interface CriticalQueueProcessorHarness {
 }
 
 export async function createCriticalQueueProcessorHarness(): Promise<CriticalQueueProcessorHarness> {
-  suppressLogger();
   const testDatabase = new TestDatabase();
   const client = await testDatabase.start();
   const connectionString = testDatabase.getConnectionUri();
@@ -202,6 +201,7 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
       ...broadcastProviders(),
     ],
   }).compile();
+  suppressLogger();
 
   const jobQueue = module.get(JobQueuePort);
   await jobQueue.start();

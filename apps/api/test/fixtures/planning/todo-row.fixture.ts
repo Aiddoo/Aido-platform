@@ -1,18 +1,16 @@
+import { createTodoCategoryFixture } from "#test/fixtures/planning/todo-category.fixture";
 import { nextFixtureSequence } from "#test/fixtures/platform/fixture-sequence";
 import type { Todo, TodoCategory } from "#test/types/database-rows";
 
 export function createTodoCategoryRowFixture(overrides: Partial<TodoCategory> = {}): TodoCategory {
   const sequence = nextFixtureSequence("todo-category");
-  const now = Temporal.Instant.fromEpochMilliseconds(Date.now());
-  return {
-    id: overrides.id ?? sequence,
-    userId: overrides.userId ?? `user-${sequence}`,
-    name: overrides.name ?? `Category ${sequence}`,
-    color: overrides.color ?? "#3B82F6",
-    sortOrder: overrides.sortOrder ?? sequence,
-    createdAt: overrides.createdAt ?? now,
-    updatedAt: overrides.updatedAt ?? now,
-  };
+  return createTodoCategoryFixture({
+    id: sequence,
+    userId: `user-${sequence}`,
+    name: `Category ${sequence}`,
+    sortOrder: sequence,
+    ...overrides,
+  }).toPrimitives();
 }
 
 export function createTodoRowFixture(overrides: Partial<Todo> = {}): Todo {

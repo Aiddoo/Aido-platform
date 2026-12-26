@@ -3,6 +3,8 @@ import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-st
 import {
   createHttpClientStub,
   createAppLoggerStub,
+  createInstallationIdGatewayStub,
+  createInstallReferrerGatewayStub,
   createMemorySyncStorage,
 } from '@src/testing/core';
 
@@ -28,13 +30,16 @@ function createService({
   const publicHttpClient = createHttpClientStub();
   const authHttpClient = createHttpClientStub();
   const storage = createMemorySyncStorage();
-  const readReferrer = jest.fn().mockResolvedValue(referrer ?? null);
+  const installReferrer = createInstallReferrerGatewayStub();
+  installReferrer.get.mockResolvedValue(referrer ?? null);
+  const installationId = createInstallationIdGatewayStub();
+  installationId.get.mockImplementation(readInstallationId);
   const logger = createAppLoggerStub();
-  const pendingRedemptionService = new PendingRedemptionService(storage, { get: readReferrer });
+  const pendingRedemptionService = new PendingRedemptionService(storage, installReferrer);
   const service = new InviteService({
     inviteApi: new InviteApi({ publicHttpClient, authHttpClient }),
     pendingRedemptionService,
-    installationId: { get: readInstallationId },
+    installationId,
     logger,
   });
 
@@ -43,7 +48,7 @@ function createService({
     publicHttpClient,
     authHttpClient,
     storage,
-    readReferrer,
+    readReferrer: installReferrer.get,
     logger,
   };
 }

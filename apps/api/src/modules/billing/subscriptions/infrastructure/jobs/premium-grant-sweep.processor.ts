@@ -1,4 +1,4 @@
-import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 
 import {
   NotifyEndingPremiumGrantsUseCase,
@@ -27,10 +27,13 @@ export class PremiumGrantSweepProcessor implements OnModuleInit {
   readonly #clock: ClockPort;
 
   constructor(
-    sweepPremiumGrants: SweepPremiumGrantsUseCase,
-    notifyEndingPremiumGrants: NotifyEndingPremiumGrantsUseCase,
-    notifyEndingTrials: NotifyEndingTrialsUseCase,
-    notifyUpcomingRenewals: NotifyUpcomingRenewalsUseCase,
+    @Inject(SweepPremiumGrantsUseCase) sweepPremiumGrants: Pick<
+      SweepPremiumGrantsUseCase,
+      "execute"
+    >,
+    @Inject(NotifyEndingPremiumGrantsUseCase) notifyEndingPremiumGrants: SweepStep,
+    @Inject(NotifyEndingTrialsUseCase) notifyEndingTrials: SweepStep,
+    @Inject(NotifyUpcomingRenewalsUseCase) notifyUpcomingRenewals: SweepStep,
     jobQueue: JobQueuePort,
     clock: ClockPort,
   ) {

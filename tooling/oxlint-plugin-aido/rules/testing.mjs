@@ -110,6 +110,26 @@ const noVitestMock = {
   },
 };
 
+// Nest가 주는 Logger.overrideLogger를 쓰면 되돌리는 일을 테스트마다 하지 않는다
+const noLoggerPrototype = {
+  meta: { type: 'suggestion' },
+  create(context) {
+    return {
+      MemberExpression(node) {
+        const names = getMemberNames(node);
+        if (names?.[0] !== 'Logger' || names[1] !== 'prototype') {
+          return;
+        }
+        context.report({
+          node,
+          message:
+            'Logger.prototype을 바꾸지 않습니다. 로그를 끌 때는 suppressLogger(), 남은 로그를 볼 때는 RecordingNestLogger를 씁니다.',
+        });
+      },
+    };
+  },
+};
+
 const RENDER_SCREEN_MODULE = '@src/testing/render';
 const UI_TEST_MODULE_PREFIXES = [
   '@shopify/flash-list',
@@ -478,6 +498,7 @@ const testGwtComments = {
 export default {
   'no-jest-module-mock': noJestModuleMock,
   'no-vitest-mock': noVitestMock,
+  'no-logger-prototype': noLoggerPrototype,
   'todo-comment-test-location': todoCommentTestLocation,
   'todo-comment-test-purity': todoCommentTestPurity,
   'test-spy-target': testSpyTarget,

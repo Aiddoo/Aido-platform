@@ -28,6 +28,7 @@ import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { RecordingMutationLock } from "#test/doubles/platform/recording-mutation-lock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTodoCategorySummaryFixture } from "#test/fixtures/planning/todo-category.fixture";
 import type { PlanningTodoRecord } from "#test/fixtures/planning/todo-response.fixture";
 import { createPlanningTodoRecordFixture } from "#test/fixtures/planning/todo-response.fixture";
 
@@ -47,7 +48,7 @@ export function createPlanningTodoFixture(
   const userId = input.userId ?? "planning-user";
   const records = new Map((input.todos ?? []).map((record) => [record.id, copyTodoRecord(record)]));
   const categories = new Map<number, TodoResponse["category"]>([
-    [1, { id: 1, name: "기본 카테고리", color: "#FFB3B3", sortOrder: 0 }],
+    [1, createTodoCategorySummaryFixture({ name: "기본 카테고리" })],
   ]);
   const categoryOwners = new Map<number, string>([[1, userId]]);
   for (const record of records.values()) {

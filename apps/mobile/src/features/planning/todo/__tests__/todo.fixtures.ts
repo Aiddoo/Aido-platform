@@ -2,6 +2,7 @@ import { dailyCompletionsRangeResponseSchema } from '@aido/api/contracts/daily-c
 import { todoDetailsResponseSchema } from '@aido/api/contracts/todo-comment/v1';
 import { todoItemResponseSchema } from '@aido/api/contracts/todo/v1';
 import { ErrorCode, type ErrorCodeType } from '@aido/api/errors';
+import { createTodoCategorySummaryDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { createApiError } from '@src/testing/api-error';
 import { createDateKey } from '@src/testing/date-key';
 import { defineFixture } from '@src/testing/fixture';
@@ -22,7 +23,7 @@ const TODO_DTO: TodoResponse = {
   sortOrder: 0,
   startDate: '2026-03-08',
   endDate: null,
-  category: { id: 1, name: '기본', color: '#3B82F6', sortOrder: 0 },
+  category: createTodoCategorySummaryDto(),
   completed: false,
   completedAt: null,
   scheduledTime: '2026-03-08T09:00:00.000Z',

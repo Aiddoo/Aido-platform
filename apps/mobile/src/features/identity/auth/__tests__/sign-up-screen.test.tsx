@@ -1,6 +1,7 @@
 import '@src/shared/i18n/init';
 import { fail, ok } from '@src/core/errors/result';
 import { NetworkError } from '@src/shared/errors';
+import { givenAndroidBack } from '@src/testing/android-back';
 import {
   createAnalyticsStub,
   createHttpClientStub,
@@ -20,7 +21,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useIsFocused } from 'expo-router';
 
 import SignUpScreen from '../../../../../app/(auth)/sign-up';
-import { givenAndroidBack, typeVerificationCode } from './auth-step.test-utils';
+import { typeVerificationCode } from './auth-step.test-utils';
 import {
   createAuthApiError,
   createAuthTokensDto,

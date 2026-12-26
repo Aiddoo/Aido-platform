@@ -7,6 +7,7 @@ import {
   PLANNING_INSTANT,
   PLANNING_TIME,
 } from "#test/fixtures/planning/planning-todos.fixture";
+import { createTodoCategorySummaryFixture } from "#test/fixtures/planning/todo-category.fixture";
 
 import { ChangeTodoCategoryUseCase } from "./change-todo-category.use-case.js";
 
@@ -19,7 +20,7 @@ describe("할 일 카테고리 이동", () => {
   });
   it("새 카테고리에 저장하고 응답과 카테고리 캐시를 갱신한다", async () => {
     // Given
-    fixture.categories.set(2, { id: 2, name: "새 카테고리", color: "#123456", sortOrder: 1 });
+    fixture.categories.set(2, createTodoCategorySummaryFixture({ id: 2, name: "새 카테고리" }));
     fixture.categoryOwners.set(2, fixture.userId);
     fixture.todoCache.categoryUsers.add(fixture.userId);
     // When
@@ -34,7 +35,7 @@ describe("할 일 카테고리 이동", () => {
   });
   it("활성 카테고리 한도는 거부하지만 완료된 할 일 이동은 허용한다", async () => {
     // Given
-    fixture.categories.set(2, { id: 2, name: "대상", color: "#123456", sortOrder: 1 });
+    fixture.categories.set(2, createTodoCategorySummaryFixture({ id: 2 }));
     fixture.categoryOwners.set(2, fixture.userId);
     for (let id = 2; id <= TODO_LIMITS.MAX_PER_CATEGORY + 1; id++) {
       fixture.records.set(id, { ...createPlanningTodo(fixture.userId, id), categoryId: 2 });

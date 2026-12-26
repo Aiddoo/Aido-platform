@@ -5,6 +5,7 @@ import { TodoCategoryId } from "#api/modules/planning/todo-categories/domain/tod
 import type { TodoSeriesRepositoryPort } from "#api/modules/planning/todo-series/application/ports/todo-series.repository.port";
 import { TodoSeriesId } from "#api/modules/planning/todo-series/domain/todo-series-id.vo";
 import type {
+  TodoOccurrencePatch,
   TodoOccurrencePlan,
   TodoOccurrenceWriterPort,
 } from "#api/modules/planning/todos/application/ports/todo-occurrence-writer.port";
@@ -43,6 +44,14 @@ export interface TodoRepositoryContractContext {
 const SERIES_ID = "0f9d7c1e-6a4b-4c2d-9e8f-1a2b3c4d5e6f";
 const LATER = TODO_FIXTURE_NOW.add({ minutes: 1 });
 const OWNER_ID = UserId.reconstitute(TODO_FIXTURE_USER_ID);
+
+// 새 patch 칸을 빠뜨리면 여기서 컴파일이 실패한다
+const OCCURRENCE_PATCH = {
+  title: "스트레칭",
+  priority: "HIGH",
+  reminderMinutes: [30],
+  visibility: "PRIVATE",
+} satisfies Required<Omit<TodoOccurrencePatch, "categoryId">>;
 
 async function insertTodo(
   context: TodoRepositoryContractContext,
@@ -367,6 +376,75 @@ export function describeTodoRepositoryContract(
         ),
       );
       expect(titles).toEqual([[], ["물병 채우기", "마시기"]]);
+    });
+
+    it("이후 회차 고치기는 patch의 모든 칸을 기준 날짜부터 미완료 회차에만 쓴다", async () => {
+      // Given
+      const context = await createContext();
+      const seriesId = TodoSeriesId.reconstitute(SERIES_ID);
+      const plans = await occurrencePlans(context, ["2026-11-10", "2026-11-11", "2026-11-12"]);
+      await context.occurrenceWriter.insertOccurrences(plans, seriesId, []);
+      const completedId = plans[2]?.id ?? TodoId.reconstitute(0);
+      const completed = await context.todoRepository.findByIdAndUserId(completedId, OWNER_ID);
+      completed?.complete("Asia/Seoul", LATER);
+      if (completed != null) {
+        await context.todoRepository.save(completed);
+      }
+
+      // When
+      const updatedCount = await context.occurrenceWriter.updateFollowingOccurrences(
+        seriesId,
+        "2026-11-11",
+        OCCURRENCE_PATCH,
+      );
+
+      // Then
+      const untouched = {
+        title: "물 마시기",
+        priority: "NONE",
+        reminderMinutes: null,
+        visibility: "PUBLIC",
+      };
+      const saved = [];
+      for (const plan of plans) {
+        saved.push(
+          (await context.todoRepository.findByIdAndUserId(plan.id, OWNER_ID))?.toPrimitives(),
+        );
+      }
+      expect(updatedCount).toBe(1);
+      expect(saved).toEqual([
+        expect.objectContaining(untouched),
+        expect.objectContaining(OCCURRENCE_PATCH),
+        expect.objectContaining(untouched),
+      ]);
+    });
+
+    it("회차 목록은 다시 예약에 쓰는 알림과 시각을 함께 준다", async () => {
+      // Given
+      const context = await createContext();
+      const seriesId = TodoSeriesId.reconstitute(SERIES_ID);
+      const plans = await occurrencePlans(context, ["2026-11-10"]);
+      await context.occurrenceWriter.insertOccurrences(
+        plans.map((plan) => ({ ...plan, reminderMinutes: [10, 60] })),
+        seriesId,
+        [],
+      );
+
+      // When
+      const rows = await context.occurrenceWriter.listOccurrencesFrom([seriesId], "2026-11-10");
+
+      // Then
+      expect(rows).toEqual([
+        {
+          todoId: plans[0]?.id.value,
+          seriesId: SERIES_ID,
+          occurrenceDate: "2026-11-10",
+          startDate: "2026-11-10",
+          reminderMinutes: [10, 60],
+          scheduledTime: Temporal.Instant.from("2026-11-10T00:00:00.000Z"),
+          completed: false,
+        },
+      ]);
     });
 
     it("회차 지우기는 기준 날짜부터이고 완료 회차는 includeCompleted일 때만 지운다", async () => {

@@ -3,6 +3,7 @@ import type { Todo as TodoResponse } from "@aido/api/contracts/todo/v1";
 import type { TodoWithCategory } from "#api/modules/planning/todos/infrastructure/persistence/todo-row.mapper";
 import type { TodoReadModel } from "#api/modules/planning/todos/planning-todos.public";
 import { toIsoString } from "#api/shared/domain/time/instant";
+import { createTodoCategorySummaryFixture } from "#test/fixtures/planning/todo-category.fixture";
 
 export type PlanningTodoRecord = TodoWithCategory;
 
@@ -36,7 +37,7 @@ export function createPlanningTodoRecordFixture(
     commentCount: 0,
     createdAt: now,
     updatedAt: now,
-    category: { id: categoryId, name: "기본 카테고리", color: "#FFB3B3", sortOrder: 0 },
+    category: createTodoCategorySummaryFixture({ id: categoryId, name: "기본 카테고리" }),
     items: [],
     ...overrides,
   };

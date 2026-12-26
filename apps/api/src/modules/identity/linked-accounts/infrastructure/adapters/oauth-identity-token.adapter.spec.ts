@@ -2,12 +2,13 @@ import { createHash } from "node:crypto";
 import { createServer, type Server } from "node:http";
 
 import { ErrorCode } from "@aido/api/errors";
-import { Logger, type LoggerService } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { HttpClient } from "@nestjs/http-client";
 import { SignJWT, exportJWK, generateKeyPair, type JWK } from "jose";
 import { vi } from "vitest";
 
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
+import { RecordingNestLogger } from "#test/doubles/platform/recording-nest-logger";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 
 import { ProviderAccountId } from "../../domain/provider-account-id.vo.js";
@@ -37,28 +38,6 @@ vi.mock("google-auth-library", () => ({
     }
   },
 }));
-
-// 어댑터가 Nest Logger를 직접 만들어 정적 logger 자리에 둔다(vitest는 spec 파일마다 모듈을 새로 읽는다)
-class RecordingNestLogger implements LoggerService {
-  readonly errors: unknown[] = [];
-  readonly others: unknown[] = [];
-
-  log(message: unknown): void {
-    this.others.push(message);
-  }
-
-  warn(message: unknown): void {
-    this.others.push(message);
-  }
-
-  debug(message: unknown): void {
-    this.others.push(message);
-  }
-
-  error(message: unknown): void {
-    this.errors.push(message);
-  }
-}
 
 class ProviderFetch {
   readonly requests: Request[] = [];
@@ -228,7 +207,7 @@ describe("OAuth 공급자 어댑터 — 앱이 보낸 공급자 토큰 검증", 
         errorCode: ErrorCode.SOCIAL_0203,
         details: { provider: "GOOGLE" },
       });
-      expect(logs.errors).toEqual([
+      expect(logs.messagesAt("error")).toEqual([
         {
           event: "identity.oauth.token-verify.failed",
           provider: "GOOGLE",
@@ -236,7 +215,7 @@ describe("OAuth 공급자 어댑터 — 앱이 보낸 공급자 토큰 검증", 
           errorType: "Error",
         },
       ]);
-      expect(JSON.stringify([logs.errors, logs.others])).not.toContain(sensitiveSubject);
+      expect(logs.text).not.toContain(sensitiveSubject);
     });
 
     it("audience가 다른 토큰은 socialTokenInvalid 에러를 발생시킨다", async () => {
@@ -339,7 +318,7 @@ describe("OAuth 공급자 어댑터 — 앱이 보낸 공급자 토큰 검증", 
       await kakao.verifyToken("expired-token").catch(() => undefined);
 
       // Then
-      expect(logs.errors).toEqual([
+      expect(logs.messagesAt("error")).toEqual([
         {
           event: "identity.oauth.token-verify.failed",
           provider: "KAKAO",
@@ -347,7 +326,7 @@ describe("OAuth 공급자 어댑터 — 앱이 보낸 공급자 토큰 검증", 
           errorCode: ErrorCode.SOCIAL_0203,
         },
       ]);
-      const logged = JSON.stringify([logs.errors, logs.others]);
+      const logged = logs.text;
       expect(logged).not.toContain(String(kakaoUser.id));
       expect(logged).not.toContain("test@kakao.com");
     });

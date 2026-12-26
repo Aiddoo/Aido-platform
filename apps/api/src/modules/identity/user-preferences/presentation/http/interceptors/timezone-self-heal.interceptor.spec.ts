@@ -1,10 +1,11 @@
 import type { IncomingHttpHeaders } from "node:http";
 
-import { Logger, type LoggerService } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-host.js";
 import { of } from "rxjs";
 
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
+import { RecordingNestLogger } from "#test/doubles/platform/recording-nest-logger";
 import {
   createRequestClientReader,
   runWithRequestHeaders,
@@ -38,28 +39,6 @@ class RecordingRefreshPushTimezone extends RefreshPushTimezoneUseCase {
   override execute(command: RefreshPushTimezoneCommand): Promise<void> {
     this.commands.push(command);
     return this.#outcomes.shift()?.() ?? Promise.resolve();
-  }
-}
-
-// 인터셉터는 Nest Logger를 직접 만들므로 Nest가 정한 교체 지점(overrideLogger)으로 남긴 로그를 모은다
-class RecordingNestLogger implements LoggerService {
-  readonly errors: unknown[] = [];
-  readonly others: unknown[] = [];
-
-  log(message: unknown): void {
-    this.others.push(message);
-  }
-
-  warn(message: unknown): void {
-    this.others.push(message);
-  }
-
-  debug(message: unknown): void {
-    this.others.push(message);
-  }
-
-  error(message: unknown): void {
-    this.errors.push(message);
   }
 }
 
@@ -163,7 +142,7 @@ describe("TimezoneSelfHealInterceptor", () => {
 
     // Then
     expect(refresh.commands).toHaveLength(2);
-    expect(nestLogger.errors).toEqual([
+    expect(nestLogger.messagesAt("error")).toEqual([
       {
         event: UserPreferenceLogEvent.TIMEZONE_HEAL_FAILED,
         userId: "u1",
@@ -171,7 +150,7 @@ describe("TimezoneSelfHealInterceptor", () => {
         errorType: "Error",
       },
     ]);
-    expect(JSON.stringify(nestLogger.errors)).not.toContain("민감한 요청 원문");
+    expect(nestLogger.text).not.toContain("민감한 요청 원문");
   });
 
   it("이전 타임존의 늦은 실패가 여행 후 성공한 새 타임존의 스로틀을 지우지 않는다", async () => {

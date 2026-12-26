@@ -17,12 +17,12 @@ import {
   type EmailContractScenario,
 } from "#test/contracts/notification/email-sender.contract";
 import {
-  type HttpResponseStep,
   createResendResponseFixture,
   StubResendHttp,
 } from "#test/doubles/notification/stub-resend-http";
 import { createTestMailer, type TestMailer } from "#test/doubles/notification/test-mailer";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import type { HttpResponseStep } from "#test/doubles/platform/stub-http-fetch";
 import {
   createEmailMessageFixture,
   EMAIL_MESSAGE_FIXTURE_CODE,

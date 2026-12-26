@@ -1,4 +1,4 @@
-import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { sumBy, uniq } from "es-toolkit";
 
 import { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -32,7 +32,10 @@ export class StoreSubscriptionReconcileProcessor implements OnModuleInit {
   readonly #clock: ClockPort;
 
   constructor(
-    reconcileStoreSubscriptions: ReconcileStoreSubscriptionsUseCase,
+    @Inject(ReconcileStoreSubscriptionsUseCase) reconcileStoreSubscriptions: Pick<
+      ReconcileStoreSubscriptionsUseCase,
+      "execute"
+    >,
     alert: OperationalAlertPort,
     jobQueue: JobQueuePort,
     clock: ClockPort,

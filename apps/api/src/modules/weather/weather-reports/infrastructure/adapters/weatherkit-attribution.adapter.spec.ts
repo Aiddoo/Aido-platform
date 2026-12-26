@@ -3,6 +3,11 @@ import { HttpClient } from "@nestjs/http-client";
 
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { FakeTimerClock } from "#test/doubles/platform/fake-timer-clock";
+import {
+  type HttpResponseStep,
+  jsonResponse,
+  StubHttpFetch,
+} from "#test/doubles/platform/stub-http-fetch";
 import { createWeatherOutbound } from "#test/doubles/weather/weather-outbound";
 
 import { WeatherKitAttributionAdapter } from "./weatherkit-attribution.adapter.js";
@@ -21,30 +26,16 @@ const OBSERVED_KO_ATTRIBUTION = {
   "logoSquare@3x": "/assets/branding/square-mark@3x.png",
 };
 
-function createResolver(responses: readonly (() => Response)[]) {
-  const requests: Request[] = [];
-  const queue = [...responses];
-  const fetch: typeof globalThis.fetch = async (input, init) => {
-    requests.push(new Request(input, init));
-    const next = queue.shift();
-    if (next == null) {
-      throw new Error("준비되지 않은 요청입니다.");
-    }
-    return next();
-  };
-  const http = new HttpClient({ retry: false, throwOnHttpError: false, fetch });
+function createResolver(responses: readonly HttpResponseStep[]) {
+  const stub = new StubHttpFetch(responses);
+  const http = new HttpClient({ retry: false, throwOnHttpError: false, fetch: stub.fetch });
   const cacheService = new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
   const { policies, usage } = createWeatherOutbound(new FakeTimerClock());
   return {
     resolver: new WeatherKitAttributionAdapter(http, cacheService, policies, usage),
-    requests,
+    requests: stub.requests,
   };
 }
-
-const json =
-  (body: unknown, status = 200) =>
-  () =>
-    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 describe("WeatherKitAttributionAdapter — Apple 날씨 출처 표기", () => {
   let warnSpy: ReturnType<typeof vi.spyOn>;
@@ -55,7 +46,7 @@ describe("WeatherKitAttributionAdapter — Apple 날씨 출처 표기", () => {
 
   it("언어별 공식 로고 경로를 절대 URL로 바꾸고 출처 고지 링크와 함께 돌려준다", async () => {
     // Given
-    const { resolver, requests } = createResolver([json(OBSERVED_KO_ATTRIBUTION)]);
+    const { resolver, requests } = createResolver([jsonResponse(OBSERVED_KO_ATTRIBUTION)]);
 
     // When
     const attribution = await resolver.resolve("ko");
@@ -84,7 +75,7 @@ describe("WeatherKitAttributionAdapter — Apple 날씨 출처 표기", () => {
 
   it("같은 언어는 캐시를 써서 한 번만 요청한다", async () => {
     // Given
-    const { resolver, requests } = createResolver([json(OBSERVED_KO_ATTRIBUTION)]);
+    const { resolver, requests } = createResolver([jsonResponse(OBSERVED_KO_ATTRIBUTION)]);
 
     // When
     await resolver.resolve("ko");
@@ -96,7 +87,7 @@ describe("WeatherKitAttributionAdapter — Apple 날씨 출처 표기", () => {
 
   it("조회에 실패하면 로고만 null로 두고 서비스 이름과 고지 링크는 유지한다", async () => {
     // Given
-    const { resolver } = createResolver([json({}, 503)]);
+    const { resolver } = createResolver([jsonResponse({}, 503)]);
 
     // When
     const attribution = await resolver.resolve("en");
@@ -116,7 +107,10 @@ describe("WeatherKitAttributionAdapter — Apple 날씨 출처 표기", () => {
 
   it("실패한 언어는 1분 동안 다시 요청하지 않고 로고 없이 응답한다", async () => {
     // Given
-    const { resolver, requests } = createResolver([json({}, 503), json(OBSERVED_KO_ATTRIBUTION)]);
+    const { resolver, requests } = createResolver([
+      jsonResponse({}, 503),
+      jsonResponse(OBSERVED_KO_ATTRIBUTION),
+    ]);
     await resolver.resolve("en");
 
     // When
@@ -131,7 +125,7 @@ describe("WeatherKitAttributionAdapter — Apple 날씨 출처 표기", () => {
     // Given
     // 상대 경로가 아닌 값
     const { resolver } = createResolver([
-      json({ ...OBSERVED_KO_ATTRIBUTION, "logoDark@1x": "https://evil.example/logo.png" }),
+      jsonResponse({ ...OBSERVED_KO_ATTRIBUTION, "logoDark@1x": "https://evil.example/logo.png" }),
     ]);
 
     // When

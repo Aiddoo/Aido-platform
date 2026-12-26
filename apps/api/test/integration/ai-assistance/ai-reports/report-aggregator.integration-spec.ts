@@ -56,8 +56,6 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
   let testUserId: string;
 
   beforeAll(async () => {
-    suppressLogger();
-
     testDb = new TestDatabase({ createClient: (connectionUri) => createTestClient(connectionUri) });
     client = await testDb.start();
 
@@ -80,6 +78,7 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
         ClsUnitOfWork,
       ],
     }).compile();
+    suppressLogger();
 
     await module.init();
     reader = module.get(TodoStatsReaderPort);

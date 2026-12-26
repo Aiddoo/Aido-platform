@@ -172,7 +172,6 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
   const mockPushToken = "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]";
 
   beforeAll(async () => {
-    suppressLogger();
     testDatabase = new TestDatabase();
     client = await testDatabase.start();
     const transaction = createDatabaseTransactionFixture(client);
@@ -323,6 +322,7 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
         },
       ],
     }).compile();
+    suppressLogger();
 
     facade = buildNotificationTestApi(module);
   });

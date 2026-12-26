@@ -1,8 +1,9 @@
 import { ErrorCode } from "@aido/api/errors";
-import { Logger, type LoggerService } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { HttpClient, HttpNetworkError } from "@nestjs/http-client";
 
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
+import { RecordingNestLogger } from "#test/doubles/platform/recording-nest-logger";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 
 import { GoogleOAuthIdentityAdapter } from "./google-oauth-identity.adapter.js";
@@ -29,28 +30,6 @@ const providers = [
   { name: "GOOGLE", create: GoogleOAuthIdentityAdapter },
   { name: "NAVER", create: NaverOAuthIdentityAdapter },
 ] as const;
-
-// 어댑터가 Nest Logger를 직접 만들어 정적 logger 자리에 둔다(vitest는 spec 파일마다 모듈을 새로 읽는다)
-class RecordingNestLogger implements LoggerService {
-  readonly errors: unknown[] = [];
-  readonly others: unknown[] = [];
-
-  log(message: unknown): void {
-    this.others.push(message);
-  }
-
-  warn(message: unknown): void {
-    this.others.push(message);
-  }
-
-  debug(message: unknown): void {
-    this.others.push(message);
-  }
-
-  error(message: unknown): void {
-    this.errors.push(message);
-  }
-}
 
 class ProviderFetch {
   readonly requests: Request[] = [];
@@ -104,13 +83,13 @@ describe("OAuth 공급자 토큰 교환 로그", () => {
 
       // Then
       await expect(exchange).rejects.toMatchObject({ errorCode: ErrorCode.USER_0602 });
-      expect(logs.errors).toContainEqual({
+      expect(logs.messagesAt("error")).toContainEqual({
         event: "identity.oauth.token-exchange.failed",
         provider: name,
         statusCode: 400,
         providerError: "invalid_grant",
       });
-      const logged = JSON.stringify([logs.errors, logs.others]);
+      const logged = logs.text;
       expect(logged).not.toContain("fixture-code-123");
       expect(logged).not.toContain("user@example.com");
     },
@@ -152,7 +131,9 @@ describe("OAuth 공급자 토큰 교환 로그", () => {
       .catch(() => undefined);
 
     // Then
-    expect(logs.errors).toContainEqual(expect.objectContaining({ providerError: "KOE320" }));
+    expect(logs.messagesAt("error")).toContainEqual(
+      expect.objectContaining({ providerError: "KOE320" }),
+    );
   });
 
   it("JSON이 아닌 오류 본문은 공급자 오류 코드 없이 상태만 남긴다", async () => {
@@ -167,12 +148,12 @@ describe("OAuth 공급자 토큰 교환 로그", () => {
       .catch(() => undefined);
 
     // Then
-    expect(logs.errors).toContainEqual({
+    expect(logs.messagesAt("error")).toContainEqual({
       event: "identity.oauth.token-exchange.failed",
       provider: "GOOGLE",
       statusCode: 502,
       providerError: undefined,
     });
-    expect(JSON.stringify([logs.errors, logs.others])).not.toContain("user@example.com");
+    expect(logs.text).not.toContain("user@example.com");
   });
 });

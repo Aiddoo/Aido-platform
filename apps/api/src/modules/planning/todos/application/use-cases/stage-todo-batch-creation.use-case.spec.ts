@@ -14,6 +14,7 @@ import { RecordingTodoReminderScheduler } from "#test/doubles/planning/recording
 import { createStubCategoryOwnership } from "#test/doubles/planning/stub-category-ownership";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTodoCategorySummaryFixture } from "#test/fixtures/planning/todo-category.fixture";
 import {
   createPlanningTodoRecordFixture,
   type PlanningTodoRecord,
@@ -40,8 +41,11 @@ function setUp(existing: readonly PlanningTodoRecord[] = []) {
   const eventPublisher = new RecordingDomainEventPublisher();
   const todoCache = new FakeTodoCache();
   const categories = new Map<number, TodoResponse["category"]>([
-    [OWN_CATEGORY_ID, { id: OWN_CATEGORY_ID, name: "업무", color: "#FFB3B3", sortOrder: 0 }],
-    [FOREIGN_CATEGORY_ID, { id: FOREIGN_CATEGORY_ID, name: "남", color: "#FFB3B3", sortOrder: 0 }],
+    [OWN_CATEGORY_ID, createTodoCategorySummaryFixture({ id: OWN_CATEGORY_ID })],
+    [
+      FOREIGN_CATEGORY_ID,
+      createTodoCategorySummaryFixture({ id: FOREIGN_CATEGORY_ID, name: "남" }),
+    ],
   ]);
   const owners = new Map([
     [OWN_CATEGORY_ID, TODO_FIXTURE_USER_ID],

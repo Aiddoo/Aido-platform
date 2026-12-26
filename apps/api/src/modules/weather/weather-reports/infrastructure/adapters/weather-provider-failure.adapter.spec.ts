@@ -3,6 +3,12 @@ import { HttpClient } from "@nestjs/http-client";
 
 import { FakeTimerClock } from "#test/doubles/platform/fake-timer-clock";
 import { NoCacheStore } from "#test/doubles/platform/no-cache-store";
+import {
+  type HttpResponseStep,
+  jsonResponse,
+  neverResponds,
+  StubHttpFetch,
+} from "#test/doubles/platform/stub-http-fetch";
 import { createWeatherOutbound } from "#test/doubles/weather/weather-outbound";
 import { createForecastTimingFixture } from "#test/fixtures/weather/weather.fixture";
 import { suppressLogger } from "#test/setup/suppress-logger";
@@ -18,25 +24,17 @@ import { KmaWeatherForecastAdapter } from "./kma-weather-forecast.adapter.js";
 const CONFIG = { kmaApiKey: "test-api-key", weatherKit: null } as const;
 const TIMEOUT_MS = 20;
 
-type StubFetch = (signal: AbortSignal | null | undefined) => Response | Promise<Response>;
+const rateLimited: HttpResponseStep = () => new Response(null, { status: 429 });
+const serverError: HttpResponseStep = () =>
+  new Response("<html>Bad Gateway</html>", { status: 502 });
+const unexpectedShape = jsonResponse({ response: "not-an-object" });
 
-const rateLimited: StubFetch = () => new Response(null, { status: 429 });
-const serverError: StubFetch = () => new Response("<html>Bad Gateway</html>", { status: 502 });
-const unexpectedShape: StubFetch = () =>
-  new Response(JSON.stringify({ response: "not-an-object" }), {
-    headers: { "content-type": "application/json" },
-  });
-const neverResponds: StubFetch = (signal) =>
-  new Promise<Response>((_resolve, reject) => {
-    signal?.addEventListener("abort", () => reject(signal.reason));
-  });
-
-function createHttp(respond: StubFetch): HttpClient {
+function createHttp(respond: HttpResponseStep): HttpClient {
   return new HttpClient({
     retry: false,
     throwOnHttpError: false,
     timeout: TIMEOUT_MS,
-    fetch: async (_input, init) => respond(init?.signal),
+    fetch: new StubHttpFetch([respond]).fetch,
   });
 }
 

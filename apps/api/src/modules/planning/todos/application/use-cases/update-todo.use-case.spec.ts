@@ -7,6 +7,7 @@ import {
   PLANNING_TIME,
   snapshotTodoRecord,
 } from "#test/fixtures/planning/planning-todos.fixture";
+import { createTodoCategorySummaryFixture } from "#test/fixtures/planning/todo-category.fixture";
 
 import { TodoToggledEvent } from "../../domain/todo-toggled.event.js";
 import { ApplyTodoUpdateUseCase } from "./apply-todo-update.use-case.js";
@@ -207,7 +208,7 @@ describe("할 일 부분 수정", () => {
   });
   it("일반 PATCH는 카테고리 소유권만 확인하고 전용 이동의 활성 한도를 적용하지 않는다", async () => {
     // Given
-    fixture.categories.set(2, { id: 2, name: "대상", color: "#123456", sortOrder: 1 });
+    fixture.categories.set(2, createTodoCategorySummaryFixture({ id: 2 }));
     fixture.categoryOwners.set(2, fixture.userId);
     fixture.todoCache.categoryUsers.add(fixture.userId);
     for (let id = 2; id <= TODO_LIMITS.MAX_PER_CATEGORY + 1; id++) {

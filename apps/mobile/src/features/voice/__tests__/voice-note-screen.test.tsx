@@ -1,9 +1,9 @@
 import { fail, ok } from '@src/core/errors/result';
-import '@src/shared/i18n/init';
 import {
   createEntitlementSnapshot,
   ENTITLEMENT_NOW,
 } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import '@src/shared/i18n/init';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createAllSeenCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
 import { createPreference } from '@src/features/identity/preference/__tests__/preference.fixtures';
@@ -12,6 +12,7 @@ import { createUser } from '@src/features/identity/user/__tests__/user.fixtures'
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import { createMemo } from '@src/features/notes/memo/__tests__/memo.fixtures';
 import { MEMO_QUERY_KEYS } from '@src/features/notes/memo/queries/memo-query-keys';
+import { createTodoCategoryWithCount } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { TODO_CATEGORY_QUERY_KEYS } from '@src/features/planning/category/queries/todo-category-query-keys';
 import { createTodoDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { toInstant } from '@src/shared/date/instant';
@@ -97,8 +98,8 @@ async function renderVoiceNote(
   queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), entitlements);
   queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
     categories: [
-      { id: 1, name: '기본', color: '#3B82F6', sortOrder: 0, todoCount: 0 },
-      { id: 2, name: '업무', color: '#EF4444', sortOrder: 1, todoCount: 0 },
+      createTodoCategoryWithCount(),
+      createTodoCategoryWithCount({ id: 2, name: '업무', sortOrder: 1 }),
     ],
   });
   queryClient.setQueryData(
