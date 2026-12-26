@@ -12,8 +12,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import type { ReactNode } from 'react';
 
 /**
- * 첫 화면의 실타래가 스플래시와 같은 자리에 있어 겹쳐 흐려질 까닭이 없다. Android 기본값(0.4초 동안 흐려짐)이면
- * 고양이가 나타나고 실이 풀리는 모습이 스플래시에 가린다(iOS는 원래 바로 없앤다). 다음 프레임에 내려야 그려진 첫 화면이 아래에 있다
+ * 첫 화면의 실타래가 스플래시와 같은 자리에 있어 겹쳐 흐려질 까닭이 없다. 다른 화면처럼 0.4초 동안
+ * 흐려지면 고양이가 나타나고 실이 풀리는 모습이 스플래시에 가린다. 다음 프레임에 내려야 그려진 첫 화면이 아래에 있다
  */
 function hideSplashAtOnce() {
   SplashScreen.setOptions({ duration: 0 });

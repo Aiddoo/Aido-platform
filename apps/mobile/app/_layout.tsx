@@ -27,6 +27,8 @@ initErrorReporting();
 
 // 스플래시를 잡아 두지 못해도(이미 내려갔을 때 등) 앱은 그대로 뜬다
 SplashScreen.preventAutoHideAsync().catch(noop);
+// iOS는 켜지 않으면 스플래시가 한 번에 끊긴다. 실타래가 이어지는 로그인 첫 화면은 스스로 끈다
+SplashScreen.setOptions({ fade: true });
 
 // 루트 경계는 DI 밖에서 그려질 수 있어 같은 규칙(Sentry/console)으로 직접 만든다
 const rootErrorReporter = createEnvironmentErrorReporter();

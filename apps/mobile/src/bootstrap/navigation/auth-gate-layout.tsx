@@ -162,9 +162,13 @@ function SplashHider({ status }: { status: AuthStatus }) {
       const timer = setTimeout(() => SplashScreen.hide(), FIRST_SCREEN_SPLASH_HOLD_MAX_MS);
       return () => clearTimeout(timer);
     }
-    // 첫 화면이 그려진 다음 프레임에 내려야 앞 화면이 비치지 않는다
-    const frameId = requestAnimationFrame(() => SplashScreen.hide());
-    return () => cancelAnimationFrame(frameId);
+    // 첫 화면이 그려진 다음 프레임에 내려야 앞 화면이 비치지 않는다. Skia로 그리는 할 일 머리의 물결은 거기서 한 프레임 더 늦다
+    const frame = {
+      id: requestAnimationFrame(() => {
+        frame.id = requestAnimationFrame(() => SplashScreen.hide());
+      }),
+    };
+    return () => cancelAnimationFrame(frame.id);
   }, [isFirstScreenPending]);
 
   return null;
