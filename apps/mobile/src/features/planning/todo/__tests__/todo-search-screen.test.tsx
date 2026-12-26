@@ -9,7 +9,9 @@ import {
   createPendingResponse,
   createTestDi,
   getTrackedEvents,
+  setupViewMeasurePerTest,
 } from '@src/testing/core';
+import { layoutOpenMenu } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -61,6 +63,8 @@ function waitForDebounce() {
 
 describe('TodoSearchScreen', () => {
   setupFakeTimersPerTest({ now: TODAY_NOON });
+  // 정렬 메뉴는 누른 칸을 재야 열린다
+  setupViewMeasurePerTest({ measure: [0, 0, 120, 44, 250, 160] });
 
   it('입력이 멈추고 300ms가 지나면 마지막 검색어로 한 번만 찾는다', async () => {
     // Given
@@ -150,7 +154,10 @@ describe('TodoSearchScreen', () => {
 
     // When
     await fireEvent.press(screen.getByRole('button', { name: '정렬, 최근에 만든 순' }));
-    await fireEvent.press(await screen.findByText('날짜순'));
+    // 메뉴 항목은 그려진 자리를 재야 눌린다
+    const scheduledDateItem = await screen.findByRole('menuitem', { name: '날짜순' });
+    await layoutOpenMenu({ x: 0, y: 240, width: 200, height: 88 });
+    await fireEvent.press(scheduledDateItem);
 
     // Then
     expect(await screen.findByRole('button', { name: '정렬, 날짜순' })).toBeOnTheScreen();

@@ -234,7 +234,7 @@ describe('WeatherScreen', () => {
       // When
       const { httpClient, analytics } = await renderWeatherScreen();
       await screen.findByLabelText('서울 중구, 지금 12도, 흐림');
-      await screen.findByText('아이두 브리핑');
+      await screen.findByRole('header', { name: /^아이두 브리핑/u });
       await screen.findByText('대기질');
 
       // Then
