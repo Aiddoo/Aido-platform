@@ -49,7 +49,7 @@ function HeaderSearchBar({ onChange, onSubmit, placeholder, ref }: ScreenSearchI
   const ownRef = useRef<SearchBarCommands>(null);
   const searchBarRef = ref ?? ownRef;
   const textColor = useResolvedColor('text-gray-8');
-  const hintTextColor = useResolvedColor('text-gray-5');
+  const hintTextColor = useResolvedColor('text-gray-7');
 
   // 네이티브 검색창은 화면 전환이 끝나야 붙어 마운트 직후 ref는 비어 있다. autoFocus는 Android만 받는다
   useOnOpenTransitionEnd(() => searchBarRef.current?.focus());
