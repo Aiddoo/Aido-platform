@@ -28,10 +28,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LIFTED_ROW_ANIMATIONS, TODO_FIRST_LINE_HEIGHT_PT } from '../constants/todo-row.constants';
-import type { CategoryCompletion } from '../domains/daily-completion.model';
 import type { TodoCategoryGroup } from '../domains/todo-list.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
-import { useFormatGroupCount } from '../hooks/use-format-group-count';
 import { useVisibleTodos } from '../hooks/use-visible-todos';
 import { useReorderTodoMutationOptions } from '../queries/todo.mutations';
 import {
@@ -51,21 +49,13 @@ const PLUS_ICON_SIZE = 16;
 
 interface TodoGroupProps extends Pick<MyTodoRowProps, 'date'> {
   group: TodoCategoryGroup<TodoCategoryWithCount>;
-  /** 하루를 끝까지 읽지 못했을 때 서버가 센 수. 다 읽었으면 없고 목록으로 센다 */
-  serverCount: CategoryCompletion | null;
   /** 처음에 그릴 줄 수. 나머지는 첫 화면이 보인 뒤에 이어 그린다 */
   initialRowCount: number;
   onRowHeldChange: (isHeld: boolean) => void;
 }
 
 /** 카테고리 하나의 할 일. 남은 줄은 끌어 옮기고, 끝낸 줄은 잠깐 뒤 아래로 내려간다 */
-export function TodoGroup({
-  group,
-  serverCount,
-  date,
-  initialRowCount,
-  onRowHeldChange,
-}: TodoGroupProps) {
+export function TodoGroup({ group, date, initialRowCount, onRowHeldChange }: TodoGroupProps) {
   const { t } = useTranslation('todo');
   const { category, todos } = group;
   // `useMutation`이 주는 객체는 렌더마다 새것이라 통째로 쓰면 옮기는 함수를 받는 모든 줄이 다시 그려진다
@@ -120,12 +110,7 @@ export function TodoGroup({
   return (
     // 집은 줄이 아래 카테고리에 가리지 않는다. 값을 넣고 빼면 끄는 도중 네이티브 뷰가 옮겨 붙어 늘 둔다
     <Box style={{ zIndex: isRowHeld ? 1 : 0 }}>
-      <TodoGroup.Header
-        category={category}
-        date={date}
-        totalCount={serverCount?.totalTodos ?? todos.length}
-        completedCount={serverCount?.completedTodos ?? getCompletedTodoIds(todos).size}
-      />
+      <TodoGroup.Header category={category} date={date} />
       <Box className="pl-3">
         <NestedReorderableList
           {...reorderableList}
@@ -196,19 +181,15 @@ function useSettleTodos({ todos, canSettle, onSettle }: SettleTodosOptions) {
 interface TodoGroupHeaderProps {
   category: TodoCategoryWithCount;
   date: DateKey;
-  totalCount: number;
-  completedCount: number;
 }
 
 /** 그림을 누르면 카테고리를 고치고, 이름을 누르면 할 일을 더한다 */
-function TodoGroupHeader({ category, date, totalCount, completedCount }: TodoGroupHeaderProps) {
+function TodoGroupHeader({ category, date }: TodoGroupHeaderProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const router = useRouter();
   const push = useNavigationTap(router.push);
   const isOptimistic = TodoCategoryPolicy.isOptimisticCategory(category);
-  const formatGroupCount = useFormatGroupCount();
-  const countLabel = formatGroupCount({ completedCount, totalCount });
 
   return (
     <HStack align="center" className="pl-1" style={{ minHeight: TODO_FIRST_LINE_HEIGHT_PT.md }}>
@@ -228,7 +209,6 @@ function TodoGroupHeader({ category, date, totalCount, completedCount }: TodoGro
         className="min-h-11 flex-1 flex-row items-center gap-2 pr-4 pl-1"
         accessibilityRole="button"
         accessibilityLabel={t('list.addToCategory', { name: category.name })}
-        accessibilityValue={totalCount === 0 ? undefined : { text: countLabel }}
         isDisabled={isOptimistic}
         onPress={() => push({ pathname: '/todo/new', params: { date, categoryId: category.id } })}
         testID={`todo-add-${category.id}`}
@@ -243,11 +223,6 @@ function TodoGroupHeader({ category, date, totalCount, completedCount }: TodoGro
             colorClassName="text-accent"
           />
         </Box>
-        {0 < totalCount && (
-          <Text size="b4" weight="semibold" color="muted" className="ml-auto tabular-nums">
-            {countLabel}
-          </Text>
-        )}
       </PressableFeedback>
     </HStack>
   );

@@ -397,7 +397,7 @@ describe('WeatherScreen', () => {
       deviceLocation.getCoordinates.mockRejectedValueOnce(new LocationUnavailableError('off'));
       await renderWeatherScreen({ deviceLocation });
       expect(
-        await screen.findByText('현재 위치를 찾지 못해 저장된 위치의 날씨를 보여드려요'),
+        await screen.findByText('현재 위치를 못 찾아 저장된 위치로 보여드려요'),
       ).toBeOnTheScreen();
       expect(await screen.findByLabelText('현재 위치, 지금 12도, 흐림')).toBeOnTheScreen();
 
@@ -407,7 +407,7 @@ describe('WeatherScreen', () => {
       // Then
       expect(await screen.findByLabelText('서울 중구, 지금 12도, 흐림')).toBeOnTheScreen();
       expect(
-        screen.queryByText('현재 위치를 찾지 못해 저장된 위치의 날씨를 보여드려요'),
+        screen.queryByText('현재 위치를 못 찾아 저장된 위치로 보여드려요'),
       ).not.toBeOnTheScreen();
     });
 
@@ -417,7 +417,7 @@ describe('WeatherScreen', () => {
       httpClient.put.mockRejectedValue(new ServerError(503));
       const deviceLocation = createSeoulLocationStub();
       await renderWeatherScreen({ httpClient, deviceLocation });
-      const notice = '현재 위치를 찾지 못해 저장된 위치의 날씨를 보여드려요';
+      const notice = '현재 위치를 못 찾아 저장된 위치로 보여드려요';
       expect(await screen.findByText(notice)).toBeOnTheScreen();
       // 화면 조각이 차례로 뜨며 읽는 동안은 지나 보낸다
       await act(() => jest.advanceTimersByTimeAsync(SECOND_MS));
@@ -439,7 +439,7 @@ describe('WeatherScreen', () => {
       );
       await renderWeatherScreen({ deviceLocation });
       expect(
-        await screen.findByText('위치가 꺼져 있어 저장된 위치의 날씨를 보여드려요'),
+        await screen.findByText('위치가 꺼져 있어 저장된 위치로 보여드려요'),
       ).toBeOnTheScreen();
 
       // When
@@ -466,7 +466,7 @@ describe('WeatherScreen', () => {
       );
       const { deviceLocation } = await renderWeatherScreen({ queryClient });
       expect(
-        await screen.findByText('위치 권한을 확인하지 못해 마지막 위치의 날씨를 보여드려요'),
+        await screen.findByText('위치를 확인하지 못해 마지막 위치로 보여드려요'),
       ).toBeOnTheScreen();
       expect(await screen.findByText('마지막 위치 · 중구')).toBeOnTheScreen();
 
@@ -477,7 +477,7 @@ describe('WeatherScreen', () => {
       expect(await screen.findByText('현재 위치 · 중구')).toBeOnTheScreen();
       expect(deviceLocation.requestPermission).toHaveBeenCalledTimes(1);
       expect(
-        screen.queryByText('위치 권한을 확인하지 못해 마지막 위치의 날씨를 보여드려요'),
+        screen.queryByText('위치를 확인하지 못해 마지막 위치로 보여드려요'),
       ).not.toBeOnTheScreen();
     });
   });

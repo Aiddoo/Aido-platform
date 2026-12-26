@@ -22,7 +22,7 @@
     "categoryDeletedWithTodos_one": "Deleted \"{{name}}\" and {{count}} to-do",
     "categoryDeletedWithTodos_other": "Deleted \"{{name}}\" and {{count}} to-dos",
     "recurringCategoryLimit": "These repeating to-dos would go over the category limit. Try a shorter period.",
-    "categoryLimitReached": "You can't add more to-dos to this category. Choose another category.",
+    "categoryLimitReached": "This category is full. Choose another one.",
     "subTodoAddFailed": "Couldn't add the subtask",
     "subTodoUpdateFailed": "Couldn't update the subtask",
     "subTodoDeleteFailed": "Couldn't delete the subtask",
@@ -233,9 +233,7 @@
     "finished": "{{count}} done",
     "fold": "Show less",
     "addToCategory": "Add a to-do to {{name}}",
-    "editCategory": "Edit the {{name}} category",
-    "allDone": "All done",
-    "categoryCount": "{{completed}}/{{total}}"
+    "editCategory": "Edit the {{name}} category"
   },
   "daySummary": {
     "remaining_one": "<count/><tail>to-do left</tail>",
@@ -395,8 +393,8 @@
     "stepAccessibilityLabel": "{{label}}, {{status}}"
   },
   "reorderCoachmark": {
-    "todo": "Press and hold a to-do to move it where you want",
-    "category": "Press and hold a category to move it where you want",
+    "todo": "Press and hold to reorder",
+    "category": "Press and hold to reorder",
     "dismiss": "Dismiss reorder tip"
   },
   "detail": {
@@ -421,7 +419,7 @@
     "completed": "This to-do is complete",
     "replyTitle": "What would you like to say?",
     "replyHint": "Only the friend who sent this nudge can see your reply",
-    "replyChangedHint": "Changing your reply won’t send another notification",
+    "replyChangedHint": "Changing it won’t notify them again",
     "starting": "I’ll get started",
     "thankful": "Thanks for cheering me on",
     "later": "I’ll do it later",
@@ -449,7 +447,7 @@
     "thanksLoadError": "Couldn’t load the friends who cheered you on",
     "encouragementTitle": "Cheering you on, at your own pace!",
     "completedThanksHint": "You did it! Send a little thanks to the friends who cheered you on",
-    "thanksSelectionHint": "Your thanks will go to everyone in this list. Any nudges that arrive later can be thanked separately.",
+    "thanksSelectionHint": "Goes to everyone here. You can thank later nudges separately.",
     "thanksSendCount_one": "Thank {{count}} friend",
     "thanksSendCount_other": "Thank {{count}} friends",
     "thanksDescription_one": "Send {{count}} friend a little thanks and let them know you’re done.",
@@ -475,7 +473,7 @@
     "duplicate": "This time is already selected.",
     "summary": "Reminders, {{times}}",
     "range": "Choose a time from {{from}} to {{to}}.",
-    "relative": "To-do at {{time}} · Up to {{count}} reminders",
+    "relative": "To-do at {{time}} · Up to {{count}}",
     "edit": "Edit reminder at {{time}}, {{before}}",
     "remove": "Remove {{time}} reminder",
     "past": "Past",
@@ -485,6 +483,6 @@
     "custom": "Custom",
     "count_one": "{{count}} reminder",
     "count_other": "{{count}} reminders",
-    "noTime": "There’s no time left for a reminder before this to-do starts."
+    "noTime": "Reminders need at least 1 minute before the start."
   }
 }

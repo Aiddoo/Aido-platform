@@ -276,7 +276,7 @@
     "deniedTitle": "Turn on location in Settings",
     "deniedDescription": "Come back and we'll show the weather right away",
     "openSettings": "Open Settings",
-    "lastLocationNotice": "Couldn't confirm location access. Showing weather for your last known location"
+    "lastLocationNotice": "Couldn't confirm location. Showing your last one"
   },
   "locationRecovery": {
     "finding": "Finding location",
@@ -284,13 +284,13 @@
       "title": "Location is off",
       "description": "Turn it on and we'll show the weather right away",
       "action": "Turn On Location",
-      "savedLocationNotice": "Location is off. Showing weather for your saved location"
+      "savedLocationNotice": "Location is off. Showing your saved one"
     },
     "notFound": {
       "title": "Couldn't find your location",
       "description": "We'll show the weather as soon as we find it",
       "action": "Find Location Again",
-      "savedLocationNotice": "Couldn't find your current location. Showing weather for your saved location"
+      "savedLocationNotice": "Couldn't find you. Showing your saved location"
     }
   },
   "screen": {
@@ -391,7 +391,7 @@
     "moved_one": "Moved {{count}} to-do",
     "moved_other": "Moved {{count}} to-dos",
     "movedPartly": "Moved {{movedCount}}, couldn't move {{skippedCount}}",
-    "expired": "That time has passed, so we picked another one. Check it and tap again",
+    "expired": "That time has passed, so we picked another. Check it and tap again",
     "undone": "Moved back to the original time",
     "undonePartly": "Restored {{movedCount}}, couldn't restore {{skippedCount}}",
     "todoNotFound": "Couldn't find the to-dos to move",

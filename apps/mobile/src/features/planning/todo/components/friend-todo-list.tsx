@@ -37,11 +37,9 @@ import type { FriendTodo, FriendTodoCategoryGroup } from '../domains/friend-todo
 import { type SubTodo, SubTodoPolicy } from '../domains/sub-todo.model';
 import { isFriendFeedUnavailableError } from '../domains/todo.error';
 import { useFeedDateKey, useFeedFriendId } from '../hooks/use-feed-params';
-import { useFormatGroupCount } from '../hooks/use-format-group-count';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
 import { useOpenFriendTodoMenu } from '../hooks/use-open-friend-todo-menu';
 import { selectFriendTodoGroups, useGetFriendTodosQueryOptions } from '../queries/todo.queries';
-import { getCompletedTodoIds } from '../utils/todo-group.view-model';
 import { getTodoRowLabel } from '../utils/todo-row.view-model';
 import { formatTodoTime } from '../utils/todo-time.view-model';
 import { SubTodoTrunk } from './sub-todo-trunk';
@@ -112,9 +110,7 @@ export function FriendTodoList({ friend, onNudge, emptyAction, children }: Frien
 }
 
 /** 내 할 일의 카테고리 머리와 같은 자리다. 친구의 것이라 고치거나 더하지 않는다 */
-function GroupHeader({ group: { category, todos } }: { group: FriendTodoCategoryGroup }) {
-  const formatGroupCount = useFormatGroupCount();
-
+function GroupHeader({ group: { category } }: { group: FriendTodoCategoryGroup }) {
   return (
     <HStack
       accessible
@@ -128,12 +124,6 @@ function GroupHeader({ group: { category, todos } }: { group: FriendTodoCategory
       </Box>
       <Text size="b1" weight="bold" numberOfLines={1} className="shrink pl-1">
         {category.name}
-      </Text>
-      <Text size="b4" weight="semibold" color="muted" className="ml-auto pl-2 tabular-nums">
-        {formatGroupCount({
-          completedCount: getCompletedTodoIds(todos).size,
-          totalCount: todos.length,
-        })}
       </Text>
     </HStack>
   );

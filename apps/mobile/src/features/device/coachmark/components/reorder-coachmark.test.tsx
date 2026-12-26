@@ -24,7 +24,7 @@ describe('ReorderCoachmark', () => {
     });
 
     // Then
-    expect(screen.getByText('할 일을 길게 눌러 원하는 순서로 옮길 수 있어요')).toBeTruthy();
+    expect(screen.getByText('길게 눌러 순서를 바꿔보세요')).toBeTruthy();
     expect(records.hasSeen(INPUT)).toBe(true);
   });
 
@@ -38,7 +38,7 @@ describe('ReorderCoachmark', () => {
     });
 
     // Then
-    expect(screen.queryByText('할 일을 길게 눌러 원하는 순서로 옮길 수 있어요')).toBeNull();
+    expect(screen.queryByText('길게 눌러 순서를 바꿔보세요')).toBeNull();
   });
 
   it('화면에 붙지 못하고 버려진 렌더는 봤음으로 저장하지 않는다', async () => {

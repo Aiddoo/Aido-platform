@@ -848,9 +848,8 @@ describe('AuthGateLayout', () => {
         token: 'token-1',
       }),
     );
-    expect(
-      await screen.findAllByText('2026년 11월 9일에 아이두 광고성 앱 푸시 수신 동의를 철회했어요'),
-    ).not.toHaveLength(0);
+    expect(await screen.findAllByText('광고성 푸시 동의를 철회했어요')).not.toHaveLength(0);
+    expect(screen.getAllByText('아이두 · 2026년 11월 9일')).not.toHaveLength(0);
     expect(route.getPathname()).toBe('/login');
     expect(httpClient.patch).not.toHaveBeenCalled();
     await waitFor(() => expect(gateway.clearLastResponse).toHaveBeenCalled());

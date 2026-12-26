@@ -64,11 +64,11 @@ export function useConsentResultToast() {
   const dateFormatContext = useDateFormatContext();
 
   return (consent: keyof typeof CONSENT_RESULT_KEYS, result: ConsentResult) => {
-    toast.success(
-      t(CONSENT_RESULT_KEYS[consent][result.type], {
+    toast.success(t(CONSENT_RESULT_KEYS[consent][result.type]), {
+      description: t('notification:consentResult.processed', {
         date: formatDateLabel(result.at, 'monthDayYear', dateFormatContext),
       }),
-    );
+    });
   };
 }
 

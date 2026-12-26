@@ -507,9 +507,7 @@ describe('WeatherRescheduleSheetRoute', () => {
 
       // Then
       expect(
-        await screen.findAllByText(
-          '시간이 지나서 다른 시간으로 바꿨어요. 확인하고 다시 눌러주세요',
-        ),
+        await screen.findAllByText('시간이 지나 다른 시간으로 바꿨어요. 확인하고 다시 눌러주세요'),
       ).not.toHaveLength(0);
       expect(httpClient.patch).not.toHaveBeenCalled();
       expect(

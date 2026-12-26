@@ -7,7 +7,7 @@
     "guide": {
       "label": "Only checked ones are added",
       "title": "Review before adding",
-      "description": "Check the ones to add. Tap a to-do to edit its title, date, time, or repeat.",
+      "description": "Check the ones to add. Tap a to-do to edit it.",
       "note": "Nothing is saved until you tap the button below"
     },
     "omitted_one": "{{count}} to-do couldn't be included here.",

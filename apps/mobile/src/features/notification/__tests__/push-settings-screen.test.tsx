@@ -19,7 +19,7 @@ const PREFERENCE_PATH = 'v1/auth/preference';
 const MARKETING_PUSH_CONSENT_PATH = 'v1/auth/consent/marketing-push';
 /** 기기 stub이 내주는 토큰. 보고에는 이 값이 그대로 실려야 한다 */
 const ISSUED_TOKEN = 'stub-issued-token';
-// 화면 제목도 "푸시 알림"이라 토글은 스위치 이름의 앞머리로 찾는다(야간 푸시 알림과 겹치지 않는다)
+// 화면 제목도 "푸시 알림"이라 토글은 스위치 이름의 앞머리로 찾는다(야간 알림과 겹치지 않는다)
 const PUSH_SWITCH = /^푸시 알림/;
 const MARKETING_PUSH_SWITCH = /^광고성 앱 푸시/;
 
