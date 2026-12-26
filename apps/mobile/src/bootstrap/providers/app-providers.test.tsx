@@ -330,6 +330,30 @@ describe('AppProviders', () => {
     expect(jest.getTimerCount()).toBe(timersBefore);
   });
 
+  it('화면이 보이는 inactive에서는 조회를 멈추지 않고 뒤로 간 동안만 멈춘다', async () => {
+    // Given
+    const { root, createdDevices } = createTestRoot({ tokens: ACCOUNT_A_TOKENS });
+    await root.openPorts();
+    const { appLifecycle } = getOnlyDevice(createdDevices);
+    await mountApp(root);
+    const readFocused = async (state: Parameters<typeof appLifecycle.emit>[0]) => {
+      await act(async () => appLifecycle.emit(state));
+      return focusManager.isFocused();
+    };
+
+    // When
+    const whileInactive = await readFocused('inactive');
+    const whileBackground = await readFocused('background');
+    const afterReturn = await readFocused('active');
+
+    // Then
+    expect({ whileInactive, whileBackground, afterReturn }).toEqual({
+      whileInactive: true,
+      whileBackground: false,
+      afterReturn: true,
+    });
+  });
+
   it('로그인하지 않은 앱을 여러 번 올렸다 내려도 구독이 남지 않고 남은 타이머는 조회 캐시 정리뿐이다', async () => {
     // Given
     const { root, createdDevices } = createTestRoot();
