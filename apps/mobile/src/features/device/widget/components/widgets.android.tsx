@@ -43,6 +43,7 @@ const PADDING = 16;
 const MEDIUM_PLATE_WIDTH = 116;
 /** 물결이 판 안쪽으로 들어온 만큼 고양이를 띄운다 */
 const WAVE_SPACE = 10;
+const WORD_JOINER = '\u2060';
 
 type Palette = (typeof WIDGET_PALETTES)[keyof typeof WIDGET_PALETTES];
 
@@ -317,11 +318,19 @@ function getTodayLabel(props: WidgetProps): string {
   return getTodayNotice(props)?.title ?? getRemaining(props).label;
 }
 
+/** 위젯 글자는 한글을 글자마다 끊는다. 낱말을 이어 붙여 띄어쓴 곳에서만 줄이 바뀌게 한다 */
+function keepWordsWhole(text: string): string {
+  return text
+    .split(' ')
+    .map((word) => [...word].join(WORD_JOINER))
+    .join(' ');
+}
+
 function NoticeTitle({ layout, text, size }: { layout: Layout; text: string; size: number }) {
   return (
     <Label
       layout={layout}
-      text={text}
+      text={keepWordsWhole(text)}
       size={size * Math.min(layout.textScale, 1.1)}
       weight="bold"
       color={WIDGET_ON_HERO_COLORS.text}

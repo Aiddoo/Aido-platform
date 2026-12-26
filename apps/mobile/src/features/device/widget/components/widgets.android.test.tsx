@@ -122,8 +122,13 @@ function renderToday(
   return collect(representation.light);
 }
 
+const WORD_JOINER = '\u2060';
+
+/** 눈에 보이는 글자. 낱말을 묶는 폭 없는 글자는 뺀다 */
 function texts(nodes: WidgetNode[]) {
-  return nodes.filter((node) => node.type === 'TextWidget').map((node) => node.props.text);
+  return nodes
+    .filter((node) => node.type === 'TextWidget')
+    .map((node) => node.props.text?.replaceAll(WORD_JOINER, ''));
 }
 
 function todoTitles(nodes: WidgetNode[]) {
