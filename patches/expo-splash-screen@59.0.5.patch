@@ -1,0 +1,29 @@
+diff --git a/ios/SplashScreenManager.swift b/ios/SplashScreenManager.swift
+index 57842998ce66e890cc58032f5639dbc0febb29d7..09fa5ad44881797026338cb29c0e63a235104a5f 100644
+--- a/ios/SplashScreenManager.swift
++++ b/ios/SplashScreenManager.swift
+@@ -77,6 +77,12 @@ class SplashScreenManager: NSObject, RCTReloadListener {
+         loadingView?.frame = bounds
+         loadingView?.center = CGPoint(x: bounds.midX, y: bounds.midY)
+       }
++      // The root view has no window yet, so its bounds are empty. Lay out at the scene's size now:
++      // otherwise the first layout runs inside UIKit's scene resize animation and the content slides in.
++      if loadingView?.bounds.isEmpty == true, let sceneBounds = connectedSceneBounds() {
++        loadingView?.frame = sceneBounds
++        loadingView?.layoutIfNeeded()
++      }
+       loadingView?.isHidden = false
+       if let hostView = rootView as? RCTSurfaceHostingProxyRootView, let loadingView {
+         hostView.disableActivityIndicatorAutoHide(true)
+@@ -85,6 +91,11 @@ class SplashScreenManager: NSObject, RCTReloadListener {
+     }
+   }
+ 
++  private func connectedSceneBounds() -> CGRect? {
++    let windowScenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
++    return windowScenes.first?.coordinateSpace.bounds
++  }
++
+   func didReceiveReloadCommand() {
+     showSplashScreen()
+   }
