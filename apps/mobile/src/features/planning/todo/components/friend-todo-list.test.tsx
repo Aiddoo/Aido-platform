@@ -54,7 +54,11 @@ describe('FriendTodoList', () => {
           </Suspense>
         </QueryErrorBoundary>
       </>,
-      { di: createTestDi({ ports: { httpClient, errorReporter } }), withLocalDate: true },
+      {
+        di: createTestDi({ ports: { httpClient, errorReporter } }),
+        withLocalDate: true,
+        withOverlay: true,
+      },
     );
     await screen.findByTestId('friend-feed-unavailable');
     await fireEvent.press(screen.getByText('내 할 일로 가기'));
@@ -87,7 +91,11 @@ describe('FriendTodoList', () => {
           {() => null}
         </FriendTodoList>
       </Suspense>,
-      { di: createTestDi({ ports: { httpClient, queryClient } }), withLocalDate: true },
+      {
+        di: createTestDi({ ports: { httpClient, queryClient } }),
+        withLocalDate: true,
+        withOverlay: true,
+      },
     );
     const row = await screen.findByText('친구 할 일');
 

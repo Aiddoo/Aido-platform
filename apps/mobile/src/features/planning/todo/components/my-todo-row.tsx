@@ -25,7 +25,6 @@ import {
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 
-import { SUB_TODO_THREAD } from '../constants/todo-row.constants';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
