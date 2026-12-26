@@ -98,8 +98,19 @@ function TodoActionsSheet() {
 
 /** 다음 프레임이 지나기에 넉넉하고, 로그인 첫 화면을 기다리는 상한(3초)보다는 짧은 시간 */
 const NEXT_FRAME_MS = 100;
+/** 첫 화면을 기다리는 상한(3초)을 지난 시간 */
+const SPLASH_HOLD_OVER_MS = 3_100;
 
-async function renderAuthRoutes(initialStatus: AuthStatus, initialUrl = '/') {
+interface RenderAuthRoutesOptions {
+  /** 첫 화면으로 보내는 입구. 아직 떠나지 않은 모습을 보려면 빈 화면을 넣는다 */
+  index?: typeof RootIndex;
+}
+
+async function renderAuthRoutes(
+  initialStatus: AuthStatus,
+  initialUrl = '/',
+  { index = RootIndex }: RenderAuthRoutesOptions = {},
+) {
   mockAuthSessionStore = createAuthSessionStoreStub(initialStatus);
   const httpClient = createHttpClientStub();
   httpClient.get.mockImplementation(async () => ok(createCurrentUserDto()));
@@ -112,7 +123,7 @@ async function renderAuthRoutes(initialStatus: AuthStatus, initialUrl = '/') {
   const route = await renderAppRoute(
     {
       _layout: AuthGateLayout,
-      index: RootIndex,
+      index,
       loading: LoadingScreen,
       'auth/[provider]': OAuthCallbackScreen,
       'invite/index': () => <Text>Invite</Text>,
@@ -338,6 +349,24 @@ describe('root 인증 route 전환', () => {
         await waitFor(() => expect(SplashScreen.hide).toHaveBeenCalled());
       },
     );
+
+    it('로그인한 사람도 입구를 떠나기 전에는 내리지 않고, 끝내 떠나지 못하면 상한 뒤 내린다', async () => {
+      // Given
+      const { route } = await renderAuthRoutes('authenticated', '/', { index: () => null });
+      expect(route.getPathname()).toBe('/');
+
+      // When
+      await act(() => jest.advanceTimersByTimeAsync(NEXT_FRAME_MS));
+
+      // Then
+      expect(SplashScreen.hide).not.toHaveBeenCalled();
+
+      // When
+      await act(() => jest.advanceTimersByTimeAsync(SPLASH_HOLD_OVER_MS));
+
+      // Then
+      expect(SplashScreen.hide).toHaveBeenCalled();
+    });
 
     it('로그인한 사람의 첫 화면이 정해지면 다음 프레임에 내린다', async () => {
       // Given
