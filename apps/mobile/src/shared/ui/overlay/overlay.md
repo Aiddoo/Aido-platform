@@ -72,9 +72,9 @@ const choice = await openSheet<UpsellChoice>(
 
 ## overlay-kit과 다른 점
 
-- 전역 `overlay` 대신 훅으로 받습니다. 부른 컴포넌트가 unmount되면 띄운 것도 함께 사라져 화면을 떠난 뒤 시트가 남지 않습니다.
+- 전역 `overlay` 대신 훅으로 받습니다. 부른 컴포넌트가 unmount되면 띄운 것도 함께 닫혀 화면을 떠난 뒤 시트가 남지 않습니다.
 - 훅 하나는 overlay 하나를 띄웁니다. 같은 훅으로 다시 열면 이전 것을 바꿉니다.
-- `reject`와 `closeAll` 같은 전역 제어는 없습니다. 화면 경로가 바뀌면(로그아웃 이동 포함) `OverlayProvider`의 `resetKey`(`usePathname()`)가 전부 지웁니다.
+- `reject`와 `closeAll` 같은 전역 제어는 없습니다. 화면 경로가 바뀌면(로그아웃 이동 포함) `OverlayProvider`의 `resetKey`(`usePathname()`)가 전부 닫습니다. 떠 있는 네이티브 시트는 트리에서 바로 빼면 화면에 남아(TrueSheet의 의도), `isOpen`을 끄고 내용이 `unmount`를 부를 때까지 기다립니다.
 
 ## 주의
 
