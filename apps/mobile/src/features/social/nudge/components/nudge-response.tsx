@@ -52,6 +52,11 @@ export function NudgeResponse() {
         description={t('interaction.unavailableDescription')}
       />
     ))
+    .with('sentUnavailable', () => (
+      <Text size="b3" weight="semibold" color="muted" align="center">
+        {t('interaction.unavailableDescription')}
+      </Text>
+    ))
     .with('reply', () => <ReplyActions selectedKind={nudge.replyKind} />)
     .with('thanksPrompt', () => (
       <VStack gap={12}>

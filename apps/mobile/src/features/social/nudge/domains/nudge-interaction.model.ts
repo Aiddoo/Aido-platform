@@ -38,7 +38,13 @@ const nudgeInteractionStatusSchema = z.enum([
 ]);
 export type NudgeInteractionStatus = z.infer<typeof nudgeInteractionStatusSchema>;
 
-type NudgeResponseStage = 'unavailable' | 'reply' | 'thanksPrompt' | 'thanked' | 'status';
+type NudgeResponseStage =
+  | 'unavailable'
+  | 'sentUnavailable'
+  | 'reply'
+  | 'thanksPrompt'
+  | 'thanked'
+  | 'status';
 
 export const NudgeInteractionPolicy = {
   getNudgeInteractionStatus(nudge: NudgeInteraction): NudgeInteractionStatus {
@@ -61,6 +67,7 @@ export const NudgeInteractionPolicy = {
     return nudge.receiverId === userId;
   },
 
+  // 답할 수 없다는 말은 받은 사람에게만 맞아 보낸 사람을 따로 가른다.
   // 받은 사람은 끝나지 않은 할 일이면 답장이 먼저고, 완료된 뒤에는 고맙다고 했는지로 가른다
   getResponseStage(nudge: NudgeInteraction, userId: string): NudgeResponseStage {
     return match({
@@ -69,7 +76,8 @@ export const NudgeInteractionPolicy = {
       isTodoCompleted: nudge.isTodoCompleted === true,
     })
       .returnType<NudgeResponseStage>()
-      .with({ status: 'UNAVAILABLE' }, () => 'unavailable')
+      .with({ status: 'UNAVAILABLE', isReceived: true }, () => 'unavailable')
+      .with({ status: 'UNAVAILABLE' }, () => 'sentUnavailable')
       .with({ isReceived: true, isTodoCompleted: false }, () => 'reply')
       .with({ status: 'THANKED' }, () => 'thanked')
       .with({ isReceived: true }, () => 'thanksPrompt')

@@ -99,7 +99,8 @@ function SentNudgeListItem({
   const openDetail = useSingleTap(() => router.navigate(detailHref));
   const receiverName = nudge.receiverName ?? nudge.receiverUserTag;
   const status = match(NudgeInteractionPolicy.getNudgeInteractionStatus(nudge))
-    .with('UNAVAILABLE', () => t('interaction.unavailable'))
+    // 할 일 자리의 글이 이미 까닭이라 상태를 덧붙이지 않는다
+    .with('UNAVAILABLE', () => null)
     .with('THANKED', () => t('interaction.thanked'))
     .with('COMPLETED', () => t('interaction.completed'))
     .with('REPLIED', () =>
@@ -120,7 +121,7 @@ function SentNudgeListItem({
           />
         }
         title={nudge.todoTitle ?? t('interaction.unavailableTodo')}
-        body={`${receiverName} · ${status}`}
+        body={status == null ? receiverName : `${receiverName} · ${status}`}
         createdAt={nudge.createdAt}
         onPress={openDetail}
       />
