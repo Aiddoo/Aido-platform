@@ -7,3 +7,6 @@ export const LABELED_PRECIPITATION_CHANCE_MIN_PERCENT = 20;
 
 /** 예보 일수. 할 일 점을 찍을 날 수와 로딩 행 수도 같다 */
 export const FORECAST_DAYS = 10;
+
+/** 카드가 한 줄로 놓이는 단. 넓은 칸에서도 카드가 과하게 늘어나지 않는다. 날씨 화면이 같은 값으로 배치한다 */
+export const WEATHER_COLUMN = { maxWidth: 560, sidePadding: 16 } as const;

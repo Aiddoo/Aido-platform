@@ -49,8 +49,12 @@
   },
   "list": {
     "empty": "No notifications yet",
-    "unreadTitle": "Unread",
+    "goToTodos": "Go to to-dos",
+    "findFriends": "Find friends",
+    "unread": "Unread",
     "unreadCount": "{{count}}",
+    "unreadCountLabel_one": "{{count}} unread notification",
+    "unreadCountLabel_other": "{{count}} unread notifications",
     "markAllRead": "Mark all read",
     "loadError": "Couldn't load notifications",
     "markAllReadFailed": "Couldn't mark everything as read. Please try again later"

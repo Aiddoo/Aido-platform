@@ -6,7 +6,7 @@ import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
 import type { TodoResourceLimit } from '../domains/todo-resource-limit.model';
-import type { TodoSearchPage } from '../domains/todo-search.model';
+import type { TodoSearch, TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
 
 export const TODO_QUERY_KEYS = {
@@ -54,11 +54,11 @@ export const TODO_QUERY_KEYS = {
   listByDate: ({ date }: { date: string }) =>
     queryOptions<TodoListResult>({ queryKey: [...TODO_QUERY_KEYS.lists(), { date }] }).queryKey,
 
-  // 검색어마다 한 목록이다. 날짜 목록과 데이터 모양이 달라 묶음을 따로 둔다
+  // 검색어와 순서마다 한 목록이다. 날짜 목록과 데이터 모양이 달라 묶음을 따로 둔다
   searches: () => [...TODO_QUERY_KEYS.all, 'search'] as const,
-  search: ({ term }: { term: string }) =>
+  search: ({ term, sort }: TodoSearch) =>
     queryOptions<InfiniteData<TodoSearchPage, number | undefined>>({
-      queryKey: [...TODO_QUERY_KEYS.searches(), { term }],
+      queryKey: [...TODO_QUERY_KEYS.searches(), { term, sort }],
     }).queryKey,
 
   friendLists: () => [...TODO_QUERY_KEYS.all, 'friend'] as const,

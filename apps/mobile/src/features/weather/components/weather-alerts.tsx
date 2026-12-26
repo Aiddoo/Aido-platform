@@ -1,6 +1,6 @@
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useTrack } from '@src/shared/analytics';
-import { formatClockTime, type TimeFormat } from '@src/shared/date/format/date-format';
+import { formatClockTime } from '@src/shared/date/format/date-format';
 import { type Instant } from '@src/shared/date/instant';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
@@ -8,7 +8,7 @@ import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { useTranslation } from '@src/shared/i18n';
 import { ArrowRightIcon, Box, HStack, Text, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { PressableFeedback } from 'heroui-native';
 
 import { ALERT_GLYPH_BACKGROUND_CLASS } from '../constants/weather-colors.constants';
@@ -25,11 +25,9 @@ const CHEVRON_SIZE = 14;
 export function WeatherAlerts() {
   // select가 지금 시각으로 만료된 특보를 빼므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const [{ data: weather }, { data: preference }] = useSuspenseQueries({
-    queries: [
-      { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.alerts(now) },
-      useGetPreferenceQueryOptions(),
-    ],
+  const { data: weather } = useSuspenseQuery({
+    ...useGetWeatherReportQueryOptions(),
+    select: WeatherReportSelect.alerts(now),
   });
   const [mostSevere, ...rest] = weather.alerts;
 
@@ -39,10 +37,8 @@ export function WeatherAlerts() {
   return (
     <WeatherAlerts.Item
       alert={mostSevere}
-      isInEffect={WeatherAlertPolicy.isInEffect(mostSevere, now)}
       otherCount={rest.length}
       timezone={weather.timezone}
-      timeFormat={preference.timeFormat}
       now={now}
     />
   );
@@ -50,29 +46,23 @@ export function WeatherAlerts() {
 
 interface WeatherAlertItemProps {
   alert: WeatherAlert;
-  isInEffect: boolean;
   otherCount: number;
   timezone: string;
-  timeFormat: TimeFormat;
+  /** 부모가 조회에서 고를 때 쓴 시각. 1분 시계를 따로 구독하지 않고 같은 시각으로 글을 만든다 */
   now: Instant;
 }
 
-function WeatherAlertsItem({
-  alert,
-  isInEffect,
-  otherCount,
-  timezone,
-  timeFormat,
-  now,
-}: WeatherAlertItemProps) {
+function WeatherAlertsItem({ alert, otherCount, timezone, now }: WeatherAlertItemProps) {
   const { t } = useTranslation('weather');
   const openUrl = useOpenInAppBrowser();
   const { trackEvent } = useTrack();
   const fontScaleRatio = useFontScaleRatio();
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const dateFormat = useLocationDateFormat(timezone);
   const localTime = useFormatLocalTime(timezone, now);
-  const time = (date: Instant) => localTime(formatClockTime(date, timeFormat, dateFormat));
-  const period = isInEffect
+  const time = (date: Instant) =>
+    localTime(formatClockTime(date, preference.timeFormat, dateFormat));
+  const period = WeatherAlertPolicy.isInEffect(alert, now)
     ? t('alerts.until', { time: time(alert.expiresAt) })
     : t('alerts.startsAt', { time: time(alert.effectiveAt) });
   const title = t('alerts.period', { title: alert.title, period });

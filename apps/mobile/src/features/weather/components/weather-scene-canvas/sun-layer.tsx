@@ -1,5 +1,5 @@
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
-import { Circle, Group, Image, RadialGradient, vec } from 'react-native-skia';
+import { Circle, Group, Image, mixVector, RadialGradient, vec } from 'react-native-skia';
 import { match } from 'ts-pattern';
 
 import { getSceneReferenceWidth } from '../../utils/weather-scene-particles.geometry';
@@ -227,16 +227,13 @@ interface SunFlareProps {
 }
 
 function SunLayerFlare({ center, size, width, height }: SunFlareProps) {
-  const target = { x: width * FLARE_TARGET.x, y: height * FLARE_TARGET.y };
+  const target = vec(width * FLARE_TARGET.x, height * FLARE_TARGET.y);
   return (
     <Group blendMode="screen">
       {FLARE_GHOSTS.map((ghost) => (
         <SunLayer.Glow
           key={ghost.offset}
-          center={vec(
-            center.x + (target.x - center.x) * ghost.offset,
-            center.y + (target.y - center.y) * ghost.offset,
-          )}
+          center={mixVector(ghost.offset, center, target)}
           radius={size * ghost.radius}
           colors={[
             `rgba(${ghost.rgb},${ghost.alpha})`,

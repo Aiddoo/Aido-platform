@@ -4,7 +4,9 @@
  */
 
 import '@src/shared/i18n/init';
+import { updateTodoSchedulesSchema } from '@aido/api/contracts/todo/v1';
 import type { WeatherReportResponse } from '@aido/api/contracts/weather/v2';
+import { ErrorCode } from '@aido/api/errors';
 import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import type { HttpClient } from '@src/core/ports/http-client';
 import { createTodoApiError } from '@src/features/planning/todo/__tests__/todo.fixtures';
@@ -17,6 +19,7 @@ import { layoutSheetRoute } from '@src/testing/layout';
 import { renderAppRoute } from '@src/testing/render-route-hook';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { partition } from 'es-toolkit';
 import { Stack } from 'expo-router';
 import { View } from 'react-native';
 
@@ -111,21 +114,41 @@ async function openSheet({
   return { httpClient, analytics, route };
 }
 
+const SCHEDULES_PATH = 'v1/todos/schedules';
+
+/** 서버가 지웠다고 답할 할 일(skippedTodoIds)을 빼고 모두 옮긴다. 다시 받은 목록에는 옮긴 시각이 담긴다 */
 function respondScheduleUpdates(
   httpClient: jest.Mocked<HttpClient>,
-  todos: readonly TodoResponse[] = [WALK, GROCERY],
+  { skippedTodoIds = [] }: { skippedTodoIds?: readonly number[] } = {},
 ) {
-  httpClient.patch.mockImplementation(async (url) => {
-    const todo = todos.find((candidate) => url === `v1/todos/${candidate.id}/schedule`);
-    if (todo == null) {
+  httpClient.patch.mockImplementation(async (url, body) => {
+    if (url !== SCHEDULES_PATH) {
       throw new Error(`respondScheduleUpdates: ${url} 응답을 정하지 않았습니다`);
     }
-    return ok({ message: '수정했어요', todo });
+    const [skipped, moved] = partition(updateTodoSchedulesSchema.parse(body).items, ({ todoId }) =>
+      skippedTodoIds.includes(todoId),
+    );
+    const todos = [WALK, GROCERY, LAUNDRY].map((todo) => {
+      const localTime = moved.find(({ todoId }) => todoId === todo.id)?.scheduledTime;
+      return localTime == null
+        ? todo
+        : createTodayTodoDto({ id: todo.id, title: todo.title, localTime });
+    });
+    respondWeather(httpClient, { report: ok(createRainyReportDto()), todos });
+    return ok({
+      movedTodoIds: moved.map(({ todoId }) => todoId),
+      skipped: skipped.map(({ todoId }) => ({ todoId, code: ErrorCode.TODO_0801 })),
+    });
   });
 }
 
 function getScheduleRequests(httpClient: jest.Mocked<HttpClient>) {
   return httpClient.patch.mock.calls.map(([url, body]) => [url, body]);
+}
+
+/** 오늘 그 시각으로 바꾸는 요청의 한 줄 */
+function toScheduleItem(todoId: number, scheduledTime: string) {
+  return { todoId, startDate: WEATHER_TODAY, endDate: null, scheduledTime };
 }
 
 function getSubmitButton(count: number) {
@@ -143,7 +166,6 @@ describe('WeatherRescheduleSheetRoute', () => {
       expect(screen.getByText('산책')).toBeOnTheScreen();
       expect(screen.getByText('장보기')).toBeOnTheScreen();
       expect(screen.queryByText('빨래')).not.toBeOnTheScreen();
-      expect(screen.getByLabelText('오늘 남은 시간의 시간별 강수 확률 그래프')).toBeOnTheScreen();
       expect(
         screen.getAllByRole('radio', { name: '오후 6:00, 강수 확률 10%', checked: true }),
       ).toHaveLength(2);
@@ -182,9 +204,6 @@ describe('WeatherRescheduleSheetRoute', () => {
       // Then
       expect(await screen.findByText('더 선선한 시간으로 옮기기')).toBeOnTheScreen();
       expect(screen.getAllByRole('radio', { name: '오후 7:00, 체감 7°' })).toHaveLength(2);
-      expect(
-        screen.queryByLabelText('오늘 남은 시간의 시간별 강수 확률 그래프'),
-      ).not.toBeOnTheScreen();
     });
 
     it('완료한 할 일은 옮길 목록에서 뺀다', async () => {
@@ -254,7 +273,9 @@ describe('WeatherRescheduleSheetRoute', () => {
     it('그대로 두기를 누른 할 일은 목록과 링크에서 빠지고 버튼이 남은 수를 센다', async () => {
       // Given
       const { route } = await openSheet({ link: 'todoIds=7,8&reason=rain' });
-      const [keepWalk] = await screen.findAllByText('이 할 일은 그대로 두기');
+      const [keepWalk] = await screen.findAllByRole('button', {
+        name: '이 할 일은 그대로 두기',
+      });
       if (keepWalk == null) {
         throw new Error('그대로 두기 버튼이 없습니다');
       }
@@ -274,7 +295,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       const { route, httpClient } = await openSheet({ link: 'todoIds=8&reason=rain' });
 
       // When
-      await fireEvent.press(await screen.findByText('이 할 일은 그대로 두기'));
+      await fireEvent.press(await screen.findByRole('button', { name: '이 할 일은 그대로 두기' }));
 
       // Then
       await waitFor(() => expect(route.getPathname()).toBe('/weather'));
@@ -287,7 +308,9 @@ describe('WeatherRescheduleSheetRoute', () => {
         link: 'todoIds=7,8&reason=rain',
       });
       respondScheduleUpdates(httpClient);
-      const [keepWalk] = await screen.findAllByText('이 할 일은 그대로 두기');
+      const [keepWalk] = await screen.findAllByRole('button', {
+        name: '이 할 일은 그대로 두기',
+      });
       if (keepWalk == null) {
         throw new Error('그대로 두기 버튼이 없습니다');
       }
@@ -300,10 +323,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       // Then
       await waitFor(() => expect(route.getPathname()).toBe('/weather'));
       expect(getScheduleRequests(httpClient)).toEqual([
-        [
-          'v1/todos/8/schedule',
-          { startDate: WEATHER_TODAY, endDate: null, scheduledTime: '18:00', isAllDay: false },
-        ],
+        [SCHEDULES_PATH, { items: [toScheduleItem(8, '18:00')] }],
       ]);
       expect(getTrackedEvents(analytics, 'weather_reschedule_applied')).toEqual([
         { moved_count: 1, reason: 'rain' },
@@ -317,7 +337,9 @@ describe('WeatherRescheduleSheetRoute', () => {
       const [walkAtSeven] = await screen.findAllByRole('radio', {
         name: '오후 7:00, 강수 확률 10%',
       });
-      const [keepWalk] = screen.getAllByText('이 할 일은 그대로 두기');
+      const [keepWalk] = screen.getAllByRole('button', {
+        name: '이 할 일은 그대로 두기',
+      });
       if (walkAtSeven == null || keepWalk == null) {
         throw new Error('산책 칸이 없습니다');
       }
@@ -351,16 +373,13 @@ describe('WeatherRescheduleSheetRoute', () => {
       // Then
       await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
       expect(getScheduleRequests(httpClient)).toEqual([
-        [
-          'v1/todos/7/schedule',
-          { startDate: WEATHER_TODAY, endDate: null, scheduledTime: '18:00', isAllDay: false },
-        ],
+        [SCHEDULES_PATH, { items: [toScheduleItem(7, '18:00')] }],
       ]);
     });
   });
 
   describe('옮기기', () => {
-    it('고른 시각으로 할 일마다 일정 변경을 보내고, 목록과 리포트를 다시 받은 뒤 닫는다', async () => {
+    it('고른 시각들을 요청 하나로 보내고, 목록과 리포트를 다시 받은 뒤 닫는다', async () => {
       // Given
       const { httpClient, analytics, route } = await openSheet({
         link: 'todoIds=7,8&reason=rain',
@@ -380,14 +399,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       // Then
       await waitFor(() => expect(route.getPathname()).toBe('/weather'));
       expect(getScheduleRequests(httpClient)).toEqual([
-        [
-          'v1/todos/7/schedule',
-          { startDate: WEATHER_TODAY, endDate: null, scheduledTime: '19:00', isAllDay: false },
-        ],
-        [
-          'v1/todos/8/schedule',
-          { startDate: WEATHER_TODAY, endDate: null, scheduledTime: '18:00', isAllDay: false },
-        ],
+        [SCHEDULES_PATH, { items: [toScheduleItem(7, '19:00'), toScheduleItem(8, '18:00')] }],
       ]);
       expect(screen.getAllByText('할 일 2개를 옮겼어요')).not.toHaveLength(0);
       expect(getTrackedEvents(analytics, 'weather_reschedule_applied')).toEqual([
@@ -400,7 +412,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       expect(countGetRequests(httpClient)[REPORT_PATH]).toBe(2);
     });
 
-    it('옮기기를 같은 프레임에 두 번 눌러도 일정 변경은 할 일마다 한 번만 보낸다', async () => {
+    it('옮기기를 같은 프레임에 두 번 눌러도 일정 변경은 한 번만 보낸다', async () => {
       // Given
       const { httpClient, analytics } = await openSheet({ link: 'todoIds=7,8&reason=rain' });
       respondScheduleUpdates(httpClient);
@@ -415,13 +427,13 @@ describe('WeatherRescheduleSheetRoute', () => {
 
       // Then
       await waitFor(() => expect(screen.getAllByText('할 일 2개를 옮겼어요')).not.toHaveLength(0));
-      expect(httpClient.patch).toHaveBeenCalledTimes(2);
+      expect(httpClient.patch).toHaveBeenCalledTimes(1);
       expect(getTrackedEvents(analytics, 'weather_reschedule_applied')).toEqual([
         { moved_count: 2, reason: 'rain' },
       ]);
     });
 
-    it('되돌리기를 누르면 옮기기 전 날짜와 시각으로 다시 저장한다', async () => {
+    it('되돌리기를 누르면 옮기기 전 날짜와 시각을 요청 하나로 다시 저장한다', async () => {
       // Given
       const { httpClient, analytics } = await openSheet({ link: 'todoIds=7,8&reason=rain' });
       respondScheduleUpdates(httpClient);
@@ -441,14 +453,7 @@ describe('WeatherRescheduleSheetRoute', () => {
         expect(screen.getAllByText('원래 시간으로 되돌렸어요')).not.toHaveLength(0),
       );
       expect(getScheduleRequests(httpClient)).toEqual([
-        [
-          'v1/todos/7/schedule',
-          { startDate: WEATHER_TODAY, endDate: null, scheduledTime: '16:30', isAllDay: false },
-        ],
-        [
-          'v1/todos/8/schedule',
-          { startDate: WEATHER_TODAY, endDate: null, scheduledTime: '17:10', isAllDay: false },
-        ],
+        [SCHEDULES_PATH, { items: [toScheduleItem(7, '16:30'), toScheduleItem(8, '17:10')] }],
       ]);
       expect(getTrackedEvents(analytics, 'weather_reschedule_undone')).toEqual([
         {
@@ -501,14 +506,11 @@ describe('WeatherRescheduleSheetRoute', () => {
       // Then
       await waitFor(() => expect(route.getPathname()).toBe('/weather'));
       expect(getScheduleRequests(httpClient)).toEqual([
-        [
-          'v1/todos/7/schedule',
-          { startDate: WEATHER_TODAY, endDate: null, scheduledTime: '18:00', isAllDay: false },
-        ],
+        [SCHEDULES_PATH, { items: [toScheduleItem(7, '18:00')] }],
       ]);
     });
 
-    it('모두 실패하면 시트를 닫지 않고 한 번만 알린다', async () => {
+    it('요청이 실패하면 시트를 닫지 않고 한 번만 알린다', async () => {
       // Given
       const { httpClient, analytics, route } = await openSheet({
         link: 'todoIds=7,8&reason=rain',
@@ -520,7 +522,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       await fireEvent.press(getSubmitButton(2));
 
       // Then
-      await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
       await waitFor(() => expect(getSubmitButton(2)).toBeEnabled());
       expect(route.getPathname()).toBe('/weather/reschedule');
       expect(screen.queryByText('할 일 2개를 옮겼어요')).not.toBeOnTheScreen();
@@ -530,16 +532,12 @@ describe('WeatherRescheduleSheetRoute', () => {
       );
     });
 
-    it('일부만 실패하면 옮긴 수만 알리고 닫는다', async () => {
+    it('일부만 옮겨지면 옮긴 수와 못 옮긴 수를 까닭과 함께 알리고 닫는다', async () => {
       // Given
       const { httpClient, analytics, route } = await openSheet({
         link: 'todoIds=7,8&reason=rain',
       });
-      httpClient.patch.mockImplementation(async (url) =>
-        url === 'v1/todos/7/schedule'
-          ? ok({ message: '수정했어요', todo: WALK })
-          : fail(createTodoApiError({ status: 500 })),
-      );
+      respondScheduleUpdates(httpClient, { skippedTodoIds: [GROCERY.id] });
       await screen.findByText('산책');
 
       // When
@@ -547,13 +545,81 @@ describe('WeatherRescheduleSheetRoute', () => {
 
       // Then
       await waitFor(() => expect(route.getPathname()).toBe('/weather'));
-      expect(screen.getAllByText('할 일 1개를 옮겼어요')).not.toHaveLength(0);
+      expect(screen.getAllByText('할 일 1개를 옮기고 1개는 못 옮겼어요')).not.toHaveLength(0);
+      expect(screen.getAllByText('할 일을 찾을 수 없어요')).not.toHaveLength(0);
       expect(getTrackedEvents(analytics, 'weather_reschedule_applied')).toEqual([
-        {
-          moved_count: 1,
-          reason: 'rain',
-        },
+        { moved_count: 1, reason: 'rain' },
       ]);
+    });
+
+    it('옮긴 뒤 다시 고친 할 일은 되돌리지 않고, 되돌릴 것이 없으면 요청 없이 알린다', async () => {
+      // Given
+      const { httpClient, route } = await openSheet({ link: 'todoIds=7&reason=rain' });
+      respondScheduleUpdates(httpClient);
+      await screen.findByText('산책');
+      await fireEvent.press(getSubmitButton(1));
+      const [undo] = await screen.findAllByText('되돌리기');
+      if (undo == null) {
+        throw new Error('되돌리기 버튼이 없습니다');
+      }
+      httpClient.patch.mockClear();
+      respondWeather(httpClient, {
+        report: ok(createRainyReportDto()),
+        todos: [createTodayTodoDto({ id: 7, title: '산책', localTime: '21:00' })],
+      });
+      await act(() => route.queryClient.refetchQueries());
+
+      // When
+      await fireEvent.press(undo);
+
+      // Then
+      await waitFor(() =>
+        expect(
+          screen.getAllByText('그사이 날짜나 시간이 바뀌어 되돌리지 않았어요'),
+        ).not.toHaveLength(0),
+      );
+      expect(httpClient.patch).not.toHaveBeenCalled();
+    });
+
+    it('일부만 옮긴 것을 되돌리면 옮긴 할 일만 되돌린다', async () => {
+      // Given
+      const { httpClient } = await openSheet({ link: 'todoIds=7,8&reason=rain' });
+      respondScheduleUpdates(httpClient, { skippedTodoIds: [GROCERY.id] });
+      await screen.findByText('산책');
+      await fireEvent.press(getSubmitButton(2));
+      const [undo] = await screen.findAllByText('되돌리기');
+      if (undo == null) {
+        throw new Error('되돌리기 버튼이 없습니다');
+      }
+      httpClient.patch.mockClear();
+
+      // When
+      await fireEvent.press(undo);
+
+      // Then
+      await waitFor(() =>
+        expect(screen.getAllByText('원래 시간으로 되돌렸어요')).not.toHaveLength(0),
+      );
+      expect(getScheduleRequests(httpClient)).toEqual([
+        [SCHEDULES_PATH, { items: [toScheduleItem(7, '16:30')] }],
+      ]);
+    });
+
+    it('그사이 모두 지워져 하나도 옮기지 못하면 까닭을 알리고 시트를 닫지 않는다', async () => {
+      // Given
+      const { httpClient, analytics, route } = await openSheet({ link: 'todoIds=7&reason=rain' });
+      respondScheduleUpdates(httpClient, { skippedTodoIds: [WALK.id] });
+      await screen.findByText('산책');
+
+      // When
+      await fireEvent.press(getSubmitButton(1));
+
+      // Then
+      await waitFor(() =>
+        expect(screen.getAllByText('할 일을 찾을 수 없어요')).not.toHaveLength(0),
+      );
+      expect(route.getPathname()).toBe('/weather/reschedule');
+      expect(getTrackedEvents(analytics, 'weather_reschedule_applied')).toEqual([]);
     });
   });
 });

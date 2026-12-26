@@ -370,14 +370,12 @@ interface RescheduleSelection {
 }
 
 function selectReschedule({ now, todos, link }: RescheduleSelection) {
-  return (report: WeatherReport) => ({
-    reschedule: WeatherReportPolicy.getReschedule(report, todos, {
+  return (report: WeatherReport) =>
+    WeatherReportPolicy.getReschedule(report, todos, {
       now,
       linkedTodoIds: link.todoIds,
       linkedReason: link.reason,
-    }),
-    upcomingHours: WeatherReportPolicy.getUpcomingHours(report, now),
-  });
+    });
 }
 
 function selectReportBriefing(report: WeatherReport) {

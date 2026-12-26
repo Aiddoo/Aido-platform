@@ -2,19 +2,25 @@
   "title": "Search",
   "openLabel": "Search to-dos",
   "placeholder": "Search to-do titles",
+  "termLimit": "Search text is limited to {{limit}} characters",
+  "sort": {
+    "label": "Sort, {{value}}",
+    "latest": "Newest first",
+    "scheduledDate": "By date"
+  },
   "guide": {
-    "title": "Find a to-do by its title",
-    "description": "Past and completed to-dos show up too"
+    "title": "Find a to-do by its title"
   },
   "recent": {
     "title": "Recent searches",
     "remove": "Delete recent search “{{term}}”",
     "removeAll": "Delete all",
-    "removeAllTitle": "Delete all recent searches?"
+    "removeAllTitle": "Delete all recent searches?",
+    "removed": "Recent search deleted"
   },
   "empty": {
     "title": "No results for “{{term}}”",
-    "description": "Try another word from the title"
+    "create": "Add as a to-do"
   },
   "loadError": "Couldn't load search results"
 }

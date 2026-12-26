@@ -423,6 +423,12 @@ export default defineConfig({
         'src/features/social/{friend,invite,moderation,nudge}/**',
         'app/invite/**',
         'app/**/{friends,invite-welcome,nudges,users}/**',
+        'src/features/planning/todo/components/{todo-recent-searches,todo-search-list}.tsx',
+        'src/features/weather/**',
+        'src/features/notification/components/{mark-all-as-read-button,notification-list,notification-list-row,sent-nudge-list}.tsx',
+        'app/(app)/weather/**',
+        'app/(app)/(tabs)/(me,todos)/notifications/**',
+        'app/(app)/(tabs)/(todos)/search/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',

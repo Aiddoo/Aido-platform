@@ -136,7 +136,7 @@ export class WeatherLocationService {
       place: place.name,
       countryCode: place.countryCode,
       isLastKnown: false,
-      revision: LocationReadingPolicy.getNextRevision(previous, registered, reportLocation),
+      revision: LocationReadingPolicy.getNextRevision(previous, { registered, reportLocation }),
     });
   };
 

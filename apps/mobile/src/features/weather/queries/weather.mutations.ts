@@ -1,5 +1,8 @@
 import { useWeatherApi } from '@src/bootstrap/providers/di-context';
-import { useUpdateTodoScheduleMutationOptions } from '@src/features/planning/todo/queries/todo.mutations';
+import {
+  useRestoreTodoSchedulesMutationOptions,
+  useUpdateTodoSchedulesMutationOptions,
+} from '@src/features/planning/todo/queries/todo-schedules.mutations';
 import { unwrap } from '@src/shared/errors';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
@@ -32,14 +35,31 @@ export function useUpdateWeatherLocationMutationOptions() {
   });
 }
 
-/** 오프라인에 멈추면 시트가 닫히지 않아 바로 실패한다. 쓰기 묶음 키는 남겨 끝난 체크가 옮긴 값을 덮지 않게 한다 */
-export function useRescheduleTodoMutationOptions() {
-  const { mutationKey, mutationFn: updateTodoSchedule } = useUpdateTodoScheduleMutationOptions();
+/** 영향받는 할 일은 서버가 고르므로 옮긴 할 일이 브리핑에서 빠지려면 리포트도 다시 받는다 */
+export function useRescheduleTodosMutationOptions() {
+  const updateSchedulesOptions = useUpdateTodoSchedulesMutationOptions();
+  const queryClient = useQueryClient();
 
   return mutationOptions({
-    networkMode: 'always',
-    mutationKey,
-    mutationFn: updateTodoSchedule,
-    meta: { errorFeedback: false },
+    ...updateSchedulesOptions,
+    // 다시 받기를 기다리면 시트가 늦게 닫혀 기다리지 않는다
+    onSettled: (...settled) => {
+      updateSchedulesOptions.onSettled?.(...settled);
+      invalidateWeatherReports(queryClient);
+    },
+  });
+}
+
+/** 되돌린 할 일은 다시 날씨와 겹칠 수 있어 리포트도 다시 받는다 */
+export function useRestoreRescheduledTodosMutationOptions() {
+  const restoreSchedulesOptions = useRestoreTodoSchedulesMutationOptions();
+  const queryClient = useQueryClient();
+
+  return mutationOptions({
+    ...restoreSchedulesOptions,
+    onSettled: (...settled) => {
+      restoreSchedulesOptions.onSettled?.(...settled);
+      invalidateWeatherReports(queryClient);
+    },
   });
 }

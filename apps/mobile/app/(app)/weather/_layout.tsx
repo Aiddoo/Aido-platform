@@ -40,7 +40,7 @@ export default function WeatherLayout() {
   const queryClient = useQueryClient();
   const isRefreshing = useIsFetching(getWeatherReportsFilters()) > 0;
   const skyTintColor = useResolvedColor('text-on-sky');
-  const surfaceTintColor = useResolvedColor('text-gray-9');
+  const surfaceTintColor = useResolvedColor('text-foreground');
   const { resolvedTheme } = useAppTheme();
   const settingsHeaderOptions = useStackScreenOptions({ hasContentBackground: true });
 

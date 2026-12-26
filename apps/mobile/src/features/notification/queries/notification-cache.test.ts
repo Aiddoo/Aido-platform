@@ -5,7 +5,11 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import { createNotification } from '../__tests__/notification.fixtures';
 import type { NotificationPage } from '../domains/notification.model';
-import { optimisticallyMarkNotificationsRead, revertNotificationsRead } from './notification-cache';
+import {
+  optimisticallyMarkNotificationsRead,
+  revertNotificationsRead,
+  settleNotificationsRead,
+} from './notification-cache';
 import { NOTIFICATION_QUERY_KEYS } from './notification-query-keys';
 
 const makePage = (id: number): NotificationPage => ({
@@ -133,5 +137,53 @@ describe('notification cache optimistic update', () => {
     // Then
     expect(change).toBeNull();
     expect(client.getQueryData(listKey)).toBe(data);
+  });
+
+  it('받던 목록을 멈추고 읽음을 썼으면 성공해도 목록이 낡았다고 알린다', async () => {
+    // Given
+    const listKey = NOTIFICATION_QUERY_KEYS.list({ limit: 20 });
+    client.setQueryData(listKey, makeData(1));
+    client
+      .query({
+        queryKey: listKey,
+        queryFn: () => new Promise<never>(() => undefined),
+        staleTime: 0,
+      })
+      .catch(() => undefined);
+
+    // When
+    const change = await optimisticallyMarkNotificationsRead(client, 1);
+
+    // Then
+    expect(change?.isListStale).toBe(true);
+  });
+
+  it('앞 읽음이 남긴 목록의 낡음 표시를 뒤 읽음이 이어받는다', async () => {
+    // Given
+    const listKey = NOTIFICATION_QUERY_KEYS.list({ limit: 20 });
+    client.setQueryData(listKey, makeData(1, 2));
+    await settleNotificationsRead(client, { isListStale: true, isLastWrite: false });
+
+    // When
+    const change = await optimisticallyMarkNotificationsRead(client, 2);
+
+    // Then
+    expect(change?.isListStale).toBe(true);
+  });
+
+  it('목록이 온전할 때 쓴 읽음은 목록을 다시 받게 하지 않는다', async () => {
+    // Given
+    const listKey = NOTIFICATION_QUERY_KEYS.list({ limit: 20 });
+    client.setQueryData(listKey, makeData(1));
+
+    // When
+    const change = await optimisticallyMarkNotificationsRead(client, 1);
+    await settleNotificationsRead(client, {
+      isListStale: change?.isListStale ?? true,
+      isLastWrite: true,
+    });
+
+    // Then
+    expect(client.getQueryState(listKey)?.isInvalidated).toBe(false);
   });
 });

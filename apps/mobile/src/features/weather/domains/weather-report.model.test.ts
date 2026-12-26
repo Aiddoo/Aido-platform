@@ -1086,7 +1086,6 @@ describe('WeatherReportPolicy', () => {
         todos: [],
         timing: { day: 'today', startsAt: NOW },
         isSnow: false,
-        isOvercast: true,
       });
     });
 

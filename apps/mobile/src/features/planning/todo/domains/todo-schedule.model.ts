@@ -19,6 +19,13 @@ export const todoScheduleSchema = z.object({
 });
 export type TodoSchedule = z.infer<typeof todoScheduleSchema>;
 
+/** 여러 할 일을 한 번에 옮긴 결과. 고르는 사이 지운 할 일은 못 옮긴 까닭의 코드와 함께 남고 나머지는 옮겨진다 */
+const todoScheduleMoveResultSchema = z.object({
+  movedTodoIds: z.array(z.int()),
+  skipped: z.array(z.object({ todoId: z.int(), code: z.string() })),
+});
+export type TodoScheduleMoveResult = z.infer<typeof todoScheduleMoveResultSchema>;
+
 /** 할 일이 걸친 날짜. 여러 날 할 일만 시작일과 끝날이 다르다 */
 export interface TodoDateSpan {
   startDate: DateKey;

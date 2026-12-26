@@ -41,7 +41,7 @@ const attributionTone = tv({
   variants: {
     background: {
       dark: { mark: 'text-on-sky/80', meta: 'text-on-sky/[0.62]' },
-      light: { mark: 'text-gray-9', meta: 'text-gray-6' },
+      light: { mark: 'text-foreground', meta: 'text-muted' },
     },
   },
 });

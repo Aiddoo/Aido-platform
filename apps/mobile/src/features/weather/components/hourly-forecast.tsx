@@ -12,17 +12,16 @@ import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, Spacing, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Separator } from 'heroui-native';
-import type { TFunction } from 'i18next';
-import { memo, type ReactNode } from 'react';
+import { memo } from 'react';
 import { FlatList } from 'react-native';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
 import { PRECIPITATION_CHANCE_TEXT_CLASS } from '../constants/weather-colors.constants';
 import { LABELED_PRECIPITATION_CHANCE_MIN_PERCENT } from '../constants/weather.constants';
-import type { ForecastHour, HourlySky, HourlySummary } from '../domains/forecast-hour.model';
+import type { HourlySky, HourlySummary } from '../domains/forecast-hour.model';
 import { useFormatLocalTime, useLocationDateFormat } from '../hooks/use-location-date-format';
 import { useTemperatureUnit } from '../hooks/use-temperature-unit';
 import {
@@ -37,7 +36,6 @@ import {
 import {
   formatDegrees,
   formatTemperature,
-  type TemperatureUnit,
   getDisplayTemperature,
 } from '../utils/weather-temperature.view-model';
 import { WeatherCard } from './weather-card';
@@ -80,34 +78,6 @@ const LOADING_CELL_COUNT = 6;
 /** 시안 온도 줄 19/24 -0.4. 맞는 토큰이 없어 앱 글자 크기 비율만 곱한다. */
 const VALUE_TYPE = { fontSize: 19, lineHeight: 24, letterSpacing: -0.4 };
 
-interface HourlyValueText {
-  style: typeof VALUE_TYPE;
-  minimumFontScale: number;
-}
-
-function useHourlyValueTextStyle(): HourlyValueText {
-  const ratio = useFontScaleRatio();
-  const minimumFontScale = useMinimumFontScale(VALUE_TYPE.fontSize);
-  return {
-    style: {
-      ...VALUE_TYPE,
-      fontSize: VALUE_TYPE.fontSize * ratio,
-      lineHeight: VALUE_TYPE.lineHeight * ratio,
-    },
-    minimumFontScale,
-  };
-}
-
-/** 칸이 부르던 번역·단위·글자 배율 훅을 부모가 한 번 불러 넘긴다 */
-interface TimelineContext {
-  t: TFunction<'weather'>;
-  unit: TemperatureUnit;
-  dateFormat: DateFormatContext;
-  timeFormat: TimeFormat;
-  labelMinimumFontScale: number;
-  valueText: HourlyValueText;
-}
-
 function getTimelineKey(item: HourlyTimelineItem): string {
   return item.kind === 'hour'
     ? String(toEpochMs(item.hour.startsAt))
@@ -129,20 +99,46 @@ export function HourlyForecast() {
   });
 
   const fontScaleRatio = useFontScaleRatio();
-  const labelMinimumFontScale = useMinimumFontScale('b3');
-  const valueText = useHourlyValueTextStyle();
   const dateFormat = useLocationDateFormat(weather.timezone);
 
   const { timeline, summary } = weather;
-  const cellWidth = CELL_WIDTH[preference.timeFormat] * fontScaleRatio;
-  const context: TimelineContext = {
-    t,
-    unit,
-    dateFormat,
-    timeFormat: preference.timeFormat,
-    labelMinimumFontScale,
-    valueText,
-  };
+  const { timeFormat } = preference;
+  const cellWidth = CELL_WIDTH[timeFormat] * fontScaleRatio;
+
+  // 칸마다 번역·단위 훅을 부르지 않게 글자까지 만들어 넘긴다. 글자가 같으면 칸은 다시 그려지지 않는다
+  const describeItem = (item: HourlyTimelineItem) =>
+    match(item)
+      .with({ kind: 'hour' }, ({ hour, isNow }) => {
+        const time = isNow
+          ? t('hourly.now')
+          : formatInstantHour(hour.startsAt, timeFormat, dateFormat);
+        const temperature = getDisplayTemperature(hour.temperature, unit);
+        return {
+          label: time,
+          value: formatDegrees(temperature),
+          chance:
+            LABELED_PRECIPITATION_CHANCE_MIN_PERCENT <= hour.precipitationChance
+              ? t('details.percentValue', { value: hour.precipitationChance })
+              : null,
+          accessibilityLabel: t('hourly.item', {
+            time,
+            temperature,
+            condition: t(getWeatherConditionLabelKey(hour.condition)),
+            chance: hour.precipitationChance,
+          }),
+        };
+      })
+      .with({ kind: P.union('sunrise', 'sunset') }, ({ kind, at }) => {
+        const time = formatClockTime(at, timeFormat, dateFormat);
+        const event = kind === 'sunrise' ? t('hourly.sunrise') : t('hourly.sunset');
+        return {
+          label: time,
+          value: event,
+          chance: null,
+          accessibilityLabel: t('hourly.sunItem', { time, event }),
+        };
+      })
+      .exhaustive();
 
   if (timeline.length === 0) {
     return <HourlyForecast.Empty />;
@@ -153,7 +149,7 @@ export function HourlyForecast() {
       <WeatherCard className="gap-0 px-0 py-3.5">
         {summary != null && (
           <>
-            <HourlyForecast.Summary summary={summary} context={context} now={now} />
+            <HourlyForecast.Summary summary={summary} dateFormat={dateFormat} now={now} />
             <Separator thickness={0.5} className="mx-4 mt-3 bg-on-sky/[0.18]" />
           </>
         )}
@@ -171,7 +167,7 @@ export function HourlyForecast() {
           className="mt-3"
           contentContainerStyle={TIMELINE_CONTENT_STYLE}
           renderItem={({ item }) => (
-            <HourlyForecast.Item item={item} width={cellWidth} context={context} />
+            <HourlyForecast.Item item={item} width={cellWidth} {...describeItem(item)} />
           )}
         />
       </WeatherCard>
@@ -182,15 +178,20 @@ export function HourlyForecast() {
 /** 문장 속 시각은 위치 벽시계가 기기와 다를 때만 '현지'를 붙인다. 칸마다 붙이면 좁은 칸이 넘쳐 문장에서만 밝힌다. */
 function HourlyForecastSummary({
   summary,
-  context: { t, unit, dateFormat, timeFormat },
+  dateFormat,
   now,
 }: {
   summary: HourlySummary;
-  context: TimelineContext;
+  dateFormat: DateFormatContext;
+  /** 부모가 조회에서 고를 때 쓴 시각. 1분 시계를 따로 구독하지 않고 같은 시각으로 글을 만든다 */
   now: Instant;
 }) {
+  const { t } = useTranslation('weather');
+  const unit = useTemperatureUnit();
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const localTime = useFormatLocalTime(dateFormat.timezone, now);
-  const hourLabel = (date: Instant) => localTime(formatInstantHour(date, timeFormat, dateFormat));
+  const hourLabel = (date: Instant) =>
+    localTime(formatInstantHour(date, preference.timeFormat, dateFormat));
 
   const sentence = match(summary)
     .with({ kind: 'precipitationOngoing' }, ({ precipitationType, endsAt, isEndingOnLaterDay }) => {
@@ -249,145 +250,78 @@ HourlyForecast.Summary = HourlyForecastSummary;
 interface HourlyForecastItemProps {
   item: HourlyTimelineItem;
   width: number;
-  context: TimelineContext;
+  /** 시각. 첫 칸은 '지금'이다 */
+  label: string;
+  /** 기온, 또는 일출·일몰 */
+  value: string;
+  /** 적을 만큼 높은 강수 확률 */
+  chance: string | null;
+  accessibilityLabel: string;
 }
 
-HourlyForecast.Item = memo(function Item({ item, width, context }: HourlyForecastItemProps) {
-  return item.kind === 'hour' ? (
-    <HourCell hour={item.hour} isNow={item.isNow} width={width} context={context} />
-  ) : (
-    <SunCell kind={item.kind} at={item.at} width={width} context={context} />
+HourlyForecast.Item = memo(function Item({
+  item,
+  width,
+  label,
+  value,
+  chance,
+  accessibilityLabel,
+}: HourlyForecastItemProps) {
+  const fontScaleRatio = useFontScaleRatio();
+  const labelMinimumFontScale = useMinimumFontScale('b3');
+  const valueMinimumFontScale = useMinimumFontScale(VALUE_TYPE.fontSize);
+
+  return (
+    <VStack align="center" style={{ width }} accessible accessibilityLabel={accessibilityLabel}>
+      <Text
+        size="b3"
+        weight={item.kind === 'hour' && item.isNow ? 'semibold' : 'medium'}
+        color="onSky"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={labelMinimumFontScale}
+        className="tabular-nums"
+      >
+        {label}
+      </Text>
+      {/* 강수 확률이 없는 칸도 같은 높이를 차지해 온도 줄이 칸마다 어긋나지 않는다 */}
+      <VStack align="center" justify="center" style={{ height: CELL_ICON_HEIGHT }}>
+        {item.kind === 'hour' ? (
+          <WeatherIcon
+            condition={item.hour.condition}
+            isDaylight={item.hour.isDaylight}
+            width={ICON_SIZE}
+            height={ICON_SIZE}
+          />
+        ) : (
+          <WeatherIcon.Glyph glyph={item.kind} width={ICON_SIZE} height={ICON_SIZE} />
+        )}
+        <Text
+          size="e1"
+          weight="semibold"
+          className={cn('min-h-[14px] tabular-nums', PRECIPITATION_CHANCE_TEXT_CLASS)}
+        >
+          {chance}
+        </Text>
+      </VStack>
+      <Text
+        size="b1"
+        color="onSky"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={valueMinimumFontScale}
+        className="tabular-nums"
+        style={{
+          ...VALUE_TYPE,
+          fontSize: VALUE_TYPE.fontSize * fontScaleRatio,
+          lineHeight: VALUE_TYPE.lineHeight * fontScaleRatio,
+        }}
+      >
+        {value}
+      </Text>
+    </VStack>
   );
 });
-
-function HourCell({
-  hour,
-  isNow,
-  width,
-  context: { t, unit, dateFormat, timeFormat, labelMinimumFontScale, valueText },
-}: {
-  hour: ForecastHour;
-  isNow: boolean;
-  width: number;
-  context: TimelineContext;
-}) {
-  const time = isNow ? t('hourly.now') : formatInstantHour(hour.startsAt, timeFormat, dateFormat);
-  const temperature = getDisplayTemperature(hour.temperature, unit);
-  const isChanceVisible = LABELED_PRECIPITATION_CHANCE_MIN_PERCENT <= hour.precipitationChance;
-
-  return (
-    <VStack
-      align="center"
-      style={{ width }}
-      accessible
-      accessibilityLabel={t('hourly.item', {
-        time,
-        temperature,
-        condition: t(getWeatherConditionLabelKey(hour.condition)),
-        chance: hour.precipitationChance,
-      })}
-    >
-      <Text
-        size="b3"
-        weight={isNow ? 'semibold' : 'medium'}
-        color="onSky"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={labelMinimumFontScale}
-        className="tabular-nums"
-      >
-        {time}
-      </Text>
-      <CellIcon
-        chance={
-          isChanceVisible ? t('details.percentValue', { value: hour.precipitationChance }) : null
-        }
-      >
-        <WeatherIcon
-          condition={hour.condition}
-          isDaylight={hour.isDaylight}
-          width={ICON_SIZE}
-          height={ICON_SIZE}
-        />
-      </CellIcon>
-      <Text
-        size="b1"
-        color="onSky"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={valueText.minimumFontScale}
-        className="tabular-nums"
-        style={valueText.style}
-      >
-        {formatDegrees(temperature)}
-      </Text>
-    </VStack>
-  );
-}
-
-function SunCell({
-  kind,
-  at,
-  width,
-  context: { t, dateFormat, timeFormat, labelMinimumFontScale, valueText },
-}: {
-  kind: 'sunrise' | 'sunset';
-  at: Instant;
-  width: number;
-  context: TimelineContext;
-}) {
-  const time = formatClockTime(at, timeFormat, dateFormat);
-  const event = kind === 'sunrise' ? t('hourly.sunrise') : t('hourly.sunset');
-
-  return (
-    <VStack
-      align="center"
-      style={{ width }}
-      accessible
-      accessibilityLabel={t('hourly.sunItem', { time, event })}
-    >
-      <Text
-        size="b3"
-        color="onSky"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={labelMinimumFontScale}
-        className="tabular-nums"
-      >
-        {time}
-      </Text>
-      <CellIcon chance={null}>
-        <WeatherIcon.Glyph glyph={kind} width={ICON_SIZE} height={ICON_SIZE} />
-      </CellIcon>
-      <Text
-        size="b1"
-        color="onSky"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={valueText.minimumFontScale}
-        style={valueText.style}
-      >
-        {event}
-      </Text>
-    </VStack>
-  );
-}
-
-/** 강수 확률이 없는 칸도 같은 높이를 차지해 온도 줄이 칸마다 어긋나지 않는다. */
-function CellIcon({ chance, children }: { chance: string | null; children: ReactNode }) {
-  return (
-    <VStack align="center" justify="center" style={{ height: CELL_ICON_HEIGHT }}>
-      {children}
-      <Text
-        size="e1"
-        weight="semibold"
-        className={cn('min-h-[14px] tabular-nums', PRECIPITATION_CHANCE_TEXT_CLASS)}
-      >
-        {chance}
-      </Text>
-    </VStack>
-  );
-}
 
 function HourlyForecastLoading() {
   return (
