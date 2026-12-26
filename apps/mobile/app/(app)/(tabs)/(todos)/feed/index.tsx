@@ -75,6 +75,7 @@ import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
 import { KeyboardBottomGapProvider } from '@src/shared/providers/keyboard-bottom-gap-provider';
 import {
@@ -119,6 +120,8 @@ export default function FeedScreen() {
   const router = useRouter();
   const pushOnce = useNavigationTap(router.push);
   const { t } = useTranslation('todoSearch');
+  // iOS 툴바 버튼은 헤더의 `headerTintColor`를 따르지 않는다
+  const onColorTint = useResolvedColor('text-on-sky');
 
   const friendName = useFeedFriendName();
   const { width } = useAppWindow();
@@ -148,6 +151,7 @@ export default function FeedScreen() {
           hidden={friendId != null}
           icon={SEARCH_ICON}
           accessibilityLabel={t('openLabel')}
+          tintColor={onColorTint}
           onPress={() => pushOnce('/search')}
         />
       </NotificationBellToolbar>

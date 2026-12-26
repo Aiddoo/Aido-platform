@@ -11,6 +11,8 @@ import { useResumeTodoImportUpload } from '@src/features/planning/todo-import/ho
 import { useRefreshNudgesOnNewDay } from '@src/features/social/nudge/hooks/use-refresh-nudges-on-new-day';
 import { classifyError, getErrorReportTags } from '@src/shared/errors';
 import { useTranslation } from '@src/shared/i18n';
+import { findFocusedRoute } from '@src/shared/navigation/find-focused-route';
+import { useAppTheme } from '@src/shared/providers/theme-provider';
 import {
   HStack,
   QueryErrorActions,
@@ -24,6 +26,7 @@ import {
 } from '@src/shared/ui';
 import { useMutation, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { type ErrorBoundaryProps, Stack } from 'expo-router';
+import { useNavigationState } from 'expo-router/react-navigation';
 import { useEffect } from 'react';
 import { useResolveClassNames } from 'uniwind';
 
@@ -135,10 +138,33 @@ export default function AppLayout() {
           />
         </Stack.Protected>
       </Stack>
+      <FeedStatusBar />
       <TodoEventWatchers />
       <TodoImportWatchers />
       <NudgeWatcher />
     </>
+  );
+}
+
+function isSheetRoute(name: string): boolean {
+  return SHEET_ROUTES.some((sheetRoute) => sheetRoute === name);
+}
+
+/**
+ * 할 일 목록의 주황 머리 위에서만 상태 표시줄을 흰색으로 둔다. iOS는 네이티브 탭 안쪽 화면과 시트 route의 `statusBarStyle`을
+ * 묻지 않아, 이 그룹을 담은 바깥 화면에 정한다. 시트가 떠 있으면 시트 밑 화면을 본다
+ */
+function FeedStatusBar() {
+  const { resolvedTheme } = useAppTheme();
+  const isFeedShown = useNavigationState((state) => {
+    const shownRoute = state.routes.findLast(({ name }) => !isSheetRoute(name));
+    return shownRoute != null && findFocusedRoute({ routes: [shownRoute] })?.name === 'feed/index';
+  });
+
+  return (
+    <Stack.Screen
+      options={{ statusBarStyle: isFeedShown || resolvedTheme === 'dark' ? 'light' : 'dark' }}
+    />
   );
 }
 

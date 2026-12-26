@@ -17,7 +17,7 @@ const UNREAD_BELL_ICON = process.env.EXPO_OS === 'ios' ? 'bell.badge.fill' : Bel
 interface NotificationBellToolbarProps {
   /** 종 왼쪽에 둘 그 화면의 `Stack.Toolbar` 조각. 오른쪽 툴바는 화면마다 하나라 함께 넣는다 */
   children?: ReactNode;
-  /** 색 바탕 위 헤더면 켠다. 강조색과 오류색이 바탕에 묻혀 헤더의 글자색 하나로 그린다 */
+  /** 색 바탕 위 헤더면 켠다. 강조색과 오류색이 바탕에 묻혀 흰색 하나로 그린다 */
   isOnColor?: boolean;
 }
 
@@ -31,6 +31,7 @@ export function NotificationBellToolbar({
   const { t } = useTranslation('notification');
   const errorTint = useResolvedColor('text-danger');
   const unreadTint = useResolvedColor('text-accent');
+  const onColorTint = useResolvedColor('text-on-sky');
   /** 하늘·주황 위 헤더 버튼의 둥근 유리 면. iOS는 네이티브 유리 버튼이 그린다 */
   const containerColor = useResolvedColor('text-on-sky/16');
   const {
@@ -58,7 +59,7 @@ export function NotificationBellToolbar({
         icon={hasUnread ? UNREAD_BELL_ICON : BELL_ICON}
         accessibilityLabel={accessibilityLabel}
         disabled={isPending}
-        tintColor={isOnColor ? undefined : tintColor}
+        tintColor={isOnColor ? onColorTint : tintColor}
         onPress={isLoadingError ? () => refetch() : () => navigate('/notifications')}
       />
     </Stack.Toolbar>
