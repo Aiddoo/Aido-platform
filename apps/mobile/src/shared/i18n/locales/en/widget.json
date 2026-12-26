@@ -4,7 +4,14 @@
     "percent": "{{rate}}%",
     "streak": "{{count}}-day streak",
     "compactStreak": "{{count}}d",
-    "allDone": "All done!"
+    "allDone": "All done",
+    "remaining": "{{remaining}} left",
+    "allDoneCta": "See you tomorrow"
+  },
+  "calendar": {
+    "allDone": "All done today",
+    "empty": "Nothing today",
+    "completeDays": "Days cleared this month: {{days}}"
   },
   "list": {
     "more": "+{{overflow}} more"
@@ -20,11 +27,11 @@
     "manageCategories": "Create category"
   },
   "state": {
-    "emptyTitle": "No to-dos for today yet",
-    "emptyCta": "Add your first to-do",
-    "loggedOutTitle": "Sign in to get started",
-    "loggedOutCta": "Tap to sign in",
-    "staleTitle": "A fresh day is here",
-    "staleCta": "Open Aido for today’s plans"
+    "emptyTitle": "Nothing yet",
+    "emptyCta": "Add a to-do",
+    "loggedOutTitle": "Hello",
+    "loggedOutCta": "Sign in",
+    "staleTitle": "It’s a new day",
+    "staleCta": "Open Aido"
   }
 }

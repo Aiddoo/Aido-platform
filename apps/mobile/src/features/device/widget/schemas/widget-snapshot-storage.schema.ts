@@ -1,26 +1,29 @@
-import { SUPPORTED_LOCALES } from '@aido/api/vocabulary';
+import { SUPPORTED_LOCALES, TIME_FORMATS } from '@aido/api/vocabulary';
 import { dateKeySchema } from '@src/shared/date/date-key';
 import { completionRateSchema } from '@src/shared/domains/completion-rate.model';
 import { z } from 'zod';
 
 import { WIDGET_TOP_TODOS_LIMIT } from '../constants/widget.constants';
-import { widgetSnapshotDaySchema, widgetSnapshotSchema } from '../domains/widget-snapshot.model';
+import {
+  widgetSnapshotDaySchema,
+  widgetSnapshotSchema,
+  widgetTodoSchema,
+} from '../domains/widget-snapshot.model';
 
 // 출시한 위젯이 읽는 저장 모양이다. 칸을 지우거나 이름을 바꾸지 않고, optional은 옛 앱이 쓴 값을 읽으려고 둔다
 export const widgetDayStorageSchema = widgetSnapshotDaySchema.extend({
-  totalTodos: z.int().min(0),
-  completedTodos: z.int().min(0),
   completionRate: completionRateSchema,
   isComplete: z.boolean(),
   currentStreak: z.int().min(0),
   topTodos: z
     .array(
-      z.object({
+      widgetTodoSchema.extend({
         id: z.int(),
         title: z.string(),
-        completed: z.boolean(),
         /** HEX. 위젯 체크박스를 앱 홈과 같은 색으로 그린다 */
         categoryColor: z.string(),
+        // 1.19.0까지 쓴 값에는 칸이 없다
+        scheduledLocalTime: widgetTodoSchema.shape.scheduledLocalTime.default(null),
       }),
     )
     .max(WIDGET_TOP_TODOS_LIMIT),
@@ -57,7 +60,17 @@ export const widgetDayStorageSchema = widgetSnapshotDaySchema.extend({
     weekRangeLabel: z.string().optional(),
     addTodoLabel: z.string().optional(),
     openTodoLabel: z.string().optional(),
+    /** "N개 남았어요" 템플릿. 수는 크게 따로 그려 위젯이 {count} 자리에서 나눈다 */
+    remainingTemplate: z.string().optional(),
+    allDoneCta: z.string().optional(),
+    calendarAllDoneLabel: z.string().optional(),
+    calendarEmptyLabel: z.string().optional(),
+    /** 이번 달에 다 한 날 수를 읽어 주는 문장. 달이 바뀌면 수도 바뀌어 {count}를 위젯이 채운다 */
+    completeDaysTemplate: z.string().optional(),
   }),
+  /** 할 일 시각의 12·24시간 표기 */
+  timeFormat: z.enum(TIME_FORMATS).optional(),
+  completions: widgetSnapshotDaySchema.shape.completions.default([]),
 });
 
 /** 키 `aido_widget_snapshot_v1`에 쓰는 v2 JSON. iOS timeline도 같은 모양을 받는다 */

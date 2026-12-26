@@ -1,3 +1,4 @@
+import type { TimeFormat } from '@aido/api/vocabulary';
 import type { SyncStorage } from '@src/core/ports/sync-storage';
 import type { DateKey } from '@src/shared/date/date-key';
 import type { Instant } from '@src/shared/date/instant';
@@ -12,13 +13,14 @@ import {
   type WidgetDaySummaries,
   type WidgetSummaryInput,
 } from '../apis/widget-snapshot.mapper';
+import type { WidgetDayCompletion } from '../domains/widget-snapshot.model';
 import { widgetHeadlessFailureStoredValue } from '../schemas/widget-headless-failure-storage.schema';
 import type { StoredWidgetSnapshot } from '../schemas/widget-snapshot-storage.schema';
+import { getWidgetMonthCompletions } from '../utils/calendar-widget.view-model';
 import {
   getWidgetSnapshotStrings,
   getWidgetWeek,
   type WidgetTranslateFn,
-  type WidgetWeekCompletion,
 } from '../utils/widget-snapshot.view-model';
 
 /** 플랫폼 위젯에 스냅숏을 쓰는 곳(iOS timeline·Android 저장소). 조립(`create-widget-bridge`)이 플랫폼마다 넣는다 */
@@ -27,13 +29,21 @@ export interface WidgetBridge {
   writeSnapshot(snapshot: StoredWidgetSnapshot, userId: string | null): Promise<void>;
 }
 
+/** 플랫폼 조립이 받는 기기 값 */
+export interface WidgetBridgePorts {
+  /** 위젯이 읽을 수 있는 폴더에 둔 고양이 그림. 없으면 null이고 위젯은 그림 없이 그린다 */
+  getCatImageUri: () => Promise<string | null>;
+}
+
 export interface WidgetSnapshotContext {
   t: WidgetTranslateFn;
   locale: ResolvedLanguage;
   now: Instant;
   /** 쓰기 시점의 기기 시간대. 표시 내용이 같아도 바뀌면 iOS timeline의 자정 경계를 다시 써야 한다. */
   timezone: string;
-  weekCompletions?: readonly WidgetWeekCompletion[];
+  timeFormat: TimeFormat;
+  /** 위젯이 보이는 주와 달의 완료 기록. 아직 받지 못했으면 생략한다 */
+  completions?: readonly WidgetDayCompletion[];
 }
 
 /** 쓰기는 앱 인증·시작을 막지 않도록 던지지 않고 결과로 알린다. 보고는 부른 훅이 한다 */
@@ -111,15 +121,16 @@ export class WidgetSyncService {
       context.timezone,
     );
 
-  // 위젯은 번역하지 못해 그날의 문구·주간 달력을 view-model로 구워 mapper가 저장 모양에 담는다
+  // 위젯은 번역하지 못해 그날의 문구·달력을 view-model로 구워 mapper가 저장 모양에 담는다
   #toDaySnapshot = (summary: WidgetSummaryInput, context: WidgetSnapshotContext) =>
     toWidgetDaySnapshot(
       summary,
       {
         strings: getWidgetSnapshotStrings(context.t, summary),
         week: getWidgetWeek(summary, context),
+        completions: getWidgetMonthCompletions(summary, context.completions ?? []),
       },
-      context.locale,
+      context,
     );
 
   #scheduleWrite = (

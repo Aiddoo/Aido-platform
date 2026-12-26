@@ -5,5 +5,5 @@ import { createWidgetBridge } from '@src/bootstrap/providers/create-widget-bridg
  * 위젯 저장 계약 테스트가 이것으로 실제 네이티브 쓰기(iOS timeline·Android 저장소)를 본다
  */
 export function createDeviceWidgetBridge() {
-  return createWidgetBridge();
+  return createWidgetBridge({ getCatImageUri: async () => null });
 }

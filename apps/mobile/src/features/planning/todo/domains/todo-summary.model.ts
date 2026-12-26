@@ -1,3 +1,4 @@
+import { timeOfDaySchema } from '@aido/api/common';
 import { TODAY_SUMMARY_TOP_TODOS_MAX } from '@aido/api/vocabulary';
 import { dateKeySchema } from '@src/shared/date/date-key';
 import { completionRateSchema } from '@src/shared/domains/completion-rate.model';
@@ -18,6 +19,8 @@ export const todoSummarySchema = z.object({
         title: z.string(),
         completed: z.boolean(),
         categoryColor: z.string(),
+        /** 고른 시각(HH:mm). 시각이 없으면 null이다 */
+        scheduledLocalTime: timeOfDaySchema.nullable(),
       }),
     )
     .max(TODAY_SUMMARY_TOP_TODOS_MAX),

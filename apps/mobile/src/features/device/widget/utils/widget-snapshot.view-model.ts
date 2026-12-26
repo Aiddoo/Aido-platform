@@ -6,6 +6,7 @@ import { APP_LOCALES } from '@src/shared/i18n/app-locales';
 import type { ResolvedLanguage } from '@src/shared/preferences/language.preference';
 import { keyBy, range } from 'es-toolkit';
 
+import type { WidgetDayCompletion } from '../domains/widget-snapshot.model';
 import type { StoredWidgetStrings } from '../schemas/widget-snapshot-storage.schema';
 
 /** 스냅샷 문구를 굽는 최소 번역 함수 — i18next `t`가 그대로 만족한다 (순수성/테스트 용이성) */
@@ -24,7 +25,12 @@ export type WidgetTranslateFn = (
     | 'widget:state.staleTitle'
     | 'widget:state.staleCta'
     | 'widget:actions.addTodo'
-    | 'widget:actions.openTodo',
+    | 'widget:actions.openTodo'
+    | 'widget:progress.remaining'
+    | 'widget:progress.allDoneCta'
+    | 'widget:calendar.allDone'
+    | 'widget:calendar.empty'
+    | 'widget:calendar.completeDays',
   params?: Record<string, string | number>,
 ) => string;
 
@@ -35,12 +41,6 @@ interface WidgetDayCounts {
   completionRate: number;
   isComplete: boolean;
   currentStreak: number;
-}
-
-export interface WidgetWeekCompletion {
-  date: DateKey;
-  totalTodos: number;
-  isComplete: boolean;
 }
 
 export function getWidgetSnapshotStrings(
@@ -66,6 +66,11 @@ export function getWidgetSnapshotStrings(
     staleCta: t('widget:state.staleCta'),
     addTodoLabel: t('widget:actions.addTodo'),
     openTodoLabel: t('widget:actions.openTodo'),
+    remainingTemplate: t('widget:progress.remaining', { remaining: '{count}' }),
+    allDoneCta: t('widget:progress.allDoneCta'),
+    calendarAllDoneLabel: t('widget:calendar.allDone'),
+    calendarEmptyLabel: t('widget:calendar.empty'),
+    completeDaysTemplate: t('widget:calendar.completeDays', { days: '{count}' }),
   };
 }
 
@@ -76,13 +81,13 @@ export function getWidgetWeek(
   summary: Pick<WidgetDayCounts, 'date' | 'totalTodos' | 'isComplete'>,
   {
     locale,
-    weekCompletions,
+    completions,
   }: {
     locale: ResolvedLanguage;
-    weekCompletions?: readonly WidgetWeekCompletion[];
+    completions?: readonly WidgetDayCompletion[];
   },
 ) {
-  const completions = keyBy(weekCompletions ?? [], (completion) => completion.date);
+  const completionsByDate = keyBy(completions ?? [], (completion) => completion.date);
   const dateFormatContext: DateFormatContext = {
     locale: APP_LOCALES[locale].intlLocale,
     timezone: WIDGET_WEEK_TIMEZONE,
@@ -90,7 +95,7 @@ export function getWidgetWeek(
   const week = getCalendarWeek(summary.date);
   const days = range(DAYS_PER_WEEK).map((dayOffset) => {
     const date = addDaysToDateKey(week.startDateKey, dayOffset);
-    const completion = completions[date];
+    const completion = completionsByDate[date];
     return {
       date,
       weekdayLabel: formatDateKeyLabel(date, 'weekday', dateFormatContext),
@@ -98,8 +103,8 @@ export function getWidgetWeek(
       isComplete:
         date === summary.date
           ? summary.isComplete && summary.totalTodos > 0
-          : completion?.isComplete === true && completion.totalTodos > 0,
-      hasTodos: date === summary.date ? summary.totalTodos > 0 : (completion?.totalTodos ?? 0) > 0,
+          : completion?.status === 'complete',
+      hasTodos: date === summary.date ? summary.totalTodos > 0 : completion != null,
     };
   });
   // 위젯은 늘 오늘이 든 주다. 연말·연초에는 주차 달의 해가 올해와 달라 앱 달력처럼 연도를 붙인다

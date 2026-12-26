@@ -1,11 +1,17 @@
+import { createDateKey } from '@src/testing/date-key';
 import { range } from 'es-toolkit';
 import { Children, isValidElement, type ReactNode } from 'react';
 import type { WidgetInfo } from 'react-native-android-widget';
 
-import { toInitialWidgetProps } from '../apis/widget-props.mapper';
-import type { WidgetProps } from '../schemas/widget-props-payload.schema';
+import { createWidgetDaySnapshot } from '../__tests__/widget-snapshot.fixtures';
+import { toInitialCalendarWidgetProps } from '../apis/widget-initial-props.mapper';
+import { toWidgetProps } from '../apis/widget-props.mapper';
+import type { ANDROID_WIDGET_DEFINITIONS } from '../constants/widget.constants';
+import type { WidgetSnapshotStatus } from '../domains/widget-snapshot.model';
+import type { StoredWidgetDay } from '../schemas/widget-snapshot-storage.schema';
+import { getCalendarWidgetProps } from '../utils/calendar-widget.view-model';
 import { getInitialWidgetCopy } from '../utils/widget-initial-copy.view-model';
-import { renderAndroidWidget } from './widgets.android';
+import { renderAndroidCalendarWidget, renderAndroidWidget } from './widgets.android';
 
 type NodeProps = {
   children?: ReactNode;
@@ -44,95 +50,94 @@ function collect(node: ReactNode, result: WidgetNode[] = []): WidgetNode[] {
   return result;
 }
 
-function getWidgetName(maxRows: number) {
-  if (maxRows === 0) {
-    return 'AidoTodaySummary';
-  }
-  return maxRows > 3 ? 'AidoTodayLarge' : 'AidoTodayList';
-}
+type WidgetName = (typeof ANDROID_WIDGET_DEFINITIONS)[number]['name'];
 
-function createWidgetInfo(maxRows: number, overrides: Partial<WidgetInfo> = {}): WidgetInfo {
+const SLOT_SIZES = {
+  AidoTodaySummary: { width: 178, height: 210 },
+  AidoTodayList: { width: 374, height: 210 },
+  AidoTodayLarge: { width: 374, height: 420 },
+  AidoCalendar: { width: 178, height: 210 },
+  AidoCalendarWide: { width: 374, height: 210 },
+} as const satisfies Record<WidgetName, { width: number; height: number }>;
+
+const TODAY_WIDGETS = ['AidoTodaySummary', 'AidoTodayList', 'AidoTodayLarge'] as const;
+const CALENDAR_WIDGETS = ['AidoCalendar', 'AidoCalendarWide'] as const;
+
+const OPEN_APP_URL = 'aido-dev://feed?date=today';
+const ADD_TODO_URL = 'aido-dev://feed?date=today&action=add-todo';
+
+function createWidgetInfo(widgetName: WidgetName, fontScale = 1): WidgetInfo {
   return {
-    widgetName: getWidgetName(maxRows),
+    widgetName,
     widgetId: 42,
-    width: maxRows === 0 ? 178 : 374,
-    height: maxRows > 3 ? 420 : 210,
+    ...SLOT_SIZES[widgetName],
     screenInfo: {
       screenWidthDp: 412,
       screenHeightDp: 915,
       density: 2.6,
       densityDpi: 420,
-      fontScale: 1,
+      fontScale,
     },
-    ...overrides,
   };
 }
 
-function createProps(maxRows: number, locale: 'ko' | 'en' = 'ko'): WidgetProps {
-  return {
-    ...toInitialWidgetProps(getInitialWidgetCopy(locale)),
-    state: 'data',
-    maxRows,
+/** 여덟 가운데 앞 셋을 끝낸 오늘 */
+function createDay(overrides: Partial<StoredWidgetDay> = {}) {
+  return createWidgetDaySnapshot({
     totalTodos: 8,
     completedTodos: 3,
-    completionRate: 37.5,
-    currentStreak: 12,
-    progressTitle: locale === 'ko' ? '오늘의 할 일' : "Today's to-dos",
-    percentLabel: '37.5%',
-    compactStreakLabel: locale === 'ko' ? '12일' : '12d',
-    allDoneLabel: locale === 'ko' ? '모두 완료!' : 'All done!',
-    moreLabelTemplate: locale === 'ko' ? '+{count}개 더' : '+{count} more',
-    weekTitle: locale === 'ko' ? '10월 1주차' : 'Week 1 of Oct',
-    weekRangeLabel: '9/27 – 10/3',
-    openAppUrl: 'aido-dev://feed?date=today',
-    addTodoUrl: 'aido-dev://feed?date=today&action=add-todo',
     topTodos: range(8).map((index) => ({
       id: index + 1,
       title: `Widget QA ${index + 1}`,
       completed: index < 3,
-      color: '#4CBFA8',
-      destination: `aido-dev://todo/${index + 1}`,
+      categoryColor: '#4CBFA8',
+      scheduledLocalTime: null,
     })),
-    weekDays: range(7).map((index) => ({
-      date: `2026-10-0${index + 1}`,
-      weekdayLabel:
-        (locale === 'ko'
-          ? ['일', '월', '화', '수', '목', '금', '토']
-          : ['S', 'M', 'T', 'W', 'T', 'F', 'S']
-        )[index] ?? '',
-      dayLabel: String(index + 1),
-      isComplete: index === 1,
-      hasTodos: index < 4,
-      isToday: index === 2,
-      destination: `aido-dev://feed?date=2026-10-0${index + 1}`,
-    })),
-  };
+    ...overrides,
+  });
 }
 
-function render(
-  props: WidgetProps,
-  mode: 'light' | 'dark' = 'light',
-  info = createWidgetInfo(props.maxRows),
-  userId: string | null = 'user-42',
+function renderToday(
+  widgetName: (typeof TODAY_WIDGETS)[number],
+  {
+    day = createDay(),
+    status = day.state,
+    fontScale,
+    userId = 'user-42',
+  }: {
+    day?: StoredWidgetDay;
+    status?: WidgetSnapshotStatus;
+    fontScale?: number;
+    userId?: string | null;
+  } = {},
 ) {
-  const representation = renderAndroidWidget(props, info, userId);
+  const representation = renderAndroidWidget(
+    toWidgetProps(day, status, 'aido-dev'),
+    createWidgetInfo(widgetName, fontScale),
+    userId,
+  );
   if (!('light' in representation)) {
     throw new Error('Theme variants missing');
   }
-  return collect(representation[mode]);
+  return collect(representation.light);
 }
 
 function texts(nodes: WidgetNode[]) {
   return nodes.filter((node) => node.type === 'TextWidget').map((node) => node.props.text);
 }
 
-describe('renderAndroidWidget', () => {
-  it.each([0, 2, 4])('크기 %i의 모든 클릭을 하나의 collection 항목 안에 둔다', (maxRows) => {
-    // Given
-    const props = createProps(maxRows);
+function todoTitles(nodes: WidgetNode[]) {
+  return texts(nodes).filter((text) => text?.startsWith('Widget QA '));
+}
 
+function clickData(nodes: WidgetNode[]) {
+  return nodes.flatMap(({ props }) => (props.clickActionData ? [props.clickActionData] : []));
+}
+
+describe('renderAndroidWidget', () => {
+  it.each(TODAY_WIDGETS)('%s의 모든 클릭을 하나의 collection 항목 안에 둔다', (widgetName) => {
     // When
-    const nodes = render(props);
+    const nodes = renderToday(widgetName);
     const collections = nodes.filter((node) => node.type === 'ListWidget');
     const collection = collections[0];
     const itemNodes = collect(collection?.props.children);
@@ -140,79 +145,129 @@ describe('renderAndroidWidget', () => {
     // Then
     expect(collections).toHaveLength(1);
     expect(Children.count(collection?.props.children)).toBe(1);
-    expect(itemNodes.filter((node) => node.props.clickActionData)).toEqual(
-      nodes.filter((node) => node.props.clickActionData),
+    expect(clickData(itemNodes)).toEqual(clickData(nodes));
+  });
+
+  it('큰 위젯은 남은 것부터 다섯 개를 보이고 할 일·작성 클릭에 계정과 목적지를 붙인다', () => {
+    // When
+    const nodes = renderToday('AidoTodayLarge');
+
+    // Then
+    const clicks = nodes.filter((node) => node.props.clickAction);
+    expect(clicks.every((node) => node.props.clickAction === 'AIDO_WIDGET_NAVIGATE')).toBe(true);
+    expect(clickData(nodes)).toEqual([
+      { uri: OPEN_APP_URL, userId: 'user-42' },
+      { uri: ADD_TODO_URL, userId: 'user-42' },
+      ...[4, 5, 6, 7, 8].map((id) => ({ uri: `aido-dev://todo/${id}`, userId: 'user-42' })),
+    ]);
+  });
+
+  it.each([
+    { fontScale: 1, expected: 3 },
+    { fontScale: 1.3, expected: 2 },
+  ])(
+    '중간 위젯은 글자 배율 $fontScale에서 남은 할 일을 $expected줄 보인다',
+    ({ fontScale, expected }) => {
+      // When
+      const nodes = renderToday('AidoTodayList', { fontScale });
+
+      // Then
+      expect(todoTitles(nodes)).toHaveLength(expected);
+    },
+  );
+
+  it.each(TODAY_WIDGETS)('%s의 빈 상태는 할 일 없이 안내를 보인다', (widgetName) => {
+    // Given
+    const day = createDay({ state: 'empty', totalTodos: 0, completedTodos: 0 });
+
+    // When
+    const nodes = renderToday(widgetName, { day });
+
+    // Then
+    expect(texts(nodes)).toEqual([day.strings.emptyTitle, day.strings.emptyCta]);
+    expect(clickData(nodes).some(({ uri }) => uri === ADD_TODO_URL)).toBe(
+      widgetName !== 'AidoTodaySummary',
     );
   });
 
-  it.each(['ko', 'en'] as const)(
-    '%s 대형 위젯의 할 일·7개 날짜·작성 클릭에 정확한 계정과 목적지를 붙인다',
-    (locale) => {
-      // Given
-      const props = createProps(4, locale);
+  it.each(TODAY_WIDGETS)('%s의 다 한 날은 남은 수 대신 다 했다고 적는다', (widgetName) => {
+    // Given
+    const { strings } = createDay();
+    const day = createDay({
+      totalTodos: 3,
+      completedTodos: 3,
+      strings: { ...strings, allDoneCta: '내일 또 만나요' },
+    });
 
-      // When
-      const nodes = render(props);
-      const clicks = nodes.filter((node) => node.props.clickAction);
+    // When
+    const nodes = renderToday(widgetName, { day });
 
-      // Then
-      expect(clicks).toHaveLength(13);
-      expect(clicks.every((node) => node.props.clickAction === 'AIDO_WIDGET_NAVIGATE')).toBe(true);
-      expect(clicks.map((node) => node.props.clickActionData)).toEqual([
-        { uri: props.openAppUrl, userId: 'user-42' },
-        ...(props.weekDays ?? []).map((day) => ({ uri: day.destination, userId: 'user-42' })),
-        ...props.topTodos.slice(0, 4).map((todo) => ({ uri: todo.destination, userId: 'user-42' })),
-        { uri: props.addTodoUrl, userId: 'user-42' },
-      ]);
-      expect(texts(nodes)).toContain(locale === 'ko' ? '+4개 더' : '+4 more');
-    },
-  );
-
-  it.each([0, 2, 4])(
-    '크기 %i의 빈 상태는 오래된 행을 숨기고 지원되는 작성 동작을 남긴다',
-    (maxRows) => {
-      // Given
-      const props = {
-        ...createProps(maxRows),
-        state: 'empty' as const,
-        totalTodos: 0,
-        stateTitle: 'No to-dos for today yet',
-        stateCta: 'Add your first to-do',
-      };
-
-      // When
-      const nodes = render(props);
-
-      // Then
-      expect(texts(nodes)).toContain(props.stateTitle);
-      expect(texts(nodes).some((text) => text?.startsWith('Widget QA '))).toBe(false);
-      expect(nodes.some((node) => node.props.clickActionData?.uri === props.addTodoUrl)).toBe(
-        maxRows !== 0,
-      );
-    },
-  );
+    // Then
+    expect(texts(nodes)).toEqual([strings.allDoneLabel, '내일 또 만나요']);
+  });
 
   it.each(['loggedOut', 'stale'] as const)(
     '%s 상태에서는 개인정보 대신 안내문과 앱 열기를 표시한다',
-    (state) => {
+    (status) => {
       // Given
-      const props = {
-        ...createProps(4, 'en'),
-        state,
-        stateTitle: state === 'stale' ? 'A fresh day is here' : 'Sign in to get started',
-        stateCta: state === 'stale' ? 'Open Aido for today’s plans' : 'Tap to sign in',
-      };
+      const { strings } = createDay();
+      const notice = {
+        loggedOut: [strings.loggedOutTitle, strings.loggedOutCta],
+        stale: [strings.staleTitle, strings.staleCta],
+      }[status];
 
       // When
-      const nodes = render(props, 'light', createWidgetInfo(4), null);
+      const nodes = renderToday('AidoTodayLarge', { status, userId: null });
 
       // Then
-      expect(texts(nodes)).toEqual([props.stateTitle, props.stateCta]);
-      expect(
-        nodes
-          .filter((node) => node.props.clickActionData)
-          .map((node) => node.props.clickActionData),
-      ).toEqual([{ uri: props.openAppUrl, userId: null }]);
+      expect(texts(nodes)).toEqual(notice);
+      expect(clickData(nodes)).toEqual([{ uri: OPEN_APP_URL, userId: null }]);
     },
   );
+});
+
+describe('renderAndroidCalendarWidget', () => {
+  function renderCalendar(
+    widgetName: (typeof CALENDAR_WIDGETS)[number],
+    calendar: Parameters<typeof renderAndroidCalendarWidget>[0],
+  ) {
+    const representation = renderAndroidCalendarWidget(
+      calendar,
+      createWidgetInfo(widgetName),
+      'user-42',
+    );
+    if (!('light' in representation)) {
+      throw new Error('Theme variants missing');
+    }
+    return collect(representation.light);
+  }
+
+  it.each(CALENDAR_WIDGETS)(
+    '%s는 여섯 줄인 달의 날을 모두 그리고 누르면 앱이 열린다',
+    (widgetName) => {
+      // Given
+      const day = createDay({ date: createDateKey('2026-08-31') });
+      const calendar = getCalendarWidgetProps(day, 'data', toWidgetProps(day, 'data', 'aido-dev'));
+
+      // When
+      const nodes = renderCalendar(widgetName, calendar);
+
+      // Then
+      const drawing = nodes.map((node) => node.props.svg ?? '').join('');
+      const drawnDays = Array.from(drawing.matchAll(/>(\d+)<\/text>/g), ([, label]) => label);
+      expect(drawnDays).toEqual(range(1, 32).map(String));
+      expect(clickData(nodes)).toEqual([{ uri: OPEN_APP_URL, userId: 'user-42' }]);
+    },
+  );
+
+  it.each(CALENDAR_WIDGETS)('%s는 첫 동기화 전에 안내만 보인다', (widgetName) => {
+    // Given
+    const copy = getInitialWidgetCopy('ko');
+
+    // When
+    const nodes = renderCalendar(widgetName, toInitialCalendarWidgetProps(copy));
+
+    // Then
+    expect(texts(nodes)).toEqual([copy.stateTitle, copy.stateCta]);
+  });
 });
