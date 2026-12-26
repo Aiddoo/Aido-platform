@@ -67,7 +67,7 @@
     "emptyInvite": "Invite",
     "emptyInviteHint": "Invite friends to see and cheer on each other's to-dos",
     "emptySearchHint": "Find friends to see and cheer on each other's to-dos",
-    "requests": "Requests {{count}}",
+    "requests": "{{count}} new",
     "requestsLabel_one": "Answer {{count}} friend request",
     "requestsLabel_other": "Answer {{count}} friend requests"
   },
