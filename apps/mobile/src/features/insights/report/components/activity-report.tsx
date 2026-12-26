@@ -1,4 +1,5 @@
 import { PremiumRequired } from '@src/features/billing/subscription/components/premium-required';
+import { AiConsentAction } from '@src/features/identity/consent/components/ai-consent-action';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { useTrack, useTrackView } from '@src/shared/analytics';
@@ -316,6 +317,9 @@ function ActivityReportCoach({ contentSource, summary, tips }: ActivityReportCoa
           </WordWrapText>
         </HStack>
       ))}
+      {contentSource === 'TEMPLATE' && (
+        <AiConsentAction>{t('report.coach.turnOn')}</AiConsentAction>
+      )}
     </Surface>
   );
 }
