@@ -11,15 +11,15 @@ import type { TodoSchedulesChange } from '../schemas/todo-request.schema';
 import { findCachedTodo, moveCachedTodos, settleTodoBatchWrite } from './todo-cache';
 import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
 
-interface TodoMove {
-  /** 옮기기 전 값. 되돌릴 때 이 일정을 다시 보낸다 */
-  readonly before: Todo;
-  readonly after: Todo;
+export interface UpdateTodoSchedulesVariables {
+  moves: readonly {
+    /** 옮기기 전 값. 되돌릴 때 이 일정을 다시 보낸다 */
+    readonly before: Todo;
+    readonly after: Todo;
+  }[];
 }
 
-export interface UpdateTodoSchedulesVariables {
-  moves: readonly TodoMove[];
-}
+type TodoMove = UpdateTodoSchedulesVariables['moves'][number];
 
 function toSchedulesChange(todos: readonly Todo[], timezone: string): TodoSchedulesChange {
   return {

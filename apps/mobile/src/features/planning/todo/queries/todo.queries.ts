@@ -119,11 +119,11 @@ export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
 export function useGetCarryOverTodosQueryOptions() {
   const todayKey = useTodayKey();
 
-  return {
+  return queryOptions({
     ...useGetTodosByDateQueryOptions({ date: addDaysToDateKey(todayKey, -1) }),
     throwOnError: false,
     select: (list: TodoListResult) => TodoListPolicy.getCarryOverTodos(list, todayKey),
-  };
+  });
 }
 
 /** 날짜가 누를 때 정해지는 곳(달력 칸)의 목록 조회 옵션. 화면의 목록 조회와 같은 옵션이다 */
