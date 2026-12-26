@@ -158,10 +158,11 @@ function isSheetRoute(name: string): boolean {
  */
 function FeedStatusBar() {
   const { resolvedTheme } = useAppTheme();
-  const isFeedShown = useNavigationState((state) => {
-    const shownRoute = state.routes.findLast(({ name }) => !isSheetRoute(name));
-    return shownRoute != null && findFocusedRoute({ routes: [shownRoute] })?.name === 'feed/index';
-  });
+  const isFeedShown = useNavigationState(
+    (state) =>
+      findFocusedRoute(state, { isSkipped: ({ name }) => isSheetRoute(name) })?.name ===
+      'feed/index',
+  );
 
   return (
     <Stack.Screen
