@@ -2,7 +2,7 @@
   "name": "@aido/mobile",
   "version": "2.0.0",
   "private": true,
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "scripts": {
     "adb:reverse": "adb reverse tcp:8080 tcp:8080",
     "android": "expo run:android",
@@ -96,7 +96,6 @@
     "react-hook-form": "7.94.0",
     "react-i18next": "18.0.5",
     "react-native": "catalog:expo59",
-    "react-native-android-widget": "catalog:expo59",
     "react-native-gesture-handler": "catalog:expo59",
     "react-native-keyboard-controller": "catalog:expo59",
     "react-native-mmkv": "4.3.2",

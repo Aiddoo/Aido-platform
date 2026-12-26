@@ -10,7 +10,7 @@ src/
 ├── bootstrap/               앱 조립. 낱개 파일 없이 폴더로 모은다
 │   ├── auth/  hooks/        시작 인증 판정(순수), 앱 시작 때 한 번 도는 훅
 │   ├── navigation/          인증 게이트 레이아웃, 콜드 스타트 링크, 두 route가 함께 쓰는 조립
-│   ├── providers/           composition-root, create-device-ports, create-app-container, di-provider, di-context, 위젯 헤드리스 진입점
+│   ├── providers/           composition-root, create-device-ports, create-app-container, di-provider, di-context, create-widget-bridge
 │   └── query/  startup/     QueryClient·캐시 복원, 시작 때 한 번 하는 정리
 ├── core/                    ports(앱의 말), errors(Result·ApiError), events, observability, session
 ├── features/{area}/{feature}/
@@ -64,7 +64,7 @@ features/{area}/{feature}/
 │                   {entity}.mapper.ts       바깥 값(서버 DTO, OS·SDK 값) ↔ 모델. 엔티티당 하나, 여기에만 둔다
 ├── services/       {name}.service.ts        기기·OS 유스케이스(포트·api·저장소 조합). 진짜 조율이 있을 때만
 │                   {name}.session.ts        타이머·구독을 가진 수명 객체(dispose)
-├── repositories/   {name}.repository.ts     저장 값 정의로 안 되는 것만(SecureStore 비동기, 파일, 접두사 열거·이주, 헤드리스 위젯)
+├── repositories/   {name}.repository.ts     저장 값 정의로 안 되는 것만(SecureStore 비동기, 파일, 접두사 열거·이주)
 ├── stores/         {name}.store.ts          메모리 상태 기계(getSnapshot·subscribe)
 ├── queries/        {feature}-query-keys.ts  쿼리 키 팩토리(쿼리 옵션·cache helper와 함께 바뀐다). 조회가 있는 기능에 둔다
 │                   {feature}-mutation-keys.ts  mutation 키. mutation이 있는 기능에 둔다
@@ -164,14 +164,13 @@ composition-root(프로세스 수명) → DIProvider: createAppContainer(ports)(
 - 프로세스 수명 객체를 담는 모듈 수준 값은 `composition-root.ts`에만 둔다. 그 밖의 모듈 전역 상태는 DI store(`pushOnboardingGuardStore`, `myPagePaneLayoutStore`, 프로세스 수명 포트의 `inviteLinkOpenedStore`)나 어댑터 팩토리의 클로저 변수(푸시 게이트웨이의 앞 알림 표시 판단)로 옮긴다. DI보다 먼저 있거나 DI 밖에서 읽어 옮길 수 없는 것만 남기고 늘리지 않는다.
   - `bootstrap/navigation/cold-start-link`: 앱 트리·DI보다 먼저 받은 첫 URL을 Index가 한 번 읽는다
   - `shared/ui/bottom-sheet/keyboard-bottom-sheet`의 열린 시트 수: 키보드 컨트롤러가 네이티브 전역 하나라 수도 그 수명을 따른다
-  - `shared/infra/logger/global-logger`: DI 밖(루트 오류 화면의 문의 메일 `bootstrap/navigation/open-support-mail.ts`, 접근성 설정 store, 위젯 진입점, 빌드 설정 `shared/config/env.ts`, DI 밖 `createAppQueryClient`가 만드는 캐시의 `bootstrap/query/mutation-error-feedback-cache.ts`·`query-cache-persistence.ts`)이 쓰는 로거. `composition-root`가 한 번 정한다
+  - `shared/infra/logger/global-logger`: DI 밖(루트 오류 화면의 문의 메일 `bootstrap/navigation/open-support-mail.ts`, 접근성 설정 store, 빌드 설정 `shared/config/env.ts`, DI 밖 `createAppQueryClient`가 만드는 캐시의 `bootstrap/query/mutation-error-feedback-cache.ts`·`query-cache-persistence.ts`)이 쓰는 로거. `composition-root`가 한 번 정한다
   - `core/events/*`의 이벤트 채널 리스너와 `event-channel`의 리스너 오류 보고기: `core`는 DI를 모른다. 구독은 해제 함수를 돌려주고 보고기는 `DIProvider`가 마운트 때 건다
   - 접근성 설정 store(`shared/hooks/use-is-reduce-motion-enabled`): OS 설정 하나를 구독 하나로 나눠 읽는다. 모션 줄이기는 DI 밖(루트 오류 화면)에서도 그리는 `shared/ui`가 읽는다
-  - `shared/infra/storage/widget-storage.android`, `shared/infra/app-lifecycle/react-native-app-lifecycle-gateway`: 위젯만 깨어난 헤드리스 프로세스에는 앱 트리·DI가 없다. 그 진입점(`bootstrap/providers/register-widget-task-handler`)과 앱 조립(`bootstrap/providers/create-widget-bridge`)이 같은 저장소로 `AndroidWidgetService`를 만든다
   - `features/billing/subscription/components/plan-picker`의 보고한 스토어 진단 코드(`WeakMap<ErrorReporter, Set<string>>`): 같은 스토어 설정 문제를 앱 실행마다 한 번만 남긴다. 마운트 수명 DI store는 루트 "다시 시도"마다 새로 만들어져 다시 보낸다. 키가 프로세스 수명 `ErrorReporter`라 그 수명을 따른다
   - React 밖 cache helper가 부르는 `shared/utils/create-optimistic-id`(프로세스 안에서 겹치지 않아야 한다)와 `features/planning/todo/queries/todo-cache`의 쓰기 순번(`WeakMap<QueryClient, number>`, 먼저 시작해 늦게 끝난 쓰기 사이를 센다. `QueryClient` 수명을 따른다)
   - `shared/date/format/intl-formatter`의 포매터 캐시, `shared/date/timezone`의 `isSupportedTimezone` 결과(`memoize`, 런타임이 아는 이름은 바뀌지 않는다), `shared/utils/number-format`의 퍼센트 포매터(많아야 4개): 상태가 아닌 순수 캐시다
-  - `shared/infra/localization/app-timezone`의 정해 둔 앱 시간대: 화면의 오늘(`LocalDateProvider`)과 DI 밖에서 붙는 요청 헤더·위젯이 한 순간에 같은 값을 읽어야 한다. `refreshAppTimezone`(Provider 재평가와 헤드리스 위젯 진입점)만 바꾸고 `getAppTimezone`은 읽기만 한다. 테스트는 기기 달력 mock을 되돌린 뒤 `refreshAppTimezone`을 다시 불러 초기화한다
+  - `shared/infra/localization/app-timezone`의 정해 둔 앱 시간대: 화면의 오늘(`LocalDateProvider`)과 DI 밖에서 붙는 요청 헤더·위젯이 한 순간에 같은 값을 읽어야 한다. `refreshAppTimezone`(Provider 재평가)만 바꾸고 `getAppTimezone`은 읽기만 한다. 테스트는 기기 달력 mock을 되돌린 뒤 `refreshAppTimezone`을 다시 불러 초기화한다
   - `shared/infra/storage/device-sync-storage`의 MMKV 인스턴스: DI보다 먼저 그리는 설정 Provider(테마·언어·글꼴)와 `i18n/init`이 읽는다
   - `shared/infra/observability/capture-error`의 보고한 오류 `WeakSet`: DI 밖(루트 경계·전역 로거)과 안의 보고가 같은 오류를 두 번 보내지 않게 하는 한 곳이고 오류 객체와 함께 사라진다
   - `bootstrap/query/{mutation-error-feedback,query-error-report}-cache`의 구독자 표: 캐시 `onError`는 DI 밖 `createAppQueryClient`에서 만들어진다. 표는 캐시를 키로 한 `WeakMap`이라 캐시마다 따로이고 캐시와 함께 사라진다
@@ -180,11 +179,11 @@ composition-root(프로세스 수명) → DIProvider: createAppContainer(ports)(
 - 루트 "다시 시도"는 마운트 수명 컨테이너만 새로 만든다. 로그인·결제 설정·보고는 그대로 남는다.
 - 언마운트·로그아웃 뒤에 도는 일이 없어야 한다. await 뒤 상태 변경·이동은 막고, 핸들러가 건 rAF·타이머는 지우고, 리스너 세트 대신 `subscribe`가 해제 함수를 돌려주는 관찰 가능한 저장소를 쓴다. 화면 밖에서 늦게 오는 쓰기(초안 자동 저장의 마지막 저장, 늦은 녹음 파일)는 로그아웃·탈퇴 세대(`SignOutEpoch`)와 비교해 로그아웃·탈퇴 뒤에는 쓰지 않는다(`DraftService.createSessionSave`, `VoiceRecordingIntakeSession`). 세션 만료는 같은 사람이 돌아와 이어 쓰므로 막지 않는다. 결제 SDK 로그인·로그아웃은 `PurchasesSession`이 하나씩, 마지막 요청만 보내고 멈춘 호출(로그인 뒤 속성 동기화 포함)은 `PURCHASES_SDK_CALL_TIMEOUT_MS`(15초)에서 끊는다. 결제·복원은 그때의 SDK 사용자에게 귀속되므로 `waitForSignedInUser`로 로그인·로그아웃이 끝나길 기다리고, 마지막 계정의 로그인이 실패·시간 초과였으면 그 계정으로 다시 로그인해 기다린 뒤 그래도 아니면 스토어 연결 오류(`SUBSCRIPTION_STORE_PROBLEM`)로 막는다. 상세: [data의 메모리와 수명](./data.md#메모리와-수명).
 
-`shared/infra`를 직접 import하거나 SDK를 포트 없이 쓰는 곳은 아래뿐이다. 늘리지 않는다. feature와 route의 직접 import는 `feature-to-infra`가 막고, 실제로 쓰는 경계 파일·위젯 진입점·루트 레이아웃만 예외다([guardrails](./guardrails.md)).
+`shared/infra`를 직접 import하거나 SDK를 포트 없이 쓰는 곳은 아래뿐이다. 늘리지 않는다. feature와 route의 직접 import는 `feature-to-infra`가 막고, 실제로 쓰는 경계 파일·루트 레이아웃만 예외다([guardrails](./guardrails.md)).
 
 - `shared/infra` 안 경계 파일(`audio/use-audio-part-playlist.ts`, `keep-awake/use-keep-screen-awake.ts`, `localization/device-locale.ts`, `linking/use-linking-url.ts`, `view-capture/capturable-view.tsx`): 라이브러리 자체가 훅·컴포넌트라 DI 값으로 바꿀 수 없다
 - `create-device-ports`·`composition-root`, `app/_layout.tsx`의 루트 오류 보고기, `bootstrap/navigation/open-support-mail.ts`(루트 경계의 문의 메일): 조립하는 곳이거나 Provider 밖에서 그려진다
-- 위젯 헤드리스 진입점(`bootstrap/providers/register-widget-task-handler`), `shared/infra/device/device-info.ts`의 시작 상수, DI보다 위의 Provider: 앱 트리·DI가 없거나 DI보다 먼저다
+- `shared/infra/device/device-info.ts`의 시작 상수, DI보다 위의 Provider: DI보다 먼저다
 - `expo-router`(route와 route 경계 훅), `shared/config/env.ts`의 `expo-constants`, 루트 레이아웃과 로그인 첫 화면(`app/(auth)/login.tsx`)의 `expo-splash-screen`: 포트로 숨기지 않는 라이브러리다
 - `react-native`의 `AccessibilityInfo` 알림(`announceForAccessibility*`)을 직접 부르는 3곳(`shared/ui/offline-banner/offline-banner.tsx`, `shared/ui/input/field-message.tsx`, `features/billing/subscription/components/subscription-result.tsx`): 설정 읽기·구독은 `useIsReduceMotionEnabled`가 맡고, 스크린리더에 한 번 읽어 주는 호출만 남는다
 

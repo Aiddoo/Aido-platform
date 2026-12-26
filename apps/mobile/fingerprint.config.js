@@ -12,6 +12,10 @@ const config = {
     'PackageJsonAndroidAndIosScriptsIfNotContainRun',
     'PackageJsonScriptsAll',
   ],
+  // 플러그인이 읽는 파일은 저절로 들어가지 않는다. 그림이 없는 옛 빌드에 새 그림을 쓰는 위젯이 OTA로 닿지 않게 한다
+  extraSources: [
+    { type: 'dir', filePath: 'assets/android-widgets', reasons: ['androidWidgetResources'] },
+  ],
 };
 
 module.exports = config;

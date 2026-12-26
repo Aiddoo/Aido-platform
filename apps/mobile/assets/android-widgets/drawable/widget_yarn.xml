@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 두 색이라 위젯이 물들이지 않는다. 바탕은 WIDGET_BRAND_COLOR -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="100"
+  android:viewportHeight="100">
+  <path
+    android:fillColor="#FF6B43"
+    android:pathData="M2,50a48,48 0 1,0 96,0a48,48 0 1,0 -96,0Z" />
+  <group
+    android:pivotX="50"
+    android:pivotY="50"
+    android:rotation="-32">
+    <path
+      android:pathData="M20,26Q50,14 80,26M12,50Q50,38 88,50M20,74Q50,62 80,74"
+      android:strokeColor="#FFFFFF"
+      android:strokeAlpha="0.7"
+      android:strokeWidth="7"
+      android:strokeLineCap="round" />
+  </group>
+</vector>

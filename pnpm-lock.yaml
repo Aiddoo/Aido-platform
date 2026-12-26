@@ -521,9 +521,6 @@ catalogs:
     react-native:
       specifier: 0.89.1
       version: 0.89.1
-    react-native-android-widget:
-      specifier: 0.26.1
-      version: 0.26.1
     react-native-gesture-handler:
       specifier: ~3.5.2
       version: 3.5.2
@@ -644,7 +641,6 @@ patchedDependencies:
   expo-quick-actions@6.0.2: a256477d38f7cacf456c537a97d06227a48cd3b30d75d4615dd45968bdf1b5d5
   expo-splash-screen@59.0.5: b81a1778b6717f5b06a8d281cae98ceabc6b9fee66c1891445e8afaa18c7b799
   expo@59.0.7: c1c57dcc666c676a11555a73aa73029a6b84d810009af201c3c25e0199c1e21a
-  react-native-android-widget@0.26.1: ea48088d04e33c3eeb04dda3241cb762d221ec5c2b24e5c915222f88ec42308e
   react-native-reorderable-list@0.18.3: e8d91ec23b73a8b1339f4261062b7c3a86bd1f054def9a38c4f205079964cc99
   react-native@0.89.1: c28149809d11164b8eddc93a42e329898b5b5ca73eb62287853738d22071ce77
 
@@ -1106,9 +1102,6 @@ importers:
       react-native:
         specifier: catalog:expo59
         version: 0.89.1(patch_hash=c28149809d11164b8eddc93a42e329898b5b5ca73eb62287853738d22071ce77)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1)
-      react-native-android-widget:
-        specifier: catalog:expo59
-        version: 0.26.1(patch_hash=ea48088d04e33c3eeb04dda3241cb762d221ec5c2b24e5c915222f88ec42308e)(expo@59.0.7)(react-native@0.89.1(patch_hash=c28149809d11164b8eddc93a42e329898b5b5ca73eb62287853738d22071ce77)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       react-native-gesture-handler:
         specifier: catalog:expo59
         version: 3.5.2(react-native@0.89.1(patch_hash=c28149809d11164b8eddc93a42e329898b5b5ca73eb62287853738d22071ce77)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
@@ -10227,16 +10220,6 @@ packages:
 
   react-is@19.3.0:
     resolution: {integrity: sha512-UpMYezM4v5/18F28aC66AEsjXIgE02kyEMH6yLdgLXu/UTfa1Ntwck/nNLrbqJsEXW7gPb0coNO9FQse9WTovA==}
-
-  react-native-android-widget@0.26.1:
-    resolution: {integrity: sha512-4YbqquoYcpnYmO9wEtiY7N/WXdZHhHij/8sx913hbExfDSiunn+DHl03m2RznX6+OgbzdirG3K/ve9pGsn4Mew==}
-    peerDependencies:
-      expo: '>=54.0.0'
-      react: '*'
-      react-native: '*'
-    peerDependenciesMeta:
-      expo:
-        optional: true
 
   react-native-drawer-layout@4.2.12:
     resolution: {integrity: sha512-qYmntEctkMSodN7pnC2llV21nswImLFPHJeT3PJXSJqZdU4jzDATR8iVi66sXkrtoOLJ2+EvXxgd7sMMpV4ViA==}
@@ -21002,13 +20985,6 @@ snapshots:
   react-is@18.3.1: {}
 
   react-is@19.3.0: {}
-
-  react-native-android-widget@0.26.1(patch_hash=ea48088d04e33c3eeb04dda3241cb762d221ec5c2b24e5c915222f88ec42308e)(expo@59.0.7)(react-native@0.89.1(patch_hash=c28149809d11164b8eddc93a42e329898b5b5ca73eb62287853738d22071ce77)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0):
-    dependencies:
-      react: 19.3.0
-      react-native: 0.89.1(patch_hash=c28149809d11164b8eddc93a42e329898b5b5ca73eb62287853738d22071ce77)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1)
-    optionalDependencies:
-      expo: 59.0.7(patch_hash=c1c57dcc666c676a11555a73aa73029a6b84d810009af201c3c25e0199c1e21a)(@babel/core@7.29.7(supports-color@8.1.1))(@expo/metro-runtime@59.0.3)(expo-router@59.0.7)(expo-widgets@59.0.6)(react-dom@19.3.0(react@19.3.0))(react-native-worklets@0.14.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.89.1(patch_hash=c28149809d11164b8eddc93a42e329898b5b5ca73eb62287853738d22071ce77)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.89.1(patch_hash=c28149809d11164b8eddc93a42e329898b5b5ca73eb62287853738d22071ce77)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3)
 
   react-native-drawer-layout@4.2.12(0bd0fc27067978aebf9e0eac4958184f):
     dependencies:

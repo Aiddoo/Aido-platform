@@ -1,24 +1,20 @@
 {
   "progress": {
-    "title": "오늘의 할 일",
-    "percent": "{{rate}}%",
     "streak": "{{count}}일 연속",
-    "compactStreak": "{{count}}일",
-    "allDone": "다 했어요",
     "remaining": "{{remaining}}개 남았어요",
-    "allDoneCta": "내일 또 만나요"
+    "remainingShort": "남음"
   },
   "calendar": {
     "allDone": "오늘 다 했어요",
     "empty": "오늘은 비었어요",
     "completeDays": "이번 달에 다 한 날 {{days}}일"
   },
-  "list": {
-    "more": "+{{overflow}}개 더"
+  "year": {
+    "count": "{{count}}일",
+    "caption": "올해 다 한 날"
   },
   "actions": {
-    "addTodo": "할 일 만들기",
-    "openTodo": "할 일을 누르면 앱에서 열려요"
+    "addTodo": "할 일 만들기"
   },
   "entry": {
     "loading": "할 일을 만들 준비 중이에요",
@@ -27,11 +23,25 @@
     "manageCategories": "카테고리 만들기"
   },
   "state": {
-    "emptyTitle": "비어 있어요",
-    "emptyCta": "할 일 만들기",
-    "loggedOutTitle": "반가워요",
-    "loggedOutCta": "로그인하기",
-    "staleTitle": "새 하루예요",
-    "staleCta": "앱 열기"
+    "allDone": {
+      "title": "다 했어요",
+      "cta": "내일 또 만나요",
+      "short": "완료"
+    },
+    "empty": {
+      "title": "비어 있어요",
+      "cta": "할 일 만들기",
+      "short": "만들기"
+    },
+    "loggedOut": {
+      "title": "반가워요",
+      "cta": "로그인하기",
+      "short": "로그인"
+    },
+    "stale": {
+      "title": "새 하루예요",
+      "cta": "오늘 할 일 보기",
+      "short": "열기"
+    }
   }
 }

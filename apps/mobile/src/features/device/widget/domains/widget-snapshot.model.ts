@@ -1,10 +1,10 @@
 import { timeOfDaySchema } from '@aido/api/common';
-import { dateKeySchema, type DateKey } from '@src/shared/date/date-key';
+import { dateKeySchema, isSameMonthDateKey, type DateKey } from '@src/shared/date/date-key';
 import { orderBy } from 'es-toolkit';
 import { z } from 'zod';
 
 /** 위젯 렌더 시점의 표시 상태 — 스냅샷 상태에 자정 경과(stale)를 더한 판정 결과 */
-export const widgetSnapshotStatusSchema = z.enum(['data', 'empty', 'loggedOut', 'stale']);
+const widgetSnapshotStatusSchema = z.enum(['data', 'empty', 'loggedOut', 'stale']);
 export type WidgetSnapshotStatus = z.infer<typeof widgetSnapshotStatusSchema>;
 
 /** 할 일 하나에서 차례를 정하는 데 쓰는 칸 */
@@ -30,13 +30,15 @@ export const widgetSnapshotDaySchema = z.object({
   totalTodos: z.int().min(0),
   completedTodos: z.int().min(0),
   topTodos: z.array(widgetTodoSchema),
-  /** 그 달의 완료 기록. 할 일이 없는 날은 빠진다 */
+  /** 그날이 든 달과 주의 완료 기록. 할 일이 없는 날은 빠진다 */
   completions: z.array(widgetDayCompletionSchema),
+  /** 그해에 다 한 날. 아직 받지 못했으면 null이다 */
+  yearCompleteDates: z.array(dateKeySchema).nullable(),
 });
 type WidgetSnapshotDay = z.infer<typeof widgetSnapshotDaySchema>;
 
 /** 내일 day를 함께 두어 자정이 지나면 앱을 열기 전에도 새 날짜를 보인다 */
-export const widgetSnapshotSchema = z.object({
+const widgetSnapshotSchema = z.object({
   days: z.union([
     z.tuple([widgetSnapshotDaySchema]),
     z.tuple([widgetSnapshotDaySchema, widgetSnapshotDaySchema]),
@@ -79,18 +81,6 @@ export const WidgetSnapshotPolicy = {
     }
     return { day: today, status: today.state };
   },
-
-  /** 소유자를 모르는 개인 목록은 추측해 보여주지 않고 stale로 표시한다. */
-  getDayForOwner<Snapshot extends WidgetSnapshot>(
-    snapshot: Snapshot,
-    todayLocalDate: DateKey,
-    ownerId: string | null,
-  ): WidgetDaySelection<Snapshot['days'][number]> {
-    if (ownerId == null && !this.isLoggedOut(snapshot)) {
-      return { day: snapshot.days[0], status: 'stale' };
-    }
-    return this.getDay(snapshot, todayLocalDate);
-  },
 };
 
 export const WidgetSnapshotDayPolicy = {
@@ -120,9 +110,14 @@ export const WidgetSnapshotDayPolicy = {
     );
   },
 
+  /** 다 한 날. 그날이 든 주 때문에 받은 옆 달의 날도 든다 */
   getCompleteDates(day: WidgetSnapshotDay): DateKey[] {
     return day.completions
       .filter((completion) => completion.status === 'complete')
       .map((completion) => completion.date);
+  },
+
+  getCompleteDatesInMonth(day: WidgetSnapshotDay): DateKey[] {
+    return this.getCompleteDates(day).filter((date) => isSameMonthDateKey(date, day.date));
   },
 };

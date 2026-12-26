@@ -12,6 +12,7 @@ import type {
 import {
   useGetDailyCompletionsInRangeQueriesOptions,
   useGetTodoSummaryQueryOptions,
+  useGetYearlyCompletionsQueryOptions,
 } from '@src/features/planning/todo/queries/todo.queries';
 import { getNowInstant } from '@src/shared/date/clock';
 import {
@@ -19,6 +20,7 @@ import {
   getCalendarWeek,
   getMonthEndDateKey,
   getMonthStartDateKey,
+  getYearStartDateKey,
   type DateKey,
 } from '@src/shared/date/date-key';
 import type { TimeFormat } from '@src/shared/date/format/date-format';
@@ -52,7 +54,11 @@ function buildContext({
   timezone,
   timeFormat,
   completions,
-}: Pick<LatestWidgetSnapshot, 'timezone' | 'timeFormat' | 'completions'>): WidgetSnapshotContext {
+  yearCompletions,
+}: Pick<
+  LatestWidgetSnapshot,
+  'timezone' | 'timeFormat' | 'completions' | 'yearCompletions'
+>): WidgetSnapshotContext {
   return {
     t: translate,
     locale: toResolvedLanguage(i18n.language),
@@ -60,6 +66,11 @@ function buildContext({
     timezone,
     timeFormat,
     completions: completions && Object.values(completions).map(toWidgetDayCompletion),
+    yearCompleteDates:
+      yearCompletions &&
+      Object.values(yearCompletions)
+        .filter(({ isComplete }) => isComplete)
+        .map(({ date }) => date),
   };
 }
 
@@ -84,6 +95,7 @@ interface LatestWidgetSnapshot {
   data?: WidgetSummaryInput;
   tomorrowData?: WidgetSummaryInput;
   completions?: CompletionsByDate;
+  yearCompletions?: CompletionsByDate;
   timeFormat: TimeFormat;
 }
 
@@ -116,7 +128,6 @@ function syncLatest(
           latest.tomorrowData?.date === latest.tomorrowDate ? latest.tomorrowData : undefined,
       },
       buildContext(latest),
-      latest.userId,
     ),
   };
 }
@@ -178,6 +189,12 @@ export function useWidgetSnapshotSync(authState: WidgetSyncAuthState): void {
     })),
     combine: completionsOptions.combine,
   });
+  // 요약 다음에 받아 앱을 켜는 순간의 조회를 늘리지 않는다
+  const { data: yearCompletions } = useQuery({
+    ...useGetYearlyCompletionsQueryOptions({ year: getYearStartDateKey(date) }),
+    enabled: isUserDataEnabled && data != null,
+    throwOnError: false,
+  });
   const { data: timeFormat = selectTimeFormat(undefined) } = useQuery({
     ...useGetPreferenceQueryOptions(),
     enabled: isUserDataEnabled,
@@ -196,24 +213,12 @@ export function useWidgetSnapshotSync(authState: WidgetSyncAuthState): void {
       data,
       tomorrowData,
       completions,
+      yearCompletions,
       timeFormat,
     });
     // 위젯·관측 실패가 인증 흐름으로 번지지 않게 보고 실패도 삼킨다
     sync?.result.then((result) => reportWidgetSync(errorReporter, sync.method, result)).catch(noop);
   });
-
-  // 앱 없이 깨어난 Android 위젯의 실패는 Sentry를 부를 수 없어 저장해 두었다가 다음 시작에 보낸다
-  useEffect(() => {
-    const failure = widgetSyncService.takeHeadlessFailure();
-    if (failure == null) {
-      return;
-    }
-    try {
-      reportUnexpectedError(errorReporter, failure.error, 'widget', { method: failure.method });
-    } catch {
-      // 관측 실패가 앱 시작을 막지 않는다
-    }
-  }, [widgetSyncService, errorReporter]);
 
   useEffect(() => {
     syncCurrent();
@@ -222,6 +227,7 @@ export function useWidgetSnapshotSync(authState: WidgetSyncAuthState): void {
     data,
     tomorrowData,
     completions,
+    yearCompletions,
     timeFormat,
     date,
     tomorrowDate,

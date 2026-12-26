@@ -1,20 +1,5 @@
-/** snapshot에 담는 할 일 수 상한(큰 위젯 기준). 저장된 snapshot도 같은 수로 읽어야 처음 모양으로 돌아가지 않는다 */
+/** 위젯에 담는 할 일 수 상한. 가장 큰 위젯이 보이는 줄보다 넉넉하다 */
 export const WIDGET_TOP_TODOS_LIMIT = 10;
-
-/** 이름은 네이티브 클래스 이름이다. 바꾸면 사용자가 홈 화면에 둔 위젯이 사라진다 */
-export const ANDROID_WIDGET_DEFINITIONS = [
-  { name: 'AidoTodaySummary', kind: 'today', size: 'small' },
-  { name: 'AidoTodayList', kind: 'today', size: 'medium' },
-  { name: 'AidoTodayLarge', kind: 'today', size: 'large' },
-  { name: 'AidoCalendar', kind: 'calendar', size: 'small' },
-  { name: 'AidoCalendarWide', kind: 'calendar', size: 'medium' },
-] as const;
-export type AndroidWidgetSize = (typeof ANDROID_WIDGET_DEFINITIONS)[number]['size'];
-
-export const ANDROID_WIDGET_NAVIGATION_ACTION = 'AIDO_WIDGET_NAVIGATE';
-
-/** 목적지를 저장한 위젯이 앱을 앞으로 부르기만 하는 주소. 화면이 없고 `+native-intent`가 받는다 */
-export const ANDROID_WIDGET_WAKE_PATH = 'widget-wake';
 
 export const WIDGET_BRAND_COLOR = '#FF6B43';
 
@@ -37,6 +22,10 @@ export const WIDGET_PALETTES = {
     bandInk: '#B8330F',
     fill: '#F1EFED',
     line: '#EEECE9',
+    dotPast: '#E3DFD9',
+    dotUpcoming: '#F0EEEA',
+    dotComplete: '#FF6038',
+    dotToday: '#DC451A',
   },
   dark: {
     paper: '#242322',
@@ -48,6 +37,10 @@ export const WIDGET_PALETTES = {
     bandInk: '#FF9474',
     fill: '#302E2D',
     line: '#3A3735',
+    dotPast: '#4A4643',
+    dotUpcoming: '#34312F',
+    dotComplete: '#FF6038',
+    dotToday: '#DC451A',
   },
 } as const;
 

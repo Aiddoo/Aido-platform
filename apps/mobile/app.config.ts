@@ -84,9 +84,6 @@ const premiumAppIcon = (fileName: string) => ({
   },
 });
 
-// Android 위젯의 시스템 갱신 주기. Android가 허용하는 최소값(30분)이다
-const ANDROID_WIDGET_UPDATE_PERIOD_MS = 30 * 60 * 1000;
-
 // Environment
 
 const PROJECT_ROOT = __dirname;
@@ -230,7 +227,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       },
       en: {
         ios: { CFBundleDisplayName: DISPLAY_NAMES[env].en, ...enNativeLocale.ios },
-        android: { app_name: DISPLAY_NAMES[env].en, ...enNativeLocale.android },
+        android: { app_name: DISPLAY_NAMES[env].en },
       },
     },
 
@@ -517,101 +514,84 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           bundleIdentifier: `${envConfig.bundleIdentifier}.ExpoWidgetsTarget`,
           groupIdentifier: appGroupIdentifier,
-          // Android 위젯은 아래 react-native-android-widget이 맡는다. 기본값이 false여도 이유를 남겨 둔다
-          enableAndroid: false,
-          // displayName·description은 위젯 확장의 Localizable.strings 키다.
-          // 번역은 native-locales/{ko,en}.json의 ios["Localizable.strings"]에 둔다.
+          enableAndroid: true,
+          // displayName·description은 기본(영어) 문구다. 한국어는 native-locales/ko.json에
+          // iOS는 이 문구를 키로(Localizable.strings), Android는 `{위젯 이름}_display_name`·`_description`으로 둔다
           widgets: [
             {
               name: 'AidoTodayList',
-              displayName: '오늘 할 일',
-              description: '오늘의 할 일과 체크 여부를 홈 화면에서 바로 확인해요',
+              displayName: "Today's to-dos",
+              description: "See what's left today and what's next",
+              ios: {
+                initialLayout: './src/features/device/widget/components/widgets.ios.tsx',
+                supportedFamilies: [
+                  'systemSmall',
+                  'systemMedium',
+                  'systemLarge',
+                  'accessoryCircular',
+                  'accessoryRectangular',
+                  'accessoryInline',
+                ],
+                // 주황 판이 위젯 가장자리까지 간다. 안쪽 여백은 위젯이 직접 둔다
+                contentMarginsDisabled: true,
+              },
+              android: {
+                initialLayout: './src/features/device/widget/components/widgets.android.tsx',
+                minWidth: 110,
+                minHeight: 110,
+                targetCellWidth: 4,
+                targetCellHeight: 2,
+                resizeMode: 'both',
+              },
+            },
+            {
+              name: 'AidoCalendar',
+              displayName: 'Calendar',
+              description: 'See the days you cleared this month',
+              ios: {
+                initialLayout: './src/features/device/widget/components/widgets.ios.tsx',
+                supportedFamilies: [
+                  'systemSmall',
+                  'systemMedium',
+                  'systemLarge',
+                  'accessoryRectangular',
+                ],
+                // 주황 판이 위젯 가장자리까지 간다. 안쪽 여백은 위젯이 직접 둔다
+                contentMarginsDisabled: true,
+              },
+              android: {
+                initialLayout: './src/features/device/widget/components/widgets.android.tsx',
+                minWidth: 110,
+                minHeight: 110,
+                targetCellWidth: 4,
+                targetCellHeight: 2,
+                resizeMode: 'both',
+              },
+            },
+            {
+              name: 'AidoYear',
+              displayName: 'This year',
+              description: 'See every day you cleared this year',
               ios: {
                 initialLayout: './src/features/device/widget/components/widgets.ios.tsx',
                 supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge'],
                 // 주황 판이 위젯 가장자리까지 간다. 안쪽 여백은 위젯이 직접 둔다
                 contentMarginsDisabled: true,
               },
-            },
-            {
-              name: 'AidoCalendar',
-              displayName: '달력',
-              description: '할 일을 다 한 날을 달력에서 봐요',
-              ios: {
-                initialLayout: './src/features/device/widget/components/widgets.ios.tsx',
-                supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge'],
-                contentMarginsDisabled: true,
+              android: {
+                initialLayout: './src/features/device/widget/components/widgets.android.tsx',
+                minWidth: 110,
+                minHeight: 110,
+                targetCellWidth: 4,
+                targetCellHeight: 4,
+                resizeMode: 'both',
               },
             },
           ],
         },
       ],
-      [
-        'react-native-android-widget',
-        {
-          // label·description 문자열은 native-locales/{ko,en}.json의 android 항목이다.
-          // description 값은 values/의 기본값이 아래 fallback 플러그인(en)으로 교체된다.
-          widgets: [
-            {
-              name: 'AidoTodaySummary',
-              label: '@string/widget_aidotodaysummary_label',
-              description: '오늘 남은 할 일 수와 다음 할 일을 한눈에 봐요',
-              minWidth: '110dp',
-              minHeight: '110dp',
-              targetCellWidth: 2,
-              targetCellHeight: 2,
-              resizeMode: 'none',
-              updatePeriodMillis: ANDROID_WIDGET_UPDATE_PERIOD_MS,
-            },
-            {
-              name: 'AidoTodayList',
-              label: '@string/widget_aidotodaylist_label',
-              description: '오늘 남은 할 일을 홈 화면에서 봐요',
-              minWidth: '250dp',
-              minHeight: '110dp',
-              targetCellWidth: 4,
-              targetCellHeight: 2,
-              resizeMode: 'none',
-              updatePeriodMillis: ANDROID_WIDGET_UPDATE_PERIOD_MS,
-            },
-            {
-              name: 'AidoTodayLarge',
-              label: '@string/widget_aidotodaylarge_label',
-              description: '오늘 할 일을 시각 순서로 보고 바로 만들어요',
-              minWidth: '250dp',
-              minHeight: '250dp',
-              targetCellWidth: 4,
-              targetCellHeight: 4,
-              resizeMode: 'none',
-              updatePeriodMillis: ANDROID_WIDGET_UPDATE_PERIOD_MS,
-            },
-            {
-              name: 'AidoCalendar',
-              label: '@string/widget_aidocalendar_label',
-              description: '할 일을 다 한 날을 달력에서 봐요',
-              minWidth: '110dp',
-              minHeight: '110dp',
-              targetCellWidth: 2,
-              targetCellHeight: 2,
-              resizeMode: 'none',
-              updatePeriodMillis: ANDROID_WIDGET_UPDATE_PERIOD_MS,
-            },
-            {
-              name: 'AidoCalendarWide',
-              label: '@string/widget_aidocalendarwide_label',
-              description: '할 일을 다 한 날을 달력에서 봐요',
-              minWidth: '250dp',
-              minHeight: '110dp',
-              targetCellWidth: 4,
-              targetCellHeight: 2,
-              resizeMode: 'none',
-              updatePeriodMillis: ANDROID_WIDGET_UPDATE_PERIOD_MS,
-            },
-          ],
-        },
-      ],
-      // 기기 언어가 ko·en이 아니어도 위젯 이름을 찾도록 en 문자열을 Android 기본 values/에 둔다
-      ['./plugins/withAndroidFallbackLocaleStrings', { locale: 'en' }],
+      // Android 위젯의 그림과, 앱을 열지 않아도 날을 넘기는 새로고침 주기
+      './plugins/withAndroidWidgetResources',
     ],
 
     // Experiments

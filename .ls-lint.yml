@@ -365,6 +365,13 @@ ls:
     .webp: regex:[^\s\S]
     .svg: regex:il_[a-z0-9]+(?:_[a-z0-9]+)*
 
+  # 그대로 Android res/에 복사한다. Android 리소스 이름은 밑줄만 받는다
+  apps/mobile/assets/android-widgets:
+    .png: regex:[^\s\S]
+    .svg: regex:[^\s\S]
+    .webp: snake_case
+    .xml: snake_case
+
   # 뒤의 @2x~@4x는 화면 배율이다
   apps/mobile/assets/{tab-icons,toolbar-icons}:
     .svg: regex:[^\s\S]

@@ -69,7 +69,6 @@ interface DeviceStubs {
   appLifecycle: AppLifecycleGatewayStub;
   networkStatus: NetworkStatusGatewayStub;
   syncStorage: MemoryObservableSyncStorage;
-  widgetStorage: MemoryObservableSyncStorage;
   pushNotification: PushNotificationGatewayStub;
   purchases: PurchasesGatewayStub;
   incomingLink: IncomingLinkGatewayStub;
@@ -108,7 +107,6 @@ function createTestRoot({ tokens, encryptedStorage = 'opened' }: TestRootOptions
         appLifecycle: createAppLifecycleGatewayStub(),
         networkStatus: createNetworkStatusGatewayStub(),
         syncStorage: createMemoryObservableSyncStorage(),
-        widgetStorage: createMemoryObservableSyncStorage(),
         pushNotification: createPushNotificationGatewayStub(),
         purchases: createPurchasesGatewayStub(),
         incomingLink: createIncomingLinkGatewayStub(),
@@ -150,7 +148,6 @@ function getActiveSubscriptionCount(device: DeviceStubs) {
     appLifecycle: device.appLifecycle.getListenerCount(),
     networkStatus: device.networkStatus.getListenerCount(),
     syncStorage: device.syncStorage.getListenerCount(),
-    widgetStorage: device.widgetStorage.getListenerCount(),
     pushNotification: device.pushNotification.getListenerCount(),
     purchases: device.purchases.getListenerCount(),
     incomingLink: device.incomingLink.getListenerCount(),
@@ -162,7 +159,6 @@ const NO_SUBSCRIPTIONS = {
   appLifecycle: 0,
   networkStatus: 0,
   syncStorage: 0,
-  widgetStorage: 0,
   pushNotification: 0,
   purchases: 0,
   incomingLink: 0,

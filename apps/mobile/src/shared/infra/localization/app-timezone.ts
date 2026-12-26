@@ -12,7 +12,7 @@ function readDeviceTimezone(): string | null {
   return getCalendars()[0]?.timeZone ?? null;
 }
 
-/** LocalDateProvider의 재평가(시작·복귀·자정·달력 변경)와 Provider 없이 도는 진입점(헤드리스 위젯)만 부른다 */
+/** LocalDateProvider의 재평가(시작·복귀·자정·달력 변경)만 부른다 */
 export function refreshAppTimezone(): string {
   const lastReadTimezone = readStoredValue(deviceSyncStorage, lastReadTimezoneStoredValue);
   const { timezone, isDeviceRead } = resolveAppTimezone(

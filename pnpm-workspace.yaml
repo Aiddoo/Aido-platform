@@ -188,7 +188,6 @@ catalogs:
     'jest-expo': '~59.0.3'
     'react': '19.3.0'
     'react-native': '0.89.1'
-    'react-native-android-widget': '0.26.1'
     'react-native-gesture-handler': '~3.5.2'
     'react-native-keyboard-controller': '1.25.0'
     'react-native-reanimated': '4.8.1'
@@ -235,6 +234,5 @@ patchedDependencies:
   expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
   expo-splash-screen@59.0.5: patches/expo-splash-screen@59.0.5.patch
   expo@59.0.7: patches/expo@59.0.7.patch
-  react-native-android-widget@0.26.1: patches/react-native-android-widget@0.26.1.patch
   react-native-reorderable-list@0.18.3: patches/react-native-reorderable-list@0.18.3.patch
   react-native@0.89.1: patches/react-native@0.89.1.patch

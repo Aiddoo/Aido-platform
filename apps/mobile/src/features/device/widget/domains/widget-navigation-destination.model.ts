@@ -14,10 +14,3 @@ const widgetNavigationDestinationSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('todo'), todoId: z.string() }),
 ]);
 export type WidgetNavigationDestination = z.infer<typeof widgetNavigationDestinationSchema>;
-
-export const WidgetNavigationDestinationPolicy = {
-  /** 계정 정보가 없는 위젯(로그인 전 화면)의 클릭은 할 일이나 작성 동작 없이 피드만 연다 */
-  canOpenWithoutOwner(destination: WidgetNavigationDestination): boolean {
-    return destination.kind === 'feed' && destination.action == null;
-  },
-};

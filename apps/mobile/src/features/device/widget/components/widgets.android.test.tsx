@@ -1,296 +1,347 @@
-import { createDateKey } from '@src/testing/date-key';
+import { runInNewContext } from 'node:vm';
+
+import * as widgetComponents from '@expo/ui/jetpack-compose';
+import * as widgetModifiers from '@expo/ui/jetpack-compose/modifiers';
 import { range } from 'es-toolkit';
-import { Children, isValidElement, type ReactNode } from 'react';
-import type { WidgetInfo } from 'react-native-android-widget';
+import { createWidget } from 'expo-widgets';
+import { Children, createElement, isValidElement, type ReactNode } from 'react';
+import { PixelRatio } from 'react-native';
 
-import { createWidgetDaySnapshot } from '../__tests__/widget-snapshot.fixtures';
-import { toInitialCalendarWidgetProps } from '../apis/widget-initial-props.mapper';
-import { toWidgetProps } from '../apis/widget-props.mapper';
-import type { ANDROID_WIDGET_DEFINITIONS } from '../constants/widget.constants';
-import type { WidgetSnapshotStatus } from '../domains/widget-snapshot.model';
-import type { StoredWidgetDay } from '../schemas/widget-snapshot-storage.schema';
-import { getCalendarWidgetProps } from '../utils/calendar-widget.view-model';
-import { getInitialWidgetCopy } from '../utils/widget-initial-copy.view-model';
-import { renderAndroidCalendarWidget, renderAndroidWidget } from './widgets.android';
+import type {
+  AnyWidgetProps,
+  CalendarWidgetDay,
+  CalendarWidgetProps,
+  TodayWidgetProps,
+  YearWidgetProps,
+} from '../schemas/widget-props-payload.schema';
+import { AIDO_WIDGETS } from './widgets.android';
 
-type NodeProps = {
-  children?: ReactNode;
-  text?: string;
-  svg?: string;
-  style?: Record<string, unknown>;
-  maxLines?: number;
-  truncate?: string;
-  allowFontScaling?: boolean;
-  clickAction?: string;
-  clickActionData?: Record<string, unknown>;
+const mockedCreateWidget = jest.mocked(createWidget);
+const layoutSource = String(mockedCreateWidget.mock.calls[0]?.[1]);
+const [todayWidget] = mockedCreateWidget.mock.results;
+
+const SMALL = { width: 172, height: 188 };
+const MEDIUM = { width: 356, height: 188 };
+const LARGE = { width: 356, height: 400 };
+/** 기기와 홈 화면 격자마다 나올 수 있는 어중간한 크기 */
+const ODD_SIZES = [
+  { width: 110, height: 50 },
+  { width: 110, height: 110 },
+  { width: 180, height: 110 },
+  { width: 172, height: 420 },
+  { width: 250, height: 56 },
+  { width: 300, height: 200 },
+  { width: 251, height: 250 },
+  { width: 400, height: 400 },
+  { width: 700, height: 600 },
+];
+/** 이보다 많은 자식은 Glance가 버린다 */
+const MAX_GLANCE_CHILDREN = 10;
+
+const NOW = Date.parse('2026-12-27T00:00:00.000Z');
+const HOUR_MS = 3_600_000;
+const OPEN_APP_URL = 'aido-dev://feed?date=today';
+const ADD_TODO = { url: `${OPEN_APP_URL}&action=add-todo`, label: '할 일 만들기' };
+
+const today: TodayWidgetProps = {
+  kind: 'today',
+  openAppUrl: OPEN_APP_URL,
+  addTodo: ADD_TODO,
+  catImageUri: 'file:///cat.webp',
+  remaining: { lead: '', count: '6', tail: '개 남았어요', label: '6개 남았어요', short: '남음' },
+  completedCount: 2,
+  totalCount: 8,
+  todos: range(1, 9).map((id) => ({
+    title: `할 일 ${id}`,
+    completed: id > 6,
+    color: '#FF6B43',
+    checkColor: '#FFFFFF',
+    timeLabel: '오후 3:00',
+    destination: `aido-dev://todo/${id}`,
+  })),
 };
 
-type WidgetNode = { type: string; props: NodeProps };
+const toDay = (day: number): CalendarWidgetDay => ({
+  date: `2026-08-${day}`,
+  dayLabel: day < 1 || day > 31 ? '' : String(day),
+  tone: day < 1 || day > 31 ? 'outside' : 'complete',
+  isToday: day === 31,
+  joinsPrevious: true,
+  joinsNext: true,
+});
 
-type FunctionComponent = (props: NodeProps) => ReactNode;
+/** 여섯 줄인 달 */
+const calendar: CalendarWidgetProps = {
+  kind: 'calendar',
+  openAppUrl: OPEN_APP_URL,
+  addTodo: ADD_TODO,
+  catImageUri: 'file:///cat.webp',
+  monthLabel: '8월',
+  longMonthLabel: '8월',
+  weekdayLabels: ['일', '월', '화', '수', '목', '금', '토'],
+  weeks: range(6).map((week) => range(7).map((index) => toDay(week * 7 + index - 5))),
+  thisWeek: range(7).map((index) => toDay(index + 25)),
+  completeDays: { count: '31', label: '이번 달에 다 한 날 31일' },
+  summary: '6개 남았어요',
+  streakLabel: '31일 연속',
+  nextTodo: today.todos[0],
+  footnote: '내일 또 만나요',
+};
 
-// Widget 트리는 클래스 컴포넌트를 쓰지 않는다. prototype 표식으로 함수 컴포넌트만 직접 호출한다.
-function isFunctionComponent(type: unknown): type is FunctionComponent {
-  return typeof type === 'function' && !('isReactComponent' in type.prototype);
-}
+const year: YearWidgetProps = {
+  kind: 'year',
+  openAppUrl: OPEN_APP_URL,
+  catImageUri: 'file:///cat.webp',
+  countLabel: '128일',
+  caption: '올해 다 한 날',
+  months: range(1, 13).map((month) => ({
+    label: `${month}월`,
+    isCurrent: month === 12,
+    dots: [
+      { tone: 'past', uri: `file:///past-${month}.png` },
+      { tone: 'today', uri: `file:///today-${month}.png` },
+    ],
+  })),
+  recentMonthIndex: 6,
+};
 
-// The native tree collector invokes local components directly, without a React root.
-function collect(node: ReactNode, result: WidgetNode[] = []): WidgetNode[] {
-  Children.forEach(node, (child) => {
-    if (!isValidElement<NodeProps>(child)) {
-      return;
-    }
-    if (isFunctionComponent(child.type)) {
-      collect(child.type(child.props), result);
-      return;
-    }
-    result.push({ type: String(child.type), props: child.props });
-    collect(child.props.children, result);
-  });
-  return result;
-}
-
-type WidgetName = (typeof ANDROID_WIDGET_DEFINITIONS)[number]['name'];
-
-const SLOT_SIZES = {
-  AidoTodaySummary: { width: 178, height: 210 },
-  AidoTodayList: { width: 374, height: 210 },
-  AidoTodayLarge: { width: 374, height: 420 },
-  AidoCalendar: { width: 178, height: 210 },
-  AidoCalendarWide: { width: 374, height: 210 },
-} as const satisfies Record<WidgetName, { width: number; height: number }>;
-
-const TODAY_WIDGETS = ['AidoTodaySummary', 'AidoTodayList', 'AidoTodayLarge'] as const;
-const CALENDAR_WIDGETS = ['AidoCalendar', 'AidoCalendarWide'] as const;
-
-const OPEN_APP_URL = 'aido-dev://feed?date=today';
-const ADD_TODO_URL = 'aido-dev://feed?date=today&action=add-todo';
-
-function createWidgetInfo(widgetName: WidgetName, fontScale = 1): WidgetInfo {
-  return {
-    widgetName,
-    widgetId: 42,
-    ...SLOT_SIZES[widgetName],
-    screenInfo: {
-      screenWidthDp: 412,
-      screenHeightDp: 915,
-      density: 2.6,
-      densityDpi: 420,
-      fontScale,
-    },
+interface WidgetNode {
+  type: string;
+  childCount: number;
+  props: {
+    children?: ReactNode;
+    source?: { uri: string };
+    contentDescription?: string;
+    modifiers?: Record<string, unknown>[];
   };
 }
 
-/** 여덟 가운데 앞 셋을 끝낸 오늘 */
-function createDay(overrides: Partial<StoredWidgetDay> = {}) {
-  return createWidgetDaySnapshot({
-    totalTodos: 8,
-    completedTodos: 3,
-    topTodos: range(8).map((index) => ({
-      id: index + 1,
-      title: `Widget QA ${index + 1}`,
-      completed: index < 3,
-      categoryColor: '#4CBFA8',
-      scheduledLocalTime: null,
-    })),
-    ...overrides,
-  });
-}
-
-function renderToday(
-  widgetName: (typeof TODAY_WIDGETS)[number],
-  {
-    day = createDay(),
-    status = day.state,
-    fontScale,
-    userId = 'user-42',
-  }: {
-    day?: StoredWidgetDay;
-    status?: WidgetSnapshotStatus;
-    fontScale?: number;
-    userId?: string | null;
-  } = {},
-) {
-  const representation = renderAndroidWidget(
-    toWidgetProps(day, status, 'aido-dev'),
-    createWidgetInfo(widgetName, fontScale),
-    userId,
-  );
-  if (!('light' in representation)) {
-    throw new Error('Theme variants missing');
+function collect(node: ReactNode, result: WidgetNode[] = []): WidgetNode[] {
+  for (const child of Children.toArray(node)) {
+    if (isValidElement<WidgetNode['props']>(child)) {
+      result.push({
+        type: String(child.type),
+        childCount: Children.toArray(child.props.children).length,
+        props: child.props,
+      });
+      collect(child.props.children, result);
+    }
   }
-  return collect(representation.light);
+  return result;
 }
 
-const WORD_JOINER = '\u2060';
-
-/** 눈에 보이는 글자. 낱말을 묶는 폭 없는 글자는 뺀다 */
-function texts(nodes: WidgetNode[]) {
-  return nodes
-    .filter((node) => node.type === 'TextWidget')
-    .map((node) => node.props.text?.replaceAll(WORD_JOINER, ''));
-}
-
-function todoTitles(nodes: WidgetNode[]) {
-  return texts(nodes).filter((text) => text?.startsWith('Widget QA '));
-}
-
-function clickData(nodes: WidgetNode[]) {
-  return nodes.flatMap(({ props }) => (props.clickActionData ? [props.clickActionData] : []));
-}
-
-/** 크기를 적지 않아도 되는 것은 정사각형뿐이다. androidsvg가 512×512에 그린다 */
-function findShrunkDrawings(nodes: WidgetNode[]) {
-  return nodes.flatMap(({ props: { svg = '' } }) => {
-    const [, width, height] = /viewBox="\S+ \S+ (\S+) (\S+)"/.exec(svg) ?? [];
-    const isSized = /<svg [^>]*\bwidth="[^"]+" height="[^"]+"/.test(svg);
-    return width === height || isSized ? [] : [svg];
+/** 홈 화면처럼 앱 코드가 없는 곳에서 등록한 함수를 돌린다 */
+function renderIsolated(
+  snapshot: { entries?: { startsAt: number; props: AnyWidgetProps }[] },
+  widgetSize: { width: number; height: number },
+  { now = NOW, locale = 'ko-KR' } = {},
+) {
+  const jsx = (type: string, props: object, key?: string) => createElement(type, { ...props, key });
+  const render: unknown = runInNewContext(`(${layoutSource})`, {
+    ...widgetComponents,
+    ...widgetModifiers,
+    _jsx: jsx,
+    _jsxs: jsx,
+    Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ locale }) }) },
   });
+  if (typeof render !== 'function') {
+    throw new Error('위젯을 실행할 수 없습니다');
+  }
+  const nodes = collect(render(snapshot, { colorScheme: 'dark', date: new Date(now), widgetSize }));
+  const modifiers = nodes.flatMap(({ props }) => props.modifiers ?? []);
+
+  return {
+    nodes,
+    modifiers,
+    texts: nodes.flatMap(({ type, props: { children } }) =>
+      type === 'Text' && typeof children === 'string' ? [children.replaceAll('\u2060', '')] : [],
+    ),
+    images: nodes.flatMap(({ props: { source } }) => source?.uri ?? []),
+    labels: nodes.flatMap(({ props: { contentDescription } }) => contentDescription ?? []),
+    urls: modifiers.flatMap(({ $type, url }) => ($type === 'openURL' ? [url] : [])),
+  };
 }
 
-describe('renderAndroidWidget', () => {
-  it.each(TODAY_WIDGETS)('%s의 정사각형이 아닌 그림에는 크기를 적는다', (widgetName) => {
-    // When
-    const nodes = renderToday(widgetName);
+const show = (props: AnyWidgetProps) => ({ entries: [{ startsAt: NOW, props }] });
 
-    // Then
-    expect(findShrunkDrawings(nodes)).toEqual([]);
-  });
-
-  it.each(TODAY_WIDGETS)('%s의 모든 클릭을 하나의 collection 항목 안에 둔다', (widgetName) => {
-    // When
-    const nodes = renderToday(widgetName);
-    const collections = nodes.filter((node) => node.type === 'ListWidget');
-    const collection = collections[0];
-    const itemNodes = collect(collection?.props.children);
-
-    // Then
-    expect(collections).toHaveLength(1);
-    expect(Children.count(collection?.props.children)).toBe(1);
-    expect(clickData(itemNodes)).toEqual(clickData(nodes));
-  });
-
-  it('큰 위젯은 남은 것부터 다섯 개를 보이고 할 일·작성 클릭에 계정과 목적지를 붙인다', () => {
-    // When
-    const nodes = renderToday('AidoTodayLarge');
-
-    // Then
-    const clicks = nodes.filter((node) => node.props.clickAction);
-    expect(clicks.every((node) => node.props.clickAction === 'AIDO_WIDGET_NAVIGATE')).toBe(true);
-    expect(clickData(nodes)).toEqual([
-      { uri: OPEN_APP_URL, userId: 'user-42' },
-      { uri: ADD_TODO_URL, userId: 'user-42' },
-      ...[4, 5, 6, 7, 8].map((id) => ({ uri: `aido-dev://todo/${id}`, userId: 'user-42' })),
-    ]);
-  });
-
+describe('Android 위젯 격리 렌더링', () => {
   it.each([
-    { fontScale: 1, expected: 3 },
-    { fontScale: 1.3, expected: 2 },
-  ])(
-    '중간 위젯은 글자 배율 $fontScale에서 남은 할 일을 $expected줄 보인다',
-    ({ fontScale, expected }) => {
-      // When
-      const nodes = renderToday('AidoTodayList', { fontScale });
-
-      // Then
-      expect(todoTitles(nodes)).toHaveLength(expected);
-    },
-  );
-
-  it.each(TODAY_WIDGETS)('%s의 빈 상태는 할 일 없이 안내를 보인다', (widgetName) => {
-    // Given
-    const day = createDay({ state: 'empty', totalTodos: 0, completedTodos: 0 });
-
+    ['작은 크기', SMALL, [1], false],
+    ['중간 크기', MEDIUM, [1, 2, 3], true],
+    ['큰 크기', LARGE, [1, 2, 3, 4, 5, 6], true],
+  ])('오늘 %s는 들어가는 만큼의 할 일을 각자의 상세로 잇는다', (_, size, ids, hasAddTodo) => {
     // When
-    const nodes = renderToday(widgetName, { day });
+    const { texts, urls } = renderIsolated(show(today), size);
 
     // Then
-    expect(texts(nodes)).toEqual([day.strings.emptyTitle, day.strings.emptyCta]);
-    expect(clickData(nodes).some(({ uri }) => uri === ADD_TODO_URL)).toBe(
-      widgetName !== 'AidoTodaySummary',
+    expect(texts.filter((text) => text.startsWith('할 일 '))).toEqual(
+      ids.map((id) => `할 일 ${id}`),
+    );
+    expect([...urls].sort()).toEqual(
+      [
+        OPEN_APP_URL,
+        ...(hasAddTodo ? [ADD_TODO.url] : []),
+        ...ids.map((id) => `aido-dev://todo/${id}`),
+      ].sort(),
     );
   });
 
-  it.each(TODAY_WIDGETS)('%s의 다 한 날은 남은 수 대신 다 했다고 적는다', (widgetName) => {
+  it.each([
+    ['allDone', { yarnCount: 1, addTodoCount: 0 }],
+    ['empty', { yarnCount: 0, addTodoCount: 1 }],
+    ['loggedOut', { yarnCount: 0, addTodoCount: 0 }],
+    ['stale', { yarnCount: 0, addTodoCount: 0 }],
+  ] as const)('%s이면 한마디와 안내만 보인다', (kind, { yarnCount, addTodoCount }) => {
     // Given
-    const { strings } = createDay();
-    const day = createDay({
-      totalTodos: 3,
-      completedTodos: 3,
-      strings: { ...strings, allDoneCta: '내일 또 만나요' },
-    });
+    const notice = { kind, title: '한 마디', cta: '안내', short: '' };
 
     // When
-    const nodes = renderToday(widgetName, { day });
+    const { texts, images, labels } = renderIsolated(show({ ...today, notice }), LARGE);
 
     // Then
-    expect(texts(nodes)).toEqual([strings.allDoneLabel, '내일 또 만나요']);
+    expect(texts).toEqual(['한 마디', '안내']);
+    expect(images.filter((image) => image === 'widget_yarn')).toHaveLength(yarnCount);
+    expect(labels).toEqual(addTodoCount === 1 ? [ADD_TODO.label] : []);
   });
 
-  it.each(['loggedOut', 'stale'] as const)(
-    '%s 상태에서는 개인정보 대신 안내문과 앱 열기를 표시한다',
-    (status) => {
+  it.each([
+    ['자정 전', NOW + HOUR_MS, '12월'],
+    ['자정이 지난 뒤', NOW + 25 * HOUR_MS, '1월'],
+    ['기기 시계를 되돌린 때', NOW - HOUR_MS, '12월'],
+  ])('%s에는 그때의 값을 그린다', (_, now, monthLabel) => {
+    // Given
+    const entries = [
+      { startsAt: NOW, props: { ...calendar, monthLabel: '12월' } },
+      { startsAt: NOW + 24 * HOUR_MS, props: { ...calendar, monthLabel: '1월' } },
+    ];
+
+    // When
+    const { texts } = renderIsolated({ entries }, SMALL, { now });
+
+    // Then
+    expect(texts[0]).toBe(monthLabel);
+  });
+
+  it.each([
+    ['ko-KR', ['반가워요', '앱 열기']],
+    ['en-US', ['Hello', 'Open Aido']],
+  ])('앱을 한 번도 열지 않았으면 %s 기기에 인사만 보인다', (locale, greeting) => {
+    // When
+    const { texts } = renderIsolated({}, MEDIUM, { locale });
+
+    // Then
+    expect(texts).toEqual(greeting);
+  });
+
+  it.each([
+    ['작은 크기', SMALL],
+    ['중간 크기', MEDIUM],
+    ['큰 크기', LARGE],
+  ])('달력 %s는 여섯 줄인 달의 날을 모두 그린다', (_, size) => {
+    // When
+    const { texts } = renderIsolated(show(calendar), size);
+
+    // Then
+    expect(texts).toEqual(expect.arrayContaining(range(1, 32).map(String)));
+  });
+
+  it('지난 값인 작은 달력은 판에 앱을 열라는 말을 적는다', () => {
+    // Given
+    const stale = { ...calendar, addTodo: undefined, completeDays: undefined, footnote: '앱 열기' };
+
+    // When
+    const { texts } = renderIsolated(show(stale), SMALL);
+
+    // Then
+    expect(texts.slice(0, 2)).toEqual(['8월', '앱 열기']);
+  });
+
+  it('한 줄짜리 달력은 이번 주만 그린다', () => {
+    // When
+    const { texts } = renderIsolated(show(calendar), { width: 356, height: 70 });
+
+    // Then
+    expect(texts.filter((text) => /^\d+$/.test(text))).toEqual(range(25, 32).map(String));
+  });
+
+  it('두 자리 날짜 일곱 개가 붙는 좁은 달력은 오늘만 그린다', () => {
+    // When
+    const { texts } = renderIsolated(show(calendar), { width: 110, height: 110 });
+
+    // Then
+    expect(texts).toEqual(['8월', '31']);
+  });
+
+  it.each([
+    ['작은 크기', SMALL, []],
+    ['한 줄짜리 크기', { width: 356, height: 56 }, []],
+    ['중간 크기', MEDIUM, range(7, 13)],
+    ['큰 크기', LARGE, range(1, 13)],
+  ])('올해 %s는 보이는 달만 점 그림을 읽는다', (_, size, months) => {
+    // When
+    const { images } = renderIsolated(show(year), size);
+
+    // Then
+    expect(images.filter((image) => image.includes('past-'))).toEqual(
+      months.map((month) => `file:///past-${month}.png`),
+    );
+  });
+
+  it('그림을 옮기지 못했으면 고양이와 점 없이 글자만 그린다', () => {
+    // Given
+    const months = year.months.map((month) => ({ ...month, dots: [] }));
+
+    // When
+    const { images, texts } = renderIsolated(
+      show({ ...year, months, catImageUri: undefined }),
+      LARGE,
+    );
+
+    // Then
+    expect(images.filter((image) => image.startsWith('file:'))).toEqual([]);
+    expect(texts).toEqual(expect.arrayContaining(['128일', '1월', '12월']));
+  });
+
+  it.each([SMALL, MEDIUM, LARGE, ...ODD_SIZES])(
+    '$width×$height에서 Glance가 버리는 자식이나 음수 자리가 없다',
+    (size) => {
       // Given
-      const { strings } = createDay();
       const notice = {
-        loggedOut: [strings.loggedOutTitle, strings.loggedOutCta],
-        stale: [strings.staleTitle, strings.staleCta],
-      }[status];
+        kind: 'empty',
+        title: '비어 있어요',
+        cta: '할 일 만들기',
+        short: '',
+      } as const;
+      const cases = [today, { ...today, todos: [] }, { ...today, notice }, calendar, year];
 
       // When
-      const nodes = renderToday('AidoTodayLarge', { status, userId: null });
+      const widgets = cases.map((props) => renderIsolated(show(props), size));
 
       // Then
-      expect(texts(nodes)).toEqual(notice);
-      expect(clickData(nodes)).toEqual([{ uri: OPEN_APP_URL, userId: null }]);
+      const crowded = widgets.flatMap(({ nodes }) =>
+        nodes.filter(({ childCount }) => childCount > MAX_GLANCE_CHILDREN),
+      );
+      const invalidLengths = widgets.flatMap(({ modifiers }) =>
+        modifiers.filter((modifier) =>
+          Object.values(modifier).some(
+            (value) => typeof value === 'number' && !(0 <= value && Number.isFinite(value)),
+          ),
+        ),
+      );
+      expect({ crowded, invalidLengths }).toEqual({ crowded: [], invalidLengths: [] });
     },
   );
 });
 
-describe('renderAndroidCalendarWidget', () => {
-  function renderCalendar(
-    widgetName: (typeof CALENDAR_WIDGETS)[number],
-    calendar: Parameters<typeof renderAndroidCalendarWidget>[0],
-  ) {
-    const representation = renderAndroidCalendarWidget(
-      calendar,
-      createWidgetInfo(widgetName),
-      'user-42',
-    );
-    if (!('light' in representation)) {
-      throw new Error('Theme variants missing');
-    }
-    return collect(representation.light);
-  }
-
-  it.each(CALENDAR_WIDGETS)(
-    '%s는 여섯 줄인 달의 날을 모두 그리고 누르면 앱이 열린다',
-    (widgetName) => {
-      // Given
-      const day = createDay({ date: createDateKey('2026-08-31') });
-      const calendar = getCalendarWidgetProps(day, 'data', toWidgetProps(day, 'data', 'aido-dev'));
-
-      // When
-      const nodes = renderCalendar(widgetName, calendar);
-
-      // Then
-      const drawing = nodes.map((node) => node.props.svg ?? '').join('');
-      const drawnDays = Array.from(drawing.matchAll(/>(\d+)<\/text>/g), ([, label]) => label);
-      expect(drawnDays).toEqual(range(1, 32).map(String));
-      expect(findShrunkDrawings(nodes)).toEqual([]);
-      expect(clickData(nodes)).toEqual([{ uri: OPEN_APP_URL, userId: 'user-42' }]);
-    },
-  );
-
-  it.each(CALENDAR_WIDGETS)('%s는 첫 동기화 전에 안내만 보인다', (widgetName) => {
-    // Given
-    const copy = getInitialWidgetCopy('ko');
-
+describe('AIDO_WIDGETS', () => {
+  it('timeline을 시작 시각과 기기 글자 배율이 든 값 하나로 쓴다', () => {
     // When
-    const nodes = renderCalendar(widgetName, toInitialCalendarWidgetProps(copy));
+    AIDO_WIDGETS.today.updateTimeline([{ date: new Date(NOW), props: today }]);
 
     // Then
-    expect(texts(nodes)).toEqual([copy.stateTitle, copy.stateCta]);
+    expect(todayWidget?.value.updateSnapshot).toHaveBeenCalledWith({
+      ...show(today),
+      fontScale: PixelRatio.getFontScale(),
+    });
   });
 });
