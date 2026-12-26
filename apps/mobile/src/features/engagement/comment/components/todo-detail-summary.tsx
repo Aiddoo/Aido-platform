@@ -1,8 +1,12 @@
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
-import { getCategoryIconColor } from '@src/features/planning/category/utils/category-color.view-model';
 import { TodoFacts } from '@src/features/planning/todo/components/todo-facts';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import { TodoStamp } from '@src/features/planning/todo/components/todo-stamp';
+import {
+  SUB_TODO_THREAD,
+  TODO_STAMP_GAP_PT,
+  TODO_STAMP_SIZE_PT,
+} from '@src/features/planning/todo/constants/todo-row.constants';
 import { SubTodoPolicy } from '@src/features/planning/todo/domains/sub-todo.model';
 import { useCloseTodoDetail } from '@src/features/planning/todo/hooks/use-close-todo-detail';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
@@ -16,11 +20,6 @@ import {
   selectViewCount,
 } from '@src/features/planning/todo/queries/todo-details.queries';
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
-import {
-  SUB_TODO_THREAD,
-  TODO_STAMP_GAP_PT,
-  TODO_STAMP_SIZE_PT,
-} from '@src/features/planning/todo/utils/todo-row.geometry';
 import { ThanksSummaryRow } from '@src/features/social/nudge/components/thanks-summary-row';
 import { TodoNudgeButton } from '@src/features/social/nudge/components/todo-nudge-button';
 import { selectCanThank } from '@src/features/social/nudge/queries/todo-nudge.queries';
@@ -44,6 +43,7 @@ import {
   ThreadLine,
   VStack,
 } from '@src/shared/ui';
+import { getInkColor } from '@src/shared/utils/ink-color';
 import { formatCompactCount } from '@src/shared/utils/number-format';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -282,7 +282,7 @@ const YARN_STRANDS = [
 
 function YarnBall({ color }: { color: string }) {
   const { sizePt, rowHeightPt, strokeWidth } = YARN_BALL;
-  const strandColor = getCategoryIconColor(color);
+  const strandColor = getInkColor(color);
 
   return (
     <Box

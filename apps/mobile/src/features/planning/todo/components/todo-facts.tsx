@@ -3,7 +3,7 @@ import {
   useGetPreferenceQueryOptions,
 } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
-import { getCategoryIcon } from '@src/features/planning/category/utils/category-icon.view-model';
+import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { formatHHmmTime } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
@@ -76,7 +76,13 @@ export function TodoFacts() {
   return (
     <HStack wrap="wrap" className="gap-x-1.5">
       <Fact
-        left={<CategoryIcon size="sm" icon={getCategoryIcon(category)} color={category.color} />}
+        left={
+          <CategoryIcon
+            size="sm"
+            icon={TodoCategoryPolicy.getIcon(category)}
+            color={category.color}
+          />
+        }
         label={category.name}
         accessibilityHint={t('actions.changeCategory')}
         onPress={

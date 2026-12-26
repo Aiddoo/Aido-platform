@@ -3,7 +3,7 @@ import {
   useGetPreferenceQueryOptions,
 } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
-import { getCategoryIcon } from '@src/features/planning/category/utils/category-icon.view-model';
+import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { addDaysToDateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
@@ -160,7 +160,10 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
     <TodoScopeStep request={scopeSelector.scopeRequest} onChange={scopeSelector.settleScope}>
       <VStack gap={12}>
         <HStack gap={12} align="center">
-          <CategoryIcon icon={getCategoryIcon(todo.category)} color={todo.category.color} />
+          <CategoryIcon
+            icon={TodoCategoryPolicy.getIcon(todo.category)}
+            color={todo.category.color}
+          />
           <Text size="b1" weight="bold" numberOfLines={2} className="flex-1">
             {todo.title}
           </Text>

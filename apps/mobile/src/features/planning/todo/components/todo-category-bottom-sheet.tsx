@@ -1,7 +1,6 @@
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
-import { getCategoryIcon } from '@src/features/planning/category/utils/category-icon.view-model';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -94,7 +93,12 @@ function TodoCategoryBottomSheetCategoryList({ onClose }: { onClose: () => void 
               <SettingsListGroup.Item
                 key={category.id}
                 testID={`category-select-option-${category.id}`}
-                icon={<CategoryIcon icon={getCategoryIcon(category)} color={category.color} />}
+                icon={
+                  <CategoryIcon
+                    icon={TodoCategoryPolicy.getIcon(category)}
+                    color={category.color}
+                  />
+                }
                 label={category.name}
                 accessibilityState={{ selected: isCurrent, busy: isMovingHere }}
                 hasArrow={false}
