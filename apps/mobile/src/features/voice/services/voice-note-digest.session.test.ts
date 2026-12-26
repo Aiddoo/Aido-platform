@@ -308,6 +308,120 @@ describe('VoiceNoteDigestSession', () => {
       expect(getSubscriptionCount()).toBe(0);
       expect(jest.getTimerCount()).toBe(0);
     });
+
+    it('다음 물음을 기다리다 로그아웃하면 앱에 돌아와도 묻지 않고 키는 남긴다', async () => {
+      // Given
+      const { session, createVoiceNoteDigest, appLifecycle, findNote, getSubscriptionCount } =
+        createSession();
+      createVoiceNoteDigest.mockRejectedValue(new NetworkError());
+      session.start(ACCOUNT_ID, DRAFT_ID);
+      await jest.advanceTimersByTimeAsync(SECOND_MS);
+
+      // When
+      session.dispose();
+      const timerCount = jest.getTimerCount();
+      appLifecycle.emit('active');
+      await jest.advanceTimersByTimeAsync(HOUR_MS);
+
+      // Then
+      expect(timerCount).toBe(0);
+      expect(getSubscriptionCount()).toBe(0);
+      expect(createVoiceNoteDigest).toHaveBeenCalledTimes(1);
+      expect(findNote()?.digestRequest?.status).toBe('sent');
+    });
+  });
+
+  describe('앱이 뒤로 갔을 때', () => {
+    it('다음 물음을 멈추고 돌아오면 같은 키로 바로 묻는다', async () => {
+      // Given
+      const { session, createVoiceNoteDigest, appLifecycle, getSentKeys, findNote } =
+        createSession();
+      createVoiceNoteDigest.mockRejectedValueOnce(new NetworkError());
+      session.start(ACCOUNT_ID, DRAFT_ID);
+      await jest.advanceTimersByTimeAsync(SECOND_MS);
+
+      // When
+      appLifecycle.emit('background');
+      const timerCountInBackground = jest.getTimerCount();
+      await jest.advanceTimersByTimeAsync(HOUR_MS);
+      const countInBackground = createVoiceNoteDigest.mock.calls.length;
+      appLifecycle.emit('active');
+      await jest.advanceTimersByTimeAsync(0);
+
+      // Then
+      expect(timerCountInBackground).toBe(0);
+      expect(countInBackground).toBe(1);
+      expect(createVoiceNoteDigest).toHaveBeenCalledTimes(2);
+      expect(new Set(getSentKeys()).size).toBe(1);
+      expect(findNote()?.digest?.summary).toBe('요약이에요');
+    });
+
+    it('뒤에 있는 동안 끊긴 요청은 돌아온 뒤에 다시 묻는다', async () => {
+      // Given
+      const { session, createVoiceNoteDigest, appLifecycle } = createSession();
+      const cutOff = createPendingResponse(null);
+      createVoiceNoteDigest.mockReturnValueOnce(
+        cutOff.response.then(() => {
+          throw new NetworkError();
+        }),
+      );
+      session.start(ACCOUNT_ID, DRAFT_ID);
+      appLifecycle.emit('background');
+
+      // When
+      cutOff.settle();
+      await jest.advanceTimersByTimeAsync(HOUR_MS);
+      const countInBackground = createVoiceNoteDigest.mock.calls.length;
+      appLifecycle.emit('active');
+      await jest.advanceTimersByTimeAsync(0);
+
+      // Then
+      expect(countInBackground).toBe(1);
+      expect(createVoiceNoteDigest).toHaveBeenCalledTimes(2);
+    });
+
+    it('돌아온 뒤에 끊긴 것을 알아도 시각표를 처음부터 써 5초 뒤에 묻는다', async () => {
+      // Given
+      const { session, createVoiceNoteDigest, appLifecycle } = createSession();
+      const cutOff = createPendingResponse(null);
+      createVoiceNoteDigest.mockReturnValueOnce(
+        cutOff.response.then(() => {
+          throw new NetworkError();
+        }),
+      );
+      session.start(ACCOUNT_ID, DRAFT_ID);
+      appLifecycle.emit('background');
+      await jest.advanceTimersByTimeAsync(HOUR_MS);
+
+      // When
+      appLifecycle.emit('active');
+      cutOff.settle();
+      await jest.advanceTimersByTimeAsync(5 * SECOND_MS - 1);
+      const countBefore = createVoiceNoteDigest.mock.calls.length;
+      await jest.advanceTimersByTimeAsync(1);
+
+      // Then
+      expect(countBefore).toBe(1);
+      expect(createVoiceNoteDigest).toHaveBeenCalledTimes(2);
+    });
+
+    it('뒤에 있던 앱을 완료 알림으로 열어도 요청은 하나다', async () => {
+      // Given
+      const { session, createVoiceNoteDigest, appLifecycle } = createSession();
+      createVoiceNoteDigest.mockRejectedValueOnce(new NetworkError());
+      session.start(ACCOUNT_ID, DRAFT_ID);
+      await jest.advanceTimersByTimeAsync(0);
+      appLifecycle.emit('background');
+
+      // When
+      session.askAgain(ACCOUNT_ID, DRAFT_ID);
+      appLifecycle.emit('active');
+      session.askAgain(ACCOUNT_ID, DRAFT_ID);
+      await jest.advanceTimersByTimeAsync(0);
+
+      // Then
+      expect(createVoiceNoteDigest).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('이어 가기', () => {
@@ -337,6 +451,20 @@ describe('VoiceNoteDigestSession', () => {
 
       // When
       session.resume(ACCOUNT_ID);
+      await jest.advanceTimersByTimeAsync(0);
+
+      // Then
+      expect(getSentKeys()).toEqual(['sent-key']);
+      expect(findNote()?.digest?.summary).toBe('요약이에요');
+    });
+
+    it('꺼진 앱을 완료 알림으로 열어 잇기와 알림이 겹쳐도 요청은 하나다', async () => {
+      // Given
+      const { session, getSentKeys, findNote } = createSession(createSentNote());
+
+      // When
+      session.resume(ACCOUNT_ID);
+      session.askAgain(ACCOUNT_ID, DRAFT_ID);
       await jest.advanceTimersByTimeAsync(0);
 
       // Then

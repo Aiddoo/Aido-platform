@@ -38,7 +38,7 @@ interface VoiceNoteDigestSessionPorts {
   voiceApi: Pick<VoiceApi, 'createVoiceNoteDigest'>;
   drafts: Pick<VoiceNoteDraftRepository, 'find' | 'findAll' | 'save'>;
   idGenerator: IdGenerator;
-  appLifecycle: Pick<AppLifecycleGateway, 'subscribe'>;
+  appLifecycle: AppLifecycleGateway;
   networkStatus: NetworkStatusGateway;
   aiConsent: VoiceNoteDigestConsent;
   now: () => Instant;
@@ -54,8 +54,8 @@ export type VoiceNoteDigestEvent =
 interface DigestRun {
   readonly accountId: string;
   readonly draftId: string;
-  /** 다시 묻는 시각은 이 차례를 시작한 때부터 잰다 */
-  readonly startedAt: Instant;
+  /** 다시 묻는 시각은 이 차례를 시작한 때부터 잰다. 답을 기다리다 앱에 돌아오면 그때부터 다시 잰다 */
+  startedAt: Instant;
   readonly abortController: AbortController;
 }
 
@@ -75,6 +75,7 @@ export class VoiceNoteDigestSession {
   /** 연결되거나 앱이 앞으로 올 때 새 차례로 물을 것 */
   readonly #waiting = new Set<DigestRun>();
   #isOnline = true;
+  #isInBackground = false;
   #stopWatching: (() => void) | null = null;
 
   constructor(ports: VoiceNoteDigestSessionPorts) {
@@ -176,8 +177,8 @@ export class VoiceNoteDigestSession {
       this.#stop(run, note, { reason: 'consent', error: null });
       return;
     }
-    // 끊긴 채 보내면 답을 기다리는 1분 동안 다시 연결돼도 묻지 못한다
-    if (!this.#isOnline) {
+    // 끊긴 채 보내면 답을 기다리는 1분 동안 다시 연결돼도 묻지 못하고, 뒤에서 보내면 OS가 답을 받기 전에 멈춘다
+    if (!this.#isOnline || this.#isInBackground) {
       this.#waiting.add(run);
       return;
     }
@@ -258,7 +259,7 @@ export class VoiceNoteDigestSession {
       this.#stop(run, note, { reason: 'no-answer', error });
       return;
     }
-    if (afterMs == null) {
+    if (afterMs == null || this.#isInBackground) {
       this.#waiting.add(run);
       return;
     }
@@ -279,6 +280,23 @@ export class VoiceNoteDigestSession {
     );
     this.#forgetRun(run);
     this.#events.emit({ type: 'stopped', draftId: run.draftId, error });
+  };
+
+  /** 뒤에서는 타이머가 돌지 않게 거두고, 돌아올 때 새 차례로 묻는다 */
+  #pauseTimers = (): void => {
+    for (const run of this.#runs.values()) {
+      if (this.#timers.has(run.draftId)) {
+        this.#timers.clear(run.draftId);
+        this.#waiting.add(run);
+      }
+    }
+  };
+
+  /** 뒤에 있던 시간으로 시각표를 다 쓰면 끊긴 답을 다시 묻지 못한다 */
+  #restartSchedules = (): void => {
+    for (const run of this.#runs.values()) {
+      run.startedAt = this.#now();
+    }
   };
 
   /** 기다리던 것을 새 차례로 묻는다. 시각표도 처음부터 다시 잰다 */
@@ -313,9 +331,14 @@ export class VoiceNoteDigestSession {
     if (this.#stopWatching != null) {
       return;
     }
+    this.#isInBackground = this.#appLifecycle.getCurrentState() === 'background';
     const unsubscribes = [
       this.#appLifecycle.subscribe((state) => {
-        if (state === 'active') {
+        this.#isInBackground = state === 'background';
+        if (state === 'background') {
+          this.#pauseTimers();
+        } else if (state === 'active') {
+          this.#restartSchedules();
           this.#askWaiting();
         }
       }),
