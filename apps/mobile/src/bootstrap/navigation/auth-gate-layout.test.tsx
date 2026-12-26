@@ -96,11 +96,8 @@ function TodoActionsSheet() {
   return null;
 }
 
-function nextFrame() {
-  return new Promise<void>((resolve) => {
-    requestAnimationFrame(() => resolve());
-  });
-}
+/** 다음 프레임이 지나기에 넉넉하고, 로그인 첫 화면을 기다리는 상한(3초)보다는 짧은 시간 */
+const NEXT_FRAME_MS = 100;
 
 async function renderAuthRoutes(initialStatus: AuthStatus, initialUrl = '/') {
   mockAuthSessionStore = createAuthSessionStoreStub(initialStatus);
@@ -303,7 +300,8 @@ describe('root 인증 route 전환', () => {
 
       // When
       await fireEvent.press(screen.getByTestId('boot-unauthenticated'));
-      await act(nextFrame);
+      // renderRouter가 fake timer를 켜 두어 프레임은 시계를 밀어야 온다
+      await act(() => jest.advanceTimersByTimeAsync(NEXT_FRAME_MS));
 
       // Then
       expect(route.getPathname()).toBe('/login');
