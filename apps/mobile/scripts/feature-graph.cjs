@@ -319,6 +319,12 @@ const COMPONENT_OR_HOOK_IMPORTER = /^src\/(?:features|shared)\/.+\/(?:components
 // 한 파일만 쓰지만 따로 두는 파일과 이유. 새 파일은 경고하고, 더는 해당하지 않는 파일은 목록에서 지우라고 실패한다.
 // `/`로 끝나는 항목은 그 폴더 아래 전부다. 같은 이유로 따로 두는 파일 묶음(Skia 장면 레이어)을 한 줄로 적는다
 const ALLOWED_LOCAL_ONLY_FILES = {
+  'src/features/planning/composer/components/todo-create-form.tsx':
+    '만들기 시트만 쓴다. 시트는 주소·복제·초안에서 처음 값을 정하는 일이고 이 파일은 폼과 저장이라, 합치면 한 파일이 700줄을 넘고 두 가지 일이 섞인다',
+  'src/features/planning/composer/hooks/use-create-pasted-todos.ts':
+    '만들기 폼만 쓴다. 붙여 넣은 여러 줄을 나눌지 묻고 한 번에 만드는 흐름(같은 글은 같은 요청으로 다시 보내기)이 폼의 저장과 따로 끝나는 일이다',
+  'src/features/weather/hooks/use-reschedule-todos.ts':
+    '날씨 옮기기 시트만 쓴다. 고른 할 일을 함께 옮기고 일부만 실패했을 때를 정하는 흐름이라, 500줄 가까운 시트 화면과 나눠 둔다',
   'src/features/weather/components/weather-scene-canvas/':
     '하늘 장면(weather-scene-canvas)과 그 레이어(구름·비·눈·번개·밤하늘 등)다. 레이어마다 셰이더·입자·경로 수명을 스스로 갖는 완결된 Skia 그리기 부품이고 Canvas 안에서 도는 코드라, 장면 파일에 합치면 3,000줄이 넘는다',
   'src/features/insights/report/components/completion-hour-chart.tsx':

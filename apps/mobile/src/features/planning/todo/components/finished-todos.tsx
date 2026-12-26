@@ -22,10 +22,7 @@ const SETTLED_ENTERING = {
   still: undefined,
 } as const satisfies Record<EffectLevel, FadeIn | undefined>;
 
-interface FinishedTodosProps extends Pick<
-  MyTodoRowProps,
-  'date' | 'isPushOff' | 'onExpandedChange'
-> {
+interface FinishedTodosProps extends Pick<MyTodoRowProps, 'date' | 'onExpandedChange'> {
   /** 한 카테고리의 끝낸 할 일 */
   todos: Todo[];
   expandedById: Readonly<Record<number, boolean>>;
@@ -91,7 +88,6 @@ export function FinishedTodos({ todos, expandedById, ...rowProps }: FinishedTodo
 function FinishedTodoRow({
   todo,
   date,
-  isPushOff,
   isExpanded,
   onExpandedChange,
   shouldTakeFocus,
@@ -100,7 +96,6 @@ function FinishedTodoRow({
     <MyTodoRow
       todo={todo}
       date={date}
-      isPushOff={isPushOff}
       isExpanded={isExpanded}
       onExpandedChange={onExpandedChange}
       shouldTakeFocus={shouldTakeFocus}

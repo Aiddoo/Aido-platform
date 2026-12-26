@@ -49,7 +49,7 @@ import { TodoRow } from './todo-row';
 const SETTLE_DELAY_MS = 1_100;
 const PLUS_ICON_SIZE = 16;
 
-interface TodoGroupProps extends Pick<MyTodoRowProps, 'date' | 'isPushOff'> {
+interface TodoGroupProps extends Pick<MyTodoRowProps, 'date'> {
   group: TodoCategoryGroup<TodoCategoryWithCount>;
   /** 하루를 끝까지 읽지 못했을 때 서버가 센 수. 다 읽었으면 없고 목록으로 센다 */
   serverCount: CategoryCompletion | null;
@@ -63,7 +63,6 @@ export function TodoGroup({
   group,
   serverCount,
   date,
-  isPushOff,
   initialRowCount,
   onRowHeldChange,
 }: TodoGroupProps) {
@@ -143,7 +142,6 @@ export function TodoGroup({
             <DraggableTodoRow
               todo={item}
               date={date}
-              isPushOff={isPushOff}
               isExpanded={isTodoExpanded(item, expandedById)}
               onExpandedChange={setExpanded}
               shouldTakeFocus={item.id === firstShownTodoId}
@@ -159,7 +157,6 @@ export function TodoGroup({
         <FinishedTodos
           todos={finishedTodos}
           date={date}
-          isPushOff={isPushOff}
           expandedById={expandedById}
           onExpandedChange={setExpanded}
         />
@@ -306,7 +303,6 @@ interface DraggableTodoRowProps extends Omit<MyTodoRowProps, 'onLongPress' | 'mo
 function DraggableTodoRow({
   todo,
   date,
-  isPushOff,
   isExpanded,
   onExpandedChange,
   shouldTakeFocus,
@@ -325,7 +321,6 @@ function DraggableTodoRow({
       <MyTodoRow
         todo={todo}
         date={date}
-        isPushOff={isPushOff}
         isExpanded={isExpanded}
         onExpandedChange={onExpandedChange}
         shouldTakeFocus={shouldTakeFocus}
