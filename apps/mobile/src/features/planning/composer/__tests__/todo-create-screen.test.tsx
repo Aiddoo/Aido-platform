@@ -1,4 +1,5 @@
 import '@src/shared/i18n/init';
+import { ErrorCode } from '@aido/api/errors';
 import { fail, ok } from '@src/core/errors/result';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
@@ -31,6 +32,7 @@ import { dismissTopSheetByUser } from '@src/testing/mocks/react-native-true-shee
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { TextInput } from 'react-native';
 
 import TodoCreateSheetScreen from '../../../../../app/(app)/todo/new';
 
@@ -161,7 +163,7 @@ describe('TodoCreateSheetScreen', () => {
     await openPicker('오늘');
     await press('내일');
     await openMoreOption('시간 및 알림');
-    await press('시간 지정');
+    await press('오전 9:00');
     await press('확인');
     await save();
 
@@ -181,12 +183,12 @@ describe('TodoCreateSheetScreen', () => {
     const { httpClient, analytics } = await renderCreateRoute();
     await typeTitle('간식 준비');
     await openMoreOption('시간 및 알림');
-    await press('시간 지정');
+    await press('오전 9:00');
     await press('확인');
 
     // When
     await openPicker('오전 9:00, 알림 2개');
-    await press('미리 알림');
+    await press('직접 고르기');
     await userEvent.press(await screen.findByLabelText(/8:00.*알림 삭제$/));
     await press('확인');
     await press('확인');
@@ -240,6 +242,27 @@ describe('TodoCreateSheetScreen', () => {
     });
   });
 
+  it('달력에서 날짜를 누르면 확인 없이 정해지고, 저장하기 전에는 보내지 않는다', async () => {
+    // Given
+    const { httpClient } = await renderCreateRoute();
+    await typeTitle('병원 가기');
+    await openPicker('오늘');
+
+    // When
+    await userEvent.press(await screen.findByRole('button', { name: /10월 30일/ }));
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+    // Then
+    expect(httpClient.post).not.toHaveBeenCalled();
+
+    // When
+    await save();
+
+    // Then
+    await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+    expect(httpClient.post.mock.calls[0]?.[1]).toMatchObject({ startDate: '2026-10-30' });
+  });
+
   it('카테고리 고르기 시트에서 고른 카테고리와 비공개로 바꾼 공개 범위를 보낸다', async () => {
     // Given
     const { httpClient } = await renderCreateRoute();
@@ -258,6 +281,92 @@ describe('TodoCreateSheetScreen', () => {
       title: '보고서 쓰기',
       categoryId: 2,
       visibility: 'PRIVATE',
+    });
+  });
+
+  describe('고르기를 다녀온 뒤', () => {
+    it.each([
+      { path: '고르지 않고 닫아도', leave: () => userEvent.press(screen.getByLabelText('닫기')) },
+      { path: '날짜를 골라도', leave: () => press('내일') },
+    ])('$path 쓰던 제목이 그대로이고 제목 칸으로 커서가 돌아온다', async ({ leave }) => {
+      // Given
+      await renderCreateRoute();
+      await typeTitle('병원 가기');
+      await openPicker('오늘');
+      const focus = jest.spyOn(TextInput.prototype, 'focus');
+      focus.mockClear();
+
+      // When
+      await leave();
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      // Then
+      expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('병원 가기');
+      expect(focus.mock.contexts.at(-1)).toMatchObject({ props: { placeholder: PLACEHOLDER } });
+    });
+  });
+
+  describe('저장 실패', () => {
+    it.each([
+      {
+        reason: '연결이 끊기면',
+        respond: async () => {
+          throw new NetworkError();
+        },
+      },
+      {
+        reason: '카테고리가 가득 차면',
+        respond: async () => fail(createTodoApiError({ code: ErrorCode.TODO_0811 })),
+      },
+      {
+        reason: '고른 카테고리가 지워졌으면',
+        respond: async () => fail(createTodoApiError({ code: ErrorCode.TODO_CATEGORY_0851 })),
+      },
+    ])('$reason 쓰던 제목과 고른 날짜가 남아 그대로 다시 보낸다', async ({ respond }) => {
+      // Given
+      const { httpClient } = await renderCreateRoute();
+      httpClient.post.mockImplementation(respond);
+      await typeTitle('병원 가기');
+      await openPicker('오늘');
+      await press('내일');
+
+      // When
+      await save();
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      // Then
+      expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('병원 가기');
+      expect(screen.getByRole('button', { name: '내일' })).toBeOnTheScreen();
+
+      // When
+      await save();
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(2));
+      expect(httpClient.post.mock.calls[1]).toEqual(httpClient.post.mock.calls[0]);
+    });
+
+    it('반복 한도에 걸리면 쓰던 제목과 고른 반복이 남는다', async () => {
+      // Given
+      const { httpClient } = await renderCreateRoute();
+      httpClient.post.mockResolvedValue(
+        fail(createTodoApiError({ code: ErrorCode.TODO_0842, details: { limit: 30 } })),
+      );
+      await typeTitle('물 마시기');
+      await openMoreOption('반복');
+      await press('매일');
+      await press('계속 반복');
+      await press('확인');
+
+      // When
+      await save();
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      // Then
+      expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('물 마시기');
+      expect(screen.getByRole('button', { name: /매일/ })).toBeOnTheScreen();
     });
   });
 

@@ -197,7 +197,7 @@ export { TextHighlighter } from './text-highlighter/text-highlighter';
 export { TextButton } from './text-button/text-button';
 export { Text } from './text/text';
 export { TextSkeleton } from './text/text-skeleton';
-export { getTextMetrics } from './text/text-metrics';
+export { getFirstLineInset, getTextMetrics } from './text/text-metrics';
 export type { TextColor } from './text/text.types';
 export { H3, H4 } from './text/typography';
 export { ThreadLine } from './thread-line/thread-line';

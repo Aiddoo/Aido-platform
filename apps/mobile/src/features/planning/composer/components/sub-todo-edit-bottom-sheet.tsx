@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { TodoComposerSheet } from '@src/features/planning/todo/components/todo-composer-sheet';
+import { TodoComposerBottomSheet } from '@src/features/planning/todo/components/todo-composer-bottom-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
+import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
 import { type SubTodo, SubTodoPolicy } from '@src/features/planning/todo/domains/sub-todo.model';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { useDeleteTodo } from '@src/features/planning/todo/hooks/use-delete-todo';
@@ -12,53 +13,37 @@ import { SERVER_VALUES_RESET_OPTIONS } from '@src/shared/constants/server-values
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, HStack, IconButton, TrashIcon, useSheetRoute } from '@src/shared/ui';
+import { IconButton, TrashIcon, useSheetRoute } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
-import type { ComponentProps } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
 import { SubTodoDictation } from './sub-todo-dictation';
-import { SubTodoTitleInput } from './sub-todo-title-input';
 import { TodoFormSheetBoundary } from './todo-form-sheet-boundary';
 
-export function EditSubTodoBottomSheet() {
+export function SubTodoEditBottomSheet() {
   return (
     <TodoFormSheetBoundary>
-      <EditSubTodoBottomSheet.Form />
+      <SubTodoEditBottomSheet.Form />
     </TodoFormSheetBoundary>
   );
 }
 
-function EditSubTodoBottomSheetForm() {
+function SubTodoEditBottomSheetForm() {
   const sheet = useSheetRoute('/feed');
   const target = useSuspenseSheetSubTodo({ onMissing: () => sheet.exit() });
 
-  if (target == null) {
-    return null;
-  }
-
-  return (
-    <EditSubTodoForm
-      {...target}
-      isOpen={sheet.isOpen}
-      onOpenChange={sheet.onOpenChange}
-      onClose={() => sheet.close()}
-    />
-  );
+  return target != null && <SubTodoEditForm {...target} />;
 }
-EditSubTodoBottomSheet.Form = EditSubTodoBottomSheetForm;
+SubTodoEditBottomSheet.Form = SubTodoEditBottomSheetForm;
 
-interface EditSubTodoFormProps extends Pick<
-  ComponentProps<typeof TodoComposerSheet>,
-  'isOpen' | 'onOpenChange'
-> {
+interface SubTodoEditFormProps {
   todo: Todo;
   subTodo: SubTodo;
-  onClose: () => void;
 }
 
-function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditSubTodoFormProps) {
+function SubTodoEditForm({ todo, subTodo }: SubTodoEditFormProps) {
+  const sheet = useSheetRoute('/feed');
   const { t } = useTranslation('todo');
   const [date] = useTodoSheetDateKey();
   const fontScaledSize = useFontScaledSize();
@@ -77,7 +62,7 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
       return;
     }
     if (!SubTodoPolicy.hasTitleChanged(subTodo, title)) {
-      onClose();
+      sheet.close();
 
       return;
     }
@@ -87,7 +72,7 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
       title,
       date,
     });
-    onClose();
+    sheet.close();
   });
 
   // isPending은 다음 렌더에야 켜져 같은 프레임의 두 번째 탭·완료 키가 한 번 더 보낸다
@@ -96,12 +81,12 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
   });
 
   // 저장 중에는 아무 일도 하지 않는다. 시트를 닫으면 저장 결과를 볼 수 없다. 빈 제목은 저장 대신 닫는다
-  const handleTitleSubmit = (isValid: boolean) => {
+  const handleTitleSubmit = (title: string) => {
     if (isSaving) {
       return;
     }
-    if (!isValid) {
-      onClose();
+    if (title.trim() === '') {
+      sheet.close();
 
       return;
     }
@@ -113,34 +98,47 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
       return;
     }
     deleteTodo({ kind: 'sub-todo', todo, subTodo });
-    onClose();
+    sheet.close();
   };
 
   return (
-    <TodoComposerSheet
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
+    <TodoComposerBottomSheet
+      isOpen={sheet.isOpen}
+      onOpenChange={sheet.onOpenChange}
       onOpenStart={() => form.setFocus('title')}
-      footer={
-        <HStack gap={8} align="center">
+      title={
+        <Controller
+          control={form.control}
+          name="title"
+          render={({ field }) => (
+            <TodoTitleInput
+              ref={field.ref}
+              testID="sub-todo-input"
+              placeholder={t('subTodo.placeholder')}
+              value={field.value}
+              onChange={field.onChange}
+              onSubmitEditing={() => handleTitleSubmit(field.value)}
+            />
+          )}
+        />
+      }
+      save={
+        <>
           <IconButton
             testID="sub-todo-delete"
             accessibilityLabel={t('actions.delete')}
             icon={
               <TrashIcon
-                width={fontScaledSize(18)}
-                height={fontScaledSize(18)}
-                colorClassName="text-error"
+                width={fontScaledSize(20)}
+                height={fontScaledSize(20)}
+                colorClassName="text-danger"
               />
             }
-            hitSlop={4}
-            className="size-9 min-h-0 min-w-0 rounded-full bg-error/10"
+            // 저장과 잘못 누르지 않게 줄의 반대쪽 끝에 둔다
+            className="mr-auto rounded-full bg-default"
             isDisabled={isSaving}
             onPress={handleDelete}
           />
-
-          <Box className="flex-1" />
-
           <Watch
             control={form.control}
             name="title"
@@ -165,21 +163,8 @@ function EditSubTodoForm({ todo, subTodo, isOpen, onOpenChange, onClose }: EditS
               />
             )}
           />
-        </HStack>
+        </>
       }
-    >
-      <Controller
-        control={form.control}
-        name="title"
-        render={({ field, formState: { isValid } }) => (
-          <SubTodoTitleInput
-            ref={field.ref}
-            value={field.value}
-            onChange={field.onChange}
-            onSubmitEditing={() => handleTitleSubmit(isValid)}
-          />
-        )}
-      />
-    </TodoComposerSheet>
+    />
   );
 }

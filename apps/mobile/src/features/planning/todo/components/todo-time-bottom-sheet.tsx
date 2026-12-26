@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { isEqual } from 'es-toolkit';
 import type { ComponentProps } from 'react';
 
-import { isReminderTurnedOff } from '../domains/todo-reminder.model';
+import { hasTimedReminder } from '../domains/todo-reminder.model';
 import type { TodoUpdateScope } from '../domains/todo-repeat.model';
 import { findScheduledTime } from '../domains/todo-schedule.model';
 import { TodoPolicy } from '../domains/todo.model';
@@ -62,9 +62,9 @@ function TodoTimeBottomSheetTimeForm({
   return (
     <TodoScopeStep step={scopeSelector}>
       <TodoTimePicker
+        startDate={todo.startDate}
         isRecurring={TodoPolicy.hasRepeatRule(todo)}
         value={{
-          startDate: todo.startDate,
           scheduledTime: localTime,
           isAllDay: todo.isAllDay,
           reminderMinutes: todo.reminderMinutes,
@@ -102,7 +102,7 @@ function TodoTimeBottomSheetTimeForm({
               {
                 onSuccess: () => {
                   onClose();
-                  if (!isAllDay && !isReminderTurnedOff(reminderMinutes)) {
+                  if (hasTimedReminder({ isAllDay, scheduledTime, reminderMinutes })) {
                     onTimeScheduled?.();
                   }
                 },

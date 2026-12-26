@@ -31,8 +31,7 @@ interface TextHighlighterProps {
  */
 export function TextHighlighter({ text, ranges, className }: TextHighlighterProps) {
   const densityScale = useSkiaDensityScale();
-  const startColor = useResolvedColor('text-main');
-  const endColor = useResolvedColor('text-secondary');
+  const color = useResolvedColor('text-accent-soft');
   const [lines, setLines] = useState<TextLines>([]);
   const [widths, setWidths] = useState<Readonly<Record<string, number>>>({});
 
@@ -98,8 +97,7 @@ export function TextHighlighter({ text, ranges, className }: TextHighlighterProp
                         height: line.height,
                       }
                 }
-                startColor={startColor}
-                endColor={endColor}
+                color={color}
               />
             );
           })}

@@ -7,10 +7,10 @@ import { partition, range } from 'es-toolkit';
 import { useState } from 'react';
 import Animated, { FadeIn, LayoutAnimationConfig } from 'react-native-reanimated';
 
+import { TODO_STAMP_SIZE_PT } from '../constants/todo-row.constants';
 import type { Todo } from '../domains/todo.model';
 import { useVisibleTodos } from '../hooks/use-visible-todos';
 import { getFoldedTodoIds, isTodoExpanded } from '../utils/todo-group.view-model';
-import { TODO_STAMP_SIZE_PT } from '../utils/todo-row.geometry';
 import { MyTodoRow, type MyTodoRowProps } from './my-todo-row';
 import { TodoFoldRow } from './todo-fold-row';
 import { TodoStamp } from './todo-stamp';

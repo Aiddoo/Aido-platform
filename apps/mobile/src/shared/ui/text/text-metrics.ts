@@ -1,4 +1,5 @@
 import type { FontScale } from '@src/shared/preferences/font-scale.preference';
+import { clamp } from 'es-toolkit';
 
 /** `medium`의 글자 크기·줄 높이(px). global.css의 `--text-*`와 같은지 global-css-contract 테스트가 본다 */
 export const TEXT_METRICS = {
@@ -71,6 +72,11 @@ const SCALE_STEPS = {
 /** 글자 크기 설정이 적용된 실제 크기와 줄 높이. 글자에 맞춰 칸을 잴 때만 쓴다. `Text`는 변수로 저절로 바뀐다 */
 export function getTextMetrics(size: TextSize, fontScale: FontScale) {
   return TEXT_METRICS[fontScale === 'medium' ? size : SCALE_STEPS[fontScale][size]];
+}
+
+/** 첫 줄이 줄 높이의 가운데에 오게 하는 위 여백. 글자가 커지면 줄어든다 */
+export function getFirstLineInset(rowHeight: number, lineHeight: number): number {
+  return clamp((rowHeight - lineHeight) / 2, 0, rowHeight / 2);
 }
 
 /** 글자 크기 설정이 바꾸는 `--text-*` 값. `medium`은 global.css 그대로라 비어 있다 */

@@ -22,6 +22,7 @@ import {
   findMonthDayDateKey,
   findMonthlyRepeat,
   findNearestMonthlyDateKey,
+  findSeparatePeriod,
   findSlashDateKey,
   findTimeMeridiem,
   findTitleWord,
@@ -352,6 +353,16 @@ const DIGITAL_TIME = timeWord(
   `(이따가?\\s?)?(?:(${PERIOD})\\s?)?(\\d{1,2}):(\\d{2})(?:(쯤에?|경에?|에)|부터|${OPEN_END})?`,
 );
 const NOON = timeWord('(?:낮\\s?)?정오에?');
+// 오전·낮은 빼고 읽어도 시각이 맞고, 아침·저녁은 식사일 수 있어 `dayPartHints`가 제목에 남긴 채 읽는다
+const SEPARATE_PERIOD = '밤|새벽|오후';
+const SEPARATE_PERIODS = {
+  // "내일 오후 반차 10시 회의"·"내일 밤 까기"의 때는 할 일의 이름이다
+  afterDay: new RegExp(
+    `^(\\s?)((${SEPARATE_PERIOD})(?:에는|에|엔)?)(?=[\\s,]|$)(?!\\s(?:반차|근무|출근|배송|까기|굽기|줍기|따기|삶기))`,
+    'u',
+  ),
+  withParticle: new RegExp(`(^|[\\s,])((${SEPARATE_PERIOD})(?:에는|에|엔))(?=[\\s,]|$)`, 'u'),
+};
 
 function findMeridiem(period: string | undefined, hour: number): TitleMeridiem | null {
   if (period == null) {
@@ -370,6 +381,32 @@ function findNightPart(period: string | undefined): TitleNightPart | null {
   return NIGHT_PART_BY_PERIOD.get(period ?? '') ?? null;
 }
 
+interface PeriodReading {
+  /** 시각 바로 앞에 붙여 쓴 때 */
+  attachedPeriod: string | undefined;
+  dayWord: TitleWord | null;
+  hour: number;
+  hourText: string;
+}
+
+/** 시각에 붙여 쓴 때가 먼저고, 없으면 떨어뜨려 쓴 때다 */
+function readPeriod(
+  title: string,
+  { attachedPeriod, dayWord, hour, hourText }: PeriodReading,
+): Pick<SpokenTime, 'meridiem' | 'nightPart' | 'periodWord'> {
+  const periodWord =
+    attachedPeriod == null ? findSeparatePeriod(title, dayWord, SEPARATE_PERIODS) : null;
+  const period = attachedPeriod ?? periodWord?.groups[0];
+  return {
+    meridiem: findTimeMeridiem({
+      written: findMeridiem(period, hour),
+      isTwentyFourHour: isTwentyFourHourText(hourText),
+    }),
+    nightPart: findNightPart(period),
+    periodWord,
+  };
+}
+
 function findDigitalTime(title: string, dayWord: TitleWord | null): SpokenTime | null {
   const found = findTitleWord(title, DIGITAL_TIME);
   if (found == null) {
@@ -385,18 +422,21 @@ function findDigitalTime(title: string, dayWord: TitleWord | null): SpokenTime |
     word: found,
     hour,
     minute: Number(minuteText),
-    meridiem: findTimeMeridiem({
-      written: findMeridiem(period, hour),
-      isTwentyFourHour: isTwentyFourHourText(hourText),
-    }),
-    nightPart: findNightPart(period),
+    ...readPeriod(title, { attachedPeriod: period, dayWord, hour, hourText }),
   };
 }
 
 function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | null {
   const noon = findTitleWord(title, NOON);
   if (noon != null) {
-    return { word: noon, hour: NOON_HOUR, minute: 0, meridiem: 'PM', nightPart: null };
+    return {
+      word: noon,
+      hour: NOON_HOUR,
+      minute: 0,
+      meridiem: 'PM',
+      nightPart: null,
+      periodWord: null,
+    };
   }
   const found = findTitleWord(title, SPOKEN_TIME);
   if (found == null) {
@@ -408,11 +448,7 @@ function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | 
     word: found,
     hour,
     minute: toMinute(minuteText),
-    meridiem: findTimeMeridiem({
-      written: findMeridiem(period, hour),
-      isTwentyFourHour: isTwentyFourHourText(hourText),
-    }),
-    nightPart: findNightPart(period),
+    ...readPeriod(title, { attachedPeriod: period, dayWord, hour, hourText }),
   };
 }
 

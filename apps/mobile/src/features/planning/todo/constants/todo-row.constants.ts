@@ -1,5 +1,3 @@
-import { clamp } from 'es-toolkit';
-
 /** 완료 도장의 한 변. md는 할 일, sm은 하위 할 일이다 */
 export const TODO_STAMP_SIZE_PT = { md: 28, sm: 22 } as const;
 /** 제목 첫 줄이 놓이는 높이. 도장·댓글·더 보기가 이 줄의 가운데에 맞고, 제목이 길어져도 바뀌지 않는다 */
@@ -22,8 +20,3 @@ export const SUB_TODO_THREAD = {
 
 /** 집은 줄이 비치지 않게 해 아래 줄의 글자와 겹쳐 보이지 않는다. 렌더마다 새로 만들면 목록이 줄을 모두 다시 그려 밖에 둔다 */
 export const LIFTED_ROW_ANIMATIONS = { opacity: 1 } as const;
-
-/** 제목 첫 줄이 첫 줄 높이의 가운데에 오게 하는 위 여백. 글자가 커지면 줄어든다 */
-export function getFirstLineInset(rowHeight: number, lineHeight: number): number {
-  return clamp((rowHeight - lineHeight) / 2, 0, rowHeight / 2);
-}

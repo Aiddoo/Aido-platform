@@ -23,8 +23,8 @@ import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import { AddSubTodoBottomSheet } from './add-sub-todo-bottom-sheet';
-import { EditSubTodoBottomSheet } from './edit-sub-todo-bottom-sheet';
+import { SubTodoCreateBottomSheet } from './sub-todo-create-bottom-sheet';
+import { SubTodoEditBottomSheet } from './sub-todo-edit-bottom-sheet';
 
 const submitButton = () => screen.getByTestId('sub-todo-submit');
 const deleteButton = () => screen.getByTestId('sub-todo-delete');
@@ -51,7 +51,7 @@ async function renderEditSheet() {
     .mockReturnValue({ todoId: String(todo.id), subTodoId: '1', date: todo.startDate });
   const speechRecognizer = createSpeechRecognizerStub();
 
-  await renderScreen(<EditSubTodoBottomSheet />, {
+  await renderScreen(<SubTodoEditBottomSheet />, {
     withLocalDate: true,
     withOverlay: true,
     di: createTestDi({
@@ -91,7 +91,7 @@ async function renderEditSheet() {
   };
 }
 
-describe('EditSubTodoBottomSheet', () => {
+describe('SubTodoEditBottomSheet', () => {
   it('보내는 동안 전송과 삭제가 모두 잠긴다', async () => {
     // Given
     const { httpClient, settleRequests } = await renderEditSheet();
@@ -153,7 +153,7 @@ describe('EditSubTodoBottomSheet', () => {
   });
 });
 
-describe('AddSubTodoBottomSheet', () => {
+describe('SubTodoCreateBottomSheet', () => {
   it('여러 날 할 일에 다른 날짜에서 추가하면 보고 있는 날짜 목록에 바로 들어간다', async () => {
     // Given
     const viewingDate = createDateKey('2026-03-09');
@@ -172,7 +172,7 @@ describe('AddSubTodoBottomSheet', () => {
     jest
       .mocked(useLocalSearchParams)
       .mockReturnValue({ todoId: String(todo.id), date: viewingDate });
-    await renderScreen(<AddSubTodoBottomSheet />, {
+    await renderScreen(<SubTodoCreateBottomSheet />, {
       withLocalDate: true,
       withOverlay: true,
       di: createTestDi({
@@ -216,7 +216,7 @@ describe('AddSubTodoBottomSheet', () => {
     jest
       .mocked(useLocalSearchParams)
       .mockReturnValue({ todoId: String(todo.id), date: viewingDate });
-    await renderScreen(<AddSubTodoBottomSheet />, {
+    await renderScreen(<SubTodoCreateBottomSheet />, {
       withLocalDate: true,
       withOverlay: true,
       di: createTestDi({

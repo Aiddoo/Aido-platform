@@ -475,15 +475,11 @@ function RepeatCalendar({
   occurrenceKeys,
   onValueChange,
 }: RepeatCalendarProps) {
-  const { displayMonthKey, weeks, goToPreviousMonth, goToNextMonth } = picker;
+  const { displayMonthKey, weeks, showMonth } = picker;
 
   return (
     <VStack gap={16}>
-      <PickerMonthBar
-        displayMonthKey={displayMonthKey}
-        onPreviousMonth={goToPreviousMonth}
-        onNextMonth={goToNextMonth}
-      />
+      <PickerMonthBar value={displayMonthKey} onChange={showMonth} />
 
       <WeekdayRow />
 
@@ -510,8 +506,6 @@ function RepeatCalendar({
                   if (!isVisible) {
                     return <PickerDateCell.Placeholder key={cell.dateKey} />;
                   }
-                  const isSelected = isStart || isEnd;
-                  const isToday = cell.dateKey === todayKey;
 
                   return (
                     <PickerDateCell
@@ -521,11 +515,9 @@ function RepeatCalendar({
                       label={cell.label}
                       dayType={getPickerDayType({
                         dayOfWeek: cell.dayOfWeek,
-                        isSelected,
-                        isToday,
+                        isSelected: isStart || isEnd,
+                        isToday: cell.dateKey === todayKey,
                       })}
-                      isSelected={isSelected}
-                      isTodayHighlighted={!isSelected && isToday}
                       isDisabled={cell.dateKey < todayKey}
                       isDimmed={
                         occurrenceKeys != null && isInRange && !occurrenceKeys.has(cell.dateKey)

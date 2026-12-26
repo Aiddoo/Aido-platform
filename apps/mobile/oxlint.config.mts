@@ -399,7 +399,7 @@ export default defineConfig({
         'src/shared/ui/{inline-alert,menu-action-item}/**',
         'src/shared/ui/{input,text-area,search-field,checkbox,choice-option,list-row,settings-list-group,tab-trigger,meter}/**',
         'src/shared/ui/{bottom-sheet,confirm-bottom-sheet,route-bottom-sheet,toast}/**',
-        'src/shared/ui/{mascot,result,query-error-boundary}/**',
+        'src/shared/ui/{mascot,result,query-error-boundary,text-highlighter}/**',
         'src/shared/ui/{height-reveal,scalloped-shape,thread-line}/**',
         'src/features/planning/todo/{hooks,utils}/**',
         'src/features/planning/todo/components/{calendar,todo-day-summary}/**',
@@ -408,6 +408,10 @@ export default defineConfig({
         'src/features/planning/todo/components/{my-todo-row,sub-todos,sub-todo-row,finished-todos}.tsx',
         'app/(app)/(tabs)/(todos)/_layout.tsx',
         'app/(app)/(tabs)/(todos)/feed/**',
+        'src/features/planning/composer/**',
+        'src/features/planning/todo/components/{date-picker-calendar,picker-chips,picker-date-cell,picker-month-bar,picker-title-bar}.tsx',
+        'src/features/planning/todo/components/{todo-date-picker,todo-date-bottom-sheet,todo-time-picker,todo-time-bottom-sheet,todo-reminder-picker,todo-priority-picker}.tsx',
+        'src/features/planning/todo/components/{todo-composer-bar,todo-composer-bottom-sheet,todo-composer-submit-button,todo-schedule-chips,todo-more-options,todo-title-input}.tsx',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
@@ -507,7 +511,6 @@ export default defineConfig({
             standaloneNames: ['Header', 'Footer'],
             // *BottomSheet·*Row로 바꿀 이름. 그 화면을 고치는 PR이 자기 줄을 지우고 D16에서 빈 목록이 된다
             allowNames: [
-              'TodoComposerSheet', // D03
               'TodoCommentItem', // D05
               'NudgeMessageSheet', // D09
               'ProfileAvatarButtonImageSheet', // D11

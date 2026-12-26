@@ -12,9 +12,8 @@ interface PickerDateCellProps {
   dayNumber: string;
   /** 읽어 줄 날짜. 달을 그릴 때 한 번 만들어 칸에서 Intl을 부르지 않는다 */
   label: string;
+  /** 고른 날·오늘·주말 가운데 하나. 색과 테두리를 함께 정한다 */
   dayType: CalendarDayType;
-  isSelected: boolean;
-  isTodayHighlighted: boolean;
   /** 고를 수 없는 날(반복 시작 전) */
   isDisabled?: boolean;
   /** 기간 안이지만 반복하지 않는 날 */
@@ -32,12 +31,13 @@ const MemoizedDateCell = memo(function DateCell({
   dayNumber,
   label,
   dayType,
-  isSelected,
-  isTodayHighlighted,
   isDisabled = false,
   isDimmed = false,
   onPress,
 }: PickerDateCellProps) {
+  const isSelected = dayType === 'selected';
+  const isToday = dayType === 'today';
+
   return (
     <PressableFeedback
       accessibilityRole="button"
@@ -46,17 +46,20 @@ const MemoizedDateCell = memo(function DateCell({
       onPress={() => onPress(dateKey)}
       style={{ height: PICKER_DATE_CELL_HEIGHT }}
       isDisabled={isDisabled}
-      className={cn('relative flex-1 items-center justify-center', isDisabled && 'opacity-30')}
+      className={cn('relative flex-1 items-center justify-center', isDisabled && 'opacity-36')}
     >
       <Box
         className={cn(
-          'z-10 size-8 items-center justify-center rounded-[16px]',
-          isSelected && 'bg-main',
-          isTodayHighlighted && !isDisabled && 'bg-main/10 dark:bg-main/20',
+          'z-10 size-8 items-center justify-center rounded-full',
+          isSelected && 'bg-accent',
+          isToday && !isDisabled && 'border-2 border-accent',
         )}
       >
+        {/* 주황 면 위의 흰 글자는 크고 굵어야 읽힌다(design-tokens의 대비) */}
         <Text
-          size="b3"
+          size="b1"
+          weight={isSelected || isToday ? 'bold' : 'medium'}
+          className="tabular-nums"
           color={!isSelected && (isDisabled || isDimmed) ? 'muted' : DAY_TYPE_COLOR[dayType]}
         >
           {dayNumber}
