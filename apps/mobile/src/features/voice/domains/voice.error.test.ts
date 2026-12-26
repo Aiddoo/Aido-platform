@@ -39,11 +39,6 @@ describe('getVoicePlanFailure', () => {
       cause: 'key-conflict',
     },
     {
-      name: '메모 개수 한도',
-      error: createApiError('MEMO_2003', { message: '' }),
-      cause: 'memo-limit',
-    },
-    {
       name: 'AI 결과 거절',
       error: createApiError('AI_1302', { message: '' }),
       cause: 'ai-unavailable',

@@ -1,6 +1,6 @@
 import { createParentTodo } from '@src/features/planning/todo/__tests__/sub-todo.fixtures';
 
-import { createPlannedTodo, createVoicePlan } from '../__tests__/voice.fixtures';
+import { createPlannedTodo, createTodoPlan } from '../__tests__/voice.fixtures';
 import { createPlanReviewDraft } from './plan-review-draft.model';
 import {
   createQuickVoiceState,
@@ -16,7 +16,7 @@ const ASKED = { text: TEXT, reason: 'several-todos' } as const;
 const NEW_TODO = createPlannedTodo({ actionId: 'a1', title: '치과' });
 const OTHER_TODO = createPlannedTodo({ actionId: 'a2', title: '장보기' });
 const DUPLICATE_TODO = createPlannedTodo({ actionId: 'a3', duplicateOfTodoId: 7 });
-const PLAN = createPlanReviewDraft(createVoicePlan(NEW_TODO, OTHER_TODO));
+const PLAN = createPlanReviewDraft(createTodoPlan(NEW_TODO, OTHER_TODO));
 const ACTIONS = [NEW_TODO, OTHER_TODO];
 const REVIEW = { plan: PLAN, isCharged: true };
 const ADDING = { origin: 'plan', actions: ACTIONS, review: REVIEW } as const;
@@ -237,17 +237,17 @@ describe('QuickVoicePolicy', () => {
       },
       {
         scenario: '하나만 찾으면 묻지 않고 바로 적는다',
-        plan: createPlanReviewDraft(createVoicePlan(NEW_TODO)),
+        plan: createPlanReviewDraft(createTodoPlan(NEW_TODO)),
         expected: { status: 'adding', adding: { origin: 'plan', actions: [NEW_TODO] } },
       },
       {
         scenario: '이미 있는 하나만 찾으면 또 적지 않고 보여 준다',
-        plan: createPlanReviewDraft(createVoicePlan(DUPLICATE_TODO)),
+        plan: createPlanReviewDraft(createTodoPlan(DUPLICATE_TODO)),
         expected: { status: 'reviewing' },
       },
       {
         scenario: '하나도 찾지 못하면 들은 말을 든 채 실패로 알린다',
-        plan: createPlanReviewDraft(createVoicePlan()),
+        plan: createPlanReviewDraft(createTodoPlan()),
         expected: { status: 'split-failed', text: TEXT, failure: { isFreeOfCharge: true } },
       },
     ])('나눈 결과에서 $scenario', ({ plan, expected }) => {
@@ -312,7 +312,7 @@ describe('QuickVoicePolicy', () => {
     it('적다가 카테고리가 지워졌으면 고친 카드로 고르던 자리에 돌아간다', () => {
       // Given
       const adding: QuickVoiceState = { status: 'adding', text: TEXT, adding: ADDING };
-      const plan = createPlanReviewDraft(createVoicePlan(NEW_TODO));
+      const plan = createPlanReviewDraft(createTodoPlan(NEW_TODO));
 
       // When
       const next = QuickVoicePolicy.transition(adding, { type: 'choose-again', plan });

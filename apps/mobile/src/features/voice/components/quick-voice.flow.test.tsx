@@ -40,7 +40,7 @@ import {
   createAppliedPlanDto,
   createPlannedTodo,
   createSpokenDraft,
-  createVoicePlan,
+  createTodoPlan,
 } from '../__tests__/voice.fixtures';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import type { QuickVoiceDraft } from '../domains/quick-voice-draft.model';
@@ -420,7 +420,7 @@ describe('QuickVoice', () => {
       expect(await screen.findByRole('button', { name: '되돌리기' })).toBeOnTheScreen();
       expect(findAddRequests(httpClient)).toHaveLength(1);
       expect(getTrackedEvents(analytics, 'voice_plan_applied')).toEqual([
-        { source: 'quick_voice', todo_count: 2, memo_count: 0, skipped_count: 0 },
+        { source: 'quick_voice', todo_count: 2, skipped_count: 0 },
       ]);
     });
 
@@ -580,7 +580,7 @@ describe('QuickVoice', () => {
           stage: 'review',
           isCharged: true,
           plan: createPlanReviewDraft(
-            createVoicePlan(
+            createTodoPlan(
               createPlannedTodo({ actionId: 'a1', title: '빨래' }),
               createPlannedTodo({ actionId: 'a2', title: '청소' }),
             ),

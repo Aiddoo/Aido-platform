@@ -10,7 +10,7 @@ import {
   createVoiceNoteSentence,
 } from '../__tests__/voice-note.fixtures';
 import { createPlanApplyRequest, createPlannedMemo } from '../__tests__/voice.fixtures';
-import { createPlanReviewDraft } from './plan-review-draft.model';
+import { savedPlanReviewDraftSchema } from './plan-review-draft.model';
 import {
   createVoiceNote,
   isOrphanRecordingFileExpired,
@@ -19,15 +19,11 @@ import {
 } from './voice-note.model';
 import { voicePlanSchema } from './voice-plan.model';
 
-const createPlanDraftWithActions = (actions: unknown[]) =>
-  createPlanReviewDraft(
-    voicePlanSchema.parse({
-      planId: 'draft-1',
-      source: 'voice-note',
-      omittedTodoCount: 0,
-      actions,
-    }),
-  );
+const createPlanDraftWithActions = (actions: object[]) =>
+  savedPlanReviewDraftSchema.parse({
+    omittedTodoCount: 0,
+    form: { actions: actions.map((action) => ({ ...action, isSelected: true })) },
+  });
 const createPlanDraftWithoutActions = () => createPlanDraftWithActions([]);
 const createPlanDraftWithTodo = () =>
   createPlanDraftWithActions([createPlannedTodo('todo-1', '운동')]);
@@ -394,6 +390,34 @@ describe('VoiceNotePolicy', () => {
 
       // Then
       expect(recovery).toEqual({ type: 'may-have-applied' });
+    });
+  });
+
+  describe('withPlanApplyRefused', () => {
+    it('서버가 거절한 요청은 키를 그대로 둔 채 스스로 다시 보내지 않는다', () => {
+      // Given
+      const planApplyRequest = createPlanApplyRequest({ status: 'sent' });
+      const note = createSpokenVoiceNote({ planApplyRequest });
+
+      // When
+      const refused = VoiceNotePolicy.withPlanApplyRefused(note);
+
+      // Then
+      expect(refused.planApplyRequest).toEqual({ ...planApplyRequest, status: 'failed' });
+      expect(VoiceNotePolicy.getApplyRecovery(refused, planApplyRequest.sentAt)).toEqual({
+        type: 'none',
+      });
+    });
+
+    it('보낸 요청이 없으면 그대로 둔다', () => {
+      // Given
+      const note = createSpokenVoiceNote({ planApplyRequest: null });
+
+      // When
+      const result = VoiceNotePolicy.withPlanApplyRefused(note);
+
+      // Then
+      expect(result).toBe(note);
     });
   });
 
@@ -910,6 +934,33 @@ describe('VoiceNotePolicy', () => {
         planDraft: null,
         planApplyRequest: null,
       });
+    });
+  });
+
+  describe('canRemoveSound', () => {
+    const recordings = [{ fileName: 'draft-1-0.wav', startMs: 0 }];
+
+    it.each([
+      {
+        name: '글자와 소리가 있으면 소리만 지울 수 있다',
+        overrides: { recordings },
+        expected: true,
+      },
+      {
+        name: '소리만 있으면 남는 것이 없어 소리만 지울 수 없다',
+        overrides: { recordings, sentences: [] },
+        expected: false,
+      },
+      { name: '소리가 없으면 지울 것이 없다', overrides: { recordings: [] }, expected: false },
+    ])('$name', ({ overrides, expected }) => {
+      // Given
+      const note = createSpokenVoiceNote(overrides);
+
+      // When
+      const result = VoiceNotePolicy.canRemoveSound(note);
+
+      // Then
+      expect(result).toBe(expected);
     });
   });
 

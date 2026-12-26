@@ -2,7 +2,7 @@ import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { match, P } from 'ts-pattern';
 
 import { type PlanReviewDraft, PlanReviewDraftPolicy } from './plan-review-draft.model';
-import { type PlannedAction, PlannedActionPolicy } from './planned-action.model';
+import { PlannedActionPolicy, type PlannedTodo } from './planned-action.model';
 import type { QuickVoiceNextStep } from './quick-voice-draft.model';
 import type { MicProblem } from './voice-capture.model';
 import type { AddingProblem } from './voice.error';
@@ -30,7 +30,7 @@ interface Review {
 /** 저장하러 보낸 그대로다. 다시 보낼 때 하나라도 달라지면 두 번 적힌다 */
 export interface Adding {
   origin: AddingOrigin;
-  actions: readonly PlannedAction[];
+  actions: readonly PlannedTodo[];
   /** 나눈 결과를 고르던 자리. 한 줄로 적은 말은 null이다 */
   review: Review | null;
 }
@@ -93,9 +93,9 @@ export type QuickVoiceEvent =
   | { type: 'planned'; review: Review }
   | { type: 'split-failed'; failure: SplitFailure }
   | { type: 'use-up-quota' }
-  | { type: 'add'; origin: Exclude<AddingOrigin, 'plan'>; actions: readonly PlannedAction[] }
+  | { type: 'add'; origin: Exclude<AddingOrigin, 'plan'>; actions: readonly PlannedTodo[] }
   /** 고르는 동안 고친 카드까지 함께 온다 */
-  | { type: 'add-chosen'; plan: PlanReviewDraft; actions: readonly PlannedAction[] }
+  | { type: 'add-chosen'; plan: PlanReviewDraft; actions: readonly PlannedTodo[] }
   | { type: 'retry-add' }
   /** 반복이 한도에 걸렸다. 반복 없이 한 번만 적는다 */
   | { type: 'add-once' }

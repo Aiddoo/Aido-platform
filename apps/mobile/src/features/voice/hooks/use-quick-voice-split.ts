@@ -23,7 +23,11 @@ import { type Dispatch, useEffect, useEffectEvent, useRef } from 'react';
 import { match } from 'ts-pattern';
 
 import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
-import { PlanRequestPolicy, type PreparedPlanRequest } from '../domains/plan-request.model';
+import {
+  createPreparedPlanRequest,
+  PlanRequestPolicy,
+  type PreparedPlanRequest,
+} from '../domains/plan-request.model';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import {
   type QuickVoiceDraft,
@@ -208,7 +212,7 @@ function useSplitRequest({
 
   /** 키를 기기에 남기지 못했으면 null이다. 앱이 꺼진 뒤 같은 요청으로 알아볼 수 없어 두 번 차감될 수 있다 */
   const prepareRequest = (heard: QuickVoiceDraft): QuickPlanRequest | null => {
-    const request = PlanRequestPolicy.preparePlanRequest<CreateQuickPlanInput>({
+    const request = createPreparedPlanRequest<CreateQuickPlanInput>({
       previous: heard.planRequest,
       input: { text: heard.text, source: 'quick-voice', spokenAt: heard.spokenAt },
       createIdempotencyKey: idGenerator.create,

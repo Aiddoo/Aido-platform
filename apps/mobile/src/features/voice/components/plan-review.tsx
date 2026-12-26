@@ -45,7 +45,6 @@ import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 import { match } from 'ts-pattern';
 
-import type { SelectablePlannedAction } from '../domains/plan-review-draft.model';
 import { getPlannedCategoryId, PlannedActionPolicy } from '../domains/planned-action.model';
 import {
   planTodoEditFormSchema,
@@ -66,12 +65,10 @@ const SELECT_HIT_SLOP = getTouchTargetInset(SELECT_CHECKBOX_SIZE);
 /** 고르지 않은 카드의 글자. 흐려도 바탕 위에서 4.5:1 이상이라 읽힌다 */
 const UNSELECTED_TITLE_CLASS_NAME = 'text-muted';
 
-type PlanMemoFormValues = Extract<SelectablePlannedAction, { type: 'create-memo' }>;
-
 interface PlanReviewProps {
   /** 고르는 중인 카드 */
-  value: readonly SelectablePlannedAction[];
-  onChange: (actions: SelectablePlannedAction[]) => void;
+  value: readonly PlanTodoFormValues[];
+  onChange: (todos: PlanTodoFormValues[]) => void;
   /** 카테고리를 정하지 않은 할 일이 들어갈 카테고리 */
   fallbackCategoryId: number;
   /** 한 번에 담을 수 있는 수를 넘어 빠진 할 일 */
@@ -86,7 +83,7 @@ export function PlanReview({
   omittedTodoCount = 0,
 }: PlanReviewProps) {
   const { t } = useTranslation('voicePlan');
-  const changeAction = useChangeAction(value, onChange);
+  const changeTodo = useChangeTodo(value, onChange);
 
   return (
     <VStack gap={16}>
@@ -94,7 +91,6 @@ export function PlanReview({
         <Text size="t3" weight="bold">
           {match(getPlanHeadline(value))
             .with({ kind: 'todos' }, ({ count }) => t('plan.title', { count }))
-            .with({ kind: 'memo' }, () => t('plan.titleMemoOnly'))
             .with({ kind: 'already-added' }, () => t('plan.titleAlreadyAdded'))
             .exhaustive()}
         </Text>
@@ -106,24 +102,19 @@ export function PlanReview({
         )}
       </VStack>
       {getPlanActionGroups(value, fallbackCategoryId).map((group) => (
-        <VStack key={group.categoryId ?? 'memo'} gap={8}>
-          {group.categoryId != null && <PlanReview.CategoryHeader categoryId={group.categoryId} />}
+        <VStack key={group.categoryId} gap={8}>
+          <PlanReview.CategoryHeader categoryId={group.categoryId} />
           {group.indexes.flatMap((index) =>
-            value.slice(index, index + 1).map((action) =>
-              match(action)
-                .with({ type: 'create-todo' }, (todo) => (
-                  <PlanReview.TodoItem
-                    key={todo.actionId}
-                    value={todo}
-                    onChange={changeAction}
-                    fallbackCategoryId={fallbackCategoryId}
-                  />
-                ))
-                .with({ type: 'create-memo' }, (memo) => (
-                  <PlanReview.MemoItem key={memo.actionId} value={memo} onChange={changeAction} />
-                ))
-                .exhaustive(),
-            ),
+            value
+              .slice(index, index + 1)
+              .map((todo) => (
+                <PlanReview.TodoItem
+                  key={todo.actionId}
+                  value={todo}
+                  onChange={changeTodo}
+                  fallbackCategoryId={fallbackCategoryId}
+                />
+              )),
           )}
         </VStack>
       ))}
@@ -131,10 +122,10 @@ export function PlanReview({
   );
 }
 
-function useChangeAction(
+function useChangeTodo(
   value: PlanReviewProps['value'],
   onChange: PlanReviewProps['onChange'],
-): (action: SelectablePlannedAction) => void {
+): (todo: PlanTodoFormValues) => void {
   // 고치는 시트를 연 사이 다른 카드가 바뀐다. 시트를 열 때가 아니라 지금 값에서 그 카드만 바꾼다
   const latestValueRef = useRef(value);
   useLayoutEffect(() => {
@@ -142,11 +133,11 @@ function useChangeAction(
   }, [value]);
 
   return (changed) => {
-    const actions = latestValueRef.current.map((action) =>
-      action.actionId === changed.actionId ? changed : action,
+    const todos = latestValueRef.current.map((todo) =>
+      todo.actionId === changed.actionId ? changed : todo,
     );
-    latestValueRef.current = actions;
-    onChange(actions);
+    latestValueRef.current = todos;
+    onChange(todos);
   };
 }
 
@@ -157,19 +148,15 @@ interface PlanReviewApplyButtonProps extends Omit<ComponentProps<typeof Button>,
 /** 고른 수로 문구를 정하고, 고른 것이 없으면 스스로 막는다 */
 function PlanReviewApplyButton({ value, isDisabled, ...buttonProps }: PlanReviewApplyButtonProps) {
   const { t } = useTranslation('voicePlan');
-  const selected = value.filter((action) => action.isSelected);
-  const todoCount = selected.filter((action) => PlannedActionPolicy.isTodoAction(action)).length;
+  const selectedCount = value.filter(({ isSelected }) => isSelected).length;
 
   return (
     <Button
-      isDisabled={isDisabled === true || selected.length === 0}
+      isDisabled={isDisabled === true || selectedCount === 0}
       testID="plan-review-apply"
       {...buttonProps}
     >
-      {match({ selectedCount: selected.length, todoCount })
-        .with({ selectedCount: 0 }, () => t('plan.applyNothing'))
-        .with({ todoCount: 0 }, () => t('plan.applyMemo'))
-        .otherwise(() => t('plan.apply', { count: todoCount }))}
+      {selectedCount === 0 ? t('plan.applyNothing') : t('plan.apply', { count: selectedCount })}
     </Button>
   );
 }
@@ -274,7 +261,7 @@ function PlanReviewTodoItem({
   const openKeyboardSheet = useOpenKeyboardSheet();
   const fontScaledSize = useFontScaledSize();
 
-  const isDuplicate = PlannedActionPolicy.isDuplicateAction(todo);
+  const isDuplicate = PlannedActionPolicy.isDuplicateTodo(todo);
   const unselectedClassName = !todo.isSelected && UNSELECTED_TITLE_CLASS_NAME;
 
   const handlePress = () =>
@@ -353,40 +340,6 @@ function PlanReviewTodoItem({
   );
 }
 PlanReview.TodoItem = PlanReviewTodoItem;
-
-interface PlanReviewMemoItemProps {
-  value: PlanMemoFormValues;
-  onChange: (memo: PlanMemoFormValues) => void;
-}
-
-function PlanReviewMemoItem({ value: memo, onChange }: PlanReviewMemoItemProps) {
-  const { t } = useTranslation('voicePlan');
-  const label = memo.title === '' ? memo.content : memo.title;
-
-  return (
-    <HStack gap={SELECT_GAP} align="center">
-      <Checkbox
-        accessibilityLabel={t('plan.select', { title: label })}
-        hitSlop={SELECT_HIT_SLOP}
-        isSelected={memo.isSelected}
-        onSelectedChange={(isSelected) => onChange({ ...memo, isSelected })}
-      />
-      <VStack flex={1} gap={2} className="py-2">
-        <TodoRow.Label
-          isCompleted={false}
-          numberOfLines={1}
-          className={cn(!memo.isSelected && UNSELECTED_TITLE_CLASS_NAME)}
-        >
-          {label}
-        </TodoRow.Label>
-        <Text size="e1" color="muted">
-          {t('plan.memoCaption')}
-        </Text>
-      </VStack>
-    </HStack>
-  );
-}
-PlanReview.MemoItem = PlanReviewMemoItem;
 
 interface PlanTodoEditBottomSheetProps {
   todo: PlanTodoFormValues;

@@ -37,13 +37,12 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import VoiceNoteRoute from '../../../../app/(app)/voice-notes/[draftId]';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import { voiceNoteSchema } from '../domains/voice-note.model';
-import { voicePlanSchema } from '../domains/voice-plan.model';
 import {
   createSpokenVoiceNote,
   createVoiceNoteDigest,
   RELEASED_VOICE_NOTE_DRAFTS,
 } from './voice-note.fixtures';
-import { createVoiceNoteDigestDto } from './voice.fixtures';
+import { createPlannedTodo, createTodoPlan, createVoiceNoteDigestDto } from './voice.fixtures';
 
 const ACCOUNT_ID = 'user-1';
 const DRAFT_ID = 'draft-1';
@@ -54,36 +53,10 @@ beforeEach(() => {
 });
 
 const planDraftWithTodo = createPlanReviewDraft(
-  voicePlanSchema.parse({
-    planId: DRAFT_ID,
-    source: 'voice-note',
-    omittedTodoCount: 0,
-    actions: [
-      {
-        type: 'create-todo',
-        actionId: 'todo-1',
-        title: '운동',
-        startDate: '2026-11-05',
-        endDate: null,
-        scheduledTime: null,
-        repeat: null,
-        visibility: null,
-        items: [],
-        categoryId: 1,
-        duplicateOfTodoId: null,
-      },
-    ],
-  }),
+  createTodoPlan(createPlannedTodo({ actionId: 'todo-1', title: '운동', scheduledTime: null })),
 );
 
-const emptyPlanDraft = createPlanReviewDraft(
-  voicePlanSchema.parse({
-    planId: DRAFT_ID,
-    source: 'voice-note',
-    omittedTodoCount: 0,
-    actions: [],
-  }),
-);
+const emptyPlanDraft = createPlanReviewDraft(createTodoPlan());
 
 async function renderVoiceNote(
   note: NonNullable<Parameters<typeof createSpokenVoiceNote>[0]>,
@@ -138,35 +111,18 @@ function findPosts(httpClient: ReturnType<typeof createHttpClientStub>, path: st
   return httpClient.post.mock.calls.filter(([postPath]) => postPath === path);
 }
 
-function createPlanTodoAction(overrides: Record<string, unknown>) {
-  return {
-    type: 'create-todo',
-    actionId: 'todo-1',
-    title: '운동',
-    startDate: '2026-11-05',
-    endDate: null,
-    scheduledTime: null,
-    repeat: null,
-    visibility: null,
-    items: [],
-    categoryId: null,
-    duplicateOfTodoId: null,
-    ...overrides,
-  };
-}
-
 /** 운동(정하지 않음)·회의(업무)·장보기(정하지 않음). 정하지 않은 카드는 기본 카테고리로 묶인다 */
 const planDraftWithThreeTodos = createPlanReviewDraft(
-  voicePlanSchema.parse({
-    planId: DRAFT_ID,
-    source: 'voice-note',
-    omittedTodoCount: 0,
-    actions: [
-      createPlanTodoAction({ actionId: 'todo-1', title: '운동' }),
-      createPlanTodoAction({ actionId: 'todo-2', title: '회의', categoryId: 2 }),
-      createPlanTodoAction({ actionId: 'todo-3', title: '장보기' }),
-    ],
-  }),
+  createTodoPlan(
+    createPlannedTodo({ actionId: 'todo-1', title: '운동', scheduledTime: null, categoryId: null }),
+    createPlannedTodo({ actionId: 'todo-2', title: '회의', scheduledTime: null, categoryId: 2 }),
+    createPlannedTodo({
+      actionId: 'todo-3',
+      title: '장보기',
+      scheduledTime: null,
+      categoryId: null,
+    }),
+  ),
 );
 
 describe('VoiceNoteRoute', () => {
@@ -699,7 +655,6 @@ describe('VoiceNoteRoute', () => {
       expect(analytics.trackEvent).toHaveBeenCalledWith('voice_plan_applied', {
         source: 'voice_note',
         todo_count: 3,
-        memo_count: 0,
         skipped_count: 0,
       });
     });

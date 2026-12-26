@@ -6,7 +6,7 @@ import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
 import { ParseError } from '@src/shared/errors/infra-error';
 import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 
-import type { PlannedAction } from '../domains/planned-action.model';
+import type { PlannedTodo } from '../domains/planned-action.model';
 import type { VoiceNoteDigestResult } from '../domains/voice-note-digest.model';
 import type {
   AppliedPlanResult,
@@ -100,7 +100,7 @@ export class VoiceApi {
       fallbackCategoryId,
     }: {
       source: VoicePlanSource;
-      actions: readonly PlannedAction[];
+      actions: readonly PlannedTodo[];
       fallbackCategoryId: number;
     },
     idempotencyKey: string,

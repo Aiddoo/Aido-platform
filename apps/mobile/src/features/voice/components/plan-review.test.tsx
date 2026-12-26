@@ -21,7 +21,7 @@ import { Controller, FormState, useForm } from 'react-hook-form';
 
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import type { PlannedTodo } from '../domains/planned-action.model';
-import { type VoicePlan, voicePlanIdSchema } from '../domains/voice-plan.model';
+import { type TodoPlan, voicePlanIdSchema } from '../domains/voice-plan.model';
 import { usePlanApply } from '../hooks/use-plan-apply';
 import {
   type PlanReviewFormValues,
@@ -49,7 +49,7 @@ const BIWEEKLY = createTodoAction({
   repeat: { frequency: 'WEEKLY', interval: 2, weekdays: ['TUE'], end: { type: 'NEVER' } },
 });
 
-const PLAN: VoicePlan = {
+const PLAN: TodoPlan = {
   planId: voicePlanIdSchema.parse('plan-1'),
   source: 'quick-voice',
   omittedTodoCount: 0,
@@ -63,7 +63,7 @@ function PlanReviewScreen({
   onValues,
   requestStore,
 }: {
-  plan?: VoicePlan;
+  plan?: TodoPlan;
   onValues?: (values: PlanReviewFormValues) => void;
   requestStore?: PlanApplyRequestStore;
 }) {
@@ -117,7 +117,7 @@ function PlanReviewScreen({
 }
 
 async function renderPlan(
-  plan?: VoicePlan,
+  plan?: TodoPlan,
   onValues?: (values: PlanReviewFormValues) => void,
   httpClient: ReturnType<typeof createHttpClientStub> = createHttpClientStub(),
   requestStore?: PlanApplyRequestStore,
@@ -209,7 +209,7 @@ describe('PlanReview', () => {
   });
 
   describe('같은 카테고리가 나뉘어 온 계획', () => {
-    const SPLIT_PLAN: VoicePlan = {
+    const SPLIT_PLAN: TodoPlan = {
       ...PLAN,
       actions: [
         createTodoAction({ actionId: 'a', title: '장보기', categoryId: 1 }),
