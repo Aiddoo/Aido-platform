@@ -59,7 +59,13 @@ async function renderDigest({ isStorageOpen = true }: { isStorageOpen?: boolean 
   });
   queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), createEntitlementSnapshot());
   // 이 기기는 동의한 것으로 알고, 거둔 것은 서버 답으로 안다
-  queryClient.setQueryData(CONSENT_QUERY_KEYS.detail(), createConsent(AGREED_CONSENT_DTO));
+  queryClient.setQueryData(
+    CONSENT_QUERY_KEYS.detail(),
+    createConsent({
+      aiDataSharingDecision: 'AGREED',
+      aiDataSharingConsentVersion: AI_DATA_SHARING_CONSENT.VERSION,
+    }),
+  );
   const voice = createVoiceNoteStorageFake();
   const di = createTestDi({
     ports: {
@@ -111,9 +117,7 @@ describe('useVoiceNoteDigest', () => {
     fireEvent.press(screen.getByTestId('ai-consent-later')).catch(() => undefined);
     await waitFor(() => expect(screen.queryByTestId('ai-consent-sheet')).toBeNull());
     const stoppedRequest = findNote()?.digestRequest;
-    httpClient.post.mockResolvedValueOnce(
-      fail(createApiError('AI_1311', { message: '동의 필요' })),
-    );
+    // 거절이 이 기기의 동의를 미응답으로 돌려, 다시 누르면 보내기 전에 묻는다
     httpClient.post.mockResolvedValueOnce(ok(createVoiceNoteDigestDto()));
     httpClient.patch.mockResolvedValue(ok(AGREED_CONSENT_DTO));
 
@@ -128,7 +132,7 @@ describe('useVoiceNoteDigest', () => {
     const sentKeys = httpClient.post.mock.calls.map(
       (call) => call[2]?.headers?.['Idempotency-Key'],
     );
-    expect(new Set(sentKeys)).toEqual(new Set([stoppedRequest?.idempotencyKey]));
+    expect(sentKeys).toEqual([stoppedRequest?.idempotencyKey, stoppedRequest?.idempotencyKey]);
   });
 
   it('차감되지 않은 실패면 글자를 그대로 두고 그 사실을 녹음에 남긴다', async () => {
