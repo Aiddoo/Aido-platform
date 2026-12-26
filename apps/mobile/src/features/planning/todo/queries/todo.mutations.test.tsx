@@ -7,6 +7,7 @@ import { fail, ok } from '@src/core/errors/result';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import '@src/shared/i18n/init';
+import type { AppQueryMeta } from '@src/shared/constants/query-meta';
 import type { DateKey } from '@src/shared/date/date-key';
 import {
   createHttpClientStub,
@@ -62,8 +63,8 @@ async function renderToggle() {
   const givenList = (date: DateKey, todos: Todo[]) =>
     queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date }), createTodoListResult({ todos }));
   // 관찰자가 없는 조회라 무효화돼도 다시 받지 않고 무효 표시만 남는다
-  const givenCached = (queryKey: readonly unknown[]) =>
-    queryClient.getQueryCache().build(queryClient, { queryKey });
+  const givenCached = (queryKey: readonly unknown[], meta?: AppQueryMeta) =>
+    queryClient.getQueryCache().build(queryClient, { queryKey, meta });
   const isInvalidated = (queryKey: readonly unknown[]) =>
     queryClient.getQueryState(queryKey)?.isInvalidated === true;
 
@@ -153,18 +154,27 @@ describe('useToggleTodoMutationOptions', () => {
       expect(isInvalidated(TODAY_MONTH_COMPLETIONS)).toBe(true);
     });
 
-    it('지난 날짜를 체크하면 그 해의 주간 달성 목록을 다시 부른다', async () => {
+    it.each([
+      {
+        title: '지난 날을 체크하면 그 해의 주간 기록만 다시 부른다',
+        date: YESTERDAY,
+        isRefreshed: true,
+      },
+      { title: '오늘을 체크하면 주간 기록을 다시 부르지 않는다', date: TODAY, isRefreshed: false },
+    ])('$title', async ({ date, isRefreshed }) => {
       // Given
       const { httpClient, givenList, givenCached, toggle, isInvalidated } = await renderToggle();
-      givenList(YESTERDAY, [createParentTodo({ id: 42, completed: false })]);
-      givenCached(['achievement', 'weekly-list', { year: 2026 }]);
+      givenList(date, [createParentTodo({ id: 42, completed: false })]);
+      givenCached(['other-feature', 2026], { refreshOnPastCompletionInYear: 2026 });
+      givenCached(['other-feature', 2025], { refreshOnPastCompletionInYear: 2025 });
       httpClient.patch.mockResolvedValue(respondWithTodo(42));
 
       // When
-      await toggle(42, true, YESTERDAY);
+      await toggle(42, true, date);
 
       // Then
-      expect(isInvalidated(['achievement', 'weekly-list', { year: 2026 }])).toBe(true);
+      expect(isInvalidated(['other-feature', 2026])).toBe(isRefreshed);
+      expect(isInvalidated(['other-feature', 2025])).toBe(false);
     });
   });
 });
