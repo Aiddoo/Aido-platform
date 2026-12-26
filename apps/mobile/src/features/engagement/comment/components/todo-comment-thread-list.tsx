@@ -507,11 +507,11 @@ function DoubleTapHint({ className }: { className?: string }) {
       className={className}
       image={<PulsingHeart />}
       description={t('hint.doubleTap')}
-      onClose={() => {
+      onDismiss={() => {
         complete();
         trackEvent('todo_comment_hint_dismissed', { kind: 'double_tap', reason: 'close' });
       }}
-      closeLabel={t('hint.dismiss')}
+      dismissLabel={t('hint.dismiss')}
     />
   );
 }

@@ -27,7 +27,7 @@
 | `isInvalid`         | `boolean`                 | `false` | 테두리와 이름을 빨강으로 바꾼다                                       |
 | `errorMessage`      | `string`                  | -       | 칸 아래 오류 문장. 나올 때 읽기 도구가 한 번 읽는다                   |
 | `hasErrorMessage`   | `boolean`                 | `true`  | 오류 문장 줄을 둘지. 비밀번호 규칙처럼 다른 안내가 대신 알리면 끈다   |
-| `rightContent`      | `ReactNode`               | -       | 칸 안 오른쪽(비밀번호 보기 버튼)                                      |
+| `right`             | `ReactNode`               | -       | 칸 안 오른쪽(비밀번호 보기 버튼)                                      |
 | `className`         | `string`                  | -       | 상자에 더하는 클래스                                                  |
 | `...TextInputProps` | -                         | -       | `keyboardType`, `autoComplete`, `submitBehavior` 등은 그대로 넘어간다 |
 

@@ -14,13 +14,13 @@ const BUTTON_RADIUS = 14;
 
 /** 모양(높이·둥근 모서리·여백)은 키보드에 맞춰 이 부품이 정한다 */
 interface KeyboardAdaptiveButtonProps extends Omit<ButtonProps, 'className' | 'size' | 'style'> {
-  /** 키보드를 따라 올라갈지. `KeyboardStickyView`의 같은 이름 prop으로 넘긴다 */
-  enabled?: boolean;
+  /** false면 키보드가 올라와도 제자리에 둔다 */
+  isSticky?: boolean;
 }
 
 export function KeyboardAdaptiveButton({
   children,
-  enabled = true,
+  isSticky = true,
   ...buttonProps
 }: KeyboardAdaptiveButtonProps) {
   const insets = useSafeAreaInsets();
@@ -55,7 +55,7 @@ export function KeyboardAdaptiveButton({
   }));
 
   return (
-    <KeyboardStickyView enabled={enabled}>
+    <KeyboardStickyView enabled={isSticky}>
       <Animated.View style={containerStyle}>
         {/* 키보드가 열리면 바깥 여백이 0이 되어 버튼 높이만 키보드 위를 덮는다. 바깥 여백은 애니메이션 중 매 프레임 바뀌므로 버튼만 잰다 */}
         <Animated.View

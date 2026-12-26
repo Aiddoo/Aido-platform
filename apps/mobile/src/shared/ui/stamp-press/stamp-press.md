@@ -17,9 +17,10 @@ import { StampPress } from '@src/shared/ui';
 </StampPress>;
 ```
 
+바깥 `Box`의 props를 그대로 받는다.
+
 | Prop           | 타입        | 기본값 | 설명                                      |
 | -------------- | ----------- | ------ | ----------------------------------------- |
 | children       | `ReactNode` | -      | 찍을 도장                                 |
 | delay          | `number`    | `0`    | 여러 도장을 차례로 찍을 때 늦출 시간(ms)  |
 | burstClassName | `string`    | -      | 퍼지는 테두리 모양(기본 main 둥근 테두리) |
-| className      | `string`    | -      | 바깥 상자 배치(예: `self-center`)         |

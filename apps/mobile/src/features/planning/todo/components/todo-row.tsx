@@ -284,7 +284,7 @@ function TodoRowProgress({ value, total, tone = 'surface' }: TodoProgressProps) 
     <HStack gap={6} align="center">
       <Meter
         value={value}
-        max={total}
+        maximum={total}
         tone={tone}
         className="w-10"
         accessibilityElementsHidden

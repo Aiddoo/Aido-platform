@@ -201,7 +201,7 @@ interface ProgressMeterProps {
 // 진행 화면과 새 기능 소개 데모가 같은 막대를 쓴다
 function TodoImportProgressMeter({ ratio }: ProgressMeterProps) {
   return (
-    <Meter value={Math.round(ratio * METER_MAX_PERCENT)} max={METER_MAX_PERCENT} size="medium" />
+    <Meter value={Math.round(ratio * METER_MAX_PERCENT)} maximum={METER_MAX_PERCENT} size="md" />
   );
 }
 TodoImportProgress.Meter = TodoImportProgressMeter;

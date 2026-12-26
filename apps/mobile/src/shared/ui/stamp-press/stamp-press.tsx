@@ -1,6 +1,6 @@
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
 import { cn } from '@src/shared/utils/cn';
-import { type ReactNode, useEffect } from 'react';
+import { type ComponentProps, type ReactNode, useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -44,7 +44,7 @@ function getStampPressStartProgress(isReducedMotion: boolean): number {
   return isReducedMotion ? 1 : 0;
 }
 
-export interface StampPressProps {
+export interface StampPressProps extends ComponentProps<typeof Box> {
   /** 처음 그릴 때 한 번 찍는다. 다시 찍으려면 쓰는 쪽이 key를 바꿔 새로 그린다. 도장 크기는 children이 정한다 */
   children: ReactNode;
   /** 여러 도장을 차례로 찍을 때 늦출 시간(ms) */
@@ -53,7 +53,6 @@ export interface StampPressProps {
   motion?: StampMotion;
   /** 퍼지는 테두리 모양. 기본은 main 색 둥근 테두리 */
   burstClassName?: string;
-  className?: string;
 }
 
 /** 도장이 쿵 찍히고 테두리가 한 번 퍼진다. transform·opacity만 UI 스레드에서 바꾸고, 사라지면 멈춘다 */
@@ -62,7 +61,7 @@ export function StampPress({
   delay = 0,
   motion = 'stamp',
   burstClassName,
-  className,
+  ...props
 }: StampPressProps) {
   const { spring, scale, rotateDeg, rotateTravelDeg } = STAMP_MOTIONS[motion];
   const isReducedMotion = useIsReduceMotionEnabled();
@@ -107,7 +106,7 @@ export function StampPress({
   }));
 
   return (
-    <Box className={className}>
+    <Box {...props}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, burstStyle]}>
         <Box className={cn('flex-1 rounded-full border-2 border-main', burstClassName)} />
       </Animated.View>

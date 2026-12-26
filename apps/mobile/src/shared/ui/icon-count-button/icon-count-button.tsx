@@ -23,6 +23,8 @@ type IconCountDisplay = 'capped' | 'compact';
 interface IconCountButtonProps extends Omit<ComponentProps<typeof PressableFeedback>, 'children'> {
   icon: ReactNode;
   count: number;
+  /** 보이는 글자가 숫자뿐이라 무엇을 하는 버튼인지 꼭 받는다 */
+  accessibilityLabel: string;
   countDisplay?: IconCountDisplay;
 }
 

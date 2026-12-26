@@ -68,18 +68,23 @@ function SettingsListGroupLabel({ label }: { label: string }) {
 
 const ARROW_ICON_SIZE = 18;
 
-interface SettingsListGroupItemProps extends Omit<
+interface SettingsListGroupItemBaseProps extends Omit<
   ComponentProps<typeof ListGroup.Item>,
   'children' | 'disabled'
 > {
   label: string;
   description?: string;
   icon?: ReactNode;
-  value?: ReactNode;
-  right?: ReactNode;
   isSelected?: boolean;
   isDisabled?: boolean;
 }
+
+/** `right`는 값과 화살표 자리를 통째로 바꿔 `value`와 함께 쓰지 않는다 */
+type SettingsListGroupItemSuffixProps =
+  | { value?: ReactNode; right?: never }
+  | { value?: never; right: ReactNode };
+
+type SettingsListGroupItemProps = SettingsListGroupItemBaseProps & SettingsListGroupItemSuffixProps;
 
 function SettingsListGroupItem({
   label,

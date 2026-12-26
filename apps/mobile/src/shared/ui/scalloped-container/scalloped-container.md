@@ -15,7 +15,8 @@ import { ScallopedContainer } from '@src/shared/ui';
 
 ## Props
 
+`Box`의 props를 바깥 요소로 넘긴다. 바깥 여백은 `className`으로 준다. 물결과 카드 면이 떨어지는 `gap`과 물결 폭을 재는 `onLayout`은 받지 않는다.
+
 | Prop       | 타입        | 설명                                    |
 | ---------- | ----------- | --------------------------------------- |
 | `children` | `ReactNode` | 카드 안 내용. 여백은 사용처에서 정한다. |
-| `testID`   | `string`    | 바깥 표면의 테스트 id                   |
