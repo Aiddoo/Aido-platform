@@ -15,11 +15,19 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 import { router } from 'expo-router';
 
 import VoiceNoteListScreen from '../../../../app/(app)/voice-notes/index';
-import { createSpokenVoiceNote, createVoiceNoteDigest } from './voice-note.fixtures';
+import { voiceNoteSchema } from '../domains/voice-note.model';
+import {
+  createSpokenVoiceNote,
+  createVoiceNoteDigest,
+  RELEASED_VOICE_NOTE_DRAFTS,
+} from './voice-note.fixtures';
 
 const ACCOUNT_ID = 'user-1';
 
-async function renderDraftList(notes: ReturnType<typeof createSpokenVoiceNote>[]) {
+async function renderDraftList(
+  notes: ReturnType<typeof createSpokenVoiceNote>[],
+  { isStorageOpen = true }: { isStorageOpen?: boolean } = {},
+) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockReturnValue(new Promise(() => undefined));
   const queryClient = createTestQueryClient({
@@ -35,6 +43,7 @@ async function renderDraftList(notes: ReturnType<typeof createSpokenVoiceNote>[]
       analytics,
       storage: createMemoryKeyValueStorage(),
       ...voice.ports,
+      ...(!isStorageOpen && { queryCacheStorage: null }),
     },
   });
   for (const note of notes) {
@@ -68,15 +77,15 @@ const DIGESTED = createSpokenVoiceNote({
 });
 
 describe('VoiceNoteListScreen', () => {
-  describe('말로 남긴 메모 목록', () => {
-    it('기기에 남은 초안을 보여 주고 정리 전인 메모만 정리 전이라고 표시한다', async () => {
+  describe('녹음 목록', () => {
+    it('기기에 남은 초안을 보여 주고 정리 전인 녹음만 정리 전이라고 표시한다', async () => {
       // When
       await renderDraftList([RECORDED, DIGESTED]);
 
       // Then
       expect(await screen.findAllByTestId('voice-note-draft')).toHaveLength(2);
       expect(within(getDraftRow('온보딩 회의')).queryByText('정리 전')).toBeNull();
-      expect(within(getDraftRow('말로 남긴 메모')).getByText('정리 전')).toBeOnTheScreen();
+      expect(within(getDraftRow('녹음')).getByText('정리 전')).toBeOnTheScreen();
     });
 
     it('초안을 누르면 그 초안의 화면을 한 번 연다', async () => {
@@ -103,7 +112,7 @@ describe('VoiceNoteListScreen', () => {
       await fireEvent(getDraftRow('온보딩 회의'), 'accessibilityAction', {
         nativeEvent: { actionName: 'delete' },
       });
-      await screen.findByText('이 메모를 삭제할까요?');
+      await screen.findByText('이 녹음을 삭제할까요?');
       await fireEvent.press(screen.getByRole('button', { name: '삭제' }));
 
       // Then
@@ -124,13 +133,53 @@ describe('VoiceNoteListScreen', () => {
       await fireEvent(await screen.findByTestId('voice-note-draft'), 'accessibilityAction', {
         nativeEvent: { actionName: 'delete' },
       });
-      await screen.findByText('이 메모를 삭제할까요?');
+      await screen.findByText('이 녹음을 삭제할까요?');
       await fireEvent.press(screen.getByRole('button', { name: '취소' }));
 
       // Then
-      await waitFor(() => expect(screen.queryByText('이 메모를 삭제할까요?')).toBeNull());
+      await waitFor(() => expect(screen.queryByText('이 녹음을 삭제할까요?')).toBeNull());
       expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, 'draft-digested')).not.toBeNull();
       expect(analytics.trackEvent).not.toHaveBeenCalled();
+    });
+
+    it('1.19.0까지가 남긴 녹음이 모두 보인다', async () => {
+      // Given
+      const released = Object.values(RELEASED_VOICE_NOTE_DRAFTS);
+
+      // When
+      await renderDraftList(released.map((note) => voiceNoteSchema.parse(note)));
+
+      // Then
+      expect(await screen.findAllByTestId('voice-note-draft')).toHaveLength(released.length);
+    });
+
+    it('길게 녹음하기를 누르면 권한을 확인한 뒤 시작한 곳을 실어 녹음 화면을 연다', async () => {
+      // Given
+      const { analytics } = await renderDraftList([]);
+
+      // When
+      await fireEvent.press(await screen.findByTestId('voice-note-list-record'));
+
+      // Then
+      await waitFor(() =>
+        expect(router.push).toHaveBeenCalledWith({
+          pathname: '/voice-notes/record',
+          params: { entry: 'voice_note_list' },
+        }),
+      );
+      expect(analytics.trackEvent).toHaveBeenCalledWith('voice_capture_start_tapped', {
+        mode: 'note',
+        entry: 'voice_note_list',
+      });
+    });
+
+    it('저장소를 열지 못한 실행이면 녹음이 없다고 말하지 않는다', async () => {
+      // When
+      await renderDraftList([], { isStorageOpen: false });
+
+      // Then
+      expect(await screen.findByTestId('voice-note-list-locked')).toBeOnTheScreen();
+      expect(screen.queryByTestId('voice-storage-empty')).toBeNull();
     });
   });
 });

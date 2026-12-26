@@ -47,12 +47,19 @@ async function renderVoiceStorage({
   return { di, files };
 }
 
+/** 줄의 메뉴와 같은 일을 하는 스크린 리더 동작으로 연다 */
+async function askToRemoveSound() {
+  fireEvent(await screen.findByTestId('voice-note-draft'), 'accessibilityAction', {
+    nativeEvent: { actionName: 'removeSound' },
+  }).catch(jest.fn());
+}
+
 describe('VoiceStorageScreen', () => {
   describe('녹음 저장 공간', () => {
-    it('확인을 누르면 녹음만 삭제하고 들은 내용과 요약은 남는다', async () => {
+    it('확인을 누르면 소리만 삭제하고 들은 내용과 요약은 남는다', async () => {
       // Given
       const { di, files } = await renderVoiceStorage();
-      fireEvent.press(await screen.findByTestId('voice-storage-remove')).catch(jest.fn());
+      await askToRemoveSound();
 
       // When
       await fireEvent.press(await screen.findByText('삭제'));
@@ -71,7 +78,7 @@ describe('VoiceStorageScreen', () => {
     it('확인 창에서 취소하면 아무것도 지우지 않는다', async () => {
       // Given
       const { files } = await renderVoiceStorage();
-      fireEvent.press(await screen.findByTestId('voice-storage-remove')).catch(jest.fn());
+      await askToRemoveSound();
 
       // When
       await fireEvent.press(await screen.findByText('취소'));
@@ -79,6 +86,19 @@ describe('VoiceStorageScreen', () => {
       // Then
       expect(files.hasFile(OWNER_DIRECTORY, 'draft-1-0.wav')).toBe(true);
       expect(screen.getByTestId('voice-storage-total')).toHaveTextContent('2.5 MB');
+    });
+
+    it('소리 모두 삭제를 확인하면 어느 녹음에도 속하지 않은 파일까지 지우고 녹음은 남긴다', async () => {
+      // Given
+      const { di, files } = await renderVoiceStorage({ hasOrphanFile: true });
+      fireEvent.press(await screen.findByTestId('voice-storage-remove-all')).catch(jest.fn());
+
+      // When
+      await fireEvent.press(await screen.findByText('삭제'));
+
+      // Then
+      await waitFor(() => expect(files.listFiles(OWNER_DIRECTORY)).toEqual([]));
+      expect(di.voiceNoteDraftRepository.findAll(ACCOUNT_ID)).toHaveLength(1);
     });
   });
 });
