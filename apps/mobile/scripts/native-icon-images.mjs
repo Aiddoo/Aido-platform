@@ -6,28 +6,22 @@ const TOOLBAR_ICON_SCALES = [1, 2, 3, 4];
 const TAB_ICONS = {
   todo: 'ic_tab_todo',
   'todo-selected': 'ic_tab_todo_selected',
-  memo: 'ic_tab_memo',
-  'memo-selected': 'ic_tab_memo_selected',
   mypage: 'ic_tab_mypage',
   'mypage-selected': 'ic_tab_mypage_selected',
 };
 
 const TOOLBAR_ICONS = {
   add: 'ic_plus',
-  ai: 'ic_ai',
   back: 'ic_arrow_back',
   bell: 'ic_duo_bell',
   'bell-unread': 'ic_bell_unread',
   block: 'ic_block',
   check: 'ic_checkmark',
-  'check-square': 'ic_check_square',
   close: 'ic_close',
   edit: 'ic_pen',
   flag: 'ic_flag',
   more: 'ic_more',
   'note-add': 'ic_note_add',
-  pin: 'ic_pin',
-  'pin-filled': 'ic_pin_filled',
   refresh: 'ic_refresh',
   search: 'ic_search',
   share: 'ic_share',

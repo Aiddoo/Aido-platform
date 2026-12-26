@@ -188,9 +188,9 @@ const RELEASED_VALUES = [
     name: 'coachmarkCompletedAtStoredValue',
     ...releasedValue(
       coachmarkCompletedAtStoredValue,
-      [{ accountId: 'user-1', kind: 'voice-note-start' }],
+      [{ accountId: 'user-1', kind: 'voice-note-mark' }],
       {
-        key: 'aido_coachmark_v1:user-1:voice-note-start',
+        key: 'aido_coachmark_v1:user-1:voice-note-mark',
         raw: SAVED_AT,
         value: SAVED_AT,
         area: 'device',

@@ -9,6 +9,8 @@ import { MyPageMenuItem } from '@src/features/identity/user/components/my-page-m
 import { MyPagePaneLayout } from '@src/features/identity/user/components/my-page-pane-layout';
 import { ProfileRow } from '@src/features/identity/user/components/profile-row';
 import { MyPageMenuNavigationProvider } from '@src/features/identity/user/hooks/use-my-page-menu-navigation';
+import { MemoExportRow } from '@src/features/notes/memo/components/memo-export-row';
+import { useHasExportableMemo } from '@src/features/notes/memo/hooks/use-has-exportable-memo';
 import { PushStatusValue } from '@src/features/notification/components/push-status-value';
 import { ActiveTodoImportValue } from '@src/features/planning/todo-import/components/active-todo-import-value';
 import { FriendCountValue } from '@src/features/social/friend/components/friend-count-value';
@@ -53,6 +55,7 @@ export function MyPageMenuPane() {
   const { t } = useTranslation(['user', 'settings', 'todoImport']);
   const { trackEvent } = useTrack();
   const isInviteAvailable = useIsInviteAvailable();
+  const hasExportableMemo = useHasExportableMemo();
   const isCompact = usePaneSizeClass() === 'compact';
 
   // 메뉴 이동처럼 연타 가드를 걸어 이동이 한 번인 연타를 한 번만 센다
@@ -116,6 +119,12 @@ export function MyPageMenuPane() {
               label={t('mypage.items.aiReports')}
               pathname="/reports"
             />
+            {hasExportableMemo && (
+              <>
+                <SettingsListGroup.Separator />
+                <MemoExportRow />
+              </>
+            )}
           </SettingsListGroup>
 
           <SettingsListGroup label={t('mypage.sections.settings')}>

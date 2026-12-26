@@ -23,8 +23,6 @@ export const createMemoSchema = z.object({
     .meta({ description: `메모 내용 (1-${MEMO_LIMITS.MAX_CONTENT_LENGTH}자)` }),
 });
 
-export type CreateMemoInput = z.infer<typeof createMemoSchema>;
-
 export const updateMemoSchema = z.object({
   content: z
     .string()
@@ -164,5 +162,3 @@ export const convertMemoToTodosSchema = z.object({
     .max(5, "최대 5개의 할 일까지 변환할 수 있습니다")
     .meta({ description: "생성할 할 일 목록 (1-5개)" }),
 });
-
-export type ConvertMemoToTodosInput = z.infer<typeof convertMemoToTodosSchema>;

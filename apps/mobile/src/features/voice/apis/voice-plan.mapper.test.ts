@@ -62,7 +62,6 @@ describe('toApplyActionPlanRequest', () => {
       source: 'quick-text',
       actions: plan.actions,
       fallbackCategoryId: 7,
-      sourceMemoId: null,
     });
 
     // Then

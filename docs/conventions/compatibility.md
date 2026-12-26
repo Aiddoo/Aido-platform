@@ -33,6 +33,10 @@
 - `POST /v1/todos/recurring`: 마지막 지원 앱 1.14.x. 내부는 `POST /v1/todos`의 `repeat`(매주 + 날짜까지)와 같은 경로다. 날짜 없음은 이 경로에서만 옛 코드 `SYS_0002`다. 지우는 기준은 7일 활성 사용자 중 1.14 이하가 5% 아래다. 릴리스마다 운영 읽기 전용(`User.lastSeenAppVersion`·`lastActiveAt`)으로 다시 본다. 2026-12-23 확인은 기준 위라 남긴다. 최소 지원 버전·강제 업데이트는 없다. 앱 버전 관리(`app-config/app-releases`)는 설정의 업데이트 확인이 읽는 스토어 최신 버전(`latestVersion`)만 둔다. 진행 중 반복 상한은 이 경로(메모 변환의 `isRecurring`, `repeatEnd`를 보내지 않은 AI 제안 수락도 같다)에서 `TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER_LEGACY`(300개)이고 거절 코드는 `TODO_0813`이다. 옛 앱이 `TODO_0842`를 몰라 `SYS_0001`로 보이기 때문이고, `TODO_0813`은 옛 서버도 이 경로에서 보내던 코드라 옛 앱에 전용 문구("카테고리 한도")가 있다. 새 경로의 30개는 그대로 `TODO_0842`다. `TODO_0812`와 `RECURRING_TODO_LIMITS.MAX_DAYS_RANGE`는 이 경로와 함께 지운다.
 - `GET /v1/ai/usage`: 마지막 지원 앱 1.14.x(1.15 앱은 안 쓴다). `/recurring`과 같은 기준으로 함께 판단한다.
 - `POST /v1/ai/parse-todo`: 마지막 지원 앱 1.14.x(1.15 앱은 `POST /v1/quick-plans`를 쓴다). 응답의 `meta`도 출시 계약이다. `/recurring`과 같은 기준으로 함께 판단한다.
+- `/v1/memos*` 가운데 하나 보기, 만들기, 고치기, 고정, 지우기, 한도 조회, `convert-to-todos`: 마지막 지원 앱 1.19.x. 2.0.0 앱에는 메모 화면이 없다. 지우는 기준은 `/recurring`과 같은 방법으로 본 7일 활성 중 1.19.x 이하인 사용자가 5% 아래다.
+- `GET /v1/memos`: 2.0.0 앱의 메모 내보내기도 읽는다. 내보내기를 뺀 앱이 나온 뒤, 그 앞 버전이 `/recurring`과 같은 기준 아래로 내려가면 지운다. 앱에서 먼저 빼고 서버를 지운다.
+- `POST /v1/ai/parse-memo`, 말하기 계획의 `CREATE_MEMO` 행동과 출처 `MEMO`: 마지막 지원 앱 1.19.x. 지우는 기준은 `/recurring`과 같은 방법으로 본 7일 활성 중 1.19.x 이하인 사용자가 5% 아래다.
+- `POST /v1/memos/:id/convert-to-todo`는 1.9.0, `PATCH /v1/memos/:id/reorder`는 1.14.2가 마지막 지원 앱이다. 지우는 기준은 `/recurring`과 같은 방법으로 본 7일 활성 중 그 버전 이하인 사용자가 5% 아래다.
 - `POST /v1/ai/parse-memo`의 `Idempotency-Key` 생략: 마지막 지원 앱 1.14.x. 헤더가 없으면 요청마다 차감한다. 1.15 앱은 항상 보낸다. 생략을 막는 것은 1.14.x 사용자가 사라진 뒤에 판단한다.
 - `POST /v1/memos`의 `Idempotency-Key` 생략: 출시 앱 1.15.1 이하와 서버 안 음성 계획 저장 경로(`PlanMemoWriterPort`). 헤더가 없으면 요청마다 메모를 만든다. 1.15.2 앱은 새 메모 저장마다 보내고, 같은 키로 글이 다르면 409 `MEMO_2004`다. 앱 쪽 생략을 막는 것은 1.15.1 이하 사용자가 사라진 뒤에 판단하고, 음성 계획 경로는 계속 키 없이 만든다.
 - 메모 변환의 `isRecurring`·`recurrence`: 마지막 지원 앱 1.14.x. 서버가 Presentation에서 같은 `repeat`로 바꾼다. `/recurring`과 같은 기준으로 함께 판단한다.

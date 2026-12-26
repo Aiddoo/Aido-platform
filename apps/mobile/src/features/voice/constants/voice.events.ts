@@ -5,12 +5,12 @@ import type { VoiceCaptureFailureReason } from '../domains/voice-capture.model';
 import type { VoicePlanFailure } from '../domains/voice.error';
 
 export type VoiceCaptureMode = 'quick' | 'note';
-export type VoiceCaptureEntry = 'add_todo_sheet' | 'memo_tab' | 'quick_voice_upgrade';
+export type VoiceCaptureEntry = 'add_todo_sheet' | 'quick_voice_upgrade';
 export type VoiceCaptureOutcome = 'completed' | 'cancelled' | 'empty' | 'upgraded';
 export type VoiceDurationBucket = 'lt_30s' | '30s_3m' | '3m_10m' | '10m_30m';
 
 /** 계획을 만든 흐름. 제목·내용은 이벤트에 싣지 않는다 */
-export type VoicePlanAnalyticsSource = 'quick_voice' | 'quick_text' | 'voice_note' | 'memo';
+export type VoicePlanAnalyticsSource = 'quick_voice' | 'quick_text' | 'voice_note';
 
 /** 말한 내용·전사 글자는 어떤 이벤트에도 싣지 않는다. 길이는 구간으로만 남긴다 */
 declare module '@src/shared/analytics/event-map' {
@@ -58,8 +58,8 @@ declare module '@src/shared/analytics/event-map' {
       todo_count: number;
       memo_count: number;
       duplicate_count: number;
-      /** 서버가 알려 준 차감 여부. 성공해도 false일 수 있고, 메모 나누기 응답에는 없다 */
-      charged?: boolean;
+      /** 서버가 알려 준 차감 여부. 성공해도 false일 수 있다 */
+      charged: boolean;
     };
     voice_plan_failed: {
       source: AnalyticsSource<VoicePlanAnalyticsSource>;

@@ -84,9 +84,8 @@ async function renderCreateSheet(routeParams: Record<string, string> = {}) {
   );
   const speechRecognizer = createSpeechRecognizerStub();
   const analytics = createAnalyticsStub();
-  const onMemoChanged = jest.fn();
 
-  await renderScreen(<TodoCreateBottomSheet onMemoChanged={onMemoChanged} />, {
+  await renderScreen(<TodoCreateBottomSheet />, {
     withLocalDate: true,
     withOverlay: true,
     di: createTestDi({

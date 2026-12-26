@@ -39,11 +39,6 @@ describe('getVoicePlanFailure', () => {
       cause: 'key-conflict',
     },
     {
-      name: '원본 메모 없음',
-      error: createApiError('MEMO_2001', { message: '' }),
-      cause: 'source-memo-missing',
-    },
-    {
       name: '메모 개수 한도',
       error: createApiError('MEMO_2003', { message: '' }),
       cause: 'memo-limit',

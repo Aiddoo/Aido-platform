@@ -101,7 +101,7 @@ Reanimated의 `duration`·`delay`는 `ANIMATION` 상수(`shared/constants/animat
 | `ANIMATION.delayMs.short` / `medium` / `long` | 50 / 100 / 200ms | 지연                                                                             |
 
 - 250ms는 네 곳이 뜻이 달라 토큰으로 묶지 않는다: 루트 Stack 화면 전환(`auth-gate-layout`), `Steps` 뒤로·체크 슬롯 spring(`steps-motion`), 카테고리 행 끝 나타남(`category-list`), 날씨 일별 예보 행 자리 옮김(`daily-forecast`).
-- 토큰 밖 값: `KeyboardAdaptiveButton`은 키보드에 붙는 움직임에 맞춘 자기 상수, 메모 스크롤 위젯(`scroll-progress-widget`)은 옛 위젯 시간(400·250)을 옮긴 값이다.
+- 토큰 밖 값: `KeyboardAdaptiveButton`은 키보드에 붙는 움직임에 맞춘 자기 상수이다.
 
 ## 한도·프리미엄·AI 안내
 
@@ -132,10 +132,11 @@ Reanimated의 `duration`·`delay`는 `ANIMATION` 상수(`shared/constants/animat
 | 할 일 다 함 배너, 발자국 축하                                                                            | 닫음 / 축하함                                                                | 다음 날 / 다음 단계 | 계정          |
 | 기기 음성 모델 제안                                                                                      | 거절                                                                         | 다시 안 뜬다        | 계정 × 언어   |
 | 캘린더 가져오기 카드(할 일이 없는 계정)                                                                  | X, 할 일이 생김                                                              | 다시 안 뜬다        | 계정          |
+| 메모 내보내기 카드(1.19.x까지 쓴 메모가 있는 계정)                                                       | X                                                                            | 다시 안 뜬다        | 계정          |
 | 스토어 리뷰                                                                                              | 요청함                                                                       | OS 정책 + 앱 간격   | 계정          |
 
 - 스쳐 지나간 코치마크는 본 것으로 세지 않는다.
-- 말풍선은 지금 쓸 것(입력 칩, 첫 메모)을 가리지 않는다. 대상 옆에 자리가 좁으면 제목 없이 설명 한 문장만 쓰고, 자세한 안내는 연 화면이 맡는다.
+- 말풍선은 지금 쓸 것(입력 칩)을 가리지 않는다. 대상 옆에 자리가 좁으면 제목 없이 설명 한 문장만 쓰고, 자세한 안내는 연 화면이 맡는다.
 - 한 화면에 코치마크는 하나다. 작성 창은 음성 시작이 먼저고, 그 안내가 보인 창에서는 제목 날짜 읽기를 띄우지 않고 다음에 연 창에서 띄운다. 네이티브 헤더 버튼에는 말풍선을 붙일 수 없어 검색은 새 기능 소개와 검색 첫 화면 안내가 맡는다.
 - 스크롤 안 대상(피드 맨 아래 AI 제안 입구)은 탭 막대 위에 다 보일 때만 연다(`onScreenTargetRef`). 피드가 움직이는 동안 내렸다가 멈춘 자리에서 다시 잰다.
 - 기간 규칙은 각 모델에 두고 사실로 이름 지으며(`isPromptSnoozed`, `isInActivationWindow`) 상수 이름에 단위를 넣는다(`PUSH_PROMPT_SNOOZE_DAYS`).

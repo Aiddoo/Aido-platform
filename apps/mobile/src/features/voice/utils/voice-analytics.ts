@@ -28,7 +28,6 @@ const ANALYTICS_SOURCE = {
   'quick-voice': 'quick_voice',
   'quick-text': 'quick_text',
   'voice-note': 'voice_note',
-  memo: 'memo',
 } as const satisfies Record<VoicePlanSource, VoicePlanAnalyticsSource>;
 
 export function toAnalyticsSource(source: VoicePlanSource) {

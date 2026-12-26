@@ -96,8 +96,6 @@ function signIn(role) {
     call('GET', '/v1/todos?size=200', token).items.filter((todo) => todo.title === title);
   const commentsOn = (todoId) =>
     call('GET', '/v2/todos/' + todoId + '/comments', token).items.map((thread) => thread.comment);
-  const memosContaining = (text) =>
-    call('GET', '/v1/memos?size=50', token).items.filter((memo) => memo.content.includes(text));
   const inbox = () => call('GET', '/v1/notifications/inbox', token).notifications;
 
   return {
@@ -183,13 +181,6 @@ function signIn(role) {
           ),
         '댓글 ' + commentId + '의 내 좋아요가 ' + isLiked + '인 것',
       ),
-
-    waitForMemo: (text) => poll(() => memosContaining(text)[0] || null, '메모 "' + text + '"'),
-    removeMemosContaining: (text) => {
-      for (const memo of memosContaining(text)) {
-        call('DELETE', '/v1/memos/' + memo.id, token, undefined, [404]);
-      }
-    },
 
     waitForNotification: (type) =>
       poll(

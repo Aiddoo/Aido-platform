@@ -50,12 +50,7 @@
     "offline": "You can try again once you're connected to the internet.",
     "kept": "What we heard is still here."
   },
-  "start": {
-    "label": "Make a voice note",
-    "shortLabel": "Voice note"
-  },
   "coach": {
-    "noteStart": "Record a meeting or class to get a summary and to-dos",
     "keyPoint": {
       "title": "Tap a time to hear that part",
       "description": "The flag shows a moment you marked while recording."
@@ -95,7 +90,7 @@
     "failedDescription": "Everything so far is saved. Resume recording or summarize what we have.",
     "failedEmptyDescription": "We haven't heard anything yet. Resume recording or close this screen.",
     "leaveTitle": "Finish recording?",
-    "leaveDescription": "What we heard stays in the Memos tab.",
+    "leaveDescription": "What we heard stays on this device.",
     "leaveConfirm": "Finish",
     "leaveCancel": "Keep recording",
     "finishEmptyTitle": "We haven't heard anything yet",
@@ -146,13 +141,11 @@
     "deleteDescription": "Deletes the summary, what we heard, and the audio from this device. This can't be undone.",
     "notFound": "This voice note isn't available right now",
     "notFoundDescription": "It may have been deleted",
-    "goToMemos": "Go to memos",
     "goToTodos": "See to-dos"
   },
   "drafts": {
     "title": "Voice notes",
     "notDigested": "Not summarized",
-    "viewAll": "View all {{amount}}",
     "empty": "No voice notes yet",
     "open": "Open",
     "loadFailed": "Couldn't load your voice notes"

@@ -43,7 +43,7 @@ import { Popover, PressableFeedback } from 'heroui-native';
 
 `placement` 쪽에 자리가 없어 상태바나 홈 표시줄과 겹치면 반대쪽으로 뒤집는다. 양쪽 다 모자라면 자리가 더 많은 쪽이다. 판단은 `getHintPlacement` 한 곳이다.
 
-기본 간격은 `HINT_OFFSET`이다. 옆 요소를 건너 펴려면 호출부가 건너뛸 거리에 이 값을 더해 `offset`으로 넘긴다(메모 화면).
+기본 간격은 `HINT_OFFSET`이다.
 
 네이티브 시트(`BottomSheet`·`KeyboardBottomSheet`) 안의 대상은 `measure`가 시트 안 좌표를 주므로, `HintPopoverContent`가 시트의 화면 위치를 더해 대상 자리를 고친다. 시트 안에 heroui `Popover`를 직접 그리지 않고 `HintPopoverContent`를 쓴다.
 

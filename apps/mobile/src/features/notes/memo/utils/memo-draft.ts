@@ -1,22 +1,17 @@
-import { createDraftKey } from '@src/shared/draft/draft.model';
+import type { DraftService } from '@src/shared/draft/draft.service';
 
-import { memoCreateRequestDraftSchema, memoDraftSchema } from '../schemas/memo-draft.schema';
+import { type MemoDraft, memoDraftSchema } from '../domains/memo-draft.model';
 
-export function createMemoDraftKey({ userId, memoId }: { userId: string; memoId?: number }) {
-  return createDraftKey({
-    ownerId: userId,
-    scope: 'memo',
-    target: memoId == null ? ['create'] : ['edit', memoId],
+/** 출시된 앱이 초안을 저장한 이름이다. 바꾸면 업데이트 전에 쓰던 글을 찾지 못한다 */
+const MEMO_DRAFT_SCOPE = 'memo';
+
+export function findMemoDrafts(
+  drafts: Pick<DraftService, 'restoreAll'>,
+  accountId: string,
+): MemoDraft[] {
+  return drafts.restoreAll({
+    ownerId: accountId,
+    scope: MEMO_DRAFT_SCOPE,
     schema: memoDraftSchema,
-  });
-}
-
-/** 응답을 받지 못한 새 메모 저장의 키. 앱을 다시 켜고 다시 저장해도 같은 키를 보내야 메모가 하나만 생긴다 */
-export function createMemoCreateRequestDraftKey({ userId }: { userId: string }) {
-  return createDraftKey({
-    ownerId: userId,
-    scope: 'memo-create-request',
-    target: ['create'],
-    schema: memoCreateRequestDraftSchema,
   });
 }

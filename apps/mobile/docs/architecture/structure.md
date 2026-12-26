@@ -27,20 +27,20 @@ src/
 
 최상위는 서버 모듈과 같은 이름의 영역이다. 화면과 데이터가 같으면 한 기능이다.
 
-| 영역                             | 기능                                                                                        |
-| -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `identity`                       | `auth`, `user`, `preference`, `consent`                                                     |
-| `planning`                       | `todo`, `category`, `todo-import`(캘린더 가져오기, 3층), `composer`(여러 기능을 조립해 4층) |
-| `notes`                          | `memo`(기준 기능)                                                                           |
-| `social`                         | `friend`, `invite`, `nudge`, `moderation`                                                   |
-| `engagement`                     | `comment`                                                                                   |
-| `insights`                       | `achievement`, `report`                                                                     |
-| `assistant`                      | `suggestion`                                                                                |
-| `billing`                        | `subscription`(결제·권한·한도의 단일 입구, 다른 기능의 한도 캐시 반영도 여기)               |
-| `support`                        | `inquiry`                                                                                   |
-| `app-config`                     | `app-version`, `whats-new`                                                                  |
-| `device`                         | `widget`, `app-icon`, `store-review`, `activation`, `coachmark`                             |
-| `voice`·`notification`·`weather` | 영역이 곧 기능이라 한 단계다. 안쪽 파일은 엔티티 접두사로 나눈다                            |
+| 영역                             | 기능                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `identity`                       | `auth`, `user`, `preference`, `consent`                                                                |
+| `planning`                       | `todo`, `category`(기준 기능), `todo-import`(캘린더 가져오기, 3층), `composer`(여러 기능을 조립해 4층) |
+| `notes`                          | `memo`(내보내기만)                                                                                     |
+| `social`                         | `friend`, `invite`, `nudge`, `moderation`                                                              |
+| `engagement`                     | `comment`                                                                                              |
+| `insights`                       | `achievement`, `report`                                                                                |
+| `assistant`                      | `suggestion`                                                                                           |
+| `billing`                        | `subscription`(결제·권한·한도의 단일 입구, 다른 기능의 한도 캐시 반영도 여기)                          |
+| `support`                        | `inquiry`                                                                                              |
+| `app-config`                     | `app-version`, `whats-new`                                                                             |
+| `device`                         | `widget`, `app-icon`, `store-review`, `activation`, `coachmark`                                        |
+| `voice`·`notification`·`weather` | 영역이 곧 기능이라 한 단계다. 안쪽 파일은 엔티티 접두사로 나눈다                                       |
 
 새 기능을 둘 곳은 이 순서로 정한다.
 
@@ -127,7 +127,7 @@ features/{area}/{feature}/
 - 표에 없는 기능은 층이 정해질 때까지 import하지 않는다. 새 기능은 층 표와 dependency-cruiser 설정에 함께 더한다.
 - `di-context`의 `use{X}` 훅은 돌려주는 값의 주인 기능을 import한 것으로 센다.
 - `device/*`는 묶음일 뿐 한 층이 아니다. 실제로 보는 대상에 맞춰 둔다(`activation`은 할 일·알림·초대를 읽어 4층, `app-icon`은 1층).
-- 다른 기능의 `apis/`는 가져오지 않는다. 순수 변환인 `planning/todo/apis/todo-repeat.mapper.ts`, `planning/todo/apis/todo.mapper.ts`(메모 옮기기의 `toCreateTodoRequest`, 할 일 고치기 시트의 `toTodoFormValues`), `billing/subscription/apis/entitlement.mapper.ts`만 예외다.
+- 다른 기능의 `apis/`는 가져오지 않는다. 순수 변환인 `planning/todo/apis/todo-repeat.mapper.ts`, `planning/todo/apis/todo.mapper.ts`(할 일 고치기 시트의 `toTodoFormValues`), `billing/subscription/apis/entitlement.mapper.ts`만 예외다.
 - `app/` 파일은 모두 route라 공용 파일을 옆에 둘 수 없다. 두 route가 같은 조립을 쓰면 route에서 export하지 않고 컴포넌트로 둔다. 한 기능의 조각만 조립하면 그 기능의 `components/`(`notification/components/weather-notification-settings.tsx`), 여러 기능을 조립하면 `bootstrap/navigation/`(`my-page-stack.tsx`, `subscription-checkout.tsx`)이다.
 - 테스트 도구(`src/testing/`)는 조립을 위해 위층을 볼 수 있다. 층 규칙은 운영 코드에만 걸린다.
 
@@ -136,7 +136,7 @@ features/{area}/{feature}/
 | 위 층이 필요한 이유                          | 끊는 방법                                                                                                                                                                                                                                                                                                                                 |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 화면 조각을 함께 보여 줌                     | **슬롯.** `app/`이 조립해 `ReactNode`나 컴포넌트를 prop으로 넘긴다(`ProfileRow`의 `tierChip`)                                                                                                                                                                                                                                             |
-| 위 층 값이나 동작이 필요함                   | **인자.** 호출한 쪽이 값·콜백을 인자, prop, 생성자 포트로 넘긴다(`PlanReview`의 `onMemoChanged`)                                                                                                                                                                                                                                          |
+| 위 층 값이나 동작이 필요함                   | **인자.** 호출한 쪽이 값·콜백을 인자, prop, 생성자 포트로 넘긴다(`QuickVoiceReview`의 `onApplied`)                                                                                                                                                                                                                                        |
 | 다른 기능의 캐시를 갱신                      | **캐시 meta.** 대상이 정해졌으면 그 기능이 내보낸 cache helper를 부른다. 대상이 여럿이거나 helper를 부르면 두 기능이 서로 import하게 되면 아래 층이 무효화하고 위 층 쿼리가 `meta.refreshOn*`로 신청한다(`refreshOnTodoChange`, `refreshOnPremiumChange`, AI 동의 → 제안의 `refreshOnAiConsentChange`). 남의 `all` 키는 무효화하지 않는다 |
 | 캐시 밖에서 알리거나 받는 쪽이 정해지지 않음 | **이벤트.** `core/events`(`notifications-changed`, `session-confirmed`, `session-expired`, `todo-created`, `todo-completion-changed`)                                                                                                                                                                                                     |
 

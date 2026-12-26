@@ -93,7 +93,7 @@ src/shared/i18n/
 
 - **언어 레지스트리** `app-locales.ts`: 언어마다 `{ nativeName, intlLocale, speechLocale, pickerLocale }`를 두고 `satisfies Record<SupportedLocale, AppLocaleConfig>`를 건다. 언어 매핑을 다른 곳에 흩어 두지 않는다. 컴포넌트는 `useLocaleContext()`(`shared/hooks`)로 읽고, React 밖은 `APP_LOCALES[language]`·`getTimePickerLocale`·`toLanguageOfIntlLocale`을 쓴다. 카탈로그 묶음 `resources.ts`도 `satisfies Record<SupportedLocale, …>`다.
 - `fallbackLng`는 `@aido/api/vocabulary`의 `FALLBACK_LOCALE`(`'en'`)이다.
-- **언어 선택**: 저장 값(`'system'|'ko'|'en'`, `aido_language`)과 `LanguageProvider`의 `useLanguage()`(`resolvedLanguage`)가 i18n과 단방향으로 동기화한다. `'system'`은 `useLocales()`를 구독해 기기 언어 변경도 반영한다. 기기 언어가 한국어면 `ko`, 그 밖과 감지 실패는 `en`이다(`resolveSupportedLocale`, `@aido/api/vocabulary`). 화면: `app/(app)/(tabs)/(me,memos,todos)/settings/language.tsx`.
+- **언어 선택**: 저장 값(`'system'|'ko'|'en'`, `aido_language`)과 `LanguageProvider`의 `useLanguage()`(`resolvedLanguage`)가 i18n과 단방향으로 동기화한다. `'system'`은 `useLocales()`를 구독해 기기 언어 변경도 반영한다. 기기 언어가 한국어면 `ko`, 그 밖과 감지 실패는 `en`이다(`resolveSupportedLocale`, `@aido/api/vocabulary`). 화면: `app/(app)/(tabs)/(me,todos)/settings/language.tsx`.
 - 네임스페이스는 `resources.ts`가 정본이다. 기능별과 횡단 4개(`common`, `errors`, `validation`, `settings`). 파일은 kebab-case(`voice-plan.json`), namespace는 camelCase(`voicePlan`)다.
 
 ### 언어를 추가하려면
@@ -149,7 +149,7 @@ toast.error(t('friend:toast.sendFailed'));
 | 개념                         | ko                                | en                                      | 쓰지 않는 말                   |
 | ---------------------------- | --------------------------------- | --------------------------------------- | ------------------------------ |
 | 할 일 / 하위 할 일           | 할 일 / 하위 할 일                | to-do / subtask                         | 투두, 일정 / 항목, 세부 항목   |
-| 메모 탭의 글                 | 메모                              | memo                                    | note                           |
+| 1.19.x까지 쓴 메모           | 메모                              | memo                                    | note                           |
 | 긴 녹음 기능                 | 말로 메모하기 / 말로 남긴 메모    | Voice notes                             | 음성 메모                      |
 | 말로 할 일 만들기            | 말로 할 일 만들기                 | Speak to add                            | 음성 입력                      |
 | 받아쓰기 입력                | 말로 입력                         | Dictate                                 | 음성으로 입력                  |

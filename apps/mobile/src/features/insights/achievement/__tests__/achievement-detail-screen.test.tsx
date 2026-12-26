@@ -20,7 +20,7 @@ import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Redirect } from 'expo-router';
 
-import AchievementDetailRoute from '../../../../../app/(app)/(tabs)/(me,memos,todos)/achievements/[year]/[week]';
+import AchievementDetailRoute from '../../../../../app/(app)/(tabs)/(me,todos)/achievements/[year]/[week]';
 import { createWeeklyAchievementDto } from './achievement.fixtures';
 
 // 서울 2026-11-25 수요일 12:00
@@ -78,7 +78,7 @@ describe('AchievementDetailRoute', () => {
   it('이미지 공유를 못 하는 기기는 상장을 찍지 않고 알린다', async () => {
     // Given
     const { systemShare } = await renderDetail({ params: { year: '2026', week: '47' } });
-    systemShare.isImageShareAvailable.mockResolvedValue(false);
+    systemShare.isFileShareAvailable.mockResolvedValue(false);
     await screen.findByText('아깝다 한 끗');
 
     // When
@@ -87,7 +87,7 @@ describe('AchievementDetailRoute', () => {
     });
 
     // Then
-    await waitFor(() => expect(systemShare.isImageShareAvailable).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(systemShare.isFileShareAvailable).toHaveBeenCalledTimes(1));
     expect(systemShare.shareImage).not.toHaveBeenCalled();
   });
 

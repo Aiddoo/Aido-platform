@@ -31,11 +31,7 @@ import { VoiceNoteToolbar } from './voice-note-toolbar';
 
 const SCAN_PREVIEW_SENTENCES = 12;
 
-interface VoiceNoteDigestProps {
-  onMemoChanged: () => void;
-}
-
-export function VoiceNoteDigest({ onMemoChanged }: VoiceNoteDigestProps) {
+export function VoiceNoteDigest() {
   const { t } = useTranslation(['voiceNote', 'ai']);
   const accountId = useSuspenseMyAccountId();
   const [draftId] = useVoiceNoteDraftId();
@@ -49,7 +45,7 @@ export function VoiceNoteDigest({ onMemoChanged }: VoiceNoteDigestProps) {
   return (
     <VStack flex={1} gap={12} className="pb-3">
       <Stack.Screen options={{ title: t('digest.readyTitle') }} />
-      <VoiceNoteToolbar onMemoChanged={onMemoChanged} />
+      <VoiceNoteToolbar />
       <SentenceCaptionList sentences={note.sentences} className="min-h-24 flex-1" />
       {failure != null && <VoiceNoteDigest.Failure failure={failure} />}
       {(failure == null || canRetryPlanFailure(failure.cause)) && (

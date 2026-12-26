@@ -3,7 +3,7 @@ import type { TextInputInstance, TextInputProps } from 'react-native';
 
 import type { TextRange } from '../text-highlighter/text-highlighter.geometry';
 
-export type TextAreaVariant = 'filled' | 'plain' | 'bare' | 'title' | 'row';
+export type TextAreaVariant = 'filled' | 'plain' | 'title' | 'row';
 
 export interface TextAreaProps extends Omit<
   TextInputProps,

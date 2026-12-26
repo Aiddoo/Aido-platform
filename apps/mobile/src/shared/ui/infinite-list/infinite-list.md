@@ -12,7 +12,7 @@ import { InfiniteList } from '@src/shared/ui';
 const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } =
   useSuspenseInfiniteQuery(options);
 // 당겨서 새로고침은 기능의 cache helper(`refresh{Feature}`)가 다시 받는다
-const [isRefreshing, handleRefresh] = useRefresh(() => refreshMemos(queryClient));
+const [isRefreshing, handleRefresh] = useRefresh(() => refreshNotifications(queryClient));
 
 <InfiniteList
   data={data}

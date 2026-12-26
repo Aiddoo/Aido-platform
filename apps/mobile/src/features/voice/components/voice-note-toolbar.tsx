@@ -31,11 +31,7 @@ const VOICE_NOTE_TOOLBAR_ICON = {
 /** 메모만 저장할 때 넘기는 값. 메모는 카테고리를 쓰지 않아 저장 요청에 실리지 않는다 */
 const UNUSED_CATEGORY_ID = 0;
 
-interface VoiceNoteToolbarProps {
-  onMemoChanged: () => void;
-}
-
-export function VoiceNoteToolbar({ onMemoChanged }: VoiceNoteToolbarProps) {
+export function VoiceNoteToolbar() {
   const { t } = useTranslation(['voiceNote', 'common']);
   const { trackEvent } = useTrack();
   const accountId = useSuspenseMyAccountId();
@@ -43,10 +39,8 @@ export function VoiceNoteToolbar({ onMemoChanged }: VoiceNoteToolbarProps) {
   const note = useCurrentVoiceNote(accountId);
   const storage = useVoiceNoteStorageService();
   const confirmBottomSheet = useConfirmBottomSheet();
-  const closeScreen = useGoBack({ fallbackHref: '/memo' });
-  const { saveMemo, canSaveMemo, isMemoSaved, isSavingMemo } = useSuspenseVoiceNoteSaveMemo({
-    onMemoChanged,
-  });
+  const closeScreen = useGoBack({ fallbackHref: '/feed' });
+  const { saveMemo, canSaveMemo, isMemoSaved, isSavingMemo } = useSuspenseVoiceNoteSaveMemo();
   const saveMemoLabel = isMemoSaved ? t('result.memoSaved') : t('result.saveMemo');
 
   const handleDelete = async () => {
@@ -88,11 +82,7 @@ export function VoiceNoteToolbar({ onMemoChanged }: VoiceNoteToolbarProps) {
   );
 }
 
-interface UseVoiceNoteSaveMemoOptions {
-  onMemoChanged: () => void;
-}
-
-function useSuspenseVoiceNoteSaveMemo({ onMemoChanged }: UseVoiceNoteSaveMemoOptions) {
+function useSuspenseVoiceNoteSaveMemo() {
   const accountId = useSuspenseMyAccountId();
   const [draftId] = useVoiceNoteDraftId();
   const note = useCurrentVoiceNote(accountId);
@@ -100,7 +90,6 @@ function useSuspenseVoiceNoteSaveMemo({ onMemoChanged }: UseVoiceNoteSaveMemoOpt
   const idGenerator = useIdGenerator();
   const mutation = useMutation(
     useApplyActionPlanMutationOptions({
-      onMemoChanged,
       onSaved: () => {
         const latest = drafts.find(accountId, draftId);
         if (latest != null) {
@@ -139,7 +128,6 @@ function useSuspenseVoiceNoteSaveMemo({ onMemoChanged }: UseVoiceNoteSaveMemoOpt
     mutation.mutate(
       {
         source: 'voice-note',
-        sourceMemoId: null,
         actions: [memo],
         fallbackCategoryId: UNUSED_CATEGORY_ID,
         skippedCount: 0,

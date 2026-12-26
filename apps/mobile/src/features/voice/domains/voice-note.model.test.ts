@@ -16,7 +16,6 @@ const createPlanDraftWithActions = (actions: unknown[]) =>
     voicePlanSchema.parse({
       planId: 'draft-1',
       source: 'voice-note',
-      sourceMemoId: null,
       omittedTodoCount: 0,
       actions,
     }),
@@ -318,7 +317,6 @@ describe('VoiceNotePolicy', () => {
     const emptyPlan = voicePlanSchema.parse({
       planId: 'draft-1',
       source: 'voice-note',
-      sourceMemoId: null,
       omittedTodoCount: 0,
       actions: [],
     });

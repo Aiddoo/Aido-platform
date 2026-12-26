@@ -8,7 +8,7 @@ export default function VoiceNoteListScreen() {
       <ReadableContent flex={1}>
         <QueryErrorBoundary fallback={VoiceNoteDraftList.Error}>
           <Suspense fallback={<VoiceNoteDraftList.Loading />}>
-            <VoiceNoteDraftList.All />
+            <VoiceNoteDraftList />
           </Suspense>
         </QueryErrorBoundary>
       </ReadableContent>

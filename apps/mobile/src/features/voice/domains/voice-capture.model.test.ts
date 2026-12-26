@@ -9,7 +9,6 @@ describe('VoiceCapturePolicy', () => {
     const plan = voicePlanSchema.parse({
       planId: 'plan-1',
       source: 'quick-voice',
-      sourceMemoId: null,
       actions: [],
       omittedTodoCount: 0,
     });
@@ -719,7 +718,6 @@ describe('VoiceCapturePolicy', () => {
           plan: voicePlanSchema.parse({
             planId: 'plan-1',
             source: 'quick-voice',
-            sourceMemoId: null,
             actions: [],
             omittedTodoCount: 0,
           }),
@@ -804,7 +802,6 @@ describe('VoiceCapturePolicy', () => {
     const plan = voicePlanSchema.parse({
       planId: 'plan-1',
       source: 'quick-voice',
-      sourceMemoId: null,
       actions: [],
       omittedTodoCount: 0,
     });

@@ -3,7 +3,6 @@ import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { toUser } from '@src/features/identity/user/apis/user.mapper';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
-import { MEMO_QUERY_KEYS } from '@src/features/notes/memo/queries/memo-query-keys';
 import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
 import { createTestQueryClient } from '@src/testing/core';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
@@ -14,7 +13,6 @@ import { isPremiumDependentQuery, watchPremiumEntitlementChanges } from './subsc
 const DEPENDENT_KEYS = [
   ENTITLEMENT_QUERY_KEYS.snapshot(),
   SUGGESTION_QUERY_KEYS.all,
-  MEMO_QUERY_KEYS.resourceLimit(),
   PREFERENCE_QUERY_KEYS.current(),
 ];
 const INDEPENDENT_KEY = TODO_QUERY_KEYS.all;

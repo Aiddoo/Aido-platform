@@ -27,22 +27,22 @@ describe('FeatureAttributionStore', () => {
     attribution.record({
       accountId: 'account-a',
       campaignId: 'feature-discovery-2026-08',
-      feature: 'memo_ai',
+      feature: 'ai_suggestion',
     });
-    const first = attribution.consume({ accountId: 'account-a', feature: 'memo_ai' });
-    const second = attribution.consume({ accountId: 'account-a', feature: 'memo_ai' });
+    const first = attribution.consume({ accountId: 'account-a', feature: 'ai_suggestion' });
+    const second = attribution.consume({ accountId: 'account-a', feature: 'ai_suggestion' });
 
     // Then
     expect(first).toEqual({
       campaignId: 'feature-discovery-2026-08',
-      feature: 'memo_ai',
+      feature: 'ai_suggestion',
     });
     expect(second).toBeNull();
     expect(storage.set).toHaveBeenCalledWith(
-      'aido_feature_attribution_v1:account-a:memo_ai',
+      'aido_feature_attribution_v1:account-a:ai_suggestion',
       JSON.stringify({
         campaignId: 'feature-discovery-2026-08',
-        feature: 'memo_ai',
+        feature: 'ai_suggestion',
         expiresAt: now + FEATURE_ATTRIBUTION_TTL_MS,
       }),
     );
@@ -169,8 +169,11 @@ describe('FeatureAttributionStore', () => {
     const attribution = createFeatureAttributionStore(storage, () => fromEpochMs(now));
 
     // When
-    const broken = attribution.consume({ accountId: 'account-a', feature: 'memo_ai' });
-    const unknownFeature = attribution.consume({ accountId: 'account-a', feature: 'memo_ai' });
+    const broken = attribution.consume({ accountId: 'account-a', feature: 'ai_suggestion' });
+    const unknownFeature = attribution.consume({
+      accountId: 'account-a',
+      feature: 'ai_suggestion',
+    });
 
     // Then
     expect(broken).toBeNull();

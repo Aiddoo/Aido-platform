@@ -59,7 +59,7 @@ async function renderCoachmarkOnHiddenTab() {
   const { syncStorage, records: coachmarkRecords } = createCoachmarkStorage();
   const analytics = createAnalyticsStub();
   const coachmark = () => (
-    <CoachmarkPopover kind="voice-note-start" title="안내 제목" description="안내 설명">
+    <CoachmarkPopover kind="voice-note-mark" title="안내 제목" description="안내 설명">
       <PressableFeedback testID="target" />
     </CoachmarkPopover>
   );
@@ -72,7 +72,7 @@ async function renderCoachmarkOnHiddenTab() {
     isPending: () =>
       !coachmarkRecords.hasSeen({
         accountId: createCurrentUserDto().userId,
-        kind: 'voice-note-start',
+        kind: 'voice-note-mark',
       }),
     changeFocus: async (isFocused: boolean) => {
       jest.mocked(useIsFocused).mockReturnValue(isFocused);
@@ -102,7 +102,7 @@ async function renderCoachmarkUnderSheet() {
 
   await renderScreen(
     <>
-      <CoachmarkPopover kind="voice-note-start" title="안내 제목" description="안내 설명">
+      <CoachmarkPopover kind="voice-note-mark" title="안내 제목" description="안내 설명">
         <PressableFeedback testID="target" />
       </CoachmarkPopover>
       <SheetOpener />
@@ -115,7 +115,7 @@ async function renderCoachmarkUnderSheet() {
     isPending: () =>
       !coachmarkRecords.hasSeen({
         accountId: createCurrentUserDto().userId,
-        kind: 'voice-note-start',
+        kind: 'voice-note-mark',
       }),
   };
 }
@@ -139,7 +139,7 @@ describe('CoachmarkPopover', () => {
       return <Text testID="target">마이크</Text>;
     };
     await renderScreen(
-      <CoachmarkPopover kind="voice-note-start" title="안내 제목" description="안내 설명">
+      <CoachmarkPopover kind="voice-note-mark" title="안내 제목" description="안내 설명">
         <Target />
       </CoachmarkPopover>,
       { di: createTestDi({ ports: { httpClient, analytics: createAnalyticsStub() } }) },
@@ -200,7 +200,7 @@ describe('CoachmarkPopover', () => {
       expect(analytics.trackEvent).not.toHaveBeenCalledWith('coachmark_shown', expect.anything());
       expect(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT)).toBeTruthy();
       expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-        kind: 'voice-note-start',
+        kind: 'voice-note-mark',
       });
     });
 
@@ -464,12 +464,12 @@ describe('CoachmarkPopover', () => {
       const httpClient = createHttpClientStub();
       httpClient.get.mockResolvedValue(ok(createCurrentUserDto()));
       const { syncStorage, records } = createCoachmarkStorage(
-        seenAccountIds.map((accountId) => ({ accountId, kind: 'voice-note-start' })),
+        seenAccountIds.map((accountId) => ({ accountId, kind: 'voice-note-mark' })),
       );
       const analytics = createAnalyticsStub();
       const renderHint = (dismissKey: string) => (
         <CoachmarkPopover
-          kind="voice-note-start"
+          kind="voice-note-mark"
           title="안내 제목"
           description="안내 설명"
           isPassThrough={isPassThrough}
@@ -484,7 +484,7 @@ describe('CoachmarkPopover', () => {
       });
 
       return {
-        isSeen: () => records.hasSeen({ accountId: ACCOUNT_ID, kind: 'voice-note-start' }),
+        isSeen: () => records.hasSeen({ accountId: ACCOUNT_ID, kind: 'voice-note-mark' }),
         analytics,
         moveTarget: (dismissKey: string) => rerender(renderHint(dismissKey)),
       };

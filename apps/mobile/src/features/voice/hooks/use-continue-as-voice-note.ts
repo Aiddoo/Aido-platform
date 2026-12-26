@@ -19,7 +19,7 @@ interface ContinueAsVoiceNoteOptions {
   onExit: () => void;
 }
 
-/** 들은 글자를 기기 초안에 먼저 저장하고 녹음 화면에서 이어 듣는다. 다음 화면이 실패해도 글자는 메모 탭에 남는다 */
+/** 들은 글자를 기기 초안에 먼저 저장하고 녹음 화면에서 이어 듣는다. 다음 화면이 실패해도 글자는 기기의 초안에 남는다 */
 export function useContinueAsVoiceNote() {
   const idGenerator = useIdGenerator();
   const voiceNoteDraftRepository = useVoiceNoteDraftRepository();

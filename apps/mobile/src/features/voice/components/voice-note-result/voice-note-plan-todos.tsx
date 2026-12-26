@@ -30,11 +30,10 @@ import { planReviewFormSchema } from '../../schemas/plan-review-form.schema';
 import { PlanReview } from '../plan-review';
 
 interface VoiceNotePlanTodosProps {
-  onMemoChanged: () => void;
   className?: string;
 }
 
-export function VoiceNotePlanTodos({ onMemoChanged, className }: VoiceNotePlanTodosProps) {
+export function VoiceNotePlanTodos({ className }: VoiceNotePlanTodosProps) {
   const { t } = useTranslation(['voiceNote', 'voicePlan']);
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
@@ -67,7 +66,6 @@ export function VoiceNotePlanTodos({ onMemoChanged, className }: VoiceNotePlanTo
         <VoiceNotePlanTodos.Contents
           planDraft={planDraft}
           fallbackCategoryId={fallbackCategoryId}
-          onMemoChanged={onMemoChanged}
           className={className}
         />
       ),
@@ -84,7 +82,6 @@ interface VoiceNotePlanTodosContentsProps extends VoiceNotePlanTodosProps {
 function VoiceNotePlanTodosContents({
   planDraft,
   fallbackCategoryId,
-  onMemoChanged,
   className,
 }: VoiceNotePlanTodosContentsProps) {
   const reportUnexpectedError = useReportUnexpectedError('voice');
@@ -97,13 +94,12 @@ function VoiceNotePlanTodosContents({
     mode: 'onChange',
   });
   const plan = createDraftVoicePlan(
-    { planId: voicePlanIdSchema.parse(draftId), source: 'voice-note', sourceMemoId: null },
+    { planId: voicePlanIdSchema.parse(draftId), source: 'voice-note' },
     planDraft,
   );
   const planApply = usePlanApply({
     plan,
     fallbackCategoryId,
-    onMemoChanged,
     requestStore: {
       find: () => drafts.find(accountId, draftId)?.planApplyRequest ?? null,
       save: (request) => {
@@ -184,7 +180,7 @@ function VoiceNotePlanTodosApplied() {
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
   const hasOnlyMemo = VoiceNotePolicy.hasAppliedOnlyMemo(note);
-  const leave = useSingleTap(() => dismissToTab(hasOnlyMemo ? '/memo' : '/feed'));
+  const leave = useSingleTap(() => dismissToTab('/feed'));
 
   return (
     <Result
@@ -197,11 +193,7 @@ function VoiceNotePlanTodosApplied() {
         )
         .with(null, () => t('result.applied'))
         .otherwise((count) => t('voicePlan:applied.todos', { count }))}
-      button={
-        <Button onPress={leave}>
-          {hasOnlyMemo ? t('result.goToMemos') : t('result.goToTodos')}
-        </Button>
-      }
+      button={<Button onPress={leave}>{t('result.goToTodos')}</Button>}
       testID="voice-note-applied"
     />
   );

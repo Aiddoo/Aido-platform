@@ -28,7 +28,6 @@
 | ---------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------- |
 | `auth/email-sign-in-opens-feed`                | smoke                                                        | 개발 계정 이메일 로그인 → 피드                                    |
 | `todo/create-complete-delete-saves`            | smoke                                                        | 추가 → 완료 → 삭제, 단계마다 서버 반영                            |
-| `memo/create-edit-saves`                       | smoke                                                        | 메모 저장 → 고쳐 저장 → 목록·서버 반영                            |
 | `subscription/paywall-close-keeps-plan`        | smoke                                                        | 페이월을 결제 없이 닫으면 피드, 구독 상태 그대로                  |
 | `todo/create-double-tap-saves-once`            | regression                                                   | 저장 연타에도 서버에 할 일 하나                                   |
 | `todo/complete-toggle-matches-server`          | regression                                                   | 체크박스가 바로 바뀌고 연타 뒤에도 화면 = 서버                    |
@@ -51,7 +50,7 @@
 | `weather/location-allowed-shows-report`        | regression                                                   | 위치 허용 + 서울 좌표 → 앱 오류 없이 날씨 요약                    |
 | `weather/location-denied-shows-guide`          | regression                                                   | 위치 없음 → 위치 안내(iOS 설정 열기, Android 계속)                |
 | `flows/app/offline-shows-banner-and-reloads`   | regression, android-only                                     | 비행기 모드: 오프라인 안내 → 복구 후 다시 불러옴                  |
-| `flows/app/background-keeps-draft`             | regression                                                   | 저장 전 메모를 쓰다 홈 → 돌아오면 화면·글 그대로                  |
+| `flows/app/background-keeps-draft`             | regression                                                   | 저장 전 할 일을 쓰다 홈 → 돌아오면 화면·글 그대로                 |
 | `flows/app/relaunch-keeps-session`             | regression                                                   | 앱을 끄고(Android는 killApp도) 다시 열면 피드                     |
 
 ## 이름과 태그
