@@ -1,5 +1,6 @@
 import { AI_DATA_SHARING_DECISION } from '@aido/api/vocabulary';
 import { settleOverlappingWrite } from '@src/shared/query/settle-overlapping-write';
+import { hashKey } from '@tanstack/react-query';
 import type {
   DefaultError,
   QueryExecuteOptions,
@@ -23,6 +24,16 @@ type ConsentQueryOptions = QueryExecuteOptions<
 /** 훅 밖에서 이미 받은 동의 상태만 읽는다. 받지 않았으면 없다 */
 export function getCachedConsent(queryClient: QueryClient) {
   return queryClient.getQueryData(CONSENT_QUERY_KEYS.detail());
+}
+
+/** 훅 밖에서 동의 상태가 바뀐 것을 안다. 반환 함수로 구독을 끝낸다 */
+export function subscribeConsent(queryClient: QueryClient, listener: () => void) {
+  const consentHash = hashKey(CONSENT_QUERY_KEYS.detail());
+  return queryClient.getQueryCache().subscribe(({ type, query }) => {
+    if (type === 'updated' && query.queryHash === consentHash) {
+      listener();
+    }
+  });
 }
 
 export function ensureConsent(queryClient: QueryClient, options: ConsentQueryOptions) {
