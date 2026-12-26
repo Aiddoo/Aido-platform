@@ -20,8 +20,8 @@ import { WeatherSkyTheme } from './weather-sky-theme';
 /** 마지막 카드 아래 여백. 안전 영역에 더한다 */
 const SCREEN_BOTTOM_PADDING = 24;
 const IS_IOS = process.env.EXPO_OS === 'ios';
-/** 헤더 끝에서 옅어지는 길이. 헤더가 이보다 낮은 iPhone Duo의 옆 레일 자세에서는 맨 위부터 옅어진다 */
-const TOP_FADE_HEIGHT = 40;
+/** 헤더 끝에서 옅어지는 길이. 이보다 길면 지나가는 글자가 헤더 버튼 뒤로 비친다. 헤더가 이보다 낮은 iPhone Duo의 옆 레일 자세에서는 맨 위부터 옅어진다 */
+const TOP_FADE_HEIGHT = 24;
 /** ease-out으로 옅어져 경계선이 생기지 않는다 */
 const FADE_STOPS = [
   [0, 1],
