@@ -108,9 +108,7 @@ export const PlanReviewDraftPolicy = {
       ...draft,
       form: {
         actions: draft.form.actions.map((todo) =>
-          PlannedActionPolicy.isCategoryMissing(todo, categoryIds)
-            ? { ...todo, categoryId: null }
-            : todo,
+          PlannedActionPolicy.withKnownCategory(todo, categoryIds),
         ),
       },
     };

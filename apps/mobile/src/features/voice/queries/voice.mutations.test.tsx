@@ -40,6 +40,8 @@ const TODO_ACTION: PlannedTodo = {
   scheduledTime: null,
   repeat: null,
   visibility: null,
+  priority: 'NONE',
+  reminderMinutes: null,
   items: [],
   categoryId: 1,
   duplicateOfTodoId: null,

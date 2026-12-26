@@ -121,7 +121,7 @@
     },
     "quickVoice": {
       "title": "Just tell the cat",
-      "description": "Tap the cat in To-dos and talk. Dates and times fill in for you.",
+      "description": "Tap the cat in To-dos and talk. Dates and categories fill in for you.",
       "memoNote": "The Memos tab is gone. Your memos are safe, and you can export them as text from Me.",
       "action": "Talk to the cat",
       "card": "Try saying your next to-do.",

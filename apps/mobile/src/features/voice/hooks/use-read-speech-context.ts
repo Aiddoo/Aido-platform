@@ -1,5 +1,5 @@
 import { getCachedTodoCategories } from '@src/features/planning/category/queries/todo-category-cache';
-import { getCachedTodoTitles } from '@src/features/planning/todo/queries/todo-cache';
+import { getCachedTodos } from '@src/features/planning/todo/queries/todo-cache';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { getPersonalHintWords } from '../domains/speech-hint.model';
@@ -13,7 +13,7 @@ export function useReadSpeechContext() {
 
     return getPersonalHintWords({
       categoryNames: categories.map((category) => category.name),
-      todoTitles: getCachedTodoTitles(queryClient),
+      todoTitles: getCachedTodos(queryClient).map((todo) => todo.title),
     });
   };
 }

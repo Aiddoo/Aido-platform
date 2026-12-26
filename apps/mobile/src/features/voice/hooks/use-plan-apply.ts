@@ -7,7 +7,7 @@ import {
   PlanReviewDraftPolicy,
   type SelectablePlannedTodo,
 } from '../domains/plan-review-draft.model';
-import type { PlannedTodo } from '../domains/planned-action.model';
+import { PlannedActionPolicy, type PlannedTodo } from '../domains/planned-action.model';
 import {
   type AppliedPlanResult,
   type TodoPlan,
@@ -69,7 +69,11 @@ export function usePlanApply({
       ),
       fallbackCategoryId,
     );
-    const input = { source: plan.source, actions: selected, fallbackCategoryId };
+    const input = {
+      source: plan.source,
+      actions: selected.map((todo) => PlannedActionPolicy.getIdentity(todo)),
+      fallbackCategoryId,
+    };
     // 같은 카드를 다시 보내면 처음 키를 다시 써 두 번 저장되지 않고, 고쳐서 보내면 새 키를 쓴다
     const { idempotencyKey, fingerprint } = createPreparedPlanRequest({
       // 기기에 쓰지 못했어도 이 화면이 떠 있는 동안은 보낸 키를 기억한다

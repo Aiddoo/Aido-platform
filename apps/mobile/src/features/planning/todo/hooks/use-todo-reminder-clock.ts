@@ -1,5 +1,4 @@
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
-import { MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatHHmmTime } from '@src/shared/date/format/date-format';
 import { fromEpochMs, toEpochMs } from '@src/shared/date/instant';
@@ -45,9 +44,5 @@ export function useTodoReminderClock({ startDate, time, isRecurring }: TodoRemin
         ? t('reminders.previous', { time: label })
         : label;
     },
-    formatReminderOffset: (minutes: number) =>
-      minutes % MINUTES_PER_HOUR === 0
-        ? t('reminders.hours', { count: minutes / MINUTES_PER_HOUR })
-        : t('reminders.minutes', { minutes }),
   };
 }

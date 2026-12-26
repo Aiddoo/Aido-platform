@@ -37,6 +37,7 @@ import {
 import { useResendQuickVoiceAdd } from '../hooks/use-resend-quick-voice-add';
 import { findQuickVoiceNote } from '../utils/quick-voice-note.view-model';
 import { AddedTodosNotice } from './added-todos-notice';
+import { AiCreditLine } from './ai-credit-line';
 import { HeardWords } from './heard-words';
 import { QuickVoiceBubble } from './quick-voice-bubble';
 import { QuickVoiceButton } from './quick-voice-button';
@@ -142,7 +143,15 @@ interface QuickVoiceSpeechProps extends QuickVoiceListening {
 }
 
 /** 말하는 동안과 그 결과를 알리는 말풍선. 쪽지로 이어지는 상태에서는 아무것도 그리지 않는다 */
-function QuickVoiceSpeech({ state, store, level, isQuiet, locale, voice }: QuickVoiceSpeechProps) {
+function QuickVoiceSpeech({
+  state,
+  store,
+  level,
+  isQuiet,
+  locale,
+  usesAi,
+  voice,
+}: QuickVoiceSpeechProps) {
   const { t } = useTranslation('voice');
   const bubble = match(state)
     .returnType<ReactNode>()
@@ -150,6 +159,7 @@ function QuickVoiceSpeech({ state, store, level, isQuiet, locale, voice }: Quick
       <>
         <HeardWords store={store} />
         <TalkingYarn level={level} isQuiet={isQuiet} />
+        {usesAi && <AiCreditLine />}
         <HStack gap={12} align="center" justify="between" wrap="wrap">
           <RecognitionLanguageTabs value={locale} onValueChange={voice.changeLocale} />
           <TextButton size="sm" variant="arrow" onPress={voice.startVoiceNote}>
@@ -166,11 +176,11 @@ function QuickVoiceSpeech({ state, store, level, isQuiet, locale, voice }: Quick
         {t('progress.adding')}
       </Text>
     ))
-    .with({ status: 'splitting' }, ({ reason }) => (
+    .with({ status: 'splitting' }, () => (
       <HStack gap={12} align="center">
         <TangledYarn size={TANGLED_YARN_SIZE} />
         <VStack flex={1} gap={8} align="start">
-          <QuickVoiceBubble.Message>{t(`progress.${reason}`)}</QuickVoiceBubble.Message>
+          <QuickVoiceBubble.Message>{t('progress.splitting')}</QuickVoiceBubble.Message>
           <TextButton size="sm" onPress={voice.typeInstead}>
             {t('actions.cancelSplit')}
           </TextButton>

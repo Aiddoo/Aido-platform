@@ -46,6 +46,7 @@ import {
   type TodoReminderClockOptions,
   useTodoReminderClock,
 } from '../hooks/use-todo-reminder-clock';
+import { formatReminderOffset } from '../utils/todo-reminder.view-model';
 import { PickerChips } from './picker-chips';
 import { PickerTitleBar } from './picker-title-bar';
 import { TodoReminderPicker } from './todo-reminder-picker';
@@ -232,8 +233,7 @@ function ReminderToggles({
 }: ReminderTogglesProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
-  const { startsAtMs, nowMs, maxMinutes, formatReminderTime, formatReminderOffset } =
-    useTodoReminderClock(schedule);
+  const { startsAtMs, nowMs, maxMinutes, formatReminderTime } = useTodoReminderClock(schedule);
 
   const selected = getEffectiveReminderMinutes(value);
   const hasPastReminder = selected.some((minutes) =>

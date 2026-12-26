@@ -12,7 +12,7 @@
   },
   "coach": {
     "title": "Talk to the cat",
-    "description": "Just say it, and the date and time are filled in. Press and hold to record longer."
+    "description": "Just say it, and AI fills in the date and category. Press and hold to record longer."
   },
   "listening": {
     "languageChangeFailed": "Couldn't switch languages. We'll keep listening in the current one.",
@@ -29,32 +29,27 @@
     "sayAgain": "Say it again",
     "reopen": "Reopen",
     "addAsOne": {
-      "several-todos": "Keep as one",
-      "unread-date": "Add for today"
+      "single": "Add as is",
+      "multiple": "Keep as one",
+      "unreadable-date": "Add for today"
     },
-    "split": {
-      "several-todos": "Split them",
-      "unread-date": "Read the date"
-    },
-    "splitAgain": {
-      "several-todos": "Split again",
-      "unread-date": "Read the date"
-    },
+    "splitWithAi": "Sort with AI",
+    "splitAgain": "Try again",
     "addAgain": "Try again",
     "addOnce": "Add just once",
     "finishHere": "Wrap up here",
     "continueAsNote": "Continue as a recording"
   },
   "progress": {
-    "several-todos": "Untangling one by one",
-    "unread-date": "Reading the date",
+    "splitting": "Sorting it out",
     "adding": "Writing it down"
   },
   "added": {
-    "one": "{{schedule}} · {{title}}",
     "whole": "{{schedule}} · Added as one to-do",
     "several_one": "Added {{count}} to-do",
     "several_other": "Added {{count}} to-dos",
+    "subTodos_one": "{{count}} subtask",
+    "subTodos_other": "{{count}} subtasks",
     "undoFailed": "Couldn't undo that"
   },
   "reopenable": {
@@ -62,16 +57,12 @@
     "earlier": "We kept what you said earlier"
   },
   "credit": {
-    "use": "Uses 1 AI credit",
-    "useWithRemaining": "1 AI credit · {{amount}} left",
+    "use": "1 AI credit · {{amount}} left",
     "confirming": "Checking your subscription"
   },
   "note": {
-    "heardKept": "What you said is still here",
-    "ask": {
-      "several-todos": "Sounds like several to-dos",
-      "unread-date": "AI needs to read this date"
-    },
+    "heard": "Here's what we heard",
+    "nothingFound": "Couldn't find a to-do",
     "quotaUsedUp": "You've used all {{amount}} AI credits this month",
     "splitOffline": "You're offline",
     "splitFailed": "Couldn't sort that out",

@@ -37,6 +37,8 @@ const createPlannedTodo = (actionId: string, title: string) => ({
   scheduledTime: null,
   repeat: null,
   visibility: null,
+  priority: 'NONE',
+  reminderMinutes: null,
   items: [],
   categoryId: null,
   duplicateOfTodoId: null,

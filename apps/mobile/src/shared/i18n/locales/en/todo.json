@@ -469,6 +469,7 @@
   "reminders": {
     "title": "Reminders",
     "off": "Reminders off",
+    "chosen": "Reminder {{offsets}}",
     "clear": "Turn off reminders",
     "reset": "Restore defaults",
     "minutes": "{{minutes}} min before",

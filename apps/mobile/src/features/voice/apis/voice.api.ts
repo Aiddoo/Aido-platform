@@ -33,6 +33,12 @@ import {
 const QUICK_PLAN_TIMEOUT_MS = 30 * SECOND_MS;
 const DIGEST_TIMEOUT_MS = MINUTE_MS;
 
+interface QuickPlanRequestOptions {
+  signal?: AbortSignal;
+  /** 더 일찍 그만 기다린다. 끊으면 서버도 AI를 멈추고 차감하지 않는다 */
+  timeoutMs?: number;
+}
+
 export class VoiceApi {
   readonly #httpClient: HttpClient;
 
@@ -43,11 +49,11 @@ export class VoiceApi {
   createQuickPlan = async (
     input: CreateQuickPlanInput,
     idempotencyKey: string,
-    signal?: AbortSignal,
+    { signal, timeoutMs = QUICK_PLAN_TIMEOUT_MS }: QuickPlanRequestOptions = {},
   ): Promise<Result<QuickPlanResult, ApiError>> => {
     const result = await this.#httpClient.post('v1/quick-plans', toQuickPlanRequest(input), {
       headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
-      timeout: QUICK_PLAN_TIMEOUT_MS,
+      timeout: timeoutMs,
       signal,
     });
     if (!result.ok) {

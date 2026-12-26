@@ -165,7 +165,7 @@ describe('VoiceTranscriptPolicy', () => {
     });
   });
 
-  describe('getQuickPlanKind', () => {
+  describe('getSpokenKind', () => {
     it.each([
       { text: '장 보고 세탁소 가기', expected: 'multiple' },
       { text: '7시에 헬스장 갔다가 8시에 장보기', expected: 'multiple' },
@@ -232,7 +232,7 @@ describe('VoiceTranscriptPolicy', () => {
       const transcript = createVoiceTranscript({ sentences: [text] });
 
       // When
-      const kind = VoiceTranscriptPolicy.getQuickPlanKind(transcript, MOMENT);
+      const kind = VoiceTranscriptPolicy.getSpokenKind(transcript, MOMENT);
 
       // Then
       expect(kind).toBe(expected);
@@ -272,21 +272,10 @@ describe('VoiceTranscriptPolicy', () => {
       const transcript = createVoiceTranscript({ sentences: [text] });
 
       // When
-      const kind = VoiceTranscriptPolicy.getQuickPlanKind(transcript, MOMENT);
+      const kind = VoiceTranscriptPolicy.getSpokenKind(transcript, MOMENT);
 
       // Then
       expect(kind).toBe(expected);
-    });
-
-    it('들은 말이 없거나 공백뿐이면 empty다', () => {
-      // Given
-      const transcript = createVoiceTranscript({ interim: '  ' });
-
-      // When
-      const kind = VoiceTranscriptPolicy.getQuickPlanKind(transcript, MOMENT);
-
-      // Then
-      expect(kind).toBe('empty');
     });
   });
 

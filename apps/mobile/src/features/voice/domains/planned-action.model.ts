@@ -1,7 +1,10 @@
 import { ACTION_PLAN_LIMITS, TODO_ITEM_LIMITS, TODO_VISIBILITIES } from '@aido/api/vocabulary';
 import { todoRepeatSchema } from '@src/features/planning/todo/domains/todo-repeat.model';
+import { todoSchema } from '@src/features/planning/todo/domains/todo.model';
 import { type DateKey, dateKeyFieldSchema } from '@src/shared/date/date-key';
 import { z } from 'zod';
+
+import { type CategoryClues, findMatchingCategoryId } from './planned-category.model';
 
 const { ACTION_TITLE_MAX_LENGTH: TITLE_MAX_LENGTH } = ACTION_PLAN_LIMITS;
 
@@ -16,6 +19,9 @@ const plannedTodoShape = {
   scheduledTime: z.iso.time({ precision: -1 }).nullable(),
   repeat: todoRepeatSchema.nullable(),
   visibility: z.enum(TODO_VISIBILITIES).nullable(),
+  // 1.19.0이 기기에 남긴 계획에는 두 칸이 없고, 모르는 값 하나로 카드를 버리지 않는다
+  priority: todoSchema.shape.priority.catch('NONE'),
+  reminderMinutes: todoSchema.shape.reminderMinutes.catch(null),
   items: z
     .array(
       z.object({ title: z.string().trim().min(1).max(ACTION_PLAN_LIMITS.ACTION_TITLE_MAX_LENGTH) }),
@@ -58,7 +64,7 @@ export function getPlannedCategoryId(
 /** 말 한마디에서 할 일이 하나뿐이라 자리를 나눌 이름이 없다. 늘 같아야 다시 보낸 요청이 같은 요청이다 */
 const SPOKEN_ACTION_ID = 'spoken';
 
-/** 휴대폰이 읽은 할 일 하나. 카테고리와 공개 범위는 저장할 때 기본값을 쓴다 */
+/** 휴대폰이 읽은 할 일 하나. 읽지 못하는 칸은 저장할 때 기본값을 쓴다 */
 export function createSpokenTodo(
   spoken: Pick<PlannedTodo, 'title' | 'startDate' | 'scheduledTime' | 'repeat'>,
 ): PlannedTodo {
@@ -68,6 +74,8 @@ export function createSpokenTodo(
     actionId: SPOKEN_ACTION_ID,
     endDate: null,
     visibility: null,
+    priority: 'NONE',
+    reminderMinutes: null,
     items: [],
     categoryId: null,
     duplicateOfTodoId: null,
@@ -102,8 +110,24 @@ export const PlannedActionPolicy = {
     return { ...todo, repeat: null };
   },
 
-  /** 고른 카테고리가 그 사이 지워졌다 */
-  isCategoryMissing(todo: PlannedTodo, categoryIds: readonly number[]): boolean {
-    return todo.categoryId != null && !categoryIds.includes(todo.categoryId);
+  /** 같은 할 일인지 가리는 내용. 고르지 않은 우선순위와 알림을 빼면 1.19.0이 기기에 남긴 지문과 같다 */
+  getIdentity({ priority, reminderMinutes, ...todo }: PlannedTodo) {
+    return {
+      ...todo,
+      ...(priority !== 'NONE' && { priority }),
+      ...(reminderMinutes != null && { reminderMinutes }),
+    };
+  },
+
+  /** AI가 고르지 못했거나 휴대폰이 읽은 할 일에 말과 맞는 내 카테고리를 넣는다. 맞는 것이 없으면 그대로다 */
+  withMatchingCategory(todo: PlannedTodo, clues: CategoryClues): PlannedTodo {
+    return { ...todo, categoryId: todo.categoryId ?? findMatchingCategoryId(todo.title, clues) };
+  },
+
+  /** 고른 카테고리가 그 사이 지워졌으면 비워 기본 카테고리에 넣는다 */
+  withKnownCategory<TTodo extends PlannedTodo>(todo: TTodo, categoryIds: readonly number[]): TTodo {
+    return todo.categoryId == null || categoryIds.includes(todo.categoryId)
+      ? todo
+      : { ...todo, categoryId: null };
   },
 };

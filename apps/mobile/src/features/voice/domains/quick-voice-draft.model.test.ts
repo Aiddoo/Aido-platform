@@ -173,53 +173,29 @@ describe('QuickVoiceDraftPolicy', () => {
     const free = createEntitlementSnapshot();
     const usedUp = createEntitlementSnapshot({ used: { AI_PARSE: 10 } });
     const premium = createEntitlementSnapshot({ tier: 'PREMIUM' });
-    const several = { kind: 'multiple', hasAiConsent: true, isFresh: true } as const;
+    const ready = { entitlements: free, aiConsent: 'agreed', isFresh: true, now: NOW } as const;
 
     it.each([
-      { length: 200, expected: 'add' },
-      { length: 201, expected: 'compose' },
-    ] as const)('할 일 하나로 들렸고 $length자면 $expected다', ({ length, expected }) => {
-      // Given
-      const draft = createSpokenDraft({ text: '가'.repeat(length) });
-
-      // When
-      const step = QuickVoiceDraftPolicy.getNextStep(draft, {
-        kind: 'single',
-        entitlements: null,
-        isFresh: false,
-        hasAiConsent: false,
-        now: NOW,
-      });
-
-      // Then
-      expect(step).toBe(expected);
-    });
-
-    it.each([
-      { length: 1_000, expected: 'ask' },
+      { length: 1_000, expected: 'split' },
       { length: 1_001, expected: 'suggest-voice-note' },
-    ] as const)('여러 개로 들렸고 $length자면 $expected다', ({ length, expected }) => {
+    ] as const)('들은 말이 $length자면 $expected다', ({ length, expected }) => {
       // Given
       const draft = createSpokenDraft({ text: '가'.repeat(length) });
 
       // When
-      const step = QuickVoiceDraftPolicy.getNextStep(draft, {
-        ...several,
-        entitlements: free,
-        now: NOW,
-      });
+      const step = QuickVoiceDraftPolicy.getNextStep(draft, ready);
 
       // Then
       expect(step).toBe(expected);
     });
 
     it.each([
-      { scenario: '구독 정보를 모르면', overrides: { entitlements: null }, expected: 'ask' },
-      { scenario: '횟수가 남은 무료면', overrides: { entitlements: free }, expected: 'ask' },
+      { scenario: '횟수가 남은 무료면', overrides: {}, expected: 'split' },
+      { scenario: '프리미엄이면', overrides: { entitlements: premium }, expected: 'split' },
       {
-        scenario: '날짜를 읽지 못한 말도',
-        overrides: { entitlements: free, kind: 'unreadable-date' },
-        expected: 'ask',
+        scenario: '구독 정보를 모르면 서버가 가리게',
+        overrides: { entitlements: null },
+        expected: 'split',
       },
       {
         scenario: '횟수를 다 썼으면',
@@ -227,33 +203,98 @@ describe('QuickVoiceDraftPolicy', () => {
         expected: 'quota-used-up',
       },
       {
-        scenario: '구독을 방금 확인했으면 묻지 않고',
-        overrides: { entitlements: premium },
+        scenario: '다 썼다는 정보가 오래됐으면 서버가 가리게',
+        overrides: { entitlements: usedUp, isFresh: false },
         expected: 'split',
       },
       {
-        scenario: '구독을 방금 확인했지만 동의가 없으면',
-        overrides: { entitlements: premium, hasAiConsent: false },
+        scenario: '동의한 적이 없으면',
+        overrides: { aiConsent: 'missing' },
         expected: 'ask-consent',
       },
       {
-        scenario: '예전에 받은 구독 정보뿐이면 말없이 차감하지 않게',
-        overrides: { entitlements: premium, isFresh: false },
-        expected: 'ask',
+        scenario: '동의를 미뤘으면 다시 묻지 않고',
+        overrides: { aiConsent: 'put-off' },
+        expected: 'consent-put-off',
       },
-    ] as const)('여러 개로 들렸을 때 $scenario $expected다', ({ overrides, expected }) => {
+      {
+        scenario: '횟수를 다 썼으면 동의를 묻지 않고',
+        overrides: { entitlements: usedUp, aiConsent: 'missing' },
+        expected: 'quota-used-up',
+      },
+    ] as const)('$scenario $expected다', ({ overrides, expected }) => {
       // Given
-      const draft = createSpokenDraft({ text: '치과 가고 장보기' });
+      const draft = createSpokenDraft({ text: '밥 먹기' });
 
       // When
-      const step = QuickVoiceDraftPolicy.getNextStep(draft, {
-        ...several,
-        ...overrides,
-        now: NOW,
-      });
+      const step = QuickVoiceDraftPolicy.getNextStep(draft, { ...ready, ...overrides });
 
       // Then
       expect(step).toBe(expected);
+    });
+
+    it('횟수를 다 썼어도 앞서 보낸 말은 같은 키로 결과를 받는다', () => {
+      // Given
+      const draft = createSpokenDraft({ stage: 'splitting', planRequest: REQUEST });
+
+      // When
+      const step = QuickVoiceDraftPolicy.getNextStep(draft, { ...ready, entitlements: usedUp });
+
+      // Then
+      expect(step).toBe('split');
+    });
+  });
+
+  describe('getStepWithoutAi', () => {
+    const timeZone = 'Asia/Seoul';
+    const failed = { cause: 'failed', isFreeOfCharge: true, canRetry: true } as const;
+
+    it.each([
+      { cause: 'quota-used-up' },
+      { cause: 'consent-put-off' },
+      { cause: 'offline' },
+      failed,
+    ] as const)('하나로 읽히는 말은 $cause여도 묻지 않고 휴대폰이 적는다', (miss) => {
+      // Given
+      const draft = createSpokenDraft({ text: '내일 오후 3시 치과' });
+
+      // When
+      const step = QuickVoiceDraftPolicy.getStepWithoutAi(draft, { miss, timeZone });
+
+      // Then
+      expect(step).toMatchObject({
+        type: 'add',
+        todo: { title: '치과', startDate: '2026-11-06', scheduledTime: '15:00', categoryId: null },
+      });
+    });
+
+    it.each([
+      { text: '빨래하고 청소하기', kind: 'multiple' },
+      { text: '이번 주말에 등산', kind: 'unreadable-date' },
+      { text: '가'.repeat(201), kind: 'single' },
+    ] as const)('휴대폰이 하나로 적을 수 없는 말($kind)은 사람이 고른다', ({ text, kind }) => {
+      // Given
+      const draft = createSpokenDraft({ text });
+
+      // When
+      const step = QuickVoiceDraftPolicy.getStepWithoutAi(draft, { miss: failed, timeZone });
+
+      // Then
+      expect(step).toEqual({ type: 'ask', kind });
+    });
+
+    it('AI가 할 일이 없다고 본 말은 하나로 읽혀도 말없이 적지 않는다', () => {
+      // Given
+      const draft = createSpokenDraft({ text: '안녕' });
+
+      // When
+      const step = QuickVoiceDraftPolicy.getStepWithoutAi(draft, {
+        miss: { cause: 'nothing-found', isFreeOfCharge: true },
+        timeZone,
+      });
+
+      // Then
+      expect(step).toEqual({ type: 'ask', kind: 'single' });
     });
   });
 });

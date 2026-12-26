@@ -181,12 +181,12 @@ export function getCachedTodoListByDate(
   return queryClient.getQueryData(TODO_QUERY_KEYS.listByDate({ date }));
 }
 
-/** 이미 불러온 모든 날짜의 할 일 제목. 따로 요청하지 않는다 */
-export function getCachedTodoTitles(queryClient: QueryClient): string[] {
+/** 이미 불러온 모든 날짜의 내 할 일. 따로 요청하지 않는다 */
+export function getCachedTodos(queryClient: QueryClient): Todo[] {
   // 접두사로 고르면 키에 데이터 타입이 없어 TanStack 문서대로 제네릭으로 밝힌다
   return queryClient
     .getQueriesData<TodoListResult>({ queryKey: TODO_QUERY_KEYS.lists() })
-    .flatMap(([, data]) => (data?.todos ?? []).map((todo) => todo.title));
+    .flatMap(([, data]) => data?.todos ?? []);
 }
 
 /** 그 날짜 목록 하나만 고친다. 할 일 하나의 내용은 상세·검색까지 고치는 `updateCachedTodo`를 쓴다 */

@@ -444,6 +444,7 @@
   "reminders": {
     "title": "미리 알림",
     "off": "알림 끔",
+    "chosen": "{{offsets}} 알림",
     "clear": "알림 모두 끄기",
     "reset": "기본 알림 복원",
     "minutes": "{{minutes}}분 전",

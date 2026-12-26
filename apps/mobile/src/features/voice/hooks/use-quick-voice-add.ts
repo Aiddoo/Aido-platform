@@ -15,7 +15,7 @@ import { type Dispatch, useEffect, useEffectEvent } from 'react';
 
 import { createPreparedPlanRequest } from '../domains/plan-request.model';
 import { type PlanReviewDraft, PlanReviewDraftPolicy } from '../domains/plan-review-draft.model';
-import type { PlannedTodo } from '../domains/planned-action.model';
+import { PlannedActionPolicy, type PlannedTodo } from '../domains/planned-action.model';
 import { QuickVoiceDraftPolicy } from '../domains/quick-voice-draft.model';
 import type { Adding, QuickVoiceEvent, QuickVoiceState } from '../domains/quick-voice.model';
 import type { AppliedPlanResult } from '../domains/voice-plan.model';
@@ -26,6 +26,7 @@ import {
 } from '../domains/voice.error';
 import { useAddSpokenTodosMutationOptions } from '../queries/voice.mutations';
 import { sortPlanActionsByGroup } from '../utils/plan-action-group.view-model';
+import { useMatchCategory } from './use-match-category';
 import type { QuickVoiceDraftStore } from './use-quick-voice-draft';
 
 interface UseQuickVoiceAddOptions {
@@ -35,19 +36,15 @@ interface UseQuickVoiceAddOptions {
   timeZone: string;
 }
 
-/** 들은 말이나 나눈 결과를 할 일로 적고, 적은 것을 되돌린다 */
+/** 들은 말이나 AI가 정리한 결과를 할 일로 적고, 적은 것을 되돌린다 */
 export function useQuickVoiceAdd({ state, send, draft, timeZone }: UseQuickVoiceAddOptions) {
   useAddRequest({ state, send, draft });
   useUndoRequest({ state, send, draft });
+  const matchCategory = useMatchCategory();
 
   return {
-    addSpoken: () => {
-      const heard = draft.find();
-      if (heard != null) {
-        const todo = QuickVoiceDraftPolicy.getSpokenTodo(heard, { timeZone, isWhole: false });
-        send({ type: 'add', origin: 'spoken', actions: [todo] });
-      }
-    },
+    addSpoken: (todo: PlannedTodo) =>
+      send({ type: 'add', origin: 'spoken', actions: [matchCategory(todo)] }),
     /** 나누지 않고 말 전체를 할 일 하나로 적는다. 제목 한도를 넘으면 false다 */
     addAsOne: (): boolean => {
       const heard = draft.find();
@@ -55,7 +52,7 @@ export function useQuickVoiceAdd({ state, send, draft, timeZone }: UseQuickVoice
         return false;
       }
       const todo = QuickVoiceDraftPolicy.getSpokenTodo(heard, { timeZone, isWhole: true });
-      send({ type: 'add', origin: 'whole', actions: [todo] });
+      send({ type: 'add', origin: 'whole', actions: [matchCategory(todo)] });
       return true;
     },
     addChosen: (plan: PlanReviewDraft) => {
@@ -99,7 +96,11 @@ function useAddRequest({ state, send, draft }: UseAddRequestOptions) {
     const actions = sortPlanActionsByGroup(chosen, fallbackCategoryId);
     const { idempotencyKey, fingerprint } = createPreparedPlanRequest({
       previous: draft.find()?.applyRequest ?? null,
-      input: { source: 'quick-voice', actions, fallbackCategoryId },
+      input: {
+        source: 'quick-voice',
+        actions: actions.map((action) => PlannedActionPolicy.getIdentity(action)),
+        fallbackCategoryId,
+      },
       createIdempotencyKey: idGenerator.create,
     });
     draft.update((current) =>
@@ -126,7 +127,7 @@ function useAddRequest({ state, send, draft }: UseAddRequestOptions) {
     send({ type: 'added', todos, isCharged: review?.isCharged === true });
   };
 
-  /** 카테고리가 지워졌다. 고르던 자리가 있으면 돌아가 바뀐 것을 보이고, 없으면 첫 카테고리로 한 번 다시 보낸다 */
+  /** 카테고리가 지워졌다. 고르던 자리가 있으면 돌아가 바뀐 것을 보이고, 없으면 지워진 것만 첫 카테고리로 바꿔 한 번 다시 보낸다 */
   const recoverCategory = async (adding: Adding) => {
     const { review } = adding;
     const { data } = await categories.refetch();
@@ -144,8 +145,9 @@ function useAddRequest({ state, send, draft }: UseAddRequestOptions) {
       send({ type: 'choose-again', plan });
       return;
     }
-    const actions =
-      plan == null ? adding.actions : PlanReviewDraftPolicy.getPlannedActions(plan.form.actions);
+    const actions = adding.actions.map((action) =>
+      PlannedActionPolicy.withKnownCategory(action, categoryIds),
+    );
     handleAdded(adding, await request(adding, { actions, fallbackCategoryId }));
   };
 

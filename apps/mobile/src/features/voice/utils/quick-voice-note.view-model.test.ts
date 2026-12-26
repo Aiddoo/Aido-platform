@@ -43,8 +43,8 @@ describe('findQuickVoiceNote', () => {
       },
     },
     {
-      scenario: '나누는 중',
-      state: { status: 'splitting', text: TEXT, reason: 'several-todos' },
+      scenario: 'AI가 정리하는 중',
+      state: { status: 'splitting', text: TEXT },
     },
   ])('$scenario이면 쪽지 없이 말풍선이 알린다', ({ state }) => {
     // When

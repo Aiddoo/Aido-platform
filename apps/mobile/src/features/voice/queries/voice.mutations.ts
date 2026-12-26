@@ -133,8 +133,9 @@ export function useAddSpokenTodosMutationOptions() {
 }
 
 interface CreateQuickPlanVariables extends PreparedPlanRequest<CreateQuickPlanInput> {
-  /** 나누기를 그만두면 끊는다. 끊어도 키가 같으면 다시 보낼 때 두 번 차감되지 않는다 */
+  /** 정리를 그만두면 끊는다. 끊어도 키가 같으면 다시 보낼 때 두 번 차감되지 않는다 */
   signal?: AbortSignal;
+  timeoutMs?: number;
 }
 
 /** 실패는 말하기 상태가 들은 말을 든 쪽지로 보여 여기서 알리지 않는다 */
@@ -148,8 +149,8 @@ export function useCreateQuickPlanMutationOptions() {
     ...planInProgressRetryOptions,
     // 오프라인에도 멈춰 기다리지 않고 바로 실패해 글자를 남긴 채 안내한다
     networkMode: 'always',
-    mutationFn: async ({ input, idempotencyKey, signal }: CreateQuickPlanVariables) =>
-      unwrap(await voiceApi.createQuickPlan(input, idempotencyKey, signal)),
+    mutationFn: async ({ input, idempotencyKey, signal, timeoutMs }: CreateQuickPlanVariables) =>
+      unwrap(await voiceApi.createQuickPlan(input, idempotencyKey, { signal, timeoutMs })),
     onSuccess: async ({ plan, featureQuota, isCharged }) => {
       await reflectFeatureQuota(queryClient, featureQuota);
       trackEvent('voice_plan_generated', {

@@ -39,6 +39,7 @@ import {
   sortReminderMinutes,
 } from '../domains/todo-reminder.model';
 import { useTodoReminderClock } from '../hooks/use-todo-reminder-clock';
+import { formatReminderOffset } from '../utils/todo-reminder.view-model';
 import { PickerTitleBar } from './picker-title-bar';
 
 const IS_IOS = process.env.EXPO_OS === 'ios';
@@ -77,7 +78,7 @@ export function TodoReminderPicker({
   const {
     data: { timeFormat },
   } = useSuspenseQuery(useGetPreferenceQueryOptions());
-  const { startsAtMs, nowMs, maxMinutes, startLabel, formatReminderTime, formatReminderOffset } =
+  const { startsAtMs, nowMs, maxMinutes, startLabel, formatReminderTime } =
     useTodoReminderClock(schedule);
   const [draft, setDraft] = useState(value);
   const selected = getEffectiveReminderMinutes(draft);

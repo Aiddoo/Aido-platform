@@ -1,9 +1,7 @@
 import { useHaptics, useIdGenerator, useLogger } from '@src/bootstrap/providers/di-context';
 import type { LimitReachedTrigger } from '@src/features/billing/subscription/constants/subscription.events';
-import {
-  isFreeOfChargeError,
-  isLimitedFeatureError,
-} from '@src/features/billing/subscription/domains/entitlement.error';
+import { isLimitedFeatureError } from '@src/features/billing/subscription/domains/entitlement.error';
+import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
 import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
@@ -15,38 +13,30 @@ import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account
 import { useTrack } from '@src/shared/analytics';
 import { getNowInstant } from '@src/shared/date/clock';
 import { toEpochMs } from '@src/shared/date/instant';
-import { isConnectivityError } from '@src/shared/errors';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { noop, pick } from 'es-toolkit';
-import { type Dispatch, useEffect, useEffectEvent, useRef } from 'react';
+import { pick } from 'es-toolkit';
+import { type Dispatch, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
+import { PHONE_READABLE_PLAN_TIMEOUT_MS } from '../constants/voice.constants';
+import { type AiMiss, toAiMiss } from '../domains/ai-miss.model';
 import {
   createPreparedPlanRequest,
   PlanRequestPolicy,
   type PreparedPlanRequest,
 } from '../domains/plan-request.model';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
-import {
-  type QuickVoiceDraft,
-  QuickVoiceDraftPolicy,
-  type QuickVoiceNextStep,
-} from '../domains/quick-voice-draft.model';
-import type {
-  AiReadingReason,
-  QuickVoiceEvent,
-  QuickVoiceState,
-} from '../domains/quick-voice.model';
+import type { PlannedTodo } from '../domains/planned-action.model';
+import { type QuickVoiceDraft, QuickVoiceDraftPolicy } from '../domains/quick-voice-draft.model';
+import type { QuickVoiceEvent, QuickVoiceState } from '../domains/quick-voice.model';
 import { type QuickPlanResult, VoicePlanPolicy } from '../domains/voice-plan.model';
-import { canRetryPlanFailure, getVoicePlanFailure } from '../domains/voice.error';
 import { useCreateQuickPlanMutationOptions } from '../queries/voice.mutations';
 import type { CreateQuickPlanInput } from '../schemas/quick-plan-request.schema';
+import { useMatchCategory } from './use-match-category';
 import type { QuickVoiceDraftStore } from './use-quick-voice-draft';
 import { useVoiceCaptureTelemetry } from './use-voice-capture-telemetry';
-
-type AskingStep = Exclude<QuickVoiceNextStep, 'add' | 'compose'>;
 
 interface UseQuickVoiceSplitOptions {
   state: QuickVoiceState;
@@ -54,11 +44,20 @@ interface UseQuickVoiceSplitOptions {
   draft: QuickVoiceDraftStore;
   /** 말한 순간의 "오늘"을 읽는 시간대 */
   timeZone: string;
+  /** AI 없이 휴대폰이 읽었다 */
+  onReadOnPhone: (todo: PlannedTodo) => void;
 }
 
-/** 들은 말을 AI가 나눌지 정하고 나눈다. 묻지 않고 차감하는 것은 구독을 방금 확인했을 때뿐이다 */
-export function useQuickVoiceSplit({ state, send, draft, timeZone }: UseQuickVoiceSplitOptions) {
+/** 들은 말을 AI가 할 일로 정리한다. AI를 쓸 수 없으면 휴대폰이 읽거나 사람이 고른다 */
+export function useQuickVoiceSplit({
+  state,
+  send,
+  draft,
+  timeZone,
+  onReadOnPhone,
+}: UseQuickVoiceSplitOptions) {
   const queryClient = useQueryClient();
+  const haptics = useHaptics();
   const { trackEvent } = useTrack();
   const accountId = useMyAccountId();
   const claimConsentRenewal = useClaimAiConsentRenewal();
@@ -70,28 +69,20 @@ export function useQuickVoiceSplit({ state, send, draft, timeZone }: UseQuickVoi
   const entitlements = useQuery(useGetEntitlementsQueryOptions());
   // 이 말을 듣기 시작한 뒤에 받은 구독 정보만 믿는다
   const listenedAtRef = useRef(Number.POSITIVE_INFINITY);
-  const hasPutOffConsentRef = useRef(false);
+  // 미룬 동의를 말할 때마다 다시 묻지 않는다
+  const [hasPutOffConsent, setHasPutOffConsent] = useState(false);
 
-  // 동의 상태를 모르면 막지 않는다. 동의가 없으면 서버가 AI_1311로 알려 준다
-  const hasAiConsent = consent == null || ConsentPolicy.hasAgreedToAiDataSharing(consent);
-
-  const confirmEntitlements = () => {
-    listenedAtRef.current = toEpochMs(getNowInstant());
-    invalidateEntitlements(queryClient);
+  const getAiConsent = () => {
+    if (consent != null && ConsentPolicy.hasAgreedToAiDataSharing(consent)) {
+      return 'agreed';
+    }
+    if (hasPutOffConsent) {
+      return 'put-off';
+    }
+    // 동의 상태를 모르면 막지 않는다. 동의가 없으면 서버가 AI_1311로 알려 준다
+    return consent == null ? 'agreed' : 'missing';
   };
-
-  const getNextStep = (heard: QuickVoiceDraft): QuickVoiceNextStep | null => {
-    const kind = QuickVoiceDraftPolicy.getKind(heard, timeZone);
-    return kind === 'empty'
-      ? null
-      : QuickVoiceDraftPolicy.getNextStep(heard, {
-          kind,
-          entitlements: entitlements.data ?? null,
-          isFresh: listenedAtRef.current <= entitlements.dataUpdatedAt,
-          hasAiConsent,
-          now: getNowInstant(),
-        });
-  };
+  const aiConsent = getAiConsent();
 
   /** 안내가 바뀐 뒤 다시 알리는 것은 계정마다 한 번이다 */
   const shouldRenewConsent = () =>
@@ -102,61 +93,57 @@ export function useQuickVoiceSplit({ state, send, draft, timeZone }: UseQuickVoi
 
   const askConsent = ({ isRenewal }: { isRenewal: boolean }) => {
     trackEvent('ai_consent_prompt_shown', { is_renewal: isRenewal });
-    send({ type: 'ask-consent' });
+    send({ type: 'ask-consent', isRenewal });
   };
 
   const split = () => {
-    const isRenewal = hasAiConsent && shouldRenewConsent();
-    if (hasAiConsent && !isRenewal) {
-      send({ type: 'split' });
+    const isRenewal = aiConsent === 'agreed' && shouldRenewConsent();
+    if (aiConsent !== 'agreed' || isRenewal) {
+      askConsent({ isRenewal });
       return;
     }
-    askConsent({ isRenewal });
+    send({ type: 'split' });
   };
 
-  const noteLimit = (trigger: LimitReachedTrigger) =>
-    trackEvent('limit_reached_shown', {
-      feature: getPremiumGateAnalyticsFeature('AI_PARSE'),
-      surface: 'feed_voice',
-      trigger,
-    });
-
-  /** 휴대폰이 할 일 하나로 읽지 못한 말이다. 묻거나 바로 나누는 자리로 간다 */
-  const startAsking = (heard: QuickVoiceDraft, step: AskingStep) => {
-    const isUnreadDate = QuickVoiceDraftPolicy.getKind(heard, timeZone) === 'unreadable-date';
-    const reason: AiReadingReason = isUnreadDate ? 'unread-date' : 'several-todos';
-    const needsConsent = step === 'ask-consent' || step === 'split';
-    hasPutOffConsentRef.current = false;
-    if (step === 'quota-used-up') {
-      noteLimit('precheck');
+  const goOnWithoutAi = (miss: AiMiss, limitTrigger: LimitReachedTrigger) => {
+    const heard = draft.find();
+    if (heard == null) {
+      send({ type: 'rest' });
+      return;
     }
-    send({ type: 'read', step: needsConsent ? 'ask' : step, reason });
-    if (needsConsent) {
+    const step = QuickVoiceDraftPolicy.getStepWithoutAi(heard, { miss, timeZone });
+    if (step.type === 'add') {
+      onReadOnPhone(step.todo);
+      return;
+    }
+    if (miss.cause === 'quota-used-up') {
+      trackEvent('limit_reached_shown', {
+        feature: getPremiumGateAnalyticsFeature('AI_PARSE'),
+        surface: 'feed_voice',
+        trigger: limitTrigger,
+      });
+    }
+    if (miss.cause === 'offline' || miss.cause === 'failed') {
+      haptics.notify('error');
+    }
+    send({ type: 'miss-ai', kind: step.kind, miss });
+  };
+
+  const isUsedUpNoteOpen = state.status === 'ai-missed' && state.miss.cause === 'quota-used-up';
+  const hasFullAccess =
+    entitlements.data != null && EntitlementPolicy.hasFullAccess(entitlements.data);
+  const continueSubscribed = useEffectEvent(() => {
+    if (isUsedUpNoteOpen) {
       split();
     }
-  };
-
-  const continueWhenConfirmed = useEffectEvent(() => {
-    const heard = draft.find();
-    const isWaiting = state.status === 'asking-split' || state.status === 'quota-used-up';
-    if (!isWaiting || heard == null || hasPutOffConsentRef.current) {
-      return;
-    }
-    match(getNextStep(heard))
-      .with('split', 'ask-consent', split)
-      .with('quota-used-up', () => {
-        if (state.status === 'asking-split') {
-          noteLimit('precheck');
-          send({ type: 'use-up-quota' });
-        }
-      })
-      .otherwise(noop);
   });
 
-  // 묻는 동안 구독이 확인되면 쪽지를 두고 이어서 나눈다. 결제가 서버에 늦게 닿아도 다시 말하지 않는다
+  // 다 썼다는 쪽지를 둔 채 구독이 확인되면 이어서 정리한다. 결제가 서버에 늦게 닿아도 다시 말하지 않는다
   useEffect(() => {
-    continueWhenConfirmed();
-  }, [state.status, entitlements.dataUpdatedAt]);
+    if (hasFullAccess) {
+      continueSubscribed();
+    }
+  }, [hasFullAccess]);
 
   useSplitRequest({
     state,
@@ -164,50 +151,73 @@ export function useQuickVoiceSplit({ state, send, draft, timeZone }: UseQuickVoi
     draft,
     timeZone,
     onConsentRequired: () => askConsent({ isRenewal: false }),
-    onLimited: () => {
-      noteLimit('server');
-      send({ type: 'use-up-quota' });
-    },
+    onMissed: (miss) => goOnWithoutAi(miss, 'server'),
   });
 
   return {
-    confirmEntitlements,
-    getNextStep,
-    startAsking,
+    hasPutOffConsent,
+    confirmEntitlements: () => {
+      listenedAtRef.current = toEpochMs(getNowInstant());
+      invalidateEntitlements(queryClient);
+    },
+    /** 다 들었다. 이 말을 어떻게 읽을지 정한다 */
+    readHeard: () => {
+      const heard = draft.find();
+      if (heard == null) {
+        send({ type: 'rest' });
+        return;
+      }
+      const step = QuickVoiceDraftPolicy.getNextStep(heard, {
+        entitlements: entitlements.data ?? null,
+        isFresh: listenedAtRef.current <= entitlements.dataUpdatedAt,
+        aiConsent,
+        now: getNowInstant(),
+      });
+      match(step)
+        .with('suggest-voice-note', () => send({ type: 'exceed-length' }))
+        .with('ask-consent', () => askConsent({ isRenewal: false }))
+        .with('quota-used-up', 'consent-put-off', (cause) => goOnWithoutAi({ cause }, 'precheck'))
+        .with('split', split)
+        .exhaustive();
+    },
     split,
-    /** 동의를 저장했다. 하려던 나누기를 잇는다 */
+    /** 동의를 저장했다. 하려던 정리를 잇는다 */
     agreeToAi: () => send({ type: 'split' }),
-    /** 바뀐 안내를 미룬 것은 이전 동의가 남아 그대로 나눈다 */
     putOffConsent: () => {
-      trackEvent('ai_consent_prompt_dismissed', { is_renewal: hasAiConsent });
-      hasPutOffConsentRef.current = !hasAiConsent;
-      send({ type: hasAiConsent ? 'split' : 'decline-consent' });
+      const isRenewal = state.status === 'asking-consent' && state.isRenewal;
+      trackEvent('ai_consent_prompt_dismissed', { is_renewal: isRenewal });
+      // 바뀐 안내를 미뤄도 이전 동의가 남아 그대로 정리한다
+      if (isRenewal) {
+        send({ type: 'split' });
+        return;
+      }
+      setHasPutOffConsent(true);
+      goOnWithoutAi({ cause: 'consent-put-off' }, 'precheck');
     },
   };
 }
 
 type QuickPlanRequest = PreparedPlanRequest<CreateQuickPlanInput>;
 
-interface UseSplitRequestOptions extends UseQuickVoiceSplitOptions {
+interface UseSplitRequestOptions extends Omit<UseQuickVoiceSplitOptions, 'onReadOnPhone'> {
   onConsentRequired: () => void;
-  /** 서버가 한도에 걸렸다고 알렸다 */
-  onLimited: () => void;
+  onMissed: (miss: AiMiss) => void;
 }
 
-/** 나누는 중에 들어설 때 보내고 벗어나면 끊는다. 같은 말은 앱을 다시 켜도 같은 키라 한 번만 차감된다 */
+/** 정리하는 중에 들어설 때 보내고 벗어나면 끊는다. 같은 말은 앱을 다시 켜도 같은 키라 한 번만 차감된다 */
 function useSplitRequest({
   state,
   send,
   draft,
   timeZone,
   onConsentRequired,
-  onLimited,
+  onMissed,
 }: UseSplitRequestOptions) {
   const idGenerator = useIdGenerator();
-  const haptics = useHaptics();
   const logger = useLogger();
   const reportUnexpectedError = useReportUnexpectedError('voice');
   const telemetry = useVoiceCaptureTelemetry({ entry: 'feed_voice_button', mode: 'quick' });
+  const matchCategory = useMatchCategory();
   const { mutateAsync: createQuickPlan } = useMutation(useCreateQuickPlanMutationOptions());
 
   /** 키를 기기에 남기지 못했으면 null이다. 앱이 꺼진 뒤 같은 요청으로 알아볼 수 없어 두 번 차감될 수 있다 */
@@ -228,37 +238,35 @@ function useSplitRequest({
 
   const handlePlan = (heard: QuickVoiceDraft, { plan, isCharged }: QuickPlanResult) => {
     const { startDate } = QuickVoiceDraftPolicy.getReadingMoment(heard, timeZone);
-    const todoPlan = VoicePlanPolicy.withMemosAsTodos(plan, { startDate });
+    const { actions, ...todoPlan } = VoicePlanPolicy.withMemosAsTodos(plan, { startDate });
+    const matchedPlan = { ...todoPlan, actions: actions.map(matchCategory) };
     draft.update((current) =>
-      QuickVoiceDraftPolicy.withPlan(current, { plan: todoPlan, isCharged }),
+      QuickVoiceDraftPolicy.withPlan(current, { plan: matchedPlan, isCharged }),
     );
-    send({ type: 'planned', review: { plan: createPlanReviewDraft(todoPlan), isCharged } });
+    if (actions.length === 0) {
+      onMissed({ cause: 'nothing-found', isFreeOfCharge: !isCharged });
+      return;
+    }
+    send({ type: 'planned', review: { plan: createPlanReviewDraft(matchedPlan), isCharged } });
   };
 
   const handleFailure = (request: QuickPlanRequest, error: unknown) => {
-    const isLimited = isLimitedFeatureError(error);
     // 한도에 걸린 요청은 서버가 받지 않았다. 구독한 뒤에는 새 키로 보낸다
-    if (isLimited || PlanRequestPolicy.findRequestToRetry(request, error) == null) {
+    if (
+      isLimitedFeatureError(error) ||
+      PlanRequestPolicy.findRequestToRetry(request, error) == null
+    ) {
       draft.update((current) => QuickVoiceDraftPolicy.withPlanRequest(current, null));
     }
     if (isAiDataSharingConsentRequiredError(error)) {
       onConsentRequired();
       return;
     }
-    haptics.notify('error');
-    if (isLimited) {
-      onLimited();
-      return;
+    const miss = toAiMiss(error);
+    if (miss.cause !== 'quota-used-up') {
+      reportUnexpectedError(error);
     }
-    reportUnexpectedError(error);
-    send({
-      type: 'split-failed',
-      failure: {
-        isOffline: isConnectivityError(error),
-        isFreeOfCharge: isFreeOfChargeError(error),
-        canRetry: canRetryPlanFailure(getVoicePlanFailure(error)),
-      },
-    });
+    onMissed(miss);
   };
 
   const requestPlan = useEffectEvent((signal: AbortSignal) => {
@@ -266,14 +274,14 @@ function useSplitRequest({
     const request = heard == null ? null : prepareRequest(heard);
     if (heard == null || request == null) {
       logger.warn(VOICE_LOG_EVENT.DRAFT_SAVE_FAILED, { reason: 'plan-request' });
-      send({
-        type: 'split-failed',
-        failure: { isOffline: false, isFreeOfCharge: true, canRetry: false },
-      });
+      onMissed({ cause: 'failed', isFreeOfCharge: true, canRetry: false });
       return;
     }
     telemetry.planRequested();
-    createQuickPlan({ ...request, signal }).then(
+    const timeoutMs = QuickVoiceDraftPolicy.canReadOnPhone(heard, timeZone)
+      ? PHONE_READABLE_PLAN_TIMEOUT_MS
+      : undefined;
+    createQuickPlan({ ...request, signal, timeoutMs }).then(
       (result) => {
         if (!signal.aborted) {
           handlePlan(heard, result);

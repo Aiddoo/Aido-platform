@@ -53,6 +53,8 @@ export function createPlannedTodo(overrides: Partial<PlannedTodo> = {}): Planned
     scheduledTime: '08:00',
     repeat: null,
     visibility: null,
+    priority: 'NONE',
+    reminderMinutes: null,
     items: [],
     categoryId: 1,
     duplicateOfTodoId: null,

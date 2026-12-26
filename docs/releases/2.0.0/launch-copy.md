@@ -23,7 +23,7 @@ The demo account has to-dos, completed days, one recording, and one memo.
 - 끝낸 일이 카테고리 색 실타래로 달력에 감기고, 한 해를 한 화면에서 볼 수 있어요.
 - 오늘 할 일·달력·올해 위젯이 있어요. iOS는 잠금 화면에도 둘 수 있어요.
 - 안드로이드에서 쓰던 위젯은 사라지니 홈 화면에 다시 추가해주세요.
-- 할 일 화면의 고양이를 누르고 말하면 할 일이 만들어져요.
+- 할 일 화면의 고양이를 누르고 말하면 날짜와 카테고리까지 적혀요.
 - 어제 못 끝낸 할 일을 한 번에 오늘로 옮길 수 있어요.
 - 꾸준히 기록하면 고양이 배지 아홉 개를 모을 수 있어요.
 - 녹음은 화면을 닫아도 정리되고, 끝나면 알려 드려요.
@@ -36,7 +36,7 @@ A new design, a year view and new widgets
 - Finished to-dos wind into yarn. See your whole year at once.
 - Add Today, Calendar and This year widgets. On iOS, Lock Screen too.
 - On Android, old widgets are removed. Please add them again.
-- Tap the cat in To-dos and talk to add to-dos.
+- Tap the cat and talk. Date and category fill in.
 - Move yesterday's to-dos to today.
 - Collect nine cat badges.
 - Recordings are summarized even if you leave.

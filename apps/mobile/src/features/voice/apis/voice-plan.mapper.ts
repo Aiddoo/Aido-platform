@@ -2,7 +2,6 @@ import {
   type ApplyAction as ApplyActionDto,
   type ApplyActionPlanRequest,
   type PlannedAction as PlannedActionDto,
-  plannedActionSchema,
   type QuickPlanRequest,
   type VoiceNoteDigestRequest,
 } from '@aido/api/contracts/voice/v1';
@@ -31,11 +30,12 @@ import {
 } from '../domains/voice-plan.model';
 import type { CreateQuickPlanInput } from '../schemas/quick-plan-request.schema';
 import type { VoiceNoteDigestInput } from '../schemas/voice-note-digest-request.schema';
-import type {
-  AppliedPlanEnvelope,
-  LenientActionPlan,
-  LenientQuickPlanResponse,
-  LenientVoiceNoteDigestResponse,
+import {
+  type AppliedPlanEnvelope,
+  type LenientActionPlan,
+  lenientPlannedActionSchema,
+  type LenientQuickPlanResponse,
+  type LenientVoiceNoteDigestResponse,
 } from '../schemas/voice-plan-response.schema';
 
 function isKnownAction(action: unknown) {
@@ -54,6 +54,8 @@ function toPlannedAction(dto: PlannedActionDto): PlannedAction {
       scheduledTime: todo.scheduledTime,
       repeat: todo.repeat == null ? null : toRepeat(todo.repeat),
       visibility: todo.visibility,
+      priority: todo.priority,
+      reminderMinutes: todo.reminderMinutes,
       items: todo.items.map(({ title }) => ({ title })),
       categoryId: todo.categoryId,
       duplicateOfTodoId: todo.duplicateOfTodoId,
@@ -74,7 +76,7 @@ export function toVoicePlan(
 ): VoicePlan {
   const known = actions
     .filter(isKnownAction)
-    .map((action) => toPlannedAction(plannedActionSchema.parse(action)));
+    .map((action) => toPlannedAction(lenientPlannedActionSchema.parse(action)));
   return voicePlanSchema.parse({
     planId,
     source,
@@ -121,6 +123,9 @@ function toApplyAction(todo: PlannedTodo, fallbackCategoryId: number): ApplyActi
     scheduledTime: todo.scheduledTime,
     repeat: todo.repeat == null ? null : toRepeatDto(todo.repeat),
     visibility: todo.visibility,
+    // 고르지 않은 칸은 보내지 않는다. 1.19.0이 남긴 요청을 같은 키로 다시 보내도 같은 내용이다
+    priority: todo.priority === 'NONE' ? undefined : todo.priority,
+    reminderMinutes: todo.reminderMinutes ?? undefined,
     items: todo.items,
     categoryId: getPlannedCategoryId(todo.categoryId, fallbackCategoryId),
   };

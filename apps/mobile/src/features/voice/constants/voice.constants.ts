@@ -22,6 +22,9 @@ export const NOTHING_HEARD_TIMEOUT_MS = 8 * SECOND_MS;
 /** 서버가 아직 처리 중(AI_1314)이면 같은 키로 잠시 뒤 다시 묻는다. 차감은 한 번뿐이다 */
 export const PLAN_IN_PROGRESS_RETRY = { maxCount: 3, delayMs: 2 * SECOND_MS } as const;
 
+/** 휴대폰이 대신 읽을 수 있는 말은 이만큼만 AI를 기다린다. 평가 기록에서 가장 느린 답이 5초 남짓이었다 */
+export const PHONE_READABLE_PLAN_TIMEOUT_MS = 10 * SECOND_MS;
+
 /** 듣는 동안 들은 말을 기기에 쓰는 간격. 앱이 갑자기 꺼져도 이만큼만 잃는다 */
 export const QUICK_VOICE_DRAFT_SAVE_INTERVAL_MS = SECOND_MS;
 

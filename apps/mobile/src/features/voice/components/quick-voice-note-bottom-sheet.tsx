@@ -1,27 +1,18 @@
 import { TODO_SERIES_LIMITS } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useIsConfirmingPremium } from '@src/features/billing/subscription/hooks/use-is-confirming-premium';
 import { AiConsentPrompt } from '@src/features/identity/consent/components/ai-consent-prompt';
-import { ConsentPolicy } from '@src/features/identity/consent/domains/consent.model';
-import { useGetConsentQueryOptions } from '@src/features/identity/consent/queries/consent.queries';
-import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useRetainedValue } from '@src/shared/hooks/use-retained-value';
 import { useTranslation } from '@src/shared/i18n';
 import { BottomSheet, Box, Button, ButtonGroup, QueryErrorBoundary } from '@src/shared/ui';
-import { useQuery } from '@tanstack/react-query';
 import { useIsFocused, useRouter } from 'expo-router';
-import { type ComponentProps, type ReactNode, Suspense, useState } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 import { match, P } from 'ts-pattern';
 
-import { createQuickVoiceDraft, QuickVoiceDraftPolicy } from '../domains/quick-voice-draft.model';
 import type { QuickVoiceActions, QuickVoiceListening } from '../hooks/use-quick-voice';
 import { useQuickVoiceSheet } from '../hooks/use-quick-voice-sheet';
-import { useRecognitionLanguage } from '../hooks/use-recognition-language';
 import { planReviewFormSchema } from '../schemas/plan-review-form.schema';
 import { findQuickVoiceNote } from '../utils/quick-voice-note.view-model';
-import { AiCreditDescription } from './ai-credit-description';
 import { MicBlockedNote } from './mic-blocked-note';
 import { PlanReview } from './plan-review';
 import { QuickVoiceNote } from './quick-voice-note';
@@ -72,32 +63,15 @@ export function QuickVoiceNoteBottomSheet({
   /** 쪽지마다 위에 보일 내용과 아래에 고정할 버튼. 어느 쪽지에도 AI를 쓰지 않는 길이 하나는 있다 */
   const noteView = match(shownNote)
     .returnType<{ contents: ReactNode; footer: ReactNode } | null>()
-    .with({ status: 'asking-split' }, ({ text, reason }) => ({
-      contents: (
-        <QuickVoiceNote title={t(`note.ask.${reason}`)} heardText={text}>
-          <AiCreditDescription />
-        </QuickVoiceNote>
-      ),
-      footer: (
-        <ButtonGroup
-          primary={<SplitButton onPress={voice.split}>{t(`actions.split.${reason}`)}</SplitButton>}
-          secondary={
-            <Button variant="tertiary" onPress={() => closeThen(voice.addAsOne)}>
-              {t(`actions.addAsOne.${reason}`)}
-            </Button>
-          }
-        />
-      ),
-    }))
-    .with({ status: 'asking-consent' }, () => ({
-      contents: <ConsentNote />,
+    .with({ status: 'asking-consent' }, ({ isRenewal }) => ({
+      contents: <AiConsentPrompt isRenewal={isRenewal} />,
       footer: <AiConsentPrompt.Actions onAgree={voice.agreeToAi} onLater={voice.putOffConsent} />,
     }))
-    .with({ status: 'quota-used-up' }, ({ text, reason }) => ({
+    .with({ status: 'ai-missed', miss: { cause: 'quota-used-up' } }, ({ text, kind }) => ({
       contents: <QuotaUsedUpNote heardText={text} />,
       footer: (
         <QuotaUsedUpNote.Actions
-          reason={reason}
+          kind={kind}
           onAddAsOne={() => closeThen(voice.addAsOne)}
           onViewPremium={() =>
             closeThen(() =>
@@ -107,39 +81,73 @@ export function QuickVoiceNoteBottomSheet({
         />
       ),
     }))
-    .with({ status: 'split-failed' }, ({ text, reason, failure }) => {
-      const addAsOneButton = (
-        <Button
-          variant={failure.canRetry ? 'tertiary' : 'primary'}
-          onPress={() => closeThen(voice.addAsOne)}
-        >
-          {t(`actions.addAsOne.${reason}`)}
-        </Button>
-      );
-      return {
-        contents: (
-          <QuickVoiceNote
-            title={failure.isOffline ? t('note.splitOffline') : t('note.splitFailed')}
-            heardText={text}
+    // AI를 미룬 사람에게는 AI 없는 길이 먼저다
+    .with({ status: 'ai-missed', miss: { cause: 'consent-put-off' } }, ({ text, kind }) => ({
+      contents: <QuickVoiceNote title={t('note.heard')} heardText={text} />,
+      footer: (
+        <ButtonGroup
+          primary={
+            <Button onPress={() => closeThen(voice.addAsOne)}>
+              {t(`actions.addAsOne.${kind}`)}
+            </Button>
+          }
+          secondary={
+            <Button variant="tertiary" onPress={voice.split}>
+              {t('actions.splitWithAi')}
+            </Button>
+          }
+        />
+      ),
+    }))
+    .with({ status: 'ai-missed', miss: { cause: 'nothing-found' } }, ({ text, kind, miss }) => ({
+      contents: (
+        <QuickVoiceNote title={t('note.nothingFound')} heardText={text}>
+          {miss.isFreeOfCharge && <NotChargedDescription />}
+        </QuickVoiceNote>
+      ),
+      footer: (
+        <ButtonGroup
+          primary={<Button onPress={voice.listenAgain}>{t('actions.sayAgain')}</Button>}
+          secondary={
+            <Button variant="tertiary" onPress={() => closeThen(voice.addAsOne)}>
+              {t(`actions.addAsOne.${kind}`)}
+            </Button>
+          }
+        />
+      ),
+    }))
+    .with(
+      { status: 'ai-missed', miss: { cause: P.union('offline', 'failed') } },
+      ({ text, kind, miss }) => {
+        const canRetry = miss.cause === 'offline' || miss.canRetry;
+        const addAsOneButton = (
+          <Button
+            variant={canRetry ? 'tertiary' : 'primary'}
+            onPress={() => closeThen(voice.addAsOne)}
           >
-            <BottomSheet.Description>{t('note.heardKept')}</BottomSheet.Description>
-            {failure.isFreeOfCharge && !failure.isOffline && (
-              <BottomSheet.Description>{t('subscription:gate.notCharged')}</BottomSheet.Description>
-            )}
-          </QuickVoiceNote>
-        ),
-        footer: failure.canRetry ? (
-          <ButtonGroup
-            primary={
-              <SplitButton onPress={voice.split}>{t(`actions.splitAgain.${reason}`)}</SplitButton>
-            }
-            secondary={addAsOneButton}
-          />
-        ) : (
-          addAsOneButton
-        ),
-      };
-    })
+            {t(`actions.addAsOne.${kind}`)}
+          </Button>
+        );
+        return {
+          contents: (
+            <QuickVoiceNote
+              title={miss.cause === 'offline' ? t('note.splitOffline') : t('note.splitFailed')}
+              heardText={text}
+            >
+              {miss.cause === 'failed' && miss.isFreeOfCharge && <NotChargedDescription />}
+            </QuickVoiceNote>
+          ),
+          footer: canRetry ? (
+            <ButtonGroup
+              primary={<Button onPress={voice.split}>{t('actions.splitAgain')}</Button>}
+              secondary={addAsOneButton}
+            />
+          ) : (
+            addAsOneButton
+          ),
+        };
+      },
+    )
     .with({ status: P.union('reviewing', 'adding') }, (reviewing) => {
       const isAdding = reviewing.status === 'adding';
       const omittedTodoCount = review?.plan.omittedTodoCount ?? 0;
@@ -209,9 +217,7 @@ export function QuickVoiceNoteBottomSheet({
               : t('note.addFailed')
           }
           heardText={text}
-        >
-          <BottomSheet.Description>{t('note.heardKept')}</BottomSheet.Description>
-        </QuickVoiceNote>
+        />
       ),
       footer: match(problem)
         .returnType<ReactNode>()
@@ -231,11 +237,7 @@ export function QuickVoiceNoteBottomSheet({
         .exhaustive(),
     }))
     .with({ status: 'limit-reached', limit: 'duration' }, ({ text }) => ({
-      contents: (
-        <QuickVoiceNote title={t('note.tooLong')} heardText={text}>
-          <AiCreditIfNeeded text={text} />
-        </QuickVoiceNote>
-      ),
+      contents: <QuickVoiceNote title={t('note.tooLong')} heardText={text} />,
       footer: (
         <ButtonGroup
           primary={continueAsNoteButton}
@@ -288,32 +290,8 @@ export function QuickVoiceNoteBottomSheet({
   );
 }
 
-/** 구독이 서버에 닿는 중이면 기다린다. 확인되면 말하기가 스스로 이어서 나눈다 */
-function SplitButton(props: ComponentProps<typeof Button>) {
-  const isConfirmingPremium = useIsConfirmingPremium();
+function NotChargedDescription() {
+  const { t } = useTranslation('subscription');
 
-  return <Button isLoading={isConfirmingPremium} {...props} />;
-}
-
-/** 답하는 순간 동의 값이 바뀌어, 닫히는 동안 글이 뒤집히지 않게 처음 물은 뜻을 지킨다 */
-function ConsentNote() {
-  const { data: consent } = useQuery(useGetConsentQueryOptions());
-  const [isRenewal] = useState(
-    () => consent != null && ConsentPolicy.hasAgreedToAiDataSharing(consent),
-  );
-
-  return <AiConsentPrompt isRenewal={isRenewal} />;
-}
-
-/** 휴대폰이 할 일 하나로 읽을 수 있는 말이면 AI를 쓰지 않아 횟수를 말하지 않는다 */
-function AiCreditIfNeeded({ text }: { text: string }) {
-  const { timezone } = useDateFormatContext();
-  const [locale] = useRecognitionLanguage();
-  const now = useMinuteNow();
-  const kind = QuickVoiceDraftPolicy.getKind(
-    createQuickVoiceDraft({ text, locale, spokenAt: now }),
-    timezone,
-  );
-
-  return kind === 'single' ? null : <AiCreditDescription />;
+  return <BottomSheet.Description>{t('gate.notCharged')}</BottomSheet.Description>;
 }

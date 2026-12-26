@@ -12,7 +12,6 @@ import {
 
 const TEXT = '치과 가고 장보기';
 const RESTING = createQuickVoiceState();
-const ASKED = { text: TEXT, reason: 'several-todos' } as const;
 const NEW_TODO = createPlannedTodo({ actionId: 'a1', title: '치과' });
 const OTHER_TODO = createPlannedTodo({ actionId: 'a2', title: '장보기' });
 const DUPLICATE_TODO = createPlannedTodo({ actionId: 'a3', duplicateOfTodoId: 7 });
@@ -20,7 +19,7 @@ const PLAN = createPlanReviewDraft(createTodoPlan(NEW_TODO, OTHER_TODO));
 const ACTIONS = [NEW_TODO, OTHER_TODO];
 const REVIEW = { plan: PLAN, isCharged: true };
 const ADDING = { origin: 'plan', actions: ACTIONS, review: REVIEW } as const;
-const SPLIT_FAILURE = { isOffline: false, isFreeOfCharge: true, canRetry: true } as const;
+const MISS = { cause: 'failed', isFreeOfCharge: true, canRetry: true } as const;
 const ADDED = {
   status: 'added',
   text: TEXT,
@@ -38,11 +37,9 @@ const EVERY_STATE: readonly QuickVoiceState[] = [
   { status: 'listening', hasWords: true },
   { status: 'closing', reason: 'finished' },
   { status: 'reading', text: TEXT },
-  { status: 'asking-split', ...ASKED },
-  { status: 'asking-consent', ...ASKED },
-  { status: 'quota-used-up', ...ASKED },
-  { status: 'splitting', ...ASKED },
-  { status: 'split-failed', ...ASKED, failure: SPLIT_FAILURE },
+  { status: 'asking-consent', text: TEXT, isRenewal: false },
+  { status: 'splitting', text: TEXT },
+  { status: 'ai-missed', text: TEXT, kind: 'multiple', miss: MISS },
   { status: 'reviewing', text: TEXT, review: REVIEW, hasRepeatLimit: false },
   { status: 'adding', text: TEXT, adding: ADDING },
   { status: 'add-failed', text: TEXT, adding: ADDING, problem: 'refused' },
@@ -74,7 +71,7 @@ describe('QuickVoicePolicy', () => {
       [{ status: 'listening', hasWords: true }, 'finish'],
       [{ status: 'closing', reason: 'finished' }, null],
       [{ status: 'reading', text: TEXT }, null],
-      [{ status: 'splitting', ...ASKED }, null],
+      [{ status: 'splitting', text: TEXT }, null],
       [{ status: 'adding', text: TEXT, adding: ADDING }, null],
     ] as const satisfies readonly (readonly [QuickVoiceState, string | null])[])(
       '%o일 때 할 수 있는 일은 %s다',
@@ -122,10 +119,10 @@ describe('QuickVoicePolicy', () => {
       },
     );
 
-    it('나누거나 저장하는 동안에는 맨 앞이어도 듣지 않는다', () => {
+    it('정리하거나 저장하는 동안에는 맨 앞이어도 듣지 않는다', () => {
       // Given
       const busy: QuickVoiceState[] = [
-        { status: 'splitting', ...ASKED },
+        { status: 'splitting', text: TEXT },
         { status: 'adding', text: TEXT, adding: ADDING },
       ];
 
@@ -212,22 +209,26 @@ describe('QuickVoicePolicy', () => {
     );
 
     it.each([
-      ['compose', RESTING],
-      ['suggest-voice-note', { status: 'limit-reached', limit: 'length', text: TEXT }],
-      ['ask', { status: 'asking-split', ...ASKED }],
-      ['ask-consent', { status: 'asking-consent', ...ASKED }],
-      ['quota-used-up', { status: 'quota-used-up', ...ASKED }],
-      ['split', { status: 'splitting', ...ASKED }],
-    ] as const)('들은 말을 읽어 다음 일이 %s면 그 상태로 간다', (step, expected) => {
-      // When
-      const next = QuickVoicePolicy.transition(
-        { status: 'reading', text: TEXT },
-        { type: 'read', step, reason: 'several-todos' },
-      );
+      [{ type: 'exceed-length' }, { status: 'limit-reached', limit: 'length', text: TEXT }],
+      [
+        { type: 'ask-consent', isRenewal: false },
+        { status: 'asking-consent', text: TEXT, isRenewal: false },
+      ],
+      [{ type: 'split' }, { status: 'splitting', text: TEXT }],
+      [
+        { type: 'miss-ai', kind: 'multiple', miss: MISS },
+        { status: 'ai-missed', text: TEXT, kind: 'multiple', miss: MISS },
+      ],
+    ] as const satisfies readonly (readonly [QuickVoiceEvent, QuickVoiceState])[])(
+      '다 들은 뒤 $0.type이면 들은 말을 든 채 $1.status다',
+      (event, expected) => {
+        // When
+        const next = QuickVoicePolicy.transition({ status: 'reading', text: TEXT }, event);
 
-      // Then
-      expect(next).toEqual(expected);
-    });
+        // Then
+        expect(next).toEqual(expected);
+      },
+    );
 
     it.each([
       {
@@ -245,16 +246,11 @@ describe('QuickVoicePolicy', () => {
         plan: createPlanReviewDraft(createTodoPlan(DUPLICATE_TODO)),
         expected: { status: 'reviewing' },
       },
-      {
-        scenario: '하나도 찾지 못하면 들은 말을 든 채 실패로 알린다',
-        plan: createPlanReviewDraft(createTodoPlan()),
-        expected: { status: 'split-failed', text: TEXT, failure: { isFreeOfCharge: true } },
-      },
-    ])('나눈 결과에서 $scenario', ({ plan, expected }) => {
+    ])('AI가 정리한 결과에서 $scenario', ({ plan, expected }) => {
       // When
       const next = QuickVoicePolicy.transition(
-        { status: 'splitting', ...ASKED },
-        { type: 'planned', review: { plan, isCharged: 0 < plan.form.actions.length } },
+        { status: 'splitting', text: TEXT },
+        { type: 'planned', review: { plan, isCharged: true } },
       );
 
       // Then
@@ -377,29 +373,36 @@ describe('QuickVoicePolicy', () => {
       expect(again).toBe(sending);
     });
 
-    it('동의를 나중으로 미루면 들은 말을 든 채 묻던 자리로 돌아간다', () => {
-      // When
-      const next = QuickVoicePolicy.transition(
-        { status: 'asking-consent', ...ASKED },
-        { type: 'decline-consent' },
-      );
+    it.each([
+      { status: 'reading', text: TEXT },
+      { status: 'asking-consent', text: TEXT, isRenewal: false },
+      { status: 'splitting', text: TEXT },
+      { status: 'ai-missed', text: TEXT, kind: 'multiple', miss: MISS },
+    ] as const satisfies readonly QuickVoiceState[])(
+      '$status일 때 AI 없이 적으면 결과를 고르지 않고 저장하러 간다',
+      (state) => {
+        // When
+        const next = QuickVoicePolicy.transition(state, {
+          type: 'add',
+          origin: 'spoken',
+          actions: [NEW_TODO],
+        });
 
-      // Then
-      expect(next).toEqual({ status: 'asking-split', ...ASKED });
-    });
+        // Then
+        expect(next).toEqual({
+          status: 'adding',
+          text: TEXT,
+          adding: { origin: 'spoken', actions: [NEW_TODO], review: null },
+        });
+      },
+    );
 
     it('들은 말이 있는 자리는 어디서 닫아도 다시 열 수 있다', () => {
       // Given
       const closable = EVERY_STATE.filter(({ status }) =>
-        [
-          'asking-split',
-          'asking-consent',
-          'quota-used-up',
-          'split-failed',
-          'limit-reached',
-          'reviewing',
-          'add-failed',
-        ].includes(status),
+        ['asking-consent', 'ai-missed', 'limit-reached', 'reviewing', 'add-failed'].includes(
+          status,
+        ),
       );
 
       // When
@@ -408,7 +411,7 @@ describe('QuickVoicePolicy', () => {
       );
 
       // Then
-      expect(results).toHaveLength(7);
+      expect(results).toHaveLength(5);
       expect(new Set(results.map((state) => JSON.stringify(state)))).toEqual(
         new Set([JSON.stringify({ status: 'reopenable', text: TEXT, cause: 'set-aside' })]),
       );
@@ -417,7 +420,7 @@ describe('QuickVoicePolicy', () => {
     it.each([
       { type: 'closed', text: '늦은 말', problem: null },
       { type: 'planned', review: REVIEW },
-      { type: 'split-failed', failure: SPLIT_FAILURE },
+      { type: 'miss-ai', kind: 'multiple', miss: MISS },
       { type: 'added', todos: [createParentTodo()], isCharged: false },
       { type: 'add-failed', problem: 'unconfirmed' },
       { type: 'undone' },

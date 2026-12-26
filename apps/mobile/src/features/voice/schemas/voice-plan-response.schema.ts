@@ -1,6 +1,7 @@
 import {
   actionPlanSchema,
   applyActionPlanResponseSchema,
+  plannedActionSchema,
   quickPlanResponseSchema,
   voiceNoteDigestResponseSchema,
 } from '@aido/api/contracts/voice/v1';
@@ -9,6 +10,17 @@ import { z } from 'zod';
 
 // 새 서버의 모르는 행동 타입 하나로 계획 전체를 버리지 않게 느슨하게 받고 아는 타입만 toVoicePlan이 검증한다
 const lenientActionPlanSchema = actionPlanSchema.extend({ actions: z.array(z.unknown()) });
+
+const [plannedTodoActionSchema, ...otherActionSchemas] = plannedActionSchema.options;
+
+/** 아는 행동만 검증한다. 모르는 우선순위나 알림 하나로 계획 전체를 버리지 않는다 */
+export const lenientPlannedActionSchema = z.discriminatedUnion('type', [
+  plannedTodoActionSchema.extend({
+    priority: plannedTodoActionSchema.shape.priority.catch('NONE'),
+    reminderMinutes: plannedTodoActionSchema.shape.reminderMinutes.catch(null),
+  }),
+  ...otherActionSchemas,
+]);
 
 export const lenientQuickPlanResponseSchema = quickPlanResponseSchema.extend({
   plan: lenientActionPlanSchema,

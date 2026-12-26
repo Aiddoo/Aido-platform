@@ -18,6 +18,7 @@ import {
   getVisibility,
   isPrivateVisibility,
 } from '@src/features/planning/todo/domains/todo-visibility.model';
+import { useFormatChosenReminder } from '@src/features/planning/todo/hooks/use-format-chosen-reminder';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -261,8 +262,10 @@ function PlanReviewTodoItem({
   const { t } = useTranslation('voicePlan');
   const openKeyboardSheet = useOpenKeyboardSheet();
   const fontScaledSize = useFontScaledSize();
+  const formatReminder = useFormatChosenReminder();
 
   const isDuplicate = PlannedActionPolicy.isDuplicateTodo(todo);
+  const reminderLabel = formatReminder(todo);
   const unselectedClassName = !todo.isSelected && UNSELECTED_TITLE_CLASS_NAME;
 
   const handlePress = () =>
@@ -306,7 +309,15 @@ function PlanReviewTodoItem({
               }
               isPrivate={isPrivateVisibility(todo.visibility)}
             />
-            <TodoScheduleSummary value={todo} size="e1" color="muted" />
+            <HStack gap={8} align="center" wrap="wrap">
+              <TodoRow.Priority priority={todo.priority} />
+              <TodoScheduleSummary value={todo} size="e1" color="muted" className="shrink" />
+              {reminderLabel != null && (
+                <Text size="e1" color="muted" className="shrink">
+                  {reminderLabel}
+                </Text>
+              )}
+            </HStack>
             {isDuplicate && (
               <HStack gap={4} align="center">
                 <InfoIcon
@@ -448,8 +459,8 @@ interface PlanTodoScheduleChipsProps {
   fallbackCategoryId: number;
 }
 
-// 계획에는 우선순위가 없고 하위 할 일은 제목 아래에 늘 보인다
-const PLAN_TODO_MORE_OPTIONS = ['time', 'repeat'] as const;
+// 하위 할 일은 제목 아래에 늘 보인다
+const PLAN_TODO_MORE_OPTIONS = ['time', 'repeat', 'priority'] as const;
 
 /** 할 일 작성과 같은 일정 칩. 계획 카드는 종일을 시각 null로, 정하지 않은 공개 범위·카테고리를 null로 둔다 */
 function PlanTodoScheduleChips({
@@ -464,6 +475,8 @@ function PlanTodoScheduleChips({
     isAllDay: value.scheduledTime == null,
     repeat: value.repeat,
     visibility: getVisibility(value.visibility),
+    priority: value.priority,
+    reminderMinutes: value.reminderMinutes,
     categoryId: getPlannedCategoryId(value.categoryId, fallbackCategoryId),
   };
 
@@ -489,6 +502,8 @@ function withScheduleChips(
     endDate: next.endDate,
     scheduledTime: TodoSchedulePolicy.findScheduledTime(next),
     repeat: next.repeat,
+    priority: next.priority ?? todo.priority,
+    reminderMinutes: next.reminderMinutes ?? null,
     visibility: next.visibility === previous.visibility ? todo.visibility : next.visibility,
     categoryId: next.categoryId === previous.categoryId ? todo.categoryId : next.categoryId,
   };

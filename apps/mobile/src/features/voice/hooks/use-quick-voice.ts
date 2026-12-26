@@ -34,6 +34,8 @@ export interface QuickVoiceListening {
   level: SharedValue<number>;
   isQuiet: SharedValue<boolean>;
   locale: SpeechLocale;
+  /** 이 말을 AI가 정리한다. 동의를 미뤘으면 휴대폰이 읽는다 */
+  usesAi: boolean;
 }
 
 export interface QuickVoiceActions {
@@ -69,7 +71,7 @@ function reduceQuickVoice(state: QuickVoiceState, event: QuickVoiceEvent): Quick
 }
 
 /**
- * 내 할 일 화면에서 말한 것이 할 일이 될 때까지. 상태 하나가 지금 할 일을 정하고, 듣기·나누기·저장은
+ * 내 할 일 화면에서 말한 것이 할 일이 될 때까지. 상태 하나가 지금 할 일을 정하고, 듣기·정리·저장은
  * 그 상태에 들어설 때 시작해 벗어날 때 끊는다. 화면은 상태를 그리기만 한다
  */
 export function useQuickVoice({
@@ -89,8 +91,14 @@ export function useQuickVoice({
     },
   });
   const [capture, listening] = useQuickVoiceListening({ state, send, draft, place });
-  const splitting = useQuickVoiceSplit({ state, send, draft, timeZone });
   const adding = useQuickVoiceAdd({ state, send, draft, timeZone });
+  const splitting = useQuickVoiceSplit({
+    state,
+    send,
+    draft,
+    timeZone,
+    onReadOnPhone: adding.addSpoken,
+  });
   // 저장됐는지 모른 채 직접 입력을 골랐다. 같은 키로 한 번 확인한 뒤에 입력 창을 연다
   const isTypingAfterCheckRef = useRef(false);
 
@@ -102,19 +110,7 @@ export function useQuickVoice({
     composer.open(text);
   };
 
-  const readHeard = useEffectEvent(() => {
-    const heard = draft.find();
-    const step = heard == null ? null : splitting.getNextStep(heard);
-    if (heard == null || step == null) {
-      send({ type: 'rest' });
-      return;
-    }
-    match(step)
-      .with('add', adding.addSpoken)
-      .with('compose', () => compose(heard.text))
-      .otherwise((askingStep) => splitting.startAsking(heard, askingStep));
-  });
-
+  const readHeard = useEffectEvent(splitting.readHeard);
   const confirmEntitlements = useEffectEvent(splitting.confirmEntitlements);
 
   useEffect(() => {
@@ -222,7 +218,7 @@ export function useQuickVoice({
     },
   };
 
-  return [{ ...capture, state }, actions];
+  return [{ ...capture, state, usesAi: !splitting.hasPutOffConsent }, actions];
 }
 
 /** 다시 열기·되돌리기를 보이는 시간. 앱 뒤에 있는 동안은 세지 않는다 */

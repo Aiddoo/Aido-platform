@@ -46,8 +46,8 @@ function withInterim(transcript: VoiceTranscript, interim: string): VoiceTranscr
   return transcript.interim === interim ? transcript : { ...transcript, interim };
 }
 
-/** 들은 말이 할 일 하나인지. `unreadable-date`는 하나지만 언제인지를 휴대폰이 읽지 못했다 */
-export type QuickPlanKind = 'empty' | 'single' | 'multiple' | 'unreadable-date';
+/** 휴대폰이 읽은 말이 할 일 하나인지. `unreadable-date`는 하나지만 언제인지를 읽지 못했다 */
+export type SpokenKind = 'single' | 'multiple' | 'unreadable-date';
 
 const ENGLISH_JOIN = /[a-z0-9□](?:,|\sand|\s(?:and\s)?then)\s/iu;
 /** "쉬고 싶은", "읽고 있는", "보고 자료"는 할 일 둘을 잇지 않는다 */
@@ -134,11 +134,8 @@ export const VoiceTranscriptPolicy = {
   },
 
   /** 애매하면 하나로 보지 않는다. 조용히 잘못 적는 것보다 한 번 묻는 편이 낫다 */
-  getQuickPlanKind(transcript: VoiceTranscript, moment: TitleReadingMoment): QuickPlanKind {
+  getSpokenKind(transcript: VoiceTranscript, moment: TitleReadingMoment): SpokenKind {
     const text = this.getTranscriptText(transcript).trim();
-    if (text === '') {
-      return 'empty';
-    }
     const { hasUnreadDate, hasSeparateSchedules, textWithoutSchedule } = readScheduleGaps(
       text,
       moment,
