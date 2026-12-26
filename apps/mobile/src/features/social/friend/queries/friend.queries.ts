@@ -67,6 +67,8 @@ export function useGetReceivedRequestsInfiniteQueryOptions() {
       unwrap(await friendApi.getReceivedRequests({ cursor: pageParam }, signal)),
     initialPageParam: FIRST_PAGE_CURSOR,
     getNextPageParam: getNextCursor,
+    // 앱이 뒤에 있을 때 온 신청은 무효화가 오지 않는다. 화면을 열거나 앱으로 돌아올 때마다 다시 본다
+    staleTime: 0,
     select: selectItemsWithTotal,
     meta: { refreshOnBlockChange: true, refreshOnInviteChange: true },
   });

@@ -2,6 +2,7 @@ import { useClaimDeviceDataForUser } from '@src/bootstrap/hooks/use-claim-device
 import { useOrientationLock } from '@src/bootstrap/hooks/use-orientation-lock';
 import { useSyncUserIdentity } from '@src/bootstrap/hooks/use-sync-user-identity';
 import { useWidgetAppEntry } from '@src/bootstrap/hooks/use-widget-app-entry';
+import { invalidateOnNotificationReceived } from '@src/bootstrap/query/notification-received-invalidation';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
 import { NOTIFICATION_ENTRY_HOLD_MAX_MS } from '@src/features/notification/constants/notification.constants';
 import { useAppEntrySegmentSync } from '@src/features/notification/hooks/use-app-entry-segment-sync';
@@ -16,7 +17,7 @@ import { type PaneDetailScreen, useScreenTracking } from '@src/shared/hooks/use-
 import { useBindSelectedTabPath } from '@src/shared/navigation/selected-tab-path';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
 import type { ScreenName } from '@src/shared/utils/to-screen-name';
-import { useIsRestoring } from '@tanstack/react-query';
+import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -185,7 +186,10 @@ function SessionWatchers() {
 /** 푸시 응답은 목적지를 창 크기로 고르므로 창 크기도 구독한다. 레이아웃은 결과(entry)만 읽는다 */
 function AppEntryWatchers() {
   useInstallReferrerCapture();
-  usePushNotificationResponse();
+  const queryClient = useQueryClient();
+  usePushNotificationResponse({
+    invalidateByType: (type) => invalidateOnNotificationReceived(queryClient, type),
+  });
 
   return null;
 }

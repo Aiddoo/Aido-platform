@@ -1,6 +1,7 @@
 export const NOTIFICATION_LOG_EVENT = {
   SESSION_RESPONSE_CLEANUP_FAILED: 'notification.session-response-cleanup.failed',
   RESPONSE_DEFERRED: 'notification.response.deferred',
+  RESPONSE_REFRESH_FAILED: 'notification.response.refresh-failed',
   RESPONSE_OPEN_FAILED: 'notification.response.open-failed',
   PUSH_PAYLOAD_DROPPED: 'notification.push.parse-dropped',
   FOREGROUND_RECEIVED: 'notification.foreground.received',
