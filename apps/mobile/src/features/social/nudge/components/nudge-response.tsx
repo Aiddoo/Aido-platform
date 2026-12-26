@@ -135,7 +135,7 @@ function ReplyActions({ selectedKind }: { selectedKind: NudgeReplyKind | null })
 
 interface ReplyItemProps extends Omit<
   ComponentProps<typeof SettingsListGroup.Item>,
-  'label' | 'right'
+  'label' | 'hasArrow' | 'right'
 > {
   value: NudgeReplyKind;
 }
