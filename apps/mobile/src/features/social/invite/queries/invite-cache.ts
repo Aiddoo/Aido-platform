@@ -53,7 +53,7 @@ export function invalidateAfterRedeem(
   ]);
 }
 
-/** 환영 시트가 서버를 다시 부르지 않고 방금 받은 수락 결과를 읽게 남긴다 */
+/** 환영 화면이 서버를 다시 부르지 않고 방금 받은 수락 결과를 읽게 남긴다 */
 export function setRedemptionResultInCache(queryClient: QueryClient, result: RedemptionResult) {
   queryClient.setQueryData(
     INVITE_QUERY_KEYS.redemption({ inviterId: result.inviter.userId }),

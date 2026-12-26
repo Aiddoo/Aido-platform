@@ -177,27 +177,24 @@
     "allDoneTitle": "You finished <highlight>everything today</highlight>"
   },
   "welcome": {
-    "friendsTitle": "You're now friends with {{name}}",
-    "requestedTitle": "Friend request sent to {{name}}",
-    "friendsDescription": "Now you can see and cheer on each other's to-dos.",
-    "requestedDescription": "{{name}} has reached their friend limit.\nYou'll be friends once they accept.",
-    "alreadyClaimedDescription": "This device already received an invite reward, so you're just friends this time.",
-    "existingAccountDescription": "Since you already use Aido, you're friends now without a reward.",
-    "requestedAlreadyClaimedDescription": "{{name}} has reached their friend limit. You'll be friends once they accept.\nThis device already received an invite reward, so there's no reward this time.",
-    "requestedExistingAccountDescription": "{{name}} has reached their friend limit. You'll be friends once they accept.\nSince you already use Aido, there's no reward this time.",
+    "friendsTitle": "You're now friends\nwith {{name}}",
+    "requestedTitle": "Friend request sent\nto {{name}}",
+    "requestedDescription": "You'll be friends once they accept",
+    "missingReward": {
+      "alreadyClaimed": "This device already got an invite reward,\nso you're just friends this time",
+      "existingAccount": "You already use Aido,\nso you're just friends this time",
+      "requestedAlreadyClaimed": "This device already got an invite reward,\nso there's no reward this time",
+      "requestedExistingAccount": "You already use Aido,\nso there's no reward this time"
+    },
     "rewardTitle_one": "You got {{count}} day of Premium",
     "rewardTitle_other": "You got {{count}} days of Premium",
-    "rewardDescription_one": "Enjoy all features for {{count}} day",
-    "rewardDescription_other": "Enjoy all features for {{count}} days",
-    "rewardAfterSubscription_one": "Your {{count}} reward day starts when your subscription ends",
-    "rewardAfterSubscription_other": "Your {{count}} reward days start when your subscription ends",
-    "rewardAfterCurrentReward_one": "Your {{count}} day starts right after your current reward ends",
-    "rewardAfterCurrentReward_other": "Your {{count}} days start right after your current reward ends",
-    "notificationContext": "We'll let you know when your friend finishes a to-do",
-    "notificationButton": "Turn on",
+    "rewardAfterSubscription": "It starts when your subscription ends",
+    "rewardAfterCurrentReward": "It starts when your current reward ends",
+    "notificationContext": "When a friend finishes a to-do",
+    "notificationButton": "Notify me",
     "notificationOn": "Friend updates are on",
     "createFirstTodo": "Make your first to-do",
-    "openFriendFeed": "See {{name}}'s to-dos first",
+    "openFriendFeed": "See your friend's to-dos",
     "later": "Not now"
   }
 }

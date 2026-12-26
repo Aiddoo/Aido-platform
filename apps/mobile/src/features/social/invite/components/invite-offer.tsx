@@ -1,28 +1,15 @@
 import { INVITE_REWARD_CAPS } from '@aido/api/vocabulary';
-import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
-import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
 import { HStack, Spacing, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
-import { Skeleton } from 'heroui-native';
-import { StyleSheet } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { match } from 'ts-pattern';
 
 import { InviteRewardProgramPolicy } from '../domains/invite-reward-program.model';
 import { InvitePolicy } from '../domains/invite.model';
 import { useGetInviteQueryOptions } from '../queries/invite.queries';
+import { ThreadedFaces } from './threaded-faces';
 
-/** 두 얼굴을 잇는 실. 얼굴은 양 끝에 놓인다 */
-const THREAD = {
-  width: 248,
-  height: 76,
-  lineWidth: 5,
-  d: 'M60 44C84 60 104 58 118 44C130 31 126 18 117 20C106 23 110 45 128 49C146 53 162 32 190 40',
-} as const;
-/** 실의 밝은 결 */
-const THREAD_GRAIN = { lineWidth: 2.5, dashes: '1.7 2.5', opacity: 0.5 } as const;
 const CONTENT_CLASS_NAME = 'px-1 pt-3 pb-3.5';
 
 /** 나와 친구가 초대로 받는 것. 큰 글자는 무엇을, 아래 두 줄은 누가 언제 받는지다 */
@@ -38,7 +25,12 @@ export function InviteOffer() {
 
   return (
     <VStack className={CONTENT_CLASS_NAME}>
-      <ThreadedFaces mine={me.profileImage} />
+      {/* 아직 모르는 친구라 나와 다른 고양이로 그린다 */}
+      <ThreadedFaces
+        className="self-center"
+        myProfileImage={me.profileImage}
+        friendProfileImage={me.profileImage === 'black_cat' ? null : 'black_cat'}
+      />
 
       <Spacing size={16} />
 
@@ -76,40 +68,6 @@ export function InviteOffer() {
   );
 }
 
-/** 실 한 가닥으로 이어진 나와 친구. 친구는 나와 다른 고양이로 그린다 */
-function ThreadedFaces({ mine }: { mine: string | null }) {
-  const threadColor = useResolvedColor('text-accent');
-  const grainColor = useResolvedColor('text-accent-foreground');
-
-  return (
-    <HStack
-      justify="between"
-      className="self-center"
-      style={{ width: THREAD.width, height: THREAD.height }}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Svg width={THREAD.width} height={THREAD.height} style={StyleSheet.absoluteFill}>
-        <Path d={THREAD.d} fill="none" stroke={threadColor} strokeWidth={THREAD.lineWidth} />
-        <Path
-          d={THREAD.d}
-          fill="none"
-          stroke={grainColor}
-          strokeWidth={THREAD_GRAIN.lineWidth}
-          strokeDasharray={THREAD_GRAIN.dashes}
-          strokeOpacity={THREAD_GRAIN.opacity}
-        />
-      </Svg>
-      <UserAvatar alt="" className="size-19" profileImage={mine} />
-      <UserAvatar
-        alt=""
-        className="size-19"
-        profileImage={mine === 'black_cat' ? null : 'black_cat'}
-      />
-    </HStack>
-  );
-}
-
 function OfferLine({ label, value }: { label: string; value: string }) {
   const { t } = useTranslation('invite');
 
@@ -135,10 +93,7 @@ function OfferLine({ label, value }: { label: string; value: string }) {
 function InviteOfferLoading() {
   return (
     <VStack className={CONTENT_CLASS_NAME} accessibilityState={{ busy: true }}>
-      <HStack justify="between" className="self-center" style={{ width: THREAD.width }}>
-        <Skeleton className="size-19 rounded-full" />
-        <Skeleton className="size-19 rounded-full" />
-      </HStack>
+      <ThreadedFaces.Loading className="self-center" />
 
       <Spacing size={16} />
 

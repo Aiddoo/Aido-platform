@@ -43,7 +43,6 @@ const SHEET_ROUTES = [
   'todo-categories/new',
   'todo-categories/[categoryId]/edit',
   'todo-categories/[categoryId]/delete',
-  'invite-welcome/[friendId]',
   'users/[userId]/block',
   'users/[userId]/report',
   'users/[userId]/nudge',
@@ -96,6 +95,16 @@ export default function AppLayout() {
         {/* 업셀 결제는 지금 맥락 위에 올리는 흐름이라 닫기만 둔다(오른쪽) */}
         <Stack.Screen
           name="paywall"
+          options={{
+            ...headerOptions,
+            title: '',
+            headerBackVisible: false,
+            animation: 'slide_from_bottom',
+          }}
+        />
+        {/* 받은 보상을 못 보고 밀려 내려가지 않게 시트가 아니라 닫기가 있는 화면이다 */}
+        <Stack.Screen
+          name="invite-welcome/[friendId]"
           options={{
             ...headerOptions,
             title: '',

@@ -7,12 +7,11 @@ import {
   createTestDi,
   respondByPath,
 } from '@src/testing/core';
-import { layoutSheetRoute } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import InviteWelcomeSheetScreen from '../../../../../app/(app)/invite-welcome/[friendId]';
+import InviteWelcomeScreen from '../../../../../app/(app)/invite-welcome/[friendId]';
 import type { RedemptionResult } from '../domains/invite-redemption.model';
 import { INVITE_QUERY_KEYS } from '../queries/invite-query-keys';
 import { createRedemptionResult } from './invite.fixtures';
@@ -36,11 +35,10 @@ async function renderWelcome({
       redemption,
     );
   }
-  await renderScreen(<InviteWelcomeSheetScreen />, { di, withLocalDate: true });
-  await layoutSheetRoute();
+  await renderScreen(<InviteWelcomeScreen />, { di, withLocalDate: true });
 }
 
-describe('InviteWelcomeSheetScreen', () => {
+describe('InviteWelcomeScreen', () => {
   it('보상을 받고 친구가 됐으면 받은 일수를 보이고 첫 할 일 만들기로 피드를 연다', async () => {
     // Given
     await renderWelcome();
@@ -59,7 +57,7 @@ describe('InviteWelcomeSheetScreen', () => {
     );
   });
 
-  it('친구 할 일 먼저 보기는 초대한 친구의 피드를 연다', async () => {
+  it('친구 할 일 보기는 초대한 친구의 피드를 연다', async () => {
     // Given
     await renderWelcome();
 
@@ -100,7 +98,7 @@ describe('InviteWelcomeSheetScreen', () => {
 
     // Then
     expect(
-      await screen.findByText('이미 아이두를 쓰고 있어서 이번에는 친구만 맺었어요.'),
+      await screen.findByText('이미 아이두를 쓰고 있어서 이번에는 친구만 맺었어요'),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/프리미엄 \d+일을 받았어요/u)).toBeNull();
   });

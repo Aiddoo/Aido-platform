@@ -739,7 +739,6 @@ export default defineConfig({
         'src/shared/ui/route-bottom-sheet/route-bottom-sheet.tsx',
         'src/features/assistant/suggestion/components/suggestion-category-bottom-sheet.tsx',
         'src/features/planning/todo-import/hooks/use-open-category-target-sheet.tsx',
-        'src/features/social/invite/components/invite-welcome-bottom-sheet.tsx',
         'src/features/social/nudge/components/nudge-thanks-bottom-sheet.tsx',
         'src/features/social/nudge/components/todo-thanks-summary.tsx',
       ],

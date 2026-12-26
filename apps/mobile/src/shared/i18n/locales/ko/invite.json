@@ -158,23 +158,23 @@
     "allDoneTitle": "오늘 할 일을 <highlight>다 끝냈어요</highlight>"
   },
   "welcome": {
-    "friendsTitle": "{{name}}님과 친구가 됐어요",
-    "requestedTitle": "{{name}}님에게 친구 요청을 보냈어요",
-    "friendsDescription": "이제 서로의 할 일을 보고 응원할 수 있어요.",
-    "requestedDescription": "{{name}}님은 지금 친구를 더 추가할 수 없어요.\n{{name}}님이 수락하면 바로 친구가 돼요.",
-    "alreadyClaimedDescription": "이 기기에서는 이미 초대 보상을 받아서 이번에는 친구만 맺었어요.",
-    "existingAccountDescription": "이미 아이두를 쓰고 있어서 이번에는 친구만 맺었어요.",
-    "requestedAlreadyClaimedDescription": "{{name}}님은 지금 친구를 더 추가할 수 없어요. {{name}}님이 수락하면 친구가 돼요.\n이 기기에서는 이미 초대 보상을 받아서 이번에는 보상이 없어요.",
-    "requestedExistingAccountDescription": "{{name}}님은 지금 친구를 더 추가할 수 없어요. {{name}}님이 수락하면 친구가 돼요.\n이미 아이두를 쓰고 있어서 이번에는 보상이 없어요.",
+    "friendsTitle": "{{name}}님과\n친구가 됐어요",
+    "requestedTitle": "{{name}}님에게\n친구 요청을 보냈어요",
+    "requestedDescription": "친구가 수락하면 바로 친구가 돼요",
+    "missingReward": {
+      "alreadyClaimed": "이 기기에서는 이미 초대 보상을 받아서\n이번에는 친구만 맺었어요",
+      "existingAccount": "이미 아이두를 쓰고 있어서\n이번에는 친구만 맺었어요",
+      "requestedAlreadyClaimed": "이 기기에서는 이미 초대 보상을 받아서\n이번에는 보상이 없어요",
+      "requestedExistingAccount": "이미 아이두를 쓰고 있어서\n이번에는 보상이 없어요"
+    },
     "rewardTitle": "프리미엄 {{count}}일을 받았어요",
-    "rewardDescription": "{{count}}일 동안 모든 기능을 쓸 수 있어요",
-    "rewardAfterSubscription": "구독이 끝나면 보상 프리미엄 {{count}}일이 이어서 시작돼요",
-    "rewardAfterCurrentReward": "지금 쓰고 있는 보상 프리미엄이 끝나면 이번 {{count}}일이 이어서 시작돼요",
-    "notificationContext": "친구가 할 일을 끝내면 알려드릴게요",
+    "rewardAfterSubscription": "구독이 끝나면 이어서 시작돼요",
+    "rewardAfterCurrentReward": "지금 쓰고 있는 보상이 끝나면 이어서 시작돼요",
+    "notificationContext": "친구가 할 일을 끝내면",
     "notificationButton": "알림 받기",
     "notificationOn": "친구 소식 알림을 켰어요",
     "createFirstTodo": "첫 할 일 만들기",
-    "openFriendFeed": "{{name}}님 할 일 먼저 보기",
+    "openFriendFeed": "친구 할 일 보기",
     "later": "나중에"
   }
 }

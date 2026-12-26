@@ -80,7 +80,7 @@ export function useRedeemInviteMutationOptions() {
     // 오프라인에 멈춰 있다가 나중에 수락되지 않게 바로 실패해 토스트로 알린다
     networkMode: 'always',
     mutationFn: async (inviteCode: InviteCode) => unwrap(await inviteService.redeem(inviteCode)),
-    // 내 정보를 다시 받을 때까지 기다린 뒤 끝나야 환영 시트가 이어 붙은 보상 기간을 보인다(그동안 버튼은 isPending)
+    // 내 정보를 다시 받을 때까지 기다린 뒤 끝나야 환영 화면이 이어 붙은 보상 기간을 보인다(그동안 버튼은 isPending)
     onSuccess: async (result, inviteCode) => {
       trackEvent('invite_redeemed', {
         outcome: result.outcome,

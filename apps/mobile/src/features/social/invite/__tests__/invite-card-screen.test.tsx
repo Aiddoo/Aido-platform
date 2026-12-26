@@ -131,7 +131,7 @@ describe('InviteCardScreen', () => {
     },
   );
 
-  it('수락하면 결과를 남기고 카드를 닫은 뒤 환영 화면를 연다', async () => {
+  it('수락하면 결과를 남기고 카드를 닫은 뒤 환영 화면을 연다', async () => {
     // Given
     const { httpClient, analytics, di } = await renderCard();
 
