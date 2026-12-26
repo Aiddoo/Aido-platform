@@ -236,8 +236,8 @@ function QuotaRow({ feature, label, hint }: QuotaRowProps) {
       </HStack>
       <Meter
         value={usage.used}
-        max={usage.limit}
-        size="medium"
+        maximum={usage.limit}
+        size="md"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       />
@@ -266,8 +266,8 @@ function QuotaRowLoading({ label, hint }: Pick<QuotaRowProps, 'label' | 'hint'>)
       </HStack>
       <Meter
         value={0}
-        max={1}
-        size="medium"
+        maximum={1}
+        size="md"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       />
