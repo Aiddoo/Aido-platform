@@ -14,6 +14,8 @@ export interface LocalFileSystemFake extends LocalFileSystem {
   failNextMove(error: Error): void;
   /** 다음 ensureDirectory 호출을 이 오류로 실패시킨다 */
   failNextEnsureDirectory(error: Error): void;
+  /** 기기에 남은 저장 공간. 정하지 않으면 알 수 없음(null)이다 */
+  setAvailableBytes(bytes: number | null): void;
 }
 
 const ROOT = 'file:///documents/';
@@ -32,6 +34,7 @@ export function createLocalFileSystemFake(): LocalFileSystemFake {
   const cacheTexts = new Map<string, string>();
   let pendingMoveError: Error | undefined;
   let pendingEnsureError: Error | undefined;
+  let availableBytes: number | null = null;
 
   const ensure = (directory: readonly string[]) => {
     const key = toKey(directory);
@@ -58,6 +61,10 @@ export function createLocalFileSystemFake(): LocalFileSystemFake {
     failNextEnsureDirectory: (error) => {
       pendingEnsureError = error;
     },
+    setAvailableBytes: (bytes) => {
+      availableBytes = bytes;
+    },
+    getAvailableBytes: () => availableBytes,
     ensureDirectory: (directory) => {
       if (pendingEnsureError != null) {
         const error = pendingEnsureError;
