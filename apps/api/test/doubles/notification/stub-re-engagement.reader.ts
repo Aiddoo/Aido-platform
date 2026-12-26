@@ -1,8 +1,8 @@
 import {
-  type InactiveWindowParams,
   ReEngagementReaderPort,
   type SocialDigestCandidateParams,
   type TodayRangeParams,
+  type WinbackParams,
 } from "#api/modules/notification/reminders/application/ports/re-engagement.reader.port";
 import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import type {
@@ -12,7 +12,7 @@ import type {
   NudgeSuggestFollowReadModel,
   OnboardingCandidateReadModel,
   SocialDigestCandidateReadModel,
-  UserTodoCountReadModel,
+  UserTodoProgressReadModel,
   UserWithTodosAndStreakReadModel,
   WinbackUserReadModel,
 } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
@@ -28,7 +28,7 @@ export interface ReEngagementQuery {
 export class StubReEngagementReader extends ReEngagementReaderPort {
   winbackUsers: WinbackUserReadModel[] = [];
   onboardingCandidates: OnboardingCandidateReadModel[] = [];
-  completedTodoCounts: UserTodoCountReadModel[] = [];
+  todoProgress: UserTodoProgressReadModel[] = [];
   activeUsers: ActiveUserReadModel[] = [];
   nudgeSuggestFollows: NudgeSuggestFollowReadModel[] = [];
   socialDigestCandidates: SocialDigestCandidateReadModel[] = [];
@@ -38,7 +38,7 @@ export class StubReEngagementReader extends ReEngagementReaderPort {
   readonly queries: ReEngagementQuery[] = [];
 
   async listWinbackUsers(
-    params: InactiveWindowParams,
+    params: WinbackParams,
     page: RecipientPage,
   ): Promise<WinbackUserReadModel[]> {
     this.queries.push({ method: "listWinbackUsers", params });
@@ -53,10 +53,10 @@ export class StubReEngagementReader extends ReEngagementReaderPort {
     return recipientPageOf(this.onboardingCandidates, page, ({ id }) => id);
   }
 
-  async countCompletedTodosByUsers(users: readonly UserId[]): Promise<UserTodoCountReadModel[]> {
+  async listTodoProgress(users: readonly UserId[]): Promise<UserTodoProgressReadModel[]> {
     const userIds = users.map((userId) => userId.value);
-    this.queries.push({ method: "countCompletedTodosByUsers", params: userIds });
-    return this.completedTodoCounts.filter((row) => userIds.includes(row.userId));
+    this.queries.push({ method: "listTodoProgress", params: userIds });
+    return this.todoProgress.filter((row) => userIds.includes(row.userId));
   }
 
   async listActiveUsersInTimezones(

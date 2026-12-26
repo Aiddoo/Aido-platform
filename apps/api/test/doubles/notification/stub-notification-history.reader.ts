@@ -2,6 +2,7 @@ import type { NotificationHistoryReaderPort } from "#api/modules/notification/no
 import type {
   ListAlreadyNotifiedUserIdsQuery,
   ListNudgeSuggestedFriendsQuery,
+  ListUserIdsNotifiedWithCopyQuery,
   ListWinbackStagesSinceQuery,
 } from "#api/modules/notification/notifications/application/ports/notification-history.reader.port";
 import type { NotificationType } from "#api/modules/notification/shared/domain/notification-type.constants";
@@ -22,10 +23,20 @@ interface SentNudgeSuggestion {
   readonly notificationDate: Temporal.PlainDate;
 }
 
+interface SentCopy {
+  readonly userId: string;
+  readonly type: NotificationType;
+  readonly copyKey: string;
+  readonly notificationDate: Temporal.PlainDate;
+}
+
 // 알림 타입별로 이미 받은 사용자를 두고 물어본 조회를 남긴다. 날짜를 주지 않으면 모든 날에 받은 것으로 본다
 export class StubNotificationHistoryReader implements Pick<
   NotificationHistoryReaderPort,
-  "listAlreadyNotifiedUserIds" | "listNudgeSuggestedFriends" | "listWinbackStagesSince"
+  | "listAlreadyNotifiedUserIds"
+  | "listNudgeSuggestedFriends"
+  | "listUserIdsNotifiedWithCopy"
+  | "listWinbackStagesSince"
 > {
   readonly queries: ListAlreadyNotifiedUserIdsQuery[] = [];
   readonly winbackStageQueries: ListWinbackStagesSinceQuery[] = [];
@@ -33,6 +44,7 @@ export class StubNotificationHistoryReader implements Pick<
   readonly #notifiedByKey = new Map<string, Set<string>>();
   readonly #winbackStages: SentWinbackStage[] = [];
   readonly #nudgeSuggestions: SentNudgeSuggestion[] = [];
+  readonly #sentCopies: SentCopy[] = [];
 
   notified(
     type: NotificationType,
@@ -55,6 +67,10 @@ export class StubNotificationHistoryReader implements Pick<
     this.#nudgeSuggestions.push(sent);
   }
 
+  copySent(sent: SentCopy): void {
+    this.#sentCopies.push(sent);
+  }
+
   async listAlreadyNotifiedUserIds(query: ListAlreadyNotifiedUserIdsQuery): Promise<Set<string>> {
     this.queries.push({ ...query, userIds: [...query.userIds] });
     const notified = new Set([
@@ -63,6 +79,22 @@ export class StubNotificationHistoryReader implements Pick<
     ]);
     return new Set(
       query.userIds.map((userId) => userId.value).filter((userId) => notified.has(userId)),
+    );
+  }
+
+  async listUserIdsNotifiedWithCopy(
+    query: ListUserIdsNotifiedWithCopyQuery,
+  ): Promise<ReadonlySet<string>> {
+    return new Set(
+      this.#sentCopies
+        .filter(
+          (sent) =>
+            query.userIds.some((userId) => userId.value === sent.userId) &&
+            query.types.includes(sent.type) &&
+            Temporal.PlainDate.compare(query.since, sent.notificationDate) <= 0 &&
+            query.copyKeyPrefixes.some((prefix) => sent.copyKey.startsWith(prefix)),
+        )
+        .map(({ userId }) => userId),
     );
   }
 

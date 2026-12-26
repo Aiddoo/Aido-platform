@@ -5,16 +5,16 @@
  * 카피 풀 또는 의미가 바뀌면 해당 항목만 버전을 올린다.
  */
 export const TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY = {
-  FOLLOW_REQUEST: "follow_request_v2",
-  FOLLOW_ACCEPTED: "follow_accepted_v3",
-  NUDGE_RECEIVED: "nudge_received_v2",
-  NUDGE_REPLIED: "nudge_replied_v2",
-  NUDGE_THANKED: "nudge_thanked_v2",
-  CHEER_RECEIVED: "cheer_received_v2",
-  FRIEND_COMPLETED: "friend_completed_v2",
-  TODO_COMMENT_ACTIVITY: "todo_comment_activity_v2",
-  INVITE_JOINED: "invite_joined_v2",
+  FOLLOW_REQUEST: "follow_request_v3",
+  FOLLOW_ACCEPTED: "follow_accepted_v4",
+  NUDGE_RECEIVED: "nudge_received_v3",
+  NUDGE_REPLIED: "nudge_replied_v3",
+  NUDGE_THANKED: "nudge_thanked_v3",
+  CHEER_RECEIVED: "cheer_received_v3",
+  FRIEND_COMPLETED: "friend_completed_v3",
+  TODO_COMMENT_ACTIVITY: "todo_comment_activity_v3",
+  INVITE_JOINED: "invite_joined_v3",
   INVITE_REWARDED: "invite_rewarded_v2",
-  INVITE_PROGRESS: "invite_progress_v2",
-  INVITE_QUALIFY_REMINDER: "invite_qualify_reminder_v2",
+  INVITE_PROGRESS: "invite_progress_v3",
+  INVITE_QUALIFY_REMINDER: "invite_qualify_reminder_v3",
 } as const;

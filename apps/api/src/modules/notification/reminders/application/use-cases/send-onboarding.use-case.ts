@@ -1,4 +1,5 @@
 import type { SupportedLocale } from "@aido/api/vocabulary";
+import { keyBy } from "es-toolkit";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -12,10 +13,11 @@ import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-camp
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import {
+  decideOnboardingGuide,
   isOnboardingDay,
-  type OnboardingDay,
+  type OnboardingGuide,
+  type OnboardingProgress,
   ONBOARDING_MAX_DAY,
-  requiresCompletedCount,
   resolveOnboardingDeepLinkPath,
 } from "../../domain/onboarding.domain-service.js";
 import { localDayRangeAcross, localDaysSince } from "../../domain/reminder-day.domain-service.js";
@@ -29,7 +31,7 @@ import { ReminderLogEvent } from "../reminders.log-events.js";
 interface OnboardingStrategyDependencies {
   readonly reader: Pick<
     ReEngagementReaderPort,
-    "countCompletedTodosByUsers" | "listOnboardingCandidates"
+    "listAcceptedFollows" | "listOnboardingCandidates" | "listTodoProgress"
   >;
   readonly preferenceReader: Pick<SchedulerPreferenceReaderPort, "getUserLocales">;
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
@@ -106,74 +108,66 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
       return 0;
     }
 
-    const completedCountMap = await this.#countCompletedTodos(filteredUsers);
-
-    const localeOf = await this.#dependencies.preferenceReader.getUserLocales(
+    const progressOf = await this.#readProgress(
       filteredUsers.map(({ user }) => UserId.reconstitute(user.id)),
     );
-    const notifications = filteredUsers.map(({ user, day }) =>
-      toOnboardingNotification({
-        userId: user.id,
-        day,
-        completedCount: completedCountMap.get(user.id) ?? 0,
-        locale: localeOf(user.id),
-        today,
-      }),
-    );
-
-    if (notifications.length > 0) {
-      await this.#dependencies.notificationPublisher.execute(notifications);
+    const guided = filteredUsers.flatMap(({ user, day }) => {
+      const guide = decideOnboardingGuide(day, progressOf(user.id));
+      return guide == null ? [] : [{ userId: user.id, guide }];
+    });
+    if (guided.length === 0) {
+      return 0;
     }
 
+    const localeOf = await this.#dependencies.preferenceReader.getUserLocales(
+      guided.map(({ userId }) => UserId.reconstitute(userId)),
+    );
+    const notifications = guided.map(({ userId, guide }) =>
+      toOnboardingNotification({ userId, guide, locale: localeOf(userId), today }),
+    );
+    await this.#dependencies.notificationPublisher.execute(notifications);
     return notifications.length;
   }
 
-  // Day 5, 7 유저는 completedCount 조회
-  async #countCompletedTodos(
-    users: readonly { readonly user: { readonly id: string }; readonly day: OnboardingDay }[],
-  ): Promise<Map<string, number>> {
-    const needsCountUserIds = users
-      .filter(({ day }) => requiresCompletedCount(day))
-      .map(({ user }) => user.id);
-
-    const completedCountMap = new Map<string, number>();
-    if (needsCountUserIds.length > 0) {
-      const counts = await this.#dependencies.reader.countCompletedTodosByUsers(
-        needsCountUserIds.map((userId) => UserId.reconstitute(userId)),
-      );
-
-      for (const row of counts) {
-        completedCountMap.set(row.userId, row.count);
-      }
-    }
-    return completedCountMap;
+  // 이미 한 일을 권하지 않으려고 적은 할 일·끝낸 할 일·친구를 묶음마다 한 번씩 읽는다
+  async #readProgress(userIds: readonly UserId[]): Promise<(userId: string) => OnboardingProgress> {
+    const { reader } = this.#dependencies;
+    const [todoProgress, follows] = await Promise.all([
+      reader.listTodoProgress(userIds),
+      reader.listAcceptedFollows(userIds),
+    ]);
+    const todoProgressByUserId = keyBy(todoProgress, ({ userId }) => userId);
+    const friendedUserIds = new Set(
+      follows.flatMap(({ followerId, followingId }) => [followerId, followingId]),
+    );
+    return (userId) => ({
+      todoCount: todoProgressByUserId[userId]?.todoCount ?? 0,
+      completedCount: todoProgressByUserId[userId]?.completedCount ?? 0,
+      hasFriend: friendedUserIds.has(userId),
+    });
   }
 }
 
 function toOnboardingNotification({
   userId,
-  day,
-  completedCount,
+  guide,
   locale,
   today,
 }: {
   readonly userId: string;
-  readonly day: OnboardingDay;
-  readonly completedCount: number;
+  readonly guide: OnboardingGuide;
   readonly locale: SupportedLocale;
   readonly today: Temporal.PlainDate;
 }): CreateNotificationData {
-  const notificationContext = {
+  const message = createOnboardingNotificationMessage({
+    ...guide,
     locale,
     variantContext: {
-      campaignKey: `${SCHEDULER_CAMPAIGN_KEY.ONBOARDING}.day_${day}`,
+      campaignKey: `${SCHEDULER_CAMPAIGN_KEY.ONBOARDING}.day_${guide.day}`,
       recipientId: userId,
       occurrenceKey: today.toString(),
     },
-  };
-  const message = requiresCompletedCount(day)
-    ? createOnboardingNotificationMessage({ day, completedCount, ...notificationContext })
-    : createOnboardingNotificationMessage({ day, ...notificationContext });
+  });
 
   return {
     userId,
@@ -186,8 +180,8 @@ function toOnboardingNotification({
     body: message.body,
     copyKey: message.copyKey,
     copyFacts: message.copyFacts,
-    action: { type: "DEEP_LINK", url: resolveOnboardingDeepLinkPath(day, completedCount) },
+    action: { type: "DEEP_LINK", url: resolveOnboardingDeepLinkPath(guide) },
     notificationDate: today,
-    metadata: { onboardingDay: day },
+    metadata: { onboardingDay: guide.day },
   };
 }

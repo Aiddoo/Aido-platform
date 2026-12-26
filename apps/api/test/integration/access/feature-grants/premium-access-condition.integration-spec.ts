@@ -149,16 +149,28 @@ describe("유효 프리미엄 SQL 조건과 스케줄러 대상 (실제 PostgreS
 
   it("만료가 지난 ACTIVE projection은 무료 대상이고 자동 갱신 유예 안의 구독자는 프리미엄 대상이다", async () => {
     // When
-    const freeIds = await reader.weeklyAchievementStats.listFreeRecipientIds(
+    const freeRecipients = await reader.weeklyAchievementStats.listFreeRecipients(
       Object.values(userIds).map((userId) => UserId.reconstitute(userId)),
     );
     const premiumMorning = await reader.scheduledReminder.listPremiumMorningReminderUsers(
-      { timezones: ["UTC"], times: [{ hour: 8, minute: 0 }], today: TODAY, tomorrow: TOMORROW },
+      {
+        timezones: ["UTC"],
+        times: [{ hour: 8, minute: 0 }],
+        today: TODAY,
+        tomorrow: TOMORROW,
+        localTime: "08:00",
+        lastUse: {
+          since: Temporal.Instant.from("2000-01-01T00:00:00Z"),
+          until: Temporal.Instant.from("2100-01-01T00:00:00Z"),
+        },
+      },
       { afterUserId: null, limit: 100 },
     );
 
     // Then
-    expect([...freeIds].sort()).toEqual(free.map((scenario) => userIds[scenario]).sort());
+    expect(freeRecipients.map(({ userId }) => userId).sort()).toEqual(
+      free.map((scenario) => userIds[scenario]).sort(),
+    );
     expect(premiumMorning.map((row) => row.id).sort()).toEqual(
       premium.map((scenario) => userIds[scenario]).sort(),
     );
@@ -166,9 +178,10 @@ describe("유효 프리미엄 SQL 조건과 스케줄러 대상 (실제 PostgreS
 
   it("SQL 조건은 모든 경우(ADMIN·스토어 유예 포함)에 EntitlementReaderAdapter의 premium 요금제 판단과 같다", async () => {
     // When
-    const freeIds = await reader.weeklyAchievementStats.listFreeRecipientIds(
+    const freeRecipients = await reader.weeklyAchievementStats.listFreeRecipients(
       Object.values(userIds).map((userId) => UserId.reconstitute(userId)),
     );
+    const freeIds = new Set(freeRecipients.map(({ userId }) => userId));
     const decisions = await Promise.all(
       Object.entries(userIds).map(async ([scenario, id]) => ({
         scenario,

@@ -1,6 +1,7 @@
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { ReminderTime } from "../../domain/local-clock.domain-service.js";
+import type { LastUseRange } from "../../domain/recipient-activity.domain-service.js";
 import type {
   WeatherFallbackUserReadModel,
   WeatherReminderUserReadModel,
@@ -12,6 +13,8 @@ export interface WeatherReminderParams {
   readonly timezones: readonly string[];
   /** 이 분에 울릴 날씨 알림 시:분들(reminderTimesDueAt) */
   readonly times: readonly ReminderTime[];
+  /** 마지막 활동(앱을 연 적이 없으면 가입)이 이 범위인 사람만 읽는다 */
+  readonly lastUse: LastUseRange;
   /** 리마인더 시간을 바꾼 직후 그 사용자만 볼 때 */
   readonly userId?: UserId;
 }

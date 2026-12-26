@@ -177,11 +177,11 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
     });
 
     it.each([
-      { locale: "ko", title: "반복 할 일 알림을 잠시 멈췄어요", body: "앱을 열면 다시 시작돼요" },
+      { locale: "ko", title: "반복 할 일 알림을 잠시 쉴게요", body: "앱을 열면 다시 알려드려요" },
       {
         locale: "en",
-        title: "Repeating reminders paused",
-        body: "Open the app to start them again",
+        title: "We’ve paused your repeating reminders",
+        body: "Open Aido and they’ll pick back up",
       },
     ] as const)(
       "안내 작업은 $locale 문구를 리마인더와 같은 동의로 보낸다",
@@ -202,7 +202,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
               userId: USER_ID,
               type: "TODO_REMINDER",
               purpose: "SCHEDULED_SERVICE",
-              campaignKey: "todo_series_paused_v1",
+              campaignKey: SCHEDULER_CAMPAIGN_KEY.TODO_SERIES_PAUSED,
               todoId: 7,
               title,
               body,
@@ -245,7 +245,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
             userId: USER_ID,
             type: "TODO_REMINDER",
             campaignKey: SCHEDULER_CAMPAIGN_KEY.TODO_REMINDER,
-            variantId: expect.stringMatching(/^todo_reminder_v4\.60min\.v[1-3]$/),
+            variantId: "todo_reminder_v5.60min.default",
             todoId: 1,
             metadata: { stage: "60min", startsAt: toIsoString(NOW.add({ minutes: 60 })) },
           }),
@@ -275,10 +275,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // When
       await processor.process(makeJob({ todoId: 1, stageLabel: "60min" }));
       // Then
-      // DB의 최신 제목은 잠금 화면 길이를 보호하는 본문 preview에 사용됨
-      const payload = publisher.published[0]?.data;
-      expect(payload?.body).toContain("밥먹고 약먹기");
-      expect(`${payload?.title}${payload?.body}`).not.toContain("{todoTitle}");
+      expect(publisher.published[0]?.data.title).toBe("밥먹고 약먹기");
     });
   });
 
@@ -382,7 +379,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Then
       expect(publisher.published).toHaveLength(1);
       expect(publisher.published[0]?.data).toMatchObject({
-        title: expect.stringContaining("17"),
+        body: expect.stringContaining("17"),
         metadata: { stage: "17min" },
       });
     });
@@ -533,8 +530,8 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
     });
 
     it.each([
-      { locale: "ko", title: "다시 알려드려요 ⏰", body: `‘${TODO_TITLE}’ 이제 시작해볼까요?` },
-      { locale: "en", title: "Reminding you again ⏰", body: `Ready to start “${TODO_TITLE}”?` },
+      { locale: "ko", title: TODO_TITLE, body: "다시 알려드려요" },
+      { locale: "en", title: TODO_TITLE, body: "Here’s your reminder again" },
     ] as const)(
       "할 일 시각이 지났어도 $locale 다시 알림을 리마인더와 같은 종류·목적으로 보낸다",
       async ({ locale, title, body }) => {
@@ -565,8 +562,8 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
     );
 
     it.each([
-      { locale: "ko", title: "다시 알려드려요 ⏰", body: `‘${TODO_TITLE}’ 곧 시작이에요` },
-      { locale: "en", title: "Reminding you again ⏰", body: `“${TODO_TITLE}” starts soon` },
+      { locale: "ko", title: TODO_TITLE, body: "곧 시작이에요" },
+      { locale: "en", title: TODO_TITLE, body: "Starting soon" },
     ] as const)(
       "할 일 시각 전에 울리면 $locale 곧 시작 문구로 보낸다",
       async ({ locale, title, body }) => {
@@ -584,7 +581,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
               campaignKey: SCHEDULER_CAMPAIGN_KEY.TODO_REMINDER_SNOOZED,
               title,
               body,
-              copyKey: "scheduler.TODO_REMINDER_SNOOZED_BEFORE_START.v1",
+              copyKey: "scheduler.TODO_REMINDER_SNOOZED_BEFORE_START.default",
               metadata: { stage: "snooze", remindAt: toIsoString(NOW) },
             }),
           },

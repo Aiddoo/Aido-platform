@@ -6,6 +6,7 @@ import { StubReminderWeatherReportReader } from "#test/doubles/notification/stub
 import { StubWeatherReminderReader } from "#test/doubles/notification/stub-weather-reminder.reader";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createReminderRecipientFixture } from "#test/fixtures/notification/reminder-recipient.fixture";
 import { createWeatherReportFixture } from "#test/fixtures/weather/weather-report.fixture";
 
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
@@ -15,6 +16,10 @@ import { SendWeatherLocationNoticeUseCase } from "./send-weather-location-notice
 const HOUR_MS = 60 * 60_000;
 /** 서울 2026-11-02 20:00 */
 const NOW = new Date("2026-11-02T11:00:00.000Z");
+/** 어제 앱을 쓴 사람 */
+const RECIPIENT = createReminderRecipientFixture({
+  lastActiveAt: Temporal.Instant.from("2026-11-01T03:00:00Z"),
+});
 const TOKYO = { latitude: 35.6762, longitude: 139.6503 };
 
 const timezoneContext = (overrides: Partial<TimezoneContext> = {}): TimezoneContext => ({
@@ -54,6 +59,7 @@ describe("SendWeatherEveningUseCase — 저녁 날씨 알림", () => {
   let publisher: RecordingNotificationPublisher;
   let history: StubNotificationHistoryReader;
   let weatherReports: StubReminderWeatherReportReader;
+  let logger: SilentLogger;
   let strategy: SendWeatherEveningUseCase;
 
   const sent = () => publisher.published.map(({ data }) => data);
@@ -63,6 +69,7 @@ describe("SendWeatherEveningUseCase — 저녁 날씨 알림", () => {
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     weatherReports = new StubReminderWeatherReportReader();
+    logger = new SilentLogger();
     strategy = new SendWeatherEveningUseCase({
       reader,
       notificationPublisher: publisher.batch,
@@ -73,14 +80,14 @@ describe("SendWeatherEveningUseCase — 저녁 날씨 알림", () => {
       }),
       weatherReportReader: weatherReports,
       clock: new FixedClock(Temporal.Instant.fromEpochMilliseconds(NOW.getTime())),
-      logger: new SilentLogger(),
+      logger,
     });
   });
 
   it("내일 비가 시작하는 때와 쌀쌀함을 알린다", async () => {
     // Given
     reader.usersWithLocation = [
-      { id: "u1", timezone: "Asia/Seoul", preference: null, location: TOKYO },
+      { ...RECIPIENT, id: "u1", timezone: "Asia/Seoul", preference: null, location: TOKYO },
     ];
     weatherReports.reports.set("u1", report({ wetKstHourTomorrow: 10, temperatureMin: 6 }));
     // When
@@ -89,9 +96,9 @@ describe("SendWeatherEveningUseCase — 저녁 날씨 알림", () => {
     expect(result).toEqual({ sent: 1 });
     expect(sent()[0]).toMatchObject({
       type: "WEATHER_EVENING",
-      title: "내일 오전부터 비 소식이 있어요 ☔",
-      body: "아침엔 6°C로 쌀쌀해요. 우산과 겉옷을 챙겨주세요",
-      variantId: "weather_evening_v4.weather.evening.rain.default",
+      title: "내일 오전부터 비 소식이 있어요",
+      body: "아침엔 6°C예요. 우산과 겉옷을 챙겨요",
+      variantId: "weather_evening_v5.weather.evening.rain.default",
     });
   });
 
@@ -99,6 +106,7 @@ describe("SendWeatherEveningUseCase — 저녁 날씨 알림", () => {
     // Given
     reader.usersWithLocation = [
       {
+        ...RECIPIENT,
         id: "u1",
         timezone: "Asia/Seoul",
         preference: { locale: "en", timeFormat: "TWELVE_HOUR" },
@@ -109,24 +117,28 @@ describe("SendWeatherEveningUseCase — 저녁 날씨 알림", () => {
     // When
     await strategy.execute(timezoneContext());
     // Then
-    expect(sent()[0]?.title).toBe("Partly cloudy tomorrow, 12–16°C 🌙");
+    expect(sent()[0]?.title).toBe("Partly cloudy tomorrow, 12–16°C");
   });
 
-  it("예보를 받지 못하면 안내 알림을 보낸다", async () => {
+  it("예보를 받지 못한 사용자에게는 보내지 않고 몇 명인지 남긴다", async () => {
     // Given
     reader.usersWithLocation = [
-      { id: "u1", timezone: "Asia/Seoul", preference: null, location: TOKYO },
+      { ...RECIPIENT, id: "u1", timezone: "Asia/Seoul", preference: null, location: TOKYO },
     ];
     // When
-    await strategy.execute(timezoneContext());
+    const result = await strategy.execute(timezoneContext());
     // Then
-    expect(sent()[0]?.title).toBe("내일 날씨를 미리 확인해보세요 🌙");
+    expect(result).toEqual({ sent: 0 });
+    expect(publisher.published).toEqual([]);
+    expect(logger.messages).toContainEqual(
+      expect.objectContaining({ weatherCount: 0, unavailableCount: 1, fallbackCount: 0 }),
+    );
   });
 
   it("오늘 이미 받은 사용자로는 날씨를 조회하지 않는다", async () => {
     // Given
     reader.usersWithLocation = [
-      { id: "u1", timezone: "Asia/Seoul", preference: null, location: TOKYO },
+      { ...RECIPIENT, id: "u1", timezone: "Asia/Seoul", preference: null, location: TOKYO },
     ];
     history.notified("WEATHER_EVENING", ["u1"]);
     // When
@@ -138,11 +150,11 @@ describe("SendWeatherEveningUseCase — 저녁 날씨 알림", () => {
 
   it("위치가 없는 사용자는 위치 설정 안내를 받는다", async () => {
     // Given
-    reader.fallbackUsers = [{ id: "u1", preference: null }];
+    reader.fallbackUsers = [{ ...RECIPIENT, id: "u1", preference: null }];
     // When
     await strategy.execute(timezoneContext());
     // Then
     expect(weatherReports.requests).toEqual([]);
-    expect(sent()[0]?.title).toBe("내일 날씨도 미리 챙겨보세요 🌙");
+    expect(sent()[0]?.title).toBe("내일 날씨도 알려드릴까요?");
   });
 });

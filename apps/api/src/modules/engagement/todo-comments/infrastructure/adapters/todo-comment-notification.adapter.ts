@@ -19,7 +19,7 @@ type TodoCommentNotificationCopyInput = Parameters<typeof createTodoCommentNotif
 // 문구 입력에서 받는 사람·문맥 칸을 뺀 활동 부분. 종류 목록은 notification 문구가 소유한다
 type TodoCommentNotificationActivity = TodoCommentNotificationCopyInput extends infer Input
   ? Input extends unknown
-    ? Omit<Input, "senderName" | "locale" | "variantContext">
+    ? Omit<Input, "senderName" | "todoTitle" | "locale" | "variantContext">
     : never
   : never;
 
@@ -38,16 +38,10 @@ export class TodoCommentNotificationAdapter implements TodoCommentNotificationPo
   }
 
   notifyCommentsWritten(input: TodoCommentWrittenInput): Promise<void> {
-    const activity: TodoCommentNotificationActivity =
-      input.replyTarget == null
-        ? { activityKind: "COMMENT", commentCount: input.commentCount }
-        : {
-            activityKind: "REPLY",
-            commentCount: input.commentCount,
-            replyTarget: input.replyTarget,
-          };
-
-    return this.#sendActivityNotification(input, activity);
+    return this.#sendActivityNotification(input, {
+      activityKind: input.replyTarget == null ? "COMMENT" : "REPLY",
+      commentCount: input.commentCount,
+    });
   }
 
   notifyCommentLiked(input: TodoCommentActivityNotificationInput): Promise<void> {
@@ -78,6 +72,7 @@ export class TodoCommentNotificationAdapter implements TodoCommentNotificationPo
     const copy = createTodoCommentNotificationMessage({
       ...activity,
       senderName: input.senderName,
+      todoTitle: input.todoTitle,
       locale,
       variantContext,
     });

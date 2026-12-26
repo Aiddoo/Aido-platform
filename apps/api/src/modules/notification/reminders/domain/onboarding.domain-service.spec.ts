@@ -1,18 +1,47 @@
-import { type OnboardingDay, resolveOnboardingDeepLinkPath } from "./onboarding.domain-service.js";
+import {
+  decideOnboardingGuide,
+  type OnboardingDay,
+  type OnboardingGuide,
+  type OnboardingProgress,
+  resolveOnboardingDeepLinkPath,
+} from "./onboarding.domain-service.js";
+
+const NOTHING_DONE: OnboardingProgress = { todoCount: 0, completedCount: 0, hasFriend: false };
+
+describe("decideOnboardingGuide — 이미 한 일은 권하지 않는다", () => {
+  it.each<[OnboardingDay, Partial<OnboardingProgress>, OnboardingGuide | null]>([
+    [0, {}, { day: 0 }],
+    [0, { todoCount: 1 }, null],
+    [1, {}, { day: 1, hasTodo: false }],
+    [1, { todoCount: 1 }, { day: 1, hasTodo: true }],
+    [1, { todoCount: 1, completedCount: 1 }, null],
+    [2, {}, { day: 2 }],
+    [2, { hasFriend: true }, null],
+    [3, { todoCount: 1, completedCount: 1, hasFriend: true }, { day: 3 }],
+    [5, { todoCount: 4, completedCount: 3 }, { day: 5, completedCount: 3 }],
+    [7, {}, { day: 7, completedCount: 0 }],
+  ])("Day %i에 %o이면 %o다", (day, progress, expected) => {
+    // When
+    const guide = decideOnboardingGuide(day, { ...NOTHING_DONE, ...progress });
+
+    // Then
+    expect(guide).toEqual(expected);
+  });
+});
 
 describe("resolveOnboardingDeepLinkPath", () => {
-  it.each<[OnboardingDay, number, string]>([
-    [0, 0, "/feed"],
-    [1, 0, "/feed"],
-    [2, 0, "/friends"],
-    [3, 0, "/settings/notifications"],
-    [5, 0, "/feed"],
-    [5, 3, "/achievements"],
-    [7, 0, "/achievements"],
-    [7, 4, "/achievements"],
-  ])("Day %i 완료 %i개는 %s를 연다", (day, completedCount, path) => {
+  it.each<[OnboardingGuide, string]>([
+    [{ day: 0 }, "/feed"],
+    [{ day: 1, hasTodo: true }, "/feed"],
+    [{ day: 2 }, "/friends"],
+    [{ day: 3 }, "/settings/notifications"],
+    [{ day: 5, completedCount: 0 }, "/feed"],
+    [{ day: 5, completedCount: 1 }, "/achievements"],
+    [{ day: 7, completedCount: 0 }, "/feed"],
+    [{ day: 7, completedCount: 1 }, "/achievements"],
+  ])("%o 안내는 %s를 연다", (guide, path) => {
     // When
-    const result = resolveOnboardingDeepLinkPath(day, completedCount);
+    const result = resolveOnboardingDeepLinkPath(guide);
 
     // Then
     expect(result).toBe(path);

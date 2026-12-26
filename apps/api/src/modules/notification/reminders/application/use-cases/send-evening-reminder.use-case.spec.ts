@@ -1,14 +1,17 @@
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubScheduledReminderReader } from "#test/doubles/notification/stub-scheduled-reminder.reader";
+import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { TEST_CUID } from "#test/fixtures/identity/user-id.fixture";
+import {
+  createEveningReminderUserFixture,
+  createTodoDayAgendaFixture,
+} from "#test/fixtures/notification/reminder-recipient.fixture";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
-import { createEveningReminderNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
-import type { EveningReminderUserReadModel } from "../read-models/scheduler.read-model.js";
 import {
   type EveningReminderRecipient,
   SendEveningReminderUseCase,
@@ -21,25 +24,10 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
   let strategy: SendEveningReminderUseCase;
   let sentPages: (readonly EveningReminderRecipient[])[];
 
-  const VARIANT_CONTEXT = {
-    campaignKey: SCHEDULER_CAMPAIGN_KEY.EVENING_REMINDER,
-    recipientId: TEST_CUID.USER_1,
-    occurrenceKey: "2024-01-16",
-  } as const;
-
   const makeTimezoneContext = (overrides: Partial<TimezoneContext> = {}): TimezoneContext =>
     createTimezoneContextFixture({ date: "2024-01-16", localHour: 18, ...overrides });
 
-  const user = (
-    id: string,
-    todos: readonly boolean[],
-    preference: Partial<NonNullable<EveningReminderUserReadModel["preference"]>> = {},
-  ): EveningReminderUserReadModel => ({
-    id,
-    timezone: "Asia/Seoul",
-    todos: todos.map((completed) => ({ completed })),
-    preference: { currentStreak: 0, lastCompletedDate: null, locale: "ko", ...preference },
-  });
+  const doneDay = (totalCount: number) => createTodoDayAgendaFixture({ totalCount });
 
   const onPageSent = (recipients: readonly EveningReminderRecipient[]) => {
     sentPages.push(recipients);
@@ -56,6 +44,8 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
       reader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,
+      // 서울 2024-01-16 18:00
+      clock: new FixedClock(Temporal.Instant.from("2024-01-16T09:00:00Z")),
       logger: new SilentLogger(),
     });
   });
@@ -63,8 +53,8 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
   it("프리미엄 사용자에게 고른 시각에 저녁 리마인더를 발송하고 무료 사용자는 조회하지 않는다", async () => {
     // Given
     const timezoneContext = makeTimezoneContext({ localHour: 20, localMinute: 30 });
-    reader.premiumEveningUsers = [user(TEST_CUID.USER_1, [true, false])];
-    reader.freeEveningUsers = [user(TEST_CUID.USER_2, [false])];
+    reader.premiumEveningUsers = [createEveningReminderUserFixture({ id: TEST_CUID.USER_1 })];
+    reader.freeEveningUsers = [createEveningReminderUserFixture({ id: TEST_CUID.USER_2 })];
 
     // When
     const result = await strategy.execute(timezoneContext, onPageSent);
@@ -93,7 +83,7 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
   it("무료 사용자에게는 19:00에 저녁 리마인더를 발송한다", async () => {
     // Given
     const timezoneContext = makeTimezoneContext({ localHour: 19, localMinute: 0 });
-    reader.freeEveningUsers = [user(TEST_CUID.USER_2, [false])];
+    reader.freeEveningUsers = [createEveningReminderUserFixture({ id: TEST_CUID.USER_2 })];
 
     // When
     const result = await strategy.execute(timezoneContext, onPageSent);
@@ -114,7 +104,7 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
       localMinute: 0,
       userId: TEST_CUID.USER_1,
     });
-    reader.freeEveningUsers = [user(TEST_CUID.USER_2, [false])];
+    reader.freeEveningUsers = [createEveningReminderUserFixture({ id: TEST_CUID.USER_2 })];
 
     // When
     const result = await strategy.execute(timezoneContext, onPageSent);
@@ -124,121 +114,111 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
     expect(reader.queriedMethods()).toEqual(["listPremiumEveningReminderUsers"]);
   });
 
-  it("어제 완료하고 오늘도 전체 완료한 사용자는 이어진 연속 기록으로 완료 메시지를 받는다", async () => {
+  it("어제 완료하고 오늘도 전체 완료한 사용자는 이어진 연속 기록으로 문구를 받는다", async () => {
     // Given
-    // 어제(2024-01-15)까지 5일 연속 → 오늘 완료로 6일
-    const timezoneContext = makeTimezoneContext();
+    // 어제(2024-01-15)까지 6일 연속 → 오늘 완료로 7일
     reader.premiumEveningUsers = [
-      user(TEST_CUID.USER_1, [true, true], {
-        currentStreak: 5,
-        lastCompletedDate: Temporal.PlainDate.from("2024-01-15"),
+      createEveningReminderUserFixture({
+        today: doneDay(2),
+        preference: {
+          currentStreak: 6,
+          lastCompletedDate: Temporal.PlainDate.from("2024-01-15"),
+        },
       }),
     ];
 
     // When
-    await strategy.execute(timezoneContext);
+    await strategy.execute(makeTimezoneContext());
 
     // Then
-    const expected = createEveningReminderNotificationMessage({
-      completed: 2,
-      total: 2,
-      streak: 6,
-      isStreakAtRisk: false,
-      locale: "ko",
-      variantContext: VARIANT_CONTEXT,
+    expect(sent()[0]).toMatchObject({
+      title: "일주일 내내 모두 끝냈어요",
+      campaignKey: SCHEDULER_CAMPAIGN_KEY.EVENING_REMINDER,
+      variantId: `${SCHEDULER_CAMPAIGN_KEY.EVENING_REMINDER}.evening.streak_7.default`,
     });
-    expect(sent()).toEqual([
-      expect.objectContaining({
-        userId: TEST_CUID.USER_1,
-        title: expected.title,
-        body: expected.body,
+  });
+
+  it("다 끝낸 사용자에게 내일 첫 일정을 고른 시간 표기와 저장한 언어로 알린다", async () => {
+    // Given
+    const today = doneDay(2);
+    const tomorrow = createTodoDayAgendaFixture({
+      totalCount: 1,
+      openCount: 1,
+      nextTimed: { title: "Walk", localTime: "15:00" },
+      firstOpenTitle: "Walk",
+    });
+    reader.premiumEveningUsers = [
+      createEveningReminderUserFixture({ id: TEST_CUID.USER_1, today, tomorrow }),
+      createEveningReminderUserFixture({
+        id: TEST_CUID.USER_2,
+        // 지원하지 않는 언어는 영어로 보낸다
+        preference: { locale: "fr", timeFormat: "TWENTY_FOUR_HOUR" },
+        today,
+        tomorrow,
       }),
+    ];
+
+    // When
+    await strategy.execute(makeTimezoneContext());
+
+    // Then
+    expect(sent().map(({ body }) => body)).toEqual([
+      "내일은 오후 3시 ‘Walk’부터 시작해요",
+      "Tomorrow: “Walk” at 15:00",
     ]);
   });
 
-  it("전체 완료 시 완료 메시지를 발송한다", async () => {
+  it("연속 위기 알림을 이미 받은 날에는 연속 기록 대신 남은 수를 말한다", async () => {
     // Given
-    const timezoneContext = makeTimezoneContext();
-    reader.premiumEveningUsers = [user(TEST_CUID.USER_1, [true, true])];
+    const timezoneContext = makeTimezoneContext({ localHour: 20, localMinute: 30 });
+    const preference = {
+      currentStreak: 5,
+      lastCompletedDate: Temporal.PlainDate.from("2024-01-15"),
+    };
+    reader.premiumEveningUsers = [
+      createEveningReminderUserFixture({ id: TEST_CUID.USER_1, preference }),
+      createEveningReminderUserFixture({ id: TEST_CUID.USER_2, preference }),
+    ];
+    history.notified("STREAK_AT_RISK", [TEST_CUID.USER_1], timezoneContext.today);
 
     // When
     await strategy.execute(timezoneContext);
 
     // Then
-    const expected = createEveningReminderNotificationMessage({
-      completed: 2,
-      total: 2,
-      streak: 1,
-      isStreakAtRisk: false,
-      locale: "ko",
-      variantContext: VARIANT_CONTEXT,
-    });
-    expect(sent()[0]).toMatchObject({
-      title: expected.title,
-      body: expected.body,
-      campaignKey: SCHEDULER_CAMPAIGN_KEY.EVENING_REMINDER,
-      variantId: expected.variantId,
-    });
+    expect(sent().map(({ userId, copyKey }) => [userId, copyKey])).toEqual([
+      [TEST_CUID.USER_1, expect.stringContaining("EVENING_PARTIAL")],
+      [TEST_CUID.USER_2, expect.stringContaining("EVENING_STREAK_RISK_PARTIAL")],
+    ]);
   });
 
-  it("일부 완료 시 남은 개수 메시지를 발송한다", async () => {
+  it.each([
+    { name: "보내기 20분 전에 앱을 쓴", lastActiveAt: "2024-01-16T08:40:00Z" },
+    { name: "마지막 활동 뒤 8일째인", lastActiveAt: "2024-01-08T03:00:00Z" },
+  ])("$name 사용자에게는 보내지 않는다", async ({ lastActiveAt }) => {
     // Given
-    const timezoneContext = makeTimezoneContext();
-    reader.premiumEveningUsers = [user(TEST_CUID.USER_1, [true, false, false])];
+    reader.premiumEveningUsers = [
+      createEveningReminderUserFixture({ lastActiveAt: Temporal.Instant.from(lastActiveAt) }),
+    ];
 
     // When
-    await strategy.execute(timezoneContext);
+    const result = await strategy.execute(makeTimezoneContext(), onPageSent);
 
     // Then
-    const expected = createEveningReminderNotificationMessage({
-      completed: 1,
-      total: 3,
-      locale: "ko",
-      variantContext: VARIANT_CONTEXT,
+    // 8일째인 사람을 읽지 않도록 서울 현지 01-09 자정부터 읽는다
+    expect(reader.queries[0]?.params).toMatchObject({
+      lastUse: { since: Temporal.Instant.from("2024-01-08T15:00:00Z") },
     });
-    expect(sent()[0]).toMatchObject({ title: expected.title, body: expected.body });
-  });
-
-  it("하나도 안 했을 때 해당 메시지를 발송한다", async () => {
-    // Given
-    const timezoneContext = makeTimezoneContext();
-    reader.premiumEveningUsers = [user(TEST_CUID.USER_1, [false, false])];
-
-    // When
-    await strategy.execute(timezoneContext);
-
-    // Then
-    const expected = createEveningReminderNotificationMessage({
-      completed: 0,
-      total: 2,
-      locale: "ko",
-      variantContext: VARIANT_CONTEXT,
-    });
-    expect(sent()[0]).toMatchObject({ title: expected.title, body: expected.body });
-  });
-
-  it("저장한 언어가 지원하지 않는 언어면 영어로 보낸다", async () => {
-    // Given
-    const timezoneContext = makeTimezoneContext();
-    reader.premiumEveningUsers = [user(TEST_CUID.USER_1, [false, false], { locale: "fr" })];
-
-    // When
-    await strategy.execute(timezoneContext);
-
-    // Then
-    const expected = createEveningReminderNotificationMessage({
-      completed: 0,
-      total: 2,
-      locale: "en",
-      variantContext: VARIANT_CONTEXT,
-    });
-    expect(sent()[0]).toMatchObject({ title: expected.title, body: expected.body });
+    expect(result).toEqual({ sent: 0 });
+    expect(sentPages).toEqual([]);
   });
 
   it("오늘 이미 저녁 리마인더를 받은 사용자를 제외한다", async () => {
     // Given
     const timezoneContext = makeTimezoneContext();
-    reader.premiumEveningUsers = [user(TEST_CUID.USER_1, [false]), user(TEST_CUID.USER_2, [false])];
+    reader.premiumEveningUsers = [
+      createEveningReminderUserFixture({ id: TEST_CUID.USER_1 }),
+      createEveningReminderUserFixture({ id: TEST_CUID.USER_2 }),
+    ];
     history.notified("EVENING_REMINDER", [TEST_CUID.USER_1], timezoneContext.today);
     history.notified("MORNING_REMINDER", [TEST_CUID.USER_2], timezoneContext.today);
 
@@ -267,8 +247,8 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
     // Given
     // 19:00에는 유료 묶음 다음에 무료 묶음을 보낸다
     const timezoneContext = makeTimezoneContext({ localHour: 19, localMinute: 0 });
-    reader.premiumEveningUsers = [user(TEST_CUID.USER_1, [false])];
-    reader.freeEveningUsers = [user(TEST_CUID.USER_2, [false])];
+    reader.premiumEveningUsers = [createEveningReminderUserFixture({ id: TEST_CUID.USER_1 })];
+    reader.freeEveningUsers = [createEveningReminderUserFixture({ id: TEST_CUID.USER_2 })];
     const failure = new Error("발행 실패");
 
     // When

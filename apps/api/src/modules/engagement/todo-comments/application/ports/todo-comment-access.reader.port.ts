@@ -11,4 +11,6 @@ export abstract class TodoCommentAccessReaderPort {
   ): Promise<TodoDetailsReadModel | null>;
   /** viewer가 볼 수 있는 할 일이면 주인 ID, 없거나 볼 수 없으면 null */
   abstract findAccessibleTodoOwnerId(todoId: TodoId, viewerId: UserId): Promise<UserId | null>;
+  /** viewer가 볼 수 있는 할 일이면 제목, 없거나 볼 수 없으면 null */
+  abstract findAccessibleTodoTitle(todoId: TodoId, viewerId: UserId): Promise<string | null>;
 }

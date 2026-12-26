@@ -162,6 +162,35 @@ export function describeWeeklyAchievementRepositoryContract(
       ]);
     });
 
+    it("여러 사용자의 기록은 해와 상관없이 물어본 사용자의 것만 모두 준다", async () => {
+      // Given
+      const repository = await createRepository();
+      await saveWeeks(repository, [1, 2]);
+      await saveWeeks(repository, [52], { year: 2025 });
+      await saveWeeks(repository, [5], { userId: OTHER.value });
+
+      // When
+      const both = await repository.listByUsers([USER, OTHER]);
+      const onlyOther = await repository.listByUsers([OTHER]);
+      const none = await repository.listByUsers([]);
+
+      // Then
+      expect(
+        both
+          .map(({ userId, isoWeek }) => `${userId.value}:${isoWeek.year}-W${isoWeek.week}`)
+          .toSorted(),
+      ).toEqual(
+        [
+          `${USER.value}:2025-W52`,
+          `${USER.value}:2026-W1`,
+          `${USER.value}:2026-W2`,
+          `${OTHER.value}:2026-W5`,
+        ].toSorted(),
+      );
+      expect(weeksOf(onlyOther)).toEqual([5]);
+      expect(none).toEqual([]);
+    });
+
     it("기록이 있는 연도는 그 사용자의 연도만 중복 없이 최근 해부터 준다", async () => {
       // Given
       const repository = await createRepository();

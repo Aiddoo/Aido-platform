@@ -89,6 +89,16 @@ export function reminderTimesDueAt(minute: Temporal.Instant, timezone: string): 
     .toSorted((left, right) => left.hour * 60 + left.minute - (right.hour * 60 + right.minute));
 }
 
+/** 이 분의 현지 시각 HH:mm. 할 일 벽시계와 견준다 */
+export function localTimeOf({
+  localHour,
+  localMinute,
+}: Pick<TimezoneContext, "localHour" | "localMinute">): string {
+  return Temporal.PlainTime.from({ hour: localHour, minute: localMinute }).toString({
+    smallestUnit: "minute",
+  });
+}
+
 export function isReminderTimeDue(
   timezoneContext: Pick<TimezoneContext, "reminderTimes">,
   time: ReminderTime,

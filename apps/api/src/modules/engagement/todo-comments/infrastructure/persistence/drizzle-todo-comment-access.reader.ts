@@ -4,6 +4,7 @@ import { and, eq, or } from "drizzle-orm";
 
 import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-queries.public";
 import {
+  type TodoAccessReadModel,
   type TodoId,
   TodoDetailsReaderPort,
 } from "#api/modules/planning/todos/planning-todos-queries.public";
@@ -29,18 +30,13 @@ export class DrizzleTodoCommentAccessReader implements TodoCommentAccessReaderPo
   }
 
   async findAccessibleTodoOwnerId(todoId: TodoId, viewerId: UserId): Promise<UserId | null> {
-    const access = await this.#todoDetails.findAccess(todoId);
-    if (access == null) {
-      return null;
-    }
-    const ownerId = UserId.reconstitute(access.ownerId);
-    if (ownerId.equals(viewerId)) {
-      return ownerId;
-    }
-    if (access.visibility !== "PUBLIC") {
-      return null;
-    }
-    return (await this.#isAcceptedFriend(access.ownerId, viewerId.value)) ? ownerId : null;
+    const access = await this.#findAccess(todoId, viewerId);
+    return access == null ? null : UserId.reconstitute(access.ownerId);
+  }
+
+  async findAccessibleTodoTitle(todoId: TodoId, viewerId: UserId): Promise<string | null> {
+    const access = await this.#findAccess(todoId, viewerId);
+    return access?.title ?? null;
   }
 
   async findAccessibleTodoDetails(
@@ -72,6 +68,17 @@ export class DrizzleTodoCommentAccessReader implements TodoCommentAccessReaderPo
       commentCount: todo.commentCount,
       isOwner,
     };
+  }
+
+  async #findAccess(todoId: TodoId, viewerId: UserId): Promise<TodoAccessReadModel | null> {
+    const access = await this.#todoDetails.findAccess(todoId);
+    if (access == null || access.ownerId === viewerId.value) {
+      return access;
+    }
+    if (access.visibility !== "PUBLIC") {
+      return null;
+    }
+    return (await this.#isAcceptedFriend(access.ownerId, viewerId.value)) ? access : null;
   }
 
   async #isAcceptedFriend(firstUserId: string, secondUserId: string): Promise<boolean> {

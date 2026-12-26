@@ -31,51 +31,83 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
   "SCHEDULER_TEMPLATES": [
     [
       "TODO_REMINDER_CUSTOM",
-      1,
+      0,
     ],
     [
       "TODO_REMINDER_60MIN",
-      3,
+      0,
     ],
     [
       "TODO_REMINDER_10MIN",
-      3,
+      0,
     ],
     [
       "TODO_REMINDER_SNOOZED",
-      1,
+      0,
     ],
     [
       "TODO_REMINDER_SNOOZED_BEFORE_START",
-      1,
+      0,
     ],
     [
       "TODO_SERIES_PAUSED",
-      1,
+      0,
     ],
     [
-      "MORNING_REMINDER",
-      5,
+      "MORNING_TODO_TIMED",
+      0,
     ],
     [
-      "EVENING_COMPLETE",
-      5,
+      "MORNING_TODO_UNTIMED",
+      0,
     ],
     [
-      "EVENING_PARTIAL",
-      4,
+      "MORNING_TODO_SINGLE",
+      0,
     ],
     [
-      "EVENING_NONE",
-      4,
+      "MORNING_LEFTOVER",
+      0,
     ],
     [
       "MORNING_NO_TODO",
       3,
     ],
     [
+      "MORNING_PAUSED",
+      0,
+    ],
+    [
+      "EVENING_TOMORROW_TIMED",
+      0,
+    ],
+    [
+      "EVENING_TOMORROW_TODOS",
+      0,
+    ],
+    [
+      "EVENING_TOMORROW_EMPTY",
+      2,
+    ],
+    [
+      "EVENING_TOMORROW_EMPTY_SINGLE",
+      0,
+    ],
+    [
+      "EVENING_PARTIAL",
+      0,
+    ],
+    [
+      "EVENING_ONE_LEFT",
+      0,
+    ],
+    [
+      "EVENING_NONE",
+      0,
+    ],
+    [
       "EVENING_STREAK",
-      3,
+      0,
     ],
     [
       "EVENING_STREAK_7",
@@ -91,19 +123,19 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
     ],
     [
       "EVENING_STREAK_RISK_PARTIAL",
-      3,
+      0,
     ],
     [
       "EVENING_STREAK_RISK_NONE",
-      3,
+      0,
     ],
     [
       "LUNCH_NUDGE",
-      4,
+      2,
     ],
     [
       "STREAK_AT_RISK",
-      3,
+      0,
     ],
   ],
   "SOCIAL_TEMPLATES": [
@@ -117,11 +149,11 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
     ],
     [
       "FOLLOW_NEW",
-      3,
+      0,
     ],
     [
       "FOLLOW_ACCEPTED",
-      3,
+      0,
     ],
     [
       "FOLLOW_NEW_UNNAMED",
@@ -149,7 +181,7 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
     ],
     [
       "NUDGE_RECEIVED",
-      3,
+      0,
     ],
     [
       "NUDGE_RECEIVED_WITH_MESSAGE",
@@ -157,7 +189,7 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
     ],
     [
       "REMIND_NUDGE_RECEIVED",
-      3,
+      0,
     ],
     [
       "REMIND_NUDGE_RECEIVED_WITH_MESSAGE",
@@ -169,47 +201,43 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
     ],
     [
       "CHEER_RECEIVED_NO_MESSAGE",
-      3,
+      0,
     ],
     [
       "FRIEND_COMPLETED",
-      3,
+      0,
     ],
     [
       "SOCIAL_DIGEST_MULTI",
-      3,
+      0,
     ],
     [
       "SOCIAL_DIGEST_SINGLE",
-      3,
+      0,
     ],
     [
       "NUDGE_SUGGEST",
-      3,
+      0,
     ],
     [
       "TODO_COMMENT",
-      3,
+      0,
     ],
     [
       "TODO_COMMENT_CHAIN",
-      3,
+      0,
     ],
     [
       "TODO_COMMENT_REPLY",
-      3,
-    ],
-    [
-      "TODO_COMMENT_REPLY_TO_REPLY",
-      3,
+      0,
     ],
     [
       "TODO_COMMENT_REPLY_CHAIN",
-      3,
+      0,
     ],
     [
       "TODO_COMMENT_LIKE",
-      3,
+      0,
     ],
   ],
   "SYSTEM_TEMPLATES": [
@@ -223,7 +251,7 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
     ],
     [
       "WINBACK_DAY14",
-      3,
+      0,
     ],
     [
       "WINBACK_DAY21",
@@ -231,19 +259,23 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
     ],
     [
       "WINBACK_DAY30",
-      3,
+      0,
     ],
     [
       "WEEKLY_ACHIEVEMENT",
-      3,
+      0,
     ],
     [
       "WEEKLY_ACHIEVEMENT_PERFECT",
-      3,
+      0,
     ],
     [
       "WEEKLY_ACHIEVEMENT_ALMOST",
-      3,
+      0,
+    ],
+    [
+      "WEEKLY_ACHIEVEMENT_NEW_BADGE",
+      0,
     ],
     [
       "WEEKLY_REPORT",
@@ -287,6 +319,10 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
     ],
     [
       "ONBOARDING_DAY1",
+      0,
+    ],
+    [
+      "ONBOARDING_DAY1_HAS_TODO",
       0,
     ],
     [
@@ -337,14 +373,6 @@ exports[`푸시 카탈로그 locale 계약 > 기존 알림의 문구 선택 키�
     ],
     [
       "EVENING",
-      0,
-    ],
-    [
-      "MORNING_UNAVAILABLE",
-      0,
-    ],
-    [
-      "EVENING_UNAVAILABLE",
       0,
     ],
   ],

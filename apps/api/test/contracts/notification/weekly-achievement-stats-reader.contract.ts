@@ -12,6 +12,7 @@ export interface WeeklyStatsTodoSeed {
 export interface WeeklyStatsUserSeed {
   readonly timezone: string;
   readonly plan?: (typeof WEEKLY_STATS_USER_PLANS)[number];
+  readonly lastSeenAppVersion?: string | null;
   readonly todos?: readonly WeeklyStatsTodoSeed[];
 }
 
@@ -187,24 +188,33 @@ export function describeWeeklyAchievementStatsReaderContract(
       expect(none).toEqual([]);
     });
 
-    it("주간 달성 푸시 대상은 물어본 사용자 중 무료 사용자뿐이다", async () => {
+    it("주간 달성 푸시 대상은 물어본 사용자 중 무료 사용자뿐이고 마지막으로 쓴 앱 버전을 함께 준다", async () => {
       // Given
       const subject = await createSubject();
-      const free = await subject.givenUser({ timezone: SEOUL, plan: "FREE" });
+      const free = await subject.givenUser({
+        timezone: SEOUL,
+        plan: "FREE",
+        lastSeenAppVersion: "2.0.0",
+      });
+      const freeOnUnknownApp = await subject.givenUser({ timezone: SEOUL, plan: "FREE" });
       const premium = await subject.givenUser({ timezone: SEOUL, plan: "PREMIUM" });
       const admin = await subject.givenUser({ timezone: SEOUL, plan: "ADMIN" });
-      const otherFree = await subject.givenUser({ timezone: SEOUL, plan: "FREE" });
+      await subject.givenUser({ timezone: SEOUL, plan: "FREE" });
 
       // When
-      const recipients = await subject.reader.listFreeRecipientIds(
-        [free, premium, admin].map((userId) => UserId.reconstitute(userId)),
+      const recipients = await subject.reader.listFreeRecipients(
+        [free, freeOnUnknownApp, premium, admin].map((userId) => UserId.reconstitute(userId)),
       );
-      const none = await subject.reader.listFreeRecipientIds([]);
+      const none = await subject.reader.listFreeRecipients([]);
 
       // Then
-      expect([...recipients]).toEqual([free]);
-      expect(recipients.has(otherFree)).toBe(false);
-      expect(none.size).toBe(0);
+      expect(new Map(recipients.map((row) => [row.userId, row.lastSeenAppVersion]))).toEqual(
+        new Map([
+          [free, "2.0.0"],
+          [freeOnUnknownApp, null],
+        ]),
+      );
+      expect(none).toEqual([]);
     });
   });
 }

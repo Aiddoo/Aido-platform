@@ -73,6 +73,10 @@ export class InMemoryWeeklyAchievementRepository extends WeeklyAchievementReposi
     ]).map(copyOf);
   }
 
+  async listByUsers(userIds: readonly UserId[]): Promise<WeeklyAchievement[]> {
+    return userIds.flatMap((userId) => this.#owned(userId)).map(copyOf);
+  }
+
   async listRecordedYears(userId: UserId): Promise<number[]> {
     const years = new Set(this.#owned(userId).map((achievement) => achievement.isoWeek.year));
     return [...years].toSorted((left, right) => right - left);

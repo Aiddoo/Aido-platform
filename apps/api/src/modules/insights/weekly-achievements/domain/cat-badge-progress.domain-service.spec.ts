@@ -2,7 +2,8 @@ import type { CatBadgeGoalType } from "@aido/api/vocabulary";
 
 import { createWeeklyAchievementFixture } from "#test/fixtures/insights/weekly-achievement.fixture";
 
-import { computeCatBadgeProgress } from "./cat-badge-progress.domain-service.js";
+import { computeCatBadgeProgress, hasNewCatBadge } from "./cat-badge-progress.domain-service.js";
+import { IsoWeek } from "./iso-week.vo.js";
 import type { WeeklyAchievement } from "./weekly-achievement.aggregate.js";
 import { summarizeWeeklyAchievements } from "./weekly-achievement.domain-service.js";
 import { CAT_BADGE_GOALS } from "./weekly-achievements.constants.js";
@@ -207,5 +208,73 @@ describe("computeCatBadgeProgress", () => {
     // Then
     expect(progress?.currentCount).toBe(summary.currentStreak);
     expect(summary.currentStreak).toBe(3);
+  });
+});
+
+describe("hasNewCatBadge — 그 주의 기록으로 처음 만난 고양이가 있는지", () => {
+  const isoWeek = IsoWeek.reconstitute(2026, 10);
+
+  it.each<{ name: string; completedTodosByWeek: CompletedTodosByWeek; expected: boolean }>([
+    { name: "기록이 없으면 없다", completedTodosByWeek: {}, expected: false },
+    {
+      name: "그 주가 첫 기록이면 첫 고양이를 만난다",
+      completedTodosByWeek: { "2026-W10": 1 },
+      expected: true,
+    },
+    {
+      name: "두 번째 기록은 어느 목표에도 닿지 않는다",
+      completedTodosByWeek: { "2026-W9": 1, "2026-W10": 1 },
+      expected: false,
+    },
+    {
+      name: "네 번째 기록이면 만난다",
+      completedTodosByWeek: { "2026-W3": 1, "2026-W5": 1, "2026-W7": 1, "2026-W10": 1 },
+      expected: true,
+    },
+    {
+      name: "다섯 번째 기록은 이미 만난 고양이라 새롭지 않다",
+      completedTodosByWeek: {
+        "2026-W1": 1,
+        "2026-W3": 1,
+        "2026-W5": 1,
+        "2026-W7": 1,
+        "2026-W10": 1,
+      },
+      expected: false,
+    },
+    {
+      name: "처음으로 모두 끝낸 주면 만난다",
+      completedTodosByWeek: { "2026-W9": 9, "2026-W10": 10 },
+      expected: true,
+    },
+    {
+      name: "두 번째로 모두 끝낸 주는 새롭지 않다",
+      completedTodosByWeek: { "2026-W9": 10, "2026-W10": 10 },
+      expected: false,
+    },
+    {
+      name: "다음 주에 만난 고양이는 세지 않는다",
+      completedTodosByWeek: { "2026-W9": 1, "2026-W10": 9, "2026-W11": 10 },
+      expected: false,
+    },
+    {
+      name: "그 주의 기록이 없으면 없다",
+      completedTodosByWeek: { "2026-W9": 1 },
+      expected: false,
+    },
+    {
+      name: "지난해 같은 번호의 주에 만난 고양이는 세지 않는다",
+      completedTodosByWeek: { "2025-W10": 1, "2026-W10": 1 },
+      expected: false,
+    },
+  ])("$name → $expected", ({ completedTodosByWeek, expected }) => {
+    // Given
+    const achievements = createAchievements(completedTodosByWeek);
+
+    // When
+    const result = hasNewCatBadge({ goals: CAT_BADGE_GOALS, achievements, isoWeek });
+
+    // Then
+    expect(result).toBe(expected);
   });
 });

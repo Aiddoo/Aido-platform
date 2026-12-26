@@ -3,12 +3,22 @@ import {
   SUBSCRIPTION_PLAN_TYPES,
   SUPPORTED_LOCALES,
   type SupportedLocale,
+  type TimeFormat,
   WEATHER_CONDITIONS,
   type WeatherCondition,
 } from "@aido/api/vocabulary";
 
+import type { WeatherBriefingDay } from "#api/modules/weather/weather-reports/weather-weather-reports.public";
 import { toIsoString } from "#api/shared/domain/time/instant";
 
+import {
+  eveningReminderMessageOf,
+  morningReminderMessageOf,
+} from "../../../reminders/application/daily-reminder-notification.mapper.js";
+import type {
+  EveningReminderBriefing,
+  MorningReminderBriefing,
+} from "../../../reminders/domain/daily-reminder.domain-service.js";
 import { NOTIFICATION_MILESTONES } from "../../domain/notification-milestone.constants.js";
 import type {
   NotificationMessage,
@@ -18,14 +28,12 @@ import { formatWeatherNotificationTime } from "./notification-copy-format.messag
 import { renderNotificationCopy } from "./notification-copy-render.messages.js";
 import { createRetentionNotificationMessage } from "./retention-notification.messages.js";
 import {
-  createEveningReminderNotificationMessage,
   createLunchNudgeNotificationMessage,
-  createMorningNoTodoNotificationMessage,
-  createMorningReminderNotificationMessage,
   createNudgeSuggestionNotificationMessage,
   createSocialDigestNotificationMessage,
   createStreakAtRiskNotificationMessage,
   createTodoReminderNotificationMessage,
+  createTodoReminderSnoozedNotificationMessage,
   createTodoSeriesPausedNotificationMessage,
   createWeeklyAchievementNotificationMessage,
 } from "./scheduler-notification.messages.js";
@@ -61,10 +69,8 @@ import {
 import {
   createWeatherEveningFallbackNotificationMessage,
   createWeatherEveningNotificationMessage,
-  createWeatherEveningUnavailableNotificationMessage,
   createWeatherMorningFallbackNotificationMessage,
   createWeatherMorningNotificationMessage,
-  createWeatherMorningUnavailableNotificationMessage,
 } from "./weather-notification.messages.js";
 
 /** 한 알림을 같은 입력·variant seed로 만든다. 이름을 모를 때는 그 언어의 대체 이름을 쓴다. */
@@ -108,15 +114,19 @@ const AFTERNOON = Temporal.Instant.from("2026-07-16T06:00:00.000Z");
 /** 서울 15:30 */
 const HALF_PAST = Temporal.Instant.from("2026-07-16T06:30:00.000Z");
 
-function weatherDay(condition: WeatherCondition, temperatureMin = -3.4, temperatureMax = 28.6) {
+function weatherDay(
+  condition: WeatherCondition,
+  overrides: Partial<WeatherBriefingDay> = {},
+): WeatherBriefingDay {
   return {
     date: Temporal.PlainDate.from("2026-07-16"),
     condition,
-    temperatureMin,
-    temperatureMax,
+    temperatureMin: -3.4,
+    temperatureMax: 28.6,
     precipitationChance: 30,
     precipitationType: "RAIN",
-  } as const;
+    ...overrides,
+  };
 }
 
 function formatTimeFor(locale: SupportedLocale) {
@@ -128,9 +138,51 @@ function formatTimeFor(locale: SupportedLocale) {
     });
 }
 
+const DENTIST = { title: "치과", localTime: "09:30" };
+
+const MORNING_BRIEFINGS: readonly (readonly [
+  label: string,
+  briefing: MorningReminderBriefing,
+  timeFormat?: TimeFormat,
+])[] = [
+  ["쉼 안내", { kind: "pausing" }],
+  ["첫 일정", { kind: "timed", count: 3, todo: DENTIST }],
+  ["첫 일정 · 24시간", { kind: "timed", count: 3, todo: DENTIST }, "TWENTY_FOUR_HOUR"],
+  ["시각 없음", { kind: "untimed", count: 2, todoTitle: "빨래" }],
+  ["시각 없음 · 제목 없음", { kind: "untimed", count: 1, todoTitle: null }],
+  ["하나뿐", { kind: "single", todoTitle: "빨래", localTime: null }],
+  ["하나뿐 · 시각 있음", { kind: "single", todoTitle: "치과", localTime: "15:00" }],
+  ["어제 남은 일 1개", { kind: "leftover", count: 1 }],
+  ["어제 남은 일 2개", { kind: "leftover", count: 2 }],
+  ["비었음", { kind: "empty" }],
+];
+
+const EVENING_BRIEFINGS: readonly (readonly [
+  label: string,
+  briefing: EveningReminderBriefing,
+  timeFormat?: TimeFormat,
+])[] = [
+  ["연속 7일", { kind: "streakWeek" }],
+  ["연속 14일", { kind: "streakTwoWeeks" }],
+  ["연속 60일", { kind: "streakMonth", streak: 60 }],
+  ["연속 3일", { kind: "streak", streak: 3 }],
+  ["내일 첫 일정", { kind: "tomorrowTimed", todo: DENTIST }],
+  ["내일 첫 일정 · 24시간", { kind: "tomorrowTimed", todo: DENTIST }, "TWENTY_FOUR_HOUR"],
+  ["내일 할 일 1개", { kind: "tomorrowTodos", count: 1 }],
+  ["내일 할 일 2개", { kind: "tomorrowTodos", count: 2 }],
+  ["내일 비었음 · 오늘 1개", { kind: "tomorrowEmpty", completedCount: 1 }],
+  ["내일 비었음 · 오늘 3개", { kind: "tomorrowEmpty", completedCount: 3 }],
+  ["연속 위험 · 일부 남음", { kind: "streakAtRiskPartial", streak: 4, remaining: 1 }],
+  ["연속 위험 · 하나도 안 함", { kind: "streakAtRiskNone", streak: 4 }],
+  ["하나 남음", { kind: "oneLeft", todoTitle: "빨래" }],
+  ["일부 남음", { kind: "partial", completedCount: 2, remaining: 1 }],
+  ["하나도 안 함 1개", { kind: "none", remaining: 1 }],
+  ["하나도 안 함 3개", { kind: "none", remaining: 3 }],
+];
+
 const SCHEDULER_CASES: readonly CopyCase[] = [
   ...TODO_TITLES.flatMap(([label, todoTitle]) =>
-    (["60min", "10min"] as const).map((stage): CopyCase => [
+    (["60min", "10min", "30min"] as const).map((stage): CopyCase => [
       `할 일 리마인더 ${stage} · ${label}`,
       (locale, variantContext) =>
         createTodoReminderNotificationMessage({ todoTitle, stage, locale, variantContext }),
@@ -141,40 +193,25 @@ const SCHEDULER_CASES: readonly CopyCase[] = [
     (locale, variantContext) =>
       createTodoSeriesPausedNotificationMessage({ locale, variantContext }),
   ],
-  [
-    "아침 할 일 없음",
-    (locale, variantContext) => createMorningNoTodoNotificationMessage({ locale, variantContext }),
-  ],
-  ...COUNTS.map((count): CopyCase => [
-    `아침 리마인더 ${count}개`,
+  ...(["before-start", "started"] as const).map((timing): CopyCase => [
+    `다시 알림 ${timing}`,
     (locale, variantContext) =>
-      createMorningReminderNotificationMessage({ count, locale, variantContext }),
+      createTodoReminderSnoozedNotificationMessage({
+        todoTitle: "한강 산책",
+        timing,
+        locale,
+        variantContext,
+      }),
   ]),
-  ...(
-    [
-      ["전부 완료 · 연속 31일", { completed: 3, total: 3, streak: 31 }],
-      ["전부 완료 · 연속 30일", { completed: 3, total: 3, streak: 30 }],
-      ["전부 완료 · 연속 14일", { completed: 3, total: 3, streak: 14 }],
-      ["전부 완료 · 연속 7일", { completed: 3, total: 3, streak: 7 }],
-      ["전부 완료 · 연속 2일", { completed: 3, total: 3, streak: 2 }],
-      ["전부 완료 · 연속 999일", { completed: 3, total: 3, streak: 999 }],
-      ["전부 완료 · 연속 없음", { completed: 3, total: 3 }],
-      ["일부 완료 · 1개 남음", { completed: 1, total: 2 }],
-      ["일부 완료 · 2개 남음", { completed: 1, total: 3 }],
-      ["일부 완료 · 연속 위험", { completed: 1, total: 3, streak: 4, isStreakAtRisk: true }],
-      [
-        "일부 완료 · 1개 남음 · 연속 위험",
-        { completed: 1, total: 2, streak: 4, isStreakAtRisk: true },
-      ],
-      ["일부 완료 · 연속 1일 위험", { completed: 1, total: 3, streak: 1, isStreakAtRisk: true }],
-      ["완료 없음 · 연속 위험", { completed: 0, total: 3, streak: 4, isStreakAtRisk: true }],
-      ["완료 없음", { completed: 0, total: 3 }],
-      ["할 일 없음", { completed: 0, total: 0 }],
-    ] as const
-  ).map(([label, input]): CopyCase => [
+  ...MORNING_BRIEFINGS.map(([label, briefing, timeFormat = "TWELVE_HOUR"]): CopyCase => [
+    `아침 리마인더 ${label}`,
+    (locale, variantContext) =>
+      morningReminderMessageOf(briefing, { locale, timeFormat, variantContext }),
+  ]),
+  ...EVENING_BRIEFINGS.map(([label, briefing, timeFormat = "TWELVE_HOUR"]): CopyCase => [
     `저녁 리마인더 ${label}`,
     (locale, variantContext) =>
-      createEveningReminderNotificationMessage({ ...input, locale, variantContext }),
+      eveningReminderMessageOf(briefing, { locale, timeFormat, variantContext }),
   ]),
   [
     "점심 콕",
@@ -216,20 +253,23 @@ const SCHEDULER_CASES: readonly CopyCase[] = [
   ]),
   ...(
     [
-      ["전체 완료", 10, 10],
-      ["90%", 9, 10],
-      ["반올림 100%", 249, 250],
-      ["1개 완료", 1, 10],
-      ["2개 완료", 2, 10],
-      ["0개 완료", 0, 5],
-      ["할 일 없음", 0, 0],
+      ["전체 완료", 10, 10, false],
+      ["90%", 9, 10, false],
+      ["반올림 100%", 249, 250, false],
+      ["1개 완료", 1, 10, false],
+      ["2개 완료", 2, 10, false],
+      ["0개 완료", 0, 5, false],
+      ["할 일 없음", 0, 0, false],
+      ["새 배지 · 1개 완료", 1, 10, true],
+      ["새 배지 · 전체 완료", 10, 10, true],
     ] as const
-  ).map(([label, completedCount, totalCount]): CopyCase => [
+  ).map(([label, completedCount, totalCount, hasNewCatBadge]): CopyCase => [
     `주간 성취 ${label}`,
     (locale, variantContext) =>
       createWeeklyAchievementNotificationMessage({
         completedCount,
         totalCount,
+        hasNewCatBadge,
         locale,
         variantContext,
       }),
@@ -308,6 +348,18 @@ const WEATHER_CASES: readonly CopyCase[] = [
         variantContext,
       }),
   ]),
+  [
+    "아침 날씨 요약 · 눈일 수 있음",
+    (locale, variantContext) =>
+      createWeatherMorningNotificationMessage({
+        briefing: { kind: "summary", day: weatherDay("CLOUDY", { precipitationType: "MIXED" }) },
+        formatTime: formatTimeFor(locale),
+        timezone: TIMEZONE,
+        timeFormat: "TWELVE_HOUR",
+        locale,
+        variantContext,
+      }),
+  ],
   ...[true, false].flatMap((isSnow) =>
     (["dawn", "morning", "afternoon", "evening", null] as const).flatMap((dayPart) =>
       [true, false].map((isChilly): CopyCase => [
@@ -318,7 +370,7 @@ const WEATHER_CASES: readonly CopyCase[] = [
               kind: "wetTomorrow",
               isSnow,
               dayPart,
-              day: weatherDay("RAIN", 8.6),
+              day: weatherDay("RAIN", { temperatureMin: 8.6 }),
               isChilly,
             },
             locale,
@@ -332,12 +384,26 @@ const WEATHER_CASES: readonly CopyCase[] = [
       `저녁 날씨 내일 요약 · ${condition} · ${isChilly ? "쌀쌀함" : "보통"}`,
       (locale, variantContext) =>
         createWeatherEveningNotificationMessage({
-          briefing: { kind: "tomorrowSummary", day: weatherDay(condition), isChilly },
+          briefing: { kind: "tomorrowSummary", day: weatherDay(condition), isChilly, isDry: false },
           locale,
           variantContext,
         }),
     ]),
   ),
+  [
+    "저녁 날씨 내일 요약 · 우산이 필요 없음",
+    (locale, variantContext) =>
+      createWeatherEveningNotificationMessage({
+        briefing: {
+          kind: "tomorrowSummary",
+          day: weatherDay("CLEAR"),
+          isChilly: false,
+          isDry: true,
+        },
+        locale,
+        variantContext,
+      }),
+  ],
   [
     "아침 날씨 위치 없음",
     (locale, variantContext) =>
@@ -347,16 +413,6 @@ const WEATHER_CASES: readonly CopyCase[] = [
     "저녁 날씨 위치 없음",
     (locale, variantContext) =>
       createWeatherEveningFallbackNotificationMessage({ locale, variantContext }),
-  ],
-  [
-    "아침 날씨 예보 없음",
-    (locale, variantContext) =>
-      createWeatherMorningUnavailableNotificationMessage({ locale, variantContext }),
-  ],
-  [
-    "저녁 날씨 예보 없음",
-    (locale, variantContext) =>
-      createWeatherEveningUnavailableNotificationMessage({ locale, variantContext }),
   ],
 ];
 
@@ -549,26 +605,15 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       ["빈 이름", () => "   "],
     ] as const
   ).flatMap(([label, name]): CopyCase[] => [
-    ...COUNTS.map((commentCount): CopyCase => [
-      `댓글 ${commentCount}개 · ${label}`,
-      (locale, variantContext) =>
-        createTodoCommentNotificationMessage({
-          activityKind: "COMMENT",
-          commentCount,
-          senderName: name(locale),
-          locale,
-          variantContext,
-        }),
-    ]),
     ...COUNTS.flatMap((commentCount) =>
-      (["COMMENT", "REPLY"] as const).map((replyTarget): CopyCase => [
-        `답글 ${commentCount}개 · ${replyTarget}에 · ${label}`,
+      (["COMMENT", "REPLY"] as const).map((activityKind): CopyCase => [
+        `${activityKind === "COMMENT" ? "댓글" : "답글"} ${commentCount}개 · ${label}`,
         (locale, variantContext) =>
           createTodoCommentNotificationMessage({
-            activityKind: "REPLY",
+            activityKind,
             commentCount,
-            replyTarget,
             senderName: name(locale),
+            todoTitle: "한강 산책",
             locale,
             variantContext,
           }),
@@ -580,12 +625,31 @@ const SOCIAL_CASES: readonly CopyCase[] = [
         createTodoCommentNotificationMessage({
           activityKind: "LIKE",
           senderName: name(locale),
+          todoTitle: "한강 산책",
           locale,
           variantContext,
         }),
     ],
   ]),
 ];
+
+const UNTITLED_COMMENT_CASES: readonly CopyCase[] = [
+  { activityKind: "COMMENT", commentCount: 1 } as const,
+  { activityKind: "COMMENT", commentCount: 2 } as const,
+  { activityKind: "REPLY", commentCount: 1 } as const,
+  { activityKind: "REPLY", commentCount: 2 } as const,
+  { activityKind: "LIKE" } as const,
+].map((activity): CopyCase => [
+  `${activity.activityKind} ${"commentCount" in activity ? activity.commentCount : 1}개 · 할 일을 볼 수 없음`,
+  (locale, variantContext) =>
+    createTodoCommentNotificationMessage({
+      ...activity,
+      senderName: "민재",
+      todoTitle: null,
+      locale,
+      variantContext,
+    }),
+]);
 
 const BILLING_NOW = new Date("2026-12-06T03:00:00.000Z");
 const BILLING_ENDS = [
@@ -595,12 +659,16 @@ const BILLING_ENDS = [
 ] as const;
 
 const SYSTEM_CASES: readonly CopyCase[] = [
-  ...[0, 3, 6, 7, 13, 14, 20, 21, 29, 30, 365].map((inactiveDays): CopyCase => [
-    `복귀 ${inactiveDays}일`,
-    (locale, variantContext) =>
-      createWinbackNotificationMessage({ inactiveDays, locale, variantContext }),
+  ...(["day14", "day30"] as const).map((stage): CopyCase => [
+    `복귀 ${stage}`,
+    (locale, variantContext) => createWinbackNotificationMessage({ stage, locale, variantContext }),
   ]),
-  ...([0, 1, 2, 3] as const).map((day): CopyCase => [
+  ...[true, false].map((hasTodo): CopyCase => [
+    `온보딩 1일 · 할 일 ${hasTodo ? "있음" : "없음"}`,
+    (locale, variantContext) =>
+      createOnboardingNotificationMessage({ day: 1, hasTodo, locale, variantContext }),
+  ]),
+  ...([0, 2, 3] as const).map((day): CopyCase => [
     `온보딩 ${day}일`,
     (locale, variantContext) =>
       createOnboardingNotificationMessage({ day, locale, variantContext }),
@@ -700,6 +768,7 @@ const NOTIFICATION_COPY_CASES: readonly CopyCase[] = [
   ...SCHEDULER_CASES,
   ...WEATHER_CASES,
   ...SOCIAL_CASES,
+  ...UNTITLED_COMMENT_CASES,
   ...SYSTEM_CASES,
   ...RETENTION_CASES,
 ];
@@ -786,10 +855,16 @@ describe.each(LOCALES)("%s 알림함 다시 렌더링", (locale) => {
 describe("renderNotificationCopy — 저장 문구로 되돌아가는 경우", () => {
   it.each([
     ["모르는 템플릿", { copyKey: "scheduler.UNKNOWN.v1", copyFacts: {} }],
-    ["모르는 variant", { copyKey: "scheduler.MORNING_REMINDER.v9", copyFacts: { count: 1 } }],
-    ["점이 없는 키", { copyKey: "MORNING_REMINDER", copyFacts: {} }],
-    ["맞지 않는 사실", { copyKey: "scheduler.MORNING_REMINDER.v1", copyFacts: { count: "3" } }],
-    ["사실 없음", { copyKey: "scheduler.MORNING_REMINDER.v1", copyFacts: null }],
+    ["없앤 템플릿", { copyKey: "scheduler.MORNING_REMINDER.v2", copyFacts: { count: 3 } }],
+    ["없앤 variant", { copyKey: "scheduler.EVENING_STREAK.v1", copyFacts: { streak: 3 } }],
+    ["재료가 늘어난 템플릿", { copyKey: "scheduler.EVENING_NONE.default", copyFacts: {} }],
+    ["모르는 variant", { copyKey: "scheduler.MORNING_LEFTOVER.v9", copyFacts: { count: 1 } }],
+    ["점이 없는 키", { copyKey: "MORNING_LEFTOVER", copyFacts: {} }],
+    [
+      "맞지 않는 사실",
+      { copyKey: "scheduler.MORNING_LEFTOVER.default", copyFacts: { count: "3" } },
+    ],
+    ["사실 없음", { copyKey: "scheduler.MORNING_LEFTOVER.default", copyFacts: null }],
     [
       "시간대 없는 날씨 사실",
       {
@@ -803,6 +878,16 @@ describe("renderNotificationCopy — 저장 문구로 되돌아가는 경우", (
 
     // Then
     expect(copy).toBeNull();
+  });
+
+  it("더 보내지 않는 쉬는 사람 권유 단계도 알림함에서 읽는다", () => {
+    // When
+    const copies = ["DAY3", "DAY7", "DAY21"].map((stage) =>
+      renderNotificationCopy({ copyKey: `system.WINBACK_${stage}.v1`, copyFacts: {} }, "en"),
+    );
+
+    // Then
+    expect(copies).not.toContain(null);
   });
 
   it("광고성 표기 같은 푸시 전용 장식을 붙이지 않는다", () => {

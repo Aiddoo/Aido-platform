@@ -75,6 +75,17 @@ export class DrizzleWeeklyAchievementRepository implements WeeklyAchievementRepo
     return rows.map(toWeeklyAchievement);
   }
 
+  async listByUsers(userIds: readonly UserId[]): Promise<WeeklyAchievement[]> {
+    if (userIds.length === 0) {
+      return [];
+    }
+    const rows = await this.#db.query.weeklyAchievement.findMany({
+      columns: ROW_COLUMNS,
+      where: { userId: { in: userIds.map((userId) => userId.value) } },
+    });
+    return rows.map(toWeeklyAchievement);
+  }
+
   async listRecordedYears(userId: UserId): Promise<number[]> {
     const rows = await this.#db
       .selectDistinct({ year: weeklyAchievementTable.year })

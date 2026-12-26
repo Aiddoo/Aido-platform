@@ -10,6 +10,8 @@ export interface TodoCommentActivityNotificationInput {
   readonly senderId: UserId;
   readonly senderName: string | null;
   readonly todoId: TodoId;
+  /** 받는 사람이 지금 볼 수 있는 할 일의 제목. 볼 수 없게 됐으면 null이고 문구에 싣지 않는다 */
+  readonly todoTitle: string | null;
   readonly commentId: TodoCommentId;
   /** 이 글이 속한 묶음의 머리 댓글. 알림 payload 이름은 구 앱 호환으로 유지한다 */
   readonly threadRootId: TodoCommentId;

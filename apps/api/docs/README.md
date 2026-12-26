@@ -34,6 +34,7 @@
 | 반복 할 일·휴면                 | [반복 할 일](todo-series.md), [휴면·복귀](todo-series-dormancy.md)                                 |
 | 할 일 떠 있는 시각              | [서버 구현](todo-floating-time.md), [공통 규칙](../../../docs/conventions/dates.md#5-떠-있는-시각) |
 | 푸시 정책·일정·알림 종류·문구   | [푸시 알림](push-notifications.md)                                                                 |
+| 알림을 받을 사람·아침·저녁 갈래 | [알림 대상과 갈래](reminder-audience.md)                                                           |
 | 푸시 delivery·receipt·기기·큐   | [푸시 발송](push-delivery.md)                                                                      |
 | 마케팅·대량 발송·방해 금지·지표 | [알림 발송 설계](notifications.md)                                                                 |
 | 관리자 채널 알림                | [관리자 알림](admin-notifications.md)                                                              |

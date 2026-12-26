@@ -5,6 +5,7 @@ import {
   notificationInboxScopes,
   notificationTypesOfCategory,
   resolveNotificationInboxScope,
+  supportsCatBadges,
   supportsNotificationType,
   toWireNotificationType,
   visibleNotificationTypes,
@@ -49,6 +50,22 @@ describe("알림 클라이언트 호환성", () => {
     // Then
     expect(released).toBe(false);
     expect(updated).toBe(true);
+  });
+
+  it.each([
+    { version: undefined, expected: false },
+    { version: null, expected: false },
+    { version: "invalid", expected: false },
+    { version: "1.19.0", expected: false },
+    { version: "1.99.99", expected: false },
+    { version: "2.0.0", expected: true },
+    { version: "2.0.1", expected: true },
+  ])("앱 버전 $version에 고양이 배지 화면이 있는지는 $expected이다", ({ version, expected }) => {
+    // When
+    const result = supportsCatBadges(version);
+
+    // Then
+    expect(result).toBe(expected);
   });
 
   it("기존 알림은 버전 헤더가 없어도 보낸다", () => {

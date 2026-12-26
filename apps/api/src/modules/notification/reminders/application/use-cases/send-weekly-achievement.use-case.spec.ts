@@ -5,6 +5,7 @@ import type {
   WeeklyStatsTodoSeed,
   WeeklyStatsUserSeed,
 } from "#test/contracts/notification/weekly-achievement-stats-reader.contract";
+import { StubNewCatBadgeReader } from "#test/doubles/insights/stub-new-cat-badge.reader";
 import { InMemorySchedulerPreferenceReader } from "#test/doubles/notification/in-memory-scheduler-preference.reader";
 import { InMemoryWeeklyAchievementStatsReader } from "#test/doubles/notification/in-memory-weekly-achievement-stats.reader";
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
@@ -24,6 +25,7 @@ describe("SendWeeklyAchievementUseCase — 주간 성취 전략", () => {
   let publisher: RecordingNotificationPublisher;
   let history: StubNotificationHistoryReader;
   let writer: RecordingWeeklyAchievementWriter;
+  let newCatBadges: StubNewCatBadgeReader;
   let strategy: SendWeeklyAchievementUseCase;
 
   /** 월요일 07:00 실행 → 지난주 2024-01-08(월)~2024-01-14(일) 집계 */
@@ -41,8 +43,8 @@ describe("SendWeeklyAchievementUseCase — 주간 성취 전략", () => {
   const givenUser = (
     userId: string,
     todos: readonly WeeklyStatsTodoSeed[],
-    plan: WeeklyStatsUserSeed["plan"] = "FREE",
-  ) => stats.givenUser({ timezone: "Asia/Seoul", plan, todos }, userId);
+    seed: Pick<WeeklyStatsUserSeed, "plan" | "lastSeenAppVersion"> = {},
+  ) => stats.givenUser({ timezone: "Asia/Seoul", todos, ...seed }, userId);
 
   beforeEach(() => {
     stats = new InMemoryWeeklyAchievementStatsReader();
@@ -50,12 +52,14 @@ describe("SendWeeklyAchievementUseCase — 주간 성취 전략", () => {
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     writer = new RecordingWeeklyAchievementWriter();
+    newCatBadges = new StubNewCatBadgeReader();
     strategy = new SendWeeklyAchievementUseCase({
       reader: stats,
       preferenceReader: preferences,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,
       weeklyAchievementWriter: writer,
+      newCatBadgeReader: newCatBadges,
       logger: new SilentLogger(),
     });
   });
@@ -90,7 +94,7 @@ describe("SendWeeklyAchievementUseCase — 주간 성취 전략", () => {
   it("주간 달성 푸시는 무료 사용자에게만 보내고 프리미엄 기록은 저장만 한다", async () => {
     // Given
     await givenUser("free-user", lastWeekTodos(3, 2));
-    await givenUser("premium-user", lastWeekTodos(3, 3), "PREMIUM");
+    await givenUser("premium-user", lastWeekTodos(3, 3), { plan: "PREMIUM" });
 
     // When
     await strategy.execute(timezoneContext);
@@ -118,6 +122,7 @@ describe("SendWeeklyAchievementUseCase — 주간 성취 전략", () => {
       createWeeklyAchievementNotificationMessage({
         completedCount,
         totalCount,
+        hasNewCatBadge: false,
         locale: recipientId === "user-2" ? "en" : "ko",
         variantContext: {
           campaignKey: SCHEDULER_CAMPAIGN_KEY.WEEKLY_ACHIEVEMENT,
@@ -137,6 +142,54 @@ describe("SendWeeklyAchievementUseCase — 주간 성취 전략", () => {
       }),
       expect.objectContaining({ userId: "user-2", title: second.title, body: second.body }),
     ]);
+  });
+
+  it.each([
+    { name: "2.0.0 앱", lastSeenAppVersion: "2.0.0", body: "새 고양이 배지를 받았어요" },
+    { name: "1.19.0 앱", lastSeenAppVersion: "1.19.0", body: "어떤 일을 했는지 볼까요?" },
+    { name: "버전을 모르는 앱", lastSeenAppVersion: null, body: "어떤 일을 했는지 볼까요?" },
+  ])(
+    "지난주에 새 고양이를 만난 $name 사용자에게는 ‘$body’라고 말한다",
+    async ({ lastSeenAppVersion, body }) => {
+      // Given
+      await givenUser("user-1", lastWeekTodos(3, 2), { lastSeenAppVersion });
+      newCatBadges.givenNewCatBadge("user-1", { year: 2024, week: 2 });
+
+      // When
+      await strategy.execute(timezoneContext);
+
+      // Then
+      expect(sent()).toEqual([
+        expect.objectContaining({
+          userId: "user-1",
+          type: "WEEKLY_ACHIEVEMENT",
+          title: "지난주에 2개 끝냈어요",
+          body,
+        }),
+      ]);
+    },
+  );
+
+  it("지난주보다 앞서 만난 고양이는 다시 말하지 않고 새로 만난 사람에게만 말한다", async () => {
+    // Given
+    const app = { lastSeenAppVersion: "2.0.0" };
+    await givenUser("met-last-week", lastWeekTodos(3, 2), app);
+    await givenUser("met-before", lastWeekTodos(3, 2), app);
+    await givenUser("never-met", lastWeekTodos(3, 2), app);
+    newCatBadges.givenNewCatBadge("met-last-week", { year: 2024, week: 2 });
+    newCatBadges.givenNewCatBadge("met-before", { year: 2024, week: 1 });
+
+    // When
+    await strategy.execute(timezoneContext);
+
+    // Then
+    expect(new Map(sent().map(({ userId, copyKey }) => [userId, copyKey]))).toEqual(
+      new Map([
+        ["met-last-week", "system.WEEKLY_ACHIEVEMENT_NEW_BADGE.default"],
+        ["met-before", "system.WEEKLY_ACHIEVEMENT.default"],
+        ["never-met", "system.WEEKLY_ACHIEVEMENT.default"],
+      ]),
+    );
   });
 
   it("하나도 끝내지 못한 주도 기록은 저장하고 알림은 보내지 않는다", async () => {
@@ -211,7 +264,7 @@ describe.each(SUPPORTED_LOCALES)("%s 주간 성취 문구의 기간", (locale) =
           return [{ userId, count: 8 }];
         },
         groupCompletedTodosByUser: async () => [{ userId, count: 3 }],
-        listFreeRecipientIds: async () => new Set([userId]),
+        listFreeRecipients: async () => [{ userId, lastSeenAppVersion: null }],
       },
       preferenceReader: { getUserLocales: async () => () => locale },
       notificationHistoryReader: { listAlreadyNotifiedUserIds: async () => new Set() },
@@ -220,6 +273,7 @@ describe.each(SUPPORTED_LOCALES)("%s 주간 성취 문구의 기간", (locale) =
           writtenRecords.push(input.records);
         },
       },
+      newCatBadgeReader: new StubNewCatBadgeReader(),
       notificationPublisher: {
         execute: async (notifications) => {
           publishedBatches.push(notifications);

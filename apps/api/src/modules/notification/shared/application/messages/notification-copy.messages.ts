@@ -24,6 +24,10 @@ import {
 import { formatNotificationCopyText } from "./notification-copy-format.messages.js";
 
 const NOTIFICATION_LABEL_MAX_GRAPHEMES: Localized<number> = { ko: 24, en: 16 };
+/** 할 일 이름이 제목 전부일 때의 한도 */
+const NOTIFICATION_TITLE_LABEL_MAX_GRAPHEMES: Localized<number> = { ko: 25, en: 45 };
+/** 결합 emoji는 한 글자가 열 코드 단위를 넘는다. 글자 수만 세면 앱 계약의 제목 한도를 넘어 발송 묶음이 실패한다 */
+const NOTIFICATION_LABEL_MAX_LENGTH = 120;
 const ELLIPSIS = "…";
 
 const NOTIFICATION_GRAMMAR = {
@@ -36,27 +40,36 @@ interface NotificationLabelPreviewInput {
   readonly locale: SupportedLocale;
 }
 
+function truncateLabel(
+  { label, locale }: NotificationLabelPreviewInput,
+  maxGraphemes: number,
+): string {
+  const normalizedLabel = label.trim();
+  const graphemes = Array.from(
+    new Intl.Segmenter(locale, { granularity: "grapheme" }).segment(normalizedLabel),
+    ({ segment }) => segment,
+  );
+  if (graphemes.length <= maxGraphemes && normalizedLabel.length <= NOTIFICATION_LABEL_MAX_LENGTH) {
+    return normalizedLabel;
+  }
+
+  let preview = "";
+  for (const grapheme of graphemes.slice(0, maxGraphemes - 1)) {
+    if (preview.length + grapheme.length + ELLIPSIS.length > NOTIFICATION_LABEL_MAX_LENGTH) {
+      break;
+    }
+    preview += grapheme;
+  }
+  return `${preview}${ELLIPSIS}`;
+}
+
 /**
  * 잠금 화면에서 읽을 수 있는 동적 라벨 미리보기를 만든다.
  * 결합 문자와 emoji sequence를 쪼개지 않으며 말줄임표까지
  * 한국어 24 grapheme, 영어 16 grapheme으로 제한한다.
  */
-export function createNotificationLabelPreview({
-  label,
-  locale,
-}: NotificationLabelPreviewInput): string {
-  const normalizedLabel = label.trim();
-  const maxGraphemes = NOTIFICATION_LABEL_MAX_GRAPHEMES[locale];
-  const graphemes = Array.from(
-    new Intl.Segmenter(locale, { granularity: "grapheme" }).segment(normalizedLabel),
-    ({ segment }) => segment,
-  );
-
-  if (graphemes.length <= maxGraphemes) {
-    return normalizedLabel;
-  }
-
-  return `${graphemes.slice(0, maxGraphemes - 1).join("")}${ELLIPSIS}`;
+export function createNotificationLabelPreview(input: NotificationLabelPreviewInput): string {
+  return truncateLabel(input, NOTIFICATION_LABEL_MAX_GRAPHEMES[input.locale]);
 }
 
 // 앱 계약(notificationContentSchema)과 같은 한도다. 넘으면 저장·발송하지 않는다
@@ -97,7 +110,10 @@ export interface NotificationCopyContext {
     variant: { readonly title: NotificationCopyText; readonly body: NotificationCopyText },
     values?: NotificationCopyValues,
   ): NotificationCopy;
+  /** 문장 안에 넣는 할 일. 공백뿐이면 그 언어의 "할 일"이다 */
   preview(label: string): string;
+  /** 제목 전부가 되는 할 일 이름 */
+  titlePreview(label: string): string;
   /** `{sender}`·`{senderSubject}`… 이름 자리 인자. null이면 그 언어의 대체 이름이다. */
   names(role: string, name: string | null): NotificationCopyValues;
 }
@@ -118,7 +134,11 @@ function createCopyContext(
       title: text(variant.title, values),
       body: text(variant.body, values),
     }),
-    preview: (label) => createNotificationLabelPreview({ label, locale }),
+    preview: (label) =>
+      createNotificationLabelPreview({ label, locale }) || catalog.parts.untitledTodo,
+    titlePreview: (label) =>
+      truncateLabel({ label, locale }, NOTIFICATION_TITLE_LABEL_MAX_GRAPHEMES[locale]) ||
+      catalog.parts.untitledTodo,
     names: (role, name) => {
       const forms = NOTIFICATION_GRAMMAR[locale].nameForms(
         name ?? catalog.parts.name.unknownActor,

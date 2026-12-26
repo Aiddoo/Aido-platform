@@ -5,6 +5,7 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import {
   TODO_COMMENT_FIXTURE_FRIEND_ID,
   TODO_COMMENT_FIXTURE_TODO_ID,
+  TODO_COMMENT_FIXTURE_TODO_TITLE,
   TODO_COMMENT_FIXTURE_VIEWER_ID,
 } from "#test/fixtures/engagement/todo-comment.fixture";
 import {
@@ -55,6 +56,7 @@ describe("LikeTodoCommentUseCase·UnlikeTodoCommentUseCase — 댓글 좋아요"
         senderId: TODO_COMMENT_FIXTURE_VIEWER_ID,
         senderName: "방문자",
         todoId: TODO_ID,
+        todoTitle: TODO_COMMENT_FIXTURE_TODO_TITLE,
         commentId: comment.id.value,
         threadRootId: comment.id.value,
       },

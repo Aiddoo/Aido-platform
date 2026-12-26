@@ -1,6 +1,6 @@
 import type { Localized, SupportedLocale, TimeFormat } from "@aido/api/vocabulary";
 
-import { instantFromDate } from "#api/shared/domain/time/instant";
+import { instantFromDate, instantToDate } from "#api/shared/domain/time/instant";
 import { localDateIn, resolveDateBoundaryTimezone } from "#api/shared/domain/time/timezone-name";
 
 import type {
@@ -126,6 +126,24 @@ export function formatWeatherNotificationTime(
     instant,
     locale,
     timezone: resolveDateBoundaryTimezone(timezone),
+    timeFormat,
+  });
+}
+
+/** 할 일 벽시계(HH:mm)를 그 언어·시각 표기로 쓴다. 표기는 날씨 알림의 시각과 같다 */
+export function formatWallClockTime(
+  localTime: string,
+  { locale, timeFormat }: { readonly locale: SupportedLocale; readonly timeFormat: TimeFormat },
+): string {
+  // 시:분만 쓰므로 날짜는 아무 날이고, 서머타임이 없는 UTC에 놓아 시각이 밀리지 않는다
+  const timezone = "UTC";
+  const instant = Temporal.PlainDate.from("2000-01-01")
+    .toZonedDateTime({ timeZone: timezone, plainTime: localTime })
+    .toInstant();
+  return NOTIFICATION_TIME_FORMAT[locale]({
+    instant: instantToDate(instant),
+    locale,
+    timezone,
     timeFormat,
   });
 }

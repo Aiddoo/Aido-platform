@@ -1,258 +1,298 @@
 {
   "scheduler": {
     "TODO_REMINDER_CUSTOM": {
-      "v1": { "title": "Starts in {minutes} min", "body": "{todoTitle}" }
+      "default": {
+        "title": "{todoTitle}",
+        "body": {
+          "one": "Starts in {count} minute",
+          "other": "Starts in {count} minutes"
+        }
+      }
     },
     "TODO_REMINDER_60MIN": {
-      "v1": { "title": "Coming up in 1 hour ⏰", "body": "“{todoTitle}” is on deck" },
-      "v2": { "title": "One-hour heads-up", "body": "Time to get ready for “{todoTitle}”" },
-      "v3": { "title": "Next up in an hour", "body": "“{todoTitle}” starts in 60 minutes" }
+      "default": {
+        "title": "{todoTitle}",
+        "body": "Starts in 1 hour"
+      }
     },
     "TODO_REMINDER_10MIN": {
-      "v1": { "title": "Starting in 10 minutes ⏰", "body": "Get set for “{todoTitle}”" },
-      "v2": { "title": "10-minute heads-up", "body": "“{todoTitle}” is almost here" },
-      "v3": { "title": "Almost time 🐾", "body": "“{todoTitle}” starts in 10 minutes" }
+      "default": {
+        "title": "{todoTitle}",
+        "body": "Starts in 10 minutes"
+      }
     },
     "TODO_REMINDER_SNOOZED": {
-      "v1": { "title": "Reminding you again ⏰", "body": "Ready to start “{todoTitle}”?" }
+      "default": {
+        "title": "{todoTitle}",
+        "body": "Here’s your reminder again"
+      }
     },
     "TODO_REMINDER_SNOOZED_BEFORE_START": {
-      "v1": { "title": "Reminding you again ⏰", "body": "“{todoTitle}” starts soon" }
+      "default": {
+        "title": "{todoTitle}",
+        "body": "Starting soon"
+      }
     },
     "TODO_SERIES_PAUSED": {
-      "v1": {
-        "title": "Repeating reminders paused",
-        "body": "Open the app to start them again"
+      "default": {
+        "title": "We’ve paused your repeating reminders",
+        "body": "Open Aido and they’ll pick back up"
       }
     },
-    "MORNING_REMINDER": {
-      "v1": {
-        "title": { "one": "{count} to-do today ☀️", "other": "{count} to-dos today ☀️" },
-        "body": "Start with the easiest one"
-      },
-      "v2": {
+    "MORNING_TODO_TIMED": {
+      "default": {
         "title": {
-          "one": "Morning! {count} to-do on deck",
-          "other": "Morning! {count} to-dos on deck"
+          "one": "{count} to-do today",
+          "other": "{count} to-dos today"
         },
-        "body": "One check gets the day rolling"
-      },
-      "v3": {
-        "title": {
-          "one": "{count} to-do on today’s list",
-          "other": "{count} to-dos on today’s list"
-        },
-        "body": "Pick an order and you’re halfway there"
-      },
-      "v4": {
-        "title": { "one": "{count} to-do, at your pace", "other": "{count} to-dos, at your pace" },
-        "body": "Aido’s right here with you 🐾"
-      },
-      "v5": {
-        "title": { "one": "Today’s list: {count} to-do", "other": "Today’s list: {count} to-dos" },
-        "body": "Knock one out and you’re rolling"
+        "body": "First up: “{todoTitle}” at {time}"
       }
     },
-    "EVENING_COMPLETE": {
-      "v1": { "title": "All done for today 🎉", "body": "You’ve earned a cozy evening" },
-      "v2": { "title": "You crushed it today", "body": "Every box checked, nothing left" },
-      "v3": { "title": "A perfect day", "body": "Aido is purring with pride 🐾" },
-      "v4": { "title": "Your to-do list is clear", "body": "Take a peek at everything you did" },
-      "v5": { "title": "Nice work today", "body": "You made today count" }
+    "MORNING_TODO_UNTIMED": {
+      "default": {
+        "title": {
+          "one": "{count} to-do today",
+          "other": "{count} to-dos today"
+        },
+        "bodyWithTodo": "You could start with “{todoTitle}”",
+        "body": "Take them one at a time"
+      }
     },
-    "EVENING_PARTIAL": {
-      "v1": {
-        "title": { "one": "{count} to-do left today", "other": "{count} to-dos left today" },
-        "body": "Got a minute? Try one more"
-      },
-      "v2": {
-        "title": { "one": "{count} to-do still open", "other": "{count} to-dos still open" },
-        "body": "Check your to-do list and pick what’s next"
-      },
-      "v3": {
-        "title": { "one": "{count} to-do to go", "other": "{count} to-dos to go" },
-        "body": "Wrap up an easy one first 🐾"
-      },
-      "v4": { "title": "{count} left on today’s list", "body": "Whatever you get done is enough" }
+    "MORNING_TODO_SINGLE": {
+      "default": {
+        "title": "Just “{todoTitle}” today",
+        "bodyWithTime": "It starts at {time}",
+        "body": "Get it done and the day’s yours"
+      }
     },
-    "EVENING_NONE": {
-      "v1": { "title": "Check your to-do list? 🌙", "body": "One before bed is plenty" },
-      "v2": { "title": "Revisit today’s plan?", "body": "It’s fine to push things to tomorrow" },
-      "v3": {
-        "title": "Just one small thing tonight?",
-        "body": "Pick something that takes 5 minutes"
-      },
-      "v4": { "title": "Rest day? That’s okay", "body": "Maybe jot down tomorrow’s plans" }
+    "MORNING_LEFTOVER": {
+      "default": {
+        "title": {
+          "one": "{count} to-do left from yesterday",
+          "other": "{count} to-dos left from yesterday"
+        },
+        "body": {
+          "one": "Move it to today, or let it go",
+          "other": "Move them to today, or let them go"
+        }
+      }
     },
     "MORNING_NO_TODO": {
       "v1": {
-        "title": "What’s one thing for today? ☀️",
-        "body": "One small to-do sets up your day"
+        "title": "Nothing planned for today",
+        "body": "Add the first thing that comes to mind"
       },
       "v2": {
-        "title": "Your to-do list is empty today",
-        "body": "Add one thing that comes to mind"
+        "title": "What’s first today?",
+        "body": "Say it out loud and Aido will write it down"
       },
-      "v3": { "title": "What’s first today?", "body": "Let’s plan it with Aido 🐾" }
+      "v3": {
+        "title": "Anything to remember today?",
+        "body": "Add a time and we’ll remind you"
+      }
+    },
+    "MORNING_PAUSED": {
+      "default": {
+        "title": "We’ll pause your morning reminders",
+        "body": "Open Aido and they’ll start again"
+      }
+    },
+    "EVENING_TOMORROW_TIMED": {
+      "default": {
+        "title": "That’s everything for today",
+        "body": "Tomorrow: “{todoTitle}” at {time}"
+      }
+    },
+    "EVENING_TOMORROW_TODOS": {
+      "default": {
+        "title": "That’s everything for today",
+        "body": {
+          "one": "You have {count} to-do tomorrow",
+          "other": "You have {count} to-dos tomorrow"
+        }
+      }
+    },
+    "EVENING_TOMORROW_EMPTY": {
+      "v1": {
+        "title": "That’s everything for today",
+        "body": "Want to add something for tomorrow?"
+      },
+      "v2": {
+        "title": {
+          "one": "All {count} to-do done today",
+          "other": "All {count} to-dos done today"
+        },
+        "body": "Jot down tomorrow’s now and start fresh"
+      }
+    },
+    "EVENING_TOMORROW_EMPTY_SINGLE": {
+      "default": {
+        "title": "That’s everything for today",
+        "body": "Want to add something for tomorrow?"
+      }
+    },
+    "EVENING_PARTIAL": {
+      "default": {
+        "title": {
+          "one": "{done} done, {count} to go",
+          "other": "{done} done, {count} to go"
+        },
+        "body": "It’s fine to move the rest to tomorrow"
+      }
+    },
+    "EVENING_ONE_LEFT": {
+      "default": {
+        "title": "Just “{todoTitle}” left",
+        "body": "Not tonight? Tomorrow works too"
+      }
+    },
+    "EVENING_NONE": {
+      "default": {
+        "title": {
+          "one": "{count} to-do left today",
+          "other": "{count} to-dos left today"
+        },
+        "body": "Pick one and move the rest to tomorrow"
+      }
     },
     "EVENING_STREAK": {
-      "v1": { "title": "{streak}-day streak 🔥", "body": "Keep it up and tomorrow makes {next}" },
-      "v2": { "title": "{streak} days in a row", "body": "See you on day {next} tomorrow" },
-      "v3": { "title": "{streak}-day streak and counting", "body": "Aido saw every check today 🐾" }
+      "default": {
+        "title": "{streak} days in a row",
+        "body": "Tomorrow makes {next}"
+      }
     },
     "EVENING_STREAK_7": {
-      "default": { "title": "7-day streak 🎉", "body": "Every to-do done, all week long" }
+      "default": {
+        "title": "A full week, all done",
+        "body": "You finished every to-do, seven days running"
+      }
     },
     "EVENING_STREAK_14": {
-      "default": { "title": "14-day streak 🏆", "body": "Two weeks straight. It’s a habit now" }
+      "default": {
+        "title": "Two weeks in a row",
+        "body": "Safe to call it a habit now"
+      }
     },
     "EVENING_STREAK_30": {
       "default": {
-        "title": "{streak}-day streak 🐾",
-        "body": "Consistency is officially your thing"
+        "title": "{streak} days in a row",
+        "body": "That’s not easy, and you did it"
       }
     },
     "EVENING_STREAK_RISK_PARTIAL": {
-      "v1": {
-        "title": "{streak}-day streak, {remaining} to go",
-        "body": "Wrap up the rest to keep it going"
-      },
-      "v2": {
-        "title": "Finish {remaining} to keep your streak",
-        "body": "{streak} days strong. No rush 🔥"
-      },
-      "v3": { "title": "{remaining} left for today", "body": "Start with the easiest one" }
+      "default": {
+        "title": "{remaining} more to keep your streak",
+        "body": "You’re on day {streak}"
+      }
     },
     "EVENING_STREAK_RISK_NONE": {
-      "v1": {
-        "title": "Keep your {streak}-day streak going?",
-        "body": "See what’s left on your to-do list"
-      },
-      "v2": {
-        "title": "Your {streak}-day streak is waiting 🐾",
-        "body": "Finish what’s left to keep it going"
-      },
-      "v3": {
-        "title": "{streak} days strong so far",
-        "body": "Wrap up today’s to-dos to keep it going"
+      "default": {
+        "title": "You’re on a {streak}-day streak",
+        "body": "Finish today’s to-dos to keep it going"
       }
     },
     "LUNCH_NUDGE": {
-      "v1": { "title": "One to-do after lunch?", "body": "Pick something you can do now" },
-      "v2": { "title": "First check of the afternoon?", "body": "Your easiest to-do is enough" },
-      "v3": {
-        "title": "Peek at your to-do list? 🐾",
-        "body": "One done makes the afternoon lighter"
-      },
-      "v4": { "title": "Start small today", "body": "Finish one and find your rhythm" }
-    },
-    "STREAK_AT_RISK": {
       "v1": {
-        "title": "Keep your {streak}-day streak going 🔥",
-        "body": "Check what’s left on your to-do list"
+        "title": "One quick thing after lunch?",
+        "body": "Pick something that takes 5 minutes"
       },
       "v2": {
-        "title": "Finish what’s left today?",
-        "body": "Wrap it all up to keep your {streak}-day streak"
-      },
-      "v3": { "title": "{streak} days and counting", "body": "Tidy up what’s left before bed" }
+        "title": "What’s next this afternoon?",
+        "body": "A short one is a good place to start"
+      }
+    },
+    "STREAK_AT_RISK": {
+      "default": {
+        "title": "{streak} days and counting",
+        "body": "Finish what’s left to keep it going"
+      }
     }
   },
   "weather": {
     "MORNING_TODO_RAIN": {
       "default": {
-        "title": "Rain likely at {time} for “{todoTitle}” ☔",
-        "body": "{precipChance}% chance · Move to a dry time",
+        "title": "Rain likely around “{todoTitle}” at {time}",
+        "body": "{precipChance}% chance. Want to move it?",
         "bodyWithOthers": {
-          "one": "{count} more to-do overlaps · Move to a dry time",
-          "other": "{count} more to-dos overlap · Move to a dry time"
+          "one": "{count} more to-do overlaps with the rain. Want to move them?",
+          "other": "{count} more to-dos overlap with the rain. Want to move them?"
         }
       }
     },
     "MORNING_TODO_STORM": {
       "default": {
-        "title": "Lightning risk at {time} for “{todoTitle}” ⚡",
-        "body": "Do it indoors or pick a safer time"
+        "title": "Lightning possible around “{todoTitle}” at {time}",
+        "body": "Take it indoors or pick another time"
       }
     },
     "MORNING_TODO_SNOW": {
       "default": {
-        "title": "Snow at {time} for “{todoTitle}” ❄️",
-        "body": "Leave 20 min early for the snow"
+        "title": "Snow expected around “{todoTitle}” at {time}",
+        "body": "Leave 20 minutes early to be safe"
       }
     },
     "MORNING_TODO_HEAT": {
       "default": {
-        "title": "Feels like {apparentTemp}°C at {time} for “{todoTitle}” ☀️",
-        "body": "Move it to cooler hours"
+        "title": "Feels like {apparentTemp}°C for “{todoTitle}” at {time}",
+        "body": "Want to move it to a cooler time?"
       }
     },
     "MORNING_RAIN_LATER": {
       "default": {
-        "title": "Rain from {time} today ☔",
-        "body": "Take an umbrella when you head out"
+        "title": "Rain from {time} today",
+        "body": "Take an umbrella with you"
       }
     },
     "MORNING_SNOW_LATER": {
       "default": {
-        "title": "Snow from {time} today ❄️",
-        "body": "Roads may be slippery. Bundle up"
+        "title": "Snow from {time} today",
+        "body": "Roads may be slippery, so take it slow"
       }
     },
     "MORNING_SUMMARY": {
       "default": {
         "title": "{condition} today, {tempMin}–{tempMax}°C",
-        "body": "{precipChance}% chance of precipitation. Have a good day"
+        "body": "{precipChance}% chance of rain",
+        "bodyMaybeSnow": "{precipChance}% chance of precipitation"
       }
     },
     "EVENING_RAIN": {
       "default": {
-        "title": "Rain expected tomorrow ☔",
-        "titleWithDayPart": "Rain starting {dayPart} ☔",
-        "body": "Keep an umbrella handy",
-        "bodyChilly": "A chilly {chillyTemp}°C morning. Bring an umbrella and a jacket"
+        "title": "Rain expected tomorrow",
+        "titleWithDayPart": "Rain starting {dayPart}",
+        "body": "Leave an umbrella by the door",
+        "bodyChilly": "It’ll be {chillyTemp}°C in the morning. Bring an umbrella and a jacket"
       }
     },
     "EVENING_SNOW": {
       "default": {
-        "title": "Snow expected tomorrow ❄️",
-        "titleWithDayPart": "Snow starting {dayPart} ❄️",
-        "body": "Allow extra travel time",
-        "bodyChilly": "{chillyTemp}°C in the morning. Bundle up and leave early"
+        "title": "Snow expected tomorrow",
+        "titleWithDayPart": "Snow starting {dayPart}",
+        "body": "Give yourself extra time to get around",
+        "bodyChilly": "It’ll be {chillyTemp}°C in the morning. Bundle up"
       }
     },
     "EVENING_SUMMARY": {
       "default": {
-        "title": "{condition} tomorrow, {tempMin}–{tempMax}°C 🌙",
-        "body": "Handy for planning tomorrow",
-        "titleChilly": "Chilly {tempMin}°C tomorrow morning 🌙",
-        "bodyChilly": "Bring a jacket. It warms to {tempMax}°C later"
+        "title": "{condition} tomorrow, {tempMin}–{tempMax}°C",
+        "body": "Highs around {tempMax}°C",
+        "bodyDry": "You can leave the umbrella at home",
+        "titleChilly": "Chilly tomorrow morning, {tempMin}°C",
+        "bodyChilly": "Bring a jacket. It’ll warm up to {tempMax}°C"
       }
     }
   },
   "weatherFallback": {
     "MORNING": {
       "default": {
-        "title": "Add weather to your plans? ☀️",
-        "body": "Set a weather location for daily updates"
+        "title": "Want the weather each morning?",
+        "body": "Set your location and we’ll send it"
       }
     },
     "EVENING": {
       "default": {
-        "title": "Plan with tomorrow’s weather 🌙",
-        "body": "Set a weather location for forecasts"
-      }
-    },
-    "MORNING_UNAVAILABLE": {
-      "default": {
-        "title": "Check today’s weather ☀️",
-        "body": "See the hourly forecast in the app"
-      }
-    },
-    "EVENING_UNAVAILABLE": {
-      "default": {
-        "title": "Check tomorrow’s weather 🌙",
-        "body": "See tomorrow’s forecast in the app"
+        "title": "Want tomorrow’s weather each evening?",
+        "body": "Set your location and we’ll send it"
       }
     }
   },
@@ -260,315 +300,286 @@
     "NUDGE_REPLIED": {
       "default": {
         "title": "{senderSubject} replied to your nudge",
-        "body": "“{todoTitle}” · “{reply}”"
+        "bodyWithTodo": "“{reply}” · “{todoTitle}”",
+        "body": "“{reply}”"
       }
     },
     "NUDGE_THANKED": {
       "default": {
-        "title": "{senderSubject} says thanks 🐾",
-        "body": "“{todoTitle}” is done. Your nudge helped"
+        "title": "{senderSubject} says thanks",
+        "bodyWithTodo": "Your nudge helped get “{todoTitle}” done",
+        "body": "Your nudge helped them finish a to-do"
       }
     },
     "FOLLOW_NEW": {
-      "v1": {
+      "default": {
         "title": "{senderSubject} sent you a friend request",
-        "body": "Accept to cheer each other on"
-      },
-      "v2": {
-        "title": "{senderSubject} wants to be friends",
-        "body": "To-dos are easier with a buddy 🐾"
-      },
-      "v3": {
-        "title": "New friend request",
-        "body": "Connect with {senderWith} and cheer each other on"
+        "body": "Accept to see each other’s to-dos"
       }
     },
     "FOLLOW_ACCEPTED": {
-      "v1": {
-        "title": "{senderSubject} accepted your friend request",
-        "body": "Now you can cheer each other on"
-      },
-      "v2": {
-        "title": "You and {senderWith} are friends now 🎉",
-        "body": "Why not send the first cheer?"
-      },
-      "v3": { "title": "You’ve got a new friend", "body": "Say hi to {sender} with a nudge 🐾" }
+      "default": {
+        "title": "You and {senderWith} are now friends",
+        "body": "Say hi with a nudge"
+      }
     },
     "FOLLOW_NEW_UNNAMED": {
-      "default": { "title": "New friend request", "body": "Accept to cheer each other on" }
+      "default": {
+        "title": "New friend request",
+        "body": "Accept to see each other’s to-dos"
+      }
     },
     "FOLLOW_ACCEPTED_UNNAMED": {
-      "default": { "title": "Friend request accepted", "body": "Now you can cheer each other on" }
+      "default": {
+        "title": "Your friend request was accepted",
+        "body": "Say hi with a nudge"
+      }
     },
     "INVITE_PROGRESS": {
       "default": {
-        "title": "{inviteeSubject} finished day one 🐾",
-        "body": "Nudge them to keep it going tomorrow"
+        "title": "{inviteeSubject} finished their first day",
+        "body": "One more day and you’ll get a paw print"
       }
     },
     "INVITE_QUALIFY_REMINDER": {
       "default": {
-        "title": "Just one more day 🐾",
-        "body": "{inviterActor} gets a paw print when you finish a to-do today"
+        "title": "One more day to a paw print",
+        "body": "Finish a to-do today and {inviterAuthor} gets it"
       }
     },
     "INVITE_JOINED": {
       "default": {
-        "title": "{inviteeSubject} accepted your invite 🐾",
-        "body": "You’re friends now. Send a welcome cheer"
+        "title": "{inviteeSubject} joined from your invite",
+        "body": "Send a nudge to say welcome"
       }
     },
     "INVITE_REWARDED": {
       "default": {
-        "title": "You got a paw print 🐾",
+        "title": "You got a paw print",
         "premium": {
           "one": "You got {count} day of Premium",
           "other": "You got {count} days of Premium"
         },
-        "friends": { "one": "{count} more friend", "other": "{count} more friends" },
+        "friends": {
+          "one": "{count} more friend",
+          "other": "{count} more friends"
+        },
         "bodyBoth": "{premium} and can add {friends}",
         "bodyPremium": "{premium}",
         "bodyFriends": "You can now add {friends}"
       }
     },
     "NUDGE_RECEIVED": {
-      "v1": {
-        "title": "{senderSubject} nudged you 🐾",
-        "bodyWithTodo": "Let’s get “{todoTitle}” started",
-        "body": "Let’s get today’s to-dos started"
-      },
-      "v2": {
-        "title": "A nudge from {sender}",
-        "bodyWithTodo": "Ready to start “{todoTitle}”?",
-        "body": "Pick one thing you can do now"
-      },
-      "v3": {
-        "title": "You got a nudge",
-        "bodyWithTodo": "{senderSubject} is rooting for “{todoTitle}”",
-        "body": "{senderSubject} is rooting for you today"
+      "default": {
+        "title": "{senderSubject} nudged you",
+        "bodyWithTodo": "Time for “{todoTitle}”?",
+        "body": "Time to start on today’s to-dos?"
       }
     },
     "NUDGE_RECEIVED_WITH_MESSAGE": {
       "default": {
-        "title": "{senderActor} sent a nudge and a note",
+        "title": "{senderSubject} nudged you",
         "bodyWithTodo": "“{todoTitle}” · {message}",
         "body": "{message}"
       }
     },
     "REMIND_NUDGE_RECEIVED": {
-      "v1": {
-        "title": "{senderSubject} says let’s get started 🐾",
-        "body": "Add one to-do for today?"
-      },
-      "v2": { "title": "A nudge from {sender}", "body": "Jot down one thing on your mind" },
-      "v3": {
-        "title": "A nudge to start your day",
-        "body": "{senderSubject} sent a little check-in"
+      "default": {
+        "title": "{senderSubject} nudged you",
+        "body": "Want to add something for today?"
       }
     },
     "REMIND_NUDGE_RECEIVED_WITH_MESSAGE": {
-      "default": { "title": "A nudge and a note from {sender}", "body": "{message}" }
+      "default": {
+        "title": "{senderSubject} nudged you",
+        "body": "{message}"
+      }
     },
     "CHEER_RECEIVED": {
-      "default": { "title": "A cheer from {sender}", "body": "{message}" }
+      "default": {
+        "title": "{senderSubject} sent you a cheer",
+        "body": "{message}"
+      }
     },
     "CHEER_RECEIVED_NO_MESSAGE": {
-      "v1": {
-        "title": "{senderSubject} sent you a cheer 🐾",
-        "body": "Keep going at your own pace"
-      },
-      "v2": { "title": "{senderActor} is cheering you on", "body": "You’ve got this today" },
-      "v3": { "title": "A friend is in your corner", "body": "{senderSubject} is rooting for you" }
+      "default": {
+        "title": "{senderSubject} sent you a cheer",
+        "body": "They’re rooting for you today"
+      }
     },
     "FRIEND_COMPLETED": {
-      "v1": {
-        "title": "{friendSubject} finished all of today’s to-dos ✨",
-        "body": "Send a quick congrats?"
-      },
-      "v2": {
-        "title": "{friendActor} is all done for today",
-        "body": "A little cheer goes a long way"
-      },
-      "v3": { "title": "Your friend wrapped up the day", "body": "Tell {friend} they did great 🐾" }
+      "default": {
+        "title": "{friendSubject} finished everything today",
+        "body": "Send a quick cheer?"
+      }
     },
     "SOCIAL_DIGEST_MULTI": {
-      "v1": {
+      "default": {
         "title": {
-          "one": "{count} friend finished today ✨",
-          "other": "{count} friends finished today ✨"
+          "one": "{count} friend finished everything today",
+          "other": "{count} friends finished everything today"
         },
-        "body": "Knock one out too, then send a cheer?"
-      },
-      "v2": {
-        "title": {
-          "one": "{count} friend wrapped up their to-dos",
-          "other": "{count} friends wrapped up their to-dos"
-        },
-        "body": "Send them a quick congrats"
-      },
-      "v3": {
-        "title": {
-          "one": "{count} friend crossed everything off",
-          "other": "{count} friends crossed everything off"
-        },
-        "body": "Peek at their progress, then do one 🐾"
+        "body": "Send a quick cheer?"
       }
     },
     "SOCIAL_DIGEST_SINGLE": {
-      "v1": {
-        "title": "{friendSubject} is all done today ✨",
-        "body": "Cheer them on, then knock one out?"
-      },
-      "v2": { "title": "{friendActor} finished today’s to-dos", "body": "Send a quick congrats?" },
-      "v3": {
-        "title": "Your friend wrapped up the day",
-        "body": "Cheer on {friend} and keep pace 🐾"
+      "default": {
+        "title": "{friendSubject} finished everything today",
+        "body": "Send a quick cheer?"
       }
     },
     "NUDGE_SUGGEST": {
-      "v1": { "title": "Check in on {friend}?", "body": "A quick nudge goes a long way 🐾" },
-      "v2": { "title": "Thinking of a friend?", "body": "Say hi to {friend} with a nudge" },
-      "v3": { "title": "How’s {friendTopic} doing?", "body": "Send a nudge to say hi" }
+      "default": {
+        "title": "Send {friend} a nudge?",
+        "body": "It’s been a few days. They’d love to hear from you"
+      }
     },
     "TODO_COMMENT": {
-      "v1": {
-        "title": "{senderSubject} commented on your to-do",
-        "body": "Tap to read the new comment"
-      },
-      "v2": { "title": "New comment from {sender}", "body": "See what they said 🐾" },
-      "v3": { "title": "Your to-do has a new comment", "body": "See what {sender} said" }
+      "default": {
+        "title": "{senderSubject} left a comment",
+        "bodyWithTodo": "“{todoTitle}”",
+        "body": "Read it in the app"
+      }
     },
     "TODO_COMMENT_CHAIN": {
-      "v1": {
+      "default": {
         "title": {
-          "one": "{count} comment from {senderAuthor}",
-          "other": "{count} comments from {senderAuthor}"
+          "one": "{senderSubject} left {count} comment",
+          "other": "{senderSubject} left {count} comments"
         },
-        "body": "Catch up on the new comments"
-      },
-      "v2": {
-        "title": {
-          "one": "{senderActor} left {count} comment",
-          "other": "{senderActor} left {count} comments"
-        },
-        "body": "The conversation’s going 🐾"
-      },
-      "v3": {
-        "title": { "one": "{count} new comment to read", "other": "{count} new comments to read" },
-        "body": "See what {sender} said"
+        "bodyWithTodo": "“{todoTitle}”",
+        "body": "Read them in the app"
       }
     },
     "TODO_COMMENT_REPLY": {
-      "v1": { "title": "{senderSubject} replied to your comment", "body": "Tap to read the reply" },
-      "v2": { "title": "New reply from {sender}", "body": "Keep the conversation going 🐾" },
-      "v3": { "title": "Your comment got a reply", "body": "See what {sender} said" }
-    },
-    "TODO_COMMENT_REPLY_TO_REPLY": {
-      "v1": { "title": "{senderSubject} replied to your reply", "body": "Tap to read the reply" },
-      "v2": { "title": "New reply from {sender}", "body": "Keep the conversation going 🐾" },
-      "v3": { "title": "Your reply got a reply", "body": "See what {sender} said" }
+      "default": {
+        "title": "{senderSubject} replied to you",
+        "bodyWithTodo": "“{todoTitle}”",
+        "body": "It’s a reply to something you wrote"
+      }
     },
     "TODO_COMMENT_REPLY_CHAIN": {
-      "v1": {
+      "default": {
         "title": {
-          "one": "{count} reply from {senderAuthor}",
-          "other": "{count} replies from {senderAuthor}"
+          "one": "{senderSubject} left {count} reply",
+          "other": "{senderSubject} left {count} replies"
         },
-        "body": "Catch up on the conversation"
-      },
-      "v2": {
-        "title": {
-          "one": "{senderActor} left {count} reply",
-          "other": "{senderActor} left {count} replies"
-        },
-        "body": "Catch up on the new replies 🐾"
-      },
-      "v3": {
-        "title": { "one": "{count} new reply to read", "other": "{count} new replies to read" },
-        "body": "{senderPartner} kept the conversation going"
+        "bodyWithTodo": "“{todoTitle}”",
+        "body": "They replied to something you wrote"
       }
     },
     "TODO_COMMENT_LIKE": {
-      "v1": {
+      "default": {
         "title": "{senderSubject} liked your comment",
-        "body": "Your words got a little love ❤️"
-      },
-      "v2": {
-        "title": "{senderSubject} liked what you shared",
-        "body": "Your comment got a heart"
-      },
-      "v3": { "title": "Your comment got a heart", "body": "It’s from {senderAuthor}" }
+        "bodyWithTodo": "“{todoTitle}”",
+        "body": "They left a heart on it"
+      }
     }
   },
   "system": {
     "WINBACK_DAY3": {
-      "v1": { "title": "Ready to ease back in?", "body": "Add just one to-do for today" },
-      "v2": { "title": "Want to plan your day?", "body": "One small thing is enough" },
-      "v3": { "title": "One small step with Aido? 🐾", "body": "Pick your first to-do for today" }
-    },
-    "WINBACK_DAY7": {
-      "v1": { "title": "One thing for today?", "body": "No big plan needed to restart" },
-      "v2": { "title": "Start again, nice and slow", "body": "One small to-do is plenty" },
-      "v3": { "title": "Blank list, fresh start 🐾", "body": "Add one to-do that’s on your mind" }
-    },
-    "WINBACK_DAY14": {
-      "v1": { "title": "A good day for a fresh plan", "body": "Start with what you need today" },
-      "v2": { "title": "Restarts count too", "body": "One small to-do is a great start" },
-      "v3": { "title": "Plan today with Aido 🐾", "body": "Skip the backlog. Start with today" }
-    },
-    "WINBACK_DAY21": {
-      "v1": { "title": "Come back anytime", "body": "Add one thing you can do now" },
-      "v2": { "title": "There’s room for a new plan", "body": "Start with what you need today" },
-      "v3": { "title": "Aido’s still here 🐾", "body": "Let’s start again with one small plan" }
-    },
-    "WINBACK_DAY30": {
-      "v1": { "title": "Plan something new today?", "body": "Start with what matters now" },
-      "v2": { "title": "Familiar place, fresh start", "body": "Write one to-do and take it slow" },
-      "v3": { "title": "Fresh start, with Aido 🐾", "body": "Plan only what fits today" }
-    },
-    "WEEKLY_ACHIEVEMENT": {
       "v1": {
-        "title": {
-          "one": "{count} to-do done last week 🐾",
-          "other": "{count} to-dos done last week 🐾"
-        },
-        "body": "Look back at your progress"
+        "title": "Ready to ease back in?",
+        "body": "Add just one to-do for today"
       },
       "v2": {
-        "title": {
-          "one": "Last week: {count} to-do done",
-          "other": "Last week: {count} to-dos done"
-        },
-        "body": "Keep that momentum this week"
+        "title": "Want to plan your day?",
+        "body": "One small thing is enough"
       },
       "v3": {
+        "title": "One small step with Aido?",
+        "body": "Pick your first to-do for today"
+      }
+    },
+    "WINBACK_DAY7": {
+      "v1": {
+        "title": "One thing for today?",
+        "body": "No big plan needed to restart"
+      },
+      "v2": {
+        "title": "Start again, nice and slow",
+        "body": "One small to-do is plenty"
+      },
+      "v3": {
+        "title": "Blank list, fresh start",
+        "body": "Add one to-do that’s on your mind"
+      }
+    },
+    "WINBACK_DAY14": {
+      "default": {
+        "title": "You can add to-dos by voice",
+        "body": "Try saying “Dentist tomorrow at 3”"
+      }
+    },
+    "WINBACK_DAY21": {
+      "v1": {
+        "title": "Come back anytime",
+        "body": "Add one thing you can do now"
+      },
+      "v2": {
+        "title": "There’s room for a new plan",
+        "body": "Start with what you need today"
+      },
+      "v3": {
+        "title": "Aido’s still here",
+        "body": "Let’s start again with one small plan"
+      }
+    },
+    "WINBACK_DAY30": {
+      "default": {
+        "title": "Come back anytime",
+        "body": "Your to-dos are right where you left them"
+      }
+    },
+    "WEEKLY_ACHIEVEMENT": {
+      "default": {
         "title": {
           "one": "You finished {count} to-do last week",
           "other": "You finished {count} to-dos last week"
         },
-        "body": "Your small wins, in one place"
+        "body": "See what you got done"
       }
     },
     "WEEKLY_ACHIEVEMENT_PERFECT": {
-      "v1": { "title": "100% done last week 🏆", "body": "You finished every to-do. Amazing" },
-      "v2": { "title": "Every to-do done last week", "body": "Carry that energy into this week" },
-      "v3": { "title": "Last week: all done", "body": "Even Aido is impressed 🐾" }
+      "default": {
+        "title": "Every to-do done last week",
+        "body": {
+          "one": "You finished everything you planned",
+          "other": "All {count}, nothing left over"
+        }
+      }
     },
     "WEEKLY_ACHIEVEMENT_ALMOST": {
-      "v1": { "title": "{rate}% done last week", "body": "So close! Take a look back" },
-      "v2": { "title": "{rate}% of last week’s plans done 🐾", "body": "Go for 100% this week?" },
-      "v3": { "title": "Last week: {rate}% complete", "body": "Start with what went well" }
+      "default": {
+        "title": "You finished {rate}% last week",
+        "body": "Move the rest to this week if you still need to"
+      }
+    },
+    "WEEKLY_ACHIEVEMENT_NEW_BADGE": {
+      "default": {
+        "title": {
+          "one": "You finished {count} to-do last week",
+          "other": "You finished {count} to-dos last week"
+        },
+        "body": "You also earned a new cat badge"
+      }
     },
     "WEEKLY_REPORT": {
-      "default": { "title": "How did last week go? 📊", "body": "Explore last week in Reports" }
+      "default": {
+        "title": "Last week’s report is ready",
+        "body": "See when you got the most done"
+      }
     },
     "MONTHLY_REPORT": {
-      "default": { "title": "How did last month go? 📈", "body": "Explore last month in Reports" }
+      "default": {
+        "title": "Last month’s report is ready",
+        "body": "See how your month went"
+      }
     },
     "AI_SUGGESTION": {
       "default": {
-        "title": "We found to-dos you do often ✨",
-        "body": "Set them to repeat and skip retyping"
+        "title": "You add some to-dos often",
+        "body": "Set them to repeat and skip the typing"
       }
     },
     "BILLING_ISSUE": {
@@ -611,117 +622,185 @@
     },
     "ONBOARDING_DAY0": {
       "default": {
-        "title": "Let’s add your first to-do 🌱",
-        "body": "One small thing is all it takes"
+        "title": "Add your first to-do",
+        "body": "Something small counts, like “drink water”"
       }
     },
     "ONBOARDING_DAY1": {
       "default": {
-        "title": "Start today with one to-do",
-        "body": "Write it, do it, check it off 🐾"
+        "title": "What’s one thing for today?",
+        "body": "Add a time and we’ll remind you"
+      }
+    },
+    "ONBOARDING_DAY1_HAS_TODO": {
+      "default": {
+        "title": "Ready to check one off?",
+        "body": "Start with the quickest one on your list"
       }
     },
     "ONBOARDING_DAY2": {
       "default": {
-        "title": "To-dos are better with friends",
-        "body": "See each other’s lists and send nudges"
+        "title": "Share your to-dos with a friend",
+        "body": "You can nudge and cheer each other on"
       }
     },
     "ONBOARDING_DAY3": {
       "default": {
-        "title": "Reminders that fit your day ⏰",
-        "body": "Set up notifications your way"
+        "title": "Get only the reminders you want",
+        "body": "Choose them in notification settings"
       }
     },
     "ONBOARDING_DAY5": {
       "default": {
-        "titleNone": "Peek at your to-do list? 🐾",
-        "bodyNone": "Pick what’s next from the list",
-        "title": { "one": "{count} to-do done so far", "other": "{count} to-dos done so far" },
-        "body": "See everything you’ve checked off 🐾"
+        "titleNone": "Smaller to-dos are easier",
+        "bodyNone": "Try “wipe the desk” instead of “clean the room”",
+        "title": {
+          "one": "{count} to-do done so far",
+          "other": "{count} to-dos done so far"
+        },
+        "body": "See what you’ve finished"
       }
     },
     "ONBOARDING_DAY7": {
       "default": {
-        "title": "Your first week with Aido 🎉",
-        "bodyNone": "Take a look at your first week",
+        "title": "One week with Aido",
+        "bodyNone": "Add one thing you’d like to do this week",
         "body": {
-          "one": "Look back at {count} finished to-do",
-          "other": "Look back at {count} finished to-dos"
+          "one": "You’ve finished {count} to-do",
+          "other": "You’ve finished {count} to-dos"
         }
       }
     },
     "MILESTONE_FIRST_COMPLETE": {
       "default": {
-        "title": "First to-do done! ✨",
-        "body": "Starting is the hardest part. You did it"
+        "title": "Your first to-do is done",
+        "body": "Starting is the hard part, and you did it"
       }
     },
     "MILESTONE_10": {
-      "default": { "title": "10 to-dos done 🐾", "body": "Your small wins are stacking up" }
+      "default": {
+        "title": "10 to-dos done",
+        "body": "Small things are adding up"
+      }
     },
     "MILESTONE_50": {
-      "default": { "title": "50 to-dos done already 🎉", "body": "Your consistency is showing" }
+      "default": {
+        "title": "50 to-dos done",
+        "body": "You’ve kept at it, and it shows"
+      }
     },
     "MILESTONE_100": {
-      "default": { "title": "100 to-dos done 🏆", "body": "One at a time got you here" }
+      "default": {
+        "title": "100 to-dos done",
+        "body": "One at a time got you here"
+      }
     },
     "MILESTONE_STREAK_3": {
-      "default": { "title": "3-day streak 🔥", "body": "Nice rhythm. Keep it going tomorrow" }
+      "default": {
+        "title": "3 days in a row",
+        "body": "You finished every to-do, every day"
+      }
     },
     "MILESTONE_FIRST_FRIEND": {
       "default": {
-        "title": "You made your first friend 🐾",
-        "body": "Now you can cheer each other on"
+        "title": "You made your first friend",
+        "body": "Say hi with a nudge"
       }
     }
   },
   "retention": {
     "D0:d0_no_todo": {
-      "v1": { "title": "Start with one tiny to-do 🌱", "body": "Whatever’s on your mind works" },
+      "v1": {
+        "title": "Start with one tiny to-do",
+        "body": "Whatever’s on your mind works"
+      },
       "v2": {
         "title": "Your first plan with Aido?",
-        "body": "Jot down one thing to remember 🐾"
+        "body": "Jot down one thing to remember"
       },
-      "v3": { "title": "Create your first to-do", "body": "Even “drink water” counts" }
+      "v3": {
+        "title": "Create your first to-do",
+        "body": "Even “drink water” counts"
+      }
     },
     "D1:d1_no_todo": {
-      "v1": { "title": "What’s on for today?", "body": "Write down one thing you want to do" },
-      "v2": { "title": "No big plans needed", "body": "Start with whatever comes to mind 🐾" },
-      "v3": { "title": "Anything you can’t forget?", "body": "Jot it down and clear your head" }
+      "v1": {
+        "title": "What’s on for today?",
+        "body": "Write down one thing you want to do"
+      },
+      "v2": {
+        "title": "No big plans needed",
+        "body": "Start with whatever comes to mind"
+      },
+      "v3": {
+        "title": "Anything you can’t forget?",
+        "body": "Jot it down and clear your head"
+      }
     },
     "D1:d1_has_todo_no_completion": {
-      "v1": { "title": "Ready for your first check? ✅", "body": "Pick your easiest to-do" },
+      "v1": {
+        "title": "Ready for your first check?",
+        "body": "Pick your easiest to-do"
+      },
       "v2": {
         "title": "Start with what’s on your list",
         "body": "Choose one to-do from your list"
       },
-      "v3": { "title": "Try that first checkmark 🐾", "body": "Finishing one changes the day" }
+      "v3": {
+        "title": "Try that first checkmark",
+        "body": "Finishing one changes the day"
+      }
     },
     "D3:d3_restart": {
-      "v1": { "title": "Start fresh today 🌱", "body": "Add one thing you need right now" },
-      "v2": { "title": "Keep today’s plan simple", "body": "One small to-do is a fine restart" },
-      "v3": { "title": "Another step with Aido 🐾", "body": "Start with what fits today" }
+      "v1": {
+        "title": "Start fresh today",
+        "body": "Add one thing you need right now"
+      },
+      "v2": {
+        "title": "Keep today’s plan simple",
+        "body": "One small to-do is a fine restart"
+      },
+      "v3": {
+        "title": "Another step with Aido",
+        "body": "Start with what fits today"
+      }
     },
     "D7:d7_has_progress": {
       "v1": {
-        "title": "Your first week, wrapped up 🎉",
+        "title": "Your first week, wrapped up",
         "body": "See what you got done this week"
       },
-      "v2": { "title": "Here’s your first week", "body": "Use it to plan the week ahead 🐾" },
+      "v2": {
+        "title": "Here’s your first week",
+        "body": "Use it to plan the week ahead"
+      },
       "v3": {
         "title": "How did your first week go?",
         "body": "Check your progress and plan what’s next"
       }
     },
     "D7:d7_restart": {
-      "v1": { "title": "A small plan for today?", "body": "Add one thing you can do now" },
-      "v2": { "title": "Restart whenever you’re ready", "body": "One to-do is all it takes" },
-      "v3": { "title": "Plan today with Aido? 🐾", "body": "Pick one to-do to start" }
+      "v1": {
+        "title": "A small plan for today?",
+        "body": "Add one thing you can do now"
+      },
+      "v2": {
+        "title": "Restart whenever you’re ready",
+        "body": "One to-do is all it takes"
+      },
+      "v3": {
+        "title": "Plan today with Aido?",
+        "body": "Pick one to-do to start"
+      }
     }
   },
   "parts": {
-    "name": { "known": "{name}", "unknownActor": "A friend", "unknownMention": "your friend" },
+    "name": {
+      "known": "{name}",
+      "unknownActor": "A friend",
+      "unknownMention": "your friend"
+    },
+    "untitledTodo": "To-do",
     "nudgeReply": {
       "STARTING": "I’ll get started",
       "THANKFUL": "Thanks for cheering me on",
@@ -753,8 +832,19 @@
       "afternoon": "tomorrow afternoon",
       "evening": "tomorrow evening"
     },
-    "remainingDays": { "today": "today", "tomorrow": "tomorrow", "later": "in {days} days" },
-    "plan": { "ANNUAL": "annual plan", "MONTHLY": "monthly plan", "UNKNOWN": "subscription" },
-    "marketing": { "titlePrefix": "(Ad) ", "optOut": "Opt out: Settings > Notifications" }
+    "remainingDays": {
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "later": "in {days} days"
+    },
+    "plan": {
+      "ANNUAL": "annual plan",
+      "MONTHLY": "monthly plan",
+      "UNKNOWN": "subscription"
+    },
+    "marketing": {
+      "titlePrefix": "(Ad) ",
+      "optOut": "Opt out: Settings > Notifications"
+    }
   }
 }

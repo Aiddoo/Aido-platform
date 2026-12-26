@@ -65,7 +65,10 @@ interface WriteTodoCommentChainDependencies {
   readonly unitOfWork: UnitOfWorkPort;
   readonly mutationLock: MutationLockPort;
   readonly clock: ClockPort;
-  readonly accessReader: Pick<TodoCommentAccessReaderPort, "findAccessibleTodoOwnerId">;
+  readonly accessReader: Pick<
+    TodoCommentAccessReaderPort,
+    "findAccessibleTodoOwnerId" | "findAccessibleTodoTitle"
+  >;
   readonly reader: Pick<TodoCommentReaderPort, "listComments">;
   readonly likeReader: Pick<TodoCommentLikeReaderPort, "listLikedCommentIds">;
   readonly repository: Pick<
@@ -115,7 +118,7 @@ export class WriteTodoCommentChainUseCase {
   }
 
   async execute(command: WriteTodoCommentChainCommand): Promise<TodoCommentsWithViewerReadModel> {
-    const { notification, todoViewCache, settleAfterCommit } = this.#dependencies;
+    const { accessReader, notification, todoViewCache, settleAfterCommit } = this.#dependencies;
     const request = toRequest(command);
     const outcome = await this.#resolveWrite(request);
 
@@ -131,12 +134,16 @@ export class WriteTodoCommentChainUseCase {
         {
           failureEvent: TodoCommentLogEvent.WRITE_NOTIFICATION_FAILED,
           context,
-          run: () =>
+          run: async () =>
             notification.notifyCommentsWritten({
               recipientId: outcome.recipientId,
               senderId: request.authorId,
               senderName: first.authorName,
               todoId: request.todoId,
+              todoTitle: await accessReader.findAccessibleTodoTitle(
+                request.todoId,
+                outcome.recipientId,
+              ),
               commentId: TodoCommentId.reconstitute(first.id),
               threadRootId: outcome.threadRootId,
               replyTarget: outcome.replyTarget,

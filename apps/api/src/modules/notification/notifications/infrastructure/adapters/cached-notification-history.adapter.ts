@@ -8,6 +8,7 @@ import type {
   ExistsRecentNotificationQuery,
   ListAlreadyNotifiedUserIdsQuery,
   ListNudgeSuggestedFriendsQuery,
+  ListUserIdsNotifiedWithCopyQuery,
   ListWinbackStagesSinceQuery,
   NotificationHistoryReaderPort,
 } from "../../application/ports/notification-history.reader.port.js";
@@ -64,6 +65,13 @@ export class CachedNotificationHistoryAdapter implements NotificationHistoryRead
         });
       });
     return new Set([...knownRecipients, ...fromDatabase]);
+  }
+
+  // 캐시는 종류와 날짜만 알고 문구는 모른다
+  listUserIdsNotifiedWithCopy(
+    query: ListUserIdsNotifiedWithCopyQuery,
+  ): Promise<ReadonlySet<string>> {
+    return this.#dependencies.databaseReader.listUserIdsNotifiedWithCopy(query);
   }
 
   // 단계·주마다 한 번인 재방문 알림은 배포로 비는 메모리가 아니라 알림 행으로 판단한다

@@ -1,9 +1,4 @@
-import {
-  completionRate,
-  isAllCompleted,
-  type SupportedLocale,
-  weeklyAchievementBadge,
-} from "@aido/api/vocabulary";
+import { completionRate, type SupportedLocale, weeklyAchievementBadge } from "@aido/api/vocabulary";
 import { match } from "ts-pattern";
 
 import {
@@ -32,20 +27,11 @@ export interface TodoReminderNotificationInput extends LocalizedVariantInput {
   readonly stage: string;
 }
 
-export interface MorningReminderNotificationInput extends LocalizedVariantInput {
-  readonly count: number;
-}
-
-export interface EveningReminderNotificationInput extends LocalizedVariantInput {
-  readonly completed: number;
-  readonly total: number;
-  readonly streak?: number;
-  readonly isStreakAtRisk?: boolean;
-}
-
 export interface WeeklyAchievementNotificationInput extends LocalizedVariantInput {
   readonly completedCount: number;
   readonly totalCount: number;
+  /** 지난주 기록으로 새 고양이 배지를 받았고 앱에 그 화면이 있는지 */
+  readonly hasNewCatBadge: boolean;
 }
 
 export type SocialDigestNotificationInput = LocalizedVariantInput &
@@ -74,7 +60,7 @@ export function createTodoReminderNotificationMessage({
       throw invalidReminderStage();
     }
     return renderNotificationTemplate(SCHEDULER_COPY.TODO_REMINDER_CUSTOM, {
-      facts: { todoTitle, minutes: String(minutes) },
+      facts: { todoTitle, minutes },
       locale,
       variantContext,
     });
@@ -116,117 +102,25 @@ export function createTodoSeriesPausedNotificationMessage({
   });
 }
 
-export function createMorningNoTodoNotificationMessage({
-  locale,
-  variantContext,
-}: LocalizedVariantInput): NotificationMessage {
-  return renderNotificationTemplate(SCHEDULER_COPY.MORNING_NO_TODO, {
-    facts: {},
-    locale,
-    variantContext,
-    templateKey: "morning.no_todo",
-  });
-}
-
-export function createMorningReminderNotificationMessage({
-  count,
-  locale,
-  variantContext,
-}: MorningReminderNotificationInput): NotificationMessage {
-  return renderNotificationTemplate(SCHEDULER_COPY.MORNING_REMINDER, {
-    facts: { count },
-    locale,
-    variantContext,
-    templateKey: "morning.has_todo",
-  });
-}
-
-export function createEveningReminderNotificationMessage({
-  completed,
-  total,
-  streak = 0,
-  isStreakAtRisk = false,
-  locale,
-  variantContext,
-}: EveningReminderNotificationInput): NotificationMessage {
-  const options = { locale, variantContext };
-  if (isAllCompleted(completed, total)) {
-    if (streak >= 30) {
-      return renderNotificationTemplate(SCHEDULER_COPY.EVENING_STREAK_30, {
-        ...options,
-        facts: { streak },
-        templateKey: "evening.streak_30",
-      });
-    }
-    if (streak === 14) {
-      return renderNotificationTemplate(SCHEDULER_COPY.EVENING_STREAK_14, {
-        ...options,
-        facts: {},
-        templateKey: "evening.streak_14",
-      });
-    }
-    if (streak === 7) {
-      return renderNotificationTemplate(SCHEDULER_COPY.EVENING_STREAK_7, {
-        ...options,
-        facts: {},
-        templateKey: "evening.streak_7",
-      });
-    }
-    if (streak >= 2) {
-      return renderNotificationTemplate(SCHEDULER_COPY.EVENING_STREAK, {
-        ...options,
-        facts: { streak },
-        templateKey: "evening.streak",
-      });
-    }
-    return renderNotificationTemplate(SCHEDULER_COPY.EVENING_COMPLETE, {
-      ...options,
-      facts: {},
-      templateKey: "evening.complete",
-    });
-  }
-
-  if (completed > 0) {
-    const remaining = total - completed;
-    if (isStreakAtRisk && streak >= 2) {
-      return renderNotificationTemplate(SCHEDULER_COPY.EVENING_STREAK_RISK_PARTIAL, {
-        ...options,
-        facts: { streak, remaining },
-        templateKey: "evening.streak_risk_partial",
-      });
-    }
-    return renderNotificationTemplate(SCHEDULER_COPY.EVENING_PARTIAL, {
-      ...options,
-      facts: { remaining },
-      templateKey: "evening.partial",
-    });
-  }
-
-  if (isStreakAtRisk && streak >= 2) {
-    return renderNotificationTemplate(SCHEDULER_COPY.EVENING_STREAK_RISK_NONE, {
-      ...options,
-      facts: { streak },
-      templateKey: "evening.streak_risk_none",
-    });
-  }
-
-  return renderNotificationTemplate(SCHEDULER_COPY.EVENING_NONE, {
-    ...options,
-    facts: {},
-    templateKey: "evening.none",
-  });
-}
-
 export function createWeeklyAchievementNotificationMessage({
   completedCount,
   totalCount,
+  hasNewCatBadge,
   locale,
   variantContext,
 }: WeeklyAchievementNotificationInput): NotificationMessage {
+  if (hasNewCatBadge) {
+    return renderNotificationTemplate(SYSTEM_COPY.WEEKLY_ACHIEVEMENT_NEW_BADGE, {
+      facts: { completedCount },
+      locale,
+      variantContext,
+      templateKey: "weekly_achievement.new_badge",
+    });
+  }
   return match(weeklyAchievementBadge(completedCount, totalCount))
     .with("perfect", () =>
       renderNotificationTemplate(SYSTEM_COPY.WEEKLY_ACHIEVEMENT_PERFECT, {
-        facts: {},
+        facts: { completedCount },
         locale,
         variantContext,
         templateKey: "weekly_achievement.perfect",

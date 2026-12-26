@@ -254,6 +254,7 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
         reader,
         notificationPublisher: new RecordingNotificationPublisher().batch,
         notificationHistoryReader: new StubNotificationHistoryReader(),
+        clock: harness.clock,
         logger: new SilentLogger(),
       });
       const orchestrator = new SweepTimezoneRemindersUseCase({

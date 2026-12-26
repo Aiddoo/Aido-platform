@@ -12,10 +12,10 @@ import {
   userRecipients,
 } from "#api/modules/identity/users/identity-users.public";
 import {
-  completedTodoCountsByUser,
   hasOpenTodoBetween,
   hasTodoBetween,
   todoCompletionsBetween,
+  todoProgressByUser,
 } from "#api/modules/planning/todos/planning-todos-queries.public";
 import { acceptedFriendshipsOf } from "#api/modules/social/friendships/social-friendships-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
@@ -24,10 +24,10 @@ import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.public.js";
 import type {
-  InactiveWindowParams,
   ReEngagementReaderPort,
   SocialDigestCandidateParams,
   TodayRangeParams,
+  WinbackParams,
 } from "../../application/ports/re-engagement.reader.port.js";
 import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type {
@@ -37,13 +37,14 @@ import type {
   NudgeSuggestFollowReadModel,
   OnboardingCandidateReadModel,
   SocialDigestCandidateReadModel,
-  UserTodoCountReadModel,
+  UserTodoProgressReadModel,
   UserWithTodosAndStreakReadModel,
   WinbackUserReadModel,
 } from "../../application/read-models/scheduler.read-model.js";
 import { toTodoCompletions } from "./scheduler-row.mapper.js";
 import {
   afterRecipient,
+  lastUsedWithin,
   recentTreatmentExclusion,
   type SchedulerRetentionSettings,
   userInTimezones,
@@ -68,17 +69,15 @@ export class DrizzleReEngagementReader implements ReEngagementReaderPort {
     this.#clock = clock;
   }
 
-  listWinbackUsers(
-    params: InactiveWindowParams,
-    page: RecipientPage,
-  ): Promise<WinbackUserReadModel[]> {
-    const { timezones, inactiveSince, inactiveUntil } = params;
+  listWinbackUsers(params: WinbackParams, page: RecipientPage): Promise<WinbackUserReadModel[]> {
+    const { timezones, lastUse } = params;
     const recipients = userRecipients();
     const preference = userDeliveryPreference();
     return this.#db
       .select({
         id: recipients.userId,
         lastActiveAt: recipients.lastActiveAt,
+        createdAt: recipients.createdAt,
         timezone: preference.timezone,
       })
       .from(recipients.table)
@@ -88,8 +87,7 @@ export class DrizzleReEngagementReader implements ReEngagementReaderPort {
           afterRecipient(recipients.userId, page),
           recentTreatmentExclusion(this.#retention, this.#clock, recipients.userId),
           inArray(preference.timezone, [...timezones]),
-          gte(recipients.lastActiveAt, inactiveSince),
-          lte(recipients.lastActiveAt, inactiveUntil),
+          lastUsedWithin(recipients, lastUse),
         ),
       )
       .orderBy(asc(recipients.userId))
@@ -123,9 +121,15 @@ export class DrizzleReEngagementReader implements ReEngagementReaderPort {
       .limit(page.limit);
   }
 
-  countCompletedTodosByUsers(userIds: readonly UserId[]): Promise<UserTodoCountReadModel[]> {
-    const counts = completedTodoCountsByUser(userIds);
-    return this.#db.select({ userId: counts.userId, count: counts.count }).from(counts);
+  listTodoProgress(userIds: readonly UserId[]): Promise<UserTodoProgressReadModel[]> {
+    const progress = todoProgressByUser(userIds);
+    return this.#db
+      .select({
+        userId: progress.userId,
+        todoCount: progress.todoCount,
+        completedCount: progress.completedCount,
+      })
+      .from(progress);
   }
 
   listActiveUsersInTimezones(

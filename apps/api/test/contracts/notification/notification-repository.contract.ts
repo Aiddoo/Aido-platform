@@ -611,6 +611,51 @@ export function describeNotificationRepositoryContract(
         expect(otherFriend.size).toBe(0);
       });
 
+      it("문구로 찾는 이력은 종류·문구 키 앞부분·알림 날짜가 모두 맞는 사용자만 한 번씩이다", async () => {
+        // Given
+        const { repository, historyReader } = await createSubject();
+        const since = Temporal.PlainDate.from("2026-03-09");
+        const sent = [
+          { copyKey: "scheduler.EVENING_STREAK.default", notificationDate: since },
+          { copyKey: "scheduler.EVENING_STREAK_7.default", notificationDate: since },
+        ];
+        for (const overrides of sent) {
+          await create(repository, { type: "EVENING_REMINDER", ...overrides });
+        }
+        const others = [
+          {
+            copyKey: "scheduler.EVENING_STREAK.default",
+            notificationDate: since.subtract({ days: 1 }),
+          },
+          { copyKey: "scheduler.EVENINGXSTREAK.default", notificationDate: since },
+          { notificationDate: since },
+        ];
+        for (const overrides of others) {
+          await create(repository, {
+            userId: OTHER_USER_ID,
+            type: "EVENING_REMINDER",
+            ...overrides,
+          });
+        }
+        await create(repository, {
+          userId: OTHER_USER_ID,
+          type: "STREAK_AT_RISK",
+          copyKey: "scheduler.EVENING_STREAK.default",
+          notificationDate: since,
+        });
+
+        // When
+        const notified = await historyReader.listUserIdsNotifiedWithCopy({
+          userIds: [UserId.reconstitute(USER_ID), UserId.reconstitute(OTHER_USER_ID)],
+          types: ["EVENING_REMINDER"],
+          copyKeyPrefixes: ["scheduler.EVENING_STREAK", "scheduler.EVENING_NONE"],
+          since,
+        });
+
+        // Then
+        expect([...notified]).toEqual([USER_ID]);
+      });
+
       it("재방문 단계는 사용자마다 자기 기준 시각 뒤에 만든 WINBACK 행의 metadata.stage만이다", async () => {
         // Given
         const { repository, historyReader } = await createSubject();

@@ -75,7 +75,7 @@ describe("푸시 문구 렌더러와 @nestjs/i18n", () => {
     const caseCount = cases.length;
 
     // Then
-    expect(caseCount).toBeGreaterThan(600);
+    expect(caseCount).toBeGreaterThan(500);
   });
 
   it.each(cases)(

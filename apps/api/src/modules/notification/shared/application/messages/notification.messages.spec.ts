@@ -2,8 +2,7 @@ import { SUPPORTED_LOCALES } from "@aido/api/vocabulary";
 
 import { createNotificationLabelPreview } from "./notification-copy.messages.js";
 import {
-  createEveningReminderNotificationMessage,
-  createMorningReminderNotificationMessage,
+  createLunchNudgeNotificationMessage,
   createTodoReminderNotificationMessage,
   createWeeklyAchievementNotificationMessage,
 } from "./scheduler-notification.messages.js";
@@ -37,33 +36,13 @@ const FOLLOW_FACTORIES = [
 const COMMENT_ACTIVITY_CASES = [
   ["COMMENT", { activityKind: "COMMENT", commentCount: 1 }, "댓글"],
   ["COMMENT", { activityKind: "COMMENT", commentCount: 3 }, "3"],
-  ["REPLY", { activityKind: "REPLY", commentCount: 1, replyTarget: "COMMENT" }, "답글"],
-  ["REPLY", { activityKind: "REPLY", commentCount: 3, replyTarget: "COMMENT" }, "3"],
-  ["REPLY_TO_REPLY", { activityKind: "REPLY", commentCount: 1, replyTarget: "REPLY" }, "답글"],
+  ["REPLY", { activityKind: "REPLY", commentCount: 1 }, "답글"],
+  ["REPLY", { activityKind: "REPLY", commentCount: 3 }, "3"],
 ] as const;
 
-const EVENING_REMINDER_CASES: readonly [
-  templateKey: string,
-  input: {
-    readonly completed: number;
-    readonly total: number;
-    readonly streak?: number;
-    readonly isStreakAtRisk?: boolean;
-  },
-][] = [
-  ["evening.streak_30", { completed: 3, total: 3, streak: 30 }],
-  ["evening.streak_14", { completed: 3, total: 3, streak: 14 }],
-  ["evening.streak_7", { completed: 3, total: 3, streak: 7 }],
-  ["evening.streak", { completed: 3, total: 3, streak: 2 }],
-  ["evening.complete", { completed: 3, total: 3 }],
-  ["evening.streak_risk_partial", { completed: 1, total: 3, streak: 4, isStreakAtRisk: true }],
-  ["evening.partial", { completed: 1, total: 3 }],
-  ["evening.streak_risk_none", { completed: 0, total: 3, streak: 4, isStreakAtRisk: true }],
-  ["evening.none", { completed: 0, total: 3 }],
-];
-
 const ONBOARDING_CASES = [
-  ["onboarding.day_1", { day: 1 }],
+  ["onboarding.day_1", { day: 1, hasTodo: false }],
+  ["onboarding.day_1_has_todo", { day: 1, hasTodo: true }],
   ["onboarding.day_2", { day: 2 }],
   ["onboarding.day_3", { day: 3 }],
   ["onboarding.day_7", { day: 7, completedCount: 4 }],
@@ -108,45 +87,52 @@ describe("알림 문구 생성", () => {
       const preview = createNotificationLabelPreview({ label: family.repeat(25), locale: "ko" });
 
       // Then
-      expect(preview).toBe(`${family.repeat(23)}…`);
+      // 글자 수(24)보다 코드 단위 한도(120)가 먼저 찬다
+      expect(preview).toBe(`${family.repeat(10)}…`);
     });
   });
 
   it("같은 variant context는 재시도에도 같은 결과를 만든다", () => {
     // When
-    const first = createMorningReminderNotificationMessage({
+    const first = createLunchNudgeNotificationMessage({
       locale: "ko",
-      count: 4,
       variantContext: VARIANT_CONTEXT,
     });
-    const retry = createMorningReminderNotificationMessage({
+    const retry = createLunchNudgeNotificationMessage({
       locale: "ko",
-      count: 4,
       variantContext: VARIANT_CONTEXT,
     });
 
     // Then
     expect(retry).toEqual(first);
-    expect(first.variantId).toMatch(/^copy_test_v1\.morning\.has_todo\.v[1-5]$/);
+    expect(first.variantId).toMatch(/^copy_test_v1\.v[12]$/);
   });
 
-  it("긴 todo 제목은 title이 아니라 24-grapheme body preview에만 둔다", () => {
-    // Given
-    const todoTitle = "긴할일".repeat(60);
+  it.each([
+    ["ko", "긴할일".repeat(60), 25],
+    ["en", "T".repeat(200), 45],
+  ] as const)(
+    "%s 할 일 알림은 긴 이름을 제목 길이까지만 보인다",
+    (locale, todoTitle, titleBudget) => {
+      // When
+      const message = createTodoReminderNotificationMessage({ locale, todoTitle, stage: "60min" });
 
+      // Then
+      expect(graphemeCount(message.title)).toBe(titleBudget);
+      expect(message.title.endsWith("…")).toBe(true);
+    },
+  );
+
+  it("이름이 공백뿐인 할 일도 제목이 빈 알림이 되지 않는다", () => {
     // When
     const message = createTodoReminderNotificationMessage({
       locale: "ko",
-      todoTitle,
+      todoTitle: "  ",
       stage: "60min",
     });
 
     // Then
-    expect(message.title).not.toContain(todoTitle);
-    expect(message.body).toContain(
-      createNotificationLabelPreview({ label: todoTitle, locale: "ko" }),
-    );
-    expect(message.body).not.toContain(todoTitle);
+    expect(message.title).toBe("할 일");
   });
 
   it("nudge의 todo 제목도 동일한 preview 경계를 통과한다", () => {
@@ -165,31 +151,6 @@ describe("알림 문구 생성", () => {
     expect(message.body).toContain(
       createNotificationLabelPreview({ label: todoTitle, locale: "ko" }),
     );
-  });
-
-  it("영어 할 일 알림은 최대 제목에서도 잠금 화면 길이 예산을 지킨다", () => {
-    // Given
-    const stages: readonly ("60min" | "10min")[] = ["60min", "10min"];
-
-    for (const stage of stages) {
-      for (let occurrenceIndex = 0; occurrenceIndex < 30; occurrenceIndex += 1) {
-        // When
-        const message = createTodoReminderNotificationMessage({
-          todoTitle: "T".repeat(200),
-          stage,
-          locale: "en",
-          variantContext: {
-            campaignKey: "todo_reminder_length_v1",
-            recipientId: "user-1",
-            occurrenceKey: String(occurrenceIndex),
-          },
-        });
-
-        // Then
-        expect(graphemeCount(message.title)).toBeLessThanOrEqual(30);
-        expect(graphemeCount(message.body)).toBeLessThanOrEqual(40);
-      }
-    }
   });
 
   it("사용자 작성 메시지를 placeholder로 재해석하거나 자르지 않는다", () => {
@@ -243,45 +204,18 @@ describe("알림 문구 생성", () => {
         locale: "ko",
         ...activity,
         senderName: "민재",
+        todoTitle: "한강 산책",
       });
 
       // Then
-      expect(`${message.title} ${message.body}`).toContain(text);
-    },
-  );
-
-  it.each(SUPPORTED_LOCALES)(
-    "답글에 단 답글은 내 댓글이 아니라 내 답글로 알린다 (%s)",
-    (locale) => {
-      // Given
-      const occurrenceKeys = ["a", "b", "c", "d", "e", "f", "g", "h"];
-
-      // When
-      const messages = occurrenceKeys.map((occurrenceKey) =>
-        createTodoCommentNotificationMessage({
-          activityKind: "REPLY",
-          commentCount: 1,
-          replyTarget: "REPLY",
-          senderName: "민재",
-          locale,
-          variantContext: { ...VARIANT_CONTEXT, occurrenceKey },
-        }),
-      );
-
-      // Then
-      const texts = messages.map((message) => `${message.title} ${message.body}`);
-      expect(texts.some((text) => text.includes(locale === "ko" ? "내 답글" : "your reply"))).toBe(
-        true,
-      );
-      expect(
-        texts.some((text) => text.includes(locale === "ko" ? "내 댓글" : "your comment")),
-      ).toBe(false);
+      expect(message.title).toContain(text);
+      expect(message.body).toBe("‘한강 산책’");
     },
   );
 
   it.each([
-    { inviteeName: "매튜", expected: "매튜님이 내 초대로 친구가 됐어요 🐾" },
-    { inviteeName: "존", expected: "존님이 내 초대로 친구가 됐어요 🐾" },
+    { inviteeName: "매튜", expected: "매튜님이 초대를 받고 친구가 됐어요" },
+    { inviteeName: "존", expected: "존님이 초대를 받고 친구가 됐어요" },
   ])(
     "초대 수락 알림은 앱처럼 이름에 님을 붙여 해요체로 알린다 ($inviteeName)",
     ({ inviteeName, expected }) => {
@@ -292,24 +226,24 @@ describe("알림 문구 생성", () => {
       const message = createInviteJoinedNotificationMessage(input);
 
       // Then
-      expect(message).toMatchObject({ title: expected, body: "환영 인사로 첫 응원을 보내봐요" });
+      expect(message).toMatchObject({ title: expected, body: "환영 인사로 콕 찔러볼까요?" });
     },
   );
 
   it.each([
     {
       inviteeName: "매튜",
-      ko: "매튜님이 첫날 할 일을 끝냈어요 🐾",
-      en: "매튜 finished day one 🐾",
+      ko: "매튜님이 첫날 할 일을 끝냈어요",
+      en: "매튜 finished their first day",
     },
-    { inviteeName: "존", ko: "존님이 첫날 할 일을 끝냈어요 🐾", en: "존 finished day one 🐾" },
+    { inviteeName: "존", ko: "존님이 첫날 할 일을 끝냈어요", en: "존 finished their first day" },
     {
       inviteeName: "Mina",
-      ko: "Mina님이 첫날 할 일을 끝냈어요 🐾",
-      en: "Mina finished day one 🐾",
+      ko: "Mina님이 첫날 할 일을 끝냈어요",
+      en: "Mina finished their first day",
     },
   ])(
-    "초대한 친구의 첫날 알림은 이름에 님과 조사를 붙이고 콕으로 응원하자고 권한다 ($inviteeName)",
+    "초대한 친구의 첫날 알림은 이름에 님과 조사를 붙이고 남은 하루를 알린다 ($inviteeName)",
     ({ inviteeName, ko, en }) => {
       // Given
       const input = { inviteeName, variantContext: VARIANT_CONTEXT };
@@ -319,15 +253,15 @@ describe("알림 문구 생성", () => {
       const english = createInviteProgressNotificationMessage({ ...input, locale: "en" });
 
       // Then
-      expect(korean).toMatchObject({ title: ko, body: "내일도 해낼 수 있게 콕 찔러 응원해줘요" });
+      expect(korean).toMatchObject({ title: ko, body: "하루만 더 하면 발자국이 찍혀요" });
       expect(english).toMatchObject({
         title: en,
-        body: "Nudge them to keep it going tomorrow",
+        body: "One more day and you’ll get a paw print",
       });
     },
   );
 
-  it("사용 시작 알림은 초대한 사람 이름으로 하루만 더 하면 발자국을 선물한다고 알린다", () => {
+  it("사용 시작 알림은 발자국을 받는 쪽이 초대한 사람이라고 알린다", () => {
     // Given
     const input = { inviterName: "매튜", variantContext: VARIANT_CONTEXT };
 
@@ -337,12 +271,12 @@ describe("알림 문구 생성", () => {
 
     // Then
     expect(korean).toMatchObject({
-      title: "오늘 하루만 더 해볼까요? 🐾",
-      body: "오늘 할 일을 끝내면 매튜님에게 발자국을 선물할 수 있어요",
+      title: "하루만 더 하면 발자국이 찍혀요",
+      body: "오늘 할 일을 끝내면 매튜님이 받아요",
     });
     expect(english).toMatchObject({
-      title: "Just one more day 🐾",
-      body: "매튜 gets a paw print when you finish a to-do today",
+      title: "One more day to a paw print",
+      body: "Finish a to-do today and 매튜 gets it",
     });
   });
 
@@ -376,8 +310,8 @@ describe("알림 문구 생성", () => {
     const english = createInviteRewardedNotificationMessage({ ...input, locale: "en" });
 
     // Then
-    expect(korean).toMatchObject({ title: "발자국이 찍혔어요 🐾", body: ko });
-    expect(english).toMatchObject({ title: "You got a paw print 🐾", body: en });
+    expect(korean).toMatchObject({ title: "발자국이 찍혔어요", body: ko });
+    expect(english).toMatchObject({ title: "You got a paw print", body: en });
   });
 
   it("댓글 좋아요는 개수를 받지 않고 actor를 먼저 알린다", () => {
@@ -385,6 +319,7 @@ describe("알림 문구 생성", () => {
     const message = createTodoCommentNotificationMessage({
       activityKind: "LIKE",
       senderName: "John 🐈",
+      todoTitle: null,
       locale: "ko",
     });
 
@@ -400,6 +335,7 @@ describe("알림 문구 생성", () => {
         locale: "ko",
         activityKind: "COMMENT",
         senderName: "민재",
+        todoTitle: null,
         commentCount: 0,
       });
 
@@ -432,23 +368,6 @@ describe("알림 문구 생성", () => {
     expect(message).toEqual(expected);
   });
 
-  it.each(EVENING_REMINDER_CASES)(
-    "저녁 알림 상태를 %s template으로 분류한다",
-    (templateKey, input) => {
-      // When
-      const message = createEveningReminderNotificationMessage({
-        locale: "ko",
-        ...input,
-        variantContext: VARIANT_CONTEXT,
-      });
-
-      // Then
-      expect(message.variantId).toMatch(
-        new RegExp(`^copy_test_v1\\.${templateKey}\\.(?:v[1-5]|default)$`),
-      );
-    },
-  );
-
   it.each(ONBOARDING_CASES)("%s 온보딩 알림을 지원한다", (templateKey, input) => {
     // When
     const message = createOnboardingNotificationMessage({
@@ -467,15 +386,17 @@ describe("알림 문구 생성", () => {
       locale: "ko",
       completedCount: 10,
       totalCount: 10,
+      hasNewCatBadge: false,
     });
     const mostCompleted = createWeeklyAchievementNotificationMessage({
       locale: "ko",
       completedCount: 9,
       totalCount: 10,
+      hasNewCatBadge: false,
     });
 
     // Then
-    expect(allCompleted.title).toContain("100%");
+    expect(allCompleted.title).toContain("모두");
     expect(mostCompleted.title).toContain("90%");
   });
 
@@ -501,7 +422,7 @@ describe("알림 문구 생성", () => {
       expect(message.variantId).toBe(`copy_test_v1.${templateKey}.unnamed.default`);
     });
 
-    it("프로필 이름이 없어 Aido ID로 부르면 이름 있는 무작위 arm을 쓴다", () => {
+    it("프로필 이름이 없어 Aido ID로 부르면 이름 있는 문구를 쓴다", () => {
       // Given
       const userTag = "AIDO1234";
 
@@ -514,7 +435,7 @@ describe("알림 문구 생성", () => {
 
       // Then
       expect(message.copyFacts).toEqual({ senderName: userTag });
-      expect(message.variantId).toMatch(new RegExp(`^copy_test_v1\\.${templateKey}\\.v[1-3]$`));
+      expect(message.variantId).toBe(`copy_test_v1.${templateKey}.default`);
     });
   });
 });

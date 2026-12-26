@@ -125,7 +125,7 @@ describe("SendOnboardingUseCase — 온보딩 전략", () => {
         timezone: "Asia/Seoul",
       },
     ];
-    reader.completedTodoCounts = [{ userId: "user-1", count: 3 }];
+    reader.todoProgress = [{ userId: "user-1", todoCount: 5, completedCount: 3 }];
 
     // When
     const result = await strategy.execute(timezoneContext);
@@ -150,21 +150,61 @@ describe("SendOnboardingUseCase — 온보딩 전략", () => {
     ]);
   });
 
-  it("완료 수가 필요 없는 날에는 완료 수를 조회하지 않는다", async () => {
+  it.each([
+    {
+      name: "할 일을 이미 적은 가입일",
+      createdAt: "2024-01-16T00:00:00Z",
+      progress: { todoCount: 1, completedCount: 0 },
+      hasFriend: false,
+    },
+    {
+      name: "할 일을 이미 끝낸 1일째",
+      createdAt: "2024-01-15T03:00:00Z",
+      progress: { todoCount: 2, completedCount: 1 },
+      hasFriend: false,
+    },
+    {
+      name: "친구가 이미 있는 2일째",
+      createdAt: "2024-01-14T03:00:00Z",
+      progress: { todoCount: 0, completedCount: 0 },
+      hasFriend: true,
+    },
+  ])(
+    "$name 사용자에게는 이미 한 일을 권하지 않는다",
+    async ({ createdAt, progress, hasFriend }) => {
+      // Given
+      reader.onboardingCandidates = [
+        { id: "user-1", createdAt: Temporal.Instant.from(createdAt), timezone: "Asia/Seoul" },
+      ];
+      reader.todoProgress = [{ userId: "user-1", ...progress }];
+      reader.acceptedFollows = hasFriend ? [{ followerId: "friend", followingId: "user-1" }] : [];
+
+      // When
+      const result = await strategy.execute(timezoneContext);
+
+      // Then
+      expect(result).toEqual({ sent: 0 });
+      expect(publisher.published).toEqual([]);
+    },
+  );
+
+  it("한 묶음의 사람 수와 상관없이 할 일과 친구를 한 번씩만 읽는다", async () => {
     // Given
-    reader.onboardingCandidates = [
-      {
-        id: "user-1",
-        createdAt: timezoneContext.today.toZonedDateTime("UTC").toInstant(),
-        timezone: "Asia/Seoul",
-      },
-    ];
+    reader.onboardingCandidates = ["user-1", "user-2", "user-3"].map((id) => ({
+      id,
+      createdAt: Temporal.Instant.from("2024-01-16T00:00:00Z"),
+      timezone: "Asia/Seoul",
+    }));
 
     // When
     await strategy.execute(timezoneContext);
 
     // Then
-    expect(reader.queriedMethods()).not.toContain("countCompletedTodosByUsers");
+    expect(reader.queriedMethods()).toEqual([
+      "listOnboardingCandidates",
+      "listTodoProgress",
+      "listAcceptedFollows",
+    ]);
   });
 
   it("저장한 언어로 보낸다", async () => {

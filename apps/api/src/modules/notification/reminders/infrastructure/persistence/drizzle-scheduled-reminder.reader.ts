@@ -1,18 +1,21 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, not, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, not, or, sql, type SQL } from "drizzle-orm";
 
 import {
   freeAccessCondition,
   premiumAccessCondition,
 } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { userReminderPreference } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+import {
+  userDeliveryPreference,
+  userReminderPreference,
+} from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import { userRecipients } from "#api/modules/identity/users/identity-users.public";
 import {
   hasCompletedTodoBetween,
   hasTodoBetween,
-  todoCompletionsBetween,
-  todoCountBetween,
+  openTodoCountEndingOn,
+  todoDayAgendaOf,
 } from "#api/modules/planning/todos/planning-todos-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -22,18 +25,21 @@ import { notificationRetentionAssignmentsConfig } from "../../../retention-assig
 import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type {
   CustomTimeReminderParams,
+  DailyReminderParams,
   FixedTimeReminderParams,
   PeriodReportParams,
   ScheduledReminderReaderPort,
 } from "../../application/ports/scheduled-reminder.reader.port.js";
 import type {
   EveningReminderUserReadModel,
-  ReminderCountUserReadModel,
+  LunchNudgeUserReadModel,
+  MorningReminderUserReadModel,
   UserIdReadModel,
 } from "../../application/read-models/scheduler.read-model.js";
-import { toEveningReminderUser, toReminderCountUser } from "./scheduler-row.mapper.js";
+import { toTodoDayAgenda } from "./scheduler-row.mapper.js";
 import {
   afterRecipient,
+  lastUsedWithin,
   recentTreatmentExclusion,
   type SchedulerRetentionSettings,
   userInTimezones,
@@ -42,6 +48,16 @@ import {
 interface ReminderAudience {
   readonly recipientCondition: SQL | undefined;
   readonly reminderTime: (preference: ReturnType<typeof userReminderPreference>) => SQL | undefined;
+}
+
+function agendaColumns(agenda: ReturnType<typeof todoDayAgendaOf>) {
+  return {
+    totalCount: agenda.totalCount,
+    openCount: agenda.openCount,
+    nextTimedTitle: agenda.nextTimedTitle,
+    nextTimedLocalTime: agenda.nextTimedLocalTime,
+    firstOpenTitle: agenda.firstOpenTitle,
+  };
 }
 
 @Injectable()
@@ -63,7 +79,7 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
   async listPremiumMorningReminderUsers(
     params: CustomTimeReminderParams,
     page: RecipientPage,
-  ): Promise<ReminderCountUserReadModel[]> {
+  ): Promise<MorningReminderUserReadModel[]> {
     const { times, userId } = params;
     // 빈 times로 or()를 만들면 조건이 사라져 모든 프리미엄 사용자가 맞는다
     if (times.length === 0) {
@@ -88,9 +104,9 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
   }
 
   async listFreeMorningReminderUsers(
-    params: FixedTimeReminderParams,
+    params: DailyReminderParams,
     page: RecipientPage,
-  ): Promise<ReminderCountUserReadModel[]> {
+  ): Promise<MorningReminderUserReadModel[]> {
     return this.#morningReminderUsers(params, page, {
       recipientCondition: freeAccessCondition(userRecipients().table, this.#now()),
       reminderTime: () => undefined,
@@ -125,7 +141,7 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
   }
 
   async listFreeEveningReminderUsers(
-    params: FixedTimeReminderParams,
+    params: DailyReminderParams,
     page: RecipientPage,
   ): Promise<EveningReminderUserReadModel[]> {
     return this.#eveningReminderUsers(params, page, {
@@ -137,17 +153,25 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
   listLunchNudgeUsers(
     params: FixedTimeReminderParams,
     page: RecipientPage,
-  ): Promise<UserIdReadModel[]> {
-    const { timezones, today, tomorrow } = params;
+  ): Promise<LunchNudgeUserReadModel[]> {
+    const { timezones, today, tomorrow, lastUse } = params;
     const recipients = userRecipients();
+    const preference = userDeliveryPreference();
     return this.#db
-      .select({ id: recipients.userId })
+      .select({
+        id: recipients.userId,
+        lastActiveAt: recipients.lastActiveAt,
+        createdAt: recipients.createdAt,
+        timezone: preference.timezone,
+      })
       .from(recipients.table)
+      .innerJoin(preference, eq(preference.userId, recipients.userId))
       .where(
         and(
           afterRecipient(recipients.userId, page),
           recentTreatmentExclusion(this.#retention, this.#clock, recipients.userId),
-          userInTimezones(recipients.userId, timezones),
+          inArray(preference.timezone, [...timezones]),
+          lastUsedWithin(recipients, lastUse),
           hasTodoBetween(recipients.userId, today, tomorrow),
           not(hasCompletedTodoBetween(recipients.userId, today, tomorrow)),
         ),
@@ -192,65 +216,113 @@ export class DrizzleScheduledReminderReader implements ScheduledReminderReaderPo
   }
 
   async #morningReminderUsers(
-    params: FixedTimeReminderParams,
+    params: DailyReminderParams,
     page: RecipientPage,
     { recipientCondition, reminderTime }: ReminderAudience,
-  ): Promise<ReminderCountUserReadModel[]> {
-    const { timezones, today, tomorrow } = params;
+  ): Promise<MorningReminderUserReadModel[]> {
+    const { timezones, today, localTime, lastUse } = params;
     const recipients = userRecipients();
     const preference = userReminderPreference();
+    const agenda = todoDayAgendaOf(
+      recipients.userId,
+      { date: today, fromLocalTime: localTime },
+      "today_agenda",
+    );
     const rows = await this.#db
       .select({
         id: recipients.userId,
+        lastActiveAt: recipients.lastActiveAt,
+        createdAt: recipients.createdAt,
+        timezone: preference.timezone,
         locale: preference.locale,
-        todoCount: todoCountBetween(recipients.userId, today, tomorrow),
+        timeFormat: preference.timeFormat,
+        today: agendaColumns(agenda),
+        leftoverCount: openTodoCountEndingOn(recipients.userId, today.subtract({ days: 1 })),
       })
       .from(recipients.table)
       .innerJoin(preference, eq(preference.userId, recipients.userId))
+      .innerJoinLateral(agenda, sql`true`)
       .where(
         and(
           afterRecipient(recipients.userId, page),
           recipientCondition,
           inArray(preference.timezone, [...timezones]),
           reminderTime(preference),
+          lastUsedWithin(recipients, lastUse),
         ),
       )
       .orderBy(asc(recipients.userId))
       .limit(page.limit);
-    return rows.map(toReminderCountUser);
+    return rows.map(({ locale, timeFormat, today: todayRow, ...row }) => ({
+      ...row,
+      preference: { locale, timeFormat },
+      today: toTodoDayAgenda(todayRow),
+    }));
   }
 
   async #eveningReminderUsers(
-    params: FixedTimeReminderParams,
+    params: DailyReminderParams,
     page: RecipientPage,
     { recipientCondition, reminderTime }: ReminderAudience,
   ): Promise<EveningReminderUserReadModel[]> {
-    const { timezones, today, tomorrow } = params;
+    const { timezones, today, tomorrow, localTime, lastUse } = params;
     const recipients = userRecipients();
     const preference = userReminderPreference();
+    const todayAgenda = todoDayAgendaOf(
+      recipients.userId,
+      { date: today, fromLocalTime: localTime },
+      "today_agenda",
+    );
+    const tomorrowAgenda = todoDayAgendaOf(
+      recipients.userId,
+      { date: tomorrow },
+      "tomorrow_agenda",
+    );
     const rows = await this.#db
       .select({
         id: recipients.userId,
-        completions: todoCompletionsBetween(recipients.userId, today, tomorrow),
+        lastActiveAt: recipients.lastActiveAt,
+        createdAt: recipients.createdAt,
+        timezone: preference.timezone,
+        locale: preference.locale,
+        timeFormat: preference.timeFormat,
         currentStreak: preference.currentStreak,
         lastCompletedDate: preference.lastCompletedDate,
-        locale: preference.locale,
-        timezone: preference.timezone,
+        today: agendaColumns(todayAgenda),
+        tomorrow: agendaColumns(tomorrowAgenda),
       })
       .from(recipients.table)
       .innerJoin(preference, eq(preference.userId, recipients.userId))
+      .innerJoinLateral(todayAgenda, sql`true`)
+      .innerJoinLateral(tomorrowAgenda, sql`true`)
       .where(
         and(
           afterRecipient(recipients.userId, page),
           recipientCondition,
           inArray(preference.timezone, [...timezones]),
           reminderTime(preference),
-          hasTodoBetween(recipients.userId, today, tomorrow),
+          lastUsedWithin(recipients, lastUse),
+          gt(todayAgenda.totalCount, 0),
         ),
       )
       .orderBy(asc(recipients.userId))
       .limit(page.limit);
-    return rows.map(toEveningReminderUser);
+    return rows.map(
+      ({
+        locale,
+        timeFormat,
+        currentStreak,
+        lastCompletedDate,
+        today: todayRow,
+        tomorrow: tomorrowRow,
+        ...row
+      }) => ({
+        ...row,
+        preference: { locale, timeFormat, currentStreak, lastCompletedDate },
+        today: toTodoDayAgenda(todayRow),
+        tomorrow: toTodoDayAgenda(tomorrowRow),
+      }),
+    );
   }
 
   #now(): Date {

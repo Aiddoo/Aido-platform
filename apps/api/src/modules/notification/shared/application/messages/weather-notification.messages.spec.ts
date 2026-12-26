@@ -47,8 +47,8 @@ describe("날씨 알림 문구", () => {
     });
     // Then
     expect(message).toMatchObject({
-      title: "오후 3시 ‘한강 산책’ 때 비 소식이 있어요 ☔",
-      body: "강수 확률 70% · 시간 옮기기",
+      title: "오후 3시 ‘한강 산책’ 때 비 소식이 있어요",
+      body: "비 올 확률 70%예요. 시간을 옮겨볼까요?",
     });
   });
 
@@ -69,8 +69,8 @@ describe("날씨 알림 문구", () => {
       timeFormat: "TWELVE_HOUR",
     });
     // Then
-    expect(message.title).toBe("Rain likely at 3 PM for “Walk” ☔");
-    expect(message.body).toBe("1 more to-do overlaps · Move to a dry time");
+    expect(message.title).toBe("Rain likely around “Walk” at 3 PM");
+    expect(message.body).toBe("1 more to-do overlaps with the rain. Want to move them?");
   });
 
   it.each([
@@ -142,7 +142,7 @@ describe("날씨 알림 문구", () => {
         }),
     });
     // Then
-    expect(message.title).toBe("Rain likely at 15:00 for “Walk” ☔");
+    expect(message.title).toBe("Rain likely around “Walk” at 15:00");
     expect(renderNotificationCopy(message, "en")?.title).toBe(message.title);
   });
 
@@ -176,7 +176,7 @@ describe("날씨 알림 문구", () => {
       timeFormat: "TWELVE_HOUR",
     });
     // Then
-    expect(message.title).toBe("오후 3시 ‘테니스’ 때 체감 35°C예요 ☀️");
+    expect(message.title).toBe("오후 3시 ‘테니스’ 때 체감 35°C예요");
   });
 
   it("할 일이 없으면 오늘 상태·기온·강수 확률을 요약한다", () => {
@@ -190,8 +190,21 @@ describe("날씨 알림 문구", () => {
     // Then
     expect(message).toMatchObject({
       title: "오늘은 구름 많음, 21~29°C예요",
-      body: "강수 확률 30%예요. 좋은 하루 보내요",
+      body: "비 올 확률은 30%예요",
     });
+  });
+
+  it("비일지 눈일지 모르는 날의 요약은 비라고 못 박지 않는다", () => {
+    // When
+    const message = createWeatherMorningNotificationMessage({
+      briefing: { kind: "summary", day: { ...DAY, precipitationType: "MIXED" } },
+      locale: "ko",
+      formatTime: seoulTime("ko"),
+      timeFormat: "TWELVE_HOUR",
+    });
+
+    // Then
+    expect(message.body).toBe("비나 눈이 올 확률은 30%예요");
   });
 
   it("영어 저녁 알림은 시간대 구가 내일을 포함한 완결된 문장이다", () => {
@@ -205,10 +218,10 @@ describe("날씨 알림 문구", () => {
     );
     // Then
     expect(titles).toEqual([
-      "Rain starting before dawn tomorrow ☔",
-      "Rain starting tomorrow morning ☔",
-      "Rain starting tomorrow afternoon ☔",
-      "Rain starting tomorrow evening ☔",
+      "Rain starting before dawn tomorrow",
+      "Rain starting tomorrow morning",
+      "Rain starting tomorrow afternoon",
+      "Rain starting tomorrow evening",
     ]);
   });
 
@@ -226,8 +239,8 @@ describe("날씨 알림 문구", () => {
     });
     // Then
     expect(message).toMatchObject({
-      title: "내일 오후부터 비 소식이 있어요 ☔",
-      body: "아침엔 9°C로 쌀쌀해요. 우산과 겉옷을 챙겨주세요",
+      title: "내일 오후부터 비 소식이 있어요",
+      body: "아침엔 9°C예요. 우산과 겉옷을 챙겨요",
     });
   });
 });

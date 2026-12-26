@@ -75,3 +75,15 @@ export function computeCatBadgeProgress(params: {
       countedWeeks.find(({ counts }) => goal.targetCount <= counts[goal.goalType])?.isoWeek ?? null,
   }));
 }
+
+/** 그 주의 기록으로 처음 만난 고양이가 있는지. 전부터 있던 고양이와 뒤에 만난 고양이는 세지 않는다 */
+export function hasNewCatBadge(params: {
+  readonly goals: readonly CatBadgeGoal[];
+  readonly achievements: readonly WeeklyAchievement[];
+  readonly isoWeek: IsoWeek;
+}): boolean {
+  const { goals, achievements, isoWeek } = params;
+  return computeCatBadgeProgress({ goals, achievements }).some(
+    ({ achievedWeek }) => achievedWeek?.equals(isoWeek) ?? false,
+  );
+}

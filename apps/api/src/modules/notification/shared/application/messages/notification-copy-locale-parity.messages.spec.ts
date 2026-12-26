@@ -36,6 +36,12 @@ function templateNodes(locale: SupportedLocale): [key: string, variants: [string
   );
 }
 
+function textsOf(node: unknown): string[] {
+  return typeof node === "string"
+    ? [node]
+    : childrenOf(node).flatMap(([, child]) => textsOf(child));
+}
+
 function placeholdersOf(node: unknown): string[] {
   if (typeof node === "string") {
     return Array.from(node.matchAll(/\{(\w+)\}/g), (match) => match[1] ?? "");
@@ -47,16 +53,35 @@ const longName = "가".repeat(20);
 const todoTitle = "할".repeat(24);
 const userMessage = "메".repeat(200);
 const at = "2026-07-16T03:30:00.000Z";
+const wallClockTodo = { todoTitle, localTime: "21:30", timeFormat: "TWELVE_HOUR" };
+
+function titledOrNot(facts: NotificationCopyFacts): readonly NotificationCopyFacts[] {
+  return [
+    { ...facts, todoTitle },
+    { ...facts, todoTitle: null },
+  ];
+}
 
 /** 템플릿별 최대 대표 사실. 분기마다 한 벌씩 둔다. 없는 템플릿은 사실이 없는 고정 문구다. */
 const REPRESENTATIVE_FACTS: Readonly<Record<string, readonly NotificationCopyFacts[]>> = {
   "scheduler.TODO_REMINDER_60MIN": [{ todoTitle }],
-  "scheduler.TODO_REMINDER_CUSTOM": [{ todoTitle, minutes: "120" }],
+  "scheduler.TODO_REMINDER_CUSTOM": [{ todoTitle, minutes: 120 }],
   "scheduler.TODO_REMINDER_10MIN": [{ todoTitle }],
   "scheduler.TODO_REMINDER_SNOOZED": [{ todoTitle }],
   "scheduler.TODO_REMINDER_SNOOZED_BEFORE_START": [{ todoTitle }],
-  "scheduler.MORNING_REMINDER": [{ count: 999 }],
-  "scheduler.EVENING_PARTIAL": [{ remaining: 999 }],
+  "scheduler.MORNING_TODO_TIMED": [{ ...wallClockTodo, count: 999 }],
+  "scheduler.MORNING_TODO_UNTIMED": [
+    { count: 999, todoTitle },
+    { count: 999, todoTitle: null },
+  ],
+  "scheduler.MORNING_TODO_SINGLE": [wallClockTodo, { ...wallClockTodo, localTime: null }],
+  "scheduler.MORNING_LEFTOVER": [{ count: 999 }],
+  "scheduler.EVENING_TOMORROW_TIMED": [wallClockTodo],
+  "scheduler.EVENING_TOMORROW_TODOS": [{ count: 999 }],
+  "scheduler.EVENING_TOMORROW_EMPTY": [{ count: 999 }],
+  "scheduler.EVENING_PARTIAL": [{ completed: 999, remaining: 999 }],
+  "scheduler.EVENING_ONE_LEFT": [{ todoTitle }],
+  "scheduler.EVENING_NONE": [{ count: 999 }],
   "scheduler.EVENING_STREAK": [{ streak: 999 }],
   "scheduler.EVENING_STREAK_30": [{ streak: 999 }],
   "scheduler.EVENING_STREAK_RISK_PARTIAL": [{ streak: 999, remaining: 999 }],
@@ -76,9 +101,13 @@ const REPRESENTATIVE_FACTS: Readonly<Record<string, readonly NotificationCopyFac
   ],
   "weather.MORNING_RAIN_LATER": [{ startsAt: at, timezone: "Asia/Seoul" }],
   "weather.MORNING_SNOW_LATER": [{ startsAt: at, timezone: "Asia/Seoul" }],
-  "weather.MORNING_SUMMARY": [
-    { condition: "MOSTLY_CLOUDY", tempMin: -99, tempMax: 99, precipChance: 100 },
-  ],
+  "weather.MORNING_SUMMARY": [true, false].map((maySnow) => ({
+    condition: "MOSTLY_CLOUDY",
+    tempMin: -99,
+    tempMax: 99,
+    precipChance: 100,
+    maySnow,
+  })),
   "weather.EVENING_RAIN": [
     { dayPart: "dawn", chillyTemp: -99 },
     { dayPart: null, chillyTemp: null },
@@ -87,12 +116,11 @@ const REPRESENTATIVE_FACTS: Readonly<Record<string, readonly NotificationCopyFac
     { dayPart: "dawn", chillyTemp: -99 },
     { dayPart: null, chillyTemp: null },
   ],
-  "weather.EVENING_SUMMARY": [true, false].map((isChilly) => ({
-    condition: "MOSTLY_CLOUDY",
-    tempMin: -99,
-    tempMax: 99,
-    isChilly,
-  })),
+  "weather.EVENING_SUMMARY": [
+    { isChilly: true, isDry: false },
+    { isChilly: false, isDry: true },
+    { isChilly: false, isDry: false },
+  ].map((day) => ({ condition: "MOSTLY_CLOUDY", tempMin: -99, tempMax: 99, ...day })),
   "social.NUDGE_REPLIED": [{ senderName: longName, todoTitle, replyKind: "STARTING" }],
   "social.NUDGE_THANKED": [{ senderName: longName, todoTitle }],
   "social.FOLLOW_NEW": [{ senderName: longName }],
@@ -105,14 +133,8 @@ const REPRESENTATIVE_FACTS: Readonly<Record<string, readonly NotificationCopyFac
     { premiumDays: 9999, friendSlots: 0 },
     { premiumDays: 0, friendSlots: 9999 },
   ],
-  "social.NUDGE_RECEIVED": [
-    { senderName: longName, todoTitle },
-    { senderName: longName, todoTitle: null },
-  ],
-  "social.NUDGE_RECEIVED_WITH_MESSAGE": [
-    { senderName: longName, todoTitle, message: userMessage },
-    { senderName: longName, todoTitle: null, message: userMessage },
-  ],
+  "social.NUDGE_RECEIVED": titledOrNot({ senderName: longName }),
+  "social.NUDGE_RECEIVED_WITH_MESSAGE": titledOrNot({ senderName: longName, message: userMessage }),
   "social.REMIND_NUDGE_RECEIVED": [{ senderName: longName }],
   "social.REMIND_NUDGE_RECEIVED_WITH_MESSAGE": [{ senderName: longName, message: userMessage }],
   "social.CHEER_RECEIVED": [{ senderName: longName, message: userMessage }],
@@ -121,14 +143,15 @@ const REPRESENTATIVE_FACTS: Readonly<Record<string, readonly NotificationCopyFac
   "social.SOCIAL_DIGEST_MULTI": [{ completedFriendCount: 999 }],
   "social.SOCIAL_DIGEST_SINGLE": [{ friendName: longName }],
   "social.NUDGE_SUGGEST": [{ friendName: longName }],
-  "social.TODO_COMMENT": [{ senderName: longName }],
-  "social.TODO_COMMENT_CHAIN": [{ senderName: longName, count: 999 }],
-  "social.TODO_COMMENT_REPLY": [{ senderName: longName }],
-  "social.TODO_COMMENT_REPLY_TO_REPLY": [{ senderName: longName }],
-  "social.TODO_COMMENT_REPLY_CHAIN": [{ senderName: longName, count: 999 }],
-  "social.TODO_COMMENT_LIKE": [{ senderName: longName }],
+  "social.TODO_COMMENT": titledOrNot({ senderName: longName }),
+  "social.TODO_COMMENT_CHAIN": titledOrNot({ senderName: longName, count: 999 }),
+  "social.TODO_COMMENT_REPLY": titledOrNot({ senderName: longName }),
+  "social.TODO_COMMENT_REPLY_CHAIN": titledOrNot({ senderName: longName, count: 999 }),
+  "social.TODO_COMMENT_LIKE": titledOrNot({ senderName: longName }),
   "system.WEEKLY_ACHIEVEMENT": [{ completedCount: 99_999 }],
+  "system.WEEKLY_ACHIEVEMENT_PERFECT": [{ completedCount: 99_999 }],
   "system.WEEKLY_ACHIEVEMENT_ALMOST": [{ rate: 99 }],
+  "system.WEEKLY_ACHIEVEMENT_NEW_BADGE": [{ completedCount: 99_999 }],
   "system.PREMIUM_TRIAL_ENDING_RENEWING": [0, 1, 30].map((days) => ({
     days,
     at,
@@ -146,14 +169,12 @@ const REPRESENTATIVE_FACTS: Readonly<Record<string, readonly NotificationCopyFac
   "system.ONBOARDING_DAY7": [{ completedCount: 0 }, { completedCount: 99_999 }],
 };
 
-// 출시 문구를 그대로 옮긴 예외. 문구를 바꾸려면 Before/After 검토를 따로 거친다
-const KO_TONE_EXCEPTIONS: readonly string[] = [
-  // 명사(유지)로 끝나는 제목이라 반말이 아니다
-  "scheduler.EVENING_STREAK_RISK_PARTIAL.v2: 999개 끝내면 연속 기록 유지",
-];
-const LENGTH_BUDGET_EXCEPTIONS: Readonly<Record<SupportedLocale, readonly string[]>> = {
-  ko: [],
-  en: [],
+/** 잠금 화면에서 잘리지 않는 글자 수 */
+const LENGTH_BUDGET: Readonly<
+  Record<SupportedLocale, { readonly title: number; readonly body: number }>
+> = {
+  ko: { title: 25, body: 40 },
+  en: { title: 45, body: 80 },
 };
 
 // 인용(‘…’·“…”)은 친구가 한 말·할 일 제목이라 문장 끝에서 뺀다
@@ -161,9 +182,7 @@ function koreanSentencesOf(text: string): string[] {
   return text
     .replace(/[‘“][^’”]*[’”]/g, "")
     .split(/[.!?\n]|\s·\s/)
-    .map((sentence) =>
-      sentence.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "").replace(/[\s,~…]+$/u, ""),
-    )
+    .map((sentence) => sentence.replace(/[\s,~…]+$/u, ""))
     .filter((sentence) => sentence.length > 0);
 }
 
@@ -221,10 +240,18 @@ describe("푸시 카탈로그 locale 계약", () => {
     expect(selectionContract).toMatchSnapshot();
   });
 
-  it("ko/en의 그룹 key와 variant 이름이 동일하다", () => {
+  it("ko/en의 그룹 key·variant 이름·문구 칸이 동일하다", () => {
     // When
     const shape = (locale: SupportedLocale) =>
-      templateNodes(locale).map(([key, variants]) => [key, variants.map(([name]) => name)]);
+      templateNodes(locale).map(([key, variants]) => [
+        key,
+        variants.map(([name, node]) => [
+          name,
+          childrenOf(node)
+            .map(([slot]) => slot)
+            .toSorted(),
+        ]),
+      ]);
 
     // Then
     expect(shape("en")).toEqual(shape("ko"));
@@ -328,26 +355,24 @@ describe("푸시 카피 품질 계약", () => {
     }
   });
 
-  it.each(LOCALES)("%s 알림 하나에는 emoji를 최대 하나만 쓴다", (locale) => {
-    for (const notification of renderCatalog(locale)) {
-      // When
-      const emojiCount = `${notification.title}${notification.body}`.match(
-        /\p{Extended_Pictographic}/gu,
-      )?.length;
+  it.each(LOCALES)("%s 카탈로그에는 emoji가 없다", (locale) => {
+    // When
+    const withEmoji = textsOf(NOTIFICATION_COPY_CATALOG[locale]).filter((text) =>
+      /\p{Extended_Pictographic}/u.test(text),
+    );
 
-      // Then
-      expect(emojiCount ?? 0, notification.copyKey).toBeLessThanOrEqual(1);
-    }
+    // Then
+    expect(withEmoji).toEqual([]);
   });
 
   it.each([
     ["확인합니다", true],
     ["다시 시작했다", true],
     ["하나만 해봐", true],
-    ["같이 하자 🐾", true],
+    ["같이 하자", true],
     ["확인해주세요", false],
     ["‘{todoTitle}’ · “시작해볼게”", false],
-    ["오늘 할 일 3개 ☀️", false],
+    ["오늘 할 일 3개", false],
   ] as const)("해요체 검사는 %s의 끝을 판정한다 → 위반 %s", (text, expected) => {
     // When
     const isViolation = koreanSentencesOf(text).some((sentence) => NOT_HAEYO_ENDING.test(sentence));
@@ -365,17 +390,23 @@ describe("푸시 카피 품질 계약", () => {
     );
 
     // Then
-    expect([...new Set(violations)]).toEqual(KO_TONE_EXCEPTIONS);
+    expect(violations).toEqual([]);
   });
 
   it.each(LOCALES)("%s 고정 카피는 잠금 화면 길이 예산을 지킨다", (locale) => {
+    // Given
+    const budget = LENGTH_BUDGET[locale];
+
     // When
     const overBudget = renderCatalog(locale)
       .filter(({ isFixed }) => isFixed)
-      .filter(({ title, body }) => graphemeCount(title) > 30 || graphemeCount(body) > 40)
+      .filter(
+        ({ title, body }) =>
+          graphemeCount(title) > budget.title || graphemeCount(body) > budget.body,
+      )
       .map(({ copyKey }) => copyKey);
 
     // Then
-    expect(overBudget).toEqual(LENGTH_BUDGET_EXCEPTIONS[locale]);
+    expect(overBudget).toEqual([]);
   });
 });

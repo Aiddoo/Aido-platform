@@ -42,6 +42,7 @@ export class FakeTodoCommentReader
     TodoCommentLikeReaderPort
 {
   readonly names = new Map<string, string | null>();
+  readonly titles = new Map<number, string>();
   readonly details = new Map<number, TodoDetailsReadModel>();
   readonly threadParams: ListTodoCommentThreadsParams[] = [];
   readonly replyParams: ListTodoCommentRepliesParams[] = [];
@@ -85,6 +86,11 @@ export class FakeTodoCommentReader
     return access?.viewerIds.has(viewerId.value) === true
       ? UserId.reconstitute(access.ownerId)
       : null;
+  }
+
+  async findAccessibleTodoTitle(todoId: TodoId, viewerId: UserId): Promise<string | null> {
+    const ownerId = await this.findAccessibleTodoOwnerId(todoId, viewerId);
+    return ownerId == null ? null : (this.titles.get(todoId.value) ?? null);
   }
 
   async findComment(

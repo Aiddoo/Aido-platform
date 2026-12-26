@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
-import { withNotificationCopyRevision } from "./notification-copy-revision.messages.js";
+import {
+  NOTIFICATION_COPY_REVISION,
+  withNotificationCopyRevision,
+} from "./notification-copy-revision.messages.js";
 
 describe("알림 문구 버전", () => {
   it("템플릿 알림에는 버전을 기록하고 기존 메타데이터와 입력을 유지한다", () => {
@@ -23,7 +26,7 @@ describe("알림 문구 버전", () => {
     expect(result.metadata).toEqual({
       stage: "10min",
       message: "친구가 직접 쓴 글",
-      copyRevision: "2026-11-18",
+      copyRevision: NOTIFICATION_COPY_REVISION,
     });
     expect(data.metadata).toEqual({ stage: "10min", message: "친구가 직접 쓴 글" });
     expect(result.campaignKey).toBe(data.campaignKey);

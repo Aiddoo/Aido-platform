@@ -1,6 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, count, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 
 import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
@@ -14,6 +14,7 @@ import type {
   ExistsRecentNotificationQuery,
   ListAlreadyNotifiedUserIdsQuery,
   ListNudgeSuggestedFriendsQuery,
+  ListUserIdsNotifiedWithCopyQuery,
   ListWinbackStagesSinceQuery,
   NotificationHistoryReaderPort,
 } from "../../application/ports/notification-history.reader.port.js";
@@ -169,6 +170,34 @@ export class DrizzleNotificationReader
         ),
       )
       .groupBy(notification.userId);
+    return new Set(rows.map((row) => row.userId));
+  }
+
+  async listUserIdsNotifiedWithCopy(
+    query: ListUserIdsNotifiedWithCopyQuery,
+  ): Promise<ReadonlySet<string>> {
+    if (query.userIds.length === 0 || query.copyKeyPrefixes.length === 0) {
+      return new Set();
+    }
+    const rows = await this.#db
+      .selectDistinct({ userId: notification.userId })
+      .from(notification)
+      .where(
+        and(
+          inArray(
+            notification.userId,
+            query.userIds.map((userId) => userId.value),
+          ),
+          inArray(notification.type, [...query.types]),
+          gte(notification.notificationDate, query.since),
+          // LIKE는 키에 든 `_`를 아무 글자로 읽는다
+          or(
+            ...query.copyKeyPrefixes.map(
+              (prefix) => sql`starts_with(${notification.copyKey}, ${prefix})`,
+            ),
+          ),
+        ),
+      );
     return new Set(rows.map((row) => row.userId));
   }
 

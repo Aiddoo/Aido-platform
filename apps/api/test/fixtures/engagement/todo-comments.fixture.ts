@@ -24,6 +24,7 @@ import {
   TODO_COMMENT_FIXTURE_NOW,
   TODO_COMMENT_FIXTURE_OWNER_ID,
   TODO_COMMENT_FIXTURE_TODO_ID,
+  TODO_COMMENT_FIXTURE_TODO_TITLE,
   TODO_COMMENT_FIXTURE_VIEWER_ID,
 } from "./todo-comment.fixture.js";
 
@@ -36,6 +37,7 @@ export function createTodoCommentsFixture() {
     TODO_COMMENT_FIXTURE_VIEWER_ID,
     TODO_COMMENT_FIXTURE_FRIEND_ID,
   ]);
+  reader.titles.set(TODO_COMMENT_FIXTURE_TODO_ID, TODO_COMMENT_FIXTURE_TODO_TITLE);
   reader.names.set(TODO_COMMENT_FIXTURE_OWNER_ID, "작성자");
   reader.names.set(TODO_COMMENT_FIXTURE_VIEWER_ID, "방문자");
   const engagementCounter = new FakeTodoEngagementCounter();

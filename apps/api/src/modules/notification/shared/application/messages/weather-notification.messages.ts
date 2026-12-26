@@ -117,6 +117,7 @@ export function createWeatherMorningNotificationMessage({
           tempMin: Math.round(day.temperatureMin),
           tempMax: Math.round(day.temperatureMax),
           precipChance: day.precipitationChance,
+          maySnow: day.precipitationType !== "NONE" && day.precipitationType !== "RAIN",
         },
         templateKey: "weather.morning.summary",
       }),
@@ -141,13 +142,14 @@ export function createWeatherEveningNotificationMessage({
         templateKey: isSnow ? "weather.evening.snow" : "weather.evening.rain",
       }),
     )
-    .with({ kind: "tomorrowSummary" }, ({ day, isChilly }) =>
+    .with({ kind: "tomorrowSummary" }, ({ day, isChilly, isDry }) =>
       renderNotificationTemplate(WEATHER_COPY.EVENING_SUMMARY, {
         facts: {
           condition: day.condition,
           tempMin: Math.round(day.temperatureMin),
           tempMax: Math.round(day.temperatureMax),
           isChilly,
+          isDry,
         },
         locale,
         variantContext,
@@ -179,30 +181,5 @@ export function createWeatherEveningFallbackNotificationMessage({
     locale,
     variantContext,
     templateKey: "weather.evening.fallback",
-  });
-}
-
-/** 위치는 있지만 캐시·마지막 스냅샷까지 예보가 없을 때. 틀린 날씨 대신 앱에서 확인하도록 안내한다 */
-export function createWeatherMorningUnavailableNotificationMessage({
-  locale,
-  variantContext,
-}: LocalizedWeatherInput): NotificationMessage {
-  return renderNotificationTemplate(WEATHER_FALLBACK_COPY.MORNING_UNAVAILABLE, {
-    facts: {},
-    locale,
-    variantContext,
-    templateKey: "weather.morning.unavailable",
-  });
-}
-
-export function createWeatherEveningUnavailableNotificationMessage({
-  locale,
-  variantContext,
-}: LocalizedWeatherInput): NotificationMessage {
-  return renderNotificationTemplate(WEATHER_FALLBACK_COPY.EVENING_UNAVAILABLE, {
-    facts: {},
-    locale,
-    variantContext,
-    templateKey: "weather.evening.unavailable",
   });
 }

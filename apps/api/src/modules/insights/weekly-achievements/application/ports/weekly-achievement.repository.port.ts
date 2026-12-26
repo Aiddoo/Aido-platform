@@ -18,6 +18,8 @@ export abstract class WeeklyAchievementRepositoryPort {
     readonly userId: UserId;
     readonly year: number;
   }): Promise<WeeklyAchievement[]>;
+  /** 여러 사용자의 기록 전부. 한 쿼리로 읽고 사용자 사이의 차례는 약속하지 않는다 */
+  abstract listByUsers(userIds: readonly UserId[]): Promise<WeeklyAchievement[]>;
   /** 기록이 하나라도 있는 연도(내림차순, 중복 없음) */
   abstract listRecordedYears(userId: UserId): Promise<number[]>;
   abstract findByWeek(params: {

@@ -161,6 +161,39 @@ describe("SendStreakAtRiskUseCase — 연속 달성 위험 전략", () => {
     expect(sent().map(({ userId }) => userId)).toEqual(["user-2"]);
   });
 
+  it("오늘 저녁 알림이 연속 기록을 말했으면 되풀이하지 않고, 다른 저녁 문구였으면 보낸다", async () => {
+    // Given
+    reader.streakAtRiskUsers = [
+      atRiskUser("told-today"),
+      atRiskUser("told-yesterday"),
+      atRiskUser("told-count"),
+    ];
+    const evening = { type: "EVENING_REMINDER", notificationDate: timezoneContext.today } as const;
+    history.copySent({
+      ...evening,
+      userId: "told-today",
+      copyKey: "scheduler.EVENING_STREAK_RISK_PARTIAL.default",
+    });
+    history.copySent({
+      ...evening,
+      userId: "told-yesterday",
+      copyKey: "scheduler.EVENING_STREAK_RISK_PARTIAL.default",
+      notificationDate: YESTERDAY,
+    });
+    history.copySent({
+      ...evening,
+      userId: "told-count",
+      copyKey: "scheduler.EVENING_PARTIAL.default",
+    });
+
+    // When
+    const result = await strategy.execute(timezoneContext);
+
+    // Then
+    expect(result).toEqual({ sent: 2 });
+    expect(sent().map(({ userId }) => userId)).toEqual(["told-count", "told-yesterday"]);
+  });
+
   it("대상이 없으면 발송 이력도 조회하지 않는다", async () => {
     // When
     const result = await strategy.execute(timezoneContext);
