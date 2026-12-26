@@ -63,7 +63,7 @@ Play 문구는 장면의 `play` 문구를 먼저 쓰고, 보상 일수 같은 �
 - **글꼴**: 배너 헤드라인 Jua, 손글씨 태그라인 나눔손글씨 펜(`fonts/*-subset.woff2`, OFL), 스크린샷 문구는 앱과 같은 Wanted Sans
   (`apps/mobile/assets/fonts`). 배너 문구를 바꾸면 `node store-metadata/art/fonts/subset.mjs`로 서브셋을 다시 만들어요
   (원본은 google/fonts 고정 커밋에서 받아 sha256 확인, `uvx fonttools` 사용). 렌더는 서브셋에 없는 글자가 있으면 실패해요.
-- **에셋**: 고양이 `images/cat-hi.webp`, 친구 고양이 `assets/premium-app-icons/orange-tabby.png`, 아바타 `images/cat-*.webp`
+- **에셋**: 고양이 `images/cat-hi.webp`, 친구 고양이 `assets/images/profile-icons/orange-tabby.webp`, 아바타 `images/cat-*.webp`
   (랜딩 `public/app-assets`와 같은 파일).
 
 ## 업로드 폴더

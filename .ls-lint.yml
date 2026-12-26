@@ -352,7 +352,7 @@ ls:
     .jpeg: regex:[^\s\S]
     .gif: regex:[^\s\S]
     .svg: regex:[^\s\S]
-    .png: regex:(?:icon|adaptive-icon|notification-icon|splash-icon|splash-icon-android)
+    .png: regex:(?:icon|icon-dark|icon-tinted|adaptive-icon|adaptive-icon-monochrome|notification-icon|splash-icon)
     .webp: kebab-case | regex:(?:aido_banner|aido_no_banner)
 
   apps/mobile/assets/icons:

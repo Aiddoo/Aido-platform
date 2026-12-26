@@ -65,9 +65,24 @@ const KAKAO_QUERY_SCHEMES = ['kakaokompassauth', 'kakaolink', 'kakaoplus'];
 
 // Assets
 const ICON = './assets/images/icon.png';
+const IOS_ICON = {
+  light: ICON,
+  dark: './assets/images/icon-dark.png',
+  tinted: './assets/images/icon-tinted.png',
+};
 const ADAPTIVE_ICON = './assets/images/adaptive-icon.png';
+const ADAPTIVE_ICON_MONOCHROME = './assets/images/adaptive-icon-monochrome.png';
 const SPLASH = './assets/images/splash-icon.png';
 const NOTIFICATION_ICON = './assets/images/notification-icon.png';
+
+// Android 대체 아이콘은 light 한 장만 쓴다. 어두운 모양과 색조 모양은 iOS 18부터다
+const premiumAppIcon = (fileName: string) => ({
+  image: {
+    light: `./assets/premium-app-icons/${fileName}.png`,
+    dark: `./assets/premium-app-icons/${fileName}-dark.png`,
+    tinted: `./assets/premium-app-icons/${fileName}-tinted.png`,
+  },
+});
 
 // Android 위젯의 시스템 갱신 주기. Android가 허용하는 최소값(30분)이다
 const ANDROID_WIDGET_UPDATE_PERIOD_MS = 30 * 60 * 1000;
@@ -221,6 +236,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
     // iOS
     ios: {
+      icon: IOS_ICON,
       appStoreUrl: 'https://apps.apple.com/app/id6757722325',
       supportsTablet: true,
       bundleIdentifier: envConfig.bundleIdentifier,
@@ -275,6 +291,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: envConfig.packageName,
       adaptiveIcon: {
         foregroundImage: ADAPTIVE_ICON,
+        monochromeImage: ADAPTIVE_ICON_MONOCHROME,
         backgroundColor: BRAND_COLOR,
       },
       intentFilters: [
@@ -411,6 +428,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           dark: { backgroundColor: SPLASH_COLORS.dark },
         },
       ],
+      './plugins/withIosSplashBundleImages',
 
       [
         'expo-font',
@@ -482,14 +500,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         'expo-quick-actions/icon/plugin',
         {
-          scottish_fold: { image: './assets/premium-app-icons/scottish-fold.png' },
-          orange_tabby: { image: './assets/premium-app-icons/orange-tabby.png' },
-          black_cat: { image: './assets/premium-app-icons/black-cat.png' },
-          white_cat: { image: './assets/premium-app-icons/white-cat.png' },
-          siamese: { image: './assets/premium-app-icons/siamese.png' },
-          russian_blue: { image: './assets/premium-app-icons/russian-blue.png' },
-          cream_cat: { image: './assets/premium-app-icons/cream-cat.png' },
-          tuxedo_cat: { image: './assets/premium-app-icons/tuxedo-cat.png' },
+          scottish_fold: premiumAppIcon('scottish-fold'),
+          orange_tabby: premiumAppIcon('orange-tabby'),
+          black_cat: premiumAppIcon('black-cat'),
+          white_cat: premiumAppIcon('white-cat'),
+          siamese: premiumAppIcon('siamese'),
+          russian_blue: premiumAppIcon('russian-blue'),
+          cream_cat: premiumAppIcon('cream-cat'),
+          tuxedo_cat: premiumAppIcon('tuxedo-cat'),
         },
       ],
 

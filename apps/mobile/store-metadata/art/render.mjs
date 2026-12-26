@@ -44,7 +44,7 @@ const STORE_LOCALE = {
 const ASSETS = {
   cat: pathToFileURL(join(HERE, 'images/cat-hi.webp')).href,
   icon: pathToFileURL(join(MOBILE_ROOT, 'assets/images/icon.png')).href,
-  friend: pathToFileURL(join(MOBILE_ROOT, 'assets/premium-app-icons/orange-tabby.png')).href,
+  friend: pathToFileURL(join(MOBILE_ROOT, 'assets/images/profile-icons/orange-tabby.webp')).href,
   avatars: ['cat-orange-tabby.webp', 'cat-default.webp'].map(
     (file) => pathToFileURL(join(HERE, 'images', file)).href,
   ),

@@ -1,4 +1,5 @@
 import { APP_ICONS } from '@src/shared/constants/app-icons';
+import { PROFILE_ICONS } from '@src/shared/constants/profile-icons';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -36,8 +37,8 @@ export function PremiumScene({ feature, ...props }: PremiumSceneProps) {
         .with('VOICE_NOTE', () => <OrganizedRecording />)
         .with('AI_REPORT', () => <WeeklyReport />)
         .with('AI_SUGGESTION', () => <SuggestedRepeat />)
-        .with('FRIEND', () => <CatFaces className="rounded-full" />)
-        .with('APP_ICON', () => <CatFaces className="rounded-field" />)
+        .with('FRIEND', () => <CatFaces cats={PROFILE_ICONS} className="rounded-full" />)
+        .with('APP_ICON', () => <CatFaces cats={APP_ICONS} className="rounded-field" />)
         .with('NUDGE', () => <SentReactions Icon={PawIcon} />)
         .with('CHEER', () => <SentReactions Icon={HeartFilledIcon} />)
         .with('TODO_CATEGORY', () => <Categories />)
@@ -176,10 +177,16 @@ function Weekday({ label, isRepeated = false }: { label: string; isRepeated?: bo
   );
 }
 
-function CatFaces({ className }: { className: string }) {
+interface CatFacesProps {
+  /** 친구 자리는 얼굴 사진, 앱 아이콘 자리는 홈 화면 아이콘이다 */
+  cats: typeof PROFILE_ICONS | typeof APP_ICONS;
+  className: string;
+}
+
+function CatFaces({ cats, className }: CatFacesProps) {
   return (
     <HStack justify="center" className="flex-wrap gap-x-4 gap-y-3 px-4">
-      {APP_ICONS.map(({ key, preview }) => (
+      {cats.map(({ key, preview }) => (
         <Avatar key={key} alt="" className={cn('size-12', className)}>
           <Avatar.Image source={preview} />
         </Avatar>

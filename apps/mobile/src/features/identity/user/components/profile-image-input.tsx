@@ -1,5 +1,5 @@
 import type { ProfileIconKey } from '@aido/api/vocabulary';
-import { APP_ICONS } from '@src/shared/constants/app-icons';
+import { PROFILE_ICONS } from '@src/shared/constants/profile-icons';
 import { useTranslation } from '@src/shared/i18n';
 import { Avatar, Grid, Text, VStack } from '@src/shared/ui';
 import { RadioGroup } from 'heroui-native';
@@ -20,7 +20,7 @@ export function ProfileImageInput({ value, onValueChange, ...props }: ProfileIma
     <RadioGroup
       value={value ?? 'default'}
       onValueChange={(next) => {
-        const icon = APP_ICONS.find(({ key }) => key === next);
+        const icon = PROFILE_ICONS.find(({ key }) => key === next);
         if (icon != null) {
           onValueChange(icon.key);
         }
@@ -28,7 +28,7 @@ export function ProfileImageInput({ value, onValueChange, ...props }: ProfileIma
       {...props}
     >
       <Grid columns={3}>
-        {APP_ICONS.map((icon) => (
+        {PROFILE_ICONS.map((icon) => (
           <Grid.Item key={icon.key} className="items-center p-2">
             <CatRadio icon={icon} />
           </Grid.Item>
@@ -38,7 +38,7 @@ export function ProfileImageInput({ value, onValueChange, ...props }: ProfileIma
   );
 }
 
-function CatRadio({ icon }: { icon: (typeof APP_ICONS)[number] }) {
+function CatRadio({ icon }: { icon: (typeof PROFILE_ICONS)[number] }) {
   const { t } = useTranslation('appIcon');
   const label = t(icon.labelKey);
 
