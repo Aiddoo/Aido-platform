@@ -207,7 +207,8 @@ output.labels = {
   // src/features/weather/components/weather-hero.tsx(hero.summary 접근성 라벨 "곳, 지금 기온, 날씨"),
   // src/features/weather/components/weather-location-prompt.tsx, src/shared/i18n/locales/*/weather.json
   weather: {
-    heroSummary: '.+, 지금 .+, .+|.+, .+ now, .+',
+    // 할 일 화면 머리의 날씨 버튼도 "날씨 보기, 지금 …"이라 그 앞말은 뺀다
+    heroSummary: '(?!날씨 보기|View weather).+, (지금 .+, .+|.+ now, .+)',
     locationAskTitle: '지금 있는 곳 날씨를 보여드릴게요|See your local weather',
     locationDeniedTitle: '설정에서 위치를 켜주세요|Turn on location in Settings',
     continueButton: '계속|Continue',
