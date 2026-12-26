@@ -17,6 +17,7 @@ import { Text } from 'react-native';
 
 import { useGetWeatherReportQueryOptions } from '../queries/weather.queries';
 import { WeatherReportGate } from './weather-report-gate';
+import { WeatherScrollView } from './weather-scroll-view';
 
 function ReportBlock() {
   const { data } = useSuspenseQuery(useGetWeatherReportQueryOptions());
@@ -82,7 +83,14 @@ describe('WeatherReportGate', () => {
     // When
     const { httpClient } = await renderGate(
       { ok: false, error: notRegistered },
-      { notRegistered: <WeatherReportGate.NotRegistered /> },
+      {
+        // 화면처럼 하늘 배경을 구독하는 스크롤 안에 놓는다
+        notRegistered: (
+          <WeatherScrollView.Status>
+            <WeatherReportGate.NotRegistered />
+          </WeatherScrollView.Status>
+        ),
+      },
     );
 
     // Then
