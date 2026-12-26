@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 export const SHEET_RADIUS = 34;
-/** 폴더블·태블릿·Mac에서 시트가 가운데에 멈추는 폭. 세로로 든 폰은 네이티브가 화면 폭을 쓴다 */
+/** Android 폴더블·태블릿·Mac에서 시트가 가운데에 멈추는 폭. 세로로 든 폰은 네이티브가 화면 폭을 쓴다 */
 export const SHEET_MAX_WIDTH = 440;
 export const SHEET_CONTENT_PADDING = 16;
 const SHEET_FOOTER_PADDING_TOP = 12;

@@ -10,7 +10,7 @@ HeroUI `BottomSheet`(heroui-native 1.1.2, 네이티브 시트 `@lodev09/react-na
 - **닫힘 알림:** `onCloseStart`는 `onWillDismiss`, `onOpenChange(false)`는 `onDidDismiss`(애니메이션이 끝난 뒤)다. 어떻게 닫혔든 한 번 온다. 열기가 실패하면 `bottom_sheet`로 보고하고 닫힌 것으로 알려 route 시트의 투명한 화면이 터치를 막지 않는다.
 - **Context:** 시트 내용은 같은 React 트리에 그려져 주변 Context를 그대로 읽는다.
 - **스크롤:** 내용 스크롤은 시트의 `scrollableRef`에 붙인다. 시트가 이 스크롤로 끌기·안쪽 스크롤·키보드 inset·`auto` 높이를 맞춘다. 시트 안에 세로 스크롤 컨테이너를 또 두지 않는다.
-- **면:** `useSheetSurface`가 모든 시트에 같은 면 색(`overlay`)·모서리(`SHEET_RADIUS` 34)·최대 폭(`SHEET_MAX_WIDTH` 440)·손잡이(36×4, `track`, `adaptive: false`)·뒤를 덮는 색(`backdrop`)을 준다. 덮는 색의 진하기는 토큰의 투명도이고 `dimOpacity`는 1로 둔다(네이티브가 둘을 곱한다). 안쪽 여백은 `SHEET_CONTENT_PADDING` 16이다. iOS 26.1+는 `backgroundColor`를 Liquid Glass 위 색 효과로만 칠하므로 같은 색을 `backgroundStyle`로도 깔아 정확한 면 색을 보인다.
+- **면:** `useSheetSurface`가 모든 시트에 같은 면 색(`overlay`)·모서리(`SHEET_RADIUS` 34)·최대 폭(`SHEET_MAX_WIDTH` 440, iPhone은 iOS가 정한다)·손잡이(36×4, `track`, `adaptive: false`)·뒤를 덮는 색(`backdrop`)을 준다. 덮는 색의 진하기는 토큰의 투명도이고 `dimOpacity`는 1로 둔다(네이티브가 둘을 곱한다). 안쪽 여백은 `SHEET_CONTENT_PADDING` 16이다. iOS 26.1+는 `backgroundColor`를 Liquid Glass 위 색 효과로만 칠하므로 같은 색을 `backgroundStyle`로도 깔아 정확한 면 색을 보인다.
 - **위에 뜨는 것:** HeroUI `Dialog`·`Toast`·`Popover`는 떠 있는 시트 위의 네이티브 층(`TrueSheetOverlay`)에 그려진다. 시트 안 뷰의 `measure`는 시트가 뜬 자리가 아니라 React 트리 속 시트 자리 기준이라, 시트가 `SheetScreenPositionProvider`로 화면 좌표 변환을 주고 `HintPopoverContent`가 대상 자리(`setTriggerPosition`)를 고친다.
 
 ## 사용법
@@ -153,7 +153,7 @@ HeroUI 시트의 나머지 옵션은 열지 않는다. 면·크기·키보드·�
 
 ## 배치·뒤로 가기·정리
 
-- 폭은 `SHEET_MAX_WIDTH`에서 멈추고 넓은 화면에서는 가운데에 뜬다(세로로 든 폰은 화면 폭). 위치·최대 높이·safe area·Android 손잡이 자리는 네이티브 시트와 HeroUI `BottomSheet.Content`가 정한다. 앱 기하로 다시 계산하지 않는다. 예외는 접은 iPhone Duo 하나다. iOS가 시트를 세로 상태 표시 아래로 깔아, 그 높이까지 올라오는 시트만 `useSheetRailInset`이 본문을 레일만큼 들인다(버튼 줄은 그대로). 접힘선은 기기 QA로 확인한다.
+- 폭은 `SHEET_MAX_WIDTH`에서 멈추고 넓은 화면에서는 가운데에 뜬다(세로로 든 폰은 화면 폭). iPhone에는 폭을 주지 않는다. 주면 펼친 Duo에서 시트가 아래에서 떨어져 떠 키보드에 가려진다. 위치·최대 높이·safe area·Android 손잡이 자리는 네이티브 시트와 HeroUI `BottomSheet.Content`가 정한다. 앱 기하로 다시 계산하지 않는다. 예외는 접은 iPhone Duo 하나다. iOS가 시트를 세로 상태 표시 아래로 깔아, 그 높이까지 올라오는 시트만 `useSheetRailInset`이 본문을 레일만큼 들인다(버튼 줄은 그대로). 접힘선은 기기 QA로 확인한다.
 - Android 뒤로 가기는 가장 위 시트가 먼저 받는다. 그다음 Expo Router 뒤로 가기가 이어진다.
 - 루트 `OverlayProvider`의 `resetKey`는 `usePathname()`이다. 푸시·딥링크로 경로가 바뀌면 떠 있던 시트를 걷고, 검색 파라미터만 바뀌는 탭·날짜 선택에서는 닫지 않는다.
 
