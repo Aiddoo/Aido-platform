@@ -83,6 +83,7 @@ describe('toReportStatus', () => {
         daysUntilMonthly: 23,
         latestWeekly: null,
         latestMonthly: reportDto,
+        firstReport: { state: 'USED', reportId: reportDto.id },
       },
     });
 

@@ -18341,6 +18341,31 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "minimum": 0,
               "type": "integer",
             },
+            "firstReport": {
+              "properties": {
+                "reportId": {
+                  "description": "요금제와 상관없이 열리는 첫 리포트. 계정의 가장 이른 리포트이고 AVAILABLE이면 null",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "nullable": true,
+                  "type": "integer",
+                },
+                "state": {
+                  "default": "USED",
+                  "description": "무료 첫 리포트를 만들 수 있는지. AVAILABLE이면 POST /v1/ai/reports/first로 한 번 만들 수 있다",
+                  "enum": [
+                    "AVAILABLE",
+                    "USED",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "state",
+                "reportId",
+              ],
+              "type": "object",
+            },
             "latestMonthly": {
               "nullable": true,
               "properties": {
@@ -18897,6 +18922,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "daysUntilMonthly",
             "latestWeekly",
             "latestMonthly",
+            "firstReport",
           ],
           "type": "object",
         },
@@ -33824,6 +33850,434 @@ AI_1310: 지금 AI 요청이 너무 많습니다.",
       ],
     },
   },
+  "/v1/ai/reports/first": {
+    "post": {
+      "description": "지난주(월~일) 기록으로 첫 리포트를 만들어 바로 줍니다. 요금제와 상관없이 계정에 한 번입니다.
+
+- 이미 리포트가 있으면 새로 만들지 않고 가장 이른 리포트를 줍니다. 두 번 눌러도 같은 리포트입니다.
+- 지난주의 기준은 \`X-Timezone\`, 글의 언어는 \`Accept-Language\`이고 없으면 저장된 사용자 설정입니다.
+- 실패하면 아무것도 저장하지 않아 다시 만들 수 있습니다. 지난주에 할 일이 없으면 AI_1319, AI 데이터 처리 동의가 없으면 AI_1311입니다.
+- \`X-App-Version\`이 2.0.0보다 낮거나 없으면 AI_1308입니다.
+- 사용자당 1분에 2회, 하루 10회까지입니다.",
+      "operationId": "createFirstAiReport",
+      "parameters": [
+        {
+          "description": "설치된 앱 버전. 2.0.0보다 낮거나 없으면 AI_1308입니다.",
+          "in": "header",
+          "name": "x-app-version",
+          "required": false,
+          "schema": {
+            "type": "string",
+          },
+        },
+      ],
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "data": {
+                    "$ref": "#/components/schemas/AiReportResponseDto",
+                  },
+                  "success": {
+                    "example": true,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "data",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "요청이 성공적으로 처리되었습니다",
+        },
+        "400": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponseSchema",
+              },
+            },
+          },
+          "description": "잘못된 요청입니다",
+        },
+        "401": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "AUTH_0107",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "인증이 필요합니다.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "인증이 필요합니다.",
+        },
+        "403": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "AI_1308": {
+                  "summary": "AI 리포트는 프리미엄 기능입니다.",
+                  "value": {
+                    "error": {
+                      "code": "AI_1308",
+                      "details": null,
+                      "message": "AI 리포트는 프리미엄 기능입니다.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+                "AI_1311": {
+                  "summary": "AI 기능을 쓰려면 AI 데이터 처리 동의가 필요합니다.",
+                  "value": {
+                    "error": {
+                      "code": "AI_1311",
+                      "details": null,
+                      "message": "AI 기능을 쓰려면 AI 데이터 처리 동의가 필요합니다.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+              },
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "enum": [
+                          "AI_1308",
+                          "AI_1311",
+                        ],
+                        "example": "AI_1308",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "AI 리포트는 프리미엄 기능입니다.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "AI_1308: AI 리포트는 프리미엄 기능입니다.
+
+AI_1311: AI 기능을 쓰려면 AI 데이터 처리 동의가 필요합니다.",
+        },
+        "409": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "AI_1319",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "지난주에 할 일이 없어 리포트를 만들 수 없습니다.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "지난주에 할 일이 없어 리포트를 만들 수 없습니다.",
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "AI_1302",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "입력한 내용으로 할 일을 만들지 못했습니다.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "입력한 내용으로 할 일을 만들지 못했습니다.",
+        },
+        "429": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "AI_1310": {
+                  "summary": "지금 AI 요청이 너무 많습니다.",
+                  "value": {
+                    "error": {
+                      "code": "AI_1310",
+                      "details": null,
+                      "message": "지금 AI 요청이 너무 많습니다.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+                "SYS_0001": {
+                  "summary": "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+                  "value": {
+                    "error": {
+                      "code": "SYS_0001",
+                      "details": null,
+                      "message": "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+                    },
+                    "success": false,
+                    "timestamp": 1700000000000,
+                  },
+                },
+              },
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "enum": [
+                          "AI_1310",
+                          "SYS_0001",
+                        ],
+                        "example": "AI_1310",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "지금 AI 요청이 너무 많습니다.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "AI_1310: 지금 AI 요청이 너무 많습니다.
+
+SYS_0001: 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponseSchema",
+              },
+            },
+          },
+          "description": "서버 내부 오류가 발생했습니다",
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "AI_1301",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "지금은 AI 기능을 쓸 수 없습니다.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "지금은 AI 기능을 쓸 수 없습니다.",
+        },
+      },
+      "security": [
+        {
+          "bearer": [],
+        },
+      ],
+      "summary": "첫 AI 리포트 만들기",
+      "tags": [
+        "AI",
+      ],
+    },
+  },
   "/v1/ai/reports/status": {
     "get": {
       "description": "다음 주간/월간 리포트 도착 시각과 최신 리포트를 줍니다.
@@ -33833,7 +34287,9 @@ AI_1310: 지금 AI 요청이 너무 많습니다.",
 - \`daysUntilWeekly\`·\`daysUntilMonthly\`는 사용자 달력 날짜 기준 남은 일수입니다.
 - \`latestWeekly\`·\`latestMonthly\`가 null이면 아직 만들어진 리포트가 없습니다.
 - 할 일이 없던 주·월에도 리포트가 만들어지며 \`hasActivity\`가 false입니다.
-- 같은 기간의 리포트는 한 번만 만들어집니다.",
+- 같은 기간의 리포트는 한 번만 만들어집니다.
+- \`firstReport\`는 무료 첫 리포트입니다. 저장된 리포트가 없으면 \`AVAILABLE\`, 하나라도 있으면 \`USED\`이고 \`reportId\`는 가장 이른 리포트입니다.
+- 프리미엄이 아니어도 \`X-App-Version\` 2.0.0 이상이면 200이고 \`latestWeekly\`·\`latestMonthly\`는 null입니다. 그보다 낮거나 헤더가 없으면 AI_1308입니다.",
       "operationId": "getAiReportStatus",
       "parameters": [],
       "responses": {
@@ -33995,6 +34451,7 @@ AI_1310: 지금 AI 요청이 너무 많습니다.",
     "get": {
       "description": "리포트 하나의 통계와 AI 요약·팁을 줍니다.
 
+- 프리미엄이 아니면 가장 이른 리포트 하나만 열립니다(\`X-App-Version\` 2.0.0 이상). 그 밖에는 AI_1308입니다.
 - \`periodLabel\`은 리포트 언어에 맞춘 기간 이름입니다. 주간은 "11월 2주차", 올해가 아닌 주는 "2025년 12월 1주차", 월간은 "2026년 3월"처럼 옵니다.
 - \`categoryBreakdown\`의 지운 카테고리는 리포트 언어의 "기타"(영어 "Other")로 묶입니다.
 - \`aiSummary\`·\`aiTips\`는 리포트를 만든 시점의 언어로 저장된 글입니다.

@@ -74,7 +74,7 @@ export function toAiReportListResponse({
 }
 
 export function toReportStatusResponse(status: ReportStatusReadModel): ReportStatus {
-  const { latestWeekly, latestMonthly, localToday } = status;
+  const { latestWeekly, latestMonthly, firstReport, localToday } = status;
   return {
     nextWeeklyAt: toIsoString(status.nextWeeklyAt),
     nextMonthlyAt: toIsoString(status.nextMonthlyAt),
@@ -82,5 +82,6 @@ export function toReportStatusResponse(status: ReportStatusReadModel): ReportSta
     daysUntilMonthly: status.daysUntilMonthly,
     latestWeekly: latestWeekly == null ? null : toAiReportResponse(latestWeekly, localToday),
     latestMonthly: latestMonthly == null ? null : toAiReportResponse(latestMonthly, localToday),
+    firstReport: { state: firstReport.state, reportId: firstReport.reportId?.value ?? null },
   };
 }

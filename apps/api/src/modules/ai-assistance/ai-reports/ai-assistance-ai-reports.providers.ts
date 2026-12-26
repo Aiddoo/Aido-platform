@@ -9,8 +9,11 @@ import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port"
 import { AiGeneratorPort } from "../ai-generations/application/ports/ai-generator.port.js";
 import { UserLocalePreferenceReaderPort } from "../ai-generations/application/ports/user-locale-preference.reader.port.js";
 import { CheckScheduledAiConsentUseCase } from "../ai-generations/application/use-cases/check-scheduled-ai-consent.use-case.js";
+import { ResolveRequestLocaleUseCase } from "../ai-generations/application/use-cases/resolve-request-locale.use-case.js";
 import { AiReportRepositoryPort } from "./application/ports/ai-report.repository.port.js";
 import { TodoStatsReaderPort } from "./application/ports/todo-stats.reader.port.js";
+import { CreateFirstReportUseCase } from "./application/use-cases/create-first-report.use-case.js";
+import { DraftReportUseCase } from "./application/use-cases/draft-report.use-case.js";
 import { GenerateReportUseCase } from "./application/use-cases/generate-report.use-case.js";
 import { GetReportByIdUseCase } from "./application/use-cases/get-report-by-id.use-case.js";
 import { GetReportStatusUseCase } from "./application/use-cases/get-report-status.use-case.js";
@@ -23,16 +26,31 @@ import { DrizzleTodoStatsReader } from "./infrastructure/persistence/drizzle-tod
 export const AI_ASSISTANCE_AI_REPORTS_PROVIDERS = [
   { provide: AiReportRepositoryPort, useClass: DrizzleAiReportRepository },
   { provide: TodoStatsReaderPort, useClass: DrizzleTodoStatsReader },
-  provideUseCase(GenerateReportUseCase, {
+  provideUseCase(DraftReportUseCase, {
     aiReportRepository: AiReportRepositoryPort,
     todoStatsReader: TodoStatsReaderPort,
     generator: AiGeneratorPort,
     scheduledAiConsent: CheckScheduledAiConsentUseCase,
+    clock: ClockPort,
+    logger: loggerFor(DraftReportUseCase),
+  }),
+  provideUseCase(GenerateReportUseCase, {
+    aiReportRepository: AiReportRepositoryPort,
+    draftReport: DraftReportUseCase,
     entitlementReader: EntitlementReaderPort,
     userMutationLock: UserMutationLockPort,
     unitOfWork: UnitOfWorkPort,
     clock: ClockPort,
     logger: loggerFor(GenerateReportUseCase),
+  }),
+  provideUseCase(CreateFirstReportUseCase, {
+    aiReportRepository: AiReportRepositoryPort,
+    draftReport: DraftReportUseCase,
+    requestLocaleResolver: ResolveRequestLocaleUseCase,
+    userMutationLock: UserMutationLockPort,
+    unitOfWork: UnitOfWorkPort,
+    clock: ClockPort,
+    logger: loggerFor(CreateFirstReportUseCase),
   }),
   provideUseCase(GetReportByIdUseCase, {
     aiReportRepository: AiReportRepositoryPort,

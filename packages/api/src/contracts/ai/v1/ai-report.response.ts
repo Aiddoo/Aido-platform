@@ -2,7 +2,11 @@ import { z } from "zod";
 
 import { dateSchema, datetimeSchema } from "../../../common/datetime.js";
 import { cursorPageSchema } from "../../../common/pagination.js";
-import { AI_REPORT_CONTENT_SOURCES, AI_REPORT_TYPES } from "../../../vocabulary/ai.constants.js";
+import {
+  AI_REPORT_CONTENT_SOURCES,
+  AI_REPORT_TYPES,
+  FIRST_REPORT_STATES,
+} from "../../../vocabulary/ai.constants.js";
 import { dayOfWeekSchema } from "../../todo/v1/todo.common.js";
 
 export const reportStatsSchema = z.object({
@@ -94,6 +98,18 @@ export const aiReportListResponseSchema = z.object({
 
 export type AiReportListResponse = z.infer<typeof aiReportListResponseSchema>;
 
+// 서버가 상태를 더해도 앱이 무료 만들기를 잘못 권하지 않게 모르는 값은 USED로 읽는다
+export const firstReportSchema = z.object({
+  state: z.enum(FIRST_REPORT_STATES).catch("USED").meta({
+    description:
+      "무료 첫 리포트를 만들 수 있는지. AVAILABLE이면 POST /v1/ai/reports/first로 한 번 만들 수 있다",
+  }),
+  reportId: z.int().positive().nullable().meta({
+    description:
+      "요금제와 상관없이 열리는 첫 리포트. 계정의 가장 이른 리포트이고 AVAILABLE이면 null",
+  }),
+});
+
 // 리포트 상태 (다음 리포트 예정일)
 
 export const reportStatusSchema = z.object({
@@ -103,6 +119,7 @@ export const reportStatusSchema = z.object({
   daysUntilMonthly: z.int().nonnegative(),
   latestWeekly: aiReportSchema.nullable(),
   latestMonthly: aiReportSchema.nullable(),
+  firstReport: firstReportSchema,
 });
 
 export type ReportStatus = z.infer<typeof reportStatusSchema>;

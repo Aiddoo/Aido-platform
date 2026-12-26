@@ -50,6 +50,9 @@ export const AI_SUGGESTION_LIMITS = {
 
 export const AI_REPORT_TYPES = ["WEEKLY", "MONTHLY"] as const;
 
+/** 무료로 한 번 만드는 첫 리포트. 계정에 저장된 리포트가 하나라도 있으면 USED다 */
+export const FIRST_REPORT_STATES = ["AVAILABLE", "USED"] as const;
+
 /** 리포트 목록 한 쪽의 크기 */
 export const AI_REPORT_PAGE_SIZE = {
   DEFAULT: 10,

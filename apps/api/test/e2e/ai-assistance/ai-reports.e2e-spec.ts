@@ -1,5 +1,10 @@
-import { aiReportListResponseSchema } from "@aido/api/contracts/ai/v1";
-import { SUPPORTED_LOCALES } from "@aido/api/vocabulary";
+import {
+  aiReportListResponseSchema,
+  aiReportResponseSchema,
+  reportStatusResponseSchema,
+} from "@aido/api/contracts/ai/v1";
+import { ErrorCode } from "@aido/api/errors";
+import { AI_DATA_SHARING_CONSENT, SUPPORTED_LOCALES } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
 import { range } from "es-toolkit";
 import request from "supertest";
@@ -245,6 +250,122 @@ describe("AI 리포트 E2E", () => {
       expect(denied.body.error.code).toBe("AI_1304");
     },
   );
+
+  describe("무료 첫 리포트", () => {
+    let accessToken: string;
+    let userId: string;
+
+    beforeEach(async () => {
+      const user = await testContext.helpers.createVerifiedUser(
+        "ai-report-first@example.com",
+        "Test1234!",
+      );
+      accessToken = user.accessToken;
+      userId = user.userId;
+    });
+
+    const send = (method: "get" | "post", path: string, appVersion = "2.0.0") =>
+      request(testContext.app.getHttpServer())
+        [method](`/v1/ai/reports${path}`)
+        .set("Authorization", `Bearer ${accessToken}`)
+        .set("X-Timezone", "Asia/Seoul")
+        .set("X-App-Version", appVersion);
+
+    const agreeToAi = () =>
+      request(testContext.app.getHttpServer())
+        .patch("/v1/auth/consent/ai-data-sharing")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .send({ agreed: true, version: AI_DATA_SHARING_CONSENT.VERSION })
+        .expect(200);
+
+    const readFirstReport = async () => {
+      const response = await send("get", "/status").expect(200);
+      return reportStatusResponseSchema.parse(response.body.data).status.firstReport;
+    };
+
+    it("무료 사용자가 만들면 상태가 USED가 되고 그 리포트만 열린다", async () => {
+      // Given
+      await agreeToAi();
+      await seedLastWeekTodo(userId);
+      fakeAiGenerator.setRawResponse(createReportAiResponse("ko"));
+      expect(await readFirstReport()).toEqual({ state: "AVAILABLE", reportId: null });
+
+      // When
+      const created = await send("post", "/first");
+      const again = await send("post", "/first");
+
+      // Then
+      expect(created.status).toBe(200);
+      const { report } = aiReportResponseSchema.parse(created.body.data);
+      expect(report).toMatchObject({ type: "WEEKLY", aiContentSource: "AI" });
+      expect(aiReportResponseSchema.parse(again.body.data).report.id).toBe(report.id);
+      expect(await readFirstReport()).toEqual({ state: "USED", reportId: report.id });
+
+      // When
+      const repository = testContext.module.get(AiReportRepositoryPort);
+      const { value: secondId } = await repository.nextId();
+      await repository.save(
+        createAiReportFixture({
+          id: secondId,
+          userId,
+          type: "MONTHLY",
+          generatedAt: Temporal.Now.instant().add({ hours: 1 }),
+        }),
+      );
+      const first = await send("get", `/${report.id}`);
+      const second = await send("get", `/${secondId}`);
+      const list = await send("get", "");
+
+      // Then
+      expect(first.status).toBe(200);
+      for (const denied of [second, list]) {
+        expect(denied.status).toBe(403);
+        expect(denied.body.error.code).toBe(ErrorCode.AI_1308);
+      }
+    });
+
+    it("AI 동의가 없으면 AI_1311, 지난주 기록이 없으면 AI_1319이고 기회가 남는다", async () => {
+      // When
+      const withoutConsent = await send("post", "/first");
+
+      // Then
+      expect(withoutConsent.status).toBe(403);
+      expect(withoutConsent.body.error.code).toBe(ErrorCode.AI_1311);
+      expect((await readFirstReport()).state).toBe("AVAILABLE");
+
+      // When
+      await agreeToAi();
+      const withoutTodos = await send("post", "/first");
+
+      // Then
+      expect(withoutTodos.status).toBe(409);
+      expect(withoutTodos.body.error.code).toBe(ErrorCode.AI_1319);
+      expect((await readFirstReport()).state).toBe("AVAILABLE");
+      expect(fakeAiGenerator.getCallCount()).toBe(0);
+    });
+
+    it("1.19.0 앱의 무료 사용자는 상태·상세·만들기 모두 지금과 같은 AI_1308이다", async () => {
+      // Given
+      await agreeToAi();
+      await seedLastWeekTodo(userId);
+      fakeAiGenerator.setRawResponse(createReportAiResponse("ko"));
+      const created = await send("post", "/first").expect(200);
+      const { report } = aiReportResponseSchema.parse(created.body.data);
+
+      // When
+      const responses = [
+        await send("get", "/status", "1.19.0"),
+        await send("get", `/${report.id}`, "1.19.0"),
+        await send("post", "/first", "1.19.0"),
+      ];
+
+      // Then
+      for (const response of responses) {
+        expect(response.status).toBe(403);
+        expect(response.body.error.code).toBe(ErrorCode.AI_1308);
+      }
+    });
+  });
 
   it("비프리미엄 리포트 조회는 없는 ID보다 AI_1308을 우선한다", async () => {
     // Given

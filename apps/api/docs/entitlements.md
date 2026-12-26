@@ -27,6 +27,15 @@
 4. 사용량이 있는 quota는 `GetCurrentUser`에 `used`·`resetsAt`을 붙인다. 돈이 드는 횟수는 `QUOTA_METERS`에 계량기를 더하고(`QUOTA_METER_FEATURES`에 기능을 잇는다) 원장으로 센다. resource는 소유 Context가 한도 검사와 같은 개수를 읽는 포트(`MutualFriendReaderPort.countCurrentFriends`·`TodoCategoryCountReaderPort`)를 내보내고 access의 `OwnedFeatureUsageReaderAdapter`가 모아 `GetEntitlementUsageUseCase`(`feature-grants` slice)에 넘긴다.
 5. 한도 오류는 기존 ErrorCode와 `details: { charged: false, featureQuota }`를 싣는다. 서버 판단(한도·남은 횟수)은 응답에 실어 앱이 다시 계산하지 않게 한다. 전체 순서는 [새 기능 추가](new-feature.md)다.
 
+## 무료 첫 리포트
+
+`AI_REPORT`는 프리미엄 기능이지만 계정의 첫 리포트 하나는 요금제를 보지 않는다. 예외는 [first-report.domain-service](../src/modules/ai-assistance/ai-reports/domain/first-report.domain-service.ts) 한 곳에 있고 `PLAN_CATALOG`와 횟수 원장은 바꾸지 않는다.
+
+- 만들기(`POST /v1/ai/reports/first`): 저장된 리포트가 없는 계정이면 무료와 프리미엄 모두 지난주 리포트를 만든다. 하나라도 있으면 가장 이른 것을 돌려준다.
+- 열기(`GET /v1/ai/reports/{id}`): 가장 이른 리포트만 프리미엄이 아니어도 열린다. 구독이 끝난 사람도 같다. 목록과 다른 리포트는 프리미엄이다.
+- 실패하면 저장하지 않아 기회가 남는다. 통계로 채운 글은 주간·월간 작업만 저장한다.
+- 앱 2.0.0부터다. 그보다 낮은 앱은 모두 `AI_1308`이다([호환](../../../docs/conventions/compatibility.md)).
+
 ## 받은 자리(grant)와 충전 확장 지점
 
 초대 보상 등으로 받은 자리는 `FeatureGrant`(DB 테이블·enum 이름은 `ResourceBonus`·`ResourceType`)로 저장하고, 기능별 합계(`FeatureGrants`)를 `resolveFeatureLimit` 한 곳에서 요금제 한도에 더한다. 무제한(null) 한도는 무제한으로 두고, 0 이하 행은 reader와 도메인 둘 다 더하지 않는다. 지급은 1 이상의 정수만 받는다(`FeatureGrant.create`). 같은 출처 키는 저장소가 찾아 복원한 지급(`findBySourceKey`)이 있으면 `duplicate`다. 자리를 줄 수 있는 기능은 `@aido/api/vocabulary`의 `GRANTABLE_FEATURE_KEYS`(resource 기능만, DB enum `ResourceType`과 같은 튜플)이고, 기능을 더하면 enum 값을 추가하는 마이그레이션만 생긴다. 받은 자리는 만료되지 않는다.

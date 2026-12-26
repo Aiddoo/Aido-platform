@@ -1,6 +1,6 @@
 import {
-  assertEntitled,
   type EntitlementReaderPort,
+  premiumFeatureDenied,
 } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { NOTIFICATION_SCHEDULE } from "#api/modules/notification/reminders/notification-reminders.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -10,6 +10,10 @@ import { Timezone } from "#api/shared/domain/time/timezone.vo";
 import { toZonedInstant } from "#api/shared/domain/time/zoned-time";
 
 import type { UserLocalePreferenceReaderPort } from "../../../ai-generations/application/ports/user-locale-preference.reader.port.js";
+import {
+  resolveFirstReport,
+  supportsFirstReport,
+} from "../../domain/first-report.domain-service.js";
 import { type AiReportRepositoryPort } from "../ports/ai-report.repository.port.js";
 import type { ReportStatusReadModel } from "../read-models/report-status.read-model.js";
 
@@ -17,7 +21,7 @@ const WEEKLY_READY_TIME = Temporal.PlainTime.from(NOTIFICATION_SCHEDULE.WEEKLY_R
 const MONTHLY_READY_TIME = Temporal.PlainTime.from(NOTIFICATION_SCHEDULE.MONTHLY_REPORT);
 
 interface GetReportStatusDependencies {
-  readonly aiReportRepository: Pick<AiReportRepositoryPort, "findLatest">;
+  readonly aiReportRepository: Pick<AiReportRepositoryPort, "findEarliestId" | "findLatest">;
   readonly entitlementReader: Pick<EntitlementReaderPort, "can">;
   readonly localePreferenceReader: Pick<UserLocalePreferenceReaderPort, "read">;
   readonly clock: ClockPort;
@@ -35,10 +39,14 @@ export class GetReportStatusUseCase {
   async execute(query: {
     readonly userId: string;
     readonly timezone: string | undefined;
+    readonly appVersion: string | undefined;
   }): Promise<ReportStatusReadModel> {
-    const { userId, timezone } = query;
+    const { userId, timezone, appVersion } = query;
     const owner = UserId.reconstitute(userId);
-    await assertEntitled(this.#dependencies.entitlementReader, owner, "AI_REPORT");
+    const isEntitled = await this.#dependencies.entitlementReader.can(owner, "AI_REPORT");
+    if (!isEntitled && !supportsFirstReport(appVersion)) {
+      throw premiumFeatureDenied("AI_REPORT");
+    }
 
     const zone = timezone ?? (await this.#dependencies.localePreferenceReader.read(owner)).timezone;
     const now = this.#dependencies.clock.now();
@@ -59,9 +67,11 @@ export class GetReportStatusUseCase {
       ? thisFirst
       : thisFirst.add({ months: 1 });
 
-    const [latestWeekly, latestMonthly] = await Promise.all([
-      this.#dependencies.aiReportRepository.findLatest(owner, "WEEKLY"),
-      this.#dependencies.aiReportRepository.findLatest(owner, "MONTHLY"),
+    const { aiReportRepository } = this.#dependencies;
+    const [latestWeekly, latestMonthly, earliestId] = await Promise.all([
+      isEntitled ? aiReportRepository.findLatest(owner, "WEEKLY") : null,
+      isEntitled ? aiReportRepository.findLatest(owner, "MONTHLY") : null,
+      aiReportRepository.findEarliestId(owner),
     ]);
 
     return {
@@ -71,6 +81,7 @@ export class GetReportStatusUseCase {
       daysUntilMonthly: localToday.until(nextMonthlyDate).days,
       latestWeekly,
       latestMonthly,
+      firstReport: resolveFirstReport(earliestId),
       localToday,
     };
   }

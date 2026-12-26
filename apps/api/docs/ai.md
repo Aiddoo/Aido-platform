@@ -105,7 +105,7 @@ AI 작업의 프롬프트 버전·설정·평가를 바꿀 때 읽는다. 코드
 
 - 모든 작업은 `AiSdkGeneratorAdapter.generate` 맨 앞을 지난다. 순서: user 턴 글자 수 > `maxInputChars`면 업체 호출 없이 `BAD_REQUEST`(AI_1302) + `ai-assistance.generation.input.rejected` error 로그 → 킬 스위치·예산 판단(`ai-generations/domain/ai-spend.domain-service.ts` `decideAiSpend`) → 합치기 → bulkhead → 업체 체인. 요청은 `taskClass`·`userId`·`maxInputChars`를 싣는다. 분류와 입력 상한은 `PromptDefinition`이 정하고 `generateWithPrompt(…, { built, context, agreedConsentVersion, userId })`가 채운다.
 - `maxInputChars`(user 턴, 계약 길이·맥락 상한 최대치 실측에 여유): parse-todo 5,000(최대 약 3,700) · parse-memo 15,000(약 13,800) · quick-plan 12,000(약 9,800) · voice-note-digest 100,000(40,000자 전사를 문장 600개로 나눈 최대 약 94,000) · report 16,000 · suggestion 36,000(후보 30개·이력 30개를 제목 80자·카테고리 50자·요일 7개로 채운 최대 약 33,700).
-- 킬 스위치 `AI_GENERATION_MODE`: `off`면 모든 생성, `interactive-only`면 리포트·제안만 `HALTED`(AI_1301)로 멈춘다.
+- 킬 스위치 `AI_GENERATION_MODE`: `off`면 모든 생성, `interactive-only`면 주간·월간 리포트와 아침 제안만 `HALTED`(AI_1301)로 멈춘다. 사용자가 기다리는 첫 리포트와 제안 지금 받기는 `interactive`라 계속된다.
 - 예산: 추정 비용(micro-USD)을 `OutboundUsage`(meter `ai.spend`, subject `*`·사용자 id, UTC 일 `2026-11-05`·월 `2026-11`)에 요청이 끝날 때 전역 일·전역 월·사용자 일 세 행으로 한 번 더한다(`ai-spend-budget.adapter.ts`). 판단은 메모리 스냅샷(재시작·날짜가 바뀌면 DB에서 다시 읽음, 사용자 1만 명 LRU)으로 한다. 전역 일 $3·월 $30 이상이면 전부, 배경 작업은 일 $2·월 $20 이상이면 `HALTED`, 사용자 일 $0.25 이상이면 `USER_SPEND_LIMITED`(AI_1310)다. 사용자 일 예산은 요금제·역할과 무관하게 모두 같고(ADMIN도 프리미엄과 같은 예산이다. 사용자 비용 예산은 access 횟수 한도와 다른 상한이다) 사용량 기록·전역 예산·킬 스위치·입력 상한도 같다. 사용자 행은 계정 영구 삭제 때 함께 지운다. 진행 중인 호출은 끝난 뒤 더해지므로 상한은 그만큼 넘을 수 있다. 경고·배경·중단 기준선을 처음 넘긴 요청 하나가 기간당 한 번 `ai-assistance.spend.threshold.reached` 경보를 올린다(원자적 누적값 비교). 계량 오류는 로그만 남기고 생성을 막지 않는다.
 - 추정 비용은 보수적이다: 단가를 모르는 모델은 최고 단가로 `maxOutputTokens`까지 쓴 것으로, 사용량 없이 시간 초과로 끝난 호출은 입력 글자 수를 토큰 수로 보고 입력 비용을 더한다. 응답·로그의 `estimatedCostMicroUsd`는 토큰 기준(모르면 null)이다.
 - 사용자 요청의 `HALTED`·`USER_SPEND_LIMITED`도 다른 실패처럼 예약을 환불하고 `{ charged: false }`를 싣는다. 리포트·제안은 `isWithheldAiFailure`(UNAVAILABLE·HALTED·USER_SPEND_LIMITED)를 업체 없음처럼 다룬다(리포트 템플릿, 제안 건너뜀, 잡 재시도 없음). 회로가 열려 지금만 부를 수 없는 `CIRCUIT_OPEN`은 일시 실패라 잡이 다시 시도한다.
@@ -131,6 +131,10 @@ AI 작업의 프롬프트 버전·설정·평가를 바꿀 때 읽는다. 코드
 | USER_SPEND_LIMITED(사용자 예산)           | 아니오                  | -       | AI_1310 |
 
 끝내 실패하면 마지막 시도의 종류로 응답한다. 사용자 요청의 AI_1301·AI_1302·AI_1310은 예약을 환불한 뒤 던지므로 공개 상세 `{ charged: false }`를 싣는다(앱 문구 "횟수는 차감되지 않았어요"). 환불이 저장되지 않으면 차감 여부를 보장할 수 없으므로 상세 없이 같은 코드만 준다. 실패와 모델 대상 명령만 있는 입력(NO_ACTION)은 사용량을 차감하지 않는다. 사용량은 Access의 `QuotaLedger`가 센다: 공급자 호출 전에 `reserve`(한도 초과 AI_1303, 녹음 정리 AI_1313, 같은 키 처리 중 AI_1314 — 모두 `details: { charged: false, featureQuota }`), 결과를 주면 `commit`, 실패는 `refund(FAILED)`, NO_ACTION은 `refund(NO_ACTION)`이고 환불은 정확히 한 번이다. 요청(같은 키의 재예약·재생성은 한 줄)마다 `QuotaCharge` 한 줄이 남아 고객 문의 때 최종 상태와 시도 수(`attempt`)로 차감·환불을 설명한다. 재예약이 같은 행을 덮어쓰므로 시도별 이력은 로그(`access.quota.*`, `chargeId`)로 본다. 성공 응답은 갱신된 `featureQuota`를 함께 준다. 확정 뒤 한도를 읽지 못하면 결과를 살리고 `featureQuota`만 뺀다(`ai-assistance.generation.quota-read.failed`). 프로세스가 죽어 끝나지 못한 RESERVED는 10분 주기 `quota-abandoned-refund.v1` 잡이 `QUOTA_RESERVATION_TAKEOVER_AFTER_MS`(2분)가 지난 것만 `refundReason = ABANDONED`로 돌려준다(사용자 행 잠금 + 조건부 갱신이라 멱등). 30분 넘게 남은 예약이 있거나 돌려주지 못하면 `access.quota.reservation.stale` 경보를 올린다. 같은 잡이 7일 지난 `requestHash`를 지운다. 리포트는 일시 실패(`RATE_LIMITED`·`OVERLOADED`·`UPSTREAM`·`TIMEOUT`)를 마지막 잡 시도 전까지 다시 던지고, 이후에만 폴백을 `contentSource = FALLBACK`으로 저장한다. 제안 잡도 일시 실패만 다시 던지고 출력 오류·차단·잘림은 같은 비용으로 같게 실패하므로 건너뛴다. 보낼 업체가 없거나 킬 스위치·예산으로 멈추면 리포트는 폴백을 저장하고 제안은 건너뛴다.
+
+## 첫 리포트
+
+`POST /v1/ai/reports/first`는 요청 안에서 `DraftReportUseCase`로 지난주 글을 쓰고 저장한다([자격](entitlements.md#무료-첫-리포트)). 주간 작업과 프롬프트·집계는 같고 분류만 `interactive`다. AI는 트랜잭션 밖에서 부르고, 저장할 때 사용자 행을 잠근 뒤 가장 이른 리포트를 다시 읽는다. 겹친 요청은 AI를 두 번 부를 수 있지만 저장은 하나다. 실패는 `ai-assistance.generation.failed`(outcome `FAILED`)와 `ai-assistance.first-report.failed`, 저장은 `ai-assistance.first-report.completed`로 남긴다.
 
 ## 제안 분석 실행과 지금 받기
 

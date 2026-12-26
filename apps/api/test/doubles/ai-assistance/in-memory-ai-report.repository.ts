@@ -77,6 +77,20 @@ export class InMemoryAiReportRepository extends AiReportRepositoryPort {
     return latest ?? null;
   }
 
+  async findEarliest(userId: UserId): Promise<AiReport | null> {
+    const reports = await this.listByUserId({
+      userId,
+      type: null,
+      afterReportId: null,
+      limit: this.#reports.size,
+    });
+    return reports.at(-1) ?? null;
+  }
+
+  async findEarliestId(userId: UserId): Promise<AiReportId | null> {
+    return (await this.findEarliest(userId))?.id ?? null;
+  }
+
   async listByUserId(params: {
     readonly userId: UserId;
     readonly type: ReportType | null;

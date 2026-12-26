@@ -8,6 +8,16 @@ export function aiReportNotFound(reportId: AiReportId): ApplicationException {
   return new ApplicationException(ErrorCode.AI_1304, { reportId: reportId.value });
 }
 
+/** 지난주에 할 일이 없어 첫 리포트에 쓸 기록이 없다. 저장하지 않아 기회는 남는다 */
+export function firstReportUnavailable(): ApplicationException {
+  return new ApplicationException(ErrorCode.AI_1319);
+}
+
+/** 첫 리포트를 만드는 사이에 AI 데이터 처리 동의가 없어졌다. 요청 앞의 동의는 AiDataSharingConsentGuard가 본다 */
+export function reportConsentRequired(): ApplicationException {
+  return new ApplicationException(ErrorCode.AI_1311);
+}
+
 /** 같은 사용자·종류·주기의 리포트가 이미 저장됐다. 생성 작업은 건너뛰고 HTTP로 나가지 않는다. */
 export class DuplicateAiReportError extends Error {
   constructor() {

@@ -230,6 +230,8 @@ export const ErrorCode = {
   AI_1315: "AI_1315",
   AI_1316: "AI_1316",
   AI_1318: "AI_1318",
+  /** 지난주에 할 일이 없어 첫 리포트를 만들 수 없습니다 */
+  AI_1319: "AI_1319",
 
   // 관리자 (ADMIN_1400-1499)
   ADMIN_1401: "ADMIN_1401",
@@ -1281,6 +1283,13 @@ export const Errors: Record<ErrorCodeType, ErrorDefinition> = {
     description:
       "Idempotency-Key는 사용자 행동 한 번을 가리킵니다. 내용이 달라졌으면 새 키로 보냅니다. 이 요청은 처리하지 않았고 횟수를 차감하지 않았습니다(details.charged=false).",
     httpStatus: HttpStatus.UNPROCESSABLE_ENTITY,
+  },
+  [ErrorCode.AI_1319]: {
+    code: "AI_1319",
+    message: "지난주에 할 일이 없어 리포트를 만들 수 없습니다.",
+    description:
+      "무료 첫 리포트는 지난주(월~일) 할 일로 만듭니다. 지난주에 할 일이 하나도 없어 만들지 않았고, 첫 리포트를 만들 기회는 그대로 남아 있습니다.",
+    httpStatus: HttpStatus.CONFLICT,
   },
 
   // 관리자 (ADMIN_1400-1499)
