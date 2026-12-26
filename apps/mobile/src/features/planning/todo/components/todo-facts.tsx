@@ -160,8 +160,9 @@ TodoFacts.Loading = TodoFactsLoading;
 interface FactProps extends Pick<
   ComponentProps<typeof PressableFeedback>,
   // onPress를 넘기지 않으면 보기만 한다
-  'accessibilityLabel' | 'accessibilityHint' | 'onPress'
+  'accessibilityHint' | 'onPress'
 > {
+  accessibilityLabel?: string;
   left: ReactNode;
   /** 받는 중이면 null */
   label: string | null;
