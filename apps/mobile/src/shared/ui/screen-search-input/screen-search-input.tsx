@@ -1,5 +1,6 @@
 import { CAN_USE_HEADER_SEARCH_BAR } from '@src/shared/constants/search-bar';
 import { useOnOpenTransitionEnd } from '@src/shared/hooks/use-on-open-transition-end';
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { Stack } from 'expo-router';
 import { type RefObject, useRef } from 'react';
 import type { SearchBarCommands } from 'react-native-screens';
@@ -47,6 +48,8 @@ export function ScreenSearchInput(props: ScreenSearchInputProps) {
 function HeaderSearchBar({ onChange, onSubmit, placeholder, ref }: ScreenSearchInputProps) {
   const ownRef = useRef<SearchBarCommands>(null);
   const searchBarRef = ref ?? ownRef;
+  const textColor = useResolvedColor('text-gray-8');
+  const hintTextColor = useResolvedColor('text-gray-5');
 
   // 네이티브 검색창은 화면 전환이 끝나야 붙어 마운트 직후 ref는 비어 있다. autoFocus는 Android만 받는다
   useOnOpenTransitionEnd(() => searchBarRef.current?.focus());
@@ -58,6 +61,12 @@ function HeaderSearchBar({ onChange, onSubmit, placeholder, ref }: ScreenSearchI
       <Stack.SearchBar
         ref={searchBarRef}
         placeholder={placeholder}
+        // Android 검색창은 색을 주지 않으면 앱이 고른 모드가 아니라 기기 모드의 색으로 그린다
+        {...(process.env.EXPO_OS === 'android' && {
+          textColor,
+          hintTextColor,
+          headerIconColor: textColor,
+        })}
         // 헤더 밑에 입력칸이 늘 보이게 한다. automatic은 iOS 26에서 툴바·버튼으로 접힐 수 있다
         placement="stacked"
         autoFocus

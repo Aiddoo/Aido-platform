@@ -52,7 +52,7 @@ export const inputContainerVariants = tv({
 });
 
 export const inputTextVariants = tv({
-  base: 'flex-1 text-gray-8 placeholder:text-gray-5',
+  base: 'flex-1 text-gray-8',
   variants: {
     fontSize: INPUT_FONT_SIZE_CLASSES,
     hasLeftContent: {

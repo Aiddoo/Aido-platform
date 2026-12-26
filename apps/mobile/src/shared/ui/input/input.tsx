@@ -5,6 +5,7 @@ import { TextInput } from 'react-native';
 
 import { Box } from '../box/box';
 import { Text } from '../text/text';
+import { FIELD_COLOR_PROPS } from './field-color-props';
 import { type FocusedFieldNode, useReportFocusedField } from './focused-field';
 import type { InputProps } from './input.types';
 import {
@@ -66,10 +67,7 @@ export function Input({
           value={value}
           onChangeText={onChange}
           allowFontScaling={false}
-          // Android는 이 색을 그대로 칠해 고른 글자가 안 읽힌다(iOS는 스스로 옅게 한다)
-          selectionColorClassName="accent-main android:accent-main/30"
-          selectionHandleColorClassName="accent-main"
-          cursorColorClassName="accent-main"
+          {...FIELD_COLOR_PROPS}
           placeholder={placeholder}
           editable={!isDisabled}
           className={inputTextVariants({

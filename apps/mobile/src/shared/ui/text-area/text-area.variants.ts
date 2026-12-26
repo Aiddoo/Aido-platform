@@ -58,7 +58,7 @@ export const textAreaContainerVariants = tv({
 });
 
 export const textAreaTextVariants = tv({
-  base: 'flex-1 text-gray-8 placeholder:text-gray-5',
+  base: 'flex-1 text-gray-8',
   variants: {
     variant: {
       filled: '',

@@ -45,6 +45,8 @@ import { Input } from '@src/shared/ui';
 | `className`          | `string`                  | -          | 컨테이너 추가 스타일           |
 | `...TextInputProps`  | -                         | -          | `TextInput` 기본 props         |
 
+안내 글자 색은 `placeholderTextColorClassName`으로 준다. uniwind는 네이티브에서 `placeholder:` 클래스를 버린다.
+
 ## 스타일 (variant)
 
 ### filled
