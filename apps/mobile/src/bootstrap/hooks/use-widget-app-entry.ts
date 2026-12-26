@@ -6,15 +6,12 @@ import {
   type WidgetNavigationCommand,
   WidgetNavigationCommandPolicy,
 } from '@src/features/device/widget/domains/widget-navigation-command.model';
-import { WidgetNavigationDestinationPolicy } from '@src/features/device/widget/domains/widget-navigation-destination.model';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
 import { feedParamsSchema } from '@src/features/planning/todo/schemas/feed-params.schema';
 import { useTrack } from '@src/shared/analytics';
-import { SECOND_MS } from '@src/shared/constants/time-units';
 import { getNowInstant } from '@src/shared/date/clock';
-import { toEpochMs } from '@src/shared/date/instant';
 import { reportUnexpectedError } from '@src/shared/errors';
 import { useLinkingUrl } from '@src/shared/infra/linking/use-linking-url';
 import { openEntryHref } from '@src/shared/navigation/open-entry-href';
@@ -28,9 +25,6 @@ import {
   useIncomingLink,
   useWidgetNavigationRepository,
 } from '../providers/di-context';
-
-/** Android 클릭은 명령을 저장하고 피드 깨우기 링크로 앱을 연다. 명령을 옮긴 직후 들어온 그 링크는 같은 탭이다 */
-const WAKE_LINK_AFTER_COMMAND_MS = 5 * SECOND_MS;
 
 /** 위젯 URI가 여는 앱 진입. 위젯이 열 수 없는 URI는 null이다 */
 function findWidgetEntry(uri: string | null) {
@@ -56,7 +50,6 @@ export function useWidgetAppEntry() {
     () => null,
   );
   const previousUrlRef = useRef(url);
-  const commandRestoredAtRef = useRef<number | null>(null);
   const [pendingInitialUrl, setPendingInitialUrl] = useState<string | null>(() =>
     findWidgetEntry(url) == null ? null : url,
   );
@@ -70,25 +63,9 @@ export function useWidgetAppEntry() {
   });
   // 켜진 앱의 위젯 링크는 Expo Router가 직접 열어 들어온 링크마다 센다. 인증 전 링크는 복원할 때 센다
   const trackLinkedWidgetOpened = useEffectEvent((uri: string) => {
-    if (status !== 'authenticated' || !isAuthenticatedRouteMounted) {
-      return;
+    if (status === 'authenticated' && isAuthenticatedRouteMounted) {
+      trackWidgetOpened(uri);
     }
-    // Android 깨우기 링크는 명령과 같은 탭이라 명령을 옮길 때 한 번만 센다(링크가 먼저 와도, 나중에 와도)
-    if (widgetNavigationRepository.findPendingCommand() != null) {
-      return;
-    }
-    const restoredAt = commandRestoredAtRef.current;
-    const destination = parseWidgetNavigation(uri);
-    if (
-      restoredAt != null &&
-      destination != null &&
-      WidgetNavigationDestinationPolicy.isWakeDestination(destination) &&
-      toEpochMs(getNowInstant()) - restoredAt < WAKE_LINK_AFTER_COMMAND_MS
-    ) {
-      commandRestoredAtRef.current = null;
-      return;
-    }
-    trackWidgetOpened(uri);
   });
 
   const restoreDestination = useEffectEvent(
@@ -139,9 +116,6 @@ export function useWidgetAppEntry() {
           message: 'initial widget destination restored',
         });
         trackWidgetOpened(destinationUrl);
-        if (command != null) {
-          commandRestoredAtRef.current = toEpochMs(getNowInstant());
-        }
       } catch (error) {
         reportUnexpectedError(errorReporter, error, 'widget', { method: 'useWidgetAppEntry' });
       }

@@ -72,14 +72,14 @@ describe('Android 위젯 작업 처리', () => {
     await handler(createTask());
 
     // Then
-    expect(openApp).toHaveBeenCalledWith('aido://feed?date=today');
+    expect(openApp).toHaveBeenCalledWith('aido://widget-wake');
   });
 
   it.each([
-    ['aido://todo/12', 'aido://feed?date=today'],
-    ['aido-dev://feed?date=today&action=add-todo', 'aido-dev://feed?date=today'],
-    ['aido-preview://feed?date=2026-10-05', 'aido-preview://feed?date=today'],
-  ])('이전 계정의 %s 클릭도 인증 가드 전에는 일반 홈만 연다', async (uri, wakeUri) => {
+    ['aido://todo/12', 'aido://widget-wake'],
+    ['aido-dev://feed?date=today&action=add-todo', 'aido-dev://widget-wake'],
+    ['aido-preview://feed?date=2026-10-05', 'aido-preview://widget-wake'],
+  ])('이전 계정의 %s 클릭도 목적지를 싣지 않고 앱만 깨운다', async (uri, wakeUri) => {
     // Given
     const { handler, navigationRepository, openApp } = createHandler();
 

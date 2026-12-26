@@ -1,7 +1,9 @@
 import { ok } from '@src/core/errors/result';
 import type { AuthStatus } from '@src/core/session/auth-status';
+import { ANDROID_WIDGET_WAKE_PATH } from '@src/features/device/widget/constants/widget.constants';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
+import { ENV } from '@src/shared/config/env';
 import { getNowInstant } from '@src/shared/date/clock';
 import {
   createHttpClientStub,
@@ -27,6 +29,17 @@ import { clearColdStartPath } from './cold-start-link';
 
 // 실제 라우터로 URL·탭·뒤로 가기 목적지를 검증하므로 jest.setup의 전역 mock을 끈다
 jest.unmock('expo-router');
+
+type SystemUrlListener = (event: { url: string }) => void;
+
+// 앱이 켜진 채 들어온 URL을 Router가 듣는 구독을 테스트가 부른다. expo-linking mock에는 구독이 없다
+const systemUrlListeners = new Set<SystemUrlListener>();
+Object.assign(jest.requireMock<Record<string, unknown>>('expo-linking'), {
+  addEventListener: (_type: 'url', listener: SystemUrlListener) => {
+    systemUrlListeners.add(listener);
+    return { remove: () => systemUrlListeners.delete(listener) };
+  },
+});
 
 const ME = createCurrentUserDto();
 /** 초대한 친구. 초대를 받아들이면 환영 화면 경로(`/invite-welcome/[friendId]`)에 이 id가 실린다 */
@@ -72,7 +85,7 @@ function isStackState(value: unknown): value is { routes: StackNode[] } {
 function toColdStartUrl(widgetUri: string) {
   jest.mocked(ExpoLinking.useLinkingURL).mockReturnValue(widgetUri);
   const path = NativeIntent.redirectSystemPath({ path: widgetUri, initial: true });
-  return path.replace(/^[a-z-]+:\/\//, '/');
+  return String(path).replace(/^[a-z-]+:\/\//, '/');
 }
 
 async function setup({ status, url }: { status: AuthStatus; url: string }) {
@@ -82,6 +95,7 @@ async function setup({ status, url }: { status: AuthStatus; url: string }) {
   const di = createTestDi({ ports: { httpClient }, seeds: { authSessionStore } });
 
   const routes = {
+    '+native-intent': NativeIntent,
     _layout: AuthGateLayout,
     index: RootIndex,
     loading: createScreen('loading'),
@@ -135,6 +149,13 @@ async function setup({ status, url }: { status: AuthStatus; url: string }) {
           userId: ME.userId,
           createdAt: getNowInstant(),
         });
+      }),
+    /** 뒤에 있던 앱을 위젯이 앞으로 부르는 링크 */
+    wakeApp: () =>
+      act(async () => {
+        for (const listener of systemUrlListeners) {
+          listener({ url: `${ENV.SCHEME}://${ANDROID_WIDGET_WAKE_PATH}` });
+        }
       }),
   };
 }
@@ -274,6 +295,43 @@ describe('AuthGateLayout', () => {
       await waitFor(() => expect(pendingWidgetCommand()).toBeNull());
     },
   );
+
+  it('뒤에 있던 앱을 Android 위젯의 할 일로 열면 깨우기 링크가 나중에 와도 그 할 일에 머문다', async () => {
+    // Given
+    const { route, tapAndroidWidget, wakeApp } = await setup({
+      status: 'authenticated',
+      url: '/feed',
+    });
+
+    // When
+    await tapAndroidWidget('aido://todo/9');
+    await waitFor(() => expect(route.getPathname()).toBe('/todo/9'));
+    await wakeApp();
+
+    // Then
+    expect(route.getPathname()).toBe('/todo/9');
+  });
+
+  it('꺼진 앱을 Android 위젯의 깨우기 링크로 열면 피드 위에 누른 할 일을 연다', async () => {
+    // Given
+    const { route, signIn, tapAndroidWidget } = await setup({
+      status: 'loading',
+      url: toColdStartUrl(`${ENV.SCHEME}://${ANDROID_WIDGET_WAKE_PATH}`),
+    });
+    await tapAndroidWidget('aido://todo/9');
+
+    // When
+    await signIn();
+
+    // Then
+    await waitFor(() => expect(route.getPathname()).toBe('/todo/9'));
+
+    // When
+    await act(() => router.back());
+
+    // Then
+    expect(route.getPathname()).toBe('/feed');
+  });
 
   // 위젯이 만들지 않는 주소와 깨진 주소는 저장하지 않아 보던 화면에 남는다
   it.each([

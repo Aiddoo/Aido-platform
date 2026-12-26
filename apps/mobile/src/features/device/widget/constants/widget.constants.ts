@@ -13,6 +13,9 @@ export type AndroidWidgetSize = (typeof ANDROID_WIDGET_DEFINITIONS)[number]['siz
 
 export const ANDROID_WIDGET_NAVIGATION_ACTION = 'AIDO_WIDGET_NAVIGATE';
 
+/** 목적지를 저장한 위젯이 앱을 앞으로 부르기만 하는 주소. 화면이 없고 `+native-intent`가 받는다 */
+export const ANDROID_WIDGET_WAKE_PATH = 'widget-wake';
+
 export const WIDGET_BRAND_COLOR = '#FF6B43';
 
 /** 카테고리 색으로 채운 도장 위의 체크 */

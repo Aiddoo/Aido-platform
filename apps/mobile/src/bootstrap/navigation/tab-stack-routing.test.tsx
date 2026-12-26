@@ -482,7 +482,7 @@ describe('탭 Stack 라우팅', () => {
       async (url, routeName, tabGroup) => {
         // When
         const route = await renderApp(
-          NativeIntent.redirectSystemPath({ path: url, initial: true }),
+          String(NativeIntent.redirectSystemPath({ path: url, initial: true })),
         );
 
         // Then
@@ -497,7 +497,9 @@ describe('탭 Stack 라우팅', () => {
       async (url, pathname, routeName) => {
         // When
         const route = await renderApp(
-          NativeIntent.redirectSystemPath({ path: `${ENV.SCHEME}://${url}`, initial: true }),
+          String(
+            NativeIntent.redirectSystemPath({ path: `${ENV.SCHEME}://${url}`, initial: true }),
+          ),
         );
 
         // Then
@@ -521,7 +523,7 @@ describe('탭 Stack 라우팅', () => {
       async (url, routeName) => {
         // When
         const route = await renderApp(
-          NativeIntent.redirectSystemPath({ path: url, initial: true }),
+          String(NativeIntent.redirectSystemPath({ path: url, initial: true })),
         );
 
         // Then

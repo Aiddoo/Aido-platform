@@ -202,63 +202,6 @@ describe('useWidgetAppEntry', () => {
     ]);
   });
 
-  describe('Android 명령과 함께 온 피드 깨우기 링크', () => {
-    it('링크가 명령 복원보다 먼저 와도 명령 목적지로 한 번만 센다', async () => {
-      // Given
-      authenticate();
-      jest.mocked(useLinkingURL).mockReturnValue(null);
-      await renderScreenHook(useWidgetAppEntry, { di });
-
-      // When
-      await act(() => {
-        di.widgetNavigationRepository.save(command);
-      });
-      await openLink('aido://feed?date=today');
-      await flushFrames();
-
-      // Then
-      expect(getTrackedEvents(analytics, 'widget_opened')).toEqual([{ destination: 'todo' }]);
-    });
-
-    it('링크가 명령 복원 뒤에 와도 명령 목적지로 한 번만 센다', async () => {
-      // Given
-      authenticate();
-      jest.mocked(useLinkingURL).mockReturnValue(null);
-      await renderScreenHook(useWidgetAppEntry, { di });
-
-      // When
-      await act(() => {
-        di.widgetNavigationRepository.save(command);
-      });
-      await flushFrames();
-      await openLink('aido://feed?date=today');
-
-      // Then
-      expect(getTrackedEvents(analytics, 'widget_opened')).toEqual([{ destination: 'todo' }]);
-    });
-
-    it('복원하고 한참 뒤 들어온 피드 링크는 새 탭으로 센다', async () => {
-      // Given
-      authenticate();
-      jest.mocked(useLinkingURL).mockReturnValue(null);
-      await renderScreenHook(useWidgetAppEntry, { di });
-      await act(() => {
-        di.widgetNavigationRepository.save(command);
-      });
-      await flushFrames();
-
-      // When
-      jest.setSystemTime(Date.now() + 5_000);
-      await openLink('aido://feed?date=today');
-
-      // Then
-      expect(getTrackedEvents(analytics, 'widget_opened')).toEqual([
-        { destination: 'todo' },
-        { destination: 'feed' },
-      ]);
-    });
-  });
-
   it.each(['unauthenticated', 'different-account', 'expired'])(
     '%s 상태에서는 명령을 폐기하고 화면을 이동하지 않는다',
     async (scenario) => {

@@ -20,11 +20,4 @@ export const WidgetNavigationDestinationPolicy = {
   canOpenWithoutOwner(destination: WidgetNavigationDestination): boolean {
     return destination.kind === 'feed' && destination.action == null;
   },
-
-  /** Android 위젯이 명령을 저장한 뒤 앱을 깨우는 목적지. iOS 위젯 본문 링크와 모양이 같다 */
-  isWakeDestination(destination: WidgetNavigationDestination): boolean {
-    return (
-      destination.kind === 'feed' && destination.date === 'today' && destination.action == null
-    );
-  },
 };

@@ -20,24 +20,4 @@ describe('WidgetNavigationDestinationPolicy', () => {
       expect(canOpenAddTodo).toBe(false);
     });
   });
-
-  describe('isWakeDestination', () => {
-    it.each([
-      ['aido://feed?date=today', true],
-      ['aido-dev://feed?date=today', true],
-      ['aido://feed?date=today&action=add-todo', false],
-      ['aido://feed?date=2026-10-05', false],
-      ['aido://todo/12', false],
-    ])('Android가 앱을 깨우는 오늘 피드만 깨우기 목적지다(%s → %s)', (uri, expected) => {
-      // Given
-      const destination = parseWidgetNavigation(uri);
-
-      // When
-      const isWake =
-        destination != null && WidgetNavigationDestinationPolicy.isWakeDestination(destination);
-
-      // Then
-      expect(isWake).toBe(expected);
-    });
-  });
 });

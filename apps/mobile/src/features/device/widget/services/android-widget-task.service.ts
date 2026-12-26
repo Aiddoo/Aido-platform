@@ -12,6 +12,7 @@ import { parseWidgetNavigation } from '../apis/widget-navigation.mapper';
 import {
   ANDROID_WIDGET_DEFINITIONS,
   ANDROID_WIDGET_NAVIGATION_ACTION,
+  ANDROID_WIDGET_WAKE_PATH,
 } from '../constants/widget.constants';
 import { WidgetNavigationDestinationPolicy } from '../domains/widget-navigation-destination.model';
 import type { WidgetNavigationRepository } from '../repositories/widget-navigation.repository';
@@ -74,25 +75,24 @@ export class AndroidWidgetTaskService {
     if (!destination) {
       return;
     }
-    const hasOwner = typeof userId === 'string' && userId.length > 0;
+    const { protocol } = new URL(uri);
 
-    if (hasOwner) {
-      const stored = this.#ports.navigationRepository.save({
-        id: this.#ports.createCommandId(),
-        uri,
-        userId,
-        createdAt: this.#ports.now(),
-      });
-      if (!stored) {
-        return;
+    if (typeof userId !== 'string' || userId.length === 0) {
+      if (WidgetNavigationDestinationPolicy.canOpenWithoutOwner(destination)) {
+        await this.#ports.openApp(`${protocol}//feed?date=today`);
       }
-    } else if (!WidgetNavigationDestinationPolicy.canOpenWithoutOwner(destination)) {
       return;
     }
 
-    // 켜져 있는 앱은 저장된 명령을 구독해 직접 옮긴다. 꺼져 있거나 계정이 없으면 피드로 앱을 연다
-    if (!hasOwner || !this.#ports.isAppActive()) {
-      await this.#ports.openApp(`${new URL(uri).protocol}//feed?date=today`);
+    const isStored = this.#ports.navigationRepository.save({
+      id: this.#ports.createCommandId(),
+      uri,
+      userId,
+      createdAt: this.#ports.now(),
+    });
+    // 이동은 앱이 저장된 목적지를 읽어 한다. 뒤에 있거나 꺼진 앱은 앞으로 부르기만 한다
+    if (isStored && !this.#ports.isAppActive()) {
+      await this.#ports.openApp(`${protocol}//${ANDROID_WIDGET_WAKE_PATH}`);
     }
   };
 }
