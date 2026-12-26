@@ -96,7 +96,12 @@ export function FriendList() {
     isFetchNextPageError,
     fetchNextPage,
   });
-  const reorderFriend = useMutation(useReorderFriendMutationOptions());
+  // `useMutation`이 주는 객체는 렌더마다 새것이라 통째로 쓰면 옮기는 함수를 받는 모든 줄이 다시 그려진다
+  const {
+    mutate: reorderFriend,
+    isPending: isReordering,
+    error: reorderError,
+  } = useMutation(useReorderFriendMutationOptions());
   const removeFriend = useConfirmRemoveFriend();
   const [isEditing] = useFriendListIsEditing();
   const queryClient = useQueryClient();
@@ -108,11 +113,11 @@ export function FriendList() {
   const { moveItem, ...reorderableList } = useReorderableList({
     items: friends,
     updatedAt: dataUpdatedAt,
-    isPending: reorderFriend.isPending,
-    error: reorderFriend.error,
+    isPending: isReordering,
+    error: reorderError,
     getItemId: (friend) => friend.followId,
     onReorder: ({ instruction: { movedId, targetId: targetFollowId, position } }) => {
-      reorderFriend.mutate({
+      reorderFriend({
         followId: movedId,
         input: { targetFollowId, position },
       });
