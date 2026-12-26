@@ -484,7 +484,9 @@ function DayChoice({ role, label, dayOfWeek, isSelected, onPress, children }: Da
       onPress={onPress}
       className="h-11 flex-1 items-center justify-center"
     >
+      {/* 바탕이 나중에 붙어도 둥글게 처음부터 뷰로 둔다(Android) */}
       <Box
+        collapsable={false}
         className={cn(
           'size-10 items-center justify-center rounded-full',
           role === 'checkbox' && 'bg-default',

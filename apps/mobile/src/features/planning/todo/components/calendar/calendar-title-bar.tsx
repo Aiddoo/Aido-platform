@@ -352,7 +352,9 @@ function CalendarViewModeTrigger({ children, ...props }: CalendarViewModeTrigger
     >
       {({ isSelected }) => (
         // 저장된 보기로 앱을 켜면 Tabs.Indicator가 그려지지 않을 때가 있어 선택 배경을 칸에도 둔다
+        // 바탕이 나중에 붙어도 둥글게 처음부터 뷰로 둔다(Android)
         <Box
+          collapsable={false}
           style={{ minHeight: VIEW_TAB_HEIGHT }}
           className={cn(
             'min-w-9 items-center justify-center rounded-full px-2',

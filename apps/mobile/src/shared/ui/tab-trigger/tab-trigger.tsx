@@ -52,7 +52,9 @@ export function PillTabTrigger({ children, count, className, ...props }: PillTab
 /** 누르는 자리(44)보다 낮은 36짜리 알약. 고른 바탕을 `Tabs.Indicator` 대신 여기서 칠해 재기 전 첫 프레임에도 보인다 */
 function Pill({ isSelected, children }: { isSelected: boolean; children: ReactNode }) {
   return (
+    // 바탕이 나중에 붙어도 둥글게 처음부터 뷰로 둔다(Android)
     <HStack
+      collapsable={false}
       align="center"
       gap={4}
       className={cn('min-h-9 rounded-full px-3.5', isSelected && 'bg-default')}
