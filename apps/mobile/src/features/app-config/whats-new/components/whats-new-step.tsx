@@ -4,7 +4,7 @@ import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  ArrowRightIcon,
+  ListRow,
   Box,
   H3,
   HStack,
@@ -200,7 +200,6 @@ function WhatsNewStepFeatureCard({
   className,
   ...pressableProps
 }: FeatureCardProps) {
-  const fontScaledSize = useFontScaledSize();
   const handlePress = useSingleTap(onPress);
 
   return (
@@ -220,11 +219,7 @@ function WhatsNewStepFeatureCard({
             {description}
           </WordWrapText>
         </VStack>
-        <ArrowRightIcon
-          width={fontScaledSize(16)}
-          height={fontScaledSize(16)}
-          colorClassName="text-outline"
-        />
+        <ListRow.Arrow />
       </HStack>
     </PressableFeedback>
   );

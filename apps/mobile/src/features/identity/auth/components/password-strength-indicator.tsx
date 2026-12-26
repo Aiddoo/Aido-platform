@@ -5,7 +5,7 @@ import {
 } from '@aido/api/vocabulary';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { CheckmarkIcon, HStack, InfoIcon, Text, VStack } from '@src/shared/ui';
+import { CheckIcon, HStack, InfoIcon, Text, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 
 import { getPasswordRuleChecks } from '../utils/password-rules.view-model';
@@ -40,7 +40,7 @@ function RuleItem({ isSatisfied, label }: { isSatisfied: boolean; label: string 
 
   return (
     <HStack gap={4} className="items-center">
-      <CheckmarkIcon
+      <CheckIcon
         colorClassName={cn('text-outline', isSatisfied && 'text-foreground')}
         width={fontScaledSize(14)}
         height={fontScaledSize(14)}

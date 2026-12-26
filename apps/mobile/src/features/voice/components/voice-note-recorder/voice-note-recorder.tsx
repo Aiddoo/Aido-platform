@@ -747,6 +747,7 @@ function useRecordClose({
       title: t('record.leaveTitle'),
       description: isUnsaved ? t('record.leaveUnsavedDescription') : t('record.leaveDescription'),
       confirmLabel: t('record.leaveConfirm'),
+      confirmVariant: isUnsaved ? 'danger' : 'primary',
       cancelLabel: isUnsaved ? t('record.leaveUnsavedCancel') : t('record.leaveCancel'),
     });
     if (!isConfirmed) {

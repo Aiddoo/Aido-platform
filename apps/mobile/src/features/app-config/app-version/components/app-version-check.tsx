@@ -2,13 +2,7 @@ import { useApplicationMetadata } from '@src/bootstrap/providers/di-context';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  ArrowRightIcon,
-  HStack,
-  SettingsListGroup,
-  Text,
-  useConfirmBottomSheet,
-} from '@src/shared/ui';
+import { ListRow, HStack, SettingsListGroup, Text, useConfirmBottomSheet } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
 import { onlineManager, useMutation, useQuery } from '@tanstack/react-query';
 import { Spinner } from 'heroui-native';
@@ -82,11 +76,7 @@ export function AppVersionCheck(props: AppVersionCheckProps) {
             <Text size="b3" color="muted" numberOfLines={1}>
               {installation.currentVersion}
             </Text>
-            {query.isFetching ? (
-              <Spinner size="sm" color={spinnerColor} />
-            ) : (
-              <ArrowRightIcon colorClassName="text-muted" />
-            )}
+            {query.isFetching ? <Spinner size="sm" color={spinnerColor} /> : <ListRow.Arrow />}
           </HStack>
         }
       />

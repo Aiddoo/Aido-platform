@@ -2,7 +2,7 @@ import { useMyMascotCoat } from '@src/features/identity/user/hooks/use-my-mascot
 import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  CheckmarkIcon,
+  CheckIcon,
   IconCircle,
   Mascot,
   MicIcon,
@@ -73,7 +73,7 @@ export function QuickVoiceButton({ action, onLongPress, ...props }: QuickVoiceBu
         icon={match(action)
           .with('listen', () => <QuickVoiceButton.Icon Icon={MicIcon} />)
           .with('stop', () => <QuickVoiceButton.Icon Icon={StopIcon} />)
-          .with('finish', () => <QuickVoiceButton.Icon Icon={CheckmarkIcon} />)
+          .with('finish', () => <QuickVoiceButton.Icon Icon={CheckIcon} />)
           .with(null, () => <QuickVoiceButton.Icon Icon={PawIcon} />)
           .exhaustive()}
       />

@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 
 import { Box } from '../box/box';
-import { CheckmarkIcon } from '../icon/icons';
+import { CheckIcon } from '../icon/icons';
 import { getAvatarRecyclingKey } from './get-avatar-recycling-key';
 
 interface AvatarProps extends AvatarRootProps {
@@ -65,7 +65,7 @@ Avatar.Image = AvatarImage;
 function SelectedBadge() {
   return (
     <Box className="absolute -top-1 -right-1 z-10 h-6 w-6 items-center justify-center rounded-full bg-accent">
-      <CheckmarkIcon width={14} height={14} colorClassName="text-accent-foreground" />
+      <CheckIcon width={14} height={14} colorClassName="text-accent-foreground" />
     </Box>
   );
 }

@@ -1,6 +1,6 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { CheckmarkIcon, H3, HStack, Mascot, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { CheckIcon, H3, HStack, Mascot, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Separator, Surface } from 'heroui-native';
 import { match } from 'ts-pattern';
@@ -156,7 +156,7 @@ function Benefit({ label, amount }: { label: string; amount?: string }) {
 
   return (
     <HStack gap={10} align="center" className="min-h-10 py-1.5">
-      <CheckmarkIcon
+      <CheckIcon
         width={fontScaledSize(16)}
         height={fontScaledSize(16)}
         colorClassName="text-accent"

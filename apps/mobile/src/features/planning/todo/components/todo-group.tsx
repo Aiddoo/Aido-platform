@@ -13,21 +13,16 @@ import {
   useReorderableList,
 } from '@src/shared/hooks/use-reorderable-list';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, HStack, IconButton, PlusIcon, Text, TextSkeleton } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
+import { Box, HStack, IconButton, PlusIcon, Text, TextSkeleton, LiftedRow } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { range, take } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import { useDeferredValue, useEffect, useEffectEvent, useState } from 'react';
-import {
-  NestedReorderableList,
-  useIsActive,
-  useReorderableDrag,
-} from 'react-native-reorderable-list';
+import { NestedReorderableList, useReorderableDrag } from 'react-native-reorderable-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LIFTED_ROW_ANIMATIONS, TODO_FIRST_LINE_HEIGHT_PT } from '../constants/todo-row.constants';
+import { TODO_FIRST_LINE_HEIGHT_PT } from '../constants/todo-row.constants';
 import type { TodoCategoryGroup } from '../domains/todo-list.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useVisibleTodos } from '../hooks/use-visible-todos';
@@ -116,11 +111,9 @@ export function TodoGroup({ group, date, initialRowCount, onRowHeldChange }: Tod
           {...reorderableList}
           // 켜지 않으면 React Native가 렌더마다 행 함수를 새로 만들어 모든 행이 다시 그려진다
           strictMode
-          shouldUpdateActiveItem
           scrollEnabled={false}
           // 탭 막대에 가린 자리까지 끌지 않아도 스크롤이 시작된다
           autoscrollThresholdOffset={{ end: tabBarInset }}
-          cellAnimations={LIFTED_ROW_ANIMATIONS}
           initialNumToRender={drawnTodos.length}
           keyExtractor={(todo) => String(todo.id)}
           renderItem={({ item, index }) => (
@@ -286,12 +279,10 @@ function DraggableTodoRow({
   onMove,
 }: DraggableTodoRowProps) {
   const drag = useReorderableDrag();
-  const isHeld = useIsActive();
   const moveActions = useMoveItemActions({ id: todo.id, isFirst, isLast, onMove });
 
   return (
-    // 집은 줄은 열린 하위 할 일까지 흰 종이로 덮어 지나가는 줄과 겹쳐 보이지 않는다
-    <Box className={cn(isHeld && 'rounded-field bg-background')}>
+    <LiftedRow>
       {/* 받은 값을 하나씩 적어야 바뀐 것이 없는 줄이 다시 그려지지 않는다 */}
       <MyTodoRow
         todo={todo}
@@ -302,6 +293,6 @@ function DraggableTodoRow({
         onLongPress={drag}
         moveActions={moveActions}
       />
-    </Box>
+    </LiftedRow>
   );
 }

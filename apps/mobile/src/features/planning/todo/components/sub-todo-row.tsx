@@ -4,9 +4,8 @@ import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import type { MovedPosition, MoveOffset } from '@src/shared/hooks/use-reorderable-list';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, IconButton, MoreIcon, PlusIcon, Text, ThreadLine } from '@src/shared/ui';
+import { Box, IconButton, LiftedRow, MoreIcon, PlusIcon, Text, ThreadLine } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
-import { cn } from '@src/shared/utils/cn';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useIsActive, useReorderableDrag } from 'react-native-reorderable-list';
@@ -84,7 +83,7 @@ export function SubTodoRow({
   ];
 
   return (
-    <Box className={cn(isHeld && 'bg-background')}>
+    <LiftedRow>
       {!isHeld && (
         <ThreadLine.Branch
           x={x}
@@ -127,7 +126,7 @@ export function SubTodoRow({
         onLongPress={drag}
         isDisabled={isOptimistic}
       />
-    </Box>
+    </LiftedRow>
   );
 }
 

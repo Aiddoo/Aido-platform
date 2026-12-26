@@ -101,7 +101,6 @@ export {
   ChatBubbleIcon,
   CheckIcon,
   ChecklistIcon,
-  CheckmarkIcon,
   ClockIcon,
   CloseIcon,
   CopyIcon,
@@ -142,6 +141,7 @@ export { InfiniteList, InfiniteListFooter } from './infinite-list/infinite-list'
 export { useFetchNextPage } from './infinite-list/use-fetch-next-page';
 export { InlineAlert } from './inline-alert/inline-alert';
 export { Input } from './input/input';
+export { LiftedRow } from './lifted-row/lifted-row';
 export { ListRow, type ListRowProps } from './list-row/list-row';
 export { Mascot, type MascotCoat } from './mascot/mascot';
 export { Meter } from './meter/meter';

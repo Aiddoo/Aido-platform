@@ -1,13 +1,11 @@
 import { useTrack } from '@src/shared/analytics';
 import { formatDateKeyRange, formatIsoWeekLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  ArrowRightIcon,
   Button,
   HStack,
   InfiniteList,
@@ -92,7 +90,6 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
   const router = useRouter();
   const openSheet = useOpenSheet();
   const { trackEvent } = useTrack();
-  const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
   const badgeType = WeeklyAchievementPolicy.getBadgeType(achievement);
@@ -162,11 +159,7 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
               <Text size="b3" color="accent" weight="semibold">
                 {formatPercent(achievement.completionRate, dateFormatContext.locale)}
               </Text>
-              <ArrowRightIcon
-                width={fontScaledSize(16)}
-                height={fontScaledSize(16)}
-                colorClassName="text-muted"
-              />
+              <ListRow.Arrow />
             </HStack>
           }
           verticalPadding="medium"
