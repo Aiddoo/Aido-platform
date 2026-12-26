@@ -36,6 +36,7 @@ import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { noop } from 'es-toolkit';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { State } from 'react-native-gesture-handler';
@@ -1020,7 +1021,10 @@ describe('TodoDetailRoute', () => {
       await fireEvent.press(screen.getByTestId(`todo-comment-more-${COMMENT_ID}`));
       const deleteItem = await screen.findByTestId('todo-comment-delete');
       await layoutOpenMenu({ x: 0, y: 240, width: 200, height: 160 });
-      await fireEvent.press(deleteItem);
+      await act(async () => {
+        // 메뉴 누름은 확인 시트의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
+        fireEvent.press(deleteItem).catch(noop);
+      });
       await screen.findByText('댓글을 삭제할까요?');
       const confirm = screen.getAllByRole('button', { name: '삭제' }).at(-1);
       if (confirm == null) {
