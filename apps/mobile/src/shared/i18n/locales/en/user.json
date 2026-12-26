@@ -33,6 +33,7 @@
     "action": "Sign out",
     "confirmTitle": "Sign out?"
   },
+  "voiceNoteRemovalNotice": "Recordings and summaries on this phone will be deleted",
   "withdraw": {
     "action": "Delete account",
     "confirmTitle": "Delete your account?",
