@@ -374,7 +374,7 @@ describe('FeedScreen', () => {
       await renderFeed({
         params: { friendId: FRIEND_ID },
         server: {
-          get: { ...FRIEND_SERVER, [FRIEND_COMPLETIONS_PATH]: createTodayCompletions(1) },
+          get: { ...FRIEND_SERVER, [FRIEND_COMPLETIONS_PATH]: createDayCompletions(TODAY, 1) },
         },
       });
 
