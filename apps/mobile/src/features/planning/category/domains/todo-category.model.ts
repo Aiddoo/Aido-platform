@@ -1,8 +1,10 @@
-import { TODO_CATEGORY_ICONS } from '@aido/api/vocabulary';
+import { TODO_CATEGORY_ICONS, type TodoCategoryIcon } from '@aido/api/vocabulary';
 import { isOptimisticId } from '@src/shared/domains/optimistic-id.model';
 import { canReorderItems } from '@src/shared/domains/reorderable-list.model';
 import { minBy } from 'es-toolkit';
 import { z } from 'zod';
+
+import { getSuggestedCategoryIcon } from './category-icon.model';
 
 // 임시 행은 음수 id라 id를 양수로 막지 않는다
 export const todoCategorySchema = z.object({
@@ -22,6 +24,7 @@ export const todoCategorySummarySchema = todoCategorySchema.pick({
   color: true,
   icon: true,
 });
+type TodoCategorySummary = z.infer<typeof todoCategorySummarySchema>;
 
 /** 이름 찾기. 이름 어디에든 들어 있으면 남기고 앞뒤 공백·대소문자는 가리지 않는다. 빈 검색어는 모두 남긴다 */
 export function filterByName(category: TodoCategory, query: string): boolean {
@@ -30,6 +33,11 @@ export function filterByName(category: TodoCategory, query: string): boolean {
 }
 
 export const TodoCategoryPolicy = {
+  // 아직 고르지 않은 카테고리는 이름에 어울리는 그림이다
+  getIcon(category: TodoCategorySummary): TodoCategoryIcon {
+    return category.icon ?? getSuggestedCategoryIcon(category.name);
+  },
+
   // 목록에서 사라졌으면(삭제된 뒤) null
   findCategory<T extends TodoCategory>(categories: readonly T[], categoryId: number): T | null {
     return categories.find((category) => category.id === categoryId) ?? null;

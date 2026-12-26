@@ -1,8 +1,8 @@
 import type { TodoCategoryIcon } from '@aido/api/vocabulary';
 import { ScallopedShape } from '@src/shared/ui';
+import { getInkColor } from '@src/shared/utils/ink-color';
 import { G, Path } from 'react-native-svg';
 
-import { getCategoryIconColor } from '../utils/category-color.view-model';
 import {
   CATEGORY_ICON_PATHS,
   CATEGORY_ICON_VIEW_SIZE,
@@ -22,7 +22,7 @@ interface CategoryIconProps {
 
 /** 카테고리 색을 채운 물결 도장 위의 그림 하나. 장식이라 이름은 옆 글자나 버튼이 말한다 */
 export function CategoryIcon({ icon, color, size = 'md' }: CategoryIconProps) {
-  const paints = { ink: getCategoryIconColor(color), hole: color };
+  const paints = { ink: getInkColor(color), hole: color };
   const paths: readonly CategoryIconPath[] = CATEGORY_ICON_PATHS[icon];
 
   return (

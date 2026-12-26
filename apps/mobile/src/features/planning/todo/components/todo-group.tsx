@@ -1,7 +1,6 @@
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import type { TodoCategoryWithCount } from '@src/features/planning/category/domains/todo-categories.model';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
-import { getCategoryIcon } from '@src/features/planning/category/utils/category-icon.view-model';
 import type { DateKey } from '@src/shared/date/date-key';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useIsScreenReaderEnabled } from '@src/shared/hooks/use-is-screen-reader-enabled';
@@ -220,7 +219,7 @@ function TodoGroupHeader({ category, date, totalCount, completedCount }: TodoGro
     <HStack align="center" className="pl-1" style={{ minHeight: TODO_FIRST_LINE_HEIGHT_PT.md }}>
       <IconButton
         accessibilityLabel={t('list.editCategory', { name: category.name })}
-        icon={<CategoryIcon icon={getCategoryIcon(category)} color={category.color} />}
+        icon={<CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />}
         isDisabled={isOptimistic}
         onPress={() =>
           push({
@@ -282,7 +281,7 @@ function TodoGroupLoading({ rowCount, category }: TodoGroupLoadingProps) {
           </>
         ) : (
           <>
-            <CategoryIcon icon={getCategoryIcon(category)} color={category.color} />
+            <CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />
             <Text size="b1" weight="bold" numberOfLines={1} className="shrink">
               {category.name}
             </Text>

@@ -1,8 +1,8 @@
 import type { TodoPriority } from '@aido/api/vocabulary';
-import { getCategoryIconColor } from '@src/features/planning/category/utils/category-color.view-model';
 import { type EffectLevel, useEffectLevel } from '@src/shared/hooks/use-effect-level';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { Box, PawIcon, ScallopedShape } from '@src/shared/ui';
+import { getInkColor } from '@src/shared/utils/ink-color';
 import { range } from 'es-toolkit';
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -98,7 +98,7 @@ export function TodoStamp({
               <Path
                 d={CHECK.d}
                 fill="none"
-                stroke={getCategoryIconColor(stampColor)}
+                stroke={getInkColor(stampColor)}
                 strokeWidth={CHECK.width}
                 strokeLinecap="round"
                 strokeLinejoin="round"

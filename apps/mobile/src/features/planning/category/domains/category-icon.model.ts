@@ -1,7 +1,5 @@
 import type { TodoCategoryIcon } from '@aido/api/vocabulary';
 
-import type { TodoCategory } from '../domains/todo-category.model';
-
 /** 이름에 들어 있는 말로 고르는 그림. 먼저 맞는 줄을 쓰므로 '집안일'은 '집'보다, '약속'은 '약'보다 앞에 둔다 */
 const ICONS_BY_NAME: readonly { icon: TodoCategoryIcon; name: RegExp }[] = [
   {
@@ -27,9 +25,4 @@ const DEFAULT_ICON: TodoCategoryIcon = 'bone';
 /** 이름에 어울리는 그림. 맞는 말이 없으면 생선뼈다 */
 export function getSuggestedCategoryIcon(name: string): TodoCategoryIcon {
   return ICONS_BY_NAME.find((candidate) => candidate.name.test(name))?.icon ?? DEFAULT_ICON;
-}
-
-/** 화면에 그릴 그림. 아직 고르지 않은 카테고리는 이름에 어울리는 그림을 보인다 */
-export function getCategoryIcon(category: Pick<TodoCategory, 'name' | 'icon'>): TodoCategoryIcon {
-  return category.icon ?? getSuggestedCategoryIcon(category.name);
 }

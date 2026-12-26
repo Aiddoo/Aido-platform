@@ -8,7 +8,7 @@ const WHITE = '#ffffff';
 /** 흰 그림이 이보다 흐리게 보이는 바탕에서는 어두운 그림을 쓴다. 노랑·연두·연분홍이 걸린다 */
 const MIN_WHITE_CONTRAST = 1.95;
 /** 어두운 그림의 밝기. 바탕과 같은 색을 이만큼만 남긴다 */
-const DARK_ICON_LIGHTNESS = 0.3;
+const DARK_INK_LIGHTNESS = 0.3;
 
 function toChannels(color: string): readonly number[] | null {
   const channels = HEX_COLOR.exec(color)?.slice(1);
@@ -28,13 +28,13 @@ function getContrastWithWhite(channels: readonly number[]): number {
   return 1.05 / (luminance + 0.05);
 }
 
-/** 카테고리 색을 채운 바탕 위의 그림과 체크 색. 흰색이 묻히는 밝은 색에서는 같은 색의 어두운 톤이다 */
-export function getCategoryIconColor(categoryColor: string): string {
-  const channels = toChannels(categoryColor);
+/** 사용자가 고른 색(HEX)을 채운 바탕 위의 그림과 체크 색. 흰색이 묻히는 밝은 색에서는 같은 색의 어두운 톤이다 */
+export function getInkColor(backgroundColor: string): string {
+  const channels = toChannels(backgroundColor);
   if (channels == null || MIN_WHITE_CONTRAST <= getContrastWithWhite(channels)) {
     return WHITE;
   }
 
-  const darkChannels = channels.map((channel) => Math.round(channel * DARK_ICON_LIGHTNESS));
+  const darkChannels = channels.map((channel) => Math.round(channel * DARK_INK_LIGHTNESS));
   return `rgb(${darkChannels.join(', ')})`;
 }
