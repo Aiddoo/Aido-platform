@@ -18,8 +18,8 @@
     "statAverage": "Average",
     "perfectCount_one": "{{count}} time",
     "perfectCount_other": "{{count}} times",
-    "streakWeeks_one": "{{count}} week",
-    "streakWeeks_other": "{{count}} weeks",
+    "streakWeeks_one": "{{count}} wk",
+    "streakWeeks_other": "{{count}} wks",
     "eyebrow": "WEEKLY BADGE",
     "weekWithPeriod": "{{weekLabel}} ({{period}})"
   },
