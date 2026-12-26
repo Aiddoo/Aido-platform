@@ -32,7 +32,7 @@ export function QueryErrorFallback({
   reset,
   title,
   onInquiry,
-  button = <QueryErrorActions testID="query-error-retry" onRetry={reset} onInquiry={onInquiry} />,
+  button,
   ...props
 }: QueryErrorFallbackProps) {
   const { t } = useTranslation('common');
@@ -42,7 +42,11 @@ export function QueryErrorFallback({
     <Result
       pose="disconnected"
       title={title ?? t('errorBoundary.loadFailed')}
-      button={button}
+      button={
+        button ?? (
+          <QueryErrorActions testID="query-error-retry" onRetry={reset} onInquiry={onInquiry} />
+        )
+      }
       {...props}
     />
   );
