@@ -1,4 +1,5 @@
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useMyMascotCoat } from '@src/features/identity/user/hooks/use-my-mascot-coat';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import { useToggleTodoWithReviewMutationOptions } from '@src/features/planning/todo/hooks/use-toggle-todo-with-review-mutation-options';
 import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
@@ -17,15 +18,13 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
-  BottomSheet,
-  Box,
-  Button,
   H4,
   HStack,
   IconButton,
+  Mascot,
   MoreIcon,
-  QueryErrorFallback,
   type QueryErrorFallbackProps,
+  Result,
   Spacing,
   Text,
   TextButton,
@@ -33,14 +32,19 @@ import {
   VStack,
   WordWrapText,
 } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useMutation, useQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { mapValues } from 'es-toolkit';
 import { useRouter } from 'expo-router';
-import { Surface } from 'heroui-native';
-import { type ReactNode, useState } from 'react';
+import { Separator } from 'heroui-native';
+import { Fragment, type ReactNode, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { toWeatherBriefingTodo } from '../apis/weather-briefing.mapper';
+import {
+  HEAT_TEXT_CLASS,
+  PRECIPITATION_CHANCE_TEXT_CLASS,
+} from '../constants/weather-colors.constants';
 import { useTemperatureUnit } from '../hooks/use-temperature-unit';
 import { useWeatherOpenKey } from '../hooks/use-weather-entry-params';
 import { useGetWeatherReportQueryOptions, WeatherReportSelect } from '../queries/weather.queries';
@@ -54,6 +58,8 @@ import {
   getBriefingView,
 } from '../utils/weather-briefing.view-model';
 import { formatTemperature } from '../utils/weather-temperature.view-model';
+import { SkyButton } from './sky-button';
+import { WeatherCard } from './weather-card';
 import { WeatherIcon } from './weather-icon';
 
 const FORECAST_ICON_SIZE = 24;
@@ -135,30 +141,30 @@ function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
   };
 
   return (
-    <BriefingPaper>
-      <VStack gap={2} className="px-5">
-        <H4 align="center" accessibilityLabel={t('briefing.headingLabel', { headline })}>
+    <WeatherCard className="gap-0 p-4">
+      <BriefingHeadline>
+        <H4 color="onSky" accessibilityLabel={t('briefing.headingLabel', { headline })}>
           {headline}
         </H4>
         {view.body != null && (
-          <WordWrapText size="b3" color="muted" align="center">
+          <WordWrapText size="b3" className="text-on-sky/80">
             {translate(view.body)}
           </WordWrapText>
         )}
-      </VStack>
+      </BriefingHeadline>
 
       {visibleRows.length > 0 && (
-        <>
-          <Spacing size={12} />
-          <VStack>
-            {visibleRows.map((row) => (
-              <WeatherBriefing.Item key={row.todo.todoId} row={row} />
-            ))}
-          </VStack>
-        </>
+        <VStack className="mt-3">
+          {visibleRows.map((row) => (
+            <Fragment key={row.todo.todoId}>
+              <Separator thickness={0.5} className="bg-on-sky/[0.18]" />
+              <WeatherBriefing.Item row={row} />
+            </Fragment>
+          ))}
+        </VStack>
       )}
       {hiddenCount > 0 && (
-        <TextButton className="min-h-11 self-center" onPress={showHiddenTodos}>
+        <TextButton tone="onSky" className="min-h-11 self-center" onPress={showHiddenTodos}>
           {t('briefing.more', { count: hiddenCount })}
         </TextButton>
       )}
@@ -166,21 +172,19 @@ function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
       {action != null && (
         <>
           <Spacing size={12} />
-          <Box className="px-4">
-            {match(action)
-              .with({ kind: 'reschedule' }, (reschedule) => (
-                <Button onPress={() => openReschedule(reschedule)}>
-                  {translate(reschedule.label)}
-                </Button>
-              ))
-              .with({ kind: 'suggestTodo' }, (suggestTodo) => (
-                <SuggestTodoButton action={suggestTodo} />
-              ))
-              .exhaustive()}
-          </Box>
+          {match(action)
+            .with({ kind: 'reschedule' }, (reschedule) => (
+              <SkyButton onPress={() => openReschedule(reschedule)}>
+                {translate(reschedule.label)}
+              </SkyButton>
+            ))
+            .with({ kind: 'suggestTodo' }, (suggestTodo) => (
+              <SuggestTodoButton action={suggestTodo} />
+            ))
+            .exhaustive()}
         </>
       )}
-    </BriefingPaper>
+    </WeatherCard>
   );
 }
 WeatherBriefing.Contents = WeatherBriefingContents;
@@ -207,7 +211,6 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
   const forecast = (
     <HStack gap={4} align="center">
       <WeatherIcon
-        variant="paper"
         condition={row.condition}
         isDaylight={todo.hour.isDaylight}
         width={fontScaledSize(FORECAST_ICON_SIZE)}
@@ -216,12 +219,14 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
       <Text
         size="b3"
         weight="bold"
-        color={match(row.hazard)
-          .with('wet', () => 'info' as const)
-          .with('heat', () => 'danger' as const)
-          .with(null, () => 'default' as const)
-          .exhaustive()}
-        className="tabular-nums"
+        className={cn(
+          'tabular-nums',
+          match(row.hazard)
+            .with('wet', () => PRECIPITATION_CHANCE_TEXT_CLASS)
+            .with('heat', () => HEAT_TEXT_CLASS)
+            .with(null, () => 'text-on-sky')
+            .exhaustive(),
+        )}
       >
         {value}
       </Text>
@@ -238,9 +243,10 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
       })}
       accessibilityHint={t('todo:actions.more')}
       onPress={openActions}
-      className="pr-1.5 pl-4"
+      className="py-1"
       left={
         <TodoRow.Checkbox
+          tone="onSky"
           accessibilityLabel={todo.title}
           color={todo.category.color}
           isSelected={todo.completed}
@@ -256,12 +262,18 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
       }
       contents={
         <>
-          <TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>
-          <Text size="b4" color="muted" className="tabular-nums">
+          <TodoRow.Label
+            isCompleted={todo.completed}
+            className={cn('text-on-sky', todo.completed && 'text-on-sky/60')}
+          >
+            {todo.title}
+          </TodoRow.Label>
+          <Text size="b4" className="text-on-sky/75 tabular-nums">
             {row.isAdviceShown ? `${time} · ${advice}` : time}
           </Text>
           {todo.subTodoProgress != null && (
             <TodoRow.Progress
+              tone="onSky"
               value={todo.subTodoProgress.completed}
               total={todo.subTodoProgress.total}
               color={todo.category.color}
@@ -279,7 +291,7 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
               <MoreIcon
                 width={fontScaledSize(MORE_ICON_SIZE)}
                 height={fontScaledSize(MORE_ICON_SIZE)}
-                colorClassName="text-muted"
+                colorClassName="text-on-sky/60"
               />
             }
             onPress={openActions}
@@ -291,24 +303,35 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
 }
 WeatherBriefing.Item = WeatherBriefingItem;
 
-/** 받은 뒤와 같은 종이와 제목 자리를 잡는다. 할 일이 몇 개인지는 받아야 안다 */
+/** 받은 뒤와 같은 카드와 제목 자리를 잡는다. 할 일이 몇 개인지는 받아야 안다 */
 function WeatherBriefingLoading() {
   return (
-    <BriefingPaper>
-      <TextSkeleton size="t3" className="w-52 self-center" />
-    </BriefingPaper>
+    <WeatherCard className="gap-0 p-4">
+      <BriefingHeadline>
+        <TextSkeleton size="t3" className="w-40 opacity-40" />
+      </BriefingHeadline>
+    </WeatherCard>
   );
 }
 WeatherBriefing.Loading = WeatherBriefingLoading;
 
 /** 오늘 할 일을 받지 못해도 날씨는 그대로 보이도록 브리핑 자리에서만 다시 시도를 안내한다. */
 function WeatherBriefingError({ reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation('weather');
+  const { t } = useTranslation(['weather', 'common']);
 
   return (
-    <Surface className="bg-overlay p-0">
-      <QueryErrorFallback placement="inline" title={t('briefing.loadFailed')} reset={reset} />
-    </Surface>
+    <WeatherCard>
+      <Result
+        placement="inline"
+        tone="onSky"
+        title={t('weather:briefing.loadFailed')}
+        button={
+          <SkyButton size="md" testID="query-error-retry" onPress={reset}>
+            {t('common:actions.retry')}
+          </SkyButton>
+        }
+      />
+    </WeatherCard>
   );
 }
 WeatherBriefing.Error = WeatherBriefingError;
@@ -319,14 +342,17 @@ function WeatherBriefingEmpty() {
 }
 WeatherBriefing.Empty = WeatherBriefingEmpty;
 
-/** 하늘 위에 놓인 쪽지. 묻는 시트처럼 회원이 고른 고양이가 맨 위에 앉고, 불러오는 동안에도 자리를 지킨다 */
-function BriefingPaper({ children }: { children: ReactNode }) {
+/** 카드의 첫머리. 회원이 고른 고양이가 글 오른쪽에 앉고, 불러오는 동안에도 자리를 지킨다 */
+function BriefingHeadline({ children }: { children: ReactNode }) {
+  const coat = useMyMascotCoat();
+
   return (
-    <Surface className="gap-0 bg-overlay px-0 pt-4 pb-4">
-      <BottomSheet.Decoration />
-      <Spacing size={8} />
-      {children}
-    </Surface>
+    <HStack gap={12} align="center">
+      <VStack flex={1} gap={4}>
+        {children}
+      </VStack>
+      <Mascot pose="holding" coat={coat} className="h-16" />
+    </HStack>
   );
 }
 
@@ -351,7 +377,7 @@ function SuggestTodoButton({ action }: { action: SuggestTodoAction }) {
     });
   };
 
-  return <Button onPress={openTodoCreate}>{translate(action.label)}</Button>;
+  return <SkyButton onPress={openTodoCreate}>{translate(action.label)}</SkyButton>;
 }
 
 function useOpenReschedule() {

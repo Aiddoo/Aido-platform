@@ -1,13 +1,10 @@
 import { useTrackView } from '@src/shared/analytics';
 import { useTranslation } from '@src/shared/i18n';
-import type { Button } from '@src/shared/ui';
-import { type QueryErrorFallbackProps, Result, Text } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
+import { type QueryErrorFallbackProps, Result } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { type ComponentProps, type ReactNode, Suspense } from 'react';
 import { match, P } from 'ts-pattern';
 
-import { LIGHT_BUTTON_TEXT_CLASS } from '../constants/weather-colors.constants';
 import {
   isLocationNotRegisteredError,
   isOfflineError,
@@ -20,6 +17,7 @@ import { useWeatherLocationRecovery } from '../hooks/use-weather-location-recove
 import { useGetWeatherReportQueryOptions } from '../queries/weather.queries';
 import { toWeatherReportFailedCause } from '../utils/weather-analytics';
 import { getLocationRecoveryCopy } from '../utils/weather-location-recovery.view-model';
+import { SkyButton } from './sky-button';
 import { WeatherHero } from './weather-hero';
 
 interface WeatherReportGateProps {
@@ -83,7 +81,11 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
     isWaitingForLocation ? null : { key: `${openKey}:${cause}`, params: { cause } },
   );
 
-  const retryButton = <SkyButton onPress={reset}>{t('common:actions.retry')}</SkyButton>;
+  const retryButton = (
+    <SkyButton size="md" onPress={reset}>
+      {t('common:actions.retry')}
+    </SkyButton>
+  );
 
   return match(error)
     .with(P.when(isLocationNotRegisteredError), () =>
@@ -134,29 +136,10 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
       title={t(copy.title)}
       description={t(copy.description)}
       button={
-        <SkyButton isDisabled={recovery.isFinding} onPress={handleRecover}>
+        <SkyButton size="md" isDisabled={recovery.isFinding} onPress={handleRecover}>
           {t(copy.action)}
         </SkyButton>
       }
     />
-  );
-}
-
-interface SkyButtonProps extends Omit<ComponentProps<typeof Button>, 'children' | 'className'> {
-  children: string;
-}
-
-/** 하늘은 테마와 상관없이 낮·밤으로 바뀌어 버튼은 늘 밝은 면에 어두운 글자다 */
-function SkyButton({ children, isDisabled = false, ...props }: SkyButtonProps) {
-  return (
-    <Result.Button className="bg-on-sky" isDisabled={isDisabled} {...props}>
-      <Text
-        size="b4"
-        weight="semibold"
-        className={cn(LIGHT_BUTTON_TEXT_CLASS, isDisabled && 'opacity-60')}
-      >
-        {children}
-      </Text>
-    </Result.Button>
   );
 }

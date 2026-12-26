@@ -93,6 +93,8 @@ interface TodoProgressProps {
   total: number;
   /** 할 일의 카테고리 색 */
   color?: string;
+  /** 날씨 하늘 위에서는 `onSky` */
+  tone?: 'neutral' | 'onSky';
 }
 
 /** 할 일 한 줄. 도장과 오른쪽 버튼은 제목 첫 줄에 맞고, 제목은 끝까지 줄을 바꾼다 */
@@ -174,13 +176,14 @@ TodoRow.Priority = TodoRowPriority;
 interface TodoRowCheckboxProps
   extends
     Omit<ComponentProps<typeof Checkbox>, 'children' | 'className'>,
-    Pick<ComponentProps<typeof TodoStamp>, 'color' | 'priority' | 'size'> {}
+    Pick<ComponentProps<typeof TodoStamp>, 'color' | 'priority' | 'size' | 'tone'> {}
 
 /** 누르면 완료 도장이 찍히는 칸. 도장보다 넓게 눌린다 */
 function TodoRowCheckbox({
   color,
   priority,
   size = 'md',
+  tone,
   isSelected,
   onSelectedChange,
   isDisabled,
@@ -198,7 +201,13 @@ function TodoRowCheckbox({
       onSelectedChange={onSelectedChange}
       isDisabled={isDisabled || onSelectedChange == null}
     >
-      <TodoStamp isDone={isSelected === true} color={color} priority={priority} size={size} />
+      <TodoStamp
+        isDone={isSelected === true}
+        color={color}
+        priority={priority}
+        size={size}
+        tone={tone}
+      />
     </Checkbox>
   );
 }
@@ -291,18 +300,20 @@ function TodoRowMetaLine({ todo, timeLabel, isReminderSilent, isExpanded }: Todo
 }
 TodoRow.MetaLine = TodoRowMetaLine;
 
-function TodoRowProgress({ value, total, color }: TodoProgressProps) {
+function TodoRowProgress({ value, total, color, tone = 'neutral' }: TodoProgressProps) {
+  const isOnSky = tone === 'onSky';
+
   return (
     <HStack gap={6} align="center">
       <Meter
         value={value}
         maximum={total}
         color={color}
-        className="w-10"
+        className={cn('w-10', isOnSky && 'bg-on-sky/20')}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       />
-      <Text size="e1" color="muted">
+      <Text size="e1" color={isOnSky ? 'onSky' : 'muted'}>
         {value}/{total}
       </Text>
     </HStack>

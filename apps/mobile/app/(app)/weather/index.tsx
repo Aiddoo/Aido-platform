@@ -80,6 +80,7 @@ export default function WeatherScreen() {
                 }
               >
                 <AdaptivePane
+                  hasDivider={false}
                   primary={
                     <WeatherScrollView>
                       <ReadableContent style={COLUMN_STYLE}>

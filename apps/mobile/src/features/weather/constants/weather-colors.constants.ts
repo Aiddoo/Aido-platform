@@ -13,6 +13,8 @@ export const ALERT_SURFACE_COLORS = {
 export const ALERT_GLYPH_COLORS = { triangle: '#FFC48F', mark: '#3A2210' } as const;
 
 export const PRECIPITATION_CHANCE_TEXT_CLASS = 'text-[#8FD0FF]';
+/** 하늘 위 글에서 더위를 알리는 살구색. 특보 그림과 같은 색이다 */
+export const HEAT_TEXT_CLASS = 'text-[#FFC48F]';
 export const TODO_DOT_COLOR = '#FF8A65';
 
 export const NEXT_HOUR_CHART_COLORS = { line: '#9AD5FF', area: '#7CC8FF' } as const;
@@ -24,7 +26,5 @@ export const UV_METER_COLORS = ['#4ADE80', '#FACC15', '#FB923C', '#EF4444', '#A8
 export const AIR_METER_COLORS = ['#4ADE80', '#FACC15', '#FB923C', '#EF4444'] as const;
 
 export const ALERT_GLYPH_BACKGROUND_CLASS = 'bg-[rgba(255,170,90,0.28)]';
-
-export const LIGHT_BUTTON_TEXT_CLASS = 'text-[#383838]';
 
 export const HERO_TEXT_SHADOW_COLOR = 'rgba(0,0,0,0.08)';
