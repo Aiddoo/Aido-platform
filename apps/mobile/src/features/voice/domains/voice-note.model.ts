@@ -158,7 +158,7 @@ export type VoiceNoteStatus =
   | 'digest-failed'
   | 'digested';
 
-/** 다시 들을 소리. `expired`는 보관 기한이 지나 지웠고, `missing`은 사람이 지웠거나 파일을 찾지 못했다 */
+/** 다시 들을 소리. 소리를 저장한 적이 없는지 지웠는지는 기록에 없다. `expired`는 보관 기한도 지났다 */
 export type VoiceNoteSound = 'playable' | 'expired' | 'missing';
 
 /** 답을 모르는 요청을 스스로 이어 가는 시간. 서버가 정리 결과를 기억하는 시간과 같다 */

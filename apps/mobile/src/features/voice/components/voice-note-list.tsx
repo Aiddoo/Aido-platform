@@ -159,7 +159,7 @@ function VoiceNoteListItem({ note, soundBytes }: VoiceNoteListItemProps) {
               <Text size="b4" color="muted" className="tabular-nums">
                 {hasSound
                   ? formatFileSize(soundBytes, dateFormatContext.locale)
-                  : t('list.soundRemoved')}
+                  : t('list.noSound')}
               </Text>
             </HStack>
           </PressableFeedback>

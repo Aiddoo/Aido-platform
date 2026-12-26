@@ -136,7 +136,7 @@ describe('VoiceNotePlayerBar', () => {
 
   it.each([
     { sound: 'missing', reason: '녹음 파일이 없어서 다시 들을 수 없어요' },
-    { sound: 'expired', reason: '30일이 지나 소리는 삭제됐어요' },
+    { sound: 'expired', reason: '소리는 30일 동안만 보관해요' },
   ] as const)('소리가 없으면($sound) 재생 대신 까닭을 보여 준다', async ({ sound, reason }) => {
     // Given
     const { player } = createPlayerStub();

@@ -18,7 +18,7 @@
     "position": "재생 위치",
     "positionValue": "{{position}} / {{duration}}",
     "unavailable": "녹음 파일이 없어서 다시 들을 수 없어요",
-    "expired": "30일이 지나 소리는 삭제됐어요"
+    "expired": "소리는 30일 동안만 보관해요"
   },
   "captions": {
     "empty": "말하면 여기에 글자로 나타나요",
@@ -189,7 +189,7 @@
       "digest-failed": "정리하지 못함",
       "sound-only": "소리만 있음"
     },
-    "soundRemoved": "소리 삭제됨",
+    "noSound": "소리 없음",
     "empty": "저장된 녹음이 없어요",
     "record": "길게 녹음하기",
     "retention": "소리는 {{count}}일이 지나면 자동으로 삭제돼요",

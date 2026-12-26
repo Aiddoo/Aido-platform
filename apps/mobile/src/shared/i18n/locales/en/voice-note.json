@@ -18,7 +18,7 @@
     "position": "Playback position",
     "positionValue": "{{position}} of {{duration}}",
     "unavailable": "This recording is no longer on this device",
-    "expired": "The audio was deleted after 30 days"
+    "expired": "Audio is only kept for 30 days"
   },
   "captions": {
     "empty": "What you say shows up here",
@@ -189,7 +189,7 @@
       "digest-failed": "Couldn't summarize",
       "sound-only": "Audio only"
     },
-    "soundRemoved": "Audio deleted",
+    "noSound": "No audio",
     "empty": "No recordings yet",
     "record": "Record something long",
     "retention": "Audio is deleted after {{count}} days",
