@@ -27,7 +27,7 @@ import {
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { sortBy, union } from 'es-toolkit';
+import { union } from 'es-toolkit';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import { useState } from 'react';
 
@@ -243,6 +243,7 @@ function ReminderToggles({
     selected.length === 0
       ? t('reminders.off')
       : sortReminderMinutes(selected).map(formatReminderTime).join(' · ');
+  const reminderMinutes = union(QUICK_REMINDER_MINUTES, selected).sort((a, b) => a - b);
   const ReminderIcon = isAllDay || selected.length === 0 ? BellOffIcon : BellIcon;
 
   const getHint = () => {
@@ -284,7 +285,7 @@ function ReminderToggles({
         accessibilityLabel={t('reminders.title')}
         selectedKeys={isAllDay ? [] : selected.map(String)}
       >
-        {sortBy(union(QUICK_REMINDER_MINUTES, selected), [(minutes) => minutes]).map((minutes) => (
+        {reminderMinutes.map((minutes) => (
           <PickerChips.Item
             key={minutes}
             id={String(minutes)}
