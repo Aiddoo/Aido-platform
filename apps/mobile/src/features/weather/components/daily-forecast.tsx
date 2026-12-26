@@ -121,8 +121,7 @@ function DailyForecastHeader({ count }: { count: number }) {
       </HStack>
       <HStack
         align="center"
-        // oxlint-disable-next-line aido/spacing-scale -- 요일 아이콘과 글자 사이. 규격 단계 사이 5px을 쓴다
-        gap={5}
+        gap={4}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
@@ -186,8 +185,7 @@ DailyForecast.Item = memo(function Item({
           accessibilityHint={t('daily.expandHint')}
           className="min-h-14 flex-row items-center justify-start gap-0 p-0"
         >
-          {/* oxlint-disable-next-line aido/spacing-scale -- 요일 아이콘과 글자 사이. 규격 단계 사이 5px을 쓴다 */}
-          <HStack align="center" gap={5} style={{ width: width('day') }}>
+          <HStack align="center" gap={4} style={{ width: width('day') }}>
             <Text size="b1" numberOfLines={1} className="shrink">
               {label}
             </Text>

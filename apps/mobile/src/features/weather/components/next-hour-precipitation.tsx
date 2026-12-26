@@ -156,10 +156,10 @@ function NextHourPrecipitationHourlyOutlook({
           height={iconSize}
         />
         <VStack flex={1} gap={2}>
-          <Text size="b2" weight="semibold" className="leading-[22px] tracking-[-0.3px]">
+          <Text size="b2" weight="semibold" className="tracking-[-0.3px]">
             {title}
           </Text>
-          <Text size="b4" color="muted" className="leading-[18px]">
+          <Text size="b4" color="muted">
             {subtitle}
           </Text>
         </VStack>

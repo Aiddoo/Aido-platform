@@ -89,7 +89,6 @@ function WeatherAirQualityPollutant({
         adjustsFontSizeToFit
         minimumFontScale={labelMinScale}
         color="muted"
-        className="leading-[18px]"
       >
         {label}
       </Text>
@@ -101,7 +100,7 @@ function WeatherAirQualityPollutant({
       >
         {gradeLabel}
       </Text>
-      <Text size="b4" color="muted" className="leading-[18px] tabular-nums">
+      <Text size="b4" color="muted" className="tabular-nums">
         {valueLabel}
       </Text>
       <Box className="mt-3">

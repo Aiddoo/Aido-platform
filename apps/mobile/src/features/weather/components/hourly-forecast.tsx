@@ -238,7 +238,7 @@ function HourlyForecastSummary({
     .exhaustive();
 
   return (
-    <Text size="b3" className="mx-5 leading-[22px]">
+    <Text size="b3" className="mx-5">
       {sentence}
     </Text>
   );

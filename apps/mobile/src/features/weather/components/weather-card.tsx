@@ -43,7 +43,7 @@ export function WeatherCard({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={minimumFontScale}
-            className="shrink leading-[18px]"
+            className="shrink"
           >
             {title}
           </Text>

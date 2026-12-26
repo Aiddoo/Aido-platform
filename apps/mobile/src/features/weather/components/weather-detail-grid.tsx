@@ -340,7 +340,7 @@ function WeatherTile({ icon, title, accessibilityLabel, note, children }: Weathe
           adjustsFontSizeToFit
           minimumFontScale={noteMinScale}
           color="muted"
-          className="mt-2 leading-[18px]"
+          className="mt-2"
         >
           {note}
         </Text>
@@ -387,7 +387,6 @@ function WeatherTextTile({ icon, title, value, subtitle, note, children }: Weath
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={subMinScale}
-          className="leading-[23px]"
         >
           {subtitle}
         </Text>

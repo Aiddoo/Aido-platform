@@ -111,7 +111,7 @@ export function WeatherSunMoon() {
           {headline.value}
         </Text>
         {headline.label != null && (
-          <Text size="b4" color="muted" className="leading-[18px]">
+          <Text size="b4" color="muted">
             {headline.label}
           </Text>
         )}
@@ -143,7 +143,7 @@ export function WeatherSunMoon() {
       <HStack align="center" gap={12} className="mt-3.5">
         <WeatherMoonIcon phase={today.moonPhase} latitude={weather.latitude} />
         <VStack className="min-w-0 flex-1" accessible>
-          <Text size="b2" weight="semibold" className="leading-[22px]">
+          <Text size="b2" weight="semibold">
             {t(MOON_PHASE_LABEL_KEYS[today.moonPhase])}
           </Text>
           {hasMoonFacts && (
@@ -180,10 +180,10 @@ function WeatherSunMoonFact({
 }) {
   return (
     <VStack className="min-w-0 flex-1" accessible>
-      <Text size="b4" align={align} color="muted" className="leading-[18px]">
+      <Text size="b4" align={align} color="muted">
         {label}
       </Text>
-      <Text size="b4" weight="semibold" align={align} className="leading-[18px] tabular-nums">
+      <Text size="b4" weight="semibold" align={align} className="tabular-nums">
         {value}
       </Text>
     </VStack>
@@ -221,7 +221,7 @@ WeatherSunMoon.Loading = WeatherSunMoonLoading;
 
 function MoonFact({ children }: PropsWithChildren) {
   return (
-    <Text size="b4" color="muted" className="leading-[18px] tabular-nums">
+    <Text size="b4" color="muted" className="tabular-nums">
       {children}
     </Text>
   );
