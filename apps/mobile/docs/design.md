@@ -67,6 +67,7 @@
 
 - 화면 색은 Uniwind 테마 하나를 따른다. `className`, `useResolvedColor`, Skia 장면(날씨·음성의 `useUniwind().theme`)이 같은 값을 읽는다.
 - 예외는 내비게이션 테마와 상태 바다. `ThemeProvider`의 `resolvedTheme`이 저장된 모드와 `useColorScheme()`으로 같은 렌더에 정한다. `Uniwind.setTheme`은 effect에서 불려, 모드를 바꾼 렌더와 앱을 처음 그린 렌더에는 `useUniwind().theme`이 앞 값(처음에는 기기 모드)이다. 이 값으로 바꾸면 그 프레임에 상태 바·내비게이션 배경이 앞 테마로 그려질 수 있어 둘을 둔다.
+- Android에서 다른 앱 아이콘을 켜면 `MainActivity` 컴포넌트가 꺼지고, 이때 네이티브 야간 모드를 기기와 다르게 바꾸면 Activity가 끝없이 다시 만들어진다. 그래서 앱을 켤 때 다른 아이콘이면 `Uniwind.setTheme`을 부르지 않고 `ScopedTheme`으로 앱 색만 정한다. 시스템이 그리는 창(시각 선택, 웹 창, 키보드)은 기기 모드를 따른다.
 
 ## 문구
 

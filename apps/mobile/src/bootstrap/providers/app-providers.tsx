@@ -111,7 +111,7 @@ export function AppProviders({ children, root }: AppProvidersProps) {
       <KeyboardProvider>
         <FontScaleProvider>
           <LanguageProvider>
-            <ThemeProvider>
+            <ThemeProvider appIcon={ports.appIcon}>
               <HeroUIProvider>
                 <QueryProvider
                   client={ports.queryClient}

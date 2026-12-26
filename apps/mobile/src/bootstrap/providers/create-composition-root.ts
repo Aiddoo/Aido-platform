@@ -58,7 +58,11 @@ export function createCompositionRoot({
       devicePorts.syncStorage,
       pendingStorageCleanupStoredValue,
     );
-    const storage = await openEncryptedStorage(devicePorts.storage, pendingCleanup);
+    // 테마는 첫 렌더에서 아이콘 상태를 봐야 한다. 저장소를 여는 동안 함께 물어 스플래시를 늘리지 않는다
+    const [storage] = await Promise.all([
+      openEncryptedStorage(devicePorts.storage, pendingCleanup),
+      devicePorts.appIcon.loadMainActivityState(),
+    ]);
     const ports: AppContainerPorts = {
       ...devicePorts,
       draftStorage: storage.draftStorage,
