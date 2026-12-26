@@ -1,18 +1,33 @@
 import { useErrorReporter, useWidgetSyncService } from '@src/bootstrap/providers/di-context';
 import type { ErrorReporter } from '@src/core/ports/error-reporter';
+import {
+  selectTimeFormat,
+  useGetPreferenceQueryOptions,
+} from '@src/features/identity/preference/queries/preference.queries';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
+import type {
+  CompletionsByDate,
+  DailyCompletionRange,
+} from '@src/features/planning/todo/domains/daily-completion.model';
 import {
   useGetDailyCompletionsInRangeQueriesOptions,
   useGetTodoSummaryQueryOptions,
 } from '@src/features/planning/todo/queries/todo.queries';
 import { getNowInstant } from '@src/shared/date/clock';
-import { addDaysToDateKey, getCalendarWeek, type DateKey } from '@src/shared/date/date-key';
+import {
+  addDaysToDateKey,
+  getCalendarWeek,
+  getMonthEndDateKey,
+  getMonthStartDateKey,
+  type DateKey,
+} from '@src/shared/date/date-key';
+import type { TimeFormat } from '@src/shared/date/format/date-format';
 import { reportUnexpectedError } from '@src/shared/errors';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { i18n } from '@src/shared/i18n';
 import { toResolvedLanguage } from '@src/shared/preferences/language.preference';
 import { useLocalDate } from '@src/shared/providers/local-date-provider';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { useEffect, useEffectEvent } from 'react';
 import { match } from 'ts-pattern';
@@ -24,6 +39,7 @@ import type {
   WidgetSyncResult,
   WidgetSyncService,
 } from '../services/widget-sync.service';
+import { toWidgetDayCompletion } from '../utils/calendar-widget.view-model';
 import type { WidgetTranslateFn } from '../utils/widget-snapshot.view-model';
 
 export type WidgetSyncAuthState = 'authenticated' | 'unauthenticated' | 'resolving';
@@ -32,16 +48,30 @@ function translate(...[key, params]: Parameters<WidgetTranslateFn>): ReturnType<
   return i18n.t(key, params ?? {});
 }
 
-function buildContext(
-  timezone: string,
-  weekCompletions?: WidgetSnapshotContext['weekCompletions'],
-): WidgetSnapshotContext {
+function buildContext({
+  timezone,
+  timeFormat,
+  completions,
+}: Pick<LatestWidgetSnapshot, 'timezone' | 'timeFormat' | 'completions'>): WidgetSnapshotContext {
   return {
     t: translate,
     locale: toResolvedLanguage(i18n.language),
     now: getNowInstant(),
     timezone,
-    weekCompletions,
+    timeFormat,
+    completions: completions && Object.values(completions).map(toWidgetDayCompletion),
+  };
+}
+
+/** 오늘이 든 주와, 오늘과 내일이 든 달. 말일에는 자정 뒤에 그릴 다음 달도 든다 */
+function getCompletionRange(today: DateKey, tomorrow: DateKey): DailyCompletionRange {
+  const week = getCalendarWeek(today);
+  const monthStart = getMonthStartDateKey(today);
+  const monthEnd = getMonthEndDateKey(tomorrow);
+
+  return {
+    startDate: monthStart < week.startDateKey ? monthStart : week.startDateKey,
+    endDate: monthEnd < week.endDateKey ? week.endDateKey : monthEnd,
   };
 }
 
@@ -53,7 +83,8 @@ interface LatestWidgetSnapshot {
   tomorrowDate: DateKey;
   data?: WidgetSummaryInput;
   tomorrowData?: WidgetSummaryInput;
-  completions?: Record<string, NonNullable<WidgetSnapshotContext['weekCompletions']>[number]>;
+  completions?: CompletionsByDate;
+  timeFormat: TimeFormat;
 }
 
 type WidgetSyncMethod = 'syncSummary' | 'syncLoggedOut';
@@ -65,7 +96,7 @@ function syncLatest(
   if (latest.authState === 'unauthenticated') {
     return {
       method: 'syncLoggedOut',
-      result: widgetSyncService.syncLoggedOut(latest.date, buildContext(latest.timezone)),
+      result: widgetSyncService.syncLoggedOut(latest.date, buildContext(latest)),
     };
   }
   if (
@@ -84,10 +115,7 @@ function syncLatest(
         tomorrow:
           latest.tomorrowData?.date === latest.tomorrowDate ? latest.tomorrowData : undefined,
       },
-      buildContext(
-        latest.timezone,
-        latest.completions ? Object.values(latest.completions) : undefined,
-      ),
+      buildContext(latest),
       latest.userId,
     ),
   };
@@ -123,7 +151,6 @@ export function useWidgetSnapshotSync(authState: WidgetSyncAuthState): void {
   const errorReporter = useErrorReporter();
   const date = useTodayKey();
   const { currentTimezone } = useLocalDate();
-  const { startDateKey: rangeStart, endDateKey: rangeEnd } = getCalendarWeek(date);
   const userId = useMyAccountId({ isEnabled: authState === 'authenticated' });
   const tomorrowDate = addDaysToDateKey(date, 1);
   const isUserDataEnabled = userId != null;
@@ -140,17 +167,23 @@ export function useWidgetSnapshotSync(authState: WidgetSyncAuthState): void {
   const [{ data }, { data: tomorrowData }] = useQueries({
     queries: [todayQueryOptions, tomorrowQueryOptions],
   });
-  const weekCompletionsOptions = useGetDailyCompletionsInRangeQueriesOptions({
-    startDate: rangeStart,
-    endDate: rangeEnd,
-  });
+  const completionsOptions = useGetDailyCompletionsInRangeQueriesOptions(
+    getCompletionRange(date, tomorrowDate),
+  );
   const completions = useQueries({
-    queries: weekCompletionsOptions.queries.map((options) => ({
+    queries: completionsOptions.queries.map((options) => ({
       ...options,
       enabled: isUserDataEnabled,
       throwOnError: false,
     })),
-    combine: weekCompletionsOptions.combine,
+    combine: completionsOptions.combine,
+  });
+  const { data: timeFormat = selectTimeFormat(undefined) } = useQuery({
+    ...useGetPreferenceQueryOptions(),
+    enabled: isUserDataEnabled,
+    select: selectTimeFormat,
+    // 전 화면 위의 백그라운드 조회라 실패를 ErrorBoundary로 보내지 않는다. 실패하면 기본 표기로 쓴다
+    throwOnError: false,
   });
 
   const syncCurrent = useEffectEvent(() => {
@@ -163,6 +196,7 @@ export function useWidgetSnapshotSync(authState: WidgetSyncAuthState): void {
       data,
       tomorrowData,
       completions,
+      timeFormat,
     });
     // 위젯·관측 실패가 인증 흐름으로 번지지 않게 보고 실패도 삼킨다
     sync?.result.then((result) => reportWidgetSync(errorReporter, sync.method, result)).catch(noop);
@@ -183,7 +217,17 @@ export function useWidgetSnapshotSync(authState: WidgetSyncAuthState): void {
 
   useEffect(() => {
     syncCurrent();
-  }, [authState, data, tomorrowData, completions, date, tomorrowDate, currentTimezone, userId]);
+  }, [
+    authState,
+    data,
+    tomorrowData,
+    completions,
+    timeFormat,
+    date,
+    tomorrowDate,
+    currentTimezone,
+    userId,
+  ]);
 
   useEffect(() => {
     const handleLanguageChanged = () => {

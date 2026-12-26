@@ -8,15 +8,14 @@ import {
 import { getWidgetSnapshotStrings, getWidgetWeek } from './widget-snapshot.view-model';
 
 describe('getWidgetWeek', () => {
-  it('주간 발자국은 할 일이 있고 모두 완료한 날에만 표시한다', () => {
+  it('다 한 날은 완료 기록으로, 오늘은 방금 받은 요약으로 정한다', () => {
     // Given
     const summary = createWidgetSummary({ date: createDateKey('2026-07-15'), isComplete: false });
     const context = createWidgetSnapshotContext({
-      weekCompletions: [
-        { date: createDateKey('2026-07-12'), totalTodos: 0, isComplete: true },
-        { date: createDateKey('2026-07-13'), totalTodos: 2, isComplete: true },
-        { date: createDateKey('2026-07-14'), totalTodos: 3, isComplete: false },
-        { date: createDateKey('2026-07-15'), totalTodos: 2, isComplete: true },
+      completions: [
+        { date: createDateKey('2026-07-13'), status: 'complete' },
+        { date: createDateKey('2026-07-14'), status: 'remaining' },
+        { date: createDateKey('2026-07-15'), status: 'complete' },
       ],
     });
 
@@ -127,12 +126,14 @@ describe('getWidgetSnapshotStrings', () => {
     expect(strings.percentLabel).toBe('widget:progress.percent({"rate":33})');
   });
 
-  it('moreLabelTemplate은 {count} 플레이스홀더를 남긴 채 굽는다 (표시 행 수는 위젯만 안다)', () => {
+  it('위젯이 채우는 수는 {count} 자리를 남긴 채 굽는다', () => {
     // When
     const strings = getWidgetSnapshotStrings(echoTranslate, createWidgetSummary());
 
     // Then
     // 렌더 시점에 위젯이 {count}를 실제 초과분으로 치환한다
     expect(strings.moreLabelTemplate).toBe('widget:list.more({"overflow":"{count}"})');
+    expect(strings.remainingTemplate).toBe('widget:progress.remaining({"remaining":"{count}"})');
+    expect(strings.completeDaysTemplate).toBe('widget:calendar.completeDays({"days":"{count}"})');
   });
 });

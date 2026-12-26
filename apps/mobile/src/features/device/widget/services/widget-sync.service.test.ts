@@ -20,6 +20,7 @@ const context: WidgetSnapshotContext = {
   locale: 'ko',
   now: toInstant('2026-07-12T09:00:00.000Z'),
   timezone: 'Asia/Seoul',
+  timeFormat: 'TWELVE_HOUR',
 };
 
 const summary: WidgetSummaryInput = {

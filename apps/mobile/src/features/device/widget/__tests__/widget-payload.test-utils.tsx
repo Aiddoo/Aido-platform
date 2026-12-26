@@ -1,4 +1,6 @@
 import { ok } from '@src/core/errors/result';
+import { createPreference } from '@src/features/identity/preference/__tests__/preference.fixtures';
+import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries/preference-query-keys';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import {
@@ -150,6 +152,10 @@ export async function syncWidget(
     defaultOptions: { queries: { staleTime: Infinity } },
   });
   queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ id: WIDGET_PAYLOAD_ACCOUNT_ID }));
+  queryClient.setQueryData(
+    PREFERENCE_QUERY_KEYS.current(),
+    createPreference({ timeFormat: 'TWENTY_FOUR_HOUR' }),
+  );
   await renderScreenHook(() => useWidgetSnapshotSync(authState), {
     di: createTestDi({
       ports: { httpClient, queryClient, widgetBridge: createDeviceWidgetBridge() },

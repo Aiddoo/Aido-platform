@@ -1,5 +1,5 @@
 import en from '../../../../shared/i18n/locales/en/widget.json';
-import { toInitialWidgetProps, toRegisteredWidgetProps } from '../apis/widget-props.mapper';
+import { toInitialWidgetProps, toRegisteredWidgetProps } from '../apis/widget-initial-props.mapper';
 import { getInitialWidgetCopy, getRegisteredWidgetCopy } from './widget-initial-copy.view-model';
 
 describe('getRegisteredWidgetCopy', () => {
