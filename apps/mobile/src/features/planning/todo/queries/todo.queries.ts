@@ -13,12 +13,14 @@ import { keyBy, orderBy, take, uniqBy } from 'es-toolkit';
 import type { TodoApi } from '../apis/todo.api';
 import { UPCOMING_TODO_WINDOW_DAYS } from '../constants/todo.constants';
 import {
+  type CompletionsByDate,
   DailyCompletionPolicy,
   type DailyCompletionRange,
   type DailyCompletionsResult,
   type DailyCompletionSummary,
   getCompletionMonthRange,
   getCompletionMonthsCovering,
+  getCompletionYearRange,
 } from '../domains/daily-completion.model';
 import { type TodoDeletion, TodoDeletionPolicy } from '../domains/todo-deletion.model';
 import type { TodoDetails } from '../domains/todo-details.model';
@@ -34,6 +36,7 @@ import type { TodoDeletionSession } from '../services/todo-deletion.session';
 import {
   getTodoSummaryRefetchInterval,
   isTodoSummaryDateRequestable,
+  shouldPersistCompletionMonth,
   shouldPersistTodosByDate,
 } from './todo-cache';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
@@ -86,10 +89,10 @@ async function readDayTodos(readPage: ReadTodoPage): Promise<TodoListResult> {
   return toDayTodos({ hasNext: true, nextCursor: cursor ?? null });
 }
 
-export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
-  const { todoApi, todoDeletionSession } = useTodoReadPorts();
-  const todayKey = useTodayKey();
-
+function todosByDateQueryOptions(
+  { todoApi, todoDeletionSession }: TodoReadPorts,
+  { date, todayKey }: { date: DateKey; todayKey: DateKey },
+) {
   return queryOptions({
     queryKey: TODO_QUERY_KEYS.listByDate({ date }),
     queryFn: ({ signal }) =>
@@ -104,11 +107,38 @@ export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
   });
 }
 
-/** 날짜 key로 찾는 완료 기록. 달력 칸이 자기 날짜로 읽는다 */
-export type CompletionsByDate = Record<string, DailyCompletionSummary>;
+export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
+  const ports = useTodoReadPorts();
+  const todayKey = useTodayKey();
+
+  return todosByDateQueryOptions(ports, { date, todayKey });
+}
+
+/** 날짜가 누를 때 정해지는 곳(달력 칸)의 목록 조회 옵션. 화면의 목록 조회와 같은 옵션이다 */
+export function useGetTodosByDateQueryOptionsFactory() {
+  const ports = useTodoReadPorts();
+  const todayKey = useTodayKey();
+  return (date: DateKey) => todosByDateQueryOptions(ports, { date, todayKey });
+}
+
+function filterByRange(
+  completions: readonly DailyCompletionSummary[],
+  range: DailyCompletionRange,
+): DailyCompletionSummary[] {
+  return completions.filter(({ date }) => range.startDate <= date && date <= range.endDate);
+}
 
 function selectCompletionsByDate(data: DailyCompletionsResult): CompletionsByDate {
   return keyBy(data.completions, (completion) => completion.date);
+}
+
+/** 기간의 날만 골라 달력 쪽이 자기 날이 바뀐 때만 다시 그린다. 기간마다 다른 함수라 이 자리에서 만든다 */
+function createSelectCompletionsByDate(range: DailyCompletionRange | undefined) {
+  if (range == null) {
+    return selectCompletionsByDate;
+  }
+  return (data: DailyCompletionsResult) =>
+    selectCompletionsByDate({ ...data, completions: filterByRange(data.completions, range) });
 }
 
 /** 달 칸들의 결과에서 그 기간의 날만 날짜 순으로 고른다. 한 달이라도 아직 없으면 없음이다 */
@@ -124,46 +154,59 @@ function selectCompletionsInRange(
     completions.push(...data.completions);
   }
   // 두 달 칸이 겹치는 날은 같은 서버 값이라 어느 쪽을 남겨도 같다
-  const inRange = completions.filter(
-    ({ date }) => range.startDate <= date && date <= range.endDate,
-  );
   return keyBy(
-    orderBy(inRange, [(completion) => completion.date], ['asc']),
+    orderBy(filterByRange(completions, range), [(completion) => completion.date], ['asc']),
     (completion) => completion.date,
   );
 }
 
-/** 고른 달과 앞뒤 달의 결과를 한 달력으로 합친다. 겹치는 앞뒤 주는 고른 달의 결과로 그린다 */
-export function selectCalendarCompletions({
-  selected,
-  previous,
-  next,
-}: Record<'selected' | 'previous' | 'next', CompletionsByDate | undefined>): CompletionsByDate {
-  return { ...previous, ...next, ...selected };
+function readDailyCompletions(
+  { todoApi, todoDeletionSession }: TodoReadPorts,
+  { startDate, endDate }: DailyCompletionRange,
+  signal: AbortSignal,
+) {
+  return todoDeletionSession.read(
+    async () => unwrap(await todoApi.getDailyCompletions(startDate, endDate, signal)),
+    (data, deletions) => DailyCompletionPolicy.withoutDeletedTodos(data, deletions),
+  );
 }
 
 function dailyCompletionsQueryOptions(
-  { todoApi, todoDeletionSession }: TodoReadPorts,
-  month: DateKey,
+  ports: TodoReadPorts,
+  { month, todayKey }: { month: DateKey; todayKey: DateKey },
 ) {
-  const { startDate, endDate } = getCompletionMonthRange(month);
   return queryOptions({
     queryKey: TODO_QUERY_KEYS.completionsByMonth({ month }),
-    queryFn: ({ signal }) =>
-      todoDeletionSession.read(
-        async () => unwrap(await todoApi.getDailyCompletions(startDate, endDate, signal)),
-        (data, deletions) => DailyCompletionPolicy.withoutDeletedTodos(data, deletions),
-      ),
-    ...PERSISTED_QUERY_OPTIONS,
+    queryFn: ({ signal }) => readDailyCompletions(ports, getCompletionMonthRange(month), signal),
+    ...(shouldPersistCompletionMonth({ month, todayKey }) && PERSISTED_QUERY_OPTIONS),
   });
 }
 
-/** 한 달 칸의 완료 기록. 달마다 같은 키로 받아 달 안에서 날짜를 옮겨도 다시 묻지 않는다 */
-export function useGetDailyCompletionsQueryOptions({ month }: { month: DateKey }) {
+interface DailyCompletionsQueryInput {
+  /** 받는 달(그 달 1일). 달마다 같은 키로 받아 달 안에서 날짜를 옮겨도 다시 묻지 않는다 */
+  month: DateKey;
+  /** 보여 줄 기간. 없으면 달 칸 전체다 */
+  range?: DailyCompletionRange;
+}
+
+/** 한 달 칸의 완료 기록 */
+export function useGetDailyCompletionsQueryOptions({ month, range }: DailyCompletionsQueryInput) {
+  const ports = useTodoReadPorts();
+  const todayKey = useTodayKey();
+
+  return queryOptions({
+    ...dailyCompletionsQueryOptions(ports, { month, todayKey }),
+    select: createSelectCompletionsByDate(range),
+  });
+}
+
+/** 한 해(그 해 1월 1일)의 완료 기록. 잠깐 훑는 큰 값이라 기기에 남기지 않는다 */
+export function useGetYearlyCompletionsQueryOptions({ year }: { year: DateKey }) {
   const ports = useTodoReadPorts();
 
   return queryOptions({
-    ...dailyCompletionsQueryOptions(ports, month),
+    queryKey: TODO_QUERY_KEYS.completionsByYear({ year }),
+    queryFn: ({ signal }) => readDailyCompletions(ports, getCompletionYearRange(year), signal),
     select: selectCompletionsByDate,
   });
 }
@@ -171,10 +214,11 @@ export function useGetDailyCompletionsQueryOptions({ month }: { month: DateKey }
 /** 기간을 덮는 달 키를 달력과 함께 쓰고(두 달에 걸치면 두 달) 기간 밖의 날은 `combine`으로 자른다 */
 export function useGetDailyCompletionsInRangeQueriesOptions(range: DailyCompletionRange) {
   const ports = useTodoReadPorts();
+  const todayKey = useTodayKey();
 
   return {
     queries: getCompletionMonthsCovering(range).map((month) =>
-      dailyCompletionsQueryOptions(ports, month),
+      dailyCompletionsQueryOptions(ports, { month, todayKey }),
     ),
     combine: (months: readonly { data: DailyCompletionsResult | undefined }[]) =>
       selectCompletionsInRange(months, range),
@@ -184,18 +228,21 @@ export function useGetDailyCompletionsInRangeQueriesOptions(range: DailyCompleti
 /** 그 기간을 덮는 달 키를 미리 받는다. 덮는 달은 하나나 둘이라 첫 달과 끝 달을 넘기고, 한 달이면 같은 키라 한 번만 받는다 */
 export function usePrefetchDailyCompletionsInRange(range: DailyCompletionRange) {
   const ports = useTodoReadPorts();
+  const todayKey = useTodayKey();
   const [firstMonth, ...restMonths] = getCompletionMonthsCovering(range);
+  const lastMonth = restMonths.at(-1) ?? firstMonth;
 
-  usePrefetchQuery(dailyCompletionsQueryOptions(ports, firstMonth));
-  usePrefetchQuery(dailyCompletionsQueryOptions(ports, restMonths.at(-1) ?? firstMonth));
+  usePrefetchQuery(dailyCompletionsQueryOptions(ports, { month: firstMonth, todayKey }));
+  usePrefetchQuery(dailyCompletionsQueryOptions(ports, { month: lastMonth, todayKey }));
 }
 
 export function useGetFriendDailyCompletionsQueryOptions({
   friendUserId,
-  startDate,
-  endDate,
-}: DailyCompletionRange & { friendUserId: string }) {
+  month,
+  range,
+}: DailyCompletionsQueryInput & { friendUserId: string }) {
   const todoApi = useTodoApi();
+  const { startDate, endDate } = getCompletionMonthRange(month);
 
   return queryOptions({
     queryKey: TODO_QUERY_KEYS.friendCompletionsByRange({
@@ -205,7 +252,7 @@ export function useGetFriendDailyCompletionsQueryOptions({
     }),
     queryFn: async ({ signal }) =>
       unwrap(await todoApi.getFriendDailyCompletions(friendUserId, startDate, endDate, signal)),
-    select: selectCompletionsByDate,
+    select: createSelectCompletionsByDate(range),
   });
 }
 

@@ -18,6 +18,12 @@ export const TODO_QUERY_KEYS = {
     queryOptions<DailyCompletionsResult>({
       queryKey: [...TODO_QUERY_KEYS.completionMonths(), { month }],
     }).queryKey,
+  // completionMonths() 아래에 두면 기기에 저장하는 묶음에 든다
+  completionYears: () => [...TODO_QUERY_KEYS.completions(), 'year'] as const,
+  completionsByYear: ({ year }: { year: string }) =>
+    queryOptions<DailyCompletionsResult>({
+      queryKey: [...TODO_QUERY_KEYS.completionYears(), { year }],
+    }).queryKey,
 
   // 홈 위젯 요약. completions() 하위라 토글·생성·삭제의 invalidation을 그대로 상속한다
   widgetSummary: () => [...TODO_QUERY_KEYS.completions(), 'widget-summary'] as const,

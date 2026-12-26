@@ -32,7 +32,14 @@ function createDeletion() {
     completedTodos,
     isComplete: false,
     completionRate: 0,
-    categoryColors: [MULTI_DAY.category.color],
+    categoryBreakdown: [
+      {
+        categoryId: MULTI_DAY.category.id,
+        color: MULTI_DAY.category.color,
+        totalTodos,
+        completedTodos,
+      },
+    ],
   });
   queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [MULTI_DAY, DAY_1_TODO] }));
   queryClient.setQueryData(LIST_DAY_2, createTodoListResult({ todos: [DAY_2_TODO, MULTI_DAY] }));

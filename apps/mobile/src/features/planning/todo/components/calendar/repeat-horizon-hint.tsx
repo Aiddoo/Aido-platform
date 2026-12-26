@@ -1,9 +1,9 @@
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { getTouchTargetInset, InfoIcon, RepeatIcon } from '@src/shared/ui';
+import { Box, getTouchTargetInset, HintPopoverContent, InfoIcon, RepeatIcon } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
-import { PressableFeedback } from 'heroui-native';
+import { Popover, PressableFeedback } from 'heroui-native';
 import { useState } from 'react';
 
 import { useFeedDateKey } from '../../hooks/use-feed-params';
@@ -22,7 +22,7 @@ interface RepeatHorizonHintProps {
   shouldShowHint?: boolean;
 }
 
-/** 달을 넘기면 닫히고, 읽을 틈 없이 넘긴 경우에는 본 것으로 남기지 않아 멈춘 달에서 다시 열린다 */
+/** 스스로 뜨는 안내는 달을 넘기면 닫히고, 읽을 틈 없이 넘긴 경우에는 본 것으로 남기지 않아 멈춘 달에서 다시 열린다 */
 export function RepeatHorizonHint({ shouldShowHint = true }: RepeatHorizonHintProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
@@ -32,42 +32,51 @@ export function RepeatHorizonHint({ shouldShowHint = true }: RepeatHorizonHintPr
     select: selectHasActiveRepeat,
   });
   const [isInfoOpen, setIsInfoOpen] = useState(false);
+  const info = {
+    title: t('repeat.horizonInfo.title'),
+    description: t('repeat.horizonInfo.description'),
+    Icon: RepeatIcon,
+    placement: 'bottom',
+    align: 'start',
+    avoidCollisions: true,
+  } as const;
 
   return (
-    <CoachmarkPopover
-      kind="repeat-horizon"
-      title={t('repeat.horizonInfo.title')}
-      description={t('repeat.horizonInfo.description')}
-      Icon={RepeatIcon}
-      placement="bottom"
-      align="start"
-      avoidCollisions
-      isEnabled={isInfoOpen || hasActiveRepeat}
-      isForced={isInfoOpen}
-      shouldAutoOpen={shouldShowHint}
-      isPassThrough={!isInfoOpen}
-      onDismiss={() => setIsInfoOpen(false)}
-      dismissKey={selectedDateKey}
-    >
-      <PressableFeedback
-        onPress={() => setIsInfoOpen(true)}
-        hitSlop={HINT_HIT_SLOP}
-        accessibilityRole="button"
-        accessibilityLabel={t('repeat.horizonInfo.label')}
-        testID="repeat-horizon-hint"
+    <Box>
+      <CoachmarkPopover
+        kind="repeat-horizon"
+        {...info}
+        isEnabled={hasActiveRepeat}
+        shouldAutoOpen={shouldShowHint}
+        isPassThrough
+        isDismissed={isInfoOpen}
+        dismissKey={selectedDateKey}
       >
-        <RepeatHintLine
-          right={
-            <InfoIcon
-              width={fontScaledSize(16)}
-              height={fontScaledSize(16)}
-              colorClassName="text-gray-6"
-            />
-          }
-        >
-          {t('repeat.horizonHint')}
-        </RepeatHintLine>
-      </PressableFeedback>
-    </CoachmarkPopover>
+        <CoachmarkPopover.Anchor />
+      </CoachmarkPopover>
+      <Popover isOpen={isInfoOpen} onOpenChange={setIsInfoOpen}>
+        <Popover.Trigger asChild>
+          <PressableFeedback
+            hitSlop={HINT_HIT_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel={t('repeat.horizonInfo.label')}
+            testID="repeat-horizon-hint"
+          >
+            <RepeatHintLine
+              right={
+                <InfoIcon
+                  width={fontScaledSize(16)}
+                  height={fontScaledSize(16)}
+                  colorClassName="text-muted"
+                />
+              }
+            >
+              {t('repeat.horizonHint')}
+            </RepeatHintLine>
+          </PressableFeedback>
+        </Popover.Trigger>
+        <HintPopoverContent {...info} />
+      </Popover>
+    </Box>
   );
 }

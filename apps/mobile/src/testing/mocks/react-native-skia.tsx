@@ -49,12 +49,15 @@ function createPath(commands: readonly string[] = []) {
 const PATH_BUILDER_COMMANDS = new Set<string | symbol>([
   'moveTo',
   'lineTo',
+  'quadTo',
   'close',
   'addArc',
   'addCircle',
   'addRect',
   'addRRect',
   'addPath',
+  'addPoly',
+  'offset',
   'transform',
   'build',
   'detach',
@@ -106,6 +109,62 @@ function createPathBuilder() {
   return builder;
 }
 
+const livePictures = new Set<object>();
+
+/** 만들고 아직 놓지 않은 그림의 수. 여닫기를 되풀이한 뒤 처음과 같은지 본다 */
+export function countLiveMockPictures() {
+  return livePictures.size;
+}
+
+function createMockCanvas() {
+  return {
+    save: () => 1,
+    saveLayer: () => 1,
+    restore: () => undefined,
+    translate: () => undefined,
+    rotate: () => undefined,
+    scale: () => undefined,
+    drawPath: () => undefined,
+    drawCircle: () => undefined,
+    // 놓은 그림을 다시 그리면 기기에서 멈추듯 여기서도 던진다
+    drawPicture: (picture: object) => {
+      if (!livePictures.has(picture)) {
+        throw new Error('놓은 그림을 다시 그렸습니다');
+      }
+    },
+  };
+}
+
+function createPictureRecorder() {
+  return {
+    beginRecording: createMockCanvas,
+    finishRecordingAsPicture: () => {
+      const picture = { dispose: () => livePictures.delete(picture) };
+      livePictures.add(picture);
+      return picture;
+    },
+    dispose: () => undefined,
+  };
+}
+
+/** 앱처럼 `Skia.PictureRecorder`로 만들어, 테스트가 그것을 엿보면 새로 만든 그림의 수를 센다 */
+export function createPicture(draw: (canvas: ReturnType<typeof createMockCanvas>) => void) {
+  const recorder = Skia.PictureRecorder();
+  draw(recorder.beginRecording());
+  return recorder.finishRecordingAsPicture();
+}
+
+const createMockPaint = () => ({
+  setStyle: () => undefined,
+  setStrokeCap: () => undefined,
+  setStrokeJoin: () => undefined,
+  setStrokeWidth: () => undefined,
+  setColor: () => undefined,
+  setAlphaf: () => undefined,
+  setShader: () => undefined,
+  dispose: () => undefined,
+});
+
 export const Canvas = CanvasWithoutContext;
 export const Circle = NothingToDraw;
 export const Group = ChildrenOnly;
@@ -120,6 +179,7 @@ export const Paint = NothingToDraw;
 export const RuntimeShader = NothingToDraw;
 export const LinearGradient = NothingToDraw;
 export const Path = NothingToDraw;
+export const Picture = NothingToDraw;
 export const RadialGradient = NothingToDraw;
 export const Rect = NothingToDraw;
 export const Shader = NothingToDraw;
@@ -135,6 +195,12 @@ export const vec = (x: number, y: number) => ({ x, y });
 // 날씨 장면의 입자 텍스처가 모듈을 읽을 때 샘플링 값을 정한다
 export const FilterMode = { Nearest: 0, Linear: 1 };
 export const MipmapMode = { None: 0, Nearest: 1, Linear: 2 };
+export const PaintStyle = { Fill: 0, Stroke: 1 };
+export const StrokeCap = { Butt: 0, Round: 1, Square: 2 };
+export const StrokeJoin = { Miter: 0, Round: 1, Bevel: 2 };
+export const TileMode = { Clamp: 0, Repeat: 1, Mirror: 2, Decal: 3 };
+export const mixColors = () => new Float32Array([1, 1, 1, 1]);
+export const mix = (value: number, x: number, y: number) => x * (1 - value) + y * value;
 export const matchFont = () => ({
   measureText: (text: string) => ({ x: 0, y: 0, width: text.length, height: 1 }),
   getMetrics: () => ({ ascent: -1, descent: 0 }),
@@ -145,6 +211,9 @@ export const Skia = {
   RuntimeEffect: { Make: () => ({}) },
   Path: { Make: createPath, MakeFromSVGString: () => createPath() },
   PathBuilder: { Make: createPathBuilder },
+  PictureRecorder: createPictureRecorder,
+  Paint: createMockPaint,
+  Shader: { MakeLinearGradient: () => ({ dispose: () => undefined }) },
   XYWHRect: (x: number, y: number, width: number, height: number) => ({ x, y, width, height }),
   RRectXY: (rect: unknown, rx: number, ry: number) => ({ rect, rx, ry }),
 };

@@ -25,10 +25,13 @@
   },
   "daysOfWeekSeparator": ", ",
   "calendar": {
+    "goToToday": "Go to today",
     "nextMonth": "Next month",
     "nextWeek": "Next week",
+    "nextYear": "Next year",
     "previousMonth": "Previous month",
     "previousWeek": "Previous week",
+    "previousYear": "Previous year",
     "weekHeader": "Week {{week}} of {{month}}"
   },
   "relativeDay": {
