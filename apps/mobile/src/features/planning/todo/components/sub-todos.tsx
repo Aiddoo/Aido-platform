@@ -21,15 +21,20 @@ interface SubTodosProps {
 export function SubTodos({ todo, date }: SubTodosProps) {
   const router = useRouter();
   const push = useSingleTap(router.push);
-  const reorderSubTodos = useMutation(useReorderSubTodosMutationOptions());
+  // `useMutation`이 주는 객체는 렌더마다 새것이라 통째로 쓰면 옮기는 함수를 받는 모든 줄이 다시 그려진다
+  const {
+    mutate: reorderSubTodos,
+    isPending: isReordering,
+    error: reorderError,
+  } = useMutation(useReorderSubTodosMutationOptions());
   const { moveItem, ...reorderableList } = useReorderableList({
     items: todo.subTodos,
-    isPending: reorderSubTodos.isPending,
-    error: reorderSubTodos.error,
+    isPending: isReordering,
+    error: reorderError,
     getItemId: (subTodo) => subTodo.id,
     isOptimistic: (subTodo) => SubTodoPolicy.isOptimisticSubTodo(subTodo),
     onReorder: ({ items: reorderedSubTodos }) => {
-      reorderSubTodos.mutate({
+      reorderSubTodos({
         todoId: todo.id,
         subTodoIds: reorderedSubTodos.map((subTodo) => subTodo.id),
         date,
