@@ -542,7 +542,7 @@ async function render({ out, captureRoot, preview, only, locales }) {
       );
     }
     if (missing.length > 0) {
-      const unique = [...new Set(missing)].sort();
+      const unique = [...new Set(missing)].toSorted();
       throw new Error(
         `최종본에 필요한 캡처가 ${unique.length}개 없어요(--preview로 미리보기만 만들 수 있어요):\n${unique.map((item) => `  - ${item}`).join('\n')}`,
       );
@@ -690,7 +690,7 @@ function listCaptures({ captureRoot, locales }) {
       rows.set(key, row);
     }
   }
-  const sorted = [...rows.values()].sort((a, b) => a.path.localeCompare(b.path));
+  const sorted = [...rows.values()].toSorted((a, b) => a.path.localeCompare(b.path));
   for (const row of sorted) {
     console.log(
       `${row.exists ? '있음' : '없음'}${row.manual ? '(직접)' : ''}\t${row.path}\t← ${[...row.usedBy].join(', ')}`,

@@ -44,7 +44,7 @@ function isErrorValue(node) {
   return node.type === 'MemberExpression' && getPropertyName(node) === 'error';
 }
 
-// 서버 오류 판별은 *.error.ts 하나에 둔다. 어디에 거는지는 .oxlintrc.json overrides가 정한다
+// 서버 오류 판별은 *.error.ts 하나에 둔다. 어디에 거는지는 oxlint.config.mts overrides가 정한다
 const noErrorFieldAccess = {
   meta: { type: 'suggestion' },
   createOnce(context) {
@@ -81,7 +81,7 @@ const BUILT_IN_ERRORS = new Set([
   'AggregateError',
 ]);
 
-// 오류의 코드·details·재시도 판단은 *.errors.ts 한 곳에서 정한다. 어디에 거는지는 .oxlintrc.json overrides가 정한다
+// 오류의 코드·details·재시도 판단은 *.errors.ts 한 곳에서 정한다. 어디에 거는지는 oxlint.config.mts overrides가 정한다
 const errorClassLocation = {
   meta: {
     type: 'suggestion',

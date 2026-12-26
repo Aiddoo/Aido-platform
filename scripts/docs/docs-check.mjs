@@ -442,7 +442,7 @@ function main() {
   const files = trackedFiles();
   if (process.argv.includes('--idents')) {
     const missing = findMissingIdents({ files, read: readRepositoryFile });
-    for (const [name, places] of [...missing].sort()) {
+    for (const [name, places] of [...missing].toSorted()) {
       process.stdout.write(
         `${name}\t${places.slice(0, 3).join(', ')}${places.length > 3 ? ` (+${places.length - 3})` : ''}\n`,
       );

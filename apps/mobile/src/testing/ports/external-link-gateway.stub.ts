@@ -44,7 +44,8 @@ export function createIncomingLinkGatewayStub(): IncomingLinkGatewayStub {
       };
     }),
     emit: (url) => {
-      for (const listener of Array.from(listeners)) {
+      const currentListeners = [...listeners];
+      for (const listener of currentListeners) {
         listener(url);
       }
     },

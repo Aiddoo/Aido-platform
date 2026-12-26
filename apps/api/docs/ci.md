@@ -4,7 +4,7 @@ PR 또는 배포 검증을 준비할 때 참고한다. 정본은 [ci.yml](../../
 
 ## 실행 범위
 
-CI는 `main`을 향한 PR(draft 제외), `main` push, 수동 실행에서 돈다. stack은 맨 아래 PR만 `main`을 향하므로 위층 PR에는 CI가 없다. 위층의 누적 tree는 tip을 push할 때 pre-push 훅(typecheck·단위·통합·계약·build)이 검증하고, stack을 합친 뒤 `main` push CI가 이미지 발행 전에 같은 검사를 다시 돈다. `main` CI가 실패하면 이미지 발행과 배포가 멈춘다.
+CI는 `main`을 향한 PR(draft 제외), `main` push, 수동 실행에서 돈다. stack은 맨 아래 PR만 `main`을 향하므로 위층 PR에는 CI가 없다. 위층의 누적 tree는 tip을 push할 때 pre-push 훅(정적 검사·typecheck·단위·통합·계약·build)이 검증하고, stack을 합친 뒤 `main` push CI가 이미지 발행 전에 같은 검사를 다시 돈다. `main` CI가 실패하면 이미지 발행과 배포가 멈춘다.
 
 `apps/api`, migration tooling, production compose/deploy 변경은 API 범위다. `packages/api` 공개 계약은 API·모바일·공유 범위 모두다. Markdown/docs-only 변경은 heavy 범위에서 빠지고 `Docs Check` job이 문서 검사만 돈다. 비교 기준이 없거나(수동 실행·새 브랜치) diff를 구하지 못하면 전체 범위로 검증한다. CI 범위 테스트(`scripts/ci/*.test.mjs`)는 그 파일을 바꾼 커밋의 pre-commit 훅에서 돈다.
 

@@ -21,7 +21,8 @@ export function createNetworkStatusGatewayStub(): NetworkStatusGatewayStub {
       };
     }),
     emit: (isOnline) => {
-      for (const listener of Array.from(listeners)) {
+      const currentListeners = [...listeners];
+      for (const listener of currentListeners) {
         listener(isOnline);
       }
     },

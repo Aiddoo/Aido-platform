@@ -66,7 +66,7 @@ Entity·VO·Aggregate·도메인 서비스·도메인 오류를 만들거나 바
 - 생성만 하는 Aggregate는 id를 저장·참조·전송할 때만 둔다(캐시 키인 날씨 보고의 칸 `WeatherReportId`). 아무도 읽지 않는 id VO를 만들지 않고 `AggregateRoot<null, Props>`로 `create`가 `null`을 넘긴다(`ParsedDraft`·`ActionPlanDraft`·`AiGeneration`·`VoiceDigest`·`Inquiry`·`DailyCompletion`). id가 없는 Aggregate는 자기 자신과만 같다(`equals`).
 - 여러 Context가 쓰는 `UserId`는 `shared/domain/identifiers/user-id.vo.ts`, Aggregate id(`TodoId`)는 소유 slice `domain/`에 두고 다른 Context는 그 slice `*.public.ts`로, 같은 Context의 다른 slice는 정의한 파일에서 import한다([의존 규칙](structure.md#의존-규칙과-강제)). Props도 다른 Aggregate를 원시값이 아닌 id VO로 참조한다. 사용자당 하나인 Aggregate(`UserPreference`·`LinkedAccounts`·날씨 `UserLocation`)는 값이 그 사용자 id인 자기 id VO(`UserLocationId`)를 두고 사용자는 Props의 `UserId`로 참조한다.
 - 포트 시그니처의 식별자(`*Id`·`*Ids` 인자와 같은 파일 타입의 필드)는 원시값(`number`·`string`)이 아니라 id VO다. `find*`는 `T | null`이고 늘 값이 있으면 다른 동사를 쓴다([MemoRepositoryPort](../../src/modules/notes/memos/application/ports/memo.repository.port.ts)의 `MemoId`·`UserId`). 원시값은 presentation·어댑터 경계에서 VO로 바꾼다(Oxlint `aido/port-id-value-object`·`aido/port-return-shape`).
-- 공급자가 준 id도 VO다. 소유 slice `domain/<noun>-id.vo.ts`에 공급자 이름 없이 두고(메일 `ProviderMessageId`) 어댑터가 값을 풀어 쓴다. 어느 Aggregate도 갖지 않는 전달 봉투 id(도메인 이벤트 `eventId`, 멱등 key 재료)만 `.oxlintrc.json`에서 그 포트 파일에 `technicalIds`로 뺀다.
+- 공급자가 준 id도 VO다. 소유 slice `domain/<noun>-id.vo.ts`에 공급자 이름 없이 두고(메일 `ProviderMessageId`) 어댑터가 값을 풀어 쓴다. 어느 Aggregate도 갖지 않는 전달 봉투 id(도메인 이벤트 `eventId`, 멱등 key 재료)만 `oxlint.config.mts`에서 그 포트 파일에 `technicalIds`로 뺀다.
 - 상태를 바꾸지 않거나 DB에 두지 않는 Root(주간 성취 기록, env의 기능 소개 캠페인, 전달만 하는 문의)도 `AggregateRoot`(`*.aggregate.ts`)이고, 표시 라벨·응답은 presentation 매퍼가 만든다.
 
 ## 기준 구현: notes/memos

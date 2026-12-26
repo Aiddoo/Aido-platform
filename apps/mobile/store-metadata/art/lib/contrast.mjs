@@ -34,7 +34,7 @@ export function contrastRatio(foreground, background) {
   const fg = parseColor(foreground);
   const alpha = fg[3];
   const blended = [0, 1, 2].map((index) => fg[index] * alpha + bg[index] * (1 - alpha));
-  const [lighter, darker] = [luminance(blended), luminance(bg)].sort((a, b) => b - a);
+  const [lighter, darker] = [luminance(blended), luminance(bg)].toSorted((a, b) => b - a);
   return (lighter + 0.05) / (darker + 0.05);
 }
 

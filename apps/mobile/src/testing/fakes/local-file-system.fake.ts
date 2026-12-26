@@ -103,7 +103,8 @@ export function createLocalFileSystemFake(): LocalFileSystemFake {
     },
     removeDirectory: (directory) => {
       const prefix = toKey(directory);
-      for (const key of Array.from(directories.keys())) {
+      const directoryPaths = [...directories.keys()];
+      for (const key of directoryPaths) {
         if (key === prefix || key.startsWith(`${prefix}/`)) {
           directories.delete(key);
         }

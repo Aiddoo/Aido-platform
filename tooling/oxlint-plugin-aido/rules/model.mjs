@@ -236,7 +236,7 @@ const policyFacade = {
   },
 };
 
-// 어느 파일에 거는지는 .oxlintrc.json이 정한다. 이름만 보고 규칙이 UI인지는 판단하지 않는다
+// 어느 파일에 거는지는 oxlint.config.mts이 정한다. 이름만 보고 규칙이 UI인지는 판단하지 않는다
 const policyLocation = {
   meta: { type: 'suggestion' },
   createOnce(context) {

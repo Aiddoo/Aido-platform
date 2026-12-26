@@ -1,4 +1,10 @@
-import { collectImportedNames, getKeyName, isComponentName, isFunction } from '../ast.mjs';
+import {
+  collectImportedNames,
+  getKeyName,
+  isComponentName,
+  isFunction,
+  splitIdentifierWords,
+} from '../ast.mjs';
 
 const DEFAULT_FORBIDDEN_SUFFIXES = [
   'Body',
@@ -411,16 +417,6 @@ const DEFAULT_ABBREVIATIONS = {
   val: 'value',
   vals: 'values',
 };
-
-function splitIdentifierWords(name) {
-  return name
-    .replace(/^#/u, '')
-    .replaceAll(/([a-z0-9])([A-Z])/gu, '$1 $2')
-    .replaceAll(/([A-Z]+)([A-Z][a-z])/gu, '$1 $2')
-    .split(/[\s_$]+/u)
-    .filter((word) => word.length > 0)
-    .map((word) => word.toLowerCase());
-}
 
 function collectPatternIdentifiers(pattern) {
   if (pattern == null) {

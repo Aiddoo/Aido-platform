@@ -1,5 +1,5 @@
 // Aido 관례 규칙. Oxlint JS 플러그인(alpha)이라 oxlint 버전을 catalog에 고정한다.
-// 어느 파일에 거는지는 .oxlintrc.json의 overrides가 정하고, 규칙은 AST 모양만 본다.
+// 어느 파일에 거는지는 oxlint.config.mts의 overrides가 정하고, 규칙은 AST 모양만 본다.
 import conventions from './rules/conventions.mjs';
 import errors from './rules/errors.mjs';
 import layers from './rules/layers.mjs';

@@ -5,7 +5,7 @@
 ## 명령
 
 - 새 기능 뼈대: `pnpm gen:api-slice`(slice·계약·fixture·InMemory·계약 테스트). 순서는 [새 기능 추가](docs/new-feature.md)이고 스킬은 `api-feature`(Claude Code `/api-feature <기능>`)다.
-- 검사: `pnpm lint`(Oxlint와 `aido/*`) · `pnpm lint:names`(ls-lint) · `pnpm --filter @aido/server lint:deps`(dependency-cruiser) · `pnpm check:unused`(knip, 루트 `knip.jsonc`). 모두 `pnpm check`에 있다. Claude Code는 서버 파일을 고친 직후 `scripts/agent-hooks/lint-edited-file.mjs` hook이 Oxlint를 돌린다.
+- 검사: `pnpm lint`(Oxlint와 `aido/*`) · `pnpm lint:names`(ls-lint) · `pnpm --filter @aido/server lint:deps`(dependency-cruiser) · `pnpm check:unused`(knip, 루트 `knip.jsonc`). 모두 `pnpm check`에 있다. Claude Code는 코드 파일을 고친 직후 `scripts/agent-hooks/lint-edited-file.mjs` hook이 Oxlint와 Oxfmt를 돌린다.
 - 테스트: `pnpm test` · `pnpm test:integration` · `pnpm test:e2e` · `pnpm test:contract`([테스트](docs/testing.md)).
 
 ## 무엇을 할 때 무엇을 읽나

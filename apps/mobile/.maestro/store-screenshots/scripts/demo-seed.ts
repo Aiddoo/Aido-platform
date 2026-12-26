@@ -285,7 +285,7 @@ function readEnvFile(): Map<string, string> {
 function writeEnvFile(entries: Map<string, string>): void {
   const quote = (value: string) => (/^[A-Za-z0-9_.@+:/-]*$/.test(value) ? value : `"${value}"`);
   const body = [...entries]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .toSorted(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${key}=${quote(value)}`)
     .join('\n');
   writeFileSync(ENV_FILE, `${body}\n`, { mode: 0o600 });
@@ -788,7 +788,7 @@ function planDay(
       recurrenceKey: null,
     });
   }
-  return plan.sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
+  return plan.toSorted((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
 }
 
 async function seedOwnerTodos(
@@ -1763,7 +1763,7 @@ async function insertFallbackReport(
         })),
       ),
       JSON.stringify(
-        [...byHour].sort(([a], [b]) => a - b).map(([hour, count]) => ({ hour, count })),
+        [...byHour].toSorted(([a], [b]) => a - b).map(([hour, count]) => ({ hour, count })),
       ),
       reportType === 'WEEKLY' ? content.fallback.weeklySummary : content.fallback.monthlySummary,
       JSON.stringify(content.fallback.tips),

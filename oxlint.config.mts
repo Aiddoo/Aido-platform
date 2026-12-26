@@ -1,0 +1,471 @@
+import { join } from 'node:path';
+
+import { defineConfig } from 'oxlint';
+
+import { SERVER_TEST_FILES } from './tooling/oxlint-plugin-aido/config/globs.mjs';
+import { MODERN_SYNTAX } from './tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
+import {
+  restrictedImports,
+  restrictedProperties,
+} from './tooling/oxlint-plugin-aido/config/restrictions.mjs';
+
+export default defineConfig({
+  plugins: ['import', 'typescript', 'unicorn', 'node'],
+  jsPlugins: [join(import.meta.dirname, 'tooling/oxlint-plugin-aido/index.mjs')],
+  categories: {
+    correctness: 'error',
+  },
+  options: {
+    denyWarnings: true,
+    reportUnusedDisableDirectives: 'error',
+  },
+  ignorePatterns: ['**/dist/**', '**/build/**', '**/coverage/**'],
+  rules: {
+    'eslint/eqeqeq': [
+      'error',
+      'always',
+      {
+        null: 'ignore',
+      },
+    ],
+    'eslint/curly': ['error', 'all'],
+    'eslint/no-nested-ternary': 'error',
+    'eslint/no-unused-vars': 'error',
+    'eslint/prefer-const': 'error',
+    'import/no-cycle': 'error',
+    'typescript/consistent-type-imports': 'error',
+    'typescript/no-explicit-any': 'error',
+    'typescript/no-non-null-assertion': 'error',
+    'typescript/consistent-type-assertions': [
+      'error',
+      {
+        assertionStyle: 'never',
+      },
+    ],
+    'typescript/ban-ts-comment': [
+      'error',
+      {
+        'ts-expect-error': true,
+        'ts-ignore': true,
+        'ts-nocheck': true,
+      },
+    ],
+    'typescript/no-extraneous-class': [
+      'error',
+      {
+        allowWithDecorator: true,
+      },
+    ],
+    'unicorn/no-static-only-class': 'error',
+  },
+  overrides: [
+    {
+      files: ['apps/api/**/*.{ts,tsx}'],
+      rules: {
+        'typescript/consistent-type-imports': 'off',
+        'typescript/parameter-properties': [
+          'error',
+          {
+            prefer: 'class-property',
+          },
+        ],
+      },
+    },
+    {
+      files: ['apps/api/src/modules/notification/email-messages/infrastructure/templates/**/*.tsx'],
+      plugins: ['react'],
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}', 'apps/api/test/**/*.ts', 'apps/api/scripts/**/*.ts'],
+      rules: {
+        'aido/no-member-accessibility': 'error',
+        'no-restricted-imports': restrictedImports('forwardRef'),
+      },
+    },
+    {
+      files: ['apps/api/src/shared/domain/**/*.ts'],
+      rules: {
+        'aido/no-member-accessibility': ['error', { allowProtected: true }],
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+      excludeFiles: ['**/*.d.ts'],
+      rules: {
+        'aido/no-strict-nullish': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}', 'packages/*/src/**/*.ts'],
+      rules: {
+        'no-restricted-properties': restrictedProperties(
+          'zodNativeEnum',
+          'zodPassthrough',
+          'zodStrict',
+          'zodMerge',
+          'zodSuperRefine',
+          'zodErrorMap',
+        ),
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}', 'packages/*/src/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/time-constant-unit': 'error',
+        'aido/no-locale-literal-comparison': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/platform/database/schema/*.ts'],
+      rules: {
+        'aido/no-pg-enum-literal': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.log-events.ts'],
+      rules: {
+        'aido/log-event-key': [
+          'error',
+          {
+            constantPattern: 'LogEvent$',
+            minSegments: 3,
+            maxSegments: 5,
+            singleWordOutcome: true,
+            contextFromPath: true,
+          },
+        ],
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: ['apps/api/src/**/*.spec.ts'],
+      rules: {
+        'aido/logger-event-constant': [
+          'error',
+          {
+            eventProperty: 'event',
+            methods: ['log', 'debug', 'warn', 'error', 'verbose', 'fatal'],
+          },
+        ],
+      },
+    },
+    {
+      files: [
+        'apps/api/src/**/*.{ts,tsx}',
+        'apps/api/test/**/*.ts',
+        'apps/api/scripts/**/*.ts',
+        'packages/api/src/**/*.ts',
+        'packages/api/test/**/*.ts',
+      ],
+      rules: {
+        'aido/no-abbreviation': 'error',
+        'aido/no-restating-comment': 'error',
+      },
+    },
+    {
+      files: [
+        'apps/api/**/*.spec.ts',
+        'apps/api/**/*.integration-spec.ts',
+        'apps/api/**/*.e2e-spec.ts',
+        'apps/api/**/*.performance-spec.ts',
+        'packages/api/test/**/*.ts',
+      ],
+      rules: {
+        'aido/test-gwt-comments': 'error',
+      },
+    },
+    {
+      files: [
+        'apps/api/src/**/*.use-case.spec.ts',
+        'apps/api/test/fixtures/**/*.ts',
+        'apps/api/test/doubles/**/*.ts',
+      ],
+      rules: {
+        'aido/no-vitest-mock': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: ['**/*.errors.ts', ...SERVER_TEST_FILES],
+      rules: {
+        'aido/no-inline-coded-exception': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/aggregate-shape': 'error',
+        'aido/member-order': 'error',
+        'aido/max-params': ['error', { max: 3 }],
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: [
+        ...SERVER_TEST_FILES,
+        '**/*.messages.ts',
+        'apps/api/src/platform/database/schema/**',
+      ],
+      rules: {
+        'max-lines': ['error', { max: 400 }],
+        'max-lines-per-function': ['error', { max: 80 }],
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.port.ts'],
+      rules: {
+        'aido/port-id-value-object': 'error',
+        'aido/port-return-shape': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/shared/application/ports/domain-event-publisher.port.ts'],
+      rules: {
+        'aido/port-id-value-object': ['error', { technicalIds: ['eventId'] }],
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.use-case.ts'],
+      rules: {
+        'aido/use-case-single-execute': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: [
+        '**/*.errors.ts',
+        'apps/api/src/shared/**/*.exception.ts',
+        ...SERVER_TEST_FILES,
+      ],
+      rules: {
+        'aido/error-class-location': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/application/**/*.ts', 'apps/api/src/**/domain/**/*.ts'],
+      excludeFiles: [
+        '**/*.errors.ts',
+        'apps/api/src/shared/**/*.exception.ts',
+        ...SERVER_TEST_FILES,
+      ],
+      rules: {
+        'aido/error-class-location': ['error', { inlineThrow: true }],
+      },
+    },
+    {
+      files: ['apps/api/src/**/application/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'aido/read-model-suffix': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.read-model.ts'],
+      rules: {
+        'aido/read-model-suffix': ['error', { exportSuffix: 'ReadModel' }],
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: [
+        'apps/api/src/modules/*/*/presentation/http/*.rate-limits.ts',
+        ...SERVER_TEST_FILES,
+      ],
+      rules: {
+        'aido/rate-limit-location': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/modules/*/*/presentation/http/*.rate-limits.ts'],
+      rules: {
+        'aido/rate-limit-location': ['error', { definitionFile: true }],
+      },
+    },
+    {
+      files: ['apps/api/src/modules/**/*.ts'],
+      rules: {
+        'aido/no-foreign-context-table': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/index.ts'],
+      excludeFiles: ['apps/api/src/platform/database/schema/index.ts'],
+      rules: {
+        'aido/no-barrel-file': 'error',
+      },
+    },
+    {
+      files: ['apps/api/test/**/index.ts'],
+      rules: {
+        'aido/no-barrel-file': 'error',
+      },
+    },
+    {
+      files: [
+        'apps/api/test/fixtures/**/*.ts',
+        'apps/api/test/doubles/**/*.ts',
+        'apps/api/test/e2e/helpers/**/*.ts',
+      ],
+      rules: {
+        'aido/no-re-export': 'error',
+      },
+    },
+    {
+      files: [
+        '**/*.spec.ts',
+        '**/*.test.ts',
+        '**/*.e2e-spec.ts',
+        '**/*.integration-spec.ts',
+        'apps/api/test/**/*.ts',
+      ],
+      rules: {
+        'typescript/no-explicit-any': 'off',
+        'typescript/ban-ts-comment': [
+          'error',
+          {
+            'ts-expect-error': 'allow-with-description',
+            'ts-ignore': true,
+            'ts-nocheck': true,
+          },
+        ],
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: [
+        'apps/api/src/platform/config/env.ts',
+        'apps/api/src/**/*.config.ts',
+        '**/*.spec.ts',
+      ],
+      rules: {
+        'node/no-process-env': 'error',
+      },
+    },
+    {
+      files: ['apps/api/**/*.{ts,tsx}', 'packages/api/**/*.ts'],
+      rules: {
+        'unicorn/filename-case': [
+          'error',
+          {
+            case: 'kebabCase',
+            multipleFileExtensions: false,
+          },
+        ],
+        'unicorn/numeric-separators-style': [
+          'error',
+          {
+            number: {
+              minimumDigits: 5,
+              groupLength: 3,
+            },
+            hexadecimal: {
+              onlyIfContainsSeparator: true,
+            },
+            binary: {
+              onlyIfContainsSeparator: true,
+            },
+            octal: {
+              onlyIfContainsSeparator: true,
+            },
+          },
+        ],
+      },
+    },
+    {
+      files: ['packages/api/src/**/*.ts'],
+      rules: {
+        'no-restricted-imports': restrictedImports('contractRuntime'),
+      },
+    },
+    {
+      files: ['packages/api/src/vocabulary/**/*.ts'],
+      rules: {
+        'no-restricted-imports': restrictedImports('vocabularyRuntime'),
+      },
+    },
+    {
+      files: ['apps/api/src/shared/domain/**/*.ts', 'apps/api/src/shared/application/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'no-restricted-imports': restrictedImports('sharedLayers', 'vendorSdk'),
+        'typescript/consistent-type-imports': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.providers.ts'],
+      rules: {
+        'eslint/object-shorthand': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/modules/*/*/domain/**/*.ts', 'apps/api/src/modules/*/shared/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'no-restricted-imports': restrictedImports(
+          'domainFramework',
+          'domainOuterLayers',
+          'vendorSdk',
+          'contractTypes',
+        ),
+        'typescript/consistent-type-imports': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/modules/*/*/application/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'no-restricted-imports': restrictedImports(
+          'applicationFramework',
+          'applicationOuterLayers',
+          'vendorSdk',
+          'contractTypes',
+        ),
+        'typescript/consistent-type-imports': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}', 'packages/api/src/**/*.ts'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        ...MODERN_SYNTAX,
+        'aido/no-switch-statement': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: [
+        'apps/api/src/**/*.public.ts',
+        'apps/api/src/platform/database/schema/index.ts',
+        'apps/api/src/platform/database/schema/tables.schema.ts',
+      ],
+      plugins: ['oxc'],
+      rules: {
+        'oxc/no-barrel-file': [
+          'error',
+          {
+            threshold: 0,
+          },
+        ],
+        'aido/no-re-export': 'error',
+      },
+    },
+    {
+      // apps/mobile/oxlint.config.mts가 extends로 이 override를 받으면 globs는 apps/mobile 기준이라 앱 도구는 store-metadata·plugins·.maestro로 적는다
+      files: [
+        'scripts/**/*.{js,mjs,cjs,ts}',
+        'tooling/**/*.{js,mjs,cjs,mts,ts}',
+        'turbo/generators/**/*.{mjs,ts}',
+        'apps/api/scripts/**/*.{cjs,mjs,ts}',
+        'store-metadata/**/*.mjs',
+        'plugins/**/*.{js,mjs}',
+        '.maestro/**/scripts/*.{js,ts}',
+      ],
+      rules: {
+        ...MODERN_SYNTAX,
+        'aido/no-abbreviation': 'error',
+      },
+    },
+  ],
+});

@@ -16,7 +16,8 @@ export function createMemorySyncStorage(): MemorySyncStorage {
   const listenersByKey = new Map<string, Set<() => void>>();
 
   const notify = (key: string) => {
-    for (const listener of Array.from(listenersByKey.get(key) ?? [])) {
+    const currentListeners = [...(listenersByKey.get(key) ?? [])];
+    for (const listener of currentListeners) {
       listener();
     }
   };

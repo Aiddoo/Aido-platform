@@ -26,7 +26,8 @@ export function createAppLifecycleGatewayStub(
     }),
     emit: (state) => {
       currentState = state;
-      for (const listener of Array.from(listeners)) {
+      const currentListeners = [...listeners];
+      for (const listener of currentListeners) {
         listener(state);
       }
     },

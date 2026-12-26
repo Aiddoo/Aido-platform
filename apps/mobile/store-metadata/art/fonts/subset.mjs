@@ -37,7 +37,7 @@ export function subsetText(role) {
     ['ko', 'en'].map((locale) => scene[locale]?.[role] ?? ''),
   );
   const chars = new Set([...BASE, ...copies.join('').replaceAll(/[[\]\n]/gu, '')]);
-  return [...chars].sort().join('');
+  return [...chars].toSorted().join('');
 }
 
 async function original({ url, sha256 }) {

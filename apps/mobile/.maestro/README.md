@@ -15,7 +15,7 @@
 | `push/<이름>.json`                | 시뮬레이터 푸시 payload 템플릿(서버 푸시 data 모양)                                            |
 | `store-screenshots/`              | 스토어·랜딩 캡처 도구([자체 README](store-screenshots/README.md))                              |
 
-두 런타임을 확장자로 나눈다. `scripts/` 폴더 이름은 루트 `.oxlintrc.json`과 `apps/mobile/tsconfig.json`이 `.maestro/**/scripts/*`로 잡아 그대로 둔다.
+두 런타임을 확장자로 나눈다. `scripts/` 폴더 이름은 루트 `oxlint.config.mts`과 `apps/mobile/tsconfig.json`이 `.maestro/**/scripts/*`로 잡아 그대로 둔다.
 `store-screenshots/`는 Release 빌드(`com.aido.mobile`)·캡처 계정(`MAESTRO_QA_*`)·찍기 전 대기가 달라 이 작업 공간의 하위 흐름·도우미를 쓰지 않는다(`config.js`가 운영 앱 ID를 거부한다).
 구성은 Maestro 문서의 권장을 따른다([Repository configuration](https://docs.maestro.dev/maestro-flows/workspace-management/design-your-test-architecture/repository-configuration),
 [Workspace configuration](https://docs.maestro.dev/reference/workspace-configuration), [Nested flows](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/nested-flows)).

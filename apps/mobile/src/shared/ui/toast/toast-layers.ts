@@ -101,7 +101,8 @@ export function createToastLayers<TRender>({ now }: { now: () => Instant }): Toa
         showOn(top, { handle, render }, durationMs, false);
       }
       return () => {
-        for (const [id, toast] of Array.from(shown)) {
+        const shownToasts = [...shown];
+        for (const [id, toast] of shownToasts) {
           if (toast.handle === handle) {
             shown.delete(id);
             toast.layer.hide(id);
