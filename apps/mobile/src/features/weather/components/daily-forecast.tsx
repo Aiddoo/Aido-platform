@@ -19,7 +19,6 @@ import { range, round, zip } from 'es-toolkit';
 import { Accordion, PressableFeedback } from 'heroui-native';
 import { memo, type PropsWithChildren, useMemo } from 'react';
 import { Easing, FadeInDown, LinearTransition } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import {
   PRECIPITATION_CHANCE_TEXT_CLASS,
@@ -121,7 +120,7 @@ function DailyForecastHeader({ count }: { count: number }) {
 
   return (
     <HStack align="center" justify="between" gap={8}>
-      <HStack align="center" gap={6} accessibilityRole="header" className="shrink">
+      <HStack align="center" gap={6} accessibilityRole="header" className="flex-1">
         <CalendarIcon
           width={titleIconSize}
           height={titleIconSize}
@@ -314,25 +313,18 @@ function DailyForecastTemperatureBar({
   nowPosition: number | null;
 }) {
   const { nowRing } = useWeatherSurface();
-  const gradientId = `daily-bar-${day.date}`;
 
   return (
     <Box flex={1} className="mx-3 h-[5px] min-w-9 rounded-full bg-black/[0.16]">
       {bar != null && (
         <Box
-          className="absolute inset-y-0 min-w-[5px] overflow-hidden rounded-full"
-          style={{ left: `${bar.start * 100}%`, right: `${(1 - bar.end) * 100}%` }}
-        >
-          <Svg width="100%" height="100%">
-            <Defs>
-              <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor={getTemperatureColor(day.temperatureMin)} />
-                <Stop offset="1" stopColor={getTemperatureColor(day.temperatureMax)} />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
-          </Svg>
-        </Box>
+          className="absolute inset-y-0 min-w-[5px] rounded-full"
+          style={{
+            left: `${bar.start * 100}%`,
+            right: `${(1 - bar.end) * 100}%`,
+            backgroundImage: `linear-gradient(to right, ${getTemperatureColor(day.temperatureMin)}, ${getTemperatureColor(day.temperatureMax)})`,
+          }}
+        />
       )}
       {nowPosition != null && (
         <Box

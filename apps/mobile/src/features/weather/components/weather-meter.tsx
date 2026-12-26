@@ -1,6 +1,4 @@
 import { Box } from '@src/shared/ui';
-import { useId } from 'react';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useWeatherSurface } from '../hooks/use-weather-surface';
 
@@ -19,26 +17,16 @@ interface WeatherMeterProps {
 /** 등급 그라데이션 막대 위에 지금 값을 흰 점으로 찍는다. 점 테두리는 카드 색조를 따른다. */
 export function WeatherMeter({ colors, position }: WeatherMeterProps) {
   const { nowRing } = useWeatherSurface();
-  const gradientId = useId();
-  const lastIndex = Math.max(colors.length - 1, 1);
 
   return (
-    <Box className="relative" style={{ height: METER_HEIGHT }} accessible={false}>
-      <Svg width="100%" height={METER_HEIGHT}>
-        <Defs>
-          <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-            {colors.map((color, index) => (
-              <Stop key={color} offset={index / lastIndex} stopColor={color} />
-            ))}
-          </LinearGradient>
-        </Defs>
-        <Rect
-          width="100%"
-          height={METER_HEIGHT}
-          rx={METER_HEIGHT / 2}
-          fill={`url(#${gradientId})`}
-        />
-      </Svg>
+    <Box
+      className="relative rounded-full"
+      style={{
+        height: METER_HEIGHT,
+        backgroundImage: `linear-gradient(to right, ${colors.join(', ')})`,
+      }}
+      accessible={false}
+    >
       {position != null && (
         <Box
           className="absolute items-center justify-center rounded-full"
