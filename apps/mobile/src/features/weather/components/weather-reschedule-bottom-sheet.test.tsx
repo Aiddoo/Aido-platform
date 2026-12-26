@@ -10,6 +10,7 @@ import { ThemeProvider } from '@src/shared/providers/theme-provider';
 import { SheetRouteScreen } from '@src/shared/ui';
 import {
   createAnalyticsStub,
+  createAppIconGatewayStub,
   createMemoryObservableSyncStorage,
   createRouteParamsFake,
   createTestDi,
@@ -61,7 +62,10 @@ async function renderClosingSheet() {
   const analytics = createAnalyticsStub();
   createRouteParamsFake({ todoIds: String(WALK.id), reason: 'rain' });
   await renderScreen(
-    <ThemeProvider syncStorage={createMemoryObservableSyncStorage()}>
+    <ThemeProvider
+      syncStorage={createMemoryObservableSyncStorage()}
+      appIcon={createAppIconGatewayStub()}
+    >
       <View testID="sheet-route">
         <SheetRouteScreen>
           <WeatherRescheduleBottomSheet />

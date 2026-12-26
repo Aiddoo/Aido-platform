@@ -3,7 +3,7 @@ import { createSessionManager } from '@src/core/session/session-manager';
 import { createInviteLinkOpenedStore } from '@src/features/social/invite/stores/invite-link-opened.store';
 import { ENV } from '@src/shared/config/env';
 import { i18n } from '@src/shared/i18n';
-import { expoAppIconGateway } from '@src/shared/infra/app-icon/expo-app-icon-gateway';
+import { createExpoAppIconGateway } from '@src/shared/infra/app-icon/expo-app-icon-gateway';
 import { reactNativeAppLifecycleGateway } from '@src/shared/infra/app-lifecycle/react-native-app-lifecycle-gateway';
 import { expoAppStoreListingGateway } from '@src/shared/infra/app-store/expo-app-store-listing-gateway';
 import { expoAppStoreReviewGateway } from '@src/shared/infra/app-store/expo-app-store-review-gateway';
@@ -130,7 +130,7 @@ export function createDevicePorts(): DevicePorts {
     applicationMetadata: expoNativeApplicationMetadataGateway,
     appStoreListing: expoAppStoreListingGateway,
     appStoreReview: expoAppStoreReviewGateway,
-    appIcon: expoAppIconGateway,
+    appIcon: createExpoAppIconGateway(),
     installReferrer: expoInstallReferrerGateway,
     installationId: expoInstallationIdGateway,
     vendorId: expoVendorIdGateway,
