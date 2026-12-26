@@ -101,6 +101,19 @@ function Label({
   );
 }
 
+// androidsvg는 크기를 정수로 올림한다. 크게 그려 두면 올림 때문에 비율이 어긋나 가장자리가 비지 않는다
+const DRAWING_RESOLUTION = 10;
+
+/** 가로세로가 다른 그림. androidsvg 1.4는 SVG에 크기가 없으면 512×512 정사각형에 그려 그림이 줄어든다 */
+function Drawing({ width, height, content }: { width: number; height: number; content: string }) {
+  return (
+    <SvgWidget
+      svg={`<svg xmlns="http://www.w3.org/2000/svg" width="${width * DRAWING_RESOLUTION}" height="${height * DRAWING_RESOLUTION}" viewBox="0 0 ${width} ${height}">${content}</svg>`}
+      style={{ width, height }}
+    />
+  );
+}
+
 function Plate({
   layout,
   width,
@@ -113,9 +126,10 @@ function Plate({
   edge: 'bottom' | 'right';
 }) {
   return (
-    <SvgWidget
-      svg={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><path d="${getWavePlatePath({ width, height }, edge)}" fill="${layout.palette.hero}"/></svg>`}
-      style={{ width, height }}
+    <Drawing
+      width={width}
+      height={height}
+      content={`<path d="${getWavePlatePath({ width, height }, edge)}" fill="${layout.palette.hero}"/>`}
     />
   );
 }
@@ -715,9 +729,10 @@ function CalendarGrid({
   });
 
   return (
-    <SvgWidget
-      svg={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><g font-family="sans-serif" text-anchor="middle">${[...weekdays, ...weeks].join('')}</g></svg>`}
-      style={{ width, height }}
+    <Drawing
+      width={width}
+      height={height}
+      content={`<g font-family="sans-serif" text-anchor="middle">${[...weekdays, ...weeks].join('')}</g>`}
     />
   );
 }

@@ -134,7 +134,24 @@ function clickData(nodes: WidgetNode[]) {
   return nodes.flatMap(({ props }) => (props.clickActionData ? [props.clickActionData] : []));
 }
 
+/** 크기를 적지 않아도 되는 것은 정사각형뿐이다. androidsvg가 512×512에 그린다 */
+function findShrunkDrawings(nodes: WidgetNode[]) {
+  return nodes.flatMap(({ props: { svg = '' } }) => {
+    const [, width, height] = /viewBox="\S+ \S+ (\S+) (\S+)"/.exec(svg) ?? [];
+    const isSized = /<svg [^>]*\bwidth="[^"]+" height="[^"]+"/.test(svg);
+    return width === height || isSized ? [] : [svg];
+  });
+}
+
 describe('renderAndroidWidget', () => {
+  it.each(TODAY_WIDGETS)('%s의 정사각형이 아닌 그림에는 크기를 적는다', (widgetName) => {
+    // When
+    const nodes = renderToday(widgetName);
+
+    // Then
+    expect(findShrunkDrawings(nodes)).toEqual([]);
+  });
+
   it.each(TODAY_WIDGETS)('%s의 모든 클릭을 하나의 collection 항목 안에 둔다', (widgetName) => {
     // When
     const nodes = renderToday(widgetName);
@@ -256,6 +273,7 @@ describe('renderAndroidCalendarWidget', () => {
       const drawing = nodes.map((node) => node.props.svg ?? '').join('');
       const drawnDays = Array.from(drawing.matchAll(/>(\d+)<\/text>/g), ([, label]) => label);
       expect(drawnDays).toEqual(range(1, 32).map(String));
+      expect(findShrunkDrawings(nodes)).toEqual([]);
       expect(clickData(nodes)).toEqual([{ uri: OPEN_APP_URL, userId: 'user-42' }]);
     },
   );
