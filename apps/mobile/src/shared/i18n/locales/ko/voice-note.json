@@ -1,7 +1,7 @@
 {
   "timer": {
     "remaining": "{{time}} 남음",
-    "a11y": "녹음 시간 {{elapsed}}, 남은 시간 {{remaining}}",
+    "a11y": "녹음 시간 {{elapsed}}, {{status}}",
     "a11yNoLimit": "녹음 시간 {{elapsed}}"
   },
   "waveform": {
@@ -17,7 +17,8 @@
     "pause": "일시정지",
     "position": "재생 위치",
     "positionValue": "{{position}} / {{duration}}",
-    "unavailable": "녹음 파일이 없어서 다시 들을 수 없어요"
+    "unavailable": "녹음 파일이 없어서 다시 들을 수 없어요",
+    "expired": "30일이 지나 소리는 삭제됐어요"
   },
   "captions": {
     "empty": "말하면 여기에 글자로 나타나요",
@@ -26,28 +27,52 @@
     "lowConfidenceHint": "밑줄은 잘못 들었을 수 있는 말이에요"
   },
   "digest": {
-    "steps": {
-      "transcript": "글자로 바꾸기",
-      "keyPoints": "핵심 포인트 고르기",
-      "todos": "할 일 찾기"
+    "heard": {
+      "seconds": "{{seconds}}초 동안 들었어요",
+      "minutes": "{{minutes}}분 동안 들었어요",
+      "minutesSeconds": "{{minutes}}분 {{seconds}}초 동안 들었어요"
     },
-    "state": {
-      "done": "끝남",
-      "doing": "진행 중"
-    },
-    "characters": "{{amount}}자",
-    "marks": "중요 표시 {{count}}개",
-    "hint": "보통 1분 안에 끝나요. 화면을 닫아도 들은 내용은 남아요.",
-    "title": "정리하고 있어요",
-    "readyTitle": "들은 내용",
+    "cost": "녹음 1번 사용 · 지금 {{amount}}번 남음",
+    "usedUp": "녹음 {{limit}}번을 다 썼어요 · {{date}}에 다시 생겨요",
+    "usedUpNoDate": "이번 달 녹음을 다 썼어요",
+    "later": "나중에",
     "action": "정리하기",
-    "retry": "다시 정리",
-    "cost": "1번 사용 · 이번 달 {{amount}}번 남음",
-    "usedUp": "이번 달 다 썼어요",
+    "retry": "다시 정리하기",
+    "viewPremium": "프리미엄 보기",
+    "resume": "이어서 녹음",
+    "canResume": "이어서 {{minutes}}분까지 녹음할 수 있어요",
+    "keptForLater": "녹음에 남겨뒀어요",
+    "running": {
+      "keyPoints": "핵심을 고르고 있어요",
+      "todos": "할 일을 찾고 있어요",
+      "slow": "아직 정리하고 있어요",
+      "fetching": "정리한 내용을 가져오고 있어요",
+      "offline": "인터넷에 연결되면 이어서 정리해요"
+    },
+    "background": "닫아도 계속 정리해요",
+    "backgroundSlow": "닫아도 돼요",
+    "willNotify": "정리가 끝나면 알려드릴게요",
+    "failure": {
+      "ai": {
+        "title": "정리하지 못했어요",
+        "description": "들은 내용은 녹음에 있어요"
+      },
+      "too-long": {
+        "title": "이 녹음은 무료로 정리하기에 길어요",
+        "description": "글자와 소리는 그대로 있어요"
+      },
+      "rate-limited": {
+        "title": "잠시 뒤 다시 정리해주세요",
+        "description": "들은 내용은 녹음에 있어요"
+      },
+      "storage-full": {
+        "title": "저장 공간이 부족해요",
+        "description": "소리를 지우면 정리할 수 있어요"
+      }
+    },
     "notCharged": "횟수는 차감되지 않았어요",
-    "tooLong": "한 번에 정리할 수 있는 길이를 넘었어요.",
-    "offline": "인터넷에 연결되면 다시 정리할 수 있어요.",
-    "kept": "들은 내용은 그대로 남아 있어요."
+    "viewRecordings": "녹음 보기",
+    "soundOnly": "글자로 옮긴 말이 없어요"
   },
   "coach": {
     "keyPoint": {
@@ -61,53 +86,60 @@
   },
   "record": {
     "languageChangeFailed": "언어를 바꾸지 못했어요. 듣던 언어로 이어갈게요.",
-    "title": "말로 메모하기",
+    "title": "길게 녹음하기",
     "pause": "일시정지",
     "finish": "끝내기",
     "mark": "중요 표시",
-    "markWithCount": "중요 표시 {{amount}}",
+    "markWithCount": "중요 {{amount}}",
     "markA11y": "중요 표시, 지금까지 {{amount}}개",
     "markInfo": "중요 표시 설명 보기",
     "privacy": "녹음 파일은 아이두 서버로 보내지 않아요",
-    "pausedLabel": "잠시 멈춤",
     "pausedTitle": "잠시 멈췄어요",
     "pausedDescription": {
-      "app-background": "다른 앱으로 가서 멈췄어요. 들은 내용은 모두 남아 있어요.",
-      "interrupted": "전화나 다른 화면 때문에 멈췄어요. 들은 내용은 모두 남아 있어요.",
-      "user": "들은 내용은 모두 남아 있어요.",
-      "limit": "한 번에 녹음할 수 있는 시간을 다 썼어요. 들은 내용은 모두 남아 있어요.",
-      "storage-full": "저장 공간이 부족해서 멈췄어요. 들은 내용은 모두 남아 있어요."
+      "app-background": "다른 앱으로 가서 멈췄어요",
+      "interrupted": "전화나 다른 화면 때문에 멈췄어요",
+      "user": "들은 내용은 모두 남아 있어요",
+      "limit": "한 번에 녹음할 수 있는 시간을 다 썼어요",
+      "storage-full": "저장 공간이 부족해요"
     },
     "pausedEmptyDescription": {
-      "app-background": "다른 앱으로 가서 멈췄어요. 아직 들은 내용은 없어요.",
-      "interrupted": "전화나 다른 화면 때문에 멈췄어요. 아직 들은 내용은 없어요.",
-      "user": "아직 들은 내용은 없어요.",
-      "limit": "한 번에 녹음할 수 있는 시간을 다 썼어요. 들은 내용이 없어 정리할 게 없어요.",
-      "storage-full": "저장 공간이 부족해서 멈췄어요. 아직 들은 내용은 없어요."
+      "app-background": "다른 앱으로 가서 멈췄어요",
+      "interrupted": "전화나 다른 화면 때문에 멈췄어요",
+      "user": "아직 들은 내용은 없어요",
+      "limit": "한 번에 녹음할 수 있는 시간을 다 썼어요",
+      "storage-full": "저장 공간이 부족해요"
     },
     "resume": "이어서 녹음",
-    "summarize": "여기까지 정리",
     "failedTitle": "녹음이 멈췄어요",
-    "failedDescription": "들은 내용은 모두 남아 있어요.\n이어서 녹음하거나 여기까지 정리할 수 있어요.",
-    "failedEmptyDescription": "아직 들은 내용은 없어요.\n이어서 녹음하거나 닫아주세요.",
+    "failedDescription": "들은 내용은 모두 남아 있어요",
+    "failedEmptyDescription": "아직 들은 내용은 없어요",
     "leaveTitle": "녹음을 끝낼까요?",
-    "leaveDescription": "들은 내용은 이 기기에 남겨둬요.",
+    "leaveDescription": "들은 내용은 녹음에 남아요",
     "leaveConfirm": "끝내기",
     "leaveCancel": "계속 녹음",
-    "finishEmptyTitle": "아직 들은 내용이 없어요",
-    "finishEmptyDescription": "말이 글로 나타나야 정리할 수 있어요. 지금 끝내면 이 녹음은 남지 않아요.",
-    "empty": "말이 들리지 않았어요",
+    "leaveUnsavedDescription": "저장하지 못한 글자는 사라져요",
+    "leaveUnsavedCancel": "돌아가기",
     "permissionOffTitle": "마이크나 음성 인식이 꺼져 있어요",
     "permissionOffDescription": "설정에서 켜면 다시 녹음할 수 있어요.",
     "permissionOffDescriptionMac": "Mac의 시스템 설정 > 개인정보 보호 및 보안에서 아이두를 켜주세요.",
-    "permissionOffKept": "들은 내용은 모두 남아 있어요."
+    "permissionOffKept": "들은 내용은 모두 남아 있어요.",
+    "screenOffHint": "화면을 끄면 녹음이 멈춰요",
+    "endsSoon": "{{seconds}}초 남았어요",
+    "emptyTitle": "녹음된 말이 없어요",
+    "emptyLeave": "그만두기",
+    "emptyRetry": "다시 녹음",
+    "unsavedTitle": "저장 공간이 부족해요",
+    "unsavedDescription": "앱을 끄면 이 글자는 사라져요",
+    "saveAgain": "다시 저장",
+    "viewRecordings": "녹음 보기",
+    "noSpaceTitle": "저장 공간이 부족해요",
+    "noSpaceDescription": "소리를 지우면 다시 녹음할 수 있어요",
+    "noSpaceLater": "나중에"
   },
   "limit": {
     "title": "무료는 한 번에 {{minutes}}분까지 녹음해요",
-    "description": "지금까지 녹음한 내용은 정리해드릴게요.\n프리미엄은 한 번에 {{premiumMinutes}}분까지 녹음해요.",
-    "descriptionEmpty": "아직 들은 내용이 없어 정리할 게 없어요.\n프리미엄은 한 번에 {{premiumMinutes}}분까지 녹음해요.",
-    "summarize": "여기까지 정리",
-    "premium": "한 번에 {{minutes}}분까지 녹음할 수 있어요. 여기까지 남겨둘게요."
+    "description": "지금까지 녹음한 내용은 정리해드릴게요",
+    "premium": "한 번에 {{minutes}}분까지 녹음할 수 있어요"
   },
   "offlineScreen": {
     "title": "인터넷에 연결되면 이어서 할 수 있어요",
@@ -121,7 +153,7 @@
     "scheduled": "다 받을 때까지는 인터넷 연결이 필요해요"
   },
   "result": {
-    "defaultTitle": "말로 남긴 메모",
+    "defaultTitle": "녹음",
     "meta": "{{date}} · {{duration}}",
     "metaMarks": "{{date}} · {{duration}} · 중요 표시 {{amount}}개",
     "tabs": {
@@ -130,25 +162,43 @@
       "todosUncounted": "할 일",
       "transcript": "전체 글"
     },
-    "planLost": "할 일 카드를 불러오지 못했어요. 요약과 전체 글은 그대로 있어요.",
-    "noTodos": "할 일로 나눌 내용은 없었어요. 요약을 남겨뒀어요.",
+    "planLost": "할 일을 불러오지 못했어요",
+    "noTodos": "할 일로 나눌 내용은 없었어요",
     "applied": "할 일을 추가했어요",
-    "appliedMemo": "메모를 저장했어요",
-    "saveMemo": "메모로 저장",
-    "memoSaved": "메모로 저장했어요",
     "more": "더 보기",
-    "delete": "이 메모 삭제",
-    "deleteTitle": "이 메모를 삭제할까요?",
-    "deleteDescription": "요약과 들은 내용, 녹음 파일을 기기에서 삭제해요. 되돌릴 수 없어요.",
-    "notFound": "지금은 볼 수 없는 메모예요",
-    "notFoundDescription": "메모가 삭제됐을 수 있어요",
-    "goToTodos": "할 일 보러 가기"
+    "delete": "이 녹음 삭제",
+    "deleteTitle": "이 녹음을 삭제할까요?",
+    "deleteDescription": "요약과 들은 내용, 녹음 파일을 기기에서 삭제해요. 되돌릴 수 없어요",
+    "notFound": "이 휴대폰에 없는 녹음이에요",
+    "goToTodos": "할 일 보러 가기",
+    "mayHaveAppliedTitle": "이미 적었을 수 있어요",
+    "mayHaveAppliedDescription": "할 일 목록을 확인해보세요",
+    "addAgain": "새로 추가",
+    "close": "닫기",
+    "share": "공유",
+    "copy": "복사",
+    "copied": "복사했어요",
+    "copyFailed": "복사하지 못했어요",
+    "viewRecordings": "녹음 보기"
   },
-  "drafts": {
-    "title": "말로 남긴 메모",
-    "notDigested": "정리 전",
-    "empty": "말로 남긴 메모가 없어요",
-    "open": "열기",
-    "loadFailed": "말로 남긴 메모를 불러오지 못했어요"
+  "list": {
+    "title": "녹음",
+    "status": {
+      "not-digested": "정리 전",
+      "digesting": "정리 중",
+      "digest-failed": "정리하지 못함",
+      "sound-only": "소리만 있음"
+    },
+    "soundRemoved": "소리 삭제됨",
+    "empty": "저장된 녹음이 없어요",
+    "record": "길게 녹음하기",
+    "retention": "소리는 {{count}}일이 지나면 자동으로 삭제돼요",
+    "menu": "{{title}} 더 보기",
+    "removeSound": "소리만 삭제",
+    "removeSoundTitle": "소리만 삭제할까요?",
+    "removeAllSounds": "소리 모두 삭제",
+    "removeAllSoundsTitle": "소리를 모두 삭제할까요?",
+    "removeSoundDescription": "들은 내용과 요약은 남아요. 다시 들을 수 없고 되돌릴 수도 없어요",
+    "loadFailed": "녹음을 불러오지 못했어요"
   }
 }
