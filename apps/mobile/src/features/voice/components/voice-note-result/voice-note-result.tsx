@@ -20,7 +20,6 @@ import {
   type QueryErrorFallbackProps,
   READABLE_CONTENT_MAX_WIDTH,
   ScrollFade,
-  SegmentTabTrigger,
   Text,
   TextSkeleton,
   ViewTabs,
@@ -165,34 +164,21 @@ function VoiceNoteResultTabList({
     >
       <Tabs.List>
         <Tabs.Indicator />
-        <SegmentTabTrigger
-          value="summary"
-          testID="voice-note-tab-summary"
-          size="b2"
-          numberOfLines={1}
-        >
-          {t('result.tabs.summary')}
-        </SegmentTabTrigger>
+        <Tabs.Trigger value="summary" testID="voice-note-tab-summary">
+          <Tabs.Label numberOfLines={1}>{t('result.tabs.summary')}</Tabs.Label>
+        </Tabs.Trigger>
         {isCompact && (
-          <SegmentTabTrigger
-            value="todos"
-            testID="voice-note-tab-todos"
-            size="b2"
-            numberOfLines={1}
-          >
-            {todoCount == null
-              ? t('result.tabs.todosUncounted')
-              : t('result.tabs.todos', { amount: todoCount })}
-          </SegmentTabTrigger>
+          <Tabs.Trigger value="todos" testID="voice-note-tab-todos">
+            <Tabs.Label numberOfLines={1}>
+              {todoCount == null
+                ? t('result.tabs.todosUncounted')
+                : t('result.tabs.todos', { amount: todoCount })}
+            </Tabs.Label>
+          </Tabs.Trigger>
         )}
-        <SegmentTabTrigger
-          value="transcript"
-          testID="voice-note-tab-transcript"
-          size="b2"
-          numberOfLines={1}
-        >
-          {t('result.tabs.transcript')}
-        </SegmentTabTrigger>
+        <Tabs.Trigger value="transcript" testID="voice-note-tab-transcript">
+          <Tabs.Label numberOfLines={1}>{t('result.tabs.transcript')}</Tabs.Label>
+        </Tabs.Trigger>
       </Tabs.List>
     </ViewTabs>
   );
@@ -304,15 +290,15 @@ function VoiceNoteResultLoading({ planTodos }: Pick<VoiceNoteResultProps, 'planT
             <Tabs.List>
               <Tabs.Indicator />
               <Tabs.Trigger value="summary">
-                <TextSkeleton size="b2" className="w-10" />
+                <TextSkeleton size="b3" className="w-10" />
               </Tabs.Trigger>
               {isCompact && (
                 <Tabs.Trigger value="todos">
-                  <TextSkeleton size="b2" className="w-14" />
+                  <TextSkeleton size="b3" className="w-14" />
                 </Tabs.Trigger>
               )}
               <Tabs.Trigger value="transcript">
-                <TextSkeleton size="b2" className="w-10" />
+                <TextSkeleton size="b3" className="w-10" />
               </Tabs.Trigger>
             </Tabs.List>
           </Tabs>

@@ -3,18 +3,6 @@ import rules from './react.mjs';
 
 const tester = createRuleTester();
 
-tester.run('tabs-label-text', rules['tabs-label-text'], {
-  valid: [
-    '<Tabs.Label><Text>오늘</Text></Tabs.Label>',
-    '<Tabs.Label>\n  <Text>오늘</Text>\n</Tabs.Label>',
-    '<Tabs.Trigger>오늘</Tabs.Trigger>',
-  ],
-  invalid: [
-    { code: '<Tabs.Label>오늘</Tabs.Label>', errors: 1 },
-    { code: '<Tabs.Label>{label}</Tabs.Label>', errors: 1 },
-  ],
-});
-
 tester.run('no-classname-concat', rules['no-classname-concat'], {
   valid: [
     '<View className="flex-1 px-4" />',
@@ -68,10 +56,13 @@ tester.run('no-render-call', rules['no-render-call'], {
 
 tester.run('card-uses-heroui-card', rules['card-uses-heroui-card'], {
   valid: [
-    "import { Card } from 'heroui-native';\nexport function TodoCard() { return <Card />; }",
-    "import { Surface } from 'heroui-native';\nexport function SurfaceCard() { return <Surface />; }",
+    "import { Surface } from 'heroui-native';\nexport function TodoCard() { return <Surface />; }",
   ],
   invalid: [
+    {
+      code: "import { Card } from 'heroui-native';\nexport function TodoCard() { return <Card />; }",
+      errors: 1,
+    },
     {
       code: "import { View } from 'react-native';\nexport function TodoCard() { return <View />; }",
       errors: 1,

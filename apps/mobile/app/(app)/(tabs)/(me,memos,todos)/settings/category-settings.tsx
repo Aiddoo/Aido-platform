@@ -10,7 +10,6 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   QueryErrorBoundary,
   ReadableContent,
-  SegmentTabTrigger,
   SettingsListGroup,
   StyledSafeAreaView,
   ViewTabs,
@@ -43,20 +42,15 @@ export default function TodoCategorySettingsScreen() {
       </Stack.Toolbar>
 
       <ReadableContent flex={1} gap={12} className="px-4 pt-5 pb-4">
-        <ViewTabs
-          schema={categorySettingsViewSchema}
-          value={view}
-          onValueChange={setView}
-          variant="primary"
-        >
+        <ViewTabs schema={categorySettingsViewSchema} value={view} onValueChange={setView}>
           <Tabs.List>
             <Tabs.Indicator />
-            <SegmentTabTrigger value={CATEGORY_SETTINGS_VIEW.edit}>
-              {t('categorySettings.editTab')}
-            </SegmentTabTrigger>
-            <SegmentTabTrigger value={CATEGORY_SETTINGS_VIEW.reorder}>
-              {t('categorySettings.reorderTab')}
-            </SegmentTabTrigger>
+            <Tabs.Trigger value={CATEGORY_SETTINGS_VIEW.edit}>
+              <Tabs.Label>{t('categorySettings.editTab')}</Tabs.Label>
+            </Tabs.Trigger>
+            <Tabs.Trigger value={CATEGORY_SETTINGS_VIEW.reorder}>
+              <Tabs.Label>{t('categorySettings.reorderTab')}</Tabs.Label>
+            </Tabs.Trigger>
           </Tabs.List>
         </ViewTabs>
 

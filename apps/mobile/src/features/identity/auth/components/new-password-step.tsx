@@ -131,7 +131,7 @@ export function NewPasswordStep({
               autoFocus={step === 'newPassword'}
               submitBehavior="submit"
               returnKeyType="next"
-              renderErrorMessage={false}
+              hasErrorMessage={false}
               onSubmitEditing={handleNext}
             />
             <PasswordStrengthIndicator password={newPassword.value} />

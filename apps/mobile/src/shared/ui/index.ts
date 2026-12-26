@@ -32,7 +32,7 @@ export { Button } from './button/button';
 export { ButtonGroup } from './button/button-group';
 export { KeyboardAdaptiveButton } from './button/keyboard-adaptive-button';
 export { Checkbox } from './checkbox/checkbox';
-export { ChoiceRadio } from './choice-radio/choice-radio';
+export { ChoiceOption } from './choice-option/choice-option';
 export { ConfirmDialog } from './confirm-dialog/confirm-dialog';
 export { useConfirmDialog } from './confirm-dialog/use-confirm-dialog';
 export { DashedDivider } from './dashed-divider/dashed-divider';
@@ -204,8 +204,7 @@ export {
   AUTOMATIC_SCROLL_EDGES,
   StyledSafeAreaView,
 } from './styled-safe-area-view/styled-safe-area-view';
-export { SurfaceCard } from './surface-card/surface-card';
-export { LineTabTrigger, SegmentTabTrigger } from './tab-trigger/tab-trigger';
+export { PillTabList, PillTabTrigger } from './tab-trigger/tab-trigger';
 export { TextArea } from './text-area/text-area';
 export { TextHighlighter } from './text-highlighter/text-highlighter';
 export { TextButton } from './text-button/text-button';

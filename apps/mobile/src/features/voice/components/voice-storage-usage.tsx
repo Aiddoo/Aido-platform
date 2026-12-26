@@ -96,7 +96,7 @@ export function VoiceStorageUsage() {
                 <HStack
                   gap={12}
                   align="center"
-                  className="min-h-12 px-4 py-3"
+                  className="min-h-13.5 px-4 py-2"
                   testID="voice-storage-row"
                 >
                   <VStack flex={1} gap={2}>

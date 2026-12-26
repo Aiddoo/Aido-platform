@@ -244,7 +244,7 @@ function SubTodosDemo() {
           }
         />
         <WhatsNewStep.Reveal isVisible={frame >= 1}>
-          <VStack className="ml-8 border-l border-gray-2 pl-4">
+          <VStack className="ml-9 border-l border-gray-2 pl-4">
             <DemoSubTodo label={t('v1_19_0.demo.subFirst')} />
             <WhatsNewStep.Reveal isVisible={frame >= 2}>
               <DemoSubTodo label={t('v1_19_0.demo.subSecond')} />

@@ -99,4 +99,3 @@
 | `rounded-xl`                 | 14px                                    | `rounded-field`                                                            |
 | `rounded-2xl`                | 20px                                    | `rounded-3xl`                                                              |
 | `rounded-sm`·`md`·`lg`·`4xl` | heroui 기본(4·6·8·32px)                 | 버튼·카드는 위 두 단계, 원에 가까운 것은 `rounded-full`                    |
-| `text-input-*`               | 같은 이름의 글자 크기                   | `text-(length:--text-b1)`. C03이 지운다                                    |

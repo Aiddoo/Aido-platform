@@ -5,12 +5,11 @@
 ```tsx
 const [view, setView] = useView('view', invitedFriendsViewSchema);
 
-<ViewTabs schema={invitedFriendsViewSchema} value={view} onValueChange={setView} variant="primary">
-  <Tabs.List>
-    <Tabs.Indicator />
-    <SegmentTabTrigger value="all">{t('tab.all')}</SegmentTabTrigger>
-    <SegmentTabTrigger value="waiting">{t('tab.waiting')}</SegmentTabTrigger>
-  </Tabs.List>
+<ViewTabs schema={invitedFriendsViewSchema} value={view} onValueChange={setView}>
+  <PillTabList>
+    <PillTabTrigger value="all">{t('tab.all')}</PillTabTrigger>
+    <PillTabTrigger value="waiting">{t('tab.waiting')}</PillTabTrigger>
+  </PillTabList>
 </ViewTabs>;
 ```
 

@@ -2,13 +2,13 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { BellFilledIcon, HStack, Text, TextButton } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Card } from 'heroui-native';
+import { Surface } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
 import { useMarkAllAsReadMutationOptions } from '../queries/notification.mutations';
 import { useGetUnreadCountQueryOptions } from '../queries/notification.queries';
 
-type UnreadNotificationCardProps = Omit<ComponentProps<typeof Card>, 'children'>;
+type UnreadNotificationCardProps = Omit<ComponentProps<typeof Surface>, 'children'>;
 
 export function UnreadNotificationCard(props: UnreadNotificationCardProps) {
   const { data: unreadCount } = useSuspenseQuery(useGetUnreadCountQueryOptions());
@@ -21,7 +21,7 @@ export function UnreadNotificationCard(props: UnreadNotificationCardProps) {
   }
 
   return (
-    <Card {...props}>
+    <Surface {...props}>
       <HStack align="center" justify="between">
         <HStack align="center" gap={8}>
           <BellFilledIcon
@@ -47,6 +47,6 @@ export function UnreadNotificationCard(props: UnreadNotificationCardProps) {
           {t('list.markAllRead')}
         </TextButton>
       </HStack>
-    </Card>
+    </Surface>
   );
 }

@@ -27,7 +27,6 @@ import {
   CloseIcon,
   EditIcon,
   PlusIcon,
-  SegmentTabTrigger,
   Text,
   TextSkeleton,
   TimeSpinner,
@@ -158,12 +157,12 @@ export function TodoTimePicker({
         >
           <Tabs.List className="self-stretch">
             <Tabs.Indicator />
-            <SegmentTabTrigger style={{ flex: 1, minHeight: 42 }} value="allDay" size="b2">
-              {t('picker.allDay')}
-            </SegmentTabTrigger>
-            <SegmentTabTrigger style={{ flex: 1, minHeight: 42 }} value="timed" size="b2">
-              {t('picker.selectTime')}
-            </SegmentTabTrigger>
+            <Tabs.Trigger value="allDay" className="flex-1">
+              <Tabs.Label>{t('picker.allDay')}</Tabs.Label>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="timed" className="flex-1">
+              <Tabs.Label>{t('picker.selectTime')}</Tabs.Label>
+            </Tabs.Trigger>
           </Tabs.List>
         </Tabs>
         {localIsAllDay ? (

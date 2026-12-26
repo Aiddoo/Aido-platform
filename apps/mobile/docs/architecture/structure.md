@@ -186,7 +186,7 @@ composition-root(프로세스 수명) → DIProvider: createAppContainer(ports)(
 - `create-device-ports`·`composition-root`, `app/_layout.tsx`의 루트 오류 보고기, `bootstrap/navigation/open-support-mail.ts`(루트 경계의 문의 메일): 조립하는 곳이거나 Provider 밖에서 그려진다
 - 위젯 헤드리스 진입점(`bootstrap/providers/register-widget-task-handler`), `shared/infra/device/device-info.ts`의 시작 상수, DI보다 위의 Provider: 앱 트리·DI가 없거나 DI보다 먼저다
 - `expo-router`(route와 route 경계 훅), `shared/config/env.ts`의 `expo-constants`, 루트 레이아웃의 `expo-splash-screen`: 포트로 숨기지 않는 라이브러리다
-- `react-native`의 `AccessibilityInfo` 알림(`announceForAccessibility*`)을 직접 부르는 2곳(`shared/ui/offline-banner/offline-banner.tsx`, `features/billing/subscription/components/subscription-result.tsx`): 설정 읽기·구독은 `useIsReduceMotionEnabled`·`useIsReduceTransparencyEnabled`가 맡고, 스크린리더에 한 번 읽어 주는 호출만 남는다
+- `react-native`의 `AccessibilityInfo` 알림(`announceForAccessibility*`)을 직접 부르는 3곳(`shared/ui/offline-banner/offline-banner.tsx`, `shared/ui/input/field-message.tsx`, `features/billing/subscription/components/subscription-result.tsx`): 설정 읽기·구독은 `useIsReduceMotionEnabled`·`useIsReduceTransparencyEnabled`가 맡고, 스크린리더에 한 번 읽어 주는 호출만 남는다
 
 ## 공개 면
 

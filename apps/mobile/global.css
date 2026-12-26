@@ -177,10 +177,19 @@
     @apply font-bold;
   }
 
+  /* 칸 탭 한 줄이 안쪽 여백 3씩과 함께 누르는 높이 44가 된다 */
+  .tabs__trigger {
+    min-height: 38px;
+  }
+
   .tabs__label {
     font-size: var(--text-b3);
     line-height: var(--text-b3--line-height);
     @apply font-semibold;
+  }
+
+  .tabs__label--is-selected {
+    @apply font-bold;
   }
 
   .tag-group__tag-label {
@@ -198,6 +207,7 @@
   }
 
   .radio__indicator--variant-primary {
+    border-width: 2px;
     border-color: var(--color-outline);
     background-color: transparent;
     box-shadow: 0 0 #0000;
@@ -264,44 +274,4 @@
 @theme {
   --radius-xl: 14px;
   --radius-2xl: 20px;
-}
-
-@utility text-input-display {
-  font-size: var(--text-display);
-}
-
-@utility text-input-h1 {
-  font-size: var(--text-h1);
-}
-
-@utility text-input-t2 {
-  font-size: var(--text-t2);
-}
-
-@utility text-input-t3 {
-  font-size: var(--text-t3);
-}
-
-@utility text-input-b1 {
-  font-size: var(--text-b1);
-}
-
-@utility text-input-b2 {
-  font-size: var(--text-b2);
-}
-
-@utility text-input-b3 {
-  font-size: var(--text-b3);
-}
-
-@utility text-input-b4 {
-  font-size: var(--text-b4);
-}
-
-@utility text-input-e1 {
-  font-size: var(--text-e1);
-}
-
-@utility text-input-e2 {
-  font-size: var(--text-e2);
 }
