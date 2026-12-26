@@ -65,7 +65,7 @@ export function NudgeThanksBottomSheet(props: NudgeThanksBottomSheetProps) {
           <HeartFilledIcon
             width={fontScaledSize(20)}
             height={fontScaledSize(20)}
-            colorClassName="text-main"
+            colorClassName="text-accent"
           />
           <Text size="b2" weight="bold" className="shrink">
             {t('interaction.thanksTitle')}
@@ -113,7 +113,7 @@ function NudgeThanksBottomSheetRecipients({ onClose }: { onClose: () => void }) 
           <HeartFilledIcon
             width={fontScaledSize(28)}
             height={fontScaledSize(28)}
-            colorClassName="text-main"
+            colorClassName="text-accent"
           />
           <Text size="b3" weight="semibold" className="shrink">
             {t(
@@ -241,7 +241,7 @@ function NudgeThanksBottomSheetLoading() {
         </HStack>
       </Box>
       <TextSkeleton size="e1" className="w-3/4" />
-      <Skeleton className="h-14 w-full rounded-xl" />
+      <Skeleton className="h-14 w-full rounded-field" />
     </VStack>
   );
 }

@@ -30,8 +30,8 @@ export function TodoThanksSummary({ onClose }: TodoThanksSummaryProps) {
       fallback={(fallbackProps) => (
         <ThanksSummaryRow.Error
           {...fallbackProps}
-          // 시트 바탕이 다크에서 gray-1이라 안내 면을 한 단계 올려 구분한다
-          className="dark:bg-gray-2"
+          // 다크에서 시트 바탕과 안내 면의 색이 같아 시트 위에 놓는 칸의 색을 쓴다
+          className="bg-surface-secondary"
           onInquiry={(href) => onClose({ type: 'dismiss-to', href })}
         />
       )}

@@ -89,7 +89,6 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
     .with('NONE', () => null)
     .with('PENDING', () => (
       <ThanksSummaryCard
-        tone="highlighted"
         left={<RecipientAvatars recipients={preview.items} />}
         contents={
           <>
@@ -113,7 +112,6 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
     ))
     .with('SENT', () => (
       <ThanksSummaryCard
-        tone="neutral"
         left={<SentHeart style={heartStyle} />}
         contents={
           <>
@@ -127,7 +125,6 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
     ))
     .with('SENT_WITH_PENDING', () => (
       <ThanksSummaryCard
-        tone="neutral"
         left={<SentHeart style={heartStyle} />}
         contents={
           <>
@@ -205,14 +202,13 @@ function useThanksCelebration(thankedRecipientCount: number) {
 }
 
 interface ThanksSummaryCardProps {
-  tone: 'highlighted' | 'neutral';
   left: ReactNode;
   contents: ReactNode;
   /** 글자가 아주 크면 아래로 내려가 한 줄을 다 쓴다 */
   right?: ReactNode;
 }
 
-function ThanksSummaryCard({ tone, left, contents, right }: ThanksSummaryCardProps) {
+function ThanksSummaryCard({ left, contents, right }: ThanksSummaryCardProps) {
   const { fontScale } = useFontScale();
   const isRightStacked = fontScale === 'xlarge';
 
@@ -223,10 +219,7 @@ function ThanksSummaryCard({ tone, left, contents, right }: ThanksSummaryCardPro
         align="center"
         gap={12}
         wrap={isRightStacked ? 'wrap' : 'nowrap'}
-        className={cn(
-          'min-h-16 rounded-2xl py-3 pr-3 pl-4',
-          tone === 'highlighted' ? 'bg-main/8 dark:bg-main/20' : 'bg-gray-2',
-        )}
+        className="min-h-16 rounded-3xl bg-default py-3 pr-3 pl-4"
       >
         {left}
         <VStack flex={1} gap={2} className="min-w-0">
@@ -261,7 +254,7 @@ function RecipientAvatars({ recipients }: { recipients: NudgeThanksRecipient[] }
         <Box key={recipient.id} className={cn(index > 0 && '-ml-2')}>
           <UserAvatar
             alt={formatNudgeUserName(recipient.name, recipient.userTag)}
-            className="size-8 border-2 border-background"
+            className="size-8 border-2 border-default"
             profileImage={recipient.profileImage}
           />
         </Box>
@@ -275,7 +268,7 @@ function SentHeart({ style }: { style: AnimatedStyle<ViewStyle> }) {
 
   return (
     <Box
-      className="size-8 items-center justify-center rounded-full bg-white"
+      className="size-8 items-center justify-center rounded-full bg-accent-soft"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -283,7 +276,7 @@ function SentHeart({ style }: { style: AnimatedStyle<ViewStyle> }) {
         <HeartFilledIcon
           width={fontScaledSize(18)}
           height={fontScaledSize(18)}
-          colorClassName="text-main"
+          colorClassName="text-accent"
         />
       </Animated.View>
     </Box>
