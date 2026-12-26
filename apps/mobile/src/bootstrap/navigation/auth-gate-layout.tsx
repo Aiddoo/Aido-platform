@@ -75,8 +75,8 @@ export function AuthGateLayout() {
     '(app)': isAuthenticated,
     '(auth)': !isAuthenticated && !isLoading,
   };
-  // 세션 없이 복원이 끝나면 index를 한 번 더 거치지 않고 로그인 화면을 연다.
-  const afterLoading = routeGuards['(auth)'] ? '(auth)' : 'index';
+  // 세션 없이 복원이 끝나거나 로그아웃하면 빈 index를 거치지 않고 로그인 화면으로 바로 바꾼다
+  const signedOutTarget = routeGuards['(auth)'] ? '(auth)' : 'index';
   const guardedRoutes = new Set(
     Object.entries(routeGuards)
       .filter(([, isAllowed]) => !isAllowed)
@@ -111,11 +111,11 @@ export function AuthGateLayout() {
         {/* 초대 카드·코드 입력은 로그인 전에도 열린다. 로그인 뒤 다시 연 카드가 로그인 전 카드를 대신해 끝난 카드가 아래에 남지 않는다 */}
         <Stack.Screen name="invite" dangerouslySingular />
 
-        <Stack.Protected guard={routeGuards.loading} redirectTo={afterLoading}>
+        <Stack.Protected guard={routeGuards.loading} redirectTo={signedOutTarget}>
           <Stack.Screen name="loading" options={{ animation: 'none' }} />
         </Stack.Protected>
 
-        <Stack.Protected guard={routeGuards['(app)']} redirectTo="index">
+        <Stack.Protected guard={routeGuards['(app)']} redirectTo={signedOutTarget}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
 
