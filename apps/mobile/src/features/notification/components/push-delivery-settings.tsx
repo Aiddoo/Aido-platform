@@ -13,7 +13,7 @@ import { useRequestPushPermissionMutationOptions } from '../queries/push-permiss
 type PushDeliverySettingsProps = Omit<ComponentProps<typeof SettingsListGroup>, 'children'>;
 
 export function PushDeliverySettings(props: PushDeliverySettingsProps) {
-  const { t } = useTranslation(['notification', 'auth']);
+  const { t } = useTranslation('notification');
   const dateFormatContext = useDateFormatContext();
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const updatePushEnabled = useMutation(
@@ -50,22 +50,18 @@ export function PushDeliverySettings(props: PushDeliverySettingsProps) {
       <SettingsListGroup.Separator />
       <SettingsListGroup.Toggle
         label={t('settings.nightPushLabel')}
-        description={
-          preference.pushEnabled
-            ? t('settings.nightPushDescription', {
-                start: formatHourLabel(
-                  NIGHT_TIME_CONFIG.START_HOUR,
-                  preference.timeFormat,
-                  dateFormatContext,
-                ),
-                end: formatHourLabel(
-                  NIGHT_TIME_CONFIG.END_HOUR,
-                  preference.timeFormat,
-                  dateFormatContext,
-                ),
-              })
-            : t('auth:preference.enablePushFirst')
-        }
+        description={t('settings.nightPushDescription', {
+          start: formatHourLabel(
+            NIGHT_TIME_CONFIG.START_HOUR,
+            preference.timeFormat,
+            dateFormatContext,
+          ),
+          end: formatHourLabel(
+            NIGHT_TIME_CONFIG.END_HOUR,
+            preference.timeFormat,
+            dateFormatContext,
+          ),
+        })}
         isSelected={preference.nightPushEnabled}
         onSelectedChange={(enabled) => updateNightPush.mutate({ nightPushEnabled: enabled })}
         isDisabled={!preference.pushEnabled}
@@ -73,11 +69,7 @@ export function PushDeliverySettings(props: PushDeliverySettingsProps) {
       <SettingsListGroup.Separator />
       <SettingsListGroup.Toggle
         label={t('settings.aiPushLabel')}
-        description={
-          preference.pushEnabled
-            ? t('settings.aiPushDescription')
-            : t('auth:preference.enablePushFirst')
-        }
+        description={t('settings.aiPushDescription')}
         isSelected={preference.aiPushEnabled}
         onSelectedChange={(enabled) => updateAiPush.mutate({ aiPushEnabled: enabled })}
         isDisabled={!preference.pushEnabled}

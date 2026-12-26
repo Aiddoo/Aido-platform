@@ -84,7 +84,7 @@ describe('PushDeliverySettings', () => {
     await userEvent.press(pushToggle);
 
     // Then
-    expect(await screen.findAllByText('푸시 알림을 먼저 켜주세요')).not.toHaveLength(0);
+    await waitFor(() => expect(screen.getByRole('switch', { name: /^야간 알림/u })).toBeDisabled());
     expect(pushNotification.requestPermission).not.toHaveBeenCalled();
     expect(getPushPermissionEvents()).toEqual([]);
   });

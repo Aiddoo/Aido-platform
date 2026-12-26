@@ -19,7 +19,6 @@ import type { ScrollView } from 'react-native';
 import { Box } from '../box/box';
 import { HStack } from '../h-stack/h-stack';
 import { type DuotoneIcon } from '../icon/create-styled-icon';
-import {} from '../icon/icons';
 import { ListRowArrow } from '../list-row/list-row-arrow';
 import { type QueryErrorFallbackProps } from '../query-error-boundary/query-error-boundary';
 import { QueryErrorFallback } from '../query-error-boundary/query-error-fallback';
@@ -201,7 +200,8 @@ function SettingsListGroupToggle({
       accessibilityState={{ checked: props.isSelected, disabled: props.isDisabled }}
       {...props}
     >
-      <Box className="flex-1">
+      {/* 스위치는 heroui가 흐리게 한다. 글자도 `Item`처럼 함께 흐려진다 */}
+      <Box className={cn('flex-1', props.isDisabled && 'opacity-disabled')}>
         <Text size="b2" weight="semibold">
           {label}
         </Text>
