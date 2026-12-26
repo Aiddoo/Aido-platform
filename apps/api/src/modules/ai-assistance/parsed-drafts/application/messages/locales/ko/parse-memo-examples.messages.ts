@@ -45,4 +45,8 @@ context: {"now":"2026-11-07T10:00","weekday":"토요일","categories":[],"upcomi
 
 context: {"now":"2026-11-15T10:00","weekday":"일요일","categories":[],"upcomingTodos":[]}
 입력: 11월 초 건강검진 예약하기
-출력: {"todos":[{"intent":"TASK","title":"건강검진 예약하기","date":{"kind":"MONTH_START","amount":0,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":null,"items":[],"duplicateOfTodoId":null}],"totalTaskCount":1}`;
+출력: {"todos":[{"intent":"TASK","title":"건강검진 예약하기","date":{"kind":"MONTH_START","amount":0,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":null,"items":[],"duplicateOfTodoId":null}],"totalTaskCount":1}
+
+context: {"now":"2026-11-05T08:30","weekday":"목요일","categories":[{"id":1,"name":"업무"},{"id":2,"name":"생활"}],"upcomingTodos":[]}
+입력: 업무에 보고서 쓰기, 우유 사기, lunch with Mina
+출력: {"todos":[{"intent":"TASK","title":"보고서 쓰기","date":{"kind":"NONE","amount":null,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":1,"items":[],"duplicateOfTodoId":null},{"intent":"TASK","title":"우유 사기","date":{"kind":"NONE","amount":null,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":2,"items":[],"duplicateOfTodoId":null},{"intent":"TASK","title":"Lunch with Mina","date":{"kind":"NONE","amount":null,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":2,"items":[],"duplicateOfTodoId":null}],"totalTaskCount":3}`;

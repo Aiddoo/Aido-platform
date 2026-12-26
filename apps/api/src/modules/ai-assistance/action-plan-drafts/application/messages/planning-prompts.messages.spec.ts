@@ -67,6 +67,24 @@ describe("계획 프롬프트 (quick-plan·voice-note-digest)", () => {
     }
   });
 
+  it("카테고리 규칙은 직접 말한 곳·이름의 뜻·넓은 이름·null 순서이고 예시가 규칙과 어긋나지 않는다", () => {
+    // Given
+    const systems = [QUICK_PLAN_SYSTEM_KO, QUICK_PLAN_SYSTEM_EN];
+    // When
+    const steps = systems.map((system) => {
+      const rules = system.slice(
+        system.indexOf("<category_rules>"),
+        system.indexOf("</category_rules>"),
+      );
+      return [...rules.matchAll(/^ {2}(\d)\. /gm)].map(([, step]) => step);
+    });
+    // Then
+    expect(steps).toEqual([
+      ["1", "2", "3", "4"],
+      ["1", "2", "3", "4"],
+    ]);
+  });
+
   it("digest는 할 일 제목은 말한 언어로, 요약·핵심 포인트는 앱 언어로 쓰게 한다", () => {
     // Given
     const policy = (system: string) =>
@@ -201,15 +219,15 @@ describe("계획 프롬프트 (quick-plan·voice-note-digest)", () => {
     );
   });
 
-  it("정의는 계획 작업 id와 첫 버전을 쓴다", () => {
+  it("정의는 계획 작업 id와 버전을 쓴다", () => {
     // Given
     const definitions = [quickPlanPrompt, voiceNoteDigestPrompt];
     // When
     const versions = definitions.map(({ id, version }) => `${id}:${version}`);
     // Then
     expect(versions).toEqual([
-      "quick-plan:quick-plan@12",
-      "voice-note-digest:voice-note-digest@12",
+      "quick-plan:quick-plan@13",
+      "voice-note-digest:voice-note-digest@13",
     ]);
   });
 });

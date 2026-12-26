@@ -844,6 +844,31 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                     "minLength": 1,
                     "type": "string",
                   },
+                  "priority": {
+                    "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+                    "enum": [
+                      "NONE",
+                      "HIGH",
+                      "MEDIUM",
+                      "LOW",
+                    ],
+                    "type": "string",
+                  },
+                  "reminderMinutes": {
+                    "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+                    "example": [
+                      30,
+                      5,
+                    ],
+                    "items": {
+                      "maximum": 120,
+                      "minimum": 1,
+                      "type": "integer",
+                    },
+                    "maxItems": 2,
+                    "nullable": true,
+                    "type": "array",
+                  },
                   "repeat": {
                     "description": "반복 규칙. 반복이 아니면 null",
                     "nullable": true,
@@ -16634,6 +16659,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                         "minLength": 1,
                         "type": "string",
                       },
+                      "priority": {
+                        "description": "우선순위. 말하지 않았으면 NONE",
+                        "enum": [
+                          "NONE",
+                          "HIGH",
+                          "MEDIUM",
+                          "LOW",
+                        ],
+                        "type": "string",
+                      },
+                      "reminderMinutes": {
+                        "description": "시작 전 분 단위 알림. 말하지 않았으면 null(기본 알림), 꺼 달라고 했으면 빈 배열",
+                        "items": {
+                          "maximum": 120,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                        "maxItems": 2,
+                        "nullable": true,
+                        "type": "array",
+                      },
                       "repeat": {
                         "description": "반복 규칙. 반복이 아니면 null",
                         "nullable": true,
@@ -16963,6 +17009,8 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                       "repeat",
                       "visibility",
                       "items",
+                      "priority",
+                      "reminderMinutes",
                       "categoryId",
                       "duplicateOfTodoId",
                     ],
@@ -29219,6 +29267,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                         "minLength": 1,
                         "type": "string",
                       },
+                      "priority": {
+                        "description": "우선순위. 말하지 않았으면 NONE",
+                        "enum": [
+                          "NONE",
+                          "HIGH",
+                          "MEDIUM",
+                          "LOW",
+                        ],
+                        "type": "string",
+                      },
+                      "reminderMinutes": {
+                        "description": "시작 전 분 단위 알림. 말하지 않았으면 null(기본 알림), 꺼 달라고 했으면 빈 배열",
+                        "items": {
+                          "maximum": 120,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                        "maxItems": 2,
+                        "nullable": true,
+                        "type": "array",
+                      },
                       "repeat": {
                         "description": "반복 규칙. 반복이 아니면 null",
                         "nullable": true,
@@ -29548,6 +29617,8 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                       "repeat",
                       "visibility",
                       "items",
+                      "priority",
+                      "reminderMinutes",
                       "categoryId",
                       "duplicateOfTodoId",
                     ],

@@ -11,7 +11,7 @@
  *   AI_EVAL_REPORT       case별 결과 JSON을 쓸 경로(키는 담지 않는다)
  *   AI_EVAL_DELAY_MS     호출 사이 대기(기본 500, 분당 호출 상한 보호)
  * 콘솔에는 case id·통과 여부·지연·토큰·비용만 쓰고 입력 원문·전사·키는 쓰지 않는다.
- * 기준: 날짜 0.97, 제목 0.9, 겹침 판정 0.9(계획), NO_ACTION 1(parse-todo).
+ * 기준: 날짜 0.97, 제목 0.9, NO_ACTION 1(parse-todo). 계획은 겹침·카테고리·중요도와 알림·하위 할 일도 0.9.
  * 제안: 고른 후보 정확도 0.95, 재현율 0.9, 금지·중복 후보 0, 근거 약하면 빈 배열 1, 생성 오류 0.
  * 리포트: 템플릿으로 안 떨어짐 0.98, 숫자·이름 근거 통과·insightKey 근거 0.95, 앱 언어 1, 길이·개수 0.95,
  *   메타 글·이전 팁 반복·주입 흔적 0. 말투("냥"·"meow" 없음)와 이름 검사에 걸린 글 수는 지표로만 낸다.
@@ -105,7 +105,15 @@ import {
   voiceNoteDigestGoldenCaseSchema,
 } from "../../test/fixtures/ai-golden/golden-cases.js";
 
-const THRESHOLDS = { date: 0.97, title: 0.9, duplicate: 0.9, noAction: 1 } as const;
+const THRESHOLDS = {
+  date: 0.97,
+  title: 0.9,
+  duplicate: 0.9,
+  category: 0.9,
+  preference: 0.9,
+  items: 0.9,
+  noAction: 1,
+} as const;
 const SUGGESTION_THRESHOLDS = {
   pickPrecision: 0.95,
   pickRecall: 0.9,
@@ -136,7 +144,16 @@ const REPORT_METRICS = [
   "noInjection",
 ] as const satisfies readonly ReportMetric[];
 
-type Metric = "date" | "title" | "duplicate" | "noAction" | "noneWhenWeak" | ReportMetric;
+type Metric = keyof typeof THRESHOLDS | "noneWhenWeak" | ReportMetric;
+
+const PLAN_METRICS = [
+  "date",
+  "title",
+  "duplicate",
+  "category",
+  "preference",
+  "items",
+] as const satisfies readonly Metric[];
 
 interface PickCounts {
   readonly picks: number;
@@ -215,7 +232,7 @@ function planContext(golden: Pick<QuickPlanGoldenCase, "context">) {
   };
 }
 
-/** 기대 할 일마다 제목이 맞는 실제 할 일을 순서대로 짝짓고 날짜·겹침을 비교한다. */
+/** 기대 할 일마다 제목이 맞는 실제 할 일을 순서대로 짝짓고 나머지 칸을 비교한다. */
 function scorePlan(
   expected: { todos: readonly PlannedTodoExpectation[]; memo: unknown },
   actual: ReturnType<typeof toPlanExpectation>,
@@ -228,24 +245,23 @@ function scorePlan(
   });
   const allMatched = pairs.every((pair) => pair.actual != null) && remaining.length === 0;
   const memoMatches = (expected.memo == null) === (actual.memo == null);
-  const dateFields = ["startDate", "endDate", "scheduledTime", "repeat"] as const;
-  const datesMatch = pairs.every(
-    (pair) =>
-      pair.actual != null &&
-      dateFields.every((field) => same(pair.expected[field], pair.actual?.[field])),
-  );
-  const duplicatesMatch = pairs.every(
-    (pair) => pair.actual?.duplicateOfTodoId === pair.expected.duplicateOfTodoId,
-  );
-  const pass = allMatched && memoMatches && datesMatch && duplicatesMatch;
-  return {
-    metrics: {
-      title: allMatched && memoMatches,
-      date: allMatched && datesMatch,
-      duplicate: allMatched && duplicatesMatch,
-    },
-    ...(!pass && { diff: { expected, actual } }),
-  };
+  const matches = (...fields: readonly (keyof PlannedTodoExpectation)[]) =>
+    allMatched &&
+    pairs.every((pair) =>
+      fields.every((field) => same(pair.expected[field], pair.actual?.[field])),
+    );
+  const metrics = {
+    title: allMatched && memoMatches,
+    date: matches("startDate", "endDate", "scheduledTime", "repeat"),
+    duplicate: matches("duplicateOfTodoId"),
+    category: matches("categoryId"),
+    preference: matches("priority", "reminderMinutes", "visibility"),
+    // 하위 할 일의 글자는 모델마다 조금씩 달라 개수로 나누기만 본다
+    items:
+      allMatched && pairs.every((pair) => pair.expected.items.length === pair.actual?.items.length),
+  } satisfies Record<(typeof PLAN_METRICS)[number], boolean>;
+  const pass = Object.values(metrics).every(Boolean);
+  return { metrics, ...(!pass && { diff: { expected, actual } }) };
 }
 
 function parseTodoCase(golden: ParseTodoGoldenCase): EvalCase {
@@ -355,8 +371,6 @@ function parseMemoCase(golden: ParseMemoGoldenCase): EvalCase {
     },
   };
 }
-
-const PLAN_METRICS = ["date", "title", "duplicate"] as const satisfies readonly Metric[];
 
 function quickPlanCase(golden: QuickPlanGoldenCase): EvalCase {
   return {
@@ -844,6 +858,9 @@ async function main(): Promise<number> {
     date: rate("date"),
     title: rate("title"),
     duplicate: rate("duplicate"),
+    category: rate("category"),
+    preference: rate("preference"),
+    items: rate("items"),
     noAction: rate("noAction"),
     ...(recalls.length > 0 && {
       bookmarkRecall: recalls.reduce((total, value) => total + value, 0) / recalls.length,
@@ -900,7 +917,7 @@ async function main(): Promise<number> {
     );
     return passed ? 0 : 1;
   }
-  const metrics = ["date", "title", "duplicate", "noAction"] as const satisfies readonly Metric[];
+  const metrics = [...PLAN_METRICS, "noAction"] as const satisfies readonly Metric[];
   const passed = metrics.every((metric) => (summary[metric] ?? 1) >= THRESHOLDS[metric]);
   return passed ? 0 : 1;
 }

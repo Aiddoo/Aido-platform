@@ -50,6 +50,14 @@ export function nullableLlmObject<Shape extends z.ZodRawShape>(shape: Shape) {
   return z.preprocess(repairLlmFields(shape), z.object(shape).nullable());
 }
 
+/** 정해진 말 가운데 하나이거나 null인 칸. 모르는 말 하나로 계획 전체를 버리지 않고 말하지 않은 것으로 본다. */
+export function nullableLlmEnum<Values extends z.core.util.EnumLike>(schema: z.ZodEnum<Values>) {
+  return z.preprocess(
+    (value) => (schema.safeParse(value).success ? value : null),
+    schema.nullable(),
+  );
+}
+
 /**
  * LLM 출력 정수. `z.number().int()`는 JSON Schema에 안전 정수 minimum·maximum을 싣는다.
  * 금지 키워드 없이 integer만 알리고 정수 여부는 서버가 다시 검증한다.

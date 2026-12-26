@@ -36,4 +36,14 @@ export const PARSE_TODO_EXAMPLES_KO = `입력: 내일 오후 3시 팀 미팅
 입력: 11월 초 건강검진 예약하기
 출력: {"intent":"TASK","title":"건강검진 예약하기","date":{"kind":"MONTH_START","amount":0,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":null}
 입력: 11월 1일 영수증 정리하기
-출력: {"intent":"TASK","title":"영수증 정리하기","date":{"kind":"CALENDAR_DATE","amount":null,"weekday":null,"weekOffset":null,"month":11,"day":1,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":null}`;
+출력: {"intent":"TASK","title":"영수증 정리하기","date":{"kind":"CALENDAR_DATE","amount":null,"weekday":null,"weekOffset":null,"month":11,"day":1,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":null}
+
+<context>의 categories가 [{"id":1,"name":"중요한 일"},{"id":2,"name":"할 일"}]일 때:
+입력: 오늘 밥 먹기
+출력: {"intent":"TASK","title":"밥 먹기","date":{"kind":"TODAY","amount":null,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":2}
+
+<context>의 categories가 [{"id":1,"name":"업무"},{"id":2,"name":"생활"}]일 때:
+입력: 업무에 보고서 쓰기 넣어 줘
+출력: {"intent":"TASK","title":"보고서 쓰기","date":{"kind":"NONE","amount":null,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":1}
+입력: lunch with Mina tomorrow
+출력: {"intent":"TASK","title":"Lunch with Mina","date":{"kind":"OFFSET_DAYS","amount":1,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":2}`;

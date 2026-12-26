@@ -184,6 +184,8 @@ describe("ApplyActionPlanUseCase", () => {
       scheduledTime: "15:30",
       endDate: "2027-01-06",
       visibility: "PRIVATE",
+      priority: "HIGH",
+      reminderMinutes: [10],
       items: [{ title: "슬라이드" }],
     });
 
@@ -203,6 +205,8 @@ describe("ApplyActionPlanUseCase", () => {
             endDate: Temporal.PlainDate.from("2027-01-06"),
             scheduledTime: "15:30",
             visibility: "PRIVATE",
+            priority: "HIGH",
+            reminderMinutes: [10],
             items: [{ title: "슬라이드" }],
             repeat: null,
           },

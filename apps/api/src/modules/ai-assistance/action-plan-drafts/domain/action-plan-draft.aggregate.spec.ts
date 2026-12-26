@@ -14,6 +14,8 @@ function planTodo(overrides: Partial<ActionPlanTodo> = {}): ActionPlanTodo {
     scheduledTime: null,
     repeat: null,
     visibility: null,
+    priority: "NONE",
+    reminderMinutes: null,
     items: [],
     duplicateOfTodoId: null,
     ...overrides,
@@ -49,5 +51,21 @@ describe("ActionPlanDraft", () => {
 
     // Then
     expect(draft.toPrimitives().todos.map((todo) => todo.endDate)).toEqual([null, "2027-01-10"]);
+  });
+
+  it("종일 할 일은 울릴 때가 없어 알림을 버리고 시각이 있으면 그대로 둔다", () => {
+    // Given
+    const allDay = planTodo({ reminderMinutes: [10] });
+    const timed = planTodo({ scheduledTime: "15:00", reminderMinutes: [10] });
+
+    // When
+    const draft = ActionPlanDraft.create({
+      todos: [allDay, timed],
+      memo: null,
+      omittedTodoCount: 0,
+    });
+
+    // Then
+    expect(draft.toPrimitives().todos.map((todo) => todo.reminderMinutes)).toEqual([null, [10]]);
   });
 });

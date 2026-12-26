@@ -3,6 +3,7 @@ import {
   MEMO_LIMITS,
   TODO_ITEM_LIMITS,
   TODO_LIMITS,
+  TODO_REMINDER_LIMITS,
 } from "@aido/api/vocabulary";
 import { uniq, uniqBy } from "es-toolkit";
 
@@ -57,6 +58,18 @@ function cleanText(value: string, maxLength: number): string {
   return truncateGraphemes(removeInvisibleCharacters(value).trim(), maxLength);
 }
 
+/** 알릴 수 없는 분은 버린다. 남는 것이 없으면 꺼 달라는 뜻이 아니라 기본 알림이다. */
+function normalizeReminderMinutes(minutes: readonly number[] | null): number[] | null {
+  if (minutes == null || minutes.length === 0) {
+    return minutes == null ? null : [];
+  }
+  const { MIN_MINUTES, MAX_MINUTES, MAX_COUNT } = TODO_REMINDER_LIMITS;
+  const known = uniq(minutes).filter(
+    (minute) => Number.isInteger(minute) && MIN_MINUTES <= minute && minute <= MAX_MINUTES,
+  );
+  return known.length === 0 ? null : known.slice(0, MAX_COUNT);
+}
+
 function normalizeTodo(
   titled: { readonly action: TodoActionDraft; readonly title: string },
   context: ActionPlanNormalizeContext,
@@ -95,6 +108,8 @@ function normalizeTodo(
       repeat: action.repeat,
     },
     visibility: action.visibility,
+    priority: action.priority ?? "NONE",
+    reminderMinutes: normalizeReminderMinutes(action.reminderMinutes),
     items: items.slice(0, TODO_ITEM_LIMITS.MAX_PER_TODO),
     duplicateOfTodoId,
   };
@@ -129,6 +144,8 @@ function memoToTodo(memo: PlannedMemoDraft): PlannedTodoDraft {
       },
     },
     visibility: null,
+    priority: "NONE",
+    reminderMinutes: null,
     items: [],
     duplicateOfTodoId: null,
   };

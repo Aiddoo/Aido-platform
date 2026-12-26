@@ -36,4 +36,14 @@ When now in <context> is in November:
 Input: book a health checkup in early November
 Output: {"intent":"TASK","title":"Book a health checkup","date":{"kind":"MONTH_START","amount":0,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":null}
 Input: file receipts on November 1
-Output: {"intent":"TASK","title":"File receipts","date":{"kind":"CALENDAR_DATE","amount":null,"weekday":null,"weekOffset":null,"month":11,"day":1,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":null}`;
+Output: {"intent":"TASK","title":"File receipts","date":{"kind":"CALENDAR_DATE","amount":null,"weekday":null,"weekOffset":null,"month":11,"day":1,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":null}
+
+When categories in <context> is [{"id":1,"name":"Important"},{"id":2,"name":"To-do"}]:
+Input: eat lunch today
+Output: {"intent":"TASK","title":"Eat lunch","date":{"kind":"TODAY","amount":null,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":2}
+
+When categories in <context> is [{"id":1,"name":"Work"},{"id":2,"name":"생활"}]:
+Input: add write the report to Work
+Output: {"intent":"TASK","title":"Write the report","date":{"kind":"NONE","amount":null,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":1}
+Input: lunch with Mina tomorrow
+Output: {"intent":"TASK","title":"Lunch with Mina","date":{"kind":"OFFSET_DAYS","amount":1,"weekday":null,"weekOffset":null,"month":null,"day":null,"year":null},"endDate":null,"time":null,"repeat":{"pattern":"NONE","daysOfWeek":null,"until":null,"forDuration":null},"categoryId":2}`;

@@ -1,4 +1,4 @@
-import { MEMO_LIMITS, type TodoVisibility } from "@aido/api/vocabulary";
+import { MEMO_LIMITS, type TodoPriority, type TodoVisibility } from "@aido/api/vocabulary";
 import { uniq } from "es-toolkit";
 
 import type { CreateTodoData } from "#api/modules/planning/todos/planning-todos.public";
@@ -18,6 +18,9 @@ export interface PlannedTodo {
   // planning이 할 일을 만들 때 받는 반복 규칙 그대로 넘긴다
   readonly repeat: NonNullable<CreateTodoData["repeat"]> | null;
   readonly visibility: TodoVisibility | null;
+  /** 1.19.0까지의 앱은 우선순위와 알림을 보내지 않는다. 없으면 할 일의 기본값이다 */
+  readonly priority?: TodoPriority;
+  readonly reminderMinutes?: number[] | null;
   readonly items: readonly { readonly title: string }[];
 }
 

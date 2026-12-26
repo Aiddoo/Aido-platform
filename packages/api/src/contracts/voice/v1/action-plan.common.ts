@@ -5,7 +5,12 @@ import { ACTION_PLAN_LIMITS } from "../../../vocabulary/ai.constants.js";
 import { MEMO_LIMITS } from "../../../vocabulary/memo.constants.js";
 import { TODO_ITEM_LIMITS } from "../../../vocabulary/todo.constants.js";
 import { PLANNED_ACTION_KEY_MAX_LENGTH } from "../../../vocabulary/voice.constants.js";
-import { todoRepeatSchema, todoVisibilitySchema } from "../../todo/v1/todo.common.js";
+import {
+  todoPrioritySchema,
+  todoReminderMinutesSchema,
+  todoRepeatSchema,
+  todoVisibilitySchema,
+} from "../../todo/v1/todo.common.js";
 
 const plannedActionKeySchema = z
   .string()
@@ -13,7 +18,7 @@ const plannedActionKeySchema = z
   .max(PLANNED_ACTION_KEY_MAX_LENGTH)
   .meta({ description: "계획 안에서 행동을 가리키는 값 (앱의 선택·편집 상태에 쓴다)" });
 
-/** 손으로 만든 할 일과 같은 칸. 알림은 시간이 있으면 알림 모듈이 자동으로 등록하므로 칸을 두지 않는다. */
+/** 계획 응답과 저장 요청이 함께 쓰는 칸. 우선순위·알림은 응답에는 늘 있고 요청에는 없을 수 있어 따로 둔다. */
 export const plannedTodoFields = {
   type: z.literal("CREATE_TODO"),
   key: plannedActionKeySchema,
@@ -56,6 +61,10 @@ export const plannedMemoActionSchema = z.object({
 
 const plannedTodoActionSchema = z.object({
   ...plannedTodoFields,
+  priority: todoPrioritySchema.meta({ description: "우선순위. 말하지 않았으면 NONE" }),
+  reminderMinutes: todoReminderMinutesSchema.nullable().meta({
+    description: "시작 전 분 단위 알림. 말하지 않았으면 null(기본 알림), 꺼 달라고 했으면 빈 배열",
+  }),
   categoryId: z.int().positive().nullable().meta({
     description: "사용자 카테고리 id. AI가 고르지 못했으면 null(앱이 현재 카테고리를 쓴다)",
   }),

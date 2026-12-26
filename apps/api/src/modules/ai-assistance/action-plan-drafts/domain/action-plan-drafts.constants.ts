@@ -1,3 +1,5 @@
+import type { TodoPriority } from "@aido/api/vocabulary";
+
 import type { PlannedVisibility } from "../../shared/domain/ai-task-outputs.constants.js";
 import type { PlanRepeatRef, ScheduleDraft } from "../../shared/domain/todo-draft.constants.js";
 
@@ -7,6 +9,8 @@ export interface PlannedTodoDraft {
   readonly categoryId: number | null;
   readonly schedule: ScheduleDraft<PlanRepeatRef>;
   readonly visibility: PlannedVisibility | null;
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: number[] | null;
   readonly items: readonly string[];
   readonly duplicateOfTodoId: number | null;
 }

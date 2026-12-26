@@ -3,6 +3,7 @@ import {
   MEMO_LIMITS,
   TODO_ITEM_LIMITS,
   TODO_LIMITS,
+  TODO_REMINDER_LIMITS,
 } from "@aido/api/vocabulary";
 
 import {
@@ -37,6 +38,8 @@ function todo(overrides: Partial<TodoActionDraft> = {}): TodoActionDraft {
     time: null,
     repeat: createPlanRepeatRefFixture({ pattern: "NONE" }),
     visibility: null,
+    priority: null,
+    reminderMinutes: null,
     items: [],
     duplicateOfTodoId: null,
     ...overrides,
@@ -87,6 +90,38 @@ describe("normalizeActionPlan", () => {
     expect(result.omittedTodoCount).toBe(2);
     expect(result.memo).toEqual(memo);
     expect(result.warnings).toEqual(["TODOS_TRUNCATED"]);
+  });
+
+  it("중요도를 말하지 않은 할 일은 없음(NONE)이다", () => {
+    // Given
+    const todos = [todo({ priority: "HIGH" }), todo()];
+    // When
+    const result = normalizeActionPlan(plan({ todos }), context);
+    // Then
+    expect(result.todos.map(({ priority }) => priority)).toEqual(["HIGH", "NONE"]);
+  });
+
+  it.each([
+    { name: "말하지 않음", minutes: null, expected: null },
+    { name: "꺼 달라고 함", minutes: [], expected: [] },
+    {
+      name: "가장 짧은 분과 가장 긴 분",
+      minutes: [TODO_REMINDER_LIMITS.MIN_MINUTES, TODO_REMINDER_LIMITS.MAX_MINUTES],
+      expected: [TODO_REMINDER_LIMITS.MIN_MINUTES, TODO_REMINDER_LIMITS.MAX_MINUTES],
+    },
+    {
+      name: "범위를 넘은 분만 있음",
+      minutes: [TODO_REMINDER_LIMITS.MIN_MINUTES - 1, TODO_REMINDER_LIMITS.MAX_MINUTES + 1],
+      expected: null,
+    },
+    { name: "같은 분과 상한을 넘은 개수", minutes: [10, 10, 20, 30], expected: [10, 20] },
+  ])("알림 분을 저장할 수 있는 값으로 맞춘다: $name", ({ minutes, expected }) => {
+    // Given
+    const todos = [todo({ reminderMinutes: minutes })];
+    // When
+    const result = normalizeActionPlan(plan({ todos }), context);
+    // Then
+    expect(result.todos[0]?.reminderMinutes).toEqual(expected);
   });
 
   it("내용이 빈 메모는 버린다", () => {

@@ -78,6 +78,8 @@ function toActionPlanDraft(
         scheduledTime,
         repeat,
         visibility: todo.visibility,
+        priority: todo.priority,
+        reminderMinutes: todo.reminderMinutes,
         items: todo.items,
         duplicateOfTodoId: todo.duplicateOfTodoId,
       };

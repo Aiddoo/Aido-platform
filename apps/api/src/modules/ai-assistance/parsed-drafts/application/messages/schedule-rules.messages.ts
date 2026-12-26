@@ -1,6 +1,6 @@
 /**
  * 파싱·계획 프롬프트가 함께 쓰는 일정 지시 블록. 날짜를 직접 계산하지 않게 표현 종류만 기록시킨다.
- * planRepeat·planCategory는 반복 할 일과 계획(quick-plan·voice-note-digest)용이다.
+ * category는 네 작업이 함께 쓰고, planRepeat은 계획(quick-plan·voice-note-digest)용이다.
  */
 export const SCHEDULE_RULES_KO = {
   date: `<date_rules>
@@ -19,7 +19,7 @@ export const SCHEDULE_RULES_KO = {
 </date_rules>`,
   time: `<time_rules>
 - 시각 표현이 없으면 time은 null이다(종일 일정).
-- 말한 숫자를 그대로 hour에 쓴다. "오후 3시" → hour 3, meridiem PM. "15시" → hour 15, meridiem NONE. "3시 반" → minute 30.
+- 말한 숫자를 그대로 hour에 쓴다. "오후 3시" → hour 3, meridiem PM. "15시" → hour 15, meridiem NONE. "3시 반", "세시 반" → hour 3, minute 30.
 - 새벽·오전·아침 → AM. 오후·저녁·밤 → PM. 오전/오후 단서가 없으면 meridiem은 NONE이며 추측하지 않는다.
 - 숫자 시각 없이 때만 말하면 hour·minute·relativeMinutes는 null이고 partOfDay만 쓴다: 새벽 DAWN, 아침 MORNING, 점심·정오 NOON, 오후 AFTERNOON, 저녁 EVENING, 밤 NIGHT, 자정 MIDNIGHT. "아침"이라고 hour 8처럼 시각을 지어내지 않는다. 기본 시각은 서버가 정한다.
 - 때와 숫자 시각을 함께 말하면 숫자가 우선이다. "아침 7시" → hour 7, minute 0, meridiem AM, partOfDay null. 아래 두 경우만 partOfDay를 함께 쓴다.
@@ -37,7 +37,14 @@ export const SCHEDULE_RULES_KO = {
 - 반복 종료를 말했을 때만 until("다음 달 말까지") 또는 forDuration("한 달 동안" → MONTH 1)을 쓰고 아니면 둘 다 null이다. "30분 운동"처럼 한 번에 걸리는 시간은 반복 기간이 아니므로 forDuration에 쓰지 않는다.
 </repeat_rules>`,
   category: `<category_rules>
-- categoryId는 <context>의 categories 중 할 일과 의미가 가장 가까운 id 하나다. 어울리는 항목이 없거나 목록이 비어 있으면 null이다.
+- categoryId는 <context>의 categories에 있는 id 하나이거나 null이다. 할 일마다 따로 고른다.
+- 카테고리 이름은 사용자가 지은 것이라 줄임말·유행어·이모지일 수 있다. 목록 순서는 화면에 놓인 순서일 뿐이다. 첫 번째라는 이유로 고르지 않는다.
+- 아래를 차례로 보고 처음 맞는 단계에서 정한다.
+  1. 넣을 곳을 직접 말함: "업무에 보고서 쓰기 넣어 줘", "운동 카테고리로 등산" → 그 카테고리다. 넣을 곳을 말한 부분은 title에서 뺀다("보고서 쓰기", "등산"). "운동 가기"처럼 이름이 행동의 일부이면 title에 남긴다.
+  2. 이름의 뜻: 할 일이 그 이름이 가리키는 일이면 그 카테고리다. 말한 언어와 이름의 언어가 달라도 뜻으로 견준다: "러닝 5km" → "Fitness", "lunch with Mina" → "생활", "헬스장 가기" → "🏋️". 여럿이 맞으면 더 구체적인 이름이다(프로젝트 이름이 "업무"보다 먼저다).
+  3. 넓은 이름: 구체적으로 맞는 이름이 없을 때 고른다. "생활"·"일상"·"개인"·"Personal"은 식사·장보기·집안일·약속·병원·연락 같은 일상의 일을, "할 일"·"To-do"는 어떤 일이든 담는다.
+  4. null: 1~3에 맞는 것이 없거나 목록이 비어 있을 때만 쓴다. "ㅇㅇ"처럼 뜻을 알 수 없는 이름은 고르지 않는다.
+- "중요한 일"·"Important"처럼 중요도를 뜻하는 이름은 중요하거나 급하다고 말했고 2단계에 맞는 이름이 없을 때만 고른다: "밥 먹기"는 "할 일", "발표 준비 진짜 중요해"는 "중요한 일"이다.
 </category_rules>`,
   planRepeat: `<repeat_rules>
 - 반복이 없으면 pattern은 NONE이다.
@@ -52,9 +59,6 @@ export const SCHEDULE_RULES_KO = {
 - 반복 종료를 말했을 때만 until("12월 말까지" → CALENDAR_DATE month 12, day 31) 또는 forDuration("한 달 동안" → MONTH 1)을 쓴다. 종료를 말하지 않으면 둘 다 null이다(계속 반복). 종료일을 지어내지 않는다. "30분 운동"처럼 한 번에 걸리는 시간은 반복 기간이 아니므로 forDuration에 쓰지 않는다.
 - 반복 할 일은 하루짜리다. 반복이면 endDate는 null이다.
 </repeat_rules>`,
-  planCategory: `<category_rules>
-- categoryId는 <context>의 categories 중 할 일과 의미가 가장 가까운 id 하나다. 어울리는 항목이 없거나 목록이 비어 있으면 null이다.
-</category_rules>`,
 } as const;
 
 export const SCHEDULE_RULES_EN = {
@@ -74,7 +78,7 @@ export const SCHEDULE_RULES_EN = {
 </date_rules>`,
   time: `<time_rules>
 - With no time expression, time is null (all-day).
-- Put the number exactly as said in hour. "3pm" → hour 3, meridiem PM. "15:00" → hour 15, meridiem NONE. "half past 3" or "3:30" → minute 30.
+- Put the number exactly as said in hour. "3pm" → hour 3, meridiem PM. "15:00" → hour 15, meridiem NONE. "half past three" or "3:30" → hour 3, minute 30. "quarter to five" → hour 4, minute 45.
 - am/morning → AM. pm/afternoon/evening/tonight → PM. Without an AM/PM cue, meridiem is NONE; do not guess.
 - With only a part of day and no clock time, set only partOfDay; hour, minute, and relativeMinutes are null: early morning DAWN, morning MORNING, noon/lunch NOON, afternoon AFTERNOON, evening EVENING, tonight/night NIGHT, midnight MIDNIGHT. Never invent a clock time such as hour 8 for "morning"; the server picks the default.
 - "first thing" and "first thing in the morning" mean the start of the day, not before dawn → partOfDay MORNING, never DAWN.
@@ -93,7 +97,14 @@ export const SCHEDULE_RULES_EN = {
 - Use until ("until the end of next month") or forDuration ("for a month" → MONTH 1) only when the end of the repetition is stated, otherwise both are null. How long one occurrence takes ("work out for 30 minutes") is not the length of the repetition, so never put it in forDuration.
 </repeat_rules>`,
   category: `<category_rules>
-- categoryId is the single id in <context> categories closest in meaning to the to-do. Use null when nothing fits or the list is empty.
+- categoryId is one id from <context> categories, or null. Decide it separately for each to-do.
+- Category names are written by the user and may be abbreviations, slang, or emojis. The list order is only how they are arranged on screen. Never pick a category because it comes first.
+- Go through the steps below in order and stop at the first one that fits.
+  1. The user names the destination: "add write the report to Work", "hiking under Fitness" → that category. Remove the words that name the destination from title ("Write the report", "Hiking"). When the name is part of the action ("go to work early"), keep it in title.
+  2. Meaning of the name: the to-do is the kind of thing the name stands for. Compare by meaning even when the spoken language and the name's language differ: "러닝 5km" → "Fitness", "lunch with Mina" → "생활" (daily life), "go to the gym" → "🏋️". When several fit, use the more specific name (a project name comes before "Work").
+  3. Broad names, only when no specific name fits: "Personal", "Life", and "생활" hold everyday things such as meals, groceries, chores, plans with people, doctor visits, and calls. "To-do" and "할 일" hold anything.
+  4. null: only when nothing in steps 1 to 3 fits or the list is empty. Never pick a name whose meaning is unclear, such as "ㅇㅇ".
+- Pick a name about importance ("Important", "중요한 일") only when the user says it is important or urgent and no name fits in step 2: "eat lunch" is "To-do", "prepare the talk, it's really important" is "Important".
 </category_rules>`,
   planRepeat: `<repeat_rules>
 - Without repetition, pattern is NONE.
@@ -108,7 +119,4 @@ export const SCHEDULE_RULES_EN = {
 - Use until ("until the end of December" → CALENDAR_DATE month 12, day 31) or forDuration ("for a month" → MONTH 1) only when the end of the repetition is stated. Without a stated end, both are null (it keeps repeating). Never invent an end date. How long one occurrence takes ("work out for 30 minutes") is not the length of the repetition, so never put it in forDuration.
 - A repeating to-do lasts one day. endDate is null when it repeats.
 </repeat_rules>`,
-  planCategory: `<category_rules>
-- categoryId is the single id in <context> categories closest in meaning to the to-do. Use null when nothing fits or the list is empty.
-</category_rules>`,
 } as const;

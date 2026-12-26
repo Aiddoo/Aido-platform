@@ -82,9 +82,53 @@ describe("voice 계약", () => {
     },
   );
 
+  it("1.19.0 적용 요청에는 없던 칸을 채우지 않아 다시 보내도 멱등 지문이 같다", () => {
+    // Given
+    const request = { source: "QUICK_VOICE", actions: [todoAction("todo-0")] };
+    // When
+    const parsed = applyActionPlanRequestSchema.parse(request);
+    // Then
+    expect(parsed.actions.map((action) => Object.keys(action))).toEqual([
+      [
+        "type",
+        "key",
+        "title",
+        "startDate",
+        "endDate",
+        "scheduledTime",
+        "repeat",
+        "visibility",
+        "items",
+        "categoryId",
+      ],
+    ]);
+  });
+
+  it("적용 요청은 중요도와 알림을 받고 없는 값은 거절한다", () => {
+    // Given
+    const requests = [
+      { priority: "HIGH", reminderMinutes: [10] },
+      { priority: "URGENT" },
+      { reminderMinutes: [0] },
+    ].map((extra) => ({
+      source: "QUICK_VOICE",
+      actions: [{ ...todoAction("todo-0"), ...extra }],
+    }));
+    // When
+    const results = requests.map((request) => applyActionPlanRequestSchema.safeParse(request));
+    // Then
+    expect(results.map(({ success }) => success)).toEqual([true, false, false]);
+  });
+
   it("계획 응답의 할 일은 카테고리와 겹침 표시가 없어도 된다", () => {
     // Given
-    const action = { ...todoAction("todo-0"), categoryId: null, duplicateOfTodoId: null };
+    const action = {
+      ...todoAction("todo-0"),
+      categoryId: null,
+      priority: "NONE",
+      reminderMinutes: null,
+      duplicateOfTodoId: null,
+    };
     // When
     const parsed = plannedActionSchema.safeParse(action);
     // Then

@@ -1,4 +1,4 @@
-import type { TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import {
   type ActionPlanDraftPrimitives,
@@ -19,6 +19,8 @@ interface PlannedTodoReadModel {
   readonly scheduledTime: string | null;
   readonly repeat: GeneratedTodo["repeat"];
   readonly visibility: TodoVisibility | null;
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: number[] | null;
   readonly items: readonly { readonly title: string }[];
   readonly duplicateOfTodoId: number | null;
 }
@@ -53,6 +55,8 @@ export function toActionPlanReadModel(
     scheduledTime: todo.scheduledTime,
     repeat: todo.repeat,
     visibility: todo.visibility,
+    priority: todo.priority,
+    reminderMinutes: todo.reminderMinutes,
     items: todo.items.map((title) => ({ title })),
     duplicateOfTodoId: findDuplicateTodoId(todo, existingTodos),
   }));

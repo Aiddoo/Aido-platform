@@ -1,4 +1,4 @@
-import type { DayOfWeek, TodoVisibility } from "@aido/api/vocabulary";
+import type { DayOfWeek, TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import type { DateRef, PlanRepeatRef, TimeRef, TodoDraft } from "./todo-draft.constants.js";
 
@@ -19,6 +19,9 @@ export interface MemoDraft {
 /** 계획은 말로 비공개를 요청했을 때만 공개 범위를 정한다 */
 export type PlannedVisibility = Extract<TodoVisibility, "PRIVATE">;
 
+/** 계획은 말로 중요도를 정했을 때만 우선순위를 낸다 */
+type SpokenPriority = Exclude<TodoPriority, "NONE">;
+
 /**
  * 계획 프롬프트(quick-plan·voice-note-digest)가 내는 표현. 도구 입력에서 유니온 배열이 문자열로 깨져 오는 일이
  * 있어 모델 출력은 할 일 목록과 메모 하나로 나눈다.
@@ -33,6 +36,10 @@ export interface TodoActionDraft {
   readonly repeat: PlanRepeatRef;
   /** 말로 비공개를 요청했을 때만 PRIVATE. 언급이 없으면 null(기본 공개 범위) */
   readonly visibility: PlannedVisibility | null;
+  /** 말로 중요도를 정했을 때만 쓴다. 언급이 없으면 null(NONE) */
+  readonly priority: SpokenPriority | null;
+  /** 시작 전 몇 분에 알릴지. 언급이 없으면 null(기본 알림), 꺼 달라고 했으면 [] */
+  readonly reminderMinutes: readonly number[] | null;
   readonly items: readonly string[];
   /** 겹친다고 본 다가오는 할 일 id */
   readonly duplicateOfTodoId: number | null;
