@@ -82,7 +82,7 @@ const MENU_DESTINATIONS = [
   ['화면 테마', '/settings/theme'],
   ['글꼴 크기', '/settings/font-size'],
   ['언어', '/settings/language'],
-  ['녹음 저장 공간', '/settings/voice-storage'],
+  ['녹음', '/settings/voice-storage'],
   ['구독 관리', '/settings/subscription'],
   ['앱 아이콘', '/settings/app-icon'],
   ['새로운 기능', '/whats-new/releases'],
