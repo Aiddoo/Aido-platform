@@ -344,4 +344,30 @@ describe('AIDO_WIDGETS', () => {
       fontScale: PixelRatio.getFontScale(),
     });
   });
+
+  it('값이 없는 key는 네이티브로 넘기지 않는다', () => {
+    // Given
+    const [todo] = today.todos;
+    if (todo == null) {
+      throw new Error('할 일이 든 위젯 값이 있어야 한다');
+    }
+
+    // When
+    AIDO_WIDGETS.today.updateTimeline([
+      {
+        date: new Date(NOW),
+        props: { ...today, catImageUri: undefined, todos: [{ ...todo, timeLabel: undefined }] },
+      },
+    ]);
+
+    // Then
+    const { catImageUri: _catImageUri, ...todayWithoutCat } = today;
+    const { timeLabel: _timeLabel, ...todoWithoutTime } = todo;
+    expect(todayWidget?.value.updateSnapshot.mock.lastCall).toStrictEqual([
+      {
+        fontScale: PixelRatio.getFontScale(),
+        entries: [{ startsAt: NOW, props: { ...todayWithoutCat, todos: [todoWithoutTime] } }],
+      },
+    ]);
+  });
 });

@@ -1311,10 +1311,12 @@ function createAidoWidget<Props extends AnyWidgetProps>(name: string) {
   const widget = createWidget<WidgetSnapshot<Props>>(name, AidoWidgetLayout);
   return {
     updateTimeline: (entries: { date: Date; props: Props }[]) => {
-      widget.updateSnapshot({
+      const snapshot: WidgetSnapshot<Props> = {
         fontScale: PixelRatio.getFontScale(),
         entries: entries.map(({ date, props }) => ({ startsAt: date.getTime(), props })),
-      });
+      };
+      // Android의 Expo 모듈은 객체 안쪽에 undefined가 하나라도 있으면 던진다. 비어 있는 key를 뺀다
+      widget.updateSnapshot(JSON.parse(JSON.stringify(snapshot)));
     },
   };
 }
