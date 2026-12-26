@@ -427,18 +427,21 @@ function usePersistDraft({
 
   const freeUpAndWrite = (): Promise<boolean> => {
     pauseForStorage();
-    recoveryRef.current ??= intake
-      // 듣던 구간의 파일은 멈춘 뒤에 온다. 받은 다음이라야 그 조각을 지울 수 있다
-      .waitUntilSettled()
-      .then(() => {
-        if (intake.canWriteDraft()) {
-          intake.removeLastRecording();
-        }
-        return writeNow();
-      })
-      .finally(() => {
-        recoveryRef.current = null;
-      });
+    // ??=는 React Compiler가 이 파일을 건너뛰게 한다
+    if (recoveryRef.current == null) {
+      recoveryRef.current = intake
+        // 듣던 구간의 파일은 멈춘 뒤에 온다. 받은 다음이라야 그 조각을 지울 수 있다
+        .waitUntilSettled()
+        .then(() => {
+          if (intake.canWriteDraft()) {
+            intake.removeLastRecording();
+          }
+          return writeNow();
+        })
+        .finally(() => {
+          recoveryRef.current = null;
+        });
+    }
     return recoveryRef.current;
   };
 
