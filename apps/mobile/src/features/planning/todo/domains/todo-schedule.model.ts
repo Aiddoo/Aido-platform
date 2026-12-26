@@ -20,7 +20,7 @@ export const todoScheduleSchema = z.object({
 export type TodoSchedule = z.infer<typeof todoScheduleSchema>;
 
 /** 여러 할 일을 한 번에 옮긴 결과. 고르는 사이 지운 할 일은 못 옮긴 까닭의 코드와 함께 남고 나머지는 옮겨진다 */
-export const todoScheduleMoveResultSchema = z.object({
+const todoScheduleMoveResultSchema = z.object({
   movedTodoIds: z.array(z.int()),
   skipped: z.array(z.object({ todoId: z.int(), code: z.string() })),
 });
