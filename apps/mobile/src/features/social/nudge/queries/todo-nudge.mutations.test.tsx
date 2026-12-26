@@ -149,7 +149,7 @@ describe('useSendRemindNudgeMutationOptions', () => {
     await act(async () => result.current.sendRemindNudge.mutate({ receiverId: FIRST_ID }));
 
     // Then
-    expect(getStates(result.current.friends)).toEqual(['SENT', 'AVAILABLE']);
+    await waitFor(() => expect(getStates(result.current.friends)).toEqual(['SENT', 'AVAILABLE']));
   });
 
   it('거절되면 그 친구만 되돌리고 함께 보낸 친구는 그대로 두며 목록을 한 번 다시 받는다', async () => {

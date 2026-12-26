@@ -11,7 +11,8 @@ import {
 import { createDateKey } from '@src/testing/date-key';
 import { renderScreen } from '@src/testing/render';
 import { stubWindowDimensions } from '@src/testing/window-dimensions';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { noop } from 'es-toolkit';
 import { router } from 'expo-router';
 import { Suspense } from 'react';
 
@@ -50,7 +51,11 @@ async function renderFriendTodo(nudgeAvailability: NudgeAvailability) {
       withOverlay: true,
     },
   );
-  await fireEvent(await screen.findByText(TITLE), 'longPress');
+  const title = await screen.findByText(TITLE);
+  await act(async () => {
+    // 길게 누르기는 시트의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
+    fireEvent(title, 'longPress').catch(noop);
+  });
 
   return { todo, onNudge };
 }
