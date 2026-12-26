@@ -9,7 +9,8 @@
     "scheduledDate": "By date"
   },
   "guide": {
-    "title": "Find a to-do by its title"
+    "title": "Find a to-do by its title",
+    "description": "Past and completed to-dos show up too"
   },
   "recent": {
     "title": "Recent searches",
@@ -20,7 +21,8 @@
   },
   "empty": {
     "title": "No results for “{{term}}”",
-    "create": "Add as a to-do"
+    "create": "Add as a to-do",
+    "description": "Try another word from the title"
   },
   "loadError": "Couldn't load search results"
 }

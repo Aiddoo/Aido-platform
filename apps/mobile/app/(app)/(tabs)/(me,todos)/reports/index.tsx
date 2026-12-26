@@ -1,5 +1,4 @@
 import { useFeatureAccess } from '@src/features/billing/subscription/hooks/use-feature-access';
-import { AiConsentNotice } from '@src/features/identity/consent/components/ai-consent-notice';
 import { refreshWeeklyAchievements } from '@src/features/insights/achievement/queries/achievement-cache';
 import { FirstReport } from '@src/features/insights/report/components/first-report';
 import { ReportList, ThisWeekRecord } from '@src/features/insights/report/components/report-list';
@@ -8,6 +7,7 @@ import { useReportType } from '@src/features/insights/report/hooks/use-report-pa
 import { refreshReports } from '@src/features/insights/report/queries/report-cache';
 import { reportListTypeSchema } from '@src/features/insights/report/schemas/report-params.schema';
 import { getReportTypeLabelKey } from '@src/features/insights/report/utils/report-label.view-model';
+import { refreshDailyCompletions } from '@src/features/planning/todo/queries/todo-cache';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -21,7 +21,6 @@ import {
   PillTabTrigger,
   Spacing,
   Text,
-  TextSkeleton,
   TintedRefreshControl,
   ViewTabs,
   VStack,
@@ -37,7 +36,11 @@ export default function ReportsScreen() {
   const featureAccess = useFeatureAccess('AI_REPORT');
   const [reportType] = useReportType();
   const [isRefreshing, handleRefresh] = useRefresh(() =>
-    Promise.all([refreshReports(queryClient), refreshWeeklyAchievements(queryClient)]),
+    Promise.all([
+      refreshReports(queryClient),
+      refreshWeeklyAchievements(queryClient),
+      refreshDailyCompletions(queryClient),
+    ]),
   );
 
   return (
@@ -56,22 +59,13 @@ export default function ReportsScreen() {
           {match(featureAccess.status)
             .with('premium', () => (
               <>
-                <AiConsentNotice title={t('consent.notice.reports')} />
-
-                <Intro
-                  title={t('report.list.premiumTitle')}
-                  description={t('report.list.premiumDescription')}
-                />
-
-                <Spacing size={16} />
-
                 <ReportTypeTabs />
 
-                <Spacing size={12} />
+                <Spacing size={4} />
 
                 {/* 목록이 실패하면 상태 줄까지 오류 하나로 바꾸고, 상태 줄·추세만 실패하면 그 자리만 바꿔 목록은 남긴다 */}
                 <QueryErrorBoundary fallback={ReportList.Error} resetKeys={[reportType]}>
-                  <Box className="items-center">
+                  <Box className="px-4">
                     <QueryErrorBoundary resetScope="parent" fallback={ReportStatusBanner.Error}>
                       <Suspense fallback={<ReportStatusBanner.Loading />}>
                         <ReportStatusBanner />
@@ -123,15 +117,11 @@ export default function ReportsScreen() {
             // 프리미엄 사용자가 매번 보는 화면이라 권한을 기다리는 동안에도 같은 자리를 잡는다
             .with('loading', () => (
               <>
-                <Intro.Loading />
-
-                <Spacing size={16} />
-
                 <ReportTypeTabs />
 
-                <Spacing size={12} />
+                <Spacing size={4} />
 
-                <Box className="items-center">
+                <Box className="px-4">
                   <ReportStatusBanner.Loading />
                 </Box>
 
@@ -142,10 +132,6 @@ export default function ReportsScreen() {
             ))
             .with('error', () => (
               <>
-                <Intro.Error />
-
-                <Spacing size={16} />
-
                 <ReportTypeTabs />
 
                 <Spacing size={12} />
@@ -170,6 +156,7 @@ interface IntroProps {
   description: string;
 }
 
+/** 무료 회원에게 리포트가 무엇인지 알린다. 프리미엄은 매번 보는 화면이라 리포트부터 보인다 */
 function Intro({ title, description }: IntroProps) {
   return (
     <Box className="items-center px-5">
@@ -187,39 +174,14 @@ function Intro({ title, description }: IntroProps) {
   );
 }
 
-function IntroLoading() {
-  return (
-    <Box className="items-center px-5">
-      <Mascot pose="seated" className="h-20" />
-
-      <Spacing size={8} />
-
-      <TextSkeleton size="t3" className="w-40" />
-      <TextSkeleton size="b4" className="w-56" />
-    </Box>
-  );
-}
-Intro.Loading = IntroLoading;
-
-// 권한을 읽지 못하면 무료·프리미엄 문구 중 어느 쪽도 맞지 않아 고양이만 둔다
-function IntroError() {
-  return (
-    <Box className="items-center px-5">
-      <Mascot pose="seated" className="h-20" />
-
-      <Spacing size={8} />
-    </Box>
-  );
-}
-Intro.Error = IntroError;
-
 function ReportTypeTabs() {
   const { t } = useTranslation('ai');
   const [reportType, setReportType] = useReportType();
 
   return (
     <ViewTabs schema={reportListTypeSchema} value={reportType} onValueChange={setReportType}>
-      <PillTabList>
+      {/* 바깥 여백을 지나 화면 끝까지 밀리면서 알약은 카드와 왼쪽을 맞춘다 */}
+      <PillTabList className="-mx-4">
         <PillTabTrigger value="WEEKLY">{t(getReportTypeLabelKey('WEEKLY'))}</PillTabTrigger>
         <PillTabTrigger value="MONTHLY">{t(getReportTypeLabelKey('MONTHLY'))}</PillTabTrigger>
       </PillTabList>

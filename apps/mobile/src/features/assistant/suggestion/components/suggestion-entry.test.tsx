@@ -27,7 +27,7 @@ import { Suspense } from 'react';
 
 import { SuggestionEntry } from './suggestion-entry';
 
-const RETRY_LABEL = 'AI 제안을 불러오지 못했어요. 눌러서 다시 시도해주세요';
+const RETRY_LABEL = 'AI 제안을 불러오지 못했어요';
 const PREMIUM_ONLY_LABEL = 'AI 제안은 프리미엄 기능이에요';
 
 interface FeedEntryOptions {

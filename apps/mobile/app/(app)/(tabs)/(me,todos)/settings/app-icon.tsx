@@ -3,6 +3,7 @@ import { AppIconSelector } from '@src/features/device/app-icon/components/app-ic
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
+  AppIconDuoIcon,
   Button,
   QueryErrorBoundary,
   SettingsListGroup,
@@ -47,6 +48,7 @@ function AppIconScreenUnsupported() {
 
   return (
     <SettingsListGroup.Empty
+      icon={<SettingsListGroup.Icon Icon={AppIconDuoIcon} />}
       title={t('screen.unsupported')}
       button={
         <Button size="sm" onPress={openProfileImage}>

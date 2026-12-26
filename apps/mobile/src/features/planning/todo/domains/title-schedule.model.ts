@@ -2,7 +2,7 @@ import { timeOfDaySchema } from '@aido/api/common';
 import { MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
 import { type DateKey, dateKeyFieldSchema } from '@src/shared/date/date-key';
 import { timeOfDayToHHmm, toTimeOfDay } from '@src/shared/date/time-of-day';
-import { isNotNil, sortBy, uniqBy } from 'es-toolkit';
+import { isEqual, isNotNil, sortBy, uniqBy } from 'es-toolkit';
 import { z } from 'zod';
 
 import {
@@ -278,6 +278,11 @@ export const TitleSchedulePolicy = {
     return titleSchedule.scheduledTime == null
       ? dated
       : { ...dated, scheduledTime: titleSchedule.scheduledTime, isAllDay: false };
+  },
+
+  /** 고른 일정이 글로 쓴 칸을 바꾸지 않았는지 */
+  isKeptIn(titleSchedule: TitleSchedule, chosen: TodoSchedule): boolean {
+    return isEqual(TitleSchedulePolicy.getTodoSchedule(titleSchedule, chosen), chosen);
   },
 
   getWrittenTexts(titleSchedule: TitleSchedule): string[] {

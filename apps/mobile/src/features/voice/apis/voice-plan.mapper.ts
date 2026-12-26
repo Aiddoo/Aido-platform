@@ -15,7 +15,11 @@ import { dateKeySchema } from '@src/shared/date/date-key';
 import { chunk } from 'es-toolkit';
 import { isMatching, match, P } from 'ts-pattern';
 
-import { getPlannedCategoryId, type PlannedAction } from '../domains/planned-action.model';
+import {
+  getPlannedCategoryId,
+  type PlannedAction,
+  type PlannedTodo,
+} from '../domains/planned-action.model';
 import type { VoiceNoteDigestResult } from '../domains/voice-note-digest.model';
 import type { VoiceNote } from '../domains/voice-note.model';
 import {
@@ -107,28 +111,19 @@ export function toQuickPlanResult(
   };
 }
 
-function toApplyAction(action: PlannedAction, fallbackCategoryId: number): ApplyActionDto {
-  return match(action)
-    .returnType<ApplyActionDto>()
-    .with({ type: 'create-todo' }, (todo) => ({
-      type: 'CREATE_TODO',
-      key: todo.actionId,
-      title: todo.title,
-      startDate: todo.startDate,
-      endDate: todo.endDate,
-      scheduledTime: todo.scheduledTime,
-      repeat: todo.repeat == null ? null : toRepeatDto(todo.repeat),
-      visibility: todo.visibility,
-      items: todo.items,
-      categoryId: getPlannedCategoryId(todo.categoryId, fallbackCategoryId),
-    }))
-    .with({ type: 'create-memo' }, (memo) => ({
-      type: 'CREATE_MEMO',
-      key: memo.actionId,
-      title: memo.title,
-      content: memo.content,
-    }))
-    .exhaustive();
+function toApplyAction(todo: PlannedTodo, fallbackCategoryId: number): ApplyActionDto {
+  return {
+    type: 'CREATE_TODO',
+    key: todo.actionId,
+    title: todo.title,
+    startDate: todo.startDate,
+    endDate: todo.endDate,
+    scheduledTime: todo.scheduledTime,
+    repeat: todo.repeat == null ? null : toRepeatDto(todo.repeat),
+    visibility: todo.visibility,
+    items: todo.items,
+    categoryId: getPlannedCategoryId(todo.categoryId, fallbackCategoryId),
+  };
 }
 
 const APPLY_SOURCE = {
@@ -139,7 +134,7 @@ const APPLY_SOURCE = {
 
 interface ApplyActionPlanInput {
   source: VoicePlanSource;
-  actions: readonly PlannedAction[];
+  actions: readonly PlannedTodo[];
   fallbackCategoryId: number;
 }
 
@@ -150,12 +145,12 @@ export function toApplyActionPlanRequest({
 }: ApplyActionPlanInput): ApplyActionPlanRequest {
   return {
     source: APPLY_SOURCE[source],
-    actions: actions.map((action) => toApplyAction(action, fallbackCategoryId)),
+    actions: actions.map((todo) => toApplyAction(todo, fallbackCategoryId)),
   };
 }
 
-export function toAppliedPlanResult({ todos, memo }: AppliedPlanEnvelope): AppliedPlanResult {
-  return { todos: todos.map(toTodo), hasMemo: memo != null };
+export function toAppliedPlanResult({ todos }: AppliedPlanEnvelope): AppliedPlanResult {
+  return { todos: todos.map(toTodo) };
 }
 
 export function toVoiceNoteDigestInput(note: VoiceNote): VoiceNoteDigestInput {

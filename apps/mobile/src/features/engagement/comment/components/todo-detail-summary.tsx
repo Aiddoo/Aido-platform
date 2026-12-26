@@ -31,7 +31,6 @@ import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import {
   Box,
-  Button,
   EyeIcon,
   getTextMetrics,
   HStack,
@@ -42,6 +41,7 @@ import {
   TextSkeleton,
   ThreadLine,
   VStack,
+  TodoIllustration,
 } from '@src/shared/ui';
 import { getInkColor } from '@src/shared/utils/ink-color';
 import { formatCompactCount } from '@src/shared/utils/number-format';
@@ -99,9 +99,11 @@ function TodoDetailSummaryEmpty() {
   const { t } = useTranslation('todo');
 
   return (
-    <Box flex={1} className="bg-background">
-      <Result title={t('detail.selectPrompt')} />
-    </Box>
+    <Result
+      icon={<TodoIllustration />}
+      title={t('detail.emptyTitle')}
+      description={t('detail.selectPrompt')}
+    />
   );
 }
 TodoDetailSummary.Empty = TodoDetailSummaryEmpty;
@@ -113,11 +115,11 @@ function TodoDetailSummaryUnavailable() {
 
   return (
     <Result
+      icon={<TodoIllustration />}
       testID="todo-unavailable"
-      pose="disconnected"
       title={t('todo:detail.unavailableTitle')}
       description={t('todo:detail.unavailableDescription')}
-      button={<Button onPress={close}>{t('common:actions.goBack')}</Button>}
+      button={<Result.Button onPress={close}>{t('common:actions.goBack')}</Result.Button>}
     />
   );
 }
@@ -208,7 +210,7 @@ function SubTodoChecklist() {
 
   return (
     <VStack className="pt-2">
-      <Box className="pl-10">
+      <Box className="pl-8">
         <ThreadLine.Trunk
           x={SUB_TODO_THREAD.x}
           top={YARN_BALL.threadTopPt}
@@ -240,7 +242,7 @@ function SubTodoChecklist() {
             />
             <TodoRow
               size="sm"
-              className="pl-10"
+              className="pl-8"
               testID={`todo-detail-sub-todo-checkbox-${subTodo.id}`}
               accessibilityRole="checkbox"
               accessibilityLabel={subTodo.title}
@@ -271,7 +273,7 @@ function SubTodoChecklist() {
 }
 
 /** 실은 뭉치 아래 테두리보다 1pt 안에서 시작해 틈이 보이지 않는다 */
-const YARN_BALL = { sizePt: 22, rowHeightPt: 28, threadTopPt: 24, strokeWidth: 2.8 } as const;
+const YARN_BALL = { sizePt: 18, rowHeightPt: 28, threadTopPt: 22, strokeWidth: 2.8 } as const;
 /** 40×40 칸에 그린 실 결. 가운데는 비운다 */
 const YARN_STRANDS = [
   { d: 'M4 9Q20 1 36 9', opacity: 0.5 },

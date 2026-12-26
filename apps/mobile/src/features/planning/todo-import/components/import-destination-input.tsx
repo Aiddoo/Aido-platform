@@ -143,7 +143,7 @@ export function ImportDestinationInput({
 function ImportDestinationInputLoading() {
   return (
     <HStack align="center" gap={12} className="min-h-16 px-4 py-3">
-      <Skeleton className="size-9 rounded-full" />
+      <Skeleton className="size-7 rounded-full" />
       <VStack flex={1}>
         <TextSkeleton size="b2" className="w-24" />
         <TextSkeleton size="b4" className="w-40" />

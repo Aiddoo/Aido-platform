@@ -29,7 +29,7 @@ import { createSubTodoTitles, hasSubTodoRoom } from '../domains/sub-todo.model';
 import { TodoStamp } from './todo-stamp';
 
 const LINE_BREAK = /\r?\n/u;
-const PLUS_ICON_SIZE = 14;
+const PLUS_ICON_SIZE = 12;
 const REMOVE_ICON_SIZE = 16;
 const ROW_HEIGHT_PT = TODO_FIRST_LINE_HEIGHT_PT.sm;
 const STAMP_SIZE_PT = TODO_STAMP_SIZE_PT.sm;

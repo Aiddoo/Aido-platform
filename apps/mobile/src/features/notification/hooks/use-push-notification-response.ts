@@ -23,6 +23,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useSyncExternalStor
 import { parsePushNotificationResponse } from '../apis/push-notification-response.mapper';
 import { NOTIFICATION_LOG_EVENT } from '../constants/notification-log-events';
 import { NOTIFICATION_ENTRY_HOLD_MAX_MS } from '../constants/notification.constants';
+import type { NotificationType } from '../domains/notification.model';
 import {
   type PushNotificationResponse,
   PushNotificationResponsePolicy,
@@ -41,14 +42,21 @@ import {
 import { usePushNotificationEntry } from './use-push-notification-entry';
 import { useRunTodoReminderAction } from './use-run-todo-reminder-action';
 
+interface UsePushNotificationResponseOptions {
+  /** 누른 알림 타입이 바꾸는 다른 기능의 화면을 다시 받는다. 위층인 bootstrap이 조립한다 */
+  invalidateByType: (type: NotificationType) => Promise<unknown>;
+}
+
 /** OS 응답은 여기서만 구독해 슬롯(DI store)에 넣고, 아래 단계는 슬롯의 칸만 읽어 응답 하나를 한 번씩 처리한다 */
-export function usePushNotificationResponse(): void {
+export function usePushNotificationResponse({
+  invalidateByType,
+}: UsePushNotificationResponseOptions): void {
   const { pending, ready, optOut } = usePushNotificationEntrySlots();
 
   useReceivePushNotificationResponses();
   useForgetResponsesOnSignOut();
   useMarketingOptOut(optOut);
-  useResolveResponse(pending);
+  useResolveResponse(pending, { invalidateByType });
   useOpenReadyEntry(ready);
 }
 
@@ -202,7 +210,10 @@ function useMarketingOptOut(response: PushNotificationResponse | null) {
 }
 
 /** 인증과 복원이 끝난 탭의 소유를 확인하고 목적지를 정한다 */
-function useResolveResponse(response: PushNotificationResponse | null) {
+function useResolveResponse(
+  response: PushNotificationResponse | null,
+  { invalidateByType }: UsePushNotificationResponseOptions,
+) {
   const status = useAuthStatus();
   const isRestoring = useIsRestoring();
   const store = usePushNotificationEntryStore();
@@ -212,6 +223,18 @@ function useResolveResponse(response: PushNotificationResponse | null) {
   const resolveDestination = useResolveNotificationDestination();
   const finishResponse = useFinishResponse();
   const inFlightIdRef = useRef<string | null>(null);
+
+  // 앱이 뒤에 있거나 꺼져 있을 때 온 푸시는 받은 순간에 다시 받지 못해, 연 화면이 알림보다 옛 값을 보이지 않게 여기서 받는다
+  const refreshDestinationData = ({ notification }: PushNotificationResponse) => {
+    if (notification.type == null) {
+      return;
+    }
+    invalidateByType(notification.type).catch((error: unknown) =>
+      logger.warn(NOTIFICATION_LOG_EVENT.RESPONSE_REFRESH_FAILED, {
+        error: getErrorMessage(error),
+      }),
+    );
+  };
 
   const resolve = useEffectEvent(async (target: PushNotificationResponse) => {
     if (inFlightIdRef.current === target.id) {
@@ -231,6 +254,7 @@ function useResolveResponse(response: PushNotificationResponse | null) {
         if (ownership === 'foreign') {
           finishResponse(target);
         } else {
+          refreshDestinationData(target);
           store.markReady(target.id, resolveDestination(notification.target));
         }
       }

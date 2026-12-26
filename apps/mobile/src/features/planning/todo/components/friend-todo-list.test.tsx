@@ -26,6 +26,10 @@ import { FriendCalendar } from './calendar/friend-calendar';
 import { FriendTodoList } from './friend-todo-list';
 
 const FRIEND_ID = 'cmfriend000000000000000001';
+const FRIEND = {
+  id: FRIEND_ID,
+  remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
+} as const;
 const CALENDAR_RETRY_LABEL = '캘린더 표시를 불러오지 못했어요';
 
 describe('FriendTodoList', () => {
@@ -48,7 +52,7 @@ describe('FriendTodoList', () => {
         <FriendCalendar />
         <QueryErrorBoundary fallback={FriendTodoList.Error}>
           <Suspense fallback={<FriendTodoList.Loading />}>
-            <FriendTodoList friend={{ id: FRIEND_ID }} onNudge={noop} emptyAction={null}>
+            <FriendTodoList friend={FRIEND} onNudge={noop} emptyAction={null}>
               {() => null}
             </FriendTodoList>
           </Suspense>
@@ -87,7 +91,7 @@ describe('FriendTodoList', () => {
     });
     await renderScreen(
       <Suspense fallback={null}>
-        <FriendTodoList friend={{ id: FRIEND_ID }} onNudge={noop} emptyAction={null}>
+        <FriendTodoList friend={FRIEND} onNudge={noop} emptyAction={null}>
           {() => null}
         </FriendTodoList>
       </Suspense>,

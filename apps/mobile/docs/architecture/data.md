@@ -37,7 +37,7 @@ export class TodoCategoryApi {
 
 ## Repository와 Store
 
-- Repository(`repositories/{name}.repository.ts`)는 저장 값 정의로 안 되는 것만 남는다. SecureStore 비동기(pending-revocation, push-registration), 파일(voice-recording), 접두사 열거·옛 키 정리와 이주(whats-new, coachmark, voice-note-draft, draft), 옛 저장 모양 읽기(store-review), Android 헤드리스 위젯(widget-navigation, android-widget-snapshot)이다.
+- Repository(`repositories/{name}.repository.ts`)는 저장 값 정의로 안 되는 것만 남는다. SecureStore 비동기(pending-revocation, push-registration), 파일(voice-recording), 접두사 열거·옛 키 정리와 이주(whats-new, coachmark, voice-note-draft, draft), 옛 저장 모양 읽기(store-review)이다.
 - `create{Name}Repository(storage)`가 화살표 속성 객체를 돌려준다. 메서드는 `find*`(→ `T | null`), `save`, `remove`, `update(scope, transition)`, `subscribe`(→ 해제 함수)다. 지우기는 항목 하나·키 하나면 `remove`, 고른 묶음이면 `remove{X}`(`removeExpired`·`removeRetiredKeys`·`removeAllExceptOwner`·`removeAll`), 로그아웃·탈퇴 정리 등록부(`UserDeviceDataService`·`SessionCleanupService`)가 부르는 "그 계정(또는 그 저장 값) 전부"는 `clear(scope?)`다. 등록부가 받는 모양이 `{ clear }`라 저장 값 정의를 지우는 항목도 같은 동사를 쓴다. 저장 포트, storage 스키마, `AppLogger`만 쓴다. 판정은 Policy가 하고 시각은 인자(`at`)로 받는다. 키 문자열과 파서를 밖으로 내보내지 않는다.
 - 읽지 못함은 비어 있음이 아니다 — 정리 작업은 저장소를 읽은 경우에만 지운다. 암호화 저장소를 열지 못한 실행은 어느 초안도 가리키지 않는 녹음을 지우지 않고, 모양을 읽지 못한 초안도 지우지 않은 채 그 녹음을 30일까지 지키며(`VoiceNoteStorageService`), 오프라인이라 보내지 못한 탈퇴는 결과 모르는 탈퇴로 남기지 않으며 결과를 모르던 탈퇴도 계정이 살아 있다는 증거가 오면 잊는다([auth](../auth.md)).
 - Store(`stores/{name}.store.ts`)는 메모리 상태 기계다. `create{Name}Store()`가 `getSnapshot`·`subscribe`·이름 있는 동작을 돌려준다(알림 진입, 인증 세션, 온보딩 가드). 포트·영속을 모르고, DI가 만들며, React는 `useSyncExternalStore`로 읽는다. 모듈 전역에 두지 않는다.
@@ -62,9 +62,9 @@ const storage = useStoredValueStorage(upsellDismissalStoredValue); // 핸들러�
 ```
 
 - **키와 범위.** `defineStoredValue({ key, area?, schema, fallback, migrate? })`의 `key`는 문자열이거나 범위를 받는 함수다. 범위는 계정 id이거나 `{ accountId, locale }` 같은 객체다. 범위 키에 범위를 넘기지 않거나 문자열 키에 범위를 넘기면 타입 오류다. 범위가 `null`·`undefined`면(로그인 전) `fallback`으로 읽고 쓰지 않는다.
-- **영역.** `area`는 `'device'`(기본, 앱과 위젯이 함께 읽는 MMKV)나 `'account'`(로그아웃 때 통째로 비우는 암호화 MMKV)다. 탈퇴 때만 지울 계정 기록은 device에 두고 `UserDeviceDataService`가 지운다. 범위 키를 쓰는 device 값은 모두 계정 기록이라 조립(`create-app-container.ts`)의 탈퇴 등록부에 `clear(accountId)`를 넣는다. 넣지 않으면 정의 파일을 모두 읽는 완전성 테스트(`create-app-container.test.ts`)가 실패한다.
+- **영역.** `area`는 `'device'`(기본, 로그아웃해도 남는 MMKV)나 `'account'`(로그아웃 때 통째로 비우는 암호화 MMKV)다. 탈퇴 때만 지울 계정 기록은 device에 두고 `UserDeviceDataService`가 지운다. 범위 키를 쓰는 device 값은 모두 계정 기록이라 조립(`create-app-container.ts`)의 탈퇴 등록부에 `clear(accountId)`를 넣는다. 넣지 않으면 정의 파일을 모두 읽는 완전성 테스트(`create-app-container.test.ts`)가 실패한다.
 - **원문과 실패.** `schema`는 원문 문자열을 값으로 읽는다(입력 타입 `string`). 원문이 JSON이면 `storedJsonSchema(schema)`로 감싸고(`upsellDismissalStoredValue`), 감싸지 않은 객체 스키마는 타입 오류다. 쓰기는 문자열 값이면 원문 그대로, 그 밖의 값이면 `JSON.stringify`이고 스키마의 변환(초대 코드 정규화)을 거꾸로 돌리지 않는다. 정수는 `String(n)`과 같은 원문이다. `fallback: null`이면 값은 `T | null`이다. 읽기는 던지지 않는다. 없거나 깨진 값은 `fallback`이고, 지금 스키마로 못 읽는 옛 원문은 `migrate(raw)`가 읽는다. `null`을 쓰면 키를 지운다. 쓰기 실패는 삼키고(다음에 한 번 더 묻거나 보일 뿐이다) `writeStoredValue`가 `false`를 돌려준다. 남지 않으면 돈이 걸리는 값(AI 요청 키)은 이 결과를 보고 보내지 않는다. `removeStoredValue`는 로그아웃·탈퇴 정리가 실패를 기록하도록 던진다.
-- **React.** `useStoredValue(def, scope?)`는 `[value, setValue]` 튜플이다. 원문 문자열이 같으면 다시 파싱하지 않고 같은 참조를 준다. 핸들러·effect에서만 읽고 쓰는 값은 `useStoredValueStorage(def)`로 그 영역의 저장소를 꺼내 `readStoredValue`·`writeStoredValue`·`removeStoredValue`를 쓴다. Service와 헤드리스 실행은 생성자로 받은 저장 포트에 같은 정의를 쓴다. 도구는 `shared/storage/`이고 포트 `ObservableSyncStorage` 위에 있다. react-native-mmkv 훅을 직접 쓰지 않는다. 포트 하나로 저장소 세 곳(기기 MMKV·위젯 저장소·암호화 초안)을 같은 방식으로 다루고 정의가 zod로 값을 검증하기 때문이다. iOS App Group 주의는 [widgets](../widgets.md#플랫폼-선택)에 있다.
+- **React.** `useStoredValue(def, scope?)`는 `[value, setValue]` 튜플이다. 원문 문자열이 같으면 다시 파싱하지 않고 같은 참조를 준다. 핸들러·effect에서만 읽고 쓰는 값은 `useStoredValueStorage(def)`로 그 영역의 저장소를 꺼내 `readStoredValue`·`writeStoredValue`·`removeStoredValue`를 쓴다. Service는 생성자로 받은 저장 포트에 같은 정의를 쓴다. 도구는 `shared/storage/`이고 포트 `ObservableSyncStorage` 위에 있다. react-native-mmkv 훅을 직접 쓰지 않는다. 포트 하나로 저장소 두 곳(기기 MMKV·암호화 초안)을 같은 방식으로 다루고 정의가 zod로 값을 검증하기 때문이다. iOS App Group 주의는 [widgets](../widgets.md#지킬-것)에 있다.
 - 새 키는 `aido_{feature}_{name}_v{n}`이다. 계정 범위면 `:{accountId}`, 하위 값이면 `:{sub}`를 붙인다. 출시된 키는 이 모양이 아니어도 그대로 둔다(`aido_calendar_view_mode`). 키 문자열은 `*-storage.schema.ts`와 남은 repository 밖에 쓰지 않는다(lint). 있는 키는 출시 앱이 읽는 외부 계약이다. 키나 모양을 바꾸면 옛 값을 시작할 때 한 번 옮기고(`migrate`, 이주 repository) 옛 키를 읽는 코드는 다음 minor 버전에서 지운다([compatibility](../../../../docs/conventions/compatibility.md)).
 - 같은 값을 Query 캐시나 `useState`에 복사해 따라가게 하지 않는다. 화면에 들어온 순간의 값으로 고정해야 할 때만(발자국 축하) `useState(() => readStoredValue(…))`로 한 번 읽는다. 다시 보일 때를 정하는 기간 규칙은 모델에 두고 사실로 이름 짓는다([model](./model.md#모델과-policy)). 안내 노출 표는 [design](../design.md)에 있다.
 
@@ -151,9 +151,9 @@ export function useUpdateTodoCategoryMutationOptions() {
     onMutate: async ({ id, input }) => {
       /* 다른 변경과 겹쳐 시작했는지 세고, 이 카테고리의 이름·색만 낙관적으로 바꾸고 이전 값을 돌려준다 */
     },
-    onSuccess: (saved, _variables, { startedWithOthers }) => {
+    onSuccess: (saved, _variables, { needsRefetch }) => {
       // 마지막 변경이면 응답의 이름·색을 쓰고, 겹쳤으면 응답 대신 다시 받는다
-      settleTodoCategoryChange(queryClient, { saved, startedWithOthers });
+      settleTodoCategoryChange(queryClient, { saved, needsRefetch });
     },
     onError: (_error, { id }, context) => {
       /* 이 카테고리의 이름·색만 되돌린다 */
@@ -173,9 +173,9 @@ export function useUpdateTodoCategoryMutationOptions() {
 **낙관적 갱신.** 여러 화면이 같은 값을 보이면 캐시로, 그 버튼 하나만 보이면 `useMutation`의 `variables`로 그린다. 되돌릴 수 없는 삭제는 미리 빼지 않는다(할 일은 아래처럼 되돌릴 수 있다). 같은 캐시의 변경은 함께 진행된다고 보고 이 순서를 지킨다.
 
 1. `mutationKey: {FEATURE}_MUTATION_KEYS.writes()`로 같은 캐시를 쓰는 변경을 한 묶음으로 센다. `scope`는 서버에 닿는 순서가 중요한 연타(댓글 하트)에만 둔다.
-2. `onMutate`: 덮어쓸 키만 `cancelQueries`(단건은 `exact: true`) → 바꿀 엔티티·칸만 읽어 둔다 → `setQueryData(key, (old) => old && withX(old, …))`. updater는 `-cache.ts`의 순수 함수다.
+2. `onMutate`: 덮어쓸 키만 `interruptQueries`(단건은 `exact: true`)로 멈춘다. 받던 조회를 멈추고 쓰면 옛 목록이 최신으로 남으므로, 돌려준 키는 성공해도 끝날 때 다시 받는다 → 바꿀 엔티티·칸만 읽어 둔다 → `setQueryData(key, (old) => old && withX(old, …))`. updater는 `-cache.ts`의 순수 함수다. 여러 변경이 함께 고치는 목록은 `patchQueriesData`로 써서 앞선 변경이 남긴 낡음 표시를 지우지 않는다(댓글).
 3. `onError`: 읽어 둔 값으로 같은 updater를 지금 캐시에 다시 적용한다. 스냅숏으로 통째로 덮으면 함께 진행 중인 변경이 지워진다.
-4. `onSuccess`: 응답이 확정한 칸은 `isLastMutation`일 때만 쓴다. 응답이 오는 순서는 서버가 처리한 순서와 다를 수 있어, 앞서 끝난 변경은 낡음만 표시하고(`refetchType: 'none'`) 마지막 변경이 겹쳤으면(시작할 때 다른 변경이 있었거나 낡음 표시가 남음) 다시 받는다. 조회 하나를 고치는 쓰기는 `shared/query/settle-overlapping-write.ts`의 `settleOverlappingWrite`(설정·프로필·동의), 목록 항목을 고치는 쓰기는 기능 helper다(`settleTodoCategoryChange`). 만들기는 임시 id를 서버 행으로 바꾼다. 지운 엔티티의 상세는 `removeQueries({ type: 'inactive' })`로 버린다. 보고 있는 상세는 버리면 다시 받다 경계로 내려가므로 화면을 떠날 때까지 둔다.
+4. `onSuccess`: 응답이 확정한 칸은 `isLastMutation`일 때만 쓴다. 응답이 오는 순서는 서버가 처리한 순서와 다를 수 있어, 앞서 끝난 변경은 낡음만 표시하고(`refetchType: 'none'`) 마지막 변경이 겹쳤으면(시작할 때 다른 변경이 있었거나 낡음 표시가 남음) 다시 받는다. 조회 하나를 고치는 쓰기는 `shared/query/settle-overlapping-write.ts`의 `beginOverlappingWrite`·`settleOverlappingWrite` 한 쌍(설정·프로필·동의·카테고리), 목록 항목을 고치는 쓰기는 기능 helper다(`settleTodoCategoryChange`). 만들기는 임시 id를 서버 행으로 바꾼다. 지운 엔티티의 상세는 `removeQueries({ type: 'inactive' })`로 버린다. 보고 있는 상세는 버리면 다시 받다 경계로 내려가므로 화면을 떠날 때까지 둔다.
 5. `onSettled`: 실패했거나 응답이 바뀐 값을 다 담지 못하면 마지막 변경일 때만 다시 받는다. 응답이 필요한 정리(`settleTodoEdit`)도 여기서 `data`로 한다.
 
 - 할 일 목록은 `features/planning/todo/queries/todo-cache.ts`의 `beginTodoWrite`·`updateCachedTodo`·`settleTodoWrite`로만 고친다. 쓰기 묶음(`TODO_MUTATION_KEYS.listWrites()`) 밖에서 여러 할 일을 만들거나 옮긴 쓰기(음성·제안 수락·날씨 옮기기)는 `settleTodoBatchWrite`로 맞춰, 진행 중인 체크가 있으면 낡음만 표시하고 그 체크의 마지막 쓰기가 다시 받는다. 날짜는 할 일의 시작일이 아니라 보고 있는 목록의 날짜다. 임시 id는 음수(`createOptimisticId`)이고 `isOptimistic*` Policy로 막는다. 임시 행의 버튼·끌기는 끄고 route는 양수 id만 받는다.

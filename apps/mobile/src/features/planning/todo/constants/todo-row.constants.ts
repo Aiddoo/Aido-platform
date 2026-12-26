@@ -1,5 +1,5 @@
 /** 완료 도장의 한 변. md는 할 일, sm은 하위 할 일이다 */
-export const TODO_STAMP_SIZE_PT = { md: 28, sm: 22 } as const;
+export const TODO_STAMP_SIZE_PT = { md: 20, sm: 18 } as const;
 /** 제목 첫 줄이 놓이는 높이. 도장·댓글·더 보기가 이 줄의 가운데에 맞고, 제목이 길어져도 바뀌지 않는다 */
 export const TODO_FIRST_LINE_HEIGHT_PT = { md: 46, sm: 44 } as const;
 /** 도장과 제목 사이 */
@@ -17,6 +17,3 @@ export const SUB_TODO_THREAD = {
   toX: SUB_TODO_INDENT_PT + THREAD_OVERLAP_PT,
   y: TODO_FIRST_LINE_HEIGHT_PT.sm / 2,
 } as const;
-
-/** 집은 줄이 비치지 않게 해 아래 줄의 글자와 겹쳐 보이지 않는다. 렌더마다 새로 만들면 목록이 줄을 모두 다시 그려 밖에 둔다 */
-export const LIFTED_ROW_ANIMATIONS = { opacity: 1 } as const;

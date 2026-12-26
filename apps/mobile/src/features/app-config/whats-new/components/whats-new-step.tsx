@@ -4,7 +4,7 @@ import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  ArrowRightIcon,
+  ListRow,
   Box,
   H3,
   HStack,
@@ -140,20 +140,16 @@ function WhatsNewStepStage({ children, className, ...boxProps }: StageProps) {
   return (
     <Box
       flex={1}
-      className={cn('overflow-hidden rounded-3xl bg-accent-soft px-3 pt-3', className)}
+      className={cn('overflow-hidden rounded-3xl bg-accent-soft p-3', className)}
       {...boxProps}
     >
       <Chip size="sm" variant="secondary" className="self-start bg-background/70">
         <Chip.Label className="text-muted">{t('stage.badge')}</Chip.Label>
       </Chip>
       <Spacing size={8} />
-      <Box flex={1} className="overflow-hidden rounded-t-3xl bg-background">
+      <Box flex={1} className="overflow-hidden rounded-field bg-background">
         {/* 예시가 길어도 무대 높이를 늘리지 않고 잘린다. 늘면 큰 글꼴에서 제목·설명이 화면 밖으로 밀린다 */}
-        <Box className="absolute inset-0 px-4 pt-2">
-          <Box className="h-1 w-9 self-center rounded-full bg-separator" />
-          <Spacing size={12} />
-          {children}
-        </Box>
+        <Box className="absolute inset-0 p-4">{children}</Box>
       </Box>
     </Box>
   );
@@ -200,7 +196,6 @@ function WhatsNewStepFeatureCard({
   className,
   ...pressableProps
 }: FeatureCardProps) {
-  const fontScaledSize = useFontScaledSize();
   const handlePress = useSingleTap(onPress);
 
   return (
@@ -220,11 +215,7 @@ function WhatsNewStepFeatureCard({
             {description}
           </WordWrapText>
         </VStack>
-        <ArrowRightIcon
-          width={fontScaledSize(16)}
-          height={fontScaledSize(16)}
-          colorClassName="text-outline"
-        />
+        <ListRow.Arrow />
       </HStack>
     </PressableFeedback>
   );

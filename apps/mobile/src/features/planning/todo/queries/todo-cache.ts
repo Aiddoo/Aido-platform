@@ -11,12 +11,14 @@ import {
 } from '@src/shared/date/date-key';
 import type { NudgeAvailability } from '@src/shared/domains/nudge-availability.model';
 import { mapInfiniteItems } from '@src/shared/query/cursor-page';
+import { interruptQueries } from '@src/shared/query/interrupt-queries';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { getExponentialBackoffMs } from '@src/shared/utils/get-exponential-backoff-ms';
 import type {
   DefaultError,
   InfiniteData,
   InvalidateQueryFilters,
+  QueryFilters,
   MutationFilters,
   Query,
   QueryClient,
@@ -459,6 +461,8 @@ const todoWriteSequences = new WeakMap<QueryClient, number>();
 export interface TodoWriteTicket {
   sequence: number;
   startedWithOthers: boolean;
+  /** 이 쓰기가 멈춰 새 값을 못 받은 조회 */
+  interruptedKeys: readonly QueryKey[];
 }
 
 function overlapsOtherWrites(queryClient: QueryClient, ticket: TodoWriteTicket | undefined) {
@@ -482,16 +486,18 @@ export async function beginTodoWrite(
   const sequence = (todoWriteSequences.get(queryClient) ?? 0) + 1;
   todoWriteSequences.set(queryClient, sequence);
   const startedWithOthers = !isLastMutation(queryClient, TODO_MUTATION_KEYS.listWrites());
-  await Promise.all([
-    queryClient.cancelQueries({ queryKey: TODO_QUERY_KEYS.listByDate({ date }), exact: true }),
-    todoId != null &&
-      queryClient.cancelQueries({ queryKey: TODO_QUERY_KEYS.detail({ todoId }), exact: true }),
-    todoId != null && queryClient.cancelQueries(searchesShowingTodoFilter(todoId)),
-    isCompletionAffected &&
-      queryClient.cancelQueries(completionsFilter({ startDate: date, endDate: date })),
-  ]);
+  const filters: QueryFilters[] = [
+    { queryKey: TODO_QUERY_KEYS.listByDate({ date }), exact: true },
+    ...(todoId == null
+      ? []
+      : [getTodoDetailsFilter({ todoId }), searchesShowingTodoFilter(todoId)]),
+    ...(isCompletionAffected ? [completionsFilter({ startDate: date, endDate: date })] : []),
+  ];
+  const interruptedKeys = await Promise.all(
+    filters.map((filter) => interruptQueries(queryClient, filter)),
+  );
 
-  return { sequence, startedWithOthers };
+  return { sequence, startedWithOthers, interruptedKeys: interruptedKeys.flat() };
 }
 
 /** 겹친 쓰기의 재조회가 뒤 낙관적 값을 덮지 않게 쓰기마다 낡음만 표시하고 마지막 쓰기만 다시 받는다 */
@@ -534,7 +540,11 @@ export function settleTodoWrite(
   { isCompletionAffected, hasFailed, ticket, extra = [], ...target }: SettleTodoWriteOptions,
 ) {
   const needsReconcile = hasFailed || overlapsOtherWrites(queryClient, ticket);
-  const filters: InvalidateQueryFilters[] = [otherTodoListsFilter(target), ...extra];
+  const filters: InvalidateQueryFilters[] = [
+    otherTodoListsFilter(target),
+    ...(ticket?.interruptedKeys ?? []).map((queryKey) => ({ queryKey, exact: true })),
+    ...extra,
+  ];
   if (needsReconcile || target.todoId == null) {
     // 새로 만든 할 일이 어느 검색어에 드는지는 서버가 안다
     filters.push(...getTodoSearchFilters());
@@ -742,11 +752,15 @@ export async function invalidateTodoSummaries(
   queryClient: QueryClient,
   { todoId }: { todoId: number },
 ): Promise<void> {
-  await Promise.all([
-    invalidateTodoDetails(queryClient, { todoId }),
-    queryClient.invalidateQueries(listsShowingTodoFilter(TODO_QUERY_KEYS.lists(), todoId)),
-    queryClient.invalidateQueries(listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId)),
-  ]);
+  await settleTodoQueries(
+    queryClient,
+    [
+      getTodoDetailsFilter({ todoId }),
+      listsShowingTodoFilter(TODO_QUERY_KEYS.lists(), todoId),
+      listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId),
+    ],
+    { isOutsideWrites: true },
+  );
 }
 
 /** 콕은 할 일마다 하나라 그 할 일을 보여 주는 친구 목록 모두에서 상태를 함께 바꾸고, 바꾸기 전 상태를 돌려준다 */
@@ -770,11 +784,28 @@ export function setFriendTodoNudgeInCache(
   return previous;
 }
 
-/** 콕을 보내거나 거절된 뒤 그 할 일을 보여 주는 친구 목록만 서버 값으로 맞춘다 */
-export function invalidateFriendTodo(queryClient: QueryClient, { todoId }: { todoId: number }) {
-  return queryClient.invalidateQueries(
-    listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId),
-  );
+/** 받는 중이던 친구 목록이 방금 바꾼 콕 상태를 옛 값으로 덮지 않게 멈춘다. 끝날 때 `settleFriendTodoNudge`가 다시 받는다 */
+export function cancelFriendTodoLists(queryClient: QueryClient, { todoId }: { todoId: number }) {
+  return queryClient.cancelQueries(listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId));
+}
+
+/** 콕을 보내거나 거절된 뒤 그 할 일을 보여 주는 친구 목록만 서버 값으로 맞춘다. 이어 보내는 중이면 낡음만 표시하고 마지막 콕이 다시 받는다 */
+export async function settleFriendTodoNudge(
+  queryClient: QueryClient,
+  { todoId, isLastNudge }: { todoId: number; isLastNudge: boolean },
+) {
+  await queryClient.invalidateQueries({
+    ...listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId),
+    refetchType: 'none',
+  });
+  if (!isLastNudge) {
+    return;
+  }
+  await queryClient.refetchQueries({
+    queryKey: TODO_QUERY_KEYS.friendLists(),
+    type: 'active',
+    predicate: (query) => query.state.isInvalidated,
+  });
 }
 
 /** 친구 피드 당겨서 새로고침. 보이는 친구 할 일·완료 기록은 바로, 이미 받은 다른 날짜는 다시 볼 때 받는다 */
@@ -790,16 +821,24 @@ export function refreshFeedTodos(queryClient: QueryClient) {
   ]);
 }
 
-/** 카테고리 이름·색을 함께 보여 주는 할 일 행·달력 점·상세·검색 결과를 다시 불러온다 */
-export function invalidateCategorizedTodos(queryClient: QueryClient) {
-  return Promise.all([
-    refreshFeedTodos(queryClient),
-    invalidateTodoPages(queryClient),
-    queryClient.invalidateQueries({ queryKey: TODO_QUERY_KEYS.searches() }),
-  ]);
+/** 이번 주 기록·배지 진행처럼 날마다의 완료 수를 보이는 화면의 당겨서 새로고침 */
+export function refreshDailyCompletions(queryClient: QueryClient) {
+  return queryClient.refetchQueries({
+    queryKey: TODO_QUERY_KEYS.completionMonths(),
+    type: 'active',
+  });
 }
 
-/** 카테고리 이름·색처럼 할 일 상세 화면에 함께 보이는 값이 바뀐 뒤 열린 상세를 다시 불러온다 */
-function invalidateTodoPages(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: TODO_QUERY_KEYS.pages() });
+/** 카테고리 이름·색을 함께 보여 주는 할 일 행·달력 점·상세·검색 결과를 다시 불러온다 */
+export function invalidateCategorizedTodos(queryClient: QueryClient) {
+  return settleTodoQueries(
+    queryClient,
+    [
+      { queryKey: TODO_QUERY_KEYS.lists() },
+      { queryKey: TODO_QUERY_KEYS.completions() },
+      { queryKey: TODO_QUERY_KEYS.pages() },
+      { queryKey: TODO_QUERY_KEYS.searches() },
+    ],
+    { isOutsideWrites: true },
+  );
 }

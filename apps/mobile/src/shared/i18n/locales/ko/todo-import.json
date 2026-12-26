@@ -68,7 +68,7 @@
     "missingHelp": {
       "open": "캘린더가 목록에 없나요?",
       "title": "캘린더가 목록에 없나요?",
-      "description": "아이두는 이 기기의 캘린더 앱에 보이는 캘린더만 가져올 수 있어요. 다른 앱에만 있는 캘린더는 이 기기에 계정을 추가해주세요.",
+      "description": "이 기기의 캘린더 앱에 보이는 캘린더만 가져와요. 없으면 기기에 계정을 추가해주세요.",
       "iphone": {
         "openSettings": "iPhone 설정 > 캘린더 > 계정으로 가요",
         "openAppsSettings": "iPhone 설정 > 앱 > 캘린더 > 캘린더 계정으로 가요"
@@ -147,7 +147,7 @@
   "options": {
     "title": "이렇게 가져올게요",
     "includeTime": "시간도 가져오기",
-    "includeTimeDescription": "끄면 날짜만 가져와서 시간 알림이 오지 않아요",
+    "includeTimeDescription": "끄면 시간 알림이 오지 않아요",
     "shareWithFriends": "친구에게 공개",
     "disclosure": "제목·날짜·시간만 아이두에 저장해요",
     "import": "가져오기",

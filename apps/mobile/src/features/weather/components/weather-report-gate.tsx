@@ -1,12 +1,17 @@
 import { useTrackView } from '@src/shared/analytics';
 import { useTranslation } from '@src/shared/i18n';
-import { type QueryErrorFallbackProps, Result, Text, Button } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
+import {
+  QueryErrorActions,
+  type QueryErrorFallbackProps,
+  Result,
+  ErrorIllustration,
+  LocationIllustration,
+  OfflineIllustration,
+} from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { type ComponentProps, type ReactNode, Suspense } from 'react';
 import { match, P } from 'ts-pattern';
 
-import { LIGHT_BUTTON_TEXT_CLASS } from '../constants/weather-colors.constants';
 import {
   isLocationNotRegisteredError,
   isOfflineError,
@@ -40,7 +45,11 @@ export function WeatherReportGate({ children, fallback }: WeatherReportGateProps
 
 /** 위치 미등록의 안내. 위치를 찾으면 리포트를 다시 받는다 */
 function WeatherReportGateNotRegistered() {
-  const { error, refetch } = useQuery(useGetWeatherReportQueryOptions());
+  // 붙을 때 다시 받으면 오류가 풀려 이 안내가 내려갔다 다시 붙으며 끝없이 받는다. 문이 받은 오류를 그대로 읽는다
+  const { error, refetch } = useQuery({
+    ...useGetWeatherReportQueryOptions(),
+    retryOnMount: false,
+  });
 
   if (error == null) {
     return null;
@@ -69,7 +78,7 @@ WeatherReportGate.Suspense = WeatherReportGateSuspense;
 
 /** 리포트는 모든 블록이 같은 요청을 쓰므로 실패도 여기 한 곳에서만 보여 준다 */
 function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation(['weather', 'common']);
+  const { t } = useTranslation('weather');
   const location = useWeatherLocation();
   const [openKey] = useWeatherOpenKey();
   const cause = toWeatherReportFailedCause(error);
@@ -82,7 +91,7 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
     isWaitingForLocation ? null : { key: `${openKey}:${cause}`, params: { cause } },
   );
 
-  const retryButton = <SkyButton onPress={reset}>{t('common:actions.retry')}</SkyButton>;
+  const retryButton = <QueryErrorActions.Retry onPress={reset} />;
 
   return match(error)
     .with(P.when(isLocationNotRegisteredError), () =>
@@ -94,35 +103,34 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
     )
     .with(P.when(isWeatherProviderUnavailableError), () => (
       <Result
-        tone="onSky"
-        pose="disconnected"
-        title={t('weather:screen.providerUnavailable')}
+        icon={<ErrorIllustration />}
+        title={t('screen.providerUnavailable')}
+        description={t('screen.retryLater')}
         button={retryButton}
       />
     ))
     .with(P.when(isTimeoutError), () => (
       <Result
-        tone="onSky"
-        pose="disconnected"
-        title={t('weather:screen.timeout')}
+        icon={<ErrorIllustration />}
+        title={t('screen.timeout')}
+        description={t('screen.retryLater')}
         button={retryButton}
       />
     ))
     .with(P.when(isOfflineError), () => (
       <Result
-        tone="onSky"
-        pose="disconnected"
-        title={t('weather:screen.offline')}
-        description={t('weather:screen.offlineDescription')}
+        icon={<OfflineIllustration />}
+        title={t('screen.offline')}
+        description={t('screen.offlineDescription')}
         button={retryButton}
       />
     ))
     .otherwise(() => (
       <Result
-        tone="onSky"
-        pose="disconnected"
-        title={t('weather:screen.loadFailed')}
-        button={retryButton}
+        icon={<ErrorIllustration />}
+        title={t('screen.loadFailed')}
+        description={t('screen.retryLater')}
+        button={<QueryErrorActions onRetry={reset} />}
       />
     ));
 }
@@ -145,34 +153,14 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
 
   return (
     <Result
-      tone="onSky"
-      pose="disconnected"
+      icon={<LocationIllustration />}
       title={t(copy.title)}
       description={t(copy.description)}
       button={
-        <SkyButton isDisabled={recovery.isFinding} onPress={handleRecover}>
+        <Result.Button isDisabled={recovery.isFinding} onPress={handleRecover}>
           {t(copy.action)}
-        </SkyButton>
+        </Result.Button>
       }
     />
-  );
-}
-
-interface SkyButtonProps extends Omit<ComponentProps<typeof Button>, 'children' | 'className'> {
-  children: string;
-}
-
-/** 하늘은 테마와 상관없이 낮·밤으로 바뀌어 버튼은 늘 밝은 면에 어두운 글자다 */
-function SkyButton({ children, isDisabled = false, ...props }: SkyButtonProps) {
-  return (
-    <Button className="bg-on-sky" isDisabled={isDisabled} {...props}>
-      <Text
-        size="b4"
-        weight="semibold"
-        className={cn(LIGHT_BUTTON_TEXT_CLASS, isDisabled && 'opacity-60')}
-      >
-        {children}
-      </Text>
-    </Button>
   );
 }

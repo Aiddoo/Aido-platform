@@ -49,9 +49,9 @@ export function WeatherSunArc({ day, now }: WeatherSunArcProps) {
   const isNight = isSunBelowHorizon(day, now);
   const dayGradientId = useId();
   const dotSize = isNight ? NIGHT_SUN_DOT_SIZE : SUN_DOT_SIZE;
-  const dayColor = useResolvedColor('text-on-sky/85');
-  const nightColor = useResolvedColor('text-on-sky/28');
-  const horizonColor = useResolvedColor('text-on-sky/35');
+  const dayColor = useResolvedColor('text-foreground/70');
+  const nightColor = useResolvedColor('text-foreground/20');
+  const horizonColor = useResolvedColor('text-foreground/16');
 
   return (
     <Box className="relative" style={{ height: SUN_ARC_VIEWBOX.height }}>

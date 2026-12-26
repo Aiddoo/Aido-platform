@@ -9,7 +9,7 @@ import {
 } from '../utils/weather-scene.view-model';
 import { useWeatherLocation } from './use-weather-location';
 
-/** 리포트를 받기 전·권한 안내 중에는 맑은 낮 하늘을 바탕으로 둔다. */
+/** 리포트를 받기 전에는 하늘을 그리지 않지만 장면 계산에는 값이 있어야 해 맑은 낮으로 둔다 */
 const DEFAULT_SCENE_INPUT: WeatherSceneInput = {
   condition: 'CLEAR',
   isDaylight: true,

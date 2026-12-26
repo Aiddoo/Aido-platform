@@ -8,13 +8,13 @@ import { useMinimumFontScale } from '@src/shared/hooks/use-minimum-font-scale';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
 import { useSystemLocale } from '@src/shared/infra/localization/device-locale';
-import { Box, HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { Box, HStack, RefetchErrorNotice, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { compact } from 'es-toolkit';
 import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
-import { HERO_TEXT_SHADOW_COLOR } from '../constants/weather-colors.constants';
+import { SKY_TEXT_SHADOW } from '../constants/weather-colors.constants';
 import type { ForecastDay } from '../domains/forecast-day.model';
 import type { PlaceName } from '../domains/location-reading.model';
 import { useTemperatureUnit } from '../hooks/use-temperature-unit';
@@ -28,13 +28,9 @@ import {
   getDisplayTemperature,
   getTemperatureReading,
 } from '../utils/weather-temperature.view-model';
+import { WeatherAlerts } from './weather-alerts';
 import { WeatherIcon } from './weather-icon';
 
-const HERO_TEXT_SHADOW = {
-  textShadowColor: HERO_TEXT_SHADOW_COLOR,
-  textShadowOffset: { width: 0, height: 1 },
-  textShadowRadius: 12,
-} as const;
 const PLACE_TYPE = { fontSize: 32, lineHeight: 40, letterSpacing: -0.9 };
 /** 긴 도시 이름은 72%까지 줄이고, 그래도 넘치면 말줄임한다. */
 const PLACE_MINIMUM_FONT_SCALE = 0.72;
@@ -70,7 +66,7 @@ const HERO_ENTERING = FadeInDown.duration(ANIMATION.durationMs.emphasis)
 
 function scaleType(type: typeof PLACE_TYPE, scale: number) {
   return {
-    ...HERO_TEXT_SHADOW,
+    ...SKY_TEXT_SHADOW,
     fontSize: type.fontSize * scale,
     lineHeight: type.lineHeight * scale,
     letterSpacing: type.letterSpacing * scale,
@@ -87,10 +83,11 @@ export function WeatherHero() {
   const isReduceMotionEnabled = useIsReduceMotionEnabled();
   // select가 지금 시각으로 오늘 예보를 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const { data: weather } = useSuspenseQuery({
+  const report = useSuspenseQuery({
     ...useGetWeatherReportQueryOptions(),
     select: WeatherReportSelect.hero(now),
   });
+  const weather = report.data;
   const { today } = weather;
   const readyLocation = location.status === 'ready' ? location : null;
   const place = readyLocation?.place ?? null;
@@ -137,7 +134,7 @@ export function WeatherHero() {
             {title}
           </Text>
           <WeatherHero.Temperature reading={reading} />
-          <Text align="center" className="mt-0.5 text-on-sky/[0.92]" style={lineStyle}>
+          <Text align="center" color="onSky" className="mt-0.5" style={lineStyle}>
             {condition}
           </Text>
           {today != null && (
@@ -149,8 +146,15 @@ export function WeatherHero() {
             </Text>
           )}
         </VStack>
-        {today?.restOfDay != null && <WeatherHero.RestOfDay restOfDay={today.restOfDay} />}
-        {weather.isStale && <WeatherHero.StaleNotice fetchedAt={weather.fetchedAt} now={now} />}
+        <WeatherAlerts
+          fallback={
+            today?.restOfDay != null && <WeatherHero.RestOfDay restOfDay={today.restOfDay} />
+          }
+        />
+        {weather.isStale && !report.isRefetchError && (
+          <WeatherHero.StaleNotice fetchedAt={weather.fetchedAt} now={now} />
+        )}
+        <RefetchErrorNotice query={report} className="mt-1" />
       </VStack>
     </Animated.View>
   );
@@ -175,14 +179,14 @@ function WeatherHeroLocationLabel({
   return (
     // oxlint-disable-next-line aido/spacing-scale -- 위치 아이콘과 글자 사이. 규격 단계 사이 5px을 쓴다
     <HStack align="center" gap={5}>
-      <WeatherIcon.Card glyph="location" size={11} colorClassName="text-on-sky/[0.78]" />
+      <WeatherIcon.Card glyph="location" size={11} colorClassName="text-on-sky" />
       <Text
         size="b4"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={minimumFontScale}
-        className="text-on-sky/[0.78]"
-        style={HERO_TEXT_SHADOW}
+        color="onSky"
+        style={SKY_TEXT_SHADOW}
       >
         {match({ isLastKnown, hasArea: area.length > 0 })
           .with({ isLastKnown: true, hasArea: true }, () => t('hero.lastLocationIn', { area }))
@@ -202,7 +206,7 @@ function WeatherHeroTemperature({ reading }: { reading: TemperatureReading }) {
   const isLong = digits.length >= LONG_TEMPERATURE_LENGTH;
   const fontSize = isLong ? LONG_TEMPERATURE_FONT_SIZE : DISPLAY_FONT_SIZE;
   const style = {
-    ...HERO_TEXT_SHADOW,
+    ...SKY_TEXT_SHADOW,
     ...(isLong ? { fontSize: LONG_TEMPERATURE_FONT_SIZE } : null),
     lineHeight: fontSize,
   };
@@ -252,7 +256,7 @@ function WeatherHeroTemperatureSymbol({
       color="onSky"
       weight="normal"
       style={{
-        ...HERO_TEXT_SHADOW,
+        ...SKY_TEXT_SHADOW,
         marginTop: fontSize * symbol.top,
         fontSize: fontSize * symbol.scale,
         lineHeight: fontSize * symbol.scale,
@@ -269,7 +273,7 @@ WeatherHero.TemperatureSymbol = WeatherHeroTemperatureSymbol;
 function WeatherHeroRestOfDay({ restOfDay }: { restOfDay: NonNullable<ForecastDay['restOfDay']> }) {
   const { t } = useTranslation('weather');
   return (
-    <Text size="b4" align="center" className="mt-1 text-on-sky/[0.78]" style={HERO_TEXT_SHADOW}>
+    <Text size="b4" align="center" color="onSky" className="mt-1" style={SKY_TEXT_SHADOW}>
       {t('hero.restOfDay', {
         condition: t(getWeatherConditionLabelKey(restOfDay.condition)),
         chance: restOfDay.precipitationChance,
@@ -284,7 +288,7 @@ function WeatherHeroStaleNotice({ fetchedAt, now }: { fetchedAt: Instant; now: I
   const { t } = useTranslation('weather');
   const dateFormat = useDateFormatContext();
   return (
-    <Text size="b4" align="center" className="mt-1 text-on-sky/[0.78]" style={HERO_TEXT_SHADOW}>
+    <Text size="b4" align="center" color="onSky" className="mt-1" style={SKY_TEXT_SHADOW}>
       {t('hero.stale', { relative: formatRelativeTimeLabel(fetchedAt, now, dateFormat) })}
     </Text>
   );

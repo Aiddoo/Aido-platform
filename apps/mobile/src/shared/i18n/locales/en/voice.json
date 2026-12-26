@@ -12,7 +12,7 @@
   },
   "coach": {
     "title": "Talk to the cat",
-    "description": "Say what you need to do and the date and time are filled in. Press and hold to record longer."
+    "description": "Just say it, and the date and time are filled in. Press and hold to record longer."
   },
   "listening": {
     "languageChangeFailed": "Couldn't switch languages. We'll keep listening in the current one.",

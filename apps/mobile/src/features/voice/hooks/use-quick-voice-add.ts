@@ -13,9 +13,9 @@ import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpecte
 import { onlineManager, useMutation, useMutationState, useQuery } from '@tanstack/react-query';
 import { type Dispatch, useEffect, useEffectEvent } from 'react';
 
-import { PlanRequestPolicy } from '../domains/plan-request.model';
+import { createPreparedPlanRequest } from '../domains/plan-request.model';
 import { type PlanReviewDraft, PlanReviewDraftPolicy } from '../domains/plan-review-draft.model';
-import type { PlannedAction } from '../domains/planned-action.model';
+import type { PlannedTodo } from '../domains/planned-action.model';
 import { QuickVoiceDraftPolicy } from '../domains/quick-voice-draft.model';
 import type { Adding, QuickVoiceEvent, QuickVoiceState } from '../domains/quick-voice.model';
 import type { AppliedPlanResult } from '../domains/voice-plan.model';
@@ -73,7 +73,7 @@ export function useQuickVoiceAdd({ state, send, draft, timeZone }: UseQuickVoice
 interface UseAddRequestOptions extends Omit<UseQuickVoiceAddOptions, 'timeZone'> {}
 
 interface AddRequest {
-  actions: readonly PlannedAction[];
+  actions: readonly PlannedTodo[];
   fallbackCategoryId: number;
 }
 
@@ -97,7 +97,7 @@ function useAddRequest({ state, send, draft }: UseAddRequestOptions) {
   const request = ({ review }: Adding, { actions: chosen, fallbackCategoryId }: AddRequest) => {
     // 고르던 자리에서 카테고리끼리 묶어 보인 순서대로 적는다
     const actions = sortPlanActionsByGroup(chosen, fallbackCategoryId);
-    const { idempotencyKey, fingerprint } = PlanRequestPolicy.preparePlanRequest({
+    const { idempotencyKey, fingerprint } = createPreparedPlanRequest({
       previous: draft.find()?.applyRequest ?? null,
       input: { source: 'quick-voice', actions, fallbackCategoryId },
       createIdempotencyKey: idGenerator.create,

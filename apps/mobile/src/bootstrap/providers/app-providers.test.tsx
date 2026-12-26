@@ -69,7 +69,6 @@ interface DeviceStubs {
   appLifecycle: AppLifecycleGatewayStub;
   networkStatus: NetworkStatusGatewayStub;
   syncStorage: MemoryObservableSyncStorage;
-  widgetStorage: MemoryObservableSyncStorage;
   pushNotification: PushNotificationGatewayStub;
   purchases: PurchasesGatewayStub;
   incomingLink: IncomingLinkGatewayStub;
@@ -108,7 +107,6 @@ function createTestRoot({ tokens, encryptedStorage = 'opened' }: TestRootOptions
         appLifecycle: createAppLifecycleGatewayStub(),
         networkStatus: createNetworkStatusGatewayStub(),
         syncStorage: createMemoryObservableSyncStorage(),
-        widgetStorage: createMemoryObservableSyncStorage(),
         pushNotification: createPushNotificationGatewayStub(),
         purchases: createPurchasesGatewayStub(),
         incomingLink: createIncomingLinkGatewayStub(),
@@ -150,7 +148,6 @@ function getActiveSubscriptionCount(device: DeviceStubs) {
     appLifecycle: device.appLifecycle.getListenerCount(),
     networkStatus: device.networkStatus.getListenerCount(),
     syncStorage: device.syncStorage.getListenerCount(),
-    widgetStorage: device.widgetStorage.getListenerCount(),
     pushNotification: device.pushNotification.getListenerCount(),
     purchases: device.purchases.getListenerCount(),
     incomingLink: device.incomingLink.getListenerCount(),
@@ -162,7 +159,6 @@ const NO_SUBSCRIPTIONS = {
   appLifecycle: 0,
   networkStatus: 0,
   syncStorage: 0,
-  widgetStorage: 0,
   pushNotification: 0,
   purchases: 0,
   incomingLink: 0,
@@ -328,6 +324,30 @@ describe('AppProviders', () => {
     // 남은 것은 쿼리 gcTime이 지나면 끝나는 TanStack 정리 타이머뿐이다
     await act(() => jest.advanceTimersByTimeAsync(QUERY_CACHE_MAX_AGE_MS));
     expect(jest.getTimerCount()).toBe(timersBefore);
+  });
+
+  it('화면이 보이는 inactive에서는 조회를 멈추지 않고 뒤로 간 동안만 멈춘다', async () => {
+    // Given
+    const { root, createdDevices } = createTestRoot({ tokens: ACCOUNT_A_TOKENS });
+    await root.openPorts();
+    const { appLifecycle } = getOnlyDevice(createdDevices);
+    await mountApp(root);
+    const readFocused = async (state: Parameters<typeof appLifecycle.emit>[0]) => {
+      await act(async () => appLifecycle.emit(state));
+      return focusManager.isFocused();
+    };
+
+    // When
+    const whileInactive = await readFocused('inactive');
+    const whileBackground = await readFocused('background');
+    const afterReturn = await readFocused('active');
+
+    // Then
+    expect({ whileInactive, whileBackground, afterReturn }).toEqual({
+      whileInactive: true,
+      whileBackground: false,
+      afterReturn: true,
+    });
   });
 
   it('로그인하지 않은 앱을 여러 번 올렸다 내려도 구독이 남지 않고 남은 타이머는 조회 캐시 정리뿐이다', async () => {

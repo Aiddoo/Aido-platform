@@ -26,6 +26,7 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 
 import { type Todo, TodoPolicy } from '../domains/todo.model';
+import { useIsPushOff } from '../hooks/use-is-push-off';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
 import { useRevealTodoRow } from '../hooks/use-todo-reveal';
@@ -42,8 +43,6 @@ export interface MyTodoRowProps {
   todo: Todo;
   /** 보고 있는 날짜. 여러 날 할 일은 시작일이 아니라 이 날짜 목록을 고친다 */
   date: DateKey;
-  /** 알림이 꺼진 기기. 시간 옆에 종 꺼짐을 그린다 */
-  isPushOff: boolean;
   isExpanded: boolean;
   onExpandedChange: (todoId: number, isExpanded: boolean) => void;
   /** "더 보기"로 새로 보인 첫 줄이라 스크린리더 초점을 받는다 */
@@ -57,7 +56,6 @@ export interface MyTodoRowProps {
 export function MyTodoRow({
   todo,
   date,
-  isPushOff,
   isExpanded,
   onExpandedChange,
   shouldTakeFocus = false,
@@ -77,6 +75,7 @@ export function MyTodoRow({
   const isHighlighted = useIsTodoHighlighted(todo.id);
   const rowRef = useRevealTodoRow(isHighlighted);
   useAccessibilityFocus(rowRef, shouldTakeFocus);
+  const isPushOff = useIsPushOff();
   const toggleTodo = useMutation(useToggleTodoWithReviewMutationOptions());
 
   const isOptimistic = TodoPolicy.isOptimisticTodo(todo);

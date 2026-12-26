@@ -6,7 +6,7 @@ import { useUpdatePreferenceMutationOptions } from '@src/features/identity/prefe
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import type { TimeOfDay } from '@src/shared/date/time-of-day';
 import { useTranslation } from '@src/shared/i18n';
-import { SettingsListGroup, WeatherDuoIcon } from '@src/shared/ui';
+import { SettingsListGroup } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 
@@ -79,7 +79,6 @@ function WeatherToggle() {
 
   return (
     <SettingsListGroup.Toggle
-      icon={<SettingsListGroup.Icon Icon={WeatherDuoIcon} />}
       label={t('settings.weatherLabel')}
       description={
         preference.pushEnabled

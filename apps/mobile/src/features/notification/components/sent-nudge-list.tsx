@@ -11,12 +11,12 @@ import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
 import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
-  Button,
   InfiniteList,
   PILL_TABS_HEIGHT,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
+  NotificationIllustration,
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
@@ -157,9 +157,10 @@ function SentNudgeListEmpty() {
 
   return (
     <Result
+      icon={<NotificationIllustration />}
       offsetTop={PILL_TABS_HEIGHT}
       title={t('sentNudges.empty')}
-      button={<Button onPress={openFriends}>{t('sentNudges.openFriends')}</Button>}
+      button={<Result.Button onPress={openFriends}>{t('sentNudges.openFriends')}</Result.Button>}
     />
   );
 }

@@ -1,146 +1,99 @@
 import type { TimeFormat } from '@aido/api/vocabulary';
-import type { SyncStorage } from '@src/core/ports/sync-storage';
 import type { DateKey } from '@src/shared/date/date-key';
 import type { Instant } from '@src/shared/date/instant';
 import { toError } from '@src/shared/errors';
 import type { ResolvedLanguage } from '@src/shared/preferences/language.preference';
-import { readStoredValue, removeStoredValue } from '@src/shared/storage/define-stored-value';
 
 import {
-  toLoggedOutWidgetDaySnapshot,
-  toWidgetDaySnapshot,
-  toWidgetSnapshot,
+  toLoggedOutWidgetDay,
+  toWidgetDay,
   type WidgetDaySummaries,
   type WidgetSummaryInput,
 } from '../apis/widget-snapshot.mapper';
 import type { WidgetDayCompletion } from '../domains/widget-snapshot.model';
-import { widgetHeadlessFailureStoredValue } from '../schemas/widget-headless-failure-storage.schema';
-import type { StoredWidgetSnapshot } from '../schemas/widget-snapshot-storage.schema';
-import { getWidgetMonthCompletions } from '../utils/calendar-widget.view-model';
-import {
-  getWidgetSnapshotStrings,
-  getWidgetWeek,
-  type WidgetTranslateFn,
-} from '../utils/widget-snapshot.view-model';
+import type { WidgetDay, WidgetDaysSnapshot } from '../schemas/widget-day-payload.schema';
+import { getWidgetCompletions } from '../utils/calendar-widget.view-model';
+import { getWidgetStrings, type WidgetTranslateFn } from '../utils/widget-snapshot.view-model';
+import { getWidgetYearCompleteDates } from '../utils/year-widget.view-model';
 
-/** 플랫폼 위젯에 스냅숏을 쓰는 곳(iOS timeline·Android 저장소). 조립(`create-widget-bridge`)이 플랫폼마다 넣는다 */
+/** 홈 화면 위젯에 스냅숏을 쓰는 곳 */
 export interface WidgetBridge {
-  /** userId는 스냅샷 주인. 로그아웃 스냅샷처럼 주인이 없으면 null이다 */
-  writeSnapshot(snapshot: StoredWidgetSnapshot, userId: string | null): Promise<void>;
-}
-
-/** 플랫폼 조립이 받는 기기 값 */
-export interface WidgetBridgePorts {
-  /** 위젯이 읽을 수 있는 폴더에 둔 고양이 그림. 없으면 null이고 위젯은 그림 없이 그린다 */
-  getCatImageUri: () => Promise<string | null>;
+  writeSnapshot(snapshot: WidgetDaysSnapshot): Promise<void>;
 }
 
 export interface WidgetSnapshotContext {
   t: WidgetTranslateFn;
   locale: ResolvedLanguage;
   now: Instant;
-  /** 쓰기 시점의 기기 시간대. 표시 내용이 같아도 바뀌면 iOS timeline의 자정 경계를 다시 써야 한다. */
+  /** 쓰기 시점의 기기 시간대. 표시 내용이 같아도 바뀌면 위젯이 날을 넘길 자정을 다시 써야 한다 */
   timezone: string;
   timeFormat: TimeFormat;
   /** 위젯이 보이는 주와 달의 완료 기록. 아직 받지 못했으면 생략한다 */
   completions?: readonly WidgetDayCompletion[];
+  /** 올해 다 한 날. 아직 받지 못했으면 생략하고, 올해 위젯은 앞서 쓴 그림으로 남는다 */
+  yearCompleteDates?: readonly DateKey[];
 }
 
 /** 쓰기는 앱 인증·시작을 막지 않도록 던지지 않고 결과로 알린다. 보고는 부른 훅이 한다 */
 export type WidgetSyncResult =
-  | { status: 'written'; snapshot: StoredWidgetSnapshot }
+  | { status: 'written'; snapshot: WidgetDaysSnapshot }
   | { status: 'unchanged' }
   | { status: 'superseded' }
   | { status: 'failed'; error: Error };
 
-interface WidgetHeadlessFailure {
-  error: Error;
-  method: string;
-}
-
 export class WidgetSyncService {
   readonly #bridge: WidgetBridge;
-  /** 위젯만 깨어난 프로세스가 실패를 남기는 위젯 저장소 */
-  readonly #widgetStorage: SyncStorage;
   #pendingWrite: Promise<unknown> = Promise.resolve();
   #generation = 0;
   #lastSnapshotKey: string | null = null;
 
-  constructor(bridge: WidgetBridge, widgetStorage: SyncStorage) {
+  constructor(bridge: WidgetBridge) {
     this.#bridge = bridge;
-    this.#widgetStorage = widgetStorage;
   }
-
-  takeHeadlessFailure = (): WidgetHeadlessFailure | null => {
-    const failure = readStoredValue(this.#widgetStorage, widgetHeadlessFailureStoredValue);
-    try {
-      removeStoredValue(this.#widgetStorage, widgetHeadlessFailureStoredValue);
-    } catch {
-      // Widget storage failures must not reject the app's startup.
-    }
-    if (failure == null) {
-      return null;
-    }
-    const error = new Error(failure.message);
-    error.name = failure.name;
-    return { error, method: failure.method };
-  };
 
   syncSummary = (
     { today, tomorrow }: WidgetDaySummaries,
     context: WidgetSnapshotContext,
-    userId: string,
   ): Promise<WidgetSyncResult> =>
-    this.#scheduleWrite(
-      () => {
-        const todayDay = this.#toDaySnapshot(today, context);
-        return toWidgetSnapshot(
-          tomorrow == null ? [todayDay] : [todayDay, this.#toDaySnapshot(tomorrow, context)],
-          context.now,
-        );
-      },
-      userId,
-      context.timezone,
-    );
+    this.#scheduleWrite(() => {
+      const todayDay = this.#toDay(today, context);
+      return { days: tomorrow == null ? [todayDay] : [todayDay, this.#toDay(tomorrow, context)] };
+    }, context.timezone);
 
   syncLoggedOut = (localDate: DateKey, context: WidgetSnapshotContext): Promise<WidgetSyncResult> =>
-    this.#scheduleWrite(
-      () => {
-        const strings = getWidgetSnapshotStrings(context.t, {
-          completedTodos: 0,
-          totalTodos: 0,
-          completionRate: 0,
-          currentStreak: 0,
-        });
-        return toWidgetSnapshot(
-          [toLoggedOutWidgetDaySnapshot(localDate, strings, context.locale)],
-          context.now,
-        );
-      },
-      null,
-      context.timezone,
-    );
+    this.#scheduleWrite(() => {
+      const strings = getWidgetStrings(context.t, { currentStreak: 0, yearCompleteDays: 0 });
+      return { days: [toLoggedOutWidgetDay(localDate, { ...context, strings })] };
+    }, context.timezone);
 
-  // 위젯은 번역하지 못해 그날의 문구·달력을 view-model로 구워 mapper가 저장 모양에 담는다
-  #toDaySnapshot = (summary: WidgetSummaryInput, context: WidgetSnapshotContext) =>
-    toWidgetDaySnapshot(
+  // 위젯은 번역하지 못해 그날의 문구를 view-model로 구워 담는다
+  #toDay = (summary: WidgetSummaryInput, context: WidgetSnapshotContext): WidgetDay => {
+    const yearCompleteDates =
+      context.yearCompleteDates == null
+        ? null
+        : getWidgetYearCompleteDates(summary, context.yearCompleteDates);
+    const strings = getWidgetStrings(context.t, {
+      currentStreak: summary.currentStreak,
+      yearCompleteDays: yearCompleteDates?.length ?? 0,
+    });
+
+    return toWidgetDay(
       summary,
       {
-        strings: getWidgetSnapshotStrings(context.t, summary),
-        week: getWidgetWeek(summary, context),
-        completions: getWidgetMonthCompletions(summary, context.completions ?? []),
+        completions: getWidgetCompletions(summary, context.completions ?? []),
+        yearCompleteDates,
       },
-      context,
+      { ...context, strings },
     );
+  };
 
   #scheduleWrite = (
-    createSnapshot: () => StoredWidgetSnapshot,
-    userId: string | null,
+    createSnapshot: () => WidgetDaysSnapshot,
     timezone: string,
   ): Promise<WidgetSyncResult> => {
     const generation = ++this.#generation;
 
-    // Native writes are serialized so an in-flight account snapshot cannot overwrite logout.
+    // 쓰기를 한 줄로 세워, 쓰던 계정의 스냅숏이 로그아웃 뒤에 덮지 못하게 한다
     const write = this.#pendingWrite.then(async (): Promise<WidgetSyncResult> => {
       if (generation !== this.#generation) {
         return { status: 'superseded' };
@@ -148,17 +101,12 @@ export class WidgetSyncService {
 
       try {
         const snapshot = createSnapshot();
-        // 시간대가 바뀌면 같은 내용이어도 iOS timeline의 자정 경계가 달라지므로 다시 쓴다.
-        const snapshotKey = JSON.stringify({
-          snapshot: { ...snapshot, updatedAtIso: '' },
-          userId,
-          timezone,
-        });
+        const snapshotKey = JSON.stringify({ snapshot, timezone });
         if (snapshotKey === this.#lastSnapshotKey) {
           return { status: 'unchanged' };
         }
 
-        await this.#bridge.writeSnapshot(snapshot, userId);
+        await this.#bridge.writeSnapshot(snapshot);
         this.#lastSnapshotKey = snapshotKey;
         return { status: 'written', snapshot };
       } catch (error) {

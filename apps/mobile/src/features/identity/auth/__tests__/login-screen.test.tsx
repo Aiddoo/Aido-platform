@@ -139,7 +139,7 @@ describe('LoginScreen', () => {
       jest.mocked(SplashScreen.hide).mockClear();
     });
 
-    it('첫 화면이 그려질 준비가 된 뒤 다음 프레임에 스플래시를 내린다', async () => {
+    it('첫 화면이 그려질 준비가 된 뒤 다음 프레임에, 등장을 가리지 않게 흐려지지 않고 스플래시를 내린다', async () => {
       // Given
       await renderLogin();
       expect(SplashScreen.hide).not.toHaveBeenCalled();
@@ -149,6 +149,7 @@ describe('LoginScreen', () => {
       await act(async () => jest.runOnlyPendingTimers());
 
       // Then
+      expect(SplashScreen.setOptions).toHaveBeenCalledWith({ duration: 0 });
       expect(SplashScreen.hide).toHaveBeenCalled();
     });
   });

@@ -250,7 +250,7 @@ test('다른 feature의 utils/는 분석 helper만 import할 수 있다', () => 
   assert.deepEqual(results, [true, false]);
 });
 
-test('feature와 route는 shared/infra를 직접 import하지 못하고 경계 파일·위젯 헤드리스 진입점·루트 레이아웃만 된다', () => {
+test('feature와 route는 shared/infra를 직접 import하지 못하고 경계 파일·루트 레이아웃만 된다', () => {
   // Given
   const deviceInfo = 'src/shared/infra/device/device-info.ts';
   const cases = [
@@ -274,11 +274,8 @@ test('feature와 route는 shared/infra를 직접 import하지 못하고 경계 �
       'src/shared/infra/audio/use-audio-part-playlist.ts',
     ],
     ['app/(app)/voice-notes/record.tsx', 'src/shared/infra/keep-awake/use-keep-screen-awake.ts'],
-    // 위젯만 깨어난 프로세스의 조립은 bootstrap이 한다(feature 밖이라 규칙이 보지 않는다)
-    [
-      'src/bootstrap/providers/register-widget-task-handler.android.ts',
-      'src/shared/infra/storage/widget-storage.ts',
-    ],
+    // 조립은 bootstrap이 한다(feature 밖이라 규칙이 보지 않는다)
+    ['src/bootstrap/providers/composition-root.ts', 'src/shared/infra/widget/widget-images.ts'],
     ['app/_layout.tsx', 'src/shared/infra/logger/global-logger.ts'],
     ['src/features/planning/todo-import/components/missing-calendar-help.test.tsx', deviceInfo],
   ];

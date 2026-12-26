@@ -109,8 +109,7 @@ const CLOUD_COVER_NOTE_KEYS = {
 
 const LOADING_TILE_COUNT = 8;
 const TILE_GRID_GAP = 12;
-const TILE_PADDING = 14;
-const TILE_BORDER = 1;
+const TILE_PADDING = 16;
 /** 제목 줄(leading 18) 높이. 본문 최소 높이에서 뺀다. */
 const TILE_HEADER_HEIGHT = 18;
 /** 한 칸으로 쌓는 큰 글자에서는 정사각형 대신 이 높이를 최소로 맞춘다. */
@@ -340,7 +339,8 @@ function WeatherTile({ icon, title, accessibilityLabel, note, children }: Weathe
           numberOfLines={2}
           adjustsFontSizeToFit
           minimumFontScale={noteMinScale}
-          className="mt-2 leading-[18px] text-on-sky/[0.78]"
+          color="muted"
+          className="mt-2 leading-[18px]"
         >
           {note}
         </Text>
@@ -373,7 +373,6 @@ function WeatherTextTile({ icon, title, value, subtitle, note, children }: Weath
     >
       <VStack className="mt-1.5 flex-1">
         <Text
-          color="onSky"
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={valueMinScale}
@@ -385,7 +384,6 @@ function WeatherTextTile({ icon, title, value, subtitle, note, children }: Weath
         <Text
           size="b1"
           weight="semibold"
-          color="onSky"
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={subMinScale}
@@ -437,8 +435,8 @@ function WeatherTileLoading() {
   return (
     <WeatherCard density="tile">
       <VStack gap={8} style={{ minHeight: bodyMinHeight }}>
-        <TextSkeleton size="b4" className="w-16 opacity-40" />
-        <TextSkeleton size="t2" className="w-12 opacity-40" />
+        <TextSkeleton size="b4" className="w-16" />
+        <TextSkeleton size="t2" className="w-12" />
       </VStack>
     </WeatherCard>
   );
@@ -447,7 +445,7 @@ WeatherTile.Loading = WeatherTileLoading;
 
 interface TileLayout {
   columns: number;
-  /** 타일 안쪽(여백·테두리 제외) 최소 높이. 두 칸이면 타일이 정사각형이 되는 값이다. */
+  /** 타일 안쪽(여백 제외) 최소 높이. 두 칸이면 타일이 정사각형이 되는 값이다. */
   bodyMinHeight: number;
 }
 
@@ -464,6 +462,6 @@ function useTileLayout(): TileLayout {
 
   return {
     columns: isLargeText ? 1 : 2,
-    bodyMinHeight: Math.max(0, tileHeight - TILE_PADDING * 2 - TILE_BORDER),
+    bodyMinHeight: Math.max(0, tileHeight - TILE_PADDING * 2),
   };
 }

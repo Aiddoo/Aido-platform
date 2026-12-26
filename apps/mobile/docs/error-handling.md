@@ -117,7 +117,7 @@ showMutationError(error, {
 ```
 
 - **어디서 도나.** 앱 `MutationCache`(`mutation-error-feedback-cache.ts`)의 캐시 단계 `onError`가 실패를 내보내고, Provider 안에 한 번 둔 `MutationErrorFeedback`이 받아 `useMutationErrorFeedback` 본체로 알린다. 토스트·햅틱이 Provider 안의 훅이라 캐시가 직접 부르지 못한다. 테스트의 `createTestQueryClient`·`renderScreen`도 같은 캐시와 컴포넌트를 쓴다.
-- **왜 `MutationCache.subscribe`가 아닌가.** TanStack은 `await options.onSettled`가 끝난 뒤에야 `error` 상태를 알린다. 재조회를 기다리는 `onSettled`(카테고리 순서, 모두 읽음, 댓글 삭제)는 오프라인이면 멈춰 토스트가 끝내 뜨지 않는다. 캐시 단계 `onError`는 기능 `onError`·`onSettled`보다 먼저 돌아, 기능이 보일 오류는 미리 `isHandledByFeature`로 알려야 한다.
+- **왜 `MutationCache.subscribe`가 아닌가.** TanStack은 `await options.onSettled`가 끝난 뒤에야 `error` 상태를 알린다. 재조회를 기다리는 `onSettled`(카테고리 순서, 모두 읽음, 차단 해제)는 오프라인이면 멈춰 토스트가 끝내 뜨지 않는다. 캐시 단계 `onError`는 기능 `onError`·`onSettled`보다 먼저 돌아, 기능이 보일 오류는 미리 `isHandledByFeature`로 알려야 한다.
 - **기능 `onError`.** 낙관적 갱신을 되돌리고, 이미 지워진 대상은 캐시에서 빼고, `isHandledByFeature`로 뺀 오류만 보인다. 서버가 확정한 실패의 분석 이벤트만 함께 둔다. 다시 던지지 않는다.
 - **칸 오류.** 특정 칸에 속한 4xx(이미 쓴 이메일, 없는 초대 코드)는 `*.error.ts`의 판별 함수를 `isHandledByFeature`에 넘겨 전역 토스트를 끄고, 폼을 가진 호출부가 `form.setError(칸, { message: getUserFacingMessage(error) ?? … })`로 보인다.
 - **호출부.** `mutateAsync`의 실패는 이미 알렸으므로 `.catch(noop)`이나 흐름만 잇는 `catch`로 받는다. 저장 실패는 입력값과 화면을 그대로 둔다.
@@ -138,7 +138,7 @@ showMutationError(error, {
 
 - 독립된 데이터 블록마다 `QueryErrorBoundary → Suspense → 블록`을 둬 부분 실패를 허용한다. 식별자가 바뀌면 `resetKeys`로 이전 실패를 푼다. mutation은 경계로 가지 않는다(`throwOnError` 미사용).
 - 안쪽 경계가 바깥 경계의 조회를 함께 그리면 `resetScope="parent"`로 다시 시도 범위를 바깥과 함께 쓴다. 범위가 갈리면 바깥 다시 시도 뒤에도 안쪽이 그 조회를 다시 받지 않는다([QueryErrorBoundary 문서](../src/shared/ui/query-error-boundary/query-error-boundary.md#안쪽-경계가-바깥-경계의-조회를-함께-그릴-때)).
-- 실패한 화면에 다시 들어오면 경계가 캐시에 남은 옛 오류를 한 번 비우고 새로 받는다. 새로 받은 것도 실패하면 fallback이다([QueryErrorBoundary 문서](../src/shared/ui/query-error-boundary/query-error-boundary.md#다시-들어온-화면)).
+- 실패한 화면에 다시 들어오면 경계가 캐시에 남은 옛 오류를 한 번 비우고 새로 받는다. 새로 받은 것도 실패하면 fallback이다([QueryErrorBoundary 문서](../src/shared/ui/query-error-boundary/query-error-boundary.md#다시-들어온-화면과-다시-고른-탭)).
 - 내비게이터가 내려간 경계(루트, `(app)/_layout`, 부팅)는 문의 화면으로 갈 수 없어 `openSupportMail`로 메일을 연다.
 - 기능 fallback은 `fallback={X.Error}`로 잇고 버튼 자리에 `QueryErrorActions`(다시 시도 + 문의하기)를 둔다. 한 칸 안의 실패는 `QueryErrorFallback.Inline`, 실패하면 비우는 값 조각은 `QueryErrorFallback.Hidden`이다. 화살표·`() => null` fallback은 쓰지 않는다([스크린](./architecture/ui.md#스크린)).
 - 문의하기는 경계가 받은 오류의 진단 코드·오류 코드·요청 ID(`getErrorDiagnosis`, 4xx·5xx 모두)를 본문 첫 줄에 담아 문의 화면을 연다. 사용자·기기 식별자와 오류 문구는 넣지 않는다. route 시트 안에서는 `onInquiry`가 받은 `href`로 `sheet.close({ type: 'replace', href })`한다([QueryErrorBoundary 문서](../src/shared/ui/query-error-boundary/query-error-boundary.md)).

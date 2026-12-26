@@ -84,7 +84,7 @@ export function WeatherSunMoon() {
     <WeatherCard
       title={t('sunMoon.title')}
       icon={<WeatherIcon.Card glyph="sunMoon" />}
-      className="gap-0 px-4 pt-3.5 pb-4"
+      className="gap-0"
     >
       <HStack
         align="baseline"
@@ -102,7 +102,6 @@ export function WeatherSunMoon() {
         <Text
           size="b1"
           weight={isPolar ? 'semibold' : 'normal'}
-          color="onSky"
           numberOfLines={isPolar ? 2 : 1}
           className={cn(
             'shrink',
@@ -112,7 +111,7 @@ export function WeatherSunMoon() {
           {headline.value}
         </Text>
         {headline.label != null && (
-          <Text size="b4" className="leading-[18px] text-on-sky/70">
+          <Text size="b4" color="muted" className="leading-[18px]">
             {headline.label}
           </Text>
         )}
@@ -140,11 +139,11 @@ export function WeatherSunMoon() {
           />
         </HStack>
       )}
-      <Separator thickness={0.5} className="mt-3.5 bg-on-sky/[0.18]" />
+      <Separator className="mt-3.5" />
       <HStack align="center" gap={12} className="mt-3.5">
         <WeatherMoonIcon phase={today.moonPhase} latitude={weather.latitude} />
         <VStack className="min-w-0 flex-1" accessible>
-          <Text size="b2" weight="semibold" color="onSky" className="leading-[22px]">
+          <Text size="b2" weight="semibold" className="leading-[22px]">
             {t(MOON_PHASE_LABEL_KEYS[today.moonPhase])}
           </Text>
           {hasMoonFacts && (
@@ -181,16 +180,10 @@ function WeatherSunMoonFact({
 }) {
   return (
     <VStack className="min-w-0 flex-1" accessible>
-      <Text size="b4" align={align} className="leading-[18px] text-on-sky/60">
+      <Text size="b4" align={align} color="muted" className="leading-[18px]">
         {label}
       </Text>
-      <Text
-        size="b4"
-        weight="semibold"
-        color="onSky"
-        align={align}
-        className="leading-[18px] tabular-nums"
-      >
+      <Text size="b4" weight="semibold" align={align} className="leading-[18px] tabular-nums">
         {value}
       </Text>
     </VStack>
@@ -201,24 +194,24 @@ WeatherSunMoon.Fact = WeatherSunMoonFact;
 /** 받은 뒤와 같은 자리를 잡는다. 제목, 큰 시각, 호, 사실 세 칸, 구분선, 달 아이콘과 두 줄이다. */
 function WeatherSunMoonLoading() {
   return (
-    <WeatherCard className="gap-0 px-4 pt-3.5 pb-4">
-      <TextSkeleton size="b4" className="w-16 opacity-40" />
-      <TextSkeleton size="t2" className="mt-1.5 w-24 opacity-40" />
+    <WeatherCard className="gap-0">
+      <TextSkeleton size="b4" className="w-16" />
+      <TextSkeleton size="t2" className="mt-1.5 w-24" />
       <Box style={{ height: SUN_ARC_VIEWBOX.height }} />
       <HStack gap={4} className="mt-2">
         {range(SUN_FACT_COUNT).map((index) => (
           <VStack key={index} className="min-w-0 flex-1">
-            <TextSkeleton size="b4" className="w-3/5 opacity-40" />
-            <TextSkeleton size="b4" className="w-4/5 opacity-40" />
+            <TextSkeleton size="b4" className="w-3/5" />
+            <TextSkeleton size="b4" className="w-4/5" />
           </VStack>
         ))}
       </HStack>
-      <Separator thickness={0.5} className="mt-3.5 bg-on-sky/[0.18]" />
+      <Separator className="mt-3.5" />
       <HStack align="center" gap={12} className="mt-3.5">
-        <Box className="size-[46px] rounded-full bg-on-sky/[0.12]" />
+        <Box className="size-[46px] rounded-full bg-default" />
         <VStack className="min-w-0 flex-1">
-          <TextSkeleton size="b2" className="w-24 opacity-40" />
-          <TextSkeleton size="b4" className="w-40 opacity-40" />
+          <TextSkeleton size="b2" className="w-24" />
+          <TextSkeleton size="b4" className="w-40" />
         </VStack>
       </HStack>
     </WeatherCard>
@@ -228,7 +221,7 @@ WeatherSunMoon.Loading = WeatherSunMoonLoading;
 
 function MoonFact({ children }: PropsWithChildren) {
   return (
-    <Text size="b4" className="leading-[18px] text-on-sky/70 tabular-nums">
+    <Text size="b4" color="muted" className="leading-[18px] tabular-nums">
       {children}
     </Text>
   );

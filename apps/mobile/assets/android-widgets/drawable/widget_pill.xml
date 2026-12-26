@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 벡터는 늘리면 끝이 찌그러진다. shape는 어떤 크기에서도 양끝이 반원이라 달력 띠·오늘 원·둥근 버튼에 함께 쓴다 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="#FFFFFF" />
+  <corners android:radius="999dp" />
+</shape>

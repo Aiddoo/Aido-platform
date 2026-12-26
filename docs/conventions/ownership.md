@@ -47,7 +47,7 @@
 - 감사: `judgeNudgeThanks`(`apps/api/src/modules/social/nudges/domain/nudge-interaction.domain-service.ts`) 하나가 감사 보내기 거절과 할 일 상세 `permissions.canThank`(내 할 일·완료·공개)를 정한다.
 - 리포트: 끝낸 날 규칙은 `@aido/api/vocabulary`의 `isAllCompleted` 하나이고 연속 기록·달력 물고기·리포트 `stats.perfectDays`가 쓴다. 주로 끝낸 시간 `peakHour`와 `timePatterns` 순서(많은 수, 같으면 이른 시간)는 서버가 정한다.
 - 서버가 준 순간: 앱은 그 순간이 지난 응답을 믿지 않고 그 순간에 다시 받거나 다시 그린다. 날씨 `expiresAt`과 한도 `resetsAt`은 쿼리의 `staleTime`·`refetchInterval`, 콕 `availableAt`은 목록이면 분 시계(`useMinuteNow`), 버튼 하나면 `useNow({ until })`이다. 콕을 지금 보낼 수 있는지는 서버의 상태이고, 앱은 그 순간이 지났는지만 더 본다(`NudgeAvailabilityPolicy.getState`). 리포트 D-N은 `nextWeeklyAt`·`nextMonthlyAt`을 기기 달력으로 센 표시다.
-- 공유 순수 규칙: 반복 회차(`repeat-occurrence-cases.json`)와 주차(`week-of-month-cases.json`) 표를 서버 spec과 앱 테스트가 함께 읽는다.
+- 공유 순수 규칙: 반복 회차(`repeat-occurrence-cases.json`)·주차(`week-of-month-cases.json`)·초대 보상 기간(`invite-redeem-window-cases.json`) 표를 서버 spec과 앱 테스트가 함께 읽는다.
 - 알림 문구: 푸시와 알림함 문장은 서버가 렌더한다([서버 다국어](../../apps/api/docs/i18n.md#문구별-규칙)). 앱 화면 문구는 앱 카탈로그다.
 
 서버 쪽 응답 추가 절차는 [HTTP 계약](../../apps/api/docs/architecture/http-contracts.md#출시-앱-호환-절차), 앱 쪽 모델·mapper는 [모델](../../apps/mobile/docs/architecture/model.md)이다.

@@ -2,6 +2,7 @@ import { ACTION_PLAN_LIMITS } from '@aido/api/vocabulary';
 import { range } from 'es-toolkit';
 
 import { createSpokenVoiceNote, createVoiceNoteSentence } from '../__tests__/voice-note.fixtures';
+import { createPlannedTodo } from '../__tests__/voice.fixtures';
 import { toApplyActionPlanRequest, toVoiceNoteDigestInput, toVoicePlan } from './voice-plan.mapper';
 
 const todoDto = {
@@ -55,12 +56,12 @@ describe('toVoicePlan', () => {
 describe('toApplyActionPlanRequest', () => {
   it('카테고리를 고르지 못한 할 일은 시트의 현재 카테고리로 채운다', () => {
     // Given
-    const plan = toVoicePlan('plan-1', 'quick-text', { actions: [todoDto], omittedTodoCount: 0 });
+    const todo = createPlannedTodo({ categoryId: null });
 
     // When
     const request = toApplyActionPlanRequest({
       source: 'quick-text',
-      actions: plan.actions,
+      actions: [todo],
       fallbackCategoryId: 7,
     });
 

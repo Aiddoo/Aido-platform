@@ -8,7 +8,7 @@ import { useFormatLastRestorableDate } from '@src/features/identity/auth/hooks/u
 import { useVoiceNoteRemovalNotice } from '@src/features/identity/auth/hooks/use-voice-note-removal-notice';
 import { useDeleteAccountMutationOptions } from '@src/features/identity/auth/queries/auth.mutations';
 import { deleteAccountFormSchema } from '@src/features/identity/auth/schemas/delete-account-form.schema';
-import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
+import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
@@ -35,7 +35,7 @@ export default function DeleteAccountScreen() {
   const { t } = useTranslation(['auth', 'settings', 'common']);
   const dismissKeyboard = useDismissKeyboard();
   const confirmBottomSheet = useConfirmBottomSheet();
-  const accountId = useSuspenseMyAccountId();
+  const accountId = useMyAccountId();
   const formatLastRestorableDate = useFormatLastRestorableDate();
   const getVoiceNoteRemovalNotice = useVoiceNoteRemovalNotice();
   const now = useMinuteNow();

@@ -10,7 +10,7 @@ import {
   Box,
   Button,
   ButtonGroup,
-  CheckmarkIcon,
+  CheckIcon,
   HStack,
   Text,
   TextButton,
@@ -74,7 +74,7 @@ export function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
         />
         <ConsentItem
           icon={
-            <CheckmarkIcon
+            <CheckIcon
               width={fontScaledSize(ITEM_ICON_SIZE)}
               height={fontScaledSize(ITEM_ICON_SIZE)}
               colorClassName="text-accent-soft-foreground"

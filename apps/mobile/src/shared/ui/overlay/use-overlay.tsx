@@ -25,7 +25,7 @@ export function useOverlay(): Overlay {
   const id = useId();
   const generationRef = useRef(0);
 
-  useEffect(() => () => controller.unmount(id), [controller, id]);
+  useEffect(() => () => controller.close(id), [controller, id]);
 
   const mount = <T,>(
     render: OverlayAsyncRender<T>,
@@ -34,19 +34,19 @@ export function useOverlay(): Overlay {
   ) => {
     const generation = ++generationRef.current;
 
-    controller.mount(
-      id,
+    controller.mount(id, ({ isClosing }) => (
       <OverlayPresenter<T>
         render={render}
         onResolve={onResolve}
         dismissedValue={dismissedValue}
+        isClosing={isClosing}
         onUnmount={() => {
           if (generationRef.current === generation) {
             controller.unmount(id);
           }
         }}
-      />,
-    );
+      />
+    ));
   };
 
   const open = (render: OverlayRender): void => {

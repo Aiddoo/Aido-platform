@@ -201,7 +201,7 @@ function NudgeMessageBottomSheet({
                 placeholder={placeholder}
                 value={field.value ?? ''}
                 onChange={field.onChange}
-                className="z-10 h-20 min-h-0"
+                className="z-10 max-h-32 min-h-20"
                 errorMessage={
                   fieldState.error == null
                     ? undefined

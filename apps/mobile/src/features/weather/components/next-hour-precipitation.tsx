@@ -7,9 +7,7 @@ import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
-import { HStack, Text, VStack } from '@src/shared/ui';
-import { AspectRatio } from '@src/shared/ui';
-import { WeatherRainIcon } from '@src/shared/ui';
+import { AspectRatio, HStack, Text, VStack, WeatherRainIcon } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Separator } from 'heroui-native';
@@ -24,7 +22,6 @@ import Animated, {
 import Svg, { Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 import { match } from 'ts-pattern';
 
-import { NEXT_HOUR_CHART_COLORS } from '../constants/weather-colors.constants';
 import {
   type HourlyPrecipitationOutlook,
   isFrozenPrecipitation,
@@ -96,25 +93,21 @@ export function NextHourPrecipitation() {
     <WeatherCard
       title={t('nextHour.title')}
       icon={
-        <WeatherRainIcon
-          width={titleIconSize}
-          height={titleIconSize}
-          colorClassName="text-on-sky/[0.62]"
-        />
+        <WeatherRainIcon width={titleIconSize} height={titleIconSize} colorClassName="text-muted" />
       }
-      className="gap-0 pb-3"
+      className="gap-0"
     >
       <VStack gap={2} className="mt-1.5">
-        <Text size="b1" weight="semibold" color="onSky">
+        <Text size="b1" weight="semibold">
           {headline}
         </Text>
         {detail != null && (
-          <Text size="b4" className="text-on-sky/[0.78]">
+          <Text size="b4" color="muted">
             {detail}
           </Text>
         )}
       </VStack>
-      <Separator thickness={0.5} className="mt-3 bg-on-sky/[0.18]" />
+      <Separator className="mt-3" />
       {chart != null && <NextHourPrecipitation.Chart chart={chart} summary={summary} />}
     </WeatherCard>
   );
@@ -163,15 +156,10 @@ function NextHourPrecipitationHourlyOutlook({
           height={iconSize}
         />
         <VStack flex={1} gap={2}>
-          <Text
-            size="b2"
-            weight="semibold"
-            color="onSky"
-            className="leading-[22px] tracking-[-0.3px]"
-          >
+          <Text size="b2" weight="semibold" className="leading-[22px] tracking-[-0.3px]">
             {title}
           </Text>
-          <Text size="b4" className="leading-[18px] text-on-sky/75">
+          <Text size="b4" color="muted" className="leading-[18px]">
             {subtitle}
           </Text>
         </VStack>
@@ -185,9 +173,10 @@ NextHourPrecipitation.HourlyOutlook = NextHourPrecipitationHourlyOutlook;
 function NextHourPrecipitationChart({ chart, summary }: { chart: NextHourChart; summary: string }) {
   const { t } = useTranslation('weather');
   const isReducedMotion = useIsReduceMotionEnabled();
-  const guideColor = useResolvedColor('text-on-sky/22');
-  const guideLabelColor = useResolvedColor('text-on-sky/50');
-  const baselineColor = useResolvedColor('text-on-sky/35');
+  const guideColor = useResolvedColor('text-foreground/16');
+  const guideLabelColor = useResolvedColor('text-muted');
+  const baselineColor = useResolvedColor('text-foreground/24');
+  const rainColor = useResolvedColor('text-info');
   const { length } = chart;
   const lineProgress = useSharedValue(isReducedMotion ? 1 : 0);
   const areaOpacity = useSharedValue(isReducedMotion ? 1 : 0);
@@ -226,8 +215,8 @@ function NextHourPrecipitationChart({ chart, summary }: { chart: NextHourChart; 
         <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`}>
           <Defs>
             <LinearGradient id={AREA_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={NEXT_HOUR_CHART_COLORS.area} stopOpacity={0.75} />
-              <Stop offset="1" stopColor={NEXT_HOUR_CHART_COLORS.area} stopOpacity={0.08} />
+              <Stop offset="0" stopColor={rainColor} stopOpacity={0.4} />
+              <Stop offset="1" stopColor={rainColor} stopOpacity={0.04} />
             </LinearGradient>
           </Defs>
           {chart.guides.map((guide) => (
@@ -271,7 +260,7 @@ function NextHourPrecipitationChart({ chart, summary }: { chart: NextHourChart; 
           <AnimatedPath
             d={chart.line}
             fill="none"
-            stroke={NEXT_HOUR_CHART_COLORS.line}
+            stroke={rainColor}
             strokeWidth={2}
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -282,7 +271,7 @@ function NextHourPrecipitationChart({ chart, summary }: { chart: NextHourChart; 
       </AspectRatio>
       <HStack justify="between" className="mt-1.5">
         {TICK_MINUTES.map((minute) => (
-          <Text key={minute} size="e1" className="text-on-sky/[0.62] tabular-nums">
+          <Text key={minute} size="e1" color="muted" className="tabular-nums">
             {minute === 0 ? t('nextHour.now') : t('nextHour.minutesLater', { minutes: minute })}
           </Text>
         ))}

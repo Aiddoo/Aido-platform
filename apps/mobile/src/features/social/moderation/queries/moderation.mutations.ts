@@ -30,6 +30,9 @@ export function useBlockUserMutationOptions() {
       trackEvent('user_blocked');
       toast.success(t('moderation:block.toast', { name: displayName }));
       emitNotificationsChanged();
+    },
+    // 응답만 끊겼으면 서버는 이미 막았을 수 있어 실패해도 맞춘다
+    onSettled: () => {
       invalidateAfterBlockChange(queryClient);
     },
     meta: { errorFeedback: { feature: 'friend' } },
@@ -48,14 +51,14 @@ export function useUnblockUserMutationOptions() {
     // 오프라인에 멈춰 두면 해제 버튼이 연결될 때까지 돈다. 바로 실패해 알린다
     networkMode: 'always',
     mutationFn: async ({ userId }: BlockTarget) => unwrap(await moderationApi.unblockUser(userId)),
-    onSuccess: async () => {
+    onSuccess: () => {
       haptics.notify('success');
       trackEvent('user_unblocked');
       toast.success(t('moderation:unblock.toast'));
       emitNotificationsChanged();
-      // 화면에 머무는 차단 목록이라 행이 사라질 때까지 해제 버튼을 꺼 둔다. 다시 눌러 요청이 또 가지 않게 한다
-      await invalidateAfterBlockChange(queryClient);
     },
+    // 화면에 머무는 차단 목록이라 행이 사라질 때까지 해제 버튼을 꺼 둔다. 다시 눌러 요청이 또 가지 않게 한다
+    onSettled: () => invalidateAfterBlockChange(queryClient),
     meta: { errorFeedback: { feature: 'friend' } },
   });
 }

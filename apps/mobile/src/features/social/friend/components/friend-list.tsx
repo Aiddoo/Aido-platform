@@ -35,6 +35,7 @@ import {
   InfiniteListFooter,
   ListRow,
   MenuIcon,
+  LiftedRow,
   MoreIcon,
   PILL_TABS_HEIGHT,
   PlusIcon,
@@ -48,9 +49,9 @@ import {
   useConfirmBottomSheet,
   useFetchNextPage,
   VStack,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
-import { cn } from '@src/shared/utils/cn';
 import {
   useMutation,
   usePrefetchQuery,
@@ -76,8 +77,8 @@ import {
 import { useGetFriendsInfiniteQueryOptions } from '../queries/friend.queries';
 import { FriendLimitNotice } from './friend-limit-notice';
 
-const MORE_ICON_SIZE = 19;
-const HANDLE_ICON_SIZE = 22;
+const MORE_ICON_SIZE = 20;
+const HANDLE_ICON_SIZE = 20;
 const PLUS_ICON_SIZE = 20;
 
 export function FriendList() {
@@ -128,7 +129,6 @@ export function FriendList() {
   return (
     <ReorderableList
       {...reorderableList}
-      shouldUpdateActiveItem
       keyExtractor={(friend) => friend.followId}
       // 마지막 친구를 지운 뒤에도 편집을 끝낼 수 있어야 한다
       ListHeaderComponent={
@@ -297,45 +297,47 @@ function FriendListEditableItem({
   const iconSize = fontScaledSize(HANDLE_ICON_SIZE);
 
   return (
-    // 안의 버튼을 스크린리더에서 가리지 않게 묶지 않는다
-    <PressableFeedback
-      onLongPress={drag}
-      isDisabled={isHeld}
-      accessible={false}
-      className={cn('flex-row items-center pr-1', isHeld && 'rounded-3xl bg-default')}
-    >
-      <Box className="flex-1">
-        <UserList.Item
-          displayName={displayName}
-          profileImage={friend.profileImage}
-          className="pr-1"
-        />
-      </Box>
-      <Animated.View
-        entering={FadeIn.duration(ANIMATION.durationMs.normal)}
-        className="flex-row items-center gap-1"
+    <LiftedRow>
+      {/* 안의 버튼을 스크린리더에서 가리지 않게 묶지 않는다 */}
+      <PressableFeedback
+        onLongPress={drag}
+        isDisabled={isHeld}
+        accessible={false}
+        className="flex-row items-center pr-1"
       >
-        <Button
-          testID="friend-delete"
-          variant="tertiary"
-          size="sm"
-          onPress={() => onDelete({ userId: friend.id, displayName })}
-        >
-          <Text size="b3" weight="bold" color="danger">
-            {t('common:actions.delete')}
-          </Text>
-        </Button>
-        <Box
-          className="size-11 items-center justify-center"
-          accessible
-          accessibilityRole="adjustable"
-          accessibilityLabel={t('friend:list.moveLabel', { name: displayName })}
-          {...getAccessibilityActionProps(moveActions)}
-        >
-          <MenuIcon width={iconSize} height={iconSize} colorClassName="text-muted" />
+        <Box className="flex-1">
+          <UserList.Item
+            displayName={displayName}
+            profileImage={friend.profileImage}
+            className="pr-1"
+          />
         </Box>
-      </Animated.View>
-    </PressableFeedback>
+        <Animated.View
+          entering={FadeIn.duration(ANIMATION.durationMs.normal)}
+          className="flex-row items-center gap-1"
+        >
+          <Button
+            testID="friend-delete"
+            variant="tertiary"
+            size="sm"
+            onPress={() => onDelete({ userId: friend.id, displayName })}
+          >
+            <Text size="b3" weight="bold" color="danger">
+              {t('common:actions.delete')}
+            </Text>
+          </Button>
+          <Box
+            className="size-11 items-center justify-center"
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={t('friend:list.moveLabel', { name: displayName })}
+            {...getAccessibilityActionProps(moveActions)}
+          >
+            <MenuIcon width={iconSize} height={iconSize} colorClassName="text-muted" />
+          </Box>
+        </Animated.View>
+      </PressableFeedback>
+    </LiftedRow>
   );
 }
 FriendList.EditableItem = FriendListEditableItem;
@@ -476,25 +478,32 @@ function FriendListEmpty() {
   if (openInvite == null) {
     return (
       <Result
+        icon={<FriendIllustration />}
         offsetTop={PILL_TABS_HEIGHT}
         title={t('list.emptyTitle')}
-        button={<Button onPress={() => push('/friends/add')}>{t('invite:entry.findByTag')}</Button>}
+        description={t('list.emptyDescription')}
+        button={
+          <Result.Button onPress={() => push('/friends/add')}>
+            {t('invite:entry.findByTag')}
+          </Result.Button>
+        }
       />
     );
   }
 
   return (
     <Result
+      icon={<FriendIllustration />}
       offsetTop={PILL_TABS_HEIGHT}
       title={t('invite:entry.friendsEmptyTitle')}
       description={t('invite:entry.friendsEmptyDescription', {
         days: InviteRewardPolicy.getPremiumDays(INVITEE_REWARDS),
       })}
       button={
-        <VStack gap={8}>
-          <Button testID="friends-empty-invite" onPress={openInvite}>
+        <VStack align="center" gap={12}>
+          <Result.Button testID="friends-empty-invite" onPress={openInvite}>
             {t('invite:entry.inviteFriends')}
-          </Button>
+          </Result.Button>
           <TextButton className="self-center" onPress={() => push('/friends/add')}>
             {t('invite:entry.findByTag')}
           </TextButton>

@@ -21,6 +21,8 @@ import {
   Result,
   ScrollFade,
   VStack,
+  ErrorIllustration,
+  TodoIllustration,
 } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
@@ -64,7 +66,7 @@ export function VoiceNotePlanTodos({ added, onAdd }: VoiceNotePlanTodosProps) {
     .with({ status: 'no-todos' }, () => <VoiceNotePlanTodos.Empty />)
     .with({ status: 'lost' }, () => (
       <Result
-        pose="disconnected"
+        icon={<ErrorIllustration size="block" />}
         placement="inline"
         title={t('result.planLost')}
         description={t('result.planLostDescription')}
@@ -98,9 +100,10 @@ function VoiceNotePlanTodosEmpty() {
 
   return (
     <Result
+      icon={<TodoIllustration size="block" />}
       placement="inline"
       title={t('result.noTodos')}
-      button={<Button onPress={leave}>{t('result.writeTodo')}</Button>}
+      button={<Result.Button onPress={leave}>{t('result.writeTodo')}</Result.Button>}
       testID="voice-note-no-todos"
     />
   );
@@ -234,11 +237,13 @@ function VoiceNotePlanTodosMayHaveApplied() {
 
   return (
     <Result
+      icon={<TodoIllustration size="block" />}
       placement="inline"
       title={t('result.mayHaveAppliedTitle')}
       description={t('result.mayHaveAppliedDescription')}
       button={
         <ButtonGroup
+          className="w-full"
           secondary={
             <Button variant="tertiary" onPress={leave}>
               {t('result.close')}
@@ -276,6 +281,7 @@ function VoiceNotePlanTodosApplied({ added }: Pick<VoiceNotePlanTodosProps, 'add
 
   return (
     <Result
+      icon={<TodoIllustration size="block" />}
       placement="inline"
       // 추가한 바로 뒤의 말풍선과 같은 문구다. 수를 남기기 전에 추가한 녹음은 수 없이 알린다
       title={match(todoCount)
@@ -284,12 +290,12 @@ function VoiceNotePlanTodosApplied({ added }: Pick<VoiceNotePlanTodosProps, 'add
         .with(0, () => t('result.noTodos'))
         .otherwise((count) => t('voicePlan:applied.todos', { count }))}
       button={
-        <VStack gap={4}>
-          <Button onPress={leave}>{t('result.goToTodos')}</Button>
+        <VStack align="center" gap={8}>
+          <Result.Button onPress={leave}>{t('result.goToTodos')}</Result.Button>
           {added != null && added.todos.length > 0 && (
-            <Button variant="tertiary" isLoading={isUndoing} onPress={() => undo(added)}>
+            <Result.Button variant="tertiary" isLoading={isUndoing} onPress={() => undo(added)}>
               {t('common:actions.undo')}
-            </Button>
+            </Result.Button>
           )}
         </VStack>
       }

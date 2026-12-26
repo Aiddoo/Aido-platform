@@ -22,10 +22,7 @@ const SETTLED_ENTERING = {
   still: undefined,
 } as const satisfies Record<EffectLevel, FadeIn | undefined>;
 
-interface FinishedTodosProps extends Pick<
-  MyTodoRowProps,
-  'date' | 'isPushOff' | 'onExpandedChange'
-> {
+interface FinishedTodosProps extends Pick<MyTodoRowProps, 'date' | 'onExpandedChange'> {
   /** 한 카테고리의 끝낸 할 일 */
   todos: Todo[];
   expandedById: Readonly<Record<number, boolean>>;
@@ -91,7 +88,6 @@ export function FinishedTodos({ todos, expandedById, ...rowProps }: FinishedTodo
 function FinishedTodoRow({
   todo,
   date,
-  isPushOff,
   isExpanded,
   onExpandedChange,
   shouldTakeFocus,
@@ -100,7 +96,6 @@ function FinishedTodoRow({
     <MyTodoRow
       todo={todo}
       date={date}
-      isPushOff={isPushOff}
       isExpanded={isExpanded}
       onExpandedChange={onExpandedChange}
       shouldTakeFocus={shouldTakeFocus}
@@ -110,7 +105,7 @@ function FinishedTodoRow({
 
 const PILED_STAMP_COUNT = 3;
 /** 겹친 도장이 옆으로 드러나는 폭 */
-const PILED_STAMP_PEEK_PT = 9;
+const PILED_STAMP_PEEK_PT = 6;
 
 /** 끝낸 도장 셋이 겹친 그림. 맨 위 하나만 체크를 보인다 */
 function StampPile({ color }: { color: string }) {

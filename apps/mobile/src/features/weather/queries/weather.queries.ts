@@ -108,18 +108,20 @@ export function useGetWeatherLocationQueryOptions() {
   });
 }
 
-/** 위치를 못 찾았다는 안내가 보이는 동안만 스스로 다시 찾는다. 피드 배지처럼 안내가 없는 곳은 위치를 되풀이해 읽지 않는다 */
+/** 위치를 못 찾았거나 등록하지 못했다는 안내가 보이는 동안만 스스로 다시 찾는다. 피드 배지처럼 안내가 없는 곳은 위치를 되풀이해 읽지 않는다 */
 export function useRetryWeatherLocationQueryOptions() {
   return queryOptions({
     ...useGetWeatherLocationQueryOptions(),
-    refetchInterval: ({ state }) =>
-      state.data?.status === 'unavailable' ? UNAVAILABLE_LOCATION_RETRY_INTERVAL_MS : false,
+    refetchInterval: ({ state: { data, status } }) =>
+      data?.status === 'unavailable' || (data == null && status === 'error')
+        ? UNAVAILABLE_LOCATION_RETRY_INTERVAL_MS
+        : false,
   });
 }
 
-/** 날씨 블록이 같은 리포트 캐시를 고르도록 위치 리비전을 돌려준다. 위치를 읽는 동안에도 0으로 바로 받는다. */
+/** 날씨 블록이 같은 리포트 캐시를 고르도록 위치 리비전을 돌려준다. 위치를 읽는 동안에도 저장된 위치로 바로 받는다. */
 export function useWeatherLocationRevision(): number {
-  const { data: reading } = useQuery(useGetWeatherLocationQueryOptions());
+  const { data: reading = null } = useQuery(useGetWeatherLocationQueryOptions());
   return LocationReadingPolicy.getRevision(reading);
 }
 

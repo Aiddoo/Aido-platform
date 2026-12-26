@@ -1335,6 +1335,18 @@ describe('FeedScreen', () => {
       expect(screen.getByText('친구가 아직 할 일을 만들지 않았어요')).toBeOnTheScreen();
     });
 
+    it('콕 응원 안내는 콕을 보낼 수 있는 오늘에만 보인다', async () => {
+      // Given
+      await renderFeed({ params: { friendId: FRIEND_ID }, server: { get: FRIEND_SERVER } });
+      expect(await screen.findByText('친구에게 콕 응원을 보내볼까요?')).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByLabelText('2026년 11월 12일'));
+
+      // Then
+      await waitFor(() => expect(screen.queryByText('친구에게 콕 응원을 보내볼까요?')).toBeNull());
+    });
+
     it('받은 친구 요청에 친구 줄에서 바로 답하고, 마지막 요청까지 답하면 시트와 요청 칸이 사라진다', async () => {
       // Given
       let isPending = true;
@@ -1461,13 +1473,9 @@ describe('FeedScreen', () => {
       expect(await screen.findByText(LOAD_ERROR)).toBeOnTheScreen();
       expect(screen.getByTestId('calendar-pager')).toBeOnTheScreen();
       isServerDown = false;
-      const retry = screen.getAllByRole('button', { name: '다시 시도' }).at(-1);
-      if (retry == null) {
-        throw new Error('다시 시도 버튼이 없습니다');
-      }
 
       // When
-      await fireEvent.press(retry);
+      await fireEvent.press(screen.getByRole('button', { name: '다시 시도' }));
 
       // Then
       expect(await screen.findByText('친구 독서')).toBeOnTheScreen();
@@ -2345,7 +2353,33 @@ describe('FeedScreen', () => {
       expect(screen.queryByText(LOAD_ERROR)).toBeNull();
     });
 
-    it('당겨서 새로고침하면 보고 있는 날의 목록을 다시 받는다', async () => {
+    it('목록 조회가 실패한 뒤 당겨서 새로고침해도 목록을 받는다', async () => {
+      // Given
+      silenceConsole('error');
+      let isServerDown = true;
+      await renderFeed({
+        server: {
+          get: {
+            'v1/todos': async () => {
+              if (isServerDown) {
+                throw new ServerError(500);
+              }
+              return ok(createTodoListResponseDto({ items: [WORKOUT] }));
+            },
+          },
+        },
+      });
+      await screen.findByText(LOAD_ERROR);
+      isServerDown = false;
+
+      // When
+      await act(async () => getFeedScroll().props.refreshControl.props.onRefresh());
+
+      // Then
+      expect(await screen.findByText('운동')).toBeOnTheScreen();
+    });
+
+    it('당겨서 새로고침하면 보고 있는 날의 목록과 카테고리를 다시 받는다', async () => {
       // Given
       const { httpClient } = await renderFeed();
       await screen.findByText('운동');
@@ -2355,6 +2389,7 @@ describe('FeedScreen', () => {
 
       // Then
       await waitFor(() => expect(getTodoRequestDates(httpClient)).toEqual([TODAY, TODAY]));
+      expect(countGetRequests(httpClient)['v1/todo-categories']).toBe(2);
     });
   });
 });

@@ -6,7 +6,6 @@ import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  Button,
   HStack,
   IconButton,
   InfiniteList,
@@ -15,6 +14,7 @@ import {
   type QueryErrorFallbackProps,
   Result,
   Text,
+  SearchIllustration,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import {
@@ -255,15 +255,16 @@ function TodoSearchListEmpty({ term }: { term: string }) {
 
   return (
     <Result
+      icon={<SearchIllustration size="block" />}
       placement="inline"
-      pose="disconnected"
       title={t('empty.title', { term })}
+      description={t('empty.description')}
       button={
-        <Button
+        <Result.Button
           onPress={() => push({ pathname: '/todo/new', params: { date: todayKey, title: term } })}
         >
           {t('empty.create')}
-        </Button>
+        </Result.Button>
       }
     />
   );

@@ -1,4 +1,5 @@
 import { PremiumRequired } from '@src/features/billing/subscription/components/premium-required';
+import { AiConsentAction } from '@src/features/identity/consent/components/ai-consent-action';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { useTrack, useTrackView } from '@src/shared/analytics';
@@ -20,7 +21,7 @@ import {
   TextSkeleton,
   VStack,
   WordWrapText,
-  Button,
+  SearchIllustration,
 } from '@src/shared/ui';
 import { formatPercent, formatTodoCount } from '@src/shared/utils/number-format';
 import { usePrefetchQuery, useSuspenseQuery } from '@tanstack/react-query';
@@ -317,6 +318,9 @@ function ActivityReportCoach({ contentSource, summary, tips }: ActivityReportCoa
           </WordWrapText>
         </HStack>
       ))}
+      {contentSource === 'TEMPLATE' && (
+        <AiConsentAction>{t('report.coach.turnOn')}</AiConsentAction>
+      )}
     </Surface>
   );
 }
@@ -375,14 +379,14 @@ function ActivityReportError({ error, reset }: QueryErrorFallbackProps) {
 
   return (
     <Result
+      icon={<SearchIllustration />}
       testID="report-unavailable"
-      pose="disconnected"
       title={t('report.unavailable.title')}
       description={t('report.unavailable.description')}
       button={
-        <Button onPress={() => router.dismissTo('/reports')}>
+        <Result.Button onPress={() => router.dismissTo('/reports')}>
           {t('report.unavailable.backToList')}
-        </Button>
+        </Result.Button>
       }
     />
   );

@@ -425,6 +425,7 @@ export default defineConfig({
         'src/features/weather/utils/temperature-color.view-model.ts',
         'src/features/device/widget/constants/widget.constants.ts',
         'src/features/device/widget/components/widgets.ios.tsx',
+        'src/features/device/widget/components/widgets.android.tsx',
         'src/features/planning/category/constants/todo-category.constants.ts',
         'src/shared/utils/ink-color.ts',
         'src/features/identity/auth/constants/login-hero.constants.ts',

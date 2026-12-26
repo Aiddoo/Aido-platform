@@ -17,6 +17,8 @@ interface BottomSheetProps {
   /** `false`는 닫힘 애니메이션이 끝난 뒤에 와서 route를 바로 떠나도 잘리지 않는다 */
   onOpenChange?: (isOpen: boolean) => void;
   onCloseStart?: () => void;
+  /** 아래 시트의 입력에 다시 포커스할 때. 위 시트가 내린 키보드를 여기서 돌린다 */
+  onFocusReturn?: () => void;
   children: ReactNode;
   /** 내용이 길어 스크롤돼도 시트 아래에 고정되는 영역. 주 동작 버튼을 둔다. */
   footer?: ReactNode;
@@ -30,6 +32,7 @@ export function BottomSheet({
   isOpen,
   onOpenChange,
   onCloseStart,
+  onFocusReturn,
   children,
   footer,
   hasFixedHeader = false,
@@ -41,6 +44,7 @@ export function BottomSheet({
     isOpen,
     onOpenChange,
     onCloseStart,
+    onFocusReturn,
   });
   const surface = useSheetSurface();
   const railInset = useSheetRailInset();
@@ -50,6 +54,7 @@ export function BottomSheet({
       {...surface}
       {...presentation}
       ref={sheetRef}
+      style={SHARED_SHEET_STYLES.sheet}
       scrollableRef={scrollableRef}
       dismissible={isDismissible}
     >

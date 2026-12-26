@@ -97,6 +97,7 @@ describe('openEncryptedStorage', () => {
     // Then
     expect(draftStorage.get('aido_draft_v1:user-1:memo:create')).toBeUndefined();
     expect(deleteMMKV).toHaveBeenCalledWith('aido.drafts');
+    expect(deleteMMKV).toHaveBeenCalledWith('widget-storage');
   });
 
   it('키를 읽거나 저장하지 못하면 초안은 이번 실행 동안 메모리에만 두고 조회 캐시는 남기지 않는다', async () => {

@@ -13,7 +13,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 
-import { CheckmarkIcon } from '../icon/icons';
+import { CheckIcon } from '../icon/icons';
 import { Text } from '../text/text';
 import { STEPS_SPRING_CONFIG, springTo } from './steps-motion';
 
@@ -111,7 +111,7 @@ export function StepsButtons({
         >
           <View style={styles.label}>
             <Animated.View style={[styles.check, checkStyle]}>
-              <CheckmarkIcon
+              <CheckIcon
                 width={checkSize}
                 height={checkSize}
                 colorClassName="text-accent-foreground"

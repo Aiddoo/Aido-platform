@@ -1,5 +1,8 @@
 import { AI_DATA_SHARING_DECISION } from '@aido/api/vocabulary';
-import { settleOverlappingWrite } from '@src/shared/query/settle-overlapping-write';
+import {
+  beginOverlappingWrite,
+  settleOverlappingWrite,
+} from '@src/shared/query/settle-overlapping-write';
 import { hashKey } from '@tanstack/react-query';
 import type {
   DefaultError,
@@ -40,8 +43,15 @@ export function ensureConsent(queryClient: QueryClient, options: ConsentQueryOpt
   return queryClient.query({ ...options, staleTime: 'static' });
 }
 
-export function cancelConsent(queryClient: QueryClient) {
-  return queryClient.cancelQueries({ queryKey: CONSENT_QUERY_KEYS.detail() });
+/** 동의 하나를 낙관적으로 쓰기 전에 부른다. 돌려준 값을 `settleConsentResponse`에 넘긴다 */
+export function beginConsentWrite(
+  queryClient: QueryClient,
+  { mutationKey }: { mutationKey: MutationKey },
+) {
+  return beginOverlappingWrite(queryClient, {
+    mutationKey,
+    queryKey: CONSENT_QUERY_KEYS.detail(),
+  });
 }
 
 /** 받은 동의 상태가 있을 때만 바꾼다. 받기 전이면 그대로 둬 다음 조회가 서버 값을 쓴다 */
@@ -65,14 +75,14 @@ export function settleConsentResponse(
   queryClient: QueryClient,
   {
     mutationKey,
-    startedWithOthers,
+    needsRefetch,
     writeResponse,
-  }: { mutationKey: MutationKey; startedWithOthers: boolean; writeResponse: () => void },
+  }: { mutationKey: MutationKey; needsRefetch: boolean; writeResponse: () => void },
 ) {
   return settleOverlappingWrite(queryClient, {
     mutationKey,
     queryKey: CONSENT_QUERY_KEYS.detail(),
-    startedWithOthers,
+    needsRefetch,
     writeResponse,
   });
 }

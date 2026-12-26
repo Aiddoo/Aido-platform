@@ -5,7 +5,7 @@ import {
   createPlanApplyRequest,
   createPlannedTodo,
   createSpokenDraft,
-  createVoicePlan,
+  createTodoPlan,
 } from '../__tests__/voice.fixtures';
 import { createPlanReviewDraft } from './plan-review-draft.model';
 import { QuickVoiceDraftPolicy } from './quick-voice-draft.model';
@@ -116,7 +116,7 @@ describe('QuickVoiceDraftPolicy', () => {
 
     it('나눈 결과를 받으면 차감했는지와 함께 남기고 다 쓴 키는 버린다', () => {
       // Given
-      const plan = createVoicePlan(createPlannedTodo());
+      const plan = createTodoPlan(createPlannedTodo());
 
       // When
       const next = QuickVoiceDraftPolicy.withPlan(splitting, { plan, isCharged: true });
@@ -133,7 +133,7 @@ describe('QuickVoiceDraftPolicy', () => {
     it('할 일을 하나도 찾지 못했으면 고를 것이 없어 말만 남긴다', () => {
       // When
       const next = QuickVoiceDraftPolicy.withPlan(splitting, {
-        plan: createVoicePlan(),
+        plan: createTodoPlan(),
         isCharged: false,
       });
 
@@ -145,7 +145,7 @@ describe('QuickVoiceDraftPolicy', () => {
 
   describe('withApplyRequest', () => {
     const review = {
-      plan: createPlanReviewDraft(createVoicePlan(createPlannedTodo())),
+      plan: createPlanReviewDraft(createTodoPlan(createPlannedTodo())),
       isCharged: true,
     };
 

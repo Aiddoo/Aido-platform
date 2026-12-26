@@ -21,6 +21,10 @@
     "eyebrow": "WEEKLY BADGE",
     "weekWithPeriod": "{{weekLabel}}({{period}})"
   },
+  "notFound": {
+    "title": "이 주에는 받은 배지가 없어요",
+    "backToList": "배지 목록으로"
+  },
   "list": {
     "sectionTitle": "기록",
     "emptyTitle": "이번 주 할 일을 완료하면\n첫 번째 배지가 여기에 나타나요",
@@ -28,7 +32,8 @@
     "emptyRecordTitle": "배지를 모으면 기록이 쌓여요",
     "periodWithCompletedRatio": "{{period}} · {{completed}}/{{total}} 완료",
     "openCertificate": "인증서 보기",
-    "shareCertificate": "상장 보고 공유하기"
+    "shareCertificate": "상장 보고 공유하기",
+    "emptyRecordDescription": "매주 완료한 할 일이 여기에 기록돼요"
   },
   "yearBar": {
     "previousYear": "이전 연도",

@@ -90,24 +90,20 @@ export const PlannedActionPolicy = {
     return action.type === 'create-todo';
   },
 
-  isDuplicateAction(action: PlannedAction): boolean {
-    return this.isTodoAction(action) && action.duplicateOfTodoId != null;
+  isDuplicateTodo(todo: PlannedTodo): boolean {
+    return todo.duplicateOfTodoId != null;
   },
 
   toTodo(action: PlannedAction, startDate: DateKey): PlannedTodo {
     return this.isTodoAction(action) ? action : toMemoTodo(action, startDate);
   },
 
-  withoutRepeat(action: PlannedAction): PlannedAction {
-    return this.isTodoAction(action) ? { ...action, repeat: null } : action;
+  withoutRepeat(todo: PlannedTodo): PlannedTodo {
+    return { ...todo, repeat: null };
   },
 
   /** 고른 카테고리가 그 사이 지워졌다 */
-  isCategoryMissing(action: PlannedAction, categoryIds: readonly number[]): boolean {
-    return (
-      this.isTodoAction(action) &&
-      action.categoryId != null &&
-      !categoryIds.includes(action.categoryId)
-    );
+  isCategoryMissing(todo: PlannedTodo, categoryIds: readonly number[]): boolean {
+    return todo.categoryId != null && !categoryIds.includes(todo.categoryId);
   },
 };

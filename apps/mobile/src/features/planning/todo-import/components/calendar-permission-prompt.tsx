@@ -6,13 +6,13 @@ import {
   CopyIcon,
   HStack,
   LockIcon,
-  Mascot,
   QueryErrorFallback,
   Spacing,
   type StyledIcon,
   Text,
   VStack,
   WordWrapText,
+  CalendarIllustration,
 } from '@src/shared/ui';
 import { Surface } from 'heroui-native';
 import { match } from 'ts-pattern';
@@ -32,7 +32,7 @@ export function CalendarPermissionPrompt({ view }: CalendarPermissionPromptProps
 
   return (
     <VStack align="center">
-      <Mascot pose="seated" className="h-28" />
+      <CalendarIllustration />
       <Spacing size={16} />
       <Surface className="w-full gap-4 p-5">
         {match(view)

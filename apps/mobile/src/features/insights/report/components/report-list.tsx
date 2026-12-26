@@ -38,7 +38,7 @@ import {
 } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { type Href, Link, useRouter } from 'expo-router';
-import { Chip, Popover, PressableFeedback, Separator, Skeleton, Surface } from 'heroui-native';
+import { Chip, Popover, PressableFeedback, Separator, Surface } from 'heroui-native';
 import { type ComponentProps, type ReactNode, Suspense, useState } from 'react';
 import { match } from 'ts-pattern';
 
@@ -61,7 +61,6 @@ import { createSampleReport, getSampleTrendWeeks } from '../utils/sample-report.
 import { CompletionRateHeadline } from './completion-rate-headline';
 import { CompletionTrendLine } from './completion-trend-line';
 import { DailyCompletionChart } from './daily-completion-chart';
-import { ReportTypeChip } from './report-type-chip';
 import { ThisWeekRecordChart } from './this-week-record-chart';
 
 const LOADING_CARD_COUNT = 3;
@@ -194,8 +193,6 @@ function ReportListLatest({ report, href, trend, testID }: ReportListLatestProps
           <PressableFeedback.Highlight className="rounded-3xl" />
           <Surface className="gap-4">
             <HStack align="center" gap={8} className="flex-wrap">
-              <ReportTypeChip type={report.type} pointerEvents="none" />
-
               <Text size="b2" weight="semibold">
                 {formatReportPeriodLabel(report, todayKey, dateFormatContext)}
               </Text>
@@ -261,24 +258,18 @@ function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
           <PressableFeedback.Highlight className="rounded-field" />
           <Box className={cn('py-3', !report.hasActivity && 'opacity-50')}>
             <VStack gap={10}>
-              <HStack justify="between" align="center">
-                <HStack align="center" gap={6}>
-                  <ReportTypeChip type={report.type} pointerEvents="none" />
-                </HStack>
-
-                <VStack align="end">
-                  <Text size="b4" color="muted">
-                    {formatReportPeriodLabel(report, todayKey, dateFormatContext)}
-                  </Text>
-                  <Text size="e1" color="muted" className="tabular-nums">
-                    {formatDateKeyRange(
-                      report.dateRange.startDate,
-                      report.dateRange.endDate,
-                      todayKey,
-                      dateFormatContext,
-                    )}
-                  </Text>
-                </VStack>
+              <HStack align="center" gap={8} className="flex-wrap">
+                <Text size="b3" weight="semibold">
+                  {formatReportPeriodLabel(report, todayKey, dateFormatContext)}
+                </Text>
+                <Text size="e1" color="muted" className="tabular-nums">
+                  {formatDateKeyRange(
+                    report.dateRange.startDate,
+                    report.dateRange.endDate,
+                    todayKey,
+                    dateFormatContext,
+                  )}
+                </Text>
               </HStack>
 
               <HStack gap={20}>
@@ -387,7 +378,6 @@ function ReportListLoading() {
     <VStack gap={20}>
       <Surface className="gap-4">
         <HStack align="center" gap={8}>
-          <Skeleton className="h-6 w-12 rounded-full" />
           <TextSkeleton size="b2" className="w-24" />
           <TextSkeleton size="b4" className="w-32" />
         </HStack>
@@ -404,12 +394,9 @@ function ReportListLoading() {
           <Box key={cardIndex}>
             <Box className="py-3">
               <VStack gap={10}>
-                <HStack justify="between" align="center">
-                  <Skeleton className="h-6 w-12 rounded-full" />
-                  <VStack align="end">
-                    <TextSkeleton size="b4" className="w-24" />
-                    <TextSkeleton size="e1" className="w-20" />
-                  </VStack>
+                <HStack align="center" gap={8}>
+                  <TextSkeleton size="b3" className="w-24" />
+                  <TextSkeleton size="e1" className="w-20" />
                 </HStack>
                 <HStack gap={20}>
                   {range(LOADING_STAT_COUNT).map((statIndex) => (

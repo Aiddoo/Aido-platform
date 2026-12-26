@@ -68,6 +68,10 @@
     "full": "{{start}} ~ {{end}}",
     "compact": "{{start}}~{{end}}"
   },
+  "refetchError": {
+    "message": "새로 불러오지 못했어요 · {{relative}}",
+    "retrying": "다시 불러오고 있어요"
+  },
   "errorBoundary": {
     "title": "문제가 생겼어요",
     "description": "잠시 뒤 다시 시도해주세요. 계속되면 알려주세요",
@@ -134,7 +138,8 @@
     "unknown": "문제가 생겼어요. 다시 시도해주세요."
   },
   "notFound": {
-    "title": "페이지를 찾을 수 없어요"
+    "title": "페이지를 찾을 수 없어요",
+    "description": "주소가 바뀌었거나 없어진 화면이에요"
   },
   "appError": {
     "logout": "로그아웃"

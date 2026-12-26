@@ -23,6 +23,7 @@ export function ConfirmBottomSheet({
   onFinish,
   onOpenChange,
   onCloseStart,
+  onFocusReturn,
 }: ConfirmBottomSheetProps) {
   const [isConfirming, setIsConfirming] = useState(false);
   useDismissKeyboardOnOpen(isOpen);
@@ -67,6 +68,7 @@ export function ConfirmBottomSheet({
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       onCloseStart={onCloseStart}
+      onFocusReturn={onFocusReturn}
       isDismissible={!isConfirming}
       footer={
         cancelLabel == null ? (

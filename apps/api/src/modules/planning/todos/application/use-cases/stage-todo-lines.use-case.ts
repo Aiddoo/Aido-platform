@@ -12,7 +12,7 @@ import type { TodoBatchRejection } from "../../domain/todo-batch-admission.domai
 import type { TodoId } from "../../domain/todo-id.vo.js";
 import type { TodoBatchDraft } from "../ports/staged-todo-batch-creator.port.js";
 import type { CreateTodoData } from "../ports/staged-todo-creator.port.js";
-import { categoryTodoLimitReached, createdTodoMissing } from "../todos.errors.js";
+import { categoryTodoLimitReached, createdTodoMissing, todoLineInvalid } from "../todos.errors.js";
 import type { PublishTodoBatchCreatedUseCase } from "./publish-todo-batch-created.use-case.js";
 import type { StageTodoBatchCreationUseCase } from "./stage-todo-batch-creation.use-case.js";
 import type { WriteTodoSeriesUseCase } from "./write-todo-series.use-case.js";
@@ -33,7 +33,7 @@ export interface StageTodoLinesCommand extends LineOwner {
 interface RejectedTodoLine {
   readonly kind: "rejected";
   readonly index: number;
-  readonly error: ErrorCodedException | RangeError;
+  readonly error: ErrorCodedException;
 }
 
 export type StagedTodoLines =
@@ -162,12 +162,11 @@ function toLineRuns(lines: readonly TodoBatchLine[]): LineRun[] {
   return runs;
 }
 
-function toLineError(
-  line: TodoBatchLine,
-  rejection: TodoBatchRejection,
-): ErrorCodedException | RangeError {
+function toLineError(line: TodoBatchLine, rejection: TodoBatchRejection): ErrorCodedException {
   return match(rejection)
-    .with({ reason: "INVALID" }, ({ error }) => error)
+    .with({ reason: "INVALID" }, ({ error }) =>
+      error instanceof RangeError ? todoLineInvalid(error) : error,
+    )
     .with({ reason: "CATEGORY_MISSING" }, () => todoCategoryNotFound(line.categoryId))
     .with({ reason: "CAPACITY" }, ({ activeCount }) => categoryTodoLimitReached(activeCount))
     .exhaustive();

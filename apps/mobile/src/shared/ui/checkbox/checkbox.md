@@ -1,6 +1,6 @@
 # Checkbox
 
-heroui-native `Checkbox`에서 고르지 않은 칸의 테두리만 바꾼 입력입니다. 앱에서는 heroui 원본 대신 이것을 씁니다.
+heroui-native `Checkbox`에서 모서리를 할 일의 도장처럼 둥글게 하고 고르지 않은 칸의 테두리를 바꾼 입력입니다. 앱에서는 heroui 원본 대신 이것을 씁니다.
 
 ## 사용법
 

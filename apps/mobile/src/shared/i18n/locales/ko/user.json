@@ -1,10 +1,12 @@
 {
   "mypage": {
     "empty": {
-      "title": "메뉴를 골라주세요"
+      "title": "메뉴를 골라주세요",
+      "description": "고른 메뉴가 여기에 보여요"
     },
     "header": "내 정보",
     "sections": {
+      "records": "기록",
       "friends": "친구",
       "todos": "할 일",
       "display": "화면",
@@ -23,10 +25,6 @@
       "inquiry": "문의하기",
       "terms": "약관 및 정책",
       "blockedUsers": "차단한 사용자"
-    },
-    "week": {
-      "label": "이번 주",
-      "empty": "할 일 없음"
     }
   },
   "logout": {

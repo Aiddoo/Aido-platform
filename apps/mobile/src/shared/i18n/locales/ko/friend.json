@@ -28,7 +28,8 @@
     "openFeed": "친구 피드 보기",
     "countWithLimit": "{{count}}/{{limit}}명",
     "friendLabel": "{{name}}님의 할 일 보기, 해시태그 {{userTag}}",
-    "moveLabel": "{{name}}님 순서 변경"
+    "moveLabel": "{{name}}님 순서 변경",
+    "emptyDescription": "검색 아이콘을 눌러 친구를 찾을 수 있어요"
   },
   "limit": {
     "title": "친구 {{count}}명이 모두 찼어요",
@@ -49,9 +50,10 @@
     },
     "alreadyFriend": "이미 친구",
     "empty": {
-      "prompt": "함께할 친구를 찾아보세요",
+      "prompt": "이름이나 해시태그로 친구를 찾아보세요",
       "addByTag": "해시태그로 추가",
-      "noResults": "‘{{query}}’ 검색 결과가 없어요"
+      "noResults": "‘{{query}}’ 검색 결과가 없어요",
+      "tagHint": "정확한 {{count}}자리 해시태그를 안다면 바로 추가할 수 있어요"
     },
     "loadError": "검색 결과를 불러오지 못했어요"
   },
@@ -63,7 +65,7 @@
     "findFriendsLabel": "친구 찾기",
     "loadMoreFailedLabel": "친구를 더 불러오지 못했어요. 다시 시도",
     "emptyInvite": "친구 초대",
-    "emptyInviteHint": "친구를 초대하면 서로의 할 일을 보고 응원할 수 있어요",
+    "emptyInviteHint": "친구와 서로의 할 일을 응원해보세요",
     "emptySearchHint": "친구를 찾아 서로의 할 일을 보고 응원해보세요",
     "requests": "요청 {{count}}",
     "requestsLabel": "받은 친구 요청 {{count}}개에 답하기"

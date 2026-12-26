@@ -27,7 +27,6 @@ export default function TodoTabLayout() {
             headerTransparent: true,
             headerStyle: { backgroundColor: 'transparent' },
             headerTintColor: onColorTint,
-            statusBarStyle: 'light',
           }}
         />
       </Stack>

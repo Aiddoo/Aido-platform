@@ -1,5 +1,8 @@
 import { Text } from '@src/shared/ui';
-import { dismissTopSheetByUser } from '@src/testing/mocks/react-native-true-sheet-reanimated';
+import {
+  dismissTopSheetByUser,
+  startDismissingTopSheet,
+} from '@src/testing/mocks/react-native-true-sheet-reanimated';
 import { renderScreen } from '@src/testing/render';
 import { act } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
@@ -60,6 +63,22 @@ describe('BottomSheet 닫힘 알림', () => {
 
     // Then
     expect(events).toEqual(['close-start', 'open-change:false']);
+  });
+
+  it('iOS는 닫히기 시작할 때 아래 입력의 포커스를 돌려 키보드가 함께 올라온다', async () => {
+    // Given
+    const onFocusReturn = jest.fn();
+    await renderScreen(
+      <BottomSheet isOpen onFocusReturn={onFocusReturn}>
+        <Text>내용</Text>
+      </BottomSheet>,
+    );
+
+    // When
+    await act(async () => startDismissingTopSheet());
+
+    // Then
+    expect(onFocusReturn).toHaveBeenCalledTimes(1);
   });
 });
 

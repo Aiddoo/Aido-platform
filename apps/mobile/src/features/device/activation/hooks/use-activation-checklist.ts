@@ -42,7 +42,7 @@ export function useActivationChecklist(): ActivationChecklistState {
     enabled: isActivationPending,
   });
   const todoRecord = todoRecordQuery.data ?? null;
-  // 끝낸 사용자에게 카드가 잠깐 보였다 사라지지 않게 서버 기록을 읽은 뒤 띄우고, 실패하면 기기 기록만 본다.
+  // 끝낸 사용자에게 카드가 잠깐 보였다 사라지지 않게 서버 기록을 읽은 뒤 띄우고, 실패하면 기기 기록이 있을 때만 띄운다.
   // 실패 뒤 다른 화면이 다시 읽는 동안 isError가 풀려 카드가 접혔다 펴지지 않게 한 번 끝났는지로 가른다
   const hasSettledTodoRecord = todoRecordQuery.isFetched;
 
@@ -51,6 +51,7 @@ export function useActivationChecklist(): ActivationChecklistState {
     isVisible:
       isActivationPending &&
       hasSettledTodoRecord &&
+      ActivationPolicy.hasKnownProgress(progress, todoRecord) &&
       !ActivationPolicy.hasFinishedRequiredSteps(progress, todoRecord),
     isDeciding: isFirstAttempt(userQuery) || isFirstAttempt(todoRecordQuery),
   };

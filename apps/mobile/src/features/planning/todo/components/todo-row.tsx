@@ -192,7 +192,11 @@ function TodoRowCheckbox({
     <Checkbox
       hitSlop={getTouchTargetInset(sizePt)}
       {...props}
-      className="overflow-visible rounded-none border-0"
+      // 읽기만 하는 도장은 막힌 것이 아니라 내 할 일과 같은 색으로 보인다
+      className={cn(
+        'overflow-visible rounded-none border-0',
+        onSelectedChange == null && 'disabled:opacity-100',
+      )}
       style={{ width: sizePt, height: sizePt }}
       isSelected={isSelected}
       onSelectedChange={onSelectedChange}

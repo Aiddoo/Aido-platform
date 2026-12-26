@@ -105,7 +105,7 @@ describe('FriendSearchScreen', () => {
       await waitForDebounce();
 
       // Then
-      expect(screen.getByText('함께할 친구를 찾아보세요')).toBeOnTheScreen();
+      expect(screen.getByText('이름이나 해시태그로 친구를 찾아보세요')).toBeOnTheScreen();
       expect(countGetRequests(httpClient)[SEARCH_PATH]).toBeUndefined();
       expect(getTrackedEvents(analytics, 'friend_search_submitted')).toHaveLength(0);
     },
@@ -137,7 +137,7 @@ describe('FriendSearchScreen', () => {
 
     // Then
     expect(await screen.findByText(`친구 ${limit}명이 모두 찼어요`)).toBeOnTheScreen();
-    expect(screen.queryByText('함께할 친구를 찾아보세요')).toBeNull();
+    expect(screen.queryByText('이름이나 해시태그로 친구를 찾아보세요')).toBeNull();
   });
 
   it('결과에서 추가를 누르면 그 사람의 태그로 요청을 한 번 보내고 요청 취소로 바꾼다', async () => {

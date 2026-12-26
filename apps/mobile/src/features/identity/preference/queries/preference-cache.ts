@@ -1,4 +1,7 @@
-import { settleOverlappingWrite } from '@src/shared/query/settle-overlapping-write';
+import {
+  beginOverlappingWrite,
+  settleOverlappingWrite,
+} from '@src/shared/query/settle-overlapping-write';
 import type { DefaultError, QueryExecuteOptions, QueryClient } from '@tanstack/react-query';
 
 import type { Preference } from '../domains/preference.model';
@@ -18,8 +21,14 @@ export function ensurePreference(queryClient: QueryClient, options: PreferenceQu
   return queryClient.query({ ...options, staleTime: 'static' });
 }
 
-export function cancelPreference(queryClient: QueryClient) {
-  return queryClient.cancelQueries({ queryKey: PREFERENCE_QUERY_KEYS.current() });
+const PREFERENCE_WRITE = {
+  mutationKey: PREFERENCE_MUTATION_KEYS.writes(),
+  queryKey: PREFERENCE_QUERY_KEYS.current(),
+} as const;
+
+/** 설정을 낙관적으로 쓰기 전에 부른다. 돌려준 값을 `settlePreferenceWrite`에 넘긴다 */
+export function beginPreferenceWrite(queryClient: QueryClient) {
+  return beginOverlappingWrite(queryClient, PREFERENCE_WRITE);
 }
 
 export function getCachedPreference(queryClient: QueryClient) {
@@ -29,12 +38,11 @@ export function getCachedPreference(queryClient: QueryClient) {
 /** 저장 응답을 쓴다. 겹친 저장은 응답 대신 마지막에 서버 값을 다시 받는다 */
 export function settlePreferenceWrite(
   queryClient: QueryClient,
-  { saved, startedWithOthers }: { saved: Preference; startedWithOthers: boolean },
+  { saved, needsRefetch }: { saved: Preference; needsRefetch: boolean },
 ) {
   return settleOverlappingWrite(queryClient, {
-    mutationKey: PREFERENCE_MUTATION_KEYS.writes(),
-    queryKey: PREFERENCE_QUERY_KEYS.current(),
-    startedWithOthers,
+    ...PREFERENCE_WRITE,
+    needsRefetch,
     writeResponse: () => queryClient.setQueryData(PREFERENCE_QUERY_KEYS.current(), saved),
   });
 }

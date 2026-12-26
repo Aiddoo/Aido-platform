@@ -33,7 +33,8 @@
   },
   "blockedUsers": {
     "subtitle": "#{{userTag}} · Blocked {{date}}",
-    "emptyTitle": "No blocked users"
+    "emptyTitle": "No blocked users",
+    "emptyDescription": "Blocked people can't see your to-dos or comments"
   },
   "menu": {
     "report": "Report",

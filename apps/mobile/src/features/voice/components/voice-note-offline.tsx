@@ -1,6 +1,6 @@
 import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useTranslation } from '@src/shared/i18n';
-import { Result, Button } from '@src/shared/ui';
+import { Result, OfflineIllustration } from '@src/shared/ui';
 
 /** 캐시 없이 오프라인이면 조회가 연결될 때까지 멈추므로 이유를 알리고 닫을 길을 준다 */
 export function VoiceNoteOffline({ className }: { className?: string }) {
@@ -10,12 +10,12 @@ export function VoiceNoteOffline({ className }: { className?: string }) {
 
   return (
     <Result
+      icon={<OfflineIllustration />}
       testID="voice-note-screen-offline"
       className={className}
-      pose="disconnected"
       title={t('offlineScreen.title')}
       description={t('offlineScreen.description')}
-      button={<Button onPress={close}>{t('common:actions.close')}</Button>}
+      button={<Result.Button onPress={close}>{t('common:actions.close')}</Result.Button>}
     />
   );
 }

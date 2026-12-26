@@ -22,7 +22,7 @@
     "categoryDeletedWithTodos_one": "Deleted \"{{name}}\" and {{count}} to-do",
     "categoryDeletedWithTodos_other": "Deleted \"{{name}}\" and {{count}} to-dos",
     "recurringCategoryLimit": "These repeating to-dos would go over the category limit. Try a shorter period.",
-    "categoryLimitReached": "You can't add more to-dos to this category. Choose another category.",
+    "categoryLimitReached": "This category is full. Choose another one.",
     "subTodoAddFailed": "Couldn't add the subtask",
     "subTodoUpdateFailed": "Couldn't update the subtask",
     "subTodoDeleteFailed": "Couldn't delete the subtask",
@@ -233,9 +233,7 @@
     "finished": "{{count}} done",
     "fold": "Show less",
     "addToCategory": "Add a to-do to {{name}}",
-    "editCategory": "Edit the {{name}} category",
-    "allDone": "All done",
-    "categoryCount": "{{completed}}/{{total}}"
+    "editCategory": "Edit the {{name}} category"
   },
   "daySummary": {
     "remaining_one": "<count/><tail>to-do left</tail>",
@@ -247,12 +245,12 @@
     "empty": "Nothing planned"
   },
   "friendDaySummary": {
-    "remaining": "<name/><lead>:</lead><count/><tail>left</tail>",
+    "remaining": "<lead><name/>:</lead><count/><tail>left</tail>",
     "remainingLabel_one": "{{name}}: {{count}} to-do left",
     "remainingLabel_other": "{{name}}: {{count}} to-dos left",
-    "complete": "<name/><lead>:</lead><unit>all done</unit>",
+    "complete": "<lead><name/>:</lead><unit>all done</unit>",
     "completeLabel": "{{name}}: all done",
-    "day": "<name/><unit>'s day</unit>",
+    "day": "<lead><name/>'s day</lead>",
     "dayLabel": "{{name}}'s day"
   },
   "carryOver": {
@@ -272,7 +270,9 @@
     "nudgeLabel": {
       "AVAILABLE": "{{title}}, nudge",
       "SENT": "{{title}}, already nudged"
-    }
+    },
+    "emptyDescription": "Nudge them to create one",
+    "unavailableDescription": "Your friendship may have changed"
   },
   "remindNudge": {
     "send": "Nudge",
@@ -284,9 +284,10 @@
     }
   },
   "nudge": {
-    "limitSpentTitle": "You've used all your nudges today",
-    "hint": "<label>Tap</label><paw/><label>to send a nudge</label>",
-    "hintLabel": "Tap the paw to send a nudge",
+    "limitSpentTitle": "No nudges left",
+    "prompt": "Send a friend a <highlight>nudge</highlight> to cheer them on?",
+    "hint": "To share a little support, tap <paw/> and cheer them on",
+    "hintLabel": "To share a little support, tap the paw and cheer them on",
     "remaining_one": "{{count}} nudge left today",
     "remaining_other": "{{count}} nudges left today",
     "sheetTitle": "A little encouragement for a friend",
@@ -377,7 +378,7 @@
   "feed": {
     "loading": "Loading…",
     "suggestionsLoading": "Loading suggestions…",
-    "suggestionsRetry": "Couldn't load your suggestions. Tap to try again",
+    "suggestionsLoadFailed": "Couldn't load your suggestions",
     "suggestionFree": "Turn frequent to-dos into repeating ones",
     "suggestion": {
       "needsMoreTodos": "Add to-dos and we'll find the ones you do often",
@@ -395,8 +396,8 @@
     "stepAccessibilityLabel": "{{label}}, {{status}}"
   },
   "reorderCoachmark": {
-    "todo": "Press and hold a to-do to move it where you want",
-    "category": "Press and hold a category to move it where you want",
+    "todo": "Press and hold to reorder",
+    "category": "Press and hold to reorder",
     "dismiss": "Dismiss reorder tip"
   },
   "detail": {
@@ -407,7 +408,8 @@
     "pageTitle": "To-do details",
     "unknownOwner": "User",
     "viewCount_one": "{{count}} view",
-    "viewCount_other": "{{count}} views"
+    "viewCount_other": "{{count}} views",
+    "emptyTitle": "No to-do selected"
   },
   "interaction": {
     "detailTitle": "A little encouragement",
@@ -421,7 +423,7 @@
     "completed": "This to-do is complete",
     "replyTitle": "What would you like to say?",
     "replyHint": "Only the friend who sent this nudge can see your reply",
-    "replyChangedHint": "Changing your reply won’t send another notification",
+    "replyChangedHint": "Changing it won’t notify them again",
     "starting": "I’ll get started",
     "thankful": "Thanks for cheering me on",
     "later": "I’ll do it later",
@@ -449,7 +451,7 @@
     "thanksLoadError": "Couldn’t load the friends who cheered you on",
     "encouragementTitle": "Cheering you on, at your own pace!",
     "completedThanksHint": "You did it! Send a little thanks to the friends who cheered you on",
-    "thanksSelectionHint": "Your thanks will go to everyone in this list. Any nudges that arrive later can be thanked separately.",
+    "thanksSelectionHint": "Goes to everyone here. You can thank later nudges separately.",
     "thanksSendCount_one": "Thank {{count}} friend",
     "thanksSendCount_other": "Thank {{count}} friends",
     "thanksDescription_one": "Send {{count}} friend a little thanks and let them know you’re done.",
@@ -475,7 +477,7 @@
     "duplicate": "This time is already selected.",
     "summary": "Reminders, {{times}}",
     "range": "Choose a time from {{from}} to {{to}}.",
-    "relative": "To-do at {{time}} · Up to {{count}} reminders",
+    "relative": "To-do at {{time}} · Up to {{count}}",
     "edit": "Edit reminder at {{time}}, {{before}}",
     "remove": "Remove {{time}} reminder",
     "past": "Past",
@@ -485,6 +487,6 @@
     "custom": "Custom",
     "count_one": "{{count}} reminder",
     "count_other": "{{count}} reminders",
-    "noTime": "There’s no time left for a reminder before this to-do starts."
+    "noTime": "Reminders need at least 1 minute before the start."
   }
 }

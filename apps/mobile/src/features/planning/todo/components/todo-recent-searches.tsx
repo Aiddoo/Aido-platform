@@ -14,6 +14,7 @@ import {
   VStack,
   useAppToast,
   useConfirmBottomSheet,
+  SearchIllustration,
 } from '@src/shared/ui';
 import { ScrollView } from 'react-native';
 
@@ -52,7 +53,12 @@ export function TodoRecentSearches({ onTermPress }: TodoRecentSearchesProps) {
         {...TODO_SEARCH_SCROLL_PROPS}
         contentContainerStyle={TODO_SEARCH_EMPTY_CONTENT_STYLE}
       >
-        <Result placement="inline" title={t('todoSearch:guide.title')} />
+        <Result
+          icon={<SearchIllustration size="block" />}
+          placement="inline"
+          title={t('todoSearch:guide.title')}
+          description={t('todoSearch:guide.description')}
+        />
       </ScrollView>
     );
   }

@@ -54,12 +54,14 @@ jest.mock('expo-router', () => require('./src/testing/mocks/expo-router'));
 // 네이티브 이벤트 스트림을 읽는 훅이라 Jest에서는 값이 오지 않는다. 링크로 들어오는 흐름은 테스트가 값을 정한다.
 jest.mock('expo-linking', () => ({
   ...jest.requireActual('expo-linking'),
+  getLinkingURL: jest.fn(() => null),
   useLinkingURL: jest.fn(() => null),
 }));
 // 네이티브 스플래시가 없어 호출이 reject한다. 숨김 시점을 보는 테스트가 호출 기록을 읽는다.
 jest.mock('expo-splash-screen', () => ({
   hide: jest.fn(),
   preventAutoHideAsync: jest.fn(async () => {}),
+  setOptions: jest.fn(),
 }));
 jest.mock(
   'react-native-safe-area-context',

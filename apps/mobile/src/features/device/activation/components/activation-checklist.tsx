@@ -6,7 +6,7 @@ import { useOpenMyInvite } from '@src/features/social/invite/hooks/use-open-my-i
 import { useGetInviteQueryOptions } from '@src/features/social/invite/queries/invite.queries';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, CheckmarkIcon, HeightReveal, HStack, Text, VStack } from '@src/shared/ui';
+import { Box, CheckIcon, HeightReveal, HStack, Text, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
 import { Chip, PressableFeedback, Surface } from 'heroui-native';
@@ -149,11 +149,7 @@ function ActivationStepIndicator({ isCompleted }: ActivationStepIndicatorProps) 
       )}
     >
       {isCompleted && (
-        <CheckmarkIcon
-          width={checkSize}
-          height={checkSize}
-          colorClassName="text-accent-foreground"
-        />
+        <CheckIcon width={checkSize} height={checkSize} colorClassName="text-accent-foreground" />
       )}
     </Box>
   );

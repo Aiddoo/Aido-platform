@@ -11,7 +11,7 @@ import {
   type QuickVoiceDraft,
 } from '../domains/quick-voice-draft.model';
 import { voiceCaptureStateSchema, type VoiceCaptureState } from '../domains/voice-capture.model';
-import { type VoicePlan, voicePlanIdSchema } from '../domains/voice-plan.model';
+import { type TodoPlan, voicePlanIdSchema } from '../domains/voice-plan.model';
 import { createVoiceTranscript, voiceTranscriptSchema } from '../domains/voice-transcript.model';
 
 export const createTranscript = defineFixture(voiceTranscriptSchema, {
@@ -99,7 +99,7 @@ export function createPlanApplyRequest(
   };
 }
 
-export function createVoicePlan(...actions: VoicePlan['actions']): VoicePlan {
+export function createTodoPlan(...actions: PlannedTodo[]): TodoPlan {
   return {
     planId: voicePlanIdSchema.parse('plan-1'),
     source: 'quick-voice',

@@ -18,9 +18,9 @@ import {
   type PlanReviewDraft,
   planReviewDraftSchema,
 } from './plan-review-draft.model';
-import { createSpokenTodo, plannedActionSchema, type PlannedTodo } from './planned-action.model';
+import { createSpokenTodo, type PlannedTodo, plannedTodoSchema } from './planned-action.model';
 import { speechLocaleSchema } from './voice-note.model';
-import type { QuickPlanResult } from './voice-plan.model';
+import type { TodoPlan } from './voice-plan.model';
 import {
   createVoiceTranscript,
   type QuickPlanKind,
@@ -32,7 +32,7 @@ const QUICK_VOICE_DRAFT_RETENTION_MS = DAY_MS;
 
 /** 보낸 그대로 적는다. 하나라도 달라지면 같은 키가 AI_1318로 거절되고 저장됐는지 알 수 없다 */
 const planApplyRequestSchema = planRequestKeySchema.extend({
-  actions: z.array(plannedActionSchema).min(1),
+  actions: z.array(plannedTodoSchema).min(1),
   fallbackCategoryId: z.int().positive(),
   sentAt: instantSchema,
   /** 답을 모르면 `sent`, 서버가 거절했으면 `failed` */
@@ -169,7 +169,7 @@ export const QuickVoiceDraftPolicy = {
   // 할 일을 찾지 못한 결과는 고를 것이 없다. 말만 남긴다
   withPlan(
     draft: QuickVoiceDraft,
-    { plan, isCharged }: Pick<QuickPlanResult, 'plan' | 'isCharged'>,
+    { plan, isCharged }: { plan: TodoPlan; isCharged: boolean },
   ): QuickVoiceDraft {
     if (plan.actions.length === 0) {
       return this.withPlanRequest(draft, null);
@@ -199,10 +199,6 @@ export const QuickVoiceDraftPolicy = {
   /** 저장이 확인됐다. 되돌릴 수 있는 동안만 남겨 둔다 */
   withAdded(draft: QuickVoiceDraft): QuickVoiceDraft {
     return { ...draft, stage: 'added' };
-  },
-
-  isPlanRequestedWith(draft: QuickVoiceDraft, idempotencyKey: string): boolean {
-    return draft.planRequest?.idempotencyKey === idempotencyKey;
   },
 
   /** 저장하다 꺼진 것만 같은 키로 한 번 더 보낸다. 나누기는 차감될 수 있어 사람이 눌러야 한다 */

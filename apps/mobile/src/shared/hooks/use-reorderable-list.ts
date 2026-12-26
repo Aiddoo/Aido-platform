@@ -16,6 +16,9 @@ const DRAG_ACTIVATION_DELAY_MS = 520;
 /** 라이브러리가 놓은 행을 제자리로 보내는 시간(`animationDuration` 기본값). 그동안은 아직 들려 있다 */
 const DROP_ANIMATION_MS = 200;
 
+/** 집은 줄은 비치거나 커지지 않고 `LiftedRow`의 면과 그림자로 뜬다. 커지면 목록 가장자리에서 잘린다. 렌더마다 새로 만들면 목록이 줄을 모두 다시 그려 밖에 둔다 */
+const LIFTED_ROW_ANIMATIONS = { opacity: 1, transform: [] };
+
 interface ReorderedList<TItem, TId> {
   instruction: ReorderInstruction<TId>;
   items: TItem[];
@@ -134,6 +137,8 @@ export function useReorderableList<TItem, TId>({
   return {
     data,
     panActivateAfterLongPress: DRAG_ACTIVATION_DELAY_MS,
+    shouldUpdateActiveItem: true,
+    cellAnimations: LIFTED_ROW_ANIMATIONS,
     dragEnabled: !isPending && !data.some(isOptimistic),
     onReorder: handleReorder,
     onDragStart: () => {

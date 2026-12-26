@@ -1,0 +1,84 @@
+diff --git a/Libraries/Renderer/implementations/ReactFabric-dev.js b/Libraries/Renderer/implementations/ReactFabric-dev.js
+index ffa8c39b136d0a6272a73d6c41bd541b93bdc050..b9577f6b4510885471803ded3e8600c4ea052499 100644
+--- a/Libraries/Renderer/implementations/ReactFabric-dev.js
++++ b/Libraries/Renderer/implementations/ReactFabric-dev.js
+@@ -1583,7 +1583,16 @@ __DEV__ &&
+       updatedLanes,
+       suspendedRetryLanes
+     ) {
+-      var previouslyPendingLanes = root.pendingLanes;
++      var previouslyPendingLanes = root.pendingLanes,
++        // react/react#38349, see patches/README.md
++        suspendedSiblingRetryLanes =
++          0 !== finishedLanes && (finishedLanes & 62914560) === finishedLanes
++            ? root.suspendedLanes &
++              ~root.pingedLanes &
++              remainingLanes &
++              ~finishedLanes &
++              62914560
++            : 0;
+       root.pendingLanes = remainingLanes;
+       root.suspendedLanes = 0;
+       root.pingedLanes = 0;
+@@ -1620,7 +1629,8 @@ __DEV__ &&
+       0 !== suspendedRetryLanes &&
+         0 === updatedLanes &&
+         (root.suspendedLanes |=
+-          suspendedRetryLanes & ~(previouslyPendingLanes & ~finishedLanes));
++          (suspendedRetryLanes & ~(previouslyPendingLanes & ~finishedLanes)) |
++          suspendedSiblingRetryLanes);
+     }
+     function markSpawnedDeferredLane(root, spawnedLane, entangledLanes) {
+       root.pendingLanes |= spawnedLane;
+@@ -14503,7 +14513,9 @@ __DEV__ &&
+         didAttemptEntireTree[index] = -1;
+         lanes &= ~lane;
+       }
++      // react/react#38132, see patches/README.md
+       0 !== spawnedLane &&
++        0 !== (suspendedLanes & 261930) &&
+         markSpawnedDeferredLane(root, spawnedLane, suspendedLanes);
+     }
+     function flushSyncWork() {
+diff --git a/Libraries/Renderer/implementations/ReactFabric-prod.js b/Libraries/Renderer/implementations/ReactFabric-prod.js
+index 97526fd2a9bf935ef965253d04720bba83df30e7..b822ea9b6f2d2b783c520494a77f4a161d9d1b5f 100644
+--- a/Libraries/Renderer/implementations/ReactFabric-prod.js
++++ b/Libraries/Renderer/implementations/ReactFabric-prod.js
+@@ -1594,7 +1594,16 @@ function markRootFinished(
+   updatedLanes,
+   suspendedRetryLanes
+ ) {
+-  var previouslyPendingLanes = root.pendingLanes;
++  var previouslyPendingLanes = root.pendingLanes,
++    // react/react#38349, see patches/README.md
++    suspendedSiblingRetryLanes =
++      0 !== finishedLanes && (finishedLanes & 62914560) === finishedLanes
++        ? root.suspendedLanes &
++          ~root.pingedLanes &
++          remainingLanes &
++          ~finishedLanes &
++          62914560
++        : 0;
+   root.pendingLanes = remainingLanes;
+   root.suspendedLanes = 0;
+   root.pingedLanes = 0;
+@@ -1631,7 +1640,8 @@ function markRootFinished(
+   0 !== suspendedRetryLanes &&
+     0 === updatedLanes &&
+     (root.suspendedLanes |=
+-      suspendedRetryLanes & ~(previouslyPendingLanes & ~finishedLanes));
++      (suspendedRetryLanes & ~(previouslyPendingLanes & ~finishedLanes)) |
++          suspendedSiblingRetryLanes);
+ }
+ function markSpawnedDeferredLane(root, spawnedLane, entangledLanes) {
+   root.pendingLanes |= spawnedLane;
+@@ -10201,7 +10211,9 @@ function markRootSuspended(
+     didAttemptEntireTree[index$8] = -1;
+     lanes &= ~lane;
+   }
++  // react/react#38132, see patches/README.md
+   0 !== spawnedLane &&
++    0 !== (suspendedLanes & 261930) &&
+     markSpawnedDeferredLane(root, spawnedLane, suspendedLanes);
+ }
+ function resetWorkInProgressStack() {

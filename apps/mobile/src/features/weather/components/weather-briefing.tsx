@@ -17,8 +17,6 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
-  BottomSheet,
-  Box,
   Button,
   H4,
   HStack,
@@ -36,8 +34,8 @@ import {
 import { useMutation, useQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { mapValues } from 'es-toolkit';
 import { useRouter } from 'expo-router';
-import { Surface } from 'heroui-native';
-import { type ReactNode, useState } from 'react';
+import { Separator } from 'heroui-native';
+import { Fragment, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { toWeatherBriefingTodo } from '../apis/weather-briefing.mapper';
@@ -54,6 +52,7 @@ import {
   getBriefingView,
 } from '../utils/weather-briefing.view-model';
 import { formatTemperature } from '../utils/weather-temperature.view-model';
+import { WeatherCard } from './weather-card';
 import { WeatherIcon } from './weather-icon';
 
 const FORECAST_ICON_SIZE = 24;
@@ -135,27 +134,25 @@ function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
   };
 
   return (
-    <BriefingPaper>
-      <VStack gap={2} className="px-5">
-        <H4 align="center" accessibilityLabel={t('briefing.headingLabel', { headline })}>
-          {headline}
-        </H4>
+    <WeatherCard className="gap-0">
+      <VStack gap={4}>
+        <H4 accessibilityLabel={t('briefing.headingLabel', { headline })}>{headline}</H4>
         {view.body != null && (
-          <WordWrapText size="b3" color="muted" align="center">
+          <WordWrapText size="b3" color="muted">
             {translate(view.body)}
           </WordWrapText>
         )}
       </VStack>
 
       {visibleRows.length > 0 && (
-        <>
-          <Spacing size={12} />
-          <VStack>
-            {visibleRows.map((row) => (
-              <WeatherBriefing.Item key={row.todo.todoId} row={row} />
-            ))}
-          </VStack>
-        </>
+        <VStack className="mt-3">
+          {visibleRows.map((row) => (
+            <Fragment key={row.todo.todoId}>
+              <Separator />
+              <WeatherBriefing.Item row={row} />
+            </Fragment>
+          ))}
+        </VStack>
       )}
       {hiddenCount > 0 && (
         <TextButton className="min-h-11 self-center" onPress={showHiddenTodos}>
@@ -166,21 +163,19 @@ function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
       {action != null && (
         <>
           <Spacing size={12} />
-          <Box className="px-4">
-            {match(action)
-              .with({ kind: 'reschedule' }, (reschedule) => (
-                <Button onPress={() => openReschedule(reschedule)}>
-                  {translate(reschedule.label)}
-                </Button>
-              ))
-              .with({ kind: 'suggestTodo' }, (suggestTodo) => (
-                <SuggestTodoButton action={suggestTodo} />
-              ))
-              .exhaustive()}
-          </Box>
+          {match(action)
+            .with({ kind: 'reschedule' }, (reschedule) => (
+              <Button variant="secondary" onPress={() => openReschedule(reschedule)}>
+                {translate(reschedule.label)}
+              </Button>
+            ))
+            .with({ kind: 'suggestTodo' }, (suggestTodo) => (
+              <SuggestTodoButton action={suggestTodo} />
+            ))
+            .exhaustive()}
         </>
       )}
-    </BriefingPaper>
+    </WeatherCard>
   );
 }
 WeatherBriefing.Contents = WeatherBriefingContents;
@@ -207,7 +202,6 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
   const forecast = (
     <HStack gap={4} align="center">
       <WeatherIcon
-        variant="paper"
         condition={row.condition}
         isDaylight={todo.hour.isDaylight}
         width={fontScaledSize(FORECAST_ICON_SIZE)}
@@ -217,9 +211,10 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
         size="b3"
         weight="bold"
         color={match(row.hazard)
-          .with('wet', () => 'info' as const)
-          .with('heat', () => 'danger' as const)
-          .with(null, () => 'default' as const)
+          .returnType<'info' | 'danger' | 'default'>()
+          .with('wet', () => 'info')
+          .with('heat', () => 'danger')
+          .with(null, () => 'default')
           .exhaustive()}
         className="tabular-nums"
       >
@@ -238,7 +233,7 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
       })}
       accessibilityHint={t('todo:actions.more')}
       onPress={openActions}
-      className="pr-1.5 pl-4"
+      className="py-1"
       left={
         <TodoRow.Checkbox
           accessibilityLabel={todo.title}
@@ -291,12 +286,12 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
 }
 WeatherBriefing.Item = WeatherBriefingItem;
 
-/** 받은 뒤와 같은 종이와 제목 자리를 잡는다. 할 일이 몇 개인지는 받아야 안다 */
+/** 받은 뒤와 같은 카드와 제목 자리를 잡는다. 할 일이 몇 개인지는 받아야 안다 */
 function WeatherBriefingLoading() {
   return (
-    <BriefingPaper>
-      <TextSkeleton size="t3" className="w-52 self-center" />
-    </BriefingPaper>
+    <WeatherCard className="gap-0">
+      <TextSkeleton size="t3" className="w-40" />
+    </WeatherCard>
   );
 }
 WeatherBriefing.Loading = WeatherBriefingLoading;
@@ -306,9 +301,9 @@ function WeatherBriefingError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('weather');
 
   return (
-    <Surface className="bg-overlay p-0">
+    <WeatherCard>
       <QueryErrorFallback placement="inline" title={t('briefing.loadFailed')} reset={reset} />
-    </Surface>
+    </WeatherCard>
   );
 }
 WeatherBriefing.Error = WeatherBriefingError;
@@ -318,17 +313,6 @@ function WeatherBriefingEmpty() {
   return null;
 }
 WeatherBriefing.Empty = WeatherBriefingEmpty;
-
-/** 하늘 위에 놓인 쪽지. 묻는 시트처럼 회원이 고른 고양이가 맨 위에 앉고, 불러오는 동안에도 자리를 지킨다 */
-function BriefingPaper({ children }: { children: ReactNode }) {
-  return (
-    <Surface className="gap-0 bg-overlay px-0 pt-4 pb-4">
-      <BottomSheet.Decoration />
-      <Spacing size={8} />
-      {children}
-    </Surface>
-  );
-}
 
 /** 제안만 한다. 저장은 사용자가 고친 뒤 할 일 추가 시트가 한다 */
 function SuggestTodoButton({ action }: { action: SuggestTodoAction }) {
@@ -351,7 +335,11 @@ function SuggestTodoButton({ action }: { action: SuggestTodoAction }) {
     });
   };
 
-  return <Button onPress={openTodoCreate}>{translate(action.label)}</Button>;
+  return (
+    <Button variant="secondary" onPress={openTodoCreate}>
+      {translate(action.label)}
+    </Button>
+  );
 }
 
 function useOpenReschedule() {

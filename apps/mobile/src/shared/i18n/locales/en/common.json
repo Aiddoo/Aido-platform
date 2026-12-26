@@ -73,6 +73,10 @@
     "full": "{{start}} – {{end}}",
     "compact": "{{start}}–{{end}}"
   },
+  "refetchError": {
+    "message": "Couldn't refresh · {{relative}}",
+    "retrying": "Trying again"
+  },
   "errorBoundary": {
     "title": "Something went wrong",
     "description": "Please try again. If it keeps happening, let us know.",
@@ -139,7 +143,8 @@
     "unknown": "Something went wrong. Please try again."
   },
   "notFound": {
-    "title": "Page not found"
+    "title": "Page not found",
+    "description": "This page may have moved or been removed"
   },
   "appError": {
     "logout": "Sign out"

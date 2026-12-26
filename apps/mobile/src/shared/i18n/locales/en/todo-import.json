@@ -72,7 +72,7 @@
     "missingHelp": {
       "open": "Missing a calendar?",
       "title": "Missing a calendar?",
-      "description": "Aido can import only the calendars shown in this device's calendar app. If a calendar lives only in another app, add that account to this device.",
+      "description": "Aido imports calendars shown in this device's calendar app. Missing one? Add its account to this device.",
       "iphone": {
         "openSettings": "Open iPhone Settings > Calendar > Accounts",
         "openAppsSettings": "Open iPhone Settings > Apps > Calendar > Calendar Accounts"
@@ -160,7 +160,7 @@
   "options": {
     "title": "Here's what we'll import",
     "includeTime": "Include times",
-    "includeTimeDescription": "Turn this off to bring in dates only. You won't get time reminders",
+    "includeTimeDescription": "Without times, you won't get reminders",
     "shareWithFriends": "Share with friends",
     "disclosure": "Aido saves only the title, date, and time",
     "import": "Import",

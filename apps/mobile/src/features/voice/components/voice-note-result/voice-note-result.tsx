@@ -20,6 +20,7 @@ import {
   ViewTabs,
   VStack,
   WordWrapText,
+  TabLabel,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { noop, range } from 'es-toolkit';
@@ -127,19 +128,19 @@ function VoiceNoteResultTabList({
       <Tabs.List>
         <Tabs.Indicator />
         <Tabs.Trigger value="summary" testID="voice-note-tab-summary">
-          <Tabs.Label numberOfLines={1}>{t('result.tabs.summary')}</Tabs.Label>
+          <TabLabel numberOfLines={1}>{t('result.tabs.summary')}</TabLabel>
         </Tabs.Trigger>
         {isCompact && (
           <Tabs.Trigger value="todos" testID="voice-note-tab-todos">
-            <Tabs.Label numberOfLines={1}>
+            <TabLabel numberOfLines={1}>
               {todoCount == null
                 ? t('result.tabs.todosUncounted')
                 : t('result.tabs.todos', { amount: todoCount })}
-            </Tabs.Label>
+            </TabLabel>
           </Tabs.Trigger>
         )}
         <Tabs.Trigger value="transcript" testID="voice-note-tab-transcript">
-          <Tabs.Label numberOfLines={1}>{t('result.tabs.transcript')}</Tabs.Label>
+          <TabLabel numberOfLines={1}>{t('result.tabs.transcript')}</TabLabel>
         </Tabs.Trigger>
       </Tabs.List>
     </ViewTabs>

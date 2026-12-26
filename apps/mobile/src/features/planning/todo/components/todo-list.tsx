@@ -2,14 +2,20 @@ import { ReorderCoachmark } from '@src/features/device/coachmark/components/reor
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { canReorderItems } from '@src/shared/domains/reorderable-list.model';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, QueryErrorFallback, type QueryErrorFallbackProps, VStack } from '@src/shared/ui';
+import {
+  Box,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  RefetchErrorNotice,
+  VStack,
+} from '@src/shared/ui';
 import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 
-import { DailyCompletionPolicy } from '../domains/daily-completion.model';
 import { TodoListPolicy } from '../domains/todo-list.model';
 import { useDayCompletion } from '../hooks/use-day-completion';
 import { useFeedDateKey } from '../hooks/use-feed-params';
+import { PushOffProvider } from '../hooks/use-is-push-off';
 import { useGetTodosByDateQueryOptions } from '../queries/todo.queries';
 import { getInitialRowCounts, getLoadingRowCount } from '../utils/todo-group.view-model';
 import { TodoGroup } from './todo-group';
@@ -21,7 +27,7 @@ const UNKNOWN_GROUP_ROW_COUNTS = [2, 1, 2] as const;
 const UNKNOWN_ROW_COUNT = 1;
 
 interface TodoListProps {
-  /** 알림 권한은 위층 기능이라 이 목록이 조회하지 못해 화면이 넘긴다. 켜져 있으면 시간 옆 종 꺼짐을 그리지 않는다 */
+  /** 알림 권한은 위층 기능이라 화면이 넘긴다. 켜져 있으면 시간 옆 종 꺼짐을 그리지 않는다 */
   isPushOff?: boolean;
   /** 줄을 집어 든 동안 화면이 당겨서 새로고침을 끈다 */
   onRowHeldChange?: (isHeld: boolean) => void;
@@ -30,47 +36,36 @@ interface TodoListProps {
 export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoListProps) {
   const [date] = useFeedDateKey();
 
-  const { categoryGroups, isDayCut } = useSuspenseQueries({
+  const categoryGroups = useSuspenseQueries({
     queries: [useGetTodoCategoriesQueryOptions(), useGetTodosByDateQueryOptions({ date })],
-    combine: ([categories, todosByDate]) => ({
-      categoryGroups: TodoListPolicy.groupByCategories(
-        todosByDate.data,
-        categories.data.categories,
-      ),
-      isDayCut: todosByDate.data.hasNext,
-    }),
+    combine: ([categories, todosByDate]) =>
+      TodoListPolicy.groupByCategories(todosByDate.data, categories.data.categories),
   });
-  // 끝까지 읽지 못한 날은 목록으로 세면 틀려 서버가 센 수를 쓴다
-  const { completion } = useDayCompletion(date, { isEnabled: isDayCut });
-  const serverCounts = isDayCut ? completion : null;
 
   const initialRowCounts = getInitialRowCounts(categoryGroups.map((group) => group.todos.length));
   const canReorderTodos = categoryGroups.some((group) => canReorderItems(group.todos.length));
 
   return (
-    <VStack gap={GROUP_GAP}>
-      {categoryGroups.map((group, index) => (
-        <TodoGroup
-          key={group.category.id}
-          group={group}
-          serverCount={
-            serverCounts == null
-              ? null
-              : DailyCompletionPolicy.findCategory(serverCounts, group.category.id)
-          }
-          date={date}
-          isPushOff={isPushOff}
-          initialRowCount={initialRowCounts[index] ?? 0}
-          onRowHeldChange={onRowHeldChange}
-        />
-      ))}
-      {/* 목록 위에 나타나면 행이 통째로 밀려 누르려던 곳이 움직인다. 나타나고 닫혀도 행은 그 자리다 */}
-      {canReorderTodos && (
-        <Box className="px-4">
-          <ReorderCoachmark kind="todo" />
-        </Box>
-      )}
-    </VStack>
+    <PushOffProvider isPushOff={isPushOff}>
+      <VStack gap={GROUP_GAP}>
+        {categoryGroups.map((group, index) => (
+          <TodoGroup
+            key={group.category.id}
+            group={group}
+            date={date}
+            initialRowCount={initialRowCounts[index] ?? 0}
+            onRowHeldChange={onRowHeldChange}
+          />
+        ))}
+        {/* 목록 위에 나타나면 행이 통째로 밀려 누르려던 곳이 움직인다. 나타나고 닫혀도 행은 그 자리다 */}
+        {canReorderTodos && (
+          <Box className="px-4">
+            <ReorderCoachmark kind="todo" />
+          </Box>
+        )}
+        <TodoList.RefetchError />
+      </VStack>
+    </PushOffProvider>
   );
 }
 
@@ -100,6 +95,15 @@ function TodoListLoading() {
   );
 }
 TodoList.Loading = TodoListLoading;
+
+/** 목록 위에 나타나면 행이 밀려 누르려던 곳이 움직여 목록 아래에 둔다. 요청은 목록이 하고 여기서는 결과만 읽는다 */
+function TodoListRefetchError() {
+  const [date] = useFeedDateKey();
+  const todosByDate = useQuery({ ...useGetTodosByDateQueryOptions({ date }), enabled: false });
+
+  return <RefetchErrorNotice query={todosByDate} className="px-4" />;
+}
+TodoList.RefetchError = TodoListRefetchError;
 
 function TodoListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'common']);

@@ -1,24 +1,21 @@
 {
   "progress": {
-    "title": "Today's to-dos",
-    "percent": "{{rate}}%",
     "streak": "{{count}}-day streak",
-    "compactStreak": "{{count}}d",
-    "allDone": "All done",
     "remaining": "{{remaining}} left",
-    "allDoneCta": "See you tomorrow"
+    "remainingShort": "left"
   },
   "calendar": {
     "allDone": "All done today",
     "empty": "Nothing today",
     "completeDays": "Days cleared this month: {{days}}"
   },
-  "list": {
-    "more": "+{{overflow}} more"
+  "year": {
+    "count_one": "{{count}} day",
+    "count_other": "{{count}} days",
+    "caption": "cleared this year"
   },
   "actions": {
-    "addTodo": "Add to-do",
-    "openTodo": "Tap a to-do to open it"
+    "addTodo": "Add to-do"
   },
   "entry": {
     "loading": "Getting ready to add your to-do",
@@ -27,11 +24,25 @@
     "manageCategories": "Create category"
   },
   "state": {
-    "emptyTitle": "Nothing yet",
-    "emptyCta": "Add a to-do",
-    "loggedOutTitle": "Hello",
-    "loggedOutCta": "Sign in",
-    "staleTitle": "It’s a new day",
-    "staleCta": "Open Aido"
+    "allDone": {
+      "title": "All done",
+      "cta": "See you tomorrow",
+      "short": "Done"
+    },
+    "empty": {
+      "title": "Nothing yet",
+      "cta": "Add a to-do",
+      "short": "Add"
+    },
+    "loggedOut": {
+      "title": "Hello",
+      "cta": "Sign in",
+      "short": "Sign in"
+    },
+    "stale": {
+      "title": "It’s a new day",
+      "cta": "See today",
+      "short": "Open"
+    }
   }
 }

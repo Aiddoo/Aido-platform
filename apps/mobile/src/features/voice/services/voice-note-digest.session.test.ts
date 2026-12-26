@@ -14,7 +14,7 @@ import { createDateKey } from '@src/testing/date-key';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 
 import { createSpokenVoiceNote } from '../__tests__/voice-note.fixtures';
-import { createPlannedTodo, createVoicePlan } from '../__tests__/voice.fixtures';
+import { createPlannedTodo, createTodoPlan } from '../__tests__/voice.fixtures';
 import type { VoiceNoteDigestResult } from '../domains/voice-note-digest.model';
 import { type VoiceNote, VoiceNotePolicy } from '../domains/voice-note.model';
 import { type VoiceNoteDigestEvent, VoiceNoteDigestSession } from './voice-note-digest.session';
@@ -22,7 +22,7 @@ import { type VoiceNoteDigestEvent, VoiceNoteDigestSession } from './voice-note-
 const ACCOUNT_ID = 'user-1';
 const DRAFT_ID = 'draft-1';
 const DIGEST: VoiceNoteDigestResult = {
-  plan: createVoicePlan(createPlannedTodo()),
+  plan: createTodoPlan(createPlannedTodo()),
   title: '회의',
   summary: '요약이에요',
   keyPoints: [],

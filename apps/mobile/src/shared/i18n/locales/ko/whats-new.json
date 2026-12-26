@@ -90,33 +90,53 @@
   },
   "v2_0_0": {
     "release": {
-      "title": "끝낸 일은 실타래로, 새 할 일은 말로",
-      "description": "하루에 끝낸 일이 카테고리 색 실로 달력에 감겨요. 할 일 화면의 고양이를 누르고 말하면 할 일이 만들어지고, 어제 남은 할 일은 한 번에 오늘로 옮겨요."
+      "title": "새 디자인과 한 해 달력, 위젯을 만나보세요",
+      "description": "끝낸 일은 달력에 실타래로 감기고, 한 해를 한 화면에서 봐요. 오늘 할 일·달력·올해 위젯도 홈 화면에 둘 수 있어요."
+    },
+    "design": {
+      "title": "아이두가 새로워졌어요",
+      "description": "모든 화면을 새 디자인으로 바꿨어요. 남은 할 일이 맨 위에 보여요."
     },
     "calendar": {
       "title": "끝낸 일이 실타래로 감겨요",
-      "description": "할 일을 끝낼 때마다 달력의 그날에 카테고리 색 실이 감겨요."
+      "description": "할 일을 끝내면 달력의 그날에 카테고리 색 실이 감겨요."
+    },
+    "yearCalendar": {
+      "title": "한 해를 한 화면에서",
+      "description": "달력에서 ‘년’을 누르면 열두 달이 모두 보여요."
+    },
+    "widgets": {
+      "title": "홈 화면에서 바로 보세요",
+      "description": "오늘 할 일, 달력, 올해 위젯이 있어요.",
+      "descriptionWithLockScreen": "오늘 할 일, 달력, 올해 위젯이 있어요. 잠금 화면에도 둘 수 있어요.",
+      "addAgainNote": "쓰던 위젯은 업데이트하면 홈 화면에서 사라져요. 다시 추가해주세요."
     },
     "carryOver": {
       "title": "어제 남은 할 일, 오늘로",
-      "description": "어제 못 끝낸 할 일이 있으면 할 일 화면에서 알려드려요. ‘가져오기’를 누르면 한 번에 오늘로 옮겨요."
+      "description": "할 일 화면에서 ‘가져오기’를 누르면 한 번에 옮겨요."
     },
     "catBadges": {
       "title": "고양이 배지를 모아보세요",
-      "description": "꾸준히 기록하면 고양이를 한 마리씩 만나요. 모두 아홉 마리예요."
+      "description": "꾸준히 기록하면 고양이 아홉 마리를 차례로 만나요."
     },
     "quickVoice": {
       "title": "고양이에게 말해보세요",
-      "description": "할 일 화면의 고양이를 누르고 말하면 날짜와 시간까지 채워 할 일로 만들어드려요.",
+      "description": "할 일 화면의 고양이를 누르고 말하면 날짜와 시간까지 채워드려요.",
       "memoNote": "메모 탭은 없어졌어요. 쓰던 메모는 그대로 있고, 마이에서 글로 내보낼 수 있어요.",
       "action": "고양이에게 말하기",
       "card": "지금 바로 말해보세요.",
       "later": "나중에 할게요"
     },
     "demo": {
+      "category": "업무",
+      "todayTodo": "회의 자료 보내기",
+      "todaySecond": "주간 보고 쓰기",
+      "todayThird": "회의실 예약하기",
+      "widgetRemaining": "개 남았어요",
+      "widgetTime": "오후 2:00",
+      "widgetYear": "올해",
       "leftFirst": "책 반납하기",
       "leftSecond": "택배 보내기",
-      "todayTodo": "회의 자료 보내기",
       "spoken": "오늘 세 시에 치과 가고 우유도 사야 해",
       "spokenFirst": "치과 가기",
       "spokenFirstTime": "오후 3:00",

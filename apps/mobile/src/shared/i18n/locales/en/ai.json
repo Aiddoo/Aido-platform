@@ -35,7 +35,8 @@
     },
     "coach": {
       "aiTitle": "AI coach",
-      "templateTitle": "Summary for this period"
+      "templateTitle": "Summary for this period",
+      "turnOn": "Add AI insights to my next report"
     },
     "statusBanner": {
       "nextToday": "Next report today at {{time}}",
@@ -51,9 +52,7 @@
     },
     "list": {
       "pastReports": "Past reports",
-      "premiumTitle": "AI reports",
       "freeTitle": "Your personal AI-powered report",
-      "premiumDescription": "We analyze your to-dos and turn them into reports",
       "freeDescription": "Subscribe to Premium to get weekly and monthly AI reports",
       "subscribeCta": "Subscribe to get reports",
       "arrivalToday": "Your first {{type}} report arrives today",
@@ -78,9 +77,9 @@
     "sample": {
       "title": "Sample report",
       "badge": "Sample data",
-      "listDescription": "With Premium, reports from your own to-dos stack up like this every week and month",
+      "listDescription": "With Premium, your reports stack up like this every week and month",
       "noticeTitle": "This is a sample report",
-      "noticeDescription": "Subscribe and we'll analyze your own to-dos like this every week and month",
+      "noticeDescription": "Subscribe and we’ll analyze your to-dos like this every week and month",
       "categories": {
         "work": "Work",
         "study": "Study",
@@ -214,7 +213,6 @@
     "agree": "Agree",
     "saveFailed": "Couldn't save your choice. Please try again.",
     "notice": {
-      "reports": "Agree to get AI reports",
       "suggestions": "Agree to get AI suggestions",
       "action": "Review"
     }

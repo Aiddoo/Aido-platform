@@ -7,6 +7,10 @@ export const IS_IOS_APP_ON_MAC =
 export const IS_IPAD =
   process.env.EXPO_OS === 'ios' && Device.deviceType === Device.DeviceType.TABLET;
 
+/** 접고 펴는 iPhone Duo도 든다 */
+export const IS_IPHONE =
+  process.env.EXPO_OS === 'ios' && Device.deviceType === Device.DeviceType.PHONE;
+
 export const DEVICE_MODEL_NAME = Device.modelName;
 
 export const IS_PHYSICAL_DEVICE = Device.isDevice;

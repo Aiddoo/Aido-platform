@@ -34,7 +34,8 @@
     },
     "coach": {
       "aiTitle": "AI 코치",
-      "templateTitle": "이번 기간 요약"
+      "templateTitle": "이번 기간 요약",
+      "turnOn": "다음 리포트부터 AI 분석 받기"
     },
     "statusBanner": {
       "nextToday": "다음 리포트 오늘 {{time}}",
@@ -48,9 +49,7 @@
     },
     "list": {
       "pastReports": "지난 리포트",
-      "premiumTitle": "AI 리포트",
       "freeTitle": "AI가 분석한 나만의 리포트",
-      "premiumDescription": "할 일 데이터를 분석해서 리포트를 만들어드려요",
       "freeDescription": "프리미엄으로 매주·매월 AI 리포트를 받아보세요",
       "subscribeCta": "구독하고 리포트 받기",
       "arrivalToday": "오늘 첫 번째 {{type}} 리포트가 도착해요",
@@ -74,9 +73,9 @@
     "sample": {
       "title": "예시 리포트",
       "badge": "예시 데이터",
-      "listDescription": "구독하면 내 할 일로 만든 리포트가 매주·매월 이렇게 쌓여요",
+      "listDescription": "구독하면 매주·매월 리포트가 이렇게 쌓여요",
       "noticeTitle": "예시 리포트예요",
-      "noticeDescription": "구독하면 내 할 일 데이터로 매주·매월 이렇게 분석해드려요",
+      "noticeDescription": "구독하면 내 할 일을 매주·매월 이렇게 분석해드려요",
       "categories": {
         "work": "업무",
         "study": "공부",
@@ -209,7 +208,6 @@
     "agree": "동의하고 계속",
     "saveFailed": "동의 상태를 저장하지 못했어요. 다시 시도해주세요.",
     "notice": {
-      "reports": "AI 리포트를 받으려면 동의가 필요해요",
       "suggestions": "AI 제안을 받으려면 동의가 필요해요",
       "action": "내용 확인하기"
     }

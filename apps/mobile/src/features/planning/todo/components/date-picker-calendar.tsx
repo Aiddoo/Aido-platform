@@ -39,7 +39,7 @@ export function DatePickerCalendar({ value, onChange, minimum, maximum }: DatePi
 
       <WeekdayRow />
 
-      <VStack style={{ height: PICKER_MONTH_HEIGHT }}>
+      <VStack className="px-2" style={{ height: PICKER_MONTH_HEIGHT }}>
         {weeks.map((week, weekIndex) => (
           // 주 순서는 고정되어 index가 안정적인 key다.
           <HStack key={weekIndex}>

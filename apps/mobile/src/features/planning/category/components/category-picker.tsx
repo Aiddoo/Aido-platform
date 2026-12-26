@@ -72,8 +72,8 @@ export function CategoryPicker({ value, onChange, filters }: CategoryPickerProps
                   right={
                     isSelected ? (
                       <CheckIcon
-                        width={fontScaledSize(18)}
-                        height={fontScaledSize(18)}
+                        width={fontScaledSize(20)}
+                        height={fontScaledSize(20)}
                         colorClassName="text-accent"
                       />
                     ) : undefined

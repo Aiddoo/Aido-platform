@@ -23,7 +23,9 @@ export function queryCachedWeatherReport<TError, TQueryKey extends QueryKey>(
 /** 위치를 먼저 읽어 이전 위치의 리포트를 한 번 더 받지 않고, 연달아 불리면 진행 중인 요청을 기다린다 */
 export async function refreshWeather(queryClient: QueryClient) {
   const getRevision = () =>
-    LocationReadingPolicy.getRevision(queryClient.getQueryData(WEATHER_QUERY_KEYS.location()));
+    LocationReadingPolicy.getRevision(
+      queryClient.getQueryData(WEATHER_QUERY_KEYS.location()) ?? null,
+    );
   const before = getRevision();
   await queryClient.refetchQueries(
     { queryKey: WEATHER_QUERY_KEYS.location() },

@@ -25,15 +25,22 @@ import {
   QueryErrorBoundary,
   QueryErrorFallback,
   Result,
+  RefetchErrorNotice,
   RouteBottomSheet,
   Spacing,
   Text,
   TextSkeleton,
   useAppToast,
   VStack,
+  TodoIllustration,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { usePrefetchQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  usePrefetchQuery,
+  useQuery,
+  useSuspenseQueries,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { PressableFeedback, RadioGroup, Skeleton, useRadioGroup } from 'heroui-native';
 import { type ComponentProps, Suspense } from 'react';
@@ -103,9 +110,7 @@ export function WeatherRescheduleBottomSheet() {
               <WeatherAttribution background={resolvedTheme} />
             </Suspense>
           </QueryErrorBoundary>
-          <Suspense fallback={<RescheduleSubmitButton.Loading />}>
-            <RescheduleSubmitButton form={form} onClose={() => sheet.close()} />
-          </Suspense>
+          <RescheduleSubmitButton form={form} onClose={() => sheet.close()} />
         </VStack>
       )}
     >
@@ -154,6 +159,7 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   const todos = todoList.todos.map((todo) =>
     toWeatherBriefingTodo(todo, { date: todayKey, timezone }),
   );
+  const report = useQuery({ ...reportOptions, enabled: false });
   const { data: reschedule } = useSuspenseQuery({
     ...reportOptions,
     select: WeatherReportSelect.reschedule({
@@ -176,7 +182,13 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   };
 
   if (affectedTodos.length === 0) {
-    return <Result placement="inline" pose="disconnected" title={t('reschedule.todoNotFound')} />;
+    return (
+      <Result
+        icon={<TodoIllustration size="block" />}
+        placement="inline"
+        title={t('reschedule.todoNotFound')}
+      />
+    );
   }
   return (
     <VStack className="px-4 pb-2">
@@ -216,6 +228,7 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
           );
         })}
       </VStack>
+      <RefetchErrorNotice query={report} className="pt-4" />
     </VStack>
   );
 }
@@ -263,7 +276,6 @@ function RescheduleTodoListItem({ todo, reason }: RescheduleTodoListItemProps) {
             {time}
           </Text>
           <WeatherIcon
-            variant="paper"
             condition={condition}
             isDaylight={hour.isDaylight}
             width={fontScaledSize(FORECAST_ICON_SIZE)}
@@ -403,18 +415,35 @@ interface RescheduleSubmitButtonProps {
   onClose: () => void;
 }
 
+/** 버튼은 시트 목록의 오류 경계 밖에 있다. 못 받으면 안내는 목록이 하고 버튼 자리는 시트가 다시 시도로 바꾼다 */
+function RescheduleSubmitButton(props: RescheduleSubmitButtonProps) {
+  return (
+    <QueryErrorBoundary fallback={RescheduleSubmitButton.Loading}>
+      <Suspense fallback={<RescheduleSubmitButton.Loading />}>
+        <SubmitButton {...props} />
+      </Suspense>
+    </QueryErrorBoundary>
+  );
+}
+
+function RescheduleSubmitButtonLoading() {
+  const { t } = useTranslation('weather');
+
+  return <Button isDisabled>{t('reschedule.submit', { count: 0 })}</Button>;
+}
+RescheduleSubmitButton.Loading = RescheduleSubmitButtonLoading;
+
 /** 고른 시각이 아직 남았는지 확인해 옮긴다. 옮긴 결과와 되돌리기는 `useRescheduleTodos`가 알린다 */
-function RescheduleSubmitButton({ form, onClose }: RescheduleSubmitButtonProps) {
+function SubmitButton({ form, onClose }: RescheduleSubmitButtonProps) {
   const { t } = useTranslation('weather');
   const toast = useAppToast();
   const rescheduleTodos = useRescheduleTodos();
   const reportUnexpectedError = useReportUnexpectedError('weather');
-  const todayKey = useTodayKey();
   // 시트 목록이 같은 조회를 먼저 받아 두어 보통은 바로 읽힌다
   const [{ data: reportBriefing }, { data: todoList }] = useSuspenseQueries({
     queries: [
       { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.reportBriefing },
-      useGetTodosByDateQueryOptions({ date: todayKey }),
+      useGetTodosByDateQueryOptions({ date: useTodayKey() }),
     ],
   });
   const { isSubmitting, isSubmitSuccessful } = useFormState({ control: form.control });
@@ -481,10 +510,3 @@ function RescheduleSubmitButton({ form, onClose }: RescheduleSubmitButtonProps) 
     </Button>
   );
 }
-
-function RescheduleSubmitButtonLoading() {
-  const { t } = useTranslation('weather');
-
-  return <Button isDisabled>{t('reschedule.submit', { count: 0 })}</Button>;
-}
-RescheduleSubmitButton.Loading = RescheduleSubmitButtonLoading;

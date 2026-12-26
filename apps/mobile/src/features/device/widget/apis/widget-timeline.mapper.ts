@@ -3,10 +3,7 @@ import { instantToDate } from '@src/shared/date/native-date';
 import { getNextLocalMidnight, toDateKey } from '@src/shared/date/zoned';
 
 import { WidgetSnapshotPolicy, type WidgetSnapshotStatus } from '../domains/widget-snapshot.model';
-import type {
-  StoredWidgetDay,
-  StoredWidgetSnapshot,
-} from '../schemas/widget-snapshot-storage.schema';
+import type { WidgetDay, WidgetDaysSnapshot } from '../schemas/widget-day-payload.schema';
 
 interface WidgetTimelineClock {
   now: Instant;
@@ -16,13 +13,13 @@ interface WidgetTimelineClock {
 
 interface WidgetTimelineSlot {
   date: Date;
-  day: StoredWidgetDay;
+  day: WidgetDay;
   status: WidgetSnapshotStatus;
 }
 
-// [지금: 오늘] → [다음 자정: 내일(없으면 stale)] → [그다음 자정: stale]이고 WidgetKit이 앱 없이 자정에 넘긴다
+// [지금: 오늘] → [다음 자정: 내일(없으면 stale)] → [그다음 자정: stale]이고 위젯이 앱 없이 자정에 넘긴다
 export function toWidgetTimelineSlots(
-  snapshot: StoredWidgetSnapshot,
+  snapshot: WidgetDaysSnapshot,
   { now, timezone }: WidgetTimelineClock,
 ): WidgetTimelineSlot[] {
   const current = WidgetSnapshotPolicy.getDay(snapshot, toDateKey(now, timezone));

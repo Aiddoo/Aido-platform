@@ -56,6 +56,11 @@ export const ActivationPolicy = {
     };
   },
 
+  /** 진행을 말할 근거가 있는지. 서버 기록을 못 읽었고 이 기기 기록도 없으면 이미 쓰던 사람에게 첫 할 일을 권하게 된다 */
+  hasKnownProgress(progress: ActivationProgress, todoRecord: ActivationTodoRecord | null): boolean {
+    return todoRecord != null || progress.todoCreatedAt != null;
+  },
+
   /** 필수 단계(만들기·완료)만 본다. 친구 초대는 선택 단계라 끝내지 않아도 된다 */
   hasFinishedRequiredSteps(
     progress: ActivationProgress,

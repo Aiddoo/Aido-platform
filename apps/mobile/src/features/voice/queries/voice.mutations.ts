@@ -15,11 +15,10 @@ import { t } from '@src/shared/i18n';
 import { useMutationErrorFeedback } from '@src/shared/query/use-mutation-error-feedback';
 import { useAppToast } from '@src/shared/ui';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
-import { match } from 'ts-pattern';
 
 import { PLAN_IN_PROGRESS_RETRY } from '../constants/voice.constants';
 import type { PreparedPlanRequest } from '../domains/plan-request.model';
-import type { PlannedAction } from '../domains/planned-action.model';
+import type { PlannedTodo } from '../domains/planned-action.model';
 import type { AppliedPlanResult, VoicePlanSource } from '../domains/voice-plan.model';
 import { getVoicePlanFailure, isPlanInProgressError } from '../domains/voice.error';
 import type { CreateQuickPlanInput } from '../schemas/quick-plan-request.schema';
@@ -35,7 +34,7 @@ const planInProgressRetryOptions = {
 
 interface ApplyActionPlanVariables {
   source: VoicePlanSource;
-  actions: readonly PlannedAction[];
+  actions: readonly PlannedTodo[];
   fallbackCategoryId: number;
   skippedCount: number;
   idempotencyKey: string;
@@ -49,7 +48,7 @@ function useActionPlanApplication() {
   const { trackEvent, trackAttributedFeatureSuccess } = useTrack();
 
   const reportApplied = (
-    { todos, hasMemo }: AppliedPlanResult,
+    { todos }: AppliedPlanResult,
     { source, skippedCount }: ApplyActionPlanVariables,
   ) => {
     haptics.notify('success');
@@ -57,7 +56,6 @@ function useActionPlanApplication() {
     trackEvent('voice_plan_applied', {
       source: toAnalyticsSource(source),
       todo_count: todos.length,
-      memo_count: hasMemo ? 1 : 0,
       skipped_count: skippedCount,
     });
     const accountId = getCachedMe(queryClient)?.id;
@@ -107,17 +105,9 @@ export function useApplyActionPlanMutationOptions({
   return mutationOptions({
     ...requestOptions,
     onSuccess: (applied, variables) => {
-      const todoCount = applied.todos.length;
       onSaved?.(applied);
       reportApplied(applied, variables);
-      toast.success(
-        match({ hasTodos: todoCount > 0, hasMemo: applied.hasMemo })
-          .with({ hasTodos: true, hasMemo: true }, () =>
-            t('voicePlan:applied.todosAndMemo', { count: todoCount }),
-          )
-          .with({ hasTodos: true }, () => t('voicePlan:applied.todos', { count: todoCount }))
-          .otherwise(() => t('voicePlan:applied.memo')),
-      );
+      toast.success(t('voicePlan:applied.todos', { count: applied.todos.length }));
     },
     onError: (error) => {
       const cause = getVoicePlanFailure(error);

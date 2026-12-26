@@ -1,16 +1,19 @@
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
+import { useIsHeaderInSideRail } from '@src/shared/hooks/use-is-header-in-side-rail';
+import { useShownHeaderHeight } from '@src/shared/hooks/use-shown-header-height';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Text } from '@src/shared/ui';
 import { formatTodoCount } from '@src/shared/utils/number-format';
 import { clamp } from 'es-toolkit';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { ComponentProps } from 'react';
+import { useReservedRegions } from 'react-native-reserved-regions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { match, P } from 'ts-pattern';
 
+import type { DailyCompletionSummary } from '../../domains/daily-completion.model';
 import { useDayCompletion } from '../../hooks/use-day-completion';
 import { useFeedDateKey, useFeedFriendId } from '../../hooks/use-feed-params';
 import { useFriendDayCompletion } from '../../hooks/use-friend-day-completion';
@@ -18,7 +21,8 @@ import {
   getCountFontSize,
   getDaySummaryLayout,
   getFriendSentenceScale,
-  getToolsWidth,
+  getSentenceBox,
+  SIDE_RAIL_HEADER_HEIGHT,
 } from '../../utils/todo-day-summary.geometry';
 import {
   formatTodoDaySummary,
@@ -30,11 +34,12 @@ import { AnimatedCount } from './animated-count';
 import { TodoDaySummaryBackground } from './todo-day-summary-background';
 
 /** 주황 위 흰 글자는 이보다 작으면 대비가 모자라, 글자 크기 설정이 작아도 줄이지 않는다 */
-const WORD_TYPE = { fontSize: 21, lineHeight: 28 };
+const WORD_TYPE = { fontSize: 20, lineHeight: 27 };
 const COUNT_LINE_HEIGHT_RATIO = 1.15;
 const MAX_SENTENCE_SCALE = 1.15;
 const MIN_WORD_SHRINK = 0.6;
-const START_PADDING = 16;
+/** 네이티브 헤더가 없는 예시에서 문장이 쓰는 높이 */
+const EXAMPLE_HEADER_HEIGHT = 48;
 
 interface TodoDaySummaryProps {
   /** 보고 있는 친구의 이름. 내 하루이거나 아직 친구인지 모르면 비운다 */
@@ -48,8 +53,10 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
   const todayKey = useTodayKey();
   const dateFormat = useDateFormatContext();
   const { width } = useAppWindow();
-  const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
+  const isHeaderInSideRail = useIsHeaderInSideRail();
+  const nativeHeaderHeight = useShownHeaderHeight();
+  const headerHeight = isHeaderInSideRail ? SIDE_RAIL_HEADER_HEIGHT : nativeHeaderHeight;
+  const layout = getDaySummaryLayout(headerHeight);
   const fontScaleRatio = useFontScaleRatio();
   const formatFriendDay = useFormatFriendDay();
   const isFriend = friendId != null;
@@ -64,15 +71,22 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
     .with({ isFriend: false }, () => formatTodoDaySummary(summary, { date, todayKey, dateFormat }))
     .with({ friendName: P.string }, ({ friendName: name }) => formatFriendDay(summary, name))
     .otherwise(() => null);
-  const left = insets.left + START_PADDING;
-  const right = insets.right + getToolsWidth({ width, fontScaleRatio, isFriend });
+  const sentenceBox = getSentenceBox({
+    headerHeight,
+    insets: useSafeAreaInsets(),
+    isHeaderInSideRail,
+    reservedRegions: useReservedRegions(),
+    width,
+    fontScaleRatio,
+    isFriend,
+  });
   // 헤더 한 줄에 놓여 글자 크기 설정을 조금만 따른다
   const scale = clamp(fontScaleRatio, 1, MAX_SENTENCE_SCALE);
 
   return (
-    <Box style={{ height: getDaySummaryLayout(headerHeight).height }}>
+    <Box style={{ height: layout.height }}>
       <TodoDaySummaryBackground
-        headerHeight={headerHeight}
+        layout={layout}
         dayKey={`${friendId ?? 'me'}:${date}`}
         progress={getYarnProgress(reading)}
       />
@@ -84,7 +98,7 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
           accessibilityLabel={label}
           align="center"
           className="absolute"
-          style={{ top: insets.top, height: headerHeight - insets.top, left, right }}
+          style={sentenceBox}
         >
           {friendName == null ? (
             <MySentence summary={summary} label={label} scale={scale} />
@@ -92,7 +106,7 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
             <FriendSentence
               summary={summary}
               name={friendName}
-              scale={getFriendSentenceScale({ sentenceWidth: width - left - right, scale })}
+              scale={getFriendSentenceScale({ sentenceWidth: sentenceBox.width, scale })}
             />
           )}
         </HStack>
@@ -100,6 +114,40 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
     </Box>
   );
 }
+
+interface TodoDaySummaryExampleProps {
+  completion: DailyCompletionSummary;
+}
+
+/** 조회와 네이티브 헤더 없이 받은 값만으로 그리는 내 하루. 새 기능 소개의 예시가 쓴다 */
+function TodoDaySummaryExample({ completion }: TodoDaySummaryExampleProps) {
+  const todayKey = useTodayKey();
+  const dateFormat = useDateFormatContext();
+  const layout = getDaySummaryLayout(EXAMPLE_HEADER_HEIGHT);
+  const reading = { completion, isLoaded: true };
+  const summary = getTodoDaySummary(reading);
+  const label = formatTodoDaySummary(summary, { date: completion.date, todayKey, dateFormat });
+
+  return (
+    <Box style={{ height: layout.height }}>
+      <TodoDaySummaryBackground
+        layout={layout}
+        dayKey={completion.date}
+        progress={getYarnProgress(reading)}
+      />
+      {label != null && (
+        <HStack
+          align="center"
+          className="absolute inset-x-0 top-0 px-4"
+          style={{ height: EXAMPLE_HEADER_HEIGHT }}
+        >
+          <MySentence summary={summary} label={label} scale={1} />
+        </HStack>
+      )}
+    </Box>
+  );
+}
+TodoDaySummary.Example = TodoDaySummaryExample;
 
 /** 친구의 하루를 읽어 주는 한 문장. 모르거나 빈 날에도 누구의 하루인지는 말한다 */
 function useFormatFriendDay() {
@@ -148,7 +196,7 @@ function MySentence({ summary, label, scale }: SentenceProps & { label: string }
   );
 }
 
-/** 이름은 스무 자까지 길 수 있다. 이름만 끝을 줄이고 남은 수는 늘 그대로 보인다 */
+/** 이름은 스무 자까지 길 수 있다. 이름과 바로 붙는 말을 한 글자로 두고 가운데를 줄여, 줄임표 뒤가 벌어지지 않고 남은 수는 늘 그대로 보인다 */
 function FriendSentence({ summary, name, scale }: SentenceProps & { name: string }) {
   const { t } = useTranslation('todo');
   const i18nKey = match(summary.status)
@@ -163,12 +211,15 @@ function FriendSentence({ summary, name, scale }: SentenceProps & { name: string
         t={t}
         i18nKey={i18nKey}
         components={{
-          name: (
-            <SentenceText scale={scale} adjustsFontSizeToFit={false} className="min-w-0 shrink">
-              {name}
-            </SentenceText>
+          name: <>{name}</>,
+          lead: (
+            <SentenceText
+              scale={scale}
+              adjustsFontSizeToFit={false}
+              ellipsizeMode="middle"
+              className="mr-1.5 min-w-0 shrink"
+            />
           ),
-          lead: <SentenceText scale={scale} className="mr-1.5" />,
           count: (
             <SentenceCount
               count={summary.status === 'remaining' ? summary.remainingCount : 0}

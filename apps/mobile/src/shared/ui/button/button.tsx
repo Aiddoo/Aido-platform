@@ -28,6 +28,7 @@ export function Button({
   const isInactive = isDisabled || isLoading;
   // 보내는 동안 폼이 비활성이 되어도 누른 버튼의 색을 지킨다
   const hasDisabledFace = isDisabled && !isLoading;
+  const isTextOnly = typeof children === 'string';
 
   return (
     <HeroButton
@@ -36,19 +37,14 @@ export function Button({
       feedbackVariant="scale"
       isDisabled={isInactive}
       // TalkBack은 숨긴 글자를 읽지 않아 기다리는 동안 버튼 이름이 사라진다
-      accessibilityLabel={isLoading && typeof children === 'string' ? children : undefined}
+      accessibilityLabel={isLoading && isTextOnly ? children : undefined}
       accessibilityState={{ ...accessibilityState, disabled: isInactive, busy: isLoading }}
       hitSlop={size === 'sm' ? getTouchTargetInset(SMALL_BUTTON_HEIGHT_PT) : undefined}
       className={buttonVariants({ variant, size, hasDisabledFace, isLoading, className })}
       {...props}
     >
-      <Box className={buttonContentVariants({ size, isLoading })}>
-        {typeof children === 'string' ? (
-          // 글자 폭에 딱 맞춘 칸은 Android 큰 글꼴에서 마지막 글자가 잘려 버튼 폭을 모두 쓴다
-          <ButtonLabel className="grow">{children}</ButtonLabel>
-        ) : (
-          children
-        )}
+      <Box className={buttonContentVariants({ size, isLoading, isTextOnly })}>
+        {isTextOnly ? <ButtonLabel>{children}</ButtonLabel> : children}
       </Box>
       {isLoading && (
         <Box className="absolute inset-0 items-center justify-center">

@@ -5,7 +5,7 @@ import { useOverlay } from './use-overlay';
 
 export type OpenSheetOptions = Pick<
   ComponentProps<typeof ModalBottomSheet>,
-  'hasFixedHeader' | 'onCloseStart'
+  'hasFixedHeader' | 'onFocusReturn'
 >;
 
 interface OpenSheetAnswerOptions<T> extends OpenSheetOptions {
@@ -21,17 +21,14 @@ export function useOpenSheet() {
 
   return <T = void,>(
     render: (close: (value?: T) => void) => ReactNode,
-    { footer, dismissedValue, onCloseStart, ...sheetOptions }: OpenSheetAnswerOptions<T> = {},
+    { footer, dismissedValue, ...sheetOptions }: OpenSheetAnswerOptions<T> = {},
   ): Promise<T | undefined> =>
     overlay.openAsync<T | undefined>(
       ({ isOpen, close, unmount }) => (
         <ModalBottomSheet
           {...sheetOptions}
           isOpen={isOpen}
-          onCloseStart={() => {
-            onCloseStart?.();
-            close(dismissedValue);
-          }}
+          onCloseStart={() => close(dismissedValue)}
           onOpenChange={unmount}
           footer={footer?.(close)}
         >

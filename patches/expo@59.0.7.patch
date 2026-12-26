@@ -1,0 +1,24 @@
+diff --git a/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt b/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
+index 5b3669338d5ecd89b19f767f6097afe9c16fce46..8d3d91f1474a579b26e6049792dc418c8fdc1dab 100644
+--- a/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
++++ b/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
+@@ -302,8 +302,19 @@ class ReactActivityDelegateWrapper(
+ 
+   override fun onNewIntent(intent: Intent?): Boolean {
+     if (!loadAppReady.isCompleted) {
++      // Android hands the tapped link or notification here right after it restores a killed app.
++      // Keep the link for Linking.getInitialURL(), and pass the intent on once the app is loaded.
++      intent?.let { activity.intent = it }
++      launchLifecycleScopeWithLock {
++        loadAppReady.await()
++        dispatchNewIntent(intent)
++      }
+       return false
+     }
++    return dispatchNewIntent(intent)
++  }
++
++  private fun dispatchNewIntent(intent: Intent?): Boolean {
+     val listenerResult = reactActivityLifecycleListeners
+       .map { it.onNewIntent(intent) }
+       .fold(false) { accu, current -> accu || current }

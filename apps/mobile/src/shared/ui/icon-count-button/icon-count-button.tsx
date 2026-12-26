@@ -41,7 +41,7 @@ export function IconCountButton({
       {...props}
       hitSlop={hitSlop}
       className={cn(
-        'min-h-11 min-w-11 flex-row items-center justify-center gap-1 px-2 py-1.5',
+        'min-h-11 min-w-11 flex-row items-center justify-end gap-1 px-2 py-1.5',
         className,
       )}
     >

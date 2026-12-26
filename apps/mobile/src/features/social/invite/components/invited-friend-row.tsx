@@ -20,7 +20,7 @@ const CHECK_ICON_SIZE = 18;
 
 interface InvitedFriendRowProps extends Omit<
   ComponentProps<typeof UserList.Item>,
-  'displayName' | 'subtitle' | 'userTag' | 'profileImage' | 'actions'
+  'displayName' | 'subtitle' | 'userTag' | 'profileImage' | 'actions' | 'right'
 > {
   friend: InvitedFriend;
   /** 목록이 한 번 읽은 지금으로 정한 값 둘. 줄마다 시각을 구독하지 않는다 */
@@ -38,9 +38,10 @@ export function InvitedFriendRow({
   const { t } = useTranslation('invite');
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
+  const pawPrintState = InvitedFriendPolicy.getPawPrintState(friend);
   const expiredLabel = t('friendList.expired', { days: INVITE_QUALIFICATION.EXPIRE_AFTER_DAYS });
 
-  const status = match(InvitedFriendPolicy.getPawPrintState(friend))
+  const status = match(pawPrintState)
     .with('stamped', () =>
       formatYearAwareDateLabel(friend.qualifiedAt ?? friend.joinedAt, todayKey, dateFormatContext),
     )
@@ -70,16 +71,13 @@ export function InvitedFriendRow({
       userTag={friend.userTag}
       subtitle={status ?? undefined}
       profileImage={friend.profileImage}
-      actions={match(InvitedFriendPolicy.getPawPrintState(friend))
-        .with('stamped', () => <StampedMark />)
-        // 친구가 아니거나 오늘 할 일이 있으면 재촉할 일이 없어 버튼을 두지 않는다
-        .with('waiting', () =>
-          nudgeState === 'UNAVAILABLE' ? undefined : (
-            <NudgeButton friend={friend} state={nudgeState} />
-          ),
-        )
-        .with('excluded', 'unknown', () => undefined)
-        .exhaustive()}
+      right={pawPrintState === 'stamped' ? <StampedMark /> : undefined}
+      // 친구가 아니거나 오늘 할 일이 있으면 재촉할 일이 없어 버튼을 두지 않는다
+      actions={
+        pawPrintState === 'waiting' && nudgeState !== 'UNAVAILABLE' ? (
+          <NudgeButton friend={friend} state={nudgeState} />
+        ) : undefined
+      }
       {...props}
     />
   );

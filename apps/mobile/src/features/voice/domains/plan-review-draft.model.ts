@@ -2,33 +2,40 @@ import type { DateKey } from '@src/shared/date/date-key';
 import { z } from 'zod';
 
 import {
-  type PlannedAction,
   PlannedActionPolicy,
-  plannedActionSchema,
   plannedMemoSchema,
+  type PlannedTodo,
   plannedTodoSchema,
 } from './planned-action.model';
-import { type PlanSelection, type VoicePlan, VoicePlanPolicy } from './voice-plan.model';
+import { type PlanSelection, type TodoPlan, VoicePlanPolicy } from './voice-plan.model';
 
 const selectedField = { isSelected: z.boolean() };
 
 export const selectablePlannedTodoSchema = plannedTodoSchema.safeExtend(selectedField);
-
-const selectablePlannedActionSchema = z.discriminatedUnion('type', [
-  selectablePlannedTodoSchema,
-  plannedMemoSchema.extend(selectedField),
-]);
-export type SelectablePlannedAction = z.infer<typeof selectablePlannedActionSchema>;
+export type SelectablePlannedTodo = z.infer<typeof selectablePlannedTodoSchema>;
 
 // 고르는 중인 카드와 서버가 빼고 준 할 일 수. 녹음 초안이 이 모양(`form` 포함) 그대로 기기에 남는다
 export const planReviewDraftSchema = z.object({
   omittedTodoCount: z.int().nonnegative(),
-  form: z.object({ actions: z.array(selectablePlannedActionSchema) }),
+  form: z.object({ actions: z.array(selectablePlannedTodoSchema) }),
 });
 export type PlanReviewDraft = z.infer<typeof planReviewDraftSchema>;
 
+/** 기기에 남은 초안. 1.19.0까지의 초안에는 메모 카드가 섞여 있다 */
+export const savedPlanReviewDraftSchema = planReviewDraftSchema.extend({
+  form: z.object({
+    actions: z.array(
+      z.discriminatedUnion('type', [
+        selectablePlannedTodoSchema,
+        plannedMemoSchema.extend(selectedField),
+      ]),
+    ),
+  }),
+});
+export type SavedPlanReviewDraft = z.infer<typeof savedPlanReviewDraftSchema>;
+
 /** 서버가 준 계획으로 고르기를 시작한다. 이미 있는 할 일만 꺼 둔다 */
-export function createPlanReviewDraft(plan: VoicePlan): PlanReviewDraft {
+export function createPlanReviewDraft(plan: TodoPlan): PlanReviewDraft {
   const selection = VoicePlanPolicy.getDefaultSelection(plan);
 
   return {
@@ -44,9 +51,9 @@ export function createPlanReviewDraft(plan: VoicePlan): PlanReviewDraft {
 
 /** 기기에 남긴 초안의 카드로 저장에 쓸 계획을 다시 만든다. 어느 화면의 계획인지는 부르는 쪽이 안다 */
 export function createDraftVoicePlan(
-  { planId, source }: Pick<VoicePlan, 'planId' | 'source'>,
+  { planId, source }: Pick<TodoPlan, 'planId' | 'source'>,
   draft: PlanReviewDraft,
-): VoicePlan {
+): TodoPlan {
   return {
     planId,
     source,
@@ -57,20 +64,22 @@ export function createDraftVoicePlan(
 
 export const PlanReviewDraftPolicy = {
   /** 메모 카드뿐이면 할 일 하나로 읽으므로 하나로 센다 */
-  getTodoCount(draft: PlanReviewDraft): number {
+  getTodoCount(draft: SavedPlanReviewDraft): number {
     const todoCount = draft.form.actions.filter((action) =>
       PlannedActionPolicy.isTodoAction(action),
     ).length;
     return todoCount === 0 && this.hasMemo(draft) ? 1 : todoCount;
   },
 
-  hasMemo(draft: PlanReviewDraft): boolean {
+  hasMemo(draft: SavedPlanReviewDraft): boolean {
     return draft.form.actions.some((action) => !PlannedActionPolicy.isTodoAction(action));
   },
 
   /** 메모 카드는 빼고, 메모 카드뿐이면 말한 것이 사라지지 않게 할 일 하나로 바꾼다 */
-  withoutMemos(draft: PlanReviewDraft, startDate: DateKey): PlanReviewDraft {
-    const todos = draft.form.actions.filter(({ type }) => type === 'create-todo');
+  withoutMemos(draft: SavedPlanReviewDraft, startDate: DateKey): PlanReviewDraft {
+    const todos = draft.form.actions.flatMap((action) =>
+      action.type === 'create-todo' ? [action] : [],
+    );
     const [memo] = draft.form.actions;
     const actions =
       todos.length === 0 && memo != null
@@ -81,15 +90,13 @@ export const PlanReviewDraftPolicy = {
 
   /** 지난 날짜가 된 할 일은 날짜를 그대로 두고 꺼 둔다. 되풀이하는 할 일은 앞으로도 남아 있다 */
   withPastTodosDeselected(draft: PlanReviewDraft, today: DateKey): PlanReviewDraft {
-    const isPast = (action: SelectablePlannedAction) =>
-      action.type === 'create-todo' &&
-      action.repeat == null &&
-      (action.endDate ?? action.startDate) < today;
+    const isPast = (todo: SelectablePlannedTodo) =>
+      todo.repeat == null && (todo.endDate ?? todo.startDate) < today;
     return {
       ...draft,
       form: {
-        actions: draft.form.actions.map((action) =>
-          isPast(action) ? { ...action, isSelected: false } : action,
+        actions: draft.form.actions.map((todo) =>
+          isPast(todo) ? { ...todo, isSelected: false } : todo,
         ),
       },
     };
@@ -100,23 +107,20 @@ export const PlanReviewDraftPolicy = {
     return {
       ...draft,
       form: {
-        actions: draft.form.actions.map((action) =>
-          action.type === 'create-todo' &&
-          PlannedActionPolicy.isCategoryMissing(action, categoryIds)
-            ? { ...action, categoryId: null }
-            : action,
+        actions: draft.form.actions.map((todo) =>
+          PlannedActionPolicy.isCategoryMissing(todo, categoryIds)
+            ? { ...todo, categoryId: null }
+            : todo,
         ),
       },
     };
   },
 
-  getPlannedActions(actions: readonly SelectablePlannedAction[]): PlannedAction[] {
-    return actions.map(({ isSelected: _isSelected, ...action }) =>
-      plannedActionSchema.parse(action),
-    );
+  getPlannedActions(actions: readonly SelectablePlannedTodo[]): PlannedTodo[] {
+    return actions.map(({ isSelected: _isSelected, ...todo }) => plannedTodoSchema.parse(todo));
   },
 
-  getSelection(actions: readonly SelectablePlannedAction[]): PlanSelection {
+  getSelection(actions: readonly SelectablePlannedTodo[]): PlanSelection {
     return Object.fromEntries(actions.map((action) => [action.actionId, action.isSelected]));
   },
 };

@@ -1,26 +1,28 @@
-import { useDeviceTraits } from '@src/bootstrap/providers/di-context';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
+import { useShownHeaderHeight } from '@src/shared/hooks/use-shown-header-height';
 import { AUTOMATIC_SCROLL_EDGES, Box, StyledSafeAreaView } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useQueryClient } from '@tanstack/react-query';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { type PropsWithChildren } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Canvas, LinearGradient, Mask, mix, Rect, vec } from 'react-native-skia';
 import { useUniwind } from 'uniwind';
 
+import { useIsWeatherSkyShown } from '../hooks/use-is-weather-sky-shown';
 import { useWeatherScene } from '../hooks/use-weather-scene';
 import { refreshWeather } from '../queries/weather-cache';
 import { ScrimLayer } from './weather-scene-canvas/scrim-layer';
 import { SkyGradientLayer } from './weather-scene-canvas/sky-gradient-layer';
+import { WeatherSkyTheme } from './weather-sky-theme';
 
 /** 마지막 카드 아래 여백. 안전 영역에 더한다 */
 const SCREEN_BOTTOM_PADDING = 24;
-/** 헤더 아래로 페이드가 이어지는 길이 */
-const TOP_FADE_EXTENT = 40;
 const IS_IOS = process.env.EXPO_OS === 'ios';
-/** 상태 표시줄 아래부터 끝까지 ease-out으로 옅어져 경계선이 생기지 않게 한다. */
+/** 헤더 끝에서 옅어지는 길이. 헤더가 이보다 낮은 iPhone Duo의 옆 레일 자세에서는 맨 위부터 옅어진다 */
+const TOP_FADE_HEIGHT = 40;
+/** ease-out으로 옅어져 경계선이 생기지 않는다 */
 const FADE_STOPS = [
   [0, 1],
   [0.35, 0.72],
@@ -37,9 +39,9 @@ export function WeatherScrollView({
   bottomPadding = SCREEN_BOTTOM_PADDING,
 }: WeatherScrollViewProps) {
   const queryClient = useQueryClient();
-  const { hasSystemScrollEdgeEffect } = useDeviceTraits();
-  const headerHeight = useHeaderHeight();
+  const headerHeight = useShownHeaderHeight();
   const insets = useSafeAreaInsets();
+  const isSkyShown = useIsWeatherSkyShown();
   const [isRefreshing, refresh] = useRefresh(() => refreshWeather(queryClient));
 
   return (
@@ -53,18 +55,18 @@ export function WeatherScrollView({
         }}
         refreshControl={
           <RefreshControl
-            tintColorClassName="accent-on-sky"
+            tintColorClassName={cn('accent-muted', isSkyShown && 'accent-on-sky')}
             progressViewOffset={IS_IOS ? undefined : headerHeight}
             refreshing={isRefreshing}
             onRefresh={refresh}
           />
         }
       >
-        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>{children}</StyledSafeAreaView>
+        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
+          <WeatherSkyTheme>{children}</WeatherSkyTheme>
+        </StyledSafeAreaView>
       </ScrollView>
-      {!hasSystemScrollEdgeEffect && (
-        <TopFade solidHeight={insets.top} height={headerHeight + TOP_FADE_EXTENT} />
-      )}
+      {isSkyShown && <TopFade height={headerHeight} />}
     </Box>
   );
 }
@@ -72,7 +74,7 @@ export function WeatherScrollView({
 /** 헤더 아래부터 홈 인디케이터 위까지 보이는 높이를 채워 안내가 그 가운데에 놓인다. 당겨서 새로고침은 그대로 쓴다 */
 function WeatherScrollViewStatus({ children }: PropsWithChildren) {
   const window = useAppWindow();
-  const headerHeight = useHeaderHeight();
+  const headerHeight = useShownHeaderHeight();
   const insets = useSafeAreaInsets();
 
   return (
@@ -85,17 +87,13 @@ function WeatherScrollViewStatus({ children }: PropsWithChildren) {
 }
 WeatherScrollView.Status = WeatherScrollViewStatus;
 
-interface TopFadeProps {
-  /** 끝까지 불투명하게 덮을 높이(상태 표시줄) */
-  solidHeight: number;
-  height: number;
-}
-
-/** 배경과 같은 하늘·스크림 레이어를 창 크기로 그리고 위쪽만 남겨 이음매가 보이지 않게 한다 */
-function TopFade({ solidHeight, height }: TopFadeProps) {
+/** 배경과 같은 하늘·스크림 레이어를 창 크기로 그리고 위쪽만 남겨 이음매가 보이지 않게 한다. 헤더 바로 아래 첫 줄은 덮지 않는다 */
+function TopFade({ height }: { height: number }) {
   const scene = useWeatherScene();
   const window = useAppWindow();
   const { theme } = useUniwind();
+  // 화면 안에서 읽는 안전 영역에는 헤더가 이미 들어 있어 상태 표시줄 높이로 쓸 수 없다
+  const solidHeight = Math.max(0, height - TOP_FADE_HEIGHT);
 
   return (
     <Box pointerEvents="none" className="absolute inset-x-0 top-0" style={{ height }}>

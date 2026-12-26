@@ -20,6 +20,7 @@ import {
   ThreadLine,
   useAppToast,
   VStack,
+  CommentIllustration,
 } from '@src/shared/ui';
 import { formatCompactCount } from '@src/shared/utils/number-format';
 import { useInfiniteQuery, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
@@ -161,7 +162,13 @@ export function TodoCommentThreadList({ header, ...props }: TodoCommentThreadLis
           )}
         </>
       }
-      ListEmptyComponent={<Result placement="inline" title={t('list.emptyDescription')} />}
+      ListEmptyComponent={
+        <Result
+          icon={<CommentIllustration size="block" />}
+          placement="inline"
+          title={t('list.emptyDescription')}
+        />
+      }
       hasNextPage={threadsQuery.hasNextPage}
       isFetchingNextPage={threadsQuery.isFetchingNextPage}
       isFetchNextPageError={threadsQuery.isFetchNextPageError}

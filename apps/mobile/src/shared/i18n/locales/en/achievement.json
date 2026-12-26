@@ -23,6 +23,10 @@
     "eyebrow": "WEEKLY BADGE",
     "weekWithPeriod": "{{weekLabel}} ({{period}})"
   },
+  "notFound": {
+    "title": "No badge for this week",
+    "backToList": "Go to badges"
+  },
   "list": {
     "sectionTitle": "History",
     "emptyTitle": "Complete this week's to-dos\nand your first badge will appear here",
@@ -30,7 +34,8 @@
     "emptyRecordTitle": "Collect badges to build your history",
     "periodWithCompletedRatio": "{{period}} · {{completed}}/{{total}} done",
     "openCertificate": "View certificate",
-    "shareCertificate": "View and share certificate"
+    "shareCertificate": "View and share certificate",
+    "emptyRecordDescription": "Your weekly completed to-dos are recorded here"
   },
   "yearBar": {
     "previousYear": "Previous year",

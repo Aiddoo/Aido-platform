@@ -48,7 +48,7 @@ new file mode 100644
 index 0000000..50f4a1d
 --- /dev/null
 +++ b/android/src/main/java/expo/modules.quickactions/AppIconCleanupListener.kt
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,100 @@
 +package expo.modules.quickactions
 +
 +import android.app.Activity
@@ -61,7 +61,9 @@ index 0000000..50f4a1d
 +import expo.modules.core.interfaces.ApplicationLifecycleListener
 +import java.util.concurrent.Executors
 +
-+private const val BACKGROUND_CHECK_DELAY_MS = 500L
++private const val FIRST_CHECK_DELAY_MS = 500L
++private const val RECHECK_INTERVAL_MS = 1_000L
++private const val MAX_CHECKS = 30
 +
 +/** Leaves one launcher icon: what is safe when an activity opens, the rest once the app is left. */
 +class AppIconCleanupListener : ApplicationLifecycleListener, Application.ActivityLifecycleCallbacks {
@@ -69,10 +71,27 @@ index 0000000..50f4a1d
 +  private val executor = Executors.newSingleThreadExecutor()
 +  private lateinit var application: Application
 +
-+  private val cleanUpIfLeft = Runnable {
-+    runSafely {
-+      if (isLeft()) {
-+        AppIconComponents(application).disableOthers(isOnScreen = false)
++  /** Only touched on the main thread. */
++  private var checksLeft = 0
++
++  /**
++   * The launcher can stay bound to a home screen widget for several seconds after the app is left,
++   * so keep checking. The interval has to be shorter than the time Android waits before it freezes
++   * a cached process.
++   */
++  private val cleanUpOnceLeft = object : Runnable {
++    override fun run() {
++      if (checksLeft == 0) {
++        return
++      }
++      checksLeft -= 1
++      runSafely {
++        val components = AppIconComponents(application)
++        when {
++          !components.hasOthers() -> Unit
++          isLeft() -> components.disableOthers(isOnScreen = false)
++          else -> handler.postDelayed(this, RECHECK_INTERVAL_MS)
++        }
 +      }
 +    }
 +  }
@@ -87,12 +106,14 @@ index 0000000..50f4a1d
 +  }
 +
 +  override fun onActivityStarted(activity: Activity) {
-+    handler.removeCallbacks(cleanUpIfLeft)
++    handler.removeCallbacks(cleanUpOnceLeft)
++    checksLeft = 0
 +  }
 +
 +  override fun onActivityStopped(activity: Activity) {
-+    handler.removeCallbacks(cleanUpIfLeft)
-+    handler.postDelayed(cleanUpIfLeft, BACKGROUND_CHECK_DELAY_MS)
++    handler.removeCallbacks(cleanUpOnceLeft)
++    checksLeft = MAX_CHECKS
++    handler.postDelayed(cleanUpOnceLeft, FIRST_CHECK_DELAY_MS)
 +  }
 +
 +  override fun onActivityResumed(activity: Activity) = Unit
@@ -133,7 +154,7 @@ new file mode 100644
 index 0000000..0ce1027
 --- /dev/null
 +++ b/android/src/main/java/expo/modules.quickactions/AppIconComponents.kt
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,102 @@
 +package expo.modules.quickactions
 +
 +import android.app.ActivityManager
@@ -184,6 +205,8 @@ index 0000000..0ce1027
 +    val chosen = resolveChosen(getEnabled())
 +    if (chosen == mainActivity) "Default" else chosen.removePrefix(mainActivity + ICON_PREFIX)
 +  }
++
++  fun hasOthers(): Boolean = synchronized(lock) { getEnabled().size > 1 }
 +
 +  fun disableOthers(isOnScreen: Boolean) = synchronized(lock) {
 +    val enabled = getEnabled()

@@ -1,45 +1,12 @@
+import { createDateKey } from '@src/testing/date-key';
+
 import { createSpokenVoiceNote, createVoiceNoteDigest } from '../__tests__/voice-note.fixtures';
+import { createPlannedMemo, createPlannedTodo, createTodoPlan } from '../__tests__/voice.fixtures';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import { VoiceNotePolicy } from '../domains/voice-note.model';
-import { voicePlanSchema } from '../domains/voice-plan.model';
 import { voiceNoteDraftSchema } from './voice-note-draft.schema';
 
-const createPlannedTodo = (actionId: string, title: string) => ({
-  type: 'create-todo',
-  actionId,
-  title,
-  startDate: '2026-11-05',
-  endDate: null,
-  scheduledTime: null,
-  repeat: null,
-  visibility: null,
-  items: [],
-  categoryId: null,
-  duplicateOfTodoId: null,
-});
-
 describe('voiceNoteDraftSchema', () => {
-  const plan = voicePlanSchema.parse({
-    planId: 'draft-1',
-    source: 'voice-note',
-    omittedTodoCount: 0,
-    actions: [
-      {
-        type: 'create-todo',
-        actionId: 'a1',
-        title: '시안 받기',
-        startDate: '2026-11-06',
-        endDate: null,
-        scheduledTime: null,
-        repeat: null,
-        visibility: null,
-        items: [],
-        categoryId: 1,
-        duplicateOfTodoId: null,
-      },
-    ],
-  });
-
   it('저장한 순간은 ISO 문자열로 남고 읽으면 Date로 돌아온다', () => {
     // Given
     const note = createSpokenVoiceNote({ digest: createVoiceNoteDigest() });
@@ -55,9 +22,8 @@ describe('voiceNoteDraftSchema', () => {
 
   it('고친 카드까지 저장했다가 달력 날짜를 그대로 되살린다', () => {
     // Given
-    const note = createSpokenVoiceNote({
-      planDraft: createPlanReviewDraft(plan),
-    });
+    const plan = createTodoPlan(createPlannedTodo({ startDate: createDateKey('2026-11-06') }));
+    const note = createSpokenVoiceNote({ planDraft: createPlanReviewDraft(plan) });
 
     // When
     const stored = JSON.parse(JSON.stringify(voiceNoteDraftSchema.encode(note)));
@@ -83,12 +49,13 @@ describe('voiceNoteDraftSchema', () => {
 
   it('저장된 초안에 제목이 빈 카드가 있어도 나머지 카드를 살리고 못 살린 수를 남긴다', () => {
     // Given
-    const plan = voicePlanSchema.parse({
-      planId: 'draft-1',
-      source: 'voice-note',
+    const plan = {
+      ...createTodoPlan(
+        createPlannedTodo({ actionId: 'todo-1', title: '운동' }),
+        createPlannedTodo({ actionId: 'todo-2', title: '장보기' }),
+      ),
       omittedTodoCount: 1,
-      actions: [createPlannedTodo('todo-1', '운동'), createPlannedTodo('todo-2', '장보기')],
-    });
+    };
     const note = VoiceNotePolicy.withPlanDraft(
       createSpokenVoiceNote(),
       createPlanReviewDraft(plan),
@@ -103,5 +70,20 @@ describe('voiceNoteDraftSchema', () => {
     expect(restored.planDraft?.form.actions.map(({ title }) => title)).toEqual(['장보기']);
     expect(restored.planDraft?.omittedTodoCount).toBe(2);
     expect(VoiceNotePolicy.hasEmptyPlan(restored)).toBe(false);
+  });
+
+  it('1.19.0에서 저장한 메모 카드도 그대로 읽는다', () => {
+    // Given
+    const memo = { ...createPlannedMemo(), isSelected: true };
+    const stored = {
+      ...JSON.parse(JSON.stringify(voiceNoteDraftSchema.encode(createSpokenVoiceNote()))),
+      planDraft: { omittedTodoCount: 0, form: { actions: [memo] } },
+    };
+
+    // When
+    const restored = voiceNoteDraftSchema.decode(stored);
+
+    // Then
+    expect(restored.planDraft?.form.actions).toEqual([memo]);
   });
 });

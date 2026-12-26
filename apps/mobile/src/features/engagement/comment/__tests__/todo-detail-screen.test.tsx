@@ -100,6 +100,12 @@ interface RenderTodoDetailOptions {
   appLifecycle?: ReturnType<typeof createAppLifecycleGatewayStub>;
 }
 
+const THREAD_ITEM = {
+  comment: COMMENT_DTO,
+  previewReply: null,
+  replySummary: { totalCount: 0, hiddenCount: 0, participantAuthors: [] },
+};
+
 async function renderTodoDetail({
   details,
   threadItems,
@@ -130,13 +136,7 @@ async function renderTodoDetail({
       return ok(createTodoListResponseDto({ items: listItems }));
     }
     return ok({
-      items: threadItems ?? [
-        {
-          comment: COMMENT_DTO,
-          previewReply: null,
-          replySummary: { totalCount: 0, hiddenCount: 0, participantAuthors: [] },
-        },
-      ],
+      items: threadItems ?? [THREAD_ITEM],
       pagination: PAGINATION,
       anchor: null,
     });
@@ -172,6 +172,28 @@ function getHeaderBack(label: string) {
 }
 
 describe('TodoDetailRoute', () => {
+  it('내 할 일이면 헤더의 더보기가 할 일 메뉴를 연다', async () => {
+    // Given
+    await renderTodoDetail();
+
+    // When
+    await fireEvent.press(await screen.findByRole('button', { name: '더 보기' }));
+
+    // Then
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/todo/[todoId]/actions',
+      params: { todoId: TODO_ID, date: expect.any(String) },
+    });
+  });
+
+  it('친구의 할 일이면 헤더에 할 일 메뉴가 없다', async () => {
+    // When
+    await renderTodoDetail({ details: FRIEND_DETAILS });
+
+    // Then
+    expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull();
+  });
+
   describe('할 일 상세 입력창과 키보드', () => {
     it('입력창은 키보드가 열린 채 첫 탭에 보내기가 눌리고 제스처 영역과 같은 id를 쓴다', async () => {
       // Given
@@ -457,10 +479,12 @@ describe('TodoDetailRoute', () => {
   describe('답글 대상이 사라진 때', () => {
     it('답을 쓰는 사이 그 댓글이 지워지면 까닭을 알리고 쓴 글을 새 댓글로 남긴다', async () => {
       // Given
-      const { httpClient } = await renderTodoDetail();
+      const threadItems = [THREAD_ITEM];
+      const { httpClient } = await renderTodoDetail({ threadItems });
       httpClient.post.mockResolvedValue(
         fail(createApiError(ErrorCode.TODO_0833, { message: '삭제된 댓글' })),
       );
+      threadItems.length = 0;
       await fireEvent.press(screen.getByTestId(`todo-comment-reply-${COMMENT_ID}`));
       await screen.findByTestId('todo-comment-composer-target');
       await fireEvent.changeText(screen.getByTestId('todo-comment-input-0'), '힘내!');

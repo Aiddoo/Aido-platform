@@ -1,12 +1,11 @@
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useState } from 'react';
 import type { LayoutChangeEvent, ViewStyle } from 'react-native';
+import { useReservedRegions } from 'react-native-reserved-regions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SHEET_CONTENT_PADDING } from './bottom-sheet.constants';
-
-/** 접은 iPhone Duo의 세로 상태 표시(시계·연결)가 끝나는 높이 */
-const STATUS_RAIL_BOTTOM = 160;
+import { useKeyboardTop } from './use-keyboard-top';
 
 interface SheetRailInset {
   bodyStyle: ViewStyle | null;
@@ -21,15 +20,26 @@ interface SheetRailInset {
 export function useSheetRailInset(): SheetRailInset {
   const window = useAppWindow();
   const insets = useSafeAreaInsets();
+  const reservedRegions = useReservedRegions();
+  const keyboardTop = useKeyboardTop() ?? window.height;
   const [content, setContent] = useState({ width: 0, height: 0 });
   const [footerHeight, setFooterHeight] = useState(0);
 
   const sideGap = (window.width - content.width) / 2;
-  const sheetTop = window.height - content.height - footerHeight - insets.bottom - sideGap;
+  // 키보드가 뜨면 시트가 그 위로 올라간다
+  const sheetBottom = Math.min(keyboardTop, window.height - insets.bottom - sideGap);
+  const sheetTop = sheetBottom - content.height - footerHeight;
+
+  const statusBottom = Math.max(
+    0,
+    ...reservedRegions
+      .filter(({ kind }) => kind === 'occlusion')
+      .map(({ frame }) => frame.y + frame.height),
+  );
 
   return {
     bodyStyle:
-      content.height > 0 && sheetTop < STATUS_RAIL_BOTTOM
+      content.height > 0 && sheetTop < statusBottom
         ? {
             paddingLeft: Math.max(SHEET_CONTENT_PADDING, insets.left - sideGap),
             paddingRight: Math.max(SHEET_CONTENT_PADDING, insets.right - sideGap),

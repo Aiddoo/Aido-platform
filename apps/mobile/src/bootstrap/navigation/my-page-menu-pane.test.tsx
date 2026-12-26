@@ -1,6 +1,7 @@
 import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { createMemoDto, createMemoListDto } from '@src/features/notes/memo/__tests__/memo.fixtures';
 import { createInviteDto } from '@src/features/social/invite/__tests__/invite.fixtures';
@@ -163,6 +164,27 @@ describe('MyPageMenuPane', () => {
       );
     },
   );
+
+  it('결제가 확인되지 않은 회원은 구독 관리 줄에서 결제를 확인하라고 안내한다', async () => {
+    // Given
+    const responses: Record<string, unknown> = {
+      'v1/auth/me': PREMIUM_ME_EXAMPLES.billingGrace,
+      'v1/entitlements': createEntitlementSnapshotDto({ tier: 'PREMIUM' }),
+    };
+    const httpClient = createHttpClientStub();
+    // 다른 칸의 조회는 이 테스트와 상관없어 받는 중으로 둔다
+    httpClient.get.mockImplementation((path) =>
+      path in responses
+        ? Promise.resolve(ok(responses[path]))
+        : new Promise<never>(() => undefined),
+    );
+
+    // When
+    await renderMenu(createTestDi({ ports: { httpClient } }));
+
+    // Then
+    expect(await screen.findByText('결제를 확인해주세요')).toBeOnTheScreen();
+  });
 
   describe('캘린더 일정 가져오기 줄의 진행 중 조회', () => {
     it('메뉴를 처음 그리면 한 번 묻는다', async () => {

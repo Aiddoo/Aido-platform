@@ -54,7 +54,6 @@ import { AppIconService } from '@src/features/device/app-icon/services/app-icon.
 import { createCoachmarkRepository } from '@src/features/device/coachmark/repositories/coachmark.repository';
 import { createStoreReviewRepository } from '@src/features/device/store-review/repositories/store-review.repository';
 import { StoreReviewService } from '@src/features/device/store-review/services/store-review.service';
-import { createWidgetNavigationRepository } from '@src/features/device/widget/repositories/widget-navigation.repository';
 import {
   type WidgetBridge,
   WidgetSyncService,
@@ -187,9 +186,7 @@ export interface AppContainerPorts {
   /** 녹음 파일(기기 밖으로 나가지 않는다)과 다른 앱에 건넬 글 */
   localFileSystem: LocalFileSystem;
   widgetBridge: WidgetBridge;
-  /** 위젯 진입 명령과 위젯만 깨어난 프로세스의 실패 기록 */
-  widgetStorage: ObservableSyncStorage;
-  /** 앱과 위젯이 함께 읽는 기기 저장소. 키별 구독과 키 목록을 준다 */
+  /** 기기 저장소. 키별 구독과 키 목록을 준다 */
   syncStorage: ObservableSyncStorage & Pick<EnumerableSyncStorage, 'keys'>;
   /** 로그아웃 때 비우는 암호화 저장소. 초안, 녹음 초안, 계정 범위 저장 값이 함께 쓴다 */
   draftStorage: EnumerableSyncStorage & ObservableSyncStorage;
@@ -516,8 +513,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     whatsNewCampaignApi: new WhatsNewCampaignApi(ports.jsonFetcher),
     whatsNewRepository,
 
-    widgetSyncService: new WidgetSyncService(ports.widgetBridge, ports.widgetStorage),
-    widgetNavigationRepository: createWidgetNavigationRepository(ports.widgetStorage),
+    widgetSyncService: new WidgetSyncService(ports.widgetBridge),
 
     todoImportApi,
     todoImportUploadSession: new TodoImportUploadSession({

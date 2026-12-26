@@ -14,7 +14,6 @@ import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
   BadgeDuoIcon,
   BellDuoIcon,
-  Button,
   ChecklistDuoIcon,
   CrownDuoIcon,
   FriendsDuoIcon,
@@ -33,6 +32,7 @@ import {
   TextSkeleton,
   VoiceDuoIcon,
   WeatherDuoIcon,
+  NotificationIllustration,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import { useQueryClient, useSuspenseInfiniteQuery, useMutation } from '@tanstack/react-query';
@@ -263,9 +263,10 @@ function NotificationListEmpty() {
 
   return (
     <Result
+      icon={<NotificationIllustration />}
       offsetTop={PILL_TABS_HEIGHT}
       title={t('list.empty')}
-      button={<Button onPress={() => navigate(href)}>{label}</Button>}
+      button={<Result.Button onPress={() => navigate(href)}>{label}</Result.Button>}
     />
   );
 }

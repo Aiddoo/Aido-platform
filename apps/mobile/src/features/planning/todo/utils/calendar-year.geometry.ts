@@ -41,8 +41,21 @@ const DAY_WAVE = {
   strokeRatio: 0.085,
   halfWaves: 5,
 } as const;
+/** 숫자가 이보다 작으면 읽히지 않아 점으로 줄인다 */
+const MIN_NUMBER_SIZE = 4;
+const DAY_DOT_RADIUS_RATIO = 0.1;
+
+/** 줄여 그린 한 해. 자리의 모양에 맞춰 칸이 가장 커지는 열 수를 고른다. 나머지는 하루 칸 폭에 대한 비율이다 */
+const OVERVIEW = {
+  columnCounts: [3, 4, 6],
+  columnGapRatio: 1.2,
+  rowHeightRatio: 1.3,
+  monthGapRatio: 0.8,
+} as const;
 
 export interface CalendarYearLayout {
+  /** 열두 달의 왼쪽 여백 */
+  paddingX: number;
   columnCount: number;
   monthWidth: number;
   monthHeight: number;
@@ -77,6 +90,7 @@ export function getCalendarYearLayout({
   const monthsHeight = monthHeight * (MONTHS_PER_YEAR / count);
 
   return {
+    paddingX: PADDING_X,
     columnCount: count,
     monthWidth,
     monthHeight,
@@ -89,11 +103,60 @@ export function getCalendarYearLayout({
   };
 }
 
-export function getMonthOrigin(layout: CalendarYearLayout, monthIndex: number): MarkPoint {
-  const { columnCount, monthWidth, columnGap, monthHeight } = layout;
+interface CalendarYearOverviewLayoutInput {
+  width: number;
+  height: number;
+  /** 달 이름이 쓰는 높이. 이름이 없으면 0이다 */
+  headHeight: number;
+}
+
+/** 열두 달이 주어진 자리 안에 모두 드는 배치. 남는 폭은 양옆으로 나눈다 */
+export function getCalendarYearOverviewLayout({
+  width,
+  height,
+  headHeight,
+}: CalendarYearOverviewLayoutInput): CalendarYearLayout {
+  const { columnGapRatio, rowHeightRatio, monthGapRatio } = OVERVIEW;
+  const { columnCount, cellsAcross, cellWidth } = OVERVIEW.columnCounts
+    .map((count) => {
+      const rowCount = MONTHS_PER_YEAR / count;
+      const cellsAcross = count * DAYS_PER_WEEK + (count - 1) * columnGapRatio;
+      const cellsDown =
+        rowCount * WEEKS_PER_MONTH_CELL * rowHeightRatio + (rowCount - 1) * monthGapRatio;
+      return {
+        columnCount: count,
+        cellsAcross,
+        cellWidth: Math.max(
+          0,
+          Math.min(width / cellsAcross, (height - rowCount * headHeight) / cellsDown),
+        ),
+      };
+    })
+    .reduce((widest, candidate) => (widest.cellWidth < candidate.cellWidth ? candidate : widest));
+  const rowHeight = cellWidth * rowHeightRatio;
+  const monthGap = cellWidth * monthGapRatio;
+  const monthHeight = headHeight + WEEKS_PER_MONTH_CELL * rowHeight + monthGap;
+  const monthsHeight = monthHeight * (MONTHS_PER_YEAR / columnCount) - monthGap;
 
   return {
-    x: PADDING_X + (monthIndex % columnCount) * (monthWidth + columnGap),
+    paddingX: (width - cellWidth * cellsAcross) / 2,
+    columnCount,
+    monthWidth: cellWidth * DAYS_PER_WEEK,
+    monthHeight,
+    columnGap: cellWidth * columnGapRatio,
+    headHeight,
+    cellWidth,
+    rowHeight,
+    monthsHeight,
+    height: monthsHeight,
+  };
+}
+
+export function getMonthOrigin(layout: CalendarYearLayout, monthIndex: number): MarkPoint {
+  const { paddingX, columnCount, monthWidth, columnGap, monthHeight } = layout;
+
+  return {
+    x: paddingX + (monthIndex % columnCount) * (monthWidth + columnGap),
     y: Math.floor(monthIndex / columnCount) * monthHeight,
   };
 }
@@ -114,6 +177,8 @@ export function getDayCenter(
 
 interface YearDayShapes {
   numberSize: number;
+  /** 숫자 대신 찍는 점. 숫자가 읽히는 칸에는 없다 */
+  dotRadius: number | null;
   circleRadius: number;
   /** `GROOVE_TILT_DEGREES`만큼 기울여 그린다 */
   grooves: readonly MarkCurve[];
@@ -124,8 +189,11 @@ interface YearDayShapes {
 
 /** 하루 칸의 모양. 숫자의 가운데가 (0, 0)이고 365일이 함께 쓴다 */
 export function getYearDayShapes(cellWidth: number): YearDayShapes {
+  const numberSize = cellWidth * DAY_NUMBER_SIZE_RATIO;
+
   return {
-    numberSize: cellWidth * DAY_NUMBER_SIZE_RATIO,
+    numberSize,
+    dotRadius: numberSize < MIN_NUMBER_SIZE ? cellWidth * DAY_DOT_RADIUS_RATIO : null,
     circleRadius: cellWidth * DAY_CIRCLE_RADIUS_RATIO,
     grooves: getBallGrooves(cellWidth * DAY_GROOVE.radiusRatio, DAY_GROOVE.shape),
     grooveWidth: cellWidth * DAY_GROOVE.widthRatio,

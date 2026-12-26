@@ -3,6 +3,7 @@ import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import {
+  type NudgeAvailability,
   NudgeAvailabilityPolicy,
   type NudgeAvailabilityState,
 } from '@src/shared/domains/nudge-availability.model';
@@ -13,7 +14,6 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  Button,
   ChatBubbleIcon,
   HeightReveal,
   HStack,
@@ -21,14 +21,16 @@ import {
   IconCountButton,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
+  RefetchErrorNotice,
   Result,
   Text,
   ThreadLine,
   usePaneSizeClass,
   VStack,
+  TodoIllustration,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
 import { compact } from 'es-toolkit';
 import { Link } from 'expo-router';
 import { type ReactNode, useState } from 'react';
@@ -38,11 +40,9 @@ import type { FriendTodo, FriendTodoCategoryGroup } from '../domains/friend-todo
 import { type SubTodo, SubTodoPolicy } from '../domains/sub-todo.model';
 import { isFriendFeedUnavailableError } from '../domains/todo.error';
 import { useFeedDateKey, useFeedFriendId } from '../hooks/use-feed-params';
-import { useFormatGroupCount } from '../hooks/use-format-group-count';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
 import { useOpenFriendTodoMenu } from '../hooks/use-open-friend-todo-menu';
 import { selectFriendTodoGroups, useGetFriendTodosQueryOptions } from '../queries/todo.queries';
-import { getCompletedTodoIds } from '../utils/todo-group.view-model';
 import { getTodoRowLabel } from '../utils/todo-row.view-model';
 import { formatTodoTime } from '../utils/todo-time.view-model';
 import { SubTodoTrunk } from './sub-todo-trunk';
@@ -54,12 +54,12 @@ const { x, toX, y } = SUB_TODO_THREAD;
 
 interface FriendTodoListProps {
   /** 피드가 친구임을 확인한 사람. route의 friendId는 더는 친구가 아닌 사람일 수 있다 */
-  friend: { id: string };
+  friend: { id: string; remindNudgeAvailability: NudgeAvailability };
   /** 길게 누른 메뉴에서 콕을 고르면 부른다. 찌를 수 있는 할 일에만 그 메뉴가 있다 */
   onNudge: (todo: FriendTodo) => void;
   /** 친구에게 할 일이 없는 오늘 빈 화면에 붙는 행동(독촉 콕 등) */
   emptyAction: ReactNode;
-  /** 줄 끝의 콕 자리. 콕은 위층 기능이라 화면이 그린다 */
+  /** 댓글 버튼 앞의 콕. 콕은 위층 기능이라 화면이 그린다 */
   children: (todo: FriendTodo, nudgeState: NudgeAvailabilityState) => ReactNode;
 }
 
@@ -83,7 +83,12 @@ export function FriendTodoList({ friend, onNudge, emptyAction, children }: Frien
   const hasLinkMenu = process.env.EXPO_OS === 'ios' && paneSizeClass === 'compact';
 
   if (categoryGroups.length === 0) {
-    return <FriendTodoList.Empty action={emptyAction} />;
+    return (
+      <FriendTodoList.Empty
+        canRemind={NudgeAvailabilityPolicy.canNudge(friend.remindNudgeAvailability, now)}
+        action={emptyAction}
+      />
+    );
   }
 
   return (
@@ -91,7 +96,7 @@ export function FriendTodoList({ friend, onNudge, emptyAction, children }: Frien
       {categoryGroups.map((group) => (
         <Box key={group.category.id}>
           <GroupHeader group={group} />
-          <Box className="pl-3">
+          <Box className="pl-4">
             {group.todos.map((todo) => (
               <FriendTodoList.Item
                 key={todo.id}
@@ -108,14 +113,13 @@ export function FriendTodoList({ friend, onNudge, emptyAction, children }: Frien
           </Box>
         </Box>
       ))}
+      <FriendTodoList.RefetchError friend={friend} />
     </VStack>
   );
 }
 
 /** 내 할 일의 카테고리 머리와 같은 자리다. 친구의 것이라 고치거나 더하지 않는다 */
-function GroupHeader({ group: { category, todos } }: { group: FriendTodoCategoryGroup }) {
-  const formatGroupCount = useFormatGroupCount();
-
+function GroupHeader({ group: { category } }: { group: FriendTodoCategoryGroup }) {
   return (
     <HStack
       accessible
@@ -127,14 +131,8 @@ function GroupHeader({ group: { category, todos } }: { group: FriendTodoCategory
       <Box className="size-11 items-center justify-center">
         <CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />
       </Box>
-      <Text size="b1" weight="bold" numberOfLines={1} className="shrink pl-1">
+      <Text size="b1" weight="bold" numberOfLines={1} className="shrink">
         {category.name}
-      </Text>
-      <Text size="b4" weight="semibold" color="muted" className="ml-auto pl-2 tabular-nums">
-        {formatGroupCount({
-          completedCount: getCompletedTodoIds(todos).size,
-          totalCount: todos.length,
-        })}
       </Text>
     </HStack>
   );
@@ -214,6 +212,7 @@ function FriendTodoListItem({
       }
       right={
         <HStack align="center">
+          {children(todo, nudgeState)}
           <IconCountButton
             icon={
               <ChatBubbleIcon
@@ -227,7 +226,6 @@ function FriendTodoListItem({
             accessibilityRole="button"
             accessibilityLabel={t('detail.open')}
           />
-          {children(todo, nudgeState)}
         </HStack>
       }
       onPress={hasSubTodos ? () => setUserExpanded(!isExpanded) : openDetail}
@@ -272,7 +270,7 @@ function FriendSubTodos({ subTodos, color }: { subTodos: readonly SubTodo[]; col
       />
       <TodoRow
         size="sm"
-        className="pl-10"
+        className="pl-8"
         left={<TodoRow.Checkbox size="sm" isSelected={subTodo.completed} color={color} />}
         contents={
           <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
@@ -329,6 +327,18 @@ function FriendTodoListLoading() {
 }
 FriendTodoList.Loading = FriendTodoListLoading;
 
+/** 요청은 목록이 하고 여기서는 결과만 읽는다 */
+function FriendTodoListRefetchError({ friend }: Pick<FriendTodoListProps, 'friend'>) {
+  const [date] = useFeedDateKey();
+  const todos = useQuery({
+    ...useGetFriendTodosQueryOptions({ friendUserId: friend.id, date }),
+    enabled: false,
+  });
+
+  return <RefetchErrorNotice query={todos} className="px-4" />;
+}
+FriendTodoList.RefetchError = FriendTodoListRefetchError;
+
 function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'common']);
   const [_friendId, selectFriend] = useFeedFriendId();
@@ -336,14 +346,15 @@ function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
   if (isFriendFeedUnavailableError(error)) {
     return (
       <Result
+        icon={<TodoIllustration size="block" />}
         testID="friend-feed-unavailable"
         placement="inline"
-        pose="disconnected"
         title={t('todo:friendTodo.unavailableTitle')}
+        description={t('todo:friendTodo.unavailableDescription')}
         button={
-          <Button onPress={() => selectFriend(undefined)}>
+          <Result.Button onPress={() => selectFriend(undefined)}>
             {t('todo:friendTodo.backToMyFeed')}
-          </Button>
+          </Result.Button>
         }
       />
     );
@@ -353,15 +364,23 @@ function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
 }
 FriendTodoList.Error = FriendTodoListError;
 
-function FriendTodoListEmpty({ action }: { action: ReactNode }) {
+interface FriendTodoListEmptyProps {
+  /** 지금 콕을 보낼 수 있다. 버튼이 없거나 이미 보냈으면 누르라고 권하지 않는다 */
+  canRemind: boolean;
+  action: ReactNode;
+}
+
+function FriendTodoListEmpty({ canRemind, action }: FriendTodoListEmptyProps) {
   const { t } = useTranslation('todo');
   const [selectedDateKey] = useFeedDateKey();
   const isToday = selectedDateKey === useTodayKey();
 
   return (
     <Result
+      icon={<TodoIllustration />}
       placement="inline"
       title={t('friendTodo.emptyTitle')}
+      description={isToday && canRemind ? t('friendTodo.emptyDescription') : undefined}
       button={isToday ? action : undefined}
     />
   );

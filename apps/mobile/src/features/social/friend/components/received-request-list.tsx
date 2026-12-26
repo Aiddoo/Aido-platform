@@ -14,6 +14,7 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
+  FriendIllustration,
 } from '@src/shared/ui';
 import {
   useMutation,
@@ -137,11 +138,12 @@ function ReceivedRequestListEmpty() {
 
   return (
     <Result
+      icon={<FriendIllustration />}
       offsetTop={PILL_TABS_HEIGHT}
       title={t('friend:list.emptyReceived')}
       button={
         openInvite == null ? undefined : (
-          <Button onPress={openInvite}>{t('invite:entry.inviteFriends')}</Button>
+          <Result.Button onPress={openInvite}>{t('invite:entry.inviteFriends')}</Result.Button>
         )
       }
     />

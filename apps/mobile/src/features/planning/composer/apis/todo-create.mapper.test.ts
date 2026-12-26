@@ -116,6 +116,37 @@ describe('toChosenTodoCreateFormValues', () => {
     });
   });
 
+  it.each([
+    {
+      name: '반복',
+      chosenField: { repeat: { frequency: 'DAILY', end: { type: 'NEVER' } } },
+    },
+    { name: '끝나는 날', chosenField: { endDate: createDateKey('2026-12-24') } },
+  ] satisfies { name: string; chosenField: Partial<TodoCreateFormValues> }[])(
+    '글에 없는 $name만 고르면 글로 쓴 날짜와 시각은 그대로 읽어 제목에서 뺀다',
+    ({ chosenField }) => {
+      // Given
+      const values = createCreateFormValues({
+        title: '내일 3시 회의',
+        titleSchedule: WRITTEN_TOMORROW_3PM,
+      });
+      const shown = toWrittenTodoFormValues(values);
+
+      // When
+      const chosen = toChosenTodoCreateFormValues(values, { ...shown, ...chosenField });
+
+      // Then
+      expect(chosen.ignoredTitleTexts).toEqual([]);
+      expect(toWrittenTodoFormValues(chosen)).toMatchObject({
+        title: '회의',
+        startDate: TOMORROW,
+        scheduledTime: '15:00',
+        isAllDay: false,
+        ...chosenField,
+      });
+    },
+  );
+
   it('읽은 글이 없으면 칩으로 고른 값을 그대로 담는다', () => {
     // Given
     const values = createCreateFormValues();

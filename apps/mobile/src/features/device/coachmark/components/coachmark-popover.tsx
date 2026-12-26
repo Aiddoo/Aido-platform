@@ -63,8 +63,11 @@ interface CoachmarkPopoverProps
   isDismissed?: boolean;
   /** 스크롤 안 대상. 켜면 대상이 화면 밖이나 탭 막대 뒤에 있을 때 열지 않고, 다시 기다린 뒤 다 보이면 연다 */
   shouldWaitUntilOnScreen?: boolean;
-  children: ReactNode;
+  /** 안내할 대상. 대상이 스스로 누름을 받는 부품이면 비운다. 그러면 부모를 덮어 부모를 가리키고 누름은 그대로 지나간다 */
+  children?: ReactNode;
 }
+
+const COVER_PARENT_PROPS = { pointerEvents: 'none', className: 'absolute inset-0' } as const;
 
 // 탭은 앱 시작 때 함께 그려지므로 대상 화면이 포커스를 얻고 자리를 잴 수 있을 때만 연다(포커스 문맥이 있는 route 안에만 둔다)
 export function CoachmarkPopover({
@@ -153,9 +156,15 @@ export function CoachmarkPopover({
 
   // 내 정보를 읽은 뒤 대상이 다시 마운트되면 누르던 탭이 사라지므로 accountId와 무관하게 트리는 그대로 둔다
   return (
-    <Popover {...popoverProps} ref={targetRef} isOpen={isOpen} onOpenChange={handleOpenChange}>
+    <Popover
+      {...popoverProps}
+      {...(children == null && COVER_PARENT_PROPS)}
+      ref={targetRef}
+      isOpen={isOpen}
+      onOpenChange={handleOpenChange}
+    >
       <Popover.Trigger asChild isDisabled={isTargetDisabled}>
-        {children}
+        {children ?? <CoachmarkPopover.ParentCover />}
       </Popover.Trigger>
       <HintPopoverContent
         Icon={Icon}
@@ -170,8 +179,8 @@ export function CoachmarkPopover({
   );
 }
 
-/** 대상 위에 겹쳐 말풍선이 잴 자리만 잡는다. 대상이 스스로 누름을 받는 부품일 때 대상 대신 넣는다 */
-function CoachmarkPopoverAnchor(props: ComponentProps<typeof Box>) {
+/** 대상 대신 말풍선이 잴 자리만 잡는다 */
+function CoachmarkPopoverParentCover(props: ComponentProps<typeof Box>) {
   return (
     <Box
       // Android가 빈 View를 합치면 말풍선이 자리를 잴 수 없다
@@ -184,7 +193,7 @@ function CoachmarkPopoverAnchor(props: ComponentProps<typeof Box>) {
     />
   );
 }
-CoachmarkPopover.Anchor = CoachmarkPopoverAnchor;
+CoachmarkPopover.ParentCover = CoachmarkPopoverParentCover;
 
 interface UseIsCoachmarkSettledOptions {
   isVisible: boolean;

@@ -3,7 +3,7 @@ import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscripti
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { type QueryErrorFallbackProps, RepeatIcon, Text } from '@src/shared/ui';
+import { QueryErrorFallback, type QueryErrorFallbackProps, RepeatIcon, Text } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter, useIsFocused } from 'expo-router';
@@ -93,7 +93,14 @@ function SuggestionEntryError({ error, reset }: QueryErrorFallbackProps) {
     return <PremiumRequiredEntry />;
   }
 
-  return <EntryRow label={t('todo:feed.suggestionsRetry')} onPress={reset} />;
+  return (
+    // 다른 제안 문구처럼 왼쪽에서 시작해 오른쪽 아래에 떠 있는 고양이 버튼과 닿지 않는다
+    <QueryErrorFallback.Inline
+      message={t('todo:feed.suggestionsLoadFailed')}
+      reset={reset}
+      className="min-h-12 justify-start px-4 py-2"
+    />
+  );
 }
 SuggestionEntry.Error = SuggestionEntryError;
 

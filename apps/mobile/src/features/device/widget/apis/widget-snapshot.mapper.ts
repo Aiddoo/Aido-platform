@@ -1,20 +1,14 @@
 import type { SupportedLocale, TimeFormat } from '@aido/api/vocabulary';
 import type { DateKey } from '@src/shared/date/date-key';
-import type { Instant } from '@src/shared/date/instant';
 
 import type { WidgetDayCompletion } from '../domains/widget-snapshot.model';
-import type {
-  StoredWidgetDay,
-  StoredWidgetSnapshot,
-  StoredWidgetStrings,
-} from '../schemas/widget-snapshot-storage.schema';
+import type { WidgetDay, WidgetStrings } from '../schemas/widget-day-payload.schema';
 
 /** todo feature에 의존하지 않도록 GET v1/todos/summary 모델과 같은 모양을 구조적 타입으로 둔다 */
 export interface WidgetSummaryInput {
   date: DateKey;
   totalTodos: number;
   completedTodos: number;
-  completionRate: number;
   isComplete: boolean;
   currentStreak: number;
   topTodos: readonly {
@@ -32,30 +26,28 @@ export interface WidgetDaySummaries {
   tomorrow?: WidgetSummaryInput;
 }
 
-/** 위젯은 번역하지 못해 쓰기 전에 구워 둔 그날의 문구와 주간 달력이다 */
-export interface WidgetDayCopy {
-  strings: StoredWidgetStrings;
-  week: {
-    days: NonNullable<StoredWidgetDay['weekDays']>;
-    title: string;
-    rangeLabel: string;
-  };
-  /** 그날이 든 달의 완료 기록 */
-  completions: readonly WidgetDayCompletion[];
+interface WidgetDayFormat {
+  strings: WidgetStrings;
+  locale: SupportedLocale;
+  timeFormat: TimeFormat;
 }
 
-export function toWidgetDaySnapshot(
+export interface WidgetDayRecords {
+  /** 그날이 든 달과 주의 완료 기록 */
+  completions: readonly WidgetDayCompletion[];
+  yearCompleteDates: readonly DateKey[] | null;
+}
+
+export function toWidgetDay(
   summary: WidgetSummaryInput,
-  { strings, week, completions }: WidgetDayCopy,
-  { locale, timeFormat }: { locale: SupportedLocale; timeFormat: TimeFormat },
-): StoredWidgetDay {
+  { completions, yearCompleteDates }: WidgetDayRecords,
+  { strings, locale, timeFormat }: WidgetDayFormat,
+): WidgetDay {
   return {
     state: summary.totalTodos > 0 ? 'data' : 'empty',
     date: summary.date,
     totalTodos: summary.totalTodos,
     completedTodos: summary.completedTodos,
-    completionRate: summary.completionRate,
-    isComplete: summary.isComplete,
     currentStreak: summary.currentStreak,
     topTodos: summary.topTodos.map((todo) => ({
       id: todo.id,
@@ -64,37 +56,29 @@ export function toWidgetDaySnapshot(
       categoryColor: todo.categoryColor,
       scheduledLocalTime: todo.scheduledLocalTime,
     })),
-    locale,
-    weekDays: week.days,
-    strings: { ...strings, weekTitle: week.title, weekRangeLabel: week.rangeLabel },
-    timeFormat,
     completions: [...completions],
+    yearCompleteDates: yearCompleteDates && [...yearCompleteDates],
+    strings,
+    locale,
+    timeFormat,
   };
 }
 
-export function toLoggedOutWidgetDaySnapshot(
+export function toLoggedOutWidgetDay(
   localDate: DateKey,
-  strings: StoredWidgetStrings,
-  locale: SupportedLocale,
-): StoredWidgetDay {
+  { strings, locale, timeFormat }: WidgetDayFormat,
+): WidgetDay {
   return {
     state: 'loggedOut',
     date: localDate,
     totalTodos: 0,
     completedTodos: 0,
-    completionRate: 0,
-    isComplete: false,
     currentStreak: 0,
     topTodos: [],
-    locale,
-    strings,
     completions: [],
+    yearCompleteDates: null,
+    strings,
+    locale,
+    timeFormat,
   };
-}
-
-export function toWidgetSnapshot(
-  days: StoredWidgetSnapshot['days'],
-  updatedAt: Instant,
-): StoredWidgetSnapshot {
-  return { version: 2, updatedAtIso: updatedAt, days };
 }

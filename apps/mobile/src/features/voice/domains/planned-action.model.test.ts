@@ -71,13 +71,13 @@ describe('PlannedActionPolicy', () => {
     });
   });
 
-  describe('isDuplicateAction', () => {
+  describe('isDuplicateTodo', () => {
     it('이미 있는 할 일과 겹친다고 서버가 짚은 할 일 카드는 중복이다', () => {
       // Given
       const action = createPlannedTodo({ duplicateOfTodoId: 42 });
 
       // When
-      const result = PlannedActionPolicy.isDuplicateAction(action);
+      const result = PlannedActionPolicy.isDuplicateTodo(action);
 
       // Then
       expect(result).toBe(true);
@@ -88,15 +88,7 @@ describe('PlannedActionPolicy', () => {
       const action = createPlannedTodo({ duplicateOfTodoId: null });
 
       // When
-      const result = PlannedActionPolicy.isDuplicateAction(action);
-
-      // Then
-      expect(result).toBe(false);
-    });
-
-    it('메모 카드는 겹침을 보지 않는다', () => {
-      // When
-      const result = PlannedActionPolicy.isDuplicateAction(createPlannedMemo());
+      const result = PlannedActionPolicy.isDuplicateTodo(action);
 
       // Then
       expect(result).toBe(false);

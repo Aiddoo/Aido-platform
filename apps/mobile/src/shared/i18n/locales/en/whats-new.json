@@ -90,33 +90,53 @@
   },
   "v2_0_0": {
     "release": {
-      "title": "Finished to-dos wind into yarn, new ones start with your voice",
-      "description": "What you finish winds onto your calendar in each category's color. Tap the cat in To-dos and talk to add to-dos, and move what's left from yesterday to today in one tap."
+      "title": "A new design, a year view and new widgets",
+      "description": "Finished to-dos wind into yarn, and your whole year fits on one screen. Put the Today, Calendar and This year widgets on your home screen."
+    },
+    "design": {
+      "title": "Aido has a new look",
+      "description": "Every screen is redesigned, with what's left to do right at the top."
     },
     "calendar": {
       "title": "Watch your day wind into yarn",
-      "description": "Every to-do you finish winds a strand in its category's color onto that day in your calendar."
+      "description": "Each to-do you finish winds its category's color onto that day."
+    },
+    "yearCalendar": {
+      "title": "See your whole year",
+      "description": "Tap Y in the calendar to see all twelve months on one screen."
+    },
+    "widgets": {
+      "title": "Right on your home screen",
+      "description": "Choose from Today, Calendar and This year widgets.",
+      "descriptionWithLockScreen": "Choose from Today, Calendar and This year widgets. They fit on your Lock Screen too.",
+      "addAgainNote": "This update removes the Aido widgets you already placed. Please add them again."
     },
     "carryOver": {
       "title": "Pick up where yesterday left off",
-      "description": "If anything is left from yesterday, you'll see it in To-dos. Tap Move to bring it all to today."
+      "description": "Tap Move in To-dos to bring everything left to today."
     },
     "catBadges": {
       "title": "Collect cat badges",
-      "description": "Keep at your to-dos and meet the cats one by one. There are nine in all."
+      "description": "Keep at your to-dos and meet nine cats, one by one."
     },
     "quickVoice": {
       "title": "Just tell the cat",
-      "description": "Tap the cat in To-dos and say what's on your mind. It becomes to-dos, with dates and times filled in.",
+      "description": "Tap the cat in To-dos and talk. Dates and times fill in for you.",
       "memoNote": "The Memos tab is gone. Your memos are safe, and you can export them as text from Me.",
       "action": "Talk to the cat",
       "card": "Try saying your next to-do.",
       "later": "Maybe later"
     },
     "demo": {
+      "category": "Work",
+      "todayTodo": "Send meeting notes",
+      "todaySecond": "Write weekly report",
+      "todayThird": "Book a meeting room",
+      "widgetRemaining": "left",
+      "widgetTime": "2:00 PM",
+      "widgetYear": "This year",
       "leftFirst": "Return a book",
       "leftSecond": "Ship a package",
-      "todayTodo": "Send meeting notes",
       "spoken": "Dentist at three today, and I need to buy milk",
       "spokenFirst": "Go to the dentist",
       "spokenFirstTime": "3:00 PM",

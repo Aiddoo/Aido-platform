@@ -5,11 +5,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { NestedReorderableList } from 'react-native-reorderable-list';
 
-import { LIFTED_ROW_ANIMATIONS } from '../constants/todo-row.constants';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
 import type { Todo } from '../domains/todo.model';
 import { useReorderSubTodosMutationOptions } from '../queries/sub-todo.mutations';
 import { SubTodoRow } from './sub-todo-row';
+
+/** 집은 줄의 그림자가 목록 밖으로 나간다 */
+const LIST_STYLE = { overflow: 'visible' } as const;
 
 interface SubTodosProps {
   todo: Todo;
@@ -52,11 +54,10 @@ export function SubTodos({ todo, date }: SubTodosProps) {
     <>
       <NestedReorderableList
         {...reorderableList}
+        style={LIST_STYLE}
         // 켜지 않으면 React Native가 렌더마다 행 함수를 새로 만들어 모든 행이 다시 그려진다
         strictMode
-        shouldUpdateActiveItem
         scrollEnabled={false}
-        cellAnimations={LIFTED_ROW_ANIMATIONS}
         keyExtractor={(subTodo) => String(subTodo.id)}
         renderItem={({ item, index }) => (
           <SubTodoRow

@@ -329,12 +329,6 @@ function resolveSun(sky: OpenSky, sun: VisibleSun): WeatherSceneSun {
   return 'hidden';
 }
 
-/** 카드 색조처럼 장면 전체가 필요 없는 곳이 하늘만 고른다. 장면의 하늘과 같은 값이다 */
-export function getWeatherSceneSky({ condition, isDaylight }: WeatherSkyInput): WeatherSceneSky {
-  const { sky } = getConditionProfile(condition);
-  return isDaylight ? sky.day : sky.night;
-}
-
 export function getWeatherScene(input: WeatherSceneInput): WeatherScene {
   const profile = getConditionProfile(input.condition);
   const isDry = profile.precipitation === 'none';
@@ -353,7 +347,7 @@ export function getWeatherScene(input: WeatherSceneInput): WeatherScene {
   const hasMoon = isNight && input.moonPhase != null && isSkyVisible(sky, MOON_MAX_CLOUDS);
 
   return {
-    sky: getWeatherSceneSky(input),
+    sky: input.isDaylight ? profile.sky.day : profile.sky.night,
     ...visibleSky,
     precipitation: {
       kind: profile.precipitation,

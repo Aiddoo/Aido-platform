@@ -1,13 +1,12 @@
+import { refreshDailyCompletions } from '@src/features/planning/todo/queries/todo-cache';
 import { useTrack } from '@src/shared/analytics';
 import { formatDateKeyRange, formatIsoWeekLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  ArrowRightIcon,
   Button,
   HStack,
   InfiniteList,
@@ -19,6 +18,7 @@ import {
   TextSkeleton,
   useOpenSheet,
   VStack,
+  TodoIllustration,
 } from '@src/shared/ui';
 import { formatPercent } from '@src/shared/utils/number-format';
 import { useQueryClient, useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
@@ -60,7 +60,9 @@ export function WeeklyAchievementList({ header }: WeeklyAchievementListProps) {
     isFetchingNextPage,
     isFetchNextPageError,
   } = useSuspenseInfiniteQuery(useGetWeeklyAchievementsInfiniteQueryOptions({ year }));
-  const [isRefreshing, handleRefresh] = useRefresh(() => refreshWeeklyAchievements(queryClient));
+  const [isRefreshing, handleRefresh] = useRefresh(() =>
+    Promise.all([refreshWeeklyAchievements(queryClient), refreshDailyCompletions(queryClient)]),
+  );
 
   return (
     <InfiniteList
@@ -92,7 +94,6 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
   const router = useRouter();
   const openSheet = useOpenSheet();
   const { trackEvent } = useTrack();
-  const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
   const badgeType = WeeklyAchievementPolicy.getBadgeType(achievement);
@@ -162,11 +163,7 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
               <Text size="b3" color="accent" weight="semibold">
                 {formatPercent(achievement.completionRate, dateFormatContext.locale)}
               </Text>
-              <ArrowRightIcon
-                width={fontScaledSize(16)}
-                height={fontScaledSize(16)}
-                colorClassName="text-muted"
-              />
+              <ListRow.Arrow />
             </HStack>
           }
           verticalPadding="medium"
@@ -223,6 +220,13 @@ WeeklyAchievementList.Error = WeeklyAchievementListError;
 function WeeklyAchievementListEmpty() {
   const { t } = useTranslation('achievement');
 
-  return <Result placement="inline" title={t('list.emptyRecordTitle')} />;
+  return (
+    <Result
+      icon={<TodoIllustration size="block" />}
+      placement="inline"
+      title={t('list.emptyRecordTitle')}
+      description={t('list.emptyRecordDescription')}
+    />
+  );
 }
 WeeklyAchievementList.Empty = WeeklyAchievementListEmpty;

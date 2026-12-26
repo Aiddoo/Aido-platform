@@ -86,7 +86,7 @@
     },
     "mark": {
       "title": "Tap when something matters",
-      "description": "Marks the sentence being said, or the last one if there's a pause. AI puts marked sentences first in your key points. Recording keeps going."
+      "description": "Marks the current sentence, and AI puts it first in your key points. Recording keeps going."
     }
   },
   "record": {
@@ -153,7 +153,7 @@
   },
   "offlineModel": {
     "title": "Download speech recognition?",
-    "description": "Turn speech into text without internet. If you skip this, it still works when you're online.",
+    "description": "Turns speech into text without internet. You don't need it when you're online.",
     "confirm": "Download",
     "cancel": "Not now",
     "scheduled": "You'll need internet until the download finishes"

@@ -11,17 +11,17 @@
 
 ## Props
 
-| prop        | 타입                                      | 설명                                                |
-| ----------- | ----------------------------------------- | --------------------------------------------------- |
-| `pose`      | `'seated' \| 'disconnected' \| 'holding'` | 앉은 고양이, 실이 끊긴 고양이, 실타래를 안은 고양이 |
-| `coat`      | `MascotCoat`                              | 프로필 고양이 key. `holding`에만 있고 그때는 필수   |
-| `className` | `string`                                  | 높이를 준다(`h-28`). 폭은 그림 비율로 정해진다      |
+| prop        | 타입                    | 설명                                              |
+| ----------- | ----------------------- | ------------------------------------------------- |
+| `pose`      | `'seated' \| 'holding'` | 앉은 고양이, 실타래를 안은 고양이                 |
+| `coat`      | `MascotCoat`            | 프로필 고양이 key. `holding`에만 있고 그때는 필수 |
+| `className` | `string`                | 높이를 준다(`h-28`). 폭은 그림 비율로 정해진다    |
 
 `Image`에서 `source`·`contentFit`을 뺀 나머지는 `...props`다.
 
 ## 자세 고르기
 
-- 비어 있으면 `seated`, 못 찾았거나 못 불러왔으면 `disconnected`다. 화면에서는 `Result`가 고른다.
+- 소개·완료처럼 앱이 말을 거는 자리는 `seated`다. 비었거나 못 불러온 화면은 고양이 대신 [`Illustration`](../illustration/illustration.md)을 쓴다.
 - 시트가 물어볼 때는 `holding`이다. 고른 고양이는 `BottomSheet.Decoration`이 넣는다.
 
 ## 동작

@@ -37,10 +37,11 @@ export function toAnalyticsSource(source: VoicePlanSource) {
 /** 제목·내용 없이 개수만 센다 */
 export function summarizePlanForAnalytics(plan: VoicePlan) {
   return {
-    todo_count: plan.actions.filter((action) => PlannedActionPolicy.isTodoAction(action)).length,
-    memo_count: plan.actions.filter((action) => !PlannedActionPolicy.isTodoAction(action)).length,
-    duplicate_count: plan.actions.filter((action) => PlannedActionPolicy.isDuplicateAction(action))
-      .length,
+    todo_count: plan.actions.length,
+    duplicate_count: plan.actions.filter(
+      (action) =>
+        PlannedActionPolicy.isTodoAction(action) && PlannedActionPolicy.isDuplicateTodo(action),
+    ).length,
   };
 }
 

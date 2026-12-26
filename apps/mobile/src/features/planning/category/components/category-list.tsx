@@ -10,6 +10,7 @@ import {
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
+  LiftedRow,
   ListRow,
   MenuIcon,
   QueryErrorFallback,
@@ -18,12 +19,11 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
-import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { PressableFeedback, Skeleton } from 'heroui-native';
-import ReorderableList, { useIsActive, useReorderableDrag } from 'react-native-reorderable-list';
+import ReorderableList, { useReorderableDrag } from 'react-native-reorderable-list';
 
 import type { TodoCategoryWithCount } from '../domains/todo-categories.model';
 import { TodoCategoryPolicy } from '../domains/todo-category.model';
@@ -31,9 +31,7 @@ import { useReorderTodoCategoryMutationOptions } from '../queries/todo-category.
 import { useGetTodoCategoriesQueryOptions } from '../queries/todo-category.queries';
 import { CategoryIcon } from './category-icon';
 
-const HANDLE_ICON_SIZE = 18;
-/** 집은 줄이 옅어지지 않게 한다. 렌더마다 새로 만들면 모든 줄이 다시 그려진다 */
-const LIFTED_ROW_ANIMATIONS = { opacity: 1 } as const;
+const HANDLE_ICON_SIZE = 20;
 
 /** 누르면 고치고 길게 누르면 옮긴다. 카드와 제목은 화면이 감싼다 */
 export function CategoryList() {
@@ -67,8 +65,6 @@ export function CategoryList() {
       {...reorderableList}
       // 켜지 않으면 React Native가 렌더마다 행 함수를 새로 만들어 모든 행이 다시 그려진다
       strictMode
-      shouldUpdateActiveItem
-      cellAnimations={LIFTED_ROW_ANIMATIONS}
       // 목록 위에 나타나면 행이 통째로 밀려 누르려던 곳이 움직인다. 나타나고 닫혀도 행은 그 자리다
       ListFooterComponent={
         TodoCategoryPolicy.canReorder(reorderableList.data) ? (
@@ -103,51 +99,52 @@ function CategoryListItem({ category, isFirst, isLast, onMove }: CategoryListIte
   const router = useRouter();
   const push = useNavigationTap(router.push);
   const drag = useReorderableDrag();
-  const isHeld = useIsActive();
   const moveActions = useMoveItemActions({ id: category.id, isFirst, isLast, onMove });
   const isOptimistic = TodoCategoryPolicy.isOptimisticCategory(category);
   const todoCount = t('categorySettings.todoCount', { count: category.todoCount });
 
   return (
-    <PressableFeedback
-      testID={`category-row-${category.id}`}
-      accessibilityRole="button"
-      accessibilityLabel={category.name}
-      accessibilityValue={{ text: todoCount }}
-      {...getAccessibilityActionProps(isOptimistic ? [] : moveActions)}
-      isDisabled={isOptimistic}
-      onPress={() =>
-        push({
-          pathname: '/todo-categories/[categoryId]/edit',
-          params: { categoryId: category.id },
-        })
-      }
-      onLongPress={drag}
-      className={cn('rounded-field', isHeld && 'bg-surface shadow-md shadow-black/10')}
-    >
-      <PressableFeedback.Highlight className="rounded-field" />
-      <ListRow
-        left={<CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />}
-        contents={
-          <VStack gap={2}>
-            <Text size="b2" weight="semibold" numberOfLines={1}>
-              {category.name}
-            </Text>
-            <Text size="b4" color="muted" className="tabular-nums">
-              {todoCount}
-            </Text>
-          </VStack>
+    <LiftedRow>
+      <PressableFeedback
+        testID={`category-row-${category.id}`}
+        accessibilityRole="button"
+        accessibilityLabel={category.name}
+        accessibilityValue={{ text: todoCount }}
+        {...getAccessibilityActionProps(isOptimistic ? [] : moveActions)}
+        isDisabled={isOptimistic}
+        onPress={() =>
+          push({
+            pathname: '/todo-categories/[categoryId]/edit',
+            params: { categoryId: category.id },
+          })
         }
-        right={
-          <MenuIcon
-            width={fontScaledSize(HANDLE_ICON_SIZE)}
-            height={fontScaledSize(HANDLE_ICON_SIZE)}
-            colorClassName="text-muted"
-          />
-        }
-        horizontalPadding="medium"
-      />
-    </PressableFeedback>
+        onLongPress={drag}
+        className="rounded-field"
+      >
+        <PressableFeedback.Highlight className="rounded-field" />
+        <ListRow
+          left={<CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />}
+          contents={
+            <VStack gap={2}>
+              <Text size="b2" weight="semibold" numberOfLines={1}>
+                {category.name}
+              </Text>
+              <Text size="b4" color="muted" className="tabular-nums">
+                {todoCount}
+              </Text>
+            </VStack>
+          }
+          right={
+            <MenuIcon
+              width={fontScaledSize(HANDLE_ICON_SIZE)}
+              height={fontScaledSize(HANDLE_ICON_SIZE)}
+              colorClassName="text-muted"
+            />
+          }
+          horizontalPadding="medium"
+        />
+      </PressableFeedback>
+    </LiftedRow>
   );
 }
 CategoryList.Item = CategoryListItem;
@@ -161,7 +158,7 @@ function CategoryListLoading() {
   return range(LOADING_ROW_COUNT).map((index) => (
     <ListRow
       key={index}
-      left={<Skeleton className="size-9 rounded-full" />}
+      left={<Skeleton className="size-7 rounded-full" />}
       contents={
         <VStack gap={2}>
           <TextSkeleton size="b2" className="w-20" />

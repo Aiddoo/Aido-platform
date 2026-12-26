@@ -1,12 +1,9 @@
-import { ErrorCode } from '@aido/api/errors';
+import { ErrorCode, HttpStatus } from '@aido/api/errors';
 import { isFreeOfChargeError } from '@src/features/billing/subscription/domains/entitlement.error';
 import { findTodoSeriesFailure } from '@src/features/planning/todo/domains/todo-series.error';
 import { isApiError, isConnectivityError, ServerError } from '@src/shared/errors';
 
 import type { DigestStopReason } from './voice-note.model';
-
-const HTTP_UNAUTHORIZED = 401;
-const HTTP_TOO_MANY_REQUESTS = 429;
 
 export type VoicePlanFailure =
   | 'network'
@@ -16,7 +13,6 @@ export type VoicePlanFailure =
   | 'in-progress'
   | 'rejected'
   | 'key-conflict'
-  | 'memo-limit'
   | 'ai-unavailable'
   | 'unknown';
 
@@ -88,9 +84,6 @@ export function getVoicePlanFailure(error: unknown): VoicePlanFailure {
   if (isPlanKeyConflictError(error)) {
     return 'key-conflict';
   }
-  if (error.hasCode(ErrorCode.MEMO_2003)) {
-    return 'memo-limit';
-  }
   if (error.hasCode(ErrorCode.AI_1302) || error.hasCode(ErrorCode.AI_1310)) {
     return 'ai-unavailable';
   }
@@ -136,13 +129,13 @@ export function toDigestFailure(error: unknown): DigestFailure {
     return { type: 'stale-key' };
   }
   // 401은 세션이 끝난 것이다. 키를 남겨 두면 다시 로그인한 뒤 이어진다
-  if (isPlanInProgressError(error) || error.status === HTTP_UNAUTHORIZED) {
+  if (isPlanInProgressError(error) || error.status === HttpStatus.UNAUTHORIZED) {
     return { type: 'unfinished' };
   }
   if (error.hasCode(ErrorCode.AI_1302) || error.hasCode(ErrorCode.AI_1310)) {
     return isFreeOfChargeError(error) ? { type: 'refused', reason: 'ai' } : { type: 'unfinished' };
   }
-  return error.status === HTTP_TOO_MANY_REQUESTS
+  return error.status === HttpStatus.TOO_MANY_REQUESTS
     ? { type: 'rate-limited', retryAfterMs: error.retryAfterMs }
     : { type: 'refused', reason: 'ai' };
 }

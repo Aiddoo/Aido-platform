@@ -24,11 +24,13 @@ export default function InviteCardScreen() {
           contentInsetAdjustmentBehavior="automatic"
         >
           <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES} className="grow">
-            <ReadableContent className="grow px-4 pt-2 pb-5">
-              <Suspense fallback={<InvitePreview.Loading />}>
-                <InvitePreview />
-              </Suspense>
-            </ReadableContent>
+            <Box className="grow px-4 pt-2 pb-5">
+              <ReadableContent className="grow">
+                <Suspense fallback={<InvitePreview.Loading />}>
+                  <InvitePreview />
+                </Suspense>
+              </ReadableContent>
+            </Box>
           </StyledSafeAreaView>
         </ScrollView>
 
