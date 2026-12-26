@@ -779,7 +779,7 @@ describe('TodoCreateSheetScreen', () => {
     });
   });
 
-  it('시트를 열 때 조회는 카테고리·내 정보·요금제·설정을 한 번씩만 부른다', async () => {
+  it('시트를 열 때 조회는 카테고리·내 정보·설정을 한 번씩만 부른다', async () => {
     // Given
     const { httpClient } = await renderCreateRoute();
 
@@ -790,7 +790,6 @@ describe('TodoCreateSheetScreen', () => {
     expect(countGetRequests(httpClient)).toEqual({
       'v1/todo-categories': 1,
       'v1/auth/me': 1,
-      'v1/entitlements': 1,
       'v1/auth/preference': 1,
     });
   });
