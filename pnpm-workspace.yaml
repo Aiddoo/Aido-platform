@@ -229,6 +229,7 @@ catalogs:
     'nestjs-pino': '5.3.2'
 
 patchedDependencies:
+  '@lodev09/react-native-true-sheet@4.2.3': patches/@lodev09__react-native-true-sheet@4.2.3.patch
   '@react-native-firebase/analytics@26.4.2': patches/@react-native-firebase__analytics@26.4.2.patch
   '@react-native-firebase/app@26.4.2': patches/@react-native-firebase__app@26.4.2.patch
   expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch

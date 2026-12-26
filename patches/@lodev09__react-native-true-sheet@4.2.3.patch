@@ -1,0 +1,17 @@
+diff --git a/android/src/main/java/com/lodev09/truesheet/TrueSheetOverlayView.kt b/android/src/main/java/com/lodev09/truesheet/TrueSheetOverlayView.kt
+index b248ebd8ea2c01008ef1b6c7688b286c9226c820..6a7ac9de615d753ddf89a23db5588230f9ae9582 100644
+--- a/android/src/main/java/com/lodev09/truesheet/TrueSheetOverlayView.kt
++++ b/android/src/main/java/com/lodev09/truesheet/TrueSheetOverlayView.kt
+@@ -84,8 +84,11 @@ class TrueSheetOverlayView(private val reactContext: ThemedReactContext) :
+     rootContainerView = null
+   }
+ 
++  // Reanimated can commit this unmount while a keyboard frame is going through the container's
++  // children, and ViewGroup crashes when one of them disappears in that loop. Remove it right after.
+   fun onDropInstance() {
+-    detachRootView()
++    rootContainerView?.let { container -> container.post { container.removeView(rootView) } }
++    rootContainerView = null
+     rootView.delegate = null
+   }
+ 

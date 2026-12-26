@@ -638,6 +638,7 @@ overrides:
 packageExtensionsChecksum: sha256-5cus4hKvgfJIThRBZBVQDbkM22gpuF/mdFWiOiQI49g=
 
 patchedDependencies:
+  '@lodev09/react-native-true-sheet@4.2.3': 23e698bac97fb74f7e1410b81ac953298cb0da7a29936f1949ef81f583dd8ecc
   '@react-native-firebase/analytics@26.4.2': da5a32431c254a9eb8c52dbff06bf423f70a1fc701da7c76472f1465e2d8e644
   '@react-native-firebase/app@26.4.2': a2632effc3d5c3f1859655aa7f626391f5adbca773d06919fa780a3e2ecd3f0e
   expo-quick-actions@6.0.2: a256477d38f7cacf456c537a97d06227a48cd3b30d75d4615dd45968bdf1b5d5
@@ -933,7 +934,7 @@ importers:
         version: 7.0.29(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.0))(superstruct@2.0.2)(zod@4.6.7)
       '@lodev09/react-native-true-sheet':
         specifier: catalog:expo59
-        version: 4.2.3(6b2a254b25d176a5c08a4f173b14e01e)
+        version: 4.2.3(patch_hash=23e698bac97fb74f7e1410b81ac953298cb0da7a29936f1949ef81f583dd8ecc)(6b2a254b25d176a5c08a4f173b14e01e)
       '@react-native-community/datetimepicker':
         specifier: catalog:expo59
         version: 9.3.1(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
@@ -1077,7 +1078,7 @@ importers:
         version: 59.0.6(@babel/core@7.29.7(supports-color@8.1.1))(expo@59.0.7)(react-dom@19.3.0(react@19.3.0))(react-native-worklets@0.14.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       heroui-native:
         specifier: catalog:expo59
-        version: 1.1.2(dab31f18d377b72ce344ce51a6ec9db2)
+        version: 1.1.2(d086ec36a629c7a664fde574d9f2a2a1)
       i18next:
         specifier: 27.2.17
         version: 27.2.17(typescript@6.0.3)
@@ -14265,7 +14266,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@lodev09/react-native-true-sheet@4.2.3(6b2a254b25d176a5c08a4f173b14e01e)':
+  '@lodev09/react-native-true-sheet@4.2.3(patch_hash=23e698bac97fb74f7e1410b81ac953298cb0da7a29936f1949ef81f583dd8ecc)(6b2a254b25d176a5c08a4f173b14e01e)':
     dependencies:
       react: 19.3.0
       react-native: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1)
@@ -18561,7 +18562,7 @@ snapshots:
 
   hermes-compiler@260318099.0.9: {}
 
-  heroui-native@1.1.2(dab31f18d377b72ce344ce51a6ec9db2):
+  heroui-native@1.1.2(d086ec36a629c7a664fde574d9f2a2a1):
     dependencies:
       react: 19.3.0
       react-native: 0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1)
@@ -18573,7 +18574,7 @@ snapshots:
       tailwind-merge: 3.7.3
       tailwind-variants: 4.2.1
     optionalDependencies:
-      '@lodev09/react-native-true-sheet': 4.2.3(6b2a254b25d176a5c08a4f173b14e01e)
+      '@lodev09/react-native-true-sheet': 4.2.3(patch_hash=23e698bac97fb74f7e1410b81ac953298cb0da7a29936f1949ef81f583dd8ecc)(6b2a254b25d176a5c08a4f173b14e01e)
       expo-blur: 59.0.1(expo@59.0.7)(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       react-native-screens: 4.31.0(react-native@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
 
