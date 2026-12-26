@@ -267,7 +267,7 @@ TodoGroup.Header = TodoGroupHeader;
 interface TodoGroupLoadingProps {
   rowCount: number;
   /** 카테고리를 먼저 받았으면 그림과 이름은 바로 보인다 */
-  category?: Pick<TodoCategoryWithCount, 'name' | 'icon' | 'color'>;
+  category?: TodoCategoryWithCount;
 }
 
 function TodoGroupLoading({ rowCount, category }: TodoGroupLoadingProps) {
