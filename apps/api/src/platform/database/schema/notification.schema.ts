@@ -1,3 +1,4 @@
+import { DEVICE_NAME_MAX_LENGTH, NOTIFICATION_LIMITS } from "@aido/api/vocabulary";
 import { sql } from "drizzle-orm";
 import {
   pgTable,
@@ -39,7 +40,7 @@ export const notification = pgTable(
   {
     actionType: notificationActionType().default("DEEP_LINK").notNull(),
     actionUrl: varchar({ length: 1000 }),
-    body: varchar({ length: 500 }).notNull(),
+    body: varchar({ length: NOTIFICATION_LIMITS.MAX_BODY_LENGTH }).notNull(),
     campaignKey: varchar({ length: 100 }),
     cheerId: integer(),
     copyFacts: jsonb(),
@@ -57,7 +58,7 @@ export const notification = pgTable(
     purpose: notificationPurpose().default("TRANSACTIONAL").notNull(),
     readAt: instant(),
     reminderOccurrenceKey: varchar({ length: 16 }),
-    title: varchar({ length: 200 }).notNull(),
+    title: varchar({ length: NOTIFICATION_LIMITS.MAX_TITLE_LENGTH }).notNull(),
     todoId: integer(),
     type: notificationType().notNull(),
     userId: text().notNull(),
@@ -134,7 +135,7 @@ export const pushDevice = pgTable(
       .default(sql`now()`)
       .notNull(),
     deviceId: varchar({ length: 255 }).notNull(),
-    deviceModel: varchar({ length: 40 }),
+    deviceModel: varchar({ length: DEVICE_NAME_MAX_LENGTH }),
     id: text().primaryKey().$defaultFn(createEntityId),
     osVersion: varchar({ length: 20 }),
     permissionCanAskAgain: boolean().notNull(),

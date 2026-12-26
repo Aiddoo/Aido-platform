@@ -1,11 +1,7 @@
-import { INVITE_CODE } from '@aido/api/vocabulary';
+import { INVITE_CODE, normalizeInviteCode } from '@aido/api/vocabulary';
 import { z } from 'zod';
 
-import {
-  getInvalidCharacters,
-  inviteCodeSchema,
-  normalizeInviteCode,
-} from '../domains/invite-code.model';
+import { getInvalidCharacters, inviteCodeSchema } from '../domains/invite-code.model';
 
 function normalizeTypedInviteCode(raw: string) {
   return normalizeInviteCode(raw.normalize('NFKC'));

@@ -1,4 +1,4 @@
-import type { WeeklyAchievementStatsReaderPort } from "#api/modules/notification/reminders/application/ports/weekly-achievement-stats-reader.port";
+import type { WeeklyAchievementStatsReaderPort } from "#api/modules/notification/reminders/application/ports/weekly-achievement-stats.reader.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 const WEEKLY_STATS_USER_PLANS = ["FREE", "PREMIUM", "ADMIN"] as const;

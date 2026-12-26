@@ -4,7 +4,7 @@ import {
   CATEGORY_TODO_HANDLINGS,
   hexColorRegex,
   TODO_CATEGORY_LIMITS,
-} from "../../../vocabulary/todo-category.types.js";
+} from "../../../vocabulary/todo-category.constants.js";
 import { reorderPositionSchema } from "./todo-category.common.js";
 
 export const createTodoCategorySchema = z.object({

@@ -16,7 +16,7 @@ import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port"
 
 import { TodoCommentAccessReaderPort } from "./application/ports/todo-comment-access.reader.port.js";
 import { TodoCommentAccountCleanupPort } from "./application/ports/todo-comment-account-cleanup.port.js";
-import { TodoCommentBlockReaderPort } from "./application/ports/todo-comment-block-reader.port.js";
+import { TodoCommentBlockReaderPort } from "./application/ports/todo-comment-block.reader.port.js";
 import { TodoCommentCursorCodecPort } from "./application/ports/todo-comment-cursor-codec.port.js";
 import { TodoCommentNotificationPort } from "./application/ports/todo-comment-notification.port.js";
 import { TodoCommentPurgeRepositoryPort } from "./application/ports/todo-comment-purge.repository.port.js";

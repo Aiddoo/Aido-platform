@@ -4,17 +4,13 @@ import {
   INVITE_CODE,
   INVITE_CODE_PATTERN,
   INVITE_FRIENDSHIP,
+  normalizeInviteCode,
   PREMIUM_CAP_STATE,
   REDEMPTION_REJECTION_REASON,
   REDEMPTION_STATUS,
   REDEMPTION_STATUS_UNKNOWN,
   REWARD_TYPE,
 } from "../../../vocabulary/invite.constants.js";
-
-// 사용자가 붙여 넣은 공백·하이픈·소문자를 서버와 클라가 같은 형태로 맞춘다
-export function normalizeInviteCode(raw: string): string {
-  return raw.replaceAll(/[\s-]/g, "").toUpperCase();
-}
 
 export const inviteCodeFormatSchema = z
   .string()

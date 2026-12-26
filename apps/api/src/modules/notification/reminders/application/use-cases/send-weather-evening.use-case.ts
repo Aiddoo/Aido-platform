@@ -16,7 +16,7 @@ import type { TimezoneContext } from "../../domain/local-clock.domain-service.js
 import { readRecipientPages } from "../ports/recipient-page.port.js";
 import type { ReminderWeatherReportReaderPort } from "../ports/reminder-weather-report.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
-import { type WeatherReminderReaderPort } from "../ports/weather-reminder-reader.port.js";
+import { type WeatherReminderReaderPort } from "../ports/weather-reminder.reader.port.js";
 import type { WeatherReminderUserReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 import {

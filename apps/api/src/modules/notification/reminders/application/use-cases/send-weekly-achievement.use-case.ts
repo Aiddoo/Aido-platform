@@ -10,12 +10,12 @@ import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-camp
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { previousIsoWeekOf } from "../../domain/reminder-day.domain-service.js";
 import { readRecipientPages } from "../ports/recipient-page.port.js";
-import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference-reader.port.js";
+import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type {
   WeeklyAchievementStatsReaderPort,
   WeeklyStatsParams,
-} from "../ports/weekly-achievement-stats-reader.port.js";
+} from "../ports/weekly-achievement-stats.reader.port.js";
 import type { WeeklyAchievementWriterPort } from "../ports/weekly-achievement-writer.port.js";
 import type { UserTodoCountReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";

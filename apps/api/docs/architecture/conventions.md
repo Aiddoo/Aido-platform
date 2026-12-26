@@ -108,6 +108,7 @@
 | DB 행                                  | Drizzle 테이블                           | `$inferSelect`/`$inferInsert`                                     |
 
 - `pgEnum`은 튜플로만 선언한다. 리터럴 배열 `pgEnum`은 Oxlint `aido/no-pg-enum-literal`이 막는다. 튜플의 값 목록·순서는 DB enum과 같아야 하고 `db:generate`가 빈 diff여야 한다. 계약 튜플과 순서만 다르면(`AccountProvider`) 소유 slice에 DB 순서 튜플을 두고 `satisfies`로 같은 값만 담게 한다.
+- 유도하는 모양과 값이 같아도 합치지 않는 경우는 [상수와 enum](../../../../docs/conventions/ownership.md#상수와-enum)이다.
 - vocabulary에는 Zod를 넣지 않는다. 도메인 모델은 계약·DB 타입과 독립이고 변환은 매퍼 한 곳이다.
 
 ## 서버에서 지키는 코드 규칙

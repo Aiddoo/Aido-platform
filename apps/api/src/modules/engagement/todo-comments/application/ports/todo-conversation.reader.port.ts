@@ -4,13 +4,13 @@ import type { TodoId } from "#api/modules/planning/todos/planning-todos-queries.
 
 import type { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import type {
+  TodoConversationPageMode,
+  TodoConversationScope,
+} from "../../domain/todo-comments.constants.js";
+import type {
   TodoCommentRootPositionReadModel,
   TodoConversationWindowReadModel,
 } from "../read-models/todo-comment.read-model.js";
-import type {
-  TodoConversationPageMode,
-  TodoConversationScope,
-} from "../todo-comment-page.constants.js";
 
 export interface ListTodoConversationParams {
   readonly todoId: TodoId;

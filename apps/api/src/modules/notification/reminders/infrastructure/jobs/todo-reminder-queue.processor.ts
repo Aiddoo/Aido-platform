@@ -22,7 +22,7 @@ import type { CreateNotificationData } from "../../../shared/domain/notification
 import type { RecipientLocaleOf } from "../../../shared/domain/recipient-locale.domain-service.js";
 import { REMINDER_LATE_LIMIT_MINUTES } from "../../../shared/domain/reminder-occurrence.domain-service.js";
 import { SNOOZED_TODO_REMINDER_STAGE } from "../../../shared/domain/todo-reminder-stage.constants.js";
-import { TodoReminderReaderPort } from "../../application/ports/todo-reminder-reader.port.js";
+import { TodoReminderReaderPort } from "../../application/ports/todo-reminder.reader.port.js";
 import { TodoSeriesOwnerDormancyPort } from "../../application/ports/todo-series-owner-dormancy.port.js";
 import type { ActiveTodoReadModel } from "../../application/read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../../application/reminders.log-events.js";

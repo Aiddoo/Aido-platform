@@ -1,9 +1,6 @@
-import {
-  inviteCodeSchema as inviteCodeContractSchema,
-  normalizeInviteCode as normalizeInviteCodeContract,
-} from '@aido/api/contracts/invite/v1';
+import { inviteCodeSchema as inviteCodeContractSchema } from '@aido/api/contracts/invite/v1';
 
-import { getInvalidCharacters, normalizeInviteCode, parseInviteCode } from './invite-code.model';
+import { getInvalidCharacters, parseInviteCode } from './invite-code.model';
 
 describe('getInvalidCharacters', () => {
   it.each(['0', 'O', '1', 'I', 'L'])('헷갈리기 쉬운 %s는 confusable로 분류한다', (character) => {
@@ -76,25 +73,4 @@ describe('parseInviteCode', () => {
       expect(result).toBe(contract.success ? contract.data : null);
     },
   );
-});
-
-describe('normalizeInviteCode', () => {
-  it('공백과 하이픈을 지우고 대문자로 바꾼다', () => {
-    // When
-    const result = normalizeInviteCode(' k7m2-qx ');
-
-    // Then
-    expect(result).toBe('K7M2QX');
-  });
-
-  it('서버 정규화와 같은 값을 돌려준다', () => {
-    // Given
-    const raw = '  a b-c\tD-e ';
-
-    // When
-    const result = normalizeInviteCode(raw);
-
-    // Then
-    expect(result).toBe(normalizeInviteCodeContract(raw));
-  });
 });

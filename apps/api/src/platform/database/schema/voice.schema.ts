@@ -1,4 +1,4 @@
-import type { ActionPlanSource } from "@aido/api/vocabulary";
+import { type ActionPlanSource, IDEMPOTENCY_KEY_MAX_LENGTH } from "@aido/api/vocabulary";
 import { sql } from "drizzle-orm";
 import {
   foreignKey,
@@ -26,7 +26,7 @@ export const planApplication = pgTable(
       .default(sql`now()`)
       .notNull(),
     id: text().primaryKey().$defaultFn(createEntityId),
-    idempotencyKey: varchar({ length: 128 }).notNull(),
+    idempotencyKey: varchar({ length: IDEMPOTENCY_KEY_MAX_LENGTH }).notNull(),
     memoId: integer(),
     requestHash: varchar({ length: 64 }).notNull(),
     source: varchar({ length: 32 }).$type<ActionPlanSource>().notNull(),

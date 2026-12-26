@@ -12,7 +12,7 @@ import {
   type RecipientLocaleOf,
   recipientLocaleOf,
 } from "../../../shared/domain/recipient-locale.domain-service.js";
-import type { SchedulerPreferenceReaderPort } from "../../application/ports/scheduler-preference-reader.port.js";
+import type { SchedulerPreferenceReaderPort } from "../../application/ports/scheduler-preference.reader.port.js";
 import { ReminderCacheKey, REMINDER_CACHE_TTL_MS } from "../cache/reminder-cache.keyspace.js";
 
 @Injectable()

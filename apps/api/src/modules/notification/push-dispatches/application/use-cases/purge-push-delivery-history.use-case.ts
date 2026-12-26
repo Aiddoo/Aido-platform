@@ -3,17 +3,13 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { DAY_MS } from "#api/shared/domain/time/time-units";
 
 import { FINISHED_PUSH_DISPATCH_RETENTION_DAYS } from "../../domain/push-delivery-history-retention.constants.js";
-import type { PushDispatchStatus } from "../../domain/push-delivery-status.constants.js";
+import {
+  FINISHED_PUSH_DISPATCH_STATUSES,
+  type PushDispatchStatus,
+} from "../../domain/push-delivery-status.constants.js";
 import { PUSH_RATE_LIMIT_POLICY } from "../../domain/push-rate-limit.constants.js";
 import type { PushDeliveryHistoryRepositoryPort } from "../ports/push-delivery-history.repository.port.js";
 import { PushDispatchLogEvent } from "../push-dispatches.log-events.js";
-
-const FINISHED_DISPATCH_STATUSES = [
-  "SENT",
-  "SKIPPED",
-  "FAILED",
-  "HOLDOUT",
-] as const satisfies readonly PushDispatchStatus[];
 
 interface PurgePushDeliveryHistoryCommand {
   // 이 순간이 지나면 남은 행은 다음 실행에 맡긴다
@@ -56,7 +52,7 @@ export class PurgePushDeliveryHistoryUseCase {
     });
     let deletedDispatches = 0;
     let dispatchesCompleted = reservations.completed;
-    for (const status of FINISHED_DISPATCH_STATUSES) {
+    for (const status of FINISHED_PUSH_DISPATCH_STATUSES) {
       if (!dispatchesCompleted) {
         break;
       }

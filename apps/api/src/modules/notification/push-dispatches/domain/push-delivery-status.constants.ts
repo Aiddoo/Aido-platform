@@ -9,6 +9,14 @@ export const PUSH_DISPATCH_STATUSES = [
 
 export type PushDispatchStatus = (typeof PUSH_DISPATCH_STATUSES)[number];
 
+/** 더 보낼 일이 없는 상태. outbox 닫기와 이력 정리가 함께 쓴다 */
+export const FINISHED_PUSH_DISPATCH_STATUSES = [
+  "SENT",
+  "SKIPPED",
+  "FAILED",
+  "HOLDOUT",
+] as const satisfies readonly PushDispatchStatus[];
+
 export const PUSH_DELIVERY_ATTEMPT_STATUSES = [
   "PENDING",
   "TICKET_ACCEPTED",

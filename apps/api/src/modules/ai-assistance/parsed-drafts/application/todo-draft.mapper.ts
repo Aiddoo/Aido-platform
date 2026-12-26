@@ -5,7 +5,12 @@ import {
   type ParsedTodoData,
   parsedTodoDataSchema,
 } from "@aido/api/contracts/ai/v1";
-import { AI_PARSE_LIMITS, type Localized, type SupportedLocale } from "@aido/api/vocabulary";
+import {
+  AI_PARSE_LIMITS,
+  type Localized,
+  type SupportedLocale,
+  TODO_LIMITS,
+} from "@aido/api/vocabulary";
 import { clamp } from "es-toolkit";
 
 import { truncateGraphemes } from "#api/shared/domain/utils/grapheme.util";
@@ -25,9 +30,6 @@ import {
   isSingleWeekendRepeat,
   resolveTodoSchedule,
 } from "../../shared/domain/todo-schedule.domain-service.js";
-
-/** 공개 계약의 할 일·하위 할 일·메모 제목 상한 */
-const TITLE_MAX_LENGTH = 200;
 
 /**
  * 모델이 센 메모 전체 할 일 수의 상한. 입력에 심은 지시로 터무니없는 수("나머지 99999개")를
@@ -67,7 +69,7 @@ export interface DraftNormalizeContext {
 export function cleanTitle(value: string): string {
   return truncateGraphemes(
     removeInvisibleCharacters(value).replaceAll(/\s+/g, " ").trim(),
-    TITLE_MAX_LENGTH,
+    TODO_LIMITS.TITLE_MAX_LENGTH,
   );
 }
 

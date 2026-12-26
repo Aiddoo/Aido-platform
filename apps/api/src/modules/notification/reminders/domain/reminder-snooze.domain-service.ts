@@ -5,7 +5,10 @@ import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { NotificationId } from "../../notifications/domain/notification-id.vo.js";
 import type { NotificationType } from "../../shared/domain/notification-type.constants.js";
-import { isActionableTodoReminderStage } from "../../shared/domain/todo-reminder-stage.constants.js";
+import {
+  isActionableTodoReminderStage,
+  type SnoozedReminderTiming,
+} from "../../shared/domain/todo-reminder-stage.constants.js";
 import { REMINDER_LATE_SKIP_REASON } from "./notification-schedule.domain-service.js";
 
 // 알림 센터에 남은 오래된 알림 id로 자기 푸시를 쌓지 못하게 받은 지 하루 안의 알림만 받는다
@@ -18,9 +21,6 @@ interface SnoozeSourceNotification {
   readonly stage: string | null;
   readonly createdAt: Temporal.Instant;
 }
-
-/** 다시 알림 문구. 할 일 시각 전에 울리면 곧 시작, 시각이 지났거나 없으면 이제 시작을 권한다 */
-export type SnoozedReminderTiming = "before-start" | "started";
 
 export function snoozedReminderFireAt(pressedAt: Temporal.Instant): Temporal.Instant {
   return pressedAt.add({ minutes: TODO_REMINDER_SNOOZE_MINUTES });

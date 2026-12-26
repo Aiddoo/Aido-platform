@@ -28,7 +28,7 @@ import type {
   ReEngagementReaderPort,
   SocialDigestCandidateParams,
   TodayRangeParams,
-} from "../../application/ports/re-engagement-reader.port.js";
+} from "../../application/ports/re-engagement.reader.port.js";
 import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type {
   ActiveUserReadModel,

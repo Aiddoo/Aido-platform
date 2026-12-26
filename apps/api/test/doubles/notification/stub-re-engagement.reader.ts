@@ -3,7 +3,7 @@ import {
   ReEngagementReaderPort,
   type SocialDigestCandidateParams,
   type TodayRangeParams,
-} from "#api/modules/notification/reminders/application/ports/re-engagement-reader.port";
+} from "#api/modules/notification/reminders/application/ports/re-engagement.reader.port";
 import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import type {
   ActiveUserReadModel,

@@ -14,7 +14,7 @@ import type { RecipientPage } from "../../application/ports/recipient-page.port.
 import type {
   WeeklyAchievementStatsReaderPort,
   WeeklyStatsParams,
-} from "../../application/ports/weekly-achievement-stats-reader.port.js";
+} from "../../application/ports/weekly-achievement-stats.reader.port.js";
 import type { UserTodoCountReadModel } from "../../application/read-models/scheduler.read-model.js";
 import { afterRecipient, userInTimezones } from "./scheduler.query-fragment.js";
 

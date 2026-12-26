@@ -8,6 +8,7 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
 
 import { STORE_PERIOD_TYPE } from "../../shared/domain/store-period-type.domain-service.js";
+import { ENTITLED_STORE_STATUSES } from "../../shared/domain/store-renewal-grace.domain-service.js";
 import { ProviderEventId } from "./provider-event-id.vo.js";
 import { StoreSubscriptionId } from "./store-subscription-id.vo.js";
 import {
@@ -201,7 +202,7 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
   }): boolean {
     if (
       input.gracePeriodEndsAt == null ||
-      (this.props.status !== "ACTIVE" && this.props.status !== "CANCELLED")
+      !ENTITLED_STORE_STATUSES.some((status) => status === this.props.status)
     ) {
       return false;
     }

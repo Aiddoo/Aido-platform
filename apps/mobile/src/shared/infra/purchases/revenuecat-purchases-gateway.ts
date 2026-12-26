@@ -1,10 +1,10 @@
 import type { AppLogger } from '@src/core/ports/app-logger';
 import {
+  PURCHASE_PERIOD_UNITS,
   type PurchaseStatus,
   type PurchaseFailureKind,
   type PurchasePackage,
   type PurchasePackageType,
-  type PurchasePeriodUnit,
   type PurchasesConfigureResult,
   type PurchasesGateway,
   PurchasesGatewayError,
@@ -118,12 +118,7 @@ function toPurchaseStatus(info: CustomerInfo): PurchaseStatus {
   };
 }
 
-const purchasePeriodUnitSchema = z.enum([
-  'DAY',
-  'WEEK',
-  'MONTH',
-  'YEAR',
-] as const satisfies readonly PurchasePeriodUnit[]);
+const purchasePeriodUnitSchema = z.enum(PURCHASE_PERIOD_UNITS);
 
 type PurchaseFreeTrial = PurchasePackage['product']['freeTrial'];
 

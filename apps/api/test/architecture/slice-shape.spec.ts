@@ -20,6 +20,7 @@ const SLICE_SHAPE_RULES = [
   "저장 Aggregate의 식별자는 <Aggregate>Id VO다",
   "application에는 구체 Reader를 두지 않는다(포트는 *.reader.port.ts)",
   "<context>/shared에 UseCase가 없다",
+  "읽기·저장 포트 파일은 {명사}.reader.port.ts·{명사}.repository.port.ts다",
   "포트 조회 메서드는 find는 T | null, list는 목록, get은 null 없는 값을 돌려준다",
   "reconstitute가 있는 Aggregate는 create·toPrimitives도 있다",
 ] as const;
@@ -363,6 +364,12 @@ function checkSharedUseCases(files: readonly SourceFile[]): string[] {
     .map((file) => file.path);
 }
 
+const HYPHENATED_PORT_FILE = /\/application\/ports\/[a-z.-]+-(?:reader|repository)\.port\.ts$/;
+
+function checkPortFileNames(files: readonly SourceFile[]): string[] {
+  return files.filter((file) => HYPHENATED_PORT_FILE.test(file.path)).map((file) => file.path);
+}
+
 const PORT_FILE = /\/application\/ports\/[a-z.-]+\.port\.ts$/;
 const READ_VERBS = ["find", "list", "get"] as const;
 type ReadVerb = (typeof READ_VERBS)[number];
@@ -501,6 +508,10 @@ function collectViolations(contexts: readonly ContextFolder[]): SliceShapeViolat
       checkConcreteReaders(moduleFiles),
     ],
     ["<context>/shared에 UseCase가 없다", checkSharedUseCases(sharedFiles)],
+    [
+      "읽기·저장 포트 파일은 {명사}.reader.port.ts·{명사}.repository.port.ts다",
+      checkPortFileNames(moduleFiles),
+    ],
     [
       "포트 조회 메서드는 find는 T | null, list는 목록, get은 null 없는 값을 돌려준다",
       checkPortReadMethods(moduleFiles),

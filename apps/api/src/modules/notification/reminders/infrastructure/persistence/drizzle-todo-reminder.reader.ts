@@ -7,7 +7,7 @@ import {
 } from "#api/modules/planning/todos/planning-todos-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 
-import type { TodoReminderReaderPort } from "../../application/ports/todo-reminder-reader.port.js";
+import type { TodoReminderReaderPort } from "../../application/ports/todo-reminder.reader.port.js";
 import type { ActiveTodoReadModel } from "../../application/read-models/scheduler.read-model.js";
 
 @Injectable()

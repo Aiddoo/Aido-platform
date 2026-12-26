@@ -7,6 +7,9 @@ import type { FeatureMediaProps } from '@src/shared/ui';
 
 import type { EntitlementFeature } from '../domains/feature-quota.model';
 
+/** 마이 탭의 구독 관리 화면 */
+export const SUBSCRIPTION_PATHNAME = '/settings/subscription';
+
 export const APP_STORE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
 export const PLAY_STORE_SUBSCRIPTIONS_URL = 'https://play.google.com/store/account/subscriptions';
 /** 웹훅이 서버에 도착·처리될 때까지 대기하는 시간 (ms) */

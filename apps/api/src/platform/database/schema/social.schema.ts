@@ -1,3 +1,10 @@
+import {
+  CHEER_LIMITS,
+  INVITE_CODE,
+  NUDGE_LIMITS,
+  REMIND_NUDGE_LIMITS,
+  USER_REPORT_LIMITS,
+} from "@aido/api/vocabulary";
 import { sql } from "drizzle-orm";
 import {
   pgTable,
@@ -88,7 +95,7 @@ export const cheer = pgTable(
       .default(sql`now()`)
       .notNull(),
     id: serial().primaryKey(),
-    message: varchar({ length: 200 }),
+    message: varchar({ length: CHEER_LIMITS.MAX_MESSAGE_LENGTH }),
     readAt: instant(),
     receiverId: text().notNull(),
     senderId: text().notNull(),
@@ -138,7 +145,7 @@ export const nudge = pgTable(
       .default(sql`now()`)
       .notNull(),
     id: serial().primaryKey(),
-    message: varchar({ length: 200 }),
+    message: varchar({ length: NUDGE_LIMITS.MAX_MESSAGE_LENGTH }),
     readAt: instant(),
     receiverId: text().notNull(),
     repliedAt: instant(),
@@ -221,7 +228,7 @@ export const reminderNudge = pgTable(
       .default(sql`now()`)
       .notNull(),
     id: serial().primaryKey(),
-    message: varchar({ length: 200 }),
+    message: varchar({ length: REMIND_NUDGE_LIMITS.MAX_MESSAGE_LENGTH }),
     receiverId: text().notNull(),
     senderId: text().notNull(),
   },
@@ -300,15 +307,15 @@ export const userReport = pgTable(
     createdAt: instant()
       .default(sql`now()`)
       .notNull(),
-    detail: varchar({ length: 500 }),
+    detail: varchar({ length: USER_REPORT_LIMITS.MAX_DETAIL_LENGTH }),
     id: text().primaryKey().$defaultFn(createEntityId),
     reason: userReportReason().notNull(),
     reporterId: text().notNull(),
     status: userReportStatus().default("OPEN").notNull(),
-    targetId: varchar({ length: 64 }),
+    targetId: varchar({ length: USER_REPORT_LIMITS.MAX_TARGET_ID_LENGTH }),
     targetType: userReportTargetType().notNull(),
     targetUserId: text().notNull(),
-    resolutionNote: varchar({ length: 500 }),
+    resolutionNote: varchar({ length: USER_REPORT_LIMITS.MAX_RESOLUTION_NOTE_LENGTH }),
     resolvedAt: instant(),
     resolvedById: text(),
   },
@@ -355,7 +362,7 @@ export const userReport = pgTable(
 export const invite = pgTable(
   "Invite",
   {
-    code: varchar({ length: 6 }).notNull(),
+    code: varchar({ length: INVITE_CODE.LENGTH }).notNull(),
     createdAt: instant()
       .default(sql`now()`)
       .notNull(),

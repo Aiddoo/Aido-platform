@@ -12,20 +12,20 @@ import {
   NotificationHistoryReaderPort,
   PublishNotificationBatchUseCase,
 } from "../notifications/notification-notifications.public.js";
-import { ReEngagementReaderPort } from "./application/ports/re-engagement-reader.port.js";
+import { ReEngagementReaderPort } from "./application/ports/re-engagement.reader.port.js";
 import { ReminderWeatherReportReaderPort } from "./application/ports/reminder-weather-report.reader.port.js";
-import { ScheduledReminderReaderPort } from "./application/ports/scheduled-reminder-reader.port.js";
-import { SchedulerPreferenceReaderPort } from "./application/ports/scheduler-preference-reader.port.js";
+import { ScheduledReminderReaderPort } from "./application/ports/scheduled-reminder.reader.port.js";
+import { SchedulerPreferenceReaderPort } from "./application/ports/scheduler-preference.reader.port.js";
 import { SnoozeNotificationReaderPort } from "./application/ports/snooze-notification.reader.port.js";
 import { SnoozeTodoReaderPort } from "./application/ports/snooze-todo.reader.port.js";
 import { TimezoneReminderEnqueuerPort } from "./application/ports/timezone-reminder-enqueuer.port.js";
-import { TodoReminderReaderPort } from "./application/ports/todo-reminder-reader.port.js";
 import { TodoReminderSchedulerPort } from "./application/ports/todo-reminder-scheduler.port.js";
 import { TodoReminderSnoozeSchedulerPort } from "./application/ports/todo-reminder-snooze-scheduler.port.js";
+import { TodoReminderReaderPort } from "./application/ports/todo-reminder.reader.port.js";
 import { TodoSeriesOwnerDormancyPort } from "./application/ports/todo-series-owner-dormancy.port.js";
 import { WeatherBriefingTodoReaderPort } from "./application/ports/weather-briefing-todo.reader.port.js";
-import { WeatherReminderReaderPort } from "./application/ports/weather-reminder-reader.port.js";
-import { WeeklyAchievementStatsReaderPort } from "./application/ports/weekly-achievement-stats-reader.port.js";
+import { WeatherReminderReaderPort } from "./application/ports/weather-reminder.reader.port.js";
+import { WeeklyAchievementStatsReaderPort } from "./application/ports/weekly-achievement-stats.reader.port.js";
 import { WeeklyAchievementWriterPort } from "./application/ports/weekly-achievement-writer.port.js";
 import { CatchUpChangedReminderHourUseCase } from "./application/use-cases/catch-up-changed-reminder-hour.use-case.js";
 import { DeliverQueuedSocialDigestUseCase } from "./application/use-cases/deliver-queued-social-digest.use-case.js";

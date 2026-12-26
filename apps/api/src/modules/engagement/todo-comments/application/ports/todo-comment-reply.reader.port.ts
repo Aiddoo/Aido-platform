@@ -1,11 +1,11 @@
 import type { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 
 import type { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
+import type { TodoCommentReplyPageMode } from "../../domain/todo-comments.constants.js";
 import type {
   TodoCommentReadModel,
   TodoCommentWindowReadModel,
 } from "../read-models/todo-comment.read-model.js";
-import type { TodoCommentReplyPageMode } from "../todo-comment-page.constants.js";
 
 export interface ListTodoCommentRepliesParams {
   readonly todoId: TodoId;

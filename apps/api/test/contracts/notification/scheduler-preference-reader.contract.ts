@@ -1,4 +1,4 @@
-import type { SchedulerPreferenceReaderPort } from "#api/modules/notification/reminders/application/ports/scheduler-preference-reader.port";
+import type { SchedulerPreferenceReaderPort } from "#api/modules/notification/reminders/application/ports/scheduler-preference.reader.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 export interface SchedulerPreferenceReaderContractSubject {

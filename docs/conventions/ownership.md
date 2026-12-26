@@ -18,6 +18,27 @@
 - 출시 앱에 묶인 값(vocabulary·카탈로그 숫자)은 그 앱 수명 동안 바뀌지 않는다. 운영 중 바뀔 수 있는 값(요금제 수치, 보상)은 응답으로 보낸다.
 - 새 응답 필드는 서버를 먼저 배포한 뒤 앱이 대체 경로 없이 읽는다. 출시 앱 호환은 서버만 맡는다([호환](compatibility.md)).
 
+## 상수와 enum
+
+앱과 서버가 함께 쓰는 값 목록은 `packages/api/src/vocabulary/`에 튜플 하나로 두고 Zod를 붙이지 않는다. 한쪽만 쓰는 값은 그 기능 폴더에 둔다. 타입, 스키마, DB 길이는 모두 그 선언에서 유도한다.
+
+| 필요한 것                 | 쓰는 모양                                                | 메모                                                                    |
+| ------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 유니온 타입               | `(typeof X)[number]`를 튜플 옆에서 export                | 쓰는 곳에서 다시 적지 않는다                                            |
+| 부분 목록                 | `[…] as const satisfies readonly X[]`                    | 틀린 값이 없다는 것만 증명한다. 빠진 값은 모른다                        |
+| 빠짐없는 표               | `satisfies Record<X, …>` 또는 ts-pattern `.exhaustive()` | 빠진 값을 컴파일이 잡는 방법은 이 둘뿐이다                              |
+| 나중에 늘 수 있는 응답 값 | `z.enum([...X, "UNKNOWN"]).catch("UNKNOWN")`             | endpoint가 처음 나갈 때부터 넣는다                                      |
+| 값 하나 비교              | 타입이 있는 `===`                                        | 값마다 상수를 만들지 않는다                                             |
+| 숫자 한도                 | 상수 하나를 DB 길이, Zod, 문구가 함께 쓴다               | `varchar({ length: TODO_LIMITS.TITLE_MAX_LENGTH })`, `제목은 ${한도}자` |
+
+다음 다섯 경우는 값이 같아도 합치지 않는다.
+
+- 한쪽만 쓰는 값: 서버만 판단에 쓰는 `ENTITLED_STORE_STATUSES`는 vocabulary가 아니라 결제 도메인에 있다.
+- 우연히 같은 값: 앱 실행 환경(development·preview·production)과 서버 환경(development·staging·production)은 다른 목록이다.
+- 순서나 수명이 다른 값: DB enum 순서, 큐 payload.
+- 서버가 앱 출시 없이 바꿀 수 있는 숫자: 응답에 싣는다.
+- 이미 컴파일이 지키는 값: `satisfies`나 `.exhaustive()`로 이어진 두 목록.
+
 ## 지금 코드의 예
 
 - 날씨 브리핑 카드: `decideWeatherHeadline`(`apps/api/src/modules/weather/weather-reports/domain/weather-headline.domain-service.ts`)이 아침·저녁 날씨 알림과 같은 판단으로 `GET /v2/weather`의 `headline`을 싣는다. 앱 `WeatherReportPolicy.findBriefing`은 그 머리글을 오늘 목록 줄과 묶기만 한다.

@@ -4,12 +4,12 @@ import Constants from 'expo-constants';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
+import { APP_ENVIRONMENTS, type AppEnvironment } from './app-environment';
 import { getAppScheme } from './app-scheme';
 import { ENV_LOG_EVENT } from './env-log-events';
 
 // app.config.ts가 빌드 때 APP_ENV를 같은 목록으로 검증해 extra.env로 넘긴다
-const appEnvironmentSchema = z.enum(['development', 'preview', 'production']);
-export type AppEnvironment = z.infer<typeof appEnvironmentSchema>;
+const appEnvironmentSchema = z.enum(APP_ENVIRONMENTS);
 
 const extraSchema = z.object({
   env: appEnvironmentSchema,

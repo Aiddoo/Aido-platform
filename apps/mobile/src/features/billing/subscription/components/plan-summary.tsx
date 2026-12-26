@@ -25,6 +25,7 @@ import { PressableFeedback } from 'heroui-native';
 import type { ReactNode } from 'react';
 import { match } from 'ts-pattern';
 
+import { SUBSCRIPTION_PATHNAME } from '../constants/subscription.constants';
 import { EntitlementPolicy } from '../domains/entitlement.model';
 import { useFormatReceiptDate } from '../hooks/use-format-receipt-date';
 import { useFormatRefillSentence } from '../hooks/use-format-refill-sentence';
@@ -32,8 +33,6 @@ import { useQuotaStatus } from '../hooks/use-quota-status';
 import { useSuspenseSubscriptionReceipt } from '../hooks/use-suspense-subscription-receipt';
 import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
 import { getDisplayedUsedCount, getPlanSummary } from '../utils/plan-summary.view-model';
-
-const SUBSCRIPTION_PATHNAME = '/settings/subscription';
 
 interface QuotaProps {
   action?: ReactNode;

@@ -5,8 +5,12 @@ import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.publi
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
+import type {
+  TodoConversationPageMode,
+  TodoConversationScope,
+} from "../../domain/todo-comments.constants.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
-import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block-reader.port.js";
+import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block.reader.port.js";
 import type {
   TodoCommentCursorCodecPort,
   TodoConversationCursor,
@@ -21,10 +25,6 @@ import {
   type TodoConversationPageReadModel,
   type TodoConversationWindowReadModel,
 } from "../read-models/todo-comment.read-model.js";
-import type {
-  TodoConversationPageMode,
-  TodoConversationScope,
-} from "../todo-comment-page.constants.js";
 import { commentNotFound, invalidCommentRequest, todoNotFound } from "../todo-comments.errors.js";
 
 export interface GetTodoConversationQuery {

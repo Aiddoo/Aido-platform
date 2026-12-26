@@ -6,8 +6,9 @@ import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.publi
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
+import type { TodoCommentPageDirection } from "../../domain/todo-comments.constants.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
-import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block-reader.port.js";
+import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block.reader.port.js";
 import type { TodoCommentCursorCodecPort } from "../ports/todo-comment-cursor-codec.port.js";
 import type {
   ListTodoCommentThreadsParams,
@@ -20,7 +21,6 @@ import {
   type TodoCommentThreadAnchorReadModel,
   type TodoCommentThreadsPageReadModel,
 } from "../read-models/todo-comment.read-model.js";
-import type { TodoCommentPageDirection } from "../todo-comment-page.constants.js";
 import { invalidCommentRequest, todoNotFound } from "../todo-comments.errors.js";
 
 /** v1은 before·after로 방향을 주고, v2는 cursor에 담긴 방향을 쓴다 */

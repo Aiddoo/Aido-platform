@@ -7,6 +7,7 @@ import { subscription } from "#api/platform/database/schema/billing.schema";
 import { nextSequenceValue } from "#api/platform/database/sequence";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import { ENTITLED_STORE_STATUSES } from "../../../shared/domain/store-renewal-grace.domain-service.js";
 import type { SubscriptionRepositoryPort } from "../../application/ports/subscription.repository.port.js";
 import type { StoreSubscriptionId } from "../../domain/store-subscription-id.vo.js";
 import { SubscriptionId } from "../../domain/subscription-id.vo.js";
@@ -39,7 +40,7 @@ export class DrizzleSubscriptionRepository implements SubscriptionRepositoryPort
       where: {
         userId: userId.value,
         deletedAt: { isNull: true },
-        status: { in: ["ACTIVE", "CANCELLED"] },
+        status: { in: [...ENTITLED_STORE_STATUSES] },
       },
       orderBy: { id: "asc" },
     });

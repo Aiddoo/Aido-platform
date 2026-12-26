@@ -1,4 +1,4 @@
-import { SchedulerPreferenceReaderPort } from "#api/modules/notification/reminders/application/ports/scheduler-preference-reader.port";
+import { SchedulerPreferenceReaderPort } from "#api/modules/notification/reminders/application/ports/scheduler-preference.reader.port";
 import {
   type RecipientLocaleOf,
   recipientLocaleOf,

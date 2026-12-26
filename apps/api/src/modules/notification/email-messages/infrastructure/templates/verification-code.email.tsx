@@ -3,19 +3,14 @@ import type { CSSProperties } from "react";
 import { Heading, Hr, Section, Text } from "react-email";
 
 import type { VerificationCodeTemplateData } from "../../application/ports/email-template-renderer.port.js";
-import type { EmailKind } from "../../domain/email-delivery.constants.js";
+import type { CodeEmailKind } from "../../domain/email-delivery.constants.js";
 import { EMAIL_CODE_FONT_FAMILY, EMAIL_COLORS } from "./email-brand.constants.js";
 import { EMAIL_COPY, formatEmailText, formatMinutes } from "./email-copy.messages.js";
 import { EmailLayout } from "./email-layout.js";
 
-type VerificationCodeEmailKind = Extract<
-  EmailKind,
-  "verification" | "password-reset" | "password-setup"
->;
-
 interface VerificationCodeEmailProps extends VerificationCodeTemplateData {
   readonly locale: SupportedLocale;
-  readonly kind: VerificationCodeEmailKind;
+  readonly kind: CodeEmailKind;
   readonly supportEmail: string;
 }
 

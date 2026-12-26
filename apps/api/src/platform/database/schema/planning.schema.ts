@@ -1,5 +1,7 @@
 import {
   TODO_CATEGORY_LIMITS,
+  TODO_IMPORT_LIMITS,
+  TODO_LIMITS,
   TODO_IMPORT_ACTIVE_STATUSES,
   type TodoImportFailureReason,
 } from "@aido/api/vocabulary";
@@ -58,7 +60,7 @@ export const todo = pgTable(
     scheduledTime: instant({ withTimezone: true }),
     sortOrder: integer().default(0).notNull(),
     startDate: plainDate().notNull(),
-    title: varchar({ length: 200 }).notNull(),
+    title: varchar({ length: TODO_LIMITS.TITLE_MAX_LENGTH }).notNull(),
     // 할 일 저장소·조회·댓글 수 어댑터가 ClockPort 값으로 insert·update마다 명시한다(순서 밀기 포함)
     updatedAt: instant().notNull(),
     userId: text().notNull(),
@@ -126,7 +128,7 @@ export const todoItem = pgTable(
       .notNull(),
     id: serial().primaryKey(),
     sortOrder: integer().default(0).notNull(),
-    title: varchar({ length: 200 }).notNull(),
+    title: varchar({ length: TODO_LIMITS.TITLE_MAX_LENGTH }).notNull(),
     todoId: integer().notNull(),
     // 할 일 저장소가 ClockPort 값으로 insert·update마다 명시한다(순서 바꾸기 포함)
     updatedAt: instant().notNull(),
@@ -201,7 +203,7 @@ export const todoSeries = pgTable(
     scheduledLocalTime: varchar({ length: 5 }),
     startDate: plainDate().notNull(),
     timezone: varchar({ length: 50 }).notNull(),
-    title: varchar({ length: 200 }).notNull(),
+    title: varchar({ length: TODO_LIMITS.TITLE_MAX_LENGTH }).notNull(),
     // 반복 저장소가 ClockPort 값으로 insert·update마다 명시한다(시간대 일괄 변경 포함)
     updatedAt: instant().notNull(),
     userId: text().notNull(),
@@ -369,9 +371,9 @@ export const todoImportItem = pgTable(
   "TodoImportItem",
   {
     importId: text().notNull(),
-    sourceKey: varchar({ length: 64 }).notNull(),
-    collectionKey: varchar({ length: 64 }).notNull(),
-    title: varchar({ length: 200 }).notNull(),
+    sourceKey: varchar({ length: TODO_IMPORT_LIMITS.HASHED_KEY_LENGTH }).notNull(),
+    collectionKey: varchar({ length: TODO_IMPORT_LIMITS.HASHED_KEY_LENGTH }).notNull(),
+    title: varchar({ length: TODO_LIMITS.TITLE_MAX_LENGTH }).notNull(),
     startDate: plainDate().notNull(),
     endDate: plainDate(),
     localTime: varchar({ length: 5 }),
@@ -399,7 +401,7 @@ export const todoImportLink = pgTable(
     // 할 일을 지우면 링크도 지워져 같은 일정을 다시 가져올 수 있다
     todoId: integer().primaryKey(),
     userId: text().notNull(),
-    sourceKey: varchar({ length: 64 }).notNull(),
+    sourceKey: varchar({ length: TODO_IMPORT_LIMITS.HASHED_KEY_LENGTH }).notNull(),
     importId: text(),
     createdAt: instant().notNull(),
   },

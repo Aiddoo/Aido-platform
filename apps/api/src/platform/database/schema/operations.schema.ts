@@ -1,8 +1,9 @@
-import type {
-  BroadcastCampaignStatus,
-  BroadcastDeliveryMode,
-  BroadcastTargetFilter,
-  SupportedLocale,
+import {
+  ADMIN_NOTIFICATION_LIMITS,
+  type BroadcastCampaignStatus,
+  type BroadcastDeliveryMode,
+  type BroadcastTargetFilter,
+  type SupportedLocale,
 } from "@aido/api/vocabulary";
 import { sql } from "drizzle-orm";
 import {
@@ -42,7 +43,7 @@ export const broadcastCampaign = pgTable(
   {
     actionType: notificationActionType(),
     actionUrl: text(),
-    body: varchar({ length: 500 }).notNull(),
+    body: varchar({ length: ADMIN_NOTIFICATION_LIMITS.BODY_MAX_LENGTH }).notNull(),
     completedAt: instant(),
     createdAt: instant()
       .default(sql`now()`)
@@ -59,7 +60,7 @@ export const broadcastCampaign = pgTable(
     startedAt: instant(),
     status: varchar({ length: 20 }).$type<BroadcastCampaignStatus>().default("QUEUED").notNull(),
     targetFilter: varchar({ length: 40 }).$type<BroadcastTargetFilter>().notNull(),
-    title: varchar({ length: 100 }).notNull(),
+    title: varchar({ length: ADMIN_NOTIFICATION_LIMITS.TITLE_MAX_LENGTH }).notNull(),
     // 도메인이 ClockPort 값으로 채운다
     updatedAt: instant().notNull(),
   },

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { datetimeSchema } from "../../../common/datetime.js";
 import { entityIdSchema } from "../../../common/entity-id.js";
-import { CATEGORY_TODO_HANDLING_RESULTS } from "../../../vocabulary/todo-category.types.js";
+import { CATEGORY_TODO_HANDLING_RESULTS } from "../../../vocabulary/todo-category.constants.js";
 
 export const todoCategorySchema = z
   .object({

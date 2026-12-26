@@ -15,7 +15,7 @@ export const parsedTodoDataSchema = z.object({
   title: z
     .string()
     .min(1, "제목을 추출하지 못했습니다")
-    .max(TODO_LIMITS.TITLE_MAX_LENGTH, "제목은 200자 이하여야 합니다")
+    .max(TODO_LIMITS.TITLE_MAX_LENGTH, `제목은 ${TODO_LIMITS.TITLE_MAX_LENGTH}자 이하여야 합니다`)
     .meta({ description: 'AI가 추출한 할 일 제목 (1-200자, 예: "운동하기")' }),
   startDate: dateSchema.meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2026-01-17)" }),
   endDate: nullableDateSchema.meta({

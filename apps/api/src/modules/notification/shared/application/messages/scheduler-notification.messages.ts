@@ -9,6 +9,7 @@ import { match } from "ts-pattern";
 import {
   reminderLeadMinutes,
   invalidReminderStage,
+  type SnoozedReminderTiming,
 } from "../../domain/todo-reminder-stage.constants.js";
 import type {
   NotificationMessage,
@@ -86,8 +87,7 @@ export function createTodoReminderNotificationMessage({
 
 export interface TodoReminderSnoozedNotificationInput extends LocalizedVariantInput {
   readonly todoTitle: string;
-  /** 할 일 시각 전에 울리면 before-start(곧 시작), 지났거나 시각이 없으면 started(이제 시작) */
-  readonly timing: "before-start" | "started";
+  readonly timing: SnoozedReminderTiming;
 }
 
 export function createTodoReminderSnoozedNotificationMessage({

@@ -13,9 +13,9 @@ import { getNotificationFriendFallback } from "../../../shared/application/messa
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
-import { type ReEngagementReaderPort } from "../ports/re-engagement-reader.port.js";
+import { type ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
 import { RECIPIENT_PAGE_SIZE } from "../ports/recipient-page.port.js";
-import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference-reader.port.js";
+import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type {
   FollowPairReadModel,

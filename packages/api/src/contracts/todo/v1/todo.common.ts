@@ -2,17 +2,15 @@ import { z } from "zod";
 
 import { dateSchema } from "../../../common/datetime.js";
 import {
-  TODO_REPEAT_MONTH_DAY_MAX,
-  TODO_REMINDER_LIMITS,
-  TODO_SERIES_LIMITS,
-} from "../../../vocabulary/todo.constants.js";
-import {
   DAYS_OF_WEEK,
   TODO_EDIT_SCOPES,
-  TODO_UPDATE_SCOPES,
   TODO_PRIORITIES,
+  TODO_REMINDER_LIMITS,
+  TODO_REPEAT_MONTH_DAY_MAX,
+  TODO_SERIES_LIMITS,
+  TODO_UPDATE_SCOPES,
   TODO_VISIBILITIES,
-} from "../../../vocabulary/todo.types.js";
+} from "../../../vocabulary/todo.constants.js";
 
 export const todoPreferenceFields = {
   priority: z

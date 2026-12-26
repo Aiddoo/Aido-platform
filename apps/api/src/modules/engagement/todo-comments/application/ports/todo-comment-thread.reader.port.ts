@@ -3,12 +3,12 @@ import type { TodoCommentSort } from "@aido/api/vocabulary";
 import type { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 
 import type { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
+import type { TodoCommentThreadPageMode } from "../../domain/todo-comments.constants.js";
 import type {
   TodoCommentRootPositionReadModel,
   TodoCommentThreadItemReadModel,
   TodoCommentWindowReadModel,
 } from "../read-models/todo-comment.read-model.js";
-import type { TodoCommentThreadPageMode } from "../todo-comment-page.constants.js";
 
 export interface ListTodoCommentThreadsParams {
   readonly todoId: TodoId;

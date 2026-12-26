@@ -170,6 +170,21 @@ ls:
   packages/api/src:
     .gitkeep: regex:[^\s\S]
 
+  # 계약 파일은 <자원>.<역할>.ts다. 오류 details는 -error.details가 아니라 .error-details다
+  packages/api/src/contracts:
+    .dir: kebab-case
+    .gitkeep: regex:[^\s\S]
+    .ts: regex:index
+    .*.ts: regex:[^\s\S]
+    .*.*.ts: regex:[^\s\S]
+    .request.ts: kebab-case
+    .response.ts: kebab-case
+    .common.ts: kebab-case
+    .error-details.ts: kebab-case
+    .content.ts: kebab-case
+    .navigation.ts: kebab-case
+    .payload.ts: kebab-case
+
   # schemas/는 폼·route·초안·쿼리 키·기기 저장·서버와 주고받는 모양만 둔다. 모델 스키마는 domains/{entity}.model.ts다
   apps/mobile/src/features/**/schemas:
     .schema.ts: regex:.*-(?:form|params|draft|query-key|storage|request|response|payload|entry)
