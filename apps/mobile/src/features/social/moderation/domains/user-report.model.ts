@@ -1,7 +1,7 @@
 import { USER_REPORT_TARGET_TYPES } from '@aido/api/vocabulary';
 import { z } from 'zod';
 
-// 시트를 연 화면이 대상을 정하고 시트는 사유와 상세만 받는다. 대상은 route의 id로 만들어 Policy 밖 함수로 둔다
+// 신고 대상은 모델 전체가 아니라 id로 만들어 Policy 밖 함수로 둔다
 const userReportTargetSchema = z.object({
   targetUserId: z.string(),
   targetType: z.enum(USER_REPORT_TARGET_TYPES),

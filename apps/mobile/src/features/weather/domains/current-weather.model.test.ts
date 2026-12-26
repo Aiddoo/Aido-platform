@@ -47,6 +47,7 @@ describe('CurrentWeatherPolicy', () => {
   describe('getFeelsLikeComparison', () => {
     it.each([
       [12, 9.9, 'colder'],
+      [12, 10, 'colder'],
       [12, 10.1, 'similar'],
       [12, 14, 'warmer'],
     ] as const)(
@@ -74,6 +75,7 @@ describe('CurrentWeatherPolicy', () => {
       [10_000, 'clear'],
       [9_999, 'moderate'],
       [5_000, 'moderate'],
+      [4_999, 'poor'],
       [1_240, 'poor'],
     ] as const)('가시거리 %dm는 %s다', (meters, expected) => {
       // When
@@ -93,6 +95,7 @@ describe('CurrentWeatherPolicy', () => {
       [80, 'overcast'],
       [79, 'mostlyCloudy'],
       [40, 'mostlyCloudy'],
+      [39, 'mostlyClear'],
       [10, 'mostlyClear'],
     ] as const)('운량 %d%%는 %s다', (cloudCover, expected) => {
       // When

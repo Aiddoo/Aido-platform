@@ -39,11 +39,15 @@ describe('isDateWithinHorizon', () => {
   it.each([
     ['무료 30일의 마지막 날은 된다', '2026-12-23', FREE_HORIZON_DAYS, true],
     ['무료 31일째는 안 된다', '2026-12-24', FREE_HORIZON_DAYS, false],
+    ['오늘은 된다', '2026-11-24', FREE_HORIZON_DAYS, true],
     ['오늘 이전은 안 된다', '2026-11-23', FREE_HORIZON_DAYS, false],
     ['기간 제한이 없으면(관리자) 먼 날도 된다', '2028-01-01', null, true],
   ])('%s', (_case, date, horizonDays, expected) => {
     // When
-    const isWithinHorizon = isDateWithinHorizon(dateKeySchema.parse(date), TODAY, horizonDays);
+    const isWithinHorizon = isDateWithinHorizon(dateKeySchema.parse(date), {
+      todayKey: TODAY,
+      horizonDays,
+    });
 
     // Then
     expect(isWithinHorizon).toBe(expected);
@@ -132,7 +136,10 @@ describe('TodoImportRangePolicy', () => {
         const range = createDefaultTodoImportRange(TODAY);
 
         // When
-        const canUse = TodoImportRangePolicy.canUsePreset(range, preset, TODAY, horizonDays);
+        const canUse = TodoImportRangePolicy.canUsePreset(range, preset, {
+          todayKey: TODAY,
+          horizonDays,
+        });
 
         // Then
         expect(canUse).toBe(expected);
@@ -147,7 +154,10 @@ describe('TodoImportRangePolicy', () => {
       };
 
       // When
-      const canUse = TodoImportRangePolicy.canUsePreset(range, 'month', TODAY, FREE_HORIZON_DAYS);
+      const canUse = TodoImportRangePolicy.canUsePreset(range, 'month', {
+        todayKey: TODAY,
+        horizonDays: FREE_HORIZON_DAYS,
+      });
 
       // Then
       expect(canUse).toBe(false);

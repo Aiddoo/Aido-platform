@@ -21,20 +21,24 @@ const RANGE_PRESET_DAYS = {
 
 const DEFAULT_RANGE_PRESET: TodoImportRangePreset = 'month';
 
+interface TodoImportHorizon {
+  todayKey: DateKey;
+  // 서버 CALENDAR_IMPORT 한도이고 null은 기간 제한이 없다
+  horizonDays: number | null;
+}
+
 // 첫날을 포함해 days일째 되는 날
 export function calculateRangeEndDate(startDate: DateKey, days: number): DateKey {
   return addDaysToDateKey(startDate, days - 1);
 }
 
-// horizonDays는 서버 CALENDAR_IMPORT 한도이고 null은 기간 제한이 없다
 export function findLastAllowedDate(todayKey: DateKey, horizonDays: number | null): DateKey | null {
   return horizonDays == null ? null : calculateRangeEndDate(todayKey, horizonDays);
 }
 
 export function isDateWithinHorizon(
   date: DateKey,
-  todayKey: DateKey,
-  horizonDays: number | null,
+  { todayKey, horizonDays }: TodoImportHorizon,
 ): boolean {
   const lastAllowedDate = findLastAllowedDate(todayKey, horizonDays);
   return todayKey <= date && (lastAllowedDate == null || date <= lastAllowedDate);
@@ -77,9 +81,8 @@ export const TodoImportRangePolicy = {
   canUsePreset(
     range: TodoImportRange,
     preset: TodoImportRangePreset,
-    todayKey: DateKey,
-    horizonDays: number | null,
+    horizon: TodoImportHorizon,
   ): boolean {
-    return isDateWithinHorizon(this.withPreset(range, preset).endDate, todayKey, horizonDays);
+    return isDateWithinHorizon(this.withPreset(range, preset).endDate, horizon);
   },
 };

@@ -1,6 +1,6 @@
 import { DAYS_OF_WEEK, type DayOfWeek, TODO_REPEAT_MONTH_DAY_MAX } from '@aido/api/vocabulary';
 import type { TodoRepeat } from '@src/features/planning/todo/domains/todo-repeat.model';
-import { DAYS_PER_WEEK } from '@src/shared/constants/time-units';
+import { DAYS_PER_WEEK, MONTHS_PER_YEAR } from '@src/shared/constants/time-units';
 import {
   addDaysToDateKey,
   addMonthsToDateKey,
@@ -15,8 +15,11 @@ import { getDateKeyDayOfWeek, sortDaysOfWeek } from '@src/shared/date/day-of-wee
 
 // "3:16"은 성경 구절·비율·점수일 수 있다. 정각과 30분은 시각으로만 쓴다
 const CLOCK_ONLY_MINUTES = new Set(['00', '30']);
-// "3/4"·"1/2"는 분수일 수 있다. 달보다 큰 수가 와야 날짜로만 읽힌다
-const LAST_MONTH = 12;
+const NOON_HOUR = 12;
+// "밤 5시"는 새벽이고 "밤 6시"는 저녁이다
+const NIGHT_END_HOUR = 6;
+// "낮 10시"부터는 오전이고 "낮 2시"는 오후다
+const FIRST_DAYTIME_HOUR = 10;
 
 /** 제목에서 날짜·시각·반복으로 읽은 글 한 덩어리 */
 export interface TitleWord {
@@ -28,6 +31,9 @@ export interface TitleWord {
 
 export type TitleMeridiem = 'AM' | 'PM';
 
+/** 자정을 넘긴 시각이 어느 날인지 가르는 말. 언어 파일은 썼는지만 알리고 날은 `written-schedule`이 정한다 */
+export type TitleNightPart = 'NIGHT' | 'DAWN';
+
 type WordGroups = readonly (string | undefined)[];
 
 /** 언어 파일이 순서대로 적는 규칙 한 줄. 앞 규칙이 먼저 읽힌다 */
@@ -38,6 +44,7 @@ export interface WrittenRepeatRule {
 
 export interface WrittenDateRule {
   expression: RegExp;
+  isToday?: true;
   isNearestWeekday?: true;
   read: (groups: WordGroups, todayKey: DateKey) => DateKey | null;
 }
@@ -58,6 +65,7 @@ export interface SpokenTime {
   hour: number;
   minute: number;
   meridiem: TitleMeridiem | null;
+  nightPart: TitleNightPart | null;
 }
 
 /** 오전·오후를 안 쓴 시각의 때를 알려 주는 말. "7시 저녁 약속"은 오후 7시다 */
@@ -129,6 +137,32 @@ export function isTwentyFourHourText(hourText: string): boolean {
   return /^0\d$/u.test(hourText);
 }
 
+/** 글에 쓴 때가 먼저다. 안 썼으면 "08:30"처럼 0을 붙인 시각만 오전이다 */
+export function findTimeMeridiem({
+  written,
+  isTwentyFourHour,
+}: {
+  written: TitleMeridiem | null;
+  isTwentyFourHour: boolean;
+}): TitleMeridiem | null {
+  return written ?? (isTwentyFourHour ? 'AM' : null);
+}
+
+/** 저녁에 시작한 밤이 자정을 넘긴 시(0~23)인지 */
+export function isNightHourAfterMidnight(hour: number): boolean {
+  return hour < NIGHT_END_HOUR;
+}
+
+/** "밤 1시"는 새벽이고 "밤 12시"는 자정이다 */
+export function getNightMeridiem(hour: number): TitleMeridiem {
+  return isNightHourAfterMidnight(hour % NOON_HOUR) ? 'AM' : 'PM';
+}
+
+/** "낮 11시"는 오전이다 */
+export function getDaytimeMeridiem(hour: number): TitleMeridiem {
+  return FIRST_DAYTIME_HOUR <= hour && hour < NOON_HOUR ? 'AM' : 'PM';
+}
+
 const AM_PM_TIME = '(\\d{1,2})(?::(\\d{2}))?\\s?([ap])\\.?m\\.?(?![a-z])';
 
 /** 한국어·일본어 제목에도 쓰는 "3pm"·"3:30 PM" */
@@ -143,6 +177,7 @@ export function findAmPmTime(title: string): SpokenTime | null {
     hour: Number(hourText),
     minute: Number(minuteText),
     meridiem: letter.toLowerCase() === 'a' ? 'AM' : 'PM',
+    nightPart: null,
   };
 }
 
@@ -163,24 +198,31 @@ function createMonthlyRepeat(monthDay: number): TodoRepeat {
   return { frequency: 'MONTHLY', monthDay, end: { type: 'NEVER' } };
 }
 
-// 주를 안 쓰면 오늘을 포함해 가장 가까운 그 요일, 쓰면 월요일에 시작하는 그 주의 요일이다
-export function calculateWeekdayDateKey(
+/** 월요일에 시작하는 그 주의 요일 */
+export function calculateDateKeyInWeek(
   todayKey: DateKey,
-  weekday: DayOfWeek,
-  weeksAhead: number | null,
+  { weekday, weeksAhead }: { weekday: DayOfWeek; weeksAhead: number },
 ): DateKey {
-  const mondayOffset = DAYS_OF_WEEK.indexOf(weekday);
-  if (weeksAhead != null) {
-    return addDaysToDateKey(
-      getMondayOfDateKey(todayKey),
-      weeksAhead * DAYS_PER_WEEK + mondayOffset,
-    );
-  }
-  const todayOffset = DAYS_OF_WEEK.indexOf(getDateKeyDayOfWeek(todayKey));
-  return addDaysToDateKey(todayKey, (mondayOffset - todayOffset + DAYS_PER_WEEK) % DAYS_PER_WEEK);
+  return addDaysToDateKey(
+    getMondayOfDateKey(todayKey),
+    weeksAhead * DAYS_PER_WEEK + DAYS_OF_WEEK.indexOf(weekday),
+  );
 }
 
-function findDateKey(year: number, month: number, day: number): DateKey | null {
+/** 오늘을 포함해 가장 가까운 그 요일 */
+export function calculateNearestWeekdayDateKey(todayKey: DateKey, weekday: DayOfWeek): DateKey {
+  const daysAhead =
+    DAYS_OF_WEEK.indexOf(weekday) - DAYS_OF_WEEK.indexOf(getDateKeyDayOfWeek(todayKey));
+  return addDaysToDateKey(todayKey, (daysAhead + DAYS_PER_WEEK) % DAYS_PER_WEEK);
+}
+
+interface CalendarDate {
+  year: number;
+  month: number;
+  day: number;
+}
+
+function findDateKey({ year, month, day }: CalendarDate): DateKey | null {
   const dateKey = [
     String(year).padStart(4, '0'),
     String(month).padStart(2, '0'),
@@ -194,17 +236,16 @@ export function createFullDateRule(): WrittenDateRule {
   return {
     expression: /(^|[\s,])((20\d{2})[-./](\d{1,2})[-./](\d{1,2}))(?=[\s,]|$)/u,
     read: ([year, month, day], todayKey) =>
-      findUpcomingDateKey(todayKey, Number(year), Number(month), Number(day)),
+      findUpcomingDateKey(todayKey, {
+        year: Number(year),
+        month: Number(month),
+        day: Number(day),
+      }),
   };
 }
 
-export function findUpcomingDateKey(
-  todayKey: DateKey,
-  year: number,
-  month: number,
-  day: number,
-): DateKey | null {
-  const dateKey = findDateKey(year, month, day);
+export function findUpcomingDateKey(todayKey: DateKey, written: CalendarDate): DateKey | null {
+  const dateKey = findDateKey(written);
   return dateKey != null && todayKey <= dateKey ? dateKey : null;
 }
 
@@ -228,33 +269,49 @@ export function findSlashDateKey(
     isTimed,
   }: { month: number; day: number; weekday: DayOfWeek | null; isTimed: boolean },
 ): DateKey | null {
-  const isDate = weekday != null || isTimed || day > LAST_MONTH;
-  return isDate ? findDateKeyOnWeekday(findMonthDayDateKey(todayKey, month, day), weekday) : null;
+  // "3/4"·"1/2"는 분수일 수 있다. 달보다 큰 수가 와야 날짜로만 읽힌다
+  const isDate = weekday != null || isTimed || day > MONTHS_PER_YEAR;
+  return isDate
+    ? findDateKeyOnWeekday(findMonthDayDateKey(todayKey, { month, day }), weekday)
+    : null;
 }
 
 // 해를 안 쓴 날짜는 올해이고, 이미 지났으면 내년이다. 없는 날(2월 30일)은 읽지 않는다
-export function findMonthDayDateKey(todayKey: DateKey, month: number, day: number): DateKey | null {
+export function findMonthDayDateKey(
+  todayKey: DateKey,
+  { month, day }: Pick<CalendarDate, 'month' | 'day'>,
+): DateKey | null {
   const year = getYearOfDateKey(todayKey);
-  const thisYear = findDateKey(year, month, day);
-  return thisYear != null && thisYear < todayKey ? findDateKey(year + 1, month, day) : thisYear;
+  const thisYear = findDateKey({ year, month, day });
+  return thisYear != null && thisYear < todayKey
+    ? findDateKey({ year: year + 1, month, day })
+    : thisYear;
+}
+
+interface DayInMonth {
+  day: number;
+  /** 이번 달에서 몇 달 뒤인지 */
+  monthsAhead: number;
+}
+
+function findDateKeyInMonth(todayKey: DateKey, { day, monthsAhead }: DayInMonth): DateKey | null {
+  const monthStart = addMonthsToDateKey(getMonthStartDateKey(todayKey), monthsAhead);
+  const dateKey = addDaysToDateKey(monthStart, day - 1);
+  return 1 <= day && dateKey <= getMonthEndDateKey(monthStart) ? dateKey : null;
+}
+
+// 달을 쓴 "이번 달 3일"이 이미 지났으면 잘못 쓴 글이라 읽지 않는다
+export function findUpcomingDateKeyInMonth(todayKey: DateKey, written: DayInMonth): DateKey | null {
+  const dateKey = findDateKeyInMonth(todayKey, written);
+  return dateKey != null && todayKey <= dateKey ? dateKey : null;
 }
 
 // 달을 안 쓴 "25일"은 이번 달이고, 이미 지났으면 다음 달이다
-export function findMonthlyDateKey(
-  todayKey: DateKey,
-  day: number,
-  monthsAhead: number | null,
-): DateKey | null {
-  const findDayAfterMonths = (months: number) => {
-    const monthStart = addMonthsToDateKey(getMonthStartDateKey(todayKey), months);
-    const dateKey = addDaysToDateKey(monthStart, day - 1);
-    return 1 <= day && dateKey <= getMonthEndDateKey(monthStart) ? dateKey : null;
-  };
-  if (monthsAhead != null) {
-    return findDayAfterMonths(monthsAhead);
-  }
-  const thisMonth = findDayAfterMonths(0);
-  return thisMonth != null && thisMonth < todayKey ? findDayAfterMonths(1) : thisMonth;
+export function findNearestMonthlyDateKey(todayKey: DateKey, day: number): DateKey | null {
+  const thisMonth = findDateKeyInMonth(todayKey, { day, monthsAhead: 0 });
+  return thisMonth != null && thisMonth < todayKey
+    ? findDateKeyInMonth(todayKey, { day, monthsAhead: 1 })
+    : thisMonth;
 }
 
 export function findMonthlyRepeat(monthDay: number): TodoRepeat | null {

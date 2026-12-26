@@ -1,4 +1,3 @@
-import { findShiftedEndDate } from '@src/features/planning/todo/domains/todo-schedule.model';
 import {
   type Todo,
   todoEditableFieldsSchema,
@@ -25,7 +24,7 @@ export function createTodoCopy(todo: Todo, { todayKey, timezone }: TodoCopyMomen
     title: todo.title,
     categoryId: todo.category.id,
     startDate,
-    endDate: findShiftedEndDate(todo.startDate, todo.endDate, startDate),
+    endDate: TodoPolicy.findShiftedEndDate(todo, startDate),
     scheduledTime: TodoPolicy.findLocalTime(todo, timezone),
     isAllDay: todo.isAllDay,
     priority: todo.priority,

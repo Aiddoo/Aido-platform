@@ -547,7 +547,7 @@ export default defineConfig({
     },
     {
       files: ['src/**', 'app/**'],
-      excludeFiles: ['src/**/domains/**'],
+      excludeFiles: ['src/**/domains/**', 'src/shared/draft/draft.model.ts'],
       rules: {
         'aido/policy-location': 'error',
       },
@@ -744,14 +744,7 @@ export default defineConfig({
     },
     {
       // 래칫
-      files: ['src/shared/draft/draft.model.ts'],
-      rules: {
-        'aido/model-function-exports': 'off',
-      },
-    },
-    {
-      // 래칫
-      files: ['src/shared/domains/completion-rate.model.ts', 'src/shared/draft/draft.model.ts'],
+      files: ['src/shared/domains/completion-rate.model.ts'],
       rules: {
         'aido/model-exports': 'off',
       },

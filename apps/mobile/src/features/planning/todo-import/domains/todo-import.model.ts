@@ -1,10 +1,7 @@
 import {
   TODO_IMPORT_FAILURE_REASONS,
-  TODO_IMPORT_SOURCE_UNKNOWN,
-  TODO_IMPORT_SOURCES,
   TODO_IMPORT_STATUSES,
   TODO_IMPORT_TIME_MODES,
-  TODO_VISIBILITIES,
 } from '@aido/api/vocabulary';
 import { dateKeySchema } from '@src/shared/date/date-key';
 import { hasInstantPassed, type Instant, instantSchema } from '@src/shared/date/instant';
@@ -17,7 +14,6 @@ const countSchema = z.int().nonnegative();
 /** 상태·수·되돌리기 기한은 서버가 정하고 앱은 읽기만 한다 */
 export const todoImportSchema = z.object({
   id: z.string(),
-  source: z.enum([...TODO_IMPORT_SOURCES, TODO_IMPORT_SOURCE_UNKNOWN]),
   status: z.enum(TODO_IMPORT_STATUSES),
   /** FAILED가 된 이유. FAILED가 아니면 null */
   failureReason: z.enum(TODO_IMPORT_FAILURE_REASONS).nullable(),
@@ -26,7 +22,6 @@ export const todoImportSchema = z.object({
   /** 날짜·시각을 해석하는 시간대. 이어 보낼 때도 기기 시간대가 아니라 이 값을 쓴다 */
   timezone: z.string(),
   timeMode: z.enum(TODO_IMPORT_TIME_MODES),
-  visibility: z.enum(TODO_VISIBILITIES),
   expectedItemCount: countSchema,
   receivedItemCount: countSchema,
   processedItemCount: countSchema,
@@ -39,13 +34,8 @@ export const todoImportSchema = z.object({
     undone: countSchema,
     keptCompleted: countSchema,
   }),
-  collections: z.array(
-    z.object({ collectionKey: z.string(), categoryId: z.int().positive().nullable() }),
-  ),
   firstDate: dateKeySchema.nullable(),
   undoableUntil: instantSchema.nullable(),
-  createdAt: instantSchema,
-  completedAt: instantSchema.nullable(),
 });
 export type TodoImport = z.infer<typeof todoImportSchema>;
 
@@ -103,7 +93,7 @@ export const TodoImportPolicy = {
     return this.canCancel(todoImport) && deviceUpload !== 'sending';
   },
 
-  /** 받은 수가 없으면 0이다 */
+  /** 넣을 일정이 없으면 0이다 */
   calculateProcessedRatio(todoImport: TodoImport): number {
     const total = Math.max(todoImport.receivedItemCount, todoImport.expectedItemCount);
     return total === 0 ? 0 : clamp(todoImport.processedItemCount / total, 0, 1);

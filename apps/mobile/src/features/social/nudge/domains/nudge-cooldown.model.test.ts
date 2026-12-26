@@ -8,7 +8,6 @@ describe('NudgeCooldownPolicy', () => {
     const COOLING_DOWN: NudgeCooldown = {
       canNudge: false,
       cooldownEndsAt: toInstant('2026-11-18T10:00:00.000Z'),
-      remainingSeconds: 3600,
     };
 
     it.each([
@@ -27,7 +26,6 @@ describe('NudgeCooldownPolicy', () => {
       const available: NudgeCooldown = {
         canNudge: true,
         cooldownEndsAt: null,
-        remainingSeconds: null,
       };
 
       // When

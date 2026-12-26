@@ -41,7 +41,6 @@ import { match } from 'ts-pattern';
 
 import { type SubTodo, SubTodoPolicy } from '../domains/sub-todo.model';
 import { TodoListPolicy } from '../domains/todo-list.model';
-import { isReminderTurnedOff } from '../domains/todo-reminder.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useFeedDateKey } from '../hooks/use-feed-params';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
@@ -242,7 +241,7 @@ function TodoListItem({ todo, updatedAt, date, isReminderOff, onOpenDetail }: To
             isRepeating={TodoPolicy.isRecurringTodo(todo)}
             timeLabel={formattedTime}
             isReminderOff={
-              (isReminderOff || isReminderTurnedOff(todo.reminderMinutes)) && !todo.completed
+              (isReminderOff || TodoPolicy.isReminderTurnedOff(todo)) && !todo.completed
             }
           />
         ) : undefined

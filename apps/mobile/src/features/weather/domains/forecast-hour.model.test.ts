@@ -1,6 +1,7 @@
 import { getNowInstant } from '@src/shared/date/clock';
 import { fromEpochMs, toInstant } from '@src/shared/date/instant';
 import { createDateKey } from '@src/testing/date-key';
+import { pick, range } from 'es-toolkit';
 
 import {
   createHourlyForecastDto,
@@ -143,12 +144,70 @@ describe('ForecastHourPolicy', () => {
       expect(total).toBe(3.3);
     });
 
+    it('지금부터 24시간까지만 더한다', () => {
+      // Given
+      const { hourly } = createWeatherReportWithHours(
+        range(25).map(() => ({ precipitationAmount: 1 })),
+      );
+
+      // When
+      const total = ForecastHourPolicy.calculateNextDayPrecipitation(hourly, NOW);
+
+      // Then
+      expect(total).toBe(24);
+    });
+
     it('시간별 예보가 없으면 null이다', () => {
       // When
       const total = ForecastHourPolicy.calculateNextDayPrecipitation([], getNowInstant());
 
       // Then
       expect(total).toBeNull();
+    });
+  });
+
+  describe('findPrecipitationOutlook', () => {
+    it.each([
+      { hoursAhead: 5, expected: '2026-11-02T11:00:00.000Z' },
+      { hoursAhead: 6, expected: undefined },
+    ])('$hoursAhead시간 뒤에 시작하는 비는 $expected로 알린다', ({ hoursAhead, expected }) => {
+      // Given
+      const now = toInstant('2026-11-02T06:00:00.000Z');
+      const { hourly } = createWeatherReportWithHours(
+        range(8).map((index) => ({ precipitationChance: index === hoursAhead ? 80 : 10 })),
+      );
+
+      // When
+      const outlook = ForecastHourPolicy.findPrecipitationOutlook(hourly, now);
+
+      // Then
+      // 정확히 6시간 뒤에 시작하는 비부터는 아직 알리지 않는다
+      expect(outlook?.hour.startsAt).toBe(expected);
+    });
+  });
+
+  describe('findSummary', () => {
+    it.each([
+      { difference: 0.9, expected: null },
+      { difference: 1, expected: { extreme: 'highest', temperature: 11 } },
+    ])('지금보다 $difference도 오르면 기온 정점은 $expected다', ({ difference, expected }) => {
+      // Given
+      const { hourly } = createWeatherReportWithHours([
+        { temperature: 10 },
+        { temperature: 10 + difference },
+        { temperature: 10 },
+      ]);
+
+      // When
+      const summary = ForecastHourPolicy.findSummary(hourly, {
+        now: NOW,
+        timezone: 'Asia/Seoul',
+        observedPrecipitationType: null,
+      });
+
+      // Then
+      const peak = summary?.kind === 'steady' ? summary.peak : undefined;
+      expect(peak == null ? peak : pick(peak, ['extreme', 'temperature'])).toEqual(expected);
     });
   });
 

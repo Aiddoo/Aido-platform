@@ -14,6 +14,6 @@ const friendRequestPageSchema = cursorPageSchema(friendRequestSchema, z.string()
 export type FriendRequestPage = z.infer<typeof friendRequestPageSchema>;
 
 const sendFriendRequestResultSchema = z.object({
-  autoAccepted: z.boolean(),
+  isAutoAccepted: z.boolean(),
 });
 export type SendFriendRequestResult = z.infer<typeof sendFriendRequestResultSchema>;

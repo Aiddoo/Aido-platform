@@ -51,7 +51,6 @@ function toNudgeThanksCursor({
 
 export function toNudgeThanksPreview(dto: NudgeThanksPreviewEnvelope): NudgeThanksPreview {
   return {
-    todoId: dto.todoId,
     throughNudgeId: dto.throughNudgeId,
     totalRecipients: dto.totalRecipients ?? dto.recipients.length,
     nextCursor: toNudgeThanksCursor(dto),

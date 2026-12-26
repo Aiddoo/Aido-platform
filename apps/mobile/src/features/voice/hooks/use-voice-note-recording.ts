@@ -31,6 +31,7 @@ import type { VoiceCaptureEntry } from '../constants/voice.events';
 import { VoiceCapturePolicy, type VoiceCaptureState } from '../domains/voice-capture.model';
 import {
   VoiceNoteCaptionsPolicy,
+  type CaptionResult,
   type VoiceNoteCaptions,
   createVoiceNoteCaptions,
 } from '../domains/voice-note-captions.model';
@@ -275,8 +276,6 @@ interface UseVoiceNoteCaptionsOptions {
   /** 자막이 바뀌었다. 초안 저장은 부른 쪽이 맡는다 */
   onChange: () => void;
 }
-
-type CaptionResult = Parameters<typeof VoiceNoteCaptionsPolicy.applyCaptionResult>[1];
 
 interface VoiceNoteCaptionsView {
   sentences: readonly VoiceNoteSentence[];

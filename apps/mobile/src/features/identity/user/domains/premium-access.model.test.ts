@@ -116,78 +116,95 @@ describe('PremiumAccessPolicy', () => {
     );
   });
 
-  describe('isExpiringSoon', () => {
+  describe('findExpiringSoonDaysLeft', () => {
+    const DAY_BEFORE_END = toInstant('2026-10-31T01:00:00Z');
+
     it.each([
-      ['내일 끝나면 true', '2026-10-31T01:00:00Z', true],
-      ['끝나는 날 아침이면 true', '2026-10-31T23:00:00Z', true],
-      ['끝나기 1ms 전이면 true', '2026-11-01T05:29:59.999Z', true],
-      ['끝나는 시각과 같으면 false', '2026-11-01T05:30:00.000Z', false],
-      ['끝나고 1ms 뒤면 false', '2026-11-01T05:30:00.001Z', false],
-      ['이틀 남았으면 false', '2026-10-30T01:00:00Z', false],
-    ] as const)('자동 갱신 없이 %s를 반환한다', (_case, now, expected) => {
+      ['이틀 남았으면 알리지 않는다', '2026-10-30T01:00:00Z', null],
+      ['내일 끝나면 1일이다', '2026-10-31T01:00:00Z', 1],
+      ['끝나는 날 아침이면 0일이다', '2026-10-31T23:00:00Z', 0],
+      ['끝나기 1ms 전이면 0일이다', '2026-11-01T05:29:59.999Z', 0],
+      ['끝나는 시각과 같으면 이미 끝난 것이다', '2026-11-01T05:30:00.000Z', null],
+      ['끝나고 1ms 뒤면 이미 끝난 것이다', '2026-11-01T05:30:00.001Z', null],
+    ] as const)('자동 갱신 없이 %s', (_case, now, expected) => {
       // Given
       // 11월 1일 14:30 KST에 끝나는 보상 기간
       const access = createPremiumAccess();
 
       // When
-      const result = PremiumAccessPolicy.isExpiringSoon(access, toInstant(now), SEOUL);
+      const daysLeft = PremiumAccessPolicy.findExpiringSoonDaysLeft(access, toInstant(now), SEOUL);
 
       // Then
-      expect(result).toBe(expected);
+      expect(daysLeft).toBe(expected);
     });
 
-    it('끝나는 시각이 없으면 false를 반환한다', () => {
+    it.each([
+      ['끝나는 시각이 없으면', { source: null, endsAt: null, periodEndsAt: null }],
+      ['자동 갱신되면', { source: 'STORE', willRenew: true }],
+      ['구독을 취소했어도 이어서 받을 보상이 남았으면', { source: 'STORE', bankedDays: 7 }],
+      [
+        '결제 유예 중이면',
+        { source: 'STORE', billingGraceEndsAt: toInstant('2026-11-01T05:30:00Z') },
+      ],
+    ] as const)('%s 내일 끝나도 알리지 않는다', (_case, overrides) => {
       // Given
-      const access = createPremiumAccess({ source: null, endsAt: null, periodEndsAt: null });
+      const access = createPremiumAccess(overrides);
 
       // When
-      const result = PremiumAccessPolicy.isExpiringSoon(
+      const daysLeft = PremiumAccessPolicy.findExpiringSoonDaysLeft(access, DAY_BEFORE_END, SEOUL);
+
+      // Then
+      expect(daysLeft).toBeNull();
+    });
+  });
+
+  describe('findAnnualRenewalDaysLeft', () => {
+    // 11월 1일 14:30 KST에 결제되는 연간 구독
+    const RENEWING_ANNUALLY = { source: 'STORE', willRenew: true, planType: 'annual' } as const;
+
+    it.each([
+      ['8일 전이면 알리지 않는다', '2026-10-24T01:00:00Z', null],
+      ['7일 전부터 남은 날을 센다', '2026-10-25T01:00:00Z', 7],
+      ['결제되는 날 아침이면 0일이다', '2026-10-31T23:00:00Z', 0],
+      ['결제되는 시각이면 알리지 않는다', '2026-11-01T05:30:00Z', null],
+    ] as const)('자동 갱신되는 연간 구독은 %s', (_case, now, expected) => {
+      // Given
+      const access = createPremiumAccess(RENEWING_ANNUALLY);
+
+      // When
+      const daysLeft = PremiumAccessPolicy.findAnnualRenewalDaysLeft(access, toInstant(now), SEOUL);
+
+      // Then
+      expect(daysLeft).toBe(expected);
+    });
+
+    it.each([
+      ['월간이면', { planType: 'monthly' }],
+      ['요금제를 모르면', { planType: null }],
+      ['해지했으면', { willRenew: false }],
+      ['체험이면', { isTrial: true }],
+      ['결제 유예 중이면', { billingGraceEndsAt: toInstant('2026-11-01T05:30:00Z') }],
+    ] as const)('%s 하루 전이어도 갱신을 알리지 않는다', (_case, overrides) => {
+      // Given
+      const access = createPremiumAccess({ ...RENEWING_ANNUALLY, ...overrides });
+
+      // When
+      const daysLeft = PremiumAccessPolicy.findAnnualRenewalDaysLeft(
         access,
         toInstant('2026-10-31T01:00:00Z'),
         SEOUL,
       );
 
       // Then
-      expect(result).toBe(false);
-    });
-
-    it('자동 갱신되면 내일 끝나도 false를 반환한다', () => {
-      // Given
-      const access = createPremiumAccess({ source: 'STORE', willRenew: true });
-
-      // When
-      const result = PremiumAccessPolicy.isExpiringSoon(
-        access,
-        toInstant('2026-10-31T01:00:00Z'),
-        SEOUL,
-      );
-
-      // Then
-      expect(result).toBe(false);
-    });
-
-    it('구독을 취소했어도 이어서 받을 보상이 남았으면 false를 반환한다', () => {
-      // Given
-      // 스토어 구독이 내일 끝나지만 보상 7일이 이어진다
-      const access = createPremiumAccess({ source: 'STORE', willRenew: false, bankedDays: 7 });
-
-      // When
-      const result = PremiumAccessPolicy.isExpiringSoon(
-        access,
-        toInstant('2026-10-31T01:00:00Z'),
-        SEOUL,
-      );
-
-      // Then
-      expect(result).toBe(false);
+      expect(daysLeft).toBeNull();
     });
   });
 
   describe('hasChanged', () => {
-    it('같은 시각을 새 Date로 받았으면 false를 반환한다', () => {
+    it('표기 시간대만 다르고 같은 순간이면 바뀌지 않은 것이다', () => {
       // Given
       const previous = createPremiumAccess();
-      const next = createPremiumAccess({ endsAt: toInstant('2026-11-01T05:30:00Z') });
+      const next = createPremiumAccess({ endsAt: toInstant('2026-11-01T14:30:00+09:00') });
 
       // When
       const result = PremiumAccessPolicy.hasChanged(previous, next);
@@ -200,7 +217,9 @@ describe('PremiumAccessPolicy', () => {
       ['출처', { source: null }],
       ['전체 끝', { endsAt: toInstant('2026-11-08T05:30:00Z') }],
       ['지금 기간의 끝', { periodEndsAt: toInstant('2026-11-08T05:30:00Z') }],
+      ['결제 유예의 끝', { billingGraceEndsAt: toInstant('2026-11-04T05:30:00Z') }],
       ['자동 갱신', { willRenew: true }],
+      ['체험 여부', { isTrial: true }],
       ['이어서 받을 보상', { bankedDays: 7 }],
     ] as const)('%s가 바뀌면 true를 반환한다', (_field, overrides) => {
       // Given
@@ -238,11 +257,10 @@ describe('PremiumAccessPolicy', () => {
       const access = createPremiumAccess();
 
       // When
-      const result = PremiumAccessPolicy.hasEndedSince(
-        access,
-        toInstant(lastCheckedAt),
-        toInstant(now),
-      );
+      const result = PremiumAccessPolicy.hasEndedSince(access, {
+        lastCheckedAt: toInstant(lastCheckedAt),
+        now: toInstant(now),
+      });
 
       // Then
       expect(result).toBe(expected);
@@ -257,11 +275,10 @@ describe('PremiumAccessPolicy', () => {
       });
 
       // When
-      const result = PremiumAccessPolicy.hasEndedSince(
-        access,
-        toInstant('2026-11-01T05:29:00Z'),
-        toInstant('2026-11-01T05:31:00Z'),
-      );
+      const result = PremiumAccessPolicy.hasEndedSince(access, {
+        lastCheckedAt: toInstant('2026-11-01T05:29:00Z'),
+        now: toInstant('2026-11-01T05:31:00Z'),
+      });
 
       // Then
       expect(result).toBe(true);
@@ -272,11 +289,10 @@ describe('PremiumAccessPolicy', () => {
       const access = createPremiumAccess({ source: null, endsAt: null, periodEndsAt: null });
 
       // When
-      const result = PremiumAccessPolicy.hasEndedSince(
-        access,
-        toInstant('2026-10-01T00:00:00Z'),
-        toInstant('2026-12-01T00:00:00Z'),
-      );
+      const result = PremiumAccessPolicy.hasEndedSince(access, {
+        lastCheckedAt: toInstant('2026-10-01T00:00:00Z'),
+        now: toInstant('2026-12-01T00:00:00Z'),
+      });
 
       // Then
       expect(result).toBe(false);
@@ -289,12 +305,15 @@ describe('PremiumAccessPolicy', () => {
       const atEnd = toInstant('2026-11-01T05:30:00Z');
 
       // When
-      const hasEnded = PremiumAccessPolicy.hasEndedSince(access, justBefore, atEnd);
+      const hasEnded = PremiumAccessPolicy.hasEndedSince(access, {
+        lastCheckedAt: justBefore,
+        now: atEnd,
+      });
 
       // Then
       expect(hasEnded).toBe(true);
-      expect(PremiumAccessPolicy.isExpiringSoon(access, justBefore, SEOUL)).toBe(true);
-      expect(PremiumAccessPolicy.isExpiringSoon(access, atEnd, SEOUL)).toBe(false);
+      expect(PremiumAccessPolicy.findExpiringSoonDaysLeft(access, justBefore, SEOUL)).toBe(0);
+      expect(PremiumAccessPolicy.findExpiringSoonDaysLeft(access, atEnd, SEOUL)).toBeNull();
     });
   });
 
@@ -343,21 +362,25 @@ describe('PremiumAccessPolicy', () => {
     });
   });
 
-  describe('isTrialEndingSoon', () => {
+  describe('findTrialEndingSoonDaysLeft', () => {
     // 11월 1일 14:30 KST에 끝나는 체험
     const trial = createPremiumAccess({ source: 'STORE', isTrial: true, willRenew: true });
 
     it.each([
-      ['4일 남았으면 false', '2026-10-28T01:00:00Z', false],
-      ['3일 남았으면 true', '2026-10-29T01:00:00Z', true],
-      ['끝나는 날 아침이면 true', '2026-10-31T23:00:00Z', true],
-      ['끝나는 시각이 지났으면 false', '2026-11-01T05:30:00.000Z', false],
-    ] as const)('자동 갱신과 상관없이 %s를 반환한다', (_case, now, expected) => {
+      ['4일 남았으면 알리지 않는다', '2026-10-28T01:00:00Z', null],
+      ['3일 남았으면 3일이다', '2026-10-29T01:00:00Z', 3],
+      ['끝나는 날 아침이면 0일이다', '2026-10-31T23:00:00Z', 0],
+      ['끝나는 시각이면 이미 끝난 것이다', '2026-11-01T05:30:00.000Z', null],
+    ] as const)('자동 갱신과 상관없이 %s', (_case, now, expected) => {
       // When
-      const result = PremiumAccessPolicy.isTrialEndingSoon(trial, toInstant(now), SEOUL);
+      const daysLeft = PremiumAccessPolicy.findTrialEndingSoonDaysLeft(
+        trial,
+        toInstant(now),
+        SEOUL,
+      );
 
       // Then
-      expect(result).toBe(expected);
+      expect(daysLeft).toBe(expected);
     });
 
     it('남은 날은 기기 시간대의 달력 날짜로 센다', () => {
@@ -366,15 +389,15 @@ describe('PremiumAccessPolicy', () => {
       const now = toInstant('2026-10-29T05:00:00Z');
 
       // When
-      const daysLeft = PremiumAccessPolicy.findTrialDaysLeft(trial, now, LOS_ANGELES);
+      const daysLeft = PremiumAccessPolicy.findTrialEndingSoonDaysLeft(trial, now, LOS_ANGELES);
 
       // Then
       expect(daysLeft).toBe(3);
     });
 
-    it('체험이 아니면 남은 날이 없다', () => {
+    it('체험이 아니면 내일 끝나도 체험 끝을 알리지 않는다', () => {
       // When
-      const daysLeft = PremiumAccessPolicy.findTrialDaysLeft(
+      const daysLeft = PremiumAccessPolicy.findTrialEndingSoonDaysLeft(
         createPremiumAccess(),
         toInstant('2026-10-31T01:00:00Z'),
         SEOUL,
@@ -475,6 +498,7 @@ describe('PremiumAccessPolicy', () => {
     });
   });
 
+  // 결제 판정은 2028년 3월 1일 12:00 KST 기준이다(billing 영수증 view-model 테스트와 같은 예)
   describe('findBilling', () => {
     const RENEWS_AT = toInstant('2028-03-10T04:00:00.000Z');
     const TRIAL_ENDS_AT = toInstant('2028-03-26T04:00:00.000Z');
@@ -521,6 +545,12 @@ describe('PremiumAccessPolicy', () => {
         PREMIUM_ME_EXAMPLES.trialDuringReward,
         toInstant('2028-03-26T05:00:00Z'),
         { type: 'renewalPending' },
+      ],
+      [
+        'H. 결제가 실패해 유예 중이면 갱신·종료보다 결제 확인이 먼저다',
+        PREMIUM_ME_EXAMPLES.billingGrace,
+        RECEIPT_NOW,
+        { type: 'unconfirmed', date: toInstant('2028-03-20T04:00:00.000Z') },
       ],
       ['기간을 모르면 결제 행이 없다', createCurrentUserDto(), RECEIPT_NOW, null],
     ] as const)('%s', (_case, me, now, expected) => {

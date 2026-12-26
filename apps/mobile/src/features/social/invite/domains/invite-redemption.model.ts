@@ -5,7 +5,9 @@ import { z } from 'zod';
 
 import { InviteRewardPolicy, inviteRewardSchema } from './invite-reward.model';
 
-const inviterSummarySchema = userSummarySchema.omit({ id: true }).extend({ userId: z.string() });
+const inviterSummarySchema = userSummarySchema
+  .pick({ name: true, profileImage: true })
+  .extend({ userId: z.string() });
 
 const inviteFriendshipSchema = z.enum(INVITE_FRIENDSHIP);
 
@@ -48,7 +50,7 @@ export const InviteRedemptionPolicy = {
     return result.outcome === REDEEM_OUTCOME.REDEEMED && result.isReplay;
   },
 
-  // 이미 친구였으면 축하할 것이 없어 환영 시트 없이 바로 친구 할 일로 간다
+  // 이미 친구였으면 새로 맺은 친구도 받은 보상도 없다
   isAlreadyFriends(result: RedemptionResult) {
     return result.outcome === REDEEM_OUTCOME.ALREADY_FRIENDS;
   },

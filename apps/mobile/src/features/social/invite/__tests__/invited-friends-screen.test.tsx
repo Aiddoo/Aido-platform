@@ -5,6 +5,8 @@ import type { RequestConfig } from '@src/core/ports/http-client';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
 import { createNudgeCooldownInfoDto } from '@src/features/social/nudge/__tests__/todo-nudge.fixtures';
+import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
+import { fromEpochMs, toEpochMs, toInstant } from '@src/shared/date/instant';
 import {
   createHttpClientStub,
   createRouteParamsFake,
@@ -12,7 +14,8 @@ import {
   respondByPath,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { setupFakeTimersPerTest } from '@src/testing/timers';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import InvitedFriendsScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/friends/invite/invitees';
@@ -67,9 +70,13 @@ const COOLDOWN_PATH = `v1/nudges/remind/cooldown/${FRIEND_ID}`;
 interface ServerOptions {
   /** 발자국 대기(JOINED) 목록 */
   waiting?: typeof ALL_INVITEES;
+  cooldown?: ReturnType<typeof createNudgeCooldownInfoDto>;
 }
 
-function createInviteesServer({ waiting = [STARTED_FRIEND, NOT_STARTED] }: ServerOptions = {}) {
+function createInviteesServer({
+  waiting = [STARTED_FRIEND, NOT_STARTED],
+  cooldown = createNudgeCooldownInfoDto({ canNudge: true }),
+}: ServerOptions = {}) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockImplementation(async (path: string, config?: RequestConfig) => {
     if (path === 'v1/invites/me/invitees') {
@@ -79,7 +86,7 @@ function createInviteesServer({ waiting = [STARTED_FRIEND, NOT_STARTED] }: Serve
     return respondByPath({
       'v1/invites/me': ok(createInviteDto({ waitingCount: waiting.length })),
       'v1/follows/friends': ok(createFriendsListDto()),
-      [COOLDOWN_PATH]: ok(createNudgeCooldownInfoDto({ canNudge: true })),
+      [COOLDOWN_PATH]: ok(cooldown),
     })(path);
   });
   return httpClient;
@@ -166,13 +173,9 @@ describe('InvitedFriendsScreen', () => {
 
   it('쿨다운 중인 친구는 콕 버튼 대신 남은 일수를 보인다', async () => {
     // Given
-    const httpClient = createInviteesServer();
-    const fallback = httpClient.get.getMockImplementation();
-    httpClient.get.mockImplementation(async (path: string, config?: RequestConfig) =>
-      path === COOLDOWN_PATH
-        ? ok(createNudgeCooldownInfoDto({ canNudge: false, remainingSeconds: 600 }))
-        : (fallback?.(path, config) ?? ok(null)),
-    );
+    const httpClient = createInviteesServer({
+      cooldown: createNudgeCooldownInfoDto({ canNudge: false, remainingSeconds: 600 }),
+    });
 
     // When
     await renderInvitees({ httpClient });
@@ -185,6 +188,34 @@ describe('InvitedFriendsScreen', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByLabelText(/준호에게 콕 찌르러 가기/u)).toBeNull();
+  });
+
+  describe('쿨다운이 끝나는 순간', () => {
+    const NOW = toInstant('2026-11-05T03:00:00.000Z');
+    const COOLDOWN_MS = 10 * MINUTE_MS;
+    setupFakeTimersPerTest({ now: toEpochMs(NOW) });
+
+    it('화면을 켜 둔 사이 쿨다운이 끝나면 다시 묻지 않고 콕 버튼을 보인다', async () => {
+      // Given
+      const httpClient = createInviteesServer({
+        cooldown: createNudgeCooldownInfoDto({
+          canNudge: false,
+          remainingSeconds: COOLDOWN_MS / SECOND_MS,
+          cooldownEndsAt: fromEpochMs(toEpochMs(NOW) + COOLDOWN_MS),
+        }),
+      });
+      await renderInvitees({ httpClient });
+      await waitFor(() => expect(countGetRequests(httpClient)[COOLDOWN_PATH]).toBe(1));
+      await act(() => jest.advanceTimersByTimeAsync(COOLDOWN_MS - SECOND_MS));
+      expect(screen.queryByLabelText(/준호에게 콕 찌르러 가기/u)).toBeNull();
+
+      // When
+      await act(() => jest.advanceTimersByTimeAsync(SECOND_MS));
+
+      // Then
+      expect(screen.getByLabelText(/준호에게 콕 찌르러 가기/u)).toBeOnTheScreen();
+      expect(countGetRequests(httpClient)[COOLDOWN_PATH]).toBe(1);
+    });
   });
 
   it('발자국 대기 탭으로 바꾸면 대기 친구만 다시 받는다', async () => {

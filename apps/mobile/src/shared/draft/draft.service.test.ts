@@ -1,9 +1,10 @@
 import { createSignOutEpoch } from '@src/core/session/sign-out-epoch';
+import { DAY_MS } from '@src/shared/constants/time-units';
 import { fromEpochMs } from '@src/shared/date/instant';
 import { createMemorySyncStorage } from '@src/testing/core';
 import { z } from 'zod';
 
-import { createDraftKey, DRAFT_TTL_MS } from './draft.model';
+import { createDraftKey } from './draft.model';
 import { createDraftRepository } from './draft.repository';
 import { DraftService } from './draft.service';
 
@@ -77,7 +78,7 @@ describe('DraftService', () => {
 
   it('만료되었거나 손상된 초안만 정리하고 나머지는 남긴다', () => {
     // Given
-    let now = NOW - DRAFT_TTL_MS;
+    let now = NOW - 7 * DAY_MS;
     const { storage, service } = createDraftService(() => now);
     const expiredKey = createMemoDraftKey('user-1', 1);
     const freshKey = createMemoDraftKey('user-1', 2);

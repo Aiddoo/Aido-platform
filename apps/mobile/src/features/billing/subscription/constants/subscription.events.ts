@@ -4,7 +4,7 @@ import type {
 } from '@src/shared/analytics/event-vocabulary';
 import type { PlanType } from '@src/shared/domains/plan-type.model';
 
-import type { SubscriptionPlan } from '../domains/subscription.model';
+import type { SubscriptionPlan } from '../domains/subscription-plan.model';
 import type { SubscriptionView } from '../schemas/subscription-params.schema';
 import type {
   PremiumGateAnalyticsFeature,

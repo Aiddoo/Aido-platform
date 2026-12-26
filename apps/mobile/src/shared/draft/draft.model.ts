@@ -1,7 +1,7 @@
 import { DAY_MS } from '@src/shared/constants/time-units';
 import { z } from 'zod';
 
-export const DRAFT_TTL_MS = 7 * DAY_MS;
+const DRAFT_TTL_MS = 7 * DAY_MS;
 
 const DRAFT_KEY_SEPARATOR = ':';
 
@@ -36,7 +36,7 @@ export function createDraftKey<TValue>({
 }
 
 /** `createDraftKey`가 각 구간을 URI 인코딩하므로 구분자는 구간 안에 나타나지 않는다. */
-export function isDraftOwnedBy(draftKeyId: string, ownerId: string) {
+export function isDraftOwnedBy({ draftKeyId, ownerId }: { draftKeyId: string; ownerId: string }) {
   const [encodedOwnerId] = draftKeyId.split(DRAFT_KEY_SEPARATOR);
 
   return encodedOwnerId === encodeURIComponent(ownerId);
@@ -57,46 +57,39 @@ export type DraftRestoreResult<TValue> =
   | { status: 'restored'; value: TValue }
   | { status: 'discarded'; reason: DraftDiscardReason };
 
-export function isDraftExpired(entry: DraftEntry, now: number) {
-  return now - entry.savedAt >= DRAFT_TTL_MS;
-}
-
-/** 초안을 쓰기 시작한 뒤 서버 원본이 바뀌었으면 초안은 낡은 원본 위에서 쓴 글이다. */
-function isDraftOutdated(entry: DraftEntry, sourceUpdatedAt: number | undefined) {
-  if (sourceUpdatedAt == null || entry.sourceUpdatedAt == null) {
-    return false;
-  }
-
-  return sourceUpdatedAt > entry.sourceUpdatedAt;
-}
-
 export interface ResolveDraftRestoreInput<TValue> {
   schema: z.ZodType<TValue>;
-  now: number;
-  /** 편집 대상의 서버 수정 시각(epoch ms) */
-  sourceUpdatedAt?: number;
+  nowMs: number;
+  /** 편집 대상의 서버 수정 시각. 새로 쓰는 글이면 null */
+  sourceUpdatedAtMs: number | null;
 }
 
-export function resolveDraftRestore<TValue>(
-  entry: DraftEntry | null,
-  { schema, now, sourceUpdatedAt }: ResolveDraftRestoreInput<TValue>,
-): DraftRestoreResult<TValue> {
-  if (entry == null) {
-    return { status: 'empty' };
-  }
+export const DraftEntryPolicy = {
+  isExpired(entry: DraftEntry, nowMs: number): boolean {
+    return DRAFT_TTL_MS <= nowMs - entry.savedAt;
+  },
 
-  if (isDraftExpired(entry, now)) {
-    return { status: 'discarded', reason: 'expired' };
-  }
+  /** 초안을 쓰기 시작한 뒤 서버 원본이 바뀌었으면 초안은 낡은 원본 위에서 쓴 글이다 */
+  isOutdated(entry: DraftEntry, sourceUpdatedAtMs: number | null): boolean {
+    if (sourceUpdatedAtMs == null || entry.sourceUpdatedAt == null) {
+      return false;
+    }
+    return entry.sourceUpdatedAt < sourceUpdatedAtMs;
+  },
 
-  if (isDraftOutdated(entry, sourceUpdatedAt)) {
-    return { status: 'discarded', reason: 'outdated' };
-  }
-
-  const parsed = schema.safeParse(entry.value);
-  if (!parsed.success) {
-    return { status: 'discarded', reason: 'invalid' };
-  }
-
-  return { status: 'restored', value: parsed.data };
-}
+  resolveRestore<TValue>(
+    entry: DraftEntry,
+    { schema, nowMs, sourceUpdatedAtMs }: ResolveDraftRestoreInput<TValue>,
+  ): DraftRestoreResult<TValue> {
+    if (this.isExpired(entry, nowMs)) {
+      return { status: 'discarded', reason: 'expired' };
+    }
+    if (this.isOutdated(entry, sourceUpdatedAtMs)) {
+      return { status: 'discarded', reason: 'outdated' };
+    }
+    const parsed = schema.safeParse(entry.value);
+    return parsed.success
+      ? { status: 'restored', value: parsed.data }
+      : { status: 'discarded', reason: 'invalid' };
+  },
+};

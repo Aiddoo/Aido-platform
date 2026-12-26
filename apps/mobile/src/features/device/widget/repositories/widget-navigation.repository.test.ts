@@ -1,7 +1,7 @@
 import { toInstant } from '@src/shared/date/instant';
 import { createMemoryObservableSyncStorage } from '@src/testing/core';
 
-import type { WidgetNavigationCommand } from '../domains/widget-navigation.model';
+import type { WidgetNavigationCommand } from '../domains/widget-navigation-command.model';
 import {
   createWidgetNavigationRepository,
   WIDGET_NAVIGATION_COMMAND_KEY,

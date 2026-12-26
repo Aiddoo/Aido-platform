@@ -66,16 +66,8 @@ describe('findShiftedEndDate', () => {
     const oneDay = { startDate: createDateKey('2026-11-05'), endDate: null };
 
     // When
-    const shifted = findShiftedEndDate(
-      multiDay.startDate,
-      multiDay.endDate,
-      createDateKey('2026-11-29'),
-    );
-    const unchanged = findShiftedEndDate(
-      oneDay.startDate,
-      oneDay.endDate,
-      createDateKey('2026-11-29'),
-    );
+    const shifted = findShiftedEndDate(multiDay, createDateKey('2026-11-29'));
+    const unchanged = findShiftedEndDate(oneDay, createDateKey('2026-11-29'));
 
     // Then
     expect(shifted).toBe('2026-12-01');
@@ -131,17 +123,19 @@ describe('hasScheduledTimeChanged', () => {
   });
 });
 
+function createTodoSchedule(overrides: Partial<TodoSchedule> = {}): TodoSchedule {
+  return {
+    startDate: createDateKey('2026-11-05'),
+    endDate: null,
+    scheduledTime: null,
+    isAllDay: true,
+    repeat: null,
+    ...overrides,
+  };
+}
+
 describe('TodoSchedulePolicy', () => {
   describe('withStartDate', () => {
-    const schedule = (overrides: Partial<TodoSchedule> = {}): TodoSchedule => ({
-      startDate: createDateKey('2026-11-05'),
-      endDate: null,
-      scheduledTime: null,
-      isAllDay: true,
-      repeat: null,
-      ...overrides,
-    });
-
     it.each([
       {
         label: '평일',
@@ -176,7 +170,10 @@ describe('TodoSchedulePolicy', () => {
       ({ startDate, endDate, movedTo, expected }) => {
         // When
         const result = TodoSchedulePolicy.withStartDate(
-          schedule({ startDate: createDateKey(startDate), endDate: createDateKey(endDate) }),
+          createTodoSchedule({
+            startDate: createDateKey(startDate),
+            endDate: createDateKey(endDate),
+          }),
           createDateKey(movedTo),
           {
             isSeriesOccurrence: false,
@@ -188,13 +185,29 @@ describe('TodoSchedulePolicy', () => {
       },
     );
 
+    it('반복을 처음 정하는 할 일의 시작일을 옮기면 반복 요일도 따라간다', () => {
+      // Given
+      const monday = createTodoSchedule({
+        startDate: createDateKey('2026-11-02'),
+        repeat: { frequency: 'WEEKLY', interval: 1, weekdays: ['MON'], end: { type: 'NEVER' } },
+      });
+
+      // When
+      const result = TodoSchedulePolicy.withStartDate(monday, createDateKey('2026-11-04'), {
+        isSeriesOccurrence: false,
+      });
+
+      // Then
+      expect(result.repeat).toMatchObject({ weekdays: ['WED'] });
+    });
+
     it('반복 회차의 날짜를 옮기면 반복 규칙은 그대로 둔다', () => {
       // Given
       const repeat: TodoRepeat = { frequency: 'MONTHLY', monthDay: 5, end: { type: 'NEVER' } };
 
       // When
       const result = TodoSchedulePolicy.withStartDate(
-        schedule({ repeat }),
+        createTodoSchedule({ repeat }),
         createDateKey('2026-11-09'),
         {
           isSeriesOccurrence: true,
@@ -207,16 +220,24 @@ describe('TodoSchedulePolicy', () => {
   });
 
   describe('withRepeat', () => {
+    it('반복을 없애면 끝 날짜를 그대로 둔다', () => {
+      // Given
+      const multiDay = createTodoSchedule({ endDate: createDateKey('2026-11-07') });
+
+      // When
+      const result = TodoSchedulePolicy.withRepeat(multiDay, {
+        startDate: multiDay.startDate,
+        repeat: null,
+      });
+
+      // Then
+      expect(result).toEqual(multiDay);
+    });
+
     it('반복으로 바꾸면 기간(끝 날짜)을 지운다', () => {
       // When
       const result = TodoSchedulePolicy.withRepeat(
-        {
-          startDate: createDateKey('2026-11-05'),
-          endDate: createDateKey('2026-11-07'),
-          scheduledTime: null,
-          isAllDay: true,
-          repeat: null,
-        },
+        createTodoSchedule({ endDate: createDateKey('2026-11-07') }),
         {
           startDate: createDateKey('2026-11-05'),
           repeat: { frequency: 'DAILY', end: { type: 'NEVER' } },

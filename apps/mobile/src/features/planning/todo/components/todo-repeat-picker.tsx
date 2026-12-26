@@ -2,7 +2,6 @@ import { DAYS_OF_WEEK, type DayOfWeek, WEEKDAYS, WEEKEND_DAYS } from '@aido/api/
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useHaptics } from '@src/bootstrap/providers/di-context';
 import type { DateKey } from '@src/shared/date/date-key';
-import { hasSameDaysOfWeek } from '@src/shared/date/day-of-week';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { formatDaysOfWeek, getDayOfWeekLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -17,7 +16,11 @@ import { match } from 'ts-pattern';
 
 import { toTodoRepeatFormValues } from '../apis/todo-repeat.mapper';
 import { PICKER_MONTH_HEIGHT } from '../constants/todo.constants';
-import { type TodoRepeat, TodoRepeatPolicy } from '../domains/todo-repeat.model';
+import {
+  getWeeklyRepeatKind,
+  type TodoRepeat,
+  TodoRepeatPolicy,
+} from '../domains/todo-repeat.model';
 import { type DatePicker, useDatePicker } from '../hooks/use-date-picker';
 import {
   findTodoRepeatFormFirstOccurrenceKey,
@@ -239,27 +242,22 @@ function TodoRepeatPickerRepeatSummary({ form }: { form: RepeatForm }) {
     compute: (values) => findTodoRepeatFormIssue(values),
   });
   const days = formatDaysOfWeek(weekdays, i18n.language);
-  const summary = match({ weekdays, interval, isMonthly })
-    .returnType<string | null>()
-    .with({ isMonthly: true }, () => t('picker.repeatMonthly', { day: monthDay }))
-    .when(
-      ({ weekdays: selected }) => selected.length === 0,
-      () => null,
-    )
-    .with({ interval: 2 }, () => t('picker.repeatBiweekly', { days }))
-    .when(
-      ({ weekdays: selected }) => selected.length === DAYS_OF_WEEK.length,
-      () => t('picker.repeatDaily'),
-    )
-    .when(
-      ({ weekdays: selected }) => hasSameDaysOfWeek(selected, WEEKDAYS),
-      () => t('picker.repeatWeekdays'),
-    )
-    .when(
-      ({ weekdays: selected }) => hasSameDaysOfWeek(selected, WEEKEND_DAYS),
-      () => t('picker.repeatWeekends'),
-    )
-    .otherwise(() => t('picker.repeatWeekly', { days }));
+  const getSummary = () => {
+    if (isMonthly) {
+      return t('picker.repeatMonthly', { day: monthDay });
+    }
+    if (weekdays.length === 0) {
+      return null;
+    }
+    return match(getWeeklyRepeatKind({ interval, weekdays }))
+      .with('BIWEEKLY', () => t('picker.repeatBiweekly', { days }))
+      .with('DAILY', () => t('picker.repeatDaily'))
+      .with('WEEKDAYS', () => t('picker.repeatWeekdays'))
+      .with('WEEKENDS', () => t('picker.repeatWeekends'))
+      .with('WEEKLY', () => t('picker.repeatWeekly', { days }))
+      .exhaustive();
+  };
+  const summary = getSummary();
 
   if (summary == null) {
     return <RepeatHintLine className="justify-end px-4">{t('picker.selectDays')}</RepeatHintLine>;

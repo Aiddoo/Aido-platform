@@ -129,10 +129,14 @@ function toEndingNotice(
   access: PremiumAccess,
   { now, timezone }: Pick<SubscriptionReceiptContext, 'now' | 'timezone'>,
 ): PremiumEndingNotice | null {
-  if (!PremiumAccessPolicy.isExpiringSoon(access, now, timezone)) {
-    return null;
-  }
-  return PremiumAccessPolicy.findDaysLeft(access, now, timezone) === 0 ? 'today' : 'tomorrow';
+  return (
+    match(PremiumAccessPolicy.findExpiringSoonDaysLeft(access, now, timezone))
+      .returnType<PremiumEndingNotice | null>()
+      .with(0, () => 'today')
+      .with(1, () => 'tomorrow')
+      // 알리는 날수가 늘어도 이틀 넘게 남은 끝을 "내일"이라고 하지 않는다
+      .otherwise(() => null)
+  );
 }
 
 function toBankedReward(access: PremiumAccess): BankedReward | null {
@@ -282,8 +286,8 @@ function toTrialEndingNotice(
   access: PremiumAccess,
   { now, timezone }: Pick<SubscriptionReceiptContext, 'now' | 'timezone'>,
 ): TrialEndingNotice | null {
-  const daysLeft = PremiumAccessPolicy.findTrialDaysLeft(access, now, timezone);
-  if (daysLeft == null || !PremiumAccessPolicy.isTrialEndingSoon(access, now, timezone)) {
+  const daysLeft = PremiumAccessPolicy.findTrialEndingSoonDaysLeft(access, now, timezone);
+  if (daysLeft == null) {
     return null;
   }
   return { daysLeft, willRenew: access.willRenew, planType: access.planType };

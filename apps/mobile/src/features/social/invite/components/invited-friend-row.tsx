@@ -3,10 +3,12 @@ import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
 import { UserHashtag } from '@src/features/identity/user/components/user-hashtag';
 import { useGetFriendInfiniteQueryOptions } from '@src/features/social/friend/queries/friend.queries';
 import { NudgePawButton } from '@src/features/social/nudge/components/nudge-paw-button';
+import { NudgeCooldownPolicy } from '@src/features/social/nudge/domains/nudge-cooldown.model';
 import { useGetRemindNudgeCooldownQueryOptions } from '@src/features/social/nudge/queries/todo-nudge.queries';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useNow } from '@src/shared/hooks/use-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -197,7 +199,11 @@ function InvitedFriendWaitingAction({ friend }: { friend: InvitedFriend }) {
     enabled: myFriend != null,
   });
 
-  return cooldownInfo?.canNudge === true ? (
+  const now = useNow({ until: cooldownInfo?.cooldownEndsAt ?? null });
+  const canNudge =
+    cooldownInfo != null && NudgeCooldownPolicy.canNudgeAfterCooldown(cooldownInfo, now);
+
+  return canNudge ? (
     <InvitedFriendNudgeButton friend={friend} />
   ) : (
     <InvitedFriendPawPrintChip friend={friend} />

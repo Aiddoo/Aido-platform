@@ -77,7 +77,7 @@ describe('TodoCategoryDeletionPolicy', () => {
     });
   });
 
-  describe('toDeletionRequest', () => {
+  describe('findDeletionPlan', () => {
     it.each([
       {
         title: '옮기기를 고르면 처리 방식과 옮길 곳을 보낸다',
@@ -126,10 +126,10 @@ describe('TodoCategoryDeletionPolicy', () => {
       const deletionPreview = createTodoCategoryDeletionPreview(preview);
 
       // When
-      const deletionRequest = TodoCategoryDeletionPolicy.toDeletionRequest(deletionPreview, choice);
+      const deletionPlan = TodoCategoryDeletionPolicy.findDeletionPlan(deletionPreview, choice);
 
       // Then
-      expect(deletionRequest).toEqual(expected);
+      expect(deletionPlan).toEqual(expected);
     });
   });
 });

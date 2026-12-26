@@ -6,7 +6,7 @@ import type { ComponentProps } from 'react';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { SubscriptionOfferingPolicy } from '../domains/subscription-offering.model';
-import { SubscriptionPolicy } from '../domains/subscription.model';
+import { SubscriptionPlanPolicy } from '../domains/subscription-plan.model';
 import { useSelectedPlanId } from '../hooks/use-subscription-params';
 import { useGetOfferingsQueryOptions } from '../queries/subscription.queries';
 import { formatPlanAmount } from '../utils/plan-price.view-model';
@@ -27,7 +27,7 @@ export function AmountDueToday(props: Omit<ComponentProps<typeof HStack>, 'child
   if (plan == null) {
     return null;
   }
-  const amount = formatPlanAmount(plan, SubscriptionPolicy.getAmountDueToday(plan));
+  const amount = formatPlanAmount(plan, SubscriptionPlanPolicy.getAmountDueToday(plan));
 
   return (
     <HStack

@@ -1,7 +1,7 @@
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import { useEntitlementGate } from '@src/features/billing/subscription/hooks/use-entitlement-gate';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
-import { type Preference } from '@src/features/identity/preference/domains/preference.model';
+import { PreferencePolicy } from '@src/features/identity/preference/domains/preference.model';
 import { useUpdatePreferenceMutationOptions } from '@src/features/identity/preference/queries/preference.mutations';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import type { TimeOfDay } from '@src/shared/date/time-of-day';
@@ -18,10 +18,6 @@ const CROWN_SIZE = 14;
 const REMINDER_TIME = {
   morning: {
     range: SETTINGS_TIME_RANGE.morning,
-    read: (preference: Preference): TimeOfDay => ({
-      hour: preference.morningReminderHour,
-      minute: preference.morningReminderMinute,
-    }),
     toInput: ({ hour, minute }: TimeOfDay) => ({
       morningReminderHour: hour,
       morningReminderMinute: minute,
@@ -29,10 +25,6 @@ const REMINDER_TIME = {
   },
   evening: {
     range: SETTINGS_TIME_RANGE.evening,
-    read: (preference: Preference): TimeOfDay => ({
-      hour: preference.eveningReminderHour,
-      minute: preference.eveningReminderMinute,
-    }),
     toInput: ({ hour, minute }: TimeOfDay) => ({
       eveningReminderHour: hour,
       eveningReminderMinute: minute,
@@ -68,7 +60,7 @@ export function ReminderTimeInput({ period, ...props }: ReminderTimeInputProps) 
   return (
     <SettingsTimeInput
       {...props}
-      value={time.read(preference)}
+      value={PreferencePolicy.getReminderTime(preference, period)}
       onChange={(value) => updatePreference.mutate(time.toInput(value))}
       {...time.range}
       timeFormat={preference.timeFormat}

@@ -129,7 +129,7 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
   const confirmDialog = useConfirmDialog();
   const isLinked = LinkedAccountsPolicy.isProviderLinked(linkedAccounts, provider);
   const isPending = isLinking || isUnlinking;
-  const isLastLoginMethod = isLinked && !linkedAccounts.canUnlink;
+  const isLastLoginMethod = LinkedAccountsPolicy.isLastLoginMethod(linkedAccounts, provider);
 
   const requestUnlink = async () => {
     await confirmDialog.openAsync({

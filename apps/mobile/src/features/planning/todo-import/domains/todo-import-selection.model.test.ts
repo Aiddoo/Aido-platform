@@ -19,6 +19,20 @@ describe('TodoImportSelectionPolicy', () => {
       expect(adjusted).toMatchObject({ startDate: '2026-11-25', endDate: '2026-12-23' });
     });
 
+    it('끝 날도 지났으면 오늘 하루만 가져온다', () => {
+      // Given
+      const selection = createTodoImportSelection({ endDate: dateKeySchema.parse('2026-12-23') });
+
+      // When
+      const adjusted = TodoImportSelectionPolicy.findAdjustedToToday(
+        selection,
+        dateKeySchema.parse('2026-12-24'),
+      );
+
+      // Then
+      expect(adjusted).toMatchObject({ startDate: '2026-12-24', endDate: '2026-12-24' });
+    });
+
     it('기기 오늘이 그대로면 맞출 수 없다', () => {
       // When
       const adjusted = TodoImportSelectionPolicy.findAdjustedToToday(

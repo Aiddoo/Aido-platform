@@ -17,21 +17,19 @@ const todoCategoryDeletionChoiceSchema = z.object({
 export type TodoCategoryDeletionChoice = z.infer<typeof todoCategoryDeletionChoiceSchema>;
 
 // 처리 방식이 null이면 보내지 않는다. 옮기거나 지울 할 일이 없어서다
-const todoCategoryDeletionRequestSchema = z.object({
+const todoCategoryDeletionPlanSchema = z.object({
   todoHandling: z.enum(CATEGORY_TODO_HANDLINGS).nullable(),
   moveToCategoryId: z.int().nullable(),
 });
-export type TodoCategoryDeletionRequest = z.infer<typeof todoCategoryDeletionRequestSchema>;
+export type TodoCategoryDeletionPlan = z.infer<typeof todoCategoryDeletionPlanSchema>;
 
 const todoCategoryDeletionResultSchema = z.object({
   todoHandling: z.enum(CATEGORY_TODO_HANDLING_RESULTS),
   todoCount: z.int().nonnegative(),
-  seriesCount: z.int().nonnegative(),
   moveToCategoryId: z.int().nullable(),
 });
 export type TodoCategoryDeletionResult = z.infer<typeof todoCategoryDeletionResultSchema>;
 
-// 삭제 화면은 TodoCategoryDeletionPolicy만 쓴다. 미리보기 모델 전체를 먼저 받는다
 export const TodoCategoryDeletionPolicy = {
   // 서버는 마지막 카테고리를 지우지 않는다(TODO_CATEGORY_0854)
   canDelete(preview: TodoCategoryDeletionPreview): boolean {
@@ -40,9 +38,8 @@ export const TodoCategoryDeletionPolicy = {
 
   // 옮기거나 함께 지울 할 일·진행 중 반복이 있을 때만 처리 방식을 묻고, 없으면 확인만 받는다
   shouldChooseTodoHandling(preview: TodoCategoryDeletionPreview): boolean {
-    return (
-      this.canDelete(preview) && hasTodosToHandle(preview.todoCount, preview.activeSeriesCount)
-    );
+    const hasTodosToHandle = preview.todoCount > 0 || preview.activeSeriesCount > 0;
+    return this.canDelete(preview) && hasTodosToHandle;
   },
 
   // 완료한 할 일을 함께 지우면 달력의 날짜별 완료 기록에서도 빠진다. 연속 기록과 지난 주간 달성은 저장된 값이라 그대로다
@@ -51,10 +48,10 @@ export const TodoCategoryDeletionPolicy = {
   },
 
   /** 고른 처리로 보낼 삭제. 마지막 카테고리, 옮길 곳 없는 옮기기, 고르지 않은 처리는 보낼 수 없어 null이다 */
-  toDeletionRequest(
+  findDeletionPlan(
     preview: TodoCategoryDeletionPreview,
     choice: TodoCategoryDeletionChoice | null,
-  ): TodoCategoryDeletionRequest | null {
+  ): TodoCategoryDeletionPlan | null {
     if (!this.canDelete(preview)) {
       return null;
     }
@@ -66,7 +63,7 @@ export const TodoCategoryDeletionPolicy = {
     }
 
     return match(choice)
-      .returnType<TodoCategoryDeletionRequest | null>()
+      .returnType<TodoCategoryDeletionPlan | null>()
       .with({ todoHandling: 'delete' }, () => ({ todoHandling: 'delete', moveToCategoryId: null }))
       .with({ todoHandling: 'move', moveToCategoryId: P.nullish }, () => null)
       .with({ todoHandling: 'move', moveToCategoryId: P.number }, ({ moveToCategoryId }) => ({
@@ -76,7 +73,3 @@ export const TodoCategoryDeletionPolicy = {
       .exhaustive();
   },
 };
-
-function hasTodosToHandle(todoCount: number, activeSeriesCount: number) {
-  return todoCount > 0 || activeSeriesCount > 0;
-}

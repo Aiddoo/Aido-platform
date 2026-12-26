@@ -1,5 +1,5 @@
 import { DAY_MS } from '@src/shared/constants/time-units';
-import { toEpochMs, toInstant } from '@src/shared/date/instant';
+import { fromEpochMs, toEpochMs, toInstant } from '@src/shared/date/instant';
 
 import { createPushPermission } from '../__tests__/notification.fixtures';
 import {
@@ -9,7 +9,7 @@ import {
 } from './push-permission.model';
 
 const NOW = toInstant('2026-11-04T09:00:00.000Z');
-const shiftedFromNow = (ms: number) => toInstant(new Date(toEpochMs(NOW) + ms).toISOString());
+const shiftedFromNow = (ms: number) => fromEpochMs(toEpochMs(NOW) + ms);
 
 describe('isPromptSnoozed', () => {
   it.each([
@@ -172,6 +172,7 @@ describe('PushPermissionPolicy', () => {
       ],
       ['가입한 지 하루가 되기 직전까지 묻는다', NOT_ASKED, shiftedFromNow(-DAY_MS + 1), null, true],
       ['가입한 지 하루가 되면 묻지 않는다', NOT_ASKED, shiftedFromNow(-DAY_MS), null, false],
+      ['가입 시각이 기기 시각보다 뒤면 묻지 않는다', NOT_ASKED, shiftedFromNow(1), null, false],
     ] as const)('%s', (_label, permission, signedUpAt, deferredAt, expected) => {
       // When
       const result = PushPermissionPolicy.canAskAfterSignup(permission, {

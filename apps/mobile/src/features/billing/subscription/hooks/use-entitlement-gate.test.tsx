@@ -16,9 +16,10 @@ import {
   createTestDi,
   getTrackedEvents,
 } from '@src/testing/core';
+import { createPendingResponse } from '@src/testing/pending-response';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import {
@@ -63,16 +64,24 @@ function AiParseGate({ error, onAlternative }: { error?: unknown; onAlternative:
   );
 }
 
-async function renderGate(snapshot: EntitlementSnapshot, { error }: { error?: unknown } = {}) {
+/** 스냅샷을 비우면 한도를 아직 받는 중이다 */
+async function renderGate(
+  snapshot: EntitlementSnapshot | undefined,
+  { error }: { error?: unknown } = {},
+) {
   const analytics = createAnalyticsStub();
   const httpClient = createHttpClientStub();
-  httpClient.get.mockResolvedValue(ok(createEntitlementSnapshotDto()));
+  const entitlementsResponse = createPendingResponse(ok(createEntitlementSnapshotDto()));
+  httpClient.get.mockReturnValue(entitlementsResponse.response);
   const syncStorage = createMemoryObservableSyncStorage();
   const onAlternative = jest.fn();
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
-  queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), snapshot);
+  if (snapshot != null) {
+    queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), snapshot);
+    entitlementsResponse.settle();
+  }
   queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ id: ACCOUNT_ID }));
 
   const { unmount } = await renderScreen(
@@ -97,6 +106,7 @@ async function renderGate(snapshot: EntitlementSnapshot, { error }: { error?: un
     queryClient,
     onAlternative,
     unmount,
+    settleEntitlements: entitlementsResponse.settle,
     readDismissals: () => readStoredValue(syncStorage, upsellDismissalStoredValue, ACCOUNT_ID),
   };
 }
@@ -299,6 +309,21 @@ describe('useEntitlementGate', () => {
       surface: 'add_todo_sheet',
       trigger: 'server',
     });
+  });
+
+  it('한도를 아직 받지 못했는데 서버가 막으면 무료로 보고 구독 안내 시트를 띄운다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const { settleEntitlements } = await renderGate(undefined, {
+      error: createLimitApiError(ErrorCode.AI_1303),
+    });
+
+    // When
+    await user.press(screen.getByRole('button', { name: '서버 응답' }));
+
+    // Then
+    expect(await screen.findByTestId('premium-upsell-sheet')).toBeTruthy();
+    await act(async () => settleEntitlements());
   });
 
   it('한도가 아닌 오류는 부른 쪽에 맡긴다', async () => {

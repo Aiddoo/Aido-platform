@@ -4,6 +4,8 @@ import { toInstant } from '@src/shared/date/instant';
 import {
   createEntitlementSnapshot,
   createFeatureQuotaDto,
+  DAILY_RESETS_AT,
+  MONTHLY_RESETS_AT,
 } from '../__tests__/entitlement.fixtures';
 import { toFeatureQuota } from '../apis/entitlement.mapper';
 import { EntitlementPolicy } from './entitlement.model';
@@ -153,6 +155,17 @@ describe('EntitlementPolicy', () => {
         expect(canUse).toBe(expected);
       },
     );
+
+    it('스냅샷에 없는 기능은 서버가 판단하도록 쓸 수 있다고 본다', () => {
+      // Given
+      const snapshot = { ...createEntitlementSnapshot(), features: {} };
+
+      // When
+      const canUse = EntitlementPolicy.canUseFeature(snapshot, 'AI_REPORT');
+
+      // Then
+      expect(canUse).toBe(true);
+    });
   });
 
   describe('getQuotaStatus', () => {
@@ -224,7 +237,7 @@ describe('EntitlementPolicy', () => {
       expect(status).toEqual({ type: 'used-up', period: 'day' });
     });
 
-    it('개수 한도(친구)는 횟수를 세지 않아 알약을 그리지 않는다', () => {
+    it('개수 한도(친구)는 다시 차는 기간이 없어 남은 횟수를 세지 않는다', () => {
       // Given
       const snapshot = createEntitlementSnapshot();
 
@@ -253,22 +266,28 @@ describe('EntitlementPolicy', () => {
   });
 
   describe('findUpcomingResetAt', () => {
-    it('횟수를 세는 기능은 다음 초기화 순간을 반환한다', () => {
+    it.each([
+      ['하루 횟수는 다음 날 0시에', 'NUDGE', DAILY_RESETS_AT],
+      ['한 달 횟수는 다음 달 1일 0시에', 'AI_PARSE', MONTHLY_RESETS_AT],
+    ] as const)('%s 다시 찬다', (_case, feature, expected) => {
       // Given
-      const snapshot = createEntitlementSnapshot();
-      const now = toInstant('2026-11-10T03:00:00Z');
+      const now = toInstant('2026-11-05T14:59:00Z');
 
       // When
-      const resetsAt = EntitlementPolicy.findUpcomingResetAt(snapshot, 'AI_PARSE', now);
+      const resetsAt = EntitlementPolicy.findUpcomingResetAt(
+        createEntitlementSnapshot(),
+        feature,
+        now,
+      );
 
       // Then
-      expect(resetsAt).toBe('2026-11-30T15:00:00.000Z');
+      expect(resetsAt).toBe(toInstant(expected));
     });
 
     it.each([
-      ['횟수를 세지 않는 기능', 'FRIEND'],
-      ['지난 초기화 시각', 'NUDGE'],
-    ] as const)('%s이면 없다', (_case, feature) => {
+      ['횟수를 세지 않는 기능은', 'FRIEND'],
+      ['초기화 시각이 지난 오래된 값은', 'NUDGE'],
+    ] as const)('%s 다시 차는 때가 없다', (_case, feature) => {
       // Given
       const now = toInstant('2026-12-02T00:00:00Z');
 
@@ -408,7 +427,7 @@ describe('EntitlementPolicy', () => {
   });
 
   describe('getPlanFeatureComparison', () => {
-    it('콕 찌르기와 응원은 같은 한도라 비교표 한 줄로 보여도 맞다', () => {
+    it('콕 찌르기와 응원은 무료·프리미엄 한도가 같다', () => {
       // Given
       const snapshot = createEntitlementSnapshot();
 
@@ -419,6 +438,17 @@ describe('EntitlementPolicy', () => {
       // Then
       expect(nudge).toEqual(cheer);
       expect(nudge.premium).toEqual({ type: 'unlimited' });
+    });
+
+    it('켜고 끄는 기능은 무료에 없고 프리미엄에 있다고 견준다', () => {
+      // Given
+      const snapshot = createEntitlementSnapshot();
+
+      // When
+      const comparison = EntitlementPolicy.getPlanFeatureComparison(snapshot, 'APP_ICON');
+
+      // Then
+      expect(comparison).toEqual({ free: { type: 'excluded' }, premium: { type: 'included' } });
     });
   });
 

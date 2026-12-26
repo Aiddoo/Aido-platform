@@ -1,7 +1,7 @@
 import { fromEpochMs, instantSchema, toEpochMs, toInstant } from '@src/shared/date/instant';
 import { z } from 'zod';
 
-import { widgetNavigationCommandSchema } from '../domains/widget-navigation.model';
+import { widgetNavigationCommandSchema } from '../domains/widget-navigation-command.model';
 import { widgetNavigationUriSchema } from './widget-navigation-payload.schema';
 
 /** ECMAScript Date가 나타내는 가장 늦은 순간. 넘는 값은 순간으로 바꿀 수 없는 깨진 값이다 */

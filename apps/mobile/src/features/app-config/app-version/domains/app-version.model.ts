@@ -27,26 +27,30 @@ interface AppInstallation {
   currentVersion: string | null;
 }
 
-type AppVersionUpdateStatus = 'unknown' | 'outdated' | 'up-to-date';
+type AppVersionUpdateStatus = 'disabled' | 'unknown' | 'outdated' | 'up-to-date';
 
 function isValidVersion(version: string | null): version is string {
   return appStoreVersionSchema.safeParse(version).success;
 }
 
 export const AppVersionPolicy = {
-  /** 점검이 꺼졌거나 플랫폼·버전이 올바르지 않으면 어떤 안내도 하지 않도록 `unknown`이다 */
+  /** 서버가 점검을 껐으면 `disabled`, 이 기기의 플랫폼·버전을 읽을 수 없으면 `unknown`이다 */
   getUpdateStatus(config: AppVersionConfig, installation: AppInstallation): AppVersionUpdateStatus {
+    if (!config.enabled) {
+      return 'disabled';
+    }
     const platform = appVersionPlatformSchema.safeParse(installation.platform);
-    if (!config.enabled || !platform.success) {
-      return 'unknown';
-    }
-    const latestVersion = config.latestByPlatform[platform.data];
     const { currentVersion } = installation;
-    if (!isValidVersion(currentVersion) || !isValidVersion(latestVersion)) {
+    if (!platform.success || !isValidVersion(currentVersion)) {
       return 'unknown';
     }
-    const difference = compareSemanticVersions(currentVersion, latestVersion);
-
-    return difference != null && difference < 0 ? 'outdated' : 'up-to-date';
+    const difference = compareSemanticVersions(
+      currentVersion,
+      config.latestByPlatform[platform.data],
+    );
+    if (difference == null) {
+      return 'unknown';
+    }
+    return difference < 0 ? 'outdated' : 'up-to-date';
   },
 };

@@ -120,6 +120,24 @@ describe('WeatherBriefingPolicy', () => {
       expect(suggestion).toEqual({ reason: 'rain', todoIds: [1, 3] });
     });
 
+    it('뇌우와 겹친 할 일은 비를 피해 옮기기를 권한다', () => {
+      // Given
+      const briefing: WeatherBriefing = {
+        kind: 'stormy',
+        todos: [createAffectedTodo({ todoId: 1 })],
+        range: {
+          startsAt: toInstant('2026-11-02T07:00:00.000Z'),
+          endsAt: toInstant('2026-11-02T09:00:00.000Z'),
+        },
+      };
+
+      // When
+      const suggestion = WeatherBriefingPolicy.findRescheduleSuggestion(briefing);
+
+      // Then
+      expect(suggestion).toEqual({ reason: 'rain', todoIds: [1] });
+    });
+
     it('더위와 겹친 할 일은 더위를 피해 옮기기를 권한다', () => {
       // Given
       const range = {
@@ -277,6 +295,20 @@ describe('WeatherBriefingPolicy', () => {
 
       // Then
       expect(result).toBe(expected);
+    });
+
+    it('맑은 브리핑이 아니면 좋은 시간대로 보지 않는다', () => {
+      // Given
+      const todo = createForecastTodo();
+
+      // When
+      const result = WeatherBriefingPolicy.isTodoInClearWindow(
+        { kind: 'dry', todos: [todo] },
+        todo,
+      );
+
+      // Then
+      expect(result).toBe(false);
     });
   });
 });

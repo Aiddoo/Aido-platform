@@ -34,25 +34,18 @@ function isWithinRequestWindow(requestedAt: Instant, now: Instant) {
   return diffMs(now, requestedAt) < STORE_REVIEW_REQUEST_WINDOW_DAYS * DAY_MS;
 }
 
-function hasEnoughActiveDays(state: Pick<StoreReviewState, 'activeDays'>) {
-  return uniq(state.activeDays).length >= STORE_REVIEW_MIN_ACTIVE_DAYS;
+function hasEnoughActiveDays(activeDays: readonly DateKey[]) {
+  return STORE_REVIEW_MIN_ACTIVE_DAYS <= uniq(activeDays).length;
 }
 
-function getLastRequestedAt(state: Pick<StoreReviewState, 'requestedAt'>) {
-  return maxBy(state.requestedAt, toEpochMs);
-}
-
-function isCoolingDown(state: Pick<StoreReviewState, 'requestedAt'>, now: Instant) {
-  const latest = getLastRequestedAt(state);
-
+function isCoolingDown(requestedAts: readonly Instant[], now: Instant) {
+  const latest = maxBy(requestedAts, toEpochMs);
   return latest != null && diffMs(now, latest) < STORE_REVIEW_REQUEST_COOLDOWN_DAYS * DAY_MS;
 }
 
-function hasReachedWindowLimit(state: Pick<StoreReviewState, 'requestedAt'>, now: Instant) {
-  return (
-    state.requestedAt.filter((requestedAt) => isWithinRequestWindow(requestedAt, now)).length >=
-    STORE_REVIEW_MAX_REQUESTS_PER_WINDOW
-  );
+function hasReachedWindowLimit(requestedAts: readonly Instant[], now: Instant) {
+  const recentRequests = requestedAts.filter((at) => isWithinRequestWindow(at, now));
+  return STORE_REVIEW_MAX_REQUESTS_PER_WINDOW <= recentRequests.length;
 }
 
 export const StoreReviewPolicy = {
@@ -79,13 +72,13 @@ export const StoreReviewPolicy = {
   },
 
   getEligibility(state: StoreReviewState, now: Instant): StoreReviewEligibility {
-    if (!hasEnoughActiveDays(state)) {
+    if (!hasEnoughActiveDays(state.activeDays)) {
       return 'not_engaged';
     }
-    if (hasReachedWindowLimit(state, now)) {
+    if (hasReachedWindowLimit(state.requestedAt, now)) {
       return 'window_limit_reached';
     }
-    if (isCoolingDown(state, now)) {
+    if (isCoolingDown(state.requestedAt, now)) {
       return 'cooling_down';
     }
     return 'eligible';

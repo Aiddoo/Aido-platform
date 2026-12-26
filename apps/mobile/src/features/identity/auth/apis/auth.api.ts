@@ -27,15 +27,7 @@ import { identity, noop } from 'es-toolkit';
 
 import { type OAuthProvider } from '../domains/oauth.model';
 import { authTokensEnvelopeSchema, registerEnvelopeSchema } from '../schemas/auth-response.schema';
-import {
-  toAuthTokens,
-  toChangePasswordResult,
-  toDeleteAccountResult,
-  toForgotPasswordResult,
-  toLinkedAccounts,
-  toRegisterResult,
-  toResetPasswordResult,
-} from './auth.mapper';
+import { toAuthTokens, toLinkedAccounts, toRegisterResult } from './auth.mapper';
 
 interface AuthApiPorts {
   /** 로그인 전에도 부르는 요청과 지난 계정의 토큰으로 보내는 해제 요청 */
@@ -105,7 +97,7 @@ export class AuthApi {
     parseApiResponse(
       await this.#publicHttpClient.post('v1/auth/forgot-password', input),
       forgotPasswordResponseSchema,
-      toForgotPasswordResult,
+      noop,
       '[AuthApi] Invalid forgotPassword response',
     );
 
@@ -113,7 +105,7 @@ export class AuthApi {
     parseApiResponse(
       await this.#publicHttpClient.post('v1/auth/reset-password', input),
       resetPasswordResponseSchema,
-      toResetPasswordResult,
+      noop,
       '[AuthApi] Invalid resetPassword response',
     );
 
@@ -121,7 +113,7 @@ export class AuthApi {
     parseApiResponse(
       await this.#authHttpClient.patch('v1/auth/password', input),
       changePasswordResponseSchema,
-      toChangePasswordResult,
+      noop,
       '[AuthApi] Invalid changePassword response',
     );
 
@@ -129,7 +121,7 @@ export class AuthApi {
     parseApiResponse(
       await this.#authHttpClient.delete('v1/auth/account', { body: input }),
       deleteAccountResponseSchema,
-      toDeleteAccountResult,
+      noop,
       '[AuthApi] Invalid deleteAccount response',
     );
 

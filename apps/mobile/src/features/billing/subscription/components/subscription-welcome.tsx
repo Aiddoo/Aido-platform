@@ -21,7 +21,7 @@ import type { ComponentType } from 'react';
 import { match } from 'ts-pattern';
 
 import type { PremiumQuickstartAction } from '../constants/subscription.events';
-import type { SubscriptionPlan } from '../domains/subscription.model';
+import type { SubscriptionPlan } from '../domains/subscription-plan.model';
 import { useCheckoutRoute } from '../hooks/use-checkout-route';
 import { getPlanPriceLabelKey } from '../utils/subscription-label.view-model';
 import { getTrialScheduleSteps } from '../utils/trial-schedule.view-model';

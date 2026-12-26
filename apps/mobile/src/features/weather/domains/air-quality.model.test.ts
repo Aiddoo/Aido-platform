@@ -8,10 +8,13 @@ describe('AirQualityPolicy', () => {
       ['pm10', 31, 'moderate'],
       ['pm10', 80, 'moderate'],
       ['pm10', 81, 'bad'],
+      ['pm10', 150, 'bad'],
       ['pm10', 151, 'veryBad'],
       ['pm25', 15, 'good'],
       ['pm25', 16, 'moderate'],
+      ['pm25', 35, 'moderate'],
       ['pm25', 36, 'bad'],
+      ['pm25', 75, 'bad'],
       ['pm25', 76, 'veryBad'],
     ] as const)('%s가 %s μg/m³이면 %s 등급이다', (pollutant, value, expected) => {
       // Given

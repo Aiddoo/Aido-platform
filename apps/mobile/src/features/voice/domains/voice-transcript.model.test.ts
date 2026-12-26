@@ -143,6 +143,17 @@ describe('VoiceTranscriptPolicy', () => {
       // Then
       expect(isEmpty).toBe(true);
     });
+
+    it('아직 확정되지 않은 글자만 있어도 비어 있지 않다', () => {
+      // Given
+      const transcript = createTranscript({ interim: '장보기' });
+
+      // When
+      const isEmpty = VoiceTranscriptPolicy.isTranscriptEmpty(transcript);
+
+      // Then
+      expect(isEmpty).toBe(false);
+    });
   });
 
   describe('mergeHeardTextIntoTitle', () => {

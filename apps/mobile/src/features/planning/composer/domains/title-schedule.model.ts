@@ -9,7 +9,7 @@ import {
   TodoSchedulePolicy,
 } from '@src/features/planning/todo/domains/todo-schedule.model';
 import { MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
-import { addDaysToDateKey, type DateKey, dateKeyFieldSchema } from '@src/shared/date/date-key';
+import { type DateKey, dateKeyFieldSchema } from '@src/shared/date/date-key';
 import { timeOfDayToHHmm, toTimeOfDay } from '@src/shared/date/time-of-day';
 import { isNotNil, sortBy, uniqBy } from 'es-toolkit';
 import { z } from 'zod';
@@ -181,10 +181,7 @@ function findStartDate({ repeat, date, time }: WrittenSchedule, todayKey: DateKe
       todayKey,
     );
   }
-  if (date != null) {
-    return date.dateKey;
-  }
-  return time?.isNextDay === true ? addDaysToDateKey(todayKey, 1) : null;
+  return time?.movedDateKey ?? date?.dateKey ?? null;
 }
 
 function toHHmm(minutes: number): string {
@@ -237,7 +234,7 @@ export function findTitleSchedule(
   };
 }
 
-// 복제한 할 일은 날짜·시각을 값으로 가져온다. 제목에 남은 날짜 글을 다시 읽지 않게 미리 찾아 둔다. 어느 글이 읽히는지는 시각과 상관없다
+// 복제한 할 일은 날짜·시각을 값으로 가져온다. 제목에 남은 날짜 글을 다시 읽지 않게 미리 찾아 둔다. "6시"처럼 지금 시각에 따라 안 읽히는 글도 빠짐없이 찾으려고 하루의 처음으로 읽는다
 export function findWrittenScheduleTexts(title: string, todayKey: DateKey): string[] {
   const titleSchedule = findTitleSchedule(title, {
     todayKey,
@@ -245,7 +242,7 @@ export function findWrittenScheduleTexts(title: string, todayKey: DateKey): stri
     startDate: todayKey,
     ignoredTexts: [],
   });
-  return titleSchedule?.spans.map((span) => span.text) ?? [];
+  return titleSchedule == null ? [] : TitleSchedulePolicy.getWrittenTexts(titleSchedule);
 }
 
 export const TitleSchedulePolicy = {

@@ -1,4 +1,4 @@
-import { TODO_IMPORT_STATUSES } from '@aido/api/vocabulary';
+import type { TodoImportStatus } from '@aido/api/vocabulary';
 import { toInstant } from '@src/shared/date/instant';
 
 import { createTodoImport, IMPORT_ID } from '../__tests__/todo-import.fixtures';
@@ -7,7 +7,6 @@ import { rememberTodoImportId, TodoImportPolicy } from './todo-import.model';
 const PREVIOUS_IMPORT_ID = 'clz7x5p8k0010qz0z8z8z8z8a';
 const OLDEST_IMPORT_ID = 'clz7x5p8k0010qz0z8z8z8z8b';
 const NEWEST_IMPORT_ID = 'clz7x5p8k0010qz0z8z8z8z8c';
-const ACTIVE_STATUSES = new Set<string>(['UPLOADING', 'QUEUED', 'RUNNING', 'UNDOING']);
 
 describe('TodoImportPolicy', () => {
   const NOW = toInstant('2026-11-24T03:00:00.000Z');
@@ -42,7 +41,17 @@ describe('TodoImportPolicy', () => {
   });
 
   describe('isTerminal', () => {
-    it.each(TODO_IMPORT_STATUSES)('%s는 끝났거나 처리 중 둘 중 하나다', (status) => {
+    it.each<[string, TodoImportStatus, boolean]>([
+      ['일정을 보내는 중은 아직 끝나지 않았다', 'UPLOADING', false],
+      ['차례를 기다리는 중은 아직 끝나지 않았다', 'QUEUED', false],
+      ['할 일을 만드는 중은 아직 끝나지 않았다', 'RUNNING', false],
+      ['되돌리는 중은 아직 끝나지 않았다', 'UNDOING', false],
+      ['다 만들었으면 끝났다', 'COMPLETED', true],
+      ['실패했으면 끝났다', 'FAILED', true],
+      ['취소했으면 끝났다', 'CANCELED', true],
+      ['보내다 버려 뒀으면 끝났다', 'ABANDONED', true],
+      ['되돌렸으면 끝났다', 'UNDONE', true],
+    ])('%s', (_case, status, expected) => {
       // Given
       const todoImport = createTodoImport({ status });
 
@@ -50,7 +59,7 @@ describe('TodoImportPolicy', () => {
       const isTerminal = TodoImportPolicy.isTerminal(todoImport);
 
       // Then
-      expect(isTerminal).toBe(!ACTIVE_STATUSES.has(status));
+      expect(isTerminal).toBe(expected);
     });
   });
 
@@ -115,22 +124,33 @@ describe('TodoImportPolicy', () => {
   });
 
   describe('calculateProcessedRatio', () => {
-    it('처리 비율은 받은 수와 예상 수 중 큰 값 기준이고 0~1이다', () => {
-      // Given
-      const todoImport = createTodoImport({
-        expectedItemCount: 200,
-        receivedItemCount: 180,
-        processedItemCount: 50,
-      });
-
+    it.each([
+      {
+        scenario: '받은 수가 예상보다 적으면 예상 수로 나눈다',
+        counts: { expectedItemCount: 200, receivedItemCount: 180, processedItemCount: 50 },
+        expected: 0.25,
+      },
+      {
+        scenario: '받은 수가 예상보다 많으면 받은 수로 나눈다',
+        counts: { expectedItemCount: 100, receivedItemCount: 200, processedItemCount: 50 },
+        expected: 0.25,
+      },
+      {
+        scenario: '처리 수가 전체를 넘어도 1이다',
+        counts: { expectedItemCount: 100, receivedItemCount: 0, processedItemCount: 120 },
+        expected: 1,
+      },
+      {
+        scenario: '넣을 일정이 없으면 0이다',
+        counts: { expectedItemCount: 0, receivedItemCount: 0, processedItemCount: 0 },
+        expected: 0,
+      },
+    ])('$scenario', ({ counts, expected }) => {
       // When
-      const ratio = TodoImportPolicy.calculateProcessedRatio(todoImport);
+      const ratio = TodoImportPolicy.calculateProcessedRatio(createTodoImport(counts));
 
       // Then
-      expect(ratio).toBe(0.25);
-      expect(
-        TodoImportPolicy.calculateProcessedRatio(createTodoImport({ expectedItemCount: 0 })),
-      ).toBe(0);
+      expect(ratio).toBe(expected);
     });
   });
 });

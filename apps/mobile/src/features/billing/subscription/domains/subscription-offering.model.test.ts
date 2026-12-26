@@ -1,26 +1,28 @@
+import { createMonthlyPlan, createSubscriptionPlan } from '../__tests__/subscription.fixtures';
 import {
+  calculateAnnualDiscountPercent,
   type SubscriptionOffering,
   SubscriptionOfferingPolicy,
 } from './subscription-offering.model';
-import { type SubscriptionPlan } from './subscription.model';
 
-function createPlan(overrides: Partial<SubscriptionPlan>): SubscriptionPlan {
-  return {
-    identifier: 'monthly',
-    planType: 'monthly',
-    priceString: '₩8,900',
-    price: 8_900,
-    currencyCode: 'KRW',
-    title: '월간',
-    description: null,
-    freeTrial: null,
-    ...overrides,
-  };
-}
+const monthly = createMonthlyPlan();
+const annual = createSubscriptionPlan();
+const offering: SubscriptionOffering = { plans: [monthly, annual] };
 
-const monthly = createPlan({ identifier: 'monthly', planType: 'monthly' });
-const annual = createPlan({ identifier: 'annual', planType: 'annual' });
-const offering: SubscriptionOffering = { identifier: 'default', plans: [monthly, annual] };
+describe('calculateAnnualDiscountPercent', () => {
+  it.each([
+    // 1 - 11,941 / 12,000 = 0.49%
+    [11_941, 0],
+    // 1 - 11,940 / 12,000 = 0.5%
+    [11_940, 1],
+  ])('월 1,000원에 연 %i원이면 반올림해 %i%%다', (annualPrice, expected) => {
+    // When
+    const percent = calculateAnnualDiscountPercent({ monthlyPrice: 1_000, annualPrice });
+
+    // Then
+    expect(percent).toBe(expected);
+  });
+});
 
 describe('SubscriptionOfferingPolicy', () => {
   describe('findSelectedPlan', () => {
@@ -78,6 +80,49 @@ describe('SubscriptionOfferingPolicy', () => {
 
       // Then
       expect(plan).toBeNull();
+    });
+  });
+
+  describe('findAnnualDiscountPercent', () => {
+    it('연간이 월간 12번보다 싸면 할인율을 반올림해 준다', () => {
+      // Given
+      const discounted = {
+        plans: [createMonthlyPlan({ price: 8_900 }), createSubscriptionPlan({ price: 68_000 })],
+      };
+
+      // When
+      const percent = SubscriptionOfferingPolicy.findAnnualDiscountPercent(discounted);
+
+      // Then
+      // 1 - 68,000 / 106,800 = 36.3%
+      expect(percent).toBe(36);
+    });
+
+    it.each([
+      ['같으면', 12_000],
+      ['비싸면', 13_000],
+    ])('연간이 월간 12번과 %s 할인이 없다', (_case, annualPrice) => {
+      // Given
+      const notDiscounted = {
+        plans: [
+          createMonthlyPlan({ price: 1_000 }),
+          createSubscriptionPlan({ price: annualPrice }),
+        ],
+      };
+
+      // When
+      const percent = SubscriptionOfferingPolicy.findAnnualDiscountPercent(notDiscounted);
+
+      // Then
+      expect(percent).toBeNull();
+    });
+
+    it('견줄 월간이 판매에서 빠졌으면 할인을 말하지 않는다', () => {
+      // When
+      const percent = SubscriptionOfferingPolicy.findAnnualDiscountPercent({ plans: [annual] });
+
+      // Then
+      expect(percent).toBeNull();
     });
   });
 });

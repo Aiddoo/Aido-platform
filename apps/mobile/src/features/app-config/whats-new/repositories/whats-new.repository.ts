@@ -88,10 +88,11 @@ export function createWhatsNewRepository(
         if (!campaignIds.includes(key.slice(key.lastIndexOf(':') + 1))) {
           return true;
         }
-        return (
-          key.startsWith(`${REENTRY_KEY_PREFIX}:`) &&
-          !isWithinReentryWindow(parseSavedInstant(storage.get(key)), now)
-        );
+        if (!key.startsWith(`${REENTRY_KEY_PREFIX}:`)) {
+          return false;
+        }
+        const openedAt = parseSavedInstant(storage.get(key));
+        return openedAt == null || !isWithinReentryWindow(openedAt, now);
       });
       for (const key of staleKeys) {
         storage.remove(key);

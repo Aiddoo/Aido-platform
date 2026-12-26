@@ -8,7 +8,13 @@ import {
 } from '@aido/api/vocabulary';
 import { HOUR_MS } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
-import { type Instant, fromEpochMs, instantSchema, toEpochMs } from '@src/shared/date/instant';
+import {
+  type Instant,
+  fromEpochMs,
+  hasInstantPassed,
+  instantSchema,
+  toEpochMs,
+} from '@src/shared/date/instant';
 import { toDateKey } from '@src/shared/date/zoned';
 import { maxBy, minBy, round, sumBy, takeWhile } from 'es-toolkit';
 import { match } from 'ts-pattern';
@@ -86,10 +92,8 @@ export interface HourlyPrecipitationOutlook {
   isOngoing: boolean;
 }
 
-export interface HourRange {
-  startsAt: Instant;
-  endsAt: Instant;
-}
+export const hourRangeSchema = z.object({ startsAt: instantSchema, endsAt: instantSchema });
+export type HourRange = z.infer<typeof hourRangeSchema>;
 
 /** 요약이 예보 밖에서 받는 값. 날짜는 예보 위치 시간대로 가르고, 지금 관측된 강수는 시간별 확률보다 먼저다 */
 interface HourlySummaryContext {
@@ -102,7 +106,7 @@ export function isFrozenPrecipitation(precipitationType: WeatherPrecipitationTyp
   return WEATHER_FROZEN_PRECIPITATION_TYPES.some((frozen) => frozen === precipitationType);
 }
 
-/** 시간대는 부르는 쪽이 정한다: 자외선 차단 시간은 예보 위치, 옮기기 시트의 강수 막대는 기기 시간대다 */
+/** 시간대는 부르는 쪽이 정한다: 자외선 차단 시간은 예보 위치, 할 일과 견주는 시간은 기기 시간대다 */
 export function filterByLocalDate(hour: ForecastHour, dateKey: DateKey, timezone: string): boolean {
   return toDateKey(hour.startsAt, timezone) === dateKey;
 }
@@ -228,7 +232,7 @@ export const ForecastHourPolicy = {
     return next?.startsAt ?? null;
   },
 
-  /** 지금 시간부터 6시간 안에서 비가 오는 첫 시간을 고른다. 없으면 빈 카드를 만들지 않도록 null이다. */
+  /** 지금 시간부터 6시간 안에서 비가 오는 첫 시간을 고른다. 없으면 null이다. */
   findPrecipitationOutlook(
     hourly: readonly ForecastHour[],
     now: Instant,
@@ -243,7 +247,7 @@ export const ForecastHourPolicy = {
     if (hour == null) {
       return null;
     }
-    return { hour, isOngoing: toEpochMs(hour.startsAt) <= toEpochMs(now) };
+    return { hour, isOngoing: hasInstantPassed(hour.startsAt, now) };
   },
 
   /** 그 날짜(그 시간대)의 남은 시간 중 자외선 차단이 필요한 첫 시각~마지막 시각. 없으면 null이다. */

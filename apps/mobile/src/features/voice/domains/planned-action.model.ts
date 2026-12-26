@@ -45,7 +45,7 @@ export type PlannedTodo = z.infer<typeof plannedTodoSchema>;
 export type PlannedMemo = z.infer<typeof plannedMemoSchema>;
 export type PlannedAction = z.infer<typeof plannedActionSchema>;
 
-// 카테고리를 정하지 않은 할 일은 시트의 현재 카테고리에 넣는다. 고르는 폼 카드도 같은 규칙이라 카테고리 값만 받는다
+// 카테고리를 정하지 않은 할 일은 부르는 쪽이 정한 기본 카테고리에 넣는다. 고르는 폼도 같은 규칙이라 카테고리 값만 받는다
 export function getPlannedCategoryId(
   categoryId: number | null,
   fallbackCategoryId: number,

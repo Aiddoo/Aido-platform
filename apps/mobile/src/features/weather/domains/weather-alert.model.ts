@@ -1,5 +1,5 @@
 import { WEATHER_ALERT_SEVERITIES } from '@aido/api/vocabulary';
-import { type Instant, instantSchema, toEpochMs } from '@src/shared/date/instant';
+import { type Instant, hasInstantPassed, instantSchema } from '@src/shared/date/instant';
 import { z } from 'zod';
 
 /** 기상 특보 한 건. 발효 전에 받을 수도 있다 */
@@ -17,11 +17,11 @@ export type WeatherAlert = z.infer<typeof weatherAlertSchema>;
 
 export const WeatherAlertPolicy = {
   isInEffect(alert: WeatherAlert, now: Instant) {
-    return toEpochMs(alert.effectiveAt) <= toEpochMs(now);
+    return hasInstantPassed(alert.effectiveAt, now);
   },
 
   /** 서버가 심각도 순으로 보내므로 순서는 두고 만료된 특보만 뺀다. 발효 전 특보는 미리 알도록 남긴다 */
   getActive(alerts: readonly WeatherAlert[], now: Instant) {
-    return alerts.filter((alert) => toEpochMs(now) < toEpochMs(alert.expiresAt));
+    return alerts.filter((alert) => !hasInstantPassed(alert.expiresAt, now));
   },
 };

@@ -104,6 +104,43 @@ describe('TodoImportCollectionPolicy', () => {
     });
   });
 
+  describe('isAtCollectionLimit', () => {
+    it.each([
+      ['한 개 모자라면 더 고를 수 있다', TODO_IMPORT_LIMITS.MAX_COLLECTIONS - 1, false],
+      ['한도와 같으면 더 고를 수 없다', TODO_IMPORT_LIMITS.MAX_COLLECTIONS, true],
+    ])('%s', (_case, count, expected) => {
+      // Given
+      const selected = Array.from({ length: count }, (_, index) =>
+        createTodoImportCollection({ collectionKey: `calendar-${index}` }),
+      );
+
+      // When
+      const isAtLimit = TodoImportCollectionPolicy.isAtCollectionLimit(selected);
+
+      // Then
+      expect(isAtLimit).toBe(expected);
+    });
+  });
+
+  describe('canImport', () => {
+    it.each([
+      ['고른 캘린더가 없으면 시작하지 못한다', [], false],
+      ['한도와 같으면 시작한다', [TODO_IMPORT_LIMITS.MAX_ITEMS_PER_IMPORT - 1, 1], true],
+      ['하나라도 넘으면 시작하지 못한다', [TODO_IMPORT_LIMITS.MAX_ITEMS_PER_IMPORT, 1], false],
+    ])('%s', (_case, itemCounts, expected) => {
+      // Given
+      const selected = itemCounts.map((itemCount, index) =>
+        createTodoImportCollection({ collectionKey: `calendar-${index}`, itemCount }),
+      );
+
+      // When
+      const canImport = TodoImportCollectionPolicy.canImport(selected);
+
+      // Then
+      expect(canImport).toBe(expected);
+    });
+  });
+
   describe('isOverImportLimit', () => {
     it('고른 일정 수가 한 번에 가져올 수 있는 수와 같으면 시작할 수 있다', () => {
       // Given

@@ -5,6 +5,36 @@ const PERSONAL = createTodoCategoryWithCount({ id: 1, name: '개인', todoCount:
 const WORKOUT = createTodoCategoryWithCount({ id: 3, name: '운동', todoCount: 12 });
 
 describe('TodoCategoriesPolicy', () => {
+  describe('withTodoCountChanged', () => {
+    it('할 일을 지운 만큼 그 카테고리 개수만 줄고 다른 카테고리는 그대로다', () => {
+      // Given
+      const result = { categories: [PERSONAL, WORKOUT] };
+
+      // When
+      const next = TodoCategoriesPolicy.withTodoCountChanged(result, {
+        categoryId: WORKOUT.id,
+        delta: -1,
+      });
+
+      // Then
+      expect(next.categories).toEqual([PERSONAL, { ...WORKOUT, todoCount: 11 }]);
+    });
+
+    it('이미 0개인 카테고리에서 빼도 음수가 되지 않는다', () => {
+      // Given
+      const empty = createTodoCategoryWithCount({ id: 5, todoCount: 0 });
+
+      // When
+      const next = TodoCategoriesPolicy.withTodoCountChanged(
+        { categories: [empty] },
+        { categoryId: empty.id, delta: -1 },
+      );
+
+      // Then
+      expect(next.categories).toEqual([empty]);
+    });
+  });
+
   describe('withCategoryDeleted', () => {
     it('옮겼으면 지운 카테고리를 빼고 옮긴 곳에 옮긴 할 일 수를 더한다', () => {
       // Given
@@ -14,7 +44,6 @@ describe('TodoCategoriesPolicy', () => {
       const next = TodoCategoriesPolicy.withCategoryDeleted(result, WORKOUT.id, {
         todoHandling: 'move',
         todoCount: 12,
-        seriesCount: 1,
         moveToCategoryId: PERSONAL.id,
       });
 
@@ -28,7 +57,6 @@ describe('TodoCategoriesPolicy', () => {
       const deletionResult = {
         todoHandling: 'delete',
         todoCount: 12,
-        seriesCount: 1,
         moveToCategoryId: null,
       } as const;
       const result = { categories: [PERSONAL, WORKOUT] };

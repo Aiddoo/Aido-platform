@@ -2,11 +2,11 @@ import { useAuthApi } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import { queryOptions } from '@tanstack/react-query';
 
-import { LinkedAccountsPolicy, type LinkedAccountsResult } from '../domains/linked-accounts.model';
+import { type LinkedAccounts, LinkedAccountsPolicy } from '../domains/linked-accounts.model';
 import { AUTH_QUERY_KEYS } from './auth-query-keys';
 
-export function selectLinkedAccountCount(result: LinkedAccountsResult): number {
-  return LinkedAccountsPolicy.countLinkedAccounts(result);
+export function selectLinkedAccountCount(linkedAccounts: LinkedAccounts): number {
+  return LinkedAccountsPolicy.countLinkedAccounts(linkedAccounts);
 }
 
 export function useGetLinkedAccountsQueryOptions() {

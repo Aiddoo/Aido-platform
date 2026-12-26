@@ -1,26 +1,15 @@
 import type {
   AppleMobileCallbackInput,
-  ChangePasswordResponse,
-  DeleteAccountResponse,
-  ForgotPasswordResponse,
   LinkedAccount as LinkedAccountDto,
   LinkedAccountsResponse,
   LinkSocialAccountInput,
   LoginInput,
-  ResetPasswordResponse,
 } from '@aido/api/contracts/auth/v1';
 import type { AppleSignInResult } from '@src/core/ports/social-auth-gateway';
-import { toInstant, toNullableInstant } from '@src/shared/date/instant';
 
 import type { AuthTokens } from '../domains/auth-tokens.model';
-import {
-  type ChangePasswordResult,
-  type DeleteAccountResult,
-  type ForgotPasswordResult,
-  type RegisterResult,
-  type ResetPasswordResult,
-} from '../domains/auth.model';
-import { type LinkedAccount, type LinkedAccountsResult } from '../domains/linked-accounts.model';
+import { type RegisterResult } from '../domains/auth.model';
+import { type LinkedAccount, type LinkedAccounts } from '../domains/linked-accounts.model';
 import type { RegisterInput } from '../schemas/auth-request.schema';
 import {
   type AuthTokensEnvelope,
@@ -72,8 +61,6 @@ export function toAuthTokens(dto: AuthTokensEnvelope): AuthTokens {
     userId: dto.userId,
     accessToken: dto.accessToken,
     refreshToken: dto.refreshToken,
-    userName: dto.name,
-    userProfileImage: dto.profileImage,
     accountRestored: dto.accountRestored,
     isNewUser: dto.isNewUser ?? null,
   };
@@ -83,42 +70,14 @@ export function toRegisterResult(dto: RegisterEnvelope): RegisterResult {
   return { isEmailSent: dto.emailSent };
 }
 
-export function toDeleteAccountResult(dto: DeleteAccountResponse): DeleteAccountResult {
-  return {
-    message: dto.message,
-    deletedAt: toInstant(dto.deletedAt),
-    gracePeriodDays: dto.gracePeriodDays,
-  };
-}
-
-export function toForgotPasswordResult(dto: ForgotPasswordResponse): ForgotPasswordResult {
-  return {
-    message: dto.message,
-  };
-}
-
-export function toResetPasswordResult(dto: ResetPasswordResponse): ResetPasswordResult {
-  return {
-    message: dto.message,
-  };
-}
-
-export function toChangePasswordResult(dto: ChangePasswordResponse): ChangePasswordResult {
-  return {
-    message: dto.message,
-  };
-}
-
 function toLinkedAccount(dto: LinkedAccountDto): LinkedAccount {
   return {
     provider: dto.provider,
     linked: dto.linked,
-    providerAccountId: dto.providerAccountId,
-    linkedAt: toNullableInstant(dto.linkedAt),
   };
 }
 
-export function toLinkedAccounts(dto: LinkedAccountsResponse): LinkedAccountsResult {
+export function toLinkedAccounts(dto: LinkedAccountsResponse): LinkedAccounts {
   return {
     accounts: dto.accounts.map(toLinkedAccount),
     canUnlink: dto.canUnlink,

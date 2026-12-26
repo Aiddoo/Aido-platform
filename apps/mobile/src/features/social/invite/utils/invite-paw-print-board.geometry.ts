@@ -1,7 +1,7 @@
 import { INVITER_REWARD_MILESTONES } from '@aido/api/vocabulary';
 import { chunk, clamp, range } from 'es-toolkit';
 
-import type { Invite } from '../domains/invite.model';
+import { type Invite, InvitePolicy } from '../domains/invite.model';
 import {
   getPawPrintBoardIndex,
   getPawPrintCellState,
@@ -162,7 +162,7 @@ export function createPawPrintBoard(
           index,
           state: getPawPrintCellState(invite, { index, milestones: INVITER_REWARD_MILESTONES }),
           isNew: isPawPrinted(index) && index >= celebratedCount,
-          isNext: index === counts.pawPrintedCount + counts.waitingCount,
+          isNext: index === InvitePolicy.getInvitedCount(invite),
           connectorBefore:
             position === 0
               ? null

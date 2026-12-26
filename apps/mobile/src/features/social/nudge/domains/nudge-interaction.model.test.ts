@@ -20,7 +20,7 @@ describe('NudgeInteractionPolicy', () => {
       [true, false, true, true, 'THANKED'],
       [true, true, false, false, 'COMPLETED'],
       [true, true, false, true, 'THANKED'],
-      [true, true, true, false, 'COMPLETED'],
+      [true, true, true, false, 'REPLIED'],
       [true, true, true, true, 'THANKED'],
     ] as const)(
       '사용 가능 %s·완료 %s·답장 %s·감사 %s일 때 %s 상태로 표시한다',
@@ -41,7 +41,7 @@ describe('NudgeInteractionPolicy', () => {
       },
     );
 
-    it('완료된 할 일에 답장이 있어도 완료 상태가 우선한다', () => {
+    it('완료한 할 일에 답장도 있으면 더 많은 것을 알리는 답장이 먼저다', () => {
       // Given
       const nudge = createNudgeInteraction({
         isAvailable: true,
@@ -54,7 +54,7 @@ describe('NudgeInteractionPolicy', () => {
       const status = NudgeInteractionPolicy.getNudgeInteractionStatus(nudge);
 
       // Then
-      expect(status).toBe('COMPLETED');
+      expect(status).toBe('REPLIED');
     });
   });
 
@@ -81,6 +81,18 @@ describe('NudgeInteractionPolicy', () => {
         '고맙다고 했으면 thanked',
         { ...nudge, isTodoCompleted: true, thankedAt: toInstant('2026-03-01T00:00:00.000Z') },
         'me',
+        'thanked',
+      ],
+      [
+        '고맙다고 한 뒤 완료를 풀면 받은 사람은 다시 답장할 수 있어 reply',
+        { ...nudge, thankedAt: toInstant('2026-03-01T00:00:00.000Z') },
+        'me',
+        'reply',
+      ],
+      [
+        '보낸 사람도 고맙다는 말을 받았으면 thanked',
+        { ...nudge, thankedAt: toInstant('2026-03-01T00:00:00.000Z') },
+        'sender',
         'thanked',
       ],
     ] as const)('%s', (_title, input, userId, expected) => {

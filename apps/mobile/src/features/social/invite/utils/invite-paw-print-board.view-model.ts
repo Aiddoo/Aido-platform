@@ -24,7 +24,7 @@ export function getPawPrintCellState(
   if (index < invite.qualifiedCount) {
     return 'stamped';
   }
-  if (index < invite.qualifiedCount + invite.waitingCount) {
+  if (index < InvitePolicy.getInvitedCount(invite)) {
     return 'waiting';
   }
 

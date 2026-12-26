@@ -3,7 +3,7 @@ import { userSummarySchema } from '@src/shared/domains/user-summary.model';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-export const todoCommentAuthorSchema = userSummarySchema.extend({
+const todoCommentAuthorSchema = userSummarySchema.extend({
   userTag: z.string().nullable(),
   isTodoOwner: z.boolean(),
 });

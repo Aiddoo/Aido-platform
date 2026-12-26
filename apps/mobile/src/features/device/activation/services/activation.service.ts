@@ -5,7 +5,7 @@ import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-st
 import {
   ActivationPolicy,
   calculateDaysSinceSignup,
-  isInChecklistWindow,
+  isInActivationWindow,
 } from '../domains/activation.model';
 import { activationProgressStoredValue } from '../schemas/activation-progress-storage.schema';
 
@@ -37,7 +37,7 @@ export class ActivationService {
   }
 
   recordTodoCreated = ({ user, now }: ActivationActionInput): void => {
-    if (user == null || !isInChecklistWindow(user.createdAt, now)) {
+    if (user == null || !isInActivationWindow({ signedUpAt: user.createdAt, now })) {
       return;
     }
     const progress = readStoredValue(this.#storage, activationProgressStoredValue, user.id);
@@ -52,7 +52,11 @@ export class ActivationService {
     isCompleted,
     now,
   }: TodoCompletionInput): TodoCompletionResult => {
-    if (!isCompleted || user == null || !isInChecklistWindow(user.createdAt, now)) {
+    if (
+      !isCompleted ||
+      user == null ||
+      !isInActivationWindow({ signedUpAt: user.createdAt, now })
+    ) {
       return { status: 'skipped' };
     }
     const progress = readStoredValue(this.#storage, activationProgressStoredValue, user.id);
@@ -71,6 +75,9 @@ export class ActivationService {
     ) {
       return { status: 'skipped' };
     }
-    return { status: 'activated', daysSinceSignup: calculateDaysSinceSignup(user.createdAt, now) };
+    return {
+      status: 'activated',
+      daysSinceSignup: calculateDaysSinceSignup({ signedUpAt: user.createdAt, now }),
+    };
   };
 }

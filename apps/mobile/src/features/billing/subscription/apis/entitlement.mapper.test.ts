@@ -49,7 +49,7 @@ describe('toEntitlementSnapshot', () => {
     expect(snapshot.features).not.toHaveProperty('FUTURE_FEATURE');
   });
 
-  it('관리자는 등급을 ADMIN으로 두고 유료 효력은 서버 값을 그대로 쓴다', () => {
+  it('관리자는 등급을 ADMIN으로 두고 프리미엄과 같은 공정 사용 상한을 받는다', () => {
     // Given
     const dto = createEntitlementSnapshotDto({ tier: 'ADMIN' });
 
@@ -57,10 +57,7 @@ describe('toEntitlementSnapshot', () => {
     const snapshot = toEntitlementSnapshot(dto);
 
     // Then
-    expect({ tier: snapshot.tier, isPremium: snapshot.isPremium }).toEqual({
-      tier: 'ADMIN',
-      isPremium: false,
-    });
+    expect(snapshot.tier).toBe('ADMIN');
     // 서버는 ADMIN에게 프리미엄과 같은 공정 사용 상한을 준다(무제한 경로가 없다)
     expect(snapshot.features.AI_PARSE).toMatchObject({
       limit: PLAN_CATALOG.AI_PARSE.fairUse.premium,

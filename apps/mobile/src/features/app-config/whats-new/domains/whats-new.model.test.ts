@@ -94,22 +94,14 @@ describe('isWithinReentryWindow', () => {
 
   it.each([
     ['2026-11-01T00:00:00.000Z', true],
-    ['2026-11-14T23:59:59.000Z', true],
+    ['2026-11-14T23:59:59.999Z', true],
     ['2026-11-15T00:00:00.000Z', false],
     ['2026-10-31T23:59:59.000Z', true],
-  ])('%s에 다시 열 수 있는 기간인지는 %s다', (now, expected) => {
+  ])('11월 1일 0시에 열었으면 %s에 다시 열 수 있는지는 %s다', (now, expected) => {
     // When
     const result = isWithinReentryWindow(openedAt, toInstant(now));
 
     // Then
     expect(result).toBe(expected);
-  });
-
-  it('처음 본 기록이 없으면 다시 열 기간도 없다', () => {
-    // When
-    const result = isWithinReentryWindow(null, openedAt);
-
-    // Then
-    expect(result).toBe(false);
   });
 });

@@ -26,7 +26,7 @@ describe('FriendApi', () => {
       expect(httpClient.post).toHaveBeenCalledWith('v1/follows/ABCD1234');
       expect(result).toEqual({
         ok: true,
-        value: { autoAccepted: dto.autoAccepted },
+        value: { isAutoAccepted: dto.autoAccepted },
       });
     });
   });

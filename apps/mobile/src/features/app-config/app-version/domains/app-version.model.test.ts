@@ -39,30 +39,28 @@ describe('AppVersionPolicy', () => {
       expect(result).toBe('outdated');
     });
 
-    describe.each([
-      [
-        '지원하지 않는 플랫폼이면',
-        createConfig('1.9.1'),
-        { platform: 'web', currentVersion: '1.9.0' },
-      ],
-      [
-        '현재 버전이 x.y.z 모양이 아니면',
-        createConfig('1.9.1'),
-        { platform: 'ios', currentVersion: '1.9' },
-      ],
-      [
-        '점검이 꺼져 있으면',
-        { enabled: false } as const,
-        { platform: 'ios', currentVersion: '1.9.0' },
-      ],
-    ])('%s', (_reason, config, installation) => {
-      it('어떤 안내도 하지 않도록 unknown을 반환한다', () => {
-        // When
-        const result = AppVersionPolicy.getUpdateStatus(config, installation);
+    it.each([
+      ['지원하지 않는 플랫폼이면', { platform: 'web', currentVersion: '1.9.0' }],
+      ['현재 버전이 x.y.z 모양이 아니면', { platform: 'ios', currentVersion: '1.9' }],
+      ['네이티브가 플랫폼을 주지 않으면', { platform: null, currentVersion: '1.9.0' }],
+      ['네이티브가 버전을 주지 않으면', { platform: 'ios', currentVersion: null }],
+    ])('%s 알 수 없음이다', (_reason, installation) => {
+      // When
+      const result = AppVersionPolicy.getUpdateStatus(createConfig('1.9.1'), installation);
 
-        // Then
-        expect(result).toBe('unknown');
-      });
+      // Then
+      expect(result).toBe('unknown');
+    });
+
+    it('서버가 점검을 껐으면 기기 버전과 상관없이 꺼짐이다', () => {
+      // When
+      const result = AppVersionPolicy.getUpdateStatus(
+        { enabled: false },
+        { platform: 'ios', currentVersion: '1.9.0' },
+      );
+
+      // Then
+      expect(result).toBe('disabled');
     });
   });
 });

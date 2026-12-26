@@ -48,7 +48,7 @@ export const InvitedFriendPolicy = {
     return calculateActiveDaysLeft(friend.activeDayCount, INVITE_QUALIFICATION.MIN_ACTIVE_DAYS);
   },
 
-  // 목록 행 칩: 발자국을 찍었는지, 기다리는 중인지, 보상에서 빠졌는지
+  // 발자국을 찍었는지, 기다리는 중인지, 보상에서 빠졌는지
   getPawPrintState(friend: InvitedFriend): 'unknown' | 'stamped' | 'waiting' | 'excluded' {
     return match(friend.status)
       .with(REDEMPTION_STATUS.QUALIFIED, REDEMPTION_STATUS.REWARDED, () => 'stamped' as const)

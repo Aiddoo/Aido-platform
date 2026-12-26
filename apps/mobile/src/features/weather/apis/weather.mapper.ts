@@ -15,10 +15,10 @@ import { match } from 'ts-pattern';
 
 import type { CurrentWeather } from '../domains/current-weather.model';
 import type { ForecastDay } from '../domains/forecast-day.model';
-import type { ForecastHour } from '../domains/forecast-hour.model';
+import type { ForecastHour, HourRange } from '../domains/forecast-hour.model';
 import type { RegisteredLocation } from '../domains/location-reading.model';
 import type { WeatherAlert } from '../domains/weather-alert.model';
-import type { HourWindow, WeatherHeadline } from '../domains/weather-briefing.model';
+import type { WeatherHeadline } from '../domains/weather-briefing.model';
 import type { WeatherReportBriefing } from '../domains/weather-report-briefing.model';
 import type { WeatherReport } from '../domains/weather-report.model';
 
@@ -37,7 +37,6 @@ export function toRegisteredLocation(dto: WeatherLocationResponse): RegisteredLo
 
 function toCurrentWeather(dto: WeatherCurrentConditionsDto): CurrentWeather {
   return {
-    observedAt: toInstant(dto.observedAt),
     condition: dto.condition,
     isDaylight: dto.isDaylight,
     temperature: dto.temperature,
@@ -105,7 +104,6 @@ function toForecastDay(dto: WeatherDailyForecastDto): ForecastDay {
     temperatureMax: dto.temperatureMax,
     precipitationChance: dto.precipitationChance,
     precipitationAmount: dto.precipitationAmount,
-    precipitationType: dto.precipitationType,
     uvIndexMax: dto.uvIndexMax,
     windSpeedMax: dto.windSpeedMax,
     windGustMax: dto.windGustMax,
@@ -149,7 +147,7 @@ function toWeatherReportBriefing(dto: WeatherBriefingDto): WeatherReportBriefing
   };
 }
 
-function toHourWindow(window: { startsAt: string; endsAt: string }): HourWindow {
+function toHourRange(window: { startsAt: string; endsAt: string }): HourRange {
   return { startsAt: toInstant(window.startsAt), endsAt: toInstant(window.endsAt) };
 }
 
@@ -159,12 +157,12 @@ function toWeatherHeadline(dto: WeatherHeadlineDto): WeatherHeadline {
     .with({ kind: 'todoWet' }, ({ kind, hazard, window }) => ({
       kind,
       hazard,
-      window: toHourWindow(window),
+      window: toHourRange(window),
     }))
     .with({ kind: 'todoHot' }, ({ kind, peakApparentTemperature, window }) => ({
       kind,
       peakApparentTemperature,
-      window: toHourWindow(window),
+      window: toHourRange(window),
     }))
     .with({ kind: 'wetLater' }, ({ kind, startsAt, isSnow }) => ({
       kind,
@@ -172,7 +170,7 @@ function toWeatherHeadline(dto: WeatherHeadlineDto): WeatherHeadline {
       isSnow,
     }))
     .with({ kind: 'wetTomorrow' }, ({ kind, dayPart, isSnow }) => ({ kind, dayPart, isSnow }))
-    .with({ kind: 'clear' }, ({ kind, window }) => ({ kind, window: toHourWindow(window) }))
+    .with({ kind: 'clear' }, ({ kind, window }) => ({ kind, window: toHourRange(window) }))
     .with({ kind: 'tomorrow' }, ({ kind, temperatureMin, temperatureMax, isChilly }) => ({
       kind,
       temperatureMin,

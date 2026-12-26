@@ -8,7 +8,7 @@ import { pick } from 'es-toolkit';
 
 import type { TodoCategoryWithCount } from '../domains/todo-categories.model';
 import type {
-  TodoCategoryDeletionRequest,
+  TodoCategoryDeletionPlan,
   TodoCategoryDeletionPreview,
   TodoCategoryDeletionResult,
 } from '../domains/todo-category-deletion.model';
@@ -50,7 +50,7 @@ export function toTodoCategoryDeletionPreview(
 export function toTodoCategoryDeletionResult(
   dto: CategoryDeletionResultDto,
 ): TodoCategoryDeletionResult {
-  return pick(dto, ['todoHandling', 'todoCount', 'seriesCount', 'moveToCategoryId']);
+  return pick(dto, ['todoHandling', 'todoCount', 'moveToCategoryId']);
 }
 
 export function toTodoCategoryFormValues(category: TodoCategory): TodoCategoryFormValues {
@@ -61,7 +61,7 @@ export function toTodoCategoryFormValues(category: TodoCategory): TodoCategoryFo
 export function toTodoCategoryRemoval({
   todoHandling,
   moveToCategoryId,
-}: TodoCategoryDeletionRequest): TodoCategoryRemoval {
+}: TodoCategoryDeletionPlan): TodoCategoryRemoval {
   return {
     ...(todoHandling != null && { todoHandling }),
     ...(moveToCategoryId != null && { moveToCategoryId }),

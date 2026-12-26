@@ -1,13 +1,13 @@
 import { defineFixture } from '@src/testing/fixture';
 
 import { subTodoSchema } from '../domains/sub-todo.model';
+import { todoListResultSchema } from '../domains/todo-list.model';
 import { todoSchema } from '../domains/todo.model';
 
 export const createSubTodo = defineFixture(subTodoSchema, {
   id: 1,
   title: '테스트 항목',
   completed: false,
-  sortOrder: 0,
 });
 
 export const createParentTodo = defineFixture(todoSchema, {
@@ -27,4 +27,10 @@ export const createParentTodo = defineFixture(todoSchema, {
   repeat: null,
   subTodos: [],
   commentCount: 0,
+});
+
+export const createTodoListResult = defineFixture(todoListResultSchema, {
+  todos: [],
+  hasNext: false,
+  nextCursor: null,
 });

@@ -7,6 +7,5 @@ export function toSubTodo(dto: TodoItemResponse): SubTodo {
     id: dto.id,
     title: dto.title,
     completed: dto.completed,
-    sortOrder: dto.sortOrder,
   };
 }

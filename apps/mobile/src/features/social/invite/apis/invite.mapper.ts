@@ -26,15 +26,7 @@ function toInviteReward(dto: InviteRewardResponse): InviteReward {
 
 export function toInvite(dto: InviteResponse): Invite {
   return {
-    ...pick(dto, [
-      'code',
-      'link',
-      'waitingCount',
-      'qualifiedCount',
-      'premiumDaysInWindow',
-      'totalPremiumDays',
-      'premiumCapState',
-    ]),
+    ...pick(dto, ['code', 'link', 'waitingCount', 'qualifiedCount', 'premiumCapState']),
     nextMilestone:
       dto.nextMilestone == null
         ? null
@@ -43,12 +35,11 @@ export function toInvite(dto: InviteResponse): Invite {
             rewards: dto.nextMilestone.rewards.map(toInviteReward),
           },
     rewardsEarned: dto.rewardsEarned.map(toInviteReward),
-    createdAt: toInstant(dto.createdAt),
   };
 }
 
 export function toRedemptionResult(dto: RedeemResponse): RedemptionResult {
-  const inviter = pick(dto.inviter, ['userId', 'name', 'userTag', 'profileImage']);
+  const inviter = pick(dto.inviter, ['userId', 'name', 'profileImage']);
 
   return match(dto)
     .returnType<RedemptionResult>()

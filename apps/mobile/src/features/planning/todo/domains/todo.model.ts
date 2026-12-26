@@ -16,6 +16,7 @@ import { isEqual } from 'es-toolkit';
 import { z } from 'zod';
 
 import { type SubTodo, subTodoSchema } from './sub-todo.model';
+import { isReminderTurnedOff } from './todo-reminder.model';
 import { type TodoEditScope, todoRepeatSchema } from './todo-repeat.model';
 import {
   createTodoDateSpan,
@@ -103,18 +104,12 @@ function withSubTodos(todo: Todo, subTodos: SubTodo[]): Todo {
 }
 
 export const TodoPolicy = {
-  findSubTodo(todo: Todo | null, subTodoId: number): SubTodo | null {
-    return todo?.subTodos.find((subTodo) => subTodo.id === subTodoId) ?? null;
+  findSubTodo(todo: Todo, subTodoId: number): SubTodo | null {
+    return todo.subTodos.find((subTodo) => subTodo.id === subTodoId) ?? null;
   },
 
-  // 지우기 전의 항목과 그 자리. 실패하면 그 자리에 되돌린다. 캐시에 없는 할 일(null)과 목록에 없는 항목은 되돌릴 것이 없다
-  findSubTodoSnapshot(
-    todo: Todo | null,
-    subTodoId: number,
-  ): { subTodo: SubTodo; index: number } | null {
-    if (todo == null) {
-      return null;
-    }
+  // 지우기 전의 항목과 그 자리. 실패하면 그 자리에 되돌린다. 목록에 없는 항목은 되돌릴 것이 없다
+  findSubTodoSnapshot(todo: Todo, subTodoId: number): { subTodo: SubTodo; index: number } | null {
     const index = todo.subTodos.findIndex((subTodo) => subTodo.id === subTodoId);
     const subTodo = todo.subTodos[index];
     return subTodo == null ? null : { subTodo, index };
@@ -150,6 +145,10 @@ export const TodoPolicy = {
     return isOptimisticId(todo.id);
   },
 
+  isReminderTurnedOff(todo: Todo): boolean {
+    return isReminderTurnedOff(todo.reminderMinutes);
+  },
+
   isPrivateTodo(todo: Todo): boolean {
     return isPrivateVisibility(todo.visibility);
   },
@@ -164,7 +163,7 @@ export const TodoPolicy = {
   },
 
   findShiftedEndDate(todo: Todo, startDate: DateKey): DateKey | null {
-    return findShiftedEndDate(todo.startDate, todo.endDate, startDate);
+    return findShiftedEndDate(todo, startDate);
   },
 
   // 서버가 준 벽시계는 어디서든 그 시각이고 칸을 비워 둔 시간 행만 순간을 시간대로 읽는다. 종일·시간 없음은 null
@@ -178,7 +177,7 @@ export const TodoPolicy = {
     return todo.scheduledAt == null ? null : toHHmm(todo.scheduledAt, timezone);
   },
 
-  // 시간 시트가 고른 값이 지금 시간과 다른가. 같으면 요청을 보내지 않는다
+  // 고른 시간이 지금과 같으면 저장할 것이 없다
   hasTimeChanged(todo: Todo, picked: TodoTimeChoice, timezone: string): boolean {
     return hasScheduledTimeChanged(picked, {
       isAllDay: todo.isAllDay,
@@ -209,7 +208,7 @@ export const TodoPolicy = {
     return isEqual(this.getScheduleValues(todo, timezone), this.getScheduleValues(moved, timezone));
   },
 
-  // 여러 날 할 일은 끝 날짜를 그대로 두고, 새 시작일보다 앞서게 된 끝 날짜만 지운다
+  // 새 시작일보다 앞선 끝 날짜는 지운다. 기간 길이를 지키는 findShiftedEndDate와 다르다
   getDatesMovedTo(todo: Todo, startDate: DateKey): Pick<Todo, 'startDate' | 'endDate'> {
     return {
       startDate,
@@ -217,7 +216,7 @@ export const TodoPolicy = {
     };
   },
 
-  // 친구 피드 행에는 서버 권한이 없어 버튼만 미리 감춘다. 서버 콕 보내기 규칙(끝내지 않은 오늘 할 일, NUDGE_1106)과 같다
+  // 친구 목록 응답에는 권한이 없어 서버 콕 보내기 규칙(끝내지 않은 오늘 할 일, NUDGE_1106)을 앱이 미리 본다
   canNudgeOnDate(todo: Todo, targetDateKey: DateKey, todayKey: DateKey): boolean {
     return !todo.completed && targetDateKey === todayKey;
   },

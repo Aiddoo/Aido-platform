@@ -63,7 +63,7 @@ export function useCancelRequestMutationOptions() {
       return unwrap(result);
     },
     onSuccess: (_data, userId) => {
-      patchSearchedUser(queryClient, (user) => user.id === userId, { requestPending: false });
+      patchSearchedUser(queryClient, (user) => user.id === userId, { isRequestPending: false });
       trackEvent('friend_request_cancelled');
     },
     // 화면에 머무는 목록이라 행이 사라질 때까지 버튼을 꺼 둔다. 다시 눌러 요청이 또 가지 않게 한다
@@ -184,7 +184,9 @@ export function useSendRequestByTagMutationOptions() {
       patchSearchedUser(
         queryClient,
         (user) => user.userTag === userTag,
-        result.autoAccepted ? { isFriend: true, requestPending: false } : { requestPending: true },
+        result.isAutoAccepted
+          ? { isFriend: true, isRequestPending: false }
+          : { isRequestPending: true },
       );
       trackEvent('friend_request_sent');
       const accountId = getCachedMe(queryClient)?.id;
@@ -196,7 +198,7 @@ export function useSendRequestByTagMutationOptions() {
     // 상대가 먼저 보낸 요청이 있어 바로 친구가 되면 받은 요청·친구 목록·한도까지 바뀐다
     onSettled: (result) => {
       invalidateSentFriendRequests(queryClient);
-      if (result?.autoAccepted === true) {
+      if (result?.isAutoAccepted === true) {
         invalidateReceivedFriendRequests(queryClient);
         invalidateFriendList(queryClient);
         invalidateEntitlements(queryClient);

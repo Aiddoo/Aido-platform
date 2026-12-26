@@ -23,6 +23,6 @@ export type PendingRedemption = z.infer<typeof pendingRedemptionSchema>;
 
 export const PendingRedemptionPolicy = {
   isFresh(pending: PendingRedemption, now: Instant): boolean {
-    return isWithinInviteRedeemWindow(pending.savedAt, now);
+    return isWithinInviteRedeemWindow({ startedAt: pending.savedAt, now });
   },
 };

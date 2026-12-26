@@ -37,8 +37,6 @@ const planComparisonSchema = z.object({
 });
 
 export const entitlementSnapshotSchema = z.object({
-  /** 유효한 스토어 구독·보상 기간이 있는지. ADMIN은 반영하지 않는다 */
-  isPremium: z.boolean(),
   tier: accessTierSchema,
   features: z.partialRecord(entitlementFeatureSchema, featureQuotaSchema),
   /** 결제 화면의 무료·프리미엄 비교. 운영 중 바뀐 요금제 숫자도 서버 값 그대로다 */
@@ -47,6 +45,16 @@ export const entitlementSnapshotSchema = z.object({
 export type EntitlementSnapshot = z.infer<typeof entitlementSnapshotSchema>;
 
 type PlanValueUnit = 'perMonth' | 'perDay' | 'people' | 'items' | 'days';
+
+const PLAN_VALUE_UNIT = {
+  AI_PARSE: 'perMonth',
+  VOICE_NOTE: 'perMonth',
+  CHEER: 'perDay',
+  NUDGE: 'perDay',
+  FRIEND: 'people',
+  TODO_CATEGORY: 'items',
+  CALENDAR_IMPORT: 'days',
+} as const satisfies Record<PlanLimitFeatureKey | PlanHorizonFeatureKey, PlanValueUnit>;
 
 interface PlanComparison {
   unit: PlanValueUnit;
@@ -191,14 +199,7 @@ export const EntitlementPolicy = {
     feature: PlanLimitFeatureKey | PlanHorizonFeatureKey,
   ): PlanComparison {
     return {
-      unit: match(feature)
-        .returnType<PlanValueUnit>()
-        .with('AI_PARSE', 'VOICE_NOTE', () => 'perMonth')
-        .with('CHEER', 'NUDGE', () => 'perDay')
-        .with('FRIEND', () => 'people')
-        .with('TODO_CATEGORY', () => 'items')
-        .with('CALENDAR_IMPORT', () => 'days')
-        .exhaustive(),
+      unit: PLAN_VALUE_UNIT[feature],
       free: this.findFreeLimit(snapshot, feature),
       premium: this.findPlanLimit(snapshot, feature, 'premium'),
     };

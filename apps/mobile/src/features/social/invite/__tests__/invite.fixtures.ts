@@ -59,8 +59,6 @@ export const createInvite = defineFixture(inviteSchema, {
   link: 'https://aido.kr/i/K7M2QX',
   waitingCount: 0,
   qualifiedCount: 0,
-  premiumDaysInWindow: 0,
-  totalPremiumDays: 0,
   premiumCapState: 'AVAILABLE',
   nextMilestone: {
     qualifiedCount: 1,
@@ -70,7 +68,6 @@ export const createInvite = defineFixture(inviteSchema, {
     ],
   },
   rewardsEarned: [],
-  createdAt: '2026-11-01T09:00:00.000Z',
 });
 
 export const createInvitedFriendDto = defineFixture(invitedFriendResponseSchema, {
@@ -108,7 +105,7 @@ const [redeemedResultSchema] = redemptionResultSchema.options;
 
 export const createRedemptionResult = defineFixture(redeemedResultSchema, {
   outcome: 'REDEEMED',
-  inviter: INVITER,
+  inviter: { userId: INVITER.userId, name: INVITER.name, profileImage: INVITER.profileImage },
   friendship: 'FRIENDS',
   rewards: [{ rewardType: 'PREMIUM_DAYS', quantity: 7 }],
   isReplay: false,

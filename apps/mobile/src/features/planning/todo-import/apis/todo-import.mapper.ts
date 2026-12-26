@@ -6,8 +6,7 @@ import {
   type TodoImport as TodoImportDto,
 } from '@aido/api/contracts/todo-import/v1';
 import { dateKeySchema } from '@src/shared/date/date-key';
-import { toInstant, toNullableInstant } from '@src/shared/date/instant';
-import { uniqWith } from 'es-toolkit';
+import { toNullableInstant } from '@src/shared/date/instant';
 import { match } from 'ts-pattern';
 
 import type { TodoImportItem } from '../domains/todo-import-item.model';
@@ -19,13 +18,19 @@ import type { TodoImportFormValues } from '../schemas/todo-import-form.schema';
 
 export function toTodoImport(dto: TodoImportDto): TodoImport {
   return {
-    ...dto,
+    id: dto.id,
+    status: dto.status,
+    failureReason: dto.failureReason,
     startDate: dateKeySchema.parse(dto.startDate),
     endDate: dateKeySchema.parse(dto.endDate),
+    timezone: dto.timezone,
+    timeMode: dto.timeMode,
+    expectedItemCount: dto.expectedItemCount,
+    receivedItemCount: dto.receivedItemCount,
+    processedItemCount: dto.processedItemCount,
+    counts: dto.counts,
     firstDate: dto.firstDate == null ? null : dateKeySchema.parse(dto.firstDate),
     undoableUntil: toNullableInstant(dto.undoableUntil),
-    createdAt: toInstant(dto.createdAt),
-    completedAt: toNullableInstant(dto.completedAt),
   };
 }
 
@@ -50,15 +55,8 @@ function toTargetKey(target: TodoImportTarget, index: number): string {
 
 // 넣을 곳은 카테고리 단계를 넘길 때 singleTarget에 고정돼 기본 넣을 곳 없이(null) 읽는다
 export function toTodoImportSelection(values: TodoImportFormValues): TodoImportSelection {
-  const targets = TodoImportPlanPolicy.getAssignedTargets(values, null);
-  const chosen = values.collections.flatMap((collection) => {
-    const target = targets[collection.collectionKey];
-    return target == null ? [] : [{ collection, target }];
-  });
-  const uniqueTargets = uniqWith(
-    chosen.map(({ target }) => target),
-    (target, other) => TodoImportTargetPolicy.isSameTarget(target, other),
-  );
+  const assignments = TodoImportPlanPolicy.getAssignments(values, null);
+  const uniqueTargets = TodoImportPlanPolicy.getUniqueTargets(values, null);
   const getTargetKey = (target: TodoImportTarget) =>
     toTargetKey(
       target,
@@ -71,7 +69,7 @@ export function toTodoImportSelection(values: TodoImportFormValues): TodoImportS
     timeMode: values.timeMode,
     visibility: values.visibility,
     targets: uniqueTargets.map((target) => ({ ...target, targetKey: getTargetKey(target) })),
-    collections: chosen.map(({ collection, target }) => ({
+    collections: assignments.map(({ collection, target }) => ({
       collectionKey: collection.collectionKey,
       targetKey: getTargetKey(target),
       expectedItemCount: collection.itemCount,

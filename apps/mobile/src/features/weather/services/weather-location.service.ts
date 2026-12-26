@@ -97,7 +97,7 @@ export class WeatherLocationService {
     const previousLocated = previous?.status === 'located' ? previous : null;
     const access = getOsPermissionAccess(await this.#readPermission(previousLocated));
     if (access === 'ask' && previousLocated != null) {
-      return ok(LocationReadingPolicy.withLastKnown(previousLocated, true));
+      return ok(LocationReadingPolicy.withLastKnown(previousLocated, { isLastKnown: true }));
     }
     if (access !== 'granted') {
       return ok({ status: access === 'ask' ? 'needsPermission' : 'denied' });
@@ -110,7 +110,7 @@ export class WeatherLocationService {
       return ok(
         previousLocated == null
           ? { status: 'unavailable', reason: read.reason, revision }
-          : LocationReadingPolicy.withLastKnown(previousLocated, false),
+          : LocationReadingPolicy.withLastKnown(previousLocated, { isLastKnown: false }),
       );
     }
     const { coordinates } = read;

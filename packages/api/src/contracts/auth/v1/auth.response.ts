@@ -319,8 +319,6 @@ export const forgotPasswordResponseSchema = z
     },
   });
 
-export type ForgotPasswordResponse = z.infer<typeof forgotPasswordResponseSchema>;
-
 export const resetPasswordResponseSchema = z
   .object({
     message: z.string().meta({ description: "응답 메시지" }),
@@ -332,8 +330,6 @@ export const resetPasswordResponseSchema = z
     },
   });
 
-export type ResetPasswordResponse = z.infer<typeof resetPasswordResponseSchema>;
-
 export const changePasswordResponseSchema = z
   .object({
     message: z.string().meta({ description: "응답 메시지" }),
@@ -344,8 +340,6 @@ export const changePasswordResponseSchema = z
       message: "비밀번호가 성공적으로 변경되었습니다.",
     },
   });
-
-export type ChangePasswordResponse = z.infer<typeof changePasswordResponseSchema>;
 
 export const logoutResponseSchema = z
   .object({
@@ -492,5 +486,3 @@ export const deleteAccountResponseSchema = z
       gracePeriodDays: 30,
     },
   });
-
-export type DeleteAccountResponse = z.infer<typeof deleteAccountResponseSchema>;

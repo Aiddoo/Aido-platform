@@ -77,10 +77,7 @@ export function createTodoCommentThread(overrides?: Partial<TodoCommentThread>):
   return todoCommentThreadSchema.parse({
     comment,
     previewReply,
-    replySummary: {
-      totalCount: comment.replyCount,
-      participantAuthors: [],
-    },
+    replySummary: { totalCount: comment.replyCount },
     ...overrides,
   });
 }

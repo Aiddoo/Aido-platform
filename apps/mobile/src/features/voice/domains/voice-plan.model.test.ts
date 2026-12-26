@@ -49,6 +49,20 @@ describe('VoicePlanPolicy', () => {
       // Then
       expect(canApply).toBe(false);
     });
+
+    it('고른 행동이 하나라도 있으면 적용할 수 있다', () => {
+      // Given
+      const plan = createVoicePlan(
+        createPlannedTodo({ actionId: 'a1' }),
+        createPlannedTodo({ actionId: 'a2' }),
+      );
+
+      // When
+      const canApply = VoicePlanPolicy.canApplyPlan(plan, { a1: false, a2: true });
+
+      // Then
+      expect(canApply).toBe(true);
+    });
   });
 
   describe('getSelectedTodoCount', () => {

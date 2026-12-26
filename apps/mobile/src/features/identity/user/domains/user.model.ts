@@ -10,7 +10,6 @@ export const userSchema = userSummarySchema.extend({
   email: z.string(),
   role: z.enum(USER_ROLE),
   subscriptionStatus: z.enum(SUBSCRIPTION_STATUS),
-  subscriptionExpiresAt: instantSchema.nullable(),
   providers: z.array(z.enum(ACCOUNT_PROVIDERS)),
   premiumAccess: premiumAccessSchema,
   /** 서버가 만료·유예까지 따진 구독·보상 효력(ADMIN 미반영). 화면의 프리미엄 판별은 EntitlementPolicy.hasFullAccess다 */
@@ -24,7 +23,7 @@ const updateProfileResultSchema = userSummarySchema.pick({ name: true, profileIm
 export type UpdateProfileResult = z.infer<typeof updateProfileResultSchema>;
 
 /** 지금 프리미엄을 주는 것. 겹치면 관리자 > 초대 보상 > 스토어 무료 체험 > 스토어 결제 순이다 */
-type MembershipSource = 'admin' | 'reward' | 'trial' | 'paid';
+export type MembershipSource = 'admin' | 'reward' | 'trial' | 'paid';
 
 export const UserPolicy = {
   hasCredential(user: User): boolean {
@@ -61,7 +60,7 @@ export const UserPolicy = {
 
   /** 가입한 지 며칠 안 된 계정만 초대 보상을 기대할 수 있다. 최종 판정은 서버다 */
   isInviteRewardExpected(user: User, now: Instant): boolean {
-    return isWithinInviteRedeemWindow(user.createdAt, now);
+    return isWithinInviteRedeemWindow({ startedAt: user.createdAt, now });
   },
 
   /** 역할·프리미엄 효력·기간이 바뀌면 서버가 주는 한도·사용량도 달라진다 */

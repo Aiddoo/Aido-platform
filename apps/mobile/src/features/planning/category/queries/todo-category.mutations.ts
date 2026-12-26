@@ -18,7 +18,7 @@ import { pick } from 'es-toolkit';
 
 import { TodoCategoriesPolicy, type TodoCategoryWithCount } from '../domains/todo-categories.model';
 import type {
-  TodoCategoryDeletionRequest,
+  TodoCategoryDeletionPlan,
   TodoCategoryDeletionResult,
 } from '../domains/todo-category-deletion.model';
 import { isDeletionPreviewOutdatedError } from '../domains/todo-category.error';
@@ -66,7 +66,7 @@ export function useCreateTodoCategoryMutationOptions() {
         name: input.name,
         color: input.color,
         sortOrder: TodoCategoryPolicy.calculateNextSortOrder(
-          getCachedTodoCategories(queryClient)?.categories,
+          getCachedTodoCategories(queryClient)?.categories ?? [],
         ),
         todoCount: 0,
         optimistic: true,
@@ -136,7 +136,7 @@ export function useUpdateTodoCategoryMutationOptions() {
       await cancelTodoCategories(queryClient);
 
       const previous = TodoCategoryPolicy.findCategory(
-        getCachedTodoCategories(queryClient)?.categories,
+        getCachedTodoCategories(queryClient)?.categories ?? [],
         id,
       );
 
@@ -179,12 +179,12 @@ export function useUpdateTodoCategoryMutationOptions() {
 
 interface DeleteTodoCategoryVariables {
   id: number;
-  deletion: TodoCategoryDeletionRequest;
+  deletion: TodoCategoryDeletionPlan;
 }
 
 function getCategoryDeletedMessage(
   deletionResult: TodoCategoryDeletionResult,
-  categories: readonly TodoCategoryWithCount[] | undefined,
+  categories: readonly TodoCategoryWithCount[],
   categoryId: number,
 ) {
   if (deletionResult.todoCount === 0) {
@@ -226,7 +226,7 @@ export function useDeleteTodoCategoryMutationOptions() {
     mutationFn: async ({ id, deletion }: DeleteTodoCategoryVariables) =>
       unwrap(await todoCategoryApi.deleteCategory(id, deletion)),
     // 되돌릴 수 없는 삭제라 목록에서 미리 빼지 않고, 결과 안내에 쓸 이름만 지우기 전 목록에서 잡아 둔다
-    onMutate: () => ({ categories: getCachedTodoCategories(queryClient)?.categories }),
+    onMutate: () => ({ categories: getCachedTodoCategories(queryClient)?.categories ?? [] }),
     onSuccess: (deletionResult, { id, deletion }, context) => {
       trackEvent('category_deleted', {
         todo_handling: getCategoryDeletedTodoHandling(deletion),

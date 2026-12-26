@@ -118,7 +118,7 @@ function TodoEditForm({ todo, isOpen, onOpenChange, onClose }: TodoEditFormProps
 
   // 실패는 여기서 받지 않고 호출부가 받는다. 안내는 mutation 토스트가 맡고 시트와 입력값은 그대로 남긴다
   const submitTodo = form.handleSubmit(async (values) => {
-    const changes = createTodoChange(values, savedValues);
+    const changes = createTodoChange({ edited: values, saved: savedValues });
     if (!TodoChangePolicy.hasTodoUpdateChanges(changes)) {
       onClose();
 

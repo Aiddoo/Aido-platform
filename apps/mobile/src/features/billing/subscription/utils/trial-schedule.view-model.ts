@@ -1,6 +1,6 @@
 import type { DateKey } from '@src/shared/date/date-key';
 
-import { type SubscriptionPlan, SubscriptionPolicy } from '../domains/subscription.model';
+import { type SubscriptionPlan, SubscriptionPlanPolicy } from '../domains/subscription-plan.model';
 
 export type TrialStampState = 'stamped' | 'waiting' | 'empty';
 
@@ -14,11 +14,11 @@ export function getTrialScheduleSteps(
   plan: SubscriptionPlan,
   todayKey: DateKey,
 ): TrialScheduleStep[] | null {
-  const endDateKey = SubscriptionPolicy.findFreeTrialEndDateKey(plan, todayKey);
+  const endDateKey = SubscriptionPlanPolicy.findFreeTrialEndDateKey(plan, todayKey);
   if (endDateKey == null) {
     return null;
   }
-  const reminderDateKey = SubscriptionPolicy.findFreeTrialReminderDateKey(plan, todayKey);
+  const reminderDateKey = SubscriptionPlanPolicy.findFreeTrialReminderDateKey(plan, todayKey);
 
   return [
     { kind: 'start', stamp: 'stamped' },

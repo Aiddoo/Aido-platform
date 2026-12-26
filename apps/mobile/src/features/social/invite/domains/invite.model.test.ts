@@ -83,7 +83,7 @@ describe('InvitePolicy', () => {
 
     it('발자국이 있으면 in-progress를 반환한다', () => {
       // Given
-      const myInvite = createInvite({ qualifiedCount: 1, premiumDaysInWindow: 7 });
+      const myInvite = createInvite({ qualifiedCount: 1 });
 
       // When
       const result = InvitePolicy.getProgress(myInvite);
@@ -109,22 +109,6 @@ describe('InvitePolicy', () => {
         expect(result).toBe(expected);
       },
     );
-
-    it('받은 일수가 상한이어도 서버가 AVAILABLE로 보내면(30일 기간 해제) in-progress를 반환한다', () => {
-      // Given
-      // 앱은 받은 일수로 상한을 다시 계산하지 않는다
-      const myInvite = createInvite({
-        qualifiedCount: 5,
-        premiumDaysInWindow: 30,
-        premiumCapState: 'AVAILABLE',
-      });
-
-      // When
-      const result = InvitePolicy.getProgress(myInvite);
-
-      // Then
-      expect(result).toBe('in-progress');
-    });
   });
 
   describe('getNextFriendSlots', () => {

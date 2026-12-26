@@ -46,6 +46,7 @@ export const locationReadingSchema = z.discriminatedUnion('status', [
   }),
 ]);
 export type LocationReading = z.infer<typeof locationReadingSchema>;
+type LocatedReading = Extract<LocationReading, { status: 'located' }>;
 
 /** 약 1km(위도 0.01°) 안에서의 이동은 같은 날씨 격자로 보고 서버에 다시 등록하지 않는다. */
 const RELOCATION_THRESHOLD_DEGREES = 0.01;
@@ -117,7 +118,10 @@ export const LocationReadingPolicy = {
   },
 
   /** 권한을 확인하지 못해 직전 위치를 쓰면 마지막 위치로 표시하고, 권한이 허용돼 있으면 표시를 푼다 */
-  withLastKnown(reading: LocationReading, isLastKnown: boolean): LocationReading {
+  withLastKnown(
+    reading: LocationReading,
+    { isLastKnown }: Pick<LocatedReading, 'isLastKnown'>,
+  ): LocationReading {
     return reading.status === 'located' ? { ...reading, isLastKnown } : reading;
   },
 

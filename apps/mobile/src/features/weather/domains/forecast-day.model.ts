@@ -1,11 +1,7 @@
-import {
-  WEATHER_CONDITIONS,
-  WEATHER_MOON_PHASES,
-  WEATHER_PRECIPITATION_TYPES,
-} from '@aido/api/vocabulary';
+import { WEATHER_CONDITIONS, WEATHER_MOON_PHASES } from '@aido/api/vocabulary';
 import { MINUTE_MS, MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
 import { dateKeySchema, type DateKey } from '@src/shared/date/date-key';
-import { type Instant, instantSchema, toEpochMs } from '@src/shared/date/instant';
+import { type Instant, hasInstantPassed, instantSchema, toEpochMs } from '@src/shared/date/instant';
 import { z } from 'zod';
 
 const dayPartForecastSchema = z.object({
@@ -23,7 +19,6 @@ export const forecastDaySchema = z.object({
   temperatureMax: z.number(),
   precipitationChance: z.number(),
   precipitationAmount: z.number(),
-  precipitationType: z.enum(WEATHER_PRECIPITATION_TYPES),
   uvIndexMax: z.number(),
   windSpeedMax: z.number().nullable(),
   windGustMax: z.number().nullable(),
@@ -56,7 +51,7 @@ interface DaylightDuration {
 
 export const ForecastDayPolicy = {
   /** 일출·일몰이 모두 없으면 백야·극야인데, 둘을 가르는 값이 계약에 없어 지금 낮인지로 정한다 */
-  getSunEvents(day: ForecastDay, isDaylightNow: boolean): SunEvents {
+  getSunEvents(day: ForecastDay, { isDaylightNow }: { isDaylightNow: boolean }): SunEvents {
     if (day.sunrise == null && day.sunset == null) {
       return { kind: isDaylightNow ? 'polarDay' : 'polarNight' };
     }
@@ -69,10 +64,10 @@ export const ForecastDayPolicy = {
     nextDay: ForecastDay | null,
     now: Instant,
   ): NextSunEvent | null {
-    if (day.sunrise != null && toEpochMs(now) < toEpochMs(day.sunrise)) {
+    if (day.sunrise != null && !hasInstantPassed(day.sunrise, now)) {
       return { kind: 'sunrise', at: day.sunrise };
     }
-    if (day.sunset != null && toEpochMs(now) < toEpochMs(day.sunset)) {
+    if (day.sunset != null && !hasInstantPassed(day.sunset, now)) {
       return { kind: 'sunset', at: day.sunset };
     }
     if (nextDay?.sunrise != null) {

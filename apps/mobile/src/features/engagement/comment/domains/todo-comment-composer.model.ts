@@ -33,7 +33,8 @@ export const TodoCommentComposerPolicy = {
   findReplyParentId(composer: TodoCommentComposer): string | null {
     return match(composer)
       .with({ type: 'reply' }, ({ target }) => target.id)
-      .otherwise(() => null);
+      .with({ type: 'new' }, { type: 'edit' }, () => null)
+      .exhaustive();
   },
 
   canChain(composer: TodoCommentComposer, itemCount: number) {

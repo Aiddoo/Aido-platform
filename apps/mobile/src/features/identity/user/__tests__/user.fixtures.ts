@@ -38,7 +38,6 @@ export const createUser = defineFixture(userSchema, {
   userTag: 'TEST2025',
   role: 'USER',
   subscriptionStatus: 'FREE',
-  subscriptionExpiresAt: null,
   providers: ['CREDENTIAL'],
   premiumAccess: {
     source: null,

@@ -11,8 +11,6 @@ export interface DeviceTimezoneChange {
   current: DeviceTimezone;
 }
 
-export type TimezoneOffsetBucket = 'same' | 'under_3h' | '3h_to_8h' | '8h_plus';
-
 export const DeviceTimezonePolicy = {
   hasDeviceTimezoneChanged(previous: DeviceTimezone, current: DeviceTimezone): boolean {
     return previous.timeZone !== current.timeZone;

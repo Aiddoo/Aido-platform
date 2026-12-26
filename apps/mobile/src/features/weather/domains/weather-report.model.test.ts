@@ -516,6 +516,40 @@ describe('WeatherReportPolicy', () => {
       expect(window).toEqual({ kind: 'dry' });
     });
 
+    it('분 단위 강수가 끝나는 바로 그 순간에는 지난 비로 본다', () => {
+      // Given
+      const report = createWeatherReport({
+        nextHour: { periods: [createPeriod({ endsAt: NOW })], minutes: NEXT_HOUR_MINUTES },
+        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 10, 10]),
+      });
+
+      // When
+      const window = WeatherReportPolicy.getPrecipitationWindow(report, NOW);
+
+      // Then
+      expect(window).toEqual({ kind: 'dry' });
+    });
+
+    it('분 칸이 없는 분 단위 예보는 지금부터 한 시간을 덮은 것으로 본다', () => {
+      // Given
+      // 08:00Z에 시작하는 칸이 비다
+      const report = createWeatherReport({
+        nextHour: { periods: [], minutes: [] },
+        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [80, 10, 80, 10]),
+      });
+
+      // When
+      const window = WeatherReportPolicy.getPrecipitationWindow(report, NOW);
+
+      // Then
+      // 06:26Z~07:26Z는 분 단위 예보가 비가 없다고 한 시간이라 06시 칸의 비는 보지 않는다
+      expect(window).toMatchObject({
+        kind: 'upcoming',
+        precision: 'hour',
+        startsAt: '2026-11-02T08:00:00.000Z',
+      });
+    });
+
     it('분 단위 예보가 없는 지역은 시간별 예보로 비가 시작·그치는 시간을 정한다', () => {
       // Given
       const report = createWeatherReport({
@@ -660,7 +694,7 @@ describe('WeatherReportPolicy', () => {
       expect(outlook?.isOngoing).toBe(true);
     });
 
-    it('6시간 안에 비 소식이 없으면 빈 카드를 만들지 않도록 null이다', () => {
+    it('6시간 안에 비 소식이 없으면 null이다', () => {
       // Given
       const report = createWeatherReport({
         hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 10, 10, 10, 10, 10, 10, 90]),

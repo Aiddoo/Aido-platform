@@ -11,6 +11,7 @@ import {
   type Instant,
   diffMs,
   fromEpochMs,
+  hasInstantPassed,
   instantSchema,
   toEpochMs,
 } from '@src/shared/date/instant';
@@ -131,7 +132,7 @@ interface WetPeriod {
 
 interface RescheduleContext {
   now: Instant;
-  // 옮기기 링크(브리핑 카드·알림)가 가리킨 할 일과 이유
+  // 브리핑이나 알림의 옮기기 링크가 가리킨 할 일과 이유
   linkedTodoIds: readonly number[];
   linkedReason: WeatherRescheduleReason;
 }
@@ -146,6 +147,44 @@ function getNextHourHorizon(nextHour: NextHourForecast, now: Instant): Instant {
   );
 }
 
+/** 분 단위 예보에서 아직 끝나지 않은 첫 강수. 그 범위 끝까지 이어지면 그치는 시각은 시간별 예보에서 찾는다 */
+function findNextHourWetPeriod(report: WeatherReport, now: Instant): WetPeriod | null {
+  const { nextHour, hourly } = report;
+  const period = nextHour?.periods.find(
+    ({ condition, endsAt }) =>
+      condition === 'PRECIPITATION' && (endsAt == null || !hasInstantPassed(endsAt, now)),
+  );
+  if (nextHour == null || period == null) {
+    return null;
+  }
+  return {
+    startsAt: period.startsAt,
+    endsAt:
+      period.endsAt ??
+      ForecastHourPolicy.findFirstDryStartFrom(hourly, getNextHourHorizon(nextHour, now)),
+    precision: 'minute',
+    endPrecision: period.endsAt == null ? 'hour' : 'minute',
+    precipitationType: period.precipitationType,
+  };
+}
+
+/** 시간별 예보의 첫 강수. 분 단위 예보가 덮은 시간은 건너뛴다 */
+function findHourlyWetPeriod(report: WeatherReport, now: Instant): WetPeriod | null {
+  const { nextHour, hourly } = report;
+  const searchFrom = nextHour == null ? now : getNextHourHorizon(nextHour, now);
+  const wetHour = ForecastHourPolicy.findFirstWetEndingAfter(hourly, searchFrom);
+  if (wetHour == null) {
+    return null;
+  }
+  return {
+    startsAt: fromEpochMs(Math.max(toEpochMs(wetHour.startsAt), toEpochMs(searchFrom))),
+    endsAt: ForecastHourPolicy.findFirstDryStartFrom(hourly, ForecastHourPolicy.getEndsAt(wetHour)),
+    precision: 'hour',
+    endPrecision: 'hour',
+    precipitationType: wetHour.precipitationType,
+  };
+}
+
 function createPrecipitationWindow(
   wet: WetPeriod,
   now: Instant,
@@ -153,7 +192,7 @@ function createPrecipitationWindow(
 ): PrecipitationWindow {
   const isEndingOnLaterDay =
     wet.endsAt != null && toDateKey(wet.endsAt, timezone) !== toDateKey(now, timezone);
-  if (toEpochMs(wet.startsAt) <= toEpochMs(now)) {
+  if (hasInstantPassed(wet.startsAt, now)) {
     return {
       kind: 'ongoing',
       precipitationType: wet.precipitationType,
@@ -204,53 +243,12 @@ export const WeatherReportPolicy = {
     return WeatherAlertPolicy.getActive(report.alerts, now);
   },
 
-  /** 분 단위 예보를 먼저 믿고, 그 범위 끝까지 이어지는 비는 시간별 예보에서 그치는 시각을 찾는다 */
+  /** 분 단위 예보를 먼저 믿고, 거기에 강수가 없으면 시간별 예보에서 찾는다 */
   getPrecipitationWindow(report: WeatherReport, now: Instant): PrecipitationWindow {
-    const { nextHour, hourly } = report;
-    const timezone = this.getTimezone(report);
-
-    if (nextHour != null) {
-      const period = nextHour.periods.find(
-        (candidate) =>
-          candidate.condition === 'PRECIPITATION' &&
-          (candidate.endsAt == null || toEpochMs(now) < toEpochMs(candidate.endsAt)),
-      );
-      if (period != null) {
-        return createPrecipitationWindow(
-          {
-            startsAt: period.startsAt,
-            endsAt:
-              period.endsAt ??
-              ForecastHourPolicy.findFirstDryStartFrom(hourly, getNextHourHorizon(nextHour, now)),
-            precision: 'minute',
-            endPrecision: period.endsAt == null ? 'hour' : 'minute',
-            precipitationType: period.precipitationType,
-          },
-          now,
-          timezone,
-        );
-      }
-    }
-
-    const searchFrom = nextHour == null ? now : getNextHourHorizon(nextHour, now);
-    const wetHour = ForecastHourPolicy.findFirstWetEndingAfter(hourly, searchFrom);
-    if (wetHour == null) {
-      return { kind: 'dry' };
-    }
-    return createPrecipitationWindow(
-      {
-        startsAt: fromEpochMs(Math.max(toEpochMs(wetHour.startsAt), toEpochMs(searchFrom))),
-        endsAt: ForecastHourPolicy.findFirstDryStartFrom(
-          hourly,
-          ForecastHourPolicy.getEndsAt(wetHour),
-        ),
-        precision: 'hour',
-        endPrecision: 'hour',
-        precipitationType: wetHour.precipitationType,
-      },
-      now,
-      timezone,
-    );
+    const wet = findNextHourWetPeriod(report, now) ?? findHourlyWetPeriod(report, now);
+    return wet == null
+      ? { kind: 'dry' }
+      : createPrecipitationWindow(wet, now, this.getTimezone(report));
   },
 
   findHourlyPrecipitationOutlook(

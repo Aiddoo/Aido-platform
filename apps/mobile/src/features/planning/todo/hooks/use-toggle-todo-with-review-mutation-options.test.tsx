@@ -20,9 +20,8 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { useMutation } from '@tanstack/react-query';
 import { act } from '@testing-library/react-native';
 
-import { createParentTodo } from '../__tests__/sub-todo.fixtures';
+import { createParentTodo, createTodoListResult } from '../__tests__/sub-todo.fixtures';
 import { createTodoApiError, createTodoDto } from '../__tests__/todo.fixtures';
-import type { TodoListResult } from '../domains/todo-list.model';
 import type { Todo } from '../domains/todo.model';
 import { TODO_QUERY_KEYS } from '../queries/todo-query-keys';
 import { useToggleTodoMutationOptions } from '../queries/todo.mutations';
@@ -61,7 +60,7 @@ async function renderToggle() {
     });
   };
   const givenList = (date: DateKey, todos: Todo[]) =>
-    queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date }), toList(todos));
+    queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date }), createTodoListResult({ todos }));
 
   return {
     httpClient,
@@ -73,7 +72,6 @@ async function renderToggle() {
   };
 }
 
-const toList = (todos: Todo[]): TodoListResult => ({ todos, hasNext: false, nextCursor: null });
 const respondWithTodo = (id: number) => ok({ message: 'ok', todo: createTodoDto({ id }) });
 
 describe('useToggleTodoWithReviewMutationOptions', () => {

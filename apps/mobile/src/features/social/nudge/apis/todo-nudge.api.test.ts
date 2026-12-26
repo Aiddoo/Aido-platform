@@ -15,7 +15,7 @@ describe('TodoNudgeApi', () => {
   });
 
   describe('sendNudge', () => {
-    it('메시지를 보내면 콕 결과를 반환한다', async () => {
+    it('메시지를 함께 보낸다', async () => {
       // Given
       const dto = createSendNudgeResponseDto();
       httpClient.post.mockResolvedValue({ ok: true, value: dto });
@@ -33,7 +33,7 @@ describe('TodoNudgeApi', () => {
         todoId: 1,
         message: '힘내!',
       });
-      expect(result).toEqual({ ok: true, value: { message: '콕 찔렀어요!' } });
+      expect(result).toEqual({ ok: true, value: undefined });
     });
 
     it('메시지가 없으면 message 없이 요청한다', async () => {

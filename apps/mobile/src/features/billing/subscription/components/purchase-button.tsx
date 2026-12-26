@@ -13,8 +13,8 @@ import { noop } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import { SubscriptionOfferingPolicy } from '../domains/subscription-offering.model';
-import { type SubscriptionPlan } from '../domains/subscription.model';
-import { SubscriptionPolicy } from '../domains/subscription.model';
+import { type SubscriptionPlan } from '../domains/subscription-plan.model';
+import { SubscriptionPlanPolicy } from '../domains/subscription-plan.model';
 import { useOpenSubscriptionInquiry } from '../hooks/use-open-subscription-inquiry';
 import { useSelectedPlanId } from '../hooks/use-subscription-params';
 import { usePurchaseMutationOptions } from '../queries/subscription.mutations';
@@ -56,7 +56,7 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
   const trialEndDateKey =
     selectedPlan == null
       ? null
-      : SubscriptionPolicy.findFreeTrialEndDateKey(selectedPlan, todayKey);
+      : SubscriptionPlanPolicy.findFreeTrialEndDateKey(selectedPlan, todayKey);
 
   // isPending은 다음 렌더에야 바뀌어 같은 프레임의 두 번째 탭이 결제 창을 한 번 더 연다
   const handlePurchase = useSingleTap(() => {
@@ -225,7 +225,7 @@ function getPurchaseLabelKey(plan: SubscriptionPlan | null) {
   if (plan == null) {
     return 'paywall.subscribeButton' as const;
   }
-  if (SubscriptionPolicy.hasFreeTrial(plan)) {
+  if (SubscriptionPlanPolicy.hasFreeTrial(plan)) {
     return 'paywall.startFreeTrial' as const;
   }
   return match(plan.planType)

@@ -22,8 +22,8 @@ export function MyCalendar({ repeatHorizonHint }: MyCalendarProps) {
   const calendar = useCalendarCompletions({ dateKey: selectedDateKey });
   // 월 보기는 그 달이 일부라도 넘어가면(점이 끊겨 보인다), 주 보기는 고른 날이 넘어가면 안내한다
   const isHorizonHintVisible = match(viewMode)
-    .with('month', () => isMonthBeyondRepeatHorizon(selectedDateKey, todayKey))
-    .with('week', () => isBeyondRepeatHorizon(selectedDateKey, todayKey))
+    .with('month', () => isMonthBeyondRepeatHorizon({ dateKey: selectedDateKey, todayKey }))
+    .with('week', () => isBeyondRepeatHorizon({ dateKey: selectedDateKey, todayKey }))
     .exhaustive();
 
   const status = match({ isError: calendar.isError, isHorizonHintVisible })

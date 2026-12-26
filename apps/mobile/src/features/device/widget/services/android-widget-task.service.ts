@@ -13,7 +13,7 @@ import {
   ANDROID_WIDGET_DEFINITIONS,
   ANDROID_WIDGET_NAVIGATION_ACTION,
 } from '../constants/widget.constants';
-import { WidgetNavigationPolicy } from '../domains/widget-navigation.model';
+import { WidgetNavigationDestinationPolicy } from '../domains/widget-navigation-destination.model';
 import type { WidgetNavigationRepository } from '../repositories/widget-navigation.repository';
 import { widgetHeadlessFailureStoredValue } from '../schemas/widget-headless-failure-storage.schema';
 
@@ -86,7 +86,7 @@ export class AndroidWidgetTaskService {
       if (!stored) {
         return;
       }
-    } else if (!WidgetNavigationPolicy.canOpenWithoutOwner(destination)) {
+    } else if (!WidgetNavigationDestinationPolicy.canOpenWithoutOwner(destination)) {
       return;
     }
 

@@ -11,6 +11,9 @@ import { round } from 'es-toolkit';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
+/** 소수 자릿수가 가장 긴 통화에 맞춘다. 화면 표기 자릿수는 스토어 가격을 따른다 */
+const MONTHLY_PRICE_FRACTION_DIGITS = 2;
+
 const freeTrialSchema = z.object({
   periodUnit: z.enum(['day', 'week', 'month', 'year']),
   periodNumberOfUnits: z.int().positive(),
@@ -23,25 +26,22 @@ export const subscriptionPlanSchema = z.object({
   priceString: z.string(),
   price: z.number(),
   currencyCode: z.string(),
-  title: z.string(),
-  description: z.string().nullable(),
   /** 스토어가 이 사용자에게 줄 수 있다고 한 무료 체험. 자격이 없으면 null이다 */
   freeTrial: freeTrialSchema.nullable(),
 });
 export type SubscriptionPlan = z.infer<typeof subscriptionPlanSchema>;
 
-export const SubscriptionPolicy = {
+export const SubscriptionPlanPolicy = {
   hasFreeTrial(plan: SubscriptionPlan): boolean {
     return plan.freeTrial != null;
   },
 
-  /** 월간 결제를 12번 한 값 대비 연간 결제가 얼마나 싼지(%) */
-  getAnnualDiscountPercent(monthlyPlan: SubscriptionPlan, annualPlan: SubscriptionPlan): number {
-    return Math.round((1 - annualPlan.price / (monthlyPlan.price * MONTHS_PER_YEAR)) * 100);
-  },
-
-  getMonthlyEquivalent(annualPlan: SubscriptionPlan): number {
-    return round(annualPlan.price / MONTHS_PER_YEAR, 2);
+  /** 한 달에 얼마인 셈인지. 월간 요금제는 가격 그대로다 */
+  getMonthlyPrice(plan: SubscriptionPlan): number {
+    return match(plan.planType)
+      .with('annual', () => round(plan.price / MONTHS_PER_YEAR, MONTHLY_PRICE_FRACTION_DIGITS))
+      .with('monthly', () => plan.price)
+      .exhaustive();
   },
 
   /** 결제 전 예상일이다. 실제 체험 끝은 결제 뒤 서버(premiumPeriodEndsAt)가 알려 준다. 월 단위는 말일을 넘기면 그 달 마지막 날로 맞춘다 */

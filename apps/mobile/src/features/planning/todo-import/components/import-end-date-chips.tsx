@@ -38,7 +38,7 @@ export function ImportEndDateChips({
   const selectedPreset = TodoImportRangePolicy.findPreset(value);
 
   const getChipProps = (preset: TodoImportRangePreset) => {
-    const isLocked = !TodoImportRangePolicy.canUsePreset(value, preset, todayKey, horizonDays);
+    const isLocked = !TodoImportRangePolicy.canUsePreset(value, preset, { todayKey, horizonDays });
 
     return {
       preset,

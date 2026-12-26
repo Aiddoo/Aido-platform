@@ -12,7 +12,6 @@ export const todoImportSessionSchema = z.object({
   // 아직 읽지 않았으면 null
   fingerprint: z.string().nullable(),
   nextChunkIndex: z.int().nonnegative(),
-  chunkCount: z.int().nonnegative().nullable(),
   // 자정 경계로 기간을 한 번 다시 맞췄다. 두 번은 맞추지 않는다
   hasAdjustedRange: z.boolean(),
 });
@@ -35,7 +34,6 @@ export function createTodoImportSession({
     selection,
     fingerprint: null,
     nextChunkIndex: 0,
-    chunkCount: null,
     hasAdjustedRange,
   };
 }
@@ -54,14 +52,10 @@ export const TodoImportSessionPolicy = {
     return { ...session, importId };
   },
 
-  withChunks(
-    session: TodoImportSession,
-    { fingerprint, chunkCount }: { fingerprint: string; chunkCount: number },
-  ): TodoImportSession {
+  withFingerprint(session: TodoImportSession, fingerprint: string): TodoImportSession {
     return {
       ...session,
       fingerprint,
-      chunkCount,
       nextChunkIndex: this.getNextChunkIndex(session, fingerprint),
     };
   },

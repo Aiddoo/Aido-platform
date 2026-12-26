@@ -44,7 +44,10 @@ interface MemoConvertBottomSheetProps extends Pick<
 export function MemoConvertBottomSheet({ memo, ...formProps }: MemoConvertBottomSheetProps) {
   const todayKey = useTodayKey();
   const { data: categoriesResult } = useQuery(useGetTodoCategoriesQueryOptions());
-  const categoryId = TodoCategoryPolicy.findInitialCategoryId(categoriesResult?.categories, null);
+  const categoryId = TodoCategoryPolicy.findInitialCategoryId(
+    categoriesResult?.categories ?? [],
+    null,
+  );
 
   if (categoryId == null) {
     return null;

@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 export const searchedUserSchema = userSummarySchema.extend({
   isFriend: z.boolean(),
-  requestPending: z.boolean(),
+  isRequestPending: z.boolean(),
 });
 export type SearchedUser = z.infer<typeof searchedUserSchema>;
 
@@ -19,7 +19,7 @@ export const SearchedUserPolicy = {
     if (user.isFriend) {
       return 'friend';
     }
-    if (user.requestPending) {
+    if (user.isRequestPending) {
       return 'pending';
     }
 

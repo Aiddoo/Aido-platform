@@ -92,6 +92,19 @@ describe('StoreReviewPolicy', () => {
     });
   });
 
+  describe('withActiveDay', () => {
+    it('네 번째 날을 끝내면 가장 오래된 날을 버리고 최근 세 날만 남긴다', () => {
+      // Given
+      const threeDays = withActiveDays('2026-10-20', '2026-10-24', '2026-10-26');
+
+      // When
+      const next = StoreReviewPolicy.withActiveDay(threeDays, createDateKey('2026-10-27'));
+
+      // Then
+      expect(next.activeDays).toEqual(['2026-10-24', '2026-10-26', '2026-10-27']);
+    });
+  });
+
   describe('withRequest', () => {
     it('요청 시각을 쌓고 365일 창 밖의 기록은 지운다', () => {
       // Given

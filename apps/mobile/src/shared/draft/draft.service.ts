@@ -1,11 +1,10 @@
 import { type Instant, toEpochMs } from '@src/shared/date/instant';
 
 import {
+  DraftEntryPolicy,
   type DraftKey,
   type DraftRestoreResult,
-  isDraftExpired,
   isDraftOwnedBy,
-  resolveDraftRestore,
 } from './draft.model';
 import type { DraftRepository } from './draft.repository';
 
@@ -30,12 +29,18 @@ export class DraftService {
   restore = <TValue>(
     draftKey: DraftKey<TValue>,
     { sourceUpdatedAt }: DraftSourceOptions = {},
-  ): DraftRestoreResult<TValue> =>
-    resolveDraftRestore(this.#repository.find(draftKey.id), {
+  ): DraftRestoreResult<TValue> => {
+    const entry = this.#repository.find(draftKey.id);
+    if (entry == null) {
+      return { status: 'empty' };
+    }
+
+    return DraftEntryPolicy.resolveRestore(entry, {
       schema: draftKey.schema,
-      now: this.#nowMs(),
-      sourceUpdatedAt,
+      nowMs: this.#nowMs(),
+      sourceUpdatedAtMs: sourceUpdatedAt ?? null,
     });
+  };
 
   save = <TValue>(
     draftKey: DraftKey<TValue>,
@@ -66,11 +71,11 @@ export class DraftService {
   };
 
   removeExpired = (): void => {
-    const now = this.#nowMs();
+    const nowMs = this.#nowMs();
 
     for (const id of this.#repository.findAllIds()) {
       const entry = this.#repository.find(id);
-      if (entry == null || isDraftExpired(entry, now)) {
+      if (entry == null || DraftEntryPolicy.isExpired(entry, nowMs)) {
         this.#repository.remove(id);
       }
     }
@@ -78,7 +83,7 @@ export class DraftService {
 
   removeAllExceptOwner = (ownerId: string): void => {
     for (const id of this.#repository.findAllIds()) {
-      if (!isDraftOwnedBy(id, ownerId)) {
+      if (!isDraftOwnedBy({ draftKeyId: id, ownerId })) {
         this.#repository.remove(id);
       }
     }

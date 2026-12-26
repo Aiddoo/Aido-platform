@@ -14,7 +14,7 @@ describe('splitIntoSentences', () => {
     expect(sentences).toEqual(['목표는 이탈 줄이기예요.', '시안은 언제까지죠?', '수요일이요.']);
   });
 
-  it('문장부호가 없는 긴 말은 띄어쓰기에서 끊어 카드가 끝없이 길어지지 않게 한다', () => {
+  it('문장부호가 없는 긴 말은 최대 길이 안의 띄어쓰기에서 끊는다', () => {
     // Given
     const text = range(40)
       .map(() => '가나다라')

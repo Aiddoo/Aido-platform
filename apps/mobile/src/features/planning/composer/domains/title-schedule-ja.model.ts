@@ -12,24 +12,30 @@ import {
 } from '@src/shared/date/date-key';
 
 import {
-  calculateWeekdayDateKey,
+  calculateDateKeyInWeek,
+  calculateNearestWeekdayDateKey,
   createDailyRepeat,
   createFullDateRule,
   createWeeklyRepeat,
   findAmPmTime,
   findDateKeyOnWeekday,
   findMonthDayDateKey,
-  findMonthlyDateKey,
   findMonthlyRepeat,
+  findNearestMonthlyDateKey,
   findSlashDateKey,
+  findTimeMeridiem,
   findTitleWord,
   findUpcomingDateKey,
+  findUpcomingDateKeyInMonth,
+  getDaytimeMeridiem,
+  getNightMeridiem,
   isClockNotation,
   isTwentyFourHourText,
   type SpokenTime,
   type TextBeforeUnfinishedWord,
   type TitleGrammar,
   type TitleMeridiem,
+  type TitleNightPart,
   type TitleWord,
   type WrittenDateRule,
   type WrittenDelayRule,
@@ -74,10 +80,6 @@ const MONTHS_AHEAD_BY_WORD = new Map<string, number>([
   ['来月', 1],
   ['再来月', 2],
 ]);
-// "夜1時"는 새벽이다. "夜12時"는 오늘 밤인지 자정인지 갈려 읽지 않는다
-const LAST_NIGHT_HOUR_AFTER_MIDNIGHT = 5;
-// "昼11時"는 오전이다
-const FIRST_DAYTIME_HOUR = 10;
 const HALF_HOUR_MINUTES = 30;
 const NOON_HOUR = 12;
 
@@ -202,6 +204,7 @@ const RELATIVE_DATE_RULES: readonly WrittenDateRule[] = [
   },
   {
     expression: word(`(?:${TODAY})${NOT_A_NAME}${PARTICLE}`),
+    isToday: true,
     read: (_, todayKey) => todayKey,
   },
   {
@@ -224,7 +227,11 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
     expression: word(`(\\d{4})年(\\d{1,2})月(\\d{1,2})日(?:${WEEKDAY_NOTE})?${PARTICLE}`),
     read: ([year, month, day, note], todayKey) =>
       findDateKeyOnWeekday(
-        findUpcomingDateKey(todayKey, Number(year), Number(month), Number(day)),
+        findUpcomingDateKey(todayKey, {
+          year: Number(year),
+          month: Number(month),
+          day: Number(day),
+        }),
         findWeekday(note),
       ),
   },
@@ -234,18 +241,20 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
     ),
     read: ([month, day, note, name], todayKey) =>
       findDateKeyOnWeekday(
-        findMonthDayDateKey(todayKey, Number(month), Number(day)),
+        findMonthDayDateKey(todayKey, { month: Number(month), day: Number(day) }),
         findWeekday(note ?? name),
       ),
   },
   {
     expression: word(`(再来月|来月|今月)の?(\\d{1,2})日(?:${WEEKDAY_NOTE})?${PARTICLE}`),
     read: ([monthWord = '', day, note], todayKey) => {
-      const monthsAhead = MONTHS_AHEAD_BY_WORD.get(monthWord) ?? null;
-      const dateKey = findMonthlyDateKey(todayKey, Number(day), monthsAhead);
-      return dateKey != null && todayKey <= dateKey
-        ? findDateKeyOnWeekday(dateKey, findWeekday(note))
-        : null;
+      const monthsAhead = MONTHS_AHEAD_BY_WORD.get(monthWord);
+      return monthsAhead == null
+        ? null
+        : findDateKeyOnWeekday(
+            findUpcomingDateKeyInMonth(todayKey, { day: Number(day), monthsAhead }),
+            findWeekday(note),
+          );
     },
   },
   {
@@ -254,7 +263,7 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
       `(?<![\\d年月/.])(\\d{1,2})日(?:${WEEKDAY_NOTE}${PARTICLE}|の?${TIME_AHEAD}|に(?!\\s?(?:[\\d一二三]|わたり)))`,
     ),
     read: ([day, note], todayKey) =>
-      findDateKeyOnWeekday(findMonthlyDateKey(todayKey, Number(day), null), findWeekday(note)),
+      findDateKeyOnWeekday(findNearestMonthlyDateKey(todayKey, Number(day)), findWeekday(note)),
   },
   {
     expression: word(
@@ -283,7 +292,7 @@ const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
       const weeksAhead = WEEKS_AHEAD_BY_WORD.get(weekWord);
       return weekday == null || weeksAhead == null
         ? null
-        : calculateWeekdayDateKey(todayKey, weekday, weeksAhead);
+        : calculateDateKeyInWeek(todayKey, { weekday, weeksAhead });
     },
   },
   {
@@ -291,7 +300,7 @@ const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
     isNearestWeekday: true,
     read: ([letter], todayKey) => {
       const weekday = findWeekday(letter);
-      return weekday == null ? null : calculateWeekdayDateKey(todayKey, weekday, null);
+      return weekday == null ? null : calculateNearestWeekdayDateKey(todayKey, weekday);
     },
   },
 ];
@@ -331,18 +340,29 @@ function findMeridiem(period: string | undefined, hour: number): TitleMeridiem |
     return 'AM';
   }
   if (/夜|晩/u.test(period)) {
-    return hour <= LAST_NIGHT_HOUR_AFTER_MIDNIGHT ? 'AM' : 'PM';
+    return getNightMeridiem(hour);
   }
   if (/昼/u.test(period)) {
-    return FIRST_DAYTIME_HOUR <= hour && hour < NOON_HOUR ? 'AM' : 'PM';
+    return getDaytimeMeridiem(hour);
   }
   return /PM|午後|夕/u.test(period) ? 'PM' : null;
+}
+
+// "今夜"·"毎晩"처럼 날짜에 붙은 말도 밤이다
+function findNightPart(
+  period: string | undefined,
+  dayWord: TitleWord | null,
+): TitleNightPart | null {
+  if (/夜|晩/u.test(`${dayWord?.text ?? ''}${period ?? ''}`)) {
+    return 'NIGHT';
+  }
+  return /未明|明け方|早朝/u.test(period ?? '') ? 'DAWN' : null;
 }
 
 function findWrittenTime(title: string, dayWord: TitleWord | null): SpokenTime | null {
   const noon = findTitleWord(title, NOON);
   if (noon != null) {
-    return { word: noon, hour: NOON_HOUR, minute: 0, meridiem: 'PM' };
+    return { word: noon, hour: NOON_HOUR, minute: 0, meridiem: 'PM', nightPart: null };
   }
   const spoken = findTitleWord(title, SPOKEN_TIME);
   const digital = findTitleWord(title, DIGITAL_TIME);
@@ -365,15 +385,22 @@ function findWrittenTime(title: string, dayWord: TitleWord | null): SpokenTime |
         word: found,
         hour,
         minute: toMinute(minuteText === '' ? undefined : minuteText),
-        meridiem: isTwentyFourHourText(hourText) ? 'AM' : meridiem,
+        meridiem: findTimeMeridiem({
+          written: meridiem,
+          isTwentyFourHour: isTwentyFourHourText(hourText),
+        }),
+        nightPart: findNightPart(period, dayWord),
       }
     : null;
 }
 
 function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | null {
-  const time = findWrittenTime(title, dayWord) ?? findAmPmTime(title);
-  const isNight = /夜|晩/u.test(`${dayWord?.text ?? ''}${time?.word.text ?? ''}`);
-  return time?.hour === NOON_HOUR && isNight ? null : time;
+  const time = findWrittenTime(title, dayWord);
+  if (time != null) {
+    return time;
+  }
+  const amPmTime = findAmPmTime(title);
+  return amPmTime == null ? null : { ...amPmTime, nightPart: findNightPart(undefined, dayWord) };
 }
 
 const GRAMMAR: TitleGrammar = {

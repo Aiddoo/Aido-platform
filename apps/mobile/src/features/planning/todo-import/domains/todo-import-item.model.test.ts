@@ -42,6 +42,7 @@ describe('normalizeImportTitle', () => {
 
 describe('findAllDayEndDate', () => {
   it.each([
+    ['시작한 날에 끝나는 종일 일정은 하루짜리다', '2026-11-25', '2026-11-25', null],
     ['하루짜리 종일 일정은 끝 날짜가 없다', '2026-11-25', '2026-11-26', null],
     ['사흘짜리는 배타적 끝의 전날이 마지막 날이다', '2026-11-25', '2026-11-28', '2026-11-27'],
     ['연말을 넘는 일정', '2026-12-31', '2027-01-02', '2027-01-01'],
@@ -97,7 +98,7 @@ describe('getTimedDates', () => {
 });
 
 describe('TodoImportItemPolicy', () => {
-  describe('filterByRange', () => {
+  describe('getItemsInRange', () => {
     it('기간 전에 끝난 하루 일정과 기간 뒤 일정은 뺀다', () => {
       // Given
       const before = createTodoImportItem({
@@ -118,7 +119,7 @@ describe('TodoImportItemPolicy', () => {
       });
 
       // When
-      const items = TodoImportItemPolicy.filterByRange([before, first, last, after], {
+      const items = TodoImportItemPolicy.getItemsInRange([before, first, last, after], {
         startDate: dateKeySchema.parse('2026-11-24'),
         endDate: dateKeySchema.parse('2026-12-23'),
       });
@@ -149,13 +150,31 @@ describe('TodoImportItemPolicy', () => {
       });
 
       // When
-      const items = TodoImportItemPolicy.filterByRange([ongoing], {
+      const items = TodoImportItemPolicy.getItemsInRange([ongoing], {
         startDate: dateKeySchema.parse('2026-11-24'),
         endDate: dateKeySchema.parse('2026-12-23'),
       });
 
       // Then
       expect(items).toEqual([{ ...ongoing, ...expected }]);
+    });
+
+    it('기간 마지막 날에 시작해 뒤로 이어지는 일정은 그대로 넣는다', () => {
+      // Given
+      const continued = createTodoImportItem({
+        startDate: dateKeySchema.parse('2026-12-23'),
+        endDate: dateKeySchema.parse('2026-12-26'),
+        localTime: null,
+      });
+
+      // When
+      const items = TodoImportItemPolicy.getItemsInRange([continued], {
+        startDate: dateKeySchema.parse('2026-11-24'),
+        endDate: dateKeySchema.parse('2026-12-23'),
+      });
+
+      // Then
+      expect(items).toEqual([continued]);
     });
 
     it('기간 전에 끝난 여러 날 일정은 뺀다', () => {
@@ -167,7 +186,7 @@ describe('TodoImportItemPolicy', () => {
       });
 
       // When
-      const items = TodoImportItemPolicy.filterByRange([ended], {
+      const items = TodoImportItemPolicy.getItemsInRange([ended], {
         startDate: dateKeySchema.parse('2026-11-24'),
         endDate: dateKeySchema.parse('2026-12-23'),
       });

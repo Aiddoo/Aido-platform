@@ -31,11 +31,10 @@ export function toFeatureQuota(dto: FeatureQuotaDto): FeatureQuota {
 // 새 서버가 더한 모르는 기능 키는 버린다
 export function toEntitlementSnapshot(dto: EntitlementSnapshotDto): EntitlementSnapshot {
   return entitlementSnapshotSchema.parse({
-    isPremium: dto.isPremium,
     tier: dto.tier,
     features: mapValues(pick(dto.features, PLAN_FEATURE_KEYS), toFeatureQuota),
     plans: pick(dto.plans, PLAN_FEATURE_KEYS),
-  } satisfies Record<keyof EntitlementSnapshotDto, unknown>);
+  } satisfies Record<keyof EntitlementSnapshot, unknown>);
 }
 
 /** 한도 오류의 기능과 서버가 함께 준 현재 한도. 한도 오류가 아니면 null이다 */

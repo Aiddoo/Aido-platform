@@ -1,6 +1,5 @@
 import type { AnalyticsSource } from '@src/shared/analytics/event-vocabulary';
 
-import type { TimezoneOffsetBucket } from '../domains/device-timezone.model';
 import type { Notification } from '../domains/notification.model';
 import type {
   PushOpenAppState,
@@ -18,6 +17,8 @@ export type PushPermissionPromptSource =
   | 'settings'
   | 'paywall'
   | 'invite_welcome';
+
+export type TimezoneOffsetBucket = 'same' | 'under_3h' | '3h_to_8h' | '8h_plus';
 
 declare module '@src/shared/analytics/event-map' {
   interface AppEventMap {

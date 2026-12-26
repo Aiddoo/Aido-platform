@@ -37,15 +37,14 @@ function groupTodosByCategoryId(todos: readonly Todo[]) {
 }
 
 export const TodoListPolicy = {
-  // 시트 route의 대상 할 일. 목록에서 사라졌으면(삭제·다른 날짜) null
+  // 목록에서 사라졌으면(삭제·다른 날짜) null
   findTodo(list: TodoListResult, todoId: number): Todo | null {
     return list.todos.find((todo) => todo.id === todoId) ?? null;
   },
 
-  // 여러 날 할 일은 시작일 목록만 낙관적으로 바뀌어 끝낸 것은 완료로 보고, 아직 불러오지 않은 날(undefined)은 아니다
-  isLastOpenTodo(list: TodoListResult | undefined, completedTodoId: number): boolean {
+  // 여러 날 할 일은 시작일 목록만 낙관적으로 바뀌어 방금 끝낸 것은 완료로 본다
+  isLastOpenTodo(list: TodoListResult, completedTodoId: number): boolean {
     return (
-      list != null &&
       list.todos.some((todo) => todo.id === completedTodoId) &&
       list.todos.every((todo) => todo.id === completedTodoId || todo.completed)
     );

@@ -31,6 +31,32 @@ describe('getPersonalHintWords', () => {
     expect(strings).toHaveLength(100);
     expect(strings).not.toContain('가'.repeat(31));
   });
+
+  it('30자까지는 힌트로 쓴다', () => {
+    // Given
+    const source = { categoryNames: [], todoTitles: ['가'.repeat(30), '나'.repeat(31)] };
+
+    // When
+    const strings = getPersonalHintWords(source);
+
+    // Then
+    expect(strings).toEqual(['가'.repeat(30)]);
+  });
+
+  it('할 일 제목은 60개까지만 쓴다', () => {
+    // Given
+    const source = {
+      categoryNames: [],
+      todoTitles: range(61).map((index) => `할 일 ${index}`),
+    };
+
+    // When
+    const strings = getPersonalHintWords(source);
+
+    // Then
+    expect(strings).toHaveLength(60);
+    expect(strings).not.toContain('할 일 60');
+  });
 });
 
 describe('SpeechHintPolicy', () => {

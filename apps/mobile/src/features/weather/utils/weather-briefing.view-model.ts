@@ -8,8 +8,8 @@ import type { ParseKeys } from 'i18next';
 import { match, P } from 'ts-pattern';
 
 import type { BriefingRowTone } from '../constants/weather-colors.constants';
+import type { HourRange } from '../domains/forecast-hour.model';
 import {
-  type HourWindow,
   type WeatherBriefing,
   WeatherBriefingPolicy,
   type WeatherForecastTodo,
@@ -71,7 +71,7 @@ export interface BriefingViewPorts {
 
 export function getBriefingView(briefing: WeatherBriefing, deps: BriefingViewPorts): BriefingView {
   const { now, formatClock, formatTodoTime, formatHour, formatTemperature, formatChance } = deps;
-  const range = (hours: HourWindow): BriefingCopy => ({
+  const range = (hours: HourRange): BriefingCopy => ({
     key: 'briefing.range',
     values: { start: formatHour(hours.startsAt), end: formatHour(hours.endsAt) },
   });

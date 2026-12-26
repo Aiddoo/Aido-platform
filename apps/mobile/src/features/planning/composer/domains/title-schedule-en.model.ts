@@ -4,7 +4,7 @@ import {
   WEEKDAYS,
   WEEKEND_DAYS,
 } from '@aido/api/vocabulary';
-import { DAYS_PER_WEEK, MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
+import { DAYS_PER_WEEK, MINUTES_PER_HOUR, MONTHS_PER_YEAR } from '@src/shared/constants/time-units';
 import {
   addDaysToDateKey,
   addMonthsToDateKey,
@@ -13,14 +13,16 @@ import {
 } from '@src/shared/date/date-key';
 
 import {
-  calculateWeekdayDateKey,
+  calculateDateKeyInWeek,
+  calculateNearestWeekdayDateKey,
   createDailyRepeat,
   createFullDateRule,
   createWeeklyRepeat,
   findDateKeyOnWeekday,
   findMonthDayDateKey,
-  findMonthlyDateKey,
   findMonthlyRepeat,
+  findNearestMonthlyDateKey,
+  findTimeMeridiem,
   findTitleWord,
   findUpcomingDateKey,
   isClockNotation,
@@ -29,6 +31,7 @@ import {
   type TextBeforeUnfinishedWord,
   type TitleGrammar,
   type TitleMeridiem,
+  type TitleNightPart,
   type TitleWord,
   type WrittenDateRule,
   type WrittenDelayRule,
@@ -99,7 +102,10 @@ const FORTNIGHT_DAYS = 14;
 const HALF_HOUR_MINUTES = 30;
 const QUARTER_HOUR_MINUTES = 15;
 const NOON_HOUR = 12;
-const MONTHS_PER_YEAR = 12;
+// "tonight at 1"은 자정을 넘긴 새벽이지만 "tonight at 5"는 저녁 약속이다
+const LAST_NIGHT_HOUR_AFTER_MIDNIGHT = 4;
+// "today at 2 in the morning"은 새벽이고 "8 in the morning"은 아침이다
+const LAST_DAWN_HOUR = 5;
 
 // 줄임말만으로는 낱말과 헷갈린다("sat", "sun", "wed"). on·next·every 뒤에서만 줄임말을 읽는다
 const FULL_WEEKDAY = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday';
@@ -114,6 +120,7 @@ const TOMORROW = 'tomorrow|tmrw|tmr|tmw';
 const DAY_PART = '(?:\\s(?:morning|afternoon|evening|night))?';
 const TIME_PART = 'in\\sthe\\s(?:morning|afternoon|evening)|at\\snight|[ap]\\.?m\\.?';
 const TIME_DAY_PART = `(?:\\s(${TIME_PART}))?`;
+const NIGHT = /\b(?:night|tonight)/iu;
 const AT = '(?:(?:at|from|around|about|@)\\s|@)?';
 // "Fri 3pm"처럼 바로 뒤에 시각이 오는 자리
 const TIME_AHEAD = `(?=,?\\s${AT}(?:\\d{1,2}(?::\\d{2})?\\s?[ap]\\.?m\\b|\\d{1,2}:\\d{2}|noon\\b|at\\s\\d))`;
@@ -197,13 +204,17 @@ function toWeekdays(names: string): DayOfWeek[] {
   });
 }
 
-function findWeekdayDateKey(
+function findDateKeyInWeek(
   name: string | undefined,
-  todayKey: DateKey,
-  weeksAhead: number | null,
+  { todayKey, weeksAhead }: { todayKey: DateKey; weeksAhead: number },
 ): DateKey | null {
   const weekday = findWeekday(name);
-  return weekday == null ? null : calculateWeekdayDateKey(todayKey, weekday, weeksAhead);
+  return weekday == null ? null : calculateDateKeyInWeek(todayKey, { weekday, weeksAhead });
+}
+
+function findNearestWeekdayDateKey(name: string | undefined, todayKey: DateKey): DateKey | null {
+  const weekday = findWeekday(name);
+  return weekday == null ? null : calculateNearestWeekdayDateKey(todayKey, weekday);
 }
 
 interface NamedMonthDate {
@@ -221,18 +232,18 @@ function findNamedMonthDateKey(written: NamedMonthDate, todayKey: DateKey): Date
   const day = Number(written.day);
   const dateKey =
     written.year == null
-      ? findMonthDayDateKey(todayKey, month, day)
-      : findUpcomingDateKey(todayKey, Number(written.year), month, day);
+      ? findMonthDayDateKey(todayKey, { month, day })
+      : findUpcomingDateKey(todayKey, { year: Number(written.year), month, day });
   return findDateKeyOnWeekday(dateKey, findWeekday(written.weekday));
 }
 
 // 나라마다 월·일 차례가 달라 한쪽이 달일 수 없는 수일 때만 읽는다("12/25"·"25/12")
 function findCertainSlashDateKey(first: number, second: number, todayKey: DateKey): DateKey | null {
   if (first <= MONTHS_PER_YEAR && MONTHS_PER_YEAR < second) {
-    return findMonthDayDateKey(todayKey, first, second);
+    return findMonthDayDateKey(todayKey, { month: first, day: second });
   }
   return second <= MONTHS_PER_YEAR && MONTHS_PER_YEAR < first
-    ? findMonthDayDateKey(todayKey, second, first)
+    ? findMonthDayDateKey(todayKey, { month: second, day: first })
     : null;
 }
 
@@ -319,6 +330,7 @@ const RELATIVE_DATE_RULES: readonly WrittenDateRule[] = [
   },
   {
     expression: word('(?:later\\s)?today|tonight|this\\s(?:morning|afternoon|evening)'),
+    isToday: true,
     read: (_, todayKey) => todayKey,
   },
 ];
@@ -348,7 +360,7 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
   {
     // "on the 5th floor"는 날짜가 아니다
     expression: word(`on\\sthe\\s(\\d{1,2})${ORDINAL}${NOT_A_NAME}`),
-    read: ([day], todayKey) => findMonthlyDateKey(todayKey, Number(day), null),
+    read: ([day], todayKey) => findNearestMonthlyDateKey(todayKey, Number(day)),
   },
   {
     expression: word('(?:at\\s|on\\s)?(?:the\\s)?end\\sof\\s(?:the|this)\\smonth'),
@@ -359,25 +371,25 @@ const CALENDAR_DATE_RULES: readonly WrittenDateRule[] = [
 const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
   {
     expression: word(`(?:on\\s)?(${WEEKDAY})\\safter\\snext`),
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, 2),
+    read: ([name], todayKey) => findDateKeyInWeek(name, { todayKey, weeksAhead: 2 }),
   },
   {
     expression: word(`(?:on\\s)?next\\s(${WEEKDAY})${DAY_PART}`),
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, 1),
+    read: ([name], todayKey) => findDateKeyInWeek(name, { todayKey, weeksAhead: 1 }),
   },
   {
     expression: word(`(?:on\\s)?this\\s(?:coming\\s)?(${WEEKDAY})${DAY_PART}`),
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, null),
+    read: ([name], todayKey) => findNearestWeekdayDateKey(name, todayKey),
   },
   {
     expression: word(`on\\s(${WEEKDAY})${DAY_PART}`),
     isNearestWeekday: true,
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, null),
+    read: ([name], todayKey) => findNearestWeekdayDateKey(name, todayKey),
   },
   {
     expression: word(`${NAMED_DAY}(${FULL_WEEKDAY})${DAY_PART}(?:${NOT_A_NAME}|${TIMED})`),
     isNearestWeekday: true,
-    read: ([name], todayKey) => findWeekdayDateKey(name, todayKey, null),
+    read: ([name], todayKey) => findNearestWeekdayDateKey(name, todayKey),
   },
   {
     // 줄임말은 시각이 바로 붙었을 때만 요일이다("Fri 3pm", "3pm Fri")
@@ -385,7 +397,7 @@ const WEEKDAY_DATE_RULES: readonly WrittenDateRule[] = [
       `${NAMED_DAY}(?:(${WEEKDAY})\\.?${TIME_AHEAD}|(?<=\\d\\s?[ap]\\.?m\\.?,?\\s)(${WEEKDAY}))`,
     ),
     isNearestWeekday: true,
-    read: ([before, after], todayKey) => findWeekdayDateKey(before ?? after, todayKey, null),
+    read: ([before, after], todayKey) => findNearestWeekdayDateKey(before ?? after, todayKey),
   },
 ];
 
@@ -410,11 +422,18 @@ const CLOCK_RULES: readonly ClockRule[] = [
   },
   {
     expression: word(`${AT}(?<!high\\s)(?:noon|midday)`),
-    read: () => ({ hour: NOON_HOUR, minute: 0, dayPart: undefined }),
+    read: () => ({ hour: NOON_HOUR, minute: 0, dayPart: 'pm' }),
   },
   {
     expression: word(`${AT}(\\d{1,2})(?::(\\d{2}))?\\s?([ap]\\.?m\\.?)(?!\\sclub)`),
     read: ([hour, minute, dayPart]) => toDigitalTime(hour, minute, dayPart),
+  },
+  {
+    // 반복은 요일까지만 읽어 그 뒤의 밤을 시각과 함께 읽는다("every Friday night at 8")
+    expression: word(
+      `(?<=\\bevery\\s.*(?:${WEEKDAY})\\s)night\\s(?:at\\s|@\\s?)(\\d{1,2})(?::(\\d{2}))?`,
+    ),
+    read: ([hour, minute]) => toDigitalTime(hour, minute, 'night'),
   },
   {
     expression: word(`(?:at\\s|@\\s?)(\\d{1,2}):(\\d{2})${TIME_DAY_PART}`),
@@ -427,9 +446,9 @@ const CLOCK_RULES: readonly ClockRule[] = [
   {
     // 날짜 바로 뒤에 쓴 수는 이름이 이어져도 시각이다("tonight at 8 movie")
     expression: word(
-      `(?<=\\b(?:today|tonight|${TOMORROW}|${FULL_WEEKDAY})\\s)(?:at\\s|@\\s?)(\\d{1,2})`,
+      `(?<=\\b(?:today|tonight|${TOMORROW}|${FULL_WEEKDAY})\\s)(?:at\\s|@\\s?)(\\d{1,2})${TIME_DAY_PART}`,
     ),
-    read: ([hour]) => toDigitalTime(hour),
+    read: ([hour, dayPart]) => toDigitalTime(hour, undefined, dayPart),
   },
   {
     expression: word(`(?:at\\s|@\\s?)(\\d{1,2})(?:\\s(${TIME_PART})|${NOT_A_NAME})`),
@@ -461,12 +480,27 @@ const DELAY_RULES: readonly WrittenDelayRule[] = [
   },
 ];
 
-function findMeridiem(dayPart: string | undefined): TitleMeridiem | null {
+function findMeridiem(dayPart: string | undefined, hour: number): TitleMeridiem | null {
   const lowered = (dayPart ?? '').toLowerCase();
   if (lowered.includes('morning') || /^a\.?m/u.test(lowered)) {
     return 'AM';
   }
-  return /afternoon|evening|\bnight|tonight|^p\.?m/u.test(lowered) ? 'PM' : null;
+  if (NIGHT.test(lowered)) {
+    return hour % NOON_HOUR <= LAST_NIGHT_HOUR_AFTER_MIDNIGHT ? 'AM' : 'PM';
+  }
+  return /afternoon|evening|^p\.?m/u.test(lowered) ? 'PM' : null;
+}
+
+// "tonight 1am"처럼 때를 또 써도 날짜에 붙은 밤은 밤이다
+function findNightPart(
+  { hour, dayPart }: ClockReading,
+  dayWord: TitleWord | null,
+): TitleNightPart | null {
+  if (NIGHT.test(`${dayWord?.text ?? ''} ${dayPart ?? ''}`)) {
+    return 'NIGHT';
+  }
+  const isDawn = /morning/iu.test(dayPart ?? '') && hour % NOON_HOUR <= LAST_DAWN_HOUR;
+  return isDawn ? 'DAWN' : null;
 }
 
 function toDigitalTime(hourText = '', minuteText = '0', dayPart?: string): ClockReading {
@@ -507,15 +541,15 @@ function findSpokenTime(title: string, dayWord: TitleWord | null): SpokenTime | 
   const { word: found, time } = reading;
   // "tomorrow morning"·"tonight"처럼 날짜에 붙은 말도 오전·오후를 알려 준다
   const dayPart = time.dayPart ?? dayWord?.text;
-  // "tonight at 12"는 오늘 밤인지 자정인지 갈려 읽지 않는다
-  if (time.hour === NOON_HOUR && /\bnight|tonight/iu.test(dayPart ?? '')) {
-    return null;
-  }
   return {
     word: found,
     hour: time.hour,
     minute: time.minute,
-    meridiem: findMeridiem(dayPart) ?? (time.isTwentyFourHour === true ? 'AM' : null),
+    meridiem: findTimeMeridiem({
+      written: findMeridiem(dayPart, time.hour),
+      isTwentyFourHour: time.isTwentyFourHour === true,
+    }),
+    nightPart: findNightPart(time, dayWord),
   };
 }
 

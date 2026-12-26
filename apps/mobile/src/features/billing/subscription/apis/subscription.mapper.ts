@@ -9,7 +9,7 @@ import { compact } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import { type SubscriptionOffering } from '../domains/subscription-offering.model';
-import { type FreeTrial, type SubscriptionPlan } from '../domains/subscription.model';
+import { type FreeTrial, type SubscriptionPlan } from '../domains/subscription-plan.model';
 
 function toStorePlanType(packageType: PurchasePackageType): PlanType | null {
   return match(packageType)
@@ -51,15 +51,12 @@ function toSubscriptionPlan(storePackage: PurchasePackage): SubscriptionPlan | n
     priceString: storePackage.product.priceString,
     price: storePackage.product.price,
     currencyCode: storePackage.product.currencyCode,
-    title: storePackage.product.title,
-    description: storePackage.product.description,
     freeTrial: toFreeTrial(storePackage.product.freeTrial),
   };
 }
 
 export function toSubscriptionOffering(offering: PurchaseOffering): SubscriptionOffering {
   return {
-    identifier: offering.identifier,
     plans: compact(offering.packages.map((storePackage) => toSubscriptionPlan(storePackage))),
   };
 }

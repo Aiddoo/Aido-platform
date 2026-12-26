@@ -4,6 +4,7 @@ import { CATEGORY_COLORS } from '@src/features/planning/category/constants/todo-
 import { createTodoImportCollection } from '../__tests__/todo-import.fixtures';
 import {
   createDefaultTarget,
+  createMergedCategoryTarget,
   createNewCategoryTarget,
   getNearestPaletteColor,
   type NewCategoryDefaults,
@@ -76,11 +77,6 @@ describe('createNewCategoryTarget', () => {
       }),
       expected: FALLBACK_TARGET,
     },
-    {
-      scenario: '여러 캘린더를 모아 넣으면 기본 이름과 팔레트 첫 색이다',
-      collection: null,
-      expected: FALLBACK_TARGET,
-    },
   ])('$scenario', ({ collection, expected }) => {
     // When
     const target = createNewCategoryTarget(collection, NEW_CATEGORY_DEFAULTS);
@@ -98,6 +94,16 @@ describe('createNewCategoryTarget', () => {
 
     // Then
     expect(target.name).toBe('가'.repeat(49));
+  });
+});
+
+describe('createMergedCategoryTarget', () => {
+  it('여러 캘린더를 모아 넣으면 기본 이름과 팔레트 첫 색이다', () => {
+    // When
+    const target = createMergedCategoryTarget(NEW_CATEGORY_DEFAULTS);
+
+    // Then
+    expect(target).toEqual(FALLBACK_TARGET);
   });
 });
 

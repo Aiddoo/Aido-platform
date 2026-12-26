@@ -50,13 +50,8 @@ async function renderCommentReportSheet({ isCommentCached }: { isCommentCached: 
         pages: [
           {
             items: [createTodoCommentThread({ comment, previewReply: null })],
-            pagination: {
-              previousCursor: null,
-              nextCursor: null,
-              hasPrevious: false,
-              hasNext: false,
-              size: 10,
-            },
+            nextCursor: null,
+            previousCursor: null,
             anchor: null,
           },
         ],

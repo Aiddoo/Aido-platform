@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 import { type TodoRepeat, TodoRepeatPolicy, todoRepeatSchema } from './todo-repeat.model';
 
-// 작성·수정 폼과 음성 계획 카드가 고르는 일정. 날짜는 앱 시간대의 날짜 key, 시각은 벽시계(HH:mm)다
+// 저장하기 전에 고르는 일정. 날짜는 앱 시간대의 날짜 key, 시각은 벽시계(HH:mm)다
 export const todoScheduleSchema = z.object({
   startDate: dateKeySchema,
   endDate: dateKeySchema.nullable(),
@@ -38,8 +38,7 @@ export function createTodoDateSpan(startDate: DateKey, endDate: DateKey | null):
 
 // 시작일을 옮겨도 여러 날 기간은 길이를 지킨다. 하루짜리는 끝날이 없다
 export function findShiftedEndDate(
-  startDate: DateKey,
-  endDate: DateKey | null,
+  { startDate, endDate }: { startDate: DateKey; endDate: DateKey | null },
   nextStartDate: DateKey,
 ): DateKey | null {
   return endDate == null
@@ -47,7 +46,7 @@ export function findShiftedEndDate(
     : addDaysToDateKey(nextStartDate, diffDateKeysInDays(startDate, endDate));
 }
 
-// 종일이면 남아 있는 시각을 버린다. 시각과 종일을 따로 가진 폼·시트·AI 응답이 쓸 시각이다
+// 종일이면 남아 있는 시각을 버린다
 export function findScheduledTime(isAllDay: boolean, scheduledTime: string | null): string | null {
   return isAllDay ? null : scheduledTime;
 }
@@ -87,12 +86,15 @@ export const TodoSchedulePolicy = {
   ): TodoSchedule {
     const repeat =
       schedule.repeat != null && !isSeriesOccurrence
-        ? TodoRepeatPolicy.withRepeatStartDate(schedule.repeat, schedule.startDate, startDate)
+        ? TodoRepeatPolicy.withRepeatStartDate(schedule.repeat, {
+            previousStartDate: schedule.startDate,
+            nextStartDate: startDate,
+          })
         : schedule.repeat;
     return {
       ...schedule,
       startDate,
-      endDate: findShiftedEndDate(schedule.startDate, schedule.endDate, startDate),
+      endDate: findShiftedEndDate(schedule, startDate),
       repeat,
     };
   },

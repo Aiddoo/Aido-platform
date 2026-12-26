@@ -11,7 +11,7 @@ describe('isWithinInviteRedeemWindow', () => {
     const startedAt = toInstant('2026-10-19T00:00:00.000Z');
 
     // When
-    const result = isWithinInviteRedeemWindow(startedAt, toInstant(now));
+    const result = isWithinInviteRedeemWindow({ startedAt, now: toInstant(now) });
 
     // Then
     // 7일 = 7 × 24시간, 끝 순간은 기간 밖이다

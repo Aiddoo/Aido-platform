@@ -3,12 +3,17 @@ import {
   WEATHER_WET_HAZARDS,
   type WeatherRescheduleReason,
 } from '@aido/api/vocabulary';
-import { type Instant, instantSchema, toEpochMs } from '@src/shared/date/instant';
+import { type Instant, hasInstantPassed, instantSchema, toEpochMs } from '@src/shared/date/instant';
 import { keyBy } from 'es-toolkit';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import { type ForecastHour, ForecastHourPolicy, forecastHourSchema } from './forecast-hour.model';
+import {
+  type ForecastHour,
+  ForecastHourPolicy,
+  forecastHourSchema,
+  hourRangeSchema,
+} from './forecast-hour.model';
 import {
   filterByUpcomingOption,
   type WeatherReportBriefing,
@@ -53,20 +58,17 @@ export const weatherAffectedTodoSchema = weatherForecastTodoSchema.extend({
 });
 export type WeatherAffectedTodo = z.infer<typeof weatherAffectedTodoSchema>;
 
-const hourWindowSchema = z.object({ startsAt: instantSchema, endsAt: instantSchema });
-export type HourWindow = z.infer<typeof hourWindowSchema>;
-
-/** 브리핑 카드가 알릴 것. 날씨 알림과 같은 서버 판단이고 앱은 그대로 그린다 */
+/** 브리핑이 알릴 것. 날씨 알림과 같은 서버 판단이고 앱은 다시 판단하지 않는다 */
 export const weatherHeadlineSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('todoWet'),
     hazard: z.enum(WEATHER_WET_HAZARDS),
-    window: hourWindowSchema,
+    window: hourRangeSchema,
   }),
   z.object({
     kind: z.literal('todoHot'),
     peakApparentTemperature: z.number(),
-    window: hourWindowSchema,
+    window: hourRangeSchema,
   }),
   z.object({ kind: z.literal('wetLater'), startsAt: instantSchema, isSnow: z.boolean() }),
   z.object({
@@ -74,7 +76,7 @@ export const weatherHeadlineSchema = z.discriminatedUnion('kind', [
     dayPart: z.enum(WEATHER_DAY_PARTS).nullable(),
     isSnow: z.boolean(),
   }),
-  z.object({ kind: z.literal('clear'), window: hourWindowSchema }),
+  z.object({ kind: z.literal('clear'), window: hourRangeSchema }),
   z.object({
     kind: z.literal('tomorrow'),
     temperatureMin: z.number(),
@@ -97,13 +99,13 @@ const weatherBriefingSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('stormy'),
     todos: z.array(weatherAffectedTodoSchema),
-    range: hourWindowSchema,
+    range: hourRangeSchema,
   }),
   z.object({ kind: z.literal('snowy'), todos: z.array(weatherAffectedTodoSchema) }),
   z.object({
     kind: z.literal('hot'),
     todos: z.array(weatherAffectedTodoSchema),
-    range: hourWindowSchema,
+    range: hourRangeSchema,
     peakApparentTemperature: z.number(),
   }),
   z.object({
@@ -116,7 +118,7 @@ const weatherBriefingSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('clear'),
     todos: z.array(weatherForecastTodoSchema),
-    range: hourWindowSchema,
+    range: hourRangeSchema,
     // 맑은 시간대 안에서 지금 이후 첫 예보 칸의 시작. 모두 지났으면 제안하지 않아 null이다
     suggestedStartAt: instantSchema.nullable(),
   }),
@@ -192,12 +194,12 @@ export function createWeatherAffectedTodos(
   });
 }
 
-/** 서버 머리글이 할 일을 짚었는데 그 할 일이 오늘 목록에 없으면(지웠거나 지났으면) 알릴 날씨가 없는 카드다 */
+/** 서버 머리글이 할 일을 짚었는데 그 할 일이 오늘 목록에 없으면(지웠거나 지났으면) 알릴 날씨가 없는 브리핑이다 */
 function createCalmBriefing(todos: WeatherForecastTodo[]): WeatherBriefing {
   return todos.length === 0 ? { kind: 'noScheduledTodos' } : { kind: 'dry', todos };
 }
 
-/** 브리핑에서 체크해 완료해도 카드가 바뀌지 않도록 완료한 할 일도 줄로 남긴다 */
+/** 브리핑에서 체크해 완료해도 브리핑이 바뀌지 않도록 완료한 할 일도 줄로 남긴다 */
 export function createWeatherBriefing({
   headline,
   reportBriefing,
@@ -272,18 +274,16 @@ function getAffectedTodos(briefing: WeatherBriefing): readonly WeatherAffectedTo
 export const WeatherBriefingPolicy = {
   /** 비·뇌우는 비를, 더위는 더위를 피해 옮긴다. 눈은 옮길 시각을 권하지 않고, 완료한 할 일은 옮기지 않는다 */
   findRescheduleSuggestion(briefing: WeatherBriefing): RescheduleSuggestion | null {
-    const suggestion = match(briefing)
-      .returnType<RescheduleSuggestion | null>()
-      .with({ kind: 'rainy' }, { kind: 'stormy' }, ({ todos }) => ({
-        reason: 'rain',
-        todoIds: todos.filter((todo) => !todo.completed).map((todo) => todo.todoId),
-      }))
-      .with({ kind: 'hot' }, ({ todos }) => ({
-        reason: 'heat',
-        todoIds: todos.filter((todo) => !todo.completed).map((todo) => todo.todoId),
-      }))
+    const reason = match(briefing.kind)
+      .returnType<WeatherRescheduleReason | null>()
+      .with('rainy', 'stormy', () => 'rain')
+      .with('hot', () => 'heat')
       .otherwise(() => null);
-    return suggestion == null || suggestion.todoIds.length === 0 ? null : suggestion;
+    const todoIds = getAffectedTodos(briefing)
+      .filter((todo) => !todo.completed)
+      .map((todo) => todo.todoId);
+
+    return reason == null || todoIds.length === 0 ? null : { reason, todoIds };
   },
 
   /** 그 할 일을 옮길 첫 후보 시각. 서버 후보가 없거나 모두 지났으면 null이다 */
@@ -300,7 +300,7 @@ export const WeatherBriefingPolicy = {
     return (
       briefing.kind === 'rainLater' &&
       briefing.timing.day === 'today' &&
-      toEpochMs(briefing.timing.startsAt) <= toEpochMs(now)
+      hasInstantPassed(briefing.timing.startsAt, now)
     );
   },
 

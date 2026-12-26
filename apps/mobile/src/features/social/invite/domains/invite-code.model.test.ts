@@ -21,6 +21,17 @@ describe('getInvalidCharacters', () => {
       expect(invalid?.kind).toBe('unused');
     },
   );
+
+  it('이모지는 한 글자로 짚고 뒤 글자의 자리는 밀리지 않는다', () => {
+    // When
+    const invalidCharacters = getInvalidCharacters('😀0');
+
+    // Then
+    expect(invalidCharacters).toEqual([
+      { character: '😀', index: 0, kind: 'unused' },
+      { character: '0', index: 2, kind: 'confusable' },
+    ]);
+  });
 });
 
 describe('parseInviteCode', () => {

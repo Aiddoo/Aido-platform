@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router';
 import { match } from 'ts-pattern';
 
-import type { WidgetNavigationDestination } from '../domains/widget-navigation.model';
+import type { WidgetNavigationDestination } from '../domains/widget-navigation-destination.model';
 import { widgetNavigationUriSchema } from '../schemas/widget-navigation-payload.schema';
 
 export function parseWidgetNavigation(uri: string | null): WidgetNavigationDestination | null {

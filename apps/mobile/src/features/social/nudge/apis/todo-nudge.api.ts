@@ -17,7 +17,6 @@ import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 import type { NudgeCooldown } from '../domains/nudge-cooldown.model';
 import type { NudgeInteraction, NudgeInteractionPage } from '../domains/nudge-interaction.model';
 import type { NudgeThanksPreview } from '../domains/nudge-thanks-preview.model';
-import type { SendTodoNudgeResult } from '../domains/todo-nudge.model';
 import type {
   CreateNudgeInput,
   CreateRemindNudgeInput,
@@ -34,8 +33,6 @@ import {
   toCreateNudgeRequest,
   toCreateRemindNudgeRequest,
   toNudgeCooldown,
-  toSendNudgeResult,
-  toSendRemindNudgeResult,
 } from './todo-nudge.mapper';
 
 export class TodoNudgeApi {
@@ -46,21 +43,19 @@ export class TodoNudgeApi {
   }
 
   // 메시지 길이는 콕 폼(nudgeFormSchema)이 계약 한도로 막는다
-  sendNudge = async (input: CreateNudgeInput): Promise<Result<SendTodoNudgeResult, ApiError>> =>
+  sendNudge = async (input: CreateNudgeInput): Promise<Result<void, ApiError>> =>
     parseApiResponse(
       await this.#httpClient.post('v1/nudges', toCreateNudgeRequest(input)),
       createNudgeResponseSchema,
-      toSendNudgeResult,
+      () => undefined,
       '[TodoNudgeApi] Invalid sendNudge response',
     );
 
-  sendRemindNudge = async (
-    input: CreateRemindNudgeInput,
-  ): Promise<Result<SendTodoNudgeResult, ApiError>> =>
+  sendRemindNudge = async (input: CreateRemindNudgeInput): Promise<Result<void, ApiError>> =>
     parseApiResponse(
       await this.#httpClient.post('v1/nudges/remind', toCreateRemindNudgeRequest(input)),
       createRemindNudgeResponseSchema,
-      toSendRemindNudgeResult,
+      () => undefined,
       '[TodoNudgeApi] Invalid sendRemindNudge response',
     );
 

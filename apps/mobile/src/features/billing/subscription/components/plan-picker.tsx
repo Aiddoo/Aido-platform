@@ -29,8 +29,8 @@ import {
   type SubscriptionOffering,
   SubscriptionOfferingPolicy,
 } from '../domains/subscription-offering.model';
+import { type SubscriptionPlan, SubscriptionPlanPolicy } from '../domains/subscription-plan.model';
 import { getStoreUnavailableReport, type StoreUnavailable } from '../domains/subscription.error';
-import { type SubscriptionPlan, SubscriptionPolicy } from '../domains/subscription.model';
 import { useSelectedPlanId, useSubscriptionParams } from '../hooks/use-subscription-params';
 import { useGetOfferingsQueryOptions } from '../queries/subscription.queries';
 import { formatPlanAmount } from '../utils/plan-price.view-model';
@@ -97,7 +97,7 @@ function PlanPickerPlans({ offering, ...props }: PlanPickerPlansProps) {
       haptics.selection();
       trackEvent('paywall_plan_selected', {
         plan_type: nextPlan.planType,
-        is_trial: SubscriptionPolicy.hasFreeTrial(nextPlan),
+        is_trial: SubscriptionPlanPolicy.hasFreeTrial(nextPlan),
       });
     }
     setSelectedPlanId(planId);
@@ -113,11 +113,7 @@ function PlanPickerPlans({ offering, ...props }: PlanPickerPlansProps) {
       {annualPlan != null && (
         <PlanOption
           plan={annualPlan}
-          discountPercent={
-            monthlyPlan == null
-              ? null
-              : SubscriptionPolicy.getAnnualDiscountPercent(monthlyPlan, annualPlan)
-          }
+          discountPercent={SubscriptionOfferingPolicy.findAnnualDiscountPercent(offering)}
         />
       )}
       {monthlyPlan != null && <PlanOption plan={monthlyPlan} discountPercent={null} />}
@@ -163,7 +159,7 @@ PlanPicker.Error = PlanPickerError;
 
 interface PlanOptionProps {
   plan: SubscriptionPlan;
-  /** 연간 요금제가 월간보다 싼 정도(%). 견줄 월간이 없거나 월간이면 null이다 */
+  /** 연간 요금제가 월간보다 싼 정도(%). 싸지 않거나 견줄 월간이 없으면, 또는 월간이면 null이다 */
   discountPercent: number | null;
 }
 
@@ -176,7 +172,7 @@ function PlanOption({ plan, discountPercent }: PlanOptionProps) {
     .with('annual', () => ({
       label: t('plan.annual'),
       periodLabel: t('plan.perYear'),
-      monthlyEquivalent: SubscriptionPolicy.getMonthlyEquivalent(plan),
+      monthlyEquivalent: SubscriptionPlanPolicy.getMonthlyPrice(plan),
     }))
     .with('monthly', () => ({
       label: t('plan.monthly'),
@@ -204,7 +200,7 @@ function PlanOption({ plan, discountPercent }: PlanOptionProps) {
                 <Text size="b3" weight="bold" className="text-gray-9">
                   {label}
                 </Text>
-                {discountPercent != null && discountPercent > 0 && (
+                {discountPercent != null && (
                   <PlanChip>
                     {t('plan.discount', { percent: formatPercent(discountPercent, locale) })}
                   </PlanChip>

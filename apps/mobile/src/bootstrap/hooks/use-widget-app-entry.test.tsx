@@ -1,4 +1,4 @@
-import { type WidgetNavigationCommand } from '@src/features/device/widget/domains/widget-navigation.model';
+import { type WidgetNavigationCommand } from '@src/features/device/widget/domains/widget-navigation-command.model';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';

@@ -1,5 +1,4 @@
 import { VERIFICATION_CODE } from '@aido/api/vocabulary';
-import { instantSchema } from '@src/shared/date/instant';
 import { z } from 'zod';
 
 const VERIFICATION_CODE_PATTERN = new RegExp(`^\\d{${VERIFICATION_CODE.LENGTH}}$`, 'u');
@@ -14,25 +13,3 @@ const registerResultSchema = z.object({
   isEmailSent: z.boolean(),
 });
 export type RegisterResult = z.infer<typeof registerResultSchema>;
-
-const deleteAccountResultSchema = z.object({
-  message: z.string(),
-  deletedAt: instantSchema,
-  gracePeriodDays: z.number(),
-});
-export type DeleteAccountResult = z.infer<typeof deleteAccountResultSchema>;
-
-const forgotPasswordResultSchema = z.object({
-  message: z.string(),
-});
-export type ForgotPasswordResult = z.infer<typeof forgotPasswordResultSchema>;
-
-const resetPasswordResultSchema = z.object({
-  message: z.string(),
-});
-export type ResetPasswordResult = z.infer<typeof resetPasswordResultSchema>;
-
-const changePasswordResultSchema = z.object({
-  message: z.string(),
-});
-export type ChangePasswordResult = z.infer<typeof changePasswordResultSchema>;

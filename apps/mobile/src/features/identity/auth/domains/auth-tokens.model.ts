@@ -1,11 +1,9 @@
 import { z } from 'zod';
 
-const authTokensSchema = z.object({
+export const authTokensSchema = z.object({
   userId: z.string(),
   accessToken: z.string(),
   refreshToken: z.string(),
-  userName: z.string().nullable(),
-  userProfileImage: z.string().nullable(),
   accountRestored: z.boolean(),
   /** 소셜 로그인 응답에만 실린다. 이메일 로그인과 인증은 싣지 않아 null이다 */
   isNewUser: z.boolean().nullable(),

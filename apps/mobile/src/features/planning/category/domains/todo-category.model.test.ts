@@ -226,27 +226,12 @@ describe('TodoCategoryPolicy', () => {
       expect(sortOrder).toBe(WORK.sortOrder + 1);
     });
 
-    it.each([
-      ['카테고리가 없으면', []],
-      ['목록을 아직 불러오지 않았으면', undefined],
-    ])('%s 첫 순서(1)다', (_case, categories) => {
+    it('카테고리가 없으면 첫 순서(1)다', () => {
       // When
-      const sortOrder = TodoCategoryPolicy.calculateNextSortOrder(categories);
+      const sortOrder = TodoCategoryPolicy.calculateNextSortOrder([]);
 
       // Then
       expect(sortOrder).toBe(1);
-    });
-  });
-
-  describe('findCategory — 아직 불러오지 않은 목록', () => {
-    it('목록을 불러오지 않았으면 찾지 못하고 처음 고를 카테고리도 없다', () => {
-      // When
-      const category = TodoCategoryPolicy.findCategory(undefined, PERSONAL.id);
-      const initialCategoryId = TodoCategoryPolicy.findInitialCategoryId(undefined, PERSONAL.id);
-
-      // Then
-      expect(category).toBeNull();
-      expect(initialCategoryId).toBeNull();
     });
   });
 });

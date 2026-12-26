@@ -3,6 +3,7 @@ import {
   createInvitedFriendDto,
   createInvitePreviewDto,
   createRedeemResponseDto,
+  createRedemptionResult,
 } from '../__tests__/invite.fixtures';
 import { invitePreviewSchema } from '../domains/invite-preview.model';
 import { redemptionResultSchema } from '../domains/invite-redemption.model';
@@ -31,7 +32,6 @@ describe('toInvite', () => {
 
     // Then
     expect(inviteSchema.parse(invite)).toEqual(invite);
-    expect(invite.createdAt).toBe('2026-11-01T09:00:00.000Z');
   });
 
   it('다음 단계가 없으면 null로 둔다', () => {
@@ -47,6 +47,8 @@ describe('toInvite', () => {
 });
 
 describe('toRedemptionResult', () => {
+  const { inviter: INVITER } = createRedemptionResult();
+
   it('다시 수락이 아닌 응답은 처음 수락으로 읽는다', () => {
     // Given
     const dto = redeemResponseSchema.parse(createRedeemResponseDto());
@@ -81,7 +83,7 @@ describe('toRedemptionResult', () => {
     const result = toRedemptionResult(dto);
 
     // Then
-    expect(result).toEqual({ outcome: 'ALREADY_FRIENDS', inviter: dto.inviter });
+    expect(result).toEqual({ outcome: 'ALREADY_FRIENDS', inviter: INVITER });
   });
 
   it('기존 계정이 연결됐으면 친구 상태만 옮긴다', () => {
@@ -96,7 +98,7 @@ describe('toRedemptionResult', () => {
     const result = toRedemptionResult(dto);
 
     // Then
-    expect(result).toEqual({ outcome: 'CONNECTED', inviter: dto.inviter, friendship: 'REQUESTED' });
+    expect(result).toEqual({ outcome: 'CONNECTED', inviter: INVITER, friendship: 'REQUESTED' });
   });
 });
 

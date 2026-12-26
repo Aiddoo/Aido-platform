@@ -103,6 +103,20 @@ describe('PushNotificationResponsePolicy', () => {
       // Then
       expect(action).toEqual({ type: 'drop', reason: 'expired' });
     });
+
+    it('수신 거부도 10분에서 1ms가 더 지나면 버린다', () => {
+      // Given
+      const optOutTap = { ...DEFAULT_TAP, actionIdentifier: 'MARKETING_OPT_OUT' };
+
+      // When
+      const action = PushNotificationResponsePolicy.getResponseAction(optOutTap, {
+        authStatus: 'authenticated',
+        now: fromEpochMs(NOW_MS + 10 * 60_000 + 1),
+      });
+
+      // Then
+      expect(action).toEqual({ type: 'drop', reason: 'expired' });
+    });
   });
 
   describe('findTodoReminderAction', () => {
@@ -222,6 +236,7 @@ describe('PushNotificationResponsePolicy', () => {
     it.each([
       ['꺼진 앱이 그 탭으로 켜졌으면', 'cold', true, 'active', ACTIVE_SINCE, ACTIVE_SINCE + 5_000],
       ['뒤에 있던 앱이면', 'background', false, 'background', null, ACTIVE_SINCE],
+      ['앞으로 온 시각을 모르면', 'background', false, 'active', null, ACTIVE_SINCE],
       // 응답이 복귀 이벤트보다 늦게 와도 1초 안이면 뒤에서 누른 탭이다
       [
         '앞으로 온 지 1초가 안 됐으면',

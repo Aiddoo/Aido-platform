@@ -48,6 +48,7 @@ import {
   TodoImportCollectionPolicy,
 } from '../domains/todo-import-collection.model';
 import {
+  createMergedCategoryTarget,
   createNewCategoryTarget,
   type NewCategoryAvailability,
   type TodoImportTarget,
@@ -156,13 +157,13 @@ function CategoryTargetSheet({
   const categories = categoriesResult.categories.filter(
     (category) => !TodoCategoryPolicy.isOptimisticCategory(category),
   );
-  const newCategory =
-    current.kind === 'NEW_CATEGORY'
-      ? current
-      : createNewCategoryTarget(
-          subject.kind === 'calendar' ? subject.collection : null,
-          newCategoryDefaults,
-        );
+  const suggestedCategory = match(subject)
+    .with({ kind: 'calendar' }, ({ collection }) =>
+      createNewCategoryTarget(collection, newCategoryDefaults),
+    )
+    .with({ kind: 'allCalendars' }, () => createMergedCategoryTarget(newCategoryDefaults))
+    .exhaustive();
+  const newCategory = current.kind === 'NEW_CATEGORY' ? current : suggestedCategory;
   const newCategoryAvailability = TodoImportTargetPolicy.getNewCategoryAvailability(
     newCategory,
     otherTargets,
