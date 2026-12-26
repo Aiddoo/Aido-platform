@@ -2,7 +2,7 @@ import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
-import { getCategoryIcon } from '@src/features/planning/category/utils/category-icon.view-model';
+import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { getNowInstant } from '@src/shared/date/clock';
 import { formatClockTime, formatHHmmTime } from '@src/shared/date/format/date-format';
@@ -254,7 +254,7 @@ function RescheduleTodoListItem({ todo, reason }: RescheduleTodoListItemProps) {
       accessible
       accessibilityLabel={[todo.title, time, describeForecast(hour)].join(', ')}
     >
-      <CategoryIcon icon={getCategoryIcon(category)} color={category.color} />
+      <CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />
       <VStack flex={1}>
         <Text size="b2" weight="bold">
           {todo.title}
