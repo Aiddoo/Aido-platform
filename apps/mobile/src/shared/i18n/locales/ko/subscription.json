@@ -28,7 +28,7 @@
       "title": "AI 할 일 만들기 넉넉하게"
     },
     "voiceNote": {
-      "title": "말로 메모하기 월 {{premium}}회·회당 {{premiumMinutes}}분"
+      "title": "녹음 정리 월 {{premium}}회·회당 {{premiumMinutes}}분"
     },
     "nudge": {
       "title": "콕 찌르기 무제한"
@@ -203,7 +203,7 @@
   },
   "gate": {
     "aiParseTitle": "이번 달 AI 할 일 만들기를 다 썼어요",
-    "voiceNoteTitle": "이번 달 말로 메모하기를 다 썼어요",
+    "voiceNoteTitle": "이번 달 녹음 정리를 다 썼어요",
     "nudgeTitle": "오늘 콕 찌르기를 다 썼어요",
     "cheerTitle": "오늘 응원을 다 썼어요",
     "friendTitle": "친구를 더 추가할 수 없어요",
@@ -272,7 +272,7 @@
         "term": "자주 하는 일을 찾아 반복 할 일로 제안해줘요."
       },
       "voiceNote": {
-        "label": "말로 메모 AI 요약",
+        "label": "녹음 AI 요약",
         "term": "녹음하면 요약과 해야 할 일을 찾아줘요. 녹음 파일은 아이두 서버로 보내지 않아요."
       },
       "friend": {
@@ -315,7 +315,7 @@
     "quickstart": {
       "title": "이것부터 해보세요",
       "voiceNote": {
-        "title": "말로 메모 남기기",
+        "title": "길게 녹음하기",
         "description": "길게 말해도 요약과 할 일을 찾아줘요"
       },
       "aiReport": {

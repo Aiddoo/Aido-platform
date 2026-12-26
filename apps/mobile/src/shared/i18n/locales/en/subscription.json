@@ -32,7 +32,7 @@
       "title": "More AI to-dos"
     },
     "voiceNote": {
-      "title": "Voice notes: {{premium}} a month, {{premiumMinutes}} min each"
+      "title": "Recording summaries: {{premium}} a month, {{premiumMinutes}} min each"
     },
     "nudge": {
       "title": "Unlimited nudges"
@@ -211,7 +211,7 @@
   },
   "gate": {
     "aiParseTitle": "You've used all your AI to-dos this month",
-    "voiceNoteTitle": "You've used all your voice notes this month",
+    "voiceNoteTitle": "You've used all your recording summaries this month",
     "nudgeTitle": "You've used all your nudges today",
     "cheerTitle": "You've used all your cheers today",
     "friendTitle": "You can't add more friends",
@@ -280,7 +280,7 @@
         "term": "Finds what you do often and suggests it as a repeating to-do."
       },
       "voiceNote": {
-        "label": "AI voice note summaries",
+        "label": "AI recording summaries",
         "term": "Record and get a summary and the to-dos you mentioned. Audio files aren't sent to Aido's servers."
       },
       "friend": {
@@ -323,7 +323,7 @@
     "quickstart": {
       "title": "Try these first",
       "voiceNote": {
-        "title": "Record a voice note",
+        "title": "Make a long recording",
         "description": "Get a summary and to-dos, even from long recordings"
       },
       "aiReport": {
