@@ -1018,11 +1018,7 @@ function AidoWidgetLayout(
             {nextTodo.timeLabel
               ? renderText(nextTodo.timeLabel, { size: 14, weight: 'medium' })
               : null}
-            {renderText(nextTodo.title, {
-              size: 16,
-              weight: 'bold',
-              lines: nextTodo.timeLabel ? 1 : 2,
-            })}
+            {renderText(nextTodo.title, { size: 16, weight: 'bold', lines: 2 })}
           </VStack>
         )}
         <Spacer minLength={0} />
