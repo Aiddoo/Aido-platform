@@ -356,6 +356,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       './plugins/withJitpackFilter',
       './plugins/withGradleJvmArgs',
       './plugins/withAndroidDensityConfigChange',
+      './plugins/withAndroidRestoredIntentReset',
       ['./plugins/withAndroidAccentColor', { color: BRAND_COLOR }],
       [
         'expo-localization',
