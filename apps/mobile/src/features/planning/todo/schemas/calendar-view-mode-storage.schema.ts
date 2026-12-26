@@ -1,7 +1,7 @@
 import { defineStoredValue } from '@src/shared/storage/define-stored-value';
 import { z } from 'zod';
 
-export const calendarViewModeSchema = z.enum(['week', 'month']);
+const calendarViewModeSchema = z.enum(['week', 'month']);
 export type CalendarViewMode = z.infer<typeof calendarViewModeSchema>;
 
 /** 주·월은 기기에 남기고, 잠깐 훑어보는 한 해만 주소에 둔다 */
