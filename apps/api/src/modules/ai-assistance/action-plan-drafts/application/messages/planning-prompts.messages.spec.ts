@@ -187,6 +187,15 @@ describe("계획 프롬프트 (quick-plan·voice-note-digest)", () => {
     );
   });
 
+  it("quick-plan은 '그글피'를 모델이 틀리지 않는 '4일 뒤'로 바꿔 보내고 '글피'는 그대로 둔다", () => {
+    // Given
+    const text = "그글피까지 보고서 글피에 이불 빨래";
+    // When
+    const { prompt } = quickPlanPrompt.build({ ...base, text }, "ko");
+    // Then
+    expect(readPromptBlock(prompt, "user_input").text).toBe("4일 뒤까지 보고서 글피에 이불 빨래");
+  });
+
   it("다가오는 할 일은 겹침 판정 상한까지만 주고 긴 제목은 줄인다", () => {
     // Given
     const upcomingTodos = Array.from({ length: PLANNING_UPCOMING_TODO_LIMIT + 5 }, (_, id) => ({
