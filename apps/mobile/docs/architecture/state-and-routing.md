@@ -166,7 +166,7 @@ app/(app)/(tabs)/
 
 - 루트 Stack(초대 카드)에서 앱 화면으로 나갈 때는 `dismissToTab(href, { withAnchor: true })`다. 켜진 앱이면 카드 아래 보던 탭에 열고(내 코드 → 보던 탭의 내 초대), 카드로 앱을 열었으면 화면을 가진 탭에 첫 화면을 깔고 연다. `replace`는 켜진 앱 위에 탭 묶음을 하나 더 쌓고, 앵커 없이 열면 시트 아래에 탭이 없다. 같은 Stack 안의 끝난 흐름(코드 입력 → 카드, 없는 코드 → 코드 입력)은 `replace`다.
 - 탭 위 화면(초대 환영)에서 탭 화면으로 떠날 때는 `dismissToTab(href)`, 탭 위 시트에서는 `{ type: 'dismiss-to' }`다. 볼 것이 없는 링크는 뒤로, 없으면 피드로 닫는다(화면은 `useGoBack`, 시트는 `exit()`).
-- Index가 첫 화면을 고르는 차례는 눌린 푸시 → 콜드 링크(`cold-start-link`) → 로그인 전 초대(피드 위) → 피드다. 로그인 화면·OAuth 콜백(`auth`)은 앱 입구라 이 차례를 건너뛰지 않는다(`useAppEntrySegmentSync`).
+- Index가 첫 화면을 고르는 차례는 눌린 푸시 → 콜드 링크(`cold-start-link`) → 로그인 전 초대(피드 위) → 피드다. 로그인 화면·OAuth 콜백(`auth`)은 앱 입구라 이 차례를 건너뛰지 않는다(`useAppEntrySegmentSync`). Android에서 Expo Router가 앱을 연 주소를 제때 받지 못하면(150ms) 루트로 시작한다. `+native-intent`가 `createInitialUrlRestorer`로 기기가 받아 둔 주소를 되살린다.
 
 **새 진입 더하기.** 진입 하나는 스키마 하나와 처리 한 줄이다.
 
