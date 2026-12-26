@@ -2,11 +2,13 @@ import { createHash } from "node:crypto";
 
 import { ErrorCode, Errors } from "@aido/api/errors";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { mapValues, pickBy } from "es-toolkit";
 import { z } from "zod";
 
 import { convertStandardSchema } from "#api/platform/http/swagger/standard-schema.converter";
 import { RELEASED_V1_OPENAPI_CONTRACT } from "#test/e2e/fixtures/released-v1-openapi-contract";
 import { RELEASED_V1_8_2_OPENAPI_CONTRACT } from "#test/e2e/fixtures/released-v1.8.2-openapi-contract";
+import { RELEASED_V1_19_0_OPENAPI_CONTRACT } from "#test/e2e/fixtures/released-v1.19.0-openapi-contract";
 import {
   createE2eApp,
   destroyE2eApp,
@@ -38,9 +40,26 @@ function stableContract(value: unknown, parentKey?: string): unknown {
 
   const children = new Map<string, unknown>(Object.entries(value));
   const isJsonSchemaPropertiesMap = parentKey === "properties";
-  // 출시 앱의 할 일 파서는 두 선택 필드를 버린다. required와 기존 속성은 원본 지문으로 비교한다.
+  return Object.fromEntries(
+    [...children.keys()]
+      .filter((key) => isJsonSchemaPropertiesMap || !DOCUMENTATION_ONLY_FIELDS.has(key))
+      .sort()
+      .map((key) => [key, stableContract(children.get(key), key)]),
+  );
+}
+
+// 1.8.2까지의 할 일 파서는 두 선택 필드를 버린다. required와 기존 속성은 원본 지문으로 비교한다.
+function omitTodoFieldsUnknownToOldApps(value: unknown, parentKey?: string): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => omitTodoFieldsUnknownToOldApps(item));
+  }
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+
+  const children = new Map<string, unknown>(Object.entries(value));
   if (
-    isJsonSchemaPropertiesMap &&
+    parentKey === "properties" &&
     children.has("scheduledTime") &&
     (children.has("isAllDay") || children.has("visibility"))
   ) {
@@ -50,10 +69,7 @@ function stableContract(value: unknown, parentKey?: string): unknown {
     children.delete("reminderMinutes");
   }
   return Object.fromEntries(
-    [...children.keys()]
-      .filter((key) => isJsonSchemaPropertiesMap || !DOCUMENTATION_ONLY_FIELDS.has(key))
-      .sort()
-      .map((key) => [key, stableContract(children.get(key), key)]),
+    [...children].map(([key, child]) => [key, omitTodoFieldsUnknownToOldApps(child, key)]),
   );
 }
 
@@ -387,8 +403,8 @@ describe("OpenAPI 계약 (e2e)", () => {
         sourceCommit: releasedContract.sourceCommit,
         missingSchemas,
         missingPaths,
-        schemasFingerprint: contractFingerprint(releasedSchemas),
-        pathsFingerprint: contractFingerprint(releasedPaths),
+        schemasFingerprint: contractFingerprint(omitTodoFieldsUnknownToOldApps(releasedSchemas)),
+        pathsFingerprint: contractFingerprint(omitTodoFieldsUnknownToOldApps(releasedPaths)),
       }).toEqual({
         releasedClientVersion: releasedContract.releasedClientVersion,
         sourceCommit: releasedContract.sourceCommit,
@@ -399,4 +415,38 @@ describe("OpenAPI 계약 (e2e)", () => {
       });
     },
   );
+
+  it("스토어 배포된 1.19.0 클라이언트의 계약을 schema와 operation마다 보존한다", () => {
+    // Given
+    const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
+    const document = SwaggerModule.createDocument(testContext.app, config, {
+      standardSchemaConverter: convertStandardSchema,
+    });
+    const { schemaFingerprints, operationFingerprints } = RELEASED_V1_19_0_OPENAPI_CONTRACT;
+    const currentSchemas: Record<string, unknown> = document.components?.schemas ?? {};
+    const currentOperations: Record<string, unknown> = Object.fromEntries(
+      Object.entries(document.paths).flatMap(([route, pathItem]) =>
+        Object.entries(pathItem).map(([method, operation]) => [
+          `${method.toUpperCase()} ${route}`,
+          operation,
+        ]),
+      ),
+    );
+
+    // When
+    // 1.19.0이 아는 이름만 고른다. 새로 더한 schema와 operation은 막지 않는다
+    const currentFingerprints = {
+      schemaFingerprints: mapValues(
+        pickBy(currentSchemas, (_schema, name) => name in schemaFingerprints),
+        contractFingerprint,
+      ),
+      operationFingerprints: mapValues(
+        pickBy(currentOperations, (_operation, route) => route in operationFingerprints),
+        contractFingerprint,
+      ),
+    };
+
+    // Then
+    expect(currentFingerprints).toEqual({ schemaFingerprints, operationFingerprints });
+  });
 });
