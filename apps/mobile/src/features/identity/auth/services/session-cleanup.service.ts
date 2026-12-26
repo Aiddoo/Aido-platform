@@ -27,7 +27,7 @@ interface SessionCleanupServicePorts {
   /** 답을 기다리던 녹음 정리. 키는 녹음에 남는다. 위층 기능이라 조립하는 곳이 넘긴다 */
   voiceNoteDigests: { dispose(): void };
   /** 위층 기능이라 조립하는 곳이 넘긴다 */
-  voiceNotes: { removeAll(): void };
+  voiceNotes: { hasAny(accountId: string): boolean; removeAll(): void };
   /** 공유하려고 글로 풀어 쓴 메모 파일. 위층 기능이라 조립하는 곳이 넘긴다 */
   memoExport: { removeExportedFile(): void };
   /** 위층 기능이라 조립하는 곳이 넘긴다 */
@@ -97,6 +97,9 @@ export class SessionCleanupService {
     this.#signOutEpoch = signOutEpoch;
     this.#logger = logger;
   }
+
+  /** 로그아웃·탈퇴가 이 휴대폰의 녹음을 지우게 되는가. 누르기 전에 알리는 데 쓴다 */
+  willRemoveVoiceNotes = (accountId: string): boolean => this.#voiceNotes.hasAny(accountId);
 
   /** 로그아웃·탈퇴: 캐시와 이 계정의 기기 데이터를 모두 지운다. 탈퇴면 그 계정의 안내 기록도 지운다 */
   afterSignedOut = (): void => {

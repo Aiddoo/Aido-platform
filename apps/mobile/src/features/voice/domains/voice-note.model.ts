@@ -190,6 +190,9 @@ type VoiceNotePlanStatus =
 /** 한도에서 멈춘 녹음은 마지막 확인과 멈춤 사이만큼 짧게 남는다 */
 const LIMIT_STOP_TOLERANCE_MS = SECOND_MS;
 
+/** 서버가 길이를 볼 때 봐 주는 여유. 앱이 먼저 막아 될 정리를 못 하게 하지 않는다 */
+const DIGEST_DURATION_TOLERANCE_MS = 30 * SECOND_MS;
+
 const RECORDING_RETENTION_MS = VOICE_RECORDING_RETENTION_DAYS * DAY_MS;
 
 /** 글자 없이 실패한 채 앱을 끄면 남는 고아 녹음 파일의 보관 시간. 쓰는 중인 파일만 피하면 되어 짧다 */
@@ -310,6 +313,13 @@ export const VoiceNotePolicy = {
     };
   },
 
+  /** 보내도 길이 때문에 거절된다. 한도가 null이면 끝이 없다 */
+  isTooLongToDigest(note: VoiceNote, maxSeconds: number | null): boolean {
+    return (
+      maxSeconds != null && maxSeconds * SECOND_MS + DIGEST_DURATION_TOLERANCE_MS < note.durationMs
+    );
+  },
+
   /** 보낸 키에 글자를 더하면 서버가 다른 내용으로 보고 거절한다(AI_1318) */
   canContinueRecording(note: VoiceNote): boolean {
     return note.digest == null && note.digestRequest == null;
@@ -400,6 +410,11 @@ export const VoiceNotePolicy = {
     return { ...note, appliedAt, appliedTodoCount, planDraft: null, planApplyRequest: null };
   },
 
+  /** 추가한 할 일을 되돌렸다. 고르던 카드로 돌아가고, 다시 추가하면 새 키로 보낸다 */
+  withApplyUndone(note: VoiceNote, planDraft: PlanReviewDraft): VoiceNote {
+    return { ...note, appliedAt: null, appliedTodoCount: null, planDraft, planApplyRequest: null };
+  },
+
   // 정리했는데 저장할 할 일이 없다. 요약은 남았고 횟수는 썼다. 카드를 읽지 못한 경우(`planDraft`가 null)와 구분한다
   hasEmptyPlan(note: VoiceNote): boolean {
     return (
@@ -476,6 +491,11 @@ export const VoiceNotePolicy = {
 
   hasText(note: VoiceNote): boolean {
     return note.sentences.some((sentence) => sentence.text.trim() !== '');
+  },
+
+  /** 소리만 있는 녹음에서 소리를 지우면 남는 것이 없어 녹음을 통째로 지운다 */
+  canRemoveSound(note: VoiceNote): boolean {
+    return note.recordings.length > 0 && this.hasText(note);
   },
 
   /** 글자나 소리가 있는 노트. 정리할 것이 위, 그 안에서는 최근에 만든 것부터다 */

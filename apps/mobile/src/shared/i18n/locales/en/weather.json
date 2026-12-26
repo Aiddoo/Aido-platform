@@ -353,8 +353,12 @@
       "tomorrowSnowBody": "Shop or wash the car today",
       "beforeRain": "Before the rain",
       "beforeTomorrowRain": "Before tomorrow's rain",
+      "beforeSnow": "Before the snow",
+      "beforeTomorrowSnow": "Before tomorrow's snow",
       "suggestion": "Laundry",
-      "action": "Add a to-do before the rain"
+      "action": "Add a to-do before the rain",
+      "snowSuggestion": "Groceries",
+      "snowAction": "Add a to-do before the snow"
     },
     "dayPart": {
       "dawn": "before dawn",
@@ -395,6 +399,10 @@
       "title": "Move to cooler hours",
       "option": "Feels like {{temperature}}",
       "noCoolTime": "No cooler time left today"
+    },
+    "storm": {
+      "title": "Move to a safer time",
+      "noSafeTime": "No safer time left today"
     }
   },
   "airQualitySource": {

@@ -23,7 +23,7 @@ export function createDuotoneIcon(IconComponent: ComponentType<SvgProps>) {
   });
 
   return function DuotoneIcon({
-    faceColorClassName = 'text-main/32 dark:text-main/55',
+    faceColorClassName = 'text-accent-face',
     ...props
   }: ComponentProps<typeof DuotoneSvg>) {
     return <DuotoneSvg faceColorClassName={faceColorClassName} {...props} />;

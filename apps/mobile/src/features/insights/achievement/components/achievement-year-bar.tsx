@@ -50,7 +50,7 @@ export function AchievementYearBar({
         accessibilityLabel={t('yearBar.previousYear')}
         Icon={ArrowLeftIcon}
         targetYear={previousYear}
-        onSelectYear={setYear}
+        onYearChange={setYear}
       />
       <Text size="b2" weight="semibold">
         {formatYearLabel(year, dateFormatContext)}
@@ -59,7 +59,7 @@ export function AchievementYearBar({
         accessibilityLabel={t('yearBar.nextYear')}
         Icon={ArrowRightIcon}
         targetYear={nextYear}
-        onSelectYear={setYear}
+        onYearChange={setYear}
       />
     </HStack>
   );
@@ -70,16 +70,16 @@ interface StepProps {
   Icon: StyledIcon;
   /** 옮겨 갈 기록 있는 해. 없으면 꺼진다 */
   targetYear: number | null;
-  onSelectYear: (year: number) => void;
+  onYearChange: (year: number) => void;
 }
 
-function AchievementYearBarStep({ accessibilityLabel, Icon, targetYear, onSelectYear }: StepProps) {
+function AchievementYearBarStep({ accessibilityLabel, Icon, targetYear, onYearChange }: StepProps) {
   const fontScaledSize = useFontScaledSize();
   const hasTargetYear = targetYear != null;
 
   const handlePress = () => {
     if (targetYear != null) {
-      onSelectYear(targetYear);
+      onYearChange(targetYear);
     }
   };
 

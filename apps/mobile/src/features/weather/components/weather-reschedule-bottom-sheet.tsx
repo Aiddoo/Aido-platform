@@ -21,7 +21,6 @@ import {
   BottomSheet,
   Button,
   Grid,
-  GridItem,
   HStack,
   QueryErrorBoundary,
   QueryErrorFallback,
@@ -164,8 +163,8 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
     }),
   });
   // 링크의 이유가 지금 브리핑과 다르면 지금 브리핑의 이유로 문구를 고른다
-  const { reason, todos: affectedTodos } = reschedule;
-  const copy = getRescheduleCopyKeys(reason);
+  const { reason, hazard, todos: affectedTodos } = reschedule;
+  const copy = getRescheduleCopyKeys(hazard);
 
   const keepTodo = (todoId: number) => {
     const remaining = WeatherReschedulePolicy.getTodoIdsWithout(reschedule, todoId);
@@ -273,7 +272,7 @@ function RescheduleTodoListItem({ todo, reason }: RescheduleTodoListItemProps) {
           <Text
             size="b4"
             weight="bold"
-            color={reason === 'rain' ? 'info' : 'default'}
+            color={reason === 'rain' ? 'info' : 'danger'}
             className="tabular-nums"
           >
             {value}
@@ -318,15 +317,15 @@ function RescheduleTimeInput({
     <RadioGroup value={value} onValueChange={onValueChange} {...props}>
       <Grid columns={columns} gap={8}>
         {options.map((option) => (
-          <GridItem key={option.startsAt}>
+          <Grid.Item key={option.startsAt}>
             <RescheduleTimeInput.Item
               value={option.startsAt}
               label={formatClockTime(option.startsAt, preference.timeFormat, dateFormat)}
               description={describeForecast(option)}
             />
-          </GridItem>
+          </Grid.Item>
         ))}
-        <GridItem>
+        <Grid.Item>
           <PressableFeedback
             accessibilityRole="button"
             accessibilityLabel={t('reschedule.exclude')}
@@ -337,7 +336,7 @@ function RescheduleTimeInput({
               {t('reschedule.keep')}
             </Text>
           </PressableFeedback>
-        </GridItem>
+        </Grid.Item>
       </Grid>
     </RadioGroup>
   );

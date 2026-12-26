@@ -1,8 +1,5 @@
 import { useTranslation } from '@src/shared/i18n';
-import { formatCappedCount } from '@src/shared/utils/number-format';
-
-/** 넘으면 "999+"라 카테고리 이름이 밀리지 않는다 */
-const MAX_SHOWN_COUNT = 999;
+import { formatTodoCount } from '@src/shared/utils/number-format';
 
 interface GroupCount {
   completedCount: number;
@@ -17,7 +14,7 @@ export function useFormatGroupCount() {
     completedCount === totalCount
       ? t('list.allDone')
       : t('list.categoryCount', {
-          completed: formatCappedCount(completedCount, MAX_SHOWN_COUNT),
-          total: formatCappedCount(totalCount, MAX_SHOWN_COUNT),
+          completed: formatTodoCount(completedCount),
+          total: formatTodoCount(totalCount),
         });
 }

@@ -69,7 +69,6 @@ export function QuickVoiceButton({ action, onLongPress, ...props }: QuickVoiceBu
         <Mascot pose="holding" coat={coat} style={{ height: QUICK_VOICE_BUTTON_HEIGHT }} />
       </Animated.View>
       <IconCircle
-        tone="plain"
         className="absolute right-0 bottom-0 size-8 border-2 border-background bg-accent"
         icon={match(action)
           .with('listen', () => <QuickVoiceButton.Icon Icon={MicIcon} />)

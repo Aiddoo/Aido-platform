@@ -49,7 +49,7 @@ const SHARED_OCCURRENCE_CASES = z
     ),
   );
 
-/** 앱 반복 미리보기의 마지막 회차(findLastRepeatOccurrenceDateKey)도 같은 표를 읽는다. 간격으로 건너뛰는 걷기를 함께 지킨다. */
+/** 앱 반복 미리보기의 마지막 회차(TodoRepeatPolicy.getPreview의 lastDateKey)도 같은 표를 읽는다. 간격으로 건너뛰는 걷기를 함께 지킨다. */
 const SHARED_LAST_OCCURRENCE_CASES = z
   .array(
     z.object({

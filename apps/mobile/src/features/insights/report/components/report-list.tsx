@@ -8,8 +8,8 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useLocaleContext } from '@src/shared/hooks/use-locale-context';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -28,7 +28,7 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { formatPercent } from '@src/shared/utils/number-format';
+import { formatPercent, formatTodoCount } from '@src/shared/utils/number-format';
 import {
   usePrefetchInfiniteQuery,
   usePrefetchQuery,
@@ -174,13 +174,20 @@ interface ReportListLatestProps {
 function ReportListLatest({ report, href, trend, testID }: ReportListLatestProps) {
   const { t } = useTranslation('ai');
   const router = useRouter();
-  // Item과 같은 이유로 Link와 같은 navigate를 쓴다
-  const navigate = useSingleTap(router.navigate);
+  const navigate = useNavigationTap(router.navigate);
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
 
   return (
-    <Link href={href} asChild>
+    <Link
+      href={href}
+      asChild
+      // 두 줄을 잇달아 눌러도 상세가 하나만 쌓이게 탭은 이동 가드를 거친다
+      onPress={(event) => {
+        event.preventDefault();
+        navigate(href);
+      }}
+    >
       <Link.Trigger>
         {/* 카드를 한 접근성 요소로 묶으면 안의 추세 차트에서 주를 고를 수 없다. 스크린리더는 [자세히 보기]로 연다 */}
         <PressableFeedback className="rounded-3xl" accessible={false} testID={testID}>
@@ -235,13 +242,20 @@ interface ReportListItemProps {
 function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
   const { t } = useTranslation('ai');
   const router = useRouter();
-  // Link가 navigate로 열어 같은 상세는 한 번만 쌓인다. 안쪽 버튼·메뉴도 같은 동사여야 겹쳐 쌓이지 않는다
-  const navigate = useSingleTap(router.navigate);
+  const navigate = useNavigationTap(router.navigate);
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
 
   return (
-    <Link href={href} asChild>
+    <Link
+      href={href}
+      asChild
+      // 두 줄을 잇달아 눌러도 상세가 하나만 쌓이게 탭은 이동 가드를 거친다
+      onPress={(event) => {
+        event.preventDefault();
+        navigate(href);
+      }}
+    >
       <Link.Trigger>
         <PressableFeedback className="rounded-field">
           <PressableFeedback.Highlight className="rounded-field" />
@@ -274,7 +288,7 @@ function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
                 />
                 <Stat
                   label={t('report.card.completed')}
-                  value={`${report.stats.completedTodos}/${report.stats.totalTodos}`}
+                  value={`${formatTodoCount(report.stats.completedTodos)}/${formatTodoCount(report.stats.totalTodos)}`}
                 />
                 <Stat
                   label={t('report.card.streak')}

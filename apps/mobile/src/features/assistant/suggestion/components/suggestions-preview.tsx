@@ -1,7 +1,7 @@
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
@@ -31,7 +31,7 @@ interface SuggestionsPreviewProps {
 export function SuggestionsPreview({ className }: SuggestionsPreviewProps) {
   const { t } = useTranslation('ai');
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   // 줄이 읽는 시간 표기를 제안을 받은 뒤에야 조회하지 않게 함께 건다
   usePrefetchQuery(useGetPreferenceQueryOptions());
   // 분석 중 polling이 다른 탭에서 돌지 않게 가려지면 구독을 끊는다
@@ -79,7 +79,7 @@ function SuggestionsPreviewItem({ suggestion, isLast }: SuggestionsPreviewItemPr
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const dateFormatContext = useDateFormatContext();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
 
   const handleMakePress = () =>
     push({

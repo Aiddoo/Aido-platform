@@ -13,16 +13,18 @@ export function TodoCommentReportBottomSheet() {
   const { t } = useTranslation('moderation');
   const queryClient = useQueryClient();
   const [{ todoId, commentId }] = useRouteParams(commentReportParamsSchema);
-  const author = findCachedTodoComment(queryClient, { todoId, commentId })?.author;
+  const comment = findCachedTodoComment(queryClient, { todoId, commentId });
 
-  if (author == null) {
+  if (comment?.author == null) {
     return <Redirect href="/feed" />;
   }
 
+  const { author } = comment;
   return (
     <ReportReasonBottomSheet
       target={createCommentReportTarget({ commentId, authorId: author.id })}
       targetDisplayName={author.name ?? t('fallbackName')}
+      targetContent={comment.content ?? undefined}
     />
   );
 }

@@ -1,6 +1,6 @@
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { createNudgeMessageReportTarget } from '@src/features/social/moderation/domains/user-report.model';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { STACK_MENU_ICON, STACK_MORE_ICON } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
@@ -16,7 +16,7 @@ export function NudgeModerationToolbar() {
   const [nudgeId] = useNudgeId();
   const { t } = useTranslation('moderation');
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const [{ data: nudge }, { data: me }] = useSuspenseQueries({
     queries: [useGetNudgeInteractionQueryOptions({ nudgeId }), useGetMeQueryOptions()],
   });
@@ -43,6 +43,7 @@ export function NudgeModerationToolbar() {
                 name: senderName,
                 targetType: target.targetType,
                 targetId: target.targetId,
+                content: nudge.message ?? undefined,
               },
             });
           }}

@@ -127,17 +127,17 @@ function WhatsNewStepStage({ children, className, ...boxProps }: StageProps) {
   return (
     <Box
       flex={1}
-      className={cn('overflow-hidden rounded-3xl bg-highlight px-3 pt-3', className)}
+      className={cn('overflow-hidden rounded-3xl bg-accent-soft px-3 pt-3', className)}
       {...boxProps}
     >
-      <Chip size="sm" variant="secondary" className="self-start bg-white/70">
+      <Chip size="sm" variant="secondary" className="self-start bg-background/70">
         <Chip.Label className="text-muted">{t('stage.badge')}</Chip.Label>
       </Chip>
       <Spacing size={8} />
-      <Box flex={1} className="overflow-hidden rounded-t-3xl bg-white">
+      <Box flex={1} className="overflow-hidden rounded-t-3xl bg-background">
         {/* 예시가 길어도 무대 높이를 늘리지 않고 잘린다. 늘면 큰 글꼴에서 제목·설명이 화면 밖으로 밀린다 */}
         <Box className="absolute inset-0 px-4 pt-2">
-          <Box className="h-1 w-9 self-center rounded-full bg-gray-3" />
+          <Box className="h-1 w-9 self-center rounded-full bg-separator" />
           <Spacing size={12} />
           {children}
         </Box>
@@ -193,13 +193,12 @@ function WhatsNewStepFeatureCard({
     <PressableFeedback
       accessibilityRole="button"
       onPress={handlePress}
-      className={cn('rounded-2xl bg-gray-1 p-4', className)}
+      className={cn('rounded-3xl bg-surface p-4', className)}
       {...pressableProps}
     >
       <HStack gap={12} align="center">
         <IconCircle
-          tone="plain"
-          className="bg-main/10"
+          className="bg-accent/10"
           style={{
             width: fontScaledSize(FEATURE_ICON_CIRCLE_SIZE),
             height: fontScaledSize(FEATURE_ICON_CIRCLE_SIZE),
@@ -208,7 +207,7 @@ function WhatsNewStepFeatureCard({
             <Icon
               width={fontScaledSize(FEATURE_ICON_SIZE)}
               height={fontScaledSize(FEATURE_ICON_SIZE)}
-              colorClassName="text-gray-9"
+              colorClassName="text-foreground"
             />
           }
         />
@@ -223,7 +222,7 @@ function WhatsNewStepFeatureCard({
         <ArrowRightIcon
           width={fontScaledSize(16)}
           height={fontScaledSize(16)}
-          colorClassName="text-gray-5"
+          colorClassName="text-outline"
         />
       </HStack>
     </PressableFeedback>

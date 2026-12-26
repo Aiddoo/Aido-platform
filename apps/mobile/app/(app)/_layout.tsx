@@ -55,7 +55,7 @@ export const unstable_settings = {
 };
 
 export default function AppLayout() {
-  const { backgroundColor } = useResolveClassNames('bg-white');
+  const { backgroundColor } = useResolveClassNames('bg-background');
   const headerOptions = useStackScreenOptions();
   const { t } = useTranslation(['todo', 'ai']);
   // 알림 안내 화면의 Stack.Protected guard라 내비게이터를 그리는 레이아웃이 판정한다
@@ -199,7 +199,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   };
 
   return (
-    <StyledSafeAreaView className="flex-1 bg-white">
+    <StyledSafeAreaView className="flex-1 bg-background">
       <Result
         pose="disconnected"
         title={t('errorBoundary.title')}

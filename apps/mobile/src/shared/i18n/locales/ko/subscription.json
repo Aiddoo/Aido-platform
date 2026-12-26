@@ -28,7 +28,7 @@
       "title": "AI 할 일 만들기 넉넉하게"
     },
     "voiceNote": {
-      "title": "말로 메모하기 월 {{premium}}회·회당 {{premiumMinutes}}분"
+      "title": "녹음 정리 월 {{premium}}회·회당 {{premiumMinutes}}분"
     },
     "nudge": {
       "title": "콕 찌르기 무제한"
@@ -82,6 +82,8 @@
     },
     "terms": "구매 시 <terms>이용약관</terms> 및 <privacy>개인정보처리방침</privacy>에 동의하게 돼요.",
     "benefitQuota": "무료 {{free}} → 프리미엄 {{premium}}",
+    "firstReportOnly": "첫 리포트 1번",
+    "everyReport": "매주·매월",
     "premiumOnly": "프리미엄 전용",
     "perUseLimit": "무료 녹음은 한 번에 {{amount}}분까지예요"
   },
@@ -201,12 +203,12 @@
   },
   "gate": {
     "aiParseTitle": "이번 달 AI 할 일 만들기를 다 썼어요",
-    "voiceNoteTitle": "이번 달 말로 메모하기를 다 썼어요",
+    "voiceNoteTitle": "이번 달 녹음 정리를 다 썼어요",
     "nudgeTitle": "오늘 콕 찌르기를 다 썼어요",
     "cheerTitle": "오늘 응원을 다 썼어요",
     "friendTitle": "친구를 더 추가할 수 없어요",
     "categoryTitle": "카테고리를 더 만들 수 없어요",
-    "aiReportTitle": "AI 리포트는 프리미엄 기능이에요",
+    "aiReportTitle": "무료는 첫 리포트까지예요",
     "aiReportDescription": "매주·매월 AI가 분석한 리포트를 받아볼 수 있어요.",
     "aiSuggestionTitle": "AI 제안은 프리미엄 기능이에요",
     "aiSuggestionDescription": "반복되는 할 일을 AI가 알아서 제안해드려요.",
@@ -270,7 +272,7 @@
         "term": "자주 하는 일을 찾아 반복 할 일로 제안해줘요."
       },
       "voiceNote": {
-        "label": "말로 메모 AI 요약",
+        "label": "녹음 AI 요약",
         "term": "녹음하면 요약과 해야 할 일을 찾아줘요. 녹음 파일은 아이두 서버로 보내지 않아요."
       },
       "friend": {
@@ -313,7 +315,7 @@
     "quickstart": {
       "title": "이것부터 해보세요",
       "voiceNote": {
-        "title": "말로 메모 남기기",
+        "title": "길게 녹음하기",
         "description": "길게 말해도 요약과 할 일을 찾아줘요"
       },
       "aiReport": {

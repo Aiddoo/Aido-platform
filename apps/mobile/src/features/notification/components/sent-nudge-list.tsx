@@ -4,13 +4,14 @@ import type { NudgeInteraction } from '@src/features/social/nudge/domains/nudge-
 import { isNudgeDisabledError } from '@src/features/social/nudge/domains/todo-nudge.error';
 import { refreshNudges } from '@src/features/social/nudge/queries/todo-nudge-cache';
 import { useGetNudgeInteractionsInfiniteQueryOptions } from '@src/features/social/nudge/queries/todo-nudge.queries';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
 import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
+  Button,
   InfiniteList,
   PILL_TABS_HEIGHT,
   QueryErrorFallback,
@@ -96,10 +97,11 @@ function SentNudgeListItem({
   const { t } = useTranslation('todo');
   const detailHref: Href = { pathname: '/nudges/[nudgeId]', params: { nudgeId: nudge.id } };
   const router = useRouter();
-  const openDetail = useSingleTap(() => router.navigate(detailHref));
+  const openDetail = useNavigationTap(() => router.navigate(detailHref));
   const receiverName = nudge.receiverName ?? nudge.receiverUserTag;
   const status = match(NudgeInteractionPolicy.getNudgeInteractionStatus(nudge))
-    .with('UNAVAILABLE', () => t('interaction.unavailable'))
+    // 할 일 자리의 글이 이미 까닭이라 상태를 덧붙이지 않는다
+    .with('UNAVAILABLE', () => null)
     .with('THANKED', () => t('interaction.thanked'))
     .with('COMPLETED', () => t('interaction.completed'))
     .with('REPLIED', () =>
@@ -120,7 +122,7 @@ function SentNudgeListItem({
           />
         }
         title={nudge.todoTitle ?? t('interaction.unavailableTodo')}
-        body={`${receiverName} · ${status}`}
+        body={status == null ? receiverName : `${receiverName} · ${status}`}
         createdAt={nudge.createdAt}
         onPress={openDetail}
       />
@@ -150,6 +152,15 @@ SentNudgeList.Error = SentNudgeListError;
 function SentNudgeListEmpty() {
   const { t } = useTranslation('notification');
 
-  return <Result offsetTop={PILL_TABS_HEIGHT} title={t('sentNudges.empty')} />;
+  const router = useRouter();
+  const openFriends = useNavigationTap(() => router.push('/friends'));
+
+  return (
+    <Result
+      offsetTop={PILL_TABS_HEIGHT}
+      title={t('sentNudges.empty')}
+      button={<Button onPress={openFriends}>{t('sentNudges.openFriends')}</Button>}
+    />
+  );
 }
 SentNudgeList.Empty = SentNudgeListEmpty;

@@ -33,6 +33,7 @@
     "action": "로그아웃",
     "confirmTitle": "로그아웃할까요?"
   },
+  "voiceNoteRemovalNotice": "이 휴대폰의 녹음과 요약이 지워져요",
   "withdraw": {
     "action": "탈퇴하기",
     "confirmTitle": "탈퇴할까요?",

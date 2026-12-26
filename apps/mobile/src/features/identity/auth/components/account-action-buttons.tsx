@@ -12,10 +12,12 @@ import {
   SettingsListGroup,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { compact } from 'es-toolkit';
 import { Separator } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
 import { useFormatLastRestorableDate } from '../hooks/use-format-last-restorable-date';
+import { useVoiceNoteRemovalNotice } from '../hooks/use-voice-note-removal-notice';
 import {
   useDeleteAccountMutationOptions,
   useLogoutMutationOptions,
@@ -30,12 +32,14 @@ export function AccountActionButtons(props: AccountActionButtonsProps) {
   const logout = useMutation(useLogoutMutationOptions());
   const deleteAccount = useMutation(useDeleteAccountMutationOptions());
   const formatLastRestorableDate = useFormatLastRestorableDate();
+  const getVoiceNoteRemovalNotice = useVoiceNoteRemovalNotice();
   const confirmBottomSheet = useConfirmBottomSheet();
   const isPending = logout.isPending || deleteAccount.isPending;
 
   const handleLogoutPress = async () => {
     const isConfirmed = await confirmBottomSheet.openAsync({
       title: t('logout.confirmTitle'),
+      description: getVoiceNoteRemovalNotice(user.id) ?? undefined,
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('logout.action'),
     });
@@ -52,9 +56,10 @@ export function AccountActionButtons(props: AccountActionButtonsProps) {
 
     await confirmBottomSheet.openAsync({
       title: t('withdraw.confirmTitle'),
-      description: t('withdraw.confirmDescription', {
-        date: formatLastRestorableDate(getNowInstant()),
-      }),
+      description: compact([
+        t('withdraw.confirmDescription', { date: formatLastRestorableDate(getNowInstant()) }),
+        getVoiceNoteRemovalNotice(user.id),
+      ]).join('\n'),
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('withdraw.confirmAction'),
       confirmVariant: 'danger',

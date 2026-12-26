@@ -33,11 +33,18 @@ import { type VoiceNote, VoiceNotePolicy } from '../../domains/voice-note.model'
 import { voicePlanIdSchema } from '../../domains/voice-plan.model';
 import { useCurrentVoiceNote } from '../../hooks/use-current-voice-note';
 import { usePlanApply } from '../../hooks/use-plan-apply';
+import { type AddedPlan, useUndoAddedPlan } from '../../hooks/use-undo-added-plan';
 import { useVoiceNoteDraftId } from '../../hooks/use-voice-note-params';
 import { planReviewFormSchema } from '../../schemas/plan-review-form.schema';
 import { PlanReview } from '../plan-review';
 
-export function VoiceNotePlanTodos() {
+interface VoiceNotePlanTodosProps {
+  /** 이 화면에서 방금 추가한 것. 있는 동안만 되돌릴 수 있다 */
+  added: AddedPlan | null;
+  onAdd: (added: AddedPlan) => void;
+}
+
+export function VoiceNotePlanTodos({ added, onAdd }: VoiceNotePlanTodosProps) {
   const { t } = useTranslation('voiceNote');
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
@@ -53,15 +60,14 @@ export function VoiceNotePlanTodos() {
   );
 
   return match(VoiceNotePolicy.getPlanStatus(note, timezone))
-    .with({ status: 'applied' }, () => <VoiceNotePlanTodos.Applied />)
-    .with({ status: 'no-todos' }, () => (
-      <Result placement="inline" title={t('result.noTodos')} testID="voice-note-no-todos" />
-    ))
+    .with({ status: 'applied' }, () => <VoiceNotePlanTodos.Applied added={added} />)
+    .with({ status: 'no-todos' }, () => <VoiceNotePlanTodos.Empty />)
     .with({ status: 'lost' }, () => (
       <Result
         pose="disconnected"
         placement="inline"
         title={t('result.planLost')}
+        description={t('result.planLostDescription')}
         testID="voice-note-plan-lost"
       />
     ))
@@ -71,15 +77,37 @@ export function VoiceNotePlanTodos() {
     )
     .with({ status: 'reviewable' }, ({ planDraft }) =>
       fallbackCategoryId == null ? (
-        <Result placement="inline" title={t('result.noTodos')} />
+        <VoiceNotePlanTodos.Empty />
       ) : (
-        <VoiceNotePlanTodos.Review planDraft={planDraft} fallbackCategoryId={fallbackCategoryId} />
+        <VoiceNotePlanTodos.Review
+          planDraft={planDraft}
+          fallbackCategoryId={fallbackCategoryId}
+          onAdd={onAdd}
+        />
       ),
     )
     .exhaustive();
 }
 
-interface VoiceNotePlanTodosReviewProps {
+/** 저장할 할 일이 없으면 직접 적는 자리로 보낸다 */
+function VoiceNotePlanTodosEmpty() {
+  const { t } = useTranslation('voiceNote');
+  const leave = useSingleTap(() =>
+    dismissToTab({ pathname: '/feed', params: { action: 'add-todo' } }),
+  );
+
+  return (
+    <Result
+      placement="inline"
+      title={t('result.noTodos')}
+      button={<Button onPress={leave}>{t('result.writeTodo')}</Button>}
+      testID="voice-note-no-todos"
+    />
+  );
+}
+VoiceNotePlanTodos.Empty = VoiceNotePlanTodosEmpty;
+
+interface VoiceNotePlanTodosReviewProps extends Pick<VoiceNotePlanTodosProps, 'onAdd'> {
   planDraft: PlanReviewDraft;
   fallbackCategoryId: number;
 }
@@ -88,6 +116,7 @@ interface VoiceNotePlanTodosReviewProps {
 function VoiceNotePlanTodosReview({
   planDraft,
   fallbackCategoryId,
+  onAdd,
 }: VoiceNotePlanTodosReviewProps) {
   const reportUnexpectedError = useReportUnexpectedError('voice');
   const accountId = useSuspenseMyAccountId();
@@ -129,8 +158,13 @@ function VoiceNotePlanTodosReview({
         ),
       markRefused: () => updateNote((note) => VoiceNotePolicy.withPlanApplyRefused(note)),
     },
-    onSaved: ({ todoCount }) =>
-      updateNote((note) => VoiceNotePolicy.withAppliedAt(note, getNowInstant(), todoCount)),
+    onSaved: ({ todos }) => {
+      onAdd({
+        todos,
+        planDraft: { omittedTodoCount: planDraft.omittedTodoCount, form: form.getValues() },
+      });
+      updateNote((note) => VoiceNotePolicy.withAppliedAt(note, getNowInstant(), todos.length));
+    },
   });
 
   useFormDraftAutosave(form.subscribe, {
@@ -232,12 +266,13 @@ function VoiceNotePlanTodosLoading() {
 }
 VoiceNotePlanTodos.Loading = VoiceNotePlanTodosLoading;
 
-function VoiceNotePlanTodosApplied() {
-  const { t } = useTranslation(['voiceNote', 'voicePlan']);
+function VoiceNotePlanTodosApplied({ added }: Pick<VoiceNotePlanTodosProps, 'added'>) {
+  const { t } = useTranslation(['voiceNote', 'voicePlan', 'common']);
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
   const todoCount = VoiceNotePolicy.findTodoCount(note);
   const leave = useSingleTap(() => dismissToTab('/feed'));
+  const { undo, isUndoing } = useUndoAddedPlan();
 
   return (
     <Result
@@ -248,7 +283,16 @@ function VoiceNotePlanTodosApplied() {
         // 메모만 저장했던 1.19.0까지의 녹음이다
         .with(0, () => t('result.noTodos'))
         .otherwise((count) => t('voicePlan:applied.todos', { count }))}
-      button={<Button onPress={leave}>{t('result.goToTodos')}</Button>}
+      button={
+        <VStack gap={4}>
+          <Button onPress={leave}>{t('result.goToTodos')}</Button>
+          {added != null && added.todos.length > 0 && (
+            <Button variant="tertiary" isLoading={isUndoing} onPress={() => undo(added)}>
+              {t('common:actions.undo')}
+            </Button>
+          )}
+        </VStack>
+      }
       testID="voice-note-applied"
     />
   );

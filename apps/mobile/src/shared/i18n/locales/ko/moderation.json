@@ -1,13 +1,6 @@
 {
   "fallbackName": "알 수 없는 사용자",
   "report": {
-    "caption": {
-      "PROFILE": "프로필 신고",
-      "TODO": "할 일 신고",
-      "COMMENT": "댓글 신고",
-      "NUDGE_MESSAGE": "콕 메시지 신고",
-      "CHEER_MESSAGE": "응원 메시지 신고"
-    },
     "title": "신고 사유를 선택해주세요",
     "reason": {
       "SPAM": "스팸·광고",

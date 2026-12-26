@@ -106,7 +106,7 @@ Expo Router 권장 방식을 따른다. 라우터 교체는 route 전체를 바�
 - 탭은 `NativeTabs`(`expo-router/native-tabs`)이고 탭마다 `Stack`을 둔다. 헤더는 네이티브 헤더만 쓰고 버튼은 `Stack.Toolbar`로 단다. 피드는 화면과 무관한 왼쪽 날씨 배지를 레이아웃의 `Stack.Screen`에, 화면이 그리는 오른쪽 알림 종(`NotificationBellToolbar`)은 화면에 둔다. 오른쪽 툴바는 화면마다 하나라 피드의 돋보기도 그 `children`으로 넣는다. 한쪽으로 모으면 레이아웃이 화면 params를 구독하거나 화면이 바뀔 때 배지가 다시 그려진다.
 - 탭 그룹은 `(todos)`·`(me)`이고 여러 탭에서 여는 화면은 shared routes `(me,todos)`에 한 번 둔다. 탭 안에서 연 화면은 누른 탭에 쌓이므로 호출부는 그룹 없는 경로로 연다. 구조, 링크·푸시가 어느 탭에 열리는지, 화면 더하는 법은 [아래](#탭과-함께-쓰는-화면)에 있다.
 - 조건이 있는 화면은 `Stack.Protected guard`로 막는다(인증 게이트, 푸시 온보딩, 관리자 화면).
-- 말로 메모(`voice-notes`) 스택은 `slide_from_bottom`이고 녹음을 실수로 잃지 않게 `gestureEnabled: false`다. 시스템 모달은 토스트·한도 안내를 가려 쓰지 않는다.
+- 녹음(`voice-notes`) 스택은 `slide_from_bottom`이고 녹음을 실수로 잃지 않게 `gestureEnabled: false`다. 시스템 모달은 토스트·한도 안내를 가려 쓰지 않는다.
 - `@react-navigation/*`를 직접 import하지 않는다. 테마와 `useHeaderHeight`도 `expo-router`·`expo-router/react-navigation`에서 가져온다.
 - 플랫폼 분기는 컴포넌트·스크린의 UI 모양에서만 `process.env.EXPO_OS`로 한다. `Platform.OS`는 lint가 막고, service·model·utils에는 플랫폼 분기를 두지 않는다.
 
@@ -190,7 +190,7 @@ app/(app)/(tabs)/
 - 미리보기는 행과 같은 Stack이나 탭 위 루트 Stack의 화면만 붙인다. 탭(`(tabs)`)이나 안쪽 Stack(`weather`)의 화면은 미리보기가 그 navigator에 화면을 미리 넣어 params가 남을 수 있어 탭으로만 연다. 알림함은 탭 위 상세(`/todo/[todoId]`·`/nudges/[nudgeId]`)만 미리본다(`findRootStackDetailHref`).
 - 끌기(재정렬) 모드의 행에는 Menu를 붙이지 않는다. 친구 목록은 평소에는 친구 피드(다른 탭)로 가는 Link + Menu(피드 보기·콕 찌르기·신고·차단)이고, 편집 모드에서는 Menu를 빼고 Link 안 누름을 꺼 바깥 행이 끌기를 받는다. 행 모양(바깥 누름·손잡이·내용 `LinearTransition`)은 두 모드에서 같게 둬 편집 전환 때 다시 그리지 않는다. iOS는 Menu가 있는 Link만 네이티브 감싸개를 써 Link 안쪽(`ListRow`)만 다시 그린다.
 - 내 할 일 행은 상세로 가는 행이 아니라 Link를 붙이지 않는다. 길게 누르기는 끌어서 순서 바꾸기, 탭은 하위 할 일 펼치기이고 상세는 댓글 버튼으로 연다.
-- 탭으로 여는 길은 두 가지다. ① 열 때 함께 할 일(읽음·추적·고르기)이 있거나 탭이 상황마다 다른 행은 행 `onPress`(`useSingleTap`)가 열고 Link의 `onPress`는 `event.preventDefault()`다(알림 `NotificationListRow.Link`, 친구 할 일). ② 그 밖은 Link가 `navigate`로 연다(친구, 녹음, 성취, 리포트). `navigate`는 맨 위가 같은 화면이면 새로 쌓지 않아 연타에도 한 번이고, 행 안 버튼·`Link.MenuAction`도 같은 동사(`useSingleTap(router.navigate)`)로 연다. 어느 쪽이든 미리보기를 눌러 가는 이동은 Link가 맡는다. expo-router 58은 미리보기 탭 콜백을 공개하지 않아 이 길은 행 `onPress`를 거치지 않는다.
+- 탭으로 여는 길은 두 가지다. ① 열 때 함께 할 일(읽음·추적·고르기)이 있거나 탭이 상황마다 다른 행은 행 `onPress`(`useNavigationTap`)가 열고 Link의 `onPress`는 `event.preventDefault()`다(알림 `NotificationListRow.Link`, 친구 할 일). ② 그 밖은 Link의 `onPress`가 막고 `useNavigationTap(router.navigate)`로 연다(녹음, 리포트). 두 줄을 잇달아 눌러도 한 화면에서는 처음 하나만 열리고, 행 안 버튼·`Link.MenuAction`도 같은 함수로 연다. 어느 줄이든 같은 화면으로 가는 행(친구 → 피드)은 Link가 바로 연다. 어느 쪽이든 미리보기를 눌러 가는 이동은 Link가 맡는다. expo-router 58은 미리보기 탭 콜백을 공개하지 않아 이 길은 행 `onPress`를 거치지 않는다.
 - 그래서 알림 행은 읽은 알림이고 게이트(프리미엄 안내 등)가 없을 때만 Link다. 안 읽은 알림을 미리보기로 열면 읽음이 빠지고, 게이트가 있으면 미리보기로 건너뛴다. 남는 빈틈은 미리보기로 연 읽은 알림의 `notification_center_opened` 추적뿐이다.
 - `Link.Preview`·`Link.Menu`는 iOS에서만 그려진다. 녹음 줄의 삭제는 행의 `accessibilityActions`로 플랫폼과 상관없이 스크린리더에 두고, Android 손가락 길은 줄 끝의 ⋯ 메뉴다(새 길게 누르기 메뉴를 만들지 않는다). 길게 누르기로 하는 동작(받은 응원 신고, 댓글 메뉴)은 행 `onLongPress`로 남기고 `accessibilityActions`도 함께 둔다.
 - 두 번 탭, Preview, Menu는 RNTL을 통과한 뒤 기기에서 확인한다([testing](../testing.md)). Jest의 `expo-router` 목은 `Link`를 행 `onPress` → Link `onPress` → 막지 않았으면 `router.navigate` 순서로 흉내 낸다. `Link.Preview`(`testID="link-preview"`)·`Link.Menu`·`Link.MenuAction`(`menuitem` 버튼)은 실제처럼 iOS에서만 그린다.

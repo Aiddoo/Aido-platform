@@ -9,7 +9,7 @@
 <ListRow
   onPress={open}
   contents={<ListRow.Texts type="2RowTypeA" top={title} bottom={description} />}
-  right={<ArrowRightIcon colorClassName="text-gray-5" />}
+  right={<ArrowRightIcon colorClassName="text-muted" />}
 />
 ```
 

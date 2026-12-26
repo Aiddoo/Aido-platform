@@ -38,6 +38,9 @@ const textStyleByProps = {
 const LEGACY_TOKEN =
   /(?<=^|[\s:])(?:(?:bg|text|border(?:-[trblxyse])?|accent|fill|stroke|outline|from|via|to)-(?:gray-\d+|main|white|error(?:-light)?|highlight|secondary|success|warning(?:-text)?|fish|apple-button-dark)|rounded(?:-[trblse]{1,2})?-(?:sm|md|lg|xl|2xl|4xl)|text-t1|text-input-\w+)(?![\w-])/u;
 
+// 토큰이 라이트·다크 값을 함께 갖는다. 짝을 따로 적으면 한쪽만 고쳐진다
+const DARK_VARIANT = /(?<=^|\s)(?:[\w-]+:)*dark:[\w[-]\S*/u;
+
 const noLegacyToken = {
   meta: { type: 'problem' },
   createOnce(context) {
@@ -46,7 +49,14 @@ const noLegacyToken = {
       if (token != null) {
         context.report({
           node,
-          message: `${token}은 2.0.0에서 없애는 이름입니다. apps/mobile/docs/design-tokens.md의 "옛 이름" 표에서 새 이름을 고르세요.`,
+          message: `${token}은 2.0.0에서 없앤 이름입니다. apps/mobile/docs/design-tokens.md의 표에서 고르세요.`,
+        });
+      }
+      const darkClass = DARK_VARIANT.exec(text)?.[0];
+      if (darkClass != null) {
+        context.report({
+          node,
+          message: `${darkClass}: 다크 색은 global.css의 토큰이 정합니다. dark: 짝을 쓰지 마세요.`,
         });
       }
     }

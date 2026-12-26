@@ -3,13 +3,12 @@ import { useTrack } from '@src/shared/analytics';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
   Grid,
-  GridItem,
   HStack,
   Image,
   Meter,
@@ -44,8 +43,7 @@ export function CatBadgeList() {
   const nearest = CatBadgePolicy.findNearest(badges);
   const metCount = CatBadgePolicy.getAchievedIds(badges).length;
 
-  // 시트를 여는 이동은 어느 고양이든 한 번만 쌓이게 목록이 가드 하나를 갖는다
-  const openCatBadge = useSingleTap((badge: CatBadge) => {
+  const openCatBadge = useNavigationTap((badge: CatBadge) => {
     trackEvent('cat_badge_tapped', {
       cat_badge_id: badge.id,
       is_met: CatBadgePolicy.isAchieved(badge),
@@ -81,9 +79,9 @@ export function CatBadgeList() {
 
       <Grid columns={COLUMN_COUNT} gap={8}>
         {badges.map((badge) => (
-          <GridItem key={badge.id}>
+          <Grid.Item key={badge.id}>
             <CatBadgeList.Item badge={badge} onPress={() => openCatBadge(badge)} />
-          </GridItem>
+          </Grid.Item>
         ))}
       </Grid>
     </Surface>
@@ -198,13 +196,13 @@ function CatBadgeListLoading() {
       </HStack>
       <Grid columns={COLUMN_COUNT} gap={8}>
         {range(LOADING_ITEM_COUNT).map((index) => (
-          <GridItem key={index}>
+          <Grid.Item key={index}>
             <VStack align="center" gap={4} className="px-1 py-2">
               <Skeleton className="aspect-square w-full max-w-26 rounded-full" />
               <TextSkeleton size="b4" className="w-16" />
               <TextSkeleton size="e1" className="w-10" />
             </VStack>
-          </GridItem>
+          </Grid.Item>
         ))}
       </Grid>
     </Surface>

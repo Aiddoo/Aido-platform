@@ -4,7 +4,7 @@ import { UserPolicy } from '@src/features/identity/user/domains/user.model';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
 import { useStoredValueStorage } from '@src/shared/storage/use-stored-value';
@@ -137,7 +137,7 @@ function KeepPremium() {
   const { t } = useTranslation('invite');
   const { data: me } = useSuspenseQuery(useGetMeQueryOptions());
   const router = useRouter();
-  const navigate = useSingleTap(router.navigate);
+  const navigate = useNavigationTap(router.navigate);
 
   return (
     <VStack gap={12}>

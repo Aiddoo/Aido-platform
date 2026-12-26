@@ -26,7 +26,8 @@ export interface BriefingRow {
   condition: WeatherCondition;
   /** 비·눈과 겹치면 강수 확률, 아니면 기온 */
   value: string;
-  isWet: boolean;
+  /** 값이 피할 날씨를 말하면 그 날씨. 숫자의 색이 따른다 */
+  hazard: 'wet' | 'heat' | null;
 }
 
 /** 날씨에 맞춰 제안하는 할 일의 계기. Analytics 값으로도 쓴다. */
@@ -95,7 +96,7 @@ export function getBriefingView(briefing: WeatherBriefing, deps: BriefingViewPor
             isAdviceShown: false,
             condition: toPrecipitationCondition(todo.hour.precipitationType),
             value: chance(todo),
-            isWet: true,
+            hazard: 'wet',
           };
         }),
         // 옮길 시각이 없으면 시트를 열어도 고를 것이 없다
@@ -111,7 +112,7 @@ export function getBriefingView(briefing: WeatherBriefing, deps: BriefingViewPor
         isAdviceShown: true,
         condition: 'THUNDERSTORMS',
         value: chance(todo),
-        isWet: true,
+        hazard: 'wet',
       })),
       action: reschedule({ key: 'briefing.stormy.action' }),
     }))
@@ -124,7 +125,7 @@ export function getBriefingView(briefing: WeatherBriefing, deps: BriefingViewPor
         isAdviceShown: true,
         condition: 'SNOW',
         value: chance(todo),
-        isWet: true,
+        hazard: 'wet',
       })),
       action: null,
     }))
@@ -150,7 +151,7 @@ export function getBriefingView(briefing: WeatherBriefing, deps: BriefingViewPor
           isAdviceShown: false,
           condition: 'CLEAR',
           value: formatTemperature(todo.hour.apparentTemperature),
-          isWet: false,
+          hazard: 'heat',
         };
       }),
       action: reschedule({ key: 'briefing.hot.action' }),
@@ -189,28 +190,39 @@ export function getBriefingView(briefing: WeatherBriefing, deps: BriefingViewPor
           .with({ isTomorrow: true }, () => ({
             key: isSnow ? 'briefing.rainLater.tomorrowSnowBody' : 'briefing.rainLater.tomorrowBody',
           }))
-          // 줄마다 비 오기 전인 것이 보여 할 일이 없을 때만 적는다
+          // 줄마다 비·눈 오기 전인 것이 보여 할 일이 없을 때만 적는다
           .with({ hasTodos: true }, () => null)
           .with({ hasTodos: false }, () => ({ key: 'briefing.rainLater.todayBody' }))
           .exhaustive(),
         rows: todos.map((todo): BriefingRow => ({
           todo,
           advice: {
-            key: isTomorrow
-              ? 'briefing.rainLater.beforeTomorrowRain'
-              : 'briefing.rainLater.beforeRain',
+            key: match({ isTomorrow, isSnow })
+              .returnType<BriefingCopy['key']>()
+              .with(
+                { isTomorrow: true, isSnow: true },
+                () => 'briefing.rainLater.beforeTomorrowSnow',
+              )
+              .with({ isTomorrow: true }, () => 'briefing.rainLater.beforeTomorrowRain')
+              .with({ isSnow: true }, () => 'briefing.rainLater.beforeSnow')
+              .with({ isTomorrow: false }, () => 'briefing.rainLater.beforeRain')
+              .exhaustive(),
           },
           isAdviceShown: false,
           condition: todo.hour.condition,
           value: formatTemperature(todo.hour.temperature),
-          isWet: false,
+          hazard: null,
         })),
         action: isTomorrow
           ? {
               kind: 'suggestTodo',
               reason: 'rain_later',
-              label: { key: 'briefing.rainLater.action' },
-              title: { key: 'briefing.rainLater.suggestion' },
+              label: {
+                key: isSnow ? 'briefing.rainLater.snowAction' : 'briefing.rainLater.action',
+              },
+              title: {
+                key: isSnow ? 'briefing.rainLater.snowSuggestion' : 'briefing.rainLater.suggestion',
+              },
               scheduledAt: null,
             }
           : null,
@@ -229,7 +241,7 @@ export function getBriefingView(briefing: WeatherBriefing, deps: BriefingViewPor
         isAdviceShown: false,
         condition: todo.hour.condition,
         value: formatTemperature(todo.hour.temperature),
-        isWet: false,
+        hazard: null,
       })),
       action:
         suggestedStartAt == null
@@ -269,7 +281,7 @@ export function getBriefingView(briefing: WeatherBriefing, deps: BriefingViewPor
         isAdviceShown: false,
         condition: todo.hour.condition,
         value: formatTemperature(todo.hour.temperature),
-        isWet: false,
+        hazard: null,
       })),
       action: null,
     }))

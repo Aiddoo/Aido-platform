@@ -24,7 +24,7 @@ import { ThanksSummaryRow } from '@src/features/social/nudge/components/thanks-s
 import { TodoNudgeButton } from '@src/features/social/nudge/components/todo-nudge-button';
 import { selectCanThank } from '@src/features/social/nudge/queries/todo-nudge.queries';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
@@ -217,7 +217,7 @@ function SubTodoChecklist() {
         />
         <YarnBall color={color} />
         <HStack gap={10} align="center" style={{ height: YARN_BALL.rowHeightPt }}>
-          <Meter value={completed} maximum={total} size="md" className="flex-1" />
+          <Meter value={completed} maximum={total} size="md" color={color} className="flex-1" />
           <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
             {completed}/{total}
           </Text>
@@ -372,7 +372,7 @@ function Thanks() {
     select: selectCanThank,
   });
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
 
   if (!canThank) {
     return null;

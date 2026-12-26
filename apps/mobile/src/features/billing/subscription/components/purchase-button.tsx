@@ -32,8 +32,20 @@ interface PurchaseButtonProps {
 
 export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
   const { t } = useTranslation('subscription');
-  const purchase = useMutation(usePurchaseMutationOptions());
+  const purchaseMutationOptions = usePurchaseMutationOptions();
   const offerPurchaseInquiry = useOfferPurchaseInquiry();
+  const purchase = useMutation({
+    ...purchaseMutationOptions,
+    // 결제가 끝나면 이 버튼이 구독자 화면에 자리를 내준다. mutate 콜백은 그때 불리지 않아 mutation 단계에서 잇는다
+    onSuccess: (result, plan, ...rest) => {
+      purchaseMutationOptions.onSuccess?.(result, plan, ...rest);
+      onPurchased({ plan, isUpgradeFromReward: result.isUpgradeFromReward });
+    },
+    onError: (error, ...rest) => {
+      purchaseMutationOptions.onError?.(error, ...rest);
+      offerPurchaseInquiry(error);
+    },
+  });
   const isOnline = useIsOnline();
   const { selectedPlan, isPlanLoading, isPlanFetching, refetchPlans } = useSelectedPlan();
   const freeTrial = selectedPlan?.freeTrial ?? null;
@@ -43,11 +55,7 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
     if (selectedPlan == null || purchase.isPending) {
       return;
     }
-    purchase.mutate(selectedPlan, {
-      onSuccess: ({ isUpgradeFromReward }) =>
-        onPurchased({ plan: selectedPlan, isUpgradeFromReward }),
-      onError: offerPurchaseInquiry,
-    });
+    purchase.mutate(selectedPlan);
   });
 
   // 살 상품이 없으면 눌러도 소용없는 구독 버튼 대신 상품을 다시 받는다. 오프라인은 연결되면 저절로 이어진다

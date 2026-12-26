@@ -7,7 +7,7 @@ import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo
 import { formatHHmmTime } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -48,7 +48,7 @@ export function TodoFacts() {
   const dateFormatContext = useDateFormatContext();
   const { timezone } = dateFormatContext;
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const [{ data: facts }, { data: preference }] = useSuspenseQueries({
     queries: [
       {

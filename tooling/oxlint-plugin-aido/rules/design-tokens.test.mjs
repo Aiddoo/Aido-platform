@@ -29,10 +29,16 @@ tester.run('no-legacy-token', rules['no-legacy-token'], {
     '<Text className="text-on-sky/60" />',
     "const label = 'gray-1';",
     "const route = 'plan-main';",
+    "const label = t('theme.dark');",
+    "const ids = 'light: a, dark: b';",
   ],
   invalid: [
     { code: '<Box className="bg-gray-1" />', errors: [{ message: /^bg-gray-1은 /u }] },
-    { code: '<Box className="flex-1 dark:bg-main/20" />', errors: 1 },
+    { code: '<Box className="flex-1 dark:bg-main/20" />', errors: 2 },
+    {
+      code: '<Box className="bg-surface dark:bg-default" />',
+      errors: [{ message: /^dark:bg-default: /u }],
+    },
     { code: '<Box className="rounded-t-2xl" />', errors: 1 },
     { code: '<Icon colorClassName="text-white" />', errors: 1 },
     { code: "const color = useResolvedColor('text-error');", errors: 1 },

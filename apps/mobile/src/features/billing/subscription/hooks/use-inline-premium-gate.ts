@@ -1,5 +1,5 @@
 import { useTrackView } from '@src/shared/analytics';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { type Href, useRouter } from 'expo-router';
 
 import type { EntitlementGateSurface } from '../constants/subscription.events';
@@ -28,5 +28,5 @@ export function useInlinePremiumGate(
   });
 
   // 결제 화면을 한 번 여는 누름은 지표도 한 번만 남긴다
-  return useSingleTap(() => openPaywall(feature, 'inline'));
+  return useNavigationTap(() => openPaywall(feature, 'inline'));
 }

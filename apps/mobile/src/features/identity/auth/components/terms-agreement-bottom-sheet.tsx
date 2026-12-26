@@ -93,13 +93,13 @@ export function TermsAgreementBottomSheet({
               label={t('terms.termsOfService')}
               isSelected={termsAgreed}
               onSelectedChange={(isSelected) => onChange({ ...value, termsAgreed: isSelected })}
-              onPressLink={() => openUrl(getLegalUrl('terms', resolvedLanguage))}
+              onLinkPress={() => openUrl(getLegalUrl('terms', resolvedLanguage))}
             />
             <TermsAgreementBottomSheet.Item
               label={t('terms.privacyPolicy')}
               isSelected={privacyAgreed}
               onSelectedChange={(isSelected) => onChange({ ...value, privacyAgreed: isSelected })}
-              onPressLink={() => openUrl(getLegalUrl('privacy', resolvedLanguage))}
+              onLinkPress={() => openUrl(getLegalUrl('privacy', resolvedLanguage))}
             />
           </VStack>
 
@@ -132,10 +132,10 @@ export function TermsAgreementBottomSheet({
 
 interface TermsAgreementItemProps extends Omit<ComponentProps<typeof ControlField>, 'children'> {
   label: string;
-  onPressLink?: () => void;
+  onLinkPress?: () => void;
 }
 
-function TermsAgreementBottomSheetItem({ label, onPressLink, ...props }: TermsAgreementItemProps) {
+function TermsAgreementBottomSheetItem({ label, onLinkPress, ...props }: TermsAgreementItemProps) {
   const fontScaledSize = useFontScaledSize();
 
   return (
@@ -147,7 +147,7 @@ function TermsAgreementBottomSheetItem({ label, onPressLink, ...props }: TermsAg
         <Text size="b4" className="shrink">
           {label}
         </Text>
-        {onPressLink && (
+        {onLinkPress && (
           <IconButton
             accessibilityLabel={label}
             icon={
@@ -159,7 +159,7 @@ function TermsAgreementBottomSheetItem({ label, onPressLink, ...props }: TermsAg
             }
             className="size-4 min-h-0 min-w-0"
             hitSlop={LINK_HIT_SLOP}
-            onPress={onPressLink}
+            onPress={onLinkPress}
           />
         )}
       </HStack>

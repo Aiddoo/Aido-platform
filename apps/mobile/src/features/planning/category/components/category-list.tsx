@@ -1,12 +1,12 @@
 import { ReorderCoachmark } from '@src/features/device/coachmark/components/reorder-coachmark';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import {
   type MovedPosition,
   type MoveOffset,
   useReorderableList,
 } from '@src/shared/hooks/use-reorderable-list';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
@@ -101,7 +101,7 @@ function CategoryListItem({ category, isFirst, isLast, onMove }: CategoryListIte
   const { t } = useTranslation('settings');
   const fontScaledSize = useFontScaledSize();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const drag = useReorderableDrag();
   const isHeld = useIsActive();
   const moveActions = useMoveItemActions({ id: category.id, isFirst, isLast, onMove });

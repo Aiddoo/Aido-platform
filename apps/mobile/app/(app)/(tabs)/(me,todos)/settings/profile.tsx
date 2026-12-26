@@ -1,7 +1,7 @@
 import { LinkedAccountCountValue } from '@src/features/identity/auth/components/linked-account-count-value';
 import { AccountSettingsList } from '@src/features/identity/user/components/account-settings-list';
 import { ProfileHeader } from '@src/features/identity/user/components/profile-header';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   LinkDuoIcon,
@@ -14,7 +14,7 @@ import { Suspense } from 'react';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const pushOnce = useSingleTap(router.push);
+  const pushOnce = useNavigationTap(router.push);
   const { t } = useTranslation('settings');
 
   return (

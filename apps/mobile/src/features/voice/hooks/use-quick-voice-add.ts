@@ -5,8 +5,8 @@ import {
 } from '@src/bootstrap/providers/di-context';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
-import type { TodoDeletionTarget } from '@src/features/planning/todo/domains/todo-deletion.model';
-import { type Todo, TodoPolicy } from '@src/features/planning/todo/domains/todo.model';
+import { createUndoTarget } from '@src/features/planning/todo/domains/todo-deletion.model';
+import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { TODO_MUTATION_KEYS } from '@src/features/planning/todo/queries/todo-mutation-keys';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
@@ -227,7 +227,7 @@ function useUndoRequest({ state, send, draft }: UseAddRequestOptions) {
   );
 
   const undo = useEffectEvent(async (todos: readonly Todo[]) => {
-    const isDeleted = await todoDeletionSession.deleteNow(todos.map(toDeletionTarget));
+    const isDeleted = await todoDeletionSession.deleteNow(todos.map(createUndoTarget));
     if (!isDeleted) {
       send({ type: 'undo-failed' });
       return;
@@ -247,10 +247,4 @@ function useUndoRequest({ state, send, draft }: UseAddRequestOptions) {
       undo(addedTodos);
     }
   }, [isUndoing, addedTodos]);
-}
-
-function toDeletionTarget(todo: Todo): TodoDeletionTarget {
-  return TodoPolicy.isRecurringTodo(todo)
-    ? { kind: 'todo', todo, scope: 'ALL' }
-    : { kind: 'todo', todo };
 }

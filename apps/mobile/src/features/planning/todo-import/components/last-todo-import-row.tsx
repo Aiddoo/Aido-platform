@@ -2,7 +2,7 @@ import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { useStoredValue } from '@src/shared/storage/use-stored-value';
@@ -58,7 +58,7 @@ function LastTodoImportRowContents({ importId, onExpired, ...props }: ContentsPr
   const todayKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const { data: todoImport } = useSuspenseQuery(useGetTodoImportQueryOptions({ importId }));
   // 처리 중인 가져오기는 끝나는 것을 기다리는 조회가 같은 기억을 쓰므로 끝난 뒤에만 지운다
   const isExpired =

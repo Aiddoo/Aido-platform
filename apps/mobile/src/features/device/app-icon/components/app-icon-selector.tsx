@@ -122,7 +122,7 @@ function AppIconThumbnail({ source, isLocked }: AppIconThumbnailProps) {
         style={{ width: size, height: size }}
       />
       {isLocked && (
-        <Box className="absolute -top-1 -right-1 size-[18px] items-center justify-center rounded-full border border-surface bg-foreground dark:bg-default">
+        <Box className="absolute -top-1 -right-1 size-[18px] items-center justify-center rounded-full border border-surface bg-crown-badge">
           <CrownFilledIcon
             width={fontScaledSize(LOCK_BADGE_ICON_SIZE)}
             height={fontScaledSize(LOCK_BADGE_ICON_SIZE)}

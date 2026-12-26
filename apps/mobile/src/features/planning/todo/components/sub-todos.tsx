@@ -1,6 +1,6 @@
 import type { DateKey } from '@src/shared/date/date-key';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useReorderableList } from '@src/shared/hooks/use-reorderable-list';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { NestedReorderableList } from 'react-native-reorderable-list';
@@ -20,7 +20,7 @@ interface SubTodosProps {
 /** 펼친 할 일의 하위 할 일. 펼칠 때만 그려 접힌 줄은 저장과 끌기를 준비하지 않는다 */
 export function SubTodos({ todo, date }: SubTodosProps) {
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   // `useMutation`이 주는 객체는 렌더마다 새것이라 통째로 쓰면 옮기는 함수를 받는 모든 줄이 다시 그려진다
   const {
     mutate: reorderSubTodos,

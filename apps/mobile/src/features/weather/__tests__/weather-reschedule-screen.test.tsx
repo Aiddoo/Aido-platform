@@ -206,6 +206,24 @@ describe('WeatherRescheduleSheetRoute', () => {
       expect(screen.getAllByRole('radio', { name: '오후 7:00, 체감 7°' })).toHaveLength(2);
     });
 
+    it('지금 브리핑이 낙뢰를 알리면 낙뢰를 피하는 시트로 연다', async () => {
+      // Given
+      const report = createRainyReportDto({
+        headline: {
+          kind: 'todoWet',
+          hazard: 'storm',
+          precipitationChance: 70,
+          window: { startsAt: '2026-11-02T07:00:00.000Z', endsAt: '2026-11-02T09:00:00.000Z' },
+        },
+      });
+
+      // When
+      await openSheet({ link: 'todoIds=7,8&reason=rain', report });
+
+      // Then
+      expect(await screen.findByText('낙뢰 피해서 시간 옮기기')).toBeOnTheScreen();
+    });
+
     it('완료한 할 일은 옮길 목록에서 뺀다', async () => {
       // When
       await openSheet({

@@ -147,6 +147,7 @@
   "options": {
     "title": "이렇게 가져올게요",
     "includeTime": "시간도 가져오기",
+    "includeTimeDescription": "끄면 날짜만 가져와서 시간 알림이 오지 않아요",
     "shareWithFriends": "친구에게 공개",
     "disclosure": "제목·날짜·시간만 아이두에 저장해요",
     "import": "가져오기",

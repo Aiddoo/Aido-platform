@@ -301,6 +301,7 @@ describe('NudgeDetailRoute', () => {
         name: FRIEND.name,
         targetType: 'NUDGE_MESSAGE',
         targetId: String(NUDGE_ID),
+        content: '힘내!',
       },
     });
   });

@@ -80,7 +80,7 @@ function ReorderCoachmarkAlert({
         <InfoIcon
           width={fontScaledSize(16)}
           height={fontScaledSize(16)}
-          colorClassName="text-main"
+          colorClassName="text-accent"
         />
       }
       description={t(`reorderCoachmark.${kind}`)}

@@ -11,19 +11,19 @@ export type OverlayAsyncRender<T> = (
   props: OverlayRenderBaseProps & { close: (value: T) => void },
 ) => ReactNode;
 
-interface OverlayItemProps<T> {
+interface OverlayPresenterProps<T> {
   render: OverlayAsyncRender<T>;
   onUnmount: () => void;
   onResolve: (value: T) => void;
   dismissedValue: T;
 }
 
-export function OverlayItem<T>({
+export function OverlayPresenter<T>({
   render,
   onUnmount,
   onResolve,
   dismissedValue,
-}: OverlayItemProps<T>) {
+}: OverlayPresenterProps<T>) {
   const [isOpen, setIsOpen] = useState(true);
 
   const close = (value: T) => {

@@ -180,6 +180,7 @@ tester.run('prop-name', rules['prop-name'], {
     // Props 밖의 칸과 글자를 바꾸는 콜백은 heroui 상태 이름이 아니다
     'interface CalendarSource { id: string; selected: boolean }',
     'interface TodoSearchProps { value: string; onValueChange: (value: string) => void }',
+    'interface CardProps { onPress: () => void; onPressIn: () => void; onLinkPress: () => void }',
   ],
   invalid: [
     { code: 'type Props = { icon: StyledIcon };', errors: 1 },
@@ -194,6 +195,10 @@ tester.run('prop-name', rules['prop-name'], {
       errors: [{ message: /isDisabled/ }],
     },
     { code: 'interface HintProps { visible: boolean }', errors: [{ message: /isOpen/ }] },
+    {
+      code: 'interface TermsProps { onPressLink: () => void }',
+      errors: [{ message: /onLinkPress/ }],
+    },
   ],
 });
 

@@ -1,6 +1,6 @@
 import { NudgeAvailabilityPolicy } from '@src/shared/domains/nudge-availability.model';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   HStack,
@@ -33,7 +33,7 @@ export function InvitedFriendSummary() {
   );
   const now = useMinuteNow();
   const router = useRouter();
-  const openInvitedFriends = useSingleTap(() =>
+  const openInvitedFriends = useNavigationTap(() =>
     router.push({
       pathname: '/friends/invite/invitees',
       params: { view: 'all' satisfies InvitedFriendsView },

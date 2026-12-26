@@ -50,7 +50,7 @@ function AdaptivePaneLayout({ primary, secondary }: AdaptivePaneProps) {
       </Pane>
       {isSplit &&
         (fold == null ? (
-          <Box className="w-px bg-gray-2" />
+          <Box className="w-px bg-separator" />
         ) : (
           <Box style={{ width: fold.frame.width }} />
         ))}

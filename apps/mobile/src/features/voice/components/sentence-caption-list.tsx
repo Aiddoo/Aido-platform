@@ -28,7 +28,7 @@ interface SentenceCaptionListProps {
   interimText?: string;
   isLive?: boolean;
   activeSentenceIndex?: number;
-  onPressSentence?: (sentence: VoiceNoteSentence) => void;
+  onSentencePress?: (sentence: VoiceNoteSentence) => void;
   contentBottomInset?: number;
   className?: string;
 }
@@ -38,7 +38,7 @@ export function SentenceCaptionList({
   interimText,
   isLive = false,
   activeSentenceIndex,
-  onPressSentence,
+  onSentencePress,
   contentBottomInset = 0,
   className,
 }: SentenceCaptionListProps) {
@@ -93,7 +93,7 @@ export function SentenceCaptionList({
                 <SentenceCaptionList.Card
                   sentence={sentence}
                   isSelected={index === activeSentenceIndex}
-                  onPress={onPressSentence == null ? undefined : () => onPressSentence(sentence)}
+                  onPress={onSentencePress == null ? undefined : () => onSentencePress(sentence)}
                 />
               ))
               .with({ type: 'interim' }, ({ text }) => (

@@ -160,6 +160,7 @@
   "options": {
     "title": "Here's what we'll import",
     "includeTime": "Include times",
+    "includeTimeDescription": "Turn this off to bring in dates only. You won't get time reminders",
     "shareWithFriends": "Share with friends",
     "disclosure": "Aido saves only the title, date, and time",
     "import": "Import",

@@ -109,7 +109,15 @@ SuggestionStatus.NoPatternFound = SuggestionStatusNoPatternFound;
 
 function SuggestionStatusUnavailableToday() {
   const { t } = useTranslation('ai');
-  return <SuggestionStatus.NextAnalysis title={t('suggestions.status.unavailableToday')} />;
+  const leaveToFeed = useSingleTap(() => dismissToTab('/feed'));
+
+  return (
+    <SuggestionStatus.NextAnalysis title={t('suggestions.status.unavailableToday')}>
+      <Button size="sm" onPress={leaveToFeed}>
+        {t('suggestions.status.goToTodos')}
+      </Button>
+    </SuggestionStatus.NextAnalysis>
+  );
 }
 SuggestionStatus.UnavailableToday = SuggestionStatusUnavailableToday;
 

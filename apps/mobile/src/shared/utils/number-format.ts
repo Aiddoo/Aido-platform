@@ -6,9 +6,16 @@ import { match } from 'ts-pattern';
 /** 이보다 크면 자릿수가 계속 늘어 옆 요소를 밀어낸다 */
 export const COUNT_BADGE_MAX = 99;
 
+/** 할 일 개수를 세어 보이는 곳(하루, 카테고리, 리포트)이 함께 쓴다. 넘으면 "999+"라 옆 글자가 밀리지 않는다 */
+const TODO_COUNT_MAX = 999;
+
 /** 최대를 넘으면 "99+"처럼 접어, 숫자가 아무리 커져도 폭이 정해진 글자를 넘지 않는다 */
 export function formatCappedCount(count: number, max: number = COUNT_BADGE_MAX): string {
   return count > max ? `${max}+` : `${count}`;
+}
+
+export function formatTodoCount(count: number): string {
+  return formatCappedCount(count, TODO_COUNT_MAX);
 }
 
 const ONE_DECIMAL = 10;

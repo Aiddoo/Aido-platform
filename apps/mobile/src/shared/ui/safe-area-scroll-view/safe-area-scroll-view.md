@@ -5,7 +5,7 @@
 ```tsx
 import { SafeAreaScrollView } from '@src/shared/ui';
 
-<SafeAreaScrollView className="flex-1 bg-white">
+<SafeAreaScrollView className="flex-1 bg-background">
   <ReadableContent className="px-4 pb-4 pt-5">{children}</ReadableContent>
 </SafeAreaScrollView>;
 ```

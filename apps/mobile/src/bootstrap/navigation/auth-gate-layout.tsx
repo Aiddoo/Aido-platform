@@ -59,7 +59,7 @@ export function AuthGateLayout() {
   const isRestoring = useIsRestoring();
   const { resolvedTheme } = useAppTheme();
   const entry = usePushNotificationEntry();
-  const { backgroundColor } = useResolveClassNames('bg-white');
+  const { backgroundColor } = useResolveClassNames('bg-background');
   const isAuthenticated = status === 'authenticated';
   // `locked`(키체인 잠김)는 미인증이 아니라 "아직 모름"이다 — 로그인 화면으로 내려보내지 않는다.
   // 저장한 조회 캐시를 복원하는 동안에도 기다려야 화면의 Suspense 조회가 복원과 겹쳐 새로 요청하지 않는다.

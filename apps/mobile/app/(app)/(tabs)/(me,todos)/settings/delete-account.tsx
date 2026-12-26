@@ -5,8 +5,10 @@ import {
   PASSWORD_MISMATCH_FIELD_ERROR,
 } from '@src/features/identity/auth/domains/auth.error';
 import { useFormatLastRestorableDate } from '@src/features/identity/auth/hooks/use-format-last-restorable-date';
+import { useVoiceNoteRemovalNotice } from '@src/features/identity/auth/hooks/use-voice-note-removal-notice';
 import { useDeleteAccountMutationOptions } from '@src/features/identity/auth/queries/auth.mutations';
 import { deleteAccountFormSchema } from '@src/features/identity/auth/schemas/delete-account-form.schema';
+import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
@@ -24,6 +26,7 @@ import {
   useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
+import { compact } from 'es-toolkit';
 import { Stack } from 'expo-router';
 import { Controller, FormState, useForm } from 'react-hook-form';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -32,7 +35,9 @@ export default function DeleteAccountScreen() {
   const { t } = useTranslation(['auth', 'settings', 'common']);
   const dismissKeyboard = useDismissKeyboard();
   const confirmBottomSheet = useConfirmBottomSheet();
+  const accountId = useSuspenseMyAccountId();
   const formatLastRestorableDate = useFormatLastRestorableDate();
+  const getVoiceNoteRemovalNotice = useVoiceNoteRemovalNotice();
   const now = useMinuteNow();
   const deleteAccount = useMutation(useDeleteAccountMutationOptions());
   const form = useForm({
@@ -45,9 +50,10 @@ export default function DeleteAccountScreen() {
     dismissKeyboard();
     await confirmBottomSheet.openAsync({
       title: t('deleteAccount.dialogTitle'),
-      description: t('deleteAccount.dialogMessage', {
-        date: formatLastRestorableDate(getNowInstant()),
-      }),
+      description: compact([
+        t('deleteAccount.dialogMessage', { date: formatLastRestorableDate(getNowInstant()) }),
+        getVoiceNoteRemovalNotice(accountId),
+      ]).join('\n'),
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('deleteAccount.confirm'),
       confirmVariant: 'danger',
