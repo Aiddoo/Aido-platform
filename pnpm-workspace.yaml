@@ -237,3 +237,4 @@ patchedDependencies:
   expo@59.0.7: patches/expo@59.0.7.patch
   react-native-android-widget@0.26.1: patches/react-native-android-widget@0.26.1.patch
   react-native-reorderable-list@0.18.3: patches/react-native-reorderable-list@0.18.3.patch
+  react-native@0.89.1: patches/react-native@0.89.1.patch
