@@ -75,17 +75,17 @@ export function WhatsNewStep({
 
         <Spacing size={6} />
 
-        <Text size="b3" color="muted" textBreakStrategy="highQuality">
+        <WordWrapText size="b3" color="muted">
           {description}
-        </Text>
+        </WordWrapText>
 
         {note != null && (
           <>
             <Spacing size={8} />
 
-            <Text size="b4" color="muted" textBreakStrategy="highQuality">
+            <WordWrapText size="b4" color="muted">
               {note}
-            </Text>
+            </WordWrapText>
           </>
         )}
 

@@ -2,9 +2,9 @@ import {
   WIDGET_ON_HERO_COLORS,
   WIDGET_PALETTES,
 } from '@src/features/device/widget/constants/widget.constants';
-import { CalendarYearOverview } from '@src/features/planning/todo/components/calendar/calendar-year-overview';
 import type { CompletionsByDate } from '@src/features/planning/todo/domains/daily-completion.model';
 import { DAYS_PER_WEEK } from '@src/shared/constants/time-units';
+import { getYearMonths, type YearMonth } from '@src/shared/date/calendar-year';
 import {
   addDaysToDateKey,
   type DateKey,
@@ -16,7 +16,7 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Mascot, Text, VStack } from '@src/shared/ui';
-import { chunk, range } from 'es-toolkit';
+import { chunk, partition, range } from 'es-toolkit';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -38,7 +38,7 @@ const DEMO_REMAINING_COUNT = 3;
 // 아래 크기는 줄이기 전의 pt다. 위젯은 앱 글자 크기를 따르지 않아 묶음째 무대에 맞춰 줄인다
 const SMALL_WIDGET_SIZE = 140;
 const WIDGET_GAP = 12;
-const YEAR_WIDGET_HEIGHT = 112;
+const YEAR_WIDGET_HEIGHT = 124;
 const BOARD = {
   width: SMALL_WIDGET_SIZE * 2 + WIDGET_GAP,
   height: SMALL_WIDGET_SIZE + WIDGET_GAP + YEAR_WIDGET_HEIGHT,
@@ -48,7 +48,11 @@ const MAX_BOARD_SCALE = 1.2;
 const TODAY_PLATE_HEIGHT = 92;
 const MONTH_PLATE_HEIGHT = 38;
 const YEAR_PLATE_WIDTH = 92;
-const YEAR_PAPER_PADDING = 12;
+const YEAR_MONTH_COUNT = 6;
+const YEAR_MONTHS_PER_ROW = 3;
+/** 날 하나의 자리와 그 안의 점 */
+const YEAR_DOT = { cell: 6, radius: 2.1 } as const;
+const YEAR_MAX_WEEKS = 6;
 const WEEK_HEIGHT = 22;
 
 /** 물결 하나의 길이와, 가운데 선이 판 끝에서 들어온 거리, 곡선의 조절점이 그 선에서 벗어난 거리 */
@@ -205,36 +209,82 @@ function CalendarWidgetDay({ dateKey, joinsPrevious, joinsNext }: CalendarWidget
 }
 
 function YearWidget({ completions }: { completions: CompletionsByDate }) {
-  const { t } = useTranslation('whatsNew');
+  const { t } = useTranslation('widget');
+  const months = getYearMonths(DEMO_YEAR_KEY, DEMO_YEAR_KEY).slice(0, YEAR_MONTH_COUNT);
+  const completeCount = months
+    .flatMap(({ days }) => days)
+    .filter(({ dateKey }) => completions[dateKey]?.isComplete === true).length;
 
   return (
     <WidgetPaper width={BOARD.width} height={YEAR_WIDGET_HEIGHT}>
       <WavePlate width={YEAR_PLATE_WIDTH} height={YEAR_WIDGET_HEIGHT} edge="right" />
-      <Box className="absolute top-3 left-3.5" style={{ width: YEAR_PLATE_WIDTH - 24 }}>
-        {/* 영어는 두 낱말이라 두 줄로 놓인다 */}
+      <Box className="absolute top-3 left-3.5" style={{ width: YEAR_PLATE_WIDTH - 22 }}>
+        <WidgetText fontSize={19} color={WIDGET_ON_HERO_COLORS.text} weight="bold">
+          {t('year.count', { count: completeCount })}
+        </WidgetText>
         <WidgetText
-          fontSize={17}
+          fontSize={11}
           color={WIDGET_ON_HERO_COLORS.text}
-          weight="bold"
+          weight="semibold"
           numberOfLines={2}
         >
-          {t('v2_0_0.demo.widgetYear')}
+          {t('year.caption')}
         </WidgetText>
       </Box>
-      <Box
-        className="absolute justify-center"
-        style={{ left: YEAR_PLATE_WIDTH + YEAR_PAPER_PADDING, top: 0, bottom: 0 }}
+      <VStack
+        className="absolute inset-y-0 right-3.5 justify-center"
+        gap={6}
+        style={{ left: YEAR_PLATE_WIDTH + 12 }}
       >
-        <CalendarYearOverview
-          yearKey={DEMO_YEAR_KEY}
-          width={BOARD.width - YEAR_PLATE_WIDTH - YEAR_PAPER_PADDING * 2}
-          height={YEAR_WIDGET_HEIGHT - YEAR_PAPER_PADDING * 2}
-          completions={completions}
-          hasMonthNames={false}
-        />
-      </Box>
+        {chunk(months, YEAR_MONTHS_PER_ROW).map((row) => (
+          <HStack key={row[0]?.monthKey} className="justify-between">
+            {row.map((month) => (
+              <YearWidgetMonth key={month.monthKey} month={month} completions={completions} />
+            ))}
+          </HStack>
+        ))}
+      </VStack>
     </WidgetPaper>
   );
+}
+
+interface YearWidgetMonthProps {
+  month: YearMonth;
+  completions: CompletionsByDate;
+}
+
+function YearWidgetMonth({ month, completions }: YearWidgetMonthProps) {
+  const dateFormatContext = useDateFormatContext();
+  const palette = useWidgetPalette();
+  const [completeDays, otherDays] = partition(
+    month.days,
+    ({ dateKey }) => completions[dateKey]?.isComplete === true,
+  );
+
+  return (
+    <VStack>
+      <WidgetText fontSize={9} color={palette.muted} weight="semibold">
+        {formatDateKeyLabel(month.monthKey, 'month', dateFormatContext)}
+      </WidgetText>
+      <Svg width={YEAR_DOT.cell * DAYS_PER_WEEK} height={YEAR_DOT.cell * YEAR_MAX_WEEKS}>
+        <Path d={getDotsPath(otherDays)} fill={palette.dotPast} />
+        <Path d={getDotsPath(completeDays)} fill={palette.dotComplete} />
+      </Svg>
+    </VStack>
+  );
+}
+
+function getDotsPath(days: YearMonth['days']): string {
+  const { cell, radius } = YEAR_DOT;
+
+  return days
+    .map(({ cellIndex }) => {
+      const left = (cellIndex % DAYS_PER_WEEK) * cell + cell / 2 - radius;
+      const middle = Math.floor(cellIndex / DAYS_PER_WEEK) * cell + cell / 2;
+      const arc = `a${radius} ${radius} 0 1 0`;
+      return `M${left} ${middle}${arc} ${radius * 2} 0${arc} ${-radius * 2} 0`;
+    })
+    .join('');
 }
 
 interface WidgetPaperProps {

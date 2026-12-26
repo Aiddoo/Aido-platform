@@ -22,7 +22,7 @@ import RemindNudgeSheetRoute from '../../../../../app/(app)/users/[userId]/nudge
 import { createSendRemindNudgeResponseDto } from './todo-nudge.fixtures';
 
 const FRIEND_ID = 'clz7x5p8k0005qz0z8z8z8z8z';
-const PLACEHOLDER = '(선택) 작은 할 일 하나부터 같이 시작해보자!';
+const PLACEHOLDER = '(선택) 하나부터 같이 해보자!';
 const SEND = '응원 보내기';
 const COOLDOWN_MESSAGE = '리마인드 쿨다운 기간입니다. 1시간 뒤에 다시 시도해주세요.';
 

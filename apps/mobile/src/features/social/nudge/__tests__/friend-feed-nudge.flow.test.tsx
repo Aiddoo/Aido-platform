@@ -40,7 +40,7 @@ const FRIEND_TODO_ID = 31;
 const FRIEND_TODOS_PATH = `v1/todos/friends/${FRIEND_ID}`;
 /** 시트가 떠 있는 동안 뒤 화면은 스크린리더에서 가려진다 */
 const HIDDEN_BEHIND_SHEET = { includeHiddenElements: true };
-const TODO_NUDGE_PLACEHOLDER = '(선택) 네 속도로 해도 괜찮아. 응원할게!';
+const TODO_NUDGE_PLACEHOLDER = '(선택) 네 속도로 해도 괜찮아!';
 
 type FriendDto = ReturnType<typeof createFriendDto>;
 
