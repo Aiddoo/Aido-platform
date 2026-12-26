@@ -316,7 +316,8 @@ describe('TodoImportRoute', () => {
 
     // Then
     expect(await screen.findByLabelText('캘린더에서 일정을 읽는 중, 진행 중')).toBeOnTheScreen();
-    expect(screen.queryByText(/다른 기기에서 가져오는 중/)).not.toBeOnTheScreen();
+    // 내 정보를 받아야 이 기기에서 보내던 기록을 읽는다
+    await waitFor(() => expect(screen.queryByText(/다른 기기에서 가져오는 중/)).toBeNull());
     expect(screen.queryByRole('button', { name: '가져오기 멈추기' })).not.toBeOnTheScreen();
   });
 
@@ -331,7 +332,7 @@ describe('TodoImportRoute', () => {
 
     // Then
     expect(await screen.findByText('할 일 3개를 가져왔어요')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: '할 일 보러 가기' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: '할 일 보러 가기' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: '되돌리기' })).not.toBeOnTheScreen();
     expect(screen.queryByText(/되돌릴 수 있어요/)).not.toBeOnTheScreen();
   });
