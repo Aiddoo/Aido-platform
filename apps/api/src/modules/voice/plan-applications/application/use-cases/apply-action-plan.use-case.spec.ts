@@ -8,6 +8,7 @@ import type {
   StageTodoLinesUseCase,
   TodoReadModel,
 } from "#api/modules/planning/todos/planning-todos.public";
+import { DomainException } from "#api/shared/domain/exceptions/domain.exception";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
@@ -244,7 +245,7 @@ describe("ApplyActionPlanUseCase", () => {
 
   it("막힌 줄의 오류를 그대로 던지고 적용 기록과 커밋 뒤 효과를 남기지 않는다", async () => {
     // Given
-    const error = new RangeError("endDate must not be before startDate");
+    const error = new DomainException(ErrorCode.SYS_0002);
     const { order, registered, execute } = setup([1], { kind: "rejected", index: 0, error });
 
     // When
