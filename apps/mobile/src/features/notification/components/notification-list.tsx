@@ -31,6 +31,7 @@ import {
   type StyledIcon,
   Text,
   TextSkeleton,
+  VoiceDuoIcon,
   WeatherDuoIcon,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
@@ -303,6 +304,7 @@ const KIND_ICONS = {
   NUDGE_SUGGEST: FriendsDuoIcon,
   CHEER_RECEIVED: FriendsDuoIcon,
   SOCIAL_DIGEST: FriendsDuoIcon,
+  VOICE_NOTE_DIGEST_READY: VoiceDuoIcon,
 } as const satisfies Record<NotificationType, StyledIcon>;
 
 // 여는 곳이 창 크기로 갈린다. 창 크기는 네이티브 구독이라 행마다 읽지 않고 목록이 한 번 불러 넘긴다
