@@ -253,7 +253,8 @@ function CalendarDemo() {
 
   return (
     <WhatsNewStep.Stage accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Box pointerEvents="none" onLayout={handleLayout}>
+      {/* 남는 높이는 위아래로 나누고, 모자라면 첫 줄부터 보인다 */}
+      <Box className="my-auto" pointerEvents="none" onLayout={handleLayout}>
         <WeekdayRow />
         {size != null && (
           <CalendarGrid
