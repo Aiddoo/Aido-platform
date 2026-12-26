@@ -10,7 +10,8 @@ import {
 } from '@src/shared/errors';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
 import { QueryErrorResetBoundary, useQueryErrorResetBoundary } from '@tanstack/react-query';
-import { type ReactNode, useState } from 'react';
+import { isEqual } from 'es-toolkit';
+import { type ReactNode, useRef, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { match } from 'ts-pattern';
 
@@ -33,7 +34,7 @@ export interface QueryErrorFallbackProps {
 interface QueryErrorBoundaryProps {
   children: ReactNode;
   fallback?: (props: QueryErrorFallbackProps) => ReactNode;
-  /** 쿼리 식별자가 바뀌면 이전 식별자의 fallback 상태를 자동 해제한다. */
+  /** 보는 대상. 바뀌면 이전 대상의 fallback을 풀고, 새 대상이 전에 실패했으면 새로 받는다 */
   resetKeys?: unknown[];
   /**
    * 다시 시도가 풀어 주는 조회 오류의 범위. 기본(`own`)은 이 경계 안이다. 바깥 경계가 맡은 조회를 안에서도 그리는
@@ -55,17 +56,31 @@ export function QueryErrorBoundary({
   const leftoverErrors = useLeftoverQueryErrors(resetScope);
   const group = useQueryErrorGroup();
   const [failureCount, setFailureCount] = useState(0);
+  const lastErrorRef = useRef<unknown>(null);
+  const [shownKeys, setShownKeys] = useState(resetKeys);
+
+  if (!isEqual(shownKeys, resetKeys)) {
+    setShownKeys(resetKeys);
+    setFailureCount(0);
+    leftoverErrors.reread();
+  }
 
   const renderBoundary = (reset: () => void) => (
     <ErrorBoundary
-      onReset={reset}
+      onReset={() => {
+        lastErrorRef.current = null;
+        reset();
+      }}
       // 연결이 바뀌면 다시 그린다: 오프라인이면 쿼리가 멈춰 로딩을, 복귀하면 새로 불러온다
       resetKeys={[...(resetKeys ?? []), isOnline, group?.attempt]}
       onError={(error) => {
-        if (!leftoverErrors.has(error)) {
-          reportBoundaryError(errorReporter, error);
-          setFailureCount((count) => count + 1);
+        // 한 조회를 두 곳에서 그리면 같은 오류가 자리마다 던져진다. 다시 시도하기 전까지는 한 번의 실패다
+        if (leftoverErrors.has(error) || lastErrorRef.current === error) {
+          return;
         }
+        lastErrorRef.current = error;
+        reportBoundaryError(errorReporter, error);
+        setFailureCount((count) => count + 1);
       }}
       fallbackRender={({ error, resetErrorBoundary }) => {
         // reset하지 않은 새 경계에서 TanStack은 캐시에 남은 오류를 다시 받지 않고 던진다(`retryOnMount: false`)

@@ -51,12 +51,12 @@ import { QueryErrorBoundary } from '@src/shared/ui';
 
 `QueryErrorFallbackProps`의 `error`는 `unknown`이므로 `shared/errors`의 판별 함수로 좁힙니다.
 
-## 다시 들어온 화면
+## 다시 들어온 화면과 다시 고른 탭
 
 실패한 화면을 나갔다가 캐시가 남아 있는 동안(gcTime) 다시 들어오면, TanStack은 reset하지 않은 새 경계에서 그 조회를 다시 받지
 않고(`retryOnMount: false`) 옛 오류를 그대로 던집니다. 경계는 마운트될 때 캐시에 남은 조회 오류를 기억했다가, 그 오류가 던져지면
 fallback 대신 그 조회를 처음 상태로 되돌려(`resetQueries`) 한 번 새로 받습니다(`leftover-query-errors.tsx`). 새로 받은 것도 실패하면 남은 오류가 아니라 fallback을 보이므로
-되풀이하지 않습니다. 옛 오류는 다시 보고하지 않습니다. `resetScope="parent"`인 안쪽 경계는 바깥 경계가 기억한 오류를 함께 씁니다.
+되풀이하지 않습니다. `resetKeys`가 바뀌면 경계는 그대로여도 남은 오류를 다시 읽으므로, 실패한 탭·날짜로 돌아와도 똑같이 새로 받습니다. 옛 오류는 다시 보고하지 않습니다. `resetScope="parent"`인 안쪽 경계는 바깥 경계가 기억한 오류를 함께 씁니다.
 
 ## 전에 받은 내용이 있을 때
 
