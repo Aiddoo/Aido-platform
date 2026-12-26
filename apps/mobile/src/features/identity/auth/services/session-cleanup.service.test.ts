@@ -12,6 +12,7 @@ function createPorts() {
     calls,
     ports: {
       heldTodoDeletions: { dispose: record('heldTodoDeletions') },
+      voiceNoteDigests: { dispose: record('voiceNoteDigests') },
       queryCache: {
         abandonPendingMutations: record('abandonPendingMutations'),
         clear: record('queryCache'),
@@ -46,6 +47,7 @@ describe('SessionCleanupService', () => {
     expect(calls).toEqual([
       'signOutEpoch',
       'heldTodoDeletions',
+      'voiceNoteDigests',
       'abandonPendingMutations',
       'queryCache',
       'persistedQueryCache',
@@ -132,6 +134,7 @@ describe('SessionCleanupService', () => {
     // Then
     expect(calls).toEqual([
       'heldTodoDeletions',
+      'voiceNoteDigests',
       'abandonPendingMutations',
       'queryCache',
       'persistedQueryCache',
@@ -149,6 +152,7 @@ describe('SessionCleanupService', () => {
     // Then
     expect(calls).toEqual([
       'heldTodoDeletions',
+      'voiceNoteDigests',
       'abandonPendingMutations',
       'queryCache',
       'persistedQueryCache',
@@ -213,6 +217,7 @@ describe('SessionCleanupService', () => {
     expect(calls).toEqual([
       'signOutEpoch',
       'heldTodoDeletions',
+      'voiceNoteDigests',
       'abandonPendingMutations',
       'persistedQueryCache',
       'drafts',

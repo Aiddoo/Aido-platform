@@ -27,7 +27,7 @@ import {
 import type { SharedValue } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
-import type { VoiceCaptureEntry } from '../constants/voice.events';
+import type { VoiceNoteEntry } from '../constants/voice.events';
 import { VoiceCapturePolicy, type VoiceCaptureState } from '../domains/voice-capture.model';
 import {
   VoiceNoteCaptionsPolicy,
@@ -49,11 +49,10 @@ import { type VoiceCaptureControls, useVoiceCaptureSession } from './use-voice-c
 import { useVoiceCaptureState } from './use-voice-capture-state';
 import { useVoiceCaptureTelemetry } from './use-voice-capture-telemetry';
 
-type VoiceNoteEntry = Exclude<VoiceCaptureEntry, 'add_todo_sheet'>;
-
 /** 초안을 바로 쓸지(`now`), 잦은 변화를 모아 쓸지(`later`) */
 type PersistTiming = 'later' | 'now';
-type PersistDraft = (timing: PersistTiming) => void;
+/** 기기에 남겼으면 true다. `later`는 쓰기를 맡기기만 해 늘 true다 */
+type PersistDraft = (timing: PersistTiming) => Promise<boolean>;
 
 interface UseVoiceNoteRecordingOptions {
   accountId: string;
@@ -64,7 +63,10 @@ interface UseVoiceNoteRecordingOptions {
   maxSeconds: number | null;
   onLimitReached: () => void;
   onFinished: (draftId: string) => void;
+  /** 글자도 소리도 남지 않았다 */
   onEmpty: () => void;
+  /** 끝까지 녹음할 자리가 없어 시작하지 않았다 */
+  onNoSpace: () => void;
 }
 
 /** 녹음 화면이 그리는 값. 글자가 올 때마다 바뀐다 */
@@ -80,9 +82,11 @@ interface VoiceNoteRecordingView {
   hasText: boolean;
   bookmarksMs: readonly number[];
   markCount: number;
+  /** 들은 글자를 기기에 쓰지 못해 이 화면에만 있다 */
+  isUnsaved: boolean;
 }
 
-interface VoiceNoteRecordingControls {
+export interface VoiceNoteRecordingControls {
   start: (options: { startLocale: SpeechLocale; hintWords: readonly string[] }) => Promise<void>;
   finish: () => void;
   pause: () => void;
@@ -91,6 +95,8 @@ interface VoiceNoteRecordingControls {
   resume: () => void;
   changeLocale: (locale: SpeechLocale) => Promise<void>;
   mark: () => void;
+  /** 쓰지 못한 글자를 다시 쓴다. 끝내다 막혔으면 이어서 끝낸다 */
+  saveAgain: () => void;
   discard: () => void;
 }
 
@@ -103,14 +109,17 @@ export function useVoiceNoteRecording({
   onLimitReached,
   onFinished,
   onEmpty,
+  onNoSpace,
 }: UseVoiceNoteRecordingOptions) {
   const [seedNote, baseNote] = useVoiceNoteBase({ accountId, locale, seedDraftId });
   // 저장은 아래의 세션·자막을 읽고, 세션·자막은 바뀔 때 저장을 부른다. 서로 물려 가장 최근 저장을 ref로 잇는다
-  const persistRef = useRef<PersistDraft>(noop);
+  const persistRef = useRef<PersistDraft>(() => Promise.resolve(true));
   const intake = useRecordingIntake({
     accountId,
     baseNote,
-    onRecordingSaved: () => persistRef.current('later'),
+    onRecordingSaved: () => {
+      persistRef.current('later');
+    },
   });
   const isUnmountedRef = useIsUnmountedRef();
   const [capture, session] = useVoiceCaptureSession({
@@ -130,32 +139,41 @@ export function useVoiceNoteRecording({
   const captions = useVoiceNoteCaptions({
     seedNote,
     getElapsedMs: session.getElapsedMs,
-    onChange: () => persistRef.current('later'),
+    onChange: () => {
+      persistRef.current('later');
+    },
   });
-  const recoverFromFullStorage = useFullStorageRecovery({
-    intake,
-    persistRef,
-    pauseForStorage: session.pauseForStorage,
-  });
-  const persist = usePersistDraft({
+  const { isUnsaved, persist, saveAgain } = usePersistDraft({
     accountId,
     baseNote,
     intake,
     captions,
     getElapsedMs: session.getElapsedMs,
-    onFailed: recoverFromFullStorage,
+    pauseForStorage: session.pauseForStorage,
   });
   useLayoutEffect(() => {
     persistRef.current = persist;
   });
   useNoteSpeechEvents({ getElapsedMs: session.getElapsedMs, captions, intake });
   useFlushDraftWhenStopped({ status: state.status, onStopped: () => persist('now') });
-  useEmptyRecordingNotice({ state, intake, onEmpty });
+  useSettleWordless({
+    state,
+    intake,
+    persist,
+    onSoundKept: () => {
+      if (!isUnmountedRef.current) {
+        onFinished(baseNote.draftId);
+      }
+    },
+    onEmpty,
+  });
   const start = useStartRecording({
     accountId,
     entry,
     seedNote,
+    maxSeconds,
     begin: session.begin,
+    onNoSpace,
     isAbandoned: () => isUnmountedRef.current || intake.isDiscarded(),
   });
 
@@ -168,6 +186,7 @@ export function useVoiceNoteRecording({
     hasText: captions.hasText,
     bookmarksMs: captions.bookmarksMs,
     markCount: captions.markCount,
+    isUnsaved,
   };
   const controls: VoiceNoteRecordingControls = {
     start,
@@ -177,6 +196,11 @@ export function useVoiceNoteRecording({
     resume: session.resume,
     changeLocale: session.changeLocale,
     mark: captions.mark,
+    saveAgain: () => {
+      if (saveAgain()) {
+        session.handOverAgain();
+      }
+    },
     discard: () => {
       session.cancel();
       intake.discard();
@@ -224,7 +248,7 @@ interface HandOffFinishedNoteOptions {
   onHandedOff: () => void;
 }
 
-/** 말로 메모하기는 고르는 단계가 없다. 녹음 파일까지 받아 초안을 저장하고 넘긴다 */
+/** 길게 녹음하기는 고르는 단계가 없다. 녹음 파일까지 받아 초안을 저장하고 넘긴다 */
 async function handOffFinishedNote({
   intake,
   persistRef,
@@ -232,7 +256,10 @@ async function handOffFinishedNote({
   onHandedOff,
 }: HandOffFinishedNoteOptions): Promise<void> {
   await intake.waitUntilSettled();
-  persistRef.current('now');
+  if (!(await persistRef.current('now'))) {
+    // 넘기면 글자가 사라진다. 세션이 글자를 든 채 멈추고 화면이 다시 저장하기를 보인다
+    throw new Error('들은 글자를 기기에 쓰지 못했다');
+  }
   intake.handOff();
   // 끝내는 동안 사용자가 이미 떠났다. 글자는 저장했고 다른 화면에서 끌어오지 않는다
   if (!isUnmountedRef.current) {
@@ -352,19 +379,29 @@ interface UsePersistDraftOptions {
   intake: VoiceRecordingIntakeSession;
   captions: VoiceNoteCaptionsView;
   getElapsedMs: () => number;
-  /** 초안을 쓰지 못했다 */
-  onFailed: () => void;
+  pauseForStorage: () => void;
 }
 
+interface DraftPersistence {
+  isUnsaved: boolean;
+  persist: PersistDraft;
+  /** 자리를 만들지 않고 그대로 다시 쓴다. 썼으면 true다 */
+  saveAgain: () => boolean;
+}
+
+/** 글자를 쓰지 못하면 듣기를 멈추고, 이 녹음의 마지막 소리 조각을 지운 자리에 한 번 더 쓴다. 그래도 안 되면 글자는 화면에만 남는다 */
 function usePersistDraft({
   accountId,
   baseNote,
   intake,
   captions,
   getElapsedMs,
-  onFailed,
-}: UsePersistDraftOptions): PersistDraft {
+  pauseForStorage,
+}: UsePersistDraftOptions): DraftPersistence {
   const draftRepository = useVoiceNoteDraftRepository();
+  const [isUnsaved, setIsUnsaved] = useState(false);
+  // 자리를 만드는 중이면 함께 기다린다. 소리 조각을 두 번 지우지 않는다
+  const recoveryRef = useRef<Promise<boolean> | null>(null);
 
   const toNote = (): VoiceNote => {
     const nowMs = getElapsedMs();
@@ -374,57 +411,54 @@ function usePersistDraft({
     );
   };
 
-  return (timing) => {
-    if (!intake.canWriteDraft()) {
-      return;
-    }
+  /** 쓸 것이 없거나 초안의 주인이 바뀌었으면 null이다 */
+  const findWritableNote = (): VoiceNote | null => {
     const note = toNote();
-    if (note.sentences.length === 0) {
-      return;
-    }
-    if (timing === 'later') {
-      draftRepository.scheduleSave(accountId, note, onFailed);
-      return;
-    }
-    if (draftRepository.save(accountId, note) === 'failed') {
-      onFailed();
-    }
+    const hasContent = note.sentences.length > 0 || note.recordings.length > 0;
+    return intake.canWriteDraft() && hasContent ? note : null;
   };
-}
 
-interface UseFullStorageRecoveryOptions {
-  intake: VoiceRecordingIntakeSession;
-  persistRef: RefObject<PersistDraft>;
-  pauseForStorage: () => void;
-}
+  const writeNow = (): boolean => {
+    const note = findWritableNote();
+    const isSaved = note == null || draftRepository.save(accountId, note) !== 'failed';
+    setIsUnsaved(!isSaved);
+    return isSaved;
+  };
 
-/** 글자를 쓰지 못하면 듣기를 멈추고, 이 녹음의 마지막 소리 조각을 지운 자리에 한 번 더 쓴다. 그래도 안 되면 글자는 화면에만 남는다 */
-function useFullStorageRecovery({
-  intake,
-  persistRef,
-  pauseForStorage,
-}: UseFullStorageRecoveryOptions) {
-  const isRecoveringRef = useRef(false);
-
-  return () => {
+  const freeUpAndWrite = (): Promise<boolean> => {
     pauseForStorage();
-    // 다시 쓰기도 실패해 여기로 돌아오면 소리를 더 지우지 않는다
-    if (isRecoveringRef.current) {
-      return;
+    // ??=는 React Compiler가 이 파일을 건너뛰게 한다
+    if (recoveryRef.current == null) {
+      recoveryRef.current = intake
+        // 듣던 구간의 파일은 멈춘 뒤에 온다. 받은 다음이라야 그 조각을 지울 수 있다
+        .waitUntilSettled()
+        .then(() => {
+          if (intake.canWriteDraft()) {
+            intake.removeLastRecording();
+          }
+          return writeNow();
+        })
+        .finally(() => {
+          recoveryRef.current = null;
+        });
     }
-    isRecoveringRef.current = true;
-    // 듣던 구간의 파일은 멈춘 뒤에 온다. 받은 다음이라야 그 조각을 지울 수 있다
-    intake
-      .waitUntilSettled()
-      .then(() => {
-        if (intake.removeLastRecording()) {
-          persistRef.current('now');
-        }
-      })
-      .finally(() => {
-        isRecoveringRef.current = false;
-      });
+    return recoveryRef.current;
   };
+
+  const persist: PersistDraft = (timing) => {
+    if (timing === 'now') {
+      return writeNow() ? Promise.resolve(true) : freeUpAndWrite();
+    }
+    const note = findWritableNote();
+    if (note != null) {
+      draftRepository.scheduleSave(accountId, note, () => {
+        freeUpAndWrite();
+      });
+    }
+    return Promise.resolve(true);
+  };
+
+  return { isUnsaved, persist, saveAgain: writeNow };
 }
 
 interface UseNoteSpeechEventsOptions {
@@ -474,28 +508,49 @@ function useFlushDraftWhenStopped({ status, onStopped }: UseFlushDraftWhenStoppe
   }, [status]);
 }
 
-interface UseEmptyRecordingNoticeOptions {
+interface UseSettleWordlessOptions {
   state: VoiceCaptureState;
   intake: VoiceRecordingIntakeSession;
+  persist: PersistDraft;
+  onSoundKept: () => void;
   onEmpty: () => void;
 }
 
-/** 열린 녹음이 들은 글자 없이 끝나면 초안을 지우고 알린다. 닫으며 지운 초안은 알리지 않는다 */
-function useEmptyRecordingNotice({ state, intake, onEmpty }: UseEmptyRecordingNoticeOptions) {
+/** 열린 녹음이 들은 글자 없이 끝나면 소리라도 남기고, 소리도 없으면 초안을 지우고 알린다. 닫으며 지운 초안은 알리지 않는다 */
+function useSettleWordless({
+  state,
+  intake,
+  persist,
+  onSoundKept,
+  onEmpty,
+}: UseSettleWordlessOptions) {
   const previousStateRef = useRef(state);
 
+  const settle = async () => {
+    await intake.waitUntilSettled();
+    if (intake.isDiscarded()) {
+      return;
+    }
+    if (intake.getRecordings().length > 0 && (await persist('now'))) {
+      intake.handOff();
+      onSoundKept();
+      return;
+    }
+    intake.discard();
+    onEmpty();
+  };
+
   // 시작이 성공했는지가 아니라 상태가 열렸다 빈 채로 돌아온 것을 본다. 기능 확인이 실패한 뒤 이어 듣기로 연 녹음도 같은 길로 알린다
-  const notifyIfEndedEmpty = useEffectEvent(() => {
+  const settleIfEndedEmpty = useEffectEvent(() => {
     const previous = previousStateRef.current;
     previousStateRef.current = state;
     if (VoiceCapturePolicy.hasEndedEmpty(state, { previous }) && !intake.isDiscarded()) {
-      intake.discard();
-      onEmpty();
+      settle();
     }
   });
 
   useEffect(() => {
-    notifyIfEndedEmpty();
+    settleIfEndedEmpty();
   }, [state.status]);
 }
 
@@ -504,7 +559,9 @@ interface UseStartRecordingOptions {
   entry: VoiceNoteEntry;
   /** 이어 듣는 초안이 있으면 그 글자와 시간 뒤로 듣는다 */
   seedNote: VoiceNote | null;
+  maxSeconds: number | null;
   begin: VoiceCaptureControls['begin'];
+  onNoSpace: () => void;
   /** 확인을 기다리는 사이 화면이 내려갔거나 초안을 지웠다. 묻지도 듣지도 않는다 */
   isAbandoned: () => boolean;
 }
@@ -513,13 +570,19 @@ function useStartRecording({
   accountId,
   entry,
   seedNote,
+  maxSeconds,
   begin,
+  onNoSpace,
   isAbandoned,
 }: UseStartRecordingOptions): VoiceNoteRecordingControls['start'] {
   const recordingRepository = useVoiceRecordingRepository();
   const offerOnDeviceModel = useOfferOnDeviceModel({ accountId, entry });
 
   return async ({ startLocale, hintWords }) => {
+    if (!recordingRepository.hasSpaceFor(maxSeconds)) {
+      onNoSpace();
+      return;
+    }
     await offerOnDeviceModel(startLocale, { isAbandoned });
     if (isAbandoned()) {
       return;

@@ -1,7 +1,7 @@
 {
   "timer": {
     "remaining": "{{time}} left",
-    "a11y": "Recorded {{elapsed}}, {{remaining}} left",
+    "a11y": "Recorded {{elapsed}}, {{status}}",
     "a11yNoLimit": "Recorded {{elapsed}}"
   },
   "waveform": {
@@ -17,7 +17,8 @@
     "pause": "Pause",
     "position": "Playback position",
     "positionValue": "{{position}} of {{duration}}",
-    "unavailable": "This recording is no longer on this device"
+    "unavailable": "This recording is no longer on this device",
+    "expired": "Audio is only kept for 30 days"
   },
   "captions": {
     "empty": "What you say shows up here",
@@ -26,29 +27,57 @@
     "lowConfidenceHint": "Underlined words may have been misheard"
   },
   "digest": {
-    "steps": {
-      "transcript": "Speech to text",
-      "keyPoints": "Picking key points",
-      "todos": "Finding to-dos"
+    "heard": {
+      "seconds": "We listened for {{seconds}} sec",
+      "minutes": "We listened for {{minutes}} min",
+      "minutesSeconds": "We listened for {{minutes}} min {{seconds}} sec"
     },
-    "state": {
-      "done": "Done",
-      "doing": "In progress"
-    },
-    "characters_one": "{{amount}} character",
-    "characters_other": "{{amount}} characters",
-    "marks": "{{count}} marked",
-    "hint": "Usually done within a minute. What we heard is kept if you leave.",
-    "title": "Summarizing",
-    "readyTitle": "What we heard",
+    "cost": "Uses 1 recording · {{amount}} left",
+    "usedUp": "All {{limit}} recordings used · Refills {{date}}",
+    "usedUpNoDate": "You've used this month's recordings",
+    "later": "Later",
     "action": "Summarize",
     "retry": "Try again",
-    "cost": "Uses 1 · {{amount}} left this month",
-    "usedUp": "Used up this month",
+    "viewPremium": "See Premium",
+    "resume": "Keep recording",
+    "canResume": "You can now record up to {{minutes}} minutes",
+    "keptForLater": "Saved to your recordings",
+    "running": {
+      "keyPoints": "Picking key points",
+      "todos": "Finding to-dos",
+      "slow": "Still summarizing",
+      "fetching": "Getting your summary",
+      "offline": "We'll continue once you're online"
+    },
+    "background": "You can close this. We'll keep going",
+    "backgroundSlow": "It's OK to close this",
+    "willNotify": "We'll let you know when it's ready",
+    "notice": {
+      "ready": "Your recording is summarized",
+      "failed": "We couldn't summarize your recording",
+      "open": "Open"
+    },
+    "failure": {
+      "ai": {
+        "title": "We couldn't summarize it",
+        "description": "What we heard is in your recordings"
+      },
+      "too-long": {
+        "title": "This recording is too long for the free plan",
+        "description": "The text and audio are still here"
+      },
+      "rate-limited": {
+        "title": "Try summarizing again in a bit",
+        "description": "What we heard is in your recordings"
+      },
+      "storage-full": {
+        "title": "Not enough storage",
+        "description": "Delete some audio, then summarize"
+      }
+    },
     "notCharged": "This didn't count",
-    "tooLong": "It's over the length we can summarize at once.",
-    "offline": "You can try again once you're connected to the internet.",
-    "kept": "What we heard is still here."
+    "viewRecordings": "See recordings",
+    "soundOnly": "No words were transcribed"
   },
   "coach": {
     "keyPoint": {
@@ -62,53 +91,61 @@
   },
   "record": {
     "languageChangeFailed": "Couldn't switch languages. We'll keep listening in the current one.",
-    "title": "Voice note",
+    "title": "Long recording",
     "pause": "Pause",
     "finish": "Finish",
+    "summarize": "Summarize now",
     "mark": "Mark",
     "markWithCount": "Mark {{amount}}",
     "markA11y": "Mark, {{amount}} marked so far",
     "markInfo": "About marking",
     "privacy": "Audio files aren't sent to Aido's servers",
-    "pausedLabel": "Paused",
     "pausedTitle": "Recording paused",
     "pausedDescription": {
-      "app-background": "You switched apps, so we paused. Everything so far is saved.",
-      "interrupted": "A call or another screen paused recording. Everything so far is saved.",
-      "user": "Everything so far is saved.",
-      "limit": "You've reached the time limit for one recording. Everything so far is saved.",
-      "storage-full": "Your phone is out of storage, so we paused. Everything so far is saved."
+      "app-background": "Paused because you switched apps",
+      "interrupted": "Paused by a call or another screen",
+      "user": "Everything so far is saved",
+      "limit": "You've reached the limit for one recording",
+      "storage-full": "Not enough storage"
     },
     "pausedEmptyDescription": {
-      "app-background": "You switched apps, so we paused. We haven't heard anything yet.",
-      "interrupted": "A call or another screen paused recording. We haven't heard anything yet.",
-      "user": "We haven't heard anything yet.",
-      "limit": "You've reached the time limit for one recording. We didn't hear anything to summarize.",
-      "storage-full": "Your phone is out of storage, so we paused. We haven't heard anything yet."
+      "app-background": "Paused because you switched apps",
+      "interrupted": "Paused by a call or another screen",
+      "user": "We haven't heard anything yet",
+      "limit": "You've reached the limit for one recording",
+      "storage-full": "Not enough storage"
     },
     "resume": "Resume",
-    "summarize": "Summarize now",
     "failedTitle": "Recording stopped",
-    "failedDescription": "Everything so far is saved. Resume recording or summarize what we have.",
-    "failedEmptyDescription": "We haven't heard anything yet. Resume recording or close this screen.",
+    "failedDescription": "Everything so far is saved",
+    "failedEmptyDescription": "We haven't heard anything yet",
     "leaveTitle": "Finish recording?",
-    "leaveDescription": "What we heard stays on this device.",
+    "leaveDescription": "What we heard stays in your recordings",
     "leaveConfirm": "Finish",
     "leaveCancel": "Keep recording",
-    "finishEmptyTitle": "We haven't heard anything yet",
-    "finishEmptyDescription": "We can only summarize once your words appear. If you finish now, this recording won't be kept.",
-    "empty": "We didn't hear anything",
+    "leaveUnsavedDescription": "Words that weren't saved will be lost",
+    "leaveUnsavedCancel": "Go back",
     "permissionOffTitle": "Microphone or speech recognition is off",
     "permissionOffDescription": "Turn it on in Settings to record again.",
     "permissionOffDescriptionMac": "On your Mac, turn on Aido in System Settings > Privacy & Security.",
-    "permissionOffKept": "Everything so far is saved."
+    "permissionOffKept": "Everything so far is saved.",
+    "screenOffHint": "Recording stops if the screen turns off",
+    "endsSoon": "{{seconds}} seconds left",
+    "emptyTitle": "Nothing was recorded",
+    "emptyLeave": "Stop",
+    "emptyRetry": "Record again",
+    "unsavedTitle": "Not enough storage",
+    "unsavedDescription": "This text is lost if you close the app",
+    "saveAgain": "Save again",
+    "viewRecordings": "See recordings",
+    "noSpaceTitle": "Not enough storage",
+    "noSpaceDescription": "Delete some audio to record again",
+    "noSpaceLater": "Later"
   },
   "limit": {
     "title": "Free recordings stop at {{minutes}} minutes",
-    "description": "We'll summarize what we have so far. With Premium, record up to {{premiumMinutes}} minutes at a time.",
-    "descriptionEmpty": "We didn't hear anything to summarize. With Premium, record up to {{premiumMinutes}} minutes at a time.",
-    "summarize": "Summarize now",
-    "premium": "You can record up to {{minutes}} minutes at a time. We've kept what we heard."
+    "description": "We'll summarize what we have so far",
+    "premium": "You can record up to {{minutes}} minutes at a time"
   },
   "offlineScreen": {
     "title": "You can pick this up once you're online",
@@ -122,7 +159,7 @@
     "scheduled": "You'll need internet until the download finishes"
   },
   "result": {
-    "defaultTitle": "Voice note",
+    "defaultTitle": "Recording",
     "meta": "{{date}} · {{duration}}",
     "metaMarks": "{{date}} · {{duration}} · {{amount}} marked",
     "tabs": {
@@ -131,25 +168,43 @@
       "todosUncounted": "To-dos",
       "transcript": "Transcript"
     },
-    "planLost": "We couldn't load the to-do cards. Your summary and transcript are still here.",
-    "noTodos": "There was nothing to turn into to-dos. We kept the summary.",
+    "planLost": "We couldn't load your to-dos",
+    "noTodos": "There was nothing to turn into to-dos",
     "applied": "To-dos added",
-    "appliedMemo": "Memo saved",
-    "saveMemo": "Save as memo",
-    "memoSaved": "Saved as a memo",
     "more": "More",
-    "delete": "Delete voice note",
-    "deleteTitle": "Delete this voice note?",
-    "deleteDescription": "Deletes the summary, what we heard, and the audio from this device. This can't be undone.",
-    "notFound": "This voice note isn't available right now",
-    "notFoundDescription": "It may have been deleted",
-    "goToTodos": "See to-dos"
+    "delete": "Delete recording",
+    "deleteTitle": "Delete this recording?",
+    "deleteDescription": "Deletes the summary, what we heard, and the audio from this device. This can't be undone",
+    "notFound": "This recording isn't on this phone",
+    "goToTodos": "See to-dos",
+    "mayHaveAppliedTitle": "These may already be added",
+    "mayHaveAppliedDescription": "Check your to-do list",
+    "addAgain": "Add again",
+    "close": "Close",
+    "share": "Share",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy",
+    "viewRecordings": "See recordings"
   },
-  "drafts": {
-    "title": "Voice notes",
-    "notDigested": "Not summarized",
-    "empty": "No voice notes yet",
-    "open": "Open",
-    "loadFailed": "Couldn't load your voice notes"
+  "list": {
+    "title": "Recordings",
+    "status": {
+      "not-digested": "Not summarized",
+      "digesting": "Summarizing",
+      "digest-failed": "Couldn't summarize",
+      "sound-only": "Audio only"
+    },
+    "noSound": "No audio",
+    "empty": "No recordings yet",
+    "record": "Record something long",
+    "retention": "Audio is deleted after {{count}} days",
+    "menu": "More for {{title}}",
+    "removeSound": "Delete audio only",
+    "removeSoundTitle": "Delete only the audio?",
+    "removeAllSounds": "Delete all audio",
+    "removeAllSoundsTitle": "Delete all audio?",
+    "removeSoundDescription": "The text and summary stay. You can't listen again or undo this",
+    "loadFailed": "We couldn't load your recordings"
   }
 }

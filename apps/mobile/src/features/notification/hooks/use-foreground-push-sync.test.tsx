@@ -16,6 +16,7 @@ import { useForegroundPushSync } from './use-foreground-push-sync';
 
 async function setup(authStatus: AuthStatus) {
   const invalidateByType = jest.fn(async (_type: NotificationType) => {});
+  const onReceived = jest.fn();
   const queryClient = createTestQueryClient();
   const fetchUnreadCount = jest.fn(async () => 0);
   const pushNotification = createPushNotificationGatewayStub();
@@ -34,7 +35,7 @@ async function setup(authStatus: AuthStatus) {
         queryFn: fetchUnreadCount,
         staleTime: Infinity,
       });
-      useForegroundPushSync({ authStatus, invalidateByType });
+      useForegroundPushSync({ authStatus, invalidateByType, onReceived });
     },
     { di: createTestDi({ ports: { queryClient, pushNotification } }) },
   );
@@ -45,6 +46,7 @@ async function setup(authStatus: AuthStatus) {
   return {
     refetchedUnreadCount,
     invalidateByType,
+    onReceived,
     getPermission: pushNotification.getPermission,
     receive: (data: Record<string, unknown>) => pushNotification.emitReceived({ data }),
     ...hook,
@@ -76,6 +78,26 @@ describe('useForegroundPushSync', () => {
 
     // Then
     expect(invalidateByType).toHaveBeenCalledWith('FOLLOW_NEW');
+  });
+
+  it('녹음 정리가 끝난 알림은 모으지 않고 바로 넘긴다', async () => {
+    // Given
+    const { receive, onReceived } = await setup('authenticated');
+
+    // When
+    receive({
+      notificationId: 1,
+      type: 'VOICE_NOTE_DIGEST_READY',
+      action: { type: 'DEEP_LINK' },
+      navigation: { kind: 'VOICE_NOTE', noteId: 'note-42' },
+    });
+
+    // Then
+    expect(onReceived).toHaveBeenCalledTimes(1);
+    expect(onReceived).toHaveBeenCalledWith(
+      expect.objectContaining({ target: { kind: 'VOICE_NOTE', noteId: 'note-42' } }),
+    );
+    await act(() => jest.advanceTimersByTimeAsync(1000));
   });
 
   it('1초 안에 타입이 다른 알림이 둘 오면 두 타입의 화면을 모두 다시 받는다', async () => {

@@ -9,6 +9,7 @@ import { useEffect, useEffectEvent } from 'react';
 import { parsePushNotification } from '../apis/push-notification.mapper';
 import { NOTIFICATION_LOG_EVENT } from '../constants/notification-log-events';
 import { type NotificationType } from '../domains/notification.model';
+import type { PushNotification } from '../domains/push-notification.model';
 import { invalidateNotifications } from '../queries/notification-cache';
 
 const FOREGROUND_SYNC_DELAY_MS = SECOND_MS;
@@ -17,11 +18,14 @@ interface UseForegroundPushSyncOptions {
   authStatus: AuthStatus;
   /** 받은 알림 타입이 바꾸는 다른 기능의 화면을 다시 받는다. 위층인 bootstrap이 조립한다 */
   invalidateByType: (type: NotificationType) => Promise<unknown>;
+  /** 모으지 않고 받은 즉시 부른다 */
+  onReceived?: (notification: PushNotification) => void;
 }
 
 export function useForegroundPushSync({
   authStatus,
   invalidateByType,
+  onReceived,
 }: UseForegroundPushSyncOptions) {
   const gateway = usePushNotification();
   const queryClient = useQueryClient();
@@ -38,6 +42,10 @@ export function useForegroundPushSync({
     );
   });
 
+  const notifyReceived = useEffectEvent((notification: PushNotification) =>
+    onReceived?.(notification),
+  );
+
   useEffect(() => {
     // 마지막 알림만 남기면 1초 안에 온 다른 타입의 화면이 옛 값으로 남으므로 받은 타입을 모은다
     const pendingTypes = new Set<NotificationType>();
@@ -52,9 +60,12 @@ export function useForegroundPushSync({
         return;
       }
       // 같은 푸시의 버린 칸은 포그라운드 표시 판단(useForegroundPushPresentation)이 로그로 남긴다
-      const type = parsePushNotification(notification.data).notification?.type;
-      if (type != null) {
-        pendingTypes.add(type);
+      const { notification: pushNotification } = parsePushNotification(notification.data);
+      if (pushNotification != null) {
+        notifyReceived(pushNotification);
+      }
+      if (pushNotification?.type != null) {
+        pendingTypes.add(pushNotification.type);
       }
       flush();
     });

@@ -26,17 +26,34 @@ import VoiceNoteRecordScreen from '../../../../app/(app)/voice-notes/record';
 
 const ACCOUNT_ID = 'user-1';
 const RECORDING_DIRECTORY = ['voice-notes', ACCOUNT_ID];
+const DENIED = { status: 'denied', canAskAgain: true, missing: 'microphone' } as const;
 let logger: ReturnType<typeof createAppLoggerStub>;
 
 beforeEach(() => {
   logger = createAppLoggerStub();
 });
 
-async function renderRecordScreen(snapshot = createEntitlementSnapshot()) {
+interface OpenRecordScreenOptions {
+  snapshot?: ReturnType<typeof createEntitlementSnapshot>;
+  /** 기기에 남은 저장 공간 */
+  availableBytes?: number | null;
+  isMicrophoneDenied?: boolean;
+}
+
+async function openRecordScreen({
+  snapshot = createEntitlementSnapshot(),
+  availableBytes = null,
+  isMicrophoneDenied = false,
+}: OpenRecordScreenOptions = {}) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockReturnValue(new Promise(() => undefined));
   const speechRecognizer = createSpeechRecognizerStub();
+  if (isMicrophoneDenied) {
+    speechRecognizer.getPermission.mockResolvedValue(DENIED);
+    speechRecognizer.requestPermission.mockResolvedValue(DENIED);
+  }
   const files = createLocalFileSystemFake();
+  files.setAvailableBytes(availableBytes);
   const voice = createVoiceNoteStorageFake(files);
   const analytics = createAnalyticsStub();
   const queryClient = createTestQueryClient({
@@ -59,10 +76,16 @@ async function renderRecordScreen(snapshot = createEntitlementSnapshot()) {
     },
   });
   await renderScreen(<VoiceNoteRecordScreen />, { di, withLocalDate: true, withOverlay: true });
-  await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalled());
-  await act(async () => speechRecognizer.emit({ type: 'start' }));
 
-  return { speechRecognizer, di, files, analytics };
+  return { speechRecognizer, di, files, analytics, draftStorage: voice.ports.draftStorage };
+}
+
+async function renderRecordScreen(snapshot = createEntitlementSnapshot()) {
+  const rendered = await openRecordScreen({ snapshot });
+  await waitFor(() => expect(rendered.speechRecognizer.start).toHaveBeenCalled());
+  await act(async () => rendered.speechRecognizer.emit({ type: 'start' }));
+
+  return rendered;
 }
 
 const say = (speechRecognizer: ReturnType<typeof createSpeechRecognizerStub>, transcript: string) =>
@@ -85,6 +108,28 @@ describe('VoiceNoteRecordScreen', () => {
       // Then
       expect(screen.getByText('3:00 남음')).toBeTruthy();
       expect(screen.getByTestId('voice-note-pause')).toBeTruthy();
+    });
+
+    it('권한을 허락하지 않으면 듣지 않고 온 곳으로 돌아간다', async () => {
+      // When
+      const { speechRecognizer, di } = await openRecordScreen({ isMicrophoneDenied: true });
+
+      // Then
+      await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+      expect(speechRecognizer.start).not.toHaveBeenCalled();
+      expect(di.voiceNoteDraftRepository.findAll(ACCOUNT_ID)).toEqual([]);
+    });
+
+    it('끝까지 녹음할 자리가 없으면 듣기를 시작하지 않고 녹음 목록으로 이끈다', async () => {
+      // Given
+      const { speechRecognizer } = await openRecordScreen({ availableBytes: 0 });
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: '녹음 보기' }));
+
+      // Then
+      expect(speechRecognizer.start).not.toHaveBeenCalled();
+      expect(router.replace).toHaveBeenCalledWith('/voice-notes');
     });
 
     it('알림을 눌러 다른 화면이 올라오면 듣기를 멈추고 들은 내용을 남긴다', async () => {
@@ -125,7 +170,7 @@ describe('VoiceNoteRecordScreen', () => {
       await fireEvent.press(screen.getByTestId('voice-note-pause'));
 
       // Then
-      expect(screen.getByText('아직 들은 내용은 없어요.')).toBeTruthy();
+      expect(screen.getByText('아직 들은 내용은 없어요')).toBeTruthy();
       expect(screen.queryByText(/모두 남아 있어요/)).toBeNull();
       expect(screen.queryByTestId('voice-note-summarize')).toBeNull();
       expect(screen.getByTestId('voice-note-resume')).toBeTruthy();
@@ -152,7 +197,6 @@ describe('VoiceNoteRecordScreen', () => {
       await act(async () => speechRecognizer.emit({ type: 'error', code: 'audio-capture' }));
 
       // Then
-      expect(screen.getByText('녹음이 멈췄어요')).toBeTruthy();
       expect(screen.getByText(/아직 들은 내용은 없어요/)).toBeTruthy();
       expect(screen.queryByText(/모두 남아 있어요/)).toBeNull();
       expect(screen.getByTestId('voice-note-stopped-close')).toBeTruthy();
@@ -175,37 +219,57 @@ describe('VoiceNoteRecordScreen', () => {
       expect(di.externalLink.openSettings).toHaveBeenCalledTimes(1);
     });
 
-    it('들은 내용 없이 끝내기를 누르면 이유를 묻고 그대로 두면 계속 듣는다', async () => {
-      // Given
-      const { speechRecognizer } = await renderRecordScreen();
-
-      // When
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('voice-note-finish')).catch(jest.fn());
-      });
-      await fireEvent.press(await screen.findByText('계속 녹음'));
-
-      // Then
-      expect(speechRecognizer.stop).not.toHaveBeenCalled();
-      expect(router.back).not.toHaveBeenCalled();
-    });
-
-    it('들은 내용 없이 끝내기를 확인하면 남기지 않고 나간다', async () => {
+    it('들은 내용 없이 끝내면 남기지 않고 알리고 그만두기로 나간다', async () => {
       // Given
       const { speechRecognizer, di } = await renderRecordScreen();
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('voice-note-finish')).catch(jest.fn());
-      });
-      await screen.findByText('아직 들은 내용이 없어요');
+      await fireEvent.press(screen.getByTestId('voice-note-finish'));
+      await act(async () => speechRecognizer.emit({ type: 'end' }));
+      await screen.findByText('녹음된 말이 없어요');
 
       // When
-      await fireEvent.press(screen.getAllByText('끝내기').at(-1) ?? screen.getByText('계속 녹음'));
+      await fireEvent.press(screen.getByTestId('voice-note-empty-leave'));
+
+      // Then
+      expect(router.back).toHaveBeenCalledTimes(1);
+      expect(router.replace).not.toHaveBeenCalled();
+      expect(di.voiceNoteDraftRepository.findAll(ACCOUNT_ID)).toEqual([]);
+    });
+
+    it('들은 내용 없이 끝낸 뒤 다시 녹음을 누르면 새 녹음을 처음부터 듣는다', async () => {
+      // Given
+      const { speechRecognizer } = await renderRecordScreen();
+      await fireEvent.press(screen.getByTestId('voice-note-finish'));
+      await act(async () => speechRecognizer.emit({ type: 'end' }));
+
+      // When
+      await fireEvent.press(await screen.findByTestId('voice-note-empty-retry'));
+
+      // Then
+      await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalledTimes(2));
+      expect(screen.queryByText('녹음된 말이 없어요')).toBeNull();
+      expect(screen.getByTestId('voice-note-pause')).toBeTruthy();
+    });
+
+    it('글자는 못 받았어도 소리가 남았으면 버리지 않고 그 녹음을 연다', async () => {
+      // Given
+      const { speechRecognizer, di, files } = await renderRecordScreen();
+      const uri = files.addFile(RECORDING_DIRECTORY, 'recording_a.wav');
+      await act(async () => speechRecognizer.emit({ type: 'recording-started', uri }));
+
+      // When
+      await fireEvent.press(screen.getByTestId('voice-note-finish'));
+      await act(async () => speechRecognizer.emit({ type: 'recording-saved', uri }));
       await act(async () => speechRecognizer.emit({ type: 'end' }));
 
       // Then
-      await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
-      expect(router.replace).not.toHaveBeenCalled();
-      expect(di.voiceNoteDraftRepository.findAll(ACCOUNT_ID)).toEqual([]);
+      await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
+      const [saved] = di.voiceNoteDraftRepository.findAll(ACCOUNT_ID);
+      expect(saved?.sentences).toEqual([]);
+      expect(saved?.recordings).toHaveLength(1);
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/voice-notes/[draftId]',
+        params: { draftId: saved?.draftId },
+      });
     });
 
     describe('한도를 다 쓴 녹음', () => {
@@ -217,10 +281,30 @@ describe('VoiceNoteRecordScreen', () => {
         await act(async () => jest.advanceTimersByTime(181_000));
 
         // Then
-        expect(await screen.findByText(/정리할 게 없어요. 프리미엄은/)).toBeTruthy();
+        expect(await screen.findByText('무료는 한 번에 3분까지 녹음해요')).toBeTruthy();
         expect(screen.queryByText(/정리해드릴게요/)).toBeNull();
         expect(screen.queryByTestId('voice-note-summarize')).toBeNull();
         expect(screen.getByTestId('voice-note-stopped-close')).toBeTruthy();
+      });
+
+      it('무료 한도를 다 쓰면 들은 데까지 정리하거나 구독 화면을 열 수 있다', async () => {
+        // Given
+        const { speechRecognizer, analytics } = await renderRecordScreen(
+          createEntitlementSnapshot({ tier: 'FREE' }),
+        );
+        await say(speechRecognizer, '첫 문장.');
+        await act(async () => jest.advanceTimersByTime(181_000));
+
+        // When
+        await fireEvent.press(await screen.findByTestId('voice-note-premium'));
+
+        // Then
+        expect(router.push).toHaveBeenCalledWith({
+          pathname: '/paywall',
+          params: { feature: 'VOICE_NOTE' },
+        });
+        expect(getTrackedEvents(analytics, 'limit_reached_shown')).toHaveLength(1);
+        expect(screen.getByTestId('voice-note-summarize')).toBeTruthy();
       });
     });
 
@@ -240,6 +324,33 @@ describe('VoiceNoteRecordScreen', () => {
       await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
       expect(di.voiceNoteDraftRepository.findAll(ACCOUNT_ID)).toHaveLength(1);
       expect(router.back).not.toHaveBeenCalled();
+    });
+
+    it('저장 공간이 없어 끝내지 못하면 알리고, 자리를 만든 뒤 다시 저장하면 그 녹음을 연다', async () => {
+      // Given
+      const { speechRecognizer, di, draftStorage } = await renderRecordScreen();
+      const writeDraft = draftStorage.set.getMockImplementation();
+      await say(speechRecognizer, '꼭 남아야 하는 말');
+      draftStorage.set.mockImplementation(() => {
+        throw new Error('disk full');
+      });
+      await fireEvent.press(screen.getByTestId('voice-note-finish'));
+      await act(async () => speechRecognizer.emit({ type: 'end' }));
+      const saveAgainButton = await screen.findByRole('button', { name: '다시 저장' });
+      expect(router.replace).not.toHaveBeenCalled();
+
+      // When
+      draftStorage.set.mockImplementation((key, value) => writeDraft?.(key, value));
+      await fireEvent.press(saveAgainButton);
+
+      // Then
+      await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
+      const [saved] = di.voiceNoteDraftRepository.findAll(ACCOUNT_ID);
+      expect(saved?.sentences.map(({ text }) => text)).toEqual(['꼭 남아야 하는 말']);
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/voice-notes/[draftId]',
+        params: { draftId: saved?.draftId },
+      });
     });
 
     afterEach(() => {
@@ -333,9 +444,8 @@ describe('VoiceNoteRecordScreen', () => {
     it('언어를 바꿀 때 그 언어에 필요한 권한을 거절하면 듣던 언어로 이어 간다', async () => {
       // Given
       const { speechRecognizer } = await renderRecordScreen();
-      const denied = { status: 'denied', canAskAgain: true, missing: 'microphone' } as const;
-      speechRecognizer.getPermission.mockResolvedValue(denied);
-      speechRecognizer.requestPermission.mockResolvedValue(denied);
+      speechRecognizer.getPermission.mockResolvedValue(DENIED);
+      speechRecognizer.requestPermission.mockResolvedValue(DENIED);
 
       // When
       await fireEvent.press(screen.getByText('English'));

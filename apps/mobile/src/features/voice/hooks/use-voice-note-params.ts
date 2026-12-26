@@ -8,3 +8,9 @@ export function useVoiceNoteDraftId() {
 
   return [draftId] as const;
 }
+
+export function useIsVoiceNoteDigestReady() {
+  const [{ isDigestReady }] = useRouteParams(voiceNoteParamsSchema);
+
+  return [isDigestReady] as const;
+}

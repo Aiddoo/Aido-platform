@@ -32,7 +32,6 @@ function createService() {
     drafts,
     recordings: createVoiceRecordingRepository(files, logger),
     now: () => NOW,
-    isDraftStorageOpen: true,
   });
 
   return { files, service, drafts, storage };
@@ -199,19 +198,15 @@ describe('VoiceNoteStorageService', () => {
       return { files, service, drafts };
     };
 
-    it('메모에 속한 녹음만 합쳐 전체 용량과 메모별 용량을 최근 순으로 알려 준다', () => {
+    it('녹음에 속한 소리만 합쳐 전체 크기와 녹음별 크기를 알려 준다', () => {
       // Given
-      const { service } = setUp();
+      const { service, drafts } = setUp();
 
       // When
-      const usage = service.getRecordingUsage('user-1');
+      const usage = service.getRecordingUsage('user-1', drafts.findAll('user-1'));
 
       // Then
-      expect(usage.totalBytes).toBe(3_500);
-      expect(usage.notes.map(({ note, bytes }) => [note.draftId, bytes])).toEqual([
-        ['b', 2_000],
-        ['a', 1_500],
-      ]);
+      expect(usage).toEqual({ totalBytes: 3_500, bytesByDraftId: { a: 1_500, b: 2_000 } });
     });
 
     it('한 메모의 녹음을 지워도 글자와 요약은 남고 다시 듣기만 없어진다', () => {
@@ -239,7 +234,7 @@ describe('VoiceNoteStorageService', () => {
       service.removeAllRecordings('user-1');
 
       // Then
-      expect(service.getRecordingUsage('user-1')).toEqual({ totalBytes: 0, notes: [] });
+      expect(service.getRecordingUsage('user-1', drafts.findAll('user-1')).totalBytes).toBe(0);
       expect(files.hasFile(OWNER_DIRECTORY, 'orphan.wav')).toBe(false);
       expect(drafts.findAll('user-1')).toHaveLength(2);
     });

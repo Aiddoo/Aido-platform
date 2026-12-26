@@ -13,7 +13,6 @@ export { AspectRatio } from './aspect-ratio/aspect-ratio';
 export { Avatar } from './avatar/avatar';
 export { Barcode } from './barcode/barcode';
 export { BottomSheet } from './bottom-sheet/bottom-sheet';
-export { SHEET_RADIUS } from './bottom-sheet/bottom-sheet.constants';
 export { findChipRevealScrollX } from './bottom-sheet/find-chip-reveal-scroll-x';
 export { KeyboardBottomSheet } from './bottom-sheet/keyboard-bottom-sheet';
 export { ModalBottomSheet } from './bottom-sheet/modal-bottom-sheet';

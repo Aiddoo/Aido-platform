@@ -73,7 +73,7 @@ describe('toApplyActionPlanRequest', () => {
 });
 
 describe('toVoiceNoteDigestInput', () => {
-  it('문장을 글자와 시각 구간으로 만들고 길이는 초로 보낸다', () => {
+  it('문장을 글자와 시각 구간으로 만들고 말한 때와 끝나면 열 녹음을 함께 보낸다', () => {
     // Given
     const note = createSpokenVoiceNote({
       durationMs: 178_400,
@@ -96,6 +96,8 @@ describe('toVoiceNoteDigestInput', () => {
     expect(input).toEqual({
       text: '첫 문장. 둘째 문장.',
       durationSeconds: 178,
+      spokenAt: '2026-11-01T00:00:00.000Z',
+      notifyWhenDone: { noteId: 'draft-1' },
       segments: [
         { startMs: 0, text: '첫 문장.', isBookmarked: false },
         { startMs: 3_000, text: '둘째 문장.', isBookmarked: true },

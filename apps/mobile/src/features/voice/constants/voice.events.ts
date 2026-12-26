@@ -5,7 +5,15 @@ import type { VoiceCaptureFailureReason } from '../domains/voice-capture.model';
 import type { VoicePlanFailure } from '../domains/voice.error';
 
 export type VoiceCaptureMode = 'quick' | 'note';
-export type VoiceCaptureEntry = 'add_todo_sheet' | 'feed_voice_button' | 'quick_voice_upgrade';
+
+/** 길게 녹음하기를 시작한 곳 */
+export const VOICE_NOTE_ENTRIES = [
+  'quick_voice_upgrade',
+  'feed_voice_button',
+  'voice_note_list',
+] as const;
+export type VoiceNoteEntry = (typeof VOICE_NOTE_ENTRIES)[number];
+export type VoiceCaptureEntry = 'add_todo_sheet' | VoiceNoteEntry;
 export type VoiceCaptureOutcome = 'completed' | 'cancelled' | 'empty' | 'upgraded';
 export type VoiceDurationBucket = 'lt_30s' | '30s_3m' | '3m_10m' | '10m_30m';
 
@@ -49,7 +57,7 @@ declare module '@src/shared/analytics/event-map' {
       locale: SpeechLocale;
       result: 'downloaded' | 'scheduled' | 'dialog-opened' | 'unavailable' | 'declined';
     };
-    /** 말로 메모를 지웠다. 정리(요약)를 받은 뒤인지만 남긴다 */
+    /** 녹음을 지웠다. 정리(요약)를 받은 뒤인지만 남긴다 */
     voice_note_deleted: { is_digested: boolean };
     /** 핵심 포인트를 눌러 그 지점부터 들었다. 위치는 구간으로만 남긴다 */
     voice_note_key_point_played: { position_bucket: VoiceDurationBucket };

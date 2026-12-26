@@ -1,13 +1,8 @@
-import { useVoiceRecordingRepository } from '@src/bootstrap/providers/di-context';
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { useTrack } from '@src/shared/analytics';
-import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
-import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
-import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useView } from '@src/shared/hooks/use-view';
 import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
@@ -35,7 +30,6 @@ import {
   type PropsWithChildren,
   type ReactElement,
   type ReactNode,
-  useState,
 } from 'react';
 import { ScrollView } from 'react-native';
 import { match } from 'ts-pattern';
@@ -43,14 +37,14 @@ import { match } from 'ts-pattern';
 import type { VoiceNoteKeyPoint } from '../../domains/voice-note-digest.model';
 import { VoiceNotePolicy } from '../../domains/voice-note.model';
 import { useCurrentVoiceNote } from '../../hooks/use-current-voice-note';
-import { useHoldRecordings } from '../../hooks/use-hold-recordings';
+import { useCurrentVoiceNotePlayer } from '../../hooks/use-current-voice-note-player';
 import { useVoiceNotePlayback } from '../../hooks/use-voice-note-playback';
-import { useVoiceNotePlayer, type VoiceNotePlayer } from '../../hooks/use-voice-note-player';
+import type { VoiceNotePlayer } from '../../hooks/use-voice-note-player';
 import { type VoiceNoteTab, voiceNoteTabSchema } from '../../schemas/voice-note-params.schema';
 import { formatMediaTime } from '../../utils/media-time.view-model';
 import { getDurationBucket } from '../../utils/voice-analytics';
-import { createSpeechLevels, getFlagBarIndexes } from '../../utils/waveform.geometry';
 import { SentenceCaptionList } from '../sentence-caption-list';
+import { VoiceNoteTitle } from '../voice-note-title';
 import { VoiceNoteToolbar } from '../voice-note-toolbar';
 import { VoiceNotePlayerBar } from './voice-note-player-bar';
 
@@ -66,24 +60,17 @@ interface VoiceNoteResultProps {
 export function VoiceNoteResult({ planTodos }: VoiceNoteResultProps) {
   const [tab, setTab] = useView('tab', voiceNoteTabSchema);
   const accountId = useSuspenseMyAccountId();
-  const note = useCurrentVoiceNote(accountId);
   const isCompact = useWindowSizeClass() === 'compact';
-  const { player, canPlay } = useSuspenseVoiceNoteResultPlayer();
-  // 결과 화면에서는 문장이 바뀌지 않아 한 번만 만든다. 자동 저장으로 노트가 바뀔 때마다 다시 계산하지 않는다
-  const [levels] = useState(() => createSpeechLevels(note.sentences, note.durationMs));
+  const { player, sound } = useCurrentVoiceNotePlayer(accountId);
+  const canPlay = sound === 'playable';
   const selectedTab = !isCompact && tab === 'todos' ? 'summary' : tab;
 
   return (
     <VStack flex={1} gap={12}>
       <Stack.Screen options={{ title: '' }} />
       <VoiceNoteToolbar />
-      <VoiceNoteResult.Title />
-      <VoiceNotePlayerBar
-        player={player}
-        levels={levels}
-        flagIndexes={getFlagBarIndexes(note.sentences)}
-        isRecordingAvailable={canPlay}
-      />
+      <VoiceNoteTitle />
+      <VoiceNotePlayerBar player={player} sound={sound} />
       <HStack flex={1} gap={20}>
         <VStack flex={1} gap={12}>
           <VoiceNoteResult.TabList value={selectedTab} onValueChange={setTab} />
@@ -110,31 +97,6 @@ export function VoiceNoteResult({ planTodos }: VoiceNoteResultProps) {
     </VStack>
   );
 }
-
-function VoiceNoteResultTitle() {
-  const { t } = useTranslation('voiceNote');
-  const accountId = useSuspenseMyAccountId();
-  const note = useCurrentVoiceNote(accountId);
-  const dateFormatContext = useDateFormatContext();
-  const todayKey = useTodayKey();
-  const markCount = VoiceNotePolicy.getMarkCount(note);
-  const date = formatYearAwareDateLabel(note.createdAt, todayKey, dateFormatContext);
-  const duration = formatMediaTime(note.durationMs);
-
-  return (
-    <VStack gap={4}>
-      <Text size="t3" weight="bold">
-        {VoiceNotePolicy.findDigestTitle(note) ?? t('result.defaultTitle')}
-      </Text>
-      <Text size="e1" color="muted" className="tabular-nums">
-        {markCount > 0
-          ? t('result.metaMarks', { date, duration, amount: markCount })
-          : t('result.meta', { date, duration })}
-      </Text>
-    </VStack>
-  );
-}
-VoiceNoteResult.Title = VoiceNoteResultTitle;
 
 interface VoiceNoteResultTabListProps extends Omit<
   ComponentProps<typeof Tabs>,
@@ -199,7 +161,9 @@ function VoiceNoteResultSummary({ children }: PropsWithChildren) {
   return (
     <ScrollFade surface="screen" className="flex-1">
       <ScrollView contentContainerClassName="gap-4 pb-6" showsVerticalScrollIndicator={false}>
-        <WordWrapText size="b2">{note.digest?.summary ?? ''}</WordWrapText>
+        <Box className="rounded-3xl bg-surface p-4">
+          <WordWrapText size="b2">{note.digest?.summary ?? ''}</WordWrapText>
+        </Box>
         {/* 넓은 화면은 할 일 칸이 늘 보여 거기서 알린다 */}
         {isCompact && VoiceNotePolicy.hasEmptyPlan(note) && (
           <Text size="b4" color="muted" testID="voice-note-no-todos">
@@ -207,7 +171,7 @@ function VoiceNoteResultSummary({ children }: PropsWithChildren) {
           </Text>
         )}
         {(note.digest?.keyPoints.length ?? 0) > 0 && (
-          <VStack gap={4}>
+          <VStack gap={8}>
             <Text size="b4" weight="semibold" color="muted">
               {t('keyPoints.title')}
             </Text>
@@ -228,26 +192,44 @@ function VoiceNoteResultKeyPoints({ player, canPlay }: VoiceNoteResultPlaybackPr
     isPlaying ? VoiceNotePolicy.findKeyPointAt(note, positionMs)?.id : undefined,
   );
 
+  const keyPoints = note.digest?.keyPoints ?? [];
+  // 들을 녹음이 없으면 안내가 사실이 아니라 띄우지 않고 소비하지도 않는다
+  const coachmarkKeyPoint = canPlay ? keyPoints.find(({ startMs }) => startMs != null) : undefined;
+
+  const playFrom = (startMs: number) => {
+    trackEvent('voice_note_key_point_played', { position_bucket: getDurationBucket(startMs) });
+    // 위치 이동 실패는 플레이어가 로그로 남긴다
+    player.playFrom(startMs).catch(noop);
+  };
+
   return (
-    <KeyPointList
-      hasTimeCoachmark
-      keyPoints={note.digest?.keyPoints ?? []}
-      activeKeyPointId={activeKeyPointId}
-      onPressKeyPoint={
-        canPlay
-          ? ({ startMs }) => {
-              if (startMs == null) {
-                return;
-              }
-              trackEvent('voice_note_key_point_played', {
-                position_bucket: getDurationBucket(startMs),
-              });
-              // 위치 이동 실패는 플레이어가 로그로 남긴다
-              player.playFrom(startMs).catch(noop);
-            }
-          : undefined
-      }
-    />
+    <VStack gap={8}>
+      {coachmarkKeyPoint != null && <KeyPointHintSpace />}
+      {keyPoints.map((keyPoint, index) => {
+        const { id, startMs } = keyPoint;
+        const time = startMs != null && (
+          <KeyPointTime
+            startMs={startMs}
+            isRepeated={hasSameTime(keyPoint, keyPoints[index - 1])}
+          />
+        );
+
+        return (
+          <KeyPointItem
+            key={id}
+            keyPoint={keyPoint}
+            isSelected={id === activeKeyPointId}
+            onPress={canPlay && startMs != null ? () => playFrom(startMs) : undefined}
+          >
+            {time !== false && id === coachmarkKeyPoint?.id ? (
+              <KeyPointTimeCoachmark>{time}</KeyPointTimeCoachmark>
+            ) : (
+              time
+            )}
+          </KeyPointItem>
+        );
+      })}
+    </VStack>
   );
 }
 VoiceNoteResult.KeyPoints = VoiceNoteResultKeyPoints;
@@ -278,11 +260,11 @@ function VoiceNoteResultLoading({ planTodos }: Pick<VoiceNoteResultProps, 'planT
   return (
     <VStack flex={1} gap={12} testID="voice-note-screen-loading">
       <VStack gap={4}>
-        <TextSkeleton size="t3" className="w-2/3" />
-        <TextSkeleton size="e1" className="w-1/2" />
+        <TextSkeleton size="t2" className="w-2/3" />
+        <TextSkeleton size="b4" className="w-1/2" />
       </VStack>
-      <HStack className="items-center rounded-2xl bg-gray-1 px-3 py-3">
-        <Skeleton className="size-9 rounded-full" />
+      <HStack className="items-center rounded-3xl bg-surface px-4 py-3">
+        <Skeleton className="size-11 rounded-full" />
       </HStack>
       <HStack gap={20} flex={1}>
         <VStack flex={1} gap={12}>
@@ -302,7 +284,7 @@ function VoiceNoteResultLoading({ planTodos }: Pick<VoiceNoteResultProps, 'planT
               </Tabs.Trigger>
             </Tabs.List>
           </Tabs>
-          <VStack gap={4}>
+          <VStack gap={4} className="rounded-3xl bg-surface p-4">
             {range(LOADING_SUMMARY_LINE_COUNT).map((index) => (
               <TextSkeleton key={index} size="b2" className="w-full" />
             ))}
@@ -324,106 +306,52 @@ function VoiceNoteResultError({ reset }: QueryErrorFallbackProps) {
 }
 VoiceNoteResult.Error = VoiceNoteResultError;
 
-interface KeyPointListProps {
-  keyPoints: readonly VoiceNoteKeyPoint[];
-  activeKeyPointId?: string;
-  onPressKeyPoint?: (keyPoint: VoiceNoteKeyPoint) => void;
-  hasTimeCoachmark?: boolean;
-}
-
-function KeyPointList({
-  keyPoints,
-  activeKeyPointId,
-  onPressKeyPoint,
-  hasTimeCoachmark = false,
-}: KeyPointListProps) {
-  // 들을 녹음이 없으면 안내가 사실이 아니라 띄우지 않고 소비하지도 않는다
-  const coachmarkKeyPointId =
-    hasTimeCoachmark && onPressKeyPoint != null
-      ? keyPoints.find(({ startMs }) => startMs != null)?.id
-      : undefined;
-
-  return (
-    <VStack gap={4}>
-      {coachmarkKeyPointId != null && <KeyPointHintSpace />}
-      {keyPoints.map((keyPoint, index) => (
-        <KeyPointList.Item
-          key={keyPoint.id}
-          keyPoint={keyPoint}
-          isSameTimeAsPrevious={hasSameTime(keyPoint, keyPoints[index - 1])}
-          isActive={keyPoint.id === activeKeyPointId}
-          isPlayable={onPressKeyPoint != null}
-          hasTimeCoachmark={keyPoint.id === coachmarkKeyPointId}
-          onPress={() => onPressKeyPoint?.(keyPoint)}
-        />
-      ))}
-    </VStack>
-  );
-}
-
 interface KeyPointItemProps extends Omit<
   ComponentProps<typeof PressableFeedback>,
   'children' | 'accessibilityLabel'
 > {
   keyPoint: VoiceNoteKeyPoint;
-  /** 칩을 숨기되 글자 시작선이 위 포인트와 맞게 자리는 남긴다. 눌러서 재생하는 건 그대로다 */
-  isSameTimeAsPrevious: boolean;
-  isActive: boolean;
-  isPlayable: boolean;
-  hasTimeCoachmark: boolean;
+  /** 지금 들리는 핵심 */
+  isSelected: boolean;
+  /** 핵심 앞에 서는 시각. 안내 말풍선이 칩만 감쌀 수 있게 밖에서 넣는다 */
+  children: ReactNode;
 }
 
-function KeyPointListItem({
+/** 핵심 한 줄. `onPress`가 있으면 누르는 버튼이 된다 */
+function KeyPointItem({
   keyPoint,
-  isSameTimeAsPrevious,
-  isActive,
-  isPlayable,
-  hasTimeCoachmark,
+  isSelected,
+  onPress,
   className,
+  children,
   ...pressableProps
 }: KeyPointItemProps) {
   const { t } = useTranslation('voiceNote');
   const fontScaledSize = useFontScaledSize();
-  const time = keyPoint.startMs == null ? null : formatMediaTime(keyPoint.startMs);
-  const canPlay = isPlayable && time != null;
-  const timeChip =
-    time == null ? null : (
-      <Text
-        size="e1"
-        weight="bold"
-        color="accent"
-        accessibilityElementsHidden={isSameTimeAsPrevious}
-        importantForAccessibility={isSameTimeAsPrevious ? 'no-hide-descendants' : 'auto'}
-        className={cn(
-          'rounded-full bg-main/10 px-2 py-1 tabular-nums',
-          isSameTimeAsPrevious && 'opacity-0',
-        )}
-      >
-        {time}
-      </Text>
-    );
+  const pressProps =
+    onPress == null || keyPoint.startMs == null
+      ? { isDisabled: true }
+      : {
+          accessibilityRole: 'button' as const,
+          accessibilityLabel: t('keyPoints.playFrom', { time: formatMediaTime(keyPoint.startMs) }),
+          onPress,
+        };
 
   return (
     <PressableFeedback
-      accessibilityRole={canPlay ? 'button' : undefined}
-      accessibilityLabel={canPlay ? t('keyPoints.playFrom', { time }) : undefined}
-      accessibilityState={{ selected: isActive }}
-      isDisabled={!canPlay}
-      className={cn('rounded-xl p-3', isActive && 'bg-main/10', className)}
+      accessibilityState={{ selected: isSelected }}
+      className={cn('rounded-3xl bg-surface p-4', isSelected && 'bg-accent-soft', className)}
+      {...pressProps}
       {...pressableProps}
     >
       <HStack gap={12} className="items-start">
-        {hasTimeCoachmark && timeChip != null ? (
-          <KeyPointTimeCoachmark>{timeChip}</KeyPointTimeCoachmark>
-        ) : (
-          timeChip
-        )}
+        {children}
         <WordWrapText size="b3" className="flex-1">
           {keyPoint.text}
         </WordWrapText>
         {keyPoint.isBookmarked && (
           <FlagIcon
-            colorClassName="text-main"
+            colorClassName="text-accent-soft-foreground"
             width={fontScaledSize(16)}
             height={fontScaledSize(16)}
             accessibilityLabel={t('keyPoints.marked')}
@@ -433,7 +361,30 @@ function KeyPointListItem({
     </PressableFeedback>
   );
 }
-KeyPointList.Item = KeyPointListItem;
+
+interface KeyPointTimeProps {
+  startMs: number;
+  /** 바로 위 핵심과 같은 시각이다. 칩을 숨기되 글자 시작선이 맞게 자리는 남긴다 */
+  isRepeated: boolean;
+}
+
+function KeyPointTime({ startMs, isRepeated }: KeyPointTimeProps) {
+  return (
+    <Text
+      size="e1"
+      weight="bold"
+      color="accent"
+      accessibilityElementsHidden={isRepeated}
+      importantForAccessibility={isRepeated ? 'no-hide-descendants' : 'auto'}
+      className={cn(
+        'rounded-full bg-accent-soft px-2 py-1 tabular-nums',
+        isRepeated && 'opacity-0',
+      )}
+    >
+      {formatMediaTime(startMs)}
+    </Text>
+  );
+}
 
 function KeyPointHintSpace() {
   const fontScaledSize = useFontScaledSize();
@@ -462,29 +413,6 @@ function KeyPointTimeCoachmark({ children }: { children: ReactElement }) {
       </CoachmarkPopover>
     </Box>
   );
-}
-
-function useSuspenseVoiceNoteResultPlayer() {
-  const accountId = useSuspenseMyAccountId();
-  const note = useCurrentVoiceNote(accountId);
-  const recordingRepository = useVoiceRecordingRepository();
-  const [parts] = useState(() =>
-    note.recordings.flatMap(({ fileName, startMs }) => {
-      const uri = recordingRepository.findUri(accountId, fileName);
-      return uri == null ? [] : [{ uri, startMs }];
-    }),
-  );
-  const player = useVoiceNotePlayer({ parts, durationMs: note.durationMs });
-  useHoldRecordings(note.draftId);
-
-  useOnScreenBlur(() => {
-    if (player.getPlayback().isPlaying) {
-      // 화면을 떠나며 멈추는 일이라 실패해도 알릴 곳이 없다. 위치 이동 실패는 플레이어가 로그로 남긴다
-      player.togglePlay().catch(noop);
-    }
-  });
-
-  return { player, canPlay: parts.length > 0 };
 }
 
 /** 한 문장에서 포인트가 여러 개 나오면 시각이 같다. 초 단위로 같게 보이면 같은 칩이 줄줄이 서지 않게 비교한다 */

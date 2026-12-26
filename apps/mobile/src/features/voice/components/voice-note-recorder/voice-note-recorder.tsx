@@ -1,18 +1,24 @@
 import { useLogger } from '@src/bootstrap/providers/di-context';
 import type { SpeechLocale } from '@src/core/ports/speech-recognizer';
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
-import { useEntitlementGate } from '@src/features/billing/subscription/hooks/use-entitlement-gate';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
+import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
+import { useTrack } from '@src/shared/analytics';
 import { SECOND_MS, SECONDS_PER_MINUTE } from '@src/shared/constants/time-units';
+import { toEpochMs } from '@src/shared/date/instant';
 import { getErrorMessage } from '@src/shared/errors/to-error';
 import { useAndroidBackHandler } from '@src/shared/hooks/use-android-back-handler';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
+import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
+import { useNow } from '@src/shared/hooks/use-now';
 import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
@@ -20,82 +26,123 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
   Button,
+  ButtonGroup,
   Flex,
-  HStack,
   PauseIcon,
+  PlayIcon,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   STACK_CLOSE_ICON,
-  StopIcon,
+  StyledSafeAreaView,
   Text,
+  useAppToast,
   useConfirmBottomSheet,
   VStack,
 } from '@src/shared/ui';
-import { useAppToast } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
-import { Skeleton, Surface } from 'heroui-native';
-import { type ComponentProps, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
+import {
+  type ComponentProps,
+  type PropsWithChildren,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import Svg, { Path } from 'react-native-svg';
 import { match, P } from 'ts-pattern';
 
 import { VOICE_LOG_EVENT } from '../../constants/voice-log-events';
+import { VOICE_CLOCK_TICK_MS } from '../../constants/voice.constants';
 import { VoiceCapturePolicy, type VoiceCaptureState } from '../../domains/voice-capture.model';
-import { useCaptureElapsedMs } from '../../hooks/use-capture-elapsed-ms';
 import { useEnsureMicrophonePermission } from '../../hooks/use-ensure-microphone-permission';
 import { useOpenSpeechSettings } from '../../hooks/use-open-speech-settings';
 import { useReadSpeechContext } from '../../hooks/use-read-speech-context';
 import { useRecognitionLanguage } from '../../hooks/use-recognition-language';
-import { useVoiceNoteRecording } from '../../hooks/use-voice-note-recording';
+import { useVoiceNoteMaxSeconds } from '../../hooks/use-voice-note-max-seconds';
+import {
+  useVoiceNoteRecording,
+  type VoiceNoteRecordingControls,
+} from '../../hooks/use-voice-note-recording';
 import { voiceNoteRecordParamsSchema } from '../../schemas/voice-note-params.schema';
-import { getRecordingRingLayout } from '../../utils/recording-timer.geometry';
+import { formatMediaTime } from '../../utils/media-time.view-model';
+import { findRecordTimeLeft } from '../../utils/record-clock.view-model';
+import { getRecorderStep, type RecorderStep } from '../../utils/recorder-step.view-model';
+import { getWaveEdgePath, WAVE_EDGE } from '../../utils/wave-edge.geometry';
 import { RecognitionLanguageTabs } from '../recognition-language-tabs';
 import { SentenceCaptionList } from '../sentence-caption-list';
+import { VoiceNoteLaterButton } from '../voice-note-later-button';
 import { VoiceNoteOffline } from '../voice-note-offline';
-import { RecognizerWaveform } from './recognizer-waveform';
-import { RECORD_BUTTON_ICON_SIZE, RecordButton } from './record-button';
-import { RecordingTimer } from './recording-timer';
+import { VoiceNotePremiumButton } from '../voice-note-premium-button';
+import { RecordButton, RecordButtonRow } from './record-button';
 import { VoiceNoteMarkControl } from './voice-note-mark-control';
+import { VoiceYarn } from './voice-yarn';
 
 const MARK_HINT_HEIGHT = 124;
+/** 이보다 낮은 화면(SE·가로 휴대폰)에서는 자막 자리를 남기려고 시계와 실을 줄인다 */
+const SHORT_WINDOW_HEIGHT = 700;
+const HERO_SIZE = {
+  regular: { clockFontSize: 76, yarnHeight: 100 },
+  short: { clockFontSize: 58, yarnHeight: 64 },
+} as const;
+/** 처음에만 화면을 끄지 말라고 알린다 */
+const SCREEN_OFF_HINT_MS = 10 * SECOND_MS;
 
-/** 화면 전체가 녹음이라 이 컴포넌트가 곧 화면이다. 들은 글자 없이 끝나면 돌아간다 */
+/** 화면 전체가 녹음이라 이 컴포넌트가 곧 화면이다. 다시 녹음하면 새 녹음으로 처음부터 시작한다 */
 export function VoiceNoteRecorder() {
+  const [attempt, setAttempt] = useState(0);
+
+  return (
+    <VoiceNoteRecorder.Attempt key={attempt} onRetry={() => setAttempt((count) => count + 1)} />
+  );
+}
+
+/** 녹음을 이어 갈 수 없게 끝난 까닭 */
+type RecordDeadEnd = 'empty' | 'no-space';
+
+function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation(['voiceNote', 'common']);
   const isCompact = useWindowSizeClass() === 'compact';
-  const toast = useAppToast();
-  const reportUnexpectedError = useReportUnexpectedError('voice');
   const accountId = useSuspenseMyAccountId();
-  const { maxSeconds, limitMs, finishOrPromptLimit } = useVoiceNoteRecordLimit();
-  const getSpeechContext = useReadSpeechContext();
   const [locale] = useRecognitionLanguage();
   const [{ draftId: seedDraftId, entry }] = useRouteParams(voiceNoteRecordParamsSchema);
+  const maxSeconds = useVoiceNoteMaxSeconds();
+  const handleLimitReached = useHandleLimitReached();
+  const [deadEnd, setDeadEnd] = useState<RecordDeadEnd | null>(null);
 
   const router = useRouter();
+  const goBack = useGoBack({ fallbackHref: '/feed' });
   const [recording, recorder] = useVoiceNoteRecording({
     accountId,
     locale,
     seedDraftId,
     entry,
     maxSeconds,
-    onLimitReached: () =>
-      finishOrPromptLimit({ hasText: recording.hasText, finish: recorder.finish }),
+    onLimitReached: () => handleLimitReached(recorder.finish),
     onFinished: (draftId) =>
       router.replace({ pathname: '/voice-notes/[draftId]', params: { draftId } }),
-    onEmpty: () => {
-      toast.warning(t('record.empty'));
-      router.back();
-    },
+    onEmpty: () => setDeadEnd('empty'),
+    onNoSpace: () => setDeadEnd('no-space'),
   });
+  const heroSize = useHeroSize();
   const { state } = recording;
+  const step = getRecorderStep(state, {
+    limitMs: toLimitMs(maxSeconds),
+    isUnsaved: recording.isUnsaved,
+  });
   useOnScreenBlur(recorder.interrupt);
+  useStartOnOpen({ start: recorder.start, onDenied: goBack });
   const requestClose = useRecordClose({
     state,
     hasText: recording.hasText,
+    isUnsaved: recording.isUnsaved,
     discard: recorder.discard,
     finish: recorder.finish,
+    goBack,
   });
-  const requestFinish = useRecordFinish({ state, finish: recorder.finish });
   // 글자를 받을 때마다 동작 함수가 새로 만들어진다. 헤더 옵션이 그때마다 바뀌면 내비게이터까지 다시 그려져 정체성을 고정한다
   const close = useSingleTap(requestClose);
   const changeLocaleRef = useRef(recorder.changeLocale);
@@ -103,19 +150,10 @@ export function VoiceNoteRecorder() {
     changeLocaleRef.current = recorder.changeLocale;
   });
 
-  // 화면에 들어올 때 한 번만 녹음을 시작한다. 그 시점의 언어·힌트를 읽는다
-  const startRecording = useEffectEvent(() => {
-    recorder.start({ startLocale: locale, hintWords: getSpeechContext() }).catch((error) => {
-      reportUnexpectedError(error);
-      toast.error(t('record.failedTitle'));
-    });
-  });
-  useEffect(() => {
-    startRecording();
-  }, []);
+  const endActions = { onFinish: recorder.finish, onClose: requestClose };
 
   return (
-    <VStack flex={1} gap={12} className="px-4 pt-2 pb-3">
+    <>
       <Stack.Screen
         options={{
           headerTitle: () => (
@@ -130,270 +168,446 @@ export function VoiceNoteRecorder() {
           onPress={close}
         />
       </Stack.Toolbar>
-      {/* 폴드를 접고 펴도 파형과 자막이 다시 마운트되지 않게 같은 트리에서 방향만 바꾼다 */}
-      <Flex direction={isCompact ? 'column' : 'row'} flex={1} gap={isCompact ? 12 : 20}>
-        <VStack
-          flex={isCompact ? 0 : 1}
-          gap={12}
-          justify={isCompact ? 'start' : 'center'}
-          align="center"
-        >
-          <VStack align="center" className={cn(state.status === 'paused' && 'opacity-60')}>
-            <RecordClock state={state} limitMs={limitMs} />
-          </VStack>
-          <RecognizerWaveform
+      {/* 폴드를 접고 펴도 실과 자막이 다시 마운트되지 않게 같은 트리에서 방향만 바꾼다 */}
+      <Flex direction={isCompact ? 'column' : 'row'} flex={1}>
+        <RecordHero>
+          <RecordClock state={state} />
+          <VoiceYarn
             level={recording.level}
             isActive={state.status === 'listening'}
             bookmarksMs={recording.bookmarksMs}
-            className="self-stretch"
+            height={heroSize.yarnHeight}
           />
-          {!isCompact && (
-            <VoiceNoteRecorder.Controls
-              state={state}
-              limitMs={limitMs}
-              markCount={recording.markCount}
-              onPause={recorder.pause}
-              onFinish={requestFinish}
-              onMark={recorder.mark}
-              onSummarize={recorder.finish}
-              onClose={requestClose}
-              onResume={recorder.resume}
-            />
-          )}
-        </VStack>
-        <VStack flex={1}>
+        </RecordHero>
+        <RecordPaper>
           <RecordCaptions sentences={recording.sentences} interimText={recording.interimText} />
-        </VStack>
-        {isCompact && (
-          <VoiceNoteRecorder.Controls
-            state={state}
-            limitMs={limitMs}
-            markCount={recording.markCount}
-            onPause={recorder.pause}
-            onFinish={requestFinish}
-            onMark={recorder.mark}
-            onSummarize={recorder.finish}
-            onClose={requestClose}
-            onResume={recorder.resume}
-          />
-        )}
+          {match({ deadEnd, step })
+            .with({ deadEnd: 'empty' }, () => (
+              <RecordSlip title={t('record.emptyTitle')}>
+                <ButtonGroup
+                  secondary={
+                    <Button variant="tertiary" onPress={goBack} testID="voice-note-empty-leave">
+                      {t('record.emptyLeave')}
+                    </Button>
+                  }
+                  primary={
+                    <Button onPress={onRetry} testID="voice-note-empty-retry">
+                      {t('record.emptyRetry')}
+                    </Button>
+                  }
+                />
+              </RecordSlip>
+            ))
+            .with({ deadEnd: 'no-space' }, () => (
+              <RecordSlip
+                title={t('record.noSpaceTitle')}
+                description={t('record.noSpaceDescription')}
+              >
+                <ButtonGroup
+                  secondary={
+                    <Button variant="tertiary" onPress={goBack}>
+                      {t('record.noSpaceLater')}
+                    </Button>
+                  }
+                  primary={
+                    // 자리를 만든 뒤 돌아와 옛 안내를 보지 않게 이 화면을 목록으로 바꾼다
+                    <Button onPress={() => router.replace('/voice-notes')}>
+                      {t('record.viewRecordings')}
+                    </Button>
+                  }
+                />
+              </RecordSlip>
+            ))
+            .with({ step: { type: 'listening' } }, ({ step: { canPress } }) => (
+              <RecordControls hint={<ListeningHint state={state} />}>
+                <RecordButton
+                  label={t('record.pause')}
+                  Icon={PauseIcon}
+                  onPress={recorder.pause}
+                  isDisabled={!canPress}
+                  testID="voice-note-pause"
+                />
+                <RecordButton.Finish
+                  label={t('record.finish')}
+                  onPress={recorder.finish}
+                  isDisabled={!canPress}
+                  testID="voice-note-finish"
+                />
+                <VoiceNoteMarkControl
+                  markCount={recording.markCount}
+                  onPress={recorder.mark}
+                  isDisabled={!canPress}
+                />
+              </RecordControls>
+            ))
+            .with({ step: { type: 'paused' } }, ({ step: { cause, hasHeard } }) => (
+              <RecordControls hint={<PausedHint cause={cause} hasHeard={hasHeard} />}>
+                <RecordButton
+                  label={t('record.resume')}
+                  Icon={PlayIcon}
+                  variant="primary"
+                  onPress={recorder.resume}
+                  testID="voice-note-resume"
+                />
+                {hasHeard ? (
+                  <RecordButton.Finish
+                    label={t('record.summarize')}
+                    onPress={recorder.finish}
+                    testID="voice-note-summarize"
+                  />
+                ) : (
+                  <RecordButton.Finish
+                    label={t('common:actions.close')}
+                    onPress={requestClose}
+                    testID="voice-note-stopped-close"
+                  />
+                )}
+                <VoiceNoteMarkControl markCount={recording.markCount} isDisabled />
+              </RecordControls>
+            ))
+            .with({ step: { type: 'limit' } }, ({ step: { hasHeard } }) => (
+              <RecordSlip
+                title={t('limit.title', { minutes: toMinutes(maxSeconds) })}
+                description={hasHeard ? t('limit.description') : undefined}
+              >
+                <ButtonGroup
+                  secondary={<EndButton variant="tertiary" hasHeard={hasHeard} {...endActions} />}
+                  primary={<VoiceNotePremiumButton />}
+                />
+              </RecordSlip>
+            ))
+            .with({ step: { type: 'storage-full', isSaved: true } }, () => (
+              <RecordSlip
+                title={t('record.unsavedTitle')}
+                description={t('record.pausedDescription.user')}
+              >
+                <ButtonGroup
+                  secondary={<VoiceNoteLaterButton />}
+                  primary={<EndButton hasHeard {...endActions} />}
+                />
+              </RecordSlip>
+            ))
+            .with({ step: { type: 'storage-full', isSaved: false } }, () => (
+              <RecordSlip
+                title={t('record.unsavedTitle')}
+                description={t('record.unsavedDescription')}
+              >
+                <ButtonGroup
+                  secondary={
+                    // 저장하지 못한 글자가 이 화면에만 있어 위에 연다
+                    <Button variant="tertiary" onPress={() => router.push('/voice-notes')}>
+                      {t('record.viewRecordings')}
+                    </Button>
+                  }
+                  primary={
+                    <Button onPress={recorder.saveAgain} testID="voice-note-save-again">
+                      {t('record.saveAgain')}
+                    </Button>
+                  }
+                />
+              </RecordSlip>
+            ))
+            .with({ step: { type: 'permission-off' } }, ({ step: { hasHeard } }) => (
+              <PermissionOffSlip hasHeard={hasHeard}>
+                <EndButton variant="tertiary" hasHeard={hasHeard} {...endActions} />
+              </PermissionOffSlip>
+            ))
+            .with({ step: { type: 'failed' } }, ({ step: { hasHeard, canResume } }) => (
+              <RecordSlip
+                title={t('record.failedTitle')}
+                description={
+                  hasHeard ? t('record.failedDescription') : t('record.failedEmptyDescription')
+                }
+              >
+                {canResume ? (
+                  <ButtonGroup
+                    secondary={<EndButton variant="tertiary" hasHeard={hasHeard} {...endActions} />}
+                    primary={
+                      <Button onPress={recorder.resume} testID="voice-note-resume">
+                        {t('record.resume')}
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EndButton hasHeard={hasHeard} {...endActions} />
+                )}
+              </RecordSlip>
+            ))
+            .exhaustive()}
+        </RecordPaper>
       </Flex>
+    </>
+  );
+}
+VoiceNoteRecorder.Attempt = VoiceNoteRecorderAttempt;
+
+/** 녹음 화면의 위쪽 면. 좁은 화면은 아래가 물결이고 넓은 화면은 왼쪽 칸 전체다 */
+function RecordHero({ children }: PropsWithChildren) {
+  const isCompact = useWindowSizeClass() === 'compact';
+
+  return (
+    <Box className={cn(!isCompact && 'flex-1')}>
+      <StyledSafeAreaView
+        edges={isCompact ? ['left', 'right'] : ['left', 'bottom']}
+        className={cn('bg-accent-hero', !isCompact && 'flex-1')}
+      >
+        <VStack flex={isCompact ? undefined : 1} gap={12} justify="center" className="pt-2 pb-3">
+          {children}
+        </VStack>
+      </StyledSafeAreaView>
+      {isCompact && <WaveEdge />}
+    </Box>
+  );
+}
+
+function WaveEdge() {
+  const { width } = useAppWindow();
+  const color = useResolvedColor('text-accent-hero');
+
+  return (
+    <Svg width={width} height={WAVE_EDGE.height}>
+      <Path d={getWaveEdgePath(width)} fill={color} />
+    </Svg>
+  );
+}
+
+function RecordPaper({ children }: PropsWithChildren) {
+  const isCompact = useWindowSizeClass() === 'compact';
+
+  return (
+    <StyledSafeAreaView
+      edges={isCompact ? ['left', 'right', 'bottom'] : ['right', 'bottom']}
+      className="flex-1"
+    >
+      <VStack flex={1} gap={12} className="px-4 pt-3 pb-3">
+        {children}
+      </VStack>
+    </StyledSafeAreaView>
+  );
+}
+
+/** 1초마다 다시 그리는 것은 여기와 아래 안내 한 줄뿐이다 */
+function RecordClock({ state }: { state: VoiceCaptureState }) {
+  const { t } = useTranslation('voiceNote');
+  const { clockFontSize } = useHeroSize();
+  const maxSeconds = useVoiceNoteMaxSeconds();
+  const elapsedMs = useCaptureElapsedMs(state);
+  const elapsed = formatMediaTime(elapsedMs);
+  const timeLeft = findRecordTimeLeft(elapsedMs, toLimitMs(maxSeconds));
+  const status = match(state)
+    .with({ status: 'paused' }, () => t('record.pausedTitle'))
+    .with({ status: 'failed' }, () => t('record.failedTitle'))
+    // 다 들은 뒤다. 더 들을 것처럼 남은 시간을 말하지 않는다
+    .with({ status: P.union('finalizing', 'captured') }, () => null)
+    .otherwise(() =>
+      match(timeLeft)
+        .with(null, () => null)
+        .with({ type: 'remaining' }, ({ remainingMs }) =>
+          t('timer.remaining', { time: formatMediaTime(remainingMs) }),
+        )
+        .with({ type: 'ends-soon' }, ({ seconds }) => t('record.endsSoon', { seconds }))
+        .exhaustive(),
+    );
+
+  return (
+    <VStack
+      gap={4}
+      align="center"
+      accessible
+      accessibilityLabel={
+        status == null ? t('timer.a11yNoLimit', { elapsed }) : t('timer.a11y', { elapsed, status })
+      }
+    >
+      <Text
+        size="display"
+        weight="bold"
+        color="onSky"
+        numberOfLines={1}
+        className="tabular-nums"
+        style={{ fontSize: clockFontSize, lineHeight: clockFontSize }}
+      >
+        {elapsed}
+      </Text>
+      {/* 끝이 없는 요금제는 멈춰야 알약이 생긴다. 자리를 비워 두어 화면이 밀리지 않는다 */}
+      <Box className="min-h-8 justify-center">
+        {status != null && (
+          <Box className="rounded-full bg-background px-3 py-1">
+            <Text size="b4" weight="bold" className="tabular-nums">
+              {status}
+            </Text>
+          </Box>
+        )}
+      </Box>
     </VStack>
   );
 }
 
-interface VoiceNoteRecorderControlsProps {
-  state: VoiceCaptureState;
-  limitMs: number | null;
-  markCount: number;
-  onPause: () => void;
-  onFinish: () => void;
-  onMark: () => void;
-  onSummarize: () => void;
-  onClose: () => void;
-  onResume: () => void;
+function useCaptureElapsedMs(state: VoiceCaptureState): number {
+  const now = useNow({ tickMs: VOICE_CLOCK_TICK_MS, isEnabled: state.status === 'listening' });
+
+  return VoiceCapturePolicy.getElapsedMs(state, toEpochMs(now));
 }
 
-function VoiceNoteRecorderControls({
-  state,
-  limitMs,
-  markCount,
-  onPause,
-  onFinish,
-  onMark,
-  onSummarize,
-  onClose,
-  onResume,
-}: VoiceNoteRecorderControlsProps) {
-  const { t } = useTranslation('voiceNote');
+function useHeroSize() {
+  const { height } = useAppWindow();
+
+  return height < SHORT_WINDOW_HEIGHT ? HERO_SIZE.short : HERO_SIZE.regular;
+}
+
+function RecordCaptions(
+  props: Pick<ComponentProps<typeof SentenceCaptionList>, 'sentences' | 'interimText'>,
+) {
+  const isCompact = useWindowSizeClass() === 'compact';
+  const fontScaledSize = useFontScaledSize();
+  const [isMarkHintPending] = useMyPendingCoachmark('voice-note-mark');
 
   return (
-    <VStack gap={12} className="self-stretch">
-      {match(state)
-        .with({ status: P.union('paused', 'failed') }, (stopped) => (
-          <VoiceNoteRecorder.StoppedControls
-            state={stopped}
-            canResume={VoiceCapturePolicy.canResumeWithinLimit(stopped, limitMs)}
-            onSummarize={onSummarize}
-            onClose={onClose}
-            onResume={onResume}
-          />
-        ))
-        .otherwise(() => (
-          <Box className="w-full max-w-90 self-center">
-            <VoiceNoteRecorder.ListeningControls
-              isListening={state.status === 'listening'}
-              markCount={markCount}
-              onPause={onPause}
-              onFinish={onFinish}
-              onMark={onMark}
-            />
-          </Box>
-        ))}
+    <SentenceCaptionList
+      {...props}
+      isLive
+      // 처음 안내가 조작 줄 위로 떠 자막 맨 아래를 덮는다. 방금 말한 문장이 그 위에 오게 한다
+      contentBottomInset={isCompact && isMarkHintPending ? fontScaledSize(MARK_HINT_HEIGHT) : 0}
+      className="min-h-24 flex-1"
+    />
+  );
+}
+
+interface RecordControlsProps extends PropsWithChildren {
+  hint: ReactNode;
+}
+
+/** 버튼 줄과 그 아래 한 줄. 듣다가 멈춰도 같은 자리라 화면이 밀리지 않는다 */
+function RecordControls({ hint, children }: RecordControlsProps) {
+  return (
+    <VStack gap={12} align="center">
+      <RecordButtonRow>{children}</RecordButtonRow>
       <Text size="e1" color="muted" align="center">
-        {t('record.privacy')}
+        {hint}
       </Text>
     </VStack>
   );
 }
-VoiceNoteRecorder.Controls = VoiceNoteRecorderControls;
 
-interface VoiceNoteRecorderListeningControlsProps {
-  isListening: boolean;
-  markCount: number;
-  onPause: () => void;
-  onFinish: () => void;
-  onMark: () => void;
-}
-
-function VoiceNoteRecorderListeningControls({
-  isListening,
-  markCount,
-  onPause,
-  onFinish,
-  onMark,
-}: VoiceNoteRecorderListeningControlsProps) {
+function ListeningHint({ state }: { state: VoiceCaptureState }) {
   const { t } = useTranslation('voiceNote');
-  const fontScaledSize = useFontScaledSize();
-  const iconSize = fontScaledSize(RECORD_BUTTON_ICON_SIZE);
+  const elapsedMs = useCaptureElapsedMs(state);
 
-  return (
-    <HStack align="start">
-      <RecordButton
-        label={t('record.pause')}
-        onPress={onPause}
-        isDisabled={!isListening}
-        testID="voice-note-pause"
-      >
-        <PauseIcon width={iconSize} height={iconSize} colorClassName="text-gray-7" />
-      </RecordButton>
-      <RecordButton
-        label={t('record.finish')}
-        onPress={onFinish}
-        isDisabled={!isListening}
-        isPrimary
-        testID="voice-note-finish"
-      >
-        <StopIcon width={iconSize} height={iconSize} colorClassName="text-white dark:text-gray-9" />
-      </RecordButton>
-      <VoiceNoteMarkControl markCount={markCount} isListening={isListening} onPress={onMark} />
-    </HStack>
-  );
-}
-VoiceNoteRecorder.ListeningControls = VoiceNoteRecorderListeningControls;
-
-interface VoiceNoteRecorderStoppedControlsProps {
-  state: Extract<VoiceCaptureState, { status: 'paused' | 'failed' }>;
-  canResume: boolean;
-  onSummarize: () => void;
-  onClose: () => void;
-  onResume: () => void;
+  return elapsedMs < SCREEN_OFF_HINT_MS ? t('record.screenOffHint') : t('record.privacy');
 }
 
-function VoiceNoteRecorderStoppedControls({
-  state,
-  canResume,
-  onSummarize,
-  onClose,
-  onResume,
-}: VoiceNoteRecorderStoppedControlsProps) {
-  const { t } = useTranslation(['voiceNote', 'common']);
-  const speechSettings = useOpenSpeechSettings();
-  const hasHeard = VoiceCapturePolicy.canFinish(state);
-  const isBlockedByPermission = VoiceCapturePolicy.isBlockedByPermission(state);
+function PausedHint({ cause, hasHeard }: Omit<Extract<RecorderStep, { type: 'paused' }>, 'type'>) {
+  const { t } = useTranslation('voiceNote');
+  const maxSeconds = useVoiceNoteMaxSeconds();
 
+  // 무료 길이에서 멈춘 뒤 구독했다. 다 썼다는 말 대신 더 녹음할 수 있다고 알린다
+  if (cause === 'limit') {
+    return maxSeconds == null
+      ? t('record.pausedDescription.user')
+      : t('digest.canResume', { minutes: toMinutes(maxSeconds) });
+  }
+  return hasHeard
+    ? t(`record.pausedDescription.${cause}`)
+    : t(`record.pausedEmptyDescription.${cause}`);
+}
+
+interface RecordSlipProps extends PropsWithChildren {
+  title: string;
+  description?: string;
+}
+
+/** 버튼 줄 대신 놓는 까닭과 다음 할 일 */
+function RecordSlip({ title, description, children }: RecordSlipProps) {
   return (
-    <VStack gap={12}>
-      <Surface className="gap-1 px-4 py-3">
-        <Text size="b3" weight="semibold">
-          {match(state)
-            .with({ status: 'paused' }, () => t('record.pausedTitle'))
-            .when(
-              () => isBlockedByPermission,
-              () => t('record.permissionOffTitle'),
-            )
-            .otherwise(() => t('record.failedTitle'))}
+    <VStack gap={16} className="w-full max-w-120 self-center">
+      <VStack gap={4}>
+        <Text size="t3" weight="bold" align="center" accessibilityLiveRegion="polite">
+          {title}
         </Text>
-        <Text size="b4" color="muted">
-          {match(state)
-            .with({ status: 'paused' }, ({ cause }) =>
-              hasHeard
-                ? t(`record.pausedDescription.${cause}`)
-                : t(`record.pausedEmptyDescription.${cause}`),
-            )
-            .when(
-              () => isBlockedByPermission,
-              () =>
-                [
-                  ...(hasHeard ? [t('record.permissionOffKept')] : []),
-                  speechSettings.canOpen
-                    ? t('record.permissionOffDescription')
-                    : t('record.permissionOffDescriptionMac'),
-                ].join('\n'),
-            )
-            .otherwise(() =>
-              hasHeard ? t('record.failedDescription') : t('record.failedEmptyDescription'),
-            )}
-        </Text>
-      </Surface>
-      <HStack gap={8}>
-        <Box flex={1}>
-          {hasHeard ? (
-            <Button variant="tertiary" onPress={onSummarize} testID="voice-note-summarize">
-              {t('record.summarize')}
-            </Button>
-          ) : (
-            <Button variant="tertiary" onPress={onClose} testID="voice-note-stopped-close">
-              {t('common:actions.close')}
-            </Button>
-          )}
-        </Box>
-        {canResume && (
-          <Box flex={1}>
-            <Button onPress={onResume} testID="voice-note-resume">
-              {t('record.resume')}
-            </Button>
-          </Box>
+        {description != null && (
+          <Text size="b4" color="muted" align="center">
+            {description}
+          </Text>
         )}
-        {isBlockedByPermission && speechSettings.canOpen && (
-          <Box flex={1}>
-            <Button onPress={speechSettings.open} testID="voice-note-permission-settings">
-              {t('common:permissions.openSettings')}
-            </Button>
-          </Box>
-        )}
-      </HStack>
+      </VStack>
+      {children}
     </VStack>
   );
 }
-VoiceNoteRecorder.StoppedControls = VoiceNoteRecorderStoppedControls;
 
-/** 헤더는 레이아웃이 미리 그려 받은 뒤에 밀리지 않는다. 시계와 파형 자리를 받은 뒤와 같은 배치로 잡는다 */
+interface EndButtonProps extends Pick<ComponentProps<typeof Button>, 'variant'> {
+  hasHeard: boolean;
+  onFinish: () => void;
+  onClose: () => void;
+}
+
+/** 들은 말이 있으면 정리로 넘기고, 없으면 남기지 않고 닫는다 */
+function EndButton({ hasHeard, onFinish, onClose, variant }: EndButtonProps) {
+  const { t } = useTranslation(['voiceNote', 'common']);
+
+  return hasHeard ? (
+    <Button variant={variant} onPress={onFinish} testID="voice-note-summarize">
+      {t('record.summarize')}
+    </Button>
+  ) : (
+    <Button variant={variant} onPress={onClose} testID="voice-note-stopped-close">
+      {t('common:actions.close')}
+    </Button>
+  );
+}
+
+/** 권한이 꺼져 멈췄다. Mac에서는 설정을 열 수 없어 children(끝내기)만 남는다 */
+function PermissionOffSlip({ hasHeard, children }: PropsWithChildren<{ hasHeard: boolean }>) {
+  const { t } = useTranslation(['voiceNote', 'common']);
+  const speechSettings = useOpenSpeechSettings();
+  const guide = speechSettings.canOpen
+    ? t('record.permissionOffDescription')
+    : t('record.permissionOffDescriptionMac');
+
+  return (
+    <RecordSlip
+      title={t('record.permissionOffTitle')}
+      description={hasHeard ? `${t('record.permissionOffKept')}\n${guide}` : guide}
+    >
+      {speechSettings.canOpen ? (
+        <ButtonGroup
+          secondary={children}
+          primary={
+            <Button onPress={speechSettings.open} testID="voice-note-permission-settings">
+              {t('common:permissions.openSettings')}
+            </Button>
+          }
+        />
+      ) : (
+        children
+      )}
+    </RecordSlip>
+  );
+}
+
+/** 헤더는 레이아웃이 미리 그려 받은 뒤에 밀리지 않는다. 시계와 실 자리를 받은 뒤와 같은 높이로 잡는다 */
 function VoiceNoteRecorderLoading() {
   const isOnline = useIsOnline();
   const isCompact = useWindowSizeClass() === 'compact';
-  const { height: windowHeight } = useAppWindow();
-  const { size: ringSize } = getRecordingRingLayout(windowHeight);
+  const { clockFontSize, yarnHeight } = useHeroSize();
 
   return match(isOnline)
-    .with(true, () =>
-      isCompact ? (
-        <VStack flex={1} gap={12} className="px-4 pt-2 pb-3" testID="voice-note-screen-loading">
-          <VStack align="center">
-            <Skeleton className="rounded-full" style={{ width: ringSize, height: ringSize }} />
+    .with(true, () => (
+      <Flex
+        direction={isCompact ? 'column' : 'row'}
+        flex={1}
+        testID="voice-note-screen-loading"
+        accessibilityState={{ busy: true }}
+      >
+        <RecordHero>
+          <VStack gap={4}>
+            <Box style={{ height: clockFontSize }} />
+            <Box className="min-h-8" />
           </VStack>
-          <Skeleton className="h-20 self-stretch rounded-xl" />
-        </VStack>
-      ) : (
-        <HStack flex={1} gap={20} className="px-4 pt-2 pb-3" testID="voice-note-screen-loading">
-          <VStack flex={1} gap={12} justify="center" align="center">
-            <Skeleton className="rounded-full" style={{ width: ringSize, height: ringSize }} />
-            <Skeleton className="h-20 self-stretch rounded-xl" />
-          </VStack>
-          <VStack flex={1} />
-        </HStack>
-      ),
-    )
+          <Box style={{ height: yarnHeight }} />
+        </RecordHero>
+        <RecordPaper />
+      </Flex>
+    ))
     .with(false, () => <VoiceNoteOffline className="px-4" />)
     .exhaustive();
 }
@@ -438,82 +652,98 @@ function RecordLanguageTabs({ onLocaleChange }: RecordLanguageTabsProps) {
   );
 }
 
-function RecordCaptions(
-  props: Omit<
-    ComponentProps<typeof SentenceCaptionList>,
-    'isLive' | 'contentBottomInset' | 'className'
-  >,
-) {
-  const isCompact = useWindowSizeClass() === 'compact';
-  const fontScaledSize = useFontScaledSize();
-  const [isMarkHintPending] = useMyPendingCoachmark('voice-note-mark');
-
-  return (
-    <SentenceCaptionList
-      {...props}
-      isLive
-      // 처음 안내가 조작 줄 위로 떠 자막 맨 아래를 덮는다. 방금 말한 문장이 그 위에 오게 한다
-      contentBottomInset={isCompact && isMarkHintPending ? fontScaledSize(MARK_HINT_HEIGHT) : 0}
-      className="min-h-24 flex-1"
-    />
-  );
+interface UseStartOnOpenOptions {
+  start: VoiceNoteRecordingControls['start'];
+  /** 마이크·음성 인식을 허락하지 않았다 */
+  onDenied: () => void;
 }
 
-interface RecordClockProps {
-  state: VoiceCaptureState;
-  limitMs: number | null;
-}
-
-function RecordClock({ state, limitMs }: RecordClockProps) {
+/** 화면에 들어올 때 한 번만 녹음을 시작한다. 주소로 바로 연 녹음도 여기서 권한을 묻는다. 그 시점의 언어·힌트를 읽는다 */
+function useStartOnOpen({ start, onDenied }: UseStartOnOpenOptions) {
   const { t } = useTranslation('voiceNote');
-  const elapsedMs = useCaptureElapsedMs(state);
+  const toast = useAppToast();
+  const reportUnexpectedError = useReportUnexpectedError('voice');
+  const getSpeechContext = useReadSpeechContext();
+  const [locale] = useRecognitionLanguage();
+  const ensureMicrophonePermission = useEnsureMicrophonePermission();
+  const isUnmountedRef = useIsUnmountedRef();
 
-  return (
-    <RecordingTimer
-      elapsedMs={elapsedMs}
-      limitMs={limitMs}
-      label={state.status === 'paused' ? t('record.pausedLabel') : undefined}
-    />
-  );
+  const startIfAllowed = async () => {
+    const canRecord = await ensureMicrophonePermission('note', locale);
+    if (isUnmountedRef.current) {
+      return;
+    }
+    if (!canRecord) {
+      onDenied();
+      return;
+    }
+    await start({ startLocale: locale, hintWords: getSpeechContext() });
+  };
+
+  const handleOpen = useEffectEvent(() => {
+    startIfAllowed().catch((error: unknown) => {
+      reportUnexpectedError(error);
+      toast.error(t('record.failedTitle'));
+    });
+  });
+
+  useEffect(() => {
+    handleOpen();
+  }, []);
 }
 
 interface RecordCloseOptions {
   state: VoiceCaptureState;
   hasText: boolean;
+  isUnsaved: boolean;
   discard: () => void;
   finish: () => void;
+  goBack: () => void;
 }
 
 /** 닫기·Android 뒤로 가기. 들은 글자가 있으면 끝낼지 묻고, 실패는 다시 누르면 되니 진단만 남긴다 */
-function useRecordClose({ state, hasText, discard, finish }: RecordCloseOptions) {
+function useRecordClose({
+  state,
+  hasText,
+  isUnsaved,
+  discard,
+  finish,
+  goBack,
+}: RecordCloseOptions) {
   const { t } = useTranslation('voiceNote');
   const logger = useLogger();
   const confirmBottomSheet = useConfirmBottomSheet();
 
-  const router = useRouter();
   const handleClose = async () => {
-    if (VoiceCapturePolicy.isWrappingUp(state)) {
+    // 저장하지 못한 채 기다리는 중이면 나갈 수 있어야 한다
+    if (VoiceCapturePolicy.isWrappingUp(state) && !isUnsaved) {
       return;
     }
     if (!hasText) {
       discard();
-      router.back();
+      goBack();
       return;
     }
     // 듣기를 시작하기 전이면 끝낼 것이 없다. 넘겨받은 글자는 기기의 초안에 그대로 있다
     if (state.status === 'idle') {
-      router.back();
+      goBack();
       return;
     }
-    const shouldFinish = await confirmBottomSheet.openAsync({
+    const isConfirmed = await confirmBottomSheet.openAsync({
       title: t('record.leaveTitle'),
-      description: t('record.leaveDescription'),
+      description: isUnsaved ? t('record.leaveUnsavedDescription') : t('record.leaveDescription'),
       confirmLabel: t('record.leaveConfirm'),
-      cancelLabel: t('record.leaveCancel'),
+      cancelLabel: isUnsaved ? t('record.leaveUnsavedCancel') : t('record.leaveCancel'),
     });
-    if (shouldFinish) {
-      finish();
+    if (!isConfirmed) {
+      return;
     }
+    // 저장하지 못한 채 끝내면 정리로 넘길 수 없다. 앞서 저장한 데까지는 초안에 남는다
+    if (isUnsaved) {
+      goBack();
+      return;
+    }
+    finish();
   };
 
   const requestClose = () => {
@@ -535,76 +765,32 @@ function useRecordClose({ state, hasText, discard, finish }: RecordCloseOptions)
   return requestClose;
 }
 
-interface RecordFinishOptions {
-  state: VoiceCaptureState;
-  finish: () => void;
+function toMinutes(seconds: number | null) {
+  return Math.round((seconds ?? 0) / SECONDS_PER_MINUTE);
 }
 
-function useRecordFinish({ state, finish }: RecordFinishOptions) {
-  const { t } = useTranslation('voiceNote');
-  const logger = useLogger();
-  const confirmBottomSheet = useConfirmBottomSheet();
-
-  const handleFinish = async () => {
-    if (VoiceCapturePolicy.canFinish(state)) {
-      finish();
-      return;
-    }
-    const shouldFinish = await confirmBottomSheet.openAsync({
-      title: t('record.finishEmptyTitle'),
-      description: t('record.finishEmptyDescription'),
-      confirmLabel: t('record.leaveConfirm'),
-      cancelLabel: t('record.leaveCancel'),
-    });
-    if (shouldFinish) {
-      finish();
-    }
-  };
-
-  return () => {
-    handleFinish().catch((error: unknown) => {
-      logger.warn(VOICE_LOG_EVENT.RECORD_ACTION_FAILED, {
-        action: 'finish',
-        error: getErrorMessage(error),
-      });
-    });
-  };
+function toLimitMs(maxSeconds: number | null) {
+  return maxSeconds == null ? null : maxSeconds * SECOND_MS;
 }
 
-function useVoiceNoteRecordLimit() {
+/** 한 번에 녹음할 수 있는 길이에 닿았다. 무료는 화면의 쪽지가 고르게 하고 프리미엄은 알리고 바로 끝낸다 */
+function useHandleLimitReached(): (finish: () => void) => void {
   const { t } = useTranslation('voiceNote');
   const toast = useAppToast();
+  const { trackEvent } = useTrack();
   const { data: snapshot } = useQuery(useGetEntitlementsQueryOptions());
-  const gate = useEntitlementGate('VOICE_NOTE', { surface: 'voice_note' });
-  const maxSeconds =
-    snapshot == null ? null : EntitlementPolicy.findMaxSeconds(snapshot, 'VOICE_NOTE');
+  const maxSeconds = useVoiceNoteMaxSeconds();
 
-  const finishOrPromptLimit = ({ hasText, finish }: { hasText: boolean; finish: () => void }) => {
-    const minutes = Math.round((maxSeconds ?? 0) / SECONDS_PER_MINUTE);
+  return (finish) => {
     if (snapshot != null && EntitlementPolicy.hasFullAccess(snapshot)) {
-      if (hasText) {
-        toast.warning(t('limit.premium', { minutes }));
-      }
+      toast.warning(t('limit.premium', { minutes: toMinutes(maxSeconds) }));
       finish();
       return;
     }
-    const premiumMaxSeconds =
-      snapshot == null
-        ? null
-        : EntitlementPolicy.findPlanMaxSeconds(snapshot, 'VOICE_NOTE', 'premium');
-    const premiumMinutes = Math.round((premiumMaxSeconds ?? 0) / SECONDS_PER_MINUTE);
-    gate.promptLimit({
-      title: t('limit.title', { minutes }),
-      description: hasText
-        ? t('limit.description', { premiumMinutes })
-        : t('limit.descriptionEmpty', { premiumMinutes }),
-      alternativeAction: hasText ? { label: t('limit.summarize'), onPress: finish } : undefined,
+    trackEvent('limit_reached_shown', {
+      feature: getPremiumGateAnalyticsFeature('VOICE_NOTE'),
+      surface: 'voice_note',
+      trigger: 'precheck',
     });
-  };
-
-  return {
-    maxSeconds,
-    limitMs: maxSeconds == null ? null : maxSeconds * SECOND_MS,
-    finishOrPromptLimit,
   };
 }

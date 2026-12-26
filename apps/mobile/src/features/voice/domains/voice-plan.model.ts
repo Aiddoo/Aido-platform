@@ -62,14 +62,4 @@ export const VoicePlanPolicy = {
   getSelectedActions(plan: VoicePlan, selection: PlanSelection): PlannedAction[] {
     return plan.actions.filter((action) => selection[action.actionId] === true);
   },
-
-  getSelectedTodoCount(plan: VoicePlan, selection: PlanSelection): number {
-    return this.getSelectedActions(plan, selection).filter((action) =>
-      PlannedActionPolicy.isTodoAction(action),
-    ).length;
-  },
-
-  canApplyPlan(plan: VoicePlan, selection: PlanSelection): boolean {
-    return this.getSelectedActions(plan, selection).length > 0;
-  },
 };

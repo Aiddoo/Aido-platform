@@ -21,6 +21,8 @@ const KEY_SEPARATOR = ':';
 export type DraftSaveResult = 'saved' | 'memory-only' | 'failed';
 
 export interface VoiceNoteDraftRepository {
+  /** 암호화 저장소를 열었는지. 열지 못한 실행의 초안은 이번 실행 것뿐이고 쓴 것도 앱을 끄면 사라진다 */
+  readonly isStorageOpen: boolean;
   subscribe(listener: () => void): () => void;
   /** 내 초안 전체. 바뀌기 전까지 같은 배열을 돌려준다 */
   getSnapshot(accountId: string): readonly VoiceNote[];
@@ -40,7 +42,6 @@ export interface VoiceNoteDraftRepository {
 
 interface Dependencies {
   storage: EnumerableSyncStorage;
-  /** 암호화 저장소를 열었는지. 열지 못한 실행의 쓰기는 앱을 끄면 사라진다 */
   isStorageOpen: boolean;
   logger: Pick<AppLogger, 'warn'>;
 }
@@ -155,6 +156,8 @@ export function createVoiceNoteDraftRepository({
   const findAllOwned = (accountId: string) => findOwnedKeys(accountId).map(read).filter(isNotNil);
 
   return {
+    isStorageOpen,
+
     subscribe: (listener) => changed.subscribe(listener),
 
     getSnapshot: (accountId) => {

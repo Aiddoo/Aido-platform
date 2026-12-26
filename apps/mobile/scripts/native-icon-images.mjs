@@ -21,7 +21,6 @@ const TOOLBAR_ICONS = {
   edit: 'ic_pen',
   flag: 'ic_flag',
   more: 'ic_more',
-  'note-add': 'ic_note_add',
   refresh: 'ic_refresh',
   search: 'ic_search',
   share: 'ic_share',

@@ -168,6 +168,9 @@ export function toVoiceNoteDigestInput(note: VoiceNote): VoiceNoteDigestInput {
   return {
     text: sentences.map((sentence) => sentence.text.trim()).join(' '),
     durationSeconds: Math.round(note.durationMs / SECOND_MS),
+    spokenAt: note.createdAt,
+    // 화면을 닫아도 서버가 끝까지 정리하고, 끝나면 이 노트를 여는 푸시를 보낸다
+    notifyWhenDone: { noteId: note.draftId },
     segments: chunk(sentences, groupSize).map((group) => ({
       startMs: group[0]?.startMs ?? 0,
       text: group.map((sentence) => sentence.text.trim()).join(' '),
@@ -180,6 +183,8 @@ export function toVoiceNoteDigestRequest({
   text,
   durationSeconds,
   segments,
+  spokenAt,
+  notifyWhenDone,
 }: VoiceNoteDigestInput): VoiceNoteDigestRequest {
   return {
     text,
@@ -189,6 +194,8 @@ export function toVoiceNoteDigestRequest({
       text: segmentText,
       isBookmarked,
     })),
+    spokenAt,
+    notifyWhenDone: notifyWhenDone == null ? undefined : { noteId: notifyWhenDone.noteId },
   };
 }
 
