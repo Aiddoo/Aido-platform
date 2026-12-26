@@ -406,7 +406,8 @@ describe('SignUpScreen', () => {
       await act(async () => dismissTopSheetByUser());
 
       // Then
-      expect(screen.queryByText(TERMS_TITLE)).toBeNull();
+      // 내린 시트의 내용은 mock이 남겨 두어, 떠 있는 시트가 없는 것으로 본다
+      expect(() => dismissTopSheetByUser()).toThrow('떠 있는 시트가 없습니다');
       expect(screen.getAllByDisplayValue(PASSWORD)).toHaveLength(2);
     });
 
