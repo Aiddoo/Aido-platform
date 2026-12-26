@@ -104,14 +104,14 @@ function TodayWidget() {
     <WidgetPaper width={SMALL_WIDGET_SIZE} height={SMALL_WIDGET_SIZE}>
       <WavePlate width={SMALL_WIDGET_SIZE} height={TODAY_PLATE_HEIGHT} edge="bottom" />
       <Mascot pose="seated" className="absolute right-2.5 h-10" style={{ top: 44 }} />
-      <Box className="px-3.5 pt-1.5">
+      <HStack align="baseline" gap={4} className="px-3.5 pt-1.5">
         <WidgetText fontSize={38} color={WIDGET_ON_HERO_COLORS.text} weight="bold">
           {DEMO_REMAINING_COUNT}
         </WidgetText>
         <WidgetText fontSize={13} color={WIDGET_ON_HERO_COLORS.text} weight="bold">
           {t('v2_0_0.demo.widgetRemaining')}
         </WidgetText>
-      </Box>
+      </HStack>
       <Box className="absolute inset-x-3.5 bottom-2.5">
         <WidgetText fontSize={13} color={palette.ink} weight="semibold">
           {t('v2_0_0.demo.todayTodo')}
@@ -231,6 +231,7 @@ function YearWidget({ completions }: { completions: CompletionsByDate }) {
           {t('year.caption')}
         </WidgetText>
       </Box>
+      <Mascot pose="seated" className="absolute bottom-2 left-3 h-11" />
       <VStack
         className="absolute inset-y-0 right-3.5 justify-center"
         gap={6}

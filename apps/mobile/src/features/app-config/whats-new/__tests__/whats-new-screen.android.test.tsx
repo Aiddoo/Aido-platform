@@ -47,7 +47,7 @@ describe('WhatsNewScreen', () => {
     }
 
     // Then
-    expect(screen.getByText(/다시 추가해주세요/)).toBeOnTheScreen();
-    expect(screen.queryByText(/잠금 화면/)).toBeNull();
+    expect(screen.getByLabelText(/다시 추가해주세요/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/잠금 화면/)).toBeNull();
   });
 });
