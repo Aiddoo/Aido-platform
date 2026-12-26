@@ -410,7 +410,7 @@ describe('DailyCompletionPolicy', () => {
 
       // When
       const next = DailyCompletionPolicy.withoutDeletedTodos(result, [
-        { todo, removedTodos: [todo] },
+        { kind: 'todo', todo, removedTodos: [todo] },
       ]);
 
       // Then
@@ -425,7 +425,7 @@ describe('DailyCompletionPolicy', () => {
 
       // When
       const next = DailyCompletionPolicy.withoutDeletedTodos(counted, [
-        { todo, removedTodos: [todo] },
+        { kind: 'todo', todo, removedTodos: [todo] },
       ]);
 
       // Then
@@ -438,7 +438,7 @@ describe('DailyCompletionPolicy', () => {
 
       // When
       const next = DailyCompletionPolicy.withoutDeletedTodos(result, [
-        { todo, removedTodos: [todo] },
+        { kind: 'todo', todo, removedTodos: [todo] },
       ]);
 
       // Then
@@ -467,7 +467,7 @@ describe('DailyCompletionPolicy', () => {
           ...result,
           completions: [createDailyCompletion({ date: FIRST_DAY, categoryBreakdown: [red, blue] })],
         },
-        removedTodos.map((todo) => ({ todo, removedTodos: [todo] })),
+        removedTodos.map((todo) => ({ kind: 'todo', todo, removedTodos: [todo] })),
       );
 
       // Then

@@ -186,7 +186,12 @@ describe('getLoadingRowCount', () => {
 });
 
 describe('isTodoExpanded', () => {
-  it.each([
+  it.each<{
+    name: string;
+    subTodoCount: number;
+    expandedById: Parameters<typeof isTodoExpanded>[1];
+    expected: boolean;
+  }>([
     {
       name: '하위 할 일이 있으면 처음부터 펼친다',
       subTodoCount: 1,
