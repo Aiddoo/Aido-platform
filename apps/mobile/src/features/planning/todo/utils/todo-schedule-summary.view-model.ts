@@ -50,10 +50,10 @@ export function formatSpokenSchedule(
   todo: Todo,
   { todayKey, timeFormat, dateFormatContext }: TodoScheduleSummaryContext,
 ): string {
-  const isSingleDayRepeat = todo.repeat != null && todo.endDate == null;
-  const dayLabel = isSingleDayRepeat
-    ? formatRepeatSummary(todo.repeat, todayKey, dateFormatContext)
-    : formatTodoPeriod(todo, todayKey, dateFormatContext);
+  const dayLabel =
+    todo.repeat != null && todo.endDate == null
+      ? formatRepeatSummary(todo.repeat, todayKey, dateFormatContext)
+      : formatTodoPeriod(todo, todayKey, dateFormatContext);
   const localTime = TodoPolicy.findLocalTime(todo, dateFormatContext.timezone);
   const timeLabel =
     localTime == null
