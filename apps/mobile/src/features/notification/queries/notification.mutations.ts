@@ -35,7 +35,7 @@ function invalidateAfterLastNotificationWrite(queryClient: QueryClient) {
 
 function settleRead(
   queryClient: QueryClient,
-  { error, change }: { error: Error | null; change: NotificationReadChange | null | undefined },
+  { error, change }: { error: unknown; change: NotificationReadChange | null | undefined },
 ) {
   return settleNotificationsRead(queryClient, {
     isListStale: error != null || change == null || change.isListStale,

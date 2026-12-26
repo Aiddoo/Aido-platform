@@ -259,6 +259,7 @@ export function createForecastTodo(
   return {
     todoId: 1,
     title: '산책',
+    category: { id: 1, name: '운동', color: '#FF9500', icon: null },
     // 기본 예보 첫 칸(서울 15시)이다
     localTime: '15:00',
     scheduledAt: hour.startsAt,
