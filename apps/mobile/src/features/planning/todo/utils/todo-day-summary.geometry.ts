@@ -114,6 +114,41 @@ export function getYarnBall(width: number, woundRate: number) {
   return { x, scale, radians: x / YARN_BALL_RADIUS };
 }
 
+// worklet은 선언하는 자리에서 부를 함수를 잡아 둔다. 아래에 있으면 UI 스레드에서 없는 함수라 부르는 쪽보다 먼저 둔다
+/** 다음 자리까지 느슨하게 처진 실. 닿는 곳에서는 잔잔해져 이음매가 꺾이지 않는다 */
+function addSlack(points: DaySummaryPoint[], untilX: number): void {
+  'worklet';
+  const startX = points.at(-1)?.x ?? untilX;
+  if (untilX <= startX) {
+    return;
+  }
+  const steps = Math.max(1, Math.round((untilX - startX) / SLACK.step));
+  for (let index = 1; index <= steps; index += 1) {
+    const x = startX + ((untilX - startX) * index) / steps;
+    const sway = Math.min(1, (untilX - x) / SLACK.settle + SLACK.minSway);
+    points.push({ x, y: Math.sin(x / SLACK.wavelength) * SLACK.sway * sway });
+  }
+}
+
+function addLoop(points: DaySummaryPoint[], { x, radius }: { x: number; radius: number }): void {
+  'worklet';
+  const reachedX = points.at(-1)?.x ?? x;
+  // 공에 바짝 붙은 고리는 그릴 자리가 없다
+  if (x - radius < reachedX) {
+    return;
+  }
+  addSlack(points, x);
+  const height = radius * LOOP.heightRatio;
+  for (let index = 1; index <= LOOP.points; index += 1) {
+    const turn = index / LOOP.points;
+    const angle = turn * Math.PI * 2;
+    points.push({
+      x: x + radius * Math.sin(angle) + radius * LOOP.advance * turn,
+      y: height * (Math.cos(angle) - 1),
+    });
+  }
+}
+
 /** 실뭉치에서 오른쪽으로 풀려 있는 실. 남은 할 일마다 고리가 하나이고, 남은 것이 없으면 점도 없다 */
 export function getLooseYarn({
   startX,
@@ -140,38 +175,4 @@ export function getLooseYarn({
   }
   addSlack(points, endX);
   return points;
-}
-
-function addLoop(points: DaySummaryPoint[], { x, radius }: { x: number; radius: number }): void {
-  'worklet';
-  const reachedX = points.at(-1)?.x ?? x;
-  // 공에 바짝 붙은 고리는 그릴 자리가 없다
-  if (x - radius < reachedX) {
-    return;
-  }
-  addSlack(points, x);
-  const height = radius * LOOP.heightRatio;
-  for (let index = 1; index <= LOOP.points; index += 1) {
-    const turn = index / LOOP.points;
-    const angle = turn * Math.PI * 2;
-    points.push({
-      x: x + radius * Math.sin(angle) + radius * LOOP.advance * turn,
-      y: height * (Math.cos(angle) - 1),
-    });
-  }
-}
-
-/** 다음 자리까지 느슨하게 처진 실. 닿는 곳에서는 잔잔해져 이음매가 꺾이지 않는다 */
-function addSlack(points: DaySummaryPoint[], untilX: number): void {
-  'worklet';
-  const startX = points.at(-1)?.x ?? untilX;
-  if (untilX <= startX) {
-    return;
-  }
-  const steps = Math.max(1, Math.round((untilX - startX) / SLACK.step));
-  for (let index = 1; index <= steps; index += 1) {
-    const x = startX + ((untilX - startX) * index) / steps;
-    const sway = Math.min(1, (untilX - x) / SLACK.settle + SLACK.minSway);
-    points.push({ x, y: Math.sin(x / SLACK.wavelength) * SLACK.sway * sway });
-  }
 }
