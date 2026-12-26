@@ -1,4 +1,3 @@
-import { Canvas, Group, Path, type SkPathBuilder } from '@shopify/react-native-skia';
 import { useIsAppInBackground } from '@src/shared/hooks/use-is-app-in-background';
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
 import { useRebuiltPath } from '@src/shared/hooks/use-rebuilt-path';
@@ -18,6 +17,7 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { Canvas, Group, Path, type SkPathBuilder } from 'react-native-skia';
 
 import { WAVEFORM_SPEECH_BAR_LEVEL, WAVEFORM_BAR } from '../../constants/voice-note.constants';
 import {

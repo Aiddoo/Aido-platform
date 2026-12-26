@@ -1,3 +1,6 @@
+import { range } from 'es-toolkit';
+import { type DependencyList, type ReactElement, useEffect } from 'react';
+import { type SharedValue, useAnimatedReaction } from 'react-native-reanimated';
 import {
   Blur,
   Circle,
@@ -19,10 +22,7 @@ import {
   type SkSize,
   useTexture,
   vec,
-} from '@shopify/react-native-skia';
-import { range } from 'es-toolkit';
-import { type DependencyList, type ReactElement, useEffect } from 'react';
-import { type SharedValue, useAnimatedReaction } from 'react-native-reanimated';
+} from 'react-native-skia';
 import { scheduleOnUI } from 'react-native-worklets';
 
 import { createSeededRandom } from '../../utils/weather-scene-particles.geometry';

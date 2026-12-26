@@ -1,4 +1,3 @@
-import { Canvas, Group } from '@shopify/react-native-skia';
 import { useDeviceTraits } from '@src/bootstrap/providers/di-context';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
@@ -16,6 +15,7 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { Canvas, Group } from 'react-native-skia';
 import { scheduleOnRN } from 'react-native-worklets';
 import { match } from 'ts-pattern';
 import { useUniwind } from 'uniwind';

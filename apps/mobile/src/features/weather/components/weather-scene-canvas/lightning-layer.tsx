@@ -1,6 +1,6 @@
-import { BlurMask, Group, Path, Rect } from '@shopify/react-native-skia';
 import { useRebuiltPath } from '@src/shared/hooks/use-rebuilt-path';
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
+import { BlurMask, Group, Path, Rect } from 'react-native-skia';
 
 import {
   getLightningIntensity,

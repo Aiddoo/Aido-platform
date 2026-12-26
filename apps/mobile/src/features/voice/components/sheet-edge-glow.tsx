@@ -1,11 +1,3 @@
-import {
-  BlurMask,
-  Canvas,
-  Group,
-  RoundedRect,
-  SweepGradient,
-  vec,
-} from '@shopify/react-native-skia';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
@@ -20,6 +12,7 @@ import Animated, {
   useDerivedValue,
   useSharedValue,
 } from 'react-native-reanimated';
+import { BlurMask, Canvas, Group, RoundedRect, SweepGradient, vec } from 'react-native-skia';
 
 import { VOICE_GRADIENT_COLORS } from '../constants/voice.constants';
 import { followLevel } from '../utils/waveform.geometry';

@@ -1,5 +1,5 @@
-import type { SkRSXform } from '@shopify/react-native-skia';
 import { clamp, range, sumBy } from 'es-toolkit';
+import type { SkRSXform } from 'react-native-skia';
 
 export const PARTICLE_SEED_STRIDE = 4;
 

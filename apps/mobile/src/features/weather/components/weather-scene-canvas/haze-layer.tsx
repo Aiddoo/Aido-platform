@@ -1,14 +1,6 @@
-import {
-  Atlas,
-  Group,
-  LinearGradient,
-  Rect,
-  Skia,
-  useRSXformBuffer,
-  vec,
-} from '@shopify/react-native-skia';
 import { range } from 'es-toolkit';
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
+import { Atlas, Group, LinearGradient, Rect, Skia, useRSXformBuffer, vec } from 'react-native-skia';
 
 import {
   createParticleSeeds,

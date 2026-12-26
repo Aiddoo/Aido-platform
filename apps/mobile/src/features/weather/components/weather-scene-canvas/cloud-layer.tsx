@@ -1,14 +1,6 @@
-import {
-  Atlas,
-  Rect,
-  Group,
-  RadialGradient,
-  Skia,
-  useRSXformBuffer,
-  vec,
-} from '@shopify/react-native-skia';
 import { range } from 'es-toolkit';
 import { type SharedValue, useAnimatedReaction } from 'react-native-reanimated';
+import { Atlas, Rect, Group, RadialGradient, Skia, useRSXformBuffer, vec } from 'react-native-skia';
 
 import { WEATHER_SCENE_PALETTES } from '../../constants/weather-scene-palette.constants';
 import {

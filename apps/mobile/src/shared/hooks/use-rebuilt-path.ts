@@ -1,6 +1,6 @@
-import { Skia, type SkPath, type SkPathBuilder } from '@shopify/react-native-skia';
 import { useEffect } from 'react';
 import { type SharedValue, useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
+import { Skia, type SkPath, type SkPathBuilder } from 'react-native-skia';
 import { scheduleOnUI } from 'react-native-worklets';
 
 // 그리기 전과 놓은 뒤 Canvas가 읽는 자리다. 모든 훅이 함께 쓰고 놓지 않는다

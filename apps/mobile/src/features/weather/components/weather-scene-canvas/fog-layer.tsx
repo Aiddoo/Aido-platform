@@ -1,6 +1,6 @@
-import { Group, LinearGradient, Rect, vec } from '@shopify/react-native-skia';
 import { clamp } from 'es-toolkit';
 import { interpolate, type SharedValue, useDerivedValue } from 'react-native-reanimated';
+import { Group, LinearGradient, Rect, vec } from 'react-native-skia';
 
 import { WEATHER_SCENE_PALETTES } from '../../constants/weather-scene-palette.constants';
 import type { WeatherSceneSky } from '../../utils/weather-scene.view-model';

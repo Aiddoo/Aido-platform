@@ -1,4 +1,3 @@
-import { Canvas, LinearGradient, Mask, Rect, vec } from '@shopify/react-native-skia';
 import { useDeviceTraits } from '@src/bootstrap/providers/di-context';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
@@ -8,6 +7,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { type PropsWithChildren } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Canvas, LinearGradient, Mask, Rect, vec } from 'react-native-skia';
 import { useUniwind } from 'uniwind';
 
 import { useWeatherScene } from '../hooks/use-weather-scene';

@@ -1,3 +1,5 @@
+import { useEffect, useMemo } from 'react';
+import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 import {
   Atlas,
   BlurMask,
@@ -11,9 +13,7 @@ import {
   Skia,
   useRSXformBuffer,
   vec,
-} from '@shopify/react-native-skia';
-import { useEffect, useMemo } from 'react';
-import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
+} from 'react-native-skia';
 
 import {
   createStarField,

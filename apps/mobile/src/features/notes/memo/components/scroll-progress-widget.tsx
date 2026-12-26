@@ -1,10 +1,3 @@
-import {
-  Canvas,
-  Group,
-  matchFont,
-  RoundedRect,
-  Text as SkiaText,
-} from '@shopify/react-native-skia';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
@@ -22,6 +15,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { Canvas, Group, matchFont, RoundedRect, Text as SkiaText } from 'react-native-skia';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import {

@@ -47,7 +47,6 @@
     "@react-native-kakao/share": "catalog:",
     "@sentry/react-native": "catalog:expo59",
     "@shopify/flash-list": "catalog:expo59",
-    "@shopify/react-native-skia": "catalog:expo59",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-persist-client": "catalog:",
     "d3-shape": "catalog:",
@@ -109,6 +108,7 @@
     "react-native-reserved-regions": "catalog:",
     "react-native-safe-area-context": "catalog:expo59",
     "react-native-screens": "catalog:expo59",
+    "react-native-skia": "catalog:expo59",
     "react-native-svg": "catalog:expo59",
     "react-native-view-shot": "catalog:expo59",
     "react-native-worklets": "catalog:expo59",
@@ -142,6 +142,7 @@
   "expo": {
     "install": {
       "exclude": [
+        "@sentry/react-native",
         "typescript",
         "@types/node"
       ]

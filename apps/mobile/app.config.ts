@@ -342,7 +342,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       './plugins/withGradleJvmArgs',
       './plugins/withAndroidDensityConfigChange',
       ['./plugins/withAndroidAccentColor', { color: BRAND_COLOR }],
-      ...(isDevelopment ? [] : ['./plugins/withoutDevLauncherLocalNetwork']),
       [
         'expo-localization',
         {
@@ -374,9 +373,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'expo-build-properties',
         {
           ios: {
-            // 1.10.0: precompiled ExpoFileSystem referenced a missing ExpoModulesJSI Swift symbol.
-            // Compile Expo modules together until their precompiled ABI is compatible.
-            usePrecompiledModules: false,
             useFrameworks: 'static',
             forceStaticLinking: ['RNFBApp', 'RNFBAnalytics'],
           },

@@ -1,4 +1,3 @@
-import { Group, LinearGradient, Rect, RoundedRect } from '@shopify/react-native-skia';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { useEffect } from 'react';
 import {
@@ -9,6 +8,7 @@ import {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { Group, LinearGradient, Rect, RoundedRect } from 'react-native-skia';
 
 interface TextFrame {
   x: number;
