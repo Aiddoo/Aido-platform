@@ -20,24 +20,29 @@ import { useMainFailure, useQueryErrorGroup } from './query-error-group';
 interface QueryErrorFallbackProps
   extends
     Pick<BoundaryFallbackProps, 'reset'>,
-    Pick<ResultProps, 'description' | 'placement' | 'offsetTop' | 'className'> {
-  /** 무엇을 못 불러왔는지 알리는 제목. 없으면 "문제가 생겼어요" */
+    Pick<ResultProps, 'button' | 'description' | 'placement' | 'offsetTop' | 'className'> {
+  /** 무엇을 못 불러왔는지 알리는 제목. 없으면 "불러오지 못했어요" */
   title?: string;
   /** 시트 안에서는 먼저 닫고 받은 href로 간다 */
   onInquiry?: (href: Href) => void;
 }
 
 /** 404처럼 예상한 상태는 기능 fallback이 "없음" 안내를 따로 그린다 */
-export function QueryErrorFallback({ reset, title, onInquiry, ...props }: QueryErrorFallbackProps) {
+export function QueryErrorFallback({
+  reset,
+  title,
+  onInquiry,
+  button = <QueryErrorActions testID="query-error-retry" onRetry={reset} onInquiry={onInquiry} />,
+  ...props
+}: QueryErrorFallbackProps) {
   const { t } = useTranslation('common');
   useMainFailure();
 
   return (
     <Result
-      title={title ?? t('errorBoundary.title')}
-      button={
-        <QueryErrorActions testID="query-error-retry" onRetry={reset} onInquiry={onInquiry} />
-      }
+      pose="disconnected"
+      title={title ?? t('errorBoundary.loadFailed')}
+      button={button}
       {...props}
     />
   );

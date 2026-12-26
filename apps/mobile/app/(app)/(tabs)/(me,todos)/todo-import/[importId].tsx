@@ -91,6 +91,7 @@ function TodoImportScreenStage() {
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
         <Result
+          pose="disconnected"
           title={t('result.undoFailedTitle')}
           description={t('result.undoFailedDescription')}
           button={
@@ -105,6 +106,7 @@ function TodoImportScreenStage() {
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
         <Result
+          pose="disconnected"
           title={t('result.failedTitle')}
           description={t('result.failedDescription', { count: todoImport.counts.created })}
           button={
@@ -155,6 +157,7 @@ function TodoImportScreenError({ error, reset }: QueryErrorFallbackProps) {
 
   return (
     <Result
+      pose="disconnected"
       title={t('result.notFoundTitle')}
       description={t('result.notFoundDescription')}
       button={

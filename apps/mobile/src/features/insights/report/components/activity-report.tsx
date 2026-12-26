@@ -378,6 +378,7 @@ function ActivityReportError({ error, reset }: QueryErrorFallbackProps) {
 
   return (
     <Result
+      pose="disconnected"
       testID="report-unavailable"
       title={t('report.unavailable.title')}
       description={t('report.unavailable.description')}

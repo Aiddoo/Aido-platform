@@ -69,7 +69,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       className="flex-1 items-center justify-center bg-background px-6"
       testID="root-error-fallback"
     >
-      <Mascot pose="seated" className="mb-4 h-20" />
+      <Mascot pose="disconnected" className="mb-4 h-20 -translate-x-[18%]" />
       <Text
         allowFontScaling={false}
         className="text-center font-bold text-b1 text-foreground"

@@ -47,6 +47,7 @@ export function NudgeResponse() {
   return match(NudgeInteractionPolicy.getResponseStage(nudge, me.id))
     .with('unavailable', () => (
       <Result
+        pose="disconnected"
         placement="inline"
         title={t('interaction.unavailable')}
         description={t('interaction.unavailableDescription')}

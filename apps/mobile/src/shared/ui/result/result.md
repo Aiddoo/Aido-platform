@@ -26,20 +26,20 @@ import { Result } from '@src/shared/ui';
 
 바깥 `VStack`의 props를 그대로 받는다(`children` 제외).
 
-| Prop          | 타입                   | 기본값      | 설명                                                           |
-| ------------- | ---------------------- | ----------- | -------------------------------------------------------------- |
-| `title`       | `string`               | -           | 제목 한 줄(필수)                                               |
-| `description` | `string`               | -           | 제목만으로 알 수 없는 사실이 있을 때만 준다                    |
-| `button`      | `ReactNode`            | -           | 다음에 할 일 하나. `Result.Button`, 둘이면 `TextButton`을 더함 |
-| `placement`   | `'screen' \| 'inline'` | `'screen'`  | 화면 하나를 채우면 `screen`, 카드·시트·키보드 위면 `inline`    |
-| `offsetTop`   | `number`               | `0`         | `screen`에서 헤더와 이 안내 사이에 있는 탭·검색칸의 높이       |
-| `tone`        | `'neutral' \| 'onSky'` | `'neutral'` | 하늘 장면 위 안내는 `onSky`                                    |
+| Prop          | 타입                         | 기본값     | 설명                                                           |
+| ------------- | ---------------------------- | ---------- | -------------------------------------------------------------- |
+| `title`       | `string`                     | -          | 제목 한 줄(필수)                                               |
+| `description` | `string`                     | -          | 제목만으로 알 수 없는 사실이 있을 때만 준다                    |
+| `button`      | `ReactNode`                  | -          | 다음에 할 일 하나. `Result.Button`, 둘이면 `TextButton`을 더함 |
+| `pose`        | `'seated' \| 'disconnected'` | `'seated'` | 비었으면 앉은 고양이, 못 찾았거나 못 불러왔으면 끊긴 실        |
+| `placement`   | `'screen' \| 'inline'`       | `'screen'` | 화면 하나를 채우면 `screen`, 카드·시트·키보드 위면 `inline`    |
+| `offsetTop`   | `number`                     | `0`        | `screen`에서 헤더와 이 안내 사이에 있는 탭·검색칸의 높이       |
 
 ## 자리
 
 - `screen`은 부모의 남은 높이가 아니라 창 높이와 헤더 높이로 위쪽 여백을 정한다(`getResultOffset`). 그래서 빈 화면과 실패 화면을 오가도, 탭이 있어도 고양이가 같은 높이에 있다.
 - 부모에서 가운데로 맞추지 않는다. 안쪽 여백도 이 부품이 갖는다.
-- 버튼은 `Result.Button`이다. 연한 주황 면(`secondary`)에 높이 44, 글자만큼 넓고 128보다 좁아지지 않으며 가운데에 놓인다. 그림과 제목보다 무거운 `Button` 기본 크기(54)를 쓰지 않는다.
+- 버튼은 `Result.Button`이다. 연한 주황 면(`secondary`, 다시 시도는 회색 `tertiary`)에 높이 44, 글자만큼 넓고 128보다 좁아지지 않으며 가운데에 놓인다. 그림과 제목보다 무거운 `Button` 기본 크기(54)를 쓰지 않는다.
 - 버튼이 둘이면 `<VStack align="center" gap={12}>`로 쌓는다. 같은 무게의 선택 둘이면 `ButtonGroup className="w-full"`이다.
 - 제목 `b1`·설명 `b4`는 어디서나 같다. 그림만 `screen`은 80, `inline`은 64다.
 - 넓은 화면에서 아직 고르지 않은 상세 칸은 비었거나 실패한 것이 아니다. 옆 목록이 주인공이라 `Result` 대신 옅은 한 줄만 가운데에 두는 `PanePlaceholder`를 쓴다.

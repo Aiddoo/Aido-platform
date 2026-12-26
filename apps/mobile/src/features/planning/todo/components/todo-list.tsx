@@ -2,7 +2,13 @@ import { ReorderCoachmark } from '@src/features/device/coachmark/components/reor
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { canReorderItems } from '@src/shared/domains/reorderable-list.model';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, QueryErrorFallback, type QueryErrorFallbackProps, VStack } from '@src/shared/ui';
+import {
+  Box,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  RefetchErrorNotice,
+  VStack,
+} from '@src/shared/ui';
 import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 
@@ -57,6 +63,7 @@ export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoList
             <ReorderCoachmark kind="todo" />
           </Box>
         )}
+        <TodoList.RefetchError />
       </VStack>
     </PushOffProvider>
   );
@@ -88,6 +95,15 @@ function TodoListLoading() {
   );
 }
 TodoList.Loading = TodoListLoading;
+
+/** 목록 위에 나타나면 행이 밀려 누르려던 곳이 움직여 목록 아래에 둔다. 요청은 목록이 하고 여기서는 결과만 읽는다 */
+function TodoListRefetchError() {
+  const [date] = useFeedDateKey();
+  const todosByDate = useQuery({ ...useGetTodosByDateQueryOptions({ date }), enabled: false });
+
+  return <RefetchErrorNotice query={todosByDate} className="px-4" />;
+}
+TodoList.RefetchError = TodoListRefetchError;
 
 function TodoListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'common']);

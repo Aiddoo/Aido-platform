@@ -73,7 +73,12 @@
     "full": "{{start}} – {{end}}",
     "compact": "{{start}}–{{end}}"
   },
+  "refetchError": {
+    "message": "Couldn't refresh · {{relative}}",
+    "retrying": "Trying again"
+  },
   "errorBoundary": {
+    "loadFailed": "Couldn't load this",
     "title": "Something went wrong",
     "description": "Please try again. If it keeps happening, let us know.",
     "inquiry": "Contact us",

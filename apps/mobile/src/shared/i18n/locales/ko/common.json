@@ -68,7 +68,12 @@
     "full": "{{start}} ~ {{end}}",
     "compact": "{{start}}~{{end}}"
   },
+  "refetchError": {
+    "message": "새로 불러오지 못했어요 · {{relative}}",
+    "retrying": "다시 불러오고 있어요"
+  },
   "errorBoundary": {
+    "loadFailed": "불러오지 못했어요",
     "title": "문제가 생겼어요",
     "description": "잠시 뒤 다시 시도해주세요. 계속되면 알려주세요",
     "inquiry": "문의하기",

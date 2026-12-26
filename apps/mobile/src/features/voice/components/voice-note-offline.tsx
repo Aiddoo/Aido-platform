@@ -10,6 +10,7 @@ export function VoiceNoteOffline({ className }: { className?: string }) {
 
   return (
     <Result
+      pose="disconnected"
       testID="voice-note-screen-offline"
       className={className}
       title={t('offlineScreen.title')}

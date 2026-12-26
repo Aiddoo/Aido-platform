@@ -115,6 +115,7 @@ function VoiceNoteScreenNotFound() {
     <>
       <Stack.Screen options={{ title: '' }} />
       <Result
+        pose="disconnected"
         title={t('result.notFound')}
         button={
           <Result.Button onPress={openRecordings}>{t('result.viewRecordings')}</Result.Button>

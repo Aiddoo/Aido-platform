@@ -720,7 +720,7 @@ describe('TodoDetailRoute', () => {
     it('상세를 못 받아 칸 전체 오류가 뜬 뒤 서버가 돌아오면 다시 시도가 상세를 다시 받아 본문·댓글·입력창을 그린다', async () => {
       // Given
       const { outage, requestCount } = await renderScreenWithOutage(DETAILS_PATH);
-      expect(await screen.findByText('문제가 생겼어요')).toBeOnTheScreen();
+      expect(await screen.findByText('불러오지 못했어요')).toBeOnTheScreen();
       const requestsBeforeRetry = requestCount(DETAILS_PATH);
       outage.isDown = false;
 

@@ -211,6 +211,7 @@ function NudgeThanksBottomSheetError({
   if (isNudgeUnavailableError(error)) {
     return (
       <Result
+        pose="disconnected"
         placement="inline"
         title={getUserFacingMessage(error) ?? t('todo:interaction.thanksLoadError')}
         button={<Result.Button onPress={onClose}>{t('common:actions.close')}</Result.Button>}

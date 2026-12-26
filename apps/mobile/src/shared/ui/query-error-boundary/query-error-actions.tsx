@@ -9,14 +9,21 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { t, useTranslation } from '@src/shared/i18n';
 import { openEntryHref } from '@src/shared/navigation/open-entry-href';
 import { createDiagnosticCode } from '@src/shared/utils/create-diagnostic-code';
+import { noop } from 'es-toolkit';
 import type { Href } from 'expo-router';
-import { type ComponentProps, use } from 'react';
+import { type ComponentProps, createContext, use } from 'react';
 import { ErrorBoundaryContext } from 'react-error-boundary';
 
 import { Result } from '../result/result';
 import { TextButton } from '../text-button/text-button';
 import { VStack } from '../v-stack/v-stack';
 import { useQueryErrorGroup } from './query-error-group';
+
+/** 한 번은 다시 시도로 풀리는 일이 많아 이만큼 실패한 뒤에 문의를 권한다 */
+const INQUIRY_FAILURE_COUNT = 2;
+
+/** 같은 경계가 실패한 횟수. 경계 밖에서는 셀 수 없어 바로 문의를 권한다 */
+export const FailureCountContext = createContext(INQUIRY_FAILURE_COUNT);
 
 interface ErrorInquiryDraftInput {
   diagnosis: ErrorDiagnosis;
@@ -53,7 +60,7 @@ function QueryErrorActionsRetry({ onPress, ...props }: QueryErrorActionsRetryPro
   const retry = useRetryPress(onPress);
 
   return (
-    <Result.Button onPress={retry} {...props}>
+    <Result.Button variant="tertiary" onPress={retry} {...props}>
       {t('actions.retry')}
     </Result.Button>
   );
@@ -61,7 +68,7 @@ function QueryErrorActionsRetry({ onPress, ...props }: QueryErrorActionsRetryPro
 QueryErrorActions.Retry = QueryErrorActionsRetry;
 
 /** 누른 화면을 남기고, `QueryErrorGroup` 안이면 함께 실패한 조회도 다시 받는다 */
-export function useRetryPress(onRetry: () => void) {
+export function useRetryPress(onRetry: () => void = noop) {
   const { trackEvent } = useTrack();
   const screenName = useScreenName();
   const group = useQueryErrorGroup();
@@ -73,10 +80,15 @@ export function useRetryPress(onRetry: () => void) {
   };
 }
 
+/** 같은 곳이 거듭 실패할 때만 보인다 */
 function QueryErrorActionsInquiry({ onPress = openInquiry }: { onPress?: (href: Href) => void }) {
   const { t } = useTranslation('common');
   const getInquiryHref = useBugReportInquiryHref();
   const inquire = useSingleTap(() => onPress(getInquiryHref()));
+
+  if (use(FailureCountContext) < INQUIRY_FAILURE_COUNT) {
+    return null;
+  }
 
   return (
     <TextButton size="sm" className="self-center" testID="query-error-inquiry" onPress={inquire}>

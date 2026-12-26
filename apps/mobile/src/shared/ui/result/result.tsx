@@ -19,6 +19,7 @@ export function Result({
   title,
   description,
   button,
+  pose = 'seated',
   placement = 'screen',
   offsetTop = 0,
   className,
@@ -35,7 +36,15 @@ export function Result({
       className={cn('px-8 pb-5', isInline && 'pt-5', className)}
       style={[!isInline && { paddingTop: screenOffset }, style]}
     >
-      <Mascot pose="seated" className={cn('h-20', isInline && 'h-16')} />
+      <Mascot
+        pose={pose}
+        className={cn(
+          'h-20',
+          isInline && 'h-16',
+          // 왼쪽으로 끊긴 실이 뻗은 그림이라 고양이가 글 가운데에 오도록 당긴다
+          pose === 'disconnected' && '-translate-x-[18%]',
+        )}
+      />
       <Spacing size={isInline ? 12 : 16} />
       <Text
         size="b1"

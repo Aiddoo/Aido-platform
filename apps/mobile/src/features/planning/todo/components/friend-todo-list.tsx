@@ -20,6 +20,7 @@ import {
   IconCountButton,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
+  RefetchErrorNotice,
   Result,
   Text,
   ThreadLine,
@@ -27,7 +28,7 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
 import { compact } from 'es-toolkit';
 import { Link } from 'expo-router';
 import { type ReactNode, useState } from 'react';
@@ -105,6 +106,7 @@ export function FriendTodoList({ friend, onNudge, emptyAction, children }: Frien
           </Box>
         </Box>
       ))}
+      <FriendTodoList.RefetchError friend={friend} />
     </VStack>
   );
 }
@@ -318,6 +320,18 @@ function FriendTodoListLoading() {
 }
 FriendTodoList.Loading = FriendTodoListLoading;
 
+/** 요청은 목록이 하고 여기서는 결과만 읽는다 */
+function FriendTodoListRefetchError({ friend }: Pick<FriendTodoListProps, 'friend'>) {
+  const [date] = useFeedDateKey();
+  const todos = useQuery({
+    ...useGetFriendTodosQueryOptions({ friendUserId: friend.id, date }),
+    enabled: false,
+  });
+
+  return <RefetchErrorNotice query={todos} className="px-4" />;
+}
+FriendTodoList.RefetchError = FriendTodoListRefetchError;
+
 function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'common']);
   const [_friendId, selectFriend] = useFeedFriendId();
@@ -325,6 +339,7 @@ function FriendTodoListError({ error, reset }: QueryErrorFallbackProps) {
   if (isFriendFeedUnavailableError(error)) {
     return (
       <Result
+        pose="disconnected"
         testID="friend-feed-unavailable"
         placement="inline"
         title={t('todo:friendTodo.unavailableTitle')}

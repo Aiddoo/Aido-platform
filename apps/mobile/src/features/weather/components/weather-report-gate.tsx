@@ -1,6 +1,6 @@
 import { useTrackView } from '@src/shared/analytics';
 import { useTranslation } from '@src/shared/i18n';
-import { type QueryErrorFallbackProps, Result } from '@src/shared/ui';
+import { QueryErrorActions, type QueryErrorFallbackProps, Result } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { type ComponentProps, type ReactNode, Suspense } from 'react';
 import { match, P } from 'ts-pattern';
@@ -67,7 +67,7 @@ WeatherReportGate.Suspense = WeatherReportGateSuspense;
 
 /** 리포트는 모든 블록이 같은 요청을 쓰므로 실패도 여기 한 곳에서만 보여 준다 */
 function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
-  const { t } = useTranslation(['weather', 'common']);
+  const { t } = useTranslation('weather');
   const location = useWeatherLocation();
   const [openKey] = useWeatherOpenKey();
   const cause = toWeatherReportFailedCause(error);
@@ -80,7 +80,7 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
     isWaitingForLocation ? null : { key: `${openKey}:${cause}`, params: { cause } },
   );
 
-  const retryButton = <Result.Button onPress={reset}>{t('common:actions.retry')}</Result.Button>;
+  const retryButton = <QueryErrorActions.Retry onPress={reset} />;
 
   return match(error)
     .with(P.when(isLocationNotRegisteredError), () =>
@@ -91,19 +91,26 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
       ),
     )
     .with(P.when(isWeatherProviderUnavailableError), () => (
-      <Result title={t('weather:screen.providerUnavailable')} button={retryButton} />
+      <Result pose="disconnected" title={t('screen.providerUnavailable')} button={retryButton} />
     ))
     .with(P.when(isTimeoutError), () => (
-      <Result title={t('weather:screen.timeout')} button={retryButton} />
+      <Result pose="disconnected" title={t('screen.timeout')} button={retryButton} />
     ))
     .with(P.when(isOfflineError), () => (
       <Result
-        title={t('weather:screen.offline')}
-        description={t('weather:screen.offlineDescription')}
+        pose="disconnected"
+        title={t('screen.offline')}
+        description={t('screen.offlineDescription')}
         button={retryButton}
       />
     ))
-    .otherwise(() => <Result title={t('weather:screen.loadFailed')} button={retryButton} />);
+    .otherwise(() => (
+      <Result
+        pose="disconnected"
+        title={t('screen.loadFailed')}
+        button={<QueryErrorActions onRetry={reset} />}
+      />
+    ));
 }
 WeatherReportGate.Error = WeatherReportGateError;
 
@@ -124,6 +131,7 @@ function LocationUnavailable({ onRecovered }: LocationUnavailableProps) {
 
   return (
     <Result
+      pose="disconnected"
       title={t(copy.title)}
       description={t(copy.description)}
       button={

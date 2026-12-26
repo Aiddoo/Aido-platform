@@ -109,6 +109,7 @@ function TodoDetailSummaryUnavailable() {
 
   return (
     <Result
+      pose="disconnected"
       testID="todo-unavailable"
       title={t('todo:detail.unavailableTitle')}
       description={t('todo:detail.unavailableDescription')}

@@ -1,4 +1,5 @@
 import type { PROFILE_ICON_KEYS } from '@aido/api/vocabulary';
+import disconnectedImage from '@assets/images/mascot/mascot-disconnected.webp';
 import holdingBlackCatImage from '@assets/images/mascot/mascot-holding-black-cat.webp';
 import holdingCreamCatImage from '@assets/images/mascot/mascot-holding-cream-cat.webp';
 import holdingDefaultImage from '@assets/images/mascot/mascot-holding-default.webp';
@@ -16,6 +17,8 @@ import { Image } from '../image/image';
 /** 프로필에서 고르는 고양이와 같은 아홉 가지다 */
 export type MascotCoat = (typeof PROFILE_ICON_KEYS)[number];
 
+const SITTING_IMAGES = { seated: seatedImage, disconnected: disconnectedImage } as const;
+
 const HOLDING_IMAGES = {
   default: holdingDefaultImage,
   scottish_fold: holdingScottishFoldImage,
@@ -31,16 +34,19 @@ const HOLDING_IMAGES = {
 /** 그림의 가로÷세로. 부르는 쪽은 높이만 주고 폭은 여기서 정한다 */
 const ASPECT_RATIOS = {
   seated: 120 / 112,
+  disconnected: 200 / 112,
   holding: 104 / 111,
 } as const;
 
-type MascotPose = { pose: 'seated'; coat?: never } | { pose: 'holding'; coat: MascotCoat };
+type MascotPose =
+  | { pose: keyof typeof SITTING_IMAGES; coat?: never }
+  | { pose: 'holding'; coat: MascotCoat };
 
 type MascotProps = Omit<ComponentProps<typeof Image>, 'source' | 'contentFit'> & MascotPose;
 
 /** 아이두 고양이. 장식이라 화면 읽기에서 빠진다. 크기는 `className`의 높이로 정한다 */
 export function Mascot({ pose, coat, style, ...props }: MascotProps) {
-  const source = pose === 'holding' ? HOLDING_IMAGES[coat] : seatedImage;
+  const source = pose === 'holding' ? HOLDING_IMAGES[coat] : SITTING_IMAGES[pose];
 
   return (
     <Image

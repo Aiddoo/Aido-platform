@@ -58,10 +58,19 @@ import { QueryErrorBoundary } from '@src/shared/ui';
 fallback 대신 그 조회를 처음 상태로 되돌려(`resetQueries`) 한 번 새로 받습니다(`leftover-query-errors.tsx`). 새로 받은 것도 실패하면 남은 오류가 아니라 fallback을 보이므로
 되풀이하지 않습니다. 옛 오류는 다시 보고하지 않습니다. `resetScope="parent"`인 안쪽 경계는 바깥 경계가 기억한 오류를 함께 씁니다.
 
+## 전에 받은 내용이 있을 때
+
+다시 받지 못해도 전에 받은 내용이 있으면 오류를 던지지 않고 그대로 보입니다. 그 사실은 목록 아래에 `RefetchErrorNotice` 한 줄로 알립니다.
+위에 두면 나타날 때 줄이 밀려 누르려던 곳이 움직입니다. 다시 받으면 사라집니다.
+
+```tsx
+<RefetchErrorNotice query={useQuery(useGetTodosByDateQueryOptions({ date }))} />
+```
+
 ## 기능 fallback의 다시 시도 + 문의하기
 
 기능별 `X.Error`는 자기 레이아웃(`Result` 제목 등)을 그대로 두고 버튼 자리에 `QueryErrorActions`를 둡니다.
-다시 시도(연한 버튼)와 문의하기(보조 텍스트 버튼)가 함께 나오고, 문의하기는 오류 신고 분류(`BUG_REPORT`)를 고른
+처음에는 다시 시도(회색 버튼)만 나오고, 같은 경계가 두 번 실패하면 문의하기(보조 텍스트 버튼)가 함께 나옵니다. 문의하기는 오류 신고 분류(`BUG_REPORT`)를 고른
 문의 화면을 엽니다. 본문 첫 줄에는 경계가 받은 오류의 진단 값(진단 코드·오류 코드·요청 ID, `query-error-actions.tsx`의 `toErrorInquiryDraft`)이
 미리 들어가 서버 로그·Sentry를 바로 찾습니다. 경계 밖에서는 진단 코드만 담습니다. 사용자·기기 식별자와 오류 문구는 넣지 않습니다. 다시 시도 버튼만 쓸 때는 `QueryErrorActions.Retry`이고, 누르면
 `error_fallback_retry_tapped { screen_name }`을 남깁니다.
@@ -69,7 +78,13 @@ fallback 대신 그 조회를 처음 상태로 되돌려(`resetQueries`) 한 번
 ```tsx
 function XError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('common');
-  return <Result title={t('errorBoundary.title')} button={<QueryErrorActions onRetry={reset} />} />;
+  return (
+    <Result
+      pose="disconnected"
+      title={t('errorBoundary.loadFailed')}
+      button={<QueryErrorActions onRetry={reset} />}
+    />
+  );
 }
 X.Error = XError;
 ```

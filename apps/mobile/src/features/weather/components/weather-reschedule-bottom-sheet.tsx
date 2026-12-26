@@ -25,6 +25,7 @@ import {
   QueryErrorBoundary,
   QueryErrorFallback,
   Result,
+  RefetchErrorNotice,
   RouteBottomSheet,
   Spacing,
   Text,
@@ -35,7 +36,7 @@ import {
 import { cn } from '@src/shared/utils/cn';
 import {
   usePrefetchQuery,
-  useQueries,
+  useQuery,
   useSuspenseQueries,
   useSuspenseQuery,
 } from '@tanstack/react-query';
@@ -157,6 +158,7 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   const todos = todoList.todos.map((todo) =>
     toWeatherBriefingTodo(todo, { date: todayKey, timezone }),
   );
+  const report = useQuery({ ...reportOptions, enabled: false });
   const { data: reschedule } = useSuspenseQuery({
     ...reportOptions,
     select: WeatherReportSelect.reschedule({
@@ -179,7 +181,7 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   };
 
   if (affectedTodos.length === 0) {
-    return <Result placement="inline" title={t('reschedule.todoNotFound')} />;
+    return <Result pose="disconnected" placement="inline" title={t('reschedule.todoNotFound')} />;
   }
   return (
     <VStack className="px-4 pb-2">
@@ -219,6 +221,7 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
           );
         })}
       </VStack>
+      <RefetchErrorNotice query={report} className="pt-4" />
     </VStack>
   );
 }
@@ -405,26 +408,8 @@ interface RescheduleSubmitButtonProps {
   onClose: () => void;
 }
 
-function useSubmitQueryOptions() {
-  return [
-    { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.reportBriefing },
-    useGetTodosByDateQueryOptions({ date: useTodayKey() }),
-  ] as const;
-}
-
-/**
- * 버튼은 시트 목록의 오류 경계 밖에 있다. 못 받은 동안은 꺼 두고, 안내와 다시 시도는 목록이 맡는다.
- * 목록이 다시 받기 시작하면 경계째 새로 그려 버튼도 함께 돌아온다
- */
+/** 버튼은 시트 목록의 오류 경계 밖에 있다. 못 받으면 안내는 목록이 하고 버튼 자리는 시트가 다시 시도로 바꾼다 */
 function RescheduleSubmitButton(props: RescheduleSubmitButtonProps) {
-  const hasLoadFailed = useQueries({
-    queries: useSubmitQueryOptions(),
-    combine: (results) => results.some(({ data, isError }) => data == null && isError),
-  });
-  if (hasLoadFailed) {
-    return <RescheduleSubmitButton.Loading />;
-  }
-
   return (
     <QueryErrorBoundary fallback={RescheduleSubmitButton.Loading}>
       <Suspense fallback={<RescheduleSubmitButton.Loading />}>
@@ -449,7 +434,10 @@ function SubmitButton({ form, onClose }: RescheduleSubmitButtonProps) {
   const reportUnexpectedError = useReportUnexpectedError('weather');
   // 시트 목록이 같은 조회를 먼저 받아 두어 보통은 바로 읽힌다
   const [{ data: reportBriefing }, { data: todoList }] = useSuspenseQueries({
-    queries: useSubmitQueryOptions(),
+    queries: [
+      { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.reportBriefing },
+      useGetTodosByDateQueryOptions({ date: useTodayKey() }),
+    ],
   });
   const { isSubmitting, isSubmitSuccessful } = useFormState({ control: form.control });
   const todayTodos = todoList.todos;

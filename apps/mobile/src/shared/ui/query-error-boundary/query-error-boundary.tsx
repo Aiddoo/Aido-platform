@@ -10,7 +10,7 @@ import {
 } from '@src/shared/errors';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
 import { QueryErrorResetBoundary, useQueryErrorResetBoundary } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { match } from 'ts-pattern';
 
@@ -20,6 +20,7 @@ import {
   RetryLeftoverQueryError,
   useLeftoverQueryErrors,
 } from './leftover-query-errors';
+import { FailureCountContext } from './query-error-actions';
 import { QueryErrorFallback } from './query-error-fallback';
 import { useQueryErrorGroup } from './query-error-group';
 
@@ -53,6 +54,7 @@ export function QueryErrorBoundary({
   const parentResetScope = useQueryErrorResetBoundary();
   const leftoverErrors = useLeftoverQueryErrors(resetScope);
   const group = useQueryErrorGroup();
+  const [failureCount, setFailureCount] = useState(0);
 
   const renderBoundary = (reset: () => void) => (
     <ErrorBoundary
@@ -62,6 +64,7 @@ export function QueryErrorBoundary({
       onError={(error) => {
         if (!leftoverErrors.has(error)) {
           reportBoundaryError(errorReporter, error);
+          setFailureCount((count) => count + 1);
         }
       }}
       fallbackRender={({ error, resetErrorBoundary }) => {
@@ -76,10 +79,14 @@ export function QueryErrorBoundary({
             />
           );
         }
-        return fallback ? (
-          <Fallback render={fallback} error={error} reset={resetErrorBoundary} />
-        ) : (
-          <QueryErrorFallback reset={resetErrorBoundary} />
+        return (
+          <FailureCountContext value={failureCount}>
+            {fallback ? (
+              <Fallback render={fallback} error={error} reset={resetErrorBoundary} />
+            ) : (
+              <QueryErrorFallback reset={resetErrorBoundary} />
+            )}
+          </FailureCountContext>
         );
       }}
     >

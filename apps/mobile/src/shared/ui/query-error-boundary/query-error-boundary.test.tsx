@@ -158,7 +158,7 @@ describe('QueryErrorBoundary 관측', () => {
     expect(errorReporter.captureMessage).not.toHaveBeenCalled();
   });
 
-  it('기본 fallback의 문의하기는 진단 코드·서버 코드·요청 ID를 담은 초안으로 문의 화면을 연다', async () => {
+  it('기본 fallback의 문의하기는 두 번째 실패부터 보이고 진단 코드·서버 코드·요청 ID를 담은 초안으로 문의 화면을 연다', async () => {
     // Given
     const screen = await renderWithBoundary(
       new ServerError(503, {
@@ -168,6 +168,9 @@ describe('QueryErrorBoundary 관측', () => {
         request: null,
       }),
     );
+
+    expect(screen.queryByTestId('query-error-inquiry')).toBeNull();
+    await fireEvent.press(screen.getByTestId('query-error-retry'));
 
     // When
     await fireEvent.press(screen.getByTestId('query-error-inquiry'));
