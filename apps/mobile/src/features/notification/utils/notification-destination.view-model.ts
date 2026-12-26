@@ -24,8 +24,14 @@ export interface CurrentRoute {
   params: Readonly<Record<string, unknown>>;
 }
 
-/** 같은 화면 안에서 날짜·진입 경로·연 시각·댓글 위치만 바꾸는 값이라 다른 화면으로 보지 않는다 */
-const VIEW_POSITION_PARAMS: ReadonlySet<string> = new Set(['date', 'entry', 'openedAt', 'comment']);
+/** 같은 화면 안에서 날짜·진입 경로·연 시각·댓글 위치·정리 결과를 바로 물을지만 바꾸는 값이라 다른 화면으로 보지 않는다 */
+const VIEW_POSITION_PARAMS: ReadonlySet<string> = new Set([
+  'date',
+  'entry',
+  'openedAt',
+  'comment',
+  'isDigestReady',
+]);
 const DYNAMIC_SEGMENT = /\[(?:\.\.\.)?([^\]]+)\]/g;
 
 function toParamText(value: unknown): string | undefined {
@@ -163,7 +169,10 @@ export function getNotificationDestination(
       }))
       .with({ kind: 'VOICE_NOTE' }, ({ noteId }) => ({
         kind: 'route',
-        href: { pathname: '/voice-notes/[draftId]', params: { draftId: noteId } },
+        href: {
+          pathname: '/voice-notes/[draftId]',
+          params: { draftId: noteId, isDigestReady: 'true' },
+        },
       }))
       .exhaustive()
   );
