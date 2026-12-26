@@ -17,6 +17,7 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { InvitedFriendReaderPort } from "../../application/ports/invited-friend.reader.port.js";
 import type { InvitedFriendReadModel } from "../../application/read-models/invited-friend.read-model.js";
+import { pendingQualificationDeadline } from "../../domain/invite-qualification.domain-service.js";
 
 // 한 페이지의 수락·활동일 수를 한 문장으로 읽고 프로필은 identity에서 한 번에 읽는다
 @Injectable()
@@ -58,6 +59,7 @@ export class DrizzleInvitedFriendReader implements InvitedFriendReaderPort {
         rejectionReason: true,
         joinedAt: true,
         qualifiedAt: true,
+        expiresAt: true,
       },
       where: {
         inviterId: inviterId.value,
@@ -97,6 +99,7 @@ export class DrizzleInvitedFriendReader implements InvitedFriendReaderPort {
               joinedAt: row.joinedAt,
               qualifiedAt: row.qualifiedAt,
               rejectionReason: row.rejectionReason,
+              expiresAt: pendingQualificationDeadline(row),
             },
           ];
         });

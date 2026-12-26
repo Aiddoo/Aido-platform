@@ -35,6 +35,7 @@ export const createFriendsListDto = defineFixture(friendsListResponseSchema, {
       profileImage: 'https://example.com/avatar1.jpg',
       followId: 'clz7x5p8k0010qz0z8z8z8z8z',
       friendsSince: '2026-01-15T00:00:00.000Z',
+      remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
     },
     {
       id: 'clz7x5p8k0007qz0z8z8z8z8z',
@@ -43,6 +44,7 @@ export const createFriendsListDto = defineFixture(friendsListResponseSchema, {
       profileImage: null,
       followId: 'clz7x5p8k0011qz0z8z8z8z8z',
       friendsSince: '2026-02-20T00:00:00.000Z',
+      remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
     },
   ],
   totalCount: 2,

@@ -24,7 +24,7 @@ import { GetTodoUseCase } from "../../../application/use-cases/get-todo.use-case
 import { ListFriendTodosUseCase } from "../../../application/use-cases/list-friend-todos.use-case.js";
 import { ListTodosUseCase } from "../../../application/use-cases/list-todos.use-case.js";
 import { SearchTodosUseCase } from "../../../application/use-cases/search-todos.use-case.js";
-import { toFriendTodoResponse, toTodoResponse } from "./todo-response.mapper.js";
+import { toFriendTodoListItemResponse, toTodoResponse } from "./todo-response.mapper.js";
 import {
   FriendTodoListResponseDto,
   GetFriendTodosQueryDto,
@@ -201,10 +201,7 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
       size: query.size,
     });
 
-    return {
-      items: result.items.map(toTodoResponse),
-      pagination: result.pagination,
-    };
+    return { items: result.items.map(toTodoResponse), pagination: result.pagination };
   }
 
   @Get()
@@ -305,10 +302,7 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
       endDate: query.endDate == null ? undefined : Temporal.PlainDate.from(query.endDate),
     });
 
-    return {
-      items: result.items.map(toTodoResponse),
-      pagination: result.pagination,
-    };
+    return { items: result.items.map(toTodoResponse), pagination: result.pagination };
   }
 
   @Get(":id")
@@ -334,12 +328,19 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
   }
 
   @Get("friends/:userId")
+  @ApiHeader({
+    name: "X-Timezone",
+    required: false,
+    description: "사용자 타임존 (IANA, 기본값: UTC). 콕 상태의 '오늘'을 정하는 날짜 기준입니다.",
+    example: "Asia/Seoul",
+  })
   @ApiDoc({
     summary: "친구의 할 일 목록 조회",
     operationId: "getFriendTodos",
     description: `친구의 공개(PUBLIC) 할 일 목록을 조회합니다.
 
 맞팔 관계여야만 조회 가능하며, PRIVATE 할 일은 표시되지 않습니다.
+각 할 일의 \`nudgeAvailability\`는 요청한 사람이 지금 그 할 일에 콕을 찌를 수 있는지입니다.
 
 **쿼리 파라미터**
 - \`cursor\`: 페이지네이션 커서
@@ -377,19 +378,18 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,
     @Query({ schema: GetFriendTodosQueryDto }) query: GetFriendTodosQueryDto,
+    @Timezone() timezone: string,
   ): Promise<FriendTodoListResponseDto> {
     const result = await this.#getFriendTodosUseCase.execute({
       userId: user.userId,
       friendUserId: params.userId,
+      timezone,
       cursor: query.cursor,
       size: query.size,
       startDate: query.startDate == null ? undefined : Temporal.PlainDate.from(query.startDate),
       endDate: query.endDate == null ? undefined : Temporal.PlainDate.from(query.endDate),
     });
 
-    return {
-      items: result.items.map(toFriendTodoResponse),
-      pagination: result.pagination,
-    };
+    return { items: result.items.map(toFriendTodoListItemResponse), pagination: result.pagination };
   }
 }

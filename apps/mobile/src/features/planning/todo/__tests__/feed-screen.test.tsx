@@ -49,6 +49,8 @@ import FeedScreen from '../../../../../app/(app)/(tabs)/(todos)/feed/index';
 import { settleTodoBatchWrite } from '../queries/todo-cache';
 import { useCreateTodoMutationOptions } from '../queries/todo.mutations';
 import {
+  createFriendTodoDto,
+  createFriendTodoListResponseDto,
   createTodoDto,
   createTodoFormValues,
   PLAIN_TODO_CREATION,
@@ -93,10 +95,10 @@ const ACTIVE_REPEAT_OVERVIEW = { hasTodo: true, hasCompletedTodo: true, hasActiv
 const FRIEND_SERVER = {
   'v1/follows/friends': ok(createFriendsListDto()),
   [FRIEND_TODOS_PATH]: ok(
-    createTodoListResponseDto({
+    createFriendTodoListResponseDto({
       items: [
-        createTodoDto({ id: 31, title: '친구 독서', startDate: TODAY }),
-        createTodoDto({ id: 32, title: '친구 산책', startDate: TODAY, completed: true }),
+        createFriendTodoDto({ id: 31, title: '친구 독서', startDate: TODAY }),
+        createFriendTodoDto({ id: 32, title: '친구 산책', startDate: TODAY, completed: true }),
       ],
     }),
   ),
@@ -664,7 +666,7 @@ describe('FeedScreen', () => {
         server: {
           get: {
             ...FRIEND_SERVER,
-            [FRIEND_TODOS_PATH]: ok(createTodoListResponseDto({ items: [] })),
+            [FRIEND_TODOS_PATH]: ok(createFriendTodoListResponseDto()),
           },
         },
       });

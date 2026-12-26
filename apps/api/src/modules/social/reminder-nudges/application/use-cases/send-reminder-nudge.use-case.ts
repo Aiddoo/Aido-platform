@@ -9,6 +9,7 @@ import { dailySendWindowAt } from "../../../shared/domain/daily-send-window.doma
 import { NudgeMessage } from "../../../shared/domain/nudge-message.vo.js";
 import { cannotNudgeSelf } from "../../../shared/domain/social.errors.js";
 import { evaluateReminderNudgeCooldown } from "../../domain/reminder-nudge-cooldown.domain-service.js";
+import { needsReminder } from "../../domain/reminder-nudge-eligibility.domain-service.js";
 import { ReminderNudge } from "../../domain/reminder-nudge.aggregate.js";
 import type { ReminderNudgeNotifierPort } from "../ports/reminder-nudge-notifier.port.js";
 import type { ReminderNudgeRepositoryPort } from "../ports/reminder-nudge.repository.port.js";
@@ -81,7 +82,7 @@ export class SendReminderNudgeUseCase {
     const reminder = await unitOfWork.run(async () => {
       await mutationLock.acquire([ReminderNudgeLockKeys.cooldown(senderId, receiverId)]);
 
-      if ((await targetReader.countTodosOn(receiverId, today)) > 0) {
+      if (!needsReminder(await targetReader.countTodosOn(receiverId, today))) {
         throw reminderTargetHasTodayTodos(receiverId);
       }
 

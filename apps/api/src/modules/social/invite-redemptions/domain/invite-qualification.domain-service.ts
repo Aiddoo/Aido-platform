@@ -1,4 +1,8 @@
-import { INVITE_QUALIFICATION } from "@aido/api/vocabulary";
+import {
+  INVITE_QUALIFICATION,
+  REDEMPTION_STATUS,
+  type RedemptionStatus,
+} from "@aido/api/vocabulary";
 
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 import type { Timezone } from "#api/shared/domain/time/timezone.vo";
@@ -22,4 +26,12 @@ export function hasEnoughActiveDays(activeDayCount: number): boolean {
 /** 수락한 순간에서 EXPIRE_AFTER_DAYS일(24시간 단위) 뒤가 사용 시작 마감이다. */
 export function qualificationExpiresAt(joinedAt: Temporal.Instant): Temporal.Instant {
   return joinedAt.add({ hours: INVITE_QUALIFICATION.EXPIRE_AFTER_DAYS * HOURS_PER_DAY });
+}
+
+/** 저장된 마감은 아직 사용 시작을 기다리는 수락에만 뜻이 있다. */
+export function pendingQualificationDeadline(redemption: {
+  readonly status: RedemptionStatus;
+  readonly expiresAt: Temporal.Instant;
+}): Temporal.Instant | null {
+  return redemption.status === REDEMPTION_STATUS.JOINED ? redemption.expiresAt : null;
 }

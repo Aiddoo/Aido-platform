@@ -1,3 +1,5 @@
+import type { ReminderNudgeAvailabilityReadModel } from "#api/modules/social/reminder-nudges/social-reminder-nudges-queries.public";
+
 export interface FriendUserReadModel {
   readonly id: string;
   readonly userTag: string;
@@ -10,6 +12,10 @@ export interface FriendReadModel {
   readonly friendshipId: string;
   readonly user: FriendUserReadModel;
   readonly friendsSince: Temporal.Instant;
+}
+
+export interface FriendListItemReadModel extends FriendReadModel {
+  readonly remindNudgeAvailability: ReminderNudgeAvailabilityReadModel;
 }
 
 // viewer 기준이다. isFriend는 두 방향이 모두 ACCEPTED, isRequestPending은 viewer가 보낸 대기 요청이다

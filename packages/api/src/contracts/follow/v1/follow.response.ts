@@ -4,6 +4,7 @@ import { datetimeSchema } from "../../../common/datetime.js";
 import { entityIdSchema } from "../../../common/entity-id.js";
 import { USER_TAG_LENGTH } from "../../../vocabulary/follow.constants.js";
 import { FOLLOW_STATUSES } from "../../../vocabulary/follow.constants.js";
+import { nudgeAvailabilitySchema } from "../../nudge/v1/nudge.common.js";
 
 export const followStatusSchema = z.enum(FOLLOW_STATUSES);
 
@@ -122,6 +123,27 @@ export const friendUserSchema = z
 
 export type FriendUser = z.infer<typeof friendUserSchema>;
 
+export const friendListItemSchema = friendUserSchema
+  .extend({
+    remindNudgeAvailability: nudgeAvailabilitySchema.meta({
+      description:
+        "이 친구에게 리마인드 콕을 보낼 수 있는지. 친구에게 X-Timezone의 오늘 할 일이 있으면 UNAVAILABLE이다",
+    }),
+  })
+  .meta({
+    example: {
+      followId: "clz7x5p8k0010qz0z8z8z8z8z",
+      id: "clz7x5p8k0005qz0z8z8z8z8z",
+      userTag: "JOHN2026",
+      name: "존",
+      profileImage: "https://example.com/profiles/john.jpg",
+      friendsSince: "2026-01-15T10:35:00.000Z",
+      remindNudgeAvailability: { state: "AVAILABLE", availableAt: null },
+    },
+  });
+
+export type FriendListItem = z.infer<typeof friendListItemSchema>;
+
 export const friendRequestUserSchema = z
   .object({
     id: entityIdSchema.meta({ description: "사용자 ID (예: clz7x5p8k0005qz0z8z8z8z8z)" }),
@@ -150,7 +172,7 @@ export type FriendRequestUser = z.infer<typeof friendRequestUserSchema>;
 export const friendsListResponseSchema = z
   .object({
     friends: z
-      .array(friendUserSchema)
+      .array(friendListItemSchema)
       .meta({ description: "친구 목록 (서로 팔로우하는 사용자들)" }),
     totalCount: z.int().nonnegative().meta({ description: "전체 친구 수 (음이 아닌 정수)" }),
     hasMore: z.boolean().meta({ description: "다음 페이지 존재 여부" }),
@@ -165,6 +187,7 @@ export const friendsListResponseSchema = z
           name: "존",
           profileImage: "https://example.com/profiles/john.jpg",
           friendsSince: "2026-01-15T10:35:00.000Z",
+          remindNudgeAvailability: { state: "UNAVAILABLE", availableAt: null },
         },
       ],
       totalCount: 5,

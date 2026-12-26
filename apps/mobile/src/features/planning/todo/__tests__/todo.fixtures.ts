@@ -1,6 +1,10 @@
 import { dailyCompletionsRangeResponseSchema } from '@aido/api/contracts/daily-completion/v1';
 import { todoDetailsResponseSchema } from '@aido/api/contracts/todo-comment/v1';
-import { todoItemResponseSchema } from '@aido/api/contracts/todo/v1';
+import {
+  friendTodoListItemSchema,
+  friendTodoListResponseSchema,
+  todoItemResponseSchema,
+} from '@aido/api/contracts/todo/v1';
 import { ErrorCode, type ErrorCodeType } from '@aido/api/errors';
 import { createTodoCategorySummaryDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { createApiError } from '@src/testing/api-error';
@@ -43,6 +47,16 @@ export const createTodoDto = defineFixture(lenientTodoSchema, TODO_DTO);
 
 export const createTodoListResponseDto = defineFixture(todoListEnvelopeSchema, {
   items: [TODO_DTO],
+  pagination: { hasNext: false, nextCursor: null, size: 20 },
+});
+
+export const createFriendTodoDto = defineFixture(friendTodoListItemSchema, {
+  ...TODO_DTO,
+  nudgeAvailability: { state: 'AVAILABLE', availableAt: null },
+});
+
+export const createFriendTodoListResponseDto = defineFixture(friendTodoListResponseSchema, {
+  items: [],
   pagination: { hasNext: false, nextCursor: null, size: 20 },
 });
 

@@ -14,6 +14,7 @@ import {
   TodoSeriesRepositoryPort,
   UpdateFollowingTodosUseCase,
 } from "#api/modules/planning/todo-series/planning-todo-series.public";
+import { NudgeAvailabilityReaderPort } from "#api/modules/social/nudges/social-nudges-queries.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -317,6 +318,8 @@ export const PLANNING_TODOS_PROVIDERS = [
     todoReadRepository: TodoReadRepositoryPort,
     friendPort: FriendPort,
     todoCache: TodoCachePort,
+    nudgeAvailabilityReader: NudgeAvailabilityReaderPort,
+    clock: ClockPort,
   }),
   provideUseCase(GetTodoResourceLimitUseCase, { todoRepository: TodoRepositoryPort }),
   provideUseCase(GetTodoSummaryUseCase, {

@@ -42,7 +42,7 @@
 ## 지금 코드의 예
 
 - 날씨 브리핑 카드: `decideWeatherHeadline`(`apps/api/src/modules/weather/weather-reports/domain/weather-headline.domain-service.ts`)이 아침·저녁 날씨 알림과 같은 판단으로 `GET /v2/weather`의 `headline`을 싣는다. 앱 `WeatherReportPolicy.findBriefing`은 그 머리글을 오늘 목록 줄과 묶기만 한다.
-- 콕: `canNudgeTodoOn`(`apps/api/src/modules/social/nudges/domain/nudge-eligibility.domain-service.ts`) 하나가 콕 보내기 거절(`NUDGE_1106`)과 할 일 상세 `permissions.canNudge`를 정한다. 상세도 보내기처럼 맞팔 친구(`isMutualFriend`)일 때만 true다. 친구 피드의 할 일에는 이 권한이 실리지 않는다. 그래서 앱은 오늘 피드의 끝내지 않은 할 일에만 버튼을 보이고(`TodoPolicy.canNudgeOnDate`), 보낼 수 있는지는 서버가 보내기에서 정한다.
+- 콕: `canNudgeTodoOn`(`apps/api/src/modules/social/nudges/domain/nudge-eligibility.domain-service.ts`) 하나가 콕 보내기 거절(`NUDGE_1106`)과 할 일 상세 `permissions.canNudge`를 정한다. 상세도 보내기처럼 맞팔 친구(`isMutualFriend`)일 때만 true다. 친구 할 일 목록은 `nudgeAvailability`, 친구·초대한 친구 목록은 `remindNudgeAvailability`로 지금 보낼 수 있는지(`AVAILABLE`·`SENT`·`UNAVAILABLE`)와 다시 보낼 수 있는 시각을 싣는다. 콕 보내기와 같은 도메인 함수가 정하고, 보는 사람마다 달라 함께 쓰는 친구 할 일 캐시에는 넣지 않는다. 앱은 아직 이 칸을 읽지 않아 오늘 피드의 끝내지 않은 할 일에만 버튼을 보이고(`TodoPolicy.canNudgeOnDate`), 보낼 수 있는지는 보내기 응답으로 안다.
 - 한도: 남은 횟수·`resetsAt`은 `GET /v1/entitlements`의 `features`, 결제 화면의 무료·프리미엄 숫자는 `plans`(`resolvePlanComparisons`)다. 앱은 `EntitlementPolicy`로 읽고 `PLAN_CATALOG` 숫자를 화면에 쓰지 않는다.
 - 감사: `judgeNudgeThanks`(`apps/api/src/modules/social/nudges/domain/nudge-interaction.domain-service.ts`) 하나가 감사 보내기 거절과 할 일 상세 `permissions.canThank`(내 할 일·완료·공개)를 정한다.
 - 리포트: 끝낸 날 규칙은 `@aido/api/vocabulary`의 `isAllCompleted` 하나이고 연속 기록·달력 물고기·리포트 `stats.perfectDays`가 쓴다. 주로 끝낸 시간 `peakHour`와 `timePatterns` 순서(많은 수, 같으면 이른 시간)는 서버가 정한다.

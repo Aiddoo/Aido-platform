@@ -11,6 +11,7 @@ import {
   SocialInvitesModule,
   socialInvitesConfig,
 } from "#api/modules/social/invites/social-invites.public";
+import { SocialReminderNudgesQueriesModule } from "#api/modules/social/reminder-nudges/social-reminder-nudges-queries.public";
 import { SocialUserBlocksQueriesModule } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import { provideEventSubscriptions } from "#api/platform/events/event-subscription.catalog";
 
@@ -33,6 +34,7 @@ import { SOCIAL_INVITE_REDEMPTIONS_PROVIDERS } from "./social-invite-redemptions
     SocialInviteRedemptionsQueriesModule,
     SocialUserBlocksQueriesModule,
     SocialFriendshipsModule,
+    SocialReminderNudgesQueriesModule,
     NotificationNotificationsModule,
     NotificationPushDispatchesModule,
     AccessFeatureGrantsQueriesModule,

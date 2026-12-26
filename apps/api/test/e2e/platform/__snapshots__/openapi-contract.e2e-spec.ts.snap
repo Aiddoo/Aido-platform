@@ -10923,6 +10923,10 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "total": 0,
               },
               "items": [],
+              "nudgeAvailability": {
+                "availableAt": null,
+                "state": "AVAILABLE",
+              },
               "recurrenceGroupId": null,
               "scheduledLocalTime": "18:00",
               "scheduledTime": "2024-01-15T09:00:00.000Z",
@@ -11106,6 +11110,33 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 },
                 "type": "array",
               },
+              "nudgeAvailability": {
+                "description": "이 할 일에 콕을 찌를 수 있는지. 끝낸 일이거나 X-Timezone의 오늘 할 일이 아니면 UNAVAILABLE이다. 하루 횟수는 담지 않는다",
+                "properties": {
+                  "availableAt": {
+                    "description": "다시 보낼 수 있는 시각 (ISO 8601 UTC, SENT일 때만 값이 있고 나머지는 null)",
+                    "format": "date-time",
+                    "nullable": true,
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                    "type": "string",
+                  },
+                  "state": {
+                    "default": "UNAVAILABLE",
+                    "description": "콕 상태 (AVAILABLE: 지금 보낼 수 있음, SENT: 내가 보냈고 아직 다시 보낼 수 없음, UNAVAILABLE: 보낼 대상이 아님. 앱이 모르는 값은 UNAVAILABLE로 읽는다)",
+                    "enum": [
+                      "AVAILABLE",
+                      "SENT",
+                      "UNAVAILABLE",
+                    ],
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "state",
+                  "availableAt",
+                ],
+                "type": "object",
+              },
               "recurrenceGroupId": {
                 "description": "반복 생성 그룹 ID (null이면 단일 생성)",
                 "type": [
@@ -11179,6 +11210,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "commentCount",
               "createdAt",
               "updatedAt",
+              "nudgeAvailability",
             ],
             "type": "object",
           },
@@ -11222,6 +11254,10 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
             "id": "clz7x5p8k0005qz0z8z8z8z8z",
             "name": "존",
             "profileImage": "https://example.com/profiles/john.jpg",
+            "remindNudgeAvailability": {
+              "availableAt": null,
+              "state": "UNAVAILABLE",
+            },
             "userTag": "JOHN2026",
           },
         ],
@@ -11238,6 +11274,10 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "id": "clz7x5p8k0005qz0z8z8z8z8z",
               "name": "존",
               "profileImage": "https://example.com/profiles/john.jpg",
+              "remindNudgeAvailability": {
+                "availableAt": null,
+                "state": "AVAILABLE",
+              },
               "userTag": "JOHN2026",
             },
             "properties": {
@@ -11271,6 +11311,33 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                   "null",
                 ],
               },
+              "remindNudgeAvailability": {
+                "description": "이 친구에게 리마인드 콕을 보낼 수 있는지. 친구에게 X-Timezone의 오늘 할 일이 있으면 UNAVAILABLE이다",
+                "properties": {
+                  "availableAt": {
+                    "description": "다시 보낼 수 있는 시각 (ISO 8601 UTC, SENT일 때만 값이 있고 나머지는 null)",
+                    "format": "date-time",
+                    "nullable": true,
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                    "type": "string",
+                  },
+                  "state": {
+                    "default": "UNAVAILABLE",
+                    "description": "콕 상태 (AVAILABLE: 지금 보낼 수 있음, SENT: 내가 보냈고 아직 다시 보낼 수 없음, UNAVAILABLE: 보낼 대상이 아님. 앱이 모르는 값은 UNAVAILABLE로 읽는다)",
+                    "enum": [
+                      "AVAILABLE",
+                      "SENT",
+                      "UNAVAILABLE",
+                    ],
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "state",
+                  "availableAt",
+                ],
+                "type": "object",
+              },
               "userTag": {
                 "description": "사용자 태그 (8자 영숫자 대문자, 예: JOHN2026)",
                 "maxLength": 8,
@@ -11285,6 +11352,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "name",
               "profileImage",
               "friendsSince",
+              "remindNudgeAvailability",
             ],
             "type": "object",
           },
@@ -11593,6 +11661,35 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "name": "매튜",
           "profileImage": "orange_tabby",
         },
+        "rewardProgram": {
+          "inviteeRewards": [
+            {
+              "quantity": 7,
+              "rewardType": "PREMIUM_DAYS",
+            },
+          ],
+          "inviterRewardMilestones": [
+            {
+              "qualifiedCount": 1,
+              "repeatEvery": 1,
+              "rewards": [
+                {
+                  "quantity": 7,
+                  "rewardType": "PREMIUM_DAYS",
+                },
+                {
+                  "quantity": 1,
+                  "rewardType": "FRIEND_SLOT",
+                },
+              ],
+            },
+          ],
+          "minActiveDays": 2,
+          "rewardCaps": {
+            "premiumDaysPer30Days": 30,
+            "premiumDaysTotal": 90,
+          },
+        },
       },
       "properties": {
         "inviter": {
@@ -11619,9 +11716,227 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           ],
           "type": "object",
         },
+        "rewardProgram": {
+          "description": "모두에게 같은 초대 보상 규칙 (사람마다 다른 진행은 담지 않는다)",
+          "example": {
+            "inviteeRewards": [
+              {
+                "quantity": 7,
+                "rewardType": "PREMIUM_DAYS",
+              },
+            ],
+            "inviterRewardMilestones": [
+              {
+                "qualifiedCount": 1,
+                "repeatEvery": 1,
+                "rewards": [
+                  {
+                    "quantity": 7,
+                    "rewardType": "PREMIUM_DAYS",
+                  },
+                  {
+                    "quantity": 1,
+                    "rewardType": "FRIEND_SLOT",
+                  },
+                ],
+              },
+            ],
+            "minActiveDays": 2,
+            "rewardCaps": {
+              "premiumDaysPer30Days": 30,
+              "premiumDaysTotal": 90,
+            },
+          },
+          "properties": {
+            "inviteeRewards": {
+              "description": "초대받은 사람이 가입하고 받는 보상",
+              "items": {
+                "description": "보상 (rewardType 판별 유니온)",
+                "example": {
+                  "quantity": 7,
+                  "rewardType": "PREMIUM_DAYS",
+                },
+                "oneOf": [
+                  {
+                    "properties": {
+                      "quantity": {
+                        "description": "프리미엄 일수 (양의 정수)",
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      "rewardType": {
+                        "enum": [
+                          "PREMIUM_DAYS",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "rewardType",
+                      "quantity",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "properties": {
+                      "quantity": {
+                        "description": "늘어나는 친구 자리 수 (양의 정수)",
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      "rewardType": {
+                        "enum": [
+                          "FRIEND_SLOT",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "rewardType",
+                      "quantity",
+                    ],
+                    "type": "object",
+                  },
+                ],
+              },
+              "type": "array",
+            },
+            "inviterRewardMilestones": {
+              "description": "초대한 사람이 사용 시작 인원마다 받는 보상 단계",
+              "items": {
+                "description": "초대한 사람 보상 단계",
+                "properties": {
+                  "qualifiedCount": {
+                    "description": "보상을 받는 사용 시작 인원",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer",
+                  },
+                  "repeatEvery": {
+                    "description": "이 단계 뒤로 몇 명마다 같은 보상을 반복할지 (null이면 한 번만 지급)",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "nullable": true,
+                    "type": "integer",
+                  },
+                  "rewards": {
+                    "description": "이 단계에서 지급하는 보상 목록",
+                    "items": {
+                      "description": "보상 (rewardType 판별 유니온)",
+                      "example": {
+                        "quantity": 7,
+                        "rewardType": "PREMIUM_DAYS",
+                      },
+                      "oneOf": [
+                        {
+                          "properties": {
+                            "quantity": {
+                              "description": "프리미엄 일수 (양의 정수)",
+                              "exclusiveMinimum": true,
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer",
+                            },
+                            "rewardType": {
+                              "enum": [
+                                "PREMIUM_DAYS",
+                              ],
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "rewardType",
+                            "quantity",
+                          ],
+                          "type": "object",
+                        },
+                        {
+                          "properties": {
+                            "quantity": {
+                              "description": "늘어나는 친구 자리 수 (양의 정수)",
+                              "exclusiveMinimum": true,
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer",
+                            },
+                            "rewardType": {
+                              "enum": [
+                                "FRIEND_SLOT",
+                              ],
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "rewardType",
+                            "quantity",
+                          ],
+                          "type": "object",
+                        },
+                      ],
+                    },
+                    "minItems": 1,
+                    "readOnly": true,
+                    "type": "array",
+                  },
+                },
+                "required": [
+                  "qualifiedCount",
+                  "repeatEvery",
+                  "rewards",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "minActiveDays": {
+              "description": "사용 시작으로 세는, 할 일을 끝낸 서로 다른 날짜 수 (양의 정수)",
+              "exclusiveMinimum": true,
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+            "rewardCaps": {
+              "description": "초대한 사람 보상 상한",
+              "properties": {
+                "premiumDaysPer30Days": {
+                  "description": "최근 30일 동안 받을 수 있는 프리미엄 일수",
+                  "exclusiveMinimum": true,
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                "premiumDaysTotal": {
+                  "description": "누적으로 받을 수 있는 프리미엄 일수",
+                  "exclusiveMinimum": true,
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+              },
+              "required": [
+                "premiumDaysPer30Days",
+                "premiumDaysTotal",
+              ],
+              "type": "object",
+            },
+          },
+          "required": [
+            "inviteeRewards",
+            "inviterRewardMilestones",
+            "minActiveDays",
+            "rewardCaps",
+          ],
+          "type": "object",
+        },
       },
       "required": [
         "inviter",
+        "rewardProgram",
       ],
       "type": "object",
     },
@@ -11631,10 +11946,15 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "items": [
           {
             "activeDayCount": 2,
+            "expiresAt": null,
             "joinedAt": "2026-11-02T10:30:00.000Z",
             "name": "존",
             "profileImage": "russian_blue",
             "qualifiedAt": "2026-11-03T12:00:00.000Z",
+            "remindNudgeAvailability": {
+              "availableAt": null,
+              "state": "UNAVAILABLE",
+            },
             "status": "QUALIFIED",
             "userId": "clz7x5p8k0005qz0z8z8z8z8z",
             "userTag": "JOHN2026",
@@ -11652,10 +11972,15 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "items": {
             "example": {
               "activeDayCount": 1,
+              "expiresAt": "2026-11-16T10:30:00.000Z",
               "joinedAt": "2026-11-02T10:30:00.000Z",
               "name": "존",
               "profileImage": "russian_blue",
               "qualifiedAt": null,
+              "remindNudgeAvailability": {
+                "availableAt": null,
+                "state": "AVAILABLE",
+              },
               "status": "JOINED",
               "userId": "clz7x5p8k0005qz0z8z8z8z8z",
               "userTag": "JOHN2026",
@@ -11666,6 +11991,13 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "maximum": 9007199254740991,
                 "minimum": 0,
                 "type": "integer",
+              },
+              "expiresAt": {
+                "description": "사용 시작을 기다리는 마감 (ISO 8601 UTC, JOINED일 때만 값이 있고 나머지는 null)",
+                "format": "date-time",
+                "nullable": true,
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string",
               },
               "joinedAt": {
                 "description": "초대 수락 시각 (ISO 8601 UTC)",
@@ -11704,6 +12036,33 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 ],
                 "nullable": true,
                 "type": "string",
+              },
+              "remindNudgeAvailability": {
+                "description": "이 사람에게 리마인드 콕을 보낼 수 있는지. 친구가 아니거나 X-Timezone의 오늘 할 일이 있으면 UNAVAILABLE이다",
+                "properties": {
+                  "availableAt": {
+                    "description": "다시 보낼 수 있는 시각 (ISO 8601 UTC, SENT일 때만 값이 있고 나머지는 null)",
+                    "format": "date-time",
+                    "nullable": true,
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                    "type": "string",
+                  },
+                  "state": {
+                    "default": "UNAVAILABLE",
+                    "description": "콕 상태 (AVAILABLE: 지금 보낼 수 있음, SENT: 내가 보냈고 아직 다시 보낼 수 없음, UNAVAILABLE: 보낼 대상이 아님. 앱이 모르는 값은 UNAVAILABLE로 읽는다)",
+                    "enum": [
+                      "AVAILABLE",
+                      "SENT",
+                      "UNAVAILABLE",
+                    ],
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "state",
+                  "availableAt",
+                ],
+                "type": "object",
               },
               "status": {
                 "anyOf": [
@@ -11748,6 +12107,8 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               "activeDayCount",
               "joinedAt",
               "qualifiedAt",
+              "expiresAt",
+              "remindNudgeAvailability",
             ],
             "type": "object",
           },
@@ -12479,6 +12840,35 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "premiumCapState": "AVAILABLE",
         "premiumDaysInWindow": 14,
         "qualifiedCount": 2,
+        "rewardProgram": {
+          "inviteeRewards": [
+            {
+              "quantity": 7,
+              "rewardType": "PREMIUM_DAYS",
+            },
+          ],
+          "inviterRewardMilestones": [
+            {
+              "qualifiedCount": 1,
+              "repeatEvery": 1,
+              "rewards": [
+                {
+                  "quantity": 7,
+                  "rewardType": "PREMIUM_DAYS",
+                },
+                {
+                  "quantity": 1,
+                  "rewardType": "FRIEND_SLOT",
+                },
+              ],
+            },
+          ],
+          "minActiveDays": 2,
+          "rewardCaps": {
+            "premiumDaysPer30Days": 30,
+            "premiumDaysTotal": 90,
+          },
+        },
         "rewardsEarned": [
           {
             "quantity": 14,
@@ -12608,6 +12998,223 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "minimum": 0,
           "type": "integer",
         },
+        "rewardProgram": {
+          "description": "모두에게 같은 초대 보상 규칙 (사람마다 다른 진행은 담지 않는다)",
+          "example": {
+            "inviteeRewards": [
+              {
+                "quantity": 7,
+                "rewardType": "PREMIUM_DAYS",
+              },
+            ],
+            "inviterRewardMilestones": [
+              {
+                "qualifiedCount": 1,
+                "repeatEvery": 1,
+                "rewards": [
+                  {
+                    "quantity": 7,
+                    "rewardType": "PREMIUM_DAYS",
+                  },
+                  {
+                    "quantity": 1,
+                    "rewardType": "FRIEND_SLOT",
+                  },
+                ],
+              },
+            ],
+            "minActiveDays": 2,
+            "rewardCaps": {
+              "premiumDaysPer30Days": 30,
+              "premiumDaysTotal": 90,
+            },
+          },
+          "properties": {
+            "inviteeRewards": {
+              "description": "초대받은 사람이 가입하고 받는 보상",
+              "items": {
+                "description": "보상 (rewardType 판별 유니온)",
+                "example": {
+                  "quantity": 7,
+                  "rewardType": "PREMIUM_DAYS",
+                },
+                "oneOf": [
+                  {
+                    "properties": {
+                      "quantity": {
+                        "description": "프리미엄 일수 (양의 정수)",
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      "rewardType": {
+                        "enum": [
+                          "PREMIUM_DAYS",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "rewardType",
+                      "quantity",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "properties": {
+                      "quantity": {
+                        "description": "늘어나는 친구 자리 수 (양의 정수)",
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      "rewardType": {
+                        "enum": [
+                          "FRIEND_SLOT",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "rewardType",
+                      "quantity",
+                    ],
+                    "type": "object",
+                  },
+                ],
+              },
+              "type": "array",
+            },
+            "inviterRewardMilestones": {
+              "description": "초대한 사람이 사용 시작 인원마다 받는 보상 단계",
+              "items": {
+                "description": "초대한 사람 보상 단계",
+                "properties": {
+                  "qualifiedCount": {
+                    "description": "보상을 받는 사용 시작 인원",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer",
+                  },
+                  "repeatEvery": {
+                    "description": "이 단계 뒤로 몇 명마다 같은 보상을 반복할지 (null이면 한 번만 지급)",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "nullable": true,
+                    "type": "integer",
+                  },
+                  "rewards": {
+                    "description": "이 단계에서 지급하는 보상 목록",
+                    "items": {
+                      "description": "보상 (rewardType 판별 유니온)",
+                      "example": {
+                        "quantity": 7,
+                        "rewardType": "PREMIUM_DAYS",
+                      },
+                      "oneOf": [
+                        {
+                          "properties": {
+                            "quantity": {
+                              "description": "프리미엄 일수 (양의 정수)",
+                              "exclusiveMinimum": true,
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer",
+                            },
+                            "rewardType": {
+                              "enum": [
+                                "PREMIUM_DAYS",
+                              ],
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "rewardType",
+                            "quantity",
+                          ],
+                          "type": "object",
+                        },
+                        {
+                          "properties": {
+                            "quantity": {
+                              "description": "늘어나는 친구 자리 수 (양의 정수)",
+                              "exclusiveMinimum": true,
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer",
+                            },
+                            "rewardType": {
+                              "enum": [
+                                "FRIEND_SLOT",
+                              ],
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "rewardType",
+                            "quantity",
+                          ],
+                          "type": "object",
+                        },
+                      ],
+                    },
+                    "minItems": 1,
+                    "readOnly": true,
+                    "type": "array",
+                  },
+                },
+                "required": [
+                  "qualifiedCount",
+                  "repeatEvery",
+                  "rewards",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "minActiveDays": {
+              "description": "사용 시작으로 세는, 할 일을 끝낸 서로 다른 날짜 수 (양의 정수)",
+              "exclusiveMinimum": true,
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+            "rewardCaps": {
+              "description": "초대한 사람 보상 상한",
+              "properties": {
+                "premiumDaysPer30Days": {
+                  "description": "최근 30일 동안 받을 수 있는 프리미엄 일수",
+                  "exclusiveMinimum": true,
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                "premiumDaysTotal": {
+                  "description": "누적으로 받을 수 있는 프리미엄 일수",
+                  "exclusiveMinimum": true,
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+              },
+              "required": [
+                "premiumDaysPer30Days",
+                "premiumDaysTotal",
+              ],
+              "type": "object",
+            },
+          },
+          "required": [
+            "inviteeRewards",
+            "inviterRewardMilestones",
+            "minActiveDays",
+            "rewardCaps",
+          ],
+          "type": "object",
+        },
         "rewardsEarned": {
           "description": "지금까지 받은 보상의 종류별 합계 (받은 적 없는 종류는 빠진다)",
           "items": {
@@ -12689,6 +13296,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
         "nextMilestone",
         "rewardsEarned",
         "createdAt",
+        "rewardProgram",
       ],
       "type": "object",
     },
@@ -46275,7 +46883,9 @@ ADMIN 주체도 프리미엄 열의 값을 받습니다.
 **쿼리 파라미터**
 - \`cursor\`: 페이지네이션 커서(이전 페이지 마지막 항목의 \`followId\`)
 - \`limit\`: 페이지 크기 (1-50, 기본값: 20)
-- \`search\`: Aido ID로 검색",
+- \`search\`: Aido ID로 검색
+
+각 친구의 \`remindNudgeAvailability\`는 요청한 사람이 지금 그 친구에게 리마인드 콕을 보낼 수 있는지입니다.",
       "operationId": "getFriends",
       "parameters": [
         {
@@ -46317,6 +46927,16 @@ ADMIN 주체도 프리미엄 열의 값을 받습니다.
           "name": "x-app-version",
           "required": false,
           "schema": {
+            "type": "string",
+          },
+        },
+        {
+          "description": "사용자 타임존 (IANA, 기본값: UTC). 리마인드 콕 상태의 '오늘'을 정하는 날짜 기준입니다.",
+          "in": "header",
+          "name": "X-Timezone",
+          "required": false,
+          "schema": {
+            "example": "Asia/Seoul",
             "type": "string",
           },
         },
@@ -48911,7 +49531,7 @@ FOLLOW_0902: 이미 친구 관계입니다.",
   },
   "/v1/invites/me/invitees": {
     "get": {
-      "description": "초대 수락 시각 내림차순입니다. cursor는 이전 페이지 마지막 userId입니다. status를 주면 그 상태만 반환하고 totalCount도 그 상태의 수입니다. 기능이 꺼져 있으면 INVITE_2105입니다.",
+      "description": "초대 수락 시각 내림차순입니다. cursor는 이전 페이지 마지막 userId입니다. status를 주면 그 상태만 반환하고 totalCount도 그 상태의 수입니다. expiresAt은 사용 시작을 기다리는 JOINED에만 있고, remindNudgeAvailability는 지금 리마인드 콕을 보낼 수 있는지입니다. 기능이 꺼져 있으면 INVITE_2105입니다.",
       "operationId": "getInvitedFriends",
       "parameters": [
         {
@@ -48949,6 +49569,16 @@ FOLLOW_0902: 이미 친구 관계입니다.",
               "REWARDED",
               "REJECTED",
             ],
+            "type": "string",
+          },
+        },
+        {
+          "description": "사용자 타임존 (IANA, 기본값: UTC). 리마인드 콕 상태의 '오늘'을 정하는 날짜 기준입니다.",
+          "in": "header",
+          "name": "X-Timezone",
+          "required": false,
+          "schema": {
+            "example": "Asia/Seoul",
             "type": "string",
           },
         },
@@ -64432,6 +65062,7 @@ TODO_0842: 반복 할 일은 최대 30개까지 만들 수 있습니다.",
       "description": "친구의 공개(PUBLIC) 할 일 목록을 조회합니다.
 
 맞팔 관계여야만 조회 가능하며, PRIVATE 할 일은 표시되지 않습니다.
+각 할 일의 \`nudgeAvailability\`는 요청한 사람이 지금 그 할 일에 콕을 찌를 수 있는지입니다.
 
 **쿼리 파라미터**
 - \`cursor\`: 페이지네이션 커서
@@ -64520,6 +65151,16 @@ TODO_0842: 반복 할 일은 최대 30개까지 만들 수 있습니다.",
             "description": "종료 날짜 필터 (선택, YYYY-MM-DD). 단독이면 그 날짜의 할 일만 조회하고 startDate보다 이르면 400이다",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string",
+          },
+        },
+        {
+          "description": "사용자 타임존 (IANA, 기본값: UTC). 콕 상태의 '오늘'을 정하는 날짜 기준입니다.",
+          "in": "header",
+          "name": "X-Timezone",
+          "required": false,
+          "schema": {
+            "example": "Asia/Seoul",
             "type": "string",
           },
         },

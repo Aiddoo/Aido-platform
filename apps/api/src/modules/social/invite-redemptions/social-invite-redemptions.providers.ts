@@ -8,6 +8,7 @@ import {
   InviteConfigPort,
   InviteReaderPort,
 } from "#api/modules/social/invites/social-invites.public";
+import { ReminderNudgeAvailabilityReaderPort } from "#api/modules/social/reminder-nudges/social-reminder-nudges-queries.public";
 import { UserBlockReaderPort } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -64,6 +65,9 @@ export const SOCIAL_INVITE_REDEMPTIONS_PROVIDERS = [
     inviteRedemptionReader: InviteRedemptionReaderPort,
     invitedFriendReader: InvitedFriendReaderPort,
     inviteConfig: InviteConfigPort,
+    mutualFriendReader: MutualFriendReaderPort,
+    reminderNudgeAvailabilityReader: ReminderNudgeAvailabilityReaderPort,
+    clock: ClockPort,
   }),
   provideUseCase(CheckInvitePairReachabilityUseCase, {
     mutualFriendReader: MutualFriendReaderPort,

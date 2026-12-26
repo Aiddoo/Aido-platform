@@ -1,5 +1,5 @@
 import { todoCategorySummarySchema } from '@aido/api/contracts/todo-category/v1';
-import type { FriendTodo, TodoItemResponse } from '@aido/api/contracts/todo/v1';
+import type { FriendTodoListItem, TodoItemResponse } from '@aido/api/contracts/todo/v1';
 import { useTodoDeletionSession } from '@src/bootstrap/providers/di-context';
 import type { ApiError } from '@src/core/errors/api-error';
 import { fail, ok, type Result } from '@src/core/errors/result';
@@ -193,7 +193,7 @@ function createTodoServer() {
       };
     }
     if (url.startsWith('v1/todos/friends/')) {
-      const items: FriendTodo[] = [];
+      const items: FriendTodoListItem[] = [];
       return { items, pagination: { hasNext: false, nextCursor: null, size: 50 } };
     }
     const details = /^v1\/todos\/(\d+)\/details$/.exec(url);

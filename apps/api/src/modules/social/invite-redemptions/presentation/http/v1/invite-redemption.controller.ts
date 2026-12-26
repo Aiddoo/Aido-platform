@@ -49,11 +49,18 @@ export class InviteRedemptionController {
 
   @Get("me/invitees")
   @ApiBearerAuth()
+  @ApiHeader({
+    name: "X-Timezone",
+    required: false,
+    description:
+      "사용자 타임존 (IANA, 기본값: UTC). 리마인드 콕 상태의 '오늘'을 정하는 날짜 기준입니다.",
+    example: "Asia/Seoul",
+  })
   @ApiDoc({
     summary: "내가 초대한 친구 목록",
     operationId: "getInvitedFriends",
     description:
-      "초대 수락 시각 내림차순입니다. cursor는 이전 페이지 마지막 userId입니다. status를 주면 그 상태만 반환하고 totalCount도 그 상태의 수입니다. 기능이 꺼져 있으면 INVITE_2105입니다.",
+      "초대 수락 시각 내림차순입니다. cursor는 이전 페이지 마지막 userId입니다. status를 주면 그 상태만 반환하고 totalCount도 그 상태의 수입니다. expiresAt은 사용 시작을 기다리는 JOINED에만 있고, remindNudgeAvailability는 지금 리마인드 콕을 보낼 수 있는지입니다. 기능이 꺼져 있으면 INVITE_2105입니다.",
   })
   @ApiSuccessResponse({ type: InvitedFriendsListResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
@@ -61,9 +68,11 @@ export class InviteRedemptionController {
   async getInvitedFriends(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetInvitedFriendsQueryDto }) query: GetInvitedFriendsQueryDto,
+    @Timezone() timezone: string,
   ): Promise<InvitedFriendsListResponseDto> {
     const page = await this.#getInvitedFriendsUseCase.execute({
       inviterId: user.userId,
+      timezone,
       cursor: query.cursor,
       size: query.limit,
       status: query.status,

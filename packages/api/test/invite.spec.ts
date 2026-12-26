@@ -189,6 +189,8 @@ describe("invitedFriendResponseSchema", () => {
     activeDayCount: 1,
     joinedAt: "2026-11-02T10:30:00.000Z",
     qualifiedAt: null,
+    expiresAt: null,
+    remindNudgeAvailability: { state: "UNAVAILABLE", availableAt: null },
   };
 
   it.each([

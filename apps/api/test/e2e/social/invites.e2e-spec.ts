@@ -75,6 +75,21 @@ describe("친구 초대 HTTP 계약 (실제 DB)", () => {
           ],
         },
         rewardsEarned: [],
+        rewardProgram: {
+          inviteeRewards: [{ rewardType: "PREMIUM_DAYS", quantity: 7 }],
+          inviterRewardMilestones: [
+            {
+              qualifiedCount: 1,
+              repeatEvery: 1,
+              rewards: [
+                { rewardType: "PREMIUM_DAYS", quantity: 7 },
+                { rewardType: "FRIEND_SLOT", quantity: 1 },
+              ],
+            },
+          ],
+          minActiveDays: 2,
+          rewardCaps: { premiumDaysPer30Days: 30, premiumDaysTotal: 90 },
+        },
       });
     });
 
@@ -112,6 +127,10 @@ describe("친구 초대 HTTP 계약 (실제 DB)", () => {
       expect(invitePreviewResponseSchema.parse(preview.body.data).inviter).toMatchObject({
         name: "매튜",
       });
+      // 미리보기와 내 초대는 같은 보상 규칙을 보여 준다
+      expect(invitePreviewResponseSchema.parse(preview.body.data).rewardProgram).toEqual(
+        myInviteResponseSchema.parse(rotated.body.data).rewardProgram,
+      );
       // 비로그인 미리보기에는 친구 요청에 쓰는 태그와 사용자 ID를 싣지 않는다
       expect(preview.body.data.inviter).not.toHaveProperty("userId");
       expect(preview.body.data.inviter).not.toHaveProperty("userTag");

@@ -11,13 +11,14 @@ import {
   Patch,
   Query,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiParam, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiHeader, ApiParam, ApiTags } from "@nestjs/swagger";
 
 import {
   CurrentUser,
   type CurrentUserPayload,
 } from "#api/modules/identity/sessions/identity-sessions.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
+import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { UserIdParamDto } from "#api/platform/http/dtos/user-id-param.dto";
 import { AppVersion } from "#api/platform/http/request-client/request-client.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
@@ -154,6 +155,13 @@ export class FollowController {
 
   @Get("friends")
   @Header("Vary", "Origin, X-App-Version")
+  @ApiHeader({
+    name: "X-Timezone",
+    required: false,
+    description:
+      "사용자 타임존 (IANA, 기본값: UTC). 리마인드 콕 상태의 '오늘'을 정하는 날짜 기준입니다.",
+    example: "Asia/Seoul",
+  })
   @ApiAppVersionHeader()
   @ApiDoc({
     summary: "친구 목록 조회",
@@ -167,17 +175,21 @@ export class FollowController {
 **쿼리 파라미터**
 - \`cursor\`: 페이지네이션 커서(이전 페이지 마지막 항목의 \`followId\`)
 - \`limit\`: 페이지 크기 (1-50, 기본값: 20)
-- \`search\`: Aido ID로 검색`,
+- \`search\`: Aido ID로 검색
+
+각 친구의 \`remindNudgeAvailability\`는 요청한 사람이 지금 그 친구에게 리마인드 콕을 보낼 수 있는지입니다.`,
   })
   @ApiSuccessResponse({ type: FriendsListResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   async getFriends(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetFriendsQueryDto }) query: GetFriendsQueryDto,
+    @Timezone() timezone: string,
     @AppVersion() appVersion?: string,
   ): Promise<FriendsListResponseDto> {
     const result = await this.#getFriendsUseCase.execute({
       userId: user.userId,
+      timezone,
       cursor: query.cursor,
       size: query.limit,
       search: query.search,
