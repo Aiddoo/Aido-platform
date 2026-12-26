@@ -1,35 +1,26 @@
 import '@src/shared/i18n/init';
-import { AI_DATA_SHARING_DECISION } from '@aido/api/vocabulary';
 import { fail, ok } from '@src/core/errors/result';
 import { createAllSeenCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
-import { createConsent } from '@src/features/identity/consent/__tests__/consent.fixtures';
-import { CONSENT_QUERY_KEYS } from '@src/features/identity/consent/queries/consent-query-keys';
-import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
-import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import {
   createTodoApiError,
   createTodoDto,
 } from '@src/features/planning/todo/__tests__/todo.fixtures';
-import { NetworkError } from '@src/shared/errors';
 import { SheetRouteScreen } from '@src/shared/ui';
 import {
   createHttpClientStub,
   createMemoryKeyValueStorage,
   createPendingResponse,
-  createErrorReporterStub,
-  createSpeechRecognizerStub,
   createTestDi,
   createTestQueryClient,
   deliverQueryNotifications,
-  createVoiceNoteStorageFake,
 } from '@src/testing/core';
 import { layoutSheetRoute } from '@src/testing/layout';
 import { startDismissingTopSheet } from '@src/testing/mocks/react-native-true-sheet-reanimated';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { TodoCreateBottomSheet } from './todo-create-bottom-sheet';
@@ -37,33 +28,11 @@ import { TodoCreateBottomSheet } from './todo-create-bottom-sheet';
 const PLACEHOLDER = '무엇을 하고 싶나요?';
 const ACCOUNT_ID = 'user-1';
 
-async function renderCreateSheet(
-  routeParams: Record<string, string> = {},
-  {
-    hasAgreedToAi = false,
-    isSheetRoute = false,
-  }: { hasAgreedToAi?: boolean; isSheetRoute?: boolean } = {},
-) {
+async function renderCreateSheet({ isSheetRoute = false }: { isSheetRoute?: boolean } = {}) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockResolvedValue(ok(createTodoCategoryListDto()));
-  jest.mocked(useLocalSearchParams).mockReturnValue({ date: '2026-10-27', ...routeParams });
+  jest.mocked(useLocalSearchParams).mockReturnValue({ date: '2026-10-27' });
   const queryClient = createTestQueryClient();
-  // 기본은 아직 AI 데이터 이용에 답하지 않은 계정
-  queryClient.setQueryData(
-    CONSENT_QUERY_KEYS.detail(),
-    hasAgreedToAi
-      ? createConsent({
-          aiDataSharingDecision: AI_DATA_SHARING_DECISION.AGREED,
-          aiDataSharingConsentVersion: '2026-10-26',
-        })
-      : createConsent(),
-  );
-  // AI에 보내는 요청은 키를 계정 기록에 남긴 다음에만 나간다
-  if (hasAgreedToAi) {
-    queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ id: ACCOUNT_ID }));
-  }
-  const speechRecognizer = createSpeechRecognizerStub();
-  const errorReporter = createErrorReporterStub();
 
   const sheet = <TodoCreateBottomSheet />;
   // `todo/new` route처럼 시트를 시트 route 모달 안에 그린다. 모달은 크기를 받은 뒤 시트를 그린다
@@ -82,9 +51,6 @@ async function renderCreateSheet(
       ports: {
         httpClient,
         queryClient,
-        ...createVoiceNoteStorageFake().ports,
-        speechRecognizer,
-        errorReporter,
         syncStorage: createAllSeenCoachmarkStorage(ACCOUNT_ID).syncStorage,
         storage: createMemoryKeyValueStorage(),
       },
@@ -94,14 +60,14 @@ async function renderCreateSheet(
     await layoutSheetRoute(screen.getByTestId('sheet-route'));
   }
 
-  return { httpClient, speechRecognizer, errorReporter, queryClient, di };
+  return { httpClient, queryClient, di };
 }
 
 describe('TodoCreateBottomSheet', () => {
   describe('저장 성공', () => {
     it('보던 날에 만들면 토스트 없이 닫고 만든 할 일의 줄을 밝힌다', async () => {
       // Given
-      const { httpClient, di } = await renderCreateSheet({}, { isSheetRoute: true });
+      const { httpClient, di } = await renderCreateSheet({ isSheetRoute: true });
       httpClient.post.mockResolvedValue(
         ok({
           message: 'ok',
@@ -120,7 +86,7 @@ describe('TodoCreateBottomSheet', () => {
 
     it('다른 날에 만들면 그 날로 가는 버튼이 달린 토스트를 닫히는 시트가 아니라 루트에 띄운다', async () => {
       // Given
-      const { httpClient, di } = await renderCreateSheet({}, { isSheetRoute: true });
+      const { httpClient, di } = await renderCreateSheet({ isSheetRoute: true });
       httpClient.post.mockResolvedValue(
         ok({
           message: 'ok',
@@ -177,7 +143,7 @@ describe('TodoCreateBottomSheet', () => {
   describe('저장 실패 토스트', () => {
     it('저장이 실패하면 오류 토스트를 열린 시트 위에 남기고, 끌어 내려 닫기 시작하면 그때 루트로 옮긴다', async () => {
       // Given
-      const { httpClient } = await renderCreateSheet({}, { isSheetRoute: true });
+      const { httpClient } = await renderCreateSheet({ isSheetRoute: true });
       httpClient.post.mockResolvedValue(fail(createTodoApiError({ message: '저장하지 못했어요' })));
       await fireEvent.changeText(await screen.findByPlaceholderText(PLACEHOLDER), '우유 사기');
       await fireEvent(screen.getByPlaceholderText(PLACEHOLDER), 'submitEditing');
@@ -282,9 +248,9 @@ describe('TodoCreateBottomSheet', () => {
   });
 
   describe('다시 그리기', () => {
-    // 시트 맨 위(폼을 가진 컴포넌트)만 화면 떠남을 구독해, 그 호출 수가 맨 위가 그려진 횟수다
+    // 주소는 폼을 가진 맨 위만 읽는다. 그 호출 수가 맨 위가 그려진 횟수다
     function countSheetRenders() {
-      return jest.mocked(useIsFocused).mock.calls.length;
+      return jest.mocked(useLocalSearchParams).mock.calls.length;
     }
 
     const TEN_LETTER_TITLE = '우유랑 계란 사러가';
@@ -306,95 +272,6 @@ describe('TodoCreateBottomSheet', () => {
       // Then
       expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue(TEN_LETTER_TITLE);
       expect(countSheetRenders()).toBe(renderCountBeforeTyping);
-    });
-  });
-
-  describe('바로 말하기 요청', () => {
-    it('새 기능 소개에서 말하기를 요청하고 열리면 이 시트 위에서 AI 동의를 먼저 묻는다', async () => {
-      // When
-      const { speechRecognizer } = await renderCreateSheet({ startVoice: '1' });
-
-      // Then
-      expect(await screen.findByTestId('ai-consent-sheet')).toBeTruthy();
-      expect(speechRecognizer.getPermission).not.toHaveBeenCalled();
-    });
-
-    it.each<{ path: string; leavePlanning: () => Promise<void> }>([
-      {
-        path: '정리가 실패해',
-        leavePlanning: async () => {},
-      },
-      {
-        path: '정리를 기다리다 그만둬',
-        leavePlanning: async () => {
-          await fireEvent.press(await screen.findByTestId('quick-voice-planning-cancel'));
-        },
-      },
-    ])(
-      '말한 뒤 $path 들은 글자가 제목 칸에 들어가면 바로 보낼 수 있다',
-      async ({ path, leavePlanning }) => {
-        // Given
-        const { httpClient, speechRecognizer } = await renderCreateSheet(
-          {},
-          { hasAgreedToAi: true },
-        );
-        if (path === '정리가 실패해') {
-          httpClient.post.mockRejectedValueOnce(new NetworkError());
-        } else {
-          httpClient.post.mockReturnValueOnce(new Promise(() => undefined));
-        }
-        await fireEvent.press(await screen.findByTestId('todo-quick-voice-button'));
-        await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalledTimes(1));
-        await act(async () => speechRecognizer.emit({ type: 'start' }));
-        await act(async () =>
-          speechRecognizer.emit({
-            type: 'result',
-            transcript: '우유 사기',
-            isFinal: true,
-            segments: [],
-          }),
-        );
-
-        // When
-        await fireEvent.press(screen.getByTestId('quick-voice-finish'));
-        await act(async () => speechRecognizer.emit({ type: 'end' }));
-        await leavePlanning();
-
-        // Then
-        expect(await screen.findByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('우유 사기');
-        expect(screen.getByTestId('todo-add-submit')).toBeEnabled();
-
-        // When
-        await fireEvent.press(screen.getByTestId('todo-add-submit'));
-
-        // Then
-        await waitFor(() => {
-          expect(httpClient.post).toHaveBeenCalledWith(
-            'v1/todos',
-            expect.objectContaining({ title: '우유 사기' }),
-          );
-        });
-      },
-    );
-
-    it('마이크 버튼으로 시작하다 기기 권한 확인이 실패하면 예상하지 못한 실패로 보고한다', async () => {
-      // Given
-      const { speechRecognizer, errorReporter } = await renderCreateSheet(
-        {},
-        { hasAgreedToAi: true },
-      );
-      speechRecognizer.getPermission.mockRejectedValue(new Error('native permission failed'));
-
-      // When
-      await fireEvent.press(await screen.findByTestId('todo-quick-voice-button'));
-
-      // Then
-      await waitFor(() => {
-        expect(errorReporter.captureException).toHaveBeenCalledWith(
-          expect.objectContaining({ message: 'native permission failed' }),
-          expect.objectContaining({ feature: 'todo' }),
-        );
-      });
     });
   });
 });

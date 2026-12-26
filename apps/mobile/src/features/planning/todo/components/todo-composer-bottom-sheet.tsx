@@ -12,8 +12,6 @@ interface TodoComposerBottomSheetProps extends Omit<
   subTodos?: ReactNode;
   /** 저장 버튼. 곁에 둘 버튼도 함께 넣는다 */
   save: ReactNode;
-  /** 칸 대신 보일 장면(말하기). 보이는 동안 칸과 버튼 줄을 그리지 않는다 */
-  scene?: ReactNode;
   onTouchStart?: ComponentProps<typeof Box>['onTouchStart'];
   testID?: string;
 }
@@ -27,7 +25,6 @@ export function TodoComposerBottomSheet({
   chips,
   subTodos,
   save,
-  scene = null,
   onTouchStart,
   testID,
   ...props
@@ -36,26 +33,22 @@ export function TodoComposerBottomSheet({
     <KeyboardBottomSheet
       {...props}
       footer={
-        scene == null && (
-          <HStack
-            gap={8}
-            align="end"
-            justify={chips == null ? 'end' : 'start'}
-            onTouchStart={onTouchStart}
-          >
-            {chips != null && <Box className="flex-1">{chips}</Box>}
-            {save}
-          </HStack>
-        )
+        <HStack
+          gap={8}
+          align="end"
+          justify={chips == null ? 'end' : 'start'}
+          onTouchStart={onTouchStart}
+        >
+          {chips != null && <Box className="flex-1">{chips}</Box>}
+          {save}
+        </HStack>
       }
     >
-      {scene ?? (
-        // 시트 본문과 footer 여백이 겹쳐 버튼 줄이 제목에서 멀어지지 않게 당긴다
-        <VStack gap={8} className="-mb-3 pt-4" testID={testID} onTouchStart={onTouchStart}>
-          {title}
-          {subTodos}
-        </VStack>
-      )}
+      {/* 시트 본문과 footer 여백이 겹쳐 버튼 줄이 제목에서 멀어지지 않게 당긴다 */}
+      <VStack gap={8} className="-mb-3 pt-4" testID={testID} onTouchStart={onTouchStart}>
+        {title}
+        {subTodos}
+      </VStack>
     </KeyboardBottomSheet>
   );
 }
