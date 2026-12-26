@@ -283,8 +283,9 @@
   },
   "nudge": {
     "limitSpentTitle": "You've used all your nudges today",
-    "hint": "<label>Tap</label><paw/><label>to send a nudge</label>",
-    "hintLabel": "Tap the paw to send a nudge",
+    "prompt": "Send a friend a <highlight>nudge</highlight>?",
+    "hint": "Tap <paw/> to cheer them on today",
+    "hintLabel": "Tap the paw to cheer them on today",
     "remaining_one": "{{count}} nudge left today",
     "remaining_other": "{{count}} nudges left today",
     "sheetTitle": "A little encouragement for a friend",

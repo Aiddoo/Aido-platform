@@ -6,16 +6,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  ArrowRightIcon,
-  Box,
-  HStack,
-  PawIcon,
-  Spacing,
-  Text,
-  TextSkeleton,
-  VStack,
-} from '@src/shared/ui';
+import { ListRow, Box, HStack, PawIcon, Spacing, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -27,7 +18,6 @@ import { useGetNudgeInteractionQueryOptions } from '../queries/todo-nudge.querie
 import { formatNudgeUserName } from '../utils/nudge-user-name.view-model';
 
 const TODO_ICON_SIZE = 24;
-const ARROW_ICON_SIZE = 18;
 
 /** 콕 하나. 친구가 남긴 말이 주인공이고, 어느 할 일에 받은 콕인지 그 아래에 둔다 */
 export function NudgeSummary() {
@@ -85,7 +75,6 @@ function TodoLink({ nudge }: { nudge: NudgeInteraction }) {
   );
   const isUnavailable = nudge.todoTitle == null;
   const iconSize = fontScaledSize(TODO_ICON_SIZE);
-  const arrowSize = fontScaledSize(ARROW_ICON_SIZE);
 
   return (
     <PressableFeedback
@@ -113,7 +102,7 @@ function TodoLink({ nudge }: { nudge: NudgeInteraction }) {
           </Text>
         )}
       </VStack>
-      <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-muted" />
+      <ListRow.Arrow />
     </PressableFeedback>
   );
 }
