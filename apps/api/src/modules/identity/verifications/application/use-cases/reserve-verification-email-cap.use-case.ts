@@ -7,7 +7,11 @@ import {
   judgeVerificationEmailCap,
   sentAtsInEmailCapWindow,
 } from "../../domain/verification.domain-service.js";
-import { VERIFICATION_EMAIL_CAP } from "../../domain/verifications.constants.js";
+import {
+  VERIFICATION_EMAIL_CAP,
+  VERIFICATION_TYPE,
+  type VerificationType,
+} from "../../domain/verifications.constants.js";
 import type {
   VerificationEmailCapBucket,
   VerificationEmailCapPort,
@@ -17,11 +21,11 @@ import { verificationResendCooldown } from "../verifications.errors.js";
 /** 로그인 전 흐름은 이메일과 요청 IP로, 로그인한 비밀번호 설정은 사용자로 센다 */
 export type ReserveVerificationEmailCapCommand =
   | {
-      readonly purpose: "EMAIL_VERIFY" | "PASSWORD_RESET";
+      readonly purpose: Exclude<VerificationType, typeof VERIFICATION_TYPE.PASSWORD_SETUP>;
       readonly email: string;
       readonly sourceIp: string;
     }
-  | { readonly purpose: "PASSWORD_SETUP"; readonly userId: string };
+  | { readonly purpose: typeof VERIFICATION_TYPE.PASSWORD_SETUP; readonly userId: string };
 
 /** 상한에 미리 센 한 통. 보냈다고 답하지 않으면 ReleaseVerificationEmailCapUseCase로 돌려준다 */
 export interface VerificationEmailCapReservation {
@@ -40,14 +44,14 @@ function cappedBucketsFor(command: ReserveVerificationEmailCapCommand): readonly
   readonly afterCapIntervalMinutes?: number;
 }[] {
   return match(command)
-    .with({ purpose: "PASSWORD_SETUP" }, ({ purpose, userId }) => [
+    .with({ purpose: VERIFICATION_TYPE.PASSWORD_SETUP }, ({ purpose, userId }) => [
       {
         bucket: { scope: "user" as const, purpose, userId: UserId.reconstitute(userId) },
         maxCodes: VERIFICATION_EMAIL_CAP.MAX_CODES_PER_USER,
       },
     ])
     .with(
-      { purpose: P.union("EMAIL_VERIFY", "PASSWORD_RESET") },
+      { purpose: P.union(VERIFICATION_TYPE.EMAIL_VERIFY, VERIFICATION_TYPE.PASSWORD_RESET) },
       ({ purpose, email, sourceIp }) => [
         {
           bucket: { scope: "email" as const, purpose, email },
