@@ -1,0 +1,51 @@
+appId: ${MAESTRO_APP_ID}
+name: 마이크를 거절한 채 고양이를 누르면 설정 열기를 안내하고 직접 입력으로 이어진다
+tags:
+  - regression
+  - voice
+onFlowStart:
+  - runFlow: ../../subflows/app/load-helpers.yaml
+  - evalScript: ${output.main = output.api.signIn('main')}
+  # launch-fresh가 알림 말고 모든 권한(마이크·음성 인식 포함)을 거절한다
+  - runFlow: ../../subflows/app/launch-fresh.yaml
+---
+# 지키는 것: 마이크를 쓸 수 없어도 막다른 곳이 없다(src/features/voice/components/mic-blocked-note.tsx)
+
+# Given: 마이크 권한이 없는 계정의 할 일 화면이다
+- runFlow:
+    file: ../../subflows/auth/sign-in.yaml
+    env:
+      EMAIL: ${output.main.email}
+      PASSWORD: ${output.main.password}
+
+# When: 고양이를 누른다
+- tapOn:
+    id: ${output.ids.voice.catButton}
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.system.androidPermissionDeny}
+    timeout: 5000
+    optional: true
+- runFlow:
+    label: Android는 권한을 거둔 뒤에도 다시 물을 수 있어 시스템 창에서 거절한다
+    when:
+      visible:
+        id: ${output.ids.system.androidPermissionDeny}
+    commands:
+      - tapOn:
+          id: ${output.ids.system.androidPermissionDeny}
+# Then: 마이크가 꺼져 있다는 쪽지에 설정 열기가 있다
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.voice.openPermissionSettings}
+    timeout: 10000
+
+# When: 설정 대신 직접 입력을 고른다
+- tapOn: ${output.labels.voice.typeInstead}
+# Then: 쪽지가 닫히고 할 일 추가 시트가 열린다
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.todo.addSheet}
+    timeout: 10000
+- assertNotVisible:
+    id: ${output.ids.voice.openPermissionSettings}

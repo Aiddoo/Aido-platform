@@ -17,6 +17,10 @@ output.ids = {
     offlineBanner: 'offline-banner',
     queryErrorRetry: 'query-error-retry',
   },
+  // Android 시스템 권한 창의 거절 버튼
+  system: {
+    androidPermissionDeny: 'com.android.permissioncontroller:id/permission_deny_button',
+  },
   // app/(auth)/login.tsx, app/(auth)/email-login.tsx
   auth: {
     emailEntry: 'login-email-entry',
@@ -33,7 +37,7 @@ output.ids = {
     screen: 'whats-new-screen',
   },
   // src/features/planning/todo/components/my-todo-row.tsx(행), todo-group.tsx(추가),
-  // src/features/planning/composer/components/todo-create-bottom-sheet.tsx(추가 시트),
+  // src/features/planning/composer/components/todo-create-form.tsx(추가 시트),
   // src/features/planning/todo/components/todo-actions-bottom-sheet.tsx(더보기),
   // app/(app)/todo/[todoId]/index.tsx(상세)
   todo: {
@@ -41,6 +45,9 @@ output.ids = {
     addSheet: 'todo-add-sheet',
     titleInput: 'todo-add-title-input',
     submitButton: 'todo-add-submit',
+    // src/features/planning/todo/components/todo-schedule-chips.tsx(더 보기 칩), todo-more-options.tsx(반복 줄)
+    moreOptions: 'todo-chip-more',
+    repeatOption: 'todo-more-repeat',
     checkbox: (todoId) => 'todo-checkbox-' + todoId,
     moreButton: (todoId) => 'todo-more-' + todoId,
     deleteAction: 'todo-action-delete',
@@ -112,11 +119,32 @@ output.ids = {
   subscription: {
     paywall: 'subscription-paywall',
   },
-  // src/features/insights/report/components/report-list.tsx, activity-report.tsx, sample-activity-report.tsx,
+  // src/features/identity/consent/components/ai-consent-prompt.tsx
+  consent: {
+    agree: 'ai-consent-agree',
+  },
+  // src/features/voice/components/quick-voice-button.tsx(할 일 화면의 고양이), mic-blocked-note.tsx(권한 쪽지),
+  // voice-note-list.tsx(녹음 줄), voice-note-result/voice-note-result.tsx(결과 탭)
+  voice: {
+    catButton: 'quick-voice-button',
+    openPermissionSettings: 'quick-voice-permission-settings',
+    noteRow: 'voice-note-draft',
+    summaryTab: 'voice-note-tab-summary',
+    transcriptTab: 'voice-note-tab-transcript',
+  },
+  // app/(app)/suggestions/index.tsx, src/features/assistant/suggestion/components/sample-suggestion-list.tsx
+  suggestions: {
+    status: 'suggestions-status',
+  },
+  // src/features/insights/report/components/first-report.tsx, report-list.tsx, activity-report.tsx, sample-activity-report.tsx,
   // app/(app)/(tabs)/(me,todos)/reports/sample.tsx
   report: {
+    firstOffer: 'first-report-offer',
+    firstCreate: 'first-report-create',
     thisWeekRecord: 'report-this-week-record',
     summary: 'report-summary',
+    dailyChart: 'report-daily-chart',
+    hourChart: 'report-hour-chart',
     freeSubscribe: 'report-free-subscribe',
     sampleLatest: 'report-sample-latest',
     sampleNotice: 'report-sample-notice',
@@ -161,6 +189,9 @@ output.labels = {
     openSearch: '할 일 검색|Search to-dos',
     searchField: '\\s*(할 일 제목으로 검색|Search to-do titles)',
     undo: '되돌리기|Undo',
+    // src/features/planning/todo/components/todo-repeat-picker.tsx, todo.json picker
+    repeatCustom: '직접 고르기|Custom',
+    repeatEveryTwoWeeks: '2주마다|2 weeks',
   },
   // src/shared/i18n/locales/*/common.json calendar(달력 제목 줄의 화살표)
   calendar: {
@@ -177,6 +208,8 @@ output.labels = {
   },
   // mutation 실패 토스트. src/shared/errors/infra-error.ts NetworkError → src/shared/i18n/locales/*/common.json infraErrors.network
   app: {
+    // common.json actions.confirm
+    confirm: '확인|OK',
     networkError: '인터넷 연결을 확인해주세요|Please check your internet connection',
   },
   // src/shared/i18n/locales/*/errors.json FOLLOW_0901(같은 친구 요청을 두 번 보냈을 때의 토스트)
@@ -217,5 +250,22 @@ output.labels = {
   // src/features/insights/report/components/report-list.tsx(report.card.viewDetail, src/shared/i18n/locales/*/ai.json)
   report: {
     viewDetail: '자세히 보기|View details',
+    // ai.json report.first.failure.noTodosLastWeek
+    firstWithoutTodos: '지난주에 적은 할 일이 없어서.*|You had no to-dos last week.*',
+  },
+  // src/features/voice/components/mic-blocked-note.tsx, src/shared/i18n/locales/*/voice.json actions
+  voice: {
+    typeInstead: '직접 입력|Type instead',
+  },
+  // src/features/insights/achievement/components/cat-badge-list.tsx(접근성 라벨 nearestLabel), cat-badge-bottom-sheet.tsx,
+  // src/shared/i18n/locales/*/achievement.json catBadges
+  achievement: {
+    nearestCat: '다음에 만날 고양이, .+|Next cat to meet, .+',
+    startNow: '할 일 하러 가기|Go to my to-dos',
+  },
+  // src/shared/i18n/locales/*/memo.json export.action. 파일 이름은 iOS가 확장자를 떼고 보일 수 있다
+  memo: {
+    exportAction: '메모 내보내기|Export memos',
+    exportedFile: '.*aido-memos.*',
   },
 };

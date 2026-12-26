@@ -25,10 +25,10 @@ onFlowComplete:
 # When: 리포트 화면을 연다
 - openLink: ${output.config.appScheme}://reports
 # Then: 이번 주 내 기록과 예시 리포트, 목록의 구독 버튼이 보인다
-- extendedWaitUntil:
-    visible:
+# 첫 리포트 카드가 위에 있으면 작은 화면에서는 기록이 첫 화면 아래다
+- scrollUntilVisible:
+    element:
       id: ${output.ids.report.thisWeekRecord}
-    timeout: 20000
 # 막대 차트 worklet 오류는 개발 빌드에서 오류 창이 덮을 뿐 뒤 요소는 그대로 보인다. 창은 1초까지 늦게 떠 기다린 뒤 본다
 - extendedWaitUntil:
     visible: ${output.labels.system.devErrorOverlay}
@@ -47,6 +47,8 @@ onFlowComplete:
     element:
       id: ${output.ids.report.sampleLatest}
     direction: UP
+    # 카드 끝만 걸쳐도 보인 것으로 쳐서 자세히 보기가 화면 밖일 수 있다
+    centerElement: true
 - tapOn:
     text: ${output.labels.report.viewDetail}
     childOf:
@@ -63,6 +65,7 @@ onFlowComplete:
 - scrollUntilVisible:
     element:
       id: ${output.ids.report.sampleSubscribe}
+    centerElement: true
 - tapOn:
     id: ${output.ids.report.sampleSubscribe}
 # Then: 페이월이 열린다

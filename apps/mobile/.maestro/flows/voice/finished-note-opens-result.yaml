@@ -1,0 +1,50 @@
+appId: ${MAESTRO_APP_ID}
+name: 녹음 목록에서 정리가 끝난 녹음을 누르면 요약과 전체 글이 열린다
+tags:
+  - regression
+  - voice
+  - needs-recording
+onFlowStart:
+  - runFlow: ../../subflows/app/load-helpers.yaml
+---
+# 지키는 것: 끝난 녹음은 목록에서 바로 결과로 간다(src/features/voice/components/voice-note-list.tsx, voice-note-result.tsx)
+# 녹음은 그 기기에만 있고 API로 심을 수 없다. 로그인한 기기에서 말을 녹음해 정리까지 마친 뒤 이 파일만 따로 돌린다.
+# config.yaml이 needs-recording을 전체 실행에서 뺀다. 앱 데이터를 지우면 녹음도 사라져 launch-fresh를 쓰지 않는다
+
+# Given: 가장 최근 녹음의 정리가 끝난 기기에서 앱을 다시 연다
+- launchApp:
+    stopApp: true
+- runFlow:
+    label: 개발 빌드는 Metro 번들에 연결한다
+    when:
+      true: ${output.config.devClientLink}
+    commands:
+      - openLink: ${output.config.devClientLink}
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.feed.screen}
+    timeout: 60000
+
+# When: 녹음 목록에서 맨 위 녹음을 누른다
+- openLink: ${output.config.appScheme}://voice-notes
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.voice.noteRow}
+    timeout: 20000
+- tapOn:
+    id: ${output.ids.voice.noteRow}
+    index: 0
+# Then: 결과의 요약 탭이 열리고 전체 글로 옮겨 갈 수 있다
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.voice.summaryTab}
+    timeout: 20000
+- tapOn:
+    id: ${output.ids.voice.transcriptTab}
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.voice.transcriptTab}
+      selected: true
+    timeout: 5000
+- assertNotVisible:
+    id: ${output.ids.app.rootError}

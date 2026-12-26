@@ -1,5 +1,5 @@
 appId: ${MAESTRO_APP_ID}
-name: 어제 남은 할 일을 오늘로 가져오고 되돌리면 서버의 날짜도 어제로 돌아간다
+name: 어제 남은 할 일 둘을 오늘로 가져오고 되돌리면 서버의 날짜도 모두 어제로 돌아간다
 tags:
   - regression
   - todo
@@ -9,16 +9,16 @@ onFlowStart:
   - evalScript: ${output.main.removeE2eCategories()}
   - evalScript: ${output.category = output.main.createCategory('carry ' + output.config.runId)}
   - evalScript: ${output.yesterday = output.api.dateKeyFromToday(-1)}
-  - evalScript: ${output.todoTitle = 'E2E carry ' + output.config.runId}
-  - evalScript: ${output.todo = output.main.createTodo(output.category.id, output.todoTitle, output.yesterday)}
+  - evalScript: ${output.firstTodo = output.main.createTodo(output.category.id, 'E2E carry a ' + output.config.runId, output.yesterday)}
+  - evalScript: ${output.secondTodo = output.main.createTodo(output.category.id, 'E2E carry b ' + output.config.runId, output.yesterday)}
   - runFlow: ../../subflows/app/launch-fresh.yaml
 onFlowComplete:
   - evalScript: ${output.main && output.main.removeE2eCategories()}
 ---
-# 지키는 것: 가져오기와 되돌리기가 요청 하나로 날짜를 옮기고 돌려놓는다
+# 지키는 것: 가져오기와 되돌리기가 요청 하나로 여러 할 일의 날짜를 함께 옮기고 돌려놓는다
 # (src/features/planning/todo/hooks/use-move-carry-over-todos-mutation-options.ts)
 
-# Given: 어제 끝내지 못한 할 일이 있어 오늘 피드에 가져오기 카드가 있다
+# Given: 어제 끝내지 못한 할 일 둘이 있어 오늘 피드에 가져오기 카드가 있다
 - runFlow:
     file: ../../subflows/auth/sign-in.yaml
     env:
@@ -48,17 +48,19 @@ onFlowComplete:
 - tapOn:
     id: ${output.ids.todo.carryOverMove}
 
-# Then: 되돌리기가 있는 안내가 뜨고 서버의 날짜가 오늘이다
+# Then: 되돌리기가 있는 안내가 뜨고 둘 다 서버의 날짜가 오늘이다
 - extendedWaitUntil:
     visible: ${output.labels.todo.undo}
     timeout: 10000
-- evalScript: ${output.main.waitForTodoDate(output.todo.id, output.api.dateKeyFromToday(0))}
+- evalScript: ${output.main.waitForTodoDate(output.firstTodo.id, output.api.dateKeyFromToday(0))}
+- evalScript: ${output.main.waitForTodoDate(output.secondTodo.id, output.api.dateKeyFromToday(0))}
 
 # When: 되돌린다
 - tapOn: ${output.labels.todo.undo}
 
-# Then: 서버의 날짜가 어제로 돌아가고 카드가 다시 뜬다
-- evalScript: ${output.main.waitForTodoDate(output.todo.id, output.yesterday)}
+# Then: 둘 다 서버의 날짜가 어제로 돌아가고 카드가 다시 뜬다
+- evalScript: ${output.main.waitForTodoDate(output.firstTodo.id, output.yesterday)}
+- evalScript: ${output.main.waitForTodoDate(output.secondTodo.id, output.yesterday)}
 - extendedWaitUntil:
     visible:
       id: ${output.ids.todo.carryOverMove}
