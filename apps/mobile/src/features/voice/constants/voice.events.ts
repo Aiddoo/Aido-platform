@@ -5,7 +5,7 @@ import type { VoiceCaptureFailureReason } from '../domains/voice-capture.model';
 import type { VoicePlanFailure } from '../domains/voice.error';
 
 export type VoiceCaptureMode = 'quick' | 'note';
-export type VoiceCaptureEntry = 'add_todo_sheet' | 'quick_voice_upgrade';
+export type VoiceCaptureEntry = 'add_todo_sheet' | 'feed_voice_button' | 'quick_voice_upgrade';
 export type VoiceCaptureOutcome = 'completed' | 'cancelled' | 'empty' | 'upgraded';
 export type VoiceDurationBucket = 'lt_30s' | '30s_3m' | '3m_10m' | '10m_30m';
 

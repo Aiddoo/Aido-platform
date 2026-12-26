@@ -7,7 +7,7 @@ import type {
   SpeechMode,
 } from '@src/core/ports/speech-recognizer';
 import { useTrack } from '@src/shared/analytics';
-import { toError } from '@src/shared/errors';
+import { getErrorMessage, toError } from '@src/shared/errors';
 
 import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
 import type { VoiceCaptureEntry, VoiceCaptureOutcome } from '../constants/voice.events';
@@ -42,6 +42,8 @@ export interface VoiceCaptureTelemetry {
   stalled: (isOnDevice: boolean) => void;
   localeChanged: (locale: SpeechLocale, isOnDevice: boolean) => void;
   planRequested: () => void;
+  /** 다 들은 글자를 받을 곳이 받지 못했다. 글자는 세션이 들고 있다 */
+  handoverFailed: (error: unknown) => void;
   recognizerFailed: (code: SpeechErrorCode, isOnDevice: boolean | undefined) => void;
   recognizerStopped: (code: SpeechErrorCode, isOnDevice: boolean | undefined) => void;
   recognizerUnresponsive: (
@@ -100,6 +102,9 @@ export function useVoiceCaptureTelemetry({
     },
     planRequested: () => {
       addBreadcrumb('plan.requested', { mode });
+    },
+    handoverFailed: (error) => {
+      logger.warn(VOICE_LOG_EVENT.CAPTURE_HANDOVER_FAILED, { mode, error: getErrorMessage(error) });
     },
     recognizerFailed: (code, isOnDevice) => {
       logger.error(VOICE_LOG_EVENT.RECOGNIZER_FAILED, new Error(code), {

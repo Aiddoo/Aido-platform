@@ -15,6 +15,7 @@ import { match } from 'ts-pattern';
 import { VOICE_RECORDING_SAVE_WAIT_MS } from '../constants/voice-note.constants';
 import {
   AUTO_FINISH_SILENCE_MS,
+  UNFINISHED_SENTENCE_SILENCE_MS,
   RECOGNIZER_END_TIMEOUT_MS,
   VOICE_NO_VOLUME_GAP_MS,
   VOICE_PREPARING_TIMEOUT_MS,
@@ -23,11 +24,9 @@ import type { VoiceCaptureEntry, VoiceCaptureMode } from '../constants/voice.eve
 import {
   VoiceCapturePolicy,
   type VoiceCaptureSeed,
-  type CapturedPlan,
   type VoiceCaptureState,
   type VoicePauseCause,
   type RecognizerUnresponsiveReason,
-  createVoiceCaptureState,
 } from '../domains/voice-capture.model';
 import {
   isSpokenText,
@@ -58,16 +57,15 @@ interface UseVoiceCaptureSessionOptions {
   mode?: VoiceCaptureMode;
   /** 한 번에 들을 수 있는 길이(초). null이면 끝이 없다 */
   maxSeconds: number | null;
-  /** 앱이 꺼지기 전에 남긴 기록에서 이어 간다. 처음 그릴 때 한 번만 읽는다 */
-  createInitialState?: () => VoiceCaptureState;
   /** 길이 한도에 닿았을 때. 없으면 바로 끝낸다 */
   onLimitReached?: () => void;
   /** 말이 들릴 때마다 렌더를 기다리지 않고 부른다. 앱이 꺼져도 남길 곳에 적는다 */
   onHeard?: (transcript: VoiceTranscript) => void;
-  /** 계획을 돌려주면 고르는 단계, null이면 처음으로 간다. 거절하면 글자를 남긴 채 실패 상태다 */
-  onCaptured: (transcript: string) => Promise<CapturedPlan | null>;
-  /** 실패 상태를 그리기 전에 부른다. 렌더 뒤 effect에서 옮기면 Android에서 칸이 잠깐 비어 보인다 */
-  onFailed?: (transcript: VoiceTranscript) => void;
+  /**
+   * 다 들은 글자를 넘긴다. 다 가져가면 처음 상태로 돌아가 다시 들을 수 있다. 가져가지 못했으면 던지거나 reject한다.
+   * 그러면 글자를 든 채(`captured`) 기다리고 `handOverAgain`이 한 번 더 넘긴다
+   */
+  onCaptured: (transcript: string) => Promise<void> | void;
 }
 
 interface BeginOptions {
@@ -76,15 +74,18 @@ interface BeginOptions {
   /** 녹음 파일을 남길 폴더. 남기지 않는 받아쓰기·빠른 말하기는 null이다 */
   recordingDirectory: string | null;
   seed?: VoiceCaptureSeed;
+  /** 인식기를 열기 바로 전에 한 번 더 묻는다. 확인하는 사이 듣기에 맞지 않는 자리가 됐으면 열지 않고 처음으로 돌아간다 */
+  canOpen?: () => boolean;
 }
 
-/** 그릴 값. 글자가 올 때마다 바뀐다 */
+/** 듣는 동안 바뀌는 값. 글자와 음량이 올 때마다 부른 화면을 다시 그리지 않게 값이 아니라 읽을 곳을 준다 */
 export interface VoiceCapture {
-  state: VoiceCaptureState;
+  /** 필요한 조각이 `useVoiceCaptureState`로 고른 값만 구독한다 */
+  store: Pick<VoiceCaptureStore, 'getSnapshot' | 'subscribe'>;
   /** 파형이 UI 스레드에서 읽는 음량 */
   level: SharedValue<number>;
   /** 말이 멈춰 곧 알아서 끝낼 참이다 */
-  isQuiet: boolean;
+  isQuiet: SharedValue<boolean>;
 }
 
 export interface VoiceCaptureControls {
@@ -98,9 +99,10 @@ export interface VoiceCaptureControls {
   pauseForStorage: () => void;
   resume: () => void;
   cancel: () => void;
-  /** 들은 글자를 말로 메모하기로 넘겼다. 취소와 달리 이어 가는 것이라 따로 남긴다 */
+  /** 들은 글자를 길게 녹음하기로 넘겼다. 취소와 달리 이어 가는 것이라 따로 남긴다 */
   handOff: () => void;
-  retryPlanning: () => void;
+  /** 넘기지 못한 글자를 한 번 더 넘긴다. 넘기는 중이거나 이미 넘겼으면 아무 일도 하지 않는다 */
+  handOverAgain: () => void;
   changeLocale: (locale: SpeechLocale) => Promise<void>;
   getElapsedMs: () => number;
 }
@@ -110,18 +112,14 @@ export function useVoiceCaptureSession({
   entry,
   mode = 'quick',
   maxSeconds,
-  createInitialState = createVoiceCaptureState,
   onLimitReached,
   onHeard,
   onCaptured,
-  onFailed,
 }: UseVoiceCaptureSessionOptions) {
   const speechRecognizer = useSpeechRecognizer();
   const haptics = useHaptics();
   const telemetry = useVoiceCaptureTelemetry({ entry, mode });
-  const [store] = useState(() => createVoiceCaptureStore(createInitialState()));
-  // 지금 화면은 상태와 글자를 함께 그린다. 상태만 쓰는 아래 effect는 상태 이름만 읽는다
-  const state = useVoiceCaptureState(store, (current) => current);
+  const [store] = useState(() => createVoiceCaptureStore());
   const status = useVoiceCaptureState(store, (current) => current.status);
   const [recognizer] = useState(
     () =>
@@ -134,6 +132,10 @@ export function useVoiceCaptureSession({
   const silence = useSilenceAutoFinish({
     isEnabled: mode === 'quick',
     canFinish: () => VoiceCapturePolicy.canFinish(store.getSnapshot()),
+    getSilenceLimitMs: () =>
+      VoiceTranscriptPolicy.endsMidSentence(store.getSnapshot().transcript)
+        ? UNFINISHED_SENTENCE_SILENCE_MS
+        : AUTO_FINISH_SILENCE_MS,
     onVolumeGap: () => level.set(0),
   });
   const parts: VoiceCaptureParts = {
@@ -145,7 +147,6 @@ export function useVoiceCaptureSession({
     haptics,
     releaseAfterMs: RELEASE_AFTER_MS[mode],
     onHeard,
-    onFailed,
   };
 
   useRecognizerEvents(parts);
@@ -156,18 +157,17 @@ export function useVoiceCaptureSession({
   // 인식기 이벤트 구독을 먼저 푼 뒤에 끊어야 abort가 보낸 `end`가 내려가는 화면의 상태를 바꾸지 않는다
   useReleaseOnUnmount(() => releaseCapture(parts));
   useCaptureLimit({ parts, isListening: status === 'listening', maxSeconds, onLimitReached });
-  useCapturePlanning({
-    isPlanning: status === 'planning',
+  const handOverAgain = useCapturedHandover({
+    isCaptured: status === 'captured',
     store,
+    telemetry,
     onCaptured,
-    onFailed,
-    onRequested: () => telemetry.planRequested(),
   });
   usePreparingTimeout({ parts, isPreparing: status === 'preparing' });
   const { begin, resume } = useStartCapture({ parts, mode, isUnmountedRef });
   const changeLocale = useChangeCaptureLocale({ parts, mode, isUnmountedRef });
 
-  const capture: VoiceCapture = { state, level, isQuiet: silence.isQuiet };
+  const capture: VoiceCapture = { store, level, isQuiet: silence.isQuiet };
   const controls: VoiceCaptureControls = {
     begin,
     finish: () => finishCapture(parts),
@@ -177,9 +177,7 @@ export function useVoiceCaptureSession({
     resume,
     cancel: () => resetCapture(parts, 'cancelled'),
     handOff: () => resetCapture(parts, 'upgraded'),
-    retryPlanning: () => {
-      store.dispatch({ type: 'retry-plan' });
-    },
+    handOverAgain,
     changeLocale,
     getElapsedMs: () => VoiceCapturePolicy.getElapsedMs(store.getSnapshot(), Date.now()),
   };
@@ -199,7 +197,6 @@ interface VoiceCaptureParts {
   /** 닫은 구간의 `end`를 이만큼 기다린 뒤 마이크를 놓는다 */
   releaseAfterMs: number;
   onHeard?: (transcript: VoiceTranscript) => void;
-  onFailed?: (transcript: VoiceTranscript) => void;
 }
 
 function clearCaptureTimers({ silence, recognizer, level }: VoiceCaptureParts) {
@@ -213,7 +210,7 @@ function releaseCapture(parts: VoiceCaptureParts) {
   parts.recognizer.dispose();
 }
 
-/** 닫은 구간이 끝났다(`end`가 왔거나 답이 없어 끝난 것으로 본다). 글자가 있으면 정리로, 없으면 처음으로 간다 */
+/** 닫은 구간이 끝났다(`end`가 왔거나 답이 없어 끝난 것으로 본다). 글자가 있으면 넘길 차례가 되고, 없으면 처음으로 간다 */
 function finalizeCapture({ store, telemetry }: VoiceCaptureParts) {
   const { next } = store.dispatch({ type: 'end' });
   telemetry.finished(toCaptureOutcome(next), next);
@@ -277,7 +274,6 @@ function settleFailure(
   parts: VoiceCaptureParts,
   failed: Extract<VoiceCaptureState, { status: 'failed' }>,
 ) {
-  parts.onFailed?.(failed.transcript);
   clearCaptureTimers(parts);
   parts.recognizer.releaseAfter(parts.releaseAfterMs);
   parts.haptics.notify('error');
@@ -356,13 +352,8 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
     }
   };
 
-  const finishIfStillSilent = (silentMs: number) => {
-    if (
-      VoiceCapturePolicy.shouldAutoFinish(store.getSnapshot(), {
-        silentMs,
-        silenceLimitMs: AUTO_FINISH_SILENCE_MS,
-      })
-    ) {
+  const finishIfStillSilent: SilenceListener = (elapsed) => {
+    if (VoiceCapturePolicy.shouldAutoFinish(store.getSnapshot(), elapsed)) {
       finishCapture(parts);
     }
   };
@@ -419,16 +410,18 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
 interface UseSilenceAutoFinishOptions {
   isEnabled: boolean;
   canFinish: () => boolean;
+  /** 말이 멈춘 순간에 한 번 읽는다. 이만큼 조용하면 다 말한 것으로 본다 */
+  getSilenceLimitMs: () => number;
   /** 음량 이벤트가 끊겼다. `isEnabled`와 상관없이 부른다 */
   onVolumeGap: () => void;
 }
 
-/** 말이 멈춘 채 `AUTO_FINISH_SILENCE_MS`가 지났다. 실제로 멈춘 시간을 넘긴다 */
-type SilenceListener = (silentMs: number) => void;
+/** 말이 멈춘 채 한도만큼 지났다. 실제로 멈춘 시간을 함께 넘긴다 */
+type SilenceListener = (elapsed: { silentMs: number; silenceLimitMs: number }) => void;
 
 interface SilenceAutoFinish {
   /** 말이 멈춰 곧 알아서 끝낼 참이다 */
-  isQuiet: boolean;
+  isQuiet: SharedValue<boolean>;
   noteVolume: (isSpeaking: boolean, onSilence: SilenceListener) => void;
   cancelQuiet: () => void;
   clear: () => void;
@@ -438,9 +431,10 @@ interface SilenceAutoFinish {
 function useSilenceAutoFinish({
   isEnabled,
   canFinish,
+  getSilenceLimitMs,
   onVolumeGap,
 }: UseSilenceAutoFinishOptions): SilenceAutoFinish {
-  const [isQuiet, setIsQuiet] = useState(false);
+  const isQuiet = useSharedValue(false);
   const isQuietRef = useRef(false);
   const [timers] = useState(() => createTimerSlots<'quiet' | 'volumeGap'>());
 
@@ -448,7 +442,7 @@ function useSilenceAutoFinish({
     timers.clear('quiet');
     if (isQuietRef.current) {
       isQuietRef.current = false;
-      setIsQuiet(false);
+      isQuiet.set(false);
     }
   };
 
@@ -457,9 +451,14 @@ function useSilenceAutoFinish({
       return;
     }
     isQuietRef.current = true;
-    setIsQuiet(true);
+    isQuiet.set(true);
     const quietSince = Date.now();
-    timers.set('quiet', () => onSilence(Date.now() - quietSince), AUTO_FINISH_SILENCE_MS);
+    const silenceLimitMs = getSilenceLimitMs();
+    timers.set(
+      'quiet',
+      () => onSilence({ silentMs: Date.now() - quietSince, silenceLimitMs }),
+      silenceLimitMs,
+    );
   };
 
   const noteVolume = (isSpeaking: boolean, onSilence: SilenceListener) => {
@@ -547,49 +546,60 @@ function usePreparingTimeout({ parts, isPreparing }: UsePreparingTimeoutOptions)
   });
 }
 
-interface UseCapturePlanningOptions {
-  isPlanning: boolean;
+interface UseCapturedHandoverOptions {
+  isCaptured: boolean;
   store: VoiceCaptureStore;
-  onCaptured: (transcript: string) => Promise<CapturedPlan | null>;
-  onFailed?: (transcript: VoiceTranscript) => void;
-  onRequested: () => void;
+  telemetry: Pick<VoiceCaptureTelemetry, 'handoverFailed'>;
+  onCaptured: UseVoiceCaptureSessionOptions['onCaptured'];
 }
 
-/** 결과가 오기 전에 계획 단계를 떠났으면(취소·다시 시도) 그 결과는 버린다 */
-function useCapturePlanning({
-  isPlanning,
+/**
+ * 다 들은 글자를 넘기고, 넘기지 못하면 글자를 든 채 다시 부르기를 기다린다. 넘기는 사이 그만뒀으면 늦게 끝난 넘기기가
+ * 새 듣기를 처음으로 되돌리지 않는다
+ */
+function useCapturedHandover({
+  isCaptured,
   store,
+  telemetry,
   onCaptured,
-  onFailed,
-  onRequested,
-}: UseCapturePlanningOptions) {
+}: UseCapturedHandoverOptions): () => void {
   const { getSnapshot, dispatch } = store;
-  const runCaptured = useEffectEvent((transcript: string) => onCaptured(transcript));
-  const notifyPlanFailed = useEffectEvent((transcript: VoiceTranscript) => onFailed?.(transcript));
-  const trackPlanRequested = useEffectEvent(onRequested);
+  const [attempt, setAttempt] = useState(0);
+  const isWaitingForRetryRef = useRef(false);
+  const handOver = useEffectEvent(async (transcript: string) => onCaptured(transcript));
+  const waitForRetry = useEffectEvent((error: unknown) => {
+    isWaitingForRetryRef.current = true;
+    telemetry.handoverFailed(error);
+  });
 
   useEffect(() => {
-    if (!isPlanning) {
+    isWaitingForRetryRef.current = false;
+    if (!isCaptured) {
       return;
     }
-    const planning = new AbortController();
-    const text = VoiceTranscriptPolicy.getTranscriptText(getSnapshot().transcript);
-    trackPlanRequested();
-    runCaptured(text)
-      .then((result) => {
-        if (!planning.signal.aborted) {
-          dispatch({ type: 'planned', result });
+    const handover = new AbortController();
+    handOver(VoiceTranscriptPolicy.getTranscriptText(getSnapshot().transcript)).then(
+      () => {
+        if (!handover.signal.aborted) {
+          dispatch({ type: 'taken' });
         }
-      })
-      .catch(() => {
-        if (!planning.signal.aborted) {
-          const { next } = dispatch({ type: 'plan-failed' });
-          notifyPlanFailed(next.transcript);
+      },
+      (error: unknown) => {
+        if (!handover.signal.aborted) {
+          waitForRetry(error);
         }
-      });
+      },
+    );
 
-    return () => planning.abort();
-  }, [isPlanning, getSnapshot, dispatch]);
+    return () => handover.abort();
+  }, [isCaptured, attempt, getSnapshot, dispatch]);
+
+  return () => {
+    if (isWaitingForRetryRef.current) {
+      isWaitingForRetryRef.current = false;
+      setAttempt((current) => current + 1);
+    }
+  };
 }
 
 type StartRequest = Omit<BeginOptions, 'seed'>;
@@ -615,7 +625,7 @@ function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions
   const checkCountRef = useRef(0);
 
   const startWithCapabilities = async (
-    { locale, hintWords, recordingDirectory }: StartRequest,
+    { locale, hintWords, recordingDirectory, canOpen }: StartRequest,
     isOutdated: () => boolean,
   ): Promise<boolean> => {
     const capabilities = await speechRecognizer.getCapabilities(mode, locale);
@@ -626,6 +636,10 @@ function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions
     recognizer.setStartOptions({ locale, mode, hintWords, isOnDevice, recordingDirectory });
     if (!capabilities.isAvailable) {
       applyRecognizerError(parts, 'service-not-allowed');
+      return false;
+    }
+    if (canOpen?.() === false) {
+      resetCapture(parts, 'cancelled');
       return false;
     }
     recognizer.startAfterEnd();

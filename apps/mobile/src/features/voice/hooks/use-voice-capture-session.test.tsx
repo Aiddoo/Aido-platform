@@ -17,8 +17,8 @@ import { Pressable } from 'react-native';
 
 import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
 import { VOICE_PREPARING_TIMEOUT_MS } from '../constants/voice.constants';
-import type { CapturedPlan } from '../domains/voice-capture.model';
 import { useVoiceCaptureSession } from './use-voice-capture-session';
+import { useVoiceCaptureState } from './use-voice-capture-state';
 
 /** 모델이 말소리로 보는 음량 기준보다 크다 */
 const SPEAKING_LEVEL = 0.5;
@@ -34,11 +34,13 @@ function SessionProbe({
   mode = 'quick',
   maxSeconds = null,
   onLimitReached,
+  canOpen,
 }: {
-  onCaptured: (transcript: string) => Promise<CapturedPlan | null>;
+  onCaptured: (transcript: string) => Promise<void> | void;
   mode?: 'quick' | 'note';
   maxSeconds?: number | null;
   onLimitReached?: () => void;
+  canOpen?: () => boolean;
 }) {
   const [capture, session] = useVoiceCaptureSession({
     entry: 'add_todo_sheet',
@@ -47,6 +49,7 @@ function SessionProbe({
     onLimitReached,
     onCaptured,
   });
+  const status = useVoiceCaptureState(capture.store, (state) => state.status);
 
   return (
     <>
@@ -54,7 +57,12 @@ function SessionProbe({
         accessibilityRole="button"
         accessibilityLabel="begin"
         onPress={() =>
-          session.begin({ locale: 'ko-KR', hintWords: ['기획팀'], recordingDirectory: null })
+          session.begin({
+            locale: 'ko-KR',
+            hintWords: ['기획팀'],
+            recordingDirectory: null,
+            canOpen,
+          })
         }
       />
       <Pressable
@@ -92,7 +100,12 @@ function SessionProbe({
         accessibilityLabel="hand-off"
         onPress={session.handOff}
       />
-      <Text testID="status">{capture.state.status}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="hand-over-again"
+        onPress={session.handOverAgain}
+      />
+      <Text testID="status">{status}</Text>
     </>
   );
 }
@@ -101,16 +114,18 @@ async function renderSession({
   mode,
   maxSeconds,
   onLimitReached,
+  canOpen,
 }: {
   mode?: 'quick' | 'note';
   maxSeconds?: number | null;
   onLimitReached?: () => void;
+  canOpen?: () => boolean;
 } = {}) {
   const speechRecognizer = createSpeechRecognizerStub();
   const appLifecycle = createAppLifecycleGatewayStub();
   const analytics = createAnalyticsStub();
   const errorReporter = createErrorReporterStub();
-  const onCaptured = jest.fn().mockResolvedValue(null);
+  const onCaptured = jest.fn();
   const di = createTestDi({
     ports: { speechRecognizer, appLifecycle, analytics, logger, errorReporter },
   });
@@ -120,6 +135,7 @@ async function renderSession({
       mode={mode}
       maxSeconds={maxSeconds}
       onLimitReached={onLimitReached}
+      canOpen={canOpen}
     />,
     { di },
   );
@@ -173,6 +189,34 @@ describe('useVoiceCaptureSession', () => {
     expect(JSON.stringify(analytics.trackEvent.mock.calls)).not.toContain('장보기');
   });
 
+  it('넘기지 못한 글자는 들고 있다가 다시 넘기고, 넘긴 뒤에는 또 넘기지 않는다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const { speechRecognizer, onCaptured } = await renderSession();
+    onCaptured.mockRejectedValueOnce(new Error('기기에 자리가 없다'));
+    await user.press(screen.getByRole('button', { name: 'begin' }));
+    await act(async () => speechRecognizer.emit({ type: 'start' }));
+    await act(async () =>
+      speechRecognizer.emit({
+        type: 'result',
+        transcript: '내일 장보기',
+        isFinal: true,
+        segments: [],
+      }),
+    );
+    await user.press(screen.getByRole('button', { name: 'finish' }));
+    await act(async () => speechRecognizer.emit({ type: 'end' }));
+    expect(screen.getByTestId('status')).toHaveTextContent('captured');
+
+    // When
+    await user.press(screen.getByRole('button', { name: 'hand-over-again' }));
+    await user.press(screen.getByRole('button', { name: 'hand-over-again' }));
+
+    // Then
+    expect(onCaptured.mock.calls).toEqual([['내일 장보기'], ['내일 장보기']]);
+    expect(screen.getByTestId('status')).toHaveTextContent('idle');
+  });
+
   describe('자동 마무리', () => {
     const SAMPLE_MS = 50;
     const LOUD = 0.6;
@@ -217,6 +261,30 @@ describe('useVoiceCaptureSession', () => {
       // Then
       expect(speechRecognizer.stop).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+      { transcript: '내일 장보기', silentMs: 2_800, expected: 1 },
+      { transcript: '내일 장보기 하고', silentMs: 2_800, expected: 0 },
+      { transcript: '내일 장보기 하고', silentMs: 4_300, expected: 1 },
+    ])(
+      '"$transcript"에서 $silentMs ms 조용하면 끝낸 횟수는 $expected다',
+      async ({ transcript, silentMs, expected }) => {
+        // Given
+        const { speechRecognizer } = await startSpeaking();
+        await hearText(speechRecognizer, transcript);
+
+        // When
+        await act(async () => {
+          speechRecognizer.emit({ type: 'volume', level: 0 });
+        });
+        await act(async () => {
+          jest.advanceTimersByTime(silentMs);
+        });
+
+        // Then
+        expect(speechRecognizer.stop).toHaveBeenCalledTimes(expected);
+      },
+    );
 
     it('글자가 계속 들어오면 말하는 중이라 끊지 않는다', async () => {
       // Given
@@ -1491,15 +1559,15 @@ describe('useVoiceCaptureSession', () => {
       it('정리를 기다리는 중에 내려가면 인식기를 끊지 않는다', async () => {
         // Given
         const { speechRecognizer, onCaptured, unmount, user } = await beginListening();
-        const planning = Promise.withResolvers<CapturedPlan | null>();
-        onCaptured.mockReturnValue(planning.promise);
+        const handover = Promise.withResolvers<void>();
+        onCaptured.mockReturnValue(handover.promise);
         await say(speechRecognizer);
         await user.press(screen.getByRole('button', { name: 'finish' }));
         await act(async () => speechRecognizer.emit({ type: 'end' }));
 
         // When
         await act(async () => unmount());
-        await act(async () => planning.resolve(null));
+        await act(async () => handover.resolve());
 
         // Then
         expect(onCaptured).toHaveBeenCalledTimes(1);
@@ -1602,6 +1670,19 @@ describe('useVoiceCaptureSession', () => {
     // Then
     expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
     expect(speechRecognizer.getListenerCount()).toBe(0);
+  });
+
+  it('기능을 확인하는 사이 듣기에 맞지 않는 자리가 되면 마이크를 열지 않고 처음으로 돌아간다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const { speechRecognizer } = await renderSession({ canOpen: () => false });
+
+    // When
+    await user.press(screen.getByRole('button', { name: 'begin' }));
+
+    // Then
+    expect(speechRecognizer.start).not.toHaveBeenCalled();
+    expect(screen.getByTestId('status')).toHaveTextContent('idle');
   });
 
   describe('기능 확인이 늦거나 실패할 때', () => {
