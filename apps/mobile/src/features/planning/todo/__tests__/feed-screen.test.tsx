@@ -37,7 +37,6 @@ import {
   createTestDi,
   createTestQueryClient,
   createTodoImportSourceStub,
-  deliverQueryNotifications,
   silenceConsole,
   stubWindowDimensions,
   getTrackedEvents,
@@ -1224,7 +1223,7 @@ describe('FeedScreen', () => {
       // 첫 말이 들리면 안내가 들은 글로 바뀌며 한 번 그린다. 그 뒤부터 센다
       await hear('할 일');
       await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-      await act(() => deliverQueryNotifications());
+      await act(() => jest.advanceTimersByTimeAsync(0));
       const renderCountBeforeSpeaking = countFeedRenders();
 
       // When
