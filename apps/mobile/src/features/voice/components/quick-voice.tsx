@@ -426,9 +426,7 @@ export function QuickVoice({
                 isEnabled={isResting}
                 isDismissed={isMicOpen}
                 shouldAutoOpen={shouldShowHint}
-              >
-                <CoachmarkPopover.Anchor />
-              </CoachmarkPopover>
+              />
             </Box>
           </HStack>
         </QuickVoice.Dock>

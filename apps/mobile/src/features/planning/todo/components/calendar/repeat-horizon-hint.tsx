@@ -58,9 +58,7 @@ export function RepeatHorizonHint({ shouldShowHint = true }: RepeatHorizonHintPr
         isPassThrough
         isDismissed={isInfoOpen}
         dismissKey={selectedDateKey}
-      >
-        <CoachmarkPopover.Anchor />
-      </CoachmarkPopover>
+      />
       <Popover isOpen={isInfoOpen} onOpenChange={setIsInfoOpen}>
         <Popover.Trigger asChild>
           <PressableFeedback
