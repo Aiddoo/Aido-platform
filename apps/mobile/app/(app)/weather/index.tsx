@@ -166,7 +166,7 @@ function ForecastCards() {
       </WeatherReportGate.Suspense>
       <WeatherCard density="tile">
         <WeatherReportGate.Suspense fallback={<WeatherAttribution.Loading />}>
-          <WeatherAttribution background="dark" />
+          <WeatherAttribution />
         </WeatherReportGate.Suspense>
       </WeatherCard>
     </VStack>

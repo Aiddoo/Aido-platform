@@ -17,14 +17,11 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
-import { useAppTheme } from '@src/shared/providers/theme-provider';
 import {
   BottomSheet,
   Button,
   Grid,
   HStack,
-  QueryErrorBoundary,
-  QueryErrorFallback,
   Result,
   RefetchErrorNotice,
   RouteBottomSheet,
@@ -39,7 +36,7 @@ import { cn } from '@src/shared/utils/cn';
 import { usePrefetchQuery, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { PressableFeedback, RadioGroup, Skeleton, useRadioGroup } from 'heroui-native';
-import { type ComponentProps, Suspense } from 'react';
+import type { ComponentProps } from 'react';
 import { Controller, useForm, type UseFormReturn, useFormState } from 'react-hook-form';
 import { match } from 'ts-pattern';
 
@@ -69,7 +66,6 @@ import {
   toPrecipitationCondition,
 } from '../utils/weather-labels.view-model';
 import { formatTemperature } from '../utils/weather-temperature.view-model';
-import { WeatherAttribution } from './weather-attribution';
 import { WeatherIcon } from './weather-icon';
 
 const WEATHER_HREF = '/weather';
@@ -85,7 +81,6 @@ type RescheduleForm = UseFormReturn<WeatherRescheduleFormValues>;
 
 /** 시트가 폼을 갖는다. 목록에서 빠진 할 일의 선택은 함께 지운다(shouldUnregister) */
 export function WeatherRescheduleBottomSheet() {
-  const { resolvedTheme } = useAppTheme();
   const form = useForm({
     resolver: zodResolver(weatherRescheduleFormSchema),
     defaultValues: { selections: {} },
@@ -96,18 +91,7 @@ export function WeatherRescheduleBottomSheet() {
     <RouteBottomSheet
       fallbackHref={WEATHER_HREF}
       loading={<WeatherRescheduleBottomSheet.Loading />}
-      footer={(sheet) => (
-        // 시트도 Apple 날씨 데이터를 보여 주므로 주 버튼 위에 출처 표기를 고정한다. 바탕은 앱 테마를 따른다
-        <VStack gap={8}>
-          {/* 출처 표기는 보조 정보라 불러오지 못하면 시트를 막지 않고 자리를 비운다. */}
-          <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
-            <Suspense fallback={<WeatherAttribution.Loading />}>
-              <WeatherAttribution background={resolvedTheme} />
-            </Suspense>
-          </QueryErrorBoundary>
-          <RescheduleSubmitButton form={form} onClose={() => sheet.close()} />
-        </VStack>
-      )}
+      footer={(sheet) => <RescheduleSubmitButton form={form} onClose={() => sheet.close()} />}
     >
       {(sheet) => sheet.isOpen && <RescheduleTodoList form={form} onClose={() => sheet.close()} />}
     </RouteBottomSheet>

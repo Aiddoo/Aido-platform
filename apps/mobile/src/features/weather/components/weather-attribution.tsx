@@ -4,8 +4,6 @@ import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { useTranslation } from '@src/shared/i18n';
 import { getTouchTargetInset, Image, Text, TextSkeleton, VStack } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
-import { tv } from '@src/shared/utils/tv';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import type { ImageLoadEventData } from 'expo-image';
 import { PressableFeedback } from 'heroui-native';
@@ -16,10 +14,7 @@ import { match } from 'ts-pattern';
 import type { AttributionInfo } from '../domains/weather-report.model';
 import { useFormatLocalTime, useLocationDateFormat } from '../hooks/use-location-date-format';
 import { useGetWeatherReportQueryOptions, WeatherReportSelect } from '../queries/weather.queries';
-import {
-  type AttributionBackground,
-  getAttributionMark,
-} from '../utils/weather-attribution.view-model';
+import { getAttributionMark } from '../utils/weather-attribution.view-model';
 
 /** Apple 지침: 로고는 1x 크기(높이 14pt) 그대로 그린다. 폭은 언어마다 달라 원본 비율을 따른다. */
 const LOGO_HEIGHT = 14;
@@ -33,26 +28,8 @@ const LINK_HIT_SLOP = {
   right: 16,
 };
 
-const attributionTone = tv({
-  slots: {
-    mark: '',
-    meta: '',
-  },
-  variants: {
-    background: {
-      dark: { mark: 'text-on-sky', meta: 'text-on-sky/[0.88]' },
-      light: { mark: 'text-foreground', meta: 'text-muted' },
-    },
-  },
-});
-
-interface WeatherAttributionProps {
-  /** 표기 뒤 바탕. 하늘 장면·다크 테마는 dark(흰 글자), 밝은 바탕은 light(어두운 글자). */
-  background: AttributionBackground;
-}
-
-/** WeatherKit 이용 조건: Apple 날씨 데이터를 보여 주는 화면마다 표기와 출처 링크를 두고 로고는 변형 없이 쓴다 */
-export function WeatherAttribution({ background }: WeatherAttributionProps) {
+/** WeatherKit 이용 조건: 로고와 출처 링크를 분명히 보여 주고 로고는 변형 없이 쓴다. 날씨 화면 맨 아래 한 번만 둔다 */
+export function WeatherAttribution() {
   const { t } = useTranslation('weather');
   const openUrl = useOpenInAppBrowser();
   const [{ data: weather }, { data: preference }] = useSuspenseQueries({
@@ -65,16 +42,11 @@ export function WeatherAttribution({ background }: WeatherAttributionProps) {
   const now = useMinuteNow();
   const localTime = useFormatLocalTime(weather.timezone, now);
   const { attribution } = weather;
-  const tone = attributionTone({ background });
 
   return (
     <VStack align="center" gap={4} className="pt-3.5 pb-1.5">
-      <WeatherAttribution.Mark
-        attribution={attribution}
-        background={background}
-        className={tone.mark()}
-      />
-      <Text size="e1" align="center" className={cn('tabular-nums', tone.meta())}>
+      <WeatherAttribution.Mark attribution={attribution} />
+      <Text size="e1" align="center" color="onSky" className="tabular-nums opacity-[0.88]">
         {t('attribution.updatedAt', {
           source: attribution.serviceName,
           time: localTime(formatClockTime(weather.fetchedAt, preference.timeFormat, dateFormat)),
@@ -88,7 +60,7 @@ export function WeatherAttribution({ background }: WeatherAttributionProps) {
         onPress={() => openUrl(attribution.legalPageUrl)}
         hitSlop={LINK_HIT_SLOP}
       >
-        <Text size="e1" className={tone.mark()}>
+        <Text size="e1" color="onSky">
           {t('attribution.sources')}
         </Text>
       </PressableFeedback>
@@ -97,19 +69,11 @@ export function WeatherAttribution({ background }: WeatherAttributionProps) {
 }
 
 /** 로고를 받지 못하거나 불러오지 못해도 서비스 이름으로 바꿔 출처 표기가 사라지지 않게 한다. */
-function WeatherAttributionMark({
-  attribution,
-  background,
-  className,
-}: {
-  attribution: AttributionInfo;
-  background: AttributionBackground;
-  className: string;
-}) {
+function WeatherAttributionMark({ attribution }: { attribution: AttributionInfo }) {
   const { scale } = useWindowDimensions();
   const [hasLogoFailed, setHasLogoFailed] = useState(false);
   const [aspectRatio, setAspectRatio] = useState(LOGO_DEFAULT_ASPECT_RATIO);
-  const mark = getAttributionMark(attribution, background, scale);
+  const mark = getAttributionMark(attribution, scale);
 
   const handleLoad = ({ source }: ImageLoadEventData) => {
     if (source.width > 0 && source.height > 0) {
@@ -118,7 +82,7 @@ function WeatherAttributionMark({
   };
 
   const textMark = (
-    <Text size="e1" weight="semibold" className={className}>
+    <Text size="e1" weight="semibold" color="onSky">
       {attribution.serviceName}
     </Text>
   );
