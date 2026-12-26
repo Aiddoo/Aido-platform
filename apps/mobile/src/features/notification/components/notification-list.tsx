@@ -373,7 +373,7 @@ function useResolveInboxDestination() {
 }
 
 /** 받은 응원이면 그 메시지를 신고하는 화면을 연다. 응원이 아니면 행에 길게 누르기를 달지 않는다 */
-function useReportCheer({ receivedCheer }: Notification) {
+function useReportCheer({ receivedCheer, body }: Notification) {
   const { t } = useTranslation('moderation');
   const router = useRouter();
   const push = useSingleTap(router.push);
@@ -391,6 +391,7 @@ function useReportCheer({ receivedCheer }: Notification) {
         name: receivedCheer.senderName ?? t('fallbackName'),
         targetType: target.targetType,
         targetId: target.targetId,
+        content: body,
       },
     });
   };

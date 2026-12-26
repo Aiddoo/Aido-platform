@@ -1,13 +1,6 @@
 {
   "fallbackName": "Unknown user",
   "report": {
-    "caption": {
-      "PROFILE": "Report profile",
-      "TODO": "Report to-do",
-      "COMMENT": "Report comment",
-      "NUDGE_MESSAGE": "Report nudge message",
-      "CHEER_MESSAGE": "Report cheer message"
-    },
     "title": "Why are you reporting this?",
     "reason": {
       "SPAM": "Spam or ads",

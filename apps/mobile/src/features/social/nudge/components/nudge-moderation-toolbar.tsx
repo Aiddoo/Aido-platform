@@ -43,6 +43,7 @@ export function NudgeModerationToolbar() {
                 name: senderName,
                 targetType: target.targetType,
                 targetId: target.targetId,
+                content: nudge.message ?? undefined,
               },
             });
           }}

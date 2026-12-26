@@ -22,6 +22,7 @@ export function TodoReportBottomSheet() {
     <ReportReasonBottomSheet
       target={createTodoReportTarget({ todoId, ownerId: detail.owner.id })}
       targetDisplayName={detail.owner.name ?? t('fallbackName')}
+      targetContent={detail.todo.title}
     />
   );
 }

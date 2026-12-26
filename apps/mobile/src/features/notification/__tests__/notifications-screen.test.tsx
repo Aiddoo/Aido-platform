@@ -464,7 +464,13 @@ describe('NotificationsScreen', () => {
     };
     const REPORT_ROUTE = {
       pathname: '/users/[userId]/report',
-      params: { userId: SENDER_ID, name: '지윤', targetType: 'CHEER_MESSAGE', targetId: '7' },
+      params: {
+        userId: SENDER_ID,
+        name: '지윤',
+        targetType: 'CHEER_MESSAGE',
+        targetId: '7',
+        content: '오늘도 화이팅!',
+      },
     };
 
     async function renderCheer() {
