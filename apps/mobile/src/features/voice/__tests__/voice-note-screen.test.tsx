@@ -171,6 +171,12 @@ const planDraftWithThreeTodos = createPlanReviewDraft(
 
 describe('VoiceNoteRoute', () => {
   describe('녹음 화면', () => {
+    // 다른 타이머 안에서 건 0ms는 1ms 뒤로 밀린다. 정리하는 중을 그리자마자 내리면 실 그림의 해제가 등록보다 먼저 돈다
+    afterEach(async () => {
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+    });
     // 화면을 떠난 뒤 오는 응답·동의 결과가 토스트를 띄워도 타이머가 테스트 밖에 남지 않게 한다
     setupFakeTimersPerTest({ now: ENTITLEMENT_NOW, advanceTimers: true });
 

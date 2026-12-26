@@ -94,6 +94,7 @@
     "title": "길게 녹음하기",
     "pause": "일시정지",
     "finish": "끝내기",
+    "summarize": "여기까지 정리",
     "mark": "중요 표시",
     "markWithCount": "중요 {{amount}}",
     "markA11y": "중요 표시, 지금까지 {{amount}}개",

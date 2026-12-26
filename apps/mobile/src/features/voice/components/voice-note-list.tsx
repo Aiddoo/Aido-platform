@@ -131,11 +131,11 @@ function VoiceNoteListItem({ note, soundBytes }: VoiceNoteListItemProps) {
               ...(canRemoveSound ? [{ name: 'removeSound', label: t('list.removeSound') }] : []),
               { name: 'delete', label: t('result.delete') },
             ]}
-            onAccessibilityAction={async ({ nativeEvent: { actionName } }) => {
+            onAccessibilityAction={({ nativeEvent: { actionName } }) => {
               if (actionName === 'removeSound') {
-                await removeSound();
+                removeSound();
               } else if (actionName === 'delete') {
-                await deleteVoiceNote(note);
+                deleteVoiceNote(note);
               }
             }}
             className="min-w-0 flex-1 py-3 pl-5"

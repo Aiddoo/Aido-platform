@@ -121,6 +121,7 @@ describe('createVoiceNote', () => {
       recordings: [],
       digest: null,
       digestRequest: null,
+      isDigestAnnounced: true,
       planDraft: null,
       planApplyRequest: null,
       appliedAt: null,

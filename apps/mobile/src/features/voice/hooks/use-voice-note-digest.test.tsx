@@ -4,6 +4,8 @@ import { fail, ok } from '@src/core/errors/result';
 import { createEntitlementSnapshot } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createAllSeenCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
+import { createConsent } from '@src/features/identity/consent/__tests__/consent.fixtures';
+import { CONSENT_QUERY_KEYS } from '@src/features/identity/consent/queries/consent-query-keys';
 import { ServerError } from '@src/shared/errors';
 import { Text } from '@src/shared/ui';
 import {
@@ -56,6 +58,8 @@ async function renderDigest({ isStorageOpen = true }: { isStorageOpen?: boolean 
     defaultOptions: { queries: { staleTime: Infinity } },
   });
   queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), createEntitlementSnapshot());
+  // 이 기기는 동의한 것으로 알고, 거둔 것은 서버 답으로 안다
+  queryClient.setQueryData(CONSENT_QUERY_KEYS.detail(), createConsent(AGREED_CONSENT_DTO));
   const voice = createVoiceNoteStorageFake();
   const di = createTestDi({
     ports: {

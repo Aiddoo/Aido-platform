@@ -377,6 +377,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={jest.fn()}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -550,6 +551,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={jest.fn()}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       {
         di: createTestDi({ ports: { speechRecognizer, logger } }),
@@ -691,6 +693,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={onFinished}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -733,6 +736,7 @@ describe('useVoiceNoteRecording', () => {
           onLimitReached={jest.fn()}
           onFinished={jest.fn()}
           onEmpty={jest.fn()}
+          onNoSpace={jest.fn()}
         />
       );
       const { rerender } = await renderScreen(<OverlayProvider>{probe}</OverlayProvider>, {
@@ -816,6 +820,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={onFinished}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -855,6 +860,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={onFinished}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -900,6 +906,7 @@ describe('useVoiceNoteRecording', () => {
           onLimitReached={jest.fn()}
           onFinished={jest.fn()}
           onEmpty={jest.fn()}
+          onNoSpace={jest.fn()}
         />,
         { di, withOverlay: true },
       );
@@ -996,6 +1003,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={jest.fn()}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -1037,6 +1045,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={jest.fn()}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -1178,6 +1187,7 @@ describe('useVoiceNoteRecording', () => {
             onLimitReached={jest.fn()}
             onFinished={jest.fn()}
             onEmpty={jest.fn()}
+            onNoSpace={jest.fn()}
           />
         </OverlayProvider>
       );
@@ -1257,6 +1267,7 @@ describe('useVoiceNoteRecording', () => {
           onLimitReached={jest.fn()}
           onFinished={jest.fn()}
           onEmpty={jest.fn()}
+          onNoSpace={jest.fn()}
         />
       </OverlayProvider>
     );

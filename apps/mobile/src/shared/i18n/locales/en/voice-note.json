@@ -94,6 +94,7 @@
     "title": "Long recording",
     "pause": "Pause",
     "finish": "Finish",
+    "summarize": "Summarize now",
     "mark": "Mark",
     "markWithCount": "Mark {{amount}}",
     "markA11y": "Mark, {{amount}} marked so far",
