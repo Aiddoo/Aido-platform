@@ -411,7 +411,10 @@ export default defineConfig({
         'src/features/planning/composer/**',
         'src/features/planning/todo/components/{date-picker-calendar,picker-chips,picker-date-cell,picker-month-bar,picker-title-bar}.tsx',
         'src/features/planning/todo/components/{todo-date-picker,todo-date-bottom-sheet,todo-time-picker,todo-time-bottom-sheet,todo-reminder-picker,todo-priority-picker,todo-repeat-picker,todo-repeat-preview}.tsx',
-        'src/features/planning/todo/components/{todo-composer-bar,todo-composer-bottom-sheet,todo-composer-submit-button,todo-schedule-chips,todo-more-options,todo-title-input}.tsx',
+        'src/features/planning/todo/components/{todo-composer-bar,todo-composer-bottom-sheet,todo-composer-submit-button,todo-schedule-chips,todo-more-options,todo-title-input,todo-facts,todo-scope-select,todo-scope-step}.tsx',
+        'src/features/planning/todo/components/{todo,sub-todo}-actions-bottom-sheet.tsx',
+        'src/features/planning/todo/components/todo-category-bottom-sheet.tsx',
+        'src/features/engagement/comment/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',

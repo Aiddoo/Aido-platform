@@ -16,7 +16,7 @@ function SheetProbe({ onSettled }: { onSettled: (scope: TodoEditScope | null) =>
   const [title, setTitle] = useState('');
 
   return (
-    <TodoScopeStep step={scopeSelector}>
+    <TodoScopeStep request={scopeSelector.scopeRequest} onChange={scopeSelector.settleScope}>
       <TextInput testID="title" value={title} onChangeText={setTitle} />
       <Pressable
         testID="save"
@@ -78,12 +78,18 @@ describe('useSelectTodoScope', () => {
     expect(onSettled).toHaveBeenCalledWith(null);
   });
 
-  it('범위를 고르면 그 범위로 한 번만 끝난다', async () => {
+  it('범위를 고르고 버튼을 누르면 그 범위로 한 번만 끝난다', async () => {
     // Given
     const { onSettled } = await renderSheet();
 
     // When
-    await fireEvent.press(screen.getByLabelText('이 할 일과 이후 할 일'));
+    await fireEvent.press(screen.getByTestId('todo-scope-this-and-following'));
+
+    // Then
+    expect(onSettled).not.toHaveBeenCalled();
+
+    // When
+    await fireEvent.press(screen.getByTestId('todo-scope-submit'));
 
     // Then
     expect(onSettled).toHaveBeenCalledTimes(1);

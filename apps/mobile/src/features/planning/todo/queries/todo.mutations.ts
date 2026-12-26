@@ -154,7 +154,7 @@ export function useToggleTodoMutationOptions() {
   });
 }
 
-interface ChangeTodoCategoryVariables {
+export interface ChangeTodoCategoryVariables {
   todoId: number;
   input: TodoCategoryMove;
   scope?: TodoUpdateScope;
@@ -374,6 +374,53 @@ export function useRestoreTodoScheduleMutationOptions() {
       settleTodoEdit(queryClient, { before: moved, after: restored });
     },
     meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.scheduleRestoreFailed' } },
+  });
+}
+
+interface RestoreTodoCategoryVariables {
+  /** 옮기기 전 값 */
+  before: Todo;
+  /** 옮긴 뒤 저장된 값 */
+  moved: Todo;
+}
+
+/** 카테고리를 옮긴 토스트의 되돌리기. 날짜 되돌리기처럼 서버 값을 먼저 보고 그사이 또 옮긴 것은 덮지 않는다 */
+export function useRestoreTodoCategoryMutationOptions() {
+  const todoApi = useTodoApi();
+  const queryClient = useQueryClient();
+  const todoHighlightStore = useTodoHighlightStore();
+  const toast = useAppToast();
+
+  return mutationOptions({
+    // 오프라인에 멈춰 두면 한참 뒤 연결되는 순간 카테고리가 바뀐다. 바로 실패해 안내한다
+    networkMode: 'always',
+    mutationKey: TODO_MUTATION_KEYS.listWrites(),
+    mutationFn: async ({ before, moved }: RestoreTodoCategoryVariables) => {
+      const { todo: current } = unwrap(await todoApi.getTodoDetails(moved.id));
+      if (!TodoPolicy.canRestoreCategory(current, moved)) {
+        return null;
+      }
+      return unwrap(await todoApi.changeTodoCategory(moved.id, { categoryId: before.category.id }));
+    },
+    onSuccess: (restored) => {
+      if (restored == null) {
+        toast.toast(t('todo:toast.categoryUndoOutdated'));
+        return;
+      }
+      todoHighlightStore.highlight(restored.id);
+    },
+    onSettled: (restored, error, { moved }) => {
+      if (error != null) {
+        return;
+      }
+      if (restored == null) {
+        // 다른 곳에서 고친 값을 몰라 넓게 맞춘다
+        invalidateTodos(queryClient);
+        return;
+      }
+      settleTodoEdit(queryClient, { before: moved, after: restored });
+    },
+    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.categoryRestoreFailed' } },
   });
 }
 

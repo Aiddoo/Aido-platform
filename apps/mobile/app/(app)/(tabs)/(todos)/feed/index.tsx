@@ -118,7 +118,7 @@ type FriendFeedView = Exclude<RouteFriend, { status: 'missing' }>;
 
 export default function FeedScreen() {
   const [friendId] = useFeedFriendId();
-  const [selectedTodoId, setSelectedTodoId] = useFeedSelectedTodoId();
+  const [selectedTodoId] = useFeedSelectedTodoId();
 
   const router = useRouter();
   const pushOnce = useSingleTap(router.push);
@@ -137,8 +137,6 @@ export default function FeedScreen() {
 
   // 펼친 화면에서 고른 할 일이 있는 채로 접히면 그 할 일과 댓글 위치를 상세 화면으로 넘긴다
   useFeedTodoDetailHandoff();
-
-  const closeTodoDetail = () => setSelectedTodoId(undefined);
 
   return (
     <>
@@ -209,12 +207,8 @@ export default function FeedScreen() {
                 className="flex-1 bg-background"
                 testID="todo-detail"
               >
-                {/* 펼친 피드의 오른쪽 칸이라 네이티브 헤더가 없어 제목 줄을 직접 두고, 뒤로가기는 선택만 푼다 */}
-                <TodoCommentPane
-                  titleBar={<TodoCommentTitleBar />}
-                  onClose={closeTodoDetail}
-                  onExit={closeTodoDetail}
-                />
+                {/* 펼친 피드의 오른쪽 칸이라 네이티브 헤더가 없어 제목 줄을 직접 둔다 */}
+                <TodoCommentPane titleBar={<TodoCommentTitleBar />} />
               </StyledSafeAreaView>
             </KeyboardBottomGapProvider>
           ))

@@ -1,3 +1,4 @@
+import { TODO_COMMENT_LIMITS } from '@aido/api/vocabulary';
 import { useDraftService, useIdGenerator, useLogger } from '@src/bootstrap/providers/di-context';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
@@ -11,15 +12,16 @@ import { resolveValidationMessage } from '@src/shared/i18n/validation-message';
 import {
   Box,
   Button,
+  CheckIcon,
   CloseIcon,
   HStack,
   ArrowUpIcon,
   Text,
   TextArea,
   TextButton,
+  useAppToast,
   VStack,
 } from '@src/shared/ui';
-import { useAppToast } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
@@ -47,6 +49,7 @@ import {
 import {
   findTodoCommentErrorStatus,
   isTodoCommentRejectedError,
+  isTodoCommentUnavailableError,
 } from '../domains/todo-comment.error';
 import { useIsTodoCommentSubmitting } from '../hooks/use-is-todo-comment-submitting';
 import { useExpandThread } from '../hooks/use-todo-comment-expansion';
@@ -69,8 +72,6 @@ import { TodoCommentAuthorAvatar } from './todo-comment-author-avatar';
 
 const SEND_ICON_SIZE = 18;
 const CLOSE_ICON_SIZE = 16;
-const CLOSE_HIT_SLOP = 12;
-const TARGET_CONTENT_MAX_LINES = 1;
 
 type TodoCommentFormProps = Omit<
   ComponentProps<typeof ScrollView>,
@@ -85,10 +86,8 @@ export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormPr
   const { control, setFocus, getValues, reset } = useTodoCommentForm();
   const mode = useWatch({ control, name: 'mode' });
   const { fields, append, remove, replace } = useFieldArray({ control, name: 'items' });
-  const isSubmitting = useIsTodoCommentSubmitting();
   const [focusedFieldIndex, setFocusedFieldIndex] = useState(0);
   const pendingFocusFrameRef = useRef<number | null>(null);
-  const submit = useTodoCommentSubmit({ userId: user.id });
   const targetId = TodoCommentComposerPolicy.findTarget(mode)?.id;
 
   const focusFieldAfterLayout = (index: number) => {
@@ -146,9 +145,9 @@ export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormPr
         restoreItems={replace}
         key={createTodoCommentDraftKey({ userId: user.id, todoId, mode }).id}
       />
-      <VStack gap={6}>
-        <TargetBanner mode={mode} isSubmitting={isSubmitting} />
-        <HStack gap={10} align="end" className="min-w-0 rounded-3xl bg-gray-2 py-1.5 ps-3 pe-1.5">
+      <VStack className="rounded-3xl bg-surface">
+        <ReplyTarget />
+        <HStack gap={10} align="end" className="min-w-0 py-1.5 ps-3 pe-1.5">
           <Box className="self-start pt-2">
             <TodoCommentAuthorAvatar author={user} size="sm" />
           </Box>
@@ -159,16 +158,13 @@ export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormPr
                   <CommentField
                     index={index}
                     fieldCount={fields.length}
-                    mode={mode}
                     isFocused={focusedFieldIndex === index}
-                    isSubmitting={isSubmitting}
                     onFocus={() => setFocusedFieldIndex(index)}
                   />
                 </Box>
                 {index > 0 && (
                   <RemoveFieldButton
                     index={index}
-                    isSubmitting={isSubmitting}
                     onPress={() => {
                       remove(index);
                       focusFieldAfterLayout(
@@ -181,7 +177,6 @@ export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormPr
             ))}
             {TodoCommentComposerPolicy.canChain(mode, fields.length) && (
               <AppendButton
-                isSubmitting={isSubmitting}
                 onPress={() => {
                   append({ content: '' });
                   focusFieldAfterLayout(fields.length);
@@ -189,15 +184,18 @@ export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormPr
               />
             )}
           </VStack>
-          <SubmitButton mode={mode} isSubmitting={isSubmitting} onSubmit={submit} />
+          <SubmitButton />
         </HStack>
       </VStack>
     </ScrollView>
   );
 }
 
-function useTodoCommentSubmit({ userId }: { userId: string }) {
+function useTodoCommentSubmit() {
   const [todoId] = useTodoId();
+  const {
+    data: { id: userId },
+  } = useSuspenseQuery(useGetMeQueryOptions());
   const logger = useLogger();
   const dismissKeyboard = useDismissKeyboard();
   const draftService = useDraftService();
@@ -212,6 +210,22 @@ function useTodoCommentSubmit({ userId }: { userId: string }) {
     draftService.remove(createTodoCommentDraftKey({ userId, todoId, mode }));
     reset(EMPTY_TODO_COMMENT_FORM_VALUES);
     dismissKeyboard();
+  };
+
+  /** 답할 댓글이 그사이 지워져 쓴 글을 새 댓글로 돌린다. 따로 쓰다 둔 새 댓글이 있으면 그 뒤에 잇는다 */
+  const keepAsNewComment = ({ mode, items }: TodoCommentFormValues) => {
+    const newCommentKey = createTodoCommentDraftKey({ userId, todoId, mode: { type: 'new' } });
+    const newCommentDraft = draftService.restore(newCommentKey);
+    const draftItems = newCommentDraft.status === 'restored' ? newCommentDraft.value.items : [];
+    const keptItems = [
+      ...draftItems.slice(0, TODO_COMMENT_LIMITS.CHAIN_MAX_SIZE - items.length),
+      ...items,
+    ];
+
+    // 새 댓글로 바뀌면 입력칸이 새 댓글의 초안을 읽으므로 먼저 적어 둔다
+    draftService.save(newCommentKey, { items: keptItems });
+    draftService.remove(createTodoCommentDraftKey({ userId, todoId, mode }));
+    reset({ mode: { type: 'new' }, items: keptItems });
   };
 
   return () =>
@@ -255,6 +269,9 @@ function useTodoCommentSubmit({ userId }: { userId: string }) {
       } catch (error) {
         if (isTodoCommentRejectedError(error)) {
           submissionRef.current = null;
+        }
+        if (mode.type === 'reply' && isTodoCommentUnavailableError(error)) {
+          keepAsNewComment({ mode, items });
         }
         logger.info(TODO_COMMENT_LOG_EVENT.SUBMIT_FAILED, {
           status: findTodoCommentErrorStatus(error),
@@ -312,17 +329,14 @@ function TodoCommentDraftAutosave({
   return null;
 }
 
-function TargetBanner({
-  mode,
-  isSubmitting,
-}: {
-  mode: TodoCommentComposer;
-  isSubmitting: boolean;
-}) {
+/** 누구에게 답하는지, 또는 고치는 중인지 한 줄. 닫으면 새 댓글로 돌아간다 */
+function ReplyTarget() {
   const { t } = useTranslation('todoComment');
   const fontScaledSize = useFontScaledSize();
   const dismissKeyboard = useDismissKeyboard();
-  const { reset } = useTodoCommentForm();
+  const { control, reset } = useTodoCommentForm();
+  const mode = useWatch({ control, name: 'mode' });
+  const isSubmitting = useIsTodoCommentSubmitting();
 
   if (mode.type === 'new') {
     return null;
@@ -336,20 +350,18 @@ function TargetBanner({
     .exhaustive();
 
   return (
-    <HStack align="center" gap={8} className="min-w-0 px-2" testID="todo-comment-composer-target">
-      <VStack flex={1} className="min-w-0">
-        <Text size="e1" color="muted" numberOfLines={1}>
-          {label}
-        </Text>
-        {mode.type === 'reply' && mode.target.content != null && (
-          <Text size="e1" color="muted" numberOfLines={TARGET_CONTENT_MAX_LINES}>
-            {mode.target.content}
-          </Text>
-        )}
-      </VStack>
+    <HStack
+      align="center"
+      gap={8}
+      className="min-w-0 ps-4 pt-1"
+      testID="todo-comment-composer-target"
+    >
+      <Text size="b4" weight="semibold" color="accent" numberOfLines={1} className="flex-1">
+        {label}
+      </Text>
       <CloseButton
         variant="ghost"
-        hitSlop={CLOSE_HIT_SLOP}
+        className="size-11"
         isDisabled={isSubmitting}
         aria-label={t('actions.closeComposer')}
         onPress={() => {
@@ -360,7 +372,7 @@ function TargetBanner({
         <CloseIcon
           width={fontScaledSize(CLOSE_ICON_SIZE)}
           height={fontScaledSize(CLOSE_ICON_SIZE)}
-          colorClassName="text-gray-6"
+          colorClassName="text-muted"
         />
       </CloseButton>
     </HStack>
@@ -370,20 +382,18 @@ function TargetBanner({
 function CommentField({
   index,
   fieldCount,
-  mode,
   isFocused,
-  isSubmitting,
   onFocus,
 }: {
   index: number;
   fieldCount: number;
-  mode: TodoCommentComposer;
   isFocused: boolean;
-  isSubmitting: boolean;
   onFocus: () => void;
 }) {
   const { t } = useTranslation('todoComment');
   const { control } = useTodoCommentForm();
+  const mode = useWatch({ control, name: 'mode' });
+  const isSubmitting = useIsTodoCommentSubmitting();
 
   return (
     <Controller
@@ -413,6 +423,7 @@ function CommentField({
             .with({ type: 'reply' }, () => t('input.replyPlaceholder'))
             .otherwise(() => t('input.placeholder'))}
           accessibilityLabel={t('form.inputLabel', { index: index + 1, count: fieldCount })}
+          // 네 줄까지 커지고 그 뒤로는 안에서 스크롤한다
           className="max-h-28 min-h-11"
         />
       )}
@@ -420,16 +431,9 @@ function CommentField({
   );
 }
 
-function RemoveFieldButton({
-  index,
-  isSubmitting,
-  onPress,
-}: {
-  index: number;
-  isSubmitting: boolean;
-  onPress: () => void;
-}) {
+function RemoveFieldButton({ index, onPress }: { index: number; onPress: () => void }) {
   const { t } = useTranslation('todoComment');
+  const isSubmitting = useIsTodoCommentSubmitting();
 
   return (
     <TextButton
@@ -445,8 +449,9 @@ function RemoveFieldButton({
 }
 
 /** 쓴 글이 있을 때만 이어 쓰기를 보여 작성 바가 평소에는 한 줄로 남는다 */
-function AppendButton({ isSubmitting, onPress }: { isSubmitting: boolean; onPress: () => void }) {
+function AppendButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation('todoComment');
+  const isSubmitting = useIsTodoCommentSubmitting();
   const { control } = useTodoCommentForm();
   const { isValid } = useFormState({ control, name: 'items' });
   const hasContent = useWatch({ control, name: 'items', compute: hasEveryContent });
@@ -472,40 +477,36 @@ function hasEveryContent(items: TodoCommentFormValues['items']) {
   return items.every((item) => !isBlankContent(item.content));
 }
 
-function SubmitButton({
-  mode,
-  isSubmitting,
-  onSubmit,
-}: {
-  mode: TodoCommentComposer;
-  isSubmitting: boolean;
-  onSubmit: () => Promise<void>;
-}) {
+function SubmitButton() {
   const { t } = useTranslation(['todoComment', 'common']);
   const fontScaledSize = useFontScaledSize();
   const { control } = useTodoCommentForm();
+  const mode = useWatch({ control, name: 'mode' });
   const hasContent = useWatch({
     control,
     name: 'items',
     compute: hasEveryContent,
   });
+  const isSubmitting = useIsTodoCommentSubmitting();
+  const submit = useTodoCommentSubmit();
   const { isValid } = useFormState({ control });
   const isDisabled = !hasContent || !isValid;
+  const Icon = mode.type === 'edit' ? CheckIcon : ArrowUpIcon;
 
   return (
     <Button
       testID="todo-comment-submit"
       size="md"
-      className="min-w-11 shrink-0 px-0"
+      className="size-11 shrink-0 rounded-full px-0"
       isDisabled={isDisabled}
       isLoading={isSubmitting}
       onPress={() => {
         // 실패 안내는 mutation의 meta.errorFeedback이 맡고 쓰던 글은 그대로 둔다
-        onSubmit().catch(noop);
+        submit().catch(noop);
       }}
       accessibilityLabel={mode.type === 'edit' ? t('common:actions.save') : t('form.post')}
     >
-      <ArrowUpIcon
+      <Icon
         width={fontScaledSize(SEND_ICON_SIZE)}
         height={fontScaledSize(SEND_ICON_SIZE)}
         colorClassName={cn(isDisabled ? 'text-muted' : 'text-accent-foreground')}

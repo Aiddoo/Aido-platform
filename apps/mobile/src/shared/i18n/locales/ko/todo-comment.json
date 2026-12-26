@@ -56,7 +56,7 @@
     "othersDescription": "내 할 일에 달린 댓글이라 삭제할 수 있어요. 모든 사람에게서 사라지고 되돌릴 수 없어요."
   },
   "hint": {
-    "doubleTap": "댓글을 두 번 탭하면 하트를 남길 수 있어요 🐾",
+    "doubleTap": "댓글을 두 번 탭하면 하트를 남길 수 있어요",
     "dismiss": "안내 닫기"
   },
   "toasts": {
@@ -68,6 +68,7 @@
     "copied": "댓글을 복사했어요",
     "copyFailed": "댓글을 복사하지 못했어요",
     "alreadyDeleted": "이미 삭제된 댓글이에요",
+    "replyTargetDeleted": "답글을 달 댓글이 삭제됐어요. 쓴 글은 새 댓글로 남겨뒀어요",
     "throttled": "너무 빨리 보내고 있어요. 잠시 뒤 다시 시도해주세요",
     "anchorMissing": "찾는 댓글이 삭제됐거나 더 이상 볼 수 없어요"
   }

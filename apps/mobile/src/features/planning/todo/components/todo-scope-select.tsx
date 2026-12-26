@@ -6,77 +6,31 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowLeftIcon,
-  Box,
-  CalendarIcon,
+  Button,
+  ChoiceOption,
   HStack,
-  ListRow,
-  RepeatIcon,
-  Text,
-  TrashIcon,
-  VStack,
   IconButton,
+  Text,
+  VStack,
 } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
-import { PressableFeedback } from 'heroui-native';
-import type { ComponentProps, ReactNode } from 'react';
+import { RadioGroup } from 'heroui-native';
+import { useState } from 'react';
 
 import type { TodoEditScope } from '../domains/todo-repeat.model';
 
-type TodoScopeAction = 'edit' | 'delete';
-
-interface ScopeRowProps extends Omit<ComponentProps<typeof PressableFeedback>, 'children'> {
-  icon: ReactNode;
-  label: string;
-  description: string;
-  isDanger?: boolean;
-}
-
-function ScopeRow({
-  icon,
-  label,
-  description,
-  isDanger = false,
-  ...pressableProps
-}: ScopeRowProps) {
-  return (
-    <PressableFeedback accessibilityRole="button" accessibilityLabel={label} {...pressableProps}>
-      <ListRow
-        horizontalPadding="medium"
-        verticalPadding="medium"
-        left={
-          <Box
-            className={cn(
-              'size-7 items-center justify-center rounded-full',
-              isDanger && 'bg-error/10 dark:bg-error/20',
-              !isDanger && 'bg-gray-2',
-            )}
-          >
-            {icon}
-          </Box>
-        }
-        contents={
-          <ListRow.Texts
-            type="2RowTypeA"
-            top={label}
-            topProps={{ color: isDanger ? 'danger' : 'default' }}
-            bottom={description}
-          />
-        }
-      />
-    </PressableFeedback>
-  );
-}
+const BACK_ICON_SIZE = 20;
 
 interface TodoScopeSelectProps<TScope extends TodoEditScope> {
-  action: TodoScopeAction;
+  action: 'edit' | 'delete';
   /** 범위를 정하는 할 일의 날짜(YYYY-MM-DD). 설명에 "n월 n일"로 보인다 */
   date: DateKey;
-  /** 보일 범위. 규칙 없는 묶음의 삭제는 이후가 없다 */
+  /** 보일 범위. 첫 범위를 골라 둔다. 규칙 없는 묶음의 삭제는 이후가 없다 */
   scopes: readonly TScope[];
   onChange: (scope: TScope) => void;
-  onBack?: () => void;
+  onBack: () => void;
 }
 
+/** 반복 할 일의 어디까지 바꾸거나 지울지. 줄은 고르기만 하고 아래 버튼을 눌러야 적용된다 */
 export function TodoScopeSelect<TScope extends TodoEditScope>({
   action,
   date,
@@ -88,87 +42,79 @@ export function TodoScopeSelect<TScope extends TodoEditScope>({
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
+  const [selectedScope, setSelectedScope] = useState(scopes.at(0));
+  const isDelete = action === 'delete';
   const dateLabel = formatYearAwareDateKeyLabel(date, todayKey, dateFormatContext);
-  const thisOnlyScope = scopes.find((scope) => scope === 'THIS_ONLY');
-  const followingScope = scopes.find((scope) => scope === 'THIS_AND_FOLLOWING');
-  const allScope = scopes.find((scope) => scope === 'ALL');
-  const calendarIcon = (
-    <CalendarIcon
-      width={fontScaledSize(16)}
-      height={fontScaledSize(16)}
-      colorClassName="text-gray-7"
-    />
-  );
-  const repeatIcon = (
-    <RepeatIcon
-      width={fontScaledSize(16)}
-      height={fontScaledSize(16)}
-      colorClassName="text-gray-7"
-    />
-  );
+  const canSelect = (target: TodoEditScope) => scopes.some((scope) => scope === target);
 
   return (
-    <VStack gap={8} testID="todo-scope-select">
-      <HStack align="center" className="px-4 py-2">
-        <Box className="flex-1 items-start">
-          {onBack != null && (
-            <IconButton
-              accessibilityLabel={t('common:actions.goBack')}
-              icon={
-                <ArrowLeftIcon
-                  width={fontScaledSize(20)}
-                  height={fontScaledSize(20)}
-                  colorClassName="text-gray-8"
-                />
-              }
-              className="size-5 min-h-0 min-w-0"
-              hitSlop={12}
-              onPress={onBack}
-            />
-          )}
-        </Box>
-        <Text size="b2" weight="semibold" align="center">
-          {action === 'edit' ? t('scope.editTitle') : t('scope.deleteTitle')}
-        </Text>
-        <Box className="flex-1" />
-      </HStack>
-      {thisOnlyScope != null && (
-        <ScopeRow
-          icon={calendarIcon}
-          label={t('scope.thisOnly')}
-          description={t(
-            action === 'edit' ? 'scope.editThisOnlyHint' : 'scope.deleteThisOnlyHint',
-            { date: dateLabel },
-          )}
-          onPress={() => onChange(thisOnlyScope)}
-        />
-      )}
-      {followingScope != null && (
-        <ScopeRow
-          icon={repeatIcon}
-          label={t('scope.thisAndFollowing')}
-          description={t(
-            action === 'edit' ? 'scope.editFollowingHint' : 'scope.deleteFollowingHint',
-            { date: dateLabel },
-          )}
-          onPress={() => onChange(followingScope)}
-        />
-      )}
-      {allScope != null && (
-        <ScopeRow
-          isDanger
+    <VStack gap={16} testID="todo-scope-select">
+      <HStack align="center" gap={4}>
+        <IconButton
+          accessibilityLabel={t('common:actions.goBack')}
+          className="-ml-3"
           icon={
-            <TrashIcon
-              width={fontScaledSize(16)}
-              height={fontScaledSize(16)}
-              colorClassName="text-error"
+            <ArrowLeftIcon
+              width={fontScaledSize(BACK_ICON_SIZE)}
+              height={fontScaledSize(BACK_ICON_SIZE)}
+              colorClassName="text-foreground"
             />
           }
-          label={t('scope.allRepeats')}
-          description={t('scope.deleteAllHint')}
-          onPress={() => onChange(allScope)}
+          onPress={onBack}
         />
-      )}
+        <Text size="t3" weight="bold" className="shrink">
+          {isDelete ? t('scope.deleteTitle') : t('scope.editTitle')}
+        </Text>
+      </HStack>
+
+      <RadioGroup
+        value={selectedScope}
+        onValueChange={(value) => setSelectedScope(scopes.find((scope) => scope === value))}
+        className="gap-3"
+      >
+        {canSelect('THIS_ONLY') && (
+          <ChoiceOption
+            value="THIS_ONLY"
+            title={t('scope.thisOnly')}
+            description={t(isDelete ? 'scope.deleteThisOnlyHint' : 'scope.editThisOnlyHint', {
+              date: dateLabel,
+            })}
+            testID="todo-scope-this-only"
+          />
+        )}
+        {canSelect('THIS_AND_FOLLOWING') && (
+          <ChoiceOption
+            value="THIS_AND_FOLLOWING"
+            title={t('scope.thisAndFollowing')}
+            description={t(isDelete ? 'scope.deleteFollowingHint' : 'scope.editFollowingHint', {
+              date: dateLabel,
+            })}
+            testID="todo-scope-this-and-following"
+          />
+        )}
+        {canSelect('ALL') && (
+          <ChoiceOption
+            value="ALL"
+            tone="danger"
+            title={t('scope.allRepeats')}
+            description={t('scope.deleteAllHint')}
+            testID="todo-scope-all"
+          />
+        )}
+      </RadioGroup>
+
+      <Button
+        testID="todo-scope-submit"
+        variant={isDelete ? 'danger' : 'primary'}
+        isDisabled={selectedScope == null}
+        onPress={() => {
+          if (selectedScope != null) {
+            onChange(selectedScope);
+          }
+        }}
+      >
+        {isDelete ? t('actions.delete') : t('actions.changeSubmit')}
+      </Button>
     </VStack>
   );
 }

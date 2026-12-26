@@ -18,6 +18,7 @@ import { DRAFT_SAVE_DELAY_MS } from '@src/shared/draft/use-form-draft-autosave';
 import { NetworkError, ServerError } from '@src/shared/errors/infra-error';
 import {
   createAnalyticsStub,
+  createAppLifecycleGatewayStub,
   createClipboardGatewayStub,
   createHttpClientStub,
   createMemorySyncStorage,
@@ -37,6 +38,8 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { KeyboardController } from 'react-native-keyboard-controller';
 
 import TodoDetailRoute from '../../../../../app/(app)/todo/[todoId]';
@@ -49,6 +52,9 @@ const FRIEND_ID = 'clz7x5p8k0002qz0z8z8z8z8z';
 const CREATED_AT = '2026-08-15T09:00:00.000Z';
 /** 새 댓글은 연결 실패를 두 번 더 시도해 1.5초 뒤에 실패로 끝난다 */
 const RETRY_WAIT = { timeout: 4_000 };
+
+/** 하트는 꾸밈이라 스크린리더에 숨겨져 있다 */
+const HIDDEN = { includeHiddenElements: true };
 
 const PAGINATION = {
   previousCursor: null,
@@ -91,6 +97,7 @@ interface RenderTodoDetailOptions {
   thanksPreview?: () => ReturnType<HttpClient['get']>;
   /** 기기 초안 저장소. 같은 저장소로 다시 그리면 앱을 다시 연 것과 같다 */
   draftStorage?: ReturnType<typeof createMemorySyncStorage>;
+  appLifecycle?: ReturnType<typeof createAppLifecycleGatewayStub>;
 }
 
 async function renderTodoDetail({
@@ -100,6 +107,7 @@ async function renderTodoDetail({
   analytics = createAnalyticsStub(),
   thanksPreview,
   draftStorage,
+  appLifecycle = createAppLifecycleGatewayStub(),
 }: RenderTodoDetailOptions = {}) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockImplementation(async (path: string) => {
@@ -137,7 +145,13 @@ async function renderTodoDetail({
 
   const view = await renderScreen(<TodoDetailRoute />, {
     di: createTestDi({
-      ports: { httpClient, analytics, clipboard: createClipboardGatewayStub(), draftStorage },
+      ports: {
+        httpClient,
+        analytics,
+        clipboard: createClipboardGatewayStub(),
+        draftStorage,
+        appLifecycle,
+      },
     }),
     withLocalDate: true,
     withOverlay: true,
@@ -339,8 +353,87 @@ describe('TodoDetailRoute', () => {
     });
   });
 
+  describe('댓글 이어 쓰기', () => {
+    it('다섯 개까지 이어 쓰면 더하기가 사라지고 한 번의 요청에 쓴 순서대로 보낸다', async () => {
+      // Given
+      const { httpClient } = await renderTodoDetail();
+      httpClient.post.mockResolvedValue(fail(createApiError('SYS_0002', { message: '거절' })));
+      const contents = ['하나', '둘', '셋', '넷', '다섯'];
+
+      // When
+      for (const [index, content] of contents.entries()) {
+        if (index > 0) {
+          await fireEvent.press(await screen.findByRole('button', { name: '댓글 더 이어 쓰기' }));
+        }
+        await fireEvent.changeText(
+          await screen.findByTestId(`todo-comment-input-${index}`),
+          content,
+        );
+      }
+
+      // Then
+      await waitFor(() => expect(screen.getByTestId('todo-comment-submit')).toBeEnabled());
+      expect(screen.queryByRole('button', { name: '댓글 더 이어 쓰기' })).toBeNull();
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-comment-submit'));
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+      expect(httpClient.post).toHaveBeenCalledWith(
+        `v1/todos/${TODO_ID}/comments`,
+        expect.objectContaining({
+          items: contents.map((content) => expect.objectContaining({ content })),
+        }),
+      );
+    });
+  });
+
   describe('댓글 초안', () => {
     setupFakeTimersPerTest({ advanceTimers: true });
+
+    it('고치다 만 댓글이 그사이 다른 곳에서 바뀌었으면 낡은 초안을 버리고 새 글과 까닭을 보인다', async () => {
+      // Given
+      const draftStorage = createMemorySyncStorage();
+      const editableComment = { ...COMMENT_DTO, viewer: { ...COMMENT_DTO.viewer, canEdit: true } };
+      const toThreadItems = (comment: typeof COMMENT_DTO) => [
+        {
+          comment,
+          previewReply: null,
+          replySummary: { totalCount: 0, hiddenCount: 0, participantAuthors: [] },
+        },
+      ];
+      const startEditing = () =>
+        fireEvent(screen.getByTestId(`todo-comment-body-${COMMENT_ID}`), 'accessibilityAction', {
+          nativeEvent: { actionName: 'edit' },
+        });
+      const { unmount } = await renderTodoDetail({
+        draftStorage,
+        threadItems: toThreadItems(editableComment),
+      });
+      await startEditing();
+      await fireEvent.changeText(screen.getByTestId('todo-comment-input-0'), '고치다 만 글');
+      await act(() => jest.advanceTimersByTimeAsync(DRAFT_SAVE_DELAY_MS));
+      await unmount();
+
+      // When
+      await renderTodoDetail({
+        draftStorage,
+        threadItems: toThreadItems({
+          ...editableComment,
+          content: '다른 기기에서 고친 글',
+          isEdited: true,
+          editedAt: '2026-08-15T10:00:00.000Z',
+        }),
+      });
+      await startEditing();
+
+      // Then
+      expect(
+        await screen.findByText('댓글이 다른 곳에서 수정되어 저장하지 않은 내용은 삭제했어요'),
+      ).toBeOnTheScreen();
+      expect(screen.getByTestId('todo-comment-input-0').props.value).toBe('다른 기기에서 고친 글');
+    });
 
     it('새 댓글을 쓰다 화면을 떠난 뒤 앱을 다시 열어 같은 할 일을 열면 쓰던 글이 입력창에 돌아온다', async () => {
       // Given
@@ -358,6 +451,40 @@ describe('TodoDetailRoute', () => {
         expect(screen.getByTestId('todo-comment-input-0').props.value).toBe('쓰다 만 댓글'),
       );
       await waitFor(() => expect(screen.getByTestId('todo-comment-submit')).toBeEnabled());
+    });
+  });
+
+  describe('답글 대상이 사라진 때', () => {
+    it('답을 쓰는 사이 그 댓글이 지워지면 까닭을 알리고 쓴 글을 새 댓글로 남긴다', async () => {
+      // Given
+      const { httpClient } = await renderTodoDetail();
+      httpClient.post.mockResolvedValue(
+        fail(createApiError(ErrorCode.TODO_0833, { message: '삭제된 댓글' })),
+      );
+      await fireEvent.press(screen.getByTestId(`todo-comment-reply-${COMMENT_ID}`));
+      await screen.findByTestId('todo-comment-composer-target');
+      await fireEvent.changeText(screen.getByTestId('todo-comment-input-0'), '힘내!');
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-comment-submit'));
+
+      // Then
+      expect(
+        await screen.findByText('답글을 달 댓글이 삭제됐어요. 쓴 글은 새 댓글로 남겨뒀어요'),
+      ).toBeOnTheScreen();
+      await waitFor(() => expect(screen.queryByTestId('todo-comment-composer-target')).toBeNull());
+      expect(screen.queryByTestId(`todo-comment-body-${COMMENT_ID}`)).toBeNull();
+      expect(screen.getByTestId('todo-comment-input-0').props.value).toBe('힘내!');
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-comment-submit'));
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(2));
+      expect(httpClient.post).toHaveBeenLastCalledWith(`v1/todos/${TODO_ID}/comments`, {
+        parentId: null,
+        items: [expect.objectContaining({ content: '힘내!' })],
+      });
     });
   });
 
@@ -883,44 +1010,40 @@ describe('TodoDetailRoute', () => {
   });
 
   describe('댓글 삭제', () => {
-    // ⋯ 메뉴는 누른 칸과 그려진 자리를 재야 열리고 눌린다
-    setupViewMeasurePerTest({ measure: [0, 0, 32, 24, 300, 200] });
-
     async function confirmDeleteWhileRequestIsOpen() {
       const { httpClient } = await renderTodoDetail();
       const removal = Promise.withResolvers<Awaited<ReturnType<HttpClient['delete']>>>();
       httpClient.delete.mockReturnValueOnce(removal.promise);
-      await fireEvent.press(screen.getByTestId(`todo-comment-more-${COMMENT_ID}`));
+      // ⋯의 누름은 시트에서 하나를 골라야 끝난다. 여기서 기다리면 고를 수 없고, 고르는 `act` 안에서 함께 기다린다
+      let openMenu: Promise<void> = Promise.resolve();
+      await act(async () => {
+        openMenu = fireEvent.press(screen.getByTestId(`todo-comment-more-${COMMENT_ID}`));
+      });
       const deleteItem = await screen.findByTestId('todo-comment-delete');
-      await layoutOpenMenu({ x: 0, y: 240, width: 200, height: 160 });
-      await fireEvent.press(deleteItem);
+      await act(async () => {
+        await fireEvent.press(deleteItem);
+        await openMenu;
+      });
       await screen.findByText('댓글을 삭제할까요?');
       const confirm = screen.getAllByRole('button', { name: '삭제' }).at(-1);
       if (confirm == null) {
         throw new Error('확인 버튼이 없습니다');
       }
-      // 확인 누름은 요청이 끝나야 풀린다. 그리기만 마치고 약속은 쥔다
-      let confirmPress: Promise<void> = Promise.resolve();
-      await act(async () => {
-        confirmPress = fireEvent.press(confirm);
-      });
+      await fireEvent.press(confirm);
       await act(deliverQueryNotifications);
 
-      return { httpClient, removal, confirmPress: () => confirmPress };
+      return { removal };
     }
 
     it('요청 중 행이 빠졌다가 실패하면 댓글을 되돌리고 확인 시트를 남긴다', async () => {
       // Given
-      const { removal, confirmPress } = await confirmDeleteWhileRequestIsOpen();
+      const { removal } = await confirmDeleteWhileRequestIsOpen();
       // 기기처럼 응답보다 낙관적 갱신이 먼저 그려져 행이 빠져도 확인 시트는 진행 중으로 남는다
       expect(screen.queryByText('오늘도 화이팅!')).toBeNull();
       expect(screen.getByText('댓글을 삭제할까요?')).toBeOnTheScreen();
 
       // When
-      await act(async () => {
-        removal.reject(new NetworkError());
-        await confirmPress();
-      });
+      await act(async () => removal.reject(new NetworkError()));
       await act(deliverQueryNotifications);
 
       // Then
@@ -932,10 +1055,10 @@ describe('TodoDetailRoute', () => {
 
     it('이미 지워진 댓글이면 지운 것과 같아 행을 뺀 채 확인 시트를 닫는다', async () => {
       // Given
-      const { removal, confirmPress } = await confirmDeleteWhileRequestIsOpen();
+      const { removal } = await confirmDeleteWhileRequestIsOpen();
 
       // When
-      await act(async () => {
+      await act(async () =>
         removal.resolve(
           fail(
             createApiError(ErrorCode.TODO_0833, {
@@ -943,14 +1066,64 @@ describe('TodoDetailRoute', () => {
               status: HttpStatus.NOT_FOUND,
             }),
           ),
-        );
-        await confirmPress();
-      });
+        ),
+      );
       await act(deliverQueryNotifications);
 
       // Then
       expect(screen.queryByText('댓글을 삭제할까요?')).toBeNull();
       expect(screen.queryByText('오늘도 화이팅!')).toBeNull();
+    });
+  });
+
+  describe('댓글 두 번 누르기', () => {
+    // 하트가 날 길은 누른 자리와 단추의 자리를 재서 정한다
+    setupViewMeasurePerTest({ measureInWindow: [0, 0, 320, 640] });
+
+    const doubleTapBody = () =>
+      act(async () =>
+        fireGestureHandler(getByGestureTestId(`todo-comment-double-tap-${COMMENT_ID}`), [
+          { state: State.BEGAN, x: 40, y: 10 },
+          { state: State.ACTIVE, x: 40, y: 10 },
+          { state: State.END, x: 40, y: 10 },
+        ]),
+      );
+
+    it('좋아요를 켜고, 이미 켠 글을 다시 두 번 눌러도 끄거나 또 보내지 않는다', async () => {
+      // Given
+      const { httpClient } = await renderTodoDetail();
+      httpClient.put.mockResolvedValue(ok({ commentId: COMMENT_ID, isLiked: true, likeCount: 1 }));
+      const heart = () => screen.getByTestId(`todo-comment-like-${COMMENT_ID}`);
+
+      // When
+      await doubleTapBody();
+      await waitFor(() => expect(heart()).toBeSelected());
+      await doubleTapBody();
+
+      // Then
+      expect(heart()).toBeSelected();
+      expect(httpClient.put).toHaveBeenCalledTimes(1);
+      expect(httpClient.delete).not.toHaveBeenCalled();
+    });
+
+    it('하트는 화면에 하나만 날고, 나는 동안 앱을 벗어나면 캔버스가 바로 없어진다', async () => {
+      // Given
+      const appLifecycle = createAppLifecycleGatewayStub();
+      const { httpClient } = await renderTodoDetail({ appLifecycle });
+      httpClient.put.mockResolvedValue(ok({ commentId: COMMENT_ID, isLiked: true, likeCount: 1 }));
+
+      // When
+      await doubleTapBody();
+      await doubleTapBody();
+
+      // Then
+      expect(await screen.findAllByTestId('todo-comment-heart-flight', HIDDEN)).toHaveLength(1);
+
+      // When
+      await act(async () => appLifecycle.emit('background'));
+
+      // Then
+      expect(screen.queryByTestId('todo-comment-heart-flight', HIDDEN)).toBeNull();
     });
   });
 

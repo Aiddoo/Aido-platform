@@ -335,14 +335,8 @@ const ALLOWED_LOCAL_ONLY_FILES = {
     '해와 달 카드만 쓴다. 달의 위상을 받은 값만으로 그리는 스스로 완결된 그림이다',
   'src/features/engagement/comment/components/todo-comment-thread-list.tsx':
     '상세 칸(todo-comment-pane)만 쓴다. 칸은 세션·경계·작성 바 조립이고 이 파일은 목록·정렬·묶음·답글·키보드 스크롤이라, 합치면 한 파일이 1,000줄을 넘어 위에서 아래로 읽히지 않는다',
-  'src/features/engagement/comment/components/todo-comment-item.tsx':
-    '묶음 목록만 쓴다. 댓글·답글 두 단이 함께 쓰는 행(연결선·본문·메뉴·하트·스크린리더 동작)이라 목록에 합치면 한 파일이 1,500줄을 넘는다',
-  'src/features/engagement/comment/components/todo-comment-heart-burst.tsx':
-    '댓글 행만 쓴다. shared value와 animated style만으로 도는 스스로 완결된 그리기 부품이다(docs/todo-comments.md의 더블탭 하트)',
   'src/features/planning/todo/components/calendar/calendar-title-bar.tsx':
     '피드 달력만 쓴다. 가장 긴 제목을 그리기 전에 재어 한 줄·두 줄 배치를 정하는 측정 부품이라, 쪽 넘김·칸을 가진 달력에 합치면 한 파일이 800줄에 가깝고 두 가지 일이 섞인다',
-  'src/features/planning/todo/components/todo-detail-schedule.tsx':
-    '할 일 상세 요약(engagement/comment)만 쓴다. 할 일의 view-model(시간·기간·반복 문구)로 그리는 조각이라 그 기능 파일로 옮기면 다른 기능의 utils를 import하게 된다',
   'src/features/notification/components/todo-time-push-notice.tsx':
     '할 일 작성 칩(planning/composer)만 쓴다. 알림 권한 조회와 권한 단계(usePushPermissionAction)로 그리는 조각이라 그 기능 파일로 옮기면 작성기가 알림 기능의 권한 조회·단계를 직접 갖게 된다',
   'src/features/planning/todo/components/todo-schedule-summary.tsx':

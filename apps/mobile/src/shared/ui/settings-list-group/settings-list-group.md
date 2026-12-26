@@ -93,22 +93,25 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 
 `ListGroup.Item` props와 같아요(`onPress`, `testID` 등). `disabled` 대신 `isDisabled`를 써요.
 
-| Prop          | Type        | Default | Description                                                                                                                                      |
-| ------------- | ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `label`       | `string`    | -       | 항목 제목                                                                                                                                        |
-| `description` | `string`    | -       | 제목 아래 보조 설명                                                                                                                              |
-| `icon`        | `ReactNode` | -       | 앞 아이콘. 메뉴는 `<SettingsListGroup.Icon Icon={XDuoIcon} />`(바탕 없는 듀오톤 아이콘 24, 글꼴 배율을 따른다). 선은 `foreground`, 면은 주황이다 |
-| `value`       | `ReactNode` | -       | 화살표 앞에 두는 현재 값                                                                                                                         |
-| `right`       | `ReactNode` | 화살표  | 오른쪽 전체를 바꿀 때. `value`와 함께 주지 못한다                                                                                                |
-| `isSelected`  | `boolean`   | `false` | 넓은 화면의 선택 표시                                                                                                                            |
-| `isDisabled`  | `boolean`   | `false` | 누를 수 없음                                                                                                                                     |
+| Prop          | Type                    | Default     | Description                                                                                                                                      |
+| ------------- | ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `label`       | `string`                | -           | 항목 제목                                                                                                                                        |
+| `description` | `string`                | -           | 제목 아래 보조 설명                                                                                                                              |
+| `hasArrow`    | `boolean`               | `true`      | 오른쪽 화살표. 다른 화면이나 시트로 가지 않고 바로 일하는 행은 끈다. `right`와 함께 주지 못한다                                                  |
+| `tone`        | `'default' \| 'danger'` | `'default'` | 이름 색. 지우거나 막는 행만 `danger`이고 앞 아이콘에도 같은 값을 준다(`<SettingsListGroup.Icon tone="danger" />`)                                |
+| `icon`        | `ReactNode`             | -           | 앞 아이콘. 메뉴는 `<SettingsListGroup.Icon Icon={XDuoIcon} />`(바탕 없는 듀오톤 아이콘 24, 글꼴 배율을 따른다). 선은 `foreground`, 면은 주황이다 |
+| `value`       | `ReactNode`             | -           | 화살표 앞에 두는 현재 값                                                                                                                         |
+| `right`       | `ReactNode`             | 화살표      | 오른쪽 전체를 바꿀 때. `value`와 함께 주지 못한다                                                                                                |
+| `isSelected`  | `boolean`               | `false`     | 넓은 화면의 선택 표시                                                                                                                            |
+| `isDisabled`  | `boolean`               | `false`     | 누를 수 없음                                                                                                                                     |
 
 ### SettingsListGroup.Item.Loading
 
-| Prop               | Type      | Default | Description             |
-| ------------------ | --------- | ------- | ----------------------- |
-| `descriptionLines` | `number`  | `0`     | 보조 설명 줄 수         |
-| `hasValue`         | `boolean` | `false` | 현재 값 자리까지 잡을지 |
+| Prop               | Type        | Default | Description             |
+| ------------------ | ----------- | ------- | ----------------------- |
+| `icon`             | `ReactNode` | -       | 앞 아이콘 자리          |
+| `descriptionLines` | `number`    | `0`     | 보조 설명 줄 수         |
+| `hasValue`         | `boolean`   | `false` | 현재 값 자리까지 잡을지 |
 
 ### SettingsListGroup.Toggle
 
