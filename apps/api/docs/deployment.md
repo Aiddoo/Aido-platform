@@ -139,7 +139,7 @@ OLD_SHA=<옛 SHA> TARGET=<옛 SHA의 job schema>; cd ~/apps/Aido-platform && ( f
 | [저널 크기](../../../scripts/ops/host/journald.conf)                            | `/etc/systemd/journald.conf.d/aido.conf`         | `sudo systemctl restart systemd-journald`           |
 | [SSH](../../../scripts/ops/host/sshd.conf)                                      | `/etc/ssh/sshd_config.d/10-aido.conf`            | `sudo sshd -t && sudo systemctl reload ssh`         |
 
-- Nginx를 처음 설치할 때는 살아 있는 슬롯 파일을 먼저 만든다: `echo 'server 127.0.0.1:8080;' | sudo tee /etc/nginx/aido-api-upstream.inc`. 이후에는 배포 스크립트만 이 파일을 쓴다. 인증서는 certbot(`certbot.timer`, nginx 플러그인)이 갱신한다. Nginx 설정을 바꾼 뒤에는 `sudo certbot renew --dry-run`으로 갱신이 되는지 본다.
+- Nginx를 처음 설치할 때는 살아 있는 슬롯 파일을 먼저 만든다: `echo 'server 127.0.0.1:8080;' | sudo tee /etc/nginx/aido-api-upstream.inc`. 이후에는 배포 스크립트만 이 파일을 쓴다. 인증서는 certbot(`certbot.timer`, nginx 플러그인)이 갱신한다. Nginx 설정을 바꾼 뒤에는 `sudo certbot renew --dry-run`으로 갱신이 되는지 본다. 바꾸기 전 파일을 `~/backups/nginx/`에 복사해 두고, 문제가 생기면 그 파일로 되돌려 다시 읽힌다.
 - OS 보안 패치는 `unattended-upgrades`가 매일 적용하고, 재부팅이 필요한 패치는 05:00 KST(20:00 UTC)에 스스로 재부팅한다. 재부팅은 1분 안팎 멈추고 컨테이너는 `restart: unless-stopped`로 다시 뜬다. 멈춘 동안의 리마인더는 sweep이 따라잡는다([Job과 종료](#job과-종료)).
 - 메모리를 비우는 cron을 두지 않는다. `free`의 buff/cache는 커널이 필요할 때 내주는 캐시다. 상한은 컨테이너 memory 512M과 Node heap 384MiB가 정한다.
 - 재부팅 뒤 확인: `docker ps`(healthy), 살아 있는 슬롯의 `/health`, 5분 안에 큐 작업이 completed로 쌓이는지, `free -m`(스왑).
