@@ -1,12 +1,12 @@
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
+import { useShownHeaderHeight } from '@src/shared/hooks/use-shown-header-height';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Text } from '@src/shared/ui';
 import { formatTodoCount } from '@src/shared/utils/number-format';
 import { clamp } from 'es-toolkit';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { ComponentProps } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { match, P } from 'ts-pattern';
@@ -49,7 +49,7 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
   const dateFormat = useDateFormatContext();
   const { width } = useAppWindow();
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
+  const headerHeight = useShownHeaderHeight();
   const fontScaleRatio = useFontScaleRatio();
   const formatFriendDay = useFormatFriendDay();
   const isFriend = friendId != null;

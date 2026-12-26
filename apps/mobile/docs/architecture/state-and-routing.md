@@ -107,7 +107,7 @@ Expo Router 권장 방식을 따른다. 라우터 교체는 route 전체를 바�
 - 탭 그룹은 `(todos)`·`(me)`이고 여러 탭에서 여는 화면은 shared routes `(me,todos)`에 한 번 둔다. 탭 안에서 연 화면은 누른 탭에 쌓이므로 호출부는 그룹 없는 경로로 연다. 구조, 링크·푸시가 어느 탭에 열리는지, 화면 더하는 법은 [아래](#탭과-함께-쓰는-화면)에 있다.
 - 조건이 있는 화면은 `Stack.Protected guard`로 막는다(인증 게이트, 푸시 온보딩, 관리자 화면).
 - 녹음(`voice-notes`) 스택은 `slide_from_bottom`이고 녹음을 실수로 잃지 않게 `gestureEnabled: false`다. 시스템 모달은 토스트·한도 안내를 가려 쓰지 않는다.
-- `@react-navigation/*`를 직접 import하지 않는다. 테마와 `useHeaderHeight`도 `expo-router`·`expo-router/react-navigation`에서 가져온다.
+- `@react-navigation/*`를 직접 import하지 않는다. 테마와 `useHeaderHeight`도 `expo-router`·`expo-router/react-navigation`에서 가져온다. 화면 배치에는 Android가 배치 전에 알리는 0을 넘기는 `useShownHeaderHeight`를 쓴다.
 - 플랫폼 분기는 컴포넌트·스크린의 UI 모양에서만 `process.env.EXPO_OS`로 한다. `Platform.OS`는 lint가 막고, service·model·utils에는 플랫폼 분기를 두지 않는다.
 
 ### 탭과 함께 쓰는 화면

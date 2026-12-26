@@ -1,9 +1,9 @@
 import { useDeviceTraits } from '@src/bootstrap/providers/di-context';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
+import { useShownHeaderHeight } from '@src/shared/hooks/use-shown-header-height';
 import { AUTOMATIC_SCROLL_EDGES, Box, StyledSafeAreaView } from '@src/shared/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { type PropsWithChildren } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,7 +38,7 @@ export function WeatherScrollView({
 }: WeatherScrollViewProps) {
   const queryClient = useQueryClient();
   const { hasSystemScrollEdgeEffect } = useDeviceTraits();
-  const headerHeight = useHeaderHeight();
+  const headerHeight = useShownHeaderHeight();
   const insets = useSafeAreaInsets();
   const [isRefreshing, refresh] = useRefresh(() => refreshWeather(queryClient));
 
@@ -72,7 +72,7 @@ export function WeatherScrollView({
 /** 헤더 아래부터 홈 인디케이터 위까지 보이는 높이를 채워 안내가 그 가운데에 놓인다. 당겨서 새로고침은 그대로 쓴다 */
 function WeatherScrollViewStatus({ children }: PropsWithChildren) {
   const window = useAppWindow();
-  const headerHeight = useHeaderHeight();
+  const headerHeight = useShownHeaderHeight();
   const insets = useSafeAreaInsets();
 
   return (
