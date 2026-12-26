@@ -181,13 +181,11 @@ interface SettingsListGroupToggleProps extends Omit<
   label: string;
   /** 글자, 또는 상태에 따라 글자를 고르는 컴포넌트(설명 글자 모양 안에 그려진다) */
   description?: ReactNode;
-  icon?: ReactNode;
 }
 
 function SettingsListGroupToggle({
   label,
   description,
-  icon,
   className,
   ...props
 }: SettingsListGroupToggleProps) {
@@ -203,7 +201,6 @@ function SettingsListGroupToggle({
       accessibilityState={{ checked: props.isSelected, disabled: props.isDisabled }}
       {...props}
     >
-      {icon}
       <Box className="flex-1">
         <Text size="b2" weight="semibold">
           {label}

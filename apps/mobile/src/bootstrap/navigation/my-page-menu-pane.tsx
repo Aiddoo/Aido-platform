@@ -1,4 +1,4 @@
-import { AppVersionCheck } from '@src/features/app-config/app-version/components/app-version-check';
+import { AppVersionMenuRow } from '@src/features/app-config/app-version/components/app-version-menu-row';
 import { WhatsNewMenuRow } from '@src/features/app-config/whats-new/components/whats-new-menu-row';
 import { AccessTierChip } from '@src/features/billing/subscription/components/access-tier-chip';
 import { PlanSummary } from '@src/features/billing/subscription/components/plan-summary';
@@ -201,9 +201,9 @@ export function MyPageMenuPane() {
               label={t('mypage.items.terms')}
               pathname="/settings/terms"
             />
+            <SettingsListGroup.Separator />
+            <AppVersionMenuRow />
           </SettingsListGroup>
-
-          <AppVersionCheck />
         </VStack>
 
         <Spacing size={32} />

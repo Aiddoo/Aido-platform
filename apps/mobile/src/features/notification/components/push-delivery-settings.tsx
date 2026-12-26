@@ -4,7 +4,7 @@ import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/
 import { formatHourLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTranslation } from '@src/shared/i18n';
-import { BellDuoIcon, MoonDuoIcon, ReportDuoIcon, SettingsListGroup } from '@src/shared/ui';
+import { SettingsListGroup } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 
@@ -40,7 +40,6 @@ export function PushDeliverySettings(props: PushDeliverySettingsProps) {
   return (
     <SettingsListGroup {...props}>
       <SettingsListGroup.Toggle
-        icon={<SettingsListGroup.Icon Icon={BellDuoIcon} />}
         label={t('settings.pushLabel')}
         description={t('settings.pushDescription')}
         isSelected={preference.pushEnabled}
@@ -50,7 +49,6 @@ export function PushDeliverySettings(props: PushDeliverySettingsProps) {
       />
       <SettingsListGroup.Separator />
       <SettingsListGroup.Toggle
-        icon={<SettingsListGroup.Icon Icon={MoonDuoIcon} />}
         label={t('settings.nightPushLabel')}
         description={
           preference.pushEnabled
@@ -74,7 +72,6 @@ export function PushDeliverySettings(props: PushDeliverySettingsProps) {
       />
       <SettingsListGroup.Separator />
       <SettingsListGroup.Toggle
-        icon={<SettingsListGroup.Icon Icon={ReportDuoIcon} />}
         label={t('settings.aiPushLabel')}
         description={
           preference.pushEnabled

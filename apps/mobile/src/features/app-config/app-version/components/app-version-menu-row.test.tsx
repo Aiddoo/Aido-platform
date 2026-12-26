@@ -12,7 +12,7 @@ import { renderScreen } from '@src/testing/render';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import { AppVersionCheck } from './app-version-check';
+import { AppVersionMenuRow } from './app-version-menu-row';
 
 const ENABLED_RESPONSE = {
   enabled: true,
@@ -20,7 +20,7 @@ const ENABLED_RESPONSE = {
   android: { latestVersion: '1.15.0' },
 };
 
-async function renderCheck({
+async function renderMenuRow({
   jsonFetcher,
   currentVersion = '1.14.0',
   openListing = async () => {},
@@ -33,7 +33,7 @@ async function renderCheck({
   listing.openListing.mockImplementation(openListing);
   const errorReporter = createErrorReporterStub();
   const analytics = createAnalyticsStub();
-  const view = await renderScreen(<AppVersionCheck />, {
+  const view = await renderScreen(<AppVersionMenuRow />, {
     di: createTestDi({
       ports: {
         jsonFetcher,
@@ -54,7 +54,7 @@ async function renderCheck({
   return { listing, errorReporter, analytics, unmount: view.unmount };
 }
 
-describe('AppVersionCheck', () => {
+describe('AppVersionMenuRow', () => {
   afterEach(() => {
     onlineManager.setOnline(true);
   });
@@ -63,7 +63,7 @@ describe('AppVersionCheck', () => {
     // Given
     const jsonFetcher = createJsonFetcherStub();
     jsonFetcher.get.mockRejectedValue(new ServerError(500));
-    const { listing, errorReporter } = await renderCheck({ jsonFetcher });
+    const { listing, errorReporter } = await renderMenuRow({ jsonFetcher });
 
     // When
     await fireEvent.press(screen.getByText('버전 정보'));
@@ -79,7 +79,7 @@ describe('AppVersionCheck', () => {
     // Given
     const jsonFetcher = createJsonFetcherStub();
     jsonFetcher.get.mockResolvedValue({ enabled: false });
-    const { listing, errorReporter } = await renderCheck({ jsonFetcher });
+    const { listing, errorReporter } = await renderMenuRow({ jsonFetcher });
 
     // When
     await fireEvent.press(screen.getByText('버전 정보'));
@@ -96,7 +96,7 @@ describe('AppVersionCheck', () => {
     onlineManager.setOnline(false);
     const jsonFetcher = createJsonFetcherStub();
     jsonFetcher.get.mockResolvedValue(ENABLED_RESPONSE);
-    const { listing } = await renderCheck({ jsonFetcher });
+    const { listing } = await renderMenuRow({ jsonFetcher });
 
     // When
     await fireEvent.press(screen.getByText('버전 정보'));
@@ -114,7 +114,7 @@ describe('AppVersionCheck', () => {
     // Given
     const jsonFetcher = createJsonFetcherStub();
     jsonFetcher.get.mockResolvedValue(ENABLED_RESPONSE);
-    const { listing } = await renderCheck({ jsonFetcher });
+    const { listing } = await renderMenuRow({ jsonFetcher });
 
     // When
     await fireEvent.press(screen.getByText('버전 정보'));
@@ -128,7 +128,7 @@ describe('AppVersionCheck', () => {
     // Given
     const jsonFetcher = createJsonFetcherStub();
     jsonFetcher.get.mockResolvedValue(ENABLED_RESPONSE);
-    const { errorReporter } = await renderCheck({
+    const { errorReporter } = await renderMenuRow({
       jsonFetcher,
       openListing: () => Promise.reject(new Error('스토어 없음')),
     });
@@ -145,7 +145,7 @@ describe('AppVersionCheck', () => {
     // Given
     const jsonFetcher = createJsonFetcherStub();
     jsonFetcher.get.mockResolvedValue(ENABLED_RESPONSE);
-    const { listing, analytics } = await renderCheck({ jsonFetcher });
+    const { listing, analytics } = await renderMenuRow({ jsonFetcher });
 
     // When
     await fireEvent.press(screen.getByText('버전 정보'));
@@ -166,7 +166,7 @@ describe('AppVersionCheck', () => {
     // Given
     const jsonFetcher = createJsonFetcherStub();
     jsonFetcher.get.mockResolvedValue(ENABLED_RESPONSE);
-    const { listing, analytics } = await renderCheck({ jsonFetcher, currentVersion });
+    const { listing, analytics } = await renderMenuRow({ jsonFetcher, currentVersion });
 
     // When
     await fireEvent.press(screen.getByText('버전 정보'));
@@ -182,7 +182,7 @@ describe('AppVersionCheck', () => {
     const jsonFetcher = createJsonFetcherStub();
     jsonFetcher.get.mockResolvedValue(ENABLED_RESPONSE);
     const opening = Promise.withResolvers<void>();
-    const { listing, analytics, unmount } = await renderCheck({
+    const { listing, analytics, unmount } = await renderMenuRow({
       jsonFetcher,
       openListing: () => opening.promise,
     });
@@ -203,7 +203,7 @@ describe('AppVersionCheck', () => {
     // Given
     const jsonFetcher = createJsonFetcherStub();
     jsonFetcher.get.mockResolvedValue(ENABLED_RESPONSE);
-    const { listing } = await renderCheck({ jsonFetcher, currentVersion: '1.15.0' });
+    const { listing } = await renderMenuRow({ jsonFetcher, currentVersion: '1.15.0' });
 
     // When
     await fireEvent.press(screen.getByText('버전 정보'));

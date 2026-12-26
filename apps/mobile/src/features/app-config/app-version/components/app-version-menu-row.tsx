@@ -2,8 +2,12 @@ import { useApplicationMetadata } from '@src/bootstrap/providers/di-context';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { ListRow, HStack, SettingsListGroup, Text, useConfirmBottomSheet } from '@src/shared/ui';
-import { useAppToast } from '@src/shared/ui';
+import {
+  DeviceDuoIcon,
+  SettingsListGroup,
+  useAppToast,
+  useConfirmBottomSheet,
+} from '@src/shared/ui';
 import { onlineManager, useMutation, useQuery } from '@tanstack/react-query';
 import { Spinner } from 'heroui-native';
 import type { ComponentProps } from 'react';
@@ -13,9 +17,13 @@ import { AppVersionPolicy } from '../domains/app-version.model';
 import { useOpenStoreListingMutationOptions } from '../queries/app-version.mutations';
 import { useGetAppVersionQueryOptions } from '../queries/app-version.queries';
 
-type AppVersionCheckProps = Omit<ComponentProps<typeof SettingsListGroup>, 'children'>;
+type AppVersionMenuRowProps = Omit<
+  ComponentProps<typeof SettingsListGroup.Item>,
+  'icon' | 'label' | 'value' | 'right' | 'isDisabled' | 'onPress'
+>;
 
-export function AppVersionCheck(props: AppVersionCheckProps) {
+/** 새 버전이 있으면 스토어를 열고, 이미 최신이면 그렇다고 알린다 */
+export function AppVersionMenuRow(props: AppVersionMenuRowProps) {
   const { t } = useTranslation(['appVersion', 'common']);
   const applicationMetadata = useApplicationMetadata();
   const toast = useAppToast();
@@ -59,27 +67,22 @@ export function AppVersionCheck(props: AppVersionCheckProps) {
       .exhaustive();
   });
 
-  if (!installation) {
-    return null;
-  }
-
   return (
-    <SettingsListGroup label={t('section')} {...props}>
-      <SettingsListGroup.Item
-        label={t('item')}
-        accessibilityHint={t('itemHint')}
-        accessibilityState={{ busy: query.isFetching }}
-        onPress={handlePress}
-        isDisabled={query.isFetching}
-        right={
-          <HStack align="center" gap={8}>
-            <Text size="b3" color="muted" numberOfLines={1}>
-              {installation.currentVersion}
-            </Text>
-            {query.isFetching ? <Spinner size="sm" color={spinnerColor} /> : <ListRow.Arrow />}
-          </HStack>
-        }
-      />
-    </SettingsListGroup>
+    <SettingsListGroup.Item
+      icon={<SettingsListGroup.Icon Icon={DeviceDuoIcon} />}
+      label={t('item')}
+      accessibilityHint={t('itemHint')}
+      accessibilityState={{ busy: query.isFetching }}
+      isDisabled={query.isFetching}
+      value={
+        query.isFetching ? (
+          <Spinner size="sm" color={spinnerColor} />
+        ) : (
+          <SettingsListGroup.Value>{installation?.currentVersion}</SettingsListGroup.Value>
+        )
+      }
+      onPress={handlePress}
+      {...props}
+    />
   );
 }
