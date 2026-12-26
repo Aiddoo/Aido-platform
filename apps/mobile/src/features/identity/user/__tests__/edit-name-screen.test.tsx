@@ -149,6 +149,27 @@ describe('EditNameScreen', () => {
     expect(httpClient.patch).toHaveBeenCalledWith('v1/auth/profile', { name: '새이름' });
   });
 
+  it('저장하는 동안 버튼은 잠긴 색으로 바뀌지 않고 저장 중임을 보인다', async () => {
+    // Given
+    const pending = createPendingResponse(ok(createUpdateProfileDto({ name: '새이름' })));
+    httpClient.patch.mockReturnValue(pending.response);
+    await renderEditName(httpClient);
+    await typeName('새이름');
+    await waitFor(() => expect(screen.getByTestId('edit-name-submit')).toBeEnabled());
+
+    // When
+    await fireEvent.press(screen.getByTestId('edit-name-submit'));
+    await act(async () => {
+      await deliverQueryNotifications();
+    });
+
+    // Then
+    expect(screen.getByTestId('edit-name-submit')).toBeBusy();
+    await act(async () => {
+      pending.settle();
+    });
+  });
+
   it('돌아갈 화면이 없으면 저장한 뒤 프로필 설정으로 간다', async () => {
     // Given
     jest.mocked(router.canGoBack).mockReturnValue(false);
