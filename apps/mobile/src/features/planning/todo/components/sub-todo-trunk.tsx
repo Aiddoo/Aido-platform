@@ -5,8 +5,8 @@ import type { ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 
+import { SUB_TODO_THREAD } from '../constants/todo-row.constants';
 import type { Todo } from '../domains/todo.model';
-import { SUB_TODO_THREAD } from '../utils/todo-row.geometry';
 
 /** 실이 하위 줄의 높이와 함께 옅어지고 짙어진다. 처음부터 펼친 줄은 움직임 없이 그린다 */
 const TRUNK_FADE = {

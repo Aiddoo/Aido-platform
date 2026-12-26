@@ -2,7 +2,7 @@ import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { ListRow, type ListRowProps, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { range } from 'es-toolkit';
+import { compact, range } from 'es-toolkit';
 import { Skeleton, useThemeColor } from 'heroui-native';
 import type { ReactNode } from 'react';
 import { ScrollView, type ScrollViewProps } from 'react-native';
@@ -41,8 +41,9 @@ export function UserList({ children, ...props }: ScrollViewProps) {
 
 interface UserListItemProps extends Omit<ListRowProps, 'left' | 'contents' | 'right'> {
   displayName: string;
+  /** 이름 아래 줄. 사용자 태그도 있으면 태그 뒤에 이어 쓴다 */
   subtitle?: string;
-  /** 이름 아래 줄을 사용자 태그로 채운다. 해시태그 모양은 이 행이 맞춘다 */
+  /** 이름 아래 줄에 쓸 사용자 태그. 해시태그 모양은 이 행이 맞춘다 */
   userTag?: string;
   profileImage: string | null;
   /** 줄 끝의 버튼이나 표시. 좁거나 글자가 크면 이름이 잘리지 않게 이름 아래로 내려간다 */
@@ -59,14 +60,15 @@ function UserListItem({
   ...props
 }: UserListItemProps) {
   const isStacked = useShouldStackActions();
-  const subtitle = userTag == null ? subtitleText : formatUserHashtag(userTag);
+  const hashtag = userTag == null ? null : formatUserHashtag(userTag);
+  const subtitle = compact([hashtag, subtitleText]).join(' · ');
 
   return (
     <ListRow
       left={<UserAvatar alt={displayName} className="size-11" profileImage={profileImage} />}
       contents={
         <VStack gap={6}>
-          {subtitle == null ? (
+          {subtitle === '' ? (
             <ListRow.Texts
               type="1RowTypeA"
               top={displayName}

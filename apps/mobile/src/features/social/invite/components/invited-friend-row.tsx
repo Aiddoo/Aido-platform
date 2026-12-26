@@ -1,6 +1,5 @@
 import { INVITE_QUALIFICATION, REDEMPTION_REJECTION_REASON } from '@aido/api/vocabulary';
 import { UserList } from '@src/features/identity/user/components/user-list';
-import { formatUserHashtag } from '@src/features/identity/user/utils/user-tag.view-model';
 import { RemindNudgeButton } from '@src/features/social/nudge/components/remind-nudge-button';
 import { useExplainSentNudge } from '@src/features/social/nudge/hooks/use-explain-sent-nudge';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
@@ -64,12 +63,12 @@ export function InvitedFriendRow({
       }),
     )
     .exhaustive();
-  const hashtag = formatUserHashtag(friend.userTag);
 
   return (
     <UserList.Item
       displayName={friend.name ?? friend.userTag}
-      subtitle={status == null ? hashtag : `${hashtag} · ${status}`}
+      userTag={friend.userTag}
+      subtitle={status ?? undefined}
       profileImage={friend.profileImage}
       actions={match(InvitedFriendPolicy.getPawPrintState(friend))
         .with('stamped', () => <StampedMark />)

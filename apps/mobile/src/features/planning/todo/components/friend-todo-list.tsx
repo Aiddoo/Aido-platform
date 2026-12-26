@@ -1,7 +1,7 @@
 import type { Preference } from '@src/features/identity/preference/domains/preference.model';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
-import { getCategoryIcon } from '@src/features/planning/category/utils/category-icon.view-model';
+import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import {
   NudgeAvailabilityPolicy,
   type NudgeAvailabilityState,
@@ -33,6 +33,7 @@ import { compact } from 'es-toolkit';
 import { Link } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 
+import { SUB_TODO_THREAD, TODO_FIRST_LINE_HEIGHT_PT } from '../constants/todo-row.constants';
 import type { FriendTodo, FriendTodoCategoryGroup } from '../domains/friend-todo.model';
 import { type SubTodo, SubTodoPolicy } from '../domains/sub-todo.model';
 import { isFriendFeedUnavailableError } from '../domains/todo.error';
@@ -42,7 +43,6 @@ import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
 import { useOpenFriendTodoMenu } from '../hooks/use-open-friend-todo-menu';
 import { selectFriendTodoGroups, useGetFriendTodosQueryOptions } from '../queries/todo.queries';
 import { getCompletedTodoIds } from '../utils/todo-group.view-model';
-import { SUB_TODO_THREAD, TODO_FIRST_LINE_HEIGHT_PT } from '../utils/todo-row.geometry';
 import { getTodoRowLabel } from '../utils/todo-row.view-model';
 import { formatTodoTime } from '../utils/todo-time.view-model';
 import { SubTodoTrunk } from './sub-todo-trunk';
@@ -125,7 +125,7 @@ function GroupHeader({ group: { category, todos } }: { group: FriendTodoCategory
       style={{ minHeight: TODO_FIRST_LINE_HEIGHT_PT.md }}
     >
       <Box className="size-11 items-center justify-center">
-        <CategoryIcon icon={getCategoryIcon(category)} color={category.color} />
+        <CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />
       </Box>
       <Text size="b1" weight="bold" numberOfLines={1} className="shrink pl-1">
         {category.name}
