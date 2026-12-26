@@ -21,6 +21,7 @@ import { useIsPushReminderOff } from '@src/features/notification/hooks/use-is-pu
 import { useOpenPushOnboarding } from '@src/features/notification/hooks/use-open-push-onboarding';
 import { useHasPendingPushNotificationEntry } from '@src/features/notification/hooks/use-push-notification-entry';
 import { usePushOnboardingGuardState } from '@src/features/notification/hooks/use-push-onboarding-guard';
+import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { TodoImportEntryNotice } from '@src/features/planning/todo-import/components/todo-import-entry-notice';
 import { useIsTodoImportOffered } from '@src/features/planning/todo-import/hooks/use-is-todo-import-offered';
 import { AddTodoRequestEntry } from '@src/features/planning/todo/components/add-todo-request-entry';
@@ -92,7 +93,7 @@ import {
 import {
   useInfiniteQuery,
   usePrefetchQuery,
-  useQuery,
+  useQueries,
   useQueryClient,
 } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
@@ -243,7 +244,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowQuickVoiceHint }:
   const [isRefreshing, handleRefresh] = useRefreshMyFeed();
 
   const isPushOff = useIsPushReminderOff();
-  const { topGuide, isTopGuideDeciding, carryOverTodos, dismissCarryOver } = useTopGuide({
+  const { topGuide, isListPending, carryOverTodos, dismissCarryOver } = useTopGuide({
     isRefreshing,
   });
   const whatsNew = useFirstFeedGuides();
@@ -294,8 +295,8 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowQuickVoiceHint }:
 
           <QueryErrorBoundary resetKeys={[selectedDateKey]} fallback={TodoList.Error}>
             <Suspense fallback={<TodoList.Loading />}>
-              {/* 가입 첫 주에 시작 체크리스트를 띄울지 정하는 동안만 기다린다. 쓰던 사람은 처음부터 목록이다 */}
-              {isTopGuideDeciding ? (
+              {/* 목록이 읽을 것을 모두 받을 때까지 한 뼈대를 둔다. 먼저 바꾸면 멈춘 목록 자리에 뼈대가 처음부터 다시 나타나 그 사이가 빈다 */}
+              {isListPending ? (
                 <TodoList.Loading />
               ) : (
                 <TodoRevealProvider scrollRef={scrollRef}>
@@ -375,12 +376,18 @@ function useTopGuide({ isRefreshing }: { isRefreshing: boolean }) {
   const visitCount = useVisitCount();
   const { carryOverTodos, dismissCarryOver } = useCarryOverTodos();
   const { isVisible: isActivationVisible, isDeciding } = useActivationChecklist();
-  // 시작 체크리스트를 띄울지 정하는 동안에도 할 일을 함께 받아 둘이 같은 순간에 뜬다
-  const { isSuccess: hasTodos } = useQuery(
-    useGetTodosByDateQueryOptions({ date: selectedDateKey }),
-  );
-  // 할 일 줄이 읽는 시간 표기도 함께 받아 할 일 뒤에 이어 기다리지 않는다
-  usePrefetchQuery(useGetPreferenceQueryOptions());
+  // 시작 체크리스트를 띄울지 정하는 동안 목록이 읽을 것을 모두 함께 받아 이어 기다리지 않고 같은 순간에 뜬다
+  const { hasTodos, isListLoading } = useQueries({
+    queries: [
+      useGetTodosByDateQueryOptions({ date: selectedDateKey }),
+      useGetTodoCategoriesQueryOptions(),
+      useGetPreferenceQueryOptions(),
+    ],
+    combine: (results) => ({
+      hasTodos: results[0].isSuccess,
+      isListLoading: results.some(({ isLoading }) => isLoading),
+    }),
+  });
 
   const guide = getTopFeedGuide({
     hasCarryOverTodos: 0 < carryOverTodos.length,
@@ -394,7 +401,7 @@ function useTopGuide({ isRefreshing }: { isRefreshing: boolean }) {
 
   return {
     topGuide: decided.guide,
-    isTopGuideDeciding: isDeciding,
+    isListPending: isDeciding || isListLoading,
     carryOverTodos,
     dismissCarryOver,
   };
