@@ -178,7 +178,9 @@ function useHeartMotion(flight: HeartFlight, timeMs: SharedValue<number>) {
     () => getHeartTail(flight, timeMs.get()),
     (builder, points) => {
       'worklet';
-      for (const [index, { x, y }] of points.entries()) {
+      // for 줄에서 바로 풀면 React Compiler가 이 파일을 건너뛴다
+      for (const entry of points.entries()) {
+        const [index, { x, y }] = entry;
         if (index === 0) {
           builder.moveTo(x, y);
         } else {
