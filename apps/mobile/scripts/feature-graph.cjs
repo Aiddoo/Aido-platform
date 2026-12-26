@@ -357,8 +357,6 @@ const ALLOWED_LOCAL_ONLY_FILES = {
     '빠른 말하기의 쪽지만 쓴다. 듣지 못한 까닭마다 문구와 나갈 길을 고르고 OS 설정을 여는 쪽지다',
   'src/features/voice/components/quota-used-up-note.tsx':
     '빠른 말하기의 쪽지만 쓴다. 남은 횟수와 구독 확인을 스스로 조회하는 쪽지다',
-  'src/features/voice/components/ai-credit-description.tsx':
-    '빠른 말하기의 쪽지만 쓴다. 남은 횟수를 스스로 조회하는 안내 한 줄이다',
   'src/features/voice/components/added-todos-notice.tsx':
     '고양이 말풍선만 쓴다. 말풍선과 위쪽 알림이 같은 되돌리기를 그리고, 다 적은 할 일의 일정 문구를 스스로 만든다',
   'src/features/voice/hooks/use-quick-voice-listening.ts':
