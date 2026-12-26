@@ -76,8 +76,11 @@ export default function AppLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" />
-        {/* 시트 위에 링크로 열면 화면이 제목을 정하기 전의 머리가 보인다. 비우면 iOS가 route 이름을 그대로 쓴다 */}
-        <Stack.Screen name="todo/[todoId]/index" options={{ title: t('todo:detail.pageTitle') }} />
+        {/* 시트 위에 링크로 열면 iOS가 화면을 모달로 띄운다. 머리를 화면이 그려진 뒤에 켜면 내용이 머리 밑으로 들어가 제목이 가린다 */}
+        <Stack.Screen
+          name="todo/[todoId]/index"
+          options={{ ...headerOptions, title: t('todo:detail.pageTitle') }}
+        />
         <Stack.Screen
           name="nudges/[nudgeId]"
           options={{ ...headerOptions, title: t('todo:interaction.detailTitle') }}
