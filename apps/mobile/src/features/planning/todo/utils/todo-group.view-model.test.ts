@@ -189,7 +189,7 @@ describe('isTodoExpanded', () => {
   it.each<{
     name: string;
     subTodoCount: number;
-    expandedById: Parameters<typeof isTodoExpanded>[1];
+    expandedById: Record<number, boolean>;
     expected: boolean;
   }>([
     {

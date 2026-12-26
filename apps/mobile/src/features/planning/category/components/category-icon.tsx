@@ -32,14 +32,14 @@ export function CategoryIcon({ icon, color, size = 'md' }: CategoryIconProps) {
         y={ICON_IN_SCALLOP.offset}
         scale={ICON_IN_SCALLOP.size / CATEGORY_ICON_VIEW_SIZE}
       >
-        {paths.map(({ d, fill, stroke, strokeWidth, strokeLinecap = 'round' }) => (
+        {paths.map(({ d, fill, stroke, strokeWidth, strokeLinecap }) => (
           <Path
             key={d}
             d={d}
             fill={fill == null ? 'none' : paints[fill]}
             stroke={stroke == null ? 'none' : paints[stroke]}
             strokeWidth={strokeWidth}
-            strokeLinecap={strokeLinecap}
+            strokeLinecap={strokeLinecap ?? 'round'}
             strokeLinejoin="round"
           />
         ))}
