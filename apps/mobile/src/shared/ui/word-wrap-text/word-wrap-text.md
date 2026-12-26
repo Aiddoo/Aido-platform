@@ -16,10 +16,10 @@
 
 `Text`의 props를 그대로 받는다. `lineBreakStrategyIOS`, `numberOfLines`는 받지 않는다.
 
-| Prop      | 타입                           | 설명                                                       |
-| --------- | ------------------------------ | ---------------------------------------------------------- |
-| children  | `string \| readonly TextRun[]` | 글. `TextRun`은 `text`, 선택 `isUnderlined`, 선택 `testID` |
-| className | `string`                       | 바깥 표면(`shrink flex-1` 등)에 쓴다                       |
+| Prop      | 타입                           | 설명                                                                                                   |
+| --------- | ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| children  | `string \| readonly TextRun[]` | 글. `TextRun`은 `text`, 선택 `isUnderlined`·`isHighlighted`(읽은 날짜처럼 골라 보일 말), 선택 `testID` |
+| className | `string`                       | 바깥 표면(`shrink flex-1` 등)에 쓴다                                                                   |
 
 ## 언제 쓰나
 

@@ -1,6 +1,7 @@
 export interface TextRun {
   text: string;
   isUnderlined?: boolean;
+  isHighlighted?: boolean;
   testID?: string;
 }
 

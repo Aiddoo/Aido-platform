@@ -1,11 +1,12 @@
 import { useQuickVoiceDraftService } from '@src/bootstrap/providers/di-context';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { getNowInstant } from '@src/shared/date/clock';
-import { useMutation } from '@tanstack/react-query';
+import { useIsMutating, useMutation } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { QuickVoiceDraftPolicy } from '../domains/quick-voice-draft.model';
 import { isPlanApplyRefusedError } from '../domains/voice.error';
+import { VOICE_MUTATION_KEYS } from '../queries/voice-mutation-keys';
 import { useApplyActionPlanMutationOptions } from '../queries/voice.mutations';
 
 /**
@@ -16,6 +17,8 @@ export function useResendQuickVoiceAdd() {
   const service = useQuickVoiceDraftService();
   const accountId = useMyAccountId();
   const { mutate: applyPlan } = useMutation(useApplyActionPlanMutationOptions());
+  // 화면이 다시 뜨기 전에 보낸 저장이 답을 기다리는 중이면 그 답이 온 뒤에 확인한다
+  const isAdding = useIsMutating({ mutationKey: VOICE_MUTATION_KEYS.applyActionPlan() }) > 0;
   const hasResentRef = useRef(false);
 
   const resend = useEffectEvent((ownerId: string) => {
@@ -56,9 +59,9 @@ export function useResendQuickVoiceAdd() {
   });
 
   useEffect(() => {
-    if (accountId != null && !hasResentRef.current) {
+    if (accountId != null && !isAdding && !hasResentRef.current) {
       hasResentRef.current = true;
       resend(accountId);
     }
-  }, [accountId]);
+  }, [accountId, isAdding]);
 }

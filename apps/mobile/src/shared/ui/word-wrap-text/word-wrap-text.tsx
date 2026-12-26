@@ -17,9 +17,16 @@ function WordRuns({
   runs,
   ...textProps
 }: { runs: readonly TextRun[] } & ComponentProps<typeof Text>) {
-  return runs.map(({ text, isUnderlined, testID }, index) =>
-    isUnderlined === true ? (
-      <Text key={index} {...textProps} underline testID={testID}>
+  return runs.map(({ text, isUnderlined, isHighlighted, testID }, index) =>
+    isUnderlined === true || isHighlighted === true ? (
+      <Text
+        key={index}
+        {...textProps}
+        color={isHighlighted === true ? 'accent' : textProps.color}
+        underline={isUnderlined}
+        className={cn(isHighlighted === true && 'bg-accent-soft')}
+        testID={testID}
+      >
         {text}
       </Text>
     ) : (
