@@ -112,7 +112,6 @@ export {
   EditIcon,
   EyeIcon,
   EyeOffIcon,
-  FillTicketIcon,
   FishIcon,
   FlagFilledIcon,
   FlagIcon,
@@ -208,6 +207,5 @@ export { useActionToastDurationMs, useAppToast } from './toast/use-app-toast';
 export { getTouchTargetInset, MIN_TOUCH_TARGET_PT } from './touch-target/touch-target';
 export { VStack } from './v-stack/v-stack';
 export { ViewTabs } from './view-tabs/view-tabs';
-export { splitWords } from './word-wrap-text/split-text-words';
 export { WordWrapText } from './word-wrap-text/word-wrap-text';
 export type { TextRun } from './word-wrap-text/split-text-words';
