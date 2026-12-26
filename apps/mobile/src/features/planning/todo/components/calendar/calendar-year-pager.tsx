@@ -1,3 +1,4 @@
+import { getYearMonths, type YearPeriod } from '@src/shared/date/calendar-year';
 import { type DateKey, getYearStartDateKey } from '@src/shared/date/date-key';
 import { formatDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -18,12 +19,7 @@ import {
   getMonthOrigin,
   getYearDayShapes,
 } from '../../utils/calendar-year.geometry';
-import {
-  getCompleteDayCount,
-  getYearDayMarks,
-  getYearMonths,
-  type YearPeriod,
-} from '../../utils/calendar-year.view-model';
+import { getCompleteDayCount, getYearDayMarks } from '../../utils/calendar-year.view-model';
 import { CalendarYearCanvas } from './calendar-year-canvas';
 
 const MONTH_NAME_COLORS = {

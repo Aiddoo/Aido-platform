@@ -1,3 +1,4 @@
+import type { YearMonth, YearPeriod } from '@src/shared/date/calendar-year';
 import { compact, range, sumBy } from 'es-toolkit';
 import { mixColors, Skia, type SkPath, type SkPicture } from 'react-native-skia';
 
@@ -12,11 +13,13 @@ import {
   getDayCenter,
   getYearDayShapes,
 } from '../../utils/calendar-year.geometry';
-import type { YearDayMark, YearMonth, YearPeriod } from '../../utils/calendar-year.view-model';
+import type { YearDayMark } from '../../utils/calendar-year.view-model';
 import { recordPicture } from './mark-brush';
 
 const DAY_NUMBERS = range(1, 32);
 const GROOVE_OPACITY = 0.75;
+/** 점은 숫자보다 물러나 표시의 색이 먼저 보인다 */
+const DOT_OPACITY = 0.2;
 
 /** 1~31의 글자 크기 100 경로. 가운데가 (0, 0)이다 */
 function createDayNumberPaths(): SkPath[] {
@@ -60,7 +63,7 @@ export function recordYearNumbers({
   todayColor,
   numberStyles,
 }: YearNumbersInput): SkPicture {
-  const { numberSize, circleRadius } = getYearDayShapes(layout.cellWidth);
+  const { numberSize, dotRadius, circleRadius } = getYearDayShapes(layout.cellWidth);
   const scale = numberSize / CALENDAR_DIGIT_FONT_SIZE;
   const numberPaths = createDayNumberPaths();
   const picture = recordPicture((brush) => {
@@ -71,6 +74,13 @@ export function recordYearNumbers({
         brush.drawAt(getDayCenter(layout, { monthIndex, cellIndex }), () => {
           if (period === 'current') {
             brush.fillCircle(circleRadius, { color: Skia.Color(todayColor) });
+          }
+          if (dotRadius != null) {
+            brush.fillCircle(dotRadius, {
+              color: Skia.Color(color),
+              opacity: opacity * DOT_OPACITY,
+            });
+            return;
           }
           if (numberPath != null) {
             brush.drawAt({ scale }, () =>

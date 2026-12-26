@@ -13,6 +13,7 @@ import { useReservedRegions } from 'react-native-reserved-regions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { match, P } from 'ts-pattern';
 
+import type { DailyCompletionSummary } from '../../domains/daily-completion.model';
 import { useDayCompletion } from '../../hooks/use-day-completion';
 import { useFeedDateKey, useFeedFriendId } from '../../hooks/use-feed-params';
 import { useFriendDayCompletion } from '../../hooks/use-friend-day-completion';
@@ -37,6 +38,8 @@ const WORD_TYPE = { fontSize: 20, lineHeight: 27 };
 const COUNT_LINE_HEIGHT_RATIO = 1.15;
 const MAX_SENTENCE_SCALE = 1.15;
 const MIN_WORD_SHRINK = 0.6;
+/** 네이티브 헤더가 없는 예시에서 문장이 쓰는 높이 */
+const EXAMPLE_HEADER_HEIGHT = 48;
 
 interface TodoDaySummaryProps {
   /** 보고 있는 친구의 이름. 내 하루이거나 아직 친구인지 모르면 비운다 */
@@ -111,6 +114,40 @@ export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
     </Box>
   );
 }
+
+interface TodoDaySummaryExampleProps {
+  completion: DailyCompletionSummary;
+}
+
+/** 조회와 네이티브 헤더 없이 받은 값만으로 그리는 내 하루. 새 기능 소개의 예시가 쓴다 */
+function TodoDaySummaryExample({ completion }: TodoDaySummaryExampleProps) {
+  const todayKey = useTodayKey();
+  const dateFormat = useDateFormatContext();
+  const layout = getDaySummaryLayout(EXAMPLE_HEADER_HEIGHT);
+  const reading = { completion, isLoaded: true };
+  const summary = getTodoDaySummary(reading);
+  const label = formatTodoDaySummary(summary, { date: completion.date, todayKey, dateFormat });
+
+  return (
+    <Box style={{ height: layout.height }}>
+      <TodoDaySummaryBackground
+        layout={layout}
+        dayKey={completion.date}
+        progress={getYarnProgress(reading)}
+      />
+      {label != null && (
+        <HStack
+          align="center"
+          className="absolute inset-x-0 top-0 px-4"
+          style={{ height: EXAMPLE_HEADER_HEIGHT }}
+        >
+          <MySentence summary={summary} label={label} scale={1} />
+        </HStack>
+      )}
+    </Box>
+  );
+}
+TodoDaySummary.Example = TodoDaySummaryExample;
 
 /** 친구의 하루를 읽어 주는 한 문장. 모르거나 빈 날에도 누구의 하루인지는 말한다 */
 function useFormatFriendDay() {
