@@ -60,7 +60,8 @@ SubscriptionResult.Offline = SubscriptionResultOffline;
 
 interface SubscriptionFailureResultProps extends Pick<ResultProps, 'placement'> {
   failure: SubscriptionSupportFailure;
-  onRetry: () => void;
+  /** 아래 결제 버튼이 다시 시도를 맡는 요금제 자리는 넘기지 않아 문의만 남긴다 */
+  onRetry?: () => void;
 }
 
 /** 구독 실패 안내. 무엇이 실패했는지 → 할 일 → 다시 시도 → 문의하기 순서를 모든 실패에서 지킨다 */
@@ -80,7 +81,13 @@ function SubscriptionResultFailure({
       title={t(failure.titleKey)}
       description={t(failure.descriptionKey)}
       testID="subscription-load-failure"
-      button={<QueryErrorActions onRetry={onRetry} onInquiry={() => openInquiry(failure)} />}
+      button={
+        onRetry == null ? (
+          <QueryErrorActions.Inquiry onPress={() => openInquiry(failure)} />
+        ) : (
+          <QueryErrorActions onRetry={onRetry} onInquiry={() => openInquiry(failure)} />
+        )
+      }
     />
   );
 }

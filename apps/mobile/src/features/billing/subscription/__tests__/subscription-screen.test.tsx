@@ -118,6 +118,7 @@ describe('SubscriptionScreen', () => {
       expect(screen.queryByTestId('subscription-trial-timeline')).toBeNull();
       expect(screen.queryByText('체험 끝나기 전 알림')).toBeNull();
       expect(screen.queryByTestId('subscription-purchase')).toBeNull();
+      expect(screen.getAllByRole('button', { name: '다시 시도' })).toHaveLength(1);
       expect(analytics.trackEvent).not.toHaveBeenCalledWith('paywall_viewed', expect.anything());
     },
   );

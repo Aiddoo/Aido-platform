@@ -46,14 +46,14 @@ type PlanPickerProps = Omit<
 
 /** 스토어를 쓸 수 없으면 예상한 상태라 오류 경계 대신 요금제 자리에서 안내한다 */
 export function PlanPicker(props: PlanPickerProps) {
-  const { data: availability, refetch } = useSuspenseQuery(useGetOfferingsQueryOptions());
+  const { data: availability } = useSuspenseQuery(useGetOfferingsQueryOptions());
 
   return match(availability)
     .with({ status: 'available' }, ({ offering }) => (
       <PlanPicker.Plans offering={offering} {...props} />
     ))
     .with({ status: 'unavailable' }, ({ unavailable }) => (
-      <StoreUnavailableFailure unavailable={unavailable} onRetry={() => refetch()} />
+      <StoreUnavailableFailure unavailable={unavailable} />
     ))
     .exhaustive();
 }
@@ -128,12 +128,12 @@ function PlanPickerLoading() {
 }
 PlanPicker.Loading = PlanPickerLoading;
 
-function PlanPickerError({ error, reset }: QueryErrorFallbackProps) {
+/** 다시 시도는 늘 보이는 아래 결제 버튼 자리가 맡는다 */
+function PlanPickerError({ error }: QueryErrorFallbackProps) {
   return (
     <SubscriptionResult.Failure
       placement="inline"
       failure={getSubscriptionLoadFailure('plans', error)}
-      onRetry={reset}
     />
   );
 }
@@ -253,13 +253,7 @@ function PlanChip({
 }
 
 /** 안내를 실제로 보였을 때 관측을 남긴다(앱 실행마다 코드별 한 번) */
-function StoreUnavailableFailure({
-  unavailable,
-  onRetry,
-}: {
-  unavailable: StoreUnavailable;
-  onRetry: () => void;
-}) {
+function StoreUnavailableFailure({ unavailable }: { unavailable: StoreUnavailable }) {
   const reportStoreUnavailable = useReportStoreUnavailable();
 
   useEffect(() => {
@@ -270,7 +264,6 @@ function StoreUnavailableFailure({
     <SubscriptionResult.Failure
       placement="inline"
       failure={getSubscriptionStoreUnavailableFailure(unavailable)}
-      onRetry={onRetry}
     />
   );
 }

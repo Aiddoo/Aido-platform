@@ -1,12 +1,16 @@
-import { useTrack } from '@src/shared/analytics';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
-import { useScreenName } from '@src/shared/hooks/use-screen-name';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { Button, Text, TextSkeleton, useConfirmBottomSheet } from '@src/shared/ui';
+import {
+  Button,
+  QueryErrorActions,
+  Text,
+  TextSkeleton,
+  useConfirmBottomSheet,
+} from '@src/shared/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { match } from 'ts-pattern';
@@ -60,7 +64,13 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
 
   // 살 상품이 없으면 눌러도 소용없는 구독 버튼 대신 상품을 다시 받는다. 오프라인은 연결되면 저절로 이어진다
   if (selectedPlan == null && !isPlanLoading && isOnline) {
-    return <PurchaseButton.RetryPlans onPress={() => refetchPlans()} isLoading={isPlanFetching} />;
+    return (
+      <QueryErrorActions.Retry
+        testID="subscription-retry-plans"
+        onPress={() => refetchPlans()}
+        isLoading={isPlanFetching}
+      />
+    );
   }
 
   return (
@@ -86,33 +96,6 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
     </>
   );
 }
-
-function PurchaseButtonRetryPlans({
-  onPress,
-  isLoading,
-}: {
-  onPress: () => void;
-  isLoading: boolean;
-}) {
-  const { t } = useTranslation('common');
-  const { trackEvent } = useTrack();
-  const screenName = useScreenName();
-
-  return (
-    <Button
-      onPress={() => {
-        trackEvent('error_fallback_retry_tapped', { screen_name: screenName });
-        onPress();
-      }}
-      isLoading={isLoading}
-      isDisabled={isLoading}
-      testID="subscription-retry-plans"
-    >
-      {t('actions.retry')}
-    </Button>
-  );
-}
-PurchaseButton.RetryPlans = PurchaseButtonRetryPlans;
 
 /** 요금제를 받는 동안 잠긴 버튼과 약관 줄 자리를 그대로 잡는다 */
 function PurchaseButtonLoading() {
