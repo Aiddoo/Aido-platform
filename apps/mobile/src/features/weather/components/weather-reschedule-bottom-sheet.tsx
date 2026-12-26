@@ -21,7 +21,6 @@ import {
   BottomSheet,
   Button,
   Grid,
-  GridItem,
   HStack,
   QueryErrorBoundary,
   QueryErrorFallback,
@@ -318,15 +317,15 @@ function RescheduleTimeInput({
     <RadioGroup value={value} onValueChange={onValueChange} {...props}>
       <Grid columns={columns} gap={8}>
         {options.map((option) => (
-          <GridItem key={option.startsAt}>
+          <Grid.Item key={option.startsAt}>
             <RescheduleTimeInput.Item
               value={option.startsAt}
               label={formatClockTime(option.startsAt, preference.timeFormat, dateFormat)}
               description={describeForecast(option)}
             />
-          </GridItem>
+          </Grid.Item>
         ))}
-        <GridItem>
+        <Grid.Item>
           <PressableFeedback
             accessibilityRole="button"
             accessibilityLabel={t('reschedule.exclude')}
@@ -337,7 +336,7 @@ function RescheduleTimeInput({
               {t('reschedule.keep')}
             </Text>
           </PressableFeedback>
-        </GridItem>
+        </Grid.Item>
       </Grid>
     </RadioGroup>
   );

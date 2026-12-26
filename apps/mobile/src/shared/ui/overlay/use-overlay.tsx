@@ -1,7 +1,7 @@
 import { noop } from 'es-toolkit';
 import { use, useEffect, useId, useRef } from 'react';
 
-import { type OverlayAsyncRender, OverlayItem, type OverlayRender } from './overlay-item';
+import { type OverlayAsyncRender, OverlayPresenter, type OverlayRender } from './overlay-presenter';
 import { OverlayContext } from './overlay-provider';
 
 export interface Overlay {
@@ -36,7 +36,7 @@ export function useOverlay(): Overlay {
 
     controller.mount(
       id,
-      <OverlayItem<T>
+      <OverlayPresenter<T>
         render={render}
         onResolve={onResolve}
         dismissedValue={dismissedValue}

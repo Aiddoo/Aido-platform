@@ -320,6 +320,9 @@ const HEROUI_PROP_NAMES = new Map([
   ['onCheckedChange', 'onSelectedChange'],
 ]);
 
+// `onPressIn`·`onPressOut`은 React Native가 정한 이름이다
+const VERB_FIRST_CALLBACK = /^on(Press|Select)(?!In$|Out$)([A-Z]\w*)$/u;
+
 function isPropsMember(signature) {
   const { parent } = signature;
   if (parent.type === 'TSInterfaceBody') {
@@ -343,6 +346,14 @@ const propName = {
           context.report({
             node: node.key,
             message: `${getKeyName(node)}: prop 이름은 heroui-native와 같은 ${herouiName}입니다(docs/architecture/ui.md).`,
+          });
+        }
+        const verbFirst = VERB_FIRST_CALLBACK.exec(getKeyName(node) ?? '');
+        if (verbFirst != null && isPropsMember(node)) {
+          const [, verb, target] = verbFirst;
+          context.report({
+            node: node.key,
+            message: `${getKeyName(node)}: 콜백은 대상, 동작 순서입니다. on${target}${verb}로 쓰세요(docs/architecture/ui.md).`,
           });
         }
         if (

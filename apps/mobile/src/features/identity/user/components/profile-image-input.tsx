@@ -1,7 +1,7 @@
 import type { ProfileIconKey } from '@aido/api/vocabulary';
 import { APP_ICONS } from '@src/shared/constants/app-icons';
 import { useTranslation } from '@src/shared/i18n';
-import { Avatar, Grid, GridItem, Text, VStack } from '@src/shared/ui';
+import { Avatar, Grid, Text, VStack } from '@src/shared/ui';
 import { RadioGroup } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
@@ -29,9 +29,9 @@ export function ProfileImageInput({ value, onValueChange, ...props }: ProfileIma
     >
       <Grid columns={3}>
         {APP_ICONS.map((icon) => (
-          <GridItem key={icon.key} className="items-center p-2">
+          <Grid.Item key={icon.key} className="items-center p-2">
             <CatRadio icon={icon} />
-          </GridItem>
+          </Grid.Item>
         ))}
       </Grid>
     </RadioGroup>
