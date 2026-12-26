@@ -66,23 +66,13 @@ interface TodoStampProps {
   color?: string;
   priority?: TodoPriority;
   size?: keyof typeof TODO_STAMP_SIZE_PT;
-  /** 날씨 하늘처럼 늘 어두운 면 위에서는 onSky로 흰 테두리를 쓴다 */
-  tone?: 'surface' | 'onSky';
 }
 
 /** 완료 도장 그림. 비었으면 물결 테두리, 끝내면 고양이 발이 카테고리 색 도장을 찍고 간다. 누르기와 이름은 감싸는 쪽이 맡는다 */
-export function TodoStamp({
-  isDone,
-  color,
-  priority = 'NONE',
-  size = 'md',
-  tone = 'surface',
-}: TodoStampProps) {
+export function TodoStamp({ isDone, color, priority = 'NONE', size = 'md' }: TodoStampProps) {
   const effectLevel = useEffectLevel();
   const accentColor = useResolvedColor('text-accent');
-  const lineColor = useResolvedColor(
-    tone === 'onSky' ? 'text-on-sky' : TODO_PRIORITY_STYLE[priority].stampLine,
-  );
+  const lineColor = useResolvedColor(TODO_PRIORITY_STYLE[priority].stampLine);
   const [pawPressKey, liftPaw] = usePawPress(isDone);
   const sizePt = TODO_STAMP_SIZE_PT[size];
   const stampColor = color ?? accentColor;
