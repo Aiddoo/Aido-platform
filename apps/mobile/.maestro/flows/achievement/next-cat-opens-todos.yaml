@@ -1,0 +1,41 @@
+appId: ${MAESTRO_APP_ID}
+name: 다음에 만날 고양이를 누르면 배지 시트가 열리고 할 일 하러 가기가 할 일 화면을 연다
+tags:
+  - regression
+  - achievement
+onFlowStart:
+  - runFlow: ../../subflows/app/load-helpers.yaml
+  - evalScript: ${output.main = output.api.signIn('main')}
+  - runFlow: ../../subflows/app/launch-fresh.yaml
+---
+# 지키는 것: 아직 만나지 못한 고양이가 할 일로 이어진다(src/features/insights/achievement/components/cat-badge-list.tsx,
+# cat-badge-bottom-sheet.tsx). 만난 고양이의 축하는 월요일 집계가 있어야 해 API로 심을 수 없다
+
+# Given: 만나지 못한 고양이가 남은 계정으로 배지 화면을 연다
+- runFlow:
+    file: ../../subflows/auth/sign-in.yaml
+    env:
+      EMAIL: ${output.main.email}
+      PASSWORD: ${output.main.password}
+- openLink: ${output.config.appScheme}://achievements
+- extendedWaitUntil:
+    visible: ${output.labels.achievement.nearestCat}
+    timeout: 20000
+
+# When: 다음에 만날 고양이를 누른다
+- tapOn: ${output.labels.achievement.nearestCat}
+# Then: 배지 시트에 할 일 하러 가기가 있다
+- extendedWaitUntil:
+    visible: ${output.labels.achievement.startNow}
+    timeout: 10000
+
+# When: 할 일 하러 가기를 누른다
+- tapOn: ${output.labels.achievement.startNow}
+# Then: 시트가 닫히고 할 일 화면이다
+- extendedWaitUntil:
+    notVisible: ${output.labels.achievement.startNow}
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.feed.screen}
+    timeout: 10000

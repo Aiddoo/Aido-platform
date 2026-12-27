@@ -5,6 +5,8 @@ name: 피드의 카테고리에서 할 일 추가 시트를 열고 제목을 쓴
 - scrollUntilVisible:
     element:
       id: ${output.ids.todo.addButton(CATEGORY_ID)}
+    # 아래 끝에 걸친 채 누르면 떠 있는 고양이나 탭 막대가 눌린다
+    centerElement: true
 - tapOn:
     id: ${output.ids.todo.addButton(CATEGORY_ID)}
 - extendedWaitUntil:

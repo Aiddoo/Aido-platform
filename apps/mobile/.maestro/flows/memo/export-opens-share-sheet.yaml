@@ -1,0 +1,35 @@
+appId: ${MAESTRO_APP_ID}
+name: 메모가 있는 계정이 마이에서 메모 내보내기를 누르면 글 파일의 공유 시트가 열린다
+tags:
+  - regression
+  - memo
+onFlowStart:
+  - runFlow: ../../subflows/app/load-helpers.yaml
+  - evalScript: ${output.main = output.api.signIn('main')}
+  - evalScript: ${output.main.removeE2eMemos()}
+  - evalScript: ${output.main.createMemo('memo ' + output.config.runId)}
+  - runFlow: ../../subflows/app/launch-fresh.yaml
+onFlowComplete:
+  - evalScript: ${output.main && output.main.removeE2eMemos()}
+---
+# 지키는 것: 메모 탭이 없어져도 쓰던 메모를 꺼낼 수 있다(src/features/notes/memo/components/memo-export-row.tsx,
+# 파일 이름은 services/memo-export.service.ts)
+
+# Given: 1.19.0까지 쓴 메모가 있는 계정으로 마이를 연다
+- runFlow:
+    file: ../../subflows/auth/sign-in.yaml
+    env:
+      EMAIL: ${output.main.email}
+      PASSWORD: ${output.main.password}
+- openLink: ${output.config.appScheme}://mypage
+- scrollUntilVisible:
+    element: ${output.labels.memo.exportAction}
+    centerElement: true
+
+# When: 메모 내보내기를 누른다
+- tapOn: ${output.labels.memo.exportAction}
+# Then: 시스템 공유 시트에 메모 파일이 보인다
+# 확인 필요: 공유 시트는 다른 프로세스라 기기에서 파일 이름이 접근성 트리에 보이는지 아직 보지 못했다
+- extendedWaitUntil:
+    visible: ${output.labels.memo.exportedFile}
+    timeout: 20000

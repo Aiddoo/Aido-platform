@@ -41,6 +41,8 @@ onFlowComplete:
 - scrollUntilVisible:
     element:
       id: ${output.ids.todo.checkbox(output.todo.id)}
+    # 더 보기도 이 줄에서 누른다. 오른쪽 아래에 떠 있는 고양이에 가리지 않게 가운데로 올린다
+    centerElement: true
 - tapOn:
     id: ${output.ids.todo.checkbox(output.todo.id)}
 # Then: 서버에서도 완료로 바뀐다

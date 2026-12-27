@@ -112,10 +112,8 @@ function signIn(role) {
     removeE2eCategories: () => {
       const e2eCategories = categories().filter((category) => category.name.startsWith(E2E_PREFIX));
       for (const category of e2eCategories) {
-        for (const todo of todosIn(category.id)) {
-          call('DELETE', '/v1/todos/' + todo.id, token, undefined, [404]);
-        }
-        call('DELETE', '/v1/todo-categories/' + category.id, token, undefined, [404]);
+        const path = '/v1/todo-categories/' + category.id + '?todoHandling=delete';
+        call('DELETE', path, token, undefined, [404]);
       }
     },
     createCategory: (label) =>
@@ -137,6 +135,10 @@ function signIn(role) {
       call('PATCH', '/v1/todos/' + todoId + '/complete', token, { completed: true }),
     hasTodo: (todoId) => call('GET', '/v1/todos/' + todoId, token, undefined, [404]) != null,
     hasTodoIn: (categoryId, todoId) => todosIn(categoryId).some((todo) => todo.id === todoId),
+    isRepeatingEveryTwoWeeks: (todoId) => {
+      const { repeat } = call('GET', '/v1/todos/' + todoId, token);
+      return repeat != null && repeat.frequency === 'WEEKLY' && repeat.interval === 2;
+    },
     isTodoCompleted: (todoId) => call('GET', '/v1/todos/' + todoId, token).completed,
     waitForTodoDate: (todoId, startDate) =>
       poll(
@@ -169,6 +171,15 @@ function signIn(role) {
       const todos = call('GET', '/v1/todos?size=200', token).items;
       for (const todo of todos.filter((candidate) => candidate.title.startsWith(prefix))) {
         call('DELETE', '/v1/todos/' + todo.id, token, undefined, [404]);
+      }
+    },
+
+    // 2.0.0 앱은 메모를 만들지 못한다. 1.19.x까지 쓴 메모를 이 계약으로 심는다
+    createMemo: (text) => call('POST', '/v1/memos', token, { content: E2E_PREFIX + text }),
+    removeE2eMemos: () => {
+      const memos = call('GET', '/v1/memos?size=200', token).items;
+      for (const memo of memos.filter((candidate) => candidate.content.startsWith(E2E_PREFIX))) {
+        call('DELETE', '/v1/memos/' + memo.id, token, undefined, [404]);
       }
     },
 

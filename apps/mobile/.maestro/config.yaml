@@ -2,6 +2,9 @@
 # docs: https://docs.maestro.dev/reference/workspace-configuration
 flows:
   - flows/**
+# 녹음은 기기에만 있어 미리 심을 수 없다. 녹음이 있는 기기에서 그 파일만 따로 돌린다
+excludeTags:
+  - needs-recording
 executionOrder:
   # 각 흐름은 onFlowStart에서 자기 데이터를 준비하므로 하나가 실패해도 나머지를 계속 돈다
   continueOnFailure: true

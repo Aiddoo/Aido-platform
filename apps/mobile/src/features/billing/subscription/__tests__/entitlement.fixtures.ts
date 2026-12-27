@@ -92,9 +92,17 @@ function createDefaultFeatureQuota(feature: PlanFeature, tier: AccessTier): Feat
 /** 기능 하나를 쓴 만큼 줄인 한도. 계약 스키마로 검증해 서버가 보낼 수 없는 모양은 여기서 실패한다 */
 export function createFeatureQuotaDto(
   feature: PlanFeature,
-  { tier = 'FREE', used }: { tier?: AccessTier; used?: number } = {},
+  {
+    tier = 'FREE',
+    used,
+    maxSeconds,
+  }: { tier?: AccessTier; used?: number; maxSeconds?: number } = {},
 ): FeatureQuotaDto {
-  const quota = createDefaultFeatureQuota(feature, tier);
+  const base = createDefaultFeatureQuota(feature, tier);
+  const quota =
+    maxSeconds == null || base.perUse == null
+      ? base
+      : { ...base, perUse: { ...base.perUse, maxSeconds } };
   if (used == null || quota.limit == null) {
     return featureQuotaSchema.parse(quota);
   }
@@ -143,11 +151,14 @@ export function createEntitlementSnapshotDto({
   tier = 'FREE',
   isPremium = tier === 'PREMIUM',
   used = {},
+  maxSeconds = {},
   plans = {},
 }: {
   tier?: AccessTier;
   isPremium?: boolean;
   used?: Partial<Record<PlanFeature, number>>;
+  /** 한 번에 쓸 수 있는 길이. 비우면 카탈로그 값이다 */
+  maxSeconds?: Partial<Record<PlanFeature, number>>;
   /** 운영 중 바뀐 요금제 값을 흉내 낸다 */
   plans?: Partial<EntitlementSnapshotDto['plans']>;
 } = {}): EntitlementSnapshotDto {
@@ -157,7 +168,11 @@ export function createEntitlementSnapshotDto({
     features: Object.fromEntries(
       PLAN_FEATURE_KEYS.map((feature) => [
         feature,
-        createFeatureQuotaDto(feature, { tier, used: used[feature] }),
+        createFeatureQuotaDto(feature, {
+          tier,
+          used: used[feature],
+          maxSeconds: maxSeconds[feature],
+        }),
       ]),
     ),
     plans: Object.fromEntries(

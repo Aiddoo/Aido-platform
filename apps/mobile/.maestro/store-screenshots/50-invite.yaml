@@ -20,7 +20,7 @@ onFlowStart:
     timeout: 20000
 - takeScreenshot: 50_내_초대
 - scrollUntilVisible:
-    element: '발자국 모으기|Collect paw prints'
+    element: '발자국( \d+)?|Paw prints|\d+ paw prints?'
     direction: DOWN
     timeout: 10000
 - scroll

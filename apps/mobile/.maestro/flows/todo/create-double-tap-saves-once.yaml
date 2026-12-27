@@ -14,7 +14,7 @@ onFlowComplete:
   - evalScript: ${output.main && output.main.removeE2eCategories()}
 ---
 # 지키는 것: 저장 버튼은 useSingleTap(600ms)과 isSubmitting으로 같은 프레임의 두 번째 탭을 막는다
-# (src/features/planning/composer/components/todo-create-bottom-sheet.tsx handleSavePress)
+# (src/features/planning/composer/components/todo-create-form.tsx handleSavePress)
 
 # Given: 빈 테스트 카테고리의 추가 시트에 제목을 썼다
 - runFlow:

@@ -1,0 +1,50 @@
+appId: ${MAESTRO_APP_ID}
+name: 지난주 할 일이 없는 계정이 첫 리포트를 만들면 이유가 보이고 무료 기회가 남는다
+tags:
+  - regression
+  - report
+onFlowStart:
+  - runFlow: ../../subflows/app/load-helpers.yaml
+  - evalScript: ${output.main = output.api.signIn('main')}
+  - evalScript: ${output.main.removeE2eCategories()}
+  - runFlow: ../../subflows/app/launch-fresh.yaml
+---
+# 지키는 것: 만들지 못하면 한 번뿐인 무료 기회를 쓰지 않는다(src/features/insights/report/components/first-report.tsx).
+# 서버는 AI를 부르기 전에 지난주 할 일부터 봐 AI 키가 없는 개발 서버에서도 같다.
+# 첫 리포트를 이미 만든 계정에는 카드가 없다. e2e:accounts delete 뒤 create로 새로 만든다
+
+# Given: 지난주 할 일이 없고 첫 리포트를 만들지 않은 계정으로 리포트 화면을 연다
+- runFlow:
+    file: ../../subflows/auth/sign-in.yaml
+    env:
+      EMAIL: ${output.main.email}
+      PASSWORD: ${output.main.password}
+- openLink: ${output.config.appScheme}://reports
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.report.firstOffer}
+    timeout: 20000
+
+# When: 내 첫 리포트 만들기를 누른다
+- tapOn:
+    id: ${output.ids.report.firstCreate}
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.consent.agree}
+    timeout: 5000
+    optional: true
+- runFlow:
+    label: AI 동의를 한 적이 없으면 먼저 묻는다
+    when:
+      visible:
+        id: ${output.ids.consent.agree}
+    commands:
+      - tapOn:
+          id: ${output.ids.consent.agree}
+# Then: 만들지 못한 이유가 보이고 만들기 버튼이 그대로 있다
+- extendedWaitUntil:
+    visible: ${output.labels.report.firstWithoutTodos}
+    timeout: 20000
+- assertVisible:
+    id: ${output.ids.report.firstCreate}
+    enabled: true

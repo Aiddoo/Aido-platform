@@ -24,7 +24,7 @@ onFlowComplete:
   - evalScript: ${output.second && output.main && output.main.removeFriendship(output.second.userId)}
 ---
 # 지키는 것: 댓글 작성은 목록과 서버에 남고, 하트는 누르자마자 켜진 뒤(accessibilityState.selected) 서버에도 남는다
-# (src/features/engagement/comment/components/todo-comment-form.tsx, todo-comment-item.tsx LikeButton)
+# (src/features/engagement/comment/components/todo-comment-form.tsx, todo-comment-like-button.tsx)
 
 # Given: 친구가 댓글을 단 친구의 할 일 상세를 연다
 - runFlow:
