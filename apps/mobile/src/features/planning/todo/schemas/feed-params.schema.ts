@@ -11,7 +11,7 @@ export const feedParamsSchema = z.object({
     .union([dateKeySchema, z.literal('today')])
     .optional()
     .catch(undefined),
-  /** 다른 화면·위젯이 피드에 보낸 할 일 추가 요청. `add-voice-todo`는 시트를 열자마자 듣기를 시작한다 */
+  /** 다른 화면·위젯이 피드에 보낸 할 일 추가 요청. `add-voice-todo`는 고양이가 바로 듣기를 시작한다 */
   action: z.enum(['add-todo', 'add-voice-todo']).optional().catch(undefined),
   /** 내 달력의 한 해 보기 */
   view: z.literal('year').optional().catch(undefined),

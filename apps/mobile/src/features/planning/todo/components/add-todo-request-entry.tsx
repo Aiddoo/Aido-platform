@@ -9,12 +9,12 @@ import { match } from 'ts-pattern';
 
 import { useFeedAction, useFeedDateKey } from '../hooks/use-feed-params';
 
-/** 위젯·딥링크·다른 탭의 할 일 추가 요청을 받아 기본 카테고리로 추가 시트를 연다. 피드 위에 열어야 만든 할 일이 시트 뒤에 보인다 */
+/** 위젯·딥링크·다른 탭의 할 일 추가 요청을 받아 기본 카테고리로 추가 시트를 연다. 피드 위에 열어야 만든 할 일이 시트 뒤에 보인다. 말로 추가하는 요청은 고양이가 받는다 */
 export function AddTodoRequestEntry() {
   const { t } = useTranslation(['widget', 'common']);
   const [action, setAction] = useFeedAction();
   const [selectedDateKey] = useFeedDateKey();
-  const isRequested = action != null;
+  const isRequested = action === 'add-todo';
   const categories = useQuery({
     ...useGetTodoCategoriesQueryOptions(),
     enabled: isRequested,
@@ -35,15 +35,11 @@ export function AddTodoRequestEntry() {
       setAction(undefined);
       router.push({
         pathname: '/todo/new',
-        params: {
-          date: selectedDateKey,
-          categoryId,
-          ...(action === 'add-voice-todo' && { startVoice: '1' }),
-        },
+        params: { date: selectedDateKey, categoryId },
       });
     });
     return () => cancelAnimationFrame(frameId);
-  }, [action, isRequested, categoryId, router, selectedDateKey, setAction]);
+  }, [isRequested, categoryId, router, selectedDateKey, setAction]);
 
   const createEntryStatus = !isRequested
     ? ('idle' as const)

@@ -1,8 +1,10 @@
 import '@src/shared/i18n/init';
 import { createDateKey } from '@src/testing/date-key';
 
+import { createParentTodo } from '../__tests__/sub-todo.fixtures';
 import type { TodoRepeat } from '../domains/todo-repeat.model';
-import { findTodoScheduleSummary } from './todo-schedule-summary.view-model';
+import type { Todo } from '../domains/todo.model';
+import { findTodoScheduleSummary, formatSpokenSchedule } from './todo-schedule-summary.view-model';
 
 const CONTEXT = {
   todayKey: createDateKey('2026-11-07'),
@@ -81,5 +83,32 @@ describe('findTodoScheduleSummary', () => {
 
     // Then
     expect(summary).toMatch(/10.*12/);
+  });
+});
+
+describe('formatSpokenSchedule', () => {
+  it.each<{ scenario: string; todo: Partial<Todo>; expected: RegExp }>([
+    { scenario: '날짜만 있으면 날짜', todo: { localTime: null }, expected: /^내일$/ },
+    {
+      scenario: '시각이 있으면 날짜와 시각',
+      todo: { localTime: '15:00' },
+      expected: /^내일 오후\s3:00$/,
+    },
+    {
+      scenario: '하루짜리 반복이면 시작일 대신 반복 규칙',
+      todo: {
+        repeat: { frequency: 'WEEKLY', interval: 1, weekdays: ['MON'], end: { type: 'NEVER' } },
+      },
+      expected: /^매주 월/,
+    },
+  ])('$scenario으로 말한다', ({ todo, expected }) => {
+    // Given
+    const added = createParentTodo({ startDate: createDateKey('2026-11-08'), ...todo });
+
+    // When
+    const result = formatSpokenSchedule(added, { ...CONTEXT, timeFormat: 'TWELVE_HOUR' });
+
+    // Then
+    expect(result).toMatch(expected);
   });
 });

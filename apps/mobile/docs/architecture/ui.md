@@ -18,7 +18,7 @@
   - 함께만 뜻이 있는 props는 유니온으로 묶는다. `InlineAlert`는 `onPress`를 넘기면 `pressLabel`이 필수다.
   - 넣는 자리(slot)가 셋을 넘으면 조각을 조합한다. 수를 줄이려고 객체 하나에 몰거나 context로 숨기지 않는다.
   - `asChild`·`data-slot` 같은 웹 전용 길과 지금 쓰지 않는 props를 두지 않는다.
-- **닫는 이벤트의 이름은 셋이다.** 시트·팝오버 같은 그릇은 `isOpen`/`onOpenChange`, 그 내용이 그릇을 닫아 달라고 할 때는 `onClose`, 안내를 다시 보이지 않게 하는 것은 `onDismiss`다. 시트가 닫히는 때를 더 나누는 `onCloseStart`·`onDismissRequest`는 시트 부품만 쓴다([BottomSheet](../../src/shared/ui/bottom-sheet/bottom-sheet.md#props)).
+- **닫는 이벤트의 이름은 셋이다.** 시트·팝오버 같은 그릇은 `isOpen`/`onOpenChange`, 그 내용이 그릇을 닫아 달라고 할 때는 `onClose`, 안내를 다시 보이지 않게 하는 것은 `onDismiss`다. 시트가 닫히기 시작하는 때를 쓰는 `onCloseStart`는 시트 부품만 쓴다([BottomSheet](../../src/shared/ui/bottom-sheet/bottom-sheet.md#props)).
 - **받지 않는 것.** 폼(`form`·`control`, [forms](./forms.md)), 단계(`stepper`), 내비게이션 객체, 화면 하나만 쓰는 boolean 모드. 컴포넌트를 prop으로 넘기는 것은 경계의 `fallback={VoiceNoteResult.Error}`와 크기·색을 부품이 정하는 `Icon`뿐이다. 다른 자리는 그린 것(`ReactNode`)이나 자식 함수로 받는다.
 - **원본을 확장하면 원본 Props를 지킨다.** `interface XProps extends Omit<ComponentProps<typeof X>, …>`로 적고 남은 Props는 `...props`로 원본에 넘긴다. 직접 구현하는 prop만 `Omit`하고 `className`·`style`·`testID`·접근성 prop·`hitSlop`은 남긴다. Props는 `interface`이고 더할 것 없는 별칭만 `type`이다. `ReturnType<typeof useX>`로 만들지 않는다.
 - 레이아웃 원시(`Box`·`HStack`·`VStack`·`Flex`)를 감싼 `shared/ui` 부품도 가장 바깥 요소의 Props를 연다. 막아야 하면 까닭을 그 부품의 `.md`에 한 줄 적는다. 기능 컴포넌트는 펼치지 않고 쓰는 prop(`children`, `className`, 필요한 접근성 prop)만 적는다.

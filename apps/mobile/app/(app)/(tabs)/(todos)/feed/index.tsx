@@ -71,6 +71,7 @@ import { FriendTodoNudgeAction } from '@src/features/social/nudge/components/fri
 import { NudgeLimitBanner } from '@src/features/social/nudge/components/nudge-limit-banner';
 import { useFriendTodoNudgeMenuAction } from '@src/features/social/nudge/hooks/use-friend-todo-nudge-menu-action';
 import { refreshNudges } from '@src/features/social/nudge/queries/todo-nudge-cache';
+import { QuickVoice } from '@src/features/voice/components/quick-voice';
 import { WeatherForecastBadge } from '@src/features/weather/components/weather-forecast-badge';
 import { refreshWeather } from '@src/features/weather/queries/weather-cache';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
@@ -109,6 +110,7 @@ import {
   useState,
 } from 'react';
 import type { ScrollView } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { ScrollViewContainer } from 'react-native-reorderable-list';
 import { match, P } from 'ts-pattern';
 
@@ -188,7 +190,7 @@ export default function FeedScreen() {
                 <MyFeed
                   onScrollBeginDrag={() => setHasScrolledFeed(true)}
                   shouldShowHint={shouldShowCoachmarks}
-                  shouldShowYearHint={shouldShowCoachmarks && !shouldFriendHintGoFirst}
+                  shouldShowQuickVoiceHint={shouldShowCoachmarks && !shouldFriendHintGoFirst}
                 />
               ))
               .exhaustive()}
@@ -224,16 +226,24 @@ interface MyFeedProps extends Pick<
 > {
   /** 먼저 뜰 자동 화면(알림 화면·새로운 기능)이 남았으면 false라 말풍선을 미룬다 */
   shouldShowHint: boolean;
-  /** 위의 친구 줄 안내가 남아 있으면 false라 년 보기 안내를 미룬다. 말풍선은 한 번에 하나다 */
-  shouldShowYearHint: boolean;
+  /** 위의 친구 줄 안내가 남아 있으면 false라 고양이 안내부터 미룬다. 말풍선은 한 번에 하나다 */
+  shouldShowQuickVoiceHint: boolean;
 }
 
-function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowYearHint }: MyFeedProps) {
+function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowQuickVoiceHint }: MyFeedProps) {
   const [selectedDateKey] = useFeedDateKey();
   // 라이브러리가 ref를 컴포넌트 타입으로 적어 두었지만 실제로 오는 값은 ScrollView 노드다
   const scrollRef = useRef<FeedScrollNode>(null);
   // 말풍선은 열 때 잰 자리에 머물러 피드가 움직이는 동안 내렸다가 멈춘 자리에서 다시 잰다
   const [isScrolling, setIsScrolling] = useState(false);
+  const isFeedScrolling = useSharedValue(false);
+  const markScrolling = (next: boolean) => {
+    isFeedScrolling.set(next);
+    setIsScrolling(next);
+  };
+  // 고양이 안내를 끝낸 뒤에 년 보기 안내를 연다
+  const [isQuickVoiceHintPending] = useMyPendingCoachmark('quick-voice');
+  const shouldShowYearHint = shouldShowQuickVoiceHint && !isQuickVoiceHintPending;
   // 줄을 집어 든 동안 Android의 당겨서 새로고침이 끌기를 가로채지 않게 끈다
   const [isRowHeld, setIsRowHeld] = useState(false);
   const [isRefreshing, handleRefresh] = useRefreshMyFeed();
@@ -246,95 +256,102 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowYearHint }: MyFee
   const bottomGuide = useBottomGuide({ isWhatsNewOffered: whatsNew.isReentryVisible });
 
   return (
-    <ScrollViewContainer
-      ref={scrollRef}
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ flex: 1 }}
-      onScrollBeginDrag={(event) => {
-        setIsScrolling(true);
-        onScrollBeginDrag?.(event);
-      }}
-      onScrollEndDrag={() => setIsScrolling(false)}
-      onMomentumScrollBegin={() => setIsScrolling(true)}
-      onMomentumScrollEnd={() => setIsScrolling(false)}
-      refreshControl={
-        <TintedRefreshControl
-          refreshing={isRefreshing}
-          onRefresh={handleRefresh}
-          // 새로고침하는 중에 끄면 돌아가던 표시가 멈춘다
-          enabled={isRefreshing || !isRowHeld}
-        />
-      }
-    >
-      <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
-        <AddTodoRequestEntry />
-        <MyCalendar
-          repeatHorizonHint={<RepeatHorizonHint shouldShowHint={shouldShowHint} />}
-          yearHint={<CalendarYearHint shouldShowHint={shouldShowYearHint && !isScrolling} />}
-        />
+    <>
+      <ScrollViewContainer
+        ref={scrollRef}
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ flex: 1 }}
+        onScrollBeginDrag={(event) => {
+          markScrolling(true);
+          onScrollBeginDrag?.(event);
+        }}
+        onScrollEndDrag={() => markScrolling(false)}
+        onMomentumScrollBegin={() => markScrolling(true)}
+        onMomentumScrollEnd={() => markScrolling(false)}
+        refreshControl={
+          <TintedRefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            // 새로고침하는 중에 끄면 돌아가던 표시가 멈춘다
+            enabled={isRefreshing || !isRowHeld}
+          />
+        }
+      >
+        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
+          <AddTodoRequestEntry />
+          <MyCalendar
+            repeatHorizonHint={<RepeatHorizonHint shouldShowHint={shouldShowHint} />}
+            yearHint={<CalendarYearHint shouldShowHint={shouldShowYearHint && !isScrolling} />}
+          />
 
-        <Spacing size={12} />
+          <Spacing size={12} />
 
-        {match(topGuide)
-          .with('carryOver', () => (
-            <TodoCarryOverCard
-              className="mx-2 mb-3"
-              todos={carryOverTodos}
-              onDismiss={dismissCarryOver}
-            />
-          ))
-          .with('activation', () => <ActivationChecklist className="mx-4 mb-3" />)
-          .with(null, () => null)
-          .exhaustive()}
+          {match(topGuide)
+            .with('carryOver', () => (
+              <TodoCarryOverCard
+                className="mx-2 mb-3"
+                todos={carryOverTodos}
+                onDismiss={dismissCarryOver}
+              />
+            ))
+            .with('activation', () => <ActivationChecklist className="mx-4 mb-3" />)
+            .with(null, () => null)
+            .exhaustive()}
 
-        <QueryErrorBoundary resetKeys={[selectedDateKey]} fallback={TodoList.Error}>
-          <Suspense fallback={<TodoList.Loading />}>
-            {/* 가입 첫 주에 시작 체크리스트를 띄울지 정하는 동안만 기다린다. 쓰던 사람은 처음부터 목록이다 */}
-            {isTopGuideDeciding ? (
-              <TodoList.Loading />
-            ) : (
-              <TodoRevealProvider scrollRef={scrollRef}>
-                <TodoList
-                  key={selectedDateKey}
-                  isPushOff={isPushOff}
-                  onRowHeldChange={setIsRowHeld}
-                />
-              </TodoRevealProvider>
-            )}
-          </Suspense>
-        </QueryErrorBoundary>
+          <QueryErrorBoundary resetKeys={[selectedDateKey]} fallback={TodoList.Error}>
+            <Suspense fallback={<TodoList.Loading />}>
+              {/* 가입 첫 주에 시작 체크리스트를 띄울지 정하는 동안만 기다린다. 쓰던 사람은 처음부터 목록이다 */}
+              {isTopGuideDeciding ? (
+                <TodoList.Loading />
+              ) : (
+                <TodoRevealProvider scrollRef={scrollRef}>
+                  <TodoList
+                    key={selectedDateKey}
+                    isPushOff={isPushOff}
+                    onRowHeldChange={setIsRowHeld}
+                  />
+                </TodoRevealProvider>
+              )}
+            </Suspense>
+          </QueryErrorBoundary>
 
-        <Spacing size={20} />
+          <Spacing size={20} />
 
-        {/* 대부분 안 보여 로딩·실패 때 자리를 잡지 않는다 */}
-        <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
-          <Suspense fallback={null}>
-            {match(bottomGuide)
-              .with('memoExport', () => <MemoExportNotice className="mx-4 mb-3" />)
-              .with('pushPermission', () => <PushPermissionNotice className="mx-4 mb-3" />)
-              .with('todoImport', () => <TodoImportEntryNotice className="mx-4 mb-3" />)
-              .with('invite', () => <InviteEntryBanner className="mx-4 mb-3" />)
-              .with('whatsNew', () => (
-                <WhatsNewEntryNotice
-                  className="mx-4 mb-3"
-                  onPress={whatsNew.openFromReentry}
-                  onDismiss={whatsNew.dismissReentry}
-                />
-              ))
-              .with(null, () => null)
-              .exhaustive()}
-          </Suspense>
-        </QueryErrorBoundary>
+          {/* 대부분 안 보여 로딩·실패 때 자리를 잡지 않는다 */}
+          <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
+            <Suspense fallback={null}>
+              {match(bottomGuide)
+                .with('memoExport', () => <MemoExportNotice className="mx-4 mb-3" />)
+                .with('pushPermission', () => <PushPermissionNotice className="mx-4 mb-3" />)
+                .with('todoImport', () => <TodoImportEntryNotice className="mx-4 mb-3" />)
+                .with('invite', () => <InviteEntryBanner className="mx-4 mb-3" />)
+                .with('whatsNew', () => (
+                  <WhatsNewEntryNotice
+                    className="mx-4 mb-3"
+                    onPress={whatsNew.openFromReentry}
+                    onDismiss={whatsNew.dismissReentry}
+                  />
+                ))
+                .with(null, () => null)
+                .exhaustive()}
+            </Suspense>
+          </QueryErrorBoundary>
 
-        <QueryErrorBoundary fallback={SuggestionEntry.Error}>
-          <Suspense fallback={<SuggestionEntry.Loading />}>
-            <SuggestionEntry />
-          </Suspense>
-        </QueryErrorBoundary>
+          <QueryErrorBoundary fallback={SuggestionEntry.Error}>
+            <Suspense fallback={<SuggestionEntry.Loading />}>
+              <SuggestionEntry />
+            </Suspense>
+          </QueryErrorBoundary>
 
-        <Spacing size={20} />
-      </StyledSafeAreaView>
-    </ScrollViewContainer>
+          <QuickVoice.Spacing />
+        </StyledSafeAreaView>
+      </ScrollViewContainer>
+      <QuickVoice
+        isFeedScrolling={isFeedScrolling}
+        isRowHeld={isRowHeld}
+        shouldShowHint={shouldShowQuickVoiceHint}
+      />
+    </>
   );
 }
 

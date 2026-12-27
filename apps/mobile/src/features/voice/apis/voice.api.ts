@@ -1,4 +1,3 @@
-import { applyActionPlanResponseSchema } from '@aido/api/contracts/voice/v1';
 import { IDEMPOTENCY_KEY_HEADER } from '@aido/api/vocabulary';
 import type { ApiError } from '@src/core/errors/api-error';
 import { ok, type Result } from '@src/core/errors/result';
@@ -17,6 +16,7 @@ import type {
 import type { CreateQuickPlanInput } from '../schemas/quick-plan-request.schema';
 import type { VoiceNoteDigestInput } from '../schemas/voice-note-digest-request.schema';
 import {
+  appliedPlanEnvelopeSchema,
   lenientQuickPlanResponseSchema,
   lenientVoiceNoteDigestResponseSchema,
 } from '../schemas/voice-plan-response.schema';
@@ -111,7 +111,7 @@ export class VoiceApi {
         toApplyActionPlanRequest({ source, actions, fallbackCategoryId }),
         { headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } },
       ),
-      applyActionPlanResponseSchema,
+      appliedPlanEnvelopeSchema,
       toAppliedPlanResult,
       '[VoiceApi] Invalid applyActionPlan response',
     );

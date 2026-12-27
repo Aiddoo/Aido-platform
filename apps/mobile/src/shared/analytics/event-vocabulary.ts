@@ -33,6 +33,7 @@ const ANALYTICS_SURFACES = [
   'add_todo_sheet',
   'app_icon_settings',
   'category_create',
+  'feed_voice',
   'friend_request',
   'notification_center',
   'poke_banner',

@@ -20,7 +20,6 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   AiFilledIcon,
-  Box,
   Button,
   Checkbox,
   EditIcon,
@@ -30,8 +29,6 @@ import {
   KeyboardBottomSheet,
   QueryErrorBoundary,
   QueryErrorFallback,
-  Result,
-  ScrollFade,
   Text,
   TextSkeleton,
   useOpenKeyboardSheet,
@@ -42,17 +39,12 @@ import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Popover, PressableFeedback, Separator, Skeleton } from 'heroui-native';
-import { type ReactNode, useState } from 'react';
+import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
-import { ScrollView, type StyleProp, type ViewStyle } from 'react-native';
 import { match } from 'ts-pattern';
 
-import {
-  PlanReviewDraftPolicy,
-  type SelectablePlannedAction,
-} from '../domains/plan-review-draft.model';
+import type { SelectablePlannedAction } from '../domains/plan-review-draft.model';
 import { getPlannedCategoryId, PlannedActionPolicy } from '../domains/planned-action.model';
-import { type VoicePlan, VoicePlanPolicy } from '../domains/voice-plan.model';
 import {
   planTodoEditFormSchema,
   type PlanTodoFormValues,
@@ -69,170 +61,133 @@ const EDIT_ICON_SIZE = 16;
 const SELECT_GAP = 12;
 const SELECT_CHECKBOX_SIZE = 24;
 const SELECT_HIT_SLOP = getTouchTargetInset(SELECT_CHECKBOX_SIZE);
-/** 고르지 않은 카드의 글자. 카드 면 위에서 라이트·다크 모두 4.5:1 이상이라 흐려도 읽힌다 */
-const UNSELECTED_TITLE_CLASS_NAME = 'text-gray-8 dark:text-gray-6';
-/** 다크 시트 면이 gray-1이라 시트 안 카드는 한 단계 밝힌다 */
-const TODO_CARD_CLASS_NAME = {
-  screen: 'bg-gray-1',
-  sheet: 'bg-gray-1 dark:bg-gray-2',
-} as const satisfies Record<NonNullable<PlanReviewProps['surface']>, string>;
+/** 고르지 않은 카드의 글자. 흐려도 바탕 위에서 4.5:1 이상이라 읽힌다 */
+const UNSELECTED_TITLE_CLASS_NAME = 'text-muted';
 
 type PlanMemoFormValues = Extract<SelectablePlannedAction, { type: 'create-memo' }>;
 
 interface PlanReviewProps {
-  /** 고르는 중인 카드. 폼을 가진 쪽이 `actions` 칸을 `Watch`로 잇는다 */
+  /** 고르는 중인 카드 */
   value: readonly SelectablePlannedAction[];
-  /** 카드 하나를 고쳤다. 폼을 가진 쪽이 그 자리(`actions.${index}`)만 써 다른 카드의 변경을 덮지 않는다 */
-  onItemChange: (index: number, action: SelectablePlannedAction) => void;
-  plan: VoicePlan;
+  onChange: (actions: SelectablePlannedAction[]) => void;
+  /** 카테고리를 정하지 않은 할 일이 들어갈 카테고리 */
   fallbackCategoryId: number;
-  /** 계획을 만들 때 횟수를 썼는지. false면 빈 결과에서 "횟수는 차감되지 않았어요"를 보여 준다 */
-  isCharged?: boolean;
-  surface?: 'screen' | 'sheet';
-  secondaryAction?: ReactNode;
-  /** 폼이 보낼 수 있는 값인지. 제목을 비운 카드가 있으면 false다 */
-  isValid: boolean;
-  /** 저장을 보내는 중이거나, 저장해 시트가 내려가고 화면이 바뀌는 중이다 */
-  isApplying: boolean;
-  onApplyPress: () => void;
-  className?: string;
-  /** 시트 안에서 높이를 묶을 때 쓴다 */
-  style?: StyleProp<ViewStyle>;
+  /** 한 번에 담을 수 있는 수를 넘어 빠진 할 일 */
+  omittedTodoCount?: number;
 }
 
+/** AI가 찾은 할 일을 고르고 고친다. 스크롤과 버튼 자리는 쓰는 쪽이 정하고, 버튼은 `PlanReview.ApplyButton`이다 */
 export function PlanReview({
   value,
-  onItemChange,
-  plan,
+  onChange,
   fallbackCategoryId,
-  isCharged = true,
-  surface = 'screen',
-  secondaryAction,
-  isValid,
-  isApplying,
-  onApplyPress,
-  className,
-  style,
+  omittedTodoCount = 0,
 }: PlanReviewProps) {
-  const { t } = useTranslation(['voicePlan', 'subscription']);
-
-  const selection = PlanReviewDraftPolicy.getSelection(value);
-  const todoCount = VoicePlanPolicy.getSelectedTodoCount(plan, selection);
-  const canApply = VoicePlanPolicy.canApplyPlan(plan, selection);
-  const headline = getPlanHeadline(plan, selection);
-
-  if (value.length === 0) {
-    return (
-      <Result
-        placement="inline"
-        title={t('voicePlan:plan.empty')}
-        description={isCharged ? undefined : t('subscription:gate.notCharged')}
-        button={secondaryAction}
-      />
-    );
-  }
+  const { t } = useTranslation('voicePlan');
+  const changeAction = useChangeAction(value, onChange);
 
   return (
-    <VStack className={className} style={style}>
-      <VStack gap={4} className="pb-4">
+    <VStack gap={16}>
+      <VStack gap={4}>
         <Text size="t3" weight="bold">
-          {match(headline)
-            .with({ kind: 'todos' }, ({ count }) => t('voicePlan:plan.title', { count }))
-            .with({ kind: 'memo' }, () => t('voicePlan:plan.titleMemoOnly'))
-            .with({ kind: 'already-added' }, () => t('voicePlan:plan.titleAlreadyAdded'))
+          {match(getPlanHeadline(value))
+            .with({ kind: 'todos' }, ({ count }) => t('plan.title', { count }))
+            .with({ kind: 'memo' }, () => t('plan.titleMemoOnly'))
+            .with({ kind: 'already-added' }, () => t('plan.titleAlreadyAdded'))
             .exhaustive()}
         </Text>
         <PlanReview.Guide />
-        {plan.omittedTodoCount > 0 && (
+        {omittedTodoCount > 0 && (
           <Text size="b4" color="muted">
-            {t('voicePlan:plan.omitted', { count: plan.omittedTodoCount })}
+            {t('plan.omitted', { count: omittedTodoCount })}
           </Text>
         )}
       </VStack>
-
-      <ScrollFade surface={surface} className="shrink grow">
-        <ScrollView
-          contentContainerClassName="pb-4"
-          showsVerticalScrollIndicator={false}
-          nestedScrollEnabled
-        >
-          <VStack gap={8}>
-            {getPlanActionGroups(value, fallbackCategoryId).map((group) => (
-              <VStack key={group.categoryId ?? 'memo'} gap={8}>
-                {group.categoryId != null && (
-                  <PlanReview.CategoryHeader categoryId={group.categoryId} />
-                )}
-                {group.indexes.flatMap((index) =>
-                  value.slice(index, index + 1).map((action) =>
-                    match(action)
-                      .with({ type: 'create-todo' }, (todo) => (
-                        <PlanReview.TodoItem
-                          key={todo.actionId}
-                          todo={todo}
-                          // 묶어 보여도 고친 값은 그 카드의 자리에 넣는다
-                          onChange={(next) => onItemChange(index, next)}
-                          fallbackCategoryId={fallbackCategoryId}
-                          surface={surface}
-                        />
-                      ))
-                      .with({ type: 'create-memo' }, (memo) => (
-                        <PlanReview.MemoItem
-                          key={memo.actionId}
-                          memo={memo}
-                          onChange={(next) => onItemChange(index, next)}
-                        />
-                      ))
-                      .exhaustive(),
-                  ),
-                )}
-              </VStack>
-            ))}
-          </VStack>
-        </ScrollView>
-      </ScrollFade>
-
-      <HStack gap={8} className="pt-3">
-        {secondaryAction}
-        <Box className="flex-1">
-          <Button
-            isDisabled={!canApply || !isValid}
-            isLoading={isApplying}
-            onPress={onApplyPress}
-            testID="plan-review-apply"
-          >
-            {match({ todoCount, canApply })
-              .with({ canApply: false }, () => t('voicePlan:plan.applyNothing'))
-              .with({ todoCount: 0 }, () => t('voicePlan:plan.applyMemo'))
-              .otherwise(() => t('voicePlan:plan.apply', { count: todoCount }))}
-          </Button>
-        </Box>
-      </HStack>
+      {getPlanActionGroups(value, fallbackCategoryId).map((group) => (
+        <VStack key={group.categoryId ?? 'memo'} gap={8}>
+          {group.categoryId != null && <PlanReview.CategoryHeader categoryId={group.categoryId} />}
+          {group.indexes.flatMap((index) =>
+            value.slice(index, index + 1).map((action) =>
+              match(action)
+                .with({ type: 'create-todo' }, (todo) => (
+                  <PlanReview.TodoItem
+                    key={todo.actionId}
+                    value={todo}
+                    onChange={changeAction}
+                    fallbackCategoryId={fallbackCategoryId}
+                  />
+                ))
+                .with({ type: 'create-memo' }, (memo) => (
+                  <PlanReview.MemoItem key={memo.actionId} value={memo} onChange={changeAction} />
+                ))
+                .exhaustive(),
+            ),
+          )}
+        </VStack>
+      ))}
     </VStack>
   );
 }
 
-function PlanReviewLoading({ className, style }: Pick<PlanReviewProps, 'className' | 'style'>) {
+function useChangeAction(
+  value: PlanReviewProps['value'],
+  onChange: PlanReviewProps['onChange'],
+): (action: SelectablePlannedAction) => void {
+  // 고치는 시트를 연 사이 다른 카드가 바뀐다. 시트를 열 때가 아니라 지금 값에서 그 카드만 바꾼다
+  const latestValueRef = useRef(value);
+  useLayoutEffect(() => {
+    latestValueRef.current = value;
+  }, [value]);
+
+  return (changed) => {
+    const actions = latestValueRef.current.map((action) =>
+      action.actionId === changed.actionId ? changed : action,
+    );
+    latestValueRef.current = actions;
+    onChange(actions);
+  };
+}
+
+interface PlanReviewApplyButtonProps extends Omit<ComponentProps<typeof Button>, 'children'> {
+  value: PlanReviewProps['value'];
+}
+
+/** 고른 수로 문구를 정하고, 고른 것이 없으면 스스로 막는다 */
+function PlanReviewApplyButton({ value, isDisabled, ...buttonProps }: PlanReviewApplyButtonProps) {
+  const { t } = useTranslation('voicePlan');
+  const selected = value.filter((action) => action.isSelected);
+  const todoCount = selected.filter((action) => PlannedActionPolicy.isTodoAction(action)).length;
+
   return (
-    <VStack className={className} style={style}>
-      <VStack gap={16} flex={1}>
-        <VStack gap={4}>
-          <TextSkeleton size="t3" className="w-2/3" />
-          <TextSkeleton size="e2" className="w-1/2" />
-        </VStack>
-        <VStack gap={8}>
-          {range(LOADING_ROW_COUNT).map((index) => (
-            <HStack key={index} gap={SELECT_GAP} align="center">
-              <Skeleton className="size-6 rounded-lg" />
-              <Box className={cn('flex-1 rounded-2xl px-4 py-3', TODO_CARD_CLASS_NAME.screen)}>
-                <TextSkeleton size="b3" className="w-3/4" />
-              </Box>
-            </HStack>
-          ))}
-        </VStack>
+    <Button
+      isDisabled={isDisabled === true || selected.length === 0}
+      testID="plan-review-apply"
+      {...buttonProps}
+    >
+      {match({ selectedCount: selected.length, todoCount })
+        .with({ selectedCount: 0 }, () => t('plan.applyNothing'))
+        .with({ todoCount: 0 }, () => t('plan.applyMemo'))
+        .otherwise(() => t('plan.apply', { count: todoCount }))}
+    </Button>
+  );
+}
+PlanReview.ApplyButton = PlanReviewApplyButton;
+
+function PlanReviewLoading() {
+  return (
+    <VStack gap={16}>
+      <VStack gap={4}>
+        <TextSkeleton size="t3" className="w-2/3" />
+        <TextSkeleton size="e2" className="w-1/2" />
       </VStack>
-      <Box className="pt-3">
-        <Skeleton className="h-14 w-full rounded-xl" />
-      </Box>
+      <VStack gap={8}>
+        {range(LOADING_ROW_COUNT).map((index) => (
+          <HStack key={index} gap={SELECT_GAP} align="center" className="min-h-12">
+            <Skeleton className="size-6 rounded-full" />
+            <TextSkeleton size="b3" className="w-3/4" />
+          </HStack>
+        ))}
+      </VStack>
     </VStack>
   );
 }
@@ -257,7 +212,7 @@ function PlanReviewGuide() {
             <AiFilledIcon
               width={fontScaledSize(GUIDE_AI_ICON_SIZE)}
               height={fontScaledSize(GUIDE_AI_ICON_SIZE)}
-              colorClassName="text-main"
+              colorClassName="text-accent-soft-foreground"
             />
             <Text size="e2" color="muted" className="shrink">
               {t('plan.guide.label')}
@@ -265,7 +220,7 @@ function PlanReviewGuide() {
             <InfoIcon
               width={fontScaledSize(GUIDE_INFO_ICON_SIZE)}
               height={fontScaledSize(GUIDE_INFO_ICON_SIZE)}
-              colorClassName="text-gray-6"
+              colorClassName="text-muted"
             />
           </HStack>
         </PressableFeedback>
@@ -280,7 +235,7 @@ function PlanReviewGuide() {
           <Text size="b4" color="muted">
             {t('plan.guide.description')}
           </Text>
-          <Separator thickness={1} className="bg-border" />
+          <Separator />
           <Text size="b4" color="muted">
             {t('plan.guide.note')}
           </Text>
@@ -303,17 +258,15 @@ function PlanReviewCategoryHeader({ categoryId }: { categoryId: number }) {
 PlanReview.CategoryHeader = PlanReviewCategoryHeader;
 
 interface PlanReviewTodoItemProps {
-  todo: PlanTodoFormValues;
+  value: PlanTodoFormValues;
   onChange: (todo: PlanTodoFormValues) => void;
   fallbackCategoryId: number;
-  surface: NonNullable<PlanReviewProps['surface']>;
 }
 
 function PlanReviewTodoItem({
-  todo,
+  value: todo,
   onChange,
   fallbackCategoryId,
-  surface,
 }: PlanReviewTodoItemProps) {
   const { t } = useTranslation('voicePlan');
   const openKeyboardSheet = useOpenKeyboardSheet();
@@ -351,7 +304,7 @@ function PlanReviewTodoItem({
         onPress={handlePress}
         accessibilityRole="button"
         accessibilityHint={t('plan.editHint')}
-        className={cn('flex-1 rounded-2xl px-4 py-3', TODO_CARD_CLASS_NAME[surface])}
+        className="min-h-12 flex-1 justify-center rounded-3xl py-2"
       >
         <HStack gap={12} align="center">
           <VStack flex={1} gap={2}>
@@ -369,7 +322,7 @@ function PlanReviewTodoItem({
                 <InfoIcon
                   width={fontScaledSize(DUPLICATE_ICON_SIZE)}
                   height={fontScaledSize(DUPLICATE_ICON_SIZE)}
-                  colorClassName="text-gray-7"
+                  colorClassName="text-muted"
                 />
                 <Text size="e1" color="muted" className="shrink">
                   {t('plan.duplicate')}
@@ -377,7 +330,7 @@ function PlanReviewTodoItem({
               </HStack>
             )}
             {todo.items.length > 0 && (
-              <VStack gap={2} className="mt-1 border-l border-gray-3 pl-3">
+              <VStack gap={2} className="mt-1 border-l border-separator pl-3">
                 {todo.items.map((item, itemIndex) => (
                   <Text key={itemIndex} size="b4" color="muted" className={cn(unselectedClassName)}>
                     {item.title}
@@ -389,10 +342,10 @@ function PlanReviewTodoItem({
           <EditIcon
             width={fontScaledSize(EDIT_ICON_SIZE)}
             height={fontScaledSize(EDIT_ICON_SIZE)}
-            colorClassName="text-main"
+            colorClassName="text-accent-soft-foreground"
           />
         </HStack>
-        <PressableFeedback.Highlight className="rounded-2xl" />
+        <PressableFeedback.Highlight className="rounded-3xl" />
       </PressableFeedback>
     </HStack>
   );
@@ -400,11 +353,11 @@ function PlanReviewTodoItem({
 PlanReview.TodoItem = PlanReviewTodoItem;
 
 interface PlanReviewMemoItemProps {
-  memo: PlanMemoFormValues;
+  value: PlanMemoFormValues;
   onChange: (memo: PlanMemoFormValues) => void;
 }
 
-function PlanReviewMemoItem({ memo, onChange }: PlanReviewMemoItemProps) {
+function PlanReviewMemoItem({ value: memo, onChange }: PlanReviewMemoItemProps) {
   const { t } = useTranslation('voicePlan');
   const label = memo.title === '' ? memo.content : memo.title;
 
@@ -416,7 +369,7 @@ function PlanReviewMemoItem({ memo, onChange }: PlanReviewMemoItemProps) {
         isSelected={memo.isSelected}
         onSelectedChange={(isSelected) => onChange({ ...memo, isSelected })}
       />
-      <VStack flex={1} gap={2} className="px-4 py-3">
+      <VStack flex={1} gap={2} className="py-2">
         <TodoRow.Label
           isCompleted={false}
           numberOfLines={1}

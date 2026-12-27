@@ -63,6 +63,21 @@ export const PlanReviewDraftPolicy = {
     return draft.form.actions.some((action) => PlannedActionPolicy.isTodoAction(action));
   },
 
+  /** 지워진 카테고리는 비워 기본 카테고리에 넣는다 */
+  withKnownCategories(draft: PlanReviewDraft, categoryIds: readonly number[]): PlanReviewDraft {
+    return {
+      ...draft,
+      form: {
+        actions: draft.form.actions.map((action) =>
+          action.type === 'create-todo' &&
+          PlannedActionPolicy.isCategoryMissing(action, categoryIds)
+            ? { ...action, categoryId: null }
+            : action,
+        ),
+      },
+    };
+  },
+
   getPlannedActions(actions: readonly SelectablePlannedAction[]): PlannedAction[] {
     return actions.map(({ isSelected: _isSelected, ...action }) =>
       plannedActionSchema.parse(action),

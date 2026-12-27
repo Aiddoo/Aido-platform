@@ -1,5 +1,5 @@
+import type { SelectablePlannedAction } from '../domains/plan-review-draft.model';
 import { PlannedActionPolicy } from '../domains/planned-action.model';
-import { type PlanSelection, type VoicePlan, VoicePlanPolicy } from '../domains/voice-plan.model';
 
 export type PlanHeadline =
   | { kind: 'todos'; count: number }
@@ -7,16 +7,14 @@ export type PlanHeadline =
   | { kind: 'already-added' };
 
 // 계획 카드 위 머리글이 말할 내용. 문구는 화면이 고른다
-export function getPlanHeadline(plan: VoicePlan, selection: PlanSelection): PlanHeadline {
-  const selectedTodoCount = VoicePlanPolicy.getSelectedTodoCount(plan, selection);
+export function getPlanHeadline(actions: readonly SelectablePlannedAction[]): PlanHeadline {
+  const todos = actions.filter((action) => PlannedActionPolicy.isTodoAction(action));
+  const selected = actions.filter((action) => action.isSelected);
+  const selectedTodoCount = todos.filter((action) => action.isSelected).length;
   if (selectedTodoCount > 0) {
     return { kind: 'todos', count: selectedTodoCount };
   }
-  if (VoicePlanPolicy.getSelectedActions(plan, selection).length > 0) {
-    return { kind: 'memo' };
-  }
-  const todos = plan.actions.filter((action) => PlannedActionPolicy.isTodoAction(action));
-  if (todos.length === 0) {
+  if (selected.length > 0 || todos.length === 0) {
     return { kind: 'memo' };
   }
   return todos.every((action) => PlannedActionPolicy.isDuplicateAction(action))

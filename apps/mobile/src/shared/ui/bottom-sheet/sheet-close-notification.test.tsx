@@ -1,7 +1,7 @@
 import { Text } from '@src/shared/ui';
 import { dismissTopSheetByUser } from '@src/testing/mocks/react-native-true-sheet-reanimated';
 import { renderScreen } from '@src/testing/render';
-import { act, screen } from '@testing-library/react-native';
+import { act } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
 
 import { BottomSheet } from './bottom-sheet';
@@ -63,8 +63,8 @@ describe('BottomSheet 닫힘 알림', () => {
   });
 });
 
-describe('KeyboardBottomSheet 닫기 요청', () => {
-  it('닫기 요청 핸들러가 없으면 끌어 내려 닫을 때 키보드를 내리고 닫혔다고 알린다', async () => {
+describe('KeyboardBottomSheet 닫기', () => {
+  it('끌어 내려 닫으면 키보드를 내리고 닫혔다고 알린다', async () => {
     // Given
     const dismissKeyboard = jest.spyOn(Keyboard, 'dismiss');
     const onOpenChange = jest.fn();
@@ -80,31 +80,5 @@ describe('KeyboardBottomSheet 닫기 요청', () => {
     // Then
     expect(dismissKeyboard).toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
-
-  it('닫기 요청 핸들러가 렌더마다 바뀌어도 끌어내림은 시트를 닫지 않고 최신 핸들러만 부른다', async () => {
-    // Given
-    const previousRequest = jest.fn();
-    const nextRequest = jest.fn();
-    const onOpenChange = jest.fn();
-    const view = await renderScreen(
-      <KeyboardBottomSheet isOpen onOpenChange={onOpenChange} onDismissRequest={previousRequest}>
-        <Text>내용</Text>
-      </KeyboardBottomSheet>,
-    );
-    await view.rerender(
-      <KeyboardBottomSheet isOpen onOpenChange={onOpenChange} onDismissRequest={nextRequest}>
-        <Text>내용</Text>
-      </KeyboardBottomSheet>,
-    );
-
-    // When
-    await act(async () => dismissTopSheetByUser());
-
-    // Then
-    expect(nextRequest).toHaveBeenCalledTimes(1);
-    expect(previousRequest).not.toHaveBeenCalled();
-    expect(onOpenChange).not.toHaveBeenCalled();
-    expect(screen.getByText('내용')).toBeOnTheScreen();
   });
 });

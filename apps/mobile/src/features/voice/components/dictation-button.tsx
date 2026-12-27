@@ -2,23 +2,28 @@ import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { IconButton, type IconButtonProps, MicIcon, PauseIcon } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useRef } from 'react';
 
 import { useDictation } from '../hooks/use-dictation';
 
 interface DictationButtonProps extends Omit<
   IconButtonProps,
-  'icon' | 'accessibilityLabel' | 'onChange' | 'className' | 'style'
+  'icon' | 'accessibilityLabel' | 'onChange' | 'style'
 > {
   value: string;
   onChange: (value: string) => void;
+  /** 빈 칸에서만 권한다. 듣는 동안에는 글자가 차도 멈출 수 있게 남는다 */
+  shouldHideWhenFilled?: boolean;
 }
 
 export function DictationButton({
   value,
   onChange,
+  shouldHideWhenFilled = false,
+  className,
   onPress,
-  ...pressableProps
+  ...props
 }: DictationButtonProps) {
   const dismissKeyboard = useDismissKeyboard();
   const { t } = useTranslation('voice');
@@ -38,6 +43,9 @@ export function DictationButton({
     start();
   };
 
+  if (shouldHideWhenFilled && value.trim() !== '' && !isListening) {
+    return null;
+  }
   return (
     <IconButton
       accessibilityLabel={isListening ? t('dictation.stop') : t('dictation.start')}
@@ -46,18 +54,18 @@ export function DictationButton({
           <PauseIcon
             width={fontScaledSize(20)}
             height={fontScaledSize(20)}
-            colorClassName="text-error"
+            colorClassName="text-danger"
           />
         ) : (
           <MicIcon
             width={fontScaledSize(20)}
             height={fontScaledSize(20)}
-            colorClassName="text-main"
+            colorClassName="text-accent"
           />
         )
       }
       hitSlop={4}
-      {...pressableProps}
+      {...props}
       onPress={(event) => {
         handlePress();
         // asChild 트리거·코치마크가 자식에 넣은 onPress를 이어 불러 그 누름이 사라지지 않게 한다
@@ -65,7 +73,7 @@ export function DictationButton({
           onPress(event);
         }
       }}
-      className="size-9 min-h-0 min-w-0 rounded-full bg-main/10"
+      className={cn('size-9 min-h-0 min-w-0 rounded-full bg-accent-soft', className)}
     />
   );
 }

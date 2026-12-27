@@ -2,8 +2,11 @@ import { DAYS_PER_WEEK, HOURS_PER_DAY, MINUTES_PER_HOUR } from '@src/shared/cons
 import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
 
 import {
+  createMaskedText,
   type DayPartHints,
   findTitleWord,
+  getTextBetweenWords,
+  isNextToWord,
   isNightHourAfterMidnight,
   type TitleGrammar,
   type TitleMeridiem,
@@ -308,4 +311,88 @@ export function findWrittenSchedule(
     return null;
   }
   return { repeat, date, time };
+}
+
+function hideWord(title: string, { start, end, text }: TitleWord): string {
+  return title.slice(0, start) + createMaskedText(text) + title.slice(end);
+}
+
+interface ScheduleWords {
+  day: TitleWord | null;
+  time: TitleWord | null;
+}
+
+function findScheduleWords(
+  title: string,
+  clock: TitleScheduleClock,
+  grammar: TitleGrammar,
+): ScheduleWords {
+  const day =
+    findWrittenRepeat(title, grammar.repeatRules)?.word ??
+    findWrittenDate(title, grammar.dateRules, clock.todayKey)?.word ??
+    null;
+  return { day, time: grammar.findSpokenTime(title, day)?.word ?? null };
+}
+
+/** 일정으로 읽는 글을 가린 나머지. "매주 월요일, 수요일"의 쉼표처럼 일정 안의 말을 할 일 사이의 말로 세지 않게 한다 */
+export function hideScheduleWords(
+  title: string,
+  clock: TitleScheduleClock,
+  grammar: TitleGrammar,
+): string {
+  const { day, time } = findScheduleWords(title, clock, grammar);
+  const withoutDay = day == null ? title : hideWord(title, day);
+  return time == null ? withoutDay : hideWord(withoutDay, time);
+}
+
+/** 떨어뜨려 쓴 날짜나 시각이 둘인지("내일 치과 모레 미용실"). 나란히 쓴 둘과 기간("월요일부터 수요일까지")은 일정 하나다 */
+export function hasSeparateSchedules(
+  title: string,
+  clock: TitleScheduleClock,
+  grammar: TitleGrammar,
+): boolean {
+  const first = findScheduleWords(title, clock, grammar);
+  const next = findScheduleWords(hideScheduleWords(title, clock, grammar), clock, grammar);
+  const isSeparate = (word: TitleWord | null, other: TitleWord | null) =>
+    word != null &&
+    other != null &&
+    !isNextToWord(title, word, other) &&
+    !grammar.spanJoin.test(getTextBetweenWords(title, word, other));
+  return isSeparate(first.day, next.day) || isSeparate(first.time, next.time);
+}
+
+function hasUnreadWord(title: string, written: WrittenSchedule, grammar: TitleGrammar): boolean {
+  const dayWord = written.repeat?.word ?? written.date?.word ?? null;
+  if (dayWord == null && findTitleWord(title, grammar.vagueDay) != null) {
+    return true;
+  }
+  return written.time == null && grammar.findSpokenTime(title, dayWord) != null;
+}
+
+/**
+ * 언제인지 썼는데 규칙이 날짜나 시각으로 옮기지 못한 글인지("금요일까지", "다음 주에", "내일 6시").
+ * 읽은 값이 없는 글과 다르다. 그대로 저장하면 오늘 할 일로 잘못 적힌다
+ */
+export function hasUnreadDate(
+  title: string,
+  clock: TitleScheduleClock,
+  grammar: TitleGrammar,
+): boolean {
+  const written = findWrittenSchedule(title, clock, grammar);
+  if (written != null) {
+    return hasUnreadWord(title, written, grammar);
+  }
+  const span = findTitleWord(title, grammar.timeSpan);
+  if (span == null) {
+    return true;
+  }
+  // "3시부터 5시까지 회의"는 제목으로 충분하지만, 날짜까지 쓴 "내일 3시부터 5시까지"는 내일로 옮겨야 한다
+  const rest = removeWord(title, span);
+  const writtenRest = findWrittenSchedule(rest, clock, grammar);
+  return (
+    writtenRest == null ||
+    writtenRest.repeat != null ||
+    writtenRest.date != null ||
+    hasUnreadWord(rest, writtenRest, grammar)
+  );
 }

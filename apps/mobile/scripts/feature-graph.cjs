@@ -341,18 +341,36 @@ const ALLOWED_LOCAL_ONLY_FILES = {
     '할 일 작성 칩(planning/composer)만 쓴다. 알림 권한 조회와 권한 단계(usePushPermissionAction)로 그리는 조각이라 그 기능 파일로 옮기면 작성기가 알림 기능의 권한 조회·단계를 직접 갖게 된다',
   'src/features/planning/todo/components/todo-schedule-summary.tsx':
     '계획 검토 카드(voice)만 쓴다. 할 일의 view-model(기간·시각·반복 문구)로 그리는 조각이라 음성 파일로 옮기면 다른 기능의 utils를 import하게 된다',
-  'src/features/voice/components/dictation-button.tsx':
-    '할 일 작성 시트(planning/composer)의 하위 할 일 시트가 쓴다. 음성 기능 밖에서 import하는 파일이다',
+  'src/features/voice/components/talking-yarn.tsx':
+    '고양이 말풍선만 쓴다. 말소리에 맞춰 실이 흔들리는 스스로 완결된 Skia 그림이다',
+  'src/features/voice/components/tangled-yarn.tsx':
+    '고양이 말풍선만 쓴다. 나누는 동안 엉킨 실이 풀리는 스스로 완결된 Skia 그림이다',
+  'src/features/voice/components/heard-words.tsx':
+    '고양이 말풍선만 쓴다. 듣는 동안 글자가 올 때마다 이 조각만 다시 그리려고 구독을 여기 가둔다',
   'src/features/voice/components/quick-voice-button.tsx':
-    '할 일 작성 시트(planning/composer)의 할 일 만들기 시트가 쓴다. 음성 기능 밖에서 import하는 파일이다',
-  'src/features/voice/components/sheet-edge-glow.tsx':
-    '할 일 작성 시트(planning/composer)의 할 일 만들기 시트가 쓴다. 음성 기능 밖에서 import하는 파일이고, 음량을 UI 스레드에서 읽어 그리는 Skia 부품이다',
+    '고양이 자리만 쓴다. 그림·숨쉬기·접근성 동작을 가진 버튼 하나라, 상태마다 무엇을 보일지 늘어놓은 파일과 일이 다르다',
+  'src/features/voice/components/quick-voice-review.tsx':
+    '빠른 말하기의 쪽지만 쓴다. 카테고리를 스스로 조회하는 경계 안쪽이라, 합치면 쪽지마다 고르는 파일이 조회까지 갖게 된다',
+  'src/features/voice/components/mic-blocked-note.tsx':
+    '빠른 말하기의 쪽지만 쓴다. 듣지 못한 까닭마다 문구와 나갈 길을 고르고 OS 설정을 여는 쪽지다',
+  'src/features/voice/components/quota-used-up-note.tsx':
+    '빠른 말하기의 쪽지만 쓴다. 남은 횟수와 구독 확인을 스스로 조회하는 쪽지다',
+  'src/features/voice/components/ai-credit-description.tsx':
+    '빠른 말하기의 쪽지만 쓴다. 남은 횟수를 스스로 조회하는 안내 한 줄이다',
+  'src/features/voice/components/added-todos-notice.tsx':
+    '고양이 말풍선만 쓴다. 말풍선과 위쪽 알림이 같은 되돌리기를 그리고, 다 적은 할 일의 일정 문구를 스스로 만든다',
+  'src/features/voice/hooks/use-quick-voice-listening.ts':
+    '빠른 말하기만 쓴다. 권한·마이크·언어·자리 떠남을 갖는 한 단계라, 합치면 use-quick-voice가 1,100줄을 넘는다',
+  'src/features/voice/hooks/use-quick-voice-split.ts':
+    '빠른 말하기만 쓴다. 동의·한도·AI 요청을 갖는 한 단계라, 합치면 use-quick-voice가 1,100줄을 넘는다',
+  'src/features/voice/hooks/use-quick-voice-add.ts':
+    '빠른 말하기만 쓴다. 저장 요청과 되돌리기를 갖는 한 단계라, 합치면 use-quick-voice가 1,100줄을 넘는다',
+  'src/features/voice/hooks/use-quick-voice-sheet.ts':
+    '빠른 말하기의 쪽지만 쓴다. 네이티브 시트가 닫히는 동안의 순서를 숨기는 훅이라, 그리는 파일에 합치면 무엇을 보이는지가 묻힌다',
+  'src/features/voice/hooks/use-listen-request.ts':
+    '고양이만 쓴다. 주소로 온 말하기 요청을 한 번만 받는 훅이다',
   'src/features/voice/hooks/use-continue-as-voice-note.ts':
-    '할 일 작성 시트(planning/composer)의 빠른 말하기 훅이 쓴다. 음성 기능 밖에서 import하는 파일이다',
-  'src/features/voice/hooks/use-quick-plan-request.ts':
-    '할 일 작성 시트(planning/composer)의 빠른 말하기 훅이 쓴다. 음성 기능 밖에서 import하는 파일이다',
-  'src/features/voice/components/voice-visual.tsx':
-    '빠른 말하기 듣기 단계만 쓴다. 셰이더 구슬과 막대를 프레임 콜백으로 그리는 스스로 완결된 Skia 부품이다',
+    '빠른 말하기의 듣기만 쓴다. 한도 확인·초안 만들기·녹음 화면 열기를 갖는, 다음 화면으로 넘기는 일이다',
   'src/features/voice/components/digest-scan-preview.tsx':
     '정리 중 화면만 쓴다. 훑는 빛줄기를 그리는 스스로 완결된 Skia 부품이다',
   'src/features/voice/components/voice-note-recorder/recognizer-waveform.tsx':

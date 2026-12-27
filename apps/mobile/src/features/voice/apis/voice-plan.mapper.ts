@@ -1,7 +1,6 @@
 import {
   type ApplyAction as ApplyActionDto,
   type ApplyActionPlanRequest,
-  type ApplyActionPlanResponse,
   type PlannedAction as PlannedActionDto,
   plannedActionSchema,
   type QuickPlanRequest,
@@ -10,6 +9,7 @@ import {
 import { ACTION_PLAN_LIMITS, PLANNED_ACTION_TYPES } from '@aido/api/vocabulary';
 import { toFeatureQuota } from '@src/features/billing/subscription/apis/entitlement.mapper';
 import { toRepeat, toRepeatDto } from '@src/features/planning/todo/apis/todo-repeat.mapper';
+import { toTodo } from '@src/features/planning/todo/apis/todo.mapper';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { dateKeySchema } from '@src/shared/date/date-key';
 import { chunk } from 'es-toolkit';
@@ -28,6 +28,7 @@ import {
 import type { CreateQuickPlanInput } from '../schemas/quick-plan-request.schema';
 import type { VoiceNoteDigestInput } from '../schemas/voice-note-digest-request.schema';
 import type {
+  AppliedPlanEnvelope,
   LenientActionPlan,
   LenientQuickPlanResponse,
   LenientVoiceNoteDigestResponse,
@@ -83,10 +84,15 @@ const QUICK_PLAN_SOURCE = {
   'quick-text': 'TEXT',
 } as const satisfies Record<CreateQuickPlanInput['source'], QuickPlanRequest['source']>;
 
-export function toQuickPlanRequest({ text, source }: CreateQuickPlanInput): QuickPlanRequest {
+export function toQuickPlanRequest({
+  text,
+  source,
+  spokenAt,
+}: CreateQuickPlanInput): QuickPlanRequest {
   return {
     text,
     source: QUICK_PLAN_SOURCE[source],
+    spokenAt,
   };
 }
 
@@ -148,8 +154,8 @@ export function toApplyActionPlanRequest({
   };
 }
 
-export function toAppliedPlanResult({ todos, memo }: ApplyActionPlanResponse): AppliedPlanResult {
-  return { todoCount: todos.length, hasMemo: memo != null };
+export function toAppliedPlanResult({ todos, memo }: AppliedPlanEnvelope): AppliedPlanResult {
+  return { todos: todos.map(toTodo), hasMemo: memo != null };
 }
 
 export function toVoiceNoteDigestInput(note: VoiceNote): VoiceNoteDigestInput {

@@ -3,10 +3,6 @@ import { unwrap } from '@src/core/errors/result';
 import { emitTodoCreated } from '@src/core/events/todo-created';
 import { parseErrorFeatureQuota } from '@src/features/billing/subscription/apis/entitlement.mapper';
 import {
-  isFreeOfChargeError,
-  isLimitedFeatureError,
-} from '@src/features/billing/subscription/domains/entitlement.error';
-import {
   markEntitlementsStale,
   reflectFeatureQuota,
 } from '@src/features/billing/subscription/queries/entitlement-cache';
@@ -25,7 +21,7 @@ import { match } from 'ts-pattern';
 import { PLAN_IN_PROGRESS_RETRY } from '../constants/voice.constants';
 import type { PreparedPlanRequest } from '../domains/plan-request.model';
 import type { PlannedAction } from '../domains/planned-action.model';
-import type { VoicePlanSource } from '../domains/voice-plan.model';
+import type { AppliedPlanResult, VoicePlanSource } from '../domains/voice-plan.model';
 import { getVoicePlanFailure, isPlanInProgressError } from '../domains/voice.error';
 import type { CreateQuickPlanInput } from '../schemas/quick-plan-request.schema';
 import type { VoiceNoteDigestInput } from '../schemas/voice-note-digest-request.schema';
@@ -47,26 +43,38 @@ export interface ApplyActionPlanVariables {
   idempotencyKey: string;
 }
 
-interface ApplyActionPlanMutationOptionsInput {
-  /** 저장이 끝났다. `mutate` 콜백과 달리 화면이 내려간 뒤에 응답이 와도 불린다 */
-  onSaved?: (saved: { todoCount: number }) => void;
-}
-
-/** 차감 없이 저장하고 같은 키면 서버가 저장한 결과를 준다 */
-export function useApplyActionPlanMutationOptions({
-  onSaved,
-}: ApplyActionPlanMutationOptionsInput = {}) {
+/** 계획을 저장하는 요청 하나와 저장된 뒤 늘 하는 일. 결과를 어디에 보일지는 부르는 쪽이 정한다 */
+function useActionPlanApplication() {
   const haptics = useHaptics();
   const voiceApi = useVoiceApi();
   const queryClient = useQueryClient();
   const { trackEvent, trackAttributedFeatureSuccess } = useTrack();
-  const toast = useAppToast();
-  const showMutationError = useMutationErrorFeedback();
 
-  return mutationOptions({
+  const reportApplied = (
+    { todos, hasMemo }: AppliedPlanResult,
+    { source, skippedCount }: ApplyActionPlanVariables,
+  ) => {
+    haptics.notify('success');
+    emitTodoCreated();
+    trackEvent('voice_plan_applied', {
+      source: toAnalyticsSource(source),
+      todo_count: todos.length,
+      memo_count: hasMemo ? 1 : 0,
+      skipped_count: skippedCount,
+    });
+    const accountId = getCachedMe(queryClient)?.id;
+    if (accountId != null) {
+      trackAttributedFeatureSuccess({ accountId, feature: 'todo_creation' });
+      if (source === 'quick-voice') {
+        trackAttributedFeatureSuccess({ accountId, feature: 'voice_quick' });
+      }
+    }
+  };
+
+  const requestOptions = {
     mutationKey: VOICE_MUTATION_KEYS.applyActionPlan(),
     // 오프라인에도 멈춰 기다리지 않고 바로 실패해 고친 카드를 남긴 채 안내한다
-    networkMode: 'always',
+    networkMode: 'always' as const,
     mutationFn: async ({
       source,
       actions,
@@ -76,31 +84,42 @@ export function useApplyActionPlanMutationOptions({
       unwrap(
         await voiceApi.applyActionPlan({ source, actions, fallbackCategoryId }, idempotencyKey),
       ),
-    onSuccess: ({ todoCount, hasMemo }, { source, skippedCount }) => {
+    // 응답을 놓친 실패도 서버에는 저장됐을 수 있다. 저장 완료가 다시 받기를 기다리지 않게 돌려주지 않는다
+    onSettled: () => {
+      settleTodoBatchWrite(queryClient);
+    },
+  };
+
+  return { requestOptions, reportApplied };
+}
+
+interface ApplyActionPlanMutationOptionsInput {
+  /** 저장이 끝났다. `mutate` 콜백과 달리 화면이 내려간 뒤에 응답이 와도 불린다 */
+  onSaved?: (saved: { todoCount: number }) => void;
+}
+
+/** 차감 없이 저장하고 같은 키면 서버가 저장한 결과를 준다 */
+export function useApplyActionPlanMutationOptions({
+  onSaved,
+}: ApplyActionPlanMutationOptionsInput = {}) {
+  const { requestOptions, reportApplied } = useActionPlanApplication();
+  const toast = useAppToast();
+  const showMutationError = useMutationErrorFeedback();
+
+  return mutationOptions({
+    ...requestOptions,
+    onSuccess: (applied, variables) => {
+      const todoCount = applied.todos.length;
       onSaved?.({ todoCount });
-      haptics.notify('success');
-      emitTodoCreated();
+      reportApplied(applied, variables);
       toast.success(
-        match({ hasTodos: todoCount > 0, hasMemo })
+        match({ hasTodos: todoCount > 0, hasMemo: applied.hasMemo })
           .with({ hasTodos: true, hasMemo: true }, () =>
             t('voicePlan:applied.todosAndMemo', { count: todoCount }),
           )
           .with({ hasTodos: true }, () => t('voicePlan:applied.todos', { count: todoCount }))
           .otherwise(() => t('voicePlan:applied.memo')),
       );
-      trackEvent('voice_plan_applied', {
-        source: toAnalyticsSource(source),
-        todo_count: todoCount,
-        memo_count: hasMemo ? 1 : 0,
-        skipped_count: skippedCount,
-      });
-      const accountId = getCachedMe(queryClient)?.id;
-      if (accountId != null) {
-        trackAttributedFeatureSuccess({ accountId, feature: 'todo_creation' });
-        if (source === 'quick-voice') {
-          trackAttributedFeatureSuccess({ accountId, feature: 'voice_quick' });
-        }
-      }
     },
     onError: (error) => {
       const cause = getVoicePlanFailure(error);
@@ -110,25 +129,31 @@ export function useApplyActionPlanMutationOptions({
         description: t(`voicePlan:failure.${cause}.description`),
       });
     },
-    // 응답을 놓친 실패도 서버에는 저장됐을 수 있다. 저장 완료가 다시 받기를 기다리지 않게 돌려주지 않는다
-    onSettled: () => {
-      settleTodoBatchWrite(queryClient);
-    },
+    meta: { errorFeedback: false },
+  });
+}
+
+/** 고양이에게 말한 할 일을 저장한다. 결과와 실패는 말하기 상태가 말풍선과 쪽지로 보여 토스트를 띄우지 않는다 */
+export function useAddSpokenTodosMutationOptions() {
+  const { requestOptions, reportApplied } = useActionPlanApplication();
+
+  return mutationOptions({
+    ...requestOptions,
+    onSuccess: reportApplied,
     meta: { errorFeedback: false },
   });
 }
 
 interface CreateQuickPlanVariables extends PreparedPlanRequest<CreateQuickPlanInput> {
-  /** 시트를 닫으면 끊는다. 끊어도 키가 같으면 다시 보낼 때 두 번 차감되지 않는다 */
+  /** 나누기를 그만두면 끊는다. 끊어도 키가 같으면 다시 보낼 때 두 번 차감되지 않는다 */
   signal?: AbortSignal;
 }
 
+/** 실패는 말하기 상태가 들은 말을 든 쪽지로 보여 여기서 알리지 않는다 */
 export function useCreateQuickPlanMutationOptions() {
   const voiceApi = useVoiceApi();
   const queryClient = useQueryClient();
   const { trackEvent } = useTrack();
-  const haptics = useHaptics();
-  const showMutationError = useMutationErrorFeedback();
 
   return mutationOptions({
     mutationKey: VOICE_MUTATION_KEYS.createQuickPlan(),
@@ -158,24 +183,9 @@ export function useCreateQuickPlanMutationOptions() {
         return;
       }
 
-      const cause = getVoicePlanFailure(error);
       trackEvent('voice_plan_failed', {
         source: toAnalyticsSource(input.source),
-        cause,
-      });
-      // 한도 안내 시트는 계획을 요청한 쪽이 띄운다. 구독 화면으로 갈 때 닫을 시트를 그쪽이 안다
-      if (isLimitedFeatureError(error)) {
-        haptics.notify('error');
-        return;
-      }
-
-      // 서버가 환불까지 끝냈다고 알린 오류에만 "차감되지 않아요"를 보여 준다
-      showMutationError(error, {
-        feature: 'voice',
-        title: t(`voicePlan:failure.${cause}.title`),
-        description: isFreeOfChargeError(error)
-          ? `${t(`voicePlan:failure.${cause}.description`)} ${t('subscription:gate.notCharged')}`
-          : t(`voicePlan:failure.${cause}.description`),
+        cause: getVoicePlanFailure(error),
       });
     },
     meta: { errorFeedback: false },

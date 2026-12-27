@@ -44,11 +44,11 @@ export function summarizePlanForAnalytics(plan: VoicePlan) {
   };
 }
 
-/** 듣기를 끝낸 뒤의 상태로 결과를 나눈다. 글자가 있으면 정리로 가고 없으면 처음으로 돌아간다 */
+/** 듣기를 끝낸 뒤의 상태로 결과를 나눈다. 글자가 있으면 넘기고 없으면 처음으로 돌아간다 */
 export function toCaptureOutcome(
   state: Pick<VoiceCaptureState, 'status'>,
 ): Extract<VoiceCaptureOutcome, 'completed' | 'empty'> {
-  return state.status === 'planning' ? 'completed' : 'empty';
+  return state.status === 'captured' ? 'completed' : 'empty';
 }
 
 /** 그만둔 세션의 결과. 들은 글자가 없으면 취소든 넘기기든 빈 세션으로 센다 */

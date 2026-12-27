@@ -47,7 +47,6 @@ function StartProbe({ onReadyToRecord }: { onReadyToRecord: () => void }) {
       onPress={() => {
         start({
           entry: 'quick_voice_upgrade',
-          onSubscribe: jest.fn(),
           onReadyToRecord,
         }).catch(jest.fn());
       }}

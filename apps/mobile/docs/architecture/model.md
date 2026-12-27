@@ -30,7 +30,7 @@
 | 문구·i18n 키, 포맷, 색 토큰, 아이콘            | `utils/{name}.view-model.ts`(`get{X}LabelKey`·`format{X}`), 컴포넌트의 `satisfies Record<…>` 맵 |
 | 좌표·도형                                      | `utils/{name}.geometry.ts`                                                                      |
 | 접힘·펼침, 칸 번호·판 나누기, 강조할 글자 범위 | `utils/{name}.view-model.ts`(`getCollapsedHiddenReplyCount`·`getPawPrintBoardIndex`)            |
-| 뒤로 가기, 시트 닫기·바깥 탭, 포커스·키보드    | 그 화면의 훅(`use-todo-comment-back.ts`·`use-quick-voice-dismiss.ts`)                           |
+| 뒤로 가기, 시트 닫기·바깥 탭, 포커스·키보드    | 그 화면의 훅(`use-todo-comment-back.ts`·`use-quick-voice-sheet.ts`)                             |
 | 표시 방식(배너·조용히, 창 배치, 노출 시간)     | `utils/`의 UI 판단, 창 배치는 `shared/ui/adaptive-pane/window-layout.ts`                        |
 | 폴링 간격·`staleTime`·재시도 지연              | `queries/{entity}.queries.ts`, 세션은 `services/{name}.session.ts`의 지역 표                    |
 | 쿼리 데이터 거르기·묶기                        | `queries/`의 `select{X}`([data](./data.md#흐름-mapper--캐시--select--view-model))               |

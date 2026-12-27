@@ -21,10 +21,8 @@ export interface VoiceCaptureStore {
 }
 
 /** 듣기 한 번의 상태 기계. 화면마다 하나이고, 화면은 필요한 값만 골라 읽는다(`useVoiceCaptureState`) */
-export function createVoiceCaptureStore(
-  initialState: VoiceCaptureState = createVoiceCaptureState(),
-): VoiceCaptureStore {
-  let state = initialState;
+export function createVoiceCaptureStore(): VoiceCaptureStore {
+  let state = createVoiceCaptureState();
   const changed = createEventChannel('voice-capture');
 
   return {

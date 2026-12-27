@@ -60,6 +60,11 @@ interface HeldBatch {
   readonly held: HeldDeletion[];
 }
 
+interface DeletionFailure {
+  readonly deletion: TodoDeletion;
+  readonly error: unknown;
+}
+
 /** 지우기를 화면에만 먼저 보이고 되돌릴 시간이 지나면 보낸다. 시트·화면이 닫혀도 이어지게 앱에 하나다 */
 export class TodoDeletionSession {
   readonly #todoApi: TodoDeletionSessionPorts['todoApi'];
@@ -72,7 +77,7 @@ export class TodoDeletionSession {
   /** 아직 되돌릴 수 있는 것 */
   #batch: HeldBatch | null = null;
   /** 보내고 응답을 기다리는 것 */
-  readonly #sending = new Map<HeldBatch, Promise<void>>();
+  readonly #sending = new Map<HeldBatch, Promise<DeletionFailure | null>>();
   #unsubscribeLifecycle: (() => void) | null = null;
 
   constructor({
@@ -102,13 +107,7 @@ export class TodoDeletionSession {
     }
     const batch: HeldBatch = this.#batch ?? { held: [] };
     this.#batch = batch;
-    const hidden = this.#queryCache.hide(target);
-    batch.held.push({
-      deletion: { ...target, removedTodos: hidden.removedTodos },
-      hidden,
-      epoch: this.#sessionEpoch.current(),
-      isRestored: false,
-    });
+    batch.held.push(this.#hide(target));
     // 앱이 뒤로 가면 다시 돌아오지 않을 수 있어 바로 보낸다. 제어 센터처럼 잠깐 가려진 때(inactive)는 기다린다
     this.#unsubscribeLifecycle ??= this.#appLifecycle.subscribe((state) => {
       if (state === 'background') {
@@ -127,10 +126,28 @@ export class TodoDeletionSession {
   flush = async (): Promise<void> => {
     const batch = this.#release();
     if (batch != null) {
-      const sending = this.#send(batch).finally(() => this.#sending.delete(batch));
-      this.#sending.set(batch, sending);
+      this.#startSending(batch).then((failure) => {
+        if (failure != null) {
+          this.#events.emit({ type: 'failed', ...failure });
+        }
+      });
     }
     await Promise.all(this.#sending.values());
+  };
+
+  /**
+   * 되돌릴 시간을 두지 않고 바로 지운다. 되돌리기를 다시 권하지 않게 `held`를 알리지 않고, 실패도 부른 쪽이 그 자리에서 보인다.
+   * 모두 지웠으면 true다. 이미 지워진 것도 지운 것으로 본다
+   */
+  deleteNow = async (targets: readonly TodoDeletionTarget[]): Promise<boolean> => {
+    // 목록에서 이미 지우기로 한 것이면 그 요청을 먼저 끝낸다. 같은 할 일을 두 번 지우거나 옛 알림의 되돌리기가 되살리지 않게 한다
+    const unsettled = this.#getUnsettled();
+    const isUnsettled = (target: TodoDeletionTarget) =>
+      unsettled.some(({ deletion }) => TodoDeletionPolicy.isSameTarget(deletion, target));
+    if (targets.some(isUnsettled)) {
+      await this.flush();
+    }
+    return (await this.#startSending({ held: targets.map(this.#hide) })) == null;
   };
 
   /** 지우기로 했거나 보내는 중인 것을 응답에서 뺀다. 요청하는 사이 지워진 것도 늦은 응답에 남아 있어 시작할 때의 것까지 본다 */
@@ -165,11 +182,28 @@ export class TodoDeletionSession {
     });
   };
 
-  #send = async (batch: HeldBatch): Promise<void> => {
+  #hide = (target: TodoDeletionTarget): HeldDeletion => {
+    const hidden = this.#queryCache.hide(target);
+    return {
+      deletion: { ...target, removedTodos: hidden.removedTodos },
+      hidden,
+      epoch: this.#sessionEpoch.current(),
+      isRestored: false,
+    };
+  };
+
+  #startSending = (batch: HeldBatch): Promise<DeletionFailure | null> => {
+    const sending = this.#send(batch).finally(() => this.#sending.delete(batch));
+    this.#sending.set(batch, sending);
+    return sending;
+  };
+
+  /** 지우지 못한 것은 되살린다. 어디에 알릴지는 부른 쪽이 정한다 */
+  #send = async (batch: HeldBatch): Promise<DeletionFailure | null> => {
     const { held } = batch;
     const isSameSession = () => held.every(({ epoch }) => epoch === this.#sessionEpoch.current());
     if (!isSameSession()) {
-      return;
+      return null;
     }
     // 할 일을 지우면 하위 할 일도 지워진다. 따로 보내지 않고 그 할 일의 결과를 따른다
     const getRequest = (each: HeldDeletion) =>
@@ -199,7 +233,7 @@ export class TodoDeletionSession {
     this.#sending.delete(batch);
     // 기다리는 사이 로그아웃했으면 이 응답은 다음 계정의 화면과 무관하다
     if (!isSameSession()) {
-      return;
+      return null;
     }
     const [failed, deleted] = partition(held, (each) => failures.has(getRequest(each)));
     if (deleted.length > 0) {
@@ -209,12 +243,13 @@ export class TodoDeletionSession {
       this.#events.emit({ type: 'deleted', deletion });
     }
     const [firstFailure] = failures;
-    if (firstFailure != null) {
-      const [{ deletion }, error] = firstFailure;
-      this.#restore(failed);
-      this.#queryCache.settleRestored();
-      this.#events.emit({ type: 'failed', deletion, error });
+    if (firstFailure == null) {
+      return null;
     }
+    this.#restore(failed);
+    this.#queryCache.settleRestored();
+    const [{ deletion }, error] = firstFailure;
+    return { deletion, error };
   };
 
   /** 다른 기기에서 이미 지웠으면 지운 것이다 */

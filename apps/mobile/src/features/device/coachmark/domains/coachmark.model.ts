@@ -4,7 +4,7 @@ export const coachmarkKindSchema = z.enum([
   'todo-reorder',
   'category-reorder',
   'comment-double-tap',
-  'voice-quick-start',
+  'quick-voice',
   'voice-note-mark',
   'voice-key-point',
   'repeat-horizon',

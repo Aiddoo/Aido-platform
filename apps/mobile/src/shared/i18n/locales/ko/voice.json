@@ -4,59 +4,94 @@
     "en": "English"
   },
   "button": {
-    "label": "말로 할 일 만들기"
+    "label": "말해서 할 일 추가"
   },
   "dictation": {
     "start": "말로 입력",
     "stop": "말로 입력 멈추기"
   },
-  "info": {
-    "label": "AI로 할 일 만들기",
-    "title": "길게 말하면 AI가 할 일로 나눠요",
-    "description": "마이크를 누르고 하고 싶은 일을 말해보세요. 날짜·시간·반복까지 알아서 채워드려요.",
-    "examples": "\"매일\", \"월수금\", \"다음 주 내내\", \"나만 보게\"도 알아들어요.",
-    "remaining": "이번 달 {{amount}}번 남았어요",
-    "notCharged": "잘 안 되면 횟수는 차감되지 않아요"
-  },
   "coach": {
-    "quickStart": "말하면 AI가 날짜와 시간까지 채워드려요"
+    "title": "고양이에게 말해보세요",
+    "description": "할 일을 말하면 날짜와 시간까지 알아서 적어요. 길게 누르면 오래 녹음할 수 있어요."
   },
   "listening": {
     "languageChangeFailed": "언어를 바꾸지 못했어요. 듣던 언어로 이어갈게요.",
     "prompt": "말해보세요",
-    "done": "다 말했어요",
-    "resume": "이어서 말하기",
-    "pausedHint": "잠시 멈췄어요. 이어서 말할까요?",
-    "autoFinishHint": "말이 멈추면 알아서 정리할게요"
+    "autoFinish": "말이 멈추면 알아서 정리할게요",
+    "example": "예: 내일 오후 3시 치과"
   },
-  "planning": {
-    "cancel": "취소하고 직접 입력",
-    "title": "할 일로 나누는 중…"
-  },
-  "review": {
-    "restart": "다시 말하기",
+  "actions": {
     "typeInstead": "직접 입력",
-    "leaveTitle": "이 계획을 닫을까요?",
-    "leaveDescription": "닫으면 이 계획은 다시 볼 수 없어요.",
-    "leaveDescriptionCharged": "닫으면 이 계획은 다시 볼 수 없고, 쓴 횟수도 돌아오지 않아요.",
-    "leaveCancel": "계속 고르기"
+    "stop": "그만두기",
+    "finish": "다 말했어요",
+    "recordLong": "길게 녹음하기",
+    "cancelSplit": "취소하고 직접 입력",
+    "sayAgain": "다시 말하기",
+    "reopen": "다시 열기",
+    "addAsOne": {
+      "several-todos": "그대로 하나로",
+      "unread-date": "오늘로 추가"
+    },
+    "split": {
+      "several-todos": "하나씩 나누기",
+      "unread-date": "날짜 읽기"
+    },
+    "splitAgain": {
+      "several-todos": "다시 나누기",
+      "unread-date": "날짜 읽기"
+    },
+    "addAgain": "다시 시도",
+    "addOnce": "한 번만 추가",
+    "finishHere": "여기까지 정리",
+    "continueAsNote": "녹음으로 이어가기"
   },
-  "failed": {
-    "keptText": "들은 내용은 남겨뒀어요.\n이어서 말하거나 직접 고쳐주세요.",
-    "typedTextKept": "입력한 글자는 그대로 뒀어요.\n들은 내용은 입력 칸에 옮기지 않았어요.",
-    "nothingHeard": "아직 들은 내용이 없어요.\n이어서 말하거나 직접 입력해주세요.",
-    "consentRequired": "정리하려면 AI 동의가 필요해요.\n들은 내용은 그대로 남아 있어요.",
-    "resume": "이어서 말하기",
-    "retry": "다시 정리",
-    "permissionOff": "마이크나 음성 인식이 꺼져 있어요.\n설정에서 켜면 다시 말할 수 있어요.",
-    "permissionOffMac": "마이크나 음성 인식이 꺼져 있어요.\nMac의 시스템 설정 > 개인정보 보호 및 보안에서 아이두를 켜주세요."
+  "progress": {
+    "several-todos": "하나씩 풀고 있어요",
+    "unread-date": "날짜를 읽고 있어요",
+    "adding": "할 일을 적고 있어요"
   },
-  "limit": {
-    "title": "이야기가 길어졌어요",
-    "description": "들은 내용은 남아 있어요.\n여기까지 할 일로 나누거나,\n말로 메모하기에서 이어서 말할 수 있어요.",
-    "titleEmpty": "아직 들은 내용이 없어요",
-    "descriptionEmpty": "말로 메모하기에서 이어서 말할 수 있어요.",
-    "finish": "여기까지 정리",
-    "continueAsNote": "말로 메모하기로 이어가기"
+  "added": {
+    "one": "{{schedule}} · {{title}}",
+    "whole": "{{schedule}} · 할 일 하나로 적었어요",
+    "several": "할 일 {{count}}개를 적었어요",
+    "undoFailed": "되돌리지 못했어요"
+  },
+  "reopenable": {
+    "set-aside": "적지 않았어요",
+    "earlier": "아까 들은 말이 있어요"
+  },
+  "credit": {
+    "use": "AI 1번 사용",
+    "useWithRemaining": "AI 1번 사용 · 지금 {{amount}}번 남음",
+    "confirming": "구독을 확인하고 있어요"
+  },
+  "note": {
+    "heardKept": "들은 말은 남아 있어요",
+    "ask": {
+      "several-todos": "할 일이 여러 개 들려요",
+      "unread-date": "이 날짜는 AI가 읽어야 해요"
+    },
+    "quotaUsedUp": "이번 달 AI {{amount}}번을 다 썼어요",
+    "splitOffline": "인터넷이 끊겼어요",
+    "splitFailed": "정리하지 못했어요",
+    "addFailed": "할 일을 저장하지 못했어요",
+    "repeatLimit": "반복은 {{amount}}개까지 만들 수 있어요",
+    "tooLong": "이야기가 길어졌어요",
+    "tooLongForSplit": "녹음으로 이어가면 정리할 수 있어요"
+  },
+  "mic": {
+    "title": {
+      "nothing-heard": "아무 말도 못 들었어요",
+      "permission-off": "마이크가 꺼져 있어요",
+      "recognizer-missing": "말로 입력할 수 없어요",
+      "language-missing": "이 언어로는 들을 수 없어요",
+      "offline": "인터넷이 끊겼어요"
+    },
+    "hint": {
+      "permission-off": "설정에서 켤 수 있어요",
+      "permission-off-mac": "Mac의 시스템 설정 > 개인정보 보호 및 보안에서 아이두를 켜주세요.",
+      "recognizer-missing": "이 휴대폰에는 음성 인식 기능이 없어요",
+      "language-missing": "언어를 바꾸면 다시 말할 수 있어요"
+    }
   }
 }

@@ -1,7 +1,6 @@
+import { TODO_LIMITS } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTodoHighlightStore } from '@src/bootstrap/providers/di-context';
-import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
-import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { TodoComposerBottomSheet } from '@src/features/planning/todo/components/todo-composer-bottom-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
@@ -16,31 +15,22 @@ import { useTodoSheetDateKey } from '@src/features/planning/todo/hooks/use-todo-
 import { useCreateRecurringTodoMutationOptions } from '@src/features/planning/todo/queries/todo-series.mutations';
 import { useCreateTodoMutationOptions } from '@src/features/planning/todo/queries/todo.mutations';
 import { todoCreateParamsSchema } from '@src/features/planning/todo/schemas/todo-params.schema';
-import { QuickVoiceButton } from '@src/features/voice/components/quick-voice-button';
-import {
-  QuickVoiceFailed,
-  QuickVoiceListening,
-  QuickVoicePlanning,
-  QuickVoiceReview,
-} from '@src/features/voice/components/quick-voice-steps';
-import { SheetEdgeGlow } from '@src/features/voice/components/sheet-edge-glow';
-import { useResendQuickVoiceAdd } from '@src/features/voice/hooks/use-resend-quick-voice-add';
+import { DictationButton } from '@src/features/voice/components/dictation-button';
+import { truncateGraphemes } from '@src/shared/domains/text-limit.model';
 import { useFormDraftAutosave } from '@src/shared/draft/use-form-draft-autosave';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
-import { Box, QueryErrorBoundary, useAppToast, useSheetRoute } from '@src/shared/ui';
+import { Box, useAppToast, useSheetRoute } from '@src/shared/ui';
 import { useMutation, usePrefetchQuery } from '@tanstack/react-query';
 import { isEqual, noop, pick } from 'es-toolkit';
 import { useRouter } from 'expo-router';
-import { type RefObject, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
-import { match, P } from 'ts-pattern';
 
 import {
   type ChosenTodoFields,
@@ -48,19 +38,17 @@ import {
   toTodoCreation,
   toWrittenTodoFormValues,
 } from '../apis/todo-create.mapper';
-import { useAddTodoQuickVoice } from '../hooks/use-add-todo-quick-voice';
 import { useCreatePastedTodos } from '../hooks/use-create-pasted-todos';
 import { useFocusTodoTitle } from '../hooks/use-focus-todo-title';
 import { useIsTitleScheduleHintShown } from '../hooks/use-is-title-schedule-hint-shown';
-import { useQuickVoiceDismiss } from '../hooks/use-quick-voice-dismiss';
 import {
   type TodoCreateFormValues,
   todoCreateFormSchema,
 } from '../schemas/todo-create-form.schema';
 import { formatTodoAddedMessage } from '../utils/todo-added-message.view-model';
 import { hasTodoCreateDraftText } from '../utils/todo-create-draft';
-import { QuickVoiceHint, TitleScheduleHint } from './composer-hint';
 import { SubTodoTitlesInput, type SubTodoTitlesInputHandle } from './sub-todo-titles-input';
+import { TitleScheduleHint } from './title-schedule-hint';
 import { TodoComposerChips } from './todo-composer-chips';
 
 interface TodoCreateDraft {
@@ -83,13 +71,8 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
   const toast = useAppToast();
   const router = useRouter();
   const [date] = useTodoSheetDateKey();
-  const [{ copyTodoId, startVoice: startVoiceParam }] = useRouteParams(todoCreateParamsSchema);
+  const [{ copyTodoId }] = useRouteParams(todoCreateParamsSchema);
   const isCopy = copyTodoId != null;
-  // 새 기능 소개처럼 말하기를 권한 화면에서 왔다. 열리면 바로 동의·마이크를 거쳐 듣기 시작한다
-  const isVoiceStartRequested = !isCopy && startVoiceParam != null;
-
-  const [isVoiceHintPending] = useMyPendingCoachmark('voice-quick-start');
-  const { type: aiParseQuotaType } = useQuotaStatus('AI_PARSE');
 
   const form = useForm({
     resolver: zodResolver(todoCreateFormSchema),
@@ -102,8 +85,6 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
   });
   const [isTitleFocused, setIsTitleFocused] = useState(false);
   const [hasTouchedForm, setHasTouchedForm] = useState(false);
-  const [hasOpenStarted, setHasOpenStarted] = useState(false);
-  const hasStartedRequestedVoiceRef = useRef(false);
 
   const createTodo = useMutation(useCreateTodoMutationOptions());
   const createRecurringTodo = useMutation(useCreateRecurringTodoMutationOptions());
@@ -139,54 +120,14 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
     }
   };
 
-  const [voice, voiceControls] = useAddTodoQuickVoice({
-    isRecoverable: draft != null,
-    getTitle: () => form.getValues('title'),
-    onTitleChange: changeTitle,
-    // 구독 화면으로 갈 때는 닫힘 애니메이션을 기다리지 않는다
-    onExit: () => sheet.exit(),
-  });
-  useResendQuickVoiceAdd();
-  const startRequestedVoice = useEffectEvent(() => {
-    voiceControls.start().catch(reportUnexpectedError);
-  });
-
-  // 이번 달 AI를 다 썼으면 말로 하라고 권하지 않는다. 직접 입력은 계속 된다
-  const canSuggestVoice = aiParseQuotaType !== 'used-up';
-  const isVoiceHintShown = canSuggestVoice && isVoiceHintPending;
   const isTitleScheduleHintShown = useIsTitleScheduleHintShown({
-    isVoiceHintShown,
-    isPrefilled: defaultValues.title !== '' || isVoiceStartRequested,
+    isPrefilled: defaultValues.title !== '',
   });
   // 처음 안내는 키보드 없이 띄운다. 키보드 뒤로 잘리거나 첫 탭을 빼앗지 않게 하려는 것이다
-  const shouldFocusTitleOnOpen = !(
-    isVoiceHintShown ||
-    isTitleScheduleHintShown ||
-    isVoiceStartRequested
-  );
-  const voiceDismiss = useQuickVoiceDismiss({
-    state: voice.state,
-    onCancelCapture: voiceControls.cancel,
-    onCancelPlanning: voiceControls.cancelPlanning,
-    onDiscardPlan: () => {
-      voiceControls.discardHeard();
-      sheet.close();
-    },
-  });
-
-  useOnScreenBlur(voiceControls.interrupt);
-  // 시트가 다 열린 뒤 한 번만 시작한다. 동의·마이크를 거절하면 시트에 남아 마이크로 다시 시도한다
-  useEffect(() => {
-    if (!isVoiceStartRequested || !sheet.isOpen || hasStartedRequestedVoiceRef.current) {
-      return;
-    }
-    hasStartedRequestedVoiceRef.current = true;
-    startRequestedVoice();
-  }, [isVoiceStartRequested, sheet.isOpen]);
+  const shouldFocusTitleOnOpen = !isTitleScheduleHintShown;
 
   const finish = () => {
     discardDraft();
-    voiceControls.settle();
     sheet.close();
   };
 
@@ -252,26 +193,19 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
     handleSavePress();
   };
 
-  // 저장하는 중에 닫으면 저장 결과가 알리고, 만들었거나 말로 한 계획을 고르던 중이면 이어 쓸 글이 없다
+  // 저장하는 중에 닫으면 저장 결과가 알리고, 만들었으면 이어 쓸 글이 없다
   const isWriting =
     !createTodo.isPending &&
     !createRecurringTodo.isPending &&
     !createTodo.isSuccess &&
     !createRecurringTodo.isSuccess &&
-    !pastedTodos.isCreated &&
-    voice.state.status !== 'review';
+    !pastedTodos.isCreated;
 
-  // 말하고 고르는 동안에는 그 단계가 자기 버튼을 갖는다
-  const isComposing = voice.state.status === 'idle' || voice.state.status === 'failed';
   const rejectedField = findRejectedTodoField(createTodo.error ?? createRecurringTodo.error);
 
   // 쓰던 글은 초안으로 남아 있다. 연 때와 달라진 것이 없으면 알리지 않는다
   const handleCloseStart = () => {
     const values = form.getValues();
-    // 들은 말까지 지우고 닫았다. 다음에 열 때 되살리지 않는다
-    if (isComposing && values.title.trim() === '') {
-      voiceControls.discardHeard();
-    }
     if (
       draft == null ||
       !isWriting ||
@@ -288,27 +222,17 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
     });
   };
 
-  const startVoice = () => {
-    voiceControls.start().catch(reportUnexpectedError);
-  };
-
   return (
     <TodoComposerBottomSheet
       testID="todo-add-sheet"
       isOpen={sheet.isOpen}
       onOpenChange={sheet.onOpenChange}
       onOpenStart={() => {
-        setHasOpenStarted(true);
         if (shouldFocusTitleOnOpen) {
           form.setFocus('title');
         }
       }}
       onCloseStart={handleCloseStart}
-      backgroundDecoration={
-        voice.state.status === 'listening' && <SheetEdgeGlow level={voice.level} />
-      }
-      isDraggable={voiceDismiss.isDraggable}
-      onDismissRequest={voiceDismiss.onDismissRequest}
       onTouchStart={() => setHasTouchedForm(true)}
       title={
         <>
@@ -318,20 +242,7 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
               isEnabled={isTitleScheduleHintShown && !isTitleFocused}
               isDismissed={isTitleScheduleHintShown && hasTouchedForm}
             />
-            <QuickVoiceHint
-              isEnabled={canSuggestVoice && !isTitleFocused}
-              isDismissed={hasTouchedForm}
-            />
           </Box>
-
-          <QuickVoiceFailed
-            state={voice.state}
-            isConsentRequired={voice.isConsentRequired}
-            isTypedTextKept={voice.isTypedTextKept}
-            onResume={voiceControls.resume}
-            onRetryPlanning={voiceControls.retryPlanning}
-            onFinish={voiceControls.finish}
-          />
 
           <Watch
             control={form.control}
@@ -353,12 +264,6 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
                     onPastedLines={(text) => {
                       pastedTodos.offer(text).catch(reportUnexpectedError);
                     }}
-                    // 열릴 때는 시트가 포커스한다. 열린 뒤 듣기를 마치고 돌아온 칸만 스스로 포커스한다
-                    autoFocus={
-                      hasOpenStarted &&
-                      !voice.isRestarting &&
-                      (voice.state.status === 'failed' || shouldFocusTitleOnOpen)
-                    }
                     onFocus={() => setIsTitleFocused(true)}
                     onBlur={() => setIsTitleFocused(false)}
                     onSubmitEditing={() =>
@@ -409,20 +314,29 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
         />
       }
       save={
-        <Watch
-          control={form.control}
-          name="title"
-          compute={(title) => title.trim() === ''}
-          render={(isBlank) => (
-            <>
-              {/* 쓸 글이 없으면 말하기, 있으면 저장이다. 듣기에 실패했으면 옮겨 둔 글이 있어도 다시 말할 수 있다 */}
-              {(isBlank || voice.state.status === 'failed') && (
-                // 저장과 같은 크기의 자리라 첫 글자를 칠 때 칩 줄의 폭이 바뀌지 않는다
-                <Box className="size-11 items-center justify-center">
-                  <QuickVoiceButton onPress={startVoice} testID="todo-quick-voice-button" />
-                </Box>
-              )}
-              {!isBlank && (
+        <>
+          <Controller
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <DictationButton
+                testID="todo-add-dictation"
+                // 저장과 같은 크기라 첫 글자를 칠 때 칩 줄의 폭이 바뀌지 않는다
+                className="size-11"
+                shouldHideWhenFilled
+                value={field.value}
+                onChange={(title) =>
+                  changeTitle(truncateGraphemes(title, TODO_LIMITS.TITLE_MAX_LENGTH))
+                }
+              />
+            )}
+          />
+          <Watch
+            control={form.control}
+            name="title"
+            compute={(title) => title.trim() === ''}
+            render={(isBlank) =>
+              !isBlank && (
                 <FormState
                   control={form.control}
                   render={({ isValid, isSubmitting, isSubmitSuccessful }) => {
@@ -438,60 +352,11 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
                     );
                   }}
                 />
-              )}
-            </>
-          )}
-        />
+              )
+            }
+          />
+        </>
       }
-      scene={match(voice.state)
-        .with({ status: P.union('preparing', 'listening', 'paused', 'finalizing') }, () => (
-          <QuickVoiceListening
-            state={voice.state}
-            level={voice.level}
-            isQuiet={voice.isQuiet}
-            locale={voice.locale}
-            onLocaleChange={voiceControls.changeLocale}
-            onFinish={voiceControls.finish}
-            onCancel={voiceControls.cancel}
-            onResume={voiceControls.resume}
-            onContinueAsVoiceNote={() => {
-              voiceControls.continueAsVoiceNote().catch(reportUnexpectedError);
-            }}
-          />
-        ))
-        .with({ status: 'planning' }, () => (
-          <QuickVoicePlanning
-            transcript={voice.state.transcript}
-            onCancel={voiceControls.cancelPlanning}
-          />
-        ))
-        .with({ status: 'review' }, ({ plan, isCharged }) => (
-          // 고르는 단계. 카드가 쓰는 조회가 실패해도 시트(루트 overlay)가 앱 경계까지 터지지 않게 이 안에서 처리한다
-          <QueryErrorBoundary fallback={QuickVoiceReview.Error}>
-            <Suspense fallback={<QuickVoiceReview.Loading />}>
-              <Watch
-                control={form.control}
-                name="categoryId"
-                render={(categoryId) => (
-                  <QuickVoiceReview
-                    plan={plan}
-                    isCharged={isCharged}
-                    fallbackCategoryId={categoryId}
-                    requestStore={voiceControls.applyRequestStore}
-                    onSaved={voiceControls.settle}
-                    onApplied={finish}
-                    onRestart={() => {
-                      voiceControls.restart().catch(reportUnexpectedError);
-                    }}
-                    onTypeInstead={voiceControls.typeInstead}
-                  />
-                )}
-              />
-            </Suspense>
-          </QueryErrorBoundary>
-        ))
-        .with({ status: P.union('idle', 'failed') }, () => null)
-        .exhaustive()}
     />
   );
 }

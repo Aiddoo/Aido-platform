@@ -15,10 +15,7 @@ export { Barcode } from './barcode/barcode';
 export { BottomSheet } from './bottom-sheet/bottom-sheet';
 export { SHEET_RADIUS } from './bottom-sheet/bottom-sheet.constants';
 export { findChipRevealScrollX } from './bottom-sheet/find-chip-reveal-scroll-x';
-export {
-  KeyboardBottomSheet,
-  useKeyboardSheetBodyMaxHeight,
-} from './bottom-sheet/keyboard-bottom-sheet';
+export { KeyboardBottomSheet } from './bottom-sheet/keyboard-bottom-sheet';
 export { ModalBottomSheet } from './bottom-sheet/modal-bottom-sheet';
 export { SheetChipRow } from './bottom-sheet/sheet-chip-row';
 export { SheetDecorationProvider } from './bottom-sheet/sheet-decoration';
@@ -216,3 +213,4 @@ export { VStack } from './v-stack/v-stack';
 export { ViewTabs } from './view-tabs/view-tabs';
 export { splitWords } from './word-wrap-text/split-text-words';
 export { WordWrapText } from './word-wrap-text/word-wrap-text';
+export type { TextRun } from './word-wrap-text/split-text-words';

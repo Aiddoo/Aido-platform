@@ -17,7 +17,7 @@ import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Suspense, useEffect } from 'react';
-import { FormState, useForm, Watch } from 'react-hook-form';
+import { Controller, FormState, useForm } from 'react-hook-form';
 
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import type { PlannedTodo } from '../domains/planned-action.model';
@@ -60,12 +60,10 @@ type PlanApplyRequestStore = Parameters<typeof usePlanApply>[0]['requestStore'];
 
 function PlanReviewScreen({
   plan = PLAN,
-  isCharged,
   onValues,
   requestStore,
 }: {
   plan?: VoicePlan;
-  isCharged?: boolean;
   onValues?: (values: PlanReviewFormValues) => void;
   requestStore?: PlanApplyRequestStore;
 }) {
@@ -90,36 +88,29 @@ function PlanReviewScreen({
     });
   }, [form, onValues]);
 
-  // 폼을 가진 화면처럼 카드 칸을 Watch로 잇고 고친 카드는 그 자리만 쓰며 저장은 handleSubmit으로 보낸다
   const submitPlan = form.handleSubmit(({ actions }) => planApply.apply(actions));
 
   return (
-    <FormState
+    <Controller
       control={form.control}
-      render={({ isValid }) => (
-        <Watch
-          control={form.control}
-          name="actions"
-          render={(actions) => (
-            <PlanReview
-              value={actions}
-              onItemChange={(index, action) =>
-                form.setValue(`actions.${index}`, action, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
-              plan={plan}
-              isCharged={isCharged}
-              fallbackCategoryId={1}
-              isValid={isValid}
-              isApplying={planApply.isPending || planApply.isApplied}
-              onApplyPress={() => {
-                submitPlan().catch(jest.fn());
-              }}
-            />
-          )}
-        />
+      name="actions"
+      render={({ field: { value, onChange } }) => (
+        <>
+          <PlanReview value={value} onChange={onChange} fallbackCategoryId={1} />
+          <FormState
+            control={form.control}
+            render={({ isValid }) => (
+              <PlanReview.ApplyButton
+                value={value}
+                isDisabled={!isValid}
+                isLoading={planApply.isPending || planApply.isApplied}
+                onPress={() => {
+                  submitPlan().catch(jest.fn());
+                }}
+              />
+            )}
+          />
+        </>
       )}
     />
   );
@@ -127,7 +118,6 @@ function PlanReviewScreen({
 
 async function renderPlan(
   plan?: VoicePlan,
-  isCharged?: boolean,
   onValues?: (values: PlanReviewFormValues) => void,
   httpClient: ReturnType<typeof createHttpClientStub> = createHttpClientStub(),
   requestStore?: PlanApplyRequestStore,
@@ -148,12 +138,7 @@ async function renderPlan(
 
   await renderScreen(
     <Suspense fallback={null}>
-      <PlanReviewScreen
-        plan={plan}
-        isCharged={isCharged}
-        onValues={onValues}
-        requestStore={requestStore}
-      />
+      <PlanReviewScreen plan={plan} onValues={onValues} requestStore={requestStore} />
     </Suspense>,
     {
       di: createTestDi({ ports: { httpClient, queryClient } }),
@@ -230,7 +215,7 @@ describe('PlanReview', () => {
     it('모아 보여도 고친 값은 그 카드의 자리에 들어간다', async () => {
       // Given
       const onValues = jest.fn();
-      await renderPlan(SPLIT_PLAN, true, onValues);
+      await renderPlan(SPLIT_PLAN, onValues);
       await fireEvent.press(await screen.findByText('운동'));
       await fireEvent.changeText(await screen.findByLabelText('할 일 제목'), '달리기');
       await waitFor(() => expect(screen.getByTestId('plan-todo-edit-confirm')).toBeEnabled());
@@ -255,7 +240,7 @@ describe('PlanReview', () => {
     it('저장은 묶어 보인 순서대로 보낸다', async () => {
       // Given
       const httpClient = createHttpClientStub();
-      await renderPlan(SPLIT_PLAN, true, undefined, httpClient);
+      await renderPlan(SPLIT_PLAN, undefined, httpClient);
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
 
       // When
@@ -278,7 +263,7 @@ describe('PlanReview', () => {
       httpClient.post.mockResolvedValue(
         ok({ todos: [createTodoDto({ id: 9, title: '장보기' })], memo: null }),
       );
-      await renderPlan(PLAN, true, undefined, httpClient);
+      await renderPlan(PLAN, undefined, httpClient);
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
       // 성공해 onApplied가 시트를 닫기 시작한 뒤다. 카드와 버튼은 닫힘 애니메이션이 끝날 때까지 남는다
@@ -300,7 +285,7 @@ describe('PlanReview', () => {
         ok({ todos: [createTodoDto({ id: 9, title: '장보기' })], memo: null }),
       );
       httpClient.post.mockReturnValue(saved.response);
-      await renderPlan(PLAN, true, undefined, httpClient);
+      await renderPlan(PLAN, undefined, httpClient);
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
       // 연타 가드(600ms)가 지난 뒤다. 응답은 아직 오지 않았다
@@ -329,7 +314,7 @@ describe('PlanReview', () => {
           throw new Error('storage full');
         }),
       };
-      await renderPlan(PLAN, true, undefined, httpClient, requestStore);
+      await renderPlan(PLAN, undefined, httpClient, requestStore);
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
       await act(() => jest.advanceTimersByTimeAsync(1_000));
@@ -355,22 +340,10 @@ describe('PlanReview', () => {
     await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeDisabled());
   });
 
-  it('성공 응답의 charged가 false여도 카드가 있으면 차감 문구를 보이지 않는다', async () => {
-    // Given
-    const isCharged = false;
-
-    // When
-    await renderPlan(PLAN, isCharged);
-
-    // Then
-    expect(await screen.findByText('장보기')).toBeTruthy();
-    expect(screen.queryByText('횟수는 차감되지 않았어요')).toBeNull();
-  });
-
   it('카드 제목을 지워도 확인 전에는 폼과 초안에 빈 제목이 들어가지 않는다', async () => {
     // Given
     const onValues = jest.fn();
-    await renderPlan(PLAN, true, onValues);
+    await renderPlan(PLAN, onValues);
     await fireEvent.press(await screen.findByText('장보기'));
 
     // When
@@ -404,7 +377,7 @@ describe('PlanReview', () => {
   it('고치는 시트를 연 뒤 다른 카드의 체크를 바꿔도 확인이 그 변경을 되돌리지 않는다', async () => {
     // Given
     const onValues = jest.fn();
-    await renderPlan(PLAN, true, onValues);
+    await renderPlan(PLAN, onValues);
     await fireEvent.press(await screen.findByText('장보기'));
     await fireEvent.changeText(await screen.findByLabelText('할 일 제목'), '마트 가기');
     await fireEvent.press(screen.getByLabelText('운동 추가하기'));

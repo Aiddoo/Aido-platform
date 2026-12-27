@@ -47,15 +47,14 @@ function TodoCreateBottomSheetForm() {
   const findTitleSchedule = useFindTitleSchedule();
   const [date] = useTodoSheetDateKey();
   const todayKey = useTodayKey();
-  const [{ categoryId: requestedCategoryId, title, time, startVoice }] =
-    useRouteParams(todoCreateParamsSchema);
+  const [{ categoryId: requestedCategoryId, title, time }] = useRouteParams(todoCreateParamsSchema);
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
   const categoryId = TodoCategoryPolicy.findInitialCategoryId(
     categoriesResult.categories,
     requestedCategoryId ?? null,
   );
-  // 다른 화면이 제목·시각을 채웠거나 바로 말하기로 열었으면 쓰던 초안을 꺼내지 않는다
-  const isPrefilled = title != null || time != null || startVoice != null;
+  // 다른 화면이 제목·시각을 채웠으면 쓰던 초안을 꺼내지 않는다
+  const isPrefilled = title != null || time != null;
   const draft = useTodoCreateDraft({ isPrefilled });
 
   useEffect(() => {
@@ -80,7 +79,11 @@ function TodoCreateBottomSheetForm() {
     visibility: 'PUBLIC',
     repeat: null,
     subTodoTitles: [],
-    titleSchedule: null,
+    // 말한 글처럼 시각 없이 온 제목은 직접 쓴 것처럼 날짜와 시각을 읽는다
+    titleSchedule:
+      title == null || time != null
+        ? null
+        : findTitleSchedule(title, { startDate: date, ignoredTexts: [] }),
     ignoredTitleTexts: [],
   };
 

@@ -505,6 +505,62 @@ describe('TodoDeletionSession', () => {
     });
   });
 
+  describe('바로 지우기', () => {
+    it('기다리지 않고 지우고 되돌리기를 다시 권하지 않는다', async () => {
+      // Given
+      const { session, todoApi, getShownIds, getEventTypes } = createSession();
+
+      // When
+      const isDeleted = await session.deleteNow([
+        { kind: 'todo', todo: FIRST },
+        { kind: 'todo', todo: OCCURRENCE, scope: 'ALL' },
+      ]);
+
+      // Then
+      expect(isDeleted).toBe(true);
+      expect(todoApi.deleteTodo.mock.calls).toEqual([
+        [1, undefined],
+        [3, 'ALL'],
+      ]);
+      expect(getShownIds()).toEqual([2]);
+      expect(getEventTypes()).toEqual(['deleted', 'deleted']);
+    });
+
+    it('하나라도 지우지 못하면 되살려 거짓을 주고 실패는 부른 쪽에 맡긴다', async () => {
+      // Given
+      const { session, getShownIds, getEventTypes } = createSession({
+        deleteTodo: async (todoId) =>
+          todoId === 2 ? ok(undefined) : fail(createApiError(ErrorCode.SYS_0001)),
+      });
+
+      // When
+      const isDeleted = await session.deleteNow([
+        { kind: 'todo', todo: FIRST },
+        { kind: 'todo', todo: SECOND },
+      ]);
+
+      // Then
+      expect(isDeleted).toBe(false);
+      expect(getShownIds()).toEqual([1, 3, 4]);
+      expect(getEventTypes()).toEqual(['deleted']);
+    });
+
+    it('목록에서 지우고 되돌릴 시간을 기다리던 할 일이면 그 알림을 먼저 닫아 되살아나지 않는다', async () => {
+      // Given
+      const { session, getShownIds, getEventTypes, undo } = createSession();
+      session.hold({ kind: 'todo', todo: FIRST }, { holdMs: HOLD_MS });
+
+      // When
+      await session.deleteNow([{ kind: 'todo', todo: FIRST }]);
+      undo();
+
+      // Then
+      expect(getShownIds()).toEqual([2, 3, 4]);
+      expect(getEventTypes().slice(0, 2)).toEqual(['held', 'released']);
+      expect(getEventTypes()).not.toContain('undone');
+    });
+  });
+
   describe('실패', () => {
     it('실패한 것만 되살리고 여럿이 실패해도 한 번만 알린다', async () => {
       // Given

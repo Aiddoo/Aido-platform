@@ -1,5 +1,7 @@
 import { ACTION_PLAN_LIMITS } from '@aido/api/vocabulary';
 import type { FeatureQuota } from '@src/features/billing/subscription/domains/feature-quota.model';
+import type { Todo } from '@src/features/planning/todo/domains/todo.model';
+import type { DateKey } from '@src/shared/date/date-key';
 import { z } from 'zod';
 
 import {
@@ -32,7 +34,7 @@ export interface QuickPlanResult {
 }
 
 export interface AppliedPlanResult {
-  todoCount: number;
+  todos: readonly Todo[];
   hasMemo: boolean;
 }
 
@@ -40,6 +42,14 @@ export interface AppliedPlanResult {
 export type PlanSelection = Record<string, boolean>;
 
 export const VoicePlanPolicy = {
+  /** 메모 카드를 할 일로 바꾼다. 메모가 있던 때에 보낸 요청의 답을 지금 받기도 한다 */
+  withMemosAsTodos(plan: VoicePlan, { startDate }: { startDate: DateKey }): VoicePlan {
+    return {
+      ...plan,
+      actions: plan.actions.map((action) => PlannedActionPolicy.toTodo(action, startDate)),
+    };
+  },
+
   getDefaultSelection(plan: VoicePlan): PlanSelection {
     return Object.fromEntries(
       plan.actions.map((action) => [
